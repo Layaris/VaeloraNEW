@@ -4,22 +4,30 @@ import { bottone, copia, el, num, perc, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { iconaDi, schedaOggetto } from '../oggetti-ui.ts';
 import figuraGuerriero from '../img/figura-guerriero.webp';
-import { alone, tela } from '../pennello.ts';
+import { alone, dipinto, sfuma, tela, volume } from '../pennello.ts';
 import { pezzo } from './borsa.ts';
 import type { Costruttore } from './telaio.ts';
 
 /** posto e forma da mostrare in ombra quando è vuoto */
 const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'], ['orecchini', 'orecchini'], ['bracciali', 'bracciali'], ['arma', 'spada'], ['armatura', 'corazza'], ['mano2', 'scudo'], ['cintura', 'cintura'], ['stivali', 'stivali']];
 const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, shura: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
+const DRAPPO: Record<string, [string, string]> = { guerriero: ['#5a1714', '#a83428'], ninja: ['#0e3a3c', '#2a7a76'], shura: ['#2e1450', '#6a3a9c'], sciamana: ['#7a3a12', '#c8742c'] };
 const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via'] as const;
 
 /** Il Guerriero di Daniele; per le altre classi, finché non c'è la figura, l'armatura indossata su un sostegno di legno: niente facce finte. */
 function figura(s: StatoGiocatore): HTMLElement {
   if (s.classe === 'guerriero' && s.corpo === 'm') { const i = new Image(); i.src = figuraGuerriero; i.className = 'ic'; i.alt = ''; return i; }
   const [q, x] = tela(456, 864), pezzo = (p: PostoEquip, forma: string, lato: number) => { const o = s.indossato[p]; return o ? iconaDi(o.id, o.piu, lato) : iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, lato); }; q.className = 'ic';
-  x.fillStyle = alone(x, 228, 400, 420, '#5a4632', '#2a1f16', '#0c0907'); x.fillRect(0, 0, 456, 864); x.fillStyle = '#1c120b'; x.fillRect(216, 210, 24, 560); x.beginPath(); x.ellipse(228, 780, 150, 30, 0, 0, 7); x.fill(); x.fillRect(110, 292, 236, 18);
-  x.shadowColor = '#000'; x.shadowBlur = 26; x.shadowOffsetY = 10; const st = pezzo('stivali', 'stivali', 170), ar = pezzo('armatura', 'corazza', 170), el1 = pezzo('elmo', 'elmo', 170), w = pezzo('arma', 'spada', 150);
-  x.drawImage(st, 143, 610, 170, 170); x.drawImage(ar, 48, 268, 360, 360); x.drawImage(el1, 138, 96, 180, 180); x.translate(372, 560); x.rotate(0.16); x.drawImage(w, -75, -260, 150, (150 * w.height) / w.width); return q;
+  const LEGNO = { chiaro: '#b98656', medio: '#5e3b22', scuro: '#1a0e07' }, [scuro, vivo] = DRAPPO[s.classe], p = (d: string) => new Path2D(d), [fondo, y] = tela(456, 864);
+  // stanza in ombra: assi di legno e drappo della classe
+  y.fillStyle = '#17100b'; y.fillRect(0, 0, 456, 864); for (let i = 0; i < 6; i++) volume(y, p(`M${i * 78 - 4} 0 h74 V690 h-74Z`), { chiaro: '#4a3424', medio: '#2c1e14', scuro: '#120b07' }, [i * 78 - 4, 0, 74, 690], { bordo: 2 });
+  volume(y, p('M88 30 H368 V600 L228 664 L88 600Z'), { chiaro: vivo, medio: scuro, scuro: '#0c0605' }, [88, 30, 280, 634], { bordo: 3 }); y.strokeStyle = '#b98a3c'; y.lineWidth = 5; y.stroke(p('M102 30 V592 L228 648 L354 592 V30')); y.lineWidth = 2; y.stroke(p('M112 30 V586 L228 636 L344 586 V30'));
+  volume(y, p('M66 20 H390 V38 H66Z'), LEGNO, [66, 20, 324, 18], { bordo: 2.4 }); y.fillStyle = sfuma(y, 0, 690, 0, 864, '#2e1f13', '#0e0805'); y.fillRect(0, 690, 456, 174);
+  // sostegno: pedana, palo, spalliera
+  volume(y, p('M58 782 H398 L418 838 H38Z'), LEGNO, [38, 782, 380, 56], { bordo: 3 }); volume(y, p('M92 750 H364 L374 786 H82Z'), LEGNO, [82, 750, 292, 36], { bordo: 3 }); volume(y, p('M213 180 H243 V756 H213Z'), LEGNO, [213, 180, 30, 576], { bordo: 2.4 }); volume(y, p('M96 304 Q228 270 360 304 L362 328 Q228 300 94 328Z'), LEGNO, [94, 278, 268, 50], { bordo: 2.4 });
+  dipinto(fondo, 'sostegno', 0.8); x.drawImage(fondo, 0, 0); x.fillStyle = alone(x, 228, 380, 520, '#ffd08a30', '#00000030', '#000000a8'); x.fillRect(0, 0, 456, 864);
+  x.shadowColor = '#000'; x.shadowBlur = 26; x.shadowOffsetY = 12; const st = pezzo('stivali', 'stivali', 170), ar = pezzo('armatura', 'corazza', 200), el1 = pezzo('elmo', 'elmo', 190), br = pezzo('bracciali', 'bracciali', 150), w = pezzo('arma', 'spada', 170);
+  x.save(); x.translate(212, 0); x.scale(-1, 1); x.drawImage(st, 0, 600, 158, 158); x.restore(); x.drawImage(st, 244, 600, 158, 158); x.drawImage(ar, 18, 226, 420, 420); x.drawImage(br, 24, 700, 116, 116); x.drawImage(el1, 128, 76, 200, 200); x.translate(376, 800); x.rotate(0.1); x.drawImage(w, -86, (-172 * w.height) / w.width, 172, (172 * w.height) / w.width); return q;
 }
 export const personaggio: Costruttore = (cx, f) => {
   const nodo = el('div', 'personaggio');

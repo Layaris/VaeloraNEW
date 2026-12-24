@@ -251,15 +251,13 @@
 /* ---- fabbro */
 .fabbro{display:grid;justify-items:center;gap:7u}
 .fabbro h4{font-size:19u;color:#f2dcae}
-.incudine{position:relative;width:100%;height:178u;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 100%,#c8481055,#1a0f0a00 65%),#0c0806;border:1.5u solid #6d5b3e;outline:1.5u solid #000;overflow:hidden}
-.incudine>.pezzo{width:88u;height:152u;border:0;background:none;box-shadow:none;z-index:1}.incudine>.pezzo .piu{font-size:20u}
+.incudine{position:relative;width:100%;height:178u;display:grid;place-items:center;background:#0c0806;border:1.5u solid #6d5b3e;outline:1.5u solid #000;overflow:hidden}
+.incudine>.ic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.incudine>.pezzo{align-self:end;margin-bottom:71u;width:150u;height:98u;border:0;background:none;box-shadow:none;z-index:1;filter:drop-shadow(0 0 12u #ffb45a80) drop-shadow(0 5u 3u #000)}.incudine>.pezzo .piu{font-size:20u}
 .incudine>span{color:#cdbf9f;z-index:1}
-.cerchio{position:absolute;width:210u;height:210u;background:var(--t-ruota) 0 0/100% 100%;opacity:.35;animation:gira 40s linear infinite}
-@keyframes gira{to{transform:rotate(1turn)}}
-.braci{position:absolute;inset:auto 0 0;height:60%;background:radial-gradient(ellipse at 50% 100%,#ff8a2aa0,#ff4a1033 45%,#0000 70%);animation:battito 1.4s infinite alternate}
+.braci{position:absolute;inset:0;mix-blend-mode:screen;background:radial-gradient(ellipse 34% 60% at 13% 74%,#ff9a3a90,#ff5a1030 55%,#0000 75%);animation:battito 1.4s infinite alternate}
 .incudine.batte>.pezzo{animation:batte .28s infinite}.incudine.batte .braci{animation-duration:.16s}
 @keyframes batte{0%,60%{transform:none;filter:none}72%{transform:translateY(4u) rotate(-1.5deg);filter:brightness(2.4)}}
-.incudine.si{animation:riuscito 1.3s ease-out}.incudine.si .cerchio{opacity:.9;filter:drop-shadow(0 0 18u #ffd24a);animation-duration:7s}
+.incudine.si{animation:riuscito 1.3s ease-out}.incudine.si .braci{background:radial-gradient(ellipse at 50% 55%,#ffe9a0b0,#ff9a2a40 45%,#0000 72%)}
 @keyframes riuscito{0%{box-shadow:inset 0 0 200u 80u #fff3c0}100%{box-shadow:inset 0 0 0 0 #fff3c000}}
 .incudine.no{animation:fallito .5s}@keyframes fallito{20%{transform:translateX(-7u)}50%{transform:translateX(6u)}80%{transform:translateX(-3u)}}
 .risultato{font:600 19u Cinzel,serif;color:#ffe08a;text-shadow:0 0 14u #ff9a2a}.risultato.no{color:#ffb09a;text-shadow:none;font-size:16u}
