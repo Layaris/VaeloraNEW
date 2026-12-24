@@ -23,7 +23,7 @@ def busto(c, pz):
     def W(p): p.pesi = c.pesi(p.v); return p
     def su(P): return vicino(c.t_gilet, np.asarray(P, float))[0]
     # bavero e collo in piedi: un nastro solo, cuoio nero con filo rosso, davanti incrociato
-    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.102, -.08, 1.530), (.095, -.035, 1.572), (.086, .010, 1.593), (.072, .048, 1.604), (.043, .073, 1.614), (0, .080, 1.617)]
+    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.092, -.09, 1.526), (.088, -.040, 1.572), (.083, .010, 1.594), (.072, .048, 1.604), (.043, .073, 1.614), (0, .080, 1.617)]
     A = su(curva(A, 36))
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))

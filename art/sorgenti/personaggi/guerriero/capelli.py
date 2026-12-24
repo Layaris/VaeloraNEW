@@ -5,7 +5,7 @@ import numpy as np
 from geo import *
 import volto
 def attaccatura(phi):   # altezza della linea dei capelli per angolo: 0 = fronte, pi = nuca (misure prima della scala della testa)
-    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.75, 2.1, 2.6, 3.15], [1.812, 1.815, 1.806, 1.782, 1.745, 1.745, 1.772, 1.748, 1.692, 1.660, 1.655])
+    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.75, 2.1, 2.6, 3.15], [1.822, 1.818, 1.804, 1.780, 1.745, 1.745, 1.772, 1.748, 1.692, 1.660, 1.655])
 def campo(x, y, z):
     phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .002 * np.sin(phi * 57)) / .014 + .5, 0, 1)
 _s = lambda *a: volto.scala(np.array([a]), np.ones(1), V(0, -.0488, 1.7010))[0]
@@ -14,7 +14,7 @@ TIPI = 5
 # Sagoma della massa di capelli misurata sulla tavola (quota -> mezza larghezza, davanti, dietro), misure prima della scala della testa
 QZ = [1.640, 1.678, 1.716, 1.754, 1.784, 1.818, 1.848, 1.878, 1.896, 1.910]
 AX = [.062, .069, .079, .092, .101, .104, .096, .076, .052, .004]
-YD = [-.150, -.160, -.172, -.182, -.187, -.185, -.176, -.152, -.128, -.052]
+YD = [-.150, -.160, -.168, -.173, -.175, -.173, -.166, -.146, -.124, -.052]
 YR = [.058, .066, .077, .090, .094, .089, .072, .044, .014, -.040]
 YC, ZC = -.047, 1.772
 def dentro_massa(P):
@@ -27,7 +27,7 @@ def massa(D):
     return a
 def verso(phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), -np.sin(th) * np.cos(phi), np.cos(th)), -1)
 def orlo(phi):          # fin dove scende la massa, per angolo (0 = fronte): sotto decide il ritaglio dipinto
-    return np.interp(np.abs(phi), [0, .55, .80, 1.0, 1.25, 1.42, 1.55, 1.85, 2.02, 2.3, 3.15], [1.790, 1.780, 1.752, 1.742, 1.748, 1.765, 1.765, 1.752, 1.700, 1.655, 1.646])
+    return np.interp(np.abs(phi), [0, .55, .80, 1.0, 1.25, 1.42, 1.55, 1.85, 2.02, 2.3, 3.15], [1.822, 1.806, 1.764, 1.744, 1.748, 1.765, 1.765, 1.752, 1.700, 1.655, 1.646])
 def crea(c, pz):
     """Taglio corto e folto: cresta di ciocche grosse pettinate indietro che si alzano in punta, fianchi che corrono indietro, nuca a file lunghe, frangia e basette."""
     rs = np.random.RandomState(23); u = rs.uniform; ph0 = c.testa0; giu_ = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = V(0, YC, ZC); cen = giu_(O)
@@ -80,8 +80,8 @@ def crea(c, pz):
         for z0, y0s, dz, L, lg, al in ((1.782, (-.122, -.088), -.10, .052, .028, .005), (1.800, (-.134, -.104, -.070, -.034), -.12, .074, .036, .011), (1.826, (-.142, -.112, -.076, -.038, -.002), -.02, .082, .040, .016), (1.856, (-.128, -.094, -.056, -.014), .10, .082, .042, .015)):
             for y0 in y0s: ciuffo((s * .10, y0 + j(.008), z0 + j(.006)), (s * .10, 1, dz + j(.25)), L, lg, al, (s * .009, .004, .007 * (z0 > 1.8)), (0, 0, -.15 + j(.3)), 'capelli_alto' if z0 > 1.85 else None)
     # cresta: file che partono da riga e vertice, pettinate indietro e un po' verso un lato; le punte si alzano poco e in modo diverso
-    for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .084, .048, .021), (-.122, (-.066, -.030, .010, .046), .082, .046, .025), (-.146, (-.040, -.006, .030), .074, .042, .026)):
-        for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .018) * 7 + j(.30); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
+    for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .086, .048, .015), (-.122, (-.066, -.030, .010, .046), .090, .048, .014), (-.146, (-.050, -.014, .022), .088, .046, .013)):
+        for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .030) * 9 + j(.30); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
     # basette aderenti davanti alle orecchie
     for s in (-1, 1):
         for y0, z0, L, lg in ((-.124, 1.800, .058, .011), (-.115, 1.802, .074, .012), (-.104, 1.800, .086, .012), (-.094, 1.798, .080, .011), (-.086, 1.795, .066, .010)): ciocca((s * .09, y0, z0), (j(.1), .08 + j(.08), -1), L, lg, -.002, (0, 0, 0), (0, .05, 0), None, 7, costa=.2, fondo=.95)
@@ -90,9 +90,12 @@ def crea(c, pz):
         x, z = (X - 540) / 3307, volto.ZO - (Y - 544) / 3307; y = -.10
         for _ in range(8): d = norm(V(x, y, z) - O); p = O + d * massa(d[None])[0]; y += (p[1] - y) * .8 if abs(p[2] - z) < .03 else -.01
         ss = giu_(V(x, y, z)); o = raggio(ts, V(ss[0], 0, ss[2]), (0, -1, 0), maxd=.3) or .1; k = liscio(300, 520, Y); return V(ss[0], (1 - k) * ss[1] + k * max(ss[1], -o - .014) - al, ss[2])
-    FR = [((520, 205), (330, 285), (246, 440), 3, .002), ((700, 200), (815, 275), (850, 450), 3, .002), ((545, 200), (375, 300), (300, 575), 3, .005), ((570, 200), (430, 315), (368, 450), 3, .006), ((600, 200), (495, 320), (452, 500), 3, .008), ((625, 200), (560, 325), (505, 420), 2, .007), ((640, 205), (600, 320), (570, 455), 2, .005),
-        ((668, 200), (705, 305), (722, 430), 3, .007), ((690, 200), (770, 300), (800, 545), 3, .005), ((650, 200), (655, 300), (650, 395), 2, .008)]
-    for (r_, m_, p_, q, al) in FR:
-        for i in rs.permutation(q):
-            s = i - (q - 1) / 2; c_ = 1 if i == q // 2 else u(.70, .94); pu = (p_[0] + s * 30 + j(8), 200 + (p_[1] + 55 - 200) * c_); A, M, B = davanti(r_[0] + s * 26, 128 + j(34), .010 + u(0, .006)), davanti(m_[0] + s * 30, m_[1] + j(12), al + .0022 * (i % 2)), davanti(*pu, al * .5 + .001 * i); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 8)[:, None]; posa(A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2, u(.013, .019), int(u(0, TIPI)), 'capelli_ciuffo', costa=.26, radice=.6)
+    #     radice, mezzo, punta, larghezza, quota, compagne sottili. L'ordine conta: le ultime stanno sopra
+    FR = [((585, 175), (370, 240), (222, 440), .026, .004, 2), ((715, 170), (860, 250), (915, 430), .024, .004, 2), ((600, 205), (415, 270), (290, 590), .025, .005, 2), ((700, 205), (810, 285), (838, 600), .022, .005, 1), ((612, 160), (455, 270), (352, 490), .025, .008, 2), ((690, 165), (775, 275), (792, 450), .021, .007, 1),
+        ((640, 215), (690, 300), (700, 455), .013, .004, 0), ((622, 200), (520, 310), (440, 480), .023, .010, 1), ((668, 185), (725, 270), (742, 405), .018, .009, 0), ((650, 215), (612, 340), (560, 480), .018, .009, 1), ((636, 175), (570, 310), (512, 535), .024, .013, 1)]
+    def frangia(r_, m_, p_, larg, al):
+        A, M, B = davanti(r_[0], r_[1], -.006), davanti(*m_, al), davanti(*p_, al * .4); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 9)[:, None]; posa(A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2, larg, int(u(0, TIPI)), 'capelli_ciuffo', costa=.17, radice=.35)
+    for (r_, m_, p_, la, al, n) in FR:
+        for i in range(n): s = 1 if i else -1; frangia((r_[0] + s * 18, r_[1] + j(14)), (m_[0] + s * u(20, 34), m_[1] + j(12)), (p_[0] + s * u(26, 48), r_[1] + (p_[1] - r_[1]) * u(.66, .92)), la * u(.40, .55), al - .0025 + j(.001))
+        frangia(r_, m_, p_, la, al)
     g = np.array(U_) * V(.24, .12); p = Pezzo('capelli', np.array(V_), F_, g, 'capelli', {k: np.array(w) for k, w in W_.items()}, 1.5, alfa=True, doppia=True, angolo=180); p.extra['N'] = norm(np.array(N_)); pz.append(p)

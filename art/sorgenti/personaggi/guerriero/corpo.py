@@ -1,5 +1,5 @@
 """Corpo del Guerriero: base anatomica CC0 (MPFB2), forme da eroe, volto proprio, altezza 1,86 m."""
-import json, os, sys
+import json, math, os, sys
 import bpy
 import numpy as np
 import volto
@@ -68,6 +68,14 @@ def crea_corpo(dati, scala_testa=1.0):
     P = np.array([v.co[:] for v in ob.data.vertices]); W = np.array([sum(g.weight for g in v.groups if g.group == ih) for v in ob.data.vertices]); P = volto.modella(P); ph = np.array(fisse['head'][1]); occhi = {}
     for l in 'lr':
         v, c, R = volto.occhio(np.array(parti[f'helper-{l}-eye'][0])); occhi[l] = (c, R); d = P - c; n = np.linalg.norm(d, axis=1); k = (n < R + .0010) & (n > R * .35) & (d[:, 1] < R * .2); P[k] = c + d[k] / n[k][:, None] * (R + .0010); parti[f'helper-{l}-eye'] = (volto.scala(v, np.ones(len(v)), ph), parti[f'helper-{l}-eye'][1])
+    if os.environ.get('MISURA_OCCHI'):      # dove cade davvero il bordo delle palpebre, nelle misure prima della scala
+        from mathutils.bvhtree import BVHTree
+        t = BVHTree.FromPolygons(P.tolist(), [list(f.vertices) for f in ob.data.polygons]); c, R = occhi['l']
+        for x in np.linspace(.018, .062, 23):
+            a = []
+            for z in np.arange(1.725, 1.768, .0003):
+                q = R * R - (x - c[0]) ** 2 - (z - c[2]) ** 2; h = t.ray_cast(Vector((x, -.4, z)), Vector((0, 1, 0))); a += [z] if q > 0 and (h[0] is None or h[0].y > c[1] - math.sqrt(q)) else []
+            print('occhio x %.4f' % x, 'z %.4f .. %.4f' % (min(a), max(a)) if a else '-')
     P = volto.scala(P, W, ph)
     # collo largo e forte come nella tavola (i trapezi salgono verso la nuca)
     x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .16 * b, .012 * ind, 0 * z], 1)

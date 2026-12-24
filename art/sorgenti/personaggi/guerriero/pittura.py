@@ -46,16 +46,15 @@ def segni_volto():
     def foglio(): return Foglio(int(H * PX_V), int(W * PX_V), PX_V, 2)
     P = lambda x, z: (x + W / 2, z0 - z)
     rs = np.random.RandomState(4); f = foglio(); m = foglio(); cu = scultura.curva2
-    asse = cu([(.0100, 1.7535), (.025, 1.7610), (.042, 1.7682), (.056, 1.7705), (.0665, 1.7670)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .12, .45, .75, 1], [.0044, .0056, .0050, .0032, .0008])
+    asse = cu([(.0100, 1.7515), (.025, 1.7588), (.042, 1.7660), (.056, 1.7690), (.0665, 1.7655)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .12, .45, .75, 1], [.0044, .0056, .0050, .0032, .0008])
     for s in (-1, 1):
         g = np.vstack([asse + np.stack([0 * sp, sp], 1), (asse - np.stack([0 * sp, sp], 1))[::-1]]); m.area([P(s * x, z) for x, z in g])
         for _ in range(520):
             i = rs.randint(0, 78); b = asse[i] + [rs.normal(0, .0004), rs.uniform(-1, .75) * sp[i]]; t = i / 79; a = np.interp(t, [0, .2, .6, 1], [1.35, .85, .32, -.25]) + rs.normal(0, .14) - .25 * (b[1] - asse[i][1]) / max(sp[i], 1e-4); L = rs.uniform(.0040, .0072) * np.interp(t, [0, .3, 1], [.8, 1, .7]); q = [b + np.array([math.cos(a - .22 * k), math.sin(a - .22 * k)]) * L * k for k in (0, .5, 1)]; f.affusola([P(s * x, z) for x, z in q], .00055, .00015)
     out['peli'], out['ciglio'] = f.mappa(), sfoca(m.mappa(), 4); f = foglio(); l = foglio(); bo = foglio(); ci = foglio(); ru = foglio()
     for s in (-1, 1):
-        f.affusola([P(s * x, z) for x, z in cu([(.0200, 1.7395), (.026, 1.7478), (.036, 1.7528), (.046, 1.7524), (.0550, 1.7476), (.0600, 1.7484)], 40)], .0008, .0016)
-        f.affusola([P(s * x, z) for x, z in cu([(.024, 1.7376), (.036, 1.7366), (.048, 1.7394), (.0552, 1.7462)], 40)], .0006, .0009)
-        l.affusola([P(s * x, z) for x, z in cu([(.0205, 1.7450), (.028, 1.7538), (.038, 1.7572), (.048, 1.7562), (.0580, 1.7506)], 40)], .0007, .0007)
+        f.affusola([P(s * x, z) for x, z in cu([(.0225, 1.7405), (.026, 1.7452), (.031, 1.7492), (.038, 1.7517), (.046, 1.7506), (.0525, 1.7470), (.0570, 1.7462)], 40)], .0008, .0016)
+        l.affusola([P(s * x, z) for x, z in cu([(.0225, 1.7450), (.029, 1.7518), (.038, 1.7552), (.047, 1.7542), (.0565, 1.7492)], 40)], .0007, .0007)
         ru.affusola([P(s * x, z) for x, z in cu([(.0060, 1.7490), (.0070, 1.7560), (.0055, 1.7620)], 12)], .0010, .0003); ru.affusola([P(s * x, z) for x, z in cu([(.021, 1.7345), (.031, 1.7310), (.042, 1.7325)], 12)], .0008, .0002)
     bo.affusola([P(x, z) for x, z in cu([(-.0245, 1.6612), (-.014, 1.6628), (-.004, 1.6638), (0, 1.6630), (.004, 1.6638), (.014, 1.6628), (.0245, 1.6612)], 60)], .0011, .0011)
     ci.affusola([P(x, z) for x, z in cu([(-.0560, 1.7300), (-.0535, 1.7170), (-.0500, 1.7060)], 20)], .0009, .0004)
@@ -69,8 +68,9 @@ def d_volto(r):
     import volto
     c = r.ctx; d = pelle(r); P = volto.disfa(r.P, c.testa0); x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(x); av = liscio(-.055, -.095, y); G = lambda cx, sx, cz, sz: np.exp(-((ax - cx) / sx) ** 2 - ((z - cz) / sz) ** 2); T = lambda col, f: d.__setitem__('c', d['c'] * mix(np.ones(3), np.array(col), np.clip(f, 0, 1)))
     T((1.03, .92, .88), av * (.55 * G(.046, .020, 1.702, .016) + .8 * G(0, .012, 1.699, .010) + .3 * G(0, .02, 1.630, .012))); T((1.0, .84, .78), .8 * np.exp(-((ax - .094) / .010) ** 2) * liscio(1.69, 1.70, z)); T((1.03, 1.0, .92), av * .5 * G(0, .05, 1.79, .02)); T((.90, .82, .78), av * (.75 * G(.038, .022, 1.7445, .0125) + .3 * G(.022, .010, 1.738, .008))); T((.93, .93, .94), av * .45 * liscio(1.680, 1.655, z) * liscio(1.605, 1.620, z)); T((.90, .84, .80), av * .5 * G(.058, .012, 1.672, .016))
+    T((.74, .62, .55), av * (.85 * np.exp(-((ax - .0068) / .0042) ** 2 - ((z - 1.6905) / .0028) ** 2) + .45 * np.exp(-((ax - .0175) / .0035) ** 2 - ((z - 1.6955) / .0075) ** 2) + .30 * np.exp(-((ax - .0125) / .0050) ** 2 - ((z - 1.725) / .016) ** 2) + .35 * G(0, .013, 1.6525, .0035) + .40 * G(.050, .012, 1.682, .020))); T((1.13, 1.12, 1.10), av * (.8 * G(0, .0042, 1.715, .020) + .5 * G(0, .0065, 1.7005, .006) + .55 * G(.047, .012, 1.713, .009)))
     s = leggi_segni(x, z); f = av
-    lab = np.clip(1 - np.maximum(ax / .0245 - 1 + 1, 0) ** 2.2 - np.where(z > 1.6628, (z - 1.6628) / np.where(ax < .006, .0060 + ax * .16, .0072 * np.clip(1.12 - ax / .030, 0, 1) + 1e-5), (1.6628 - z) / (.0098 * np.sqrt(np.clip(1 - (ax / .0245) ** 2, 0, 1)) + 1e-5)) ** 2, 0, 1); lab = np.clip(lab * 3.2, 0, 1) * f; lc = np.where((z > 1.6628)[..., None], hx('#93513F'), hx('#A8614E')); d['c'] = mix(d['c'], lc * (.92 + .16 * r.n(.0016, 2)[..., None]), sfoca(lab, .0008 * r.ppm) * .72); d['r'] = d['r'] - .12 * lab
+    lab = np.clip(1 - np.maximum(ax / .0245 - 1 + 1, 0) ** 2.2 - np.where(z > 1.6628, (z - 1.6628) / np.where(ax < .006, .0070 + ax * .16, .0084 * np.clip(1.12 - ax / .030, 0, 1) + 1e-5), (1.6628 - z) / (.0112 * np.sqrt(np.clip(1 - (ax / .0245) ** 2, 0, 1)) + 1e-5)) ** 2, 0, 1); lab = np.clip(lab * 3.2, 0, 1) * f; lc = np.where((z > 1.6628)[..., None], hx('#7E4033'), hx('#A65C4A')); d['c'] = mix(d['c'], lc * (.92 + .16 * r.n(.0016, 2)[..., None]), sfoca(lab, .0008 * r.ppm) * .88); d['r'] = d['r'] - .12 * lab
     d['h'] = d['h'] - f * s['bocca'] * .0010 - f * s['piega'] * .0009 - f * s['rughe'] * .0008 - f * s['cicatrice'] * .0014 + f * (s['ciglio'] * .0024 + s['peli'] * .0009); d['c'] = mix(d['c'], hx('#3B1A13'), f * s['bocca'] * .85); d['c'] = mix(d['c'], hx('#5A2E20'), f * np.clip(s['piega'] * .7 + s['rughe'] * .45, 0, 1)); d['c'] = mix(d['c'], hx('#D79C84'), f * s['cicatrice'] * .75); d['c'] = mix(d['c'], hx('#1A100B'), f * np.clip(s['ciglio'] * .62 + s['peli'] * .75, 0, .97)); d['c'] = mix(d['c'], hx('#120A07'), f * np.clip(s['ciglia'] * 1.1, 0, .90)); d['r'] = d['r'] + .22 * f * s['ciglio']
     cu = c.capelli_campo(x, y, z) * (1 - .0 * f); d['c'] = mix(d['c'], hx('#17100C'), cu); d['r'] = d['r'] + .30 * cu; return d
 def d_occhio(r):
@@ -82,7 +82,7 @@ def d_occhio(r):
 def ciocche_fili(u, v, seme, w, h):
     """Fili di capelli: chiaro e scuro lungo la ciocca, larghezze diverse."""
     a = ridim(np.random.RandomState(seme).rand(3, max(4, w // 2)), h, w); b = ridim(np.random.RandomState(seme + 1).rand(4, max(4, w // 7)), h, w); c = ridim(np.random.RandomState(seme + 2).rand(5, max(3, w // 22)), h, w); return np.clip(.40 * a + .35 * b + .30 * c - .02, 0, 1)
-CAP = ('#0A0605', '#19110D', '#2E211B', '#4C3A2F')
+CAP = ('#080504', '#150D09', '#261812', '#412A1D')
 def colore_capelli(t): P = [hx(k) for k in CAP]; return np.stack([np.interp(t, [0, .35, .72, 1], [q[i] for q in P]) for i in range(3)], -1)
 def d_capelli(r):
     """Tela a colonne: ogni colonna è una ciocca intera, piena alla radice, con la punta fine e qualche filo che si stacca."""
