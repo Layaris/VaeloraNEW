@@ -56,8 +56,8 @@ export class Effetti {
 
   private q = new THREE.Quaternion(); private m4 = new THREE.Matrix4(); private ax = new THREE.Vector3(); private ay = new THREE.Vector3(); private az = new THREE.Vector3(); private o = new THREE.Vector3();
   /** mezzaluna d'energia nel piano vero della lama; senza lama vera usa la direzione di chi colpisce */
-  private mezzaluna(a: Autore, raggio: number, durata: number, colore: THREE.Color, colore2: THREE.Color, rolla: number, spinta = 0) {
-    const p = a.petto(); if (!a.mio || this.lamaV.length() < 2) { this.forme.nasce('arco', { x: p.x, y: p.y - 0.1, z: p.z, dir: a.dir, raggio, raggioFinale: raggio * 1.15, durata, colore, colore2, inclina: 0.06, rolla }); return; }
+  private mezzaluna(a: Autore, raggio: number, durata: number, colore: THREE.Color, colore2: THREE.Color, rolla: number, spinta = 0, largo = false) {
+    const p = a.petto(); if (largo || !a.mio || this.lamaV.length() < 2) { this.forme.nasce('arco', { x: p.x, y: p.y - 0.1, z: p.z, dir: a.dir, raggio, raggioFinale: raggio * 1.15, durata, colore, colore2, inclina: 0.06, rolla }); return; }
     this.az.copy(this.lamaP).sub(this.lamaB).normalize(); this.az.lerp(this.o.set(Math.sin(a.dir), this.az.y * 0.5, Math.cos(a.dir)), 0.45).normalize(); this.ax.copy(this.lamaV).normalize(); this.ax.addScaledVector(this.az, -this.ax.dot(this.az)).normalize(); this.ay.crossVectors(this.az, this.ax);
     this.q.setFromRotationMatrix(this.m4.makeBasis(this.ax, this.ay, this.az)); this.forme.nasce('arco', { x: p.x, y: p.y, z: p.z, raggio, raggioFinale: raggio * 1.18, durata, colore, colore2, verso: this.q, vola: spinta ? this.o.set(Math.sin(a.dir) * spinta, 0, Math.cos(a.dir) * spinta) : undefined });
   }
@@ -155,7 +155,7 @@ export class Effetti {
   urloGuerra(a: Autore, durata: number) {
     this.raccogli(a, 20, durata * 0.4, COLORI.rosso, 2.6);
     this.tra(durata * 0.45, () => {
-      const { x, z } = a.pos; a.energia?.avvolgi(COLORI.oro, COLORI.rosso, 1.6, 1, 0.09, 0.08);
+      const { x, z } = a.pos; a.energia?.avvolgi(COLORI.oro, COLORI.rosso, 0.9, 0.85, 0.05, 0.04);
       for (let k = 0; k < 3; k++) this.forme.nasce('onda', { x, y: a.pos.y, z, raggio: 5.4 - k * 0.7, durata: 0.75, ritardo: k * 0.13, colore: k ? COLORI.bronzo : COLORI.oro, colore2: COLORI.rosso });
       this.forme.nasce('leone', { x: x + Math.sin(a.dir) * 0.6, y: a.pos.y + 1.5, z: z + Math.cos(a.dir) * 0.6, dir: a.dir, raggio: 0.7, raggioFinale: 2.1, durata: 0.55, colore: COLORI.oro, colore2: COLORI.rosso, vola: this.o.set(Math.sin(a.dir) * 5, 0, Math.cos(a.dir) * 5) });
       this.nuvola(x, z, 30, 11, 0.55); this.detriti.lancia(x, z, 12, 5, 2.6, 0.07, 0, Math.PI, 2); this.lampo(x, a.pos.y + 1.6, z, COLORI.oro, 18, 0.35); this.regia.scuoti(1);
@@ -172,7 +172,7 @@ export class Effetti {
   }
   affondoRuggente(a: Autore, durata: number) {
     if (a.mio) this.scia.tinta(COLORI.oro, COLORI.rosso, 1.3, 0.3, 1.7); this.nuvola(a.pos.x, a.pos.z, 10, 4, 0.5); a.energia?.striscia(COLORI.oro, COLORI.rosso, durata * 0.65, 0.07);
-    for (const [quando, rolla] of [[0.36, 0.22], [0.7, Math.PI - 0.22]] as const) this.tra(durata * quando, () => { const [x, z] = this.avanti(a, 2); this.mezzaluna(a, 3.8, 0.36, COLORI.oro, COLORI.rosso, rolla, 4); this.scintille(x, a.pos.y + 1.1, z, a.dir, 16, COLORI.brace, 1.2, 9); this.polvere(x, z, 8, 3, 1); this.detriti.lancia(x, z, 6, 4, 3.4, 0.07, a.dir, 0.9); this.regia.scuoti(0.5); });
+    for (const [quando, rolla] of [[0.36, 0.22], [0.7, Math.PI - 0.22]] as const) this.tra(durata * quando, () => { const [x, z] = this.avanti(a, 2); this.mezzaluna(a, 3.8, 0.36, COLORI.oro, COLORI.rosso, rolla, 4, true); if (a.mio) this.lama.accendi(COLORI.oro, COLORI.rosso, 0.3, 1); this.scintille(x, a.pos.y + 1.1, z, a.dir, 16, COLORI.brace, 1.2, 9); this.polvere(x, z, 8, 3, 1); this.detriti.lancia(x, z, 6, 4, 3.4, 0.07, a.dir, 0.9); this.regia.scuoti(0.5); });
   }
   private manto(a: Autore, durata: number, colore: THREE.Color, colore2: THREE.Color, sale: boolean) {
     this.raccogli(a, 26, durata * 0.35, colore, 2.4);
