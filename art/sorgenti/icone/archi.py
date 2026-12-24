@@ -31,6 +31,7 @@ ALBURNO = legno('#e6c08a', '#b07f4c', '#4e321a', .5)
 BRUNO = legno('#a06a40', '#4a2c1a', '#160c07', .42)
 EBANO = legno('#7c5c44', '#2c1e17', '#0b0705', .34)
 ORO_V = usato(metallo('#f4cd88', '#94642c', '#321a0a', .41, 1.6, .8, met=.72, patina='#2c170b', quanta=.1), spigolo='#ffe2a8', scava=1.1)   # oro antico: bruno e opaco, chiaro solo dove si consuma
+BRONZO_V = usato(metallo('#dcae70', '#6a4522', '#211108', .46, 2.2, .75, met=.78, patina='#24130a', quanta=.16), spigolo='#ecc890', forza=.95, scava=1.)   # il bronzo brunito della sciabola di riferimento
 OTTONE_V = usato(metallo('#ffdf9c', '#96682c', '#38200c', .34, 1.2, 1.1, met=.8, patina='#3f6a58', quanta=-.02), spigolo='#ffe9b4', polvere='#182019')
 RAME_V = usato(metallo('#ffcfa4', '#8e4e2c', '#2c120a', .36, 1.2, 1., met=.85), spigolo='#ffd9b0')
 ACCIAIO_V = usato(metallo('#ffffff', '#aaa6a0', '#5a544e', .36, 1.3, .8, .8, ang=60), polvere='#3a2c20', forza=.6, spigolo='#ffffff')
@@ -40,6 +41,7 @@ VETRO_NERO = usato(metallo('#8a72cc', '#2a2042', '#0c0916', .27, .5, .7, met=.35
 FILO_VETRO = metallo('#d8c8ff', '#9a84d8', '#4a3a7c', .22, .3, 1., met=.2)
 PELLE = usato(cuoio('#c08a5c', '#6a4226', '#2c180c', .42), forza=.45)
 PELLE_VIOLA = usato(cuoio('#8a7a9c', '#463a56', '#1a1424', .4), forza=.45)
+CORDA_ICONA = tinta('#ac8a5c', .75, var=.3)
 CORDA = tinta('#6a5236', .8, var=.4)
 VERDE_SCURO, ROSSO_CUOIO = usato(VERDE, forza=.6), usato(cuoio('#c8583c', '#6e1e16', '#200806', .44), polvere='#160806')
 
@@ -141,16 +143,17 @@ def presa(xg, y0, y1, r, M, mat, filo, seme, stile='spira', ell=.86):
     r = r * 1.08; p = 5.6 if stile == 'spira' else 4.2; w = ((Y / p + a / 2 + n * .03) % 1); F.h = (w ** .7) * 1.15 - gr(.1, 0, w) * .9 + n * .15; F.strato(1, mat)
     F.h += np.sin(F.X * 9) * .1 * gr(.12, .2, w) * gr(.3, .2, w) * 3      # cuciture
     if stile == 'rombi':
-        q = 9.4; k = [gr(.2, .165, np.abs(((Y / q + s * a) % 1) - .5)) for s in (1, -1)]; al = [np.sqrt(np.clip(1 - ((np.abs(((Y / q + s * a) % 1) - .5)) / .2) ** 4, 0, 1)) for s in (1, -1)]; F.h = np.maximum(F.h, np.maximum(al[0] * min(1, r / 5) * (1.9 + .5 * np.sin(Y / q * 2 * math.pi)), al[1] * min(1, r / 5) * (1.9 - .5 * np.sin(Y / q * 2 * math.pi)))); F.strato(np.maximum(*k), filo)
+        q = 9.4; k = [gr(.27, .245, np.abs(((Y / q + s * a) % 1) - .5)) for s in (1, -1)]; al = [np.sqrt(np.clip(1 - ((np.abs(((Y / q + s * a) % 1) - .5)) / .27) ** 6, 0, 1)) for s in (1, -1)]; F.h = np.maximum(F.h, np.maximum(al[0] * min(1, r / 5) * (1.15 + .3 * np.sin(Y / q * 2 * math.pi)), al[1] * min(1, r / 5) * (1.15 - .3 * np.sin(Y / q * 2 * math.pi)))); F.strato(np.maximum(*k), filo)
     F.fine(tornio(F, [(y0, r * .94), ((y0 + y1) / 2, r * 1.08), (y1, r * .94)], ell, cx=xg), trasf=M)
 def ghiera(xg, y, larga, r, M, mat, seme, perle=0, ell=.9):
     F = foglio_tondo(r, y - larga / 2, y + larga / 2, .14, seme); t = np.abs(F.Y - y) / (larga / 2); F.h = np.exp(-((t - .72) / .2) ** 2) * 1.2 - gr(.8, 1, t) * .7 + F.rumore(2, ott=2) * .1
     if perle: F.h += np.sqrt(np.clip(1 - (((F.A / math.pi * perle) % 1 - .5) * 2.3) ** 2 - (t / .42) ** 2, 0, 1)) * .9
     F.strato(1, mat); F.fine(tornio(F, [(y - larga / 2, r), (y + larga / 2, r)], ell, cx=xg), trasf=M)
-def corda(p, M, r=.6):
+def corda(p, M, k=1., r=.6):
     """corda sottile ritorta, più grossa solo dove la prende la mano"""
     def ril(F, t): F.h += np.sin(F.Y * 3.2 + F.A) * .09
-    x, y = p; tubo([(x, y, 0), (x, -y, 0)], r, CORDA, M, passo=.2, rilievo=ril); tubo([(x, 7, 0), (x, -7, 0)], r + .35, tinta('#3a2214', .7), M, passo=.2, rilievo=lambda F, t: F.__setattr__('h', F.h + np.sin(F.Y * 6) * .1))
+    x, y = p; m = CORDA_ICONA if k > 1 else CORDA; r = 1. if k > 1 else r   # nell'icona si deve vedere anche a 32 pixel
+    tubo([(x, y, 0), (x, -y, 0)], r, m, M, passo=.2, rilievo=ril); tubo([(x, 7, 0), (x, -7, 0)], r + .35, tinta('#3a2214', .7), M, passo=.2, rilievo=lambda F, t: F.__setattr__('h', F.h + np.sin(F.Y * 6) * .1))
     for v in (1, -1): tubo([(x, v * (y - 1), 0), (x, v * (y - 9), 0)], [r + .5, r + .3], tinta('#4a3220', .75), M, passo=.2, rilievo=lambda F, t: F.__setattr__('h', F.h + np.sin(F.Y * 5) * .14))
 
 def _presa(k): return k ** .55 if k > 1 else .47      # nel modello l'impugnatura sta in una mano vera; nell'icona si legge
@@ -171,7 +174,7 @@ def _ramo(s, M, k):
             p = N.a(t, w(t / N.T) * k * .5); d = N.a(t + 1) - N.a(t); nn = N.a(t, 1) - N.a(t); e = p + nn * l * math.cos(a * g) + d * l * math.sin(a * g); tubo(np.array([(*p, 0), (*((p + e) / 2 + d * .5), 0), (*e, 0)]) * [1, v, 1], [2.9 * k, 2.1 * k, 1.8 * k, 1.75 * k], TASSO, M, passo=.2, rilievo=lambda F, t: venature(F, .7)); tubo(np.array([(*(e - .1 * (e - p) / l), 0), (*(e + .25 * (e - p) / l), 0)]) * [1, v, 1], [1.8 * k, .1], ALBURNO, M, passo=.2)
     presa(-36, -17, 17, 6.6 * _presa(k), M, usato(CUOIO), None, 'p1')
     for y in (-17, 17): F = foglio_tondo(7.2 * _presa(k), y - 2.6, y + 2.6, .16, f'gc{y}'); F.h = np.abs(np.sin((F.Y - y) * 2.4 + F.A * .5)) * .9; F.strato(1, s_corda); F.fine(tornio(F, [(y - 3, 7.2 * _presa(k)), (y + 3, 7.2 * k ** .6)], .88, cx=-36), trasf=M)
-    corda((7.5, 103), M)
+    corda((7.5, 103), M, k)
 s_corda = usato(cuoio('#c09a68', '#6a4a2c', '#24150b', .6), forza=.7)
 def _palco(s, M, k):
     """10: arco corto da cacciatore. Doppia curva stretta, punte di palco d'osso a tre rebbi"""
@@ -188,7 +191,7 @@ def _palco(s, M, k):
     presa(-20.5, -15, 15, 6 * _presa(k), M, PELLE, ROSSO_CUOIO, 'p10', 'rombi')
     for y in (-15.5, 15.5): ghiera(-20.5, y, 4.4, 6.7 * _presa(k), M, RAME_V, f'g10{y}', perle=5)
     for a, c, l in ((74, AVORIO, 30), (98, ROSSO, 25)): A_.penna(3, 86, l, a, c, M, z=5 + (a > 80), w=4.4)
-    tubo([(-1, 78, 6.5), (3, 87, 6)], 1.1, ROSSO_CUOIO, M, passo=.2); corda((12, 101), M)
+    tubo([(-1, 78, 6.5), (3, 87, 6)], 1.1, ROSSO_CUOIO, M, passo=.2); corda((12, 101), M, k)
 def _ariete(s, M, k):
     """20: bronzo e giada. Le punte si arrotolano in due corna d'ariete, al centro uno scudetto tondo"""
     c, R = np.array([-6., -101.]), 19.; sp = spirale(*c, R, 1.42, 90, -1, .2); N = Nastro([(-15, -9), (-27, -17), (-38, -34), (-36, -56), (-22, -76), (*sp[0],)]); S = Nastro(np.vstack([N.a(np.linspace(N.T - 9, N.T - .5, 12)), sp[1:]]), morbida=.8); w = prof((0, 5.6), (.35, 8.4), (.7, 7), (1, 5.6))
@@ -205,7 +208,7 @@ def _ariete(s, M, k):
     xg = -15; presa(xg, -15, 15, 6 * _presa(k), M, PELLE, VERDE_SCURO, 'p20', 'rombi')
     for y in (-16, 16): ghiera(xg, y, 4.8, 6.9 * _presa(k), M, OTTONE_V, f'g20{y}', perle=6)
     a = np.linspace(0, 2 * math.pi, 121)[:-1]; sc = np.c_[xg - 13 + np.cos(a) * 11.5 * (1 + .09 * np.abs(np.cos(a * 4))), np.sin(a) * 11.5 * (1 + .09 * np.abs(np.cos(a * 4)))]; li = [(spirale(xg - 13 + math.cos(q) * 7.4, math.sin(q) * 7.4, 2.5, 1.2, q / g + 180, 1), .75, .5) for q in np.arange(8) * math.pi / 4]
-    piastra([sc], OTTONE_V, M, 6.6, 4.5, 'sc20', li, bordo=1.8); A_.cabochon(xg - 13, 0, 4.6, s.gem, M, z=6.6, forza=1., ell=1.); A_.cabochon(xg - 13, 0, 4.6, s.gem, [matrice((0, 180, 0), (2 * (xg - 13), 0, 0)), *M], z=6.6, forza=1., ell=1.); corda((5.5, 86), M)
+    piastra([sc], OTTONE_V, M, 6.6, 4.5, 'sc20', li, bordo=1.8); A_.cabochon(xg - 13, 0, 4.6, s.gem, M, z=6.6, forza=1., ell=1.); A_.cabochon(xg - 13, 0, 4.6, s.gem, [matrice((0, 180, 0), (2 * (xg - 13), 0, 0)), *M], z=6.6, forza=1., ell=1.); corda((5.5, 86), M, k)
 def _lama(s, M, k):
     """32: due sciabole unite per l'elsa. Filo d'acciaio, cuore nero con volute d'oro, guardia a croce, cuoio nero e rosso"""
     N = Nastro([(-13, -14), (-25, -28), (-31, -48), (-26, -70), (-12, -90), (8, -108), (22, -119)]); q0 = .70
@@ -213,16 +216,16 @@ def _lama(s, M, k):
     for v in (1, -1):
         F = foglio_braccio(N, lambda q: fu(q) * k, lambda q: de(q) * k, f'lama{v}', passo=.15, consumo=.22); d = F.ds; F.h = np.clip(d / (4.6 * k), 0, 1) * 4.2 + np.clip(d / .8, 0, 1) * .3; F.strato(1, ACCIAIO_V); graffi_fondi(F, 90, .3, 9, 20); F.h += F.rumore(5, ott=3) * .22
         q = np.linspace(.035, .87, 300); a_, b_ = np.minimum(fu(q), np.interp(q, [0, .6, .87], [14, 13, 8])) * k - 4.9 * k, de(q) * k - 3. * k; a_ *= gr(.89, .76, q); b_ *= gr(.885, .8, q); cu = np.r_[np.c_[a_, q * N.T], np.c_[-b_, q * N.T][::-1]]; dc = F.filo(cu); c = F.pieno(cu)   # cuore nero
-        F.h = F.h - gr(0, .9, dc) * 1.5; F.strato(c, NERO_V); F.h += dosso(dc / 1.35) * 1.5; F.strato(gr(1.45, 1.2, dc) * c, ORO_V)
+        F.h = F.h - gr(0, .9, dc) * 1.5; F.strato(c, NERO_V); F.h += dosso(dc / 1.35) * 1.5; F.strato(gr(1.45, 1.2, dc) * c, BRONZO_V)
         am = lambda t: np.interp(np.asarray(t) / N.T, q, (a_ + b_) / 2) - 1.9; ax = lambda t: np.interp(np.asarray(t) / N.T, q, (a_ - b_) / 2)
-        m = tralcio(F, volute(6, N.T * .84, 13.4, lambda t: np.maximum(am(t), .5), ax, 1.3, doppio=True), 2.8, gr(1., 1.5, dc)); F.strato(m, ORO_V); posa(F, N.mappa(), M, v)
+        m = tralcio(F, volute(6, N.T * .84, 13.4, lambda t: np.maximum(am(t), .5), ax, 1.3, doppio=True), 2.8, gr(1., 1.5, dc)); F.strato(m, BRONZO_V); posa(F, N.mappa(), M, v)
         # guardia: ali d'oro con volute, una verso il bersaglio e una verso la corda
         ala = curva('M-22 -13 C-29 -10 -37 -8 -46 -12 C-43 -16 -41 -18 -41 -23 C-36 -19 -31 -20 -27 -24 C-24 -27 -20 -29 -16 -34 C-12 -29 -7 -27 -1 -28 C-2 -23 0 -19 6 -17 C0 -13 -4 -10 -5 -7 C-10 -11 -17 -12 -22 -13 Z')
         li = [(spirale(-36, -14.6, 3.6, 1.3, 20, -1), 1., .5), (spirale(-4.4, -20, 3.5, 1.3, 150, 1), 1., .5), (liscia([(-32.5, -14), (-26, -16.5), (-22, -20)], passi=8), 1., .5), (liscia([(-4, -23.5), (-8, -26), (-13, -27.5)], passi=8), 1., .4), (liscia([(-19, -28), (-22, -25), (-24, -22)], passi=8), 1., .4)]
-        piastra([ala], ORO_V, M, 6.8, 4.2, f'ala{v}', li, v=v, bordo=1.3); r_ = lambda T: A_.rombo(-16, -21 * v, 4.7, s.gem, T, z=6.4, forza=.9, a=1.5); r_(M); r_([matrice((0, 180, 0), (-32, 0, 0)), *M])
+        piastra([ala], BRONZO_V, M, 6.8, 4.2, f'ala{v}', li, v=v, bordo=1.3); r_ = lambda T: A_.rombo(-16, -21 * v, 4.7, s.gem, T, z=6.4, forza=.9, a=1.5); r_(M); r_([matrice((0, 180, 0), (-32, 0, 0)), *M])
     presa(-13, -13, 13, 5.9 * _presa(k), M, PELLE, ROSSO_CUOIO, 'p32', 'rombi')
-    for y in (-12.5, 12.5): ghiera(-13, y, 4.2, 6.8 * _presa(k), M, ORO_V, f'g32{y}', perle=6)
-    A_.nappa(-39.5, 14, 27, ROSSO, M, z=3, nodo=ORO_V, w=3.6, seme='n32'); corda((6.5, 100), M)
+    for y in (-12.5, 12.5): ghiera(-13, y, 4.2, 6.8 * _presa(k), M, BRONZO_V, f'g32{y}', perle=6)
+    A_.nappa(-39.5, 14, 27, ROSSO, M, z=3, nodo=BRONZO_V, w=3.6, seme='n32'); corda((6.5, 100), M, k)
 def _scheggia(p, e, w, M, v, seme, z=0., mat=None):
     """scheggia d'ossidiana: facce piane e spigolo centrale"""
     p, e = np.array(p, float), np.array(e, float); d = unita(e - p); n = np.array([d[1], -d[0]]); l = np.linalg.norm(e - p); P = [p - n * w * .45, p + d * l * .3 - n * w * .55, e, p + d * l * .42 + n * w * .5, p + n * w * .45]
@@ -246,7 +249,7 @@ def _ossidiana(s, M, k):
         art = curva('M-8 -10 C-16 -20 -30 -22 -44 -15 C-50 -11 -53 -6 -54 0 C-48 -6 -42 -8 -36 -8 C-28 -8 -22 -5 -17 -3 Z'); piastra([art], ORO_V, M, 5.4, 3.6, f'art{v}', [(liscia([(-14, -9), (-24, -14.5), (-36, -14), (-46, -8.5)], passi=10), 1.1, .5), (spirale(-19, -9, 2.6, 1.2, -90, -1), .9, .5)], v=v, bordo=1.1)
     presa(-11.5, -13, 13, 5.8 * _presa(k), M, PELLE_VIOLA, usato(stoffa('#a48ee0', '#4c3a86', '#180e2c', .55), forza=.4), 'p52', 'rombi')
     for y in (-13, 13): ghiera(-11.5, y, 4.6, 6.8 * _presa(k), M, ORO_V, f'g52{y}', perle=6)
-    V = [(-29 + x, y, z) for x, y, z in ((-14, 0, 0), (11, 0, 0), (-3, 6.6, 0), (-3, -6.6, 0), (-3, 0, 6.4), (-3, 0, -6.4), (4, 3.6, 3.4), (4, -3.6, 3.4), (4, 3.6, -3.4), (4, -3.6, -3.4))]; sfaccetta(V, s.gem, .06, luce=s.gem, forza=1.1, trasf=M, var=.5); corda((9.5, 97), M)
+    V = [(-29 + x, y, z) for x, y, z in ((-14, 0, 0), (11, 0, 0), (-3, 6.6, 0), (-3, -6.6, 0), (-3, 0, 6.4), (-3, 0, -6.4), (4, 3.6, 3.4), (4, -3.6, 3.4), (4, 3.6, -3.4), (4, -3.6, -3.4))]; sfaccetta(V, s.gem, .06, luce=s.gem, forza=1.1, trasf=M, var=.5); corda((9.5, 97), M, k)
 SERIE = {1: _ramo, 10: _palco, 20: _ariete, 32: _lama, 52: _ossidiana}
 
 def arco(n, icona=True, M=None):
