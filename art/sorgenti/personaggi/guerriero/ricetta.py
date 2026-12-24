@@ -7,13 +7,13 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
-import corpo, vestiti, capelli, trama, disegni
+import corpo, vestiti, gambe, capelli, trama, disegni
 
 def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
     for p in pezzi:
         if p.gemello is not None: continue
-        x, y, w, h = p.rett; M = 6; H, W = h + 2 * M, w + 2 * M; P = np.zeros((H, W, 3)); m = np.zeros((H, W), bool); Nm = np.zeros((H, W, 3)); X = np.stack([p.uv[:, 0] / p.dim[0] * w + M, p.uv[:, 1] / p.dim[1] * h + M], 1)
+        x, y, w, h = p.rett; M = 6; H, W = h + 2 * M, w + 2 * M; P = np.zeros((H, W, 3)); m = np.zeros((H, W), bool); Nm = np.zeros((H, W, 3)); at = np.concatenate([p.att[k] for k in p.att], 1) if p.att else np.zeros((len(p.v), 0)); At = np.zeros((H, W, at.shape[1])); X = np.stack([p.uv[:, 0] / p.dim[0] * w + M, p.uv[:, 1] / p.dim[1] * h + M], 1)
         for q in p.f:
             for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if len(q) == 4 else (q,):
                 a, b, c = X[t[0]], X[t[1]], X[t[2]]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c) - .5).astype(int); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c) + .5).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
@@ -21,7 +21,9 @@ def rasterizza(pezzi, lato):
                 if abs(D) < 1e-9 or x1 <= x0 or y1 <= y0: continue
                 gx = np.arange(x0, x1) + .5 - a[0]; gy = (np.arange(y0, y1) + .5 - a[1])[:, None]; u = (gx * (c[1]-a[1]) - (c[0]-a[0]) * gy) / D; v = ((b[0]-a[0]) * gy - gx * (b[1]-a[1])) / D; ok = (u >= -.02) & (v >= -.02) & (u + v <= 1.02)
                 if not ok.any(): continue
-                A, B, C = p.v[t[0]], p.v[t[1]], p.v[t[2]]; val = A + u[..., None] * (B - A) + v[..., None] * (C - A); P[y0:y1, x0:x1][ok] = val[ok]; Nm[y0:y1, x0:x1][ok] = norm(np.cross(B - A, C - A)); m[y0:y1, x0:x1] |= ok
+                A, B, C = p.v[t[0]], p.v[t[1]], p.v[t[2]]; val = A + u[..., None] * (B - A) + v[..., None] * (C - A); P[y0:y1, x0:x1][ok] = val[ok]
+                if at.shape[1]: A, B, C = at[t[0]], at[t[1]], at[t[2]]; At[y0:y1, x0:x1][ok] = (A + u[..., None] * (B - A) + v[..., None] * (C - A))[ok]; A, B, C = p.v[t[0]], p.v[t[1]], p.v[t[2]]
+                Nm[y0:y1, x0:x1][ok] = norm(np.cross(B - A, C - A)); m[y0:y1, x0:x1] |= ok
         p.maschera = m.copy(); pieno = m.copy()
         for _ in range(40):      # allarga le posizioni fuori dal contorno, così la pittura non lascia bordi
             if pieno.all(): break
@@ -31,8 +33,9 @@ def rasterizza(pezzi, lato):
                 if dy == -1: s[-1] = False
                 if dx == 1: s[:, 0] = False
                 if dx == -1: s[:, -1] = False
-                k = s & ~pieno; P[k] = np.roll(P, (dy, dx), (0, 1))[k]; pieno |= k
-        p.Pmap, p.margine, p.Nmap = P, M, disegni.sfoca(Nm, 3)
+                k = s & ~pieno; P[k] = np.roll(P, (dy, dx), (0, 1))[k]; At[k] = np.roll(At, (dy, dx), (0, 1))[k]; pieno |= k
+        p.Pmap, p.margine, p.Nmap = P, M, disegni.sfoca(Nm, 3); p.Amap, o = {}, 0
+        for k, a in p.att.items(): p.Amap[k] = At[..., o:o + a.shape[1]]; o += a.shape[1]
 
 def campi_bordo(r, p):
     """g_b: distanza dal contorno; g_l: ascissa lungo il bordo; g_v: distanza dall'orlo di sotto (metri)."""
@@ -85,7 +88,7 @@ def mesh(nome, pezzi, lato, ao, mat):
 
 def costruisci(dati):
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.y_orecchio, c.z_bocca, c.z_mento, c.z_ciglio, c.capelli_campo = -.04, 1.663, 1.618, 1.7575, capelli.campo
-    vestiti.busto(c, pz); vestiti.cinture(c, pz); vestiti.pantaloni(c, pz); vestiti.corda(c, pz); vestiti.gambe(c, pz); vestiti.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
+    vestiti.busto(c, pz); vestiti.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); vestiti.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
     # ossa secondarie e agganci
     H0, dm, Lm, lat, su = c.mano; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones

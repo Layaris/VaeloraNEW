@@ -1,5 +1,5 @@
 """Corpo del Guerriero: base anatomica CC0 (MPFB2), forme da eroe, volto proprio, altezza 1,86 m."""
-import os, sys
+import json, os, sys
 import bpy
 from mathutils import Vector
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -55,5 +55,8 @@ def crea_corpo(dati, scala_testa=1.0):
     bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
     for e in ao.data.edit_bones: e.use_connect = False
     for e in ao.data.edit_bones: e.head = e.head * s; e.tail = e.tail * s
+    # le posizioni a riposo sono congelate: il corpo si può scolpire senza toccare le animazioni
+    fisse = json.load(open(os.path.join(QUI, 'ossa-riposo.json')))['ossa']
+    for n, (_, h, t, r) in fisse.items(): e = ao.data.edit_bones[n]; e.head, e.tail, e.roll = Vector(h), Vector(t), r
     bpy.ops.object.mode_set(mode='OBJECT')
     return ob, ao, parti

@@ -3,7 +3,7 @@ Convenzione: z in alto, fronte verso -Y, sinistra del personaggio = +X. I pezzi 
 import math
 import numpy as np
 from geo import *
-import disegni
+import disegni, braccia, foto
 
 OSSA_EXTRA = {}   # nome: (padre, testa, coda)
 
@@ -131,7 +131,7 @@ def bordo_giu(p, d):
     n = len(p.v); us = sorted({a for ab in e for a in ab}); m = {a: n + i for i, a in enumerate(us)}
     p.v = np.vstack([p.v, p.v[us] + d]); p.uv = np.vstack([p.uv, p.uv[us]]); p.f += [(b, a, m[a], m[b]) for a, b in e]
     if p.pesi: p.pesi = {k: np.r_[w, w[us]] for k, w in p.pesi.items()}
-    return p
+    p.att = {k: np.concatenate([a, a[us]]) for k, a in p.att.items()}; return p
 def cinture(c, pz):
     def W(p): p.pesi = c.pesi(p.v); return p
     t = c.t_gilet
@@ -400,7 +400,7 @@ def pelle(c, pz):
     t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy(); pz.append(t)
     def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
     s = isola('scollo', bus, 'scollo', .75); rientra(s); pz.append(s)
-    b = isola('braccio_l', brac, 'braccio', 1.45); rientra(b); pz += [b, b.specchia('braccio_r')]
+    b = braccia.crea(c); rientra(b); pz += [b, b.specchia('braccio_r')]
     h = isola('mano_l', mano, 'mano', 1.5); n = normali_vertici(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
 
 def occhi(c, pz, parti):

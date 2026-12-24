@@ -27,14 +27,14 @@ class Pezzo:
     def __init__(s, nome, v, f, uv, mat, pesi=None, dens=1.0, alfa=False, doppia=False, angolo=60, gemello=None, **extra):
         s.nome, s.v, s.f, s.uv = nome, np.asarray(v, float), [tuple(int(i) for i in q) for q in f], np.asarray(uv, float)
         s.mat, s.pesi, s.dens, s.alfa, s.doppia, s.angolo, s.gemello = mat, pesi, dens, alfa, doppia, angolo, gemello
-        s.extra = extra
+        s.extra = extra; s.att = {}      # att: valori per vertice (n,k) che la pittura ritrova per ogni pixel (coordinate sulla bozza, pesi, distanze)
     def specchia(s, nome):
         P = s.v.copy(); P[:, 0] *= -1
         w = None
         if s.pesi is not None:
             def c(n): return n[:-2] + {'_l': '_r', '_r': '_l'}[n[-2:]] if n[-2:] in ('_l', '_r') else n
             w = {c(k): x.copy() for k, x in s.pesi.items()}
-        return Pezzo(nome, P, [q[::-1] for q in s.f], s.uv.copy(), s.mat, w, s.dens, s.alfa, s.doppia, s.angolo, gemello=s, **s.extra)
+        p = Pezzo(nome, P, [q[::-1] for q in s.f], s.uv.copy(), s.mat, w, s.dens, s.alfa, s.doppia, s.angolo, gemello=s, **s.extra); p.att = {k: a.copy() for k, a in s.att.items()}; return p
 
 def griglia(nome, G, mat, uv=None, inverti=False, togli=None, **k):
     """G: (nv,nu,3). UV rettangolari in metri dalla lunghezza media delle righe e delle colonne."""
@@ -64,6 +64,7 @@ def ritaglia(p, campo):
         nv[i] = v[i] + (v[o] - v[i]) * t; nuv[i] = uv[i] + (uv[o] - uv[i]) * t; nc[i] = 0
         if p.pesi:
             for w in p.pesi.values(): w[i] += (w[o] - w[i]) * t
+        for a_ in p.att.values(): a_[i] = a_[i] + (a_[o] - a_[i]) * t
     f = [q for q in p.f if min(nc[list(q)]) >= -1e-9 and max(nc[list(q)]) > 1e-9]
     # triangoli rimasti a cavallo: si tagliano sulle diagonali
     for q in p.f:
@@ -77,7 +78,7 @@ def pulisci(p):
     us = sorted({i for q in p.f for i in q}); m = {i: k for k, i in enumerate(us)}
     p.v, p.uv, p.f = p.v[us], p.uv[us], [tuple(m[i] for i in q) for q in p.f]
     if p.pesi: p.pesi = {k: w[us] for k, w in p.pesi.items()}
-    return p
+    p.att = {k: a[us] for k, a in p.att.items()}; return p
 
 def bvh(v, f): return BVHTree.FromPolygons([Vector(x) for x in v], [list(q) for q in f])
 def bvh_pezzi(*pp):
@@ -146,7 +147,7 @@ def doppio(p, spess, separa=False):
     f += [(b, a, a + n, b + n) for a, b in e]
     p.v, p.f, p.uv = v, f, np.vstack([p.uv, p.uv + (V(p.uv[:, 0].max() - p.uv[:, 0].min() + .008, 0) if separa else 0)])     # separa: il rovescio ha una pittura sua
     if p.pesi: p.pesi = {k: np.r_[w, w] for k, w in p.pesi.items()}
-    return p
+    p.att = {k: np.concatenate([a, a]) for k, a in p.att.items()}; return p
 
 def normali_vertici(v, f):
     N = np.zeros_like(v)
@@ -160,7 +161,7 @@ def unisci(nome, pp):
     v, f, uv, o = [], [], [], 0; chiavi = {k for p in pp for k in (p.pesi or {})}
     for p in pp: v.append(p.v); uv.append(p.uv); f += [tuple(i + o for i in q) for q in p.f]; o += len(p.v)
     w = {k: np.concatenate([p.pesi[k] if p.pesi and k in p.pesi else np.zeros(len(p.v)) for p in pp]) for k in chiavi} or None
-    a = pp[0]; return Pezzo(nome, np.vstack(v), f, np.vstack(uv), a.mat, w, a.dens, a.alfa, a.doppia, a.angolo, **a.extra)
+    a = pp[0]; p = Pezzo(nome, np.vstack(v), f, np.vstack(uv), a.mat, w, a.dens, a.alfa, a.doppia, a.angolo, **a.extra); p.att = {k: np.concatenate([q.att[k] for q in pp]) for k in a.att}; return p
 
 def liscia(v, f, giri=5, lam=.5, fissi=None):
     n = len(v); a = np.array([(q[i], q[(i+1) % len(q)]) for q in f for i in range(len(q))]); a = np.vstack([a, a[:, ::-1]])
@@ -173,10 +174,11 @@ def liscia(v, f, giri=5, lam=.5, fissi=None):
 def suddividi(p):
     """Un taglio Catmull semplice (solo topologia, posizioni lineari)."""
     e, v, uv = {}, list(p.v), list(p.uv); f = []
-    W = {k: list(w) for k, w in p.pesi.items()} if p.pesi else {}
+    W = {k: list(w) for k, w in p.pesi.items()} if p.pesi else {}; A = {k: list(a) for k, a in p.att.items()}
     def add(idx):
         v.append(np.mean([v[i] for i in idx], 0)); uv.append(np.mean([uv[i] for i in idx], 0))
         for w in W.values(): w.append(np.mean([w[i] for i in idx]))
+        for a in A.values(): a.append(np.mean([a[i] for i in idx], 0))
         return len(v) - 1
     for q in p.f:
         c = add(q); m = []
@@ -185,7 +187,7 @@ def suddividi(p):
             if k not in e: e[k] = add(k)
             m.append(e[k])
         for i in range(len(q)): f.append((q[i], m[i], c, m[i-1]))
-    p.v, p.uv, p.f = np.array(v), np.array(uv), f; p.pesi = {k: np.array(w) for k, w in W.items()} or None; return p
+    p.v, p.uv, p.f = np.array(v), np.array(uv), f; p.pesi = {k: np.array(w) for k, w in W.items()} or None; p.att = {k: np.array(a) for k, a in A.items()}; return p
 
 def normali_angoli(v, f, gradi):
     """Normali per angolo di faccia, unendo i vertici che stanno nello stesso punto (cuciture UV invisibili)."""

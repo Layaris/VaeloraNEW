@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from disegni import *
 from geo import liscio, interp, norm
+import foto
 def hx(s): s = s.lstrip('#'); return np.array([int(s[i:i+2], 16) / 255 for i in (0, 2, 4)])
 SEME = [0]
 def rumore(h, w, cella, ottave=3, s=None):
@@ -83,15 +84,9 @@ def tinta_viva(d, r, C, fac, quota=.75, alto=.0022, raggio=.030):
 def leggi_bozza(nome, X, Y):
     im = bozza(nome); h, w = im.shape[:2]; X, Y = np.clip(X, 0, w - 1.01), np.clip(Y, 0, h - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = (X - a)[..., None], (Y - b)[..., None]; return im[b, a] * (1 - fx) * (1 - fy) + im[b, a + 1] * fx * (1 - fy) + im[b + 1, a] * (1 - fx) * fy + im[b + 1, a + 1] * fx * fy
 def d_braccio(r):
-    # braccio svolto lungo il suo asse: davanti dalla vista di fronte, dietro dalla vista di schiena
-    d = pelle(r); c = r.ctx; S, E = c.ossa['upperarm_l'][0], c.ossa['lowerarm_l'][0]; F = c.ossa['hand_l'][0]; a1 = norm(E - S); a2 = norm(F - E); L1 = np.linalg.norm(E - S); P = r.P; t = (P - S) @ a1 / L1; su = np.array([a1[2], 0, -a1[0]]); su = su if su[0] > 0 else -su
-    t2 = (P - E) @ a2 / L1; av = liscio(.95, 1.08, t); asse_ = S + np.clip(t, -.3, 1)[..., None] * L1 * a1; ax2 = E + np.clip(t2, 0, 1)[..., None] * L1 * a2; lat = np.where(av > .5, (P - ax2) @ su, (P - asse_) @ su); T = np.where(av > .5, 1 + np.maximum(t2, 0) * .8, t)
-    q = [p for p in r.pezzi if p.nome == 'braccio_l'][0].v; tq = (q - S) @ a1 / L1; lq = (q - S) @ su; ts = np.linspace(-.1, 1.05, 12); hi = np.array([lq[np.abs(tq - x) < .10].max() for x in ts]); lo = np.array([lq[np.abs(tq - x) < .10].min() for x in ts]); hi, lo = np.minimum(hi, .085), np.maximum(lo, -.075)
-    s = np.clip((lat - np.interp(T, ts, lo)) / (np.interp(T, ts, hi) - np.interp(T, ts, lo)), 0, 1)     # 0 = verso il corpo, 1 = fuori
-    def vista(nome, K, dx): K = np.array(K, float); k = 1.5495; X = (np.interp(T, K[:, 0], K[:, 3]) * (1 - s) + np.interp(T, K[:, 0], K[:, 1]) * s) / k - dx; Y = (np.interp(T, K[:, 0], K[:, 4]) * (1 - s) + np.interp(T, K[:, 0], K[:, 2]) * s) / k; return leggi_bozza(nome, X, Y)
-    f = vista('fronte', [(0, 322, 238, 396, 250), (.35, 317, 292, 380, 328), (.6, 301, 315, 367, 350), (.85, 275, 367, 340, 383), (1.0, 264, 392, 318, 412), (1.2, 252, 420, 300, 440)], 0)
-    b = vista('retro', [(0, 856, 252, 911, 270), (.3, 849, 297, 910, 324), (.6, 833, 347, 900, 364), (.85, 823, 390, 880, 408), (1.05, 820, 420, 873, 436), (1.25, 822, 440, 868, 452)], 496)
-    n = r.nor[..., 1]; w = liscio(-.25, .25, n)[..., None]; C = f * (1 - w) + b * w; fa = liscio(.0, .10, s) * liscio(1, .92, s) * (.35 + .65 * liscio(.1, .5, np.abs(n))) * liscio(-.12, .05, t); return tinta_viva(d, r, C, fa)
+    """Pelle dalla tavola: colore vero, luce larga tolta quasi tutta, solchi e vene nel rilievo."""
+    C, _ = foto.mescola_viste(r, 6); T = r.p.Amap['arto'][..., 0]; d = pelle(r); q = foto.stendi(r, C, .030, .80, .60); q = foto.tono_pelle(q); f = liscio(-.30, -.12, T); d['c'] = mix(d['c'], q, f * .92)
+    b1, b2 = foto.dettaglio(r, C, .0012, .008), foto.dettaglio(r, C, .004, .028); d['h'] = d['h'] + f * (np.clip(b1, -.3, .3) * .0030 + np.clip(b2, -.4, .3) * .0060); d['r'] = d['r'] + .02 - .10 * f * np.clip(b2 * 2, 0, .5); return d
 def d_scollo(r):
     d = pelle(r); x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; X, Y = 192 - np.abs(x) * 640, 173 - (z - 1.29) * 650; C = leggi_bozza('petto-e-bordi', X, Y); f = liscio(.058, .040, np.abs(x)) * liscio(1.30, 1.33, z) * liscio(1.47, 1.43, z) * (y < -.04); d = tinta_viva(d, r, C, f, .8, .0025, .035)
     so = np.exp(-(x / .006) ** 2) * liscio(1.52, 1.48, z) * (y < -.05); d['h'] = d['h'] - so * .003; d['c'] = d['c'] * (1 - .16 * so)[..., None]; return d
@@ -288,4 +283,12 @@ def d_capelli(r):
             a = rs.uniform(-.92, .92); fine = 1 - abs(a) * rs.uniform(.12, .42) - rs.uniform(0, .10); on = rs.uniform(-.12, .12); c = a * (1 - .55 * np.clip(vv, 0, 1) ** 2.2) + on * np.sin(vv * 4 + rs.rand() * 6); sp = rs.uniform(.045, .13) * np.clip((fine - vv) * 6, 0, 1) ** .6; g = np.clip(1.3 - np.abs(u[None] - c) / np.maximum(sp, 1e-4), 0, 1) * (vv < fine); t = rs.uniform(.45, 1); fili = np.where(g > .35, np.maximum(fili * .55, g * t), fili); al = np.maximum(al, g)
         K[:, x0:x1] = fili; A[:, x0:x1] = al
     c = mix(r.pieno('#070505'), r.pieno('#1E1511'), np.clip(K * 1.15 - .1, 0, 1)) * (.62 + .5 * np.clip(v * 2.2, 0, 1))[..., None]; return dict(c=c, h=K * .0012, r=.95 - .14 * K, m=np.zeros(K.shape), a=(A > .38).astype(float))
-def dipingi(r): return globals()['d_' + r.p.mat](r)
+def d_dipinto(r):
+    """Pezzo che prende la pittura dalla tavola. o: base (tela, cuoio, ferro), tono medio, larghezza e quota della luce tolta, rilievi, metallo."""
+    o = dict(base='cuoio', tono=None, largo=.05, quota=.7, alto=.0030, forma=.0050, oro=1, satura=1.0, guadagno=1.0, forza=5); o.update(r.p.extra['dipinto']); C, _ = foto.mescola_viste(r, o['forza']); q = foto.stendi(r, C, o['largo'], o['quota'], o['tono']); L = lum(q)[..., None]; q = np.clip(L + (q - L) * o['satura'], 0, 1) * o['guadagno']
+    g = np.clip(sfoca(foto.oro(C), .0012 * r.ppm) * 1.3 - .1, 0, 1) * o['oro']; b1, b2 = np.clip(foto.dettaglio(r, C, .0008, .006), -.6, .5), np.clip(foto.dettaglio(r, C, .003, .022), -.7, .6); f, gr = r.n(.0030, 2), r.n(.03, 3)
+    if o['base'] == 'tela': t = tela(r, '#808080', usura=0); ruv, met, q, h0 = .90 - .10 * gr, 0 * f, q * (.90 + .20 * lum(t['c'])[..., None] / .45), t['h']
+    elif o['base'] == 'ferro': sg = graffi(r.h, r.w, int(r.W * r.H * 14000), .02 * r.ppm, s=int(r.w) + 3); ruv, met, h0 = .40 + .18 * f - .08 * sg, .62 + 0 * f, (f - .5) * .0002 - sg * .0002; q = q * (1 + .25 * sg)[..., None]
+    else: ruv, met, h0 = .50 + .18 * f + .10 * gr, 0 * f, (f - .5) * .0004
+    q = q * (.93 + .14 * f[..., None]); gl = lum(q)[..., None]; q = mix(q, np.minimum((gl + (q - gl) * .62) * 1.22 + .02, .85), g); return dict(c=q, h=h0 + b1 * o['alto'] + b2 * o['forma'] + g * .0009, r=ruv * (1 - g) + (.36 + .16 * f) * g - .06 * np.clip(b2 * 2, 0, 1), m=met * (1 - g) + .80 * g)
+def dipingi(r): return d_dipinto(r) if 'dipinto' in r.p.extra else globals()['d_' + r.p.mat](r)
