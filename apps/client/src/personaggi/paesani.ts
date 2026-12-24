@@ -54,11 +54,13 @@ const RIMBALZO = `#include <lights_fragment_maps>
 { float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); float su = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance *= mix(.80, 1.16, su * .5 + .5) * mix(1., mix(.66, 1.10, saturate(dot(geometryNormal, geometryViewDir))), pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
 irradiance = mix(irradiance, li * mix(vec3(1.05, .995, .93), vec3(1.13, .975, .84), pelle), spegni) * mix(1.12, 1.36, pelle); radiance = mix(radiance, lr * vec3(1.03, 1., .95), spegni * (1. - metalnessFactor)); }`;
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
+/** Cotto dal fuoco: la stessa tinta vale per il busto (quadro degli abiti) e per volto e mani. */
+const PELLE_FABBRO = 0xc79a80;
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
-  const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tintaAbiti, step(.5, vMapUv.x));\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-tre'; return m;
+  const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x));\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-quattro'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -122,7 +124,16 @@ class Sguardo {
     const pieno = this.guarda ? 1 - occupato : 0, vl = versoZero((versoEroe - ora - a) * pieno + this.sLato, G.occhiLato), va = versoZero((su - oraAlto - b) * pieno + this.sAlto, G.occhiAlto); this.oLato += (vl - this.oLato) * k(0.055); this.oAlto += (va - this.oAlto) * k(0.055); for (const o of this.occhi) o.quaternion.setFromEuler(S.E.set(-this.oAlto, this.oLato, 0));
   }
 }
+/** Il fabbro in piazza si vede da lontano: quando il martello è in alto il braccio si apre e sale, così ferro e pugno si staccano dalla testa. Con il martello sul ferro non cambia nulla. */
+const APRE = { spalla: [-0.42, 0.10], polso: [0.22, 0] } as const;
 class Paesano {
+  private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
+  private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
+  private apriBraccio() {
+    if (!this.braccio.length) return; const [spalla, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
+    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); if (k < 0.01) return;
+    for (const [o, [x, z]] of [[spalla, APRE.spalla], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
+  }
   radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
   private tCiao = -1; private sospeso = 0; private capo: THREE.Object3D; private alto: number; private prima = 0; private livello = 0; private ferro?: THREE.Mesh; private colpo?: THREE.Vector3; private sguardo: Sguardo;
   constructor(public id: string, private tipo: string, modello: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mat: THREE.Material, fase: number, private regola: Regola, ritmo = 1) {
@@ -138,7 +149,7 @@ class Paesano {
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.036, 0.016, 0.17, 1, 1, 4), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.17 + 0.5, 0, 1); c.set([0.35 + 2.6 * u, 0.05 + 0.75 * u * u, 0.02 + 0.12 * u * u], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.ferro = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); this.ferro.position.set(q[0], q[1], q[2]); this.ferro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(a[0], a[1], a[2])); corpo.getObjectByName('hand_l')?.add(this.ferro); this.colpo = new THREE.Vector3(...(dati.colpo as [number, number, number]));
     }
-    this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
+    if (tipo === 'fabbro') this.braccio = ['upperarm_r', 'hand_r'].map((n) => corpo.getObjectByName(n)!); this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
     this.fermo = this.misto.clipAction(clip('fermo')); this.fermo.play(); this.fermo.setEffectiveTimeScale(ritmo); this.fermo.time = fase * dati.mosse.fermo.durata; this.prima = this.fermo.time;
     this.ciao = this.misto.clipAction(clip('saluto')); this.ciao.setLoop(THREE.LoopOnce, 1); this.ciao.clampWhenFinished = true; this.misto.update(0);
   }
@@ -151,7 +162,7 @@ class Paesano {
     const vera = dEroe < this.regola.ombra + (this.maglia.castShadow ? 0.8 : 0); this.maglia.castShadow = vera; if (!vera && d < 60) macchie.metti(this.radice);
     if (d > VIVI) return; this.sospeso += dt; if (d > SCIOLTI && giro % (d > 45 ? 4 : 2)) return; const passo = Math.min(this.sospeso, 0.25); this.sospeso = 0; const m = MOSSE_PAESANI[this.tipo].mosse;
     if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) { this.tCiao = -1; this.fermo.reset().play(); this.fermo.time = 0; this.prima = 0; this.ciao.crossFadeTo(this.fermo, 0.4, false); } }
-    this.sguardo.rimetti(); this.misto.update(passo);
+    this.sguardo.rimetti(); this.rimettiBraccio(); this.misto.update(passo); this.apriBraccio();
     if (d < SCIOLTI) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
       const u = this.fermo.time, occupato = this.tCiao >= 0 ? 0.75 : this.colpo ? 1 - THREE.MathUtils.smoothstep(u, 4.1, 4.6) * (1 - THREE.MathUtils.smoothstep(u, 5.5, 5.95)) : 0; this.sguardo.aggiorna(passo, eroe, dEroe, d < 14, occupato);
     }
@@ -167,7 +178,7 @@ const IN_PIAZZA: [posto: string, modello: string, tinta?: number][] = [
 /** Chi si ferma a parlare con il viandante, tra la piazza e il portale. */
 const ACCANTO: Presenza[] = [{ id: 'comare', modello: 'passante_b', x: 2.1, z: -11.3, dir: 1.15 }];
 function presenze(png: { id: string; x: number; z: number; dir: number }[]): Presenza[] {
-  const l: Presenza[] = png.map((p) => ({ ...p, modello: p.id, ...(p.id === 'fabbro' ? postoFabbro(VERSO_FABBRO) : {}) }));
+  const l: Presenza[] = png.map((p) => ({ ...p, modello: p.id, ...(p.id === 'fabbro' ? { ...postoFabbro(VERSO_FABBRO), tinta: PELLE_FABBRO } : {}) }));
   for (const [id, modello, tinta] of IN_PIAZZA) { const p = POSTI_PERSONE.find((q) => q.id === id); if (p) l.push({ id, modello, x: p.x, z: p.z, dir: id === 'viandante' ? -1.95 : Math.atan2(p.guarda[0] - p.x, p.guarda[1] - p.z), tinta }); }
   return [...l, ...ACCANTO];
 }
