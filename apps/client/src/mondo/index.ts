@@ -1,6 +1,6 @@
 // Il mondo visibile: Valle di Lumeria con il suo Borgo. Da fuori si usa solo creaMondo (contratto in docs/CONTRATTI.md).
 import * as THREE from 'three';
-import { ALBERO_GIGANTE, altezzaTerreno, appoggio, BASI, baseOggetto, type Posato, DATI_LUMERIA, FORGIA, NATURA_LUMERIA, PINNACOLI, POSE, puntoDi } from '@vaelora/mappe';
+import { ALBERO_GIGANTE, altezzaTerreno, appoggio, BASI, baseOggetto, type Posato, DATI_LUMERIA, FORGIA, NATURA_LUMERIA, pesiSuolo, PINNACOLI, POSE, puntoDi } from '@vaelora/mappe';
 import { caricaModello, caricaTexture } from '../grafica/carica.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
 import { caricaStrati, DIR_SOLE, materialeFoglie, materialeMondo, ombraFoglie, uniformi } from './materiali.ts';
@@ -99,8 +99,9 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const boschi: Bosco[] = []; const vicino = { bassa: 0, media: 16, alta: 40, ultra: 80 }[q], medio = { bassa: 9, media: 22, alta: 62, ultra: 130 }[q], lontano = { bassa: 220, media: 300, alta: 420, ultra: 600 }[q];
   for (const v of [0, 1] as const) { const n = v ? 'albero_b' : 'albero_a'; boschi.push(new Bosco(radice as THREE.Group, [...A.alberi, ...A.fondo].filter((a) => a.v === v).map((a) => posa(appoggio(a.x, a.z, ...BASI.albero(a.s)), a.giro, a.s)), coppia(n), coppia(n, '_l1'), coppia(n, '_l2'), vicino, medio, lontano, { bassa: 14, media: 24, alta: 32, ultra: 50 }[q], 60, n, coppia(n, '_l3'))); }
   const ces = (l = ''): [THREE.BufferGeometry, THREE.Material, THREE.Material?][] => [[N.get('cespuglio_foglie' + l)!, verde, ombraV]];
-  boschi.push(new Bosco(radice as THREE.Group, A.cespugli.map((a) => posa(appoggio(a.x, a.z, ...BASI.cespuglio(a.s)), a.giro, a.s)), ces(), ces('_l1'), null, vicino * 0.9, 0, { bassa: 50, media: 90, alta: 170, ultra: 260 }[q], q === 'bassa' ? 0 : 14, 40, 'cespuglio'));
-  for (const t of ['roccia_a', 'roccia_b', 'roccia_c'] as const) boschi.push(new Bosco(radice as THREE.Group, A.massi.filter((a) => a.m === t).map((a) => posa(appoggio(a.x, a.z, ...BASI.masso(a.s)), a.giro, a.s, a.s * 0.9)), [[N.get(t)!, solido]], [[N.get(t + '_l1')!, solido]], null, vicino * 0.8, 0, { bassa: 70, media: 130, alta: 210, ultra: 300 }[q], 16, 30, t));
+  boschi.push(new Bosco(radice as THREE.Group, A.cespugli.map((a) => posa(appoggio(a.x, a.z, ...BASI.cespuglio(a.s)), a.giro, a.s)), ces(), ces('_l1'), null, vicino * 0.9, 0, { bassa: 50, media: 90, alta: 170, ultra: 260 }[q], { bassa: 0, media: 20, alta: 32, ultra: 50 }[q], 40, 'cespuglio'));
+  for (const t of ['roccia_a', 'roccia_b', 'roccia_c'] as const) boschi.push(new Bosco(radice as THREE.Group, A.massi.filter((a) => a.m === t).map((a) => posa(appoggio(a.x, a.z, ...BASI.masso(a.s)), a.giro, a.s, a.s * 0.9)), [[N.get(t)!, solido]], [[N.get(t + '_l1')!, solido]], null, vicino * 0.8, 0, { bassa: 70, media: 130, alta: 210, ultra: 300 }[q], { bassa: 9, media: 24, alta: 34, ultra: 50 }[q], 30, t));
+  if (q !== 'bassa') { const c: [THREE.BufferGeometry, THREE.Material][] = [[N.get('ciuffo')!, solido]]; boschi.push(new Bosco(radice as THREE.Group, A.ciuffi.filter((a) => pesiSuolo(a.x, a.z)[0] > 0.55).map((a) => posa(appoggio(a.x, a.z, ...BASI.ciuffo(a.s)), a.giro, a.s)), c, c, null, 0, 0, { bassa: 0, media: 38, alta: 62, ultra: 100 }[q], 0, 1, 'ciuffo')); }
   const acqua = creaAcqua(q); radice.add(acqua);
   const gig = q === 'bassa' ? '_l2' : q === 'media' ? '_l1' : '', mg = matrice(ALBERO_GIGANTE.x, altezzaTerreno(ALBERO_GIGANTE.x, ALBERO_GIGANTE.z) - 0.05, ALBERO_GIGANTE.z, ALBERO_GIGANTE.giro);
   const gigL = fermo(unisci([{ g: N.get('albero_gigante_legno' + gig)!, m: mg }]), solido), gigF = fermo(unisci([{ g: N.get('albero_gigante_foglie' + gig)!, m: mg }]), verde); gigF.customDepthMaterial = ombraV; gigL.name = gigF.name = 'gigante';

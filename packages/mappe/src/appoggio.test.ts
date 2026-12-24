@@ -10,7 +10,7 @@ function disegnato(x: number, z: number, n: number) {
 }
 type Cosa = [string, number, number, readonly [number, number, number]];
 const cose: Cosa[] = [
-  ...[...N.alberi, ...N.fondo].map((o): Cosa => ['albero', o.x, o.z, BASI.albero(o.s)]), ...N.massi.map((o): Cosa => [o.m, o.x, o.z, BASI.masso(o.s)]), ...N.cespugli.map((o): Cosa => ['cespuglio', o.x, o.z, BASI.cespuglio(o.s)]),
+  ...[...N.alberi, ...N.fondo].map((o): Cosa => ['albero', o.x, o.z, BASI.albero(o.s)]), ...N.massi.map((o): Cosa => [o.m, o.x, o.z, BASI.masso(o.s)]), ...N.cespugli.map((o): Cosa => ['cespuglio', o.x, o.z, BASI.cespuglio(o.s)]), ...N.ciuffi.map((o): Cosa => ['ciuffo', o.x, o.z, BASI.ciuffo(o.s)]),
   ...POSE.flatMap((p): Cosa[] => { const b = baseOggetto(p); return b ? [[p.m, p.x, p.z, b]] : []; }),
 ];
 /** Quanto il punto più alto della base sta sopra il terreno. */

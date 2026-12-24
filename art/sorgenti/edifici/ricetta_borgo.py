@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import *
 L1 = 'l1' in sys.argv[2:]; SOLO = [a for a in sys.argv[2:] if a != 'l1']
 def nuova(seme): m = Maglia(seme); m.leggero = L1; return m
-def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.40 if L1 else .215, corso=.32, **k)
+def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.40 if L1 else .24, corso=.32, **k)
 
 def portale():
     m = nuova(1)
@@ -155,7 +155,7 @@ def forgia():
     for x in (-1, 1):
         for z in (-1, 1): m.trave((x*.50, 0, z*.32), (x*.36, .62, z*.22), .15, .15, tinta=.34, smusso=.2)
     m.trave((-.44, .16, .30), (.44, .16, .30), .07, .10, tinta=.36); m.trave((-.44, .16, -.30), (.44, .16, -.30), .07, .10, tinta=.36)
-    m.spazza([(-.62, .93, 0), (-.44, .92, 0), (-.25, .91, 0), (.36, .91, 0), (.38, .91, 0)], [(.11, -.03), (.12, .08), (-.12, .08), (-.11, -.03)], 'dettagli', scala=[.1, .55, 1, 1, 1], tinta=.6, uvs=(.1, .1), uv0=(.30, .55)); m.blocco(-.17, .78, -.08, .17, .90, .08, tinta=.7, cella=(1, 2)); m.togli()
+    m.spazza([(-.80, .97, 0), (-.52, .94, 0), (-.25, .92, 0), (.40, .92, 0), (.42, .92, 0)], [(.11, -.07), (.13, .09), (-.13, .09), (-.11, -.07)], 'dettagli', scala=[.1, .6, 1, 1, 1], tinta=1., uvs=(.1, .1), uv0=(.30, .55)); m.blocco(-.20, .74, -.11, .20, .86, .11, tinta=.85, cella=(1, 2)); m.blocco(-.27, 1.0, -.125, .40, 1.035, .125, tinta=1.3, smusso=.01, cella=(1, 2)); m.togli()
     # --- casse, tavolo, rastrelliera, attrezzi
     cassa(m, 5.0, b, 2.5, .85, .72, .62, 8); cassa(m, 4.95, b, 1.6, .7, .55, .6, -12); cassa(m, 5.0, b+.73, 2.45, .5, .4, .45, -20); botte(m, .1, -2.0, y=b); botte(m, .85, -2.2, y=b); giara(m, 3.4, -2.2, y=b)
     m.spingi(3.4, b, 2.5, 0)
@@ -305,8 +305,8 @@ def bancarella():
     for x in np.arange(-X+.60, X-.3, .92):                                            # file di rotoli: alcuni di testa, altri di fianco; qualche lembo pende dal banco
         c = m.r.permutation(6)
         for k, (z, y, r0) in enumerate(((1.16, .945, .135), (.86, .95, .14), (1.00, 1.18, .125))): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .84+.10*(k == 1), int(c[k]), m.r.uniform(-14, 14))
-        k = .5+int(c[0])/12
-        if ii % 2 == 0: telo(m, x-.30, x+.26, .95, .42, (.52, .72), u0=k+.004, u1=k+.079, punte=False, z=1.31, onda=.02, tinta=.78)
+        k = .5+(0, 3, 1, 4, 0)[ii % 5]/12
+        if ii % 2 == 0: telo(m, x-.34, x+.30, .845, .40, (.60, .98), u0=k+.004, u1=k+.079, punte=False, z=1.485, onda=.012, tinta=.66); m.riquadro((x-.34, .846, 1.485), (x+.30, .846, 1.485), (x+.30, .815, 1.18), (x-.34, .815, 1.18), strato='stoffe', uv=(k+.004, .60, k+.079, .52), tinta=.66)
         for k, (z, y, r0) in enumerate(((.28, 1.265, .14), (-.04, 1.27, .145), (.12, 1.51, .13))):
             if ii % 2 == 0 or k == 2: rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .9, int(c[3+k]), m.r.uniform(-10, 10))
             else: [rotolo(x-.28+.28*j, 1.265+.0*j, .16, .13, .72, int(c[(j+k) % 6]), 90+m.r.uniform(-8, 8)) for j in range(3)] if k == 0 else None

@@ -126,12 +126,12 @@ def corteccia(c):
     """Corteccia di vecchia quercia: placche allungate e irregolari separate da solchi, qualche nodo, grigio-bruno."""
     f = fbm(U, V, 46, 22, 4, 12); r = np.random.default_rng(6); Un = (U+.035*fbm(U, V, 4, 3, 4, 3)) % 1; Vn = (V+.030*fbm(U, V, 4, 4, 4, 8)) % 1; ix = (Un*N).astype(int) % N; iy = (Vn*N).astype(int) % N
     def placche(n, seme, sx, largo): d, i = celle(N, n, seme, sx); q = (d[..., 1]-d[..., 0])[iy, ix]; return liscio(0, largo, q+.010*f), i[..., 0][iy, ix]
-    p1, i1 = placche(190, 5, 6.5, .115); p2, i2 = placche(900, 9, 3.6, .045); t1 = r.random(190)[i1]; t2 = r.random(900)[i2]
-    h = .85*p1+.32*p2*p1+.25*t1*p1+.12*t2+.12*f; nodo = np.zeros((N, N))
+    p1, i1 = placche(190, 5, 3.4, .100); p2, i2 = placche(1100, 9, 2.0, .034); t1 = r.random(190)[i1]; t2 = r.random(1100)[i2]
+    h = 1.0*p1+.34*p2*p1+.30*t1*p1+.12*t2+.12*f; nodo = np.zeros((N, N))
     for _ in range(3):
         x, y, q = r.random(), r.random(), r.uniform(.022, .045); dx = (U-x+.5) % 1-.5; dy = ((V-y+.5) % 1-.5)*.8; d = np.hypot(dx, dy)/q*(1+.12*f); w = 1-liscio(.7, 1.25, d); an = .5+.5*np.sin(d*17); h = h*(1-w)+w*(.62+.12*an-.6*(1-liscio(.12, .3, d))); nodo = np.maximum(nodo, w)
     h = norma(h); tono = np.clip(.10+.55*h+.16*(t1-.5)+.22*f+.22*fbm(U, V, 3, 3, 4, 70), 0, 1)
-    col = rampa(tono, (0, '#483c31'), (.35, '#65574a'), (.7, '#7f7060'), (1, '#998a76')); col = mescola(col, hexa('#6b7450'), .38*liscio(.08, .4, fbm(U, V, 4, 3, 5, 77))*liscio(.4, .8, h))
+    col = rampa(tono, (0, '#241b14'), (.30, '#4f4236'), (.65, '#776859'), (1, '#9c8c78')); col = mescola(col, hexa('#6b7450'), .38*liscio(.08, .4, fbm(U, V, 4, 3, 5, 77))*liscio(.4, .8, h))
     salva(c, 'corteccia', col, sfoca(h, .9), 8., .93-.08*h, np.clip(.62+.5*h, .4, 1))
 
 def roccia(c):
