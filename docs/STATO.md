@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 0 quasi chiusa, 1 iniziata (24/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: camminata e corsa, un gesto proprio per ogni abilità, guerriero a 100, piazza con almeno sei persone, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
+**Prossimo passo**: terzo voto alle abilità, tavola 06 del guerriero (volto e capelli nel gioco), video di camminata e corsa, persone e Borgo al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -21,14 +21,21 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Radura dei lupi (valle-03) | 55 | massi senza contatto, forme tutte uguali |
 | 24/12/2026 | Guerriero (guerriero-03) | 68 | volto, capelli, falde, mani |
 | 24/12/2026 | Combattimento | non votato | camminata e corsa (bocciate da Daniele) |
+| 24/12/2026 | Borgo di Lumeria (borgo-08) | 73 | chiome, piazza vuota (ora ci sono dodici persone) |
+| 24/12/2026 | Radura dei lupi (valle-04) | 64 | massi e chiome |
+| 24/12/2026 | Guerriero nel gioco (04) | 55 | volto 51, capelli, materiali: in lavorazione la 06 |
+| 24/12/2026 | Abilità del guerriero, primo giro | 75 | lo stesso ornamento su tutte |
+| 24/12/2026 | Abilità del guerriero, secondo giro | 82 | Spirito 76, forme ripetute tra abilità diverse |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
 |---|---|---|---|---|---|
 | 24/12/2026 | Borgo | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,34 milioni, 519 mila, 260 mila (limiti 1,5 milioni, 500 mila, 200 mila) |
+| 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.
 
+- **24/12/2026, pomeriggio**: studio delle abilità su YouTube (`docs/33`), un'idea propria e un gesto proprio per ognuna delle undici abilità, gradi C/B/A/S visibili, dodici persone in piazza, abito nuovo del guerriero. Daniele: tutto deve arrivare a 100 su 100, il guerriero per primo; video del combattimento solo a 100.
 - **24/12/2026, mattina**: effetti delle abilità rifatti a cinque strati, lama che resta accesa, potenziamenti visibili addosso, mostri che cadono e vengono respinti, guerriero 3D nella finestra Personaggio, prova automatica contro gli oggetti sospesi. Daniele: direzione del combattimento giusta, camminata da rifare, abilità più vicine alla sensazione delle due scuole del guerriero di Metin, prossimo video di combattimento solo a 100.
 - **24/12/2026**: repository preparato, contratti tra le parti, scelta del renderer, regole per Cloudflare (`docs/31`). Daniele: 2 agenti insieme per ora, repository pubblico, non si pubblica finché non lo dice lui.
