@@ -6,8 +6,8 @@ import { creaCombattimento } from './combattimento/index.ts';
 import { creaGiocatore } from './giocatore/index.ts';
 import { creaMondoVivo } from './mondo/index.ts';
 import { creaMostri } from './mostri/index.ts';
-import { creaMissioni } from './missioni/index.ts';
 import { creaPietre } from './pietre/index.ts';
+import { creaMissioni } from './missioni/index.ts';
 import { creaGruppo } from './gruppo/index.ts';
 import { creaOggetti } from './oggetti/index.ts';
 import { creaVista } from './vista/index.ts';
@@ -76,14 +76,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     annuncia(fatto, d) { for (const f of ascolti[fatto] ?? []) f(d); },
     dopo(secondi, f) { attese.push({ a: mondo.ora + secondi, n: ordine++, f }); },
   };
-  const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita, {
-    di: chiave,
-    intorno(x, z, raggio) {
-      const r: Entita[] = [], n = Math.ceil(raggio / CELLA), cx = Math.floor(x / CELLA), cz = Math.floor(z / CELLA);
-      for (let a = cx - n; a <= cx + n; a++) for (let b = cz - n; b <= cz + n; b++) for (const e of griglia.get((a + 4096) * 8192 + b + 4096) ?? []) r.push(e);
-      return r;
-    },
-  });
+  const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
   s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
   s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo);

@@ -27,6 +27,19 @@ export class Scrittore {
   pos(x: number, z: number) { this.i16(quantaPos(x)); this.i16(quantaPos(z)); }
   dir(d: number) { this.u16(Math.round((((d % GIRO) + GIRO) % GIRO) / GIRO * 65536) % 65536); }
   str(s: string) { const t = testo.encode(s); this.var(t.length); this.spazio(t.length); this.b.set(t, this.lungo); this.lungo += t.length; }
+  /** lascia n byte da riempire dopo con scriviIn */
+  salta(n: number) { this.spazio(n); this.lungo += n; }
+  /** numero in un posto già lasciato, largo proprio così: chi legge lo capisce come un var qualunque */
+  scriviIn(posto: number, n: number, largo: number) { for (let i = 0; i < largo - 1; i++) { this.b[posto + i] = (n & 127) | 128; n >>>= 7; } this.b[posto + largo - 1] = n; }
+  /** pochi byte alla volta: un ciclo costa meno di una chiamata */
+  copia(c: Uint8Array) { const n = c.length; this.spazio(n); const b = this.b, p = this.lungo; if (n > 64) b.set(c, p); else for (let i = 0; i < n; i++) b[p + i] = c[i]!; this.lungo = p + n; }
+  /** una riga di fotografia dopo l'id: maschera (vedi C in eventi.ts) e solo i campi cambiati */
+  riga(m: number, x: number, z: number, q: { dir: number; azione: number; vita: number }) {
+    this.spazio(12); const b = this.b; let p = this.lungo; b[p++] = m;
+    if (m & 1) { b[p++] = x; b[p++] = z; } else if (m & 2) { b[p++] = x; b[p++] = x >> 8; b[p++] = z; b[p++] = z >> 8; }
+    if (m & 4) b[p++] = q.dir; if (m & 8) b[p++] = q.azione; if (m & 16) { b[p++] = q.vita; b[p++] = q.vita >> 8; }
+    this.lungo = p;
+  }
   fine(): Uint8Array<ArrayBuffer> { return this.b.slice(0, this.lungo); }
 }
 export class Lettore {

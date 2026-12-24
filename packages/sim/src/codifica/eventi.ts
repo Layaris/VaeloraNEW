@@ -1,12 +1,14 @@
 // Dal server al client. Un pacchetto = tutti gli eventi di un giocatore in quel momento, uno dietro l'altro.
 // Codificatore e decodificatore hanno memoria (ultima riga di ogni entità, elenco dei nomi già detti):
 // se ne crea UNA coppia per collegamento, e si riparte da capo a ogni collegamento. WebSocket garantisce ordine e consegna.
-import type { Azione, Evento, FormaPericolo, IdEntita, Oggetto, RigaFoto, SchedaEntita } from '@vaelora/protocol';
+// Lo stesso evento (lo stesso oggetto) va spesso a decine di giocatori: i suoi byte si scrivono una volta e poi si copiano.
+// Per questo i nomi (mosse, effetti) hanno un numero uguale per tutti; chi non lo ha ancora sentito riceve prima la definizione.
+import type { Evento, FormaPericolo, IdEntita, Oggetto, RigaFoto, SchedaEntita } from '@vaelora/protocol';
 import { daDir8, daPos, Lettore, quantaDir8, quantaPos, Scrittore } from './byte.ts';
+import { AZIONI, primaDi, prontaDi, quantaVita, type Riga } from './righe.ts';
 
 /** Chi aggiunge un campo a un evento di questo elenco deve aggiungerlo anche qui sotto; tutti gli altri viaggiano interi in JSON. */
-const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, correggi: 6, eco: 7, effetto: 8 } as const;
-const AZIONI: Azione[] = ['fermo', 'cammina', 'corre', 'attacca', 'abilita', 'schiva', 'colpito', 'stordito', 'a_terra', 'morto'];
+const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, correggi: 6, eco: 7, effetto: 8, nome: 9 } as const;
 const COLPI = ['normale', 'abilita', 'dot', 'cura', 'mancato'] as const;
 const MOTIVI = ['lontano', 'morto', 'raccolto', 'uscito'] as const;
 const GRADI = ['C', 'B', 'A', 'S'] as const;           // nei bit alti: 0 = nessun grado
@@ -14,10 +16,7 @@ const FORME = ['cerchio', 'anello', 'cono', 'linea'] as const;
 const C = { vicino: 1, lontano: 2, dir: 4, azione: 8, vita: 16 } as const;
 const MASSIMO_TESTO = 1 << 20;
 
-type Riga = { x: number; z: number; dir: number; azione: number; vita: number };
 const daScheda = (e: SchedaEntita): Riga => ({ x: quantaPos(e.x), z: quantaPos(e.z), dir: quantaDir8(e.dir), azione: 0, vita: quantaVita(e.vita / (e.vitaMax || 1)) });
-// Chi è vivo non arriva mai a 0: l'arrotondamento non deve far sembrare morto nessuno.
-const quantaVita = (v: number) => (v <= 0 ? 0 : Math.max(1, Math.min(1000, Math.round(v * 1000))));
 
 // Borsa e magazzino sono quasi tutti vuoti: nel JSON viaggiano solo le caselle piene.
 type Rada = { n: number; v: [number, Oggetto][] };
@@ -29,58 +28,70 @@ const conBorsa = (e: Evento, f: (b: any) => unknown): Evento => {
   return { ...e, stato: { ...e.stato, ...(borsa && { borsa: f(borsa) }), ...(magazzino && { magazzino: f(magazzino) }) } } as Evento;
 };
 
+/** Numeri dei nomi, uguali per tutti i collegamenti di questo programma. */
+const numeri = new Map<string, number>(), testi: string[] = [];
+const numeroDi = (t: string) => { let n = numeri.get(t); if (n === undefined) { numeri.set(t, (n = testi.length)); testi.push(t); } return n; };
+interface Pronto { b: Uint8Array; /** il nome che usa, -1 = nessuno */ nome: number }
+/** I byte già scritti di un evento: un campo nascosto dell'evento stesso, se ne va con lui. */
+const BYTE = Symbol('byte');
+const banco = new Scrittore(), uscita = new Scrittore();
+const maschera = (p: Riga, q: Riga) => (p.x !== q.x || p.z !== q.z ? (Math.abs(q.x - p.x) < 128 && Math.abs(q.z - p.z) < 128 ? C.vicino : C.lontano) : 0) | (p.dir === q.dir ? 0 : C.dir) | (p.azione === q.azione ? 0 : C.azione) | (p.vita === q.vita ? 0 : C.vita);
+const TUTTO = C.lontano | C.dir | C.azione | C.vita;
+
+/** Tutti gli eventi che non sono fotografie: gli stessi byte per chiunque. */
+function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
+  const s = banco; s.lungo = 0; let usato = -1;
+  const nome = (t: string) => { usato = numeroDi(t); s.var(usato); }, facolta = (n?: number) => s.var(n === undefined ? 0 : n + 1), fine = () => ({ b: s.fine(), nome: usato });
+  switch (e.t) {
+    case 'colpo': {
+      s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0));
+      s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.sv(Math.round(e.spinta * 100)); if (e.pieno !== undefined) s.var(e.pieno); return fine();   // spinta negativa = attira
+    }
+    case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return fine();
+    case 'pericolo': {
+      s.u8(T.pericolo); s.var(e.id); s.var(e.chi); s.pos(e.x, e.z); s.dir(e.dir); s.var(e.durata * 1000); s.u8(FORME.indexOf(e.forma.tipo)); const f = e.forma;
+      if (f.tipo === 'linea') { s.u16(f.lunghezza * 100); s.u16(f.larghezza * 100); } else { s.u16(f.raggio * 100); if (f.tipo === 'anello') s.u16(f.interno * 100); if (f.tipo === 'cono') s.u16(f.angolo * 10000); } return fine();
+    }
+    case 'sparisce': s.u8(T.sparisce); s.var(e.id); s.u8(MOTIVI.indexOf(e.motivo)); return fine();
+    case 'correggi': s.u8(T.correggi); s.var(e.n); s.pos(e.x, e.z); return fine();
+    case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return fine();
+    case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); return fine();
+  }
+  s.u8(T.json); s.str(JSON.stringify(conBorsa(e, strizza))); return fine();
+}
+
 export function creaCodificatore() {
-  let righe = new Map<IdEntita, Riga>(); const nomi = new Map<string, number>();
-  let s: Scrittore;
-  const nome = (t: string) => { const i = nomi.get(t); if (i !== undefined) return s.var(i + 1); nomi.set(t, nomi.size); s.var(0); s.str(t); };
-  const facolta = (n?: number) => s.var(n === undefined ? 0 : n + 1);
+  /** serve solo per le fotografie che non dicono che cosa si sapeva già */
+  let righe = new Map<IdEntita, Riga>(); let detti: boolean[] = [];
+  const s = uscita;
   function foto(e: Extract<Evento, { t: 'foto' }>) {
-    const pezzi: [IdEntita, number, Riga, Riga | undefined][] = [];
-    for (const r of e.righe) {
-      const p = righe.get(r.id), q: Riga = { x: quantaPos(r.x), z: quantaPos(r.z), dir: quantaDir8(r.dir), azione: Math.max(0, AZIONI.indexOf(r.azione)), vita: quantaVita(r.vita) };
-      const dx = p ? q.x - p.x : 999, dz = p ? q.z - p.z : 999;
-      const m = (dx || dz ? (Math.abs(dx) < 128 && Math.abs(dz) < 128 ? C.vicino : C.lontano) : 0) | (p?.dir === q.dir ? 0 : C.dir) | (p?.azione === q.azione ? 0 : C.azione) | (p?.vita === q.vita ? 0 : C.vita);
-      if (m) { pezzi.push([r.id, m, q, p]); righe.set(r.id, q); }
+    const l = e.righe, note = primaDi(e), n = l.length; s.u8(T.foto); s.var(e.ora * 1000); s.var(e.n);
+    const posto = s.lungo, largo = n < 128 ? 1 : 3; s.salta(largo); let quante = 0, prima = 0;
+    for (let i = 0; i < n; i++) {
+      const r = l[i]!, q = prontaDi(r); let p: Riga | undefined; if (note) { const v = note[i]; p = v && prontaDi(v); } else { p = righe.get(r.id); righe.set(r.id, q); }
+      const m = p ? maschera(p, q) : TUTTO; if (!m) continue;
+      s.sv(r.id - prima); prima = r.id; quante++; s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
     }
-    s.u8(T.foto); s.var(e.ora * 1000); s.var(e.n); s.var(pezzi.length);
-    let prima = 0;
-    for (const [id, m, q, p] of pezzi) {
-      s.sv(id - prima); prima = id; s.u8(m);
-      if (m & C.vicino) { s.i8(q.x - p!.x); s.i8(q.z - p!.z); } else if (m & C.lontano) { s.i16(q.x); s.i16(q.z); }
-      if (m & C.dir) s.u8(q.dir); if (m & C.azione) s.u8(q.azione); if (m & C.vita) s.u16(q.vita);
-    }
+    s.scriviIn(posto, quante, largo);
   }
   function uno(e: Evento) {
-    switch (e.t) {
-      case 'foto': return foto(e);
-      case 'colpo': {
-        s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0));
-        s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.sv(Math.round(e.spinta * 100)); if (e.pieno !== undefined) s.var(e.pieno); return;   // spinta negativa = attira
-      }
-      case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return;
-      case 'pericolo': {
-        s.u8(T.pericolo); s.var(e.id); s.var(e.chi); s.pos(e.x, e.z); s.dir(e.dir); s.var(e.durata * 1000); s.u8(FORME.indexOf(e.forma.tipo)); const f = e.forma;
-        if (f.tipo === 'linea') { s.u16(f.lunghezza * 100); s.u16(f.larghezza * 100); } else { s.u16(f.raggio * 100); if (f.tipo === 'anello') s.u16(f.interno * 100); if (f.tipo === 'cono') s.u16(f.angolo * 10000); } return;
-      }
-      case 'sparisce': righe.delete(e.id); s.u8(T.sparisce); s.var(e.id); s.u8(MOTIVI.indexOf(e.motivo)); return;
-      case 'correggi': s.u8(T.correggi); s.var(e.n); s.pos(e.x, e.z); return;
-      case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return;
-      case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); return;
-      case 'benvenuto': righe = new Map(); break;
-      case 'appare': righe.set(e.e.id, daScheda(e.e)); break;
-    }
-    s.u8(T.json); s.str(JSON.stringify(conBorsa(e, strizza)));
+    if (e.t === 'foto') return foto(e);
+    if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'sparisce') righe.delete(e.id); else if (e.t === 'appare' && righe.size) righe.set(e.e.id, daScheda(e.e));
+    const p = ((e as { [BYTE]?: Pronto })[BYTE] ??= cuoci(e));
+    if (p.nome >= 0 && !detti[p.nome]) { detti[p.nome] = true; s.u8(T.nome); s.var(p.nome); s.str(testi[p.nome]!); }
+    s.copia(p.b);
   }
-  return (eventi: Evento[]): Uint8Array<ArrayBuffer> => { s = new Scrittore(); for (const e of eventi) uno(e); return s.fine(); };
+  return (eventi: Evento[]): Uint8Array<ArrayBuffer> => { s.lungo = 0; for (const e of eventi) uno(e); return s.fine(); };
 }
 
 export function creaDecodificatore() {
-  let righe = new Map<IdEntita, Riga>(); const nomi: string[] = [];
-  function uno(l: Lettore): Evento {
-    const nome = () => { const i = l.var(); if (i) { const t = nomi[i - 1]; if (t === undefined) throw new Error('nome mai detto'); return t; } const t = l.str(256); nomi.push(t); return t; };
+  let righe = new Map<IdEntita, Riga>(); const nomi = new Map<number, string>();
+  function uno(l: Lettore): Evento | null {
+    const nome = () => { const t = nomi.get(l.var()); if (t === undefined) throw new Error('nome mai detto'); return t; };
     const da = <X>(lista: readonly X[], i: number): X => { if (i >= lista.length) throw new Error('voce sconosciuta'); return lista[i]; };
     const tipo = l.u8();
     switch (tipo) {
+      case T.nome: { const n = l.var(); nomi.set(n, l.str(256)); return null; }
       case T.foto: {
         const ora = l.var() / 1000, n = l.var(), quante = l.var(), r: RigaFoto[] = []; let id = 0;
         for (let i = 0; i < quante; i++) {
@@ -111,5 +122,5 @@ export function creaDecodificatore() {
     }
   }
   /** Tutti gli eventi del pacchetto. Se il pacchetto è rovinato lancia: chi lo usa si ricollega. */
-  return (b: ArrayBuffer | Uint8Array): Evento[] => { const l = new Lettore(b instanceof Uint8Array ? b : new Uint8Array(b)), r: Evento[] = []; while (!l.finito) r.push(uno(l)); return r; };
+  return (b: ArrayBuffer | Uint8Array): Evento[] => { const l = new Lettore(b instanceof Uint8Array ? b : new Uint8Array(b)), r: Evento[] = []; while (!l.finito) { const e = uno(l); if (e) r.push(e); } return r; };
 }
