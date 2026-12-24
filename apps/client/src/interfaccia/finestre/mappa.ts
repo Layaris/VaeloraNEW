@@ -7,7 +7,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
-import { mieiPosti, nomePosto, segnalibri } from './segnalibri.ts';
+import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
 const N = 1200, ZOOM_MASSIMO = 5, PASSO = 1.5, NOMI_PNG_DA = 2.2, SOGLIA = 7;
@@ -82,7 +82,7 @@ export const mappa: Costruttore = (cx, f) => {
     const capi = CAPI.map((b) => el('div', 'evento' + (b.aperto ? '' : ' poi'), el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', tr(b.nome)), el('small', '', tr(b.mappa))), el('div', 'ogni', el('small', '', t('mappa.ogni_ore', { da: b.da, a: b.a })), !b.aperto && el('small', 'arrivo', t('mappa.in_arrivo')))));
     return el('div', 'calendario', el('div', 'capo', el('span', '', t('mappa.appuntamenti'))), ...righe, el('div', 'capo', el('span', '', t('mappa.capi'))), ...capi, el('p', 'spiega', t('mappa.nota_calendario')));
   }
-  const fianco = el('div', 'legenda'), schede = (['luoghi', 'segnalibri', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0, segni: ReturnType<typeof segnalibri> | null = null;
+  stileSegnalibri(); const fianco = el('div', 'legenda'), schede = (['luoghi', 'segnalibri', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0, segni: ReturnType<typeof segnalibri> | null = null;
   const riempi = () => { for (const [k, b] of schede) classe(b, 'si', k === pagina); minuto = Math.floor(Date.now() / 60000); segni = pagina === 'segnalibri' ? segnalibri(cx, f) : null; dentro.replaceChildren(segni?.nodo ?? (pagina === 'luoghi' ? legenda() : calendario())); disegna(); };
   fianco.append(el('div', 'linguette tre', ...schede.map((s) => s[1])), dentro); riempi();
   // --- dita e mouse: si trascina, si pizzica, si tocca

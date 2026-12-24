@@ -9,7 +9,7 @@ import { pezzo } from './borsa.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
 
 const FOGLIO = `
-.dal-fabbro>.linguette{margin-bottom:8u;padding:0}.tocco .dal-fabbro>.linguette{width:100%}
+.dal-fabbro>.linguette{margin-bottom:8u;padding:0}.tocco .dal-fabbro>.linguette{width:100%}@media(max-height:760px){.verticale .dal-fabbro .incudine{height:112u}}
 .echi{display:grid;gap:9u}.echi .spiega{margin:0}.echi h4{margin:0;font:600 18u/1.15 Cinzel,serif;color:#f2d79a}
 .echi .banco-e{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6u 14u;align-items:center;padding:10u 12u;border:1.5u solid #8a6a34;background:linear-gradient(#241a11e6,#130d08e6)}.echi .banco-e>.pezzo{width:64u;height:86u}
 .echi .buchi{display:flex;gap:12u;margin-top:7u}.echi .buco{position:relative;width:52u;height:52u;padding:0;border:2u solid #6d5b3e;border-radius:50%;background:radial-gradient(#0a0806 45%,#241b12);box-shadow:inset 0 0 12u #000;display:grid;place-items:center}

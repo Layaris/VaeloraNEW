@@ -20,7 +20,7 @@ const FOGLIO = `
 .tocco .duello{grid-template-columns:repeat(4,minmax(0,1fr));gap:2u 6u;padding:7u 12u 8u;width:214u;min-width:0;top:calc(66u + var(--st))}
 .tocco .duello .nome{grid-area:1/1/2/3;font-size:15u}.tocco .duello .nome.b{grid-area:1/3/2/5}.tocco .duello .vinti{grid-area:2/1/3/2}.tocco .duello .vinti.b{grid-area:2/4/3/5}.tocco .duello .mezzo{grid-area:2/2/3/4;font-size:17u}.tocco .duello .posta{grid-area:3/1/4/5;font-size:14u}.tocco .duello .bt{grid-area:4/1/5/5;width:auto;min-width:120u}
 .tocco .duello.finito .mezzo{grid-area:1/1/2/5;font-size:18u;white-space:normal}.tocco .duello .vinti i{width:12u;height:12u;margin:2u}.tocco .duello .vinti{gap:3u}
-.verticale .duello{top:calc(278u + var(--st));left:12u;transform:none;width:312u;padding:5u 12u}.verticale .duello .posta{grid-area:3/1/4/4;text-align:left}.verticale .duello .bt{grid-area:3/4/4/5;min-width:0;justify-self:end}.verticale .duello .posta:last-child,.verticale .duello.finito .posta{grid-area:3/1/4/5;text-align:center}`;
+.verticale .duello{top:calc(278u + var(--st));left:12u;transform:none;width:274u;padding:5u 12u}.verticale .duello .posta{grid-area:3/1/4/4;text-align:left}.verticale .duello .bt{grid-area:3/4/4/5;min-width:0;justify-self:end}.verticale .duello .posta:last-child,.verticale .duello.finito .posta{grid-area:3/1/4/5;text-align:center}`;
 
 /** Chiede quanti Aurei scommettere e manda la sfida: la usano la finestra del gruppo e chi ha davanti un giocatore. */
 export function sfida(cx: Contesto, f: Finestre, chi: IdEntita, nome: string) {
