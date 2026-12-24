@@ -1,3 +1,264 @@
-// Segnaposto: chi ha questa cartella lo sostituisce tenendo il nome della funzione.
-import type { Mondo, SistemaMostri } from '../nucleo.ts';
-export function creaMostri(_m: Mondo): SistemaMostri { return {} as SistemaMostri; }
+// I MOSTRI: statistiche dalla curva, branchi, vista, minaccia, turni d'attacco, ritorno a casa, sonno. Mosse speciali in mosse.ts.
+import { curvaDi, MOSTRI, TIPI_MOSTRO } from '@vaelora/shared';
+import type { Entita, IdEntita, Mondo, SistemaMostri } from '../nucleo.ts';
+import { angolo, vietato, dist, girati, notte, sicura } from './comune.ts';
+import { indoleDi, type Indole } from './indole.ts';
+import { creaMosse } from './mosse.ts';
+import { rialza } from './rialza.ts';
+
+/** Regole comuni di docs/04.9 (metri e secondi). */
+export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
+const SALMA = 3, AIUTO = 20, PERSO = 26, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
+const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
+
+export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno';
+export interface Mente {
+  stato: StatoIa; finoA: number; tx: number; tz: number; bersaglio: IdEntita | null;
+  /** giocatore di cui occupa uno dei 3 turni d'attacco */ turno: IdEntita | null; turnoFinoA: number;
+  prossimoAttacco: number; prossimaSpeciale: number; verso: 1 | -1; colpito: boolean; ululato: boolean; soglia: number; rialzato: boolean; premiato: boolean; morti: number;
+  corsa: { dir: number; resta: number; vel: number; presi: Set<IdEntita>; innocua?: boolean; ancora: number } | null;
+  /** la Pietra della Zanna ordina una carica */ caricaSu?: IdEntita;
+  /** creato da un ululato: sparisce se resta solo */ evocato?: boolean;
+  attaccoBase: number;
+}
+export const mente = (e: Entita): Mente => e.m!.ia as unknown as Mente;
+
+export function creaMostri(m: Mondo): SistemaMostri {
+  const s = m.s;
+  const tutti = new Set<Entita>();
+  let svegli: Entita[] = [];
+  const turni = new Map<IdEntita, number>();
+  const indole = (e: Entita): Indole => indoleDi(MOSTRI.get(e.m!.dato)!);
+  const mosse = creaMosse(m, indole);
+  const valido = (g: Entita | undefined): g is Entita => !!g && !g.morto && !sicura(m, g.x, g.z);
+
+  /** entra in lotta contro g; i compagni di squadra vicini lo seguono */
+  function sfida(e: Entita, g: Entita, quanta = 1, aiuto = true): void {
+    const ia = mente(e); if (e.morto || ia.stato === 'ritorno') return;
+    e.m!.minaccia.set(g.id, (e.m!.minaccia.get(g.id) ?? 0) + quanta);
+    if (ia.stato === 'insegue' || ia.stato === 'fugge') return;
+    ia.stato = 'insegue'; ia.bersaglio ??= g.id; ia.prossimoAttacco = Math.max(ia.prossimoAttacco, m.ora + m.caso.tra(0.1, 0.8));
+    if (aiuto && e.m!.branco) for (const a of tutti) if (a !== e && a.m!.branco === e.m!.branco && dist(a, e) <= AIUTO) sfida(a, g, 1, false);
+  }
+  /** comando dell'ululato: i lupi liberi attorno arrivano */
+  function chiama(e: Entita, g: Entita, raggio: number): void {
+    const base = MOSTRI.get(e.m!.dato)!.modelloBase;
+    for (const a of tutti) if (a !== e && !a.morto && MOSTRI.get(a.m!.dato)!.modelloBase === base && dist(a, e) <= raggio) sfida(a, g, 1, false);
+  }
+
+  function crea(id: string, x: number, z: number, opz: Parameters<SistemaMostri['crea']>[3] = {}): Entita {
+    const d = MOSTRI.get(id); if (!d) throw new Error('mostro sconosciuto: ' + id);
+    const t = TIPI_MOSTRO[d.tipo]!, livello = opz.livello ?? d.livello, c = curvaDi(livello).mostro, i = indoleDi(d);
+    const vita = Math.round(c.vita * Number(t.vita) * (opz.moltVita ?? 1)), attacco = c.attacco * t.attacco;
+    const ia: Mente = {
+      stato: 'dorme', finoA: 0, tx: x, tz: z, bersaglio: null, turno: null, turnoFinoA: 0, prossimoAttacco: 0, prossimaSpeciale: m.ora + m.caso.tra(1, 4),
+      verso: m.caso.prova(0.5) ? 1 : -1, colpito: false, ululato: false, soglia: 0, rialzato: false, premiato: false, morti: 0, corsa: null, attaccoBase: attacco,
+    };
+    const e = m.aggiungi({
+      tipo: 'mostro', modello: d.id, nome: d.nome, livello, x, z, dir: m.caso.tra(-Math.PI, Math.PI), raggio: i.raggio, vita, vitaMax: vita, attacco, difesa: c.difesa, velocita: i.corsa, ostile: true,
+      m: { dato: d.id, branco: opz.branco ?? 0, casa: { x, z }, ...(opz.pietra !== undefined && { pietra: opz.pietra }), danni: new Map(), minaccia: new Map(), moltEsp: t.esperienza, ia: ia as unknown as Record<string, any> },
+    });
+    if (i.scudo) e.difende = (da) => (Math.abs(angolo(Math.atan2(da.x - e.x, da.z - e.z) - e.dir)) < Math.PI / 3 ? i.scudo! : 1);
+    tutti.add(e);
+    const g = opz.bersaglio !== undefined ? m.giocatori.get(opz.bersaglio) : undefined;
+    if (g) { ia.stato = 'riposo'; sfida(e, g, 1, false); }
+    return e;
+  }
+
+  m.quando('danno', ({ da, a, danno }) => {
+    if (!a.m || !da.g || a.tipo !== 'mostro') return;
+    a.m.danni.set(da.id, (a.m.danni.get(da.id) ?? 0) + danno);
+    if (a.vita <= 0) return;
+    const ia = mente(a), i = indole(a);
+    sfida(a, da, danno);
+    if (i.fuga && !ia.colpito && ia.stato === 'insegue') { ia.stato = 'fugge'; ia.finoA = m.ora + i.fuga; }
+    ia.colpito = true;
+  });
+  m.quando('cura', ({ da, a, quanta }) => {
+    if (da.g) for (const e of svegli) if (e.m!.minaccia.has(a.id) || e.m!.minaccia.has(da.id)) e.m!.minaccia.set(da.id, (e.m!.minaccia.get(da.id) ?? 0) + quanta * 0.5);
+  });
+  m.quando('morte', ({ chi }) => {
+    if (chi.tipo !== 'mostro' || !chi.m) return;
+    const ia = mente(chi), i = indole(chi), n = ++ia.morti;
+    ia.turno = null; ia.corsa = null; ia.bersaglio = null; chi.morto = true; chi.azione = 'morto';
+    // lo scheletro che si rialza conta (esperienza, bottino) solo quando cade davvero
+    if (i.rialza && !ia.rialzato && chi.m.pietra === undefined) { ia.rialzato = true; m.dopo(2, () => { if (chi.morto) { rialza(m, chi, i.rialza!); } }); return; }
+    if (!ia.premiato) { ia.premiato = true; s.gruppo?.premia?.(chi); }
+    m.dopo(SALMA, () => { if (chi.morto && ia.morti === n && m.entita.get(chi.id) === chi) m.togli(chi.id, 'morto'); });
+  });
+
+  function scegliBersaglio(e: Entita, ia: Mente): Entita | null {
+    const provocato = e.effetti.find((f) => f.id === 'provocazione' && f.finoA > m.ora && f.da !== undefined);
+    if (provocato) { const g = m.giocatori.get(provocato.da!); if (valido(g)) return g; }
+    let meglio: Entita | null = null, max = 0;
+    const attuale = ia.bersaglio;
+    for (const [id, q] of e.m!.minaccia) {
+      const g = m.giocatori.get(id);
+      if (!valido(g) || (!indole(e).tenace && dist(e, g) > PERSO)) { if (!valido(g)) e.m!.minaccia.delete(id); continue; }
+      const v = id === attuale ? q * 1.15 + 0.01 : q;   // non cambia idea per un soffio
+      if (v > max) { max = v; meglio = g; }
+    }
+    return meglio;
+  }
+  function aCasa(e: Entita, ia: Mente): void {
+    ia.stato = 'ritorno'; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
+    e.m!.minaccia.clear(); e.m!.danni.clear();
+  }
+  /** chi vede: davanti fino a "vista", tutto attorno a 4 m */
+  function guarda(e: Entita, i: Indole): { g: Entita; sente: boolean } | null {
+    let vicino: Entita | null = null, dv = Infinity, sente = false;
+    for (const g of m.giocatori.values()) {
+      const d = dist(e, g); if (d > UDITO || d >= dv || !valido(g)) continue;
+      const vede = d <= i.vista && (d < 4 || Math.abs(angolo(Math.atan2(g.x - e.x, g.z - e.z) - e.dir)) < 1.3);
+      if (vede || m.ora - g.ultimoScontro < 3) { vicino = g; dv = d; sente = !vede; }
+    }
+    return vicino && { g: vicino, sente };
+  }
+
+  const v = { x: 0, z: 0 };
+  const verso = (e: Entita, x: number, z: number, vel: number) => { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1; const k = Math.min(vel, d / 0.05) / d; v.x = dx * k; v.z = dz * k; };
+
+  /** decide la velocità voluta (in v) e l'azione */
+  function pensa(e: Entita, ia: Mente, i: Indole, dt: number): 'fermo' | 'cammina' | 'corre' {
+    v.x = v.z = 0;
+    const pensiero = (m.passo + e.id) % PENSIERO === 0, casa = e.m!.casa;
+    switch (ia.stato) {
+      case 'riposo': case 'giro': {
+        if (pensiero && i.vista > 0) {
+          const chi = guarda(e, i);
+          if (chi) { ia.stato = 'sospetto'; ia.finoA = m.ora + SOSPETTO; ia.bersaglio = chi.g.id; return 'fermo'; }
+        }
+        if (ia.stato === 'riposo') {
+          if (m.ora >= ia.finoA) {
+            const a = m.caso.tra(-Math.PI, Math.PI), r = m.caso.tra(1.5, 6), x = casa.x + Math.sin(a) * r, z = casa.z + Math.cos(a) * r;
+            if (!vietato(m, x, z)) { ia.tx = x; ia.tz = z; ia.stato = 'giro'; ia.finoA = m.ora + 8; } else ia.finoA = m.ora + 1;
+          }
+          return 'fermo';
+        }
+        if (Math.hypot(ia.tx - e.x, ia.tz - e.z) < 0.4 || m.ora >= ia.finoA) { ia.stato = 'riposo'; ia.finoA = m.ora + m.caso.tra(2, 7); return 'fermo'; }
+        verso(e, ia.tx, ia.tz, i.corsa * PASSEGGIO); girati(e, Math.atan2(v.x, v.z), 4, dt); return 'cammina';
+      }
+      case 'sospetto': {
+        const g = m.giocatori.get(ia.bersaglio ?? -1);
+        if (!valido(g)) { ia.stato = 'riposo'; ia.bersaglio = null; return 'fermo'; }
+        girati(e, Math.atan2(g.x - e.x, g.z - e.z), 6, dt);
+        if (m.ora >= ia.finoA) { if (dist(e, g) <= i.vista) sfida(e, g); else { ia.stato = 'riposo'; ia.finoA = m.ora + 1.5; ia.bersaglio = null; } }
+        return 'fermo';
+      }
+      case 'fugge': {
+        const g = m.giocatori.get(ia.bersaglio ?? -1);
+        if (m.ora >= ia.finoA || !g) { ia.stato = 'insegue'; return 'fermo'; }
+        verso(e, e.x * 2 - g.x, e.z * 2 - g.z, 0); const d = dist(e, g) || 1;
+        v.x = ((e.x - g.x) / d) * i.corsa; v.z = ((e.z - g.z) / d) * i.corsa; girati(e, Math.atan2(v.x, v.z), 12, dt); return 'corre';
+      }
+      case 'ritorno': {
+        e.vita = Math.min(e.vitaMax, e.vita + e.vitaMax * RICUPERO * dt);
+        if (Math.hypot(casa.x - e.x, casa.z - e.z) < 1.2) { e.vita = e.vitaMax; ia.stato = 'riposo'; ia.finoA = m.ora + 1; return 'fermo'; }
+        verso(e, casa.x, casa.z, i.corsa * RITORNO); girati(e, Math.atan2(v.x, v.z), 10, dt); return 'corre';
+      }
+      case 'insegue': return insegue(e, ia, i, dt, pensiero);
+    }
+    return 'fermo';
+  }
+
+  function insegue(e: Entita, ia: Mente, i: Indole, dt: number, pensiero: boolean): 'fermo' | 'cammina' | 'corre' {
+    if (Math.hypot(e.x - e.m!.casa.x, e.z - e.m!.casa.z) > GUINZAGLIO) { aCasa(e, ia); return 'fermo'; }
+    if (ia.caricaSu !== undefined) { const g = m.giocatori.get(ia.caricaSu); delete ia.caricaSu; if (valido(g)) { ia.bersaglio = g.id; mosse.carica(e, ia, g, 0); return 'fermo'; } }
+    let g = m.giocatori.get(ia.bersaglio ?? -1);
+    if (pensiero || !valido(g)) {
+      const nuovo = scegliBersaglio(e, ia); if (!nuovo) { aCasa(e, ia); return 'fermo'; }
+      if (nuovo.id !== ia.bersaglio) { ia.bersaglio = nuovo.id; ia.turno = null; } g = nuovo;
+    }
+    const b = g!, d = dist(e, b), portata = i.portata + e.raggio + b.raggio, dir = Math.atan2(b.x - e.x, b.z - e.z);
+    girati(e, dir, 9, dt);
+    // annunci: ululato d'inizio, soglie di vita
+    if (i.ululato && !ia.ululato && d < 14) { ia.ululato = true; mosse.ulula(e, () => chiama(e, b, 30)); return 'fermo'; }
+    if (i.soglie && ia.soglia < i.soglie.length && e.vita / e.vitaMax <= i.soglie[ia.soglia]!) {
+      ia.soglia++;
+      mosse.ulula(e, i.allaSoglia === 'ruggito' ? () => mosse.spaventa(e) : () => { for (let k = 0; k < i.chiama!.quanti; k++) { const a = (k / i.chiama!.quanti) * Math.PI * 2; crea(i.chiama!.dato, e.x + Math.sin(a) * 7, e.z + Math.cos(a) * 7, { bersaglio: b.id, livello: Math.max(1, e.livello - 4) }).m!.ia.evocato = true; } });
+      return 'fermo';
+    }
+    // il turno: al massimo 3 per giocatore, gli altri girano attorno
+    const n = turni.get(b.id) ?? 0, gittata = i.distanza ? i.distanza + 3 : 8;
+    if (ia.turno === null && m.ora >= ia.prossimoAttacco && n < ATTACCANTI && d < gittata) { ia.turno = b.id; ia.turnoFinoA = m.ora + 4; turni.set(b.id, n + 1); }
+    if (ia.turno !== null) {
+      if (i.speciale && m.ora >= ia.prossimaSpeciale && mosse.speciale(e, ia, b, d)) { ia.prossimaSpeciale = m.ora + i.ricaricaSpeciale! * m.caso.tra(0.85, 1.25); return 'fermo'; }
+      if (d <= (i.distanza ? i.distanza + 2 : portata) && Math.abs(angolo(dir - e.dir)) < 0.6) { mosse.base(e, b, i.distanza ? i.distanza + 6 : portata + 0.8); ia.prossimoAttacco = e.azioneFinoA + i.cadenza * m.caso.tra(0.75, 1.15); return 'fermo'; }
+      if (m.ora > ia.turnoFinoA) { ia.turno = null; ia.prossimoAttacco = m.ora + 1; }
+    }
+    if (i.distanza) {
+      if (d > i.distanza) { verso(e, b.x, b.z, i.corsa); return 'corre'; }
+      if (d < i.distanza * 0.55) { v.x = (-(b.x - e.x) / (d || 1)) * i.corsa * 0.7; v.z = (-(b.z - e.z) / (d || 1)) * i.corsa * 0.7; return 'corre'; }
+      return 'fermo';
+    }
+    const anello = ANELLO + e.raggio + b.raggio;
+    if (ia.turno === null && (i.gira || n >= ATTACCANTI) && d < anello + 1.5) {
+      const a = Math.atan2(e.x - b.x, e.z - b.z) + ia.verso * 0.45;
+      verso(e, b.x + Math.sin(a) * anello, b.z + Math.cos(a) * anello, i.corsa * GIRATA); return 'cammina';
+    }
+    if (d > portata * 0.85) { verso(e, b.x, b.z, i.corsa); return 'corre'; }
+    return 'fermo';
+  }
+
+  /** nessun corpo dentro un altro: spinte calcolate in un solo giro, ordinando per x */
+  function distanze(): void {
+    const l = svegli.filter((e) => !e.morto).sort((a, b) => a.x - b.x || a.id - b.id);
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i]!;
+      for (let j = i + 1; j < l.length; j++) {
+        const b = l[j]!, dx = b.x - a.x; if (dx > 2.5) break;
+        const min = a.raggio + b.raggio + ARIA, dz = b.z - a.z; if (Math.abs(dz) >= min || dx >= min) continue;
+        const d = Math.hypot(dx, dz); if (d >= min) continue;
+        const k = ((min - d) * 0.3) / (d || 1), px = d ? dx * k : 0.05, pz = dz * k;
+        sposta(a, -px, -pz); sposta(b, px, pz);
+      }
+    }
+  }
+  /** muove senza mai entrare in una zona sicura; se è bloccato prova a scivolare di lato */
+  function sposta(e: Entita, dx: number, dz: number): boolean {
+    for (const z of m.mappa.sicure) {
+      const cx = e.x + dx - z.x, cz = e.z + dz - z.z, d = Math.hypot(cx, cz), r = z.raggio + e.raggio;
+      if (d < r) { const k = r / (d || 1); dx = z.x + (cx || 1) * k - e.x; dz = z.z + cz * k - e.z; const l = Math.hypot(dx, dz); if (l > 0.5) { dx *= 0.5 / l; dz *= 0.5 / l; } }
+    }
+    if (s.combattimento.sposta) return s.combattimento.sposta(e, dx, dz);
+    e.x += dx; e.z += dz; return true;
+  }
+
+  return {
+    crea,
+    passo(dt) {
+      svegli = []; turni.clear();
+      for (const e of tutti) {
+        if (m.entita.get(e.id) !== e) { tutti.delete(e); continue; }
+        const ia = mente(e);
+        if (!e.morto && (m.passo + e.id) % CONTROLLO_SONNO === 0) {
+          let vicino = false;
+          for (const g of m.giocatori.values()) if ((g.x - e.x) ** 2 + (g.z - e.z) ** 2 <= SONNO * SONNO) { vicino = true; break; }
+          if (vicino && ia.stato === 'dorme') { ia.stato = 'riposo'; ia.finoA = m.ora + m.caso.tra(0, 4); }
+          else if (!vicino && ia.stato !== 'dorme') {
+            if (ia.evocato || (e.m!.pietra !== undefined && !m.entita.has(e.m!.pietra))) { m.togli(e.id, 'uscito'); tutti.delete(e); continue; }
+            aCasa(e, ia); ia.stato = 'dorme'; ia.corsa = null; e.x = e.m!.casa.x; e.z = e.m!.casa.z; e.vita = e.vitaMax; e.azione = 'fermo'; e.azioneFinoA = 0;
+          }
+        }
+        if (ia.stato === 'dorme') continue;
+        svegli.push(e);
+        // il turno si libera quando l'attacco è finito
+        if (ia.turno !== null) { if (e.morto || (ia.prossimoAttacco > m.ora && e.azioneFinoA <= m.ora && !ia.corsa)) ia.turno = null; else turni.set(ia.turno, (turni.get(ia.turno) ?? 0) + 1); }
+      }
+      for (const e of svegli) {
+        if (e.morto) continue;
+        const ia = mente(e), i = indole(e);
+        if (ia.corsa) { mosse.corri(e, ia, dt, sposta); continue; }
+        if (e.azioneFinoA > m.ora) continue;
+        e.azioneFinoA = 0;
+        if (s.combattimento.puoAgire && !s.combattimento.puoAgire(e)) continue;
+        const azione = pensa(e, ia, i, dt);
+        if (e.azioneFinoA > m.ora) continue;   // è appena partita una mossa
+        const vel = (s.combattimento.velocita ? s.combattimento.velocita(e) / e.velocita : 1) * (i.notte && notte(m) ? 1 + i.notte : 1);
+        if ((v.x || v.z) && vel > 0 && !sposta(e, v.x * vel * dt, v.z * vel * dt)) { const k = ia.verso * vel * dt; if (!sposta(e, v.z * k, -v.x * k)) ia.verso = ia.verso === 1 ? -1 : 1; if (ia.stato === 'giro') ia.finoA = 0; }
+        e.azione = vel > 0 ? azione : 'fermo';
+      }
+      distanze();
+    },
+  };
+}
