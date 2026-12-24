@@ -184,3 +184,5 @@ Formato da usare:
 - [VE] Alzato un colle vicino al varco, dietro si vedeva il cielo sotto il prato: il controllo era stato fatto solo dal punto della modifica → **ogni modifica al confine si controlla percorrendolo tutto.** Controllo: `node tools/confine.mjs` (uno scatto ogni 20 m lungo tutto il bordo, tre direzioni, nessun cielo sotto la linea del terreno).
 - 2026-12-24. [IN] La modalità Libera appariva scelta e vietata insieme nel Borgo → **una voce chiusa non ha mai il segno della scelta e porta un lucchetto; se la zona vieta uno stato, si mostra quello che vale davvero.** In zona sicura nessun nome è rosso.
 - 2026-12-24. [IN] Barre della vita rimaste senza nome → una barra da sola c'è solo su chi si sta colpendo; il bersaglio ha sempre nome e barra.
+- 2026-12-24. [SC] I nomi sopra la testa sembravano giusti sul fondale dipinto e sbagliati nel gioco → **ogni scritta legata a un corpo si approva solo nel gioco 3D, con il corpo sotto.** Si scatta con `node tools/b/scatti-nomi.mjs`.
+- 2026-12-24. [IN] Il velo dorato sul Fabbro lo sbiadiva proprio quando doveva risaltare → **l'evidenza accende il contorno, mai un velo sul corpo.**
