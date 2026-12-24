@@ -45,6 +45,9 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Movimento: arresti, partenze e giri (passo-09) | 86 | giro senza perno (80), partenza a balzo (83), arrivo a piedi uniti |
 | 24/12/2026 | Combattimento intero dal gioco vero, decimo giro | 84 | spaccaguardia più debole di un colpo normale, scudo nel vuoto, nastri spigolosi, nemico al bordo (corretti dopo il voto, da rivedere a 60 fotogrammi) |
 | 24/12/2026 | Movimento, decimo giro | 89 | busto a scatto in partenza, eroe che non accusa i colpi, giri in parte per aria |
+| 24/12/2026 | Combattimento, undicesimo giro (fotogrammi a 60) | 86 | nastri ancora ad angoli, Urlo lontano dal lupo, nemico al bordo, leone di spalle, Ruota troppo piena (corretti dopo il voto) |
+| 24/12/2026 | Borgo (borgo-12) | 86, approvato | fabbro, solchi, tegole |
+| 24/12/2026 | Valle (valle-08) | 79, respinta | canne e cespugli a pezzi, corteccia a squame, acqua opaca, nessun lupo negli scatti |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

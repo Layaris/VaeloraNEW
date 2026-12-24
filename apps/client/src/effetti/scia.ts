@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
-const N = 56, STORIA = 24, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.11;
+const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.11;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 export class Scia {
@@ -32,10 +32,10 @@ export class Scia {
   distacco(punta: THREE.Vector3) { return this.mesh.visible ? this.punti[0].b.distanceTo(A.copy(punta).sub(this.punti[0].a).multiplyScalar(this.lunga).add(this.punti[0].a)) : 0; }
   brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
   private lisci = Array.from({ length: STORIA + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }));
-  /** tre passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */
+  /** passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */
   private liscia() {
     const n = this.punti.length, L = this.lisci; for (let i = 0; i < n; i++) { L[i].a.copy(this.punti[i].a); L[i].b.copy(this.punti[i].b); L[i].t = this.punti[i].t; }
-    for (let k = 0; k < 3; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
+    const passate = Math.min(9, 3 + (n >> 3)); for (let k = 0; k < passate; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
     return L.slice(0, n);
   }
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
@@ -56,7 +56,7 @@ export class Scia {
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
-      const q = i / (N - 1); A.lerp(B, 0.9 * q * q); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
+      const q = i / (N - 1); A.lerp(B, 0.97 * q ** 1.4); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
       const ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
     }
