@@ -177,7 +177,7 @@ def pinnacolo(nome, seme, H, R, sat, n=68, k=42):
         dmin = 1.9 if p[5] else 2.5
         if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < dmin: continue
         presi.append(p)
-        if len(presi) >= 760: break
+        if len(presi) >= 730: break
     return ob, np.array(presi)
 
 def chiome_pinnacolo(nome, P, seme, k0=1.):
