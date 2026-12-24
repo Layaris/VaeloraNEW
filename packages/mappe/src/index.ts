@@ -93,7 +93,7 @@ export function appoggio(x: number, z: number, r: number, segue: number, affonda
   const l = Math.hypot(gx, 1, gz); return { x, y: h0 + giu - affonda, z, nx: -gx / l, ny: 1 / l, nz: -gz / l };
 }
 /** Raggio della base, quanto segue il pendio e quanto affonda, per ogni cosa posata nella valle. Il client e le prove usano solo queste. */
-export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const, canna: (s: number) => [0.14 * s, 0, 0.1] as const };
+export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s + 0.16 * Math.max(0, s - 1)] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const, canna: (s: number) => [0.14 * s, 0, 0.1] as const };
 const DRITTI = /stendardo|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto/;
 export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
   if (/portale|forgia|ponte|casa|padiglione|rovina_arco/.test(p.m)) return null; // hanno le fondamenta

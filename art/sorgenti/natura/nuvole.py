@@ -36,4 +36,7 @@ def posa(i, az, el, sc, spec):
         luce[Y, X] = luce[Y, X]*(1-k)+im[0][y]*k; pan[Y, X] = pan[Y, X]*(1-k)+im[2][y]*k; cop[Y, X] = 1-(1-cop[Y, X])*(1-k)
 # davanti: come nella bozza, una a sinistra del centro, una grande tra i due pinnacoli, una a destra
 for i, az, el, sc, sp in ((3, 338, 6, .62, 0), (0, -7, 8.5, .70, 1), (2, 3.5, 13, .42, 0), (5, 5.0, 8, .40, 1), (1, 19, 11, 1.15, 0), (4, 33, 18, .9, 1), (5, 48, 10, 1.1, 0), (2, -32, 15, .9, 1), (1, 72, 13, 1.2, 1), (3, 97, 22, 1.0, 0), (0, 122, 11, 1.2, 0), (4, 165, 9, 1.1, 0), (1, 192, 19, 1.0, 0), (3, 222, 12, 1.2, 1), (2, 244, 24, .9, 0), (5, 266, 10, 1.1, 1), (4, 305, 10, .9, 0), (2, 24, 40, .8, 1), (5, 205, 42, .8, 0), (3, 290, 38, .8, 1)): posa(i, az, el, sc, sp)
+# via i batuffoli staccati e le code sottili: nel cielo sembravano ritagli e pillole
+m3 = np.concatenate([cop > .04]*3, 1); RR = 22; vic = nd.distance_transform_edt(nd.distance_transform_edt(m3) <= RR); kk = nd.gaussian_filter(np.clip(1-(vic-RR*.95)/(RR*.75), 0, 1), 3)[:, P:2*P]
+L2, nn2 = nd.label(m3, np.ones((3, 3))); quanti = nd.sum(m3, L2, range(1, nn2+1)); cop = cop*kk*~nd.binary_dilation(np.isin(L2, 1+np.where(quanti < P*Q*.0009)[0]) & (L2 > 0), iterations=6)[:, P:2*P]
 u = np.stack([luce, cop, pan], -1); im = Image.fromarray((np.clip(u, 0, 1)*255+.5).astype('u1')); im.save(sys.argv[1], quality=82, method=6); im.resize((2048, 640), 3).save(sys.argv[1].replace('.webp', '_piccole.webp'), quality=88, method=6)
