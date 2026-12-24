@@ -8,9 +8,9 @@ from PIL import Image
 from geo import *
 import vesti, sartoria, capelli, trama, disegni, studio
 from corpo import Corpo; from posa import *; from persone import SCHEDE
-NOMI = ['fabbro', 'mercante_generale', 'custode', 'maestro_armi', 'mercante_stoffe']
-VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'barba_nera', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo'}
-DENS = dict(volto=2.6, mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.35, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=1.5, capelli_grigi=1.5, capelli_tirati=2.2, capelli_tirati_grigi=2.2, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
+NOMI = ['fabbro', 'mercante_generale', 'custode', 'maestro_armi', 'mercante_stoffe', 'guardia', 'mercante_armi', 'passante_a', 'passante_b']
+VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'barba_nera', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo', 'elmo', 'crine', 'paglia'}
+DENS = dict(mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.35, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=1.5, capelli_grigi=1.5, capelli_tirati=2.2, capelli_tirati_grigi=2.2, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
 
 # ------------------------------------------------------------------ dal triangolo al pixel
 def raster(X, tri, val, H, W, soglia=-.02):
@@ -41,7 +41,7 @@ def rasterizza(p):
     if hasattr(p, 'fitta') and len(p.fitta[0]) > len(p.v):
         v, g, uv = p.fitta; O, m2 = raster((uv - p.uv0) * S + M, tri_di(g), np.hstack([v, normali_salde(v, g)]), H, W); O[~m2] = 0; O = allarga(np.where(m2[..., None], O, np.dstack([p.P, p.N])), m | m2); p.Pf, p.Nf = O[..., :3], norm(O[..., 3:6]); s = (p.Nf * p.N).sum(-1, keepdims=True); p.Nf = np.where(s < 0, -p.Nf, p.Nf)
 def pittura(p, c, pezzi):
-    H, W = p.P.shape[:2]; r = trama.R(p, p.P, p.maschera, W, H, p.ppm); r.ctx, r.pezzi, r.nor = c, pezzi, p.N; r.U -= p.M / p.ppm; r.V -= p.M / p.ppm; r.W, r.H = p.rett[2] / p.ppm, p.rett[3] / p.ppm; r.A = p.A; trama.SEME[0] = (sum(map(ord, p.nome + c.nome)) * 7919) % 100000
+    H, W = p.P.shape[:2]; r = trama.R(p, p.P, p.maschera, W, H, p.ppm); r.ctx, r.pezzi, r.nor = c, pezzi, p.N; r.U -= p.M / p.ppm; r.V -= p.M / p.ppm; r.W, r.H = p.rett[2] / p.ppm, p.rett[3] / p.ppm; r.A = p.A; trama.CAMBIA.clear(); trama.CAMBIA.update(c.sch.get('colori', {})); trama.SEME[0] = (sum(map(ord, p.nome + c.nome)) * 7919) % 100000
     P, N = (p.Pf, p.Nf) if hasattr(p, 'Pf') else (p.P, p.N); s = max(2., .016 * p.ppm); r.piega = np.clip(((P - disegni.sfoca(P, s)) * N).sum(-1) / .0028, -2, 2) if p.mat not in VOLTI and min(H, W) > 24 else None
     d = trama.dipingi(r); k = p.ppm; gy, gx = np.gradient(d['h']); n = np.stack([-gx * k, gy * k, np.ones_like(gx)], -1)
     if hasattr(p, 'Pf'):      # le pieghe vere della simulazione, nello spazio tangente della maglia rada
@@ -64,10 +64,10 @@ def dati_maglia(pezzi, lato):
         x, y, w, h = p.rett; u = np.stack([(p.uv[:, 0] / p.dim[0] * w + x) / lato, (p.uv[:, 1] / p.dim[1] * h + y) / lato], 1); N = normali_angoli(p.v, p.f, p.angolo) if 'N' not in p.extra else np.array([p.extra['N'][i] for q in p.f for i in q]); R.setdefault(p.gr + ('m' if p.alfa or p.doppia else ''), []).append((p, u, N))
     return R
 def maglia(nome, R, mats):
-    v, f, uv, N, mi, o = [], [], [], [], [], 0
+    v, f, uv, N, mi, o, dietro = [], [], [], [], [], 0, []
     for k, l in R.items():
-        for p, u, n in l: v.append(p.v); f += [tuple(i + o for i in q) for q in p.f]; uv += [(u[i][0], 1 - u[i][1]) for q in p.f for i in q]; N.append(n); mi += [list(R).index(k)] * len(p.f); o += len(p.v)
-    me = bpy.data.meshes.new(nome); me.from_pydata(np.vstack(v).tolist(), [], f); ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array(uv, np.float32).ravel()); me.polygons.foreach_set('material_index', mi); me.shade_smooth(); N = np.vstack(N)
+        for p, u, n in l: v.append(p.v); dietro += [int(p.gemello is not None or i >= getattr(p, 'nf', 1 << 30)) for i, q in enumerate(p.f) for _ in q]; f += [tuple(i + o for i in q) for q in p.f]; uv += [(u[i][0], 1 - u[i][1]) for q in p.f for i in q]; N.append(n); mi += [list(R).index(k)] * len(p.f); o += len(p.v)
+    me = bpy.data.meshes.new(nome); me.from_pydata(np.vstack(v).tolist(), [], f); ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array(uv, np.float32).ravel()); u2 = me.uv_layers.new(name='cottura'); u2.data.foreach_set('uv', np.array([(q[0] + 4 * k, q[1]) for q, k in zip(uv, dietro)], np.float32).ravel()); me.uv_layers.active = ul; ul.active_render = True; me.polygons.foreach_set('material_index', mi); me.shade_smooth(); N = np.vstack(N)
     if len(me.polygons) != len(f): raise RuntimeError('facce perse')
     me.normals_split_custom_set(N.tolist()); [me.materials.append(mats[k]) for k in R]; ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob); return ob
 
@@ -75,11 +75,11 @@ def maglia(nome, R, mats):
 def muscoli(c, p):
     """Rilievo dei muscoli: quanto la pelle sporge rispetto a sé stessa lisciata."""
     N = normali_vertici(c.v, c.f); a = ((c.v - liscia(c.v, c.f, 14, .5)) * N).sum(1); b = ((c.v - liscia(c.v, c.f, 4, .5)) * N).sum(1); p.att['mu'] = np.stack([a, b], 1)[p.dal_corpo]
-def leggi_muscoli(r): m = disegni.sfoca(r.A['mu'], .003 * r.ppm); a, b = m[..., 0], m[..., 1]; return dict(h=a * .55 + b * .8, ombra=np.clip(-a / .0045, 0, 1) * .55 + np.clip(-b / .0018, 0, 1) * .45, luce=np.clip(a / .005, 0, 1))
+def leggi_muscoli(r): m = disegni.sfoca(r.A['mu'], .011 * r.ppm) * V(1.15, 1.5); a, b = m[..., 0], m[..., 1]; return dict(h=a * .55 + b * .8, ombra=np.clip(-a / .0045, 0, 1) * .55 + np.clip(-b / .0018, 0, 1) * .45, luce=np.clip(a / .005, 0, 1))
 def persona(nome, dati):
     s = SCHEDE[nome]; c = Corpo(dati, s); c.nome = nome; c.in_posa(Solutore(c.ossa), s['posa']); pz = []; sartoria.ABITI[nome](c, pz); capelli.TESTE[nome](c, pz); c.muscoli_ = leggi_muscoli
     for p in pz:
-        p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = DENS.get(p.mat, 1.) if p.mat in DENS else p.dens
+        p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = (DENS.get(p.mat, 1.) if p.mat in DENS else p.dens) * s.get('fitto', 1.)
         if hasattr(p, 'nf'): p.nv = len(p.v) // 2
         if p.mat == 'pelle_fabbro': muscoli(c, p); c.cap = {k: capezzolo(c, k) for k in 'lr'}
     return c, pz
@@ -109,9 +109,9 @@ def cuoci(ob, mats, lato, camp):
     for g in 'va': R[g] = bpy.data.images.new('ao_' + g, lato, lato); R[g].generated_color = (1, 1, 1, 1)
     nodi = []
     for k, m in mats.items(): t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = R[k[0]]; m.node_tree.nodes.active = t; nodi.append((m, t))
-    [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', margin=6, use_clear=True); out = {g: np.array(R[g].pixels[:]).reshape(lato, lato, 4)[::-1, :, 0] for g in 'va'}
+    [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=True); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']; out = {g: np.array(R[g].pixels[:]).reshape(lato, lato, 4)[::-1, :, 0] for g in 'va'}
     [m.node_tree.nodes.remove(t) for m, t in nodi]; [bpy.data.images.remove(i) for i in R.values()]; return out
-VISTE = {'f': (0, .95, 2.05, None), 't': (35, .95, 2.05, None), 'l': (90, .95, 2.05, None), 'd': (180, .95, 2.05, None), 'r': (-40, .95, 2.05, None), 'b': (12, 1.28, .85, None), 'bd': (180, 1.3, .9, None), 'viso': (0, .055, .34, 'head'), 'viso3': (42, .055, .34, 'head'), 'visol': (90, .055, .36, 'head'), 'nuca': (160, .055, .40, 'head'), 'p': (30, .2, .7, None), 'v': (0, 1.0, .6, None)}
+VISTE = {'sl': (50, 1.35, .9, None), 'f': (0, .95, 2.05, None), 't': (35, .95, 2.05, None), 'l': (90, .95, 2.05, None), 'd': (180, .95, 2.05, None), 'r': (-40, .95, 2.05, None), 'b': (12, 1.28, .85, None), 'bd': (180, 1.3, .9, None), 'viso': (0, .055, .34, 'head'), 'viso3': (42, .055, .34, 'head'), 'visol': (90, .055, .36, 'head'), 'nuca': (160, .055, .40, 'head'), 'p': (30, .2, .7, None), 'v': (0, 1.0, .6, None)}
 def anteprima(gente, obs, viste, lav, w=560, h=780):
     import subprocess; M = os.path.join(lav, '..', 'g', 'mont.py'); studio.allestisci(24); T = [n for n in viste]
     for (c, pz), ob in zip(gente, obs):

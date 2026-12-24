@@ -50,7 +50,21 @@ def parte_corpo(c, nome, tieni, mat, **k):
     v, uv = np.array(v), np.array(uv); d2 = lambda a, b: a[0] * b[1] - a[1] * b[0]
     a3 = sum(np.linalg.norm(np.cross(v[q[2]] - v[q[0]], v[q[-1]] - v[q[1]])) for q in f); au = sum(abs(d2(uv[q[2]] - uv[q[0]], uv[q[-1]] - uv[q[1]])) for q in f); ku = math.sqrt(a3 / au); uv = uv * V(ku, -ku)
     base = uv * V(1 / ku, -1 / ku); uv = isole(uv, f)
-    p = Pezzo(nome, v, f, uv, mat, {n: w[pes] for n, w in c.w.items() if w[pes].max() > .001}, **k); p.dal_corpo = np.array(pes); p.att = {'uvb': base}; return p
+    p = Pezzo(nome, v, f, uv, mat, {n: w[pes] for n, w in c.w.items() if w[pes].max() > .001}, **k); p.dal_corpo = np.array(pes); p.att = {'uvb': base, 'cuci': cucitura_collo(c)[p.dal_corpo]}; p.extra['N'] = normali_vertici(c.v, c.f)[p.dal_corpo]; return p
+def facce_testa(c):
+    u = np.array([np.mean(u, 0) for u in c.uv]); b = np.array([abs(c.v0[q[0]][0]) > .135 or c.v0[q[0]][2] < c.ossa0['neck_01'][1][2] - .20 for q in c.f]); return (u[:, 0] > .64) & (u[:, 1] > .15) & (u[:, 1] < .83) & ~b        # nello stesso riquadro c'è anche un pezzo di braccio
+def facce_interne(c): z = c.ossa0['neck_01'][1][2] + .05; return ~facce_testa(c) & np.array([c.v0[q[0]][2] > z for q in c.f])       # bocca e orbite: non sono né pelle in vista né busto
+def facce_volto(c):
+    """La parte davanti del capo, dalle orecchie al mento: ha la pittura più fitta di tutte."""
+    m = np.array([c.v0[list(q)].mean(0) for q in c.f]); e = (c.parti['helper-l-eye'][0].mean(0) - c.P0['head']) @ c.D0['head'] + c.ossa0['head'][1]; return facce_testa(c) & (m[:, 1] < e[1] + .062) & (np.abs(m[:, 0]) < .072) & (m[:, 2] > e[2] - .135) & (m[:, 2] < e[2] + .085)
+def cucitura_collo(c):
+    """Distanza di ogni punto dai tagli tra i pezzi di pelle: lì le due pitture diventano uguali."""
+    if not hasattr(c, 'cuci'):
+        e = (c.parti['helper-l-eye'][0].mean(0) - c.P0['head']) @ c.D0['head'] + c.ossa0['head'][1]
+        dentro = facce_interne(c)       # palpebre, narici e labbra confinano con l'interno: non sono tagli
+        def taglio(t): a = {i for q, k in zip(c.f, t) if k for i in q}; b = {i for q, k, z in zip(c.f, t, dentro) if not k and not z for i in q}; B = c.v0[sorted(a & b)]; return B[~((np.abs(B[:, 0]) < .04) & (B[:, 1] < e[1] + .035) & (B[:, 2] < e[2] - .03))]      # il giro della bocca non è un taglio
+        d = lambda B: np.array([np.sqrt(((B - p) ** 2).sum(1).min()) for p in c.v0]); c.cuci = np.minimum(d(taglio(facce_testa(c))), d(taglio(facce_volto(c))) * 1.6)
+    return c.cuci
 def isole(uv, f, aria=.012):
     """Le isole delle UV del corpo sono sparse: si riaccostano a scaffale, così il pezzo occupa poco atlante."""
     pa = np.arange(len(uv))
@@ -78,10 +92,17 @@ def zona(c, P=None):
     nomi = list(c.w); M = np.stack([c.w[k] for k in nomi], 1); return np.array(nomi)[M.argmax(1)]
 
 def salda(v): _, a, b = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True); return a, b.ravel()
+def spiana_petto(c, v, f):
+    """Sul petto la maglia del corpo è ad anelli e la stoffa simulata li ricalca: lì si stende."""
+    N = c.ossa['neck_01'][1]; C = c.centro(N[2] - .20); p = [V(C[0] + g * .095, 0, N[2] - .19) for g in (-1, 1)]; w = np.max([liscio(.105, .045, np.hypot(v[:, 0] - q[0], v[:, 2] - q[2])) for q in p], 0) * (v[:, 1] < C[1] - .02)
+    if w.max() < .01: return v
+    a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; u = v[a]; k = w[a][:, None]
+    for _ in range(5): u = u * (1 - k) + liscia(u, g, 8, .5) * k
+    return u[b]
 def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None, urti=None, passi=30, piega=.3, tira=14, massa=.22, gonfio=None, prima=None, colma=30, **k):
     """Stoffa cucita sul corpo: guscio allargato, tagliato dove campo > 0, infittito e simulato."""
     p = parte_corpo(c, nome, tieni, mat, **k); vs = ponte(liscia(c.v, c.f, lisci, .5), c.f, colma); n = normali_vertici(vs, c.f); o = off(c.v) if callable(off) else off; vs = vs + n * np.broadcast_to(o, (len(vs),))[:, None]; p.v = vs[p.dal_corpo]
-    dal = p.dal_corpo; ritaglia(p, campo(c.v[dal], p.v)); p.att = {}
+    dal = p.dal_corpo; p.extra.pop('N', None); ritaglia(p, campo(c.v[dal], p.v)); p.att = {}
     def fai():
         q = copy.deepcopy(p); 
         for _ in range(div): suddividi(q)
@@ -94,7 +115,7 @@ def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None
         orlo = np.zeros(len(w), bool); orlo[[i for x in e for i in x]] = True; w = liscia(w, f, 4, .5, orlo); fe = fermo(w, orlo) if fermo else orlo.astype(float)
         if passi: w = simula(w, f, fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, agio=agio, piega=piega, tira=tira, massa=massa)
         return w[b], q.f, q.uv
-    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
+    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_petto(c, v, f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
 
 def bordi(p):
     """Anelli di contorno del pezzo, come elenchi ordinati di posizioni."""
@@ -118,7 +139,7 @@ def bordi(p):
     return sorted(out, key=lambda x: -len(x))
 
 # ------------------------------------------------------------------ maniche, gonne, pannelli
-def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade=1., urti=None, passi=45, agio=.0, su=None, orlo=.012, piega=.6, massa=.22, tira=14, partenza=None, tiene=.35, **kk):
+def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade=1., urti=None, passi=45, agio=.0, su=None, orlo=.012, piega=.6, massa=.22, tira=14, partenza=None, tiene=.35, stacco=.007, **kk):
     """Manica larga: tubo che segue il braccio e poi cade per il suo peso. raggi: [(t 0..1, raggio)] dal bordo alto al polso."""
     S, E, W = (c.ossa[n + k][1] for n in ('upperarm_', 'lowerarm_', 'hand_')); a = S + (E - S) * t0; dd = norm(W - E); C = curva([a, S + (E - S) * .62, S + (E - S) * .92 + (W - E) * .04, E + (W - E) * .35, W, W + dd * max(oltre, .001)], nv); L = np.linspace(0, 1, nv); T = norm(np.gradient(C, axis=0))
     r = interp(L, *zip(*raggi)); sg = 1 if k == 'l' else -1; X = norm(np.cross(T, V(0, 0, 1)) + V(0, 1e-3, 0)); 
@@ -127,8 +148,9 @@ def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade
     G = C2[:, None] + (X[:, None] * np.cos(th)[None, :, None] + Y[:, None] * np.sin(th)[None, :, None]) * r[:, None, None]
     if su is not None:       # parte esattamente dal guscio della spalla
         q = np.minimum(raggi_su(su, C[0], X[0], Y[0], th), .13)
-        for _ in range(2): h = q[:-1]; h = (np.roll(h, 1) + 2 * h + np.roll(h, -1)) / 4; q = np.r_[h, h[0]]
-        for j in range(17): w = (1 - j / 17) ** 1.5; G[j] = G[j] * (1 - w) + (C[j] + (X[j][:, None] * np.cos(th) + Y[j][:, None] * np.sin(th)).T * (q[:, None] + .0015)) * w
+        q = np.clip(q, np.median(q) * .85, np.median(q) * 1.35)
+        for _ in range(7): h = q[:-1]; h = (np.roll(h, 1) + 2 * h + np.roll(h, -1)) / 4; q = np.r_[h, h[0]]
+        for j in range(17): w = (1 - j / 17) ** 1.5; G[j] = G[j] * (1 - w) + (C[j] + (X[j][:, None] * np.cos(th) + Y[j][:, None] * np.sin(th)).T * (q[:, None] + (stacco if j else stacco - .011))) * w
     # niente punti di partenza dentro il corpo: si spinge fuori dal busto
     if partenza is not None: G = partenza(G)
     t = Telo(G, True); fe = np.zeros((nv, nu)); fe[:3] = 1
@@ -192,8 +214,8 @@ def cinta(c, t, nome, mat, z, largo, alto=.007, nu=5, n=48, bombato=.004, piu=No
     return griglia(nome, G, mat, inverti=True, **k)
 def linea_v(c, z_inc, larga, k, sotto=()):
     """Bordo dell'apertura: dalla nuca, lungo la base del collo, giù fino all'incrocio e oltre."""
-    sg = 1 if k == 'l' else -1; N = c.ossa['neck_01'][1]; y0 = N[1] + .01; q = larga; P = [(math.sin(a) * q * sg, y0 + math.cos(a) * q, N[2] + .020 - .010 * a) for a in np.linspace(0, 1.5, 5)]; z1 = N[2] - .02
-    P += [(np.interp(z, [z_inc, N[2] + .01], [0, larga]) * sg, -.16, z) for z in np.linspace(z1 - .03, z_inc + .01, 8)]; return P + [(x * sg, y, z) for x, y, z in sotto]
+    sg = 1 if k == 'l' else -1; N = c.ossa['neck_01'][1]; y0 = N[1] + .01; q = larga; P = [(N[0] + math.sin(a) * q * sg, y0 + math.cos(a) * q, N[2] + .020 - .010 * abs(a)) for a in (-.16, .10, .45, .80, 1.15, 1.5)]; z1 = N[2] - .02
+    P += [(np.interp(z, [z_inc, N[2] + .01], [0, larga]) * sg + np.interp(z, [z_inc, N[2]], [0, N[0]]), -.16, z) for z in np.linspace(z1 - .03, z_inc + .01, 8)]; return P + [(x * sg, y, z) for x, y, z in sotto]
 def percorso(c, t, punti, n=20):
     """Punti sulla superficie: (angolo in gradi, quota) attorno al busto oppure ('su', x, y) dall'alto."""
     P = []
@@ -202,9 +224,9 @@ def percorso(c, t, punti, n=20):
         a, z = math.radians(p[0]), p[1]; o = V(*c.centro(z), z); d = V(math.sin(a), -math.cos(a), 0); P.append(o + d * (raggio(t, o, d, ultimo=True, maxd=.35) or .15))
     return P
 def raggi_su(t, C, X, Y, th, maxd=.3): return np.array([[raggio(t, C, X * math.cos(a) + Y * math.sin(a), maxd=maxd) or .06 for a in th]])[0]
-def bracciale(c, k, nome, mat, t0, t1, su, off=.006, nv=7, nu=17, dens=1.1, bordo=.004, **kk):
+def bracciale(c, k, nome, mat, t0, t1, su, off=.006, nv=7, nu=17, dens=1.1, bordo=.004, cap=.085, **kk):
     """Tubo aderente sull'avambraccio (t 1 = gomito, 2 = polso), sopra la superficie su."""
-    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); th = np.linspace(0, 2 * np.pi, nu); tt = np.linspace(t0, t1, nv); R = np.array([np.minimum(raggi_su(su, E + (W - E) * (t - 1), X, Y, th, .12), .085) for t in tt])
+    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); th = np.linspace(0, 2 * np.pi, nu); tt = np.linspace(t0, t1, nv); R = np.array([np.minimum(raggi_su(su, E + (W - E) * (t - 1), X, Y, th, .12), cap) for t in tt])
     for _ in range(3): q = R[:, :-1]; q = (np.roll(q, 1, 1) + 2 * q + np.roll(q, -1, 1)) / 4; R = np.c_[q, q[:, 0]]
     R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4; R += off + interp(np.linspace(0, 1, nv), [0, .15, .85, 1], [bordo, 0, 0, bordo])[:, None]; tt = np.r_[tt[0] + .01, tt, tt[-1] - .01]; R = np.vstack([R[0] - .010, R, R[-1] - .010]); C = E + (W - E) * (tt - 1)[:, None]
     G = C[:, None] + (X[:, None] * np.cos(th) + Y[:, None] * np.sin(th)).T[None] * R[..., None]; p = griglia(nome, G, mat, dens=dens, angolo=60, **kk); return pesi_corpo(c, orienta(p, p.v - np.repeat(C, nu, 0)), ('lowerarm', 'hand'), 1)
@@ -257,19 +279,20 @@ def gambiera(c, k, t, mat='bronzo_spalla', z0=.135, z1=.42, ap=1.25, spess=.005)
 def telaio_piede(c, k):
     """Origine sotto il collo del piede, asse avanti (terra), asse di lato."""
     F, B = c.ossa['foot_' + k][1], c.ossa['ball_' + k][1]; y = norm((B - F) * V(1, 1, 0)); x = V(-y[1], y[0], 0) * -1; x = np.cross(y, V(0, 0, 1)); return F * V(1, 1, 0), x, y
-def stivale(c, k, nomi, mat, alto_z=.36, largo=.010, punta=.012, suola=.022, gamba=None, dens=1., mat_suola='suola', mat_gamba=None, su_punta=.0):
+def stivale(c, k, nomi, mat, alto_z=.36, largo=.004, punta=.020, suola=.022, gamba=None, dens=1., mat_suola='suola', mat_gamba=None, su_punta=.0):
     """Tomaia, suola e gambale di uno stivale vero attorno al piede."""
     O, x, y = telaio_piede(c, k); sg = 1 if k == 'l' else -1; z_ = V(0, 0, 1); sel = (c.w['foot_' + k] + c.w['ball_' + k] > .5) & (c.v[:, 2] < c.ossa['foot_' + k][1][2] + .03); Q = c.v[sel] - O; lx, ly, lz = Q @ x, Q @ y, Q[:, 2]; y0, y1 = ly.min(), ly.max(); lung = y1 - y0; st = np.array([-.02, 0, .04, .10, .2, .32, .45, .58, .70, .80, .88, .94, .98, 1.0]); A, Bq, Hq = [], [], []
     for u in st:
         yy = y0 + lung * np.clip(u, .03, .93); m = np.abs(ly - yy) < .016; a, b = lx[m].min(), lx[m].max(); A.append(a); Bq.append(b); Hq.append(lz[m].max())
     A, Bq, Hq = map(np.array, (A, Bq, Hq)); cx = (A + Bq) / 2; hw = (Bq - A) / 2 + largo
     for q in (cx, hw): q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
-    f = interp(st, [-.02, 0, .04, .10, .8, .88, .94, .98, 1], [.30, .62, .86, .97, .98, .90, .70, .44, .12]); hw = hw * f; Y = y0 - .008 + (lung + .010 + punta) * np.clip((st + .02) / 1.02, 0, 1); an = c.ossa['foot_' + k][1][2]; Hz = np.minimum(Hq + .012, an + .055); Hz = interp(st, [-.02, 0, .04, .1, .2, .32, .45, .58, .70, .80, .88, .94, .98, 1], [an * .5, an + .01, an + .035, an + .05, an + .05, an + .045, an + .012, .092, .074, .066, .060, .052, .042, .030]) + suola * .4
+    f = interp(st, [-.02, 0, .04, .10, .8, .88, .94, .98, 1], [.30, .62, .86, .97, .97, .86, .66, .42, .12]); hw = hw * f; Y = y0 - .008 + (lung + .010 + punta) * np.clip((st + .02) / 1.02, 0, 1); an = c.ossa['foot_' + k][1][2]; Hz = np.minimum(Hq + .012, an + .055); Hz = interp(st, [-.02, 0, .04, .1, .2, .32, .45, .58, .70, .80, .88, .94, .98, 1], [an * .5, an + .01, an + .035, an + .05, an + .05, an + .042, an + .004, .080, .062, .053, .047, .041, .034, .026]) + suola * .4
     a = np.linspace(0, np.pi, 13); e = .66; X = -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** e; H = np.abs(np.sin(a)) ** .75; al = su_punta * liscio(.7, 1, st) ** 2
     G = O + x * (cx[:, None] + hw[:, None] * X)[..., None] + y * Y[:, None, None] + z_ * (suola + al[:, None] + np.maximum(Hz - suola, .004)[:, None] * H)[..., None]
+    G = np.concatenate([np.repeat(G[:1].mean(1, keepdims=True), 13, 1) - y * .001, G, np.repeat(G[-1:].mean(1, keepdims=True), 13, 1) + y * .003], 0)      # punta e tallone chiusi
     def peso(p): u = (p.v - O) @ y; b = liscio(y0 + lung * .60, y0 + lung * .74, u); g = liscio(an + .01, an + .06, p.v[:, 2]); return mescola(p, {'ball_' + k: b * (1 - g), 'foot_' + k: (1 - b) * (1 - g), 'calf_' + k: g})
     fuori_n = lambda p, o: orienta(p, p.v - o); L = [peso(fuori_n(griglia(nomi + '_tomaia_' + k, G, mat, dens=dens, angolo=75), O + y * .05 + z_ * .02))]
-    m = 1.07; g1 = np.concatenate([np.stack([cx - hw * m - .003, Y * 1.0], 1), np.stack([cx + hw * m + .003, Y], 1)[::-1]]); g1[:, 1] = np.where(g1[:, 1] > Y.max() - .002, g1[:, 1] + .005, g1[:, 1]); cen = g1.mean(0); al2 = np.concatenate([al, al[::-1]]); S = []
+    m = 1.01; g1 = np.concatenate([np.stack([cx - hw * m - .0015, Y * 1.0], 1), np.stack([cx + hw * m + .0015, Y], 1)[::-1]]); g1[:, 1] = np.where(g1[:, 1] > Y.max() - .002, g1[:, 1] + .003, g1[:, 1]); cen = g1.mean(0); al2 = np.concatenate([al, al[::-1]]); S = []
     for z, q in ((0.0, .97), (.004, 1), (suola - .002, 1), (suola + .002, .94)): g = cen + (g1 - cen) * q; S.append(O + x * g[:, :1] + y * g[:, 1:2] + z_ * (z + al2)[:, None])
     S = np.array(S); S = np.concatenate([S, S[:, :1]], 1); L.append(peso(fuori_n(griglia(nomi + '_suola_' + k, S, mat_suola, dens=.6 * dens, angolo=40), O + y * .06 + z_ * .011)))
     # gambale dal collo del piede in su, sul polpaccio vero
@@ -281,9 +304,9 @@ def stivale(c, k, nomi, mat, alto_z=.36, largo=.010, punta=.012, suola=.022, gam
 def occhi(c, pz):
     for k in 'lr':
         v, f = c.parti[f'helper-{k}-eye']; cc = (v.max(0) + v.min(0)) / 2; r = (v.max(0) - v.min(0)).max() / 2; setattr(c, 'occhio_' + k, (cc, r)); D = c.D0['head']; T, A = np.meshgrid(np.linspace(0, 1.2, 7), np.linspace(0, 2 * np.pi, 15), indexing='ij')
-        n = np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1); n[..., :] = n @ rz_(math.radians(0)).T; G = cc + (n * r) @ D.T; u = .012 + np.stack([T / 1.2 * .012 * np.cos(A), -T / 1.2 * .012 * np.sin(A)], -1); p = fissa(griglia('occhio_' + k, G, 'occhio', uv=u, dens=3.0, angolo=180), 'head'); orienta(p, p.v - cc); p.extra['N'] = norm(p.v - cc)
+        n = np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1); ga = c.sch['volto'].get('sguardo', .10); n = n @ np.array([[1, 0, 0], [0, math.cos(ga), -math.sin(ga)], [0, math.sin(ga), math.cos(ga)]]).T; G = cc + (n * r) @ D.T; u = .012 + np.stack([T / 1.2 * .012 * np.cos(A), -T / 1.2 * .012 * np.sin(A)], -1); p = fissa(griglia('occhio_' + k, G, 'occhio', uv=u, dens=3.0, angolo=180), 'head'); orienta(p, p.v - cc); p.extra['N'] = norm(p.v - cc)
         if k == 'r': p.gemello = [q for q in pz if q.nome == 'occhio_l'][0]
-        pz.append(p); v, f = c.parti[f'helper-{k}-eyelashes-1']; L = v @ D; P = fissa(Pezzo('ciglia_' + k, v, f, np.stack([(L[:, 0] - L[:, 0].min()), L[:, 2].max() - L[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
+        pz.append(p); v, f = c.parti[f'helper-{k}-eyelashes-2']; L = v @ D; P = fissa(Pezzo('ciglia_' + k, v, f, np.stack([(L[:, 0] - L[:, 0].min()), L[:, 2].max() - L[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
         if k == 'r': P.gemello = [q for q in pz if q.nome == 'ciglia_l'][0]
         pz.append(P)
 def rz_(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])

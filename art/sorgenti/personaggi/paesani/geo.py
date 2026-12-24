@@ -132,6 +132,7 @@ def tubo(nome, path, r, mat, ns=8, chiuso=False, schiaccia=1.0, su=None, tappi=F
     G = P[:, None] + (N[:, None] * np.cos(th)[None, :, None] + B[:, None] * np.sin(th)[None, :, None] * schiaccia) * r[:, None, None]
     O = np.concatenate([P, P[:1]]) if chiuso else P
     if chiuso: G = np.concatenate([G, G[:1]], 0)
+    if tappi: q = lambda c, t: np.repeat((c + t * 1e-3)[None, None], ns + 1, 1); G = np.concatenate([q(P[0], -T[0]), G, q(P[-1], T[-1])]); O = np.concatenate([P[:1] , P, P[-1:]])
     return orienta(griglia(nome, G, mat, **k), (G - O[:, None]).reshape(-1, 3))
 
 def doppio(p, spess, separa=False):

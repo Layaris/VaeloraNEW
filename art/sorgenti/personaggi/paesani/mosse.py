@@ -75,10 +75,15 @@ def mercante_stoffe(a):
     def f(t): e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); return a.risolvi(a.con(e, .9, g, g * .10, md=chiavi(t, mano, T), res=res(t, T, 2)))
     def s(t): k = chiavi(t, [(0, 0), (.7, 1), (1.4, 1), (2.5, 0)]); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (15 * k, 6 * k, 0), (17 * k, 0, 0), md=M + k * np.array((.05, .06, .16)), dd=mix_(b['dd'], (.55, -.1, .85), k), nd=mix_(b['nd'], (.3, .95, 0), k), res=0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
+def passante(a):
+    T = 7.5; guarda = [(0, (0, 0, 0)), (1.4, (2, 2, 6)), (2.8, (-3, -2, -14)), (4.4, (-2, -2, -12)), (5.6, (3, 3, 8)), (6.8, (0, 0, 2))]; b = a.b; M = np.array(b['md'], float)
+    def f(t): e = scarto(a.c, t, 'Idle_Talking_Loop', durata=T); g = chiavi(t, guarda, T); h = chiavi(t, [(0, 0), (1.0, 0), (1.9, 1), (2.7, .7), (3.4, 1), (4.6, 0)], T); return a.risolvi(a.con(e, .7, g, g * .12, md=M + h * np.array((.03, -.17, .20)), dd=mix_(b['dd'], (.2, -1, .25), h), nd=mix_(b['nd'], (.3, .2, 1), h), res=res(t, T, 2)))
+    def s(t): k = chiavi(t, [(0, 0), (.7, 1), (1.4, 1), (2.5, 0)]); return a.risolvi(a.con(scarto(a.c, 0, 'Idle_Talking_Loop', durata=T), 0, (15 * k, 4 * k, 0), (16 * k, 0, 0), res=0))
+    return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
 INCUDINE = V(.02, -.735, .905)      # punto del colpo davanti al fabbro: lo usa anche paesani.ts per metterlo al suo posto
 def fabbro(a):
     """Tre colpi, poi gira il pezzo e lo guarda. Il martello cade davvero sull'incudine."""
-    T = 5.6; col = [.95, 1.95, 2.95]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.27, -.12, 1.56); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.15, -.75, .60); ngiu, nsu = V(1, 0, 0), V(.95, .1, 0)
+    T = 5.6; col = [.95, 1.95, 2.95]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.37, -.24, 1.47); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.15, -.75, .60); ngiu, nsu = V(1, 0, 0), V(.95, .1, 0)
     # posa della mano al colpo: il polso si aggiusta finché la faccia tocca il ferro
     def posa(t, m, dd, nd, k, giro=0., testa=(0, 0, 0)):
         """k: 0 = martello alto, 1 = a segno"""
@@ -93,4 +98,5 @@ def fabbro(a):
     def s(t):
         k = float(chiavi(t, [(0, 0), (.6, 1), (1.5, 1), (2.3, 0)])); p = posa(0, chiavi(0, K, T) * (1 - k) + V(-.30, -.36, 1.22) * k, mix_(norm(chiavi(0, KD, T)), (.1, -.7, .7), k), mix_(nsu, ngiu, 0 if k else 0), .45, testa=(-14 * k + 10 * math.sin(math.pi * np.clip((t - .7) / .7, 0, 1)), 0, 6 * k)); p = a.porta(p, 'l', tip, tL, (0, 0), 3); return a.risolvi(p, (0, 0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, eventi=[[tc, 'martello'] for tc in col], gonna=lambda t: {k: ((5 if k == 'gonna_f' else -3 if k == 'gonna_d' else 0) * -float(chiavi(t - .06 if t > .06 else t, KK, T)) * .8, 0, 0) for k in ('gonna_f', 'gonna_d')}), saluto=dict(durata=2.3, ciclo=False, f=s))
-def tutte(c): return globals()[c.nome](Attore(c))
+CHI = dict(guardia='maestro_armi', mercante_armi='mercante_generale', passante_a='mercante_generale', passante_b='passante')
+def tutte(c): return globals()[CHI.get(c.nome, c.nome)](Attore(c))
