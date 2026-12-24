@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type Perche } from './ambiente.ts';
+import { DOVE, type Ambiente, type EsitoSussurro, type Perche, type RigaAltrove } from './ambiente.ts';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
 /** Quello che un collegamento ricorda anche se l'oggetto dorme. */
@@ -21,7 +21,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
@@ -58,6 +58,10 @@ export class Zona extends DurableObject<Ambiente> {
   async cede(conto: string, sessione: string, perche: Perche) { return this.apri().cede(conto, sessione, perche); }
   async scollega(conto: string, impronta: string | null) { this.stanza?.scollega(conto, impronta); }
   async silenzia(conto: string, fino: number) { this.stanza?.silenzia(conto, fino); }
+  // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
+  async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
+  async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
+  async sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo) ?? { ok: false, motivo: 'sociale.non_qui' }; }
   async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

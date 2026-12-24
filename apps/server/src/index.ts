@@ -6,7 +6,7 @@ import { chiaveNome, SANZIONI, type Conto, type Sanzione } from './conto.ts';
 import type { Moderazione } from './moderazione.ts';
 export { Zona } from './zona.ts';
 export { Conto } from './conto.ts';
-export { Freno, Indice, Posta } from './indice.ts';
+export { Freno, Indice, Posta, Presenze } from './indice.ts';
 export { Moderazione } from './moderazione.ts';
 
 const conosciuta = (id: string) => { try { caricaMappa(id); return true; } catch { return false; } };

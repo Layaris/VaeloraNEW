@@ -1,6 +1,7 @@
-// Tre oggetti piccoli: Indice (chi arriva primo tiene il nome), Freno (quante volte da un indirizzo), Posta (il codice via e-mail).
+// Quattro oggetti piccoli: Presenze (in quale canale gioca ognuno), Indice (chi arriva primo tiene il nome), Freno (quante volte da un indirizzo), Posta (il codice via e-mail).
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
-import type { Ambiente, PortaIndice } from './ambiente.ts';
+import { BATTE_OGNI_MS, chiave, SCADE_MS } from './altrove.ts';
+import type { Ambiente, PortaIndice, PortaPresenze, RigaAltrove } from './ambiente.ts';
 import { impronta, nuovoCodice } from './impronte.ts';
 
 /** Un oggetto per ogni nome di personaggio e per ogni codice di recupero: dentro c'è solo di chi è. Le richieste a uno stesso oggetto vanno in fila, quindi due che chiedono lo stesso nome insieme non possono averlo tutti e due. */
@@ -10,6 +11,27 @@ export class Indice extends DurableObject<Ambiente> implements PortaIndice {
   async prendi(chi: string) { this.ctx.storage.sql.exec('INSERT OR IGNORE INTO voce VALUES (1, ?)', chi); return this.leggi() === chi; }
   async chi() { return this.leggi(); }
   async lascia(chi: string) { this.ctx.storage.sql.exec('DELETE FROM voce WHERE chi = ?', chi); }
+}
+
+/** Uno per regno: in quale zona sta giocando ognuno. Si scrive una riga solo quando cambia qualcosa, e una per zona al minuto. */
+export class Presenze extends DurableObject<Ambiente> implements PortaPresenze {
+  constructor(ctx: StatoOggetto, env: Ambiente) {
+    super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS zona (nome TEXT PRIMARY KEY, vita TEXT NOT NULL, visto INTEGER NOT NULL)');
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS presenza (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, riga TEXT NOT NULL)');
+  }
+  private riga(nome: string): RigaAltrove | null {
+    const [r] = this.ctx.storage.sql.exec<{ riga: string }>('SELECT p.riga AS riga FROM presenza p JOIN zona z ON z.nome = p.zona WHERE p.chiave = ? AND z.visto > ?', chiave(nome), Date.now() - SCADE_MS).toArray(); return r ? (JSON.parse(r.riga) as RigaAltrove) : null;
+  }
+  /** `vita` cambia ogni volta che la zona si riaccende: quello che aveva detto prima di cadere non vale più */
+  async segna(zona: string, vita: string, righe: RigaAltrove[], cerca: string[]) {
+    const sql = this.ctx.storage.sql, ora = Date.now(), [z] = sql.exec<{ vita: string; visto: number }>('SELECT vita, visto FROM zona WHERE nome = ?', zona).toArray();
+    if (z?.vita !== vita) sql.exec('DELETE FROM presenza WHERE zona = ?', zona);
+    if (z?.vita !== vita || ora - z.visto > BATTE_OGNI_MS / 2) sql.exec('INSERT OR REPLACE INTO zona VALUES (?, ?, ?)', zona, vita, ora);
+    for (const r of righe) sql.exec('INSERT OR REPLACE INTO presenza VALUES (?, ?, ?)', chiave(r.nome), zona, JSON.stringify(r));
+    return cerca.flatMap((n) => { const r = this.riga(n); return r && r.zona !== zona ? [r] : []; });
+  }
+  async esce(zona: string, nome: string) { this.ctx.storage.sql.exec('DELETE FROM presenza WHERE chiave = ? AND zona = ?', chiave(nome), zona); }
+  async dove(nome: string) { return this.riga(nome)?.zona ?? null; }
 }
 
 /** Limite per indirizzo (docs/21.11): conta le prove dentro una finestra di tempo che scorre. Oltre, si rifiuta senza guardare altro. */

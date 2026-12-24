@@ -28,7 +28,7 @@ test('un client che bara sulla posizione non corre più del dieci per cento in p
   expect(corsa(true) / corsa(false)).toBeLessThan(1.1);
 });
 test('la chat del regno non arriva all\'altro regno', () => {
-  const sim = mondo(), a = entra(sim, 'Aria'), b = entra(sim, 'Notte', 'umbrar'), c = entra(sim, 'Bruno'); avanza(sim, 0.2); sim.ritira(b); sim.ritira(c);
+  const sim = mondo(), a = entra(sim, 'Aria'), b = entra(sim, 'Notte', 'umbrar'), c = entra(sim, 'Bruno'); sim.mondo.giocatori.get(a)!.livello = 15; avanza(sim, 0.2); sim.ritira(b); sim.ritira(c);
   sim.comando(a, { t: 'chat', canale: 'regno', testo: 'attacchiamo a mezzanotte' });
   const chat = (l: Evento[]) => l.filter((x) => x.t === 'chat').length; expect(chat(sim.ritira(c))).toBe(1); expect(chat(sim.ritira(b))).toBe(0);
 });

@@ -5,13 +5,13 @@ import type { Comando, Evento, Oggetto } from '@vaelora/protocol';
 import { CASELLE_MAGAZZINO } from '@vaelora/shared';
 import type { Simulazione } from '@vaelora/sim';
 import { CHIUSURA, creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
-import type { PortaConto, Segnalazione } from './ambiente.ts';
+import type { PortaConto, PortaZona, RigaAltrove, Segnalazione } from './ambiente.ts';
 import type { Diario, Filo, Scritta } from './stanza.ts';
 
 const accese: Simulazione[] = [];
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
 vi.mock('@vaelora/sim', async (vero) => { const v = await vero<typeof import('@vaelora/sim')>(); return { ...v, creaSimulazione: (o: Parameters<typeof v.creaSimulazione>[0]) => { const s = v.creaSimulazione(o); accese.push(s); return s; } }; });
-const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts'), { Indice, Freno, Posta } = await import('./indice.ts'), { accesso, FRENI, maschera, rete } = await import('./accesso.ts');
+const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts'), { Indice, Freno, Posta, Presenze } = await import('./indice.ts'), { accesso, FRENI, maschera, rete } = await import('./accesso.ts');
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; vi.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -28,11 +28,11 @@ function contesto(nome: string) {
 function regno(o: { prova?: boolean; guasta?: (chiave: string, lascia: boolean) => Promise<void> | void } = {}) {
   const spazio = <T>(C: new (c: never, e: never) => T) => { const m = new Map<string, T>(); return { m, getByName: (n: string) => { let x = m.get(n); if (!x) m.set(n, (x = new C(contesto(n) as never, env as never))); return x; } }; };
   const zone = new Map<string, ReturnType<typeof creaStanza>>(), segnalazioni: Segnalazione[] = [], diari = new Map<string, Scritta[]>(); const env: Record<string, unknown> = { PROVA: '1', ZONA: { getByName: (n: string) => zone.get(n) ?? zona(n) } };
-  const CONTO = (env.CONTO = spazio(Conto)), INDICE = (env.INDICE = spazio(Indice)); env.FRENO = spazio(Freno); env.POSTA = spazio(Posta);
+  const CONTO = (env.CONTO = spazio(Conto)), INDICE = (env.INDICE = spazio(Indice)); const PRESENZE = (env.PRESENZE = spazio(Presenze)); env.FRENO = spazio(Freno); env.POSTA = spazio(Posta);
   function zona(nome = V1) {
     const righe = diari.get(nome) ?? []; diari.set(nome, righe); const diario: Diario = { leggi: () => [...righe], scrivi: (l) => { righe.push(...structuredClone(l)); }, togli: (s, n) => { for (let i = righe.length - 1; i >= 0; i--) if (righe[i]!.sessione === s && righe[i]!.numero <= n) righe.splice(i, 1); } };
     const conto = (id: string): PortaConto => { const c = CONTO.getByName(id); return { prendi: (x) => c.prendi(x), vale: (i) => c.vale(i), blocca: (n, si) => c.blocca(n, si), async salva(s, k, t, l, n, w) { await o.guasta?.(k, l); return c.salva(s, k, t, l, n, w); } }; };
-    const z = creaStanza({ nome, mappa: 'valle_lumeria', prova: !!o.prova, seme: () => 5, conto, diario, segnala: async (s) => { segnalazioni.push(s); } }); zone.set(nome, z); return z;
+    const z = creaStanza({ nome, mappa: 'valle_lumeria', prova: !!o.prova, seme: () => 5, conto, diario, altrove: { nome, presenze: (g) => PRESENZE.getByName(g), zona: (n) => { const v = env.ZONA as { getByName(n: string): ReturnType<typeof creaStanza> }, a = () => v.getByName(n).altrove!; return { amicoAltrove: async (r: RigaAltrove, d: boolean, l: string[]) => a().amicoAltrove(r, d, l), amicoTolto: async (x: string, da: string) => a().amicoTolto(x, da), sussurro: async (da: string, x: string, t: string) => a().sussurro(da, x, t) } as unknown as PortaZona; } }, segnala: async (s) => { segnalazioni.push(s); } }); zone.set(nome, z); return z;
   }
   const chiama = async (che: string, corpo: unknown = {}, gettone?: string, ip = '10.0.0.1', altro: Record<string, string> = {}) => { const r = await accesso(new Request('http://gioco.it/accesso/' + che, { method: 'POST', body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo), headers: { 'X-Prova-Indirizzo': ip, ...(gettone && { Authorization: 'Bearer ' + gettone }), ...altro } }), env as never, che); return { stato: r.status, ...((await r.json()) as Record<string, any>) } as { stato: number } & Record<string, any>; };
   const d = (n = 'telefono') => ({ id: n.padEnd(16, '0'), nome: n }), conto = (g: string) => CONTO.getByName(g.slice(0, 22)) as InstanceType<typeof Conto>;
@@ -169,10 +169,49 @@ test('gettare a terra e raccogliere: chi getta è scritto prima di chi prende, a
 
 test('chat: ignorare, segnalare con gli ultimi messaggi, silenzio deciso da una persona', async () => {
   const r = regno(), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb), parole = (l: typeof a) => l.eventi.flatMap((e) => (e.t === 'chat' && e.da === 'Boro' ? [e.testo] : []));
-  const parla = async (testo: string) => { b.invia({ t: 'chat', canale: 'regno', testo }); await respira(16_000); }; await parla('brutte cose'); expect(parole(a)).toEqual(['brutte cose']);
+  const parla = async (testo: string) => { b.invia({ t: 'chat', canale: 'vicini', testo }); await respira(16_000); }; await parla('brutte cose'); expect(parole(a)).toEqual(['brutte cose']);
   a.invia({ t: 'segnala', op: 's1', nome: 'Boro', perche: 'insulti' }); a.invia({ t: 'segnala', op: 's1', nome: 'Boro', perche: 'insulti' }); a.invia({ t: 'ignora', op: 'i1', nome: 'Boro', si: true }); a.invia({ t: 'ignora', op: 'i2', nome: 'Aria', si: true }); await respira(200);
   expect(r.segnalazioni).toHaveLength(1); expect(r.segnalazioni[0]).toMatchObject({ da: 'Aria', contro: 'Boro', perche: 'insulti', messaggi: [{ da: 'Boro', testo: 'brutte cose' }] }); const esiti = a.eventi.filter((e) => e.t === 'esito'); expect(esiti).toContainEqual({ t: 'esito', op: 'i1', ok: true }); expect(esiti).toContainEqual({ t: 'esito', op: 'i2', ok: false, motivo: 'te_stesso' });
   await parla('ancora'); expect(parole(a)).toEqual(['brutte cose']); expect(parole(b)).toHaveLength(2); a.invia({ t: 'ignora', op: 'i3', nome: 'Boro', si: false }); await respira(200);
   await r.conto(gb).sanziona('ora', 'insulti'); await parla('zitto?'); expect(parole(a)).toHaveLength(1); expect(b.eventi).toContainEqual({ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: 60 } }); expect((await r.chiama('conto', {}, gb)).avvisi[0]).toMatchObject({ tipo: 'sanzione_ora' });
   await respira(3_600_000); await parla('scusate'); expect(parole(a)).toHaveLength(2); await r.conto(gb).sanziona('sospeso', 'grave'); expect(b.chiuso).not.toBeNull(); expect((await dentro(z, 'Boro', gb)).chiuso?.motivo).toBe('sospeso'); await r.conto(gb).perdona(); expect((await dentro(z, 'Boro', gb)).chiuso).toBeNull();
+}, 30_000);
+
+/** due amici nello stesso canale, con l'amicizia già scritta */
+async function amiciNelCanale1(r: ReturnType<typeof regno>) {
+  const z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb);
+  a.invia({ t: 'amico', azione: 'chiedi', nome: 'Boro' }); await respira(200); b.invia({ t: 'amico', azione: 'accetta', chi: eroe('Aria').id }); await respira(300); return { z, ga, gb, a, b };
+}
+const rigaDi = (l: ReturnType<typeof linea>, nome: string) => l.eventi.flatMap((e) => (e.t === 'amici' && e.amici ? [e.amici] : [])).at(-1)?.find((x) => x.nome === nome);
+const lette = (l: ReturnType<typeof linea>) => l.eventi.flatMap((e) => (e.t === 'chat' ? [`${e.da}>${e.a}: ${e.testo}`] : [])), rifiuti = (l: ReturnType<typeof linea>) => l.eventi.flatMap((e) => (e.t === 'esito' && !e.ok ? [e.motivo] : []));
+
+test('un\'amicizia nuova si scrive subito e insieme, anche se il server cade a metà; chi è bloccato non può sussurrare né chiedere niente, nemmeno dopo un rientro', async () => {
+  let guasto = false; const r = regno({ guasta: (chiave) => { if (guasto && chiave.toLowerCase().includes('boro')) throw new Error('guasto'); } }), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb); await respira(1500);
+  guasto = true; a.invia({ t: 'amico', azione: 'chiedi', nome: 'Boro' }); await respira(200); b.invia({ t: 'amico', azione: 'accetta', chi: eroe('Aria').id }); await respira(300);
+  const nelDiario = r.diari.get(V1)!.map((s) => s.testo); expect(nelDiario).toHaveLength(1); expect(nelDiario[0]).toContain('"amici":[{"nome":"Aria"}]');   // Aria è già nel suo conto, Boro aspetta nel diario
+  guasto = false; r.zone.delete(V1); const z2 = r.zona(); await respira(500); expect(r.diari.get(V1)).toHaveLength(0);
+  const a2 = await dentro(z2, 'Aria', ga), b2 = await dentro(z2, 'Boro', gb); expect(rigaDi(a2, 'Boro')?.stato).toBe('collegato'); expect(rigaDi(b2, 'Aria')?.stato).toBe('collegato');
+  a2.invia({ t: 'ignora', op: 'i1', nome: 'Boro', si: true }); await respira(200); b2.invia({ t: 'chat', canale: 'privato', a: 'Aria', testo: 'ehi' }); b2.invia({ t: 'gruppo', azione: 'invita', chi: eroe('Aria').id } as Comando); await respira(2000);
+  expect(lette(a2)).toEqual([]); expect(rifiuti(b2)).toContain('sociale.non_accetta'); expect(a2.eventi.some((e) => e.t === 'gruppo' && 'invito' in e)).toBe(false);
+  a2.cade(CHIUSURA.esco); await respira(40_000); const a3 = await dentro(z2, 'Aria', ga); b2.invia({ t: 'chat', canale: 'privato', a: 'Aria', testo: 'ehi?' }); await respira(300); expect(a3.chiuso).toBeNull(); expect(lette(a3)).toEqual([]);
+}, 30_000);
+
+test('amici e sussurri tra canali: si vedono, si parlano, si rispettano i blocchi, si tolgono da tutte e due le parti', async () => {
+  const r = regno(), { z, gb, a } = await amiciNelCanale1(r), V2 = 'valle_lumeria/2', due = r.zona(V2);
+  const b = linea(due); void b.entra('Boro', gb); await respira(4000); expect(b.chiuso).toBeNull(); expect(due.rapporto().giocatori).toBe(1);
+  expect(rigaDi(a, 'Boro')).toMatchObject({ stato: 'collegato', canale: 2, mappa: 'valle_lumeria', classe: 'ninja' }); expect(rigaDi(a, 'Boro')).not.toHaveProperty('id'); expect(rigaDi(b, 'Aria')).toMatchObject({ stato: 'collegato', canale: 1 });
+  a.invia({ t: 'chat', canale: 'privato', a: 'boro', testo: 'dove sei?' }); await respira(300); expect(lette(a)).toEqual(['Aria>Boro: dove sei?']); expect(lette(b)).toEqual(['Aria>Boro: dove sei?']);
+  a.invia({ t: 'chat', canale: 'privato', a: 'Nessuno', testo: 'c\'è qualcuno?' }); await respira(300); expect(rifiuti(a)).not.toContain('sociale.non_qui'); await respira(1500); a.invia({ t: 'chat', canale: 'privato', a: 'Nessuno', testo: 'c\'è qualcuno?' }); await respira(300); expect(rifiuti(a)).toContain('sociale.non_qui');
+  b.invia({ t: 'assente', si: true }); tra(61_000); await respira(500); expect(rigaDi(a, 'Boro')?.stato).toBe('assente'); b.invia({ t: 'assente', si: false });
+  b.invia({ t: 'ignora', op: 'x', nome: 'Aria', si: true }); await respira(2000); a.invia({ t: 'chat', canale: 'privato', a: 'Boro', testo: 'mi senti?' }); await respira(300); expect(rifiuti(a)).toContain('sociale.non_accetta'); expect(lette(b)).toHaveLength(1);
+  b.invia({ t: 'ignora', op: 'y', nome: 'Aria', si: false }); await respira(200); b.cade(CHIUSURA.esco); await respira(500); expect(rigaDi(a, 'Boro')?.stato).toBe('scollegato');
+  const b2 = await dentro(due, 'Boro', gb); await respira(400); expect(rigaDi(a, 'Boro')?.canale).toBe(2); a.invia({ t: 'amico', azione: 'togli', nome: 'Boro' }); await respira(300); expect(rigaDi(b2, 'Aria')).toBeUndefined(); expect(b2.eventi.filter((e) => e.t === 'amici').at(-1)).toEqual({ t: 'amici', amici: [] });
+  expect(z.rapporto().giocatori).toBe(1);
+}, 30_000);
+
+test('un canale caduto non lascia amici fantasma', async () => {
+  const r = regno(), { gb, a } = await amiciNelCanale1(r), V2 = 'valle_lumeria/2', due = r.zona(V2);
+  void linea(due).entra('Boro', gb); await respira(4000); expect(rigaDi(a, 'Boro')?.canale).toBe(2);
+  const presenze = (r.env.PRESENZE as { getByName(n: string): InstanceType<typeof Presenze> }).getByName('solenne'); await presenze.segna(V2, 'un\'altra vita', [], []); tra(61_000); await respira(500); expect(rigaDi(a, 'Boro')?.stato).toBe('scollegato');
+  expect(await presenze.dove('Aria')).toBe(V1); tra(200_000); expect(await presenze.dove('Aria')).toBeNull();
 }, 30_000);

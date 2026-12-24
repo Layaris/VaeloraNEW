@@ -2,6 +2,7 @@
 import { PASSO, type Comando } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
+import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
 import { impronta, leggiGettone } from './impronte.ts';
 import { BATTITO, chiavePersonaggio, CHIUSURA, creaCodificatore, creaGuardiano, leggiComando, MASSIMO_COMANDO } from '@vaelora/sim/src/codifica/index.ts';
 import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type Riguardo, type Scheda, type Segnalazione } from './ambiente.ts';
@@ -42,7 +43,7 @@ export interface Diario { scrivi(l: Scritta[]): void; /** tolte quando il conto 
 export interface OpzioniStanza {
   nome: string; mappa: string; seme: () => number;
   conto(id: string): PortaConto; adesso?: () => number; diario?: Diario;
-  segnala?(s: Segnalazione): Promise<void>;
+  segnala?(s: Segnalazione): Promise<void>; /** le altre zone, per amici e sussurri; senza, si conosce solo chi è qui */ altrove?: OpzioniAltrove;
   /** solo in locale: accetta anche i gettoni a caso dei conti di prova */ prova?: boolean;
   /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void;
 }
@@ -66,16 +67,18 @@ export function creaStanza(opz: OpzioniStanza) {
   async function recuperaDiario() { for (const s of [...rimasti.values()]) try { await opz.conto(s.conto).salva(s.sessione, s.chiave, s.testo, true, s.numero, s.perche); opz.diario!.togli(s.sessione, s.numero); rimasti.delete(s.sessione); } catch (e) { console.error('diario', e); } }
   if (rimasti.size) void recuperaDiario();
 
+  const altrove = opz.altrove && creaAltrove(opz.altrove, () => sim); let battutoA = 0;
+
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { dovuto = adesso() + TIMER_MS; timer = setTimeout(giro, TIMER_MS); };
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
-  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; opz.cambia?.(false); }
+  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
 
-  /** i fatti che toccano due giocatori: tutti e due si scrivono insieme e subito */
+  /** due personaggi cambiano insieme: si scrivono insieme e subito */
+  const lega = (a: IdEntita, b: IdEntita, che: string) => { for (const [io, tu] of [[a, b], [b, a]] as const) { const p = perId.get(io); if (p) { p.legato = p.urgente = true; ragione(p, `${che}:${sim?.mondo.giocatori.get(tu)?.nome ?? '?'}`); } } };
   function segui(s: Simulazione) {
-    const lega = (a: IdEntita, b: IdEntita, che: string) => { for (const [io, tu] of [[a, b], [b, a]] as const) { const p = perId.get(io); if (p) { p.legato = p.urgente = true; ragione(p, `${che}:${s.mondo.giocatori.get(tu)?.nome ?? '?'}`); } } };
     s.mondo.quando('scambio', (f) => lega(f.da.id, f.a.id, 'scambio')); s.mondo.quando('duello', (f) => { if (f.scommessa) lega(f.vince.id, f.perde.id, 'duello'); });
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }
@@ -94,7 +97,7 @@ export function creaStanza(opz: OpzioniStanza) {
         if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
         else if (p.legato || (p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) daSalvare.push(p);
       }
-      salvaInsieme(daSalvare);
+      salvaInsieme(daSalvare); if (altrove && ora - battutoA >= BATTE_OGNI_MS) { battutoA = ora; void altrove.batte(); }
       carico.durata = performance.now() - t0; carico.ms += (carico.durata - carico.ms) * 0.1;
       if (carico.giri - carico.daQuando >= AFFANNO.ogni) {
         const v = carico.ms > AFFANNO.sale || carico.tardi > AFFANNO.tardiSale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende && carico.tardi < AFFANNO.tardiScende ? Math.max(1, carico.volte - 1) : carico.volte;
@@ -104,11 +107,14 @@ export function creaStanza(opz: OpzioniStanza) {
     if (sim) programma();
   }
   function consegna(p: Presenza) {
-    let eventi = sim!.ritira(p.id), parole = false; if (!eventi.length) return;
-    for (const e of eventi) if (e.t === 'chat') parole = true; else if (e.t === 'esito') {
+    let eventi = sim!.ritira(p.id), parole = false, amici = false; if (!eventi.length) return;
+    for (const e of eventi) if (e.t === 'chat') parole = true; else if (e.t === 'amici') amici = true;
+      else if (e.t === 'annuncio') { if (e.chiave === 'sociale.nuovo_amico') for (const g of sim!.mondo.giocatori.values()) if (g.nome === e.valori?.nome) lega(p.id, g.id, 'amicizia'); }
+      else if (e.t === 'esito') {
       if (p.operazioni.has(e.op)) p.operazioni.set(e.op, e); const che = p.inCorso.get(e.op) ?? e.op; p.inCorso.delete(e.op); if (!e.ok) continue; ragione(p, che);
       if (che === 'butta') p.legato = true;                                                      // a terra può prenderlo un altro: la scheda senza l'oggetto non arriva mai dopo quella di chi lo raccoglie
     }
+    if (amici && altrove) eventi = eventi.map((e) => (e.t === 'amici' ? altrove.completa(e) : e));
     if (parole) { if (p.bloccati.size) eventi = eventi.filter((e) => e.t !== 'chat' || !p.bloccati.has(e.da.toLowerCase())); for (const e of eventi) if (e.t === 'chat') { p.sentiti.push({ da: e.da, testo: e.testo, canale: e.canale }); if (p.sentiti.length > MESSAGGI_RICORDATI) p.sentiti.shift(); } }
     while (p.operazioni.size > OPERAZIONI_RICORDATE) p.operazioni.delete(p.operazioni.keys().next().value!);
     if (p.guarda(eventi, p.id)) p.urgente = true;
@@ -136,12 +142,12 @@ export function creaStanza(opz: OpzioniStanza) {
   /** prima che uno se ne vada: se ha appena dato o preso qualcosa, si scrivono tutti quelli legati, non solo lui */
   function insiemeAiLegati(p: Presenza) { if (p.legato) salvaInsieme([...presenze.values()].filter((x) => x.legato)); }
   async function salva(p: Presenza, s: Scritta, prima: string, inDiario: boolean) {
-    try { const mio = await opz.conto(p.conto).salva(p.sessione, p.chiave, s.testo, false, s.numero, s.perche); if (inDiario) opz.diario?.togli(p.sessione, s.numero); if (!mio && presenze.get(p.conto) === p) { stacca(p, CHIUSURA.altrove, 'altrove'); sim?.esci(p.id); presenze.delete(p.conto); perId.delete(p.id); spegniSeVuota(); } }
+    try { const mio = await opz.conto(p.conto).salva(p.sessione, p.chiave, s.testo, false, s.numero, s.perche); if (inDiario) opz.diario?.togli(p.sessione, s.numero); if (!mio && presenze.get(p.conto) === p) { stacca(p, CHIUSURA.altrove, 'altrove'); const e = sim?.mondo.giocatori.get(p.id); sim?.esci(p.id); if (e) void altrove?.esce(e); presenze.delete(p.conto); perId.delete(p.id); spegniSeVuota(); } }
     catch (e) { console.error('salvataggio', e); p.salvatoCome = prima; p.urgente = true; if (s.perche) p.perche.set(s.perche, 1); }       // si riprova al giro dopo
   }
   function stacca(p: Presenza, codice: number, motivo: string) { const l = p.linea; p.linea = null; if (l) { l.presenza = null; if (l.aperta) { l.aperta = false; l.filo.chiudi(codice, motivo); } linee.delete(l.filo); } }
   /** toglie dal mondo e ridà la scheda da conservare; chi chiama la scrive */
-  function togli(p: Presenza): string | null { if (presenze.get(p.conto) !== p) return null; presenze.delete(p.conto); perId.delete(p.id); const s = sim?.esci(p.id); return s ? impacchetta(p, s) : null; }
+  function togli(p: Presenza): string | null { if (presenze.get(p.conto) !== p) return null; presenze.delete(p.conto); perId.delete(p.id); const e = sim?.mondo.giocatori.get(p.id), s = sim?.esci(p.id); if (e) void altrove?.esce(e); return s ? impacchetta(p, s) : null; }
   async function uscita(p: Presenza) {
     arrivi++;                                                                                    // tiene accesa la zona finché il salvataggio non è scritto
     try {
@@ -190,7 +196,7 @@ export function creaStanza(opz: OpzioniStanza) {
         const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda,
           impronta: segno, numero: 0, legato: false, perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), sentiti: [], segnalati: [] };
         if (r.magazzino) { const e = sim!.mondo.giocatori.get(id)!; e.g!.stato.magazzino = r.magazzino; sim!.mondo.sporca(e, 'magazzino'); }   // il magazzino del conto vale anche per chi nasce adesso
-        presenze.set(conto, p); perId.set(id, p); aggancia(p, l); consegna(p);
+        presenze.set(conto, p); perId.set(id, p); sim!.ignora(id, r.bloccati); aggancia(p, l); consegna(p); void altrove?.entra(sim!.mondo.giocatori.get(id)!);
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
     });
   }
@@ -215,7 +221,7 @@ export function creaStanza(opz: OpzioniStanza) {
     const esito = (ok: boolean, motivo?: string) => { const e: Esito = { t: 'esito', op: c.op, ok, ...(motivo && { motivo }) }; if (presenze.get(p.conto) !== p) return; p.operazioni.set(c.op, e); if (p.linea) manda(p.linea, p.codifica([e])); }, mio = sim?.mondo.giocatori.get(p.id)?.nome ?? '';
     if (c.nome.trim().toLowerCase() === mio.toLowerCase()) return esito(false, 'te_stesso');
     try {
-      if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); p.bloccati = new Set(l); return esito(true); }
+      if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); p.bloccati = new Set(l); if (presenze.get(p.conto) === p) sim?.ignora(p.id, l); return esito(true); }
       const ora = adesso(); p.segnalati = p.segnalati.filter((t) => ora - t < ORA_MS); if (p.segnalati.length >= SEGNALAZIONI_ORA) return esito(false, 'troppo_in_fretta'); p.segnalati.push(ora);
       await opz.segnala?.({ da: mio, daConto: p.conto, contro: c.nome.trim(), perche: c.perche, zona: opz.nome, messaggi: [...p.sentiti] }); esito(true);
     } catch (e) { console.error(c.t, e); p.operazioni.delete(c.op); esito(false, 'riprova'); }
@@ -240,6 +246,7 @@ export function creaStanza(opz: OpzioniStanza) {
       const l: Linea = { filo, auto, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } };
       l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l); muti.add(l);
     },
+    altrove,
     /** posti presi: chi è nel mondo e chi sta arrivando */ occupati: () => presenze.size + arrivi,
     conosce: (filo: Filo) => linee.has(filo),
     chiusa,
@@ -265,6 +272,9 @@ export function creaStanza(opz: OpzioniStanza) {
       if (c.t === 'ignora' || c.t === 'segnala') return void persone(p, c);
       if (c.t === 'chat' && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
       if ('op' in c && c.op) { p.inCorso.set(c.op, c.t); if (p.inCorso.size > OPERAZIONI_RICORDATE) p.inCorso.delete(p.inCorso.keys().next().value!); }
+      const io = altrove && sim.mondo.giocatori.get(p.id);
+      if (io && c.t === 'chat' && c.canale === 'privato' && c.a && !altrove.qui(c.a)) return void altrove.sussurra(io, c.a, c.testo);
+      if (io && c.t === 'amico' && c.azione === 'togli' && c.nome) void altrove.tolto(io, c.nome);
       try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },
     /** un'altra zona vuole questo personaggio (docs/21.8) */

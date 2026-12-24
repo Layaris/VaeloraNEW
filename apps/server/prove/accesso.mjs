@@ -35,14 +35,15 @@ try {
 
   const canali = await fetch(BASE + '/canali/valle_lumeria').then((r) => r.json()); prova('elenco dei canali con quanti ci giocano', canali.canali.length === 1 && canali.canali[0].giocatori === 2 && !canali.canali[0].affollato, JSON.stringify(canali));
 
-  a.filo.invia({ t: 'chat', canale: 'regno', testo: 'parola brutta' }); await finche(() => b.chat.length); b.filo.invia({ t: 'segnala', op: 'seg-1', nome: 'Aria', perche: 'insulti' }); b.filo.invia({ t: 'ignora', op: 'ign-1', nome: 'Aria', si: true });
+  a.filo.invia({ t: 'chat', canale: 'vicini', testo: 'parola brutta' }); await finche(() => b.chat.length); b.filo.invia({ t: 'segnala', op: 'seg-1', nome: 'Aria', perche: 'insulti' }); b.filo.invia({ t: 'ignora', op: 'ign-1', nome: 'Aria', si: true });
   prova('segnalare e ignorare rispondono', !!(await finche(() => b.esiti.some((e) => e.op === 'seg-1' && e.ok) && b.esiti.some((e) => e.op === 'ign-1' && e.ok))));
   const seg = await fetch(BASE + '/stato/moderazione').then((r) => r.json()); prova('la segnalazione arriva con i messaggi', seg[0]?.contro === 'Aria' && seg[0].messaggi.at(-1)?.testo === 'parola brutta', JSON.stringify(seg[0]));
-  await fetch(BASE + '/stato/moderazione', { method: 'POST', body: JSON.stringify({ id: seg[0].id, nome: 'Aria', decisione: 'ora', motivo: 'insulti' }) }); a.filo.invia({ t: 'chat', canale: 'gruppo', testo: 'ci sono?' }); prova('silenzio di un’ora deciso da una persona', !!(await finche(() => a.note.includes('rete.muto'))));
+  await fetch(BASE + '/stato/moderazione', { method: 'POST', body: JSON.stringify({ id: seg[0].id, nome: 'Aria', decisione: 'ora', motivo: 'insulti' }) }); await attesa(1600); a.filo.invia({ t: 'chat', canale: 'gruppo', testo: 'ci sono?' }); prova('silenzio di un’ora deciso da una persona', !!(await finche(() => a.note.includes('rete.muto'))));
 
   // cambio di canale (docs/21.8): 3 secondi, il personaggio arriva tutto intero, uno al minuto
   prova('si sa in che canale si è', a.filo.canale() === 1 && b.filo.canale() === 1); const prima = JSON.stringify(b.stato.borsa), da = Date.now(); b.stato = null; b.filo.cambiaCanale(2);
   prova('si passa al canale 2 in tre secondi con la stessa borsa', !!(await finche(() => b.stato && b.filo.canale() === 2)) && Date.now() - da >= 2900 && JSON.stringify(b.stato.borsa) === prima && b.note.includes('rete.canale.fatto'), `${Date.now() - da} ms`);
+  b.filo.invia({ t: 'chat', canale: 'privato', a: 'Aria', testo: 'sono di là' }); prova('un sussurro arriva da un canale all’altro', !!(await finche(() => a.chat.some((e) => e.canale === 'privato' && e.da === 'Boro' && e.testo === 'sono di là') && b.chat.some((e) => e.a === 'Aria'))));
   const dopo = await finche(async () => { const l = (await fetch(BASE + '/canali/valle_lumeria').then((r) => r.json())).canali; return l[1].giocatori === 1 && l[0].giocatori === 1 && l; }); prova('i conteggi dei canali seguono', !!dopo, JSON.stringify(dopo));
   b.stato = null; b.filo.cambiaCanale(1); prova('un secondo cambio subito: si resta e si dice perché', !!(await finche(() => b.stato && b.note.includes('rete.canale.presto'))) && b.filo.canale() === 2, b.note.join());
 

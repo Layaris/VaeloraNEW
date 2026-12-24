@@ -1,4 +1,5 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
+import type { Classe } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
@@ -29,12 +30,19 @@ export interface PortaZona {
   /** questo gettone è stato scollegato: se sta giocando, esce */ scollega(conto: string, impronta: string | null): Promise<void>;
   /** una sanzione decisa adesso vale anche per chi sta già giocando */ silenzia(conto: string, fino: number): Promise<void>;
   /** quante persone ci giocano adesso */ presenti(): Promise<number>;
+  /** uno che gioca nella zona di `r` è entrato o uscito: lo sanno i suoi amici che sono qui; risponde con chi non lo ha più tra gli amici */ amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]): Promise<string[]>;
+  /** `da`, in un'altra zona, ha tolto `a` dagli amici */ amicoTolto(a: string, da: string): Promise<void>;
+  /** un sussurro da un altro canale */ sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro>;
   rapporto(): Promise<unknown>;
 }
+/** chi gioca, visto dalle altre zone; `zona` è "mappa/canale" */
+export interface RigaAltrove { nome: string; zona: string; livello: number; classe: Classe; assente?: boolean }
+export type EsitoSussurro = { ok: true; nome: string; assente: boolean } | { ok: false; motivo: string };
+export interface PortaPresenze { segna(zona: string, vita: string, righe: RigaAltrove[], cerca: string[]): Promise<RigaAltrove[]>; esce(zona: string, nome: string): Promise<void>; dove(nome: string): Promise<string | null> }
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }
 export interface PortaIndice { prendi(chi: string): Promise<boolean>; chi(): Promise<string | null>; lascia(chi: string): Promise<void> }
 export interface PortaModerazione { segnala(s: Segnalazione): Promise<void> }
-export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** nomi unici e codici di recupero: chi arriva primo tiene */ INDICE: Spazio<PortaIndice>; MODERAZIONE: Spazio<PortaModerazione>; /** da quali pagine si può chiamare l'accesso, divise da virgola; vuoto = solo la stessa pagina */ ORIGINI?: string; /** segreto: solo il nome sta nel repository. Senza, fuori dalla prova locale l'accesso con e-mail resta chiuso */ EMAIL_PEPE?: string; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
+export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** nomi unici e codici di recupero: chi arriva primo tiene */ INDICE: Spazio<PortaIndice>; MODERAZIONE: Spazio<PortaModerazione>; /** uno per regno: in quale canale gioca ognuno */ PRESENZE: Spazio<PortaPresenze>; /** da quali pagine si può chiamare l'accesso, divise da virgola; vuoto = solo la stessa pagina */ ORIGINI?: string; /** segreto: solo il nome sta nel repository. Senza, fuori dalla prova locale l'accesso con e-mail resta chiuso */ EMAIL_PEPE?: string; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
 /** docs/21.8: "Cambio canale: 3 secondi, mai in combattimento, uno al minuto" */
 export const CAMBIO_MS = 3000, UN_CAMBIO_OGNI_MS = 60_000;
 /** Zone e conti nascono in Europa occidentale. */
