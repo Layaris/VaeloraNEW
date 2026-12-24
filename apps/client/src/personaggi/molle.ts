@@ -1,0 +1,70 @@
+// Movimento secondario: teli, falde, capi della corda e ciuffi sono catene di ossa seguite da punti con molla, peso e vento.
+// Passi fissi da 1/60, quindi il risultato non dipende dai fotogrammi al secondo. Gli urti sono capsule su cosce, polpacci e busto.
+import * as THREE from 'three';
+
+interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number }
+const TIPI: [RegExp, Taratura][] = [
+  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: 0.005 }],
+  [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
+  [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
+  [/^strac/, { molla: 0.025, freno: 0.93, peso: 0.9, vento: 1.2, raggio: 0.02 }],
+  [/./, { molla: 0.035, freno: 0.925, peso: 0.9, vento: 0.9, raggio: 0.02 }],
+];
+interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number }
+interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
+const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
+const PASSO = 1 / 60;
+const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3();
+
+export class Molle {
+  private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true;
+  private radici = new Map<THREE.Bone, { q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }>();
+  constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>) {
+    const indice = new Map<THREE.Object3D, number>();
+    radice.traverse((o) => {
+      if (!(o as THREE.Bone).isBone || !SECONDARIE.test(o.name)) return;
+      const osso = o as THREE.Bone; const figlio = osso.children.find((c) => (c as THREE.Bone).isBone);
+      const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
+      const lung = asse.length(); indice.set(osso, this.punti.length);
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, tar: TIPI.find(([r]) => r.test(osso.name))![1], asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7 });
+      const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
+    });
+    const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3() }); };
+    for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135, 0.142); c('calf_' + l, 'foot_' + l, 0.120, 0.075); }
+  }
+  /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
+  azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
+  aggiorna(dt: number) {
+    for (const [g, w] of this.radici) { g.updateWorldMatrix(true, false); g.matrixWorld.decompose(w.p, w.q, w.s); }
+    for (const c of this.capsule) { c.a.updateWorldMatrix(true, false); c.b.updateWorldMatrix(true, false); c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
+    this.resto = Math.min(this.resto + dt, 4 * PASSO); let n = this.fermo ? 1 : 0; while (this.resto >= PASSO) { this.resto -= PASSO; n++; }
+    if (this.fermo) { for (const [g] of this.radici) g.updateMatrixWorld(true); }
+    for (let i = 0; i < n; i++) this.passo();
+    if (n === 0) this.passo(true);
+  }
+  private passo(soloMira = false) {
+    if (!soloMira) this.t += PASSO;
+    const raffica = 0.55 + 0.45 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1);
+    for (const k of this.punti) {
+      // dove sta la testa dell'osso e dove punterebbe a riposo, dato il padre
+      if (k.padre >= 0) { const g = this.punti[k.padre]; q0.copy(g.osso.userData.qw as THREE.Quaternion); testa.copy(k.riposoP).applyQuaternion(q0).add(g.osso.userData.pw as THREE.Vector3); }
+      else { const g = this.radici.get(k.osso.parent as THREE.Bone)!; q0.copy(g.q); testa.copy(k.riposoP).multiply(g.s).applyQuaternion(q0).add(g.p); }
+      q1.copy(q0).multiply(k.riposoQ); d.copy(k.asse).applyQuaternion(q1); meta.copy(d).multiplyScalar(k.lung).add(testa);
+      if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
+      else if (!soloMira) {
+        const t = k.tar; k.v.multiplyScalar(t.freno); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
+        const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
+        const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
+      }
+      if (k.tar.raggio > 0) for (const c of this.capsule) {
+        s.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(k.p).sub(c.pa).dot(s) / s.lengthSq(), 0, 1); const r = c.ra + (c.rb - c.ra) * u + k.tar.raggio; e.copy(c.pa).addScaledVector(s, u); s.copy(k.p).sub(e); const l = s.length();
+        // si spinge verso il lato di riposo, così un telo non resta mai dall'altra parte della gamba
+        if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
+      }
+      e.copy(k.p).sub(testa).normalize(); k.p.copy(testa).addScaledVector(e, k.lung);
+      const qw = (k.osso.userData.qw ??= new THREE.Quaternion()) as THREE.Quaternion, pw = (k.osso.userData.pw ??= new THREE.Vector3()) as THREE.Vector3;
+      qw.setFromUnitVectors(d, e).multiply(q1); pw.copy(testa); k.osso.quaternion.copy(q0.invert()).multiply(qw);
+    }
+    this.fermo = false;
+  }
+}

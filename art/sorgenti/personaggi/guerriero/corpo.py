@@ -1,0 +1,59 @@
+"""Corpo del Guerriero: base anatomica CC0 (MPFB2), forme da eroe, volto proprio, altezza 1,86 m."""
+import os, sys
+import bpy
+from mathutils import Vector
+QUI = os.path.dirname(os.path.abspath(__file__))
+RADICE = os.path.abspath(os.path.join(QUI, '../../../..'))
+sys.path.insert(0, os.path.join(RADICE, 'strumenti/blender'))
+import base_umana as bu
+
+ALTEZZA = 1.86          # cranio, senza capelli
+def due(k, w): return {f'{k.replace("*", s)}': w for s in 'lr'}
+FORME = {
+    'torso/torso-muscle-pectoral-incr': 1.0, 'torso/torso-muscle-dorsi-incr': .55, 'torso/torso-vshape-incr': .45,
+    'torso/torso-scale-depth-incr': .15, 'torso/measure-shoulder-dist-incr': .35,
+    'stomach/stomach-tone-incr': 1.0,
+    **due('arms/*-upperarm-shoulder-muscle-incr', 1.45), **due('arms/*-upperarm-muscle-incr', 1.8),
+    **due('arms/*-lowerarm-muscle-incr', 1.35), **due('legs/*-upperleg-muscle-incr', .6), **due('legs/*-lowerleg-muscle-incr', .7),
+    **due('hands/*-hand-scale-incr', .15),
+    'neck/neck-scale-horiz-incr': .55, 'neck/neck-scale-depth-incr': .3,
+    # volto: mandibola squadrata, zigomi alti, naso dritto e sottile, occhi stretti a mandorla, sopracciglia basse
+    'head/head-rectangular': .2, 'head/head-square': .15, 'head/head-invertedtriangular': .3, 'head/head-fat-decr': .2, 'head/head-scale-horiz-decr': .05,
+    'chin/chin-bones-incr': .1, 'chin/chin-prominent-incr': .35, 'chin/chin-width-incr': .15, 'chin/chin-height-incr': .1,
+    **due('cheek/*-cheek-bones-incr', .7), **due('cheek/*-cheek-volume-decr', .2), **due('cheek/*-cheek-inner-decr', .05),
+    'nose/nose-scale-horiz-decr': .35, 'nose/nose-width1-decr': .35, 'nose/nose-width3-decr': .55, 'nose/nose-flaring-decr': .4, 'nose/nose-greek-incr': .45,
+    'nose/nose-point-width-decr': .3, 'nose/nose-scale-depth-incr': .25,
+    'eyebrows/eyebrows-trans-down': .75, 'eyebrows/eyebrows-angle-down': .45, 'eyebrows/eyebrows-trans-forward': .45,
+    **due('eyes/*-eye-height2-decr', .1), **due('eyes/*-eye-height3-decr', .1), **due('eyes/*-eye-corner2-up', .3), **due('eyes/*-eye-scale-incr', .35),
+    **due('eyes/*-eye-epicanthus-in', .15), **due('eyes/*-eye-bag-decr', .4),
+    'mouth/mouth-scale-horiz-incr': .1, 'mouth/mouth-angles-down': .15, 'mouth/mouth-lowerlip-volume-incr': .15,
+    'forehead/forehead-temple-decr': .1,
+    'neck/neck-double-decr': .6,
+}
+
+def crea_corpo(dati, scala_testa=1.0):
+    ob, co, mappa, centro, (verts, faces, groups) = bu.crea(dati, 'm', 1.0, .45, .6, 1.0, extra=FORME, nome='corpo')
+    ao = bu.scheletro(dati, co, mappa, centro, ob)
+    zc = max(v.co.z for v in ob.data.vertices)
+    # occhi e ciglia di servizio (stessi dati CC0)
+    parti = {}
+    for g in ('helper-l-eye', 'helper-r-eye', 'helper-l-eyelashes-1', 'helper-l-eyelashes-2', 'helper-r-eyelashes-1', 'helper-r-eyelashes-2'):
+        fs = [faces[i] for i, x in enumerate(groups) if x == g]
+        us = sorted({v for f in fs for v in f}); m = {v: k for k, v in enumerate(us)}
+        parti[g] = ([co[v].copy() for v in us], [[m[v] for v in f] for f in fs])
+    # testa leggermente più piccola attorno alla base del cranio, poi tutto a 1,86 m
+    ph = ao.data.bones['head'].head_local.copy(); gn = ob.vertex_groups
+    ih, inn = gn['head'].index, gn['neck_01'].index
+    def testa(p, w): return p + (ph + (p - ph) * scala_testa - p) * w
+    for v in ob.data.vertices:
+        w = sum(g.weight for g in v.groups if g.group == ih)
+        v.co = testa(v.co, w)
+    for g, (vs, f) in parti.items(): parti[g] = ([testa(p, 1) for p in vs], f)
+    s = ALTEZZA / max(v.co.z for v in ob.data.vertices)
+    for v in ob.data.vertices: v.co *= s
+    parti = {g: ([p * s for p in vs], f) for g, (vs, f) in parti.items()}
+    bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT')
+    for e in ao.data.edit_bones: e.use_connect = False
+    for e in ao.data.edit_bones: e.head = e.head * s; e.tail = e.tail * s
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return ob, ao, parti
