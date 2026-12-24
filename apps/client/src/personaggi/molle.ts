@@ -7,17 +7,19 @@ const TIPI: [RegExp, Taratura][] = [
   [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: 0.0001 }],
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
-  [/^strac/, { molla: 0.025, freno: 0.93, peso: 0.9, vento: 1.2, raggio: 0.02 }],
-  [/./, { molla: 0.035, freno: 0.925, peso: 0.9, vento: 0.9, raggio: 0.02 }],
+  [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02 }],
+  [/./, { molla: 0.038, freno: 0.925, peso: 1.2, vento: 0.9, raggio: 0.02 }],
 ];
 interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
+/** quanta parte della corsa l'aria attorno alla stoffa fa insieme al personaggio: il resto la trascina indietro. A 0 i teli si alzano quasi orizzontali e si gonfiano. */
+const SCIA = 0.72;
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3();
 
 export class Molle {
-  private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true;
+  private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true; private corsa = new THREE.Vector3(); private prima = new THREE.Vector3(); private ora = new THREE.Vector3();
   private radici = new Map<THREE.Bone, { q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }>();
   constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>) {
     const indice = new Map<THREE.Object3D, number>();
@@ -42,6 +44,8 @@ export class Molle {
     for (const [g, w] of this.radici) { g.updateWorldMatrix(true, false); g.matrixWorld.decompose(w.p, w.q, w.s); }
     for (const c of this.capsule) { c.a.updateWorldMatrix(true, false); c.b.updateWorldMatrix(true, false); c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
     this.resto = Math.min(this.resto + dt, 4 * PASSO); let n = this.fermo ? 1 : 0; while (this.resto >= PASSO) { this.resto -= PASSO; n++; }
+    // velocità del corpo, metri per passo, lisciata: serve per l'aria
+    this.ora.setFromMatrixPosition(this.radice.matrixWorld); if (this.fermo) this.corsa.set(0, 0, 0); else if (n > 0) this.corsa.lerp(d.copy(this.ora).sub(this.prima).divideScalar(n).clampLength(0, 0.2), 0.35); if (n > 0 || this.fermo) this.prima.copy(this.ora);
     if (this.fermo) { for (const [g] of this.radici) g.updateMatrixWorld(true); }
     for (let i = 0; i < n; i++) this.passo();
     if (n === 0) this.passo(true);
@@ -56,7 +60,7 @@ export class Molle {
       q1.copy(q0).multiply(k.riposoQ); d.copy(k.asse).applyQuaternion(q1); meta.copy(d).multiplyScalar(k.lung).add(testa);
       if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
       else if (!soloMira) {
-        const t = k.tar; k.v.multiplyScalar(t.freno); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
+        const t = k.tar; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * SCIA); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
       }
