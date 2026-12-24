@@ -2,11 +2,12 @@
 import { BONUS_GRUPPO, DATI } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, SistemaGruppo, StatoGruppo } from '../nucleo.ts';
 import { creaPremi } from './premi.ts';
+import { creaRuoli } from './ruoli.ts';
 
 const G = DATI.gruppo;
 const INVITO_VALIDO = 60, MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
 
-interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; assenti: { nome: string; classe: string; da: number; insieme: number; capo: boolean }[] }
+interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { nome: string; classe: string; da: number; insieme: number; capo: boolean }[] }
 
 export function creaGruppo(m: Mondo): SistemaGruppo {
   const gruppi = new Map<number, Gruppo>(), di = new Map<IdEntita, Gruppo>();
@@ -20,27 +21,30 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
   const affiatamento = (g: Entita) => { let b = 0; for (const a of G.affiatamento) if ((g.g!.gruppo.insieme ?? 0) >= a.minuti * 60) b = a.bonus; return b; };
   const no = (e: Entita, motivo: string) => { m.manda({ t: 'esito', op: 'gruppo', ok: false, motivo }, { solo: e.id }); return true; };
 
+  const ruoli = creaRuoli(m);
   function stato(e: Entita): StatoGruppo | null {
     const gr = di.get(e.id); if (!gr) return null;
     const membri = tutti(gr), vicini = membri.filter((g) => conta(g, e)).length;
     return {
-      capo: gr.capo, modo: gr.modo, bonusEsp: BONUS_GRUPPO[vicini] ?? 0, affiatamento: affiatamento(e),
-      membri: membri.map((g) => ({ id: g.id, nome: g.nome, classe: g.g!.stato.classe, livello: g.livello, vita: Math.max(0, Math.round((g.vita / g.vitaMax) * 1000) / 1000), mana: Math.round((g.g!.stato.mana / (g.g!.stato.manaMax || 1)) * 1000) / 1000, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10, vicino: conta(g, e) })),
+      capo: gr.capo, modo: gr.modo, bonusEsp: BONUS_GRUPPO[vicini] ?? 0, affiatamento: affiatamento(e), ...ruoli.riassunto(m.giocatori.get(gr.capo)),
+      membri: membri.map((g) => ({ id: g.id, nome: g.nome, classe: g.g!.stato.classe, livello: g.livello, vita: Math.max(0, Math.round((g.vita / g.vitaMax) * 1000) / 1000), mana: Math.round((g.g!.stato.mana / (g.g!.stato.manaMax || 1)) * 1000) / 1000, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10, vicino: conta(g, e), ...(gr.ruoli.has(g.id) && { ruolo: gr.ruoli.get(g.id)! }) })),
     };
   }
-  const firma = (gr: Gruppo) => JSON.stringify([gr.capo, gr.modo, tutti(gr).map((g) => [g.id, g.livello, Math.round((g.vita / g.vitaMax) * 100), Math.round((g.g!.stato.mana / (g.g!.stato.manaMax || 1)) * 50), Math.round(g.x), Math.round(g.z), attivo(g), affiatamento(g)])]);
+  const firma = (gr: Gruppo) => JSON.stringify([gr.capo, gr.modo, [...gr.ruoli], m.giocatori.get(gr.capo)?.g!.stato.comando?.livello, tutti(gr).map((g) => [g.id, g.livello, Math.round((g.vita / g.vitaMax) * 100), Math.round((g.g!.stato.mana / (g.g!.stato.manaMax || 1)) * 50), Math.round(g.x), Math.round(g.z), attivo(g), affiatamento(g)])]);
   function avvisa(gr: Gruppo) { gr.firma = firma(gr); for (const g of tutti(gr)) m.manda({ t: 'gruppo', gruppo: stato(g) }, { solo: g.id }); }
 
   function togli(gr: Gruppo, id: IdEntita) {
-    gr.membri = gr.membri.filter((x) => x !== id); di.delete(id);
+    gr.membri = gr.membri.filter((x) => x !== id); di.delete(id); gr.ruoli.delete(id); const via = m.giocatori.get(id); if (via) ruoli.togli(via);
     if (m.giocatori.has(id)) m.manda({ t: 'gruppo', gruppo: null }, { solo: id });
     if (gr.membri.length + gr.assenti.length < 2 || !gr.membri.length) {
-      for (const x of gr.membri) { di.delete(x); m.manda({ t: 'gruppo', gruppo: null }, { solo: x }); }
+      for (const x of gr.membri) { di.delete(x); const g = m.giocatori.get(x); if (g) ruoli.togli(g); m.manda({ t: 'gruppo', gruppo: null }, { solo: x }); }
       gruppi.delete(gr.id); return;
     }
-    if (gr.capo === id) gr.capo = gr.membri[0]!;
-    avvisa(gr);
+    if (gr.capo === id) passa(gr, gr.membri[0]!);
+    ruoli.applica(tutti(gr), gr.capo, gr.ruoli); avvisa(gr);
   }
+  /** il comando passa di mano: i ruoli restano se il nuovo capo può reggerli (docs/01.9) */
+  function passa(gr: Gruppo, id: IdEntita) { gr.capo = id; ruoli.riduci(m.giocatori.get(id), gr.ruoli); }
   function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; avvisa(gr); }
 
   function invita(e: Entita, chi: IdEntita | undefined): boolean {
@@ -62,7 +66,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     if (di.has(e.id)) return no(e, 'gruppo.gia_in_gruppo');
     let gr = di.get(capo.id);
     if (gr && gr.membri.length >= G.massimoGiocatori) return no(e, 'gruppo.pieno');
-    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; }
+    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; }
     entra(gr, e); inviti.delete(e.id); return true;
   }
 
@@ -72,7 +76,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     for (const gr of gruppi.values()) {
       const k = gr.assenti.findIndex((a) => a.nome === chi.nome && a.classe === chi.g!.stato.classe && m.ora - a.da < RIENTRO); if (k < 0) continue;
       const [a] = gr.assenti.splice(k, 1); if (gr.membri.length >= G.massimoGiocatori) return;
-      entra(gr, chi, a!.insieme); if (a!.capo && m.ora - a!.da < CAPO_ASSENTE) { gr.capo = chi.id; avvisa(gr); } return;
+      entra(gr, chi, a!.insieme); if (a!.capo && m.ora - a!.da < CAPO_ASSENTE) { passa(gr, chi.id); avvisa(gr); } return;
     }
   });
   m.quando('uscito', ({ chi }) => {
@@ -87,7 +91,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     membri: (e) => { const gr = di.get(e.id); return gr ? tutti(gr) : [e]; },
     vicini: (e) => { const gr = di.get(e.id); return gr ? tutti(gr).filter((g) => g === e || conta(g, e)) : [e]; },
     stesso: (a, b) => a === b || (di.has(a.id) && di.get(a.id) === di.get(b.id)),
-    stato, premia,
+    stato, premia, leggiTrattato: ruoli.leggi,
     comando(e, c) {
       if (c.t !== 'gruppo') return false;
       const gr = di.get(e.id);
@@ -104,8 +108,14 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
       if (!gr) return no(e, 'gruppo.nessun_gruppo');
       if (gr.capo !== e.id) return no(e, 'gruppo.non_capo');
       if (c.azione === 'modo') { if (c.modo !== 'equa' && c.modo !== 'livello') return no(e, 'gruppo.modo'); gr.modo = c.modo; avvisa(gr); return true; }
+      if (c.azione === 'ruolo') {
+        const chi = c.chi !== undefined && gr.membri.includes(c.chi) ? m.giocatori.get(c.chi) : undefined; if (!chi || chi === e) return no(e, 'gruppo.nessuno');
+        if (tutti(gr).some((g) => m.s.combattimento.inCombattimento(g))) return no(e, 'gruppo.in_combattimento');
+        const motivo = ruoli.assegna(e, chi, c.ruolo ?? null, gr.ruoli); if (motivo) return no(e, motivo);
+        ruoli.applica(tutti(gr), gr.capo, gr.ruoli); avvisa(gr); return true;
+      }
       if (c.chi === undefined || !gr.membri.includes(c.chi) || c.chi === e.id) return no(e, 'gruppo.nessuno');
-      if (c.azione === 'espelli') togli(gr, c.chi); else { gr.capo = c.chi; avvisa(gr); }
+      if (c.azione === 'espelli') togli(gr, c.chi); else { passa(gr, c.chi); ruoli.applica(tutti(gr), gr.capo, gr.ruoli); avvisa(gr); }
       return true;
     },
     passo() {
@@ -121,6 +131,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
         if (gr.membri.length < 2 && !gr.assenti.length) { const solo = gr.membri[0]; if (solo !== undefined) togli(gr, solo); gruppi.delete(gr.id); continue; }
         const attivi = tutti(gr).filter(attivo);
         if (attivi.length >= 2) for (const g of attivi) g.g!.gruppo.insieme = (g.g!.gruppo.insieme ?? 0) + 1;
+        if (gr.ruoli.size) ruoli.applica(tutti(gr), gr.capo, gr.ruoli);
         if (firma(gr) !== gr.firma) avvisa(gr);
       }
     },

@@ -5,12 +5,16 @@ import type { Entita, IdEntita, Mondo } from '../nucleo.ts';
 import { mente } from '../mostri/index.ts';
 import { dist } from '../mostri/comune.ts';
 import { rialza } from '../mostri/rialza.ts';
+import { LEGGI_ALTE } from './leggi-alte.ts';
 
 export interface Contesto {
   m: Mondo; /** la pietra */ e: Entita; dato: DatoPietra;
   /** ora dell'ultimo colpo ricevuto dalla pietra */ colpitaA: number;
   /** mostri suoi ancora in piedi */ evocati: () => Entita[];
   evoca(dato: string, opz?: { moltVita?: number; bersaglio?: Entita; vicinoA?: Entita }): Entita;
+  /** un altro gruppo di mostri */ gruppo(): void;
+  /** allontana un giocatore dalla pietra, senza danno */ spingi(g: Entita, metri: number): void;
+  /** la pietra si spegne senza premi */ spegni(): void;
   /** giocatori vivi attorno */ attorno: (raggio: number) => Entita[];
   /** spazio della legge */ lavoro: Record<string, any>;
 }
@@ -31,6 +35,7 @@ function coraggio(c: Contesto, e: Entita, attivo: boolean): void {
 }
 
 export const LEGGI: Record<string, Legge> = {
+  ...LEGGI_ALTE,
   /** al 50% arriva un capobranco che dà coraggio agli altri: va ucciso per primo */
   branco: {
     passo(c) {

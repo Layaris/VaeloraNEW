@@ -17,6 +17,9 @@ const expPerSalire = (l: number) => curvaDi(l).expPerSalire;
 /** il forziere dell'Antico: quante volte si tira il bottino */
 const FORZIERE = 5;
 
+/** la Pietra d'Oro dà solo Aurei, tanti; il ladro che ne esce ha nel sacco altrettanto */
+const ORO = 3;
+
 export interface Squadra { membri: Entita[]; modo: 'equa' | 'livello'; gruppo: number | null }
 
 export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatamento: (g: Entita) => number, conta: (g: Entita, luogo: Entita) => boolean) {
@@ -30,7 +33,8 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
     const danni = caduto.m?.danni ?? caduto.p?.danni; if (!danni) return;
     const pietra = caduto.tipo === 'pietra', sorpresa = caduto.m?.ia.sorpresa as string | undefined;
     const tipo = caduto.m ? TIPI_MOSTRO[sorpresa === 'antico' ? 'elite' : MOSTRI.get(caduto.m.dato)!.tipo]! : null;
-    const moltEsp = pietra ? ESP_PIETRA : caduto.m!.moltEsp, vale = caduto.m ? caduto.m.moltEsp / (tipo!.esperienza || 1) : 1;   // il Dorato vale 30 mostri
+    const oro = caduto.p?.lavoro.speciale === 'oro', meta = caduto.p?.lavoro.meta ? 0.5 : 1;   // Magma esplosa: metà bottino
+    const moltEsp = oro ? 0 : pietra ? ESP_PIETRA : caduto.m!.moltEsp, vale = caduto.m ? caduto.m.moltEsp / (tipo!.esperienza || 1) : 1;   // il Dorato vale 30 mostri
     // danni raccolti per squadra: gruppo intero o giocatore solo
     const squadre = new Map<string, { danno: number; s: Squadra; di: Map<Entita, number> }>();
     let totale = 0;
@@ -48,9 +52,12 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
     for (const q of squadre.values()) if (q !== prima && q.danno / totale >= regole.farming.quotaMinimaContributo) { pagate.push([q, q.danno / totale]); resto -= q.danno / totale; }
     pagate.unshift([prima!, resto]);
 
-    let aurei = pietra ? AUREI_PIETRA * aureiMostro(caduto.livello) : m.caso.prova(PROB_AUREI) ? (aureiMostro(caduto.livello) * tipo!.aurei * vale) / PROB_AUREI : 0;
+    let aurei = pietra ? AUREI_PIETRA * aureiMostro(caduto.livello) * (oro ? ORO : 1) * meta : sorpresa === 'ladro' ? AUREI_PIETRA * ORO * aureiMostro(caduto.livello) : m.caso.prova(PROB_AUREI) ? (aureiMostro(caduto.livello) * tipo!.aurei * vale) / PROB_AUREI : 0;
     aurei *= m.caso.tra(0.8, 1.2);
 
+    // il bottino è di chi ha fatto più danno; si decide prima dell'esperienza, che può far salire di livello
+    const primi = prima!.s.gruppo === null ? prima!.s.membri : prima!.s.membri.filter((g) => conta(g, caduto));
+    const aventi = pietra ? primi.filter((g) => resa(g, caduto) > 0) : primi;
     for (const [q, parte] of pagate) {
       let chi = q.s.gruppo === null ? q.s.membri : q.s.membri.filter((g) => conta(g, caduto));
       if (!chi.length) continue;
@@ -61,17 +68,15 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
         for (const g of q.s.membri) if (m.ora - (g.g!.gruppo.avviso ?? -99) > 60) { g.g!.gruppo.avviso = m.ora; m.manda({ t: 'annuncio', chiave: 'gruppo.livelli_distanti', valori: { massimo: gruppo.differenzaMassimaLivelli } }, { solo: g.id }); }
       }
       chi.forEach((g, k) => {
-        const mia = lontani ? parte * (q.di.get(g)! / q.danno) : parte, aff = lontani || n === 1 ? 0 : affiatamento(g), cat = catena(g), quanti = lontani ? 1 : n;
+        const mia = lontani ? parte * (q.di.get(g)! / q.danno) : parte, aff = lontani || n === 1 ? 0 : affiatamento(g), cat = catena(g), quanti = lontani ? 1 : n, quota = resa(g, caduto);
         const esp = espGruppo({ mostroLv: caduto.livello, livelli: lontani ? [g.livello] : livelli, modo: q.s.modo, affiatamento: aff, moltTipo: moltEsp * mia * (1 + cat), expPerSalire })[lontani ? 0 : k]!;
         const bonus = BONUS_GRUPPO[quanti] ?? 0;
         if (esp > 0) m.s.giocatore.esperienza(g, esp, { base: Math.round(esp / ((1 + bonus) * (1 + aff) * (1 + cat))), bonusGruppo: bonus, affiatamento: aff, catena: cat });
-        const soldi = Math.round((aurei * mia * (1 + (BONUS_AUREI[quanti] ?? 0)) * (1 + cat) * resa(g, caduto)) / quanti);
+        const soldi = Math.round((aurei * mia * (1 + (BONUS_AUREI[quanti] ?? 0)) * (1 + cat) * quota) / quanti);
         if (soldi > 0) m.s.giocatore.aurei(g, soldi);
       });
     }
-    // il bottino è di chi ha fatto più danno
-    const primi = prima!.s.gruppo === null ? prima!.s.membri : prima!.s.membri.filter((g) => conta(g, caduto));
-    const aventi = pietra ? primi.filter((g) => resa(g, caduto) > 0) : primi;
+    if (oro || (meta < 1 && !m.caso.prova(meta))) return;
     if (aventi.length) for (let k = sorpresa === 'antico' ? FORZIERE : 1; k > 0; k--) m.s.oggetti.bottinoDi(caduto, aventi);
   };
 }

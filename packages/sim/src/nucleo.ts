@@ -120,12 +120,14 @@ export interface SistemaGiocatore extends Sistema {
   aurei(e: Entita, quanti: number): boolean;
   salva(e: Entita): Salvataggio;
 }
+/** 'ladro' esce dalla Pietra d'Oro, le altre si incontrano tra i branchi */
+export type Sorpresa = 'dorato' | 'antico' | 'portatore' | 'smarrito' | 'ladro';
 export interface SistemaMostri extends Sistema {
-  crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita; /** incontri rari tra i branchi (docs/30.3) */ sorpresa?: 'dorato' | 'antico' }): Entita;
+  crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita; /** incontri rari tra i branchi (docs/30.3) */ sorpresa?: Sorpresa }): Entita;
 }
 export interface SistemaPietre extends Sistema {
   /** annuncio e caduta (3 s). Ritorna l'id che avrà la pietra. */
-  faiCadere(dato: string, x: number, z: number): IdEntita;
+  faiCadere(dato: string, x: number, z: number, speciale?: 'oro' | 'muta'): IdEntita;
 }
 export interface SistemaGruppo extends Sistema {
   /** membri (anche lontani); da solo = [e] */ membri(e: Entita): Entita[];
@@ -133,6 +135,7 @@ export interface SistemaGruppo extends Sistema {
   stesso(a: Entita, b: Entita): boolean;
   stato(e: Entita): StatoGruppo | null;
   /** esperienza, catena, Aurei e bottino per un mostro o una pietra caduti, secondo i danni segnati in m.danni / p.danni */ premia(caduto: Entita): void;
+  /** legge un Trattato di Comando: lo chiama chi gestisce gli oggetti, e se ok ne consuma uno */ leggiTrattato(e: Entita): { ok: boolean; motivo?: string; dati?: unknown };
 }
 export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
 export interface SistemaOggetti extends Sistema {

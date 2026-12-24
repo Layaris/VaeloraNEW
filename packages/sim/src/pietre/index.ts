@@ -1,5 +1,5 @@
 // LE PIETRE MISTICHE (docs/05): annuncio, caduta, impatto, ondate alle soglie di vita, la legge di ognuna, la fine.
-import { curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
+import { CATALOGO, curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, SistemaPietre } from '../nucleo.ts';
 import { dist, puntoLibero, sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
@@ -10,6 +10,10 @@ export const ANNUNCIO = 2, CADUTA = 3;
 const RAGGIO = 1.6, IMPATTO = 5, SPINTA_PASSI = 6, MASSIMO_EVOCATI = 30, ATTORNO = 40;
 /** "+35% per ogni giocatore in più che la colpisce (massimo 8)" */
 const [PIU, MASSIMO] = (P.vitaPerGruppo.match(/\d+/g) ?? []).map(Number) as [number, number];
+/** "1 ogni 40", "1 ogni 25" */
+const SPECIALI = Object.fromEntries([['oro', "Pietra d'Oro"], ['muta', 'Pietra Muta']].map(([k, nome]) => { const t = P.tipiSpeciali.find((x) => x.nome === nome)!; return [k, { nome, uno: Number(/1 ogni (\d+)/.exec(t.quanto)![1]) }]; })) as Record<Speciale, { nome: string; uno: number }>;
+type Speciale = 'oro' | 'muta';
+/** la Muta ha vita doppia e lascia libri in più */ const MUTA_VITA = 2, MUTA_LIBRI = 2;
 /** quota dei punti della mappa occupati insieme: ne resta sempre uno libero, così la prossima cade altrove */
 const PUNTI_USATI = 0.75, PRIMA = [15, 90] as const;
 
@@ -27,6 +31,9 @@ export function creaPietre(m: Mondo): SistemaPietre {
       m, e, dato, colpitaA: m.ora, lavoro: e.p!.lavoro,
       evocati: () => { for (const x of evocati) if (m.entita.get(x.id) !== x) evocati.delete(x); return [...evocati].filter((x) => !x.morto); },
       attorno: (r) => m.vicine(e.x, e.z, r, 'giocatore'),
+      gruppo: () => gruppo(c),
+      spingi: (g, metri) => spingi(e, g, metri),
+      spegni() { vive.delete(e.id); occupati.delete(e.id); if (e.p!.lavoro.automatica) attese.push(m.ora + P.comparsa.ricomparsaMinuti[0]! * 60); m.togli(e.id, 'uscito'); },
       evoca(id, opz = {}) {
         const vicino = opz.vicinoA, q = puntoLibero(m, vicino?.x ?? e.x, vicino?.z ?? e.z, vicino ? 9 : 9, vicino ? 6 : 4), g = opz.bersaglio ?? c.attorno(ATTORNO).sort((a, b) => dist(a, q) - dist(b, q) || a.id - b.id)[0];
         const x = m.s.mostri.crea(id, q.x, q.z, { pietra: e.id, livello: dato.livello, ...(opz.moltVita && { moltVita: opz.moltVita }), ...(g && { bersaglio: g.id }) });
@@ -37,23 +44,28 @@ export function creaPietre(m: Mondo): SistemaPietre {
     return c;
   }
   function ondata(c: Contesto, n: number) {
-    const gruppi = n === 0 ? P.ondate.allArrivo : P.ondate.gruppiPerOndata[n - 1]!, [min, max] = P.ondate.mostriPerGruppo as [number, number], extra = Math.floor(Math.min(MASSIMO, c.e.p!.danni.size) / 2);
+    if (c.lavoro.speciale === 'muta') { c.e.p!.ondata = n; return; }
+    const gruppi = n === 0 ? P.ondate.allArrivo : P.ondate.gruppiPerOndata[n - 1]!;
     c.e.p!.ondata = n; dice('ondata', c.e.id, c.e.x, c.e.z, c.e.livello, { ondata: n });
-    for (let g = 0; g < gruppi; g++) {
-      const quanti = m.caso.intero(min, max) + extra;
-      for (let k = 0; k < quanti && c.evocati().length < MASSIMO_EVOCATI; k++) c.evoca(m.caso.scegli(c.dato.mostri));
-    }
+    for (let g = 0; g < gruppi; g++) gruppo(c);
   }
-  function impatto(id: IdEntita, dato: string, x: number, z: number) {
-    const d = PIETRE.get(dato)!, curva = curvaDi(d.livello);
-    const e = m.aggiungi({ id, tipo: 'pietra', modello: d.id, nome: d.nome, livello: d.livello, x, z, raggio: RAGGIO, vita: curva.vitaPietra, vitaMax: curva.vitaPietra, attacco: curva.mostro.attacco, difesa: curva.mostro.difesa, ostile: true, p: { dato: d.id, danni: new Map(), ondata: 0, lavoro: {} } });
+  function gruppo(c: Contesto) {
+    const [min, max] = P.ondate.mostriPerGruppo as [number, number], quanti = m.caso.intero(min, max) + Math.floor(Math.min(MASSIMO, c.e.p!.danni.size) / 2);
+    for (let k = 0; k < quanti && c.evocati().length < MASSIMO_EVOCATI; k++) c.evoca(m.caso.scegli(c.dato.mostri));
+  }
+  /** allontana g dalla pietra di tanti metri, in un attimo e senza danno; poi il client si riallinea */
+  function spingi(e: Entita, g: Entita, metri: number) {
+    const a = dist(g, e) > 0.05 ? Math.atan2(g.x - e.x, g.z - e.z) : g.dir + Math.PI, passo = metri / SPINTA_PASSI;
+    for (let k = 0; k < SPINTA_PASSI; k++) m.dopo(k * 0.05, () => { if (m.giocatori.has(g.id)) m.s.combattimento.sposta(g, Math.sin(a) * passo, Math.cos(a) * passo); });
+    m.dopo(SPINTA_PASSI * 0.05, () => m.manda({ t: 'correggi', n: g.g!.n, x: g.x, z: g.z }, { solo: g.id }));
+  }
+  const vitaPiena = (e: Entita) => curvaDi(e.livello).vitaPietra * (e.p!.lavoro.speciale === 'muta' ? MUTA_VITA : 1);
+  function impatto(id: IdEntita, dato: string, x: number, z: number, speciale?: Speciale) {
+    const d = PIETRE.get(dato)!, curva = curvaDi(d.livello), vita = curva.vitaPietra * (speciale === 'muta' ? MUTA_VITA : 1);
+    const e = m.aggiungi({ id, tipo: 'pietra', modello: d.id, nome: speciale ? SPECIALI[speciale].nome : d.nome, livello: d.livello, x, z, raggio: RAGGIO, vita, vitaMax: vita, ...(speciale && { rarita: speciale === 'oro' ? 'leggendario' as const : 'raro' as const }), attacco: curva.mostro.attacco, difesa: curva.mostro.difesa, ostile: true, p: { dato: d.id, danni: new Map(), ondata: 0, lavoro: speciale ? { speciale } : {} } });
     dice('impatto', id, x, z, d.livello);
     // chi è a meno di 5 m viene spinto via, senza danno
-    for (const g of m.vicine(x, z, IMPATTO, 'giocatore')) {
-      const r = dist(g, e), a = r > 0.05 ? Math.atan2(g.x - x, g.z - z) : g.dir + Math.PI, passo = (IMPATTO + 0.5 - r) / SPINTA_PASSI;
-      for (let k = 0; k < SPINTA_PASSI; k++) m.dopo(k * 0.05, () => { if (m.giocatori.has(g.id)) m.s.combattimento.sposta(g, Math.sin(a) * passo, Math.cos(a) * passo); });
-      m.dopo(SPINTA_PASSI * 0.05, () => m.manda({ t: 'correggi', n: g.g!.n, x: g.x, z: g.z }, { solo: g.id }));
-    }
+    for (const g of m.vicine(x, z, IMPATTO, 'giocatore')) spingi(e, g, IMPATTO + 0.5 - dist(g, e));
     const c = contesto(e); vive.set(id, c); ondata(c, 0);
   }
 
@@ -62,7 +74,7 @@ export function creaPietre(m: Mondo): SistemaPietre {
     c.colpitaA = m.ora; const p = a.p!, nuovo = !p.danni.has(da.id);
     p.danni.set(da.id, (p.danni.get(da.id) ?? 0) + danno);
     if (nuovo && a.vita > 0 && p.danni.size > 1 && p.danni.size <= MASSIMO) {   // più mani, più vita: la proporzione resta uguale
-      const prima = a.vitaMax; a.vitaMax = Math.round(curvaDi(a.livello).vitaPietra * (1 + (PIU / 100) * (p.danni.size - 1))); a.vita *= a.vitaMax / prima;
+      const prima = a.vitaMax; a.vitaMax = Math.round(vitaPiena(a) * (1 + (PIU / 100) * (p.danni.size - 1))); a.vita *= a.vitaMax / prima;
     }
   });
   m.quando('morte', ({ chi }) => {
@@ -71,17 +83,26 @@ export function creaPietre(m: Mondo): SistemaPietre {
     vive.delete(chi.id); occupati.delete(chi.id); chi.morto = true; chi.azione = 'morto';
     dice('rotta', chi.id, chi.x, chi.z, chi.livello);
     for (const e of c.evocati()) { mente(e).evocato = true; m.s.combattimento.togliEffetto(e, 'coraggio'); }
-    m.s.gruppo.premia(chi);
+    m.s.gruppo.premia(chi); fineSpeciale(chi);
     m.dopo(0.5, () => m.togli(chi.id, 'morto'));
     if (c.lavoro.automatica) attese.push(m.ora + m.caso.tra(P.comparsa.ricomparsaMinuti[0]! * 60, P.comparsa.ricomparsaMinuti[1]! * 60));
   });
 
-  function faiCadere(dato: string, x: number, z: number, automatica = false): IdEntita {
+  /** d'Oro: scappa un ladro con il sacco. Muta: libri in più per chi l'ha rotta */
+  function fineSpeciale(p: Entita) {
+    const tipo = p.p!.lavoro.speciale as Speciale | undefined; if (!tipo) return;
+    if (tipo === 'oro') { const g = m.vicine(p.x, p.z, ATTORNO, 'giocatore')[0]; m.s.mostri.crea('predone_bosco', p.x, p.z, { livello: p.livello, sorpresa: 'ladro', ...(g && { bersaglio: g.id }) }); m.manda({ t: 'annuncio', chiave: 'pietra.ladro' }, { vicino: { x: p.x, z: p.z } }); return; }
+    let primo: Entita | undefined, max = 0; for (const [id, d] of p.p!.danni) { const g = m.giocatori.get(id); if (g && d > max) { max = d; primo = g; } }
+    if (!primo) return; const chi = m.s.gruppo.vicini(primo), libri = [...CATALOGO.values()].filter((v) => v.abilita && v.livello <= Math.max(p.livello, 15)).map((v) => v.id);
+    if (libri.length) for (let k = 0; k < MUTA_LIBRI; k++) m.s.oggetti.lascia(p.x, p.z, [{ oggetto: m.s.oggetti.crea(m.caso.scegli(libri)) }], [chi[k % chi.length]!.id]);
+  }
+
+  function faiCadere(dato: string, x: number, z: number, automatica = false, speciale?: Speciale): IdEntita {
     const d = PIETRE.get(dato); if (!d) throw new Error('pietra sconosciuta: ' + dato);
     const id = m.nuovoId(); occupati.set(id, { x, z });
     dice('annuncio', id, x, z, d.livello, { tra: ANNUNCIO + CADUTA });
     m.dopo(ANNUNCIO, () => dice('cade', id, x, z, d.livello, { tra: CADUTA }));
-    m.dopo(ANNUNCIO + CADUTA, () => { impatto(id, dato, x, z); if (automatica) vive.get(id)!.lavoro.automatica = true; });
+    m.dopo(ANNUNCIO + CADUTA, () => { impatto(id, dato, x, z, speciale); if (automatica) vive.get(id)!.lavoro.automatica = true; });
     return id;
   }
   /** la pietra adatta ai mostri del posto, a volte un gradino più su */
@@ -97,18 +118,18 @@ export function creaPietre(m: Mondo): SistemaPietre {
   for (let k = 0; k < quante; k++) attese.push(m.caso.tra(PRIMA[0], PRIMA[1]));
 
   return {
-    faiCadere: (dato, x, z) => faiCadere(dato, x, z),
+    faiCadere: (dato, x, z, speciale) => faiCadere(dato, x, z, false, speciale),
     passo() {
       for (const c of [...vive.values()]) {
         const { e } = c, posto = occupati.get(e.id)!; e.x = posto.x; e.z = posto.z;   // non si muove mai
         while (e.p!.ondata < P.ondate.soglieVita.length && e.vita / e.vitaMax <= P.ondate.soglieVita[e.p!.ondata]!) ondata(c, e.p!.ondata + 1);
-        LEGGI[c.dato.id]?.passo?.(c);
+        if (c.lavoro.speciale !== 'muta') LEGGI[c.dato.id]?.passo?.(c);
       }
       if (m.passo % 20 || !attese.length) return;
       attese = attese.filter((ora) => {
         if (ora > m.ora) return true;
         const punti = m.mappa.pietre.filter(libero); if (!punti.length) return true;
-        const q = m.caso.scegli(punti); faiCadere(pietraDelPosto(q.x, q.z), q.x, q.z, true); return false;
+        const q = m.caso.scegli(punti), r = m.caso.numero(), oro = 1 / SPECIALI.oro.uno; faiCadere(pietraDelPosto(q.x, q.z), q.x, q.z, true, r < oro ? 'oro' : r < oro + 1 / SPECIALI.muta.uno ? 'muta' : undefined); return false;
       });
     },
   };

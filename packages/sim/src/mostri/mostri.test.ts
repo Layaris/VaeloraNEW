@@ -165,3 +165,24 @@ describe('sorprese tra i branchi', () => {
     expect(e.vitaMax).toBe(curvaDi(5).mostro.vita * Number(TIPI_MOSTRO.elite!.vita)); expect(e.vitaMax).toBeGreaterThan(n.vitaMax * 7); b.avanza(10); expect(b.tipo('pericolo').length).toBeGreaterThan(0);
   });
 });
+
+describe('sorprese, seconda parte', () => {
+  it('Portatore: si vede che cosa porta, e cade proprio quello', () => {
+    const b = banco(), g = b.giocatore(0, 5, 5), e = b.m.s.mostri.crea('lupo_grigio', 0, 0, { sorpresa: 'portatore' }), id = e.aspetto!.arma!; expect(e.rarita).toBe('fine');
+    b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1e6 }); expect([...b.m.entita.values()].some((x) => x.b?.oggetto?.id === id && x.b.oggetto.rarita === 'fine' && x.b.di.includes(g.id))).toBe(true);
+  });
+  it('Smarrito: guida chi lo segue fino a un tesoro, si ferma se resta solo, attaccato scappa', () => {
+    const b = banco(), g = b.giocatore(0, 5, 5), e = b.m.s.mostri.crea('volpe_rossa', 0, 0, { sorpresa: 'smarrito' }); expect(e.ostile).toBe(false);
+    b.avanza(1.5); expect(mente(e).stato).toBe('guida'); g.x = 60; b.avanza(0.1); const fermo = [e.x, e.z]; b.avanza(2); expect(dist(e, { x: fermo[0]!, z: fermo[1]! })).toBeLessThan(0.3);
+    b.avanza(25, () => { if (b.m.entita.has(e.id)) { g.x = e.x + 3; g.z = e.z; } }); expect(b.m.entita.has(e.id)).toBe(false); expect(b.tipo('annuncio').map((x) => x.chiave)).toEqual(['sorpresa.smarrito', 'sorpresa.tesoro']);
+    const f = b.m.s.mostri.crea('volpe_rossa', g.x + 5, g.z, { sorpresa: 'smarrito' }); b.avanza(1); b.m.s.combattimento.infliggi(g, f, { coeff: 0, tipo: 'normale', fisso: 1 }); b.avanza(0.2); expect(mente(f).stato).toBe('scappa');
+  });
+  it('Antico: il forziere tira il bottino cinque volte', () => {
+    const volte = (sorpresa?: 'antico') => { const b = banco(), g = b.giocatore(0, 5, 5), e = b.m.s.mostri.crea('lupo_grigio', 0, 0, sorpresa && { sorpresa }); let n = 0; const vero = b.m.s.oggetti.bottinoDi; b.m.s.oggetti.bottinoDi = (c, di) => { n++; vero(c, di); }; b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1e6 }); return n; };
+    expect(volte()).toBe(1); expect(volte('antico')).toBe(5);
+  });
+  it('Lupo Nero: di notte corre il 20% in più', () => {
+    const strada = (ora: number) => { const b = banco(); b.m.passo = ora * 20; b.sim.passo(); const g = b.giocatore(0, 30, 9), e = b.m.s.mostri.crea('lupo_nero', 0, 0, { bersaglio: g.id }); b.avanza(0.5); const z = e.z; b.avanza(2); return e.z - z; };
+    expect(strada(80 * 60) / strada(10 * 60)).toBeCloseTo(1.2, 1);
+  });
+});

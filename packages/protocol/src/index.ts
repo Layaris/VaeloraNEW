@@ -56,7 +56,7 @@ export type Comando =
   /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
   | { t: 'barra'; casella: number; id: string | null }
   | { t: 'via'; id: string }
-  | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo'; chi?: IdEntita; modo?: 'equa' | 'livello' }
+  | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   | { t: 'chat'; canale: CanaleChat; testo: string }
   | { t: 'eco'; ms: number };
@@ -149,13 +149,15 @@ export interface StatoGiocatore {
   abilita: StatoAbilita[];
   schivate: { cariche: number; massimo: number; prossimaA: number };
   catena: { uccisioni: number; bonus: number; scadeA: number };
+  /** abilità Comando (docs/01.5), dal livello 20. leggiA: orologio vero (secondi) da cui si può leggere il prossimo Trattato */
+  comando?: { livello: number; leggiA: number };
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
   /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
 }
 
-export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean }
-export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number }
+export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
+export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number; /** livello di Comando del capo e quanti ruoli può dare */ comando?: number; ruoli?: number }
 
 // ------------------------------------------------------------------ il filo tra i due
 /** Il client parla solo con questo: non sa se dall'altra parte c'è un Worker o il server. */
@@ -177,6 +179,8 @@ export interface MappaSim {
   png: { id: string; x: number; z: number; dir: number }[];
   branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number }[];
   pietre: { x: number; z: number }[];
+  /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
+  covi?: { x: number; z: number; raggio: number; mostri: string[]; quanti: number; elite?: string }[];
   nascita: { x: number; z: number; dir: number };
 }
 export type Ostacolo = { f: 'cerchio'; x: number; z: number; r: number } | { f: 'rett'; x: number; z: number; mx: number; mz: number; giro: number };

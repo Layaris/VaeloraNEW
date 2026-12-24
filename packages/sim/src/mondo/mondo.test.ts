@@ -28,3 +28,17 @@ describe('mondo vivo', () => {
     expect(svegli).toBeGreaterThan(190); expect(ms).toBeLessThan(25);
   });
 });
+
+describe('sciame e covi', () => {
+  const uccidi = (b: ReturnType<typeof banco>, g: ReturnType<ReturnType<typeof banco>['giocatore']>) => { for (const e of b.mostri()) if (!e.morto) b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1e6 }); };
+  it('sciame: ogni 20 minuti, per 90 s il branco si rigenera di continuo', () => {
+    const b = banco({ branchi: [{ mostro: 'volpe_rossa', x: 0, z: 0, raggio: 5, quanti: 4 }] }), g = b.giocatore(12, 0, 3); b.avanza(20 * 60 - 5); expect(b.tipo('annuncio').length).toBe(0); b.eventi.length = 0;
+    b.avanza(6); expect(b.tipo('annuncio')[0]!.chiave).toBe('sciame.inizio'); let n = 0; const conta = () => b.tipo('caduto').length;
+    for (let k = 0; k < 8; k++) { uccidi(b, g); b.avanza(10); } n = conta(); expect(n).toBeGreaterThanOrEqual(28);   // senza sciame ricompaiono in 14 s: al massimo 24
+    b.avanza(12); expect(b.tipo('annuncio').some((a) => a.chiave === 'sciame.fine')).toBe(true);
+  });
+  it('covo: mostri fitti e un\'élite, tutto torna in 3 minuti', () => {
+    const b = banco({ covi: [{ x: 0, z: 0, raggio: 18, mostri: ['ossuto_tumuli', 'sentinella_tumuli'], quanti: 30, elite: 'custode_cripta' }] }), g = b.giocatore(0, 30, 22); expect(b.mostri().length).toBe(31);
+    b.avanza(1); uccidi(b, g); b.avanza(170); expect(b.mostri().length).toBe(0); b.avanza(20); expect(b.mostri().length).toBe(31);
+  });
+});

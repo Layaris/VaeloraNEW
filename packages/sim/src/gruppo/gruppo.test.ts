@@ -91,3 +91,28 @@ describe('gruppo', () => {
     const presi = l.map((g, i) => g.g!.stato.aurei - prima[i]!); expect(presi[0]).toBeGreaterThan(50); expect(presi[1]).toBe(presi[0]);
   });
 });
+
+describe('ruoli e Comando', () => {
+  function squadra(comando: number, quanti: number) { const b = banco(), l = gruppo(b, Array(quanti).fill(25)); l[0]!.g!.stato.comando = { livello: comando, leggiA: 0 }; for (const g of l) g.ultimoScontro = -99; return { b, l, ruolo: (i: number, ruolo: string | null, da = 0) => { cmd(b, l[da]!, 'ruolo', { chi: l[i]!.id, ruolo }); return b.tipo('esito').at(-1)?.motivo; } }; }
+  const ha = (e: Entita, id: string) => e.effetti.find((f) => f.id === 'ruolo_' + id)?.valore;
+  it('Lama dà attacco, al capo torna il 10%, oltre 60 m si spegne', () => {
+    const { b, l, ruolo } = squadra(5, 3), prima = l[1]!.attacco; ruolo(1, 'lama'); expect(ha(l[1]!, 'lama')).toBe(0.03); expect(l[1]!.attacco / prima).toBeCloseTo(1.03, 2); expect(ha(l[0]!, 'lama')).toBeCloseTo(0.003);
+    expect(b.m.s.gruppo.stato(l[2]!)).toMatchObject({ comando: 5, ruoli: 2 }); expect(b.m.s.gruppo.stato(l[2]!)!.membri[1]!.ruolo).toBe('lama');
+    l[1]!.x = 70; b.avanza(1.1); expect(ha(l[1]!, 'lama')).toBeUndefined(); expect(ha(l[0]!, 'lama')).toBeUndefined(); l[1]!.x = 2; b.avanza(1.1); expect(ha(l[1]!, 'lama')).toBe(0.03); ruolo(1, null); expect(l[1]!.attacco).toBeCloseTo(prima);
+  });
+  it('limiti: Comando minimo, quanti ruoli, al massimo due uguali, solo il capo, non in combattimento', () => {
+    const { l, ruolo } = squadra(10, 6); expect(ruolo(1, 'eco')).toBe('gruppo.comando_basso'); expect(ruolo(1, 'inventato')).toBe('gruppo.ruolo'); expect(ruolo(2, 'lama', 1)).toBe('gruppo.non_capo');
+    ruolo(1, 'roccia'); ruolo(2, 'roccia'); expect(ruolo(3, 'roccia')).toBe('gruppo.ruolo_doppio'); ruolo(3, 'fonte'); expect(ruolo(4, 'lama')).toBe('gruppo.ruoli_finiti'); expect(ha(l[0]!, 'roccia')).toBeCloseTo(0.012);
+    l[4]!.ultimoScontro = 0; expect(ruolo(3, 'lama')).toBe('gruppo.in_combattimento');
+  });
+  it('se il nuovo capo non ha Comando i ruoli cadono; chi esce perde il suo', () => {
+    const { b, l, ruolo } = squadra(5, 4); ruolo(1, 'lama'); ruolo(2, 'scudo'); cmd(b, l[2]!, 'esci'); expect(ha(l[2]!, 'scudo')).toBeUndefined(); cmd(b, l[0]!, 'capo', { chi: l[3]!.id }); expect(ha(l[1]!, 'lama')).toBeUndefined(); expect(b.m.s.gruppo.stato(l[1]!)!.membri.some((x) => x.ruolo)).toBe(false);
+  });
+  it('Trattato di Comando: dal livello 20, uno ogni 8 ore', () => {
+    const b = banco(), g = b.giocatore(0, 0, 20), basso = b.giocatore(0, 0, 19, 'B'), leggi = b.m.s.gruppo.leggiTrattato; expect(leggi(basso)).toMatchObject({ ok: false, motivo: 'livello' });
+    expect(leggi(g).ok).toBe(true); expect(leggi(g)).toMatchObject({ ok: false, motivo: 'attesa' }); g.g!.stato.comando!.leggiA = 0; expect(leggi(g).ok).toBe(true); expect(g.g!.stato.comando!.livello).toBe(2); g.g!.stato.comando = { livello: 20, leggiA: 0 }; expect(leggi(g).motivo).toBe('massimo');
+  });
+  it('il capo caduto dalla linea torna capo entro 2 minuti, dopo no', () => {
+    for (const [attesa, torna] of [[60, true], [150, false]] as const) { const b = banco(), l = gruppo(b, [8, 8, 8]); b.sim.esci(l[0]!.id); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(l[1]!.id); b.avanza(attesa); const g = b.giocatore(0, 0, 8, 'G0'); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(torna ? g.id : l[1]!.id); }
+  });
+});
