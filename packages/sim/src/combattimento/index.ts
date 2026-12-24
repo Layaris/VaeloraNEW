@@ -71,8 +71,8 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   function infliggi(da: Entita, a: Entita, c: Colpo): number {
     if (!nemici(da, a) || a.vita <= 0) return 0;
     const pvp = !!(da.g && a.g), dot = c.tipo === 'dot', bd = da.g && lavoro(da).b, ba = a.g && lavoro(a).b;
-    const dillo = (danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato') =>
-      m.manda({ t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita), ...(c.mossa && { mossa: c.mossa }), ...(c.spinta && tipo !== 'mancato' && { spinta: c.spinta }) }, { vicino: a });
+    const dillo = (danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0) =>
+      m.manda({ t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita), ...(c.mossa && { mossa: c.mossa }), ...(c.spinta && tipo !== 'mancato' && { spinta: c.spinta }), ...(intero > danno && { pieno: intero }) }, { vicino: a });
     if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(0, false, 'mancato'); return 0; }
     let critico = false, d: number;
     const affilato = !dot && da.g ? da.effetti.find((f) => f.dati?.affilato) : undefined;
@@ -106,10 +106,10 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (scudo) { const tolto = Math.min(d, scudo.valore ?? 0); d -= tolto; scudo.valore = (scudo.valore ?? 0) - tolto; if (scudo.valore <= 0) spegni(a, scudo); }
       if (d <= 0) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(0, false, 'mancato'); return 0; }
     }
-    d = Math.min(d, Math.ceil(a.vita));
+    const intero = d; d = Math.min(d, Math.ceil(a.vita));
     ferisci(a, d); da.ultimoScontro = a.ultimoScontro = m.ora;
     if (c.spinta) spingi(da, a, c.spinta);
-    dillo(d, critico, c.tipo);
+    dillo(d, critico, c.tipo, intero);
     if (!dot && a.azioneFinoA <= m.ora && (a.azione === 'fermo' || a.tipo === 'mostro') && a.vita > 0) { a.azione = 'colpito'; a.azioneFinoA = m.ora + 0.25; }
     m.annuncia('danno', { da, a, danno: d });
     if (bd && !dot) {

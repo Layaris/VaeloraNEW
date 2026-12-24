@@ -322,7 +322,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         const x = urto.x * k, z = urto.z * k; sposta(a, -x, -z); sposta(b, x, z);
       }
       // anche dal giocatore: a spostarsi è sempre il mostro, mai chi gioca. Una carica o un balzo invece passano
-      if (!mente(a).corsa) for (const g of m.vicine(a.x, a.z, la + ra + 1, 'giocatore')) { const k = dentro(g, 0, g.raggio, a, la, ra) * 0.5; if (k) sposta(a, urto.x * k, urto.z * k); }
+      if (!mente(a).corsa) for (const g of m.vicine(a.x, a.z, la + ra + 1, 'giocatore')) { const k = dentro(g, 0, g.raggio + 0.15, a, la, ra) * 0.8; if (k) sposta(a, urto.x * k, urto.z * k); }
     }
   }
   /** muove senza mai entrare in una zona sicura; se è bloccato prova a scivolare di lato */
