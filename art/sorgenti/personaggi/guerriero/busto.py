@@ -43,9 +43,9 @@ def busto(c, pz):
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4
     m = W(nastro('giromanica_l', R, .027, c.t_gilet, 'giromanica', alto=.0050, dentro=.005, nu=3, chiuso=True)); pz += [m, m.specchia('giromanica_r')]
     # emblema della schiena, in bronzo scuro
-    nx, nz = 48, 52; D = scultura.drago(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .262, 1.575 - T * .284; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 54, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .218, 1.590 - T * .235; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .002 + H * .020, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); pz.append(W(e))
+    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .009 + H * .021, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
@@ -62,13 +62,20 @@ def cinture(c, pz):
     for th in a:
         z = 1.252 + .055 * math.exp(-(th / .95) ** 2) - .004 * abs(th); d = (math.sin(th), -math.cos(th), 0); Q.append(V(*d) * ((raggio(t, (0, 0, z), d) or .13) + .006) + V(0, 0, z))
     for i, (lu, p_) in enumerate(((.036, np.array(Q)),)): b = nastro('cintura_alta', p_, lu, t, 'cuoio_d', alto=.011, dentro=-.003, nu=4, dens=1.1); pz.append(W(b))
+    d = V(0, -1, 0); cc = V(0, 0, 1.306) + d * (raggio(t, (0, 0, 1.306), d) + .016); rr, aa = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 2 * np.pi, 19), indexing='ij'); hh = .010 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .003 - .016 * (rr > .99)
+    q = griglia('borchia_c', cc + np.stack([np.cos(aa) * rr * .019, -hh, np.sin(aa) * rr * .023], -1), 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=1.4); orienta(q, np.tile(d, (len(q.v), 1))); pz.append(W(q))
     k = curva([(.150, .06, 1.53), (.115, .09, 1.49), (.05, .09, 1.42), (-.045, .09, 1.335), (-.105, .08, 1.285), (-.150, .045, 1.250)], 24)
     for nome, m in (('croce_a', V(-1, 1, 1)),): q = nastro(nome, vicino(t, k * m)[0], .034, t, 'cuoio_d', alto=.006, nu=4, dens=1.0); pz.append(W(q))
-    q = nastro('croce_b', vicino(t, curva([(.02, .1, 1.335), (.07, .09, 1.305), (.115, .075, 1.275), (.150, .045, 1.250)], 10))[0], .032, t, 'cuoio_d', alto=.006, nu=4, dens=1.0); pz.append(W(q))
+    q = nastro('croce_b', vicino(t, k)[0], .034, t, 'cuoio_d', alto=.0035, nu=4, dens=1.0); pz.insert(len(pz) - 1, W(q))      # l'altra cinghia passa sotto: insieme fanno la X
+    # riparo dei lombi: cuoio ad arco con due gradini ai lati, orlo di metallo
+    U, T = np.meshgrid(np.linspace(-1, 1, 25), np.linspace(0, 1, 6)); ab = np.abs(U); cima = np.where(ab < .52, 1.322 - .030 * (ab / .52) ** 2, 1.292 - .012 * liscio(.52, .56, ab) - .022 * (ab - .52)); Z = cima + (1.226 - cima) * T; an = math.pi + U * .98; G = np.zeros((6, 25, 3))
+    for j in range(6):
+        for i_ in range(25): d = (math.sin(an[j, i_]), -math.cos(an[j, i_]), 0); G[j, i_] = V(*d) * ((raggio(t, (0, 0, Z[j, i_]), d) or .13) + .0115) + V(0, 0, Z[j, i_])
+    q = griglia('lombare', G, 'lombare', dens=1.1, angolo=50); orienta(q, np.stack([np.sin(an), -np.cos(an), 0 * an], -1).reshape(-1, 3)); pz.append(W(doppio(q, .006)))
     pz.append(W((nastro('fascia_rossa', anello(c.t_cor, 1.216, 52), .024, c.t_cor, 'rosso', alto=.004, nu=4, chiuso=True, bombato=.007, dens=1.0))))
     k = W((nastro('cintura', anello(c.t_cor, 1.187, 56), .050, c.t_cor, 'cintura', alto=.012, dentro=.0, nu=5, chiuso=True, dens=1.2))); pz.append(k); c.t_cin = bvh_pezzi(k)
     # fibbia a testa di belva
-    D = scultura.belva(); n = 50; w, h, zc = .200, .212, 1.186; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.campiona(D['h'], n, n); M = disegni.campiona(D['m'], n, n); Y = cy - .002 + X ** 2 * 1.8 - H * .046
+    D = scultura.belva(); n = 50; w, h, zc = .167, .177, 1.190; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.campiona(D['h'], n, n); M = disegni.campiona(D['m'], n, n); Y = cy - .002 + X ** 2 * 1.8 - H * .044
     p = griglia('fibbia', np.stack([X, Y, Z], -1), 'fibbia', uv=np.stack([U * w, V_ * h], -1), dens=2.6, angolo=80, inverti=True); p.att['tav'] = np.stack([U.ravel(), V_.ravel()], 1); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, .03, 0)); p.pesi = {'pelvis': np.full(len(p.v), .5), 'spine_01': np.full(len(p.v), .5)}; pz.append(p)
     # grembiule di cuoio a punta sotto la fibbia
     u, v = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(0, 1, 6)); zz = 1.150 - v * (.078 * (1 - np.abs(u)) + .030); xx = u * .100; yy = cy + .004 + xx ** 2 * 2.4 - v * .040
@@ -86,7 +93,7 @@ def bracciali(c, pz):
     G = np.zeros((nv, nu, 3)); mez = interp(W[:, 0], [0, .09, .25, .42, .6, .8, .9, 1], [.30, .92, 1.18, .95, .92, .98, 1.15, .95])
     for j in range(nv):
         t = 1.0 + 1.0 * W[j, 0]; r0 = np.interp(max(t, 1.1), K[:, 0], K[:, 1]) + .007; o = A + d * Lg * (t - 1); muso = math.exp(-((W[j, 0] - .27) / .15) ** 2)
-        for i in range(nu): u = U[j, i]; q = u * mez[j] + .05; r = r0 + .004 * max(0, 1 - abs(u) * 1.6) + .006 * muso * max(0, 1 - u * u) + .022 * H[j, i] + .007 * liscio(.14, 0, W[j, 0]) + .005 * liscio(.80, 1, W[j, 0]) ** 2; G[j, i] = o + (fu * math.cos(q) + av * math.sin(q)) * r
+        for i in range(nu): u = U[j, i]; q = u * mez[j] + .05; r = r0 + .004 * max(0, 1 - abs(u) * 1.6) + .006 * muso * max(0, 1 - u * u) + .034 * H[j, i] + .007 * liscio(.14, 0, W[j, 0]) + .005 * liscio(.80, 1, W[j, 0]) ** 2; G[j, i] = o + (fu * math.cos(q) + av * math.sin(q)) * r
     p = griglia('placca_l', G, 'placca', dens=1.9, angolo=60); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel()], 1); orienta(p, np.tile(fu, (len(p.v), 1))); ritaglia(p, np.minimum(interp(W.ravel(), [0, .04, 1], [.4, 1.02, 1.02]) - np.abs(U.ravel()), 1)); L.append(pesi_av(doppio(p, .005)))
     # mano: placca sul dorso
     H0, _ = c.ossa['hand_l']; M = c.ossa['middle_01_l'][0]; dm = norm(M - H0); Lm = np.linalg.norm(M - H0); lat = norm(c.ossa['index_01_l'][0] - c.ossa['pinky_01_l'][0]); lat = norm(lat - dm * (lat @ dm)); su = np.cross(lat, dm); su = -su if su @ x < 0 else su; c.mano = (H0, dm, Lm, lat, su); nu, nv = 9, 7; G = np.zeros((nv, nu, 3))

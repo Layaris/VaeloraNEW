@@ -54,14 +54,22 @@ def gambe(c, pz):
     # costa della tibia: tetto a due falde, con la punta che entra nella cavigliera
     L.append(piastra('tibia_l', lambda u, w: interp(w, [0, .2, 1], [1, .80, .85]) - np.abs(u), lambda u, w, q, t: rad(q, t) + .004 + .016 * (1 - abs(u)), 7, 9, .400, .205, .50, 1.6, .004))
     # ali a V sotto lo scudo
-    lo = lambda u: interp(np.abs(u), [0, .20, .48, .80, .93, 1], [1.0, .90, .58, .40, .42, .30]); up = lambda u: interp(np.abs(u), [0, .35, .7, .9, 1], [.0, .0, .0, .04, .16])
-    L.append(piastra('ala_l', lambda u, w: np.minimum(lo(u) - w, w - up(u) + .004), lambda u, w, q, t: rad(q, t) + .008 + .024 * max(0, 1 - abs(u) * 1.5) * liscio(0, .5, w) + .006 * abs(u), 19, 13, .505, .362, 1.38, 1.7, .005))
+    lo = lambda u: interp(np.abs(u), [0, .16, .40, .70, .90, 1], [1.0, .92, .60, .44, .50, .34]); up = lambda u: interp(np.abs(u), [0, .35, .7, .9, 1], [.0, .0, .0, .04, .16])
+    L.append(piastra('ala_l', lambda u, w: np.minimum(lo(u) - w, w - up(u) + .004), lambda u, w, q, t: rad(q, t) + .010 + .026 * max(0, 1 - abs(u) * 1.5) * liscio(0, .5, w) + .010 * abs(u) ** 2, 19, 13, .512, .338, 1.45, 1.7, .006))
     # scudo del ginocchio: piramide con spigolo centrale, bordo dorato, alto oltre lo sbuffo
     def scudo():
-        nu, nv = 13, 13; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); w_ = W * .090; m = np.interp(W, [-1, -.80, -.38, .20, .55, 1], [.012, .34, .92, 1.0, .72, .012]); x = U * m * .083; ab = np.abs(U); f = .118 + .058 * np.interp(W, [-1, -.1, 1], [.55, .95, .62]) - ab * m * .056 + .020 * W * (1 - ab)
-        f = f + .006 * np.clip(1 - np.maximum(ab, np.abs(W)) * 1.5, 0, 1) - .004 * ((np.maximum(ab, np.abs(W) ** 2) > .74) & (np.maximum(ab, np.abs(W) ** 2) < .80))
-        cc = centro(.505); G = np.stack([cc[0] + .006 + x, cc[1] - f, .536 + w_], -1)[::-1]; p = griglia('scudo_l', G, 'piastra', dens=2.0, angolo=35, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .006), 'calf_l')
+        nu, nv = 13, 13; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); w_ = W * .096; m = np.interp(W, [-1, -.80, -.38, .20, .55, 1], [.012, .34, .92, 1.0, .72, .012]); x = U * m * .090; ab = np.abs(U); f = .118 + .058 * np.interp(W, [-1, -.1, 1], [.55, .95, .62]) - ab * m * .056 + .020 * W * (1 - ab)
+        f = f + .012 * np.clip(1 - np.maximum(ab, np.abs(W)) * 1.5, 0, 1) - .009 * ((np.maximum(ab, np.abs(W) ** 2) > .74) & (np.maximum(ab, np.abs(W) ** 2) < .80))
+        cc = centro(.495); G = np.stack([cc[0] + .006 + x, cc[1] - f, .520 + w_], -1)[::-1]; p = griglia('scudo_l', G, 'piastra', dens=2.0, angolo=35, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .006), 'calf_l')
     L.append(scudo())
+    # strato di mezzo: due alette appuntite che spuntano ai lati, tra lo scudo e le ali
+    lo2 = lambda u: interp(np.abs(u), [0, .30, .62, 1], [1.0, .80, .60, .30]); up2 = lambda u: interp(np.abs(u), [0, .45, .75, 1], [.30, .26, .16, .0])
+    L.append(piastra('aletta_l', lambda u, w: np.minimum(lo2(u) - w, w - up2(u) + .004), lambda u, w, q, t: rad(q, t) + .022 + .026 * max(0, 1 - abs(u) * 1.4) + .012 * abs(u) ** 2, 17, 11, .566, .420, 1.12, 1.6, .005))
+    # stecche: piastre verticali di cuoio e ferro ai lati della costa
+    L.append(piastra('stecche_l', lambda u, w: np.minimum(.152 - np.abs(np.abs(np.abs(u) - .62) - .165), interp(np.abs(u), [0, .4, .7, 1], [.93, .93, .88, .80]) - w), lambda u, w, q, t: rad(q, t) + .0065 + .003 * (abs(abs(abs(u) - .62) - .165) < .07), 41, 7, .418, .205, 1.95, 1.0, .004))
+    # cinghie vere, con lo spessore: sotto il ginocchio e a mezzo polpaccio
+    for nome, q0, la, pi in (('cinta_l', .447, .026, .0), ('cintina_l', .300, .013, .010)):
+        A_ = np.linspace(-math.pi, math.pi, 28, endpoint=False); Pp = np.array([centro(q0) * V(1, 1, 0) + V(0, 0, q0 + pi * math.cos(t)) + V(math.sin(t), -math.cos(t), 0) * (rad(q0, t) + .002) for t in A_]); b = nastro(nome, Pp, la, ts, 'cuoio_d', alto=.0065, dentro=.0, nu=3, chiuso=True, dens=1.0); L.append(fissa(b, 'calf_l'))
     # borchia tonda ai due lati, dove la cinghia si aggancia
     for nome, seg in (('perno_l', 1), ('pernoi_l', -1)):
         o = centro(.468) + V(seg * .0885, .004, 0); r = np.linspace(0, 1, 5); t = np.linspace(0, 2 * np.pi, 17); rr_, tt = np.meshgrid(r, t, indexing='ij'); G = o + np.stack([seg * (.007 * np.sqrt(np.clip(1 - rr_ ** 2 * .9, 0, 1)) + .002 - .010 * (rr_ > .99)), np.cos(tt) * rr_ * .021, np.sin(tt) * rr_ * .029], -1)
@@ -89,10 +97,10 @@ def scarpa(c):
         G = np.zeros((nv, nu, 3))
         for j, q in enumerate(np.linspace(0, 1, nv)):
             for i, al in enumerate(np.linspace(a0, a1, nu)):
-                s = s0 + (s1 - s0) * q + onda * math.sin(al) ** 2 * (1 - q if becco else q); w, h, x0, z0 = np.interp(s, s_, hw), np.interp(s, s_, ht), cxf(YT - s), np.interp(s, s_, zs); G[j, i] = (x0 - np.sign(math.cos(al)) * abs(math.cos(al)) ** e * (w + off), YT - s - (off if s > .28 else 0), z0 + (h - z0 + off + becco * math.exp(-((al - math.pi / 2) / .16) ** 2) * (1 - .3 * q)) * max(0, math.sin(al)) ** .86)
+                s = s0 + (s1 - s0) * q + onda * math.sin(al) ** 2 * (1 - q if becco else q); fi = 1 - (.45 if becco and q == 1 else 0); w, h, x0, z0 = np.interp(s, s_, hw), np.interp(s, s_, ht), cxf(YT - s), np.interp(s, s_, zs); G[j, i] = (x0 - np.sign(math.cos(al)) * abs(math.cos(al)) ** e * (w + off) * fi, YT - s - (off if s > .28 else 0), z0 + fi * (h - z0 + off + becco * math.exp(-((al - math.pi / 2) / .16) ** 2) * (1 - .3 * q)) * max(0, math.sin(al)) ** .86)
         p = griglia(nome, G, 'piastra', dens=dens, angolo=45, inverti=True); return peso(doppio(p, spess))
-    L.append(guscio('linguetta_l', .118, .158, .62, math.pi - .62, .008, .020, 11, 4, 1.6, .004)); L.append(guscio('lamina_l', .165, .196, .72, math.pi - .72, .006, .016, 11, 4, 1.6, .004))
-    L.append(guscio('puntale_l', .238, .3015, .0, math.pi, .004, .020, 17, 6, 1.8, .003, .007))
+    L.append(guscio('linguetta_l', .092, .140, .50, math.pi - .50, .015, .020, 13, 4, 1.4, .005)); L.append(guscio('lamina_l', .132, .178, .34, math.pi - .34, .011, .018, 13, 4, 1.4, .005)); L.append(guscio('laminb_l', .170, .214, .22, math.pi - .22, .0075, .016, 13, 4, 1.4, .005)); L.append(guscio('tallone_l', .0025, .062, .02, math.pi - .02, .0055, -.026, 15, 6, 1.2, .004))
+    L.append(guscio('puntale_l', .216, .3015, .0, math.pi, .0055, .024, 17, 7, 1.6, .004, .010))
     # suola: tacco, arco, pianta con la punta alzata
     ys = np.concatenate([[0, .006], np.linspace(.03, .29, 12), [.302, .309]]); w = np.interp(ys, s_, hw) + .0045; w[0] *= .75; w[-1] = .012; cx = cxf(YT - ys); g = np.concatenate([np.stack([cx - w, YT + .004 - ys], 1), np.stack([cx + w, YT + .004 - ys], 1)[::-1]]); sg = np.r_[ys, ys[::-1]]; alza = .012 * liscio(.235, .31, sg); arco = .013 * liscio(.064, .068, sg) * liscio(.125, .110, sg)
     zt = .034 - .010 * liscio(.05, .13, sg) + .010 * liscio(.25, .31, sg); m = g.mean(0); S = np.array([np.c_[m + (g - m) * k, z] for z, k in ((arco + alza, .985), (arco + alza + .003, 1), (zt - .003, 1), (zt, .985), (zt + .002, .92))]); S = np.concatenate([S, S[:, :1]], 1)

@@ -36,7 +36,7 @@ def crea(c, pz):
         for _ in range(20): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * massa(d[None])[0])[2] > orlo(phi) else (a, m)
         return a
     # massa di fondo: un guscio unico sotto le ciocche, con l'orlo ritagliato a fili
-    np_, nt = 40, 15; PH = np.linspace(-math.pi, math.pi, np_ + 1); TM = np.array([th_orlo(p) for p in PH]); F_ = np.linspace(.02, 1, nt); TH = F_[:, None] * TM[None]; D = verso(np.broadcast_to(PH, TH.shape), TH); R = massa(D) * .87; q = giu_(O + D * R[..., None])
+    np_, nt = 40, 15; PH = np.linspace(-math.pi, math.pi, np_ + 1); TM = np.array([th_orlo(p) for p in PH]); F_ = np.linspace(.02, 1, nt); TH = F_[:, None] * TM[None]; D = verso(np.broadcast_to(PH, TH.shape), TH); R = massa(D) * .93; q = giu_(O + D * R[..., None])
     for i in range(nt):
         for j in range(np_ + 1):
             r = raggio(ts, cen, D[i, j], maxd=.3); m = np.linalg.norm(q[i, j] - cen); f = F_[i]; a = abs(PH[j])
@@ -48,7 +48,7 @@ def crea(c, pz):
         """Ciocca scolpita: foglia bombata con la punta fine; chiusa = piena anche sotto (la cresta si vede da tutti i lati)."""
         nonlocal off
         n = len(P); t = np.linspace(0, 1, n); T = norm(np.gradient(P, axis=0)); R0 = norm(P - cen); B = norm(np.cross(T, R0)); B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:]); Nn = norm(np.cross(B, T)); B = norm(B * math.cos(gira) + Nn * math.sin(gira)); Nn = norm(np.cross(B, T)); Nn = np.where((Nn * R0).sum(1, keepdims=True) * math.cos(gira) < 0, -Nn, Nn)
-        w = larg * np.interp(t, [0, .18, .40, .62, .80, .92, 1], [radice, .94, 1, .76, .43, .19, .02]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
+        w = larg * np.interp(t, [0, .18, .40, .62, .80, .92, 1], [radice, .92, 1, .92, .68, .37, .02]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
         if chiusa: xs = np.r_[xs, 0, -1]; prof = np.r_[prof, -.9, -.45]
         k = (tipo + .5) / TIPI; hw = .5 / TIPI * .96; sp = rs.rand() < .5; m = len(xs)
         for i in range(n):
@@ -58,7 +58,7 @@ def crea(c, pz):
         for i in range(n - 1):
             for j in range(m - 1): a = off + i * m + j; F_.append((a, a + 1, a + m + 1, a + m))
         off += n * m
-    def ciocca(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, n=6, tipo=None, curva=2.0, fondo=.80, **k):
+    def ciocca(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, n=7, tipo=None, curva=2.0, fondo=.80, **k):
         """Nasce sotto la massa in p0, scorre sulla sagoma lungo 'flusso' per L metri, in punta si stacca di 'alza' e piega verso 'gancio'."""
         d = norm(np.asarray(p0, float) - O); p = O + d * massa(d[None])[0]; g = norm(np.asarray(flusso, float)); g = norm(g - d * (g @ d)); P = []
         for i in range(n):
@@ -67,21 +67,21 @@ def crea(c, pz):
     j = lambda a: u(-a, a)
     def ciuffo(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, quante=3, apre=.32, **k):
         """Un ciuffo: una ciocca guida lunga e due o tre più strette che nascono ai lati e le si stringono intorno, con punte a quote diverse. Da lontano si legge il ciuffo, da vicino le ciocche."""
-        p0, g = np.asarray(p0, float), norm(np.asarray(flusso, float)); d = norm(p0 - O); lat = norm(np.cross(d, g)); ga = np.asarray(gancio, float); pi_ = np.asarray(piega, float); L = L * u(.88, 1.16); al = alza * u(.7, 1.4)
+        p0, g = np.asarray(p0, float), norm(np.asarray(flusso, float)); d = norm(p0 - O); lat = norm(np.cross(d, g)); ga = np.asarray(gancio, float); pi_ = np.asarray(piega, float); L = L * u(1.22, 1.45); al = alza * u(.7, 1.4)
         for i in range(quante - 1):
-            s = (-1, 1, -.35)[i] * u(.8, 1.2); a = -s * apre * u(.1, .9) + j(.10); q = g * math.cos(a) + lat * math.sin(a); ciocca(p0 + lat * s * larg * .40 + g * u(-.010, .006), q, L * u(.62, .92), larg * u(.42, .58), al * u(.35, 1.1), ga * u(.4, 1.1) + lat * s * u(-.002, .005), pi_, osso, **k)
+            s = (-1, 1, -.35)[i] * u(.8, 1.2); a = -s * apre * u(.3, .8) + j(.03); q = g * math.cos(a) + lat * math.sin(a); ciocca(p0 + lat * s * larg * .40 + g * u(-.010, .006), q, L * u(.62, .92), larg * u(.42, .58), al * u(.35, 1.1), ga * u(.4, 1.1) + lat * s * u(-.002, .005), pi_, osso, **k)
         ciocca(p0, g, L * 1.12, larg * u(.55, .70), al * 1.15 + .003, ga * 1.25, pi_, osso, **k)
     # nuca e dietro, dal basso verso l'alto: ogni fila copre la radice di quella sotto
     for z0, n, a0, L, lg, al, ap in ((1.722, 9, 1.80, .060, .032, .003, .30), (1.752, 9, 1.72, .074, .036, .006, .26), (1.790, 8, 1.66, .092, .046, .011, .24), (1.832, 8, 1.60, .100, .050, .015, .34), (1.866, 7, 1.50, .100, .050, .015, .42)):
         for i in range(n):
-            phi = a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.09); s = 1 if phi < math.pi else -1; la = abs(phi - math.pi); d = verso(phi, 1.2); ciuffo(V(d[0] * .10, YC + d[1] * .13, z0 + j(.008)), (s * ap * (.3 + la) + j(.35), .35 * la, -1), L, lg, al, (s * .006 * la, .004, .005 * (z0 > 1.8)), (s * .25 * la, 0, 0), 'capelli_nuca' if z0 < 1.76 else None)
+            phi = a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.09); s = 1 if phi < math.pi else -1; la = abs(phi - math.pi); d = verso(phi, 1.2); ciuffo(V(d[0] * .10, YC + d[1] * .13, z0 + j(.008)), (s * ap * (.3 + la) + j(.12), .35 * la, -1), L, lg, al, (s * .006 * la, .004, .005 * (z0 > 1.8)), (s * .25 * la, 0, 0), 'capelli_nuca' if z0 < 1.76 else None)
     # fianchi: corrono indietro dalla tempia, punte in fuori
     for s in (-1, 1):
         for z0, y0s, dz, L, lg, al in ((1.782, (-.122, -.088), -.10, .052, .028, .005), (1.800, (-.134, -.104, -.070, -.034), -.12, .074, .036, .011), (1.826, (-.142, -.112, -.076, -.038, -.002), -.02, .082, .040, .016), (1.856, (-.128, -.094, -.056, -.014), .10, .082, .042, .015)):
-            for y0 in y0s: ciuffo((s * .10, y0 + j(.008), z0 + j(.006)), (s * .10, 1, dz + j(.25)), L, lg, al, (s * .009, .004, .007 * (z0 > 1.8)), (0, 0, -.15 + j(.3)), 'capelli_alto' if z0 > 1.85 else None)
+            for y0 in y0s: ciuffo((s * .10, y0 + j(.008), z0 + j(.006)), (s * .10, 1, dz + j(.09)), L, lg, al, (s * .009, .004, .007 * (z0 > 1.8)), (0, 0, -.15 + j(.3)), 'capelli_alto' if z0 > 1.85 else None)
     # cresta: file che partono da riga e vertice, pettinate indietro e un po' verso un lato; le punte si alzano poco e in modo diverso
     for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .086, .048, .015), (-.122, (-.066, -.030, .010, .046), .090, .048, .014), (-.146, (-.050, -.014, .022), .088, .046, .013)):
-        for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .030) * 9 + j(.30); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
+        for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .030) * 9 + j(.10); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
     # basette aderenti davanti alle orecchie
     for s in (-1, 1):
         for y0, z0, L, lg in ((-.124, 1.800, .058, .011), (-.115, 1.802, .074, .012), (-.104, 1.800, .086, .012), (-.094, 1.798, .080, .011), (-.086, 1.795, .066, .010)): ciocca((s * .09, y0, z0), (j(.1), .08 + j(.08), -1), L, lg, -.002, (0, 0, 0), (0, .05, 0), None, 7, costa=.2, fondo=.95)
