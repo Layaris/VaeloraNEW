@@ -1,5 +1,6 @@
 // Personaggi: modello condiviso, tre livelli di dettaglio, strati di animazione, movimento secondario.
 import * as THREE from 'three';
+import { opaco } from './opaco';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica';
@@ -26,6 +27,7 @@ export function caricaPersonaggio(id: 'guerriero'): Promise<ModelloPersonaggio> 
       for (const g of [l0, l1, l2, arma]) g.scene.traverse((o) => {
         const k = o as THREE.Mesh; if (!k.isMesh) return; k.castShadow = k.receiveShadow = true;
         const mt = k.material as THREE.MeshStandardMaterial; mt.envMapIntensity = 1; if (mt.normalMap) mt.normalScale.set(1, 1); if (mt.aoMap) mt.aoMapIntensity = 1; if (mt.alphaTest > 0) { mt.alphaToCoverage = false; mt.shadowSide = THREE.DoubleSide; }
+        opaco(mt);
       });
       return { id, livelli: [l0.scene, l1.scene, l2.scene], arma: arma.scene, clip };
     });
@@ -89,7 +91,7 @@ export class Personaggio {
   /** livello di dettaglio più pesante ammesso: 0 tutti, 1 mai il più pesante (qualità bassa) */
   vicino = 0;
   readonly ossa = new Map<string, THREE.Bone>();
-  private misto: THREE.AnimationMixer; private voci = new Map<string, Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private molle: Molle; private piedi: Piede[] = [];
+  private misto: THREE.AnimationMixer; private voci = new Map<string, Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private ombra: THREE.SkinnedMesh[] = []; private molle: Molle; private piedi: Piede[] = [];
   private azione: Azione = 'fermo'; private vel = 0; private velMorbida = 0; private pesi = { fermo: 1, guardia: 0, cammina: 0, corre: 0 }; private fase = 0; private t = Math.random() * 4; private guardia = 0; private accumulo = 0; private conta = sfasa++; private livello = -1; private dirPrima = 0; private piega = 0; private spinta = 0; private velPrima = 0; private corpo: THREE.Object3D;
 
   constructor(private modello: ModelloPersonaggio) {
@@ -102,7 +104,13 @@ export class Personaggio {
       const n = new THREE.SkinnedMesh(s.geometry, s.material); n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.castShadow = i < 2; n.receiveShadow = i < 2;
       n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => this.ossa.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); dove.add(n); this.livelli[i].push(n);
     });
-    for (const l of this.livelli) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
+    // l'ombra la fa sempre il livello più leggero: una copia che non si vede, con le stesse ossa
+    for (const m of [...this.livelli[2]]) {
+      const o = m.material as THREE.MeshStandardMaterial, n = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ map: o.map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide }));
+      n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); n.castShadow = true; n.receiveShadow = false; n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
+    }
+    for (const l of this.livelli) for (const m of l) m.castShadow = false;
+    for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
     const arma = modello.arma.clone(); this.ossa.get('presa_r')?.add(arma);
     for (const [n, o] of [['base_lama', this.baseLama], ['punta_lama', this.puntaLama]] as const) { const p = arma.getObjectByName(n); (p ?? arma).add(o); }
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = new Set<string>();
@@ -148,7 +156,7 @@ export class Personaggio {
     if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) this.appoggia(h); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
   }
   private dettaglio = false; private arresto = false; private cala = 0; private calaV = 0; private spintaV = 0; private avvio = 0;
-  private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); }
+  private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); for (const m of this.ombra) m.visible = n < 2; }
 
   /** Mette sulle ossa la posa voluta in questo istante: base (fermo, guardia, camminata, corsa) e sopra la mossa in corso. */
   private posa() {
