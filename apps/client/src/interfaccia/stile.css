@@ -214,7 +214,7 @@
 
 /* ---- personaggio */
 .personaggio{display:flex;gap:20u}
-.manichino{position:relative;flex:none;width:404u;height:440u;display:grid;grid-template:repeat(5,1fr)/76u 1fr 76u;gap:7u;grid-template-areas:'elmo . collana' 'arma . orecchini' 'arma . bracciali' 'armatura . mano2' 'cintura . stivali'}
+.manichino{position:relative;flex:none;width:404u;height:440u;display:grid;grid-template:repeat(5,minmax(0,1fr))/76u minmax(0,1fr) 76u;gap:7u;grid-template-areas:'elmo . collana' 'arma . orecchini' 'arma . bracciali' 'armatura . mano2' 'cintura . stivali'}
 .figura{position:absolute;left:86u;right:86u;top:4u;bottom:4u;border:1.5u solid #6d5b3e;outline:1.5u solid #000;overflow:hidden;background:radial-gradient(#3a2c20,#0c0907)}
 .figura .ic{object-fit:cover}
 .figura::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 60%,#000b),radial-gradient(#0000 50%,#000a);box-shadow:inset 0 0 24u #000}
@@ -241,6 +241,8 @@
 .dettaglio h4{font-size:19u;color:#ffe2a0}.dettaglio small{font-size:14.5u;color:#cdbf9f}.dettaglio p{font-size:15.5u;color:#eadfc6;margin:4u 0!important}.dettaglio .bt{margin-top:8u}.dettaglio .riga{align-items:flex-start}.dettaglio .riga span{flex:none;width:70u}.dettaglio .riga b{flex:1}
 .casella.ferma{cursor:inherit}.casella.grande{width:92u;height:92u}
 .componi-barra{display:flex;align-items:center;justify-content:center;gap:6u;margin-top:12u;padding-top:10u;border-top:1.5u solid #57482f}.componi-barra small{width:170u;font-size:14.5u;color:#cdbf9f}.componi-barra .casella{width:60u;height:60u}
+
+.vi .variante{display:block;width:100%;text-align:left;padding:6u 9u;border:1.5u solid #57482f;background:#0c0907b0;font-size:14.5u;line-height:1.2;min-height:44u;margin-top:3u}.variante b{display:block;font-weight:700;color:#ffe2a0}.vi .variante.si{border-color:#ffcf5a;background:#5a3a10b0;box-shadow:0 0 10u #ffb03a66}.vi .variante:disabled{opacity:.6}.dettaglio .titoletto{margin-top:8u;color:#e8c98a;font-weight:700}
 
 /* ---- fabbro */
 .fabbro{display:grid;justify-items:center;gap:7u}
@@ -302,7 +304,7 @@
 .tocco .azioni .casella,.tocco .gruppo-ruota,.tasto-schiva,.tasto-salta{margin:0;right:calc(var(--cx) - var(--dx,0)*1u - var(--l)/2);bottom:calc(var(--cy) + var(--dy,0)*1u - var(--l)/2);width:var(--l);height:var(--l)}
 .tasto-schiva,.tasto-salta{--cx:calc(68u + var(--sr));--cy:calc(66u + var(--sb))}
 .tocco .gruppo-ruota{--l:104u}.tocco .ruota{inset:0;width:100%;height:100%}.tocco .cariche{bottom:auto;top:-3u;display:none}
-.tocco .azioni .casella{--l:53u}.tocco .casella,.tocco .casella .bordo{border-radius:50%}
+.tocco .azioni .casella{--l:53u}.tocco .azioni .casella,.tasto-schiva,.tocco .azioni .bordo,.tasto-schiva .bordo{border-radius:50%}
 .tocco .azioni .casella .bordo,.tasto-schiva .bordo{background:var(--t-tondo) 0 0/100% 100%;-webkit-mask:radial-gradient(closest-side,#0000 79%,#000 80%);mask:radial-gradient(closest-side,#0000 79%,#000 80%)}
 .tocco .azioni .arte,.tocco .azioni .velo,.tasto-schiva .arte{inset:5u;border-radius:50%;overflow:hidden}.tocco .azioni .senza-mana::after{border-radius:50%;inset:5u}
 .tocco .azioni .grado{left:50%;top:-1u;transform:translateX(-50%);font-size:14u}.tocco .azioni .liv{display:none}.tocco .pozione .liv{display:block!important;right:0;bottom:1u;font-size:15u}.tocco .casella .sec{font-size:21u}
@@ -332,6 +334,8 @@
 .tocco .vi .spunta,.tocco .spunta{min-height:44u}.tocco .corsa{min-height:44u}
 .tocco .mezzo{gap:12u}.tocco .componi-barra small{width:120u;font-size:14u}.tocco .componi-barra .casella{width:52u;height:52u}
 .tocco .scheda,.tocco .posto small,.tocco .nota,.tocco .scheda small{font-size:14u}
+.tocco:not(.verticale) .manichino{height:300u;width:320u;gap:5u}.tocco:not(.verticale) .fabbro{display:block;columns:2;column-gap:22u;max-width:720u!important}.tocco:not(.verticale) .fabbro>*{break-inside:avoid;margin:0 auto 6u!important;text-align:center}.tocco:not(.verticale) .fabbro .passo{justify-content:center}.tocco:not(.verticale) .fabbro .costo,.tocco:not(.verticale) .fabbro .aiuto{text-align:left}
+.tocco .pezzo{touch-action:pan-y}
 .tocco:not(.verticale) .personaggio{justify-content:center;max-width:680u}
 .verticale .mini{right:calc(4u + var(--sr))}
 .verticale .pulsanti{flex-direction:column;right:calc(6u + var(--sr));top:calc(140u + var(--st));gap:4u}
@@ -343,7 +347,7 @@
 .verticale .catena{top:auto;right:calc(10u + var(--sr));bottom:calc(262u + var(--sb))}
 .verticale .annuncio{top:32%;width:96%;padding:6u 14u}.verticale .avvisi{top:calc(262u + var(--st))}.verticale .avviso{max-width:290u}
 .verticale .levetta{left:calc(70u + var(--sl));top:calc(100% - 190u - var(--sb));width:108u;height:108u;margin:-54u}
-.verticale .personaggio,.verticale .mezzo,.verticale .impostazioni{flex-direction:column;align-items:center}.verticale .personaggio .lato,.verticale .dettaglio,.verticale .vie{width:100%}.verticale .manichino{height:380u}
+.verticale .personaggio,.verticale .mezzo,.verticale .impostazioni{flex-direction:column;align-items:center}.verticale .personaggio .lato,.verticale .dettaglio,.verticale .vie{width:100%}.verticale .manichino{height:380u;width:346u}.verticale .vie{grid-template-columns:repeat(2,minmax(0,1fr))}.via .bt{white-space:normal;width:100%}
 .verticale .vi .ab{min-height:60u}.verticale .vie{gap:8u}.verticale .ab{gap:7u;padding:2u;font-size:14.5u}.verticale .ab .casella{width:50u;height:50u}.verticale .componi-barra{flex-wrap:wrap}.verticale .componi-barra small{width:100%;text-align:center}.verticale .componi-barra .casella{width:50u;height:50u}
 .verticale .mappa canvas{width:100%}
 .mancino .levetta{left:auto;right:calc(92u + var(--sr) - 61u)}

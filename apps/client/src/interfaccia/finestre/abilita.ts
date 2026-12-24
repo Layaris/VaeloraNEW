@@ -4,7 +4,10 @@ import { iconaAbilita } from '../icone-abilita.ts';
 import { nomeTasto } from '../impostazioni.ts';
 import type { Costruttore } from './telaio.ts';
 
-interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersaglio?: string; coefficiente?: number; durata?: number; ricarica: number; mana: number; descrizione?: string }
+interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersaglio?: string; coefficiente?: number; durata?: number; ricarica: number; mana: number; descrizione?: string; varianti?: string[] }
+/** cambiare Via costa come azzerare le caratteristiche: "2.000 x livello dal 31" (dati/economia.json); lo stesso conto lo rifà la simulazione */
+const [AUREI_VIA, DAL] = [...String((DATI.economia.uscite as Record<string, unknown>).azzeramentoCaratteristiche).matchAll(/[\d.]+/g)].map((m) => Number(m[0].replace(/\./g, '')));
+export const costoVia = (livello: number) => (livello >= DAL ? AUREI_VIA * livello : 0);
 const SOGLIA = 7;
 export const abilita: Costruttore = (cx, f) => {
   const nodo = el('div', 'abilita'), massimo = DATI.regole.abilita.livelloMassimoConPunti; let scelta: string | null = null, guardo: string | null = null;
@@ -24,11 +27,14 @@ export const abilita: Costruttore = (cx, f) => {
     const rami = el('div', 'vie'), aperta = guardo ?? s.via ?? vie[0].id;
     for (const d of vie) {
       const testa = el('button', 'capo', el('span', '', d.nome), el('small', '', d.stile)), q = el('div', 'via' + (s.via === d.id ? ' mia' : '') + (aperta === d.id ? ' aperta' : ''), testa, el('div', 'elenco', ...d.abilita.map(carta))); testa.addEventListener('click', () => { guardo = d.id; disegna(); }); rami.append(q);
-      if (!s.via) { const presto = s.livello < DATI.regole.abilita.livelloDottrina, b = bottone(presto ? t('abilita.via_dal', { n: DATI.regole.abilita.livelloDottrina }) : t('abilita.scegli_via'), () => f.chiedi(t('abilita.via_sicuro', { nome: d.nome }), t('abilita.scegli'), () => cx.invia({ t: 'via', id: d.id })), 'forte'); b.disabled = presto; q.append(b); }
+      if (!s.via) { const presto = s.livello < DATI.regole.abilita.livelloDottrina, b = bottone(presto ? t('abilita.via_dal', { n: DATI.regole.abilita.livelloDottrina }) : t('abilita.scegli_via'), () => f.chiedi(t('abilita.via_sicuro', { nome: d.nome }), t('abilita.scegli'), () => cx.operazione((op) => ({ t: 'via', id: d.id, op }))), 'forte'); b.disabled = presto; q.append(b); }
+      else if (s.via !== d.id) { const costo = costoVia(s.livello), b = bottone(costo ? t('abilita.cambia_via', { n: num(costo) }) : t('abilita.cambia_gratis'), () => f.chiedi(t(costo ? 'abilita.cambia_sicuro' : 'abilita.cambia_sicuro_gratis', { nome: d.nome, n: num(costo) }), t('abilita.scegli'), () => cx.operazione((op) => ({ t: 'via', id: d.id, op })))); b.disabled = s.aurei < costo; q.append(b); }
     }
     const dett = el('div', 'dettaglio', el('div', 'casella ferma grande', copia(iconaAbilita(a.id)), el('div', 'bordo')), el('h4', '', a.nome), el('small', '', t('abilita.tipo_' + (a.tipo ?? 'attacco')) + (mia ? ` · ${t('abilita.liv', { n: mia.livello })}${mia.grado ? ' · ' + t('abilita.grado', { g: mia.grado }) : ''}` : '')), el('p', '', a.descrizione ?? t('abilita.base'))), dato = (k: string, v: string) => dett.append(el('div', 'riga', el('span', '', t(k)), el('b', '', v)));
     if (a.forma) dato('abilita.forma', a.forma); if (a.bersaglio) dato('abilita.su', a.bersaglio); if (a.coefficiente) dato('abilita.danno', 'x' + String(a.coefficiente).replace('.', ',')); if (a.durata) dato('abilita.durata', a.durata + ' s'); dato('abilita.ricarica', a.ricarica + ' s'); dato('abilita.mana', mia ? num(mia.mana) : perc(a.mana / 100)); if (mia?.libri !== undefined && mia.grado) dato('abilita.libri', `${mia.libri} / 10`);
     if (mieiDati.some((k) => k.id === a.id) && (mia?.livello ?? 0) < massimo) { const b = bottone(t('abilita.impara'), () => cx.invia({ t: 'impara', abilita: a.id }), 'forte'); b.disabled = s.puntiAbilita <= 0; dett.append(b); }
+    // le due varianti dal grado B: "Nome: descrizione" nei dati, scelta gratis
+    if (mia && a.varianti?.length) { const puo = mia.grado !== null && mia.grado !== 'C'; dett.append(el('div', 'titoletto', t(puo ? 'abilita.varianti' : 'abilita.varianti_dal'))); a.varianti.forEach((v, i) => { const [nome, ...resto] = v.split(':'), b = el('button', 'variante' + (mia.variante === i ? ' si' : ''), el('b', '', nome), resto.join(':').trim()); b.disabled = !puo; b.addEventListener('click', () => { if (mia.variante !== i) cx.operazione((op) => ({ t: 'variante', op, abilita: a.id, quale: i as 0 | 1 })); }); dett.append(b); }); }
     const barra = el('div', 'componi-barra', el('small', '', t(cx.tocco ? 'abilita.barra_tocca' : 'abilita.barra_trascina')));
     for (let i = 0; i < 6; i++) { const id = s.barra[i] ?? null, c = el('button', 'casella ferma' + (id ? '' : ' vuota'), id ? copia(iconaAbilita(id)) : null, el('div', 'bordo'), el('b', 'tasto', cx.tocco ? String(i + 1) : nomeTasto(cx.imp.tasti[`ab${i + 1}` as 'ab1']))); c.dataset.barra = String(i); c.addEventListener('click', () => { if (sue.has(a.id)) metti(i, id === a.id ? null : a.id); }); if (id) prendi(c, id); barra.append(c); }
     nodo.replaceChildren(el('div', 'alto', carta(base), el('div', 'punti' + (s.puntiAbilita ? ' acceso' : ''), t('abilita.punti', { n: s.puntiAbilita }))), el('div', 'mezzo', rami, dett), barra); classe(nodo, 'senza-via', !s.via);
