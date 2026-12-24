@@ -7,11 +7,12 @@ import { Detriti } from './detriti.ts';
 import { LamaViva } from './lama.ts';
 import { tempoEnergia, type EnergiaCorpo } from './corpo.ts';
 import { REGNO } from './grado.ts';
+import { dalRuscello, pesiSuolo, quotaRuscello } from '@vaelora/mappe';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const COLORI = {
   oro: C(1.5, 0.61, 0.08), oroScuro: C(1.0, 0.24, 0.02), brace: C(1.6, 0.36, 0.04), rosso: C(1.4, 0.10, 0.07), rossoScuro: C(0.55, 0.012, 0.022), acciaio: C(0.42, 0.72, 1.15), acciaioScuro: C(0.08, 0.2, 0.6),
-  bronzo: C(1.25, 0.58, 0.20), bronzoScuro: C(0.62, 0.20, 0.05), vita: C(0.26, 1.05, 0.22), vitaScura: C(0.05, 0.5, 0.16),
+  goccia: C(0.62, 0.74, 0.76), bronzo: C(1.25, 0.58, 0.20), bronzoScuro: C(0.62, 0.20, 0.05), vita: C(0.26, 1.05, 0.22), vitaScura: C(0.05, 0.5, 0.16),
   aria: C(0.62, 0.58, 0.50), ariaScura: C(0.30, 0.25, 0.18), solco: C(0.035, 0.022, 0.012), fumo: C(0.30, 0.24, 0.18),
   terra: C(0.42, 0.29, 0.17), foglia: C(0.32, 0.36, 0.09), fogliaSecca: C(0.62, 0.33, 0.08),
 };
@@ -66,7 +67,14 @@ export class Effetti {
   /** il corpo colpito striscia all'indietro: terra sotto le zampe, a sbuffi lungo la strada */
   trascina(x: number, z: number, dir: number, forza: number) { for (let k = 0; k < 4; k++) this.tra(k * 0.035, () => { const d = (forza * k) / 4; this.polvere(x + Math.sin(dir) * d, z + Math.cos(dir) * d, 4, 1.3 + forza * 0.5, 0.9); }); this.detriti.lancia(x, z, 4, 2.4, 2.6, 0.05, dir, 0.7); }
   caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
-  passo(x: number, z: number, corre = true) { if (corre) this.polvere(x, z, 2, 0.5, 0.35); }
+  /** il passo racconta il terreno: terra che si alza bassa dal tallone, fili d'erba, schizzi nel ruscello */
+  passo(x: number, z: number, corre = true, dir = 0) {
+    const y = this.altezza(x, z), s = Math.sin(dir), c = Math.cos(dir), erba = pesiSuolo(x, z)[0], acqua = dalRuscello(x, z) < 1.9;
+    if (acqua) { for (let i = 0; i < (corre ? 16 : 6); i++) { const b = caso(0, 6.28), v = caso(0.5, corre ? 1.9 : 0.8); this.particelle.nasce({ x: x + Math.sin(b) * 0.12, y: quotaRuscello(x) - 0.1, z: z + Math.cos(b) * 0.12, vx: Math.sin(b) * v + s * 0.8, vy: caso(0.8, corre ? 2.9 : 1.4), vz: Math.cos(b) * v + c * 0.8, durata: caso(0.3, 0.6), colore: COLORI.goccia, tipo: i % 4 ? FOGLIA : POLVERE, grandezza: i % 4 ? caso(0.010, 0.022) : caso(0.12, 0.2), peso: 8.5 }); } return; }
+    if (!corre) return; const terra = 1 - Math.min(1, erba * 1.6);
+    for (let i = 0; i < Math.round(6 * terra); i++) { const l = caso(-0.5, 0.5), v = caso(0.25, 0.9); this.particelle.nasce({ x: x - s * 0.12 + c * l * 0.3, y: y + 0.05, z: z - c * 0.12 - s * l * 0.3, vx: -s * v + c * l, vy: caso(0.08, 0.32), vz: -c * v - s * l, durata: caso(0.45, 0.95), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.10, 0.24), freno: 3 }); }
+    for (let i = 0; i < Math.round(3 * erba); i++) this.particelle.nasce({ x: x - s * 0.1 + caso(-0.1, 0.1), y: y + 0.08, z: z - c * 0.1 + caso(-0.1, 0.1), vx: -s * caso(0.5, 1.4) + caso(-0.4, 0.4), vy: caso(0.8, 1.7), vz: -c * caso(0.5, 1.4) + caso(-0.4, 0.4), durata: caso(0.35, 0.7), colore: Math.random() < 0.7 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.012, 0.024), peso: 5, freno: 1 });
+  }
   schivata(a: Autore) { if (a.energia) a.energia.grado = 0; this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1.5, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
 
   private q = new THREE.Quaternion(); private m4 = new THREE.Matrix4(); private ax = new THREE.Vector3(); private ay = new THREE.Vector3(); private az = new THREE.Vector3(); private o = new THREE.Vector3();
