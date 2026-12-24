@@ -16,6 +16,7 @@ const LANTERNE = [0.25, 0.5, 0.75], CASELLE_BORSA = 180, CASELLE_BARRA = 6;
 const OGNI_QUANTO_RIGENERA = 0.25;
 const RAGGIO_ECO = 2.5;
 const VIA_GRATIS_FINO = 30;
+/** oltre ai potenziamenti, questi effetti restano anche uscendo dal gioco */ const DURATURI = /^(debolezza$|tonico_|infuso_)/;
 /** "22% della vita tipica del livello in 3 s": i valori delle pozioni si leggono dai dati */
 const pozione = (nome: string) => { const p = DATI.oggetti.consumabili.find((c) => c.nome === nome)!, m = p.effetto.match(/^(\d+)% .* in (\d+) s$/)!; return { quota: Number(m[1]) / 100, sec: Number(m[2]), ricarica: p.ricarica! }; };
 const POZIONI = { vita: pozione('Pozione Rossa'), mana: pozione('Pozione Blu') };
@@ -61,6 +62,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));
     const nuovo = { livello: lv, vita: Math.ceil(e.vita), vitaMax: e.vitaMax, manaMax, mana: Math.min(st.mana, manaMax), attacco: Math.round(e.attacco), difesa: Math.round(e.difesa), critico: Math.round(e.critico * 1000) / 1000, velocita: Math.round(e.velocita * 100) / 100 };
     for (const [k, v] of Object.entries(nuovo) as [keyof typeof nuovo, number][]) if (st[k] !== v) { st[k] = v; m.sporca(e, k); }
+    for (const a of st.abilita) { const costo = Math.ceil(ABILITA.get(a.id)!.mana * manaMax); if (a.mana !== costo) { a.mana = costo; m.sporca(e, 'abilita'); } }   // punti di mana, non quota
   }
   const riempi = (e: Entita) => { const st = e.g!.stato; e.vita = e.vitaMax; st.vita = Math.ceil(e.vita); st.mana = st.manaMax; m.sporca(e, 'vita', 'mana'); };
 
@@ -100,7 +102,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const extra: Extra = {
       oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
       pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
-      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || f.id === 'debolezza').map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
+      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
     };
     return { versione: 1, stato: st, x: e.x, z: e.z, extra: extra as unknown as Record<string, unknown> };
   }
@@ -147,8 +149,9 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (st.via && st.livello > VIA_GRATIS_FINO) return dillo(e, 'via', false, 'costo');        // dopo il 30 serve la missione: ancora da scrivere
     const prima = st.abilita.filter((a) => ABILITA.get(a.id)?.via), nuove = abilitaDi(st.classe, id).filter((a) => a.via);
     // livelli, gradi e libri passano all'abilità corrispondente dell'altra Via: la prima con la prima, la seconda con la seconda
-    const messe = nuove.map((a, i) => ({ ...voce(a.id, prima[i]?.livello ?? 0), grado: prima[i]?.grado ?? null, prontaA: prima[i]?.prontaA ?? 0 }));
-    nuove.forEach((a, i) => { const p = prima[i]; if (p && l.libri[p.id] !== undefined) { l.libri[a.id] = l.libri[p.id]; delete l.libri[p.id]; } if (p) st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
+    const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
+    const sposta = (r: Record<string, unknown> | undefined, da: string, a: string) => { if (r && r[da] !== undefined) { r[a] = r[da]; delete r[da]; } };
+    nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
     for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
     st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); ricalcola(e);
     return dillo(e, 'via', true);
@@ -158,6 +161,11 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (!v || !a?.via) return dillo(e, 'impara', false, 'non_tua'); if (st.puntiAbilita < 1) return dillo(e, 'impara', false, 'senza_punti'); if (v.livello >= RA.livelloMassimoConPunti) return dillo(e, 'impara', false, 'massimo');
     st.puntiAbilita--; v.livello++; if (v.livello === 1) inBarra(st, id); promuovi(e); m.sporca(e, 'abilita', 'puntiAbilita', 'barra');
     return dillo(e, 'impara', true);
+  }
+  /** Sposta un'abilità in una casella della barra; se era già altrove le due si scambiano. */
+  function sistemaBarra(e: Entita, casella: number, id: string | null): boolean {
+    const st = e.g!.stato; if (!Number.isInteger(casella) || casella < 0 || casella >= CASELLE_BARRA || (id !== null && !st.abilita.some((a) => a.id === id && a.livello > 0))) return dillo(e, 'barra', false, 'non_valida');
+    const da = id === null ? -1 : st.barra.indexOf(id); if (da >= 0) st.barra[da] = st.barra[casella]; st.barra[casella] = id; m.sporca(e, 'barra'); return true;
   }
   function caratteristica(e: Entita, quale: 'vit' | 'int' | 'for' | 'des'): boolean {
     const st = e.g!.stato; if (!(quale in st.caratteristiche) || !Object.hasOwn(st.caratteristiche, quale)) return dillo(e, 'caratteristica', false, 'sconosciuta');
@@ -218,6 +226,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
         case 'caratteristica': return caratteristica(e, c.quale);
         case 'impara': return impara(e, c.abilita);
         case 'via': return scegliVia(e, c.id);
+        case 'barra': return sistemaBarra(e, c.casella, c.id);
         case 'pozione': return bevi(e, c.tipo);
         case 'rialzati': return rialzati(e, c.dove);
         default: return false;

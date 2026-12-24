@@ -122,7 +122,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const a = ABILITA.get(c.id), st = e.g!.stato, v = st.abilita.find((x) => x.id === c.id);
     if (!a || !v || v.livello < 1) return rifiuta(e, 'non_imparata');
     if (v.prontaA > m.ora + EPS) return v.prontaA - m.ora > R.memoriaTasti ? rifiuta(e, 'in_ricarica') : false;
-    const costo = a.mana * st.manaMax; if (st.mana < costo) return rifiuta(e, 'poco_mana');
+    const costo = v.mana; if (st.mana < costo) return rifiuta(e, 'poco_mana');
     if (s.ha(e, 'silenzio')) return rifiuta(e, 'silenzio');
     const gitt = gittataDi(a), b = a.tipo === 'attacco' ? mira(e, c.dir, gitt, c.bersaglio) : null;
     if (a.forma?.tipo === 'bersaglio' && !b) return rifiuta(e, 'nessun_bersaglio');

@@ -18,6 +18,7 @@ export interface Entita {
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
 }
@@ -42,7 +43,7 @@ export interface DatiMostro {
   moltEsp: number; ia: Record<string, any>;
 }
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
-export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number }
 
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number } } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
@@ -59,6 +60,7 @@ export interface FattiInterni {
 export interface Mondo {
   /** secondi di simulazione */ ora: number;
   passo: number; seme: number;
+  /** secondi dell'orologio vero (opz.inizio + ora), per le attese che durano anche da scollegati */ adesso(): number;
   mappa: MappaSim; caso: Caso;
   entita: Map<IdEntita, Entita>;
   /** solo giocatori */ giocatori: Map<IdEntita, Entita>;
