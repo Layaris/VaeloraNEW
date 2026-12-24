@@ -7,7 +7,7 @@ import quadrupedi as Q
 from quadrupedi import locale, mescola, gruppi, RUM, RUM2
 from lupo import zampa
 
-NOME = 'volpe'; SCALA_FINALE = .54; ULULA = False; CADUTA = .34
+NOME = 'volpe'; SCALA_FINALE = .54; ULULA = False; CADUTA = .34; CHIARO_LONTANO = 1.085
 ANDATURE = dict(passo=1.42, corsa=6.2, Tp=.64, Tc=.36); COLPI = dict(attacca1=.32, attacca2=.80)
 # corpo lungo e leggero, zampe sottili, coda lunga quasi quanto il tronco
 G = dict(bacino=(0, .600, -.33), lombi=(0, .615, -.15), dorso=(0, .612, .05), torace=(0, .600, .20), collo1=(0, .600, .30), collo2=(0, .682, .392), testa=(0, .770, .470),
@@ -15,7 +15,7 @@ G = dict(bacino=(0, .600, -.33), lombi=(0, .615, -.15), dorso=(0, .612, .05), to
          scapola=(.044, .665, .19), omero=(.069, .487, .322), avambraccio=(.073, .386, .205), mano=(.063, .158, .222), ditaA=(.063, .041, .249), puntaA=(.063, .012, .308),
          femore=(.053, .545, -.34), tibia=(.079, .386, -.238), piede=(.068, .204, -.425), ditaP=(.068, .041, -.388), puntaP=(.068, .012, -.329))
 DITA = (.84, .80); APE = .40
-TESTA = dict(muso=(.050, .176), canino=.82, pieghe=((.142, .0010, .080, .0075, .0030, .0076), (.138, -.0085, .078, -.0030, .0028, .0068)), incl=.22, scala=1.10, occhio=(.0335, .0135, .0575), r_occhio=.0115, sguardo=(.70, .15, .70), taglio=.46, cipiglio=.30, bocca=(0, -.0275, .050), apertura=APE, perno=.004, chiusa=1.045, bocca_fine=.175, largo_bocca=.026, naso_z=.188, orecchio=(.038, .032, -.026), labbro_dentro=(.110, .058, .056), piega_segue=.35, piega_moto=(.0090, .0105, -.0025), palpebra_su=2.35, palpebra=.24,
+TESTA = dict(muso=(.050, .176), canino=.82, pieghe=((.142, .0010, .080, .0075, .0030, .0076), (.138, -.0085, .078, -.0030, .0028, .0068)), incl=.22, scala=1.10, occhio=(.0335, .0135, .0575), r_occhio=.0115, sguardo=(.70, .15, .70), taglio=.46, cipiglio=.30, bocca=(0, -.0275, .050), apertura=APE, perno=.004, chiusa=1.045, bocca_fine=.175, largo_bocca=.026, naso_z=.188, orecchio=(.038, .032, -.026), labbro_dentro=(.110, .058, .056), piega_segue=.35, piega_moto=(.0090, .0105, -.0025), palpebra_su=2.35, palpebra_coda=.07, palpebra=.24,
              naso_uovo=(-.0015, .1790, .0142, .0110, .0118), narici=((.0064, -.0016, .1870, .0046), (.0114, -.0045, .1835, .0036)))
 K = TESTA['scala']; J = Q.punto_mandibola(TESTA)
 TESTA['vuoti'] = [((0, -.0370, .054), (0, -.0325, .1555), (.0165, .0105), (.0108, .0086)), (J(0, .054, -.0035), J(0, .1450, -.0035), (.0160, .0090), (.0080, .0072))]
@@ -65,7 +65,7 @@ def testa(F, H, D):
         for j in range(10): r0, r1 = (np.array(conca[i]) + (np.array(conca[i + 1]) - np.array(conca[i])) * k / 10 for k in (j, j + 1)); F.fuso(o_, H(q(r0[0], r0[1])), H(q(r1[0], r1[1])), (r0[2] * K, r0[3] * K), (r1[2] * K, r1[3] * K), .0025, -1, L)
 
 LENTE = 2.1; LARGO = .19; ALTO = .24; MUSO = .28
-PELO = dict(sottile=.0028, lungo=.034, largo=.17, rilievo=1., radice=-.0005, sfumo=.13, orecchie_unite=True); MORTE = dict(bocca=.035, fuori=0., lingua=(0, 0, 0, 0))
+PELO = dict(sottile=.0028, lungo=.034, largo=.17, rilievo=1., radice=-.0005, sfumo=.13, orecchie_unite=True, libera_orecchie=True); MORTE = dict(bocca=.035, fuori=0., lingua=(0, 0, 0, 0))
 def denti(T):
     """Denti piccoli e fitti, canini lunghi e sottili."""
     R = []
@@ -99,7 +99,7 @@ def colora(p, n, d, W, sk, HD, A, ao):
     fia = 1 - .90 * np.clip(d2('femore', 'tibia', 'omero', 'scapola'), 0, 1); col = mescola(col, C['bianco'] * .92, gradino(-.070, -.125, y + .02 * n[:, 1]) * fia * (1 - .5 * coda)); st = RUM.nuvole(p * [52, 20, 20], 2); br = np.clip(b('bacino', 'lombi') + d2('femore') * .8, 0, 1) * gradino(-.09, .02, y); col = mescola(col, C['grigio'], br * gradino(.50, .85, st) * .45)   # brizzolato sui fianchi di dietro
     li_c = p[:, 1] - np.interp(p[:, 2], [.20, .28, .36, .44, .50, .56], [.400, .475, .560, .655, .725, .760]) + N1 * .075 + N2 * .03 + .10 * np.maximum(np.abs(p[:, 0]) - .03, 0); cs = np.clip(b('collo1', 'collo2') + b('torace') * gradino(.20, .30, p[:, 2]) + te, 0, 1) * gradino(.030, -.030, li_c); col = mescola(col, C['bianco'], cs * .96)
     zam = d2('avambraccio', 'mano', 'ditaA', 'tibia', 'piede', 'ditaP'); sale = .5 * gradino(.0, .9, n[:, 2]); col = mescola(col, C['rosso'] * .86, np.clip(zam * 1.2, 0, 1) * .7); fi = RUM.nuvole(p * [150, 45, 150], 2)[:, None]; calza = C['nero'] * (.80 + .75 * fi) + C['scuro'] * (.16 * gradino(.55, .85, fi)); col = mescola(col, calza, np.clip(zam * 1.3, 0, 1) * gradino(.30, .17, p[:, 1] - .13 * sale + N1 * .07 + N2 * .03) * .97)
-    so = coda * gradino(-.2, .6, n[:, 1] + .3 * n[:, 2]); col = mescola(col, C['scuro'] * .9, so * .55); col = mescola(col, C['giallo'], coda * gradino(.1, -.6, n[:, 1]) * .55); col = mescola(col, C['nero'], coda * gradino(.44, .74, RUM.nuvole(p * [46, 16, 16], 2)) * .55 * gradino(-.46, -.56, p[:, 2])); col = mescola(col, C['nero'], np.exp(-(((p[:, 2] + .575) / .030) ** 2)) * coda * gradino(.45, .9, n[:, 1]) * .6)
+    so = coda * gradino(-.2, .6, n[:, 1] + .3 * n[:, 2]); col = mescola(col, C['scuro'] * .9, so * .55); col = mescola(col, C['giallo'], coda * gradino(.1, -.6, n[:, 1]) * .55); col = mescola(col, C['nero'], coda * gradino(.44, .74, RUM.nuvole(p * [46, 16, 16], 2)) * .34 * gradino(-.46, -.56, p[:, 2])); col = mescola(col, C['nero'], np.exp(-(((p[:, 2] + .575) / .030) ** 2)) * coda * gradino(.45, .9, n[:, 1]) * .6)
     col = mescola(col, C['bianco'], coda * gradino(-.915, -.960, p[:, 2] + N1 * .10 + N2 * .03) * .97)
     # testa: rosso sopra, labbro guance e gola bianchi, riga scura dall'occhio al naso
     f = mescola(tinta(C['rosso'] * 1.02), C['scuro'], gradino(.014, .038, h[:, 1] + N2 * .02) * .45); f = mescola(f, C['giallo'], gradino(.018, .034, ax) * gradino(.050, .020, h[:, 2]) * .30); li = h[:, 1] + .012 - .055 * np.maximum(h[:, 2] - .07, 0) + .20 * np.clip(.030 - h[:, 2], 0, .14) + N2 * .010 + N1 * .012; f = mescola(f, C['bianco'], gradino(.004, -.007, li) * .97)

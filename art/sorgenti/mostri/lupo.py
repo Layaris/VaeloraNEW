@@ -117,7 +117,8 @@ def solo_sinistra(F, H, D):
     for t, x, r, k in ((.735, .0285, .0070, .7), (.665, .0245, .0062, 1.0), (.610, .0295, .0058, .6), (.575, .0350, .0050, 1.2), (.40, .0405, .0052, .55), (.36, .0425, .0040, 1.)): c = A + (B - A) * t + e * x; F.uovo(T_or, H(tuple(c)), (r * K, r * K * k, .035 * K), .0012, -1, D(np.stack([e, unita(B - A), OR_N])))
 ANDATURE = dict(); COLPI = dict(attacca1=.53, attacca2=.80)
 LENTE = 2.1
-PELO = dict(sottile=.0026, lungo=.034, largo=.19, rilievo=1., radice=-.0005, sfumo=.13, orecchie_unite=True); MORTE = dict(bocca=.035, fuori=0., lingua=(0, 0, 0, 0))
+CHIARO_LONTANO = 1.05
+PELO = dict(sottile=.0026, lungo=.034, largo=.19, rilievo=1., radice=-.0005, sfumo=.13, orecchie_unite=True, libera_orecchie=True); MORTE = dict(bocca=.035, fuori=0., lingua=(0, 0, 0, 0))
 LARGO = .22
 
 def denti(T):

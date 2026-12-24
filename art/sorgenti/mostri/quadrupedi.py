@@ -183,8 +183,7 @@ def pezzi_comuni(m, H, D, cam):
     if 'palpebra' in T:   # palpebra di sopra: una scaglia che gira attorno all'occhio; a riposo taglia l'iride e indurisce lo sguardo
         l, su, g = assi_occhio(T); r0 = T['r_occhio'] * T['scala']; nu, nv = 9, 3; P = []; tilt = T.get('cipiglio', .22)
         for j, (ps, rr) in enumerate(((T['palpebra'], 1.040), (T['palpebra'] + .10, 1.075), (.85, 1.085), (1.75, 1.06)) + (((T['palpebra_su'], .90),) if 'palpebra_su' in T else ())):   # palpebra_su: fin dove arriva dietro l'arcata, cosi' chiusa non mostra il bordo di sopra
-           
-            for i in range(nu): fi = (i / (nu - 1) * 2 - 1) * 1.42; ps_ = ps + (tilt * np.sin(fi) if j < 2 else 0); v = np.cos(fi) * (np.cos(ps_) * g + np.sin(ps_) * su) + np.sin(fi) * l * 1.18; P.append(v * r0 * rr)   # piu' larga che alta: chiusa copre anche gli angoli
+            for i in range(nu): fi = (i / (nu - 1) * 2 - 1) * 1.42; ps_ = ps + (tilt * np.sin(fi) if j < 2 else 0); v = np.cos(fi) * (np.cos(ps_) * g + np.sin(ps_) * su) + np.sin(fi) * l * 1.18; P.append(v * r0 * rr * (1 - (T.get('palpebra_coda', 0.) * gradino(0., .8, fi) if j > 1 else 0)))   # palpebra_coda: verso la tempia sta piu' bassa e resta sotto la pelle; piu' larga che alta: chiusa copre anche gli angoli
         P = D(np.array(P)) + c; F = np.array([z for j in range(len(P) // nu - 1) for i in range(nu - 1) for a in [j * nu + i] for z in ((a, a + 1, a + nu + 1), (a, a + nu + 1, a + nu))]); n_ = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if (n_ * (P[F].mean(1) - c)).sum() > 0 else F[:, ::-1]
         R.append((P, F, 'palpebra_s', 5)); R.append((P * sp, F[:, ::-1], 'palpebra_d', 5))
     for osso, q, r in getattr(m, 'gengive', lambda T: [])(T):   # cordone di gengiva da cui escono i denti
@@ -458,6 +457,23 @@ def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, Wf=None):
     F = np.concatenate(F); Y = np.concatenate(X); fn = np.cross(Y[F[:, 1]] - Y[F[:, 0]], Y[F[:, 2]] - Y[F[:, 0]]); g_ = (fn * np.concatenate(NN)[F[:, 0]]).sum(1) < 0; F[g_] = F[g_][:, ::-1]
     vv, F = np.unique(F, return_inverse=True); return {**{k_: np.concatenate(z)[vv] for k_, z in dict(P=X, N=NN, uv=U, C=C, W=WW).items()}, 'F': F.reshape(-1, 3)}
 
+def libera_orecchie(m, sk, pe, P, T, W, tipo, passi=12):
+    """Toglie i ciuffi che in una qualunque posa di una qualunque animazione passano da parte a parte un orecchio (PELO['libera_orecchie'])."""
+    import movimento as M; ie = [sk.ix['orecchio_s'], sk.ix['orecchio_d']]; te = T[(tipo == 0) & (W[T][:, :, ie].sum(2).min(1) > .6)]; F = pe['F']; X0 = pe['P']; c = P[te].reshape(-1, 3); u = np.unique(T[tipo != 2]); sk.suole(P[u], W[u])
+    gr = np.arange(len(X0));   # ogni ciuffo e' un'isola di vertici
+    for _ in range(4): g = np.minimum.reduce([gr[F[:, i]] for i in range(3)]); [np.minimum.at(gr, F[:, i], g) for i in range(3)]
+    vicini = ((X0[F] > c.min(0) - .12) & (X0[F] < c.max(0) + .12)).all(2).any(1); E = np.unique(np.sort(np.concatenate([F[vicini][:, [i, (i + 1) % 3]] for i in range(3)]), 1), axis=0); buca = np.zeros(len(E), bool)
+    for d, f, cic in M.animazioni(m).values():
+        for x in np.linspace(0, d, max(6, int(d * passi))):
+            sk.posa(dict(f(0. if cic and x == d else x))); Y = sk.pelle(P, W); X = sk.pelle(X0, pe['W']); A, B = X[E[:, 0]], X[E[:, 1]]
+            for lato in (1, -1):
+                t = Y[te[P[te][:, :, 0].mean(1) * lato > 0]]; z = np.where((np.minimum(A, B) < t.max((0, 1))).all(1) & (np.maximum(A, B) > t.min((0, 1))).all(1))[0]
+                if not len(z) or not len(t): continue
+                D = B[z] - A[z]; e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; h = np.cross(D[:, None], e2[None]); a = (e1[None] * h).sum(2); a = np.where(np.abs(a) < 1e-14, 1e-14, a); s = A[z][:, None] - t[:, 0][None]; q = np.cross(s, e1[None]); u_, v_, w_ = (s * h).sum(2) / a, (D[:, None] * q).sum(2) / a, (e2[None] * q).sum(2) / a
+                buca[z] |= ((u_ >= 0) & (v_ >= 0) & (u_ + v_ <= 1) & (w_ >= 0) & (w_ <= 1)).any(1)
+    via = np.isin(gr[F[:, 0]], np.unique(gr[E[buca, 0]])); print(f'  ciuffi tolti perche\' bucavano le orecchie: {len(np.unique(gr[E[buca, 0]]))}'); vv, F = np.unique(F[~via], return_inverse=True)
+    return {**{k: v[vv] for k, v in pe.items() if k != 'F'}, 'F': F.reshape(-1, 3)}
+
 # ---------------------------------------------------------------- scrittura del .glb
 def scrivi_glb(percorso, nome, sk, parti, texture, anim, extra):
     """parti: [(nome materiale, dict P N uv W F [C], materiale)]. Le ossa a riposo non hanno rotazione."""
@@ -520,6 +536,7 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
             w = np.zeros((len(q), W.shape[1])); w[np.arange(len(q)), [sk.ix[x] for x in osso] if isinstance(osso, list) else sk.ix[osso]] = 1; c = q.mean(0); PP.append(q); TT.append(f + o); WW.append(w); SC.append(c + (q - c) * {1: 5.0, 2: 2.0, 3: 1.3, 4: 1.6, 5: 1.8, 6: 1.2, 7: 1.8}[tp] + V(0, 5 + len(SC), 0)); o += len(q); tipo = np.concatenate([tipo, np.full(len(f), tp)]); parte = np.concatenate([parte, np.full(len(f), tp * 1000 + len(SC))])
             info = np.zeros(6); info[:3] = c if tp not in (1, 5) else np.array(HD[0](m.TESTA['occhio'])) * V(np.sign(c[0]), 1, 1); s = HD[1](np.array([unita(np.array(m.TESTA['sguardo'], float))]))[0]; info[3:] = s * V(np.sign(c[0]), 1, 1); cen = np.concatenate([cen, np.tile(info, (len(f), 1))])
         P, T, W, S = map(np.concatenate, (PP, TT, WW, SC)); uv = svolgi(S, T, zone_uv(m, P, T, W, sk, HD, parte), .004 if lato > 600 else .008); ca, no_, orm = cuoci_texture(m, F, cam, sk, HD, P, T, uv, W, tipo, cen, lato)
+        if nc < 4000 and hasattr(m, 'CHIARO_LONTANO'): ca = np.clip(ca * m.CHIARO_LONTANO + .5, 0, 255).astype(np.uint8)   # da lontano mancano le punte chiare del pelo: si compensa, cosi' il cambio di livello non si vede
         N = normali(P, T); pg = np.unique(T[tipo == 7]).reshape(-1, len(PIEGA)); N[pg] = unita(N[pg] + (cam.normale(P[pg.ravel()], .006).reshape(*pg.shape, 3) - N[pg]) * (.35 + .65 * np.abs(np.array(PIEGA))[None, :, None]))   # ai bordi la piega ha la luce della pelle: nessun taglio netto
         ch = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = T.reshape(-1)[i]
         Wf = W.copy(); Wf[:nb] = pesi_fianco(P[:nb], T[tipo == 0], W[:nb], sk); Wf = pesi_muso(m, P, Wf, sk, HD, np.arange(len(P)) < nb); Wf = pieghe_sulla_pelle(P, T[tipo == 0], Wf, np.unique(T[tipo == 7]), sk, m.TESTA['piega_segue']) if 'piega_segue' in m.TESTA and (tipo == 7).any() else Wf; geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=Wf[vi], F=inv.reshape(-1, 3)); mat = lambda nome: dict(name=nome, normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0))
@@ -529,7 +546,7 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
         if os.environ.get('GUARDA'): from PIL import Image; Image.fromarray(ca).save(os.environ['GUARDA'] + f'/tex{suf}.png'); Image.fromarray(no_).save(os.environ['GUARDA'] + f'/nor{suf}.png')
         tx = [('corpo_colore', ca), ('corpo_normal', no_), ('corpo_orm', orm)]
         if nf:
-            pe = ciuffi(m, P, T, W, tipo, sk, HD, cam, nf, Wf=Wf); tx.append(('pelo_colore', cif)); parti.append(('pelo', pe, dict(name='pelo', alphaMode='MASK', alphaCutoff=.30, pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), metallicFactor=0, roughnessFactor=.82))))
+            pe = ciuffi(m, P, T, W, tipo, sk, HD, cam, nf, Wf=Wf); pe = libera_orecchie(m, sk, pe, P, T, Wf, tipo) if m.PELO.get('libera_orecchie') else pe; tx.append(('pelo_colore', cif)); parti.append(('pelo', pe, dict(name='pelo', alphaMode='MASK', alphaCutoff=.30, pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), metallicFactor=0, roughnessFactor=.82))))
         an = anima(m, sk, P, T, Wf, tipo) if suf == '' else None; A = getattr(m, 'ANDATURE', {}); ntri = [len(x[1]['F']) for x in parti]
         extra = dict(**({'appoggi': sk.appoggi} if an else {}), livello=suf[2:] or '0', triangoli=sum(ntri), velocitaPasso=A.get('passo', 1.25), velocitaCorsa=A.get('corsa', 6.2), colpo=getattr(m, 'COLPI', dict(attacca1=.48, attacca2=.78)))
         SF = getattr(m, 'SCALA_FINALE', 1.)
