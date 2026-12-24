@@ -1,11 +1,11 @@
 // USARE gli oggetti: libri e gradi delle abilità, Pergamene (Incisione, Rinnovo, Ritorno), Incenso, tonici e infusi.
 // Le regole stanno in dati/regole.json (abilita) e dati/oggetti.json (pergamene, consumabili).
 import type { Oggetto, StatoAbilita } from '@vaelora/protocol';
-import { DATI, RARITA, slug, voceCatalogo } from '@vaelora/shared';
+import { DATI, incisioniDi, RARITA, RINNOVI_PROTETTI, slug, voceCatalogo } from '@vaelora/shared';
 import type { Comando, Entita, Mondo } from '../nucleo.ts';
 import { lavoro } from '../combattimento/lavoro.ts';
 import { type Borsa, conta, leva, origine } from './borsa.ts';
-import { tiraIncisioni } from './bottino.ts';
+import { incisioneMedia, tiraIncisioni } from './bottino.ts';
 import { type Esito, no, privato } from './privato.ts';
 
 const A = DATI.regole.abilita, G = A.gradi, P = A.pietraDelRicordo;
@@ -73,21 +73,28 @@ export function creaUso(m: Mondo) {
     const o = su === undefined ? null : b[origine(b, su)];
     return !o || !voceCatalogo(o.id).posto ? 'bersaglio' : o.bloccato ? 'bloccato' : o;
   };
+  const base = (tipo: string) => tipo.split(':')[0], ha = (l: readonly { tipo: string }[], tipo: string) => l.some((i) => base(i.tipo) === base(tipo));
   function incisione(e: Entita, su: number | undefined): Esito {
     const o = inciso(e.g!.stato.borsa, su), mio = privato(e); if (typeof o === 'string') return no(o);
-    const gia = o.incisioni ?? []; if (gia.length >= RARITA.get(o.rarita)!.incisioniMassime) return no('piena');
+    const gia = o.incisioni ?? []; if (gia.length >= RARITA.get(o.rarita)!.incisioniMassime || !Object.keys(incisioniDi(voceCatalogo(o.id).posto!)).some((t) => !ha(gia, t))) return no('piena');
     const [nuova] = m.caso.prova(RIUSCITA_INCISIONE) ? tiraIncisioni(o.id, o.rarita, o.livello, m.caso, 1, gia.map((i) => i.tipo)) : [];
     if (nuova) { o.incisioni = [...gia, nuova]; if (mio.rinnovo?.uid === o.uid) delete mio.rinnovo; }   // un Rinnovo in sospeso la cancellerebbe
     return { ok: true, dati: { uid: o.uid, riuscito: !!nuova, incisioni: o.incisioni ?? [] } };
   }
-  function rinnova(e: Entita, su: number | undefined, cere: readonly number[] = []): Esito {
+  function rinnova(e: Entita, su: number | undefined, cere: readonly number[] = [], scelta?: string): Esito {
     const b = e.g!.stato.borsa, o = inciso(b, su); if (typeof o === 'string') return no(o);
     const vecchie = o.incisioni ?? []; if (!vecchie.length) return no('senza_incisioni');
     if (!Array.isArray(cere) || cere.length >= CERE.length || cere.length >= vecchie.length || new Set(cere).size !== cere.length || cere.some((i) => !vecchie[i]) || conta(b, 'cera_del_sigillo') < CERE[cere.length]) return no('cere');
+    const ferme = cere.map((i) => vecchie[i]), fatti = o.rinnovi ?? 0, possibili = incisioniDi(voceCatalogo(o.id).posto!);
+    // il trentesimo Rinnovo (e i successivi, finché non si usa il diritto) può avere una riga scelta: docs/06.5
+    if (scelta !== undefined && (fatti < RINNOVI_PROTETTI - 1 || !Object.hasOwn(possibili, scelta) || ha(ferme, scelta))) return no('scelta');
     if (cere.length) leva(b, 'cera_del_sigillo', CERE[cere.length]);
-    const ferme = cere.map((i) => vecchie[i]), altre = tiraIncisioni(o.id, o.rarita, o.livello, m.caso, vecchie.length - ferme.length, ferme.map((i) => i.tipo));
-    const nuove = vecchie.map((v, i) => ({ ...(cere.includes(i) ? v : altre.shift()!) }));
-    privato(e).rinnovo = { uid: o.uid, nuove };
+    const altre = scelta === undefined ? [] : [incisioneMedia(scelta, possibili[scelta], o.rarita, o.livello)], mancano = () => vecchie.length - ferme.length - altre.length;
+    altre.push(...tiraIncisioni(o.id, o.rarita, o.livello, m.caso, mancano(), [...ferme, ...altre].map((i) => i.tipo)));
+    // con le Incisioni non ancora attive un pezzo può avere più righe di quante ne possano uscire: allora restano le sue, nessuna si perde
+    for (const v of vecchie) if (mancano() > 0 && !ha([...ferme, ...altre], v.tipo)) altre.push(v);
+    const nuove = vecchie.map((v, i) => ({ ...(cere.includes(i) ? v : altre.shift() ?? v) }));
+    privato(e).rinnovo = { uid: o.uid, nuove }; if (scelta === undefined) o.rinnovi = fatti + 1; else delete o.rinnovi;
     return { ok: true, dati: { uid: o.uid, vecchie: vecchie.map((i) => ({ ...i })), nuove: nuove.map((i) => ({ ...i })) } };
   }
   function scegliRinnovo(e: Entita, nuove: boolean): Esito {
@@ -126,7 +133,7 @@ export function creaUso(m: Mondo) {
     else switch (o.id) {
       case 'pietra_del_ricordo': r = ricordo(e, c.abilita); break;
       case 'pergamena_dell_incisione': r = incisione(e, c.su); break;
-      case 'pergamena_del_rinnovo': r = rinnova(e, c.su, c.cere); break;
+      case 'pergamena_del_rinnovo': r = rinnova(e, c.su, c.cere, c.scelta); break;
       case 'incenso_della_mente_lucida': r = mio.incenso ? no('gia_attivo') : { ok: true }; mio.incenso = true; break;
       case 'pergamena_del_ritorno': return ritorno(e);               // si consuma all'arrivo
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;

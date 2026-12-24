@@ -39,7 +39,7 @@ export type Comando =
    * Usa quello che sta nella casella. su: casella dell'oggetto a cui si applica (Pergamene dell'Incisione e del Rinnovo).
    * cere: posizioni delle righe da tenere ferme con la Cera del Sigillo durante il Rinnovo (massimo 2). abilita: solo per la Pietra del Ricordo.
    */
-  | { t: 'usa'; op: string; casella: number; su?: number; cere?: number[]; abilita?: string }
+  | { t: 'usa'; op: string; casella: number; su?: number; cere?: number[]; abilita?: string; /** solo Rinnovo, quando oggetto.rinnovi lo permette: l'Incisione da mettere in una riga */ scelta?: string }
   /** dopo un Rinnovo: tenere le Incisioni nuove (true) o le vecchie (false) */
   | { t: 'rinnovo'; op: string; nuove: boolean }
   /** risposta al dado su un oggetto raro del gruppo; id = quello dell'evento 'dado' */
@@ -133,6 +133,7 @@ export interface Oggetto {
   incisioni?: { tipo: string; valore: number }[];
   bloccato?: boolean;
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
+  /** Rinnovi fatti dall'ultima riga scelta (docs/06.5: ogni 30 una si sceglie) */ rinnovi?: number;
 }
 
 export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number; /** dal grado B: quale delle due varianti di classi.json è scelta */ variante?: 0 | 1; /** varianti con due cariche: quante ce ne sono adesso */ cariche?: number }

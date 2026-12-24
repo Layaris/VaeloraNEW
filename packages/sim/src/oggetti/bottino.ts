@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
-import type { Oggetto, PostoEquip, Rarita } from '@vaelora/protocol';
-import { CATALOGO, DATI, MOSTRI, PIETRE, pozioneDi, RARITA, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import type { Oggetto, Rarita } from '@vaelora/protocol';
+import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -25,24 +25,27 @@ export const libriPer = (chi: readonly Entita[], ids: readonly string[] = libri)
 const frammenti = [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_1')).map((v) => v.id);
 
 // --- Incisioni alla caduta
-const NOME_SLOT: Partial<Record<PostoEquip, string>> = { mano2: 'mano secondaria' };
-export const incisioniDi = (posto: PostoEquip) => (I.perSlot as Record<string, Record<string, number>>)[NOME_SLOT[posto] ?? posto];
 function quanteIncisioni(r: Rarita, caso: Caso): number {
   const t = RARITA.get(r)!.incisioniAllaCaduta;                     // "35% ne ha 1", "1-2", "2-3", "4, una delle quali unica"
   let m = /^(\d+)% ne ha (\d+)/.exec(t); if (m) return caso.prova(+m[1] / 100) ? +m[2] : 0;
   m = /^(\d+)-(\d+)/.exec(t); if (m) return caso.intero(+m[1], +m[2]);
   return parseInt(t, 10) || 0;
 }
+/** parte del massimo che può uscire (incisioni.json, _nota) */
+const quota = (r: Rarita): [number, number] => (r === 'raro' || r === 'leggendario' ? [0.45, 1] : [0, 0.6]);
+const valoreDi = (tipo: string, tetto: number, livello: number, parte: number) => { const passo = tipo.endsWith('%') ? 10 : 1; return Math.max(1, Math.round(tetto * (0.25 + 0.75 * livello / 99) * parte * passo)) / passo; };
+/** un'Incisione scelta, a valore medio (docs/06.5, protezione del Rinnovo) */
+export const incisioneMedia = (tipo: string, tetto: number, rarita: Rarita, livello: number) => { const [min, max] = quota(rarita); return { tipo, valore: valoreDi(tipo, tetto, livello, (min + max) / 2) }; };
 /** Mai due uguali sullo stesso pezzo. Famiglia ed elemento si scelgono qui: "forte contro una famiglia %:bestie". */
 export function tiraIncisioni(id: string, rarita: Rarita, livello: number, caso: Caso, quante = quanteIncisioni(rarita, caso), evita: readonly string[] = []): { tipo: string; valore: number }[] {
   const v = voceCatalogo(id); if (!v.posto) return [];
-  const [min, max] = rarita === 'raro' || rarita === 'leggendario' ? [0.45, 1] : [0, 0.6];   // incisioni.json, _nota
+  const [min, max] = quota(rarita);
   const tutte = Object.entries(incisioniDi(v.posto)).filter(([t]) => !evita.some((x) => x.split(':')[0] === t)), fuori: { tipo: string; valore: number }[] = [];
   for (let n = quante; n > 0 && tutte.length; n--) {
     const [tipo, tetto] = tutte.splice(caso.intero(0, tutte.length - 1), 1)[0];
-    const passo = tipo.endsWith('%') ? 10 : 1, valore = tetto * (0.25 + 0.75 * livello / 99) * caso.tra(min, max);
+    const valore = valoreDi(tipo, tetto, livello, caso.tra(min, max));
     const di = tipo.includes('famiglia') ? ':' + caso.scegli(I.famiglie) : tipo.includes('elemento') ? ':' + caso.scegli(I.elementi) : '';
-    fuori.push({ tipo: tipo + di, valore: Math.max(1, Math.round(valore * passo)) / passo });
+    fuori.push({ tipo: tipo + di, valore });
   }
   return fuori;
 }

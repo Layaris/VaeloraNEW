@@ -76,6 +76,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       const mio = personale(caduto), gruppo = !mio && di.length > 1 ? di.map((e) => e.id) : undefined;
       posa(caduto.x, caduto.z, c.map((k) => ({ oggetto: k.oggetto, di: [k.di.id], ...(gruppo && { gruppo, dado: k.dado }) })), mio ? SPARISCE_RARO : RISERVA);
     },
+    rientra: (e) => dado.rientra(e),
     passo() {
       if (!aTerra.size || m.passo % OGNI) return;
       dado.passo();

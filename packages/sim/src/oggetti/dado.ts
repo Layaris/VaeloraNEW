@@ -26,11 +26,14 @@ export function creaDado(m: Mondo, assegna: (b: Entita, chi: Entita | null) => v
     m.manda({ t: 'dado_esito', id, oggetto: { ...d.b.b!.oggetto! }, tiri, vince }, { a: tiri.map((t) => t.chi) });
     assegna(d.b, vince === null ? null : m.giocatori.get(vince)!);
   }
+  const chiedi = (e: Entita, b: Entita, finoA: number) => { const o = b.b!.oggetto!; m.manda({ t: 'dado', id: b.id, oggetto: { ...o }, finoA, serve: puoServire(e, o) }, { solo: e.id }); };
   return {
     apri(b: Entita, di: IdEntita[]) {
-      const fine = m.ora + SECONDI, o = b.b!.oggetto!; aperti.set(b.id, { b, di, scelte: new Map(), fine });
-      for (const e of presenti(di)) m.manda({ t: 'dado', id: b.id, oggetto: { ...o }, finoA: fine, serve: puoServire(e, o) }, { solo: e.id });
+      const fine = m.ora + SECONDI; aperti.set(b.id, { b, di, scelte: new Map(), fine });
+      for (const e of presenti(di)) chiedi(e, b, fine);
     },
+    /** chi ha ricaricato la pagina rivede i dadi a cui non ha ancora risposto */
+    rientra(e: Entita) { for (const d of aperti.values()) if (d.di.includes(e.id) && !d.scelte.has(e.id) && m.entita.get(d.b.id) === d.b) chiedi(e, d.b, d.fine); },
     scegli(e: Entita, id: IdEntita, scelta: SceltaDado): Esito {
       const d = aperti.get(id); if (!d || !d.di.includes(e.id) || d.scelte.has(e.id)) return no('chiuso');
       if (!SCELTE.includes(scelta) || (scelta === 'serve' && !puoServire(e, d.b.b!.oggetto!))) return no('non_serve');

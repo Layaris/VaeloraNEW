@@ -225,3 +225,18 @@ export function listino(negozio: string, livello?: number): { voce: string; prez
   return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
     .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.prezzo }));
 }
+
+// ---- Incisioni
+const NOME_SLOT: Partial<Record<PostoEquip, string>> = { mano2: 'mano secondaria' };
+/** Incisioni dei dati che non hanno ancora effetto: non escono finché non funzionano, perché un oggetto non prometta una cosa che non fa.
+ *  È l'unico punto da toccare per riaccenderle. Chi le ha già le tiene. Che cosa manca: */
+const NON_ANCORA = new Map([
+  ['forte contro una famiglia %', 'dati/mostri.json non dice a quale famiglia appartiene ogni mostro'],
+  ['resistenza a un elemento %', 'i colpi non dicono di che elemento sono'],
+  ['tasche in più', 'la borsa ha 180 caselle fisse, anche nella finestra: caselle in più vanno e vengono con la cintura, e quello che c\'è dentro non deve perdersi'],
+]);
+const POSSIBILI = new Map(Object.entries(DATI.incisioni.perSlot as Record<string, Record<string, number>>).map(([posto, l]) => [posto, Object.fromEntries(Object.entries(l).filter(([tipo]) => !NON_ANCORA.has(tipo)))]));
+/** Le Incisioni che possono uscire su un pezzo, con il valore massimo al livello 99. */
+export const incisioniDi = (posto: PostoEquip): Record<string, number> => POSSIBILI.get(NOME_SLOT[posto] ?? posto)!;
+/** docs/06.5: ogni tanti Rinnovi sullo stesso oggetto una riga la sceglie chi rinnova, a valore medio. */
+export const RINNOVI_PROTETTI = 30;

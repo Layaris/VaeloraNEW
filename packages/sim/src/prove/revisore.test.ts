@@ -1,13 +1,13 @@
 // Difetti trovati dalla revisione del 24/12/2026: una prova per ciascuno, perché non tornino.
 import { describe, expect, it } from 'vitest';
 import type { Evento, Oggetto } from '@vaelora/protocol';
-import { creaCaso, DATI, voceCatalogo } from '@vaelora/shared';
+import { CATALOGO, creaCaso, DATI, incisioniDi, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
 import { creaGuardiano } from '../codifica/salvare.ts';
 import { banco, eroe, fantoccio } from '../combattimento/banco.ts';
 import { ABILITA } from '../combattimento/interprete.ts';
 import { lavoro } from '../combattimento/lavoro.ts';
 import type { Entita } from '../nucleo.ts';
-import { cadute } from '../oggetti/bottino.ts';
+import { cadute, tiraIncisioni } from '../oggetti/bottino.ts';
 
 type B = ReturnType<typeof banco>;
 const gr = (b: B, e: Entita, azione: string, altro: object = {}) => b.sim.comando(e.id, { t: 'gruppo', azione, ...altro } as never);
@@ -85,4 +85,58 @@ it('ripetere la stessa variante non ridà le cariche; cambiarla non toglie la ri
 it("cambiando Via passano anche i tentativi falliti con la Pietra del Ricordo: la protezione non si perde", () => {
   const b = banco(), e = eroe(b, { classe: 'guerriero', via: 'via_lama', livello: 20, abilita: 10 }), mie = () => e.g!.stato.abilita.filter((a) => ABILITA.get(a.id)!.via).map((a) => a.id), prima = mie()[0];
   e.g!.oggetti.ricordi = { [prima]: 2 }; b.sim.comando(e.id, { t: 'via', id: 'via_scudo', op: 'cambio' }); expect(e.g!.stato.via).toBe('via_scudo'); expect(e.g!.oggetti.ricordi).toEqual({ [mie()[0]]: 2 });
+});
+
+describe('Incisioni', () => {
+  const SPENTE = ['forte contro una famiglia %', 'resistenza a un elemento %', 'tasche in più'], base = (t: string) => t.split(':')[0];
+  it('quelle che non funzionano ancora non escono da nessuna parte', () => {
+    const caso = creaCaso(9); for (const v of CATALOGO.values()) if (v.posto) for (let i = 0; i < 40; i++) for (const x of tiraIncisioni(v.id, 'leggendario', v.livello, caso, 5)) expect(SPENTE).not.toContain(base(x.tipo));
+  });
+  function banchetto(id: string, incisioni: { tipo: string; valore: number }[], altro: object = {}) {
+    const b = banco(), e = eroe(b, { livello: 30 }), O = b.sim.mondo.s.oggetti, st = e.g!.stato; let n = 0;
+    const o = O.crea(id, { rarita: 'leggendario', incisioni }); Object.assign(o, altro); O.dai(e, o); O.dai(e, O.crea('pergamena_del_rinnovo', { quanti: 200 })); O.dai(e, O.crea('pergamena_dell_incisione', { quanti: 50 }));
+    const dove = (x: string) => st.borsa.findIndex((q) => q?.id === x); b.sim.ritira(e.id);
+    const manda = (c: object) => { b.sim.comando(e.id, { ...c, op: `r-${++n}` } as never); return b.sim.ritira(e.id).filter((x) => x.t === 'esito').at(-1) as Extract<Evento, { t: 'esito' }> & { dati: any }; };
+    return { b, e, st, mio: () => st.borsa[dove(id)]!, usa: (x: string, piu: object = {}) => manda({ t: 'usa', casella: dove(x), su: dove(id), ...piu }), rinnovo: (nuove: boolean) => manda({ t: 'rinnovo', nuove }) };
+  }
+  it('chi le ha già non perde niente: il Rinnovo ridà lo stesso numero di righe, tutte intere e diverse', () => {
+    const vecchie = [{ tipo: 'tasche in più', valore: 2 }, { tipo: 'vita', valore: 50 }, { tipo: 'difesa %', valore: 2 }, { tipo: 'resistenza a un elemento %:gelo', valore: 3 }, { tipo: 'effetto pozioni %', valore: 2 }], p = banchetto('cintura_20', vecchie);
+    for (let i = 0; i < 20; i++) { const r = p.usa('pergamena_del_rinnovo'); expect(r.ok).toBe(true); const nuove = r.dati.nuove as { tipo: string; valore: number }[]; expect(nuove).toHaveLength(5); for (const x of nuove) expect(x.valore).toBeGreaterThan(0); expect(new Set(nuove.map((x) => base(x.tipo))).size).toBe(5); }
+    p.rinnovo(false); expect(p.mio().incisioni).toEqual(vecchie);
+  });
+  it('se non c’è più niente da aggiungere la Pergamena dell’Incisione non si consuma', () => {
+    const p = banchetto('cintura_20', Object.keys(incisioniDi('cintura')).map((tipo) => ({ tipo, valore: 1 }))), quante = () => p.st.borsa.find((x) => x?.id === 'pergamena_dell_incisione')!.quanti, prima = quante();
+    expect(p.usa('pergamena_dell_incisione')).toMatchObject({ ok: false, motivo: 'piena' }); expect(quante()).toBe(prima);
+  });
+  it('ogni 30 Rinnovi sullo stesso oggetto una riga si sceglie, a valore medio (docs/06.5)', () => {
+    const p = banchetto('spada_20', [{ tipo: 'critico %', valore: 1 }, { tipo: 'perforazione %', valore: 1 }]), scelta = 'furto vita %', con = () => p.usa('pergamena_del_rinnovo', { scelta });
+    expect(con()).toMatchObject({ ok: false, motivo: 'scelta' }); for (let i = 1; i < RINNOVI_PROTETTI; i++) { expect(p.usa('pergamena_del_rinnovo').ok).toBe(true); if (i % 7 === 0) p.rinnovo(i % 2 === 0); }
+    const copia = JSON.parse(JSON.stringify(p.b.sim.salva(p.e.id))); expect(JSON.stringify(copia)).toContain(`"rinnovi":${RINNOVI_PROTETTI - 1}`);
+    expect(p.usa('pergamena_del_rinnovo', { scelta: 'tasche in più' })).toMatchObject({ ok: false, motivo: 'scelta' });
+    const r = con(); expect(r.ok).toBe(true); const x = r.dati.nuove.filter((q: { tipo: string }) => q.tipo === scelta); expect(x).toHaveLength(1); expect(r.dati.nuove).toHaveLength(2);
+    expect(x[0].valore).toBeCloseTo(incisioniDi('arma')[scelta] * (0.25 + 0.75 * p.mio().livello / 99) * (0.45 + 1) / 2, 1);
+    p.rinnovo(true); expect(p.mio().incisioni!.some((q) => q.tipo === scelta)).toBe(true); expect(con()).toMatchObject({ ok: false, motivo: 'scelta' });
+  });
+});
+
+it('dalla zona sicura non si colpiscono i mostri fuori; fuori sì', () => {
+  const b = banco({ sicure: [{ x: 0, z: 0, raggio: 10 }] }), e = eroe(b, { classe: 'ninja', livello: 20, x: 0, z: 9 }), f = fantoccio(b, 0, 11, { vita: 1e6, livello: 20 }), C = b.sim.mondo.s.combattimento;
+  expect(C.infliggi(e, f, { coeff: 1, tipo: 'normale' })).toBe(0); for (let n = 1; n < 10; n++) { b.sim.comando(e.id, { t: 'attacca', n, dir: 0, bersaglio: f.id }); b.passi(0.5); } expect(f.vita).toBe(1e6);
+  e.z = 10.5; for (let n = 10; n < 20; n++) { b.sim.comando(e.id, { t: 'attacca', n, dir: 0, bersaglio: f.id }); b.passi(0.5); } expect(f.vita).toBeLessThan(1e6);
+});
+
+it('Velo della Notte: finché dura, ai nemici non arriva niente di chi è velato; ai suoi sì', () => {
+  const b = banco(), n = eroe(b, { classe: 'ninja', via: 'via_pugnale', livello: 30, abilita: 10, x: 0, z: 0, nome: 'Ombra' }), nemico = eroe(b, { regno: 'umbrar', livello: 30, x: 0, z: 8, nome: 'Rivale' }), amico = eroe(b, { livello: 30, x: 0, z: -8, nome: 'Amico' }), chi = [nemico, amico, n];
+  const leggi = () => chi.map((g) => b.sim.ritira(g.id)), parla = (l: Evento[]) => l.filter((x) => JSON.stringify(x).includes(`"chi":${n.id},`) || JSON.stringify(x).includes(`"su":${n.id},`) || JSON.stringify(x).includes(`"da":${n.id},`) || (x.t === 'foto' && x.righe.some((r) => r.id === n.id)) || (x.t === 'appare' && x.e.id === n.id));
+  b.passi(0.5); leggi(); b.sim.comando(n.id, { t: 'abilita', n: 1, id: 'velo_notte', dir: 0 }); for (let i = 0; i < 40 && !b.sim.mondo.s.combattimento.ha(n, 'velo'); i++) b.passi(0.05);
+  expect(b.sim.mondo.s.combattimento.ha(n, 'velo')).toBe(true); b.passi(0.15); const [subito, , io0] = leggi(); expect(subito.some((x) => x.t === 'sparisce' && x.id === n.id)).toBe(true); expect(io0.some((x) => x.t === 'sparisce' && x.id === n.id)).toBe(false);
+  b.sim.comando(n.id, { t: 'muovi', n: 2, dx: 1, dz: 0, x: n.x, z: n.z }); b.sim.comando(n.id, { t: 'attacca', n: 3, dir: 0 }); b.passi(1); const [a, c, io] = leggi(); expect(parla(a)).toEqual([]); expect(parla(c).length).toBeGreaterThan(0); expect(parla(io).length).toBeGreaterThan(0);
+  b.passi(3); const [poi] = leggi(); expect(poi.some((x) => x.t === 'appare' && x.e.id === n.id)).toBe(true);
+});
+
+it('dado aperto: chi rientra lo riceve di nuovo se non ha ancora risposto, una volta sola', () => {
+  const b = banco(), l = squadra(b, 2, 20), m = b.sim.mondo; for (let i = 0; i < 60; i++) m.s.oggetti.bottinoDi({ ...pietraDi(20), x: 0, z: 50 } as Entita, l);
+  const dadi = (g: Entita) => b.sim.ritira(g.id).filter((x) => x.t === 'dado') as Extract<Evento, { t: 'dado' }>[], prima = [dadi(l[0]), dadi(l[1])]; expect(prima[0].length).toBeGreaterThan(1);
+  const [primo, ...altri] = prima[0]; b.sim.comando(l[0].id, { t: 'dado', id: primo.id, scelta: 'passo' }); b.sim.ritira(l[0].id); b.sim.rientra(l[0].id); expect(dadi(l[0])).toEqual(altri); expect(dadi(l[1])).toEqual([]);
+  b.passi(21); b.sim.ritira(l[0].id); b.sim.rientra(l[0].id); expect(dadi(l[0])).toEqual([]);
 });

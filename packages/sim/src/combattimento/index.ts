@@ -42,7 +42,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (a === b || a.morto || b.morto) return false;
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
     if (ga && gb) return a.regno !== b.regno && Math.min(a.livello, b.livello) >= PVP.livelloMinimo && !sicuro(a) && !sicuro(b);
-    if (ga) return b.tipo === 'mostro' || b.tipo === 'pietra';
+    if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
 

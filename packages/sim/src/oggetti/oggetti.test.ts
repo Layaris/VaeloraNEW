@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, listino, MOSTRI, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
-import { incisioniDi, tiraIncisioni } from './bottino.ts';
+import { tiraIncisioni } from './bottino.ts';
 
 const MAPPA: MappaSim = { id: 'prova', lato: 512, altezza: () => 0, ostacoli: [], sicure: [], branchi: [], pietre: [], nascita: { x: 0, z: 0, dir: 0 },
   png: ['fabbro', 'mercante_generale', 'mercante_stoffe', 'maestro_armi', 'custode'].map((id, i) => ({ id, x: i, z: 0, dir: 0 })) };

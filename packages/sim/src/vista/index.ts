@@ -17,7 +17,7 @@ export const MASSIME_VISTE = 120;
 const VANTAGGIO = 4;
 
 /** Quello che serve di un'entità in questo passo: si calcola una volta sola e vale per tutti quelli che la guardano. */
-interface Voce { e: Entita; riga: RigaFoto; ver: string }
+interface Voce { e: Entita; riga: RigaFoto; ver: string; velata: boolean }
 /** Quello che un giocatore sa già di un'entità. */
 interface Vista { riga: RigaFoto; ver: string; passo: number }
 interface Occhi { io: Entita; coda: Evento[]; viste: Map<IdEntita, Vista>; /** al tetto: gli eventi di chi non si vede non partono */ piena: boolean }
@@ -30,10 +30,14 @@ export function creaVista(m: Mondo, raggio: number, celle: Celle) {
   const riga = (e: Entita): RigaFoto => ({ id: e.id, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), azione: e.azione, vita: giro(Math.max(0, e.vita) / e.vitaMax, 1000) });
   const uguali = (a: RigaFoto, b: RigaFoto) => a === b || (a.x === b.x && a.z === b.z && a.dir === b.dir && a.azione === b.azione && a.vita === b.vita);
 
+  /** Velo della Notte: finché dura, chi è di un altro regno non riceve niente di lui (docs/21.4: un client modificato non può vedere quello che non riceve) */
+  const velata = (e: Entita) => e.tipo === 'giocatore' && e.effetti.some((f) => f.id === 'velo');
+  const amici = (a: Entita, b: Entita) => a === b || a.regno === b.regno || m.s.gruppo.stesso(a, b);
+
   // ---- memoria di un passo solo
   const voci = new Map<IdEntita, Voce>(), perCella = new Map<number, Voce[]>();
   const dimentica = () => { voci.clear(); perCella.clear(); };
-  const voce = (e: Entita) => { let v = voci.get(e.id); if (!v) voci.set(e.id, (v = { e, riga: riga(e), ver: versione(e) })); return v; };
+  const voce = (e: Entita) => { let v = voci.get(e.id); if (!v) voci.set(e.id, (v = { e, riga: riga(e), ver: versione(e), velata: velata(e) })); return v; };
   /** in ordine di id; chi sta nella stessa cella guarda lo stesso elenco */
   function dintorni(g: Entita) { const k = celle.di(g.x, g.z); let l = perCella.get(k); if (!l) perCella.set(k, (l = celle.intorno(g.x, g.z, raggio + 8).sort((a, b) => a.id - b.id).map(voce))); return l; }
 
@@ -44,9 +48,10 @@ export function creaVista(m: Mondo, raggio: number, celle: Celle) {
     if ('solo' in a) { occhi.get(a.solo)?.coda.push(ev); return; }
     if ('a' in a) { for (const id of a.a) occhi.get(id)?.coda.push(ev); return; }
     const r = 'tipo' in a.vicino ? raggio : a.vicino.raggio ?? raggio, r2 = r * r;   // si può passare un'entità: il suo raggio è quello del corpo, non della vista
-    const di = soggetti(ev), { x, z } = a.vicino;
+    const di = soggetti(ev), { x, z } = a.vicino, velati = di?.map((s) => m.giocatori.get(s)).filter((e): e is Entita => !!e && velata(e));
     for (const o of occhi.values()) {
       const dx = o.io.x - x, dz = o.io.z - z; if (dx * dx + dz * dz > r2) continue;
+      if (velati?.some((v) => !amici(v, o.io)) && !(ev.t === 'colpo' && ev.a === o.io.id)) continue;   // chi è colpito sente il colpo, senza sapere da dove
       if (di && o.piena && !di.some((s) => s === o.io.id || o.viste.has(s))) continue;
       o.coda.push(ev);
     }
@@ -70,6 +75,7 @@ export function creaVista(m: Mondo, raggio: number, celle: Celle) {
     for (const v of dintorni(g)) {
       const e = v.e, dx = e.x - g.x, dz = e.z - g.z, d2 = dx * dx + dz * dz; if (d2 > fuori2) continue;
       if (e.visibileA && !e.visibileA.includes(g.id)) continue;                     // non è per lui: sparisce da sola se il campo cambia
+      if (v.velata && !amici(e, g)) continue;
       const gia = mie.get(e.id);
       if (d2 > dentro2 && e.tipo !== 'pietra' && !gia) continue;                    // esce a raggio + 8: niente tremolii
       presenti.push(v); lontane.push(d2); note.push(gia);
