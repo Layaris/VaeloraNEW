@@ -14,7 +14,7 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Ricerche del Saggio | un oggetto per consegna, tre al giorno, bonus per sempre; seconda pagina nella finestra del Saggio (la persona manca sulla mappa) | `npx vitest run packages/sim/src/ricerche`, `node apps/client/prove-b/ricerche.prova.mjs` |
 | Tempesta di Pietre | sabato e domenica alle 17 italiane, una Pietra ogni 20 secondi per 30 minuti. Se nessuno le rompe, nella Valle ne stanno circa 30 e poi si aspetta | `npx vitest run packages/sim/src/pietre` |
 | Zone in fermento | due per mappa, cambiano ogni due ore. **Spente**: manca a che cosa va il 15% | `npx vitest run packages/sim/src/mondo` |
-| Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (35 su 35 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
+| Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (38 su 38 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
 | Accesso e conto | solo in locale: e-mail finta con codice, ospite 30 giorni, codice di recupero, dispositivi, nomi unici, limiti per indirizzo, registro dei movimenti, magazzino del conto, segnala e "non leggere più", pulsante dei canali con quanti ci giocano | `npm run prova:accesso -w @vaelora/server`, `node apps/client/prove-b/accesso.prova.mjs` (52 su 52, computer e telefono finto) |
 | Folla | nessun limite di giocatori per canale; chi colpisce o è colpito si vede sempre. Mille che si combattono in 12 m: 35-39 ms di media sui 50 di ogni passo, con picchi di mezzo secondo più alti (docs/21.16) | `packages/sim/src/prove/folla.test.ts`, `veloce.test.ts`, `tools/b/folla.mjs`, `tools/b/impronta-folla.mjs`, `tools/b/giocatori-finti.mjs` |
@@ -33,7 +33,7 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Bancarella | si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
 | Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
-| Unione con la parte A | il ramo base di oggi (975225a) è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 618 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
+| Unione con la parte A | il ramo base della sera del 24/12 è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 929 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
 
 ## Grafica: voti del revisore
 Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 UTC: "si manda a 85 ogni cosa va e poi ti dico"); poi decide lui se correggere ancora.
@@ -67,7 +67,8 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Prove sul gioco unito, 24/12
 - La mappa nuova ha spostato gli abitanti: le prove ora leggono i posti dalla mappa e girano attorno alle case (`tools/b/strade.mjs`). Il giocatore finto della simulazione restava fermo contro una casa: ora la aggira.
-- La partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
+- Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
+- Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
 
 ## Non fatto
