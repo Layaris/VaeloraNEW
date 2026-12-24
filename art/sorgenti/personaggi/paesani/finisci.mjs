@@ -10,9 +10,9 @@ const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize
 /** Triangoli voluti per livello e gruppo: v volti e mani, vm capelli, a abiti, am stoffe a due facce. */
 const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 850, vm: 400, a: 950, am: 700 }, { v: 300, vm: 170, a: 520, am: 380 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
 /** Toglie triangoli guardando anche le normali: la luce sulla pelle resta liscia. */
-function riduci(q, I, indici, err, fermi, mano) {
+function riduci(q, I, indici, err, fermi, mano, luce = 0.6) {
   const lock = new Uint8Array(q.n); for (const i of new Set(I)) { const x = q.pos[i * 3], y = q.pos[i * 3 + 1], z = q.pos[i * 3 + 2]; if (fermi.some((f) => Math.hypot(x - f[0], y - f[1], z - f[2]) < f[3])) lock[i] = 1; if (mano && q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i && Math.hypot(x - mano.p[0], y - mano.p[1], z - mano.p[2]) > 0.17) lock[i] = 1; }
-  return MeshoptSimplifier.simplifyWithAttributes(I, q.pos, 3, q.nor, 3, [0.6, 0.6, 0.6], lock, Math.floor(indici / 3) * 3, err, [])[0];
+  return MeshoptSimplifier.simplifyWithAttributes(I, q.pos, 3, q.nor, 3, [luce, luce, luce], lock, Math.floor(indici / 3) * 3, err, [])[0];
 }
 /** I pezzi staccati di un gruppo (stivale, cintura, falda...): da lontano ognuno tiene la sua parte di triangoli, così nessuno sparisce. */
 function pezzi(q, I) {
@@ -24,7 +24,7 @@ function pezzi(q, I) {
 function riduciPezzi(q, I, indici, err, mano) {
   const P = pezzi(q, I), out = [], n = (p) => p.I.length; let resto = indici, aperti = P.filter((p) => { p.fisso = mano && p.I.every((i) => q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i); return !p.fisso; });
   for (let giro = 0; giro < 8; giro++) { const s = aperti.reduce((a, p) => a + p.area ** 0.7, 0), pieni = aperti.filter((p) => n(p) <= resto * p.area ** 0.7 / s); if (!pieni.length) { aperti.forEach((p) => (p.t = resto * p.area ** 0.7 / s)); break; } pieni.forEach((p) => { p.t = n(p); resto -= n(p); }); aperti = aperti.filter((p) => !pieni.includes(p)); if (!aperti.length) break; }
-  for (const p of P) { const t = p.fisso ? Math.max(180, n(p) * 0.35) : Math.max(36, p.t ?? 0); out.push(...(n(p) > t ? riduci(q, Uint32Array.from(p.I), t, p.fisso ? 0.02 : err, [], null) : p.I)); }
+  for (const p of P) { const t = p.fisso ? Math.max(180, n(p) * 0.35) : Math.max(36, p.t ?? 0); out.push(...(n(p) > t ? riduci(q, Uint32Array.from(p.I), t, p.fisso ? 0.02 : err, [], null, 0.12) : p.I)); }
   return Uint32Array.from(out);
 }
 /** Triangoli in ordine comodo per la scheda grafica, senza cambiare i vertici. */
@@ -38,7 +38,7 @@ async function persona(id) {
   }
   const fermi = JSON.parse(readFileSync(`${lav}/fermi_${id}.json`)), ossa = nodo.getSkin().listJoints(), h = ossa.findIndex((q) => q.getName() === 'hand_r'), mano = { i: h, p: ossa[h].getWorldTranslation() }; const tutti = [], livelli = [];
   LIVELLI.forEach((T, l) => {
-    const I = []; for (const k in gruppi) { const t = (l === 0 && id === 'fabbro' ? { ...T, v: 4600, a: 6400, am: 1700 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
+    const I = []; for (const k in gruppi) { const t = (!l && id === 'fabbro' ? { ...T, v: 4600, a: 6400, am: 1700 } : id === 'fabbro' ? { ...T, a: T.a * 1.6 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
     livelli.push([tutti.length, I.length]); tutti.push(...inFila(Uint32Array.from(I)));
   });
   const acc = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), mat = d.createMaterial('paesani').setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(0.5);

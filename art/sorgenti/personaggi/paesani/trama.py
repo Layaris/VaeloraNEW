@@ -185,7 +185,7 @@ def d_ciglia(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#0E0A08'), h=z
 
 # ---------------------------------------------------------------- capelli
 def tinta_capelli(K, grigi=0.):
-    a, b = (np.array([.034, .026, .023]), np.array([.185, .140, .113])) if not grigi else (np.array([.20, .19, .18]), np.array([.66, .63, .59])); return a + (b - a) * np.clip(K, 0, 1)[..., None]
+    a, b = (np.array([.034, .026, .023]), np.array([.235, .180, .146])) if not grigi else (np.array([.20, .19, .18]), np.array([.66, .63, .59])); return a + (b - a) * np.clip(K, 0, 1)[..., None]
 def fili1d(q, scala, seme):
     """Rumore lungo una sola coordinata: ogni valore è un filo."""
     rs = np.random.RandomState(seme); t = rs.rand(4096); o = np.zeros(q.shape)
@@ -366,4 +366,17 @@ def d_paglia(r): d = intreccio(r, '#cdb173', '#7d6236', .010); e = r.V if r.H < 
 def d_elmo(r):
     d = ferro(r, '#6b6864', .6); b = d_bronzo(r); t = r.V / r.H; q = (r.U / r.W * 8) % 1; k = np.clip(1.3 - np.abs(q - .5) * r.W / 8 / .0035, 0, 1) * (t > .30); g = np.maximum(k, liscio(.30, .27, t)); unisci_(d, b, g); d['h'] = d['h'] + g * .0014; f = borchie(r, [(r.W * (i + .5) / 16, r.H * .16) for i in range(16)], .0042); return oro_su(d, r, np.clip(f * 1.5, 0, 1), .002)
 def d_crine(r): d = d_nappa(r); return d
-def dipingi(r): return globals()['d_' + r.p.mat](r)
+def pieghe(r, d):
+    """Pieghe dell'abito cucito addosso: raccolte sopra la cintura, tirate dall'ascella, ad anelli sul gomito. Stanno nel rilievo e un poco nel colore."""
+    c = r.ctx; S = r.P.shape[:2]; P = r.P.reshape(-1, 3); z = P[:, 2]; zv = c.ossa['spine_01'][1][2] + .03; C = c.centro(zv + .1); th = np.arctan2(P[:, 0] - C[0], C[1] - P[:, 1]); cr = lambda q, sc, se: 1 - np.abs(2 * np.clip((fili1d(q + 50, sc, se) - .5) * 1.6 + .5, 0, 1) - 1); tot = np.zeros(len(P)); brac = np.zeros(len(P))
+    for i, k in enumerate('lr'):
+        A, E, W = (c.ossa[n + k][1] for n in ('upperarm_', 'lowerarm_', 'hand_')); t, o = np.full(len(P), 9.), np.full(len(P), 9.)
+        for j, (a, b) in enumerate(((A, E), (E, W))): u = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); q = np.linalg.norm(P - (a + u[:, None] * (b - a)), axis=1); m = q < o; t = np.where(m, j + u, t); o = np.where(m, q, o)
+        al = np.where(r.arto == k, 1., 0.) if hasattr(r, 'arto') else liscio(.12, .075, o) * liscio(.10, .32, t); brac = np.maximum(brac, al); L = np.linalg.norm(E - A); ax = norm(E - A); X = norm(np.cross(ax, V_(0, 0, 1) + .01)); Y = np.cross(ax, X); fi = np.arctan2((P - A) @ Y, (P - A) @ X)
+        tot += al * cr(t * L + .020 * np.sin(fi + 1.3 * i) + .010 * np.sin(2 * fi + 2), 26, 71 + i) * (.35 + .95 * np.exp(-((t - 1.02) / .22) ** 2) + .55 * liscio(1.45, 1.8, t))
+        B = A + V_(0, 0, -.075); g = 1 if k == 'l' else -1; v = P - B; ang = np.arctan2(v[:, 2], -g * v[:, 0]); di = np.hypot(v[:, 0], v[:, 2]); tot += (1 - al) * cr(ang * .16 + .15 * di, 20, 81 + i) * liscio(.02, .06, di) * liscio(.24, .08, di) * .85
+    tot += (1 - brac) * cr(th * .15 + .05 * np.sin(z * 14 + th * 2), 24, 91) * liscio(zv + .24, zv + .05, z) * .95; tot = sfoca(tot.reshape(S), .0022 * r.ppm); d['h'] = d['h'] + tot * .0062; d['c'] = d['c'] * (.86 + .22 * np.clip(tot, 0, 1))[..., None]; return d
+def dipingi(r):
+    d = globals()['d_' + r.p.mat](r)
+    if r.p.nome in ('busto', 'giacca') and r.p.mat not in ('giubba',) or r.p.nome.startswith('manica_'): d = pieghe(r, d)
+    return d

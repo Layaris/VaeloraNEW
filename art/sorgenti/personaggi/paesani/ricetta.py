@@ -85,12 +85,24 @@ def nascosti(c, pz):
         if p.nome == 'cuffia': via = L[:, 2] > T.ez + q[0] if q else np.zeros(len(L), bool)
         else: ph = np.arctan2(L[:, 0], -(L[:, 1] - T.cy)); via = L[:, 2] - c.linea_capelli(ph) > .024
         p.f = [f for f in p.f if not all(via[i] for i in f)]
+def camicia_nascosta(c, pz):
+    """Via la camicia, il colletto e la pelle del collo che nessuno può vedere: da lontano spuntavano dal petto."""
+    from mathutils import Vector; sotto = [p for p in pz if p.nome in ('camicia', 'collo') or p.nome.startswith('colletto')]; so = [p for p in pz if p not in sotto and p.nome not in ('testa', 'volto') and p.gr == 'a']
+    if not so: return
+    V0, F0, o = [], [], 0
+    for p in so: V0.append(p.v); F0 += [tuple(i + o for i in q) for q in p.f]; o += len(p.v)
+    t = bvh(np.vstack(V0), F0); D = [norm(V(*q)) for q in ((0, -1, .1), (.6, -1, .3), (-.6, -1, .3), (0, -.7, 1), (1, -.2, .6), (-1, -.2, .6), (0, .6, 1), (0, -.15, 1))]
+    for p in sotto:
+        vede = np.zeros(len(p.f), bool)
+        for i, q in enumerate(p.f): m = p.v[list(q)].mean(0) + V(0, -.001, .001); vede[i] = any(t.ray_cast(Vector(m), Vector(d), .30)[0] is None for d in D)
+        vv = np.zeros(len(p.v), bool); vv[[k for q, s in zip(p.f, vede) if s for k in q]] = True; p.f = [q for q in p.f if any(vv[k] for k in q)]
 def persona(nome, dati):
     s = SCHEDE[nome]; c = Corpo(dati, s); c.nome = nome; c.in_posa(Solutore(c.ossa), s['posa']); pz = []; sartoria.ABITI[nome](c, pz); capelli.TESTE[nome](c, pz); c.muscoli_ = leggi_muscoli; nascosti(c, pz)
     for p in pz:
         p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = (DENS.get(p.mat, 1.) if p.mat in DENS else p.dens) * s.get('fitto', 1.)
         if hasattr(p, 'nf'): p.nv = len(p.v) // 2
         if p.mat == 'pelle_fabbro': muscoli(c, p); c.cap = {k: capezzolo(c, k) for k in 'lr'}
+    camicia_nascosta(c, pz)
     return c, pz
 def capezzolo(c, k):
     g = 1 if k == 'l' else -1; S, Z = c.ossa['spine_03'][1], c.ossa['neck_01'][1]; C = c.centro(1.25); h = c.t.ray_cast(Vector((C[0] + g * .098, C[1] - .5, Z[2] - .185)), Vector((0, 1, 0)), 1.); return np.array(h[0])
