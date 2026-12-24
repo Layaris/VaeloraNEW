@@ -51,7 +51,7 @@ export class Effetti {
   readonly destra = new THREE.Vector3(1, 0, 0);
   /** un corpo che cade: tonfo di polvere quando tocca terra */
   caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
-  passo(x: number, z: number) { this.polvere(x, z, 2, 0.5, 0.35); }
+  passo(x: number, z: number, corre = true) { if (corre) this.polvere(x, z, 2, 0.5, 0.35); }
   schivata(a: Autore) { this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1.5, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
 
   private q = new THREE.Quaternion(); private m4 = new THREE.Matrix4(); private ax = new THREE.Vector3(); private ay = new THREE.Vector3(); private az = new THREE.Vector3(); private o = new THREE.Vector3();
