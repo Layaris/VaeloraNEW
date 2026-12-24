@@ -1,0 +1,16 @@
+{
+  // Server di Vaelora. Per ora SOLO in locale: `npm run avvio -w @vaelora/server` (wrangler dev, porta 8791).
+  // Niente account_id e niente segreti qui dentro: il repository è pubblico. Non si pubblica senza l'ok di Daniele.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vaelora-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ZONA", "class_name": "Zona" }, { "name": "CONTO", "class_name": "Conto" }] },
+  "exports": { "Zona": { "type": "durable-object", "storage": "sqlite" }, "Conto": { "type": "durable-object", "storage": "sqlite" } },
+  "vars": { "GIOCATORI_PER_CANALE": "100", "CANALI": "10" },
+  "dev": { "port": 8791, "ip": "127.0.0.1" },
+  "observability": { "enabled": false }
+}

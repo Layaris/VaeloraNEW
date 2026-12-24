@@ -30,8 +30,8 @@ export class Scrittore {
   fine(): Uint8Array<ArrayBuffer> { return this.b.slice(0, this.lungo); }
 }
 export class Lettore {
-  p = 0; private v: DataView;
-  constructor(private b: Uint8Array) { this.v = new DataView(b.buffer, b.byteOffset, b.byteLength); }
+  p = 0; private b: Uint8Array; private v: DataView;
+  constructor(b: Uint8Array) { this.b = b; this.v = new DataView(b.buffer, b.byteOffset, b.byteLength); }
   get finito() { return this.p >= this.b.length; }
   private avanti(n: number) { if (n > this.b.length - this.p) throw new Error('messaggio troncato'); const p = this.p; this.p += n; return p; }
   u8() { return this.b[this.avanti(1)]; }

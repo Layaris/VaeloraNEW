@@ -1,3 +1,90 @@
-// In arrivo: collegamento al server. Stessa forma del trasporto locale.
-import type { Trasporto } from '@vaelora/protocol';
-export function creaTrasportoRete(_url: string): Trasporto { throw new Error('trasporto di rete non ancora pronto: usa creaTrasportoLocale'); }
+// Gioco in rete: WebSocket binario verso il server. Il client lo usa come il trasporto locale, senza accorgersi della differenza.
+// Se la linea cade si ricollega da solo (subito, poi 1, 2, 4, 8 secondi) e rientra: arriva un nuovo 'benvenuto' e le schede da capo.
+import { VERSIONE_PROTOCOLLO, type Comando, type Evento, type Trasporto } from '@vaelora/protocol';
+import { BATTITO, CHIUSURA, creaDecodificatore, creaRegolatore, scriviComando } from './codifica/index.ts';
+
+export interface OpzioniRete {
+  /** gettone del conto; se manca si crea a caso e si conserva sul dispositivo */ gettone?: string;
+  /** stato del collegamento, per l'interfaccia */ stato?: (s: 'collegato' | 'riprovo' | 'chiuso', motivo?: string) => void;
+}
+const CASSETTO = 'vaelora.gettone';
+const ATTESE_MS = [0, 1000, 2000, 4000, 8000];
+const BATTITO_MS = 15_000, SILENZIO_MS = 35_000;
+/** Motivi per cui ricollegarsi non serve a niente. */
+const DEFINITIVE: Record<number, string> = { [CHIUSURA.altrove]: 'altrove', [CHIUSURA.pieno]: 'pieno', [CHIUSURA.abuso]: 'abuso', [CHIUSURA.versione]: 'versione', [CHIUSURA.rifiutato]: 'rifiutato' };
+
+/** Gettone di prova: 256 bit a caso, creato dal client. Chi lo possiede possiede il conto (vedi apps/server/LEGGIMI.md). */
+function gettoneDelDispositivo(): string {
+  const nuovo = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  try { let g = localStorage.getItem(CASSETTO); if (!g) localStorage.setItem(CASSETTO, (g = nuovo())); return g; } catch { return nuovo(); }
+}
+
+export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto {
+  const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_PROTOCOLLO}`;
+  const gettone = opz.gettone ?? gettoneDelDispositivo();
+  const ascolti: ((e: Evento) => void)[] = [], prima: Evento[] = [];
+  /** operazioni economiche senza risposta: si rimandano dopo una caduta, la chiave unica 'op' evita i doppioni */
+  const sospese = new Map<string, Comando>();
+  let ws: WebSocket | null = null, ingresso: Comando | null = null, chiuso = false, dentro = false, eraDentro = false, tentativi = 0, sentito = 0;
+  let riprova: ReturnType<typeof setTimeout> | undefined;
+
+  const consegna = (e: Evento) => { if (!ascolti.length) prima.push(e); else for (const f of ascolti) f(e); };
+  const manda = (c: Comando) => { if (ws?.readyState === 1) ws.send(scriviComando(c)); };
+  const regola = creaRegolatore(manda);
+
+  function ricevi(e: Evento) {
+    if (e.t === 'benvenuto') {
+      dentro = true; tentativi = 0; regola.azzera(); opz.stato?.('collegato');
+      consegna(e); if (eraDentro) consegna({ t: 'annuncio', chiave: 'rete.ripresa' });
+      eraDentro = true; for (const c of sospese.values()) manda(c); return;
+    }
+    if (e.t === 'esito') sospese.delete(e.op);
+    consegna(e);
+  }
+  function collega() {
+    clearTimeout(riprova); if (chiuso) return;
+    const questo = (ws = new WebSocket(indirizzo)), leggi = creaDecodificatore();
+    questo.binaryType = 'arraybuffer'; sentito = performance.now();
+    questo.onopen = () => { if (questo === ws && ingresso) manda(ingresso); };
+    questo.onmessage = ({ data }) => {
+      if (questo !== ws) return; sentito = performance.now(); if (typeof data === 'string') return;
+      let eventi: Evento[]; try { eventi = leggi(data as ArrayBuffer); } catch { return caduta(questo, 0); }
+      for (const e of eventi) ricevi(e);
+    };
+    questo.onclose = (e) => caduta(questo, e.code);
+    questo.onerror = () => caduta(questo, 0);
+  }
+  function caduta(quale: WebSocket, codice: number) {
+    if (quale !== ws) return;
+    ws = null; try { quale.close(); } catch { /* già chiuso */ }
+    regola.azzera(); const era = dentro; dentro = false;
+    if (chiuso) return;
+    const fine = DEFINITIVE[codice];
+    if (fine) { chiuso = true; spegni(); opz.stato?.('chiuso', fine); consegna({ t: 'annuncio', chiave: 'rete.chiusa.' + fine }); return; }
+    if (era) consegna({ t: 'annuncio', chiave: 'rete.persa' });
+    opz.stato?.('riprovo');
+    const base = ATTESE_MS[Math.min(tentativi++, ATTESE_MS.length - 1)];
+    riprova = setTimeout(collega, base * (0.8 + Math.random() * 0.4));    // un po' di caso: dopo un guasto non rientrano tutti insieme
+  }
+  const battito = setInterval(() => {
+    if (ws?.readyState !== 1) return;
+    if (performance.now() - sentito > SILENZIO_MS) return caduta(ws, 0);
+    ws.send(BATTITO.domanda);
+  }, BATTITO_MS);
+  const torna = () => { if (!ws && !chiuso) { tentativi = 0; collega(); } };
+  const pagina = typeof window === 'undefined' ? null : window;
+  pagina?.addEventListener('online', torna);
+  function spegni() { clearInterval(battito); clearTimeout(riprova); regola.ferma(); pagina?.removeEventListener('online', torna); }
+
+  collega();
+  return {
+    invia(c) {
+      if (chiuso) return;
+      if (c.t === 'entra') { ingresso = { ...c, gettone: c.gettone ?? gettone }; eraDentro = false; manda(ingresso); return; }
+      if ('op' in c) sospese.set(c.op, c);
+      if (dentro) regola.invia(c);
+    },
+    allaRicezione(f) { ascolti.push(f); for (const e of prima.splice(0)) f(e); },
+    chiudi() { if (chiuso) return; chiuso = true; spegni(); ws?.close(CHIUSURA.esco, 'esco'); ws = null; },
+  };
+}

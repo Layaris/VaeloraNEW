@@ -1,1 +1,13 @@
-{"name":"@vaelora/server","version":"0.1.0","private":true,"type":"module","devDependencies":{"wrangler":"4.177.0"}}
+{
+  "name": "@vaelora/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "avvio": "WRANGLER_SEND_METRICS=false wrangler dev --local --port 8791 --var PROVA:1",
+    "prova": "node prove/due-client.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
