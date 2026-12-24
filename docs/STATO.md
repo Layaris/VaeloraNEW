@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 0 quasi chiusa, 1 iniziata (24/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: quinto voto alle abilità con il video contro i lupi, tavola 07 del guerriero, passo-07 e video dei passi, persone in gioco al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
+**Prossimo passo**: sesto voto alle abilità contro i bersagli di prova, volto del guerriero in grigio accanto all'originale, video dei passi, persone in gioco al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -32,11 +32,15 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Guerriero (guerriero-06) | 62 | volto 57, capelli 55 |
 | 24/12/2026 | Borgo (borgo-10) | 79 | terra, stoffe, montagne |
 | 24/12/2026 | Radura (valle-06) | 71 | cortecce uguali, parete, orizzonte; ruscello rifatto dopo il voto |
+| 24/12/2026 | Abilità, quinto giro (con il video contro i lupi) | 86 | effetti lontani dal nemico, lupi sbiancati, reazioni deboli (rifatti dopo il voto) |
+| 24/12/2026 | Camminata e corsa (passo-07) | 87 e 90 | braccio sinistro, pendii, spada senza rimbalzo |
+| 24/12/2026 | Guerriero (guerriero-07) | 69 | basso viso largo, sguardo, capelli a riccio |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
 |---|---|---|---|---|---|
 | 24/12/2026 | Borgo | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,34 milioni, 519 mila, 260 mila (limiti 1,5 milioni, 500 mila, 200 mila) |
+| 24/12/2026 | Ingresso del Borgo dal portale, con le persone | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,31 milioni, 389 mila, 190 mila; le persone pesano 36,5 mila (media) e 20,5 mila (bassa) |
 | 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
 
 ## Diario
