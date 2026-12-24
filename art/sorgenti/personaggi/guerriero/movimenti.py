@@ -39,7 +39,7 @@ class Passo:
 class Mossa:
     def __init__(s, nome, durata, pose, piedi=None, coda=0., ciclo=False, eventi=(), extra=None, da=None, filo=1., fps=FPS, guida=1., gira=None):
         s.nome, s.durata, s.coda, s.ciclo, s.eventi, s.extra, s.filo, s.fps, s.kg, s.gira = nome, durata, coda, ciclo, list(eventi), extra, filo, fps, guida, gira
-        s.tot = durata + coda; s.n = max(2, int(round(s.tot * fps)) + 1); s.strada = passo_moto(*SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
+        s.viene = (da[0].nome, da[1]) if da else None; s.tot = durata + coda; s.n = max(2, int(round(s.tot * fps)) + 1); s.strada = passo_moto(*SPOSTA.get(nome, (0, 0, 0)), durata, coda); s.arrivo = float(s.strada[-1])
         s.can = {k: ([], []) for k in CANALI}; s.piedi = piedi or {}
         if da is not None:
             m, u = da; q = m.valori(np.array([u * m.durata]), guida=False)
@@ -92,31 +92,38 @@ class Mossa:
             for k in 'lr': A = f[k][i]; p['p' + k] = V(A[0], A[1], A[2]); p['p' + k + 'a'] = (A[3], A[4])
             if s.extra: s.extra(p, t[i] / s.durata, t[i])
             P.append(p)
-        s.pose = P; W, B, tip = [], [], []
+        s.pose = P; W, B, tip = [], [], []; pronto = False
         def giro():
-            W.clear(); B.clear(); tip.clear(); s.info = []
+            W.clear(); B.clear(); tip.clear(); s.info = []; sk.prec = sk.prec if s.ciclo and pronto else {}
             for i, p in enumerate(P):
                 D, b = sk.risolvi(p); l = norm(D['presa_r'] @ sk.mano['r'][0]); e = norm(D['presa_r'] @ sk.mano['r'][1]); g = sk.P['presa_r'] + V(0, 0, 0); g = g - V(0, np.interp(t[i * F], np.arange(len(s.strada)) / 240, s.strada), 0)
                 W.append({n: D[n] for n in sk.ordine}); B.append(b); tip.append((g + l * .72, l, e)); s.info.append({**sk.info, 'P': {n: v.copy() for n, v in sk.P.items()}})
         giro()
+        if s.ciclo: pronto = True; giro()
+        for k in 'lr':            # la correzione del gomito si liscia nel tempo
+            a = np.array([[i.get('tot_' + k, 0.)] for i in s.info])
+            if np.abs(a).max() > .01:
+                for p, x in zip(P, sfuma(a, 2.2 * s.fps / 60, s.ciclo)[:, 0]): p['tot_' + k] = x
+        if not s.filo: giro()
         if s.filo > 0:            # il filo guarda dove la lama sta andando
             tu = np.arange(s.n) / s.fps / s.durata; ev = [e for e, n in s.eventi if n.startswith('scia')] or [9, 9]; fin = liscio(ev[0] - .10, ev[0] + .02, tu) * (1 - liscio(ev[-1] - .04, ev[-1] + .12, tu)); X = np.array([x[0] for x in tip]); v = np.gradient(X, 1 / s.fps, axis=0) if not s.ciclo else np.gradient(np.vstack([X[-2], X, X[1]]), 1 / s.fps, axis=0)[1:-1]; an = []
             for i, (g, l, e) in enumerate(tip):
                 q = perp(v[i], l); sp = np.linalg.norm(q); w = float(liscio(2.5, 8, sp) * fin[i]) * s.filo
                 if w <= 0: an.append((0., 0.)); continue
-                q = q / sp; a = math.degrees(math.atan2(np.cross(e, q) @ l, e @ q)); an.append((np.clip(a, -75, 75) if abs(a) < 150 else 0, w))
+                q = q / sp; a = math.degrees(math.atan2(np.cross(e, q) @ l, e @ q)); an.append((np.clip(a, -50, 50) * (1 - float(liscio(95, 150, abs(a)))), w))
             a = np.array(an); num = sfuma((a[:, 0] * a[:, 1])[:, None], 1.6, s.ciclo)[:, 0]
             for i, p in enumerate(P): p['rollio'] = float(p['rollio'][0]) + num[i]
             giro()
         s.sposta_bacino = np.array(B); s.lame = tip; return W, s.sposta_bacino
+def eul_n(A): return [eul(a) for a in A]
 class Registrata(Mossa):
     """Una mossa che parte da un movimento registrato (base.py). ritmo: (frazione della mossa, istante originale) decide dove correre e dove tenere;
     piu: correzioni sommate, (frazione, {canale: quanto}); mie: canali riscritti da capo (None = da dove era finita la mossa prima);
     piedi: passi scritti a mano al posto di quelli originali; accorcia: (da, a, metri, parti) in istanti originali, toglie strada mentre quelle parti sono in volo;
     arrivo: strada totale che fa il gioco; guardia: (da, a) in frazioni, quando si rimette in guardia con due passi corti."""
-    def __init__(s, nome, durata, base, ritmo, piu=(), mie=None, accorcia=(), coda=0., eventi=(), piedi=None, da=None, arrivo=0., guardia=None, filo=.8, fps=FPS, guida=0.):
+    def __init__(s, nome, durata, base, ritmo, piu=(), mie=None, accorcia=(), coda=0., eventi=(), piedi=None, da=None, arrivo=0., guardia=None, filo=.8, fps=FPS, guida=0., mondo=None):
         s.nome, s.durata, s.coda, s.ciclo, s.eventi, s.extra, s.filo, s.fps, s.kg, s.gira = nome, durata, coda, False, list(eventi), None, filo, fps, guida, None
-        s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.base, s.accorcia, s.guardia, s.arrivo = base, accorcia, None, arrivo; s.rit = ([a * durata for a, _ in ritmo], [[b] for _, b in ritmo]); s.can = {}; s.sposta = V(0, 0); mie = dict(mie or {})
+        s.viene = (da[0].nome, da[1]) if da else None; s.tot = durata + coda; s.n = int(round(s.tot * fps)) + 1; s.base, s.accorcia, s.guardia, s.arrivo = base, accorcia, None, arrivo; s.rit = ([a * durata for a, _ in ritmo], [[b] for _, b in ritmo]); s.can = {}; s.sposta = V(0, 0); mie = dict(mie or {})
         for t_, d in piu:
             for k, v in d.items(): s.can.setdefault('+' + k, ([], [])); s.can['+' + k][0].append(t_ * durata); s.can['+' + k][1].append(np.atleast_1d(np.array(v, float)))
         s.piedi = None; t = np.arange(int(round(s.tot * 240)) + 1) / 240; s.strada = np.zeros(len(t))
@@ -127,6 +134,12 @@ class Registrata(Mossa):
             if piedi: piedi = {k: [(g[k][0], g[k][1], g[k][4], g[k][3]), *piedi[k][1:]] for k in 'lr'}
             else: h = s.pianta(np.array([0.])); s.sposta = ((g['r'] + g['l'])[:2] - (h['r'] + h['l'])[0, :2]) / 2
         s.mie = {k: ([a * durata for a, _ in L], [np.atleast_1d(np.array(v, float)) for _, v in L]) for k, L in mie.items()}; s.piedi, s.guardia = piedi, guardia
+        s.sopra = {}
+        for k, L in (mondo or {}).items():      # lama e mani scritte nello spazio del mondo: si portano nel petto di quell'istante. None = resta il movimento registrato
+            T_ = np.array([a * durata for a, _ in L]); R = eul_n(s.valori(T_)['pet']); ultimo = [v for _, v in L if v is not None]; Y = []
+            for i, (_, v) in enumerate(L):
+                pieno = v is not None; v = v if pieno else min(((abs(j - i), w) for j, (_, w) in enumerate(L) if w is not None), key=lambda x: x[0])[1]; Y.append(np.r_[(V(*v) if k in ('gor', 'gol') else (norm(v) if k == 'lama' else V(*v)) @ R[i]), float(pieno)])
+            s.sopra[k] = (list(T_), Y)
         y = -s.valori(t)['bac'][:, 1]; y = np.maximum.accumulate(sfuma(np.maximum(y - y[0], 0)[:, None], 6)[:, 0]); y = np.minimum(y - y[0], arrivo); s.strada = y + (arrivo - y) * liscio(.45 * durata, .95 * durata, t)
     def _tempo(s, t): return curva(*s.rit, t)[:, 0]
     def _via(s, q, parte): return sum((dy * liscio(a, b, q) for a, b, dy, parti in s.accorcia if parte in parti), np.zeros(len(q)))
@@ -137,6 +150,7 @@ class Registrata(Mossa):
         for k, (T_, Y) in s.mie.items(): out[k] = curva(T_, Y, t)
         for k in CANALI:
             if '+' + k in s.can: out[k] = out[k] + curva(*s.can['+' + k], t)
+        for k, (T_, Y) in getattr(s, 'sopra', {}).items(): z = curva(T_, Y, t); out[k] = out[k] * (1 - z[:, 3:]) + z[:, :3] * z[:, 3:]
         if s.guardia:             # la coda finisce nella guardia
             a, b = s.guardia; w = liscio(a * s.durata, b * s.durata, t)[:, None]; R = eul(GUARDIA['pet']); G = {**CANALI, **GUARDIA}
             for k in CANALI: v = np.atleast_1d(np.array(G[k], float)); v = norm(v) @ R if k == 'lama' else v @ R if k in ('md', 'ml') else v; v = v + V(0, -s.arrivo, 0) if k == 'bac' else v; v = v + (V(0, 0, 360 * np.round(out[k][-1, 2] / 360)) if k in ('bacr', 'pet', 'tes') else 0); out[k] = out[k] * (1 - w) + v * w
@@ -161,7 +175,7 @@ def T(u, **k): return (u, k)
 def con(d, **k): return {**d, **k}
 
 # ------------------------------------------------------------------ pose di base
-FERMO = dict(bac=(-.020, .0, -.040), bacr=(1, 2.0, 5), pet=(0, -1.2, 1), tes=(2, 0, -3), md=(-.365, -.105, -.550), lama=(-.42, -.36, -.84), ml=(.325, -.10, -.550), gor=(-.42, .9, 0), gol=(.42, .9, 0), pugno=.62)
+FERMO = dict(bac=(-.020, .0, -.040), bacr=(1, 2.0, 5), pet=(0, -1.2, 1), tes=(2, 0, -3), md=(-.365, -.105, -.550), lama=(-.26, -.58, -.77), ml=(.325, -.10, -.550), gor=(-.25, 1, 0), gol=(.42, .9, 0), pugno=.62)
 PF = dict(l=(.225, -.10, 28), r=(-.205, .035, -24))
 GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(8, 0, -26), pet=(13, 0, -32), tes=(5, 0, 0), md=(-.20, -.37, -.33), lama=(.20, -.74, .60), ml=(.20, -.36, -.22), gor=(-.6, .35, -.7), gol=(.65, .3, -.7), pugno=.75, tr=8)
 PG = dict(l=(.21, -.30, -5), r=(-.30, .18, -44))
@@ -196,12 +210,13 @@ def passo(p, u, t):
     for k, f, s in (('l', 0, 1), ('r', .5, -1)): y, z, g = ciclo_piede(u + f, V_PASSO, 1., dv, dt, volo, [(0, -17), (.14, 0), (.50, 0), (.78, 18), (1, 52)]); p['p' + k] = V(s * .092, y, z); p['p' + k + 'a'] = (g, s * 9)
     a = 2 * math.pi * u; c = math.cos(a); m = a - app * math.pi
     p['bac'] = V(.024 * math.cos(m), 0, -.045 + .016 * -math.cos(2 * a - .35)); p['bacr'] = V(4, -3 * math.cos(m + .5), -8 * c); p['pet'] = V(6 + 1. * math.cos(2 * a - .8), 2 * math.cos(m), 10 * math.cos(a - .15)); p['tes'] = V(3 - .7 * math.cos(2 * a - 1), 0, 1.5 * c); q = math.cos(a - .18)
-    p['ml'] = V(.325 - .03 * (1 - q) / 2, -.09 + .17 * q, -.545 + .035 * q * q); p['gol'] = V(.45, 1, 0); p['md'] = V(-.365, -.075 - .075 * q, -.545 + .008 * math.cos(2 * a)); p['gor'] = V(-.45, 1, 0); p['lama'] = norm(V(-.36, .30 + .10 * q, -.72)); p['sl'], p['sr'] = V(0, -3 * q), V(0, 3 * q)
+    p['ml'] = V(.325 - .03 * (1 - q) / 2, -.09 + .17 * q, -.545 + .035 * q * q); p['gol'] = V(.45, 1, 0); p['md'] = V(-.365, -.075 - .075 * q, -.545 + .008 * math.cos(2 * a)); p['gor'] = V(-.25, 1, 0); p['lama'] = norm(V(-.24, -.50 - .10 * q, -.80)); p['sl'], p['sr'] = V(0, -3 * q), V(0, 3 * q)
 def giro(p, u, t):
-    """Due giri interi attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso."""
-    a = curva([0, .13, .27, .54, .81, .93, 1.3], [[0], [-34], [80], [350], [628], [716], [720]], u)[0, 0]; perno = V(.05, -.10, 0); Z = rz(math.radians(a))
+    """Due giri interi attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso. La testa resta sul bersaglio e poi scatta."""
+    a = curva([0, .15, .27, .54, .81, .95, 1.3], [[0], [-30], [78], [352], [626], [716], [720]], u)[0, 0]; perno = V(.05, -.10, 0); Z = rz(math.radians(a)); w = float(liscio(.13, .24, u) * (1 - liscio(.84, .97, u)))
     for k in ('bacr', 'pet', 'tes'): p[k] = np.array(p[k], float) + V(0, 0, a)
-    for k in ('pl', 'pr', 'bac'): z = p[k][2]; q = Z @ (p[k] - perno) + perno; p[k] = V(q[0], q[1], z)
+    p['tes'] = p['tes'] + V(0, 0, -58 * math.sin(math.radians(a)) * w)
+    for k in ('pl', 'pr', 'bac'): z = p[k][2]; q = Z @ (p[k] * V(1, 1, 0) - perno) + perno; p[k] = V(q[0], q[1], z)
     for k in 'lr': p['p' + k + 'a'] = (p['p' + k + 'a'][0], p['p' + k + 'a'][1] + a)
 
 # ------------------------------------------------------------------ le mosse
@@ -231,33 +246,43 @@ def tutte():
     # ---- 5: giro in volo e colpo che scarica tutto il peso, il più pesante
     a5 = M['attacco5'] = Registrata('attacco5', .80, B('ual2', 'Sword_Regular_C'), [(0, .0), (.10, .085), (.45, .695), (.54, .76), (.72, 1.05), (1.0, 1.28), (1.44, 1.75)], accorcia=[(.30, .58, 1.0, 'blr')], arrivo=.80,
         piu=[T(.0, pet=(-18, 6, 0), tes=(-34, 8, 6)), T(.12, pet=(-4, 0, 0), tes=(-20, 0, 0)), T(.40, pet=(0, 0, 0), tes=(0, 0, 0)), T(.5, pet=(-6, 0, 0), tes=(-22, 0, -14)), T(.72, pet=(-6, 0, 0), tes=(-30, 0, -20)), T(1.1, pet=(0, 0, 0), tes=(0, 0, 0))], coda=.35, eventi=SC(.36, [.45], .56), da=(a4, .70), guardia=(.90, 1.42))
-    # ---- schivata: scatto radente, spalla avanti, lama che resta indietro
-    m('schivata', .34, [T(0, **GUARDIA), T(.20, bac=(.0, -.06, -.33), bacr=(34, 0, -18), pet=(50, 0, -30), tes=(14, 0, 0), md=(-.46, .30, -.34), lama=(-.20, .97, .12), ml=(.18, -.44, -.30), gor=(-.6, .6, .5), gol=(.7, .3, -.6), zl=.03, zr=0),
-        T(.60, bac=(.0, -.05, -.35), bacr=(32, 0, -14), pet=(48, 0, -24), md=(-.46, .32, -.32), lama=(-.24, .96, .14), ml=(.24, -.38, -.34), zl=.02, zr=.05), T(.95, bac=(.0, .04, -.26), bacr=(18, 0, -18), pet=(26, 0, -24), tes=(8, 0, 0), md=(-.42, .10, -.42), lama=(-.30, .60, -.05), zl=0, zr=0), T(1.75, **con(GUARDIA, zl=0, zr=0))],
-        dict(l=[PG['l'], Passo(.0, .22, .13, -.50, 4, .06), Passo(.80, 1.25, .14, -.30, 4, .03, .5)], r=[PG['r'], Passo(.05, .30, -.13, .62, -14, .05), Passo(.62, 1.0, -.19, .25, -46, .10, .5)]), coda=.26, eventi=[(.05, 'passo'), (.7, 'passo')], filo=0)
-    m('colpito', .35, [T(0, **GUARDIA), T(.18, bac=(-.02, .12, -.12), bacr=(-4, 4, -34), pet=(-12, 9, -56), tes=(-14, 8, -26), md=(-.42, -.18, -.24), lama=(-.35, -.62, .68), ml=(.30, -.34, -.06), sl=(8, 6), sr=(6, -4)), T(.45, bac=(-.02, .13, -.17), bacr=(8, 3, -30), pet=(14, 7, -46), tes=(12, 4, -14), md=(-.36, -.30, -.36), lama=(-.05, -.76, .50), ml=(.18, -.40, -.18)), T(1.6, **con(GUARDIA, sl=(0, 0), sr=(0, 0)))],
+    # ---- schivata: si tuffa radente con la spalla avanti, la lama resta indietro, spinge con una gamba e si riprende sull'altra
+    m('schivata', .34, [T(0, **GUARDIA), T(.10, md=(-.52, -.28, -.40), lama=(-.72, -.40, .10)), T(.24, bac=(.0, -.08, -.33), bacr=(34, 0, -20), pet=(56, 0, -34), tes=(12, 0, 0), md=(-.56, .10, -.56), lama=(-.30, .93, .14), ml=(.10, -.62, -.12), gor=(.3, .7, -.65), gol=(.7, .3, -.7), zl=0, zr=0), T(.45, zl=.05, zr=.10),
+        T(.62, bac=(.0, -.08, -.34), bacr=(32, 0, -16), pet=(52, 0, -28), md=(-.56, .12, -.54), lama=(-.30, .93, .16), ml=(.16, -.58, -.18), zl=.03, zr=.08), T(.95, bac=(.0, .05, -.30), bacr=(18, 0, -20), pet=(28, 0, -30), tes=(8, 0, 0), md=(-.60, -.06, -.42), lama=(-.66, .34, -.10), ml=(.40, -.40, -.24), zl=0, zr=0), T(1.75, **GUARDIA)],
+        dict(l=[PG['l'], Passo(.0, .26, .13, -.52, 4, .06), Passo(.95, 1.45, *PG['l'], .03, .5)], r=[PG['r'], Passo(.05, .36, -.13, .60, -14, .05), Passo(.62, 1.0, *PG['r'], .10, .5)]), coda=.30, eventi=[(.05, 'passo'), (.8, 'passo')], filo=0)
+    m('colpito', .35, [T(0, **GUARDIA), T(.20, bac=(-.02, .12, -.12), bacr=(-4, 4, -34), pet=(-12, 9, -56), tes=(-14, 8, -26), md=(-.42, -.18, -.24), lama=(-.35, -.62, .68), ml=(.30, -.34, -.06), sl=(8, 6), sr=(6, -4)), T(.45, bac=(-.02, .13, -.17), bacr=(8, 3, -30), pet=(14, 7, -46), tes=(12, 4, -14), md=(-.36, -.30, -.36), lama=(-.05, -.76, .50), ml=(.18, -.40, -.18)), T(1.6, **con(GUARDIA, sl=(0, 0), sr=(0, 0)))],
         dict(l=[PG['l']], r=[PG['r'], Passo(.05, .42, -.22, .40, -50, .05, .5), Passo(.85, 1.35, -.19, .25, -46, .04, .5)]), coda=.25, filo=0)
     M['morte'] = Registrata('morte', 1.4, B('ual1', 'Death01'), [(0, .02), (.12, .22), (.45, .86), (.60, 1.12), (.80, 1.6), (1, 2.2)], arrivo=0, filo=0)
-    m('salto', .90, [T(0, **con(GUARDIA, bac=(0, 0, -.10))), T(.10, bac=(0, -.02, .0), bacr=(6, 0, -6), pet=(4, 0, -10), md=(-.42, .10, -.40), lama=(-.35, .80, -.10), ml=(.40, -.24, .02), zl=0, zr=0), T(.36, bac=(0, 0, .02), bacr=(12, 0, -8), pet=(18, 0, -14), tes=(8, 0, 0), md=(-.50, .16, -.26), lama=(-.40, .85, .22), ml=(.46, -.16, -.10)), T(.70, bac=(0, 0, -.02), bacr=(8, 0, -10), pet=(12, 0, -14), md=(-.50, .04, -.24), lama=(-.42, .70, .30), ml=(.46, -.12, -.06)),
-        T(.82, bac=(0, .02, -.26), bacr=(20, 0, -12), pet=(30, 0, -16), tes=(12, 0, 0), md=(-.42, -.06, -.46), lama=(-.40, .40, -.30), ml=(.34, -.22, -.36)), T(1.0, bac=(0, .01, -.20), bacr=(14, 0, -18), pet=(20, 0, -22)), T(1.35, **GUARDIA)],
-        dict(l=[PG['l'], Passo(.02, .72, .16, -.22, 10, .30, .8)], r=[PG['r'], Passo(.05, .74, -.18, .20, -30, .20, 1.2)]), coda=.32, eventi=[(.02, 'passo'), (.73, 'passo')], filo=0)
-    m('ruota_tempesta', 1.15, [T(0, **GUARDIA), T(.13, bac=(.02, -.02, -.20), bacr=(8, 0, -22), pet=(10, 0, -44), tes=(4, 0, 0), md=(-.52, .20, -.20), lama=(-.66, .74, .05), ml=(.10, -.46, -.16), sr=(3, 0)),
-        T(.27, bac=(.03, -.06, -.17), bacr=(8, 0, -6), pet=(8, 3, -14), md=(-.63, -.10, -.14), lama=(-.98, .12, .06), ml=(.46, .12, -.14)), T(.54, bac=(.03, -.06, -.11), bacr=(4, 0, -4), pet=(4, 4, -8), md=(-.63, -.12, -.02), lama=(-.96, .06, .20), ml=(.50, .14, -.08)),
-        T(.81, bac=(.03, -.06, -.19), bacr=(9, 0, -2), pet=(12, 3, 0), md=(-.62, -.16, -.22), lama=(-.97, -.02, -.12), ml=(.46, .12, -.20)), T(.92, bac=(.01, -.03, -.21), bacr=(12, 0, 10), pet=(18, 0, 22), md=(-.30, -.48, -.34), lama=(-.30, -.94, -.14), ml=(.42, .05, -.30), sr=(0, 0)), T(1.30, **GUARDIA)],
-        dict(l=[(*PG['l'][:2], 4), Passo(.10, .22, .05, -.10, 0, .04, .4), Passo(.92, 1.10, .14, -.30, 4, .05, .5)], r=[PG['r'], Passo(.12, .30, -.34, .16, -30, .05, .6), Passo(.90, 1.08, -.19, .25, -46, .05, .6)]), coda=.35, eventi=[(.18, 'scia_inizio'), (.27, 'colpo'), (.54, 'colpo'), (.81, 'colpo'), (.9, 'scia_fine')], extra=giro)
-    m('carica_leone', .75, [T(0, **GUARDIA), T(.13, bac=(.0, .08, -.27), bacr=(26, 0, -30), pet=(38, 0, -44), tes=(8, 0, 0), md=(-.48, .24, -.30), lama=(-.25, .92, .28), ml=(.10, -.46, -.20), gor=(-.7, .5, .2)),
-        T(.28, bac=(.0, -.10, -.20), bacr=(36, 0, -16), pet=(50, 0, -34), tes=(12, 0, 0), md=(-.48, .30, -.24), lama=(-.20, .92, .34), ml=(.10, -.48, -.14)), T(.50, bac=(.0, -.12, -.17), bacr=(34, 0, -22), pet=(46, 0, -48), md=(-.48, .30, -.18), lama=(-.20, .90, .40), ml=(.12, -.46, -.12)),
-        T(.62, bac=(.0, -.10, -.14), bacr=(22, 0, -26), pet=(20, 0, -60), tes=(8, 0, 0), md=(-.46, .22, .18), lama=(-.30, .66, .68), ml=(.12, -.46, -.10), gor=(-.8, .3, -.4)),
-        T(.72, bac=(.03, -.08, -.26), bacr=(18, 0, 10), pet=(26, -3, 12), tes=(8, 0, 0), md=(-.10, -.58, -.12), lama=(-.10, -.97, .10), ml=(.38, -.04, -.26)), T(.80, bac=(.03, -.04, -.30), bacr=(16, 0, 26), pet=(26, -4, 52), md=(.24, -.42, -.38), lama=(.88, -.36, -.30), ml=(.40, .16, -.30)), T(.94, bac=(.03, .0, -.29), bacr=(15, 0, 28), pet=(24, -4, 56), md=(.28, -.32, -.40), lama=(.90, .22, -.34), ml=(.40, .20, -.32)), T(1.5, **GUARDIA)],
-        dict(l=[PG['l'], Passo(.14, .32, .12, -.46, 4, .10), Passo(.34, .50, .11, .56, 4, .14), Passo(.52, .69, .15, -.48, 6, .16), Passo(1.05, 1.3, .14, -.30, 4, .04, .5)], r=[PG['r'], Passo(.12, .30, -.12, .58, -8, .08), Passo(.33, .50, -.12, -.44, -4, .18), Passo(.53, .70, -.18, .42, -34, .10), Passo(.95, 1.2, -.19, .25, -46, .04, .5)]), coda=.38, eventi=[(.28, 'passo'), (.46, 'passo'), (.62, 'scia_inizio'), (.72, 'colpo'), (.86, 'scia_fine')])
-    m('fendente_sole', 1.1, [T(0, **GUARDIA), T(.13, bac=(0, .06, -.27), bacr=(18, 0, -26), pet=(30, 0, -36), tes=(6, 0, 0), md=(-.30, -.18, -.44), lama=(-.42, .20, -.72), ml=(.02, -.34, -.40), due=0, gor=(-.8, .3, -.3), gol=(.8, .2, -.4)), T(.20, due=1, md=(-.22, -.40, -.10), lama=(-.50, -.50, .40)),
-        T(.31, bac=(0, .02, .035), bacr=(-6, 0, -4), pet=(-16, 0, -4), tes=(-14, 0, 0), md=(-.05, -.10, .47), lama=(.0, .10, .995), tl=30, tr=34, gor=(-.9, -.1, -.1), gol=(.9, -.1, -.1)), T(.395, bac=(0, .04, .03), bacr=(-8, 0, 0), pet=(-20, 0, 0), tes=(-6, 0, 0), md=(-.04, -.06, .47), lama=(.0, .72, .70), tl=26, tr=36),
-        T(.435, bac=(0, -.10, -.10), bacr=(10, 0, 0), pet=(10, 0, 0), tes=(4, 0, 0), md=(-.02, -.46, .30), lama=(.0, -.36, .93), tl=0), T(.47, bac=(0, -.20, -.32), bacr=(26, 0, 2), pet=(42, 0, 2), tes=(16, 0, 0), md=(.0, -.60, -.24), lama=(.0, -.98, -.20), tr=20), T(.53, bac=(0, -.22, -.40), bacr=(30, 0, 2), pet=(50, 0, 2), tes=(20, 0, 0), md=(.0, -.50, -.42), lama=(.0, -.97, -.22)),
-        T(.70, bac=(0, -.22, -.39), bacr=(30, 0, 2), pet=(49, 0, 2), tes=(18, 0, 0), md=(.0, -.50, -.41), lama=(.0, -.97, -.21), due=1), T(.95, bac=(0, -.12, -.24), bacr=(18, 0, -12), pet=(28, 0, -14), tes=(8, 0, 0), md=(-.08, -.46, -.36), lama=(.06, -.95, .15), due=.4, ml=(.24, -.36, -.26), gor=(-.6, .35, -.7), gol=(.65, .3, -.7)), T(1.32, **con(GUARDIA, due=0, tl=0))],
-        dict(l=[PG['l'], Passo(.38, .465, .17, -.58, 8, .10), Passo(.92, 1.2, .14, -.30, 4, .05, .6)], r=[PG['r'], Passo(.90, 1.15, -.19, .25, -46, 0, 0)]), coda=.35, eventi=SC(.36, [.47], .62))
-    m('furia', .90, [T(0, **GUARDIA), T(.22, bac=(0, .02, -.28), bacr=(20, 0, -10), pet=(38, 0, -16), tes=(26, 0, 0), md=(-.18, -.36, -.42), lama=(.55, -.62, -.50), ml=(.16, -.36, -.40), gor=(-1, .2, .1), gol=(1, .2, .1), pugno=1), T(.42, bac=(0, -.03, -.16), bacr=(-4, 0, 0), pet=(-20, 0, 0), tes=(-26, 0, 0), md=(-.58, -.06, -.16), lama=(-.52, -.10, .85), ml=(.58, -.06, -.18), gor=(-.4, .7, -.8), gol=(.4, .7, -.8), sr=(4, -8), sl=(4, -8)),
-        T(.70, bac=(0, -.03, -.17), bacr=(-3, 0, 0), pet=(-18, 0, 0), tes=(-24, 0, 0), md=(-.57, -.05, -.18), lama=(-.52, -.08, .85), ml=(.57, -.05, -.20), sr=(4, -8), sl=(4, -8)), T(1.35, **con(GUARDIA, sr=(0, 0), sl=(0, 0)))],
-        dict(l=[PG['l'], Passo(.22, .40, .27, -.14, 24, .14), Passo(.90, 1.2, .14, -.30, 4, .05, .6)], r=[PG['r'], Passo(.05, .22, -.27, .10, -32, .04, .5), Passo(.80, 1.08, -.19, .25, -46, .05, .6)]), coda=.32, filo=0)
-    m('saluto', 1.6, [T(0, **FERMO), T(.22, bac=(-.01, 0, -.03), bacr=(0, 0, 2), pet=(-3, 0, 0), tes=(0, 0, 0), md=(-.045, -.38, -.21), lama=(-.10, -.12, -1), ml=(.055, -.37, -.18), pugno=.35, gor=(-1, .1, -.35), gol=(1, .1, -.35)), T(.46, bac=(-.01, .07, -.045), bacr=(16, 0, 1), pet=(30, 0, 0), tes=(36, 0, 0), md=(-.045, -.37, -.20), lama=(-.10, .10, -1), ml=(.055, -.36, -.17)), T(.62, bac=(-.01, .07, -.045), bacr=(16, 0, 1), pet=(30, 0, 0), tes=(34, 0, 0), md=(-.045, -.37, -.20), lama=(-.10, .10, -1), ml=(.055, -.36, -.17)), T(.80, bac=(-.01, .01, -.035), bacr=(1, 0, 3), pet=(-2, 0, 0), tes=(1, 0, -1), md=(-.05, -.38, -.21), lama=(-.12, -.12, -1), ml=(.065, -.36, -.19)), T(1, **FERMO)], P2(PF['l'], PF['r']), filo=0, fps=30)
+    # ---- salto: spinge, si apre in aria con la lama larga, atterra molleggiando
+    m('salto', .90, [T(0, **con(GUARDIA, bac=(0, 0, -.12))), T(.05, lama=(-.40, -.70, .40)), T(.12, bac=(0, -.02, .0), bacr=(6, 0, -8), pet=(4, 0, -12), md=(-.60, -.16, -.40), lama=(-.62, -.10, -.62), ml=(.52, -.32, .06), gor=(-.3, .6, -.8), gol=(.4, .6, -.7), zl=0, zr=0), T(.36, bac=(0, 0, .02), bacr=(12, 0, -10), pet=(18, 0, -16), tes=(8, 0, 0), md=(-.72, -.06, -.12), lama=(-.78, .30, -.10), ml=(.74, -.12, .04)), T(.70, bac=(0, 0, -.02), bacr=(8, 0, -12), pet=(12, 0, -18), md=(-.70, -.10, .02), lama=(-.80, .10, .30), ml=(.72, -.12, .10)),
+        T(.82, bac=(0, .02, -.27), bacr=(20, 0, -14), pet=(32, 0, -20), tes=(12, 0, 0), md=(-.60, -.24, -.36), lama=(-.60, -.50, -.10), ml=(.56, -.28, -.30)), T(1.0, bac=(0, .01, -.21), bacr=(14, 0, -20), pet=(20, 0, -26), md=(-.44, -.36, -.34), lama=(-.24, -.72, .30), ml=(.38, -.36, -.30)), T(1.35, **GUARDIA)],
+        dict(l=[PG['l'], Passo(.02, .72, .16, -.24, 6, .42, .8)], r=[PG['r'], Passo(.05, .74, -.20, .20, -36, .28, 1.4)]), coda=.32, eventi=[(.02, 'passo'), (.73, 'passo')], filo=0)
+    GO = dict(gor=(-.15, .25, -1), gol=(.5, .7, -.6))
+    m('ruota_tempesta', 1.15, [T(0, **GUARDIA), T(.15, bac=(-.03, .05, -.27), bacr=(12, 0, -30), pet=(18, 4, -62), tes=(8, 0, -6), md=(-.62, .42, -.22), lama=(-.30, .94, -.10), ml=(.06, -.62, -.04), sr=(3, 0), **GO),
+        T(.27, bac=(.02, -.05, -.21), bacr=(10, 0, 4), pet=(10, 5, -12), md=(-.84, .06, -.10), lama=(-.68, .73, -.04), ml=(.80, .18, .02)), T(.40, bac=(.03, -.06, -.13), bacr=(4, 0, 4), pet=(3, 6, -4)), T(.54, bac=(.03, -.06, -.09), bacr=(2, 0, 2), pet=(-4, 8, -6), md=(-.84, .0, .06), lama=(-.72, .66, .20), ml=(.80, .14, -.18)),
+        T(.70, bac=(.03, -.06, -.20), bacr=(10, 0, 4), pet=(14, 0, -2)), T(.80, bac=(.03, -.06, -.31), bacr=(18, 0, 6), pet=(30, -6, 4), md=(-.80, -.20, -.18), lama=(-.86, .34, -.18), ml=(.78, .20, .10)),
+        T(.87, md=(-.52, -.60, -.22), lama=(-.62, -.76, -.10)), T(.92, bac=(.01, -.06, -.34), bacr=(16, 0, 18), pet=(27, -4, 34), tes=(8, 0, 0), ml=(.62, .34, -.02), sr=(0, 0)), T(.98, bac=(.01, -.05, -.33), bacr=(15, 0, 26), pet=(24, -4, 50), md=(.10, -.58, -.34), lama=(.58, -.80, -.18), ml=(.52, .36, -.08), gor=(-.5, .2, -.9)), T(1.10, md=(.12, -.55, -.34), lama=(.62, -.76, -.12)), T(1.38, **GUARDIA)],
+        dict(l=[(*PG['l'][:2], 4), Passo(.10, .22, .05, -.10, 0, .04, .4), Passo(.86, .97, .17, -.40, 8, .07, .5), Passo(1.12, 1.32, PG['l'][0], PG['l'][1], PG['l'][2], .03, .5)], r=[PG['r'], Passo(.14, .88, -.36, .34, -34, .0, .0), Passo(1.10, 1.30, *PG['r'], .04, .5)]), coda=.40, eventi=[(.20, 'scia_inizio'), (.27, 'colpo'), (.54, 'colpo'), (.81, 'colpo'), (.95, 'scia_fine')], filo=.5,
+        extra=lambda p, u, t: (p.__setitem__('pr', p['pr'] + V(-.10, .02, .0) * float(liscio(.16, .30, u) * (1 - liscio(.70, .86, u))) + V(0, 0, .11) * float(liscio(.16, .26, u) * (1 - liscio(.78, .87, u)))), giro(p, u, t)))
+    # ---- carica: si raccoglie bassissimo con la lama dietro, balza radente con il braccio libero avanti come uno scudo, atterra e sale il fendente
+    M['carica_leone'] = Registrata('carica_leone', .75, B('ual2', 'Sword_Regular_A', 'Sword_Regular_A_Rec'), [(0, .02), (.22, .150), (.52, .166), (.62, .185), (.72, .245), (.80, .30), (.95, .40), (1.1, .50), (1.75, 1.20)], arrivo=0,
+        mie=dict(bac=[(0, (-.005, 0, -.115)), (.20, (-.03, .17, -.33)), (.29, (-.03, .14, -.35)), (.44, (0, -.16, -.17)), (.60, (0, -.20, -.15)), (.72, (0, -.16, -.27)), (.82, (0, -.20, -.36)), (1.05, (0, -.19, -.34))], ml=[(0, (.20, -.36, -.22)), (.22, (.06, -.44, -.14)), (.70, (.52, -.52, -.04)), (.80, (.68, .02, -.08)), (.90, (.56, .26, -.12)), (1.06, (.52, .06, -.42)), (1.25, (.40, -.16, -.44))], gol=[(0, (.65, .3, -.7)), (.3, (.7, .3, -.7)), (.6, (.7, .3, -.7)), (.8, (.5, .6, -.6))]),
+        mondo=dict(lama=[(.10, None), (.24, (-.25, .93, .16)), (.60, (-.22, .95, .20)), (.70, None)], ml=[(.10, None), (.37, (.06, -.70, -.10)), (.54, (.08, -.70, -.12)), (.65, (.44, -.60, -.10)), (.74, (.72, -.06, -.04)), (.84, (.64, .26, -.14)), (1.06, (.52, .12, -.44)), (1.25, (.40, -.14, -.42))]),
+        piedi=dict(l=[PG['l'], Passo(.27, .46, .10, -.50, 2, .10, 1.), Passo(.54, .74, .25, .46, 34, .10, .8)], r=[PG['r'], Passo(.24, .52, -.12, .58, -12, .05, .9), Passo(.545, .75, -.14, -.52, -2, .14, .6)]), guardia=(1.0, 1.62),
+        piu=[T(0, pet=(0, 0, 0), tes=(0, 0, 0), zl=0, zr=0), T(.22, pet=(16, 0, -12), tes=(-24, 6, 10)), T(.40, zl=0, zr=.02), T(.46, pet=(34, 0, -4), tes=(-32, 0, 10), zl=.13, zr=.14), T(.56, pet=(34, 0, -4), tes=(-32, 0, 10), zl=.13, zr=.14), T(.70, zl=0, zr=0), T(.74, pet=(8, 0, 0), tes=(-8, 0, -20)), T(.95, tes=(-4, -4, -46)), T(1.5, pet=(0, 0, 0), tes=(0, 0, 0))], coda=.42, eventi=[(.31, 'passo'), (.62, 'scia_inizio'), (.72, 'colpo'), (.75, 'passo'), (.84, 'scia_fine')])
+    # ---- fendente del sole: si torce tutto indietro con la lama alta, balza e la fa cadere davanti a sé con tutto il peso
+    M['fendente_sole'] = Registrata('fendente_sole', 1.1, B('ual2', 'OverhandThrow'), [(0, .03), (.15, .15), (.28, .235), (.37, .272), (.43, .325), (.47, .375), (.53, .43), (.78, .66), (1.0, .95), (1.42, 1.25)], arrivo=.45,
+        mie=dict(bac=[(0, (-.005, 0, -.115)), (.17, (-.03, .13, -.27)), (.27, (-.03, .08, -.30)), (.365, (-.02, -.26, .05)), (.41, (-.02, -.38, .03)), (.47, (-.02, -.56, -.27)), (.53, (-.02, -.60, -.36)), (.80, (-.02, -.60, -.35))]),
+        mondo=dict(lama=[(0, (.20, -.74, .60)), (.14, (-.30, .10, .95)), (.27, (-.30, .80, .50)), (.37, (-.10, .94, .28)), (.415, (-.05, .55, .83)), (.445, (0, -.55, .84)), (.47, (.02, -.98, -.10)), (.53, (.04, -.95, -.30)), (.80, (.04, -.95, -.28)), (1.05, (.20, -.95, .10)), (1.42, (.20, -.74, .60))], md=[(.36, None), (.43, (-.16, -.20, .52)), (.47, (-.10, -.66, -.10)), (.52, (-.04, -.58, -.42)), (.80, (-.04, -.58, -.41)), (1.0, None)], gor=[(.36, None), (.43, (-.8, 0, -.4)), (.50, (-.7, .3, -.6)), (.80, (-.7, .3, -.6)), (1.0, None)]),
+        piedi=dict(l=[PG['l'], Passo(.245, .455, .20, -.92, 8, .22, .8)], r=[PG['r'], Passo(.27, .485, -.24, -.02, -34, .16, 1.2)]), guardia=(.90, 1.38),
+        piu=[T(0, pet=(0, 0, 0), tes=(0, 0, 0), tr=0), T(.27, pet=(-6, 0, 6), tes=(2, 0, 8)), T(.38, pet=(-10, 0, 0), tes=(0, 0, 0)), T(.47, pet=(-24, -14, -14), tes=(-14, -14, -8)), T(.53, pet=(-34, -26, -28), tes=(-24, -20, -12), tr=0), T(.80, pet=(-34, -26, -28), tes=(-26, -20, -12)), T(1.2, pet=(0, 0, 0), tes=(0, 0, 0))], coda=.42, eventi=SC(.40, [.47], .56))
+    # ---- furia: si chiude in un pugno, pianta il piede, si spalanca e ruggisce verso il cielo, il petto trema
+    def ruggito(p, u, t): q = float(liscio(.36, .44, u) * (1 - liscio(.66, .80, u))); p['pet'] = p['pet'] + V(1.3, .5, .9) * q * math.sin(t * 62); p['tes'] = p['tes'] + V(1.8, .6, 1.4) * q * math.sin(t * 62 + .8); p['ml'] = p['ml'] + V(0, .004, .007) * q * math.sin(t * 62 + 1.5); p['md'] = p['md'] + V(0, .004, .007) * q * math.sin(t * 62 + 1.1)
+    m('furia', .90, [T(0, **GUARDIA), T(.23, bac=(0, .03, -.33), bacr=(24, 0, -14), pet=(46, 0, -30), tes=(34, 0, -6), md=(-.10, -.40, -.36), lama=(.62, -.60, -.45), ml=(.06, -.38, -.30), gor=(-1, .1, -.1), gol=(1, .1, -.1), pugno=1), T(.31, md=(-.44, -.46, -.22), lama=(-.05, -.96, .26)), T(.40, bac=(0, -.05, -.19), bacr=(-6, 0, 4), pet=(-24, 0, 6), tes=(-34, 0, 2), md=(-.74, .06, -.12), lama=(-.62, .10, .78), ml=(.76, .06, -.10), gor=(-.3, .8, -.8), gol=(.3, .8, -.8), sr=(6, -10), sl=(6, -10)),
+        T(.70, bac=(0, -.05, -.21), bacr=(-5, 0, 4), pet=(-22, 0, 6), tes=(-32, 0, 2), md=(-.75, .07, -.15), lama=(-.64, .12, .76), ml=(.77, .07, -.13), sr=(6, -10), sl=(6, -10)), T(1.0, md=(-.46, -.34, -.18), lama=(-.30, -.42, .86), ml=(.50, -.26, -.14)), T(1.32, **con(GUARDIA, sr=(0, 0), sl=(0, 0)))],
+        dict(l=[PG['l'], Passo(.17, .39, .30, -.34, 22, .20), Passo(.95, 1.22, *PG['l'], .05, .6)], r=[PG['r'], Passo(.03, .20, -.32, .16, -40, .03, .5), Passo(.82, 1.08, *PG['r'], .05, .6)]), coda=.38, eventi=[(.39, 'passo')], filo=0, extra=ruggito)
+    # ---- saluto: pugno sul palmo davanti al petto con la lama dritta verso il cielo, poi si inchina
+    SA = dict(md=(-.05, -.40, -.17), lama=(.06, -.20, .98), ml=(.07, -.38, -.15), pugno=.35, gor=(-.8, .1, -.7), gol=(.8, .1, -.7))
+    m('saluto', 1.6, [T(0, **FERMO), T(.12, md=(-.32, -.36, -.42), lama=(-.12, -.80, .50)), T(.24, bac=(-.01, 0, -.03), bacr=(0, 0, 2), pet=(-4, 0, 0), tes=(-2, 0, 0), **SA), T(.46, bac=(-.01, .07, -.045), bacr=(16, 0, 1), pet=(30, 0, 0), tes=(36, 0, 0), **SA), T(.62, bac=(-.01, .07, -.045), bacr=(16, 0, 1), pet=(30, 0, 0), tes=(34, 0, 0), **SA), T(.80, bac=(-.01, .01, -.035), bacr=(1, 0, 3), pet=(-2, 0, 0), tes=(1, 0, -1), **SA), T(.90, md=(-.32, -.36, -.42), lama=(-.12, -.80, .50)), T(1, **FERMO)], P2(PF['l'], PF['r']), filo=0, fps=30)
     return list(M.values())
 BOZZA = FERMO

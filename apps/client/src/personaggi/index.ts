@@ -36,7 +36,7 @@ export function caricaPersonaggio(id: 'guerriero'): Promise<ModelloPersonaggio> 
 
 interface Voce { sotto: THREE.AnimationAction; sopra: THREE.AnimationAction; durata: number; bacino: THREE.Interpolant | null }
 /** La mossa in corso: una sola alla volta. Quello che c'era prima si spegne per inerzia (vedi Inerzia), senza sovrapporre due animazioni. */
-interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean; k: number }
+interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean; k: number; libera: number }
 interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pianta: THREE.Bone; fermo: boolean; dove: THREE.Vector3; scarto: THREE.Vector3; passo: number; alto: number }
 let sfasa = 0;
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
@@ -129,10 +129,13 @@ export class Personaggio {
   mossa(id: string, durata: number, k = 1) {
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = MOSSE[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06) return;      // stesso ordine arrivato due volte
-    const scala = d / dati.durata; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito$/.test(nome), k };
+    const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
+    this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito$/.test(nome), k, libera };
     this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
   }
-  private smetti(rapidita: number) { this.corso = null; this.taglio = rapidita; }
+  private spinge = 0; private velVista = 0; private scia = false;
+  private chiudiScia() { if (this.scia) { this.scia = false; this.evento?.('scia_fine'); } }
+  private smetti(rapidita: number) { this.chiudiScia(); this.corso = null; this.taglio = rapidita; }
   get mossaInCorso() { const c = this.corso; return c && c.t < c.durata ? c.nome : null; }
 
   aggiorna(dt: number, distanzaCamera: number) {
@@ -164,8 +167,10 @@ export class Personaggio {
     const k = (v: number) => 1 - Math.exp(-v * dt); if (this.taglio > 0) { this.posa(); this.inerzia.taglia(this.taglio); this.taglio = 0; }
     this.t += dt; this.guardia = Math.max(0, this.guardia - dt); const c = this.corso;
     if (c) {
-      const a = c.t / c.durata; c.t += dt; const b = c.t / c.durata; for (const [u, n] of MOSSE[c.nome].eventi) if (u > a && u <= b) this.evento?.(n);
-      const via = c.soloSopra ? c.t > c.durata * 0.86 : this.vel > (c.t < c.durata ? 1.5 : 0.5) && c.t > c.durata * 0.66;
+      const a = c.t / c.durata; c.t += dt; const b = c.t / c.durata; for (const [u, n] of MOSSE[c.nome].eventi) if (u > a && u <= b) { if (n === 'scia_inizio') this.scia = true; else if (n === 'scia_fine') this.scia = false; this.evento?.(n); }
+      // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
+      this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
+      const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
       if (c.nome === 'morte') { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { this.smetti(c.t >= c.fine && !via ? 9 : 20); this.pesi.guardia = 1; this.pesi.fermo = 0; }
     }
     const primaVel = this.velMorbida; this.velMorbida += (this.vel - this.velMorbida) * k(this.vel > this.velMorbida ? 16 : 13); const v = this.velMorbida;

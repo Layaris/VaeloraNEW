@@ -20,15 +20,15 @@ def locali(sk, m):
     if m.ciclo: s = np.sign(np.sum(Q[-1] * Q[0], 1)); Q[-1] = Q[0] * s[:, None]; pz[-1] = pz[0]
     return nomi, Q, pz
 def appoggi(m):
-    """Intervalli in cui il piede è fermo nel mondo."""
-    t = np.arange(int(round(m.tot * 120)) + 1) / 120; f = m.pianta(t); out = {}
+    """Intervalli in cui il piede è fermo nel mondo, letti dalle pose finali."""
+    out = {}; n = m.n
     for k in 'lr':
-        A = f[k]; v = np.hypot(*np.gradient(A[:, :2], 1 / 120, axis=0).T); ok = (A[:, 2] < .004) & (v < .12); g = []; i = 0
-        while i < len(t):
+        A = np.array([p['p' + k] for p in m.pose]); v = np.hypot(*np.diff(A[:, :2], axis=0).T) * m.fps; v = np.minimum(np.r_[v, v[-1]], np.r_[v[0], v]); ok = (A[:, 2] < .005) & (v < .12); g = []; i = 0
+        while i < n:
             if ok[i]:
                 j = i
-                while j + 1 < len(t) and ok[j + 1]: j += 1
-                if t[j] - t[i] > .03: g.append([round(float(t[i]), 3), round(float(t[j]), 3)])
+                while j + 1 < n and ok[j + 1] and np.linalg.norm(A[j + 1, :2] - A[i, :2]) < .02: j += 1
+                if j > i + 1: g.append([round(i / m.fps, 3), round(j / m.fps, 3)])
                 i = j
             i += 1
         out[k] = g
@@ -38,6 +38,6 @@ if __name__ == '__main__':
     for m in mv.tutte():
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         nomi, Q, pz = locali(sk, m); st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
-        out[m.nome] = dict(n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), vel=dict(corre=mv.V_CORSA, cammina=mv.V_PASSO).get(m.nome))
+        out[m.nome] = dict(n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel=dict(corre=mv.V_CORSA, cammina=mv.V_PASSO).get(m.nome))
         mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}')
     json.dump(out, open(sys.argv[2], 'w')) if len(out) else 0; print(round(time.time() - t0, 1), 's')

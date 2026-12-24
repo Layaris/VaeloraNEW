@@ -65,6 +65,7 @@ class Scheletro:
             dm = norm(H('middle_01_' + k) - H('hand_' + k)); lat = norm(perp(norm(H('index_01_' + k) - H('pinky_01_' + k)), dm)); s.mano[k] = (lat, dm); s.presa[k] = H('presa_' + k) - H('hand_' + k)
         s.spalle0 = (H('upperarm_l') + H('upperarm_r')) / 2
         s.gamba = np.linalg.norm(H('calf_l') - H('thigh_l')) + np.linalg.norm(H('foot_l') - H('calf_l')); s.tallone, s.punta = .068, .085
+        s.prec = {}            # torsione del fotogramma prima, per non saltare dall'altra parte
         s.elsa = .108          # distanza tra i due pugni sull'impugnatura
     def risolvi(s, p):
         """Ritorna D (rotazione globale rispetto al riposo) per osso e lo spostamento del bacino. In s.P restano le posizioni."""
@@ -89,27 +90,54 @@ class Scheletro:
             F = Z @ rx(math.radians(pal))
             if pal >= 0: dita = pal - min(pal, 36) * ter; q = suolo + V(0, 0, max(0, s.punta * math.sin(math.radians(max(dita, 0))) - suolo[2]) if dita > 0 else 0); return F, q + F @ (H(n3) - b0), dita
             h0 = H(n3) * V(1, 1, 0) - norm(av * V(1, 1, 0)) * s.tallone; return F, suolo + Z @ (h0 - b0) + F @ (H(n3) - h0), pal
-        F, an, dita = caviglia(pal); lim = s.gamba * .994
-        if np.linalg.norm(an - a) > lim and pal > -40:     # la gamba non arriva: il tallone si alza, la pianta resta dov'è
-            lo, hi = max(pal, 0), 78
-            for _ in range(12): m = (lo + hi) / 2; F, an, dita = caviglia(m); lo, hi = (m, hi) if np.linalg.norm(an - a) > lim else (lo, m)
-            F, an, dita = caviglia(hi); s.info['tallone_' + k] = hi
+        F, an, dita = caviglia(pal); l = np.linalg.norm(an - a) / s.gamba; q0, q1 = .955, .994
+        if l > q0:                # la gamba arriva alla distesa con dolcezza: a terra si alza il tallone e la pianta resta dov'è, in aria il piede segue l'anca
+            lim = (q0 + (q1 - q0) * (1 - math.exp(-(l - q0) / (q1 - q0)))) * s.gamba; a_terra = 1 - float(liscio(.0, .05, suolo[2]))
+            if a_terra > 0 and pal > -40:
+                lo, hi = max(pal, 0), 78
+                for _ in range(14): m = (lo + hi) / 2; q = caviglia(m); lo, hi = (m, hi) if np.linalg.norm(q[1] - a) > lim else (lo, m)
+                F, an, dita = caviglia(max(pal, 0) + (hi - max(pal, 0)) * a_terra); s.info['tallone_' + k] = hi
+            d = np.linalg.norm(an - a)
+            if d > lim and a_terra < 1: an = a + (an - a) / d * lim
         s.info['manca_' + k] = max(0, np.linalg.norm(an - a) - s.gamba * .9985)
         gi = float(p.get('gi' + k, 0)); polo = rz(math.radians(gir * .75 + lato * gi)) @ V(0, -1, 0) + Rb @ V(0, -.35, 0)
         D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, an, polo, V(0, -1, 0)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); D[n3] = F; testa(n4); D[n4] = Z @ rx(math.radians(dita))
     def _braccio(s, p, k, Rt, presa, testa, lama=None, rollio=0., peso=1.):
         H, D, P = s.H, s.D, s.P; seg = 1 if k == 'l' else -1; cl, n1, n2, n3 = 'clavicle_' + k, 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; c = testa(cl); sp = c + Rt @ (H(n1) - H(cl)); v = Rt.T @ (presa - sp); v = v / max(np.linalg.norm(v), .35); ex = p.get('s' + k, (0, 0))
         al = math.radians(-6 + 28 * float(liscio(-.45, 1.0, v[2])) + float(ex[0])); av = math.radians(18 * float(np.clip(-v[1] - .25, -.7, .75)) + 16 * float(np.clip(-v[0] * seg, 0, 1)) + float(ex[1]))
-        D[cl] = Rt @ ry(-seg * al) @ rz(-seg * av); a = testa(n1); polo = Rt @ np.array(p['go' + k], float); lat, dm = s.mano[k]; L = np.linalg.norm(H(n2) - H(n1)) + np.linalg.norm(H(n3) - H(n2)); polso = presa - norm(presa - a) * .10; R0 = terna(lat, dm)
-        for _ in range(7):
-            d = polso - a; l = np.linalg.norm(d); so = .05 * L; t = polso if l < L - so else a + d / l * (L - so * math.exp(-(l - L + so) / so) * 1.0); D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, t, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); av0 = norm(P[n3] - P[n2]); lib = D[n2]
-            if k == 'l': f, dv, pr = np.radians(p.get('pol', (0, 0, 0))); lib = D[n2] @ asse(dm, pr) @ asse(lat, f) @ asse(np.cross(lat, dm), dv)
-            if lama is None: Dm = lib; Dp = Dm
-            else:
-                th = math.degrees(math.acos(np.clip(av0 @ lama, -1, 1))); e = norm(perp(av0, lama) + .30 * perp(Rt @ np.array(p.get('taglio', (0, -.7, -.5)), float), lama)); e = asse(lama, math.radians(float(np.ravel(rollio)[0]))) @ e; g = math.radians(np.clip((90 - th) * .45, -20, 22)); Dm = terna(math.cos(g) * lama - math.sin(g) * e, math.cos(g) * e + math.sin(g) * lama) @ R0.T; Dp = terna(lama, e) @ R0.T
-                if peso < 1: Dm = mescola(lib, Dm, peso)
-            polso = presa - Dm @ s.presa[k]
-        s.info['tira_' + k] = float(np.linalg.norm(P[n3] - polso)); Q = Dm @ D[n2].T; ax, an = angolo_asse(Q); tw = float(ax @ av0) * an; s.info['polso_' + k] = (math.degrees(math.acos(np.clip((Dm @ dm) @ av0, -1, 1))), math.degrees(tw))
+        D[cl] = Rt @ ry(-seg * al) @ rz(-seg * av); a = testa(n1); polo = Rt @ np.array(p['go' + k], float); lat, dm = s.mano[k]; L = np.linalg.norm(H(n2) - H(n1)) + np.linalg.norm(H(n3) - H(n2)); R0 = terna(lat, dm)
+        base = presa - norm(presa - a) * .10; d0 = norm(base - a); polo = norm(polo); q = perp(polo, d0); w = 1 - float(liscio(.25, .7, np.linalg.norm(q)))
+        if w > 0: polo = q + w * perp(Rt @ norm(V(seg * .55, .35, -.75)), d0)          # gomito quasi in linea col braccio: decide il verso naturale, in basso e in fuori
+        fi0 = .12 * s.prec.get(k, (0., 0., 0.))[2]
+        def prova(polo, giri=7):
+            fi = w = 0.
+            polso = base; giri = giri + 4 if lama is not None else 14
+            for _ in range(giri):
+                d = polso - a; l = np.linalg.norm(d); so = .05 * L; t = polso if l < L - so else a + d / l * (L - so * math.exp(-(l - L + so) / so) * 1.0); D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, t, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); av0 = norm(P[n3] - P[n2]); lib = D[n2]
+                if k == 'l': f, dv, pr = np.radians(p.get('pol', (0, 0, 0))); lib = D[n2] @ asse(dm, pr) @ asse(lat, f) @ asse(np.cross(lat, dm), dv)
+                if lama is None: Dm = lib; Dp = Dm
+                else:
+                    # l'avambraccio gira fin dove può per portare la lama nella direzione voluta, il resto lo fa il polso con la strada più corta; il filo si corregge con rollio
+                    th = math.degrees(math.acos(np.clip(av0 @ lama, -1, 1))); x = lib @ lat; fi = math.atan2(np.cross(perp(x, av0), perp(lama, av0)) @ av0, perp(x, av0) @ perp(lama, av0)); fi += 2 * math.pi * round((fi0 - fi) / (2 * math.pi)); w = float(liscio(.12, .55, math.sin(math.radians(th))))
+                    gira = asse(av0, w * 1.75 * math.tanh(fi / 1.75)) @ lib; x = gira @ lat; ar = np.cross(x, lama); e = norm(perp(asse(ar, math.atan2(np.linalg.norm(ar), x @ lama)) @ (gira @ dm), lama)) if np.linalg.norm(ar) > 1e-4 else norm(perp(gira @ dm, lama)); e = asse(lama, math.radians(float(np.ravel(rollio)[0]))) @ e; g = math.radians(np.clip((90 - th) * .45, -20, 22)); Dm = terna(math.cos(g) * lama - math.sin(g) * e, math.cos(g) * e + math.sin(g) * lama) @ R0.T; Dp = terna(lama, e) @ R0.T
+                    if peso < 1: Dm = mescola(lib, Dm, peso)
+                polso = polso * .35 + (presa - Dm @ s.presa[k]) * .65
+            s.fi = fi; ax, an = angolo_asse(Dm @ D[n2].T); return Dm, Dp, polso, av0, (float(ax @ av0) * an if lama is None else fi * w)
+        Dm, Dp, polso, av0, tw = prova(polo)
+        if lama is not None:          # oltre quello che un avambraccio può girare, lavora la spalla: il gomito si sposta
+            lim = math.radians(62); asse_b = norm(presa - a); pt = s.prec.get(k, (0., 0., 0.))[0]; tot = 0.
+            if 'tot_' + k in p:       # secondo giro: correzione già lisciata nel tempo
+                tot = float(p['tot_' + k]); Dm, Dp, polso, av0, tw = prova(asse(asse_b, tot) @ polo, 9)
+            elif abs(tw) > lim or abs(pt) > .01:
+                tot = pt; Dm, Dp, polso, av0, tw = prova(asse(asse_b, tot) @ polo)
+                for _ in range(3):
+                    pr = .12; pend = (prova(asse(asse_b, tot + pr) @ polo, 5)[4] - tw) / pr; pend = max(.3, pend) if pend > 0 else min(-.3, pend); zero = tw - pend * tot      # torsione che ci sarebbe col gomito al suo posto
+                    vuole = math.copysign(max(0., abs(zero) - lim), zero); nuovo = float(np.clip(-.8 * vuole / pend, -1.15, 1.15))
+                    if abs(nuovo - tot) < .01: break
+                    tot = nuovo; Dm, Dp, polso, av0, tw = prova(asse(asse_b, tot) @ polo)
+            s.prec[k] = (tot, tw, s.fi); s.info['tot_' + k] = tot
+        ax, an = angolo_asse(Dm @ D[n2].T); tw = float(ax @ av0) * an
+        s.info['tira_' + k] = float(np.linalg.norm(P[n3] - polso)); s.info['polso_' + k] = (math.degrees(math.acos(np.clip((Dm @ dm) @ av0, -1, 1))), math.degrees(tw))
         s.info['gomito_' + k] = 180 - math.degrees(math.acos(np.clip(norm(P[n2] - a) @ av0, -1, 1))); D[n2] = asse(av0, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]; D[n3] = Dm; D['presa_' + k] = Dp; testa('presa_' + k)
         for dito, ch in DITA:
             g = max(float(np.ravel(p['pugno'])[0]), peso if lama is not None and k == 'l' else 0) if k == 'l' else 1.; R = Dm; ax0 = lat * (-1 if k == 'l' else 1)
