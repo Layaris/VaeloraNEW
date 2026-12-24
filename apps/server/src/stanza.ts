@@ -33,6 +33,10 @@ const sembraIngresso = (b: ArrayBuffer) => new Uint8Array(b)[0] === 0 && new Tex
 export function creaStanza(opz: OpzioniStanza) {
   const adesso = opz.adesso ?? Date.now;
   const linee = new Map<Filo, Linea>(), presenze = new Map<string, Presenza>(), turni = new Map<string, Promise<void>>();
+  /** sessioni chieste al conto e non ancora nel mondo: se intanto il personaggio passa a un altro canale, qui non deve più nascere */
+  const inArrivo = new Map<string, { annullata: boolean }>();
+  /** sessioni appena uscite, con la scheda non ancora scritta: chi le chiede riceve questa, non quella vecchia */
+  const inUscita = new Map<string, string>();
   let sim: Simulazione | null = null, prossimo = 0, timer: ReturnType<typeof setTimeout> | undefined, arrivi = 0;
   const passi = { quanti: 0, ms: 0, peggiore: 0, persi: 0 };
 
@@ -51,7 +55,7 @@ export function creaStanza(opz: OpzioniStanza) {
       const ms = performance.now() - t0; passi.ms += ms; passi.peggiore = Math.max(passi.peggiore, ms);
       for (const p of [...presenze.values()]) {
         consegna(p);
-        if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => uscita(p));
+        if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
         else if ((p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) void salva(p);
       }
     } catch (e) { console.error('giro', opz.nome, e); }
@@ -68,10 +72,13 @@ export function creaStanza(opz: OpzioniStanza) {
 
   // ---- salvataggi
   const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean) } as Scheda);
+  /** quello che conta per dire "è cambiato": l'ora del riposo scorre da sola e non vale una riga al minuto */
+  const senzaOra = (testo: string) => testo.replace(/"riposaDa":[-\d.e+]+,?/, '');
   async function salva(p: Presenza) {
     p.salvatoA = adesso(); p.urgente = false;
-    const testo = impacchetta(p, sim?.salva(p.id)); if (testo === p.salvatoCome) return;       // niente di cambiato: nessuna richiesta, nessuna riga
-    const prima = p.salvatoCome; p.salvatoCome = testo;
+    const fatto = sim?.salva(p.id); if (!fatto) return;
+    const testo = impacchetta(p, fatto), come = senzaOra(testo); if (come === p.salvatoCome) return;   // niente di cambiato: nessuna richiesta, nessuna riga
+    const prima = p.salvatoCome; p.salvatoCome = come;
     try { if (!(await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, false)) && presenze.get(p.conto) === p) { stacca(p, CHIUSURA.altrove, 'altrove'); sim?.esci(p.id); presenze.delete(p.conto); spegniSeVuota(); } }
     catch (e) { console.error('salvataggio', e); p.salvatoCome = prima; p.urgente = true; }       // si riprova al giro dopo
   }
@@ -82,8 +89,9 @@ export function creaStanza(opz: OpzioniStanza) {
     arrivi++;                                                                                    // tiene accesa la zona finché il salvataggio non è scritto
     try {
       const testo = togli(p); if (!testo) return;
+      inUscita.set(p.sessione, testo);
       for (let i = 0; i < 4; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, 250 * 2 ** i)); }
-    } finally { arrivi--; spegniSeVuota(); }
+    } finally { inUscita.delete(p.sessione); arrivi--; spegniSeVuota(); }
   }
   /** le operazioni sullo stesso conto si fanno una alla volta */
   function inTurno(conto: string, f: () => Promise<void> | void): Promise<void> {
@@ -92,7 +100,7 @@ export function creaStanza(opz: OpzioniStanza) {
   }
 
   // ---- collegamenti
-  function rifiuta(l: Linea, codice: number, motivo: string) { l.aperta = false; linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
+  function rifiuta(l: Linea, codice: number, motivo: string) { if (l.presenza) resta(l.presenza); l.aperta = false; linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
   async function entra(l: Linea, c: Extract<Comando, { t: 'entra' }>) {
     if (!c.gettone) return rifiuta(l, CHIUSURA.rifiutato, 'gettone');
     // Il gettone non si conserva da nessuna parte: il conto si chiama con la sua impronta.
@@ -103,30 +111,38 @@ export function creaStanza(opz: OpzioniStanza) {
       const qui = presenze.get(conto);
       if (qui && qui.chiave === chiave) {                                                        // ripresa: il personaggio è ancora nel mondo
         if (qui.linea && qui.linea !== l) stacca(qui, CHIUSURA.altrove, 'altrove');
-        if (l.presenza && l.presenza !== qui) l.presenza.linea = null;
-        aggancia(qui, l); sim!.ritira(qui.id); sim!.rientra(qui.id); consegna(qui); return;
+        consegna(qui);                                                                           // gli esiti non ancora consegnati si ricordano, per chi ripete la stessa chiave
+        aggancia(qui, l); sim!.rientra(qui.id); consegna(qui); return;
       }
       if (qui) { stacca2(qui, l); await uscita(qui); }
       if (presenze.size + arrivi >= opz.massimo) return rifiuta(l, CHIUSURA.pieno, 'pieno');
-      arrivi++;
+      const sessione = crypto.randomUUID(), arrivo = { annullata: false };
+      arrivi++; inArrivo.set(sessione, arrivo);
       try {
-        const sessione = crypto.randomUUID(), r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave });
+        const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave });
         if (!r.ok) return rifiuta(l, CHIUSURA.rifiutato, r.motivo);
+        if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const id = accendi().entra(pulito, r.scheda?.salvato);
         const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso(), salvatoCome: '', urgente: !r.scheda };
         presenze.set(conto, p); aggancia(p, l); consegna(p);
-      } finally { arrivi--; spegniSeVuota(); }
+      } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
     });
   }
-  function aggancia(p: Presenza, l: Linea) { p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); }
+  /** il personaggio resta nel mondo senza collegamento: si ferma e, dopo RESTA_MS, esce */
+  function resta(p: Presenza) {
+    if (p.linea) p.linea.presenza = null; p.linea = null; p.persaA = adesso(); const e = sim?.mondo.giocatori.get(p.id);
+    if (e?.g) sim!.comando(p.id, { t: 'muovi', n: e.g.n, dx: 0, dz: 0, x: e.x, z: e.z });         // chi cade si ferma, non corre via da solo
+    return e;
+  }
+  /** un collegamento guida un personaggio solo: quello di prima resta senza */
+  function aggancia(p: Presenza, l: Linea) { if (l.presenza && l.presenza !== p) resta(l.presenza); p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); }
   function stacca2(p: Presenza, l: Linea) { if (p.linea === l) { p.linea = null; l.presenza = null; } else stacca(p, CHIUSURA.altrove, 'altrove'); }
 
   function chiusa(filo: Filo, codice: number) {
     const l = linee.get(filo); if (!l) return; linee.delete(filo); l.aperta = false;
     const p = l.presenza; if (!p || p.linea !== l || !sim) return;
-    p.linea = null; p.persaA = adesso(); const e = sim.mondo.giocatori.get(p.id);
-    if (e?.g) sim.comando(p.id, { t: 'muovi', n: e.g.n, dx: 0, dz: 0, x: e.x, z: e.z });          // chi cade si ferma, non corre via da solo
+    const e = resta(p);
     if (codice === CHIUSURA.esco && !(e && sim.mondo.s.combattimento.inCombattimento?.(e))) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
   }
   const cattivo = (l: Linea) => { if (++l.cattivi > CATTIVI_MASSIMI) { chiusa(l.filo, 1008); l.filo.chiudi(CHIUSURA.abuso, 'messaggi rovinati'); } };
@@ -165,10 +181,11 @@ export function creaStanza(opz: OpzioniStanza) {
         if (p.operazioni.has(c.op)) { const gia = p.operazioni.get(c.op); if (gia) manda(l, p.codifica([gia])); return; }
         p.operazioni.set(c.op, null);
       }
-      try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); }
+      try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },
     async espelli(conto: string, sessione: string): Promise<string | null> {
-      const p = presenze.get(conto); if (!p || p.sessione !== sessione) return null;
+      const arrivo = inArrivo.get(sessione); if (arrivo) { arrivo.annullata = true; return null; }
+      const p = presenze.get(conto); if (!p || p.sessione !== sessione) return inUscita.get(sessione) ?? null;
       stacca(p, CHIUSURA.altrove, 'altrove'); const testo = togli(p); spegniSeVuota(); return testo;
     },
     rapporto() {
