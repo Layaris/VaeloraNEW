@@ -11,7 +11,7 @@ import { sfuma, tela, type Tela } from './pennello.ts';
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400;
 /** altezza della scritta sopra i piedi, metri */ const ALTO: Record<string, number> = { giocatore: 2.15, png: 2.2, mostro: 1.7, pietra: 3.6, bottino: 0.75 };
 interface Scritta { q: Tela; w: number; h: number }
-interface Numero { s: Scritta | null; x: number; y: number; vx: number; vy: number; t: number; durata: number; k: number }
+interface Numero { s: Scritta | null; x: number; y: number; /** dove si ferma salendo */ fine: number; vx: number; vy: number; t: number; durata: number; k: number }
 type Stile = 'normale' | 'critico' | 'dot' | 'cura' | 'subito' | 'mancato';
 const STILI: Record<Stile, [number, string[], string]> = {
   normale: [23, ['#ffffff', '#ffffff', '#c9d0da'], '#10131a'], critico: [38, ['#fff7c4', '#ffcf3e', '#e07a10'], '#3a1402'], dot: [20, ['#f3d8ff', '#c06aff', '#7a28c8'], '#1c0632'],
@@ -21,7 +21,7 @@ const STILI: Record<Stile, [number, string[], string]> = {
 export function creaScritte(cx: Contesto) {
   const [q, x] = tela(1, 1); q.className = 'scritte'; cx.radice.append(q);
   let d = 1, sporchi: [number, number, number, number][] = [], W = 0, H = 0;
-  const pronte = new Map<string, Scritta>(), numeri: Numero[] = Array.from({ length: MASSIMO_NUMERI }, () => ({ s: null, x: 0, y: 0, vx: 0, vy: 0, t: 0, durata: 1, k: 1 }));
+  const pronte = new Map<string, Scritta>(), numeri: Numero[] = Array.from({ length: MASSIMO_NUMERI }, () => ({ s: null, x: 0, y: 0, fine: 0, vx: 0, vy: 0, t: 0, durata: 1, k: 1 }));
   const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [], raffiche = new Map<IdEntita, { n: number; t: number }>();
   /** rettangoli dell'interfaccia dove le scritte non entrano */ let vietati: DOMRect[] = [];
 
@@ -48,7 +48,7 @@ export function creaScritte(cx: Contesto) {
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', t('nome.livello', { n: e.livello }));
   }
 
-  const cime = new Map<IdEntita, number>(), posto = new Map<IdEntita, number>();
+  const cime = new Map<IdEntita, [number, number, number, number]>(), posto = new Map<IdEntita, number>();
   return {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
@@ -76,7 +76,7 @@ export function creaScritte(cx: Contesto) {
           const scelto = id === vista.bersaglio, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), s = nomeDi(n, scelto), bw = scelto ? 92 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0), a = px - w / 2;
           // se il posto è occupato il nome si alza di un gradino, e ci resta finché serve: così non balla
           let b = py - h; const prima = posto.get(id) ?? 0; let g = -1; for (const k of [prima, 0, 1, 2]) if (libero(a - 5, py - h - k * h * 0.55, w + 10, h)) { g = k; break; } if (g < 0) { posto.delete(id); continue; } posto.set(id, g); b -= g * h * 0.55; const giu = b + h;
-          if (a < 2 || b < 2 || a + w > W - 2 || py > H - 2) continue; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h]); cime.set(id, b);
+          if (a < 2 || b < 2 || a + w > W - 2 || py > H - 2) continue; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h]); cime.set(id, [a, b, w, h]);
           metti(s, px - s.w / 2, b, 1, scelto ? 1 : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(px - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && !n.e.ostile ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }
       }
@@ -84,10 +84,17 @@ export function creaScritte(cx: Contesto) {
         const n = cx.arch.enti.get(a.a), p = vista.sulloSchermo(a.a, (ALTO[n?.e.tipo ?? 'giocatore'] ?? 2) + 0.35); if (!p) continue;
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
         const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
-        let nx = p.x + lato, ny = Math.min(p.y - 18, (cime.get(a.a) ?? 1e9) - s.h * 0.55 - 6) - Math.floor(r.n / 5) * 22; // sopra il nome, mai addosso
-        const cima = ny - (cx.tocco ? 60 : 110); for (let g = 0; g < 8 && ny > cima; g++) { const nome = nomiQui.find((k) => Math.abs(k[0] + k[2] / 2 - nx) < (k[2] + s.w) / 2 - 6 && ny + s.h * 0.4 > k[1] && ny - s.h * 0.4 < k[1] + k[3]); if (nome) { ny = nome[1] - s.h * 0.42; continue; } const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
-        if (cx.tocco && ny < 86 * cx.u) { ny = 86 * cx.u; for (let g = 0; g < 4; g++) { const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; nx = urto.x + (urto.s!.w + s.w) * 0.43 * (nx < urto.x ? -1 : 1); } } // sotto la targa del bersaglio: se non c'è posto in alto, di fianco
-        Object.assign(libera, { s, x: nx, y: ny, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
+        // posti possibili, dal migliore: sopra il nome, più su, poi ai fianchi e sul corpo. Vince il primo libero per tutto il volo (IN1)
+        const cima = cime.get(a.a), alto = Math.min(p.y - 18, (cima ? cima[1] : 1e9) - s.h * 0.55 - 6), fianco = (cima ? cima[2] / 2 : 34) + s.w / 2 + 6, prima = r.n % 2 ? 1 : -1, crit = a.stile === 'critico';
+        const posti: [number, number, number][] = [[p.x + lato, alto, 0]]; for (let g = 0; g < 4; g++) { for (const v of [prima, -prima]) posti.push([p.x + v * fianco, p.y + 14 - g * s.h * 0.86, 1]); posti.push([p.x + lato, alto - (g + 1) * s.h * 0.86, 0], [p.x + (g % 2 ? 1 : -1) * g * s.w * 0.3, p.y + 20 + s.h * (0.6 + g * 0.8), 1]); } for (const v of [prima, -prima, prima * 2, -prima * 2]) posti.push([p.x + v * (fianco + s.w * 0.6), p.y + 30, 1]);
+        const volo = ([u, v, calmo]: [number, number, number]) => { const su = calmo ? 13 : crit ? 26 : 28; return [u - s.w * 0.42, v - s.h * 0.36 - su, s.w * 0.84, s.h * 0.72 + su]; };
+        const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return k > 4 && k + w < W - 4 && z > 4 && !vietati.some((r) => k < r.right && k + w > r.x && z < r.bottom && z + h > r.y) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] && z + h > r[1]); };
+        const urtati = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return numeri.filter((r) => r !== libera && r.s && r.t < r.durata * 0.85 && Math.abs(r.x - k - w / 2) < (r.s.w * 0.84 + w) / 2 && z < r.y + r.s.h * 0.36 && z + h > r.fine - r.s.h * 0.36); };
+        const liberi = posti.filter(sgombro); let buono = liberi.find((q) => !urtati(q).length);
+        // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano (meglio uno in meno che due illeggibili)
+        if (!buono && (crit || a.stile === 'subito') && liberi.length) { buono = liberi[0]; for (const q of urtati(buono)) q.s = null; } if (!buono) continue;
+        const [nx, ny, calmo] = buono, vy = calmo ? -28 : crit ? -46 : -62, durata = crit ? 1.15 : 0.9;
+        Object.assign(libera, { s, x: nx, y: ny, fine: ny + (vy * durata) / 2, vx: 0, vy, t: 0, durata, k: crit ? 1 : 0.94 });
       }
       for (const n of numeri) if (n.s) {
         n.t += dt; const p = n.t / n.durata; if (p >= 1) { n.s = null; continue; } n.x += n.vx * dt; n.y += n.vy * dt * (1 - p); const k = n.k * (p < 0.12 ? 1.7 - (p / 0.12) * 0.7 : 1);

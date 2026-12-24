@@ -96,7 +96,7 @@ export function creaHud(cx: Contesto) {
   scriviTasti();
 
   return {
-    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.annuncio.si,.invito.si,.dado.si,.azione.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), chat, pulsanti].filter((n) => (n as HTMLElement).offsetParent).map((n) => n.getBoundingClientRect()),
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.annuncio.si,.invito.si,.dado.si,.azione.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => n.getBoundingClientRect()),
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo); break;

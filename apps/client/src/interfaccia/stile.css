@@ -332,6 +332,9 @@
 .tocco .finestra{inset:0!important;margin:auto;width:auto;max-width:none;max-height:none;padding:calc(12u + var(--st)) calc(18u + var(--sr)) calc(14u + var(--sb)) calc(18u + var(--sl))}
 .tocco .finestra::after{border-width:26u;border-image-width:26u}.tocco .finestra>header{height:36u;margin:0 0 4u;background-size:240u 14u;cursor:default}.tocco .finestra>header h3{font-size:18u;margin-bottom:10u}.tocco .finestra .chiudi{width:46u;height:46u;right:-4u;top:-4u}
 .tocco .corpo>*{max-width:calc(100vw - 36u);margin-inline:auto}
+.fianco{display:contents}.consiglio{display:none}
+.tocco .coppia .finestra{right:50%!important;padding-right:14u}.tocco .coppia .f-borsa{right:0!important;left:50%!important;padding-left:14u;padding-right:calc(18u + var(--sr))}.tocco .coppia .corpo>*{max-width:calc(50vw - 32u)!important}
+.tocco:not(.verticale) .finestre:not(.coppia) .f-borsa .borsa{grid-template-columns:340u 300u;column-gap:30u;align-items:start;width:max-content}.tocco:not(.verticale) .finestre:not(.coppia) .fianco{display:block;grid-area:1/2/3/3;position:sticky;top:0;width:100%}.tocco:not(.verticale) .finestre:not(.coppia) .consiglio{display:block;margin-top:70u;padding:0 20u}.tocco:not(.verticale) .finestre:not(.coppia) .fianco .piede{width:100%}
 .tocco .f-morte{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(420u,94vw)!important;animation:none}
 .tocco .griglia{max-height:none;width:min(100%,340u)}.tocco .borsa{display:grid;justify-items:center}.tocco .linguette{width:min(100%,340u)}.tocco .linguette button{height:44u}.tocco .borsa .piede{width:min(100%,340u)}
 .tocco .mappa canvas{width:min(100%,calc(100vh - 92u))}.tocco .legenda{max-height:none;overflow:visible;width:230u}.tocco .voce{min-height:44u}.tocco .segni .voce{min-height:26u}.tocco .mappa .foglio{align-content:start}
