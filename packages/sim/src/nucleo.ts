@@ -168,7 +168,7 @@ export interface SistemaOggetti extends Sistema {
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

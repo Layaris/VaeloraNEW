@@ -1,6 +1,6 @@
 // GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
 import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
-import { attaccoConArma, attArma, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import { attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
@@ -45,7 +45,8 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
 
   // ---------------------------------------------------------------- statistiche
   function ricalcola(e: Entita) {
-    const st = e.g!.stato, l = lavoro(e), c = classeDi(st.classe), lv = st.livello, o = m.s.oggetti.bonus?.(e), inc = o?.incisioni ?? {};
+    const st = e.g!.stato, l = lavoro(e), c = classeDi(st.classe), lv = st.livello, o = m.s.oggetti.bonus?.(e), inc = { ...o?.incisioni };
+    for (const [k, v] of Object.entries(bonusRicerche(st.ricerche?.fatte ?? 0))) inc[k] = (inc[k] ?? 0) + v;
     const i = (k: string) => { const v = inc[k] ?? 0, t = (TETTI as Record<string, number>)[k]; return (t === undefined ? v : Math.min(v, t)) / 100; };
     // potenziamenti: i propri si sommano, di quelli dei compagni vale il più alto, dei peggioramenti il peggiore
     const miei: Record<string, number> = {}, altrui: Record<string, number> = {}, peggio: Record<string, number> = {};

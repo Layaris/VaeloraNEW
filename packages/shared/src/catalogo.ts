@@ -106,6 +106,8 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
   metti({ id: 'cuore_di_pietra', nome: 'Cuore di Pietra', categoria: 'materiale', tipo: 'cuore_di_pietra', livello: 1, prezzo: mostri(15, VALORE.cuore), effetto: P.cuori });
   for (const id of ['sigillo_fabbro', 'polvere_brace']) { const a = P.aiuti.find((x) => x.id === id)!; metti({ id, nome: a.nome, categoria: 'aiuto', tipo: id, livello: 1, prezzo: mostri(15, VALORE.aiuto), effetto: a.effetto }); }
   metti({ id: 'pietra_del_ricordo', nome: 'Pietra del Ricordo', categoria: 'libro', tipo: 'pietra_del_ricordo', livello: DATI.regole.abilita.gradi.S.livelloMinimo, prezzo: mostri(75, VALORE.libro), effetto: DATI.regole.abilita.gradi.S.come });
+  // --- quello che chiede il Saggio (dati/ricerche.json): vale quanto un materiale del livello di chi lo porta
+  for (const r of DATI.ricerche.elenco) metti({ id: slug(r.oggetto), nome: r.oggetto, categoria: 'materiale', tipo: 'ricerca', livello: 1, prezzo: mostri(r.livello, VALORE.materiale) });
   // --- libri: uno per abilità
   for (const c of DATI.classi.classi) for (const d of c.dottrine) for (const a of d.abilita)
     metti({ id: 'libro_' + a.id, nome: 'Libro: ' + a.nome, categoria: 'libro', tipo: 'libro', classi: [c.id as Classe], livello: 1, prezzo: mostri(15, VALORE.libro), abilita: a.id });

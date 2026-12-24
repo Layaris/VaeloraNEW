@@ -86,6 +86,8 @@ export type Comando =
   | { t: 'scambio'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'metti' | 'togli' | 'aurei' | 'pronto' | 'conferma' | 'annulla'; chi?: IdEntita; casella?: number; quanti?: number; uid?: string; aurei?: number; versione?: number }
   /** vicino al Saggio (docs/03.3). 'libri': tre libri qualsiasi (una casella per libro, anche tre volte la stessa pila) per quello dell'abilità scelta. esito.dati: { id } del libro ricevuto */
   | { t: 'saggio'; op: string; azione: 'libri'; caselle: number[]; abilita: string }
+  /** vicino al Saggio: gli porta un oggetto della ricerca in corso (docs/10.5). esito.dati: { consegnati, finita } */
+  | { t: 'ricerca'; op: string }
   | { t: 'chat'; canale: CanaleChat; testo: string }
   | { t: 'eco'; ms: number };
 
@@ -200,6 +202,7 @@ export interface StatoGiocatore {
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;
+  /** ricerche del Saggio (docs/10.5); manca finché non si arriva al livello della prima */ ricerche?: StatoRicerche;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -212,6 +215,8 @@ export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; live
 export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number }; b: { id: IdEntita; nome: string; vinti: number }; fase: 'pronti' | 'round' | 'finito'; round: number; scommessa: number; x: number; z: number; raggio?: number; iniziaA: number; vince?: IdEntita }
 /** stadio: 0 = non ne ha una sua. prestito: orologio vero (secondi) in cui finisce, 0 = già usato. prova: in corso fino a finoA (orologio vero); fatti = quanti: superata, si può comprare. inSella: adesso */
 export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: number; prova?: { stadio: number; cosa: string; fatti: number; quanti: number; finoA: number }; inSella?: boolean }
+/** fatte: quante ricerche finite (la prossima è dati/ricerche.json elenco[fatte]). consegnati: oggetti già dati per quella in corso. restano: consegne ancora possibili. giorno: a che giorno italiano sono state contate */
+export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
 export interface StatoMestieri { canna: number; piccone: number; pescati: number; scavati: number; record: Record<string, number>; ricette: string[] }
 /** da, a: ore della simulazione. lotta: il pesce gira secondo guizzi (posizione con dovePesce di @vaelora/shared, tempo da `da`), la lenza parte da `lenza` */
 export interface StatoPesca { fase: 'attesa' | 'abbocca' | 'lotta'; da: number; a: number; lenza?: number; guizzi?: [number, number, number][] }

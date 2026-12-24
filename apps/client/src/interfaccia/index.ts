@@ -16,6 +16,7 @@ import { fabbro } from './finestre/fabbro.ts';
 import { mappa } from './finestre/mappa.ts';
 import { creaMani, mestieri } from './finestre/mestieri.ts';
 import { missioni } from './finestre/missioni.ts';
+import { conRicerche } from './finestre/ricerche.ts';
 import { saggio } from './finestre/saggio.ts';
 import { creaSella, stalliere } from './finestre/stalliere.ts';
 import { creaDuelli } from './finestre/duello.ts';
@@ -62,7 +63,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio, stalliere, mestieri, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
   const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());

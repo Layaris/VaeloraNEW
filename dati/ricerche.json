@@ -1,5 +1,9 @@
 {
- "_nota": "Le Ricerche del Saggio: una alla volta, lente, con un piccolo bonus permanente. La consegna riesce sempre. Fino a 3 consegne al giorno (le consegne non usate si accumulano fino a 9).",
+ "_nota": "Le Ricerche del Saggio: una alla volta, lente, con un piccolo bonus permanente. La consegna riesce sempre. Fino a 3 consegne al giorno (le consegne non usate si accumulano fino a 9). mostri e valori: gli stessi 'da' e 'bonus', in una forma che il gioco sa leggere.",
+ "consegne": {
+  "alGiorno": 3,
+  "massimo": 9
+ },
  "elenco": [
   {
    "livello": 20,
@@ -7,7 +11,17 @@
    "oggetto": "Occhio Lucido",
    "quanti": 10,
    "da": "mostri di Cedrombra",
-   "bonus": "vita +200"
+   "bonus": "vita +200",
+   "mostri": [
+    "predone_bosco",
+    "predone_arciere",
+    "lupo_ombra",
+    "bruto_predoni",
+    "varro"
+   ],
+   "valori": {
+    "vita": 200
+   }
   },
   {
    "livello": 28,
@@ -15,7 +29,15 @@
    "oggetto": "Limatura Tiepida",
    "quanti": 12,
    "da": "disertori",
-   "bonus": "difesa +2%"
+   "bonus": "difesa +2%",
+   "mostri": [
+    "disertore",
+    "disertore_arciere",
+    "disertore_fuoco"
+   ],
+   "valori": {
+    "difesa %": 2
+   }
   },
   {
    "livello": 36,
@@ -23,7 +45,16 @@
    "oggetto": "Corno Fischiante",
    "quanti": 15,
    "da": "Cornuti",
-   "bonus": "corsa +3%"
+   "bonus": "corsa +3%",
+   "mostri": [
+    "cornuto_guerriero",
+    "cornuto_sciamano",
+    "cornuto_furioso",
+    "signore_cornuti"
+   ],
+   "valori": {
+    "corsa %": 3
+   }
   },
   {
    "livello": 44,
@@ -31,7 +62,13 @@
    "oggetto": "Sacca di Vetro",
    "quanti": 18,
    "da": "Scorpioni Vetrosi",
-   "bonus": "danno abilità +2%"
+   "bonus": "danno abilità +2%",
+   "mostri": [
+    "scorpione_vetro"
+   ],
+   "valori": {
+    "danno abilità %": 2
+   }
   },
   {
    "livello": 52,
@@ -39,7 +76,13 @@
    "oggetto": "Cristallo Vertebrale",
    "quanti": 20,
    "da": "Imbalsamati di Sale",
-   "bonus": "danni da giocatori -2%"
+   "bonus": "danni da giocatori -2%",
+   "mostri": [
+    "salmastro"
+   ],
+   "valori": {
+    "danni da giocatori -%": 2
+   }
   },
   {
    "livello": 60,
@@ -47,7 +90,13 @@
    "oggetto": "Cuore Freddo",
    "quanti": 22,
    "da": "Golem di Ghiaccio",
-   "bonus": "vita +500"
+   "bonus": "vita +500",
+   "mostri": [
+    "golem_ghiaccio"
+   ],
+   "valori": {
+    "vita": 500
+   }
   },
   {
    "livello": 68,
@@ -55,7 +104,13 @@
    "oggetto": "Cenere Tiepida",
    "quanti": 24,
    "da": "Fanti di Cenere",
-   "bonus": "attacco +2%"
+   "bonus": "attacco +2%",
+   "mostri": [
+    "fante_cenere"
+   ],
+   "valori": {
+    "attacco %": 2
+   }
   },
   {
    "livello": 76,
@@ -63,7 +118,13 @@
    "oggetto": "Resina Cantante",
    "quanti": 26,
    "da": "Querce Vaganti",
-   "bonus": "velocità abilità +3%"
+   "bonus": "velocità abilità +3%",
+   "mostri": [
+    "quercia_vagante"
+   ],
+   "valori": {
+    "velocità abilità %": 3
+   }
   },
   {
    "livello": 85,
@@ -71,7 +132,13 @@
    "oggetto": "Foglia che non Cade",
    "quanti": 28,
    "da": "Ninfe Cremisi",
-   "bonus": "critico +2%"
+   "bonus": "critico +2%",
+   "mostri": [
+    "ninfa_cremisi"
+   ],
+   "valori": {
+    "critico %": 2
+   }
   },
   {
    "livello": 95,
@@ -79,7 +146,15 @@
    "oggetto": "Molla Solare",
    "quanti": 30,
    "da": "Automi",
-   "bonus": "attacco +2% e vita +500"
+   "bonus": "attacco +2% e vita +500",
+   "mostri": [
+    "automa_solare",
+    "automa_lunare"
+   ],
+   "valori": {
+    "attacco %": 2,
+    "vita": 500
+   }
   }
  ],
  "totaleBonus": "circa il 4% della forza di un personaggio di livello 99: vale la pena, non è un obbligo"

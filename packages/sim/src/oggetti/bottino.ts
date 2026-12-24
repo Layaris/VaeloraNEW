@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
 import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
-import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -24,6 +24,9 @@ const libri = [...CATALOGO.values()].filter((v) => v.abilita).map((v) => v.id);
 const perClasse = DATI.classi.classi.map((c) => libri.filter((id) => voceCatalogo(id).classi.includes(c.id as Classe)));
 export const libroACaso = (caso: Caso): string => caso.scegli(caso.scegli(perClasse));
 const frammenti = [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_1')).map((v) => v.id);
+
+/** mostro -> l'oggetto che il Saggio cerca addosso a lui (docs/10.5) */
+const RICERCA_DI = new Map(RICERCHE.flatMap((r) => r.mostri.map((k) => [k, r.id] as const)));
 
 // --- Incisioni alla caduta
 function quanteIncisioni(r: Rarita, caso: Caso): number {
@@ -94,9 +97,10 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     if (boss && fattoreLivello(L - chi[0].livello) > 0) mio.sfortuna = raro ? 0 : (mio.sfortuna ?? 0) + 1;
     if (L >= DAL.libro) prova(chi, C.libroAbilitaDal15 * x, () => crea(caso.scegli(libri)));
     if (L >= DAL.pergamena) prova(chi, C.pergamenaIncisioneDal15 * x, () => crea('pergamena_dell_incisione'));
+    const cerca = RICERCA_DI.get(caduto.m?.dato ?? caduto.modello); if (cerca) prova(chi, C.oggettoRicerca * x, () => crea(cerca));
     if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti)));
   }
-  return fuori;                                                      // oggettoRicerca: arriverà con le ricerche (docs/10)
+  return fuori;
 }
 /** true = personale: riservato finché non sparisce */
 export const personale = (caduto: Entita) => PERSONALI.has(MOSTRI.get(caduto.m?.dato ?? '')?.tipo ?? '');
