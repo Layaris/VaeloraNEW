@@ -1,0 +1,209 @@
+// CATALOGO: tutti gli oggetti nascono da dati/oggetti.json (tipo x serie). Lo usano simulazione, interfaccia e client.
+//
+// REGOLA DEGLI ID (stabili: finiscono nei salvataggi, non si cambiano mai)
+//   equipaggiamento  <tipo>_<livello della serie>   spada_5, lama_oscura_20, corazza_10, giaco_oscuro_10, elmo_1, collana_15
+//   pozioni          pozione_vita_<taglia>, pozione_mana_<taglia>   taglia = livello da cui si usa: 1, 20, 45, 70
+//   libri            libro_<id abilità di classi.json>   libro_carica_leone; più trattato_di_comando
+//   frammenti        frammento_<nome>_<grado>   frammento_eco_della_furia_1
+//   tutto il resto   il nome in minuscolo   zanna_di_lupo, scheggia_mistica, cuore_di_pietra, tonico_del_vento, cera_del_sigillo
+//   aiuti del Fabbro gli id dei dati   sigillo_fabbro, polvere_brace
+// L'icona e il modello si scelgono da `tipo` e `serie` (il livello della serie).
+//
+// GRIGLIA: 4 pagine da 5 colonne x 9 righe in un solo vettore. casella = pagina * 45 + riga * 5 + colonna.
+// L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
+import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
+import { curvaDi, DATI } from './dati.ts';
+
+const D = DATI.oggetti, P = DATI.potenziamento;
+
+// Numeri che i dati non danno (proposte, da spostare in dati/ quando Daniele le approva).
+/** Prezzo di un pezzo comune = quanti mostri del suo livello bisogna uccidere per pagarlo. Rivendendo al 20% ciò che cade si resta dentro il +50% di dati/economia.json. */
+const MOSTRI_PER_PEZZO = 40;
+const PESO_PREZZO: Record<string, number> = { arma: 1.6, armatura: 1.4, mano2: 1, elmo: 1, stivali: 0.8, bracciali: 0.8, collana: 0.8, orecchini: 0.8, cintura: 0.7 };
+/** Pozione = l'incasso medio di un mostro 5 livelli sopra la taglia. */
+const POZIONE_OLTRE = 5;
+/** Valore in mostri uccisi delle altre voci (si vendono al 20%, i PNG non le hanno nel listino). */
+const VALORE: Record<string, number> = { materiale: 1.5, scheggia: 30, cuore: 200, aiuto: 100, libro: 40, pergamena: 60, consumabile: 6, frammento: 60 };
+/** Quanti stanno in una casella. "Portata massima 200 per tipo" (docs/06.7). */
+export const PILA = 200;
+export const QUOTA_VENDITA = 0.2, VENDITA_PER_GRADO = 0.5;
+/** Ardore: i fallimenti di fila contano sempre, ma scaldano i tentativi da questo grado in su (docs/06.4). */
+export const ARDORE_DAL_GRADO = 6;
+
+export type Categoria = 'arma' | 'mano2' | 'armatura' | 'gioiello' | 'pozione' | 'consumabile' | 'pergamena' | 'materiale' | 'aiuto' | 'libro' | 'frammento';
+export interface VoceCatalogo {
+  id: string;
+  /** già in italiano, pronto da mostrare: "Spada del Borgo" */ nome: string;
+  categoria: Categoria;
+  /** spada, corazza, elmo, zanna_di_lupo... */ tipo: string;
+  /** livello della serie, solo per l'equipaggiamento */ serie?: number;
+  /** dove si indossa; assente = non si indossa */ posto?: PostoEquip;
+  /** chi può indossarlo */ classi: readonly Classe[];
+  /** livello minimo */ livello: number;
+  /** [larghezza, altezza] in caselle */ ingombro: readonly [number, number];
+  /** quanti in una pila (1 = non si impila) */ impila: number;
+  /** Aurei, un pezzo comune a +0 */ prezzo: number;
+  /** Aurei per un pezzo comune a +0 venduto a un PNG */ vendita: number;
+  /** solo pozioni: finisce nel contatore stato.pozioni, non in borsa */ pozione?: 'vita' | 'mana';
+  /** solo libri */ abilita?: string;
+  /** arma a due mani: toglie la mano secondaria (spadone, bastone) */ dueMani?: boolean;
+  /** frase dei dati su che cosa fa */ effetto?: string;
+}
+
+export const TUTTE: readonly Classe[] = DATI.classi.classi.map((c) => c.id as Classe);
+export const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const mostri = (livello: number, quanti: number) => Math.max(1, Math.round(curvaDi(livello).mostro.aurei * quanti));
+const griglia = D.griglia as unknown as Record<string, [number, number]>;
+
+export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
+  const m = new Map<string, VoceCatalogo>();
+  const metti = (v: Omit<VoceCatalogo, 'vendita' | 'classi' | 'ingombro' | 'impila'> & Partial<VoceCatalogo>) => {
+    if (m.has(v.id)) throw new Error('id doppio nel catalogo: ' + v.id);
+    m.set(v.id, { classi: TUTTE, ingombro: griglia.altro, impila: PILA, vendita: Math.max(1, Math.floor(v.prezzo * QUOTA_VENDITA)), ...v });
+  };
+  // --- equipaggiamento: tipo x serie
+  const conScudo = (c: string) => DATI.classi.classi.find((k) => k.id === c)!.armi.some((a) => a.scudo);
+  // il Ninja non ha armi da scudo ma porta la faretra con tutte: per lui niente "due mani"
+  const dueMani = (t: string) => DATI.classi.classi.some((c) => c.id !== 'ninja' && c.armi.some((a) => slug(a.tipo) === t && !a.scudo));
+  const MANO2: Record<string, Classe[]> = { Scudo: ['guerriero'], Faretra: ['ninja'], Catalizzatore: TUTTE.filter((c) => c !== 'guerriero' && conScudo(c)) };
+  const tipi: { nome: string; posto: PostoEquip; classi: readonly Classe[]; ingombro: [number, number]; categoria: Categoria; dueMani?: boolean }[] = [
+    ...D.armi.map((a) => ({ nome: a.nome, posto: 'arma' as const, classi: a.classi.split(', ') as Classe[], ingombro: griglia[a.tipo], categoria: 'arma' as const, dueMani: dueMani(a.tipo) })),
+    ...D.armature.map((a) => ({ nome: a.nome, posto: 'armatura' as const, classi: [a.classe as Classe], ingombro: griglia.armatura, categoria: 'armatura' as const })),
+    ...D.altri.map((nome) => MANO2[nome]
+      ? { nome, posto: 'mano2' as const, classi: MANO2[nome], ingombro: griglia[slug(nome)] ?? griglia.altro, categoria: 'mano2' as const }
+      : { nome, posto: slug(nome) as PostoEquip, classi: TUTTE, ingombro: griglia[slug(nome)] ?? griglia.altro, categoria: (['Elmo', 'Stivali', 'Bracciali', 'Cintura'].includes(nome) ? 'armatura' : 'gioiello') as Categoria }),
+  ];
+  for (const t of tipi) for (const s of D.serie) metti({
+    id: `${slug(t.nome)}_${s.livello}`, nome: `${t.nome} ${s.nome}`, categoria: t.categoria, tipo: slug(t.nome), serie: s.livello, posto: t.posto, classi: t.classi,
+    livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, MOSTRI_PER_PEZZO * PESO_PREZZO[t.posto]), ...(t.dueMani && { dueMani: true }),
+  });
+  // --- pozioni e consumabili
+  for (const c of D.consumabili) {
+    if ('taglie' in c && c.taglie) for (const g of c.taglie) {
+      const [taglia, liv] = g.split(' '), tipo = c.nome.includes('Rossa') ? 'vita' : 'mana';
+      metti({ id: `pozione_${tipo}_${liv}`, nome: `${c.nome} ${taglia}`, categoria: 'pozione', tipo: `pozione_${tipo}`, livello: +liv, prezzo: mostri(+liv + POZIONE_OLTRE, 1), pozione: tipo, effetto: c.effetto });
+    } else metti({ id: slug(c.nome), nome: c.nome, categoria: 'consumabile', tipo: slug(c.nome), livello: 1, prezzo: mostri(15, VALORE.consumabile), effetto: c.effetto });
+  }
+  for (const p of D.pergamene) metti({ id: slug(p.nome), nome: p.nome, categoria: 'pergamena', tipo: slug(p.nome), livello: 1, prezzo: mostri(15, VALORE.pergamena), effetto: p.effetto });
+  // --- potenziamento
+  for (const s of D.serie) if (!m.has(slug(s.materialePotenziamento))) metti({ id: slug(s.materialePotenziamento), nome: s.materialePotenziamento, categoria: 'materiale', tipo: slug(s.materialePotenziamento), livello: 1, prezzo: mostri(s.livello, VALORE.materiale), effetto: P.materiali });
+  metti({ id: 'scheggia_mistica', nome: 'Scheggia Mistica', categoria: 'materiale', tipo: 'scheggia_mistica', livello: 1, prezzo: mostri(15, VALORE.scheggia), effetto: P.schegge });
+  metti({ id: 'cuore_di_pietra', nome: 'Cuore di Pietra', categoria: 'materiale', tipo: 'cuore_di_pietra', livello: 1, prezzo: mostri(15, VALORE.cuore), effetto: P.cuori });
+  for (const id of ['sigillo_fabbro', 'polvere_brace']) { const a = P.aiuti.find((x) => x.id === id)!; metti({ id, nome: a.nome, categoria: 'aiuto', tipo: id, livello: 1, prezzo: mostri(15, VALORE.aiuto), effetto: a.effetto }); }
+  // --- libri: uno per abilità
+  for (const c of DATI.classi.classi) for (const d of c.dottrine) for (const a of d.abilita)
+    metti({ id: 'libro_' + a.id, nome: 'Libro: ' + a.nome, categoria: 'libro', tipo: 'libro', classi: [c.id as Classe], livello: 1, prezzo: mostri(15, VALORE.libro), abilita: a.id });
+  metti({ id: slug(DATI.gruppo.comando.libri), nome: DATI.gruppo.comando.libri, categoria: 'libro', tipo: 'libro', livello: DATI.gruppo.comando.livelloPersonaggio, prezzo: mostri(20, VALORE.libro) });
+  // --- Frammenti d'Eco
+  for (const dove of [DATI.frammenti.arma, DATI.frammenti.difesa]) for (const [k, valori] of Object.entries(dove)) {
+    const [, nome, che] = /^(.*?) \((.*)\)$/.exec(k)!;
+    valori.forEach((v, i) => metti({ id: `frammento_${slug(nome)}_${i + 1}`, nome: `${nome} ${DATI.frammenti.gradi[i]}`, categoria: 'frammento', tipo: 'frammento_' + slug(nome), livello: 1, prezzo: mostri(25, VALORE.frammento * 3 ** i), effetto: `${che} ${v}` }));
+  }
+  return m;
+})();
+
+/** Voce di un oggetto. Un id sconosciuto è un errore di programma o un salvataggio rotto: meglio saperlo. */
+export function voceCatalogo(id: string): VoceCatalogo {
+  const v = CATALOGO.get(id); if (!v) throw new Error('oggetto sconosciuto: ' + id);
+  return v;
+}
+
+// ------------------------------------------------------------------ rarità, statistiche, prezzi
+export const RARITA = new Map(D.rarita.map((r) => [r.id, r]));
+/** Aurei che un PNG paga per tutta la pila: 20% del prezzo, +50% per ogni grado. */
+export const prezzoVendita = (o: Oggetto, quanti = o.quanti): number =>
+  Math.max(1, Math.floor(voceCatalogo(o.id).prezzo * RARITA.get(o.rarita)!.base * QUOTA_VENDITA * (1 + VENDITA_PER_GRADO * o.piu))) * quanti;
+/** Id della pozione giusta per il livello (la taglia più grande che si può usare). */
+export function pozioneDi(tipo: 'vita' | 'mana', livello: number): string {
+  let r = ''; for (const v of CATALOGO.values()) if (v.pozione === tipo && v.livello <= livello) r = v.id;
+  return r;
+}
+
+// ------------------------------------------------------------------ griglia della borsa
+export const [COLONNE, RIGHE] = D.griglia.pagina as [number, number];
+export const PAGINE = D.griglia.pagine;
+export const PER_PAGINA = COLONNE * RIGHE;
+export const CASELLE = PER_PAGINA * PAGINE;
+
+/** Le caselle coperte da un ingombro messo in `casella`. null = esce dalla pagina o dalla borsa. */
+export function caselleCoperte(casella: number, [l, a]: readonly [number, number]): number[] | null {
+  if (!Number.isInteger(casella) || casella < 0 || casella >= CASELLE) return null;
+  const c = casella % COLONNE, r = Math.floor((casella % PER_PAGINA) / COLONNE);
+  if (c + l > COLONNE || r + a > RIGHE) return null;
+  const f: number[] = []; for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) f.push(casella + y * COLONNE + x);
+  return f;
+}
+/** Per ogni casella, l'indice dell'oggetto che la copre (-1 = libera). `ignora`: indici da considerare vuoti. */
+export function occupazione(borsa: readonly (Oggetto | null)[], ignora: readonly number[] = []): Int16Array {
+  const r = new Int16Array(CASELLE).fill(-1);
+  for (let i = 0; i < CASELLE; i++) { const o = borsa[i]; if (o && !ignora.includes(i)) for (const k of caselleCoperte(i, voceCatalogo(o.id).ingombro) ?? [i]) r[k] = i; }
+  return r;
+}
+/** true se un oggetto di quell'ingombro entra in `casella`. `ignora`: caselle di origine da considerare già vuote (quello che si sta spostando). */
+export function cisiSta(borsa: readonly (Oggetto | null)[], casella: number, ingombro: readonly [number, number], ignora: readonly number[] = [], occ = occupazione(borsa, ignora)): boolean {
+  const f = caselleCoperte(casella, ingombro);
+  return !!f && f.every((k) => occ[k] < 0);
+}
+/** Prima casella in cui entra, -1 se non c'è posto. */
+export function primaLibera(borsa: readonly (Oggetto | null)[], ingombro: readonly [number, number], ignora: readonly number[] = []): number {
+  const occ = occupazione(borsa, ignora);
+  for (let i = 0; i < CASELLE; i++) if (occ[i] < 0 && cisiSta(borsa, i, ingombro, ignora, occ)) return i;
+  return -1;
+}
+
+// ------------------------------------------------------------------ Fabbro
+export interface Preventivo {
+  /** false = non si può (motivo) */ si: boolean; motivo?: 'non_potenziabile' | 'massimo' | 'bloccato' | 'aiuto_sconosciuto';
+  da: number; a: number;
+  /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number;
+  aurei: number;
+  /** livelloMinimo: solo per il Cuore di Pietra, che deve venire da un livello pari o superiore all'oggetto */
+  materiali: { id: string; quanti: number; livelloMinimo?: number }[];
+  /** grado se va male: mai sotto -1, mai distruzione */ seFallisce: number;
+  /** moltiplicatore delle statistiche prima e dopo */ statistiche: [number, number];
+}
+/**
+ * Quanto costa e quanto riesce il prossimo grado. `aiuti`: 'sigillo_fabbro', 'polvere_brace' (al massimo uno per tipo).
+ * `ardore`: fallimenti di fila su quell'oggetto (sta in oggetto.ardore).
+ */
+export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o.ardore ?? 0): Preventivo {
+  const v = voceCatalogo(o.id), da = o.piu, passo = P.passi[da], molt = P.moltiplicatoreStatistiche;
+  const no = (motivo: Preventivo['motivo']): Preventivo => ({ si: false, motivo, da, a: da, riuscita: 0, riuscitaBase: 0, bonusAiuti: 0, bonusArdore: 0, aurei: 0, materiali: [], seFallisce: da, statistiche: [molt[da], molt[da]] });
+  if (!v.posto) return no('non_potenziabile');
+  if (!passo) return no('massimo');
+  if (o.bloccato) return no('bloccato');
+  if (aiuti.some((a, i) => !AIUTI.has(a) || aiuti.indexOf(a) !== i)) return no('aiuto_sconosciuto');
+  const bonusAiuti = aiuti.reduce((s, a) => s + AIUTI.get(a)!, 0);
+  const bonusArdore = da >= ARDORE_DAL_GRADO ? Math.min(P.ardoreDellaForgia.massimo, ardore * P.ardoreDellaForgia.perFallimento) : 0;
+  const fattore = Math.max(1, (o.livello / 15) ** 2);
+  const materiali: Preventivo['materiali'] = [{ id: slug(D.serie.find((s) => s.livello === v.serie)!.materialePotenziamento), quanti: passo.materiali }];
+  if (passo.schegge) materiali.push({ id: 'scheggia_mistica', quanti: passo.schegge });
+  if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: o.livello });
+  for (const a of aiuti) materiali.push({ id: a, quanti: 1 });
+  return {
+    si: true, da, a: da + 1, riuscitaBase: passo.riuscita, bonusAiuti, bonusArdore,
+    riuscita: Math.max(passo.riuscita, Math.min(TETTO, passo.riuscita + bonusAiuti + bonusArdore)),
+    aurei: Math.round(passo.aurei * fattore), materiali,
+    seFallisce: aiuti.includes('sigillo_fabbro') ? da : Math.max(0, da - 1), statistiche: [molt[da], molt[da + 1]],
+  };
+}
+const quota = (testo: string) => { const n = /(\d+)%/.exec(testo); return n ? +n[1] / 100 : 0; };
+/** il tetto è scritto a parole in potenziamento.json: "...oltre il 90%..." */
+const TETTO = quota(P.tettoRiuscita);
+/** aiuti che si usano da soli davanti al Fabbro, con il bonus letto dai dati ("+10% di riuscita") */
+const AIUTI = new Map(P.aiuti.filter((a) => a.id === 'sigillo_fabbro' || a.id === 'polvere_brace').map((a) => [a.id, quota(a.effetto)]));
+
+// ------------------------------------------------------------------ negozi
+/** Le botteghe del Borgo vendono le serie comuni fino al livello massimo della mappa (dati/mappe.json). */
+const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!.livelli[1];
+const NEGOZI: Record<string, (v: VoceCatalogo) => boolean> = {
+  mercante_generale: (v) => v.categoria === 'pozione' || v.categoria === 'gioiello' || v.posto === 'bracciali' || v.posto === 'cintura',
+  mercante_stoffe: (v) => v.posto === 'armatura' || v.posto === 'elmo' || v.posto === 'stivali',
+  maestro_armi: (v) => v.posto === 'arma' || v.posto === 'mano2',
+};
+export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);
+/** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. */
+export function listino(negozio: string, finoAlLivello = LIVELLO_BOTTEGHE): { voce: string; prezzo: number }[] {
+  if (!negozioEsiste(negozio)) return [];
+  return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= finoAlLivello).map((v) => ({ voce: v.id, prezzo: v.prezzo }));
+}

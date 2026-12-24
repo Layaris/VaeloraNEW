@@ -105,6 +105,7 @@ export interface Oggetto {
   uid: string; id: string; quanti: number; piu: number; rarita: Rarita; livello: number;
   incisioni?: { tipo: string; valore: number }[];
   bloccato?: boolean;
+  /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
 }
 
 export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number }
