@@ -31,7 +31,7 @@ export class Regista {
       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
-        if (a) { a.scheda.vita = e.vita; a.corpo?.colpito(); a.pietra?.colpita(); const dir = da ? Math.atan2(a.x - da.x, a.z - da.z) : 0; if (e.tipo !== 'dot') { a.urto.dir = dir; a.urto.forza = e.critico || e.tipo === 'abilita' ? 0.55 : 0.26; a.urto.da = this.t; } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.x, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.z), dir, e.critico || e.tipo === 'abilita', undefined, e.da === this.io); }
+        if (a) { a.scheda.vita = e.vita; a.corpo?.colpito(); a.pietra?.colpita(); const dir = da ? Math.atan2(a.x - da.x, a.z - da.z) : 0; if (e.tipo !== 'dot') { a.urto.dir = dir; a.urto.forza = e.critico || e.tipo === 'abilita' ? 0.6 : 0.36; a.urto.da = this.t; } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.x, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.z), dir, e.critico || e.tipo === 'abilita', undefined, e.da === this.io); }
         else if (e.a === this.io && da) this.aiuti.ioColpito(this.p.set(da.x, da.y, da.z), e.critico || e.danno > e.vita * 0.15); break;
       }
       case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); a.urto.forza = 1.15; a.urto.da = this.t; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * 1.1, a.z + Math.cos(a.urto.dir) * 1.1); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;

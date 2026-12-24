@@ -49,7 +49,7 @@ export class Scia {
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
-      const q = i / (N - 1), ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.18, this.attiva ? 0 : 1 - q / 0.18)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
+      const q = i / (N - 1), ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42, this.attiva ? 0 : 1 - q / 0.2)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
     }
     this.pos.needsUpdate = this.eta.needsUpdate = true;
   }

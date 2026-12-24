@@ -5,15 +5,16 @@ export const COLPI: Mossa[] = [
   { id: 'attacco3', durata: 0.6, libera: 0.66, velocita: 0.2, spinta: 0.9, impatti: [0.42] }, { id: 'attacco4', durata: 0.55, libera: 0.62, velocita: 0.25, spinta: 0.6, impatti: [0.4] },
   { id: 'attacco5', durata: 0.8, libera: 0.7, velocita: 0.1, spinta: 1, impatti: [0.45] },
 ];
+/** durate scelte perché l'impatto che si vede cada nell'istante in cui la simulazione conta il danno (packages/sim, mosse.ts) */
 export const ABILITA: Record<string, Mossa> = {
-  ruota_tempesta: { id: 'ruota_tempesta', durata: 1.15, libera: 0.86, velocita: 0.35, impatti: [0.27, 0.54, 0.81] },
-  carica_leone: { id: 'carica_leone', durata: 0.75, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
-  fendente_sole: { id: 'fendente_sole', durata: 1.1, libera: 0.72, velocita: 0.1, impatti: [0.47] },
+  ruota_tempesta: { id: 'ruota_tempesta', durata: 1.12, libera: 0.86, velocita: 0.35, impatti: [0.27, 0.54, 0.81] },
+  carica_leone: { id: 'carica_leone', durata: 0.78, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
+  fendente_sole: { id: 'fendente_sole', durata: 0.98, libera: 0.72, velocita: 0.1, impatti: [0.47] },
   furia_guerriera: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
-  colpo_spaccaguardia: { id: 'attacco5', durata: 0.75, libera: 0.68, velocita: 0.2, impatti: [0.45] },
-  urlo_guerra: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.2, impatti: [0.45] },
-  pestone_sismico: { id: 'fendente_sole', durata: 0.95, libera: 0.66, velocita: 0.1, impatti: [0.47] },
-  affondo_ruggente: { id: 'attacco3', durata: 0.9, libera: 0.8, velocita: 0, spinta: 3, impatti: [0.36, 0.7] },
+  colpo_spaccaguardia: { id: 'attacco5', durata: 0.7, libera: 0.68, velocita: 0.2, impatti: [0.45] },
+  urlo_guerra: { id: 'furia', durata: 0.75, libera: 0.7, velocita: 0.2, impatti: [0.45] },
+  pestone_sismico: { id: 'fendente_sole', durata: 0.88, libera: 0.66, velocita: 0.1, impatti: [0.47] },
+  affondo_ruggente: { id: 'attacco3', durata: 1, libera: 0.8, velocita: 0, spinta: 3, impatti: [0.36, 0.7] },
   pelle_bronzo: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
   spirito_indomito: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
   lama_ardente: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },

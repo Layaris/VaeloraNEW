@@ -25,7 +25,7 @@ const FRAG = {
   crepa: `void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float avanza=smoothstep(0.,.16,p); float larg=.05+q.y*.75; float dentro=smoothstep(larg,larg-.22,abs(q.x)); float w=(n(vec2(q.y*7.,1.))-.5)*.30+(n(vec2(q.y*21.,3.))-.5)*.10;
    float c1=abs(q.x-w*q.y); float c2=abs(q.x-q.y*.42-w*.6); float c3=abs(q.x+q.y*.46+w*.7); float cr=min(c1,min(c2+.012,c3+.012)); float sp=.030*(1.-q.y*.55); float linea=smoothstep(sp,sp*.15,cr); float alone=exp(-cr*15.)*.42;
    float m=smoothstep(avanza+.02,avanza-.08,q.y)*smoothstep(0.,.05,q.y)*smoothstep(1.,.85,q.y)*dentro; float raggi=pow(max(0.,sin(atan(q.x,q.y+.02)*22.)),8.)*.16*smoothstep(.1,.5,q.y);
-   float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float a=(linea*1.25+alone*1.3+raggi)*m*spento; vec3 c=mix(colore2,colore,linea+alone*.6);`,
+   float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float presto=1.-smoothstep(.12,.5,p); float a=(linea*1.25+(alone*1.3+raggi)*presto)*m*spento; vec3 c=mix(colore2,colore,linea+alone*.6);`,
   // onda che si allarga con fiammelle di criniera
   onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.38; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
    float a=(filo+dentro+fiamme)*pow(1.-p,1.25); vec3 c=mix(colore2,colore,filo+fiamme*.4);`,

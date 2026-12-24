@@ -9,7 +9,7 @@ export class Detriti {
     const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position; const spinta = new Map<string, number>(); const v = new THREE.Vector3();
     for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const c = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`; let f = spinta.get(c); if (f === undefined) spinta.set(c, (f = 0.62 + ((spinta.size * 7919) % 97) / 97 * 0.55)); v.multiplyScalar(f); a.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), quanti); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.visible = false; scena.add(this.mesh);
-    const c = new THREE.Color(); for (let i = 0; i < quanti; i++) { this.s.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), asse: new THREE.Vector3(0, 1, 0), giro: 0, s: new THREE.Vector3(1, 1, 1), da: -99, durata: 1, lastra: false, alto: 0, fermo: false }); this.mesh.setColorAt(i, c.setRGB(0.30, 0.215, 0.135).multiplyScalar(0.7 + (i % 7) * 0.09)); }
+    const c = new THREE.Color(); for (let i = 0; i < quanti; i++) { this.s.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), asse: new THREE.Vector3(0, 1, 0), giro: 0, s: new THREE.Vector3(1, 1, 1), da: -99, durata: 1, lastra: false, alto: 0, fermo: false }); this.mesh.setColorAt(i, c.setRGB(0.115, 0.082, 0.052).multiplyScalar(0.7 + (i % 7) * 0.09)); }
   }
   private nuovo() { this.vivi = true; return this.s[(this.i = (this.i + 1) % this.s.length)]; }
   /** sassi lanciati da un punto; dir e apertura in radianti (apertura PI = tutto attorno) */
