@@ -48,6 +48,8 @@ export class Effetti {
   /** inclinazione della lama in movimento, vista dallo schermo */
   private giroLama() { const v = this.lamaV; const o = v.x * this.destra.x + v.z * this.destra.z; return Math.abs(o) + Math.abs(v.y) < 0.5 ? caso(-0.6, 0.6) : Math.atan2(v.y, o); }
   readonly destra = new THREE.Vector3(1, 0, 0);
+  /** un corpo che cade: tonfo di polvere quando tocca terra */
+  caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
   passo(x: number, z: number) { this.polvere(x, z, 2, 0.5, 0.35); }
   schivata(a: Autore) { this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); this.forme.nasce('soffio', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1.5, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); a.energia?.striscia(COLORI.oro, COLORI.oroScuro, 0.24, 0.06); }
 
@@ -70,7 +72,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5; if (a.mio) this.scia.tinta(COLORI.oro, COLORI.oroScuro, forte ? 1.15 : 0.8, forte ? 0.26 : 0.19, forte ? 1.3 : 1.12);
+    const forte = n === 3 || n === 5; if (a.mio) this.scia.tinta(COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.32 : 0.26, forte ? 1.35 : 1.18);
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0;
     if (!a.mio) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, COLORI.oro, COLORI.oroScuro, rolla));
     this.tra(durata * 0.4, () => {

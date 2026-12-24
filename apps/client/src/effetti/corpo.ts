@@ -44,7 +44,7 @@ export class EnergiaCorpo {
   /** fiamma attorno al corpo: sale, resta, si spegne */
   avvolgi(colore: THREE.Color, colore2: THREE.Color, durata: number, picco = 1, gonfia = 0.05, pieno = 0.05) { this.da = TEMPO.value; this.durata = durata; this.picco = picco; for (const g of this.guscio) { const u = g.mat.uniforms; u.colore.value.copy(colore); u.colore2.value.copy(colore2); u.gonfia.value = gonfia; u.pieno.value = pieno; u.fiamma.value = 1; } }
   /** un lampo pieno e breve: colpito, oppure la carica che si libera */
-  lampo(colore: THREE.Color, durata = 0.16) { if (this.durata > 1 && TEMPO.value - this.da < this.durata) return; this.avvolgi(colore, colore, durata, 1.1, 0.012, 0.55); for (const g of this.guscio) g.mat.uniforms.fiamma.value = 0; }
+  lampo(colore: THREE.Color, durata = 0.16) { if (this.durata > 1 && TEMPO.value - this.da < this.durata) return; this.avvolgi(colore, colore, durata, 0.8, 0.012, 0.28); for (const g of this.guscio) g.mat.uniforms.fiamma.value = 0; }
   /** lascia una copia di luce nella posa di adesso */
   scatta(colore: THREE.Color, colore2: THREE.Color, durata = 0.4, forza = 0.8) {
     for (const p of this.parti) { const n = this.copie.findIndex((q) => q.mesh.geometry === p.geometry); if (n < 0) continue; const c = this.copie.splice(n, 1)[0]; p.skeleton.update(); c.mesh.position.copy(p.position); const s = c.mesh.skeleton; s.boneMatrices!.set(p.skeleton.boneMatrices!.subarray(0, Math.min(s.boneMatrices!.length, p.skeleton.boneMatrices!.length))); s.boneTexture!.needsUpdate = true; const u = c.mat.uniforms; u.colore.value.copy(colore); u.colore2.value.copy(colore2); u.pieno.value = 0.1; u.gonfia.value = 0; c.da = TEMPO.value; c.durata = durata; c.forza = forza; this.copie.push(c); }
