@@ -173,7 +173,9 @@ def pelle(c, pz):
         v, uv = np.array(v), np.array(uv); d2 = lambda a, b: a[0] * b[1] - a[1] * b[0]
         a3 = sum(np.linalg.norm(np.cross(v[q[2]] - v[q[0]], v[q[-1]] - v[q[1]])) for q in f); au = sum(abs(d2(uv[q[2]] - uv[q[0]], uv[q[-1]] - uv[q[1]])) for q in f)
         return Pezzo(nome, v, f, uv * math.sqrt(a3 / au), mat, {n: w[pes] for n, w in c.w.items() if w[pes].max() > .001}, dens, angolo=180, **k)
-    t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy(); pz.append(t)
+    t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy()
+    # il volto prende più pittura della nuca: la mappa si allarga attorno al naso
+    vo = np.argmin(t.v[:, 1] + 9 * (np.abs(t.v[:, 0]) > .004)); q = t.uv - t.uv[vo]; m_ = np.abs(q).max(0); t.uv = np.sign(q) * m_ * (np.abs(q) / m_) ** .74; pz.append(t)
     campo_gilet_ = campo_gilet
     def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
     s = isola('scollo', bus, 'scollo', .75); rientra(s); s.v = s.v - normali_unite(s.v, s.f) * (.016 * liscio(.140, .175, np.abs(s.v[:, 0])))[:, None]; pz.append(s)
@@ -188,6 +190,7 @@ def occhi(c, pz, parti):
         G = cc + np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1) * r
         u = .012 + np.stack([T / 1.25 * .012 * np.cos(A), -T / 1.25 * .012 * np.sin(A)], -1)
         p = fissa(griglia('occhio_' + lato, G, 'occhio', uv=u, dens=4.0, inverti=False), 'head')
+        orienta(p, G.reshape(-1, 3) - cc)
         if lato == 'r': p.gemello = da('occhio_l')
         pz.append(p)
         for k in ():       # le ciglia stanno già nella pittura del volto

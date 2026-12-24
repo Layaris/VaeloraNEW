@@ -91,7 +91,7 @@ def d_capelli(r):
     for k in range(n):
         x0, x1 = int(round(k * cw)), int(round((k + 1) * cw)); w = x1 - x0; u = ((np.arange(w) + .5) / w * 2 - 1)[None]; f = ciocche_fili(u, v, 60 + k * 5, w, r.h); 
         A[:, x0:x1] = 1; K[:, x0:x1] = f * (1 - .25 * np.abs(u) ** 2)
-    lu = np.exp(-((r.V / r.H - .36 - .10 * (K - .5)) / .19) ** 2); t = np.clip(K * 1.10 - .16 + .34 * lu * K * 1.4, 0, 1) * np.interp(r.V / r.H, [0, .10, 1], [.35, .9, 1.]); return dict(c=colore_capelli(t), h=K * .0024, r=.80 - .16 * K, m=0 * K, a=A)
+    lu = np.exp(-((r.V / r.H - .36 - .10 * (K - .5)) / .19) ** 2); t = np.clip(K * 1.10 - .16 + .34 * lu * K * 1.4, 0, 1) * np.interp(r.V / r.H, [0, .10, 1], [.35, .9, 1.]); return dict(c=colore_capelli(t), h=K * .0016, r=.80 - .16 * K, m=0 * K, a=A)
 def d_massa(r):
     f = ciocche_fili(r.U, r.V, 300, r.w, r.h); v = r.V / r.H; g = ridim(np.random.RandomState(9).rand(1, max(4, int(r.W / .012))) * np.ones((2, 1)), r.h, r.w); t = np.clip(f * .95 - .18, 0, 1) * .8; den = .70 + .30 * g; return dict(c=colore_capelli(t), h=f * .0016, r=.86 - .10 * f, m=0 * f, a=(v < den).astype(float))
 
@@ -212,7 +212,7 @@ def dipingi(r):
     """Dipinge il pezzo e tiene i materiali credibili sotto il cielo del gioco: cuoio e stoffa non diventano mai plastica."""
     d = _dipingi(r)
     if r.p.nome.startswith('occhio'): return d
-    n = 1 - np.clip(d['m'] * 2.5, 0, 1); lim = .66 if r.p.mat in PELLI else .72; d['r'] = np.maximum(d['r'], lim * n + .46 * (1 - n)); return d
+    n = 1 - np.clip(d['m'] * 2.5, 0, 1); lim = .70 if r.p.mat in PELLI else .92 if r.p.mat in ('capelli', 'massa') else .80; d['r'] = np.maximum(d['r'], lim * n + .46 * (1 - n)); return d
 def _dipingi(r):
     n = r.p.nome
     for k, f in PEZZI.items():

@@ -50,6 +50,7 @@ def busto(c, pz):
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
         b = griglia('borchia_' + lato, cc + (ux * np.cos(aa)[..., None] + uz * np.sin(aa)[..., None]) * rr[..., None] * .026 + nn * hh[..., None], 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=2.0)
+        orienta(b, np.tile(nn, (len(b.v), 1)))
         if s < 0: b.gemello = [p for p in pz if p.nome == 'borchia_l'][0]
         pz.append(W(b))
 

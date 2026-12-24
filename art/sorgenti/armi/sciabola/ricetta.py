@@ -9,11 +9,11 @@ import disegni, trama, scultura, pittura, ricetta as rg
 from trama import hx, mix, R, d_oro
 O = V(1100, 207); D = V(-.9599, .2804); K = 1 / 1268.   # centro della guardia, verso della lama, metri per pixel del ritaglio ingrandito 2,793 volte
 def loc(p): q = np.asarray(p, float) - O; return np.stack([q @ V(.2804, .9599), q @ D], -1) * K     # (verso il filo, lungo la lama)
-dorso = loc([(1045, 152), (870, 200), (700, 245), (540, 288), (440, 312), (385, 322), (330, 352), (260, 385), (155, 408), (75, 412), (10, 412)])
-filo = loc([(1040, 300), (870, 366), (700, 432), (560, 490), (405, 550), (320, 557), (250, 550), (180, 528), (120, 496), (60, 456), (10, 412)])
+dorso = loc([(1045, 152), (870, 200), (700, 245), (540, 288), (440, 309), (388, 306), (368, 338), (320, 366), (250, 392), (150, 406), (75, 402), (4, 390)])
+filo = loc([(1040, 300), (870, 366), (700, 432), (560, 490), (405, 550), (320, 557), (250, 550), (180, 528), (120, 496), (56, 448), (4, 390)])
 GUARDIA = .115; PUNTA = float(dorso[-1, 1])        # la guardia sta 11,5 cm sopra il centro dell'impugnatura
 def lama():
-    s = np.concatenate([np.linspace(.02, dorso[5, 1] - .012, 15), [dorso[5, 1]], np.linspace(dorso[5, 1] + .015, PUNTA - .03, 11), [PUNTA - .012, PUNTA]])
+    s = np.concatenate([np.linspace(.02, dorso[5, 1] - .012, 15), [dorso[5, 1], dorso[6, 1]], np.linspace(dorso[6, 1] + .015, PUNTA - .03, 11), [PUNTA - .012, PUNTA]])
     a = np.interp(s, dorso[:, 1], dorso[:, 0]); b = np.interp(s, filo[:, 1], filo[:, 0]); L = b - a; bd = np.interp(s, [0, .5, .72, PUNTA - .16, PUNTA], [.017, .019, .024, .022, .0]); bf = np.interp(s, [0, .5, .72, PUNTA - .12, PUNTA], [.022, .030, .040, .034, .0]); bd, bf = np.minimum(bd, L * .3), np.minimum(bf, L * .4); sp = np.interp(s, [0, .7, PUNTA], [.0052, .0042, .0004])
     righe = [(a, .0018 * np.ones_like(s)), (a + bd, sp), (a + bd + .0012, sp - .0010), ((a + bd + b - bf) / 2, sp - .0002), (b - bf - .0012, sp - .0010), (b - bf, sp), (b, .0002 * np.ones_like(s))]
     out = []
@@ -63,17 +63,17 @@ def d_lama(r):
     P = r.P; ax, sz = P[..., 0], P[..., 2] - GUARDIA; I = lambda T: np.interp(sz, T[:, 1], T[:, 0]); a, b = I(dorso), I(filo); L = b - a
     bd = np.minimum(np.interp(sz, [0, .5, .72, PUNTA - .16, PUNTA], [.017, .019, .024, .022, .0]), L * .3); bf = np.minimum(np.interp(sz, [0, .5, .72, PUNTA - .12, PUNTA], [.022, .030, .040, .034, .0]), L * .4); w_ = b - bf - a - bd
     lun = trama.ridim(np.random.RandomState(2).rand(max(8, int(r.H / .0009)), 30), r.h, r.w); mac, gra = r.n(.045, 4), trama.graffi(r.h, r.w, int(r.W * r.H * 9000), .05 * r.ppm, s=7); t = np.clip(.52 + .30 * (lun - .5) + .55 * (mac - .5) + .30 * gra, 0, 1)
-    rampa = lambda t, P: np.stack([np.interp(t, np.linspace(0, 1, len(P)), [hx(k)[i] for k in P]) for i in range(3)], -1); d = dict(c=rampa(t, ('#4E4843', '#857D75', '#B5ADA4', '#DCD5CC')), h=lun * .00010 - gra * .00012 + (mac - .5) * .0004, r=np.clip(.40 + .16 * (1 - t) + .08 * r.n(.02, 3), .32, .8), m=np.full(ax.shape, .62))
+    rampa = lambda t, P: np.stack([np.interp(t, np.linspace(0, 1, len(P)), [hx(k)[i] for k in P]) for i in range(3)], -1); d = dict(c=rampa(t, ('#38322E', '#6C645C', '#9E958B', '#D0C8BE')), h=lun * .00010 - gra * .00012 + (mac - .5) * .0004, r=np.clip(.40 + .16 * (1 - t) + .08 * r.n(.02, 3), .32, .8), m=np.full(ax.shape, .62))
     fondo = PUNTA - .085; campo = liscio(0, .0010, ax - a - bd) * liscio(0, .0010, b - bf - ax) * liscio(fondo + .02, fondo + .012, sz + .25 * np.abs(ax - (a + bd + w_ / 2))) * liscio(.012, .016, sz); k = trama.cuoio(r, '#1B1714', .5, .62)
     d['c'] = mix(d['c'], k['c'], campo); d['h'] = d['h'] * (1 - campo) + (k['h'] * .5 - .0012) * campo; d['r'] = d['r'] * (1 - campo) + .60 * campo; d['m'] = d['m'] * (1 - campo) + .25 * campo
     # intreccio: quattro cordoni che passano uno sopra l'altro, foglie nei vuoti, e la belva dove la lama si allarga
-    me, w0 = a + bd + w_ / 2, .125; am = w_ * .5 * .74 * np.interp(sz, [.02, .09, .62, .70, .84, fondo], [.55, 1, 1, .9, .7, .15]); H = np.zeros(ax.shape)
-    for f0, q, rg_, w, al in ((0, 1, .0044, 1, 1), (math.pi, 1, .0044, 1, 1), (math.pi / 2, .60, .0026, 1, .7), (-math.pi / 2, .60, .0026, 1, .7)):
+    me, w0 = a + bd + w_ / 2, .125; am = w_ * .5 * .84 * np.interp(sz, [.02, .09, .62, .70, .84, fondo], [.55, 1, 1, .9, .7, .15]); H = np.zeros(ax.shape)
+    for f0, q, rg_, w, al in ((0, 1, .0060, 1, 1), (math.pi, 1, .0060, 1, 1), (math.pi / 2, .58, .0042, 1, .8), (-math.pi / 2, .58, .0042, 1, .8)):
         g = w * 2 * math.pi / w0; am2 = am * (.80 + .20 * np.cos(g * sz * .5 + 1)); y = q * am2 * np.sin(g * sz + f0 + .25 * np.sin(g * sz * 2)); pe = np.sqrt(1 + (q * am2 * g * np.cos(g * sz + f0)) ** 2); e = np.abs(ax - me - y) / pe / rg_; H = np.maximum(H, (e < 1) * al * (np.sqrt(np.clip(1 - e * e, 0, 1)) * .55 + .28 + .20 * np.cos(g * sz + f0) - .16 * np.clip(1 - np.abs(e - .42) / .12, 0, 1)))
     f = r.foglio(); ss = np.linspace(.03, fondo - .02, 400); ca = np.interp(ss, dorso[:, 1], dorso[:, 0]); cb = np.interp(ss, filo[:, 1], filo[:, 0]); bd2, bf2 = np.interp(ss, [0, .5, .72, PUNTA - .16], [.017, .019, .024, .022]), np.interp(ss, [0, .5, .72, PUNTA - .12], [.022, .030, .040, .034]); m_, l_ = (ca + bd2 + cb - bf2) / 2, (cb - bf2 - ca - bd2) / 2; U, W = (lambda q: q - r.u0), (lambda q: q - r.v0)
     for i, q in enumerate(np.arange(.06, fondo - .05, .0625)): j = np.searchsorted(ss, q); v = 1 if i % 2 else -1; [trama.voluta(f, U(q + o), W(m_[j] + v * u * l_[j] * .62), l_[j] * .30, 1.57 * v * u, v * u, 1.2, .0030) for o, u in ((0, 1), (.031, -1))]
-    H = np.maximum(H, trama.sfoca(f.mappa(), 1) * .55); zb, Lb = .700, .092; UU, WW = (ax - np.interp(zb, ss, m_)) / Lb + .5, (zb - sz) / Lb + .5; hb, mb = pittura.tavoletta(scultura.belva(), UU, WW); den = (UU > 0) & (UU < 1) & (WW > 0) & (WW < 1) & (mb > .5); ch = np.clip(np.hypot(UU - .5, WW - .5) * 2, 0, 9); H = np.where(ch < 1.12, H * liscio(.98, 1.12, ch), H); H = np.where(den, .25 + hb * 1.1, H); H = H * campo
-    oro = pittura.metallo(r, H, .0022, 'oro', .20, met=.5, ruv=.50); g = np.clip(H * 5, 0, 1); d['c'] = mix(d['c'], oro['c'], g); d['h'] = d['h'] + H * .0022; d['r'] = d['r'] * (1 - g) + oro['r'] * g; d['m'] = d['m'] * (1 - g) + oro['m'] * g
+    H = np.maximum(H, trama.sfoca(f.mappa(), 1) * .55); zb, Lb = .700, .092; UU, WW = (ax - np.interp(zb, ss, m_)) / Lb + .5, (zb - sz) / Lb + .5; hb, mb = pittura.tavoletta(scultura.belva(), UU, WW); den = (UU > 0) & (UU < 1) & (WW > 0) & (WW < 1) & (mb > .5); ch = np.clip(np.hypot(UU - .5, WW - .5) * 2, 0, 9); H = H * campo
+    oro = pittura.metallo(r, H, .0030, 'oro', -.22, met=.5, ruv=.50); g = np.clip(H * 5, 0, 1); d['c'] = mix(d['c'], oro['c'], g); d['h'] = d['h'] + H * .0030; d['r'] = d['r'] * (1 - g) + oro['r'] * g; d['m'] = d['m'] * (1 - g) + oro['m'] * g
     # cornici del campo, filo affilato, tacca del dorso
     lin = np.maximum(np.clip(1.3 - np.abs(ax - a - bd) / .0012, 0, 1), np.clip(1.3 - np.abs(b - bf - ax) / .0012, 0, 1)) * (sz < fondo + .03); d['h'] = d['h'] + lin * .0008; d['c'] = mix(d['c'], hx('#E8E0D4'), lin * .55); fi = liscio(.0075, .001, b - ax); d['c'] = mix(d['c'], hx('#E9E4DC'), fi * .85); d['r'] = d['r'] - .10 * fi; tac = np.clip(1 - np.abs(sz - dorso[5, 1] - (ax - a) * .35) / .0012, 0, 1) * (1 - campo); d['c'] = d['c'] * (1 - .45 * tac)[..., None]; d['h'] = d['h'] - tac * .0006; return d
 def d_guardia(r): H, _ = pittura.tavoletta(r.p.extra['tav'], r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return pittura.metallo(r, H, .012, 'oro', .42, met=.55, ruv=.50)
