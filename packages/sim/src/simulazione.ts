@@ -6,6 +6,7 @@ import { creaCombattimento } from './combattimento/index.ts';
 import { creaGiocatore } from './giocatore/index.ts';
 import { creaMondoVivo } from './mondo/index.ts';
 import { creaMostri } from './mostri/index.ts';
+import { creaMissioni } from './missioni/index.ts';
 import { creaPietre } from './pietre/index.ts';
 import { creaGruppo } from './gruppo/index.ts';
 import { creaOggetti } from './oggetti/index.ts';
@@ -85,10 +86,10 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   });
   const s = mondo.s;
   s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
-  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo];
+  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
   const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) r.extra.rientro = k; return r; };

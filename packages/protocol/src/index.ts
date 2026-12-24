@@ -64,6 +64,10 @@ export type Comando =
   | { t: 'preset'; op: string; azione: 'salva' | 'indossa'; quale: 0 | 1 | 2 }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
+  /** missioni (docs/10): le Cacce si prendono e si consegnano dal menu. scelta: solo se StatoMissione.scelte c'è, alla consegna. esito.dati della consegna: { esperienza, aurei, oggetto? } */
+  | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
+  /** vicino al Saggio (docs/03.3). 'libri': tre libri qualsiasi (una casella per libro, anche tre volte la stessa pila) per quello dell'abilità scelta. esito.dati: { id } del libro ricevuto */
+  | { t: 'saggio'; op: string; azione: 'libri'; caselle: number[]; abilita: string }
   | { t: 'chat'; canale: CanaleChat; testo: string }
   | { t: 'eco'; ms: number };
 
@@ -162,9 +166,13 @@ export interface StatoGiocatore {
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
   /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
+  /** missioni in corso */ missioni?: StatoMissione[];
+  /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
+/** id delle Cacce: 'caccia_<livello>'. cosa: per le Cacce l'id del mostro. pronta: si può consegnare. scelte: il premio si sceglie tra queste parole ('arma', 'armatura') con missione.scelta */
+export interface StatoMissione { id: string; tipo: 'caccia' | 'storia' | 'bacheca' | 'settimanale' | 'mappa'; livello: number; passi: { cosa: string; fatti: number; quanti: number }[]; pronta: boolean; scelte?: string[] }
 /** un corredo pronto: uid dei pezzi per posto e le 6 caselle della barra */
 export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra: (string | null)[] }
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }

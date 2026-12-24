@@ -61,6 +61,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
     for (const [q, parte] of pagate) {
       let chi = q.s.gruppo === null ? q.s.membri : q.s.membri.filter((g) => conta(g, caduto));
       if (!chi.length) continue;
+      for (const g of chi) m.annuncia('abbattuto', { chi: g, cosa: caduto });
       const livelli = chi.map((g) => g.livello), n = chi.length;
       const lontani = n > 1 && Math.max(...livelli) - Math.min(...livelli) > gruppo.differenzaMassimaLivelli;
       if (lontani) {   // il gruppo resta, l'esperienza non si divide: ognuno per il danno che ha fatto

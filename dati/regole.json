@@ -57,6 +57,11 @@
    "costoFama": 300,
    "protezione": "dopo 2 fallimenti di fila la successiva riesce sempre"
   },
+  "saggio": {
+   "_nota": "docs/03.3: 3 libri qualsiasi = 1 a scelta",
+   "libriDati": 3,
+   "libriRicevuti": 1
+  },
   "varianti": "al grado B si sceglie una di due varianti per ogni abilità, cambiabile dal Maestro delle Vie"
  },
  "esperienza": {

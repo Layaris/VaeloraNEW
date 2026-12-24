@@ -1,11 +1,11 @@
 // OGGETTI: borsa, bottino, Fabbro, negozi. Ogni operazione o riesce tutta o non parte: niente si duplica, niente si perde.
 import { type Oggetto, type PostoEquip, PASSO } from '@vaelora/protocol';
-import { CASELLE_MAGAZZINO, DATI, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
+import { CASELLE_MAGAZZINO, CATALOGO, DATI, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } from '../nucleo.ts';
 import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
-import { battezza, type Esito, no, privato, PROVVISORIO } from './privato.ts';
+import { battezza, type Esito, no, PROVVISORIO, unaVolta } from './privato.ts';
 import { creaPreset } from './preset.ts';
 import { creaUso } from './usa.ts';
 
@@ -18,7 +18,7 @@ import { creaUso } from './usa.ts';
 /** s prima di sparire */ const SPARISCE = 90, SPARISCE_RARO = 300;
 /** raccolta automatica ogni tanti passi */ const OGNI = Math.round(0.2 / PASSO);
 /** cose buttate a mano che uno può avere a terra insieme: ogni pezzo pesa sul mondo di tutti */ const BUTTATI_MASSIMI = 40;
-/** operazioni ricordate per giocatore */ const MEMORIA = 100;
+/** docs/03.3: 3 libri qualsiasi = 1 a scelta */ const SAGGIO = DATI.regole.abilita.saggio;
 const POZIONI_INIZIALI = { vita: 20, mana: 10 };
 /** docs/06.2 "Insieme": pezzi della stessa serie -> bonus in % */
 const INSIEME: [number, string, number][] = [[3, 'vita %', 3], [5, 'attacco %', 3]];
@@ -98,11 +98,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (!f) return false;
       const op = 'op' in c ? c.op : c.t;
       if ('op' in c) {
-        if (typeof op !== 'string' || !op || op.length > 64) { m.manda({ t: 'esito', op: '', ok: false, motivo: 'op_mancante' }, { solo: e.id }); return true; }
-        const p = privato(e), fatta = (p.op ??= []).find((x) => x[0] === op);
-        const r = fatta ? fatta[1] : e.morto ? no('morto') : f(e, c);
-        if (!fatta) { p.op.push([op, r]); if (p.op.length > MEMORIA) p.op.shift(); }
-        m.manda({ t: 'esito', op, ...r }, { solo: e.id });
+        unaVolta(m, e, op, () => f(e, c));
       } else m.manda({ t: 'esito', op, ...(e.morto ? no('morto') : f(e, c)) }, { solo: e.id });
       return true;
     },
@@ -249,6 +245,18 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (!metti(a, o, c.a)) return no(a === mag ? 'magazzino_pieno' : 'borsa_piena');
       da[i] = null; m.sporca(e, 'borsa', 'magazzino'); return { ok: true };
     },
+    saggio(e, c) {
+      if (!vicinoA(e, ['saggio'])) return no('lontano'); if (c.azione !== 'libri') return no('non_valida');
+      const id = 'libro_' + c.abilita, voluto = CATALOGO.get(id); if (!voluto?.abilita) return no('sconosciuta');
+      if (!Array.isArray(c.caselle) || c.caselle.length !== SAGGIO.libriDati) return no('pochi');
+      const b = borsa(e).map((o) => o && copia(o));
+      for (const k of c.caselle) {                                     // si lavora su una copia: se una casella non va, non cambia niente
+        const i = origine(b, k), o = b[i]; if (!o || !voceCatalogo(o.id).abilita) return no('pochi'); if (o.bloccato) return no('bloccato');
+        if (!--o.quanti) b[i] = null;
+      }
+      if (!metti(b, battezza(e, s.crea(id, { quanti: SAGGIO.libriRicevuti }), m.caso))) return no('borsa_piena');
+      e.g!.stato.borsa = b; m.sporca(e, 'borsa'); return { ok: true, dati: { id } };
+    },
     preset: (e, c) => preset(e, c.azione, c.quale),
     usa: (e, c) => uso.usa(e, c),
     rinnovo: (e, c) => uso.scegliRinnovo(e, c.nuove === true),
@@ -261,8 +269,8 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       for (const x of p.materiali) if (conta(b, x.id, x.livelloMinimo) < x.quanti) return { ok: false, motivo: 'materiali', dati: { id: x.id } };
       if (!m.s.giocatore.aurei(e, -p.aurei)) return no('aurei');
       for (const x of p.materiali) leva(b, x.id, x.quanti, x.livelloMinimo);
-      const riuscito = m.caso.prova(p.riuscita);
-      o.piu = riuscito ? p.a : p.seFallisce;
+      const riuscito = m.caso.prova(p.riuscita) || !!m.s.missioni?.fabbroSicuro(e, p.a);
+      o.piu = riuscito ? p.a : p.seFallisce; if (riuscito) m.s.missioni?.fatto(e, 'potenzia', voceCatalogo(o.id).posto!, 1);
       if (riuscito) delete o.ardore; else o.ardore = (o.ardore ?? 0) + 1;
       m.sporca(e, 'borsa');
       if (riuscito && o.piu >= ANNUNCIO_DAL_GRADO) m.manda({ t: 'annuncio', chiave: 'annuncio.potenziato', valori: { nome: e.nome, oggetto: voceCatalogo(o.id).nome, grado: o.piu } }, 'tutti');

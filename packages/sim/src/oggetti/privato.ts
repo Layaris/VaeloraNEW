@@ -1,7 +1,7 @@
 // Quello che gli oggetti ricordano di un personaggio e il client non vede. Sta in e.g.oggetti e finisce nel salvataggio: solo JSON semplice.
 import type { Oggetto } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
-import type { Entita } from '../nucleo.ts';
+import type { Entita, Mondo } from '../nucleo.ts';
 
 export type Esito = { ok: boolean; motivo?: string; dati?: unknown };
 export const no = (motivo: string): Esito => ({ ok: false, motivo });
@@ -12,10 +12,19 @@ export interface Privato {
   /** parte propria degli uid e contatore: due oggetti non hanno mai lo stesso nome, neanche con lo stesso seme */ chiave?: string; uid?: number;
   /** abilità -> secondi dell'orologio vero (mondo.adesso) in cui si può leggere ancora */ letture?: Record<string, number>;
   incenso?: boolean;
+  /** missioni consegnate che non si rifanno (le Cacce stanno in stato.cacciaFatta) */ missioni?: string[];
   /** Pietre del Ricordo fallite di fila, per abilità */ ricordi?: Record<string, number>;
   /** Rinnovo in attesa della scelta */ rinnovo?: { uid: string; nuove: NonNullable<Oggetto['incisioni']> };
 }
 export const privato = (e: Entita) => e.g!.oggetti as Privato;
+/** operazioni ricordate per giocatore */ const MEMORIA = 100;
+/** Fa l'operazione una volta sola per chiave e manda l'esito: ripetuta, ridà la stessa risposta senza rifarla. */
+export function unaVolta(m: Mondo, e: Entita, op: unknown, f: () => Esito): void {
+  if (typeof op !== 'string' || !op || op.length > 64) return m.manda({ t: 'esito', op: '', ok: false, motivo: 'op_mancante' }, { solo: e.id });
+  const p = privato(e), fatta = (p.op ??= []).find((x) => x[0] === op), r = fatta ? fatta[1] : e.morto ? no('morto') : f();
+  if (!fatta) { p.op.push([op, r]); if (p.op.length > MEMORIA) p.op.shift(); }
+  m.manda({ t: 'esito', op, ...r }, { solo: e.id });
+}
 
 const impronta = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const tiro = (caso: Caso) => Math.floor(caso.numero() * 2 ** 32).toString(36);

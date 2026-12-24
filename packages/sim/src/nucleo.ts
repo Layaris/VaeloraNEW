@@ -54,6 +54,7 @@ export interface FattiInterni {
   morte: { chi: Entita; da?: Entita };
   entrato: { chi: Entita }; uscito: { chi: Entita };
   livello: { chi: Entita };
+  /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
@@ -137,6 +138,11 @@ export interface SistemaGruppo extends Sistema {
   /** esperienza, catena, Aurei e bottino per un mostro o una pietra caduti, secondo i danni segnati in m.danni / p.danni */ premia(caduto: Entita): void;
   /** legge un Trattato di Comando: lo chiama chi gestisce gli oggetti, e se ok ne consuma uno */ leggiTrattato(e: Entita): { ok: boolean; motivo?: string; dati?: unknown };
 }
+export interface SistemaMissioni extends Sistema {
+  /** è successa una cosa che le missioni possono contare: fai = 'uccidi', 'pietra', 'potenzia'... cosa = id di quello che si è fatto */
+  fatto(e: Entita, fai: string, cosa: string, quanti?: number): void;
+  /** il prossimo potenziamento fino a questo grado è un tentativo di missione, che riesce sempre (docs/10, Atto 1) */ fabbroSicuro(e: Entita, grado: number): boolean;
+}
 export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
 export interface SistemaOggetti extends Sistema {
   crea(id: string, opz?: { quanti?: number; piu?: number; rarita?: Rarita; incisioni?: { tipo: string; valore: number }[]; /** solo Cuore di Pietra: livello della Pietra o del boss */ livello?: number }): Oggetto;
@@ -149,7 +155,7 @@ export interface SistemaOggetti extends Sistema {
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };
