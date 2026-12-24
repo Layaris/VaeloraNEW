@@ -74,7 +74,7 @@ describe('il motore regge anche altri tipi (missioni finte, solo qui)', () => {
     expect(DATI.regole.bacheca.incarichi).toEqual([]); const spenta = banco(); expect(spenta.giocatore(0, 0, 8).g!.stato.bacheca).toBeUndefined();
     const q = incaricoDi({ id: 'orsi', fai: 'uccidi', cosa: 'orso_bruno', quanti: 2, da: 5, a: 10 }); MISSIONI.set(q.id, q);
     try {
-      const b = banco(), e = b.giocatore(0, 0, 8), st = e.g!.stato; let ora = 86400 * 20000 + 43200; b.m.adesso = () => ora; delete st.bacheca; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3);
+      const b = banco(), e = b.giocatore(0, 0, 8), st = e.g!.stato; livella(b, e, 8); let ora = 86400 * 20000 + 43200; b.m.adesso = () => ora; delete st.bacheca; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3);
       for (let k = 0; k < 3; k++) { expect(missione(b, e, q.id, 'prendi').ok).toBe(true); expect(st.missioni![0]).toMatchObject({ tipo: 'bacheca', livello: 8 }); for (let j = 0; j < 2; j++) b.m.s.missioni!.fatto(e, 'uccidi', 'orso_bruno'); expect(missione(b, e, q.id, 'consegna').dati).toMatchObject({ esperienza: Math.round((curvaDi(8).expPerSalire * 0.05) / 3) }); }
       expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.domani'); ora += 86400; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3); ora += 86400 * 9; b.avanza(10.1); expect(st.bacheca!.restano).toBe(9); livella(b, e, 11); expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.troppo_alto');
     } finally { MISSIONI.delete(q.id); }
