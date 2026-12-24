@@ -5,7 +5,7 @@ export type NomeEvento = 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo';
 export interface DatiMossa { durata: number; ciclo: boolean; eventi: [number, NomeEvento][]; coda?: number; strada?: number[]; appoggi?: Record<'l' | 'r', [number, number][]>; vel?: number; terra?: [number, number] }
 export const MOSSE: Record<string, DatiMossa> = {
   fermo: {"durata":7,"ciclo":true,"eventi":[]},
-  guardia: {"durata":2,"ciclo":true,"eventi":[]},
+  guardia: {"durata":4,"ciclo":true,"eventi":[]},
   cammina: {"durata":1,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":1.55,"terra":[-0.04,0.57]},
   corre: {"durata":0.6666666666666666,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":6.2,"terra":[-0.012,0.272]},
   cammina_su: {"durata":0.8666666666666667,"ciclo":true,"eventi":[[0,"passo"],[0.5,"passo"]],"vel":1.55,"terra":[-0.04,0.57]},
@@ -27,6 +27,11 @@ export const MOSSE: Record<string, DatiMossa> = {
   attacco5: {"durata":0.8,"ciclo":false,"eventi":[[0.36,"scia_inizio"],[0.45,"colpo"],[0.56,"scia_fine"]],"coda":0.35,"strada":[0,0.046,0.116,0.223,0.364,0.52,0.66,0.747,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.764,0.765,0.766,0.767,0.769,0.77,0.772,0.774,0.776,0.778,0.781,0.783,0.785,0.787,0.789,0.791,0.793,0.795,0.797,0.798,0.799,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8],"appoggi":{"l":[[0.333,0.5],[0.633,0.9]],"r":[[0.967,1.15]]}},
   schivata: {"durata":0.34,"ciclo":false,"eventi":[[0.05,"passo"],[0.8,"passo"]],"coda":0.3,"appoggi":{"l":[[0.483,0.633]],"r":[[0.35,0.633]]}},
   colpito: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0.133,0.333],[0.55,0.65]]}},
+  colpito_dietro: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.133,0.35],[0.55,0.65]],"r":[[0,0.65]]}},
+  colpito_sinistra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0,0.65]],"r":[[0.133,0.333],[0.55,0.65]]}},
+  colpito_destra: {"durata":0.35,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.133,0.333],[0.55,0.65]],"r":[[0,0.65]]}},
+  colpito_forte: {"durata":0.6,"ciclo":false,"eventi":[[0.25,"passo"],[0.46,"passo"]],"coda":0.5,"appoggi":{"l":[[0,0.117],[0.283,0.583],[0.767,1.1]],"r":[[0.15,0.733],[0.983,1.1]]}},
+  caduta: {"durata":2,"ciclo":false,"eventi":[],"coda":0.3,"appoggi":{"l":[[0.733,0.867],[1.417,1.95],[2.117,2.3]],"r":[[0.633,0.7],[1.083,1.55],[1.817,2.083],[2.25,2.3]]}},
   morte: {"durata":1.4,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[[0,0.567],[1.05,1.4]],"r":[[0,0.583],[1.083,1.4]]}},
   salto: {"durata":0.9,"ciclo":false,"eventi":[[0.02,"passo"],[0.73,"passo"]],"coda":0.32,"appoggi":{"l":[[0.65,1.217]],"r":[[0,0.033],[0.667,1.217]]}},
   ruota_tempesta: {"durata":1.15,"ciclo":false,"eventi":[[0.18,"scia_inizio"],[0.27,"colpo"],[0.54,"colpo"],[0.81,"colpo"],[0.96,"scia_fine"]],"coda":0.46,"appoggi":{"l":[[0.217,0.967],[1.117,1.417]],"r":[[1.133,1.35]]}},

@@ -10,7 +10,7 @@ def qm(a, b):
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
-SCUSE = dict(pestone_sismico=dict(scatto=26.), fendente_sole=dict(suolo=4.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo
+SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=3.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
 ORD = []
 def giu(p):
     for n, o in S.items():
