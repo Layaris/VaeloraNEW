@@ -19,6 +19,7 @@
 - `src/accesso.ts`: le richieste `/accesso/…` (ospite, codice, entra, recupero, conto, dispositivi). `src/impronte.ts`: gettoni e impronte. `src/registro.ts`: che cosa è cambiato tra due schede.
 - `src/altrove.ts`: amici e sussurri tra canali. Se le altre zone non rispondono il gioco va avanti e si vede solo chi è qui.
 - `src/indice.ts`: Durable Object dei nomi unici, delle presenze (in quale canale gioca ognuno, uno per regno), dei freni per indirizzo e della posta (oggi finta). `src/moderazione.ts`: le segnalazioni.
+- `src/bancarelle.ts`: le bancarelle di una zona, chi ce l'ha in un altro canale, le compere da lontano. `src/mercato.ts`: Durable Object unico con tutte le bancarelle (per cercare) e il registro delle vendite. Prova: `npm run prova:mercato`.
 - **Diario della zona**: quando due personaggi cambiano insieme (scambio, duello con scommessa, oggetto a terra) le due schede si scrivono in un colpo solo nella zona, poi vanno nei conti. Dopo un guasto si riparte da lì.
 - `packages/sim/src/codifica`: i messaggi binari, uguali da una parte e dall'altra.
 
@@ -27,7 +28,7 @@
 - Chi apre il collegamento ha 20 secondi per entrare. Finché non entra non occupa un posto; al massimo 1.000 in attesa per canale, poi si chiude il più vecchio.
 
 ## Regole di consumo (docs/31)
-Senza personaggi nel mondo non c'è nessun timer e l'oggetto dorme. Finché c'è almeno un personaggio il timer gira, l'oggetto NON può dormire e la durata si paga, anche con la Hibernation API. Chi perde la linea resta nel mondo 30 secondi.
+Senza personaggi nel mondo non c'è nessun timer e l'oggetto dorme. Una bancarella aperta non tiene accesa la zona: sta scritta, si vende da lontano senza accendere il mondo, e torna al suo posto quando entra qualcuno. Finché c'è almeno un personaggio il timer gira, l'oggetto NON può dormire e la durata si paga, anche con la Hibernation API. Chi perde la linea resta nel mondo 30 secondi.
 Si salva ogni 60 secondi se è cambiato qualcosa, subito per livello, operazioni economiche e oggetti rari. Se la zona cade si perde al massimo un minuto di caccia normale.
 
 ## Accesso (docs/21.11)

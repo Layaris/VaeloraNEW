@@ -7,7 +7,7 @@
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
-import { DOVE, type Ambiente, type EsitoSussurro, type Perche, type RigaAltrove } from './ambiente.ts';
+import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
 /** Quello che un collegamento ricorda anche se l'oggetto dorme. */
@@ -21,13 +21,15 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
     const sql = this.ctx.storage.sql, leggi = () => sql.exec<Scritta>('SELECT conto, sessione, chiave, testo, numero, perche FROM diario ORDER BY id').toArray();
     sql.exec('CREATE TABLE IF NOT EXISTS diario (id INTEGER PRIMARY KEY AUTOINCREMENT, conto TEXT NOT NULL, sessione TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, numero INTEGER NOT NULL, perche TEXT NOT NULL)');
-    return { leggi, scrivi: (l) => this.ctx.storage.transactionSync(() => { for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
+    sql.exec('CREATE TABLE IF NOT EXISTS foglio (genere TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, PRIMARY KEY (genere, chiave)) WITHOUT ROWID');   // bancarelle, compere da lontano, notizie per il mercato
+    return { leggi, fogli: (g) => sql.exec<{ chiave: string; testo: string }>('SELECT chiave, testo FROM foglio WHERE genere = ?', g).toArray(), foglio: (g, k) => sql.exec<{ testo: string }>('SELECT testo FROM foglio WHERE genere = ? AND chiave = ?', g, k).toArray()[0]?.testo ?? null,
+      scrivi: (l, fogli = []) => this.ctx.storage.transactionSync(() => { for (const f of fogli) if (f.testo === null) sql.exec('DELETE FROM foglio WHERE genere = ? AND chiave = ?', f.genere, f.chiave); else sql.exec('INSERT OR REPLACE INTO foglio VALUES (?, ?, ?)', f.genere, f.chiave, f.testo); for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
   }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);
@@ -62,6 +64,12 @@ export class Zona extends DurableObject<Ambiente> {
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
   async sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
+  async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }
+  async bancoAltrove(b: Banco) { this.stanza?.banchi.arriva(b); }
+  async bancoPreso(nome: string, id: string) { this.apri().banchi.preso(nome, id); }
+  async ordine(o: Ordine) { return this.apri().banchi.ordine(o); }
+  async ordineChiuso(id: string) { this.apri().banchi.ordineChiuso(id); }
   async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

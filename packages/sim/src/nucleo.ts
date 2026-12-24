@@ -62,7 +62,7 @@ export interface FattiInterni {
   livello: { chi: Entita };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
-  /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { a: Entita; cosa: PezzoScambiato; prezzo: number; tassa: number } };
+  /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { /** assente = ha comprato da lontano */ a?: Entita; nome: string; cosa: PezzoScambiato; prezzo: number; tassa: number } };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
@@ -183,6 +183,7 @@ export interface SistemaSociale extends Sistema {
   rientra(e: Entita): void;
 }
 export interface SistemaBancarelle extends Sistema {
+  /** uno che gioca altrove ha comprato con la ricerca al mercato: paga e riceve nel suo canale, qui si toglie la roba e si mette da parte il guadagno */ daLontano(nome: string, uid: string, prezzo: number, a: string): { ok: true; oggetto: Oggetto; prezzo: number; tassa: number; netto: number } | { ok: false; motivo: string };
   /** dove sta la bancarella aperta di questo giocatore, anche se lui non c'è */ aperta(nome: string): { x: number; z: number } | null;
   /** dal server: rimette al suo posto una bancarella rimasta aperta (il canale è ripartito) o dice al padrone, che è qui, com'è quella che ha in un altro canale */ metti(nome: string, stato: StatoBancarella): void;
   /** il client è ripartito da capo */ rientra(e: Entita): void;

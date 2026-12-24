@@ -1,53 +1,9 @@
 // Accesso, dispositivi, nomi, magazzino del conto, registro, diario, chat: gli oggetti veri su SQLite in memoria, senza Cloudflare. Quasi tutto è visto da chi prova a imbrogliare.
-import { DatabaseSync } from 'node:sqlite';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Comando, Evento, Oggetto } from '@vaelora/protocol';
+import { expect, test, vi } from 'vitest';
+import type { Comando, Oggetto } from '@vaelora/protocol';
 import { CASELLE_MAGAZZINO } from '@vaelora/shared';
-import type { Simulazione } from '@vaelora/sim';
-import { CHIUSURA, creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
-import type { PortaConto, PortaZona, RigaAltrove, Segnalazione } from './ambiente.ts';
-import type { Diario, Filo, Scritta } from './stanza.ts';
-
-const accese: Simulazione[] = [];
-vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
-vi.mock('@vaelora/sim', async (vero) => { const v = await vero<typeof import('@vaelora/sim')>(); return { ...v, creaSimulazione: (o: Parameters<typeof v.creaSimulazione>[0]) => { const s = v.creaSimulazione(o); accese.push(s); return s; } }; });
-const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts'), { Indice, Freno, Posta, Presenze } = await import('./indice.ts'), { accesso, FRENI, maschera, rete } = await import('./accesso.ts');
-
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; vi.spyOn(console, 'log').mockImplementation(() => {}); });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
-const attesaVera = globalThis.setTimeout, respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); await new Promise((f) => attesaVera(f, 4)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
-const GIORNO = 86_400_000, tra = (ms: number) => vi.setSystemTime(Date.now() + ms), V1 = 'valle_lumeria/1';
-
-/** un oggetto SQLite come quello di Cloudflare: o tutto o niente dentro a transactionSync */
-function contesto(nome: string) {
-  const db = new DatabaseSync(':memory:'); let dentro = 0;
-  const sql = { exec: (t: string, ...v: (string | number | null)[]) => { const l = db.prepare(t).all(...v); return { toArray: () => l }; } };
-  return { id: { name: nome }, storage: { sql, transactionSync: <R>(f: () => R): R => { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } } } };
-}
-/** tutto il server, senza il Worker davanti. `guasta` si mette in mezzo ai salvataggi */
-function regno(o: { prova?: boolean; guasta?: (chiave: string, lascia: boolean) => Promise<void> | void } = {}) {
-  const spazio = <T>(C: new (c: never, e: never) => T) => { const m = new Map<string, T>(); return { m, getByName: (n: string) => { let x = m.get(n); if (!x) m.set(n, (x = new C(contesto(n) as never, env as never))); return x; } }; };
-  const zone = new Map<string, ReturnType<typeof creaStanza>>(), segnalazioni: Segnalazione[] = [], diari = new Map<string, Scritta[]>(); const env: Record<string, unknown> = { PROVA: '1', ZONA: { getByName: (n: string) => zone.get(n) ?? zona(n) } };
-  const CONTO = (env.CONTO = spazio(Conto)), INDICE = (env.INDICE = spazio(Indice)); const PRESENZE = (env.PRESENZE = spazio(Presenze)); env.FRENO = spazio(Freno); env.POSTA = spazio(Posta);
-  function zona(nome = V1) {
-    const righe = diari.get(nome) ?? []; diari.set(nome, righe); const diario: Diario = { leggi: () => [...righe], scrivi: (l) => { righe.push(...structuredClone(l)); }, togli: (s, n) => { for (let i = righe.length - 1; i >= 0; i--) if (righe[i]!.sessione === s && righe[i]!.numero <= n) righe.splice(i, 1); } };
-    const conto = (id: string): PortaConto => { const c = CONTO.getByName(id); return { prendi: (x) => c.prendi(x), vale: (i) => c.vale(i), blocca: (n, si) => c.blocca(n, si), async salva(s, k, t, l, n, w) { await o.guasta?.(k, l); return c.salva(s, k, t, l, n, w); } }; };
-    const z = creaStanza({ nome, mappa: 'valle_lumeria', prova: !!o.prova, seme: () => 5, conto, diario, altrove: { nome, presenze: (g) => PRESENZE.getByName(g), zona: (n) => { const v = env.ZONA as { getByName(n: string): ReturnType<typeof creaStanza> }, a = () => v.getByName(n).altrove!; return { amicoAltrove: async (r: RigaAltrove, d: boolean, l: string[]) => a().amicoAltrove(r, d, l), amicoTolto: async (x: string, da: string) => a().amicoTolto(x, da), sussurro: async (da: string, x: string, t: string) => a().sussurro(da, x, t) } as unknown as PortaZona; } }, segnala: async (s) => { segnalazioni.push(s); } }); zone.set(nome, z); return z;
-  }
-  const chiama = async (che: string, corpo: unknown = {}, gettone?: string, ip = '10.0.0.1', altro: Record<string, string> = {}) => { const r = await accesso(new Request('http://gioco.it/accesso/' + che, { method: 'POST', body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo), headers: { 'X-Prova-Indirizzo': ip, ...(gettone && { Authorization: 'Bearer ' + gettone }), ...altro } }), env as never, che); return { stato: r.status, ...((await r.json()) as Record<string, any>) } as { stato: number } & Record<string, any>; };
-  const d = (n = 'telefono') => ({ id: n.padEnd(16, '0'), nome: n }), conto = (g: string) => CONTO.getByName(g.slice(0, 22)) as InstanceType<typeof Conto>;
-  return { env, zona, zone, chiama, d, conto, segnalazioni, diari, INDICE, async ospite(n?: string) { return (await chiama('ospite', { dispositivo: d(n) }, undefined, '10.1.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250))).gettone as string; } };
-}
-function linea(z: ReturnType<typeof creaStanza>) {
-  const eventi: Evento[] = [], leggi = creaDecodificatore(); let chiuso: { codice: number; motivo: string } | null = null;
-  const filo: Filo = { manda: (b) => { eventi.push(...leggi(b.slice().buffer)); }, chiudi: (codice, motivo) => { chiuso ??= { codice, motivo }; } }; z.aperta(filo);
-  const invia = (c: Comando) => z.messaggio(filo, scriviComando(c).slice().buffer);
-  return { eventi, get chiuso() { return chiuso; }, invia, cade: (codice = 1006) => z.chiusa(filo, codice), entra: (nome: string, gettone: string) => invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone }) };
-}
-const eroe = (nome: string, s = accese.at(-1)!) => [...s.mondo.giocatori.values()].find((g) => g.nome === nome)!;
-const dentro = async (z: ReturnType<typeof creaStanza>, nome: string, g: string) => { const l = linea(z); await l.entra(nome, g); await respira(200); return l; };
-/** mette in borsa una cosa e ridà la casella */
-const dai = (nome: string, uid: string) => { const b = eroe(nome).g!.stato.borsa, i = b.findIndex((x) => !x); b[i] = { uid, id: 'scheggia_mistica', quanti: 1, piu: 0, rarita: 'comune', livello: 1 }; return i; };
+import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
+import { accese, respira, GIORNO, tra, V1, regno, linea, eroe, dentro, dai, FRENI, maschera, Presenze, rete } from './banco-prova.ts';
 
 test('ospite: entra e gioca; un gettone falso, rovinato o a caso non apre niente', async () => {
   const r = regno(), z = r.zona(), g = await r.ospite(); expect(g).toMatch(/^[\w-]{54}$/); const a = await dentro(z, 'Aria', g); expect(a.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);

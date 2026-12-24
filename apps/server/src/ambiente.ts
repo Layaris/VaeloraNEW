@@ -1,10 +1,29 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
-import type { Classe } from '@vaelora/protocol';
+import type { Classe, Comando, Oggetto, PaginaMercato, StatoBancarella } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
 /** Quello che si conserva di un personaggio: il salvataggio e le ultime operazioni economiche già fatte (docs/21.10, chiave unica). */
-export interface Scheda { salvato: Salvataggio; operazioni: Esito[] }
+export interface Scheda { salvato: Salvataggio; operazioni: Esito[];
+  /** la bancarella non ancora ripresa: la roba e gli Aurei veri li tiene quella zona, nel salvataggio c'è solo una copia da guardare. Assente = vale il salvataggio */ banco?: { zona: string; id: string };
+  /** pagate al mercato da lontano e non ancora concluse: chi le trova le chiude, roba o Aurei indietro */ compere?: Compera[] }
+/** Una compera da lontano: gli Aurei sono già usciti. `oggetto`: è già suo, ma non aveva posto in borsa. */
+export interface Compera { id: string; op: string; zona: string; di: string; uid: string; prezzo: number; costo: number; oggetto?: Oggetto }
+/** quello che chi compra da lontano chiede alla zona della bancarella. annulla: "se non l'hai già fatto non farlo più" */
+export interface Ordine { id: string; di: string; uid: string; prezzo: number; commissione: number; a: string; regno: string; /** la mappa dove sta chi compra */ qui: string; annulla?: boolean }
+export type EsitoOrdine = { ok: true; oggetto: Oggetto } | { ok: false; motivo: string };
+/** la bancarella di `nome` come la tiene la sua zona. numero cresce a ogni cambio; id cambia ogni volta che si apre */
+export interface Banco { nome: string; id: string; numero: number; stato: StatoBancarella }
+/** Una riga del registro delle vendite (docs/13.4). prezzo: pagato, senza la commissione. quando: millisecondi */
+export interface VenditaFatta { id: string; quando: number; zona: string; da: string; a: string; uid: string; oggetto: string; piu: number; quanti: number; prezzo: number; tassa: number; commissione: number }
+/** quello che una zona dice al mercato. banco con stato null = ha chiuso */
+export type Notizia = { banco: Omit<Banco, 'stato' | 'id'> & { zona: string; stato: StatoBancarella | null } } | { vendita: VenditaFatta };
+export type Ricerca = Extract<Comando, { t: 'mercato' }>;
+export interface PortaMercato {
+  riceve(l: Notizia[]): Promise<void>;
+  cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato>;
+  /** dove sta e quanto costa una cosa in vendita; null = non c'è più */ trova(di: string, uid: string): Promise<{ zona: string; oggetto: Oggetto; prezzo: number } | null>;
+}
 export interface Richiesta {
   zona: string; sessione: string; chiave: string; regno: string; /** il canale l'ha scelto il server, non chi gioca */ auto: boolean;
   /** l'impronta della parte segreta del gettone: il conto controlla che sia di un dispositivo ancora collegato. null = conto di prova, solo in locale */ impronta: string | null;
@@ -33,6 +52,11 @@ export interface PortaZona {
   /** uno che gioca nella zona di `r` è entrato o uscito: lo sanno i suoi amici che sono qui; risponde con chi non lo ha più tra gli amici */ amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]): Promise<string[]>;
   /** `da`, in un'altra zona, ha tolto `a` dagli amici */ amicoTolto(a: string, da: string): Promise<void>;
   /** un sussurro da un altro canale */ sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro>;
+  /** la bancarella di uno che gioca altrove; null = qui non ce n'è (più) una con questo id */ banco(nome: string, id: string): Promise<Banco | null>;
+  /** il padrone, che gioca qui, ha venduto o la sua bancarella ha chiuso in un'altra zona */ bancoAltrove(b: Banco): Promise<void>;
+  /** la roba della bancarella chiusa è scritta nella scheda del padrone: qui si può dimenticare */ bancoPreso(nome: string, id: string): Promise<void>;
+  /** uno di un'altra zona compra da una bancarella di questa. Lo stesso id fa la cosa una volta sola */ ordine(o: Ordine): Promise<EsitoOrdine>;
+  /** chi ha comprato ha tutto scritto: l'esito non serve più */ ordineChiuso(id: string): Promise<void>;
   rapporto(): Promise<unknown>;
 }
 /** chi gioca, visto dalle altre zone; `zona` è "mappa/canale" */
@@ -42,7 +66,7 @@ export interface PortaPresenze { segna(zona: string, vita: string, righe: RigaAl
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }
 export interface PortaIndice { prendi(chi: string): Promise<boolean>; chi(): Promise<string | null>; lascia(chi: string): Promise<void> }
 export interface PortaModerazione { segnala(s: Segnalazione): Promise<void> }
-export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** nomi unici e codici di recupero: chi arriva primo tiene */ INDICE: Spazio<PortaIndice>; MODERAZIONE: Spazio<PortaModerazione>; /** uno per regno: in quale canale gioca ognuno */ PRESENZE: Spazio<PortaPresenze>; /** da quali pagine si può chiamare l'accesso, divise da virgola; vuoto = solo la stessa pagina */ ORIGINI?: string; /** segreto: solo il nome sta nel repository. Senza, fuori dalla prova locale l'accesso con e-mail resta chiuso */ EMAIL_PEPE?: string; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
+export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** nomi unici e codici di recupero: chi arriva primo tiene */ INDICE: Spazio<PortaIndice>; MODERAZIONE: Spazio<PortaModerazione>; /** uno per regno: in quale canale gioca ognuno */ PRESENZE: Spazio<PortaPresenze>; /** uno solo: tutte le bancarelle di tutti i canali */ MERCATO: Spazio<PortaMercato>; /** da quali pagine si può chiamare l'accesso, divise da virgola; vuoto = solo la stessa pagina */ ORIGINI?: string; /** segreto: solo il nome sta nel repository. Senza, fuori dalla prova locale l'accesso con e-mail resta chiuso */ EMAIL_PEPE?: string; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
 /** docs/21.8: "Cambio canale: 3 secondi, mai in combattimento, uno al minuto" */
 export const CAMBIO_MS = 3000, UN_CAMBIO_OGNI_MS = 60_000;
 /** Zone e conti nascono in Europa occidentale. */

@@ -1,6 +1,6 @@
 // BANCARELLE (docs/13.2): si apre a Porto Franco e nelle capitali, resta aperta 24 ore anche se il padrone se ne va, chi passa guarda e compra.
 // La roba esce dalla borsa quando si apre e sta in stato.bancarella: non è mai in due posti. Ogni cambio si annuncia, perché il server lo salvi subito.
-import type { StatoBancarella, Vendita } from '@vaelora/protocol';
+import type { Oggetto, StatoBancarella, Vendita } from '@vaelora/protocol';
 import { DATI, oraItaliana } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, PezzoScambiato, SistemaBancarelle } from '../nucleo.ts';
 import { copia, metti, origine } from '../oggetti/borsa.ts';
@@ -20,13 +20,26 @@ export function quotaTassa(mappa: string, adesso: number): number {
   return mappa === T.oraMercante.mappa && ora >= da && ora < da + MERCANTE.durata * 60 ? T.oraMercante.quota : T.quota;
 }
 
+/** si può vendere e cercare al mercato da qui? Le città di dati/commercio.json */
+export function inCitta(m: Mondo, e: { x: number; z: number }): boolean {
+  const D = B.dove.find((d) => d.mappa === m.mappa.id) as { soloSicura?: boolean } | undefined; return !!D && (!D.soloSicura || m.mappa.sicure.some((z) => Math.hypot(e.x - z.x, e.z - z.z) <= z.raggio));
+}
+/** due regni commerciano solo a Porto Franco (docs/13.2): `qui` è dove sta chi compra, la bancarella è in st.mappa */
+export const puoComprare = (st: { regno: string; mappa: string }, regno: string, qui: string) => st.regno === regno || (st.mappa === T.oraMercante.mappa && qui === T.oraMercante.mappa);
+/** Toglie la roba venduta e mette da parte gli Aurei del padrone, tolta la tassa: la stessa regola da vicino, da lontano e a canale spento. */
+export function cedi(st: StatoBancarella, uid: string | undefined, prezzo: number | undefined, adesso: number): { ok: true; oggetto: Oggetto; prezzo: number; tassa: number; netto: number } | { ok: false; motivo: string } {
+  const i = st.merce.findIndex((v) => v.oggetto.uid === uid), v = st.merce[i]; if (!v) return { ok: false, motivo: 'bancarella.venduto' }; if (v.prezzo !== prezzo) return { ok: false, motivo: 'bancarella.prezzo_cambiato' };
+  const o = v.oggetto, tassa = Math.ceil(v.prezzo * quotaTassa(st.mappa, adesso)), netto = v.prezzo - tassa; st.merce.splice(i, 1); st.incasso += netto; st.vendite = [{ id: o.id, piu: o.piu, quanti: o.quanti, aurei: netto }, ...st.vendite].slice(0, RICORDA); return { ok: true, oggetto: o, prezzo: v.prezzo, tassa, netto };
+}
+const pezzo = (o: Oggetto): PezzoScambiato => ({ uid: o.uid, id: o.id, quanti: o.quanti, piu: o.piu, rarita: o.rarita });
+
 export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
   const banchi = new Map<string, Banco>(), perId = new Map<IdEntita, Banco>(), padrone = (b: Banco) => [...m.giocatori.values()].find((e) => chiave(e.nome) === chiave(b.nome));
   const suo = (e: Entita) => banchi.get(chiave(e.nome)), aperta = (st: StatoBancarella | undefined) => !!st && st.finoA > m.adesso();
   /** aperta, ma non in questo canale: da qui non si tocca */ const altrove = (e: Entita) => aperta(e.g!.stato.bancarella) && !suo(e);
   const vicino = (e: Entita, b: Banco) => Math.hypot(e.x - b.st.x, e.z - b.st.z) <= VICINO_AL_PNG;
   const mostra = (b: Banco, a: IdEntita[], chiusa = false) => { if (a.length) m.manda({ t: 'bancarella', id: b.id, di: b.nome, scritta: b.st.scritta, ...(!chiusa && { merce: b.st.merce.map((v) => ({ oggetto: copia(v.oggetto), prezzo: v.prezzo })) }) }, { a }); };
-  function cambiata(b: Banco, vendita?: { a: Entita; cosa: PezzoScambiato; prezzo: number; tassa: number }) {
+  function cambiata(b: Banco, vendita?: { a?: Entita; nome: string; cosa: PezzoScambiato; prezzo: number; tassa: number }) {
     const p = padrone(b); if (p) m.sporca(p, 'bancarella'); for (const id of b.guarda) { const e = m.giocatori.get(id); if (!e || !vicino(e, b)) b.guarda.delete(id); } mostra(b, [...b.guarda]);
     m.annuncia('bancarella', { nome: b.nome, ...(p && { padrone: p }), stato: b.st, ...(vendita && { vendita }) });
   }
@@ -51,9 +64,9 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
     m.sporca(e, 'borsa'); return fatte;
   }
   function apri(e: Entita, c: C): Esito {
-    const st = e.g!.stato, vecchia = st.bancarella, D = B.dove.find((d) => d.mappa === m.mappa.id) as { mappa: string; soloSicura?: boolean } | undefined;
+    const st = e.g!.stato, vecchia = st.bancarella;
     if (suo(e)) return no('bancarella.gia'); if (altrove(e)) return no('bancarella.altrove'); if (vecchia?.merce.length) return no('bancarella.da_riprendere');
-    if (!D || (D.soloSicura && !m.mappa.sicure.some((z) => Math.hypot(e.x - z.x, e.z - z.z) <= z.raggio))) return no('bancarella.non_qui'); if (e.livello < DAL) return no('livello'); if (m.s.combattimento.inCombattimento(e)) return no('scambio.combattimento');
+    if (!inCitta(m, e)) return no('bancarella.non_qui'); if (e.livello < DAL) return no('livello'); if (m.s.combattimento.inCombattimento(e)) return no('scambio.combattimento');
     const scritta = typeof c.scritta === 'string' ? c.scritta.trim().slice(0, SCRITTA) : '', banco = c.banco ?? 0, colore = c.colore ?? 0; if (!scritta) return no('bancarella.scritta_vuota'); if (!B.banchi[banco] || !B.colori[colore]) return no('non_valida');
     const posti = vecchia?.posti ?? B.oggetti; if (!Array.isArray(c.merce) || !c.merce.length) return no('bancarella.vuota'); if (c.merce.length > posti) return no('bancarella.piena');
     if (m.vicine(e.x, e.z, SPAZIO, 'png').length) return no('bancarella.troppo_vicino');
@@ -61,13 +74,14 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
     st.bancarella = { regno: st.regno, scritta, banco, colore, merce, posti, finoA: m.adesso() + B.ore * 3600, mappa: m.mappa.id, x: e.x, z: e.z, dir: e.dir, ...(canale !== undefined && { canale }), incasso: vecchia?.incasso ?? 0, vendite: [] };
     cambiata(monta(e.nome, st.bancarella)); return { ok: true };
   }
+  /** se il padrone è qui ha subito i suoi Aurei e lo sa */
+  function venduto(b: Banco, netto: number, o: Oggetto) { const p = padrone(b); if (!p) return; incassa(p, b.st, false); m.manda({ t: 'esito', op: 'bancarella_venduto', ok: true, dati: { id: o.id, piu: o.piu, quanti: o.quanti, aurei: netto } }, { solo: p.id }); }
   function compra(e: Entita, c: C): Esito {
-    const b = perId.get(c.chi!); if (!b) return no('bancarella.chiusa'); if (chiave(b.nome) === chiave(e.nome)) return no('non_valida'); if (!vicino(e, b)) return no('lontano'); if (b.st.regno !== e.regno && m.mappa.id !== T.oraMercante.mappa) return no('scambio.altro_regno');
+    const b = perId.get(c.chi!); if (!b) return no('bancarella.chiusa'); if (chiave(b.nome) === chiave(e.nome)) return no('non_valida'); if (!vicino(e, b)) return no('lontano'); if (!puoComprare(b.st, e.regno!, m.mappa.id)) return no('scambio.altro_regno');
     const i = b.st.merce.findIndex((v) => v.oggetto.uid === c.uid), v = b.st.merce[i]; if (!v) return no('bancarella.venduto'); if (v.prezzo !== c.prezzo) { mostra(b, [e.id]); return no('bancarella.prezzo_cambiato'); }
-    const st = e.g!.stato; if (st.aurei < v.prezzo) return no('aurei'); const o = v.oggetto, cosa: PezzoScambiato = { uid: o.uid, id: o.id, quanti: o.quanti, piu: o.piu, rarita: o.rarita }; if (!metti(st.borsa, copia(o))) return no('borsa_piena');
-    const tassa = Math.ceil(v.prezzo * quotaTassa(m.mappa.id, m.adesso())), netto = v.prezzo - tassa; m.s.giocatore.aurei(e, -v.prezzo); m.sporca(e, 'borsa'); b.st.merce.splice(i, 1); b.st.incasso += netto; b.st.vendite = [{ id: o.id, piu: o.piu, quanti: o.quanti, aurei: netto }, ...b.st.vendite].slice(0, RICORDA);
-    const p = padrone(b); if (p) { incassa(p, b.st, false); m.manda({ t: 'esito', op: 'bancarella_venduto', ok: true, dati: { id: o.id, piu: o.piu, quanti: o.quanti, aurei: netto } }, { solo: p.id }); }
-    cambiata(b, { a: e, cosa, prezzo: v.prezzo, tassa }); return { ok: true, dati: { id: o.id, piu: o.piu, quanti: o.quanti, aurei: v.prezzo } };
+    const st = e.g!.stato; if (st.aurei < v.prezzo) return no('aurei'); const o = v.oggetto, cosa = pezzo(o); if (!metti(st.borsa, copia(o))) return no('borsa_piena');
+    const r = cedi(b.st, c.uid, c.prezzo, m.adesso()); if (!r.ok) return r; m.s.giocatore.aurei(e, -v.prezzo); m.sporca(e, 'borsa'); venduto(b, r.netto, o);
+    cambiata(b, { a: e, nome: e.nome, cosa, prezzo: v.prezzo, tassa: r.tassa }); return { ok: true, dati: { id: o.id, piu: o.piu, quanti: o.quanti, aurei: v.prezzo } };
   }
   function fai(e: Entita, c: C): Esito {
     if (c.azione === 'apri') return apri(e, c); if (c.azione === 'compra') return compra(e, c);
@@ -97,6 +111,10 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
       const b = banchi.get(chiave(nome)), e = [...m.giocatori.values()].find((g) => chiave(g.nome) === chiave(nome)), st = structuredClone(stato); if (b) return;
       if (e) { e.g!.stato.bancarella = st; m.sporca(e, 'bancarella'); if (!st.finoA) incassa(e, st, true); return; }
       if (aperta(st) && st.mappa === m.mappa.id && (st.canale === undefined || st.canale === canale)) monta(nome, st);
+    },
+    daLontano(nome, uid, prezzo, a) {
+      const b = banchi.get(chiave(nome)); if (!b) return { ok: false, motivo: 'bancarella.chiusa' }; const r = cedi(b.st, uid, prezzo, m.adesso()); if (!r.ok) return r;
+      venduto(b, r.netto, r.oggetto); cambiata(b, { nome: a, cosa: pezzo(r.oggetto), prezzo: r.prezzo, tassa: r.tassa }); return r;
     },
     rientra(e) { for (const b of banchi.values()) b.guarda.delete(e.id); },
     comando(e, c) {

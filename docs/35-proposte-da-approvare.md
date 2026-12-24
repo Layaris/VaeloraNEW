@@ -481,9 +481,16 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 | da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
 
+### Cerca al mercato: costruito, quattro cose da confermare
+| Domanda | Com'è adesso | Proposta |
+|---|---|---|
+| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco e la capitale. **Nel Borgo no** | anche dal Borgo, appena si decide il punto 8 |
+| prezzo medio di che cosa | un pezzo dello stesso oggetto e dello stesso grado; rarità e Incisioni non contano | va bene così: con le Incisioni ogni pezzo è diverso e la media non direbbe niente |
+| roba dell'altro regno | si vede e si compra solo se la bancarella è a Porto Franco e anche chi compra è lì | va bene così: "l'unico posto dove i due regni commerciano" |
+| chi è in silenzio in chat | non può aprire una bancarella, perché il cartello è un testo. Quella già aperta resta | va bene così |
+
 ### Il resto del mercato: non costruito
 | Che cosa | Che cosa manca | Proposta |
 |---|---|---|
-| **Cerca al mercato**, prezzo medio, comprare da lontano (+2%) | i numeri ci sono tutti; serve un archivio unico di tutte le bancarelle di tutti i canali, cioè lavoro del server | farlo subito dopo le bancarelle, è la parte che fa risparmiare più tempo a chi gioca |
 | **Ordini d'acquisto** | quanto durano, quanti a testa, se gli Aurei si bloccano subito | 3 giorni, 10 a testa, Aurei bloccati all'inizio |
 | **Casa delle Aste** | quanti pezzi a testa, se c'è una tassa per mettere, prezzo minimo di partenza | 3 a testa, nessuna tassa per mettere, la solita tassa del 5% se si vende |

@@ -1,0 +1,49 @@
+// Durable Object del mercato (docs/13.2): l'archivio unico delle bancarelle di tutti i canali, per cercare, e il registro delle vendite, per il prezzo medio.
+// È una copia: la roba vera la tiene la zona della bancarella, e chi compra passa sempre da lei. Se questa copia resta indietro si vede una cosa già venduta, mai una cosa doppia.
+import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
+import type { Oggetto, PaginaMercato, Vendita } from '@vaelora/protocol';
+import { DATI, voceCatalogo } from '@vaelora/shared';
+import { chiave } from './altrove.ts';
+import type { Ambiente, Notizia, PortaMercato, Ricerca } from './ambiente.ts';
+
+const { mercato: M, tassa: T } = DATI.commercio, GIORNO_MS = 86_400_000, PER_PAGINA = 20;
+const ORDINI = { prezzo: 'm.unita, m.uid', prezzo_giu: 'm.unita DESC, m.uid', livello: 'm.livello DESC, m.unita, m.uid' } as const;
+interface Riga { cosa: string; prezzo: number; nome: string; mappa: string; canale: number; x: number; z: number }
+
+export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
+  constructor(ctx: StatoOggetto, env: Ambiente) {
+    super(ctx, env); const crea = (t: string) => ctx.storage.sql.exec('CREATE ' + t);
+    crea('TABLE IF NOT EXISTS banco (chiave TEXT PRIMARY KEY, nome TEXT NOT NULL, zona TEXT NOT NULL, numero INTEGER NOT NULL, regno TEXT NOT NULL, mappa TEXT NOT NULL, canale INTEGER NOT NULL, x REAL NOT NULL, z REAL NOT NULL, fino INTEGER NOT NULL) WITHOUT ROWID');
+    crea('TABLE IF NOT EXISTS merce (chiave TEXT NOT NULL, uid TEXT NOT NULL, oggetto TEXT NOT NULL, tipo TEXT NOT NULL, livello INTEGER NOT NULL, piu INTEGER NOT NULL, prezzo INTEGER NOT NULL, unita REAL NOT NULL, cosa TEXT NOT NULL, PRIMARY KEY (chiave, uid)) WITHOUT ROWID');
+    crea('INDEX IF NOT EXISTS merce_oggetto ON merce (oggetto)');
+    // Solo aggiunte: è il registro delle vendite (docs/13.4).
+    crea('TABLE IF NOT EXISTS vendita (id TEXT PRIMARY KEY, quando INTEGER NOT NULL, zona TEXT NOT NULL, da TEXT NOT NULL, a TEXT NOT NULL, uid TEXT NOT NULL, oggetto TEXT NOT NULL, piu INTEGER NOT NULL, quanti INTEGER NOT NULL, prezzo INTEGER NOT NULL, tassa INTEGER NOT NULL, commissione INTEGER NOT NULL)');
+    crea('INDEX IF NOT EXISTS vendita_oggetto ON vendita (oggetto, piu, quando)');
+  }
+  private sql<R>(testo: string, ...v: (string | number)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
+
+  /** La stessa notizia può arrivare due volte: la seconda non cambia niente. */
+  async riceve(l: Notizia[]) {
+    this.ctx.storage.transactionSync(() => { for (const n of l) {
+      if ('vendita' in n) { const v = n.vendita; this.sql('INSERT OR IGNORE INTO vendita VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', v.id, v.quando, v.zona, v.da, v.a, v.uid, v.oggetto, v.piu, v.quanti, v.prezzo, v.tassa, v.commissione); continue; }
+      const { nome, zona, numero, stato: s } = n.banco, k = chiave(nome), [gia] = this.sql<{ numero: number }>('SELECT numero FROM banco WHERE chiave = ?', k); if (gia && gia.numero >= numero) continue;
+      if (!s?.finoA) { this.sql('DELETE FROM merce WHERE chiave = ?', k); if (gia) this.sql('UPDATE banco SET numero = ?, fino = 0 WHERE chiave = ?', numero, k); continue; }
+      this.sql('INSERT OR REPLACE INTO banco VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', k, nome, zona, numero, s.regno, s.mappa, s.canale ?? 1, s.x, s.z, Math.round(s.finoA * 1000));
+      const prima = new Map(this.sql<{ uid: string; cosa: string; prezzo: number }>('SELECT uid, cosa, prezzo FROM merce WHERE chiave = ?', k).map((r) => [r.uid, r]));   // si riscrive solo quello che cambia
+      for (const { oggetto: o, prezzo } of s.merce) { const cosa = JSON.stringify(o), p = prima.get(o.uid), v = voceCatalogo(o.id); prima.delete(o.uid); if (p?.cosa !== cosa || p.prezzo !== prezzo) this.sql('INSERT OR REPLACE INTO merce VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', k, o.uid, o.id, v.categoria, v.livello, o.piu, prezzo, prezzo / o.quanti, cosa); }
+      for (const uid of prima.keys()) this.sql('DELETE FROM merce WHERE chiave = ? AND uid = ?', k, uid);
+    } });
+  }
+  async cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato> {
+    const dove = ['b.fino > ?', '(b.regno = ? OR (b.mappa = ? AND ? = ?))'], v: (string | number)[] = [Date.now(), regno, T.oraMercante.mappa, qui, T.oraMercante.mappa], se = (che: string, ...x: (string | number | undefined)[]) => { if (x.some((y) => y === undefined)) return; dove.push(che); v.push(...(x as (string | number)[])); };
+    if (c.id) se(c.id.length ? `m.oggetto IN (${c.id.map(() => '?').join(', ')})` : '0', ...c.id); se('m.tipo = ?', c.tipo); se('m.livello >= ?', c.livelloMin); se('m.livello <= ?', c.livelloMax); se('m.piu >= ?', c.piuMin); se('m.piu <= ?', c.piuMax); se('m.prezzo >= ?', c.prezzoMin); se('m.prezzo <= ?', c.prezzoMax);
+    for (const i of c.incisioni ?? []) se("EXISTS (SELECT 1 FROM json_each(m.cosa, '$.incisioni') j WHERE json_extract(j.value, '$.tipo') = ? AND json_extract(j.value, '$.valore') >= ?)", i.tipo, i.valore);
+    const pagina = c.pagina ?? 0, r = this.sql<Riga>(`SELECT m.cosa, m.prezzo, b.nome, b.mappa, b.canale, b.x, b.z FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE ${dove.join(' AND ')} ORDER BY ${ORDINI[c.ordine ?? 'prezzo']} LIMIT ? OFFSET ?`, ...v, PER_PAGINA + 1, pagina * PER_PAGINA), medi = new Map<string, number | null>();
+    return { pagina, altre: r.length > PER_PAGINA, righe: r.slice(0, PER_PAGINA).map(({ cosa, nome, ...x }) => { const oggetto = JSON.parse(cosa) as Oggetto, q = `${oggetto.id}+${oggetto.piu}`; if (!medi.has(q)) medi.set(q, this.medio(oggetto)); const medio = medi.get(q); return { oggetto, ...x, di: nome, ...(medio && { medio }) }; }) };
+  }
+  /** di un pezzo solo: dieci zanne vendute insieme contano come dieci */
+  private medio(o: Oggetto) { return this.sql<{ m: number | null }>('SELECT CAST(SUM(prezzo) AS REAL) / SUM(quanti) AS m FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, Date.now() - M.giorni * GIORNO_MS)[0]?.m ?? null; }
+  async trova(di: string, uid: string) {
+    const [r] = this.sql<{ zona: string; cosa: string; prezzo: number }>('SELECT b.zona, m.cosa, m.prezzo FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.chiave = ? AND m.uid = ? AND b.fino > ?', chiave(di), uid, Date.now()); return r ? { zona: r.zona, oggetto: JSON.parse(r.cosa) as Vendita['oggetto'], prezzo: r.prezzo } : null;
+  }
+}

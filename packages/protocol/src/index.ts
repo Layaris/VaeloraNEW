@@ -108,6 +108,9 @@ export type Comando =
   | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
+  /** Ricerca al mercato (docs/13.2), solo in città. cerca: tutti i filtri sono facoltativi, `id` sono quelli del catalogo (il nome lo cerca il client nella sua lingua); risponde un 'esito' con dati: PaginaMercato.
+   *  compra: `di`, `uid` e il prezzo che si è letto, più il 2%; l'oggetto arriva in borsa appena l'altro canale risponde, poi l'esito */
+  | { t: 'mercato'; op: string; azione: 'cerca' | 'compra'; id?: string[]; /** Categoria del catalogo */ tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; piuMax?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; di?: string; uid?: string; prezzo?: number }
   /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
    *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */
   | { t: 'bancarella'; op: string; azione: 'apri' | 'metti' | 'togli' | 'prezzo' | 'chiudi' | 'amplia' | 'compra'; scritta?: string; banco?: number; colore?: number; merce?: { casella: number; quanti: number; prezzo: number }[]; casella?: number; quanti?: number; prezzo?: number; uid?: string; chi?: IdEntita }
@@ -260,6 +263,9 @@ export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: nu
 export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
 /** id, livello, classe e luogo ci sono solo se è collegato in questo canale: in un altro canale li mette il server (docs/CONTRATTI.md) */
 /** una cosa in vendita: il prezzo è per tutta la pila */ export interface Vendita { oggetto: Oggetto; prezzo: number }
+/** medio: prezzo medio di un pezzo uguale (stesso oggetto, stesso grado) venduto negli ultimi 7 giorni; assente = nessuna vendita. prezzo: per tutta la pila, senza il 2% */
+export interface RigaMercato { oggetto: Oggetto; prezzo: number; di: string; mappa: string; canale: number; x: number; z: number; medio?: number }
+export interface PaginaMercato { righe: RigaMercato[]; pagina: number; /** ce ne sono ancora dopo */ altre: boolean }
 export interface StatoBancarella {
   regno: Regno; scritta: string; /** posti nelle liste di dati/commercio.json */ banco: number; colore: number; merce: Vendita[]; /** quanti oggetti ci stanno */ posti: number;
   /** secondi dell'orologio vero; 0 = chiusa */ finoA: number; mappa: string; x: number; z: number; dir: number; /** lo scrive il server: in quale canale sta */ canale?: number;

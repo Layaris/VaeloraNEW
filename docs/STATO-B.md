@@ -21,7 +21,8 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Amici e sussurri tra canali | chi gioca in un altro canale si vede tra gli amici, con il canale; i sussurri arrivano; bloccare e togliere valgono da tutti i canali; un'amicizia nuova si salva subito per tutti e due | `apps/server/src/accesso.test.ts`, `apps/server/prove/accesso.mjs` |
 | Borsa a parte | materiali e cose da consegnare fuori dalle 180 caselle, con la loro linguetta | `npx vitest run packages/sim/src/oggetti`, `node apps/client/prove-b/materiali.prova.mjs` (24 su 24) |
 | Vita sociale | menu sugli altri giocatori, equipaggiamento da guardare, amici, sussurri, blocco, richieste degli altri, fumetti | `npx vitest run packages/sim/src/sociale`, `node apps/client/prove-b/sociale.prova.mjs` (145 su 145) |
-| Bancarella | si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. **Solo in simulazione e finestre** | `npx vitest run packages/sim/src/bancarella` (11), `node apps/client/prove-b/bancarella.prova.mjs` (101 su 101) |
+| Bancarella | si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
+| Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
 | Unione con la parte A | il ramo base di oggi (975225a) è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 618 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
 
@@ -56,8 +57,8 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
 - Famigli: niente nel gioco, aspettano il punto 3 di `docs/35`.
-- Mercato con ricerca, ordini d'acquisto e aste: da fare. La ricerca ha tutti i numeri ma serve il server; agli altri due mancano dei numeri (`docs/35`, punto 26).
-- Bancarella: manca la parte del server (5 punti in `docs/CONTRATTI.md`) e il modello 3D. A Porto Franco e nella capitale non c'è ancora una mappa, quindi oggi nel gioco vero non si può aprire da nessuna parte; nel Borgo è una proposta (punto 8).
+- Ordini d'acquisto e aste: mancano dei numeri (`docs/35`, punto 26).
+- Bancarella e mercato: manca il modello 3D. A Porto Franco e nella capitale non c'è ancora una mappa, quindi oggi nel gioco vero non si può aprire da nessuna parte; nel Borgo è una proposta (punto 8).
 - Server: passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 

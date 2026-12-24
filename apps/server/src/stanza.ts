@@ -1,16 +1,18 @@
 // Una zona accesa: la simulazione, chi è collegato, il ritmo, i salvataggi, i limiti. Non sa niente di Cloudflare, così si prova da sola.
-import { PASSO, type Comando } from '@vaelora/protocol';
+import { PASSO, type Comando, type MappaSim } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
 import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
+import { creaBancarelle, type Cliente, type Foglio } from './bancarelle.ts';
 import { impronta, leggiGettone } from './impronte.ts';
 import { BATTITO, chiavePersonaggio, CHIUSURA, creaCodificatore, creaGuardiano, leggiComando, MASSIMO_COMANDO } from '@vaelora/sim/src/codifica/index.ts';
-import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type Riguardo, type Scheda, type Segnalazione } from './ambiente.ts';
+import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type PortaMercato, type Riguardo, type Scheda, type Segnalazione } from './ambiente.ts';
 
 /** Il timer scatta ogni 100 ms e fa due passi insieme: metà dei risvegli, stesso risultato (docs/31, regola 3). */
 const TIMER_MS = 100, PASSO_MS = PASSO * 1000;
 /** Oltre questo ritardo il tempo si perde invece di accumularsi (docs/21.3). */
 const RECUPERO = 6;
+/** ogni quanto si riprova quello che è rimasto a metà con altre zone */ const RIPROVA_MS = 5000;
 const SALVA_OGNI_MS = 60_000, SALVA_MINIMO_MS = 1000;
 /** Chi perde la linea resta nel mondo questi millisecondi: niente fughe staccando la rete (docs/21.8). */
 const RESTA_MS = 30_000;
@@ -31,7 +33,7 @@ const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
 
 export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: number, motivo: string): void }
 interface Linea { filo: Filo; auto: boolean; scade?: ReturnType<typeof setTimeout>; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
-interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean;
+interface Presenza extends Cliente { conto: string; sessione: string; chiave: string; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean;
   /** l'impronta del gettone con cui è entrato; null = conto di prova */ impronta: string | null; /** numero dell'ultima scheda fatta */ numero: number;
   /** ha dato qualcosa a un altro (oggetto a terra, scambio, duello) e non è ancora scritto: si scrive insieme a chi l'ha preso */ legato: boolean;
   /** perché la scheda è cambiata, per il registro */ perche: Map<string, number>; /** operazioni in corso: che comando era */ inCorso: Map<string, string>;
@@ -39,11 +41,11 @@ interface Presenza { conto: string; sessione: string; chiave: string; id: IdEnti
 /** Scheda pronta per essere scritta, con tutto quello che serve a riprovare dopo un guasto. */
 export interface Scritta { conto: string; sessione: string; chiave: string; testo: string; numero: number; perche: string }
 /** Il diario della zona (docs/21.10): quando due personaggi cambiano insieme, le due schede si scrivono qui in un colpo solo prima di andare nei due conti. Dopo un guasto si riparte da qui: o è successo a tutti e due o a nessuno. */
-export interface Diario { scrivi(l: Scritta[]): void; /** tolte quando il conto le ha */ togli(sessione: string, finoA: number): void; leggi(): Scritta[] }
+export interface Diario { scrivi(l: Scritta[], /** bancarelle e compere: insieme alle schede, o tutto o niente */ fogli?: Foglio[]): void; fogli(genere: Foglio['genere']): { chiave: string; testo: string }[]; foglio(genere: Foglio['genere'], chiave: string): string | null; /** tolte quando il conto le ha */ togli(sessione: string, finoA: number): void; leggi(): Scritta[] }
 export interface OpzioniStanza {
   nome: string; mappa: string; seme: () => number;
   conto(id: string): PortaConto; adesso?: () => number; diario?: Diario;
-  segnala?(s: Segnalazione): Promise<void>; /** le altre zone, per amici e sussurri; senza, si conosce solo chi è qui */ altrove?: OpzioniAltrove;
+  segnala?(s: Segnalazione): Promise<void>; /** le altre zone, per amici e sussurri; senza, si conosce solo chi è qui */ altrove?: OpzioniAltrove; /** l'archivio delle bancarelle; senza, non si cerca */ mercato?(): PortaMercato; /** solo per le prove: una mappa che nel gioco non c'è ancora */ carica?: (id: string) => MappaSim;
   /** solo in locale: accetta anche i gettoni a caso dei conti di prova */ prova?: boolean;
   /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void;
 }
@@ -67,19 +69,26 @@ export function creaStanza(opz: OpzioniStanza) {
   async function recuperaDiario() { for (const s of [...rimasti.values()]) try { await opz.conto(s.conto).salva(s.sessione, s.chiave, s.testo, true, s.numero, s.perche); opz.diario!.togli(s.sessione, s.numero); rimasti.delete(s.sessione); } catch (e) { console.error('diario', e); } }
   if (rimasti.size) void recuperaDiario();
 
-  const altrove = opz.altrove && creaAltrove(opz.altrove, () => sim); let battutoA = 0;
+  const altrove = opz.altrove && creaAltrove(opz.altrove, () => sim); let battutoA = 0, riprovatoA = 0;
+  const banchi = creaBancarelle<Presenza>({
+    nome: opz.nome, adesso, sim: () => sim, fogli: (g) => opz.diario?.fogli(g) ?? [], foglio: (g, k) => opz.diario?.foglio(g, k) ?? null, mercato: opz.mercato, presenze: opz.altrove?.presenze, zona: opz.altrove?.zona,
+    persone: () => presenze.values(), persona: (id) => perId.get(id), qui: (p) => presenze.get(p.conto) === p, scrivi: () => salvaInsieme([...presenze.values()].filter((p) => p.legato)), ragione: (p, che) => ragione(p, che),
+    esito(p, e, ricorda = true) { if (presenze.get(p.conto) !== p) return; if (ricorda) p.operazioni.set(e.op, e); else p.operazioni.delete(e.op); p.inCorso.delete(e.op); if (p.linea) manda(p.linea, p.codifica([e])); },
+  });
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, canale: +(opz.nome.split('/')[1] ?? 1) }); banchi.monta(sim); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { dovuto = adesso() + TIMER_MS; timer = setTimeout(giro, TIMER_MS); };
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
-  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
+  /** Una bancarella aperta non tiene acceso il mondo: sta scritta, si compra da lontano anche così, e torna al suo posto appena entra qualcuno. */
+  function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; if (banchi.sporche()) salvaInsieme([]); clearTimeout(timer); timer = undefined; sim = null; altrove?.spenta(); opz.cambia?.(false); }
 
   /** due personaggi cambiano insieme: si scrivono insieme e subito */
   const lega = (a: IdEntita, b: IdEntita, che: string) => { for (const [io, tu] of [[a, b], [b, a]] as const) { const p = perId.get(io); if (p) { p.legato = p.urgente = true; ragione(p, `${che}:${sim?.mondo.giocatori.get(tu)?.nome ?? '?'}`); } } };
   function segui(s: Simulazione) {
     s.mondo.quando('scambio', (f) => lega(f.da.id, f.a.id, 'scambio')); s.mondo.quando('duello', (f) => { if (f.scommessa) lega(f.vince.id, f.perde.id, 'duello'); });
+    s.mondo.quando('bancarella', banchi.fatto);
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }
   const ragione = (p: Presenza, che: string) => { if (p.perche.size < 20 || p.perche.has(che)) p.perche.set(che, (p.perche.get(che) ?? 0) + 1); };
@@ -97,7 +106,7 @@ export function creaStanza(opz: OpzioniStanza) {
         if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
         else if (p.legato || (p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) daSalvare.push(p);
       }
-      salvaInsieme(daSalvare); if (altrove && ora - battutoA >= BATTE_OGNI_MS) { battutoA = ora; void altrove.batte(); }
+      if (ora - riprovatoA >= RIPROVA_MS) { riprovatoA = ora; banchi.batte(); } salvaInsieme(daSalvare); if (altrove && ora - battutoA >= BATTE_OGNI_MS) { battutoA = ora; void altrove.batte(); }
       carico.durata = performance.now() - t0; carico.ms += (carico.durata - carico.ms) * 0.1;
       if (carico.giri - carico.daQuando >= AFFANNO.ogni) {
         const v = carico.ms > AFFANNO.sale || carico.tardi > AFFANNO.tardiSale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende && carico.tardi < AFFANNO.tardiScende ? Math.max(1, carico.volte - 1) : carico.volte;
@@ -106,16 +115,18 @@ export function creaStanza(opz: OpzioniStanza) {
     } catch (e) { console.error('giro', opz.nome, e); }
     if (sim) programma();
   }
+  const ricorda = (p: Presenza, m: Segnalazione['messaggi'][number]) => { p.sentiti.push(m); if (p.sentiti.length > MESSAGGI_RICORDATI) p.sentiti.shift(); };
   function consegna(p: Presenza) {
     let eventi = sim!.ritira(p.id), parole = false, amici = false; if (!eventi.length) return;
     for (const e of eventi) if (e.t === 'chat') parole = true; else if (e.t === 'amici') amici = true;
+      else if (e.t === 'bancarella') { if (e.merce && !p.sentiti.some((x) => x.da === e.di && x.testo === e.scritta)) ricorda(p, { da: e.di, testo: e.scritta, canale: 'bancarella' }); }   // il cartello è testo di un giocatore: si può segnalare come la chat
       else if (e.t === 'annuncio') { if (e.chiave === 'sociale.nuovo_amico') for (const g of sim!.mondo.giocatori.values()) if (g.nome === e.valori?.nome) lega(p.id, g.id, 'amicizia'); }
       else if (e.t === 'esito') {
       if (p.operazioni.has(e.op)) p.operazioni.set(e.op, e); const che = p.inCorso.get(e.op) ?? e.op; p.inCorso.delete(e.op); if (!e.ok) continue; ragione(p, che);
       if (che === 'butta') p.legato = true;                                                      // a terra può prenderlo un altro: la scheda senza l'oggetto non arriva mai dopo quella di chi lo raccoglie
     }
     if (amici && altrove) eventi = eventi.map((e) => (e.t === 'amici' ? altrove.completa(e) : e));
-    if (parole) { if (p.bloccati.size) eventi = eventi.filter((e) => e.t !== 'chat' || !p.bloccati.has(e.da.toLowerCase())); for (const e of eventi) if (e.t === 'chat') { p.sentiti.push({ da: e.da, testo: e.testo, canale: e.canale }); if (p.sentiti.length > MESSAGGI_RICORDATI) p.sentiti.shift(); } }
+    if (parole) { if (p.bloccati.size) eventi = eventi.filter((e) => e.t !== 'chat' || !p.bloccati.has(e.da.toLowerCase())); for (const e of eventi) if (e.t === 'chat') ricorda(p, { da: e.da, testo: e.testo, canale: e.canale }); }
     while (p.operazioni.size > OPERAZIONI_RICORDATE) p.operazioni.delete(p.operazioni.keys().next().value!);
     if (p.guarda(eventi, p.id)) p.urgente = true;
     if (p.linea) manda(p.linea, p.codifica(eventi));
@@ -123,21 +134,21 @@ export function creaStanza(opz: OpzioniStanza) {
   function manda(l: Linea, b: Uint8Array<ArrayBuffer>) { if (!l.aperta) return; l.conta.outM++; l.conta.outB += b.length; try { l.filo.manda(b); } catch { chiusa(l.filo, 1006); } }
 
   // ---- salvataggi
-  const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean) } as Scheda);
+  const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean), ...(p.banco && { banco: { zona: p.banco.zona, id: p.banco.id } }), ...(p.compere.length && { compere: p.compere }) } as Scheda);
   /** quello che conta per dire "è cambiato": l'ora del riposo scorre da sola e non vale una riga al minuto */
   const senzaOra = (testo: string) => testo.replace(/"riposaDa":[-\d.e+]+,?/, '');
   const motivi = (p: Presenza) => { const t = [...p.perche].map(([k, n]) => (n > 1 ? `${k} x${n}` : k)).join(', ').slice(0, 300); p.perche.clear(); return t; };
   const scritta = (p: Presenza, testo: string): Scritta => ({ conto: p.conto, sessione: p.sessione, chiave: p.chiave, testo, numero: ++p.numero, perche: motivi(p) });
   /** Se uno dei due ha dato qualcosa all'altro, si scrivono insieme nel diario prima di andare ognuno nel suo conto. Chi è legato e chi si salva nello stesso momento va insieme. */
   function salvaInsieme(l: Presenza[]) {
-    if (!l.length || !sim) return; const legati = l.some((p) => p.legato), pronte: { p: Presenza; s: Scritta; prima: string }[] = [];
+    const fogli = banchi.raccogli(); if (!fogli.length && (!l.length || !sim)) return; const insieme = fogli.length > 0 || l.some((p) => p.legato), pronte: { p: Presenza; s: Scritta; prima: string }[] = [];
     for (const p of l) {
-      p.salvatoA = adesso(); p.urgente = p.legato = false; const fatto = sim.salva(p.id); if (!fatto) continue;
+      p.salvatoA = adesso(); p.urgente = p.legato = false; const fatto = sim?.salva(p.id); if (!fatto) continue;
       const testo = impacchetta(p, fatto), come = senzaOra(testo); if (come === p.salvatoCome) continue;   // niente di cambiato: nessuna richiesta, nessuna riga
       pronte.push({ p, s: scritta(p, testo), prima: p.salvatoCome }); p.salvatoCome = come;
     }
-    if (legati) opz.diario?.scrivi(pronte.map((x) => x.s));
-    for (const x of pronte) void salva(x.p, x.s, x.prima, legati);
+    if (insieme) try { opz.diario?.scrivi(pronte.map((x) => x.s), fogli); } catch (e) { banchi.rimetti(fogli); for (const x of pronte) { x.p.salvatoCome = x.prima; x.p.legato = true; } throw e; }
+    for (const x of pronte) void salva(x.p, x.s, x.prima, insieme); if (fogli.length) banchi.scritti();
   }
   /** prima che uno se ne vada: se ha appena dato o preso qualcosa, si scrivono tutti quelli legati, non solo lui */
   function insiemeAiLegati(p: Presenza) { if (p.legato) salvaInsieme([...presenze.values()].filter((x) => x.legato)); }
@@ -154,6 +165,7 @@ export function creaStanza(opz: OpzioniStanza) {
       insiemeAiLegati(p); const testo = togli(p); if (!testo) return;
       inUscita.set(p.sessione, testo); const s = scritta(p, testo);
       for (let i = 0; i < TENTATIVI_USCITA; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true, s.numero, s.perche); opz.diario?.togli(p.sessione, s.numero); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, Math.min(ATTESA_USCITA_MS, 250 * 2 ** i))); }
+      opz.diario?.scrivi([s]); rimasti.set(p.sessione, s);                                      // il conto non risponde: la scheda resta qui e si consegna appena la chiede
     } finally { inUscita.delete(p.sessione); arrivi--; spegniSeVuota(); }
   }
   /** le operazioni sullo stesso conto si fanno una alla volta */
@@ -190,13 +202,14 @@ export function creaStanza(opz: OpzioniStanza) {
       try {
         const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave, regno: c.regno, auto: l.auto, impronta: segno });
         if (!r.ok) return r.dove ? rimanda(l, r.motivo, r.dove) : rifiuta(l, CHIUSURA.rifiutato, r.motivo);
+        const lontana = await banchi.chiedi(c.nome, r.scheda);
         if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
-        const id = accendi().entra(pulito, r.scheda?.salvato);
+        const mondo = accendi(), suo = banchi.accogli(c.nome, r.scheda, lontana), id = mondo.entra(pulito, r.scheda?.salvato);
         const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda,
-          impronta: segno, numero: 0, legato: false, perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), sentiti: [], segnalati: [] };
+          impronta: segno, numero: 0, legato: suo.legato, ...(suo.banco && { banco: suo.banco }), compere: r.scheda?.compere ?? [], perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), sentiti: [], segnalati: [] };
         if (r.magazzino) { const e = sim!.mondo.giocatori.get(id)!; e.g!.stato.magazzino = r.magazzino; sim!.mondo.sporca(e, 'magazzino'); }   // il magazzino del conto vale anche per chi nasce adesso
-        presenze.set(conto, p); perId.set(id, p); sim!.ignora(id, r.bloccati); aggancia(p, l); consegna(p); void altrove?.entra(sim!.mondo.giocatori.get(id)!);
+        presenze.set(conto, p); perId.set(id, p); sim!.ignora(id, r.bloccati); aggancia(p, l); banchi.entrato(p, c.nome, suo); consegna(p); void altrove?.entra(sim!.mondo.giocatori.get(id)!);
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
     });
   }
@@ -246,7 +259,7 @@ export function creaStanza(opz: OpzioniStanza) {
       const l: Linea = { filo, auto, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } };
       l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l); muti.add(l);
     },
-    altrove,
+    altrove, banchi,
     /** posti presi: chi è nel mondo e chi sta arrivando */ occupati: () => presenze.size + arrivi,
     conosce: (filo: Filo) => linee.has(filo),
     chiusa,
@@ -272,10 +285,12 @@ export function creaStanza(opz: OpzioniStanza) {
       if (c.t === 'ignora' || c.t === 'segnala') return void persone(p, c);
       if (c.t === 'chat' && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
       if ('op' in c && c.op) { p.inCorso.set(c.op, c.t); if (p.inCorso.size > OPERAZIONI_RICORDATE) p.inCorso.delete(p.inCorso.keys().next().value!); }
+      if (c.t === 'bancarella' && c.azione === 'apri' && p.mutoFino > adesso()) return banchi.zitto(p, c.op);   // il cartello è come la chat: chi è in silenzio non scrive
+      if (banchi.comando(p, c)) return;
       const io = altrove && sim.mondo.giocatori.get(p.id);
       if (io && c.t === 'chat' && c.canale === 'privato' && c.a && !altrove.qui(c.a)) return void altrove.sussurra(io, c.a, c.testo);
       if (io && c.t === 'amico' && c.azione === 'togli' && c.nome) void altrove.tolto(io, c.nome);
-      try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
+      try { sim.comando(p.id, c); if (c.t === 'bancarella' && banchi.sporche()) salvaInsieme([...presenze.values()].filter((x) => x.legato)); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },
     /** un'altra zona vuole questo personaggio (docs/21.8) */
     async cede(conto: string, sessione: string, perche: Perche): Promise<Cessione> {
@@ -293,7 +308,7 @@ export function creaStanza(opz: OpzioniStanza) {
     silenzia(conto: string, fino: number) { const p = presenze.get(conto); if (p) p.mutoFino = fino; },
     rapporto() {
       const ora = adesso();
-      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, tardi: carico.tardi, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
+      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, tardi: carico.tardi, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, bancarelle: banchi.aperte(), ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
         rete: [...linee.values()].map((l) => { const s = Math.max(1, (ora - l.conta.da) / 1000); return { secondi: s, messaggiInS: l.conta.inM / s, byteInS: l.conta.inB / s, messaggiOutS: l.conta.outM / s, byteOutS: l.conta.outB / s }; }) };
     },
   };
