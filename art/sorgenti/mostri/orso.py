@@ -138,6 +138,7 @@ def folto(p, n, W, sk, HD):
     den = np.where(piedi > .35, 1.5 * piedi * gradino(.030, .055, p[:, 1]) * gradino(.055, .025, q) * gradino(-.35, .05, n[:, 1]), den)
     gob = b('torace', 'collo1', 'dorso') * gradino(.96, 1.08, p[:, 1]); L = .082 * tr + .092 * collo + .075 * coda + te * lt + gambe * (.052 + .034 * gradino(.16, .42, p[:, 1])) + piedi * .044 + .014 * gob + .026 * giu * b(*TRONCO) + .024 * gambe * gradino(.1, -.7, n[:, 2]) * gradino(.10, .24, p[:, 1]) + .020 * d2('omero') * gradino(.1, -.7, n[:, 2])
     co = ore * gradino(.55, .80, n @ unita(V(0, .1, 1))) * (((np.stack([ax, h[:, 1], h[:, 2]], 1) - OR_A) @ (OR_B - OR_A)) / ((OR_B - OR_A) @ (OR_B - OR_A)) < .42); fr = ore * (co < .1) * gradino(.2, -.3, n @ unita(V(0, .1, 1))); den = np.where(ore > .5, 1.7 * co + 1.1 * fr, den); L = np.where(ore > .5, .022 + .008 * fr, L)   # ciuffi nella conca e pelo sul dorso dell'orecchio: orecchio tondo e peloso
+    L = L * (1 - .50 * gradino(-.35, -.85, n[:, 1]) * np.clip(tr, 0, 1) * gradino(.30, .12, p[:, 2]))   # sotto la pancia corto: niente frangia quando l'orso e' magro
     asc = np.exp(-(((np.abs(p[:, 0]) - .15) / .10) ** 2 + ((p[:, 1] - .62) / .13) ** 2 + ((p[:, 2] - .30) / .17) ** 2)) * gradino(.5, -.1, n[:, 0] * np.sign(p[:, 0])); L = L * (1 - .62 * np.clip(asc * 1.4, 0, 1))   # ascelle e petto tra le zampe: pelo corto, se no in piedi resta appeso
     return den, np.maximum(L, .012), .060 + .045 * collo + .05 * gob + te * (.03 + .06 * z * gradino(.045, .075, ax)) + (.035 + .10 * gradino(.0, -.7, n[:, 2])) * gambe - .035 * (collo + te) * gradino(.45, .85, n[:, 1]) + .05 * ore
 
@@ -150,7 +151,7 @@ Q.direzione_pelo = direzione_pelo
 _ciuffi = Q.ciuffi
 def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, Wf=None):
     """Le punte dei peli lunghi seguono anche le ossa 'pelo': quando il corpo si muove restano indietro e poi arrivano."""
-    r = _ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme, Wf); W = r['W']; f = np.clip((r['uv'][:, 1] - .01) / .98, 0, 1) ** 1.3 * .62; s = lambda *a: sum(W[:, sk.ix[x]] for x in a); q = {'pelo0': s('collo1', 'collo2'), 'pelo1': s('torace', 'pancia') + .5 * s('dorso'), 'pelo2': s('lombi', 'bacino') + .5 * s('dorso')}
+    r = _ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme, Wf); W = r['W']; f = np.clip((r['uv'][:, 1] - .01) / .98, 0, 1) ** 1.3 * .62 * (1 - np.clip(2.5 * sum(W[:, sk.ix[x]] for x in ('pancia', 'magro_s', 'magro_d')), 0, 1)); s = lambda *a: sum(W[:, sk.ix[x]] for x in a); q = {'pelo0': s('collo1', 'collo2'), 'pelo1': s('torace') + .5 * s('dorso'), 'pelo2': s('lombi', 'bacino') + .5 * s('dorso')}
     tot = sum(q.values()); W *= (1 - f * np.clip(tot, 0, 1))[:, None]
     for n, w in q.items(): W[:, sk.ix[n]] += w * f
     from mathutils.bvhtree import BVHTree; Tc = T[tipo == 0]; al = BVHTree.FromPolygons(P.tolist(), Tc.tolist()); Wf_ = Wv if Wf is None else Wf   # la radice ha gli stessi pesi del punto di pelle da cui esce: con il braccio alzato non si stacca
@@ -382,7 +383,7 @@ def schegge():
     return sorted(R, key=lambda x: -x[2])
 def ghiaccio(liv):
     R = []; g = np.random.default_rng(3)
-    for i, (z, fi, L, dd) in enumerate(schegge()[:(58, 30, 14)[liv]]): h = np.random.default_rng(200 + i); p, n = attorno_al_corpo(z, fi); giu = dd[1] < 0; R.append((p, cristallo(p, dd if giu else unita(n * .8 + dd), L, .16 * L + .006, h, 6 if L > .15 and liv == 0 else 5 if liv == 0 else 4)))
+    for i, (z, fi, L, dd) in enumerate(schegge()[:(58, 24, 14)[liv]]): h = np.random.default_rng(200 + i); p, n = attorno_al_corpo(z, fi); giu = dd[1] < 0; R.append((p, cristallo(p, dd if giu else unita(n * .8 + dd), L, .16 * L + .006, h, 6 if L > .15 and liv == 0 else 5 if liv == 0 else 4)))
     return R
 
 def asta(p, d, L, r, g, lancia=False, liv=0):
@@ -405,12 +406,12 @@ def ferite(liv):
     for z, fi, L, r, lan, dd in ((.20, .34, .46, .0150, True, (.35, .55, -.75)), (.33, -.45, .27, .0072, False, (-.35, .6, -.55)), (.06, -.62, .22, .0072, False, (-.6, .5, -.5)), (-.42, .55, .24, .0072, False, (.5, .7, -.25))): p, n = attorno_al_corpo(z, fi); R.append((p, asta(p, V(*dd) + n * .35, L, r, g, lan, liv)))
     return R
 
-def sfregio(punti, larga, alto, testa_=False, passi=16, tinta=(.80, .60, .53), ombra=(.20, .125, .10), forza=.96):
+def sfregio(punti, larga, alto, testa_=False, passi=16, tinta=(.66, .47, .39), ombra=(.17, .075, .060), forza=.94):
     """Cicatrice: striscia di pelle nuda appoggiata alla superficie, larga in modo irregolare, bordi e capi trasparenti che spariscono nel pelo."""
     q = np.array(punti, float); t = np.linspace(0, 1, passi); c = np.stack([np.interp(t, np.linspace(0, 1, len(q)), q[:, j]) for j in range(2)], 1); c = np.stack([np.convolve(np.pad(c[:, j], 2, 'edge'), [.1, .2, .4, .2, .1], 'valid') for j in range(2)], 1); H = Q.telaio_testa(SM)[0]; tg = unita(np.gradient(c, axis=0)); no = np.stack([-tg[:, 1], tg[:, 0]], 1); ru = RUM.nuvole(np.stack([t * 7 + q[0, 0] * 90, t * 0, t * 0 + 3.], 1), 2); P, N, C, F = [], [], [], []; K_ = K if testa_ else 1.
-    S_ = ((-1., 0., .5, 0.), (-.58, .80, .55, .0), (-.30, 1., .35, 1.), (.26, 1., -.30, .85), (.56, .80, -.55, 0.), (1., 0., -.5, 0.)); m = len(S_); r2 = RUM.nuvole(np.stack([t * 13 + q[0, 1] * 70, t * 0 + 9., t * 0], 1), 2)
+    S_ = ((-1.15, 0., -.5, .5), (-.62, .55, .2, .8), (-.24, .96, 1.0, .10), (.20, .96, -1.0, .0), (.58, .55, -.2, 1.), (1.15, 0., .5, .5)); m = len(S_); r2 = RUM.nuvole(np.stack([t * 13 + q[0, 1] * 70, t * 0 + 9., t * 0], 1), 2)
     for i in range(passi):
-        w = larga * (.35 + 1.25 * ru[i]) * np.sqrt(np.clip(4 * t[i] * (1 - t[i]) + .04, 0, 1)); fine = gradino(0, .16, min(t[i], 1 - t[i]))
+        w = larga * (.22 + 1.05 * ru[i]) * np.sqrt(np.clip(4 * t[i] * (1 - t[i]) + .04, 0, 1)); fine = gradino(0, .16, min(t[i], 1 - t[i]))
         for s_, al, inc, ch in S_:
             y, z = c[i] + no[i] * (s_ * w + (r2[i] - .5) * larga * .7); X = np.linspace(.14, .0, 700) if testa_ else np.linspace(.46, .0, 900); Z = np.array([H((x, y, z)) for x in X[::1]]) if testa_ else np.stack([X, X * 0 + y, X * 0 + z], 1); d = np.where(CAMPO(Z) < 0)[0]; p = Z[d[0] if len(d) else -1]; n = CAMPO.normale(p[None], .008)[0]; lat = unita(np.cross(n, V(0, tg[i, 0], tg[i, 1]))); P.append(p + n * alto); N.append(unita(n + lat * inc * .8)); C.append(np.append(lin((np.array(tinta) * ch + np.array(ombra) * (1 - ch)) * (.70 + .6 * r2[i])), al * fine * forza))
     for i in range(passi - 1):
@@ -438,9 +439,10 @@ def brina(liv):
     """Gelo sul mantello: ciuffi bianchi incrostati attorno alla radice dei cristalli (che cosi' escono dal pelo) e lungo schiena, spalle e nuca."""
     g = np.random.default_rng(21); R = []; q = [x for x in schegge() if x[3][1] > 0][:(48, 26, 0)[liv]]
     for z, fi, L, _ in q:
-        for a in range((5, 3, 0)[liv]): R.append(carta(g, z + .035 + g.normal(0, .025), fi + g.normal(0, .10 + .25 * L), (.055 + .28 * L) * g.uniform(.8, 1.2), .75, (.40, .46, .54), (.88, .95, 1.), 1.25 + .5 * liv, False))
-    n = (330, 150, 0)[liv]
-    for z, fi in zip(g.uniform(-.70, .60, n), np.clip(g.normal(0, .55, n), -1.25, 1.25)): R.append(carta(g, z, fi, .12 * g.uniform(.8, 1.3), .40, (.36, .40, .46), (.80, .88, .96), .85 + .6 * liv, False))
+        for a in range((4, 2, 0)[liv]): R.append(carta(g, z + .035 + g.normal(0, .025), fi + g.normal(0, .10 + .25 * L), (.055 + .28 * L) * g.uniform(.8, 1.2), .75, (.42, .50, .58), (.93, .97, 1.), 1.0 + .5 * liv, False))
+    n = (150, 70, 0)[liv]
+    for z, fi in zip(g.uniform(-.70, .60, n), np.clip(g.normal(0, .55, n), -1.25, 1.25)): R.append(carta(g, z, fi, .17 * g.uniform(.7, 1.4), .17, (.40, .46, .52), (.90, .95, 1.), .80 + .5 * liv, False))
+    for _, x in R: x[2][:2, 3] = 0.; x[2][:, :3] *= (2.7, 1.6, 1.)   # nasce trasparente dal mantello; il bianco compensa l'azzurro della variante
     return R
 def carta(g, z, fi, L, alzata, c0, c1, largo=1., due=True):
     """Un ciuffo di pelo a due facce con la stessa luce della pelle sotto."""
@@ -452,7 +454,7 @@ def carta(g, z, fi, L, alzata, c0, c1, largo=1., due=True):
 
 def irto(liv):
     """Pelo ritto sulla schiena, dalla nuca alla groppa: carte alte della stessa trama dei ciuffi."""
-    g = np.random.default_rng(9); n = (300, 150, 70)[liv]; R = []; b0, b1 = np.array(TINTA['bruno']) * .9, np.array(TINTA['bruno']) * .7 + np.array(TINTA['oro']) * .45
+    g = np.random.default_rng(9); n = (270, 110, 70)[liv]; R = []; b0, b1 = np.array(TINTA['bruno']) * .9, np.array(TINTA['bruno']) * .7 + np.array(TINTA['oro']) * .45
     for i in range(n): z = g.uniform(-.62, .60); gob = np.exp(-((z - .25) / .22) ** 2); R.append(carta(g, z, g.normal(0, .17), (.085 + .085 * gob) * g.uniform(.7, 1.25), .62 + .30 * gob, b0, b1, .85 + .5 * liv))
     if liv == 2:
         for p, q in R: q[0][3::4] = q[0][2::4] = (q[0][2] + q[0][3]) / 2   # senza trama ogni ciuffo diventa una punta
@@ -468,7 +470,7 @@ def aggiungi(percorso, sk, corpo, liv, SFONDO=None):
         j['accessors'].append(r); return len(j['accessors']) - 1
     f32 = lambda a: np.ascontiguousarray(a, np.float32); radice = next(x for x in j['nodes'] if x['name'] == NOME); tri = {}; pelo = next((x['pbrMetallicRoughness']['baseColorTexture']['index'] for x in j['materials'] if x['name'] == 'pelo'), None)
     MAT = dict(acc_ghiaccio=dict(name='occhi', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.12), emissiveFactor=[.03, .07, .10]), acc_ferite=dict(name='legno', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.8)), acc_sfregi=dict(name='occhi', alphaMode='BLEND', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.5)), acc_irto=dict(name='pelo', alphaMode='MASK', alphaCutoff=.35, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.85, **({'baseColorTexture': dict(index=pelo)} if pelo is not None else {}))))
-    MAT['acc_sfregi'] = dict(name='pelo', alphaMode='MASK', alphaCutoff=.02, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.6)); MAT['acc_costole'] = dict(MAT['acc_sfregi'], name='pelo', alphaMode='MASK', alphaCutoff=.02, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1.)); MAT['acc_brina'] = MAT['acc_irto']   # 'pelo': bordi sfumati e niente ombra portata
+    MAT['acc_sfregi'] = dict(name='pelo', alphaMode='MASK', alphaCutoff=.02, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.6)); MAT['acc_costole'] = dict(MAT['acc_sfregi'], name='pelo', alphaMode='MASK', alphaCutoff=.02, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=1.)); MAT['acc_brina'] = dict(MAT['acc_irto'], alphaCutoff=.02)   # 'pelo': bordi sfumati e niente ombra portata
     for nome, fa in (('acc_ghiaccio', ghiaccio), ('acc_ferite', ferite), ('acc_sfregi', sfregi), ('acc_irto', irto), ('acc_costole', costole), ('acc_brina', brina)):
         if nome == 'acc_brina' and pelo is None: continue
         X = [[] for _ in range(6)]; o = 0
@@ -483,5 +485,5 @@ _scrivi = Q.scrivi_glb
 def scrivi(percorso, nome, sk, parti, tx, an, extra): _scrivi(percorso, nome, sk, parti, tx, an, extra); aggiungi(percorso, sk, parti[0][1], int(extra['livello']))
 Q.scrivi_glb = scrivi
 
-LIVELLI = [('', 8900, 3250, 1024, 5), ('_l1', 2650, 420, 512, 5), ('_l2', 1300, 0, 512, 3)]
+LIVELLI = [('', 8900, 3250, 1024, 5), ('_l1', 2350, 300, 512, 5), ('_l2', 1300, 0, 512, 3)]
 if __name__ == '__main__': prova = '--prova' in sys.argv; sys.argv = sys.argv[:1]; Q.crea(SM, LIVELLI[:1] if prova else LIVELLI, comprimi=not prova)
