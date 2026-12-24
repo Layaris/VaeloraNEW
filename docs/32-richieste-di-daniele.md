@@ -5,7 +5,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 ## 24/12/2026
 1. Seguire il MASTERPROMPT e fare "questo mega gioco che dovrà essere il nuovo metin, ottimizzato al max per pc mobile".
 2. **Modello**: Opus 5.6 in modalità alta. La modalità massima "soltanto quando necessaria per eventuali bug fix troppo complicati, in modo che non bruciamo l'abbonamento".
-3. **Agenti**: nella chat del progetto (parte A) **4 insieme** (dalle 07:30 UTC del 24/12; prima 3, poi 2), finché non dice lui di cambiare. Nell'altro account (parte B) **6 subagenti per circa 2 ore**.
+3. **Agenti**: nella chat del progetto (parte A) **3 insieme** (dalle 17:44 UTC del 24/12, man mano che un agente finisce, per non consumare il piano; prima 4), finché non dice lui di cambiare. Nell'altro account (parte B) **6 subagenti per circa 2 ore**.
 4. **Aggiornamenti** con screenshot e video almeno ogni 30 minuti. Le domande si fanno in chat, senza fermarsi.
 5. **Grafica**: Blender, codice o insieme, a nostra scelta. Scelto: modelli in Blender; erba, vento, cielo, acqua ed effetti in codice.
 6. **Cloudflare**: si ospiterà lì per provarlo, consumando il meno possibile (`docs/31-cloudflare.md`). **Si carica solo quando lo dice lui**; fino ad allora vede screenshot e video.
