@@ -4,7 +4,8 @@
 import type { Azione, Evento, FormaPericolo, IdEntita, Oggetto, RigaFoto, SchedaEntita } from '@vaelora/protocol';
 import { daDir8, daPos, Lettore, quantaDir8, quantaPos, Scrittore } from './byte.ts';
 
-const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, correggi: 6, eco: 7, effetto: 8, esperienza: 9 } as const;
+/** Chi aggiunge un campo a un evento di questo elenco deve aggiungerlo anche qui sotto; tutti gli altri viaggiano interi in JSON. */
+const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, correggi: 6, eco: 7, effetto: 8 } as const;
 const AZIONI: Azione[] = ['fermo', 'cammina', 'corre', 'attacca', 'abilita', 'schiva', 'colpito', 'stordito', 'a_terra', 'morto'];
 const COLPI = ['normale', 'abilita', 'dot', 'cura', 'mancato'] as const;
 const MOTIVI = ['lontano', 'morto', 'raccolto', 'uscito'] as const;
@@ -64,7 +65,6 @@ export function creaCodificatore() {
       case 'correggi': s.u8(T.correggi); s.var(e.n); s.pos(e.x, e.z); return;
       case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return;
       case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8(e.attivo ? 1 : 0); return;
-      case 'esperienza': s.u8(T.esperienza); s.var(e.quanta); s.var(e.base); s.var(e.bonusGruppo * 1000); s.var(e.affiatamento * 1000); s.var(e.catena * 1000); return;
       case 'benvenuto': righe = new Map(); break;
       case 'appare': righe.set(e.e.id, daScheda(e.e)); break;
     }
@@ -101,7 +101,6 @@ export function creaDecodificatore() {
       case T.correggi: return { t: 'correggi', n: l.var(), ...l.pos() };
       case T.eco: return { t: 'eco', ms: l.var(), ora: l.var() / 1000 };
       case T.effetto: return { t: 'effetto', su: l.var(), id: nome(), durata: l.var() / 1000, attivo: l.u8() === 1 };
-      case T.esperienza: return { t: 'esperienza', quanta: l.var(), base: l.var(), bonusGruppo: l.var() / 1000, affiatamento: l.var() / 1000, catena: l.var() / 1000 };
       case T.json: {
         const e = conBorsa(JSON.parse(l.str(MASSIMO_TESTO)) as Evento, allarga);
         if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'appare') righe.set(e.e.id, daScheda(e.e));
