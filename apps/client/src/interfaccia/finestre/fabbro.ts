@@ -3,12 +3,13 @@ import type { Oggetto } from '@vaelora/protocol';
 import { ARDORE_DAL_GRADO, DATI, preventivo, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
 import { fucina } from '../fucina.ts';
-import { iconaAbilita } from '../icone-abilita.ts';
+import { insegnaScudo } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
 import type { Costruttore } from './telaio.ts';
 
+const insegna = () => { const q = insegnaScudo(64); q.className = 'ic'; return q; };
 const SUSPENSE = 1100; // millisecondi di martellate prima dell'esito
 const AIUTI = ['polvere_brace', 'sigillo_fabbro'], ARDORE = DATI.potenziamento.ardoreDellaForgia;
 interface Fatto { si: boolean; da: number; a: number; stat: string; prima: number; dopo: number }
@@ -38,7 +39,7 @@ export const fabbro: Costruttore = (cx, f, uid) => {
     let basta = true; const costi = el('div', 'costi'), voce = (ic: HTMLElement, nome: string, ho: number, serve: number) => { const ok = ho >= serve; basta &&= ok; costi.append(el('div', 'costo' + (ok ? '' : ' manca'), ic, el('span', '', nome), el('b', '', num(serve)), el('small', '', t('fabbro.ne_hai', { n: num(ho) })))); };
     voce(copia(iconaOggetto('aurei', 1, 0, 48)), t('aurei_nome'), s.aurei, p.aurei); for (const m of p.materiali) if (!aiuti.includes(m.id)) voce(iconaDi(m.id, 0, 48), voceCatalogo(m.id).nome + (conta(m.id) > conta(m.id, m.livelloMinimo) ? ' · ' + t('ogg.livello', { n: m.livelloMinimo ?? 0 }).toLowerCase() : ''), conta(m.id, m.livelloMinimo), m.quanti);
     const aiuto = el('div', 'aiuti'); for (const a of AIUTI) { const ho = conta(a), si = aiuti.includes(a), v = voceCatalogo(a), b = el('button', 'aiuto' + (si ? ' si' : ''), iconaDi(a, 0, 48), el('span', '', v.nome, el('small', '', t('fabbro.' + a))), el('b', '', ho ? 'x' + ho : t('fabbro.nessuno'))); b.disabled = lavoro || (!si && (!ho || !preventivo(o, [...aiuti, a]).si)); b.addEventListener('click', () => { aiuti = si ? aiuti.filter((z) => z !== a) : [...aiuti, a]; disegna(); }); aiuto.append(b); }
-    lato2.append(costi, aiuto); lato1.append(el('p', 'promessa', copia(iconaAbilita('ruolo_scudo', 48)), el('span', '', p.seFallisce < p.da ? t('fabbro.se_fallisce', { n: p.seFallisce }) : t(p.riuscita >= 1 ? 'fabbro.sicuro' : 'fabbro.protetto', { n: p.da }))));
+    lato2.append(costi, aiuto); lato1.append(el('p', 'promessa', insegna(), el('span', '', p.seFallisce < p.da ? t('fabbro.se_fallisce', { n: p.seFallisce }) : t(p.riuscita >= 1 ? 'fabbro.sicuro' : 'fabbro.protetto', { n: p.da }))));
     const vai = bottone(t(lavoro ? 'fabbro.batte' : basta ? 'fabbro.potenzia' : 'motivo.materiali', { n: p.a }), () => {
       const usati = [...aiuti], t0 = performance.now(), da = o.piu; lavoro = true; fatto = null; f.nascondiScheda(); disegna();
       cx.operazione((op) => ({ t: 'potenzia', op, casella: cx.arch.stato!.borsa.findIndex((z) => z?.uid === id), aiuti: usati }), (e) => setTimeout(() => { lavoro = false; if (e.ok) { const si = (e.dati as { riuscito: boolean }).riuscito, a = cx.arch.stato!.borsa.find((z) => z?.uid === id)?.piu ?? da; fatto = { si, da, a, stat: k, prima: v, dopo: forza({ ...o, piu: a })[1] }; if (cx.tocco && cx.imp.vibra) navigator.vibrate?.(si ? [20, 40, 70] : 40); } aiuti = aiuti.filter((a) => conta(a) > 0); if (nodo.isConnected) disegna(); }, Math.max(0, SUSPENSE - (performance.now() - t0))));

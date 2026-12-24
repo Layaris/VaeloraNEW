@@ -79,25 +79,29 @@ function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): HTM
 
 function contenitore(fonte: Fonte): Costruttore {
   return (cx, f) => {
-    const tante = fonte === 'borsa' ? PAGINE : PAGINE_MAGAZZINO, griglia = el('div', 'griglia'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false; griglia.dataset.fonte = fonte; griglia.style.setProperty('--col', String(COLONNE)); griglia.style.setProperty('--rig', String(RIGHE));
+    const tante = fonte === 'borsa' ? PAGINE : PAGINE_MAGAZZINO, griglie: HTMLElement[] = [], vassoio = el('div', 'vassoio'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false;
+    /** telefono in orizzontale con la borsa da sola: due pagine affiancate e a destra la colonna con la scheda */ const quante = () => (cx.tocco && !f.stretta && fonte === 'borsa' && !cx.aperta('magazzino') ? 2 : 1);
+    function prepara() {
+      const n = quante(); if (griglie.length === n) return; griglie.length = 0; for (let j = 0; j < n; j++) { const g = el('div', 'griglia'); g.dataset.fonte = fonte; g.style.setProperty('--col', String(COLONNE)); g.style.setProperty('--rig', String(RIGHE)); griglie.push(g); } vassoio.replaceChildren(...griglie); classe(nodo, 'doppia', n === 2);
+      ling.replaceChildren(); for (let p = 0; p < tante; p += n) { const b = el('button', '', ROMANI.slice(p, p + n).join(' · ')); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; disegna(); }); ling.append(b); }
+    }
     const filtri = fonte === 'borsa' && el('div', 'filtri', ...(Object.keys(FILTRI) as (keyof typeof FILTRI)[]).map((k) => { const b = el('button', '', t('borsa.filtro.' + k)); b.addEventListener('click', () => { filtro = k; f.nascondiScheda(); disegna(); }); b.dataset.filtro = k; return b; }));
-    const nodo = el('div', 'borsa', ling, griglia, fonte === 'borsa' ? el('div', 'fianco', filtri, el('div', 'piede', soldi, bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t('borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('negozio') && el('p', 'spiega', t('negozio.tocca_per_vendere')), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
-    for (let p = 0; p < tante; p++) { const b = el('button', '', ROMANI[p]); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; disegna(); }); ling.append(b); }
+    const nodo = el('div', 'borsa', ling, vassoio, fonte === 'borsa' ? el('div', 'fianco', filtri, el('div', 'piede', soldi, bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t(cx.aperta('negozio') ? 'negozio.tocca_per_vendere' : 'borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
 
     function attacca(n: HTMLElement, i: number, o: Oggetto) {
       const st = () => cx.arch.stato!, v = voceCatalogo(o.id); f.suggerisci(n, () => (trascino ? null : schedaOggetto(o, st())));
       const vai = () => { const p = principale(cx, f, o, fonte); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
       n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
       n.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglia.getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
+        if (e.button !== 0) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
         // sul telefono si solleva tenendo premuto: un gesto veloce fa solo scorrere la pagina
         const molla = (k: TouchEvent) => { if (tenuto) k.preventDefault(); }, orologio = cx.tocco ? setTimeout(() => { tenuto = true; if (cx.imp.vibra) navigator.vibrate?.(14); solleva(); }, TIENI) : 0; if (cx.tocco) n.addEventListener('touchmove', molla, { passive: false });
         const solleva = () => { trascino = true; f.nascondiScheda(); ombra = pezzo(o); ombra.classList.add('ombra'); ombra.style.width = r.width + 'px'; ombra.style.height = r.height + 'px'; cx.radice.append(ombra); segno = el('i', 'segno'); { const b = cx.radice.getBoundingClientRect(); ombra.style.transform = `translate(${r.x - b.x}px,${r.y - b.y}px)`; } n.classList.add('via'); };
         const muovi = (k: PointerEvent) => {
           if (!ombra) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA) return; if (!tenuto) { mosso = true; return clearTimeout(orologio); } solleva(); }
           if (!ombra) return; const b = cx.radice.getBoundingClientRect(), dito = document.elementFromPoint(k.clientX, k.clientY); ombra.style.transform = `translate(${k.clientX - b.x - (x0 - r.x)}px,${k.clientY - b.y - (y0 - r.y)}px)`;
-          const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && +ling2.dataset.pagina! !== pagine[ling2.dataset.fonte as Fonte] && ling2.dataset.fonte === fonte) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
-          const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = pagine[dove] * PER_PAGINA + w * COLONNE + c; if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === fonte ? [i] : [])); } } }
+          const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && !ling2.classList.contains('si') && ling2.dataset.fonte === fonte) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
+          const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = +g.dataset.pag! * PER_PAGINA + w * COLONNE + c; if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === fonte ? [i] : [])); } } }
           segno!.hidden = a < 0;
         };
         const fine = (k: PointerEvent) => {
@@ -115,17 +119,20 @@ function contenitore(fonte: Fonte): Costruttore {
       });
     }
     function disegna(tieni?: HTMLElement) {
-      const st = cx.arch.stato; if (!st) return; const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], tutte = caselleDi(st, fonte), p = pagine[fonte];
-      for (let k = 0; k < PER_PAGINA; k++) {
-        const area = `${Math.floor(k / COLONNE) + 1} / ${(k % COLONNE) + 1}`, vano = el('i', 'vano'); vano.style.gridArea = area; vani.push(vano);
-        const i = p * PER_PAGINA + k, o = tutte[i]; if (!o) continue; const v = voceCatalogo(o.id), n = pezzo(o); n.style.gridArea = `${area} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; if ((v.posto || v.abilita) && (st.livello < v.livello || !v.classi.includes(st.classe))) n.classList.add('non-mio'); if (fonte === 'borsa' && !FILTRI[filtro](v)) n.classList.add('spento'); attacca(n, i, o); pezzi.push(n);
-      }
-      // l'elemento che si sta trascinando resta nella pagina, altrimenti il browser perde il dito
-      if (tieni) { tieni.style.opacity = '0'; tieni.style.pointerEvents = 'none'; for (const k of [...griglia.children]) if (k !== tieni) k.remove(); griglia.append(...vani, ...pezzi); } else griglia.replaceChildren(...vani, ...pezzi);
-      [...ling.children].forEach((b, q) => { classe(b as HTMLElement, 'si', q === p); classe(b as HTMLElement, 'ha', fonte === 'borsa' && filtro !== 'tutto' && tutte.slice(q * PER_PAGINA, (q + 1) * PER_PAGINA).some((o) => !!o && FILTRI[filtro](voceCatalogo(o.id)))); }); if (filtri) for (const b of filtri.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.filtro === filtro); soldi.replaceChildren(copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(st.aurei)));
+      const st = cx.arch.stato; if (!st) return; if (!tieni) prepara(); const tutte = caselleDi(st, fonte), n = griglie.length, p = pagine[fonte] - (pagine[fonte] % n);
+      griglie.forEach((griglia, j) => {
+        const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], pag = p + j; griglia.dataset.pag = String(pag);
+        for (let k = 0; k < PER_PAGINA; k++) {
+          const area = `${Math.floor(k / COLONNE) + 1} / ${(k % COLONNE) + 1}`, vano = el('i', 'vano'); vano.style.gridArea = area; vani.push(vano);
+          const i = pag * PER_PAGINA + k, o = tutte[i]; if (!o) continue; const v = voceCatalogo(o.id), q = pezzo(o); q.style.gridArea = `${area} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; if ((v.posto || v.abilita) && (st.livello < v.livello || !v.classi.includes(st.classe))) q.classList.add('non-mio'); if (fonte === 'borsa' && !FILTRI[filtro](v)) q.classList.add('spento'); attacca(q, i, o); pezzi.push(q);
+        }
+        // l'elemento che si sta trascinando resta nella pagina, altrimenti il browser perde il dito
+        if (tieni?.parentElement === griglia) { tieni.style.opacity = '0'; tieni.style.pointerEvents = 'none'; for (const k of [...griglia.children]) if (k !== tieni) k.remove(); griglia.append(...vani, ...pezzi); } else griglia.replaceChildren(...vani, ...pezzi);
+      });
+      [...ling.children].forEach((b, q0) => { const q = q0 * n; classe(b as HTMLElement, 'si', q === p); classe(b as HTMLElement, 'ha', fonte === 'borsa' && filtro !== 'tutto' && tutte.slice(q * PER_PAGINA, (q + n) * PER_PAGINA).some((o) => !!o && FILTRI[filtro](voceCatalogo(o.id)))); }); if (filtri) for (const b of filtri.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.filtro === filtro); soldi.replaceChildren(copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(st.aurei)));
     }
     disegna();
-    return { larga: cx.tocco ? 420 : 296, nodo, aggiorna(c) { if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
+    return { larga: cx.tocco ? 420 : 296, nodo, gira() { if (griglie.length !== quante()) disegna(); }, aggiorna(c) { if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
   };
 }
 export const borsa = contenitore('borsa'), magazzino = contenitore('magazzino');

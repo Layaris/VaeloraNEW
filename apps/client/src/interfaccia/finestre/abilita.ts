@@ -1,7 +1,8 @@
 import { DATI } from '@vaelora/shared';
 import { variantePronta } from '@vaelora/sim/src/combattimento/varianti.ts';
-import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
-import { iconaAbilita } from '../icone-abilita.ts';
+import { anteprima } from '../anteprima.ts';
+import { bottone, classe, copia, el, num, perc, scrivi, t } from '../dom.ts';
+import { iconaAbilita, tintaDi } from '../icone-abilita.ts';
 import { nomeTasto } from '../impostazioni.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -11,7 +12,9 @@ const [AUREI_VIA, DAL] = [...String((DATI.economia.uscite as Record<string, unkn
 export const costoVia = (livello: number) => (livello >= DAL ? AUREI_VIA * livello : 0);
 const SOGLIA = 7;
 export const abilita: Costruttore = (cx, f) => {
-  const nodo = el('div', 'abilita'), massimo = DATI.regole.abilita.livelloMassimoConPunti; let scelta: string | null = null, guardo: string | null = null;
+  const nodo = el('div', 'abilita'), massimo = DATI.regole.abilita.livelloMassimoConPunti; let scelta: string | null = null, guardo: string | null = null, attesa: HTMLElement | null = null, leggiA = 0;
+  /** quanto manca alla prossima lettura: cambia da solo */ const conto = () => { if (!attesa) return; const m = Math.ceil((leggiA - cx.arch.ora) / 60); scrivi(attesa, m <= 0 ? t('abilita.leggi_ora') : m >= 60 ? t('abilita.tra_ore', { o: Math.floor(m / 60), m: m % 60 }) : t('abilita.tra_minuti', { m })); classe(attesa, 'su', m <= 0); };
+  let anteprimaDi = '', scena: HTMLElement | null = null;
   const metti = (i: number, id: string | null) => cx.invia({ t: 'barra', casella: i, id });
   function prendi(n: HTMLElement, id: string) {
     n.addEventListener('pointerdown', (e) => {
@@ -22,24 +25,30 @@ export const abilita: Costruttore = (cx, f) => {
     });
   }
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, base = cl.arteBase as Dato, sue = new Map(s.abilita.map((a) => [a.id, a])), vie = cl.dottrine.map((d) => ({ ...d, abilita: d.abilita as unknown as Dato[] })), mieiDati = vie.find((d) => d.id === s.via)?.abilita ?? [];
+    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, base = cl.arteBase as Dato, sue = new Map(s.abilita.filter((a) => a.livello > 0).map((a) => [a.id, a])), vie = cl.dottrine.map((d) => ({ ...d, abilita: d.abilita as unknown as Dato[] })), mieiDati = vie.find((d) => d.id === s.via)?.abilita ?? [];
     scelta ??= mieiDati[0]?.id ?? base.id; const a = [base, ...vie.flatMap((d) => d.abilita)].find((k) => k.id === scelta) ?? base, mia = sue.get(a.id);
-    const carta = (k: Dato) => { const m = sue.get(k.id), n = el('button', 'ab' + (m ? '' : ' chiusa') + (k.id === a.id ? ' si' : ''), el('div', 'casella ferma', copia(iconaAbilita(k.id)), el('div', 'bordo'), el('b', 'grado', m?.grado ?? ''), el('b', 'liv', m ? String(m.livello) : '')), el('span', '', k.nome)); n.addEventListener('click', () => { scelta = k.id; disegna(); }); if (m) prendi(n, k.id); return n; };
+    // i segni: freccia = c'è un punto da spendere, libro = nella borsa c'è un suo libro che si può leggere adesso
+    const sale = (k: Dato) => s.puntiAbilita > 0 && mieiDati.some((d) => d.id === k.id) && (sue.get(k.id)?.livello ?? 0) < massimo, legge = (k: Dato) => { const m = sue.get(k.id); return !!m && (m.grado === 'C' || m.grado === 'B') && (m.leggiA ?? 0) <= cx.arch.ora && s.borsa.some((o) => o?.id === 'libro_' + k.id); };
+    const segni = (k: Dato) => { const v: HTMLElement[] = []; for (const [si, c, testo] of [[sale(k), 'sale', 'abilita.puo_salire'], [legge(k), 'legge', 'abilita.puo_leggere']] as const) if (si) { const i = el('i', 'segno-' + c); i.title = t(testo); v.push(i); } return v; };
+    const carta = (k: Dato) => { const m = sue.get(k.id), n = el('button', 'ab' + (m ? '' : ' chiusa') + (k.id === a.id ? ' si' : ''), el('div', 'casella ferma', copia(iconaAbilita(k.id)), el('div', 'bordo'), el('b', 'grado', m?.grado ?? ''), el('b', 'liv', m ? String(m.livello) : ''), ...segni(k)), el('span', '', k.nome)); n.addEventListener('click', () => { scelta = k.id; disegna(); }); if (m) prendi(n, k.id); return n; };
     const rami = el('div', 'vie'), aperta = guardo ?? s.via ?? vie[0].id;
     for (const d of vie) {
       const testa = el('button', 'capo', el('span', '', d.nome), el('small', '', d.stile)), q = el('div', 'via' + (s.via === d.id ? ' mia' : '') + (aperta === d.id ? ' aperta' : ''), testa, el('div', 'elenco', ...d.abilita.map(carta))); testa.addEventListener('click', () => { guardo = d.id; disegna(); }); rami.append(q);
       if (!s.via) { const presto = s.livello < DATI.regole.abilita.livelloDottrina, b = bottone(presto ? t('abilita.via_dal', { n: DATI.regole.abilita.livelloDottrina }) : t('abilita.scegli_via'), () => f.chiedi(t('abilita.via_sicuro', { nome: d.nome }), t('abilita.scegli'), () => cx.operazione((op) => ({ t: 'via', id: d.id, op }))), 'forte'); b.disabled = presto; q.append(b); }
       else if (s.via !== d.id) { const costo = costoVia(s.livello), b = bottone(costo ? t('abilita.cambia_via', { n: num(costo) }) : t('abilita.cambia_gratis'), () => f.chiedi(t(costo ? 'abilita.cambia_sicuro' : 'abilita.cambia_sicuro_gratis', { nome: d.nome, n: num(costo) }), t('abilita.scegli'), () => cx.operazione((op) => ({ t: 'via', id: d.id, op })))); b.disabled = s.aurei < costo; q.append(b); }
     }
-    const dett = el('div', 'dettaglio', el('div', 'cima', el('div', 'casella ferma grande', copia(iconaAbilita(a.id)), el('div', 'bordo')), el('div', '', el('h4', '', a.nome), el('small', '', t('abilita.tipo_' + (a.tipo ?? 'attacco')) + (mia ? ` · ${t('abilita.liv', { n: mia.livello })}${mia.grado ? ' · ' + t('abilita.grado', { g: mia.grado }) : ''}` : '')))), el('p', '', a.descrizione ?? t('abilita.base'))), dato = (k: string, v: string) => dett.append(el('div', 'riga', el('span', '', t(k)), el('b', '', v)));
+    // la stessa scena non riparte da capo a ogni aggiornamento
+    const mostra = (k: Dato) => { if (anteprimaDi !== k.id || !scena) { anteprimaDi = k.id; scena = el('div', 'scena', anteprima(k.forma, k.bersaglio, tintaDi(k.id), s.classe, ...(cx.tocco ? [] : ([600, 116] as const)))); } return scena; }, scorso = nodo.querySelector('.dettaglio')?.scrollTop ?? 0, prima = nodo.dataset.id;
+    const dett = el('div', 'dettaglio scorre', el('div', 'cima', el('div', 'casella ferma grande', copia(iconaAbilita(a.id)), el('div', 'bordo')), el('div', '', el('h4', '', a.nome), el('small', '', t('abilita.tipo_' + (a.tipo ?? 'attacco')) + (mia ? ` · ${t('abilita.liv', { n: mia.livello })}${mia.grado ? ' · ' + t('abilita.grado', { g: mia.grado }) : ''}` : '')))), el('p', '', a.descrizione ?? t('abilita.base')), cx.tocco && mostra(a)), dato = (k: string, v: string) => dett.append(el('div', 'riga', el('span', '', t(k)), el('b', '', v)));
     if (!mia && a.livello) dett.append(el('p', 'nota no', t('abilita.arriva', { n: a.livello })));
     if (a.forma) dato('abilita.forma', a.forma); if (a.bersaglio) dato('abilita.su', a.bersaglio); if (a.coefficiente) dato('abilita.danno', 'x' + String(a.coefficiente).replace('.', ',')); if (a.durata) dato('abilita.durata', a.durata + ' s'); dato('abilita.ricarica', a.ricarica + ' s'); dato('abilita.mana', mia ? num(mia.mana) : perc(a.mana / 100)); if (mia?.libri !== undefined && mia.grado) dato('abilita.libri', `${mia.libri} / 10`);
+    attesa = null; if (mia && (mia.grado === 'C' || mia.grado === 'B')) { dato('abilita.lettura', ''); attesa = dett.lastElementChild!.lastElementChild as HTMLElement; leggiA = mia.leggiA ?? 0; conto(); }
     if (mieiDati.some((k) => k.id === a.id) && (mia?.livello ?? 0) < massimo) { const b = bottone(t('abilita.impara'), () => cx.invia({ t: 'impara', abilita: a.id }), 'forte'); b.disabled = s.puntiAbilita <= 0; dett.append(b); }
     // le due varianti dal grado B: "Nome: descrizione" nei dati, scelta gratis
     if (mia && a.varianti?.length) { const puo = mia.grado !== null && mia.grado !== 'C'; dett.append(el('div', 'titoletto', t(puo ? 'abilita.varianti' : 'abilita.varianti_dal'))); a.varianti.forEach((v, i) => { const [nome, ...resto] = v.split(':'), pronta = variantePronta(a.id, i), b = el('button', 'variante' + (mia.variante === i ? ' si' : ''), el('b', '', nome), resto.join(':').trim(), !pronta && el('small', '', t('abilita.variante_presto'))); b.disabled = !puo || !pronta; b.addEventListener('click', () => { if (mia.variante !== i) cx.operazione((op) => ({ t: 'variante', op, abilita: a.id, quale: i as 0 | 1 })); }); dett.append(b); }); }
     const barra = el('div', 'componi-barra', el('small', '', t(cx.tocco ? 'abilita.barra_tocca' : 'abilita.barra_trascina')));
     for (let i = 0; i < 6; i++) { const id = s.barra[i] ?? null, c = el('button', 'casella ferma' + (id ? '' : ' vuota'), id ? copia(iconaAbilita(id)) : null, el('div', 'bordo'), el('b', 'tasto', cx.tocco ? String(i + 1) : nomeTasto(cx.imp.tasti[`ab${i + 1}` as 'ab1']))); c.dataset.barra = String(i); c.addEventListener('click', () => { if (sue.has(a.id)) metti(i, id === a.id ? null : a.id); }); if (id) prendi(c, id); barra.append(c); }
-    nodo.replaceChildren(el('div', 'alto', carta(base), el('div', 'punti' + (s.puntiAbilita ? ' acceso' : ''), t('abilita.punti', { n: s.puntiAbilita }))), el('div', 'mezzo', rami, dett), barra); classe(nodo, 'senza-via', !s.via);
+    nodo.replaceChildren(el('div', 'alto', carta(base), el('div', 'punti' + (s.puntiAbilita ? ' acceso' : ''), t('abilita.punti', { n: s.puntiAbilita }))), el('div', 'mezzo', cx.tocco ? rami : el('div', 'rami', rami, mostra(a)), dett), barra); classe(nodo, 'senza-via', !s.via); nodo.dataset.id = a.id; if (prima === a.id) dett.scrollTop = scorso;
   }
-  disegna(); return { larga: 920, nodo, aggiorna(c) { if (c.has('abilita') || c.has('barra') || c.has('puntiAbilita') || c.has('via') || c.has('livello')) disegna(); } };
+  disegna(); return { larga: 920, nodo, ogni: conto, aggiorna(c) { if (c.has('abilita') || (c.has('borsa') && nodo.isConnected) || c.has('barra') || c.has('puntiAbilita') || c.has('via') || c.has('livello')) disegna(); } };
 };

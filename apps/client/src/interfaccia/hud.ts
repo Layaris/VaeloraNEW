@@ -58,7 +58,7 @@ export function creaHud(cx: Contesto) {
   const coda: [string, string][] = []; let avvisoFino = 0, annuncioFino = 0, conto: { tra: number; testo: (n: number) => string; n: HTMLElement } | null = null, vicino: { id: IdEntita; tipo: string; modello: string } | null = null;
   function avviso(s: string, tipo = 'normale') { if (coda.at(-1)?.[0] === s || (avvisi.dataset.s === s && avvisoFino > arch.ora)) return; coda.push([s, tipo]); if (coda.length > 4) coda.shift(); }
   function grande(cls: string, sopra: string, sotto: string, sec: number) { annuncio.className = 'annuncio si ' + cls; const p = el('p', '', sotto); annuncio.replaceChildren(el('small', '', ' '), el('h2', '', sopra), p); annuncio.firstChild!.remove(); annuncioFino = arch.ora + sec; conto = null; return p; }
-  function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3') { const r = el('div', 'd', f, el('span', '', testo)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
+  function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3', piu = '') { const r = el('div', 'd', f, el('span', '', testo), piu && el('span', 'di-piu', piu)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
   azione.addEventListener('click', () => interagisci());
   function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); }
 
@@ -101,7 +101,7 @@ export function creaHud(cx: Contesto) {
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo); break;
-        case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t('diario.esp', { n: num(e.quanta) }) + (e.bonusGruppo > 0 ? ` (${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''), '#c9e8ff'); break;
+        case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t(cx.tocco && innerWidth > innerHeight ? 'diario.esp_breve' : 'diario.esp', { n: num(e.quanta) }), '#c9e8ff', e.bonusGruppo > 0 ? `(${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''); break;
         case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;
         case 'pietra': {
           const p = [...PIETRE.values()].find((q) => q.livello === e.livello), nome = p?.nome ?? t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });

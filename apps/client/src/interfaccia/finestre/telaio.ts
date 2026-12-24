@@ -4,14 +4,14 @@ import type { Contesto } from '../contesto.ts';
 import { bottone, classe, copia, el, t } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 
-export interface Corpo { titolo?: string; /** larghezza in unità */ larga: number; nodo: HTMLElement; /** campi dello stato che la fanno ridisegnare */ aggiorna?(c: Set<Campo>): void; ogni?(): void; chiusa?(): void }
+export interface Corpo { titolo?: string; /** larghezza in unità */ larga: number; nodo: HTMLElement; /** campi dello stato che la fanno ridisegnare */ aggiorna?(c: Set<Campo>): void; ogni?(): void; chiusa?(): void; /** telefono girato: la finestra si ridisegna per il nuovo formato */ gira?(): void }
 export type Costruttore = (cx: Contesto, f: Finestre, dati?: string) => Corpo;
 interface Aperta { id: string; dati?: string; n: HTMLElement; c: Corpo }
 /** finestre che stanno bene insieme su PC; le altre si chiudono a vicenda */
 const VICINE: Record<string, string[]> = { borsa: ['personaggio', 'negozio', 'fabbro', 'magazzino'], personaggio: ['borsa'], negozio: ['borsa'], fabbro: ['borsa'], magazzino: ['borsa'] };
 const CON_BORSA = new Set(['negozio', 'fabbro', 'magazzino']), MARGINE = 16;
 /** sul telefono in orizzontale queste stanno accanto alla borsa, metà schermo ciascuna */
-const A_META = new Set(['negozio', 'magazzino']);
+const A_META = new Set(['magazzino']);
 
 export class Finestre {
   aperte: Aperta[] = []; scheda: HTMLElement;
@@ -27,9 +27,9 @@ export class Finestre {
     const da = this.cx.tocco && id === 'borsa' ? this.aperte.find((a) => CON_BORSA.has(a.id) && !this.insieme(id, a.id)) : undefined; if (da) this.dietro = { id: da.id, dati: da.dati }; else if (id !== 'borsa') this.dietro = null; this.chiudi(id, true);
     for (const a of [...this.aperte]) if (!this.insieme(id, a.id)) this.chiudi(a.id, true);
     const c = this.tipi[id](this.cx, this, dati), x = el('button', 'tondo chiudi', copia(simbolo('chiudi'))), testa = el('header', '', el('h3', '', c.titolo ?? t('finestra.' + id)), id === 'morte' ? null : x); x.title = t('finestra.chiudi'); x.addEventListener('click', () => this.chiudi(id));
-    // se sotto c'è altro da vedere il fondo sfuma e una freccia invita a scorrere
-    const corpo = el('div', 'corpo', c.nodo), altro = () => { if (!corpo.isConnected) return oss.disconnect(); classe(n, 'altro-sotto', corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight > 14); }, oss = new ResizeObserver(altro); corpo.addEventListener('scroll', altro, { passive: true });
-    const n = el('section', 'finestra f-' + id, testa, corpo); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); oss.observe(corpo); oss.observe(c.nodo); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
+    // se sotto c'è altro da vedere il fondo sfuma e una freccia invita a scorrere: vale per la finestra e per le colonne che scorrono da sole (.scorre)
+    const corpo = el('div', 'corpo', c.nodo), altro = () => { if (!corpo.isConnected) return oss.disconnect(); const resta = (k: HTMLElement) => k.scrollHeight - k.scrollTop - k.clientHeight > 14; classe(n, 'altro-sotto', resta(corpo)); for (const k of corpo.querySelectorAll<HTMLElement>('.scorre')) classe(k, 'altro', resta(k)); }, oss = new ResizeObserver(altro), cambia = new MutationObserver(altro); corpo.addEventListener('scroll', altro, { passive: true, capture: true });
+    const n = el('section', 'finestra f-' + id, testa, corpo); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); oss.observe(corpo); oss.observe(c.nodo); cambia.observe(c.nodo, { childList: true, subtree: true }); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
     if (CON_BORSA.has(id) && this.insieme(id, 'borsa') && !this.aperte.some((a) => a.id === 'borsa')) return this.apri('borsa');
     this.disponi(); this.cambiata();
   }
@@ -39,7 +39,7 @@ export class Finestre {
   private davanti(n: HTMLElement) { n.style.zIndex = String(++this.cima); }
   /** Affianca al centro quelle che il giocatore non ha spostato. Si misura solo qui. */
   disponi() {
-    if (this.cx.tocco) { const c = this.aperte.find((a) => A_META.has(a.id)); if (c && (this.aperte.length === 2) === this.stretta) return this.apri(c.id, c.dati); this.suolo.classList.toggle('coppia', this.aperte.length === 2); return; } // girando il telefono si passa da due a una e viceversa
+    if (this.cx.tocco) { const c = this.aperte.find((a) => A_META.has(a.id)); if (c && (this.aperte.length === 2) === this.stretta) return this.apri(c.id, c.dati); this.suolo.classList.toggle('coppia', this.aperte.length === 2); for (const a of this.aperte) a.c.gira?.(); return; } // girando il telefono si passa da due a una e viceversa
     const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 72 * u, spazio = 20 * u;
     const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
     const h = Math.max(0, ...mis.map((r) => r.height)), y = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)); // affiancate hanno i titoli alla stessa altezza
@@ -61,10 +61,10 @@ export class Finestre {
 
   /** Scheda accanto a un elemento: al passaggio del mouse, o fissa con i pulsanti dopo un tocco. */
   mostraScheda(contenuto: HTMLElement, vicino: DOMRect, fissa = false) {
-    const s = this.scheda; s.replaceChildren(contenuto); s.className = 'scheda-volante si' + (fissa ? ' fissa' : ''); s.style.left = s.style.top = '0px'; const r = s.getBoundingClientRect(), b = this.cx.radice.getBoundingClientRect(), W = b.width, H = b.height, m = 10;
+    const s = this.scheda; s.replaceChildren(contenuto); s.className = 'scheda-volante si' + (fissa ? ' fissa' : ''); s.style.left = s.style.top = '0px'; s.style.width = ''; const r = s.getBoundingClientRect(), b = this.cx.radice.getBoundingClientRect(), W = b.width, H = b.height, m = 10;
     let x = vicino.right - b.x + m; if (x + r.width > W - m) x = vicino.left - b.x - r.width - m; if (x < m) x = Math.max(m, Math.min(W - r.width - m, vicino.left - b.x + vicino.width / 2 - r.width / 2)); let y = vicino.top - b.y;
-    const fianco = this.cx.tocco && !this.stretta && this.aperte.length === 1 && this.aperte[0].id === 'borsa' ? this.suolo.querySelector('.fianco') : null; if (fianco) { const k = fianco.getBoundingClientRect(); x = k.x - b.x; y = k.y - b.y + 52 * this.cx.u; }
-    s.style.left = x + 'px'; s.style.top = Math.max(m, Math.min(y, H - r.height - m)) + 'px';
+    const fianco = this.suolo.querySelector('.doppia .fianco'); if (fianco) { const k = fianco.getBoundingClientRect(); x = k.x - b.x; y = k.y - b.y; s.style.width = k.width + 'px'; }
+    s.style.left = x + 'px'; s.style.top = Math.max(m, Math.min(y, H - s.offsetHeight - m)) + 'px';
   }
   nascondiScheda(soloVolante = false) { if (soloVolante && this.scheda.classList.contains('fissa')) return; this.scheda.className = 'scheda-volante'; }
   suggerisci(n: HTMLElement, f: () => HTMLElement | null) { if (this.cx.tocco) return; n.addEventListener('pointerenter', () => { if (this.scheda.classList.contains('fissa')) return; const c = f(); if (c) this.mostraScheda(c, n.getBoundingClientRect()); }); n.addEventListener('pointerleave', () => this.nascondiScheda(true)); }

@@ -1,10 +1,11 @@
 // Icone delle abilità: dipinte da noi con luce additiva, una ricetta per abilità. Spazio di disegno 100 x 100.
-import { alone, brilla, granaSu, mischia, poligono, scalaDi, semina, sfuma, tela, telaNuvole, vela, volume, FERRO, ORO, type C2, type Materia, type Tela } from './pennello.ts';
+import { alone, brilla, dipinto, granaSu, mischia, poligono, scalaDi, semina, sfuma, tela, telaNuvole, vela, volume, FERRO, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
 /** fondo, colore, chiaro */
 type Tinta = [string, string, string];
 const T: Record<string, Tinta> = {
   rosso: ['#3a0205', '#ff2a1c', '#ffb09a'], oro: ['#2c1603', '#f5a52a', '#ffe9ac'], sole: ['#3a1c02', '#ffc648', '#fff6d0'], brace: ['#2f0a02', '#ff6a1a', '#ffd08a'],
+  acciaio: ['#0f1013', '#93a0ad', '#eef4f8'], rame: ['#240c05', '#c96a34', '#ffd3a4'],
   bronzo: ['#1f150c', '#d08a45', '#ffdcae'], notte: ['#030a26', '#2f7bff', '#bfe4ff'], acqua: ['#02191c', '#2fd6c4', '#d6fff6'], argento: ['#0b1826', '#7fbfe6', '#f2fbff'],
   viola: ['#14032a', '#a044ff', '#ecc8ff'], cremisi: ['#26020f', '#ff2a5c', '#ffb7c8'], vuoto: ['#07041c', '#6a5cff', '#d3f0ff'], cenere: ['#14121c', '#9d93c4', '#eeeaff'],
   giada: ['#02180e', '#33d27c', '#d5ffdc'], fulmine: ['#04102e', '#49a6ff', '#f0fbff'], vita: ['#02201a', '#4fe39a', '#f1ffe2'], veleno: ['#0a1c02', '#8fe02c', '#f0ffb4'],
@@ -90,6 +91,22 @@ export function scudo(x: C2, cx: number, cy: number, s: number, m: Materia, c: T
   const r = new Path2D(); r.moveTo(cx, cy - s * 0.75); r.lineTo(cx, cy + s * 0.75); r.moveTo(cx - s * 0.6, cy - s * 0.15); r.lineTo(cx + s * 0.6, cy - s * 0.15); if (luce > 0.5) brilla(x, r, c[1], s * 0.045, 0.7, c[2]); else { x.strokeStyle = ORO.medio; x.lineWidth = s * 0.05; x.stroke(r); }
   const b = arco(cx, cy - s * 0.12, s * 0.2, 0, 360); volume(x, b, ORO, [cx - s * 0.2, cy - s * 0.32, s * 0.4, s * 0.4], { lucido: 0.8 });
 }
+/** Testa di leone che ruggisce, di fronte: criniera a fiamme, occhi accesi. Centrata, raggio s. */
+export function leone(x0: C2, cx: number, cy: number, s: number, c: Tinta, oro: Materia = ORO) {
+  const [q, x] = tela(x0.canvas.width, x0.canvas.height); x.setTransform(x0.getTransform());
+  const P = (...q: number[]) => { const p = new Path2D(); p.moveTo(cx + q[0] * s, cy + q[1] * s); for (let i = 2; i < q.length; i += 4) p.quadraticCurveTo(cx + q[i] * s, cy + q[i + 1] * s, cx + q[i + 2] * s, cy + q[i + 3] * s); p.closePath(); return p; }, B: [number, number, number, number] = [cx - s, cy - s, s * 2, s * 2];
+  for (const [n, r0, m] of [[17, 1, { chiaro: c[1], medio: mischia(c[1], c[0], 0.55), scuro: c[0] }], [15, 0.84, { chiaro: mischia(oro.medio, c[1], 0.35), medio: mischia(oro.medio, c[0], 0.45), scuro: oro.scuro }], [11, 0.66, oro]] as [number, number, Materia][]) for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + r0 * 3, k = r0 * (1 + (i % 2 ? 0.09 : -0.07)); x.save(); x.translate(cx, cy); x.rotate(a); const p = new Path2D(); p.moveTo(-s * 0.17, -s * 0.3); p.quadraticCurveTo(-s * 0.24, -s * 0.72 * k, s * 0.13, -s * 1.06 * k); p.quadraticCurveTo(s * 0.03, -s * 0.72 * k, s * 0.2, -s * 0.3); p.closePath(); volume(x, p, m, [-s * 0.2, -s * k, s * 0.4, s * 0.7 * k], { bordo: s * 0.03, lucido: 0.2 }); x.restore(); }
+  // muso: fronte larga, zigomi, mascella aperta
+  volume(x, P(0, -0.44, 0.3, -0.46, 0.42, -0.24, 0.5, 0.02, 0.34, 0.26, 0.34, 0.56, 0.12, 0.72, 0, 0.76, -0.12, 0.72, -0.34, 0.56, -0.34, 0.26, -0.5, 0.02, -0.42, -0.24, -0.3, -0.46, 0, -0.44), oro, B, { bordo: s * 0.045, lucido: 0.4 });
+  x.fillStyle = '#2a0f06'; x.fill(P(0, 0.2, 0.18, 0.2, 0.27, 0.12, 0.3, 0.38, 0.2, 0.6, 0, 0.66, -0.2, 0.6, -0.3, 0.38, -0.27, 0.12, -0.18, 0.2, 0, 0.2)); x.fillStyle = '#8a2416'; x.fill(P(0, 0.42, 0.13, 0.42, 0.14, 0.54, 0, 0.62, -0.14, 0.54, -0.13, 0.42, 0, 0.42));
+  volume(x, P(0, -0.08, 0.1, -0.06, 0.13, 0.06, 0.3, 0.04, 0.29, 0.2, 0.14, 0.26, 0, 0.19, -0.14, 0.26, -0.29, 0.2, -0.3, 0.04, -0.13, 0.06, -0.1, -0.06, 0, -0.08), { chiaro: oro.chiaro, medio: mischia(oro.medio, oro.chiaro, 0.4), scuro: oro.medio }, [cx - s * 0.3, cy - s * 0.08, s * 0.6, s * 0.34], { bordo: s * 0.022 }); x.fillStyle = '#1c0804'; x.fill(P(0, 0.0, 0.14, -0.05, 0.12, 0.04, 0.06, 0.13, 0, 0.13, -0.06, 0.13, -0.12, 0.04, -0.14, -0.05, 0, 0));
+  x.strokeStyle = vela(oro.scuro, 0.8); x.lineWidth = s * 0.026; x.lineCap = 'round'; for (const v of [-1, 1]) for (const [a, b, d, e] of [[0.07, -0.4, 0.05, -0.12], [0.16, -0.44, 0.2, -0.34], [0.4, 0.02, 0.3, 0.12]]) x.stroke(linea(cx + v * a * s, cy + b * s, cx + v * d * s, cy + e * s));
+  x.fillStyle = '#fff2d2'; for (const v of [-1, 1]) { x.fill(P(v * 0.24, 0.18, v * 0.22, 0.36, v * 0.155, 0.46, v * 0.1, 0.32, v * 0.1, 0.21, v * 0.18, 0.24, v * 0.24, 0.18)); x.fill(P(v * 0.21, 0.6, v * 0.17, 0.5, v * 0.16, 0.42, v * 0.1, 0.52, v * 0.1, 0.62, v * 0.16, 0.62, v * 0.21, 0.6)); }
+  dipinto(q, 'leone', 0.8); for (const v of [-1, 1]) { x.fillStyle = '#140402'; x.fill(poligono(cx + v * 0.07 * s, cy - 0.06 * s, cx + v * 0.12 * s, cy - 0.17 * s, cx + v * 0.4 * s, cy - 0.3 * s, cx + v * 0.36 * s, cy - 0.1 * s, cx + v * 0.2 * s, cy - 0.02 * s)); x.fillStyle = c[2]; x.shadowColor = '#ff7a2a'; x.shadowBlur = s * 0.16 * scalaDi(x); x.fill(P(v * 0.14, -0.1, v * 0.2, -0.17, v * 0.32, -0.17, v * 0.26, -0.06, v * 0.14, -0.1)); x.shadowBlur = 0; }
+  x0.save(); x0.setTransform(1, 0, 0, 1, 0, 0); x0.shadowColor = c[1]; x0.shadowBlur = q.width * 0.1; x0.drawImage(q, 0, 0); x0.restore();
+}
+/** Scudo di bronzo ritagliato, senza fondo: la promessa del Fabbro. */
+export function insegnaScudo(lato = 48): Tela { const [q, x] = tela(lato, lato); x.scale(lato / 100, lato / 100); scudo(x, 50, 51, 45, { chiaro: '#c08a4c', medio: '#75481f', scuro: '#2c1608' }, T.oro, 0.4); return q; }
 function occhio(x: C2, c: Tinta) {
   const p = new Path2D(); p.moveTo(10, 52); p.quadraticCurveTo(50, 14, 92, 46); p.quadraticCurveTo(52, 84, 10, 52); p.closePath();
   x.save(); x.fillStyle = '#02060c'; x.fill(p); x.clip(p); sfera(x, 52, 48, 19, c); x.fillStyle = '#01030a'; x.beginPath(); x.ellipse(52, 48, 4, 15, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(45, 40, 3.4, 0, 7); x.fill(); x.restore(); brilla(x, p, c[1], 2.4, 1, c[2]);
@@ -134,11 +151,10 @@ function vampa(x: C2, c: Tinta, d: string, dentroD: string, cuore: string, b: [n
 }
 
 type Ricetta = [keyof typeof T & string, (x: C2, c: Tinta, r: () => number) => void];
-const ORL = T;
 const RICETTE: Record<string, Ricetta> = {
   colpo_spaccaguardia: ['bronzo', (x, c, r) => { dentro(x, 44, 54, -8, 1, () => scudo(x, 0, 0, 34, { chiaro: '#7e8894', medio: '#38424e', scuro: '#10151b' }, c)); lampo(x, 58, 16, 40, 92, T.sole, r, 2.6, 4); dentro(x, 62, 44, 38, 0.92, () => lama(x, T.sole)); raggi(x, 46, 52, 12, 3, 24, T.sole, r); }],
-  ruota_tempesta: ['oro', (x, c) => { falce(x, 50, 50, 44, 20, 200, 15, c); falce(x, 50, 50, 35, 150, 330, 13, c); falce(x, 50, 50, 43, 268, 385, 13, c); brilla(x, arco(50, 50, 24, 0, 360, 0.95), c[1], 1.2, 0.7, c[2]); dentro(x, 49, 52, 45, 0.94, () => lama(x, c)); }],
-  carica_leone: ['oro', (x, c, r) => { for (let i = 0; i < 13; i++) { const d = (i - 6) * 7; brilla(x, linea(2 + r() * 18 + d * 0.35, 98 - r() * 18 + d * 0.35 - 6, 58 + d * 0.62 + r() * 8, 42 + d * 0.62 - r() * 8), c[1], 0.7 + r() * 1.5, 0.75, c[2]); } falce(x, 38, 62, 48, -92, 2, 16, c); dentro(x, 56, 44, 45, 1.05, () => lama(x, T.sole, 'dritta')); raggi(x, 86, 14, 14, 2, 24, T.sole, r, 0.9); }],
+  ruota_tempesta: ['acciaio', (x, c, r) => { for (let i = 0; i < 3; i++) dentro(x, 50, 50, i * 120, 1, () => { falce(x, 0, 0, 46, -88, 26, 15, ['#0f1013', '#5f7488', '#b9cbd8'], 0.62); for (let k = 0; k < 5; k++) brilla(x, arco(0, 0, 25 + k * 4.6 + r() * 2, -70 + k * 9, 6 + k * 7), c[1], 0.7 + r() * 0.9, 0.75, c[2]); });  dentro(x, 50, 52, 45, 0.92, () => lama(x, c)); for (let i = 0; i < 9; i++) { const a = r() * 6.28; brilla(x, linea(50 + Math.cos(a) * 40, 50 + Math.sin(a) * 40, 50 + Math.cos(a + 0.18) * 47, 50 + Math.sin(a + 0.18) * 47), T.oro[1], 0.8, 0.8, c[2]); } }],
+  carica_leone: ['rame', (x, c, r) => { for (let i = 0; i < 15; i++) { const y = 6 + i * 6.3 + r() * 3, w = 14 + r() * 26; brilla(x, linea(r() * 8, y, w, 50 + (y - 50) * 0.72), c[1], 0.7 + r() * 1.4, 0.75, c[2]); brilla(x, linea(100 - r() * 8, y, 100 - w, 50 + (y - 50) * 0.72), c[1], 0.7 + r() * 1.4, 0.75, c[2]); } leone(x, 50, 51, 43, c); }],
   fendente_sole: ['sole', (x, c, r) => { sfera(x, 50, 36, 17, c); raggi(x, 50, 36, 22, 21, 50, c, r, 1.2); x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = sfuma(x, 30, 0, 70, 0, '#00000000', vela(c[1], 0.7), vela(c[2], 0.9), vela(c[1], 0.7), '#00000000'); x.fillRect(30, 20, 40, 76); x.restore(); dentro(x, 50, 46, 180, 0.9, () => lama(x, c, 'dritta')); falce(x, 50, 52, 40, 20, 160, 11, c); }],
   furia_guerriera: ['rosso', (x, c, r) => { lampo(x, 6, 12, 92, 86, c, r, 2.4, 5); lampo(x, 4, 60, 96, 40, c, r, 1.4, 4); dentro(x, 48, 52, 45, 1.06, () => lama(x, c)); raggi(x, 54, 46, 16, 4, 34, c, r); }],
   lama_ardente: ['brace', (x, c, r) => { vampa(x, c, 'M50 98 Q12 94 14 60 Q16 44 28 32 Q28 46 37 48 Q32 24 54 2 Q52 22 65 32 Q71 40 70 50 Q79 44 80 32 Q92 48 88 68 Q84 96 50 98Z', 'M50 94 Q22 90 24 64 Q26 54 32 48 Q36 58 43 56 Q40 36 54 20 Q56 36 64 44 Q69 54 67 62 Q75 58 78 50 Q84 90 50 94Z', 'M50 90 Q32 86 33 68 Q40 70 46 62 Q48 50 54 40 Q58 54 61 62 Q63 72 70 70 Q68 88 50 90Z', [14, 2, 76, 96]); dentro(x, 50, 54, 24, 1.02, () => lama(x, T.sole)); for (let i = 0; i < 12; i++) sfera(x, 12 + r() * 76, 6 + r() * 80, 0.5 + r() * 1.2, T.sole); }],
@@ -216,11 +232,13 @@ function tempera(x: C2, n: number, t: Tinta) {
   x.putImageData(d, 0, 0);
 }
 const fatte = new Map<string, Tela>();
+/** [scuro, vivo, chiaro]: gli stessi colori dell'icona, per l'anteprima */
+export const tintaDi = (id: string): string[] => T[RICETTE[id]?.[0] ?? 'oro'] ?? T.oro;
 export const abilitaConosciute = () => Object.keys(RICETTE);
 /** Icona quadrata dell'abilità (senza cornice). */
 export function iconaAbilita(id: string, lato = 160): Tela {
   const chiave = id + lato; let c = fatte.get(chiave); if (c) return c;
-  const [tinta, disegna] = RICETTE[id] ?? RICETTE[RIPIEGO[id] ?? 'attacco'], t = ORL[tinta], r = semina(id), [q, x] = tela(lato, lato);
+  const [tinta, disegna] = RICETTE[id] ?? RICETTE[RIPIEGO[id] ?? 'attacco'], t = T[tinta], r = semina(id), [q, x] = tela(lato, lato);
   x.scale(lato / 100, lato / 100);
   x.fillStyle = alone(x, 50, 48, 74, mischia(t[0], t[1], 0.5), mischia(t[0], t[1], 0.2), t[0], '#040203'); x.fillRect(0, 0, 100, 100);
   x.save(); x.globalCompositeOperation = 'color-dodge'; x.globalAlpha = 0.55; x.translate(50, 50); x.rotate(r() * 6); x.scale(0.72, 0.72); x.drawImage(telaNuvole(), -128, -128); x.restore();
