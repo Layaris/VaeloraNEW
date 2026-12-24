@@ -81,6 +81,12 @@ class Bosco {
   }
 }
 
+/** Una scheda di foglie sì e una no: per il verde lontano sui telefoni. Le schede hanno quattro vertici di fila. */
+function unaSuDue(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const a = g.index!.array, o: number[] = []; for (let i = 0; i < a.length; i += 3) if ((Math.min(a[i], a[i + 1], a[i + 2]) >> 2) % 2 === 0) o.push(a[i], a[i + 1], a[i + 2]);
+  const n = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) n.setAttribute(k, v); n.setIndex(o); return n;
+}
+
 export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; renderer: THREE.WebGLRenderer; avanzamento?: (f: number) => void }): Promise<Mondo> {
   const { qualita: q, renderer } = opz, livello = LIVELLI[q]; let fatti = 0; const avanza = <T>(p: Promise<T>) => p.then((v) => { opz.avanzamento?.(++fatti / 7); return v; });
   const filtro = Math.min(livello.anisotropia, renderer.capabilities.getMaxAnisotropy());
@@ -132,9 +138,9 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   // --- pinnacoli: sempre presenti a ogni qualità
   const settori = new Map<number, { r: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[]; v: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] }>(); // a spicchi: pochi disegni e fuori campo non costano
   for (const p of PINNACOLI) {
-    let terra = 20; for (let k = 0; k < 16; k++) { const rr = 40 * p.s * (k < 8 ? 1 : 0.6), x = p.x + Math.cos(k * 0.785) * rr, z = p.z + Math.sin(k * 0.785) * rr; if (Math.max(Math.abs(x), Math.abs(z)) < 256) terra = Math.min(terra, altezzaTerreno(x, z) - 1); } if (p.z < -290) terra = altezzaTerreno(-42, -254) - 9; const m = matrice(p.x, terra, p.z, p.giro, p.s, (p.sy ?? 1) * p.s), vic = Math.max(Math.abs(p.x), Math.abs(p.z)) < 130, scolpito = vic && (q === 'alta' || q === 'ultra'), dett = q === 'ultra' || q === 'alta' ? (p.pagoda ? '' : p.z > -350 ? '_l1' : '_l2') : q === 'media' ? (p.pagoda ? '_l1' : vic || p.z > -350 && p.z < 0 ? '_l2' : '_l3') : p.pagoda ? '_l2' : '_l3', v = [{ g: N.prendi(scolpito ? 'parete_' + p.m : 'pinnacolo_' + p.m + dett), m }]; // i due dentro la valle si toccano con mano: versione scolpita
+    let terra = 20; for (let k = 0; k < 16; k++) { const rr = 40 * p.s * (k < 8 ? 1 : 0.6), x = p.x + Math.cos(k * 0.785) * rr, z = p.z + Math.sin(k * 0.785) * rr; if (Math.max(Math.abs(x), Math.abs(z)) < 256) terra = Math.min(terra, altezzaTerreno(x, z) - 1); } if (p.z < -290) terra = altezzaTerreno(-42, -254) - 9; const m = matrice(p.x, terra, p.z, p.giro, p.s, (p.sy ?? 1) * p.s), vic = Math.max(Math.abs(p.x), Math.abs(p.z)) < 130, scolpito = vic && (q === 'alta' || q === 'ultra'), dett = q === 'ultra' || q === 'alta' ? (p.pagoda ? '' : p.z > -350 ? '_l1' : '_l2') : q === 'media' ? (p.pagoda ? '_l1' : vic || p.z > -350 && p.z < 0 ? '_l2' : '_l3') : p.pagoda ? '_l2' : '_l3', g0 = N.prendi(scolpito ? 'parete_' + p.m : 'pinnacolo_' + p.m + dett), v = [{ g: q === 'bassa' && Math.hypot(p.x, p.z) > 330 ? lieve(g0) : g0, m }]; // i due dentro la valle si toccano con mano: versione scolpita
     if (p.pagoda) { const g = N.prendi('pinnacolo_' + p.m), cima = cimaDi(g).applyMatrix4(m); v.push({ g: q === 'bassa' ? lieve(E1.prendi('pagoda')) : E1.prendi('pagoda'), m: matrice(cima.x, cima.y - 0.8, cima.z, 20, 1.45, 1.25) }); }
-    const k = Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); s.v.push({ g: N.prendi(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && p.pagoda ? '_l1' : '_l2')), m });
+    const k = Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); const fo = N.prendi(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && p.pagoda ? '_l1' : '_l2')); s.v.push({ g: q === 'bassa' ? unaSuDue(fo) : fo, m });
   }
   // oltre il varco la valle continua: una piana bassa e boscosa fino alle guglie lontane
   { const g = new THREE.PlaneGeometry(520, 520, 26, 26).rotateX(-Math.PI / 2), pp = g.attributes.position, n = pp.count, uv = new Uint16Array(n * 2), col = new Uint8Array(n * 4), qA = altezzaTerreno(-42, -254);
