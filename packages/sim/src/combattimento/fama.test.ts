@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import type { Regno } from '@vaelora/protocol';
 import type { Entita } from '../nucleo.ts';
 import { banco, eroe, type Banco } from './banco.ts';
+import { lavoro } from './lavoro.ts';
 
 const due = (opz: { regno?: Regno; lv?: number; neutrale?: boolean; sicure?: any[] } = {}) => {
   const b = banco({ neutrale: opz.neutrale ?? true, sicure: opz.sicure ?? [] }), a = eroe(b, { livello: opz.lv ?? 30, nome: 'Uno' }), c = eroe(b, { livello: opz.lv ?? 30, regno: opz.regno ?? 'solenne', nome: 'Due', x: 0, z: 2 }), n = b.sim.mondo.s.combattimento.nemici;
@@ -61,15 +62,42 @@ test('non si cambia modalità durante uno scontro, né coi mostri né in duello;
 });
 test('Vendetta: spenta finché non è approvata', () => {
   const d = due(); expect(DATI.regole.pvp.vendetta.approvato).toBe(false); expect(d.modo(d.a, 'vendetta')).toMatchObject({ ok: false }); expect(d.a.g!.stato.vendetta).toBeUndefined();
-  d.a.g!.stato.vendetta = true; d.modo(d.c, 'libera'); d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' }); expect(d.puo()[0]).toBe(false);   // neanche con una scheda scritta quando era accesa
+  d.a.g!.stato.vendetta = true; d.modo(d.c, 'libera'); d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' }); d.b.passi(DATI.regole.fama.siDifende + 1); expect(d.puo()[0]).toBe(false);   // neanche con una scheda scritta quando era accesa
 });
 test("Vendetta accesa: come Regno, più chi mi ha attaccato da poco; non costa Fama, le protezioni restano, un duello non conta", () => acceso(DATI.regole.pvp.vendetta, () => {
   const V = DATI.regole.pvp.vendetta, colpisce = (d: ReturnType<typeof due>) => d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' });
   let d = due({ regno: 'umbrar' }); expect(d.modo(d.a, 'vendetta').ok).toBe(true); expect(d.a.g!.stato).toMatchObject({ modo: 'regno', vendetta: true }); expect(d.puo()[0]).toBe(true);
   d = due(); d.modo(d.a, 'vendetta'); expect(d.puo()[0]).toBe(false); d.modo(d.c, 'libera'); colpisce(d); expect(d.puo()[0]).toBe(true);
   d.b.passi(DATI.regole.fama.siDifende + 5); expect(d.puo()[0]).toBe(true); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
-  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.b.sim.mondo.passo += V.minuti * 60 * 20 + 1; expect(d.puo()[0]).toBe(false);
+  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.b.passi(V.minuti * 60 + 1); expect(d.puo()[0]).toBe(false);
   d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.c.livello = DATI.regole.pvp.livelloMinimo - 1; expect(d.puo()[0]).toBe(false); d.c.livello = 30;
   d.b.passi(11); d.modo(d.a, 'regno'); expect(d.a.g!.stato.vendetta).toBe(false); expect(d.puo()[0]).toBe(false);
   d = due(); d.modo(d.a, 'vendetta'); const C = d.b.sim.mondo.s.combattimento; C.inDuello = () => true; colpisce(d); C.inDuello = () => false; expect(d.puo()[0]).toBe(false);
 }));
+
+// ---- dalla parte di chi viene colpito (docs/11.10): può sempre rispondere, qualunque modalità abbia scelto
+const SI_DIFENDE = DATI.regole.fama.siDifende, tocca = (b: Banco, da: Entita, a: Entita) => b.sim.mondo.s.combattimento.infliggi(da, a, { coeff: 0.1, tipo: 'normale' });
+test('chi viene colpito può rispondere, solo a chi l\'ha colpito e solo per i secondi scritti nei dati: Pace contro l\'altro regno', () => {
+  const d = due({ regno: 'umbrar', neutrale: false }), altro = eroe(d.b, { livello: 30, regno: 'umbrar', nome: 'Terzo', x: 1, z: 2 }), n = d.b.sim.mondo.s.combattimento.nemici; d.modo(d.a, 'pace');
+  expect(d.puo()).toEqual([false, true]); expect(tocca(d.b, d.a, d.c)).toBe(0); expect(tocca(d.b, d.c, d.a)).toBeGreaterThan(0); expect(d.puo()).toEqual([true, true]); expect(n(d.a, altro)).toBe(false);
+  expect(tocca(d.b, d.a, d.c)).toBeGreaterThan(0); d.b.passi(SI_DIFENDE - 1); expect(d.puo()[0]).toBe(true); d.b.passi(1.5); expect(d.puo()).toEqual([false, true]);
+});
+test('chi viene colpito può rispondere: Regno contro un compagno in Libera, senza perdere Fama; il colpo ad area non prende chi non c\'entra', () => {
+  const d = due(), vicino = eroe(d.b, { livello: 30, nome: 'Vicino', x: 1, z: 2 }), alto = eroe(d.b, { livello: 30, nome: 'Libero', x: -1, z: 2 }); d.b.sim.comando(d.a.id, { t: 'via', id: 'via_lama' }); for (const x of d.a.g!.stato.abilita) x.livello = 10; d.b.sim.mondo.s.giocatore.ricalcola(d.a); d.a.g!.stato.mana = d.a.g!.stato.manaMax; d.modo(d.c, 'libera'); d.modo(alto, 'libera'); expect(d.puo()).toEqual([false, true]);
+  tocca(d.b, d.c, d.a); expect(d.puo()).toEqual([true, true]); const vite = [vicino.vita, alto.vita, d.c.vita];
+  d.b.sim.comando(d.a.id, { t: 'abilita', n: 0, id: 'ruota_tempesta', dir: 0 }); d.b.passi(2);
+  expect([vicino.vita, alto.vita]).toEqual(vite.slice(0, 2)); expect(d.c.vita).toBeLessThan(vite[2]!); tocca(d.b, d.c, d.a); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
+});
+test('rispondere: le protezioni restano: gruppo, livello minimo, zona sicura, e un duello finito non continua', () => {
+  let d = due(); d.modo(d.c, 'libera'); tocca(d.b, d.c, d.a); expect(d.puo()[0]).toBe(true); const L = d.c.livello; d.c.livello = DATI.regole.pvp.livelloMinimo - 1; expect(d.puo()[0]).toBe(false); d.c.livello = L;
+  d.b.sim.comando(d.a.id, { t: 'gruppo', azione: 'invita', chi: d.c.id }); d.b.sim.comando(d.c.id, { t: 'gruppo', azione: 'accetta' }); expect(d.b.sim.mondo.s.gruppo.stesso(d.a, d.c)).toBe(true); expect(d.puo()).toEqual([false, false]);
+  d = due({ sicure: [{ x: 0, z: 40, raggio: 5 }] }); d.modo(d.c, 'libera'); tocca(d.b, d.c, d.a); d.c.z = 40; expect(d.puo()).toEqual([false, false]);
+  d = due(); d.b.sim.comando(d.a.id, { t: 'duello', azione: 'proponi', chi: d.c.id, scommessa: 0 }); d.b.sim.comando(d.c.id, { t: 'duello', azione: 'accetta', chi: d.a.id }); d.b.passi(4); expect(d.puo()).toEqual([true, true]); expect(tocca(d.b, d.c, d.a)).toBeGreaterThan(0); expect(tocca(d.b, d.a, d.c)).toBeGreaterThan(0);
+  d.b.sim.esci(d.c.id); const c2 = eroe(d.b, { livello: 30, nome: 'Due', x: 0, z: 2 }); expect(d.b.sim.mondo.s.combattimento.nemici(d.a, c2)).toBe(false);
+  d = due(); const C = d.b.sim.mondo.s.combattimento, vero = C.inDuello; d.modo(d.c, 'libera'); C.inDuello = () => true; tocca(d.b, d.c, d.a); C.inDuello = vero; expect(d.puo()[0]).toBe(false);
+});
+test('il riflesso dell\'armatura non è una risposta: chi abbatte un compagno che non si difende paga lo stesso', () => {
+  for (const [modo, regno] of [['pace', 'solenne'], ['regno', 'solenne']] as const) {
+    const d = due({ regno }); d.modo(d.a, modo); d.modo(d.c, 'libera'); lavoro(d.a).b.riflesso = 0.5; const prima = d.c.vita; tocca(d.b, d.c, d.a); expect(d.c.vita).toBeLessThan(prima); batti(d.b, d.c, d.a); expect(d.c.g!.stato.fama).toBe(-2000);
+  }
+});

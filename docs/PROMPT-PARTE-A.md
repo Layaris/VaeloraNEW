@@ -32,6 +32,8 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 **B. Mostri e Pietre fino al 26.** Con la mappa di oggi si finiscono solo le prime 4 Cacce su 26, perché mancano i branchi. La valle è larga 512 metri: per i livelli 1-26 i documenti ne vogliono circa 1.024, con Cedrombra, i Tumuli, la Gola, il lago e la Cripta. Servono 30-40 branchi, 14 punti per le Pietre (oggi 4) e i punti `covi`. Il numero finale di mostri me lo chiede la B (`docs/35`, punto 4): intanto prepara il terreno.
 
 **C. Comandi nella scena.** Toccare o cliccare un nemico per attaccarlo e seguirlo; cliccare il terreno per camminarci.
+- **Chi ti colpisce diventa un bersaglio, in qualunque modalità.** La simulazione lo permette già per 10 secondi (`DATI.regole.fama.siDifende`), ma `ostile` in `apps/client/src/main.ts` dice di no a chi è in Pace e a un compagno di regno in Libera: Tab e il bersaglio automatico lo saltano. Serve: a ogni evento `colpo` con `a` = io e un danno vero (non `mancato` né `cura`, mossa diversa da `riflesso`), fuori da un duello, ricordare `da` e trattarlo da nemico per quei secondi. Resta fuori chi è nel mio gruppo.
+- Sempre in `ostile`: chi ha un titolo cattivo (`fama` negativa) si può colpire anche in Pace; chi è in Libera, dove è aperta, può colpire i compagni di regno. Oggi mancano tutti e due.
 
 **D. Corpi.** Le altre tre classi e i corpi femminili, la creazione del personaggio. L'equipaggiamento che si vede addosso (oggi l'abito è sempre lo stesso) e il bagliore dell'arma dal +7: il server manda già pezzi e grado.
 
@@ -43,7 +45,7 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - Bancarella: modello `bancarella_stoffe_<0-5>` (sei colori di stoffa), disegnato un passo avanti rispetto al punto; finché manca, una persona con un modello sconosciuto deve vedersi lo stesso.
 - Segno sopra la testa di chi ha una missione, giorno e notte (la simulazione li conta già).
 - Zone sicure con le guardie nelle mappe nuove (`MappaSim.sicure`) e `neutrale: true` nelle terre di nessuno.
-- Regole sul nome dei campi: chi legge l'autore di un colpo (`da`) deve accettare che manchi (colpo dal Velo).
+- Colpo dal Velo: `da` vale **0** e nessuna entità ha quel numero; in `caduto` il campo `da` manca. In `regista.ts` chi viene colpito così oggi non sente la scossa (`ioColpito` parte solo se l'autore si vede): deve sentirla, senza direzione.
 - Famigli: comincia dal **Riccio Cercatutto** solo dopo il mio sì al punto 3 di `docs/35`.
 
 **F. Prestazioni.** Un canale deve reggere **1.000 giocatori**. La B manda solo i più vicini e chi conta, e i lontani 5 volte al secondo: chi disegna deve sopportare una riga ogni 0,2 secondi e avere corpi semplici per la folla.

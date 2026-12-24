@@ -74,8 +74,9 @@ export function creaSociale(m: Mondo): SistemaSociale {
     if (assente(b)) m.manda({ t: 'annuncio', chiave: 'sociale.e_assente', valori: { nome: b.nome } }, { solo: e.id }); return { ok: true };
   }
 
+  /** sotto il Velo della Notte: per chi non è dei suoi non c'è, nemmeno se ne ricorda il numero (docs/21.4) */ const velato = (b: Entita, e: Entita) => m.s.combattimento.ha(b, 'velo') && b.regno !== e.regno && !m.s.gruppo.stesso(b, e);
   function osserva(e: Entita, chi: IdEntita): Esito {
-    const b = m.giocatori.get(chi); if (!b || b === e || Math.hypot(b.x - e.x, b.z - e.z) > VISTA) return no('sociale.non_si_vede'); if (!accetta(b, e, 'osserva')) return no('sociale.non_si_fa_guardare');
+    const b = m.giocatori.get(chi); if (!b || b === e || velato(b, e) || Math.hypot(b.x - e.x, b.z - e.z) > VISTA) return no('sociale.non_si_vede'); if (!accetta(b, e, 'osserva')) return no('sociale.non_si_fa_guardare');
     const s = b.g!.stato; m.manda({ t: 'osservato', chi: b.id, nome: b.nome, classe: s.classe, corpo: s.corpo, regno: s.regno, livello: b.livello, via: s.via, fama: s.fama ?? 0, indossato: structuredClone(s.indossato) }, { solo: e.id }); return { ok: true };
   }
 

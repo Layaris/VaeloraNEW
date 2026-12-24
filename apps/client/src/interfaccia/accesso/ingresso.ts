@@ -69,7 +69,7 @@ export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: bo
       pagina(t('accesso.cancella.quale'), el('div', 'eroi', ...v.personaggi.filter((p) => !p.cancellato).map((p) => { const b = el('button', 'eroe riga-eroe', emblema(p.classe as Classe), el('div', 'chi-e', el('b', '', p.nome), el('span', '', t('accesso.livello', { n: p.livello, classe: t('classe.' + p.classe) })))); b.addEventListener('click', () => cancella(p)); return b; })), indietroP());
     }
     function cancella(p: VistaConto['personaggi'][number]) {
-      const f = async () => { const email = m.c.value.trim(); if (!email) return m.c.focus(); const r = await chiedi(() => servizio.codice(email)); if (r) ultimo(p, email, r.prova); }, m = campo(t('accesso.email'), { type: 'email', inputMode: 'email', maxLength: 254, autocomplete: 'email' }, f);
+      const f = async () => { const email = m.c.value.trim(); if (!email) return m.c.focus(); const r = await chiedi(() => servizio.codice(email, 'cancellare')); if (r) ultimo(p, email, r.prova); }, m = campo(t('accesso.email'), { type: 'email', inputMode: 'email', maxLength: 254, autocomplete: 'email' }, f);
       pagina(t('accesso.cancella.questo', { nome: p.nome }), el('p', '', t('accesso.cancella.spiega', { nome: p.nome, n: vista!.cancellazione! })), el('p', 'spiega', t('accesso.cancella.scrivi_email', { email: vista!.email })), m.n, bottone(t('accesso.manda_codice'), f, 'forte grande'), indietroP()); m.c.focus();
     }
     function ultimo(p: VistaConto['personaggi'][number], email: string, prova?: string) {

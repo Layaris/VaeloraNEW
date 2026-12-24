@@ -85,7 +85,7 @@ export function creaVista(m: Mondo, raggio: number) {
   const liberi: number[] = []; let posti = 0;
   /** nate, o tornate visibili, da quando si è guardato l'ultima volta: chi è vicino le vede senza aspettare il suo turno */ const nate: Voce[] = [];
   function rigaDi(e: Entita, prima?: RigaFoto): RigaFoto {
-    const x = giro(e.x, 100), z = giro(e.z, 100), dir = giro(e.dir, 100), vita = giro(Math.max(0, e.vita) / e.vitaMax, 1000);
+    const x = giro(e.x, 100), z = giro(e.z, 100), dir = giro(e.dir, 100), vita = e.vita > 0 ? Math.max(0.001, giro(e.vita / e.vitaMax, 1000)) : 0;   // chi è vivo non arriva mai a zero: chi guarda lo crederebbe morto
     return prima && prima.x === x && prima.z === z && prima.dir === dir && prima.azione === e.azione && prima.vita === vita ? prima : { id: e.id, x, z, dir, azione: e.azione, vita };
   }
   function aggiorna(v: Voce): Voce {
@@ -146,7 +146,10 @@ export function creaVista(m: Mondo, raggio: number) {
   /** `uno` e `due`: quelli dei due che sono sotto il Velo */
   function seNonVelato(o: Occhi, ev: Evento, p: Vec2, r: number, uno: Entita | null, due: Entita | null) {
     const dx = o.io.x - p.x, dz = o.io.z - p.z; if (dx * dx + dz * dz > r * r) return;
-    if ((uno && !amici(uno, o.io)) || (due && !amici(due, o.io))) if (!(ev.t === 'colpo' && ev.a === o.io.id)) return;   // chi è colpito sente il colpo, senza sapere da dove
+    if (uno && !amici(uno, o.io)) return;
+    if (due && !amici(due, o.io)) {                                                                          // l'ha fatto uno sotto il Velo: il fatto si sa, l'autore no
+      if (ev.t === 'colpo' && ev.a === o.io.id) o.coda.push({ ...ev, da: 0 }); else if (ev.t === 'caduto') o.coda.push({ t: 'caduto', chi: ev.chi }); return;
+    }
     o.coda.push(ev);
   }
   /** a chi vede il primo o il secondo; `vicino`: solo a chi li guarda da vicino (fuori dalla folla sono tutti) */

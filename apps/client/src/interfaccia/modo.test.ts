@@ -17,7 +17,7 @@ describe('chi si può colpire', () => {
   it('sotto il livello minimo nessuno è rosso', () => expect(siPuoColpire(finto('regno'), chi('umbrar', { livello: 5 }))).toBe(false));
   it('stessa risposta del server, in tutte le modalità e nei due versi', () => {
     for (const neutrale of [false, true]) for (const mia of ['pace', 'regno', 'libera']) for (const sua of ['pace', 'regno', 'libera']) for (const regno of ['solenne', 'umbrar']) for (const mioLv of [10, 20, 40]) for (const suoLv of [10, 20, 40]) {
-      const m = { mappa: { neutrale }, s: {}, quando() {} } as never, f = creaFama(m), ente = (r: string, livello: number, modo: string) => ({ regno: r, livello, libera: modo === 'libera', g: { stato: { modo, fama: 0 } } }) as never;
+      const m = { mappa: { neutrale }, s: {}, ora: 0, passo: 0, quando() {} } as never, f = creaFama(m), ente = (r: string, livello: number, modo: string) => ({ regno: r, livello, libera: modo === 'libera', g: { stato: { modo, fama: 0 }, combattimento: {} } }) as never;
       const io = ente('solenne', mioLv, mia), lui = ente(regno, suoLv, sua), cx = finto(mia, false, neutrale); (cx.arch.stato as { livello: number }).livello = mioLv;
       const rosso = siPuoColpire(cx, chi(regno, { livello: suoLv, libera: sua === 'libera' })), puo = f.possoColpire(io, lui) || f.possoColpire(lui, io);
       if (puo) expect(rosso, `${neutrale} ${mia} ${sua} ${regno} ${mioLv} ${suoLv}`).toBe(true); else if (rosso) expect(regno).toBe('umbrar'); // della sua modalità non sappiamo niente: meglio un rosso in più

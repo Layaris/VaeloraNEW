@@ -146,11 +146,15 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       for (const dove of ['personaggio', 'visto', 'passaggio', 'cancellato']) this.sql(`DELETE FROM ${dove} WHERE chiave = ?`, chiave);
     });
   }
+  /** Perché adesso non si può cancellare; null = si può. Si chiede prima di consumare il codice, così dopo aver chiuso il gioco o il banco è ancora buono */
+  async ostacolo(segno: string, nome: string): Promise<string | null> {
+    const no = this.perche(segno); if (no) return no; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return 'richiesta'; if (this.inAttesa(chiave)) return null;
+    if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return 'in_gioco';
+    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; return s.banco || s.compere?.length || b?.merce.length || b?.incasso ? 'bancarella' : null;   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+  }
   /** Il codice è già stato controllato. `scade`: fino a quando si può annullare */
   async cancella(segno: string, nome: string): Promise<{ ok: true; scade: number } | { ok: false; motivo: string }> {
-    const no = this.perche(segno); if (no) return { ok: false, motivo: no }; const chiave = this.chiaveDi(nome); if (!CANCELLA.approvato || !chiave) return { ok: false, motivo: 'richiesta' }; const gia = this.inAttesa(chiave); if (gia) return { ok: true, scade: gia.cancellato };
-    if (this.sql('SELECT 1 FROM proprietario WHERE chiave = ?', chiave).length) return { ok: false, motivo: 'in_gioco' };
-    const s = this.scheda(chiave)!, b = s.salvato.stato.bancarella; if (s.banco || s.compere?.length || b?.merce.length || b?.incasso) return { ok: false, motivo: 'bancarella' };   // roba e Aurei ancora fuori dalla sua borsa: prima se li riprende
+    const no = await this.ostacolo(segno, nome); if (no) return { ok: false, motivo: no }; const chiave = this.chiaveDi(nome)!, gia = this.inAttesa(chiave); if (gia) return { ok: true, scade: gia.cancellato };
     const scade = Date.now() + CANCELLA.giorni * 86_400_000; this.sql('INSERT INTO cancellato VALUES (?, ?)', chiave, scade); return { ok: true, scade };
   }
   /** Per ripensarci basta essere entrati nel conto */

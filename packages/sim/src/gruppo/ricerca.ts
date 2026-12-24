@@ -20,7 +20,7 @@ export function creaRicerca(m: Mondo, g: Gruppi) {
   /** l'annuncio vale solo finché chi l'ha scritto comanda e c'è posto */
   const vivo = (id: IdEntita) => { const c = m.giocatori.get(id); if (c && g.capo(c) && g.posti(c) < G.massimoGiocatori) return c; annunci.delete(id); chiesti.delete(id); return null; };
   function mostra(e: Entita) {
-    const lista = [...annunci].flatMap(([id, a]) => { const c = vivo(id); return c && c.regno === e.regno && (c === e || m.s.sociale?.accetta(c, e, 'gruppo') !== false) ? [{ capo: id, nome: c.nome, livello: c.livello, ...a, membri: g.posti(c), dist: Math.round(Math.hypot(c.x - e.x, c.z - e.z) / 10) * 10 }] : []; });
+    const lista = [...annunci].flatMap(([id, a]) => { const c = vivo(id); return c && c.regno === e.regno && (c === e || (m.s.sociale?.accetta(c, e, 'gruppo') !== false && /* chi ho bloccato io */ m.s.sociale?.accetta(e, c) !== false)) ? [{ capo: id, nome: c.nome, livello: c.livello, ...a, membri: g.posti(c), dist: Math.round(Math.hypot(c.x - e.x, c.z - e.z) / 10) * 10 }] : []; });
     lista.sort((a, b) => a.dist - b.dist); const mio = lista.find((a) => a.capo === e.id), att = attese.get(e.id);
     m.manda({ t: 'ricerca_gruppo', annunci: [...(mio ? [mio] : []), ...lista.filter((a) => a !== mio)].slice(0, QUANTI), ...(att && { attesa: att, insieme: [...attese].filter(([id, x]) => x === att && m.giocatori.get(id)?.regno === e.regno).length }) }, { solo: e.id }); return true;
   }

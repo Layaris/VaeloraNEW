@@ -94,7 +94,7 @@ Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che t
 - Un pulsante accanto al ritratto mostra la modalità e la cambia. Su computer anche un tasto.
 - Non si cambia durante uno scontro. Chi è in Libera lo vedono tutti (17.8).
 - **La modalità non toglie le protezioni**: zone sicure, personaggi sotto il 15, differenza di livello, chi è appena rinato.
-- **Essere in Pace non rende invulnerabili**: chi è in Libera o dell'altro regno può colpirti dove la mappa lo permette. Rispondere a chi ti attacca non costa mai Fama.
+- **Essere in Pace non rende invulnerabili**: chi è in Libera o dell'altro regno può colpirti dove la mappa lo permette. Rispondere a chi ti attacca non costa mai Fama, e si può sempre, **in qualunque modalità**: solo contro chi ti ha colpito e per pochi secondi (`fama.siDifende` nei dati). Restano fuori il gruppo, le zone sicure e chi è sotto il livello minimo. Il danno restituito dall'armatura non conta come risposta, e i colpi di un duello finiscono con il duello.
 - **Zone sicure**: entrando e uscendo compare una scritta breve ("Zona sicura", "Qui si combatte") e la minimappa segna il confine. Dentro non si colpisce e non si è colpiti, nemmeno i cattivi.
 - **Guardie**: ai confini dei villaggi attaccano i cattivi e, nelle mappe di regno, gli incursori.
 - **Mantello del Viandante Senza Nome**: nasconde il titolo della Fama agli altri. Non toglie nessuna conseguenza. Si trova giocando, mai in vendita.

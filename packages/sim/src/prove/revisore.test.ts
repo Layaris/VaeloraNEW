@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Evento, Oggetto } from '@vaelora/protocol';
 import { CATALOGO, creaCaso, DATI, incisioniDi, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
+import { creaCodificatore, creaDecodificatore } from '../codifica/eventi.ts';
 import { creaGuardiano } from '../codifica/salvare.ts';
 import { banco, eroe, fantoccio } from '../combattimento/banco.ts';
 import { ABILITA } from '../combattimento/interprete.ts';
@@ -132,6 +133,19 @@ it('Velo della Notte: finché dura, ai nemici non arriva niente di chi è velato
   expect(b.sim.mondo.s.combattimento.ha(n, 'velo')).toBe(true); b.passi(0.15); const [subito, , io0] = leggi(); expect(subito.some((x) => x.t === 'sparisce' && x.id === n.id)).toBe(true); expect(io0.some((x) => x.t === 'sparisce' && x.id === n.id)).toBe(false);
   b.sim.comando(n.id, { t: 'muovi', n: 2, dx: 1, dz: 0, x: n.x, z: n.z }); b.sim.comando(n.id, { t: 'attacca', n: 3, dir: 0 }); b.passi(1); const [a, c, io] = leggi(); expect(parla(a)).toEqual([]); expect(parla(c).length).toBeGreaterThan(0); expect(parla(io).length).toBeGreaterThan(0);
   b.passi(3); const [poi] = leggi(); expect(poi.some((x) => x.t === 'appare' && x.e.id === n.id)).toBe(true);
+});
+
+it('Velo della Notte dalla parte di chi è colpito: il colpo e la sconfitta arrivano, l\'autore no; ai suoi sì', () => {
+  const b = banco(), n = eroe(b, { classe: 'ninja', via: 'via_pugnale', livello: 30, x: 0, z: 0, nome: 'Ombra' }), vittima = eroe(b, { regno: 'umbrar', livello: 30, x: 0, z: 2, nome: 'Rivale' }), suo = eroe(b, { regno: 'umbrar', livello: 30, x: 2, z: 2, nome: 'Spalla' }), amico = eroe(b, { livello: 30, x: 0, z: -4, nome: 'Amico' }), C = b.sim.mondo.s.combattimento, chi = [vittima, suo, amico, n];
+  const leggi = () => chi.map((g) => b.sim.ritira(g.id)), colpi = (l: Evento[]) => l.filter((x) => x.t === 'colpo') as Extract<Evento, { t: 'colpo' }>[], caduti = (l: Evento[]) => l.filter((x) => x.t === 'caduto');
+  b.passi(0.5); C.effetto(n, { id: 'velo', durata: 3, da: n }); b.passi(0.2); leggi(); expect(C.infliggi(n, vittima, { coeff: 0.5, tipo: 'normale', mossa: 'base1' })).toBeGreaterThan(0); let [v, s, a, io] = leggi();
+  expect(colpi(v)).toHaveLength(1); expect(colpi(v)[0]).toMatchObject({ da: 0, a: vittima.id }); expect(JSON.stringify(v)).not.toContain(`:${n.id},`); expect(colpi(s)).toEqual([]); expect(colpi(a)[0]).toMatchObject({ da: n.id }); expect(colpi(io)[0]).toMatchObject({ da: n.id });
+  const byte = creaCodificatore()(v); expect(colpi(creaDecodificatore()(byte))[0]).toMatchObject({ da: 0, a: vittima.id });   // anche in rete
+  vittima.vita = 1; C.infliggi(n, vittima, { coeff: 5, tipo: 'normale' }); expect(vittima.morto).toBe(true); [v, s, a, io] = leggi(); for (const l of [v, s]) expect(caduti(l)).toEqual([{ t: 'caduto', chi: vittima.id }]); for (const l of [a, io]) expect(caduti(l)).toEqual([{ t: 'caduto', chi: vittima.id, da: n.id }]);
+  b.sim.comando(vittima.id, { t: 'rialzati', dove: 'villaggio' }); b.passi(4); Object.assign(vittima, { x: n.x, z: n.z + 2 }); vittima.g!.invulnerabileFinoA = 0; b.passi(0.3); leggi(); C.infliggi(n, vittima, { coeff: 0.5, tipo: 'normale' }); expect(colpi(leggi()[0]!)[0]).toMatchObject({ da: n.id });   // finito il Velo si sa chi è
+});
+it('nessuna abilità di un giocatore disegna un pericolo a terra: il Velo non si tradisce da lì', () => {
+  for (const c of DATI.classi.classi) for (const d of c.dottrine) for (const q of d.abilita) { const b = banco(), e = eroe(b, { classe: c.id as never, via: d.id, livello: 30, abilita: 10, x: 0, z: 0 }), f = eroe(b, { regno: 'umbrar', livello: 30, x: 0, z: 3, nome: 'Altro' }); e.g!.stato.mana = e.g!.stato.manaMax; b.sim.comando(e.id, { t: 'abilita', n: 1, id: q.id, dir: 0, bersaglio: f.id, punto: { x: 0, z: 3 } }); b.passi(2); expect(b.sim.ritira(f.id).filter((x) => x.t === 'pericolo'), q.id).toEqual([]); }
 });
 
 it('dado aperto: chi rientra lo riceve di nuovo se non ha ancora risposto, una volta sola', () => {

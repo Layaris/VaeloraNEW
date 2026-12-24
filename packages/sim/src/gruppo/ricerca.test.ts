@@ -19,6 +19,11 @@ describe('annunci', () => {
     expect(cerca(b, c, 'chiedi', { chi: a.id })).toBe('cerca.gia_chiesto'); expect(G(b).stesso(a, c)).toBe(false); expect(cerca(b, a, 'accogli', { chi: basso.id })).toBe('gruppo.invito_scaduto'); cerca(b, a, 'accogli', { chi: c.id }); expect(G(b).stesso(a, c)).toBe(true); expect(G(b).stato(c)!.capo).toBe(a.id);
     expect(vista(b, basso).annunci[0]!.membri).toBe(2); cerca(b, a, 'ritira'); expect(vista(b, basso).annunci).toEqual([]);
   });
+  it('chi ha bloccato l\'altro non lo vede, da nessuna delle due parti', () => {
+    const b = banco(), a = b.giocatore(0, 0, 12, 'Aria'), c = b.giocatore(30, 0, 14, 'Boro'), capi = (e: Entita) => vista(b, e).annunci.map((x) => x.nome); for (const e of [a, c]) cerca(b, e, 'annuncia', { attivita: 'covi' });
+    expect(capi(a)).toEqual(['Aria', 'Boro']); expect(capi(c)).toEqual(['Boro', 'Aria']); b.sim.ignora(a.id, ['boro']); expect(capi(a)).toEqual(['Aria']); expect(capi(c)).toEqual(['Boro']);
+    b.sim.ignora(a.id, []); expect(capi(a)).toEqual(['Aria', 'Boro']); b.sim.comando(c.id, { t: 'richieste', cosa: 'gruppo', da: 'nessuno' }); expect(capi(c)).toEqual(['Boro', 'Aria']);   // chi non vuole inviti vede lo stesso gli annunci degli altri
+  });
   it('gruppo aperto: si entra con un tocco; quando è pieno, o il capo esce, l\'annuncio sparisce', () => {
     const b = banco(), l = Array.from({ length: 9 }, (_, i) => b.giocatore(i * 10, 0, 10, 'P' + i)); cerca(b, l[0]!, 'annuncia', { attivita: 'caccia', aperto: true });
     for (const e of l.slice(1, 8)) cerca(b, e, 'chiedi', { chi: l[0]!.id }); expect(G(b).membri(l[0]!).length).toBe(8); expect(vista(b, l[8]!).annunci).toEqual([]); expect(cerca(b, l[8]!, 'chiedi', { chi: l[0]!.id })).toBe('cerca.finito');

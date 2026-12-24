@@ -29,7 +29,7 @@ export function creaServizio(rete: string) {
   return {
     get gettone() { return gettone; }, dimentica: () => tieni(null),
     ospite: async () => entrato(await chiama<{ gettone: string }>('ospite', { dispositivo })),
-    codice: (email: string) => chiama<{ /** solo in locale: l'e-mail non parte davvero */ prova?: string }>('codice', { email }),
+    /** il codice vale solo per lo scopo per cui si chiede */ codice: (email: string, scopo: 'entrare' | 'cancellare' = 'entrare') => chiama<{ /** solo in locale: l'e-mail non parte davvero */ prova?: string }>('codice', { email, scopo }, scopo === 'cancellare'),
     /** se si è già dentro come ospite, l'indirizzo si dà a quel conto */ entra: async (email: string, codice: string, collega: boolean) => entrato(await chiama<{ gettone: string; nuovo: boolean }>('entra', { email, codice, dispositivo }, collega)),
     recupero: async (codice: string) => entrato(await chiama<{ gettone: string; recupero: string }>('recupero', { codice, dispositivo })),
     conto: async (): Promise<Esito<{ conto: VistaConto }>> => { const r = await chiama<VistaConto>('conto', {}, true); if (r.ok) return { ok: true, conto: r }; if (r.motivo === 'gettone') tieni(null); return r; },

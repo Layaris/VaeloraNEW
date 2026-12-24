@@ -188,19 +188,21 @@ const CANCELLA = DATI.regole.cancellazione, G = CANCELLA.giorni * GIORNO;
 const accesa = (f: () => Promise<void>) => async () => { CANCELLA.approvato = true; try { await f(); } finally { CANCELLA.approvato = false; } };
 /** un conto con l'e-mail e due personaggi, nessuno dei due in gioco */
 async function conDue(r = regno(), email = 'due@posta.it') {
-  const z = r.zona(), codice = async (a = email) => { tra(61_000); return (await r.chiama('codice', { email: a })).prova as string }, g = (await r.chiama('entra', { email, codice: await codice(), dispositivo: r.d() })).gettone as string;
+  const z = r.zona(), g = (await r.chiama('entra', { email, codice: (await r.chiama('codice', { email })).prova, dispositivo: r.d() })).gettone as string;
+  /** il codice per cancellare, o per entrare se lo si chiede */ const codice = async (a = email, scopo = 'cancellare', chi = g) => { tra(61_000); return (await r.chiama('codice', { email: a, scopo }, chi)).prova as string };
   for (const n of ['Aria', 'Bice']) { const l = await dentro(z, n, g); dai(n, 'di-' + n); eroe(n).g!.stato.aurei = 500; l.cade(CHIUSURA.esco); await respira(200); }
   return { r, z, g, email, codice, cancella: (nome: string, c: string, a = email, chi = g) => r.chiama('cancella', { nome, email: a, codice: c }, chi), nomi: async () => (await r.chiama('conto', {}, g)).personaggi.map((p: any) => p.nome + (p.cancellato ? '!' : '')).sort().join() as string };
 }
 test('cancellare: spenta finché i giorni non sono approvati, il server risponde come se non ci fosse', async () => {
-  expect(CANCELLA.approvato).toBe(false); const d = await conDue(); expect(await d.cancella('Aria', await d.codice())).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect((await d.r.chiama('tieni', { nome: 'Aria' }, d.g)).stato).toBe(404);
+  expect(CANCELLA.approvato).toBe(false); const d = await conDue(); expect(await d.r.chiama('codice', { email: d.email, scopo: 'cancellare' }, d.g)).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect(await d.cancella('Aria', await d.codice(d.email, 'entrare'))).toMatchObject({ stato: 404, motivo: 'niente_qui' }); expect((await d.r.chiama('tieni', { nome: 'Aria' }, d.g)).stato).toBe(404);
   const v = await d.r.chiama('conto', {}, d.g); expect(v.cancellazione).toBeUndefined(); expect(await d.nomi()).toBe('Aria,Bice'); expect(await d.r.conto(d.g).cancella('x', 'Aria')).toMatchObject({ ok: false });
 });
 test('cancellare: serve il codice arrivato all’e-mail di quel conto, vale una volta, e nessuno può farlo a un altro', accesa(async () => {
   const d = await conDue(), c = await d.codice(), falso = c === '000000' ? '000001' : '000000';
   expect((await d.cancella('Aria', falso)).motivo).toBe('codice_sbagliato'); expect((await d.r.chiama('cancella', { nome: 'Aria', email: d.email, codice: c })).stato).toBe(401); expect(await d.nomi()).toBe('Aria,Bice');
-  const suo = await d.codice('ladro@posta.it'); expect((await d.cancella('Aria', suo, 'ladro@posta.it')).motivo).toBe('email_diversa');                       // il gettone rubato non basta: serve la posta del padrone
-  const dopo = await d.codice('ladro@posta.it'); expect((await d.r.chiama('entra', { email: 'ladro@posta.it', codice: dopo, dispositivo: d.r.d('ladro') })).nuovo).toBe(true);   // e quell'indirizzo non è rimasto legato a niente
+  tra(61_000); expect(await d.r.chiama('codice', { email: 'ladro@posta.it', scopo: 'cancellare' }, d.g)).toMatchObject({ motivo: 'email_diversa' });                       // a un estraneo quella lettera non parte nemmeno
+  const suo = await d.codice('ladro@posta.it', 'entrare'); expect((await d.cancella('Aria', suo, 'ladro@posta.it')).motivo).toBe('codice_scaduto');                       // il gettone rubato non basta: serve la posta del padrone
+  const dopo = await d.codice('ladro@posta.it', 'entrare'); expect((await d.r.chiama('entra', { email: 'ladro@posta.it', codice: dopo, dispositivo: d.r.d('ladro') })).nuovo).toBe(true);   // e quell'indirizzo non è rimasto legato a niente
   expect((await d.cancella('Nessuno', await d.codice())).motivo).toBe('richiesta'); const b = await d.codice(), f = await d.cancella('aria', b); expect(f).toMatchObject({ stato: 200, ok: true }); expect(f.scade - Date.now()).toBe(G);
   expect((await d.cancella('Bice', b)).motivo).toBe('codice_scaduto'); expect(await d.nomi()).toBe('Aria!,Bice'); expect((await d.r.chiama('conto', {}, d.g)).cancellazione).toBe(CANCELLA.giorni);
 }));
@@ -216,5 +218,23 @@ test('cancellare: non mentre gioca, non con la bancarella ancora piena; un ospit
   const d = await conDue(), l = await dentro(d.z, 'Aria', d.g); expect((await d.cancella('Aria', await d.codice())).motivo).toBe('in_gioco'); l.cade(CHIUSURA.esco); await respira(200);
   const q = d.r.conto(d.g) as unknown as { sql(t: string, ...v: string[]): { scheda: string }[] }, s = JSON.parse(q.sql("SELECT scheda FROM personaggio WHERE chiave = 'ninja/aria'")[0]!.scheda), metti = (x: object) => q.sql("UPDATE personaggio SET scheda = ? WHERE chiave = 'ninja/aria'", JSON.stringify({ ...s, ...x }));
   metti({ banco: { zona: V1, id: 'b' } }); expect((await d.cancella('Aria', await d.codice())).motivo).toBe('bancarella'); metti({ compere: [{ id: 'c' }] }); expect((await d.cancella('Aria', await d.codice())).motivo).toBe('bancarella'); metti({}); expect((await d.cancella('Aria', await d.codice())).ok).toBe(true);
-  const g = await d.r.ospite(), o = await dentro(d.z, 'Cora', g); o.cade(CHIUSURA.esco); await respira(200); expect((await d.cancella('Cora', await d.codice('cora@posta.it'), 'cora@posta.it', g)).motivo).toBe('email_diversa'); expect((await d.r.chiama('conto', {}, g)).personaggi).toHaveLength(1);
+  const g = await d.r.ospite(), o = await dentro(d.z, 'Cora', g); o.cade(CHIUSURA.esco); await respira(200); expect((await d.r.chiama('codice', { email: 'cora@posta.it', scopo: 'cancellare' }, g)).motivo).toBe('email_diversa'); expect((await d.r.chiama('conto', {}, g)).personaggi).toHaveLength(1);
+}));
+test('cancellare: se il personaggio gioca o ha la bancarella lo si dice prima di consumare il codice, che resta buono', accesa(async () => {
+  const d = await conDue(), l = await dentro(d.z, 'Aria', d.g), c = await d.codice(); expect((await d.cancella('Aria', c)).motivo).toBe('in_gioco'); expect((await d.cancella('Nessuno', c)).motivo).toBe('richiesta'); l.cade(CHIUSURA.esco); await respira(200);
+  const q = d.r.conto(d.g) as unknown as { sql(t: string, ...v: string[]): { scheda: string }[] }, s = q.sql("SELECT scheda FROM personaggio WHERE chiave = 'ninja/aria'")[0]!.scheda, metti = (x: string) => q.sql("UPDATE personaggio SET scheda = ? WHERE chiave = 'ninja/aria'", x);
+  metti(JSON.stringify({ ...JSON.parse(s), banco: { zona: V1, id: 'b' } })); expect((await d.cancella('Aria', c)).motivo).toBe('bancarella'); metti(s); expect((await d.cancella('Aria', c)).ok).toBe(true); expect(await d.nomi()).toBe('Aria!,Bice');
+}));
+test('il codice vale solo per lo scopo per cui è stato chiesto, e anche gli sbagli si contano a parte', accesa(async () => {
+  const d = await conDue(), entra = (codice: string) => d.r.chiama('entra', { email: d.email, codice, dispositivo: d.r.d() }), falso = (c: string) => (c === '000000' ? '000001' : '000000');
+  const e = await d.codice(d.email, 'entrare'); expect((await d.cancella('Aria', e)).motivo).toBe('codice_scaduto'); expect(await d.nomi()).toBe('Aria,Bice');                      // quello per entrare non cancella
+  const c = await d.codice(); expect((await entra(c)).gettone).toBeUndefined(); for (let i = 0; i < 4; i++) await d.cancella('Aria', falso(c)); expect((await d.cancella('Aria', falso(c))).motivo).toBe('troppi_tentativi'); expect((await d.cancella('Aria', c)).motivo).toBe('troppi_tentativi');
+  const e2 = await d.codice(d.email, 'entrare'); expect((await entra(falso(e2))).rimasti).toBe(4); expect((await d.cancella('Aria', c)).motivo).toBe('troppi_tentativi'); expect((await entra(e2)).gettone).toBeTruthy();                               // gli sbagli di là non contano di qua, e un codice nuovo per entrare non riapre l'altro
+  expect((await d.r.chiama('codice', { email: d.email, scopo: 'altro' })).motivo).toBe('richiesta');
+}));
+test('la lettera dice a che cosa serve il codice, in italiano e in inglese; quella per cancellare parte solo da chi è dentro al conto', accesa(async () => {
+  const scritte: string[] = [], spia = vi.spyOn(console, 'log').mockImplementation((...x) => { scritte.push(x.join(' ')); }); try {
+    const d = await conDue(); expect(scritte.at(-1)).toMatch(/entrare.*sign in/i); await d.codice(); expect(scritte.at(-1)).toMatch(/cancellare un personaggio.*delete a character/i); expect(scritte.at(-1)).toMatch(/\d{6}/);
+    tra(61_000); const n = scritte.length; expect((await d.r.chiama('codice', { email: d.email, scopo: 'cancellare' })).stato).toBe(401); expect(scritte).toHaveLength(n);
+  } finally { spia.mockRestore(); }
 }));

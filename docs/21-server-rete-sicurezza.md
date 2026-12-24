@@ -167,7 +167,7 @@ Tabelle principali. Nomi in italiano, chiavi `uuid`, date con fuso, `versione` n
 **Accesso**: codice via e-mail (6 cifre, 10 minuti, 5 tentativi), passkey, Google, Apple. Nessuna password da ricordare o da rubare. Avviso per ogni dispositivo nuovo, elenco dei dispositivi con pulsante "Scollega". Libreria consigliata per le passkey: `@simplewebauthn/server` 14.2.1.
 
 **Che cosa c'è oggi, solo in locale** (`apps/server/src/accesso.ts`, `conto.ts`, `indice.ts`, `registro.ts`, `moderazione.ts`):
-- e-mail con codice (6 cifre, 10 minuti, 5 tentativi; l'e-mail è finta e il codice compare nella pagina), ospite per 30 giorni che poi si collega a un'e-mail, codice di recupero che vale una volta sola e scollega tutto il resto;
+- e-mail con codice (6 cifre, 10 minuti, 5 tentativi; vale solo per la cosa per cui è stato chiesto, e la lettera dice quale; l'e-mail è finta e il codice compare nella pagina), ospite per 30 giorni che poi si collega a un'e-mail, codice di recupero che vale una volta sola e scollega tutto il resto;
 - il gettone dura 30 giorni dall'ultimo uso; il server ne tiene solo l'impronta; elenco dei dispositivi, "Scollega" (chi gioca esce subito), avviso per i nuovi;
 - limiti per indirizzo su ospiti, codici, tentativi e recuperi; nomi unici senza distinzione tra maiuscole e minuscole;
 - registro di ogni movimento di Aurei e oggetti con il motivo, sole aggiunte, e controllo che i conti tornino; scambio, duello con scommessa e oggetto gettato a terra si scrivono insieme per tutti e due, prima di andare nei conti;

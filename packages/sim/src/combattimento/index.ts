@@ -124,7 +124,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (c.spinta) spingi(da, a, c.spinta);
     dillo(da, a, c, d, critico, c.tipo, intero);
     if (!dot && a.azioneFinoA <= m.ora && (a.azione === 'fermo' || a.tipo === 'mostro') && a.vita > 0) { a.azione = 'colpito'; a.azioneFinoA = m.ora + 0.25; }
-    m.annuncia('danno', { da, a, danno: d });
+    m.annuncia('danno', { da, a, danno: d, riflesso: c.mossa === 'riflesso' });
     if (bd && !dot) {
       let fame: Effetto | undefined; if (conti(da).mira) for (const f of conti(da).speciali) if (f.dati?.fame && da.vita < da.vitaMax * f.dati.fame) { fame = f; break; }
       const furto = Math.min(FURTO_MASSIMO, bd.furtoVita + (fame?.stat?.furtoVita ?? 0)); if (furto > 0) curaZitta(da, d * furto);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Evento, RigaFoto, SchedaEntita } from '@vaelora/protocol';
 import { creaCaso } from '@vaelora/shared';
+import { fantoccio } from '../combattimento/banco.ts';
 import { banco } from '../mondo/banco.ts';
 import { MASSIME_VISTE } from './index.ts';
 
@@ -31,6 +32,10 @@ describe('vista', () => {
     const altri = [...b.m.giocatori.values()].filter((e) => e !== io && e !== lontano).map((e) => ({ id: e.id, d: Math.hypot(e.x, e.z) })).sort((p, q) => p.d - q.d);
     for (const e of altri.slice(0, MASSIME_VISTE - 20)) expect(o.viste.has(e.id)).toBe(true);
     const prima = o.apparse; for (let k = 0; k < 40; k++) { io.x = k % 2 ? 0.2 : -0.2; b.sim.passo(); o.leggi(b.sim.ritira(io.id)); } expect(o.apparse).toBe(prima); expect(o.viste.size).toBe(MASSIME_VISTE);
+  });
+  it('chi è vivo non arriva mai con la vita a zero, nemmeno un mostro enorme con un punto di vita', () => {
+    const b = banco(), io = b.giocatore(0, 0), g = fantoccio(b as never, 6, 0, { vita: 90_000 }), vita = () => { g.azione = 'fermo'; for (let k = 0; k < 3; k++) b.sim.passo(); return b.sim.ritira(io.id).flatMap((e) => (e.t === 'foto' ? e.righe.filter((r) => r.id === g.id).map((r) => r.vita) : [])).at(-1); };
+    vita(); g.vita = 45_000; expect(vita()).toBe(0.5); g.vita = 1; expect(vita()).toBe(0.001); g.vita = 0; g.morto = true; expect(vita()).toBe(0);
   });
   it('le persone del villaggio si vedono e nessuno può colpirle', () => {
     const b = banco({ png: [{ id: 'fabbro', x: 2, z: 0, dir: 1 }] }), io = b.giocatore(0, 0), o = occhio(); b.sim.passo(); b.sim.passo(); o.leggi(b.sim.ritira(io.id));

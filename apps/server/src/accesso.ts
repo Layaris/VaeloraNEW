@@ -4,7 +4,7 @@ import { DATI } from '@vaelora/shared';
 import { DOVE, type Ambiente } from './ambiente.ts';
 import type { Conto, Dispositivo } from './conto.ts';
 import { impronta, improntaCon, leggiGettone, nuovoConto, nuovoRecupero, pulisciRecupero } from './impronte.ts';
-import type { Freno, Posta } from './indice.ts';
+import type { Freno, Posta, Scopo } from './indice.ts';
 
 /** Quante richieste da un indirizzo di rete: [massimo, finestra in millisecondi]. Oltre si risponde "troppe_prove" senza guardare altro. */
 export const FRENI = { ospite: [10, 3_600_000], codice: [10, 3_600_000], entra: [30, 600_000], recupero: [10, 3_600_000], conto: [240, 600_000] } as const;
@@ -26,8 +26,10 @@ const testo = (v: unknown, max: number, forma: RegExp) => { if (typeof v !== 'st
 const dispositivo = (v: unknown): Dispositivo => { const d = (v ?? {}) as Record<string, unknown>; return { id: testo(d.id, 64, /^[\w-]{16,64}$/), nome: testo(d.nome, 60, /^[\p{L}\p{N} .,()'/-]{1,60}$/u) }; };
 
 /** Le e-mail vere hanno bisogno di un servizio che oggi non c'è: in locale il codice si scrive nel registro del server e torna nella risposta, così la schermata lo può mostrare come "invio di prova". */
-type Lettera = { a: string; tipo: 'codice'; codice: string } | { a: string; tipo: 'dispositivo'; nome: string };
-async function spedisci(env: Ambiente, l: Lettera): Promise<void> { if (env.PROVA !== '1') throw new Rifiuto('email_spente', 503); console.log('[posta di prova]', maschera(l.a), l.tipo, l.tipo === 'codice' ? l.codice : l.nome); }
+/** La lettera dice sempre a che cosa serve il codice: chi non l'ha chiesto se ne accorge. Il server non sa in che lingua gioca: tutte e due. */
+const SERVE: Record<Scopo, string> = { entrare: 'per entrare in Vaelora / to sign in to Vaelora', cancellare: 'per cancellare un personaggio / to delete a character' };
+type Lettera = { a: string; tipo: 'codice'; codice: string; scopo: Scopo } | { a: string; tipo: 'dispositivo'; nome: string };
+async function spedisci(env: Ambiente, l: Lettera): Promise<void> { if (env.PROVA !== '1') throw new Rifiuto('email_spente', 503); console.log('[posta di prova]', maschera(l.a), l.tipo, l.tipo === 'codice' ? `${l.codice} ${SERVE[l.scopo]}` : l.nome); }
 
 export function origineAmmessa(r: Request, env: Ambiente): string | null {
   const o = r.headers.get('Origin'); if (!o) return null; if ((env.ORIGINI ?? '').split(',').includes(o)) return o;
@@ -60,8 +62,9 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
     switch (che) {
       case 'ospite': { const d = dispositivo(c.dispositivo); await frena('ospite'); return rispondi(r, env, await apri(nuovoConto(), d, null)); }
       case 'codice': {                                                                                  // la risposta è la stessa per un indirizzo nuovo e per uno conosciuto: non si scopre chi gioca
-        const email = pulisciEmail(c.email); await frena('codice'); const p = await (await posta(email)).chiedi(); if ('tra' in p) throw new Rifiuto('aspetta', 429, { tra: Math.ceil(p.tra / 1000) });
-        await spedisci(env, { a: email, tipo: 'codice', codice: p.codice }); return rispondi(r, env, { ok: true, ...(env.PROVA === '1' && { prova: p.codice }) });
+        const scopo = (c.scopo ?? 'entrare') as Scopo; if (!Object.hasOwn(SERVE, scopo)) throw new Rifiuto('richiesta'); if (scopo === 'cancellare' && !DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404);
+        const email = pulisciEmail(c.email); await frena('codice'); const p = await (await posta(email)).chiedi(scopo, scopo === 'cancellare' ? (await mio()).id : undefined); if ('diversa' in p) throw new Rifiuto('email_diversa'); if ('tra' in p) throw new Rifiuto('aspetta', 429, { tra: Math.ceil(p.tra / 1000) });
+        await spedisci(env, { a: email, tipo: 'codice', codice: p.codice, scopo }); return rispondi(r, env, { ok: true, ...(env.PROVA === '1' && { prova: p.codice }) });
       }
       case 'entra': {                                                                                   // con il gettone di un conto di prova, l'indirizzo si dà a quel conto (docs/01.1)
         const email = pulisciEmail(c.email), codice = testo(c.codice, 6, /^\d{6}$/), d = dispositivo(c.dispositivo); await frena('entra');
@@ -76,7 +79,8 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
       case 'nuovo-recupero': { await frena('conto'); const m = await mio(); return rispondi(r, env, { recupero: await recupero(m.id, m.segno) }); }
       case 'cancella': {                                                                                // un personaggio, dopo aver chiesto un codice all'indirizzo del conto (docs/01.1). Spenta = come se non ci fosse
         if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u), email = pulisciEmail(c.email), codice = testo(c.codice, 6, /^\d{6}$/); await frena('entra'); const m = await mio();
-        const v = await (await posta(email)).conferma(codice, m.id); if (!v.ok) throw new Rifiuto(v.motivo, 400, v.rimasti === undefined ? {} : { rimasti: v.rimasti }); const f = await m.conto.cancella(m.segno, nome); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
+        const ferma = await m.conto.ostacolo(m.segno, nome); if (ferma) throw new Rifiuto(ferma);   // prima di consumare il codice
+        const v = await (await posta(email)).conferma('cancellare', codice, m.id); if (!v.ok) throw new Rifiuto(v.motivo, 400, v.rimasti === undefined ? {} : { rimasti: v.rimasti }); const f = await m.conto.cancella(m.segno, nome); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
       }
       case 'tieni': { if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u); await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.tieni(m.segno, nome) }); }
       case 'letti': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.letti(m.segno) }); }

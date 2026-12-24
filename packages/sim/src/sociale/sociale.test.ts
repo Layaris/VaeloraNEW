@@ -59,6 +59,10 @@ test('guardare l\'equipaggiamento: i pezzi indossati, mai la borsa; si può speg
   di(c, { t: 'richieste', cosa: 'osserva', da: 'nessuno' }); expect(di(a, { t: 'osserva', chi: c.id })!.motivo).toBe('sociale.non_si_fa_guardare'); expect(di(c, { t: 'richieste', cosa: 'osserva', da: 'amici' })!.motivo).toBe('non_valida');
   di(c, { t: 'richieste', cosa: 'osserva', da: 'tutti' }); c.x = 200; expect(di(a, { t: 'osserva', chi: c.id })!.motivo).toBe('sociale.non_si_vede'); expect(di(a, { t: 'osserva', chi: 9999 })!.motivo).toBe('sociale.non_si_vede');
 });
+test('guardare l\'equipaggiamento: chi è sotto il Velo non si vede, tranne per i suoi', () => {
+  const { b, a, c, d, di, per } = piazza(); d.regno = d.g!.stato.regno = 'umbrar'; const guarda = (e: Entita) => { const r = di(e, { t: 'osserva', chi: c.id }); return r?.motivo ?? (per(e).some((x) => x.t === 'osservato') ? 'visto' : 'niente'); };
+  expect(guarda(d)).toBe('visto'); b.m.s.combattimento.effetto(c, { id: 'velo', durata: 3, da: c }); expect(guarda(d)).toBe('sociale.non_si_vede'); expect(guarda(a)).toBe('visto'); di(c, { t: 'richieste', cosa: 'osserva', da: 'nessuno' }); expect(guarda(d)).toBe('sociale.non_si_vede'); di(c, { t: 'richieste', cosa: 'osserva', da: 'tutti' }); b.avanza(4); expect(guarda(d)).toBe('visto');
+});
 test('l\'elenco ha un tetto tecnico', () => {
   const { a, c, di } = piazza(); a.g!.stato.amici = Array.from({ length: AMICI_MASSIMI }, (_, i) => ({ nome: 'Amico' + i })); expect(di(a, { t: 'amico', azione: 'chiedi', chi: c.id })!.motivo).toBe('sociale.troppi_amici'); expect(di(c, { t: 'amico', azione: 'chiedi', chi: a.id })!.motivo).toBe('sociale.troppi_amici_altro');
 });

@@ -5,10 +5,10 @@ import { PASSO } from '@vaelora/protocol';
 import type { Entita, Mondo, Sistema } from '../nucleo.ts';
 
 const F = DATI.regole.fama, PVP = DATI.regole.pvp;
-interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** giocatori colpiti da poco: id → passo (un numero intero: a ogni colpo se ne scrive uno, e l'ora creava ogni volta un oggetto) */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]>; /** chi mi ha attaccato: id → passo. Si scrive solo se la Vendetta è accesa */ offese: Map<number, number> }
+interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** giocatori colpiti da poco: id → passo (un numero intero: a ogni colpo se ne scrive uno, e l'ora creava ogni volta un oggetto) */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]>; /** chi mi ha attaccato: id → passo. Si scrive solo se la Vendetta è accesa */ offese: Map<number, number>; /** passo dell'ultimo colpo preso da uno del mio regno: quasi sempre mai, e così nella folla dei compagni non si cerca niente */ daiMiei: number }
 
 export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entita): boolean; aggiungi(e: Entita, quanta: number): void } {
-  const lavoro = (e: Entita): Lavoro => (e.g!.combattimento.fama ??= { resto: 0, colpiti: new Map(), battuti: new Map(), offese: new Map() });
+  const lavoro = (e: Entita): Lavoro => (e.g!.combattimento.fama ??= { resto: 0, colpiti: new Map(), battuti: new Map(), offese: new Map(), daiMiei: -1e9 });
   /** la modalità libera vale solo dal suo livello e, se la regola lo chiede, solo nelle mappe di nessuno */
   const liberaQui = (e: Entita) => e.livello >= PVP.libera.livelloMinimo && (!PVP.libera.soloNeutrali || m.mappa.neutrale === true);
 
@@ -22,7 +22,8 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
   /** Vendetta (docs/11.10): come Regno, più chi mi ha attaccato da poco. Un duello è un accordo, non un attacco */ const V = PVP.vendetta;
   const vendica = (a: Entita, b: Entita) => { if (!V.approvato || !a.g!.stato.vendetta) return false; const q = lavoro(a).offese.get(b.id); return q !== undefined && (m.passo - q) * PASSO <= V.minuti * 60; };
 
-  m.quando('danno', ({ da, a }) => { if (!da.g || !a.g || da === a) return; lavoro(da).colpiti.set(a.id, m.passo); if (V.approvato && !m.s.combattimento.inDuello(a)) lavoro(a).offese.set(da.id, m.passo); });
+  // il riflesso non lo si decide: chi lo subisce non è stato attaccato, e chi ce l'ha non sta rispondendo. I colpi di un duello finiscono con il duello
+  m.quando('danno', ({ da, a, riflesso }) => { if (!da.g || !a.g || da === a || riflesso || m.s.combattimento.inDuello(a)) return; lavoro(da).colpiti.set(a.id, m.passo); if (a.regno === da.regno) lavoro(a).daiMiei = m.passo; if (V.approvato) lavoro(a).offese.set(da.id, m.passo); });
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g || !da?.g || chi === da) return; const l = lavoro(da), v = (l.battuti.get(chi.nome) ?? []).filter((t) => m.ora - t < 3600);
     const difeso = siDifende(da, chi), era = cattivo(chi); if (!v.length) perde(chi, da, era);   // battuto di nuovo dallo stesso entro un'ora: non cade niente
@@ -51,10 +52,9 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
 
   return {
     possoColpire(a, b) {
-      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo || m.s.gruppo?.stesso(a, b)) return false; if (cattivo(b) || (cattivo(a) && siDifende(a, b))) return true;   // chi è cattivo può sempre rispondere a chi lo colpisce
-     
-      const modo = a.g!.stato.modo ?? 'regno'; if (modo === 'pace') return false;
-      return a.regno !== b.regno || (modo === 'libera' && liberaQui(a)) || (modo === 'regno' && vendica(a, b));
+      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo || m.s.gruppo?.stesso(a, b)) return false; if (cattivo(b)) return true;
+      const modo = a.g!.stato.modo ?? 'regno'; if (modo !== 'pace' && (a.regno !== b.regno || (modo === 'libera' && liberaQui(a)) || (modo === 'regno' && vendica(a, b)))) return true;
+      return (a.regno !== b.regno || (m.passo - lavoro(a).daiMiei) * PASSO <= F.siDifende) && siDifende(a, b);   // chi viene colpito può sempre rispondere, in qualunque modalità, ma solo a chi l'ha colpito (docs/11.10)
     },
     aggiungi,
     comando(e, c) {

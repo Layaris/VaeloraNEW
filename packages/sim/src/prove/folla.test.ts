@@ -17,7 +17,7 @@ describe('folla', () => {
     const guarda = (s: (typeof scelti)[number], e: Evento) => {
       if (e.t === 'appare') s.vede.set(e.e.id, e.e); else if (e.t === 'sparisce') s.vede.delete(e.id);
       else if (e.t === 'foto') { for (const r of e.righe) if (!s.vede.has(r.id)) sbagli.push(`riga di ${r.id}, mai apparso`); }
-      else if (e.t === 'colpo' && (e.a === s.id || e.da === s.id)) { if (e.a === s.id) s.presi++; if (e.da === s.id) s.dati++; for (const id of [e.a, e.da]) if (!s.vede.has(id) && !velati.has(id)) sbagli.push(`colpo tra ${e.da} e ${e.a}: uno non si vede`); }
+      else if (e.t === 'colpo' && (e.a === s.id || e.da === s.id)) { if (e.a === s.id) s.presi++; if (e.da === s.id) s.dati++; for (const id of [e.a, e.da]) if (id === 0 ? !velati.size /* autore taciuto: solo se è sotto il Velo */ : !s.vede.has(id) && !velati.has(id)) sbagli.push(`colpo tra ${e.da} e ${e.a}: uno non si vede`); }
       massimo = Math.max(massimo, s.vede.size);
     };
     for (let k = 0; k < 50; k++) f.giro(undefined, (id, b) => { const s = scelti.find((x) => x.id === id); if (s) for (const e of s.leggi(b)) guarda(s, e); }), velati.clear();
