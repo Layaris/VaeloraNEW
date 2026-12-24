@@ -4,7 +4,7 @@ import { DATI, listino, voceCatalogo } from '@vaelora/shared';
 import { bottone, classe, copia, el, num, perc, scrivi, t, tr, LINGUA, cambiaLingua } from '../dom.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
-import { nomeTasto, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
+import { nomeTasto, NOMI, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import { borsa } from './borsa.ts';
@@ -73,10 +73,11 @@ export const impostazioni: Costruttore = (cx) => {
   function disegna() {
     const i = cx.imp, capo = (k: string) => el('div', 'capo', el('span', '', t(k)));
     const corsa = (k: string, v: number, min: number, max: number, f: (v: number) => void) => { const c = el('input'), b = el('b', '', perc(v)), dip = () => c.style.setProperty('--p', `${((+c.value - min) / (max - min)) * 100}%`); Object.assign(c, { type: 'range', min: String(min), max: String(max), step: '0.05', value: String(v) }); dip(); c.addEventListener('input', () => { dip(); b.textContent = perc(+c.value); f(+c.value); }); c.addEventListener('change', () => cx.applica()); return el('label', 'corsa', el('span', '', t(k)), c, b); };
-    const spunta = (k: 'nomi' | 'mioNome' | 'danni' | 'mancino' | 'vibra') => { const b = el('button', 'spunta' + (i[k] ? ' si' : ''), el('i'), el('span', '', t('imp.' + k))); b.addEventListener('click', () => { i[k] = !i[k]; classe(b, 'si', i[k]); cx.applica(); }); return b; };
+    const spunta = (k: 'mioNome' | 'danni' | 'mancino' | 'vibra') => { const b = el('button', 'spunta' + (i[k] ? ' si' : ''), el('i'), el('span', '', t('imp.' + k))); b.addEventListener('click', () => { i[k] = !i[k]; classe(b, 'si', i[k]); cx.applica(); }); return b; };
     const lingue = el('div', 'scelta', ...(['it', 'en'] as const).map((k) => bottone(k === 'it' ? 'Italiano' : 'English', () => { if (k !== LINGUA) cambiaLingua(k); }, LINGUA === k ? 'si' : '')));
     const colori = el('div', 'scelta', ...(['no', 'rossoverde', 'blugiallo'] as const).map((k) => bottone(t('imp.colori_' + k), () => { i.daltonici = k; cx.applica(); disegna(); }, i.daltonici === k ? 'si' : '')));
-    nodo.replaceChildren(el('div', 'col', ...(cx.rete ? [capo('accesso.conto'), el('div', 'scelta', bottone(t('accesso.conto'), () => cx.apri('conto')), bottone(t('canali.titolo'), () => cx.apri('canali')))] : []), capo('imp.audio'), ...(['generale', 'musica', 'effetti', 'ambiente'] as const).map((k) => corsa('imp.' + k, i.volumi[k], 0, 1, (v) => { i.volumi[k] = v; cx.applica(); })), capo('imp.lingua'), lingue, ...soglie(cx, corsa), capo('imp.interfaccia'), corsa('imp.scala', i.scala, 0.8, 1.3, (v) => { i.scala = v; }), spunta('nomi'), spunta('mioNome'), spunta('danni'), cx.tocco && spunta('mancino'), cx.tocco && spunta('vibra'), capo('imp.colori'), colori, capo('richieste.titolo'), altri.nodo));
+    const nomi = el('div', 'scelta nomi', ...NOMI.map((k) => bottone(t('imp.nomi_' + k), () => { i.nomi = k; cx.applica(); disegna(); }, i.nomi === k ? 'si' : '')));
+    nodo.replaceChildren(el('div', 'col', ...(cx.rete ? [capo('accesso.conto'), el('div', 'scelta', bottone(t('accesso.conto'), () => cx.apri('conto')), bottone(t('canali.titolo'), () => cx.apri('canali')))] : []), capo('imp.audio'), ...(['generale', 'musica', 'effetti', 'ambiente'] as const).map((k) => corsa('imp.' + k, i.volumi[k], 0, 1, (v) => { i.volumi[k] = v; cx.applica(); })), capo('imp.lingua'), lingue, ...soglie(cx, corsa), capo('imp.interfaccia'), corsa('imp.scala', i.scala, 0.8, 1.3, (v) => { i.scala = v; }), el('p', 'voce-nomi', t('imp.nomi')), nomi, cx.tocco ? null : el('p', 'spiega', t('imp.nomi_tasto', { tasto: nomeTasto(i.tasti.nomi) })), spunta('mioNome'), spunta('danni'), cx.tocco && spunta('mancino'), cx.tocco && spunta('vibra'), capo('imp.colori'), colori, capo('richieste.titolo'), altri.nodo));
     if (cx.tocco) return; const l = el('div', 'tasti'); for (const k of Object.keys(TASTI_BASE) as AzioneTasto[]) l.append(el('div', 'riga', el('span', '', t('tasto.' + k)), bottone(aspetta === k ? '…' : nomeTasto(i.tasti[k]), () => { aspetta = k; disegna(); }, 'piccolo' + (aspetta === k ? ' si' : ''))));
     nodo.append(el('div', 'col', capo('imp.comandi'), l, el('p', 'spiega', t(aspetta ? 'imp.premi_tasto' : 'imp.cambia_tasto')), bottone(t('imp.ripristina'), () => { i.tasti = { ...TASTI_BASE }; cx.applica(); disegna(); })));
   }

@@ -12,7 +12,7 @@ import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpi
 import { sfuma, tela, type Tela } from './pennello.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
-/** il nome di un mostro qualunque si legge solo da vicino, metri */ const DA_VICINO = 13, /** nomi uguali accesi insieme */ UGUALI = 2, /** oltre questi i numeri vecchi svaniscono prima */ TANTI = 6;
+/** il nome di un mostro qualunque si legge solo da vicino, metri */ const DA_VICINO = 13, /** chi è già scritto resta fino a poco più in là, così al confine non sfarfalla */ RESTA = 1.5, /** nomi uguali accesi insieme */ UGUALI = 2, /** oltre questi i numeri vecchi svaniscono prima */ TANTI = 6;
 /** chi conta davvero ha sempre nome e livello */ const GRANDI = /elite|capo|boss/;
 interface Scritta { q: Tela; w: number; h: number }
 interface Numero { s: Scritta | null; x: number; y: number; /** dove si ferma salendo */ fine: number; vx: number; vy: number; t: number; durata: number; k: number; /** chi lo riceve: il numero lo segue */ chi: IdEntita; alto: number; tx: number; ty: number; /** i critici hanno il posto riservato */ crit: boolean; /** critici e colpi subiti restano fino in fondo */ conta: boolean; /** quello che perdo io */ subito: boolean; /** accanto al nome: segue il nome, non il corpo */ presso: boolean }
@@ -69,7 +69,7 @@ export function creaScritte(cx: Contesto) {
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
 
-  const cime = new Map<IdEntita, [number, number, number, number]>(), posto = new Map<IdEntita, number>(), /** da quanto il posto più in basso è libero */ sgombri = new Map<IdEntita, number>(); let accesi = new Set<IdEntita>(), /** da che parte si è spostato il nome del bersaglio */ lato = 0;
+  const cime = new Map<IdEntita, [number, number, number, number]>(), posto = new Map<IdEntita, number>(), /** da quanto il posto più in basso è libero */ sgombri = new Map<IdEntita, number>(); let accesi = new Set<IdEntita>(), /** di chi si è letto il nome nell'ultimo disegno, se si leggono solo i vicini */ scritti = new Set<IdEntita>(), /** da che parte si è spostato il nome del bersaglio */ lato = 0;
   const NIENTE: Scritta = { q: tela(1, 1)[0], w: 0, h: 0 };
   /** quanto si scrive di un mostro. Bersaglio e grandi: tutto. Nel combattimento gli altri hanno solo la barra; fuori, il nome da vicino. I nomi uguali non si ripetono */
   function quanto(n: Ente, id: IdEntita, scelto: boolean, lotta: boolean, m: number, uguali: Map<string, number>): 'tutto' | 'nome' | 'barra' | 'niente' {
@@ -111,7 +111,7 @@ export function creaScritte(cx: Contesto) {
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero
       const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : corpoMio!)) && occupati.every((r) => fuori(a, b, w, h, r)) && parole.every(([k, r]) => k === deiNumeri || fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
       const nomiQui: [number, number, number, number, IdEntita][] = []; cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
-      if (cx.imp.nomi) {
+      { const quali = cx.nomiTutti ? 'tutti' : cx.imp.nomi, /** docs/17.8: di chi non si legge il nome; resta la barra di chi si sta colpendo */ muto = (id: IdEntita, n: Ente) => quali !== 'tutti' && id !== vista.bersaglio && (quali === 'bersaglio' || Math.hypot(n.x - io.x, n.z - io.z) > DA_VICINO + (scritti.has(id) ? RESTA : 0));
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
           if (id === cx.arch.io || (n.azione === 'morto' && n.e.tipo !== 'giocatore')) continue; const m = Math.hypot(n.x - io.x, n.z - io.z); if (m > DISTANZA_NOMI && id !== vista.bersaglio) continue;
@@ -123,9 +123,9 @@ export function creaScritte(cx: Contesto) {
           // il nome di chi sto puntando ha la precedenza: il mio si fa un po' di lato, sempre sopra la mia testa; se non basta aspetta
           const via = [0, -0.12, 0.12, -0.24, 0.24, -0.36, 0.36].find((v) => { const k = a + v * s.w; return k > 2 && k + s.w < W - 2 && (!suo || fuori(k - 5, b, s.w + 10, s.h, suo)) && riservati.every((r) => fuori(k, b, s.w, s.h, r)) && vietati.every((r) => fuori(k, b, s.w, s.h, [r.x, r.y, r.width, r.height])); }), libera = !lotta && via !== undefined; if (via) a += via * s.w; mioRiposo = libera ? mioRiposo + dt : 0;
           if (a > 0 && a + s.w < W && mioRiposo > 0.6) { metti(s, a, b, 1, Math.min(0.96, (mioRiposo - 0.6) * 4)); occupati.push([a, b, s.w, s.h]); nomiQui.push([a, b, s.w, s.h, cx.arch.io]); } }
-        fila.sort((a, b) => a[0] - b[0] || a[3] - b[3]); const uguali = new Map<string, number>(), nuovi = new Set<IdEntita>(); { const b = vista.bersaglio === null ? undefined : cx.arch.enti.get(vista.bersaglio); if (b) uguali.set(b.e.nome, 1); }
+        fila.sort((a, b) => a[0] - b[0] || a[3] - b[3]); const uguali = new Map<string, number>(), nuovi = new Set<IdEntita>(), letti = new Set<IdEntita>(); { const b = vista.bersaglio === null ? undefined : cx.arch.enti.get(vista.bersaglio); if (b) uguali.set(b.e.nome, 1); }
         for (const [ordine, px, py, id, n] of fila) { deiNumeri = id;
-          const scelto = id === vista.bersaglio, m = scelto ? 0 : ordine < 0 ? ordine + 1000 : ordine, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), come = quanto(n, id, scelto, conBarra, m, uguali), s = come === 'tutto' || come === 'nome' ? nomeDi(n, scelto, come === 'tutto') : NIENTE, bw = scelto ? 92 : come === 'barra' ? 54 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0);
+          const scelto = id === vista.bersaglio, m = scelto ? 0 : ordine < 0 ? ordine + 1000 : ordine, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), come = muto(id, n) ? (conBarra ? 'barra' : 'niente') : cx.nomiTutti ? 'tutto' : quanto(n, id, scelto, conBarra, m, uguali), s = come === 'tutto' || come === 'nome' ? nomeDi(n, scelto, come === 'tutto') : NIENTE, bw = scelto ? 92 : come === 'barra' ? 54 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0);
           if (come === 'niente' || (come === 'barra' && cx.arch.ora - n.colpitoA >= 6)) continue; /* una barra da sola c'è solo su chi si sta colpendo */ if (come === 'nome') nuovi.add(id);
           if (!scelto && (px < 0 || px > W || py > H - 2 || py < 0)) continue;
           // vicino al bordo il nome rientra nello schermo; se il posto è occupato si alza di un gradino, e ci resta finché serve: così non balla
@@ -137,9 +137,9 @@ export function creaScritte(cx: Contesto) {
           else { posto.delete(id); const persona = n.e.tipo === 'giocatore'; if (ordine >= 0 && !persona) continue; /* una persona vicina a un pulsante ha comunque il suo nome, spostato di lato */ // il bersaglio ha sempre il suo nome e chi è stato appena colpito quasi sempre: si cerca il posto libero più vicino, anche di lato
             let meglio = scelto ? Infinity : persona ? Math.max(64, w * (ordine < 0 ? 1 : 0.75)) : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -12; j <= 12; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.1)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1) + (scelto && lato && (u - a) * lato <= 0 ? 40 : 0); /* una volta scelto un lato, ci resta */ if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h) && (!viso || fuori(u + 1, v, w - 2, h, viso))) { meglio = quanto; b = v; g = u; } } if (meglio < m0) { if (scelto) lato = Math.sign(g - a); a = g; } else if (!scelto) continue; }
           const giu = b + h, mezzoX = a + w / 2; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h, id]); cime.set(id, [a, b, w, h]);
-          if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.min(1, Math.max(0.55, 1.15 - Math.max(0, m) / DISTANZA_NOMI / 1.4))); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && (delGruppo(n.e) || !pericoloso(n.e)) ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
+          if (s.w && quali === 'vicini') letti.add(id); if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.min(1, Math.max(0.55, 1.15 - Math.max(0, m) / DISTANZA_NOMI / 1.4))); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && (delGruppo(n.e) || !pericoloso(n.e)) ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }
-        accesi = nuovi;
+        accesi = nuovi; scritti = letti;
       }
       // il mio nome, sempre sopra di me: gli altri nomi gli girano attorno, i numeri non lo coprono
       if (viso) nomiQui.push([...viso, cx.arch.io]); // per i numeri il mio viso vale come un nome: non si copre

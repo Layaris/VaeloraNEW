@@ -6,7 +6,7 @@ import { banco, eroe, type Banco } from './banco.ts';
 
 const due = (opz: { regno?: Regno; lv?: number; neutrale?: boolean; sicure?: any[] } = {}) => {
   const b = banco({ neutrale: opz.neutrale ?? true, sicure: opz.sicure ?? [] }), a = eroe(b, { livello: opz.lv ?? 30, nome: 'Uno' }), c = eroe(b, { livello: opz.lv ?? 30, regno: opz.regno ?? 'solenne', nome: 'Due', x: 0, z: 2 }), n = b.sim.mondo.s.combattimento.nemici;
-  return { b, a, c, puo: () => [n(a, c), n(c, a)], modo: (e: Entita, modo: 'pace' | 'regno' | 'libera') => { b.eventi(e); b.sim.comando(e.id, { t: 'modo', modo }); return b.eventi(e).find((x) => x.t === 'esito') as any; } };
+  return { b, a, c, puo: () => [n(a, c), n(c, a)], modo: (e: Entita, modo: 'pace' | 'regno' | 'libera' | 'vendetta') => { b.eventi(e); b.sim.comando(e.id, { t: 'modo', modo }); return b.eventi(e).find((x) => x.t === 'esito') as any; } };
 };
 const batti = (b: Banco, da: Entita, a: Entita) => { a.vita = 1; b.sim.mondo.s.combattimento.infliggi(da, a, { coeff: 5, tipo: 'normale' }); expect(a.morto).toBe(true); };
 const alza = (b: Banco, e: Entita) => { b.sim.comando(e.id, { t: 'rialzati', dove: 'villaggio' }); e.g!.invulnerabileFinoA = 0; };
@@ -50,4 +50,26 @@ test('onore dai mostri: pieno da quelli del proprio livello, niente da quelli tr
 test("battuti da un giocatore: un solo oggetto può restare a terra, con i limiti decisi; i cattivi rischiano sempre", () => acceso(DATI.regole.pvp.oggettoPerso, () => {
   const giro = (lvDa: number, lvChi: number, fama: number, volte = 300) => { let cadute = 0; for (let i = 0; i < volte; i++) { const d = due({ regno: 'umbrar', lv: 40 }); d.a.livello = d.a.g!.stato.livello = lvDa; d.c.livello = d.c.g!.stato.livello = lvChi; d.c.g!.stato.fama = fama; const st = d.c.g!.stato; st.borsa.fill(null); st.borsa[0] = d.b.sim.mondo.s.oggetti.crea('scheggia_mistica', { quanti: 50 }); let n = 0; d.b.sim.mondo.caso.tra = ((v: typeof d.b.sim.mondo.caso.tra) => (x: number, y: number) => (n++, y === 1 && x === 0 ? (i + 0.5) / volte : v.call(d.b.sim.mondo.caso, x, y)))(d.b.sim.mondo.caso.tra); batti(d.b, d.a, d.c); const resta = st.borsa.reduce((s, o) => s + (o?.quanti ?? 0), 0); expect([50, 30]).toContain(resta); if (resta === 30) { cadute++; const t = [...d.b.sim.mondo.entita.values()].find((e) => e.b)!; expect(t.b).toMatchObject({ oggetto: { quanti: 20 }, di: [d.a.id] }); } } return cadute / volte; };
   expect(giro(35, 30, 0)).toBeCloseTo(0.01, 5); expect(giro(36, 30, 0)).toBe(0); expect(giro(20, 30, 5000, 100)).toBeCloseTo(0.01, 5); expect(giro(60, 30, -1000, 100)).toBeCloseTo(0.1, 5); expect(giro(60, 30, -20000, 100)).toBeCloseTo(0.7, 5);
+}));
+
+test('non si cambia modalità durante uno scontro, né coi mostri né in duello; fuori sì', () => {
+  const d = due({ regno: 'umbrar' }), C = d.b.sim.mondo.s.combattimento; expect(d.modo(d.a, 'pace').ok).toBe(true); expect(d.a.g!.stato.modo).toBe('pace');
+  d.a.ultimoScontro = d.b.sim.mondo.ora; expect(d.modo(d.a, 'regno')).toMatchObject({ ok: false, motivo: 'in_combattimento' }); expect(d.a.g!.stato.modo).toBe('pace'); expect(d.modo(d.a, 'pace').ok).toBe(true);
+  d.a.ultimoScontro = -999; expect(d.modo(d.a, 'regno').ok).toBe(true); C.infliggi(d.a, d.c, { coeff: 0.1, tipo: 'normale' }); for (const e of [d.a, d.c]) expect(d.modo(e, 'pace')).toMatchObject({ ok: false, motivo: 'in_combattimento' });
+  d.b.passi(11); expect(d.modo(d.c, 'pace').ok).toBe(true); expect(d.puo()).toEqual([true, false]);
+  const vero = C.inDuello; C.inDuello = (e) => e === d.c; expect(d.modo(d.c, 'regno')).toMatchObject({ ok: false, motivo: 'in_combattimento' }); C.inDuello = vero;
+});
+test('Vendetta: spenta finché non è approvata', () => {
+  const d = due(); expect(DATI.regole.pvp.vendetta.approvato).toBe(false); expect(d.modo(d.a, 'vendetta')).toMatchObject({ ok: false }); expect(d.a.g!.stato.vendetta).toBeUndefined();
+  d.a.g!.stato.vendetta = true; d.modo(d.c, 'libera'); d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' }); expect(d.puo()[0]).toBe(false);   // neanche con una scheda scritta quando era accesa
+});
+test("Vendetta accesa: come Regno, più chi mi ha attaccato da poco; non costa Fama, le protezioni restano, un duello non conta", () => acceso(DATI.regole.pvp.vendetta, () => {
+  const V = DATI.regole.pvp.vendetta, colpisce = (d: ReturnType<typeof due>) => d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' });
+  let d = due({ regno: 'umbrar' }); expect(d.modo(d.a, 'vendetta').ok).toBe(true); expect(d.a.g!.stato).toMatchObject({ modo: 'regno', vendetta: true }); expect(d.puo()[0]).toBe(true);
+  d = due(); d.modo(d.a, 'vendetta'); expect(d.puo()[0]).toBe(false); d.modo(d.c, 'libera'); colpisce(d); expect(d.puo()[0]).toBe(true);
+  d.b.passi(DATI.regole.fama.siDifende + 5); expect(d.puo()[0]).toBe(true); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
+  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.b.sim.mondo.passo += V.minuti * 60 * 20 + 1; expect(d.puo()[0]).toBe(false);
+  d = due(); d.modo(d.a, 'vendetta'); d.modo(d.c, 'libera'); colpisce(d); d.c.livello = DATI.regole.pvp.livelloMinimo - 1; expect(d.puo()[0]).toBe(false); d.c.livello = 30;
+  d.b.passi(11); d.modo(d.a, 'regno'); expect(d.a.g!.stato.vendetta).toBe(false); expect(d.puo()[0]).toBe(false);
+  d = due(); d.modo(d.a, 'vendetta'); const C = d.b.sim.mondo.s.combattimento; C.inDuello = () => true; colpisce(d); C.inDuello = () => false; expect(d.puo()[0]).toBe(false);
 }));

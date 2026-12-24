@@ -74,7 +74,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
   const cx: Contesto = {
-    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura, rete: opz.rete,
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura, rete: opz.rete,
     apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {

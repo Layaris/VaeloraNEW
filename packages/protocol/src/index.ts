@@ -95,8 +95,8 @@ export type Comando =
   | { t: 'sella' }
   /** vicino allo Stalliere. prestito: il cavallo per un giorno, dal 10, una volta sola. prova: comincia quella dello stadio dopo (StatoCavalcatura.prova). compra: superata la prova, paga e prende la cavalcatura. nome: la rinomina */
   | { t: 'stalliere'; op: string; fai: 'prestito' | 'prova' | 'compra' | 'nome'; nome?: string }
-  /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali' */
-  | { t: 'modo'; modo: ModoCombattimento }
+  /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali'. Durante uno scontro non si cambia: 'in_combattimento'. 'vendetta' è spenta finché `pvp.vendetta.approvato` è false: 'spenta' */
+  | { t: 'modo'; modo: ModoCombattimento | 'vendetta' }
   /** duello accettato (docs/11.3), dal 15 e fuori dalle zone sicure. proponi: chi e scommessa (0-100.000). accetta/rifiuta: chi. resa: ho perso */
   | { t: 'duello'; azione: 'proponi' | 'accetta' | 'rifiuta' | 'resa'; chi?: IdEntita; scommessa?: number }
   /** scambio diretto tra due vicini (docs/13.2). chiedi/accetta/rifiuta: chi. metti: casella della borsa, quanti (assente = tutti). togli: uid. aurei: quanti ne offro in tutto.
@@ -253,7 +253,7 @@ export interface StatoGiocatore {
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
   /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
-  /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento;
+  /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento; /** Vendetta (docs/11.10): vale come Regno, più chi mi ha attaccato da poco. Allora `modo` è 'regno' */ vendetta?: boolean;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** Lacrima dell'Eco accesa: alla prossima caduta contro un mostro non si perde esperienza, e si spegne */ lacrima?: boolean;
   /** mappa -> i suoi sei posti, null = libero (docs/07.7) */ segnalibri?: Record<string, (Segnalibro | null)[]>; /** ora (del mondo) da cui si può di nuovo andare a un segnalibro; 0 = subito */ segnalibroA?: number;

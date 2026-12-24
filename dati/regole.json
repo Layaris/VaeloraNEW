@@ -190,6 +190,11 @@
    "livelloMinimo": 30,
    "soloNeutrali": true
   },
+  "vendetta": {
+   "nota": "docs/11.10: come Regno, più chi ti ha attaccato da poco. Da approvare: quanto dura 'da poco' (docs/35, 2). Finché approvato è false la modalità non si può scegliere.",
+   "approvato": false,
+   "minuti": 10
+  },
   "oggettoPerso": {
    "nota": "Decise da Daniele il 24/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. Da approvare: cattivi (secondo il titolo, da Inquieto in giù) e pezzi (docs/35, 1).",
    "approvato": false,

@@ -239,7 +239,7 @@ In corsivo gli élite con un nome.
 | **La gallina nera** | Bottegaia | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
 | **Filo buono** | Sarto | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
 | **Un manico nuovo** | Maestro d'Armi | rompere 10 manichini del cortile | 4 | 5% |
-| **La cassa sbagliata** | Custode | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
+| **La cassa sbagliata** | Custode del magazzino | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
 | **Carbone di quercia** | Fabbro | raccogliere 6 ceppi bruciati vicino alle Pietre cadute | 6 | 5% e 1 Scheggia Mistica |
 | **Campi sicuri** | Bottegaia | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
 | **La lettera** | Capitano | consegnare una lettera al posto di guardia più lontano | 9 | 5% |
@@ -247,16 +247,16 @@ In corsivo gli élite con un nome.
 | **Ossa fuori posto** | Saggio | abbattere 10 Ossuti e portare 3 frammenti | 13 | 5% |
 | **La strada per Cedrombra** | Capitano | scortare un carro fino al bosco | 15 | 8% |
 | **Frecce contate** | Maestro d'Armi | riprendere 8 faretre agli Arcieri dei predoni | 17 | 5% e 1 Polvere di Brace |
-| **Una bara vuota** | Custode | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
+| **Una bara vuota** | Custode del magazzino | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
 
 **Le raccolte del Saggio (4)**
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
 |---|---|---|---|---|
-| **Una collana per il Saggio** | Saggio | portargli 5 denti di volpe | 5 | 5% e un titolo |
+| **La lana per l'inverno** | Saggio | portargli 5 pelli di Lupo Grigio, per le coperte del Borgo | 5 | 5% e un titolo |
 | **Resina che brilla** | Saggio | portargli 5 gocce di resina degli alberi vicini alle Pietre | 10 | 5% e un titolo |
 | **Polvere d'osso** | Saggio | portargli 8 ossa degli Ossuti | 14 | 5% e un titolo |
-| **Un occhio che ascolta** | Saggio | portargli 10 occhi dei Lupi d'Ombra | 18 | 5% e un titolo |
+| **Il pelo che beve la luce** | Saggio | portargli 10 ciuffi di pelo scuro dei Lupi d'Ombra | 18 | 5% e un titolo |
 
 **Le speciali (6)**
 
@@ -267,7 +267,7 @@ In corsivo gli élite con un nome.
 | **La prova della Via** | Maestro delle Vie | un duello contro l'ombra di un maestro della tua Via | 20 | 5% e un titolo della Via |
 | **La Pietra del Borgo** | Capitano | in cinque, rompere una Pietra senza che nessuno cada | 12 | 5% e un libro di abilità |
 | **La prima lenza** | Pescatore | prendere un pesce | 10 | la prima canna |
-| **Le scale della Cripta** | Capitano | entrare nella Cripta con un gruppo e battere il Custode | 20 | 10% e un pezzo fine |
+| **Le scale della Cripta** | Capitano | entrare nella Cripta con un gruppo e battere il Custode della Cripta | 20 | 10% e un pezzo fine |
 
 ---
 
