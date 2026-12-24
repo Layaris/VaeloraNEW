@@ -5,6 +5,7 @@ import { angolo, vietato, dist, girati, notte, sicura } from './comune.ts';
 import { indoleDi, type Indole } from './indole.ts';
 import { creaMosse } from './mosse.ts';
 import { rialza } from './rialza.ts';
+import { creaPercorsi } from '../mondo/percorso.ts';
 
 /** Regole comuni di docs/04.9 (metri e secondi). */
 export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
@@ -12,6 +13,8 @@ export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
 const DORATO = { fuga: 20, vale: 30, semina: 0.5, vista: 9 };
 const SALMA = 3, AIUTO = 20, PERSO = 36, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
 const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
+/** strade: celle cercate al massimo in un passo da tutti i mostri, secondi prima di rifare i conti, secondi prima di rinunciare a chi non si raggiunge */
+const CELLE_PER_PASSO = 1500, RIFAI = 1.2, RINUNCIA = 8;
 const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa';
@@ -23,6 +26,8 @@ export interface Mente {
   /** la Pietra della Zanna ordina una carica */ caricaSu?: IdEntita;
   /** creato da un ululato: sparisce se resta solo */ evocato?: boolean;
   sorpresa?: 'dorato' | 'antico'; semina?: number;
+  /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
+  /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined;
   /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
 export const mente = (e: Entita): Mente => e.m!.ia as unknown as Mente;
@@ -113,7 +118,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     return meglio;
   }
   function aCasa(e: Entita, ia: Mente): void {
-    ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
+    ia.strada = null; ia.chiusoDa = undefined; ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
     e.m!.minaccia.clear(); e.m!.danni.clear();
   }
   /** chi vede: davanti fino a "vista", tutto attorno a 4 m */
@@ -121,13 +126,31 @@ export function creaMostri(m: Mondo): SistemaMostri {
     let vicino: Entita | null = null, dv = Infinity, sente = false;
     for (const g of m.giocatori.values()) {
       const d = dist(e, g); if (d > UDITO || d >= dv || !valido(g)) continue;
-      const vede = d <= i.vista && (d < 4 || Math.abs(angolo(Math.atan2(g.x - e.x, g.z - e.z) - e.dir)) < 1.3);
+      const vede = d <= i.vista && strade.aperta(e, g, 0.05) && (d < 4 || Math.abs(angolo(Math.atan2(g.x - e.x, g.z - e.z) - e.dir)) < 1.3);
       if (vede || m.ora - g.ultimoScontro < 3) { vicino = g; dv = d; sente = !vede; }
     }
     return vicino && { g: vicino, sente };
   }
 
+  const strade = creaPercorsi(m.mappa); let celle = 0;
   const v = { x: 0, z: 0 };
+  /** come verso(), ma se la linea diretta è chiusa segue una strada attorno agli ostacoli */
+  function vai(e: Entita, ia: Mente, x: number, z: number, vel: number, dt: number): void {
+    if (m.mappa.ostacoli.length) {
+      if (!ia.strada || (m.passo + e.id) % PENSIERO === 0) {
+        if (strade.aperta(e, { x, z }, e.raggio)) { ia.strada = null; ia.chiusoDa = undefined; }
+        else if ((!ia.strada || m.ora >= ia.strada.rifai || Math.hypot(ia.strada.x - x, ia.strada.z - z) > 3) && celle < CELLE_PER_PASSO) {
+          const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 }); celle += r.costo;
+          ia.strada = { punti: r.punti, k: 0, x, z, rifai: m.ora + RIFAI + (e.id % 5) * 0.1 }; ia.chiusoDa = r.completa ? undefined : (ia.chiusoDa ?? m.ora);
+        }
+      }
+      const s = ia.strada; if (s) {
+        while (s.k < s.punti.length && Math.hypot(s.punti[s.k]!.x - e.x, s.punti[s.k]!.z - e.z) < 0.35) s.k++;
+        const p = s.punti[s.k]; if (p) { verso(e, p.x, p.z, vel); girati(e, Math.atan2(v.x, v.z), 10, dt); } return;
+      }
+    }
+    verso(e, x, z, vel);
+  }
   const verso = (e: Entita, x: number, z: number, vel: number) => { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz) || 1; const k = Math.min(vel, d / 0.05) / d; v.x = dx * k; v.z = dz * k; };
 
   /** decide la velocità voluta (in v) e l'azione */
@@ -148,7 +171,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
           return 'fermo';
         }
         if (Math.hypot(ia.tx - e.x, ia.tz - e.z) < 0.4 || m.ora >= ia.finoA) { ia.stato = 'riposo'; ia.finoA = m.ora + m.caso.tra(2, 7); return 'fermo'; }
-        verso(e, ia.tx, ia.tz, i.corsa * PASSEGGIO); girati(e, Math.atan2(v.x, v.z), 4, dt); return 'cammina';
+        vai(e, ia, ia.tx, ia.tz, i.corsa * PASSEGGIO, dt); girati(e, Math.atan2(v.x, v.z), 4, dt); return 'cammina';
       }
       case 'sospetto': {
         const g = m.giocatori.get(ia.bersaglio ?? -1);
@@ -167,7 +190,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         e.vita = Math.min(e.vitaMax, e.vita + e.vitaMax * RICUPERO * dt);
         if (Math.hypot(casa.x - e.x, casa.z - e.z) < 1.2) { e.vita = e.vitaMax; ia.stato = 'riposo'; ia.finoA = m.ora + 1; return 'fermo'; }
         if (m.ora >= ia.finoA) { e.x = casa.x; e.z = casa.z; return 'fermo'; }   // incastrato: riappare a casa
-        verso(e, casa.x, casa.z, i.corsa * RITORNO); girati(e, Math.atan2(v.x, v.z), 10, dt); return 'corre';
+        vai(e, ia, casa.x, casa.z, i.corsa * RITORNO, dt); girati(e, Math.atan2(v.x, v.z), 10, dt); return 'corre';
       }
       case 'scappa': {
         if (m.ora >= ia.finoA) { m.togli(e.id, 'uscito'); return 'fermo'; }
@@ -191,7 +214,9 @@ export function creaMostri(m: Mondo): SistemaMostri {
       if (nuovo.id !== ia.bersaglio) { ia.bersaglio = nuovo.id; ia.turno = null; } g = nuovo;
     }
     const b = g!, d = dist(e, b), portata = i.portata + e.raggio + b.raggio, dir = Math.atan2(b.x - e.x, b.z - e.z);
-    girati(e, dir, 9, dt);
+    if (pensiero || ia.vede === undefined) ia.vede = strade.aperta(e, b, 0.05);
+    if (!ia.strada) girati(e, dir, 9, dt);
+    if (ia.chiusoDa !== undefined && !ia.vede && m.ora - ia.chiusoDa > RINUNCIA) { aCasa(e, ia); return 'fermo'; }   // chiuso dietro un muro
     // annunci: ululato d'inizio, soglie di vita
     if (i.ululato && !ia.ululato && d < 14) { ia.ululato = true; mosse.ulula(e, () => chiama(e, b, 30)); return 'fermo'; }
     if (i.soglie && ia.soglia < i.soglie.length && e.vita / e.vitaMax <= i.soglie[ia.soglia]!) {
@@ -201,14 +226,15 @@ export function creaMostri(m: Mondo): SistemaMostri {
     }
     // il turno: al massimo 3 per giocatore, gli altri girano attorno
     const n = turni.get(b.id) ?? 0, gittata = i.distanza ? i.distanza + 3 : 8;
-    if (ia.turno === null && m.ora >= ia.prossimoAttacco && n < ATTACCANTI && d < gittata) { ia.turno = b.id; ia.turnoFinoA = m.ora + 4; turni.set(b.id, n + 1); }
-    if (ia.turno !== null) {
+    if (ia.turno === null && m.ora >= ia.prossimoAttacco && n < ATTACCANTI && d < gittata && ia.vede) { ia.turno = b.id; ia.turnoFinoA = m.ora + 4; turni.set(b.id, n + 1); }
+    if (ia.turno !== null && ia.vede) {
       if (i.speciale && m.ora >= ia.prossimaSpeciale && mosse.speciale(e, ia, b, d)) { ia.prossimaSpeciale = m.ora + i.ricaricaSpeciale! * m.caso.tra(0.85, 1.25); return 'fermo'; }
       if (d <= (i.distanza ? i.distanza + 2 : portata) && Math.abs(angolo(dir - e.dir)) < 0.6) { mosse.base(e, b, i.distanza ? i.distanza + 6 : portata + 0.8); ia.prossimoAttacco = e.azioneFinoA + i.cadenza * m.caso.tra(0.75, 1.15); return 'fermo'; }
       if (m.ora > ia.turnoFinoA) { ia.turno = null; ia.prossimoAttacco = m.ora + 1; }
     }
     if (i.distanza) {
-      if (d > i.distanza) { verso(e, b.x, b.z, i.corsa); return 'corre'; }
+      if (d > i.distanza || !ia.vede) { vai(e, ia, b.x, b.z, i.corsa, dt); return 'corre'; }
+      ia.strada = null;
       if (d < i.distanza * 0.55) { v.x = (-(b.x - e.x) / (d || 1)) * i.corsa * 0.7; v.z = (-(b.z - e.z) / (d || 1)) * i.corsa * 0.7; return 'corre'; }
       return 'fermo';
     }
@@ -217,7 +243,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
       const a = Math.atan2(e.x - b.x, e.z - b.z) + ia.verso * 0.45;
       verso(e, b.x + Math.sin(a) * anello, b.z + Math.cos(a) * anello, i.corsa * GIRATA); return 'cammina';
     }
-    if (d > portata * 0.85) { verso(e, b.x, b.z, i.corsa); return 'corre'; }
+    if (d > portata * 0.85 || !ia.vede) { vai(e, ia, b.x, b.z, i.corsa, dt); return 'corre'; }
+    ia.strada = null;
     return 'fermo';
   }
 
@@ -247,7 +274,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   return {
     crea,
     passo(dt) {
-      svegli = []; turni.clear();
+      svegli = []; turni.clear(); celle = 0;
       for (const e of tutti) {
         if (m.entita.get(e.id) !== e) { tutti.delete(e); continue; }
         const ia = mente(e);
