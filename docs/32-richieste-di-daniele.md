@@ -13,3 +13,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 8. Il lavoro pesante gira nel **cloud**, non sul suo computer.
 9. Il repository resta **pubblico**: niente segreti e niente dati personali.
 10. **Guerriero 100 su 100**: deve essere fedele alle immagini allegate, i personaggi "devono essere stra belli". Continuare senza fermarsi finché il lavoro non è finito, con calma, "priorità massima qualità di tutto" (07:30 UTC).
+11. **Combattimento da rifare** (07:41 UTC): movimenti fluidi e realistici, abilità con molti più effetti. È la priorità numero uno.

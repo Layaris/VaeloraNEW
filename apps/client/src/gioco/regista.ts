@@ -2,7 +2,7 @@
 // Gli altri si vedono 100 ms nel passato, tra due fotografie vere (docs/21.7).
 import * as THREE from 'three';
 import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
-import type { Effetti } from '../effetti/abilita.ts';
+import type { Autore, Effetti } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
@@ -27,7 +27,7 @@ export class Regista {
         for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) { continue; } const u = a.foto[a.foto.length - 1]; if (u && e.ora - u.t > 0.16) a.foto.push({ ...u, t: e.ora - 0.1 }); else if (!u) a.foto.push({ t: e.ora - 0.1, x: a.x, z: a.z, dir: a.dir }); /* chi sta fermo non manda righe: riparte da dov'era */ a.foto.push({ t: e.ora, x: r.x, z: r.z, dir: r.dir }); if (a.foto.length > 12) a.foto.shift(); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
         break;
       }
-      case 'mossa': if (e.chi !== this.io) { const a = this.attori.get(e.chi); if (a) { a.corpo?.mossa(e.mossa, e.durata); if (a.scheda.tipo === 'giocatore') a.dir = e.dir; } } break;
+      case 'mossa': if (e.chi !== this.io) { const a = this.attori.get(e.chi); if (a) { a.corpo?.mossa(e.mossa, e.durata); if (a.scheda.tipo === 'giocatore') { a.dir = e.dir; this.effetti.mossa(e.mossa, this.autore(a), e.durata); } } } break;
       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
@@ -49,6 +49,8 @@ export class Regista {
   private pietra(id: IdEntita, x: number, z: number, legge: string) { let p = this.inAttesa.get(id); if (!p) { p = new PietraMistica(this.scena, this.effetti, this.altezza, x, z, legge, this.aiuti.scuoti); this.inAttesa.set(id, p); } const a = this.attori.get(id); if (a) a.pietra = p; return p; }
   /** ora della simulazione secondo l'ultima fotografia */
   ora(t: number) { return t - (this.scarto ?? 0); }
+  private autori = new WeakMap<Attore, Autore>();
+  private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z) }; this.autori.set(a, q); } return q; }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); }
     this.attori.clear(); this.scarto = null; this.bersaglio = null;

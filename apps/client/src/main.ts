@@ -72,7 +72,7 @@ async function avvia() {
       if (nome === 'attacco') { partita.attacca(dir, b); const manca = b ? b.distanza - b.raggio - 1.4 : 0; azioni.ora = { ...m, spinta: manca > 0.05 ? Math.min(1.4, manca) : undefined }; } else partita.abilita(nome, dir, b, carico);
     }
     voglia.guarda = dir; autore.dir = dir; eroe.mossa(m.id, m.durata);
-    if (nome === 'attacco') effetti.fendente(autore, combo, m.durata); else if (nome === 'ruota_tempesta') effetti.ruotaTempesta(autore, m.durata); else if (nome === 'carica_leone' || nome === 'affondo_ruggente') effetti.caricaLeone(autore, m.durata); else if (m.id === 'fendente_sole') effetti.fendenteSole(autore, m.durata); else effetti.furia(autore, m.durata, nome === 'lama_ardente');
+    effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (nome === 'lama_ardente') effetti.scia.brucia(true);
   }, () => {});
   const casella = ['ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia_guerriera', 'lama_ardente']; let carico: boolean | undefined;

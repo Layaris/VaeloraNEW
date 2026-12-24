@@ -10,9 +10,18 @@ export const ABILITA: Record<string, Mossa> = {
   carica_leone: { id: 'carica_leone', durata: 0.75, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
   fendente_sole: { id: 'fendente_sole', durata: 1.1, libera: 0.72, velocita: 0.1, impatti: [0.47] },
   furia_guerriera: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
+  colpo_spaccaguardia: { id: 'attacco5', durata: 0.75, libera: 0.68, velocita: 0.2, impatti: [0.45] },
+  urlo_guerra: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.2, impatti: [0.45] },
+  pestone_sismico: { id: 'fendente_sole', durata: 0.95, libera: 0.66, velocita: 0.1, impatti: [0.47] },
+  affondo_ruggente: { id: 'attacco3', durata: 0.9, libera: 0.8, velocita: 0, spinta: 3, impatti: [0.36, 0.7] },
+  pelle_bronzo: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
+  spirito_indomito: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
   lama_ardente: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
 };
 export const MEMORIA = 0.45;
+
+/** la mossa del corpo per un nome della simulazione */
+export const gesto = (id: string) => ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
 
 export class Azioni {
   ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0;

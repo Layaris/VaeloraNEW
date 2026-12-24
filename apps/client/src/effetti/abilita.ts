@@ -7,6 +7,7 @@ import { Scia } from './scia.ts';
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const COLORI = {
   oro: C(1.55, 0.70, 0.11), oroScuro: C(1.0, 0.24, 0.02), brace: C(1.6, 0.36, 0.04), rosso: C(1.5, 0.16, 0.05), acciaio: C(0.42, 0.72, 1.15), acciaioScuro: C(0.08, 0.2, 0.6),
+  bronzo: C(1.25, 0.58, 0.20), bronzoScuro: C(0.62, 0.20, 0.05), vita: C(0.55, 1.15, 0.28), vitaScura: C(0.75, 0.55, 0.08),
   terra: C(0.42, 0.29, 0.17), foglia: C(0.32, 0.36, 0.09), fogliaSecca: C(0.62, 0.33, 0.08),
 };
 const caso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -91,6 +92,59 @@ export class Effetti {
       this.lampo(a.pos.x, a.pos.y + 1.2, a.pos.z, colore, 24, 0.5); this.regia.scuoti(0.6); this.polvere(a.pos.x, a.pos.z, 14, 4, 0.9);
       for (let i = 0; i < 30; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 0.6, y: a.pos.y + caso(0, 1), z: a.pos.z + Math.cos(b) * 0.6, vx: Math.sin(b) * caso(0.3, 2), vy: caso(1, 3.6), vz: Math.cos(b) * caso(0.3, 2), durata: caso(0.5, 1.3), colore, tipo: BRACE, grandezza: caso(0.03, 0.07), freno: 1 }); }
     });
+  }
+
+  // ---------------------------------------------------------------- Via dello Scudo: bronzo, terra, peso
+  /** zolle che saltano da terra lungo un cerchio */
+  private zolle(x: number, z: number, raggio: number, quante: number, forza: number) { for (let i = 0; i < quante; i++) { const b = caso(0, 6.28), r = raggio * caso(0.3, 1), px = x + Math.sin(b) * r, pz = z + Math.cos(b) * r; this.particelle.nasce({ x: px, y: this.altezza(px, pz) + 0.05, z: pz, vx: Math.sin(b) * caso(0.3, 1.4), vy: caso(forza * 0.5, forza), vz: Math.cos(b) * caso(0.3, 1.4), durata: caso(0.5, 0.95), colore: COLORI.terra, tipo: FOGLIA, grandezza: caso(0.05, 0.15), peso: 12, freno: 0.3 }); } }
+  spaccaguardia(a: Autore, durata: number) {
+    const q = a.petto(); this.forme.nasce('arco', { x: q.x, y: q.y, z: q.z, dir: a.dir, raggio: 2.9, durata: 0.36, ritardo: durata * 0.3, colore: COLORI.oro, colore2: COLORI.bronzoScuro, rolla: 1.2, inclina: 0.06 });
+    this.tra(durata * 0.55, () => { const x = a.pos.x + Math.sin(a.dir) * 1.3, z = a.pos.z + Math.cos(a.dir) * 1.3; this.forme.nasce('crepa', { x, y: a.pos.y, z, dir: a.dir, raggio: 2.4, durata: 1, colore: COLORI.bronzo, colore2: COLORI.bronzoScuro }); this.polvere(x, z, 8, 2.4, 1); this.scintille(x, a.pos.y + 0.4, z, a.dir, 12, COLORI.oro, 1.4, 6); this.regia.scuoti(0.4); });
+  }
+  urloGuerra(a: Autore, durata: number) {
+    this.tra(durata * 0.45, () => {
+      for (let k = 0; k < 3; k++) this.forme.nasce('onda', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 5 - k * 0.7, durata: 0.75, ritardo: k * 0.12, colore: k ? COLORI.bronzo : COLORI.oro, colore2: COLORI.rosso });
+      this.forme.nasce('leone', { x: a.pos.x + Math.sin(a.dir) * 0.6, y: a.pos.y + 1.5, z: a.pos.z + Math.cos(a.dir) * 0.6, dir: a.dir, raggio: 0.7, raggioFinale: 1.7, durata: 0.55, colore: COLORI.oro, colore2: COLORI.rosso });
+      for (let i = 0; i < 26; i++) { const b = (i / 26) * 6.28; this.particelle.nasce({ x: a.pos.x + Math.sin(b), y: a.pos.y + 0.12, z: a.pos.z + Math.cos(b), vx: Math.sin(b) * 9, vy: 0.5, vz: Math.cos(b) * 9, durata: caso(0.5, 0.85), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.25, 0.5), freno: 3.4 }); }
+      this.lampo(a.pos.x, a.pos.y + 1.6, a.pos.z, COLORI.oro, 20, 0.35); this.regia.scuoti(0.9);
+    });
+  }
+  pestoneSismico(a: Autore, durata: number) {
+    this.tra(durata * 0.45, () => {
+      const g = caso(0, 6.28); for (let k = 0; k < 3; k++) this.forme.nasce('crepa', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: g + k * 2.094, raggio: 4.5, durata: 1.8, colore: COLORI.bronzo, colore2: COLORI.brace });
+      this.forme.nasce('onda', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 4.5, durata: 0.6, colore: COLORI.bronzo, colore2: COLORI.bronzoScuro }); this.zolle(a.pos.x, a.pos.z, 4.2, 34, 6.5); this.polvere(a.pos.x, a.pos.z, 26, 6, 1.6);
+      this.lampo(a.pos.x, a.pos.y + 0.5, a.pos.z, COLORI.brace, 26, 0.35); this.regia.scuoti(1.35);
+    });
+  }
+  affondoRuggente(a: Autore, durata: number) {
+    this.polvere(a.pos.x, a.pos.z, 10, 2.4, 0.8);
+    for (const [quando, rolla] of [[0.36, 0.22], [0.7, Math.PI - 0.22]] as const) this.tra(durata * quando, () => { const q = a.petto(); this.forme.nasce('arco', { x: q.x, y: q.y - 0.1, z: q.z, dir: a.dir, raggio: 4.2, durata: 0.4, colore: COLORI.oro, colore2: COLORI.rosso, inclina: 0.05, rolla }); this.scintille(q.x + Math.sin(a.dir) * 2, q.y, q.z + Math.cos(a.dir) * 2, a.dir, 9, COLORI.brace, 1.2, 7); this.polvere(a.pos.x + Math.sin(a.dir) * 1.6, a.pos.z + Math.cos(a.dir) * 1.6, 7, 3, 0.9); this.regia.scuoti(0.45); });
+  }
+  private manto(a: Autore, durata: number, colore: THREE.Color, colore2: THREE.Color, sale: boolean) {
+    this.tra(durata * 0.35, () => {
+      this.forme.nasce('sole', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: a.dir, raggio: 1.5, durata: 1.1, colore, colore2 }); this.forme.nasce('aura', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1, raggioFinale: 1.08, alto: 2.4, durata: 1.9, colore, colore2, segui: () => a.pos });
+      this.lampo(a.pos.x, a.pos.y + 1.2, a.pos.z, colore, 16, 0.5); this.regia.scuoti(0.35);
+      for (let i = 0; i < 30; i++) { const b = caso(0, 6.28), r = caso(0.4, 1.1); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0, 0.6), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * (sale ? 0.7 : 0.2), vy: sale ? caso(0.9, 2.4) : caso(0.2, 0.9), vz: -Math.sin(b) * (sale ? 0.7 : 0.2), durata: caso(0.8, 1.7), colore, tipo: BRACE, grandezza: caso(0.025, 0.06), freno: 0.4, ritardo: caso(0, 0.4) }); }
+    });
+  }
+
+  /** una mossa qualunque, col nome della simulazione: propria o di un altro giocatore */
+  mossa(id: string, a: Autore, durata: number) {
+    const base = id.match(/^(?:base|attacco)(\d)$/); if (base) return this.fendente(a, +base[1], durata);
+    switch (id) {
+      case 'schivata': return this.schivata(a);
+      case 'ruota_tempesta': return this.ruotaTempesta(a, durata);
+      case 'carica_leone': return this.caricaLeone(a, durata);
+      case 'fendente_sole': return this.fendenteSole(a, durata);
+      case 'furia_guerriera': return this.furia(a, durata, false);
+      case 'lama_ardente': return this.furia(a, durata, true);
+      case 'colpo_spaccaguardia': return this.spaccaguardia(a, durata);
+      case 'urlo_guerra': return this.urloGuerra(a, durata);
+      case 'pestone_sismico': return this.pestoneSismico(a, durata);
+      case 'affondo_ruggente': return this.affondoRuggente(a, durata);
+      case 'pelle_bronzo': return this.manto(a, durata, COLORI.bronzo, COLORI.bronzoScuro, false);
+      case 'spirito_indomito': return this.manto(a, durata, COLORI.vita, COLORI.vitaScura, true);
+    }
   }
 
   aggiorna(t: number, punta?: THREE.Vector3, base?: THREE.Vector3) {
