@@ -1,6 +1,6 @@
 """Oggetti da una casella: pozioni, tonici, monete, pergamene, libri, pietre, cristalli, materiali di mostro."""
 from accessori import *
-from armi import _legno_vivo
+from armi import _legno_vivo, _sp
 CARTA = stoffa('#fff4d6', '#d8bd8a', '#8a6638', .8, 0, .3)
 SUGHERO = cuoio('#d8a870', '#8a5c34', '#3c2412', .8, .8)
 CERA = cuoio('#d8503c', '#8c1416', '#300408', .24, .8)
@@ -24,7 +24,7 @@ def pozione(n, c, oro):
         g45 = n == 45; ampolla([(-28, 9), (-19, 8), (-12, 10), (-6, 22), (4, 32), (18, 34), (30, 27), (38, 15), (40, 1)] if g45 else [(-24, 8), (-17, 8), (-10, 13), (0, 30), (12, 36), (24, 33), (34, 22), (39, 1)], -4, c, M); m = OTTONE_VECCHIO if g45 else ORO
         tornito([(-40, .1), (-38, 5), (-34, 9), (-30, 7), (-26, 10), (-22, 10.5)] if g45 else [(-46, .1), (-41, 4), (-38, 3), (-34, 8), (-30, 11), (-27, 8), (-22, 11), (-17, 11.5)], m, M, 0); tornito([(31, 27.5), (36, 21), (41, 16), (45, 22), (47, 21)], m, M, 0)
         for k in range(4 if g45 else 6): a = k * 2 * math.pi / (4 if g45 else 6) + .35; Y = np.linspace(-14, 34, 22); R = np.interp(Y, [-14, -6, 4, 18, 30, 36], [10.5, 23, 33.5, 35, 28.5, 22]) if g45 else np.interp(Y, [-14, -10, 0, 12, 24, 34], [11, 14, 31, 37, 34, 23]); tubo(np.stack([np.sin(a) * R, Y, np.cos(a) * R], 1), 1.7, m, M)
-        if not g45: rombo(0, -43, 5, c, M, a=1.4, forza=.8); fregio('M0 -4 L6 4 L15 2 L9 12 L12 24 L0 18 L-12 24 L-9 12 L-15 2 L-6 4 Z', None, ORO, M, z=34, alt=3.4, bis=2.6, retro=False); rombo(0, 10, 5, c, M, z=37)
+        if not g45: rombo(0, -43, 5, c, M, a=1.4, forza=.8); loto(0, 14, .78, ORO, M, z=33); rombo(0, 11, 5, c, M, z=36.5)
         else: anello(0, 0, 9, 2.2, OSSO, M, z=33) if 0 else treccia3([(math.sin(a) * 11, -13, math.cos(a) * 11) for a in np.linspace(0, 2 * math.pi, 30)], 3, VERDE, M, 7)
     return 1, 1
 def pozione_vita(n): return pozione(n, '#e01408', 1)
@@ -57,19 +57,23 @@ def aurei():
     for x, z, n in ((-19, -14, 8), (18, -12, 6), (-1, 8, 4)):
         for k in range(n): _moneta(x + r.uniform(-1.6, 1.6), 30 - k * 4.4, z, (-58 + r.uniform(-3, 3), r.uniform(-4, 4), r.uniform(0, 90)))
     _moneta(29, 20, 18, (-20, -26, 12)); _moneta(-27, 33, 20, (-52, 10, 40)); _moneta(9, 37, 28, (-56, -6, 10)); return 1, 1
-def pergamena():
-    M = matrice((8, -14, 14)); F = Foglio(-27, -34, 27, 34, .25, 'perg'); F.sagoma('M-26 -34 L26 -34 L25 -10 L26.5 12 L25.5 34 L-25 34 L-26.5 10 L-25 -14 Z'); F.h = F.rumore(12, ott=3) * 1.2; ink = tinta('#4a1e0e', .8, var=.1); t = np.zeros_like(F.h); r = np.random.default_rng(5)
+def pergamena(tipo='incisione'):
+    """tre carte diverse: ritorno (azzurra, la porta), rinnovo (verde, due onde che si rincorrono), incisione (rossa, lo scalpello)"""
+    ink, seta, cera_ = {'ritorno': ('#123a78', stoffa('#7ab4e8', '#2460a8', '#0a2040', .6), cuoio('#58a0e8', '#1a4c98', '#081c3c', .24, .8)), 'rinnovo': ('#14582c', stoffa('#84cc80', '#2c7a3c', '#0c2c14', .6), cuoio('#60c070', '#1c6a34', '#08280f', .24, .8)), 'incisione': ('#6a1408', ROSSO, CERA)}[tipo]
+    M = matrice((8, -14, 14)); F = Foglio(-27, -34, 27, 34, .25, 'perg'); F.sagoma('M-26 -34 L26 -34 L25 -10 L26.5 12 L25.5 34 L-25 34 L-26.5 10 L-25 -14 Z'); F.h = F.rumore(12, ott=3) * 1.2; segno, ink = tinta(ink, .8, var=.1), tinta('#5a3420', .8, var=.1); t = np.zeros_like(F.h); r = np.random.default_rng(5)
     S = ([[(-3, -2.6), (3, -2.8)], [(-1.4, -2.6), (-2.6, 3)], [(1.4, -2.6), (1.2, 1), (3, 3)]], [[(-3, 0), (3, -.6)], [(-1, -3), (-3, 3)], [(1.4, -.4), (3, 3)]], [[(-2.6, -3), (-2.8, 3)], [(-2.6, -2.8), (2.8, -3), (2.4, 2.8)]], [[(-3, -2), (3, -2.4)], [(-2.4, .6), (2.4, .2)], [(-3, 3), (3.2, 2.6)]], [[(0, -3.4), (-3, .6)], [(0, -2), (3.2, 1)], [(0, 0), (0, 3.4)]])
-    for x in (-17, -7, 3): # colonne di segni inventati, scritti dall'alto in basso col pennello
-        for y in np.arange(-25, 27, 9.4):
-            for q in S[r.integers(5)]: t = np.maximum(t, F.linee([np.array(q) * 1.05 + [x, y]], 1.5))
-    t = np.maximum(t, F.linee([spirale(16, -14, 6, 1.8, 90, 1), spirale(16, -14, 7.6, 1, 0, 1, 1)], 1.3))
-    F.strato(1, CARTA); F.strato(t * .85, ink); F.strato(gr(3, 0, F.ds + F.rumore(4, ott=2) * 2) * .7, tinta('#5a3214', .9)); F.fine(lambda x, y, h: (x, -y, h + 6 * np.cos(x / 27 * 1.4) + (np.abs(y) / 34) ** 6 * 6), trasf=M)
+    e = {'ritorno': ['M-13 12 L-13 -8 Q-12 -24 0 -26 Q12 -24 13 -8 L13 12', 'M-18 12 L18 12', spirale(0, -7, 8, 1.7, 90, 1)], 'rinnovo': [spirale(-8, -8, 9, 1.4, 0, 1), spirale(8, 2, 9, 1.4, 180, 1), 'M-17 -4 Q-14 14 3 11', 'M17 -2 Q14 -20 -3 -17'], 'incisione': ['M0 -28 L7 -16 L4 8 L0 15 L-4 8 L-7 -16 Z', 'M0 -26 L0 12', 'M-17 -14 L-11 -10', 'M-17 -4 L-10 -2', 'M17 -14 L11 -10', 'M17 -4 L10 -2']}[tipo]; big = np.maximum.reduce([F.linee([q], 3.2) for q in e])
+    for x in (-19, 19, ): # colonne di segni inventati, scritti dall'alto in basso col pennello
+        for y in (20, 28):
+            for q in S[r.integers(5)]: t = np.maximum(t, F.linee([np.array(q) * .85 + [x, y]], 1.3))
+    F.strato(1, CARTA); F.strato(t * .7, ink); F.strato(big * .92, segno); F.strato(gr(3, 0, F.ds + F.rumore(4, ott=2) * 2) * .7, tinta('#5a3214', .9)); F.fine(lambda x, y, h: (x, -y, h + 6 * np.cos(x / 27 * 1.4) + (np.abs(y) / 34) ** 6 * 6), trasf=M)
     for y in (-36, 36): F = foglio_tondo(7, -28, 28, .3, f'ro{y}'); F.h = F.rumore(6, ott=2) * .5 + np.interp(F.A, [-math.pi, math.pi], [-1, 1]); F.strato(1, CARTA); F.fine(lambda x, yy, h: (yy, -y + np.sin(x / 7) * (7 + h), 8 + np.cos(x / 7) * (7 + h)), trasf=M); [tornito([(0, 5), (3, 6.4), (6, 4), (10, 5), (13, .2)], ORO, [matrice((0, 0, 90 if v > 0 else -90)), matrice(sposta=(v * 28, -y, 8)), M], 0) for v in (1, -1)]
-    fregio('M8 18 L20 18 L20 44 L14 39 L8 44 Z', None, ROSSO, M, z=13, alt=1, bis=1, retro=False); _bollo(14, 19, 10, M, 14); return 1, 1
-def _bollo(x, y, r, M, z, seme=1):
+    pezza('M-29 21 L29 21 L29 28 L-29 28 Z', seta, lambda x, y, h: (x, -y, h + 9 + 6 * np.cos(x / 27 * 1.4)), M, alt=1.4, bis=1.2, seme='nas', passo=.25)
+    for v in (1, -1): fregio([np.array([(v * a, b) for a, b in ((1, 24), (9, 24), (15, 50), (9, 46), (4, 52))])], None, seta, M, z=15, alt=1.2, bis=1, retro=False, seme=f'co{v}')
+    _bollo(0, 25, 10.5, M, 17, cera=cera_); return 1, 1
+def _bollo(x, y, r, M, z, seme=1, cera=None):
     F = Foglio(x - r * 1.3, y - r * 1.3, x + r * 1.3, y + r * 1.3, max(.15, r / 90), f'bo{seme}'); d = np.hypot(F.X - x, F.Y - y) / r; an = np.arctan2(F.Y - y, F.X - x); b = 1 + .07 * np.sin(an * 5 + 1) + .05 * np.sin(an * 9 + 2) + .03 * np.sin(an * 14); F.sagoma(gr(b, b - .02, d)); F.h = r * .22 * np.sqrt(np.clip((b - d) / .22, 0, 1)); i = gr(.7, .66, d); F.h -= i * r * .1; F.h += np.exp(-((d - .7) / .05) ** 2) * r * .05
-    k = F.pieno(gira2([np.array(p) for p in ([(-.12, -.05), (.12, -.05), (.1, .5), (-.1, .5)], [(-.48, -.42), (.36, -.42), (.5, -.24), (.36, -.06), (-.48, -.06)])], 35, x, y, r)); F.h += np.clip(F.dist(k) / (r * .05), 0, 1) * r * .12; F.strato(1, CERA); F.fine(lambda a, c, h: (a, -c, h + z), trasf=M)
+    k = F.pieno(gira2([np.array(p) for p in ([(-.12, -.05), (.12, -.05), (.1, .5), (-.1, .5)], [(-.48, -.42), (.36, -.42), (.5, -.24), (.36, -.06), (-.48, -.06)])], 35, x, y, r)); F.h += np.clip(F.dist(k) / (r * .05), 0, 1) * r * .12; F.strato(1, cera or CERA); F.fine(lambda a, c, h: (a, -c, h + z), trasf=M)
 def sigillo(): M = matrice((14, -18, 0)); fregio('M-14 0 L4 0 L-2 50 L-10 43 L-20 47 Z', None, ROSSO, M, z=-4, alt=1.6, bis=2); fregio('M2 0 L18 0 L26 44 L16 41 L8 49 Z', None, ROSSO, M, z=-3, alt=1.6, bis=2, seme='g'); _bollo(0, -6, 38, M, 0); return 1, 1
 def libro():
     M = matrice((8, 26, -7)); P = CARTA
@@ -78,7 +82,7 @@ def libro():
     cop = pezza('M-34 -42 L32 -42 L34 -40 L34 40 L32 42 L-34 42 Z', CUOIO_ROSSO, lambda x, y, h: (x, -y, h + 2), M, alt=3.4, bis=2.4, orn=['M-22 -34 L26 -34 L26 34 L-22 34 Z', spirale(-13, -25, 5, 1.5, 0, 1), spirale(17, -25, 5, 1.5, 180, -1), spirale(-13, 25, 5, 1.5, 0, -1), spirale(17, 25, 5, 1.5, 180, 1)], mo=ORO, wo=1.4, seme='cop', passo=.2)
     F = foglio_tondo(10, -42, 42, .3, 'dor'); F.h = sum(np.exp(-((F.Y - y) / 2) ** 2) * 1.6 for y in (-28, -10, 10, 28)); F.strato(1, CUOIO_ROSSO); F.strato(sum(gr(2.2, 1.8, np.abs(F.Y - y)) for y in (-28, 28)), ORO); F.fine(lambda x, y, h: (-33 - np.cos(x / 10) * (5 + h), -y, -5 + np.sin(x / 10) * (10 + h)), trasf=M)
     for x, y in ((28, -36), (28, 36)): v = 1 if y > 0 else -1; fregio(f'M{x+7} {y+v*7} L{x-10} {y+v*7} L{x-6} {y-v*1} L{x+7} {y-v*11} Z', None, ORO, M, z=5, alt=2.4, bis=2, retro=False)
-    fregio('M2 -19 L8 -9 L18 -7 L12 0 L18 7 L8 9 L2 19 L-4 9 L-14 7 L-8 0 L-14 -7 L-4 -9 Z', None, ORO, M, z=5.5, alt=3, bis=2.6, retro=False); rombo(2, 0, 7, '#ffb020', M, z=8, a=1.2, forza=.9); pezza('M22 -5 L40 -5 L40 5 L22 5 Z', CUOIO, lambda x, y, h: (x - np.clip(x - 34, 0, 9) * .7, -y, h + 5 - np.clip(x - 33, 0, 9) * 2), M, alt=2, bordo=1.4, mb=ORO, seme='fer', passo=.2)
+    loto(2, 2, .8, ORO, M, z=5.5); rombo(2, -1, 6, '#ffb020', M, z=8.6, a=1.3, forza=.9); pezza('M22 -5 L40 -5 L40 5 L22 5 Z', CUOIO, lambda x, y, h: (x - np.clip(x - 34, 0, 9) * .7, -y, h + 5 - np.clip(x - 33, 0, 9) * 2), M, alt=2, bordo=1.4, mb=ORO, seme='fer', passo=.2)
     fregio('M-18 38 L-11 38 L-11 56 L-14.5 52 L-18 56 Z', None, ROSSO, M, z=-4, alt=1, bis=1); return 1, 1
 
 def zanna():   # zanna di lupo, con la radice scura e un laccio
@@ -94,7 +98,7 @@ def corno():
     def ril(F, t): F.h += np.abs(np.sin(F.Y * .42)) ** .6 * 1.4 * gr(1, .5, t) + F.rumore(2, ott=2, sx=1, sy=9) * .5; o = F.cordone([spirale(0, y, 5, 1.6, 90, 1) for y in (26, 42, 57)] + [np.array([(x, y) for x in np.linspace(-46, 46, 20)]) for y in (15, 67)], 1.6, -1.2); F.strato(gr(.3, .7, o), tinta('#3a1c0c', .8)); F.strato(gr(.6, .95, t) * .8, cuoio('#8a6a4c', '#33231a', '#0e0806', .3))
     tubo(A, (15, 13.5, 11, 7, .6), OSSO, M, rilievo=ril); tubo([A[0], A[0] + (A[1] - A[0]) * .01 + [0.8, 5, 0]], (16.4, 16.4), OTTONE_VECCHIO, M); tubo(liscia([(-26, 30, 14), (-6, 40, 16), (16, 22, 12), (26, -18, 8)], passi=12), 1.4, CUOIO_ROSSO, M); return 1, 1
 def fibbia():   # ferro nero storto
-    M = matrice((10, -18, 14)); F = fregio('M-36 -26 L-20 -32 L22 -30 L37 -22 L35 0 L38 24 L20 31 L-22 28 L-37 22 L-34 -2 Z M-22 -16 L-21 14 L23 17 L22 -16 Z', None, metallo('#b8ada0', '#3c3632', '#120f0d', .38, 1.8, 1., patina='#6e3418', quanta=.1), M, alt=7, bis=6, borchie=([(-29, -20), (29, -20), (29, 20), (-29, 18)], 3), matb=OTTONE_VECCHIO); tubo([(-30, 2, 4), (-6, -2, 11), (16, -4, 10), (38, -3, 8)], (4.2, 3.6, 1.6), FERRO, M); tornito([(-5, 6), (5, 6)], FERRO, [matrice(sposta=(0, 0, 0)), matrice(sposta=(-30, -2, 3)), M], 0)
+    M = matrice((10, -18, 14)); F = fregio('M-36 -26 L-20 -32 L22 -30 L37 -22 L35 0 L38 24 L20 31 L-22 28 L-37 22 L-34 -2 Z M-22 -16 L-21 14 L23 17 L22 -16 Z', None, metallo('#efe4d4', '#847a6e', '#38312b', .36, 1.8, 1., patina='#8a4826', quanta=.02), M, alt=7, bis=6, borchie=([(-29, -20), (29, -20), (29, 20), (-29, 18)], 3), matb=OTTONE_VECCHIO); tubo([(-30, 2, 4), (-6, -2, 11), (16, -4, 10), (38, -3, 8)], (4.2, 3.6, 1.6), FERRO, M); tornito([(-5, 6), (5, 6)], FERRO, [matrice(sposta=(0, 0, 0)), matrice(sposta=(-30, -2, 3)), M], 0)
     pezza('M-66 -14 L-24 -15 L-24 15 L-62 17 L-58 9 L-68 4 L-60 -4 Z', CUOIO_NERO, lambda x, y, h: (x + 6, -y, h - 3), M, alt=3, cuci=2.4, strappi=0, seme='pezzo', passo=.2); return 1, 1
 def ingranaggio():
     for r, m, T, mt in ((27, 10, matrice((16, -26, 10), (12, 10, -10)), ORO), (19, 8, matrice((16, -26, 0), (-20, -20, 8)), OTTONE)):
@@ -134,14 +138,15 @@ def polvere():   # sacchetto aperto con brace in polvere
     _roccia(17, [matrice(scala=(1.12, .62, 1.1), sposta=(0, 18, 0)), M], sasso('#c8643a', '#5a1c0c', '#1a0604', .8), .22, 9, forza=6.); r = np.random.default_rng(3)
     for _ in range(26): x, y, z = r.normal(0, 12), -22 - abs(r.normal(0, 11)), r.normal(0, 8); q = r.uniform(.7, 2); tubo([(x, y, z), (x + r.uniform(-1, 1), y - q * 1.6, z), (x + r.uniform(-2, 2), y - q * 3.4, z)], (.2, q * .8, .15), lambda s: (lin('#ff7a20') * np.ones(s.h.shape + (3,)), 0., .6, lin('#ff6414') * 4.5 * np.ones(s.h.shape + (3,))), M, passo=.6)
     return 1, 1
-def insegna():
-    M = matrice((4, -16, 8)); tubo([(-24, 46, 0), (-23, 0, 0), (-24, -44, 0)], 3, LEGNO_NERO, M); tornito([(-54, .2), (-48, 4), (-44, 2.6), (-40, 4.4)], OTTONE_VECCHIO, M, -24)
-    P = 'M-24 -38 L34 -34 L31 -14 L37 2 L28 20 L20 14 L12 30 L2 18 L-8 26 L-24 16 Z'; pezza(P, ROSSO, lambda x, y, h: (x, -y, h + np.sin((x + 24) * .11 + y * .02) * 6), M, alt=1.6, bordo=0, opera=lambda F: (pieghe(F, F.X / 40 + F.Y / 160, 3, 9, 3.4), F.strato(gr(2.6, 2.2, np.abs(F.Y + 32 + (F.X < 0) * 0)) * .9, ORO)), strappi=3, passo=.25, seme='ins', orn=['M-10 -18 Q2 -8 0 12', 'M2 -20 Q13 -8 9 10', 'M14 -20 Q23 -10 19 6'], mo=ORO, wo=3.4); [tubo([(-24, y, 0), (-18, y + 1, 4)], 2.4, CUOIO, M) for y in (-34, -12, 10)]; return 1, 1
-def carapace():
-    M = matrice((16, -20, 10)); m = cuoio('#8ed8d0', '#175a62', '#051a22', .12, .7); cup = lambda x, y: np.sqrt(np.clip(1.15 - (x / 40) ** 2 - ((y - 2) / 50) ** 2, 0, 2)) * 26
-    for k in range(5): y = 36 - k * 16; w = (22, 31, 36, 33, 24)[k]; pezza(f'M{-w} {y-6} Q0 {y-26} {w} {y-6} Q{w+3} {y+4} {w-4} {y+8} L6 {y+10} L0 {y+15} L-6 {y+10} L{-w+4} {y+8} Q{-w-3} {y+4} {-w} {y-6} Z', m, sopra(cup, k * 1.5), M, alt=4.6, bis=9, opera=lambda F: (F.__setattr__('h', F.h + np.clip(np.sin(F.ds * 1.25), 0, 1) ** 2 * .3 * gr(13, 3, F.ds) - np.exp(-((F.X - 0) / 1.6) ** 2) * .9 + np.abs(np.sin(F.X * .16)) ** 6 * .8), F.strato(gr(3, .3, F.ds) * .3, cuoio('#e0fff8', '#62b8ae', '#164a4e', .12)), F.strato(gr(.1, .8, F.rumore(11, ott=4)) * .5, tinta('#0a4a58', .12)), F.strato(gr(.4, 1, F.rumore(7, ott=3)) * .4, tinta('#58e0d0', .1, luce='#28c0b0', forza=.6))), seme=f'cr{k}', passo=.25)
-    for v in (1, -1): [tubo(in3(liscia([(v * (x - 4), y), (v * (x + 5), y - 1), (v * (x + 12), y - 8)]), 6), (4, 3, .3), m, M) for x, y in ((29, 24), (34, 7), (34, -9))]
+def insegna():   # stendardo strappato appeso alla traversa: un solo segno grande
+    M = matrice((3, -14, -5)); tubo([(-45, -37, 0), (0, -38, 1), (45, -37, 0)], 3.4, LEGNO_NERO, M); [tornito([(-6, .2), (-2, 4.6), (2, 3.4), (6, 5), (9, 4)], ORO_TONDO, [matrice((0, 0, v * -90)), matrice(sposta=(v * 47, 37, 0)), M], 0) for v in (1, -1)]
+    P = 'M-37 -35 L37 -35 L38 0 L36 26 L29 18 L22 36 L12 25 L3 47 L-7 28 L-16 38 L-23 22 L-34 32 L-38 2 Z'; pezza(P, ROSSO, lambda x, y, h: (x, -y, h + np.sin(x * .13 + y * .03) * 4), M, alt=1.8, opera=lambda F: (pieghe(F, F.X / 46, 3, 9, 3.4), F.strato(gr(4.6, 4.2, np.abs(F.Y + 29.5)) * .95, ORO)), strappi=3.4, passo=.25, seme='ins', orn=[spirale(0, 1, 18, 1.75, 200, 1)], mo=ORO, wo=6.2)
+    for x in (-30, -10, 10, 30): anello(x, -37, 4.6, 1.5, CUOIO, M, piega=0)
     return 1, 1
+def carapace():   # guscio intero visto dall'alto: placche di vetro verde marino, orlo a denti, cresta
+    M = matrice((24, -16, -14)); a = np.linspace(0, 2 * math.pi, 361); den = 1 + .055 * np.abs(np.sin(a * 8)) ** .7; B = np.stack([np.sin(a) * 37 * den * (1 - .1 * np.cos(a)), -np.cos(a) * 45 * den], 1); F = Foglio(-44, -52, 44, 52, .22, 'cara'); F.sagoma([B]); q = np.clip(1 - (F.X / 41) ** 2 - (F.Y / 50) ** 2, 0, 1); F.h = np.sqrt(np.clip(F.ds / 5, 0, 1)) * 4 + np.sqrt(q) * 25
+    L = ['M-9 -30 L9 -30 L15 -16 L9 -3 L-9 -3 L-15 -16 Z', 'M-9 -3 L9 -3 L14 11 L8 25 L-8 25 L-14 11 Z', 'M-9 -30 L-13 -40 M9 -30 L13 -40 M-8 25 L-12 38 M8 25 L12 38', 'M15 -16 L30 -19 M-15 -16 L-30 -19 M14 11 L31 10 M-14 11 L-31 10 M9 -3 L32 -5 M-9 -3 L-32 -5', [np.stack([np.sin(a) * 30, -np.cos(a) * 38], 1)]]; L = [np.array(p) for l in L for p in (_sp(l) if isinstance(l, str) else l)]
+    F.solco(L, 2.4, 2.6); s_ = gr(4.5, 0, F.dist((1 - gr(.2, .6, F.linee(L, 1.2))).astype(np.float32))); F.h += np.exp(-(F.X / 2.6) ** 2) * 2.2 * gr(42, 34, np.abs(F.Y)); m = cuoio('#a8f4ea', '#12757e', '#042630', .12, .7); F.strato(1, m); F.strato(gr(.1, .8, F.rumore(12, ott=4)) * .5, tinta('#0a4650', .12)); F.strato(s_ * .4, cuoio('#e8fff8', '#74ccc0', '#1a565a', .12)); F.strato(gr(3.6, .6, F.ds) * .75, cuoio('#e8fff8', '#8adccc', '#1e5e60', .12)); F.fine(lambda x, y, h: (x, -y, h), trasf=M); return 1, 1
 def pelo_brina():
     M = matrice((0, -10, 0)); r = np.random.default_rng(1); m = 1500; a = r.uniform(-1, 1, m); q = r.uniform(0, 1, m); x = a * (8 + q * 20); y = 22 - q * 46; pelo(np.c_[x, y, 8 - np.abs(a) * 8 + r.uniform(-3, 3, m)], np.c_[a * .8 + .1, -.9 + r.normal(0, .1, m), .25 + r.uniform(-.2, .3, m)], 26, ('#ffffff', '#a8c4dc', '#38506c'), M, spes=1.25, seme=3, cad=.12); presa(FASCE[1], 18, 34, 11, M, x=0, stile='spira', mat1=CUOIO); pelo(np.c_[a[:300] * 8, np.full(300, 33.), r.uniform(-4, 6, 300)], np.c_[a[:300] * .7, np.full(300, .9), np.full(300, .2)], 13, ('#ffffff', '#a8c4dc', '#38506c'), M, spes=1.1, seme=4)
     for x, y, h in ((-14, -18, 13), (12, -26, 15), (2, -4, 11), (20, 2, 10), (-20, 4, 10)): _cristallo(h, h * .26, [matrice((0, 20, -x), (x, -y, 18)), M], '#5ac8ff', .5, 5, int(h))
@@ -155,13 +160,12 @@ def cera():
     F = Foglio(-34, -20, 34, 20, .25, 'pane'); F.sagoma('M-30 -18 L30 -18 Q34 -18 34 -14 L34 14 Q34 18 30 18 L-30 18 Q-34 18 -34 14 L-34 -14 Q-34 -18 -30 -18 Z'); F.h = np.sqrt(np.clip(F.ds / 4, 0, 1)) * 18 + F.rumore(9, ott=2) * .6; F.strato(1, CERA); F.fine(trasf=[matrice(sposta=(0, -6, 0)), M]); _bollo(0, 6, 14, M, 17)
     for x in (-19, 21): F = Foglio(-20, x - 4, 20, x + 4, .3, 'las'); F.h = np.clip(np.sin((F.Y - x + 4) / 8 * math.pi), 0, 1) * .8 + 1; F.strato(1, CARTA); F.fine(lambda a, y, h: (y, -6 - a, 18.4 + h - np.clip(np.abs(a) - 14, 0, 9) ** 2 * .5), trasf=M)
     return 1, 1
-def materiale():   # lingotto grezzo e minerale: il segnaposto generico
-    M = matrice((24, -26, 0)); _roccia(23, [matrice(sposta=(-12, 12, -10)), M], sasso('#a89a8a', '#4a413a', '#17130f'), None, 4); [_cristallo(16, 5, [matrice((0, 0, a), (x, y, 8)), M], '#d08a28', .35, 5, k) for k, (x, y, a) in enumerate(((-22, 24, 20), (-8, 30, -10), (0, 18, -30)))]
-    for x, y, a in ((10, 24, 14), (4, 10, -10)): fregio('M-26 -9 L26 -9 L30 9 L-30 9 Z', ['M-14 0 L14 0'], RAME if a > 0 else FERRO, [matrice((0, a, 0), (x, -y, 10 if a > 0 else 6)), M], alt=9, bis=6, w=1.6)
-    return 1, 1
+def materiale():   # un solo lingotto grande, con il nostro marchio a spirale: il segnaposto generico
+    M = [matrice((-34, 0, 0)), matrice((0, -24, 9))]; m = metallo('#fff0dc', '#a08c78', '#40342a', .34, 1.6, 1.1, patina='#7a4626', quanta=-.02)
+    fregio('M-40 -22 L40 -22 L47 24 L-47 24 Z', None, m, M, alt=24, bis=13, retro=False, passo=.25, seme='ling'); fregio('M-27 -9 L27 -9 L30 10 L-30 10 Z', [spirale(0, .5, 8, 1.6, 0, 1), 'M-24 0 L-13 0', 'M13 0 L24 0'], m, M, z=22.5, alt=2.2, bis=2, w=2.2, retro=False, fondo=ORO_TONDO, seme='marc'); return 1, 1
 
 U = [0]
 FORME = {'pozione_vita': (pozione_vita, [1, 20, 45, 70], {'alone': .3}), 'pozione_mana': (pozione_mana, [1, 20, 45, 70], {'alone': .3}), **{k: (f, U, o) for k, f, o in (
-    ('tonico', tonico, {'alone': .2}), ('infuso', infuso, {'alone': .2}), ('incenso', incenso, {'alone': .5}), ('lacrima', lacrima, {'alone': .3}), ('aurei', aurei, {}), ('pergamena', pergamena, {}), ('libro', libro, {}), ('sigillo', sigillo, {}), ('cera', cera, {}),
+    ('tonico', tonico, {'alone': .2}), ('infuso', infuso, {'alone': .2}), ('incenso', incenso, {'alone': .5}), ('lacrima', lacrima, {'alone': .3}), ('aurei', aurei, {}), ('pergamena', pergamena, {}), ('pergamena_del_ritorno', lambda: pergamena('ritorno'), {}), ('pergamena_del_rinnovo', lambda: pergamena('rinnovo'), {}), ('pergamena_dell_incisione', pergamena, {}), ('libro', libro, {}), ('sigillo', sigillo, {}), ('cera', cera, {}),
     ('zanna', zanna, {}), ('artiglio', artiglio, {}), ('corno', corno, {}), ('fibbia', fibbia, {}), ('ingranaggio', ingranaggio, {}), ('insegna', insegna, {}), ('carapace', carapace, {}), ('pelo', pelo_brina, {}), ('linfa', linfa, {'alone': .4}), ('scoria', scoria, {'alone': .5}),
     ('scheggia', scheggia, {'alone': .3}), ('cuore', cuore, {'alone': .5}), ('pietra', pietra, {'alone': .4}), ('polvere', polvere, {'alone': .5}), ('materiale', materiale, {}))}}

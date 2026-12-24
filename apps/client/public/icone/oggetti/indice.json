@@ -271,6 +271,18 @@
    }
   ]
  },
+ "corazza_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "corazza_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
  "corno": {
   "caselle": [
    1,
@@ -320,6 +332,18 @@
    {
     "file": "elmo-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "elmo_umbrar": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "elmo_umbrar-32.webp",
+    "daLivello": 32
    }
   ]
  },
@@ -567,6 +591,42 @@
    }
   ]
  },
+ "pergamena_del_rinnovo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_del_rinnovo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena_del_ritorno": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_del_ritorno.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena_dell_incisione": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_dell_incisione.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "pietra": {
   "caselle": [
    1,
@@ -719,6 +779,18 @@
    }
   ]
  },
+ "scudo_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "scudo_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
  "sigillo": {
   "caselle": [
    1,
@@ -815,6 +887,18 @@
    }
   ]
  },
+ "stivali_umbrar": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "stivali_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
  "tenuta": {
   "caselle": [
    2,
@@ -840,6 +924,18 @@
    {
     "file": "tenuta-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "tenuta_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "tenuta_umbrar-32.webp",
+    "daLivello": 32
    }
   ]
  },

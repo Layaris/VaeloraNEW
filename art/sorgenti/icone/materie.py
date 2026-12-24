@@ -10,6 +10,7 @@ ORLO_ORO = metallo('#f2cd86', '#8c5e28', '#2a1508', .36, 1.1, .5, met=.8, patina
 ORO_TONDO = metallo('#fff0b8', '#d29a3c', '#6a3e14', .28, .3, 1., met=.66)   # per catene e anelli sottili, che col bruno si spengono
 RAME = metallo('#ffcfa4', '#a45c34', '#35160a', .34, .8, 1.)
 BRONZO = metallo('#f2cf8c', '#86602e', '#2c1c0c', .40, .8, 1., patina='#3c6e5e', quanta=-.16, met=.8)
+BRONZO_LAMA = metallo('#d0b886', '#564a32', '#1a160e', .44, .9, 1., patina='#3e7e6c', quanta=.08, met=.8)
 ACCIAIO = metallo('#ffffff', '#a4a5a8', '#4a4a50', .25, 1.2, 1.)
 OSSIDIANA = metallo('#8474ac', '#1c1826', '#07060b', .33, 1.1, .8, met=.35)
 OSSO = cuoio('#fff4d6', '#c9b48a', '#6e5636', .42, .9)
@@ -33,7 +34,7 @@ def S(**k): return types.SimpleNamespace(**k)
 FASCE = {
     1:  S(n=1, lama=FERRO, fil=FILO, cuore=BRUNITO, orlo=OTTONE_VECCHIO, orn=BRUNITO, piastra=FERRO, cuoio=CUOIO_CHIARO, cuoio2=CUOIO, st=TELA, st2=CUOIO_CHIARO, gem='#c8792a', legno=LEGNO),
     10: S(n=2, lama=BRUNITO, fil=FILO, cuore=CUOIO_NERO, orlo=RAME, orn=RAME, piastra=BRUNITO, cuoio=CUOIO, cuoio2=CUOIO_NERO, st=ROSSO, st2=VERDE, gem='#e8a838', legno=LEGNO),
-    20: S(n=3, lama=BRONZO, fil=OTTONE, cuore=BRUNITO, orlo=OSSO, orn=OTTONE, piastra=BRONZO, cuoio=CUOIO_NERO, cuoio2=CUOIO, st=VERDE, st2=AVORIO, gem='#3fd6a0', legno=LEGNO_NERO),
+    20: S(n=3, lama=BRONZO_LAMA, fil=metallo('#f4ecd4', '#a39674', '#453e2c', .3, 1.4, ang=80), cuore=BRUNITO, orlo=OSSO, orn=OTTONE, piastra=BRONZO, cuoio=CUOIO_NERO, cuoio2=CUOIO, st=VERDE, st2=AVORIO, gem='#3fd6a0', legno=LEGNO_NERO),
     32: S(n=4, lama=ACCIAIO, fil=FILO, cuore=BRUNITO, orlo=ORO, orn=ORO, piastra=BRUNITO, cuoio=CUOIO_NERO, cuoio2=CUOIO_ROSSO, st=ROSSO, st2=BLU, gem='#e0281c', legno=LEGNO_NERO),
     52: S(n=5, lama=OSSIDIANA, fil=metallo('#c0aee6', '#352a4e', '#0e0a18', .2, .5, .8), cuore=OSSIDIANA, orlo=ORO, orn=ORO, piastra=OSSIDIANA, cuoio=CUOIO_NERO, cuoio2=CUOIO_NERO, st=VIOLA, st2=NERO, gem='#8a34f0', legno=LEGNO_NERO),
 }

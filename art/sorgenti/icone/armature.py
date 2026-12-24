@@ -1,6 +1,6 @@
 """Corazza, tenuta, giaco, veste (2 x 2 caselle): busti vuoti cuciti a strati su un torace vero. Spazio 200 x 200, centro x=100."""
 from figure import *
-from armi import _sp
+from armi import loto,  _sp
 
 def corpo(W, prof=.62, piu=0):
     """profondità del torace: W = [(y, mezza larghezza)]"""
@@ -95,15 +95,19 @@ def corazza(n):
             pezza(lato('M126 28 L137 32 Q132 60 104 88 L92 92 L96 80 Q122 58 126 28 Z', v), CUOIO_NERO if v > 0 else CUOIO_ROSSO, sopra(z, 9 + (v > 0) * 2.5), M, alt=2.2, bordo=1.9, mb=ORO, borchie=([(100 + v * x, y) for x, y in ((31, 40), (28, 52), (21, 64), (11, 75))], 1.6), mbo=ORO, seme=f'bav{v}')
             spalla(s, v, ['M138 66 Q168 62 192 92 L176 104 L160 96 L142 92 Z', 'M136 50 Q166 44 194 74 L182 90 L162 80 L140 76 Z', 'M130 34 Q142 24 158 26 L166 16 L170 30 Q188 40 192 56 L182 72 L160 62 L136 62 Z'], M, BRUNITO, bordo=2.8, mb=ORO, orn=[[spirale(166, 86, 4.5, 1.4, 0, 1)], [spirale(168, 68, 5.5, 1.5, 0, 1)], [spirale(160, 45, 7.5, 1.7, 0, 1), 'M144 40 Q148 52 142 56', 'M172 42 Q184 50 182 62']], punte=[((180, 46), (199, 24), 4.2, 26), ((186, 66), (204, 50), 3.8, 24), ((184, 88), (202, 78), 3.2, 20)])
             corda([(100 + v * x, y) for x, y in ((8, 131), (26, 136), (44, 130))], 2.6, ROSSO, M, z, 9)
-        rombo(100, 98, 8, s.gem, M, z=float(z(100, 98)) + 11); fregio('M100 84 L106 92 L116 90 L111 99 L114 110 L104 107 L100 116 L96 107 L86 110 L89 99 L84 90 L94 92 Z', None, ORO, M, z=float(z(100, 98)) + 7, alt=3.6, bis=3, retro=False, passo=.3)
+        rombo(100, 98, 8, s.gem, M, z=float(z(100, 98)) + 11); loto(100, 102, .72, ORO, M, z=float(z(100, 98)) + 7)
     if n == 52:
         pezza(busto, NERO, sopra(z, 0), M, seme='b52')
         for v in (1, -1):   # piastre d'ossidiana a taglio vivo
             for k, (a, o) in enumerate((('M102 104 L136 96 L143 126 L102 130 Z', None), ('M102 70 L128 44 L148 58 L154 86 L136 102 L102 106 Z', ['M108 78 L128 58 L144 70 L146 84 L132 94 L108 98 Z', 'M118 84 L130 72 L138 82 L128 90 Z']))): pezza(lato(a, v), OSSIDIANA, sopra(z, 3 + k * 2.5), M, alt=4.5, bis=7, bordo=2.2, mb=ORO, orn=sp(o) if o and v < 0 else o, mo=ORO, wo=1.3, seme=f'vet{k}{v}')
             pezza(lato('M118 34 L132 28 L140 36 L112 72 L102 74 Z', v), VIOLA, sopra(z, 9), M, bordo=1.9, mb=ORO, seme=f'bv{v}')
             spalla(s, v, ['M138 64 L166 66 L198 96 L172 94 L160 104 L142 88 Z', 'M136 48 L168 46 L200 72 L178 76 L164 88 L140 74 Z', 'M130 34 L148 22 L158 4 L166 26 L196 44 L180 56 L166 70 L136 60 Z'], M, OSSIDIANA, bordo=2.6, mb=ORO, orn=[None, ['M150 58 L168 58 L182 68'], ['M144 42 L158 34 L176 44 L164 58 Z']], punte=[((176, 34), (194, 8), 4.4, 26), ((186, 58), (208, 40), 4, 22)])
-            rombo(100 + v * 60, 45, 5, s.gem, M, z=46)
-        rombo(100, 86, 9, s.gem, M, z=float(z(100, 86)) + 10, forza=.9)
+            for x, y, q, zz in ((58, 40, 8, 47), (80, 58, 6, 40), (62, 14, 4.6, 40)): rombo(100 + v * x, y, q, s.gem, M, z=zz, a=1.7, forza=.85)   # ametiste che crescono sullo spallaccio
+            nappa(100 + v * 33, 134, 40, VIOLA, M, z=42, nodo=ORO, seme=f'np{v}', w=5.5); rombo(100 + v * 52, 152, 5.5, s.gem, M, z=float(zf(100 + v * 52, 152)) + 11, a=1.6)
+            corda([(100 + v * x, y) for x, y in ((8, 131), (26, 139), (46, 131))], 2.4, ORO_TONDO, M, z, 9)
+        A = liscia([(62, 70), (78, 96), (100, 108), (122, 96), (138, 70)], passi=6)
+        for i, (x, y) in enumerate(A): anello(x, y, 3.8, 1.2, ORO_TONDO, M, z=float(z(x, y)) + 15, piega=0 if i % 2 else 62, ell=.8)
+        loto(100, 92, .92, ORO, M, z=float(z(100, 88)) + 9); rombo(100, 88, 9.5, s.gem, M, z=float(z(100, 86)) + 13, a=1.5, forza=.9)
     # --- cintura e fibbia
     W = 47; cinta(128, W, s, M, corpo([(100, 52), (140, 53)], .66), mat={1: CUOIO, 10: CUOIO_NERO, 20: CUOIO_NERO, 32: CUOIO_NERO, 52: CUOIO_NERO}[n], h=13, orlo={1: CUOIO, 10: CUOIO_NERO}.get(n, s.orn)); zc = 40
     if n == 1: F = fregio('M88 119 L112 119 L112 138 L88 138 Z M93 124 L93 133 L107 133 L107 124 Z', None, FERRO, M, z=zc + 1, alt=3, bis=2, retro=False); tubo(in3([(100, 121), (100, 136)], zc + 4), 1.4, FERRO, M)
@@ -182,7 +186,7 @@ def giaco(n):
         r = np.random.default_rng(n); L = []
         for v in (1, -1):
             for k in range(3): x, y = 100 + v * (8 + k * 13), 122; l = [(x, y)]; [l.append((l[-1][0] + r.uniform(-4, 5) * v, l[-1][1] - r.uniform(5, 9))) for _ in range(4 + k)]; L.append(np.array(l))
-        q = F.linee(L, 1.3); F.h -= F.sfoca(q, .5) * 1.4; F.strato(gr(.2, .8, q), tinta('#3a1080', .3, luce=V, forza=2.6))
+        q = F.linee(L, 1.3); F.h -= F.sfoca(q, .5) * 1.4; F.strato(gr(.2, .8, q), tinta('#3a1080', .3, luce=V, forza=2.6) if n > 1 else tinta('#120c18', .5, luce=V, forza=.1))
     pezza('M66 32 Q58 34 48 42 Q54 64 50 86 Q52 104 57 122 L143 122 Q148 104 150 86 Q146 64 152 42 Q142 34 134 32 Q122 60 102 92 L98 92 Q78 60 66 32 Z', m1, sopra(z, 1), M, alt=3, bis=3, opera=lambda F: (F.solco(['M58 76 Q80 90 98 94', 'M142 76 Q120 90 102 94', 'M56 104 Q100 112 144 104', 'M100 92 L100 122'], 1.5, 1.8), crepe(F)), seme=f'gb{n}')
     for v in (1, -1):   # collo alto e rigido, a punta
         pezza(lato('M100 96 L108 66 L122 42 L122 14 L140 8 L146 30 L138 50 L122 74 Z' if n < 32 else 'M100 98 L108 66 L121 42 L118 12 L142 -4 L150 24 L142 50 L124 76 Z', v), m1 if n > 1 else CUOIO, sopra(z, 6 + (v > 0)), M, alt=2.6, bordo=2.2, mb=o, cuci=4, seme=f'cl{v}')
@@ -200,7 +204,7 @@ def giaco(n):
         if n == 52:   # schegge d'ametista che crescono dallo spallaccio
             for x, y, q, z_ in ((156, 40, 9, 42), (178, 50, 6, 40), (150, 12, 5, 38)): rombo(100 + v * (x - 100), y, q, s.gem, M, z=z_, a=1.9, forza=.8)
     cinta(124, 44, s, M, corpo([(100, 47), (140, 49)], .66), mat=CUOIO_NERO, h=12, orlo=o, borchie=True)
-    if n < 10: anello(100, 126, 9, 2, FERRO, M, z=42); cabochon(100, 126, 6, V, M, z=40)
+    if n < 10: anello(100, 126, 9, 2, FERRO, M, z=42); cabochon(100, 126, 6, '#4a3a66', M, z=40, forza=.12)
     else: muso(100, 125, {10: 17, 20: 19, 32: 22, 52: 23}[n], {10: BRUNITO, 20: OSSO}.get(n, s.orn), M, z=38, occhi=V, forza=1.8, corna=n > 10)
     return 2, 2
 
@@ -248,4 +252,4 @@ def veste(n):
         fregio('M100 62 L108 72 L122 66 L114 80 L100 94 L86 80 L78 66 L92 72 Z', None, ORO, M, z=float(z(100, 78)) + 10, alt=3.6, bis=3, retro=False); rombo(100, 78, 6, s.gem, M, z=float(z(100, 78)) + 13)
     return 2, 2
 
-FORME = {'corazza': (corazza, T5, {}), 'tenuta': (tenuta, T5, {}), 'giaco': (giaco, T5, {'alone': .3}), 'veste': (veste, T5, {})}
+FORME = {**{f'{k}_umbrar': (f, [32], {}) for k, f in (('corazza', corazza), ('tenuta', tenuta))}, 'corazza': (corazza, T5, {}), 'tenuta': (tenuta, T5, {}), 'giaco': (giaco, T5, {'alone': .3}), 'veste': (veste, T5, {})}

@@ -1,7 +1,7 @@
 """Elmo, stivali, bracciali, cintura, collana, orecchini (1 x 1); scudo, faretra, catalizzatore (2 x 2)."""
 from armature import *
 from fuoco import fiamme
-from armi import _legno_vivo, campana, in3
+from armi import _legno_vivo, campana, in3, loto
 G5 = {1: '#58c8a0', 10: '#f0a838', 20: '#2fc89c', 32: '#ff4a24', 52: '#8a34f0'}
 
 def tornio_f(raggi, mat, M, x=50, z=0, ell=1., seme='tf', apri=None, rilievo=None, passo=.3, off=0):
@@ -29,7 +29,7 @@ def elmo(n):
         for v in (1, -1): pezza([np.array([(50 + v * x, y) for x, y in ((24, 52), (37, 52), (38, 74), (30, 90), (22, 78))])], CUOIO, lambda x, y, h: (x, -y, np.sqrt(np.clip(40**2 - (x - 50) ** 2, 1, None)) * .72 + h), M, alt=2.4, bis=2, cuci=2.2, borchie=([(50 + v * 31, 60), (50 + v * 30, 78)], 2), mbo=FERRO, seme=f'ore{v}', passo=.25)
         ghiera(s, 46, 56, 35.5, M, mat=FERRO, ell=1); tornito([(4, .3), (8, 4), (12, 5), (15, 7)], FERRO, M); tornio_f([(46, 36.5), (56, 36.5)], FERRO, M, rilievo=lambda F: F.borchie([(x, 51) for x in np.arange(-110, 110, 12.)], 2, mat=FILO))
     if n == 10:
-        tornio_f(cal, BRUNITO, M, rilievo=spicchi(8)); r = np.random.default_rng(3); m = 900; a = r.uniform(-math.pi, math.pi, m); y = 46 + r.uniform(0, 9, m); pelo(np.c_[50 + np.sin(a) * 35, y, np.cos(a) * 35], np.c_[np.sin(a), .55 + r.uniform(-.3, .3, m), np.cos(a)], 12, PELO_BRUNO, M, spes=1., seme=2)
+        tornio_f(cal, metallo('#f0e2cc', '#8c7c6a', '#3a3028', .34, 1.3, 1.), M, rilievo=spicchi(8)); r = np.random.default_rng(3); m = 900; a = r.uniform(-math.pi, math.pi, m); y = 46 + r.uniform(0, 9, m); pelo(np.c_[50 + np.sin(a) * 35, y, np.cos(a) * 35], np.c_[np.sin(a), .55 + r.uniform(-.3, .3, m), np.cos(a)], 12, PELO_BRUNO, M, spes=1., seme=2)
         tornio_f(nuca, CUOIO, M, apri=lambda F: aperto(F, 50), rilievo=lambda F: lamelle(F, np.ones_like(F.h), 15, 12, CUOIO, None, 3, punta=.4))
         for v in (1, -1):   # palchi di cervo legati alla calotta, non corna da bue
             Q = lambda l, z0: [(50 + v * x, y, z0 + k * .5) for k, (x, y) in enumerate(liscia(l, passi=8))]; tubo(Q([(18, 26), (30, 14), (34, -4), (28, -22)], 4), (5.4, 4.8, 3.6, .5), OSSO, M, rilievo=_legno_vivo); tubo(Q([(32, 6), (42, -4), (45, -16)], 8), (3.8, 3, .5), OSSO, M); tubo(Q([(26, 20), (38, 16), (46, 6)], 6), (3.6, 2.6, .5), OSSO, M)
@@ -41,7 +41,7 @@ def elmo(n):
         for v in (1, -1): pezza([np.array([(50 + v * x, y) for x, y in ((20, 56), (37, 54), (39, 78), (24, 94), (16, 74))])], BRONZO, lambda x, y, h: (x, -y, np.sqrt(np.clip(41**2 - (x - 50) ** 2, 1, None)) * .8 + h), M, alt=2.6, bordo=2.4, mb=OTTONE_VECCHIO, seme=f'gu{v}', passo=.25)
         fregio('M50 40 L60 52 L56 60 L52 78 L48 78 L44 60 L40 52 Z', None, OSSO, M, z=36, alt=3.4, bis=3, retro=False); rombo(50, 52, 4.4, s.gem, M, z=39)
     if n == 32:   # elmo da ufficiale: tesa larga, ali d'oro, coda di crine
-        r = np.random.default_rng(3); m = 500; t = r.uniform(0, 1, m); pelo(np.c_[50 + r.normal(0, 2.4, m), 6 + r.uniform(-2, 2, m), r.normal(0, 2.4, m)], np.c_[.75 + r.normal(0, .25, m), -.55 + r.normal(0, .3, m), -.2 + r.normal(0, .3, m)], 44, ('#e0503c', '#8a1a18', '#2a0608'), M, spes=1.1, seme=2, cad=1.1)
+        r = np.random.default_rng(3); m = 500; t = r.uniform(0, 1, m); pelo(np.c_[50 + r.normal(0, 2.4, m), 6 + r.uniform(-2, 2, m), r.normal(0, 2.4, m)], np.c_[.75 + r.normal(0, .25, m), -.55 + r.normal(0, .3, m), -.2 + r.normal(0, .3, m)], 44, getattr(s, 'crine', ('#e0503c', '#8a1a18', '#2a0608')), M, spes=1.1, seme=2, cad=1.1)
         tornio_f(cal, BRUNITO, M, rilievo=spicchi(10)); tornito([(0, .3), (3, 3.4), (8, 3), (12, 6), (15, 9)], ORO, M)
         tornio_f([(48, 35), (54, 41), (62, 51)], BRUNITO, M, apri=lambda F: np.ones_like(F.h), rilievo=lambda F: (F.__setattr__('h', F.h + gr(58, 59, F.Y) * 1.8), F.strato(gr(58, 59, F.Y), ORO), F.strato(gr(.3, .7, F.cordone([np.stack([F.x, 54.5 + np.sin(F.x * .28) * 2], 1)], 1.2, 1)), ORO)))
         tornio_f([(58, 38), (74, 43), (94, 49)], BRUNITO, M, apri=lambda F: aperto(F, 56), rilievo=lambda F: (lamelle(F, np.ones_like(F.h), 8, 12, BRUNITO, ROSSO, 3), F.strato(gr(91, 91.5, F.Y), ORO)))
@@ -59,7 +59,8 @@ def elmo(n):
 def _stivale(n, s, T, f):
     """uno stivale di profilo, gonfiato: gambale, piede, suola, tacco, piastre"""
     c1, c2, o = {1: (CUOIO_CHIARO, CUOIO, FERRO), 10: (CUOIO, CUOIO_NERO, RAME), 20: (CUOIO_NERO, BRONZO, OTTONE_VECCHIO), 32: (CUOIO_NERO, BRUNITO, ORO), 52: (CUOIO_NERO, OSSIDIANA, ORO)}[n]
-    pt = {1: '86 74 Q90 80 88 87', 10: '88 74 Q92 80 90 87', 20: '89 72 Q95 78 92 87', 32: '92 68 Q97 76 92 87', 52: '99 60 Q97 76 90 87'}[n]; sag = f'M28 12 L60 10 C60 26 56 40 56 54 Q62 62 74 66 Q84 68 {pt} L27 88 Q24 78 28 62 C30 44 26 28 28 12 Z'
+    pt = {1: '86 74 Q90 80 88 87', 10: '88 74 Q92 80 90 87', 20: '89 72 Q95 78 92 87', 32: '92 68 Q97 76 92 87', 52: '99 60 Q97 76 90 87'}[n]; su_ = {20: -34, 32: 16, 52: 2}.get(n, 12); sag = f'M28 {su_} L60 {su_-2} C60 {su_*.5+20} 56 40 56 54 Q62 62 74 66 Q84 68 {pt} L27 88 Q24 78 28 62 C30 44 26 {su_*.5+22} 28 {su_} Z'
+    if n == 32: sag = 'M30 16 L60 14 C60 28 56 42 56 54 Q64 63 80 64 Q102 64 114 40 Q117 68 97 87 L27 88 Q24 78 28 62 C31 46 28 30 30 16 Z'
     P = np.concatenate(tracciato(sag)); F = Foglio(P[:, 0].min() - 1, P[:, 1].min() - 1, P[:, 0].max() + 1, P[:, 1].max() + 1, .25, f'stiv{n}{f}'); F.sagoma(sag); F.h = np.sqrt(np.clip(1 - (1 - np.clip(F.ds / 16, 0, 1)) ** 2, 0, 1)) * 15; z = zona(F, 1); F.h += np.sin(F.Y * .5 + np.sin(F.X * .12) * 2) * gr(46, 56, F.Y) * gr(74, 66, F.Y) * 1.1 * gr(70, 56, F.X); F.solco(['M56 56 Q46 66 48 86', 'M40 12 Q42 40 36 60'], 1, 1.4); F.strato(1, c1); F.fine(trasf=T, retro=False)
     su = sopra(z, 1); pezza(f'M26 85 L{ {52:93,32:94}.get(n, 91)} 84 L{ {52:93,32:94}.get(n, 91)} 91 L56 91 L54 90 L46 90 L45 95 L26 95 Z', CUOIO_NERO if n != 1 else CUOIO, lambda x, y, h: (x, -y, h + 10), T, alt=4, bis=2, seme='suola', passo=.25)
     if n == 1:
@@ -71,12 +72,20 @@ def _stivale(n, s, T, f):
         pezza('M70 66 Q86 66 92 80 L90 87 L68 87 Q74 76 70 66 Z', BRUNITO, su, T, alt=2.4, bordo=1.8, mb=RAME, seme='punta', passo=.25)
     if n >= 20:
         bs = dict(alt=2.6, bordo=2.1, mb=o, mo=o, wo=1.4, passo=.25)
-        pezza({20: 'M40 26 L58 22 L56 52 L48 60 L39 50 Z', 32: 'M36 28 L58 22 L56 54 L48 64 L38 52 Z', 52: 'M34 28 L58 20 L55 54 L48 66 L36 52 Z'}[n], c2, sopra(z, 2), T, orn=[spirale(48, 38, 6, 1.7, 90, 1), 'M48 46 L48 56'], seme='schin', **bs)
-        pezza({20: 'M70 66 Q86 66 94 80 L91 87 L66 87 Q74 76 70 66 Z', 32: 'M68 64 Q88 64 97 78 L92 87 L64 87 Q73 76 68 64 Z', 52: 'M68 64 L86 64 L99 58 L96 78 L90 87 L64 87 Q73 76 68 64 Z'}[n], c2, sopra(z, 2), T, seme='pu', **bs); pezza('M55 58 L68 64 Q72 74 64 87 L52 87 Q58 72 55 58 Z', c2, sopra(z, 1.4), T, seme='pu2', **bs)
-        pezza({20: 'M24 8 L66 4 L62 20 L50 28 L36 24 L25 20 Z', 32: 'M22 10 L42 2 L68 2 L66 18 L52 34 L38 24 L24 22 Z', 52: 'M20 12 L34 -2 L42 6 L60 -8 L66 4 L74 4 L66 20 L52 36 L38 24 L22 26 Z'}[n], c2, sopra(z, 4), T, seme='gin', **{**bs, 'bordo': 2.4}); rombo(50, 15, 5, s.gem, T, z=23) if n != 32 else muso(51, 14, 13, ORO, T, z=20, occhi=s.gem, corna=False)
+        if n == 20:   # gambale altissimo, a tre piastre, con la ginocchiera che svetta
+            for k, (a, b) in enumerate(((30, 56), (8, 33), (-14, 11))): pezza(f'M36 {a} L59 {a-3} L56 {b-4} L47 {b+3} L37 {b-2} Z', c2, sopra(z, 1.5 + k), T, orn=[spirale(47, (a + b) / 2, 5, 1.6, 90, 1)], seme=f'sch{k}', **bs)
+            pezza('M22 -34 L30 -50 L46 -58 L64 -50 L68 -36 L60 -16 L48 -8 L34 -16 Z', c2, sopra(z, 5), T, seme='gin', **{**bs, 'bordo': 2.8}); rombo(47, -34, 7, s.gem, T, z=22)
+            pezza('M70 66 Q86 66 94 80 L91 87 L66 87 Q74 76 70 66 Z', c2, sopra(z, 2), T, seme='pu', **bs)
+        if n == 32:   # scarpa d'arme: lame sovrapposte e punta lunga che si alza
+            for k, sg in enumerate(('M54 57 L66 63 Q70 74 62 87 L50 87 Q57 72 54 57 Z', 'M65 62 L80 64 Q82 76 76 87 L60 87 Q68 74 65 62 Z', 'M78 63 Q92 64 101 56 Q100 74 90 87 L73 87 Q80 76 78 63 Z', 'M98 59 Q108 52 115 38 Q119 68 97 88 L87 87 Q97 74 98 59 Z')): pezza(sg, c2, sopra(z, 1.4 + k * .8), T, seme=f'pu{k}', **bs)
+            pezza('M36 30 L58 26 L56 54 L48 62 L38 52 Z', c2, sopra(z, 2), T, orn=[spirale(47, 42, 5.5, 1.6, 90, 1)], seme='schin', **bs); pezza('M24 14 L40 6 L66 4 L65 20 L52 34 L38 27 L26 25 Z', c2, sopra(z, 4), T, seme='gin', **{**bs, 'bordo': 2.6}); rombo(50, 17, 5.5, s.gem, T, z=22)
+        if n == 52:   # cresta di lame dietro il polpaccio, come una pinna
+            for k, (y, l) in enumerate(((66, 22), (48, 30), (28, 36), (8, 34))): fregio(f'M34 {y+6} L{26-l*.55} {y-4} L{27-l} {y-l*.75} L{30-l*.25} {y-l*.42} L36 {y-14} Z', [np.array([(31, y - 2), (29 - l * .7, y - l * .5)])], OSSIDIANA, T, z=5 - k, alt=5, bis=4, bordo=2.2, matbordo=ORO, retro=False, fondo=ORO, w=1.4, seme=f'pin{k}')
+            pezza('M34 28 L58 20 L55 54 L48 66 L36 52 Z', c2, sopra(z, 2), T, orn=['M47 30 L52 40 L47 54 L42 40 Z'], seme='schin', **bs); pezza('M68 64 L86 64 L94 70 L95 80 L90 87 L64 87 Q73 76 68 64 Z', c2, sopra(z, 2), T, seme='pu', **bs); pezza('M55 58 L68 64 Q72 74 64 87 L52 87 Q58 72 55 58 Z', c2, sopra(z, 1.4), T, seme='pu2', **bs)
+            pezza('M22 6 L36 -2 L60 -20 L68 4 L64 20 L52 34 L38 24 L24 22 Z', c2, sopra(z, 4), T, seme='gin', **{**bs, 'bordo': 2.4}); rombo(50, 9, 7, s.gem, T, z=22, a=1.6)
         pezza('M24 60 L55 57 L55 63 L25 67 Z', CUOIO_ROSSO if n == 32 else s.cuoio2, sopra(z, 3), T, alt=1.6, borchie=([(32, 63.5), (42, 62.5)], 1.8), mbo=o, seme='cv', passo=.25)
 def stivali(n):
-    s = FASCE[n]; _stivale(n, s, matrice((0, -14, 4), (-19, 9, -26), .94), 0); _stivale(n, s, matrice((4, -14, 0)), 1); return 1, 1
+    s = FASCE[n]; _stivale(n, s, matrice((0, -14, 4), (-34 if n == 20 else -19, 9, -26), .94), 0); _stivale(n, s, matrice((4, -14, 0)), 1); return 1, 1
 
 def bracciali(n):
     s = FASCE[n]; c1, c2, o = {1: (CUOIO_CHIARO, CUOIO, FERRO), 10: (CUOIO, CUOIO_NERO, RAME), 20: (CUOIO_NERO, BRONZO, OTTONE_VECCHIO), 32: (CUOIO_NERO, BRUNITO, ORO), 52: (NERO, OSSIDIANA, ORO)}[n]
@@ -127,7 +136,7 @@ def collana(n):
     if n == 1: fregio('M0 14 L13 24 L10 42 L0 50 L-10 42 L-13 24 Z', [spirale(0, 32, 7, 1.7, 0, 1)], FERRO, T, z=2, alt=4, bis=3, w=1.8); cabochon(0, 32, 5.4, c, T, z=5)
     if n == 10: rombo(0, 30, 11, c, T, z=2, a=1.6, forza=.8); anello(0, 30, 14, 2.4, RAME, T, z=1, ell=1.3); tubo([(-13, 14, 0), (0, 10, 2), (13, 14, 0)], 3, RAME, T)
     if n == 20: fregio('M0 10 C18 12 24 28 18 40 C12 50 4 50 0 56 C-4 50 -12 50 -18 40 C-24 28 -18 12 0 10 Z', [spirale(11, 24, 5, 1.4, 180, -1), spirale(-11, 24, 5, 1.4, 0, 1)], OTTONE_VECCHIO, T, z=0, alt=4, bis=3.4, w=1.6); cabochon(0, 33, 9.5, c, T, z=3, forza=.8)
-    if n == 32: fregio('M0 6 L9 16 L24 10 L20 26 L28 36 L14 40 L0 56 L-14 40 L-28 36 L-20 26 L-24 10 L-9 16 Z', None, ORO, T, z=0, alt=4, bis=3.4, bordo=1.8, matbordo=ORO, solchi=['M10 22 L20 16', 'M-10 22 L-20 16', 'M14 32 L22 34', 'M-14 32 L-22 34']); rombo(0, 30, 11, c, T, z=4, a=1.4, forza=.8)
+    if n == 32: loto(0, 33, 1.18, ORO, T, z=0, alt=5); rombo(0, 28, 10.5, c, T, z=4, a=1.4, forza=.8); [rombo(v * 17, 38, 3.6, c, T, z=4) for v in (1, -1)]
     if n == 52: fregio('M0 58 C-26 54 -36 28 -20 6 C-20 26 -12 36 0 38 C12 36 20 26 20 6 C36 28 26 54 0 58 Z', ['M0 51 C-18 48 -26 34 -24 22', 'M0 51 C18 48 26 34 24 22'], OSSIDIANA, T, z=0, alt=5, bis=4, bordo=1.8, matbordo=ORO, fondo=ORO, w=1.5); rombo(0, 20, 9.5, c, T, z=2, a=1.7, forza=.9)
     return 1, 1
 
@@ -155,7 +164,7 @@ def scudo(n):
         muso(100, 98, 36, RAME, T, z=53, occhi=G5[10]); [tubo([(100 + v * (66 - k * k * 1.6), 44 + k * 26, 30), (100 + v * (84 - k * k * 1.6), 46 + k * 26, 30), (100 + v * (97 - k * k * 1.6), 38 + k * 26, 32)], (5, 4, .4), OSSO, T) for v in (1, -1) for k in range(4)]
         for k, a in enumerate((-16, 0, 16)): penna(100 + (k - 1) * 16, 168, 40, a, (AVORIO, ROSSO, AVORIO)[k], T, z=28, w=7)
     if n == 20:
-        F = Foglio(6, 6, 194, 194, .35, 'sc20'); d = np.hypot(F.X - 100, F.Y - 100); an = np.arctan2(F.Y - 100, F.X - 100); F.sagoma(gr(93, 92.6, d + (np.abs(np.sin(an * 4)) ** 6) * -6)); F.strato(1, BRONZO); F.h = 3 + sum(np.exp(-((d - r) / 1.8) ** 2) * 2.6 for r in (36, 40, 66, 70, 88)); o = F.cordone([spirale(100 + math.cos(a) * 53, 100 + math.sin(a) * 53, 11, 1.8, math.degrees(a), 1) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)], 2.4, 2.2); F.strato(gr(.3, .7, o), OTTONE); o = F.cordone([np.array([(100 + math.cos(a + e) * r, 100 + math.sin(a + e) * r) for e, r in ((0, 73), (.1, 85), (.2, 73))]) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)], 1.6, 1.5); F.strato(gr(.3, .7, o), OSSO); F.fine(sopra(cup(118, 40)), trasf=T)
+        F = Foglio(6, 6, 194, 194, .35, 'sc20'); d = np.hypot(F.X - 100, F.Y - 100); an = np.arctan2(F.Y - 100, F.X - 100); F.sagoma(gr(90.6, 90.2, d)); F.strato(1, BRONZO); F.h = 3 + sum(np.exp(-((d - r) / 1.8) ** 2) * 2.6 for r in (36, 40, 66, 70, 87.6)); o = F.cordone([spirale(100 + math.cos(a) * 53, 100 + math.sin(a) * 53, 11, 1.8, math.degrees(a), 1) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)], 2.4, 2.2); F.strato(gr(.3, .7, o), OTTONE); o = F.cordone([np.array([(100 + math.cos(a + e) * r, 100 + math.sin(a + e) * r) for e, r in ((0, 73), (.1, 85), (.2, 73))]) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)], 1.6, 1.5); F.strato(gr(.3, .7, o), OSSO); F.fine(sopra(cup(118, 40)), trasf=T)
         for a in range(45, 360, 90): c_, s_ = math.cos(a * g), math.sin(a * g); tubo([(100 + c_ * 78, 100 + s_ * 78, 26), (100 + c_ * 92, 100 + s_ * 92, 22), (100 + c_ * 108, 100 + s_ * 104, 24)], (6, 5, .5), OSSO, T)
         muso(100, 100, 34, OSSO, T, z=42, occhi=G5[20], forza=1.2)
     if n == 32:
@@ -227,4 +236,4 @@ def catalizzatore(n):
         fregio('M100 196 C60 192 24 160 26 112 C40 140 66 152 100 154 C134 152 160 140 174 112 C176 160 140 192 100 196 Z', [spirale(64, 164, 8, 1.6, 0, 1), spirale(136, 164, 8, 1.6, 180, -1), 'M78 170 Q100 180 122 170'], OSSIDIANA, T, z=0, alt=10, bis=8, bordo=3, matbordo=ORO, fondo=ORO, w=2.4); rombo(100, 160, 10, c, T, z=10)
         for x, y, r in ((40, 34, 5), (160, 30, 6), (100, 6, 5)): rombo(x, y, r, c, T, a=1.8, forza=1.1)
     return 2, 2
-FORME = {'elmo': (elmo, T5, {}), 'stivali': (stivali, T5, {}), 'bracciali': (bracciali, T5, {}), 'cintura': (cintura, T5, {}), 'collana': (collana, T5, {}), 'orecchini': (orecchini, T5, {}), 'scudo': (scudo, T5, {}), 'faretra': (faretra, T5, {}), 'catalizzatore': (catalizzatore, T5, {'alone': .4, 'fuoco': [20]})}
+FORME = {**{f'{k}_umbrar': (f, [32], {}) for k, f in (('elmo', elmo), ('stivali', stivali), ('scudo', scudo))}, 'elmo': (elmo, T5, {}), 'stivali': (stivali, T5, {}), 'bracciali': (bracciali, T5, {}), 'cintura': (cintura, T5, {}), 'collana': (collana, T5, {}), 'orecchini': (orecchini, T5, {}), 'scudo': (scudo, T5, {}), 'faretra': (faretra, T5, {}), 'catalizzatore': (catalizzatore, T5, {'alone': .4, 'fuoco': [20]})}

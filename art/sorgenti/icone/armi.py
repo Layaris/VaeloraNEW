@@ -7,9 +7,13 @@ def treccia(xc, y0, y1, amp, passo, fili=2):
     q = y0 + passo * .5; v = 1
     while q < y1 - passo * .4: r.append(spirale(xc(q) + v * amp(q) * .35, q, amp(q) * .75, 1.1, 90 if v > 0 else -90, v)); q += passo * .5; v = -v
     return r
+LOTO = 'M0 -20 C7 -12 8 -6 7 -1 C11 -9 17 -13 22 -13 C23 -5 20 3 14 8 C19 7 24 7 27 9 C22 16 12 19 0 19 C-12 19 -22 16 -27 9 C-24 7 -19 7 -14 8 C-20 3 -23 -5 -22 -13 C-17 -13 -11 -9 -7 -1 C-8 -6 -7 -12 0 -20 Z'
+def loto(x, y, k, mat, M, z=0, alt=3.4, **o):
+    """il nostro fiore di loto, visto di fianco: tiene le gemme al posto delle stelle"""
+    return fregio([np.array(p) * k + [x, y] for p in _sp(LOTO)], [q * k + [x, y] for q in (np.array([(-7, -1), (-4, 8), (0, 14)]), np.array([(7, -1), (4, 8), (0, 14)]), np.array([(-14, 8), (-8, 14)]), np.array([(14, 8), (8, 14)]))], mat, M, z=z, alt=alt, bis=2.8 * k ** .5, w=1.1, retro=False, passo=.2, **o)
 def lama(s, sag, cuore, seme, M, spess=3.4, bisello=7., tacche=1., orn=None, filo=.55, passo=.22, rune=None):
     P = np.concatenate(tracciato(sag)); F = Foglio(P[:, 0].min() - 2, P[:, 1].min() - 2, P[:, 0].max() + 2, P[:, 1].max() + 2, passo, seme)
-    m = F.pieno(sag); d = F.filo(sag) + F.rumore(5, ott=3) * .35 * tacche - gr(.66, .95, F.rumore(3)) * .55 * tacche; d = np.where(m > .5, d, 0); F.sagoma((d > .12).astype(np.float32)); d = np.maximum(F.sfoca(d, .25), 0)
+    m = F.pieno(sag); d = F.filo(sag) + F.rumore(9, ott=3) * .22 * tacche - gr(.5, .85, F.rumore(3.4)) * gr(.25, .6, F.rumore(23, ott=2)) * 1.5 * tacche; d = np.where(m > .5, d, 0); F.sagoma((d > .12).astype(np.float32)); d = np.maximum(F.sfoca(d, .25), 0)
     F.h = np.clip(d / bisello, 0, 1) * spess; F.h += np.clip(d / .9, 0, 1) * .25
     F.strato(1, s.lama); F.strato(gr(bisello * 1.02, bisello * .9, d), s.fil)
     if cuore:
@@ -119,12 +123,12 @@ OSCURE = {
 }
 def lama_oscura(n):
     s, D = FASCE[n], OSCURE[n]; M = matrice((0, -14, D['giro'])); v = '#8a3cff'; scuro = {1: BRUNITO, 10: metallo('#b8a8c0', '#38303e', '#140f18', .34, 1.2), 20: BRONZO, 32: metallo('#d4c4e8', '#3a3048', '#130e1c', .26, 1.), 52: OSSIDIANA}[n]
-    q = types.SimpleNamespace(**{**vars(s), 'lama': scuro, 'fil': metallo('#eee4ff', '#8a80a4', '#3a324e', .22, 1.4, ang=80), 'cuore': tinta('#0c0714', .35), 'orn': tinta('#5a22c0', .3, luce=v, forza=2.2 + (n > 30) * 1.2)})
+    q = types.SimpleNamespace(**{**vars(s), 'lama': scuro, 'fil': metallo('#eee4ff', '#8a80a4', '#3a324e', .22, 1.4, ang=80), 'cuore': tinta('#0c0714', .35), 'orn': tinta('#5a22c0', .3, luce=v, forza=2.2 + (n > 30) * 1.2) if n > 1 else tinta('#2c2438', .3, luce=v, forza=.12)})
     ys = np.arange(192, 30, -7.)
     m = Foglio(0, 0, 100, 210, .5).pieno(D['cuore']); mz = [(np.average(np.arange(m.shape[1]) * .5, weights=m[int(y * 2)] + 1e-6), y) for y in ys if m[int(y * 2)].sum() > 2]; caso = np.random.default_rng(n); vena = np.array([(x + (-1) ** i * caso.uniform(.3, 2.2), y + caso.uniform(-2, 2)) for i, (x, y) in enumerate(mz)]); orn = [vena] + [np.array([vena[i], vena[i] + [(-1) ** i * caso.uniform(2, 5), -caso.uniform(3, 9)]]) for i in range(1, len(vena) - 2, 2)]
     lama(q, D['sag'], D['cuore'], f'oscura{n}', M, orn=orn, bisello=5.5, tacche=.8, spess=4.4)
     e = {1: 'M50 196 L60 200 L78 194 L70 208 L58 210 L50 218 L42 210 L30 208 L22 194 L40 200 Z', 10: 'M50 194 L60 199 L76 186 L84 200 L70 210 L58 210 L50 220 L42 210 L30 216 L18 208 L30 200 L40 199 Z', 20: ELSE[20][0], 32: 'M50 186 L58 198 L74 190 L84 170 L92 192 L82 208 L64 210 L50 226 L36 210 L18 208 L8 192 L16 170 L26 190 L42 198 Z', 52: ELSE[52][0]}[n]
-    fregio(e, [spirale(68, 203, 5, 1.3, 190, -1), spirale(32, 203, 5, 1.3, -10, 1)], s.orn if n > 1 else BRUNITO, M, alt=6, bis=3.5, w=1.5, seme=f'eo{n}'); rombo(50, 205, 5, v, M, z=5.4, forza=1.2)
+    fregio(e, [spirale(68, 203, 5, 1.3, 190, -1), spirale(32, 203, 5, 1.3, -10, 1)], s.orn if n > 1 else BRUNITO, M, alt=6, bis=3.5, w=1.5, seme=f'eo{n}'); rombo(50, 205, 5, v if n > 1 else '#2e2440', M, z=5.4, forza=1.2 if n > 1 else .1)
     presa(s, 212, 260, 6.1, M, stile='nastro' if n != 1 else 'spira', mat1=VIOLA if n > 1 else CUOIO_NERO, mat2=CUOIO_NERO); ghiera(s, 213, 218, 6.4, M, mat=s.orn); ghiera(s, 257, 262, 6.1, M, mat=s.orn); pomo(types.SimpleNamespace(**{**vars(s), 'gem': v, 'orlo': s.orn}), M, n if n > 10 else 1)
     return 1, 3
 
@@ -133,12 +137,12 @@ PUGNALI = {
     1: ('M43 112 C41 80 42 44 58 8 C62 44 60 80 57 112 Z', 'M48 106 C47 80 48 58 54 36 C55 60 54 82 52 106 Z', 'M34 110 L66 110 L68 117 L50 121 L32 117 Z'),
     10: ('M42 112 C36 78 42 40 64 6 L62 40 L68 48 L60 58 L64 68 L58 76 L57 112 Z', 'M47 106 C44 80 47 54 56 34 C54 56 53 80 52 106 Z', 'M30 106 Q50 116 74 102 Q74 116 58 119 L50 122 L42 119 Q32 117 30 106 Z'),
     20: ('M42 112 C46 96 34 82 36 58 C38 36 46 22 52 4 C58 22 64 36 64 58 C66 82 54 96 58 112 Z', 'M48 106 C50 92 44 78 45 58 C46 44 49 38 51 28 C54 38 56 46 56 58 C56 78 50 92 52 106 Z', 'M50 104 L60 109 C70 106 72 98 72 92 C80 104 72 118 60 119 L50 125 L40 119 C28 118 20 104 28 92 C28 98 30 106 40 109 Z'),
-    32: ('M41 112 L38 92 L30 84 L38 74 C38 48 50 22 70 2 C70 26 66 40 62 52 L70 60 L60 70 L59 112 Z', 'M47 106 L45 74 C47 52 53 38 60 26 C59 48 54 60 54 74 L53 106 Z', 'M50 100 L58 107 L74 98 L84 104 L76 112 L78 122 L62 118 L50 128 L38 118 L22 122 L24 112 L16 104 L26 98 L42 107 Z'),
-    52: ('M42 112 L34 92 L38 78 L28 62 L40 52 L40 34 L52 22 L62 0 L64 28 L72 42 L62 54 L68 70 L58 82 L62 98 L58 112 Z', 'M48 106 L44 80 L47 52 L58 24 L56 54 L53 80 L53 106 Z', 'M50 96 L58 106 L70 100 L82 84 L82 104 L90 114 L74 114 L62 120 L50 132 L38 120 L26 114 L10 114 L18 104 L18 84 L30 100 L42 106 Z'),
+    32: ('M41 112 C36 86 34 56 39 32 C43 12 51 -8 60 -24 C65 2 66 26 63 46 L71 54 L61 62 C60 80 59 96 59 112 Z', 'M47 106 C43 80 41 58 45 36 C48 20 53 6 58 -6 C60 14 59 34 57 50 C54 70 53 90 53 106 Z', 'M50 98 L57 106 C64 106 70 102 74 94 C80 106 75 118 62 119 L50 130 L38 119 C25 118 20 106 26 94 C30 102 36 106 43 106 Z'),
+    52: ('M42 112 C36 92 35 70 39 48 L29 36 L41 32 C43 12 50 -8 57 -26 C64 -4 66 18 62 38 L72 50 L62 57 C64 78 62 96 58 112 Z', 'M47 106 C43 86 42 68 45 48 C47 30 52 10 57 -8 C60 12 59 30 56 44 C57 68 56 90 53 106 Z', 'M50 94 L58 106 L70 98 L78 82 L80 102 L72 116 L61 119 L50 132 L39 119 L28 116 L20 102 L22 82 L30 98 L42 106 Z'),
 }
 def pugnali(n):
-    s = FASCE[n]; sag, cu, el = PUGNALI[n]; dr = {1: None, 10: ['M50 104 L50 60'], 20: treccia(lambda y: 50.5 + 0 * np.asarray(y, float), 34, 102, lambda y: 1.2 + 3.2 * gr(104, 74, np.asarray(y, float)), 24), 32: treccia(lambda y: 50 + 8 * gr(74, 26, np.asarray(y, float)), 34, 104, lambda y: 3.2 + 0 * np.asarray(y, float), 22), 52: ['M50 104 L48 84 L52 70 L49 56 L56 34', 'M48 84 L46 74', 'M52 70 L54 62']}[n]
-    a = {1: 21, 10: 19, 20: 21, 32: 18, 52: 17}[n]
+    s = FASCE[n]; sag, cu, el = PUGNALI[n]; dr = {1: None, 10: ['M50 104 L50 60'], 20: treccia(lambda y: 50.5 + 0 * np.asarray(y, float), 34, 102, lambda y: 1.2 + 3.2 * gr(104, 74, np.asarray(y, float)), 24), 32: treccia(lambda y: 50 + 5 * gr(74, 12, np.asarray(y, float)), 20, 104, lambda y: 1.8 + 2.4 * gr(8, 40, np.asarray(y, float)), 26), 52: ['M50 102 L47 84 L53 68 L48 52 L54 34 L56 12', 'M46 84 L44 72', 'M54 68 L58 58', 'M48 52 L49 42']}[n]
+    a = {1: 21, 10: 19, 20: 21, 32: 15, 52: 15}[n]
     for v, z in ((-1, -5), (1, 7)):
         M = [matrice(sposta=(-50, 88, 0)), matrice(scala=(v, 1, 1)), matrice((0, -12 * v, -a * v), (0, 0, z), 1.12)]
         lama(s, sag, cu if n > 1 else None, f'pugnale{n}{v}', M, orn=dr, bisello=5.5 if n < 52 else 4, spess=3.6, tacche=.7, passo=.2, filo=.5)
