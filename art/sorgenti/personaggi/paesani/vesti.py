@@ -53,7 +53,7 @@ def parte_corpo(c, nome, tieni, mat, **k):
     p = Pezzo(nome, v, f, uv, mat, {n: w[pes] for n, w in c.w.items() if w[pes].max() > .001}, **k); p.dal_corpo = np.array(pes); p.att = {'uvb': base, 'cuci': cucitura_collo(c)[p.dal_corpo]}; p.extra['N'] = normali_vertici(c.v, c.f)[p.dal_corpo]; return p
 def facce_testa(c):
     u = np.array([np.mean(u, 0) for u in c.uv]); b = np.array([abs(c.v0[q[0]][0]) > .135 or c.v0[q[0]][2] < c.ossa0['neck_01'][1][2] - .20 for q in c.f]); return (u[:, 0] > .64) & (u[:, 1] > .15) & (u[:, 1] < .83) & ~b        # nello stesso riquadro c'è anche un pezzo di braccio
-def facce_interne(c): z = c.ossa0['neck_01'][1][2] + .05; return ~facce_testa(c) & np.array([c.v0[q[0]][2] > z for q in c.f])       # bocca e orbite: non sono né pelle in vista né busto
+def facce_interne(c, basso=True): z = c.ossa0['neck_01'][1][2] + .05 if basso else c.ossa0['head'][1][2] + .02; return ~facce_testa(c) & np.array([c.v0[q[0]][2] > z for q in c.f])       # bocca e orbite: non sono né pelle in vista né busto
 def facce_volto(c):
     """La parte davanti del capo, dalle orecchie al mento: ha la pittura più fitta di tutte."""
     m = np.array([c.v0[list(q)].mean(0) for q in c.f]); e = (c.parti['helper-l-eye'][0].mean(0) - c.P0['head']) @ c.D0['head'] + c.ossa0['head'][1]; return facce_testa(c) & (m[:, 1] < e[1] + .062) & (np.abs(m[:, 0]) < .072) & (m[:, 2] > e[2] - .135) & (m[:, 2] < e[2] + .085)
@@ -61,7 +61,7 @@ def cucitura_collo(c):
     """Distanza di ogni punto dai tagli tra i pezzi di pelle: lì le due pitture diventano uguali."""
     if not hasattr(c, 'cuci'):
         e = (c.parti['helper-l-eye'][0].mean(0) - c.P0['head']) @ c.D0['head'] + c.ossa0['head'][1]
-        dentro = facce_interne(c)       # palpebre, narici e labbra confinano con l'interno: non sono tagli
+        dentro = facce_interne(c, False)       # palpebre, narici e labbra confinano con l'interno: non sono tagli
         def taglio(t): a = {i for q, k in zip(c.f, t) if k for i in q}; b = {i for q, k, z in zip(c.f, t, dentro) if not k and not z for i in q}; B = c.v0[sorted(a & b)]; return B[~((np.abs(B[:, 0]) < .04) & (B[:, 1] < e[1] + .035) & (B[:, 2] < e[2] - .03))]      # il giro della bocca non è un taglio
         d = lambda B: np.array([np.sqrt(((B - p) ** 2).sum(1).min()) for p in c.v0]); c.cuci = np.minimum(d(taglio(facce_testa(c))), d(taglio(facce_volto(c))) * 1.6)
     return c.cuci
@@ -99,6 +99,28 @@ def spiana_petto(c, v, f):
     a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; u = v[a]; k = w[a][:, None]
     for _ in range(5): u = u * (1 - k) + liscia(u, g, 8, .5) * k
     return u[b]
+def spiana_giunti(c, v, f):
+    """Su spalla, ascella e gomito la stoffa simulata si pizzica e fa macchie scure: lì si stira, lasciando le pieghe grandi."""
+    w = np.zeros(len(v))
+    for k in 'lr':
+        S, E = c.ossa['upperarm_' + k][1], c.ossa['lowerarm_' + k][1]
+        for q, a, b in ((S, .17, .08), (S + (E - S) * .35, .13, .07), (E, .11, .05)): w = np.maximum(w, liscio(a, b, np.linalg.norm(v - q, axis=1)))
+    if w.max() < .01: return v
+    a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; u = v[a]; k = np.maximum(w[a], .15)[:, None] * .85; e = {}
+    for x in g:
+        for i in range(len(x)):
+            j, l = x[i], x[(i+1) % len(x)]
+            if (l, j) in e: e.pop((l, j))
+            else: e[(j, l)] = 1
+    orlo = np.zeros(len(u), bool); orlo[[i for x in e for i in x]] = True
+    for _ in range(4): u = u * (1 - k) + liscia(u, g, 6, .5, orlo) * k
+    return u[b]
+def fascia_braccio(c, k, nome, mat, t, su, largo=.026, alto=.005, nu=25, **kk):
+    """Bordo cucito attorno alla manica, dove la spallina incontra la manica larga: copre la giunta."""
+    S, E = c.ossa['upperarm_' + k][1], c.ossa['lowerarm_' + k][1]; L = np.linalg.norm(E - S); d = (E - S) / L; X = norm(np.cross(d, V(0, 1, 0))); Y = np.cross(d, X); th = np.linspace(0, 2 * np.pi, nu); hh = np.array([-.5, -.5, -.2, .2, .5, .5]) * largo; C = S + d * (L * t + hh)[:, None]; R = np.array([np.minimum(np.array([raggio(su, o, X * math.cos(a) + Y * math.sin(a), ultimo=True, maxd=.14) or .06 for a in th]), .13) for o in C])
+    R = np.repeat(np.maximum(R.max(0), np.median(R)* .8)[None], len(hh), 0)
+    for _ in range(3): q = R[:, :-1]; q = (np.roll(q, 1, 1) + 2 * q + np.roll(q, -1, 1)) / 4; R = np.c_[q, q[:, 0]]
+    R = R + np.array([-.008, alto, alto + .0015, alto + .0015, alto, -.008])[:, None]; G = C[:, None] + (X[:, None] * np.cos(th) + Y[:, None] * np.sin(th)).T[None] * R[..., None]; p = griglia(nome, G, mat, angolo=70, **kk); orienta(p, p.v - np.repeat(C, nu, 0)); return pesi_corpo(c, p, ('upperarm', 'clavicle'), 1)
 def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None, urti=None, passi=30, piega=.3, tira=14, massa=.22, gonfio=None, prima=None, colma=30, **k):
     """Stoffa cucita sul corpo: guscio allargato, tagliato dove campo > 0, infittito e simulato."""
     p = parte_corpo(c, nome, tieni, mat, **k); vs = ponte(liscia(c.v, c.f, lisci, .5), c.f, colma); n = normali_vertici(vs, c.f); o = off(c.v) if callable(off) else off; vs = vs + n * np.broadcast_to(o, (len(vs),))[:, None]; p.v = vs[p.dal_corpo]
@@ -115,7 +137,7 @@ def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None
         orlo = np.zeros(len(w), bool); orlo[[i for x in e for i in x]] = True; w = liscia(w, f, 4, .5, orlo); fe = fermo(w, orlo) if fermo else orlo.astype(float)
         if passi: w = simula(w, f, fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, agio=agio, piega=piega, tira=tira, massa=massa)
         return w[b], q.f, q.uv
-    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_petto(c, v, f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
+    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_giunti(c, spiana_petto(c, v, f), f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
 
 def bordi(p):
     """Anelli di contorno del pezzo, come elenchi ordinati di posizioni."""

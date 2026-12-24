@@ -10,15 +10,21 @@ const conta = (m) => m.listPrimitives().reduce((a, p) => a + p.getIndices().getC
 /** triangoli voluti per gruppo: v volti e mani, vm capelli, a abiti, am stoffe a due facce */
 const L0 = { v: 5300, vm: 2100, a: 4000, am: 2900 }, L1 = { v: 900, vm: 420, a: 800, am: 600 };
 /** Toglie triangoli guardando anche le normali: la luce sulla pelle resta liscia. */
-function riduci(p, indici, err) {
+function riduci(p, indici, err, fermi, mano) {
   const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), n = P.getCount(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), a = [0, 0, 0]; for (let i = 0; i < n; i++) { P.getElement(i, a); pos.set(a, i * 3); N.getElement(i, a); nor.set(a, i * 3); }
-  const [idx] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(p.getIndices().getArray()), pos, 3, nor, 3, [0.6, 0.6, 0.6], null, Math.floor(indici / 3) * 3, err, []); p.setIndices(p.getIndices().clone().setArray(idx)); compactPrimitive(p);
+  const lock = new Uint8Array(n), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), j = [0, 0, 0, 0], w = [0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (fermi.some((q) => Math.hypot(x - q[0], y - q[1], z - q[2]) < q[3])) lock[i] = 1;
+    if (mano) { J.getElement(i, j); W.getElement(i, w); if (w[0] > 0.98 && j[0] === mano.i && Math.hypot(x - mano.p[0], y - mano.p[1], z - mano.p[2]) > 0.17) lock[i] = 1; }
+  }
+  const [idx] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(p.getIndices().getArray()), pos, 3, nor, 3, [0.6, 0.6, 0.6], lock, Math.floor(indici / 3) * 3, err, []); p.setIndices(p.getIndices().clone().setArray(idx)); compactPrimitive(p);
 }
 async function persona(id) {
   const d = await io.read(`${lav}/g_${id}.glb`), r = d.getRoot(); await d.transform(weld()); const nodo = r.listNodes().find((n) => n.getMesh()), m0 = nodo.getMesh().setName('l0'); nodo.setName('l0');
   const m1 = m0.clone().setName('l1'); for (const p of m1.listPrimitives()) m1.removePrimitive(p); for (const p of m0.listPrimitives()) { const q = p.clone(); q.setIndices(p.getIndices().clone()); for (const s of p.listSemantics()) q.setAttribute(s, p.getAttribute(s).clone()); m1.addPrimitive(q); }
-  const giu = (m, T, err) => { for (const p of m.listPrimitives()) { const k = p.getMaterial().getName().slice(8), n = p.getIndices().getCount() / 3; if (n > T[k]) riduci(p, T[k] * 3, err); } };
-  giu(m0, id === 'fabbro' ? { ...L0, v: 4600, a: 6000, am: 1700 } : L0, 0.06); giu(m1, L1, 0.3); const n1 = d.createNode('l1').setMesh(m1).setSkin(nodo.getSkin()); r.listScenes()[0].addChild(n1);
+  const fermi = JSON.parse(readFileSync(`${lav}/fermi_${id}.json`)), pelle = nodo.getSkin(), ossa = pelle.listJoints(), h = ossa.findIndex((q) => q.getName() === 'hand_r'), mano = { i: h, p: ossa[h].getWorldTranslation() };
+  const giu = (m, T, err, vicino) => { for (const p of m.listPrimitives()) { const k = p.getMaterial().getName().slice(8), n = p.getIndices().getCount() / 3; if (n > T[k]) riduci(p, T[k] * 3, err, vicino && k === 'v' ? fermi : [], k === 'a' ? mano : null); } };
+  giu(m0, id === 'fabbro' ? { ...L0, v: 4600, a: 6400, am: 1700 } : L0, 0.06, true); giu(m1, L1, 0.3, false); const n1 = d.createNode('l1').setMesh(m1).setSkin(nodo.getSkin()); r.listScenes()[0].addChild(n1);
   await d.transform(resample({ tolerance: 3e-4 }), dedup({ keepUniqueNames: true }), prune({ keepLeaves: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14 }));
   const f = `${P}paesani_${id}.glb`; await io.write(f, d); console.log(`paesani_${id}.glb`, conta(m0), '+', conta(m1), 'triangoli', (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
@@ -29,7 +35,7 @@ async function trame() {
     const m = d.createMaterial(`paesani_${g}`).setBaseColorTexture(t('bc')).setNormalTexture(t('n')).setMetallicRoughnessTexture(orm).setOcclusionTexture(orm).setAlphaMode('MASK').setAlphaCutoff(0.5); me.addPrimitive(d.createPrimitive().setAttribute('POSITION', pos).setAttribute('NORMAL', nor).setAttribute('TEXCOORD_0', uv).setMaterial(m));
   }
   sc.addChild(d.createNode('campioni').setMesh(me));
-  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(2048) }), ktx2({ isUASTC: false, qualityLevel: 210, compressionLevel: 2, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(2048) }), ktx2({ isUASTC: false, qualityLevel: 160, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(1024) }));
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(2048) }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 2, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(2048) }), ktx2({ isUASTC: false, qualityLevel: 160, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(1024) }));
   const f = P + 'paesani_trame.glb'; await io.write(f, d); console.log('paesani_trame.glb', (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
 const chi = cosa === 'tutto' ? NOMI : cosa === 'trame' ? [] : cosa.split(',').filter((n) => NOMI.includes(n)); for (const id of chi) await persona(id); if (cosa === 'tutto' || cosa.includes('trame')) await trame();

@@ -76,8 +76,17 @@ def muscoli(c, p):
     """Rilievo dei muscoli: quanto la pelle sporge rispetto a sé stessa lisciata."""
     N = normali_vertici(c.v, c.f); a = ((c.v - liscia(c.v, c.f, 14, .5)) * N).sum(1); b = ((c.v - liscia(c.v, c.f, 4, .5)) * N).sum(1); p.att['mu'] = np.stack([a, b], 1)[p.dal_corpo]
 def leggi_muscoli(r): m = disegni.sfoca(r.A['mu'], .011 * r.ppm) * V(1.15, 1.5); a, b = m[..., 0], m[..., 1]; return dict(h=a * .55 + b * .8, ombra=np.clip(-a / .0045, 0, 1) * .55 + np.clip(-b / .0018, 0, 1) * .45, luce=np.clip(a / .005, 0, 1))
+def nascosti(c, pz):
+    """Via i triangoli che non si vedranno mai: cuoio capelluto sotto la capigliatura, capelli sotto il cappello."""
+    T = c.capo; su = {'berretto': .072, 'elmo': .062, 'cappello': .070}; q = [su[p.nome] for p in pz if p.nome in su]
+    for p in pz:
+        if p.nome not in ('testa', 'volto', 'cuffia'): continue
+        L = T.riposo(p.v)
+        if p.nome == 'cuffia': via = L[:, 2] > T.ez + q[0] if q else np.zeros(len(L), bool)
+        else: ph = np.arctan2(L[:, 0], -(L[:, 1] - T.cy)); via = L[:, 2] - c.linea_capelli(ph) > .024
+        p.f = [f for f in p.f if not all(via[i] for i in f)]
 def persona(nome, dati):
-    s = SCHEDE[nome]; c = Corpo(dati, s); c.nome = nome; c.in_posa(Solutore(c.ossa), s['posa']); pz = []; sartoria.ABITI[nome](c, pz); capelli.TESTE[nome](c, pz); c.muscoli_ = leggi_muscoli
+    s = SCHEDE[nome]; c = Corpo(dati, s); c.nome = nome; c.in_posa(Solutore(c.ossa), s['posa']); pz = []; sartoria.ABITI[nome](c, pz); capelli.TESTE[nome](c, pz); c.muscoli_ = leggi_muscoli; nascosti(c, pz)
     for p in pz:
         p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = (DENS.get(p.mat, 1.) if p.mat in DENS else p.dens) * s.get('fitto', 1.)
         if hasattr(p, 'nf'): p.nv = len(p.v) // 2

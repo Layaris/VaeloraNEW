@@ -83,7 +83,7 @@ def passante(a):
 INCUDINE = V(.02, -.735, .905)      # punto del colpo davanti al fabbro: lo usa anche paesani.ts per metterlo al suo posto
 def fabbro(a):
     """Tre colpi, poi gira il pezzo e lo guarda. Il martello cade davvero sull'incudine."""
-    T = 5.6; col = [.95, 1.95, 2.95]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.37, -.24, 1.47); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.15, -.75, .60); ngiu, nsu = V(1, 0, 0), V(.95, .1, 0)
+    T = 5.6; col = [.95, 1.95, 2.95]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.42, -.25, 1.40); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.10, -.50, .85); ngiu, nsu = V(1, 0, 0), V(.95, .1, 0)
     # posa della mano al colpo: il polso si aggiusta finché la faccia tocca il ferro
     def posa(t, m, dd, nd, k, giro=0., testa=(0, 0, 0)):
         """k: 0 = martello alto, 1 = a segno"""
