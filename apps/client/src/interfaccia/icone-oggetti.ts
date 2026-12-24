@@ -1,5 +1,6 @@
 // Icone degli oggetti: forma dal tipo, colori dalla serie. Sfondo trasparente: la casella dietro dà il colore della rarità.
 import { accendi, regnoMio } from './aura.ts';
+import { consuma } from './consumo.ts';
 import { dardo, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
 import { arrivata, figuraDi, inAttesa } from './immagini.ts';
 import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
@@ -172,5 +173,6 @@ export function simbolo(nome: string, lato = 64, m: Materia = M('#fff6e0', '#c9b
     const p = curva(d); x.strokeStyle = '#1c130a'; x.lineWidth = 5.5; x.stroke(p); x.fillStyle = sfuma(x, 18, 6, 78, 98, m.chiaro, m.medio, m.scuro); x.fill(p, 'evenodd');
     x.save(); x.clip(p, 'evenodd'); x.translate(-2, -2.6); x.strokeStyle = vela(m.scuro, 0.75); x.lineWidth = 5; x.stroke(p); x.translate(4, 5.2); x.strokeStyle = '#fffaf0e0'; x.lineWidth = 2.4; x.stroke(p); x.restore();
   }
+  if (lato >= 48) consuma(q, chiave, 0.38, { densita: 1 });
   fatte.set(chiave, q); return q;
 }
