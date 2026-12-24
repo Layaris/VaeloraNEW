@@ -42,7 +42,7 @@ export interface DatiMostro {
   moltEsp: number; ia: Record<string, any>;
 }
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
-export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean }
 
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number } } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
@@ -88,13 +88,14 @@ export interface Colpo {
   tipo: 'normale' | 'abilita' | 'dot'; mossa?: string; /** metri di spinta */ spinta?: number;
   /** bonus aggiuntivo 0.2 = +20% */ bonus?: number; critico?: boolean; senzaCritico?: boolean;
   /** danno già calcolato: salta la formula */ fisso?: number;
+  /** 0.3 = +30% di probabilità di critico, solo per questo colpo */ critExtra?: number; /** 0.2 = ignora il 20% della difesa */ perfora?: number;
 }
 export interface SistemaCombattimento extends Sistema {
   /** calcola e applica un colpo, manda 'colpo', annuncia 'danno' e se serve 'morte'. Ritorna il danno fatto. */
   infliggi(da: Entita, a: Entita, colpo: Colpo): number;
   cura(da: Entita, a: Entita, quanta: number): number;
   /** controlli con resistenza crescente. false = immune */
-  effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita }): boolean;
+  effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number> }): boolean;
   togliEffetto(su: Entita, id: string): void;
   ha(e: Entita, id: string): boolean;
   /** sposta con ostacoli, bordo della mappa, pendii. Ritorna false se bloccata. */
@@ -133,7 +134,7 @@ export interface SistemaGruppo extends Sistema {
 }
 export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
 export interface SistemaOggetti extends Sistema {
-  crea(id: string, opz?: { quanti?: number; piu?: number; rarita?: Rarita; incisioni?: { tipo: string; valore: number }[] }): Oggetto;
+  crea(id: string, opz?: { quanti?: number; piu?: number; rarita?: Rarita; incisioni?: { tipo: string; valore: number }[]; /** solo Cuore di Pietra: livello della Pietra o del boss */ livello?: number }): Oggetto;
   /** false = borsa piena */ dai(e: Entita, o: Oggetto): boolean;
   /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
   bonus(e: Entita): BonusOggetti;

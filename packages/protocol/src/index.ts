@@ -32,6 +32,9 @@ export type Comando =
   | { t: 'togli'; posto: PostoEquip }
   | { t: 'sposta'; da: number; a: number }
   | { t: 'butta'; casella: number; quanti: number }
+  /** lucchetto: l'oggetto non si vende, butta, potenzia */
+  | { t: 'blocca'; casella: number; si: boolean }
+  | { t: 'ordina' }
   | { t: 'compra'; op: string; negozio: string; voce: string; quanti: number }
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }

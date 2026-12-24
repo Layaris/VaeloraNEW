@@ -13,6 +13,7 @@
 // L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
 import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
 import { curvaDi, DATI } from './dati.ts';
+import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
 
@@ -110,6 +111,12 @@ export function voceCatalogo(id: string): VoceCatalogo {
 
 // ------------------------------------------------------------------ rarità, statistiche, prezzi
 export const RARITA = new Map(D.rarita.map((r) => [r.id, r]));
+/** Statistiche base di un pezzo: valore del livello x grado x rarità. Gioielli, bracciali, cintura e faretra (con balestra e pugnali non si para) danno solo le Incisioni. */
+export function statisticheOggetto(o: Oggetto): { attArma: number; difesa: number } {
+  const v = voceCatalogo(o.id), k = P.moltiplicatoreStatistiche[o.piu] * RARITA.get(o.rarita)!.base;
+  const quota = v.posto === 'mano2' ? (v.tipo === 'faretra' ? 0 : QUOTE_SET.scudo) : (QUOTE_SET as Record<string, number>)[v.posto ?? ''] ?? 0;
+  return { attArma: v.posto === 'arma' ? attArma(o.livello) * k : 0, difesa: quota * difSet(o.livello) * k };
+}
 /** Aurei che un PNG paga per tutta la pila: 20% del prezzo, +50% per ogni grado. */
 export const prezzoVendita = (o: Oggetto, quanti = o.quanti): number =>
   Math.max(1, Math.floor(voceCatalogo(o.id).prezzo * RARITA.get(o.rarita)!.base * QUOTA_VENDITA * (1 + VENDITA_PER_GRADO * o.piu))) * quanti;
@@ -153,7 +160,7 @@ export function primaLibera(borsa: readonly (Oggetto | null)[], ingombro: readon
 
 // ------------------------------------------------------------------ Fabbro
 export interface Preventivo {
-  /** false = non si può (motivo) */ si: boolean; motivo?: 'non_potenziabile' | 'massimo' | 'bloccato' | 'aiuto_sconosciuto';
+  /** false = non si può (motivo) */ si: boolean; motivo?: 'non_potenziabile' | 'massimo' | 'bloccato' | 'aiuto_sconosciuto' | 'aiuto_inutile';
   da: number; a: number;
   /** 0..1, tutto compreso */ riuscita: number; riuscitaBase: number; bonusAiuti: number; bonusArdore: number;
   aurei: number;
@@ -173,6 +180,7 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
   if (!passo) return no('massimo');
   if (o.bloccato) return no('bloccato');
   if (aiuti.some((a, i) => !AIUTI.has(a) || aiuti.indexOf(a) !== i)) return no('aiuto_sconosciuto');
+  if (passo.riuscita >= 1 && aiuti.length || passo.riuscita >= TETTO && aiuti.includes('polvere_brace')) return no('aiuto_inutile');
   const bonusAiuti = aiuti.reduce((s, a) => s + AIUTI.get(a)!, 0);
   const bonusArdore = da >= ARDORE_DAL_GRADO ? Math.min(P.ardoreDellaForgia.massimo, ardore * P.ardoreDellaForgia.perFallimento) : 0;
   const fattore = Math.max(1, (o.livello / 15) ** 2);
@@ -202,8 +210,9 @@ const NEGOZI: Record<string, (v: VoceCatalogo) => boolean> = {
   maestro_armi: (v) => v.posto === 'arma' || v.posto === 'mano2',
 };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);
-/** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. */
-export function listino(negozio: string, finoAlLivello = LIVELLO_BOTTEGHE): { voce: string; prezzo: number }[] {
+/** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. Con `livello` (del giocatore) restano solo le pozioni della sua taglia: sono le uniche che può comprare. */
+export function listino(negozio: string, livello?: number): { voce: string; prezzo: number }[] {
   if (!negozioEsiste(negozio)) return [];
-  return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= finoAlLivello).map((v) => ({ voce: v.id, prezzo: v.prezzo }));
+  return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
+    .map((v) => ({ voce: v.id, prezzo: v.prezzo }));
 }
