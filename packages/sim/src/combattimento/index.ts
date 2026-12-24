@@ -9,6 +9,7 @@ import { creaDuelli } from './duello.ts';
 import { creaFama } from './fama.ts';
 import { creaMosse } from './mosse.ts';
 
+const SELLA = DATI.cavalcature.cavalcatura.inSella;   // docs/14.1: in sella si è più forti solo contro i mostri
 const R = DATI.regole.combattimento, PVP = DATI.regole.pvp;
 // Tempi di docs/04.1 e 4.5 che non stanno (ancora) in dati/regole.json.
 const SCONTRO = 6, SCONTRO_PVP = 10;
@@ -87,7 +88,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     else {
       if (affilato) affilato.dati!.affilato = 0;
       critico = affilato ? true : c.critico ?? (!c.senzaCritico && m.caso.prova(da.critico + (c.critExtra ?? 0)));
-      d = danno({ att: attaccoDi(da), dif: difesaDi(a) * Math.max(0, 1 - (c.perfora ?? 0) - (bd ? bd.perforazione : 0)), coeff: c.coeff, critico, bonus: c.bonus ?? 0, pvp, coeffPvp: coeffPvp(da.livello, PVP.coefficienteDanno) });
+      d = danno({ att: attaccoDi(da) * (a.m && (da.sella ?? 0) >= SELLA.attaccoDalloStadio ? 1 + SELLA.attacco : 1), dif: difesaDi(a) * (a.sella && da.m ? 1 + SELLA.difesa : 1) * Math.max(0, 1 - (c.perfora ?? 0) - (bd ? bd.perforazione : 0)), coeff: c.coeff, critico, bonus: c.bonus ?? 0, pvp, coeffPvp: coeffPvp(da.livello, PVP.coefficienteDanno) });
       if (critico && bd) d *= (R.critico + bd.dannoCritico + (c.critDanno ?? 0)) / R.critico;
       if (ba && ba.blocco > 0 && m.caso.prova(ba.blocco)) d *= 1 - PARATA;
     }

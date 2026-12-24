@@ -18,7 +18,7 @@ export interface Entita {
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
-  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean;
+  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** in sella: stadio della cavalcatura */ sella?: number;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
@@ -168,7 +168,7 @@ export interface SistemaOggetti extends Sistema {
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni; mestieri?: SistemaMestieri }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

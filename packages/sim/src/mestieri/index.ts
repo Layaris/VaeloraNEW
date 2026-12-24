@@ -37,7 +37,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
   const vicino = (e: Entita, a: Entita) => Math.hypot(a.x - e.x, a.z - e.z) <= VICINO_AL_PNG;
   /** quello che si è preso va in borsa; se è piena resta a terra, solo per lui */
   function da(e: Entita, id: string, quanti: number) { const o = m.s.oggetti.crea(id, { quanti }); if (!m.s.oggetti.dai(e, o)) m.s.oggetti.lascia(e.x, e.z, [{ oggetto: o }], [e.id]); }
-  const impedito = (e: Entita, livello: number) => (e.g!.stato.livello < livello ? 'livello' : m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e) ? 'combattimento' : null);
+  const impedito = (e: Entita, livello: number) => (e.g!.stato.livello < livello ? 'livello' : e.sella ? 'sella.scendi' : m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e) ? 'combattimento' : null);
 
   // ---------------------------------------------------------------- pesca
   function lancia(e: Entita, esca: string | undefined) {

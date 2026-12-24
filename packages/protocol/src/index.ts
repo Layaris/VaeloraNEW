@@ -73,6 +73,10 @@ export type Comando =
   | { t: 'mestiere'; fai: 'lancia' | 'tira' | 'colpo' | 'smetti'; cosa?: string; verso?: number | null; n?: number; x?: number; y?: number }
   /** attrezzo: cosa 'canna' (vicino al pescatore) o 'piccone' (minatore), compra il primo o lo migliora; esito.dati { attrezzo, grado, costo }. raffina (gioielliere): cosa = minerale, n = quanti pezzi lavorati; { cosa, quanti, costo }. cucina (vicino a un falò): lista = ingredienti; { piatto, nuova } */
   | { t: 'lavoro'; op: string; fai: 'attrezzo' | 'raffina' | 'cucina'; cosa?: string; n?: number; lista?: string[] }
+  /** il fischio (docs/14.1): sale in sella se è a piedi, scende se è in sella. Ci vogliono 0,6 secondi, anche in corsa. esito con op 'sella' solo se è rifiutato */
+  | { t: 'sella' }
+  /** vicino allo Stalliere. prestito: il cavallo per un giorno, dal 10, una volta sola. prova: comincia quella dello stadio dopo (StatoCavalcatura.prova). compra: superata la prova, paga e prende la cavalcatura. nome: la rinomina */
+  | { t: 'stalliere'; op: string; fai: 'prestito' | 'prova' | 'compra' | 'nome'; nome?: string }
   /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali' */
   | { t: 'modo'; modo: ModoCombattimento }
   /** duello accettato (docs/11.3), dal 15 e fuori dalle zone sicure. proponi: chi e scommessa (0-100.000). accetta/rifiuta: chi. resa: ho perso */
@@ -111,6 +115,7 @@ export interface SchedaEntita {
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
   fama?: number; libera?: boolean;
+  /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
 }
 
 /** Azione in corso, per scegliere l'animazione. */
@@ -194,6 +199,7 @@ export interface StatoGiocatore {
   /** missioni in corso */ missioni?: StatoMissione[];
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
+  /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -204,6 +210,8 @@ export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
 /** pronti: si parte a iniziaA (ora della simulazione). round: si combatte. finito: vince. raggio: c'è solo quando il cerchio è deciso, col centro in x, z */
 export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number }; b: { id: IdEntita; nome: string; vinti: number }; fase: 'pronti' | 'round' | 'finito'; round: number; scommessa: number; x: number; z: number; raggio?: number; iniziaA: number; vince?: IdEntita }
+/** stadio: 0 = non ne ha una sua. prestito: orologio vero (secondi) in cui finisce, 0 = già usato. prova: in corso fino a finoA (orologio vero); fatti = quanti: superata, si può comprare. inSella: adesso */
+export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: number; prova?: { stadio: number; cosa: string; fatti: number; quanti: number; finoA: number }; inSella?: boolean }
 export interface StatoMestieri { canna: number; piccone: number; pescati: number; scavati: number; record: Record<string, number>; ricette: string[] }
 /** da, a: ore della simulazione. lotta: il pesce gira secondo guizzi (posizione con dovePesce di @vaelora/shared, tempo da `da`), la lenza parte da `lenza` */
 export interface StatoPesca { fase: 'attesa' | 'abbocca' | 'lotta'; da: number; a: number; lenza?: number; guizzi?: [number, number, number][] }

@@ -98,7 +98,7 @@ export function creaHud(cx: Contesto) {
     if (uno('barra', 'abilita')) caselle.forEach((q, i) => { const id = s.barra[i] ?? null, a = s.abilita.find((k) => k.id === id); if (q.id !== id) { q.id = id; q.arte.replaceChildren(...(id ? [copia(iconaAbilita(id))] : [])); q.n.title = id ? NOME_ABILITA.get(id) ?? id : t('barra.vuota'); classe(q.n, 'vuota', !id); } scrivi(q.grado, a?.grado ?? ''); });
     if (uno('pozioni')) for (const p of pozioni) { const n = s.pozioni[p.tipo]; scrivi(p.q, String(n)); classe(p.n, 'finita', n <= 0); if (p.prima > n && p.prima - n === 1) p.finoA = arch.ora + RICARICA_POZIONE; p.prima = n; }
     if (uno('schivate')) { while (cariche.childElementCount < s.schivate.massimo) cariche.append(el('i')); [...cariche.children].forEach((k, i) => classe(k as HTMLElement, 'piena', i < s.schivate.cariche)); }
-    if (uno('puntiCaratteristica')) classe(pulsanti.children[0] as HTMLElement, 'nuovo', s.puntiCaratteristica > 0); if (uno('puntiAbilita')) classe(pulsanti.children[1] as HTMLElement, 'nuovo', s.puntiAbilita > 0);
+    if (uno('puntiCaratteristica')) classe(pulsanti.querySelector<HTMLElement>('.p-personaggio')!, 'nuovo', s.puntiCaratteristica > 0); if (uno('puntiAbilita')) classe(pulsanti.querySelector<HTMLElement>('.p-abilita')!, 'nuovo', s.puntiAbilita > 0);
     if (uno('aurei')) { if (aureiPrima >= 0 && s.aurei > aureiPrima) diarioRiga(copia(iconaOggetto('aurei', 1, 0, 32)), t('aurei', { n: num(s.aurei - aureiPrima) }), '#ffd977'); aureiPrima = s.aurei; }
     if (uno('borsa')) { const ora = new Map<string, number>(); for (const o of s.borsa) if (o) ora.set(o.id + '|' + o.piu, (ora.get(o.id + '|' + o.piu) ?? 0) + o.quanti); if (borsaPrima && !cx.aperta('negozio') && !cx.aperta('fabbro') && !cx.aperta('personaggio') && !cx.aperta('borsa')) for (const o of s.borsa) if (o) { const k = o.id + '|' + o.piu, d = (ora.get(k) ?? 0) - (borsaPrima.get(k) ?? 0); if (d > 0) { diarioRiga(iconaDi(o.id, o.piu, 32), (d > 1 ? d + ' ' : '') + nomeOggetto(o), coloreRarita(o)); borsaPrima.set(k, ora.get(k)!); } } borsaPrima = ora; }
     if (uno('missioni', 'cacciaFatta', 'livello') && arch.stato) { disegnaSeguite(); classe(pulsanti.querySelector<HTMLElement>('.p-missioni')!, 'nuovo', daPrendere(arch.stato) || (arch.stato.missioni ?? []).some((k) => k.pronta)); }
@@ -151,7 +151,7 @@ export function creaHud(cx: Contesto) {
 }
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina' };
-/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', capitano: 'missioni' };
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si parla con una persona o le si dà un oggetto */ export const PORTATA_MANO = 4.2;
 export type Hud = ReturnType<typeof creaHud>;

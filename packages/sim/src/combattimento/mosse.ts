@@ -373,6 +373,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (!s.puoAgire(e)) return false;
     const occupato = !!l.mossa && m.ora + EPS < l.mossa.libera;
     if (occupato) return false;
+    if (e.sella && c.t !== 'attacca') return rifiuta(e, 'sella.scendi');   // in sella c'è l'attacco base; le abilità sue arrivano dal 50
     if (c.t === 'schiva') return schiva(e, l, c.dir);
     if (c.t === 'abilita') return abilita(e, l, c);
     return attaccoBase(e, l, c);

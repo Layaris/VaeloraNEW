@@ -1,10 +1,10 @@
 // Preferenze del giocatore, tenute sul dispositivo.
 import { t } from './dom.ts';
 import type { Audio3D } from '../contratti.ts';
-export type AzioneTasto = 'avanti' | 'indietro' | 'sinistra' | 'destra' | 'salta' | 'schiva' | 'interagisci' | 'bersaglio' | 'vita' | 'mana' | 'ab1' | 'ab2' | 'ab3' | 'ab4' | 'ab5' | 'ab6' | 'borsa' | 'personaggio' | 'abilita' | 'mappa' | 'gruppo' | 'missioni' | 'chat';
+export type AzioneTasto = 'avanti' | 'indietro' | 'sinistra' | 'destra' | 'salta' | 'schiva' | 'interagisci' | 'bersaglio' | 'vita' | 'mana' | 'ab1' | 'ab2' | 'ab3' | 'ab4' | 'ab5' | 'ab6' | 'borsa' | 'personaggio' | 'abilita' | 'mappa' | 'gruppo' | 'missioni' | 'chat' | 'sella';
 export const TASTI_BASE: Record<AzioneTasto, string> = {
   avanti: 'KeyW', indietro: 'KeyS', sinistra: 'KeyA', destra: 'KeyD', salta: 'Space', schiva: 'ShiftLeft', interagisci: 'KeyF', bersaglio: 'Tab', vita: 'KeyQ', mana: 'KeyE',
-  ab1: 'Digit1', ab2: 'Digit2', ab3: 'Digit3', ab4: 'Digit4', ab5: 'Digit5', ab6: 'Digit6', borsa: 'KeyB', personaggio: 'KeyC', abilita: 'KeyV', mappa: 'KeyM', gruppo: 'KeyG', missioni: 'KeyN', chat: 'Enter',
+  ab1: 'Digit1', ab2: 'Digit2', ab3: 'Digit3', ab4: 'Digit4', ab5: 'Digit5', ab6: 'Digit6', borsa: 'KeyB', personaggio: 'KeyC', abilita: 'KeyV', mappa: 'KeyM', gruppo: 'KeyG', missioni: 'KeyN', chat: 'Enter', sella: 'KeyR',
 };
 export interface Impostazioni { volumi: Audio3D['volumi']; scala: number; daltonici: 'no' | 'rossoverde' | 'blugiallo'; nomi: boolean; mioNome: boolean; danni: boolean; mancino: boolean; vibra: boolean; tasti: Record<AzioneTasto, string> }
 const CHIAVE = 'vaelora.interfaccia', VERSIONE = 2; // 2 = i tasti di docs/17.3: chi aveva salvato quelli vecchi riparte da questi
@@ -14,5 +14,5 @@ export function leggiImpostazioni(): Impostazioni {
 }
 export function salvaImpostazioni(i: Impostazioni) { try { localStorage.setItem(CHIAVE, JSON.stringify({ ...i, versione: VERSIONE })); } catch { /* memoria piena o vietata: si gioca lo stesso */ } }
 /** tasti già promessi da docs/17.3 a cose che non ci sono ancora: si dice al giocatore, non si tace */
-export const TASTI_PRESTO: Record<string, string> = { KeyR: 'sella', KeyO: 'compagnia', KeyK: 'amici', KeyL: 'bestiario', KeyP: 'famiglio', KeyZ: 'segnali', KeyH: 'calendario' };
+export const TASTI_PRESTO: Record<string, string> = { KeyO: 'compagnia', KeyK: 'amici', KeyL: 'bestiario', KeyP: 'famiglio', KeyZ: 'segnali', KeyH: 'calendario' };
 export const nomeTasto = (c: string) => ({ Space: t('tasti.spazio'), ShiftLeft: t('tasti.maiusc'), ShiftRight: t('tasti.maiusc'), Tab: 'Tab', Enter: t('tasti.invio'), ControlLeft: 'Ctrl', AltLeft: 'Alt' })[c] ?? c.replace(/^(Key|Digit|Numpad)/, '').replace(/^Arrow/, '');

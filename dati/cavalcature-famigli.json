@@ -5,6 +5,9 @@
   "nomeUmbrar": "Cervo delle Brume (cervo)",
   "livelloProva": 10,
   "livelloPropria": 25,
+  "prestitoGiorni": 1,
+  "salireSecondi": 0.6,
+  "inSella": { "difesa": 0.2, "attacco": 0.15, "attaccoDalloStadio": 2 },
   "livelloMassimo": 30,
   "stadi": [
    {
@@ -16,7 +19,8 @@
     "personaggio": 25,
     "costo": 100000,
     "velocita": 9.5,
-    "prova": "20 Arcieri Disertori in 30 minuti"
+    "prova": "20 Arcieri Disertori in 30 minuti",
+    "provaUccidi": { "mostro": "disertore_arciere", "quanti": 20, "minuti": 30 }
    },
    {
     "nome": "Da viaggio",

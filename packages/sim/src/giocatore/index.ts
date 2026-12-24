@@ -61,7 +61,8 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     e.difesa = difesaConSet({ lv, stat: st.caratteristiche, set, bonus: i('difesa %') }) * Math.max(0, 1 + p('difesa'));
     e.vitaMax = Math.round(vitaMassima({ lv, stat: st.caratteristiche, moltClasse: c.vita, fissi: inc['vita'] ?? 0, bonus: i('vita %') + p('vita') }));
     e.critico = Math.min(0.95, CRITICO_BASE + ((c as { bonusCritico?: number }).bonusCritico ?? 0) + CRITICO_PER_DESTREZZA * st.caratteristiche.des + i('critico %') + p('critico'));
-    e.velocita = RC.velocitaCorsa * Math.max(0.2, 1 + Math.min(TETTI['corsa %'] / 100, i('corsa %') + p('corsa')));
+    // in sella la corsa è quella della cavalcatura: valgono solo i peggioramenti
+    const corsa = Math.min(TETTI['corsa %'] / 100, i('corsa %') + p('corsa')); e.velocita = (e.sella ? DATI.cavalcature.cavalcatura.stadi[e.sella - 1]!.velocita : RC.velocitaCorsa) * Math.max(0.2, 1 + (e.sella ? Math.min(0, p('corsa')) : corsa));
     e.livello = lv;
     const b: Bonus = {
       velocitaAttacco: Math.min(TETTI["velocità d'attacco %"] / 100, i("velocità d'attacco %") + p('velocitaAttacco')), furtoVita: Math.min(TETTI['furto vita %'] / 100, i('furto vita %') + p('furtoVita')),

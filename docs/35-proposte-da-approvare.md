@@ -345,3 +345,22 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | mana e ricariche tra un round e l'altro | si riempiono come la vita | ogni round comincia alla pari |
 | cure degli amici durante il duello | non fanno effetto | altrimenti vince chi ha più amici attorno |
 | applausi di chi guarda | arrivano con i gesti del personaggio | oggi i gesti non ci sono |
+
+---
+
+## 22. Cavalcatura: quello che manca
+**DA APPROVARE** · Chi: B; A il cavallo, il cervo e lo Stalliere sulla mappa
+
+**Com'è adesso** (`docs/14.1`, numeri di `dati/cavalcature-famigli.json`): dal 10 lo Stalliere presta il cavallo per un giorno, una volta sola; dal 25 si fa la prova (20 Arcieri Disertori in 30 minuti), si pagano 100.000 Aurei e si ha il Puledro. Si sale e si scende in 0,6 secondi, corre a 9,5 metri al secondo, difesa +20% contro i mostri. Il resto aspetta.
+
+| Che cosa manca | Proposta | Perché |
+|---|---|---|
+| prova di equitazione del livello 10 | otto lanterne in fila attorno al Borgo in 60 secondi; adesso il cavallo si presta senza prova | si impara a guidare divertendosi |
+| "un giorno intero di gioco" | 24 ore d'orologio da quando lo si prende (così è adesso) | chi gioca un'ora al giorno lo prova con calma lo stesso giorno |
+| la prova del 25 | mostri della Gola al posto degli Arcieri Disertori, che stanno nella seconda mappa (vedi punto 14) | si contraddice con la storia |
+| cibo e fame | una razione dalla Bottegaia ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
+| crescita | la prova del giorno più un Ferro Lunare = un livello; i Ferri arrivano con le Miniere Cieche | già scritta così, mancano le mappe |
+| colpi pesanti che fanno cadere tra giocatori | ogni colpo di un'abilità; tre entro 10 secondi | oggi nessun colpo è chiamato "pesante" |
+| in sella si può usare | solo l'attacco base; abilità e schivata chiedono di scendere (così è adesso) | in sella ci sono le tre abilità dal 50 |
+| nei duelli accettati | niente cavalcatura, come in arena (così è adesso) | |
+| colori e bardature | tre colori gratis per regno, bardature dal Sarto | solo estetica |
