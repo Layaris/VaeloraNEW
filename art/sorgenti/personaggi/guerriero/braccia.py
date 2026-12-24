@@ -33,8 +33,8 @@ def _fuso(T, A, P, w, h, sp=.62):
         X, Y = T * LA, (A + g) * LG
         if Y.max() < P[:, 1].min() - .06 or Y.min() > P[:, 1].max() + .06: continue
         for i in range(n - 1):
-            a, e = P[i], P[i + 1] - P[i]; q = np.clip(((X - a[0]) * e[0] + (Y - a[1]) * e[1]) / (e @ e + 1e-12), 0, 1); d = np.hypot(X - a[0] - q * e[0], Y - a[1] - q * e[1]) / (W[i] + (W[i + 1] - W[i]) * q); m = d < out; out = np.where(m, d, out); alt = np.where(m, Hh[i] + (Hh[i + 1] - Hh[i]) * q, alt)
-    return h * (alt * np.sqrt(np.clip(1 - out ** 2, 0, 1)) - .35 * np.clip(out - 1, 0, 1))
+            a, e = P[i], P[i + 1] - P[i]; q = np.clip(((X - a[0]) * e[0] + (Y - a[1]) * e[1]) / (e @ e + 1e-12), 0, 1); d = np.hypot(X - a[0] - q * e[0], Y - a[1] - q * e[1]) / (W[i] + (W[i + 1] - W[i]) * q); out = np.minimum(out, d); alt = np.maximum(alt, (Hh[i] + (Hh[i + 1] - Hh[i]) * q) * np.sqrt(np.clip(1 - d * d, 0, 1)))
+    return h * (alt - .35 * np.clip(out - 1, 0, 1))
 #        linea (T 0 spalla, 1 gomito, 2 polso; gradi 0 davanti, 90 fuori, 180 dietro)         larghezza, altezza
 MUSCOLI = [([(-.30, 38), (-.06, 32), (.16, 44), (.38, 76)], .035, .021), ([(-.32, 88), (-.05, 88), (.18, 87), (.40, 84)], .036, .031), ([(-.28, 140), (-.02, 140), (.17, 126), (.38, 94)], .034, .021),      # deltoide: tre capi
     ([(.22, 0), (.46, -8), (.68, -8), (.92, 2)], .041, .031), ([(.22, -48), (.48, -42), (.72, -34), (.92, -14)], .028, .016),                                                                               # bicipite: due capi

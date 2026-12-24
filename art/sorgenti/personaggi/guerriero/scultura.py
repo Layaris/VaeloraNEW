@@ -90,7 +90,11 @@ def belva(n=640):
     c.solco([(.035, .86), (.030, .99)], .010, .004, .05)
     # pelo inciso sulle guance e sulle tempie
     for x0, y0, a, L in ((.44, -.24, -.65, .14), (.47, -.02, -.30, .14), (.46, .20, .05, .14), (.41, -.17, -.45, .12), (.42, .10, -.12, .12)): c.solco([(x0, y0), (x0 + L * .5 * math.cos(a), y0 + L * .5 * math.sin(a) + .012), (x0 + L * math.cos(a), y0 + L * math.sin(a))], .013, .004, .05)
-    h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
+    # proporzioni della tavola: viso largo e criniera corta, mandibola che si stringe, angoli della bocca tirati su dal ringhio
+    X, Y = np.meshgrid(c.x, c.y); s = np.interp(Y, [.02, .28, .55, .85], [1.20, 1.04, .90, .80]); s = sfoca(s, .04 * c.p); a = np.abs(X); lim = .60 * s; x = np.where(a < lim, a / s, .60 + (a - lim) * .40 / np.maximum(1 - lim, .05)); x = np.sign(X) * np.minimum(x, 1.6)
+    Y0 = sfoca(np.interp(Y, [-1.06, -.50, -.17, .22, .36, .66, 1.06], [-1.06, -.45, -.09, .15, .275, .70, 1.05]), .04 * c.p); y = Y0 + .10 * np.clip((np.abs(x) - .14) / .26, 0, 1) ** 1.5 * np.exp(-((Y - .34) / .15) ** 2); gx, gy = (x + 1.0) * c.p - .5, (y + 1.06) * c.p - .5
+    def leggi(k): i, j = np.clip(gx, 0, c.W - 2.01), np.clip(gy, 0, c.H - 2.01); a, b = i.astype(int), j.astype(int); u, v = i - a, j - b; return (k[b, a] * (1 - u) * (1 - v) + k[b, a + 1] * u * (1 - v) + k[b + 1, a] * (1 - u) * v + k[b + 1, a + 1] * u * v) * ((np.abs(x) < .995))
+    c.h, c.m = leggi(c.h), leggi(c.m); h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
 @functools.lru_cache(None)
 def muso(n=900):
     """Piastra del bracciale: ventaglio in cima, muso allungato di belva, zanne che abbracciano la costola, polsino a punta."""
