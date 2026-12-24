@@ -25,6 +25,8 @@ La **prima mappa (livelli 1-26) completa**: ci arrivo, scelgo la Via dal Maestro
 | `stalliere` (recinto fuori dal portale) | cavalcatura |
 | `pescatore`, `minatore`, `gioielliere` | mestieri, solo dopo che io avrò approvato i numeri |
 
+**Per la storia (Atto 1)**: il meccanismo è pronto ma la trama è spenta, perché devo ancora approvarla. Servono le stesse quattro persone, un branco con il `lupo_alfa` e almeno un punto per le Pietre raggiungibile al livello 5. Il modello del mantello di viaggio e i due soldati del villaggio aspettano il mio sì (`docs/35`, punto 5). I dialoghi li disegna la B, compresi i medaglioni con il volto: se cambi l'aspetto di una persona, dillo.
+
 Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. La B ha messo un rimedio dal suo lato: il contorno che si accende trascinando l'arma cade giusto. Quando in `apps/client/src/gioco/partita.ts` `sulloSchermo` userà la posizione del corpo disegnato, metti `corpiVeri: true` nella `VistaMondo` e il rimedio si spegne da solo. Attorno a lui restano tre difetti del mondo: la mola gli copre le gambe, il palo e il ceppo mostrano un retino di puntini quando la camera li sfiora, e da sotto si vede il cielo dentro il tetto.
 
 **B. Mostri e Pietre fino al 26.** Con la mappa di oggi si finiscono solo le prime 4 Cacce su 26, perché mancano i branchi. La valle è larga 512 metri: per i livelli 1-26 i documenti ne vogliono circa 1.024, con Cedrombra, i Tumuli, la Gola, il lago e la Cripta. Servono 30-40 branchi, 14 punti per le Pietre (oggi 4) e i punti `covi`. Il numero finale di mostri me lo chiede la B (`docs/35`, punto 4): intanto prepara il terreno.

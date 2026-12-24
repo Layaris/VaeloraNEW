@@ -23,7 +23,18 @@
     "Livello 10: la prova di equitazione, cavallo in prestito per un giorno",
     "Il Lupo Alfa: primo capo, in gruppo o con l'aiuto del villaggio"
    ],
-   "premio": "mantello di viaggio, 1 punto abilità, prima cavalcata"
+   "premio": "mantello di viaggio, 1 punto abilità, prima cavalcata",
+   "approvato": false,
+   "_approvato": "false: motore pronto, ma trama, dialoghi e premi sono una bozza da leggere e nessuno li vede giocando. Con true l'atto si accende, senza altri cambi.",
+   "_missioni": "I passaggi in una forma che il gioco sa leggere, uno per riga di 'passaggi' e nello stesso ordine: si fanno in fila. da: chi la dà; a: a chi si torna. livello: scritto nel passaggio, altrimenti quello del passaggio prima. passi: fai e cosa ('*' = qualunque), quanti. I testi stanno in content/testi (storia.<id>). premio: solo quello che i documenti dicono con un numero; esperienza e Aurei sono spenti finché non sono approvati (docs/35, punto 5).",
+   "missioni": [
+    {"id": "1_1", "livello": 1, "da": "capitano", "a": "capitano", "passi": [{"fai": "caccia", "cosa": "1", "quanti": 1}, {"fai": "indossa", "cosa": "*", "quanti": 1}]},
+    {"id": "1_2", "livello": 1, "da": "fabbro", "a": "fabbro", "passi": [{"fai": "grado", "cosa": "arma", "quanti": 3, "sicuroFino": 3}]},
+    {"id": "1_3", "livello": 5, "da": "maestro_vie", "a": "maestro_vie", "passi": [{"fai": "via", "cosa": "*", "quanti": 1}]},
+    {"id": "1_4", "livello": 5, "da": "capitano", "a": "saggio", "passi": [{"fai": "parla", "cosa": "saggio", "quanti": 1}, {"fai": "pietra", "cosa": "*", "quanti": 1}]},
+    {"id": "1_5", "livello": 10, "da": "stalliere", "a": "stalliere", "passi": [{"fai": "prestito", "cosa": "*", "quanti": 1}, {"fai": "sella", "cosa": "*", "quanti": 1}]},
+    {"id": "1_6", "livello": 10, "da": "capitano", "a": "capitano", "passi": [{"fai": "uccidi", "cosa": "lupo_alfa", "quanti": 1}], "premio": {"puntiAbilita": 1}}
+   ]
   },
   {
    "n": 2,

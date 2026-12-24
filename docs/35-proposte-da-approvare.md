@@ -1,6 +1,6 @@
 # 35. Proposte da approvare
 
-24/12/2026. Qui stanno **solo** le idee che cambiano una regola o un numero. **Niente di quello che c'è qui è già nel gioco**: ogni proposta aspetta il sì di Daniele. Quando dice sì, il numero va nei dati, la riga diventa una regola in `docs/00` e la proposta si segna APPROVATA con la data.
+24/12/2026. Qui stanno **solo** le idee che cambiano una regola o un numero. **Le proposte non sono nel gioco**: ogni proposta aspetta il sì di Daniele. L'unica eccezione è il punto 28: l'elenco dei dettagli già accesi che i documenti non dicevano, da confermare o cambiare. Quando dice sì, il numero va nei dati, la riga diventa una regola in `docs/00` e la proposta si segna APPROVATA con la data.
 
 Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si ridiscute; restano da approvare i numeri. **STIMATO** vuol dire calcolato da noi, non misurato. Il confronto e le fonti complete sono in `docs/34`. Le pagine citate si aprono dal collegamento.
 
@@ -25,6 +25,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 25 | Vita sociale: due regole che mancano | B | sì |
 | 26 | Bancarelle e mercato: quello che manca | B, poi A | in parte |
 | 27 | Cose piccole appena costruite: che cosa manca | B, poi A | sì |
+| 28 | **Dettagli già accesi che i documenti non dicevano** | B | sì |
 
 ---
 
@@ -212,13 +213,61 @@ In corsivo gli élite con un nome.
 ## 5. Le missioni della prima mappa
 **DA APPROVARE** · Chi: B testi e regole; A persone e luoghi
 
-**Com'è adesso**: 26 cacce e una storia di 10 passaggi da una riga l'uno, senza dialoghi. Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
+**Com'è adesso**: 26 cacce accese. Il meccanismo della storia è pronto (motore, dialoghi, segni, riquadro, linguetta) ma **l'Atto 1 è spento**: i sei passaggi di docs/10.2 hanno testi in bozza che Daniele deve ancora leggere (`approvato: false` in `dati/missioni-storia.json`; con `true` si accende). Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
 **Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
 - Le raccolte del Saggio cominciano al **5** invece che al 20.
 - Le cacce 24-26 chiedono mostri della seconda mappa: si cambiano con quelli della Gola.
 - L'atto 2 deve dare il punto abilità previsto al livello 20.
 
 **Che cosa cambia**: dal livello 1 al 26 c'è sempre almeno un incarico aperto, oltre alla caccia.
+
+### Atto 1: che cosa manca
+| Che cosa manca | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| esperienza e Aurei dei passaggi (docs/10.1 dice solo "8-20% del livello") | niente | 10% a passaggio, 20% l'ultimo; niente Aurei | un aiuto, non un salto |
+| mantello di viaggio | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
+| il punto abilità | uno alla fine dell'atto; docs/03 lo regala al livello 10 | uno solo, alla fine | altrimenti sono due |
+| livello dei passaggi 2, 4 e 6 | quello del passaggio prima: 1, 5 e 10 | 1, 5 e **13** | il Lupo Alfa è di livello 15 |
+| due soldati alla prima Pietra, aiuto del villaggio contro il Lupo Alfa | non costruiti | due soldati del livello di chi gioca, fino alla fine dello scontro, senza bottino | forza, durata e comportamento non sono scritti |
+| la prova di equitazione | basta salire in sella | punto 22 | |
+
+### Le altre, una per una (nessuna costruita)
+**Il villaggio (12)**
+
+| Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
+|---|---|---|---|---|
+| **La gallina nera** | Bottegaia | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
+| **Filo buono** | Sarto | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
+| **Un manico nuovo** | Maestro d'Armi | rompere 10 manichini del cortile | 4 | 5% |
+| **La cassa sbagliata** | Custode | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
+| **Carbone di quercia** | Fabbro | raccogliere 6 ceppi bruciati vicino alle Pietre cadute | 6 | 5% e 1 Scheggia Mistica |
+| **Campi sicuri** | Bottegaia | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
+| **La lettera** | Capitano | consegnare una lettera al posto di guardia più lontano | 9 | 5% |
+| **Il pastore scomparso** | Capitano | seguire tre tracce e trovare il suo bastone (continua il passaggio 4) | 11 | 5% e un titolo |
+| **Ossa fuori posto** | Saggio | abbattere 10 Ossuti e portare 3 frammenti | 13 | 5% |
+| **La strada per Cedrombra** | Capitano | scortare un carro fino al bosco | 15 | 8% |
+| **Frecce contate** | Maestro d'Armi | riprendere 8 faretre agli Arcieri dei predoni | 17 | 5% e 1 Polvere di Brace |
+| **Una bara vuota** | Custode | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
+
+**Le raccolte del Saggio (4)**
+
+| Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
+|---|---|---|---|---|
+| **Denti di volpe** | Saggio | portarne 5, uno per volta | 5 | vita +20 per sempre |
+| **Resina che brilla** | Saggio | portarne 5 dagli alberi vicini alle Pietre | 10 | difesa +1% per sempre |
+| **Polvere d'osso** | Saggio | portarne 8 dagli Ossuti | 14 | attacco +1% per sempre |
+| **Un occhio che ascolta** | Saggio | portarne 10 dai Lupi d'Ombra | 18 | vita +50 per sempre |
+
+**Le speciali (6)**
+
+| Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
+|---|---|---|---|---|
+| **Il primo cavallo** | Stalliere | la prova del livello 25 e il nome del cavallo | 25 | il Puledro, come già scritto |
+| **Il primo famiglio** | Saggio | curare un cucciolo ferito per tre giorni | 15 | il primo famiglio |
+| **La prova della Via** | Maestro delle Vie | un duello contro l'ombra di un maestro della tua Via | 20 | 5% e un titolo della Via |
+| **La Pietra del Borgo** | Capitano | in cinque, rompere una Pietra senza che nessuno cada | 12 | 5% e un libro di abilità |
+| **La prima lenza** | Pescatore | prendere un pesce | 10 | la prima canna |
+| **Le scale della Cripta** | Capitano | entrare nella Cripta con un gruppo e battere il Custode | 20 | 10% e un pezzo fine |
 
 ---
 
@@ -564,3 +613,83 @@ Il documento ne vuole **24** e ne nomina quattro: sedersi, abbraccio, sfida, bal
 |---|---|---|
 | i 10 minuti valgono per ognuno o per tutti e sei | per tutti insieme | va bene così |
 | si possono usare per tornare in mezzo a una battaglia | no se stai combattendo tu; il posto può essere ovunque | va bene così |
+
+---
+
+## 28. Dettagli già accesi che i documenti non dicevano
+**DA CONFERMARE** · Chi: B
+
+Per far funzionare le regole scritte serviva un numero, e i documenti non lo davano. Questi sono **già nel gioco**: per ognuno basta "va bene" o il numero giusto. Quelli con una proposta diversa stanno anche nei punti 13 e 21-27.
+
+### Combattimento
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Fendente del Sole | colpisce x3,1. **Era scritto x2,8: è un numero cambiato** |
+| Parata | toglie metà del danno |
+| Capi e barra d'equilibrio | a zero restano fermi 6 secondi; il terzo colpo fa barcollare 0,3 secondi |
+| Varianti delle abilità, dove la frase non dà il numero | attira o respinge di 2 m; Faglia e aree più larghe di 2 m; critico +0,2; Lancia Doppia 60% a colpo; Globo Lento 14 m al secondo; secondo artiglio e tre globi 30%; aree che inseguono a 2-4 m al secondo; scudi 6 secondi; bruciatura leggera 10%; area che resta 10% al secondo; nuovo bersaglio entro 6 m |
+| Frecce | 28 m al secondo, colpiscono anche chi è a 1,2 m dal bersaglio; nel ventaglio chi non sta al centro ne prende 3 su 5 |
+
+### Mostri
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Colpi speciali | carica x1,6; zampata e balzo x1,8; rogo x1,5; veleno 25% |
+| Branco | si aiutano entro 20 m, lasciano la preda a 36 m o dopo 8 secondi che non la raggiungono |
+| Ricomparsa | +15% per ogni giocatore entro 60 m (il massimo, +100%, era scritto) |
+| Mostri rari | Dorato: vista 9 m. Portatore: vita x3, vale 3 mostri. Smarrito: tesoro a 30-45 m, aspetta 90 secondi, vale 40 mostri. Antico: 5 bottini. Sciame: uno ogni 1,5 secondi |
+
+### Pietre Mistiche (le leggi erano scritte, questi numeri no)
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| In generale | la prima dopo 15-90 secondi; fino a 3 livelli sopra i mostri del posto; al massimo 30 evocati e il 75% dei punti occupati |
+| Capobranco | vita x4, attacco +30% |
+| Osso | si rialzano al massimo 2 volte, con metà vita |
+| Crepuscolo, Brace, Tuono, Sale | anello di 2,4 m; ogni 6 secondi, 2,4 m, avviso 1,3 secondi; ogni 6 secondi, 3 m; 6 m, -10% di passo per volta fino a -60% |
+| Veleno, Brina, Tormenta, Magma, Nube | 3 pozze; 10 m; raggio 11 m e spinta 7 m; raggio 12 m; 18 m |
+| Sussurri, Radici, Cremisi, Eclisse | 3 abilità in 6 secondi tolgono il 25% del mana; ogni 14 secondi; ogni 16 secondi; ogni 8 secondi, 7 e 9 m |
+| Bottino | Pietra d'Oro: Aurei x3 e un libro. Muta: 2 libri in più. (Il libro sicuro e di classe a caso lo ha chiesto Daniele) |
+
+### Quando si cade
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Rialzarsi da soli sul posto | dopo 5 secondi, con il 30% della vita, protetti 3 secondi; al villaggio con la vita piena |
+| Compagno ed Eco | il compagno rialza da 3 m con il 30%; l'Eco si tocca da 2,5 m |
+
+### Oggetti, prezzi, persone
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Oggetti a terra | 90 secondi, i rari 300; dopo i 15 secondi del turno altri 15 solo per il gruppo; si raccolgono da 3 m; al massimo 40 buttati a testa |
+| Pile | 200, materiali 800 |
+| All'inizio | 20 pozioni di vita e 10 di mana |
+| Botteghe | tutti i prezzi, che cosa vende ognuno, pozioni più forti ogni 5 livelli |
+| Cambiare Via, riprendere i punti | 2.000 Aurei per il livello |
+| Parlare con una persona | entro 6 m (l'interfaccia lo propone da 4,2) |
+| Ricerche del Saggio | alcuni oggetti cadono al 2%, ma `docs/10` dice mai sotto il 10%: **si contraddicono** |
+
+### Gruppo, amici, chat
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Inviti | 60 secondi per rispondere, 20 d'attesa dopo un no; chiamata del capo 60 secondi |
+| Cercare compagni | "trovami un gruppo" parte da 3; annuncio di 60 lettere, 4 attività |
+| Amici e gesti | al massimo 200 amici; i gesti durano 3 secondi, quelli in due da 3 m; il saluto è aggiunto |
+| Chi è in silenzio | non apre bancarelle e non scrive annunci |
+| Fama | chi è stato colpito può rispondere per 10 secondi senza colpa, in qualunque modalità |
+
+### Duello, cavallo, segnalibri, comandi
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Duello | al meglio di tre, 3 secondi prima di ogni round, nessun limite di tempo, senza cavallo |
+| Cavallo in prestito | 24 ore d'orologio, una volta sola, senza la prova; in sella solo l'attacco base |
+| Segnalibri | 10 minuti d'attesa comuni a tutti e sei; nome di 24 lettere |
+| Barra veloce | 4 caselle su 2 pagine, tasti 7 8 9 0 e T; pozioni da sole da 0 a 90%, spente all'inizio; X per camminare |
+
+### Bancarella e mercato
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Bancarella | dal livello 15; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
+| Mercato | solo da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
+
+### Folla e canali
+| Che cosa | Com'è adesso nel gioco |
+|---|---|
+| Quanti se ne vedono | 120 presenze, 20 in dettaglio, i lontani 5 volte al secondo; canale consigliato fino a 1.000 (`docs/29`, righe 29-31) |

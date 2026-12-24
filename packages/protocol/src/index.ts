@@ -76,8 +76,8 @@ export type Comando =
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   /** rialza un compagno a terra (docs/02.5): 5 secondi fermi accanto a lui, fuori dal combattimento, 3 volte per scontro. Intanto tutti e due hanno l'effetto 'rialza'. Esito 'rialza' alla fine o se non si può */
   | { t: 'rialza'; chi: IdEntita }
-  /** missioni (docs/10): le Cacce si prendono e si consegnano dal menu. scelta: solo se StatoMissione.scelte c'è, alla consegna. esito.dati della consegna: { esperienza, aurei, oggetto? } */
-  | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
+  /** missioni (docs/10): le Cacce si prendono e si consegnano dal menu. scelta: solo se StatoMissione.scelte c'è, alla consegna. esito.dati della consegna: { esperienza, aurei, oggetto?, puntiAbilita? }. Quelle di storia (docs/10.2, STORIA di @vaelora/shared) si prendono, si ascoltano e si consegnano vicino alla persona, o da dovunque se la mappa non ha quella persona */
+  | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia' | /** storia: si è ascoltato chi tocca al passo 'parla' */ 'parla'; scelta?: string }
   /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
   | { t: 'azzera'; op: string }
   /** come sopra, per i punti abilità (docs/02.3): tornano quelli messi nelle abilità della Via. Un'abilità già cresciuta con i libri resta com'è. esito.dati: { punti, costo } */
@@ -259,6 +259,7 @@ export interface StatoGiocatore {
   /** mappa -> i suoi sei posti, null = libero (docs/07.7) */ segnalibri?: Record<string, (Segnalibro | null)[]>; /** ora (del mondo) da cui si può di nuovo andare a un segnalibro; 0 = subito */ segnalibroA?: number;
   /** missioni in corso */ missioni?: StatoMissione[]; /** la bacheca del Borgo (docs/10.4): quanti incarichi si possono ancora fare; manca finché la bacheca è spenta. giorno: a che giorno italiano sono stati contati */ bacheca?: { restano: number; giorno: number };
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
+  /** ultimo passaggio della storia consegnato, contati da 1 di fila tra gli atti: il prossimo è questo più uno */ storia?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;
   /** ricerche del Saggio (docs/10.5); manca finché non si arriva al livello della prima */ ricerche?: StatoRicerche;

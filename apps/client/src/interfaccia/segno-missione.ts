@@ -1,6 +1,7 @@
 // Il segno sopra chi ha una missione (docs/10.8): una pergamena luminosa sopra il nome, oro se è nuova, azzurra se è da consegnare, grigia se il livello non basta.
-// Oggi le missioni sono solo le Cacce del Capitano; chi ne aggiunge altre le mette in `missioniDi`, e segno, minimappa e mappa le mostrano da soli.
+// Oggi le missioni sono le Cacce del Capitano e la storia (quando è accesa); chi ne aggiunge altre le mette in `missioniDi`, e segno, minimappa e mappa le mostrano da soli.
 import type { StatoGiocatore } from '@vaelora/protocol';
+import { vociStoria } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import { sopraTesta } from './altezze.ts';
 import type { Contesto } from './contesto.ts';
@@ -8,10 +9,14 @@ import { el } from './dom.ts';
 import { prossima } from './finestre/missioni.ts';
 import { iconaSegno, type Pergamena } from './segni.ts';
 
+const URGE: Record<Pergamena, number> = { alta: 0, nuova: 1, pronta: 2 };
 /** persona della mappa -> che pergamena ha per chi gioca; manca se non ha niente, o se la missione è già in corso */
 export function missioniDi(s: StatoGiocatore | null | undefined): Map<string, Pergamena> {
-  const v = new Map<string, Pergamena>(), c = s && prossima(s); if (!s || !c) return v; const m = (s.missioni ?? []).find((k) => k.id === 'caccia_' + c.livello);
-  if (m?.pronta) v.set('capitano', 'pronta'); else if (!m) v.set('capitano', c.livello <= s.livello ? 'nuova' : 'alta'); return v;
+  const v = new Map<string, Pergamena>(); if (!s) return v; const c = prossima(s), m = c && (s.missioni ?? []).find((k) => k.id === 'caccia_' + c.livello), q = vociStoria(s);
+  // chi ha più cose da dire mostra la più urgente: da consegnare, poi nuova, poi quella che aspetta il livello
+  const metti = (chi: string, che: Pergamena) => { const prima = v.get(chi); if (!prima || URGE[che] > URGE[prima]) v.set(chi, che); };
+  if (m?.pronta) metti('capitano', 'pronta'); else if (c && !m) metti('capitano', c.livello <= s.livello ? 'nuova' : 'alta');
+  if (q) metti(q.chi, q.che !== 'da' ? 'pronta' : q.q.livello <= s.livello ? 'nuova' : 'alta'); return v;
 }
 /** quanto è grande, in unità; sotto quanto non scende mai, in pixel; da che distanza comincia a rimpicciolire, metri; spazio che lascia per il nome quando non si legge */ const LATO = 40, MINIMO = 22, INTERO = 14, ARIA = 0.5;
 const FOGLIO = `

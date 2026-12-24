@@ -185,7 +185,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const sposta = (r: Record<string, unknown> | undefined, da: string, a: string) => { if (r && r[da] !== undefined) { r[a] = r[da]; delete r[da]; } };
     nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); sposta(e.g!.oggetti.ricordi, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
     for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
-    st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); ricalcola(e);
+    st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); m.s.missioni?.fatto(e, 'via', id); ricalcola(e);
     return '';
   }
   /** Dal grado B, gratis (docs/03.5). Ripetere la stessa scelta non cambia niente: la chiave serve solo a riconoscere la risposta. */

@@ -25,7 +25,7 @@ export function portami(cx: Contesto, mostro: string) { const b = branco(cx, mos
 /** la caccia che si può prendere adesso, o quella che aspetta il livello giusto */
 export const prossima = (s: StatoGiocatore) => CACCE.find((c) => c.livello === (s.cacciaFatta ?? 0) + 1);
 export const daPrendere = (s: StatoGiocatore) => { const c = prossima(s); return !!c && c.livello <= s.livello && !(s.missioni ?? []).some((m) => m.id === 'caccia_' + c.livello); };
-export const titoloMissione = (m: Pick<StatoMissione, 'livello'>) => t('missioni.caccia', { n: m.livello });
+export const titoloMissione = (m: Pick<StatoMissione, 'livello' | 'id'>) => (m.id.startsWith('storia_') ? t(`storia.${m.id.slice(7)}.titolo`) : t('missioni.caccia', { n: m.livello }));
 
 export const missioni: Costruttore = (cx, f) => {
   const nodo = el('div', 'missioni');
@@ -51,7 +51,7 @@ export const missioni: Costruttore = (cx, f) => {
       const oggetti = premi.map((o) => { const n = el('div', 'premio-o', iconaDi(o.id, o.piu, 56), el('b', 'piu', '+' + o.piu)); f.suggerisci(n, () => schedaOggetto(o, s)); if (cx.tocco) n.addEventListener('click', () => f.mostraScheda(schedaOggetto(o, s), n.getBoundingClientRect(), true)); return n; });
       const premio = el('div', 'premio', el('span', 'esp-p', t('diario.esp', { n: num(curvaDi(c.livello).expPerSalire * quota(c.esperienza)) })), el('span', 'aur', copia(iconaOggetto('aurei', 1, 0, 32)), num(c.aurei)), ...oggetti.flatMap((n, i) => (i ? [el('small', '', t('missioni.oppure')), n] : [n])), premi.length === 1 && el('span', 'nome-p', nomeOggetto(premi[0]!)));
       const fai = !m ? bottone(presto ? t('missioni.dal_livello', { n: c.livello }) : t('missioni.prendi'), () => manda(id, 'prendi'), 'forte grande') : m.pronta ? bottone(t('missioni.consegna'), () => consegna(id, m, premi), 'forte grande') : bottone(t('missioni.lascia'), () => f.chiedi(t('missioni.lascia_sicuro'), t('missioni.lascia'), () => manda(id, 'lascia')));
-      fai.disabled = !m && presto; dentro.push(el('div', 'caccia' + (m?.pronta ? ' pronta' : ''), el('h4', '', titoloMissione(c), el('small', '', t(m ? (m.pronta ? 'missioni.pronta' : 'missioni.in_corso') : presto ? 'missioni.presto' : 'missioni.nuova'))), el('div', 'passi', ...righe), el('div', 'paga', el('div', 'capo', el('span', '', t('missioni.ricompensa'))), premio, fai)));
+      fai.disabled = !m && presto; dentro.push(el('div', 'caccia' + (m?.pronta ? ' pronta' : ''), el('h4', '', t('missioni.caccia', { n: c.livello }), el('small', '', t(m ? (m.pronta ? 'missioni.pronta' : 'missioni.in_corso') : presto ? 'missioni.presto' : 'missioni.nuova'))), el('div', 'passi', ...righe), el('div', 'paga', el('div', 'capo', el('span', '', t('missioni.ricompensa'))), premio, fai)));
       const dopo = CACCE.filter((k) => k.livello > c.livello).slice(0, QUANTE_DOPO); if (dopo.length) dentro.push(el('div', 'capo', el('span', '', t('missioni.dopo'))), ...dopo.map((k) => el('div', 'riga', el('b', 'n', String(k.livello)), el('span', '', k.bersagli.map((b) => `${b.quanti} × ${tr(MOSTRI.get(b.mostro)?.nome ?? b.nome)}`).join(' · ')))));
     }
     nodo.replaceChildren(...dentro.filter((n): n is Node => !!n)); nodo.scrollTop = alto;

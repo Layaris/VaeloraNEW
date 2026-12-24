@@ -50,6 +50,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Ingresso e creazione del personaggio | - | 87 | mandato |
 | Amici, menu e fumetti | - | 88 | mandati |
 | Bancarella | - | 88 | mandata |
+| Storia: dialogo e finestra Missioni | - | da votare | meccanismo pronto, trama in bozza e **spenta** |
 | Cerca al mercato | - | 87 | mandata |
 | Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |

@@ -53,7 +53,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 850 da noi. Quindi
 | Sistema | Da loro | Da noi oggi | Giudizio |
 |---|---|---|---|
 | Mostri della prima mappa | 58 [D] [1] | 26, più 4 nella Cripta. Nella mappa giocabile di oggi: 5 | **debole** |
-| Missioni 1-30 | 54, più le cacce [D] [2] | 26 cacce scritte; della storia ci sono 10 passaggi in una riga, senza dialoghi | **debole** |
+| Missioni 1-30 | 54, più le cacce [D] [2] | 26 cacce accese; il meccanismo della storia è pronto, i sei passaggi dell'Atto 1 sono in bozza e spenti (docs/35, 5) | **debole** |
 | Persone del villaggio | 50 [D] [1] | 12 previste, 5 funzionano nella mappa di oggi, più abitanti che non parlano | **debole** |
 | Pietre | danno libri, a tutti i livelli della prima mappa [D] [4]. Vita, tempi e probabilità: non trovati | cadono dal cielo, ognuna con la sua legge, sempre un libro di classe a caso | **più forte**, ma il bottino è uguale dal livello 5 al 95 |
 | Abilità | 17 punti, poi libri: ogni passo ne chiede uno in più (1, 2, 3... fino a 10), 55 letture riuscite in tutto [D] [5]; un libro ogni 18-30 ore [D] [5]; poi 8-12 ore tra una Pietra dell'Anima e l'altra, e chi fallisce perde fino a metà dei punti rango [D] [6] | 10 punti, 10 libri per grado, sempre riusciti, 8 ore di attesa; ultimo grado al 50% con aiuto | più gentile, forse **troppo corta** |
@@ -94,7 +94,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 850 da noi. Quindi
 
 ## 34.7 Dove siamo deboli oggi, in ordine
 1. **La prima mappa è piccola e vuota.** 512 metri invece dei 1.024 scritti, 5 specie di mostri, 4 punti per le Pietre, livelli 1-7. Il resto (Cedrombra, Tumuli, Gola delle Braci, Cripta) esiste solo nei documenti.
-2. **Le missioni non sono scritte.** Il motore è in costruzione, le cacce ci sono, ma storia, dialoghi e incarichi del villaggio no.
+2. **Le missioni non sono scritte.** Il motore è in costruzione, le cacce ci sono, la storia dell'Atto 1 è una bozza spenta da approvare, gli incarichi del villaggio sono solo un elenco (docs/35, 5).
 3. **Il libro "per un'altra classe" ha senso solo se si può scambiare.** Lo scambio diretto è in lavorazione ma parte dal livello 15, mentre i libri cadono dal 5; le bancarelle sono previste solo alla tappa 5.
 4. **Il bottino delle Pietre non migliora salendo**, contro la richiesta di Daniele.
 5. **Tre classi su quattro non hanno ancora il corpo.** Senza, metà dei libri lasciati dalle Pietre non ha a chi andare.
@@ -281,7 +281,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Missioni di storia** | - | 10.2 | no: il motore c'è, le missioni non sono scritte | B | sì |
+| **Missioni di storia** | - | 10.2 | in parte: motore, dialoghi, segni e riquadro pronti; l'Atto 1 è una bozza spenta finché non è approvata (docs/35, 5) | B | sì |
 | **Segno sopra chi ha una missione** | freccia o pergamena visibile da lontano | OMESSA, ora 10.8 | in parte: pergamena oro, azzurra o grigia, anche su minimappa e mappa; oggi vale per il Capitano della Guardia, che nella mappa manca | A e B | sì |
 | **Cacce per livello** | - | 10.3 | **sì** | B | sì |
 | **Raccolte del biologo** | - | 10.5 (Saggio) | **sì**: le Ricerche del Saggio; la persona manca nella mappa | B | sì |
@@ -349,13 +349,13 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | | Nel gioco | In parte | Non ancora | Totale |
 |---|---|---|---|---|
-| Erano già nei documenti | 59 | 27 | 33 | 119 |
+| Erano già nei documenti | 59 | 28 | 32 | 119 |
 | Erano omesse, scritte il 24/12 | 18 | 8 | 13 | 39 |
-| **Totale** | **77** | **35** | **46** | **158** |
+| **Totale** | **77** | **36** | **45** | **158** |
 
 "In parte" comprende le cose pronte ma spente, in attesa di un numero, e quelle a cui manca solo la persona o il modello nella mappa.
 
-Per la prima mappa ne servono **123**: 77 ci sono, 30 in parte, 16 mancano.
+Per la prima mappa ne servono **123**: 77 ci sono, 31 in parte, 15 mancano.
 
 ## 34.10 Che cosa non abbiamo trovato
 - Ore vere per livello, in nessuna versione del gioco.

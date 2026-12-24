@@ -3,14 +3,14 @@ import type { Classe } from '@vaelora/protocol';
 import { alone, dipinto, granaSu, sfuma, tela, vela, volume, type C2, type Materia, type Tela } from './pennello.ts';
 import guerriero from './img/ritratto-guerriero.webp';
 
-const M = (chiaro: string, medio: string, scuro: string): Materia => ({ chiaro, medio, scuro }), P = (d: string) => new Path2D(d);
-const BRONZO = M('#ffe0a0', '#b67a38', '#3f210c'), CHIARO = M('#fff2cc', '#d8a050', '#5a3212'), CUPO = M('#b8854a', '#5e3a1a', '#1c0e06');
+export const M = (chiaro: string, medio: string, scuro: string): Materia => ({ chiaro, medio, scuro }); const P = (d: string) => new Path2D(d);
+export const BRONZO = M('#ffe0a0', '#b67a38', '#3f210c'), CHIARO = M('#fff2cc', '#d8a050', '#5a3212'), CUPO = M('#b8854a', '#5e3a1a', '#1c0e06');
 /** smalto: buio, colore, luce */
 const SMALTO: Record<Classe, [string, string, string]> = { guerriero: ['#1c0605', '#5e130f', '#d85a3a'], ninja: ['#03110f', '#0b423e', '#36b8a8'], shura: ['#0b0414', '#351660', '#a064ec'], sciamana: ['#140803', '#5c2408', '#f09a3a'] };
-const due = (x: C2, f: () => void) => { f(); x.save(); x.translate(100, 0); x.scale(-1, 1); f(); x.restore(); };
+export const due = (x: C2, f: () => void) => { f(); x.save(); x.translate(100, 0); x.scale(-1, 1); f(); x.restore(); };
 /** solco inciso: buio in alto, filo di luce sotto */
-const incidi = (x: C2, d: string, g = 1.3) => { const p = P(d); x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff0c890'; x.lineWidth = g; x.translate(0.6, 0.8); x.stroke(p); x.translate(-0.6, -0.8); x.strokeStyle = '#2a1206'; x.lineWidth = g; x.stroke(p); x.restore(); };
-type Figura = (x: C2) => void;
+export const incidi = (x: C2, d: string, g = 1.3) => { const p = P(d); x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff0c890'; x.lineWidth = g; x.translate(0.6, 0.8); x.stroke(p); x.translate(-0.6, -0.8); x.strokeStyle = '#2a1206'; x.lineWidth = g; x.stroke(p); x.restore(); };
+export type Figura = (x: C2) => void;
 const FIGURE: Record<Classe, Figura> = {
   // scudo con la lama davanti e le ali di leone
   guerriero: (x) => {
@@ -35,18 +35,19 @@ const FIGURE: Record<Classe, Figura> = {
     due(x, () => { incidi(x, 'M36 78 L30 86', 1.5); volume(x, P('M28 84 A4.600 4.600 0 1 0 28.1 84Z'), CHIARO, [23, 84, 10, 10], { bordo: 1.2, lucido: 0.6 }); }); volume(x, P('M50 84 A5 5 0 1 0 50.1 84Z'), CHIARO, [45, 84, 10, 10], { bordo: 1.2, lucido: 0.6 });
   },
 };
-function emblema(q: Tela, c: Classe) {
-  const x = q.getContext('2d')!, k = q.width / 100, [buio, colore, luce] = SMALTO[c]; x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = alone(x, 42, 34, 68, colore, vela(colore, 1), buio); x.fillRect(0, 0, 100, 100);
+/** il medaglione: smalto con i raggi, anello di bronzo e la figura in rilievo. Vale per le classi e per le persone del villaggio (ritratti-persone.ts) */
+export function medaglione(q: Tela, [buio, colore, luce]: [string, string, string], figura: Figura, seme: string) {
+  const x = q.getContext('2d')!, k = q.width / 100; x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = alone(x, 42, 34, 68, colore, vela(colore, 1), buio); x.fillRect(0, 0, 100, 100);
   // raggi incisi nello smalto, poi l'anello di bronzo consumato
   x.save(); x.translate(50, 50); for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = i % 2 ? '#00000030' : vela(luce, 0.1); x.beginPath(); x.moveTo(0, 0); x.lineTo(-6.6, -52); x.lineTo(6.6, -52); x.fill(); } x.restore(); x.fillStyle = alone(x, 50, 48, 40, vela(luce, 0.34), vela(luce, 0)); x.fillRect(0, 0, 100, 100);
   const [s, y] = tela(q.width, q.height); y.setTransform(k, 0, 0, k, 0, 0); volume(y, P('M50 -1 A51 51 0 1 0 50.1 -1Z M50 5.500 A44.500 44.500 0 1 1 49.9 5.500Z'), CUPO, [0, 0, 100, 100], { bordo: 1.4 }); y.save(); y.translate(50, 50); for (let i = 0; i < 36; i++) { y.rotate(Math.PI / 18); y.fillStyle = '#140a04c0'; y.fillRect(-0.7, -49, 1.4, 3); } y.restore();
-  y.save(); y.translate(50, 50); y.scale(0.86, 0.86); y.translate(-50, -50); FIGURE[c](y); y.restore(); dipinto(s, 'emblema' + c, 0.85);
+  y.save(); y.translate(50, 50); y.scale(0.86, 0.86); y.translate(-50, -50); figura(y); y.restore(); dipinto(s, 'emblema' + seme, 0.85);
   x.setTransform(1, 0, 0, 1, 0, 0); x.shadowColor = '#000000e0'; x.shadowBlur = 5 * k; x.shadowOffsetX = 1.2 * k; x.shadowOffsetY = 2 * k; x.drawImage(s, 0, 0); x.shadowColor = 'transparent';
   // luce calda dall'alto a sinistra, buio in basso, grana del metallo
   x.setTransform(k, 0, 0, k, 0, 0); x.globalCompositeOperation = 'soft-light'; x.fillStyle = sfuma(x, 10, 0, 86, 100, '#fff0c8b0', '#80604000', '#000000c0'); x.fillRect(0, 0, 100, 100); x.globalCompositeOperation = 'source-over'; granaSu(x, 100, 100, 0.12, 0.5);
 }
 export function ritratto(c: Classe, corpo: 'm' | 'f'): Tela {
-  const [q, x] = tela(200, 200); q.className = 'ic'; emblema(q, c); if (c !== 'guerriero' || corpo !== 'm') return q;
+  const [q, x] = tela(200, 200); q.className = 'ic'; medaglione(q, SMALTO[c], FIGURE[c], c); if (c !== 'guerriero' || corpo !== 'm') return q;
   const i = new Image(); i.onload = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 200, 200); const o = x.createRadialGradient(100, 89, 44, 100, 100, 111); o.addColorStop(0, '#00000000'); o.addColorStop(1, '#000000b0'); x.fillStyle = o; x.fillRect(0, 0, 200, 200); };
   i.src = guerriero; return q;
 }

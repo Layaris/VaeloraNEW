@@ -79,7 +79,7 @@ describe('il motore regge anche altri tipi (missioni finte, solo qui)', () => {
       expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.domani'); ora += 86400; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3); ora += 86400 * 9; b.avanza(10.1); expect(st.bacheca!.restano).toBe(9); livella(b, e, 11); expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.troppo_alto');
     } finally { MISSIONI.delete(q.id); }
   });
-  it('nessuna missione vera, oggi, rende sicuro il Fabbro', () => { expect([...MISSIONI.values()].some((q) => q.passi.some((p) => p.sicuroFino))).toBe(false); });
+  it('una sola missione vera rende sicuro il Fabbro: quella in cui lui insegna, fino a +3', () => { expect([...MISSIONI.values()].filter((q) => q.passi.some((p) => p.sicuroFino)).map((q) => [q.id, q.passi[0]!.sicuroFino])).toEqual([['storia_1_2', 3]]); });
 });
 
 describe('il Saggio: tre libri qualsiasi per uno a scelta', () => {

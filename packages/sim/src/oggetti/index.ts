@@ -202,7 +202,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       b[i] = null;
       for (const t of tolti) if (!metti(b, t, i)) return no('borsa_piena');
       st.borsa = b; if (v.dueMani) delete st.indossato.mano2; st.indossato[posto] = o;
-      cambiato(e); return { ok: true };
+      cambiato(e); m.s.missioni?.fatto(e, 'indossa', posto); return { ok: true };
     },
     togli(e, c) {
       const st = e.g!.stato, o = Object.hasOwn(st.indossato, c.posto) ? st.indossato[c.posto] : undefined; if (!o) return no('vuota');
@@ -275,8 +275,8 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       for (const x of p.materiali) if (conta(b, x.id, x.livelloMinimo) < x.quanti) return { ok: false, motivo: 'materiali', dati: { id: x.id } };
       if (!m.s.giocatore.aurei(e, -p.aurei)) return no('aurei');
       for (const x of p.materiali) leva(b, x.id, x.quanti, x.livelloMinimo);
-      const riuscito = m.caso.prova(p.riuscita) || !!m.s.missioni?.fabbroSicuro(e, p.a);
-      o.piu = riuscito ? p.a : p.seFallisce; if (riuscito) m.s.missioni?.fatto(e, 'potenzia', voceCatalogo(o.id).posto!, 1);
+      const riuscito = m.caso.prova(p.riuscita) || !!m.s.missioni?.fabbroSicuro(e, p.a, voceCatalogo(o.id).posto);
+      o.piu = riuscito ? p.a : p.seFallisce; if (riuscito) { m.s.missioni?.fatto(e, 'potenzia', voceCatalogo(o.id).posto!, 1); m.s.missioni?.fatto(e, 'grado', voceCatalogo(o.id).posto!, o.piu); }
       if (riuscito) delete o.ardore; else o.ardore = (o.ardore ?? 0) + 1;
       m.sporca(e, 'borsa');
       if (riuscito && o.piu >= ANNUNCIO_DAL_GRADO) m.manda({ t: 'annuncio', chiave: 'annuncio.potenziato', valori: { nome: e.nome, oggetto: voceCatalogo(o.id).nome, grado: o.piu } }, 'tutti');

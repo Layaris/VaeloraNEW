@@ -4,9 +4,10 @@
 //  ?tacca=47 = telefono con la tacca   ?mancino=1   ?fabbro=prima|riuscito|fallito = il pezzo +8 già sull'incudine
 //  ?refinta=1 = come se si giocasse in rete, senza server: si vede quello che c'è solo in rete (il mercato)
 //  ?rete=ws://127.0.0.1:8791/zona = prima si entra dal server vero, poi le finestre del conto e dei canali leggono da lì
+//  ?storia=0..6 = accende la storia (nel gioco è spenta finché non è approvata) con quei passaggi già finiti; ?persone=1 = Maestro delle Vie, Saggio e Stalliere accanto a chi gioca
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
 import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
+import { accendiStoria, CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, preventivo, primaLibera, STORIA, voceCatalogo } from '@vaelora/shared';
 import type { AzioneGioco, VistaMondo } from '../src/contratti.ts';
 import { carta } from '../src/interfaccia/carta.ts';
 import { sopraTesta } from '../src/interfaccia/altezze.ts';
@@ -47,7 +48,7 @@ async function prova() {
   function preventivoMateriali() { return [...JSON.stringify(DATI.potenziamento).matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).filter((k, i, a) => a.indexOf(k) === i && prova(k)).slice(0, 8); }
   const posti = { arma: og(`${slug(arma.nome)}_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(4) }), armatura: og(`${slug(corazza.nome)}_${serie}`, { piu: 5, rarita: 'fine', incisioni: incidi(2) }), elmo: og(`elmo_${prima}`, { piu: 4 }), stivali: og(`stivali_${prima}`, { piu: 3 }), bracciali: og(`bracciali_${serie}`, { piu: 6, rarita: 'raro', incisioni: incidi(3) }), collana: og(`collana_${prima}`, { rarita: 'fine', incisioni: incidi(1) }) };
   const via = cl.dottrine[0], tutte = [...via.abilita, cl.arteBase as { id: string }], barra = via.abilita.slice(0, 6).map((a) => a.id as string | null); if (q.get('via') === '0') barra.fill(null); while (barra.length < 6) barra.push(null);
-  const ora = 5000, stato: StatoGiocatore = { fama: +(q.get('fama') ?? 0), ...(q.get('sella') ? { cavalcatura: { stadio: 1 } } : {}), ...(q.get('modo') ? { modo: q.get('modo') as 'pace' } : {}),
+  const ora = 5000, stato: StatoGiocatore = { ...(q.has('storia') ? { storia: +q.get('storia')! } : {}), fama: +(q.get('fama') ?? 0), ...(q.get('sella') ? { cavalcatura: { stadio: 1 } } : {}), ...(q.get('modo') ? { modo: q.get('modo') as 'pace' } : {}),
     nome: q.get('nome') ?? 'Aldric', classe: cl.id as StatoGiocatore['classe'], corpo: q.get('corpo') === 'f' ? 'f' : 'm', regno: q.get('regno') === 'umbrar' ? 'umbrar' : 'solenne', via: q.get('via') === '0' ? null : via.id, livello: liv, esp: 1_284_300, espPerSalire: 2_061_000, vita: q.has('ferito') ? 380 : 3120, vitaMax: 3850, mana: q.has('ferito') ? 20 : 645, manaMax: 980, attacco: 612, difesa: 388, critico: 0.142, velocita: 6.2,
     caratteristiche: { vit: 38, int: 6, for: 41, des: 17 }, puntiCaratteristica: 3, ...(q.get('ricordo') === '1' ? { fama: 720 } : {}), puntiAbilita: 2, aurei: 1_248_650, borsa, indossato: posti, pozioni: { vita: 126, mana: 48 }, barra,
     abilita: tutte.map((a, i) => ({ id: a.id, livello: q.get('via') === '0' ? (a.id === cl.arteBase.id ? 5 : 0) : i === 0 ? 20 : Math.max(0, 17 - i * 3), grado: q.get('via') === '0' ? null : q.get('ricordo') === '1' && i < 2 ? 'A' : i === 0 ? 'B' : i === 1 ? 'C' : null, prontaA: i === 1 ? ora + 3.4 : i === 3 ? ora + 12 : 0, ricarica: i === 3 ? 20 : 8, mana: 40 + i * 12, libri: 3 })),
@@ -74,6 +75,9 @@ async function prova() {
       else if (c.azione === 'chiudi') { d({ bancarella: { ...v, finoA: 0, merce: v.merce.slice(0, 1) } }); si({ restano: 1 }); } else si();
     }
     else if (c.t === 'chat') ui.evento({ t: 'chat', canale: c.canale, da: s.nome, testo: c.testo, ora: adesso, ...(c.a && { a: c.a }) });
+    else if (c.t === 'missione' && c.id.startsWith('storia_')) { // il finto server della storia: le regole vere si provano nella simulazione
+      const k = STORIA.find((x) => x.id === c.id)!, l = structuredClone(s.missioni ?? []), m = l.find((x) => x.id === c.id); if (c.azione === 'prendi') l.push({ id: k.id, tipo: 'storia', livello: k.livello, pronta: false, passi: k.passi.map((p) => ({ cosa: p.cosa, quanti: p.quanti, fatti: 0 })) }); if (c.azione === 'parla') m!.passi[0]!.fatti = 1;
+      d(c.azione === 'consegna' ? { missioni: l.filter((x) => x !== m), storia: k.numero, puntiAbilita: s.puntiAbilita + (k.premio.puntiAbilita ?? 0) } : { missioni: l }); ui.evento({ t: 'esito', op: c.op, ok: true, ...(c.azione === 'consegna' && { dati: { esperienza: 0, aurei: 0, ...k.premio } }) }); }
     else if (c.t === 'rialzati') { ui.evento({ t: 'rialzato', chi: 1, x: 0, z: 0 }); d({ vita: s.vitaMax / 2 }); }
     else if (c.t === 'gruppo' && (c.azione === 'accetta' || c.azione === 'rifiuta')) ui.evento({ t: 'gruppo', gruppo: ui.gruppo });
     else if (c.t === 'gruppo' && c.azione === 'ruolo') ui.evento({ t: 'gruppo', gruppo: { ...ui.gruppo!, membri: ui.gruppo!.membri.map((m) => { if (m.id !== c.chi) return m; const { ruolo: _, ...k } = m; return c.ruolo ? { ...k, ruolo: c.ruolo } : k; }) } });
@@ -94,6 +98,7 @@ async function prova() {
   const ui = creaInterfaccia(document.getElementById('interfaccia')!, { invia, azione, tocco: q.get('tocco') === '1', ...(q.get('refinta') === '1' && { rete: { servizio: {} as never, canale: () => 1, cambiaCanale: () => {} } }), ...(dentro && { rete: { servizio: dentro.servizio, canale: () => 1, cambiaCanale: (n) => { detti.push({ canale: n } as never); } } }) }); W.UI = ui; W.FORMA = formaDi; W.TUTTI_GLI_OGGETTI = CATALOGO.values().toArray(); W.DOVE = (id: number, alza: number) => vista.sulloSchermo(id, alza); W.ORA = () => adesso; W.MIRA = (id: number) => { vista.bersaglio = id; }; W.GIRA = (di: number) => { giro += di; }; W.SPOSTA = (id: number, x: number, z: number) => { const p = posti3d.get(id)!; p[0] += x; p[1] += z; }; W.ALTO = (id: number) => sopraTesta(chi.get(id)!); const chi = new Map<number, Parameters<typeof sopraTesta>[0]>();
   // ?maestro=vicino | lontano: la mappa con il Maestro delle Vie, che la parte A non ha ancora messo nel Borgo
   { const k = q.get('maestro'), M = carta('valle_lumeria').mappa; if (k && M && !M.png.some((p) => p.id === 'maestro_vie')) M.png.push({ id: 'maestro_vie', x: LX + (k === 'vicino' ? 2 : 30), z: LZ, dir: 0 }); }
+  if (q.has('storia')) accendiStoria(); const PERSONE: [string, number, number, number][] = q.get('persone') === '1' ? [['maestro_vie', 23, 2.6, 4], ['saggio', 24, -2.8, 4.5], ['stalliere', 25, 0.4, 3]] : []; for (const [id, , x, z] of PERSONE) { const M = carta('valle_lumeria').mappa; if (M && !M.png.some((p) => p.id === id)) M.png.push({ id, x: LX + x, z: LZ + z, dir: 0 }); }
   // ?capitano=1: il Capitano della Guardia davanti a chi gioca (nemmeno lui è ancora nel Borgo); lontano: solo sulla mappa
   const cap = q.get('capitano'); { const M = carta('valle_lumeria').mappa; if (cap && M && !M.png.some((p) => p.id === 'capitano')) M.png.push({ id: 'capitano', x: LX - (cap === 'lontano' ? 160 : 1.2), z: LZ + 7, dir: 0 }); }
   let adesso = ora, giro = 0, moto = { x: 0, y: 0 }; const io = { x: LX, z: LZ, dir: 3.4, dirCamera: Math.PI };
@@ -104,6 +109,7 @@ async function prova() {
   ente(2, 'giocatore', 'sciamana', q.get('maligno') === '1' ? '<b>Mir</b>' : 'Mirelle', 33, -5, 2, 0.8, { regno: 'solenne' }); ente(3, 'giocatore', 'ninja', 'Kestrel', 35, 5.5, 3, 0.55, { regno: 'solenne' });
   ente(10, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 3, 7, 0.6); ente(11, 'mostro', 'lupo_nero', 'Lupo Nero', 32, 5, 8.5, 0.35); ente(12, 'mostro', 'orso_bruno', 'Orso Bruno', 34, -4, 9, 1); ente(13, 'mostro', 'orso_bruno', 'Orso Bruno', 36, -7, 12, 0.8, { rarita: 'raro' });
   ente(20, 'png', 'fabbro', 'png.fabbro', 60, -9, 6); ente(21, 'png', 'mercante_generale', 'png.mercante_generale', 60, 10, 11); ente(30, 'bottino', `${slug(arma.nome)}_${serie}`, `${arma.nome}`, serie, 1.5, 3.2, 1, { rarita: 'raro' });
+  for (const [id, n, x, z] of PERSONE) ente(n, 'png', id, 'png.' + id, 60, x, z);
   if (cap && cap !== 'lontano') ente(22, 'png', 'capitano', 'png.capitano', 60, -1.2, 7);
   // ?momento=mischia: il branco addosso, come davanti alla tana dei lupi
   const branco: [number, number, number][] = q.get('momento') === 'mischia' ? [[101, -2.6, 1.6], [102, -1.2, 3.4], [103, 1.1, 2.6], [104, 2.3, 3.6], [105, 3.4, 1.4], [106, -3.6, 4.6], [107, 4.6, 5.2], [108, 0.4, 5.6]] : []; for (const [id, x, z] of branco) ente(id, 'mostro', id === 107 ? 'lupo_alfa' : 'lupo_grigio', id === 107 ? 'Lupo Alfa' : 'Lupo Grigio', 5, x, z);
@@ -115,7 +121,7 @@ async function prova() {
     sulloSchermo(id, alza) { const n = id === 1 ? [io.x - LX, io.z - LZ] : posti3d.get(id); if (!n) return null; const c = Math.cos(giro), s = Math.sin(giro), dx = n[0] + LX - io.x, dz = n[1] + LZ - io.z, x = dx * c - dz * s, z = dx * s + dz * c + 9; if (z < 1) return null; const k = innerHeight * 0.95 / z; P[0] = innerWidth / 2 + x * k; P[1] = innerHeight * 0.42 + (2.9 - alza) * k; return { x: P[0], y: P[1], distanza: z }; },
     io, bersaglio: q.get('momento') === 'quieto' ? null : q.get('momento') === 'capo' ? 13 : branco.length ? 103 : 10, luogo: q.get('luogo') ?? 'Borgo di Lumeria', canale: 'Canale 1',
   };
-  const posti3d = new Map<number, [number, number]>([...branco.map(([id, x, z]) => [id, [x, z]] as [number, [number, number]]), [1, [0, 0]], [2, [-5, 2]], [3, [5.5, 3]], [40, [-2.6, 5]], [41, [2.4, 5.5]], [42, [-6.5, 7]], [43, [7, 6.5]], [10, [3, 7]], [11, [5, 8.5]], [12, [-4, 9]], [13, [-7, 12]], [20, [-9, 6]], [22, [-1.2, 7]], [21, [10, 11]], [30, [1.5, 3.2]]]);
+  const posti3d = new Map<number, [number, number]>([...branco.map(([id, x, z]) => [id, [x, z]] as [number, [number, number]]), [1, [0, 0]], [2, [-5, 2]], [3, [5.5, 3]], [40, [-2.6, 5]], [41, [2.4, 5.5]], [42, [-6.5, 7]], [43, [7, 6.5]], [10, [3, 7]], [11, [5, 8.5]], [12, [-4, 9]], [13, [-7, 12]], [20, [-9, 6]], [22, [-1.2, 7]], ...PERSONE.map(([, n, x, z]) => [n, [x, z]] as [number, [number, number]]), [21, [10, 11]], [30, [1.5, 3.2]]]);
   function colpo() { const a = [10, 11, 12][Math.floor(caso() * 3)], critico = caso() > 0.7; ui.evento({ t: 'colpo', da: 1, a, danno: Math.round(180 + caso() * 260) * (critico ? 2 : 1), critico, tipo: caso() > 0.75 ? 'abilita' : 'normale', vita: 300 + caso() * 600 }); }
   const colpi = () => { colpo(); colpo(); ui.evento({ t: 'colpo', da: 1, a: 10, danno: 1284, critico: true, tipo: 'abilita', vita: 520 }); ui.evento({ t: 'colpo', da: 1, a: 11, danno: 96, critico: false, tipo: 'dot', vita: 330 }); ui.evento({ t: 'colpo', da: 2, a: 1, danno: 410, critico: false, tipo: 'cura', vita: ui.stato!.vita }); ui.evento({ t: 'colpo', da: 12, a: 1, danno: 73, critico: false, tipo: 'normale', vita: ui.stato!.vita }); ui.evento({ t: 'colpo', da: 1, a: 12, danno: 0, critico: false, tipo: 'mancato', vita: 1000 }); };
   const passo = (dt: number) => { adesso += dt; io.x += moto.x * dt * 6; io.z -= -moto.y * dt * 6; ui.aggiorna(dt, vista); };

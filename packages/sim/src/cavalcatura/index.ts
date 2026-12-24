@@ -18,7 +18,7 @@ export function creaCavalcatura(m: Mondo): Sistema {
   const quale = (e: Entita) => { const c = di(e); return c ? c.stadio || ((c.prestito ?? 0) > m.adesso() ? 1 : 0) : 0; };
   function metti(e: Entita, stadio: number) {
     if ((e.sella ?? 0) === stadio) return; if (stadio) e.sella = stadio; else delete e.sella;
-    const c = di(e); if (c) { if (stadio) c.inSella = true; else delete c.inSella; m.sporca(e, 'cavalcatura'); } m.s.giocatore.ricalcola(e);
+    const c = di(e); if (c) { if (stadio) c.inSella = true; else delete c.inSella; m.sporca(e, 'cavalcatura'); } if (stadio) m.s.missioni?.fatto(e, 'sella', '*'); m.s.giocatore.ricalcola(e);
   }
   function fischia(e: Entita) {
     const nega = (motivo: string) => m.manda({ t: 'esito', op: 'sella', ok: false, motivo }, { solo: e.id });
@@ -30,8 +30,10 @@ export function creaCavalcatura(m: Mondo): Sistema {
 
   function presta(e: Entita): Esito {
     const st = e.g!.stato; if (st.livello < C.livelloProva) return no('livello'); if (st.cavalcatura) return no('sella.gia_prestito');
-    st.cavalcatura = { stadio: 0, prestito: m.adesso() + C.prestitoGiorni * GIORNO }; m.sporca(e, 'cavalcatura'); return { ok: true };
+    st.cavalcatura = { stadio: 0, prestito: m.adesso() + C.prestitoGiorni * GIORNO }; m.sporca(e, 'cavalcatura'); m.s.missioni?.fatto(e, 'prestito', '*'); return { ok: true };
   }
+  /** la storia non si ferma perché la mappa non ha ancora lo Stalliere: per la prova di equitazione, e solo per quella, il prestito arriva lo stesso */
+  const senzaStalliere = (e: Entita, c: { fai: string }) => c.fai === 'prestito' && !m.mappa.png.some((p) => STALLIERE.includes(p.id)) && !!m.s.missioni?.aperta(e, 'prestito');
   function prova(e: Entita): Esito {
     const st = e.g!.stato, c: StatoCavalcatura = (st.cavalcatura ?? { stadio: 0 }), s = STADI[c.stadio], P = s?.provaUccidi; if (!s) return no('massimo');
     if (c.prova) return no('sella.gia_prova'); if (st.livello < s.personaggio) return no('livello'); if (!P || !MOSTRI.has(P.mostro)) return no('non_ancora');
@@ -52,7 +54,7 @@ export function creaCavalcatura(m: Mondo): Sistema {
   return {
     comando(e, c: Comando) {
       if (c.t === 'sella') { fischia(e); return true; } if (c.t !== 'stalliere') return false;
-      unaVolta(m, e, c.op, () => (!vicinoA(m, e, STALLIERE) ? no('lontano') : c.fai === 'prestito' ? presta(e) : c.fai === 'prova' ? prova(e) : c.fai === 'compra' ? compra(e) : c.fai === 'nome' ? rinomina(e, c.nome) : no('non_valida'))); return true;
+      unaVolta(m, e, c.op, () => (!vicinoA(m, e, STALLIERE) && !senzaStalliere(e, c) ? no('lontano') : c.fai === 'prestito' ? presta(e) : c.fai === 'prova' ? prova(e) : c.fai === 'compra' ? compra(e) : c.fai === 'nome' ? rinomina(e, c.nome) : no('non_valida'))); return true;
     },
     passo() {
       if (m.passo % CONTROLLO) return;
