@@ -162,3 +162,10 @@ function scappa(id: string, quale: 0 | 1, passo: number) {
 const VIE = DATI.classi.classi.flatMap((c) => c.dottrine.flatMap((d) => d.abilita as { id: string; nome: string; varianti: string[] }[]));
 test('ogni variante dei dati ha la sua prova', () => { expect(Object.keys(PROVE).sort()).toEqual(VIE.map((a) => a.id).sort()); });
 for (const a of VIE) a.varianti.forEach((frase, i) => test(`${a.nome} — ${frase}`, () => PROVE[a.id][i]()));
+
+test('uscire e rientrare non regala cariche né parate: si riprende da dove si era', () => {
+  const rientra = (p: P) => { const s = JSON.parse(JSON.stringify(p.b.sim.esci(p.e.id)!)), id = p.b.sim.entra({ t: 'entra', nome: 'x', classe: p.st.classe, corpo: 'm', regno: 'solenne' }, s); return senzaCaso(p.b.sim.mondo.giocatori.get(id)!); };
+  const p = pronto('carica_leone', 0), manca = () => lavoro(p.e).cariche.carica_leone.prossima - p.b.sim.mondo.ora; p.usa(1); expect(p.v.cariche).toBe(1);
+  const m = manca(), r = rientra(p), v = r.g!.stato.abilita.find((x) => x.id === 'carica_leone')!; expect(v).toMatchObject({ variante: 0, cariche: 1 }); expect(lavoro(r).cariche.carica_leone.prossima - p.b.sim.mondo.ora).toBeCloseTo(m); p.b.passi(m + 0.1); expect(v.cariche).toBe(2);
+  const g = pronto('guscio_ombra', 1), f = nemico(g.b, 0, 2); g.usa(0.6); expect(colpo(g, f, g.e, 1)).toBe(0); const q = rientra(g); q.g!.invulnerabileFinoA = 0; expect(g.C.ha(q, 'guscio_ombra')).toBe(true); expect(colpo(g, f, q, 1)).toBeGreaterThan(0); g.b.passi(12.1); expect(colpo(g, f, q, 1)).toBe(0);
+});

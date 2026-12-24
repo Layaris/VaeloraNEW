@@ -85,7 +85,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (!salvato) st.regno = c.regno;
     st.schivate = { cariche: st.schivate.massimo, massimo: st.schivate.massimo, prossimaA: 0 };
     // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
-    for (const a of st.abilita) { a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0); if (a.cariche !== undefined) a.cariche = abilitaUsata(a).extra.cariche; }
+    for (const a of st.abilita) { a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0); const max = abilitaUsata(a).extra.cariche, q = max ? x.cariche?.[a.id] : undefined; if (q && q.usate > 0) { l.cariche[a.id] = { usate: q.usate, prossima: m.ora + q.manca }; a.cariche = Math.max(0, max! - q.usate); } else if (a.cariche !== undefined) a.cariche = max; }
     st.catena.scadeA = x.catena ? m.ora + x.catena : 0;
     l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
@@ -93,7 +93,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita),
       g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
     });
-    for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati, valore: f.valore, finoA: m.ora + f.manca, da: e.id });
+    for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto && { pronto: m.ora + f.dati.pronto }) }, valore: f.valore, finoA: m.ora + f.manca, da: e.id });
     // riposo: +5% di livello ogni 8 ore passate fuori dal gioco, fino al 30%, se si è usciti in un villaggio (docs/02.6)
     if (x.riposaDa !== undefined) { const ore = Math.max(0, m.adesso() - x.riposaDa) / 3600; st.riposo = Math.max(st.riposo ?? 0, Math.min(RIPOSO.massimo, (st.riposo ?? 0) + (ore / 8) * RIPOSO.ricaricaOgni8Ore)); }
     const morto = salvato && st.vita <= 0;
@@ -103,13 +103,14 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (morto) { e.vita = 0; st.vita = 0; e.morto = true; e.azione = 'morto'; l.cadutoA = m.ora; }
     return e;
   }
-  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; /** ora vera dell'uscita, se è stata in un villaggio */ riposaDa?: number; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
+  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; /** ora vera dell'uscita, se è stata in un villaggio */ riposaDa?: number; ricariche: Record<string, number>; /** varianti con più cariche: quante sono via e fra quanto torna la prossima */ cariche?: Record<string, { usate: number; manca: number }>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
   function salva(e: Entita): Salvataggio {
     const st = structuredClone(e.g!.stato), l = lavoro(e), manca = (t: number) => Math.max(0, t - m.ora);
     const extra: Extra = {
       oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ...(m.mappa.sicure.some((z) => distanza(e, z) <= z.raggio) && { riposaDa: m.adesso() }), operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
+      ...(Object.keys(l.cariche).length && { cariche: Object.fromEntries(Object.entries(l.cariche).map(([id, q]) => [id, { usate: q.usate, manca: manca(q.prossima) }])) }),
       pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
-      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, pronto: 0 } })),
+      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto !== undefined && { pronto: manca(f.dati.pronto) }) } })),
     };
     return { versione: 1, stato: st, x: e.x, z: e.z, extra: extra as unknown as Record<string, unknown> };
   }
