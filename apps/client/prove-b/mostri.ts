@@ -23,8 +23,17 @@ const sM = $<HTMLSelectElement>('mostro'), sV = $<HTMLSelectElement>('variante')
 riempi(sM, modelli, par.get('mostro')); sL.value = par.get('livello') ?? '0';
 let mixer: THREE.AnimationMixer | null = null, corpo: THREE.Object3D | null = null, clip: THREE.AnimationClip[] = [], tinta: Tinta | undefined, passo = 0; const fermo = par.get('t');
 
+/** Peli sfumati: la trasparenza della trama diventa copertura dei campioni, quindi niente bordi netti e niente da ordinare. L'opacita' dello schermo resta com'era. */
+function sfuma(m: THREE.Material) { m.alphaToCoverage = true; m.alphaTest = 0; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
+/** Velo di sola profondita' davanti al fantasma: si vede in trasparenza lo sfondo, non denti, occhi e zampe che stanno dietro la pelle. */
+function velo(o: THREE.Object3D, acceso: boolean) {
+  const vecchi: THREE.Object3D[] = [], corpi: THREE.SkinnedMesh[] = []; o.traverse((x) => { const m = x as THREE.SkinnedMesh; if (x.name === 'velo') vecchi.push(x); else if (m.isMesh && m.visible && !['pelo', 'bagliore', 'occhi'].includes((m.material as THREE.Material).name)) corpi.push(m); }); for (const x of vecchi) x.removeFromParent(); if (!acceso) return;
+  for (const m of corpi) { const c = m.clone(); c.name = 'velo'; c.material = new THREE.MeshBasicMaterial({ colorWrite: false, side: (m.material as THREE.Material).side }); c.castShadow = c.receiveShadow = false; c.renderOrder = -1; m.parent!.add(c); }
+}
 function applica(o: THREE.Object3D, t?: Tinta) {
-  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; m.visible = !(mt.name === 'pelo' && (t?.opacita ?? 1) < 1); /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  velo(o, false);
+  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; (m.material as THREE.Material).shadowSide = THREE.DoubleSide; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'pelo') { m.visible = (t?.opacita ?? 1) >= 1; sfuma(mt); } /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  velo(o, (t?.opacita ?? 1) < 1);
 }
 /** Le ossa ingrandite cambiano la sagoma della variante: si applicano dopo ogni passo dell'animazione. */
 function ossa() { if (!corpo || !tinta?.ossa) return; for (const [n, k] of Object.entries(tinta.ossa)) corpo.getObjectByName(n)?.scale.setScalar(k); }
@@ -33,7 +42,7 @@ async function carica() {
   const nome = sM.value, l = sL.value; const base = await caricaModello(`/modelli/mostri/${nome}.glb`); const g = l === '0' ? base : await caricaModello(`/modelli/mostri/${nome}_l${l}.glb`).catch(() => base);
   if (corpo) scena.remove(corpo); corpo = g.scene; clip = base.animations; tinta = tinte[sV.value]; corpo.scale.setScalar(tinta?.scala ?? 1); applica(corpo, tinta); scena.add(corpo); mixer = new THREE.AnimationMixer(corpo);
   /* ognuno mostra solo le mosse della sua arma: chi ha la spada non tira con l'arco */ const armi = ['attacca1', 'attacca2', 'attacca3', 'parata', 'tiro']; riempi(sA, clip.map((c) => c.name).filter((n) => !tinta?.attacchi || !armi.includes(n) || tinta.attacchi.includes(n)), sA.value || par.get('anim')); suona(sA.value, fermo ? +fermo : 0); r.info.reset(); r.render(scena, cam);
-  let tri = 0, ver = 0; corpo.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { tri += (m.geometry.index?.count ?? 0) / 3; ver += m.geometry.attributes.position!.count; } }); $('misure').textContent = `Triangoli: ${tri}\nVertici: ${ver}\nAnimazioni: ${clip.length}`;
+  let tri = 0, ver = 0; corpo.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh && m.name !== 'velo') { tri += (m.geometry.index?.count ?? 0) / 3; ver += m.geometry.attributes.position!.count; } }); $('misure').textContent = `Triangoli: ${tri}\nVertici: ${ver}\nAnimazioni: ${clip.length}`;
 }
 const varianti = () => riempi(sV, Object.keys(tinte).filter((k) => tinte[k]!.modello === sM.value), par.get('variante'));
 sM.onchange = () => { varianti(); void carica().then(() => inquadra('tre')).then(() => suona(sA.value)); }; sV.onchange = sL.onchange = () => void carica(); sA.onchange = () => { inquadra('tre'); comprendi(sA.value, tempi(sA.value), 'tre'); suona(sA.value); };
