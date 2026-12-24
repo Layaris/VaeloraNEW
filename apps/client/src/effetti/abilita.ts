@@ -65,7 +65,7 @@ export class Effetti {
     this.polvere(a.pos.x, a.pos.z, 14, 3, 1.1);
     this.forme.nasce('leone', { x: a.pos.x, y: a.pos.y + 1.1, z: a.pos.z, dir: a.dir, raggio: 1.05, raggioFinale: 1.3, durata: durata * 0.9, colore: COLORI.oro, colore2: COLORI.brace, segui: () => this.tmp.set(a.pos.x, a.pos.y + 1.1, a.pos.z) });
     for (let k = 0; k < 9; k++) this.tra(durata * k * 0.075, () => { this.polvere(a.pos.x, a.pos.z, 3, 1.4, 0.7); this.scintille(a.pos.x, a.pos.y + caso(0.3, 1.6), a.pos.z, a.dir + Math.PI, 3, COLORI.brace, 0.5, 5); });
-    this.tra(durata * 0.72, () => { const x = a.pos.x + Math.sin(a.dir) * 1.2, z = a.pos.z + Math.cos(a.dir) * 1.2; this.forme.nasce('onda', { x, y: a.pos.y, z, raggio: 3.2, durata: 0.6, colore: COLORI.oro, colore2: COLORI.brace }); this.polvere(x, z, 16, 4, 1.3); this.regia.scuoti(0.8); this.lampo(x, a.pos.y + 0.8, z, COLORI.brace, 40, 0.3); });
+    this.tra(durata * 0.72, () => { const x = a.pos.x + Math.sin(a.dir) * 1.2, z = a.pos.z + Math.cos(a.dir) * 1.2; this.forme.nasce('onda', { x, y: a.pos.y, z, raggio: 3.2, durata: 0.6, colore: COLORI.oro, colore2: COLORI.brace }); this.polvere(x, z, 16, 4, 1.3); this.regia.scuoti(0.8); this.lampo(x, a.pos.y + 0.8, z, COLORI.brace, 22, 0.3); });
   }
 
   fendenteSole(a: Autore, durata: number) {
@@ -80,7 +80,7 @@ export class Effetti {
       for (let k = 0; k < 3; k++) { const d = 0.6 + k * 1.6, x = px + s * d, z = pz + c * d; this.forme.nasce('colonna', { x, y: this.altezza(x, z), z, raggio: 0.5 + k * 0.12, raggioFinale: 0.85 + k * 0.15, alto: 5.5 - k * 1.1, durata: 0.75, ritardo: k * 0.07, colore: COLORI.oro, colore2: COLORI.brace });
         this.tra(k * 0.07, () => { this.polvere(x, z, 9, 3.2, 1.8); this.scintille(x, this.altezza(x, z) + 0.2, z, a.dir, 12, COLORI.oro, 3.1, 9); }); }
       for (let i = 0; i < 24; i++) { const r = caso(0.3, 5), l = caso(-0.4, 0.4) * r, x = px + s * r + c * l, z = pz + c * r - s * l; this.particelle.nasce({ x, y: this.altezza(x, z) + 0.1, z, vx: caso(-0.4, 0.4), vy: caso(0.8, 2.6), vz: caso(-0.4, 0.4), durata: caso(0.8, 1.8), colore: COLORI.brace, tipo: BRACE, grandezza: caso(0.03, 0.08), ritardo: r * 0.03 }); }
-      this.lampo(px + s * 1.5, a.pos.y + 1.4, pz + c * 1.5, COLORI.oro, 90, 0.55); this.regia.scuoti(1.25);
+      this.lampo(px + s * 1.5, a.pos.y + 1.4, pz + c * 1.5, COLORI.oro, 34, 0.5); this.regia.scuoti(1.25);
     });
   }
 
@@ -88,7 +88,7 @@ export class Effetti {
     const colore = rosso ? COLORI.brace : COLORI.oro, colore2 = rosso ? COLORI.rosso : COLORI.brace; const segui = () => a.pos;
     this.tra(durata * 0.4, () => {
       this.forme.nasce('onda', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 4, durata: 0.7, colore, colore2 }); this.forme.nasce('aura', { x: a.pos.x, y: a.pos.y, z: a.pos.z, raggio: 1, raggioFinale: 1.12, alto: 2.5, durata: 1.7, colore, colore2, segui });
-      this.lampo(a.pos.x, a.pos.y + 1.2, a.pos.z, colore, 45, 0.5); this.regia.scuoti(0.6); this.polvere(a.pos.x, a.pos.z, 14, 4, 0.9);
+      this.lampo(a.pos.x, a.pos.y + 1.2, a.pos.z, colore, 24, 0.5); this.regia.scuoti(0.6); this.polvere(a.pos.x, a.pos.z, 14, 4, 0.9);
       for (let i = 0; i < 30; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 0.6, y: a.pos.y + caso(0, 1), z: a.pos.z + Math.cos(b) * 0.6, vx: Math.sin(b) * caso(0.3, 2), vy: caso(1, 3.6), vz: Math.cos(b) * caso(0.3, 2), durata: caso(0.5, 1.3), colore, tipo: BRACE, grandezza: caso(0.03, 0.07), freno: 1 }); }
     });
   }

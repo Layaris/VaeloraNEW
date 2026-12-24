@@ -1,7 +1,8 @@
 // Scia della lama: un nastro solo, filo acceso e corpo trasparente (lezione CO1).
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
-const N = 22;
+const N = 56, STORIA = 24;
+const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 export class Scia {
   readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
   attiva = false; durata = 0.2; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 };
@@ -24,10 +25,18 @@ export class Scia {
   brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     this.tempo.value = t;
-    if (this.attiva) { const riuso = this.punti.length >= N ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta); riuso.t = t; this.punti.unshift(riuso); }
+    if (this.attiva) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta); riuso.t = t; this.punti.unshift(riuso); }
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
-    for (let i = 0; i < N; i++) { const p = this.punti[Math.min(i, this.punti.length - 1)], e = Math.min(1, (t - p.t) / this.durata); this.pos.setXYZ(i * 2, p.a.x, p.a.y, p.a.z); this.pos.setXYZ(i * 2 + 1, p.b.x, p.b.y, p.b.z); this.eta.setXY(i * 2, e, 0); this.eta.setXY(i * 2 + 1, e, 1); }
+    // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
+    const P = this.punti, u = P.length - 1;
+    for (let i = 0; i < N; i++) {
+      const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
+      const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
+      this.pos.setXYZ(i * 2, cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w));
+      this.pos.setXYZ(i * 2 + 1, cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
+      this.eta.setXY(i * 2, e, 0); this.eta.setXY(i * 2 + 1, e, 1);
+    }
     this.pos.needsUpdate = this.eta.needsUpdate = true;
   }
 }

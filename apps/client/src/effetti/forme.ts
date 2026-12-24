@@ -15,7 +15,7 @@ const FINE = `if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
 // p = avanzamento 0..1. Nei segni a terra uv centrato, v verso "avanti".
 const FRAG = {
   // mezzaluna che spazza: u = angolo 0..1, v = dal centro al bordo
-  arco: `void main(){ float testa=smoothstep(0.,.45,p)*1.25; float u=vUv.x; float dietro=testa-u-(1.-vUv.y)*.30-pow(vUv.y,14.)*.10; float coda=smoothstep(0.,.20,dietro)*(1.-smoothstep(.1,.85,dietro+p*.35)); float fascia=smoothstep(0.,.35,u)*smoothstep(1.,.8,u);
+  arco: `void main(){ float testa=smoothstep(0.,.45,p)*1.25; float u=vUv.x; float dietro=testa-u-(1.-vUv.y)*.30-pow(vUv.y,14.)*.10; float coda=smoothstep(0.,.20,dietro)*(1.-smoothstep(.1,.85,dietro+p*.35)); float fascia=pow(max(0.,sin(3.1416*u)),.7);
    float r=fbm(vec2(u*9.-p*3.,vUv.y*3.)); float filo=smoothstep(.80,.95,vUv.y)*smoothstep(1.,.965,vUv.y); float velo=pow(vUv.y,3.)*.42*(.35+r); float striature=smoothstep(.55,.8,n(vec2(u*3.,vUv.y*26.)))*pow(vUv.y,2.)*.4;
    float a=(filo*1.15+velo+striature)*coda*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,filo+.4*r);`,
   // vento a spirale per la Ruota della Tempesta
