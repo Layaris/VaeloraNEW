@@ -80,6 +80,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const colpo = l.combo % colpiInSequenza(e.livello); l.combo = colpo + 1; l.ultimaBase = m.ora; l.prossimaBase = inizio + intervallo;
     const b = mira(e, c.dir, portata + (tiro ? 0 : PASSO_AVANTI), c.bersaglio); e.dir = b ? versoDa(e, b) : c.dir;
     const t = intervallo * IMPATTO, volo = tiro && b ? distanza(e, b) / VELOCITA_TIRO : 0;
+    e.g!.invulnerabileFinoA = 0;                                       // chi attacca rinuncia alla protezione del ritorno
     const g = inizia(e, l, 'base', 'attacca', t, t, intervallo), nome = `base${colpo + 1}`;
     if (!tiro && b) { const manca = distanza(e, b) - b.raggio - portata * 0.7; if (manca > 0.05) { const metri = Math.min(PASSO_AVANTI, manca); spinta(l, e.dir, metri, Math.max(VELOCITA_PASSO, metri / t)); } }
     m.manda({ t: 'mossa', chi: e.id, mossa: nome, dir: e.dir, durata: intervallo, impatti: [t + volo], ...(b && { bersaglio: b.id }) }, { vicino: e });
@@ -136,6 +137,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const volo = a.forma?.tipo === 'proiettile' ? (b ? distanza(e, b) : a.forma.gittata) / VELOCITA_TIRO : a.forma?.tipo === 'salto' ? DURATA_SALTO : 0;
     const impatti = Array.from({ length: colpi }, (_, i) => T.t + volo + (dura * i) / colpi), ultimo = area ? T.t : T.t + (dura * (colpi - 1)) / colpi + (a.forma?.tipo === 'salto' ? DURATA_SALTO : 0);
     const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) };
+    e.g!.invulnerabileFinoA = 0;
     const g = inizia(e, l, 'abilita', 'abilita', T.t, ultimo, ultimo + RECUPERO);
     l.prossimaBase = Math.max(l.prossimaBase, m.ora + ultimo + RECUPERO);
     m.manda({ t: 'mossa', chi: e.id, mossa: a.id, dir: e.dir, durata: Math.max(ultimo, impatti[colpi - 1]) + RECUPERO, impatti: a.tipo === 'attacco' ? impatti : [T.t], ...(a.forma?.tipo === 'area' || a.forma?.tipo === 'salto' ? { punto } : {}), ...(b && { bersaglio: b.id }) }, { vicino: e });
@@ -280,6 +282,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       if (c.t === 'bersaglio') { e.g!.bersaglio = c.id !== null && m.entita.has(c.id) ? c.id : null; return true; }
       if (c.t !== 'attacca' && c.t !== 'abilita' && c.t !== 'schiva') return false;
       const l = lavoro(e); if (!Number.isFinite(c.dir)) return true;
+      c = { ...c, dir: Math.atan2(Math.sin(c.dir), Math.cos(c.dir)) };
       if (prova(e, l, c)) { l.memoria = null; return true; }
       // chi tiene premuto l'attacco non cancella un'abilità o una schivata in attesa
       if (!(c.t === 'attacca' && l.memoria && l.memoria.c.t !== 'attacca')) l.memoria = { c, ora: m.ora };
