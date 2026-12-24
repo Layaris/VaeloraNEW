@@ -119,13 +119,14 @@ export function materialeFoglie(q: Qualita, tex: THREE.Texture): THREE.MeshStand
       .replace('#include <uv_vertex>', 'vMapUv=uv*32.;')
       .replace('#include <begin_vertex>', `vec3 transformed=position; vD=color; vec4 pm=vec4(transformed,1.); vT=vec3(1.);
 #ifdef USE_INSTANCING
-{ float h=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*437.5); vT=h<.38?vec3(1.,1.,.96):h<.72?vec3(.80,.93,.98):vec3(1.20,1.08,.80); }
+{ float h=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*437.5); if(color.a>.5) vT=h<.38?vec3(.92,.94,.90):h<.72?vec3(.80,.88,.90):vec3(1.,.95,.84); else vT=h<.38?vec3(1.,1.,.96):h<.72?vec3(.80,.93,.98):vec3(1.20,1.08,.80); }
 vec4 bs=instanceMatrix*vec4(0.,0.,0.,1.); if(color.a>.5) transformed*=smoothstep(2.4,4.4,distance(bs.xz,uCam.xz)); pm=instanceMatrix*vec4(transformed,1.);
 #endif
 pm=modelMatrix*pm; vP=pm.xyz; transformed+=vento(pm.xyz,color.b*.42);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; varying vec3 vT; ${GLSL_FOSCHIA}${GLSL_RUMORE}`)
       .replace('#include <map_fragment>', `float dc=distance(vP,uCam); if(vD.b<.002&&dc<70.&&dc<45.+25.*cas(floor(vMapUv))) discard; vec4 tx=texture2D(map,vMapUv,-.9); tx.rgb=mix(tx.rgb,vec3(.098,.120,.042),.30*smoothstep(18.,62.,dc))*(1.-.20*smoothstep(14.,45.,dc)); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
-if(vD.a>.5&&vMapUv.y<.5) tx.rgb*=vec3(1.02,.86,.72); tx.a*=smoothstep(.12,.34,tg); if(dc<2.6){ vec2 fo=floor(vMapUv*22.)+.5; if(smoothstep(1.1,2.6,dc)<cas(fo)) discard; } diffuseColor=vec4(tx.rgb*vec3(.96,1.04,.88)*(.30+1.40*vD.g)*vT*mix(vec3(.88,.98,.96),vec3(1.20,1.17,.84),smoothstep(-.25,.75,dot(normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz),uSole)))*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
+if(vD.a>.5) tx.rgb=mix(vec3(dot(tx.rgb,vec3(.3,.6,.1))),tx.rgb,.78)*vec3(1.04,.90,.80)*mix(.40,1.04,smoothstep(.08,.58,vD.r)); // cespugli: verde spento come l'erba, scuri dove toccano terra
+ tx.a*=smoothstep(.12,.34,tg); if(dc<2.6){ vec2 fo=floor(vMapUv*22.)+.5; if(smoothstep(1.1,2.6,dc)<cas(fo)) discard; } diffuseColor=vec4(tx.rgb*vec3(.96,1.04,.88)*(.30+1.40*vD.g)*vT*mix(vec3(.88,.98,.96),vec3(1.20,1.17,.84),smoothstep(-.25,.75,dot(normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz),uSole)))*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
       .replace('#include <alphatest_fragment>', 'if(diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;')
       // le due facce si illuminano come il guscio: niente schede piatte
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')

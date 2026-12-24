@@ -4,12 +4,19 @@ import type { Corpo } from './creatura.ts';
 import { gesto } from './azioni.ts';
 
 export class AltroGiocatore implements Corpo {
-  readonly altezza = 1.85;
-  constructor(private p: { radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }) {}
+  readonly altezza = 1.85; private forte = false; private vuole = { vel: 0, dir: 0 };
+  constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean): void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }) {}
   get radice() { return this.p.radice; }
-  stato(a: Azione, v: number) { this.p.stato(a === 'attacca' || a === 'abilita' || a === 'schiva' || a === 'colpito' ? (v > 3 ? 'corre' : v > 0.3 ? 'cammina' : 'fermo') : a, v); } // le mosse arrivano già come evento
+  stato(a: Azione, v: number) {
+    // le mosse arrivano già come evento: qui conta solo se sta andando da qualche parte, così parte, frena e gira come il nostro
+    const inMossa = a === 'attacca' || a === 'abilita' || a === 'schiva' || a === 'colpito'; this.vuole.vel = v > 0.3 && a !== 'schiva' ? v : 0; this.vuole.dir = this.p.radice.rotation.y; this.p.intento = a === 'morto' || a === 'a_terra' || a === 'schiva' ? null : this.vuole;
+    this.p.stato(inMossa ? (v > 3 ? 'corre' : v > 0.3 ? 'cammina' : 'fermo') : a, v);
+  }
+  /** la caduta è una sua mossa: nessuno deve rovesciarlo da fuori */ readonly sa = (clip: string) => clip === 'caduto';
   mossa(id: string, durata: number) { this.p.mossa(gesto(id), durata); }
-  colpito() { this.p.mossa('colpito', 0.35); }
+  colpito(forte = false) { this.forte = forte; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
+  /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
+  frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte); }
   aggiorna(dt: number, distanza: number) { this.p.aggiorna(dt, distanza); }
   libera() { this.p.libera?.(); }
 }

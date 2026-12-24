@@ -7,11 +7,11 @@ import type { Regista } from './regista.ts';
 
 const FERMANO = new Set(['stordimento', 'caduta', 'barcollamento', 'blocco']);
 export interface Io { x: number; y: number; z: number; dir: number }
-export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio: number }
+export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio: number; /** dal suo centro al muso, verso di noi */ muso: number }
 
 export class Partita {
   io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
-  meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
+  meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private detto = { x: 1e9, z: 1e9 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
   constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
@@ -36,12 +36,15 @@ export class Partita {
   pronta(id: string) { const a = this.stato?.abilita.find((x) => x.id === id); return !!a && a.livello > 0 && a.prontaA <= this.ora + 0.25 && a.mana <= this.stato!.mana; }
 
   mira(raggio: number, dir: number): Bersaglio | null {
-    const r = this.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || Math.hypot(b.x - this.dove.x, b.z - this.dove.z) > raggio + 3)) b = undefined;
-    const a = b ?? r.mira(this.dove.x, this.dove.z, dir, raggio); if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
-    return { id: a.scheda.id, dir: Math.atan2(a.x - this.dove.x, a.z - this.dove.z), distanza: Math.hypot(a.x - this.dove.x, a.z - this.dove.z), raggio: a.scheda.tipo === 'pietra' ? 1.6 : 0.5 };
+    const r = this.regista, da = this.dove, lontano = (q: { x: number; z: number }) => Math.hypot(q.x - da.x, q.z - da.z); let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || lontano(b) > raggio + 3)) b = undefined;
+    const a = b && lontano(b) <= raggio ? b : r.mira(da.x, da.z, dir, raggio) ?? b; // il bersaglio scelto, se ci si arriva; altrimenti chi è a tiro: mai un colpo al vuoto con un nemico accanto
+    if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
+    return { id: a.scheda.id, dir: Math.atan2(a.x - this.dove.x, a.z - this.dove.z), distanza: Math.hypot(a.x - this.dove.x, a.z - this.dove.z), raggio: a.scheda.tipo === 'pietra' ? 1.6 : 0.5, muso: this.regista.muso(a.scheda.id, this.dove.x, this.dove.z) };
   }
   scegli(id: IdEntita | null) { this.regista.bersaglio = id; if (id !== this.mandato) { this.mandato = id; this.invia({ t: 'bersaglio', id }); } }
   /** Tab: il prossimo nemico, dal più vicino */
+  /** in combattimento: chi stiamo affrontando, se è vicino */
+  get affronto() { const b = this.t < this.combattimentoFino && this.regista.bersaglio !== null ? this.regista.attori.get(this.regista.bersaglio) : undefined; return b && b.azione !== 'morto' && Math.hypot(b.x - this.dove.x, b.z - this.dove.z) < 8 ? b : null; }
   prossimo() { const v = [...this.regista.attori.values()].filter((a) => (a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra') && a.azione !== 'morto').map((a) => ({ id: a.scheda.id, d: Math.hypot(a.x - this.dove.x, a.z - this.dove.z) })).filter((a) => a.d < 30).sort((a, b) => a.d - b.d); if (v.length) this.scegli(v[(v.findIndex((a) => a.id === this.regista.bersaglio) + 1) % v.length].id); }
   attacca(dir: number, b: Bersaglio | null) { this.invia({ t: 'attacca', n: ++this.n, dir, ...(b && { bersaglio: b.id }) }); }
   abilita(id: string, dir: number, b: Bersaglio | null, carico?: boolean) { const a = b && this.regista.attori.get(b.id); this.invia({ t: 'abilita', n: ++this.n, id, dir, ...(b && a && { bersaglio: b.id, punto: { x: a.x, z: a.z } }), ...(carico && { carico }) } as Comando); }
@@ -54,6 +57,8 @@ export class Partita {
   aggiorna(dt: number, t: number, camera: THREE.PerspectiveCamera, muove: { dx: number; dz: number; salta: boolean; inScatto: boolean }, giro: number, luogo: { nome: string; suono: string }) {
     this.t = t; const u = this.ultimo, fermo = !muove.dx && !muove.dz, cambia = Math.hypot(muove.dx - u.dx, muove.dz - u.dz) > 0.035;
     if (this.stato && !this.morto && !muove.inScatto && (muove.salta || (t - u.t >= 0.1 && (cambia || (!fermo && t - u.t >= 0.4))))) { this.ultimo = { t, dx: muove.dx, dz: muove.dz }; this.invia({ t: 'muovi', n: ++this.n, dx: muove.dx, dz: muove.dz, x: this.dove.x, z: this.dove.z, ...(muove.salta && { salto: true }) }); }
+    // passi avanti dei colpi: la simulazione li viene a sapere anche se i tasti di movimento sono fermi, così non corregge mai di colpo
+    else if (this.stato && !this.morto && fermo && !muove.inScatto && t - u.t >= 0.25 && Math.hypot(this.dove.x - this.detto.x, this.dove.z - this.detto.z) > 0.12) { u.t = t; this.detto.x = this.dove.x; this.detto.z = this.dove.z; this.invia({ t: 'muovi', n: ++this.n, dx: 0, dz: 0, x: this.dove.x, z: this.dove.z }); }
     this.regista.aggiorna(dt, t, camera.position); this.audio?.ambiente(luogo.suono); this.audio?.aggiorna(dt, { x: this.dove.x, y: this.dove.y + 1.6, z: this.dove.z, dir: giro }, t < this.combattimentoFino);
     this.camera = camera; if (!this.interfaccia) return; const v = this.vista; v.io.x = this.dove.x; v.io.z = this.dove.z; v.io.dir = this.dove.dir; v.io.dirCamera = giro; v.bersaglio = this.regista.bersaglio; v.luogo = luogo.nome;
     this.interfaccia.aggiorna(dt, v);

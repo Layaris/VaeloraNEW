@@ -145,22 +145,22 @@ def gigante():
 def medio_a(): return albero('albero_a', apri([(-.3, 7.7, 0, 2.0, 1.3, 1.9), (-2.4, 6.0, .5, 1.7, 1.0, 1.6), (2.3, 6.4, -.3, 1.8, 1.1, 1.7), (.8, 9.0, -.3, 1.4, .9, 1.4), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3, 5), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, .78, 1750, 1500, .34, .012, l1=.165, interno=.30, ucci=.52)
 def medio_b(): return albero('albero_b', apri([(-1.7, 6.2, .3, 2.2, 1.1, 1.9), (2.1, 6.9, .5, 2.0, 1.0, 1.8), (.2, 8.2, -.6, 2.0, 1.0, 1.8), (3.4, 5.4, -.9, 1.5, .7, 1.4), (-3.5, 5.1, .9, 1.4, .7, 1.3), (.3, 6.4, 2.3, 1.5, .8, 1.4), (-.4, 6.0, -2.5, 1.5, .8, 1.4)], 4, 5), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, .80, 1750, 1500, .34, .012, l1=.165, interno=.30, ucci=.52)
 def cespuglio():
-    """Tre forme: a tondo, b basso e largo, c arbusto con i rametti che escono. Ognuna con due dettagli."""
-    fatti = []; forme = dict(
-        a=([(0, .42, 0, .62, .55, .60), (.42, .34, .22, .42, .40, .42), (-.36, .30, -.24, .40, .42, .40), (.05, .72, -.05, .36, .30, .36)], 150, .40),
-        b=([(0, .16, 0, .80, .30, .62), (.78, .13, .26, .52, .26, .46), (-.70, .15, -.20, .56, .28, .50), (.20, .14, -.62, .50, .22, .42), (-.25, .12, .60, .46, .22, .40)], 150, .38))
-    for f, (N, q0, s0) in forme.items():
-        C = np.array(N)
-        for k, (q, s) in enumerate(((q0, s0), (38, s0*1.9))):
-            r = np.random.default_rng(9+k+ord(f)); i = r.choice(len(N), q, p=C[:, 3]/C[:, 3].sum()); d = r.normal(size=(q, 3)); d[:, 1] = np.abs(d[:, 1])*1.35-.42; d /= np.linalg.norm(d, axis=1)[:, None]; P = C[i, :3]+d*C[i, 3:]*r.uniform(.62, 1.22, (q, 1)); P[:, 1] = np.maximum(P[:, 1], .06); top = C[:, 1].max()+C[:, 4].max()
-            v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender(f'cespuglio_{f}_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.14+.95*P[:, 1]/top, .14, 1), .50+r.uniform(-.16, .16, q), np.clip(.10+.2*P[:, 1], 0, .4), 1.))
-    N = [(0, .7, 0, .9, .8, .9)]
-    for k, (q, L0) in enumerate(((78, .62), (24, 1.0))):                       # arbusto: verghe dal ceppo, ognuna con i suoi rametti
-        r = np.random.default_rng(31+k); vg = []
-        for i in range(11): a = i*2.4+r.uniform(-.4, .4); l = r.uniform(.8, 1.45); ap = r.uniform(.25, .75); vg.append((A3(np.cos(a)*.06, 0, np.sin(a)*.06), A3(np.cos(a)*ap*l, l, np.sin(a)*ap*l)))
-        P, D, L = [], [], []
-        for i in range(q): b, e = vg[i % 11]; t = r.uniform(.12, .95) if i >= 11 else .72; p = b+(e-b)*t; p[1] -= .10*t*t; d = unit(e-b)*(.9 if i < 11 else .55)+r.normal(0, .42, 3)*(i >= 11)+A3(0, .10, 0); P.append(p); D.append(d); L.append(L0*r.uniform(.75, 1.2)*(1.15 if i < 11 else 1-.3*t))
-        P, D, L = np.array(P), np.array(D), np.array(L); v, uv, nn, prof, alto = schede(P, D, L, L*.8, r, N, np.full(q, 1 if k == 0 else 0), 0, A3(0, .3, 0)); fatti.append(foglie_blender('cespuglio_c_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.22+.72*P[:, 1], .22, 1), .56+r.uniform(-.14, .14, q), np.clip(.12+.22*P[:, 1], 0, .45), 1.))
+    """Tre forme: a cespo irregolare, b basso e largo, c arbusto alto. Tutti fatti di verghe che partono da terra, ognuna con i suoi rametti: mai palle lisce."""
+    fatti = []
+    # verghe, apertura (0 dritte, 1 sdraiate), lunghezze, rametti e misura per i due dettagli, schiacciamento
+    forme = dict(a=(15, (.30, 1.05), (.55, 1.20), ((96, .42), (30, .72)), .82), b=(17, (.85, 1.75), (.45, 1.05), ((100, .36), (30, .64)), .46), c=(11, (.25, .75), (.80, 1.45), ((84, .55), (26, .95)), 1.))
+    for f, (nv, ap, lu, det, sc) in forme.items():
+        rv = np.random.default_rng(31+ord(f)); vg = []; storto = rv.uniform(0, 6.28)
+        for i in range(nv): a = i*2.4+rv.uniform(-.5, .5); l = rv.uniform(*lu)*(1+.28*np.sin(a+storto)); u = rv.uniform(*ap); vg.append((A3(np.cos(a)*.09, 0, np.sin(a)*.09), A3(np.cos(a)*u*l*.8, l*sc, np.sin(a)*u*l*.8)))
+        cima = max(e[1] for _, e in vg); N = [(0, cima*.45, 0, .9, cima*.6, .9)]
+        for k, (q, L0) in enumerate(det):
+            r = np.random.default_rng(47+k+ord(f)); P, D, L, T = [], [], [], []
+            for i in range(q):
+                b, e = vg[i % nv]; punta = i < nv; t = .74 if punta else r.uniform(.04, .92)**.85; p = b+(e-b)*t; p[1] = max(.02, p[1]-.12*t*t*sc)
+                D.append(unit(e-b)*(.95 if punta else .50)+r.normal(0, .46, 3)*(not punta)+A3(0, .12, 0)); P.append(p); L.append(L0*r.uniform(.70, 1.15)*(1.12 if punta else 1-.25*t)); T.append(t)
+            P, D, L, T = map(np.array, (P, D, L, T)); v, uv, nn, prof, alto = schede(P, D, L, L*.80, r, N, np.full(q, 1), 0, A3(0, .2, 0)); v[..., 1] = np.maximum(v[..., 1], -.05)
+            nn = nn+r.normal(0, .30, (q, 1, 3)); nn /= np.linalg.norm(nn, axis=2, keepdims=True); h = v[..., 1].mean(1)/cima
+            fatti.append(foglie_blender(f'cespuglio_{f}_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.10+.80*h+.18*T, .10, 1), .50+r.uniform(-.15, .15, q), np.clip(.08+.22*h, 0, .4), 1.))
     return fatti
 
 def felce():

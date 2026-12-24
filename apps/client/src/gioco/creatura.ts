@@ -59,10 +59,10 @@ export class Creatura implements Corpo {
   cade(durata = 1.55) { const c = this.clip.get('caduto'); if (!c || this.morto) return false; if (this.ora !== 'caduto' || !c.isRunning()) { this.vai('caduto', true, durata, 0.05); this.una = durata - 0.05; } return true; }
   colpito(forte = false, aTerra = false) { if (this.morto) return; this.lampo = forte ? 0.07 : 0.045; this.accendi(true); if (aTerra && this.cade()) return; if (this.una > 0 && (!forte || this.ora === 'caduto')) return; this.vai('colpito', true, forte ? 0.6 : 0.42, 0.04); this.una = forte ? 0.55 : 0.36; this.fermo = forte ? 0.12 : 0.05; }
   private schiena: { o: THREE.Object3D; k: number; prima: THREE.Quaternion }[] = []; private colpo = { t: 9, dir: 0, lato: 0, forza: 0 }; private piegata = false;
-  frusta(dir: number, lato: number, forza: number) { if (!this.morto) Object.assign(this.colpo, { t: 0, dir, lato, forza }); }
+  frusta(dir: number, lato: number, forza: number) { if (!this.morto) Object.assign(this.colpo, { t: 0.03, dir, lato, forza }); } // parte già piegato: il fermo immagine mostra il corpo che ha preso il colpo
   /** la testa scatta indietro e nel verso della lama in mezzo decimo, poi torna con un piccolo contraccolpo */
   private piega(dt: number) {
-    const c = this.colpo; if (c.t > 0.6) return; c.t += dt; const e = c.t < 0.05 ? Math.sin((c.t / 0.05) * 1.571) : Math.exp(-6.5 * (c.t - 0.05)) * Math.cos(8.5 * (c.t - 0.05)); if (c.t > 0.6) return;
+    const c = this.colpo; if (c.t > 0.6) return; c.t += dt; const e = c.t < 0.05 ? Math.sin((c.t / 0.05) * 1.571) : Math.exp((c.forza > 1.2 ? -4.6 : -6.5) * (c.t - 0.05)) * Math.cos((c.forza > 1.2 ? 6 : 8.5) * (c.t - 0.05)); if (c.t > 0.6) return;
     this.radice.updateMatrixWorld(true); for (const s of this.schiena) {
       s.prima.copy(s.o.quaternion); s.o.parent!.getWorldQuaternion(padre); const f = c.forza * e * s.k; gira.setFromAxisAngle(asse.set(Math.cos(c.dir), 0, -Math.sin(c.dir)), f * 0.95).premultiply(q1.setFromAxisAngle(SU, f * c.lato * 1.15)).multiply(q1.setFromAxisAngle(asse.set(Math.sin(c.dir), 0, Math.cos(c.dir)), f * c.lato * 0.6));
       s.o.quaternion.premultiply(padre).premultiply(gira).premultiply(padre.invert()); s.o.updateMatrixWorld(true);

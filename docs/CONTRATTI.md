@@ -21,6 +21,8 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 - Base comune: `claude/project-thread-wxorxm`. A lavora lì. B parte da lì, lavora sul suo ramo e apre **una pull request verso `claude/project-thread-wxorxm`**. Nessuno unisce senza il sì di Daniele.
 
 ## Cambi al contratto
+
+- 24/12/2026 (A): aiuto della camera in combattimento (`vista.aiuto`, acceso di norma). Si spegne con `localStorage['vaelora.cameraAiuto'] = '0'` prima dell'avvio: serve una voce nelle opzioni dell'interfaccia (B), «La visuale segue il nemico».
 (data, chi, che cosa è stato aggiunto)
 
 **24/12/2026, parte B** (solo aggiunte; il dettaglio di ogni campo è nei commenti di `packages/protocol/src/index.ts`)
