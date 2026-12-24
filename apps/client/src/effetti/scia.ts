@@ -19,7 +19,7 @@ export class Scia {
        ${GLSL_VESTE}       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
        void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
         float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
-        float velo=pow(y,1.15)*mix(.40,.62,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.13,e-.24*n(vec2(y*17.,tempo*7.))*max(0.,y*lunga-.95)),smoothstep(.95,1.15,y*lunga));
+        float velo=pow(y,1.15)*mix(.40,.50,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.13,e-.24*n(vec2(y*17.,tempo*7.))*max(0.,y*lunga-.95)),smoothstep(.95,1.15,y*lunga));
         vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,vec3(.085,.055,.24),smoothstep(.30,.92,e)*.82*(1.-filo*.7)); a*=viva*(.22+.78*smoothstep(.05,.32,abs(dot(normalize(cross(dFdx(vP),dFdy(vP))+vec3(1e-9)),normalize(cameraPosition-vP))))); /* di taglio diventa un filo, non una riga piena */ c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -56,8 +56,9 @@ export class Scia {
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
+      const q = i / (N - 1); A.lerp(B, 0.9 * q * q); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
-      const q = i / (N - 1), ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
+      const ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
     }
     this.pos.needsUpdate = this.eta.needsUpdate = true;
   }
