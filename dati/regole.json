@@ -167,6 +167,12 @@
    "livelloMinimo": 30,
    "soloNeutrali": true
   },
+  "duello": {
+   "nota": "docs/11.3. raggio null: il cerchio di luce non ha ancora una misura decisa (docs/35)",
+   "round": 3,
+   "scommessaMassima": 100000,
+   "raggio": null
+  },
   "obiettivoSecondi": [
    18,
    28

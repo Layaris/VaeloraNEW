@@ -55,6 +55,8 @@ export interface FattiInterni {
   /** l'entità è appena arrivata a vita 0: chi ha competenza reagisce (esperienza, bottino, ricomparsa, ondate) */
   morte: { chi: Entita; da?: Entita };
   entrato: { chi: Entita }; uscito: { chi: Entita };
+  /** sta per uscire e non è ancora stato salvato: chi ha in sospeso Aurei o cose li sistema adesso */ esce: { chi: Entita };
+  /** duello finito: per il registro e per salvare insieme tutti e due */ duello: { vince: Entita; perde: Entita; scommessa: number };
   livello: { chi: Entita };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
@@ -112,6 +114,8 @@ export interface SistemaCombattimento extends Sistema {
   nellaForma(forma: FormaPericolo, x: number, z: number, dir: number, e: Entita): boolean;
   nemici(a: Entita, b: Entita): boolean;
   inCombattimento(e: Entita): boolean;
+  /** duello accettato in corso (docs/11.3): niente pozioni */ inDuello(e: Entita): boolean;
+  /** il client è ripartito da capo: gli si ridice il duello in corso */ rientra(e: Entita): void;
   /** mostra il segnale a terra e dopo durata colpisce chi è dentro (il colpo opzionale può essere sostituito da una funzione) */
   pericolo(da: Entita, forma: FormaPericolo, x: number, z: number, dir: number, durata: number, colpo: Colpo | ((presi: Entita[]) => void)): void;
 }

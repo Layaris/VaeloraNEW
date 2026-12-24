@@ -133,6 +133,7 @@ export function creaScambio(m: Mondo) {
 
   m.quando('uscito', ({ chi }) => { inviti.delete(chi.id); const s = di.get(chi.id); if (s) chiudi(s, 'scambio.uscito'); });
   return {
+    /** la linea è caduta e tornata: la finestra si riapre com'era */ rientra(e: Entita) { const s = di.get(e.id); if (s) racconta(s); },
     comando(e: Entita, c: C) { const r = e.morto ? no('morto') : comando(e, c); if (r) m.manda({ t: 'esito', op: 'scambio', ...r }, { solo: e.id }); },
     passo() { for (const s of aperti) { const x = impedimento(s.lati[0].e, s.lati[1].e); if (x) chiudi(s, x); else if (m.passo % RIVEDI === 0 && !rivedi(s)) cambiato(s); } },
   };

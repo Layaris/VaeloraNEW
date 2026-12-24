@@ -8,6 +8,7 @@ import { nomeTasto, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import { borsa } from './borsa.ts';
+import { sfida } from './duello.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
 
 /** Prima le cose che finiscono sempre (pozioni, pergamene), poi i pezzi della serie giusta per il livello, poi le serie passate dalla più vicina, in fondo quelle di domani. */
@@ -58,7 +59,7 @@ export const gruppo: Costruttore = (cx, f) => {
       const modi = el('div', 'scelta'); for (const m of ['equa', 'livello'] as const) { const b = bottone(t('gruppo.modo_' + m), () => cx.invia({ t: 'gruppo', azione: 'modo', modo: m }), g.modo === m ? 'si' : ''); b.disabled = !capo; modi.append(b); } nodo.append(el('div', 'capo', el('span', '', t('gruppo.divisione'))), capo ? modi : el('p', 'modo-scelto', t('gruppo.modo_' + g.modo)), el('p', 'spiega', t('gruppo.spiega_' + g.modo) + (capo ? '' : ' ' + t('gruppo.decide_capo'))), sicuro('esci', '', () => cx.invia({ t: 'gruppo', azione: 'esci' })));
     }
     const io = cx.arch.enti.get(mio), dist = (n: { x: number; z: number }) => (io ? Math.hypot(n.x - io.x, n.z - io.z) : 0), vicini = [...cx.arch.enti].filter(([id, n]) => n.e.tipo === 'giocatore' && id !== mio && !n.e.ostile).sort((a, b) => dist(a[1]) - dist(b[1])).slice(0, 5);
-    nodo.append(el('div', 'capo', el('span', '', t('gruppo.vicini')))); if (!vicini.length) nodo.append(el('p', 'spiega', t('gruppo.nessuno_vicino'))); for (const [id, n] of vicini) nodo.append(el('div', 'membro', el('div', 'chi', el('span', '', n.e.nome), el('small', '', t('nome.livello', { n: n.e.livello }))), s.livello >= DATI.regole.scambio.dalLivello && bottone(t('scambio.chiedi'), () => cx.invia({ t: 'scambio', azione: 'chiedi', chi: id })), capo && !g?.membri.some((m) => m.id === id) && bottone(t('gruppo.invita'), () => cx.invia({ t: 'gruppo', azione: 'invita', chi: id }), 'forte')));
+    nodo.append(el('div', 'capo', el('span', '', t('gruppo.vicini')))); if (!vicini.length) nodo.append(el('p', 'spiega', t('gruppo.nessuno_vicino'))); for (const [id, n] of vicini) nodo.append(el('div', 'membro vicino', el('div', 'chi', el('span', '', n.e.nome), el('small', '', t('nome.livello', { n: n.e.livello }))), s.livello >= DATI.regole.pvp.livelloMinimo && bottone(t('duello.proponi'), () => sfida(cx, f, id, n.e.nome)), s.livello >= DATI.regole.scambio.dalLivello && bottone(t('scambio.chiedi'), () => cx.invia({ t: 'scambio', azione: 'chiedi', chi: id })), capo && !g?.membri.some((m) => m.id === id) && bottone(t('gruppo.invita'), () => cx.invia({ t: 'gruppo', azione: 'invita', chi: id }), 'forte')));
   }
   disegna(); return { larga: 560, nodo, aggiorna(c) { if (c.has('gruppo')) disegna(); } };
 };

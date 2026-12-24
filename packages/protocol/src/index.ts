@@ -70,6 +70,8 @@ export type Comando =
   | { t: 'azzera'; op: string }
   /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali' */
   | { t: 'modo'; modo: ModoCombattimento }
+  /** duello accettato (docs/11.3), dal 15 e fuori dalle zone sicure. proponi: chi e scommessa (0-100.000). accetta/rifiuta: chi. resa: ho perso */
+  | { t: 'duello'; azione: 'proponi' | 'accetta' | 'rifiuta' | 'resa'; chi?: IdEntita; scommessa?: number }
   /** scambio diretto tra due vicini (docs/13.2). chiedi/accetta/rifiuta: chi. metti: casella della borsa, quanti (assente = tutti). togli: uid. aurei: quanti ne offro in tutto.
    *  pronto poi conferma: con la versione che si sta guardando; se intanto è cambiato qualcosa il no è 'scambio.cambiato'. Senza chiave: ripeterli non fa danni. */
   | { t: 'scambio'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'metti' | 'togli' | 'aurei' | 'pronto' | 'conferma' | 'annulla'; chi?: IdEntita; casella?: number; quanti?: number; uid?: string; aurei?: number; versione?: number }
@@ -136,6 +138,8 @@ export type Evento =
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
   /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
+  /** invito: qualcuno propone un duello. duello: lo vedono tutti quelli attorno, a ogni cambio di fase. Alla fine ai due arriva anche esito 'duello_fatto' con { vinto, aurei } */
+  | { t: 'duello'; duello: StatoDuello | null; invito?: { da: IdEntita; nome: string; livello: number; scommessa: number } }
   /** scambio null con invito: qualcuno chiede; con fine: la finestra si chiude. Alla riuscita arriva anche esito 'scambio_fatto' con { dati, ricevuti, aurei } */
   | { t: 'scambio'; scambio: StatoScambio | null; invito?: { da: IdEntita; nome: string }; fine?: 'fatto' | 'annullato'; motivo?: string }
   | { t: 'dado'; id: IdEntita; oggetto: Oggetto; finoA: number; serve: boolean }
@@ -190,6 +194,8 @@ export interface StatoMissione { id: string; tipo: 'caccia' | 'storia' | 'bachec
 /** un corredo pronto: uid dei pezzi per posto e le 6 caselle della barra */
 export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra: (string | null)[] }
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
+/** pronti: si parte a iniziaA (ora della simulazione). round: si combatte. finito: vince. raggio: c'è solo quando il cerchio è deciso, col centro in x, z */
+export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number }; b: { id: IdEntita; nome: string; vinti: number }; fase: 'pronti' | 'round' | 'finito'; round: number; scommessa: number; x: number; z: number; raggio?: number; iniziaA: number; vince?: IdEntita }
 /** Una metà dello scambio. caselle: 20, con le cose offerte e quante. pronto = ho bloccato la mia offerta; conferma = d'accordo su tutto */
 export interface LatoScambio { caselle: (Oggetto | null)[]; aurei: number; pronto: boolean; conferma: boolean }
 /** versione: cresce a ogni modifica, va rimandata con pronto e conferma. attesa: secondi prima di poter confermare. tolti: rari e leggendari che l'altro aveva messo e ha tolto (da evidenziare) */

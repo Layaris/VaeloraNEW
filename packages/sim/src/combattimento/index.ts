@@ -5,6 +5,7 @@ import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nuc
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
 import { ABILITA } from './interprete.ts';
 import { EPS, lavoro } from './lavoro.ts';
+import { creaDuelli } from './duello.ts';
 import { creaFama } from './fama.ts';
 import { creaMosse } from './mosse.ts';
 
@@ -37,12 +38,14 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const difesaDi = (e: Entita) => (e.g ? e.difesa : e.difesa * Math.max(0, 1 + somma(e, 'difesa')));
   const ha = (e: Entita, id: string) => e.effetti.some((f) => f.id === id);
   const immune = (e: Entita) => { const t = e.m && MOSTRI.get(e.m.dato)?.tipo; return t === 'capo' || t === 'boss_dungeon'; };
-  const sicuro = (e: Entita) => m.mappa.sicure.some((s) => distanza(e, s) <= s.raggio);
+  const sicuro = (e: Entita) => { for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) return true; return false; };
+
+  const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
     if (a === b || a.morto || b.morto) return false;
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
-    if (ga && gb) return !sicuro(a) && !sicuro(b) && fama.possoColpire(a, b);
+    if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && fama.possoColpire(a, b)));
     if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
@@ -118,7 +121,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       // il mana è una riserva più piccola della vita: si ruba la stessa quota
       const diMana = somma(da, 'furtoMana'); if (diMana > 0) daiMana(da, d * diMana * da.g!.stato.manaMax / da.vitaMax);
     }
-    if (a.vita <= 0) muori(a, da);
+    if (a.vita <= 0) { if (!duelli.cade(a, da)) muori(a, da); }
     else if (ba && ba.riflesso > 0 && !dot && distanza(da, a) <= RIFLESSO_ENTRO) infliggi(a, da, { coeff: 0, tipo: 'dot', mossa: 'riflesso', fisso: d * ba.riflesso });
     return d;
   }
@@ -242,10 +245,11 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     togliEffetto(su, id) { for (const f of su.effetti.filter((x) => x.id === id)) spegni(su, f); },
     sposta: (e, dx, dz) => terreno.muovi(e, dx, dz, e.raggio),
     nellaForma: (forma, x, z, dir, e) => toccaForma(forma, x, z, dir, e),
+    inDuello: duelli.inDuello, rientra: duelli.rientra,
     inCombattimento: (e) => m.ora - e.ultimoScontro < SCONTRO || (!!e.g && m.ora - lavoro(e).ultimoPvp < SCONTRO_PVP),
-    comando: (e, c) => fama.comando!(e, c) || mosse.comando(e, c),
+    comando: (e, c) => fama.comando!(e, c) || duelli.comando!(e, c) || mosse.comando(e, c),
     passo(dt) {
-      fama.passo!(dt);
+      fama.passo!(dt); duelli.passo!(dt);
       for (const e of [...m.entita.values()]) if (e.effetti.length) passoEffetti(e);
       for (const g of m.giocatori.values()) mosse.passo(g, dt);
       if (m.passo % 1200 === 0) for (const id of memoria.keys()) if (!m.entita.has(id)) memoria.delete(id);

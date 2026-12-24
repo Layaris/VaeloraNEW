@@ -312,3 +312,20 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | piccolo fattore solo tra giocatori (numeri in `docs/STATO-B.md`) | nessuna classe deve essere sbagliata | B |
 | 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; assente dopo 5 minuti; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
 | 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+
+---
+
+## 21. Duelli: le misure che mancano
+**DA APPROVARE** · Chi: B; A il cerchio di luce
+
+**Com'è adesso** (`docs/11.3`: proposta con scommessa, 3 round, cerchio di luce): funziona dal livello 15. Il cerchio non ha una misura scritta, quindi per ora non c'è un confine e non si perde uscendo.
+
+| Che cosa manca | Proposta | Perché |
+|---|---|---|
+| quanto è grande il cerchio | 15 m di raggio | ci stanno arco e salti, e chi guarda sta vicino |
+| chi esce dal cerchio | perde il round, non tutto il duello | una spinta non deve decidere la scommessa |
+| quanto dura un round | 90 secondi come in arena, poi vince chi ha più vita | nessun duello infinito |
+| "3 round" | al meglio di tre: vince il primo a due (così è nel gioco) | al terzo si arriva solo se serve |
+| mana e ricariche tra un round e l'altro | si riempiono come la vita | ogni round comincia alla pari |
+| cure degli amici durante il duello | non fanno effetto | altrimenti vince chi ha più amici attorno |
+| applausi di chi guarda | arrivano con i gesti del personaggio | oggi i gesti non ci sono |
