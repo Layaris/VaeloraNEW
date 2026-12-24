@@ -51,6 +51,8 @@ export type Comando =
   | { t: 'compra'; op: string; negozio: string; voce: string; quanti: number }
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
+  /** Frammenti d'Eco dal Fabbro (docs/06.6). metti: `frammento` (id) nella casella d'eco `quale` del pezzo in `casella`, esito dati {riuscito}; ripara: la casella d'eco incrinata, in Aurei; togli: il frammento torna intero (spento finché non c'è il prezzo); fondi: 3 `frammento` uguali = 1 del grado dopo */
+  | { t: 'frammento'; op: string; azione: 'metti' | 'togli' | 'ripara' | 'fondi'; casella?: number; quale?: number; frammento?: string }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
   | { t: 'impara'; abilita: string }
   /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
@@ -197,6 +199,7 @@ export interface Oggetto {
   incisioni?: { tipo: string; valore: number }[];
   bloccato?: boolean;
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
+  /** Frammenti d'Eco nelle caselle (docs/06.6): '' vuota, 'incrinata' da riparare, altrimenti l'id del frammento. Manca finché non se ne mette uno */ echi?: string[];
   /** Rinnovi fatti dall'ultima riga scelta (docs/06.5: ogni 30 una si sceglie) */ rinnovi?: number;
 }
 

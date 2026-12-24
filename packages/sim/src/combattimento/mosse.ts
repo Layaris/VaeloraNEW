@@ -7,7 +7,7 @@ import { DATI, potenzaAbilita } from '@vaelora/shared';
 import type { Colpo, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { distanza, scartoAngolo, type Terreno, toccaForma, versoDa } from './geometria.ts';
 import { type Abilita, ABILITA, valoreDi } from './interprete.ts';
-import { EPS, type Lavoro, lavoro, type Mossa, type Premuto } from './lavoro.ts';
+import { EPS, type Lavoro, lavoro, type Mossa, type Premuto, ricaricaDi } from './lavoro.ts';
 
 const R = DATI.regole.combattimento;
 const SCHIVATA = R.schivata;
@@ -141,7 +141,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (s.ha(e, 'silenzio')) return rifiuta(e, 'silenzio');
     const gitt = gittataDi(a), b = a.tipo === 'attacco' ? mira(e, c.dir, gitt, c.bersaglio) : null;
     if (a.forma?.tipo === 'bersaglio' && !b) return rifiuta(e, 'nessun_bersaglio');
-    st.mana -= costo; const ricarica = a.ricarica / (1 + l.b.velocitaAbilita);
+    st.mana -= costo; const ricarica = a.ricarica * ricaricaDi(l.b);
     if (X.cariche) { const q = (l.cariche[a.id] ??= { usate: 0, prossima: 0 }); if (q.usate++ === 0) q.prossima = m.ora + ricarica; v.cariche = X.cariche - q.usate; v.prontaA = v.cariche > 0 ? m.ora : q.prossima; } else v.prontaA = m.ora + ricarica;
      m.sporca(e, 'mana', 'abilita');
     e.dir = b && a.forma?.tipo !== 'area' ? versoDa(e, b) : c.dir;
@@ -353,7 +353,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (!e.g || e.morto || e.vita <= 0) return;
     for (const v of e.g.stato.abilita) {
       if (v.variante === undefined || v.livello < 1 || v.prontaA > m.ora + EPS) continue; const a = abilitaUsata(v); if (!a.extra.daSolo || e.vita >= e.vitaMax * a.extra.daSolo) continue;
-      v.prontaA = m.ora + a.ricarica / (1 + lavoro(e).b.velocitaAbilita); m.sporca(e, 'abilita');
+      v.prontaA = m.ora + a.ricarica * ricaricaDi(lavoro(e).b); m.sporca(e, 'abilita');
       potenzia(e, { a, dir: e.dir, da: e, punto: e, bersaglio: null, n: 1, livello: v.livello, grado: v.grado, ripresa: 0, primo: null, coeff: 0 });
     }
   });
@@ -361,7 +361,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   function ricaricaCariche(e: Entita, l: Lavoro) {
     for (const [id, q] of Object.entries(l.cariche)) {
       if (m.ora + EPS < q.prossima) continue; const v = e.g!.stato.abilita.find((x) => x.id === id), max = v && abilitaUsata(v).extra.cariche; if (!v || !max || --q.usate <= 0) delete l.cariche[id];
-      else q.prossima += v.ricarica / (1 + l.b.velocitaAbilita);
+      else q.prossima += v.ricarica * ricaricaDi(l.b);
       if (v && max) { v.cariche = max - Math.max(0, q.usate); v.prontaA = Math.min(v.prontaA, m.ora); m.sporca(e, 'abilita'); }
     }
   }

@@ -6,3 +6,4 @@ export * from './missioni.ts';
 export * from './mestieri.ts';
 export * from './orologio.ts';
 export * from './ricerche.ts';
+export * from './echi.ts';

@@ -1,10 +1,11 @@
 // OGGETTI: borsa, bottino, Fabbro, negozi. Ogni operazione o riesce tutta o non parte: niente si duplica, niente si perde.
 import { type Oggetto, type PostoEquip, PASSO } from '@vaelora/protocol';
-import { CASELLE_MAGAZZINO, CATALOGO, DATI, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
+import { CASELLE_MAGAZZINO, CATALOGO, DATI, frammentoDi, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } from '../nucleo.ts';
 import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
+import { creaEchi } from './echi.ts';
 import { battezza, type Esito, no, PROVVISORIO, unaVolta, vicinoA as presso } from './privato.ts';
 import { creaPreset } from './preset.ts';
 import { creaScambio } from './scambio.ts';
@@ -61,6 +62,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
         const v = voceCatalogo(o.id), st = statisticheOggetto(o);
         r.attArma += st.attArma; r.difesa += st.difesa;
         for (const i of o.incisioni ?? []) piu(i.tipo, i.valore);
+        for (const k of o.echi ?? []) { const f = frammentoDi(k); if (f) piu(f.che, f.valore); }
         if (v.serie) serie.set(v.serie, (serie.get(v.serie) ?? 0) + 1);
         if (posto === 'arma') r.arma = { tipo: v.tipo, livello: o.livello, piu: o.piu };
       }
@@ -137,7 +139,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     if (s.dai(chi, o)) { aTerra.delete(b); m.togli(b.id, 'raccolto'); m.manda({ t: 'esito', op: 'raccogli', ok: true, dati }, { solo: chi.id }); return; }
     x.di = [chi.id]; x.riservatoFinoA = x.sparisceA = x.tuttiA = m.ora + SPARISCE_RARO;                  // borsa piena: resta suo, a terra
   });
-  const uso = creaUso(m), scambio = creaScambio(m);
+  const uso = creaUso(m), echi = creaEchi(m), scambio = creaScambio(m);
   function raccogli(e: Entita, b: Entita | undefined): Esito {
     if (!b?.b || !aTerra.has(b)) return no('sparito');
     if (Math.hypot(b.x - e.x, b.z - e.z) > PORTATA_RACCOLTA) return no('lontano');
@@ -258,6 +260,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     preset: (e, c) => preset(e, c.azione, c.quale),
     usa: (e, c) => uso.usa(e, c),
     rinnovo: (e, c) => uso.scegliRinnovo(e, c.nuove === true),
+    frammento: (e, c) => echi(e, c),
     dado: (e, c) => dado.scegli(e, c.id, c.scelta),
     potenzia(e, c) {
       if (!vicinoA(e, ['fabbro'])) return no('lontano');

@@ -71,6 +71,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       riflesso: i('riflesso %') + p('riflesso'), vitaAlSecondo: p('vitaAlSecondo'), perforazione: i('perforazione %'), dannoCritico: i('danno critico %'), dannoAbilita: i('danno abilità %'), velocitaAbilita: i('velocità abilità %'),
       schivata: i('schivata %'), blocco: i('blocco %'), menoDaGiocatori: i('danni da giocatori -%'), resistenzaControlli: i('resistenza ai controlli %'), menoRallentamenti: i('durata rallentamenti -%'),
       rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %') + p('rigeneraMana'), durataPotenziamenti: p('durataPotenziamenti'), pozioni: i('effetto pozioni %'),
+      controMostri: i('contro i mostri %'), controGiocatori: i('contro i giocatori %'), menoRicarica: i('ricarica abilità -%'),
     };
     l.b = b; e.vita = Math.min(e.vita, e.vitaMax);
     const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));

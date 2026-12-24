@@ -13,6 +13,8 @@
  "riuscitaInserimento": 0.75,
  "seFallisce": "il frammento si perde e la casella si incrina; il Fabbro la ripara in Aurei",
  "estrazione": "sempre possibile dal Fabbro, il frammento torna intero, costo in Aurei",
+ "estrazioneAurei": null,
+ "_estrazioneAurei": "prezzo mai scritto: finché è null l'estrazione resta spenta (docs/35)",
  "stessoTipo": "mai due uguali nello stesso oggetto",
  "fusione": "3 frammenti uguali dello stesso grado = 1 del grado dopo, riesce sempre",
  "gradi": [

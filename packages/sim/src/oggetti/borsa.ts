@@ -4,7 +4,7 @@ import { CASELLE, caselleCoperte, cisiSta, nellaSacca, occupazione, PILE_SACCA, 
 
 export type Borsa = (Oggetto | null)[];
 export const borsaVuota = (caselle = CASELLE): Borsa => new Array(caselle).fill(null);
-export const copia = (o: Oggetto): Oggetto => ({ ...o, ...(o.incisioni && { incisioni: o.incisioni.map((i) => ({ ...i })) }) });
+export const copia = (o: Oggetto): Oggetto => ({ ...o, ...(o.incisioni && { incisioni: o.incisioni.map((i) => ({ ...i })) }), ...(o.echi && { echi: [...o.echi] }) });
 
 /** casella dell'oggetto che copre quella toccata, -1 se vuota */
 export const origine = (b: Borsa, casella: number) => (Number.isInteger(casella) && casella >= 0 && casella < b.length ? (b[casella] ? casella : occupazione(b)[casella]) : -1);

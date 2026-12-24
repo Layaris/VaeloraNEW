@@ -52,6 +52,7 @@ async function prova() {
     abilita: tutte.map((a, i) => ({ id: a.id, livello: q.get('via') === '0' ? (a.id === cl.arteBase.id ? 5 : 0) : i === 0 ? 20 : Math.max(0, 17 - i * 3), grado: q.get('via') === '0' ? null : q.get('ricordo') === '1' && i < 2 ? 'A' : i === 0 ? 'B' : i === 1 ? 'C' : null, prontaA: i === 1 ? ora + 3.4 : i === 3 ? ora + 12 : 0, ricarica: i === 3 ? 20 : 8, mana: 40 + i * 12, libri: 3 })),
     schivate: { cariche: 1, massimo: 2, prossimaA: ora + 2 }, catena: q.get('momento') === 'quieto' ? { uccisioni: 0, bonus: 0, scadeA: 0 } : { uccisioni: 37, bonus: 0.12, scadeA: ora + 6 }, venduti: [{ oggetto: og(`stivali_${prima}`, { piu: 2 }), aurei: 5200 }], magazzino: Array(PER_PAGINA * 3).fill(null).map((_, i) => (i === 0 ? og(`elmo_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(3) }) : i === 1 ? og('cuore_di_pietra', { quanti: 40 }) : null)),
   };
+  /** a questi risponde la prova stessa */ const DA_SE = new Set<string>(['frammento', 'dividi', 'azzera_abilita', 'segnalibro']);
   const detti: (Comando | AzioneGioco)[] = []; W.DETTI = detti;
   const azione = (a: AzioneGioco) => { if (a.a !== 'camera') detti.push(a); if (a.a === 'attacca' && a.premuto) colpo(); if (a.a === 'muovi') moto = a; if (a.a === 'camera') giro -= a.dx * 0.005; };
   // il finto server: risponde quel tanto che basta per vedere le finestre reagire
@@ -85,7 +86,7 @@ async function prova() {
       const tre = [0, 1, 2].map((i) => s.preset?.[i] ?? null); if (c.azione === 'salva') { tre[c.quale] = { pezzi: Object.fromEntries(Object.entries(s.indossato).map(([k, o]) => [k, o!.uid])), barra: [...s.barra] }; d({ preset: tre }); }
       else { const b = structuredClone(s.borsa), su = structuredClone(s.indossato) as Record<string, Oggetto | undefined>, v = tre[c.quale]!; for (const [k, uid] of Object.entries(v.pezzi)) { const i = b.findIndex((o) => o?.uid === uid); if (i >= 0) { const via = su[k]; su[k] = b[i]!; b[i] = via ?? null; } } d({ borsa: b, indossato: su as StatoGiocatore['indossato'], barra: [...v.barra] }); }
       ui.evento({ t: 'esito', op: c.op, ok: true, dati: { mancano: 0 } }); }
-    else if ('op' in c) ui.evento({ t: 'esito', op: c.op, ok: c.t === 'rinnovo', ...(c.t === 'rinnovo' ? {} : { motivo: 'lontano' }) });
+    else if ('op' in c && !DA_SE.has(c.t)) ui.evento({ t: 'esito', op: c.op, ok: c.t === 'rinnovo', ...(c.t === 'rinnovo' ? {} : { motivo: 'lontano' }) });
   }
   const tacca = +(q.get('tacca') ?? 0); if (tacca) { const s = document.createElement('style'); s.textContent = `.vi{--sb:21px!important}@media(orientation:landscape){.vi{--sl:${tacca}px!important;--sr:${tacca}px!important}}@media(orientation:portrait){.vi{--st:${tacca}px!important}}`; document.head.append(s); const n = document.createElement('i'); n.id = 'tacca'; s.textContent += '#tacca{position:fixed;background:#000;z-index:99;left:0;top:calc(50% - 80px);width:30px;height:160px;border-radius:0 18px 18px 0}@media(orientation:portrait){#tacca{left:calc(50% - 63px);top:11px;width:126px;height:34px;border-radius:18px}}'; document.body.append(n); }
   if (q.get('mancino') === '1') localStorage.setItem('vaelora.interfaccia', '{"mancino":true}'); const dentro = q.get('rete') ? await creaIngresso(document.body, { rete: q.get('rete')!, tocco: q.get('tocco') === '1' }) : null; W.SCELTO = dentro?.personaggio;

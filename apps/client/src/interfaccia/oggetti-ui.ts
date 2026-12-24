@@ -1,6 +1,6 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { caselleEco, frammentoDi, INCRINATA, prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
@@ -37,7 +37,8 @@ export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indo
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
   if (s.difesa) d.append(riga(t('stat.difesa'), s.difesa, c && c.difesa));
   for (const i of o.incisioni ?? []) d.append(el('div', 'incisione', nomeIncisione(i.tipo, i.valore)));
-  const cosa = effettoOggetto(v); if (cosa) d.append(el('p', '', cosa));
+  for (const k of caselleEco(o)) d.append(el('div', frammentoDi(k) ? 'incisione' : 'nota' + (k === INCRINATA ? ' no' : ''), frammentoDi(k) ? `◆ ${effettoOggetto(voceCatalogo(k))}` : `◇ ${t(k ? 'eco.scheda_incrinata' : 'eco.scheda_vuota')}`));
+  const cosa = effettoOggetto(v); if (cosa) d.append(el('p', '', cosa)); const eco = frammentoDi(o.id); if (eco) d.append(el('div', 'nota', t('eco.dove_' + eco.dove)));
   if (v.posto || v.livello > 1) d.append(el('div', 'nota' + (st && st.livello < v.livello ? ' no' : ''), t('ogg.livello', { n: v.livello })));
   if (v.classi.length < 4) d.append(el('div', 'nota' + (st && !v.classi.includes(st.classe) ? ' no' : ''), v.classi.map((k) => t('classe.' + k)).join(', ')));
   if (addosso) d.append(el('div', 'nota', t('ogg.confronto', { nome: nomeOggetto(addosso) })));

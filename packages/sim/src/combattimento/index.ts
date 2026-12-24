@@ -94,6 +94,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     }
     d *= Math.max(0, 1 + somma(a, 'dannoSubito')) * Math.max(0, 1 + somma(da, 'dannoInflitto'));
     if (!dot) d *= ritocca(da, a);
+    if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
     if (a.difende) d *= a.difende(da);
     if (pvp) {
       d *= 1 - ba!.menoDaGiocatori;
