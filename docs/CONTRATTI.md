@@ -48,3 +48,7 @@ Regole da sapere per chi disegna:
 - **Cambio canale**: dura 3 secondi, mai in combattimento, una volta al minuto. Se è rifiutato il server chiude con il codice 4006 (`CHIUSURA.torna`) e il trasporto torna da solo dov'era. Manca ancora il pulsante nel gioco.
 - **Rinnovo**: `Oggetto.rinnovi` conta i Rinnovi; dal trentesimo `usa.scelta` indica la riga da scegliere. Tutti i personaggi di un conto sono dello stesso regno.
 - **Velo della Notte**: chi è velato non arriva affatto ai nemici fuori dal suo gruppo (`sparisce`), quindi il client non deve nasconderlo da solo.
+- **Tasti** (docs/17.3): WASD o frecce, Spazio salta, Maiusc schiva, F interagisce, Tab bersaglio, Q pozione vita, E pozione mana, 1–6 abilità, B o I borsa, C personaggio, V abilità, M mappa, G gruppo, Invio chat, Esc chiude. Li ascolta già l'interfaccia: `apps/client/src/comandi/tastiera.ts` della parte A non deve ascoltare gli stessi, altrimenti ogni tasto vale due volte.
+- **Figura nel Personaggio**: `figura?(quadro, stato)` in `creaInterfaccia` è il punto dove la parte A mette il modello 3D vestito; senza, resta il disegno.
+- **Icone**: `apps/client/public/icone/oggetti/indice.json` elenca le icone rese in Blender; se una forma manca si usa il disegno.
+- **Mostri**: il file dichiara in `extras.appoggi` quali zampe toccano terra in ogni fotogramma. Per le varianti trasparenti il gioco nasconde il materiale `pelo`. `tools/comprimi.mjs` tratta rilievo e ruvidità come colori: per i mostri si usa `art/sorgenti/mostri/comprimi.mjs`.
