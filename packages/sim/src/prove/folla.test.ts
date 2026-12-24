@@ -1,4 +1,4 @@
-// La folla: mille persone in un canale. Si controllano soprattutto conti che non dipendono dalla macchina (byte, presenze mostrate); il tempo ha un margine largo e si guarda la mediana.
+// La folla: mille persone in un canale. Si controllano soprattutto conti che non dipendono dalla macchina (byte, presenze mostrate); il tempo è quello di calcolo (non l'orologio: altri programmi sulla stessa macchina lo falsano), ha un margine largo e si guarda la mediana.
 import { describe, expect, it } from 'vitest';
 import type { Evento, SchedaEntita } from '@vaelora/protocol';
 import { creaDecodificatore } from '../codifica/index.ts';
@@ -6,6 +6,7 @@ import { MASSIME_VISTE } from '../vista/index.ts';
 import { creaFolla, type Scena } from './folla.ts';
 
 const testa = (f: ReturnType<typeof creaFolla>, secondi: number) => { const m = f.misura(secondi, 2); return { kB: m.byte / m.secondi / f.finti.length / 1000, pacchetti: m.pacchetti / m.secondi / f.finti.length, colpi: m.colpi / m.secondi }; };
+const calcolo = () => { const c = ((process as unknown as { threadCpuUsage?: typeof process.cpuUsage }).threadCpuUsage ?? process.cpuUsage)(); return (c.user + c.system) / 1000; };
 const mediana = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1]!;
 
 describe('folla', () => {
@@ -31,9 +32,9 @@ describe('folla', () => {
     expect(tanta.colpi).toBeGreaterThan(poca.colpi * 1.5); expect(tanta.kB / poca.kB).toBeLessThan(2); expect(tanta.kB).toBeLessThan(18); expect(tanta.pacchetti).toBeGreaterThan(9);
   }, 120_000);
 
-  it.each<[Scena, number]>([['sparsi', 90], ['caccia', 90]])('%s: mille persone, passo e codifica con margine largo', (scena, limite) => {
-    // Misurati circa 20 ms (node tools/b/folla.mjs); prima delle ottimizzazioni 78 e 183. Il limite serve a fermare un ritorno indietro, non a dare un voto alla macchina.
-    const f = creaFolla({ quanti: 1000, scena }); let ms = Infinity;
+  it.each<[Scena, number]>([['sparsi', 60], ['caccia', 60]])('%s: mille persone, passo e codifica con margine largo', (scena, limite) => {
+    // Misurati circa 20 ms (node tools/b/folla.mjs --processore); prima delle ottimizzazioni 70 e 221. Il limite serve a fermare un ritorno indietro, non a dare un voto alla macchina.
+    const f = creaFolla({ quanti: 1000, scena, orologio: calcolo }); let ms = Infinity;
     for (let prova = 0; prova < 3 && ms > limite / 2; prova++) { const m = f.misura(1, prova ? 0 : 2); ms = Math.min(ms, mediana(m.codificaMs.map((c, i) => c + (m.passoMs[i * 2]! + m.passoMs[i * 2 + 1]!) / 2))); }
     expect(ms).toBeLessThan(limite);
   }, 180_000);

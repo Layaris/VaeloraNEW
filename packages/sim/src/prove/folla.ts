@@ -35,7 +35,8 @@ function modelli(): Salvataggio[] {
   }));
 }
 
-export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** metri attorno al punto in cui si sta: 12 è spalla a spalla */ cerchio?: number }) {
+export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** metri attorno al punto in cui si sta: 12 è spalla a spalla */ cerchio?: number; /** con che cosa si misurano i tempi, in millisecondi: di norma l'orologio */ orologio?: () => number }) {
+  const adesso = o.orologio ?? (() => performance.now());
   const caso = creaCaso((o.seme ?? 5) + 77), sim = creaSimulazione({ mappa: mappaCon(o.scena), seme: o.seme ?? 5 }), m = sim.mondo, tipi = modelli();
   const finti: { id: IdEntita; e: Entita; preda: Entita | null; n: number; pensa: number; dir: number; fermo: boolean; codifica: ReturnType<typeof creaCodificatore> }[] = [];
   for (let i = 0; i < o.quanti; i++) {
@@ -82,12 +83,12 @@ export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** 
   /** come il server: due passi, poi un pacchetto a testa. Con `leggi` si vede quello che arriva a uno */
   function giro(mis?: Misura, leggi?: (id: IdEntita, b: Uint8Array) => void) {
     for (let k = 0; k < 2; k++) {
-      let t = performance.now(); comandi(); mis?.comandiMs.push(performance.now() - t);
-      t = performance.now(); sim.passo(); mis?.passoMs.push(performance.now() - t);
+      let t = adesso(); comandi(); mis?.comandiMs.push(adesso() - t);
+      t = adesso(); sim.passo(); mis?.passoMs.push(adesso() - t);
     }
-    const t = performance.now(); let pacchetti = 0, byte = 0, eventi = 0;
+    const t = adesso(); let pacchetti = 0, byte = 0, eventi = 0;
     for (const f of finti) { const e = sim.ritira(f.id); if (!e.length) continue; const b = f.codifica(e); pacchetti++; byte += b.length; eventi += e.length; if (mis && b.length > mis.byteMassimi) mis.byteMassimi = b.length; leggi?.(f.id, b); }
-    if (mis) { mis.codificaMs.push((performance.now() - t) / 2); mis.pacchetti += pacchetti; mis.byte += byte; mis.eventi += eventi; mis.secondi += PASSO * 2; }
+    if (mis) { mis.codificaMs.push((adesso() - t) / 2); mis.pacchetti += pacchetti; mis.byte += byte; mis.eventi += eventi; mis.secondi += PASSO * 2; }
   }
   const vuota = (): Misura => ({ passoMs: [], codificaMs: [], comandiMs: [], pacchetti: 0, byte: 0, eventi: 0, byteMassimi: 0, colpi: 0, secondi: 0 });
   return {
