@@ -115,7 +115,7 @@ def forgia():
     n = 15                                                                            # cordolo di conci consumati
     for i in range(n): x0 = -lx-1.05+(2*lx+2.1)*i/n; m.blocco(x0+.015, 0, lz+1.0, x0+(2*lx+2.1)/n-.015, b+.03+m.r.uniform(-.015, .02), lz+1.42+m.r.uniform(-.03, .03), 'pietra', tinta=m.var(.09), smusso=.05)
     for i in range(10): z0 = -lz-.8+(2*lz+2.0)*i/10; m.blocco(lx+.9, 0, z0+.015, lx+1.3, b+.03+m.r.uniform(-.015, .02), z0+(2*lz+2.0)/10-.015, 'pietra', tinta=m.var(.09), smusso=.05)
-    X = np.array([-lx, -.9, 1.6, lx]); XF = np.array([-lx, -.9, lx]); h1 = 3.5; r = .21
+    X = np.array([-lx, -.9, 1.6, lx]); XF = np.array([-lx, -.9, lx]); h1 = 3.6; r = .21
     for x in X: colonna(m, x, -lz, b, b+h1, r, True, tinta=.50)
     for x in XF: colonna(m, x, lz, b, b+h1, r, True, tinta=.54)
     colonna(m, lx, 0, b, b+h1, r, True, tinta=.5); colonna(m, -lx, 0, b, b+h1, r, True, tinta=.5)
@@ -132,12 +132,12 @@ def forgia():
     gi = 1.40; A, B = lx+gi, lz+gi; y = b+h1-.12
     tetto(A, B, y, B*.9, g=B, prof=gi+.25, k=.85, alza=.36, spinta=.24, c=1.6, sporto=gi).costruisci(m, tinta=.5)
     q = (gi+.25)/B; y2 = y+B*.9*(.85*q+.15*q**1.9); lx2, lz2 = lx-.25, lz-.25
-    m.blocco(-lx2, y+.5, -lz2, lx2, y2+.85, lz2, 'assi', tinta=.42, smusso=0, seg=1.0)
-    for z in (-lz2, lz2): m.trave((-lx2-.5, y2+.12, z), (lx2+.5, y2+.12, z), .2, .22, tinta=.46); m.trave((-lx2-.7, y2+.85, z), (lx2+.7, y2+.85, z), .24, .28, tinta=.46)
-    for x in (-lx2, lx2): m.trave((x, y2+.12, -lz2-.5), (x, y2+.12, lz2+.5), .2, .22, tinta=.46); m.trave((x, y2+.85, -lz2-.7), (x, y2+.85, lz2+.7), .24, .28, tinta=.46)
-    for i in range(7): x = -lx2+2*lx2*i/6; m.trave((x, y2, lz2+.03), (x, y2+.9, lz2+.03), .13, .13, tinta=.48, testa=False)
-    for x in np.linspace(-lx2, lx2, 4): mensola(m, x, y2+.95, lz2, 0, 1, .8); mensola(m, x, y2+.95, -lz2, 180, 1, .8)
-    tetto(lx2+1.75, lz2+1.75, y2+.85, 3.7, g=2.3, alza=.50, spinta=.32, c=2.2, sporto=1.7, k=.52).costruisci(m, tinta=.5)
+    m.blocco(-lx2, y+.5, -lz2, lx2, y2+.62, lz2, 'assi', tinta=.42, smusso=0, seg=1.0)
+    for z in (-lz2, lz2): m.trave((-lx2-.5, y2+.12, z), (lx2+.5, y2+.12, z), .2, .22, tinta=.46); m.trave((-lx2-.7, y2+.52, z), (lx2+.7, y2+.52, z), .24, .28, tinta=.46)
+    for x in (-lx2, lx2): m.trave((x, y2+.12, -lz2-.5), (x, y2+.12, lz2+.5), .2, .22, tinta=.46); m.trave((x, y2+.52, -lz2-.7), (x, y2+.52, lz2+.7), .24, .28, tinta=.46)
+    for i in range(7): x = -lx2+2*lx2*i/6; m.trave((x, y2, lz2+.03), (x, y2+.6, lz2+.03), .13, .13, tinta=.48, testa=False)
+    for x in np.linspace(-lx2, lx2, 4): mensola(m, x, y2+.60, lz2, 0, 1, .7); mensola(m, x, y2+.60, -lz2, 180, 1, .7)
+    tetto(lx2+1.35, lz2+1.45, y2+.55, 3.7, g=2.2, alza=.50, spinta=.32, c=2.2, sporto=1.35, k=.52).costruisci(m, tinta=.5)
     # --- focolare con fuoco, camino di pietre, mantice
     m.spingi(1.25, b, 1.75); m.blocco(-1.15, 0, -.62, 1.15, .16, .62, 'pietra', tinta=.06, smusso=.04); m.blocco(-1.0, .14, -.5, 1.0, .70, .5, 'pietra', tinta=.04, smusso=.02); m.blocco(-1.2, .68, -.68, 1.2, .88, .68, 'pietra', tinta=.08, smusso=.05)
     for x in (-.75, 0, .75): m.riquadro((x-.3, .2, .515), (x+.3, .2, .515), (x+.3, .64, .515), (x-.3, .64, .515), cella=(1, 1), tinta=.30)
@@ -252,8 +252,8 @@ def bancarella():
         m.togli()
     ii = 0
     for x in np.arange(-X+.62, X-.3, 1.02):                                           # tre rotoli per posto, uno in cima; dietro i piu lunghi
-        for z, y, r0 in ((1.20, .94, .125), (.88, .95, .135), (1.04, 1.16, .12)): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .96, (ii*5+1) % 6, m.r.uniform(-9, 9)); ii += 1
-        for z, y, r0 in ((.28, 1.25, .13), (-.05, 1.26, .14), (.12, 1.48, .13)): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, 1.0, (ii*5+2) % 6, m.r.uniform(-7, 7)); ii += 1
+        for z, y, r0 in ((1.20, .94, .125), (.88, .95, .135), (1.04, 1.16, .12)): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .96, int(m.r.integers(6)), m.r.uniform(-9, 9)); ii += 1
+        for z, y, r0 in ((.28, 1.25, .13), (-.05, 1.26, .14), (.12, 1.48, .13)): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, 1.0, int(m.r.integers(6)), m.r.uniform(-7, 7)); ii += 1
     for i in range(7):                                                                # drappi appesi
         x0 = -X+.35+i*.62; k = .5+(i % 6)/12; telo(m, x0, x0+.52, 2.55, 1.0+.12*(i % 3), (.52, .98), u0=k+.004, u1=k+.079, punte=False, z=Z-.35-.9*(i % 2), onda=.03)
     for z in (Z-.35, Z-1.25): m.trave((-X, 2.58, z), (X, 2.58, z), .045, .045, tinta=.5, smusso=0)

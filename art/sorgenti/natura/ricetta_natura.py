@@ -165,12 +165,14 @@ def pinnacoli():
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
         ob, P = pinnacolo(n, s, H, R, sat); o += [ob, chiome_pinnacolo(n+'_foglie', P, s), chiome_pinnacolo(n+'_foglie_l1', P[::3], s, 1.55)]
         ob, _ = pinnacolo(n, s, H, R, sat, 44, 30); ob.name = ob.data.name = n+'_l1'; o.append(ob)
+        ob, _ = pinnacolo(n, s, H, R, sat, 26, 18); ob.name = ob.data.name = n+'_l2'; o.append(ob)
     return o
 
 def rocce():
     o = []
-    for i, n in enumerate(('roccia_a', 'roccia_b', 'roccia_c')):
-        m = Maglia(50+i); a = np.linspace(0, 1, 21); b = np.linspace(0, 1, 13); A, B = np.meshgrid(a, b); u = A % 1; w = B*.45+.05; r = 1+.42*fbm(u, w, 3, 3, 4, 60+i)+.10*fbm(u, w, 9, 9, 3, 70+i)
+    for j in range(6):
+        i = j % 3; n = ('roccia_a', 'roccia_b', 'roccia_c')[i]+('_l1' if j > 2 else '')
+        m = Maglia(50+i); a = np.linspace(0, 1, 21 if j < 3 else 10); b = np.linspace(0, 1, 13 if j < 3 else 7); A, B = np.meshgrid(a, b); u = A % 1; w = B*.45+.05; r = 1+.42*fbm(u, w, 3, 3, 4, 60+i)+.10*fbm(u, w, 9, 9, 3, 70+i)
         # facce spaccate: si tagliano le punte con piani a caso
         T = np.pi*(B-.5); P = np.stack([r*np.cos(T)*np.sin(2*np.pi*A)*1.15, r*np.sin(T)*.85, r*np.cos(T)*np.cos(2*np.pi*A)], -1); q = np.random.default_rng(80+i)
         for _ in range(9): d = unit(q.normal(size=3)); s = q.uniform(.62, .86); e = np.clip(P@d-s, 0, None); P = P-e[..., None]*d*.9

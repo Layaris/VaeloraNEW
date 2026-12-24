@@ -14,7 +14,7 @@ export const uniformi = {
   uVento: { value: new THREE.Vector4(0.8, 0, 0.55, 1) },                 // direzione xz (x,z), forza (w)
   uGiocatore: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() },
   uSole: { value: DIR_SOLE },
-  uFoschia: { value: new THREE.Color(0.088, 0.190, 0.44) }, uFoschiaSole: { value: new THREE.Color(0.25, 0.35, 0.52) }, uDensita: { value: 0.0066 },
+  uFoschia: { value: new THREE.Color(0.072, 0.178, 0.45) }, uFoschiaSole: { value: new THREE.Color(0.22, 0.33, 0.53) }, uDensita: { value: 0.0066 },
 };
 
 /** Foschia nostra: aria pulita vicino, azzurra lontano, più densa in basso. I pinnacoli restano più scuri del cielo. */
@@ -75,7 +75,7 @@ precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DAr
       .replace('#include <clipping_planes_fragment>', sfuma ? `{ vec3 e=uGiocatore+vec3(0.,1.05,0.), ab=uCam-e; float t=dot(vP-e,ab)/dot(ab,ab); float d=length(vP-e-ab*clamp(t,0.,1.)); float vis=t>.07?smoothstep(.45,1.30,d):1.; vis=min(vis,smoothstep(.5,1.8,distance(vP,uCam)));
 ivec2 b=ivec2(gl_FragCoord.xy)&3; int m=(b.x^b.y)*4+b.y*2; m=((b.x^b.y)&1)*8+(b.y&1)*4+(((b.x^b.y)>>1)&1)*2+((b.y>>1)&1); if(vis<(float(m)+.5)/16.) discard; }` : '')
       .replace('#include <map_fragment>', `vec3 k=vec3(vU,float(vS)); vec4 ril=texture(uRil,k); vec3 cc=texture(uCol,k).rgb; float gr=rum(vP.xz*.7+vP.y*.9);
-if(vS==8){ float g=dot(cc,vec3(.33)); cc=mix(cc*vec3(.80,.80,.78),vec3(.050,.066,.018)*(.55+g*3.2),smoothstep(.38,.72,vD.g+(gr-.5)*.25+(g-.15)*.6)); }
+if(vS==8){ vec3 fi=texture(uCol,vec3(vU*5.3+.31,8.)).rgb; cc*=mix(vec3(1.),fi*3.2+.25,.75*(1.-smoothstep(12.,75.,distance(vP,uCam)))); float g=dot(cc,vec3(.33)); cc=mix(cc*vec3(.80,.80,.78),vec3(.050,.066,.018)*(.55+g*3.2),smoothstep(.38,.72,vD.g+(gr-.5)*.25+(g-.15)*.6)); }
 else cc*=(.42+1.16*vD.g)*(.86+.28*gr);
 diffuseColor.rgb=cc; occ=ril.a*(.22+.78*vD.r);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.);')

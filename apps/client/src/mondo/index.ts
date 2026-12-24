@@ -79,7 +79,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
 
   // --- edifici: un disegno per gruppo, due dettagli
   const statici: { m: THREE.Mesh; c: THREE.Sphere; pieno: [number, number]; rado: [number, number]; piccolo: boolean }[] = []; const vista = { bassa: 70, media: 110, alta: 170, ultra: 260 }[q]; const gruppi = new Map<string, typeof POSE>(); const SOTTILI = /lanterna|stendardo|tettoia|bancarella|staccionata|paletto|cavalletto|pozzo|carretto|tavolo/;
-  for (const p of POSE) { const g = SOTTILI.test(p.m) ? (p.z > 9 ? 'sottili_sud' : p.z > -16 ? 'sottili' : p.z > -55 ? 'sottili_nord' : 'sottili_' + p.g) : p.g; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(p); }
+  for (const [i, p] of POSE.entries()) { const g = p.g === 'sud' && /casa|padiglione/.test(p.m) ? 'sud_' + i : SOTTILI.test(p.m) ? (p.z > 9 ? 'sottili_sud' : p.z > -16 ? 'sottili' : p.z > -55 ? 'sottili_nord' : 'sottili_' + p.g) : p.g; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(p); }
   const ostacoliCamera: THREE.Box3[] = []; const giri: { inv: THREE.Matrix4; b: THREE.Box3 }[] = [];
   const fermo = (g: THREE.BufferGeometry, mat: THREE.Material, ombra = true) => { const m = new THREE.Mesh(g, mat); m.castShadow = ombra; m.receiveShadow = true; m.matrixAutoUpdate = false; radice.add(m); return m; };
   for (const [nome, pp] of gruppi) {
@@ -98,14 +98,14 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   for (const v of [0, 1] as const) { const n = v ? 'albero_b' : 'albero_a'; boschi.push(new Bosco(radice as THREE.Group, A.alberi.filter((a) => a.v === v).map((a) => matrice(a.x, altezzaTerreno(a.x, a.z) - 0.05, a.z, a.giro, a.s)), coppia(n), coppia(n, '_l1'), coppia(n, '_l2'), vicino, medio, lontano, { bassa: 14, media: 24, alta: 32, ultra: 50 }[q])); boschi.push(new Bosco(radice as THREE.Group, A.fondo.filter((a) => a.v === v).map((a) => matrice(a.x, altezzaTerreno(a.x, a.z) - 0.2, a.z, a.giro, a.s)), coppia(n, '_l1'), coppia(n, '_l1'), coppia(n, '_l2'), 0, medio, lontano, 0)); }
   const ces = (l = ''): [THREE.BufferGeometry, THREE.Material, THREE.Material?][] => [[N.get('cespuglio_foglie' + l)!, verde, ombraV]];
   boschi.push(new Bosco(radice as THREE.Group, A.cespugli.map((a) => matrice(a.x, altezzaTerreno(a.x, a.z) - 0.06, a.z, a.giro, a.s)), ces(), ces('_l1'), null, vicino * 0.9, 0, { bassa: 60, media: 110, alta: 170, ultra: 260 }[q], 14, 40));
-  const massi = unisci(A.massi.map((a) => ({ g: N.get(a.m)!, m: matrice(a.x, altezzaTerreno(a.x, a.z) - 0.1 * a.s, a.z, a.giro, a.s, a.s * 0.9) }))); fermo(massi, solido).name = 'massi';
+  for (const t of ['roccia_a', 'roccia_b', 'roccia_c'] as const) boschi.push(new Bosco(radice as THREE.Group, A.massi.filter((a) => a.m === t).map((a) => matrice(a.x, altezzaTerreno(a.x, a.z) - 0.1 * a.s, a.z, a.giro, a.s, a.s * 0.9)), [[N.get(t)!, solido]], [[N.get(t + '_l1')!, solido]], null, vicino * 0.8, 0, { bassa: 70, media: 130, alta: 210, ultra: 300 }[q], 16, 30));
   const acqua = creaAcqua(q); radice.add(acqua);
   const gig = q === 'bassa' ? '_l1' : '', mg = matrice(ALBERO_GIGANTE.x, altezzaTerreno(ALBERO_GIGANTE.x, ALBERO_GIGANTE.z) - 0.05, ALBERO_GIGANTE.z, ALBERO_GIGANTE.giro);
   const gigL = fermo(unisci([{ g: N.get('albero_gigante_legno' + gig)!, m: mg }]), solido), gigF = fermo(unisci([{ g: N.get('albero_gigante_foglie' + gig)!, m: mg }]), verde); gigF.customDepthMaterial = ombraV; gigL.name = gigF.name = 'gigante';
 
   // --- pinnacoli: sempre presenti a ogni qualità
   for (const p of PINNACOLI) {
-    const terra = Math.max(Math.abs(p.x), Math.abs(p.z)) > 256 ? 20 : altezzaTerreno(p.x, p.z) - 6, m = matrice(p.x, Math.min(terra, 24), p.z, p.giro, p.s, (p.sy ?? 1) * p.s), dett = q === 'ultra' || (q === 'alta' && p.pagoda) ? '' : '_l1', v = [{ g: N.get('pinnacolo_' + p.m + dett)!, m }];
+    const terra = Math.max(Math.abs(p.x), Math.abs(p.z)) > 256 ? 20 : altezzaTerreno(p.x, p.z) - 6, m = matrice(p.x, Math.min(terra, 24), p.z, p.giro, p.s, (p.sy ?? 1) * p.s), vic = Math.max(Math.abs(p.x), Math.abs(p.z)) < 200, dett = q === 'ultra' || (q === 'alta' && (p.pagoda || vic)) ? '' : (q === 'alta' || p.pagoda || vic) && q !== 'bassa' && p.z > -350 ? '_l1' : '_l2', v = [{ g: N.get('pinnacolo_' + p.m + dett)!, m }];
     if (p.pagoda) { const g = N.get('pinnacolo_' + p.m)!, cima = cimaDi(g).applyMatrix4(m); v.push({ g: E1.get('pagoda')!, m: matrice(cima.x, cima.y - 0.8, cima.z, 20, 1.45, 1.25) }); }
     fermo(unisci(v), solido, false).name = 'pinnacolo'; fermo(unisci([{ g: N.get('pinnacolo_' + p.m + '_foglie' + (q === 'bassa' || (q === 'media' && !p.pagoda) || p.z < -350 ? '_l1' : ''))!, m }]), verde, false).name = 'pinnacolo_verde';
   }

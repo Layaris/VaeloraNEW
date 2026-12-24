@@ -14,7 +14,7 @@ const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): 
 /** Fila di staccionate da un punto a un altro. */
 const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[] => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2), a = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI; return Array.from({ length: n }, (_, i) => P(g, 'staccionata', x0 + (x1 - x0) * (i + 0.5) / n, z0 + (z1 - z0) * (i + 0.5) / n, a)); };
 
-export const FORGIA = { x: -14.7, z: -4.6, giro: 22 };
+export const FORGIA = { x: -15.4, z: -4.9, giro: 22 };
 export const PORTALE = { x: 5.4, z: -23.5, giro: -3 };
 export const ALBERO_GIGANTE = { x: -11.4, z: -24.5, giro: 0 };
 
@@ -38,7 +38,7 @@ export const POSE: Posa[] = [
   // la valle: ponte, segnavia, rovina antica, resti di un podere
   P('ponte', 'ponte', PONTE.x, PONTE.z, PONTE.giro, 1, 0.52), P('ponte', 'segnavia', 2.6, -57.5, -20), P('ponte', 'segnavia', -4.2, -98, 160),
   P('rovina', 'rovina_arco', ROVINA.x - 3.2, ROVINA.z - 1.2, ROVINA.giro), attorno('rovina_colonna', 0.5, 5.2), attorno('rovina_moncone', 1.45, 5.4, 30), attorno('rovina_colonna', 2.5, 5.6, 80, 0.86), attorno('rovina_moncone', -0.55, 5.2, 10), attorno('rovina_colonna', -1.5, 5.5, 200, 1.1), attorno('rovina_blocchi', 1.0, 3.6, 40), attorno('rovina_blocchi', -1.1, 7.6, 160, 0.9), attorno('rovina_blocchi', 2.9, 8.2, 250, 1.15),
-  ...([[8, -79, 12], [10.4, -78.4, 16], [14, -77.6, 10], [18.4, -77.2, -6], [31, -76.5, -40], [33, -79.5, -62], [35.6, -86, -74], [36.6, -91, -80], [-9, -79, 100], [-10, -83.5, 96]] as const).map(([x, z, a]) => P('podere', 'staccionata_rotta', x, z, a)), P('podere', 'staccionata', 12.2, -78, 14), P('podere', 'staccionata', 34.3, -82.6, -66), P('podere', 'carretto', 30.6, -73.5, 35, 1, -0.12), P('podere', 'botti', 28.2, -74.8, 60), P('podere', 'casse', 32.4, -73.6, 10),
+  ...([[8, -79, 12], [10.4, -78.4, 16], [14, -77.6, 10], [18.4, -77.2, -6], [31, -76.5, -40], [33, -79.5, -62], [35.6, -86, -74], [36.6, -91, -80], [-12.6, -78, 100], [-13.4, -82, 96]] as const).map(([x, z, a]) => P('podere', 'staccionata_rotta', x, z, a)), P('podere', 'staccionata', 12.2, -78, 14), P('podere', 'staccionata', 34.3, -82.6, -66), P('podere', 'carretto', 30.6, -73.5, 35, 1, -0.12), P('podere', 'botti', 28.2, -74.8, 60), P('podere', 'casse', 32.4, -73.6, 10),
 
 ];
 
