@@ -56,6 +56,12 @@ try {
     const p = await pagina('?attesa=100&maligno=1', 1280, 720, false); va('il testo degli altri non diventa pagina', (await p.evaluate(() => window.MISURE().iniettati)) === 0);
     await p.evaluate(() => window.UI.evento({ t: 'annuncio', chiave: 'rete.chiusa.altrove' })); va('collegamento chiuso: finestra che resta con il pulsante', (await p.locator('.chiuso .bt').count()) === 1); await p.context().close();
   }
+  { // ---------------------------------------------------------------- ogni oggetto del catalogo ha la sua immagine
+    const p = await pagina('?attesa=100', 1280, 720, false), r = await p.evaluate(async () => {
+      const { TUTTI_GLI_OGGETTI: v, FORMA: forma } = window, indice = await (await fetch('/icone/oggetti/indice.json')).json(), senza = [...v].filter((k) => !indice[forma(k)] || !indice[forma(k)].varianti.some((q) => q.daLivello <= Math.max(1, k.serie ?? k.livello))).map((k) => k.id), usate = new Set([...v].map(forma)), rotte = [];
+      for (const [nome, k] of Object.entries(indice)) for (const q of k.varianti) { const f = await fetch('/icone/oggetti/' + q.file); if (!f.ok || !/image/.test(f.headers.get('content-type'))) rotte.push(nome); } return { quanti: [...v].length, senza, rotte, orfane: Object.keys(indice).filter((k) => !usate.has(k)) }; });
+    va(`icone: tutti i ${r.quanti} oggetti del catalogo hanno un'immagine e nessuna è rotta`, r.quanti > 300 && !r.senza.length && !r.rotte.length, JSON.stringify(r)); va('icone: nessuna immagine resta senza oggetto (gli aurei sono la moneta, materiale è la riserva)', r.orfane.every((k) => k === 'aurei' || k === 'materiale'), JSON.stringify(r.orfane)); await p.context().close();
+  }
   { // ---------------------------------------------------------------- telefono
     const p = await pagina('?attesa=100&tocco=1', 844, 390, true), c = await p.context().newCDPSession(p), dito = (tipo, ...punti) => c.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: punti.map(([x, y, id]) => ({ x, y, id })) }); let d;
     await dito('touchStart', [120, 260, 1]); await dito('touchMove', [120, 200, 1]); const base = await p.locator('.levetta').boundingBox(); await dito('touchStart', [120, 200, 1], [430, 200, 2]); await dito('touchMove', [120, 200, 1], [470, 210, 2]); await dito('touchEnd'); d = await p.detti();

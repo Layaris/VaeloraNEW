@@ -129,6 +129,8 @@ function armatura(x: C2, s: Serie, tipo: 'corazza' | 'tenuta' | 'giaco' | 'veste
 }
 const mischiaM = (m: Materia, c: string, t: number): Materia => M(mischia(m.chiaro, c, t), mischia(m.medio, c, t), mischia(m.scuro, c, t));
 
+/** se l'immagine manca o non arriva: il nostro disegno più vicino */
+const RIPIEGO: Record<string, string> = { incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore' };
 export const formeOggetti = () => Object.keys(FORME);
 const fatte = new Map<string, Tela>();
 /** Vetro, cristallo e fuoco: niente setole sopra. */
@@ -136,7 +138,7 @@ const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
 /** sugli schermi fitti si dipinge più grande, così le icone restano nitide */ const FITTO = (globalThis.devicePixelRatio ?? 1) > 1.4 ? 1.5 : 1;
 export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): Tela {
-  const casella = Math.round(misura * FITTO), f = FORME[forma] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}${acceso > 8 ? regnoMio() : ''}|${casella}`;
+  const casella = Math.round(misura * FITTO), f = FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}${acceso > 8 ? regnoMio() : ''}|${casella}`;
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100, regno = regnoMio(); fatte.set(chiave, q); inAttesa(q);
   // prima si cerca l'immagine fatta in Blender; se manca, il disegno

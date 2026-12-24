@@ -6,8 +6,9 @@ import { iconaOggetto } from './icone-oggetti.ts';
 import type { Tela } from './pennello.ts';
 
 const DIRETTE = new Set(['spada', 'spadone', 'lama_oscura', 'pugnali', 'balestra', 'bastone', 'bacchetta', 'corazza', 'tenuta', 'veste', 'scudo', 'faretra', 'catalizzatore', 'elmo', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'pozione_vita', 'pozione_mana', 'libro']);
-const PER_NOME: [RegExp, string][] = [[/^giaco/, 'giaco'], [/^tonico/, 'tonico'], [/^infuso|^incenso|^lacrima/, 'infuso'], [/^pergamena/, 'pergamena'], [/zanna|corno|artiglio/, 'zanna'], [/fibbia|ingranaggio/, 'fibbia'], [/insegna/, 'insegna'], [/carapace/, 'carapace'], [/scheggia|^frammento/, 'scheggia'], [/cuore/, 'cuore'], [/sigillo/, 'sigillo'], [/polvere|scoria/, 'polvere']];
-export const formaDi = (v: VoceCatalogo) => (DIRETTE.has(v.tipo) ? v.tipo : PER_NOME.find(([r]) => r.test(v.id))?.[1] ?? 'materiale');
+/** Gli altri si riconoscono dalla prima parola del nome (corno_intagliato = corno), la stessa delle immagini in indice.json: un'immagine nuova si aggancia da sola. Qui solo le eccezioni. */
+const ALTRE: Record<string, string> = { frammento: 'scheggia', piatti: 'infuso' };
+export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
 export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => voceCatalogo(o.id).nome + (o.piu ? ` +${o.piu}` : '');
