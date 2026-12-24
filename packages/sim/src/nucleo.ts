@@ -119,7 +119,7 @@ export interface SistemaGiocatore extends Sistema {
   salva(e: Entita): Salvataggio;
 }
 export interface SistemaMostri extends Sistema {
-  crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita }): Entita;
+  crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita; /** incontri rari tra i branchi (docs/30.3) */ sorpresa?: 'dorato' | 'antico' }): Entita;
 }
 export interface SistemaPietre extends Sistema {
   /** annuncio e caduta (3 s). Ritorna l'id che avrà la pietra. */

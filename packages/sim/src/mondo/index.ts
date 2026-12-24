@@ -1,4 +1,4 @@
-// IL MONDO VIVO: i branchi della mappa nascono e ricompaiono; le sorprese tra i branchi stanno in sorprese.ts.
+// IL MONDO VIVO: i branchi della mappa nascono e ricompaiono; ogni tanto al posto di un mostro nasce una sorpresa (docs/30.3).
 import { DATI, MOSTRI, TIPI_MOSTRO } from '@vaelora/shared';
 import type { Entita, Mondo, Sistema } from '../nucleo.ts';
 import { indoleDi } from '../mostri/indole.ts';
@@ -23,7 +23,9 @@ export function creaMondoVivo(m: Mondo): Sistema {
   }
   function nasci(p: Posto) {
     const q = puntoLibero(m, p.x, p.z, p.raggio);
-    p.e = m.s.mostri.crea(p.dato, q.x, q.z, { branco: p.branco }); p.quando = 0;
+    const { dorato, antico } = DATI.regole.farming.sorprese, tipo = MOSTRI.get(p.dato)!.tipo, r = tipo === 'elite' || tipo === 'capo' ? 1 : m.caso.numero();
+    const sorpresa = r < dorato ? 'dorato' : r < dorato + antico ? 'antico' : undefined;
+    p.e = m.s.mostri.crea(p.dato, q.x, q.z, { branco: p.branco, ...(sorpresa && { sorpresa }) }); p.quando = 0;
   }
   for (const p of posti) nasci(p);
   return {

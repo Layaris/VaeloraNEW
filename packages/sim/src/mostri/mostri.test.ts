@@ -17,9 +17,9 @@ describe('mostri', () => {
   });
 
   it('il branco vede, insegue, attacca; oltre 40 m torna a casa e recupera la vita', () => {
-    const b = banco(branco('lupo_grigio', 4)), g = b.giocatore(0, 14);
-    b.avanza(6);
-    expect(b.mostri().every((e) => mente(e).stato === 'insegue')).toBe(true);
+    const b = banco(branco('lupo_grigio', 4)), g = b.giocatore(0, 9);
+    for (let k = 0; k < 40 && !b.mostri().some((e) => mente(e).stato === 'insegue'); k++) b.avanza(0.5);   // vedono solo davanti: serve che uno si giri
+    expect(b.mostri().every((e) => mente(e).stato === 'insegue')).toBe(true); b.avanza(4);
     expect(b.tipo('mossa').length).toBeGreaterThan(0);
     expect(b.tipo('colpo').some((c) => c.a === g.id && c.danno > 0)).toBe(true);
     const lupo = b.mostri()[0]!; b.m.s.combattimento.infliggi(g, lupo, { coeff: 0, tipo: 'normale', fisso: 20 });
@@ -138,5 +138,18 @@ describe('mostri', () => {
       return JSON.stringify([b.eventi.map((x) => x.ev), b.mostri().map((e) => [e.id, e.x, e.z, e.vita])]);
     };
     const a = gioca(3); expect(gioca(3)).toBe(a); expect(gioca(4)).not.toBe(a);
+  });
+});
+
+describe('sorprese tra i branchi', () => {
+  it('Dorato: scappa 20 s seminando Aurei e poi sparisce; preso, vale 30 mostri', () => {
+    const b = banco(), g = b.giocatore(0, 5, 5); let e = b.m.s.mostri.crea('lupo_grigio', 0, 0, { sorpresa: 'dorato' });
+    b.avanza(8); expect(mente(e).stato).toBe('scappa'); expect(dist(e, g)).toBeGreaterThan(15);
+    expect([...b.m.entita.values()].filter((x) => x.tipo === 'bottino').length).toBeGreaterThan(3); b.avanza(14); expect(b.m.entita.has(e.id)).toBe(false);
+    const normale = b.m.s.mostri.crea('lupo_grigio', 0, 0); e = b.m.s.mostri.crea('lupo_grigio', 0, 0, { sorpresa: 'dorato' }); expect(e.m!.moltEsp).toBe(normale.m!.moltEsp * 30);
+  });
+  it('Antico: forza da élite, una mossa in più', () => {
+    const b = banco(), g = b.giocatore(0, 3, 5), n = b.m.s.mostri.crea('lupo_grigio', 80, 0), e = b.m.s.mostri.crea('lupo_grigio', 0, 0, { sorpresa: 'antico', bersaglio: g.id });
+    expect(e.vitaMax).toBe(curvaDi(5).mostro.vita * Number(TIPI_MOSTRO.elite!.vita)); expect(e.vitaMax).toBeGreaterThan(n.vitaMax * 7); b.avanza(10); expect(b.tipo('pericolo').length).toBeGreaterThan(0);
   });
 });
