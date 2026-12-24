@@ -8,7 +8,10 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const [modo, da, a, ...nomi] = process.argv.slice(2);
 if (modo === 'glb') {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-  const doc = await io.read(da);
+  const doc = await io.read(da), nomiDi = (d) => new Set(d.getRoot().listNodes().filter((n) => n.getMesh()).map((n) => n.getName())), nuovi = nomiDi(doc);
+  // Blender aggiunge .001 quando un nome è già preso: il gioco non troverebbe più il pezzo. Meglio fermarsi qui e lasciare il file buono.
+  const doppi = [...nuovi].filter((n) => /\.\d{3}$/.test(n)), persi = fs.existsSync(a) && !nomi.includes('togli') ? [...nomiDi(await io.read(a))].filter((n) => !nuovi.has(n)) : [];
+  if (doppi.length || persi.length) { console.error('-> NON SCRITTO', a, doppi.length ? 'nomi doppi: ' + doppi : '', persi.length ? 'pezzi spariti (se è voluto aggiungi "togli"): ' + persi : ''); process.exit(1); }
   for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
     const t = p.getAttribute('TEXCOORD_0'); // le coordinate stanno in 0..32: divise per 32 entrano in 16 bit (il motore rimoltiplica)
     if (t) { const w = t.getArray(), z = new Uint16Array(w.length); let fuori = 0; for (let i = 0; i < w.length; i++) { if (w[i] > 32) fuori++; z[i] = Math.round(Math.min(1, Math.max(0, w[i] / 32)) * 65535); } t.setArray(z).setNormalized(true); if (fuori) console.log("fuori misura", m.getName(), fuori); }
@@ -18,7 +21,8 @@ if (modo === 'glb') {
   }
   await doc.transform(prune({ keepAttributes: true }), weld(), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 13, quantizeNormal: 8, quantizeTexcoord: 13, quantizeColor: 8, normalizeWeights: false }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  await io.write(a, doc); console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
+  const prova = a.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); fs.renameSync(prova, a); // mai un file a metà: gli altri girano sulla stessa cartella
+  console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
 } else {
   fs.mkdirSync(a, { recursive: true }); let tot = 0;
   const imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };

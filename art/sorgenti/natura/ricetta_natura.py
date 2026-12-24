@@ -151,34 +151,35 @@ def cespuglio():
         v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender('cespuglio_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.16+1.05*P[:, 1], .16, 1), .58+r.uniform(-.14, .14, q), np.clip(.10+.2*P[:, 1], 0, .4)))
     return fatti
 
-def spacca(P, N, seme, amp):
+def spacca(P, N, seme, amp, scale=((5.6, 9.5, 1.25, .55), (1.9, 2.5, .34, .16)), strato=4.3):
     """Parete vera da vicino: colonne e blocchi con facce piane inclinate a caso e fessure in mezzo, a due grandezze."""
     q = np.random.default_rng(seme+900); d = np.zeros(len(P))
-    for (lx, ly, a, fess) in ((5.6, 9.5, 1.25, .55), (1.9, 2.5, .34, .16)):
+    for (lx, ly, a, fess) in scale:
         X = (P+1.1*np.stack([onde3(P, .16/lx*5, seme+31, 2), onde3(P, .16/lx*5, seme+32, 2), onde3(P, .16/lx*5, seme+33, 2)], -1)*lx*.3)/A3(lx, ly, lx); lo = np.floor(X.min(0))-1; hi = np.ceil(X.max(0))+1; g = np.stack(np.meshgrid(*[np.arange(l, h) for l, h in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); C = g+q.uniform(.08, .92, g.shape)
         dist, i = cKDTree(C).query(X, k=2); c = i[:, 0]; sp = q.uniform(-1, 1, len(C)); inc = q.normal(0, .55, (len(C), 3)); bordo = dist[:, 1]-dist[:, 0]
         d += a*(sp[c]*.75+((X-C[c])*inc[c]).sum(1))-fess*liscio(.13, .0, bordo)*(.4+.6*liscio(-.25, .25, onde3(P, .11, seme+35, 2)))
-    y = P[:, 1]+1.5*onde3(P, .07, seme+37, 2); st = np.abs(((y/4.3) % 1)-.5)*2; d += .55*liscio(.25, .8, st)*(.3+.7*liscio(-.2, .3, onde3(P, .05, seme+38, 2)))+.10*onde3(P, 1.1, seme+39, 3)
+    y = P[:, 1]+1.5*onde3(P, .07, seme+37, 2); st = np.abs(((y/strato) % 1)-.5)*2; d += .13*strato*liscio(.25, .8, st)*(.3+.7*liscio(-.2, .3, onde3(P, .05, seme+38, 2)))+.10*onde3(P, 1.1, seme+39, 3)
     return P+N*(d*amp)[:, None]
 
-def pinnacolo_vicino(nome, seme, H, R, sat, quanti):
+def pinnacolo_vicino(nome, seme, H, R, sat, quanti, lontano=False):
     """La stessa sagoma del pinnacolo di sfondo, scolpita per chi ci cammina accanto (in basso fitta, in alto si semplifica)."""
     G = pinnacolo(nome, seme, H, R, sat, 380, 230, griglie=True); print('sched guglie', nome, [[round(float(cx), 1), round(float(cz), 1), round(float(np.quantile(np.hypot(P[12, :, 0]-cx, P[12, :, 2]-cz), .75)), 1)] for P, cx, cz, h, pe in G], flush=True); pezzi, piante = [], []; r = np.random.default_rng(seme+70)
     for t, (P, cx, cz, h, pende) in enumerate(G):
         kk, nn = P.shape[0], P.shape[1]-1; Q = P[:, :-1]; dx = np.roll(Q, -1, 1)-np.roll(Q, 1, 1); dy = np.gradient(Q, axis=0); N = np.cross(dx, dy); N /= np.linalg.norm(N, axis=-1, keepdims=True)+1e-9
-        X = Q.reshape(-1, 3); Nn = N.reshape(-1, 3); X2 = spacca(X, unit_(Nn*A3(1, .35, 1)), seme*13+t, .25+.75*liscio(46, 24, X[:, 1]))
+        X = Q.reshape(-1, 3); Nn = N.reshape(-1, 3); X2 = spacca(X, unit_(Nn*A3(1, .35, 1)), seme*13+t, 1., ((8.5, 30, 3.0, 2.2), (3.6, 9, .9, .7)), 11.) if lontano else spacca(X, unit_(Nn*A3(1, .35, 1)), seme*13+t, .25+.75*liscio(46, 24, X[:, 1]))
         i, j = np.meshgrid(np.arange(kk-1), np.arange(nn), indexing='ij'); a = i*nn+j; b = i*nn+(j+1) % nn; F = np.concatenate([np.stack([a, b, b+nn], -1).reshape(-1, 3), np.stack([a, b+nn, a+nn], -1).reshape(-1, 3)])
         dentro = np.zeros(len(X), bool)                                                # le parti dentro un'altra guglia non si vedono: via
         for t2, (P2, cx2, cz2, h2, pe2) in enumerate(G):
             if t2 == t: continue
             v = np.clip((X[:, 1]+3)/h2, 0, 1.2); ax = cx2+pe2[0]*np.clip(v, 0, 1)**1.4*h2; az = cz2+pe2[1]*np.clip(v, 0, 1)**1.4*h2; an = (np.arctan2(X[:, 0]-ax, X[:, 2]-az)/(2*np.pi)) % 1; k2, n2 = P2.shape[0]-1, P2.shape[1]-1; ri = np.clip((v*k2).astype(int), 0, k2); S_ = P2[ri, (an*n2).astype(int) % n2]; dentro |= (v < 1) & (np.hypot(X[:, 0]-ax, X[:, 2]-az) < np.hypot(S_[:, 0]-ax, S_[:, 2]-az)-5.)
         F = F[~dentro[F].all(1)]; usa = np.unique(F); m_ = np.full(len(X), -1); m_[usa] = np.arange(len(usa)); pezzi.append((X2[usa], m_[F]))
-        Z = X2.reshape(kk, nn, 3); M = np.cross(np.roll(Z, -1, 1)-np.roll(Z, 1, 1), np.gradient(Z, axis=0)); M /= np.linalg.norm(M, axis=-1, keepdims=True)+1e-9; ok = np.where((M[..., 1].ravel() > .62) & ~dentro & (X[:, 1] > 1))[0]; piante += [(*X2[o], *Nn[o]) for o in r.permutation(ok)[:4000]]
-    ob = pietre_blender(nome, pezzi, (('', quanti),), ao_dist=7., minimo=.14, suolo=False); presi = []
+        Z = X2.reshape(kk, nn, 3); M = np.cross(np.roll(Z, -1, 1)-np.roll(Z, 1, 1), np.gradient(Z, axis=0)); M /= np.linalg.norm(M, axis=-1, keepdims=True)+1e-9; ok = np.where((M[..., 1].ravel() > .62) & ~dentro & (X[:, 1] > (22 if lontano else 1)))[0]; piante += [(*X2[o], *Nn[o]) for o in r.permutation(ok)[:4000]]
+    ob = pietre_blender(nome, pezzi, quanti if lontano else (('', quanti),), ao_dist=16. if lontano else 7., minimo=.14, suolo=False); presi = []
     for p in r.permutation(np.array(piante)):
-        if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < 1.5: continue
+        if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < (2.0 if lontano else 1.5): continue
         presi.append(p)
-        if len(presi) >= 290: break
+        if len(presi) >= (620 if lontano else 290): break
+    if lontano: P_ = np.array(presi); return ob+[chiome_pinnacolo(nome+'_foglie', P_, seme, .95), chiome_pinnacolo(nome+'_foglie_l1', P_[::3], seme, 1.45)]
     return ob+[chiome_pinnacolo(nome+'_foglie', np.array(presi), seme, .66, 4)]
 
 def unit_(v): return v/(np.linalg.norm(v, axis=-1, keepdims=True)+1e-9)
@@ -224,10 +225,10 @@ def chiome_pinnacolo(nome, P, seme, k0=1., k=3):
     return foglie_blender(nome, np.concatenate(V), np.concatenate(U), np.concatenate(N), np.concatenate(O), np.concatenate(T), np.zeros(sum(len(x) for x in V)))
 
 def pinnacoli():
+    import bpy
     o = []
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
-        ob, P = pinnacolo(n, s, H, R, sat); o += ([] if n[-1] == 'c' else [ob])+[chiome_pinnacolo(n+'_foglie', P, s), chiome_pinnacolo(n+'_foglie_l1', P[::3], s, 1.55)]
-        ob, _ = pinnacolo(n, s, H, R, sat, 42, 28); ob.name = ob.data.name = n+'_l1'; o.append(ob)
+        ob, P = pinnacolo(n, s, H, R, sat); bpy.data.objects.remove(ob); o += pinnacolo_vicino(n, s, H, R, sat, (('_l1', 5400),) if n[-1] == 'c' else (('', 14000), ('_l1', 6000)), True)
         ob, _ = pinnacolo(n, s, H, R, sat, 26, 18); ob.name = ob.data.name = n+'_l2'; o.append(ob)
         ob, _ = pinnacolo(n, s, H, R, sat, 18, 11); ob.name = ob.data.name = n+'_l3'; o += [ob, chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
     for n, s, H, R, sat, q in (('b', 8, 104, 38, 6, 20500), ('c', 14, 72, 24, 4, 17500)): o += pinnacolo_vicino('parete_'+n, s, H, R, sat, q)
