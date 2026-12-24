@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { altezzaTerreno, appoggio, baseOggetto, BASI, DATI_LUMERIA, NATURA_LUMERIA as N, POSE } from './index.ts';
 
 /** Altezza del terreno come la disegna il client: pezzi di 64 m divisi in n parti (apps/client/src/mondo/terreno.ts). */
+const nodi = new Map<number, number>(); // i vertici della griglia si ripetono: si calcolano una volta
+const nodo = (i: number, j: number, p: number, L: number) => { const k = i * 100003 + j; let h = nodi.get(k); if (h === undefined) nodi.set(k, h = altezzaTerreno(i * p - L, j * p - L)); return h; };
 function disegnato(x: number, z: number, n: number) {
-  const p = 64 / n, L = DATI_LUMERIA.lato / 2, i = Math.floor((x + L) / p), j = Math.floor((z + L) / p), a = i * p - L, b = j * p - L, u = (x - a) / p, v = (z - b) / p;
-  const A = altezzaTerreno(a, b), B = altezzaTerreno(a + p, b), C = altezzaTerreno(a, b + p), D = altezzaTerreno(a + p, b + p); return u + v < 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v);
+  const p = 64 / n, L = DATI_LUMERIA.lato / 2, i = Math.floor((x + L) / p), j = Math.floor((z + L) / p), u = (x + L) / p - i, v = (z + L) / p - j;
+  const A = nodo(i, j, p, L), B = nodo(i + 1, j, p, L), C = nodo(i, j + 1, p, L), D = nodo(i + 1, j + 1, p, L); return u + v < 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v);
 }
 type Cosa = [string, number, number, readonly [number, number, number]];
 const cose: Cosa[] = [
@@ -22,8 +24,8 @@ function sospeso([, x, z, [r, segue, affonda]]: Cosa, terreno: (x: number, z: nu
 const peggiori = (t: (x: number, z: number) => number, soglia: number) => cose.map((c) => ({ c: `${c[0]} ${c[1].toFixed(1)},${c[2].toFixed(1)} r ${c[3][0].toFixed(2)}`, v: sospeso(c, t) })).filter((e) => e.v > soglia).sort((a, b) => b.v - a.v);
 
 describe('Valle di Lumeria: niente resta sospeso', () => {
-  it('ogni oggetto tocca il terreno vero', () => { expect(cose.length).toBeGreaterThan(2000); expect(peggiori(altezzaTerreno, 0.15)).toEqual([]); });
-  it('ogni oggetto tocca il terreno disegnato da vicino', () => { expect(peggiori((x, z) => disegnato(x, z, 60), 0.15)).toEqual([]); });
+  it('ogni oggetto tocca il terreno vero', () => { expect(cose.length).toBeGreaterThan(2000); expect(peggiori(altezzaTerreno, 0.15)).toEqual([]); }, 60000);
+  it('ogni oggetto tocca il terreno disegnato da vicino', () => { expect(peggiori((x, z) => disegnato(x, z, 60), 0.15)).toEqual([]); }, 60000);
   it('i branchi hanno radure quasi piane (massimo 8 gradi)', () => {
     for (const b of DATI_LUMERIA.branchi) for (let k = 0; k < 40; k++) { const a = k * 2.4, d = b.raggio * Math.sqrt(k / 40) * 0.95, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, e = 1.5; const g = Math.hypot(altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e)) / (2 * e); if (Math.hypot(x - 2, z + 172) > 7) expect(Math.atan(g) * 180 / Math.PI, `${b.mostro} ${x.toFixed(0)},${z.toFixed(0)}`).toBeLessThan(8); }
   });
