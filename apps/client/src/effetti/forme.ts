@@ -107,7 +107,7 @@ function geometria(f: Forma): THREE.BufferGeometry {
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
 const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'onda', 'sole', 'soffio', 'raggiera']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
-const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 2, raggi: 2, raggiera: 2, orbita: 9, globo: 2 };
+const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 2, raggi: 2, raggiera: 2, orbita: 12, globo: 2 };
 
 interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number; vola: THREE.Vector3 }
 export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** disegno della raggiera: punte, 0 petalo..1 lama, avvitamento, metà apertura */ fiore?: readonly [number, number, number, number]; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
