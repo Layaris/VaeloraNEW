@@ -51,7 +51,7 @@ SCHEDE['passante_b'] = altra('mercante_stoffe', {'head/head-round': .35, 'head/h
 
 
 # ------------------------------------------------------------------ teste: ognuno ha cranio, naso e mandibola propri (si approvano in grigio, senza barba né cappello)
-def palpebre(k, **f): return {**due('eyes/*-eye-height2-decr', .16 + k), **due('eyes/*-eye-height1-decr', .08 + k * .5)}
+def palpebre(k, **f): return {**due('eyes/*-eye-height2-incr', .19 - k), **due('eyes/*-eye-height1-incr', .08 - k * .5)}
 TESTE_ = {
  # squadrata e bassa, fronte corta, arcata pesante, naso largo e rotto, mandibola a incudine
  'fabbro': {'head/head-square': 1., 'head/head-scale-vert-decr': .20, 'forehead/forehead-scale-vert-decr': .5, 'forehead/forehead-trans-backward': .3, 'eyebrows/eyebrows-trans-forward': 1., 'eyebrows/eyebrows-trans-down': .8, 'eyebrows/eyebrows-angle-down': .4, 'nose/nose-width1-incr': .7, 'nose/nose-width2-incr': .8, 'nose/nose-width3-incr': .6, 'nose/nose-scale-vert-decr': .25, 'nose/nose-hump-incr': .7, 'nose/nose-flaring-incr': .5, 'chin/chin-width-incr': 1., 'chin/chin-bones-incr': 1., 'chin/chin-prominent-incr': .35, 'chin/chin-cleft-incr': .6, 'neck/neck-scale-horiz-incr': .8, 'neck/neck-scale-depth-incr': .5, 'mouth/mouth-scale-horiz-incr': .4, 'mouth/mouth-laugh-lines-in': .4, **palpebre(.02), **due('ears/*-ear-lobe-decr', .5)},

@@ -51,13 +51,13 @@ normal = normalize(normal + tbn * vec3((filo.gb - .5) * .55 * stoffa, 0.));
 }`;
 /** Luce che rimbalza: la terra calda da sotto e il cielo azzurro da sopra facevano macchie arancio e viola sulla pelle in ombra. Qui la tinta si spegne (il chiaro e lo scuro restano) e il viso in ombra si legge un poco di più. */
 const RIMBALZO = `#include <lights_fragment_maps>
-{ float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
-irradiance = mix(irradiance, li * mix(vec3(1.05, .995, .93), vec3(1.13, .975, .84), pelle), spegni) * mix(1.10, 1.24, pelle); radiance = mix(radiance, lr * vec3(1.03, 1., .95), spegni * (1. - metalnessFactor)); }`;
+{ float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); float su = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance *= mix(.80, 1.16, su * .5 + .5) * mix(1., mix(.66, 1.10, saturate(dot(geometryNormal, geometryViewDir))), pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
+irradiance = mix(irradiance, li * mix(vec3(1.05, .995, .93), vec3(1.13, .975, .84), pelle), spegni) * mix(1.12, 1.36, pelle); radiance = mix(radiance, lr * vec3(1.03, 1., .95), spegni * (1. - metalnessFactor)); }`;
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tintaAbiti, step(.5, vMapUv.x));').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tintaAbiti, step(.5, vMapUv.x));\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
   m.customProgramCacheKey = () => 'paesani-tre'; return m;
 }
 
@@ -162,7 +162,7 @@ class Paesano {
 /** Chi riempie la piazza oltre alle cinque persone della mappa: quale modello sta in quale posto (POSTI_PERSONE). La tinta scalda o raffredda l'abito di chi compare due volte. */
 interface Presenza { id: string; modello: string; x: number; z: number; dir: number; tinta?: number }
 const IN_PIAZZA: [posto: string, modello: string, tinta?: number][] = [
-  ['vecchio', 'mercante_armi'], ['viandante', 'passante_a'], ['guardia_sinistra', 'guardia'], ['guardia_destra', 'guardia', 0xd8dcf0], ['cliente', 'mercante_armi', 0xa8c0e8], ['massaia', 'passante_b', 0xd0d8c0],
+  ['vecchio', 'mercante_armi'], ['viandante', 'passante_a'], ['guardia_sinistra', 'guardia'], ['guardia_destra', 'guardia', 0xd8dcf0], ['cliente', 'passante_b', 0xf0c49c], ['massaia', 'passante_b', 0xd0d8c0],
 ];
 /** Chi si ferma a parlare con il viandante, tra la piazza e il portale. */
 const ACCANTO: Presenza[] = [{ id: 'comare', modello: 'passante_b', x: 2.1, z: -11.3, dir: 1.15 }];

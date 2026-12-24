@@ -416,9 +416,24 @@ def d_veste_paese(r): return polvere(striscia_ornata(panno(r, '#656a55', .5, '#4
 def d_bavero_paese(r): return bavero(r, '#4a4f3c', 'rombi', '#a59a72')
 def d_calzoni_panno(r): return polvere(panno(r, '#5d5548', .5, '#423c33'), r, .15, .6, .5)
 def d_scarpa_panno(r): return polvere(panno(r, '#3f3a36', .4, '#2a2623'), r, 0, .18, .45)
-def d_veste_donna(r): return panno(r, '#5d747a', .4, '#465a60') if r.p.nome == 'busto' else striscia_ornata(panno(r, '#5d747a', .4, '#465a60'), r, fondo(r), r.U, .030, '#e0d3b8', 'onda', oro='#a5553f')
+def punto(d, r, m, col, alto=.0007): m = np.clip(m, 0, 1) * np.clip(r.n(.010, 3) * 3.2 - .3, 0, 1); d['c'] = mix(d['c'], r.pieno(col), m * .9); d['h'] = d['h'] + m * alto; return d      # ricamo di lana, senza oro
+def fiorellini(d, r, col, passo=.062, R=.011):
+    f = r.foglio(); rs = np.random.RandomState(3)
+    for i, y in enumerate(np.arange(passo * .5, r.H, passo)):
+        for x in np.arange(passo * (.25 + .5 * (i % 2)), r.W, passo): fiore(f, x + rs.rand() * .008, y + rs.rand() * .008, R, rs.rand() * 6, 5, .0030)
+    return punto(d, r, f.mappa(), col)
+def veste_donna(r): return fiorellini(panno(r, '#5d747a', .4, '#465a60'), r, '#c9c2a4')
+def d_scialle(r):
+    """Scialle di lana ruggine con il bordo a rombi e la frangia."""
+    d = panno(r, '#9c4a34', .5, '#76341f'); e = np.minimum(r.V, r.H - r.V) if r.W > r.H else np.minimum(r.U, r.W - r.U); l = r.U if r.W > r.H else r.V; q = (l / .036) % 1; d = punto(d, r, np.maximum(np.maximum(filo(e, .010, .0020), filo(e, .038, .0020)), filo(np.abs(q - .5) * .036 + np.abs(e - .024), .010, .0024)), '#e0c890'); return d
+def d_corallo(r): return dict(c=r.pieno('#a83a28') * (.8 + .4 * r.n(.004, 2))[..., None], h=np.zeros((r.h, r.w)), r=np.full((r.h, r.w), .42), m=np.zeros((r.h, r.w)))
+def d_veste_donna(r): return veste_donna(r) if r.p.nome == 'busto' else striscia_ornata(veste_donna(r), r, fondo(r), r.U, .030, '#e0d3b8', 'onda', oro='#a5553f')
 def d_gonna_donna(r): return polvere(striscia_ornata(panno(r, '#a0604a', .4, '#7a4434'), r, fondo(r), r.U, .050, '#6d3a2e', 'nuvole', oro='#d0a878'), r, .05, .5, .4)
-def d_grembiule_lino(r): e = np.minimum(fondo(r), lati(r)); return oro_su(panno(r, '#cdbf9f', .35, '#a69675'), r, np.maximum(filo(e, .016, .0018), filo(e, .024, .0010)), .0004, '#a5553f', metallo=0., ruv=.9)
+def d_grembiule_lino(r):
+    d = grembiule_lino(r); f = r.foglio(); g = r.foglio(); n = 7
+    for i in range(n): x = r.W * (i + .5) / n; h = .085 + .045 * (i % 2); ramo(f, x, r.H - .050, h, -1.57 + .22 * math.sin(i * 2.3), i + 5, .0034, .013); fiore(g, x + .012 * math.sin(i), r.H - .050 - h, .019, i, 5, .0042); fiore(g, x - .024, r.H - .050 - h * .4, .012, 2 * i, 5, .0034)
+    return punto(punto(d, r, f.mappa(), '#5f7050'), r, g.mappa(), '#a5452f')
+def grembiule_lino(r): e = np.minimum(fondo(r), lati(r)); return oro_su(panno(r, '#cdbf9f', .35, '#a69675'), r, np.maximum(filo(e, .016, .0018), filo(e, .024, .0010)), .0004, '#a5553f', metallo=0., ruv=.9)
 def intreccio(r, a, b, passo=.013):
     i = np.floor(r.V / (passo * .55)); u = r.U / passo + (i % 2) * .5; k = np.abs(np.sin(u * np.pi)); v = np.abs(np.sin(r.V / (passo * .55) * np.pi)); h = k ** .6 * v ** .5; n = r.n(.02, 3); c = mix(r.pieno(b), r.pieno(a), np.clip(h * .9 + (n - .5) * .22, 0, 1)); return dict(c=c * (.9 + .16 * n[..., None]), h=h * .0032, r=.88 - .1 * h, m=np.zeros(h.shape))
 def d_coperta(r):
@@ -438,7 +453,7 @@ def d_corda(r): d = panno(r, '#8d7348', .3, '#5c4727'); l, s_, L, S = lungo_cort
 def d_vimini(r): return intreccio(r, '#a88452', '#4a3420')
 def d_paglia(r): d = intreccio(r, '#bda77c', '#75603c', .010); e = r.V if r.H < r.W else r.U; d['c'] = d['c'] * (1 - .25 * np.clip(1 - np.abs(np.sin(r.V * np.pi / .035)) / .25, 0, 1))[..., None]; return d
 def d_elmo(r):
-    d = antico(r, martellato(r, .024), .0012, 'ferro', .64, met=.66, ruv=.42, contr=.30, arg=.30, nero=.40); b = d_bronzo(r); t = r.V / r.H; q = (r.U / r.W * 8) % 1; k = np.clip(1.3 - np.abs(q - .5) * r.W / 8 / .0035, 0, 1) * (t > .30); g = np.maximum(k, liscio(.30, .27, t)); unisci_(d, b, g); d['h'] = d['h'] + g * .0014; f = borchie(r, [(r.W * (i + .5) / 16, r.H * .16) for i in range(16)], .0046); unisci_(d, antico(r, f, .003, 'ottone', .66, ruv=.45, arg=.25), np.clip(f * 2, 0, 1)); om = np.clip(1 - np.abs(t - .305) * r.H / .004, 0, 1); d['c'] = d['c'] * (1 - .55 * om)[..., None]; return d
+    d = antico(r, martellato(r, .024), .0012, 'ferro', .64, met=.66, ruv=.42, contr=.25, arg=.25, nero=.25); d['c'] = mix(d['c'], sfoca(d['c'].mean(-1), 6.)[..., None] * np.array([1.02, 1., .96]), .55); b = d_bronzo(r); b['c'] = mix(b['c'], b['c'].mean((0, 1), keepdims=True) * np.ones(3), .45); t = r.V / r.H; q = (r.U / r.W * 8) % 1; k = np.clip(1.3 - np.abs(q - .5) * r.W / 8 / .0035, 0, 1) * (t > .30); g = np.maximum(k, liscio(.30, .27, t)); unisci_(d, b, g); d['h'] = d['h'] + g * .0014; f = borchie(r, [(r.W * (i + .5) / 16, r.H * .16) for i in range(16)], .0046); unisci_(d, antico(r, f, .003, 'ottone', .66, ruv=.45, arg=.25), np.clip(f * 2, 0, 1)); om = np.clip(1 - np.abs(t - .305) * r.H / .004, 0, 1); d['c'] = d['c'] * (1 - .55 * om)[..., None]; return d
 def d_crine(r): d = d_nappa(r); return d
 def grinza(X, Z, pts, w, forza):
     """Una piega sola lungo una curva (metri sulla stoffa): cresta con il solco a fianco, che nasce piena e muore sfumando."""
@@ -465,7 +480,7 @@ def pieghe(r, d):
     n = 15; giro = (np.arange(n) + .5) / n * .9425 - .47125 + np.array([j(.020) for _ in range(n)])      # arricciature sopra la cintura: corte, storte, mai uguali
     for x0 in giro: lu = .045 + .085 * rs.rand() ** 1.5; g_ += grinza(X, Z, ((x0, zv + .030), (x0 + j(.012), zv + .03 + lu * .5), (x0 + j(.030), zv + .03 + lu)), .0070 + .003 * rs.rand(), .75 + .4 * rs.rand())
     tot = sfoca((tot + (1 - brac) * g_).reshape(S), .0020 * r.ppm); br = np.clip(brac.reshape(S), 0, 1); d['h'] = d['h'] + tot * .0080; cav = tot - sfoca(tot, .016 * r.ppm); d['c'] = d['c'] * (1 + np.clip(cav * (.18 - .06 * br), -.14, .07))[..., None]; return d
-FERME = ('volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'chioma', 'barba', 'bronzo', 'oro', 'ferro', 'acciaio', 'elmo', 'lamelle', 'asta', 'crine', 'nappa', 'vimini', 'paglia', 'cinghia', 'cintura', 'suola', 'bracciale', 'zucca', 'corda', 'falda_lamelle', 'stivale', 'borsa', 'corpetto', 'falda_fabbro')
+FERME = ('volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'chioma', 'barba', 'bronzo', 'oro', 'ferro', 'acciaio', 'elmo', 'lamelle', 'asta', 'crine', 'nappa', 'vimini', 'paglia', 'corallo', 'cinghia', 'cintura', 'suola', 'bracciale', 'zucca', 'corda', 'falda_lamelle', 'stivale', 'borsa', 'corpetto', 'falda_fabbro')
 def vissuto(d, r):
     """La stoffa portata: fili grossi e fini, sole sulle spalle, unto dove si tocca, terra sugli orli bassi, gomiti e ginocchia lisi, solchi più scuri."""
     P = r.P; z = P[..., 2]; c = r.ctx; seta = 'rossa' in r.p.mat or 'oro' in r.p.mat; k = .5 if seta or r.p.mat == 'seta_chiara' else 1.; m0 = 1 - np.clip(d['m'] * 2, 0, 1)
