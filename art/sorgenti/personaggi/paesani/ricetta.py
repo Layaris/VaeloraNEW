@@ -131,7 +131,7 @@ def atlanti(gente, lato, lav, sfx=''):
         for c, p, pz in l:
             if p.gemello is not None: continue
             t = time.time(); rasterizza(p); d, n = pittura(p, c, pz); x, y, w, h = p.rett; M = p.M; s = np.s_[max(0, y - M):min(lato, y + h + M), max(0, x - M):min(lato, x + w + M)]; o = np.s_[max(0, M - y):, max(0, M - x):]; q = lambda a: a[o][:s[0].stop - s[0].start, :s[1].stop - s[1].start]
-            C[s] = q(np.clip(d['c'], .012, .90)); Nn[s] = q(n); O[s] = q(np.stack([np.ones(d['h'].shape), np.clip(d['r'], .06, 1), np.clip(d['m'], 0, 1)], -1)); A[s] = q(d['a']) if 'a' in d else 1
+            C[s] = q(np.clip(d['c'], .012, .90)); Nn[s] = q(n); O[s] = q(np.stack([np.ones(d['h'].shape), np.clip(d['r'], .06, 1), np.clip(d['m'], 0, 1)], -1)); A[s] = q(d['a']) if 'a' in d else 1; p.velo = (s, q(d['velo'])) if 'velo' in d else None
             if time.time() - t > 2: print('  lento', c.nome, p.nome, round(time.time() - t, 1))
             for z in ('P', 'N', 'Pf', 'Nf', 'A'): p.__dict__.pop(z, None)
         out[g] = [C, A, Nn, O]
@@ -169,6 +169,7 @@ if __name__ == '__main__':
         for c, pz in gente:      # le ciocche si coprono a vicenda e uscivano nere: lì l'ombra cotta conta la metà
             for p in pz:
                 if p.gr == 'v' and p.gemello is None and p.mat.startswith(('capelli', 'chioma', 'barba')): x, y, w, h = p.rett; o = at['v'][3][y:y + h, x:x + w, 0]; o[:] = .55 + .45 * o
+                if getattr(p, 'velo', None): s, ve = p.velo; o = at['v'][3][s + (0,)]; o[:] = o + (1 - o) * ve
         for g in 'va': Image.fromarray((np.clip(at[g][3], 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, f'paesani_{g}{sfx}_orm.png')); I[g][2].reload()
         print('occlusione', round(time.time() - t0, 1), 's', flush=True)
     if opt.get('viste'): anteprima(gente, obs, opt['viste'].split(','), lav); print('viste', round(time.time() - t0, 1), 's', flush=True)

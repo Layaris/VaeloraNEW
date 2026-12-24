@@ -121,3 +121,7 @@ for n_, k_ in dict(fabbro=1., maestro_armi=1., custode=1., mercante_armi=1., gua
 for n_ in ('guardia', 'mercante_armi', 'passante_a', 'passante_b'): SCHEDE[n_]['fitto'] = .92
 def scura(h, k): return '#' + ''.join(f'{int(int(h[i:i + 2], 16) * k + .5):02x}' for i in (1, 3, 5))
 for n_, k_ in dict(custode=.85, mercante_stoffe=.835, mercante_generale=.885, passante_b=.875, passante_a=.88, guardia=.92, mercante_armi=.95, maestro_armi=.96, fabbro=.93).items(): SCHEDE[n_]['pelle'] = scura(SCHEDE[n_]['pelle'], k_)
+# quarto giro: viandante segnato dal sole e dalla strada; il fabbro più caldo
+SCHEDE['passante_a']['volto'].update(eta=.62, grana=1.25, rasata=.60); SCHEDE['passante_a']['fitto'] = 1.12
+SCHEDE['fabbro']['pelle'] = '#' + ''.join(f'{int(min(255, int(SCHEDE["fabbro"]["pelle"][i:i + 2], 16) * k) + .5):02x}' for i, k in ((1, 1.03), (3, .955), (5, .88)))
+SCHEDE['passante_a']['pelle'] = '#' + ''.join(f'{int(min(255, int(SCHEDE["passante_a"]["pelle"][i:i + 2], 16) * k) + .5):02x}' for i, k in ((1, 1.06), (3, .97), (5, .90)))

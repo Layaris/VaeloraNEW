@@ -77,7 +77,7 @@ def ciuffi(T, C, lin, raccolta, n=26, L=.05, larg=.0045, tipi=(3, 6), fuori=.12,
         C.metti(k, q, (A - k) / np.linalg.norm(A - k) + q * fuori, L * rs.uniform(.7, 1.3), larg * rs.uniform(.7, 1.3), -q * .5, rs.randint(*tipi), .06, 0, 6, su=.0012)
 def baffi_e_pizzo(T, largo=.030, mento=.020):
     """Zona dipinta sotto le ciocche di baffi e pizzo: così la radice non si legge come un pezzo attaccato."""
-    return lambda L: np.maximum(np.minimum.reduce([largo - np.abs(L[:, 0]), .0065 - np.abs(L[:, 2] - T.bocca - .0140 + np.abs(L[:, 0]) * .30), .02 + 0 * L[:, 0]]), np.minimum.reduce([mento - np.abs(L[:, 0]), T.bocca - .014 - L[:, 2], L[:, 2] - T.mento + .012]))
+    return lambda L: np.minimum(T.or_[1] - .048 - L[:, 1], np.maximum(np.minimum.reduce([largo - np.abs(L[:, 0]), .0065 - np.abs(L[:, 2] - T.bocca - .0140 + np.abs(L[:, 0]) * .30), .02 + 0 * L[:, 0]]), np.minimum.reduce([mento - np.abs(L[:, 0]), T.bocca - .014 - L[:, 2], L[:, 2] - T.mento + .012])))      # solo davanti: alla stessa altezza c'è anche il collo
 def barba_ciuffi(T, C, zona, L=.020, larg=.0125, np_=11, giri=(.10, .42, .78), arco=1.28, sale=.0012):
     """Ciuffi veri sopra la barba: file sfalsate di pennelli che scendono, più lunghi al mento."""
     rs = C.rs
