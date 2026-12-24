@@ -46,7 +46,7 @@ const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'sch
   compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) },
   caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice, op: forse(codice) }, variante: { op: codice, abilita: codice, quale: intero(0, 1) }, preset: { op: codice, azione: uno('salva', 'indossa'), quale: intero(0, 2) },
   gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo', 'ruolo'), chi: forse(id), modo: forse(uno('equa', 'livello')), ruolo: (v) => (v === undefined || v === null ? v : codice(v)) },
-  rialzati: { dove: uno('qui', 'villaggio') }, missione: { op: codice, id: codice, azione: uno('prendi', 'consegna', 'lascia'), scelta: forse(codice) }, saggio: { op: codice, azione: uno('libri'), caselle: lista(casella, 8), abilita: codice },
+  rialzati: { dove: uno('qui', 'villaggio') }, missione: { op: codice, id: codice, azione: uno('prendi', 'consegna', 'lascia'), scelta: forse(codice) }, azzera: { op: codice }, saggio: { op: codice, azione: uno('libri'), caselle: lista(casella, 8), abilita: codice },
   chat: { canale: uno('vicini', 'gruppo', 'compagnia', 'commercio', 'regno'), testo: (v) => testo(200)((testo(400)(v) as string).replace(PULISCI, '').trim()) },
 };
 function pulisci(v: unknown): Comando {

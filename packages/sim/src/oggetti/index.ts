@@ -5,12 +5,11 @@ import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } f
 import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
-import { battezza, type Esito, no, PROVVISORIO, unaVolta } from './privato.ts';
+import { battezza, type Esito, no, PROVVISORIO, unaVolta, vicinoA as presso } from './privato.ts';
 import { creaPreset } from './preset.ts';
 import { creaUso } from './usa.ts';
 
 // Misure tecniche (non stanno nei dati).
-/** m dal personaggio al PNG */ const VICINO_AL_PNG = 6;
 /** m per raccogliere con il comando */ const PORTATA_RACCOLTA = 3;
 /** s in cui raccoglie solo chi ha il turno (docs/01.6) */ const RISERVA = 15;
 /** altri s in cui raccoglie solo il gruppo, poi tutti */ const RISERVA_GRUPPO = 15;
@@ -159,7 +158,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
   }
   function cambiato(e: Entita) { m.sporca(e, 'borsa', 'indossato'); vesti(e); m.s.giocatore.ricalcola(e); }
   const preset = creaPreset(m, cambiato);
-  const vicinoA = (e: Entita, ids: string[]) => m.mappa.png.some((p) => ids.includes(p.id) && Math.hypot(p.x - e.x, p.z - e.z) <= VICINO_AL_PNG);
+  const vicinoA = (e: Entita, ids: string[]) => presso(m, e, ids);
   const interoTra = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= max;
   const botteghe = m.mappa.png.map((p) => p.id).filter(negozioEsiste);
 

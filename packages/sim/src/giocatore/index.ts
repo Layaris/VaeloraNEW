@@ -5,6 +5,7 @@ import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts'
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
 import { abilitaUsata, haVariante, VARIANTI, variantePronta } from '../combattimento/varianti.ts';
+import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
 
 const R = DATI.regole, RC = R.combattimento, RA = R.abilita, RIPOSO = R.esperienza.riposo, TETTI = DATI.incisioni.tettiPersonaggio;
@@ -29,7 +30,11 @@ const nomeTipo = (t: string) => t.replaceAll(' ', '_');
 /** Aurei per cambiare Via: gratis fino al 30, poi quanto l'azzeramento delle caratteristiche (dati/economia.json) */
 export const costoCambioVia = (livello: number): number => (livello > VIA_GRATIS_FINO ? COSTO_CAMBIO * livello : 0);
 
+/** Chi cambia Via, varianti e caratteristiche (docs/07.4). */ const MAESTRO = ['maestro_vie'];
+
 export function creaGiocatore(m: Mondo): SistemaGiocatore {
+  /** dove il Maestro delle Vie c'è, si va da lui; sulle mappe che non l'hanno ancora si può ovunque */
+  const lontanoDalMaestro = (e: Entita) => m.mappa.png.some((p) => MAESTRO.includes(p.id)) && !vicinoA(m, e, MAESTRO);
   const dillo = (e: Entita, op: string, ok: boolean, motivo?: string) => { m.manda({ t: 'esito', op, ok, ...(motivo && { motivo }) }, { solo: e.id }); return true; };
 
   function armaDi(st: StatoGiocatore, tipo?: string): ArmaInUso {
@@ -165,7 +170,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   function cambiaVia(e: Entita, id: string, conChiave: boolean): string {
     const st = e.g!.stato, l = lavoro(e), vie = classeDi(st.classe).dottrine.map((d) => d.id);
     if (!vie.includes(id)) return 'non_tua'; if (st.livello < RA.livelloDottrina) return 'livello';
-    if (st.via === id) return 'gia_scelta'; if (m.s.combattimento.inCombattimento(e)) return 'in_combattimento';
+    if (st.via === id) return 'gia_scelta'; if (lontanoDalMaestro(e)) return 'lontano'; if (m.s.combattimento.inCombattimento(e)) return 'in_combattimento';
     // dopo il 30 si paga; la missione breve di docs/03.2 è ancora da scrivere
     const costo = st.via ? costoCambioVia(st.livello) : 0;
     if (costo) { if (!conChiave) return 'op_mancante'; if (st.aurei < costo) return 'aurei'; st.aurei -= costo; m.sporca(e, 'aurei'); }
@@ -181,7 +186,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   /** Dal grado B, gratis (docs/03.5). Ripetere la stessa scelta non cambia niente: la chiave serve solo a riconoscere la risposta. */
   function variante(e: Entita, op: string, id: string, quale: number): boolean {
     const v = e.g!.stato.abilita.find((a) => a.id === id), no = (motivo: string) => dillo(e, typeof op === 'string' && op.length <= 64 ? op : 'variante', false, motivo);
-    if (e.morto) return no('morto'); if (!v || !VARIANTI.has(id)) return no('non_tua'); if (quale !== 0 && quale !== 1) return no('non_valida'); if (!haVariante(v)) return no('grado');
+    if (e.morto) return no('morto'); if (!v || !VARIANTI.has(id)) return no('non_tua'); if (quale !== 0 && quale !== 1) return no('non_valida'); if (!haVariante(v)) return no('grado'); if (lontanoDalMaestro(e)) return no('lontano');
     if (!variantePronta(id, quale)) return no('non_ancora'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento');
     if (v.variante === quale) return dillo(e, op, true);
     const via = lavoro(e).cariche[id]; if (via) { v.prontaA = Math.max(v.prontaA, via.prossima); delete lavoro(e).cariche[id]; }   // cambiare non fa saltare la ricarica
@@ -250,12 +255,21 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     }
   }
 
+  /** Tutti i punti tornano da dare; costa come scritto in dati/economia.json (docs/02.3) */
+  function azzera(e: Entita): Esito {
+    const st = e.g!.stato, base: Record<string, number> = classeDi(st.classe).base, chiavi = ['vit', 'int', 'for', 'des'] as const, dati = chiavi.reduce((n, k) => n + st.caratteristiche[k] - base[k]!, 0), costo = costoCambioVia(st.livello);
+    if (lontanoDalMaestro(e)) return no('lontano'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento'); if (dati <= 0) return no('niente_da_azzerare'); if (st.aurei < costo) return no('aurei');
+    st.aurei -= costo; for (const k of chiavi) st.caratteristiche[k] = base[k]!; st.puntiCaratteristica += dati; m.sporca(e, 'aurei', 'caratteristiche', 'puntiCaratteristica'); ricalcola(e);
+    return { ok: true, dati: { punti: dati, costo } };
+  }
+
   return {
     crea, ricalcola, esperienza, salva,
     aurei(e, quanti) { const st = e.g!.stato; quanti = Math.round(quanti); if (!Number.isFinite(quanti) || st.aurei + quanti < 0) return false; st.aurei += quanti; m.sporca(e, 'aurei'); return true; },
     comando(e, c) {
       switch (c.t) {
         case 'caratteristica': return caratteristica(e, c.quale);
+        case 'azzera': unaVolta(m, e, c.op, () => azzera(e)); return true;
         case 'impara': return impara(e, c.abilita);
         case 'via': return scegliVia(e, c.id, 'op' in c ? c.op : undefined);
         case 'variante': return variante(e, c.op, c.abilita, c.quale);

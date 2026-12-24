@@ -66,6 +66,8 @@ export type Comando =
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   /** missioni (docs/10): le Cacce si prendono e si consegnano dal menu. scelta: solo se StatoMissione.scelte c'è, alla consegna. esito.dati della consegna: { esperienza, aurei, oggetto? } */
   | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
+  /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
+  | { t: 'azzera'; op: string }
   /** vicino al Saggio (docs/03.3). 'libri': tre libri qualsiasi (una casella per libro, anche tre volte la stessa pila) per quello dell'abilità scelta. esito.dati: { id } del libro ricevuto */
   | { t: 'saggio'; op: string; azione: 'libri'; caselle: number[]; abilita: string }
   | { t: 'chat'; canale: CanaleChat; testo: string }
