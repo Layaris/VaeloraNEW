@@ -186,7 +186,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   // ---------------------------------------------------------------- sconfitta e ritorno
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g) return;
-    const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0; l.dx = l.dz = 0;
+    const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0;
     if (da?.g || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
     const persa = Math.min(st.esp, Math.round(st.espPerSalire * M.perdita)); if (persa <= 0) return;
     st.esp -= persa; m.sporca(chi, 'esp');

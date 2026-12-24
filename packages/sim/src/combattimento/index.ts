@@ -77,7 +77,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       d = Math.min(d, a.vitaMax * PVP.tettoColpoSingolo);
       lavoro(da).ultimoPvp = lavoro(a).ultimoPvp = m.ora;
     }
-    if (d <= 0) return 0;
+    if (d <= 0) { if (!dot) dillo(0, false, 'mancato'); return 0; }
     d = Math.max(1, Math.round(d));
     if (dot && a.g) d = Math.min(d, Math.floor(a.vita - a.vitaMax * ULTIMO_PERCENTO));
     if (d <= 0) return 0;

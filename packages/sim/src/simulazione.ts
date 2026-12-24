@@ -112,7 +112,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       vista.passo();
     },
     ritira: (id) => vista.ritira(id),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) vista.entra(e); return !!e; },
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); } return !!e; },   // il client che torna riparte a contare da 1
     salva(id) { const e = mondo.giocatori.get(id); return e ? s.giocatore.salva(e) : null; },
   };
 }

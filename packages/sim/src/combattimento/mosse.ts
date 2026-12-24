@@ -45,7 +45,7 @@ interface Lancio { a: Abilita; dir: number; da: Vec2; punto: Vec2; bersaglio: En
 
 export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const giro = (rad: number) => (rad * Math.PI) / 180;
-  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 2).filter((b) => s.nemici(e, b) && distanza({ x, z }, b) <= r + b.raggio);
+  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 4).filter((b) => s.nemici(e, b) && distanza({ x, z }, b) <= r + b.raggio);
   const nascosto = (b: Entita) => s.ha(b, 'velo');
 
   /** Aiuto alla mira: il bersaglio scelto se è a tiro, altrimenti il nemico più vicino a dove si guarda, entro 60 gradi. */
@@ -268,9 +268,10 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     return attaccoBase(e, l, c);
   }
   function muovi(e: Entita, l: Lavoro, c: Extract<Comando, { t: 'muovi' }>) {
-    const g = e.g!; if (c.n <= g.n || ![c.n, c.dx, c.dz, c.x, c.z].every(Number.isFinite)) return;
-    g.n = c.n; if (e.morto) return;
+    const g = e.g!, stop = c.dx === 0 && c.dz === 0; if (![c.n, c.dx, c.dz, c.x, c.z].every(Number.isFinite) || c.n < g.n || (c.n === g.n && !stop)) return;   // lo stop vale anche ripetuto: lo manda il server a chi perde la linea
+    g.n = c.n;
     const lung = Math.hypot(c.dx, c.dz), k = lung > 1 ? 1 / lung : 1; l.dx = lung < 0.05 ? 0 : c.dx * k; l.dz = lung < 0.05 ? 0 : c.dz * k;
+    if (e.morto) return;                                                 // la direzione si ricorda: chi si rialza col tasto premuto riparte
     // Il client dice dov'è: se lo scarto è piccolo gli si va incontro spendendo credito (così non si guadagna velocità), se è grande si corregge.
     const scarto = Math.hypot(c.x - e.x, c.z - e.z); if (scarto < 0.01) return;
     if (scarto > (l.spinta || (l.schivata && m.ora - l.schivata.ora < 0.6) ? TOLLERANZA_SCATTO : TOLLERANZA)) { m.manda({ t: 'correggi', n: c.n, x: e.x, z: e.z }, { solo: e.id }); return; }

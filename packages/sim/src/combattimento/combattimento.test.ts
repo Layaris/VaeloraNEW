@@ -49,6 +49,15 @@ test('uno scarto piccolo si assorbe senza correzioni', () => {
   const b = banco(), e = eroe(b); b.passi(1); muovi(b, e, 1, 0, 0, 0.3, 0); expect(e.x).toBeCloseTo(0.3); expect(b.eventi(e).some((x) => x.t === 'correggi')).toBe(false);
 });
 
+test('lo stop del server ferma chi perde la linea; chi rientra ricomincia a contare da 1', () => {
+  const b = banco(), e = eroe(b); muovi(b, e, 40, 0, 1); b.passi(0.5); muovi(b, e, e.g!.n, 0, 0); const z = e.z; b.passi(1); expect(e.z).toBe(z);
+  b.sim.rientra(e.id); muovi(b, e, 1, 0, 1); b.passi(1); expect(e.z).toBeGreaterThan(z + 5);
+});
+test('chi si rialza col tasto ancora premuto riparte', () => {
+  const b = banco(), e = eroe(b), f = fantoccio(b, 0, 2); e.vita = 1; b.sim.mondo.s.combattimento.infliggi(f, e, { coeff: 50, tipo: 'normale' }); expect(e.morto).toBe(true); muovi(b, e, 1, 1, 0); b.passi(1); expect(e.x).toBe(0);
+  b.sim.comando(e.id, { t: 'rialzati', dove: 'villaggio' }); b.passi(1); expect(e.x).toBeCloseTo(6.2, 1);
+});
+
 // ---------------------------------------------------------------- attacco base
 test('sequenza base: colpi, tempi e danno uguale alla formula', () => {
   const b = banco(), e = senzaCaso(eroe(b)), f = fantoccio(b, 0, 2, { vita: 1e6 }); b.eventi(e);
