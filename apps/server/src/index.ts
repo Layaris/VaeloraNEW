@@ -14,8 +14,9 @@ export default {
     if (dove === 'stato') return env.PROVA === '1' ? Response.json(await env.ZONA.getByName(`${mappa}/${canale ?? 1}`, DOVE).rapporto()) : new Response('niente qui', { status: 404 });
     if (r.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('serve un WebSocket', { status: 426 });
     if (canale) return env.ZONA.getByName(`${mappa}/${+canale}`, DOVE).fetch(r);
-    // Senza canale: il primo con posto.
-    for (let i = 1; i <= canali; i++) { const x = await env.ZONA.getByName(`${mappa}/${i}`, DOVE).fetch(r); if (x.status !== 503) return x; }
-    return new Response('tutti i canali sono pieni', { status: 503 });
+    // Senza canale: il primo non affollato; se lo sono tutti, quello con meno gente. Nessuno resta fuori.
+    const consigliati = +env.CONSIGLIATI_PER_CANALE || 1000; let meno = 1, quanti = Infinity;
+    for (let i = 1; i <= canali; i++) { const q = await env.ZONA.getByName(`${mappa}/${i}`, DOVE).presenti(); if (q < quanti) { meno = i; quanti = q; } if (q < consigliati) break; }
+    return env.ZONA.getByName(`${mappa}/${meno}`, DOVE).fetch(r);
   },
 };

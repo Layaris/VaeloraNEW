@@ -35,13 +35,13 @@ function modelli(): Salvataggio[] {
   }));
 }
 
-export function creaFolla(o: { quanti: number; scena: Scena; seme?: number }) {
+export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** metri attorno al punto in cui si sta: 12 è spalla a spalla */ cerchio?: number }) {
   const caso = creaCaso((o.seme ?? 5) + 77), sim = creaSimulazione({ mappa: mappaCon(o.scena), seme: o.seme ?? 5 }), m = sim.mondo, tipi = modelli();
   const finti: { id: IdEntita; e: Entita; preda: Entita | null; n: number; pensa: number; dir: number; fermo: boolean; codifica: ReturnType<typeof creaCodificatore> }[] = [];
   for (let i = 0; i < o.quanti; i++) {
     const s = structuredClone(tipi[i % tipi.length]!); s.stato.regno = o.scena === 'mischia' && (i >> 3) % 2 ? 'umbrar' : 'solenne'; s.stato.nome = 'Finto' + i;
     if (o.scena === 'sparsi') do { s.x = caso.tra(-240, 240); s.z = caso.tra(-240, 240); } while (Math.hypot(s.x, s.z + 6) < 60);
-    else { const a = caso.tra(0, Math.PI * 2), r = CERCHIO * Math.sqrt(caso.numero()); s.x = PUNTO.x + Math.sin(a) * r; s.z = PUNTO.z + Math.cos(a) * r; }
+    else { const a = caso.tra(0, Math.PI * 2), r = (o.cerchio ?? CERCHIO) * Math.sqrt(caso.numero()); s.x = PUNTO.x + Math.sin(a) * r; s.z = PUNTO.z + Math.cos(a) * r; }
     const id = sim.entra({ t: 'entra', nome: s.stato.nome, classe: s.stato.classe, corpo: 'm', regno: s.stato.regno }, s);
     finti.push({ id, e: m.giocatori.get(id)!, preda: null, n: 0, pensa: (i % 5) * PASSO, dir: 0, fermo: true, codifica: creaCodificatore() });
   }

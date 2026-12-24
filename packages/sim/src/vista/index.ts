@@ -71,7 +71,7 @@ export function creaVista(m: Mondo, raggio: number) {
   const aPosto: Voce[] = [];
   function allarga() {
     largo *= 2; const f = (a: Float64Array) => { const b = new Float64Array(largo); b.set(a); return b; }, n = (a: Int32Array) => { const b = new Int32Array(largo); b.set(a); return b; }, u = (a: Uint8Array) => { const b = new Uint8Array(largo); b.set(a); return b; };
-    px = f(px); pz = f(pz); nomi = f(nomi); ferma = u(ferma); segreta = u(segreta); riga = n(riga); ver = n(ver); visto = n(visto); dove = n(dove); fisso = n(fisso); incontrato = n(incontrato); quanto = u(quanto); for (const o of occhi.values()) o.vede = u(o.vede);
+    px = f(px); pz = f(pz); nomi = f(nomi); ferma = u(ferma); segreta = u(segreta); riga = n(riga); ver = n(ver); visto = n(visto); dove = n(dove); fisso = n(fisso); incontrato = n(incontrato); scelte = n(scelte); lontane = f(lontane); ordine = f(ordine); gradi = u(gradi); anello = u(anello); quanto = u(quanto); for (const o of occhi.values()) o.vede = u(o.vede);
   }
 
   // ---------------------------------------------------------------- le voci
@@ -97,11 +97,11 @@ export function creaVista(m: Mondo, raggio: number) {
   const apparizione = (v: Voce): Evento => { if (!v.appare || v.appareA !== m.passo || v.appareCon !== v.riga) { v.appare = { t: 'appare', e: scheda(v.e) }; v.appareA = m.passo; v.appareCon = v.riga; } return v.appare; };
 
   /** i posti di tutte le voci del passo, divisi per celle; `segrete` = ce n'è almeno una da nascondere a qualcuno */
-  const celle = new Map<number, number[]>(); let segrete = false;
+  const celle = new Map<number, { n: number; l: number[] }>(); let segrete = false;
   const cella = (cx: number, cz: number) => (cx + 4096) * 8192 + cz + 4096;
   function prepara() {
-    for (const l of celle.values()) l.length = 0; segrete = false;
-    for (const e of m.entita.values()) { const { k } = aggiorna(voce(e)); if (segreta[k]) segrete = true; const c = cella(Math.floor(px[k]! / CELLA), Math.floor(pz[k]! / CELLA)), l = celle.get(c); if (l) l.push(k); else celle.set(c, [k]); }
+    for (const c of celle.values()) c.n = 0; segrete = false;
+    for (const e of m.entita.values()) { const { k } = aggiorna(voce(e)); if (segreta[k]) segrete = true; const c = cella(Math.floor(px[k]! / CELLA), Math.floor(pz[k]! / CELLA)), q = celle.get(c); if (q) q.l[q.n++] = k; else celle.set(c, { n: 1, l: [k] }); }
   }
 
   // ---------------------------------------------------------------- mandare
@@ -126,7 +126,7 @@ export function creaVista(m: Mondo, raggio: number) {
     if ((ea!.effetti.length && velata(ea!)) || (eb!.effetti.length && velata(eb!))) return aChiVede(ev, ev.a, ev.da, true, x, z, r2);
     const oa = va.occhi, ob = vb.occhi; if (oa) oa.coda.push(ev);
     if (ob) { const dx = ob.io.x - x, dz = ob.io.z - z; if (dx * dx + dz * dz <= r2) ob.coda.push(ev); }
-    const ancora = m.passo - va.dettoA < OGNI, liberi = m.passo - va.liberaA <= OGNI || m.passo - vb.liberaA <= OGNI; if (ancora && !liberi) return;
+    const ancora = m.passo - va.dettoA < ogni, liberi = m.passo - va.liberaA <= ogni || m.passo - vb.liberaA <= ogni; if (ancora && !liberi) return;
     if (!ancora) va.dettoA = m.passo;
     for (const o of va.attente) if (o !== oa && o !== ob && !(ancora && o.piena)) { const dx = o.io.x - x, dz = o.io.z - z; if (dx * dx + dz * dz <= r2) o.coda.push(ev); }
     for (const o of vb.attente) if (o !== oa && o !== ob && !(ancora && o.piena) && !va.attente.has(o)) { const dx = o.io.x - x, dz = o.io.z - z; if (dx * dx + dz * dz <= r2) o.coda.push(ev); }
@@ -151,7 +151,9 @@ export function creaVista(m: Mondo, raggio: number) {
   }
 
   // ---------------------------------------------------------------- scegliere chi si vede
-  const anelli = new Uint16Array(256), scelte: number[] = [], lontane: number[] = [], gradi: Grado[] = [], anello: number[] = []; let ordine = new Float64Array(256);
+  const anelli = new Uint16Array(256);
+  // elenchi a misura fissa: accorciarli e riallungarli ogni volta costava più della scelta
+  let quante = 0, ordine = new Float64Array(largo), scelte = new Int32Array(largo), lontane = new Float64Array(largo), gradi = new Uint8Array(largo), anello = new Uint8Array(largo);
   /** Troppa gente: tiene sempre chi conta; degli altri i più vicini. */
   function sfoltisci(o: Occhi) {
     const g = o.io, segna = (v: Voce | undefined, q: Grado) => { if (!v || (fisso[v.k] === giri && quanto[v.k]! >= q)) return; fisso[v.k] = giri; quanto[v.k] = q; };
@@ -160,10 +162,10 @@ export function creaVista(m: Mondo, raggio: number) {
     let tenuti = o.scontri.length; const primoPasso = m.passo - RICORDA_SCONTRO / PASSO;
     for (let i = tenuti - 1; i >= 0; i--) { const v = o.scontri[i]!, p = o.passi[i]!; if (p < primoPasso) break; if (v.e[VISTA] !== v || incontrato[v.k] === giri) continue; incontrato[v.k] = giri; segna(v, 1); tenuti--; o.scontri[tenuti] = v; o.passi[tenuti] = p; }
     o.scontri.splice(0, tenuti); o.passi.splice(0, tenuti);
-    anelli.fill(0); const n = scelte.length;
+    anelli.fill(0); const n = quante;
     for (let i = 0; i < n; i++) {
       const k = scelte[i]!; let a = 0; gradi[i] = 0;
-      if (fisso[k] === giri) gradi[i] = quanto[k] as Grado; else if (ferma[k]) gradi[i] = 1; else a = 1 + Math.min(254, Math.max(0, Math.floor((Math.sqrt(lontane[i]!) - (visto[k] === giri ? VANTAGGIO : 0)) * 2)));
+      if (fisso[k] === giri) gradi[i] = quanto[k]!; else if (ferma[k]) gradi[i] = 1; else a = 1 + Math.min(254, Math.max(0, Math.floor((Math.sqrt(lontane[i]!) - (visto[k] === giri ? VANTAGGIO : 0)) * 2)));
       anello[i] = a; anelli[a]!++;
     }
     let limite = 0, posto = Math.max(0, MASSIME_VISTE - anelli[0]!), vicini = 0, attorno = IN_DETTAGLIO, tenute = 0;
@@ -172,36 +174,36 @@ export function creaVista(m: Mondo, raggio: number) {
       const a = anello[i]!; if (a > limite && !(a === limite + 1 && posto-- > 0)) continue;
       scelte[tenute] = scelte[i]!; gradi[tenute++] = a > 0 && (a <= vicini || (a === vicini + 1 && attorno-- > 0)) ? 2 : gradi[i]!;
     }
-    scelte.length = tenute;
+    quante = tenute;
   }
   function scegli(o: Occhi, righe: RigaFoto[], prima: (RigaFoto | undefined)[]) {
-    const g = o.io, coda = o.coda, gx = g.x, gz = g.z; giri++; scelte.length = 0; o.rivedi = false; let gia = 0;
+    const g = o.io, coda = o.coda, gx = g.x, gz = g.z; giri++; quante = 0; o.rivedi = false; let gia = 0;
     for (let i = 0; i < o.viste.length; i++) { const k = o.viste[i]!.k; visto[k] = giri; dove[k] = i; }
     const x0 = Math.floor((gx - fuori) / CELLA), x1 = Math.floor((gx + fuori) / CELLA), z0 = Math.floor((gz - fuori) / CELLA), z1 = Math.floor((gz + fuori) / CELLA);
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
-      const l = celle.get(cella(cx, cz)); if (!l) continue;
-      for (let i = 0; i < l.length; i++) {
+      const c = celle.get(cella(cx, cz)); if (!c) continue; const l = c.l;
+      for (let i = 0; i < c.n; i++) {
         const k = l[i]!, dx = px[k]! - gx, dz = pz[k]! - gz, d2 = dx * dx + dz * dz; if (d2 > fuori2) continue;
         if (d2 > dentro2 && ferma[k] !== 1 && visto[k] !== giri) continue;             // esce a raggio + 8: niente tremolii
         if (segreta[k] && nascostaA(aPosto[k]!, g)) continue;                          // non è per lui: sparisce da sola se il campo cambia
-        lontane[scelte.length] = d2; scelte.push(k);
+        lontane[quante] = d2; scelte[quante++] = k;
       }
     }
-    o.piena = scelte.length > MASSIME_VISTE; const n = o.piena ? (sfoltisci(o), scelte.length) : scelte.length; if (!o.piena) for (let i = 0; i < n; i++) gradi[i] = 2;
+    o.piena = quante > MASSIME_VISTE; if (o.piena) sfoltisci(o); else gradi.fill(2, 0, quante); const n = quante;
     for (let i = 0; i < n; i++) if (visto[scelte[i]!] === giri) gia++;
-    if (gia === n && n === o.viste.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]!; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) aPosto[k]!.attente.add(o); else aPosto[k]!.attente.delete(o); } } return; }
+    if (gia === n && n === o.viste.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]! as Grado; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) aPosto[k]!.attente.add(o); else aPosto[k]!.attente.delete(o); } } return; }
     // qualcosa è cambiato: gli elenchi si rifanno in ordine di id, così le righe della fotografia costano meno byte
-    if (n > ordine.length) ordine = new Float64Array(n * 2); for (let i = 0; i < n; i++) ordine[i] = nomi[scelte[i]!]! * 65536 + i; ordine.subarray(0, n).sort();   // solo numeri: nessuna funzione da chiamare a ogni confronto
+    for (let i = 0; i < n; i++) ordine[i] = nomi[scelte[i]!]! * 65536 + i; ordine.subarray(0, n).sort();   // solo numeri: nessuna funzione da chiamare a ogni confronto
     const viste: Voce[] = [], mandate: RigaFoto[] = [], numeri: number[] = [], versi: number[] = [], importanza: Grado[] = [];
     for (let h = 0; h < n; h++) {
-      const i = ordine[h]! % 65536, k = scelte[i]!, v = aPosto[k]!, q = gradi[i]!, j = dove[k]!; viste.push(v); importanza.push(q);
+      const i = ordine[h]! % 65536, k = scelte[i]!, v = aPosto[k]!, q = gradi[i]! as Grado, j = dove[k]!; viste.push(v); importanza.push(q);
       if (visto[k] !== giri) { coda.push(apparizione(v)); mandate.push(v.riga); numeri.push(riga[k]!); versi.push(ver[k]!); o.vede[k] = 1; v.guardie.add(o); if (q === 2) v.attente.add(o); if (v.riga.azione !== 'fermo') { righe.push(v.riga); prima.push(undefined); } }   // la scheda non dice l'azione: chi appare mentre corre o è a terra ha bisogno della sua riga
       else { mandate.push(o.righe[j]!); numeri.push(o.numeri[j]!); versi.push(o.versi[j]!); visto[k] = -giri; if (o.gradi[j] !== q) if (q === 2) v.attente.add(o); else v.attente.delete(o); }
     }
     for (const v of o.viste) if (visto[v.k] === giri) { o.vede[v.k] = 0; v.guardie.delete(o); v.attente.delete(o); coda.push({ t: 'sparisce', id: v.e.id, motivo: 'lontano' }); }
     o.viste = viste; o.righe = mandate; o.numeri = numeri; o.versi = versi; o.gradi = importanza;
   }
-  /** 1, o ALLUNGA quando la folla è grande */ let calma = 1;
+  /** 1, o ALLUNGA quando la folla è grande */ let calma = 1; /** passi tra due fotografie: di più se chi ospita la simulazione è in affanno */ let ogni = OGNI;
   function guarda(o: Occhi) {
     const righe: RigaFoto[] = [], prima: (RigaFoto | undefined)[] = [], turno = o.foto++;
     let rifai = o.rivedi || turno % (o.piena ? SCEGLI_OGNI * calma : RIVEDI_OGNI) === 0; if (!rifai && segrete) for (const v of o.viste) if (segreta[v.k] && nascostaA(v, o.io)) { rifai = true; break; }
@@ -240,10 +242,13 @@ export function creaVista(m: Mondo, raggio: number) {
     /** Stato e fotografia partono insieme, 10 volte al secondo per giocatore; metà giocatori in un passo e metà nell'altro, così il lavoro è uguale in tutti i passi. */
     passo() {
       if (!occhi.size) return; prepara();
-      if (nate.length) { for (const v of nate) if (v.e[VISTA] === v) for (const o of occhi.values()) { const dx = px[v.k]! - o.io.x, dz = pz[v.k]! - o.io.z; if (dx * dx + dz * dz <= dentro2) o.rivedi = true; } nate.length = 0; }
+      if (nate.length) { for (const v of nate) if (v.e[VISTA] === v) for (const o of occhi.values()) { if (o.rivedi || (o.piena && !ferma[v.k] && !v.per?.includes(o.io.id))) continue;   // nella folla subito solo le Pietre e il bottino proprio
+        const dx = px[v.k]! - o.io.x, dz = pz[v.k]! - o.io.z; if (dx * dx + dz * dz <= dentro2) o.rivedi = true; } nate.length = 0; }
       let piene = 0; for (const o of occhi.values()) if (o.piena) piene++; calma = piene > FOLLA_GRANDE ? ALLUNGA : 1;
-      for (const o of occhi.values()) if ((m.passo + o.io.id) % OGNI === 0) { mandaStato(o); guarda(o); }
+      for (const o of occhi.values()) if ((m.passo + o.io.id) % ogni === 0) { mandaStato(o); guarda(o); }
     },
+    /** 1 = tutto liscio; 2, 3... = fotografie tante volte più rade. Le regole e il passo non cambiano. */
+    affanno(volte: number) { ogni = OGNI * volte; },
     ritira(id: IdEntita): Evento[] { const o = occhi.get(id); if (!o?.coda.length) return []; const c = o.coda; o.coda = []; return c; },
   };
 }

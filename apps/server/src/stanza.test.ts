@@ -22,7 +22,7 @@ const respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promis
 function regno(prima: (cosa: 'prendi' | 'salva', zona: string, testo?: string) => Promise<void> | void = () => {}) {
   const conti = new Map<string, InstanceType<typeof Conto>>(), zone = new Map<string, ReturnType<typeof creaStanza>>(), scritti: string[] = [];
   const conto = (id: string) => { let c = conti.get(id); if (!c) { const db = new DatabaseSync(':memory:'); const sql = { exec: (t: string, ...v: (string | number | null)[]) => { if (t.startsWith('CREATE')) { db.exec(t); return { toArray: () => [] }; } const righe = db.prepare(t).all(...v); return { toArray: () => righe }; } }; conti.set(id, (c = new Conto({ id: { name: id }, storage: { sql, transactionSync: <R>(f: () => R) => f() } } as never, { ZONA: { getByName: (n: string) => zone.get(n) } } as unknown as Ambiente))); } return c; };
-  const zona = (nome: string, massimo = 100) => { const z = creaStanza({ nome, mappa: 'valle_lumeria', massimo, seme: () => 5, conto: (id): PortaConto => ({ async prendi(chi) { const r = await conto(id).prendi(chi); await prima('prendi', nome); return r; }, async salva(s, k, t, l) { await prima('salva', nome, t); scritti.push(t); return conto(id).salva(s, k, t, l); } }) }); zone.set(nome, z); return z; };
+  const zona = (nome: string) => { const z = creaStanza({ nome, mappa: 'valle_lumeria', seme: () => 5, conto: (id): PortaConto => ({ async prendi(chi) { const r = await conto(id).prendi(chi); await prima('prendi', nome); return r; }, async salva(s, k, t, l) { await prima('salva', nome, t); scritti.push(t); return conto(id).salva(s, k, t, l); } }) }); zone.set(nome, z); return z; };
   return { zona, scritti, scheda: (chiave: string) => { for (const c of conti.values()) { const r = (c as unknown as { sql(t: string, k: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio WHERE chiave = ?', chiave)[0]; if (r) return JSON.parse(r.scheda) as Scheda; } return null; } };
 }
 /** un collegamento finto, con il suo decodificatore */
@@ -42,8 +42,9 @@ test('un collegamento che entra con due conti non lascia un fantasma: tutti esco
 });
 
 test('chi è nel mondo e chiede un ingresso che viene rifiutato non resta nel mondo per sempre', async () => {
-  const z = regno().zona('valle_lumeria/1', 1), a = linea(z); await a.entra('Aria', 'a'); await respira(200); await a.entra('Boro', 'b'); await respira();
-  expect(a.chiuso?.codice).toBe(CHIUSURA.pieno); a.cade(); await respira(40_000); expect(z.rapporto()).toMatchObject({ giocatori: 0, accesa: false });
+  const r = regno(), z = r.zona('valle_lumeria/1'), b = linea(z); await b.entra('Boro', 'b', 'umbrar'); await respira(200); b.cade(CHIUSURA.esco); await respira(200);
+  const a = linea(z); await a.entra('Aria', 'a'); await respira(200); await a.entra('Buio', 'b'); await respira();
+  expect(a.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'altro_regno' }); a.cade(); await respira(40_000); expect(z.rapporto()).toMatchObject({ giocatori: 0, accesa: false });
 });
 
 test('due canali insieme: il personaggio sta in uno solo, anche se la prima risposta arriva tardi', async () => {
@@ -131,9 +132,18 @@ test('chi apre il collegamento e non entra viene chiuso dopo un po’, e non tie
   for (const m of muti) expect(m.chiuso?.codice).toBe(CHIUSURA.riparti); expect(a.chiuso).toBeNull(); expect(z.rapporto()).toMatchObject({ linee: 1, giocatori: 1 });
 });
 test('i collegamenti muti non occupano posti e non crescono senza fine', async () => {
-  const z = regno().zona(V1, 3), muti = Array.from({ length: 300 }, () => linea(z)); expect(z.occupati()).toBe(0); expect(z.rapporto().linee).toBeLessThanOrEqual(100); expect(muti[0].chiuso).not.toBeNull(); expect(muti.at(-1)!.chiuso).toBeNull();
+  const z = regno().zona(V1), muti = Array.from({ length: 1300 }, () => linea(z)); expect(z.occupati()).toBe(0); expect(z.rapporto().linee).toBeLessThanOrEqual(1000); expect(muti[0].chiuso).not.toBeNull(); expect(muti.at(-1)!.chiuso).toBeNull();
   for (const g of ['a', 'b', 'c']) { const l = linea(z); await l.entra('Aria', g); await respira(); expect(l.chiuso).toBeNull(); } expect(z.occupati()).toBe(3);
-  const no = linea(z); await no.entra('Aria', 'd'); await respira(); expect(no.chiuso?.codice).toBe(CHIUSURA.pieno);
+});
+test('nessun limite di giocatori: il centoventesimo entra come il primo', async () => {
+  const z = regno().zona(V1), l = Array.from({ length: 120 }, () => linea(z)); for (let i = 0; i < l.length; i++) void l[i]!.invia({ t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: String(i).padStart(32, 'x') });
+  await respira(300); await respira(300); expect(l.filter((x) => x.chiuso)).toHaveLength(0); expect(z.rapporto().giocatori).toBe(120);
+});
+test('giri troppo lunghi: i pacchetti si diradano, il gioco va avanti allo stesso passo, e quando torna leggero si torna come prima', async () => {
+  const z = regno().zona(V1), a = linea(z); await a.entra(); await respira(2000);
+  let t = 0, peso = 0; const vero = vi.spyOn(performance, 'now').mockImplementation(() => (t += peso)); peso = 100;
+  await respira(6000); expect(z.rapporto().carico.volte).toBe(3); const o = accese[0]!.mondo.passo; await respira(2000); expect(accese[0]!.mondo.passo - o).toBeGreaterThanOrEqual(39);
+  peso = 0.1; await respira(20_000); expect(z.rapporto().carico.volte).toBe(1); vero.mockRestore();
 });
 
 test('tutti i personaggi di un conto sono dello stesso regno (docs/01.1)', async () => {

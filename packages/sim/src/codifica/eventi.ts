@@ -77,10 +77,11 @@ export function creaCodificatore() {
     for (let i = 0; i < n; i++) {
       const r = l[i]!, q = prontaDi(r); let p: Riga | undefined; if (note) { const v = note[i]; p = v && prontaDi(v); } else { p = righe.get(r.id); righe.set(r.id, q); }
       if (p && q.da === p) { if (!q.byte) continue; s.sv(r.id - prima); prima = r.id; quante++; s.piccolo(q.basso!, q.alto!, q.byte); continue; }
-      const m = p ? maschera(p, q) : TUTTO; if (!m) { q.da = p; q.byte = 0; continue; }
+      if (p && q.da2 === p) { if (!q.byte2) continue; s.sv(r.id - prima); prima = r.id; quante++; s.piccolo(q.basso2!, q.alto2!, q.byte2); continue; }
+      const m = p ? maschera(p, q) : TUTTO; if (!m) { if (q.da) { q.da2 = p; q.byte2 = 0; } else { q.da = p; q.byte = 0; } continue; }
       s.sv(r.id - prima); prima = r.id; quante++; const qui = s.lungo;
       s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
-      const quanti = s.lungo - qui; if (p && quanti <= 8) { let basso = 0, alto = 0; for (let i = 0; i < quanti; i++) if (i < 4) basso |= s.leggi(qui + i) << (i * 8); else alto |= s.leggi(qui + i) << (i * 8 - 32); q.da = p; q.basso = basso; q.alto = alto; q.byte = quanti; }
+      const quanti = s.lungo - qui; if (p && quanti <= 8) { let basso = 0, alto = 0; for (let i = 0; i < quanti; i++) if (i < 4) basso |= s.leggi(qui + i) << (i * 8); else alto |= s.leggi(qui + i) << (i * 8 - 32); if (q.da) { q.da2 = p; q.basso2 = basso; q.alto2 = alto; q.byte2 = quanti; } else { q.da = p; q.basso = basso; q.alto = alto; q.byte = quanti; } }
     }
     s.scriviIn(posto, quante, largo);
   }

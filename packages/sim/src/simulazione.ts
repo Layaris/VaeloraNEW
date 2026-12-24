@@ -25,6 +25,8 @@ export interface Simulazione {
   salva(id: IdEntita): Salvataggio | null;
   /** il client si è ricollegato: benvenuto e schede da capo, il personaggio è rimasto dov'era */
   rientra(id: IdEntita): boolean;
+  /** Chi ospita la simulazione non sta dietro al tempo: fotografie tante volte più rade (1 = normali). Il gioco non cambia. */
+  affanno(volte: number): void;
 }
 
 const CELLA = 16;
@@ -131,7 +133,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       for (const e of mondo.entita.values()) inGriglia(e);
       vista.passo();
     },
-    ritira: (id) => vista.ritira(id),
+    ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
     rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };

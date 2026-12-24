@@ -18,7 +18,9 @@ const MESSAGGI_AL_SECONDO = 40, SCORTA = 60, CATTIVI_MASSIMI = 20, ECCESSO_MASSI
 const OPERAZIONI_AL_SECONDO = 4, SCORTA_OPERAZIONI = 12;
 const CHAT_MS: Record<string, number> = { regno: 15_000, commercio: 15_000 }, CHAT_BASE_MS = 1500;
 /** Chi apre il collegamento ha questo tempo per entrare; quelli in attesa hanno un tetto, oltre si chiude il più vecchio. */
-const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 100;
+const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 1000;
+/** Canale affollato (docs/21.6): se un giro (due passi, codifica, invio) occupa troppo dei suoi 100 ms, fotografie e pacchetti si diradano; il passo della simulazione mai. Millisecondi medi per salire e per scendere, giri prima di cambiare ancora. */
+const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20 };
 const OPERAZIONI_RICORDATE = 30;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
 const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
@@ -27,7 +29,7 @@ export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: 
 interface Linea { filo: Filo; auto: boolean; scade?: ReturnType<typeof setTimeout>; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
 interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean }
 export interface OpzioniStanza {
-  nome: string; mappa: string; massimo: number; seme: () => number;
+  nome: string; mappa: string; seme: () => number;
   conto(id: string): PortaConto; adesso?: () => number;
   /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void;
 }
@@ -43,9 +45,12 @@ export function creaStanza(opz: OpzioniStanza) {
   const inUscita = new Map<string, string>();
   let sim: Simulazione | null = null, prossimo = 0, timer: ReturnType<typeof setTimeout> | undefined, arrivi = 0;
   const passi = { quanti: 0, ms: 0, peggiore: 0, persi: 0 };
+  /** quanto dura in media un giro intero, e ogni quanti giri parte un pacchetto per ciascuno */
+  const carico = { ms: 0, volte: 1, giri: 0, daQuando: 0 };
+  const muti = new Set<Linea>();
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); prossimo = adesso(); opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); prossimo = adesso(); carico.ms = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { timer = setTimeout(giro, TIMER_MS); };
   function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; opz.cambia?.(false); }
 
@@ -57,10 +62,16 @@ export function creaStanza(opz: OpzioniStanza) {
       const t0 = performance.now();
       for (; prossimo + PASSO_MS <= ora; prossimo += PASSO_MS) { passi.quanti++; try { sim.passo(); } catch (e) { console.error('passo', opz.nome, e); } }
       const ms = performance.now() - t0; passi.ms += ms; passi.peggiore = Math.max(passi.peggiore, ms);
+      carico.giri++;
       for (const p of [...presenze.values()]) {
-        consegna(p);
+        if ((carico.giri + (p.id >> 1)) % carico.volte === 0) consegna(p);
         if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
         else if ((p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) void salva(p);
+      }
+      carico.ms += (performance.now() - t0 - carico.ms) * 0.1;
+      if (carico.giri - carico.daQuando >= AFFANNO.ogni) {
+        const v = carico.ms > AFFANNO.sale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende ? Math.max(1, carico.volte - 1) : carico.volte;
+        if (v !== carico.volte) { carico.volte = v; carico.daQuando = carico.giri; sim?.affanno(v); }
       }
     } catch (e) { console.error('giro', opz.nome, e); }
     if (sim) programma();
@@ -104,7 +115,7 @@ export function creaStanza(opz: OpzioniStanza) {
   }
 
   // ---- collegamenti
-  function rifiuta(l: Linea, codice: number, motivo: string) { if (l.presenza) resta(l.presenza); l.aperta = false; clearTimeout(l.scade); linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
+  function rifiuta(l: Linea, codice: number, motivo: string) { if (l.presenza) resta(l.presenza); l.aperta = false; muti.delete(l); clearTimeout(l.scade); linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
   /** il personaggio è, o deve restare, in un'altra zona: il client va lì da solo */
   const rimanda = (l: Linea, motivo: string, dove: string) => rifiuta(l, CHIUSURA.torna, `${motivo}:${dove}`);
   const lotta = (p: Presenza) => { const e = sim?.mondo.giocatori.get(p.id); return !!e && !e.morto && sim!.mondo.s.combattimento.inCombattimento(e); };
@@ -123,7 +134,6 @@ export function creaStanza(opz: OpzioniStanza) {
       }
       if (qui && lotta(qui)) return rimanda(l, 'combattimento', opz.nome);                         // nemmeno cambiando personaggio si scappa
       if (qui) { stacca2(qui, l); await uscita(qui); }
-      if (presenze.size + arrivi >= opz.massimo) return rifiuta(l, CHIUSURA.pieno, 'pieno');
       const sessione = crypto.randomUUID(), arrivo = { annullata: false };
       arrivi++; inArrivo.set(sessione, arrivo);
       try {
@@ -132,7 +142,7 @@ export function creaStanza(opz: OpzioniStanza) {
         if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const id = accendi().entra(pulito, r.scheda?.salvato);
-        const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso(), salvatoCome: '', urgente: !r.scheda };
+        const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda };
         presenze.set(conto, p); aggancia(p, l); consegna(p);
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
     });
@@ -148,7 +158,7 @@ export function creaStanza(opz: OpzioniStanza) {
   function stacca2(p: Presenza, l: Linea) { if (p.linea === l) { p.linea = null; l.presenza = null; } else stacca(p, CHIUSURA.altrove, 'altrove'); }
 
   function chiusa(filo: Filo, codice: number) {
-    const l = linee.get(filo); if (!l) return; linee.delete(filo); l.aperta = false; clearTimeout(l.scade);
+    const l = linee.get(filo); if (!l) return; linee.delete(filo); muti.delete(l); l.aperta = false; clearTimeout(l.scade);
     const p = l.presenza; if (!p || p.linea !== l || !sim) return;
     resta(p);
     if (codice === CHIUSURA.esco && !lotta(p)) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
@@ -169,9 +179,9 @@ export function creaStanza(opz: OpzioniStanza) {
   return {
     /** auto: il canale l'ha scelto il server */
     aperta(filo: Filo, auto = false) {
-      const inAttesa = [...linee.values()].filter((x) => !x.presenza && !x.entra); if (inAttesa.length >= IN_ATTESA_MASSIMI) rifiuta(inAttesa[0], CHIUSURA.riparti, 'ingresso');
+      if (muti.size >= IN_ATTESA_MASSIMI) rifiuta(muti.values().next().value!, CHIUSURA.riparti, 'ingresso');
       const l: Linea = { filo, auto, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } };
-      l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l);
+      l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l); muti.add(l);
     },
     /** posti presi: chi è nel mondo e chi sta arrivando */ occupati: () => presenze.size + arrivi,
     conosce: (filo: Filo) => linee.has(filo),
@@ -188,7 +198,7 @@ export function creaStanza(opz: OpzioniStanza) {
       const c = leggiComando(dati);
       // Un ingresso illeggibile (nome non valido) riceve una risposta: chi gioca non deve aspettare per sempre.
       if (!c) { cattivo(l); if (l.aperta && !l.presenza && !l.entra && sembraIngresso(dati)) rifiuta(l, CHIUSURA.rifiutato, 'nome'); return; }
-      if (c.t === 'entra') { if (l.entra) return; l.entra = true; return entra(l, c).catch((e) => { console.error('ingresso', e); if (l.aperta) rifiuta(l, CHIUSURA.riparti, 'riprova'); }).finally(() => { l.entra = false; }); }
+      if (c.t === 'entra') { if (l.entra) return; l.entra = true; muti.delete(l); return entra(l, c).catch((e) => { console.error('ingresso', e); if (l.aperta) rifiuta(l, CHIUSURA.riparti, 'riprova'); }).finally(() => { l.entra = false; }); }
       const p = l.presenza; if (!p || !sim || !ritmo(l, c, ora)) return;
       if ('op' in c && c.op) {
         // Chiave unica: la stessa richiesta due volte dà la stessa risposta e non rifà niente (docs/21.10).
@@ -209,7 +219,7 @@ export function creaStanza(opz: OpzioniStanza) {
     },
     rapporto() {
       const ora = adesso();
-      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
+      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
         rete: [...linee.values()].map((l) => { const s = Math.max(1, (ora - l.conta.da) / 1000); return { secondi: s, messaggiInS: l.conta.inM / s, byteInS: l.conta.inB / s, messaggiOutS: l.conta.outM / s, byteOutS: l.conta.outB / s }; }) };
     },
   };

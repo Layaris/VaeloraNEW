@@ -21,7 +21,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], massimo: +this.env.GIOCATORI_PER_CANALE || 100, seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
   }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);
@@ -29,10 +29,8 @@ export class Zona extends DurableObject<Ambiente> {
     return f;
   }
   async fetch(r: Request): Promise<Response> {
-    // Pieno conta chi gioca, non chi ha solo aperto il collegamento. Chi chiede proprio questo canale entra lo stesso: forse il suo personaggio
-    // è ancora qui, e se non c'è posto glielo dice la stanza.
+    // Non c'è un limite: chi non ha scelto il canale va dove lo manda l'ingresso (index.ts), chi lo ha scelto entra sempre.
     const auto = !new URL(r.url).pathname.split('/')[3];
-    if (auto && this.apri().occupati() >= (+this.env.GIOCATORI_PER_CANALE || 100)) return new Response('canale pieno', { status: 503 });
     const coppia = new WebSocketPair(), server = coppia[1];
     if (new URL(r.url).searchParams.get('v') !== VERSIONE_RETE) { (server as WebSocket & { accept(): void }).accept(); server.close(CHIUSURA.versione, 'versione'); }
     else { this.ctx.acceptWebSocket(server); (server as FiloServer).serializeAttachment({ auto } satisfies Nota); this.apri().aperta(this.filo(server), auto); }
@@ -51,5 +49,6 @@ export class Zona extends DurableObject<Ambiente> {
   webSocketClose(ws: FiloServer, codice: number) { this.stanza?.chiusa(this.filo(ws), codice); }
   webSocketError(ws: FiloServer) { this.stanza?.chiusa(this.filo(ws), 1006); }
   async cede(conto: string, sessione: string, perche: Perche) { return this.stanza?.cede(conto, sessione, perche) ?? { ok: true as const, scheda: null }; }
+  async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

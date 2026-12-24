@@ -10,7 +10,7 @@
   "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "ZONA", "class_name": "Zona" }, { "name": "CONTO", "class_name": "Conto" }] },
   "exports": { "Zona": { "type": "durable-object", "storage": "sqlite" }, "Conto": { "type": "durable-object", "storage": "sqlite" } },
-  "vars": { "GIOCATORI_PER_CANALE": "100", "CANALI": "10" },
+  "vars": { "CONSIGLIATI_PER_CANALE": "1000", "CANALI": "10" },
   "dev": { "port": 8791, "ip": "127.0.0.1" },
   "observability": { "enabled": false }
 }
