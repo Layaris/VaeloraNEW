@@ -18,7 +18,7 @@ def pezza(sag, mat, mappa, M, alt=1.6, bis=2., bordo=0, mb=None, orn=None, mo=No
     F.h = np.sqrt(np.clip(1 - (1 - np.clip(F.ds / bis, 0, 1)) ** 2, 0, 1)) * alt; F.strato(1, mat)
     if opera: opera(F)
     if orn is not None: o = F.cordone(orn, wo, wo * .6); F.strato(gr(.3, .7, o), mo or ORO)
-    if bordo: b = gr(bordo, bordo * .85, F.ds); F.h = F.h * (1 - b) + b * (alt + np.clip(np.sin(np.clip(F.ds / bordo, 0, 1) * math.pi), 0, 1) ** .6 * 1.5); F.strato(b, mb or ORO)
+    if bordo: bordo = bordo * .8 * (1 + F.rumore(20, ott=2) * .22); b = gr(1, .85, F.ds / bordo); F.h = F.h * (1 - b) + b * (alt + np.clip(np.sin(np.clip(F.ds / bordo, 0, 1) * math.pi), 0, 1) ** .6 * 1.5); F.strato(b, mb or ORO)
     if cuci:   # punti di cucitura lungo il bordo
         k = gr(.45, .3, np.abs(F.ds - cuci)) * (np.sin((F.X + F.Y * 1.01) * 1.9) > -.1); F.h += k * .5; F.strato(k * .8, tinta('#d8b87c', .7))
     if borchie: F.borchie(borchie[0], borchie[1], mat=mbo or OTTONE)

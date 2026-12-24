@@ -5,7 +5,7 @@ BRUNITO = metallo('#c9b9a4', '#4a443e', '#1a1614', .36, 1.2, 1.)
 FILO = metallo('#f4eee2', '#9a958d', '#4a4540', .27, 1.8, 1., ang=80)
 OTTONE = metallo('#ffe3a0', '#b47e34', '#4a2a0c', .32, .7, 1.1, met=.8)
 OTTONE_VECCHIO = metallo('#f0cf90', '#946a34', '#34200c', .36, .9, 1., met=.82)
-ORO = metallo('#ffe9a8', '#dfa23a', '#6a3c10', .3, .6, 1.1, met=.62, patina='#4a2c12', quanta=-.02)
+ORO = metallo('#ffe3a2', '#b27c2e', '#3e210b', .31, .8, .72, met=.68, patina='#3a1f0e', quanta=.05)   # oro antico: bruno nel fondo, chiaro solo sugli spigoli
 RAME = metallo('#ffcfa4', '#a45c34', '#35160a', .34, .8, 1.)
 BRONZO = metallo('#f2cf8c', '#86602e', '#2c1c0c', .40, .8, 1., patina='#3c6e5e', quanta=-.16, met=.8)
 ACCIAIO = metallo('#ffffff', '#a4a5a8', '#4a4a50', .25, 1.2, 1.)
