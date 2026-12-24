@@ -126,7 +126,7 @@ export class Regista {
     let meglio: Attore | null = null, d0 = 1e9; for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto') continue; const d = Math.hypot(a.x - x, a.z - z); if (d > raggio) continue; let k = Math.atan2(a.x - x, a.z - z) - dir; k = Math.abs(Math.atan2(Math.sin(k), Math.cos(k))); if (k > arco && d > 1.6) continue; const v = d + k * 1.5; if (v < d0) { d0 = v; meglio = a; } } return meglio;
   }
   aggiorna(dt: number, t: number, camera: THREE.Vector3) {
-    this.t = t; if (this.attese.length) { const ora = this.attese.filter((q) => q.t <= t); if (ora.length) { this.attese = this.attese.filter((q) => q.t > t); for (const q of ora) q.fa(); } } const vista = t - (this.scarto ?? 0) - RITARDO; this.vicini.length = 0; for (const a of this.attori.values()) if (a.corpo && a.azione !== 'morto' && !a.via && a.scheda.tipo === 'mostro' && Math.hypot(a.x - camera.x, a.z - camera.z) < 22) this.vicini.push(a); this.scosta(dt);
+    this.t = t; if (this.attese.length) { const ora = this.attese.filter((q) => q.t <= t); if (ora.length) { this.attese = this.attese.filter((q) => q.t > t); for (const q of ora) q.fa(); } } const vista = t - (this.scarto ?? 0) - RITARDO; this.vicini.length = 0; for (const a of this.attori.values()) if (a.corpo && a.azione !== 'morto' && !a.via && (a.scheda.tipo === 'mostro' || (a.scheda.tipo === 'giocatore' && this.nemico(a))) && Math.hypot(a.x - camera.x, a.z - camera.z) < 22) this.vicini.push(a); this.scosta(dt);
     for (const [id, a] of this.attori) {
       if (a.via && t > a.via) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } this.attori.delete(id); continue; }
       const f = a.foto; let v = 0;
