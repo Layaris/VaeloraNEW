@@ -189,10 +189,10 @@ def mercante_armi(c, pz):
     zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, basetta(T, L, np.interp(np.abs(L[:, 0]), [0, .018, .030, .046, .062, .08], [T.bocca + .0215, T.bocca + .0205, T.bocca + .004, T.bocca + .006, T.bocca + .034, T.ez])) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .020, T.mento + .030]), T.or_[1] - .014 - L[:, 1]]); barba(T, pz, 'barba_nera', zb, alto=.005); barba_ciuffi(T, C, zb, .026, .014); baffi(T, C, 7, .028, .020, .55)
     for k in range(17): x = (k - 8) * .0036; q, n = pelle_vicino(T, x, T.mento + .010 + abs(x) * .4 + .005 * (k % 3) / 2); C.metti(q, n, V(x * 7, -.40, -1), .062 - abs(x) * .8 - .010 * (k % 2), .0095, V(-x * 20, .30, -.3), k % 6, .35, .4, 6, su=.001 + .001 * (k % 3))
     C.chiudi(pz); return T
-def passante_a(c, pz): T = c.capo = Testa(c); l = linea(T); c.linea_capelli = l; cuffia(T, pz, l, (0, .7, .7)); crocchia(T, pz, (0, .95, .35), .020, .030, asse=(0, .9, -.2)); cappello(T, pz); return T
+def passante_a(c, pz): T = c.capo = Testa(c); l = linea(T); c.linea_capelli = l; cuffia(T, pz, l, (0, .7, .7)); cappello(T, pz); return T
 def passante_b(c, pz):
     T = c.capo = Testa(c); R = (0, .95, .25); l = linea(T, False, -.008); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.0035, .009)); crocchia(T, pz, (0, .97, .15), .034, .042, asse=(0, .95, .10), schiaccia=.9, fascia='fascetta'); spillone(T, pz, (0, .97, .15), (0, .95, .10), 'bronzo', .060); C = Ciocche(T, 13)
     for s in (-1, 1):
-        for k, (f, L, w) in enumerate(((1.10, .11, .007), (1.20, .13, .007))): z = l(f) + .022; d = V(math.sin(f) * s, -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); C.metti(b, d, d * .4 + V(0, -.12, -1), L, w, d * -.35, k, .15, .8, 8, su=.004)
+        for k, (f, L, w) in enumerate(((1.08, .050, .0045), (1.18, .066, .0045))): z = l(f) + .022; d = V(math.sin(f) * s, -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); C.metti(b, d, d * .2 + V(0, .5, -1), L, w, V(0, .9, 0) - d * .3, k, .15, .4, 8, su=.003)
     C.chiudi(pz); return T
 TESTE = dict(guardia=guardia, mercante_armi=mercante_armi, passante_a=passante_a, passante_b=passante_b, fabbro=fabbro, mercante_generale=mercante_generale, custode=custode, maestro_armi=maestro_armi, mercante_stoffe=mercante_stoffe)

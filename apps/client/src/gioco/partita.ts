@@ -45,7 +45,7 @@ export class Partita {
   /** Tab: il prossimo nemico, dal più vicino */
   /** in combattimento: chi stiamo affrontando, se è vicino */
   get affronto() { const b = this.t < this.combattimentoFino && this.regista.bersaglio !== null ? this.regista.attori.get(this.regista.bersaglio) : undefined; return b && b.azione !== 'morto' && Math.hypot(b.x - this.dove.x, b.z - this.dove.z) < 8 ? b : null; }
-  prossimo() { const v = [...this.regista.attori.values()].filter((a) => (a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra') && a.azione !== 'morto').map((a) => ({ id: a.scheda.id, d: Math.hypot(a.x - this.dove.x, a.z - this.dove.z) })).filter((a) => a.d < 30).sort((a, b) => a.d - b.d); if (v.length) this.scegli(v[(v.findIndex((a) => a.id === this.regista.bersaglio) + 1) % v.length].id); }
+  prossimo() { const v = [...this.regista.attori.values()].filter((a) => this.regista.nemico(a) && a.azione !== 'morto').map((a) => ({ id: a.scheda.id, d: Math.hypot(a.x - this.dove.x, a.z - this.dove.z) })).filter((a) => a.d < 30).sort((a, b) => a.d - b.d); if (v.length) this.scegli(v[(v.findIndex((a) => a.id === this.regista.bersaglio) + 1) % v.length].id); }
   attacca(dir: number, b: Bersaglio | null) { this.invia({ t: 'attacca', n: ++this.n, dir, ...(b && { bersaglio: b.id }) }); }
   abilita(id: string, dir: number, b: Bersaglio | null, carico?: boolean) { const a = b && this.regista.attori.get(b.id); this.invia({ t: 'abilita', n: ++this.n, id, dir, ...(b && a && { bersaglio: b.id, punto: { x: a.x, z: a.z } }), ...(carico && { carico }) } as Comando); }
   schiva(dir: number) { this.invia({ t: 'schiva', n: ++this.n, dir }); }

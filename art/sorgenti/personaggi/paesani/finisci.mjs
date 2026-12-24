@@ -8,7 +8,7 @@ const [lav, cosa = 'tutto', suff = ''] = process.argv.slice(2); const R = fileUR
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
 /** Triangoli voluti per livello e gruppo: v volti e mani, vm capelli, a abiti, am stoffe a due facce. */
-const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 850, vm: 400, a: 950, am: 700 }, { v: 300, vm: 170, a: 520, am: 380 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
+const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 950, vm: 400, a: 1000, am: 700 }, { v: 400, vm: 180, a: 600, am: 390 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
 /** Toglie triangoli guardando anche le normali: la luce sulla pelle resta liscia. */
 function riduci(q, I, indici, err, fermi, mano, luce = 0.6) {
   const lock = new Uint8Array(q.n); for (const i of new Set(I)) { const x = q.pos[i * 3], y = q.pos[i * 3 + 1], z = q.pos[i * 3 + 2]; if (fermi.some((f) => Math.hypot(x - f[0], y - f[1], z - f[2]) < f[3])) lock[i] = 1; if (mano && q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i && Math.hypot(x - mano.p[0], y - mano.p[1], z - mano.p[2]) > 0.17) lock[i] = 1; }

@@ -51,6 +51,11 @@ def busto(c, pz):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
         b = griglia('borchia_' + lato, cc + (ux * np.cos(aa)[..., None] + uz * np.sin(aa)[..., None]) * rr[..., None] * .026 + nn * hh[..., None], 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=2.0)
         orienta(b, np.tile(nn, (len(b.v), 1)))
+        # ventaglio a cinque raggi sopra la borchia, come le spille della tavola
+        t_ = np.linspace(-1.12, 1.12, 11); k_ = np.arange(11) % 2; R_ = np.stack([.020 + 0 * t_, np.where(k_, .058 - .010 * np.abs(t_), .034)], 0); hf = np.stack([np.where(k_, .014, .007), np.where(k_, .012, .006)], 0); xy = np.stack([np.sin(t_) * R_, np.cos(t_) * R_], -1)
+        fv = griglia('raggi_' + lato, cc + ux * xy[..., :1] + uz * xy[..., 1:] + nn * hf[..., None], 'raggi', uv=xy + .06, dens=2.0, angolo=30); orienta(fv, np.tile(nn, (len(fv.v), 1)))
+        if s < 0: fv.gemello = [p for p in pz if p.nome == 'raggi_l'][0]
+        pz.append(W(fv))
         if s < 0: b.gemello = [p for p in pz if p.nome == 'borchia_l'][0]
         pz.append(W(b))
 
@@ -76,7 +81,7 @@ def cinture(c, pz):
     pz.append(W((nastro('fascia_rossa', anello(c.t_cor, 1.216, 52), .024, c.t_cor, 'rosso', alto=.004, nu=4, chiuso=True, bombato=.007, dens=1.0))))
     k = W((nastro('cintura', anello(c.t_cor, 1.187, 56), .050, c.t_cor, 'cintura', alto=.012, dentro=.0, nu=5, chiuso=True, dens=1.2))); pz.append(k); c.t_cin = bvh_pezzi(k)
     # fibbia a testa di belva
-    D = scultura.belva(); n = 58; w, h, zc = .176, .192, 1.183; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.sfoca(disegni.campiona(D['h'], n, n), 1.0); M = disegni.campiona(D['m'], n, n); Y = cy - .002 + X ** 2 * 1.8 - H * .050
+    D = scultura.belva(); n = 58; w, h, zc = .186, .200, 1.186; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.sfoca(disegni.campiona(D['h'], n, n), 1.0); M = disegni.campiona(D['m'], n, n); Y = cy - .009 + X ** 2 * 1.8 - H * .052
     p = griglia('fibbia', np.stack([X, Y, Z], -1), 'fibbia', uv=np.stack([U * w, V_ * h], -1), dens=2.6, angolo=80, inverti=True); p.att['tav'] = np.stack([U.ravel(), V_.ravel()], 1); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, .03, 0)); p.pesi = {'pelvis': np.full(len(p.v), .5), 'spine_01': np.full(len(p.v), .5)}; pz.append(p)
     # grembiule di cuoio a punta sotto la fibbia
     u, v = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(0, 1, 6)); zz = 1.150 - v * (.078 * (1 - np.abs(u)) + .030); xx = u * .100; yy = cy + .004 + xx ** 2 * 2.4 - v * .040

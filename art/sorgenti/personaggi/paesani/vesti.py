@@ -271,6 +271,7 @@ def cinta(c, t, nome, mat, z, largo, alto=.007, nu=5, n=48, bombato=.004, piu=No
         rr = np.array([raggio(t, (*C0, q), (math.sin(a), -math.cos(a), 0), ultimo=True) or .13 for q, a in zip(np.broadcast_to(zz, th.shape), th)]); rr = .55 * np.maximum(rr, r) + .45 * r; rr[-1] = rr[0]
         for _ in range(3): q = rr[:-1]; q = (np.roll(q, 1) + 2 * q + np.roll(q, -1)) / 4; rr = np.r_[q, q[0]]
         G[j] = np.stack([C0[0] + np.sin(th) * (rr + h + gr), C0[1] - np.cos(th) * (rr + h + gr), np.broadcast_to(zz, th.shape)], -1)
+    q = np.roll(G[:, :-1], n // 2, 1); G = np.concatenate([q, q[:, :1]], 1)      # la giunta del disegno sta dietro, non sulla pancia
     return griglia(nome, G, mat, inverti=True, **k)
 def linea_v(c, z_inc, larga, k, sotto=()):
     """Bordo dell'apertura: dalla nuca, lungo la base del collo, giù fino all'incrocio e oltre."""
@@ -352,7 +353,7 @@ def stivale(c, k, nomi, mat, alto_z=.36, largo=.004, punta=.020, suola=.022, gam
     for q in (cx, hw): q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
     f = interp(st, [-.02, 0, .04, .10, .8, .88, .94, .98, 1], [.30, .62, .86, .97, .97, .86, .66, .42, .12]); hw = hw * f; Y = y0 - .008 + (lung + .010 + punta) * np.clip((st + .02) / 1.02, 0, 1); an = c.ossa['foot_' + k][1][2]; Hz = np.minimum(Hq + .012, an + .055); Hz = interp(st, [-.02, 0, .04, .1, .2, .32, .45, .58, .70, .80, .88, .94, .98, 1], [an * .5, an + .01, an + .035, an + .05, an + .05, an + .042, an + .004, .080, .062, .053, .047, .041, .034, .026]) + suola * .4
     a = np.linspace(0, np.pi, 13); e = .66; X = -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** e; H = np.abs(np.sin(a)) ** .75; al = su_punta * liscio(.7, 1, st) ** 2
-    G = O + x * (cx[:, None] + hw[:, None] * X)[..., None] + y * Y[:, None, None] + z_ * (suola + al[:, None] + np.maximum(Hz - suola, .004)[:, None] * H)[..., None]
+    G = O + x * (cx[:, None] + hw[:, None] * X)[..., None] + y * Y[:, None, None] + z_ * (suola - .006 + al[:, None] + np.maximum(Hz - suola, .004)[:, None] * H)[..., None]
     G = np.concatenate([np.repeat(G[:1].mean(1, keepdims=True), 13, 1) - y * .001, G, np.repeat(G[-1:].mean(1, keepdims=True), 13, 1) + y * .003], 0)      # punta e tallone chiusi
     def peso(p): u = (p.v - O) @ y; b = liscio(y0 + lung * .60, y0 + lung * .74, u); g = liscio(an + .01, an + .06, p.v[:, 2]); return mescola(p, {'ball_' + k: b * (1 - g), 'foot_' + k: (1 - b) * (1 - g), 'calf_' + k: g})
     fuori_n = lambda p, o: orienta(p, p.v - o); L = [peso(fuori_n(griglia(nomi + '_tomaia_' + k, G, mat, dens=dens, angolo=75), O + y * .05 + z_ * .02))]
@@ -368,7 +369,7 @@ def stivale(c, k, nomi, mat, alto_z=.36, largo=.004, punta=.020, suola=.022, gam
 def occhi(c, pz):
     for k in 'lr':
         v, f = c.parti[f'helper-{k}-eye']; cc = (v.max(0) + v.min(0)) / 2; r = (v.max(0) - v.min(0)).max() / 2; setattr(c, 'occhio_' + k, (cc, r)); D = c.D0['head']; T, A = np.meshgrid(np.linspace(0, 1.2, 7), np.linspace(0, 2 * np.pi, 15), indexing='ij')
-        n = np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1); ga = c.sch['volto'].get('sguardo', .10); n = n @ np.array([[1, 0, 0], [0, math.cos(ga), -math.sin(ga)], [0, math.sin(ga), math.cos(ga)]]).T; G = cc + (n * r) @ D.T; u = .012 + np.stack([T / 1.2 * .012 * np.cos(A), -T / 1.2 * .012 * np.sin(A)], -1); p = fissa(griglia('occhio_' + k, G, 'occhio', uv=u, dens=3.0, angolo=180), 'head'); orienta(p, p.v - cc); p.extra['N'] = norm(p.v - cc)
+        n = np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1); ga = c.sch['volto'].get('sguardo', .10); n = n @ np.array([[1, 0, 0], [0, math.cos(ga), -math.sin(ga)], [0, math.sin(ga), math.cos(ga)]]).T; G = cc + (n * r) @ D.T; u = .012 + np.stack([T / 1.2 * .012 * np.cos(A), -T / 1.2 * .012 * np.sin(A)], -1); p = fissa(griglia('occhio_' + k, G, 'occhio', uv=u, dens=3.0, angolo=180), 'occhio_' + k); orienta(p, p.v - cc); p.extra['N'] = norm(p.v - cc)
         if k == 'r': p.gemello = [q for q in pz if q.nome == 'occhio_l'][0]
         pz.append(p); v, f = c.parti[f'helper-{k}-eyelashes-2']; dd = np.linalg.norm(v - cc, axis=1); r0 = dd.min(); v = cc + (v - cc) * ((r0 + (dd - r0) * (.70 if c.sch['sesso'] == 'f' else .42)) / dd)[:, None]; L = v @ D; P = fissa(Pezzo('ciglia_' + k, v, f, np.stack([(L[:, 0] - L[:, 0].min()), L[:, 2].max() - L[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
         if k == 'r': P.gemello = [q for q in pz if q.nome == 'ciglia_l'][0]

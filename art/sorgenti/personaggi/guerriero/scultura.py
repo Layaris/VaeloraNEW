@@ -51,45 +51,50 @@ def ombra(h, p, luce=(-.45, -.65, .62), col=(.62, .5, .33)):
 
 @functools.lru_cache(None)
 def belva(n=640):
-    """Testa di belva della fibbia: criniera a fiamme, corna corte, occhi incassati, muso arricciato, fauci aperte con le zanne."""
-    c = Creta(n, 1.0, 1.06)
-    # criniera: poche foglie larghe per lato, le lontane sotto; ognuna ha la sua costa incisa
-    for a, L, r, h in ((-46, .86, .150, .24), (-22, .99, .150, .26), (4, 1.0, .155, .26), (30, .98, .145, .26), (56, .94, .120, .24)):
-        t = math.radians(a); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); c.corda([d * .40, d * (L * .70) + q * .06, d * L - q * .05 + [0, -.05]], r, .010, h, .07, rm=r * .95, spig=.45); c.solco([d * .55, d * (L * .74) + q * .05, d * (L * .94) - q * .02 + [0, -.03]], .020, .006, .05)
-    for a, L, r, h in ((-34, .74, .125, .34), (-8, .78, .130, .35), (18, .80, .130, .35), (44, .78, .115, .33)):
-        t = math.radians(a); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); c.corda([d * .38, d * (L * .72) - q * .05, d * L + q * .05], r, .010, h, .09, rm=r * .95, spig=.45); c.solco([d * .52, d * (L * .74) - q * .045, d * (L * .92) + q * .02], .018, .005, .05)
-    # criniera a punte: due lame grandi come orecchie, due piccole accanto, una cresta in mezzo. Niente corna
-    for p, r_, h_ in (([(.34, -.46), (.56, -.66), (.80, -1.0)], .150, .34), ([(.20, -.52), (.30, -.74), (.38, -.95)], .105, .30), ([(.50, -.30), (.74, -.44), (.99, -.62)], .125, .30)): c.corda(p, r_, .008, h_, .12, rm=r_ * .85, spig=.5); q_ = np.array(p) + [.012, .02]; c.solco([q_[0], q_[1], q_[2] * .95], .022, .006, .06)
-    c.corda([(0, -.42), (0, -.74), (0, -1.04)], .125, .008, .40, .12, rm=.095, spig=.6)
-    # cranio, fronte, zigomi, muso
-    c.massa(0, -.18, .56, .56, .40, k=.06); c.massa(0, -.42, .34, .24, .47, k=.06); c.massa(.36, .06, .22, .20, .47, rot=.4, k=.05); c.massa(0, .08, .24, .26, .62, k=.06); c.massa(.15, .17, .16, .13, .66, rot=.25, k=.04)
-    # fronte rugosa: pieghe che scendono verso il naso
-    for x0, y0, x1, y1, x2, y2, r in ((.05, -.60, .07, -.38, .045, -.16, .035), (.15, -.58, .18, -.40, .10, -.20, .040), (.27, -.53, .30, -.40, .20, -.27, .036)): c.corda([(x0, y0), (x1, y1), (x2, y2)], r * .5, r * .5, .035, .05, base=.47, rm=r, k=.02)
-    c.corda([(0, -.55), (0, -.30), (0, -.02)], .030, .055, .06, .10, base=.52, k=.03)
-    # arcate sopracciliari a fiamma: scendono al centro, si alzano fuori
-    c.corda([(.055, -.09), (.18, -.215), (.36, -.29), (.56, -.40)], .062, .012, .14, .06, base=.47, rm=.080, spig=.35, k=.02); c.corda([(.10, -.20), (.25, -.31), (.42, -.40), (.52, -.52)], .030, .008, .08, .05, base=.46, rm=.040, spig=.4)
-    # orbite e occhi
-    c.buca([(.115, -.075), (.21, -.165), (.355, -.205), (.375, -.13), (.27, -.055), (.16, -.030)], .33, .018, True); c.massa(.262, -.112, .072, .055, .17, base=.31, k=.01); c.solco([(.258, -.112), (.260, -.111)], .022, .022, .10); c.corda([(.105, -.095), (.20, -.158), (.37, -.205)], .026, .014, .12, .08, base=.45, rm=.030, spig=.3, k=.01)
-    c.corda([(.12, -.050), (.23, -.035), (.36, -.105)], .016, .010, .09, .06, base=.44, rm=.024); c.corda([(.16, .02), (.27, .02), (.40, -.05)], .012, .008, .06, .04, base=.46, rm=.022)
-    # canna del naso con le grinze, narici
-    for y, l in ((-.055, .10), (.0, .125), (.055, .14)): c.corda([(.015, y + .012), (l * .6, y - .018), (l * 1.15, y + .035)], .012, .008, .05, .02, base=.62, rm=.022)
-    c.massa(0, .155, .115, .062, .82, k=.03); c.massa(.085, .165, .062, .050, .80, rot=.5, k=.02); c.buca([(.045, .165), (.085, .145), (.118, .175), (.080, .200)], .56, .010, True); c.solco([(0, .19), (0, .29)], .012, .014, .10, spec=False)
-    # labbro superiore arricciato, baffi
-    c.corda([(.02, .27), (.14, .285), (.27, .245), (.40, .30), (.47, .42)], .040, .030, .13, .08, base=.58, rm=.052, k=.02); c.corda([(.20, .20), (.33, .175), (.46, .22), (.56, .16)], .030, .008, .08, .04, base=.50, rm=.038, spig=.3)
-    for i in range(3): c.solco([(.10 + i * .055, .20 + i * .006), (.12 + i * .055, .235)], .010, .006, .04)
-    # fauci: scavo profondo, lingua, denti
-    c.buca([(0, .315), (.16, .325), (.29, .305), (.385, .36), (.36, .52), (.24, .63), (.10, .665), (-.10, .665), (-.24, .63), (-.36, .52), (-.385, .36), (-.29, .305), (-.16, .325)], .06, .018); Xf, Yf = np.meshgrid(c.x, c.y); c.m = np.maximum(c.m, (Xf / .42) ** 2 + ((Yf - .48) / .24) ** 2 < 1)
-    c.massa(0, .56, .17, .11, .20, k=.02); c.solco([(0, .47), (0, .64)], .012, .010, .05, spec=False)
-    c.corda([(.165, .290), (.185, .44), (.150, .600)], .070, .006, .62, .36, spig=.30, k=.005); c.corda([(.265, .680), (.285, .575), (.315, .440)], .056, .006, .54, .30, spig=.30, k=.005)
-    c.corda([(0, .305), (.09, .315), (.17, .300)], .022, .014, .40, base=.02, k=.01); c.corda([(0, .650), (.10, .640), (.19, .610)], .022, .014, .34, base=.02, k=.01)      # gengive lisce: nessuna fila di denti
-    # labbro e mandibola di sotto, barba a ciuffi
-    c.corda([(.47, .42), (.42, .56), (.28, .685), (.12, .72), (0, .725)], .034, .055, .30, .46, base=.10, rm=.052, k=.02); c.corda([(.56, .34), (.53, .54), (.38, .72), (.20, .80)], .050, .030, .30, .28, rm=.060, spig=.3)
-    for x0, x1, L, r in ((0, 0, .32, .160), (.17, .19, .25, .110), (.34, .42, .17, .085)): y = .77 - x0 * .25; c.corda([(x0, y - .04), ((x0 + x1) / 2 + .01, y + L * .5), (x1, min(y + L, 1.04))], r, .006, .40, .10, rm=r * .85, spig=.45); c.solco([(x0, y), ((x0 + x1) / 2 + .005, y + L * .7)], .014, .006, .05)
-    # guance: ciocche che partono dallo zigomo
-    for x0, y0, x1, y1, x2, y2 in ((.42, .00, .60, -.02, .74, -.16), (.46, .12, .64, .13, .80, .02), (.48, .25, .66, .30, .80, .22), (.50, .40, .64, .50, .76, .46)): c.corda([(x0, y0), (x1, y1), (x2, y2)], .060, .008, .34, .16, spig=.45, rm=.055); c.solco([(x0 + .03, y0), (x1, y1 - .005), (x2 - .04, y2 + .03)], .012, .005, .045)
-    # muso largo da leone: le fattezze si allargano di un quinto al centro, la criniera resta dov'è
-    X = np.broadcast_to(c.x, c.h.shape); Y = np.broadcast_to(c.y[:, None], c.h.shape); a = np.abs(X); w = np.interp(Y, [-.30, .05, .38, .72, 1.0], [0, 1, .30, -.55, -.9]); g_ = X * (1 - .20 * w * np.clip((.86 - a) / .40, 0, 1)); q = np.clip((g_ + c.sx) * c.p - .5, 0, c.W - 1.001); k = q.astype(int); fr = q - k; R_ = np.arange(c.H)[:, None]; al = lambda M: M[R_, k] * (1 - fr) + M[R_, k + 1] * fr
-    c.h, c.m = al(c.h), al(c.m); h = sfoca(c.h, .0045 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
+    """Testa di belva della fibbia: due ciuffi alti come orecchie e una cresta, criniera a lingue sui fianchi, fronte corrugata, muso arricciato, fauci spalancate con quattro zanne e i denti piccoli."""
+    c = Creta(n, 1.0, 1.06); rs = np.random.RandomState(3)
+    def lingua(P, r, h, base=.06, tagli=2, sp=.55):
+        """Ciuffo di criniera: foglia a spigolo con i solchi dei peli che seguono la curva e un'ombra netta sul bordo."""
+        c.corda(P, r * .75, .006, h, h * .30, base=base, rm=r, spig=sp, k=.012); C = curva2(P, 30); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([-T[:, 1], T[:, 0]], 1); t = np.linspace(0, 1, 30)[:, None]
+        for i in range(tagli): o = (i + 1) / (tagli + 1) * 2 - 1; Q = C + N * o * r * .95 * (1 - t ** 1.6); c.solco(Q[3:26:4], .016, .004, .040)
+    # giro lontano, poi quello vicino, poi le orecchie e la cresta: ogni strato copre la radice dell'altro
+    for P, r, h in (([(.50, -.18), (.76, -.18), (.95, -.40)], .100, .20), ([(.50, .08), (.80, .14), (1.0, -.06)], .135, .22), ([(.46, .34), (.66, .46), (.86, .36)], .110, .20), ([(.38, .56), (.50, .70), (.68, .68)], .070, .16)): lingua(P, r, h)
+    for P, r, h in (([(.17, -.46), (.24, -.64), (.24, -.80)], .100, .22), ([(.50, -.30), (.70, -.44), (.88, -.72)], .100, .24), ([(.34, -.40), (.56, -.62), (.62, -1.02)], .160, .32)): lingua(P, r, h, .08, 3)
+    lingua([(0, -.36), (0, -.62), (0, -.90)], .115, .36, .10, 0, .8)
+    for P, r, h in (([(.46, -.10), (.64, -.12), (.80, -.27)], .085, .22), ([(.46, .11), (.66, .13), (.84, .05)], .085, .22), ([(.45, .33), (.60, .41), (.77, .40)], .075, .20)): lingua(P, r, h, .17)
+    # cranio largo, zigomi, muso che sporge
+    c.massa(0, -.20, .56, .50, .40, k=.05); c.massa(.33, .02, .22, .19, .46, rot=.35, k=.05); c.massa(0, .02, .22, .30, .64, k=.07, forma=2.4); c.massa(.155, .165, .19, .125, .66, rot=.22, k=.05)
+    # arcate: due masse a cuneo che scendono verso il naso, con sopra i solchi della fronte
+    c.corda([(.040, -.075), (.17, -.185), (.33, -.255), (.52, -.40)], .075, .014, .20, .07, base=.46, rm=.098, spig=.30, k=.03)
+    for P, p in (([(.025, -.16), (.04, -.32), (.03, -.48)], .085), ([(.085, -.22), (.12, -.38), (.10, -.55)], .080), ([(.17, -.29), (.23, -.42), (.22, -.58)], .070), ([(.28, -.34), (.35, -.44), (.36, -.56)], .055)): c.solco(P, .020, .006, p, rm=.026)
+    # orbite scavate, occhio a mandorla con pupilla, borsa sotto
+    c.buca([(.105, -.055), (.20, -.140), (.350, -.185), (.385, -.12), (.28, -.030), (.17, -.010)], .30, .014, True); c.massa(.255, -.092, .088, .050, .20, rot=-.38, base=.28, k=.008); c.solco([(.250, -.090), (.252, -.089)], .024, .024, .12)
+    c.corda([(.13, -.018), (.24, -.010), (.38, -.085)], .018, .008, .08, .05, base=.44, rm=.028, spig=.3, k=.012); c.solco([(.17, .045), (.28, .045), (.41, -.03)], .018, .006, .06); c.solco([(.20, .085), (.31, .095), (.44, .03)], .014, .005, .045)
+    # dorso del naso con le grinze del ringhio: solchi a V, poi il tartufo largo
+    for y, l, p in ((-.085, .09, .06), (-.035, .125, .075), (.018, .15, .075), (.070, .15, .06)): c.solco([(0, y + .020), (l * .55, y - .012), (l * 1.1, y - .050)], .016, .006, p)
+    c.massa(0, .150, .135, .070, .84, k=.03, forma=2.4); c.massa(.098, .165, .066, .055, .80, rot=.45, k=.02); c.buca([(.040, .168), (.080, .140), (.128, .165), (.100, .195), (.060, .195)], .52, .008, True); c.solco([(0, .10), (0, .22)], .014, .012, .09, spec=False)
+    # labbro di sopra: sale sulle zanne e scende netto all'angolo; baffi incisi
+    c.corda([(.0, .245), (.10, .232), (.22, .195), (.38, .215), (.480, .330), (.430, .47)], .036, .020, .14, .10, base=.58, rm=.050, spig=.35, k=.02)
+    for i in range(4): c.solco([(.10 + i * .062, .150 + .010 * i), (.135 + i * .070, .205 + .012 * i)], .012, .005, .05)
+    # fauci: scavo scuro, lingua, gengive, quattro zanne grandi e i denti piccoli
+    B = [(0, .290), (.12, .280), (.23, .255), (.370, .270), (.430, .355), (.365, .520), (.265, .670), (.10, .715), (-.10, .715), (-.265, .670), (-.365, .520), (-.430, .355), (-.370, .270), (-.23, .255), (-.12, .280)]
+    c.buca(B, .05, .014); Xf, Yf = np.meshgrid(c.x, c.y); c.m = np.maximum(c.m, (Xf / .42) ** 2 + ((Yf - .49) / .25) ** 2 < 1)
+    c.massa(0, .60, .15, .10, .22, k=.02); c.solco([(0, .52), (0, .68)], .012, .010, .06, spec=False)
+    for x, y0, y1, r in ((.030, .268, .345, .026), (.082, .264, .345, .026), (.128, .256, .335, .024), (.285, .262, .350, .026)): c.corda([(x, y0), (x, y1)], r, .006, .50, .34, base=.06, rm=r * .8, spig=.3, k=.004)
+    c.corda([(.205, .235), (.222, .380), (.190, .535)], .056, .005, .66, .40, rm=.046, spig=.30, k=.004); c.corda([(.350, .280), (.362, .385), (.340, .470)], .036, .005, .56, .36, rm=.030, spig=.30, k=.004)
+    for x, y0, y1, r in ((.028, .735, .655, .024), (.078, .730, .650, .024), (.125, .720, .640, .022)): c.corda([(x, y0), (x, y1)], r, .006, .44, .30, base=.06, rm=r * .8, spig=.3, k=.004)
+    c.corda([(.190, .735), (.215, .610), (.245, .465)], .050, .005, .56, .34, rm=.040, spig=.30, k=.004)
+    # mandibola: labbro spesso, osso che gira fino alla guancia, barba a tre ciuffi
+    c.corda([(.455, .43), (.415, .57), (.300, .735), (.13, .785), (0, .775)], .022, .060, .32, .54, base=.12, rm=.050, spig=.45, k=.02); c.corda([(.53, .33), (.505, .53), (.375, .75), (.20, .86)], .050, .022, .26, .34, base=.12, rm=.052, spig=.55, k=.015); c.solco([(.40, .70), (.24, .800), (.08, .835)], .012, .010, .06)
+    lingua([(.24, .80), (.30, .90), (.31, 1.0)], .070, .30, .10, 1); lingua([(.12, .83), (.15, .94), (.13, 1.04)], .075, .34, .12, 1); c.corda([(0, .82), (0, .93), (0, 1.05)], .085, .006, .44, .14, base=.10, rm=.080, spig=.6)
+    c.solco([(.035, .86), (.030, .99)], .010, .004, .05)
+    # pelo inciso sulle guance e sulle tempie
+    for x0, y0, a, L in ((.44, -.24, -.65, .14), (.47, -.02, -.30, .14), (.46, .20, .05, .14), (.41, -.17, -.45, .12), (.42, .10, -.12, .12)): c.solco([(x0, y0), (x0 + L * .5 * math.cos(a), y0 + L * .5 * math.sin(a) + .012), (x0 + L * math.cos(a), y0 + L * math.sin(a))], .013, .004, .05)
+    # proporzioni della tavola: viso largo e criniera corta, mandibola che si stringe, angoli della bocca tirati su dal ringhio
+    X, Y = np.meshgrid(c.x, c.y); s = np.interp(Y, [.02, .28, .55, .85], [1.20, 1.04, .90, .80]); s = sfoca(s, .04 * c.p); a = np.abs(X); lim = .60 * s; x = np.where(a < lim, a / s, .60 + (a - lim) * .40 / np.maximum(1 - lim, .05)); x = np.sign(X) * np.minimum(x, 1.6)
+    Y0 = sfoca(np.interp(Y, [-1.06, -.50, -.17, .22, .36, .66, 1.06], [-1.06, -.45, -.09, .15, .275, .70, 1.05]), .04 * c.p); y = Y0 + .10 * np.clip((np.abs(x) - .14) / .26, 0, 1) ** 1.5 * np.exp(-((Y - .34) / .15) ** 2); gx, gy = (x + 1.0) * c.p - .5, (y + 1.06) * c.p - .5
+    def leggi(k): i, j = np.clip(gx, 0, c.W - 2.01), np.clip(gy, 0, c.H - 2.01); a, b = i.astype(int), j.astype(int); u, v = i - a, j - b; return (k[b, a] * (1 - u) * (1 - v) + k[b, a + 1] * u * (1 - v) + k[b + 1, a] * (1 - u) * v + k[b + 1, a + 1] * u * v) * ((np.abs(x) < .995))
+    c.h, c.m = leggi(c.h), leggi(c.m); h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
 @functools.lru_cache(None)
 def muso(n=900):
     """Piastra del bracciale: ventaglio in cima, muso allungato di belva, zanne che abbracciano la costola, polsino a punta."""

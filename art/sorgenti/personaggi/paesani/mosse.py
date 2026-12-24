@@ -50,7 +50,7 @@ def res(t, durata, n): return .5 - .5 * math.cos(2 * math.pi * n * t / durata)
 
 # ------------------------------------------------------------------ fermi
 def custode(a):
-    T = 7.5; guarda = [(0, (0, 0, 0)), (1.2, (0, 0, 0)), (2.3, (-3, 2, 20)), (3.8, (-3, 2, 18)), (5.0, (1, -1, -12)), (6.2, (1, -1, -10)), (7.4, (0, 0, 0))]
+    T = 8.8; guarda = [(0, (0, 0, 0)), (1.2, (0, 0, 0)), (2.3, (-3, 2, 20)), (3.8, (-3, 2, 18)), (5.0, (1, -1, -12)), (6.2, (1, -1, -10)), (7.4, (0, 0, 0))]
     def f(t): e = scarto(a.c, t, durata=T); return a.risolvi(a.con(e, .8, chiavi(t, guarda), chiavi(t, guarda) * .10, res=res(t, T, 2)))
     def s(t): k = chiavi(t, [(0, 0), (.75, 1), (1.35, 1), (2.4, 0)]); return a.risolvi(a.con(scarto(a.c, t, durata=T), .8 * (1 - k), (24 * k, 0, 0), (26 * k, 0, 0), bacr=(7 * k, 0, 0), res=0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=dict(durata=2.4, ciclo=False, f=s))
@@ -69,14 +69,14 @@ def maestro_armi(a):
     def s(t): k = chiavi(t, [(0, 0), (.55, 1), (1.5, 1), (2.3, 0)]); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (17 * k, 0, 0), (7 * k, 0, 0), ml=m * (1 - k) + np.array((.02, -.27, 1.36)) * k + math.sin(math.pi * k) * np.array((.08, -.16, 0)), dl=mix_(norm(np.array((.1, -.3, -1.))), (-1, -.1, .25), k), nl=mix_((-1, 0, 0), (0, 1, .1), k), cl=np.array(a.b['cl']) * (1 - k) + .97 * k, res=0), (1, 0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=dict(durata=2.3, ciclo=False, f=s))
 def mercante_stoffe(a):
-    T = 7.5; b = a.b; M = np.array(b['md'], float); W = lambda *w: M + np.array(w)
+    T = 8.0; b = a.b; M = np.array(b['md'], float); W = lambda *w: M + np.array(w)
     # la destra liscia la stoffa sull'avambraccio sinistro, la solleva, la guarda, poi alza gli occhi
     mano = [(0, W(0, 0, 0)), (.9, W(.13, .02, -.035)), (1.5, W(.02, -.02, .03)), (2.3, W(.14, .01, -.03)), (2.9, W(.01, -.03, .04)), (4.2, W(-.03, -.03, .05)), (5.4, W(0, -.01, .01)), (6.4, W(.10, .02, -.03)), (7.1, W(.01, -.01, .02))]; guarda = [(0, (0, 0, 0)), (1.5, (3, 2, 5)), (2.9, (0, 0, 0)), (3.5, (-13, 3, 16)), (5.0, (-13, 4, 20)), (5.8, (0, 0, 2))]
     def f(t): e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); return a.risolvi(a.con(e, .9, g, g * .10, md=chiavi(t, mano, T), res=res(t, T, 2)))
     def s(t): k = chiavi(t, [(0, 0), (.7, 1), (1.4, 1), (2.5, 0)]); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (15 * k, 6 * k, 0), (17 * k, 0, 0), md=M + k * np.array((.05, .06, .16)), dd=mix_(b['dd'], (.55, -.1, .85), k), nd=mix_(b['nd'], (.3, .95, 0), k), res=0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
 def passante(a):
-    T = 7.5; guarda = [(0, (0, 0, 0)), (1.4, (2, 2, 6)), (2.8, (-3, -2, -14)), (4.4, (-2, -2, -12)), (5.6, (3, 3, 8)), (6.8, (0, 0, 2))]; b = a.b; M = np.array(b['md'], float)
+    T = 6.9; guarda = [(0, (0, 0, 0)), (1.4, (2, 2, 6)), (2.8, (-3, -2, -14)), (4.4, (-2, -2, -12)), (5.6, (3, 3, 8)), (6.8, (0, 0, 2))]; b = a.b; M = np.array(b['md'], float)
     def f(t): e = scarto(a.c, t, 'Idle_Talking_Loop', durata=T); g = chiavi(t, guarda, T); h = chiavi(t, [(0, 0), (1.0, 0), (1.9, 1), (2.7, .7), (3.4, 1), (4.6, 0)], T); return a.risolvi(a.con(e, .7, g, g * .12, md=M + h * np.array((.03, -.17, .20)), dd=mix_(b['dd'], (.2, -1, .25), h), nd=mix_(b['nd'], (.3, .2, 1), h), res=res(t, T, 2)))
     def s(t): k = chiavi(t, [(0, 0), (.7, 1), (1.4, 1), (2.5, 0)]); return a.risolvi(a.con(scarto(a.c, 0, 'Idle_Talking_Loop', durata=T), 0, (15 * k, 4 * k, 0), (16 * k, 0, 0), res=0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
@@ -99,5 +99,24 @@ def fabbro(a):
         k = float(chiavi(t, [(0, 0), (.6, 1), (1.5, 1), (2.3, 0)])); u = float(chiavi(0, KU, T)); w0 = float(chiavi(T, KR)); m, dd = arco(u) * (1 - w0) + ri * w0, mix_(mix_(dsu, dgiu, u), dri, w0); k0 = u * (1 - w0) + .60 * w0; kk = k0 * (1 - k) + .5 * k
         p = posa(0, m * (1 - k) + (ri + V(-.04, .02, .02)) * k, mix_(dd, dri, k), mix_(nsu, ngiu, kk), kk, testa=(3 * (1 - k0) * (1 - k) - 15 * k + 12 * math.sin(math.pi * np.clip((t - .7) / .7, 0, 1)), 0, 5 * (1 - k0) * (1 - k) + 6 * k)); p = a.porta(p, 'l', tip, tL, (0, 0), 4); return a.risolvi(p, (0, 0))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, eventi=[[tc, 'martello'] for tc in col], gonna=lambda t: {k: ((5 if k == 'gonna_f' else -3 if k == 'gonna_d' else 0) * -float(chiavi(t - .06 if t > .06 else t, KU, T)) * .8, 0, 0) for k in ('gonna_f', 'gonna_d')}), saluto=dict(durata=2.3, ciclo=False, f=s))
-CHI = dict(guardia='maestro_armi', mercante_armi='mercante_generale', passante_a='mercante_generale', passante_b='passante')
+def guardia(a):
+    """Di guardia: scruta lontano, da una parte e dall'altra, ognuna con il suo tempo; ogni tanto si raddrizza e rinsalda la presa."""
+    T = 9.6; b = a.b; guarda = [(0, (0, 0, 0)), (1.0, (0, 0, 0)), (2.0, (-3, 0, 30)), (4.1, (-4, 0, 34)), (5.0, (0, 0, 0)), (5.8, (5, 0, -4)), (6.4, (0, 0, -22)), (8.2, (-1, 0, -25)), (9.2, (0, 0, 0))]; dritto = [(0, 0), (4.9, 0), (5.6, 1), (6.5, 1), (7.6, 0)]
+    def f(t): e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, dritto, T)); return a.risolvi(a.con(e, .8, g, g * .22 + np.array((-3 * k, 0, 0)), bac=np.array(b['bac']) + e['bac'] * .8 + V(.012 * k, 0, .006 * k), res=res(t, T, 2)), (1, 0))
+    return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=maestro_armi(a)['saluto'])
+def viandante(a):
+    """Si riposa sul bastone: guarda la strada, si china un poco sul peso, si sistema lo spallaccio della gerla con uno strappo."""
+    T = 8.4; b = a.b; M = np.array(b['ml'], float); guarda = [(0, (0, 0, 0)), (1.4, (-6, 0, 20)), (3.2, (-8, 0, 24)), (4.2, (3, 0, 2)), (5.2, (6, 3, -8)), (6.4, (0, -2, -16)), (7.6, (0, 0, 0))]; strappo = [(0, 0), (3.9, 0), (4.5, -.5), (4.85, 1), (5.2, .55), (5.7, 1), (6.4, 0)]
+    def f(t): e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, strappo, T)); return a.risolvi(a.con(e, .8, g, g * .12 + np.array((2.5 * k, 0, 0)), bac=np.array(b['bac']) + e['bac'] * .8 + V(0, 0, -.010 * k), ml=M + k * V(-.004, -.012, .030), sl=.10 * max(k, 0), res=res(t, T, 2)), (1, 0))
+    def s(t): k = chiavi(t, [(0, 0), (.7, 1), (1.4, 1), (2.5, 0)]); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (17 * k, 0, 0), (11 * k, 0, 0), res=0), (1, 0))
+    return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
+def armaiolo(a):
+    """Vecchio mestiere, poche parole: si liscia la barba pensando, poi rimette la mano alla cintura."""
+    T = 9.0; b = a.b; M, Dd, N = map(lambda q: np.array(q, float), (b['md'], b['dd'], b['nd'])); C = a.c.capo; punta = C.posa(V(0, C.naso[1] + .012, C.mento - .055)); D0, P0 = a.P0['index_02_r'], None
+    guarda = [(0, (0, 0, 0)), (1.2, (0, 0, 12)), (2.4, (3, 3, 4)), (4.6, (2, 4, -10)), (5.6, (6, 0, -4)), (6.8, (0, 0, 14)), (8.2, (0, 0, 4))]; su = [(0, 0), (1.3, 0), (2.3, 1), (4.9, 1), (5.8, 0)]; lis = [(0, 0), (2.5, 0), (3.1, 1), (3.5, .1), (4.1, 1), (4.5, .1)]; dt, nt = norm(V(.42, -.10, .90)), norm(V(.55, .75, -.10))
+    p0 = a.porta({**b, 'dd': dt, 'nd': nt, 'cd': (.45, .55, .65, .75, .35), 'md': punta + V(-.04, -.05, -.10)}, 'r', D0, punta, (0, 0), 8); alto_ = np.array(p0['md'])
+    def f(t):
+        e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, su, T)); l = float(chiavi(t, lis, T)); m = M * (1 - k) + (alto_ + l * V(.004, -.014, -.050)) * k + math.sin(math.pi * k) * V(-.05, -.09, 0); return a.risolvi(a.con(e, .7, g, g * .12, md=m, dd=mix_(Dd, dt, k), nd=mix_(N, nt, k), cd=np.array(b['cd']) * (1 - k) + np.array((.45, .55, .65, .75, .35)) * k, res=res(t, T, 2)), (1, 1 - k * .6))
+    return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=mercante_generale(a)['saluto'])
+CHI = dict(guardia='guardia', mercante_armi='armaiolo', passante_a='viandante', passante_b='passante')
 def tutte(c): return globals()[CHI.get(c.nome, c.nome)](Attore(c))
