@@ -11,15 +11,18 @@ let tinte: Promise<Record<string, Tinta>> | null = null;
 const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r) => r.json()).catch(() => ({})));
 const materiali = new Map<string, THREE.Material>();
 /** un materiale per specie, condiviso da tutto il branco */
+/** in ombra le bestie si perdevano nel prato: un filo di cielo sul contorno le stacca sempre dal fondo */
+function contorno(m: THREE.MeshStandardMaterial) { if (m.userData.contorno || m.name === 'bagliore' || m.name === 'occhi') return m; m.userData.contorno = true; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)); }'); }; m.customProgramCacheKey = () => chiave + 'contorno'; m.needsUpdate = true; return m; }
 function vesti(m: THREE.MeshStandardMaterial, specie: string, t?: Tinta) {
-  if (!t || m.name === 'bagliore' || m.name === 'occhi') return m; const k = specie + '|' + m.uuid; let n = materiali.get(k) as THREE.MeshStandardMaterial | undefined;
-  if (!n) { n = m.clone(); n.color.set(t.colore); if (t.luce) n.emissive.set(t.luce); if ((t.opacita ?? 1) < 1) { n.transparent = true; n.opacity = t.opacita!; } materiali.set(k, n); } return n;
+  if (!t || m.name === 'bagliore' || m.name === 'occhi') return contorno(m); const k = specie + '|' + m.uuid; let n = materiali.get(k) as THREE.MeshStandardMaterial | undefined;
+  if (!n) { n = m.clone(); n.color.set(t.colore); if (t.luce) n.emissive.set(t.luce); if ((t.opacita ?? 1) < 1) { n.transparent = true; n.opacity = t.opacita!; } contorno(n); materiali.set(k, n); } return n;
 }
 
 /** quanto si piega ogni osso quando arriva un colpo: poco il torace, molto collo e testa */
 const SCHIENA: Record<string, number> = { dorso: 0.1, torace: 0.22, collo: 0.34, collo1: 0.3, collo2: 0.26, testa: 0.3 }, SU = new THREE.Vector3(0, 1, 0), asse = new THREE.Vector3(), padre = new THREE.Quaternion(), gira = new THREE.Quaternion(), q1 = new THREE.Quaternion();
 const accesi = new Map<string, THREE.MeshStandardMaterial>();
-function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
+function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.userData = {}; n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
   n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
 
