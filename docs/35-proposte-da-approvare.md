@@ -1,0 +1,302 @@
+# 35. Proposte da approvare
+
+24/12/2026. Qui stanno **solo** le idee che cambiano una regola o un numero. **Niente di quello che c'è qui è già nel gioco**: ogni proposta aspetta il sì di Daniele. Quando dice sì, il numero va nei dati, la riga diventa una regola in `docs/00` e la proposta si segna APPROVATA con la data.
+
+Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si ridiscute; restano da approvare i numeri. **STIMATO** vuol dire calcolato da noi, non misurato. Il confronto e le fonti complete sono in `docs/34`. Le pagine citate si aprono dal collegamento.
+
+| N. | Proposta | Chi | Prima mappa |
+|---|---|---|---|
+| 1 | Onore, morte e protezioni | B, poi A | sì |
+| 2 | Dove vale la modalità Libera | B | sì |
+| 3 | Famigli (pet) e fusione | A e B | sì, il primo |
+| 4 | Più mostri nella prima mappa | A e B | sì |
+| 5 | Le missioni della prima mappa | B, poi A | sì |
+| 6 | Libri: quanti ne servono per salire | B | sì |
+| 7 | Bottino delle Pietre sempre migliore | B | sì |
+| 8 | Vendere e scambiare fin dall'inizio | B, poi A | sì |
+| 9 | Il limite del 20% per uccisione | B | sì |
+| 10 | Livello 100 | B | no |
+| 11 | Pesca, miniera ed erbe nella prima mappa | A e B | sì |
+| 12-20 | Cose più piccole | | |
+
+---
+
+## 1. Onore, morte e protezioni
+**DA APPROVARE (solo i numeri)** · Chi: B regole, finestra e testi; A l'oggetto che cade e l'anello che si spezza
+
+**Già deciso da Daniele**: l'onore si guadagna uccidendo tantissimi mostri e si perde uccidendo gli altri personaggi. Chi è cattivo può essere attaccato anche da chi è in Pace. Battuti da un giocatore si può perdere **un** oggetto della borsa, che l'altro raccoglie: circa **1% per tutti**, solo se chi ti batte ha al massimo 5 livelli più di te; **di più per i cattivi, che rischiano sempre**. Ci sono oggetti di protezione.
+
+**Com'è adesso**: nel gioco la Fama scende di 2.000 se uccidi un compagno che non si difende, ma sale di 1 punto ogni 3 minuti, senza bisogno dei mostri. In Pace non puoi colpire nemmeno i cattivi. Non cade niente e non c'è nessuna protezione.
+
+### Quanto onore danno i mostri
+| Mostro ucciso | Se sei a zero o sopra | Se sei sotto zero |
+|---|---|---|
+| del tuo livello o più alto | 1 punto ogni 4 mostri | 1 punto a mostro |
+| da 1 a 9 livelli più basso | 1 punto ogni 6 | 1 punto ogni 2 |
+| 10 o più livelli più basso | niente | niente |
+| élite / capo / Pietra | 10 / 50 / 20 punti | uguale |
+
+*In Metin2*: contano i mostri entro 9 livelli, e quelli del tuo livello o più alti danno di più (la pagina non dice quanti punti); in più 1 punto ogni 2 minuti stando fuori dalle zone sicure, 6 al minuto se sei negativo ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)). Noi togliamo i punti gratis: li daresti a chi lascia il gioco acceso.
+
+### Quanto se ne perde
+| Che cosa fai | Fama | In Metin2 |
+|---|---|---|
+| uccidi un compagno di regno che non si difende | -2.000, sempre (com'è ora) | -2.000, ma non sempre ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)) |
+| lo stesso, e aveva 10 o più livelli meno di te | -3.000 | non trovato |
+| aiuti un altro a farlo (colpi o cure) | -1.000 | -2.000 divisi per il gruppo ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)) |
+| batti lo stesso giocatore più di 3 volte in un'ora | -200 ogni volta (com'è ora) | non trovato |
+| batti un cattivo, o chi ti ha attaccato per primo | 0 | 0 in modalità Ostile ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)) |
+
+### I nove titoli e che cosa si rischia
+| Titolo (Solenne / Umbrar) | Da | Può cadere un oggetto | In Metin2, stesso gradino |
+|---|---|---|---|
+| Luce del Regno / Voce della Luna | +15.000 | 1% | da 12.000: niente |
+| Paladino / Guardiano del Velo | +10.000 | 1% | da 8.000: niente |
+| Difensore / Custode | +5.000 | 1% | da 4.000: niente |
+| Onorato / Rispettato | +1.000 | 1% | da 1.000: niente |
+| Cittadino | da -999 a +999 | 1% | niente fino a zero |
+| **Inquieto** | -1.000 | **10%** | 20%, da 1 a 5 oggetti; 5% di perderne uno indossato |
+| **Violento** | -5.000 | **25%** | 40%, fino a 10; 10%, 2 indossati |
+| **Rinnegato** | -10.000 | **45%** | 60%, fino a 20; 30%, 3 indossati |
+| **Nemico di Tutti** | -15.000 | **70%** | 80%, fino a 40; 40%, 4 indossati |
+
+Fonte dell'ultima colonna: [Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank). Lì la perdita comincia dal livello 50.
+- **"Cattivo" comincia da -1.000**: da lì tutti possono attaccarti, anche chi è in Pace. Basta un'uccisione ingiusta.
+- Vale dal **livello 15**, quando si può essere attaccati.
+- Soglie e titoli sono quelli che ci sono già. I nomi sono nostri; quelli dell'altro gioco non si usano.
+
+### Che cosa può cadere
+- **Sì**: un oggetto a caso della borsa. Se è una pila, al massimo 20 pezzi.
+- **No**: quello che indossi, gli oggetti legati a te, quelli di missione, le pozioni, gli Aurei, il magazzino.
+- **Il lucchetto non protegge.** Se proteggesse, tutti bloccherebbero tutto e la regola non esisterebbe più. Al suo posto un **Taschino Cucito**: 6 caselle sicure, gratis per tutti. Non vale per chi è cattivo.
+- Chi ti ha battuto ha **15 secondi** per raccoglierlo da solo, poi il suo gruppo, poi chiunque, anche tu: è la regola del bottino che c'è già.
+- Lo stesso giocatore che ti batte di nuovo entro un'ora non fa cadere niente: evita gli accordi tra amici.
+
+### Le protezioni
+| Nome nostro | Che cosa fa | Da dove viene | Costo in Aurei | In Metin2 |
+|---|---|---|---|---|
+| **Anello del Giuramento** | si indossa; quando dovresti perdere un oggetto si spezza lui, una volta sola. Vale anche per i cattivi | pesca, élite, Gioielliere con minerali | come 30 minuti di caccia: circa 50.000 al livello 20, 95.000 al 30, 200.000 al 50 | l'anello di Lucy: rischia di cadere lui al posto degli oggetti ([Other_Items](https://en-wiki.metin2.gameforge.com/index.php/Other_Items)); si pesca ([Fishing](https://en-wiki.metin2.gameforge.com/index.php/Fishing)) |
+| **Lacrima dell'Eco** (c'è già nei dati) | contro i mostri, alla prossima morte non perdi esperienza | Saggio, Pietre, dungeon | come 15 minuti di caccia | una collana dimezza la perdita, una medaglia la annulla ([Experience](https://en-wiki.metin2.gameforge.com/index.php/Experience)) |
+| **Sale dell'Espiazione** | +500 Fama, solo se sei sotto zero, uno al giorno | pesca, raccolte del Saggio | non si compra | fagioli Zen, +500 solo da negativi ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)) |
+| **Mantello del Viandante Senza Nome** | nasconde il titolo, non protegge da niente | pesca, eventi | non si compra | mantello che fa sembrare neutrali, gli oggetti cadono lo stesso ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)) |
+
+Nessuna si compra con soldi veri.
+
+**Che cosa cambia per il giocatore** (STIMATO con circa 1.000 mostri all'ora):
+
+| | Mostri del tuo livello | Ore di caccia |
+|---|---|---|
+| rimediare a **un'uccisione ingiusta** partendo da zero | 2.000 | 2 |
+| da Violento a Cittadino (da -5.000 a -999) | circa 4.000 | 4 |
+| dal fondo (-20.000) a zero | 20.000 | 20 |
+| da zero a Onorato | 4.000 | 4 |
+| da zero a Paladino | 40.000 | 40 |
+| da zero a Luce del Regno | 60.000 | 60 |
+
+- Chi ha già onore paga di più: a un Paladino un'uccisione ingiusta costa 2.000 punti, cioè 8.000 mostri.
+- Su 100 sconfitte contro giocatori: chi è onesto perde **un** oggetto, un Inquieto 10, un Violento 25, un Nemico di Tutti 70.
+
+**Perché**: nel gioco che ricorda Daniele la paura di perdere qualcosa rendeva serio il fare il cattivo, ma perdere quaranta oggetti in una sera faceva smettere di giocare. Uno solo, mai indossato, tiene la paura e toglie la rabbia.
+
+---
+
+## 2. Dove vale la modalità Libera
+**DA APPROVARE** · Chi: B
+
+**Com'è adesso**: Pace, Regno e Libera sono nella simulazione. Libera solo dal livello 30 nelle mappe di nessuno. C'è una contraddizione: i documenti dicono che nella prima mappa si fanno solo duelli, ma nel codice i giocatori dei due regni possono già attaccarsi dal livello 15 anche lì.
+
+**Proposta A (consigliata)**: Libera dal **livello 15** ovunque fuori dalle zone sicure, anche nella prima mappa, dove i mostri superano il 15 (Cedrombra, Tumuli, Gola). Restano fuori i prati dei principianti. Non si può colpire chi ha 15 o più livelli in meno.
+**Proposta B**: come oggi, solo mappe di nessuno dal 30.
+Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante uno scontro; chi ti ha attaccato resta "in vendetta" per 10 minuti.
+
+**Perché**: Daniele vuole "la modalità libera che ti permette di uccidere tutti". In quel gioco si può colpire un compagno di regno con la modalità Libera, perdendo grado ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)).
+**Che cosa cambia**: con A il pericolo comincia a metà della prima mappa, e la regola 1 si vede subito. Con B i primi livelli sono tranquilli, ma fino al 30 onore e titoli negativi quasi non esistono.
+
+---
+
+## 3. Famigli (pet) e fusione
+**DA APPROVARE (specie, numeri, livelli)** · Chi: B regole, dati e finestra; A modelli e animazioni
+
+**Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
+
+**Com'è adesso**: nei dati partono dal 45, la specie è solo estetica, bonus massimo 4%. Nel gioco niente.
+
+**Il primo: al livello 15 (consigliato), non 20.** Al 15 si aprono il combattimento tra giocatori e le zone nuove, e tra il cavallo in prestito (10) e quello proprio (25) non arriva niente di vivo al tuo fianco. Al 15 ci si arriva in circa 2 ore e mezza, al 20 in quasi 5.
+
+| Famiglio | Che cosa fa | Rarità | Livello | Come si ottiene (STIMATO) |
+|---|---|---|---|---|
+| **Riccio Cercatutto** | raccoglie gli oggetti caduti entro 5 m | comune | 15 | missione nel Borgo, sicuro, legato a te |
+| **Gufetto delle Nebbie** | segnala Pietre, vene, pesci e mostri con un nome | comune | 20 | uovo dalle Pietre dal 15: 1 su 60, circa 10 ore |
+| **Volpe di Luce** | +5% esperienza dai mostri | raro | 30 | Pietre dal 30: 1 su 300, circa 50 ore |
+| **Lupacchiotto di Cenere** | attacca il tuo bersaglio, +5% del tuo danno | raro | 30 | mostri con un nome: 1 su 100 |
+| **Tartaruga di Giada** | -5% danni dai mostri | raro | 35 | pesca: 1 pesce raro su 200 |
+| **Gazza d'Argento** | +10% Aurei dai mostri | raro | 40 | covi: 1 su 250 |
+| **Lucertola di Brace** | attacca tutti i mostri vicini, +8% del tuo danno | prezioso | 50 | Nido della Tessitrice: 1 su 60 |
+| **Lince d'Ombra** | +8% danno a élite, capi e Pietre | prezioso | 60 | dungeon dal 60: 1 su 80 |
+| **Leoncino delle Lanterne** | +8% esperienza e raccoglie | leggendario | 75 | capi dal 70: 1 su 300 |
+| **Draghetto di Carta** | +8% danno e +5% esperienza | leggendario | 80 | capo della Compagnia (raid): 1 su 150 |
+
+- Le percentuali sono quelle da Adulto; da Cucciolo valgono la metà, da Giovane tre quarti. Cresce col 10% dell'esperienza dei tuoi mostri, in più rispetto alla tua.
+- Le **uova** si possono vendere e scambiare finché non si aprono. Dentro si vede che famiglio c'è. Un leggendario che cade si annuncia a tutto il canale.
+- Dopo il triplo dei tentativi medi senza fortuna, l'uovo arriva di sicuro. Così "raro" non diventa "mai".
+
+**La fusione** (dall'Allevatrice, dal livello 30)
+| Vuoi un famiglio con | Metti dentro | Riuscita | Tentativi medi | Famigli consumati in media |
+|---|---|---|---|---|
+| 2 utilità | due famigli da Giovane in su | 70% | 1,4 | 2,8 |
+| 3 utilità (massimo) | uno da 2 e uno da 1 | 45% | 2,0 | 7,7 |
+
+- Conta già la mano tesa: dopo 3 fallimenti di fila il quarto riesce. Costo: come un'ora di caccia per 2 utilità, tre ore per 3.
+- **Eredita** l'aspetto del famiglio che scegli, lo stadio più basso dei due e tutte le utilità, ognuna all'**80%** della forza. Porta addosso un segno visibile per ogni utilità.
+- Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
+- **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
+
+**Tetti perché il gioco resti in equilibrio** (calcolati dalla curva di oggi, 813 ore in tutto)
+| Famiglio dal livello 30 al massimo | Ore totali |
+|---|---|
+| nessuno | 813 |
+| esperienza +5% | 775 |
+| esperienza +8% | 754 |
+| fuso, esperienza e attacco (6,4% + 6,4%) | 720 |
+
+- Tetto: **+8% per ogni utilità e mai più di +15% di velocità di caccia in tutto**. Per confronto, giocare in 2 vale già +18% e in 8 +69%.
+- **Contro i giocatori il famiglio non conta**: non li attacca e i suoi vantaggi si spengono. In arena sparisce. Così i duelli misurati in `docs/30` restano validi.
+
+*In Metin2*: animali da +20% esperienza, +15% attacco e +1.500 vita, molti dal negozio ([Pets](https://en-wiki.metin2.gameforge.com/index.php/Pets)); quelli da uovo durano da 14 a 45 giorni veri, poi muoiono se non li nutri ([Pet_System](https://en-wiki.metin2.gameforge.com/index.php/Pet_System)). Una fusione tra animali non l'abbiamo trovata.
+
+### 3 bis. I famigli a tempo nel negozio: un nodo da sciogliere
+**Da decidere prima di costruirli. Per ora non si fa niente, e nessun pagamento.**
+La regola fissa del progetto dice: **niente forza in vendita** (`docs/00`, R16). Un famiglio comprato che dà esperienza o attacco **è** forza in vendita. Le strade:
+
+| Strada | Che cosa si vende | La regola | Pro e contro |
+|---|---|---|---|
+| **A (consigliata)** | un famiglio a tempo dall'aspetto unico, che fa **solo la raccolta**, come il Riccio che tutti hanno gratis | resta | si vende bellezza e comodità; nessuno può dire "vince chi paga" |
+| **B** | solo l'**aspetto**: il tuo famiglio, con le sue utilità, sembra un altro | resta | la più pulita; si vende un po' meno |
+| **C** | un famiglio a tempo con esperienza o attacco | **va cambiata** | rende di più subito; è la cosa che più ha fatto arrabbiare e smettere i giocatori dell'altro gioco (`docs/34.6`) |
+
+Se un giorno scegliesse C, il minimo per limitare il danno: mai più forte del famiglio raro che si trova giocando, vietato metterlo nella fusione, spento contro i giocatori, acquistabile anche in Aurei. Prima serve il controllo legale sulle vendite ai minorenni (`docs/13`).
+
+### Che cosa serve dalla parte A
+Dieci modelli, un uovo per rarità, il nido, l'Allevatrice. Subito **solo il Riccio**, poi Gufetto, Volpe e Lupacchiotto.
+Tre stadi per ogni famiglio (stessa figura, proporzioni e particolari che cambiano). Animazioni: fermo due volte, passo, corsa o volo, raccoglie, attacca, esulta, mangia, dorme, ha paura, arriva, se ne va. Effetti: schiusa, crescita, fusione riuscita e fusione fallita, tre segni per le utilità.
+
+---
+
+## 4. Più mostri nella prima mappa
+**DA APPROVARE** · Chi: B dati e regole; A posti e modelli
+
+**Com'è adesso**: 30 specie nei dati (26 nella Valle e 4 nella Cripta); nella mappa vera se ne vedono 5. Nell'altro gioco 58 ([Yongan](https://en-wiki.metin2.gameforge.com/index.php/Yongan)).
+**Proposta**: arrivare a **63**, aggiungendo 33 varianti nostre che riusano i corpi già fatti con taglia, colore, armi e comportamento diversi.
+
+| Zona | Nuovi (livello) |
+|---|---|
+| Prati e boschi | Volpe Nerofumo 4, Volpe d'Argento 8, *Codamozza 6*; Cinghiale di Fango 5, Scrofa con i Piccoli 7, *Vecchio Grugno 9*; Lupo Smagrito 4, Capobranco Grigio 8, Lupo dalla Criniera Rossa 9, *Orecchio Mozzo 12*; Orso del Miele 9, Orso delle Rocce 11, *Madre Orsa 13* |
+| Cedrombra | Lupo di Cedrombra 15, Predone con la Rete 15, Predone Esploratore 16, Orso Ombroso 17, Predone Portatorcia 17, Vedetta dei Predoni 18, *Nerina la Lesta 17*, *Gobbo Martello 18* |
+| Tumuli | Ossuto Scavatore 18, Ossuto Lanciere 19, Arciere dei Tumuli 20, Ossuto Portastendardo 21, *Portatore di Campana 21* |
+| Gola delle Braci | Predone Fuochista 23, Iena Cinerea 23, Bruto Cremisi 24, Iena Ridente 25, Arciere Cremisi 25, *Morso di Brace 25*, *Ramiro Cenere 26* |
+
+In corsivo gli élite con un nome.
+**Perché**: Daniele ha chiesto più mostri. Le varianti costano poco e danno l'idea di un posto vivo.
+**Che cosa cambia**: ogni due livelli c'è qualcosa di nuovo da cacciare, e un nome da ricordare in ogni zona.
+
+---
+
+## 5. Le missioni della prima mappa
+**DA APPROVARE** · Chi: B testi e regole; A persone e luoghi
+
+**Com'è adesso**: 26 cacce e una storia di 10 passaggi da una riga l'uno, senza dialoghi. Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
+**Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
+- Le raccolte del Saggio cominciano al **5** invece che al 20.
+- Le cacce 24-26 chiedono mostri della seconda mappa: si cambiano con quelli della Gola.
+- L'atto 2 deve dare il punto abilità previsto al livello 20.
+
+**Che cosa cambia**: dal livello 1 al 26 c'è sempre almeno un incarico aperto, oltre alla caccia.
+
+---
+
+## 6. Libri: quanti ne servono per salire
+**DA APPROVARE** · Chi: B
+
+**Com'è adesso**: 10 libri per il grado B e 10 per il grado A, un libro a passo. Riescono sempre. Per 5 abilità circa 100 libri.
+| Versione | Libri per i 10 passi | Per grado | Per 5 abilità, B e A |
+|---|---|---|---|
+| Oggi | 1 a passo | 10 | 100 |
+| **B (consigliata)** | 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 | 30 | 300 |
+| A, come là | da 1 a 10 | 55 | 550 |
+
+In tutte i libri **riescono sempre**. Nell'altro gioco le letture riuscite sono 55 per grado ([Skill_Book](https://en-wiki.metin2.gameforge.com/index.php/Skill_Book)) e il libro si perde anche se fallisce ([guida dell'editore](https://gameforge.com/en-GB/games/metin2-skills-book-guide.html)).
+**Perché**: Daniele vuole salire le abilità "come quel gioco" e che duri mesi. Ogni Pietra dà un libro di una classe a caso: con la versione B ci sono abbastanza libri in giro da far nascere un mercato.
+**Che cosa cambia**: i primi passi sono veloci, gli ultimi si sentono.
+
+---
+
+## 7. Bottino delle Pietre sempre migliore
+**DA APPROVARE** · Chi: B
+
+**Com'è adesso**: una Pietra del 5 e una del 95 hanno le stesse probabilità; cambia solo il livello dell'oggetto.
+| Pietra di livello | Oggetto raro | Cuore di Pietra | Schegge | In più |
+|---|---|---|---|---|
+| 5-20 | 2% | 4% | 1-3 | libro sempre |
+| 25-40 | 3% | 6% | 2-4 | + Frammento d'Eco di 1° grado |
+| 45-65 | 4,5% | 9% | 3-5 | + Frammento di 2° grado |
+| 70-95 | 6% | 12% | 4-7 | + Frammento di 3° grado, Pietra del Ricordo 2% |
+
+Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Frammento non cambia, cresce il suo grado). Nelle prime Pietre i Cuori scendono dal 6% al 4%.
+**Perché**: richiesta sua: dalle Pietre "oggetti e cose rare sempre migliori". Prima di metterlo si prova con lo strumento di bilanciamento.
+**Che cosa cambia**: una Pietra alta diventa un appuntamento.
+
+---
+
+## 8. Vendere e scambiare fin dall'inizio
+**DA APPROVARE** · Chi: B; A la bancarella
+
+**Com'è adesso**: lo scambio parte dal 15, le bancarelle sono previste più avanti e lontano dal Borgo. Ma i libri di altre classi cadono dal 5.
+**Proposta**: scambio dal **5**; bancarella nel Borgo dal **10**; il Saggio cambia **5** libri per 1 a scelta invece di 3, perché convenga prima cercare un altro giocatore. Contro i truffatori: tetto di 100.000 Aurei al giorno per i primi 3 giorni di un conto.
+**Perché**: trattare era tra le cose più amate ([antyweb](https://antyweb.pl/metin2-historia-rpg)).
+**Che cosa cambia**: il libro sbagliato diventa subito una buona notizia.
+
+---
+
+## 9. Il limite del 20% per uccisione
+**DA APPROVARE** · Chi: B
+
+**Com'è adesso**: 20% fino al 29, 10% dopo. Daniele: 20% "solo ai primi livelli".
+**Proposta**: 20% fino al 10, 12% fino al 20, 6% fino al 29, 3% dal 30. Le Pietre restano fuori dal limite, ma mai più di metà livello.
+**Verifica**: una Pietra del 5 vale il 47% del livello, una del 10 il 18%, una del 20 il 5%; il capo del 15 il 17%. Quindi tra il 15 e il 20 il capo scende un poco, il resto quasi non cambia.
+**Che cosa cambia**: un giocatore forte non può più tirare su un principiante in un'ora.
+
+---
+
+## 10. Livello 100
+**DA APPROVARE (solo i numeri)** · Chi: B
+
+**Già deciso**: il massimo è 100. **Com'è adesso**: 99, in 813 ore.
+**Proposta**: il passo 99→100 costa circa 1,04 miliardi di esperienza, 37 ore (STIMATO, seguendo la curva). Totale **circa 850 ore**. I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
+**Che cosa cambia**: due ore al giorno sono circa 14 mesi, tre ore circa 9 mesi.
+
+---
+
+## 11. Pesca, miniera ed erbe nella prima mappa
+**DA APPROVARE** · Chi: B regole, dati e finestre; A luoghi, modelli e gesti
+
+**Com'è adesso**: scritte in `docs/14`, nel gioco niente. Livelli scritti: pesca 10, erbe 15, miniera 20 (là pesca e miniera dal 30: [Fishing](https://en-wiki.metin2.gameforge.com/index.php/Fishing), [Mining](https://en-wiki.metin2.gameforge.com/index.php/Mining)).
+**Proposta**: subito una versione piccola nella Valle: il lago con il Pescatore, **6 pesci** e 2 esche; **3 minerali** (rame, argento, ferro nero) nei Tumuli e nella Gola; **5 erbe**; il falò. Canna e piccone hanno 5 gradi, il miglioramento riesce sempre.
+**Perché**: Daniele li ha chiesti. Lì canna e piccone migliorano con il 39% di riuscita: da noi conta il tempo dato, non la fortuna.
+**Che cosa cambia**: c'è qualcosa di bello da fare quando non si vuole combattere, e da lì vengono Anello del Giuramento e Sale dell'Espiazione.
+
+---
+
+## Cose più piccole
+Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
+
+| N. | Che cosa | Com'è adesso | Proposta | Perché | Chi |
+|---|---|---|---|---|---|
+| 12 | Giocatori per canale | dati 300, server 100 | obiettivo **1.000**, alzando il numero solo dopo ogni misura | lo ha chiesto lui | B |
+| 13 | Raduno dei branchi | al massimo 3 mostri attaccano insieme, tornano indietro oltre 40 m | 8 insieme fuori dai primi 5 livelli; Corno del Branco: 15 m, ogni 60 secondi | radunare e colpire tutti è il cuore del genere | B |
+| 14 | Prima cavalcatura al 25 | i dati chiedono 100.000 Aurei e 20 Arcieri Disertori, che stanno nella seconda mappa; la storia la regala | premio della storia, con una prova nella Gola | si contraddicono | B |
+| 15 | I primi 5 minuti | una volpe può battere un principiante | al livello 1 e 2 i mostri non ti portano sotto il 20% della vita | nessuno deve smettere dopo un minuto | B |
+| 16 | Quale regno si apre per primo | due regni, ma la prima mappa di Umbrar non esiste | si prova con **Solenne**; Umbrar si apre quando la sua mappa è bella uguale | una mappa ottima vale più di due a metà | A e B |
+| 17 | Premio delle Tre Torri | +8% esperienza a tutto il regno che vince | Aurei e aspetti al posto dell'esperienza | chi vince cresce più in fretta e vince ancora | B |
+| 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | piccolo fattore solo tra giocatori (numeri in `docs/STATO-B.md`) | nessuna classe deve essere sbagliata | B |
+| 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; assente dopo 5 minuti; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
+| 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |

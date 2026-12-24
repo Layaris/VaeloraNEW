@@ -100,7 +100,9 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 850 da noi. Quindi
 5. **Tre classi su quattro non hanno ancora il corpo.** Senza, metà dei libri lasciati dalle Pietre non ha a chi andare.
 6. **La scalata delle abilità è breve** rispetto a quella che lui ricorda.
 7. **Il Saggio che cambia 3 libri in 1** può togliere il motivo di cercare un altro giocatore.
-8. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" è a una lettera dal nome originale. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
+8. **Tra giocatori ci sono le formule, ma le regole di contorno sono appena iniziate**: modalità, grado, oggetto perso, protezioni, duello, menu sul giocatore (34.9).
+9. **Niente di calmo da fare**: cavallo, famigli, pesca, miniera, erbe e cucina sono solo nei documenti.
+10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" è a una lettera dal nome originale. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
 
 ## 34.8 Dove siamo già più forti
 Pietre con una legge propria, Fabbro che non distrugge, niente forza in vendita, telefono e computer insieme, attesa della Pietra visibile da tutta la mappa, cambio di Via senza perdere i libri, esperienza divisa con regole scritte, mercato con ricerca vera, orari umani.
@@ -113,7 +115,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 - **Nel gioco**: guardato nel codice (`packages/sim`, `apps/client`, `apps/server`) il 24/12/2026, non nei documenti. "Sì" vuol dire che la regola funziona, non che la grafica è finita.
 - **Chi**: parte A (quello che si vede) o parte B (regole, server, interfaccia).
 - **1-26**: serve nella prima mappa.
-- Che cosa fanno le modalità Pace, Vendetta, Gilda e Libera, i duelli e il menu sui giocatori viene dalla conoscenza comune del gioco e dal ricordo di Daniele: **la wiki letta non li descrive**. Grado, chat, sussurri, amici, blocchi, gesti, barra veloce, magazzino, cavallo, pesca e trasformazioni sono invece documentati ([27] e `docs/28`).
+- Le modalità Ostile e Libera, il grado e gli oggetti persi sono descritti dalla wiki [27]. Pace, Vendetta e Gilda, i duelli e il menu sui giocatori vengono dal ricordo di Daniele e dalla conoscenza comune del gioco: **nelle pagine lette non sono spiegati**. Cavallo, animali, pesca e miniera: [28].
 
 ### Personaggio e nome
 
@@ -124,8 +126,8 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Cancellare un personaggio** | si cancella con un codice | OMESSA, ora 01.1 | no | B | sì |
 | **Nome sopra la testa degli altri** | si legge da lontano | 17.5 | **sì**: nome in bianco, azzurro se è del gruppo | B | sì |
 | **Livello accanto al nome** | sempre visibile | OMESSA, ora 17.8 | **sì**: c'è sugli altri giocatori e sui mostri | B | sì |
-| **Il proprio nome sopra la testa** | si vede anche il proprio | OMESSA, ora 17.8 | no: il gioco lo salta di proposito | B | sì |
-| **Titolo del grado accanto al nome** | buono, neutrale, crudele... | OMESSA, ora 17.8 (i nove titoli in 11.6) | no: la Fama è un numero che nessuno fa salire | B | sì |
+| **Il proprio nome sopra la testa** | si vede anche il proprio | OMESSA, ora 17.8 | no: il gioco lo salta; in lavorazione oggi | B | sì |
+| **Titolo del grado accanto al nome** | buono, neutrale, crudele... | OMESSA, ora 17.8 (i nove titoli in 11.6) | in parte: la simulazione calcola e manda i nove titoli; la scritta è in lavorazione | B | sì |
 | **Gilda e stemma sopra la testa** | nome della gilda sopra quello del giocatore | OMESSA, ora 17.8 | no | A e B | no |
 | **Regno riconoscibile dal nome** | i nemici si distinguono subito | OMESSA, ora 17.8 | no: il regno arriva già al client ma non si disegna | B | sì |
 | **Nome rosso per chi si può attaccare** | colore diverso per nemici e criminali | OMESSA, ora 17.8 | in parte: il colore è pronto, ma il server non lo accende mai per i giocatori | B | sì |
@@ -146,23 +148,26 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Rinascere sul posto o in città** | due scelte dopo pochi secondi | 02.5 | **sì** | B | sì |
 | **Farsi rialzare da un compagno** | lo sciamano o un oggetto | 02.5 | no | B | sì |
 | **Protezione appena rinati** | qualche istante senza danni | 02.5, 11.7 | **sì**: 3 secondi | B | sì |
-| **Oggetti persi da chi è criminale** | con grado negativo si lasciano oggetti a terra | 11.6 | no | B | no |
-| **Libri che danno esperienza o la proteggono** | oggetti contro la perdita | 06.7 | in parte: la Lacrima dell'Eco è nei dati, non si può usare | B | sì |
+| **Oggetto perso da chi è cattivo** | dal livello 50 e con grado negativo: 20-80% di lasciare da 1 a 40 oggetti della borsa, 5-40% di perderne di indossati | 11.6, deciso il 24/12 | no: da noi uno solo, mai indossato | B | sì |
+| **Oggetto perso da tutti, raramente** | lì solo chi ha il grado negativo | 11.6, deciso il 24/12 (idea di Daniele) | no: circa 1%, se chi ti batte ha al massimo 5 livelli in più | B | sì |
+| **Protezione degli oggetti quando si muore** | un anello che cade al posto degli oggetti | OMESSA, ora 11.6 (Anello del Giuramento) | no | B | sì |
+| **Protezione dell'esperienza quando si muore** | una collana che dimezza la perdita, una medaglia che la annulla | 02.5, 06.7 (Lacrima dell'Eco) | in parte: è nei dati, non si può usare | B | sì |
 
 ### Combattimento tra giocatori
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Modalità Pace** | non attacchi nessuno | 11.1 | no | B | sì |
-| **Modalità Vendetta o ostile** | colpisci solo chi ti ha attaccato o ha un grado cattivo | OMESSA, ora 11.10 | no | B | sì |
+| **Modalità Pace** | non attacchi nessuno | 11.10 | in parte: nella simulazione da oggi; pulsante in lavorazione | B | sì |
+| **Attaccare chi è cattivo senza perdere grado** | anche i compagni di regno, con la modalità Ostile | OMESSA, ora 11.10 | no: da noi vale anche in Pace; il codice in Pace oggi blocca tutto | B | sì |
+| **Modalità Vendetta o ostile** | Ostile: colpisci chi ha un grado cattivo; Vendetta: chi ti ha attaccato | OMESSA, ora 11.10 | no | B | sì |
 | **Modalità Gilda** | colpisci chi non è della tua gilda | 11.1 (Compagnia) | no | B | no |
-| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | no | B | sì |
-| **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | no | B | sì |
+| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | in parte: nella simulazione da oggi, solo nelle mappe di nessuno dal 30 | B | sì |
+| **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | no: in lavorazione oggi | B | sì |
 | **Protezione sotto il livello 15** | nessuno può attaccarti | 11.1 | **sì** | B | sì |
 | **Zone sicure nei villaggi** | niente combattimento | 11.1 | **sì**: anche i mostri restano fuori | B | sì |
 | **Avviso quando entri o esci dalla zona sicura** | si sa sempre dove si è | OMESSA, ora 11.10 | in parte: cambia solo il nome del luogo sotto la minimappa | B | sì |
-| **Combattimento tra regni** | i nemici si attaccano sulla mappa | 11.1 | in parte: funziona ovunque dal 15, anche nella prima mappa dove docs/11.1 lo vieta | B | sì |
-| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | no | B | sì |
+| **Combattimento tra regni** | i nemici si attaccano sulla mappa | 11.1 | in parte: funziona ovunque dal 15 anche nella prima mappa, dove docs/11.1 dice solo duelli | B | sì |
+| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | in parte: scende con le uccisioni ingiuste; sale ancora col tempo, deve salire coi mostri | B | sì |
 | **Guardie che attaccano i criminali e i nemici** | proteggono il villaggio | 11.6 (criminali), OMESSA, ora 11.10 (nemici) | no: la guardia è solo una persona ferma | A e B | no |
 | **Nascondere il proprio grado** | un mantello che lo copre | OMESSA, ora 11.10 | no | B | no |
 | **Duello a richiesta** | sfida, accetta, si combatte | 11.3 | no | B | sì |
@@ -232,7 +237,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
 | **Negozi delle persone del villaggio** | comprare, vendere, riprendere | 06.3, 07.4 | **sì** | B | sì |
-| **Scambio diretto** | finestra a due con conferma | 13.2 | in parte: regole fatte, finestra in lavorazione; dal livello 15 | B | sì |
+| **Scambio diretto** | finestra a due con conferma | 13.2 | in parte: regole e finestra fatte, solo dal gruppo e dal livello 15 | B | sì |
 | **Negozio personale con insegna** | bancarella | 13.2 | no | A e B | sì |
 | **Cercare tra i negozi** | - | 13.2 | no | B | no |
 | **Posta e aste** | - | 16.3, 13.2 | no | B | no |
@@ -299,11 +304,28 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Cavallo con livelli e cibo** | - | 14.1 | no | A e B | sì |
-| **Combattere in sella** | - | 14.1 | no | A e B | sì |
-| **Animali che seguono** | - | 14.2 | no | A e B | no |
-| **Pesca** | - | 14.3 | no | A e B | sì |
-| **Miniera** | - | 14.4 | no | A e B | sì |
+| **Cavallo in prestito** | dal livello 10 | 14.1 | no | A e B | sì |
+| **Cavallo proprio con stadi e prove** | dal 25, poi 35 e 50, con una prova a tempo | 14.1 | no | A e B | sì |
+| **Nutrire il cavallo** | se ha fame peggiora, può morire e si cura con erbe | 14.1 | no: da noi non muore | B | sì |
+| **Richiamare e congedare il cavallo** | un'abilità con libri, un tasto | OMESSA, ora 14.1 | no | A e B | sì |
+| **Combattere in sella e abilità a cavallo** | colpi propri dal 50 | 14.1 | no | A e B | sì |
+| **Stalliere** | dà prove, cibo e cure | 07.4, 14.1 | no: manca nella mappa | A e B | sì |
+| **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | no | A e B | sì |
+| **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | no | A e B | sì |
+| **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | no: da noi si vede che cosa c'è dentro e non scadono | A e B | sì |
+| **Animali che crescono a stadi** | esperienza e oggetti sacrificati | 14.2 | no | A e B | sì |
+| **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | no: da noi non muore | B | sì |
+| **Abilità degli animali con libri** | 23 abilità, imparate all'ultimo stadio | 14.2: al loro posto la fusione | no | B | no |
+| **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | no | A e B | no |
+| **Pesca con minigioco** | dal 30: tre tocchi sul pesce nel cerchio | 14.3 | no | A e B | sì |
+| **Canna che migliora ed esche** | dal pescatore; 20 livelli, riuscita 39% | OMESSA, ora 14.3 | no | B | sì |
+| **Cuocere il pesce al falò, aprire conchiglie** | cure ed effetti a tempo | OMESSA, ora 14.3 | no | A e B | sì |
+| **Oggetti rari dalla pesca** | anelli, mantello, chiavi, tinture | OMESSA, ora 14.3 | no | B | sì |
+| **Vene da scavare** | dal 30, col piccone; durano fino a 15 minuti | 14.4 | no | A e B | sì |
+| **Piccone che migliora, abilità di miniera** | 10 gradi, riuscita 39% | OMESSA, ora 14.4 (il piccone) | no | B | no |
+| **Raffinare il minerale** | 100 pezzi alla volta, riuscita 30-60% | OMESSA, ora 14.4 | no: da noi riesce sempre | B | no |
+| **Minerali dentro i gioielli** | bonus a tempo nelle caselle | 14.6 (gioielli fatti a mano) | no | B | no |
+| **Erbe da raccogliere** | ingredienti per pozioni | 14.5 | no | A e B | sì |
 | **Cucina** | - | 14.5 | no | B | sì |
 | **Album delle carte dei mostri** | - | 14.7 | no | B | no |
 | **Costumi e acconciature** | - | 13.5, 14.7 | no: solo aspetto | A e B | no |
@@ -323,15 +345,15 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 ### Il conteggio
 
-**138 meccaniche** da avere, più 8 rifiutate per scelta.
+**158 meccaniche** da avere, più 8 rifiutate per scelta.
 
 | | Nel gioco | In parte | Non ancora | Totale |
 |---|---|---|---|---|
-| Erano già nei documenti | 39 | 16 | 53 | 108 |
-| Erano omesse, scritte oggi | 2 | 4 | 24 | 30 |
-| **Totale** | **41** | **20** | **77** | **138** |
+| Erano già nei documenti | 39 | 18 | 62 | 119 |
+| Erano omesse, scritte oggi | 2 | 6 | 31 | 39 |
+| **Totale** | **41** | **24** | **93** | **158** |
 
-Per la prima mappa ne servono **106**: 41 ci sono, 18 in parte, 47 mancano.
+Per la prima mappa ne servono **123**: 41 ci sono, 22 in parte, 60 mancano.
 
 ## 34.10 Che cosa non abbiamo trovato
 - Ore vere per livello, in nessuna versione del gioco.
@@ -372,6 +394,7 @@ Tutte lette il 24/12/2026. Le pagine della wiki cominciano con `https://en-wiki.
 | 24 | https://mein-mmo.de/en/an-mmorpg-managed-to-turn-me-from-an-early-bird-into-a-night-owl,1575411/ | canali come posti, turni trattati, notti | G |
 | 25 | https://steamcommunity.com/app/550900/discussions/0/3071999401487662090 | cinque spade rotte a +5, spesa per un tentativo | G |
 | 26 | https://rawg.io/games/metin2/reviews | difetti, bot, arma regalata che invecchia | G |
-| 27 | wiki: `Rank`, `User_Interface`, `Storekeeper`, `Polymorph`, `Combo`, `Titles`, `Other_Items` | grado morale, chat e sussurri, magazzino con codice, trasformazioni, titoli sopra il nome | D |
+| 27 | wiki: `Rank`, `User_Interface`, `Storekeeper`, `Polymorph`, `Combo`, `Titles`, `Other_Items` | grado morale con soglie, perdite e oggetti che cadono; modalità Ostile e Libera; anello che protegge; chat, magazzino con codice, titoli | D |
+| 28 | wiki: `Horse`, `Pets`, `Pet_System`, `Fishing`, `Mining` | cavallo, animali vecchi e nuovi, pesca, miniera | D |
 
 Altre pagine lette e meno importanti sono in `docs/28`, sezione 28.16.
