@@ -19,7 +19,7 @@ if (modo === 'glb') {
     const v = d.getArray(), u = new Uint8Array(v.length); for (let i = 0; i < v.length; i++) u[i] = Math.round(Math.min(1, Math.max(0, v[i])) * 255);
     p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(u).setNormalized(true).setBuffer(doc.getRoot().listBuffers()[0])); p.setAttribute('_DATI', null); d.dispose();
   }
-  await doc.transform(prune({ keepAttributes: true }), weld(), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 13, quantizeNormal: 8, quantizeTexcoord: 13, quantizeColor: 8, normalizeWeights: false }));
+  await doc.transform(prune({ keepAttributes: true }), weld(), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: /borgo/.test(a) ? 12 : 13, quantizeNormal: 8, quantizeTexcoord: 13, quantizeColor: 8, normalizeWeights: false }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const prova = a.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); fs.renameSync(prova, a); // mai un file a metà: gli altri girano sulla stessa cartella
   console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
@@ -29,7 +29,7 @@ if (modo === 'glb') {
   for (const f of fs.readdirSync(da).filter((x) => x.endsWith('.png') && (!nomi.length || nomi.some((n) => x.startsWith(n + '_'))))) {
     const rilievo = f.endsWith('_n.png'), u = `${a}/${f.replace('.png', '.ktx2')}`;
     const k = await encodeToKTX2(new Uint8Array(fs.readFileSync(`${da}/${f}`)), rilievo
-      ? { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: /^(legno|colmo|dettagli|lastre|assi|sasso|pietra|intonaco)/.test(f) ? 7 : 6.5, isNormalMap: false, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }
+      ? { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: /^(legno|colmo|dettagli|lastre|assi|sasso|pietra|intonaco|erba|tegola|corteccia)/.test(f) ? 7 : 6.5, isNormalMap: false, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }
       : { isUASTC: false, qualityLevel: /^(erba|terra|roccia|tegola|foglie|stoffe)/.test(f) ? 165 : 128, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
     fs.writeFileSync(u, k); tot += k.length; console.log(f, (k.length / 1024).toFixed(0), 'KB');
   }

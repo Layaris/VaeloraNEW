@@ -29,7 +29,7 @@ export const TANE = [{ x: 71.5, z: -145.5, giro: -37, s: 1.12 }, { x: -81, z: -1
 const SCENA_TANA: [string, number, number, number, number][] = [['ossa', -1.2, 5.6, 20, 1.15], ['ossa', 3.4, 7.6, 200, 0.8], ['tronco_caduto', -8.6, 7.4, 62, 1.15], ['albero_secco', 8.4, 3.6, 30, 1.25], ['albero_secco', -10.6, -1.6, 200, 0.95], ['albero_secco', 2.6, -9.6, 120, 0.8]];
 const MASSI_TANA: ['roccia_a' | 'roccia_b' | 'roccia_c', number, number, number, number][] = [['roccia_b', -9.6, 1.0, 40, 1.9], ['roccia_c', -7.6, 3.0, 110, 1.15], ['roccia_a', 9.4, 0.4, 200, 1.7], ['roccia_c', 7.0, 5.6, 20, 0.95], ['roccia_a', 5.9, 7.4, 90, 0.42], ['roccia_a', -6.0, 5.0, 300, 0.5], ['roccia_b', 12.4, -3.0, 80, 2.3], ['roccia_a', -13.4, -4.4, 15, 2.1], ['roccia_c', -12.0, 5.6, 250, 0.7], ['roccia_a', 11.2, 6.6, 10, 0.6],
   // il dosso si rompe: spuntoni di roccia sulla cima e sui fianchi
-  ['roccia_b', -3.4, -6.2, 70, 2.3], ['roccia_c', 2.8, -7.4, 150, 2.6], ['roccia_a', 6.4, -9.6, 20, 2.0], ['roccia_a', -7.6, -8.8, 260, 2.2], ['roccia_c', 0.2, -11.6, 330, 1.8], ['roccia_a', 5.0, -4.6, 110, 1.2], ['roccia_c', -5.6, -3.6, 200, 1.3]];
+  ['roccia_b', -3.4, -6.2, 70, 2.3], ['roccia_c', 2.8, -7.4, 150, 2.6], ['roccia_a', 6.4, -9.6, 20, 2.0], ['roccia_a', -7.6, -8.8, 260, 2.2], ['roccia_c', 0.2, -11.6, 330, 1.8], ['roccia_a', 5.0, -4.6, 110, 1.2], ['roccia_c', -5.6, -3.6, 200, 1.3], ['roccia_b', -1.2, -8.6, 40, 1.7], ['roccia_a', 1.4, -4.9, 250, 1.35], ['roccia_c', 8.8, -6.4, 310, 1.5], ['roccia_b', -9.8, -5.4, 120, 1.6]];
 const attorno = (m: string, a: number, d: number, giro = 0, s = 1): Posa => P('rovina', m, ROVINA.x + Math.cos(a) * d, ROVINA.z + Math.sin(a) * d, giro, s);
 
 export const POSE: Posa[] = [
@@ -48,7 +48,7 @@ export const POSE: Posa[] = [
   P('casa', 'rastrelliera', 8.6, -7.4, 16),
   // mestieri: carbone, legna, mola, secchi vicino alla forgia; ceste e giare vicino al banco
   P('forgia', 'cesti', -11.6, 3.7, -30), P('forgia', 'catasta', -7.9, -8.0, 14), P('forgia', 'ceppo', -6.6, -6.2, 40), P('forgia', 'mola', -6.1, -0.5, 60), P('forgia', 'secchi', -7.7, -3.5, 10),
-  P('banco', 'cesti', 6.9, 0.4, 100, 0.95), P('banco', 'secchi', 11.6, -2.2, 0), P('casa', 'cesti', 7.6, -3.6, 200, 0.9), P('casa', 'botti', 11.8, -4.2, 60),
+  P('banco', 'cesti', 6.9, 0.4, 100, 0.95), P('banco', 'secchi', 11.6, -2.2, 0), P('casa', 'cesti', 9.9, -1.6, 200, 0.9), P('casa', 'botti', 11.8, -4.2, 60),
   // vita oltre il portale: siepi di oggetti davanti alle case e lungo la strada
   P('oltre', 'botti', -7.4, -39.8, 40), P('oltre', 'casse', -10.2, -41.2, 15), P('oltre', 'giare', -16.4, -41.6, 0), P('oltre', 'lanterna', -0.6, -44.5, 0, 0.85), P('oltre', 'lanterna', 11, -40.5, 0, 0.85), P('oltre', 'tavolo', -11.8, -40.6, 8), P('oltre', 'carretto', 13.6, -36.6, 120), P('oltre', 'stendardo', -6.6, -38.6, 6), P('oltre', 'stendardo', 15.6, -39.5, -10), P('oltre', 'sacchi', -8.9, -40.2), P('oltre', 'casse', 14.8, -31.6, -30), P('oltre', 'bancarella', -7.6, -33.4, 58, 0.9), P('oltre', 'giare', -5.6, -31.2, 40), ...fila('oltre', -17.4, -29.5, -10.2, -31), ...fila('oltre', 11, -42.5, 17.6, -45), ...fila('oltre', -1, -46, -1.6, -55),
   // un segno per ogni branco: radure in fiore, tana dei lupi, pozza dei cinghiali
@@ -68,7 +68,7 @@ export const puntoDi = (o: { x: number; z: number; giro: number; s?: number }, x
 export interface Pianta { v: 0 | 1; x: number; z: number; giro: number; s: number }
 export interface Masso { m: 'roccia_a' | 'roccia_b' | 'roccia_c'; x: number; z: number; giro: number; s: number }
 /** Il varco: a nord il bordo della valle si apre e si vedono le guglie lontane. 1 in mezzo, 0 fuori. */
-export const varco = (x: number, z: number) => { if (z > -120) return 0; const c = 4 + (z + 130) * 0.37, l = 12 + Math.max(0, -130 - z) * 0.17, d = Math.abs(x - c), k = Math.min(1, Math.max(0, (l * 1.5 - d) / (l * 0.5))); return k * k * (3 - 2 * k) * Math.min(1, (-120 - z) / 20); };
+export const varco = (x: number, z: number) => { if (z > -120) return 0; const c = 4 + (z + 130) * 0.37, l = 12 + Math.max(0, -130 - z) * 0.17, d = Math.abs(x - c), k = Math.min(1, Math.max(0, (l * 2 - d) / l)); return k * k * (3 - 2 * k) * Math.min(1, (-120 - z) / 20); };
 export interface Cespuglio { x: number; z: number; giro: number; s: number }
 
 const caso = (seme: number) => { let s = seme; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
@@ -94,7 +94,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     a += 2; const u = x + Math.cos(a) * s * 1.35, v = z + Math.sin(a) * s * 1.35; if (libero(u, v, 0.8)) cespugli.push({ x: u, z: v, giro: r() * 360, s: 0.6 + r() * 0.5 });
   };
   for (const b of branchi) for (let k = 0; k < 5; k++) { const a = r() * 6.283, d = b.raggio + 1 + r() * 5, cx = b.x + Math.cos(a) * d, cz = b.z + Math.sin(a) * d; gruppo(cx, cz, 1.35 + r() * 1.05); for (let j = 0; j < 3; j++) { const x = cx + (r() - 0.5) * 22, z = cz + (r() - 0.5) * 22; if (libero(x, z, 0.8)) cespugli.push({ x, z, giro: r() * 360, s: 0.45 + r() * 0.9 }); } }
-  for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.7 + r() * 1.5); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
+  for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.45 + r() * 0.85); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
   // ghiaione e massi ai piedi dei pinnacoli vicini
   for (const [cx, cz, raggio] of PIEDI_GUGLIE) for (let k = 0, quanti = Math.round(raggio * 1.7); k < quanti; k++) {
     const a = r() * 6.283, d = raggio * (0.97 + r() * 0.07) + r() ** 2 * 3, s = 0.35 + r() ** 2 * 2.2, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, g = r() * 360, t = r(), v = tipo();
@@ -103,6 +103,12 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   }
   for (const [x, z, s] of [[-30.5, -86.5, 1.2], [-31, -93.5, 1.4], [-21, -95.5, 1], [-26.5, -83.8, 0.9], [28.6, -76.8, 1.1], [33.6, -75.4, 1.2]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
   for (const [x, z, s, giro] of [[12.1, -16.9, 0.75, 40], [12.7, -18.0, 0.6, 200], [11.9, -15.6, 0.5, 310]] as const) cespugli.push({ x, z, s, giro }); // verde contro lo zoccolo della casa alta
+  // boschetti veri: da 8 a 15 alberi con le chiome che si toccano, i giovani sul bordo. Tra un boschetto e l'altro resta radura
+  const w = caso(6011); for (let i = 0, fatti = 0; i < 900 && fatti < 46; i++) {
+    const cx = (w() - 0.5) * (lato - 50), cz = (w() - 0.5) * (lato - 50), quanti = 8 + Math.floor(w() * 8), seme = [w(), w()]; if (fitto(cx, cz) < 0.42 || varco(cx, cz) > 0.1 || Math.hypot(cx, cz + 6) < 42) continue; let messi = 0;
+    for (let k = 0; k < quanti * 5 && messi < quanti; k++) { const a = k * 2.4 + seme[0] * 6.283, d = 1.9 * Math.sqrt(k) * (0.85 + 0.3 * w()), x = cx + Math.cos(a) * d * (1.25 - 0.5 * seme[1]), z = cz + Math.sin(a) * d * (0.75 + 0.5 * seme[1]), orlo = k > quanti * 1.6 && w() < 0.55, s = orlo ? 0.38 + w() * 0.3 : 0.92 + w() * 0.62, v = w() > 0.5 ? 1 : 0, giro = w() * 360; if (!libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (orlo ? 5 : 11))) continue; alberi.push({ x, z, v, giro, s }); messi++; }
+    if (messi > 5) fatti++;
+  }
   for (let i = 0; i < 16000 && alberi.length < 760; i++) {
     const x = (r() - 0.5) * (lato - 12), z = (r() - 0.5) * (lato - 12), f = fitto(x, z), a = r(), b = r(); if (a > f) continue;
     const folto = f > 0.55; if (varco(x, z) > 0.25 || !libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (folto ? 15 : 62))) continue; alberi.push({ x, z, v: b > 0.5 ? 1 : 0, giro: r() * 360, s: 0.80 + r() * 0.85 });
@@ -122,18 +128,20 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   for (let i = 0; i < 1500; i++) { const x = -20 + r() * 40, z = -24 + r() * 42, d = ingombro(x, z), prato = suoloBorgo(x, z), q = r(), s = r(), g = r() * 360; if (d < 0.1) continue;
     if (prato > 0.62 && q < (d < 0.7 ? 0.9 : 0.30)) ciuffi.push({ x, z, giro: g, s: 0.30 + s * 0.42 }); else if (prato > 0.30 && prato <= 0.62 && q < 0.34) ciuffi.push({ x, z, giro: g, s: 0.26 + s * 0.34 }); else if (prato > 0.05 && prato < 0.75 && q > 0.40 && q < 0.72) massi.push({ m: tipo(), x, z, giro: g, s: 0.035 + s * s * 0.11 }); }
   for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (Math.hypot(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
+  // riva del ruscello: canne e ciuffi a gruppi, dove l'acqua è lenta
+  const canne: Cespuglio[] = [], c = caso(3301); for (let i = 0; i < 46; i++) { const x0 = RUSCELLO.da + 4 + c() * (RUSCELLO.a - RUSCELLO.da - 8), lt = c() > 0.5 ? 1 : -1, n = 4 + Math.floor(c() * 6), alte = c() < 0.6; for (let k = 0; k < n; k++) { const x = x0 + (c() - 0.5) * 3.2, z = centroRuscello(x) + lt * ((alte ? 1.75 : 2.5) + c() * 0.9), giro = c() * 360, s = 0.7 + c() * 0.6; if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.2 || massi.some((m) => m.s > 0.2 && Math.hypot(m.x - x, m.z - z) < m.s)) continue; (alte ? canne : ciuffi).push({ x, z, giro, s: alte ? s : s * 1.1 }); } }
   // bosco di fondo sui pendii del bordo: si vede da lontano, non ferma nessuno
   const fondo: Pianta[] = []; for (let i = 0; i < 9000 && fondo.length < 900; i++) { const x = (r() - 0.5) * (lato - 6), z = (r() - 0.5) * (lato - 6), b = lato / 2 - Math.max(Math.abs(x), Math.abs(z)); if (b > 40 || varco(x, z) > 0.1 || r() > 0.45 + 0.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) || !libero(x, z, 2) || fondo.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 22)) continue; fondo.push({ x, z, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 1 + r() * 0.8 }); }
   // niente cespugli né erba che spuntano da dentro la pietra
   const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
-  return { alberi, massi, cespugli: cespugli.filter((o) => fuori(o, 0.2)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
+  return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 
 /** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
 export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number; s: number; sy?: number; pagoda?: boolean }[] = [
   { m: 'a', x: 47, z: -262, giro: 20, s: 1.15, sy: 0.84, pagoda: true }, { m: 'b', x: 112, z: -250, giro: 140, s: 1.2, sy: 0.87, pagoda: true }, { m: 'c', x: 12, z: -300, giro: 60, s: 1.25, sy: 1.02 }, { m: 'a', x: 80, z: -360, giro: 300, s: 1.2, sy: 0.6 }, { m: 'c', x: 150, z: -262, giro: 200, s: 1.3 },
-  { m: 'c', x: -66, z: -88, giro: 310, s: 1.05, sy: 0.44 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.75 }, { m: 'a', x: -178, z: -266, giro: 260, s: 1.1, sy: 1.08 }, { m: 'b', x: 150, z: -430, giro: 10, s: 1.5, sy: 0.8 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
-  { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -268, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -220, z: -240, giro: 80, s: 1.4 },
+  { m: 'c', x: -66, z: -88, giro: 310, s: 1.05, sy: 0.44 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.42 }, { m: 'c', x: -246, z: -388, giro: 260, s: 1.45, sy: 1.62 }, { m: 'a', x: -322, z: -418, giro: 140, s: 1.2, sy: 1.62 }, { m: 'b', x: 150, z: -430, giro: 10, s: 1.5, sy: 0.8 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
+  { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -268, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -288, z: -205, giro: 80, s: 1.3 },
   // il varco a nord: cinque guglie lontane che si vedono intere, dalla base alla cima
   { m: 'c', x: -88, z: -500, giro: 40, s: 1.1, sy: 1.18 }, { m: 'b', x: -168, z: -575, giro: 200, s: 0.85, sy: 1.05 }, { m: 'c', x: -232, z: -520, giro: 120, s: 1.0, sy: 0.95 }, { m: 'a', x: -118, z: -680, giro: 300, s: 1.2, sy: 0.95 }, { m: 'a', x: -290, z: -610, giro: 20, s: 1.1 },
 ];
@@ -163,7 +171,7 @@ export function ostacoliDi(n: ReturnType<typeof natura>): Ostacolo[] {
 export const POSTI_PERSONE: { id: string; x: number; z: number; guarda: [number, number]; fa: string }[] = [
   { id: 'taglialegna', x: -6.4, z: -5.0, guarda: [-6.6, -6.2], fa: 'spacca la legna sul ceppo accanto alla forgia' },
   { id: 'apprendista', x: -10.4, z: 4.6, guarda: [-11.6, 3.7], fa: 'sceglie il carbone dalle ceste' },
-  { id: 'cliente', x: 7.6, z: -2.1, guarda: [9.0, -3.2], fa: 'guarda le giare sul tavolo' },
+  { id: 'cliente', x: 7.6, z: -4.1, guarda: [9.4, -3.4], fa: 'guarda le giare sul tavolo' },
   { id: 'garzone', x: 5.4, z: 3.4, guarda: [9.2, 3.3], fa: 'porta stoffe al banco' },
   { id: 'vecchio', x: -4.6, z: -11.6, guarda: [0, -4], fa: 'sta alla staccionata e guarda la piazza' },
   { id: 'massaia', x: -13.4, z: -14.6, guarda: [-15.5, -15.2], fa: 'prende acqua al pozzo' },

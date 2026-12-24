@@ -1,7 +1,7 @@
 // Niente deve restare sospeso: per ogni albero, masso, cespuglio e oggetto la base sta entro 15 cm dal terreno, sia quello
 // vero (su cui si cammina) sia quello disegnato (la griglia di triangoli del client).
 import { describe, expect, it } from 'vitest';
-import { altezzaTerreno, appoggio, baseOggetto, BASI, DATI_LUMERIA, NATURA_LUMERIA as N, POSE } from './index.ts';
+import { altezzaFuori, altezzaTerreno, appoggio, baseOggetto, BASI, DATI_LUMERIA, NATURA_LUMERIA as N, POSE } from './index.ts';
 
 /** Altezza del terreno come la disegna il client: pezzi di 64 m divisi in n parti (apps/client/src/mondo/terreno.ts). */
 const nodi = new Map<number, number>(); // i vertici della griglia si ripetono: si calcolano una volta
@@ -12,7 +12,7 @@ function disegnato(x: number, z: number, n: number) {
 }
 type Cosa = [string, number, number, readonly [number, number, number]];
 const cose: Cosa[] = [
-  ...[...N.alberi, ...N.fondo].map((o): Cosa => ['albero', o.x, o.z, BASI.albero(o.s)]), ...N.massi.map((o): Cosa => [o.m, o.x, o.z, BASI.masso(o.s)]), ...N.cespugli.map((o): Cosa => ['cespuglio', o.x, o.z, BASI.cespuglio(o.s)]), ...N.ciuffi.map((o): Cosa => ['ciuffo', o.x, o.z, BASI.ciuffo(o.s)]),
+  ...[...N.alberi, ...N.fondo].map((o): Cosa => ['albero', o.x, o.z, BASI.albero(o.s)]), ...N.massi.map((o): Cosa => [o.m, o.x, o.z, BASI.masso(o.s)]), ...N.cespugli.map((o): Cosa => ['cespuglio', o.x, o.z, BASI.cespuglio(o.s)]), ...N.ciuffi.map((o): Cosa => ['ciuffo', o.x, o.z, BASI.ciuffo(o.s)]), ...N.canne.map((o): Cosa => ['canna', o.x, o.z, BASI.canna(o.s)]),
   ...POSE.flatMap((p): Cosa[] => { const b = baseOggetto(p); return b ? [[p.m, p.x, p.z, b]] : []; }),
 ];
 /** Quanto il punto più alto della base sta sopra il terreno. */
@@ -26,6 +26,9 @@ const peggiori = (t: (x: number, z: number) => number, soglia: number) => cose.m
 describe('Valle di Lumeria: niente resta sospeso', () => {
   it('ogni oggetto tocca il terreno vero', () => { expect(cose.length).toBeGreaterThan(2000); expect(peggiori(altezzaTerreno, 0.15)).toEqual([]); }, 60000);
   it('ogni oggetto tocca il terreno disegnato da vicino', () => { expect(peggiori((x, z) => disegnato(x, z, 60), 0.15)).toEqual([]); }, 60000);
+  it('fuori dal confine il terreno continua senza salti', () => {
+    const L = DATI_LUMERIA.lato / 2; for (let t = -L; t <= L; t += 4) for (const [x, z, dx, dz] of [[t, -L, 0, -1], [t, L, 0, 1], [-L, t, -1, 0], [L, t, 1, 0]]) { expect(Math.abs(altezzaFuori(x + dx * 0.01, z + dz * 0.01) - altezzaTerreno(x, z))).toBeLessThan(0.05); let prima = altezzaTerreno(x, z); for (let d = 1; d < 90; d++) { const h = altezzaFuori(x + dx * d, z + dz * d); expect(Math.abs(h - prima)).toBeLessThan(2.2); prima = h; } }
+  });
   it('i branchi hanno radure quasi piane (massimo 8 gradi)', () => {
     for (const b of DATI_LUMERIA.branchi) for (let k = 0; k < 40; k++) { const a = k * 2.4, d = b.raggio * Math.sqrt(k / 40) * 0.95, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, e = 1.5; const g = Math.hypot(altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e)) / (2 * e); if (Math.hypot(x - 2, z + 172) > 7) expect(Math.atan(g) * 180 / Math.PI, `${b.mostro} ${x.toFixed(0)},${z.toFixed(0)}`).toBeLessThan(8); }
   });

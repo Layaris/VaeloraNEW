@@ -36,11 +36,11 @@ float ond(vec2 q,float fine,vec2 e,float v){ float t=uTempo*v; vec2 w=q+.45*vec2
       .replace('#include <map_fragment>', `float dc=distance(vP,uCam), fine=1.-smoothstep(10.,34.,dc), t=uTempo, pend=max(vF.y,0.), vel=vF.y<0.?.12:1.; vec2 q=vR, eroe=vP.xz-uGiocatore.xz; if(abs(uGiocatore.y-vP.y)>1.) eroe=vec2(9.);
 float prof=vF.x+(rum(vP.xz*3.1)-.5)*.05; vec2 e=.06*vec2(1.,0.); float w0=ond(q,fine,eroe,vel), wx=ond(q+e.xy,fine,eroe+e.xy,vel), wy=ond(q+e.yx,fine,eroe+e.yx,vel);
 float bolle=rum(vec2(q.x*8.,q.y*6.-t*2.2*vel))*.45+rum(vec2(q.x*19.,q.y*15.-t*3.4*vel))*.33+rum(vec2(q.x*41.,q.y*33.-t*5.*vel))*.22; float grana=mix(.5,bolle,fine);
-float riva=smoothstep(.15,.05,prof+.05*sin(t*1.3+q.y*2.1))*smoothstep(.36,.74,grana+.10*pend)*.7;
-float sasso=smoothstep(.36,.02,vS+.55*(grana-.5))*.85; float scia=smoothstep(.55,.85,rum(vec2(q.x*3.4+rum(q*.7)*1.4,q.y*.38-t*.7*vel)))*smoothstep(.38,.78,grana)*.5;
+float riva=smoothstep(.15,.05,prof+.05*sin(t*1.3+q.y*2.1))*smoothstep(.46,.80,grana+.30*pend)*(.10+.45*pend);
+float sasso=smoothstep(.34,.02,vS+.65*(grana-.5))*.9; float scia=smoothstep(.55,.85,rum(vec2(q.x*3.4+rum(q*.7)*1.4,q.y*.38-t*.7*vel)))*smoothstep(.38,.78,grana)*.5;
 float salti=rum(vec2(q.x*1.3+rum(q*.9)*1.2,q.y*.55-t*.35)), veli=rum(vec2(q.x*5.5+rum(vec2(q.x*2.,q.y*.8-t*1.6))*1.2,q.y*.75-t*2.6))*.6+rum(vec2(q.x*12.,q.y*1.7-t*4.))*.4; float rapida=smoothstep(.22,.75,pend)*smoothstep(.34,.86,veli*.75+salti*.45)*(.75+.5*(grana-.5));
 float gr=length(eroe), gambe=.8*smoothstep(.46,.20,gr+.9*(grana-.5))+.55*smoothstep(.09,.0,abs(gr-.78-.10*sin(t*5.)))*smoothstep(.45,.65,grana);
-float sch=clamp(riva+sasso+scia*step(0.,vF.y)+rapida*.95+gambe,0.,1.)*smoothstep(.0,.05,prof); float rete=abs(rum(q*2.3+vec2(t*.22,-t*.75*vel))-rum(q*2.9+vec2(-t*.3,-t*.55*vel)+11.)); float caus=smoothstep(.10,.0,rete)*fine*smoothstep(.40,.10,prof)*smoothstep(.02,.08,prof);
+float sch=clamp(riva+sasso+scia*step(0.,vF.y)*(.12+.8*pend)+rapida*.95+gambe,0.,1.)*smoothstep(.0,.05,prof); float rete=abs(rum(q*2.3+vec2(t*.22,-t*.75*vel))-rum(q*2.9+vec2(-t*.3,-t*.55*vel)+11.)); float caus=smoothstep(.10,.0,rete)*fine*smoothstep(.40,.10,prof)*smoothstep(.02,.08,prof);
 float fo=smoothstep(.04,.36,prof); vec3 fondo=mix(vec3(.105,.098,.050),vec3(.012,.050,.034),fo)+vec3(.17,.17,.085)*caus; diffuseColor=vec4(mix(fondo,vec3(.60,.66,.64),sch*.9),smoothstep(.0,.07,prof)*clamp(mix(.24,.86,fo)+caus*.12+sch*.7,0.,.97));`)
       .replace('#include <normal_fragment_maps>', 'float k1=mix(1.5+pend,.30+.5*pend,smoothstep(8.,32.,dc)); vec3 nw=normalize(vec3((w0-wx)*k1,1.,(w0-wy)*k1)); normal=normalize((viewMatrix*vec4(nw,0.)).xyz);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.16,.34,smoothstep(8.,40.,dc)),.85,sch);')

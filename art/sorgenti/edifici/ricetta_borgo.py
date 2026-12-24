@@ -301,8 +301,9 @@ def bancarella():
         for x in (-X+.2, -.7, .7, X-.2): m.trave((x, 0, zc+.36), (x, h-.05, zc+.36), .11, .11, tinta=.46)
         m.riquadro((-X+.2, .1, zc+.30), (X-.2, .1, zc+.30), (X-.2, h-.1, zc+.30), (-X+.2, h-.1, zc+.30), strato='assi', seg=(1, 4), tinta=.38)
     def rotolo(x, y, z, r, l, c, giro):
-        m.spingi(x, y, z, giro); a = np.linspace(0, 2*np.pi, 11 if not L1 else 6); k = .5+c/12
-        P = np.stack([np.stack([np.full(a.shape, u*l), r*np.sin(a), r*np.cos(a)], -1) for u in np.linspace(-.5, .5, 4)]); UU = np.stack([np.stack([k+.004+(.0753)*np.abs(((a/(np.pi)) % 2)-1), np.full(a.shape, .52+.45*v)], -1) for v in np.linspace(0, 1, 4)]); m.rete(P, UU, 'stoffe', .78+m.r.uniform(-.08, .08), gira=False)
+        m.spingi(x, y, z, giro); a = np.linspace(0, 2*np.pi, 15 if not L1 else 6); k = .5+c/12
+        f = m.r.uniform(0, 6.28, 2); us = np.array([-.5, -.47, -.42, -.33, -.12, .12, .33, .42, .47, .5]) if not L1 else np.linspace(-.5, .5, 4); R_ = lambda u: r*(1+.045*np.sin(a*3+f[0]+u*5)*(np.abs(u) > .3)+.030*np.sin(a*5+f[1])*(np.abs(u) > .4)-.10*(np.abs(u) > .49)+.02*np.sin(u*11+f[1]))      # pieghe alle estremità: la stoffa non è un tubo
+        P = np.stack([np.stack([np.full(a.shape, u*l), R_(u)*np.sin(a), R_(u)*np.cos(a)], -1) for u in us]); UU = np.stack([np.stack([k+.004+(.0753)*np.abs(((a/(np.pi)) % 2)-1), np.full(a.shape, .52+.45*(u+.5))], -1) for u in us]); m.rete(P, UU, 'stoffe', .44+m.r.uniform(-.07, .07), gira=False)
         for sg in (-1, 1): m.grezzo(np.stack([np.full(len(a)-1, sg*l/2), r*np.sin(a[:-1]), r*np.cos(a[:-1])], -1), np.stack([.625+.118*np.sin(a[:-1]), .625+.118*np.cos(a[:-1])], -1), [[0, i, i+1] if sg > 0 else [0, i+1, i] for i in range(1, len(a)-2)], 'dettagli', .5+.10*(c % 3))
         m.togli()
     ii = 0
@@ -310,7 +311,7 @@ def bancarella():
         c = m.r.permutation(6)
         for k, (z, y, r0) in enumerate(((1.16, .945, .135), (.86, .95, .14), (1.00, 1.18, .125))): rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .84+.10*(k == 1), int(c[k]), m.r.uniform(-14, 14))
         k = .5+(0, 3, 1, 4, 0)[ii % 5]/12
-        if ii % 2 == 0: telo(m, x-.34, x+.30, .845, .40, (.60, .98), u0=k+.004, u1=k+.079, punte=False, z=1.485, onda=.012, tinta=.66); m.riquadro((x-.34, .846, 1.485), (x+.30, .846, 1.485), (x+.30, .815, 1.18), (x-.34, .815, 1.18), strato='stoffe', uv=(k+.004, .60, k+.079, .52), tinta=.66)
+        if ii % 2 == 0: telo(m, x-.34, x+.30, .845, .40, (.60, .98), u0=k+.004, u1=k+.079, punte=False, z=1.485, onda=.028, tinta=.46); m.riquadro((x-.34, .846, 1.485), (x+.30, .846, 1.485), (x+.30, .815, 1.18), (x-.34, .815, 1.18), strato='stoffe', uv=(k+.004, .60, k+.079, .52), tinta=.46)
         for k, (z, y, r0) in enumerate(((.28, 1.265, .14), (-.04, 1.27, .145), (.12, 1.51, .13))):
             if ii % 2 == 0 or k == 2: rotolo(x+m.r.uniform(-.05, .05), y, z, r0, .9, int(c[3+k]), m.r.uniform(-10, 10))
             else: [rotolo(x-.28+.28*j, 1.265+.0*j, .16, .13, .72, int(c[(j+k) % 6]), 90+m.r.uniform(-8, 8)) for j in range(3)] if k == 0 else None

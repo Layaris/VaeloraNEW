@@ -88,8 +88,8 @@ def tegola(c):
     morso = np.where(rotto, liscio(.55, .80, fv+.25*fbm(U, V, 24, 24, 2, 55)+.15*(larg)), 0)
     h = .75*fv + .35*orlo + .10*grana + .06*fine - 1.2*morso - np.where(coppo, 0, .3) - .5*liscio(.86, 1, larg)
     tono = np.clip(.42 + .55*(a[..., 1]-.5) + .30*macchie + .22*grana, 0, 1)
-    col = rampa(tono, (0, '#201f20'), (.4, '#3a3a3c'), (.7, '#545352'), (1, '#77736c'))
-    col = mescola(col, hexa('#5b4a3a'), .35*liscio(.55, .9, a[..., 2]))                    # qualche tegola più bruna
+    col = rampa(tono, (0, '#312f2e'), (.4, '#4a4845'), (.7, '#605d59'), (1, '#7f7b74'))
+    col = mescola(col, hexa('#5b4f42'), .18*liscio(.55, .9, a[..., 2]))                    # qualche tegola più bruna
     col = mescola(col, hexa('#8d8a80'), .35*orlo*np.where(coppo, 1, .3))
     musco = liscio(.05, .35, fbm(U, V, 5, 5, 5, 44))*np.where(coppo, .25, .9)
     col = mescola(col, hexa('#3e421f'), .6*musco)
@@ -266,7 +266,8 @@ def dettagli(c):
 def stoffe(c):
     """Atlante stoffe. Colonna sinistra (meta larghezza): stendardo. Destra in alto: tenda a righe. Sotto: sei tessuti ricamati."""
     Q = 512; C = np.zeros((N, N, 3)); H = np.zeros((N, N)); R = np.full((N, N), .9)
-    trama = .5+.25*np.sin(U*N*np.pi/3)*np.sign(np.sin(V*N*np.pi/6))+.25*np.sin(V*N*np.pi/3); pieghe = fbm(U, V, 26, 2, 3, 61, .5); sp = fbm(U, V, 5, 5, 5, 4)
+    trama = .5+.30*fbm(U, V, 300, 26, 2, 71)+.30*fbm(U, V, 26, 300, 2, 72)      # fili veri, irregolari: a distanza non fanno la retina
+    pieghe = fbm(U, V, 26, 2, 3, 61, .5); sp = fbm(U, V, 5, 5, 5, 4)
     # stendardo: 512 x 1024
     x = (U*2-.5)*2; y = V; m = U < .5; base = mescola(np.ones((N, N, 1))*hexa('#642019'), hexa('#401310'), np.clip(.5+.7*sp+.35*(y-.5)+.9*pieghe, 0, 1))
     oro = np.zeros((N, N)); bordo = np.minimum(1-np.abs(x), np.minimum(y, 9)*2.0); oro = np.maximum(oro, liscio(.016, .010, np.abs(bordo-.09)-.012)); oro = np.maximum(oro, .8*liscio(.014, .008, np.abs(bordo-.15)-.004))
@@ -287,15 +288,16 @@ def stoffe(c):
     col = mescola(base, hexa('#b98439')*(.75+.5*trama)[..., None], oro*.92); C[m] = col[m]; H[m] = (.35*trama+.8*oro)[m]; R[m] = (.88-.35*oro)[m]
     # tenda a righe: destra in alto, 512 x 512, u = lungo il bordo
     m = (U >= .5) & (V < .5); k = (U*2 % 1)*14; riga = liscio(.27, .37, np.abs((k+.10*fbm(U, V, 8, 6, 3, 92)) % 1-.5))*(.45+.55*norma(fbm(U, V, 6, 4, 4, 93))); t = np.clip(.5+.8*sp, 0, 1)
-    col = mescola(mescola(np.ones((N, N, 1))*hexa('#b2936c'), hexa('#8d7050'), t), mescola(np.ones((N, N, 1))*hexa('#8f6847'), hexa('#74523a'), t), riga); macchia = liscio(-.05, .4, fbm(U, V, 8, 8, 5, 12)); col = mescola(col, hexa('#6d4f33'), .62*macchia); col = mescola(col, hexa('#d9b98c'), .30*liscio(.1, .4, fbm(U, V, 14, 5, 4, 94))); vv = V*2 % 1; col = mescola(col, hexa('#5b4129'), .45*liscio(.80, 1., vv+.12*fbm(U, V, 30, 4, 3, 95))); px, py = np.abs((U*2 % 1)-.30)/.055, np.abs(vv-.52)/.085; top = (np.maximum(px, py)+.06*fbm(U, V, 40, 40, 2, 96) < 1); col = np.where(top[..., None], mescola(hexa('#a08a63')*np.ones((N, N, 1)), hexa('#86704c'), t), col); cuc = (np.abs(np.maximum(px, py)-.90) < .04)*(((U*2+V*2)*60 % 1) < .55); col = mescola(col, hexa('#4a3524'), .9*cuc); col *= (.86+.28*norma(fbm(U, V, 40, 6, 3, 88)))[..., None]
-    C[m] = col[m]; H[m] = (.4*trama)[m]
+    col = mescola(mescola(np.ones((N, N, 1))*hexa('#c49a66'), hexa('#a98150'), t), mescola(np.ones((N, N, 1))*hexa('#a87244'), hexa('#8f6039'), t), riga); macchia = liscio(-.05, .4, fbm(U, V, 8, 8, 5, 12)); col = mescola(col, hexa('#8a643c'), .45*macchia); col = mescola(col, hexa('#d9b98c'), .30*liscio(.1, .4, fbm(U, V, 14, 5, 4, 94))); vv = V*2 % 1; col = mescola(col, hexa('#5b4129'), .45*liscio(.80, 1., vv+.12*fbm(U, V, 30, 4, 3, 95))); px, py = np.abs((U*2 % 1)-.30)/.055, np.abs(vv-.52)/.085; top = (np.maximum(px, py)+.06*fbm(U, V, 40, 40, 2, 96) < 1); col = np.where(top[..., None], mescola(hexa('#a37a4a')*np.ones((N, N, 1)), hexa('#8d673c'), t), col); cuc = (np.abs(np.maximum(px, py)-.90) < .04)*(((U*2+V*2)*60 % 1) < .55); col = mescola(col, hexa('#4a3524'), .9*cuc); col *= (.86+.28*norma(fbm(U, V, 40, 6, 3, 88)))[..., None]
+    C[m] = col[m]; H[m] = (.22*trama)[m]
     # sei tessuti 170 x 512: rosso, blu, turchese, porpora, ocra, verde
-    tinte = [('#7a4335', '#c2a068'), ('#414d6b', '#a9aeb8'), ('#4c6866', '#b9b08a'), ('#694353', '#bf9d92'), ('#9c8658', '#5e4031'), ('#aca189', '#7d5648')]
+    tinte = [('#8c3a2e', '#c9a05a'), ('#354a6c', '#a8a48e'), ('#446962', '#c0ae78'), ('#7c3a56', '#c29a72'), ('#a07f3e', '#5c3524'), ('#a3967a', '#7a4034')]
     for i, (a1, a2) in enumerate(tinte):
         m = (U >= .5+i/12) & (U < .5+(i+1)/12) & (V >= .5); p = ((U-.5)*12) % 1; q = (V-.5)*2
-        px, py = (p*3) % 1-.5, (q*17+.5*np.floor(p*3)) % 1-.5; rr = np.hypot(px, py); an = np.arctan2(py, px)
-        fio = np.maximum(L(rr-.30-.07*np.cos(an*(4+i % 3)), .035), liscio(.12, .08, rr)); bb = np.maximum(liscio(.74, .78, np.abs(2*q-1)), .42*(np.abs((q*4) % 1-.5) < .13)); fio = fio*bb; fio = np.maximum(fio, liscio(.02, .005, np.abs(np.abs(2*q-1)-.80))); fio = np.maximum(fio, liscio(.02, .005, np.abs(np.abs(2*q-1)-.76))*.8)
-        col = mescola(hexa(a1)*(.72+.34*trama+.30*sp+.22*fbm(U, V, 60, 5, 3, 91)+.75*pieghe)[..., None], hexa(a2)*(.8+.3*trama)[..., None], .8*fio*usura); C[m] = col[m]; H[m] = (.35*trama+.6*fio+1.6*pieghe)[m]; R[m] = .6
+        # rombi piccoli e fitti nel campo, due fasce tessute in fondo: niente disegni spezzati
+        px, py = (p*4+.5*(np.floor(q*13) % 2)) % 1-.5, (q*13) % 1-.5; rb = np.abs(px)+np.abs(py); fio = np.maximum(L(rb-.30, .035)*.55, liscio(.13, .08, rb)*.8)*liscio(.80, .76, np.abs(2*q-1)); z = np.abs(2*q-1)
+        fio = np.maximum(fio, liscio(.022, .010, np.abs(z-.84))); fio = np.maximum(fio, liscio(.010, .003, np.abs(z-.79))); fio = np.maximum(fio, liscio(.18, .10, np.abs((p*7) % 1-.5)+np.abs(z-.92)*9)*.9)*(.42 if i % 2 == 0 else .55)/.55
+        col = mescola(hexa(a1)*(.80+.30*trama+.22*sp+.16*fbm(U, V, 60, 5, 3, 91)+.55*pieghe)[..., None], hexa(a2)*(.8+.25*trama)[..., None], .62*fio); C[m] = col[m]; H[m] = (.22*trama+.3*fio+1.6*pieghe)[m]; R[m] = .72
     salva(c, 'stoffe', C, sfoca(H, .6), 2.2, R, np.ones((N, N)))
 
 TUTTE = dict(legno=legno, assi=assi, tegola=tegola, pietra=pietra, intonaco=intonaco, dettagli=dettagli, stoffe=stoffe, corteccia=corteccia, roccia=roccia, terra=terra, erba=erba, lastre=lastre, colmo=colmo, sasso=sasso)
