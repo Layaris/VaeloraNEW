@@ -7,7 +7,7 @@ SCHEDE = {
     **due('arms/*-upperarm-shoulder-muscle-incr', 1.35), **due('arms/*-upperarm-muscle-incr', 1.7), **due('arms/*-lowerarm-muscle-incr', 1.5), **due('hands/*-hand-scale-incr', .3), 'neck/neck-scale-horiz-incr': .8, 'neck/neck-scale-depth-incr': .5,
     'head/head-square': .55, 'head/head-rectangular': .1, 'chin/chin-width-incr': .5, 'chin/chin-bones-incr': .6, 'chin/chin-prominent-incr': .2, **due('cheek/*-cheek-bones-incr', .6), **due('cheek/*-cheek-volume-incr', .1), 'nose/nose-width2-incr': .4, 'nose/nose-width3-incr': .35, 'nose/nose-hump-incr': .35, 'nose/nose-scale-depth-incr': .2, 'nose/nose-flaring-incr': .3,
     'eyebrows/eyebrows-trans-forward': .8, 'eyebrows/eyebrows-trans-down': .7, 'eyebrows/eyebrows-angle-down': .4, **due('eyes/*-eye-height2-decr', .3), **due('eyes/*-eye-bag-incr', .3), 'mouth/mouth-scale-horiz-incr': .25, 'mouth/mouth-angles-down': .2, 'mouth/mouth-laugh-lines-in': .4},
-    posa=dict(bac=(0, 0, -.05), bacr=(4, 0, -6), bus=(14, 0, -4), tes=(22, 0, 2), pl=(.17, -.18, 0), pla=(0, 12), pr=(-.19, .12, 0), pra=(0, -30), md=(-.24, -.42, 1.17), dd=(0, -.9, -.5), nd=(1, 0, 0), cd=(.95, .95, .95, .95, .9), ml=(.16, -.36, 1.02), dl=(-.5, -.3, -.7), nl=(-.75, .5, .3), cl=(.95, .95, .95, .95, .9), gor=(-1, .5, -.2), gol=(1, .3, -.4))),
+    posa=dict(bac=(0, 0, -.05), bacr=(4, 0, -6), bus=(14, 0, -4), tes=(22, 0, 2), pl=(.17, -.18, 0), pla=(0, 12), pr=(-.19, .12, 0), pra=(0, -30), md=(-.24, -.42, 1.17), dd=(0, -.9, -.5), nd=(1, 0, 0), cd=(.95, .95, .95, .95, .9), ml=(.10, -.37, 1.04), dl=(-.93, .2, -.25), nl=(-.2, -.25, .95), cl=(.95, .95, .95, .95, .9), gor=(-1, .5, -.2), gol=(1, .5, -.1))),
  'mercante_generale': dict(sesso='m', altezza=1.74, muscoli=.42, peso=.72, alto=.45, proporzioni=.7, vecchio=.25, testa=.99, origine=dict(asian=.9, caucasian=.1), forme={**UOMO, 'stomach/stomach-pregnant-incr': .18,
     'head/head-round': .45, 'head/head-fat-incr': .30, 'chin/chin-width-incr': .2, 'chin/chin-bones-decr': .2, **due('cheek/*-cheek-volume-incr', .5), **due('cheek/*-cheek-bones-incr', .3), 'nose/nose-width3-incr': .5, 'nose/nose-point-width-incr': .45, 'nose/nose-scale-vert-decr': .15, 'nose/nose-volume-incr': .2,
     'eyebrows/eyebrows-angle-up': .3, **due('eyes/*-eye-height2-decr', .35), **due('eyes/*-eye-epicanthus-in', .3), **due('eyes/*-eye-bag-incr', .4), 'mouth/mouth-angles-up': .45, 'mouth/mouth-laugh-lines-in': .5, 'mouth/mouth-lowerlip-volume-incr': .3},
@@ -26,3 +26,13 @@ SCHEDE = {
     'eyebrows/eyebrows-angle-up': .15, 'eyebrows/eyebrows-trans-backward': .3, **due('eyes/*-eye-corner2-up', .35), **due('eyes/*-eye-scale-incr', .15), **due('eyes/*-eye-bag-decr', .5), 'mouth/mouth-upperlip-volume-incr': .25, 'mouth/mouth-lowerlip-volume-incr': .35, 'mouth/mouth-scale-horiz-decr': .15, 'mouth/mouth-cupidsbow-incr': .4, 'mouth/mouth-angles-up': .2, 'neck/neck-scale-horiz-decr': .2, 'hip/hip-scale-horiz-incr': .1},
     posa=dict(ml=(.13, -.27, 1.00), dl=(-.75, -.75, .10), nl=(-.1, -.1, 1), cl=(.15, .18, .2, .25, .15), md=(-.10, -.33, 1.10), dd=(.80, -.45, -.25), nd=(0, 0, -1), cd=(.2, .2, .25, .3, .2), gol=(1, .5, -.4), gor=(-1, .4, -.4), pl=(.09, -.04, 0), pla=(0, 12), pr=(-.10, .01, 0), pra=(0, -14), bus=(3, 0, 2), tes=(10, 0, 2))),
 }
+
+# ------------------------------------------------------------------ pelle, età, trucco: li usa la pittura
+VOLTI = {
+ 'fabbro': dict(pelle='#a8704e', sporco=.55, volto=dict(eta=.42, guance=.45, rasata=.35, labbra='#8a5443', labbra_k=.45, cicatrice=(.046, -.026, .017, 1.1), ciglia=dict(alto=.0190, arco=.0025, sale=.0015, largo=.0066, k=.95))),
+ 'mercante_generale': dict(pelle='#bd8763', volto=dict(eta=.50, guance=.8, rasata=.25, labbra='#9a5a4a', labbra_k=.5, nei=[(-.034, -.052, .0022)], ciglia=dict(alto=.0225, arco=.0055, sale=-.001, largo=.0050, k=.88))),
+ 'custode': dict(pelle='#bb8f70', volto=dict(eta=1., guance=.4, rasata=0, labbra='#9a6656', labbra_k=.35, capelli='#57534e', ciglia=dict(alto=.0215, arco=.0035, sale=-.0035, largo=.0058, lungo=1.55, col='#8f8880', k=.85))),
+ 'maestro_armi': dict(pelle='#a9744f', volto=dict(eta=.48, guance=.35, rasata=.55, labbra='#8a5546', labbra_k=.4, cicatrice=(-.031, .006, .026, 1.35), ciglia=dict(alto=.0185, arco=.0015, sale=.0045, largo=.0060, k=.95))),
+ 'mercante_stoffe': dict(pelle='#d3a384', volto=dict(eta=.04, guance=.95, rasata=0, labbra='#a5312b', labbra_k=.85, fiore=True, nei=[(.021, -.071, .0014)], ciglia=dict(alto=.0215, arco=.0050, sale=.0015, largo=.0036, lungo=1.45, k=.82))),
+}
+for k, d in VOLTI.items(): SCHEDE[k].update(d)

@@ -74,11 +74,11 @@ def barba(T, pz, mat, zona, nome='barba', alto=.004, dens=1.5):
 
 # ------------------------------------------------------------------ le cinque teste
 def fabbro(c, pz):
-    T = c.capo = Testa(c); R = (0, .62, 1); l = linea(T, alta=-.002); cuffia(T, pz, l, R); crocchia(T, pz, (0, .60, 1), .027, .046, asse=(0, .75, 1)); C = Ciocche(T, 3); ciuffi(T, C, l, R, 30)
+    T = c.capo = Testa(c); R = (0, .62, 1); l = linea(T, alta=-.002); c.linea_capelli = l; cuffia(T, pz, l, R); crocchia(T, pz, (0, .60, 1), .027, .046, asse=(0, .75, 1)); C = Ciocche(T, 3); ciuffi(T, C, l, R, 30)
     for x, dx, L in ((-.030, -.5, .075), (.020, .4, .06), (.045, .7, .07), (-.052, -.8, .06)): q, n = pelle_vicino(T, x, l(x / .09) + .004); C.metti(q, n, V(dx * .5, -1, .5), L, .010, V(dx, .1, -1.4), 4, .3, 1.2, 7)
     zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, np.interp(np.abs(L[:, 0]), [0, .02, .034, .05, .064, .08], [T.bocca + .021, T.bocca + .020, T.bocca + .008, T.bocca + .014, T.bocca + .045, T.ez + .0]) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .022, T.mento + .030]), T.or_[1] + .000 - L[:, 1] + .012]); barba(T, pz, 'barba_nera', zb, alto=.007); C.chiudi(pz); return T
 def mercante_generale(c, pz):
-    T = c.capo = Testa(c); R = (0, .15, 1); l = linea(T, alta=.004); cuffia(T, pz, l, R); C = Ciocche(T, 4); ciuffi(T, C, l, R, 22, .04); berretto(T, pz)
+    T = c.capo = Testa(c); R = (0, .15, 1); l = linea(T, alta=.004); c.linea_capelli = l; cuffia(T, pz, l, R); C = Ciocche(T, 4); ciuffi(T, C, l, R, 22, .04); berretto(T, pz)
     for s in (-1, 1):
         for k in range(5): q, n = pelle_vicino(T, s * (.004 + k * .0052), T.bocca + .0135 - k * .0006); C.metti(q, n, V(s * 1.0, -.25, -.12 - .05 * k), .028 + .004 * k, .0085, V(s * .4, .3, -1.1), 3 + k % 3, .35, .4, 6, su=.001)
     for k in range(9): x = (k - 4) * .0042; q, n = pelle_vicino(T, x, T.mento + .010 + abs(x) * .3); C.metti(q, n, V(x * 8, -.45, -1), .050 - abs(k - 4) * .004, .011, V(-x * 25, .25, -.3), 3 + k % 3, .35, .4, 6, su=.001)
@@ -92,15 +92,15 @@ def berretto(T, pz):
         G[-1, i] = o + V(0, 0, T.ez + .147)
     p = griglia('berretto', T.posa(G), 'berretto', angolo=60, dens=1.1); orienta(p, p.v - T.posa(T.cen)); pz.append(fissa(p, 'head')); q, n = pelle_vicino(T, 0, T.ez + .055); q = G[2, 16]; a = np.linspace(0, 2 * np.pi, 13); g = np.array([[q + V(math.sin(b) * r * .8, -h, math.cos(b) * r) for b in a] for r, h in ((.0165, -.002), (.0165, .003), (.012, .005), (.009, .004), (.006, .0075), (.0, .009))]); p = griglia('fermaglio', T.posa(g), 'bronzo', angolo=50, dens=1.6); orienta(p, np.repeat(T.girare(V(0, -1, 0))[None], len(p.v), 0)); pz.append(fissa(p, 'head'))
 def custode(c, pz):
-    T = c.capo = Testa(c); R = (0, .30, 1); l = linea(T, alta=.012); cuffia(T, pz, l, R, 'capelli_tirati_grigi'); crocchia(T, pz, (0, .28, 1), .026, .044, 'capelli_crocchia_grigi', asse=(0, .35, 1), fascia='fascetta_blu'); C = Ciocche(T, 5); ciuffi(T, C, l, R, 26); spillone(T, pz, (0, .28, 1), (0, .35, 1))
+    T = c.capo = Testa(c); R = (0, .30, 1); l = linea(T, alta=.012); c.linea_capelli = l; cuffia(T, pz, l, R, 'capelli_tirati_grigi'); crocchia(T, pz, (0, .28, 1), .026, .044, 'capelli_crocchia_grigi', asse=(0, .35, 1), fascia='fascetta_blu'); C = Ciocche(T, 5); ciuffi(T, C, l, R, 26); spillone(T, pz, (0, .28, 1), (0, .35, 1))
     for s in (-1, 1):
-        for k in range(6): q, n = pelle_vicino(T, s * (.004 + k * .0055), T.bocca + .0135 - k * .0008); C.metti(q, n, V(s * .8, -.35, -.35 - .09 * k), .045 + .010 * k, .010, V(s * .1, .2, -1.4), 3 + k % 3, .35, 1.4, 8, su=.001)
+        for k in range(6): q, n = pelle_vicino(T, s * (.005 + k * .0048), T.bocca + .0150 - k * .0004); C.metti(q, n, V(s * 1.2, -.30, -.22 - .05 * k), .040 + .012 * k, .0075, V(s * .5, .2, -1.2), 3 + k % 3, .35, 1.3, 8, su=.001)
     for k in range(17): x = (k - 8) * .0036; q, n = pelle_vicino(T, x, T.mento + .012 + abs(x) * .45 + .004 * (k % 2)); C.metti(q, n, V(x * 5, -.55, -1), .150 - abs(k - 8) * .0085, .015, V(-x * 22, .35, -.2), k % 6, .4, .5, 9, su=.001, muove=.35)
     C.chiudi(pz, mat='capelli_grigi'); return T
 def spillone(T, pz, dove, asse, mat='bronzo', l=.055):
     d = norm(np.asarray(dove, float)); o = T.cen + d * (T.raggio(d) + .004) + norm(np.asarray(asse, float)) * .022; P = np.array([o + V(x, 0, .1 * x) for x in np.linspace(-l, l, 7)]); pz.append(fissa(tubo('spillone', T.posa(P), [.001, .0022, .0026, .0028, .003, .0055, .004], mat, ns=6, dens=1.2), 'head'))
 def maestro_armi(c, pz):
-    T = c.capo = Testa(c); R = (0, .55, 1); l = linea(T); cuffia(T, pz, l, R); crocchia(T, pz, (0, .55, 1), .025, .042, asse=(0, .7, 1), fascia='bronzo'); C = Ciocche(T, 6); ciuffi(T, C, l, R, 30)
+    T = c.capo = Testa(c); R = (0, .55, 1); l = linea(T); c.linea_capelli = l; cuffia(T, pz, l, R); crocchia(T, pz, (0, .55, 1), .025, .042, asse=(0, .7, 1), fascia='bronzo'); C = Ciocche(T, 6); ciuffi(T, C, l, R, 30)
     ph = np.linspace(-math.pi, math.pi, 41)[:-1]; P = []       # fascia di stoffa sulla fronte, annodata dietro
     for p in ph: d = V(math.sin(p), -math.cos(p), 0); q = V(0, T.cy, T.ez + .050 - .012 * (1 - math.cos(p)) / 2); P.append(q + d * (raggio(T.t, q, d, maxd=.3) + .006))
     P = np.array(P); f = nastro('fascia_fronte', P, .026, T.t, 'fascia_fronte', alto=.0065, nu=4, chiuso=True, normale=norm((P - T.cen) * V(1, 1, 0)), dens=1.1); f.v = T.posa(f.v); pz.append(fissa(f, 'head'))
@@ -108,7 +108,7 @@ def maestro_armi(c, pz):
         q = P[0]; G = np.array([[q + V(s * (.004 + w * .022) + x * .010, .008 + .010 * math.sin(w * 3), -w * .17 + .003 * i) for i, x in enumerate((-1, 0, 1))] for w in np.linspace(0, 1, 7)]); p = griglia(f'capo_fascia{s}', T.posa(G), 'fascia_fronte', doppia=True, angolo=180); orienta(p, np.repeat(V(0, 1, 0)[None], len(p.v), 0)); pz.append(fissa(p, 'head'))
     zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, np.interp(np.abs(L[:, 0]), [0, .018, .030, .046, .062, .08], [T.bocca + .020, T.bocca + .019, T.bocca + .002, T.bocca - .002, T.bocca + .022, T.ez - .010]) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .014, T.mento + .040]), T.or_[1] + .008 - L[:, 1]]); barba(T, pz, 'barba_nera', zb, alto=.004); C.chiudi(pz); return T
 def mercante_stoffe(c, pz):
-    T = c.capo = Testa(c); R = (0, .55, 1); l = linea(T, False, .004); cuffia(T, pz, l, R, gonfio=(.006, .020)); o, a = crocchia(T, pz, (0, .50, 1), .036, .048, asse=(0, .8, 1), schiaccia=.85); C = Ciocche(T, 7); ciuffi(T, C, l, R, 28, .05, fuori=.2)
+    T = c.capo = Testa(c); R = (0, .55, 1); l = linea(T, False, .004); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.006, .020)); o, a = crocchia(T, pz, (0, .50, 1), .036, .048, asse=(0, .8, 1), schiaccia=.85); C = Ciocche(T, 7); ciuffi(T, C, l, R, 28, .05, fuori=.2)
     # chioma sciolta dietro: due teli simulati che poggiano sulle spalle
     urti = [urto_corpo(c, .012)] + [(p.fitta[0], p.fitta[1], .010) for p in pz if p.nome in ('busto', 'giacca')]
     for j, (apre, L, z0, su) in enumerate(((1.12, .56, -.020, .010), (.88, .62, .010, .020))):

@@ -59,6 +59,12 @@ class Corpo:
             if i.any(): v[i] += w[i, None] * (P[n] + (s.v[i] - s.ossa[n][1]) @ D[n].T)
         s.v0 = s.v; s.v = v; mu = lambda n, q: P[n] + (q - s.ossa[n][1]) @ D[n].T
         s.parti = {k: (mu('head', a), f) for k, (a, f) in s.parti.items()}; s.ossa0 = s.ossa; s.ossa = {n: (q, P[n], mu(n, t)) for n, (q, h, t) in s.ossa.items()}; s.albero(); return s
+    def centro(s, z):
+        """Asse del busto alla quota z."""
+        if not hasattr(s, 'ax'):
+            b = sum(s.w[k] for k in s.w if k.startswith(('pelvis', 'spine', 'neck', 'thigh'))); z_ = np.arange(.5, 1.7, .02); s.ax = (z_, np.array([[(lambda q: (q.max() + q.min()) / 2 if len(q) else np.nan)(s.v[(np.abs(s.v[:, 2] - k) < .025) & (b > .8), i]) for i in (0, 1)] for k in z_]))
+            for i in (0, 1): a = s.ax[1][:, i]; ok = ~np.isnan(a); a[:] = np.convolve(np.pad(np.interp(z_, z_[ok], a[ok]), 2, mode='edge'), np.ones(5) / 5, 'valid')
+        return np.array([np.interp(z, s.ax[0], s.ax[1][:, 0]), np.interp(z, s.ax[0], s.ax[1][:, 1])])
     def pesi(s, P, giri=0):
         """Pesi del corpo nel punto più vicino."""
         nomi = list(s.w); M = np.stack([s.w[k] for k in nomi], 1); R = np.zeros((len(P), len(nomi)))

@@ -136,7 +136,7 @@ def tubo(nome, path, r, mat, ns=8, chiuso=False, schiaccia=1.0, su=None, tappi=F
 
 def doppio(p, spess, separa=False):
     """Lamina con spessore: retro e bordo. Il retro usa le stesse UV oppure, con separa, un'isola accanto."""
-    n = len(p.v); N = normali_vertici(p.v, p.f); v = np.vstack([p.v, p.v - N * spess])
+    p.nf = len(p.f); n = len(p.v); N = normali_vertici(p.v, p.f); v = np.vstack([p.v, p.v - N * spess])
     f = list(p.f) + [tuple(i + n for i in q[::-1]) for q in p.f]; e = {}
     for q in p.f:
         for i in range(len(q)):
@@ -168,6 +168,14 @@ def liscia(v, f, giri=5, lam=.5, fissi=None):
     for _ in range(giri):
         s = np.stack([np.bincount(a[:, 0], v[a[:, 1], k], n) for k in range(3)], 1) / np.maximum(g, 1)[:, None]
         w = v + (s - v) * lam; v = np.where(fissi[:, None], v, w) if fissi is not None else w
+    return v
+
+def ponte(v, f, giri=40, fissi=None):
+    """La stoffa non scende negli incavi: ogni punto può solo spostarsi in fuori verso la media dei vicini."""
+    n = len(v); a = np.array([(q[i], q[(i+1) % len(q)]) for q in f for i in range(len(q))]); a = np.unique(np.vstack([a, a[:, ::-1]]), axis=0); g = np.maximum(np.bincount(a[:, 0], minlength=n), 1)
+    for k in range(giri):
+        if k % 8 == 0: N = normali_vertici(v, f)
+        s = np.stack([np.bincount(a[:, 0], v[a[:, 1], i], n) for i in range(3)], 1) / g[:, None]; h = ((s - v) * N).sum(1); h = np.maximum(h, 0) if fissi is None else np.where(fissi, 0, np.maximum(h, 0)); v = v + N * h[:, None]
     return v
 
 def suddividi(p):

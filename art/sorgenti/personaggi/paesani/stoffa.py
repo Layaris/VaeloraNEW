@@ -5,17 +5,20 @@ from geo import *
 def _ogg(nome, v, f):
     me = bpy.data.meshes.new(nome); me.from_pydata(np.asarray(v).tolist(), [], [list(q) for q in f]); me.update(); o = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(o); return o
 
-def simula(v, f, fermo, urti, passi=45, agio=0.0, massa=.25, tira=18, piega=.35, aria=1.2, spess=.006, qual=7, riposo=None, amico=8, vento=None, attrito_=5, gonfia=0.0, sfrega=.0):
+def simula(v, f, fermo, urti, passi=45, agio=0.0, massa=.25, tira=18, piega=.35, aria=1.2, spess=.006, qual=5, riposo=None, amico=8, vento=None, attrito_=5, gonfia=0.0, sfrega=.0):
     """v, f: maglia di partenza. fermo 0..1: quanto resta appuntato. urti: [(v, f, spessore)]. agio > 0: stoffa più grande di così (fa pieghe). riposo: forma del cartamodello."""
     s = bpy.context.scene; s.frame_start, s.frame_end = 1, passi; s.frame_set(1); s.gravity = (0, 0, -9.81); o = _ogg('telo', v, f); g = o.vertex_groups.new(name='fermo'); [g.add([i], float(k), 'REPLACE') for i, k in enumerate(fermo) if k > .001]; cor = []
     for n, (cv, cf, sp) in enumerate(urti):
+        # Blender spinge fuori dal lato della normale: i teli girati verso dentro vanno rovesciati, altrimenti risucchiano
+        cv = np.asarray(cv, float); t = np.array([q[:3] for q in cf]); nn = np.cross(cv[t[:, 1]] - cv[t[:, 0]], cv[t[:, 2]] - cv[t[:, 0]]); mm = cv[t].mean(1)
+        if (nn * (mm - mm.mean(0)) * V(1, 1, 0)).sum() < 0: cf = [tuple(q)[::-1] for q in cf]
         q = _ogg(f'urto{n}', cv, cf); q.modifiers.new('c', 'COLLISION'); q.collision.thickness_outer = sp; q.collision.thickness_inner = .03; q.collision.cloth_friction = attrito_; q.collision.damping = .5; cor.append(q)
     if riposo is not None:
         o.shape_key_add(name='Basis'); k = o.shape_key_add(name='riposo'); k.data.foreach_set('co', np.asarray(riposo, np.float32).ravel())
     m = o.modifiers.new('t', 'CLOTH'); q = m.settings; q.quality = qual; q.mass = massa; q.air_damping = aria; q.tension_stiffness = q.compression_stiffness = tira; q.shear_stiffness = tira * .5; q.bending_stiffness = piega; q.tension_damping = q.compression_damping = amico; q.shear_damping = amico; q.bending_damping = .5; q.vertex_group_mass = 'fermo'; q.pin_stiffness = 6; q.shrink_min = q.shrink_max = -agio
     if riposo is not None: q.rest_shape_key = k
     if gonfia: q.use_pressure = True; q.uniform_pressure_force = gonfia
-    m.collision_settings.collision_quality = 3; m.collision_settings.distance_min = spess; m.collision_settings.use_self_collision = False; m.point_cache.frame_start, m.point_cache.frame_end = 1, passi
+    m.collision_settings.collision_quality = 2; m.collision_settings.distance_min = spess; m.collision_settings.use_self_collision = False; m.point_cache.frame_start, m.point_cache.frame_end = 1, passi
     for i in range(1, passi + 1): s.frame_set(i)
     e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); w = np.zeros(len(v) * 3, np.float32); e.data.vertices.foreach_get('co', w); w = w.reshape(-1, 3).astype(float)
     for x in [o] + cor: d = x.data; bpy.data.objects.remove(x); bpy.data.meshes.remove(d)
