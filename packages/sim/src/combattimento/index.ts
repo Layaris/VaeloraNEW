@@ -5,6 +5,7 @@ import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nuc
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
 import { ABILITA } from './interprete.ts';
 import { EPS, lavoro } from './lavoro.ts';
+import { creaFama } from './fama.ts';
 import { creaMosse } from './mosse.ts';
 
 const R = DATI.regole.combattimento, PVP = DATI.regole.pvp;
@@ -25,7 +26,7 @@ const TICK = 1;                 // secondi tra due danni nel tempo
 const ULTIMO_PERCENTO = 0.01;   // sotto questa vita veleno e fuoco non uccidono un giocatore
 
 export function creaCombattimento(m: Mondo): SistemaCombattimento {
-  const terreno = creaTerreno(m.mappa);
+  const terreno = creaTerreno(m.mappa), fama = creaFama(m);
   /** per entità: resistenza ai controlli, inizio dell'ultimo blocco, equilibrio dei capi */
   const memoria = new Map<number, { resiste: Record<string, { n: number; ultimo: number }>; fermoDa: number; fermoFino: number; equilibrio: number }>();
   const ricordo = (e: Entita) => { let r = memoria.get(e.id); if (!r) memoria.set(e.id, (r = { resiste: {}, fermoDa: -99, fermoFino: -99, equilibrio: EQUILIBRIO })); return r; };
@@ -41,7 +42,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   function nemici(a: Entita, b: Entita): boolean {
     if (a === b || a.morto || b.morto) return false;
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
-    if (ga && gb) return a.regno !== b.regno && Math.min(a.livello, b.livello) >= PVP.livelloMinimo && !sicuro(a) && !sicuro(b);
+    if (ga && gb) return !sicuro(a) && !sicuro(b) && fama.possoColpire(a, b);
     if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
@@ -242,8 +243,9 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     sposta: (e, dx, dz) => terreno.muovi(e, dx, dz, e.raggio),
     nellaForma: (forma, x, z, dir, e) => toccaForma(forma, x, z, dir, e),
     inCombattimento: (e) => m.ora - e.ultimoScontro < SCONTRO || (!!e.g && m.ora - lavoro(e).ultimoPvp < SCONTRO_PVP),
-    comando: (e, c) => mosse.comando(e, c),
+    comando: (e, c) => fama.comando!(e, c) || mosse.comando(e, c),
     passo(dt) {
+      fama.passo!(dt);
       for (const e of [...m.entita.values()]) if (e.effetti.length) passoEffetti(e);
       for (const g of m.giocatori.values()) mosse.passo(g, dt);
       if (m.passo % 1200 === 0) for (const id of memoria.keys()) if (!m.entita.has(id)) memoria.delete(id);

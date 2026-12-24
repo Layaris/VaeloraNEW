@@ -1,6 +1,6 @@
 // GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
 import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
-import { attaccoConArma, attArma, curvaDi, DATI, difesaConSet, difSet, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import { attaccoConArma, attArma, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
@@ -96,7 +96,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
     const e = m.aggiungi({
-      tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita),
+      tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita), fama: gradoFama(st.fama ?? 0), libera: st.modo === 'libera',
       g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
     });
     for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto && { pronto: m.ora + f.dati.pronto }) }, valore: f.valore, finoA: m.ora + f.manca, da: f.altrui ? ALTRUI : e.id });

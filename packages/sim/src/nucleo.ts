@@ -17,6 +17,7 @@ export interface Entita {
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
+  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;

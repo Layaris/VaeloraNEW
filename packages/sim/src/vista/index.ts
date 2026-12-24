@@ -8,7 +8,7 @@ import type { Destinatari, Entita, Mondo } from '../nucleo.ts';
 export function scheda(e: Entita): SchedaEntita {
   return {
     id: e.id, tipo: e.tipo, modello: e.modello, nome: e.nome, livello: e.livello, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), vita: e.vita, vitaMax: e.vitaMax,
-    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }),
+    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }),
   };
 }
 const OGNI = Math.round(1 / FOTO_AL_SECONDO / PASSO);
@@ -30,7 +30,7 @@ const CELLA = 32;
 /** Quello che serve di un'entità: si aggiorna una volta sola per passo e vale per tutti quelli che la guardano. */
 interface Voce {
   e: Entita; /** posto nelle tavole di lavoro */ k: number; x: number; z: number; riga: RigaFoto;
-  /** cresce quando cambia la scheda: nome, livello, vita massima, aspetto */ ver: number; nome: string; livello: number; vitaMax: number; ostile?: boolean; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
+  /** cresce quando cambia la scheda: nome, livello, vita massima, aspetto */ ver: number; nome: string; livello: number; vitaMax: number; ostile?: boolean; fama?: number; libera?: boolean; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
   velata: boolean; /** velata o riservata: da controllare a ogni sguardo */ segreta: boolean;
   /** la scheda pronta: vale per un passo e finché la riga è quella */ appare: Evento | null; appareA: number; appareCon: RigaFoto | null;
   guardie: Set<Occhi>; /** chi la guarda da vicino */ attente: Set<Occhi>;
@@ -64,8 +64,8 @@ export function creaVista(m: Mondo, raggio: number) {
   }
   function aggiorna(v: Voce): Voce {
     const e = v.e, a = e.aspetto; v.x = e.x; v.z = e.z; v.riga = rigaDi(e, v.riga);
-    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
-      v.ver++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
+    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.fama !== e.fama || v.libera !== e.libera || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
+      v.ver++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.fama = e.fama; v.libera = e.libera; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
     }
     v.velata = velata(e); v.segreta = v.velata || !!e.visibileA; return v;
   }

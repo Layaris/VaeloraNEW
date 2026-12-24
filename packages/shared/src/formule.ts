@@ -1,5 +1,6 @@
 // Formule di gioco di Vaelora: strumenti/formule.mjs in TypeScript, stessi risultati (lo controlla formule.test.ts).
 import type { Classe } from '@vaelora/protocol';
+import { DATI } from './dati.ts';
 
 export type Statistiche = { vit: number; int: number; for: number; des: number };
 export type Grado = 'C' | 'B' | 'A' | 'S';
@@ -103,3 +104,6 @@ export function espGruppo({ mostroLv, livelli, modo = 'equa', affiatamento = 0, 
 
 /** Coefficiente dei danni tra giocatori: usa il livello di chi attacca (valori da regole.pvp.coefficienteDanno). */
 export const coeffPvp = (lv: number, c: { al15: number; perLivello: number }): number => c.al15 - c.perLivello * Math.max(0, lv - 15);
+
+/** titolo della Fama: da -4 a 4 (docs/11.6) */
+export const gradoFama = (fama: number): number => Math.sign(fama) * DATI.regole.fama.soglie.filter((s) => Math.abs(fama) >= s).length;

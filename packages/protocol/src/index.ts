@@ -68,6 +68,8 @@ export type Comando =
   | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
   /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
   | { t: 'azzera'; op: string }
+  /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali' */
+  | { t: 'modo'; modo: ModoCombattimento }
   /** scambio diretto tra due vicini (docs/13.2). chiedi/accetta/rifiuta: chi. metti: casella della borsa, quanti (assente = tutti). togli: uid. aurei: quanti ne offro in tutto.
    *  pronto poi conferma: con la versione che si sta guardando; se intanto è cambiato qualcosa il no è 'scambio.cambiato'. Senza chiave: ripeterli non fa danni. */
   | { t: 'scambio'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'metti' | 'togli' | 'aurei' | 'pronto' | 'conferma' | 'annulla'; chi?: IdEntita; casella?: number; quanti?: number; uid?: string; aurei?: number; versione?: number }
@@ -77,6 +79,8 @@ export type Comando =
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura';
+/** pace: nessuno. regno: solo l'altro regno (predefinito). libera: tutti tranne il proprio gruppo */
+export type ModoCombattimento = 'pace' | 'regno' | 'libera';
 export type SceltaDado = 'serve' | 'vorrei' | 'passo';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno';
 
@@ -98,6 +102,8 @@ export interface SchedaEntita {
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   rarita?: Rarita;
   ostile?: boolean;
+  /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
+  fama?: number; libera?: boolean;
 }
 
 /** Azione in corso, per scegliere l'animazione. */
@@ -171,7 +177,8 @@ export interface StatoGiocatore {
   comando?: { livello: number; leggiA: number };
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
-  /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
+  /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
+  /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** missioni in corso */ missioni?: StatoMissione[];
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
@@ -212,5 +219,6 @@ export interface MappaSim {
   /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
   covi?: { x: number; z: number; raggio: number; mostri: string[]; quanti: number; elite?: string }[];
   nascita: { x: number; z: number; dir: number };
+  /** mappa di nessun regno (docs/11.1): serve alla modalità libera */ neutrale?: boolean;
 }
 export type Ostacolo = { f: 'cerchio'; x: number; z: number; r: number } | { f: 'rett'; x: number; z: number; mx: number; mz: number; giro: number };
