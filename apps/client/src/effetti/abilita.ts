@@ -210,7 +210,7 @@ export class Effetti {
   pestoneSismico(a: Autore, durata: number) {
     a.energia?.avvolgi(COLORI.bronzo, COLORI.bronzoScuro, durata * 0.42, 0.7, 0.04, 0.04); this.raccogli(a, 18, durata * 0.36, COLORI.bronzo, 2);
     this.tra(durata * 0.421, () => {
-      const [x, z] = this.avanti(a, 0.55), g = caso(0, 6.28); const quante = this.g >= 4 ? 6 : this.g >= 2 ? 5 : 3; for (let k = 0; k < quante; k++) this.spacca(x, z, g + (k * 6.283) / quante, k % 2 ? 4 : 4.6, 0.85, COLORI.bronzo, COLORI.bronzoScuro, 5);
+      const [x, z] = this.avanti(a, 0.55), g = caso(0, 6.28); const quante = this.g >= 4 ? 6 : this.g >= 2 ? 5 : 3; for (let k = 0; k < quante; k++) this.spacca(x, z, g + (k * 6.283) / quante, k % 2 ? 4 : 4.6, 1.35, COLORI.oro, COLORI.brace, 6);
       this.forme.nasce('onda', { x, y: a.pos.y, z, raggio: 4.8, durata: 0.6, colore: COLORI.bronzo, colore2: COLORI.bronzoScuro }); this.forme.nasce('soffio', { x, y: a.pos.y, z, raggio: 6, durata: 0.5, colore: COLORI.aria, colore2: COLORI.ariaScura });
       for (let i = 0; i < 16; i++) { const b = (i / 16) * 6.283, r = i % 2 ? 1.5 : 2.9; this.detriti.alza(x + Math.sin(b) * r, z + Math.cos(b) * r, b, i % 2 ? 0.24 : 0.36, r * 0.035, 1.9); } this.detriti.lancia(x, z, 26, 5, 5.2, 0.13, 0, Math.PI, 2.5); this.nuvola(x, z, 34, 14, 0.7);
       for (let k = 0; k < (this.g >= 3 ? 14 : 0); k++) { const b = (k / 14) * 6.283 + 0.2; this.detriti.alza(x + Math.sin(b) * 4, z + Math.cos(b) * 4, b, 0.42, 0.13, 1.7); } this.faville(a, x, z, 4.3, COLORI.brace);
