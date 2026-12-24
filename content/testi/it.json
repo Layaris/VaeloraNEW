@@ -13,7 +13,7 @@
 "diario":{"esp":"+{n} esperienza","gruppo":"+{p} gruppo"},
 "dado":{"serve":"Mi serve","vorrei":"Lo vorrei","passo":"Passo","vince":"{nome} vince {oggetto} con {n}","nessuno":"Nessuno ha voluto {oggetto}"},
 "annuncio":{"livello":"Livello {n}","livello_sotto":"Vita e mana tornano pieni","potenziato":"{nome} ha portato {oggetto} a +{grado}!"},
-"pietra":{"nome":"Pietra Mistica","dove":"a {m} metri verso {dir}","cade":"Cade tra {s} secondi","caduta":"È caduta","ondata":"Ondata {n}","rotta":"Pietra spezzata!","capobranco":"È uscito un capobranco: battilo!","confine":"Una Pietra del Confine è caduta: la vedono tutti e due i regni","instabile":"La Pietra sta per esplodere: finiscila entro {secondi} secondi!","ladro":"Un ladro scappa con il sacco d'oro: prendilo!"},
+"pietra":{"nome":"Pietra Mistica","dove":"a {m} metri verso {dir}","cade":"Cade tra {s} secondi","cade_uno":"Cade tra un secondo","caduta":"È caduta","ondata":"Ondata {n}","rotta":"Pietra spezzata!","capobranco":"È uscito un capobranco: battilo!","confine":"Una Pietra del Confine è caduta: la vedono tutti e due i regni","instabile":"La Pietra sta per esplodere: finiscila entro {secondi} secondi!","ladro":"Un ladro scappa con il sacco d'oro: prendilo!"},
 "sorpresa":{"smarrito":"Una creatura si è smarrita: seguila senza attaccarla","tesoro":"La creatura ti ha portato al suo tesoro!"},
 "sciame":{"inizio":"Sciame di {mostro}: resisti per {secondi} secondi!","fine":"Lo sciame è finito"},
 "eco_lasciata":"Hai lasciato un'Eco dove sei caduto: torna a prenderla entro {minuti} minuti",
