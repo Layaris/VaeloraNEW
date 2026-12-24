@@ -43,8 +43,8 @@ class Pezzo:
         if s.tipo in ('osso', 'cranio'):   # pori, solchi e scheggiature nel volume stesso
             v = np.abs(D) < .008; i = np.argwhere(v); P = np.stack([xs[i[:, 0]], ys[i[:, 1]], zs[i[:, 2]]], 1); D[v] += (RUM.nuvole(P * 55, 3) - .5) * .0026 + np.maximum(RUM2(P * 30) - .74, 0) * .008
         D = D - np.float32(s.grasso); dx = .05 - float(xs[0]) if s.rotto else 0.; s.cam = CampoPieno(D, xs, ys, zs, dx) if s.rotto else Campo(D, xs, ys, zs); P, q = rete(D, xs + dx, ys, zs)
-        if s.nome in ('gabbia', 'elmo', 'bacino', 'acc_scudo', 'palmo'):   # per il livello lontano: volume un po' gonfio, senza buchi
-            i = slice(None, None, 3 if s.nome == 'gabbia' else 2); Pr, qr = rete(D[i, i, i] - (.009 if s.nome == 'gabbia' else .0035), (xs + dx)[i], ys[i], zs[i])
+        if s.nome in ('gabbia', 'elmo'):   # per il livello lontano: volume un po' gonfio, senza buchi
+            i = slice(None, None, 4 if s.nome == 'gabbia' else 3); Pr, qr = rete(D[i, i, i] - (.012 if s.nome == 'gabbia' else .009), (xs + dx)[i], ys[i], zs[i])
             if s.doppio or s.rotto: qr = qr[(Pr[qr][:, :, 0] > 0).all(1)]; u, inv = np.unique(qr, return_inverse=True); Pr, qr = Pr[u] - V(dx, 0, 0), inv.reshape(-1, 4)
             s.rado = (Pr, np.concatenate([qr[:, :3], qr[:, [0, 2, 3]]]))
         if s.doppio or s.rotto: q = q[(P[q][:, :, 0] > 0).all(1)]; u, inv = np.unique(q, return_inverse=True); P, q = P[u] - V(dx, 0, 0), inv.reshape(-1, 4)
@@ -143,7 +143,7 @@ def braccio():
     for q in ((.006, .012, .010), (.006, -.010, .010), (.020, .018, .0095), (.021, 0, .010), (.020, -.016, .009)): P.uovo('mano_s', tuple(w + asse_ * q[0] + lato * q[1]), (.0085, .0100, q[2]), .005)
     a = w + asse_ * .020 + lato * .024 - n * .004; b = a + asse_ * .034 + lato * .018 - n * .012; c = b + asse_ * .030 + lato * .004 - n * .014; d = c + asse_ * .020 - lato * .006 - n * .012
     P.tubo([('mano_s', tuple(a), .0070), ('mano_s', tuple((a + b) / 2), .0050), ('mano_s', tuple(b), .0070)], .003, 4); P.tubo([('mano_s', tuple(b + asse_ * .008), .0062), ('mano_s', tuple(c), .0056)], .003, 4); P.tubo([('mano_s', tuple(c + asse_ * .006), .0052), ('mano_s', tuple(d), .0032)], .003, 4)
-    R += [Pezzo('palmo', 'mano_s', P, .0018, (160, 78, 32), doppio=True, denso=.8, grasso=.0008), Pezzo('dita', 'dita_s', D1, .0017, (100, 44, 18), doppio=True, denso=.8, grasso=.0008), Pezzo('falangi', 'falangi_s', D2, .0017, (100, 44, 18), doppio=True, denso=.8, grasso=.0008)]; return R
+    R += [Pezzo('palmo', 'mano_s', P, .0018, (160, 78, 32), doppio=True, denso=.8, grasso=.0008), Pezzo('dita', 'dita_s', D1, .0017, (100, 44, 14), doppio=True, denso=.8, grasso=.0008), Pezzo('falangi', 'falangi_s', D2, .0017, (100, 44, 14), doppio=True, denso=.8, grasso=.0008)]; return R
 
 def gamba():
     R = []; F = Forma(); o = 'femore_s'; A, B = 'femore', 'tibia'
@@ -298,8 +298,8 @@ def colora(tipo, p, n, cav, sporge, ao):
     """Colore, ruvidita', metallo e altezza del dettaglio fine (per le normali)."""
     N1, N2 = RUM.nuvole(p * 13, 3), RUM2.nuvole(p * 70, 3); u = np.ones(len(p)); um = u * 0
     if tipo in ('osso', 'cranio'):
-        c = mix(np.tile(V(.735, .650, .490), (len(p), 1)), V(.850, .790, .650), gradino(.42, .68, N1)); c = mix(c, V(.560, .440, .275), gradino(.50, .30, N1 + .3 * (N2 - .5)) * .75); c = mix(c, V(.86, .79, .64), sporge * .35)
-        lungo = RUM.nuvole(p * V(160, 26, 160), 2); c = c * (.84 + .32 * lungo[:, None]); cr = crepe(p); por = gradino(.66, .78, RUM2(p * 330)); c = mix(c, V(.20, .135, .080), np.clip(cr * .85 + por * .35, 0, 1))
+        c = mix(np.tile(V(.735, .650, .490), (len(p), 1)), V(.850, .790, .650), gradino(.42, .68, N1)); c = mix(c, V(.560, .440, .275), gradino(.50, .30, N1 + .3 * (N2 - .5)) * .75); c = mix(c, V(.86, .79, .64), sporge * .22)
+        lungo = RUM.nuvole(p * V(160, 26, 160), 2); c = c * (.80 + .36 * lungo[:, None]); cr = crepe(p); por = gradino(.66, .78, RUM2(p * 330)); c = mix(c, V(.20, .135, .080), np.clip(cr * .85 + por * .35, 0, 1))
         terra = np.clip(cav * 1.1 + gradino(.75, .35, ao) * .75 + gradino(.30, .02, p[:, 1]) * .45 + gradino(.56, .70, N1) * .15, 0, 1); c = mix(c, V(.235, .165, .100) * (1 + 0), terra * .82); mu = gradino(.60, .72, RUM.nuvole(p * 8 + 4, 2)) * gradino(.2, .8, n[:, 1]); c = mix(c, V(.30, .33, .17), mu * .45)
         if tipo == 'cranio': o = np.stack([np.abs(p[:, 0]) - .030, p[:, 1] - 1.690, p[:, 2] - .062], 1); c = mix(c, V(.08, .26, .22), gradino(.021, .010, np.linalg.norm(o, axis=1)) * .6)   # riflesso del fuoco nelle orbite
         return c, .62 + .28 * terra, um, lungo * .25 + N2 * .35 - cr * 1.3 - por * .6
@@ -322,7 +322,7 @@ def dipingi_lamelle(L):
     """Fascia bassa: otto piastrine laccate, consumate, con fori e lacci rossi."""
     v0 = int(FASCIA * L); H = L - v0; X, Y = np.meshgrid((np.arange(L) + .5) / L * NLAM, (np.arange(H) + .5) / H); cel = np.floor(X).astype(int); x = X - cel; p = np.stack([X * .5, Y * .45, cel * 3.7], -1).reshape(-1, 3)
     r = lambda f, o=3, R=RUM: R.nuvole(p * f, o).reshape(H, L); N1, N2, N3 = r(5), r(34, 3, RUM2), r(12, 3); bx = np.minimum(x - .06, .94 - x); by = np.minimum(Y - .06, .985 - Y); bordo = np.minimum(bx, by * 1.3)
-    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.200, .125, .112); c = c * (.75 + .6 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.230, .130, .080), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.46, .42, .37), us * .75); met = .12 + .45 * us - .3 * rug; ruv = .46 + .35 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
+    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.300, .150, .125); c = c * (.75 + .6 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.230, .130, .080), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.46, .42, .37), us * .75); met = .12 + .45 * us - .3 * rug; ruv = .46 + .35 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
     fil = gradino(.022, .010, np.abs(bordo - .125)) * gradino(.62, .45, N1); c = k(c, V(.60, .42, .18), fil * .75)
     # lacci: due file verticali e una riga di punti in basso, qualcuno rotto
     for lx in (.33, .67):
@@ -336,7 +336,7 @@ def dipingi_stoffe(L):
         a, b, x0, x1 = int(v0 * L) - 1, int(v1 * L) + 1, int(u0 * L) - 1, int(u1 * L) + 1; a = max(a, 0); X, Y = np.meshgrid(np.linspace(0, 1, x1 - x0), np.linspace(0, 1, b - a)); k_ = (u1 - u0) / (v1 - v0) ; p = np.stack([X * k_ * 2.4, Y * 2.4, 0 * X + i * 5.1], -1).reshape(-1, 3); r = lambda f, o=3, R=RUM: R.nuvole(p * f, o).reshape(X.shape); N1, N2 = r(3.), r(30., 3, RUM2); tr = r(np.array([60, 6, 1]), 2) * .5 + r(np.array([6, 60, 1]), 2) * .5
         q = np.ones(X.shape + (3,)) * base * (.55 + .9 * N1[..., None]) * (.7 + .6 * tr[..., None]); m = lambda a_, b_, t: a_ + (np.asarray(b_) - a_) * t[..., None]; q = m(q, V(.36, .29, .20), gradino(.50, .72, N1 + .2 * (N2 - .5)) * .55)
         bd = np.minimum(X, 1 - X); q = m(q, V(.55, .40, .18) * .85, gradino(.018, .008, np.abs(bd - .085)) * gradino(.62, .45, N2)); on = np.abs(bd - .16 - .035 * np.sin(Y * 60)); q = m(q, V(.52, .38, .18) * .8, gradino(.016, .008, on) * gradino(.60, .42, N1)); q = m(q, V(.17, .12, .075), gradino(.55, 1., Y + (N1 - .5) * .4) * .75)
-        fr = RUM.nuvole(np.stack([X.ravel() * 14 * k_ * 4.5, 0 * X.ravel(), 0 * X.ravel() + i], 1), 2).reshape(X.shape); fr2 = RUM2(np.stack([X.ravel() * 40 * k_ * 4, Y.ravel() * 2, 0 * X.ravel() + i], 1)).reshape(X.shape); fondo = 1.02 - .42 * fr * (1 if i < 2 else 1.25) - .10 * fr2; A = Y < fondo; A &= ~((RUM2.nuvole(p * 5.2 + 2, 2).reshape(X.shape) > .70 - .10 * Y) & (Y > .22)); A &= bd > .05 * RUM(np.stack([0 * Y.ravel() + (X.ravel() > .5), Y.ravel() * 22, 0 * X.ravel() + i], 1)).reshape(X.shape)
+        fr = RUM.nuvole(np.stack([X.ravel() * 14 * k_ * 4.5, 0 * X.ravel(), 0 * X.ravel() + i], 1), 2).reshape(X.shape); fr2 = RUM2(np.stack([X.ravel() * 40 * k_ * 4, Y.ravel() * 2, 0 * X.ravel() + i], 1)).reshape(X.shape); fondo = 1.02 - .42 * fr * (1 if i < 2 else 1.25) - .10 * fr2; A = Y < fondo; A &= ~((RUM2.nuvole(p * 5.2 + 2, 2).reshape(X.shape) > .70 - .10 * Y) & (Y > .38)); A &= bd > .05 * RUM(np.stack([0 * Y.ravel() + (X.ravel() > .5), Y.ravel() * 22, 0 * X.ravel() + i], 1)).reshape(X.shape)
         tieni = A & (Y < .15)   # via i brandelli staccati
         for _ in range(900):
             z = tieni.copy(); z[1:] |= tieni[:-1]; z[:-1] |= tieni[1:]; z[:, 1:] |= tieni[:, :-1]; z[:, :-1] |= tieni[:, 1:]; z &= A
@@ -590,7 +590,7 @@ def crea():
         corpo = [z for z in tutti if z.tri[l]]
         for z in corpo + armi:
             rado = getattr(z, 'rado', None) if l == 2 else None; z.P, z.T = Q.semplifica(*(rado or (z.P0, z.T0)), z.tri[l], [])
-            z.P = z.P if rado else aderisci(z.P, z.cam); z.N = Q.normali(z.P, z.T)
+            z.P = aderisci(z.P, z.cam); z.N = Q.normali(z.P, z.T)
         uv = svolgi_pezzi(corpo, FASCIA - .004, .003 if l == 0 else .005); col, nor, orm, m = cuoci_pezzi(corpo, uv, L, corpo, l); col, nor, orm = [Q.allarga(a, m, 8) for a in (col, nor, orm)]
         v0, c, n, o = dipingi_lamelle(L); col[v0:], nor[v0:], orm[v0:] = c, n * .5 + .5, o; dv, c, al, n = dipingi_stoffe(L); dv[v0:] = False; col[dv], nor[dv], orm[dv] = c[dv], n[dv] * .5 + .5, V(.9, .94, 0)
         ua = svolgi_pezzi(armi, 1., .006); ca, na, oa, ma = cuoci_pezzi(armi, ua, La, armi, l); ca, na, oa = [Q.allarga(a, ma, 8) for a in (ca, na, oa)]
