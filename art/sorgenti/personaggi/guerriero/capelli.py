@@ -48,21 +48,21 @@ def crea(c, pz):
         """Ciocca scolpita: foglia bombata con la punta fine; chiusa = piena anche sotto (la cresta si vede da tutti i lati)."""
         nonlocal off
         n = len(P); t = np.linspace(0, 1, n); T = norm(np.gradient(P, axis=0)); R0 = norm(P - cen); B = norm(np.cross(T, R0)); B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:]); Nn = norm(np.cross(B, T)); B = norm(B * math.cos(gira) + Nn * math.sin(gira)); Nn = norm(np.cross(B, T)); Nn = np.where((Nn * R0).sum(1, keepdims=True) * math.cos(gira) < 0, -Nn, Nn)
-        w = larg * np.interp(t, [0, .18, .40, .62, .80, .92, 1], [radice, .92, 1, .92, .62, .30, .015]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
+        w = larg * np.interp(t, [0, .15, .32, .55, .76, .90, 1], [radice, .95, 1, .80, .50, .22, .012]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
         if chiusa: xs = np.r_[xs, 0, -1]; prof = np.r_[prof, -.9, -.45]
         k = (tipo + .5) / TIPI; hw = .5 / TIPI * .96; sp = rs.rand() < .5; m = len(xs)
         for i in range(n):
             ww = min(1., t[i] * 1.05) ** 1.4 if osso else 0
-            for j in range(m): V_.append(P[i] + B[i] * xs[j] * w[i] / 2 + Nn[i] * h[i] * prof[j]); U_.append((k + xs[j] * hw * (-1 if sp else 1), t[i])); e = norm(B[i] * xs[j] * .95 + Nn[i] * (prof[j] + .75)); N_.append(norm(e * .8 + R0[i] * .35))
+            for j in range(m): V_.append(P[i] + B[i] * xs[j] * w[i] / 2 + Nn[i] * h[i] * prof[j]); U_.append((k + xs[j] * hw * (-1 if sp else 1), t[i])); e = norm(B[i] * xs[j] * .95 + Nn[i] * (prof[j] + .75)); N_.append(norm(e * .7 + R0[i] * .55))
             for q in W_: W_[q] += [ww * .85 if q == osso else (1 - ww * .85 if q == 'head' else 0)] * m
         for i in range(n - 1):
             for j in range(m - 1): a = off + i * m + j; F_.append((a, a + 1, a + m + 1, a + m))
         off += n * m
-    def ciocca(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, n=7, tipo=None, curva=2.0, fondo=.80, **k):
+    def ciocca(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, n=7, tipo=None, curva=2.0, fondo=.80, quota=1.0, **k):
         """Nasce sotto la massa in p0, scorre sulla sagoma lungo 'flusso' per L metri, in punta si stacca di 'alza' e piega verso 'gancio'."""
         d = norm(np.asarray(p0, float) - O); p = O + d * massa(d[None])[0]; g = norm(np.asarray(flusso, float)); g = norm(g - d * (g @ d)); P = []
         for i in range(n):
-            t = i / (n - 1); d = norm(p - O); r = massa(d[None])[0]; P.append(giu_(O + d * (r * np.interp(t, [0, .22, .7, 1], [fondo, .945, .975, .975]) + alza * t ** curva) + np.asarray(gancio, float) * t ** 2.4)); g = g + np.asarray(piega, float) / n; g = norm(g - d * (g @ d)); p = O + d * r + g * L / (n - 1)
+            t = i / (n - 1); d = norm(p - O); r = massa(d[None])[0]; P.append(giu_(O + d * (r * np.interp(t, [0, .22, .7, 1], [fondo, .945, .975, .975]) + alza * t ** curva) * quota + np.asarray(gancio, float) * t ** 2.4)); g = g + np.asarray(piega, float) / n; g = norm(g - d * (g @ d)); p = O + d * r + g * L / (n - 1)
         posa(np.array(P), larg, int(u(0, TIPI)) if tipo is None else tipo, osso, **k)
     j = lambda a: u(-a, a)
     def ciuffo(p0, flusso, L, larg, alza, gancio=(0, 0, 0), piega=(0, 0, 0), osso=None, quante=3, apre=.32, **k):
@@ -71,17 +71,36 @@ def crea(c, pz):
         for i in range(quante - 1):
             s = (-1, 1, -.35)[i] * u(.8, 1.2); a = -s * apre * u(.3, .8) + j(.03); q = g * math.cos(a) + lat * math.sin(a); ciocca(p0 + lat * s * larg * .40 + g * u(-.010, .006), q, L * u(.62, .92), larg * u(.42, .58), al * u(.35, 1.1), ga * u(.4, 1.1) + lat * s * u(-.002, .005), pi_, osso, **k)
         ciocca(p0, g, L * 1.12, larg * u(.55, .70), al * 1.15 + .003, ga * 1.25, pi_, osso, **k)
-    # nuca e dietro, dal basso verso l'alto: ogni fila copre la radice di quella sotto
-    for z0, n, a0, L, lg, al, ap in ((1.722, 9, 1.80, .060, .032, .003, .30), (1.752, 9, 1.72, .074, .036, .006, .26), (1.790, 8, 1.66, .092, .046, .011, .24), (1.832, 8, 1.60, .100, .050, .015, .34), (1.866, 7, 1.50, .100, .050, .015, .42)):
-        for i in range(n):
-            phi = a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.09); s = 1 if phi < math.pi else -1; la = abs(phi - math.pi); d = verso(phi, 1.2); ciuffo(V(d[0] * .10, YC + d[1] * .13, z0 + j(.008)), (s * ap * (.3 + la) + j(.12), .35 * la, -1), L, lg, al, (s * .006 * la, .004, .005 * (z0 > 1.8)), (s * .25 * la, 0, 0), 'capelli_nuca' if z0 < 1.76 else None)
-    # fianchi: corrono indietro dalla tempia, punte in fuori
+    # la rosa: sulla tavola tutto nasce da un punto sopra la fronte, un po' a sinistra di chi porta i capelli, e scorre indietro
+    ROSA = V(.030, -.150, 1.852)
+    def flusso(p, giu=1.0):
+        d = norm(p - O); g = p - ROSA; g = norm(g - d * (g @ d)); w = liscio(-.03, .045, p[1]) * liscio(1.885, 1.815, p[2]) * giu; q = V(0, .05, -1); q = norm(q - d * (q @ d)); return norm(g * (1 - w * .85) + q * w)
+    def sulla(phi, z):      # punto della sagoma a quell'angolo e a quella quota
+        a, b = .02, 2.9
+        for _ in range(22): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * massa(d[None])[0])[2] > z else (a, m)
+        return O + d * massa(d[None])[0]
+    def una(phi, z, L, larg, alza, storta=.22, gancio=(0, 0, 0), osso=None, **k):
+        p = sulla(phi, z); d = norm(p - O); g = flusso(p); lat = np.cross(d, g); g = norm(g + lat * j(storta)); ciocca(p, g, L, larg, alza, np.asarray(gancio, float) + V(j(.003), j(.003), j(.002)), lat * j(.9), osso, **k)
+    # nuca corta e aderente, poi il dietro che cade liscio: ogni fila copre la radice di quella sotto, tre misure mescolate
+    for z, n, L, lg, al, q in ((1.712, 11, .046, .020, .001, .95), (1.735, 11, .062, .024, .002, .97), (1.765, 11, .080, .027, .004, .985), (1.795, 10, .095, .030, .008, 1.0), (1.825, 10, .100, .032, .012, 1.01)):
+        a0 = 1.95 if z < 1.75 else 1.70
+        for i in range(n): m = (1, .62, .40)[(i * 2 + int(z * 1000)) % 3]; una(a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.08), z + j(.008), L * u(.85, 1.25), lg * (.55 + .6 * m), al * u(.4, 1.6), .16, osso='capelli_nuca' if z < 1.75 else None, quota=q * u(.985, 1.015))
+    # fianchi: scorrono indietro e un po' in giù, le punte si staccano come aculei
     for s in (-1, 1):
-        for z0, y0s, dz, L, lg, al in ((1.782, (-.122, -.088), -.10, .052, .028, .005), (1.800, (-.134, -.104, -.070, -.034), -.12, .074, .036, .011), (1.826, (-.142, -.112, -.076, -.038, -.002), -.02, .082, .040, .016), (1.856, (-.128, -.094, -.056, -.014), .10, .082, .042, .015)):
-            for y0 in y0s: ciuffo((s * .10, y0 + j(.008), z0 + j(.006)), (s * .10, 1, dz + j(.09)), L, lg, al, (s * .009, .004, .007 * (z0 > 1.8)), (0, 0, -.15 + j(.3)), 'capelli_alto' if z0 > 1.85 else None)
-    # cresta: file che partono da riga e vertice, pettinate indietro e un po' verso un lato; le punte si alzano poco e in modo diverso
-    for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .086, .048, .015), (-.122, (-.066, -.030, .010, .046), .090, .048, .014), (-.146, (-.050, -.014, .022), .088, .046, .013), (-.176, (-.062, -.028, .008, .044), .092, .044, .010), (-.206, (-.046, -.014, .016, .046), .096, .040, .008)):
-        for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .030) * 9 + j(.10); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
+        for z, n, L, lg, al in ((1.790, 6, .046, .017, .006), (1.804, 8, .062, .020, .014), (1.824, 9, .078, .023, .020), (1.848, 9, .086, .025, .023)):
+            for i in range(n): m = (1, .55, .75, .38)[i % 4]; una(s * (.98 + (1.95 - .98) * (i + .5) / n + j(.07)), z + j(.007), L * u(.85, 1.3), lg * (.5 + .6 * m), al * u(.55, 1.45), .30, (s * .006, -.004, .004 + .5 * (z - 1.80)), 'capelli_alto' if z > 1.84 else None, curva=2.6, quota=u(.985, 1.02))
+    # sommità: pinne grosse che corrono indietro e poi si alzano con la punta che torna in avanti, come nella tavola di profilo
+    for y0, xs, L, lg, al in ((.040, (-.050, -.012, .030), .076, .030, .016), (.008, (-.064, -.030, .006, .044), .084, .030, .022), (-.030, (-.070, -.034, .004, .040, .070), .094, .032, .038), (-.066, (-.060, -.022, .016, .052), .096, .033, .044), (-.100, (-.072, -.038, -.002, .034, .066), .098, .033, .046), (-.130, (-.050, -.014, .020, .054), .094, .030, .040)):
+        for x0 in xs:
+            p = O + norm(V(x0 + j(.006), y0 + j(.008), 1.90) - O) * .1; d = norm(p - O); p = O + d * massa(d[None])[0]; g = flusso(p, .4); lat = np.cross(d, g); k_ = u(.75, 1.25)
+            ciocca(p, norm(g + lat * j(.25)), L * k_, lg * u(.8, 1.1), al * k_, (x0 * .10 + .004, -.020 * k_, .004), lat * j(1.3), 'capelli_alto', n=9, curva=2.2, costa=.42, chiusa=True)
+            for q in (-1, 1): ciocca(p + lat * q * lg * .35, norm(g + lat * (q * .22 + j(.15))), L * u(.65, 1.1), lg * u(.35, .55), al * u(.35, .9), (x0 * .16 + q * .003, -.010, .002), lat * j(.8), 'capelli_alto', curva=2.5, quota=u(.98, 1.01))
+    # dalla rosa partono a ventaglio le ciocche grosse che fanno il volume sopra la fronte: strette alla radice, piene a metà
+    for gr, L, lg, al in ((-116, .105, .026, .006), (-101, .120, .030, .008), (-84, .125, .030, .012), (-66, .135, .034, .018), (-47, .135, .037, .026), (-28, .130, .037, .032), (-10, .122, .036, .034), (9, .115, .035, .034), (28, .108, .034, .032), (48, .100, .032, .026), (70, .092, .028, .018), (92, .080, .024, .010)):
+        a = math.radians(gr); p = ROSA + V(math.sin(a) * .005, 0, math.cos(a) * .004 - .010); d = norm(p - O); p = O + d * massa(d[None])[0]; g = V(math.sin(a), .25, math.cos(a)); g = norm(g - d * (g @ d)); lat = np.cross(d, g)
+        for q, k_, b in ((-.42, .55, .86), (.42, .50, .94), (0, 1, 1)): ciocca(p + lat * q * lg * .4, norm(g + lat * (q * .30 + j(.06))), L * b * u(.92, 1.1), lg * k_, al * b * u(.8, 1.2), (math.sin(a) * .008, -.008, .004), lat * j(.6), 'capelli_alto', n=9, curva=2.2, costa=.36, quota=1.0 + .012 * k_, fondo=.93, radice=.12)
+    # fili sparsi: sottili, lunghi, ognuno per conto suo
+    for i in range(34): phi = (1.0 + 4.28 * (i + .5) / 34) + j(.1); una(phi, u(1.79, 1.885), u(.070, .115), u(.007, .012), u(.012, .034), .5, (j(.006), j(.006), u(0, .008)), None, curva=2.3, quota=1.01)
     # basette aderenti davanti alle orecchie
     for s in (-1, 1):
         for y0, z0, L, lg in ((-.124, 1.800, .058, .011), (-.115, 1.802, .074, .012), (-.104, 1.800, .086, .012), (-.094, 1.798, .080, .011), (-.086, 1.795, .066, .010)): ciocca((s * .09, y0, z0), (j(.1), .08 + j(.08), -1), L, lg, -.002, (0, 0, 0), (0, .05, 0), None, 7, costa=.2, fondo=.95)
@@ -90,12 +109,14 @@ def crea(c, pz):
         x, z = (X - 540) / 3307, volto.ZO - (Y - 544) / 3307; y = -.10
         for _ in range(8): d = norm(V(x, y, z) - O); p = O + d * massa(d[None])[0]; y += (p[1] - y) * .8 if abs(p[2] - z) < .03 else -.01
         ss = giu_(V(x, y, z)); o = raggio(ts, V(ss[0], 0, ss[2]), (0, -1, 0), maxd=.3) or .1; k = liscio(300, 520, Y); return V(ss[0], (1 - k) * ss[1] + k * max(ss[1], -o - .014) - al, ss[2])
-    #     radice, mezzo, punta, larghezza, quota, compagne sottili. L'ordine conta: le ultime stanno sopra
-    FR = [((585, 175), (370, 240), (222, 440), .026, .004, 2), ((715, 170), (860, 250), (915, 430), .024, .004, 2), ((600, 205), (415, 270), (290, 590), .025, .005, 2), ((700, 205), (810, 285), (838, 600), .022, .005, 1), ((612, 160), (455, 270), (352, 490), .025, .008, 2), ((690, 165), (775, 275), (792, 450), .021, .007, 1),
-        ((640, 215), (690, 300), (700, 455), .013, .004, 0), ((622, 200), (520, 310), (440, 480), .023, .010, 1), ((668, 185), (725, 270), (742, 405), .018, .009, 0), ((650, 215), (612, 340), (560, 480), .018, .009, 1), ((636, 175), (570, 310), (512, 535), .024, .013, 1)]
+    #     radice, mezzo, punta (punti letti sulla tavola di confronto da 750 pixel), larghezza, quota, compagne sottili. L'ordine conta: le ultime stanno sopra
+    t_ = lambda p: (540 + (p[0] - 379) * 1.262, 544 + (p[1] - 387) * 1.262)
+    FR = [((436, 150), (255, 175), (118, 352), .030, .004, 1), ((432, 158), (285, 200), (158, 318), .028, .007, 1), ((478, 152), (585, 205), (612, 345), .026, .004, 1), ((474, 158), (560, 225), (566, 436), .025, .006, 1), ((440, 162), (300, 222), (204, 402), .029, .009, 1), ((470, 162), (522, 220), (532, 338), .018, .009, 1),
+        ((446, 166), (338, 235), (243, 380), .026, .012, 1), ((466, 168), (484, 235), (468, 328), .010, .010, 0), ((452, 168), (372, 235), (300, 336), .025, .014, 1), ((458, 170), (428, 245), (368, 356), .025, .016, 1)]
+    FR = [(t_(a), t_(b), t_(c_), l_, q_, n_) for a, b, c_, l_, q_, n_ in FR]
     def frangia(r_, m_, p_, larg, al):
-        A, M, B = davanti(r_[0], r_[1], -.006), davanti(*m_, al), davanti(*p_, al * .4); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 9)[:, None]; posa(A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2, larg, int(u(0, TIPI)), 'capelli_ciuffo', costa=.17, radice=.35)
+        A, M, B = davanti(r_[0], r_[1], -.006), davanti(*m_, al), davanti(*p_, al * .4); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 9)[:, None]; posa(A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2, larg, int(u(0, TIPI)), 'capelli_ciuffo', costa=.20, radice=.45)
     for (r_, m_, p_, la, al, n) in FR:
-        for i in range(n): s = 1 if i else -1; frangia((r_[0] + s * 18, r_[1] + j(14)), (m_[0] + s * u(20, 34), m_[1] + j(12)), (p_[0] + s * u(26, 48), r_[1] + (p_[1] - r_[1]) * u(.66, .92)), la * u(.40, .55), al - .0025 + j(.001))
+        for i in range(n): s = 1 if i else -1; frangia((r_[0] + s * 18, r_[1] + j(14)), (m_[0] + s * u(20, 34), m_[1] + j(12)), (p_[0] + s * u(16, 40), r_[1] + (p_[1] - r_[1]) * u(.72, .95)), la * u(.40, .55), al - .0025 + j(.001))
         frangia(r_, m_, p_, la, al)
     g = np.array(U_) * V(.24, .12); p = Pezzo('capelli', np.array(V_), F_, g, 'capelli', {k: np.array(w) for k, w in W_.items()}, 1.5, alfa=True, doppia=True, angolo=180); p.extra['N'] = norm(np.array(N_)); pz.append(p)

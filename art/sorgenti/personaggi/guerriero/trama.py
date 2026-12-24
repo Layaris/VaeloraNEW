@@ -71,9 +71,9 @@ def borchie(r, pts, raggio):
 def fila(a, b, passo): n = max(1, int((b - a) / passo)); return a + (np.arange(n) + .5) * (b - a) / n
 
 # ---------------------------------------------------------------- pelle
-PELLE = '#98694A'
+PELLE = '#A37156'
 def pelle(r, col=PELLE, vene=1.0):
-    a, b, p = r.n(.08), r.n(.018, 3), r.n(.0022, 2); c = r.pieno(col) * (.93 + .14 * a[..., None]) * (.95 + .10 * b[..., None]); ros = np.clip(r.n(.05, 3) * 2.4 - 1.1, 0, 1); c = c * mix(np.ones(3), np.array([1.04, .90, .84]), ros * .7)
+    a, b, p = r.n(.08), r.n(.018, 3), r.n(.0022, 2); c = r.pieno(col) * (.93 + .14 * a[..., None]) * (.95 + .10 * b[..., None]); ros = np.clip(r.n(.05, 3) * 2.4 - 1.1, 0, 1); c = c * mix(np.ones(3), np.array([1.03, .93, .89]), ros * .45)
     v = np.clip(1 - np.abs(r.n(.05, 2, 77) - .5) / .010, 0, 1) * np.clip(r.n(.09, 1, 5) * 3 - 1.2, 0, 1); v = sfoca(v, .0014 * r.ppm); c = c * mix(np.ones(3), np.array([.95, .97, 1.0]), v * .8 * vene)
     return dict(c=c, h=(p - .5) * .00022 + v * .0007 * vene, r=.50 + .10 * b + .08 * p, m=np.zeros(a.shape))
 # ---------------------------------------------------------------- busto

@@ -36,6 +36,10 @@ FORME = {
 def alza_spalle(P):
     """Nella tavola le spalle stanno al 15% dell'altezza: la carne sale di 3 cm, le ossa delle animazioni restano dove sono."""
     l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; return .030 * l(.045, .135, x) * l(1.36, 1.50, z) * l(1.70, 1.62, z) * l(.40, .30, x)
+def spiana(P, F):
+    """Toglie le pieghe secche della rete ai lati del mento e sulle guance; labbra, naso e occhi restano come sono."""
+    from geo import liscia
+    l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.0235, .031, x) * l(.060, .048, x) * l(1.690, 1.672, z) * l(1.612, 1.624, z) * l(-.03, -.06, P[:, 1]); return P + (liscia(P, F, 9, .5) - P) * m[:, None]
 def crea_corpo(dati, scala_testa=1.0):
     ob, co, mappa, centro, (verts, faces, groups) = bu.crea(dati, 'm', 1.0, .45, .6, 1.0, extra=FORME, nome='corpo')
     ao = bu.scheletro(dati, co, mappa, centro, ob)
@@ -65,7 +69,7 @@ def crea_corpo(dati, scala_testa=1.0):
     for n, (_, h, t, r) in fisse.items(): e = ao.data.edit_bones[n]; e.head, e.tail, e.roll = Vector(h), Vector(t), r
     bpy.ops.object.mode_set(mode='OBJECT')
     # volto sulla tavola: mire, occhi più grandi, palpebre che poggiano sul globo, testa appena più piccola
-    P = np.array([v.co[:] for v in ob.data.vertices]); W = np.array([sum(g.weight for g in v.groups if g.group == ih) for v in ob.data.vertices]); P = volto.modella(P); ph = np.array(fisse['head'][1]); occhi = {}
+    P = np.array([v.co[:] for v in ob.data.vertices]); W = np.array([sum(g.weight for g in v.groups if g.group == ih) for v in ob.data.vertices]); P = volto.modella(P); P = spiana(P, [tuple(f.vertices) for f in ob.data.polygons]); ph = np.array(fisse['head'][1]); occhi = {}
     for l in 'lr':
         v, c, R = volto.occhio(np.array(parti[f'helper-{l}-eye'][0])); occhi[l] = (c, R); d = P - c; n = np.linalg.norm(d, axis=1); k = (n < R + .0010) & (n > R * .35) & (d[:, 1] < R * .2); P[k] = c + d[k] / n[k][:, None] * (R + .0010); parti[f'helper-{l}-eye'] = (volto.scala(v, np.ones(len(v)), ph), parti[f'helper-{l}-eye'][1])
     if os.environ.get('MISURA_OCCHI'):      # dove cade davvero il bordo delle palpebre, nelle misure prima della scala

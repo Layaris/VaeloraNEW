@@ -28,7 +28,7 @@ def busto(c, pz):
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * ((.052 + .020 * liscio(.02, -.06, A[:, 1:2])) * t) + fuori * (.001 - .012 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * ((.030 + .038 * liscio(.045, -.05, A[:, 1:2])) * t) + fuori * (.001 - .012 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     for lato, s in (('l', 1), ('r', -1)):
         Q = Q0.copy(); Q[:, :, 0] *= s
@@ -76,7 +76,7 @@ def cinture(c, pz):
     pz.append(W((nastro('fascia_rossa', anello(c.t_cor, 1.216, 52), .024, c.t_cor, 'rosso', alto=.004, nu=4, chiuso=True, bombato=.007, dens=1.0))))
     k = W((nastro('cintura', anello(c.t_cor, 1.187, 56), .050, c.t_cor, 'cintura', alto=.012, dentro=.0, nu=5, chiuso=True, dens=1.2))); pz.append(k); c.t_cin = bvh_pezzi(k)
     # fibbia a testa di belva
-    D = scultura.belva(); n = 50; w, h, zc = .167, .177, 1.190; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.campiona(D['h'], n, n); M = disegni.campiona(D['m'], n, n); Y = cy - .002 + X ** 2 * 1.8 - H * .044
+    D = scultura.belva(); n = 50; w, h, zc = .136, .146, 1.190; cy = -raggio(c.t_cin, (0, 0, zc), (0, -1, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w, zc + h * .53 - V_ * h; H = disegni.campiona(D['h'], n, n); M = disegni.campiona(D['m'], n, n); Y = cy - .002 + X ** 2 * 1.8 - H * .038
     p = griglia('fibbia', np.stack([X, Y, Z], -1), 'fibbia', uv=np.stack([U * w, V_ * h], -1), dens=2.6, angolo=80, inverti=True); p.att['tav'] = np.stack([U.ravel(), V_.ravel()], 1); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, .03, 0)); p.pesi = {'pelvis': np.full(len(p.v), .5), 'spine_01': np.full(len(p.v), .5)}; pz.append(p)
     # grembiule di cuoio a punta sotto la fibbia
     u, v = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(0, 1, 6)); zz = 1.150 - v * (.078 * (1 - np.abs(u)) + .030); xx = u * .100; yy = cy + .004 + xx ** 2 * 2.4 - v * .040
