@@ -12,7 +12,7 @@ export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio
 export class Partita {
   io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
   meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
-  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
+  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
   private evento(e: Evento) {
@@ -21,7 +21,7 @@ export class Partita {
     else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
     else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); }
     else if (e.t === 'colpo' && (e.a === this.io || e.da === this.io)) { this.combattimentoFino = this.t + 5; if (e.a === this.io && this.stato) this.stato.vita = e.vita; }
-    else if (e.t === 'effetto' && e.su === this.io) { if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
+    else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }
     else if (e.t === 'rialzato' && e.chi === this.io) { this.morto = false; this.aiuti.arriva(e.x, e.z, this.dove.dir); this.aiuti.siRialza(); }
     this.regista.evento(e);

@@ -43,6 +43,9 @@ export class EnergiaCorpo {
   }
   /** fiamma attorno al corpo: sale, resta, si spegne */
   avvolgi(colore: THREE.Color, colore2: THREE.Color, durata: number, picco = 1, gonfia = 0.05, pieno = 0.05) { this.da = TEMPO.value; this.durata = durata; this.picco = picco; for (const g of this.guscio) { const u = g.mat.uniforms; u.colore.value.copy(colore); u.colore2.value.copy(colore2); u.gonfia.value = gonfia; u.pieno.value = pieno; u.fiamma.value = 1; } }
+  private resta: { colore: THREE.Color; colore2: THREE.Color; forza: number; gonfia: number; pieno: number; fiamma: number } | null = null; private dolce = 0;
+  /** energia che resta finché dura un potenziamento: un orlo leggero, il personaggio si vede bene */
+  tieni(q: { colore: THREE.Color; colore2: THREE.Color; forza: number; gonfia?: number; pieno?: number; fiamma?: number } | null) { this.resta = q && { gonfia: 0.02, pieno: 0.02, fiamma: 1, ...q }; }
   /** un lampo pieno e breve: colpito, oppure la carica che si libera */
   lampo(colore: THREE.Color, durata = 0.16) { if (this.durata > 1 && TEMPO.value - this.da < this.durata) return; this.avvolgi(colore, colore, durata, 0.8, 0.012, 0.28); for (const g of this.guscio) g.mat.uniforms.fiamma.value = 0; }
   /** lascia una copia di luce nella posa di adesso */
@@ -52,7 +55,8 @@ export class EnergiaCorpo {
   /** copie a ripetizione per un tempo: scatti e schivate */
   striscia(colore: THREE.Color, colore2: THREE.Color, durata: number, ogni = 0.05) { this.finoA = TEMPO.value + durata; this.prossima = TEMPO.value; this.ogni = ogni; this.cC.copy(colore); this.c2.copy(colore2); }
   aggiorna() {
-    const t = TEMPO.value, e = (t - this.da) / this.durata, vivo = e >= 0 && e < 1, f = vivo ? Math.min(1, e * this.durata / 0.1) * (1 - Math.max(0, (e - 0.6) / 0.4)) * this.picco : 0; for (const g of this.guscio) { g.mesh.visible = f > 0.01; g.mat.uniforms.forza.value = f; }
+    const t = TEMPO.value, e = (t - this.da) / this.durata, vivo = e >= 0 && e < 1, f = vivo ? Math.min(1, e * this.durata / 0.1) * (1 - Math.max(0, (e - 0.6) / 0.4)) * this.picco : 0; const q = vivo ? null : this.resta; this.dolce += ((q ? q.forza : 0) - this.dolce) * 0.12; const w = vivo ? f : this.dolce;
+    for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; u.forza.value = vivo ? f : w * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { u.colore.value.copy(q.colore); u.colore2.value.copy(q.colore2); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; } }
     if (t < this.finoA && t >= this.prossima) { this.prossima = t + this.ogni; this.scatta(this.cC, this.c2, 0.34, 0.75); }
     for (const c of this.copie) { const k = (t - c.da) / c.durata; c.mesh.visible = k >= 0 && k < 1; if (c.mesh.visible) c.mat.uniforms.forza.value = c.forza * (1 - k) * (1 - k); }
   }

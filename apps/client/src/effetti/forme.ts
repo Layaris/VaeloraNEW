@@ -34,8 +34,8 @@ const FRAG = {
    float an2=smoothstep(.018,.0,abs(r-.52))+smoothstep(.012,.0,abs(r-.44))*.7; float giro=an-tempo*1.1; float nodo=smoothstep(.03,.0,abs(r-.30-.055*sin(giro*6.)))+smoothstep(.03,.0,abs(r-.30+.055*sin(giro*6.)));
    float cresce=smoothstep(r-.1,r+.1,p*5.); float a=(orlo*.85+raggi*.16+an2+nodo*.65)*cresce*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,clamp(orlo+an2,0.,1.));`,
   // colonna: u attorno, v in alto
-  colonna: `void main(){ float x=vUv.x*2.*PI; float t=tempo; float g1=fbm(vec2(sin(x)*1.5+3.,vUv.y*2.2-t*3.6)+cos(x)); float g2=n(vec2(sin(x)*3.7,vUv.y*4.6-t*6.)+cos(x)*2.6); float f=g1*.62+g2*.38; float sale=smoothstep(0.,.22,p)*1.15; float soglia=.26+vUv.y*.52+smoothstep(.35,1.,p)*.55; float lingue=smoothstep(soglia,soglia+.16,f)*smoothstep(sale,sale-.25,vUv.y); float cuore=smoothstep(soglia+.12,soglia+.34,f);
-   float a=(lingue*.55+cuore*.3)*smoothstep(0.,.03,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
+  colonna: `void main(){ float x=vUv.x*2.*PI; float t=tempo; float g1=fbm(vec2(sin(x)*1.5+3.,vUv.y*2.2-t*3.6)+cos(x)); float g2=n(vec2(sin(x)*3.7,vUv.y*4.6-t*6.)+cos(x)*2.6); float f=g1*.62+g2*.38; float sale=smoothstep(0.,.22,p)*1.15; float soglia=.40+vUv.y*.40+smoothstep(.30,1.,p)*.5; float lingue=smoothstep(soglia,soglia+.14,f)*smoothstep(sale,sale-.25,vUv.y); float cuore=smoothstep(soglia+.12,soglia+.34,f);
+   float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.42*fili+cuore*.34)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
   // scudo d'aria della Carica: u attorno, v dalla punta alla coda
   leone: `void main(){ float v=vUv.y; float ci=fbm(vec2(vUv.x*14.+sin(v*7.)*.5,v*3.-tempo*7.)); float ciocche=smoothstep(.46,.72,ci); float orlo=smoothstep(.0,.07,v)*smoothstep(.30,.1,v); float a=(ciocche*.8*smoothstep(1.,.2,v)+orlo*.55)*smoothstep(0.,.05,v)*smoothstep(0.,.1,p)*(1.-smoothstep(.7,1.,p)); a*=.85; vec3 c=mix(colore2,colore,orlo+ciocche*.55);`,
   // bordo dell'aura attorno al corpo
