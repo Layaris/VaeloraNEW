@@ -6,9 +6,9 @@ export interface Veste { /** quanto il cuore della luce è rovente, 0..1 */ nucl
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const VESTI: Veste[] = [
   { nucleo: 0, iride: 0, tono: C(1, 0.4, 0.12), quanto: 0, largo: 0.8, forza: 0.8 },
-  { nucleo: 0, iride: 0, tono: C(0.5, 0.13, 0.03), quanto: 0.72, largo: 1, forza: 0.8 },
+  { nucleo: 0, iride: 0, tono: C(0.46, 0.15, 0.04), quanto: 0.82, largo: 0.8, forza: 0.7 },
   { nucleo: 0.3, iride: 0, tono: C(0.1, 0.66, 1.55), quanto: 0.85, largo: 1.3, forza: 1.05 },
-  { nucleo: 0.65, iride: 0, tono: C(1.6, 0.66, 0.06), quanto: 0.5, largo: 1.6, forza: 1.12 },
+  { nucleo: 0.8, iride: 0, tono: C(1.6, 0.72, 0.08), quanto: 0.6, largo: 1.75, forza: 1.15 },
   { nucleo: 0.6, iride: 1, tono: C(1.6, 0.55, 0.1), quanto: 0.5, largo: 1.9, forza: 1.18 },
 ];
 /** i due colori che si inseguono sul bordo al grado S */
