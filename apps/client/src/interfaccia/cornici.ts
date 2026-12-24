@@ -91,17 +91,23 @@ function tondo(): Tela {
 /** Ritratto con braccio delle barre, 400 x 104 unità, disegnato al doppio. */
 export function corniceRitratto(): Tela {
   const [c, x] = tela(824, 216); x.scale(2, 2); x.translate(4, 0);
-  // dorso delle barre
-  const dorso = new Path2D('M86 24 H372 L384 19 L402 43 L384 67 L372 62 H86Z'); x.save(); x.shadowColor = '#000'; x.shadowBlur = 8; x.fillStyle = sfuma(x, 0, 19, 0, 67, '#4a3f33', '#1b1612', '#0b0806', '#2c251d'); x.fill(dorso); x.restore();
-  x.save(); x.clip(dorso); granaSu(x, 410, 104, 0.3, 0.5); x.restore(); x.strokeStyle = NERO; x.lineWidth = 2; x.stroke(dorso); x.strokeStyle = sfuma(x, 86, 20, 400, 66, FILO_LUCE, '#75634a', FILO, '#5a4a34'); x.lineWidth = 0.9; x.stroke(dorso);
-  // punta intagliata a destra: filigrana e una punta di lancia
-  volume(x, new Path2D('M369 20 L385 17 L407 43 L385 69 L369 66 Q379 55 379 43 Q379 31 369 20Z'), { chiaro: '#6e5e48', medio: '#2c241b', scuro: '#0e0a07' }, [369, 17, 38, 52], { bordo: 1.2, lucido: 0.2, filo: '#c9b07ab0' });
-  filigrana(x, ['M374 23 Q387 22 389 32 Q388 38 383 36 Q381 32 385 31', 'M374 63 Q387 64 389 54 Q388 48 383 50 Q381 54 385 55', 'M389 30 Q396 36 400 43 Q396 50 389 56'], 1.9, [370, 20, 34, 46]); rombo(x, 391, 43, 3.8);
+  // dorso delle barre: ferro brunito a doppia gola, con i bordi incisi e consumati
+  const dorso = new Path2D('M84 21 H370 L385 15 L407 43 L385 71 L370 65 H84Z'), r = semina('dorso'), ferro = { chiaro: '#6b5e4d', medio: '#2b241d', scuro: '#0c0907' }; x.save(); x.shadowColor = '#000'; x.shadowBlur = 9; x.fillStyle = '#0b0806'; x.fill(dorso); x.restore();
+  volume(x, dorso, ferro, [84, 15, 323, 56], { bordo: 1.3, filo: '#d8c08ab0', grana: 0.6 }); x.save(); x.clip(dorso); granaSu(x, 410, 104, 0.34, 0.5);
+  for (const [y, v] of [[24.1, 1], [61.9, -1]]) { // incisione dei due listelli: una treccia di rombi e tratti, luce sotto e buio sopra
+    for (const [dy, c] of [[-0.45, '#050302'], [0.45, '#a8936a']] as const) { x.strokeStyle = c; x.lineWidth = 0.75; x.beginPath(); for (let a = 122; a < 362; a += 12) { x.moveTo(a, y + dy); x.lineTo(a + 5, y + dy); x.moveTo(a + 8.5, y - 1.5 + dy); x.lineTo(a + 10, y + dy); x.lineTo(a + 8.5, y + 1.5 + dy); x.lineTo(a + 7, y + dy); x.closePath(); } x.stroke(); }
+    x.strokeStyle = '#efe0b8a0'; x.lineWidth = 0.5; for (let i = 0; i < 26; i++) { const a = 96 + r() * 268, l = 1.5 + r() * 6; x.beginPath(); x.moveTo(a, y - v * 2.7); x.lineTo(a + l, y - v * 2.7); x.stroke(); } // graffi chiari sullo spigolo
+  } x.restore();
+  // punta intagliata a destra: lancia, foglie a spina e filigrana
+  for (const v of [-1, 1]) { acanto(x, 380, 43 + v * 25, v < 0 ? 28 : 152, 0.62); acanto(x, 372, 43 + v * 23, v < 0 ? -34 : 214, 0.5); }
+  volume(x, new Path2D('M369 20 L385 17 L409 43 L385 69 L369 66 Q379 55 379 43 Q379 31 369 20Z'), { chiaro: '#84725a', medio: '#30271e', scuro: '#0e0a07' }, [369, 17, 40, 52], { bordo: 1.3, lucido: 0.28, filo: '#dcc48ec0', grana: 0.6 });
+  filigrana(x, ['M374 23 Q387 22 389 32 Q388 38 383 36 Q381 32 385 31', 'M374 63 Q387 64 389 54 Q388 48 383 50 Q381 54 385 55', 'M389 30 Q396 36 401 43 Q396 50 389 56', 'M392 25 Q399 32 404 42', 'M392 61 Q399 54 404 44'], 1.7, [370, 20, 36, 46]); rombo(x, 391, 43, 4.2, '#ffd27a');
+  for (const [a, b] of [[104, 22], [104, 64], [366, 22], [366, 64]]) volume(x, poligono(a - 6.5, b, a, b - 4.4, a + 6.5, b, a, b + 4.4), { chiaro: '#a8936c', medio: '#4a3d2e', scuro: '#14100b' }, [a - 7, b - 5, 14, 10], { bordo: 0.9, lucido: 0.5 }); // borchie agli angoli
   // foglie che legano anello e barre
   for (const v of [1, -1]) { acanto(x, 82, 43 - v * 14, v > 0 ? 58 : 122, 0.95); acanto(x, 74, 43 - v * 27, v > 0 ? 24 : 156, 0.72); }
   filigrana(x, ['M92 21 Q104 13 116 20 Q121 25 116 27 Q111 26 113 22', 'M92 65 Q104 73 116 66 Q121 61 116 59 Q111 60 113 64'], 2, [90, 12, 32, 62]);
   // solchi delle barre
-  for (const [y, h] of [[26.5, 16.5], [45.5, 14]]) { x.fillStyle = '#080504'; x.fillRect(98, y, 270, h); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.strokeRect(98, y, 270, h); x.strokeStyle = '#6b5a40'; x.lineWidth = 0.6; x.strokeRect(97, y - 1, 272, h + 2); }
+  for (const [y, h] of [[27.6, 15.2], [45.4, 13]]) { x.fillStyle = '#080504'; x.fillRect(98, y, 270, h); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.strokeRect(98, y, 270, h); x.strokeStyle = '#6b5a40'; x.lineWidth = 0.6; x.strokeRect(97, y - 1, 272, h + 2); }
   x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(48, 50, 40, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over';
   for (const [a, r] of [[180, 1], [270, 1.1], [90, 1]] as const) { x.save(); x.translate(48, 50); x.rotate((a + 90) * g); const q = poligono(0, -51 * r, 5, -43, -5, -43); volume(x, q, FERRO, [-5, -52, 10, 10], { bordo: 0.9 }); x.restore(); }
   anello(x, 48, 50, 41.5, 7, 60); for (const a of [0, 90, 180, 270]) { const q = a * g; rombo(x, 48 + Math.cos(q) * 41.5, 50 + Math.sin(q) * 41.5, 2.4); }

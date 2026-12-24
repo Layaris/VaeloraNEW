@@ -28,8 +28,8 @@
 .io{position:absolute;left:calc(6u + var(--sl));top:calc(4u + var(--st));width:412u;height:108u}
 .io .cornice{position:absolute;inset:0;background:var(--t-ritratto) 0 0/100% 100% no-repeat}
 .io .faccia{position:absolute;left:12u;top:10u;width:80u;height:80u;border-radius:50%;overflow:hidden;pointer-events:auto;cursor:pointer;box-shadow:0 0 14u #000}
-.io .vita{left:102.5u;top:27u;width:269u;height:15.6u;font-size:16u}
-.io .mana{left:102.5u;top:46u;width:269u;height:13.2u;font-size:15u}
+.io .vita{left:102.5u;top:28.2u;width:269u;height:14.6u;font-size:16u}
+.io .mana{left:102.5u;top:46u;width:269u;height:12.4u;font-size:15u}
 .io .livello{position:absolute;left:5u;top:67u;width:32u;height:30u;display:grid;place-items:center;font-size:16u;font-weight:700;font-variant-numeric:lining-nums}
 .io .effetti{position:absolute;left:104u;top:70u}
 .effetti{display:flex;gap:5u}
