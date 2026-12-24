@@ -555,8 +555,8 @@ def cinta(liv):
     M = Maglia(); A = np.linspace(0, 2 * np.pi, (0, 17, 11)[liv]); cordino(M, [V(np.sin(a) * .138, 1.012 - .012 * np.cos(a), -.004 + np.cos(a) * .114) for a in A], .0155, 'bacino', CEL['cinghia'], (0, 4, 3)[liv]); cordino(M, [V(.004, 1.0, .150), V(.024, .930, .166), V(.029, .835, .164)], .011, 'bacino', CEL['cinghia'], 3); return M.fine()
 def teli_cintura(liv):
     M = Maglia(); nx, ny = ((11, 13), (6, 7), (4, 5))[liv]; sp = (.0042, 0, 0)[liv]
-    def fa(s, t): x = s * 2 - 1; L = .052 + .050 * t ** .7; pi = .5 * np.sin(x * 7.2 + .8) + .35 * np.sin(x * 12.5 + 2 + t); return V(x * L + .012 * t + .010 * np.sin(t * 3), 1.022 - .570 * t + .010 * x * t, .139 + .012 * t - 1.6 * (x * L) ** 2 + (.006 + .023 * t) * pi)
-    def fp(s, t): x = 1 - s * 2; L = .060 + .062 * t ** .7; pi = .5 * np.sin(x * 6.1 + 2.) + .4 * np.sin(x * 11.5 + .5 - t); return V(x * L - .010 * t, 1.030 - .620 * t, -.140 - .016 * t + 1.4 * (x * L) ** 2 + (.006 + .026 * t) * pi)
+    def fa(s, t): x = s * 2 - 1; L = .052 + .050 * t ** .7; pi = .5 * np.sin(x * 7.2 + .8) + .35 * np.sin(x * 12.5 + 2 + t); return V(x * L + .012 * t + .010 * np.sin(t * 3), 1.022 - .570 * t + .010 * x * t, .143 + .008 * t - 5.2 * (x * L) ** 2 * (1 - .35 * t) + .010 * t * np.sin(t * 6.5 + x * 1.6) + (.006 + .032 * t) * pi)
+    def fp(s, t): x = 1 - s * 2; L = .060 + .062 * t ** .7; pi = .5 * np.sin(x * 6.1 + 2.) + .4 * np.sin(x * 11.5 + .5 - t); return V(x * L - .010 * t, 1.030 - .620 * t, -.146 - .010 * t + 4.4 * (x * L) ** 2 * (1 - .30 * t) - .011 * t * np.sin(t * 6.0 + 1 - x * 1.4) + (.006 + .034 * t) * pi)
     telo(M, fa, nx, ny, UIA, lambda s, t: tre_ossa(('stoffaA1', 'stoffaA2', 'stoffaA3', 'stoffaA4'), fa(s, t)[1]), 1., sp); telo(M, fp, nx, ny, UIP, lambda s, t: tre_ossa(('stoffaP1', 'stoffaP2', 'stoffaP3', 'stoffaP4'), fp(s, t)[1]), 1., sp); return M.fine()
 MANTO = np.array([(0, -.116, 1.262, .108, .047), (.10, -.113, 1.372, .102, .046), (.19, -.108, 1.452, .080, .044), (.27, -.107, 1.4900, .022, .048), (.35, -.108, 1.4900, -.064, .064), (.45, -.096, 1.432, -.146, .090), (.58, -.068, 1.300, -.172, .120), (.72, -.040, 1.160, -.172, .146), (.86, -.022, 1.010, -.178, .162), (1., -.012, .860, -.176, .170)])
 def mantello(liv):
@@ -811,7 +811,7 @@ def unisci_geo(L):
 
 def bagliore(liv):
     """Fuoco fatuo in fondo alle orbite: nucleo piccolo e vivo, una lingua verso l'alto e un alone che svanisce (trasparenza nei vertici)."""
-    R = []; n = (14, 10, 6)[liv]; g_r, avanti = ((1.25, 0.), (2.0, .010), (3.3, .024))[liv]
+    R = []; n = (14, 10, 6)[liv]; g_r, avanti = ((1.5, .003), (2.1, .010), (3.2, .024))[liv]
     for s in (1, -1):
         d = unita(V(s * .14, -.02, 1)); u = unita(np.cross([0, 1, 0], d)); v = np.cross(d, u); c = TE + V(s * .0295, -.0085, .0475 + avanti); P, C, F = [c + d * .0030], [1.], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
         for k, (r, z, al) in enumerate(((.0034, .0020, 1.), (.0060, .0014, .50), (.0118, .0030, 0.))):
@@ -1157,7 +1157,7 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
         return dict(attributes=at, indices=A(np.ascontiguousarray(g['F'].ravel(), np.uint32), 'SCALAR', 5125, 34963), material=mat)
     tx = lambda i: dict(index=i); pbr = lambda b, me: dict(baseColorTexture=tx(b), metallicRoughnessTexture=tx(b + 2), metallicFactor=me, roughnessFactor=1)
     mats = [dict(name='corpo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0, 0)), dict(name='stoffa', alphaMode='MASK', alphaCutoff=.45, doubleSided=True, normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 0)),
-            dict(name='bagliore', alphaMode='BLEND', doubleSided=True, emissiveFactor=[.0, .85, .36], extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.4, 3.6, 5.)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
+            dict(name='bagliore', alphaMode='BLEND', doubleSided=True, emissiveFactor=[.0, .85, .36], extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.8, 3.0, 3.2)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
     no = len(OSSA); nodi = [dict(name=n, translation=(x - (RIP[p] if p else 0)).tolist()) for n, p, x in OSSA]; mesh = [dict(name='scheletro', primitives=[prim(parti[0], 0), prim(parti[1], 2)])]
     for i, (n, p, _) in enumerate(OSSA):
         if p: nodi[IX[p]].setdefault('children', []).append(i)
