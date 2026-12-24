@@ -236,6 +236,12 @@
    ]
   }
  },
+ "scambio": {
+  "_nota": "scambio diretto: docs/13.2 e, per il livello, docs/02.7",
+  "dalLivello": 15,
+  "caselle": 20,
+  "bloccoSecondi": 3
+ },
  "gioco": {
   "giocatoriPerCanale": 300,
   "raggioVisibilita": 60,

@@ -48,6 +48,7 @@ export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può r
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number } } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
 /** Fatti interni, tra sistemi (non vanno al client). */
+export interface PezzoScambiato { uid: string; id: string; quanti: number; piu: number; rarita: string }
 export interface FattiInterni {
   danno: { da: Entita; a: Entita; danno: number };
   /** l'entità è appena arrivata a vita 0: chi ha competenza reagisce (esperienza, bottino, ricomparsa, ondate) */
@@ -55,6 +56,7 @@ export interface FattiInterni {
   entrato: { chi: Entita }; uscito: { chi: Entita };
   livello: { chi: Entita };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
+  /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 

@@ -5,7 +5,8 @@ import { creaPremi } from './premi.ts';
 import { creaRuoli } from './ruoli.ts';
 
 const G = DATI.gruppo;
-const INVITO_VALIDO = 60, DOPO_RIFIUTO = 20, MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
+/** s: valgono anche per gli inviti allo scambio */ export const INVITO_VALIDO = 60, DOPO_RIFIUTO = 20;
+const MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
 
 interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { rientro: string; da: number; insieme: number; capo: boolean }[] }
 

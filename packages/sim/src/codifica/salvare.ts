@@ -5,7 +5,7 @@ const conta = (borsa: readonly (Oggetto | null)[]) => { let n = 0; for (const o 
 
 /** Comandi senza chiave: succedono di continuo mentre si caccia o si riordina la borsa, e aspettano il minuto. Manca 'butta' apposta:
  *  un oggetto a terra può finire a un altro, quindi chi lo lascia si salva subito. */
-const SENZA_FRETTA = new Set(['raccogli', 'sposta', 'ordina', 'blocca', 'indossa', 'togli', 'dado', 'pozione', 'barra', 'impara', 'caratteristica', 'rialzati', 'abilita', 'gruppo']);
+const SENZA_FRETTA = new Set(['raccogli', 'sposta', 'ordina', 'blocca', 'indossa', 'togli', 'dado', 'pozione', 'barra', 'impara', 'caratteristica', 'rialzati', 'abilita', 'gruppo', 'scambio']);
 
 /** Guarda gli eventi destinati a un giocatore e dice se è successo qualcosa che non si può perdere: un'operazione con chiave riuscita
  *  (potenziamento, anche se il grado scende; acquisto, vendita, magazzino), livello nuovo, oggetto raro in più o in meno. */

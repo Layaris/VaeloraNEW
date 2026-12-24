@@ -68,6 +68,9 @@ export type Comando =
   | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
   /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
   | { t: 'azzera'; op: string }
+  /** scambio diretto tra due vicini (docs/13.2). chiedi/accetta/rifiuta: chi. metti: casella della borsa, quanti (assente = tutti). togli: uid. aurei: quanti ne offro in tutto.
+   *  pronto poi conferma: con la versione che si sta guardando; se intanto è cambiato qualcosa il no è 'scambio.cambiato'. Senza chiave: ripeterli non fa danni. */
+  | { t: 'scambio'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'metti' | 'togli' | 'aurei' | 'pronto' | 'conferma' | 'annulla'; chi?: IdEntita; casella?: number; quanti?: number; uid?: string; aurei?: number; versione?: number }
   /** vicino al Saggio (docs/03.3). 'libri': tre libri qualsiasi (una casella per libro, anche tre volte la stessa pila) per quello dell'abilità scelta. esito.dati: { id } del libro ricevuto */
   | { t: 'saggio'; op: string; azione: 'libri'; caselle: number[]; abilita: string }
   | { t: 'chat'; canale: CanaleChat; testo: string }
@@ -127,6 +130,8 @@ export type Evento =
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
   /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
+  /** scambio null con invito: qualcuno chiede; con fine: la finestra si chiude. Alla riuscita arriva anche esito 'scambio_fatto' con { dati, ricevuti, aurei } */
+  | { t: 'scambio'; scambio: StatoScambio | null; invito?: { da: IdEntita; nome: string }; fine?: 'fatto' | 'annullato'; motivo?: string }
   | { t: 'dado'; id: IdEntita; oggetto: Oggetto; finoA: number; serve: boolean }
   /** tiri di tutti; vince = null se hanno passato tutti */
   | { t: 'dado_esito'; id: IdEntita; oggetto: Oggetto; tiri: { chi: IdEntita; nome: string; scelta: SceltaDado; tiro: number }[]; vince: IdEntita | null }
@@ -178,6 +183,10 @@ export interface StatoMissione { id: string; tipo: 'caccia' | 'storia' | 'bachec
 /** un corredo pronto: uid dei pezzi per posto e le 6 caselle della barra */
 export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra: (string | null)[] }
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
+/** Una metà dello scambio. caselle: 20, con le cose offerte e quante. pronto = ho bloccato la mia offerta; conferma = d'accordo su tutto */
+export interface LatoScambio { caselle: (Oggetto | null)[]; aurei: number; pronto: boolean; conferma: boolean }
+/** versione: cresce a ogni modifica, va rimandata con pronto e conferma. attesa: secondi prima di poter confermare. tolti: rari e leggendari che l'altro aveva messo e ha tolto (da evidenziare) */
+export interface StatoScambio { versione: number; con: { id: IdEntita; nome: string; livello: number }; io: LatoScambio; altro: LatoScambio; attesa: number; tolti: Oggetto[] }
 export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number; /** livello di Comando del capo e quanti ruoli può dare */ comando?: number; ruoli?: number }
 
 // ------------------------------------------------------------------ il filo tra i due

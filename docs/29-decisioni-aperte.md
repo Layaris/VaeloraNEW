@@ -29,6 +29,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 23 | Cacce con premio "pozioni e materiali" senza quantità (parte B) | proposta: 10 Pozioni Rosse e 5 Pozioni Azzurre del livello, più 3 materiali del luogo. Finché non è deciso la caccia dà esperienza e Aurei, senza oggetto | prima delle missioni della prima mappa |
 | 24 | Caccia che promette il "Sigillo della Cripta" (parte B) | l'oggetto e la Cripta non esistono ancora: per ora solo esperienza e Aurei | con la Cripta |
 | 25 | Sala d'allenamento della Via (parte B): dove sta, a che livello sono le abilità di prova, che cosa si può colpire | proposta: il cortile dei manichini del Maestro; abilità della Via a livello 10 per 3 minuti; colpiscono solo i manichini, niente esperienza né bottino; finisce uscendo dal cortile | quando la mappa ha il Maestro delle Vie |
+| 26 | Scambio diretto: limiti nei primi 3 giorni di gioco effettivo (parte B) | manca quanto: proposta 100.000 Aurei al giorno e nessun raro o leggendario. Per ora nessun limite | prima di aprire a persone sconosciute |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

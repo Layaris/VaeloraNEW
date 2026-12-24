@@ -7,6 +7,7 @@ import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
 import { battezza, type Esito, no, PROVVISORIO, unaVolta, vicinoA as presso } from './privato.ts';
 import { creaPreset } from './preset.ts';
+import { creaScambio } from './scambio.ts';
 import { creaUso } from './usa.ts';
 
 // Misure tecniche (non stanno nei dati).
@@ -78,7 +79,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     },
     rientra: (e) => dado.rientra(e),
     passo() {
-      if (!aTerra.size || m.passo % OGNI) return;
+      scambio.passo(); if (!aTerra.size || m.passo % OGNI) return;
       dado.passo();
       for (const b of aTerra) {
         if (m.ora >= b.b!.sparisceA) { aTerra.delete(b); m.togli(b.id, 'uscito'); } else if (b.visibileA && m.ora >= (b.b!.tuttiA ?? b.b!.riservatoFinoA)) delete b.visibileA;
@@ -93,6 +94,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       }
     },
     comando(e, c) {
+      if (c.t === 'scambio') { scambio.comando(e, c); return true; }
       const f = (Object.hasOwn(COMANDI, c.t) ? COMANDI[c.t] : undefined) as ((e: Entita, c: Comando) => Esito) | undefined;
       if (!f) return false;
       const op = 'op' in c ? c.op : c.t;
@@ -138,7 +140,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     if (s.dai(chi, o)) { aTerra.delete(b); m.togli(b.id, 'raccolto'); m.manda({ t: 'esito', op: 'raccogli', ok: true, dati }, { solo: chi.id }); return; }
     x.di = [chi.id]; x.riservatoFinoA = x.sparisceA = x.tuttiA = m.ora + SPARISCE_RARO;                  // borsa piena: resta suo, a terra
   });
-  const uso = creaUso(m);
+  const uso = creaUso(m), scambio = creaScambio(m);
   function raccogli(e: Entita, b: Entita | undefined): Esito {
     if (!b?.b || !aTerra.has(b)) return no('sparito');
     if (Math.hypot(b.x - e.x, b.z - e.z) > PORTATA_RACCOLTA) return no('lontano');

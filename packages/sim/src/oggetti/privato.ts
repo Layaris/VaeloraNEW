@@ -26,7 +26,7 @@ export function unaVolta(m: Mondo, e: Entita, op: unknown, f: () => Esito): void
   m.manda({ t: 'esito', op, ...r }, { solo: e.id });
 }
 
-/** m dal personaggio alla persona del villaggio con cui parla */ const VICINO_AL_PNG = 6;
+/** m dal personaggio alla persona del villaggio con cui parla */ export const VICINO_AL_PNG = 6;
 export const vicinoA = (m: Mondo, e: Entita, ids: readonly string[]): boolean => m.mappa.png.some((p) => ids.includes(p.id) && Math.hypot(p.x - e.x, p.z - e.z) <= VICINO_AL_PNG);
 
 const impronta = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
