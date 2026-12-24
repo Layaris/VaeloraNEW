@@ -45,3 +45,6 @@ Regole da sapere per chi disegna:
 - **Versioni**: chi cambia un messaggio binario alza `VERSIONE_CODIFICA` in `packages/sim/src/codifica`. Un collegamento scritto a mano deve passare `?v=` con `VERSIONE_RETE`.
 - **Simulazione**: `Simulazione.rientra(id)` rimette in gioco chi era caduto dalla linea, con il suo posto nel gruppo.
 - **Alla radice** la parte B ha aggiunto `vitest.config.ts` (lascia fuori `strumenti/`, che ha le sue prove).
+- **Cambio canale**: dura 3 secondi, mai in combattimento, una volta al minuto. Se è rifiutato il server chiude con il codice 4006 (`CHIUSURA.torna`) e il trasporto torna da solo dov'era. Manca ancora il pulsante nel gioco.
+- **Rinnovo**: `Oggetto.rinnovi` conta i Rinnovi; dal trentesimo `usa.scelta` indica la riga da scegliere. Tutti i personaggi di un conto sono dello stesso regno.
+- **Velo della Notte**: chi è velato non arriva affatto ai nemici fuori dal suo gruppo (`sparisce`), quindi il client non deve nasconderlo da solo.
