@@ -127,14 +127,14 @@ class Sguardo {
   }
 }
 /** Il fabbro in piazza si vede da lontano: quando il martello è in alto il braccio si apre e sale, così ferro e pugno si staccano dalla testa. Con il martello sul ferro non cambia nulla. */
-const APRE = { spalla: [-0.42, 0.10], polso: [0.22, 0] } as const;
+const APRE = { spalla: [-0.42, 0.10], gomito: [-0.52, 0], polso: [0.30, 0] } as const;
 class Paesano {
   private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
   private apriBraccio() {
-    if (!this.braccio.length) return; const [spalla, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
+    if (!this.braccio.length) return; const [spalla, gomito, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
     this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); if (k < 0.01) return;
-    for (const [o, [x, z]] of [[spalla, APRE.spalla], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
+    for (const [o, [x, z]] of [[spalla, APRE.spalla], [gomito, APRE.gomito], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
   }
   radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
   private tCiao = -1; private sospeso = 0; private capo: THREE.Object3D; private alto: number; private prima = 0; private livello = 0; private ferro?: THREE.Mesh; private casa?: THREE.Vector3; private colpo?: THREE.Vector3; private sguardo: Sguardo;
@@ -151,7 +151,7 @@ class Paesano {
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.022, 0.012, 0.15, 1, 1, 8), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.15 + 0.5, 0, 1), k = u * u * u * u; c.set([0.028 + 1.05 * k, 0.022 + 0.26 * k * u, 0.020 + 0.03 * k], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.ferro = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); this.ferro.position.set(q[0], q[1], q[2]); this.ferro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(a[0], a[1], a[2])); corpo.getObjectByName('hand_l')?.add(this.ferro); this.colpo = new THREE.Vector3(...(dati.colpo as [number, number, number]));
     }
-    if (tipo === 'fabbro') this.braccio = ['upperarm_r', 'hand_r'].map((n) => corpo.getObjectByName(n)!); this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
+    if (tipo === 'fabbro') this.braccio = ['upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => corpo.getObjectByName(n)!); this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
     this.fermo = this.misto.clipAction(clip('fermo')); this.fermo.play(); this.fermo.setEffectiveTimeScale(ritmo); this.fermo.time = fase * dati.mosse.fermo.durata; this.prima = this.fermo.time;
     this.ciao = this.misto.clipAction(clip('saluto')); this.ciao.setLoop(THREE.LoopOnce, 1); this.ciao.clampWhenFinished = true; this.misto.update(0);
   }
