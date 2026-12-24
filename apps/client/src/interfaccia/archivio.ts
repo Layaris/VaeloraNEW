@@ -1,0 +1,35 @@
+// Archivio: quello che l'interfaccia sa del mondo, preso solo dagli eventi della simulazione.
+import type { Azione, Evento, IdEntita, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
+
+export interface Ente { e: SchedaEntita; x: number; z: number; dir: number; /** 0..1 */ vita: number; azione: Azione; effetti: Map<string, { finoA: number; durata: number }>; colpitoA: number }
+export type Campo = keyof StatoGiocatore | 'gruppo' | 'invito' | 'mappa' | 'effetti';
+
+export class Archivio {
+  io: IdEntita = -1; ora = 0; mappa = '';
+  stato: StatoGiocatore | null = null; gruppo: StatoGruppo | null = null;
+  invito: { da: IdEntita; nome: string } | null = null;
+  enti = new Map<IdEntita, Ente>();
+  effettiMiei = new Map<string, { finoA: number; durata: number }>();
+  /** campi cambiati dall'ultimo giro di disegno */ sporco = new Set<Campo>();
+  private scarto = 0;
+
+  /** L'ora scorre da sola tra una fotografia e l'altra, senza salti all'indietro. */
+  scorri(dt: number) { this.ora += dt; if (this.scarto) { const p = this.scarto * Math.min(1, dt * 4); this.ora += p; this.scarto -= p; } }
+  private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
+  evento(e: Evento) {
+    switch (e.t) {
+      case 'benvenuto': this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
+      case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
+      case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
+      // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
+      case 'appare': { const v = this.enti.get(e.e.id); this.enti.set(e.e.id, { e: e.e, x: e.e.x, z: e.e.z, dir: e.e.dir, vita: e.e.vita / (e.e.vitaMax || 1), azione: v?.azione ?? 'fermo', effetti: v?.effetti ?? new Map(), colpitoA: v?.colpitoA ?? -99 }); break; }
+      case 'sparisce': this.enti.delete(e.id); break;
+      case 'colpo': { const n = this.enti.get(e.a); if (n) { n.colpitoA = this.ora; n.vita = e.vita / (n.e.vitaMax || 1); n.e.vita = e.vita; } if (e.a === this.io && this.stato) { this.stato.vita = e.vita; this.sporco.add('vita'); } break; }
+      case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }
+      case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { this.stato.vita = 0; this.sporco.add('vita'); } break; }
+      case 'rialzato': { const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
+      case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
+      case 'gruppo': if (e.invito) { this.invito = e.invito; this.sporco.add('invito'); } else { this.gruppo = e.gruppo; if (e.gruppo) this.invito = null; this.sporco.add('gruppo'); } break;
+    }
+  }
+}

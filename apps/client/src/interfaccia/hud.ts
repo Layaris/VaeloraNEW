@@ -1,0 +1,135 @@
+// Interfaccia di gioco: ritratto, bersaglio, gruppo, minimappa, barra, chat, avvisi. Si riscrive solo quello che cambia.
+import type { CanaleChat, Evento, IdEntita } from '@vaelora/protocol';
+import { DATI, MOSTRI, PIETRE } from '@vaelora/shared';
+import type { VistaMondo } from '../contratti.ts';
+import type { Campo } from './archivio.ts';
+import { carta } from './carta.ts';
+import type { Contesto } from './contesto.ts';
+import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile } from './dom.ts';
+import { iconaAbilita } from './icone-abilita.ts';
+import { iconaOggetto, simbolo } from './icone-oggetti.ts';
+import { nomeTasto } from './impostazioni.ts';
+import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
+import { alone, poligono, tela } from './pennello.ts';
+import { ritratto } from './ritratti.ts';
+
+const RIGHE_CHAT = 80, DURATA_AVVISO = 3, RICARICA_POZIONE = DATI.oggetti.consumabili.find((c) => 'ricarica' in c)?.ricarica ?? 8;
+export const COLORE_CANALE: Record<string, string> = { vicini: '#f1e7d3', gruppo: '#8fd8ff', compagnia: '#9fe08a', commercio: '#ffcf6a', regno: '#ff9a7a', sistema: '#d9a441' };
+export const NOME_ABILITA = new Map<string, string>(DATI.classi.classi.flatMap((c) => [[c.arteBase.id, c.arteBase.nome] as [string, string], ...c.dottrine.flatMap((d) => d.abilita.map((a) => [a.id, a.nome] as [string, string]))]));
+/** Barra a scorrimento con scia chiara del danno appena preso. */
+function barra(cls: string) { const p = el('i', 'pieno'), s = el('i', 'scia'), n = el('b'); return { n: el('div', 'barra ' + cls, s, p, n), metti(v: number, m: number, scritta = true) { const k = String(Math.max(0, Math.min(1, v / (m || 1)))); variabile(p, '--v', k); variabile(s, '--v', k); if (scritta) scrivi(n, `${num(v)} / ${num(m)}`); } }; }
+export const direzione = (dx: number, dz: number) => t('rosa.' + ['s', 'se', 'e', 'ne', 'n', 'no', 'o', 'so'][Math.round(((Math.atan2(dx, dz) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]);
+
+export function creaHud(cx: Contesto) {
+  const { arch, radice } = cx, hud = el('div', 'hud'); radice.append(hud);
+  // --- ritratto
+  const faccia = el('div', 'faccia'), livello = el('b', 'livello'), vita = barra('vita'), mana = barra('mana'), effetti = el('div', 'effetti');
+  const io = el('div', 'io', faccia, el('div', 'cornice'), vita.n, mana.n, livello, effetti); faccia.addEventListener('click', () => cx.apri('personaggio')); hud.append(io);
+  // --- bersaglio
+  const bNome = el('span', 'nome'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null;
+  // --- gruppo
+  const gruppo = el('div', 'gruppo'); hud.append(gruppo); let righeGruppo: { id: IdEntita; n: HTMLElement; v: ReturnType<typeof barra>; m: ReturnType<typeof barra> }[] = [];
+  // --- minimappa
+  const [mq, mx] = tela(344, 344); mq.className = 'mm'; const luogo = el('span'), canale = el('span', 'can'), coord = el('div', 'coord'), mini = el('div', 'mini', mq, el('div', 'cornice')); let raggioMappa = 46;
+  const tondo = (s: string, cls: string, f: () => void) => { const b = el('button', 'tondo ' + cls, copia(simbolo(s))); b.title = t('pulsante.' + s); b.addEventListener('click', f); return b; };
+  mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord); hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
+  // --- barra bassa
+  const ruota = el('button', 'ruota', el('i', 'colpo')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
+  const premi = (p: boolean) => (e: Event) => { e.preventDefault(); cx.azione({ a: 'attacca', premuto: p }); classe(ruota, 'giu', p); }; ruota.addEventListener('pointerdown', premi(true)); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) ruota.addEventListener(k, premi(false));
+  const caselle = Array.from({ length: 6 }, (_, i) => { const velo = el('i', 'velo'), sec = el('b', 'sec'), grado = el('b', 'grado'), tasto = el('b', 'tasto'), liv = el('b', 'liv'), arte = el('div', 'arte'), n = el('button', `casella ab${i}`, arte, velo, el('div', 'bordo'), grado, tasto, liv, sec); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'abilita', casella: i }); }); n.dataset.barra = String(i); return { n, arte, velo, sec, grado, tasto, liv, id: undefined as string | null | undefined }; });
+  const pozioni = (['vita', 'mana'] as const).map((tipo) => { const velo = el('i', 'velo'), q = el('b', 'liv'), tasto = el('b', 'tasto'), n = el('button', `casella pozione poz-${tipo}`, el('div', 'arte', copia(iconaOggetto('pozione_' + tipo, 1, 0, 120))), velo, el('div', 'bordo'), tasto, q); n.title = t('barra.pozione_' + tipo); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'pozione', tipo }); }); return { tipo, n, velo, q, tasto, finoA: 0, prima: -1 }; });
+  const esp = el('div', 'esp', el('i', 'pieno')), lant = Array.from({ length: 4 }, () => el('i', 'lanterna')); esp.append(...lant); const azioni = el('div', 'azioni', el('div', 'gruppo-ruota', ruota, cariche), ...caselle.map((c) => c.n), ...pozioni.map((p) => p.n));
+  const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
+  hud.append(el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')), azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
+  // --- chat
+  const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo)); campo.maxLength = 200; campo.placeholder = t('chat.scrivi'); hud.append(chat);
+  const CANALI: CanaleChat[] = ['vicini', 'gruppo', 'compagnia', 'commercio', 'regno']; let filtro: 'tutti' | CanaleChat = 'tutti', parlo: CanaleChat = 'vicini', ultimaChat = -99;
+  const scegli = (f: typeof filtro) => { filtro = f; if (f !== 'tutti') parlo = f; for (const b of schede.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.c === f); for (const r of righe.children) (r as HTMLElement).hidden = f !== 'tutti' && (r as HTMLElement).dataset.c !== f; scrivi(dove, t('canale.' + parlo)); dove.style.color = COLORE_CANALE[parlo]; righe.scrollTop = 1e6; };
+  for (const c of ['tutti', 'gruppo', 'compagnia', 'commercio'] as const) { const b = el('button', '', t('canale.' + c)); b.dataset.c = c; b.addEventListener('click', () => scegli(c)); schede.append(b); }
+  dove.addEventListener('click', () => { parlo = CANALI[(CANALI.indexOf(parlo) + 1) % CANALI.length]; scrivi(dove, t('canale.' + parlo)); dove.style.color = COLORE_CANALE[parlo]; });
+  campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const s = campo.value.trim(); if (s) cx.invia({ t: 'chat', canale: parlo, testo: s }); campo.value = ''; campo.blur(); } else if (e.key === 'Escape') campo.blur(); });
+  campo.addEventListener('focus', () => classe(chat, 'aperta', true)); campo.addEventListener('blur', () => classe(chat, 'aperta', false)); if (cx.tocco) righe.addEventListener('click', () => { classe(chat, 'aperta', true); campo.focus(); });
+  function riga(c: string, da: string, testo: string) { const r = el('div', 'r', da ? el('b', '', da + ': ') : null, el('span', '', testo)); r.dataset.c = c; r.style.color = COLORE_CANALE[c] ?? '#f1e7d3'; r.hidden = filtro !== 'tutti' && filtro !== c; const giu = righe.scrollHeight - righe.scrollTop - righe.clientHeight < 30; righe.append(r); if (righe.childElementCount > RIGHE_CHAT) righe.firstChild!.remove(); if (giu) righe.scrollTop = 1e6; ultimaChat = arch.ora; }
+  scegli('tutti');
+  // --- avvisi, annunci, diario, catena, invito, tasto di azione
+  const avvisi = el('div', 'avvisi'), annuncio = el('div', 'annuncio'), diario = el('div', 'diario'), catN = el('b'), catB = el('span'), catena = el('div', 'catena', el('small', '', t('catena.titolo')), catN, catB, el('i')), invito = el('div', 'invito targa'), azione = el('button', 'azione targa'); hud.append(catena, diario, annuncio, invito, azione); radice.append(avvisi);
+  const coda: [string, string][] = []; let avvisoFino = 0, annuncioFino = 0, conto: { tra: number; testo: (n: number) => string; n: HTMLElement } | null = null, vicino: { id: IdEntita; tipo: string; modello: string } | null = null;
+  function avviso(s: string, tipo = 'normale') { if (coda.at(-1)?.[0] === s || (avvisi.dataset.s === s && avvisoFino > arch.ora)) return; coda.push([s, tipo]); if (coda.length > 4) coda.shift(); }
+  function grande(cls: string, sopra: string, sotto: string, sec: number) { annuncio.className = 'annuncio si ' + cls; const p = el('p', '', sotto); annuncio.replaceChildren(el('small', '', ' '), el('h2', '', sopra), p); annuncio.firstChild!.remove(); annuncioFino = arch.ora + sec; conto = null; return p; }
+  function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3') { const r = el('div', 'd', f, el('span', '', testo)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
+  azione.addEventListener('click', () => interagisci());
+  function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); }
+
+  const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '';
+  function effettiSu(nodo: HTMLElement, m: Map<string, { finoA: number; durata: number }>) {
+    const vivi = [...m].filter(([, v]) => v.finoA > arch.ora).slice(0, 8); const firma = vivi.map(([k]) => k).join();
+    if (nodo.dataset.f !== firma) { nodo.dataset.f = firma; nodo.replaceChildren(...vivi.map(([k]) => { const n = el('div', 'eff', copia(iconaAbilita(k, 64)), el('i', 'velo'), el('b')); n.title = NOME_ABILITA.get(k) ?? t('effetto.' + k); return n; })); }
+    vivi.forEach(([, v], i) => { const n = nodo.children[i] as HTMLElement, r = v.finoA - arch.ora; variabile(n.children[1] as HTMLElement, '--g', `${Math.round((1 - r / (v.durata || 1)) * 72) * 5}deg`); scrivi(n.children[2] as HTMLElement, r < 100 ? String(Math.ceil(r)) : ''); });
+  }
+  function disegnaMini(v: VistaMondo) {
+    if (cartaId !== arch.mappa && arch.mappa) { cartaId = arch.mappa; carta(cartaId, cx.tocco ? 640 : 1024); }
+    if (!cartaId) return; const c = carta(cartaId), n = mq.width, k = n / 2 / raggioMappa, s = c.tela.width / c.lato, { x, z } = v.io; mx.fillStyle = '#1c1f14'; mx.fillRect(0, 0, n, n); mx.imageSmoothingQuality = 'high';
+    const r = raggioMappa * s; mx.drawImage(c.tela, (x + c.lato / 2) * s - r, (z + c.lato / 2) * s - r, r * 2, r * 2, 0, 0, n, n);
+    // cono della vista
+    const a = Math.atan2(Math.cos(v.io.dirCamera), Math.sin(v.io.dirCamera)); mx.fillStyle = alone(mx, n / 2, n / 2, n * 0.36, '#fff6d088', '#fff6d000'); mx.beginPath(); mx.moveTo(n / 2, n / 2); mx.arc(n / 2, n / 2, n * 0.36, a - 0.6, a + 0.6); mx.fill();
+    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'r' = 'o', bordo = '#120c06') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = bordo; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else { const p = poligono(n / 2 + a, n / 2 + b - g * 1.4, n / 2 + a + g, n / 2 + b, n / 2 + a, n / 2 + b + g * 1.4, n / 2 + a - g, n / 2 + b); mx.stroke(p); mx.fill(p); } };
+    for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') punto(e.x, e.z, '#ffd24a', 6, 'r'); else if (T === 'pietra') punto(e.x, e.z, '#ff8a2a', 9, 'r', '#fff0c0'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore') punto(e.x, e.z, '#e8f0ff', 4.4); }
+    for (const g of arch.gruppo?.membri ?? []) if (g.id !== arch.io) punto(g.x, g.z, '#5fd0ff', 6, 'r');
+    mx.save(); mx.translate(n / 2, n / 2); mx.rotate(Math.PI - v.io.dir); mx.shadowColor = '#000'; mx.shadowBlur = 8; const p = poligono(0, -15, 10, 12, 0, 6, -10, 12); mx.fillStyle = '#fff4d0'; mx.fill(p); mx.shadowBlur = 0; mx.strokeStyle = '#7a3a08'; mx.lineWidth = 2.5; mx.stroke(p); mx.restore();
+  }
+  function cambiati(c: Set<Campo>) {
+    const s = arch.stato; if (!s) return; const uno = (...k: Campo[]) => k.some((q) => c.has(q));
+    if (uno('classe', 'corpo')) faccia.replaceChildren(ritratto(s.classe, s.corpo));
+    if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
+    if (uno('esp', 'espPerSalire')) { const p = s.esp / (s.espPerSalire || 1); variabile(esp, '--v', String(p)); lant.forEach((l, i) => classe(l, 'accesa', p >= (i + 1) / 4 - 1e-6)); esp.title = t('barra.esperienza', { a: num(s.esp), b: num(s.espPerSalire), p: perc(p, 2) }); }
+    if (uno('barra', 'abilita')) caselle.forEach((q, i) => { const id = s.barra[i] ?? null, a = s.abilita.find((k) => k.id === id); if (q.id !== id) { q.id = id; q.arte.replaceChildren(...(id ? [copia(iconaAbilita(id))] : [])); q.n.title = id ? NOME_ABILITA.get(id) ?? id : t('barra.vuota'); classe(q.n, 'vuota', !id); } scrivi(q.grado, a?.grado ?? ''); scrivi(q.liv, a ? String(a.livello) : ''); });
+    if (uno('pozioni')) for (const p of pozioni) { const n = s.pozioni[p.tipo]; scrivi(p.q, String(n)); classe(p.n, 'finita', n <= 0); if (p.prima > n && p.prima - n === 1) p.finoA = arch.ora + RICARICA_POZIONE; p.prima = n; }
+    if (uno('schivate')) { while (cariche.childElementCount < s.schivate.massimo) cariche.append(el('i')); [...cariche.children].forEach((k, i) => classe(k as HTMLElement, 'piena', i < s.schivate.cariche)); }
+    if (uno('puntiCaratteristica')) classe(pulsanti.children[0] as HTMLElement, 'nuovo', s.puntiCaratteristica > 0); if (uno('puntiAbilita')) classe(pulsanti.children[1] as HTMLElement, 'nuovo', s.puntiAbilita > 0);
+    if (uno('aurei')) { if (aureiPrima >= 0 && s.aurei > aureiPrima) diarioRiga(copia(iconaOggetto('aurei', 1, 0, 32)), '+' + t('aurei', { n: num(s.aurei - aureiPrima) }), '#ffd977'); aureiPrima = s.aurei; }
+    if (uno('borsa')) { const ora = new Map<string, number>(); for (const o of s.borsa) if (o) ora.set(o.id + '|' + o.piu, (ora.get(o.id + '|' + o.piu) ?? 0) + o.quanti); if (borsaPrima && !cx.aperta('negozio') && !cx.aperta('fabbro') && !cx.aperta('personaggio') && !cx.aperta('borsa')) for (const o of s.borsa) if (o) { const k = o.id + '|' + o.piu, d = (ora.get(k) ?? 0) - (borsaPrima.get(k) ?? 0); if (d > 0) { diarioRiga(iconaDi(o.id, o.piu, 32), (d > 1 ? d + ' ' : '') + nomeOggetto(o), coloreRarita(o)); borsaPrima.set(k, ora.get(k)!); } } borsaPrima = ora; }
+    if (uno('gruppo')) { const m = (arch.gruppo?.membri ?? []).filter((g) => g.id !== arch.io); if (righeGruppo.map((r) => r.id).join() !== m.map((g) => g.id).join()) { righeGruppo = m.map((g) => { const v = barra('vita'), q = barra('mana'), n = el('div', 'socio', el('div', 'volto', ritratto(g.classe, 'm')), el('span', 'nome'), el('b', 'lv'), v.n, q.n); n.addEventListener('click', () => { cx.invia({ t: 'bersaglio', id: g.id }); }); return { id: g.id, n, v, m: q }; }); gruppo.replaceChildren(...righeGruppo.map((r) => r.n)); } m.forEach((g, i) => { const r = righeGruppo[i]; scrivi(r.n.children[1] as HTMLElement, (g.id === arch.gruppo!.capo ? '♔ ' : '') + g.nome); scrivi(r.n.children[2] as HTMLElement, String(g.livello)); r.v.metti(g.vita, 1, false); r.m.metti(g.mana, 1, false); classe(r.n, 'lontano', !g.vicino); }); }
+    if (uno('invito')) { classe(invito, 'si', !!arch.invito); if (arch.invito) { const i = arch.invito, via = () => { arch.invito = null; classe(invito, 'si', false); }, si = el('button', 'bt forte', t('gruppo.accetta')), no = el('button', 'bt', t('gruppo.rifiuta')); si.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'accetta', chi: i.da }); via(); }); no.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'rifiuta', chi: i.da }); via(); }); invito.replaceChildren(el('p', '', t('gruppo.ti_invita', { nome: i.nome })), si, no); } }
+  }
+  function scriviTasti() { caselle.forEach((q, i) => scrivi(q.tasto, cx.tocco ? '' : nomeTasto(cx.imp.tasti[`ab${i + 1}` as 'ab1']))); for (const p of pozioni) scrivi(p.tasto, cx.tocco ? '' : nomeTasto(cx.imp.tasti[p.tipo])); }
+  scriviTasti();
+
+  return {
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [io, mini, bers, gruppo, azioni, chat, pulsanti].filter((n) => n.offsetParent).map((n) => n.getBoundingClientRect()),
+    evento(e: Evento) {
+      switch (e.t) {
+        case 'chat': riga(e.canale, e.da, e.testo); break;
+        case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), '+' + t('diario.esp', { n: num(e.quanta) }) + (e.bonusGruppo > 0 ? ` (${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''), '#c9e8ff'); break;
+        case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;
+        case 'pietra': {
+          const p = [...PIETRE.values()].find((q) => q.livello === e.livello), nome = p?.nome ?? t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });
+          if (e.fase === 'annuncio' || e.fase === 'cade') { const n = grande('pietra', nome, '', Math.max(3, (e.tra ?? 3) + 0.4)), testo = (s: number) => `${s > 0 ? t('pietra.cade', { s }) : t('pietra.caduta')} · ${dove}`; conto = { tra: arch.ora + (e.tra ?? 0), testo, n }; n.textContent = testo(Math.ceil(e.tra ?? 0)); if (e.fase === 'annuncio') riga('sistema', '', `${nome} (${t('nome.livello', { n: e.livello })}): ${dove}`); }
+          else if (e.fase === 'ondata') avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
+        }
+        case 'annuncio': { const s = t(e.chiave, e.valori); if (haTesto(e.chiave)) { avviso(s); riga('sistema', '', s); } break; }
+      }
+    },
+    aggiorna(dt: number, v: VistaMondo) {
+      for (const c of arch.sporco) cambi.add(c); arch.sporco.clear();
+      // ogni fotogramma: solo ricariche e conti alla rovescia
+      const s = arch.stato, ora = arch.ora;
+      if (s) {
+        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
+        for (const p of pozioni) { const r = p.finoA - ora; classe(p.n, 'ricarica', r > 0); if (r > 0) variabile(p.velo, '--g', `${Math.round((1 - r / RICARICA_POZIONE) * 180) * 2}deg`); }
+        const c = s.catena, vc = c.uccisioni >= 5 && c.scadeA > ora; classe(catena, 'si', vc); if (vc) { scrivi(catN, 'x' + c.uccisioni); scrivi(catB, c.bonus > 0 ? t('catena.bonus', { p: perc(c.bonus) }) : ''); variabile(catena, '--v', ((c.scadeA - ora) / DATI.regole.farming.catena.secondi).toFixed(2)); }
+      }
+      if (ora >= avvisoFino) { const a = coda.shift(); if (a) { avvisi.dataset.s = a[0]; avvisi.replaceChildren(el('div', 'avviso ' + a[1], a[0])); avvisoFino = ora + (coda.length ? DURATA_AVVISO * 0.6 : DURATA_AVVISO); } else if (avvisi.firstChild) { avvisi.replaceChildren(); avvisi.dataset.s = ''; } }
+      if (annuncioFino && ora > annuncioFino) { annuncioFino = 0; annuncio.className = 'annuncio'; } if (conto) { const r = Math.max(0, Math.ceil(conto.tra - ora)); scrivi(conto.n, conto.testo(r)); }
+      if ((lento -= dt) > 0) return; lento = 0.1; // il resto 10 volte al secondo
+      if (cambi.size) { cambiati(cambi); cambi.clear(); }
+      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, v.luogo); scrivi(canale, v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12);
+      const b = v.bersaglio !== null ? arch.enti.get(v.bersaglio) : undefined; classe(bers, 'si', !!b && b.e.tipo !== 'bottino');
+      if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); bVita.metti(Math.round(b.vita * b.e.vitaMax), b.e.vitaMax); effettiSu(bEff, b.effetti); } else bId = null;
+      vicino = null; let d0 = 4.2; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
+      classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.parla' : 'azione.raccogli', { nome: n.e.nome })); }
+      disegnaMini(v);
+    },
+  };
+}
+export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
+export type Hud = ReturnType<typeof creaHud>;

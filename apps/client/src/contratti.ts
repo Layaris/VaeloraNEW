@@ -31,8 +31,10 @@ export interface Interfaccia {
   readonly finestraAperta: boolean;
   readonly stato: StatoGiocatore | null;
   readonly gruppo: StatoGruppo | null;
+  /** apre una finestra dal mondo 3D: 'fabbro', 'negozio' (dati: id del negozio), 'borsa', 'personaggio', 'abilita', 'mappa', 'gruppo', 'impostazioni' */
+  apri?(finestra: string, dati?: string): void;
 }
-export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean }) => Interfaccia;
+export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean; /** chiamata all'avvio e quando il giocatore sposta i cursori: da copiare in audio.volumi */ volumi?(v: Audio3D['volumi']): void }) => Interfaccia;
 
 export interface Audio3D {
   /** da chiamare dentro il primo tocco */

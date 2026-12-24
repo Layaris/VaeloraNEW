@@ -1,0 +1,77 @@
+// INTERFACCIA di Vaelora: HTML e CSS sopra il mondo 3D. Si monta con creaInterfaccia(radice, { invia, azione, tocco }).
+import type { Comando, Evento } from '@vaelora/protocol';
+import type { CreaInterfaccia, VistaMondo } from '../contratti.ts';
+import { Archivio } from './archivio.ts';
+import type { Contesto, Esito } from './contesto.ts';
+import { cornici } from './cornici.ts';
+import { creaDado } from './dado.ts';
+import { classe, el, haTesto, t } from './dom.ts';
+import { abilita } from './finestre/abilita.ts';
+import { gruppo, impostazioni, mappa, morte, negozio } from './finestre/altre.ts';
+import { borsa, magazzino } from './finestre/borsa.ts';
+import { fabbro } from './finestre/fabbro.ts';
+import { personaggio } from './finestre/personaggio.ts';
+import { Finestre } from './finestre/telaio.ts';
+import { creaHud } from './hud.ts';
+import { leggiImpostazioni, salvaImpostazioni } from './impostazioni.ts';
+import { creaScritte } from './scritte.ts';
+import { creaTastiera } from './tastiera.ts';
+import { creaTocco } from './tocco.ts';
+import foglio from './stile.css?raw';
+import cinzel from './caratteri/cinzel-600.woff2?url';
+import alegreya5 from './caratteri/alegreya-sans-500.woff2?url';
+import alegreya7 from './caratteri/alegreya-sans-700.woff2?url';
+
+/** La bozza di Daniele è 1672 x 941; il telefono si disegna su 844 x 390 (o 390 x 844). Le misure nel CSS sono in "u" (IN12). */
+const BOZZA = { pc: [1672, 941], orizzontale: [844, 390], verticale: [390, 780] } as const;
+const MEMORIA_OP = 120; // secondi: dopo, un esito mai arrivato si dimentica
+
+function stile() {
+  if (document.getElementById('stile-vaelora')) return;
+  const s = document.createElement('style'); s.id = 'stile-vaelora'; const car = (n: string, p: number, u: string) => `@font-face{font-family:'${n}';font-weight:${p};font-display:swap;src:url(${u}) format('woff2')}`;
+  s.textContent = car('Cinzel', 600, cinzel) + car('Alegreya Sans', 500, alegreya5) + car('Alegreya Sans', 700, alegreya7) + `.vi{${Object.entries(cornici()).map(([k, v]) => `${k}:${v}`).join(';')}}` + foglio.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))');
+  document.head.append(s);
+}
+
+export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
+  stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
+  const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
+  const cx: Contesto = {
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a),
+    apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
+    operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: arch.ora }); if (attese.size > 40) for (const [k, a] of attese) if (arch.ora - a.quando > MEMORIA_OP) attese.delete(k); opz.invia(crea(op)); },
+    applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
+  };
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre);
+  const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
+  // un tocco fuori chiude la scheda con i pulsanti
+  vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  let ingombriVecchi = 0;
+  function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
+  function misura() {
+    const w = vi.clientWidth || innerWidth, h = vi.clientHeight || innerHeight, verticale = opz.tocco && h > w, [bw, bh] = opz.tocco ? (verticale ? BOZZA.verticale : BOZZA.orizzontale) : BOZZA.pc;
+    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); vi.dataset.colori = imp.daltonici;
+    scritte.misura(w, h, devicePixelRatio || 1); finestre.disponi(); ingombriVecchi = 0;
+  }
+  misura(); new ResizeObserver(misura).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);
+
+  return {
+    evento(e: Evento) {
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e);
+      if (e.t === 'esito') {
+        const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
+        const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
+      } else if (e.t === 'caduto' && e.chi === arch.io) { tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
+      else if (e.t === 'benvenuto' && e.stato.vita <= 0) finestre.apri('morte');
+    },
+    aggiorna(dt: number, vista: VistaMondo) {
+      arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
+      hud.aggiorna(dt, vista); dado.aggiorna(); finestre.ogni();
+      if (arch.ora - ingombriVecchi > 1 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // una misura al secondo, non a ogni fotogramma
+      scritte.disegna(dt, vista, finestre.aperta());
+    },
+    get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
+    apri: (id, dati) => finestre.apri(id, dati),
+  };
+};

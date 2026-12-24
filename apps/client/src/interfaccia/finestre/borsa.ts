@@ -1,0 +1,110 @@
+// Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
+import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
+import { caselleCoperte, cisiSta, COLONNE, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, voceCatalogo } from '@vaelora/shared';
+import type { Contesto, Esito } from '../contesto.ts';
+import { bottone, classe, copia, el, num, t } from '../dom.ts';
+import { iconaOggetto } from '../icone-oggetti.ts';
+import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import type { Costruttore, Finestre } from './telaio.ts';
+
+type Fonte = 'borsa' | 'magazzino';
+const SOGLIA = 7; // pixel prima che un tocco diventi trascinamento
+const PAGINE_MAGAZZINO = 3, CERE_MASSIME = 2;
+const ROMANI = ['I', 'II', 'III', 'IV'], pagine: Record<Fonte, number> = { borsa: 0, magazzino: 0 };
+const caselleDi = (st: StatoGiocatore, f: Fonte) => (f === 'borsa' ? st.borsa : st.magazzino ?? []);
+const primaCasella = (cx: Contesto, uid: string, f: Fonte = 'borsa') => caselleDi(cx.arch.stato!, f).findIndex((o) => o?.uid === uid);
+const conQuanti = (o: Oggetto) => (o.quanti > 1 ? o.quanti + ' ' : '') + nomeOggetto(o);
+
+/** Oggetto con cornice della rarità, grado e quantità. */
+export function pezzo(o: Oggetto, lato = 96): HTMLElement {
+  const n = el('div', 'pezzo r-' + o.rarita, iconaDi(o.id, o.piu, lato), o.piu ? el('b', 'piu', '+' + o.piu) : null, o.quanti > 1 ? el('b', 'quanti', String(o.quanti)) : null, o.bloccato ? el('i', 'lucchetto') : null); n.style.setProperty('--rar', coloreRarita(o)); return n;
+}
+export function vendi(cx: Contesto, f: Finestre, o: Oggetto) {
+  if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo');
+  const manda = () => cx.operazione((op) => ({ t: 'vendi', op, casella: primaCasella(cx, o.uid), quanti: o.quanti }), (e) => { if (e.ok) cx.avviso(t('negozio.venduto', { nome: conQuanti(o), n: num((e.dati as { aurei: number })?.aurei ?? 0) }), 'buono'); });
+  if (o.piu || o.rarita !== 'comune' || o.quanti > 1) f.chiedi(t('negozio.vendi_sicuro', { nome: conQuanti(o), n: num(prezzoVendita(o)) }), t('negozio.vendi_si'), manda); else manda();
+}
+const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_sicuro', { nome: conQuanti(o) }), t('ogg.butta'), () => { const i = primaCasella(cx, o.uid); if (i >= 0) cx.invia({ t: 'butta', casella: i, quanti: o.quanti }); });
+
+/** Libri, tonici, pergamene. Le pergamene che lavorano su un pezzo chiedono prima quale. */
+function usa(cx: Contesto, f: Finestre, o: Oggetto) {
+  const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => { if (e.ok) cx.avviso(t('ogg.usato', { nome: v.nome }), 'buono'); }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
+  if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
+    const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));
+    const via = f.domanda(el('p', '', t('ogg.su_quale', { nome: v.nome })), pezzi.length ? el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k); f.suggerisci(n, () => schedaOggetto(k, st)); n.addEventListener('click', () => { via(); if (rinnovo) rinnova(k); else manda({ su: primaCasella(cx, k.uid) }); }); return n; })) : el('p', 'spiega', t('ogg.nessun_pezzo')), bottone(t('no'), () => via())); return;
+  }
+  manda({});
+  function rinnova(k: Oggetto) {
+    const tenute = new Set<number>(), righe = (k.incisioni ?? []).map((q, i) => { const b = el('button', 'spunta', el('i'), el('span', '', nomeIncisione(q.tipo, q.valore))); b.addEventListener('click', () => { if (tenute.has(i)) tenute.delete(i); else if (tenute.size < CERE_MASSIME) tenute.add(i); classe(b, 'si', tenute.has(i)); }); return b; });
+    const via = f.domanda(el('h4', '', nomeOggetto(k)), el('p', 'spiega', t('rinnovo.tieni')), ...righe, el('div', 'due', bottone(t('no'), () => via()), bottone(t('rinnovo.rifai'), () => { via(); manda({ su: primaCasella(cx, k.uid), cere: [...tenute] }, confronta); }, 'forte')));
+  }
+  function confronta(e: Esito) {
+    const d = e.dati as { vecchie?: Oggetto['incisioni']; nuove?: Oggetto['incisioni'] } | undefined; if (!e.ok || !d?.nuove) return; const lista = (k: string, q: Oggetto['incisioni']) => el('div', 'lista', el('small', '', t(k)), ...(q ?? []).map((i) => el('div', 'incisione', nomeIncisione(i.tipo, i.valore)))), scegli = (nuove: boolean) => () => { via(); cx.operazione((op) => ({ t: 'rinnovo', op, nuove }) as Comando); };
+    const via = f.domanda(el('div', 'confronto', lista('rinnovo.vecchie', d.vecchie), lista('rinnovo.nuove', d.nuove)), el('div', 'due', bottone(t('rinnovo.tieni_vecchie'), scegli(false)), bottone(t('rinnovo.prendi_nuove'), scegli(true), 'forte')));
+  }
+}
+const USABILI = new Set(['consumabile', 'pergamena', 'libro']);
+/** Quello che fa il doppio clic, secondo la finestra aperta accanto. */
+function principale(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): [string, () => void, boolean] | null {
+  const st = cx.arch.stato!, v = voceCatalogo(o.id), i = () => primaCasella(cx, o.uid, fonte);
+  if (fonte === 'magazzino') return [t('magazzino.preleva'), () => cx.operazione((op) => ({ t: 'magazzino', op, azione: 'preleva', da: i() }) as Comando), true];
+  if (cx.aperta('magazzino')) return [t('magazzino.deposita'), () => cx.operazione((op) => ({ t: 'magazzino', op, azione: 'deposita', da: i() }) as Comando), true];
+  if (cx.aperta('negozio')) return [t('negozio.vendi', { n: num(prezzoVendita(o)) }), () => vendi(cx, f, o), !o.bloccato];
+  if (cx.aperta('fabbro') && v.posto) return [t('fabbro.metti'), () => cx.apri('fabbro', o.uid), true];
+  if (v.posto) return [t('ogg.indossa'), () => cx.invia({ t: 'indossa', casella: i() }), st.livello >= v.livello && v.classi.includes(st.classe)];
+  if (USABILI.has(v.categoria)) return [t('ogg.usa'), () => usa(cx, f, o), v.classi.includes(st.classe)];
+  return null;
+}
+function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): HTMLElement {
+  const d = el('div', 'fai'), agg = (s: string, g: () => void, cls = '', si = true) => { const b = bottone(s, () => { f.nascondiScheda(); g(); }, cls); b.disabled = !si; d.append(b); }, p = principale(cx, f, o, fonte);
+  if (p) agg(p[0], p[1], 'forte', p[2]); if (fonte === 'magazzino') return d;
+  agg(t(o.bloccato ? 'ogg.sblocca' : 'ogg.blocca'), () => cx.invia({ t: 'blocca', casella: primaCasella(cx, o.uid), si: !o.bloccato })); if (!o.bloccato) agg(t('ogg.butta'), () => butta(cx, f, o)); return d;
+}
+
+function contenitore(fonte: Fonte): Costruttore {
+  return (cx, f) => {
+    const tante = fonte === 'borsa' ? PAGINE : PAGINE_MAGAZZINO, griglia = el('div', 'griglia'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false; griglia.dataset.fonte = fonte; griglia.style.setProperty('--col', String(COLONNE)); griglia.style.setProperty('--rig', String(RIGHE));
+    const nodo = el('div', 'borsa', ling, griglia, fonte === 'borsa' ? el('div', 'piede', soldi, bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))) : el('p', 'spiega', t('magazzino.aiuto')));
+    for (let p = 0; p < tante; p++) { const b = el('button', '', ROMANI[p]); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; disegna(); }); ling.append(b); }
+
+    function attacca(n: HTMLElement, i: number, o: Oggetto) {
+      const st = () => cx.arch.stato!, v = voceCatalogo(o.id); f.suggerisci(n, () => (trascino ? null : schedaOggetto(o, st())));
+      const vai = () => { const p = principale(cx, f, o, fonte); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
+      n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
+      n.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglia.getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte;
+        const muovi = (k: PointerEvent) => {
+          if (!ombra) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA) return; trascino = true; f.nascondiScheda(); ombra = pezzo(o); ombra.classList.add('ombra'); ombra.style.width = r.width + 'px'; ombra.style.height = r.height + 'px'; cx.radice.append(ombra); segno = el('i', 'segno'); n.classList.add('via'); }
+          const b = cx.radice.getBoundingClientRect(), dito = document.elementFromPoint(k.clientX, k.clientY); ombra.style.transform = `translate(${k.clientX - b.x - (x0 - r.x)}px,${k.clientY - b.y - (y0 - r.y)}px)`;
+          const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && +ling2.dataset.pagina! !== pagine[ling2.dataset.fonte as Fonte] && ling2.dataset.fonte === fonte) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
+          const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = pagine[dove] * PER_PAGINA + w * COLONNE + c; if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === fonte ? [i] : [])); } } }
+          segno!.hidden = a < 0;
+        };
+        const fine = (k: PointerEvent) => {
+          n.removeEventListener('pointermove', muovi); n.removeEventListener('pointerup', fine); n.removeEventListener('pointercancel', fine);
+          if (!ombra) { if (cx.tocco && k.type === 'pointerup') { const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); } return; }
+          ombra.remove(); segno?.remove(); trascino = false; n.classList.remove('via'); const su = document.elementFromPoint(k.clientX, k.clientY);
+          if (k.type === 'pointerup') {
+            if (a >= 0) { if (fonte === 'borsa' && dove === 'borsa') { if (a !== i) cx.invia({ t: 'sposta', da: i, a }); } else cx.operazione((op) => ({ t: 'magazzino', op, azione: fonte === dove ? 'sposta' : dove === 'magazzino' ? 'deposita' : 'preleva', da: i, a }) as Comando); }
+            else if (fonte === 'borsa') { if (su?.closest('.f-personaggio') && v.posto) cx.invia({ t: 'indossa', casella: i }); else if (su?.closest('.f-fabbro') && v.posto) cx.apri('fabbro', o.uid); else if (su?.closest('.f-negozio')) vendi(cx, f, o); else if (!su?.closest('.finestra,.tondo') && !o.bloccato) butta(cx, f, o); }
+          }
+          disegna();
+        };
+        n.addEventListener('pointermove', muovi); n.addEventListener('pointerup', fine); n.addEventListener('pointercancel', fine);
+      });
+    }
+    function disegna(tieni?: HTMLElement) {
+      const st = cx.arch.stato; if (!st) return; const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], tutte = caselleDi(st, fonte), p = pagine[fonte];
+      for (let k = 0; k < PER_PAGINA; k++) {
+        const area = `${Math.floor(k / COLONNE) + 1} / ${(k % COLONNE) + 1}`, vano = el('i', 'vano'); vano.style.gridArea = area; vani.push(vano);
+        const i = p * PER_PAGINA + k, o = tutte[i]; if (!o) continue; const v = voceCatalogo(o.id), n = pezzo(o); n.style.gridArea = `${area} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; if ((v.posto || v.abilita) && (st.livello < v.livello || !v.classi.includes(st.classe))) n.classList.add('non-mio'); attacca(n, i, o); pezzi.push(n);
+      }
+      // l'elemento che si sta trascinando resta nella pagina, altrimenti il browser perde il dito
+      if (tieni) { tieni.style.opacity = '0'; tieni.style.pointerEvents = 'none'; pezzi.push(tieni); } griglia.replaceChildren(...vani, ...pezzi);
+      [...ling.children].forEach((b, q) => classe(b as HTMLElement, 'si', q === p)); soldi.replaceChildren(copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(st.aurei)));
+    }
+    disegna();
+    return { larga: cx.tocco ? 420 : 340, nodo, aggiorna(c) { if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
+  };
+}
+export const borsa = contenitore('borsa'), magazzino = contenitore('magazzino');

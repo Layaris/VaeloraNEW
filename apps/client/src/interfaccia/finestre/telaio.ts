@@ -1,0 +1,61 @@
+// Telaio comune delle finestre: cornice, titolo, X, trascinamento, scheda che compare sugli oggetti, richiesta di conferma.
+import type { Campo } from '../archivio.ts';
+import type { Contesto } from '../contesto.ts';
+import { bottone, copia, el, t } from '../dom.ts';
+import { simbolo } from '../icone-oggetti.ts';
+
+export interface Corpo { titolo?: string; /** larghezza in unità */ larga: number; nodo: HTMLElement; /** campi dello stato che la fanno ridisegnare */ aggiorna?(c: Set<Campo>): void; ogni?(): void; chiusa?(): void }
+export type Costruttore = (cx: Contesto, f: Finestre, dati?: string) => Corpo;
+interface Aperta { id: string; n: HTMLElement; c: Corpo }
+/** finestre che stanno bene insieme su PC; le altre si chiudono a vicenda */
+const VICINE: Record<string, string[]> = { borsa: ['personaggio', 'negozio', 'fabbro', 'magazzino'], personaggio: ['borsa'], negozio: ['borsa'], fabbro: ['borsa'], magazzino: ['borsa'] };
+const CON_BORSA = new Set(['negozio', 'fabbro', 'magazzino']), MARGINE = 16;
+
+export class Finestre {
+  aperte: Aperta[] = []; scheda: HTMLElement;
+  private posti = new Map<string, [number, number]>(); private suolo: HTMLElement; private cima = 1;
+  private cx: Contesto; private tipi: Record<string, Costruttore>; private cambiata: () => void;
+  constructor(cx: Contesto, tipi: Record<string, Costruttore>, cambiata: () => void) { this.cx = cx; this.tipi = tipi; this.cambiata = cambiata; this.suolo = el('div', 'finestre'); this.scheda = el('div', 'scheda-volante'); cx.radice.append(this.suolo, this.scheda); }
+  aperta(id?: string) { return id ? this.aperte.some((a) => a.id === id) : this.aperte.length > 0; }
+  apri(id: string, dati?: string): void {
+    if (!this.tipi[id]) return; this.chiudi(id, true);
+    for (const a of [...this.aperte]) if (this.cx.tocco || !VICINE[id]?.includes(a.id)) this.chiudi(a.id, true);
+    const c = this.tipi[id](this.cx, this, dati), x = el('button', 'tondo chiudi', copia(simbolo('chiudi'))), testa = el('header', '', el('h3', '', c.titolo ?? t('finestra.' + id)), id === 'morte' ? null : x); x.title = t('finestra.chiudi'); x.addEventListener('click', () => this.chiudi(id));
+    const n = el('section', 'finestra f-' + id, testa, el('div', 'corpo', c.nodo)); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); this.aperte.push({ id, n, c }); this.davanti(n); this.trascina(id, n, testa);
+    if (!this.cx.tocco && CON_BORSA.has(id) && !this.aperta('borsa')) return this.apri('borsa');
+    this.disponi(); this.cambiata();
+  }
+  chiudi(id?: string, zitta = false) { const v = id ? this.aperte.filter((a) => a.id === id) : [...this.aperte]; for (const a of v) { a.c.chiusa?.(); a.n.remove(); this.aperte.splice(this.aperte.indexOf(a), 1); } this.nascondiScheda(); if (!zitta && v.length) { this.disponi(); this.cambiata(); } }
+  /** Esc: chiude prima la domanda, poi l'ultima finestra. false = non c'era niente. */
+  indietro() { const d = this.suolo.querySelector('.domanda'); if (d) { d.remove(); return true; } if (this.scheda.classList.contains('fissa')) { this.nascondiScheda(); return true; } const a = this.aperte.at(-1); if (!a) return false; if (a.id !== 'morte') this.chiudi(a.id); return true; }
+  private davanti(n: HTMLElement) { n.style.zIndex = String(++this.cima); }
+  /** Affianca al centro quelle che il giocatore non ha spostato. Si misura solo qui. */
+  disponi() {
+    if (this.cx.tocco) return; const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 92 * u, spazio = 20 * u;
+    const mis = libere.map((a) => a.n.getBoundingClientRect()), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
+    libere.forEach((a, i) => { const h = mis[i].height; a.n.style.left = x + 'px'; a.n.style.top = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)) + 'px'; x += mis[i].width + spazio; });
+    for (const a of this.aperte) { const p = this.posti.get(a.id); if (p) this.posa(a.n, p[0], p[1]); }
+  }
+  private posa(n: HTMLElement, x: number, y: number) { n.style.left = Math.max(MARGINE, Math.min(x, this.suolo.clientWidth - n.offsetWidth - MARGINE)) + 'px'; n.style.top = Math.max(MARGINE, Math.min(y, this.suolo.clientHeight - n.offsetHeight - MARGINE)) + 'px'; }
+  private trascina(id: string, n: HTMLElement, m: HTMLElement) {
+    if (this.cx.tocco) return;
+    m.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return; e.preventDefault(); m.setPointerCapture(e.pointerId); const r = n.getBoundingClientRect(), b = this.suolo.getBoundingClientRect(), dx = e.clientX - r.x + b.x, dy = e.clientY - r.y + b.y;
+      const muovi = (k: PointerEvent) => { this.posa(n, k.clientX - dx, k.clientY - dy); this.posti.set(id, [parseFloat(n.style.left), parseFloat(n.style.top)]); }, fine = () => { m.removeEventListener('pointermove', muovi); m.removeEventListener('pointerup', fine); m.removeEventListener('pointercancel', fine); };
+      m.addEventListener('pointermove', muovi); m.addEventListener('pointerup', fine); m.addEventListener('pointercancel', fine);
+    });
+  }
+  aggiorna(c: Set<Campo>) { for (const a of [...this.aperte]) a.c.aggiorna?.(c); }
+  ogni() { for (const a of this.aperte) a.c.ogni?.(); }
+
+  /** Scheda accanto a un elemento: al passaggio del mouse, o fissa con i pulsanti dopo un tocco. */
+  mostraScheda(contenuto: HTMLElement, vicino: DOMRect, fissa = false) {
+    const s = this.scheda; s.replaceChildren(contenuto); s.className = 'scheda-volante si' + (fissa ? ' fissa' : ''); s.style.left = s.style.top = '0px'; const r = s.getBoundingClientRect(), b = this.cx.radice.getBoundingClientRect(), W = b.width, H = b.height, m = 10;
+    let x = vicino.right - b.x + m; if (x + r.width > W - m) x = vicino.left - b.x - r.width - m; if (x < m) x = Math.max(m, Math.min(W - r.width - m, vicino.left - b.x + vicino.width / 2 - r.width / 2)); s.style.left = x + 'px'; s.style.top = Math.max(m, Math.min(vicino.top - b.y, H - r.height - m)) + 'px';
+  }
+  nascondiScheda(soloVolante = false) { if (soloVolante && this.scheda.classList.contains('fissa')) return; this.scheda.className = 'scheda-volante'; }
+  suggerisci(n: HTMLElement, f: () => HTMLElement | null) { if (this.cx.tocco) return; n.addEventListener('pointerenter', () => { if (this.scheda.classList.contains('fissa')) return; const c = f(); if (c) this.mostraScheda(c, n.getBoundingClientRect()); }); n.addEventListener('pointerleave', () => this.nascondiScheda(true)); }
+  /** Riquadro sopra tutto; torna la funzione che lo chiude. */
+  domanda(...dentro: HTMLElement[]) { this.suolo.querySelector('.domanda')?.remove(); this.nascondiScheda(); const d = el('div', 'domanda', el('div', 'pannello', ...dentro)); d.addEventListener('pointerdown', (e) => { if (e.target === d) d.remove(); }); this.suolo.append(d); return () => d.remove(); }
+  chiedi(testo: string, si: string, f: () => void) { const via = this.domanda(el('p', '', testo), el('div', 'due', bottone(t('no'), () => via()), bottone(si, () => { via(); f(); }, 'forte'))); }
+}
