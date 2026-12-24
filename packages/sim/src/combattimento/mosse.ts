@@ -135,7 +135,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if ((a.forma?.tipo === 'area' || a.forma?.tipo === 'salto') && lontano > 0.1) e.dir = versoDa(e, punto);
     const T = TEMPI[a.id] ?? { t: TEMPO_POTENZIAMENTO }, colpi = a.extra.quotaBruciatura ? 1 : a.colpi, area = a.extra.secondiArea ?? 0, dura = area || T.dura || 0;
     const volo = a.forma?.tipo === 'proiettile' ? (b ? distanza(e, b) : a.forma.gittata) / VELOCITA_TIRO : a.forma?.tipo === 'salto' ? DURATA_SALTO : 0;
-    const impatti = Array.from({ length: colpi }, (_, i) => T.t + volo + (dura * i) / colpi), ultimo = area ? T.t : T.t + (dura * (colpi - 1)) / colpi + (a.forma?.tipo === 'salto' ? DURATA_SALTO : 0);
+    const impatti = Array.from({ length: colpi }, (_, i) => T.t + volo + (dura * i) / colpi), ultimo = area ? T.t : T.t + (dura * (colpi - 1)) / colpi + (a.forma?.tipo === 'salto' ? DURATA_SALTO : a.spostamento?.tipo === 'scatto' && a.forma?.tipo === 'linea' ? a.forma.lunghezza / VELOCITA_SCATTO : 0);
     const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) };
     e.g!.invulnerabileFinoA = 0;
     const g = inizia(e, l, 'abilita', 'abilita', T.t, ultimo, ultimo + RECUPERO);
@@ -169,15 +169,15 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       }
       case 'linea': {
         const da = { x: e.x, z: e.z }, scatto = a.spostamento?.tipo === 'scatto', v = scatto ? VELOCITA_SCATTO : VELOCITA_TIRO, presi = new Set<number>();
-        if (scatto) {                                                   // si ferma addosso all'ultimo che travolge; se non trova nessuno va fino in fondo
-          const ultimo = Math.max(0, ...inForma(f, da, f.lunghezza).map((x) => distanza(e, x) - x.raggio - e.raggio - 0.3)), corsa = inForma(f, da, f.lunghezza).length ? Math.min(f.lunghezza, ultimo) : f.lunghezza;
-          if (corsa > 0.05) spinta(l, L.dir, corsa, v);
-        }
+        // lo scatto si ferma addosso all'ultimo che ha davanti, guardando dov'è adesso (chi scappa viene inseguito fino in fondo ai metri dello scatto)
+        if (scatto) spinta(l, L.dir, f.lunghezza, v);
         // la linea avanza: ognuno viene preso quando arriva a lui
         const passi = Math.ceil(f.lunghezza / v / PASSO), g = l.gettone;
         for (let p = 0; p <= passi; p++) m.dopo(p * PASSO, () => {
           if (e.morto || !m.entita.has(e.id) || (scatto && l.gettone !== g)) return;
           const fin = scatto ? Math.min(f.lunghezza, distanza(da, e) + 1.4) : Math.min(f.lunghezza, v * PASSO * (p + 1));
+          const davanti = scatto && l.spinta ? inForma(f, da, f.lunghezza) : [];
+          if (davanti.length && Math.max(...davanti.map((x) => (x.x - e.x) * Math.sin(L.dir) + (x.z - e.z) * Math.cos(L.dir) - x.raggio - e.raggio)) <= v * PASSO * 0.5 + 0.3) { l.spinta = null; if (l.mossa?.gettone === g) l.mossa.libera = l.mossa.passoPieno = m.ora, l.mossa.fine = l.prossimaBase = m.ora + RECUPERO; }
           for (const x of inForma({ tipo: 'linea', lunghezza: fin, larghezza: f.larghezza }, da, f.lunghezza)) if (!presi.has(x.id)) { presi.add(x.id); dai(x); }
         });
         break;
