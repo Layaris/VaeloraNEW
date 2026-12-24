@@ -97,3 +97,10 @@ SCHEDE['custode']['volto'].update(capelli='#77746f', barba='#8b8883', barba_k=.7
 SCHEDE['fabbro']['forme'].update({'torso/torso-muscle-pectoral-incr': .62, 'torso/torso-muscle-dorsi-incr': .55, 'torso/torso-scale-depth-incr': .05, 'torso/measure-shoulder-dist-incr': .25, **due('arms/*-upperarm-shoulder-muscle-incr', 1.05), **due('arms/*-upperarm-muscle-incr', 1.35), **due('arms/*-lowerarm-muscle-incr', 1.25), **due('legs/*-upperleg-muscle-incr', .9), **due('legs/*-lowerleg-muscle-incr', 1.), **due('legs/*-upperleg-scale-horiz-incr', .5), **due('legs/*-upperleg-scale-depth-incr', .5), **due('legs/*-lowerleg-scale-horiz-incr', .55), **due('legs/*-lowerleg-scale-depth-incr', .55)})
 SCHEDE['passante_b']['spiana'] = 34; SCHEDE['mercante_stoffe']['spiana'] = 20
 for n_ in ('mercante_stoffe', 'passante_b'): SCHEDE[n_]['forme'].update({'breast/nipple-point-decr': 1., 'breast/nipple-size-decr': 1., 'breast/breast-point-decr': .7})
+# secondo giro sui volti (coordinatore, 24/12): bocca di lei più piccola, sguardi aperti
+f_ = SCHEDE['mercante_stoffe']['forme']; [f_.pop(q, None) for q in ('mouth/mouth-upperlip-volume-incr', 'mouth/mouth-lowerlip-volume-incr')]; f_.update({'mouth/mouth-scale-vert-decr': .38, 'mouth/mouth-lowerlip-volume-decr': .15, 'mouth/mouth-upperlip-volume-decr': .10}); SCHEDE['mercante_stoffe']['scolpito'].update(angoli=.0017, labbra=-.0012, indietro=.0032)
+for n_, su_ in (('fabbro', .34), ('maestro_armi', .16)):
+    f_ = SCHEDE[n_]['forme']; [f_.pop(f'eyes/{k}-eye-height{i}-decr', None) for k in 'lr' for i in (1, 2)]; f_.update({**due('eyes/*-eye-height2-incr', su_), **due('eyes/*-eye-height1-incr', su_ * .4)})
+SCHEDE['fabbro']['posa'] = {**SCHEDE['fabbro']['posa'], 'tes': (16, 0, 2)}
+SCHEDE['mercante_armi']['volto'].update(grigio=.62, barba='#4d4844')
+SCHEDE['mercante_armi']['volto']['ciglia'] = {**SCHEDE['mercante_armi']['volto']['ciglia'], 'col': '#3d3631'}

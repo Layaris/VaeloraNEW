@@ -76,14 +76,14 @@ class Scintille {
   punti: THREE.Points; private N = 54; private p = new Float32Array(this.N * 3); private c = new Float32Array(this.N * 3); private v = new Float32Array(this.N * 3); private eta = new Float32Array(this.N).fill(9); private vita = new Float32Array(this.N).fill(1); private k = 0;
   constructor() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.c, 3)); this.p.fill(-999);
-    this.punti = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.022, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); this.punti.frustumCulled = false; this.punti.visible = false; this.punti.name = 'paesani_scintille';
+    this.punti = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.034, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); this.punti.frustumCulled = false; this.punti.visible = false; this.punti.name = 'paesani_scintille';
   }
   colpo(o: THREE.Vector3, dir: number) {
     for (let i = 0; i < 18; i++) { const j = this.k++ % this.N, a = dir + (Math.random() - 0.5) * 5.4, f = 0.9 + Math.random() * 2.3; this.p.set([o.x, o.y, o.z], j * 3); this.v.set([Math.sin(a) * f, 0.7 + Math.random() * 2.1, Math.cos(a) * f], j * 3); this.eta[j] = 0; this.vita[j] = 0.25 + Math.random() * 0.45; } this.terra = o.y - 0.9;
   }
   private terra = 0;
   aggiorna(dt: number) {
-    let vive = 0; for (let j = 0; j < this.N; j++) { const q = j * 3; this.eta[j] += dt; const u = 1 - this.eta[j] / this.vita[j]; if (u <= 0) { this.p[q + 1] = -999; this.c.fill(0, q, q + 3); continue; } vive++; this.v[q + 1] -= 7.5 * dt; for (let i = 0; i < 3; i++) this.p[q + i] += this.v[q + i] * dt; if (this.p[q + 1] < this.terra) { this.p[q + 1] = this.terra; this.v[q + 1] *= -0.4; } this.c[q] = 4.2 * u; this.c[q + 1] = 2.1 * u * u; this.c[q + 2] = 0.7 * u * u * u; }
+    let vive = 0; for (let j = 0; j < this.N; j++) { const q = j * 3; this.eta[j] += dt; const u = 1 - this.eta[j] / this.vita[j]; if (u <= 0) { this.p[q + 1] = -999; this.c.fill(0, q, q + 3); continue; } vive++; this.v[q + 1] -= 7.5 * dt; for (let i = 0; i < 3; i++) this.p[q + i] += this.v[q + i] * dt; if (this.p[q + 1] < this.terra) { this.p[q + 1] = this.terra; this.v[q + 1] *= -0.4; } this.c[q] = 3.6 * u; this.c[q + 1] = 1.25 * u * u; this.c[q + 2] = 0.22 * u * u * u; }
     this.punti.visible = vive > 0; if (vive) { this.punti.geometry.attributes.position.needsUpdate = true; this.punti.geometry.attributes.color.needsUpdate = true; }
   }
 }
