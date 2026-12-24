@@ -6,6 +6,32 @@ QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.abs
 import base_umana as bu
 def due(k, w): return {f'{k.replace("*", s)}': w for s in 'lr'}
 
+MASCHERA = {}
+def scolpisci(v, f, uv, oc, dati, arco=1., angoli=0., indietro=.0015, mento=0., labbra=0., solco=.55, mascella=1., filtro=1., zigomo=0.):
+    """Ritocchi che i comandi della base non danno: linea della bocca curva, labbra dietro la linea naso-mento, mento, sottogola."""
+    if not MASCHERA: from PIL import Image; MASCHERA['l'] = np.asarray(Image.open(dati + '/textures/mpfb_lips.jpg').convert('L')) / 255.
+    im = MASCHERA['l']; H, W = im.shape; la = np.zeros(len(v))
+    for q, u in zip(f, uv):
+        for i, (a, b) in zip(q, u): la[i] = max(la[i], im[min(H - 1, int((1 - b) * H)), min(W - 1, int(a * W))])
+    v = v.copy(); g = lambda t, s: np.exp(-(t / s) ** 2); X = lambda: np.abs(v[:, 0]); L = np.where(la > .5)[0]; me = L[np.abs(v[L, 0]) < .0015]; lz = v[me]; fr = lz[:, 1].min(); cu = me[np.argmax(v[me, 1])]; zm = v[cu, 2]; lar = X()[L].max(); medio = np.abs(v[:, 0]) < .0015; testa = v[:, 2] > oc[2] - .16
+    na = v[medio & (v[:, 2] < oc[2] - .012) & (v[:, 2] > zm + .008)]; na = na[na[:, 1].argmin()]; giu = lz[:, 2].min(); fm = v[medio & (v[:, 2] < giu - .008) & (v[:, 2] > giu - .034)]; me_ = fm[fm[:, 1].argmin()]; davanti = testa * np.clip((oc[1] + .030 - v[:, 1]) / .02, 0, 1)
+    # mento: un accenno in avanti
+    v[:, 1] -= mento * g(X(), .017) * g(v[:, 2] - me_[2], .013) * davanti; my = me_[1] - mento
+    # labbra: mai oltre la linea che va dalla punta del naso al mento
+    linea = na[1] + (my - na[1]) * (na[2] - zm) / (na[2] - me_[2]); d = max(0., linea + indietro - fr); v[:, 1] += d * g(X(), .030) * np.where(v[:, 2] > zm, g(v[:, 2] - zm, .017), g(v[:, 2] - zm, .015)) * davanti
+    # il taglio della bocca: meno fondo
+    f_ = np.interp(X()[L], [0, lar], [0, 1]); pr = np.interp(f_, [0, .3, .6, .85, 1], [np.percentile(v[L[(f_ >= a) & (f_ < b)], 1], 8) for a, b in ((0, .15), (.2, .4), (.5, .7), (.75, .92), (.9, 1.01))]); so = v[L, 1] - pr - .0022; v[L, 1] -= solco * np.maximum(so, 0) * (f_ < .93)
+    # linea curva: goccia al centro, onda ai lati, arco del labbro di sopra
+    u = X() / lar; c = arco * (-.0011 * g(u, .20) + .0010 * g(u - .46, .22) - .0004 * g(u - .85, .14)) + angoli * np.clip(u, 0, 1.25) ** 2.5 * g(np.maximum(u - 1, 0), .3); v[:, 2] += c * g(v[:, 2] - zm, .0075) * davanti; su = la * (v[:, 2] > zm + .004) * davanti; v[:, 2] += arco * su * (-.0007 * g(u, .10) + .0008 * g(u - .24, .13))
+    if labbra: v[:, 1] -= labbra * la * g(u, .75) * davanti
+    # solco sotto il naso
+    v[:, 1] += filtro * .0011 * g(X(), .0032) * g(v[:, 2] - (na[2] + zm) / 2 + .001, .0065) * davanti; v[:, 1] -= filtro * .0005 * g(X() - .0062, .0025) * g(v[:, 2] - (na[2] + zm) / 2 + .001, .0065) * davanti
+    # zigomo leggero
+    if zigomo: q = zigomo * g(X() - .050, .015) * g(v[:, 2] - (oc[2] - .026), .011) * np.clip((oc[1] + .06 - v[:, 1]) / .03, 0, 1) * testa; v[:, 1] -= q * .75; v[:, 0] += np.sign(v[:, 0]) * q * .5; q = zigomo * .6 * g(X() - .046, .014) * g(v[:, 2] - (zm + .004), .014) * np.clip((oc[1] + .06 - v[:, 1]) / .03, 0, 1) * testa; v[:, 1] += q
+    # sotto la mascella la pelle rientra: lo stacco fa ombra
+    if mascella: bordo = np.interp(v[:, 1], [me_[1], oc[1] + .030, oc[1] + .085], [me_[2] - .016, me_[2] + .000, me_[2] + .034]); e = bordo - v[:, 2]; q = mascella * .0050 * np.clip(e / .010, 0, 1) * g(np.maximum(e - .012, 0), .030) * np.clip((oc[1] + .095 - v[:, 1]) / .03, 0, 1) * testa; ex = v[:, 0] / np.maximum(X(), .001) * np.clip(X() / .03, 0, 1); v[:, 0] -= ex * q; v[:, 1] += q * np.clip(1.2 - X() / .05, .2, 1); v[:, 2] += q * .4
+    return v
+
 class Corpo:
     """v, f, uv per angolo, ossa (testa, coda, padre), pesi {osso: array}. Metri, z in alto, fronte -Y, sinistra +X."""
     def __init__(s, dati, sch):
@@ -39,6 +65,7 @@ class Corpo:
             if 'eye' in q or 'teeth' in q or 'tongue' in q or q.startswith(('joint-head', 'joint-mouth', 'joint-l-eye', 'joint-r-eye')): wt[faces[i]] = 1
         ph = punto(C, rig['head']['head']); C = C + (C - ph) * (sch.get('testa', .97) - 1) * wt[:, None]; C *= sch['altezza'] / C[us, 2].max()
         s.v = C[us]; s.f = [tuple(m[v] for v in faces[i]) for i in corpo]; s.uv = [tuple(uvs[t] for t in fuv[i]) for i in corpo]; s.sch = sch
+        o_ = [C[sorted({v for i, x in enumerate(groups) if x == f'helper-{k}-eye' for v in faces[i]})].mean(0) for k in 'lr']; s.v = scolpisci(s.v, s.f, s.uv, o_[0], dati, **sch.get('scolpito', {}))
         s.ossa = {n: (b.get('parent') or None, punto(C, b['head']), punto(C, b['tail'])) for n, b in rig.items()}
         s.w = {n: np.zeros(len(us)) for n in rig}
         for n, l in W.items():
