@@ -4,6 +4,7 @@ import sys, os, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oggetti import *
 from oggetti import _roccia
+from fuoco import fiamme
 from mathutils import Vector
 PROVA = '--prova' in sys.argv; K = 1.6 if PROVA else 1.
 PIETRA = sasso('#6e6054', '#4a4038', '#15100d', .88); PIETRA2 = sasso('#a4968a', '#5a4e44', '#1c1612', .8); TRAVE = legno('#a87a4e', '#4a2e1c', '#180d07', .6); TRAVE_Y = legno('#a87a4e', '#4a2e1c', '#180d07', .6)
@@ -45,7 +46,7 @@ def scena():
     G = Foglio(-80, -50, 80, 50, 1.2 * K, 'letto'); G.h = 14 * np.sqrt(np.clip(1 - (G.X / 84) ** 2 - (G.Y / 56) ** 2, 0, 1)) + G.rumore(7, ott=3) * 4; G.strato(1, rovente(sasso('#5a4038', '#241612', '#0a0504'), '#ff4408', 5., lambda s: gr(-.1, .7, s.rumore(9, ott=3) + .2))); G.fine(lambda x, y, h: (fx + x, -48 + h, -40 + y))
     for k in range(78 if not PROVA else 40):
         a, q = r.uniform(0, 7), r.uniform(0, 1) ** .6; x, z = math.cos(a) * q * 72, math.sin(a) * q * 44; _roccia(r.uniform(6, 11), matrice((r.uniform(0, 90), r.uniform(0, 360), 0), (fx + x, -44 + 17 * (1 - q * q) + r.uniform(0, 3), -40 + z)), sasso('#7a6a60', '#2a1f1b', '#0c0706'), r.uniform(.14, .3), int(r.integers(1, 999)), (1, .8, 1), '#ff4a0c', 3.4 * r.uniform(.5, 1.6) * (1.2 - q * .6))
-    fiamme(fx, 34, -40, r)
+    fiamme(fx, 34, -40)
     # cappa di pietra e ferro sopra il fuoco
     colonna([(-260, 44, 34), (-150, 46, 36), (-96, 86, 60), (-90, 90, 63)], PIETRA2, fx, -52, 10, .8, seme='cappa', rilievo=lambda F: F.__setattr__('h', F.rumore(12, ott=5) * 2.2 - gr(1.8, .8, np.abs(F.Y % 27 - 1.8)) * 2.6), sopra_=False); colonna([(-92, 92, 65), (-76, 94, 67)], FERRACCIO, fx, -52, 10, .7, seme='orlo', rilievo=lambda F: F.borchie([(a, -84) for a in np.arange(-270, 271, 27.)], 3.4, mat=FERRO), sopra_=False)
     # --- ceppo e incudine
@@ -84,23 +85,6 @@ def scena():
 def _graffi_(F):
     from base import _graffi
     return _graffi(F, 2, 16)
-def fiamme(x0, y0, z0, r, L=1.5, H=1.5, P=.9):
-    """fuoco vero: un volume che brucia, rumore stirato verso l'alto che si restringe salendo"""
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x0 / 100, -y0 / 100 + H / 2 - .04, z0 / 100)); o = bpy.context.object; o.scale = (L, H, P); m = bpy.data.materials.new('fuoco'); m.use_nodes = True; o.data.materials.append(m); T = m.node_tree; T.nodes.clear(); N, K_ = T.nodes.new, T.links.new
-    def op(o_, a, b=None, c=False):
-        n = N('ShaderNodeMath'); n.operation = o_; n.use_clamp = c
-        for k, v in enumerate((a, b)):
-            if v is None: continue
-            if isinstance(v, (int, float)): n.inputs[k].default_value = v
-            else: K_(v, n.inputs[k])
-        return n.outputs[0]
-    g = N('ShaderNodeNewGeometry'); q = N('ShaderNodeSeparateXYZ'); K_(g.outputs['Position'], q.inputs[0]); x, y, z = (op('SUBTRACT', q.outputs[k], v) for k, v in ((0, x0 / 100), (1, -y0 / 100 - .04), (2, z0 / 100))); t = op('DIVIDE', y, H, True)
-    def rum(sx, sy, seme, det, dist):
-        c = N('ShaderNodeCombineXYZ'); K_(op('MULTIPLY', x, sx), c.inputs[0]); K_(op('ADD', op('MULTIPLY', y, sy), seme), c.inputs[1]); K_(op('MULTIPLY', z, sx), c.inputs[2]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = det; n.inputs['Distortion'].default_value = dist; K_(c.outputs[0], n.inputs[0]); return n.outputs[0]
-    onda = op('MULTIPLY', op('SUBTRACT', rum(1.4, 1.9, 3.3, 1, 0), .5), op('MULTIPLY', t, 1.5)); X = op('ADD', x, onda); lar = op('ADD', op('MULTIPLY', op('POWER', op('SUBTRACT', 1, t), .8), .62), .03); R = op('DIVIDE', op('SQRT', op('ADD', op('MULTIPLY', X, X), op('MULTIPLY', op('MULTIPLY', z, z), 2.6))), lar)
-    f = op('SUBTRACT', op('ADD', op('MULTIPLY', rum(5.2, 1.7, 7.1, 3, .9), 2.3), .02), op('ADD', op('MULTIPLY', op('POWER', R, 2.), .62), op('MULTIPLY', t, .78))); f = op('MULTIPLY', op('SUBTRACT', f, .42), 1.7, True); f = op('MULTIPLY', f, op('MULTIPLY', op('SUBTRACT', 1, t), 3, True))
-    c = N('ShaderNodeValToRGB'); e = c.color_ramp.elements; e[0].position = 0; e[0].color = (.9, .035, .002, 1); e[1].position = 1; e[1].color = (1, .52, .12, 1); a = e.new(.4); a.color = (1, .17, .012, 1); K_(f, c.inputs[0])
-    em = N('ShaderNodeEmission'); K_(c.outputs[0], em.inputs[0]); K_(op('MULTIPLY', op('POWER', f, 1.35), 15), em.inputs[1]); u = N('ShaderNodeOutputMaterial'); K_(em.outputs[0], u.inputs['Volume']); o.visible_shadow = False; bpy.context.scene.cycles.volume_step_rate = .35
 def monta():
     from base import _ogg
     s = bpy.context.scene; mondo(.10)

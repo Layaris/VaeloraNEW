@@ -307,9 +307,9 @@ def _pennello(x, al, r=3):
     for dy, dx in ((-o, -o), (-o, o), (o, -o), (o, o)):
         q = lambda a: nd.uniform_filter(a, k // 2 + 1, origin=0, mode='nearest'); m = np.stack([q(x[..., i]) for i in range(3)], -1); v = q(L * L) - q(L) ** 2; mi.append(nd.shift(m, (dy, dx, 0), order=0, mode='nearest')); va.append(nd.shift(v, (dy, dx), order=0, mode='nearest'))
     i = np.argmin(va, 0); return np.take_along_axis(np.stack(mi), i[None, ..., None], 0)[0]
-def ritocca(v, l, a, casella=128, esposizione=.72, alone=0., pennello=.45, contrasto=.5):
+def ritocca(v, l, a, casella=128, esposizione=.72, alone=0., pennello=.45, contrasto=.5, fuoco=False):
     """tono, pennellata, contrasto locale, riduzione. Ritorna un'immagine RGBA"""
-    al = np.clip(v[..., 3], 0, 1); x = np.maximum(v[..., :3], 0) * esposizione; p = v.shape[0] / a / 128
+    al = np.clip(v[..., 3], 0, 1); x = np.maximum(v[..., :3], 0) * esposizione; al = np.maximum(al, np.clip(nd.gaussian_filter(x.max(-1), 1) * 1.1, 0, 1)) if fuoco else al; p = v.shape[0] / a / 128
     if alone: b = sum(nd.gaussian_filter(np.maximum(x - 1.1, 0), (s * p, s * p, 0)) * w for s, w in ((2, .6), (6, .5))); x = x + b * alone; al = np.clip(al + b.max(-1) * alone * .8, 0, 1)
     c = x / np.maximum(al, 1e-4)[..., None]; c = (c * (2.51 * c * .8 + .03)) / (c * (2.43 * c * .8 + .59) + .14); c = np.clip(c, 0, 1) ** (1 / 2.2)
     # fuori dalla sagoma si allargano i colori del bordo: niente aloni scuri

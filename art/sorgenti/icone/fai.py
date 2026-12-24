@@ -18,5 +18,5 @@ if __name__ == '__main__':
         forma, _, fa = v.partition('-'); f, fasce, opz = T[forma]
         for n in ([int(fa)] if fa else fasce):
             t = time.time(); pulisci(); l, h = f(n) if n else f(); luci(opz.get('luce', 1.), max(l, h) / 2 if max(l, h) > 2 else 1.)
-            im = ritocca(rendi(l, h, 200 if prova else 288, 24 if prova else 72), l, h, alone=opz.get('alone', 0.), esposizione=opz.get('esp', .72)); nome = f'{forma}-{n}' if n and len(fasce) > 1 else forma
+            im = ritocca(rendi(l, h, 200 if prova else 288, 24 if prova else 72), l, h, alone=opz.get('alone', 0.), esposizione=opz.get('esp', .72), fuoco=n in opz.get('fuoco', ())); nome = f'{forma}-{n}' if n and len(fasce) > 1 else forma
             im.save(os.path.join(us, nome + ('.png' if prova else '.webp')), **({} if prova else dict(quality=86, method=6, alpha_quality=92))); prova or us != FINALE or indice.scrivi(us); print(nome, im.size, round(time.time() - t, 1), 's', flush=True)

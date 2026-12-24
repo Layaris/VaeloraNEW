@@ -1,4 +1,16 @@
 {
+ "artiglio": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "artiglio.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "aurei": {
   "caselle": [
    1,
@@ -123,6 +135,18 @@
    }
   ]
  },
+ "carapace": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "carapace.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "catalizzatore": {
   "caselle": [
    2,
@@ -148,6 +172,18 @@
    {
     "file": "catalizzatore-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "cera": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cera.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -235,6 +271,18 @@
    }
   ]
  },
+ "corno": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "corno.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "cuore": {
   "caselle": [
    1,
@@ -303,6 +351,18 @@
    }
   ]
  },
+ "fibbia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "fibbia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "giaco": {
   "caselle": [
    2,
@@ -331,6 +391,42 @@
    }
   ]
  },
+ "incenso": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "incenso.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "infuso": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "infuso.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "ingranaggio": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "ingranaggio.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "insegna": {
   "caselle": [
    1,
@@ -339,6 +435,18 @@
   "varianti": [
    {
     "file": "insegna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "lacrima": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "lacrima.webp",
     "daLivello": 1
    }
   ]
@@ -383,6 +491,30 @@
    }
   ]
  },
+ "linfa": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "linfa.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "materiale": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "materiale.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "orecchini": {
   "caselle": [
    1,
@@ -411,6 +543,18 @@
    }
   ]
  },
+ "pelo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pelo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "pergamena": {
   "caselle": [
    1,
@@ -419,6 +563,30 @@
   "varianti": [
    {
     "file": "pergamena.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pietra": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pietra.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "polvere": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "polvere.webp",
     "daLivello": 1
    }
   ]
@@ -511,6 +679,18 @@
    }
   ]
  },
+ "scoria": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "scoria.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "scudo": {
   "caselle": [
    2,
@@ -536,6 +716,18 @@
    {
     "file": "scudo-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "sigillo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sigillo.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -651,6 +843,18 @@
    }
   ]
  },
+ "tonico": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "tonico.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "veste": {
   "caselle": [
    2,
@@ -676,6 +880,18 @@
    {
     "file": "veste-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "zanna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "zanna.webp",
+    "daLivello": 1
    }
   ]
  }

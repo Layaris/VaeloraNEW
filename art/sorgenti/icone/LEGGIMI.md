@@ -14,6 +14,7 @@ Uscite in `apps/client/public/icone/oggetti`: 128 px per casella, `<forma>-<live
 |---|---|
 | `base.py` | geometria, materiali dipinti per vertice, luci, resa, ritocco a pennello |
 | `materie.py` | metalli, cuoi, stoffe e fasce di livello (1, 10, 20, 32, 52) |
+| `fuoco.py` | il fuoco volumetrico della fucina e del braciere |
 | `figure.py` | maschera di belva, pieghe, lamelle, pelo |
 | `armi.py`, `armature.py`, `accessori.py`, `oggetti.py` | le forme; in fondo a ognuno la lista `FORME` |
 

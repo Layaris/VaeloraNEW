@@ -1,5 +1,6 @@
 """Elmo, stivali, bracciali, cintura, collana, orecchini (1 x 1); scudo, faretra, catalizzatore (2 x 2)."""
 from armature import *
+from fuoco import fiamme
 from armi import _legno_vivo, campana, in3
 G5 = {1: '#58c8a0', 10: '#f0a838', 20: '#2fc89c', 32: '#ff4a24', 52: '#8a34f0'}
 
@@ -215,7 +216,7 @@ def catalizzatore(n):
         tornito([(92, 60), (98, 64), (104, 58), (118, 56), (146, 44), (160, 26), (164, 6)], BRONZO, T, 100, rilievo=lambda F: (F.strato(gr(.3, .7, F.cordone([spirale(x, 124, 11, 1.8, 90, 1) for x in np.arange(-180, 181, 36.)], 2.6, 2.2)), OTTONE), F.strato(gr(103, 101, F.Y), OTTONE_VECCHIO)))
         for a in (0, 120, 240): q = (a + 25) * g; d = lambda r: (100 + math.sin(q) * r, math.cos(q) * r); tubo(liscia([(d(36)[0], 136, d(36)[1]), (d(58)[0], 154, d(58)[1]), (d(50)[0], 178, d(50)[1]), (d(60)[0], 198, d(60)[1])], passi=14), (10, 9, 6.5, 8), BRONZO, T)
         for v in (1, -1): anello(100 + v * 66, 112, 13, 3.6, OSSO, T, z=0)
-        muso(100, 128, 24, OSSO, T, z=48, occhi=c, forza=1.4); fiamma3(100, 98, 90, 34, c, T); tornito([(94, 57), (96, 1)], BRACE, T, 100) if 0 else None
+        muso(100, 128, 24, OSSO, T, z=48, occhi=c, forza=1.4); fiamme(0, 8, 6, .8, ((.0, .25, .12), (.02, .75, .38), (.16, 1., .55)), 6); aggiungi(np.array([[-.02, 80, 0], [.02, 80, 0], [0, 80.02, 0]]), np.array([[0, 1, 2]]), np.zeros((3, 3)), np.array([0, 1., 0]), np.zeros((3, 3))); tornito([(94, 57), (96, 1)], BRACE, T, 100) if 0 else None
     if n == 32:   # loto d'oro con la perla di fuoco
         for giro_, m, l, ap, z in ((0, 8, 74, 60, 0), (1, 8, 78, 36, 0), (2, 6, 66, 18, 0)):
             for k in range(m): Q = [matrice(sposta=(0, 0, 22 - giro_ * 5)), matrice((ap, 0, 0)), matrice((0, k * 360 / m + giro_ * 22, 0), (100, -150 + giro_ * 2, 0)), *T]; fregio(f'M-10 0 C-30 {-l*.4} -20 {-l*.8} 0 {-l} C20 {-l*.8} 30 {-l*.4} 10 0 Z', [f'M0 -8 L0 {-l*.8}'] if giro_ < 2 else None, (CUOIO_ROSSO, ORO, ORO)[giro_], Q, alt=2.6, bis=4, w=1.8, bordo=2.4, matbordo=ORO, seme=f'lo{giro_}', passo=.45)
@@ -226,13 +227,4 @@ def catalizzatore(n):
         fregio('M100 196 C60 192 24 160 26 112 C40 140 66 152 100 154 C134 152 160 140 174 112 C176 160 140 192 100 196 Z', [spirale(64, 164, 8, 1.6, 0, 1), spirale(136, 164, 8, 1.6, 180, -1), 'M78 170 Q100 180 122 170'], OSSIDIANA, T, z=0, alt=10, bis=8, bordo=3, matbordo=ORO, fondo=ORO, w=2.4); rombo(100, 160, 10, c, T, z=10)
         for x, y, r in ((40, 34, 5), (160, 30, 6), (100, 6, 5)): rombo(x, y, r, c, T, a=1.8, forza=1.1)
     return 2, 2
-def fiamma3(cx, y0, alta, larga, c, M, z=0, seme=5):
-    """lingue di fuoco: lame ritorte e luminose, bordo acceso e cuore più chiaro"""
-    r = np.random.default_rng(seme); a = lin(c)
-    for k in range(9):
-        x = (k - 4) / 4; l = alta * (1 - .5 * abs(x)) * r.uniform(.75, 1); A = liscia([(cx + x * larga, y0, z + r.uniform(-8, 8)), (cx + x * larga * 1.15 + r.uniform(-4, 4), y0 - l * .35, z), (cx + x * larga * .55 + r.uniform(-7, 7), y0 - l * .7, z), (cx + x * larga * .3 + r.uniform(-8, 8), y0 - l, z)], passi=12)
-        def ril(F, t): 
-            n = F.rumore(5, ott=3, sx=1, sy=5); q = np.clip(.75 - .62 * t + n * .55, .06, 1.2)[..., None]; F.strato(1, lambda s: (a * .1 * q, 0., .7, a * q ** 1.6 * 1.15 + np.clip(q - .75, 0, 1) ** 2 * .9))
-        tubo(A, (larga * .2, larga * .3, larga * .17, .3), None, M, rilievo=ril, ell=.6, passo=.6)
-
-FORME = {'elmo': (elmo, T5, {}), 'stivali': (stivali, T5, {}), 'bracciali': (bracciali, T5, {}), 'cintura': (cintura, T5, {}), 'collana': (collana, T5, {}), 'orecchini': (orecchini, T5, {}), 'scudo': (scudo, T5, {}), 'faretra': (faretra, T5, {}), 'catalizzatore': (catalizzatore, T5, {'alone': .4})}
+FORME = {'elmo': (elmo, T5, {}), 'stivali': (stivali, T5, {}), 'bracciali': (bracciali, T5, {}), 'cintura': (cintura, T5, {}), 'collana': (collana, T5, {}), 'orecchini': (orecchini, T5, {}), 'scudo': (scudo, T5, {}), 'faretra': (faretra, T5, {}), 'catalizzatore': (catalizzatore, T5, {'alone': .4, 'fuoco': [20]})}
