@@ -392,9 +392,9 @@
 .verticale .pulsanti{flex-direction:column;right:calc(6u + var(--sr));top:calc(140u + var(--st));gap:4u}
 .verticale .bersaglio,.verticale .bersaglio.capo{left:calc(6u + var(--sl));top:calc(74u + var(--st));width:206u}
 .verticale .gruppo{top:calc(164u + var(--st))}
-.verticale .chat{left:calc(8u + var(--sl));bottom:calc(284*var(--a) + var(--sb));width:250u}
+.verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
 .verticale .azione{left:50%;transform:translateX(-50%);bottom:calc(326*var(--a) + var(--sb))}
-.verticale .diario{left:calc(8u + var(--sl));bottom:calc(316*var(--a) + var(--sb))}.verticale .diario .d:nth-last-child(n+3){display:none}
+.verticale .diario{left:calc(8u + var(--sl));bottom:calc(46.8% + 31u)}.verticale .hud:has(.dado.si,.invito.si) .diario{bottom:calc(316*var(--a) + var(--sb))}.verticale .diario .d:nth-last-child(n+3){display:none}
 .verticale .catena{top:calc(284u + var(--st));right:auto;left:calc(6u + var(--sl))}
 .verticale .annuncio{top:calc(326u + var(--st));width:96%;padding:6u 14u}.verticale .avvisi{top:calc(324u + var(--st))}.verticale .avviso{max-width:290u}
 .verticale .levetta{left:calc(62u + var(--sl));top:calc(100% - 196u - var(--sb));width:100u;height:100u;margin:-50u}
@@ -403,6 +403,6 @@
 .verticale .carta{width:100%}.verticale .mappa{flex-direction:column}.vi.verticale .legenda{width:100%;contain:none}.verticale .mostra{grid-template-columns:repeat(3,1fr)}
 .mancino .levetta{left:auto;right:calc(92u + var(--sr) - 61u)}.mancino.verticale .levetta{right:calc(12u + var(--sr))}
 /* mancini: tutto a specchio, il gruppo passa sotto la minimappa */
-.mancino:not(.verticale) .azione{left:auto;right:calc(178u + var(--sr))}.mancino:not(.verticale) .chat{left:auto;right:calc(10u + var(--sr))}.mancino:not(.verticale) .diario{left:auto;right:calc(168u + var(--sr));justify-items:end}.mancino:not(.verticale) .gruppo{left:auto;right:calc(6u + var(--sr));top:calc(148u + var(--st))}
+.mancino:not(.verticale) .azione{left:auto;right:calc(178u + var(--sr))}.mancino:not(.verticale) .chat{left:auto;right:calc(10u + var(--sr))}.mancino:not(.verticale) .diario{left:auto;right:calc(168u + var(--sr));justify-items:end}.mancino:not(.verticale) .gruppo{left:auto;right:calc(6u + var(--sr));top:calc(148u + var(--st))}.tocco:not(.verticale) .hud:has(.dado.si,.invito.si) .diario{left:calc(10u + var(--sl));bottom:calc(47u + var(--sb))}.mancino:not(.verticale) .hud:has(.dado.si,.invito.si) .diario{left:auto;right:calc(10u + var(--sr))}
 @media (prefers-reduced-motion:reduce){.vi *{animation-duration:.01s!important;transition-duration:.01s!important}}
 .verticale .membro{flex-wrap:wrap;justify-content:flex-end}.verticale .membro .chi{flex:1 0 70%}.verticale .ruoli{padding-left:0}

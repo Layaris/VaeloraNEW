@@ -49,7 +49,7 @@ export interface Rito { tela: Tela; /** il pezzo da mostrare: arma = si corica s
 export function rito(): Rito {
   const [q, x] = tela(4, 4); q.className = 'rito'; let im: Tela | null = null, arma = false, piu = 0, tinte = TINTE_REGNO.solenne, bordo: Tela | null = null, punti: [number, number][] = [], caldo: Tela | null = null;
   let stato: StatoRito = 'fermo', t = 0, prima = 0, giro = 0, volte: Scintilla[] = [], colpito = 0, w = 0, h = 0; const r = semina('rito');
-  const occhio = new ResizeObserver(([e]) => { const k = Math.min(2, devicePixelRatio || 1); w = e.contentRect.width; h = e.contentRect.height; q.width = Math.round(w * k); q.height = Math.round(h * k); disegna(); }); occhio.observe(q);
+  const occhio = new ResizeObserver(([e]) => { const k = Math.min(2, devicePixelRatio || 1), { width, height } = e.contentRect; if (width === w && height === h) return; w = width; h = height; requestAnimationFrame(() => { q.width = Math.round(w * k); q.height = Math.round(h * k); disegna(); }); }); occhio.observe(q);
   /** dove sta il pezzo in questo momento: sull'incudine, o sollevato nella luce */
   function posa() {
     const su = stato === 'si' || stato === 'sommo' ? dolce(t / 0.55) : 0, r0 = im ? im.height / im.width : 1, alto = stato === 'sommo' ? 196 : 176; const l0 = arma ? 212 : 118, disteso = arma ? { a: -Math.PI / 2, y: BASE - 13, s: l0 / Math.max(1, im?.height ?? 1) } : { a: 0, y: BASE - 52, s: l0 / Math.max(1, im?.height ?? 1, (im?.width ?? 1)) };

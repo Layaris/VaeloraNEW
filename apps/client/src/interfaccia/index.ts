@@ -59,7 +59,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 604 * cx.u + 5 * Math.max(44, 45 * cx.u)); } /* con la tacca il bersaglio scende sotto i pulsanti */ vi.dataset.colori = imp.daltonici;
     scritte.misura(w, h, devicePixelRatio || 1); finestre.disponi(); ingombriVecchi = 0;
   }
-  misura(); new ResizeObserver(misura).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);
+  misura(); new ResizeObserver(() => requestAnimationFrame(misura)).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);
 
   return {
     evento(e: Evento) {
@@ -78,7 +78,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
       hud.aggiorna(dt, vista); dado.aggiorna(); finestre.ogni();
-      if (arch.ora - ingombriVecchi > 1 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // una misura al secondo, non a ogni fotogramma
+      if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
       scritte.disegna(dt, vista, finestre.aperta());
     },
     get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
