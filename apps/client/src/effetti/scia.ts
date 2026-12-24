@@ -30,6 +30,7 @@ export class Scia {
   tinta(colore: THREE.Color, coda: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12, grado = 0) { tingi(grado, colore, coda, this.colore.value, this.coda.value); vestiUniformi(this.veste, grado); this.forza.value = forza * (0.85 + 0.15 * VESTI[grado].forza); this.durata = durata; this.lunga = this.uLunga.value = lunga + grado * 0.05; }
   /** distanza in metri fra la testa del nastro e la lama: la prova automatica pretende che non si stacchi mai */
   distacco(punta: THREE.Vector3) { return this.mesh.visible ? this.punti[0].b.distanceTo(A.copy(punta).sub(this.punti[0].a).multiplyScalar(this.lunga).add(this.punti[0].a)) : 0; }
+  spegni() { this.attiva = this.prima = this.chiusa = false; this.viva = 0; this.punti.length = 0; this.mesh.visible = false; }
   brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
   private lisci = Array.from({ length: STORIA + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }));
   /** passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */
