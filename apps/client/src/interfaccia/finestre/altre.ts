@@ -9,6 +9,7 @@ import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import { borsa } from './borsa.ts';
 import { sfida } from './duello.ts';
+import { richiesteAltri } from './persone.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
 
 /** Prima le cose che finiscono sempre (pozioni, pergamene), poi i pezzi della serie giusta per il livello, poi le serie passate dalla più vicina, in fondo quelle di domani. */
@@ -65,7 +66,7 @@ export const gruppo: Costruttore = (cx, f) => {
 };
 
 export const impostazioni: Costruttore = (cx) => {
-  const nodo = el('div', 'impostazioni'); let aspetta: AzioneTasto | null = null;
+  const nodo = el('div', 'impostazioni'), altri = richiesteAltri(cx); let aspetta: AzioneTasto | null = null;
   const ascolta = (e: KeyboardEvent) => { if (!aspetta) return; e.preventDefault(); e.stopImmediatePropagation(); const T = cx.imp.tasti; if (e.code !== 'Escape') { const altro = (Object.keys(T) as AzioneTasto[]).find((k) => T[k] === e.code); if (altro) T[altro] = T[aspetta]; T[aspetta] = e.code; cx.applica(); } aspetta = null; disegna(); }; window.addEventListener('keydown', ascolta, true);
   function disegna() {
     const i = cx.imp, capo = (k: string) => el('div', 'capo', el('span', '', t(k)));
@@ -73,11 +74,11 @@ export const impostazioni: Costruttore = (cx) => {
     const spunta = (k: 'nomi' | 'mioNome' | 'danni' | 'mancino' | 'vibra') => { const b = el('button', 'spunta' + (i[k] ? ' si' : ''), el('i'), el('span', '', t('imp.' + k))); b.addEventListener('click', () => { i[k] = !i[k]; classe(b, 'si', i[k]); cx.applica(); }); return b; };
     const lingue = el('div', 'scelta', ...(['it', 'en'] as const).map((k) => bottone(k === 'it' ? 'Italiano' : 'English', () => { if (k !== LINGUA) cambiaLingua(k); }, LINGUA === k ? 'si' : '')));
     const colori = el('div', 'scelta', ...(['no', 'rossoverde', 'blugiallo'] as const).map((k) => bottone(t('imp.colori_' + k), () => { i.daltonici = k; cx.applica(); disegna(); }, i.daltonici === k ? 'si' : '')));
-    nodo.replaceChildren(el('div', 'col', ...(cx.rete ? [capo('accesso.conto'), el('div', 'scelta', bottone(t('accesso.conto'), () => cx.apri('conto')), bottone(t('canali.titolo'), () => cx.apri('canali')))] : []), capo('imp.audio'), ...(['generale', 'musica', 'effetti', 'ambiente'] as const).map((k) => corsa('imp.' + k, i.volumi[k], 0, 1, (v) => { i.volumi[k] = v; cx.applica(); })), capo('imp.lingua'), lingue, capo('imp.interfaccia'), corsa('imp.scala', i.scala, 0.8, 1.3, (v) => { i.scala = v; }), spunta('nomi'), spunta('mioNome'), spunta('danni'), cx.tocco && spunta('mancino'), cx.tocco && spunta('vibra'), capo('imp.colori'), colori));
+    nodo.replaceChildren(el('div', 'col', ...(cx.rete ? [capo('accesso.conto'), el('div', 'scelta', bottone(t('accesso.conto'), () => cx.apri('conto')), bottone(t('canali.titolo'), () => cx.apri('canali')))] : []), capo('imp.audio'), ...(['generale', 'musica', 'effetti', 'ambiente'] as const).map((k) => corsa('imp.' + k, i.volumi[k], 0, 1, (v) => { i.volumi[k] = v; cx.applica(); })), capo('imp.lingua'), lingue, capo('imp.interfaccia'), corsa('imp.scala', i.scala, 0.8, 1.3, (v) => { i.scala = v; }), spunta('nomi'), spunta('mioNome'), spunta('danni'), cx.tocco && spunta('mancino'), cx.tocco && spunta('vibra'), capo('imp.colori'), colori, ...(cx.tocco ? [capo('richieste.titolo'), altri.nodo] : [])));
     if (cx.tocco) return; const l = el('div', 'tasti'); for (const k of Object.keys(TASTI_BASE) as AzioneTasto[]) l.append(el('div', 'riga', el('span', '', t('tasto.' + k)), bottone(aspetta === k ? '…' : nomeTasto(i.tasti[k]), () => { aspetta = k; disegna(); }, 'piccolo' + (aspetta === k ? ' si' : ''))));
-    nodo.append(el('div', 'col', capo('imp.comandi'), l, el('p', 'spiega', t(aspetta ? 'imp.premi_tasto' : 'imp.cambia_tasto')), bottone(t('imp.ripristina'), () => { i.tasti = { ...TASTI_BASE }; cx.applica(); disegna(); })));
+    nodo.append(el('div', 'col', capo('imp.comandi'), l, el('p', 'spiega', t(aspetta ? 'imp.premi_tasto' : 'imp.cambia_tasto')), bottone(t('imp.ripristina'), () => { i.tasti = { ...TASTI_BASE }; cx.applica(); disegna(); }), capo('richieste.titolo'), altri.nodo));
   }
-  disegna(); return { larga: cx.tocco ? 440 : 780, nodo, chiusa() { window.removeEventListener('keydown', ascolta, true); } };
+  disegna(); return { larga: cx.tocco ? 440 : 780, nodo, aggiorna(c) { if (c.has('richieste')) altri.disegna(); }, chiusa() { window.removeEventListener('keydown', ascolta, true); } };
 };
 
 export const morte: Costruttore = (cx) => { const vai = (dove: 'qui' | 'villaggio') => () => cx.invia({ t: 'rialzati', dove }); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), el('p', 'spiega', t('morte.eco')), el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))) }; };

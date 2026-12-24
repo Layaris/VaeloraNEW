@@ -63,7 +63,7 @@ async function prova() {
     else if (c.t === 'butta') { const b = structuredClone(s.borsa); b[c.casella] = null; d({ borsa: b }); }
     else if (c.t === 'barra') { const b = [...s.barra], v = b.indexOf(c.id); if (c.id && v >= 0) b[v] = b[c.casella]; b[c.casella] = c.id; d({ barra: b }); }
     else if (c.t === 'caratteristica') d({ caratteristiche: { ...s.caratteristiche, [c.quale]: s.caratteristiche[c.quale] + 1 }, puntiCaratteristica: s.puntiCaratteristica - 1 });
-    else if (c.t === 'chat') ui.evento({ t: 'chat', canale: c.canale, da: s.nome, testo: c.testo, ora: adesso });
+    else if (c.t === 'chat') ui.evento({ t: 'chat', canale: c.canale, da: s.nome, testo: c.testo, ora: adesso, ...(c.a && { a: c.a }) });
     else if (c.t === 'rialzati') { ui.evento({ t: 'rialzato', chi: 1, x: 0, z: 0 }); d({ vita: s.vitaMax / 2 }); }
     else if (c.t === 'gruppo' && (c.azione === 'accetta' || c.azione === 'rifiuta')) ui.evento({ t: 'gruppo', gruppo: ui.gruppo });
     else if (c.t === 'gruppo' && c.azione === 'ruolo') ui.evento({ t: 'gruppo', gruppo: { ...ui.gruppo!, membri: ui.gruppo!.membri.map((m) => { if (m.id !== c.chi) return m; const { ruolo: _, ...k } = m; return c.ruolo ? { ...k, ruolo: c.ruolo } : k; }) } });
@@ -121,7 +121,7 @@ async function prova() {
   { const c = carta('valle_lumeria'), t0 = performance.now(); W.CARTA = c; if (q.get('carta') !== '0') while (!c.pronta) await new Promise((r) => setTimeout(r, 30)); W.TEMPO_CARTA = Math.round(performance.now() - t0); }
   await document.fonts.ready; await new Promise((r) => setTimeout(r, +(q.get('attesa') ?? 1500))); for (let i = 0; i < 8; i++) passo(0.05);
   if (branco.length) { for (const giro of [0, 1, 2]) { for (const [id] of branco.slice(0, 6)) ui.evento({ t: 'colpo', da: 1, a: id, danno: 14 + ((id * 7 + giro) % 9), critico: false, tipo: 'normale', vita: 760 - giro * 160 - (id % 5) * 60 }); for (let i = 0; i < 7; i++) passo(0.04); } ui.evento({ t: 'colpo', da: 1, a: 104, danno: 35, critico: true, tipo: 'abilita', vita: 180 }); ui.evento({ t: 'colpo', da: 101, a: 1, danno: 18, critico: false, tipo: 'normale', vita: stato.vita }); } else if (m !== 'quieto') colpi(); for (let i = 0; i < 6; i++) passo(0.04);
-  W.PASSO = passo; W.VICINO_AL_FABBRO = () => { io.x = LX - 7; io.z = LZ + 3; };
+  W.PASSO = passo; W.METTI = (id: number, x: number, z: number) => { posti3d.set(id, [x, z]); }; W.VICINO_AL_FABBRO = () => { io.x = LX - 7; io.z = LZ + 3; };
   // misura: quanto costa un fogramma (medio e peggiore) e quanti elementi ci sono
   W.MISURE = () => { const T: number[] = []; for (let i = 0; i < 300; i++) { if (i % 20 === 0) colpo(); const t = performance.now(); passo(1 / 60); T.push(performance.now() - t); } T.sort((a, b) => a - b); const manca = [...document.querySelectorAll('.vi *')].flatMap((n) => [n.childElementCount ? '' : n.textContent ?? '', (n as HTMLElement).title ?? '']).filter((s) => /^[a-z]+\.[a-z_.]+$/.test(s)); return { mediaMs: +(T.reduce((a, b) => a + b) / 300).toFixed(3), p99: +T[296].toFixed(2), iniettati: document.querySelectorAll('.vi img[src=x],.vi b b,.vi .r img').length, elementi: document.querySelectorAll('.vi *').length, testiMancanti: [...new Set(manca)], tagliati: tagliati() }; };
   /** testi più larghi della loro scatola, o fuori dallo schermo */

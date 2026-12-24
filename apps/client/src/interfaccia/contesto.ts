@@ -1,9 +1,10 @@
 // Quello che ogni pezzo dell'interfaccia riceve.
-import type { Comando, StatoGiocatore } from '@vaelora/protocol';
+import type { Comando, IdEntita, StatoGiocatore } from '@vaelora/protocol';
 import type { AzioneGioco, ReteGioco } from '../contratti.ts';
 import type { Archivio } from './archivio.ts';
 import type { Impostazioni } from './impostazioni.ts';
 export type Esito = { ok: boolean; motivo?: string; dati?: unknown };
+/** un altro giocatore: id solo se si vede */ export interface Persona { id?: IdEntita; nome: string }
 export interface Contesto {
   radice: HTMLElement; arch: Archivio; imp: Impostazioni; tocco: boolean;
   invia(c: Comando): void; azione(a: AzioneGioco): void;
@@ -17,6 +18,9 @@ export interface Contesto {
   /** quel punto è in una zona sicura: lì nessuno può colpire nessuno */ sicuro(x: number, z: number): boolean;
   /** dove sta una persona nella mappa in cui si è: null se questa mappa non ce l'ha */ dove(modello: string): { x: number; z: number; vicina: boolean } | null;
   /** cammina da solo fino a lei */ vaiDa(modello: string): void;
+  /** apre in quel punto dello schermo il menu su un altro giocatore (docs/17.8) */ menu(p: Persona, x: number, y: number): void;
+  /** il giocatore che si vede in quel punto dello schermo, mai se stessi */ giocatoreSotto(x: number, y: number): Persona | null;
+  /** apre la chat già pronta a scrivere solo a lui */ sussurra(nome: string): void;
   /** c'è solo quando si gioca in rete: canali e conto */ rete?: ReteGioco;
   /** pixel per unità */ u: number;
 }

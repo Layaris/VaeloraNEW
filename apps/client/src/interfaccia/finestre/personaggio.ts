@@ -12,14 +12,14 @@ import { pezzo } from './borsa.ts';
 import type { Costruttore } from './telaio.ts';
 
 /** posto e forma da mostrare in ombra quando è vuoto */
-const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'], ['orecchini', 'orecchini'], ['bracciali', 'bracciali'], ['arma', 'spada'], ['armatura', 'corazza'], ['mano2', 'scudo'], ['cintura', 'cintura'], ['stivali', 'stivali']];
-const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, shura: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
+export const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'], ['orecchini', 'orecchini'], ['bracciali', 'bracciali'], ['arma', 'spada'], ['armatura', 'corazza'], ['mano2', 'scudo'], ['cintura', 'cintura'], ['stivali', 'stivali']];
+export const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, shura: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
 const DRAPPO: Record<string, [string, string]> = { guerriero: ['#5a1714', '#a83428'], ninja: ['#0e3a3c', '#2a7a76'], shura: ['#2e1450', '#6a3a9c'], sciamana: ['#7a3a12', '#c8742c'] };
 const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via', 'preset', 'barra', 'modo', 'fama'] as const;
 /** quello che le Incisioni possono dare al massimo (dati/incisioni.json): oltre non conta */ const TETTI = Object.entries(DATI.incisioni.tettiPersonaggio as Record<string, number>);
 
 /** Il Guerriero di Daniele; per le altre classi, finché non c'è la figura, l'armatura indossata su un sostegno di legno: niente facce finte. */
-function figura(s: StatoGiocatore): HTMLElement {
+export function figura(s: Pick<StatoGiocatore, 'classe' | 'corpo' | 'indossato'>): HTMLElement {
   if (s.classe === 'guerriero' && s.corpo === 'm') { const i = new Image(); i.src = figuraGuerriero; i.className = 'ic'; i.alt = ''; return i; }
   const [q, x] = tela(456, 864), pezzo = (p: PostoEquip, forma: string, lato: number) => { const o = s.indossato[p]; return o ? iconaDi(o.id, o.piu, lato) : iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, lato); }; q.className = 'ic';
   const LEGNO = { chiaro: '#b98656', medio: '#5e3b22', scuro: '#1a0e07' }, [scuro, vivo] = DRAPPO[s.classe], p = (d: string) => new Path2D(d), [fondo, y] = tela(456, 864);

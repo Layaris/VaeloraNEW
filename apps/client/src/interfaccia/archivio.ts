@@ -1,5 +1,5 @@
 // Archivio: quello che l'interfaccia sa del mondo, preso solo dagli eventi della simulazione.
-import type { Azione, Evento, IdEntita, Oggetto, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
+import type { Azione, Evento, IdEntita, Oggetto, RigaAmico, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
 
 import { haTesto, t, tr } from './dom.ts';
 
@@ -13,6 +13,7 @@ export class Archivio {
   io: IdEntita = -1; ora = 0; mappa = '';
   stato: StatoGiocatore | null = null; gruppo: StatoGruppo | null = null;
   invito: { da: IdEntita; nome: string } | null = null;
+  /** gli amici, come li ha detti il server l'ultima volta */ amici: RigaAmico[] = [];
   enti = new Map<IdEntita, Ente>();
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
   /** pezzo sotto il martello: finché il Fabbro batte, la borsa mostra il grado di prima e non svela l'esito */ forgia: { uid: string; piu: number } | null = null;
@@ -37,6 +38,7 @@ export class Archivio {
       case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { this.stato.vita = 0; this.sporco.add('vita'); } break; }
       case 'rialzato': { const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
+      case 'amici': if (e.amici) { this.amici = e.amici; this.sporco.add('amici'); } break;
       case 'gruppo': if (e.invito) { this.invito = e.invito; this.sporco.add('invito'); } else { this.gruppo = e.gruppo; if (e.gruppo) this.invito = null; this.sporco.add('gruppo'); } break;
     }
   }

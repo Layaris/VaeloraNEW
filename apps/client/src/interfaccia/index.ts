@@ -4,7 +4,7 @@ import { voceCatalogo } from '@vaelora/shared';
 import type { CreaInterfaccia, VistaMondo } from '../contratti.ts';
 import { Archivio } from './archivio.ts';
 import { carta } from './carta.ts';
-import type { Contesto, Esito } from './contesto.ts';
+import type { Contesto, Esito, Persona } from './contesto.ts';
 import { PORTATA_MANO } from './hud.ts';
 import { cornici } from './cornici.ts';
 import { creaDado } from './dado.ts';
@@ -22,8 +22,10 @@ import { saggio } from './finestre/saggio.ts';
 import { creaSella, stalliere } from './finestre/stalliere.ts';
 import { creaDuelli } from './finestre/duello.ts';
 import { creaScambi } from './finestre/scambio.ts';
+import { amici, conLinguette, creaPersone, osservato } from './finestre/persone.ts';
 import { personaggio } from './finestre/personaggio.ts';
 import { Finestre } from './finestre/telaio.ts';
+import { creaFumetti } from './fumetti.ts';
 import { creaHud } from './hud.ts';
 import { precarica } from './immagini.ts';
 import { leggiImpostazioni, salvaImpostazioni } from './impostazioni.ts';
@@ -68,6 +70,12 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; return { x: (testa ?? piedi)!.x, su, giu: su + alto, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
       return null;
     },
+    menu: (p, x, y) => persone.apri(p, x, y), sussurra(nome) { if (opz.tocco) finestre.chiudi(); hud.sussurra(nome); },
+    giocatoreSotto(x, y) {
+      let meglio: Persona | null = null, vicino = Infinity; if (!mondo) return null; const b = vi.getBoundingClientRect(); x -= b.x; y -= b.y;
+      for (const [id, n] of arch.enti) { if (n.e.tipo !== 'giocatore' || id === arch.io) continue; const su = mondo.sulloSchermo(id, 1.9), testa = su && { ...su }, piedi = mondo.sulloSchermo(id, 0); if (!testa || !piedi) continue; const alto = piedi.y - testa.y, d = Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z), largo = Math.max(opz.tocco ? 26 : 14, alto * 0.24); if (d < vicino && Math.abs(x - (testa.x + piedi.x) / 2) < largo && y > testa.y - 22 && y < piedi.y + 10) { vicino = d; meglio = { id, nome: n.e.nome }; } }
+      return meglio;
+    },
     sicuro: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.sicure?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
     neutrale: () => carta(arch.mappa || 'valle_lumeria').mappa?.neutrale === true,
     dove(modello) { const p = carta(arch.mappa || 'valle_lumeria').mappa?.png?.find((k) => k.id === modello); return p ? { x: p.x, z: p.z, vicina: !!mondo && Math.hypot(p.x - mondo.io.x, p.z - mondo.io.z) < PORTATA_MANO } : null; },
@@ -75,8 +83,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
-  const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), amici, osservato, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), mani = creaMani(cx), sella = creaSella(cx);
+  const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -94,7 +102,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   return {
     evento(e: Evento) {
       if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
-      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); mani.evento(e);
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); persone.evento(e); fumetti.evento(e); mani.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
@@ -107,7 +115,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
-      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); mani.ogni(); sella.ogni(); finestre.ogni();
+      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); persone.ogni(); fumetti.aggiorna(vista); mani.ogni(); sella.ogni(); finestre.ogni();
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
       scritte.disegna(dt, vista, finestre.aperta());
     },
