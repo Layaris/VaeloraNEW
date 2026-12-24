@@ -145,6 +145,6 @@ export class Regista {
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB); } }
     }
     for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
-    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.x, z: b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: b.scheda.ostile ?? this.nemico(b) } : null); this.segnali.aggiorna(t);
+    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: b.scheda.ostile ?? this.nemico(b) } : null); this.segnali.aggiorna(t);
   }
 }

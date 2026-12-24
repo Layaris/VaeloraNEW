@@ -12,10 +12,10 @@ function veste(m: THREE.MeshStandardMaterial, regno: Stendardo, nemico: boolean)
     prima.call(m, s, r); Object.assign(s.uniforms, { filoRegno: filo, forzaRegno: forza, cambiaRegno: cambia });
     s.fragmentShader = 'uniform vec3 filoRegno; uniform float forzaRegno; uniform float cambiaRegno;\n' + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
-{ vec3 q = diffuseColor.rgb; float rosso = smoothstep(.30, .16, max(q.g, q.b) / max(q.r, 1e-4)) * smoothstep(.008, .025, q.r), blu = smoothstep(1.15, 1.6, q.b / max(q.r, 1e-4)) * smoothstep(.006, .02, q.b);
+{ vec3 q = diffuseColor.rgb; float rosso = smoothstep(.27, .15, max(q.g, q.b) / max(q.r, 1e-4)) * smoothstep(.022, .05, q.r), blu = smoothstep(1.15, 1.6, q.b / max(q.r, 1e-4)) * smoothstep(.006, .02, q.b);
   q = mix(q, vec3(.46, .10, 1.05) * q.r, rosso * cambiaRegno); q = mix(q, vec3(.10, .62, .56) * q.b, blu * cambiaRegno * (1. - rosso)); diffuseColor.rgb = q; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += filoRegno * (forzaRegno * pow(orlo, 3.2)); }`);
+{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += filoRegno * (forzaRegno * (1. - .8 * metalnessFactor) * pow(orlo, 3.2)); }`);
   };
   n.customProgramCacheKey = () => chiave + 'regno'; partenza.set(n, m); fatti.set(k, n); return n;
 }
