@@ -14,7 +14,7 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Unione con la parte A | unione di prova senza conflitti; tipi puliti; `npm run costruisci` riesce; il gioco parte con Borgo, Guerriero e interfaccia insieme | cartella separata, non salvata |
 
 ## Grafica: voti del revisore
-Soglia: **100 su 100** (Daniele, 24/12, 08:35 UTC; prima era 85). Si corregge finché il revisore non trova più difetti, rifiniture comprese. Primo giro (08:00 UTC): interfaccia 69, Lupo Grigio 64, scheletro 62. In correzione. Volpe, cinghiale e orso non ancora giudicati. Icone degli oggetti: si rifanno da modelli in Blender.
+Soglia: **100 su 100** (Daniele, 24/12, 08:35 UTC; prima era 85). Si corregge finché il revisore non trova più difetti, rifiniture comprese. Primo giro (08:00 UTC): interfaccia 69, Lupo Grigio 64, scheletro 62. Secondo giro (09:30 UTC): interfaccia 85 senza contare icone e fucina, 83 com'è; Lupo Grigio 78. In correzione. Volpe, cinghiale e orso non ancora giudicati. Icone degli oggetti: si rifanno da modelli in Blender.
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.

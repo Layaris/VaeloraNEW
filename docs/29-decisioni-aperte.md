@@ -21,6 +21,10 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 15 | Bonus dei due regni | Solenne riceve danni divisi per 1,10, Umbrar li infligge moltiplicati per 1,10, solo contro l'altro regno: si annullano | tappa 4 |
 | 16 | Musica | scritta da noi con strumenti liberi fino al primo traguardo; poi due esempi da ascoltare, uno con un servizio a pagamento | fine tappa 3 |
 | 17 | Voce narrante della storia | circa 12 minuti, attori o voci sintetiche con uso commerciale: si presentano i prezzi | tappa 6 |
+| 18 | Equilibrio tra le Vie nei duelli (parte B) | un piccolo fattore di danno solo tra giocatori; numeri in `docs/STATO-B.md` | tappa 4 |
+| 19 | Le Pietre contano nel limite del 20% di livello per uccisione? (parte B) | no: altrimenti le prime Pietre danno meno della metà | tappa 2 |
+| 20 | Giocatori per canale (parte B) | 100, finché non si misura sul server vero; i dati dicono 300 | tappa 2 |
+| 21 | Missione seguita e pulsante missioni nello schermo (parte B) | si aggiungono quando la simulazione avrà le missioni | mai, salvo suo messaggio |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
