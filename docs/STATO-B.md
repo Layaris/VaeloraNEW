@@ -43,9 +43,15 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video |
 | Scheletro (Ossuto Errante) | 62 | 85,3 | mandato, al quinto giro |
 | Fondo della fucina | 80 | 87 | mandato |
-| Maestro delle Vie e Saggio | 70 | 86 | approvati |
-| Nomi, grado e modalità | 76 | 81 | difetti corretti, aspettano il terzo voto |
-| Cacce e arma sul Fabbro | 81 e 78 | 80 | difetti corretti, aspettano il terzo voto |
+| Maestro delle Vie e Saggio | 70 | 86 | mandati |
+| Nomi, grado e modalità (gioco 3D) | 76 | 87 | mandati, aspettano il suo parere |
+| Cacce e arma sul Fabbro (gioco 3D) | 81 e 78 | 89 | mandati, aspettano il suo parere |
+| Archi | 82 | 88 | mandati |
+| Ingresso e creazione del personaggio | - | 87 | mandato |
+| Amici, menu e fumetti | - | 88 | mandati |
+| Bancarella | - | 88 | mandata |
+| Cerca al mercato | - | 87 | mandata |
+| Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
 Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
