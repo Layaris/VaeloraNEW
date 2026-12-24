@@ -2,6 +2,7 @@
 import type { Evento, FormaPericolo } from '@vaelora/protocol';
 import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
+import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
 import { ABILITA } from './interprete.ts';
 import { EPS, lavoro } from './lavoro.ts';
@@ -15,7 +16,6 @@ const R = DATI.regole.combattimento, PVP = DATI.regole.pvp;
 const SCONTRO = 6, SCONTRO_PVP = 10;
 const LIMITE_MOSTRI: Record<string, number> = { stordimento: 1.5, blocco: 1.5, silenzio: 1.5, caduta: 0.8, barcollamento: 0.5 };
 const LIMITE_PVP: Record<string, number> = { stordimento: 0.8, blocco: 1, silenzio: 0.6, barcollamento: 0.5 };
-/** controlli che tolgono i comandi */ const FERMANO = new Set(['stordimento', 'caduta', 'barcollamento']);
 const CONTROLLI = new Set([...FERMANO, 'blocco', 'silenzio', 'rallentamento']);
 /** due controlli uguali più vicini di così contano come uno solo (colpi ad area che cadono in fila) */ const STESSO_CONTROLLO = 1;
 /** secondi di controllo che un capo assorbe prima di restare scoperto */ const EQUILIBRIO = 6;
@@ -27,19 +27,24 @@ const FURTO_MASSIMO = DATI.incisioni.tettiPersonaggio['furto vita %'] / 100;
 const TICK = 1;                 // secondi tra due danni nel tempo
 const ULTIMO_PERCENTO = 0.01;   // sotto questa vita veleno e fuoco non uccidono un giocatore
 
+/** due elenchi di bonus dicono la stessa cosa? */
+function stessi(a: Record<string, number> | undefined, b: Record<string, number> | undefined): boolean { if (a === b) return true; if (!a || !b) return false; let n = 0; for (const k in a) { if (a[k] !== b[k]) return false; n++; } for (const _ in b) n--; return n === 0; }
+
 export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const terreno = creaTerreno(m.mappa), fama = creaFama(m);
   /** per entità: resistenza ai controlli, inizio dell'ultimo blocco, equilibrio dei capi */
   const memoria = new Map<number, { resiste: Record<string, { n: number; ultimo: number }>; fermoDa: number; fermoFino: number; equilibrio: number }>();
   const ricordo = (e: Entita) => { let r = memoria.get(e.id); if (!r) memoria.set(e.id, (r = { resiste: {}, fermoDa: -99, fermoFino: -99, equilibrio: EQUILIBRIO })); return r; };
 
-  const somma = (e: Entita, stat: string) => { let s = 0; const l = e.effetti; for (let i = 0; i < l.length; i++) { const q = l[i]!.stat; if (q) s += q[stat] ?? 0; } return s; };
   // per i giocatori ricalcola ha già messo tutto dentro attacco e difesa; per gli altri si sommano gli effetti qui
-  const attaccoDi = (e: Entita) => (e.g ? e.attacco : e.attacco * Math.max(0.1, 1 + somma(e, 'attacco')));
-  const difesaDi = (e: Entita) => (e.g ? e.difesa : e.difesa * Math.max(0, 1 + somma(e, 'difesa')));
+  const attaccoDi = (e: Entita) => (e.g ? e.attacco : e.attacco * Math.max(0.1, 1 + conti(e).attacco));
+  const difesaDi = (e: Entita) => (e.g ? e.difesa : e.difesa * Math.max(0, 1 + conti(e).difesa));
   const ha = (e: Entita, id: string) => { const l = e.effetti; for (let i = 0; i < l.length; i++) if (l[i]!.id === id) return true; return false; };
   const immune = (e: Entita) => { const t = e.m && MOSTRI.get(e.m.dato)?.tipo; return t === 'capo' || t === 'boss_dungeon'; };
-  const sicuro = (e: Entita) => { for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) return true; return false; };
+  const sicuro = (e: Entita) => {
+    const a = appunti(e); if (a.px === e.x && a.pz === e.z) return a.sicuro;
+    a.px = e.x; a.pz = e.z; a.sicuro = false; for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) { a.sicuro = true; break; } return a.sicuro;
+  };
 
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
@@ -57,33 +62,32 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     m.manda({ t: 'caduto', chi: e.id, ...(da && { da: da.id }) }, { vicino: e });
     m.annuncia('morte', { chi: e, da });
   }
-  function ferisci(e: Entita, quanto: number) { e.vita = Math.max(0, e.vita - quanto); if (e.g) { e.g.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita'); } }
+  function ferisci(e: Entita, quanto: number) { e.vita = Math.max(0, e.vita - quanto); if (e.g) { e.g.stato.vita = Math.ceil(e.vita); e.g.sporco.add('vita'); } }
 
   /** un effetto che para qualcosa "ogni tot secondi" (Guscio Fragile, Giada Dura): vero = ha parato adesso */
   function para(e: Entita, quale: 'colpoOgni' | 'controlloOgni'): boolean {
-    const f = e.effetti.find((x) => x.dati?.[quale] && (x.dati.pronto ?? 0) <= m.ora + EPS); if (!f) return false;
-    f.dati!.pronto = m.ora + f.dati![quale]; return true;
+    for (const f of conti(e).speciali) if (f.dati?.[quale] && (f.dati.pronto ?? 0) <= m.ora + EPS) { f.dati.pronto = m.ora + f.dati[quale]; return true; }
+    return false;
   }
   const stessoGruppo = (a: Entita, id: number | undefined) => id === a.id || (m.s.gruppo.membri?.(a) ?? []).some((x) => x.id === id);
   /** quello che gli effetti di chi colpisce e di chi subisce aggiungono al danno (varianti) */
   function ritocca(da: Entita, a: Entita): number {
-    let k = 1; if (!da.g) return k;
-    for (const f of da.effetti) if (f.dati?.fermo && m.ora - lavoro(da).fermoDa + EPS >= f.dati.fermoDa) k *= 1 + f.dati.fermo;
-    const segna = da.effetti.find((f) => f.dati?.segna); if (segna) { effetto(a, { id: 'segno_branco', durata: segna.finoA - m.ora, valore: segna.dati!.segna, da }); segna.dati!.segna = 0; }
-    for (const f of a.effetti) if (f.id === 'segno_branco' && stessoGruppo(da, f.da)) { k *= 1 + (f.valore ?? 0); break; }
+    let k = 1, segna: Effetto | undefined; if (!da.g) return k; const C = conti(da), suoi = C.speciali;
+    if (C.mira) for (let i = 0; i < suoi.length; i++) { const f = suoi[i]!, d = f.dati; if (!d) continue; if (d.fermo && m.ora - lavoro(da).fermoDa + EPS >= d.fermoDa) k *= 1 + d.fermo; if (d.segna && !segna) segna = f; }
+    if (segna) { effetto(a, { id: 'segno_branco', durata: segna.finoA - m.ora, valore: segna.dati!.segna, da }); segna.dati!.segna = 0; }
+    const S = conti(a); if (S.branco) for (const f of S.speciali) if (f.id === 'segno_branco' && stessoGruppo(da, f.da)) { k *= 1 + (f.valore ?? 0); break; }
     return k;
+  }
+  function dillo(da: Entita, a: Entita, c: Colpo, danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0) {
+    const vita = Math.ceil(a.vita), ev: Extract<Evento, { t: 'colpo' }> = c.mossa ? { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita, mossa: c.mossa } : { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita };
+    if (c.spinta && tipo !== 'mancato') ev.spinta = c.spinta; if (intero > danno) ev.pieno = intero; m.manda(ev, { vicino: a, da });
   }
   function infliggi(da: Entita, a: Entita, c: Colpo): number {
     if (!nemici(da, a) || a.vita <= 0) return 0;
     const pvp = !!(da.g && a.g), dot = c.tipo === 'dot', bd = da.g && lavoro(da).b, ba = a.g && lavoro(a).b;
-    const dillo = (danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0) =>
-    {
-      const ev: Extract<Evento, { t: 'colpo' }> = { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita) };
-      if (c.mossa) ev.mossa = c.mossa; if (c.spinta && tipo !== 'mancato') ev.spinta = c.spinta; if (intero > danno) ev.pieno = intero; m.manda(ev, { vicino: a });
-    };
-    if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(0, false, 'mancato'); return 0; }
+    if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(da, a, c, 0, false, 'mancato'); return 0; }
     let critico = false, d: number;
-    const affilato = !dot && da.g ? da.effetti.find((f) => f.dati?.affilato) : undefined;
+    let affilato: Effetto | undefined; if (!dot && da.g && conti(da).mira) for (const f of conti(da).speciali) if (f.dati?.affilato) { affilato = f; break; }
     if (c.fisso !== undefined) d = c.fisso;
     else {
       if (affilato) affilato.dati!.affilato = 0;
@@ -92,7 +96,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (critico && bd) d *= (R.critico + bd.dannoCritico + (c.critDanno ?? 0)) / R.critico;
       if (ba && ba.blocco > 0 && m.caso.prova(ba.blocco)) d *= 1 - PARATA;
     }
-    d *= Math.max(0, 1 + somma(a, 'dannoSubito')) * Math.max(0, 1 + somma(da, 'dannoInflitto'));
+    d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
     if (a.difende) d *= a.difende(da);
@@ -104,27 +108,28 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       d = Math.min(d, a.vitaMax * PVP.tettoColpoSingolo);
       lavoro(da).ultimoPvp = lavoro(a).ultimoPvp = m.ora;
     }
-    if (d <= 0) { if (!dot) dillo(0, false, 'mancato'); return 0; }
+    if (d <= 0) { if (!dot) dillo(da, a, c, 0, false, 'mancato'); return 0; }
     d = Math.max(1, Math.round(d));
     if (dot && a.g) d = Math.min(d, Math.floor(a.vita - a.vitaMax * ULTIMO_PERCENTO));
     if (d <= 0) return 0;
-    if (a.g && a.effetti.length) {                                     // quello che si mette in mezzo prima della vita
-      if (!dot && para(a, 'colpoOgni')) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(0, false, 'mancato'); return 0; }
-      const velo = a.effetti.find((f) => f.dati?.veloMana), scudo = a.effetti.find((f) => f.id === 'scudo'), st = a.g.stato;
+    if (a.g && conti(a).mezzo) {                                     // quello che si mette in mezzo prima della vita
+      if (!dot && para(a, 'colpoOgni')) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(da, a, c, 0, false, 'mancato'); return 0; }
+      let velo: Effetto | undefined, scudo: Effetto | undefined; for (const f of conti(a).speciali) { if (!velo && f.dati?.veloMana) velo = f; if (!scudo && f.id === 'scudo') scudo = f; } const st = a.g.stato;
       if (velo) { const paga = Math.min(Math.floor(st.mana), Math.floor(d * velo.dati!.veloMana)); if (paga > 0) { st.mana -= paga; d -= paga; m.sporca(a, 'mana'); } }
       if (scudo) { const tolto = Math.min(d, scudo.valore ?? 0); d -= tolto; scudo.valore = (scudo.valore ?? 0) - tolto; if (scudo.valore <= 0) spegni(a, scudo); }
-      if (d <= 0) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(0, false, 'mancato'); return 0; }
+      if (d <= 0) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(da, a, c, 0, false, 'mancato'); return 0; }
     }
     const intero = d; d = Math.min(d, Math.ceil(a.vita));
     ferisci(a, d); da.ultimoScontro = a.ultimoScontro = m.ora;
     if (c.spinta) spingi(da, a, c.spinta);
-    dillo(d, critico, c.tipo, intero);
+    dillo(da, a, c, d, critico, c.tipo, intero);
     if (!dot && a.azioneFinoA <= m.ora && (a.azione === 'fermo' || a.tipo === 'mostro') && a.vita > 0) { a.azione = 'colpito'; a.azioneFinoA = m.ora + 0.25; }
     m.annuncia('danno', { da, a, danno: d });
     if (bd && !dot) {
-      const fame = da.effetti.find((f) => f.dati?.fame && da.vita < da.vitaMax * f.dati.fame), furto = Math.min(FURTO_MASSIMO, bd.furtoVita + (fame?.stat?.furtoVita ?? 0)); if (furto > 0) curaZitta(da, d * furto);
+      let fame: Effetto | undefined; if (conti(da).mira) for (const f of conti(da).speciali) if (f.dati?.fame && da.vita < da.vitaMax * f.dati.fame) { fame = f; break; }
+      const furto = Math.min(FURTO_MASSIMO, bd.furtoVita + (fame?.stat?.furtoVita ?? 0)); if (furto > 0) curaZitta(da, d * furto);
       // il mana è una riserva più piccola della vita: si ruba la stessa quota
-      const diMana = somma(da, 'furtoMana'); if (diMana > 0) daiMana(da, d * diMana * da.g!.stato.manaMax / da.vitaMax);
+      const diMana = conti(da).furtoMana; if (diMana > 0) daiMana(da, d * diMana * da.g!.stato.manaMax / da.vitaMax);
     }
     if (a.vita <= 0) { if (!duelli.cade(a, da)) muori(a, da); }
     else if (ba && ba.riflesso > 0 && !dot && distanza(da, a) <= RIFLESSO_ENTRO) infliggi(a, da, { coeff: 0, tipo: 'dot', mossa: 'riflesso', fisso: d * ba.riflesso });
@@ -132,13 +137,13 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   }
   function daiMana(e: Entita, mana: number) { const st = e.g!.stato, nuovo = Math.min(st.manaMax, st.mana + mana); if (nuovo !== st.mana) { st.mana = nuovo; m.sporca(e, 'mana'); } }
   function curaZitta(e: Entita, quanta: number): number {
-    quanta *= Math.max(0, 1 + somma(e, 'cureRicevute')); const prima = e.vita; e.vita = Math.min(e.vitaMax, e.vita + quanta);
+    quanta *= Math.max(0, 1 + conti(e).cureRicevute); const prima = e.vita; e.vita = Math.min(e.vitaMax, e.vita + quanta);
     if (e.g) { e.g.stato.vita = Math.ceil(e.vita); if (e.vita !== prima) m.sporca(e, 'vita'); }
     return e.vita - prima;
   }
   function cura(da: Entita, a: Entita, quanta: number): number {
     if (a.morto || quanta <= 0) return 0;
-    quanta *= (1 + somma(da, 'cure')) * (da === a ? 1 : 1 + somma(a, 'cure'));
+    quanta *= (1 + conti(da).cure) * (da === a ? 1 : 1 + conti(a).cure);
     const vera = Math.round(curaZitta(a, quanta)); if (vera <= 0) return 0;
     m.manda({ t: 'colpo', da: da.id, a: a.id, danno: vera, critico: false, tipo: 'cura', vita: Math.ceil(a.vita) }, { vicino: a });
     m.annuncia('cura', { da, a, quanta: vera });
@@ -148,13 +153,13 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   function spingi(da: Entita, a: Entita, metri: number) {
     if (a.tipo === 'pietra' || immune(a)) return;
     const d = distanza(da, a), dir = d < 0.01 ? da.dir : versoDa(da, a), q = metri < 0 ? -Math.min(-metri, Math.max(0, d - da.raggio - a.raggio)) : metri;
-    terreno.muovi(a, Math.sin(dir) * q, Math.cos(dir) * q, a.raggio);
+    terreno.muovi(a, Math.sin(dir) * q, Math.cos(dir) * q, a.raggio); m.spostato(a);
   }
 
   // ---------------------------------------------------------------- effetti
   function spegni(su: Entita, f: Effetto) {
     const i = su.effetti.indexOf(f); if (i < 0) return;
-    su.effetti.splice(i, 1);
+    cambiato(su, f, -1); su.effetti.splice(i, 1);
     if (!ha(su, f.id)) m.manda({ t: 'effetto', su: su.id, id: f.id, durata: 0, attivo: false }, { vicino: su });
     if (f.stat && su.g) m.s.giocatore.ricalcola?.(su);
   }
@@ -192,17 +197,20 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       }
     }
     // stesso effetto dello stesso autore (o controllo di chiunque): si rinnova, non si somma e non si accorcia
-    const gia = su.effetti.find((f) => f.id === id && (CONTROLLI.has(id) || f.da === ef.da?.id)), finoA = m.ora + durata;
+    const finoA = m.ora + durata, di = ef.da?.id, dichiunque = CONTROLLI.has(id), l = su.effetti; let gia: Effetto | undefined, uguale = false;
+    for (let i = 0; i < l.length; i++) { const f = l[i]!; if (f.id === id && (dichiunque || f.da === di)) { gia = f; break; } }
     if (gia) {
+      cambiato(su, gia, 0); uguale = gia.da === di && stessi(gia.stat, ef.stat);
       gia.finoA = Math.max(gia.finoA, finoA); gia.da = ef.da?.id;
       if (ef.valore !== undefined) gia.valore = Math.max(gia.valore ?? 0, ef.valore);
-      gia.stat = ef.stat; gia.dati = ef.dati;
-    } else su.effetti.push({ id, finoA, da: ef.da?.id, valore: ef.valore, stat: ef.stat, dati: ef.dati, ...(id === 'veleno' || id === 'bruciatura' ? { prossimoTick: m.ora + TICK } : {}) });
-    m.manda({ t: 'effetto', su: su.id, id, durata, attivo: true, ...(ef.grado && { grado: ef.grado }) }, { vicino: su });
-    if (ef.stat && su.g) m.s.giocatore.ricalcola?.(su);
+      gia.stat = ef.stat; gia.dati = ef.dati; cambiato(su, gia, 0);
+    } else { const f: Effetto = { id, finoA, da: di, valore: ef.valore, stat: ef.stat, dati: ef.dati, prossimoTick: id === 'veleno' || id === 'bruciatura' ? m.ora + TICK : undefined }; cambiato(su, f, 1); l.push(f); }
+    m.manda(ef.grado ? { t: 'effetto', su: su.id, id, durata, attivo: true, grado: ef.grado } : { t: 'effetto', su: su.id, id, durata, attivo: true }, { vicino: su });
+    if (ef.stat && su.g && !uguale) m.s.giocatore.ricalcola?.(su);   // rinnovato uguale: i conti di prima valgono ancora
     return true;
   }
   function passoEffetti(e: Entita) {
+    if (m.ora + EPS < conti(e).sveglia) return;                          // non finisce e non morde ancora niente
     for (const f of [...e.effetti]) {
       if (f.prossimoTick !== undefined && m.ora + EPS >= f.prossimoTick) {
         f.prossimoTick += TICK;
@@ -213,13 +221,14 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       }
       if (m.ora + EPS >= f.finoA) spegni(e, f);
     }
+    risveglia(e);
   }
 
   function velocita(e: Entita): number {
     if (e.morto || e.tipo === 'pietra') return 0;
     let lento = 0;
-    for (const f of e.effetti) { if (FERMANO.has(f.id) || f.id === 'blocco') return 0; if (f.id === 'rallentamento') lento = Math.max(lento, f.valore ?? 0); }
-    return e.velocita * (1 - lento) * (e.g ? mosse.fattorePasso(e) : Math.max(0, 1 + somma(e, 'corsa')));
+    const c = conti(e); if (c.fermato) return 0; for (const f of c.speciali) { if (f.id === 'blocco') return 0; if (f.id === 'rallentamento') lento = Math.max(lento, f.valore ?? 0); }
+    return e.velocita * (1 - lento) * (e.g ? mosse.fattorePasso(e) : Math.max(0, 1 + conti(e).corsa));
   }
 
   // ---------------------------------------------------------------- segnali a terra
@@ -243,12 +252,12 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (typeof colpo === 'function') colpo(presi); else for (const e of presi) infliggi(da, e, colpo);
     });
   }
-  const puoAgire = (e: Entita) => !e.morto && !e.effetti.some((f) => FERMANO.has(f.id));
+  const puoAgire = (e: Entita) => !e.morto && !conti(e).fermato;
 
   const sistema: SistemaCombattimento = {
     infliggi, cura, effetto, ha, velocita, puoAgire, nemici, pericolo,
     togliEffetto(su, id) { for (const f of su.effetti.filter((x) => x.id === id)) spegni(su, f); },
-    sposta: (e, dx, dz) => terreno.muovi(e, dx, dz, e.raggio),
+    sposta: (e, dx, dz) => { const r = terreno.muovi(e, dx, dz, e.raggio); m.spostato(e); return r; },
     nellaForma: (forma, x, z, dir, e) => toccaForma(forma, x, z, dir, e),
     inDuello: duelli.inDuello, rientra: duelli.rientra,
     inCombattimento: (e) => m.ora - e.ultimoScontro < SCONTRO || (!!e.g && m.ora - lavoro(e).ultimoPvp < SCONTRO_PVP),

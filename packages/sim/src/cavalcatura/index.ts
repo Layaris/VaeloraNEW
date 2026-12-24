@@ -17,7 +17,7 @@ export function creaCavalcatura(m: Mondo): Sistema {
   /** quella che arriva al fischio: la propria, o quella in prestito che corre come il Puledro. 0 = nessuna */
   const quale = (e: Entita) => { const c = di(e); return c ? c.stadio || ((c.prestito ?? 0) > m.adesso() ? 1 : 0) : 0; };
   function metti(e: Entita, stadio: number) {
-    if ((e.sella ?? 0) === stadio) return; if (stadio) e.sella = stadio; else delete e.sella;
+    if ((e.sella ?? 0) === stadio) return; if (stadio) e.sella = stadio; else e.sella = undefined;
     const c = di(e); if (c) { if (stadio) c.inSella = true; else delete c.inSella; m.sporca(e, 'cavalcatura'); } if (stadio) m.s.missioni?.fatto(e, 'sella', '*'); m.s.giocatore.ricalcola(e);
   }
   function fischia(e: Entita) {

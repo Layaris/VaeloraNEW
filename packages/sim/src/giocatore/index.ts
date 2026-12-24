@@ -104,7 +104,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita), fama: gradoFama(st.fama ?? 0), libera: st.modo === 'libera',
       g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
     });
-    for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto && { pronto: m.ora + f.dati.pronto }) }, valore: f.valore, finoA: m.ora + f.manca, da: f.altrui ? ALTRUI : e.id });
+    for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, finoA: m.ora + f.manca, da: f.altrui ? ALTRUI : e.id, valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto && { pronto: m.ora + f.dati.pronto }) }, prossimoTick: undefined });
     // riposo: +5% di livello ogni 8 ore passate fuori dal gioco, fino al 30%, se si è usciti in un villaggio (docs/02.6)
     if (x.riposaDa !== undefined) { const ore = Math.max(0, m.adesso() - x.riposaDa) / 3600; st.riposo = Math.max(st.riposo ?? 0, Math.min(RIPOSO.massimo, (st.riposo ?? 0) + (ore / 8) * RIPOSO.ricaricaOgni8Ore)); }
     const morto = salvato && st.vita <= 0;

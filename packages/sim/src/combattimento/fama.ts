@@ -1,10 +1,11 @@
 // FAMA E MODALITÀ (docs/11.1, 11.6 e 11.10): chi può colpire chi tra i giocatori, che cosa costa colpire i propri, che cosa si guadagna dai mostri e che cosa cade quando ti batte un giocatore.
 // I numeri con `approvato: false` in dati/regole.json sono proposte (docs/35, 1): finché Daniele non dice sì quella parte resta spenta.
 import { DATI, gradoFama, MOSTRI, voceCatalogo } from '@vaelora/shared';
+import { PASSO } from '@vaelora/protocol';
 import type { Entita, Mondo, Sistema } from '../nucleo.ts';
 
 const F = DATI.regole.fama, PVP = DATI.regole.pvp;
-interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** compagni di regno colpiti da poco: id → ora */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]> }
+interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** giocatori colpiti da poco: id → passo (un numero intero: a ogni colpo se ne scrive uno, e l'ora creava ogni volta un oggetto) */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]> }
 
 export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entita): boolean; aggiungi(e: Entita, quanta: number): void } {
   const lavoro = (e: Entita): Lavoro => (e.g!.combattimento.fama ??= { resto: 0, colpiti: new Map(), battuti: new Map() });
@@ -16,9 +17,9 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
     st.fama = ora; e.fama = gradoFama(ora); m.sporca(e, 'fama');
   }
   /** chi ha un titolo negativo: lo può colpire chiunque, anche chi è in Pace, e non costa niente */ const cattivo = (e: Entita) => (e.g!.stato.fama ?? 0) <= -F.soglie[0]!;
-  /** `a` è stato colpito da `b` pochi secondi fa: può rispondere, qualunque sia la sua modalità */ const siDifende = (a: Entita, b: Entita) => m.ora - (lavoro(b).colpiti.get(a.id) ?? -1e9) <= F.siDifende;
+  /** `a` è stato colpito da `b` pochi secondi fa: può rispondere, qualunque sia la sua modalità */ const siDifende = (a: Entita, b: Entita) => m.ora - (lavoro(b).colpiti.get(a.id) ?? -1e9) * PASSO <= F.siDifende;
 
-  m.quando('danno', ({ da, a }) => { if (da.g && a.g && da !== a) lavoro(da).colpiti.set(a.id, m.ora); });
+  m.quando('danno', ({ da, a }) => { if (da.g && a.g && da !== a) lavoro(da).colpiti.set(a.id, m.passo); });
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g || !da?.g || chi === da) return; const l = lavoro(da), v = (l.battuti.get(chi.nome) ?? []).filter((t) => m.ora - t < 3600);
     const difeso = siDifende(da, chi), era = cattivo(chi); if (!v.length) perde(chi, da, era);   // battuto di nuovo dallo stesso entro un'ora: non cade niente

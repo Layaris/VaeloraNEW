@@ -33,9 +33,8 @@ export class Scrittore {
   scriviIn(posto: number, n: number, largo: number) { for (let i = 0; i < largo - 1; i++) { this.b[posto + i] = (n & 127) | 128; n >>>= 7; } this.b[posto + largo - 1] = n; }
   /** i byte da..a di un altro elenco; pochi alla volta: un ciclo costa meno di una chiamata */
   copia(c: Uint8Array, da: number, a: number) { const n = a - da; this.spazio(n); const b = this.b, p = this.lungo; if (n > 64) b.set(c.subarray(da, a), p); else for (let i = 0; i < n; i++) b[p + i] = c[da + i]!; this.lungo = p + n; }
-  /** fino a otto byte tenuti in due numeri */
-  piccolo(basso: number, alto: number, n: number) { this.spazio(8); const b = this.b, p = this.lungo; for (let i = 0; i < n; i++) b[p + i] = i < 4 ? basso >>> (i * 8) : alto >>> (i * 8 - 32); this.lungo = p + n; }
-  leggi(i: number) { return this.b[i]!; }
+  /** testo di soli caratteri semplici (numeri, punteggiatura) */
+  ascii(t: string) { const n = t.length; this.spazio(n); const b = this.b, p = this.lungo; for (let i = 0; i < n; i++) b[p + i] = t.charCodeAt(i); this.lungo = p + n; }
   /** versa quello che c'è in un altro elenco */
   versa(c: Uint8Array, dove: number) { const b = this.b, n = this.lungo; if (n > 64) c.set(b.subarray(0, n), dove); else for (let i = 0; i < n; i++) c[dove + i] = b[i]!; }
   /** una riga di fotografia dopo l'id: maschera (vedi C in eventi.ts) e solo i campi cambiati */

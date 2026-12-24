@@ -1,7 +1,8 @@
 // Monta i sistemi e tiene insieme il mondo. Non contiene regole di gioco.
-import { PASSO, type Comando, type Evento, type IdEntita, type MappaSim, type StatoBancarella, type TipoEntita } from '@vaelora/protocol';
+import { PASSO, type Comando, type Evento, type IdEntita, type MappaSim, type StatoBancarella } from '@vaelora/protocol';
 import { creaCaso, DATI } from '@vaelora/shared';
-import type { Destinatari, Entita, FattiInterni, Mondo, Salvataggio, Sistemi } from './nucleo.ts';
+import { APPUNTI, POSTO, VISTA, type Destinatari, type Entita, type FattiInterni, type Mondo, type Salvataggio, type Sistemi } from './nucleo.ts';
+import { creaGriglia } from './griglia.ts';
 import { creaCombattimento } from './combattimento/index.ts';
 import { creaGiocatore } from './giocatore/index.ts';
 import { creaCanti } from './giocatore/canto.ts';
@@ -41,29 +42,22 @@ export interface Simulazione {
   bancarella(nome: string, stato: StatoBancarella): void;
 }
 
-const CELLA = 16;
-const perId = (a: Entita, b: Entita) => a.id - b.id;
-const RIPOSO = { dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo' as const, azioneFinoA: 0, ultimoScontro: -999, morto: false };
+/** Tutti i campi di un'entità, anche quelli vuoti, sempre nello stesso ordine: giocatori, mostri, Pietre e bottino hanno così la stessa forma in memoria e chi li legge migliaia di volte al passo non deve cercare dove sta ogni campo.
+    Per lo stesso motivo un campo facoltativo si svuota con `= undefined`, mai con `delete`. */
+const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
+  id: 0, tipo: undefined, modello: '', nome: '', livello: 0, x: 0, z: 0, dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo', azioneFinoA: 0, effetti: undefined, ultimoScontro: -999, morto: false,
+  regno: undefined, corpo: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, sella: undefined, seduto: undefined, aspetto: undefined, visibileA: undefined, g: undefined, m: undefined, p: undefined, b: undefined, difende: undefined,
+  [VISTA]: undefined, [POSTO]: undefined, [APPUNTI]: undefined,
+};
 
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
 /** canale: il numero di questo canale, se ce n'è più d'uno: una bancarella aperta altrove non si tocca da qui */
 export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number }): Simulazione {
-  /** chi sta in ogni cella; il posto di ciascuno è in postoDi, così togliere uno non costa una ricerca */
-  const griglia = new Map<number, Entita[]>();
-  const postoDi = new Map<IdEntita, { k: number; i: number }>();
-  const chiave = (x: number, z: number) => (Math.floor(x / CELLA) + 4096) * 8192 + Math.floor(z / CELLA) + 4096;
+  const griglia = creaGriglia();
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
   let ultimoId = 0, ordine = 0;
   /** quello che deve succedere più avanti, diviso per il passo in cui tocca */
   const attese = new Map<number, { a: number; n: number; f: () => void }[]>();
-
-  function dallaCella(p: { k: number; i: number }) { const l = griglia.get(p.k)!, u = l.pop()!; if (p.i < l.length) { l[p.i] = u; postoDi.get(u.id)!.i = p.i; } }
-  function inGriglia(e: Entita) {
-    const k = chiave(e.x, e.z), p = postoDi.get(e.id); if (p?.k === k) return;
-    if (p) dallaCella(p);
-    let c = griglia.get(k); if (!c) griglia.set(k, (c = []));
-    c.push(e); if (p) { p.k = k; p.i = c.length - 1; } else postoDi.set(e.id, { k, i: c.length - 1 });
-  }
 
   const mondo: Mondo = {
     ora: 0, passo: 0, seme: opz.seme, mappa: opz.mappa, caso: creaCaso(opz.seme),
@@ -71,29 +65,19 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     adesso: () => (opz.inizio ?? 0) + mondo.ora,
     nuovoId: () => ++ultimoId,
     aggiungi(p) {
-      const e = { ...RIPOSO, effetti: [], ...p, id: p.id ?? mondo.nuovoId() } as Entita;
+      const e = { ...FORMA } as Entita; e.effetti = []; Object.assign(e, p); e.id = p.id ?? mondo.nuovoId();
       mondo.entita.set(e.id, e); if (e.tipo === 'giocatore') mondo.giocatori.set(e.id, e);
-      inGriglia(e); return e;
+      griglia.metti(e); return e;
     },
     togli(id, motivo) {
       const e = mondo.entita.get(id); if (!e) return;
       vista.tolta(e, motivo);
-      dallaCella(postoDi.get(id)!); postoDi.delete(id);
+      griglia.togli(e);
       mondo.entita.delete(id); mondo.giocatori.delete(id);
     },
-    vicine(x, z, raggio, tipo?: TipoEntita, anche = false, tieni?: (e: Entita, d2: number) => boolean) {
-      const r: Entita[] = [], r2 = raggio * raggio, x1 = Math.floor((x + raggio) / CELLA), z0 = Math.floor((z - raggio) / CELLA), z1 = Math.floor((z + raggio) / CELLA);
-      for (let cx = Math.floor((x - raggio) / CELLA); cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
-        const l = griglia.get((cx + 4096) * 8192 + cz + 4096); if (!l) continue;
-        for (let i = 0; i < l.length; i++) {
-          const e = l[i]!; if ((tipo && e.tipo !== tipo) || (!anche && e.morto)) continue;
-          const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (d2 <= r2 && (!tieni || tieni(e, d2))) r.push(e);
-        }
-      }
-      return r.length > 1 ? r.sort(perId) : r;
-    },
+    vicine: griglia.vicine, toccati: griglia.toccati, spostato: griglia.spostato,
     manda: (ev: Evento, a: Destinatari) => vista.manda(ev, a),
-    sporca(e, ...campi) { for (const c of campi) e.g?.sporco.add(c); },
+    sporca(e, ...campi) { const s = e.g?.sporco; if (s) for (let i = 0; i < campi.length; i++) s.add(campi[i]!); },
     quando(fatto, f) { ((ascolti[fatto] ??= []) as ((d: any) => void)[]).push(f); },
     annuncia(fatto, d) { for (const f of ascolti[fatto] ?? []) f(d); },
     dopo(secondi, f) {
@@ -144,7 +128,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       mondo.passo++; mondo.ora = mondo.passo * PASSO;
       const pronte = attese.get(mondo.passo); if (pronte) { attese.delete(mondo.passo); pronte.sort((a, b) => a.a - b.a || a.n - b.n); for (const t of pronte) t.f(); }
       for (const x of fila) x.passo?.(PASSO);
-      for (const e of mondo.entita.values()) inGriglia(e);
+      for (const e of mondo.entita.values()) griglia.rifai(e);
       vista.passo();
     },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),

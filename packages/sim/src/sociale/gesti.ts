@@ -10,7 +10,7 @@ const G = DATI.sociale.gesti; export const GESTI: readonly DatoGesto[] = G.elenc
 
 export function creaGesti(m: Mondo): Sistema {
   const seduti = new Map<Entita, { x: number; z: number }>(), /** quando finisce il gesto in corso */ fino = new Map<number, number>(), inviti = new Map<number, { da: number; id: string; scade: number }[]>();
-  function alza(e: Entita) { if (seduti.delete(e)) delete e.seduto; }
+  function alza(e: Entita) { if (seduti.delete(e)) e.seduto = undefined; }
   /** perché adesso non può; niente = può */
   const impedito = (e: Entita) => (e.morto ? 'morto' : m.s.combattimento.inCombattimento(e) ? 'in_combattimento' : e.sella ? 'gesto.sella' : m.s.canti.occupato(e) || !m.s.combattimento.puoAgire(e) || lavoro(e).mossa ? 'altro' : undefined);
   function fa(e: Entita, id: string, con?: Entita) { alza(e); fino.set(e.id, m.ora + G.durata); if (con) { e.dir = Math.atan2(con.x - e.x, con.z - e.z); } m.manda({ t: 'gesto', chi: e.id, id, ...(con && { con: con.id }) }, { vicino: e }); }

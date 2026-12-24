@@ -81,7 +81,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       scambio.passo(); if (!aTerra.size || m.passo % OGNI) return;
       dado.passo();
       for (const b of aTerra) {
-        if (m.ora >= b.b!.sparisceA) { aTerra.delete(b); m.togli(b.id, 'uscito'); } else if (b.visibileA && m.ora >= (b.b!.tuttiA ?? b.b!.riservatoFinoA)) delete b.visibileA;
+        if (m.ora >= b.b!.sparisceA) { aTerra.delete(b); m.togli(b.id, 'uscito'); } else if (b.visibileA && m.ora >= (b.b!.tuttiA ?? b.b!.riservatoFinoA)) b.visibileA = undefined;
       }
       for (const e of m.giocatori.values()) {
         if (e.morto) continue;

@@ -5,7 +5,8 @@
 // Per questo i nomi (mosse, effetti) hanno un numero uguale per tutti; chi non lo ha ancora sentito riceve prima la definizione.
 import type { Evento, FormaPericolo, IdEntita, Oggetto, RigaFoto, SchedaEntita } from '@vaelora/protocol';
 import { daDir8, daPos, Lettore, quantaDir8, quantaPos, Scrittore } from './byte.ts';
-import { AZIONI, primaDi, prontaDi, quantaVita, type Riga } from './righe.ts';
+import { fotoPronta } from './foto.ts';
+import { AZIONE, AZIONI, DIR, LONTANO, maschera, pezziDi, prontaDi, quantaVita, type Riga, TUTTO, VICINO, VITA } from './righe.ts';
 
 /** Chi aggiunge un campo a un evento di questo elenco deve aggiungerlo anche qui sotto; tutti gli altri viaggiano interi in JSON. */
 const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, correggi: 6, eco: 7, effetto: 8, nome: 9 } as const;
@@ -13,7 +14,7 @@ const COLPI = ['normale', 'abilita', 'dot', 'cura', 'mancato'] as const;
 const MOTIVI = ['lontano', 'morto', 'raccolto', 'uscito'] as const;
 const GRADI = ['C', 'B', 'A', 'S'] as const;           // nei bit alti: 0 = nessun grado
 const FORME = ['cerchio', 'anello', 'cono', 'linea'] as const;
-const C = { vicino: 1, lontano: 2, dir: 4, azione: 8, vita: 16 } as const;
+const C = { vicino: VICINO, lontano: LONTANO, dir: DIR, azione: AZIONE, vita: VITA } as const;
 const MASSIMO_TESTO = 1 << 20;
 
 const daScheda = (e: SchedaEntita): Riga => ({ x: quantaPos(e.x), z: quantaPos(e.z), dir: quantaDir8(e.dir), azione: 0, vita: quantaVita(e.vita / (e.vitaMax || 1)) });
@@ -31,24 +32,23 @@ const conBorsa = (e: Evento, f: (b: any) => unknown): Evento => {
 /** Numeri dei nomi, uguali per tutti i collegamenti di questo programma. */
 const numeri = new Map<string, number>(), testi: string[] = [];
 const numeroDi = (t: string) => { let n = numeri.get(t); if (n === undefined) { numeri.set(t, (n = testi.length)); testi.push(t); } return n; };
-interface Pronto { b: Uint8Array; da: number; a: number; /** il nome che usa, -1 = nessuno */ nome: number }
+interface Pronto { /** l'evento di cui sono i byte: una copia ({ ...evento, altro }) si porta dietro anche i campi nascosti, e non deve usarli */ di: Evento; b: Uint8Array; da: number; a: number; /** il nome che usa, -1 = nessuno */ nome: number }
 /** I byte già scritti di un evento: un campo nascosto dell'evento stesso, se ne va con lui. */
 const BYTE = Symbol('byte');
 const banco = new Scrittore(), uscita = new Scrittore();
 /** I byte degli eventi stanno uno dietro l'altro in pagine: un elenco a testa costerebbe più dei byte. La pagina se ne va con l'ultimo evento che la usa. */
 const PAGINA = 1 << 16; let pagina = new Uint8Array(PAGINA), occupato = 0;
-function inPagina(nome: number): Pronto {
-  const n = banco.lungo; if (n > PAGINA / 4) return { b: banco.fine(), da: 0, a: n, nome };
+function inPagina(di: Evento, nome: number): Pronto {
+  const n = banco.lungo; if (n > PAGINA / 4) return { di, b: banco.fine(), da: 0, a: n, nome };
   if (occupato + n > PAGINA) { pagina = new Uint8Array(PAGINA); occupato = 0; }
-  banco.versa(pagina, occupato); occupato += n; return { b: pagina, da: occupato - n, a: occupato, nome };
+  banco.versa(pagina, occupato); occupato += n; return { di, b: pagina, da: occupato - n, a: occupato, nome };
 }
-const maschera = (p: Riga, q: Riga) => (p.x !== q.x || p.z !== q.z ? (Math.abs(q.x - p.x) < 128 && Math.abs(q.z - p.z) < 128 ? C.vicino : C.lontano) : 0) | (p.dir === q.dir ? 0 : C.dir) | (p.azione === q.azione ? 0 : C.azione) | (p.vita === q.vita ? 0 : C.vita);
-const TUTTO = C.lontano | C.dir | C.azione | C.vita;
-
+/** l'evento che si sta scrivendo e il nome che usa */ let inCorso: Evento, usato = -1;
+// funzioni a parte e non dentro `cuoci`: gli eventi sono migliaia al passo, e tre funzioni nuove per ognuno pesavano più dei byte
+const nome = (t: string) => { usato = numeroDi(t); banco.var(usato); }, facolta = (n?: number) => banco.var(n === undefined ? 0 : n + 1), fine = () => inPagina(inCorso, usato);
 /** Tutti gli eventi che non sono fotografie: gli stessi byte per chiunque. */
 function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
-  const s = banco; s.lungo = 0; let usato = -1;
-  const nome = (t: string) => { usato = numeroDi(t); s.var(usato); }, facolta = (n?: number) => s.var(n === undefined ? 0 : n + 1), fine = () => inPagina(usato);
+  const s = banco; s.lungo = 0; inCorso = e; usato = -1;
   switch (e.t) {
     case 'colpo': {
       s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0));
@@ -64,6 +64,11 @@ function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
     case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return fine();
     case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); return fine();
   }
+  const pezzi = e.t === 'appare' && pezziDi(e);
+  if (pezzi) {                                                               // le stesse lettere di JSON.stringify, senza rifarle
+    const { x, z, dir, vita } = e.e, mezzo = `,"x":${x},"z":${z},"dir":${dir},"vita":${vita}`; s.u8(T.json); s.var(pezzi.testa.length + mezzo.length + pezzi.coda.length);
+    s.copia(pezzi.testa, 0, pezzi.testa.length); s.ascii(mezzo); s.copia(pezzi.coda, 0, pezzi.coda.length); return fine();
+  }
   s.u8(T.json); s.str(JSON.stringify(conBorsa(e, strizza))); return fine();
 }
 
@@ -72,23 +77,20 @@ export function creaCodificatore() {
   let righe = new Map<IdEntita, Riga>(); let detti: boolean[] = [];
   const s = uscita;
   function foto(e: Extract<Evento, { t: 'foto' }>) {
-    const l = e.righe, note = primaDi(e), n = l.length; s.u8(T.foto); s.var(e.ora * 1000); s.var(e.n);
-    const posto = s.lungo, largo = n < 128 ? 1 : 3; s.salta(largo); let quante = 0, prima = 0;
+    const l = e.righe, n = l.length, pronta = fotoPronta(e); s.u8(T.foto); s.var(e.ora * 1000); s.var(e.n);
+    const posto = s.lungo, largo = n < 128 ? 1 : 3; s.salta(largo);
+    if (pronta) { s.copia(pronta.b, pronta.da, pronta.a); s.scriviIn(posto, pronta.quante, largo); return; }   // l'ha già scritta la vista
+    let quante = 0, prima = 0;
     for (let i = 0; i < n; i++) {
-      const r = l[i]!, q = prontaDi(r); let p: Riga | undefined; if (note) { const v = note[i]; p = v && prontaDi(v); } else { p = righe.get(r.id); righe.set(r.id, q); }
-      if (p && q.da === p) { if (!q.byte) continue; s.sv(r.id - prima); prima = r.id; quante++; s.piccolo(q.basso!, q.alto!, q.byte); continue; }
-      if (p && q.da2 === p) { if (!q.byte2) continue; s.sv(r.id - prima); prima = r.id; quante++; s.piccolo(q.basso2!, q.alto2!, q.byte2); continue; }
-      const m = p ? maschera(p, q) : TUTTO; if (!m) { if (q.da) { q.da2 = p; q.byte2 = 0; } else { q.da = p; q.byte = 0; } continue; }
-      s.sv(r.id - prima); prima = r.id; quante++; const qui = s.lungo;
-      s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
-      const quanti = s.lungo - qui; if (p && quanti <= 8) { let basso = 0, alto = 0; for (let i = 0; i < quanti; i++) if (i < 4) basso |= s.leggi(qui + i) << (i * 8); else alto |= s.leggi(qui + i) << (i * 8 - 32); if (q.da) { q.da2 = p; q.basso2 = basso; q.alto2 = alto; q.byte2 = quanti; } else { q.da = p; q.basso = basso; q.alto = alto; q.byte = quanti; } }
+      const r = l[i]!, q = prontaDi(r), p = righe.get(r.id); righe.set(r.id, q); const m = p ? maschera(p, q) : TUTTO; if (!m) continue;
+      s.sv(r.id - prima); prima = r.id; quante++; s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
     }
     s.scriviIn(posto, quante, largo);
   }
   function uno(e: Evento) {
     if (e.t === 'foto') return foto(e);
     if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'sparisce') righe.delete(e.id); else if (e.t === 'appare' && righe.size) righe.set(e.e.id, daScheda(e.e));
-    const p = ((e as { [BYTE]?: Pronto })[BYTE] ??= cuoci(e));
+    let p = (e as { [BYTE]?: Pronto })[BYTE]; if (!p || p.di !== e) p = (e as { [BYTE]?: Pronto })[BYTE] = cuoci(e);
     if (p.nome >= 0 && !detti[p.nome]) { detti[p.nome] = true; s.u8(T.nome); s.var(p.nome); s.str(testi[p.nome]!); }
     s.copia(p.b, p.da, p.a);
   }

@@ -33,7 +33,7 @@ export const LEGGI_ALTE: Record<string, Legge> = {
         c.e.difende = (da) => { if (da.g && c.m.ora > w.guscio) { w.colpi++; c.colpitaA = c.m.ora; } return 0; }; return;
       }
       const rotto = w.colpi >= FERRO.colpi; if (!rotto && c.m.ora - w.guscio < FERRO.sec) return;
-      delete w.guscio; delete c.e.difende; segno(c, 'guscio', false); if (!rotto) c.gruppo();
+      delete w.guscio; c.e.difende = undefined; segno(c, 'guscio', false); if (!rotto) c.gruppo();
     },
   },
   /** fulmini annunciati sui giocatori: più compagni nel cerchio, più male a tutti */

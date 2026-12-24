@@ -6,7 +6,8 @@ import type { Caso } from '@vaelora/shared';
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
 export interface Effetto { id: string; finoA: number; da?: IdEntita; valore?: number; stat?: Record<string, number>; prossimoTick?: number; dati?: Record<string, number> }
 
-export const VISTA = Symbol('vista');
+/** posti privati di chi tiene conti su un'entità: simboli, così non si copiano e non si salvano */
+export const VISTA = Symbol('vista'), POSTO = Symbol('posto'), APPUNTI = Symbol('appunti');
 export interface Entita {
   id: IdEntita; tipo: TipoEntita; modello: string; nome: string; livello: number;
   x: number; z: number; dir: number;
@@ -24,6 +25,8 @@ export interface Entita {
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
   /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
+  /** dove sta nella griglia (griglia.ts) */ [POSTO]?: unknown;
+  /** conti già fatti del combattimento (combattimento/appunti.ts) */ [APPUNTI]?: unknown;
 }
 
 /** Tutto ciò che è solo dei giocatori. StatoGiocatore (contratto) è la parte visibile e salvata; il resto è di lavoro. */
@@ -48,7 +51,7 @@ export interface DatiMostro {
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
 export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number }
 
-export type Destinatari = { vicino: { x: number; z: number; raggio?: number } } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
+export type Destinatari = { vicino: { x: number; z: number; raggio?: number }; /** per i colpi, se `vicino` è chi lo prende: chi lo dà. Così non si cercano per numero */ da?: Entita } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
 /** Fatti interni, tra sistemi (non vanno al client). */
 export interface PezzoScambiato { uid: string; id: string; quanti: number; piu: number; rarita: string }
@@ -79,6 +82,9 @@ export interface Mondo {
   togli(id: IdEntita, motivo: 'morto' | 'raccolto' | 'uscito'): void;
   /** entità vive (o tutte) il cui centro è entro raggio, in ordine di id. */
   vicine(x: number, z: number, raggio: number, tipo?: TipoEntita, anchePerMorti?: boolean, /** altra condizione, provata prima di mettere in ordine: nella folla risparmia molto */ tieni?: (e: Entita, /** distanza al quadrato */ d2: number) => boolean): Entita[];
+  /** corpi vivi che toccano il cerchio (centro entro raggio + il loro corpo) e, se c'è, la forma girata verso `dir` (come toccaForma), in ordine di id; `vale(chi, corpo)` si chiede solo a loro. Per i colpi: nella folla costa molto meno di vicine. `vale` sia sempre la stessa funzione, non una nuova a ogni ricerca */
+  toccati(x: number, z: number, raggio: number, chi: Entita, vale: (chi: Entita, e: Entita) => boolean, forma?: FormaPericolo, dir?: number): Entita[];
+  /** da chiamare quando un'entità si sposta di colpo (spinta, scatto, teletrasporto): chi la cerca in questo stesso passo la trova dov'è */ spostato(e: Entita): void;
   manda(e: Evento, a: Destinatari): void;
   /** segna un campo dello stato del giocatore da rimandare al client */
   sporca(e: Entita, ...campi: (keyof StatoGiocatore)[]): void;
@@ -106,7 +112,7 @@ export interface SistemaCombattimento extends Sistema {
   infliggi(da: Entita, a: Entita, colpo: Colpo): number;
   cura(da: Entita, a: Entita, quanta: number): number;
   /** controlli con resistenza crescente. false = immune */
-  effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number> }): boolean;
+  effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number>; /** il grado dell'abilità: chi guarda vede il bagliore giusto */ grado?: 'C' | 'B' | 'A' | 'S' }): boolean;
   togliEffetto(su: Entita, id: string): void;
   ha(e: Entita, id: string): boolean;
   /** sposta con ostacoli, bordo della mappa, pendii. Ritorna false se bloccata. */

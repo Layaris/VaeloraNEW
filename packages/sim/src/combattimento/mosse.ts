@@ -1,11 +1,12 @@
 // LE MOSSE DEI GIOCATORI: movimento verificato, attacco base a sequenza, schivata, abilità, memoria dei tasti, annullamenti.
 // Nomi delle mosse mandate al client: 'base1'..'base5', 'schivata', oppure l'id dell'abilità in dati/classi.json.
-import { abilitaUsata } from './varianti.ts';
+import { conti } from '../appunti.ts';
+import { abilitaUsata, VARIANTI } from './varianti.ts';
 import { creaReazioni, REAZIONI } from './reazioni.ts';
 import { PASSO, type Comando, type Vec2 } from '@vaelora/protocol';
 import { DATI, potenzaAbilita } from '@vaelora/shared';
 import type { Colpo, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
-import { distanza, scartoAngolo, type Terreno, toccaForma, versoDa } from './geometria.ts';
+import { distanza, lungo2, scartoAngolo, type Terreno, toccaForma, versoDa } from './geometria.ts';
 import { type Abilita, ABILITA, valoreDi } from './interprete.ts';
 import { EPS, type Lavoro, lavoro, type Mossa, type Premuto, ricaricaDi } from './lavoro.ts';
 
@@ -45,6 +46,7 @@ const TEMPI: Record<string, { t: number; dura?: number }> = {
   colpo_spaccaguardia: { t: .3 }, lama_volante: { t: .25 }, morso_ombra: { t: .3 }, scintilla_sacra: { t: .25 },
 };
 const TEMPO_POTENZIAMENTO = 0.35;
+/** sopra questa quota di vita nessuna variante parte da sola */ const DA_SOLO = Math.max(0, ...[...VARIANTI.values()].flat().map((a) => a?.extra.daSolo ?? 0));
 
 interface Lancio { a: Abilita; dir: number; da: Vec2; punto: Vec2; bersaglio: Entita | null; coeff: number; n: number; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** quota di vita già ripresa e primo nemico toccato (varianti) */ ripresa: number; primo: number | null; /** la ripetizione di una variante: da dove parte */ ripetuta?: boolean; centro?: Vec2; scelto?: number }
 
@@ -53,7 +55,17 @@ const delGrado = (L: { grado: Lancio['grado'] }) => (L.grado ? { grado: L.grado 
 
 export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const giro = (rad: number) => (rad * Math.PI) / 180;
-  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 4, undefined, false, (b, d2) => Math.sqrt(d2) <= r + b.raggio && s.nemici(e, b));
+  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.toccati(x, z, r, e, s.nemici);
+  /** come sopra, ma solo chi tocca la forma: prima la geometria, che costa poco, poi chi è nemico di chi */
+  const nemiciDentro = (e: Entita, forma: Parameters<typeof toccaForma>[0], x: number, z: number, dir: number, r: number) => m.toccati(x, z, r, e, s.nemici, forma, dir);
+  /** il più vicino a `p`; a pari distanza quello con l'id più basso (gli elenchi arrivano già in ordine di id) */
+  const piuVicino = (p: Vec2, l: Entita[]): Entita | null => { let y: Entita | null = null, d = Infinity; for (const x of l) { const q = distanza(p, x); if (q < d) { d = q; y = x; } } return y; };
+  /** mette in fila l'elenco (che arriva in ordine di id) dal più vicino al più lontano; `primo`, se c'è, davanti a tutti */
+  const metri: number[] = [];
+  function inFila(p: Vec2, l: Entita[], primo: Entita | null): Entita[] {
+    for (let i = 0; i < l.length; i++) { const x = l[i]!, d = x === primo ? -1 : distanza(p, x); let j = i; while (j > 0 && metri[j - 1]! > d) { l[j] = l[j - 1]!; metri[j] = metri[j - 1]!; j--; } l[j] = x; metri[j] = d; }
+    return l;
+  }
   const reazioni = creaReazioni(m);
   const nascosto = (b: Entita) => s.ha(b, 'velo');
 
@@ -79,6 +91,12 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const spinta = (l: Lavoro, dir: number, metri: number, velocita: number, tra = 0) => { const t0 = m.ora + tra; l.spinta = { vx: Math.sin(dir) * velocita, vz: Math.cos(dir) * velocita, inizio: t0, fine: t0 + metri / velocita }; };
 
   // ---------------------------------------------------------------- attacco base
+  /** `mio` = un potenziamento che l'attaccante si è dato da solo: qualcuno mette il veleno sui colpi base */
+  function avvelena(e: Entita, x: Entita, mio: string) {
+    const v = e.g!.stato.abilita.find((q) => q.id === mio), X = v && abilitaUsata(v).extra, d = X?.dotColpiBase; if (!X || !d) return;
+    const pile = Math.min(X.velenoSomma ?? 1, (x.effetti.find((q) => q.id === 'veleno' && q.da === e.id)?.dati?.pile ?? 0) + 1);
+    s.effetto(x, { id: 'veleno', durata: d.sec, valore: e.attacco * d.quota * pile, ...(X.velenoMenoCure && { stat: { cureRicevute: -X.velenoMenoCure } }), dati: { pile }, da: e });
+  }
   function attaccoBase(e: Entita, l: Lavoro, c: Extract<Comando, { t: 'attacca' }>): boolean {
     if (m.ora + EPS < l.prossimaBase) return false;
     const arma = l.arma, tiro = arma.portata > LONTANO, intervallo = 1 / (arma.colpiAlSecondo * (1 + l.b.velocitaAttacco));
@@ -95,23 +113,18 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     m.manda({ t: 'mossa', chi: e.id, mossa: nome, dir: e.dir, durata: intervallo, impatti: [t + volo], ...(b && { bersaglio: b.id }) }, { vicino: e });
     poi(e, l, g, t, () => {
       const colpisci = (x: Entita, k: number) => {
-        const fatto = s.infliggi(e, x, { coeff: COMBO[colpo] * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });
+        const fatto = s.infliggi(e, x, { coeff: COMBO[colpo]! * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });
         if (!fatto || x.morto) return;
         if (colpo === 4 && x.m) s.effetto(x, { id: 'caduta', durata: CADE, da: e });
         else if (colpo === 2 && x.m) s.effetto(x, { id: 'barcollamento', durata: BARCOLLA, da: e });
-        for (const f of e.effetti) {
-          const v = f.da === e.id && e.g!.stato.abilita.find((q) => q.id === f.id), X = v ? abilitaUsata(v).extra : undefined, d = X?.dotColpiBase; if (!X || !d) continue;
-          const pile = Math.min(X.velenoSomma ?? 1, (x.effetti.find((q) => q.id === 'veleno' && q.da === e.id)?.dati?.pile ?? 0) + 1);
-          s.effetto(x, { id: 'veleno', durata: d.sec, valore: e.attacco * d.quota * pile, ...(X.velenoMenoCure && { stat: { cureRicevute: -X.velenoMenoCure } }), dati: { pile }, da: e });
-        }
+        const l = e.effetti; for (let i = 0; i < l.length; i++) if (l[i]!.da === e.id) avvelena(e, x, l[i]!.id);
       };
       if (tiro) {
         if (b) m.dopo(volo, () => { if (!m.entita.has(b.id) || e.morto) return; const altri = nemiciVicini(e, b.x, b.z, SCHEGGE).filter((x) => x !== b); [b, ...altri].forEach(colpisci); });
         return;
       }
       const cono = { tipo: 'cono' as const, raggio: portata, angolo: giro(CONO_ARMA[arma.tipo] ?? 100) };
-      nemiciVicini(e, e.x, e.z, portata).filter((x) => toccaForma(cono, e.x, e.z, e.dir, x))
-        .sort((p, q) => (p === b ? -1 : q === b ? 1 : distanza(e, p) - distanza(e, q) || p.id - q.id)).forEach(colpisci);
+      inFila(e, nemiciDentro(e, cono, e.x, e.z, e.dir, portata), b).forEach(colpisci);
     });
     return true;
   }
@@ -169,7 +182,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   /** Passo d'Ombra, variante Ritorno: si torna dov'era, senza mana e senza toccare la ricarica */
   function ritorna(e: Entita, l: Lavoro, id: string): boolean {
     if (s.ha(e, 'blocco')) return rifiuta(e, 'bloccato');
-    e.x = l.ritorno!.x; e.z = l.ritorno!.z; l.ritorno = null; l.spinta = null; l.credito = CREDITO; terreno.libera(e, e.raggio);
+    e.x = l.ritorno!.x; e.z = l.ritorno!.z; l.ritorno = null; l.spinta = null; l.credito = CREDITO; terreno.libera(e, e.raggio); m.spostato(e);
     m.manda({ t: 'mossa', chi: e.id, mossa: id, dir: e.dir, durata: 0.2, impatti: [] }, { vicino: e }); m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id }); return true;
   }
   /** l'area che insegue: va verso il bersaglio, o verso il nemico più vicino se quello non c'è più */
@@ -183,7 +196,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const forma = resta.striscia ? { tipo: 'linea' as const, lunghezza: gittataDi(L.a), larghezza: LARGA_STRISCIA } : { tipo: 'cerchio' as const, raggio: 'raggio' in f ? f.raggio : 0 };
     for (let k = 1; k <= Math.round(resta.sec); k++) m.dopo(k, () => {
       if (e.morto || !m.entita.has(e.id)) return;
-      for (const x of nemiciVicini(e, da.x, da.z, gittataDi(L.a)).filter((q) => toccaForma(forma, da.x, da.z, dir, q))) s.infliggi(e, x, { coeff: L.coeff * RESTA, tipo: 'abilita', mossa: L.a.id, senzaCritico: true });
+      for (const x of nemiciDentro(e, forma, da.x, da.z, dir, gittataDi(L.a))) s.infliggi(e, x, { coeff: L.coeff * RESTA, tipo: 'abilita', mossa: L.a.id, senzaCritico: true });
     });
   }
   const gittataDi = (a: Abilita): number => {
@@ -204,7 +217,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     }
     const qui: Vec2 = L.centro ?? e;
     const dai = (x: Entita, k = 1) => colpisci(e, L, x, i, k);
-    const inForma = (forma: Parameters<typeof toccaForma>[0], da: Vec2, r: number) => nemiciVicini(e, da.x, da.z, r).filter((x) => toccaForma(forma, da.x, da.z, L.dir, x));
+    const inForma = (forma: Parameters<typeof toccaForma>[0], da: Vec2, r: number) => nemiciDentro(e, forma, da.x, da.z, L.dir, r);
     switch (f.tipo) {
       case 'cono': for (const x of inForma(f, e, f.raggio)) dai(x); break;
       case 'cerchio': for (const x of nemiciVicini(e, qui.x, qui.z, f.raggio)) dai(x); if (a.extra.curaIntorno && i === L.n - 1) for (const x of compagni(e, f.raggio)) s.cura(e, x, x.vitaMax * a.extra.curaIntorno); break;
@@ -245,7 +258,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
         m.dopo(d / VELOCITA_TIRO, () => {
           if (e.morto || !m.entita.has(e.id)) return;
           const c = x && !x.morto ? x : fine;
-          if (X.cerca) { const y = x && !x.morto && m.entita.has(x.id) ? x : nemiciVicini(e, fine.x, fine.z, CERCA).sort((p, q) => distanza(fine, p) - distanza(fine, q) || p.id - q.id)[0]; if (y) dai(y); return; }
+          if (X.cerca) { const y = x && !x.morto && m.entita.has(x.id) ? x : piuVicino(fine, nemiciVicini(e, fine.x, fine.z, CERCA)); if (y) dai(y); return; }
           if (f.scoppio) for (const y of nemiciVicini(e, c.x, c.z, f.scoppio)) dai(y); else if (x) dai(x);
         });
         break;
@@ -254,7 +267,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
         const b = L.bersaglio; if (!b || b.morto || !m.entita.has(b.id) || distanza(e, b) > f.gittata + 4) break;
         if (a.spostamento?.tipo === 'dietro') {
           if (X.ritorno) l.ritorno = { x: e.x, z: e.z, finoA: m.ora + X.ritorno };
-          const r = b.raggio + e.raggio + 0.3; e.x = b.x - Math.sin(b.dir) * r; e.z = b.z - Math.cos(b.dir) * r; terreno.libera(e, e.raggio); e.dir = L.dir = versoDa(e, b); l.credito = CREDITO;
+          const r = b.raggio + e.raggio + 0.3; e.x = b.x - Math.sin(b.dir) * r; e.z = b.z - Math.cos(b.dir) * r; terreno.libera(e, e.raggio); m.spostato(e); e.dir = L.dir = versoDa(e, b); l.credito = CREDITO;
           m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id });
         }
         dai(b); break;
@@ -269,7 +282,8 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
         for (let j = 0; j < f.nemici && x; j++) {
           presi.set(x.id, volte(x) + 1); const qui: Entita = x; dai(x, k); k *= 1 - (X.caloSalto ?? 0);
           if (X.curaPerSalto) { const y = [e, ...compagni(e, gittata)].reduce((p, q) => (q.vita / q.vitaMax < p.vita / p.vitaMax ? q : p)); s.cura(e, y, y.vitaMax * X.curaPerSalto); }
-          x = nemiciVicini(e, qui.x, qui.z, SALTO_CATENA).filter((y) => y !== qui && volte(y) < (X.rimbalzi ?? 1)).sort((p, q) => volte(p) - volte(q) || distanza(qui, p) - distanza(qui, q) || p.id - q.id)[0] ?? null;
+          x = null; let meno = X.rimbalzi ?? 1, d = Infinity;                 // chi è stato preso meno volte; tra loro il più vicino
+          for (const y of nemiciVicini(e, qui.x, qui.z, SALTO_CATENA)) { if (y === qui) continue; const n = volte(y), q = distanza(qui, y); if (n < meno || (n === meno && q < d && d < Infinity)) { meno = n; d = q; x = y; } }
         }
         if (X.tornaAlPrimo && presi.size > 1 && L.bersaglio && !L.bersaglio.morto && m.entita.has(L.bersaglio.id)) dai(L.bersaglio, k);
         break;
@@ -277,12 +291,21 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     }
   }
   function primoSulla(e: Entita, dir: number, gittata: number): Entita | null {
-    return nemiciVicini(e, e.x, e.z, gittata).filter((x) => toccaForma({ tipo: 'linea', lunghezza: gittata, larghezza: 0.6 }, e.x, e.z, dir, x)).sort((p, q) => distanza(e, p) - distanza(e, q) || p.id - q.id)[0] ?? null;
+    return piuVicino(e, nemiciDentro(e, { tipo: 'linea', lunghezza: gittata, larghezza: 0.6 }, e.x, e.z, dir, gittata));
   }
   const aTerra = (x: Entita) => ['caduta', 'stordimento', 'rallentamento', 'barcollamento'].some((id) => s.ha(x, id));
 
+  /** quello che serve dell'abilità con cui si sta colpendo: i colpi arrivano a decine con la stessa, si cerca una volta */
+  let inUso: Abilita | null = null, metriSpinta: number | undefined, secondi = 0;
+  function guardaAbilita(a: Abilita) {
+    inUso = a; metriSpinta = undefined; secondi = 0;
+    for (const f of a.effetti) { if (f.tipo === 'spinta') metriSpinta ??= f.metri; if ('sec' in f && f.tipo !== 'stordimento' && f.sec > secondi) secondi = f.sec; }
+  }
+  /** quelle che colpiscono anche gli altri intorno a chi è stato colpito */
+  function intorno(e: Entita, L: Lancio, cx: number, cz: number, r: number, coeff: number, mossa: string, chi: (y: Entita) => boolean) { for (const y of nemiciVicini(e, cx, cz, r)) if (chi(y)) s.infliggi(e, y, { coeff: coeff * potenzaAbilita(L.livello, L.grado, 0), tipo: 'abilita', mossa }); }
   function colpisci(e: Entita, L: Lancio, x: Entita, i: number, molt: number) {
-    const { a } = L, X = a.extra, ultimo = i === L.n - 1, colpo: Colpo = { coeff: (L.coeff * molt * (1 - (X.quotaBruciatura ?? 0))) / L.n, tipo: 'abilita', mossa: a.id };
+    const { a } = L, X = a.extra, ultimo = i === L.n - 1; if (a !== inUso) guardaAbilita(a); const spingi = metriSpinta, sec = secondi;
+    const colpo: Colpo = { coeff: (L.coeff * molt * (1 - (X.quotaBruciatura ?? 0))) / L.n, tipo: 'abilita', mossa: a.id, spinta: undefined, bonus: undefined, critico: undefined, critDanno: undefined, perfora: undefined, critExtra: undefined };
     if (X.controFermi && aTerra(x)) colpo.bonus = X.controFermi;
     if (X.critDanno) colpo.critDanno = X.critDanno;
     if (X.ignoraDifesa) colpo.perfora = X.ignoraDifesa;
@@ -292,29 +315,27 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (a.id === 'freccia_perforante' && s.ha(x, 'segno') && reazioni.pronta(e, x, 'lancia_luce')) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.segno;
     const accesi = a.id === 'cielo_frecce' && s.ha(x, 'bruciatura') && reazioni.pronta(e, x, 'alito_fuoco'); if (accesi) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.frecce;
     const gelato = a.id === 'fendente_sole' && s.ha(x, 'gelo');
-    const sp = a.effetti.find((f) => f.tipo === 'spinta');
-    if (ultimo) { if (sp?.tipo === 'spinta') colpo.spinta = sp.metri; else if (X.respinge && a.forma?.tipo === 'cerchio') colpo.spinta = RESPINTA; else if (X.attira) colpo.spinta = -X.attira; }
+    if (ultimo) { if (spingi !== undefined) colpo.spinta = spingi; else if (X.respinge && a.forma?.tipo === 'cerchio') colpo.spinta = RESPINTA; else if (X.attira) colpo.spinta = -X.attira; }
     L.primo ??= x.id; if (X.attiraPrimo && L.primo === x.id) colpo.spinta = -X.attiraPrimo;
     const cx = x.x, cz = x.z, fatto = s.infliggi(e, x, colpo); if (!fatto) return;
     // ... e qui quelle che colpiscono anche gli altri
-    const intorno = (r: number, coeff: number, mossa: string, chi: (y: Entita) => boolean) => { for (const y of nemiciVicini(e, cx, cz, r)) if (chi(y)) s.infliggi(e, y, { coeff: coeff * potenzaAbilita(L.livello, L.grado, 0), tipo: 'abilita', mossa }); };
-    if (a.id === 'tempesta' && reazioni.pronta(e, x, 'pestone_sismico')) intorno(REAZIONI.salto.metri, REAZIONI.salto.coeff, 'reazione_salto', (y) => y !== x && s.ha(y, 'rallentamento') && reazioni.pronta(e, y, 'pestone_sismico'));
-    if (a.id === 'fenice_nascente' && reazioni.pronta(e, x, 'fuoco_vuoto')) { reazioni.consuma(x, 'fuoco_vuoto'); s.togliEffetto(x, 'bruciatura'); intorno(REAZIONI.scoppio.raggio, REAZIONI.scoppio.coeff, 'reazione_scoppio', () => true); }
-    if (gelato) intorno(REAZIONI.schegge.raggio, REAZIONI.schegge.coeff, 'reazione_schegge', (y) => y !== x);
+    if (a.id === 'tempesta' && reazioni.pronta(e, x, 'pestone_sismico')) intorno(e, L, cx, cz, REAZIONI.salto.metri, REAZIONI.salto.coeff, 'reazione_salto', (y) => y !== x && s.ha(y, 'rallentamento') && reazioni.pronta(e, y, 'pestone_sismico'));
+    if (a.id === 'fenice_nascente' && reazioni.pronta(e, x, 'fuoco_vuoto')) { reazioni.consuma(x, 'fuoco_vuoto'); s.togliEffetto(x, 'bruciatura'); intorno(e, L, cx, cz, REAZIONI.scoppio.raggio, REAZIONI.scoppio.coeff, 'reazione_scoppio', () => true); }
+    if (gelato) intorno(e, L, cx, cz, REAZIONI.schegge.raggio, REAZIONI.schegge.coeff, 'reazione_schegge', (y) => y !== x);
     if (accesi && !x.morto) { const f = x.effetti.find((y) => y.id === 'bruciatura'); if (f) f.finoA = Math.max(f.finoA, m.ora + 4); }
     if (x.morto) return;
-    let sec = 0; for (const f of a.effetti) if ('sec' in f && f.tipo !== 'stordimento' && f.sec > sec) sec = f.sec; reazioni.prepara(e, x, a.id, sec);
+    reazioni.prepara(e, x, a.id, sec);
     if (X.bruciaMana && x.g) { const st = x.g.stato, via = Math.min(st.mana, st.manaMax * X.bruciaMana); st.mana -= via; m.sporca(x, 'mana'); if (X.beveMana) { const io = e.g!.stato; io.mana = Math.min(io.manaMax, io.mana + via); m.sporca(e, 'mana'); } }
     if (X.vitaPerColpito && ultimo && L.ripresa + EPS < X.vitaPerColpito.massimo) { L.ripresa += X.vitaPerColpito.quota; s.cura(e, e, e.vitaMax * X.vitaPerColpito.quota); }
     for (const f of a.effetti) {
       if (f.tipo === 'spinta' || (f.prob < 1 && !m.caso.prova(f.prob))) continue;
       if (f.tipo === 'togli') { const b = x.effetti.find((y) => ABILITA.get(y.id)?.tipo === 'potenziamento'); if (b) s.togliEffetto(x, b.id); }
-      else if (f.tipo === 'rallentamento') s.effetto(x, { id: 'rallentamento', durata: f.sec, valore: f.valore, da: e, ...delGrado(L) });
-      else if (f.tipo === 'segno') s.effetto(x, { id: 'segno', durata: f.sec, valore: f.valore, stat: { dannoSubito: f.valore }, da: e, ...delGrado(L) });
-      else if (f.tipo === 'attacco' || f.tipo === 'difesa') s.effetto(x, { id: f.tipo + '_giu', durata: f.sec, valore: -f.valore, stat: { [f.tipo]: f.valore }, da: e, ...delGrado(L) });
-      else if (f.tipo === 'bruciatura') { if (ultimo) s.effetto(x, { id: 'bruciatura', durata: f.sec, valore: (X.quotaBruciatura ? fatto * X.quotaBruciatura / (1 - X.quotaBruciatura) : fatto * L.n * BRUCIATURA_LEGGERA) / f.sec, ...(X.manaDaiBruciati && { dati: { mana: X.manaDaiBruciati } }), da: e, ...delGrado(L) }); }
-      else if (f.tipo === 'provocazione') { if (x.m) s.effetto(x, { id: 'provocazione', durata: f.sec, da: e, ...delGrado(L) }); }
-      else s.effetto(x, { id: f.tipo, durata: f.sec, da: e, ...delGrado(L) });
+      else if (f.tipo === 'rallentamento') s.effetto(x, { id: 'rallentamento', durata: f.sec, valore: f.valore, da: e, grado: L.grado ?? undefined });
+      else if (f.tipo === 'segno') s.effetto(x, { id: 'segno', durata: f.sec, valore: f.valore, stat: { dannoSubito: f.valore }, da: e, grado: L.grado ?? undefined });
+      else if (f.tipo === 'attacco' || f.tipo === 'difesa') s.effetto(x, { id: f.tipo + '_giu', durata: f.sec, valore: -f.valore, stat: { [f.tipo]: f.valore }, da: e, grado: L.grado ?? undefined });
+      else if (f.tipo === 'bruciatura') { if (ultimo) s.effetto(x, { id: 'bruciatura', durata: f.sec, valore: (X.quotaBruciatura ? fatto * X.quotaBruciatura / (1 - X.quotaBruciatura) : fatto * L.n * BRUCIATURA_LEGGERA) / f.sec, ...(X.manaDaiBruciati && { dati: { mana: X.manaDaiBruciati } }), da: e, grado: L.grado ?? undefined }); }
+      else if (f.tipo === 'provocazione') { if (x.m) s.effetto(x, { id: 'provocazione', durata: f.sec, da: e, grado: L.grado ?? undefined }); }
+      else s.effetto(x, { id: f.tipo, durata: f.sec, da: e, grado: L.grado ?? undefined });
     }
   }
 
@@ -350,7 +371,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   });
   // Ultimo Baluardo: parte da solo quando la vita scende sotto la soglia, se l'abilità è pronta
   m.quando('danno', ({ a: e }) => {
-    if (!e.g || e.morto || e.vita <= 0) return;
+    if (!e.g || e.morto || e.vita <= 0 || e.vita >= e.vitaMax * DA_SOLO) return;
     for (const v of e.g.stato.abilita) {
       if (v.variante === undefined || v.livello < 1 || v.prontaA > m.ora + EPS) continue; const a = abilitaUsata(v); if (!a.extra.daSolo || e.vita >= e.vitaMax * a.extra.daSolo) continue;
       v.prontaA = m.ora + a.ricarica * ricaricaDi(lavoro(e).b); m.sporca(e, 'abilita');
@@ -381,10 +402,10 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   function muovi(e: Entita, l: Lavoro, c: Extract<Comando, { t: 'muovi' }>) {
     const g = e.g!, stop = c.dx === 0 && c.dz === 0; if (![c.n, c.dx, c.dz, c.x, c.z].every(Number.isFinite) || c.n < g.n || (c.n === g.n && !stop)) return;   // lo stop vale anche ripetuto: lo manda il server a chi perde la linea
     g.n = c.n;
-    const lung = Math.hypot(c.dx, c.dz), k = lung > 1 ? 1 / lung : 1; l.dx = lung < 0.05 ? 0 : c.dx * k; l.dz = lung < 0.05 ? 0 : c.dz * k;
+    const lung = lungo2(c.dx, c.dz), k = lung > 1 ? 1 / lung : 1; l.dx = lung < 0.05 ? 0 : c.dx * k; l.dz = lung < 0.05 ? 0 : c.dz * k;
     if (e.morto) return;                                                 // la direzione si ricorda: chi si rialza col tasto premuto riparte
     // Il client dice dov'è: se lo scarto è piccolo gli si va incontro spendendo credito (così non si guadagna velocità), se è grande si corregge.
-    const scarto = Math.hypot(c.x - e.x, c.z - e.z); if (scarto < 0.01) return;
+    const scarto = lungo2(c.x - e.x, c.z - e.z); if (scarto < 0.01) return;
     if (scarto > (l.spinta || (l.schivata && m.ora - l.schivata.ora < 0.6) ? TOLLERANZA_SCATTO : TOLLERANZA)) { m.manda({ t: 'correggi', n: c.n, x: e.x, z: e.z }, { solo: e.id }); return; }
     if (s.velocita(e) <= 0) return;
     const passo = Math.min(scarto, l.credito); l.credito -= passo;
@@ -406,7 +427,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     passo(e: Entita, dt: number) {
       const l = lavoro(e), st = e.g!.stato.schivate;
       ricaricaCariche(e, l);
-      let massimo = SCHIVATA.cariche; for (const f of e.effetti) if (f.da === e.id) massimo += f.dati?.schivate ?? 0;
+      const massimo = SCHIVATA.cariche + conti(e).schivate;
       if (massimo !== st.massimo) { st.cariche = Math.max(0, Math.min(massimo, st.cariche + Math.max(0, massimo - st.massimo))); st.massimo = massimo; m.sporca(e, 'schivate'); }
       if (st.cariche < st.massimo && m.ora + EPS >= st.prossimaA) { st.cariche++; st.prossimaA = st.cariche < st.massimo ? st.prossimaA + SCHIVATA.ricarica : 0; m.sporca(e, 'schivate'); }
       if (e.morto) { l.spinta = null; l.mossa = null; l.memoria = null; return; }
@@ -417,7 +438,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       const sp = l.spinta, corre = l.dx !== 0 || l.dz !== 0; let mosso = false;
       if (sp) {
         const da = Math.max(sp.inizio, m.ora - dt), a = Math.min(sp.fine, m.ora);
-        if (a > da) terreno.muovi(e, sp.vx * (a - da), sp.vz * (a - da), e.raggio);
+        if (a > da) { terreno.muovi(e, sp.vx * (a - da), sp.vz * (a - da), e.raggio); m.spostato(e); }
         if (m.ora + EPS >= sp.fine) l.spinta = null;
       } else if (corre) {
         const v = s.velocita(e);
@@ -425,7 +446,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       }
       if (sp || mosso) l.fermoDa = m.ora;
       // animazione: dopo l'impatto chi corre annulla il resto del colpo
-      if (m.ora + EPS >= e.azioneFinoA || (mosso && l.mossa && m.ora + EPS >= l.mossa.passoPieno)) { e.azione = !mosso ? 'fermo' : Math.hypot(l.dx, l.dz) > 0.5 ? 'corre' : 'cammina'; e.azioneFinoA = 0; }
+      if (m.ora + EPS >= e.azioneFinoA || (mosso && l.mossa && m.ora + EPS >= l.mossa.passoPieno)) { e.azione = !mosso ? 'fermo' : lungo2(l.dx, l.dz) > 0.5 ? 'corre' : 'cammina'; e.azioneFinoA = 0; }
     },
     /** quanto si va piano mentre si prepara un colpo */
     fattorePasso(e: Entita): number { const x = lavoro(e).mossa; return x && m.ora + EPS < x.passoPieno ? R.movimentoDuranteAbilita : 1; },
