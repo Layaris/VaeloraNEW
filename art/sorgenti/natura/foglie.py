@@ -35,6 +35,6 @@ def finisci(im):
     a = np.asarray(im).astype(float)/255; al = a[..., 3]; rgb = a[..., :3]*al[..., None]
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
-V = ['#4e5a28', '#5b682e', '#687538', '#434f22', '#798343', '#55602b']
-c = [finisci(grappolo(270, 128, 36, V)), finisci(grappolo(230, 136, 38, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(330, 104, 32, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
+V = ['#47592a', '#536830', '#617637', '#3c4d24', '#75863f', '#4d602b']
+c = [finisci(grappolo(235, 104, 30, V)), finisci(grappolo(205, 110, 32, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(330, 104, 32, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

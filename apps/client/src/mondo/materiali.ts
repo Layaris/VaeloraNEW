@@ -5,7 +5,7 @@ import { caricaTexture } from '../grafica/carica.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
 /** Stesso ordine di art/sorgenti/comune/kit.py */
-export const STRATI = ['legno', 'assi', 'tegola', 'pietra', 'intonaco', 'dettagli', 'stoffe', 'corteccia', 'roccia', 'terra', 'erba', 'lastre'] as const;
+export const STRATI = ['legno', 'assi', 'tegola', 'pietra', 'intonaco', 'dettagli', 'stoffe', 'corteccia', 'roccia', 'terra', 'erba', 'lastre', 'colmo', 'sasso'] as const;
 
 export const DIR_SOLE = new THREE.Vector3(0.64, 0.86, 0.36).normalize();
 
@@ -14,7 +14,7 @@ export const uniformi = {
   uVento: { value: new THREE.Vector4(0.8, 0, 0.55, 1) },                 // direzione xz (x,z), forza (w)
   uGiocatore: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() },
   uSole: { value: DIR_SOLE },
-  uFoschia: { value: new THREE.Color(0.100, 0.205, 0.46) }, uFoschiaSole: { value: new THREE.Color(0.27, 0.36, 0.50) }, uDensita: { value: 0.0052 },
+  uFoschia: { value: new THREE.Color(0.098, 0.198, 0.44) }, uFoschiaSole: { value: new THREE.Color(0.27, 0.36, 0.50) }, uDensita: { value: 0.0052 },
 };
 
 /** Foschia nostra: aria pulita vicino, azzurra lontano, più densa in basso. I pinnacoli restano più scuri del cielo. */
@@ -22,7 +22,7 @@ export const GLSL_FOSCHIA = /* glsl */`
 uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita;
 vec3 foschia(vec3 c, vec3 p){
   vec3 v=p-uCam; float d=length(v); float h=max(p.y,0.); vec3 r=v/max(d,.001);
-  float q=max(0.,d-26.); float f=1.-exp(-q*uDensita*(.42+.58*exp(-h*.022))); f=min(f,.80);
+  float q=max(0.,d-26.); float f=1.-exp(-q*uDensita*(.30+.95*exp(-h*.028))); f=min(f,.86);
   float s=max(0.,dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(uSole.x,0.,uSole.z)))); vec3 a=mix(uFoschia,uFoschiaSole,.25+.35*s*s);
   a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); return mix(c,a,f);
 }`;
@@ -57,7 +57,8 @@ export async function caricaStrati(filtro: number) {
 const comuni = (s: { uniforms: Record<string, THREE.IUniform> }) => { for (const [k, v] of Object.entries(uniformi)) s.uniforms[k] = v; };
 
 /** Legno, tegole, pietra, stoffe, roccia: tutto ciò che è solido e fermo. */
-export function materialeMondo(q: Qualita): THREE.MeshStandardMaterial {
+/** `sfuma`: per gli oggetti sottili, che si aprono a retino quando stanno tra la camera e l'eroe. */
+export function materialeMondo(q: Qualita, sfuma = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1 });
   m.onBeforeCompile = (s) => {
     comuni(s);
@@ -69,7 +70,10 @@ pm=instanceMatrix*pm;
 #endif
 pm=modelMatrix*pm; if(color.b>.004&&color.b<.47) transformed+=vento(pm.xyz,color.b*.55); vP=pm.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform float uTempo; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; float occ; ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}`)
+precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform float uTempo; uniform vec3 uGiocatore; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; float occ; ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}`)
+      
+      .replace('#include <clipping_planes_fragment>', sfuma ? `{ vec3 e=uGiocatore+vec3(0.,1.05,0.), ab=uCam-e; float t=dot(vP-e,ab)/dot(ab,ab); float d=length(vP-e-ab*clamp(t,0.,1.)); float vis=t>.07?smoothstep(.45,1.30,d):1.; vis=min(vis,smoothstep(.5,1.8,distance(vP,uCam)));
+ivec2 b=ivec2(gl_FragCoord.xy)&3; int m=(b.x^b.y)*4+b.y*2; m=((b.x^b.y)&1)*8+(b.y&1)*4+(((b.x^b.y)>>1)&1)*2+((b.y>>1)&1); if(vis<(float(m)+.5)/16.) discard; }` : '')
       .replace('#include <map_fragment>', `vec3 k=vec3(vU,float(vS)); vec4 ril=texture(uRil,k); vec3 cc=texture(uCol,k).rgb; float gr=rum(vP.xz*.7+vP.y*.9);
 if(vS==8){ float g=dot(cc,vec3(.33)); cc=mix(cc*vec3(.80,.80,.78),vec3(.050,.066,.018)*(.55+g*3.2),smoothstep(.38,.72,vD.g+(gr-.5)*.25+(g-.15)*.6)); }
 else cc*=(.42+1.16*vD.g)*(.86+.28*gr);
@@ -80,7 +84,7 @@ diffuseColor.rgb=cc; occ=ril.a*vD.r;`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); reflectedLight.directSpecular*=occ;')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'mondo-' + q; return m;
+  m.customProgramCacheKey = () => 'mondo-' + q + sfuma; return m;
 }
 
 /** Foglie: ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */

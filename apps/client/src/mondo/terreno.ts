@@ -1,6 +1,6 @@
 // Terreno: un pezzo ogni 64 m, tre dettagli scelti per distanza, gonne ai bordi. Le altezze sono quelle di @vaelora/mappe.
 import * as THREE from 'three';
-import { altezzaLumeria, DATI_LUMERIA, pesiSuolo } from '@vaelora/mappe';
+import { altezzaTerreno, DATI_LUMERIA, pesiSuolo } from '@vaelora/mappe';
 import { materialeTerreno } from './materiali.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
@@ -10,7 +10,7 @@ function pezzo(cx: number, cz: number, n: number): THREE.BufferGeometry {
   const m = n + 3, p = new Float32Array(m * m * 3), no = new Float32Array(m * m * 3), ix: number[] = []; const passo = PEZZO / n;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
     const gi = Math.min(n, Math.max(0, i - 1)), gj = Math.min(n, Math.max(0, j - 1)), x = cx + gi * passo, z = cz + gj * passo, k = (j * m + i) * 3, gonna = i === 0 || j === 0 || i === m - 1 || j === m - 1;
-    p[k] = x; p[k + 1] = altezzaLumeria(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z; const e = 0.8; const a = altezzaLumeria(x + e, z) - altezzaLumeria(x - e, z), b = altezzaLumeria(x, z + e) - altezzaLumeria(x, z - e), l = Math.hypot(a, 2 * e, b); no[k] = -a / l; no[k + 1] = (2 * e) / l; no[k + 2] = -b / l;
+    p[k] = x; p[k + 1] = altezzaTerreno(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z; const e = 0.8; const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), l = Math.hypot(a, 2 * e, b); no[k] = -a / l; no[k + 1] = (2 * e) / l; no[k + 2] = -b / l;
     if (i < m - 1 && j < m - 1) { const q = j * m + i; ix.push(q, q + m, q + 1, q + 1, q + m, q + m + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
@@ -20,7 +20,7 @@ export function creaTerreno(q: Qualita) {
   const lato = DATI_LUMERIA.lato, N = 1024, d = new Uint8Array(N * N * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [e, l, o] = pesiSuolo(((i + 0.5) / N - 0.5) * lato, ((j + 0.5) / N - 0.5) * lato), k = (j * N + i) * 4; d[k] = e * 255; d[k + 1] = l * 255; d[k + 2] = o * 255; d[k + 3] = 255; }
   const pesi = new THREE.DataTexture(d, N, N); pesi.minFilter = THREE.LinearMipmapLinearFilter; pesi.magFilter = THREE.LinearFilter; pesi.generateMipmaps = true; pesi.needsUpdate = true;
-  const M = 512, h = new Uint16Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) h[j * M + i] = THREE.DataUtils.toHalfFloat(altezzaLumeria(((i + 0.5) / M - 0.5) * lato, ((j + 0.5) / M - 0.5) * lato));
+  const M = 512, h = new Uint16Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) h[j * M + i] = THREE.DataUtils.toHalfFloat(altezzaTerreno(((i + 0.5) / M - 0.5) * lato, ((j + 0.5) / M - 0.5) * lato));
   const altezze = new THREE.DataTexture(h, M, M, THREE.RedFormat, THREE.HalfFloatType); altezze.minFilter = altezze.magFilter = THREE.LinearFilter; altezze.needsUpdate = true;
   const mat = materialeTerreno(q, pesi, lato), gruppo = new THREE.Group(); gruppo.name = 'terreno'; const pezzi: { x: number; z: number; g: (THREE.BufferGeometry | null)[]; m: THREE.Mesh; ora: number }[] = [];
   for (let z = -lato / 2; z < lato / 2; z += PEZZO) for (let x = -lato / 2; x < lato / 2; x += PEZZO) { const g = pezzo(x, z, GIRI[2]), m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; gruppo.add(m); pezzi.push({ x: x + PEZZO / 2, z: z + PEZZO / 2, g: [null, null, g], m, ora: 2 }); }

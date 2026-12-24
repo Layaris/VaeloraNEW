@@ -4,7 +4,7 @@ si calcola l'ombra di contatto con Cycles e si esporta.
 Colore del vertice: R = ombra di contatto, G = tinta (0.5 neutra), B = vento (0..0.45) oppure luce propria (0.5..1), A = strato/255."""
 import numpy as np
 
-STRATI = ['legno', 'assi', 'tegola', 'pietra', 'intonaco', 'dettagli', 'stoffe', 'corteccia', 'roccia', 'terra', 'erba', 'lastre']
+STRATI = ['legno', 'assi', 'tegola', 'pietra', 'intonaco', 'dettagli', 'stoffe', 'corteccia', 'roccia', 'terra', 'erba', 'lastre', 'colmo', 'sasso']
 S = {n: i for i, n in enumerate(STRATI)}
 A3 = lambda *p: np.array(p, float)
 def unit(v): return v/(np.linalg.norm(v)+1e-12)
@@ -91,7 +91,7 @@ class Maglia:
         if doppio: s.rete(P, U, strato, ti, vento, gira=True)
     def blocco(s, x0, y0, z0, x1, y1, z1, strato='pietra', seg=1.2, tinta=None, smusso=.03):
         """Volume di muratura con spigolo smussato in alto."""
-        ti = s.var(.06) if tinta is None else tinta; k = smusso; n = lambda l: max(1, int(np.ceil(abs(l)/seg)))
+        strato = 'sasso' if strato == 'pietra' and (min(x1-x0, z1-z0) < 1.35 or y1-y0 < .5) else strato; ti = s.var(.06) if tinta is None else tinta; k = smusso; n = lambda l: max(1, int(np.ceil(abs(l)/seg)))
         kk = {'pietra': .5, 'lastre': .33, 'intonaco': .33, 'assi': .5}.get(strato, .5)
         X = [(x0, x1, z1, 0), (x1, x0, z0, 2), (z1, z0, x1, 1), (z0, z1, x0, 3)]
         for a, b, c, q in X:
@@ -103,7 +103,7 @@ class Maglia:
 class Tetto:
     """Tetto a pianta rettangolare: a = mezza lunghezza (X), b = mezza profondità (Z), misurate alla gronda; H = salita fino al colmo;
     g = rientro del padiglione (0 = a capanna, b = padiglione intero, in mezzo = misto con timpano). prof = profondità coperta (per le tettoie di giro)."""
-    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.30, corso=.36, ricco=True):
+    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.20, corso=.30, ricco=True):
         t.a, t.b, t.y, t.H, t.g, t.D, t.k, t.U, t.S, t.c, t.cu, t.sp, t.p, t.L, t.ricco, t.tim = a, b, y, H, g, (prof or b), k, alza, spinta, min(c, b), curva, sporto, passo, corso, ricco, tim
         t.tot = b                                                            # la curva è pensata sulla profondità intera
     def quota(t, d): q = np.clip(d/t.tot, 0, 1.2); return t.y+t.H*(t.k*q+(1-t.k)*q**t.cu)
@@ -120,58 +120,58 @@ class Tetto:
         if lato % 2 == 0: return t.a-np.minimum(d, t.g)
         return t.b-d
     def costruisci(t, m, travetti=True, figure=True, lati=(0, 1, 2, 3), colmo=True, tinta=.5, sott=.14):
-        p = t.p; alt = .085
+        p = t.p; alt = .058*p/.20
         for lato in lati:
             if lato % 2 == 1 and t.g <= 0: continue
             h = t.a if lato % 2 == 0 else t.b; D = t.D if lato % 2 == 0 else min(t.D, t.g); n = int(round(2*h/p)); pp = 2*h/n; nr = max(1, int(round(D/t.L))); dr = D/nr
-            ox = np.array([-.5, -.29, -.13, .13, .29, .5])*pp; oy = np.array([0, .01, alt, alt, .01, 0]); uo = .29+np.array([-.5, -.29, -.13, .13, .29, .5])
+            ko = np.array([-.29, -.16, .16, .29, .71]) if t.ricco else np.array([-.29, 0, .29, .71]); ox = ko*pp; oy = np.array([.0, alt*.92, alt*.92, .0, .0]) if t.ricco else np.array([0, alt*1.1, 0, 0]); uo = .29+ko
             for i in range(n):
                 x = -h+(i+.5)*pp; e = h-abs(x); dm = D if (lato % 2 == 0 and e >= t.g) else min(D, e)
                 if dm < .05: continue
                 nn = max(1, int(np.ceil(dm/dr-.05))); P = []; UV = []; ti = tinta+m.r.uniform(-.05, .05)
                 for j in range(nn):
                     d0, d1 = j*dr, min((j+1)*dr, dm) if j == nn-1 else (j+1)*dr; sb = m.r.uniform(-.006, .006, 2)
-                    for d, lz, v in ((d0, .035, 0), (d1, .0, 1)):
-                        d_ = d-(.05 if (j == 0 and v == 0) else 0); P.append(t.pt(lato, x+ox+sb[0], d_, oy+lz+sb[1])); UV.append(np.stack([(i+uo)/8, np.full(6, -(j+v*.999)/8)], -1))
+                    for d, lz, v in ((d0, .026, 0), (d1, .0, 1)):
+                        d_ = d-(.05 if (j == 0 and v == 0) else 0); P.append(t.pt(lato, x+ox+sb[0], d_, oy+lz*(oy > 0)+sb[1])); UV.append(np.stack([(i+uo)/8, np.full(len(ko), -(j+v*.999)/8)], -1))
                 P = np.array(P); UV = np.array(UV)
                 if t.ricco: m.rete(P, UV, 'tegola', ti)
                 else:                                                         # versione lontana: niente gradini
-                    k = np.unique(np.r_[np.arange(0, len(P), 8), len(P)-1]); m.rete(P[k][:, [0, 1, 2, 3, 5]], UV[k][:, [0, 1, 2, 3, 5]], 'tegola', ti)
+                    k = np.unique(np.r_[np.arange(0, len(P), 14), len(P)-1]); m.rete(P[k], UV[k], 'tegola', ti)
                 if t.ricco:                                                    # dischetto decorato in testa al coppo
-                    c = t.pt(lato, x, -.055, alt*.35); an = np.linspace(0, 2*np.pi, 9)[:-1]+np.pi/8; r = .29*pp*.98; ax = [A3(1, 0, 0), A3(0, 0, -1), A3(-1, 0, 0), A3(0, 0, 1)][lato]
-                    q = c+np.outer(np.cos(an)*r, ax)+np.outer(np.sin(an)*r, A3(0, 1, 0)); m.grezzo(q, np.stack([(.5+.48*np.cos(an))/4, (2.5-.48*np.sin(an))/4], -1), [[0, k, k+1] for k in range(1, 7)], 'dettagli', tinta)
+                    c = t.pt(lato, x, -.055, alt*.35); an = np.linspace(0, 2*np.pi, 7)[:-1]; r = .29*pp*1.08; ax = [A3(1, 0, 0), A3(0, 0, -1), A3(-1, 0, 0), A3(0, 0, 1)][lato]
+                    q = c+np.outer(np.cos(an)*r, ax)+np.outer(np.sin(an)*r, A3(0, 1, 0)); m.grezzo(q, np.stack([(.5+.48*np.cos(an))/4, (2.5-.48*np.sin(an))/4], -1), [[0, k, k+1] for k in range(1, 5)], 'dettagli', tinta)
             # sotto: tavolato, bordo e travetti
             nd = 6 if t.ricco else 3; nx = max(4, int(h*2/(.8 if t.ricco else 2))); d = np.linspace(0, D, nd+1); q = np.linspace(-1, 1, nx+1); X = q[None]*t.lim(lato, d)[:, None]; DD = np.repeat(d[:, None], nx+1, 1)
             G = t.pt(lato, X, DD, -sott); m.rete(G, np.stack([X*.5, DD*.5], -1), 'assi', .34, gira=True)
             B = np.stack([t.pt(lato, X[0], 0, -sott), t.pt(lato, X[0], 0, .02)]); m.rete(B, np.stack([np.stack([X[0]*.5, 0*X[0]], -1), np.stack([X[0]*.5, 0*X[0]+.08], -1)]), 'legno', .42)
-            if travetti:
-                pr = min(t.sp+.25, D); nt = int(2*h/.42)
+            if travetti and t.ricco:
+                pr = min(t.sp+.25, D); nt = int(2*h/.33)
                 for i in range(nt+1):
-                    x = -h+.12+(2*h-.24)*i/nt; e = h-abs(x); dl = min(pr, max(e, .35) if t.g > 0 else pr); dd = np.linspace(.06, dl, 4 if t.ricco else 2)
-                    V = t.pt(lato, np.full(len(dd), x), dd, -sott-.055); m.spazza(V, [(.05, -.055), (.05, .055), (-.05, .055), (-.05, -.055)], 'legno', tinta=.46, uvs=(.5, .5))
+                    x = -h+.12+(2*h-.24)*i/nt; e = h-abs(x); dl = min(pr, max(e, .35) if t.g > 0 else pr); dd = np.linspace(.06, dl, 3 if t.ricco else 2)
+                    V = t.pt(lato, np.full(len(dd), x), dd, -sott-.045); m.spazza(V, [(.037, -.045), (.037, .045), (-.037, .045), (-.037, -.045)], 'legno', tinta=.5, uvs=(.5, .5))
         # creste dei padiglioni (displuvi)
-        sez = [(.15, -.10), (.15, .10), (.09, .16), (.075, .27), (-.075, .27), (-.09, .16), (-.15, .10), (-.15, -.10)]
+        sez = [(.13, -.10), (.13, .05), (.08, .09), (.075, .24), (.105, .27), (.06, .34), (-.06, .34), (-.105, .27), (-.075, .24), (-.08, .09), (-.13, .05), (-.13, -.10)] if t.ricco else [(.13, -.10), (.09, .32), (-.09, .32), (-.13, -.10)]
         if t.g > 0:
             for sx in (1, -1):
                 for la in (0, 2):
                     destra = (sx > 0) == (la == 0)
                     if la not in lati or (1 if destra else 3) not in lati: continue
                     dm = min(t.g, t.D); d = np.linspace(dm, 0, 9); V = t.pt(la, sx*(t.a-d), d, .05); out = unit((V[-1]-V[-2])*A3(1, 0, 1)); fine = V[-1]
-                    ricc = [fine+out*.22+A3(0, .10, 0), fine+out*.40+A3(0, .26, 0), fine+out*.47+A3(0, .46, 0), fine+out*.38+A3(0, .60, 0), fine+out*.25+A3(0, .58, 0)]
-                    V = np.vstack([V, ricc]) if t.U > .1 else V; sc = np.r_[np.ones(9), [.95, .8, .6, .4, .15]] if t.U > .1 else np.ones(9)
-                    m.spazza(V, sez, 'tegola', scala=np.stack([sc, sc], 1), tinta=.42, uvs=(.35, .35))
+                    ricc = [fine+out*.20+A3(0, .05, 0), fine+out*.38+A3(0, .16, 0), fine+out*.48+A3(0, .32, 0), fine+out*.45+A3(0, .47, 0), fine+out*.33+A3(0, .53, 0)]
+                    V = np.vstack([V, ricc]) if t.U > .1 else V; sc = np.r_[np.ones(9), [.86, .70, .55, .42, .18]] if t.U > .1 else np.ones(9)
+                    m.spazza(V, sez, 'colmo', scala=np.stack([sc, sc], 1), tinta=.5, uvs=(.5, 1/1.15), uv0=(0, 0))
                     if figure and t.ricco:
                         for j, q in enumerate((.30, .42, .54)):
-                            c = t.pt(la, sx*(t.a-dm*q*.8), dm*q*.8, .05)+A3(0, .26, 0); an = np.degrees(np.arctan2(out[0], out[2])); figura(m, c, an, .9-.12*j)
+                            c = t.pt(la, sx*(t.a-dm*q*.8), dm*q*.8, .05)+A3(0, .33, 0); an = np.degrees(np.arctan2(out[0], out[2])); figura(m, c, an, .72-.10*j)
         elif colmo:                                                            # bordo del tetto a capanna
             for sx in (1, -1):
                 for la in (0, 2):
                     if la not in lati: continue
-                    d = np.linspace(t.D, 0, 10); V = t.pt(la, np.full(10, sx*(t.a-.12)), d, .06); out = unit((V[-1]-V[-2])*A3(1, 0, 1)); fine = V[-1]; V = np.vstack([V, [fine+out*.2+A3(0, .10, 0), fine+out*.36+A3(0, .26, 0), fine+out*.40+A3(0, .44, 0), fine+out*.30+A3(0, .54, 0)]]); sc = np.r_[np.ones(10), [.9, .7, .45, .15]]
-                    m.spazza(V, sez, 'tegola', scala=np.stack([sc, sc], 1), tinta=.42, uvs=(.35, .35))
+                    d = np.linspace(t.D, 0, 10); V = t.pt(la, np.full(10, sx*(t.a-.12)), d, .06); out = unit((V[-1]-V[-2])*A3(1, 0, 1)); fine = V[-1]; V = np.vstack([V, [fine+out*.2+A3(0, .05, 0), fine+out*.38+A3(0, .18, 0), fine+out*.46+A3(0, .36, 0), fine+out*.36+A3(0, .50, 0)]]); sc = np.r_[np.ones(10), [.9, .7, .45, .15]]
+                    m.spazza(V, sez, 'colmo', scala=np.stack([sc, sc], 1), tinta=.5, uvs=(.5, 1/1.15), uv0=(0, 0))
         if colmo and t.D >= t.b-.01:
             r = t.a-t.g; n = max(6, int(r*2)); x = np.linspace(-r-.05, r+.05, n+1); y = t.quota(t.D)+.28*np.abs(x/r)**3; V = np.stack([x, y, 0*x], -1)
-            m.spazza(V, [(.17, -.12), (.17, .10), (.12, .16), (.12, .42), (.19, .46), (.19, .54), (.08, .62), (-.08, .62), (-.19, .54), (-.19, .46), (-.12, .42), (-.12, .16), (-.17, .10), (-.17, -.12)], 'tegola', tinta=.42, uvs=(.35, .35))
+            m.spazza(V, [(.17, -.12), (.17, .06), (.10, .11), (.10, .36), (.15, .40), (.15, .46), (.07, .53), (-.07, .53), (-.15, .46), (-.15, .40), (-.10, .36), (-.10, .11), (-.17, .06), (-.17, -.12)], 'colmo', tinta=.5, uvs=(.5, 1/1.72), uv0=(0, 0))
             for sx in (1, -1): cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1, 0), sx, 1. if t.ricco else .9, t.ricco)
         if t.g < t.b and t.D >= t.b-.01 and t.g >= 0:                          # timpani
             for sx in (1, -1):
@@ -192,23 +192,23 @@ class Tetto:
 def figura(m, c, giro, k=1.):
     """Piccola belva seduta sulla cresta (nostra: leone con criniera a raggi)."""
     m.spingi(*c, giro=giro, scala=k)
-    m.tornio([(.085, 0), (.095, .06), (.07, .17), (.05, .24)], 6, 'pietra', tinta=.22, uvs=(.5, .5), scala=(1, 1.25)); m.tornio([(.02, .20), (.085, .25), (.09, .31), (.045, .38), (.0, .40)], 7, 'pietra', c=(0, 0, .05), tinta=.22, uvs=(.5, .5), tappo=False)
-    m.spazza([(0, .04, -.10), (0, .16, -.17), (0, .30, -.13), (0, .36, -.19)], [(.025, -.02), (0, .03), (-.025, -.02)], 'pietra', su=(1, 0, 0), scala=[1.2, 1.1, .8, .2], tinta=.22); m.togli()
+    m.tornio([(.085, 0), (.095, .06), (.07, .17), (.05, .24)], 6, 'colmo', tinta=.42, uvs=(.5, .5), scala=(1, 1.25)); m.tornio([(.02, .20), (.085, .25), (.09, .31), (.045, .38), (.0, .40)], 7, 'colmo', c=(0, 0, .05), tinta=.42, uvs=(.5, .5), tappo=False)
+    m.spazza([(0, .04, -.10), (0, .16, -.17), (0, .30, -.13), (0, .36, -.19)], [(.025, -.02), (0, .03), (-.025, -.02)], 'colmo', su=(1, 0, 0), scala=[1.2, 1.1, .8, .2], tinta=.42); m.togli()
 
 def cresta(m, c, sx, k=1., ricco=True):
     """Terminale del colmo: un'onda che si arriccia verso l'interno, con punte come raggi."""
     m.spingi(*c, giro=0 if sx > 0 else 180, scala=(k*.78, k*.66, k*.9))
     t = np.linspace(0, 1, 12 if ricco else 6); via = np.array([(-.35, .30), (-.05, .32), (.20, .42), (.34, .62), (.36, .86), (.24, 1.06), (.04, 1.12), (-.10, 1.02), (-.10, .90), (-.02, .85)]); u = np.linspace(0, 1, len(via)); q = np.stack([np.interp(t, u, via[:, 0]), np.interp(t, u, via[:, 1]), 0*t], -1)
-    m.spazza(q, [(.13, -.17), (.13, .12), (.05, .19), (-.05, .19), (-.13, .12), (-.13, -.17)], 'tegola', su=(0, 0, 1), scala=np.stack([1.05-.75*t, 1.25-.95*t], 1), tinta=.40, uvs=(.35, .35))
+    m.spazza(q, [(.13, -.17), (.13, .12), (.05, .19), (-.05, .19), (-.13, .12), (-.13, -.17)], 'colmo', su=(0, 0, 1), scala=np.stack([1.05-.75*t, 1.25-.95*t], 1), tinta=.46, uvs=(.5, .7))
     if ricco:
         for x, y, a, l in ((.42, .52, .15, .34), (.50, .80, .65, .34), (.34, 1.10, 1.25, .30), (.05, 1.22, 1.9, .24)):
-            d = A3(np.cos(a), np.sin(a), 0); p = A3(x-.08, y, 0); m.spazza([p, p+d*l*.6+A3(0, .03, 0), p+d*l+A3(-.02, .10, 0)], [(.06, -.05), (0, .06), (-.06, -.05)], 'tegola', su=(0, 0, 1), scala=[1, .7, .1], tinta=.40)
+            d = A3(np.cos(a), np.sin(a), 0); p = A3(x-.08, y, 0); m.spazza([p, p+d*l*.6+A3(0, .03, 0), p+d*l+A3(-.02, .10, 0)], [(.06, -.05), (0, .06), (-.06, -.05)], 'colmo', su=(0, 0, 1), scala=[1, .7, .1], tinta=.46)
     m.togli()
 
 # ------------------------------------------------------------------ pezzi di struttura
 def colonna(m, x, z, y0, y1, r=.17, base=True, lati=12, tinta=.5, plinto=.30):
     if m.leggero: lati = 6
-    if base: m.tornio([(r*1.75, y0), (r*1.8, y0+.10), (r*1.55, y0+.16), (r*1.62, y0+.22), (r*1.15, y0+plinto)], lati, 'pietra', (x, 0, z), .5, (2, .5), tappo=False); y0 += plinto-.02
+    if base: m.tornio([(r*1.75, y0), (r*1.8, y0+.10), (r*1.55, y0+.16), (r*1.62, y0+.22), (r*1.15, y0+plinto)], lati, 'sasso', (x, 0, z), .5, (2, .5), tappo=False); y0 += plinto-.02
     h = y1-y0; m.tornio([(r, y0), (r*1.03, y0+h*.33), (r*.97, y0+h*.7), (r*.90, y1)], lati, 'legno', (x, 0, z), tinta, (1, 1), tappo=False)
 
 def mensola(m, x, y, z, giro=0, ordini=2, k=1.):
@@ -231,7 +231,8 @@ def campata(m, p0, p1, h, tipo, y=0.):
         for yy in ys: m.trave(P(0, yy, .02), P(L, yy, .02), spess, .13, tinta=.45, testa=False)
     ns = max(1, int(round(L/.9)))
     if tipo in ('finestra', 'finestra2', 'rombi'):
-        b = h*.30; t = h*.84; q(0, 0, L, b, -.02, strato='assi', seg=(1, 3), tinta=.42); telaio((.07, b, t, h-.06)); n = max(1, int(round(L/((t-b)*.72))))
+        b = h*.30; t = h*.84; telaio((.07, b, t, h-.06)); n = max(1, int(round(L/((t-b)*.66))))
+        for i in range(n): q(L*i/n+.03, .1, L*(i+1)/n-.03, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.5, seg=(1, 2))
         cel = {'finestra': (0, 0), 'finestra2': (2, 0), 'rombi': (3, 0)}[tipo]
         for i in range(n):
             q(L*i/n+.05, b+.05, L*(i+1)/n-.05, t-.05, -.03, cella=cel, tinta=.5, seg=(2, 2))

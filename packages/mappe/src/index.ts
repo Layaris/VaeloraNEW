@@ -25,13 +25,19 @@ export function strada(x: number, z: number): number {
   return 1 - liscio(2.6, 5.5, Math.abs(x - centroStrada(z)));
 }
 
-export function altezzaLumeria(x: number, z: number): number {
+/** Pavimenti rialzati su cui si cammina (forgia): si sommano al terreno solo per i piedi. */
+const pavimento = (x: number, z: number) => { const d = distanzaPosa(FORGIA, 5.35, 4.3, x, z); return d > 0.25 ? 0 : 0.15 * (1 - d / 0.25); };
+export const altezzaLumeria = (x: number, z: number) => altezzaTerreno(x, z) + pavimento(x, z);
+
+export function altezzaTerreno(x: number, z: number): number {
   const r = Math.hypot(x, z + 6);
   const fuori = liscio(48, 95, r);
   const colline = (rumore(x * 0.012 + 9, z * 0.012 + 4) - 0.45) * 15 + (rumore(x * 0.045, z * 0.045) - 0.5) * 2.4;
   const bordo = liscio(46, 0, distanzaDalBordo(x, z)) * 34;
+  // fianchi della valle: due dorsali boscose ai lati della strada
+  const dorsali = 15 * liscio(42, 96, Math.abs(x - centroStrada(z))) * liscio(-34, -70, z) * (0.55 + 0.9 * rumore(x * 0.018 + 31, z * 0.018));
   const micro = (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
-  return colline * fuori * (1 - 0.75 * Math.max(0, strada(x, z))) + bordo + micro;
+  return colline * fuori * (1 - 0.75 * Math.max(0, strada(x, z))) + bordo + dorsali + micro;
 }
 
 /** Distanza da un ostacolo con spigoli veri (0 dentro). Serve alle ombre di contatto sul terreno e a non piantare alberi nelle case. */
@@ -41,14 +47,14 @@ function distanzaPosa(p: { x: number; z: number; giro: number }, mx: number, mz:
 const GRANDI: [{ x: number; z: number; giro: number }, number, number][] = [[FORGIA, 5.5, 4.3], [PORTALE, 7, 1.6], ...POSE.filter((p) => /casa|padiglione|bancarella|pozzo|carretto/.test(p.m)).map((p): [typeof p, number, number] => [p, ...(({ casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], bancarella: [2.4, 1.6], pozzo: [0.9, 0.9], carretto: [1.1, 0.7] } as Record<string, [number, number]>)[p.m])])];
 
 /** Quanto terreno è piazza: 1 al centro, 0 nel prato. */
-export function piazza(x: number, z: number): number { const a = Math.hypot((x - 1) / 1.05, z + 5); return 1 - liscio(15, 25, a + (rumore(x * 0.16, z * 0.16) - 0.5) * 11); }
+export function piazza(x: number, z: number): number { const a = Math.hypot(x - 1.6, (z + 0.5) / 1.12); return 1 - liscio(10.5, 18, a + (rumore(x * 0.17, z * 0.17) - 0.5) * 9); }
 
 /** Suolo in un punto: [erba, lastre, luce di contatto], tutti 0..1. */
 export function pesiSuolo(x: number, z: number): [number, number, number] {
   const n = rumore(x * 0.21 + 3, z * 0.21) * 0.6 + rumore(x * 0.6, z * 0.6 + 9) * 0.4; let p = piazza(x, z);
   p = Math.max(p, strada(x, z) * (0.75 + 0.5 * n)); let e = 1 - Math.min(1, p);
   // ciuffi dentro la piazza: in primo piano a sinistra come nella bozza, e qua e là
-  const sin = Math.exp(-(((x + 7.6) / 4.6) ** 2) - ((z - 4.6) / 4.2) ** 2) * 1.35 + Math.exp(-(((x + 11) / 5) ** 2) - ((z + 13.5) / 3.2) ** 2) * 1.2 + Math.exp(-(((x - 9.5) / 4) ** 2) - ((z + 10.5) / 3.4) ** 2) * 0.75;
+  const sin = Math.exp(-(((x + 6.9) / 4.2) ** 2) - ((z - 4.2) / 4.8) ** 2) * 1.5 + Math.exp(-(((x + 11) / 5) ** 2) - ((z + 13.5) / 3.2) ** 2) * 1.2 + Math.exp(-(((x - 9.5) / 4) ** 2) - ((z + 9.5) / 3.6) ** 2) * 0.95 + Math.exp(-(((x - 5.4) / 1.9) ** 2) - ((z - 1.2) / 1.3) ** 2) * 0.8;
   e = Math.max(e, liscio(0.30, 1.25, sin * (0.35 + n * 1.15))); e = Math.max(e, liscio(0.70, 0.88, n) * 0.62);
   let o = 1, l = 0; const vicino = Math.abs(x) < 45 && z > -65 && z < 45;
   if (vicino) { for (const [q, mx, mz] of GRANDI) { const d = distanzaPosa(q, mx, mz, x, z); if (q !== PORTALE) o = Math.min(o, 0.34 + 0.66 * liscio(0, 2.2, d)); if (d > 0 && d < 1.6 && q !== PORTALE) e = Math.max(e, liscio(1.5, 0.2, d) * liscio(0.3, 0.6, n) * 0.8); }
