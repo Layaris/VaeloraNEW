@@ -2,7 +2,7 @@
 
 **La regola che regge tutto: il server decide, il client chiede.** Il gioco sul telefono manda solo intenzioni ("mi muovo di là", "uso questa abilità su quel punto"). Danni, bottino, esperienza, posizioni, scambi e potenziamenti li calcola il server, con lo stesso codice di `packages/sim` e gli stessi dati di `content/`.
 
-**Durante le prove vale `docs/31-cloudflare.md`**: il server gira su Cloudflare, e dove i due capitoli dicono cose diverse vince il 31. **Giocatori per canale**: Daniele (24/12/2026) non vuole un limite, l'obiettivo è **1.000**. I 300 scritti qui sotto sono la prima misura da superare, non il tetto.
+**Durante le prove vale `docs/31-cloudflare.md`**: il server gira su Cloudflare, e dove i due capitoli dicono cose diverse vince il 31. **Giocatori per canale**: Daniele (24/12/2026) non vuole un limite, l'obiettivo è **1.000**. Il server non ha nessun tetto; le misure sono in 21.16.
 
 ## 21.1 Le scelte
 | Cosa | Scelta | Perché |
@@ -12,7 +12,7 @@
 | Libreria | `ws` 8.23.4 in sviluppo e nelle prove, **uWebSockets.js** in produzione | la seconda regge molti più collegamenti. Non è su npm: si prende dal suo repository, quindi serve accesso di rete a GitHub e una versione di Node compatibile (da verificare) |
 | Dati | PostgreSQL, con `pg` 8.23.1 e `drizzle-orm` 0.45.4 per tabelle e migrazioni | affidabile, transazioni vere |
 | Memoria veloce condivisa | nessuna all'inizio. Redis solo quando ci sono più macchine o i numeri lo chiedono | meno pezzi, meno guasti |
-| Motore di rete già fatto | no. `colyseus` 0.18.12 resta il piano di riserva se la rete propria porta via più di due settimane | è pensato per stanze, noi abbiamo mappe da 300 persone con raggio di interesse |
+| Motore di rete già fatto | no. `colyseus` 0.18.12 resta il piano di riserva se la rete propria porta via più di due settimane | è pensato per stanze, noi abbiamo mappe da 1.000 persone con raggio di interesse |
 | Go | solo per le parti calde, solo se le misure dicono che Node non basta | un linguaggio in meno da mantenere |
 
 Il trasporto sta dietro un'interfaccia: cambiare libreria non tocca il gioco.
@@ -23,7 +23,7 @@ Il trasporto sta dietro un'interfaccia: cambiare libreria non tocca il gioco.
 | Modulo | Compito | Stato |
 |---|---|---|
 | **Ingresso** | accesso, scelta del personaggio, versione, coda, smistamento verso la zona | nessuno |
-| **Zona** | una mappa in un canale (o un dungeon): simulazione a 20 passi al secondo, massimo 300 giocatori | in memoria, salvato spesso |
+| **Zona** | una mappa in un canale (o un dungeon): simulazione a 20 passi al secondo, nessun limite di giocatori | in memoria, salvato spesso |
 | **Sociale** | gruppi tra mappe diverse, amici, Compagnie, chat, ricerca gruppo, presenza | in memoria e nel database |
 | **Mercato** | bancarelle, ricerca, ordini, aste, posta | nel database |
 | **Economia** | l'unico che tocca Aurei e oggetti in modo permanente | nel database, sempre in transazione |
@@ -49,6 +49,7 @@ Se un passo dura troppo, il successivo non raddoppia: si perde il tempo in ecces
 - Mappa divisa in **celle da 20 m**. Ogni giocatore riceve quello che sta **entro 60 m** (con uscita a 70 m, così chi sta sul bordo non lampeggia).
 - Oltre i 60 m arrivano solo compagni di gruppo, pietre, capi e bersaglio selezionato, una volta al secondo.
 - **Precedenza** quando c'è folla: bersaglio, chi ti attacca, gruppo, nemici, vicini, altri. Le ultime categorie scendono a 5 aggiornamenti al secondo, mai a zero.
+- **Folla, come è fatta oggi**: quando attorno a uno ci sono più di 120 presenze riceve le 120 più vicine, più sempre sé stesso, gruppo, bersaglio, chi colpisce e chi lo colpisce, pietre e persone del villaggio. Dei colpi tra altri arrivano solo quelli dei 20 più vicini; di tutti gli altri arriva la vita. I lontani si aggiornano 5 volte al secondo, 2 o 3 oltre le 300 presenze. Numeri da approvare: docs/29, n. 29 e 30.
 - Chi è invisibile (Velo della Notte) **non viene inviato**: un client modificato non può vedere quello che non riceve.
 
 ## 21.5 I messaggi
@@ -101,7 +102,9 @@ Definiti una volta sola in `packages/protocol`, da cui nascono codifica, decodif
 | Città o pietra affollata, 60 vicini | 12 KB/s | 1 KB/s |
 | Assedio, 120 vicini | tetto 40 KB/s, poi si abbassa la frequenza dei lontani | 2 KB/s |
 
-Un'ora di gioco normale resta sotto i 45 MB. Una mappa piena (300 giocatori) circa 30 Mbit al secondo. Sono conti fatti sulla dimensione dei messaggi: **vanno confermati con la prova di carico**.
+**Misurato il 24/12/2026** (senza le intestazioni di rete): da soli a caccia 0,45-0,8 KB/s in arrivo e 3,5 messaggi/s in uscita; mille sparsi nella mappa 5,8 KB/s; mille a caccia nello stesso punto 7,9; mille che si combattono in 12 m 23,7. Una mappa con mille giocatori sparsi manda 46 Mbit al secondo in tutto.
+
+**Quando il server fatica** (un giro occupa più di 80 dei suoi 100 ms, o parte in ritardo) i pacchetti si diradano da 10 a 5 e poi a 3 al secondo, e tornano da soli. Il passo della simulazione non si dirada mai. Su Cloudflare l'orologio sta fermo durante il calcolo: lì si riconosce solo il ritardo.
 
 ## 21.7 Perché sembra senza ritardo
 1. **Previsione**: il tuo personaggio si muove subito, con la stessa funzione di movimento del server. Il client tiene l'ultimo secondo di comandi.
@@ -117,7 +120,7 @@ Un'ora di gioco normale resta sotto i 45 MB. Una mappa piena (300 giocatori) cir
 - **Caduta di rete**: il client riprova subito, poi ogni 1, 2, 4, 8 secondi. Per 30 secondi il personaggio resta dov'è con l'icona di collegamento; se era in combattimento si difende da solo con l'attacco base e può essere colpito (niente fughe staccando la rete). Poi esce dal mondo.
 - **Gruppo e dungeon**: posto tenuto per 10 minuti (docs/01, docs/09).
 - **Passaggio telefono a computer**: si continua dallo stesso punto entro 5 secondi.
-- **Canali**: se ne apre uno nuovo all'80% (240 su 300), si chiude quando resta sotto il 20% per 10 minuti, proponendo lo spostamento. L'ingresso sceglie il canale con amici, gruppo o Compagnia. Cambio canale: 3 secondi, mai in combattimento, uno al minuto.
+- **Canali**: se ne apre uno nuovo all'80% dei giocatori consigliati (800 su 1.000: è un consiglio, chi sceglie un canale entra sempre), si chiude quando resta sotto il 20% per 10 minuti, proponendo lo spostamento. L'ingresso sceglie il canale con amici, gruppo o Compagnia. Cambio canale: 3 secondi, mai in combattimento, uno al minuto.
 - **Coda** all'ingresso con posizione e tempo stimato, chi cade dalla linea rientra senza coda per 5 minuti.
 
 ## 21.9 Il database
@@ -162,6 +165,14 @@ Tabelle principali. Nomi in italiano, chiavi `uuid`, date con fuso, `versione` n
 
 ## 21.11 Sicurezza
 **Accesso**: codice via e-mail (6 cifre, 10 minuti, 5 tentativi), passkey, Google, Apple. Nessuna password da ricordare o da rubare. Avviso per ogni dispositivo nuovo, elenco dei dispositivi con pulsante "Scollega". Libreria consigliata per le passkey: `@simplewebauthn/server` 14.2.1.
+
+**Che cosa c'è oggi, solo in locale** (`apps/server/src/accesso.ts`, `conto.ts`, `indice.ts`, `registro.ts`, `moderazione.ts`):
+- e-mail con codice (6 cifre, 10 minuti, 5 tentativi; l'e-mail è finta e il codice compare nella pagina), ospite per 30 giorni che poi si collega a un'e-mail, codice di recupero che vale una volta sola e scollega tutto il resto;
+- il gettone dura 30 giorni dall'ultimo uso; il server ne tiene solo l'impronta; elenco dei dispositivi, "Scollega" (chi gioca esce subito), avviso per i nuovi;
+- limiti per indirizzo su ospiti, codici, tentativi e recuperi; nomi unici senza distinzione tra maiuscole e minuscole;
+- registro di ogni movimento di Aurei e oggetti con il motivo, sole aggiunte, e controllo che i conti tornino; scambio, duello con scommessa e oggetto gettato a terra si scrivono insieme per tutti e due, prima di andare nei conti;
+- magazzino comune ai personaggi del conto; "non leggere più" e "segnala" dalla chat, con gli ultimi 20 messaggi letti; le sanzioni di docs/16.4 le decide sempre una persona.
+- **Mancano**: passkey, Google, Apple, e-mail vere (servono dominio e servizi: decide Daniele), parole offensive e nomi riservati, chat dei minori, banco di regia (oggi solo una rotta di prova in locale).
 
 **Controlli su ogni comando**
 
@@ -219,7 +230,7 @@ A Daniele si presentano sempre tre offerte confrontate, con prezzo, traffico inc
 
 | Prova | Che cosa deve reggere |
 |---|---|
-| Mappa piena | 300 personaggi e 600 mostri: passo al 95% sotto 25 ms |
+| Mappa piena | 1.000 personaggi e i loro mostri: passo e codifica sotto 25 ms di media e 50 al 99% |
 | Torre | 160 che combattono in 40 m: passo al 99% sotto 50 ms |
 | Assedio | 120 nello stesso punto, 40 KB/s a testa al massimo |
 | Ingresso | 1.000 accessi in un minuto con coda ordinata |
@@ -227,6 +238,30 @@ A Daniele si presentano sempre tre offerte confrontate, con prezzo, traffico inc
 | Lunga durata | 24 ore con 300 personaggi: memoria stabile |
 | Cadute | zona spenta a forza: nessun oggetto doppio, nessuno perso oltre l'ultimo secondo |
 | Economia | 10.000 scambi e potenziamenti con disconnessioni a caso: saldi esatti |
+
+**Misure del 24/12/2026** (`node --expose-gc tools/b/folla.mjs --processore`): millisecondi di processore per passo da 50, simulazione più codifica, media / 99%. Si conta il tempo di calcolo e non l'orologio, perché la macchina di lavoro (4 processori) è divisa con altri programmi. Tra una misura e l'altra ballano di circa il 10%, il 99% anche di più.
+
+| Scena | Giocatori | Prima | Dopo | KB/s a testa, prima e dopo |
+|---|---|---|---|---|
+| sparsi nella mappa | 100 | 6,0 / 8,3 | 4,7 / 8,7 | 2,5 / 2,5 |
+| sparsi | 300 | 14,9 / 20,3 | 7,8 / 14,1 | 3,4 / 3,5 |
+| sparsi | 1.000 | 70,3 / 88,0 | **23,6 / 35,8** | 6,1 / 5,9 |
+| a caccia nello stesso punto | 100 | 5,1 / 8,6 | 1,8 / 5,5 | 11,5 / 5,6 |
+| a caccia | 300 | 27,6 / 45,0 | 4,6 / 11,1 | 12,5 / 6,6 |
+| a caccia | 1.000 | 221 / 323 | **21,7 / 46,6** | 13,5 / 7,5 |
+| tutti contro tutti in 12 m | 100 | 5,4 / 10,4 | 2,6 / 6,2 | 27,9 / 27,5 |
+| tutti contro tutti | 300 | 68,1 / 121 | 11,3 / 28,4 | 80,7 / 18,0 |
+| tutti contro tutti | 400 | non misurato | 16,7 / 63,2 | - / 18,4 |
+| tutti contro tutti | 500 | non misurato | 23,8 / 61,8 | - / 21,2 |
+| tutti contro tutti | 700 | non misurato | 49,6 / 188 | - / 24,8 |
+| tutti contro tutti | 1.000 | 840 / 1.391 | **74,9 / 193, non regge** | 129 / 24,9 |
+| tutti contro tutti in 40 m | 1.000 | non misurato | 45,7 / 79,7, non regge | - / 16,5 |
+
+Il traguardo (25 ms di media, 50 al 99%) è raggiunto con 1.000 sparsi e con 1.000 a caccia nello stesso punto. Nella rissa di tutti contro tutti si resta sotto fino a 300; tra 400 e 500 la media regge ma qualche passo supera i 50 ms; oltre no.
+
+**Con collegamenti veri** (`tools/b/giocatori-finti.mjs`): in `wrangler dev` 400 giocatori insieme nel Borgo, nessuna caduta, mondo al 100% del tempo vero, andata e ritorno 108 ms a metà e 210 al 95%, 76% di un processore. A 600 non sta più dietro; ma sulla stessa macchina si ferma tra 400 e 800 anche un server vuoto che manda solo 500 byte dieci volte al secondo: lì il limite è lo strumento locale. La stessa stanza su Node (`tools/b/server-nodo.mjs`) ne tiene **1.000 veri**: nessuna caduta, mondo al 96% del tempo vero, 3 pacchetti al secondo a testa, andata e ritorno 292 ms a metà e 530 al 95%. **Su Cloudflare vero non è mai stato provato**: serve l'ok a pubblicare una prova.
+
+Una prova automatica (`packages/sim/src/prove/folla.test.ts`) controlla a ogni giro che nella folla chi colpisce o è colpito si veda sempre e che i dati a testa non crescano con la folla.
 
 ## 21.17 Dati personali
 **Da far controllare a un esperto prima del lancio.** Impostazione di partenza:

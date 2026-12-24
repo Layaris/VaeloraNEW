@@ -16,6 +16,9 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Zone in fermento | due per mappa, cambiano ogni due ore. **Spente**: manca a che cosa va il 15% | `npx vitest run packages/sim/src/mondo` |
 | Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (35 su 35 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
+| Accesso e conto | solo in locale: e-mail finta con codice, ospite 30 giorni, codice di recupero, dispositivi, nomi unici, limiti per indirizzo, registro dei movimenti, magazzino del conto, segnala e "non leggere più", pulsante dei canali con quanti ci giocano | `npm run prova:accesso -w @vaelora/server`, `node apps/client/prove-b/accesso.prova.mjs` (52 su 52, computer e telefono finto) |
+| Folla | nessun limite di giocatori per canale; chi colpisce o è colpito si vede sempre | `packages/sim/src/prove/folla.test.ts`, `tools/b/folla.mjs`, `tools/b/giocatori-finti.mjs` |
+| Amici e sussurri tra canali | chi gioca in un altro canale si vede tra gli amici, con il canale; i sussurri arrivano; bloccare e togliere valgono da tutti i canali; un'amicizia nuova si salva subito per tutti e due | `apps/server/src/accesso.test.ts`, `apps/server/prove/accesso.mjs` |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
 | Unione con la parte A | il ramo base di oggi (975225a) è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 618 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
 
@@ -38,7 +41,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
-- Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Caso peggiore misurato: 300 giocatori ammassati, circa 15 ms più 10–13 di codifica.
+- Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Mille giocatori: tabella in docs/21.16. Reggono sparsi e a caccia; mille che si picchiano tutti insieme in 12 metri **no** (fino a circa 300-400 sì). Consumo e costi stimati su Cloudflare: docs/31.
 - Rete per giocatore a caccia: 3,5–3,8 messaggi/s e 31 B/s in salita, 9,8 messaggi/s e circa 595 B/s in discesa.
 - Memoria ferma tra 8,1 e 8,8 MB in una partita simulata di 65 minuti.
 
@@ -51,7 +54,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
 - Famigli: niente nel gioco, aspettano il punto 3 di `docs/35`.
 - Borsa a parte per missioni e materiali (docs/06), bancarella e mercato: da fare.
-- Server: accesso vero, nomi unici, limite per indirizzo, registro dei movimenti (docs/21.10), magazzino per conto, pulsante per cambiare canale.
+- Server: passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
@@ -59,5 +62,5 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
-5. **Giocatori per canale**: deciso da Daniele, nessun limite e fino a 1.000 per canale. Il lavoro sul server è in corso; non misurato su Cloudflare vero.
+5. **Quanti se ne vedono nella folla**: proposta 120 (docs/29, n. 29, con le misure a più valori).
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).

@@ -291,7 +291,7 @@
   "bloccoSecondi": 3
  },
  "gioco": {
-  "giocatoriPerCanale": 300,
+  "giocatoriPerCanale": 1000,
   "raggioVisibilita": 60,
   "tickServer": 20,
   "istantaneePerSecondo": 10

@@ -83,7 +83,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | A1 | Accesso | ospite subito, poi e-mail con codice, passkey, Google, Apple | 1 | 2 |
 | A2 | Personaggi | 5 per account, stesso regno, schermata attorno al fuoco | 1 | 2 |
 | A3 | Creazione | regno, classe, due corpi, volto, capelli, colori, segni, nome | 1 | 3 |
-| A4 | Canali | obiettivo 1.000 giocatori per mappa e canale (nei dati 300), aperti da soli, con gli amici | 1 | 2 |
+| A4 | Canali | obiettivo 1.000 giocatori per mappa e canale, senza limite fisso, aperti da soli, con gli amici | 1 | 2 |
 | A5 | Folla | 60 m di vista, 120 giocatori nello stesso punto | 1, 20 | 4 |
 | A6 | Cambio di regno, nome, volto | con limiti e costi in Aurei | 1 | 5 |
 | A7 | Magazzino di account e posta | tra i propri personaggi | 1, 6 | 5 |

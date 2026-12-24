@@ -14,7 +14,7 @@ Questo è il primo sistema da progettare e il cuore del gioco: Vaelora si costru
 ## 1.2 Quanti giocatori
 | Cosa | Numero |
 |---|---|
-| Giocatori per canale di ogni mappa | nessun limite fisso: l'obiettivo è reggerne **1.000** (Daniele, 24/12/2026). I dati dicono ancora 300, finché non si misura |
+| Giocatori per canale di ogni mappa | nessun limite fisso: l'obiettivo è reggerne **1.000** (Daniele, 24/12/2026). Misurato: docs/21.16 |
 | Canali per mappa | si aprono e si chiudono da soli secondo l'affollamento, minimo 1 |
 | Giocatori disegnati attorno a te | tutti quelli entro 60 m: i 20 più vicini in dettaglio pieno, gli altri con meno dettaglio e animazioni a ritmo ridotto |
 | Assedio e boss mondiali | fino a 120 nello stesso punto, senza scendere sotto i 30 fotogrammi al secondo su telefono medio |

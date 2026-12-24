@@ -323,7 +323,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 
 | N. | Che cosa | Com'è adesso | Proposta | Perché | Chi |
 |---|---|---|---|---|---|
-| 12 | Giocatori per canale | dati 300, server 100 | obiettivo **1.000**, alzando il numero solo dopo ogni misura | lo ha chiesto lui | B |
+| 12 | Giocatori per canale | fatto e misurato il 24/12 (docs/21.16): nessun limite nel server, 1.000 è il numero consigliato | obiettivo **1.000**, alzando il numero solo dopo ogni misura | lo ha chiesto lui | B |
 | 13 | Raduno dei branchi | al massimo 3 mostri attaccano insieme, tornano indietro oltre 40 m | 8 insieme fuori dai primi 5 livelli; Corno del Branco: 15 m, ogni 60 secondi | radunare e colpire tutti è il cuore del genere | B |
 | 14 | Prima cavalcatura al 25 | i dati chiedono 100.000 Aurei e 20 Arcieri Disertori, che stanno nella seconda mappa; la storia la regala | premio della storia, con una prova nella Gola | si contraddicono | B |
 | 15 | I primi 5 minuti | una volpe può battere un principiante | al livello 1 e 2 i mostri non ti portano sotto il 20% della vita | nessuno deve smettere dopo un minuto | B |

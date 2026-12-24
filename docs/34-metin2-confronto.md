@@ -226,7 +226,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Pergamene d'aiuto al fabbro** | - | 06.4 | **sì** | B | sì |
 | **Bonus casuali aggiunti e rifatti** | - | 06.5 | **sì**: le Incisioni | B | sì |
 | **Pietre nelle caselle degli oggetti** | - | 06.6 | no: i Frammenti d'Eco cadono, ma non si possono inserire | B | sì |
-| **Magazzino** | - | 06.3, 01.1 | in parte: c'è, ma è del personaggio e non del conto | B | sì |
+| **Magazzino** | - | 06.3, 01.1 | sì, comune a tutti i personaggi del conto; mancano le 3 pagine a pagamento | B | sì |
 | **Codice del magazzino** | una parola segreta per aprirlo | OMESSA, ora 06.3 | no | B | no |
 | **Bonus d'insieme** | più pezzi della stessa serie | 06.2 | **sì** | B | sì |
 | **Pozioni a scatto automatico** | sotto una soglia | 04.8 | no | B | sì |
@@ -255,7 +255,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Mostrare un oggetto in chat** | - | 16.1 | no | B | sì |
 | **Amici** | lista, chi è collegato | 16.2 | no | B | sì |
 | **Punti di affinità della coppia** | crescono giocando insieme | OMESSA, ora 16.2 | no | B | no |
-| **Bloccare e segnalare** | - | 16.4 | no | B | sì |
+| **Bloccare e segnalare** | - | 16.4 | sì, dalla chat | B | sì |
 | **Rifiutare scambi, inviti, sfide, sussurri** | una casella per ognuno | OMESSA, ora 17.8 | no | B | sì |
 | **Stato assente** | si vede che non risponde | OMESSA, ora 16.2 | no | B | sì |
 | **Gesti ed emozioni** | saluto, ballo, bacio | 16.1 | no | A e B | sì |
@@ -292,7 +292,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Minimappa e mappa grande** | - | 07.7, 17 | **sì** | A e B | sì |
 | **Muoversi con il clic sul terreno** | - | 17.3 | no: solo toccando la mappa grande | A | sì |
 | **Camminare piano** | tasto per passo o corsa | OMESSA, ora 17.8 | no | A e B | sì |
-| **Cambio di canale** | - | 01.2 | in parte: il server lo fa, manca il pulsante | B | sì |
+| **Cambio di canale** | - | 01.2 | sì, toccando il canale sotto la mappa | B | sì |
 | **Pergamena del ritorno** | - | 07.7 | **sì** | B | sì |
 | **Anello che ricorda un luogo** | si torna dove si vuole | 07.7 (segnalibri) | no | B | sì |
 | **Persona che teletrasporta tra le mappe** | - | 07.4, 07.7 | no: c'è una sola mappa | A e B | sì |

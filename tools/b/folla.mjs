@@ -3,6 +3,8 @@
 // I numeri sono per passo da 50 ms. Il server fa due passi e un invio ogni 100 ms.
 import { creaFolla, riassumi } from '../../packages/sim/src/prove/folla.ts';
 const opz = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d).split(','), secondi = +(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 20);
+// --processore: conta il tempo di calcolo e non quello dell'orologio. Serve quando la macchina è divisa con altri programmi, che altrimenti finiscono nella misura.
+if (process.argv.includes('--processore')) performance.now = () => { const c = (process.threadCpuUsage ?? process.cpuUsage)(); return (c.user + c.system) / 1000; };
 const f = (x, n = 2) => +x.toFixed(n), righe = [], memoria = () => { globalThis.gc?.(); const m = process.memoryUsage(); return (m.heapUsed + m.external + m.arrayBuffers) / 1048576; };
 for (const scena of opz('scene', 'sparsi,caccia,mischia')) for (const q of opz('quanti', '100,300,1000')) {
   const quanti = +q, prima = memoria(), folla = creaFolla({ quanti, scena, cerchio: +opz('cerchio', '12')[0] }), mis = folla.misura(secondi), r = riassumi(mis);
