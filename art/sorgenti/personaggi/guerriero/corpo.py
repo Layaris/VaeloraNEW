@@ -39,7 +39,7 @@ def alza_spalle(P):
 def spiana(P, F):
     """Toglie le pieghe secche della rete ai lati del mento e sulle guance; labbra, naso e occhi restano come sono."""
     from geo import liscia
-    l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.0235, .031, x) * l(.060, .048, x) * l(1.690, 1.672, z) * l(1.612, 1.624, z) * l(-.03, -.06, P[:, 1]); return P + (liscia(P, F, 9, .5) - P) * m[:, None]
+    l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.0235, .031, x) * l(.078, .062, x) * l(1.690, 1.672, z) * l(1.612, 1.624, z) * l(-.03, -.06, P[:, 1]); return P + (liscia(P, F, 9, .5) - P) * m[:, None]
 def crea_corpo(dati, scala_testa=1.0):
     ob, co, mappa, centro, (verts, faces, groups) = bu.crea(dati, 'm', 1.0, .45, .6, 1.0, extra=FORME, nome='corpo')
     ao = bu.scheletro(dati, co, mappa, centro, ob)
