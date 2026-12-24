@@ -14,6 +14,7 @@ import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
 import { fabbro } from './finestre/fabbro.ts';
 import { mappa } from './finestre/mappa.ts';
+import { creaMani, mestieri } from './finestre/mestieri.ts';
 import { missioni } from './finestre/missioni.ts';
 import { saggio } from './finestre/saggio.ts';
 import { creaDuelli } from './finestre/duello.ts';
@@ -60,7 +61,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio, mestieri, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx);
   const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -79,7 +80,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   return {
     evento(e: Evento) {
       if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
-      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e);
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); mani.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
@@ -92,7 +93,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
-      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); finestre.ogni();
+      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); mani.ogni(); finestre.ogni();
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
       scritte.disegna(dt, vista, finestre.aperta());
     },

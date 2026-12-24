@@ -2,13 +2,14 @@
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
+import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
 import type { Tela } from './pennello.ts';
 
 const DIRETTE = new Set(['spada', 'spadone', 'lama_oscura', 'pugnali', 'arco', 'bastone', 'bacchetta', 'corazza', 'tenuta', 'veste', 'scudo', 'faretra', 'catalizzatore', 'elmo', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'pozione_vita', 'pozione_mana', 'libro']);
 /** Gli altri si riconoscono dalla prima parola del nome (corno_intagliato = corno), la stessa delle immagini in indice.json: un'immagine nuova si aggancia da sola. Le tre pergamene e gli Echi hanno ciascuno il suo aspetto: lì conta il nome intero (gli Echi senza il grado). */
 const ALTRE: Record<string, string> = { piatti: 'infuso' };
-export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
+export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
 export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
@@ -18,7 +19,7 @@ export const nomeIncisione = (tipo: string, valore?: number) => { const nome = t
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {
-  for (const k of ['cosa.' + v.id, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
+  for (const k of ['cosa.' + v.id, 'cosa.' + v.tipo, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
   const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${decimali(m[4])}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : tr(m[1])}`;
   const s = tr(v.effetto); return s[0].toUpperCase() + s.slice(1);
 }

@@ -144,12 +144,13 @@ export function creaHud(cx: Contesto) {
       { const M = arch.mappa ? carta(arch.mappa).mappa : null; if (M) { const q = dentro ? 1.5 : 0, ora1 = M.sicure.some((z) => Math.hypot(v.io.x - z.x, v.io.z - z.z) <= z.raggio + q); if (ora1 !== dentro) { if (dentro !== null && dentroMappa === arch.mappa) avviso(t(ora1 ? 'zona.entri' : 'zona.esci'), ora1 ? 'buono' : 'cattivo'); dentro = ora1; dentroMappa = arch.mappa; classe(mini, 'al-sicuro', ora1); } } }
       if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); effettiSu(bEff, b.effetti); } else bId = null;
       vicino = null; let d0 = PORTATA_MANO; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
-      classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.parla' : 'azione.raccogli', { nome: n.e.nome })); }
+      classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.' + (LUOGHI[vicino.modello.split('_')[0]!] ?? 'parla') : 'azione.raccogli', { nome: n.e.nome })); }
       disegnaMini(v);
     },
   };
 }
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
+/** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina' };
 /** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', capitano: 'missioni' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si parla con una persona o le si dà un oggetto */ export const PORTATA_MANO = 4.2;

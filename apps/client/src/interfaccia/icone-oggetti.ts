@@ -2,6 +2,7 @@
 import { accendi, regnoMio } from './aura.ts';
 import { consuma } from './consumo.ts';
 import { freccia, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
+import { formaMestiere } from './icone-mestieri.ts';
 import { arrivata, figuraDi, inAttesa } from './immagini.ts';
 import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
@@ -151,7 +152,7 @@ const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
 /** sugli schermi fitti si dipinge più grande, così le icone restano nitide */ const FITTO = (globalThis.devicePixelRatio ?? 1) > 1.4 ? 1.5 : 1;
 export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): Tela {
-  const casella = Math.round(misura * FITTO), f = FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
+  const casella = Math.round(misura * FITTO), f = formaMestiere(forma) ?? FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100, regno = regnoMio(); fatte.set(chiave, q); inAttesa(q);
   // prima si cerca l'immagine fatta in Blender; se manca, il disegno

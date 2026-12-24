@@ -55,7 +55,7 @@ describe('con i numeri proposti', () => {
   it('tirare prima che abbocchi, muoversi o essere colpiti fa perdere il pesce; l\'esca si consuma', () => {
     const b = banco(LUOGHI), e = vuoto(b.giocatore(2, 0, 20)); e.g!.stato.mestieri = { canna: 1, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] }; regala(b, e, 'verme_di_terra', 3);
     expect(fai(b, e, { fai: 'lancia', cosa: 'grillo_verde' })!.fine!.motivo).toBe('mestiere.senza_esca'); fai(b, e, { fai: 'lancia', cosa: 'verme_di_terra' }); expect(quanti(e, 'verme_di_terra')).toBe(2); expect(fai(b, e, { fai: 'tira', verso: 1 })!.fine!.motivo).toBe('mestiere.troppo_presto');
-    fai(b, e, { fai: 'lancia' }); e.x += 1; b.avanza(0.1); expect(miei(b, e).at(-1)!.fine!.motivo).toBe('interrotto'); expect(fai(b, e, { fai: 'lancia' })!.fa).toBe('pesca'); expect(fai(b, e, { fai: 'smetti' })!.fa).toBe(null); vai(e, 30, 0); expect(fai(b, e, { fai: 'lancia' })!.fine!.motivo).toBe('lontano');
+    fai(b, e, { fai: 'lancia' }); e.x += 1; b.avanza(0.1); expect(miei(b, e).at(-1)!.fine!.motivo).toBe('mestiere.interrotto'); expect(fai(b, e, { fai: 'lancia' })!.fa).toBe('pesca'); expect(fai(b, e, { fai: 'smetti' })!.fa).toBe(null); vai(e, 30, 0); expect(fai(b, e, { fai: 'lancia' })!.fine!.motivo).toBe('lontano');
   });
   it('il pesce va in borsa con la sua misura, il record resta', () => {
     const b = banco(LUOGHI, 5), e = vuoto(b.giocatore(2, 0, 20)); e.g!.stato.mestieri = { canna: 1, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] }; const massimi: Record<string, number> = {}; let n = 0;

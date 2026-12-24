@@ -127,14 +127,16 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
   const PERSONE: Record<string, unknown> = { pescatore: P, minatore: V, gioielliere: V };
   function interagisci(e: Entita, id: IdEntita): boolean {
     const x = m.entita.get(id); if (x?.tipo !== 'png') return false; const r = diCosa.get(id); if (r) { comincia(e, r); return true; }
+    // chi sta già pescando e preme il tasto per interagire tira la lenza
+    const f = fanno.get(e.id); if (f) { if (f.fa === 'pesca' && f.fase === 'abbocca') tira(e, 0); return true; }
     const apri = acque.has(id) ? 'pesca' : fuochi.has(id) ? 'cucina' : PERSONE[x.modello] ? x.modello : null; if (!apri) return false;
-    if (vicino(e, x)) solo(e, { fa: fanno.get(e.id)?.fa ?? null, apri }); return true;
+    if (vicino(e, x)) solo(e, { fa: null, apri }); return true;
   }
   m.quando('esce', ({ chi }) => { if (fanno.delete(chi.id)) attorno(chi, null); });
 
   return {
     mangia,
-    /** la prova di mano non si riprende a metà: si ricomincia */ rientra(e) { if (fanno.has(e.id)) smette(e, { motivo: 'interrotto' }); },
+    /** la prova di mano non si riprende a metà: si ricomincia */ rientra(e) { if (fanno.has(e.id)) smette(e, { motivo: 'mestiere.interrotto' }); },
     comando(e, c) {
       if (c.t === 'interagisci') return interagisci(e, c.id);
       if (c.t === 'lavoro') { unaVolta(m, e, c.op, () => (c.fai === 'attrezzo' ? attrezzo(e, c.cosa) : c.fai === 'raffina' ? raffina(e, c.cosa, c.n) : c.fai === 'cucina' ? cucina(e, c.lista) : no('non_valida'))); return true; }
@@ -145,7 +147,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
     passo(dt) {
       for (const [id, f] of fanno) {
         const e = m.giocatori.get(id); if (!e) { fanno.delete(id); continue; }
-        if (e.morto || Math.hypot(e.x - f.x, e.z - f.z) > FERMO || m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e)) { smette(e, { motivo: 'interrotto' }); continue; }
+        if (e.morto || Math.hypot(e.x - f.x, e.z - f.z) > FERMO || m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e)) { smette(e, { motivo: 'mestiere.interrotto' }); continue; }
         if (f.fa === 'coglie') { if (m.ora >= f.a) { da(e, f.r.zona.cosa, H!.quante); m.s.missioni?.fatto(e, 'coglie', f.r.zona.cosa, H!.quante); smette(e, { preso: { cosa: f.r.zona.cosa, quanti: H!.quante } }); } }
         else if (f.fa === 'scava') { if (m.ora > f.a + RETE) bagliore(e, f); }
         else if (f.fase === 'attesa') { if (m.ora >= f.a) { f.fase = 'abbocca'; f.da = m.ora; f.a = m.ora + P!.prontezza; solo(e, { fa: 'pesca', dove: f.dove, pesca: { fase: 'abbocca', da: f.da, a: f.a } }); } }
