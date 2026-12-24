@@ -414,6 +414,7 @@ def lamine(M, g, liv, f, centro, W, nr, nc, w, h, salta=(), cuoio=True, buchi=()
             if sc < .06: z += (.42 if u[0] < .5 else -.36); p = p + S * .008
             T, S = T * np.cos(z) + S * np.sin(z), S * np.cos(z) - T * np.sin(z); piastra(M, g, p + N * (.0052 + .0011 * (j % 2) + (.003 if sc < .06 else 0)), T, S, N, w * fu, h * (.96 + .08 * u[1]), pesi_(W, s, t), liv, retro=not cuoio or i == nr - 1 or sc < .06 or (i, j) in buchi or (i + 1, j) in salta)   # dove dietro c'e' il cuoio continuo il retro sarebbe nascosto
 def _riga(W):
+    if isinstance(W, np.ndarray): return W.reshape(1, -1)
     w = np.zeros((1, len(OSSA)))
     for o, v in ({W: 1.} if isinstance(W, str) else W).items(): w[0, IX[o]] = v
     return w
@@ -559,11 +560,17 @@ def teli_cintura(liv):
     def fp(s, t): x = 1 - s * 2; L = .060 + .062 * t ** .7; pi = .5 * np.sin(x * 6.1 + 2.) + .4 * np.sin(x * 11.5 + .5 - t); return V(x * L - .010 * t, 1.030 - .620 * t, -.146 - .010 * t + 4.4 * (x * L) ** 2 * (1 - .30 * t) - .011 * t * np.sin(t * 6.0 + 1 - x * 1.4) + (.006 + .034 * t) * pi)
     telo(M, fa, nx, ny, UIA, lambda s, t: tre_ossa(('stoffaA1', 'stoffaA2', 'stoffaA3', 'stoffaA4'), fa(s, t)[1]), 1., sp); telo(M, fp, nx, ny, UIP, lambda s, t: tre_ossa(('stoffaP1', 'stoffaP2', 'stoffaP3', 'stoffaP4'), fp(s, t)[1]), 1., sp); return M.fine()
 MANTO = np.array([(0, -.116, 1.262, .108, .047), (.10, -.113, 1.372, .102, .046), (.19, -.108, 1.452, .080, .044), (.27, -.107, 1.4900, .022, .048), (.35, -.108, 1.4900, -.064, .064), (.45, -.096, 1.432, -.134, .090), (.58, -.068, 1.300, -.150, .118), (.72, -.040, 1.160, -.143, .142), (.86, -.022, 1.010, -.150, .158), (1., -.012, .860, -.160, .166)])
-def sul_petto(p, stacco):
-    """Il punto davanti alle costole alla stessa quota e alla stessa distanza dal centro."""
-    T = INV['torace']; q = V(p[0], p[1], .10) - T.A; u = q @ T.w; a = np.arctan2(q @ T.Y, q @ T.X)
-    for _ in range(8): e = p[0] - T.punto(a, u, stacco)[0]; a = a + np.clip(e * T.Y[0] / .13, -.2, .2)
-    p = T.punto(a, u, stacco); p[2] = max(p[2], np.interp(p[1], (1.30, 1.372, 1.452), (0, .102, .080)) + stacco - .012); return p   # vicino alla clavicola il telo sta gia' piu' avanti
+def sezione_telo(G, y):
+    """Contorno (x, z) del telo raccolto sulla clavicola, tagliato alla quota y."""
+    A = G['P'][G['F']]; A = A[(A[:, :, 2] > .035).all(1)]; R = []
+    for i, j in ((0, 1), (1, 2), (2, 0)): a, b = A[:, i], A[:, j]; k = (a[:, 1] - y) * (b[:, 1] - y) < 0; t = ((y - a[k, 1]) / (b[k, 1] - a[k, 1]))[:, None]; R.append((a[k] + (b[k] - a[k]) * t)[:, [0, 2]])
+    return np.concatenate(R)
+def sul_telo(G, x, y, r):
+    """Il punto appoggiato davanti al telo vero, a x e y dati, e i pesi della stoffa in quel punto."""
+    A = G['P'][G['F']]; a, b, c = A[:, 0], A[:, 1], A[:, 2]; z = []
+    for dx, dy in ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r)):   # il tubetto intero, non solo il suo asse
+        q = np.array([x + dx, y + dy]); d = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); d = np.where(np.abs(d) < 1e-12, 1e-12, d); u = ((q[0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (q[1] - a[:, 1])) / d; v = ((b[:, 0] - a[:, 0]) * (q[1] - a[:, 1]) - (q[0] - a[:, 0]) * (b[:, 1] - a[:, 1])) / d; k = (u >= 0) & (v >= 0) & (u + v <= 1); z += [(a[k, 2] + u[k] * (b[k, 2] - a[k, 2]) + v[k] * (c[k, 2] - a[k, 2])).max()] if k.any() else []
+    p = V(x, y, max(z) + r * .85); return p, G['W'][np.argmin(((G['P'] - p) ** 2).sum(1))]
 def mantello(liv):
     """Mezzo mantello gettato sulla spalla destra: raccolto sulla clavicola, si apre a pieghe sulla schiena."""
     M = Maglia(); nx, ny = ((14, 17), (7, 9), (4, 6))[liv]; I = lambda t, k: np.interp(t, MANTO[:, 0], MANTO[:, k])
@@ -580,10 +587,17 @@ def mantello(liv):
         return tre_ossa(('mantello1', 'mantello2', 'mantello3', 'mantello4'), f(s, t)[1])
     telo(M, f, nx, ny, UIM, W, 1., (.0042, 0, 0)[liv]); return M.fine()
 def fermaglio(liv):
-    """Laccio stretto attorno al mantello raccolto, sopra la clavicola, con i capi che pendono."""
-    M = Maglia(); W = {'mantello0': 1.}; A = np.linspace(0, 2 * np.pi, (10, 7, 6)[liv])
-    for k, y in enumerate((0, .011)): cordino(M, [V(-.1085 + .049 * np.cos(a), 1.440 + y + .004 * np.sin(a * 2), .0885 - y * 1.0 + .019 * np.sin(a)) for a in A], .0046, W, CEL['laccio'], (4, 4, 3)[liv])
-    if not liv: [cordino(M, liscia([V(-.112, 1.442, .108), sul_petto(V(-.114 + d, 1.420, 0), .0310), sul_petto(V(-.112 + 2 * d, 1.385, 0), .0315), sul_petto(V(-.115 + 2.6 * d, 1.350, 0), .0310)], 6), [.0055, .0042, .0036, .0034, .0034, .0044, .0050], lambda u, v: {'mantello0': 1 - gradino(.05, .9, v), 'lembo': gradino(.05, .9, v)}, CEL['laccio'], 4) for d in (-.006, .008)]
+    """Laccio stretto attorno al mantello raccolto, sopra la clavicola: segue la sezione vera della stoffa. I capi pendono appoggiati al telo. Con lui gli orli di lato, arrotolati: di taglio il telo ha un bordo pieno."""
+    M = Maglia(); G = mantello(liv); n = (16, 9, 6)[liv]; r = .0044; A = np.linspace(0, 2 * np.pi, n + 1)[:-1]
+    for k, y in enumerate((1.437, 1.4465)):
+        Z = sezione_telo(G, y); o = (Z.max(0) + Z.min(0)) / 2; D = np.stack([np.cos(A), np.sin(A)], 1); h = ((Z - o) @ D.T).max(0) + r * .8; D2 = np.roll(D, -1, 0); h2 = np.roll(h, -1); de = D[:, 0] * D2[:, 1] - D[:, 1] * D2[:, 0]   # involucro convesso: incrocio delle tangenti vicine
+        X = o + np.stack([(h * D2[:, 1] - h2 * D[:, 1]) / de, (h2 * D[:, 0] - h * D2[:, 0]) / de], 1); X = np.concatenate([X, X[:1]]); P = np.stack([X[:, 0], np.full(n + 1, y) + .003 * np.sin(np.arctan2(X[:, 1] - o[1], X[:, 0] - o[0]) * 2 + k), X[:, 1]], 1); w = [G['W'][np.argmin(((G['P'] - p) ** 2).sum(1))] for p in P]; L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); cordino(M, P, r, lambda _, v: w[int(np.argmin(np.abs(L / L[-1] - v)))], CEL['laccio'], (4, 4, 3)[liv])
+    if not liv:
+        for d in (-.006, .008):
+            yy = np.linspace(1.444, 1.352, 9); u = np.linspace(0, 1, 9); rr = np.interp(u, [0, .15, .4, .8, .9, 1], [.0052, .0040, .0034, .0034, .0044, .0050]); R = [sul_telo(G, -.112 + d * (1 + 2.2 * a) + .002 * np.sin(a * 5), y, q) for a, y, q in zip(u, yy, rr)]; P = np.array([p for p, _ in R]); P[:2, 2] += (.0075, .003); P[1:-1, 2] = np.maximum(P[1:-1, 2], (P[:-2, 2] + P[2:, 2]) / 2); cordino(M, P, rr, lambda _, v: R[int(round(v * 8))][1], CEL['laccio'], 4)
+    if liv < 2:
+        nx, ny = ((14, 17), (7, 9))[liv]; g = G['P'][:nx * ny].reshape(ny, nx, 3); w = G['W'][:nx * ny].reshape(ny, nx, -1); a = 1
+        for c, b in ((0, ny - 1), (nx - 1, ny - 2 + liv)): cordino(M, g[a:b + 1, c], np.interp(np.arange(b + 1 - a), [0, 1, b - a - 2, b - a], [.0024, .0036, .0034, .0020]), (lambda W: lambda _, v: W[int(round(v * (len(W) - 1)))])(w[a:b + 1, c]), CEL['lino'], (4, 3)[liv], V(.62, .47, .34))
     return M.fine()
 CAPPA = np.array([(0, .103, .004, .005, -.012), (.12, .098, .044, .055, -.014), (.26, .062, .086, .108, -.012), (.40, .004, .098, .122, -.014), (.54, -.060, .096, .112, -.026), (.66, -.118, .092, .092, -.036), (.78, -.162, .122, .108, -.036), (.89, -.190, .176, .138, -.030), (1., -.262, .214, .160, -.026)])
 def cappuccio(liv):
@@ -677,10 +691,12 @@ def dipingi_stoffe(L):
         a, b, x0, x1 = max(int(v0 * L) - 1, 0), int(v1 * L) + 1, int(u0 * L) - 1, int(u1 * L) + 1; X, Y = np.meshgrid(np.linspace(0, 1, x1 - x0), np.linspace(0, 1, b - a)); k_ = (u1 - u0) / (v1 - v0); p = np.stack([X * k_ * 2.4, Y * 2.4, 0 * X + i * 5.1], -1).reshape(-1, 3); r = lambda f, o=3, R=RUM: R.nuvole(p * np.asarray(f), o).reshape(X.shape); N1, N2 = r(3.), r(30., 3, RUM2); tr = r((70, 7, 1), 2) * .5 + r((7, 70, 1), 2) * .5; m = lambda a_, b_, t: a_ + (np.asarray(b_) - a_) * t[..., None]
         pa = 4. if L > 600 else 3.; xp, yp = np.meshgrid(np.arange(x1 - x0), np.arange(b - a)); xp = (xp - xp.mean()) * np.maximum(np.interp(Y * .955, MANTO[:, 0], MANTO[:, 4]) / .17, .42) if i == 2 else xp; xp = xp + 1.3 * (r(6., 2) - .5); yp = yp + 1.3 * (r(6., 2, RUM2) - .5); sx, sy = np.abs(np.sin(np.pi * xp / pa)), np.abs(np.sin(np.pi * yp / pa)); sopra = (np.floor(xp / pa) + np.floor(yp / pa)) % 2 < 1; tela = np.where(sopra, sx * (.70 + .30 * sy), .82 * sy * (.70 + .30 * sx)); tr = (.60 * tela + .40 * tr) if L > 300 else tr   # tela a filo grosso: un filo sopra e uno sotto
         q = np.ones(X.shape + (3,)) * base * (.55 + .85 * N1[..., None]) * (.55 + .9 * tr[..., None]); q = m(q, V(.390, .330, .240), gradino(.52, .76, r(5., 4, RUM2)) * .40); q = m(q, V(.190, .140, .098), gradino(.58, .80, r(4.2, 3) + .12 * Y) * .60); bd = np.minimum(X, 1 - X); q = m(q, orlo_c * (.7 + .6 * N2[..., None]), gradino(.150, .135, bd + .015 * (N1 - .5)) * gradino(.70, .45, N2 * .6 + N1 * .4)); q = m(q, V(.36, .275, .155), gradino(.012, .005, np.abs(bd - .165)) * gradino(.55, .42, N2) * .8); q = m(q, V(.215, .158, .105), gradino(.50, 1.05, Y + (N1 - .5) * .5) * .70)
-        u = lambda f, z, R=RUM: R(np.stack([X.ravel() * f * k_ + .35 * np.sin(Y.ravel() * 9 + X.ravel() * 5), Y.ravel() * 2.5, 0 * X.ravel() + i + z], 1)).reshape(X.shape); lar = RUM.nuvole(np.stack([X.ravel() * 9 * k_, 0 * X.ravel(), 0 * X.ravel() + i], 1), 3).reshape(X.shape); fili = u(30, 3) * .5 + u(17, 7) * .5; fondo = .955 - .27 * lar - .15 * gradino(.25, .75, fili); lato = .035 * u(6, 9, RUM2) * np.clip(Y * 2, .3, 1); A = (Y < fondo) & (bd > lato * (.4 + fili)); A &= (Y > .010 + .055 * lar + .03 * fili) if i == 2 else True; A &= ~((RUM2.nuvole(p * 5.0 + 2, 3).reshape(X.shape) + .06 * (fili - .5) > .735 - .08 * Y) & (Y > .40))
-        k1 = max(1, round(L / 512)); magro = A.copy()
+        u = lambda f, z, R=RUM: R(np.stack([X.ravel() * f * k_ + .35 * np.sin(Y.ravel() * 9 + X.ravel() * 5), Y.ravel() * 2.5, 0 * X.ravel() + i + z], 1)).reshape(X.shape); lar = RUM.nuvole(np.stack([X.ravel() * 9 * k_, 0 * X.ravel(), 0 * X.ravel() + i], 1), 3).reshape(X.shape); fili = u(30, 3) * .5 + u(17, 7) * .5; fondo = (.955 - .27 * lar - .15 * gradino(.25, .75, fili)) if i < 2 else (.985 - .15 * lar - .09 * gradino(.25, .75, fili)); lato = .035 * u(6, 9, RUM2) * np.clip(Y * 2, .3, 1); A = (Y < fondo) & (bd > lato * (.4 + fili)); A &= (Y > .010 + .055 * lar + .03 * fili) if i == 2 else True
+        if i == 2: orlo = bd < .110 + .05 * (N1 - .5); A = np.where(orlo, (Y > .055) & (Y < np.where(X < .5, .985, .940)), A & (Y < .925))   # ai lati l'orlo cucito resiste piu' di tutto: di taglio non resta un filo di briciole
+        A &= ~((RUM2.nuvole(p * 5.0 + 2, 3).reshape(X.shape) + .06 * (fili - .5) > (.735 if i < 2 else .775) - .08 * Y) & (Y > .40))
+        k1 = max(1, round(L / 512)) * (2 if i == 2 else 1); magro = A.copy()
         for _ in range(k1): magro = magro & np.roll(magro, 1, 0) & np.roll(magro, -1, 0) & np.roll(magro, 1, 1) & np.roll(magro, -1, 1)
-        pieno = A; A = magro; tieni = A & (Y < .16)
+        pieno = A; A = magro; tieni = A & (Y < .16) & (Y > .06)
         for _ in range(1200):
             z = tieni.copy(); z[1:] |= tieni[:-1]; z[:-1] |= tieni[1:]; z[:, 1:] |= tieni[:, :-1]; z[:, :-1] |= tieni[:, 1:]; z &= A
             if (z == tieni).all(): break
@@ -818,20 +834,19 @@ def geometria(z, uv, specchio=False):
 def unisci_geo(L):
     o = np.cumsum([0] + [len(g['P']) for g in L]); return {**{k: np.concatenate([g[k] for g in L]) for k in ('P', 'N', 'uv', 'W', 'C')}, 'F': np.concatenate([g['F'] + a for g, a in zip(L, o)])}
 
-def bagliore(liv):
-    """Fuoco fatuo in fondo alle orbite: nucleo piccolo e vivo, una lingua verso l'alto e un alone che svanisce (trasparenza nei vertici)."""
-    R = []; n = (14, 10, 6)[liv]; g_r, avanti = ((1.30, .002), (2.0, .010), (3.0, .022))[liv]
+def bagliore(liv, osso):
+    """Fuoco fatuo in fondo alle orbite: un nucleo piccolo e la sua luce sull'osso. La luce usa i triangoli stessi del cranio, quindi da nessun lato esce dall'orbita; e' piu' forte sul fondo rivolto in su, che si vede dall'alto sotto la visiera."""
+    R = []; n = (14, 10, 6)[liv]; g_r, forza, lar = ((1.0, 1.0, .0170), (1.25, 1.25, .0190), (1.6, 1.6, .0210))[liv]
     for s in (1, -1):
-        d = unita(V(s * .14, -.02, 1)); u = unita(np.cross([0, 1, 0], d)); v = np.cross(d, u); c = TE + V(s * .0295, -.0085, .0475 + avanti); P, C, F = [c + d * .0030], [1.], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-        for k, (r, z, al) in enumerate(((.0034, .0020, 1.), (.0060, .0014, .50), (.0118, .0030, 0.))):
-            for i in range(n): a = 2 * np.pi * i / n; su = max(np.sin(a), 0) ** 3; P.append(c + (u * np.cos(a) * (1 - .40 * su) + v * np.sin(a) * (1 + 1.5 * su)) * r * g_r + d * z); C.append(al)
+        d = unita(V(s * .14, -.02, 1)); u = unita(np.cross([0, 1, 0], d)); v = np.cross(d, u); c = TE + V(s * .0300, -.0090, .0500); P, N, C, F = [c + d * .0045], [d], [1.], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+        for k, (r, z, al) in enumerate(((.0036, .0034, 1.), (.0066, .0004, .55), (.0125, -.0050, 0.))):   # calotta: il bordo si perde all'indietro
+            for i in range(n): a = 2 * np.pi * i / n; P.append(c + (u * np.cos(a) + v * np.sin(a)) * r * g_r + d * z); N.append(d); C.append(al)
             if k: o = 1 + (k - 1) * n; F += [(o + i, o + n + i, o + n + (i + 1) % n) for i in range(n)] + [(o + i, o + n + (i + 1) % n, o + (i + 1) % n) for i in range(n)]
-        # lingua di luce che esce da sotto la visiera: quasi di piatto, da davanti e' un filo, dalla vista di gioco (dall'alto) si vede tutta
-        c2 = TE + V(s * .0315, -.0140, .0840); av = unita(V(s * .16, -.16, 1)); la = unita(np.cross([0, 1, 0], av)); gr = (1.0, 1.35, 1.8)[liv]; o = len(P); P.append(c2); C.append(.85); F += [(o, o + 1 + i, o + 1 + (i + 1) % n) for i in range(n)]
-        for k, (rx, rz, al) in enumerate(((.0092, .0155, .62), (.0150, .0225, 0.))):
-            for i in range(n): a = 2 * np.pi * i / n; P.append(c2 + la * np.cos(a) * rx * gr + av * np.sin(a) * rz * (gr if np.sin(a) > 0 else .75)); C.append(al)
-        F += [(o + 1 + i, o + 1 + n + i, o + 1 + n + (i + 1) % n) for i in range(n)] + [(o + 1 + i, o + 1 + n + (i + 1) % n, o + 1 + (i + 1) % n) for i in range(n)]
-        P = np.array(P); W = np.zeros((len(P), len(OSSA))); W[:, IX['testa']] = 1; R.append(dict(P=P, N=np.tile(d, (len(P), 1)), uv=np.zeros((len(P), 2)), W=W, F=np.array(F), A=np.array(C), C=np.ones((len(P), 3))))
+        A = osso['P'][osso['F']]; B = osso['N'][osso['F']]; ce = A.mean(1); k = (np.linalg.norm(A - c, axis=2).min(1) < lar * 2.1) & ((unita(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])) * unita(c - ce)).sum(1) > -.75) & (ce[:, 2] > c[2] - .020) & (osso['W'][osso['F'][:, 0], IX['testa']] > .5); A, B = A[k], B[k]
+        if liv < 2: m, q = [(X[:, [0, 1, 2]] + X[:, [1, 2, 0]]) / 2 for X in (A, B)]; A, B = [np.concatenate([np.stack([X[:, 0], Y[:, 0], Y[:, 2]], 1), np.stack([X[:, 1], Y[:, 1], Y[:, 0]], 1), np.stack([X[:, 2], Y[:, 2], Y[:, 1]], 1), Y]) for X, Y in ((A, m), (B, q))]
+        A, B = A.reshape(-1, 3), unita(B.reshape(-1, 3)); e = c - A; l = np.linalg.norm(e, axis=1); su = gradino(-.25, .50, B[:, 1]); al = forza * np.exp(-(l / (lar * (1 + .40 * su))) ** 2) * gradino(lar * 2.1, lar * 1.4, l) * (.26 + .74 * su) * gradino(-.95, .10, (B * e).sum(1) / l)
+        o = len(P); P = np.concatenate([np.array(P), A + B * .0005]); N = np.concatenate([np.array(N), B]); C = np.concatenate([np.array(C), np.clip(al, 0, (.52, .70, .9)[liv])]); F = np.array(F); vivi = C[o:].reshape(-1, 3).max(1) > .02; F = np.concatenate([F, (o + np.arange(len(A)).reshape(-1, 3))[vivi]])
+        usati, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); P, N, C = P[usati], N[usati], C[usati]; W = np.zeros((len(P), len(OSSA))); W[:, IX['testa']] = 1; R.append(dict(P=P, N=N, uv=np.zeros((len(P), 2)), W=W, F=F, A=C, C=np.ones((len(P), 3))))
     g = unisci_geo(R); del g['C']; return {**g, 'A': np.concatenate([x['A'] for x in R])}
 
 # ---------------------------------------------------------------- posa: braccia e gambe con cinematica inversa
@@ -1050,6 +1065,7 @@ CATENE = dict(  # stoffe che pendono: ossa, punta, lato bello, che cosa le sping
     stoffaP=(('stoffaP1', 'stoffaP2', 'stoffaP3', 'stoffaP4'), (0, .420, -.155), -1, [(o + l, RIP[o + l], RIP[f + l], r_, .17) for l in ('_s', '_d') for o, f, r_ in (('femore', 'tibia', .070), ('tibia', 'piede', .060))]),
     mantello=(('mantello1', 'mantello2', 'mantello3', 'mantello4'), (-.010, .850, -.162), -1, [('torace', V(-.04, 1.17, -.035), V(-.04, 1.44, -.035), .108, .16), ('bacino', V(0, .88, -.02), V(0, 1.06, -.02), .134, .18)]),
     lembo=(('lembo',), (-.114, 1.245, .118), 1, [('torace', V(-.08, 1.10, -.035), V(-.08, 1.46, -.035), .1335, .25)]))
+MAX_MANTO = 34.; PIEGA_MANTO = np.radians(32)
 def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=lambda t: True):
     """Le stoffe cadono davvero: ogni telo e' una catena con peso, aria, gambe e terreno che la spingono. pose = [(P, W)] a 30 al secondo; scrive le ossa dei teli e restituisce lo stato finale."""
     dt = 1 / 30 / passi; stato = {}
@@ -1064,7 +1080,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                 for k in range(passi):
                     h = (k + 1) / passi; an = a0 + (a1 - a0) * h; Wn = W0 + (W1 - W0) * h; tt = (f - 1 + h) / 30 + giro * d; v = (x - xp) / dt; va = (a1 - a0) * 30
                     vento = V(.25 * np.sin(tt * 2 * np.pi / d * (2 if ciclo else 1)) + aria[1], 0, -aria[0] - (.15 * np.sin(tt * 2 * np.pi / d * (3 if ciclo else 2) + 1)))
-                    acc = V(0, -9.8, 0) - 1.15 * (v - vento) - 4.2 * (v - va); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome == 'mantello' else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, 5 / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
+                    acc = V(0, -9.8 if nome != 'mantello' else -14., 0) - 1.15 * (v - vento) - 4.2 * (v - va); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome == 'mantello' else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, (5 if nome != 'mantello' else 3.2) / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
                     dr = unita(Wn @ (R0[1] - R0[0])); x[1] += (an + dr * L[0] - x[1]) * (.018 if nome != 'mantello' else .003)   # la cintura lo tiene un poco
                     for i in range(2, n + 1): x[i] += (x[i - 1] + unita(x[i - 1] - x[i - 2]) * L[i - 1] - x[i]) * (.045 if nome != 'mantello' else .006)   # stoffa un poco rigida
                     for _ in range(5):
@@ -1081,6 +1097,14 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                                 if -.02 < q < l + .02:
                                     co = w @ S_; lat = np.linalg.norm(w - as_ * q - S_ * co)
                                     if lat < la and co < ra: li = ra * np.sqrt(1 - (max(lat - la * .55, 0) / (la * .45)) ** 2) if ra < .2 else ra; sp = S_ * np.clip(li - co, 0, .010) * (1 if S_[1] > -.45 or x[i][1] > .14 else 0); x[i] = x[i] + sp; xp[i] = xp[i] + sp * .92   # spinge senza lanciare
+                        if nome == 'mantello' and Wn[1, 1] > 0:   # pesa: col busto dritto non si alza mai oltre l'angolo massimo; a terra e' libero
+                            giu = unita(V(0, -1, 0) + .6 * unita(Wn @ (R0[n] - R0[1]))); lim = np.radians(np.interp(gradino(0, .50, Wn[1, 1]), [0, 1], [170, MAX_MANTO]))
+                            for i in range(1, n + 1):
+                                e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; co = e @ giu / l
+                                if co < np.cos(lim): pe = unita(e / l - giu * co); m = (giu * np.cos(lim) + pe * np.sin(lim)) * l - e; x[i:] = x[i:] + m; xp[i:] = xp[i:] + m
+                                if i == 1: continue
+                                e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; su_ = unita(x[i - 1] - x[i - 2]); co = e @ su_ / l
+                                if co < np.cos(PIEGA_MANTO): pe = unita(e / l - su_ * co); m = (su_ * np.cos(PIEGA_MANTO) + pe * np.sin(PIEGA_MANTO)) * l - e; x[i:] = x[i:] + m; xp[i:] = xp[i:] + m
                         for i in range(1, n + 1):
                             if x[i][1] < .024: x[i][1] = .024; xp[i][[0, 2]] += (x[i] - xp[i])[[0, 2]] * .5   # sul terreno striscia
                 reg.append(x.copy())
@@ -1175,7 +1199,7 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
         return dict(attributes=at, indices=A(np.ascontiguousarray(g['F'].ravel(), np.uint32), 'SCALAR', 5125, 34963), material=mat)
     tx = lambda i: dict(index=i); pbr = lambda b, me: dict(baseColorTexture=tx(b), metallicRoughnessTexture=tx(b + 2), metallicFactor=me, roughnessFactor=1)
     mats = [dict(name='corpo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0, 0)), dict(name='stoffa', alphaMode='MASK', alphaCutoff=.45, doubleSided=True, normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 0)),
-            dict(name='bagliore', alphaMode='BLEND', doubleSided=True, emissiveFactor=[.0, .85, .36], extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.8, 3.0, 3.2)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
+            dict(name='bagliore', alphaMode='BLEND', doubleSided=False, emissiveFactor=[.0, .85, .36], extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.8, 3.0, 3.2)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
     no = len(OSSA); nodi = [dict(name=n, translation=(x - (RIP[p] if p else 0)).tolist()) for n, p, x in OSSA]; mesh = [dict(name='scheletro', primitives=[prim(parti[0], 0), prim(parti[1], 2)])]
     for i, (n, p, _) in enumerate(OSSA):
         if p: nodi[IX[p]].setdefault('children', []).append(i)
@@ -1231,7 +1255,7 @@ def crea():
             uv = svolgi_pezzi(ossi, 1., (.0018, .003, .004)[l]); col, nor, orm, m = cuoci_pezzi(ossi, uv, L, ossi, l); col, nor, orm = [Q.allarga(a, m, 8) for a in (col, nor, orm)]
             B = ferri + armi; ub = svolgi_pezzi(B, FASCIA - .004, (.0020, .004, .006)[l]); ca, na, oa, ma = cuoci_pezzi(B, ub, L, [], l); ca, na, oa = [Q.allarga(a, ma, 8) for a in (ca, na, oa)]
             dv, c, al, n = dipingi_stoffe(L); ca[dv], na[dv], oa[dv] = c[dv], n[dv] * .5 + .5, V(1, .94, 0); v0, c, n, o = dipingi_lamelle(L); ca[v0:], na[v0:], oa[v0:] = c, n * .5 + .5, o; al[v0:] = 1; al[~dv] = 1; al[:v0, int(.7035 * L):] = np.where(dv, al, 0)[:v0, int(.7035 * L):]   # attorno ai teli e' vuoto: niente briciole lungo gli orli
-            G_ = [geometria(z, u) for z, u in zip(ossi, uv)] + [geometria(z, u, True) for z, u in zip(ossi, uv) if z.doppio]; fe = {z.nome: geometria(z, u) for z, u in zip(ferri, ub)}; parti = [unisci_geo(G_), bagliore(l)]; gr = gronda(l)
+            G_ = [geometria(z, u) for z, u in zip(ossi, uv)] + [geometria(z, u, True) for z, u in zip(ossi, uv) if z.doppio]; fe = {z.nome: geometria(z, u) for z, u in zip(ferri, ub)}; parti = [unisci_geo(G_)]; parti.append(bagliore(l, parti[0])); gr = gronda(l)
             vestiti = dict(acc_elmo=[(unisci_geo([fe['elmo'], fe['cresta'], gr]), 3)], acc_elmo_alto=[(unisci_geo([fe['elmo_alto'], gr]), 3)], acc_cappuccio=[(cappuccio(l), 1)], acc_corazza=[(corazza(l, 's'), 3)], acc_corazza_d=[(corazza(l, 'd'), 3)], acc_spalla_s=[(spalla(l, 1), 3)], acc_spalla_d=[(spalla(l, -1), 3)], acc_falde=[(falde(l), 3)], acc_cintura=[(cinta(l) if l else unisci_geo([fe['corda'], fe['nodo']]), 3), (teli_cintura(l), 1)], acc_mantello=[(mantello(l), 1), (fermaglio(l), 3)], acc_guardie=[(guardie(l), 3)], acc_radici=[(radici(l), 3)], acc_sudario=[(sudario(l), 3)], acc_faretra=[(faretra(l), 3)])
             acc = []
             for z, u in zip(armi, ub[len(ferri):]): destra = z.osso.endswith('_d'); z2 = z.osso; z.osso = z2[:-2] + '_s'; g = geometria(z, u, destra); z.osso = z2; pa = PALMO * SP; acc.append((z.nome, z2, {**g, 'P': pa + (g['P'] - pa) @ PRESA.T, 'N': g['N'] @ PRESA.T} if destra else g))
