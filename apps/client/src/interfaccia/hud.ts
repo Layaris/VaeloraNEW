@@ -126,7 +126,7 @@ export function creaHud(cx: Contesto) {
       if (annuncioFino && ora > annuncioFino) { annuncioFino = 0; annuncio.className = 'annuncio'; } if (conto) { const r = Math.max(0, Math.ceil(conto.tra - ora)); scrivi(conto.n, conto.testo(r)); }
       if ((lento -= dt) > 0) return; lento = 0.1; // il resto 10 volte al secondo
       if (cambi.size) { cambiati(cambi); cambi.clear(); }
-      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, v.luogo); scrivi(canale, v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12);
+      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, v.luogo); scrivi(canale, v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
       const b = v.bersaglio !== null ? arch.enti.get(v.bersaglio) : undefined; classe(bers, 'si', !!b && b.e.tipo !== 'bottino');
       if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); bVita.metti(Math.round(b.vita * b.e.vitaMax), b.e.vitaMax); effettiSu(bEff, b.effetti); } else bId = null;
       vicino = null; let d0 = 4.2; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }

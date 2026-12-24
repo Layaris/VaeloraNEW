@@ -130,6 +130,9 @@
 .scrivi .dove{width:96u;border-right:1u solid #57493a;font-size:15u}
 .campo{flex:1;min-width:0;background:none;border:0;color:#f1e7d3;font:inherit;padding:0 9u;outline:0!important;pointer-events:auto;user-select:text;-webkit-user-select:text}
 .campo::placeholder{color:#a3957c}
+/* nessuno parla da un po': il riquadro si fa da parte e resta solo la riga per scrivere; torna intero se ci passi sopra, se scrivi o se arriva un messaggio */
+.chat{transition:height .16s,background-color .5s,border-color .5s,outline-color .5s}.pc .chat::before,.schede,.righe,.scrivi{transition:opacity .5s}
+.pc .chat.quieta:not(.aperta):not(:hover){background:none;border-color:#0000;outline-color:#0000}.pc .chat.quieta:not(.aperta):not(:hover)::before,.pc .chat.quieta:not(.aperta):not(:hover) :is(.schede,.righe){opacity:0}.pc .chat.quieta:not(.aperta):not(:hover) .scrivi{opacity:.5}
 
 /* ---- avvisi */
 .avvisi{position:absolute;left:0;right:0;top:calc(96u + var(--st));display:grid;justify-items:center;z-index:60}
