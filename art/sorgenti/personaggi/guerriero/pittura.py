@@ -46,7 +46,7 @@ def d_mano(r):
     from vestiti import guanto
     d = pelle(r); c = r.ctx; st = 2; Q = r.P[::st, ::st].reshape(-1, 3); g = guanto(c, Q, True).reshape(r.P[::st, ::st].shape[:2]); g = sfoca(ridim(g, r.h, r.w, Image.BILINEAR), .0012 * r.ppm); f = np.clip(g / .05 + .5, 0, 1); k = cuoio(r, '#2A211D', .45, .60); d = su(d, k, f); e = np.abs(g) / .9; orl = np.clip(1 - np.abs(g - .06) / .05, 0, 1); d['h'] = d['h'] + f * .0011 + orl * .0007; d['c'] = d['c'] * (1 - .45 * np.clip(1 - np.abs(g + .02) / .06, 0, 1) * (1 - f))[..., None]; noc = np.max([np.exp(-(np.linalg.norm(r.P - np.asarray(c.ossa[f'{k}_0{i}_l'][0]), axis=-1) / .0125) ** 4) for k in ('index', 'middle', 'ring', 'pinky', 'thumb') for i in (2, 3)], 0) * (1 - f); d['c'] = d['c'] * mix(np.ones(3), np.array([1.02, .85, .81]), noc * .75); d = finitura(d, r, forza=.6 * 1.0); return d
 PX_V = 5200
-PALP_SU = [(.0265, 1.7462), (.0285, 1.7488), (.0320, 1.7508), (.0360, 1.7518), (.0400, 1.7526), (.0450, 1.7528), (.0500, 1.7517), (.0545, 1.7504), (.0585, 1.7495), (.0615, 1.7490)]      # orlo della palpebra di sopra, misurato con MISURA_OCCHI
+PALP_SU = [(.0265, 1.7461), (.0285, 1.7485), (.0320, 1.7504), (.0360, 1.7514), (.0400, 1.7522), (.0450, 1.7524), (.0500, 1.7513), (.0545, 1.7501), (.0585, 1.7493), (.0615, 1.7488)]      # orlo della palpebra di sopra, misurato con MISURA_OCCHI
 @functools.lru_cache(None)
 def segni_volto():
     """Disegno del volto sul piano di fronte (x, z), a mano: sopracciglia a peli, ciglia, piega della palpebra, linea della bocca, cicatrice."""
@@ -95,7 +95,7 @@ def d_occhio(r):
 def ciocche_fili(u, v, seme, w, h):
     """Fili di capelli: chiaro e scuro lungo la ciocca, larghezze diverse."""
     a = ridim(np.random.RandomState(seme).rand(3, max(4, int(w / 1.6))), h, w); b = ridim(np.random.RandomState(seme + 1).rand(4, max(4, w // 5)), h, w); c = ridim(np.random.RandomState(seme + 2).rand(5, max(3, w // 22)), h, w); return np.clip(.40 * a + .35 * b + .30 * c - .02, 0, 1)
-CAP = ('#100A08', '#2B1F18', '#4C3A2F', '#846B58')
+CAP = ('#0F0A08', '#251C18', '#423630', '#7C695C')
 def colore_capelli(t): P = [hx(k) for k in CAP]; return np.stack([np.interp(t, [0, .35, .72, 1], [q[i] for q in P]) for i in range(3)], -1)
 def d_capelli(r):
     """Tela a colonne: ogni colonna è una ciocca intera, piena alla radice, con la punta fine e qualche filo che si stacca."""
