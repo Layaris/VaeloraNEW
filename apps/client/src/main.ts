@@ -49,7 +49,7 @@ async function avvia() {
   let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(scena, { qualita }); } catch (e) { console.error('paesani', e); }
   eroe = crea(); scena.add(eroe.radice); avanza(0.8);
   const s = mondo.sole.shadow; s.mapSize.set(livello.ombre, livello.ombre); const R = livello.raggioOmbre;
-  Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.0004; s.normalBias = 0.03;
+  Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; /* 2,6 cm: con più distacco l'ombra non toccava i piedi */
 
   // ------------------------------------------------ stato del proprio personaggio
   const nascita = DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);

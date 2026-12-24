@@ -38,6 +38,9 @@ const FRAG = {
    float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.42*fili+cuore*.34)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
   // scudo d'aria della Carica: u attorno, v dalla punta alla coda
   leone: `void main(){ float v=vUv.y; float ci=fbm(vec2(vUv.x*14.+sin(v*7.)*.5,v*3.-tempo*7.)); float ciocche=smoothstep(.46,.72,ci); float orlo=smoothstep(.0,.07,v)*smoothstep(.30,.1,v); float a=(ciocche*.8*smoothstep(1.,.2,v)+orlo*.55)*smoothstep(0.,.05,v)*smoothstep(0.,.1,p)*(1.-smoothstep(.7,1.,p)); a*=.85; vec3 c=mix(colore2,colore,orlo+ciocche*.55);`,
+  // ruggito: anello verticale con punte di criniera che corre in avanti
+  ruggito: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.x,q.y); float onde=n(vec2(an*2.6+seme,p*2.))*.10; float R=.60-onde*.5; float k=an*18./(2.*PI); float dente=pow(1.-abs(fract(k+.18*sin(r*14.-p*5.))*2.-1.),1.6); float lung=.10+.24*n(vec2(floor(k)*1.7+seme,1.)); float criniera=smoothstep(.0,.05,r-R)*smoothstep(R+lung*dente+.02,R+lung*dente-.07,r); float filo=smoothstep(.035,.0,abs(r-R)); float dentro=smoothstep(R-.34,R,r)*step(r,R)*.30*(.5+n(vec2(an*7.,r*9.-p*6.)));
+   float sotto=smoothstep(-1.,-.35,q.y); float a=(filo*1.05+criniera*.62+dentro)*sotto*smoothstep(0.,.10,p)*pow(1.-p,1.3); vec3 c=mix(colore2,colore,clamp(filo+criniera*(1.-(r-R)*3.),0.,1.));`,
   // bordo dell'aura attorno al corpo
   aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.55*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
   // lampo d'impatto rivolto alla camera: punte irregolari e un nucleo caldo
@@ -69,10 +72,11 @@ function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'colonna') return new THREE.CylinderGeometry(1, 0.8, 1, 40, 1, true).translate(0, 0.5, 0);
   if (f === 'aura') return new THREE.CylinderGeometry(0.55, 0.8, 1, 32, 6, true).translate(0, 0.5, 0);
   if (f === 'leone') { const p = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push(new THREE.Vector2(0.06 + 1.15 * Math.pow(t, 0.55), 1.3 - 2.9 * t)); } return new THREE.LatheGeometry(p, 44).rotateX(Math.PI / 2); }
+  if (f === 'ruggito') return new THREE.PlaneGeometry(2, 2);
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
 const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'onda', 'sole', 'soffio']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
-const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 8, stella: 6, taglio: 6, colonna: 5, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, aura: 2 };
+const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 8, stella: 6, taglio: 6, colonna: 5, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 4, aura: 2 };
 
 interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number; vola: THREE.Vector3 }
 export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
@@ -118,7 +122,7 @@ export class Forme {
       if (e >= 1) { p.mesh.visible = false; this.riserva.get(p.forma)!.push(p); this.attivi.splice(i, 1); continue; }
       p.mesh.visible = e >= 0; if (e < 0) continue;
       p.mesh.material.uniforms.p.value = e; const r = p.raggioDa + (p.raggioA - p.raggioDa) * (1 - (1 - e) * (1 - e)); p.mesh.scale.set(r, p.alto, r);
-      if (p.forma === 'leone') p.mesh.scale.setScalar(r);
+      if (p.forma === 'leone' || p.forma === 'ruggito') p.mesh.scale.setScalar(r);
       if (p.segui) { const q = p.segui(); p.mesh.position.set(q.x, p.mesh.position.y + (q.y - p.mesh.position.y) * 0.5, q.z); }
       if (p.giraAl) p.mesh.rotation.y += p.giraAl * dt; p.mesh.position.addScaledVector(p.vola, dt * (1 - e));
     }

@@ -157,7 +157,7 @@ export class Effetti {
     this.tra(durata * 0.45, () => {
       const { x, z } = a.pos; a.energia?.avvolgi(COLORI.oro, COLORI.rosso, 0.9, 0.85, 0.05, 0.04);
       for (let k = 0; k < 3; k++) this.forme.nasce('onda', { x, y: a.pos.y, z, raggio: 5.4 - k * 0.7, durata: 0.75, ritardo: k * 0.13, colore: k ? COLORI.bronzo : COLORI.oro, colore2: COLORI.rosso });
-      this.forme.nasce('leone', { x: x + Math.sin(a.dir) * 0.6, y: a.pos.y + 1.5, z: z + Math.cos(a.dir) * 0.6, dir: a.dir, raggio: 0.7, raggioFinale: 2.1, durata: 0.55, colore: COLORI.oro, colore2: COLORI.rosso, vola: this.o.set(Math.sin(a.dir) * 5, 0, Math.cos(a.dir) * 5) });
+const s = Math.sin(a.dir), c = Math.cos(a.dir); for (let k = 0; k < 4; k++) this.tra(k * 0.075, () => this.forme.nasce('ruggito', { x: a.pos.x + s * 0.7, y: a.pos.y + 1.45, z: a.pos.z + c * 0.7, dir: a.dir, raggio: 0.45, raggioFinale: 2.6 - k * 0.3, durata: 0.55, colore: k % 2 ? COLORI.brace : COLORI.oro, colore2: COLORI.rosso, vola: this.o.set(s * 9, 0, c * 9) }));
       this.nuvola(x, z, 30, 11, 0.55); this.detriti.lancia(x, z, 12, 5, 2.6, 0.07, 0, Math.PI, 2); this.lampo(x, a.pos.y + 1.6, z, COLORI.oro, 18, 0.35); this.regia.scuoti(1);
     });
   }
