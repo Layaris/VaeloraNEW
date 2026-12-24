@@ -60,6 +60,8 @@ export type Comando =
   | { t: 'via'; id: string; op: string }
   /** sceglie una variante dal grado B: gratis, fuori dal combattimento */
   | { t: 'variante'; op: string; abilita: string; quale: 0 | 1 }
+  /** tre corredi pronti (docs/03.7): salva quello che si ha addosso con la barra, o lo indossa. Fuori dal combattimento. esito.dati.mancano: pezzi che non sono più in borsa */
+  | { t: 'preset'; op: string; azione: 'salva' | 'indossa'; quale: 0 | 1 | 2 }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   | { t: 'chat'; canale: CanaleChat; testo: string }
@@ -159,9 +161,12 @@ export interface StatoGiocatore {
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
   /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
+  /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
+/** un corredo pronto: uid dei pezzi per posto e le 6 caselle della barra */
+export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra: (string | null)[] }
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
 export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number; /** livello di Comando del capo e quanti ruoli può dare */ comando?: number; ruoli?: number }
 

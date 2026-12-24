@@ -6,6 +6,7 @@ import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, spo
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
 import { battezza, type Esito, no, privato, PROVVISORIO } from './privato.ts';
+import { creaPreset } from './preset.ts';
 import { creaUso } from './usa.ts';
 
 // Misure tecniche (non stanno nei dati).
@@ -161,6 +162,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     e.aspetto = { ...(arma && { arma: arma.id }), ...(armatura && { armatura: armatura.id }), piuArma: arma?.piu ?? 0, piuArmatura: armatura?.piu ?? 0 };
   }
   function cambiato(e: Entita) { m.sporca(e, 'borsa', 'indossato'); vesti(e); m.s.giocatore.ricalcola(e); }
+  const preset = creaPreset(m, cambiato);
   const vicinoA = (e: Entita, ids: string[]) => m.mappa.png.some((p) => ids.includes(p.id) && Math.hypot(p.x - e.x, p.z - e.z) <= VICINO_AL_PNG);
   const interoTra = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= max;
   const botteghe = m.mappa.png.map((p) => p.id).filter(negozioEsiste);
@@ -247,6 +249,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (!metti(a, o, c.a)) return no(a === mag ? 'magazzino_pieno' : 'borsa_piena');
       da[i] = null; m.sporca(e, 'borsa', 'magazzino'); return { ok: true };
     },
+    preset: (e, c) => preset(e, c.azione, c.quale),
     usa: (e, c) => uso.usa(e, c),
     rinnovo: (e, c) => uso.scegliRinnovo(e, c.nuove === true),
     dado: (e, c) => dado.scegli(e, c.id, c.scelta),
