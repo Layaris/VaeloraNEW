@@ -103,8 +103,8 @@ class Maglia:
 class Tetto:
     """Tetto a pianta rettangolare: a = mezza lunghezza (X), b = mezza profondità (Z), misurate alla gronda; H = salita fino al colmo;
     g = rientro del padiglione (0 = a capanna, b = padiglione intero, in mezzo = misto con timpano). prof = profondità coperta (per le tettoie di giro)."""
-    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.20, corso=.30, ricco=True):
-        t.a, t.b, t.y, t.H, t.g, t.D, t.k, t.U, t.S, t.c, t.cu, t.sp, t.p, t.L, t.ricco, t.tim = a, b, y, H, g, (prof or b), k, alza, spinta, min(c, b), curva, sporto, passo, corso, ricco, tim
+    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.20, corso=.30, ricco=True, kc=.72, corna=1.):
+        t.a, t.b, t.y, t.H, t.g, t.D, t.k, t.U, t.S, t.c, t.cu, t.sp, t.p, t.L, t.ricco, t.tim, t.kc, t.corna = a, b, y, H, g, (prof or b), k, alza, spinta, min(c, b), curva, sporto, passo, corso, ricco, tim, kc, corna
         t.tot = b                                                            # la curva è pensata sulla profondità intera
     def quota(t, d): q = np.clip(d/t.tot, 0, 1.2); return t.y+t.H*(t.k*q+(1-t.k)*q**t.cu)
     def pt(t, lato, x, d, su=0.):
@@ -151,6 +151,7 @@ class Tetto:
                     V = t.pt(lato, np.full(len(dd), x), dd, -sott-.045); m.spazza(V, [(.037, -.045), (.037, .045), (-.037, .045), (-.037, -.045)], 'legno', tinta=.5, uvs=(.5, .5))
         # creste dei padiglioni (displuvi)
         sez = [(.13, -.10), (.13, .05), (.08, .09), (.075, .24), (.105, .27), (.06, .34), (-.06, .34), (-.105, .27), (-.075, .24), (-.08, .09), (-.13, .05), (-.13, -.10)] if t.ricco else [(.13, -.10), (.09, .32), (-.09, .32), (-.13, -.10)]
+        sez = [(x, y*t.kc if y > 0 else y) for x, y in sez]
         if t.g > 0:
             for sx in (1, -1):
                 for la in (0, 2):
@@ -162,7 +163,7 @@ class Tetto:
                     m.spazza(V, sez, 'colmo', scala=np.stack([sc, sc], 1), tinta=.5, uvs=(.5, 1/1.15), uv0=(0, 0))
                     if figure and t.ricco:
                         for j, q in enumerate((.30, .42, .54)):
-                            c = t.pt(la, sx*(t.a-dm*q*.8), dm*q*.8, .05)+A3(0, .33, 0); an = np.degrees(np.arctan2(out[0], out[2])); figura(m, c, an, .72-.10*j)
+                            c = t.pt(la, sx*(t.a-dm*q*.8), dm*q*.8, .05)+A3(0, .33*t.kc, 0); an = np.degrees(np.arctan2(out[0], out[2])); figura(m, c, an, .72-.10*j)
         elif colmo:                                                            # bordo del tetto a capanna
             for sx in (1, -1):
                 for la in (0, 2):
@@ -171,8 +172,8 @@ class Tetto:
                     m.spazza(V, sez, 'colmo', scala=np.stack([sc, sc], 1), tinta=.5, uvs=(.5, 1/1.15), uv0=(0, 0))
         if colmo and t.D >= t.b-.01:
             r = t.a-t.g; n = max(6, int(r*2)); x = np.linspace(-r-.05, r+.05, n+1); y = t.quota(t.D)+.28*np.abs(x/r)**3; V = np.stack([x, y, 0*x], -1)
-            m.spazza(V, [(.17, -.12), (.17, .06), (.10, .11), (.10, .36), (.15, .40), (.15, .46), (.07, .53), (-.07, .53), (-.15, .46), (-.15, .40), (-.10, .36), (-.10, .11), (-.17, .06), (-.17, -.12)], 'colmo', tinta=.5, uvs=(.5, 1/1.72), uv0=(0, 0))
-            for sx in (1, -1): cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1, 0), sx, 1. if t.ricco else .9, t.ricco)
+            m.spazza(V, [(x, y*t.kc if y > 0 else y) for x, y in ((.17, -.12), (.17, .06), (.10, .11), (.10, .36), (.15, .40), (.15, .46), (.07, .53), (-.07, .53), (-.15, .46), (-.15, .40), (-.10, .36), (-.10, .11), (-.17, .06), (-.17, -.12))], 'colmo', tinta=.5, uvs=(.5, 1/1.72), uv0=(0, 0))
+            for sx in (1, -1): cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1*t.kc-.1, 0), sx, t.corna, t.ricco)
         if t.g < t.b and t.D >= t.b-.01 and t.g >= 0:                          # timpani
             for sx in (1, -1):
                 xx = sx*(t.a-t.g-(.45 if t.g > 0 else t.tim)); d = np.linspace(max(t.g-.2, 0) if t.g > 0 else t.sp*.55, t.b, 9); zz = t.b-d; y = t.quota(d)-.12; y0 = y[0]
@@ -232,10 +233,11 @@ def campata(m, p0, p1, h, tipo, y=0.):
     ns = max(1, int(round(L/.9)))
     if tipo in ('finestra', 'finestra2', 'rombi'):
         b = h*.30; t = h*.84; telaio((.07, b, t, h-.06)); n = max(1, int(round(L/((t-b)*.66))))
-        for i in range(n): q(L*i/n+.03, .1, L*(i+1)/n-.03, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.5, seg=(1, 2))
+        e = 0 if m.leggero else 1
+        for i in range(n): q(L*i/n+.03*e, .1*e, L*(i+1)/n-.03*e, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.5, seg=(1, 2))
         cel = {'finestra': (0, 0), 'finestra2': (2, 0), 'rombi': (3, 0)}[tipo]
         for i in range(n):
-            q(L*i/n+.05, b+.05, L*(i+1)/n-.05, t-.05, -.03, cella=cel, tinta=.5, seg=(2, 2))
+            q(L*i/n+.05*e, b+.05*e, L*(i+1)/n-.05*e, t-.05*e, -.03, cella=cel, tinta=.56, seg=(2, 2))
             if i: m.trave(P(L*i/n, b, .03), P(L*i/n, t, .03), .10, .10, tinta=.45, testa=False)
         q(0, t, L, h, -.03, strato='intonaco', tinta=.45, seg=(1, ns))
         for i in range(1, 2*n): m.trave(P(L*i/n/2, t, .0), P(L*i/n/2, h, .0), .07, .07, tinta=.45, testa=False, smusso=0)

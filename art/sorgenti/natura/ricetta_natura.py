@@ -85,8 +85,9 @@ def apri(N, seme, k=3):
 
 def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.22, celle=(0, 1), taglio=.035, piatte=0., tinta=.5, interno=.42):
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo); fatti = []
-    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 2.0))):
-        m = Maglia(seme); R = tubi(m, P, G, r0, fine, taglio=taglio*(1 if liv == 0 else 3.2), lati=(14, 9, 6, 4) if liv == 0 else (7, 5, 4, 3)); suf = '' if liv == 0 else '_l1'
+    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 2.0), (9, 4.3))):
+        if liv == 2 and nome == 'albero_gigante': break
+        m = Maglia(seme); R = tubi(m, P, G, r0, fine, taglio=taglio*(1, 3.2, 7)[liv], lati=((14, 9, 6, 4), (7, 5, 4, 3), (4, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         punte = np.where((np.bincount(G[1:], minlength=len(P)) == 0) | (R < R[0]*.10))[0]; punte = punte[P[punte][:, 1] > tronco[-1][1]*.8]
         rr = np.random.default_rng(seme+7); s = rr.choice(punte, q); C = np.array([n[:3] for n in nuvole]); RR = np.array([n[3:] for n in nuvole]); Pc = P[s]+rr.normal(0, dim*.42, (q, 3))
@@ -123,9 +124,9 @@ def pinnacolo(nome, seme, H, R, sat, n=88, k=56):
     m = Maglia(seme); r = np.random.default_rng(seme); appoggi = []; cime = []
     def guglia(cx, cz, h, ra, sd, nn, kk, pende):
         a = np.linspace(0, 1, nn+1); v = np.linspace(0, 1, kk+1); A, V_ = np.meshgrid(a, v); u = A % 1; w = (V_*.999)*.5
-        g = .46+.54*(1-V_)**1.3; g = g*np.clip(1-V_**3.2, 0, 1)**.62+.18*(1-V_)**4                                            # spalle larghe e base che si allarga
-        col = fbm(u, w, 4, 1, 4, sd, .5); fes = fbm(u, w, 11, 1, 5, sd+3, .55, True); stri = fbm(u, w, 34, 2, 3, sd+21, .6); q = V_*7+1.5*fbm(u, w, 3, 2, 3, sd+6); scal = (q % 1); ter = liscio(.0, .75, scal)-scal
-        gr = fbm(u, w, 26, 22, 3, sd+9); rr = ra*g*(1+.36*col-.26*liscio(.45, .85, fes)+.055*stri-.13*ter+.05*gr); y = h*V_*(1+.10*fbm(u, w, 3, 2, 3, sd+31)*V_)
+        g = .60+.40*(1-V_)**1.5; g = g*np.clip(1-V_**4.2, 0, 1)**.55+.24*(1-V_)**5                                            # spalle larghe e base che si allarga
+        col = fbm(u, w, 4, 2, 4, sd, .5); fes = fbm(u, w, 7, 3, 5, sd+3, .55, True); stri = fbm(u, w, 30, 5, 3, sd+21, .6); q = V_*7+1.5*fbm(u, w, 3, 2, 3, sd+6); scal = (q % 1); ter = liscio(.0, .75, scal)-scal
+        gr = fbm(u, w, 26, 22, 3, sd+9); rr = ra*g*(1+.34*col-.24*liscio(.45, .88, fes)+.06*stri-.17*ter+.06*gr); y = h*V_*(1+.10*fbm(u, w, 3, 2, 3, sd+31)*V_)
         X = cx+pende[0]*V_**1.4*h+rr*np.sin(2*np.pi*A); Z = cz+pende[1]*V_**1.4*h+rr*np.cos(2*np.pi*A); P = np.stack([X, y-3, Z], -1); P[:, -1] = P[:, 0]; cime.append(P[-1, 0])
         dx = np.gradient(P, axis=1); dy = np.gradient(P, axis=0); N = np.cross(dx, dy); N /= np.linalg.norm(N, axis=-1, keepdims=True)+1e-9; ny = N[..., 1]
         verde = np.clip(.16+.95*liscio(.16, .50, ny)+.34*fbm(u, w, 7, 6, 4, sd+12)+.35*(1-V_)**3-.15*liscio(.5, .8, fes), 0, 1)
@@ -140,29 +141,29 @@ def pinnacolo(nome, seme, H, R, sat, n=88, k=56):
     for i in r2.permutation(len(A_)):
         p = A_[i]
         if r2.random() > pr[i]: continue
-        dmin = 2.5 if p[5] else 3.4
+        dmin = 1.9 if p[5] else 2.5
         if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < dmin: continue
         presi.append(p)
-        if len(presi) >= 420: break
+        if len(presi) >= 760: break
     return ob, np.array(presi)
 
-def chiome_pinnacolo(nome, P, seme):
+def chiome_pinnacolo(nome, P, seme, k0=1.):
     """Alberi e pini aggrappati: poche schede grandi per pianta, una sola mesh."""
     r = np.random.default_rng(seme); V, U, N, O, T = [], [], [], [], []
     for p in P:
-        pino_ = r.random() < .42; s = r.uniform(.45, .85)*(1.25 if p[5] else 1); c = p[:3]
+        pino_ = r.random() < .42; s = r.uniform(.34, .66)*(1.2 if p[5] else 1)*k0; c = p[:3]
         if pino_:
             h = 7.5*s; nuv = [(c[0], c[1]+h*.62, c[2], 2.4*s, 3.6*s, 2.4*s)]; Q = np.array([[c[0]+r.normal(0, .5)*s, c[1]+h*q, c[2]+r.normal(0, .5)*s] for q in (.18, .34, .50, .64, .78, .92)]); dim = 5.4*s; j_ = r.integers(2)
             for j, q in enumerate(Q[1::2] if j_ else Q[::2]): v, u, n = carte(q[None], np.array([[r.normal(), .2, r.normal()]]), dim*(1.05-.18*j), r, nuv, (2,), piatte=.35); V.append(v); U.append(u); N.append(n); O.append([.45+.16*j]); T.append([.42+r.uniform(-.1, .1)])
         else:
-            h = 5.*s; k = 4; nuv = [(c[0], c[1]+h*.55, c[2], 3.0*s, 2.6*s, 3.0*s)]; d = r.normal(size=(k, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; Q = np.array(nuv[0][:3])+d*np.array(nuv[0][3:])*.55
+            h = 5.*s; k = 3; nuv = [(c[0], c[1]+h*.55, c[2], 3.0*s, 2.6*s, 3.0*s)]; d = r.normal(size=(k, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; Q = np.array(nuv[0][:3])+d*np.array(nuv[0][3:])*.55
             v, u, n = carte(Q, d, 5.4*s, r, nuv, (0, 1, 3)); V.append(v); U.append(u); N.append(n); O.append(np.clip(.62+.38*d[:, 1], .28, 1)); T.append(.46+r.uniform(-.12, .12, k))
     return foglie_blender(nome, np.concatenate(V), np.concatenate(U), np.concatenate(N), np.concatenate(O), np.concatenate(T), np.zeros(sum(len(x) for x in V)))
 
 def pinnacoli():
     o = []
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
-        ob, P = pinnacolo(n, s, H, R, sat); o += [ob, chiome_pinnacolo(n+'_foglie', P, s)]
+        ob, P = pinnacolo(n, s, H, R, sat); o += [ob, chiome_pinnacolo(n+'_foglie', P, s), chiome_pinnacolo(n+'_foglie_l1', P[::3], s, 1.55)]
         ob, _ = pinnacolo(n, s, H, R, sat, 44, 30); ob.name = ob.data.name = n+'_l1'; o.append(ob)
     return o
 
@@ -176,7 +177,7 @@ def rocce():
         P[..., 1] += .35; P[:, -1] = P[:, 0]; m.rete(P, np.stack([A*2.2, -B*1.1], -1), 'roccia', np.clip(.40+.35*P[..., 1]/1.2, 0, 1)); o.append(in_blender(m, n, ao_dist=1.2, campioni=24, piega=32))
     return o
 
-TUTTI = dict(gigante=gigante, medio_a=medio_a, medio_b=medio_b, pino=pino, cespuglio=cespuglio, rocce=rocce, pinnacoli=pinnacoli)
+TUTTI = dict(gigante=gigante, medio_a=medio_a, medio_b=medio_b, cespuglio=cespuglio, rocce=rocce, pinnacoli=pinnacoli)
 if __name__ == '__main__':
     pulisci(); f = []
     for n in (sys.argv[2:] or TUTTI): f += TUTTI[n]()

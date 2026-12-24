@@ -1,7 +1,7 @@
 // Forma delle mappe: funzioni pure, usate uguali dal client (per disegnare) e dalla simulazione (per muovere).
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
-import { natura, ostacoliDi, POSE, PINNACOLI, FORGIA, PORTALE, ALBERO_GIGANTE } from './disposizione.ts';
+import { natura, ostacoliDi, POSE, PINNACOLI, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA } from './disposizione.ts';
 export * from './disposizione.ts';
 
 const mescola = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -25,19 +25,36 @@ export function strada(x: number, z: number): number {
   return 1 - liscio(2.6, 5.5, Math.abs(x - centroStrada(z)));
 }
 
-/** Pavimenti rialzati su cui si cammina (forgia): si sommano al terreno solo per i piedi. */
-const pavimento = (x: number, z: number) => { const d = distanzaPosa(FORGIA, 5.35, 4.3, x, z); return d > 0.25 ? 0 : 0.15 * (1 - d / 0.25); };
-export const altezzaLumeria = (x: number, z: number) => altezzaTerreno(x, z) + pavimento(x, z);
+const suPonte = (x: number, z: number) => distanzaPosa(PONTE, 1.72, 3.1, x, z);
+/** Pavimenti rialzati su cui si cammina (forgia, ponte): valgono solo per i piedi. */
+export function altezzaLumeria(x: number, z: number) {
+  const h = altezzaTerreno(x, z), d = distanzaPosa(FORGIA, 5.35, 4.3, x, z); if (d < 0.25) return h + 0.15 * (1 - d / 0.25);
+  if (Math.abs(z - PONTE.z) < 5) { const p = suPonte(x, z); if (p < 0.5) return Math.max(h, mescola(quotaRuscello(PONTE.x) + 0.24, h, p / 0.5)); }
+  return h;
+}
 
-export function altezzaTerreno(x: number, z: number): number {
-  const r = Math.hypot(x, z + 6);
-  const fuori = liscio(48, 95, r);
-  const colline = (rumore(x * 0.012 + 9, z * 0.012 + 4) - 0.45) * 15 + (rumore(x * 0.045, z * 0.045) - 0.5) * 2.4;
+const colline = (x: number, z: number) => (rumore(x * 0.012 + 9, z * 0.012 + 4) - 0.45) * 15 + (rumore(x * 0.045, z * 0.045) - 0.5) * 2.4;
+/** Terreno prima dell'acqua. La strada segue le colline e ne addolcisce i fianchi: niente argini. */
+function terrenoBase(x: number, z: number): number {
+  const fuori = liscio(48, 95, Math.hypot(x, z + 6)); let c = 0;
+  if (fuori > 0) { c = colline(x, z); if (z < 14) { const cs = centroStrada(z), k = 1 - liscio(3.5, 34, Math.abs(x - cs)); if (k > 0) c = mescola(c, colline(cs, z), k); } c *= fuori; }
   const bordo = liscio(46, 0, distanzaDalBordo(x, z)) * 34;
   // fianchi della valle: due dorsali boscose ai lati della strada
   const dorsali = 15 * liscio(42, 96, Math.abs(x - centroStrada(z))) * liscio(-34, -70, z) * (0.55 + 0.9 * rumore(x * 0.018 + 31, z * 0.018));
-  const micro = (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
-  return colline * fuori * (1 - 0.75 * Math.max(0, strada(x, z))) + bordo + dorsali + micro;
+  return c + bordo + dorsali;
+}
+/** Quota delle rive del ruscello, calcolata una volta lungo il suo corso e resa liscia. */
+const CORSO = (() => { const n = 100, da = RUSCELLO.da - 9, passo = (RUSCELLO.a - RUSCELLO.da + 18) / (n - 1), q: number[] = []; for (let i = 0; i < n; i++) { const x = da + i * passo, z = centroRuscello(x); q.push(Math.min(terrenoBase(x, z), terrenoBase(x, z - 4), terrenoBase(x, z + 4))); }
+  const l = q.map((_, i) => { let s = 0, w = 0; for (let k = -5; k <= 5; k++) { const v = q[Math.min(n - 1, Math.max(0, i + k))], g = Math.exp(-k * k / 9); s += v * g; w += g; } return s / w; }); return { da, passo, l }; })();
+export const quotaRuscello = (x: number) => { const u = Math.min(CORSO.l.length - 1.001, Math.max(0, (x - CORSO.da) / CORSO.passo)), i = Math.floor(u); return mescola(CORSO.l[i], CORSO.l[i + 1], u - i); };
+/** Distanza dal centro del ruscello, 99 dove non scorre. */
+export function dalRuscello(x: number, z: number): number { const fuori = Math.max(RUSCELLO.da - x, x - RUSCELLO.a, 0); if (fuori > 9 || z > -55 || z < -92) return 99; const pend = 0.3 * Math.cos(x * 0.05 + 1) + 0.063 * Math.cos(x * 0.021); return Math.hypot((z - centroRuscello(x)) / Math.sqrt(1 + pend * pend), fuori); }
+const QUOTA_ROVINA = terrenoBase(ROVINA.x, ROVINA.z);
+
+export function altezzaTerreno(x: number, z: number): number {
+  let h = terrenoBase(x, z); const r = Math.hypot(x - ROVINA.x, z - ROVINA.z); if (r < 15) h = mescola(QUOTA_ROVINA + 0.25, h, liscio(7, 15, r));
+  const d = dalRuscello(x, z); if (d < 12) { const q = quotaRuscello(x); h = mescola(q + 0.12, h, liscio(2.6, 12, d)); h -= 0.62 * (1 - liscio(0.9, 2.7, d + (rumore(x * 0.9, z * 0.9) - 0.5) * 0.5)); }
+  return h + (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
 }
 
 /** Distanza da un ostacolo con spigoli veri (0 dentro). Serve alle ombre di contatto sul terreno e a non piantare alberi nelle case. */
@@ -53,26 +70,32 @@ export function piazza(x: number, z: number): number { const a = Math.hypot(x - 
 export function pesiSuolo(x: number, z: number): [number, number, number] {
   const n = rumore(x * 0.21 + 3, z * 0.21) * 0.6 + rumore(x * 0.6, z * 0.6 + 9) * 0.4; let p = piazza(x, z);
   p = Math.max(p, strada(x, z) * (0.75 + 0.5 * n)); let e = 1 - Math.min(1, p);
-  // ciuffi dentro la piazza: in primo piano a sinistra come nella bozza, e qua e là
-  const sin = Math.exp(-(((x + 6.9) / 4.2) ** 2) - ((z - 4.2) / 4.8) ** 2) * 1.5 + Math.exp(-(((x + 11) / 5) ** 2) - ((z + 13.5) / 3.2) ** 2) * 1.2 + Math.exp(-(((x - 9.5) / 4) ** 2) - ((z + 9.5) / 3.6) ** 2) * 0.95 + Math.exp(-(((x - 5.4) / 1.9) ** 2) - ((z - 1.2) / 1.3) ** 2) * 0.8;
-  e = Math.max(e, liscio(0.30, 1.25, sin * (0.35 + n * 1.15))); e = Math.max(e, liscio(0.70, 0.88, n) * 0.62);
+  // chiazze d'erba dentro la piazza, larghe e sfrangiate: tutto il lato sinistro fino in primo piano, il recinto, i piedi delle case (come nella bozza)
+  const gob = (cx: number, cz: number, rx: number, rz: number, f: number) => f * Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
+  const zona = Math.max(gob(-9.5, 4.2, 6.4, 7.5, 1), gob(-10, -13, 7, 4.5, 1), gob(-4.5, -20.5, 6, 3, 0.75), gob(10.5, -9.2, 4.4, 3.6, 0.85), gob(5.2, 1.4, 2.4, 1.7, 0.55), gob(12, -19.5, 5, 2.4, 0.85), gob(9, 11, 6, 4, 0.7), gob(-3, 15, 6, 4, 0.6));
+  const c = rumore(x * 0.30 + 3, z * 0.46) * 0.50 + rumore(x * 0.85, z * 1.15 + 9) * 0.32 + rumore(x * 2.1 + 5, z * 2.4) * 0.18;
+  e = Math.max(e, liscio(0.02, 0.36, zona * 0.74 + c - 0.84)); e = Math.max(e, liscio(0.72, 0.90, c) * 0.5);
   let o = 1, l = 0; const vicino = Math.abs(x) < 45 && z > -65 && z < 45;
   if (vicino) { for (const [q, mx, mz] of GRANDI) { const d = distanzaPosa(q, mx, mz, x, z); if (q !== PORTALE) o = Math.min(o, 0.34 + 0.66 * liscio(0, 2.2, d)); if (d > 0 && d < 1.6 && q !== PORTALE) e = Math.max(e, liscio(1.5, 0.2, d) * liscio(0.3, 0.6, n) * 0.8); }
     const da = Math.hypot(x - ALBERO_GIGANTE.x, z - ALBERO_GIGANTE.z); o = Math.min(o, 0.45 + 0.55 * liscio(1, 5.5, da)); l = 1 - liscio(1.2, 2.4, distanzaPosa(PORTALE, 6.3, 0.5, x, z)) ; if (l > 0.3) e *= 0.3; }
+  // valle: rive di ghiaia, lastricato della rovina, terra battuta dove girano i branchi
+  const ra = dalRuscello(x, z); if (ra < 6) e *= liscio(1.9, 4.2, ra + (n - 0.5) * 2.4);
+  const ro = Math.hypot(x - ROVINA.x, z - ROVINA.z); if (ro < 11) { l = Math.max(l, (1 - liscio(4.2, 7.2, ro + (n - 0.5) * 4)) * 0.95); e *= liscio(3.5, 8, ro + (n - 0.5) * 5); for (const p of POSE) if (p.g === 'rovina') o = Math.min(o, 0.5 + 0.5 * liscio(0.2, 1.8, Math.hypot(p.x - x, p.z - z))); }
+  for (const b of lumeria.branchi) { const d = Math.hypot(x - b.x, z - b.z); if (d < b.raggio) e *= 1 - 0.85 * liscio(0.52, 0.74, n) * liscio(b.raggio, b.raggio * 0.5, d); }
   return [Math.min(1, e), l, o];
 }
 
 const libero = (x: number, z: number, r: number) => {
-  if (Math.hypot(x, z + 6) < 24 || strada(x, z) > 0.02 || distanzaDalBordo(x, z) < 4) return false;
+  if (Math.hypot(x, z + 6) < 24 || strada(x, z) > 0.02 || distanzaDalBordo(x, z) < 3 || dalRuscello(x, z) < 3 + r || Math.hypot(x - ROVINA.x, z - ROVINA.z) < 8 + r) return false;
   for (const [q, mx, mz] of GRANDI) if (distanzaPosa(q, mx, mz, x, z) < r + 2) return false;
   for (const p of PINNACOLI) if (Math.hypot(p.x - x, p.z - z) < (p.m === 'c' ? 24 : 36) * p.s * 1.05) return false;
   return true;
 };
 /** Quanto è fitto il bosco: radure larghe dove stanno i mostri, alberi ai bordi e attorno al Borgo. */
-const fitto = (x: number, z: number) => { let f = liscio(0.40, 0.72, rumore(x * 0.021 + 5, z * 0.021 + 2)) * 0.9 + liscio(60, 12, distanzaDalBordo(x, z)) * 0.6 + 0.04 + 0.75 * liscio(34, 46, Math.hypot(x, z + 6)) * liscio(86, 66, Math.hypot(x, z + 6)); for (const b of lumeria.branchi) f *= 0.10 + 0.90 * liscio(b.raggio, b.raggio + 14, Math.hypot(x - b.x, z - b.z)); return f; };
+const fitto = (x: number, z: number) => { let f = liscio(0.40, 0.72, rumore(x * 0.021 + 5, z * 0.021 + 2)) * 0.9 + liscio(60, 12, distanzaDalBordo(x, z)) * 0.6 + 0.04 + 0.75 * liscio(34, 46, Math.hypot(x, z + 6)) * liscio(86, 66, Math.hypot(x, z + 6)) + 0.45 * liscio(44, 80, Math.abs(x - centroStrada(z))) * liscio(-40, -80, z); for (const b of lumeria.branchi) { const d = Math.hypot(x - b.x, z - b.z); f = f * (0.06 + 0.94 * liscio(b.raggio - 2, b.raggio + 8, d)) + 0.5 * liscio(b.raggio + 2, b.raggio + 8, d) * liscio(b.raggio + 24, b.raggio + 12, d); } return f; };
 
 /** Alberi, massi, cespugli: calcolati una volta sola, uguali per client e simulazione. */
-export const NATURA_LUMERIA = natura(libero, fitto, lumeria.lato);
+export const NATURA_LUMERIA = natura(libero, (x, z) => dalRuscello(x, z) > 4.5 && Math.hypot(x - ROVINA.x, z - ROVINA.z) > 10, lumeria.branchi, fitto, lumeria.lato);
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 

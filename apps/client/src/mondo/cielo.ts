@@ -14,8 +14,8 @@ export function creaCielo(nuvole: THREE.Texture) {
 void main(){ vec3 r=normalize(d); float el=max(r.y,0.); vec3 c=mix(basso,mezzo,smoothstep(0.,.20,el)); c=mix(c,alto,smoothstep(.16,.62,el));
  float s=max(0.,dot(r,sole)); c+=vec3(1.,.82,.55)*(pow(s,9.)*.10+pow(s,90.)*.35)+vec3(30.,26.,20.)*smoothstep(.99985,.99995,s);
  float a=atan(r.x,-r.z)/6.2831853+uTempo*.00006, v=1.-asin(clamp(r.y,0.,1.))/1.0821; vec3 q=textureGrad(n,vec2(a,1.-v),vec2(0.),vec2(0.)).rgb;
- float k=smoothstep(.06,.75,q.g)*smoothstep(.0,.05,el); vec3 luce=mix(vec3(.17,.28,.52),vec3(.56,.66,.90),smoothstep(.12,.82,q.r)); luce=mix(luce,vec3(.20,.31,.55),q.b*q.b*.45); luce=mix(luce,basso*1.1,.40*exp(-el*5.));
- c=mix(c,luce,k*.88); if(r.y<0.) c=mix(basso,vec3(.16,.14,.09),smoothstep(0.,-.12,r.y));
+ float k=smoothstep(.02,.95,q.g)*smoothstep(.0,.05,el); vec3 luce=mix(vec3(.17,.28,.52),vec3(.50,.60,.86),smoothstep(.12,.90,q.r)); luce=mix(luce,vec3(.20,.31,.55),q.b*q.b*.45); luce=mix(luce,basso*1.1,.40*exp(-el*5.));
+ c=mix(c,luce,k*.80); if(r.y<0.) c=mix(basso,vec3(.16,.14,.09),smoothstep(0.,-.12,r.y));
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

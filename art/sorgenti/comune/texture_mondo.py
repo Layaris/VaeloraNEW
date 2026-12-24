@@ -31,7 +31,7 @@ def legno(c):
     w = V + .012*fbm(U, V, 2, 3, 3, 3); grana = fbm(U, w % 1, 4, 90, 4, 23, .62); fascia = fbm(U, w % 1, 2, 11, 4, 29, .5); vena = .5+.5*np.sin(2*np.pi*(w*22+1.2*fbm(U, w % 1, 1, 5, 3, 9)))
     crepa = liscio(.80, .93, fbm(U, w % 1, 2, 16, 4, 33, .55, True))*liscio(.05, .3, fbm(U, V, 3, 6, 2, 40)); ascia = perlin(U, V, 7, 9, 71)
     tono = np.clip(.5+.42*fascia+.30*grana+.10*(vena-.5)+.16*fbm(U, V, 2, 3, 4, 90), 0, 1)
-    col = rampa(tono, (0, '#3a2215'), (.35, '#573522'), (.65, '#6d452d'), (1, '#8f623f'))
+    col = rampa(tono, (0, '#3b2a1c'), (.35, '#57402d'), (.65, '#6d5039'), (1, '#8f6d4e'))
     col = mescola(col, hexa('#6b5a4a'), .35*liscio(.12, .5, fbm(U, V, 3, 4, 4, 95))); col = mescola(col, hexa('#1c0f08'), .75*crepa)
     salva(c, 'legno', col, sfoca(.55*grana+.8*fascia+.5*ascia-1.2*crepa, .8), 3.2, .74-.14*tono+.12*crepa)
 
@@ -154,15 +154,15 @@ def sassi(n, quanti, seme, rmin, rmax):
 
 def terra(c):
     """Terra battuta ocra: compatta, sassolini, impronte, crepe sottili. Copre 4 m."""
-    onde = fbm(U, V, 4, 4, 6, 3, .55); grana = fbm(U, V, 40, 40, 4, 5, .7); fine = np.random.default_rng(1).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .8))-.5
+    onde = fbm(U, V, 7, 7, 6, 3, .60); grana = fbm(U, V, 40, 40, 4, 5, .7); fine = np.random.default_rng(1).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .8))-.5
     scaglie = fbm(U, V, 12, 9, 4, 9, .6, True)
-    sh, st = sassi(N, 5200, 4, .9, 7.5); s = liscio(.2, 1.2, sh)
+    sh, st = sassi(N, 9000, 4, .8, 6.0); s = liscio(.2, 1.2, sh)
     zolle, _ = celle(N, 900, 17); cre = 0*zolle[..., 0]
     imp = np.zeros((N, N)); rr = np.random.default_rng(77)                                 # impronte e strisciate leggere
     for _ in range(30):
         x, y, a, q = rr.random(), rr.random(), rr.uniform(0, 6.28), rr.uniform(.8, 1.2); dx = (U-x+.5) % 1-.5; dy = (V-y+.5) % 1-.5; p = (dx*np.cos(a)+dy*np.sin(a))/(.036*q); z = (-dx*np.sin(a)+dy*np.cos(a))/(.013*q); e = p*p+z*z; imp += -.9*(1-liscio(.5, 1.0, e))+.6*np.exp(-((e-1.35)/.4)**2)
     imp *= .6+.8*norma(onde)
-    tono = np.clip(.5 + .55*onde + .34*grana + .34*fine + .20*scaglie, 0, 1)
+    tono = np.clip(.5 + .34*onde + .30*grana + .40*fine + .26*scaglie, 0, 1)
     tono = np.clip(tono+.035*imp+.10*fbm(U, V, 3, 14, 4, 52), 0, 1); col = rampa(tono, (0, '#6b543a'), (.3, '#8a6f50'), (.6, '#a68a66'), (1, '#c6ac85'))
     col = mescola(col, hexa('#7a6b52'), .30*liscio(.0, .4, fbm(U, V, 3, 3, 4, 50))); col = mescola(col, hexa('#4a3822'), .5*cre)
     cs = rampa(st, (0, '#6a5c4b'), (.5, '#9d8b70'), (1, '#c9b89b')); alone = np.clip(sfoca(s, 3)-s, 0, 1)
@@ -213,7 +213,7 @@ def dettagli(c):
         c0 = np.minimum(np.minimum(u, 1-u), np.minimum(v, 1-v)); return np.maximum(b, 1.15*(1-liscio(corn, corn+.012, c0)))
     def finestra(i, j, g, lume=0):
         t = np.where(g > .5, .35+.5*f, 0); k = liscio(.25, .6, g); om = np.clip(np.roll(sfoca(k, 3), (4, -4), (0, 1))-k, 0, 1)
-        cc = carta*(.62-.5*om+.45*lume)[..., None] if np.ndim(om) else carta
+        cc = carta*(.95-.55*om+.45*lume)[..., None] if np.ndim(om) else carta
         met(i, j, g*1.1+.08*f*k, mescola(cc, leg(t), k), .85)
     def grata2(): # aste sottili fitte sopra, tre traverse, luce di carta
         g = grata(7, 1, .17, .02, .05); tr = 0
@@ -258,7 +258,7 @@ def stoffe(c):
     Q = 512; C = np.zeros((N, N, 3)); H = np.zeros((N, N)); R = np.full((N, N), .9)
     trama = (.5+.5*np.sin(U*N*np.pi/2))*(.5+.5*np.sin(V*N*np.pi/2)); sp = fbm(U, V, 5, 5, 5, 4)
     # stendardo: 512 x 1024
-    x = (U*2-.5)*2; y = V; m = U < .5; base = mescola(np.ones((N, N, 1))*hexa('#8e1f1c'), hexa('#651413'), np.clip(.5+.7*sp+.35*(y-.5), 0, 1))
+    x = (U*2-.5)*2; y = V; m = U < .5; base = mescola(np.ones((N, N, 1))*hexa('#7c1f1b'), hexa('#571613'), np.clip(.5+.7*sp+.35*(y-.5), 0, 1))
     oro = np.zeros((N, N)); bordo = np.minimum(1-np.abs(x), np.minimum(y, 9)*2.0); oro = np.maximum(oro, liscio(.016, .010, np.abs(bordo-.09)-.012)); oro = np.maximum(oro, .8*liscio(.014, .008, np.abs(bordo-.15)-.004))
     # emblema: sole con criniera di leone, disegnato con archi e punte (y 0.44, raggio .5)
     ex, ey = x*1., (y-.40)*4.; r = np.hypot(ex, ey); a = np.arctan2(ex, -ey)

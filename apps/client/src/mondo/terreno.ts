@@ -4,7 +4,7 @@ import { altezzaTerreno, DATI_LUMERIA, pesiSuolo } from '@vaelora/mappe';
 import { materialeTerreno } from './materiali.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
-const PEZZO = 64, GIRI = [48, 20, 8];
+const PEZZO = 64, GIRI = [60, 30, 12];
 
 function pezzo(cx: number, cz: number, n: number): THREE.BufferGeometry {
   const m = n + 3, p = new Float32Array(m * m * 3), no = new Float32Array(m * m * 3), ix: number[] = []; const passo = PEZZO / n;
