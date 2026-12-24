@@ -80,6 +80,12 @@ export class Effetti {
   /** il corpo colpito striscia all'indietro: terra sotto le zampe, a sbuffi lungo la strada */
   trascina(x: number, z: number, dir: number, forza: number) { for (let k = 0; k < 4; k++) this.tra(k * 0.035, () => { const d = (forza * k) / 4; this.polvere(x + Math.sin(dir) * d, z + Math.cos(dir) * d, 4, 1.3 + forza * 0.5, 0.9); }); this.detriti.lancia(x, z, 4, 2.4, 2.6, 0.05, dir, 0.7); }
   caduta(x: number, z: number) { this.tra(0.42, () => { this.nuvola(x, z, 10, 2.6, 0.4); }); }
+  /** il tallone frena dopo la corsa: terra spinta in avanti, bassa e larga; sull'erba fili e zolle */
+  frenata(x: number, z: number, dir: number) {
+    if (dalRuscello(x, z) < 1.9) return this.passo(x, z, true, dir); const s = Math.sin(dir), c = Math.cos(dir), px = x + s * 0.38, pz = z + c * 0.38, y = this.altezza(px, pz), terra = 1 - Math.min(1, pesiSuolo(px, pz)[0] * 1.6);
+    for (let i = 0; i < Math.round(3 + 9 * terra); i++) { const l = caso(-0.6, 0.6), v = caso(0.7, 2.1); this.particelle.nasce({ x: px + c * l * 0.3, y: y + 0.05, z: pz - s * l * 0.3, vx: s * v + c * l, vy: caso(0.1, 0.5), vz: c * v - s * l, durata: caso(0.4, 0.95), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.12, 0.3), freno: 4 }); }
+    for (let i = 0; i < Math.round(6 * (1 - terra)); i++) this.particelle.nasce({ x: px, y: y + 0.06, z: pz, vx: s * caso(0.8, 2) + caso(-0.6, 0.6), vy: caso(0.9, 1.9), vz: c * caso(0.8, 2) + caso(-0.6, 0.6), durata: caso(0.35, 0.7), colore: i % 3 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.012, 0.024), peso: 5, freno: 1 });
+  }
   /** il passo racconta il terreno: terra che si alza bassa dal tallone, fili d'erba, schizzi nel ruscello */
   passo(x: number, z: number, corre = true, dir = 0) {
     const y = this.altezza(x, z), s = Math.sin(dir), c = Math.cos(dir), erba = pesiSuolo(x, z)[0], acqua = dalRuscello(x, z) < 1.9;
