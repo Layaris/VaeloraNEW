@@ -44,7 +44,7 @@
 .bersaglio .su{display:flex;align-items:center;justify-content:center;gap:9u;height:24u;white-space:nowrap}
 .bersaglio .nome{font-size:18u;font-weight:700;overflow:hidden;text-overflow:ellipsis}
 .bersaglio .lv{min-width:27u;height:22u;padding:0 5u;display:grid;place-items:center;font-size:14u;background:#1c1510;border:1u solid #a98f5e;border-radius:11u;font-variant-numeric:lining-nums}
-.bersaglio .barra{position:relative;height:15u;font-size:13u;border:1u solid #6b5a40;outline:1u solid #000}
+.bersaglio .pieno{transition:none}.bersaglio .barra{position:relative;height:15u;font-size:13u;border:1u solid #6b5a40;outline:1u solid #000}
 .bersaglio .effetti{position:absolute;left:0;top:calc(100% + 13u)}
 .bersaglio.capo{width:520u;margin-left:-260u}.bersaglio.capo .nome{font:600 20u Cinzel,serif;color:#ffd98a}.bersaglio.capo .barra{height:19u}
 .bersaglio.amico .barra{display:none}

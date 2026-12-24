@@ -29,7 +29,7 @@ export function creaHud(cx: Contesto) {
   const faccia = el('div', 'faccia'), livello = el('b', 'livello'), vita = barra('vita'), mana = barra('mana'), effetti = el('div', 'effetti');
   const io = el('div', 'io', faccia, el('div', 'cornice'), vita.n, mana.n, livello, effetti); faccia.addEventListener('click', () => cx.apri('personaggio')); hud.append(io);
   // --- bersaglio
-  const bNome = el('span', 'nome'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null;
+  const bNome = el('span', 'nome'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null, mira: IdEntita | null = null;
   // --- gruppo
   const gruppo = el('div', 'gruppo'); hud.append(gruppo); let righeGruppo: { id: IdEntita; n: HTMLElement; v: ReturnType<typeof barra>; m: ReturnType<typeof barra> }[] = [];
   // --- minimappa
@@ -124,11 +124,13 @@ export function creaHud(cx: Contesto) {
       }
       if (ora >= avvisoFino) { const a = coda.shift(); if (a) { avvisi.dataset.s = a[0]; avvisi.replaceChildren(el('div', 'avviso ' + a[1], a[0])); avvisoFino = ora + (coda.length ? DURATA_AVVISO * 0.6 : DURATA_AVVISO); } else if (avvisi.firstChild) { avvisi.replaceChildren(); avvisi.dataset.s = ''; } }
       if (annuncioFino && ora > annuncioFino) { annuncioFino = 0; annuncio.className = 'annuncio'; } if (conto) { const r = Math.max(0, Math.ceil(conto.tra - ora)); scrivi(conto.n, conto.testo(r)); }
+      // la barra grande e quella sul mostro leggono la stessa vita nello stesso fotogramma; chi muore non è più un bersaglio
+      const b0 = v.bersaglio !== null ? arch.enti.get(v.bersaglio) : undefined, b = b0?.azione === 'morto' && b0.e.tipo !== 'giocatore' ? undefined : b0; classe(bers, 'si', !!b && b.e.tipo !== 'bottino'); if (b) bVita.metti(Math.round(b.vita * b.e.vitaMax), b.e.vitaMax);
+      const nuovo = v.bersaglio !== mira; mira = v.bersaglio; if (nuovo) lento = 0; // cambiato bersaglio: nome e livello subito, non al prossimo giro lento
       if ((lento -= dt) > 0) return; lento = 0.1; // il resto 10 volte al secondo
       if (cambi.size) { cambiati(cambi); cambi.clear(); }
       effettiSu(effetti, arch.effettiMiei); scrivi(luogo, v.luogo); scrivi(canale, v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
-      const b = v.bersaglio !== null ? arch.enti.get(v.bersaglio) : undefined; classe(bers, 'si', !!b && b.e.tipo !== 'bottino');
-      if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); bVita.metti(Math.round(b.vita * b.e.vitaMax), b.e.vitaMax); effettiSu(bEff, b.effetti); } else bId = null;
+      if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); effettiSu(bEff, b.effetti); } else bId = null;
       vicino = null; let d0 = 4.2; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
       classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.parla' : 'azione.raccogli', { nome: n.e.nome })); }
       disegnaMini(v);
