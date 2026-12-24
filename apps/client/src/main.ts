@@ -108,7 +108,7 @@ async function avvia() {
   } catch (e) { console.error('simulazione', e); }
   if (filo) {
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {},
-      ioColpito: (_da, forte) => { vista.scuoti(forte ? 0.5 : 0.22); energia.lampo(ROSSO, 0.14); if (!azioni.ora && moto.schiva <= 0) eroe.mossa('colpito', 0.35); },
+      ioColpito: (_da, forte) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.55, 0.012, 0.05); if (!azioni.ora && moto.schiva <= 0) eroe.mossa('colpito', 0.35); },
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       creaGiocatore: () => new AltroGiocatore(crea()) });
     partita = new Partita(filo, regista, moto, {
