@@ -86,6 +86,7 @@ export function creaScritte(cx: Contesto) {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
     vieta(r: DOMRect[]) { vietati = r; },
+    /** dove è finito il nome di qualcuno: x, y, largo, alto */ cima: (id: IdEntita) => cime.get(id),
     evento(e: Evento) {
       if (e.t !== 'colpo' || !cx.imp.danni) return;
       const stile: Stile = e.tipo === 'mancato' ? 'mancato' : e.tipo === 'cura' ? 'cura' : e.tipo === 'dot' ? 'dot' : e.a === cx.arch.io ? 'subito' : e.critico ? 'critico' : 'normale';
