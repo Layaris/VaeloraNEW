@@ -77,7 +77,7 @@ precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DAr
 ivec2 b=ivec2(gl_FragCoord.xy)&3; int m=(b.x^b.y)*4+b.y*2; m=((b.x^b.y)&1)*8+(b.y&1)*4+(((b.x^b.y)>>1)&1)*2+((b.y>>1)&1); if(vis<(float(m)+.5)/16.) discard; }` : '')
       .replace('#include <map_fragment>', `vec3 k=vec3(vU,float(vS)); vec4 ril=texture(uRil,k); vec3 cc=texture(uCol,k).rgb; float gr=rum(vP.xz*.7+vP.y*.9);
 if(vS==8){ vec3 fn=abs(normalize(cross(dFdx(vP),dFdy(vP)))); fn=pow(fn,vec3(4.)); fn/=fn.x+fn.y+fn.z; vec3 fi=texture(uCol,vec3(vP.zy*.38,8.)).rgb*fn.x+texture(uCol,vec3(vP.xz*.38,8.)).rgb*fn.y+texture(uCol,vec3(vP.xy*.38,8.)).rgb*fn.z; cc*=mix(vec3(1.),fi*3.4+.12,.85*(1.-smoothstep(15.,90.,distance(vP,uCam)))); float g=dot(cc,vec3(.33)); cc=mix(cc*vec3(.80,.80,.78),vec3(.050,.066,.018)*(.55+g*3.2),smoothstep(.38,.72,vD.g+(gr-.5)*.25+(g-.15)*.6)); }
-else { cc*=(.42+1.16*vD.g)*(.86+.28*gr); if(vS<2) cc*=vec3(.92,.82,.72); else if(vS==2||vS==12) cc*=vec3(.64,.72,.84); }
+else { cc*=(.42+1.16*vD.g)*(.86+.28*gr); if(vS<2) cc*=vec3(.92,.82,.72); else if(vS==2||vS==12) cc*=vec3(.64,.72,.84); else if(vS==3||vS==13) cc*=vec3(.84,.82,.78); else if(vS==5) cc*=vec3(.86,.80,.72); else if(vS==6) cc*=1.22; }
 diffuseColor.rgb=cc; occ=ril.a*(.17+.83*pow(vD.r,.75));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.);')
       .replace('#include <normal_fragment_maps>', `normal=piega(normal,-vViewPosition,vU,ril.rg,${q === 'bassa' ? '.8' : '1.15'});`)
@@ -102,7 +102,7 @@ pm=instanceMatrix*pm; bs=instanceMatrix*bs;
 pm=modelMatrix*pm; vP=pm.xyz; transformed+=vento(pm.xyz,color.b*.42);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_FOSCHIA}${GLSL_RUMORE}`)
       .replace('#include <map_fragment>', `float dc=distance(vP,uCam); if(vD.b<.002&&dc<70.&&dc<45.+25.*cas(floor(vMapUv))) discard; vec4 tx=texture2D(map,vMapUv,-.9); tx.rgb=mix(tx.rgb,vec3(.098,.120,.042),.30*smoothstep(18.,62.,dc))*(1.-.20*smoothstep(14.,45.,dc)); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
-tx.a*=smoothstep(.12,.34,tg); diffuseColor=vec4(tx.rgb*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
+tx.a*=smoothstep(.12,.34,tg); diffuseColor=vec4(tx.rgb*vec3(.80,.90,.80)*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
       .replace('#include <alphatest_fragment>', 'if(diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;')
       // le due facce si illuminano come il guscio: niente schede piatte
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')

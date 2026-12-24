@@ -45,9 +45,12 @@ function terrenoBase(x: number, z: number): number {
 }
 /** Radure dei branchi e punti dove cadono le Pietre: quasi piatte, raccordate ai pendii, così si combatte e si vede bene. */
 const PIANI = [...lumeria.branchi.map((b) => ({ x: b.x, z: b.z, r: b.raggio })), ...lumeria.pietre.map((p) => ({ ...p, r: 8 }))].map((p) => { let s = 0; for (let k = 0; k < 8; k++) s += terrenoBase(p.x + Math.cos(k * 0.785) * p.r * 0.7, p.z + Math.sin(k * 0.785) * p.r * 0.7); return { ...p, h: s / 8 }; });
+for (const p of PIANI) for (const q of PIANI) if (p !== q && q.r > p.r && Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r + 6) p.h = q.h; // due radure che si toccano stanno alla stessa quota
 function terrenoPiano(x: number, z: number): number {
-  let h = terrenoBase(x, z), w = 0, s = 0; for (const p of PIANI) { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r + 24) continue; const k = 1 - liscio(p.r + 1, p.r + 24, d); w = Math.max(w, k); s += k * k; }
-  if (!w) return h; let m = 0; for (const p of PIANI) { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r + 24) continue; const k = 1 - liscio(p.r + 1, p.r + 24, d); m += k * k * p.h; } return mescola(h, m / s + (h - m / s) * 0.10, w);
+  const h = terrenoBase(x, z); let w = 0, s = 0, m = 0;
+  // chi è più vicino comanda: dentro una radura le altre non contano
+  for (const p of PIANI) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d > 24) continue; const k = 1 - liscio(1, 24, d), q = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += q; m += q * p.h; }
+  return s > 0 ? mescola(h, m / s + (h - m / s) * 0.10, w) : h;
 }
 /** Quota delle rive del ruscello, calcolata una volta lungo il suo corso e resa liscia. */
 const CORSO = (() => { const n = 100, da = RUSCELLO.da - 9, passo = (RUSCELLO.a - RUSCELLO.da + 18) / (n - 1), q: number[] = []; for (let i = 0; i < n; i++) { const x = da + i * passo, z = centroRuscello(x); q.push(Math.min(terrenoPiano(x, z), terrenoPiano(x, z - 4), terrenoPiano(x, z + 4))); }
@@ -65,6 +68,24 @@ export function altezzaTerreno(x: number, z: number): number {
   const f = Math.hypot(x - FANGO.x, z - FANGO.z); if (f < 6) h -= 0.38 * (1 - liscio(2.6, 5.6, f + (rumore(x * 0.6, z * 0.6) - 0.5) * 1.6));
   const d = dalRuscello(x, z); if (d < 12) { const q = quotaRuscello(x); h = mescola(q + 0.12, h, liscio(2.6, 12, d)); h -= 0.62 * (1 - liscio(0.9, 2.7, d + (rumore(x * 0.9, z * 0.9) - 0.5) * 0.5)); }
   return h + (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
+}
+
+/** Come si posa un oggetto: quota della base e verso l'alto. */
+export interface Posato { x: number; y: number; z: number; nx: number; ny: number; nz: number }
+/** Posa un oggetto largo `r` sul terreno vero: si inclina col pendio (`segue` 0..1) e scende finché nessun punto della base resta sospeso. */
+export function appoggio(x: number, z: number, r: number, segue: number, affonda = 0): Posato {
+  const h0 = altezzaTerreno(x, z), n = 16, q: number[] = []; let gx = 0, gz = 0;
+  for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a), h = altezzaTerreno(x + c * r, z + s * r) - h0; q.push(h, altezzaTerreno(x + c * r * 0.55, z + s * r * 0.55) - h0); gx += h * c; gz += h * s; }
+  gx *= 2 * segue / (n * r); gz *= 2 * segue / (n * r); let giu = 0;
+  for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, p = gx * Math.cos(a) * r + gz * Math.sin(a) * r; giu = Math.min(giu, q[k * 2] - p, q[k * 2 + 1] - p * 0.55); }
+  const l = Math.hypot(gx, 1, gz); return { x, y: h0 + giu - affonda, z, nx: -gx / l, ny: 1 / l, nz: -gz / l };
+}
+/** Raggio della base, quanto segue il pendio e quanto affonda, per ogni cosa posata nella valle. Il client e le prove usano solo queste. */
+export const BASI = { albero: (s: number) => [0.42 * s, 0, 0.05] as const, masso: (s: number) => [0.9 * s, 1, 0.3 * s] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06] as const };
+const DRITTI = /stendardo|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto/;
+export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
+  if (/portale|forgia|ponte|casa|padiglione|rovina_arco/.test(p.m)) return null; // hanno le fondamenta
+  const r = ({ staccionata: 1.05, staccionata_rotta: 1.2, tronco_caduto: 2.4, tana: 3.6, bancarella: 2.4, carretto: 1.2, pozzo: 1, muretto: 2, rovina_blocchi: 1.4 } as Record<string, number>)[p.m] ?? 0.6; return [r * (p.s ?? 1), DRITTI.test(p.m) ? 0 : 1, 0.03 - (p.y ?? 0)];
 }
 
 /** Distanza da un ostacolo con spigoli veri (0 dentro). Serve alle ombre di contatto sul terreno e a non piantare alberi nelle case. */

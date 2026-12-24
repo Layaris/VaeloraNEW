@@ -45,8 +45,8 @@ def portale():
 
 def casa(seme, lx, lz, base=.45, h1=3.0, h2=2.5, ov=1.6, H=4.1, g=0., fronti=('finestra', 'porta', 'finestra'), giro=1.75, su='finestra', alza=.75, balcone=False):
     """Casa a uno o due piani. lx, lz = mezze misure dei muri; il colmo corre lungo X, i timpani guardano +X e -X."""
-    m = nuova(seme); m.blocco(-lx-.55, 0, -lz-.55, lx+.55, base, lz+.55, 'pietra', tinta=.5, smusso=.05)
-    for i, (w, y) in enumerate(((1.5, base*.66), (1.5, base*.33))): m.blocco(-w, 0, lz+.5, w, y, lz+.9+.35*i, 'pietra', tinta=.52)
+    m = nuova(seme); m.blocco(-lx-.55, -.8, -lz-.55, lx+.55, base, lz+.55, 'pietra', tinta=.5, smusso=.05)
+    for i, (w, y) in enumerate(((1.5, base*.66), (1.5, base*.33))): m.blocco(-w, -.5, lz+.5, w, y, lz+.9+.35*i, 'pietra', tinta=.52)
     nx, nz = max(2, int(round(2*lx/2.5))), max(2, int(round(2*lz/2.6))); cx = np.linspace(-lx, lx, nx+1); cz = np.linspace(-lz, lz, nz+1)
     def piano(y0, h, r, tipi, basi, ll, lw):
         X = cx*ll/lx; Z = cz*lw/lz
@@ -90,7 +90,7 @@ def cassa(m, x, y, z, a, h, b, giro=0, tinta=.52):
     for sg, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
         w = a if ax == 0 else b; d = (b if ax == 0 else a)/2-.02
         P = lambda u, v: A3(u*sg, v, d*sg) if ax == 0 else A3(d*sg, v, -u*sg)
-        m.riquadro(P(-w/2, 0), P(w/2, 0), P(w/2, h), P(-w/2, h), strato='assi', tinta=tinta, uv=(0, 0, w*.8, h*.5))
+        e, f = w/2-.07, 0 if L1 else q; m.riquadro(P(-e, f), P(e, f), P(e, h-f), P(-e, h-f), strato='assi', tinta=tinta, uv=(0, 0, w*.8, h*.5))   # gli angoli restano fuori dai montanti: niente nero falso
         n = lambda: A3(0, 0, sg*.02) if ax == 0 else A3(sg*.02, 0, 0)
         if not L1:
             for v in (q/2, h-q/2): m.trave(P(-w/2, v)+n(), P(w/2, v)+n(), .06, q, tinta=tinta-.05)
@@ -426,5 +426,5 @@ if __name__ == '__main__':
         mm = f()
         if not mm.P: continue
         grande = n in ('casa_alta', 'padiglione', 'casa_bassa', 'forgia', 'portale', 'bancarella', 'tettoia')   # sotto gronde e tende il buio e vero
-        fatti.append(in_blender(mm, n, campioni=32 if L1 else 64, ao_dist=4.5 if grande else 1.8, minimo=.04 if grande else .15))
+        fatti.append(in_blender(mm, n, campioni=32 if L1 else 64, ao_dist=2.2 if n == 'bancarella' else 4.5 if grande else 1.8, minimo=.30 if n == 'bancarella' else .04 if grande else .15))
     esporta(fatti, sys.argv[1])
