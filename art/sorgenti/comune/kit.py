@@ -75,7 +75,7 @@ class Maglia:
             x = unit(x); x = -x if xp is not None and x@xp < 0 else x; xp = x; y = np.cross(D[i], x); P.append(V[i]+sz[:, :1]*k[i, 0]*x+sz[:, 1:]*k[i, 1]*y)
         P = np.array(P); per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(sz, axis=0), axis=1))]; lu = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V, axis=0), axis=1))]
         o = s.r.random(2) if uv0 is None else np.array(uv0); uv = np.stack(np.broadcast_arrays(lu[:, None]*uvs[0], per[None]*uvs[1]), -1)+o; ti = s.var() if tinta is None else tinta
-        if strato == 'tegola': uv = uv[..., ::-1]
+        if strato in ('tegola', 'corteccia'): uv = uv[..., ::-1]   # i solchi della corteccia corrono lungo il legno
         s.rete(P, uv, strato, ti, vento)
         if tappi and chiusa:
             m = len(sz)-1

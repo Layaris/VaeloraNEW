@@ -82,7 +82,7 @@ def radici_vere(m, base, r0, quante, seme, liv):
     r = np.random.default_rng(seme+40); lt = (7, 5, 4, 3)[liv]; c = np.linspace(0, 2*np.pi, lt+1)[:-1]
     for i in range(quante):
         a = (i+r.uniform(-.28, .28))/quante*2*np.pi; l = r0*r.uniform(2.0, 3.4)+.2; u = A3(np.cos(a), 0, np.sin(a)); n = A3(-u[2], 0, u[0])*r.uniform(-.35, .35)*l; w = r0*r.uniform(.34, .50); b = A3(base[0], 0, base[2])
-        via = [b+u*r0*.55+A3(0, r0*2.0, 0), b+u*r0*1.15+A3(0, r0*.75, 0), b+u*(r0*1.2+l*.35)+n*.4+A3(0, w*.45, 0), b+u*(r0*1.2+l*.7)+n+A3(0, -.16-w*.2, 0), b+u*(r0*1.2+l)+n*1.3+A3(0, -.62, 0)]
+        via = [b+u*r0*.55+A3(0, r0*2.0, 0), b+u*r0*1.15+A3(0, r0*.75, 0), b+u*(r0*1.2+l*.35)+n*.4+A3(0, w*.45, 0), b+u*(r0*1.2+l*.7)+n+A3(0, -.16-w*.2-.38*l, 0), b+u*(r0*1.2+l*.95)+n*1.3+A3(0, -.42-.85*l, 0)]   # finiscono ben sotto terra anche dove il prato scende
         if liv: via = [via[0], via[1], via[2], via[4]]
         k = np.array([1.0, 1.05, .80, .55, .25] if not liv else [1., 1., .75, .25]); m.spazza(via, np.stack([w*np.cos(c), w*1.15*np.sin(c)], -1), 'corteccia', scala=k, tinta=.46, uvs=(.55, .8), tappi=False)
 

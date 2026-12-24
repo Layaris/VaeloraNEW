@@ -93,8 +93,8 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.7 + r() * 1.5); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
   // ghiaione e massi ai piedi dei pinnacoli vicini
   for (const [cx, cz, raggio] of PIEDI_GUGLIE) for (let k = 0, quanti = Math.round(raggio * 1.7); k < quanti; k++) {
-    const a = r() * 6.283, d = raggio * (0.98 + r() * 0.10) + r() ** 2 * 4, s = 0.35 + r() ** 2 * 2.2, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, g = r() * 360, t = r(), v = tipo();
-    if (PIEDI_GUGLIE.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or * 0.97) || Math.hypot(x - ROVINA.x, z - ROVINA.z) < 9 || Math.abs(z - centroRuscello(x)) < 3 + s || TANE.some((q) => Math.hypot(q.x - x, q.z - z) < 10)) continue;
+    const a = r() * 6.283, d = raggio * (0.97 + r() * 0.07) + r() ** 2 * 3, s = 0.35 + r() ** 2 * 2.2, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, g = r() * 360, t = r(), v = tipo();
+    if (PIEDI_GUGLIE.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or * 0.95) || Math.max(Math.abs(x), Math.abs(z)) > 252 || Math.hypot(x - ROVINA.x, z - ROVINA.z) < 9 || Math.abs(z - centroRuscello(x)) < 3 + s || TANE.some((q) => Math.hypot(q.x - x, q.z - z) < 10)) continue;
     if (t < 0.55) massi.push({ m: v, x, z, giro: g, s }); else cespugli.push({ x, z, giro: g, s: 0.7 + s * 0.45 });
   }
   for (const [x, z, s] of [[-30.5, -86.5, 1.2], [-31, -93.5, 1.4], [-21, -95.5, 1], [-26.5, -83.8, 0.9], [28.6, -76.8, 1.1], [33.6, -75.4, 1.2]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
@@ -127,15 +127,14 @@ export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number
   { m: 'c', x: -66, z: -88, giro: 310, s: 1.05, sy: 0.82 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.75 }, { m: 'a', x: -96, z: -262, giro: 260, s: 1.1 }, { m: 'a', x: -30, z: -430, giro: 110, s: 1.5, sy: 0.75 }, { m: 'b', x: 150, z: -430, giro: 10, s: 1.5, sy: 0.8 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
   { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -268, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -220, z: -240, giro: 80, s: 1.4 },
 ];
-const RAGGI = { a: 34, b: 38, c: 24 };
 /** Piede di ogni guglia (x, z, raggio), stampato da art/sorgenti/natura/ricetta_natura.py. */
-const GUGLIE: Record<'b' | 'c', [number, number, number][]> = {
+const GUGLIE: Record<'a' | 'b' | 'c', [number, number, number][]> = {
+  a: [[0, 0, 36], [28.3, 8.8, 14.5], [1.8, 22.7, 15.6], [-32.4, 13.3, 16], [-35, -4.6, 14], [9.1, -31.1, 17.2]],
   b: [[0, 0, 40], [35.8, -6.6, 16], [24.9, 19.1, 15.5], [-22.6, 20.4, 17.8], [-23.8, -10.4, 15], [-17.6, -24.2, 17.3], [4.5, -28.6, 15.8]],
   c: [[0, 0, 24.5], [23.3, 4.8, 10.5], [0.7, 20.8, 8.6], [-20, 2, 11], [-0.9, -24.1, 9.8]],
 };
-const camminabile = (p: { m: string; x: number; z: number }) => p.m !== 'a' && Math.max(Math.abs(p.x), Math.abs(p.z)) < 130;
-/** I due pinnacoli dentro la valle si toccano con mano: un cerchio per ogni guglia, in metri del mondo. */
-export const PIEDI_GUGLIE: [number, number, number][] = PINNACOLI.filter(camminabile).flatMap((p) => GUGLIE[p.m as 'b' | 'c'].map(([x, z, r]): [number, number, number] => { const q = nel(p, x * p.s, z * p.s); return [q.x, q.z, r * p.s]; }));
+/** Il piede di ogni guglia che entra nella mappa: un cerchio l'una, in metri del mondo. Quelle del bordo si tengono a due metri di distanza: sono fatte per lo sfondo. */
+export const PIEDI_GUGLIE: [number, number, number][] = PINNACOLI.flatMap((p) => { const bordo = p.m === 'a' || Math.max(Math.abs(p.x), Math.abs(p.z)) > 130; return GUGLIE[p.m].map(([x, z, r]): [number, number, number] => { const q = nel(p, x * p.s, z * p.s); return [q.x, q.z, r * p.s * (bordo ? 1.06 : 1) + (bordo ? 2 : 0)]; }); }).filter(([x, z, r]) => Math.max(Math.abs(x), Math.abs(z)) - r < 256);
 
 export function ostacoliDi(n: ReturnType<typeof natura>): Ostacolo[] {
   const o: Ostacolo[] = []; const rad = Math.PI / 180;
@@ -146,7 +145,6 @@ export function ostacoliDi(n: ReturnType<typeof natura>): Ostacolo[] {
   o.push({ f: 'cerchio', x: ALBERO_GIGANTE.x, z: ALBERO_GIGANTE.z, r: 1.35 });
   for (const a of n.alberi) o.push({ f: 'cerchio', x: a.x, z: a.z, r: 0.36 * a.s });
   for (const m of n.massi) if (m.s > 0.55) o.push({ f: 'cerchio', x: m.x, z: m.z, r: 0.95 * m.s });
-  for (const p of PINNACOLI) if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 290 && !camminabile(p)) o.push({ f: 'cerchio', x: p.x, z: p.z, r: RAGGI[p.m] * p.s * 1.05 });
   for (const [x, z, r] of PIEDI_GUGLIE) o.push({ f: 'cerchio', x, z, r });
   return o;
 }
