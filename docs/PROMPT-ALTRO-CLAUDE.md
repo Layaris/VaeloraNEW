@@ -6,11 +6,11 @@ Copia tutto quello che sta sotto la riga e incollalo in una chat nuova, collegat
 
 Lavora sul repository **Layaris/VaeloraNEW**: è **Vaelora**, un MMORPG 3D originale in Three.js, nello spirito dei grandi giochi orientali. Io sono Daniele, non programmo: parlami in italiano semplice.
 
-Un altro Claude lavora **nello stesso momento** sulla parte che si vede (mondo, guerriero, effetti, camera). Tu fai la **parte B: quello che fa funzionare il gioco**. Hai circa **2 ore** e **6 subagenti in parallelo** (te lo chiedo io: usali). Usa Opus con sforzo alto; il massimo solo per un errore che non si riesce a risolvere.
+Un altro Claude lavora **nello stesso momento** sulla parte che si vede (mondo, guerriero, effetti, camera). Tu fai la **parte B: quello che fa funzionare il gioco**. Hai circa **2 ore** e **6 subagenti in parallelo** (te lo chiedo io: usali). Usa **Opus 5.6 con sforzo alto**, anche per i subagenti; il massimo solo per un errore troppo complicato.
 
 **Prima di partire (10 minuti, tu da solo)**
 1. Parti dal ramo `claude/project-thread-wxorxm` (non da `main`) e crea il tuo ramo da lì.
-2. Leggi `CLAUDE.md`, `docs/CONTRATTI.md` (**chi tocca che cosa: è la regola più importante**), `docs/31-cloudflare.md`, `docs/26-lezioni.md`, `packages/protocol/src/index.ts`, `apps/client/src/contratti.ts`, `packages/mappe/src/index.ts`.
+2. Leggi `CLAUDE.md`, `docs/32-richieste-di-daniele.md`, `docs/CONTRATTI.md` (**chi tocca che cosa: è la regola più importante**), `docs/31-cloudflare.md`, `docs/26-lezioni.md`, `packages/protocol/src/index.ts`, `apps/client/src/contratti.ts`, `packages/mappe/src/index.ts`.
 3. `npm install`, poi `npm run tipi` e `npm run controlli`: devono passare.
 4. Dai a ogni subagente le sue cartelle e i suoi capitoli. Nessuno scrive fuori dalle sue cartelle. Ognuno salva spesso solo i propri file, sul tuo ramo.
 

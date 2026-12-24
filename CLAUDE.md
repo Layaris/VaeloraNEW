@@ -17,7 +17,9 @@ Se una cosa non è scritta, usa la proposta più semplice coerente con le regole
 - Le immagini vanno allegate o messe in una pagina che può aprire, mai solo citate con un percorso.
 - Voto e difetti veri, sempre.
 - Ogni sua correzione diventa prima una riga in `docs/26-lezioni.md`, poi un lavoro.
-- Usa uno sforzo medio di norma; alto solo quando serve davvero (per esempio la grafica della tappa 1), e avvisalo.
+- **Modello e sforzo (Daniele, 24/12/2026)**: Opus 5.6 con sforzo **alto** di norma. Il massimo solo per errori troppo complicati, per non bruciare l'abbonamento. Vale per tutti e due i Claude e per i loro subagenti.
+- Aggiornalo con screenshot o video almeno ogni 30 minuti mentre lavori. Se serve un'informazione chiedila in chat, ma intanto vai avanti.
+- Le sue richieste, con la data, sono in `docs/32-richieste-di-daniele.md`: leggile.
 
 ## Regole che non si toccano
 - Gioco 100% originale: niente nomi, mappe, modelli, icone, musiche o testi di altri giochi. Controllo: `node strumenti/controllo-nomi.mjs apps packages content art`.

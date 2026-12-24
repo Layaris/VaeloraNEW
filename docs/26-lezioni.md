@@ -38,7 +38,7 @@ Errori già fatti e già pagati, trasformati in regole. Questa pagina si rilegge
 - **ME12.** Una grafica bocciata è stata mostrata di nuovo come punto di partenza. → **Quello che è bocciato non si rimostra, non si riusa e non si cita come base.**
 - **ME13.** A una richiesta chiara sono state aggiunte verifiche che nessuno aveva chiesto, e il risultato è arrivato tardi. → **Si fa quello che è stato chiesto.** Se una verifica in più serve davvero, si spiega in una riga.
 - **ME14.** Un lavoro grande è stato fatto in fila da uno solo, e l'attesa è diventata lunga. → **Il lavoro grande si divide in parti che non si toccano e si fa in parallelo**, con il `revisore` separato da chi costruisce.
-- **ME15.** Un lavoro costoso è partito senza dirlo. → **Sforzo normale di base; si alza solo quando serve e si avvisa ogni volta.** Ogni spesa in denaro aspetta il suo sì (docs/00, R17).
+- **ME15.** Un lavoro costoso è partito senza dirlo. → **Sforzo alto di base, massimo solo per errori troppo complicati** (cambiato da Daniele il 24/12/2026). Ogni spesa in denaro aspetta il suo sì (docs/00, R17).
 
 ## 26.4 Modelli e grafica
 - **GR1.** Lo stile da cartone, con la testa grossa, è stato bocciato. → **Fantasy orientale realistico ed eroico**, fedele alle immagini in `riferimenti/daniele/` (docs/18).
