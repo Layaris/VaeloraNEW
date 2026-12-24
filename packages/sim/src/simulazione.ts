@@ -86,6 +86,8 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const s = mondo.s;
   s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
   s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo);
+  // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
+  for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
   const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
@@ -129,7 +131,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       vista.passo();
     },
     ritira: (id) => vista.ritira(id),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); } return !!e; },   // il client che torna riparte a contare da 1
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };
 }

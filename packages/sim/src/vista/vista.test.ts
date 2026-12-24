@@ -17,7 +17,9 @@ describe('vista', () => {
       b.sim.passo();
       g.forEach((io, i) => {
         occhi[i].leggi(b.sim.ritira(io.id)); if ((b.m.passo + io.id) % 2) return;
-        for (const e of b.m.entita.values()) { const d = Math.hypot(e.x - io.x, e.z - io.z), v = occhi[i].viste.get(e.id); if (d < 59.9) { expect(v).toBeDefined(); expect(Math.abs(v!.x - e.x) + Math.abs(v!.z - e.z)).toBeLessThan(0.011); expect(v!.azione).toBe(e.azione); } if (d > 68.1) expect(v).toBeUndefined(); }
+        const sbagli: string[] = [];
+        for (const e of b.m.entita.values()) { const d = Math.hypot(e.x - io.x, e.z - io.z), v = occhi[i].viste.get(e.id); if (d < 59.9 && !(v && Math.abs(v.x - e.x) + Math.abs(v.z - e.z) < 0.011 && v.azione === e.azione)) sbagli.push(`${e.id} a ${d}`); if (d > 68.1 && v) sbagli.push(`${e.id} oltre`); }
+        expect(sbagli).toEqual([]);
       });
     }
   });
@@ -29,6 +31,10 @@ describe('vista', () => {
     const altri = [...b.m.giocatori.values()].filter((e) => e !== io && e !== lontano).map((e) => ({ id: e.id, d: Math.hypot(e.x, e.z) })).sort((p, q) => p.d - q.d);
     for (const e of altri.slice(0, MASSIME_VISTE - 20)) expect(o.viste.has(e.id)).toBe(true);
     const prima = o.apparse; for (let k = 0; k < 40; k++) { io.x = k % 2 ? 0.2 : -0.2; b.sim.passo(); o.leggi(b.sim.ritira(io.id)); } expect(o.apparse).toBe(prima); expect(o.viste.size).toBe(MASSIME_VISTE);
+  });
+  it('le persone del villaggio si vedono e nessuno può colpirle', () => {
+    const b = banco({ png: [{ id: 'fabbro', x: 2, z: 0, dir: 1 }] }), io = b.giocatore(0, 0), o = occhio(); b.sim.passo(); b.sim.passo(); o.leggi(b.sim.ritira(io.id));
+    const f = [...o.viste.values()].find((e) => e.tipo === 'png')!; expect(f).toMatchObject({ modello: 'fabbro', nome: 'png.fabbro', x: 2 }); expect(b.m.s.combattimento.nemici(io, b.m.entita.get(f.id)!)).toBe(false);
   });
   it('bottino riservato, arma nuova e morte arrivano a chi devono', () => {
     const b = banco(), a = b.giocatore(0, 0), z = b.giocatore(3, 0, 5, 'Altro'), oa = occhio(), oz = occhio(), gira = () => { b.sim.passo(); b.sim.passo(); oa.leggi(b.sim.ritira(a.id)); oz.leggi(b.sim.ritira(z.id)); };
