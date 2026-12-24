@@ -38,7 +38,7 @@ async function persona(id) {
   }
   const fermi = JSON.parse(readFileSync(`${lav}/fermi_${id}.json`)), ossa = nodo.getSkin().listJoints(), h = ossa.findIndex((q) => q.getName() === 'hand_r'), mano = { i: h, p: ossa[h].getWorldTranslation() }; const tutti = [], livelli = [];
   LIVELLI.forEach((T, l) => {
-    const I = []; for (const k in gruppi) { const t = (!l && id === 'fabbro' ? { ...T, v: 4600, a: 6400, am: 1700 } : id === 'fabbro' ? { ...T, a: T.a * 1.6 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
+    const I = []; for (const k in gruppi) { const t = (!l && id === 'fabbro' ? { ...T, v: 7600, a: 3700, am: 1700 } : id === 'fabbro' ? { ...T, v: T.v * 1.5 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
     livelli.push([tutti.length, I.length]); tutti.push(...inFila(Uint32Array.from(I)));
   });
   const acc = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), mat = d.createMaterial('paesani').setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(0.5);
@@ -62,4 +62,4 @@ async function trame() {
 }
 const chi = cosa === 'tutto' ? NOMI : cosa === 'trame' ? [] : cosa.split(',').filter((n) => NOMI.includes(n)); for (const id of chi) await persona(id); if (cosa === 'tutto' || cosa.includes('trame')) await trame();
 const j = {}; for (const id of NOMI) if (existsSync(`${lav}/g_${id}.json`)) j[id] = JSON.parse(readFileSync(`${lav}/g_${id}.json`));
-writeFileSync(R + 'apps/client/src/personaggi/mosse-paesani.ts', '// Generato da art/sorgenti/personaggi/paesani/finisci.mjs: durate ed eventi in secondi, testa = altezza in metri.\nexport const MOSSE_PAESANI: Record<string, { testa: number; ferro?: number[][]; colpo?: number[]; mosse: Record<string, { durata: number; eventi: [number, string][] }> }> = {\n' + Object.entries(j).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n};\n');
+writeFileSync(R + 'apps/client/src/personaggi/mosse-paesani.ts', '// Generato da art/sorgenti/personaggi/paesani/finisci.mjs: durate ed eventi in secondi, testa = altezza in metri.\nexport const MOSSE_PAESANI: Record<string, { testa: number; palpebra?: number; ferro?: number[][]; colpo?: number[]; mosse: Record<string, { durata: number; eventi: [number, string][] }> }> = {\n' + Object.entries(j).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n};\n');

@@ -47,14 +47,14 @@ def crocchia(T, pz, dove, r=.030, alto=.050, mat='capelli_crocchia', nome='crocc
 class Ciocche:
     """Strisce di capelli: la tela ha sei tipi di ciocca in colonna."""
     def __init__(s, T, seme=1): s.T, s.rs = T, np.random.RandomState(seme); s.V, s.F, s.U, s.N, s.W = [], [], [], [], []
-    def metti(s, p, n, dire, L, larg, piega=(0, 0, 0), tipo=0, cuore=.30, giu=0., seg=7, su=.003, punta=.05, muove=0., t=None):
+    def metti(s, p, n, dire, L, larg, piega=(0, 0, 0), tipo=0, cuore=.30, giu=0., seg=7, su=.003, punta=.05, muove=0., t=None, interra=0.):
         """p, n: radice e normale; dire: verso di partenza; giu: quanto la gravità la piega."""
         T = s.T; t = t or T.t; u = np.linspace(0, 1, seg); P = [np.asarray(p) + np.asarray(n) * su]; dd = norm(np.asarray(dire, float)); passo = L / (seg - 1); piega = np.asarray(piega, float)
         for i in range(1, seg):
             dd = norm(dd + piega / seg + V(0, 0, -1) * giu / seg); q = P[-1] + dd * passo; h = t.find_nearest(Vector(q)); e = (q - np.array(h[0])) @ np.array(h[1])
             if e < su + .0015: q = q + np.array(h[1]) * (su + .0015 - e)
             P.append(q)
-        P = np.array(P); Tn = norm(np.gradient(P, axis=0)); R0 = norm(P - T.cen); B = norm(np.cross(Tn, R0)); Nn = norm(np.cross(B, Tn)); Nn = np.where((Nn * R0).sum(1, keepdims=True) < 0, -Nn, Nn); w = larg * np.interp(u, [0, .18, .5, .8, 1], [.70, 1, 1, .66, punta]); G = np.stack([P - B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None], P + Nn * (w * cuore * .5)[:, None], P + B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None]], 1); k = (tipo + .5) / 6; hw = .5 / 6 * .94; o = len(s.V)
+        P = np.array(P); P = P - norm(P - T.cen) * (interra * np.interp(u, [0, .16, .30], [1, .35, 0]))[:, None]; Tn = norm(np.gradient(P, axis=0)); R0 = norm(P - T.cen); B = norm(np.cross(Tn, R0)); Nn = norm(np.cross(B, Tn)); Nn = np.where((Nn * R0).sum(1, keepdims=True) < 0, -Nn, Nn); w = larg * np.interp(u, [0, .18, .5, .8, 1], [.70, 1, 1, .66, punta]); G = np.stack([P - B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None], P + Nn * (w * cuore * .5)[:, None], P + B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None]], 1); k = (tipo + .5) / 6; hw = .5 / 6 * .94; o = len(s.V)
         for i in range(seg):
             for j in range(3): s.V.append(G[i, j]); s.U.append((k + (j - 1) * hw, u[i])); s.N.append(norm(Nn[i] * .55 + R0[i] * .6 + B[i] * (j - 1) * .45)); s.W.append(muove * u[i])
         for i in range(seg - 1):
@@ -96,7 +96,7 @@ def barba_ciuffi(T, C, zona, L=.020, larg=.0125, np_=11, giri=(.10, .42, .78), a
 def baffi(T, C, n=7, largo=.026, L=.017, giu=.45, larg=.0068, alto=.0150, cala=.0060):
     """Baffi a pennelli, dal solco sotto il naso agli angoli della bocca."""
     for s in (-1, 1):
-        for k in range(n): w = k / (n - 1); q, m = pelle_vicino(T, s * (.0035 + w * (largo - .0035)), T.bocca + alto - w * cala); C.metti(q, m, V(s * (.75 + .35 * w), -.22, -giu - .25 * w), L * (1 + .25 * w), larg, V(s * .3, .2, -.8), (k * 2 + (s > 0)) % 6, .30, .5, 5, su=.0009)
+        for k in range(2 * n): w = k / (2 * n - 1); q, m = pelle_vicino(T, s * (.0030 + w * (largo - .0030)), T.bocca + alto - w * cala - .0022 * (k % 2)); C.metti(q, m, V(s * (.62 + .45 * w), -.20, -giu - .25 * w + C.rs.uniform(-.12, .12)), L * (.85 + .3 * w) * C.rs.uniform(.75, 1.2), larg * C.rs.uniform(.65, 1.05), V(s * .3, .2, -.8), C.rs.randint(6), .32, .5, 5, su=.0005 + .0008 * (k % 2))
 def basetta(T, L, alto): return np.maximum(alto, np.interp(L[:, 1], [T.or_[1] - .084, T.or_[1] - .062], [-9, T.ez - .012]) * (np.abs(L[:, 0]) > .045) + -9 * (np.abs(L[:, 0]) <= .045))      # davanti all'orecchio la barba sale fino ai capelli
 def barba(T, pz, mat, zona, nome='barba', alto=.004, dens=1.5):
     """Barba corta: guscio della mandibola con il bordo sfumato dai fili. zona(L) > 0 dove c'è barba."""
@@ -111,8 +111,8 @@ def mercante_generale(c, pz):
     T = c.capo = Testa(c); R = (0, .15, 1); l = linea(T, alta=-.004); c.linea_capelli = l; cuffia(T, pz, l, R); C = Ciocche(T, 4); berretto(T, pz)
     c.zona_barba = baffi_e_pizzo(T, .032, .017)
     for s in (-1, 1):
-        for k in range(8): w = k / 7; q, n = pelle_vicino(T, s * (.003 + w * .025), T.bocca + .0160 - w * .0060); C.metti(q, n, V(s * (.85 + .3 * w), -.22, -.45 - .20 * w), .024 + .012 * w, .0062, V(s * .3, .2, -.9), k % 6, .30, .5, 6, su=.0008)
-    for k in range(15): x = (k - 7) * .0025; q, n = pelle_vicino(T, x, T.mento + .010 + abs(x) * .35 + .005 * (k % 3) / 2); C.metti(q, n, V(x * 8, -.45, -1), .048 - abs(x) * .9 - .008 * (k % 2), .0080, V(-x * 25, .25, -.3), k % 6, .35, .4, 6, su=.0006 + .001 * (k % 3))
+        for k in range(15): w = (k + C.rs.uniform(-.3, .3)) / 14; q, n = pelle_vicino(T, s * (.0028 + w * .0265), T.bocca + .0168 - w * .0065 - .0026 * (k % 2)); C.metti(q, n, V(s * (.80 + .35 * w), -.20, -.50 - .20 * w + C.rs.uniform(-.12, .12)), (.017 + .014 * w) * C.rs.uniform(.75, 1.2), .0066 * C.rs.uniform(.7, 1.1), V(s * .3, .2, -.9), C.rs.randint(6), .34, .5, 6, su=.0005 + .0009 * (k % 2))
+    for k in range(21): x = (k - 10) * .0019 + C.rs.uniform(-.0008, .0008); q, n = pelle_vicino(T, x, T.mento + .009 + abs(x) * .35 + .0042 * (k % 3)); C.metti(q, n, V(x * 9, -.45, -1), (.050 - abs(x) * 1.3) * C.rs.uniform(.62, 1.1), .0082 * C.rs.uniform(.75, 1.1), V(-x * 25, .25 + C.rs.uniform(-.1, .1), -.3), C.rs.randint(6), .35, .4, 6, su=.0006 + .001 * (k % 3))
     C.chiudi(pz); return T
 def berretto(T, pz):
     """Berretto di stoffa scura a spicchi, con fascia alta e fermaglio di bronzo."""
@@ -126,9 +126,9 @@ def custode(c, pz):
     T = c.capo = Testa(c); R = (0, .30, 1); l = linea(T, alta=.004, stempia=.018); c.linea_capelli = l; cuffia(T, pz, l, R, 'capelli_tirati_grigi'); crocchia(T, pz, (0, .28, 1), .026, .044, 'capelli_crocchia_grigi', asse=(0, .35, 1), fascia='fascetta_blu'); C = Ciocche(T, 5); spillone(T, pz, (0, .28, 1), (0, .35, 1))
     c.zona_barba = baffi_e_pizzo(T, .034, .022)
     for s in (-1, 1):
-        for k in range(10): w = k / 9; q, n = pelle_vicino(T, s * (.003 + w * .027), T.bocca + .0165 - w * .0065); C.metti(q, n, V(s * (.75 + .25 * w), -.22, -.55 - .35 * w), .052 + .030 * w - .022 * (k % 3 == 1), .0068, V(s * .25, .10, -1.3), k % 6, .30, 1.5, 8, su=.0008)
+        for k in range(15): w = k / 14; q, n = pelle_vicino(T, s * (.003 + w * .027), T.bocca + .0172 - w * .0065 - .0024 * (k % 2)); C.metti(q, n, V(s * (.75 + .25 * w), -.22, -.55 - .35 * w), (.052 + .030 * w) * C.rs.uniform(.45, 1.1), .0074 * C.rs.uniform(.7, 1.05), V(s * .25, .10, -1.3), k % 6, .30, 1.5, 8, su=.0008)
     for k in range(26):
-        x = (k - 12.5) * .0024; r_ = (k * 7) % 5 / 5; q, n = pelle_vicino(T, x, T.mento + .013 + abs(x) * .50 + .006 * (k % 3) / 2); C.metti(q, n, V(x * 6, -.50, -1), .150 - abs(x) * 2.6 - .035 * r_, .0100, V(-x * 24, .30 + .1 * r_, -.2), k % 6, .35, .5, 9, su=.0006 + .0012 * (k % 3), muove=.35)
+        x = (k - 12.5) * .0024; r_ = (k * 7) % 5 / 5; q, n = pelle_vicino(T, x, T.mento + .013 + abs(x) * .50 + .006 * (k % 3) / 2); C.metti(q, n, V(x * 6, -.50, -1), .150 - abs(x) * 2.6 - .050 * r_, .0112 * C.rs.uniform(.7, 1.05), V(-x * 24, .30 + .1 * r_, -.2), k % 6, .35, .5, 9, su=.0006 + .0012 * (k % 3), muove=.35)
     C.chiudi(pz, mat='capelli_grigi'); return T
 def spillone(T, pz, dove, asse, mat='bronzo', l=.055):
     d = norm(np.asarray(dove, float)); o = T.cen + d * (T.raggio(d) + .004) + norm(np.asarray(asse, float)) * .022; P = np.array([o + V(x, 0, .1 * x) for x in np.linspace(-l, l, 7)]); pz.append(fissa(tubo('spillone', T.posa(P), [.001, .0022, .0026, .0028, .003, .0055, .004], mat, ns=6, dens=1.2, tappi=True), 'head'))
@@ -182,16 +182,19 @@ def cappello(T, pz):
 def guardia(c, pz):
     T = c.capo = Testa(c); l = linea(T); c.linea_capelli = l; cuffia(T, pz, l, (0, .6, .8)); elmo(T, pz); c.zona_barba = baffi_e_pizzo(T, .026, .010); C = Ciocche(T, 11)
     for s in (-1, 1):
-        for k in range(6): w = k / 5; q, n = pelle_vicino(T, s * (.003 + w * .021), T.bocca + .0160 - w * .0050); C.metti(q, n, V(s * (.9 + .2 * w), -.22, -.35), .018 + .006 * w, .0058, V(s * .3, .3, -.5), k % 6, .3, .4, 5, su=.0008)
+        for k in range(11): w = k / 10; q, n = pelle_vicino(T, s * (.003 + w * .021), T.bocca + .0166 - w * .0050 - .0024 * (k % 2)); C.metti(q, n, V(s * (.85 + .2 * w), -.20, -.40 + C.rs.uniform(-.1, .1)), (.013 + .007 * w) * C.rs.uniform(.75, 1.15), .0060 * C.rs.uniform(.7, 1.1), V(s * .3, .3, -.5), k % 6, .3, .4, 5, su=.0008)
     C.chiudi(pz); return T
 def mercante_armi(c, pz):
     T = c.capo = Testa(c); R = (0, .95, .55); l = linea(T, alta=.002, stempia=.016); c.linea_capelli = l; cuffia(T, pz, l, R); crocchia(T, pz, (0, .95, .50), .022, .034, asse=(0, .9, -.1)); C = Ciocche(T, 12)
-    zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, basetta(T, L, np.interp(np.abs(L[:, 0]), [0, .018, .030, .046, .062, .08], [T.bocca + .0215, T.bocca + .0205, T.bocca + .004, T.bocca + .006, T.bocca + .034, T.ez])) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .020, T.mento + .030]), T.or_[1] - .014 - L[:, 1]]); barba(T, pz, 'barba_nera', zb, alto=.005); barba_ciuffi(T, C, zb, .026, .014); baffi(T, C, 7, .028, .020, .55)
-    for k in range(17): x = (k - 8) * .0036; q, n = pelle_vicino(T, x, T.mento + .010 + abs(x) * .4 + .005 * (k % 3) / 2); C.metti(q, n, V(x * 7, -.40, -1), .062 - abs(x) * .8 - .010 * (k % 2), .0095, V(-x * 20, .30, -.3), k % 6, .35, .4, 6, su=.001 + .001 * (k % 3))
+    zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, basetta(T, L, np.interp(np.abs(L[:, 0]), [0, .018, .030, .046, .062, .08], [T.bocca + .0215, T.bocca + .0205, T.bocca + .004, T.bocca + .006, T.bocca + .034, T.ez])) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .020, T.mento + .030]), T.or_[1] - .012 - L[:, 1]]); barba(T, pz, 'barba_nera', zb, alto=.005); barba_ciuffi(T, C, zb, .026, .014); baffi(T, C, 7, .028, .020, .55)
+    for k in range(23): x = (k - 11) * .0027 + C.rs.uniform(-.001, .001); q, n = pelle_vicino(T, x, T.mento + .010 + abs(x) * .4 + .0045 * (k % 3)); C.metti(q, n, V(x * 7, -.40, -1), (.060 - abs(x) * .9) * C.rs.uniform(.6, 1.1), .0098 * C.rs.uniform(.75, 1.1), V(-x * 20, .30, -.3), k % 6, .35, .4, 6, su=.001 + .001 * (k % 3))
     C.chiudi(pz); return T
 def passante_a(c, pz): T = c.capo = Testa(c); l = linea(T); c.linea_capelli = l; cuffia(T, pz, l, (0, .7, .7)); cappello(T, pz); return T
 def passante_b(c, pz):
-    T = c.capo = Testa(c); R = (0, .95, .25); l = linea(T, False, -.008); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.0035, .009)); crocchia(T, pz, (0, .97, .15), .034, .042, asse=(0, .95, .10), schiaccia=.9, fascia='fascetta'); spillone(T, pz, (0, .97, .15), (0, .95, .10), 'bronzo', .060); C = Ciocche(T, 13)
+    T = c.capo = Testa(c); R = (0, .80, .62); l = linea(T, False, -.013); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.0045, .012)); crocchia(T, pz, (0, .80, .66), .040, .050, asse=(0, .70, .72), schiaccia=.9, fascia='fascetta'); spillone(T, pz, (0, .80, .66), (0, .70, .72), 'bronzo', .066); C = Ciocche(T, 13)
+    for s in (-1, 1):      # dalla riga in mezzo scendono sulle tempie e girano sopra l'orecchio verso il nodo
+        for k in range(9):
+            w = k / 8; p0 = V(s * (.0035 + .004 * (k % 2)), 0, 0); f = .02 + .02 * w; d = V(math.sin(f) * s, -math.cos(f), 0); z = T.ez + .062 + .026 * w; q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3) + p0; C.metti(b, norm(b - T.cen), V(s * 1., .10 + .5 * w, -.62 + .55 * w), .118 + .02 * w, .0190, V(-s * .25, 1.7, -.95 + .75 * w), k % 6, .22, .15, 11, su=.0030 + .0011 * (k % 3), punta=.25, interra=.0105)
     for s in (-1, 1):
         for k, (f, L, w) in enumerate(((1.08, .050, .0045), (1.18, .066, .0045))): z = l(f) + .022; d = V(math.sin(f) * s, -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); C.metti(b, d, d * .2 + V(0, .5, -1), L, w, V(0, .9, 0) - d * .3, k, .15, .4, 8, su=.003)
     C.chiudi(pz); return T

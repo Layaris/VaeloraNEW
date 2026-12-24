@@ -104,3 +104,20 @@ for n_, su_ in (('fabbro', .34), ('maestro_armi', .16)):
 SCHEDE['fabbro']['posa'] = {**SCHEDE['fabbro']['posa'], 'tes': (16, 0, 2)}
 SCHEDE['mercante_armi']['volto'].update(grigio=.62, barba='#4d4844')
 SCHEDE['mercante_armi']['volto']['ciglia'] = {**SCHEDE['mercante_armi']['volto']['ciglia'], 'col': '#3d3631'}
+# terzo giro (revisore, 24/12): sguardi svegli, zigomi e mandibola netti, la passante donna di trent'anni, il viandante con un volto suo, pelle più scura
+def apri(n, su): f = SCHEDE[n]['forme']; [f.pop(q, None) for q in list(f) if 'eye-height' in q]; f.update({**due('eyes/*-eye-height2-incr', su), **due('eyes/*-eye-height1-incr', su * .35)})
+for n_, su_ in dict(fabbro=.44, mercante_generale=.36, custode=.34, maestro_armi=.36, guardia=.36, mercante_armi=.36, passante_a=.34, mercante_stoffe=.10, passante_b=.10).items(): apri(n_, su_)
+def forme(n, togli=(), **k): f = SCHEDE[n]['forme']; [f.pop(q, None) for q in list(f) if q.startswith(tuple(togli) or ('?',))]; f.update(k['f'])
+forme('fabbro', f={**due('cheek/*-cheek-bones-incr', .45), 'chin/chin-bones-incr': .62})
+forme('maestro_armi', f={**due('cheek/*-cheek-bones-incr', .62), 'chin/chin-bones-incr': .35})
+forme('mercante_stoffe', f={**due('cheek/*-cheek-bones-incr', .42)})
+forme('guardia', f={**due('cheek/*-cheek-bones-incr', .45), 'chin/chin-bones-incr': .35})
+forme('passante_b', ('head/', 'cheek/', 'chin/', 'nose/', 'forehead/', 'eyes/'), f={'head/head-oval': .62, 'head/head-scale-vert-incr': .20, 'head/head-scale-horiz-decr': .34, 'head/head-fat-decr': .15, 'forehead/forehead-scale-vert-decr': .15, 'forehead/forehead-temple-decr': .25, **due('cheek/*-cheek-bones-incr', .40), **due('cheek/*-cheek-volume-decr', .10), 'nose/nose-scale-vert-incr': .14, 'nose/nose-width3-incr': .10, 'nose/nose-hump-incr': .16, 'nose/nose-point-width-decr': .15, 'chin/chin-height-incr': .30, 'chin/chin-prominent-incr': .22, 'chin/chin-width-decr': .20, **due('eyes/*-eye-scale-decr', .38), **due('eyes/*-eye-corner2-up', .15), **due('eyes/*-eye-bag-incr', .15)}); apri('passante_b', .10)
+SCHEDE['passante_b'].update(testa=.94, altezza=1.66); SCHEDE['passante_b']['volto'].update(eta=.08, scavo=.34)
+# viandante: trent'anni di strada, naso dritto e lungo, zigomi alti, barba di qualche giorno
+forme('passante_a', ('head/', 'cheek/', 'chin/', 'nose/', 'forehead/', 'ears/', 'eyes/', 'eyebrows/'), f={'head/head-oval': .25, 'head/head-rectangular': .30, 'head/head-scale-horiz-decr': .30, 'head/head-fat-decr': .55, 'forehead/forehead-temple-decr': .25, **due('cheek/*-cheek-bones-incr', .60), **due('cheek/*-cheek-volume-decr', .55), 'nose/nose-greek-incr': .30, 'nose/nose-scale-vert-incr': .25, 'nose/nose-scale-depth-incr': .30, 'nose/nose-width3-decr': .15, 'chin/chin-bones-incr': .45, 'chin/chin-prominent-incr': .35, 'chin/chin-width-incr': .15, 'chin/chin-height-incr': .15, 'eyebrows/eyebrows-trans-down': .35, 'eyebrows/eyebrows-trans-forward': .35, **due('eyes/*-eye-corner2-up', .25), **due('ears/*-ear-wing-incr', .25)}); apri('passante_a', .32)
+SCHEDE['passante_a']['volto'].update(eta=.36, rasata=.55, scavo=1., cicatrice=(.034, -.034, .012, .5), ciglia=dict(alto=.0166, arco=.0030, sale=.0040, largo=.0040, k=.92))
+for n_, k_ in dict(fabbro=1., maestro_armi=1., custode=1., mercante_armi=1., guardia=.85, mercante_generale=.6, mercante_stoffe=.28).items(): SCHEDE[n_]['volto']['scavo'] = k_
+for n_ in ('guardia', 'mercante_armi', 'passante_a', 'passante_b'): SCHEDE[n_]['fitto'] = .92
+def scura(h, k): return '#' + ''.join(f'{int(int(h[i:i + 2], 16) * k + .5):02x}' for i in (1, 3, 5))
+for n_, k_ in dict(custode=.85, mercante_stoffe=.835, mercante_generale=.885, passante_b=.875, passante_a=.88, guardia=.92, mercante_armi=.95, maestro_armi=.96, fabbro=.93).items(): SCHEDE[n_]['pelle'] = scura(SCHEDE[n_]['pelle'], k_)

@@ -9,8 +9,8 @@ from geo import *
 import vesti, sartoria, capelli, trama, disegni, studio
 from corpo import Corpo; from posa import *; from persone import SCHEDE
 NOMI = ['fabbro', 'mercante_generale', 'custode', 'maestro_armi', 'mercante_stoffe', 'guardia', 'mercante_armi', 'passante_a', 'passante_b']
-VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'barba_nera', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo', 'elmo', 'crine', 'paglia'}
-DENS = dict(mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.35, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=1.5, capelli_grigi=1.5, capelli_tirati=2.2, capelli_tirati_grigi=2.2, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
+VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'barba_nera', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo', 'elmo', 'crine', 'paglia', 'pelle_fabbro'}
+DENS = dict(mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.15, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=4.2, capelli_grigi=4.2, capelli_tirati=2.9, capelli_tirati_grigi=2.9, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
 
 # ------------------------------------------------------------------ dal triangolo al pixel
 def raster(X, tri, val, H, W, soglia=-.02):
@@ -102,8 +102,19 @@ def persona(nome, dati):
         p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = (DENS.get(p.mat, 1.) if p.mat in DENS else p.dens) * s.get('fitto', 1.)
         if hasattr(p, 'nf'): p.nv = len(p.v) // 2
         if p.mat == 'pelle_fabbro': muscoli(c, p); c.cap = {k: capezzolo(c, k) for k in 'lr'}
-    camicia_nascosta(c, pz)
+    camicia_nascosta(c, pz); palpebre(c, pz)
     return c, pz
+def palpebre(c, pz):
+    """La palpebra di sopra ha un osso suo, al centro dell'occhio: nel gioco si batte. Si segna di quanto deve girare per chiudersi."""
+    T = c.capo; giri = []
+    for k in 'lr':
+        for p in pz:
+            if p.nome not in ('volto', 'testa', 'ciglia_' + k): continue
+            L = T.riposo(p.v) - T.oc[k]; a = np.degrees(np.arctan2(L[:, 2], -L[:, 1])); d = np.linalg.norm(L, axis=1); w = np.ones(len(L)) if p.nome.startswith('ciglia') else liscio(2., 9., a) * liscio(84., 50., a) * liscio(.0205, .0165, d) * (L[:, 1] < 0)
+            if w.max() < .01: continue
+            if p.nome == 'volto': m = (np.abs(L[:, 0]) < .004) & (d < .0165) & (L[:, 1] < 0); giri.append((a[m & (a > 4)].min() if (m & (a > 4)).any() else 25.) - (a[m & (a < 0)].max() if (m & (a < 0)).any() else -18.))
+            w = np.minimum(w, p.pesi['head']); p.pesi = {**p.pesi, 'head': p.pesi['head'] - w, 'palpebra_' + k: w}
+    c.palpebra = float(np.radians(np.mean(giri))) if giri else 0.; print('  palpebre', c.nome, [round(float(x), 1) for x in giri], flush=True)
 def capezzolo(c, k):
     g = 1 if k == 'l' else -1; S, Z = c.ossa['spine_03'][1], c.ossa['neck_01'][1]; C = c.centro(1.25); h = c.t.ray_cast(Vector((C[0] + g * .098, C[1] - .5, Z[2] - .185)), Vector((0, 1, 0)), 1.); return np.array(h[0])
 T_ = lambda p: sum(len(q) - 2 for q in p.f)

@@ -18,7 +18,7 @@ class Glb:
 def persona(c, pz, R, lav):
     g = Glb(); j = g.j; nomi = [n for n in c.ossa] + list(vesti.OSSA_GONNA); pa = {n: c.ossa[n][0] for n in c.ossa}; Pb = {n: c.P0[n] for n in c.ossa}; zv = sartoria_vita(c); C0 = c.centro(zv)
     for n, (dx, dy) in vesti.OSSA_GONNA.items(): pa[n] = 'pelvis'; Pb[n] = V(C0[0] + dx, C0[1] + dy, zv)
-    for k in 'lr': n = 'occhio_' + k; nomi.append(n); pa[n] = 'head'; Pb[n] = np.array(getattr(c, n)[0])      # gli occhi hanno un osso loro: nel gioco seguono chi passa
+    for k in 'lr': n = 'occhio_' + k; nomi.append(n); pa[n] = 'head'; Pb[n] = np.array(getattr(c, n)[0]); n = 'palpebra_' + k; nomi.append(n); pa[n] = 'head'; Pb[n] = np.array(getattr(c, 'occhio_' + k)[0])      # gli occhi hanno un osso loro: nel gioco seguono chi passa
     usate = set(k for p in pz for k, w in p.pesi.items() if w.max() > .004)
     def serve(n): return n in usate or any(pa[m] == n and serve(m) for m in nomi)
     nomi = [n for n in nomi if serve(n)]; ix = {n: i for i, n in enumerate(nomi)}
@@ -42,7 +42,7 @@ def persona(c, pz, R, lav):
         for i, t in enumerate(tt):
             D, P = m['f'](t % m['durata'] if m['ciclo'] else t); G = {k: D[k] @ c.D0[k].T for k in c.ossa}; gx = m['gonna'](t) if 'gonna' in m else {}
             for k in vesti.OSSA_GONNA: G[k] = G['pelvis'] @ mosse.eul(gx.get(k, (0, 0, 0)))
-            G['occhio_l'] = G['occhio_r'] = G['head']
+            G['occhio_l'] = G['occhio_r'] = G['palpebra_l'] = G['palpebra_r'] = G['head']
             for k in nomi: L = G[k] if pa[k] is None or pa[k] not in ix else G[pa[k]].T @ G[k]; Q[k].append(quat(C @ L @ C.T))
             Pp.append(C @ (P['pelvis'] - c.P0['Root']))
         T = g.acc(tt.astype(np.float32), 'SCALAR', 5126); an = dict(name=nome, samplers=[], channels=[])
@@ -54,5 +54,5 @@ def persona(c, pz, R, lav):
             if m['ciclo']: q[-1] = q[0] * (1 if q[-1] @ q[0] > 0 else -1)
             if np.abs(q - q[0]).max() > 1e-4 or abs(q[0][3]) < .99999: canale(k, 'rotation', q, 'VEC4')
         Pp = np.array(Pp); Pp = Pp if not m['ciclo'] else np.vstack([Pp[:-1], Pp[:1]]); canale('pelvis', 'translation', Pp, 'VEC3'); j['animations'].append(an); ev[nome] = dict(durata=round(n / fps, 4), eventi=m.get('eventi', []))
-    H = c.ossa['head'][1]; f = os.path.join(lav, f'g_{c.nome}.glb'); g.scrivi(f); info = dict(mosse=ev, testa=round(float(max(p.v[:, 2].max() for p in pz if p.nome in ('testa', 'cuffia', 'crocchia', 'berretto', 'cappello', 'elmo'))), 3)); info.update({'ferro': [[round(float(x), 4) for x in C @ (c.tenaglia[0] + c.tenaglia[1] * .035 - c.P0['hand_l'])], [round(float(x), 4) for x in C @ c.tenaglia[1]]], 'colpo': [round(float(x), 4) for x in C @ mosse.INCUDINE]} if hasattr(c, 'tenaglia') else {}); json.dump(info, open(os.path.join(lav, f'g_{c.nome}.json'), 'w')); T = c.capo; q = [(T.posa(V(0, T.naso[1] + .006, T.bocca)), .030), (T.posa(T.oc['l'] + V(0, -.012, 0)), .021), (T.posa(T.oc['r'] + V(0, -.012, 0)), .021)]; json.dump([[*map(float, C @ a), r] for a, r in q], open(os.path.join(lav, f'fermi_{c.nome}.json'), 'w'))      # bocca e occhi: qui i triangoli non si toccano; print('scritto', f, os.path.getsize(f) // 1024, 'KB', len(nomi), 'ossa', ev)
+    H = c.ossa['head'][1]; f = os.path.join(lav, f'g_{c.nome}.glb'); g.scrivi(f); info = dict(mosse=ev, testa=round(float(max(p.v[:, 2].max() for p in pz if p.nome in ('testa', 'cuffia', 'crocchia', 'berretto', 'cappello', 'elmo'))), 3), palpebra=round(getattr(c, 'palpebra', 0.), 3)); info.update({'ferro': [[round(float(x), 4) for x in C @ (c.tenaglia[0] + c.tenaglia[1] * .035 - c.P0['hand_l'])], [round(float(x), 4) for x in C @ c.tenaglia[1]]], 'colpo': [round(float(x), 4) for x in C @ mosse.INCUDINE]} if hasattr(c, 'tenaglia') else {}); json.dump(info, open(os.path.join(lav, f'g_{c.nome}.json'), 'w')); T = c.capo; q = [(T.posa(V(0, T.naso[1] + .006, T.bocca)), .030), (T.posa(T.oc['l'] + V(0, -.012, 0)), .021), (T.posa(T.oc['r'] + V(0, -.012, 0)), .021)]; json.dump([[*map(float, C @ a), r] for a, r in q], open(os.path.join(lav, f'fermi_{c.nome}.json'), 'w'))      # bocca e occhi: qui i triangoli non si toccano; print('scritto', f, os.path.getsize(f) // 1024, 'KB', len(nomi), 'ossa', ev)
 def sartoria_vita(c): return c.ossa['spine_01'][1][2] + .03
