@@ -151,6 +151,7 @@ export function creaScritte(cx: Contesto) {
       }
       // ultimo controllo: chi si muove o gira la visuale può portare un numero sopra un nome. Il numero gli passa di fianco o sopra; se non c'è posto, se ne va: un nome non si copre mai
       for (const n of numeri) if (n.s && !n.crit && n.t < n.durata) {
+        if (n.t > 0 && numeri.some((q) => q !== n && q.s && q.t < n.t && Math.abs(q.x - n.x) < (q.s.w + n.s!.w) * 0.36 && Math.abs(q.y - n.y) < (q.s.h + n.s!.h) * 0.3)) n.t = Math.max(n.t, n.durata * 0.9); // due numeri finiti uno sull'altro (chi cade li porta giù con sé): resta il più nuovo
         const w = n.s.w * n.k * 0.86, h = n.s.h * n.k * 0.66, tocca = (r: readonly number[], u: number, v: number) => !fuori(u - w / 2, v - h / 2, w, h, r); const sotto = nomiQui.find((r) => tocca(r, n.x, n.y)); if (!sotto) continue;
         const [a, b, l, m] = sotto, vie = [[n.x, b - h / 2 - 1], [a + l + w / 2 + 1, n.y], [a - w / 2 - 1, n.y], [n.x, b + m + h / 2 + 1]].map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, quanto]) => quanto < 46 && !nomiQui.some((r) => tocca(r, u, v)) && !numeri.some((q) => q !== n && q.s && Math.abs(q.x - u) < (q.s.w * 0.84 + w) / 2 && Math.abs(q.y - v) < (q.s.h * 0.72 + h) / 2)).sort((p, q) => p[2] - q[2]);
         if (vie.length) { n.x = vie[0][0]; n.fine += vie[0][1] - n.y; n.y = vie[0][1]; } else if (!n.subito || n.t > 0.35) n.s = null;
