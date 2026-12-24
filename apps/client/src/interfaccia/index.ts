@@ -39,7 +39,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
   const cx: Contesto = {
-    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a),
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura,
     apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
@@ -56,7 +56,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
   function misura() {
     const w = vi.clientWidth || innerWidth, h = vi.clientHeight || innerHeight, verticale = opz.tocco && h > w, [bw, bh] = opz.tocco ? (verticale ? BOZZA.verticale : BOZZA.orizzontale) : BOZZA.pc;
-    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 604 * cx.u + 5 * Math.max(44, 45 * cx.u)); } // con la tacca il bersaglio scende sotto i pulsanti vi.dataset.colori = imp.daltonici;
+    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 604 * cx.u + 5 * Math.max(44, 45 * cx.u)); } /* con la tacca il bersaglio scende sotto i pulsanti */ vi.dataset.colori = imp.daltonici;
     scritte.misura(w, h, devicePixelRatio || 1); finestre.disponi(); ingombriVecchi = 0;
   }
   misura(); new ResizeObserver(misura).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);

@@ -9,6 +9,12 @@ import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import type { Costruttore } from './telaio.ts';
 
+/** Prima le cose che finiscono sempre (pozioni, pergamene), poi i pezzi della serie giusta per il livello, poi le serie passate dalla più vicina, in fondo quelle di domani. */
+function inOrdine(merce: { voce: string; prezzo: number }[], livello: number) {
+  const con = merce.map((m) => ({ m, v: voceCatalogo(m.voce) })), meglio = Math.max(0, ...con.filter(({ v }) => v.posto && v.livello <= livello).map(({ v }) => v.livello));
+  const gruppo = ({ v }: (typeof con)[number]) => (!v.posto ? 0 : v.livello === meglio ? 1 : v.livello < meglio ? 2 : 3), titoli = ['negozio.sempre', 'negozio.adatti', 'negozio.passati', 'negozio.dopo']; let ultimo = -1;
+  return con.map((k) => ({ ...k, g: gruppo(k) })).sort((a, b) => a.g - b.g || (a.g === 2 ? b.v.livello - a.v.livello : a.g === 3 ? a.v.livello - b.v.livello : 0)).flatMap(({ m, g }) => { const nuovo = g !== ultimo; ultimo = g; return nuovo ? [titoli[g], m] : [m]; });
+}
 const vetrina = (id: string): Oggetto => { const v = voceCatalogo(id); return { uid: '-', id, quanti: 1, piu: 0, rarita: 'comune', livello: v.serie ?? v.livello }; };
 export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
   const nodo = el('div', 'negozio'), png = [...cx.arch.enti.values()].find((n) => n.e.modello === chi), lista = el('div', 'merce'); let soloMie = true, dietro = false;
@@ -19,7 +25,7 @@ export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
       const scheda = () => schedaOggetto(o, s, { prezzo: t('negozio.costa', { n: num(prezzo) }) }); f.suggerisci(mini, scheda); if (cx.tocco) mini.addEventListener('click', () => f.mostraScheda(scheda(), n.getBoundingClientRect(), true)); return n;
     };
     const righe = dietro ? (s.venduti ?? []).map((v) => riga(v.oggetto, v.aurei, nomeOggetto(v.oggetto), () => cx.operazione((op) => ({ t: 'riacquista', op, uid: v.oggetto.uid }) as Comando), false, t('negozio.riprendi')))
-      : listino(chi, s.livello).filter((v) => !soloMie || voceCatalogo(v.voce).classi.includes(s.classe)).map(({ voce, prezzo }) => { const v = voceCatalogo(voce); return riga(vetrina(voce), prezzo, v.nome, (q) => cx.operazione((op) => ({ t: 'compra', op, negozio: chi, voce, quanti: q }), (e) => { if (e.ok) cx.avviso(t('negozio.comprato', { nome: (q > 1 ? q + ' ' : '') + v.nome }), 'buono'); }), !!v.pozione, t('negozio.compra')); });
+      : inOrdine(listino(chi, s.livello).filter((v) => !soloMie || voceCatalogo(v.voce).classi.includes(s.classe)), s.livello).map((k) => { if (typeof k === 'string') return el('div', 'capoverso', t(k)); const { voce, prezzo } = k; const v = voceCatalogo(voce); return riga(vetrina(voce), prezzo, v.nome, (q) => cx.operazione((op) => ({ t: 'compra', op, negozio: chi, voce, quanti: q }), (e) => { if (e.ok) cx.avviso(t('negozio.comprato', { nome: (q > 1 ? q + ' ' : '') + v.nome }), 'buono'); }), !!v.pozione, t('negozio.compra')); });
     lista.replaceChildren(...(righe.length ? righe : [el('p', 'spiega', t('negozio.vuoto'))]));
     const sp = el('button', 'spunta' + (soloMie ? ' si' : ''), el('i'), el('span', '', t('negozio.solo_mie'))), scheda = (k: string, d: boolean) => { const b = el('button', dietro === d ? 'si' : '', t(k)); b.addEventListener('click', () => { dietro = d; lista.scrollTop = 0; disegna(); }); return b; }; sp.addEventListener('click', () => { soloMie = !soloMie; disegna(); });
     nodo.replaceChildren(el('div', 'linguette', scheda('negozio.merce', false), scheda('negozio.riacquista', true)), el('div', 'piede', dietro ? el('span') : sp, el('div', 'soldi', copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(s.aurei)))), lista, f.stretta ? bottone(t('negozio.vendi_tocco'), () => cx.apri('borsa'), 'grande') : el('p', 'spiega', t(cx.tocco ? 'negozio.tocca_per_vendere' : 'negozio.vendi_pc'))); lista.scrollTop = alto;

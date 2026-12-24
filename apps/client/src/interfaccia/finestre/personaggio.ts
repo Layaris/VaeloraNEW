@@ -2,6 +2,7 @@ import type { PostoEquip, StatoGiocatore } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
 import { bottone, copia, el, num, perc, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
+import { immaginiFerme } from '../immagini.ts';
 import { iconaDi, schedaOggetto } from '../oggetti-ui.ts';
 import figuraGuerriero from '../img/figura-guerriero.webp';
 import { alone, dipinto, sfuma, tela, volume } from '../pennello.ts';
@@ -30,9 +31,11 @@ function figura(s: StatoGiocatore): HTMLElement {
   x.save(); x.translate(212, 0); x.scale(-1, 1); x.drawImage(st, 0, 600, 158, 158); x.restore(); x.drawImage(st, 244, 600, 158, 158); x.drawImage(ar, 18, 226, 420, 420); x.drawImage(br, 24, 700, 116, 116); x.drawImage(el1, 128, 76, 200, 200); x.translate(376, 800); x.rotate(0.1); x.drawImage(w, -86, (-172 * w.height) / w.width, 172, (172 * w.height) / w.width); return q;
 }
 export const personaggio: Costruttore = (cx, f) => {
-  const nodo = el('div', 'personaggio');
+  const nodo = el('div', 'personaggio'), quadro = el('div', 'figura'); let viva: (() => void) | void, chiusa = false;
+  // le immagini dei pezzi arrivano dopo: il sostegno si ridipinge quando ci sono tutte
+  const dipingi = () => { const s = cx.arch.stato; if (s && !viva && !chiusa) quadro.replaceChildren(figura(s)); };
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', el('div', 'figura', figura(s)));
+    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', quadro); if (!viva) { dipingi(); if (quadro.firstElementChild instanceof HTMLCanvasElement) void immaginiFerme().then(dipingi); }
     for (const [p, forma] of POSTI) {
       const o = s.indossato[p], n = el('div', 'posto p-' + p); n.title = t('posto.' + p); manichino.append(n);
       if (!o) { n.classList.add('vuoto'); n.append(copia(iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, 64)), el('small', '', t('posto.' + p))); continue; }
@@ -44,5 +47,6 @@ export const personaggio: Costruttore = (cx, f) => {
     v('stat.attacco', num(s.attacco)); v('stat.difesa', num(s.difesa)); v('stat.critico', perc(s.critico, 1)); v('stat.velocita', s.velocita.toFixed(1).replace('.', ',') + ' m/s'); v('stat.vita', num(s.vitaMax)); v('stat.mana', num(s.manaMax));
     nodo.replaceChildren(manichino, el('div', 'lato', el('div', 'chi', el('h4', '', s.nome), el('small', '', `${cl.nome} · ${t('nome.livello', { n: s.livello })}`), el('small', '', via ? via.nome : t('abilita.nessuna_via')), el('small', 'regno-' + s.regno, t('regno.' + s.regno))), el('div', 'capo' + (punti ? ' acceso' : ''), el('span', '', t('pers.caratteristiche')), el('b', '', punti ? t('pers.punti', { n: punti }) : '')), car, el('div', 'capo', el('span', '', t('pers.valori'))), val));
   }
-  disegna(); return { larga: 720, nodo, aggiorna(c) { if (OSSERVA.some((k) => c.has(k))) { f.nascondiScheda(true); disegna(); } } };
+  if (cx.arch.stato) viva = cx.figura?.(quadro, cx.arch.stato);
+  disegna(); return { larga: 720, nodo, chiusa() { chiusa = true; viva?.(); }, aggiorna(c) { if (OSSERVA.some((k) => c.has(k))) { f.nascondiScheda(true); disegna(); } } };
 };

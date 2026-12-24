@@ -27,7 +27,9 @@ export class Finestre {
     const da = this.cx.tocco && id === 'borsa' ? this.aperte.find((a) => CON_BORSA.has(a.id) && !this.insieme(id, a.id)) : undefined; if (da) this.dietro = { id: da.id, dati: da.dati }; else if (id !== 'borsa') this.dietro = null; this.chiudi(id, true);
     for (const a of [...this.aperte]) if (!this.insieme(id, a.id)) this.chiudi(a.id, true);
     const c = this.tipi[id](this.cx, this, dati), x = el('button', 'tondo chiudi', copia(simbolo('chiudi'))), testa = el('header', '', el('h3', '', c.titolo ?? t('finestra.' + id)), id === 'morte' ? null : x); x.title = t('finestra.chiudi'); x.addEventListener('click', () => this.chiudi(id));
-    const n = el('section', 'finestra f-' + id, testa, el('div', 'corpo', c.nodo)); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
+    // se sotto c'è altro da vedere il fondo sfuma e una freccia invita a scorrere
+    const corpo = el('div', 'corpo', c.nodo), altro = () => { if (!corpo.isConnected) return oss.disconnect(); classe(n, 'altro-sotto', corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight > 14); }, oss = new ResizeObserver(altro); corpo.addEventListener('scroll', altro, { passive: true });
+    const n = el('section', 'finestra f-' + id, testa, corpo); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); oss.observe(corpo); oss.observe(c.nodo); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
     if (CON_BORSA.has(id) && this.insieme(id, 'borsa') && !this.aperte.some((a) => a.id === 'borsa')) return this.apri('borsa');
     this.disponi(); this.cambiata();
   }
