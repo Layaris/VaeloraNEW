@@ -19,11 +19,13 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Pezzo | Primo voto | Ora | Stato |
 |---|---|---|---|
 | Interfaccia | 69 | 87 | mandata, aspetta il suo parere |
-| Icone degli oggetti (140) | 82 | 86 | mandate, aspettano il suo parere |
-| Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video. Varianti mai votate |
-| Scheletro | 62 | 84 | in correzione |
-| Fondo della fucina | 80 | 81 | in correzione: alberi e paesaggio |
-| Tutto insieme nel gioco vero | – | 81 | corretti nomi, numeri e mostri ammassati; da rivotare |
+| Icone degli oggetti (142) | 82 | 88 | mandate, aspettano il suo parere |
+| Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video |
+| Scheletro (Ossuto Errante) | 62 | 85,3 | mandato, al quinto giro |
+| Fondo della fucina | 80 | 87 | mandato |
+| Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
+
+Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52. Difetto nostro aperto nel gioco: i lupi camminano sopra i cadaveri.
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
