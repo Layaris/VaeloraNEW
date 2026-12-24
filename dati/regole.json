@@ -261,6 +261,8 @@
   "quotaMinimaContributo": 0.15,
   "bottiniAntico": 5,
   "zoneInFermento": {
+   "_nota": "a: che cosa cresce del 15%. I documenti non lo dicono: vuoto = spento. Valori possibili: esperienza, aurei.",
+   "a": [],
    "perMappa": 2,
    "ogniOre": 2,
    "bonus": 0.15

@@ -5,6 +5,7 @@ import { dist, puntoLibero, sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
 import { LEGGI, type Contesto } from './leggi.ts';
 import { libroACaso } from '../oggetti/bottino.ts';
+import { creaTempesta } from './tempesta.ts';
 
 const P = DATI.pietre;
 export const ANNUNCIO = 2, CADUTA = 3;
@@ -116,6 +117,9 @@ export function creaPietre(m: Mondo): SistemaPietre {
   }
   const libero = (q: { x: number; z: number }) => !sicura(m, q.x, q.z, 5) && [...occupati.values()].every((o) => dist(o, q) >= P.comparsa.distanzaTraPietre)
     && m.mappa.sicure.every((s) => Math.hypot(q.x - s.x, q.z - s.z) >= P.comparsa.distanzaMinimaDalVillaggio);
+  /** quale Pietra cade lì, e se è una delle rare */
+  function cadeLi(q: { x: number; z: number }, automatica: boolean) { const r = m.caso.numero(), oro = 1 / SPECIALI.oro.uno; faiCadere(pietraDelPosto(q.x, q.z), q.x, q.z, automatica, r < oro ? 'oro' : r < oro + 1 / SPECIALI.muta.uno ? 'muta' : undefined); }
+  const tempesta = creaTempesta(m, (x, z) => { if (!libero({ x, z })) return false; cadeLi({ x, z }, false); return true; });
   const quante = Math.min(P.comparsa.perMappaPerCanale, Math.ceil(m.mappa.pietre.length * PUNTI_USATI));
   for (let k = 0; k < quante; k++) attese.push(m.caso.tra(PRIMA[0], PRIMA[1]));
 
@@ -127,11 +131,11 @@ export function creaPietre(m: Mondo): SistemaPietre {
         while (e.p!.ondata < P.ondate.soglieVita.length && e.vita / e.vitaMax <= P.ondate.soglieVita[e.p!.ondata]!) ondata(c, e.p!.ondata + 1);
         if (c.lavoro.speciale !== 'muta') LEGGI[c.dato.id]?.passo?.(c);
       }
-      if (m.passo % 20 || !attese.length) return;
+      tempesta.passo(); if (m.passo % 20 || !attese.length) return;
       attese = attese.filter((ora) => {
         if (ora > m.ora) return true;
         const punti = m.mappa.pietre.filter(libero); if (!punti.length) return true;
-        const q = m.caso.scegli(punti), r = m.caso.numero(), oro = 1 / SPECIALI.oro.uno; faiCadere(pietraDelPosto(q.x, q.z), q.x, q.z, true, r < oro ? 'oro' : r < oro + 1 / SPECIALI.muta.uno ? 'muta' : undefined); return false;
+        cadeLi(m.caso.scegli(punti), true); return false;
       });
     },
   };

@@ -53,7 +53,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
     pagate.unshift([prima!, resto]);
 
     let aurei = pietra ? AUREI_PIETRA * aureiMostro(caduto.livello) * (oro ? ORO : 1) * meta : sorpresa === 'ladro' ? AUREI_PIETRA * ORO * aureiMostro(caduto.livello) : m.caso.prova(PROB_AUREI) ? (aureiMostro(caduto.livello) * tipo!.aurei * vale) / PROB_AUREI : 0;
-    aurei *= m.caso.tra(0.8, 1.2);
+    aurei *= m.caso.tra(0.8, 1.2) * m.s.mondo.fermento(caduto, 'aurei');
 
     // il bottino è di chi ha fatto più danno; si decide prima dell'esperienza, che può far salire di livello
     const primi = prima!.s.gruppo === null ? prima!.s.membri : prima!.s.membri.filter((g) => conta(g, caduto));
@@ -70,7 +70,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
       }
       chi.forEach((g, k) => {
         const mia = lontani ? parte * (q.di.get(g)! / q.danno) : parte, aff = lontani || n === 1 ? 0 : affiatamento(g), cat = catena(g), quanti = lontani ? 1 : n, quota = resa(g, caduto);
-        const esp = espGruppo({ mostroLv: caduto.livello, livelli: lontani ? [g.livello] : livelli, modo: q.s.modo, affiatamento: aff, moltTipo: moltEsp * mia * (1 + cat), expPerSalire })[lontani ? 0 : k]! * (1 + g.effetti.reduce((s, f) => s + (f.stat?.esperienza ?? 0), 0));
+        const esp = espGruppo({ mostroLv: caduto.livello, livelli: lontani ? [g.livello] : livelli, modo: q.s.modo, affiatamento: aff, moltTipo: moltEsp * mia * (1 + cat) * m.s.mondo.fermento(caduto, 'esperienza'), expPerSalire })[lontani ? 0 : k]! * (1 + g.effetti.reduce((s, f) => s + (f.stat?.esperienza ?? 0), 0));
         const bonus = BONUS_GRUPPO[quanti] ?? 0;
         if (esp > 0) m.s.giocatore.esperienza(g, esp, { base: Math.round(esp / ((1 + bonus) * (1 + aff) * (1 + cat))), bonusGruppo: bonus, affiatamento: aff, catena: cat });
         const soldi = Math.round((aurei * mia * (1 + (BONUS_AUREI[quanti] ?? 0)) * (1 + cat) * quota * (1 + (m.s.oggetti.bonus?.(g).incisioni['aurei trovati %'] ?? 0) / 100)) / quanti);

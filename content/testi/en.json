@@ -20,6 +20,8 @@
 "annuncio":{"livello":"Level {n}","livello_sotto":"Health and mana are full again","potenziato":"{nome} raised {oggetto} to +{grado}!"},
 "pietra":{"nome":"Mystic Stone","dove":"{m} metres to the {dir}","cade":"Falls in {s} seconds","cade_uno":"Falls in one second","caduta":"It has fallen","ondata":"Wave {n}","rotta":"Stone shattered!","capobranco":"A pack leader has come out: defeat it!","confine":"A Border Stone has fallen: both realms can see it","instabile":"The Stone is about to explode: finish it within {secondi} seconds!","ladro":"A thief is running off with the sack of gold: catch them!"},
 "sorpresa":{"smarrito":"A creature is lost: follow it without attacking","tesoro":"The creature led you to its treasure!"},
+"fermento":"{mostro} are stirring: +{n}% while it lasts",
+"tempesta":{"inizio":"Storm of Stones! They fall everywhere for {minuti} minutes","fine":"The Storm of Stones is over"},
 "sciame":{"inizio":"Swarm of {mostro}: hold out for {secondi} seconds!","fine":"The swarm is over"},
 "eco_lasciata":"You left an Echo where you fell: go back for it within {minuti} minutes",
 "eco_ritrovata":"You found your Echo: +{torna} experience",
