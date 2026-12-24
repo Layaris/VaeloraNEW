@@ -75,7 +75,7 @@ const FRAG = {
   artigli: `void main(){ vec2 q=vUv*2.-1.; float corre=p*4.6; float a=0.; float cuore=0.; for(int k=0;k<4;k++){ float f=float(k); float x0=(f-1.5)*.36; float lung=1.-.16*abs(f-1.5); float t=(1.-q.y)*.5; float cu=x0+(q.y*q.y-.35)*.26+q.y*.10; float dx=abs(q.x-cu); float u=clamp((t-.5)/(.5*lung),-1.,1.); float w=.085*pow(max(0.,1.-u*u),.75)*(1.-smoothstep(.25,1.,p)*.85); float passa=smoothstep(t-.02,t+.22,corre-f*.16); float lama=smoothstep(w,w*.35,dx)*step(.0005,w); float bordo=lama*smoothstep(w*.15,w*.75,dx); a+=(lama*.45+bordo*.75+exp(-dx*13.)*.22*max(0.,1.-u*u))*passa; cuore+=lama*passa; }
    float brucia=smoothstep(.0,.3,1.12-p*1.2-n(q*7.+seme)*.45); a*=brucia; vec3 c=mix(colore2,colore,clamp(cuore,0.,1.));`,
   // bordo dell'aura attorno al corpo
-  aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.95*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
+  aura: `void main(){ float x=vUv.x*6.2832; vec2 giro=vec2(cos(x),sin(x)); float f=fbm(vec2(giro.x*2.6+vUv.y*.6,vUv.y*2.4-tempo*2.6)+giro.y*2.1)*.68+n(vec2(vUv.x*34.,vUv.y*5.-tempo*6.))*.32; float alta=.45+.75*n(giro*2.3+seme); float sog=.26+vUv.y/alta*.46; float lingue=smoothstep(sog,sog+.16,f); float cuore=smoothstep(sog+.12,sog+.34,f); float a=(lingue*.62+cuore*.50)*smoothstep(0.,.05,vUv.y)*smoothstep(0.,.10,p)*(1.-smoothstep(.62,1.,p+.22*vUv.y)); vec3 c=mix(colore2,colore,clamp(cuore+.35*lingue*(1.-vUv.y),0.,1.));`,
   // lampo d'impatto rivolto alla camera: punte irregolari e un nucleo caldo
   stella: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float punte=pow(n(vec2(an*3.2+seme,seme)),2.2)*.9+pow(n(vec2(an*9.+seme,2.)),5.)*.8; float lungo=.16+punte*.84*smoothstep(0.,.25,p); float raggi=smoothstep(lungo,lungo*.15,r)*smoothstep(.10,.34,punte+.12); float nucleo=pow(max(0.,1.-r*(2.6+p*5.)),2.);
    float a=(raggi*.95+nucleo*.9)*pow(1.-p,2.); vec3 c=mix(colore2,colore,clamp(raggi*(1.-r)+nucleo,0.,1.));`,
@@ -113,7 +113,7 @@ function geometria(f: Forma): THREE.BufferGeometry {
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
 const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'radice', 'onda', 'sole', 'soffio', 'raggiera']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
-const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, radice: 6, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 2, raggi: 2, raggiera: 2, orbita: 12, globo: 2 };
+const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, radice: 6, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 5, raggi: 2, raggiera: 2, orbita: 12, globo: 2 };
 
 interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number; vola: THREE.Vector3 }
 export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** disegno della raggiera: punte, 0 petalo..1 lama, avvitamento, metà apertura */ fiore?: readonly [number, number, number, number]; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
@@ -128,9 +128,9 @@ export class Forme {
   }
   private crea(f: Forma, geo: THREE.BufferGeometry): Pezzo {
     const chiusa = f === 'colonna' || f === 'leone' || f === 'aura' || f === 'globo';
-    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.40:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : f === 'crepa' ? FRAG[f] + 'a*=.74;' : FRAG[f];
+    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.40:1.);' : f === 'aura' ? FRAG[f] + 'a*=.34+.66*smoothstep(.20,.90,vBordo); a*=smoothstep(1.2,3.5,vOcchio);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : f === 'crepa' ? FRAG[f] + 'a*=.74;' : FRAG[f];
     const piano = !chiusa && !FACCIA.has(f) && !A_TERRA.has(f); // chi guarda da vicino o di fronte deve vedere chi attacca: la forma si apre al centro e si dissolve vicino all'occhio
-    const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' ? '5.5' : '4.0'},vOcchio)${f === 'lastra' || f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
+    const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' || f === 'artigli' ? '5.5' : '4.0'},vOcchio)${f === 'lastra' || f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
     const mat = new THREE.ShaderMaterial({
       vertexShader: f === 'testa' ? VERT_LEONE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo; varying float vOcchio;' : piano ? 'varying float vOcchio; varying float vFronte;' : '') + corpo + FINE.replace('OCCHIO', occhio),
       uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
@@ -143,7 +143,7 @@ export class Forme {
   mostraTutto(si: boolean) { for (const r of this.riserva.values()) for (const p of r) p.mesh.visible = si; }
   nasce(f: Forma, o: OpzForma) {
     const r = this.riserva.get(f)!; let p = r.pop(); if (!p) { const i = this.attivi.findIndex((q) => q.forma === f); if (i < 0) return; p = this.attivi.splice(i, 1)[0]; }
-    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value, f === 'testa' ? 0.3 : 1); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
+    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value, f === 'testa' || f === 'aura' ? 0.3 : 1); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
     p.da = this.tempo.value + (o.ritardo ?? 0); p.durata = o.durata; p.segui = o.segui ?? null; p.giraAl = o.giraAl ?? 0; p.raggioDa = o.raggio ?? 1; p.raggioA = o.raggioFinale ?? p.raggioDa; p.alto = o.alto ?? p.raggioDa;
     p.mesh.position.set(o.x, o.y, o.z); p.mesh.rotation.set(o.inclina ?? 0, o.dir ?? 0, o.rolla ?? 0, 'YXZ'); if (o.verso) p.mesh.quaternion.copy(o.verso); if (o.vola) p.vola.copy(o.vola); else p.vola.set(0, 0, 0); p.mesh.visible = false;
     if (A_TERRA.has(f)) this.adagia(p, o);

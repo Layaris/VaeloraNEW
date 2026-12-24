@@ -14,6 +14,8 @@ const doc = await io.read(ingresso);
 const imageDecoder = async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
 const passi = [dedup(), weld(), resample(), prune({ keepExtras: true })];
 if (+rapporto < 1) passi.push(simplify({ simplifier: MeshoptSimplifier, ratio: +rapporto, error: 0.01 }));
-passi.push(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder }), ktx2({ isUASTC: false, qualityLevel: 180, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+// rilievo, ruvidità e metallo sono numeri, non colori: se marcati sRGB il gioco li legge storti (pelle a chiazze, metalli slavati)
+const numeri = { isPerceptual: false, isSetKTX2SRGBTransferFunc: false };
+passi.push(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 180, slots: /metallic|occlusion|roughness/i, generateMipmap: true, imageDecoder, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 180, slots: /baseColor|emissive/i, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 await doc.transform(...passi); await io.write(uscita, doc);
 console.log(uscita, (statSync(ingresso).size / 1e6).toFixed(2), '->', (statSync(uscita).size / 1e6).toFixed(2), 'MB');

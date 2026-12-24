@@ -141,6 +141,7 @@ Formato da usare:
 
 `- AAAA-MM-GG. [ME, GR, VE, CO, IN, SC, PR, CL o NO] Problema: che cosa si è visto e dove → **Regola: che cosa si fa da ora in poi.** Chi: Daniele, revisore o prova. Controllo: come ci si accorge se torna.`
 
+- 2026-12-24. [TE] Problema: pelle a triangoli, capelli argento e metalli slavati nel gioco ma non in Blender → **Regola: le mappe di rilievo, ruvidità, metallo e occlusione si comprimono come numeri, mai come colori (`isSetKTX2SRGBTransferFunc: false`, `isPerceptual: false`).** Chi: chi esporta. Controllo: lo stesso modello con e senza compressione, stessa luce, identico.
 - 2026-12-24. [CO] Problema: effetti belli da dietro coprivano chi attacca se visti di fronte → **Regola: ogni abilità si giudica anche con gli occhi dell'avversario; le forme si aprono al centro e si dissolvono vicino alla camera.** Chi: revisore. Controllo: striscia frontale, sagoma di chi attacca visibile in ogni fotogramma tranne l'impatto.
 - 2026-12-24. [CO] Problema: il leone della Carica era un disegno piatto rivolto a noi → **Regola: una creatura evocata è un volume vero, giusto da ogni lato.** Chi: revisore. Controllo: strisce da dietro, di fronte e di lato.
 - 2026-12-24. [GR] Problema: corretti gli occhi troppo chiusi del guerriero, sono diventati sbarrati → **Regola: ogni correzione del volto si misura sulla tavola (larghezza di occhi, bocca, mandibola rispetto al viso), non a sensazione.** Chi: revisore. Controllo: le stesse misure scritte accanto alle due immagini.
