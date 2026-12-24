@@ -13,7 +13,7 @@ OSSA = {'capelli_ciuffo': (_s(.0, -.150, 1.845), _s(.012, -.190, 1.775)), 'capel
 TIPI = 5
 # Sagoma della massa di capelli misurata sulla tavola (quota -> mezza larghezza, davanti, dietro), misure prima della scala della testa
 QZ = [1.640, 1.678, 1.716, 1.754, 1.784, 1.818, 1.848, 1.878, 1.896, 1.910]
-AX = [.062, .068, .076, .086, .092, .094, .088, .071, .050, .004]
+AX = [.062, .069, .079, .091, .098, .100, .093, .073, .050, .004]
 YD = [-.150, -.160, -.168, -.173, -.175, -.173, -.166, -.146, -.124, -.052]
 YR = [.058, .066, .077, .090, .094, .089, .072, .044, .014, -.040]
 YC, ZC = -.047, 1.772
@@ -88,13 +88,13 @@ def crea(c, pz):
     # fianchi: scorrono indietro e un po' in giù, le punte si staccano come aculei
     for s in (-1, 1):
         for z, n, L, lg, al in ((1.788, 6, .066, .024, .003), (1.806, 7, .092, .028, .009), (1.828, 8, .112, .031, .015), (1.850, 8, .122, .032, .020)):
-            for i in range(n): m = (1.2, .42, .8, .25)[i % 4]; una(s * ((a0 := .98 if z < 1.82 else .72) + (1.95 - a0) * (i + .5) / n + j(.10)), z + j(.009), L * u(.65, 1.35), lg * (.45 + .7 * m), al * u(.35, 1.45) * (.30 if i < n * .35 else 1), .16, (s * u(.004, .018), -.004, .004 + .5 * (z - 1.80)), 'capelli_alto' if z > 1.84 else None, curva=3.6, quota=u(.985, 1.02))
+            for i in range(n): m = (1.2, .42, .8, .25)[i % 4]; una(s * ((a0 := .98 if z < 1.82 else .72) + (1.95 - a0) * (i + .5) / n + j(.10)), z + j(.009), L * u(.65, 1.35), lg * (.45 + .7 * m), al * u(.35, 1.45) * (.30 if i < n * .35 else 1), .16, (s * u(.010, .030), -.004, .003 + .4 * (z - 1.80)), 'capelli_alto' if z > 1.84 else None, curva=3.6, quota=u(.985, 1.02))
     # sommità: pinne grosse che corrono indietro e poi si alzano con la punta che torna in avanti, come nella tavola di profilo
     for y0, xs, L, lg, al in ((.040, (-.050, -.012, .030), .076, .030, .016), (.008, (-.064, -.030, .006, .044), .084, .030, .022), (-.030, (-.060, -.030, .004, .036, .060), .094, .032, .038), (-.066, (-.060, -.022, .016, .052), .096, .033, .044), (-.100, (-.056, -.030, -.002, .028, .054), .094, .032, .042), (-.130, (-.050, -.014, .020, .054), .094, .030, .040)):
         for x0 in xs:
             centro = abs(x0) < .021; bordo = 1.45 if centro else .55 - .3 * abs(x0) / .06
             p = O + norm(V(x0 + j(.006), y0 + j(.008), 1.90) - O) * .1; d = norm(p - O); p = O + d * massa(d[None])[0]; g = flusso(p, .4); lat = np.cross(d, g); k_ = u(.75, 1.25)
-            ciocca(p, norm(g + lat * j(.25)), L * k_ * (1.15 if centro else .9), lg * (1.45 if centro else .85) * u(.9, 1.1), (max(al, .036) * 1.5 if centro else al * bordo) * k_, (x0 * .03 + .004, (-.050 if centro else -.052) * k_, .020 if centro else .006), lat * j(1.3), 'capelli_alto', n=9, curva=2.2, costa=.42, chiusa=True)
+            ciocca(p, norm(g + lat * j(.25)), L * k_ * (1.15 if centro else .9), lg * (1.45 if centro else .85) * u(.9, 1.1), (max(al, .030) * 1.05 if centro else al * bordo) * k_, (x0 * .25 + .004, (-.034 if centro else -.040) * k_, .004 if centro else .002), lat * j(1.3), 'capelli_alto', n=9, curva=2.2, costa=.42, chiusa=True)
             for q in (-1, 1): ciocca(p + lat * q * lg * .35, norm(g + lat * (q * .22 + j(.15))), L * u(.65, 1.1), lg * u(.35, .55), al * u(.35, .9) * min(bordo, .6), (x0 * .06 + q * .003, -.030, .002), lat * j(.8), 'capelli_alto', curva=2.5, quota=u(.98, 1.01))
     # sopra la fronte: gruppi di tre misure che nascono lungo una riga storta, non da un punto; ognuno piega per conto suo, sempre indietro e in alto
     #     partenza (scarto dalla rosa: di lato, in alto), direzione in gradi, lunghezza, larghezza, quanto si alza, curva
@@ -102,7 +102,7 @@ def crea(c, pz):
         (.004, .004, -12, .118, .038, .036, -.8), (.010, -.004, 14, .085, .022, .030, .9), (.012, .004, 26, .112, .038, .032, .7), (.022, -.004, 52, .100, .032, .022, -.8), (.030, -.012, 84, .078, .024, .010, -.6),
         (-.016, -.014, -66, .080, .026, .006, .5), (-.004, -.012, -28, .080, .026, .010, .4), (.006, -.012, 8, .080, .026, .010, -.4), (.018, -.014, 48, .080, .026, .006, -.5)):
         a = math.radians(gr); p = ROSA + V(dx, 0, dz - .008); d = norm(p - O); p = O + d * massa(d[None])[0]; g = V(math.sin(a), .25, math.cos(a)); g = norm(g - d * (g @ d)); lat = np.cross(d, g)
-        for q, k_, b in ((-.46, .55, .72), (.40, .30, 1.10), (0, 1, 1)): ciocca(p + lat * q * lg * .5, norm(g + lat * (q * .34 + j(.08))), L * b * u(.92, 1.1), lg * k_, al * b * u(.8, 1.2), (math.sin(a) * .006, -.014 if abs(gr) < 60 else -.008, .010 if abs(gr) < 60 else .004), lat * (pi_ + j(.3)), 'capelli_alto', n=9, curva=2.2, costa=.36, quota=1.0 + .012 * k_, fondo=.93, radice=.16)
+        for q, k_, b in ((-.46, .55, .72), (.40, .30, 1.10), (0, 1, 1)): ciocca(p + lat * q * lg * .5, norm(g + lat * (q * .34 + j(.08))), L * b * u(.92, 1.1), lg * k_, al * b * u(.8, 1.2), (math.sin(a) * .006, -.010 if abs(gr) < 60 else -.008, .001 if abs(gr) < 60 else .002), lat * (pi_ + j(.3)), 'capelli_alto', n=9, curva=2.2, costa=.36, quota=1.0 + .012 * k_, fondo=.93, radice=.16)
     # fili sparsi: sottili, lunghi, ognuno per conto suo
     for i in range(34): phi = (1.0 + 4.28 * (i + .5) / 34) + j(.1); una(phi, u(1.79, 1.885), u(.070, .115), u(.007, .012), u(.010, .026), .5, (j(.006), j(.006), u(0, .008)), None, curva=2.3, quota=1.01)
     # basette aderenti davanti alle orecchie

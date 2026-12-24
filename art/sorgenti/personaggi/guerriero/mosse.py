@@ -21,13 +21,14 @@ def locali(sk, m):
     return nomi, Q, pz
 def appoggi(m):
     """Intervalli in cui il piede è fermo nel mondo, letti dalle pose finali."""
-    out = {}; n = m.n
+    out = {}; n = m.n; st = np.interp(np.arange(n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
     for k in 'lr':
-        A = np.array([p['p' + k] for p in m.pose]); v = np.hypot(*np.diff(A[:, :2], axis=0).T) * m.fps; v = np.minimum(np.r_[v, v[-1]], np.r_[v[0], v]); ok = (A[:, 2] < .005) & (v < .12); g = []; i = 0
+        A = np.array([p['p' + k] for p in m.pose]); A[:, 1] -= st;      # le pose sono rispetto al personaggio che avanza: si torna nel mondo
+        v = np.hypot(*np.diff(A[:, :2], axis=0).T) * m.fps; v = np.minimum(np.r_[v, v[-1]], np.r_[v[0], v]); ok = (A[:, 2] < .006) & (v < .2); g = []; i = 0
         while i < n:
             if ok[i]:
                 j = i
-                while j + 1 < n and ok[j + 1] and np.linalg.norm(A[j + 1, :2] - A[i, :2]) < .02: j += 1
+                while j + 1 < n and ok[j + 1] and np.linalg.norm(A[j + 1, :2] - A[i, :2]) < .025: j += 1
                 if j > i + 1: g.append([round(i / m.fps, 3), round(j / m.fps, 3)])
                 i = j
             i += 1

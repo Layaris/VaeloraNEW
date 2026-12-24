@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CORSA, PASSO_MOTO, nuovoMoto, passoMoto, type Voglia } from '../gioco/movimento.ts';
+import { MOSSE } from './mosse-guerriero.ts';
 import { Personaggio, type ModelloPersonaggio } from './index.ts';
 
 const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
@@ -17,7 +18,8 @@ beforeAll(async () => {
   const giunti = new Set(j.skins[0].joints), ossa: THREE.Bone[] = [], nodo = (i: number): THREE.Object3D => { const d = j.nodes[i], n = giunti.has(i) ? new THREE.Bone() : new THREE.Object3D(); n.name = d.name; if (d.translation) n.position.fromArray(d.translation); if (d.rotation) n.quaternion.fromArray(d.rotation); if (d.scale) n.scale.fromArray(d.scale); if (giunti.has(i)) ossa.push(n as THREE.Bone); for (const f of d.children ?? []) n.add(nodo(f)); return n; };
   const s = new THREE.Group(); for (const i of j.scenes[0].nodes) s.add(nodo(i)); const pelle = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); pelle.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)); s.updateMatrixWorld(true); pelle.bind(new THREE.Skeleton(ossa), new THREE.Matrix4()); s.add(pelle);
   const clip = new Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>(); for (const c of g.animations) clip.set(c.name, { sopra: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => SOPRA.test(t.name))), sotto: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !SOPRA.test(t.name))) });
-  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], arma: new THREE.Group(), clip };
+  const sc = new Uint8Array(file('sciabola').slice(0)), js = JSON.parse(new TextDecoder().decode(sc.subarray(20, 20 + new DataView(sc.buffer).getUint32(12, true)))) as { nodes: { name: string; translation?: number[] }[] }, arma = new THREE.Group(); for (const n of ['base_lama', 'punta_lama']) { const o = new THREE.Object3D(); o.name = n; o.position.fromArray(js.nodes.find((d) => d.name === n)!.translation!); arma.add(o); }
+  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], arma, clip };
 });
 
 /** il gioco in piccolo: stessa simulazione e stesse chiamate di main.ts */
@@ -42,9 +44,27 @@ describe('partenze, arresti e giri del guerriero', () => {
       }
     });
   it('nessuno scatto: in partenza, in frenata e nei giri un piede non fa mai più di 55 cm in un fotogramma', () => { for (const t of [0.35, 0.8, 1.25, 1.33, 1.41, 1.5]) for (const poi of [0, -1]) { const s = scena(), q = s.p as unknown as { piedi: { pianta: THREE.Bone }[] }; let prima: THREE.Vector3[] | null = null; const guarda = () => { const ora = q.piedi.map((f) => new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld)); if (prima) ora.forEach((o, j) => expect(o.distanceTo(prima![j]), `${t} ${poi}`).toBeLessThan(0.55)); prima = ora; }; s.passo(0.3, guarda); s.v.dz = 1; s.passo(t, guarda); s.v.dz = poi; s.passo(0.25, guarda); s.v.dz = 1; s.passo(0.6, guarda); s.v.dz = 0; s.passo(0.6, guarda); } });
+  const osso = (s: ReturnType<typeof scena>, n: string) => new THREE.Vector3().setFromMatrixPosition((s.p as unknown as { ossa: Map<string, THREE.Bone> }).ossa.get(n)!.matrixWorld);
+  it('partenze e giri: prima di correre c\'è sempre un piede che regge, e il primo appoggio arriva entro un quarto di secondo', () => {
+    for (const [prima, dx, dz] of [[0, 0, 1], [0, 0, -1], [0, 0.3, -1], [0, -0.3, -1], [0, 1, 0], [0, -1, 0], [1.2, 0, -1], [1.3, 0, -1], [1.4, 0.2, -1], [1.5, -0.2, -1]]) { const s = scena(), q = s.p as unknown as { piedi: { fermo: boolean }[] }, dove = `prima ${prima}, verso ${dx} ${dz}`; if (prima) { s.v.dz = 1; s.passo(prima); } else s.passo(1);
+      const primaDi = q.piedi.map((f) => f.fermo); let vuoto = 0, peggio = 0, arrivo = 0, t = 0; s.v.dx = dx; s.v.dz = dz; s.passo(0.28, () => { t += PASSO_MOTO; vuoto = q.piedi.some((f) => f.fermo) ? 0 : vuoto + PASSO_MOTO; peggio = Math.max(peggio, vuoto); q.piedi.forEach((f, j) => { if (f.fermo && !primaDi[j] && !arrivo) arrivo = t; primaDi[j] = f.fermo; }); });
+      expect(peggio, `${dove}: senza appoggio`).toBeLessThan(0.125); expect(arrivo, `${dove}: primo appoggio`).toBeGreaterThan(0.01); expect(arrivo, `${dove}: primo appoggio`).toBeLessThan(0.25); }
+  });
+  it('arresto finito: un piede resta avanti, la punta della lama non tocca terra e si ferma', () => {
+    for (const mol of [1, 0.25]) for (const guardia of [false, true]) for (let k = 0; k < 10; k++) { const s = scena(), dove = `${mol} ${guardia} istante ${k}`; s.p.allerta = guardia; s.v.moltiplicatore = mol; s.v.dz = 1; s.passo(1.2 + k * 0.067); s.v.dz = 0; let punta = 9, t = 0; s.passo(0.95, () => { t += PASSO_MOTO; if (t > 0.1) punta = Math.min(punta, s.p.puntaLama.getWorldPosition(new THREE.Vector3()).y); });
+      const avanti = Math.abs(osso(s, 'ball_l').z - osso(s, 'ball_r').z); expect(avanti, dove).toBeGreaterThan(0.3); expect(avanti, dove).toBeLessThan(guardia ? 0.55 : 0.43); expect(punta, dove).toBeGreaterThan(0.1); const p = s.p.puntaLama.getWorldPosition(new THREE.Vector3()); s.passo(0.05); expect(p.distanceTo(s.p.puntaLama.getWorldPosition(new THREE.Vector3())), `${dove}: lama ferma`).toBeLessThan(0.05); }
+  });
   it('un tasto premuto durante la frenata la interrompe subito', () => { const s = scena(); s.v.dz = 1; s.passo(1.3); s.v.dz = 0; s.passo(0.2); s.v.dz = 1; s.passo(0.1); expect((s.p as unknown as { corso: unknown }).corso).toBeNull(); s.passo(0.2); expect(s.stato.vista).toBeGreaterThan(4); });
   it('mezzo giro da fermo e in corsa: il piede che fa perno non striscia', () => { for (const prima of [0, 1.3, 1.4, 1.5, 1.6]) for (const lato of [0, 0.2, -0.2]) { const s = scena(); if (prima) { s.v.dz = 1; s.passo(prima); } else s.passo(0.5); s.v.dz = -1; s.v.dx = lato; s.passo(0.9, () => expect(Math.max(...s.stato.striscia), `${prima} ${lato}`).toBeLessThan(0.03)); } });
   it('colpito: la reazione guarda da dove arriva il colpo', () => { for (const giro of [0, 2]) for (const [d, nome] of [[0, 'colpito'], [Math.PI, 'colpito_dietro'], [1.57, 'colpito_sinistra'], [-1.57, 'colpito_destra']] as const) { const s = scena(), q = s.p as unknown as { corso: { nome: string } | null }; s.passo(0.3); s.p.radice.rotation.y = s.m.dir = giro; s.p.colpitoDa({ x: s.m.x + Math.sin(giro + d) * 2, z: s.m.z + Math.cos(giro + d) * 2 }); expect(q.corso?.nome).toBe(nome); } });
   it('a terra resta disteso finché il gioco non lo rialza, poi si rimette in guardia', () => { const s = scena(), q = s.p as unknown as { corso: { nome: string; t: number } | null; ossa: Map<string, THREE.Bone> }, alto = () => new THREE.Vector3().setFromMatrixPosition(q.ossa.get('head')!.matrixWorld).y; const giu = (azione: 'a_terra' | 'fermo', t: number) => { for (let i = 0; i < t * 60; i++) { s.p.stato(azione, 0); s.p.aggiorna(PASSO_MOTO, 4); s.p.radice.updateMatrixWorld(true); } };
     s.passo(0.3); const inPiedi = alto(); giu('a_terra', 3); expect(alto()).toBeLessThan(inPiedi * 0.35); giu('fermo', 1.8); expect(q.corso).toBeNull(); expect(alto()).toBeGreaterThan(inPiedi * 0.8); });
+  for (const nome of ['attacco1', 'attacco2', 'attacco3', 'colpito'] as const) it(`tasti lasciati mentre parte ${nome}: la mossa arriva in fondo, la lama fa la sua strada e i piedi si piantano`, () => {
+    for (const ritardo of [-8, -4, -2, 0, 2, 4, 8]) for (let k = 0; k < 6; k++) { const s = scena(), q = s.p as unknown as { corso: { nome: string } | null; piedi: { fermo: boolean; pianta: THREE.Bone }[]; corpo: THREE.Object3D }, dove = `ritardo ${ritardo}, istante ${k}`; let colpo = false, taglia = false, strada = 0, prima: THREE.Vector3 | null = null, t = 0, vuoto = 0, peggio = 0;
+      s.p.evento = (n) => { if (n === 'colpo') colpo = true; else if (n === 'scia_inizio') taglia = true; else if (n === 'scia_fine') taglia = false; };
+      s.v.dz = 1; s.passo(1.2 + k * 0.1); const lascia = () => { s.v.dz = 0; }, parte = () => s.p.mossa(nome, MOSSE[nome].durata); if (ritardo < 0) { lascia(); s.passo(-ritardo / 60); parte(); } else { parte(); s.passo(ritardo / 60); lascia(); }
+      s.passo(0.6, () => { t += PASSO_MOTO; const o = s.p.puntaLama.getWorldPosition(new THREE.Vector3()).sub(q.corpo.getWorldPosition(new THREE.Vector3())); if (taglia && prima) strada += o.distanceTo(prima); prima = o; vuoto = q.piedi.some((f) => new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld).y < 0.03) ? 0 : vuoto + PASSO_MOTO; if (t > 0.05) peggio = Math.max(peggio, vuoto); if (t < 0.3) expect(q.corso?.nome, dove).toBe(nome); });
+      if (process.env.VEDI) console.log(nome, dove, 'strada', strada.toFixed(2), 'vuoto', peggio.toFixed(2), 'striscia', Math.max(...s.stato.striscia).toFixed(3));
+      if (nome !== 'colpito') { expect(colpo, dove).toBe(true); expect(strada, dove).toBeGreaterThan(1.2); } expect(peggio, `${dove}: senza appoggio`).toBeLessThan(0.19); expect(s.stato.vista, dove).toBeLessThan(0.3); }
+  });
 });
