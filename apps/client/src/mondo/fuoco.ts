@@ -4,7 +4,7 @@ import { GLSL_RUMORE, uniformi } from './materiali.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
 export function creaFuochi(punti: THREE.Vector3[], q: Qualita) {
-  const gruppo = new THREE.Group(); const g = new THREE.PlaneGeometry(1.35, 1.5, 1, 6).translate(0, 0.55, 0);
+  const gruppo = new THREE.Group(); const g = new THREE.PlaneGeometry(1.08, 1.22, 1, 6).translate(0, 0.45, 0);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo: uniformi.uTempo, fase: { value: 0 } },
     vertexShader: 'varying vec2 u; varying float f; void main(){ u=uv; vec4 c=modelMatrix*vec4(0.,0.,0.,1.); f=c.x*3.7+position.x*0.; vec3 d=normalize(cameraPosition-c.xyz); vec3 s=normalize(vec3(d.z,0.,-d.x)); vec3 p=c.xyz+s*position.x+vec3(0.,position.y,0.)+vec3(d.x,0.,d.z)*.25; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
     fragmentShader: /* glsl */`varying vec2 u; varying float f; uniform float uTempo; ${GLSL_RUMORE}

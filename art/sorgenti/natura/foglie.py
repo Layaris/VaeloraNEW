@@ -25,6 +25,19 @@ def grappolo(quante, lung, larg, colori, raggio=.40, schiac=1.):
         if fine.min() < 14 or fine.max() > Q-14: continue
         foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .34+.80*q+r.uniform(-.14, .14))
     return im
+def rametto(quante, lung, larg, colori):
+    """Rametto con il gambo in basso al centro: la scheda si attacca al ramo vero da quel punto."""
+    im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in colori]; via = lambda t: np.array([Q*(.5+.05*np.sin(t*4.2)), Q*(1-.80*t)]); punte = []
+    for a, b in zip(np.linspace(0, .95, 20)[:-1], np.linspace(0, .95, 20)[1:]): ramo(d, via(a), via(b), int(15-11*a))
+    for i in range(11):
+        t = .20+.72*i/10; lato = 1 if i % 2 else -1; p = via(t); a = -np.pi/2+lato*r.uniform(.65, 1.05); l = Q*(.38*np.sin(np.pi*(.20+.70*t))+.03)*r.uniform(.8, 1.1); e = p+np.array([np.cos(a), np.sin(a)])*l; ramo(d, p, e, 6); punte += [(p+(e-p)*q, a) for q in (.45, .62, .78, .92, 1.)]
+        for q in (.5, .78): b = a+r.choice([-1, 1])*r.uniform(.5, .9); f = p+(e-p)*q; g = f+np.array([np.cos(b), np.sin(b)])*l*.38; ramo(d, f, g, 4); punte += [(g, b), (f+(g-f)*.5, b)]
+    punte += [(via(t), -np.pi/2) for t in (.72, .82, .9, .95)]
+    for s in range(quante):
+        q = s/quante; e, a = punte[r.integers(len(punte))]; p = e+r.normal(0, Q*.018, 2); an = a+r.normal(0, .8); L = lung*r.uniform(.7, 1.15); fine = p+np.array([np.cos(an), np.sin(an)])*L
+        if fine.min() < 14 or fine.max() > Q-14: continue
+        foglia(d, *p, an, L, larg*r.uniform(.8, 1.15), C[r.integers(len(C))], .34+.80*q+r.uniform(-.14, .14))
+    return im
 def pino():
     im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#3a4a24', '#48592b', '#2f3f22', '#5a6a34')]
     for i in range(46):
@@ -36,5 +49,5 @@ def finisci(im):
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
 V = ['#47592a', '#536830', '#617637', '#3c4d24', '#75863f', '#4d602b']
-c = [finisci(grappolo(235, 104, 30, V)), finisci(grappolo(205, 110, 32, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(330, 104, 32, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
+c = [finisci(rametto(300, 92, 32, V+['#7e8d44'])), finisci(grappolo(205, 110, 32, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(330, 104, 32, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

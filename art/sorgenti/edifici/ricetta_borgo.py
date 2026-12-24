@@ -151,13 +151,16 @@ def forgia():
     m.tornio([(.86, .45), (.84, .95), (.60, 1.35), (.66, 1.42), (.62, 1.52), (.48, 1.9), (.44, 2.5), (.50, 2.56), (.50, 2.68), (.42, 2.74), (.40, 3.3)], 14, 'pietra', tinta=.22, uvs=(3, .5), tappo=False)
     m.blocco(-.92, 0, -.7, .92, .5, .55, 'pietra', tinta=.24); m.togli()
     # --- incudine su blocco lavorato
-    m.spingi(3.95, b, 3.62, 12); m.blocco(-.36, .08, -.24, .36, .60, .24, 'assi', tinta=.30); m.blocco(-.50, .58, -.33, .50, .76, .33, 'assi', tinta=.40, smusso=.04); m.blocco(-.52, .62, -.35, .52, .68, .35, tinta=.6, smusso=0, cella=(1, 2))
+    m.spingi(3.95, b, 3.62, 12, 1/.76)                                                # la forgia si posa a 0.76: l'incudine resta a grandezza vera
+    m.blocco(-.34, .06, -.23, .34, .56, .23, 'assi', tinta=.46); m.blocco(-.46, .54, -.31, .46, .66, .31, 'assi', tinta=.42, smusso=.04); m.blocco(-.48, .57, -.33, .48, .625, .33, tinta=.5, smusso=0, cella=(1, 2))
     for x in (-1, 1):
-        for z in (-1, 1): m.trave((x*.50, 0, z*.32), (x*.36, .62, z*.22), .15, .15, tinta=.34, smusso=.2)
-    m.trave((-.44, .16, .30), (.44, .16, .30), .07, .10, tinta=.36); m.trave((-.44, .16, -.30), (.44, .16, -.30), .07, .10, tinta=.36)
-    m.spazza([(-.80, .97, 0), (-.52, .94, 0), (-.25, .92, 0), (.40, .92, 0), (.42, .92, 0)], [(.11, -.07), (.13, .09), (-.13, .09), (-.11, -.07)], 'dettagli', scala=[.1, .6, 1, 1, 1], tinta=1., uvs=(.1, .1), uv0=(.30, .55)); m.blocco(-.20, .74, -.11, .20, .86, .11, tinta=.85, cella=(1, 2)); m.blocco(-.27, 1.0, -.125, .40, 1.035, .125, tinta=1.3, smusso=.01, cella=(1, 2)); m.togli()
+        for z in (-1, 1): m.trave((x*.46, 0, z*.31), (x*.35, .58, z*.22), .15, .15, tinta=.36, smusso=.2)
+    m.trave((-.42, .15, .28), (.42, .15, .28), .06, .09, tinta=.24); m.trave((-.42, .15, -.28), (.42, .15, -.28), .06, .09, tinta=.24)
+    fe = lambda x0, y0, z0, x1, y1, z1, t: m.blocco(x0, y0, z0, x1, y1, z1, tinta=t, smusso=.018, cella=(1, 2))
+    fe(-.27, .66, -.17, .27, .73, .17, .75); fe(-.15, .72, -.09, .16, .84, .09, .55); fe(-.24, .82, -.12, .44, .97, .12, .95); fe(-.25, .965, -.115, .43, .985, .115, 1.6)     # piede, vita, corpo, piano lucido
+    m.spazza([(-.22, .885, 0), (-.36, .895, 0), (-.52, .915, 0), (-.70, .945, 0)], [(.105, -.085), (.105, .075), (0, .10), (-.105, .075), (-.105, -.085), (0, -.105)], 'dettagli', scala=[1, .86, .55, .08], tinta=1.15, uvs=(.1, .1), uv0=(.30, .55)); m.togli()
     # --- casse, tavolo, rastrelliera, attrezzi
-    cassa(m, 5.0, b, 2.5, .85, .72, .62, 8); cassa(m, 4.95, b, 1.6, .7, .55, .6, -12); cassa(m, 5.0, b+.73, 2.45, .5, .4, .45, -20); botte(m, .1, -2.0, y=b); botte(m, .85, -2.2, y=b); giara(m, 3.4, -2.2, y=b)
+    cassa(m, 5.0, b, 1.9, .95, .85, .70, 8); cassa(m, 4.95, b, .9, .8, .62, .7, -12); cassa(m, 5.0, b+.86, 1.85, .55, .45, .5, -20); botte(m, .1, -2.0, y=b); botte(m, .85, -2.2, y=b); giara(m, 3.4, -2.2, y=b)
     m.spingi(3.4, b, 2.5, 0)
     m.togli()
     for i in range(7):                                                                # attrezzi appesi al muro di fondo

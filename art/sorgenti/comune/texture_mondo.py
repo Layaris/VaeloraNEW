@@ -123,28 +123,30 @@ def intonaco(c):
     salva(c, 'intonaco', col, sfoca(.22*b+.35*a+.30*mano-.25*crepe, 1.2), 6., .93+0*a)
 
 def corteccia(c):
-    """Corteccia di vecchia quercia: placche allungate e irregolari separate da solchi, qualche nodo, grigio-bruno."""
-    f = fbm(U, V, 46, 22, 4, 12); r = np.random.default_rng(6); Un = (U+.035*fbm(U, V, 4, 3, 4, 3)) % 1; Vn = (V+.030*fbm(U, V, 4, 4, 4, 8)) % 1; ix = (Un*N).astype(int) % N; iy = (Vn*N).astype(int) % N
-    def placche(n, seme, sx, largo): d, i = celle(N, n, seme, sx); q = (d[..., 1]-d[..., 0])[iy, ix]; return liscio(0, largo, q+.010*f), i[..., 0][iy, ix]
-    p1, i1 = placche(190, 5, 3.4, .100); p2, i2 = placche(1100, 9, 2.0, .034); t1 = r.random(190)[i1]; t2 = r.random(1100)[i2]
-    h = 1.0*p1+.34*p2*p1+.30*t1*p1+.12*t2+.12*f; nodo = np.zeros((N, N))
-    for _ in range(3):
-        x, y, q = r.random(), r.random(), r.uniform(.022, .045); dx = (U-x+.5) % 1-.5; dy = ((V-y+.5) % 1-.5)*.8; d = np.hypot(dx, dy)/q*(1+.12*f); w = 1-liscio(.7, 1.25, d); an = .5+.5*np.sin(d*17); h = h*(1-w)+w*(.62+.12*an-.6*(1-liscio(.12, .3, d))); nodo = np.maximum(nodo, w)
-    h = norma(h); tono = np.clip(.10+.55*h+.16*(t1-.5)+.22*f+.22*fbm(U, V, 3, 3, 4, 70), 0, 1)
-    col = rampa(tono, (0, '#241b14'), (.30, '#4f4236'), (.65, '#776859'), (1, '#9c8c78')); col = mescola(col, hexa('#6b7450'), .38*liscio(.08, .4, fbm(U, V, 4, 3, 5, 77))*liscio(.4, .8, h))
-    salva(c, 'corteccia', col, sfoca(h, .9), 8., .93-.08*h, np.clip(.62+.5*h, .4, 1))
+    """Corteccia di quercia: creste verticali che si intrecciano, solchi profondi, tagli di traverso, grana fitta. Grigio-bruno, poco contrasto."""
+    ox = .030*fbm(U, V, 3, 5, 5, 3, .6)+.010*fbm(U, V, 14, 10, 3, 4); a = (U+ox) % 1; fine = np.random.default_rng(8).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .7))-.5; f = fbm(U, V, 60, 26, 4, 12, .7)
+    d, i = celle(N, 210, 5, 4.6); ix = (a*N).astype(int) % N; iy = ((V+.02*fbm(U, V, 5, 5, 4, 8)) % 1*N).astype(int) % N; q = (d[..., 1]-d[..., 0])[iy, ix]+.030*f; t = np.random.default_rng(5).random(210)[i[..., 0]][iy, ix]; cresta = liscio(.0, .16, q)     # creste
+    d2, i2 = celle(N, 1500, 9, 3.2); q2 = (d2[..., 1]-d2[..., 0])[iy, ix]+.012*f; scaglie = liscio(0, .045, q2); t2 = np.random.default_rng(9).random(1500)[i2[..., 0]][iy, ix]
+    vene = fbm(a, V, 52, 5, 4, 31, .62, True)
+    h = norma(1.0*cresta**.8+.26*t*cresta+.30*scaglie*cresta+.16*t2+.30*vene+.22*f+.12*fine)
+    tono = np.clip(.10+.66*h+.10*(t2-.5)+.30*fine+.16*f+.14*fbm(U, V, 3, 3, 4, 70), 0, 1); col = rampa(tono, (0, '#30261d'), (.30, '#554839'), (.65, '#786a5a'), (1, '#988a78')); col = mescola(col, hexa('#68704f'), .30*liscio(.08, .4, fbm(U, V, 4, 3, 5, 77))*liscio(.4, .8, h))
+    salva(c, 'corteccia', col, sfoca(h, .7), 13., .95-.06*h, np.clip(.45+.75*h, .3, 1))
 
 def roccia(c):
-    """Parete con fessure verticali, strati e muschio."""
-    w = U + .06*fbm(U, V, 3, 3, 5, 3); wv = V + .05*fbm(U, V, 3, 3, 5, 6)
-    fess = fbm(w % 1, wv % 1, 6, 2, 6, 5, .55, True); strati = fbm(w % 1, wv % 1, 2, 9, 5, 8, .55); grana = fbm(U, V, 18, 18, 5, 12, .6)
-    d, i = celle(N, 60, 21, 1.8); blocco = np.random.default_rng(3).random(60)[i[..., 0]]; sp = liscio(0, .05, d[..., 1]-d[..., 0]+.03*grana)
-    h = norma(-.8*fess) *.8 + .45*strati + .3*grana + .5*blocco*sp + .3*sp
-    h = norma(h); col0 = fbm(w % 1, V, 16, 2, 4, 39); tono = np.clip(.12+.62*h+.32*col0+.25*fbm(U, V, 3, 3, 4, 30), 0, 1)
-    col = rampa(tono, (0, '#3a352e'), (.35, '#746a5d'), (.7, '#a19484'), (1, '#c9bca8'))
-    col = mescola(col, hexa('#7d6a4c'), .4*liscio(.05, .4, fbm(U, V, 5, 2, 4, 33)))
-    m = liscio(.02, .30, fbm(U, V, 4, 4, 5, 36)+.3*(h-.6)); col = mescola(col, hexa('#454b24')*(.7+.6*norma(grana))[..., None], .55*m)
-    salva(c, 'roccia', col, sfoca(h, .8), 26., .92-.06*tono)
+    """Roccia spaccata: piani inclinati di tre misure, fratture spezzate, grana fitta e licheni. Niente muschio: lo mette il motore dove serve."""
+    grana = fbm(U, V, 60, 60, 4, 12, .75); medio = fbm(U, V, 9, 9, 6, 14, .58); fine = np.random.default_rng(2).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .7))-.5
+    ox, oy = .075*fbm(U, V, 4, 4, 6, 3, .62), .075*fbm(U, V, 4, 4, 6, 6, .62); ix = ((U+ox) % 1*N).astype(int) % N; iy = ((V+oy) % 1*N).astype(int) % N
+    def piani(n, seme, sx, forza):
+        d, i = celle(N, n, seme, sx); i0 = i[..., 0][iy, ix]; r = np.random.default_rng(seme); P = np.random.default_rng(seme).random((n, 2)); t = r.normal(0, forza, (n, 2)); q = r.random(n)
+        du = ((U+ox)-P[i0, 0]+.5) % 1-.5; dv = ((V+oy)-P[i0, 1]+.5) % 1-.5; bordo = (d[..., 1]-d[..., 0])[iy, ix]; return q[i0]+du*t[i0, 0]+dv*t[i0, 1], bordo
+    h1, b1 = piani(26, 5, 1.5, 3.2); h2, b2 = piani(170, 9, 1.3, 7.); h3, b3 = piani(900, 15, 1.2, 14.)
+    dove = liscio(-.12, .25, fbm(U, V, 5, 5, 4, 60)); fr = (1-liscio(0, .012, b1+.010*grana))*liscio(-.25, .1, fbm(U, V, 6, 6, 3, 61)); fr2 = (1-liscio(0, .009, b2+.008*grana))*dove
+    vene = liscio(.80, .93, fbm((U+ox) % 1, (V+oy) % 1, 5, 3, 5, 70, .5, True))*liscio(0, .2, fbm(U, V, 4, 4, 3, 71))
+    h = .62*h1+.40*h2+.16*h3+.55*medio+.34*grana+.16*fine-.50*fr-.28*fr2-.4*vene
+    lis = sfoca(h, 1.0); cur = lis-sfoca(h, 7); tono = np.clip(.46+.30*(norma(.5*h1+.4*h2)-.5)+.38*medio+.30*grana+.40*fine+.32*np.clip(cur, -.6, .6), 0, 1)
+    col = rampa(tono, (0, '#453f37'), (.35, '#777063'), (.65, '#9c9484'), (1, '#c8c0ae')); col = mescola(col, hexa('#8d7450'), .42*liscio(.05, .40, fbm(U, V, 5, 4, 5, 33)))
+    col = mescola(col, hexa('#2c2720'), np.clip(.34*fr+.24*fr2+.36*vene, 0, .5)); lic = liscio(.30, .42, fbm(U, V, 16, 16, 5, 80, .65))*liscio(.02, .22, fbm(U, V, 3, 3, 3, 81)); col = mescola(col, hexa('#b9b698'), .45*lic)
+    salva(c, 'roccia', col, lis, 7., .93-.05*tono, np.clip(1-.65*fr-.4*fr2-.4*vene-1.1*np.clip(-cur, 0, .5), .3, 1))
 
 def sassi(n, quanti, seme, rmin, rmax):
     """Sassolini sparsi: altezza e colore, ripetibili."""
@@ -158,22 +160,18 @@ def sassi(n, quanti, seme, rmin, rmax):
     return h, t
 
 def terra(c):
-    """Terra battuta ocra: compatta, sassolini, impronte, crepe sottili. Copre 4 m."""
-    onde = fbm(U, V, 7, 7, 6, 3, .60); grana = fbm(U, V, 40, 40, 4, 5, .7); fine = np.random.default_rng(1).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .8))-.5
-    scaglie = fbm(U, V, 12, 9, 4, 9, .6, True)
-    sh, st = sassi(N, 7000, 4, .8, 5.0); s = liscio(.2, 1.2, sh)
-    zolle, _ = celle(N, 900, 17); cre = 0*zolle[..., 0]
-    imp = np.zeros((N, N)); rr = np.random.default_rng(77)                                 # impronte e strisciate leggere
-    for _ in range(30):
-        x, y, a, q = rr.random(), rr.random(), rr.uniform(0, 6.28), rr.uniform(.8, 1.2); dx = (U-x+.5) % 1-.5; dy = (V-y+.5) % 1-.5; p = (dx*np.cos(a)+dy*np.sin(a))/(.036*q); z = (-dx*np.sin(a)+dy*np.cos(a))/(.013*q); e = p*p+z*z; imp += -.9*(1-liscio(.5, 1.0, e))+.6*np.exp(-((e-1.35)/.4)**2)
-    imp *= .6+.8*norma(onde)
-    tono = np.clip(.5 + .34*onde + .30*grana + .40*fine + .26*scaglie, 0, 1)
-    tono = np.clip(tono+.035*imp+.10*fbm(U, V, 3, 14, 4, 52), 0, 1); col = rampa(tono, (0, '#5d4933'), (.3, '#7c6348'), (.6, '#987d5e'), (1, '#b89f7d'))
-    col = mescola(col, hexa('#7a6b52'), .30*liscio(.0, .4, fbm(U, V, 3, 3, 4, 50))); col = mescola(col, hexa('#4a3822'), .5*cre)
-    cs = rampa(st, (0, '#6a5c4b'), (.5, '#8d7c64'), (1, '#b3a389')); alone = np.clip(sfoca(s, 3)-s, 0, 1)
-    col = mescola(col, hexa('#5a4428'), .7*alone); col = mescola(col, cs*(.78+.3*norma(sh))[..., None], s)
-    h = .45*imp + 2.2*onde + 1.1*grana + .7*fine + .5*scaglie + .28*sh - .9*cre
-    salva(c, 'terra', col, sfoca(h, .7), 1.6, .95-.12*s, np.clip(1-.6*alone-.4*cre-.3*np.clip(-onde, 0, 1), .3, 1))
+    """Terra battuta ocra: croste e zolle spezzate, ghiaia chiara di tre misure, polvere. Copre 4 m."""
+    onde = fbm(U, V, 7, 7, 6, 3, .60); grana = fbm(U, V, 50, 50, 4, 5, .75); fine = np.random.default_rng(1).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .75))-.5
+    ox, oy = .05*fbm(U, V, 6, 6, 5, 21, .6), .05*fbm(U, V, 6, 6, 5, 22, .6); ix = ((U+ox) % 1*N).astype(int) % N; iy = ((V+oy) % 1*N).astype(int) % N
+    d, i = celle(N, 420, 17); bordo = (d[..., 1]-d[..., 0])[iy, ix]; zq = np.random.default_rng(17).random(420)[i[..., 0]][iy, ix]; crosta = liscio(-.02, .22, fbm(U, V, 4, 5, 4, 25))   # dove la terra è seccata in croste
+    cre = (1-liscio(0, .010, bordo+.006*grana))*crosta*liscio(-.2, .15, fbm(U, V, 9, 9, 3, 26)); gradino = zq*crosta
+    sh, st = sassi(N, 5200, 4, .9, 4.2); gh, gt = sassi(N, 420, 41, 4., 9.5); dove = liscio(-.05, .22, fbm(U, V, 5, 5, 4, 90)); gh = gh*(dove > .35); s1 = liscio(.2, 1.0, sh); s2 = liscio(.4, 1.6, gh); sh = np.maximum(sh, gh*1.0); st = np.where(gh > 0, gt, st); s = np.maximum(s1, s2)
+    tono = np.clip(.52+.30*onde+.30*grana+.46*fine+.20*(gradino-.5*crosta)+.10*fbm(U, V, 3, 14, 4, 52), 0, 1); col = rampa(tono, (0, '#594733'), (.3, '#7d664c'), (.6, '#9a8262'), (1, '#c0a986'))
+    col = mescola(col, hexa('#77694f'), .34*liscio(.0, .4, fbm(U, V, 3, 3, 4, 50))); col = mescola(col, hexa('#5a4631'), .30*cre)
+    cs = rampa(st, (0, '#6d6355'), (.5, '#978b78'), (1, '#c6bca8')); alone = np.clip(sfoca(s, 3)-s, 0, 1); om = np.clip(np.roll(np.roll(s, 3, 1), 3, 0)-s, 0, 1)
+    col = mescola(col, hexa('#4e3b26'), np.clip(.7*alone+.45*om, 0, .8)); col = mescola(col, cs*(.72+.5*norma(sh))[..., None], s)
+    h = 2.0*onde+1.2*grana+.9*fine+1.2*gradino-.9*cre+.42*sh
+    salva(c, 'terra', col, sfoca(h, .6), 1.7, .95-.12*s, np.clip(1-.7*alone-.2*cre-.3*np.clip(-onde, 0, 1), .3, 1))
 
 def fili(n, quanti, seme, lung, larg, colori, piega=.5):
     """Fili d'erba disegnati uno sopra l'altro (vista dall'alto), ripetibili."""
