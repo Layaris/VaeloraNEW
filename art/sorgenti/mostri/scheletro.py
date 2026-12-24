@@ -273,7 +273,7 @@ def armatura(liv):
     pannello(P, g, liv, 'torace', (0, 0, .012), I, (.151, .113), (-30, 118), 1.345, .037, 5, 10, .0400, .050, .05, {(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (0, 9), (2, 0), (4, 6)})
     pannello(P, g, liv, 'torace', (0, 0, .012), I, (.150, .118), (-112, -58), 1.271, .037, 3, 4, .0380, .050, .05, {(0, 0), (0, 3), (1, 0), (2, 3)})
     # spallaccio sinistro, inclinato come il braccio
-    Rs = Rz(.24); c = g_('omero') + V(-.010, .030, 0); pannello(P, g, liv, 'omero_s', c, Rs, (.041, .050), (12, 168), .006, .035, 5, 6, .027, .050, .16, {(4, 0), (3, 0), (4, 4), (4, 5)}, .075)
+    Rs = Rz(.24); c = g_('omero') + V(-.010, .030, 0); pannello(P, g, liv, 'omero_s', c, Rs, (.041, .050), (12, 168), .006, .035, 5, 6, .027, .050, .16, {(0, 0), (0, 5), (1, 0), (4, 0), (3, 0), (4, 4), (4, 5)}, .075)
     # falde alla vita, quattro pannelli mossi con le cosce
     for lato, a, m in (('s', (30, 78), {(3, 2)}), ('d', (-78, -30), {(2, 0), (3, 0), (3, 1), (1, 0)}), ('s', (104, 146), {(3, 0)}), ('d', (-146, -104), {(3, 2), (2, 2)})):
         pannello(P, g, liv, ('faldaA_' if abs(a[0]) < 90 else 'faldaP_') + lato, (0, 0, -.004), I, (.166, .132) if abs(a[0]) < 90 else (.154, .128), a, .975, .040, 4, 3, .040, .054, .12, m, .025)
@@ -313,7 +313,7 @@ def colora(tipo, p, n, cav, sporge, ao):
     N1, N2 = RUM.nuvole(p * 13, 3), RUM2.nuvole(p * 70, 3); u = np.ones(len(p)); um = u * 0
     if tipo in ('osso', 'cranio'):
         c = mix(np.tile(V(.735, .650, .490), (len(p), 1)), V(.850, .790, .650), gradino(.42, .68, N1)); c = mix(c, V(.560, .440, .275), gradino(.50, .30, N1 + .3 * (N2 - .5)) * .75); c = mix(c, V(.86, .79, .64), sporge * .45)
-        lungo = RUM.nuvole(p * V(160, 26, 160), 2); c = c * (.80 + .36 * lungo[:, None]); cr = crepe(p, .0006, (26, 20, 26)) if tipo == 'cranio' else crepe(p); por = gradino(.66, .78, RUM2(p * 330)); c = mix(c, V(.20, .135, .080), np.clip(cr * .85 + por * .35, 0, 1))
+        lungo = RUM.nuvole(p * V(160, 26, 160), 2); c = c * (.80 + .36 * lungo[:, None]); cr = crepe(p, .0006, (26, 20, 26)) if tipo == 'cranio' else crepe(p); por = gradino(.70, .84, RUM2(p * 420)); c = mix(c, V(.20, .135, .080), np.clip(cr * .85 + por * .30 * gradino(.42, .62, N1), 0, 1))
         terra = np.clip(cav * 1.1 + gradino(.75, .35, ao) * .75 + gradino(.30, .02, p[:, 1]) * .45 + gradino(.56, .70, N1) * .15, 0, 1); c = mix(c, V(.235, .165, .100) * (1 + 0), terra * .74); mu = gradino(.60, .72, RUM.nuvole(p * 8 + 4, 2)) * gradino(.2, .8, n[:, 1]); c = mix(c, V(.30, .33, .17), mu * .45)
         if tipo == 'cranio': o = np.stack([np.abs(p[:, 0]) - .030, p[:, 1] - 1.690, p[:, 2] - .062], 1); c = mix(c, V(.08, .26, .22), gradino(.021, .010, np.linalg.norm(o, axis=1)) * .6)   # riflesso del fuoco nelle orbite
         return c, .62 + .28 * terra, um, lungo * .25 + N2 * .35 - cr * 1.3 - por * .6
@@ -324,7 +324,7 @@ def colora(tipo, p, n, cav, sporge, ao):
         else:
             z = p[:, 2] - ACC['acc_spada'][2]; im = gradino(.060, .054, z) * gradino(-.088, -.082, z); c = mix(c, V(.235, .060, .045) * (.7 + .6 * N2[:, None]), im); met = met * (1 - im); ruv = np.maximum(ruv, im * .85); gu = gradino(.056, .06, z) * gradino(.092, .086, z) + gradino(-.082, -.088, z); c = mix(c, V(.52, .36, .15) * (.7 + .5 * N1[:, None]), gu * .8)
         return c, ruv, np.clip(met, 0, 1), h
-    if tipo == 'corda': c = V(.50, .150, .100) * (.62 + .75 * N2[:, None]); c = mix(c, V(.52, .42, .28), gradino(.55, .75, N1) * .5); f = np.sin((p[:, 0] * .7 + p[:, 1] * 1.6 + p[:, 2] * .7) * 1500) * .5 + .5; return mix(c * (.75 + .4 * f[:, None]), V(.16, .08, .05), np.clip(cav, 0, 1) * .55), u * .92, um, f * .8
+    if tipo == 'corda': c = V(.42, .135, .090) * (.62 + .75 * N2[:, None]); c = mix(c, V(.52, .42, .28), gradino(.55, .75, N1) * .5); f = np.sin((p[:, 0] * .7 + p[:, 1] * 1.6 + p[:, 2] * .7) * 1500) * .5 + .5; return mix(c * (.75 + .4 * f[:, None]), V(.16, .08, .05), np.clip(cav, 0, 1) * .55), u * .92, um, f * .8
     ven = RUM.nuvole(p * V(220, 9, 220), 3) if tipo == 'legno' else RUM.nuvole(p * V(120, 7, 90), 3)
     if tipo == 'legno':
         c = mix(np.tile(V(.250, .130, .070), (len(p), 1)), V(.42, .27, .15), gradino(.35, .7, ven)); c = mix(c, V(.60, .47, .33), sporge * .45); q = (p - ACC['acc_arco'])[:, [0, 2, 1]] * V(1, 1, -1); h = np.abs(q[:, 1]); fa = np.clip(gradino(.085, .080, h) + gradino(.016, .012, np.abs(h - .30)) + gradino(.013, .010, np.abs(h - .52)), 0, 1) * (q[:, 2] > -.10); c = mix(c, V(.36, .07, .05) * (.7 + .7 * N2[:, None]), fa); co = (q[:, 2] < -.092) * (h < .63); c = np.where(co[:, None], V(.62, .56, .44), c); return c * (.8 + .4 * N1[:, None]), u * .72, um, ven * .8
@@ -336,17 +336,18 @@ def dipingi_lamelle(L):
     """Fascia bassa: otto piastrine laccate, consumate, con fori e lacci rossi."""
     v0 = int(FASCIA * L); H = L - v0; X, Y = np.meshgrid((np.arange(L) + .5) / L * NLAM, (np.arange(H) + .5) / H); cel = np.floor(X).astype(int); x = X - cel; p = np.stack([X * .5, Y * .45, cel * 3.7], -1).reshape(-1, 3)
     r = lambda f, o=3, R=RUM: R.nuvole(p * f, o).reshape(H, L); N1, N2, N3 = r(5), r(34, 3, RUM2), r(12, 3); bx = np.minimum(x - .06, .94 - x); by = np.minimum(Y - .06, .985 - Y); bordo = np.minimum(bx, by * 1.3)
-    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.360, .275, .215); c = c * (.72 + .56 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.330, .175, .095), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.72, .66, .56), us * .8); met = .12 + .45 * us - .3 * rug; ruv = .60 + .28 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
+    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.255, .165, .125); c = c * (.72 + .56 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.310, .165, .090), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.56, .47, .37), us * .75); met = .12 + .45 * us - .3 * rug; ruv = .60 + .28 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
     fil = gradino(.022, .010, np.abs(bordo - .125)) * gradino(.62, .45, N1); c = k(c, V(.72, .53, .24), fil * .8)
-    # lacci: due file verticali e una riga di punti in basso, qualcuno rotto
-    for lx in (.33, .67):
-        for a, b in ((.02, .27), (.62, .80)): rot = (np.abs(cel * 7 + int(lx * 10)) % 5 == 0) & (a > .3); z = gradino(.095, .078, np.abs(x - lx)) * (Y > a) * (Y < b) * ~rot; tr = .5 + .5 * np.sin((Y * 95 + np.abs(x - lx) * 60)); c = k(c, V(.76, .175, .105), z); c = c * (1 - .30 * (z * tr))[..., None]; h = h + z * (1.0 + .5 * tr); met = met * (1 - z); ruv = ruv * (1 - z) + .9 * z; fo = gradino(.055, .035, np.hypot(x - lx, (Y - b) * .55)); c = k(c, V(.02, .015, .012), fo * (~rot + rot)); h = h - fo * 1.2
+    # lacci: due coppie di cordoncini che scendono verso la riga sotto; qualche coppia e' sbiadita o strappata
+    for q_, lx in enumerate((.285, .365, .635, .715)):
+        ca = np.sin(cel * 5.3 + (q_ // 2) * 2.1) * .5 + .5; rot = (cel * 3 + q_ // 2) % 5 == 0; a = .44 + .05 * ca; b = np.where(rot, .60 + .12 * ca, 1.02); dx = np.abs(x - lx - .008 * np.sin(Y * 9 + cel + q_)); z = gradino(.037, .027, dx) * (Y > a) * (Y < b); tr = .5 + .5 * np.sin(Y * 105 + (x - lx) * 75)
+        la = V(.560, .150, .095) + (V(.520, .370, .235) - V(.560, .150, .095)) * (gradino(.45, .75, N1) * .55 + .30 * (ca > .8))[..., None]; c = c * (1 - .45 * gradino(.062, .034, dx) * (Y > a) * (Y < b))[..., None]; c = c + (la * (.72 + .28 * tr)[..., None] * (.85 + .3 * N2[..., None]) - c) * z[..., None]; h = h * (1 - z) + z * (1.5 + .5 * tr); met = met * (1 - z); ruv = ruv * (1 - z) + .9 * z; fo = gradino(.050, .032, np.hypot(x - lx, (Y - a) * .7)); c = k(c, V(.03, .02, .015), fo); h = h - fo * 1.2
     fango = gradino(.45, .75, N1) * .35; c = k(c, V(.34, .25, .155), fango); c = c * (.74 + .26 * gradino(.0, .30, Y))[..., None]; gx = np.gradient(h, axis=1) * L / 512 * 1.6; gy = np.gradient(h, axis=0) * L / 512 * 1.6; n = unita(np.stack([-gx, gy * -1, np.ones_like(gx)], -1)); return v0, np.clip(c, 0, 1), n, np.stack([np.clip(.65 + .35 * gradino(0, .3, Y), 0, 1), np.clip(ruv, .2, 1), np.clip(met, 0, 1)], -1)
 
 def dipingi_stoffe(L):
     """Teli logori: trama, macchie, bordo ricamato consumato, buchi e frange (trasparenza)."""
     c = np.zeros((L, L, 3)); al = np.zeros((L, L)); nr = np.zeros((L, L, 3)); nr[..., 2] = 1; dove = np.zeros((L, L), bool)
-    for i, (u0, v0, u1, v1, base) in enumerate(((.820, .005, .905, .400, V(.420, .130, .095)), (.910, .005, .995, .400, V(.420, .130, .095)), (.820, .410, .995, .808, V(.300, .385, .520)))):
+    for i, (u0, v0, u1, v1, base) in enumerate(((.820, .005, .905, .400, V(.355, .115, .085)), (.910, .005, .995, .400, V(.355, .115, .085)), (.820, .410, .995, .808, V(.250, .315, .415)))):
         a, b, x0, x1 = int(v0 * L) - 1, int(v1 * L) + 1, int(u0 * L) - 1, int(u1 * L) + 1; a = max(a, 0); X, Y = np.meshgrid(np.linspace(0, 1, x1 - x0), np.linspace(0, 1, b - a)); k_ = (u1 - u0) / (v1 - v0) ; p = np.stack([X * k_ * 2.4, Y * 2.4, 0 * X + i * 5.1], -1).reshape(-1, 3); r = lambda f, o=3, R=RUM: R.nuvole(p * f, o).reshape(X.shape); N1, N2 = r(3.), r(30., 3, RUM2); tr = r(np.array([60, 6, 1]), 2) * .5 + r(np.array([6, 60, 1]), 2) * .5
         q = np.ones(X.shape + (3,)) * base * (.55 + .9 * N1[..., None]) * (.7 + .6 * tr[..., None]); m = lambda a_, b_, t: a_ + (np.asarray(b_) - a_) * t[..., None]; q = m(q, V(.36, .29, .20), gradino(.50, .72, N1 + .2 * (N2 - .5)) * .55)
         bd = np.minimum(X, 1 - X); q = m(q, V(.55, .40, .18) * .85, gradino(.018, .008, np.abs(bd - .085)) * gradino(.62, .45, N2)); on = np.abs(bd - .16 - .035 * np.sin(Y * 60)); q = m(q, V(.52, .38, .18) * .8, gradino(.016, .008, on) * gradino(.60, .42, N1)); q = m(q, V(.17, .12, .075), gradino(.55, 1., Y + (N1 - .5) * .4) * .75)
