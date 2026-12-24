@@ -1,7 +1,7 @@
 // Gioco in rete: WebSocket binario verso il server. Il client lo usa come il trasporto locale, senza accorgersi della differenza.
 // Se la linea cade si ricollega da solo (subito, poi 1, 2, 4, 8 secondi) e rientra: arriva un nuovo 'benvenuto' e le schede da capo.
-import { VERSIONE_PROTOCOLLO, type Comando, type Evento, type Trasporto } from '@vaelora/protocol';
-import { BATTITO, CHIUSURA, creaDecodificatore, creaRegolatore, scriviComando } from './codifica/index.ts';
+import { type Comando, type Evento, type Trasporto } from '@vaelora/protocol';
+import { BATTITO, CHIUSURA, VERSIONE_RETE, creaDecodificatore, creaRegolatore, scriviComando } from './codifica/index.ts';
 
 export interface OpzioniRete {
   /** gettone del conto; se manca si crea a caso e si conserva sul dispositivo */ gettone?: string;
@@ -11,6 +11,8 @@ const CASSETTO = 'vaelora.gettone';
 const ATTESE_MS = [0, 1000, 2000, 4000, 8000];
 /** Oltre, la borsa può essere cambiata: un numero di casella vecchio indicherebbe un altro oggetto. */
 const SOSPESA_MS = 10_000;
+/** Pacchetti illeggibili in questo tempo oltre i quali non è la linea: client e server parlano formati diversi. */
+const ILLEGGIBILI_MASSIMI = 3, ILLEGGIBILI_MS = 120_000;
 const BATTITO_MS = 15_000, SILENZIO_MS = 35_000;
 /** Motivi per cui ricollegarsi non serve a niente. */
 const DEFINITIVE: Record<number, string> = { [CHIUSURA.altrove]: 'altrove', [CHIUSURA.pieno]: 'pieno', [CHIUSURA.abuso]: 'abuso', [CHIUSURA.versione]: 'versione', [CHIUSURA.rifiutato]: 'rifiutato' };
@@ -22,12 +24,12 @@ function gettoneDelDispositivo(): string {
 }
 
 export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto {
-  const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_PROTOCOLLO}`;
+  const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_RETE}`;
   const gettone = opz.gettone ?? gettoneDelDispositivo();
   const ascolti: ((e: Evento) => void)[] = [], prima: Evento[] = [];
   /** operazioni economiche senza risposta: si rimandano dopo una caduta, la chiave unica 'op' evita i doppioni */
   const sospese = new Map<string, { c: Comando; quando: number }>();
-  let ws: WebSocket | null = null, ingresso: Comando | null = null, chiuso = false, dentro = false, eraDentro = false, tentativi = 0, sentito = 0;
+  let ws: WebSocket | null = null, ingresso: Comando | null = null, chiuso = false, dentro = false, eraDentro = false, tentativi = 0, sentito = 0, illeggibili: number[] = [];
   let riprova: ReturnType<typeof setTimeout> | undefined;
 
   const consegna = (e: Evento) => { if (!ascolti.length) prima.push(e); else for (const f of ascolti) f(e); };
@@ -50,7 +52,11 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     questo.onopen = () => { if (questo === ws && ingresso) manda(ingresso); };
     questo.onmessage = ({ data }) => {
       if (questo !== ws) return; sentito = performance.now(); if (typeof data === 'string') return;
-      let eventi: Evento[]; try { eventi = leggi(data as ArrayBuffer); } catch { return caduta(questo, 0); }
+      let eventi: Evento[]; try { eventi = leggi(data as ArrayBuffer); } catch (e) {
+        console.warn('[rete] pacchetto illeggibile', e); const ora = performance.now();
+        illeggibili = [...illeggibili.filter((t) => ora - t < ILLEGGIBILI_MS), ora];      // non si azzera col 'benvenuto': il giro caduta-rientro sarebbe infinito
+        return caduta(questo, illeggibili.length >= ILLEGGIBILI_MASSIMI ? CHIUSURA.versione : 0);
+      }
       for (const e of eventi) ricevi(e);
     };
     questo.onclose = (e) => caduta(questo, e.code, e.reason);

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Comando, Evento, StatoGiocatore } from '@vaelora/protocol';
 import { creaCaso } from '@vaelora/shared';
-import { creaCodificatore, creaDecodificatore, creaGuardiano, creaRegolatore, leggiComando, MASSIMO_COMANDO, scriviComando } from './index.ts';
+import { createHash } from 'node:crypto';
+import { creaTrasportoRete } from '../rete.ts';
+import { VERSIONE_CODIFICA, creaCodificatore, creaDecodificatore, creaGuardiano, creaRegolatore, leggiComando, MASSIMO_COMANDO, scriviComando } from './index.ts';
 
 const oggetto = { uid: 'u1', id: 'spada', quanti: 1, piu: 3, rarita: 'raro' as const, livello: 5, incisioni: [{ tipo: 'vita', valore: 10 }] };
 const stato: StatoGiocatore = {
@@ -14,7 +16,7 @@ const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
   entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
   muovi: [{ t: 'muovi', n: 70000, dx: 1, dz: 0, x: -200.025, z: 12.5 }, { t: 'muovi', n: 0, dx: 0, dz: -1, x: 0, z: 0, salto: true }],
   attacca: [{ t: 'attacca', n: 5, dir: 0 }, { t: 'attacca', n: 5, dir: Math.PI / 2, bersaglio: 300 }],
-  abilita: [{ t: 'abilita', n: 6, id: 'taglio_di_luna', dir: -Math.PI / 2 }, { t: 'abilita', n: 6, id: 'x', dir: 0, bersaglio: 0, punto: { x: 1.5, z: -2 } }],
+  abilita: [{ t: 'abilita', n: 6, id: 'taglio_di_luna', dir: -Math.PI / 2 }, { t: 'abilita', n: 6, id: 'x', dir: 0, bersaglio: 0, punto: { x: 1.5, z: -2 } }, { t: 'abilita', n: 7, id: 'dardo', dir: 0, carico: true }, { t: 'abilita', n: 8, id: 'dardo', dir: 0, punto: { x: 1, z: 2 }, carico: true }],
   schiva: [{ t: 'schiva', n: 9, dir: Math.PI }], bersaglio: [{ t: 'bersaglio', id: 4 }, { t: 'bersaglio', id: null }], raccogli: [{ t: 'raccogli', id: 4 }], interagisci: [{ t: 'interagisci', id: 4 }],
   pozione: [{ t: 'pozione', tipo: 'mana' }], indossa: [{ t: 'indossa', casella: 179 }], togli: [{ t: 'togli', posto: 'mano2' }], sposta: [{ t: 'sposta', da: 0, a: 9 }], butta: [{ t: 'butta', casella: 1, quanti: 2 }], blocca: [{ t: 'blocca', casella: 4, si: true }], ordina: [{ t: 'ordina' }],
   usa: [{ t: 'usa', op: 'k-4', casella: 3 }, { t: 'usa', op: 'k-5', casella: 3, su: 4, cere: [0, 2], abilita: 'taglio' }], rinnovo: [{ t: 'rinnovo', op: 'k-6', nuove: false }], dado: [{ t: 'dado', id: 5, scelta: 'vorrei' }],
@@ -28,8 +30,8 @@ const eventi: { [K in Evento['t']]: Extract<Evento, { t: K }>[] } = {
   benvenuto: [{ t: 'benvenuto', io: 1, ora: 0, mappa: 'valle_lumeria', seme: 4294967295, stato }],
   appare: [{ t: 'appare', e: { id: 7, tipo: 'mostro', modello: 'lupo', nome: 'Lupo', livello: 2, x: 10, z: -10, dir: 0, vita: 50, vitaMax: 100, rarita: 'fine', ostile: true } }],
   foto: [{ t: 'foto', ora: 12.35, n: 42, righe: [{ id: 7, x: 10.5, z: -10, dir: 0, azione: 'corre', vita: 0.5 }, { id: 900, x: -255.975, z: 200, dir: Math.PI / 2, azione: 'morto', vita: 0 }] }],
-  colpo: [{ t: 'colpo', da: 1, a: 7, danno: 12345, critico: true, tipo: 'abilita', vita: 38, mossa: 'taglio', spinta: 1.5 }, { t: 'colpo', da: 7, a: 1, danno: 0, critico: false, tipo: 'mancato', vita: 5 }],
-  mossa: [{ t: 'mossa', chi: 7, mossa: 'taglio', dir: 0, durata: 0.6, impatti: [0.2, 0.45], punto: { x: 1, z: 2 }, bersaglio: 1 }, { t: 'mossa', chi: 1, mossa: 'morso', dir: 0, durata: 1, impatti: [] }],
+  colpo: [{ t: 'colpo', da: 1, a: 7, danno: 12345, critico: true, tipo: 'abilita', vita: 38, mossa: 'taglio', spinta: 1.5 }, { t: 'colpo', da: 1, a: 7, danno: 5, critico: false, tipo: 'abilita', vita: 3, spinta: -3 }, { t: 'colpo', da: 1, a: 7, danno: 5, critico: false, tipo: 'abilita', vita: 3, spinta: -1.25 }, { t: 'colpo', da: 7, a: 1, danno: 0, critico: false, tipo: 'mancato', vita: 5 }],
+  mossa: [{ t: 'mossa', chi: 7, mossa: 'taglio', dir: 0, durata: 0.6, impatti: [0.2, 0.45], punto: { x: 1, z: 2 }, bersaglio: 1 }, { t: 'mossa', chi: 1, mossa: 'morso', dir: 0, durata: 1, impatti: [] }, { t: 'mossa', chi: 1, mossa: 'lame', dir: 0, durata: 1, impatti: [0.3], punto: { x: 1, z: 2 }, resta: 4.5 }, { t: 'mossa', chi: 1, mossa: 'lame', dir: 0, durata: 1, impatti: [], resta: 0 }],
   pericolo: ([{ tipo: 'cerchio', raggio: 3 }, { tipo: 'anello', interno: 2, raggio: 6 }, { tipo: 'cono', raggio: 5, angolo: 1.5 }, { tipo: 'linea', lunghezza: 12, larghezza: 2 }] as const).map((forma, id) => ({ t: 'pericolo' as const, id, chi: 7, forma, x: 1, z: 2, dir: Math.PI / 2, durata: 1.2 })),
   sparisce: (['lontano', 'morto', 'raccolto', 'uscito'] as const).map((motivo) => ({ t: 'sparisce' as const, id: 7, motivo })),
   effetto: [{ t: 'effetto', su: 7, id: 'veleno', durata: 1800, attivo: true }, { t: 'effetto', su: 7, id: 'veleno', durata: 0, attivo: false }],
@@ -88,6 +90,27 @@ describe('eventi', () => {
   });
   it('chi ha un filo di vita non sembra morto', () => { const r = creaDecodificatore()(creaCodificatore()([{ t: 'foto', ora: 0, n: 0, righe: [{ id: 1, x: 0, z: 0, dir: 0, azione: 'fermo', vita: 0.0001 }] }, { t: 'colpo', da: 2, a: 1, danno: 5, critico: false, tipo: 'normale', vita: 0.2 }])); expect((r[0] as any).righe[0].vita).toBeGreaterThan(0); expect((r[1] as any).vita).toBe(1); });
   it('un pacchetto troncato lancia (il client si ricollega) invece di inventare', () => { const b = creaCodificatore()(eventi.colpo); expect(() => creaDecodificatore()(b.slice(0, b.length - 3))).toThrow(); });
+});
+
+describe('versione', () => {
+  it('il formato: se questa impronta cambia, alzare VERSIONE_CODIFICA in codifica/rete.ts e scrivere qui la nuova', () => {
+    // Campioni fissi: solo i messaggi binari, scritti apposta qui per non cambiare quando si aggiungono casi sopra.
+    const e = creaCodificatore()([
+      { t: 'foto', ora: 12.35, n: 42, righe: [{ id: 7, x: 10.5, z: -10, dir: 1, azione: 'corre', vita: 0.5 }] }, { t: 'foto', ora: 12.45, n: 43, righe: [{ id: 7, x: 11, z: -10, dir: 1, azione: 'morto', vita: 0 }] },
+      { t: 'colpo', da: 1, a: 7, danno: 300, critico: true, tipo: 'abilita', vita: 38, mossa: 'taglio', spinta: -1 }, { t: 'mossa', chi: 7, mossa: 'taglio', dir: 1, durata: 0.6, impatti: [0.2], punto: { x: 1, z: 2 }, bersaglio: 1, resta: 3 },
+      ...eventi.pericolo, { t: 'sparisce', id: 7, motivo: 'raccolto' }, { t: 'correggi', n: 5, x: 1.5, z: -3 }, { t: 'eco', ms: 99, ora: 3.05 }, { t: 'effetto', su: 7, id: 'veleno', durata: 2, attivo: true }, { t: 'esperienza', quanta: 1, base: 1, bonusGruppo: 0, affiatamento: 0, catena: 0 }]);
+    const c = ([{ t: 'muovi', n: 9, dx: 1, dz: 0, x: 5, z: 6 }, { t: 'muovi', n: 9, dx: 0, dz: 1, x: 5, z: 6, salto: true }, { t: 'attacca', n: 5, dir: 1, bersaglio: 3 }, { t: 'abilita', n: 6, id: 'x', dir: 1, bersaglio: 2, punto: { x: 1.5, z: -2 }, carico: true }, { t: 'schiva', n: 9, dir: 1 }, { t: 'eco', ms: 99 }, { t: 'ordina' }] as Comando[]).map(scriviComando);
+    const h = createHash('sha1'); for (const b of [e, ...c]) h.update(b); expect([VERSIONE_CODIFICA, h.digest('hex')]).toEqual([2, 'a534412d2daa39021ca51a6a9f4c177643eabe18']);
+  });
+  it('un server che parla un altro formato: dopo tre pacchetti illeggibili si smette, con il motivo giusto', async () => {
+    const g = globalThis as any, Vero = g.WebSocket; let aperti = 0;
+    g.WebSocket = class { readyState = 1; onopen?: () => void; onmessage?: (m: { data: unknown }) => void; constructor() { aperti++; queueMicrotask(() => { this.onopen?.(); const s = creaCodificatore(); this.onmessage?.({ data: s(eventi.benvenuto) }); this.onmessage?.({ data: new Uint8Array([9, 1, 2]) }); }); } send() {} close() {} };
+    try {
+      const stati: string[] = [], note: string[] = [], r = creaTrasportoRete('ws://finto', { gettone: 'a'.repeat(32), stato: (s, m) => stati.push(m ? `${s}:${m}` : s) }); r.allaRicezione((e) => { if (e.t === 'annuncio') note.push(e.chiave); });
+      for (let i = 0; i < 100 && stati.at(-1) !== 'chiuso:versione'; i++) await new Promise((s) => setTimeout(s, 20));
+      expect(stati.at(-1)).toBe('chiuso:versione'); expect(note.at(-1)).toBe('rete.chiusa.versione'); await new Promise((s) => setTimeout(s, 100)); expect(aperti).toBe(3);
+    } finally { g.WebSocket = Vero; }
+  });
 });
 
 describe('regole di risparmio', () => {

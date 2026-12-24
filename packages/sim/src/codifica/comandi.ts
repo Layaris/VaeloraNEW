@@ -12,7 +12,7 @@ export function scriviComando(c: Comando): Uint8Array<ArrayBuffer> {
   switch (c.t) {
     case 'muovi': s.u8(c.salto ? T.salto : T.muovi); s.var(c.n); s.i8(Math.round(c.dx * 127)); s.i8(Math.round(c.dz * 127)); s.pos(c.x, c.z); break;
     case 'attacca': s.u8(T.attacca); s.var(c.n); s.dir(c.dir); s.var(c.bersaglio === undefined ? 0 : c.bersaglio + 1); break;
-    case 'abilita': s.u8(T.abilita); s.var(c.n); s.dir(c.dir); s.str(c.id); s.var(c.bersaglio === undefined ? 0 : c.bersaglio + 1); s.u8(c.punto ? 1 : 0); if (c.punto) s.pos(c.punto.x, c.punto.z); break;
+    case 'abilita': s.u8(T.abilita); s.var(c.n); s.dir(c.dir); s.str(c.id); s.var(c.bersaglio === undefined ? 0 : c.bersaglio + 1); s.u8((c.punto ? 1 : 0) | (c.carico ? 2 : 0)); if (c.punto) s.pos(c.punto.x, c.punto.z); break;
     case 'schiva': s.u8(T.schiva); s.var(c.n); s.dir(c.dir); break;
     case 'eco': s.u8(T.eco); s.var(c.ms); break;
     default: s.u8(T.json); s.str(JSON.stringify(c));
@@ -72,7 +72,10 @@ export function leggiComando(b: ArrayBuffer | Uint8Array): Comando | null {
         c = { t: 'muovi', n, dx, dz, ...l.pos(), ...(tipo === T.salto && { salto: true }) }; break;
       }
       case T.attacca: c = { t: 'attacca', n: l.var(), dir: l.dir(), ...bersaglio() }; break;
-      case T.abilita: c = { t: 'abilita', n: l.var(), dir: l.dir(), id: codice(l.str(64)) as string, ...bersaglio(), ...(l.u8() === 1 && { punto: l.pos() }) }; break;
+      case T.abilita: {
+        const n = l.var(), dir = l.dir(), id = codice(l.str(64)) as string, b = bersaglio(), f = l.u8(); if (f > 3) return null;
+        c = { t: 'abilita', n, id, dir, ...b, ...(f & 1 && { punto: l.pos() }), ...(f & 2 && { carico: true }) }; break;
+      }
       case T.schiva: c = { t: 'schiva', n: l.var(), dir: l.dir() }; break;
       case T.eco: c = { t: 'eco', ms: l.var() }; break;
       case T.json: c = pulisci(JSON.parse(l.str(MASSIMO_COMANDO))); break;

@@ -2,4 +2,4 @@ export { leggiComando, nomeValido, scriviComando, MASSIMO_COMANDO } from './coma
 export { creaCodificatore, creaDecodificatore } from './eventi.ts';
 export { creaRegolatore } from './regolatore.ts';
 export { chiavePersonaggio, creaGuardiano } from './salvare.ts';
-export { BATTITO, CHIUSURA } from './rete.ts';
+export { BATTITO, CHIUSURA, VERSIONE_CODIFICA, VERSIONE_RETE } from './rete.ts';

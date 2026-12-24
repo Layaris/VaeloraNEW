@@ -6,8 +6,7 @@
 // collegato ma non ancora entrato, e alla zona appena svuotata: senza personaggi non c'è nessun timer, e dopo circa 10 secondi
 // l'oggetto dorme e non costa più niente. (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle)
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
-import { VERSIONE_PROTOCOLLO } from '@vaelora/protocol';
-import { BATTITO, CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
+import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
 import { DOVE, type Ambiente } from './ambiente.ts';
 import { creaStanza, type Filo, type Stanza } from './stanza.ts';
 
@@ -29,7 +28,7 @@ export class Zona extends DurableObject<Ambiente> {
   async fetch(r: Request): Promise<Response> {
     if (this.ctx.getWebSockets().length >= (+this.env.GIOCATORI_PER_CANALE || 100)) return new Response('canale pieno', { status: 503 });
     const coppia = new WebSocketPair(), server = coppia[1];
-    if (+(new URL(r.url).searchParams.get('v') ?? 0) !== VERSIONE_PROTOCOLLO) { (server as WebSocket & { accept(): void }).accept(); server.close(CHIUSURA.versione, 'versione'); }
+    if (new URL(r.url).searchParams.get('v') !== VERSIONE_RETE) { (server as WebSocket & { accept(): void }).accept(); server.close(CHIUSURA.versione, 'versione'); }
     else { this.ctx.acceptWebSocket(server); this.apri().aperta(this.filo(server)); }
     return new Response(null, { status: 101, webSocket: coppia[0] } as ResponseInit);
   }

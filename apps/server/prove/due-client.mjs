@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { randomBytes } from 'node:crypto';
 import { build } from 'esbuild';
 import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
-import { scriviComando } from '../../../packages/sim/src/codifica/index.ts';
+import { scriviComando, VERSIONE_RETE } from '../../../packages/sim/src/codifica/index.ts';
 
 const PORTA = 8791, qui = fileURLToPath(new URL('..', import.meta.url)), stato = mkdtempSync(path.join(process.argv[2] ?? tmpdir(), 'zona-'));
 const attesa = (ms) => new Promise((s) => setTimeout(s, ms)); let sbagliate = 0, w, log = '';
@@ -47,7 +47,7 @@ async function caccia(c, ms) {
     else { c.filo.invia({ t: 'attacca', n: ++c.n, dir: Math.atan2(n.x - m.x, n.z - m.z), bersaglio: n.id }); for (const b of c.viste.values()) if (b.tipo === 'bottino' && Math.hypot(b.x - m.x, b.z - m.z) < 4) c.filo.invia({ t: 'raccogli', id: b.id }); await attesa(480); }
   }
 }
-const crudo = (zona = '/zona', v = 1) => new Promise((si, no) => { const s = new WebSocket(`ws://127.0.0.1:${PORTA}${zona}?v=${v}`); s.binaryType = 'arraybuffer'; s.fine = Promise.race([new Promise((f) => (s.onclose = (e) => f(e.code))), attesa(8000)]); s.onopen = () => si(s); s.onerror = () => no(new Error('non si apre')); });
+const crudo = (zona = '/zona', v = VERSIONE_RETE) => new Promise((si, no) => { const s = new WebSocket(`ws://127.0.0.1:${PORTA}${zona}?v=${v}`); s.binaryType = 'arraybuffer'; s.fine = Promise.race([new Promise((f) => (s.onclose = (e) => f(e.code))), attesa(8000)]); s.onopen = () => si(s); s.onerror = () => no(new Error('non si apre')); });
 
 try {
   await accendi();
@@ -91,6 +91,7 @@ try {
   const x = await crudo(); x.send(scriviComando({ t: 'entra', nome: 'Senza', classe: 'ninja', corpo: 'f', regno: 'solenne' })); prova('senza gettone non si entra', (await x.fine) === 4005);
   const nn = cliente('N0me<>', randomBytes(32).toString('hex')); prova('nome non valido: risposta chiara, niente attesa infinita', !!(await finche(() => nn.legame.at(-1) === 'chiuso:nome')), nn.note.join());
   const v = await crudo('/zona', 99); prova('versione sbagliata: chiuso con il suo codice', (await v.fine) === 4004);
+  const vv = await crudo('/zona', '1'); prova('client di prima di questa versione: chiuso con lo stesso codice', (await vv.fine) === 4004);
   const f = await crudo(); for (let i = 0; i < 400; i++) f.send(scriviComando({ t: 'eco', ms: i })); prova('raffica di 400 messaggi: chiuso', (await f.fine) === 4003);
   const p = await crudo(); let pong = 0; p.onmessage = (e) => { if (e.data === 'P') pong++; }; p.send('p'); prova('battito con risposta automatica', !!(await finche(() => pong)));
   p.close();

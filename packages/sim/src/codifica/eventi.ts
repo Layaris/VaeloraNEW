@@ -54,9 +54,9 @@ export function creaCodificatore() {
       case 'foto': return foto(e);
       case 'colpo': {
         s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0));
-        s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.var(e.spinta * 100); return;
+        s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.sv(Math.round(e.spinta * 100)); return;   // negativa = attira
       }
-      case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8(e.punto ? 1 : 0); if (e.punto) s.pos(e.punto.x, e.punto.z); return;
+      case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return;
       case 'pericolo': {
         s.u8(T.pericolo); s.var(e.id); s.var(e.chi); s.pos(e.x, e.z); s.dir(e.dir); s.var(e.durata * 1000); s.u8(FORME.indexOf(e.forma.tipo)); const f = e.forma;
         if (f.tipo === 'linea') { s.u16(f.lunghezza * 100); s.u16(f.larghezza * 100); } else { s.u16(f.raggio * 100); if (f.tipo === 'anello') s.u16(f.interno * 100); if (f.tipo === 'cono') s.u16(f.angolo * 10000); } return;
@@ -90,8 +90,8 @@ export function creaDecodificatore() {
         }
         return { t: 'foto', ora, n, righe: r };
       }
-      case T.colpo: { const chi = l.var(), a = l.var(), f = l.u8(), danno = l.var(), vita = l.var(); return { t: 'colpo', da: chi, a, danno, critico: !!(f & 8), tipo: da(COLPI, f & 7), vita, ...(f & 16 && { mossa: nome() }), ...(f & 32 && { spinta: l.var() / 100 }) }; }
-      case T.mossa: { const chi = l.var(), mossa = nome(), dir = l.dir(), durata = l.var() / 1000, impatti: number[] = []; for (let i = l.var(); i > 0; i--) impatti.push(l.var() / 1000); const b = l.var(); return { t: 'mossa', chi, mossa, dir, durata, impatti, ...(b && { bersaglio: b - 1 }), ...(l.u8() && { punto: l.pos() }) }; }
+      case T.colpo: { const chi = l.var(), a = l.var(), f = l.u8(), danno = l.var(), vita = l.var(); return { t: 'colpo', da: chi, a, danno, critico: !!(f & 8), tipo: da(COLPI, f & 7), vita, ...(f & 16 && { mossa: nome() }), ...(f & 32 && { spinta: l.sv() / 100 }) }; }
+      case T.mossa: { const chi = l.var(), mossa = nome(), dir = l.dir(), durata = l.var() / 1000, impatti: number[] = []; for (let i = l.var(); i > 0; i--) impatti.push(l.var() / 1000); const b = l.var(), f = l.u8(); return { t: 'mossa', chi, mossa, dir, durata, impatti, ...(b && { bersaglio: b - 1 }), ...(f & 1 && { punto: l.pos() }), ...(f & 2 && { resta: l.var() / 1000 }) }; }
       case T.pericolo: {
         const id = l.var(), chi = l.var(), p = l.pos(), dir = l.dir(), durata = l.var() / 1000, f = da(FORME, l.u8()), a = l.u16() / 100;
         const forma: FormaPericolo = f === 'linea' ? { tipo: f, lunghezza: a, larghezza: l.u16() / 100 } : f === 'anello' ? { tipo: f, raggio: a, interno: l.u16() / 100 } : f === 'cono' ? { tipo: f, raggio: a, angolo: l.u16() / 10000 } : { tipo: 'cerchio', raggio: a };
