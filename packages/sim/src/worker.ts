@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 // La simulazione dentro a un Web Worker. Riceve comandi, avanza a passi fissi, rimanda gli eventi raggruppati.
 import { PASSO, type Comando, type IdEntita } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
@@ -13,7 +12,9 @@ const PASSO_MS = PASSO * 1000;
 const RECUPERO = 5;
 const SALVA_OGNI_MS = 15_000;
 
-const scrivi = (m: DalWorker) => self.postMessage(m);
+/** Solo quello che serve di un Worker: la libreria 'webworker' cambierebbe i tipi del DOM a tutto il client. */
+const qui = self as unknown as { postMessage(m: unknown): void; onmessage: ((e: MessageEvent<VersoWorker>) => void) | null };
+const scrivi = (m: DalWorker) => qui.postMessage(m);
 const orologio = () => performance.now();
 let sim: Simulazione | null = null, io: IdEntita | null = null, chiave = '', opz = { daZero: false, salva: true };
 let prossimo = 0, salvatoA = 0, guarda = creaGuardiano(), rotta = '';
@@ -56,7 +57,7 @@ async function entra(c: Extract<Comando, { t: 'entra' }>) {
   consegna();
 }
 let ingresso: Promise<void> = Promise.resolve();
-self.onmessage = ({ data: m }: MessageEvent<VersoWorker>) => {
+qui.onmessage = ({ data: m }: MessageEvent<VersoWorker>) => {
   try {
     if (m.k === 'avvio') {
       opz = m; sim = creaSimulazione({ mappa: caricaMappa(m.idMappa), seme: m.seme, inizio: Date.now() / 1000 });

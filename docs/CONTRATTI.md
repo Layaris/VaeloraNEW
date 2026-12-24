@@ -22,3 +22,18 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 
 ## Cambi al contratto
 (data, chi, che cosa è stato aggiunto)
+
+**24/12/2026, parte B** (solo aggiunte; il dettaglio di ogni campo è nei commenti di `packages/protocol/src/index.ts`)
+- Comandi nuovi: `blocca`, `ordina`, `usa`, `rinnovo`, `dado`, `riacquista`, `magazzino`, `barra`, `variante`; `via` accetta anche `op` (dal livello 30 cambiare Via costa Aurei); `gruppo` accetta l'azione `ruolo`.
+- Eventi nuovi: `dado`, `dado_esito`. `esperienza.riposo`.
+- Campi nuovi: `Oggetto.ardore`; `StatoAbilita.libri`, `leggiA`, `variante`; `StatoGiocatore.comando`, `venduti`, `magazzino`, `fama`, `riposo`; `MembroGruppo.ruolo`; `StatoGruppo.comando`, `ruoli`; `MappaSim.covi` (punti facoltativi, li mette la parte A).
+- `Interfaccia.apri?(finestra, dati)` e l'opzione `volumi?(v)` di `creaInterfaccia` (`apps/client/src/contratti.ts`).
+
+Regole da sapere per chi disegna:
+- `appare` può arrivare **di nuovo per la stessa entità** (cambio di livello, arma, armatura): si aggiorna, non si crea un doppione.
+- Dopo una caduta di linea arriva un nuovo `benvenuto`: si svuota tutto e si riparte.
+- Il nome dei `png` è una chiave dei testi (`png.fabbro`). `aspetto.arma` e `aspetto.armatura` sono id del catalogo (`spadone_10`), leggibili con `voceCatalogo(id)` di `@vaelora/shared`.
+- Mosse dei giocatori: `base1`..`base5`, `schivata`, oppure l'id dell'abilità. Mosse dei mostri: `attacca1`, `attacca2`, `ululato`.
+- Fino all'impatto dell'attacco base e fino all'ultimo colpo di un'abilità ci si muove al 35%: il client deve prevederlo. Oltre 1,2 m di scarto (2,5 durante gli scatti) arriva `correggi`.
+- Il `giro` degli ostacoli rettangolari è la `rotation.y` di Three.js.
+- Ogni operazione ha una `op` nuova a ogni tentativo: la stessa `op` ridà lo stesso esito, anche se era un rifiuto.
