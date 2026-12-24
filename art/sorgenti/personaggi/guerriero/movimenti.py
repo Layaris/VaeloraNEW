@@ -269,13 +269,13 @@ def corsa(p, u, t, largo=0., alzo=-32., fuori=20.):
     p['pet'] = p['pet'] + V(1.2 * k, 3.2 * math.cos(a - .80), 0); p['tes'] = p['tes'] + V(2.6 * urto(u - .10, .13, .17), 1.4 * math.cos(a - 1.5), 1.6 * math.cos(a - .9))
     p['md'] = V(-.40 + .015 * q, -.045 - .150 * q, -.47 + .020 * s2 - .045 * b); p['gor'] = V(-.95, .50, .05); p['lama'] = punta(fuori - 7. * d, alzo - 3. * d - 8. * k) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-3 + 3 * s2 - 2.5 * k, 11 * q); p['sl'] = V(1 - 2.0 * k, -7 * q); p['pugno'] = V(.72); p['ml'] = p['ml'] + V(-.03, -.03, .05)
     if largo: p['md'] = p['md'] + V(-largo, 0, .4 * largo); p['ml'] = p['ml'] + V(largo, 0, 0); p['gol'] = p['gol'] + V(3 * largo, 0, 0); p['gor'] = V(-.7, .6, .5)            # in discesa le braccia si aprono e tengono l'equilibrio
-def passo(p, u, t, alzo=-41., fuori=29., cede=1., quota=.004):
+def passo(p, u, t, alzo=-41., fuori=29., cede=1., quota=-.001):
     """Camminata di chi porta un ferro pesante: il bacino va sul piede che regge, cede dal lato libero e gira contro le spalle; dopo ogni appoggio il corpo scende in fretta e risale piano.
     Il braccio sinistro pende e dondola quasi disteso; la sciabola parte dopo il braccio, passa oltre e torna."""
     a = 2 * math.pi * u; q = math.cos(a - .45); d = math.cos(a - 1.75); s2 = math.sin(2 * a - 1.1); l = math.cos(a - .30); k = urto(u - .02, .16, .20)                         # l 1 = braccio sinistro indietro
-    p['bac'] = V(.040 * math.cos(a - 1.75), p['bac'][1], quota - cede * (.019 * math.cos(2 * a - 1.1) + .004 * math.sin(4 * a - 1.6))); p['bacr'] = V(p['bacr'][0] + 1.4 * math.sin(2 * a - .6), -6. * math.cos(a - 1.05), -9.5 * math.cos(a - .05))
-    p['pet'] = p['pet'] * V(1, 0, 1.1) + V(1.4 * k, 5.4 * math.cos(a - 1.15), 0); p['tes'] = p['tes'] + V(1.5 * urto(u - .08, .16, .2), -1.0 * math.cos(a - 1.6), 1.2 * math.cos(a - .9))
-    p['md'] = V(-.41, .0 - .155 * q, -.56 + .014 * s2 - .010 * k); p['gor'] = V(-.72, .58, .05); p['lama'] = punta(fuori - 9. * d, alzo - 4. * d - 4.5 * urto(u - .10, .14, .18)) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(1.5 * s2 - 2. * k, 12 * q); p['sl'] = V(-2. * k, -10 * q); p['pugno'] = V(.55); p['tesa'] = (.968, .9985)
+    p['bac'] = V(.047 * math.cos(a - 1.75), p['bac'][1], quota - cede * (.021 * math.cos(2 * a - 1.1) + .004 * math.sin(4 * a - 1.6))); p['bacr'] = V(p['bacr'][0] + 1.4 * math.sin(2 * a - .6), -6.6 * math.cos(a - 1.05), -9.5 * math.cos(a - .05))
+    p['pet'] = p['pet'] * V(1, 0, 1.1) + V(1.6 + 1.6 * k, 7.0 * math.cos(a - 1.15), 0); p['tes'] = p['tes'] + V(1.5 * urto(u - .08, .16, .2), -1.0 * math.cos(a - 1.6), 1.2 * math.cos(a - .9))
+    p['md'] = V(-.41, .0 - .155 * q, -.56 + .014 * s2 - .010 * k); p['gor'] = V(-.72, .58, .05); p['lama'] = punta(fuori - 9. * d, alzo - 4. * d - 4.5 * urto(u - .10, .14, .18)) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(1.5 * s2 - 2. * k, 12 * q); p['sl'] = V(-2. * k, -10 * q); p['pugno'] = V(.55); p['tesa'] = (.960, .9985)
     p['ml'] = V(.255 + .02 * l, -.065 + .25 * l, -.655 + .035 * l * l + .012 * s2 + .11 * ((1 - l) / 2) ** 2); p['gol'] = V(.30, .95, .05)
 def giro(p, u, t):
     """Due giri e mezzo (contando la carica e l'uscita del busto) attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso. La testa resta sul bersaglio e poi scatta."""

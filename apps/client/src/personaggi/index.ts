@@ -186,11 +186,11 @@ export class Personaggio {
   /** colpito mentre attacca: uno scatto secco di spalla e testa, un decimo di secondo, solo sul busto. lato: la spalla presa (1 sinistra) */
   private botta = { t: 9, k: 1, x: 0, z: 1, lato: 1 };
   private schiocco(dt: number) {
-    const b = this.botta; if (b.t > 0.3) return; b.t += dt; const e = b.k * (b.t / 0.035) * Math.exp(1 - b.t / 0.035), g = Math.PI / 180, asse = v2.set(b.z, 0, -b.x), su = v3.set(0, 1, 0), avanti = b.x * Math.sin(this.radice.rotation.y) + b.z * Math.cos(this.radice.rotation.y) >= 0 ? 1 : -1;
+    const b = this.botta; if (b.t > 0.3) return; b.t += dt; const e = b.k * THREE.MathUtils.smoothstep(b.t, 0, 0.034) * (1 - THREE.MathUtils.smoothstep(b.t, 0.085, 0.17)), g = Math.PI / 180, asse = v2.set(b.z, 0, -b.x), su = v3.set(0, 1, 0), avanti = b.x * Math.sin(this.radice.rotation.y) + b.z * Math.cos(this.radice.rotation.y) >= 0 ? 1 : -1;
     // la spalla presa va nel verso del colpo: il petto si piega e gira; la testa resta dov'era e schiocca al contrario
-    for (const [n, k] of [['spine_02', 0.4], ['spine_03', 0.6]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, 10 * g * e * k); this.ruota(o, su, -b.lato * avanti * 13 * g * e * k); }
+    for (const [n, k] of [['spine_02', 0.4], ['spine_03', 0.6]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, 11 * g * e * k); this.ruota(o, su, -b.lato * avanti * 10 * g * e * k); }
     this.ruota(this.ossa.get(b.lato > 0 ? 'clavicle_l' : 'clavicle_r'), asse, 9 * g * e);
-    for (const [n, k] of [['neck_01', 0.45], ['head', 0.55]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, -28 * g * e * k); this.ruota(o, su, b.lato * avanti * 20 * g * e * k); }
+    for (const [n, k] of [['neck_01', 0.45], ['head', 0.55]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, -36 * g * e * k); this.ruota(o, su, b.lato * avanti * 14 * g * e * k); }
   }
   /** La botta passa nel corpo anche mentre si colpisce o si corre: il busto cede nel verso del colpo, la testa resta indietro e poi lo segue. Si somma alla mossa, non la interrompe. */
   private scossa(dt: number) {
