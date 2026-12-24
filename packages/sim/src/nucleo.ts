@@ -142,6 +142,7 @@ export interface SistemaGiocatore extends Sistema {
 export type Sorpresa = 'dorato' | 'antico' | 'portatore' | 'smarrito' | 'ladro';
 export interface SistemaMostri extends Sistema {
   crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita; /** incontri rari tra i branchi (docs/30.3) */ sorpresa?: Sorpresa }): Entita;
+  /** i mostri entro il raggio che non stanno combattendo vengono verso di lui (docs/06.7). Quanti sono */ raduna(e: Entita, raggio: number): number;
 }
 export interface SistemaPietre extends Sistema {
   /** annuncio e caduta (3 s). Ritorna l'id che avrà la pietra. */

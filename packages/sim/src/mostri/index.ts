@@ -345,6 +345,11 @@ export function creaMostri(m: Mondo): SistemaMostri {
 
   return {
     crea,
+    raduna(e, raggio) {
+      if (!valido(e)) return 0; let n = 0;
+      for (const x of m.entita.values()) { if (x.tipo !== 'mostro' || !x.m || x.morto || dist(x, e) > raggio) continue; const ia = mente(x); if (ia.sorpresa || !['dorme', 'riposo', 'giro', 'sospetto'].includes(ia.stato)) continue; sfida(x, e, 1, false); n++; }
+      return n;
+    },
     passo(dt) {
       svegli = []; turni.clear();
       for (const e of tutti) {

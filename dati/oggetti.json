@@ -330,6 +330,10 @@
   {
    "nome": "Lacrima dell'Eco",
    "effetto": "alla prossima morte non perdi esperienza"
+  },
+  {
+   "nome": "Corno del Branco",
+   "effetto": "i mostri vicini vengono tutti verso di te"
   }
  ],
  "pergamene": [

@@ -125,6 +125,13 @@ export function creaUso(m: Mondo) {
     return { ok: true, dati: { id, durata: t.durata } };
   }
 
+  /** docs/06.7. Non si consuma: si aspetta tra un soffio e l'altro */
+  function corno(e: Entita): Esito {
+    const K = DATI.regole.cornoDelBranco as { raggio: number | null; attesa: number | null }, mio = privato(e); if (K.raggio === null || K.attesa === null) return no('corno.spento');
+    if ((mio.corno ?? 0) > m.adesso()) return no('corno.presto'); const quanti = m.s.mostri.raduna(e, K.raggio); if (!quanti) return no('corno.nessuno');
+    mio.corno = m.adesso() + K.attesa; m.manda({ t: 'effetto', su: e.id, id: 'corno_del_branco', durata: 1, attivo: true }, { vicino: e }); return { ok: true, dati: { quanti } };
+  }
+
   function usa(e: Entita, c: Extract<Comando, { t: 'usa' }>): Esito {
     const b = e.g!.stato.borsa, i = origine(b, c.casella), o = b[i]; if (!o) return no('vuota'); if (o.bloccato) return no('bloccato');
     if (e.morto && o.id !== LACRIMA) return no('morto'); const mio = privato(e); let r: Esito;
@@ -136,6 +143,7 @@ export function creaUso(m: Mondo) {
       case 'pergamena_del_rinnovo': r = rinnova(e, c.su, c.cere, c.scelta); break;
       case 'incenso_della_mente_lucida': r = mio.incenso ? no('gia_attivo') : { ok: true }; mio.incenso = true; break;
       case 'pergamena_del_ritorno': return ritorno(e);               // si consuma all'arrivo
+      case 'corno_del_branco': return corno(e);
       case LACRIMA: r = lacrima(e); break;
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;
       default: if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
