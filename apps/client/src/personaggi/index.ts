@@ -85,6 +85,8 @@ export class Personaggio {
   evento?: (nome: NomeEvento) => void;
   /** altezza del terreno: se c'è, i piedi si posano sui pendii e sui gradini */
   suolo?: (x: number, z: number) => number;
+  /** livello di dettaglio più pesante ammesso: 0 tutti, 1 mai il più pesante (qualità bassa) */
+  vicino = 0;
   readonly ossa = new Map<string, THREE.Bone>();
   private misto: THREE.AnimationMixer; private voci = new Map<string, Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private molle: Molle; private piedi: Piede[] = [];
   private azione: Azione = 'fermo'; private vel = 0; private velMorbida = 0; private pesi = { fermo: 1, guardia: 0, cammina: 0, corre: 0 }; private fase = 0; private t = Math.random() * 4; private guardia = 0; private accumulo = 0; private conta = sfasa++; private livello = -1; private dirPrima = 0; private piega = 0; private spinta = 0; private velPrima = 0; private corpo: THREE.Object3D;
@@ -135,13 +137,13 @@ export class Personaggio {
 
   aggiorna(dt: number, distanzaCamera: number) {
     // livello di dettaglio con un margine, così non balla sul confine
-    const l = this.livello, m = distanzaCamera; const nuovo = m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2; if (nuovo !== l) this.mostra(nuovo);
+    const l = this.livello, m = distanzaCamera; const nuovo = Math.max(this.vicino, m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2); if (nuovo !== l) this.mostra(nuovo);
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
     const h = this.accumulo; this.accumulo = 0; this.componi(h);
-    if (m < 25) { this.corpo.updateMatrixWorld(true); if (h > 0) this.appoggia(h); this.molle.aggiorna(h); this.vicino = true; } else if (this.vicino) { this.vicino = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    if (m < 25) { this.corpo.updateMatrixWorld(true); if (h > 0) this.appoggia(h); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
   }
-  private vicino = false;
+  private dettaglio = false;
   private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); }
 
   /** Mette sulle ossa la posa voluta in questo istante: base (fermo, guardia, camminata, corsa) e sopra la mossa in corso. */
