@@ -14,6 +14,7 @@ export interface Contesto {
   /** modello 3D del personaggio dentro la sua finestra, se il mondo lo offre */ figura?(quadro: HTMLElement, stato: StatoGiocatore): (() => void) | void;
   /** la persona del villaggio con questo id che si vede sullo schermo: dove stanno testa e piedi, e se è a portata di mano */ persona(modello: string): { x: number; su: number; giu: number; vicina: boolean } | null;
   /** la mappa in cui si è non è di nessun regno (docs/11.1) */ neutrale(): boolean;
+  /** quel punto è in una zona sicura: lì nessuno può colpire nessuno */ sicuro(x: number, z: number): boolean;
   /** dove sta una persona nella mappa in cui si è: null se questa mappa non ce l'ha */ dove(modello: string): { x: number; z: number; vicina: boolean } | null;
   /** cammina da solo fino a lei */ vaiDa(modello: string): void;
   /** c'è solo quando si gioca in rete: canali e conto */ rete?: ReteGioco;

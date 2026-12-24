@@ -182,3 +182,5 @@ Formato da usare:
 - 2026-12-24. [IN] Su telefono i nomi dei mostri nascondevano quelli dei giocatori che possono attaccarti → prima il bersaglio, poi chi ti può colpire, poi tutto il resto.
 - [ME] Prove di gioco girate con il codice del giro prima → **ogni tavola porta la versione del codice, e nel voto entrano solo prove della versione attuale.** Controllo: il codice della versione è scritto accanto alla tavola.
 - [VE] Alzato un colle vicino al varco, dietro si vedeva il cielo sotto il prato: il controllo era stato fatto solo dal punto della modifica → **ogni modifica al confine si controlla percorrendolo tutto.** Controllo: `node tools/confine.mjs` (uno scatto ogni 20 m lungo tutto il bordo, tre direzioni, nessun cielo sotto la linea del terreno).
+- 2026-12-24. [IN] La modalità Libera appariva scelta e vietata insieme nel Borgo → **una voce chiusa non ha mai il segno della scelta e porta un lucchetto; se la zona vieta uno stato, si mostra quello che vale davvero.** In zona sicura nessun nome è rosso.
+- 2026-12-24. [IN] Barre della vita rimaste senza nome → una barra da sola c'è solo su chi si sta colpendo; il bersaglio ha sempre nome e barra.

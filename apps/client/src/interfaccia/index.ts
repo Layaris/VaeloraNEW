@@ -31,6 +31,7 @@ import { formaDi } from './oggetti-ui.ts';
 import { creaScritte } from './scritte.ts';
 import { creaTastiera } from './tastiera.ts';
 import { creaTocco } from './tocco.ts';
+import { postoFabbro } from '../personaggi/paesani.ts';
 import foglio from './stile.css?raw';
 import cinzel from './caratteri/cinzel-600.woff2?url';
 import alegreya5 from './caratteri/alegreya-sans-500.woff2?url';
@@ -47,6 +48,11 @@ export function stile() {
   document.head.append(s);
 }
 
+/** Il Fabbro si vede davanti all'incudine e non sul suo punto della mappa: finché `VistaMondo.corpiVeri` non c'è (docs/CONTRATTI.md) lo scarto in pixel si calcola qui */
+function scarto(modello: string, x: number, z: number, scala: number, v: VistaMondo): [number, number] {
+  if (modello !== 'fabbro' || v.corpiVeri) return [0, 0]; const p = postoFabbro(2.3), dx = p.x - x, dz = p.z - z, s = Math.sin(v.io.dirCamera), c = Math.cos(v.io.dirCamera); return [scala * (dz * s - dx * c), -scala * (dx * s + dz * c) * 0.35];
+}
+
 export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
@@ -55,9 +61,10 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
-      if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; return { x: (testa ?? piedi)!.x, su, giu: su + alto, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
+      if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; const [vx, vy] = scarto(modello, n.x, n.z, alto / 1.9, mondo); return { x: (testa ?? piedi)!.x + vx, su: su + vy, giu: su + alto + vy, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
       return null;
     },
+    sicuro: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.sicure?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
     neutrale: () => carta(arch.mappa || 'valle_lumeria').mappa?.neutrale === true,
     dove(modello) { const p = carta(arch.mappa || 'valle_lumeria').mappa?.png?.find((k) => k.id === modello); return p ? { x: p.x, z: p.z, vicina: !!mondo && Math.hypot(p.x - mondo.io.x, p.z - mondo.io.z) < PORTATA_MANO } : null; },
     vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(t('missioni.vado', { nome: t('png.' + modello) })); },

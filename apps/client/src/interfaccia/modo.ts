@@ -18,14 +18,16 @@ function chiusa(cx: Contesto, s: StatoGiocatore, m: ModoCombattimento): string |
   const L = DATI.regole.pvp.libera; if (m !== 'libera') return null;
   return s.livello < L.livelloMinimo ? t('modo.dal_livello', { n: L.livelloMinimo }) : L.soloNeutrali && !cx.neutrale() ? t('modo.solo_neutrali') : null;
 }
+/** la modalità che vale davvero qui: la Libera, dove è chiusa, si comporta come Regno e torna da sola nelle terre di nessuno */
+export const modoVero = (cx: Contesto, s: StatoGiocatore): ModoCombattimento => { const m = s.modo ?? 'regno'; return m === 'libera' && chiusa(cx, s, m) ? 'regno' : m; };
 /** le tre scelte, uguali nella medaglia e nella finestra del Personaggio */
 export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con la spiegazione di quella scelta sotto */ strette = false): HTMLElement {
-  const s = cx.arch.stato!, adesso = s.modo ?? 'regno', n = el('div', 'modi' + (strette ? ' strette' : ''));
+  const s = cx.arch.stato!, adesso = modoVero(cx, s), n = el('div', 'modi' + (strette ? ' strette' : ''));
   for (const m of MODI) {
-    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? t(`modo.${m}_spiega`))));
+    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? t(`modo.${m}_spiega`))), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
     b.disabled = !!no; b.setAttribute('aria-pressed', String(m === adesso)); b.addEventListener('click', () => { if (m !== adesso) cx.invia({ t: 'modo', modo: m }); fatto?.(); }); n.append(b);
   }
-  if (strette) n.append(el('p', '', t(`modo.${adesso}_spiega`) + (chiusa(cx, s, 'libera') ? ` · ${t('modo.libera')}: ${chiusa(cx, s, 'libera')}` : '')));
+  if (strette) { n.append(el('p', '', t(`modo.${adesso}_spiega`))); const no = chiusa(cx, s, 'libera'); if (no) n.append(el('p', '', `${t('modo.libera')}: ${no}`)); }
   return n;
 }
 /** titolo, punti e quanto manca al prossimo */
@@ -38,5 +40,5 @@ export function creaMedaglia(cx: Contesto) {
   const n = el('button', 'modo'), menu = el('div', 'menu-modo targa'); let modo: ModoCombattimento | null = null;
   const chiudi = () => { classe(menu, 'si', false); classe(cx.radice, 'sceglie-modo', false); removeEventListener('pointerdown', fuori, true); }, fuori = (e: Event) => { if (!menu.contains(e.target as Node) && !n.contains(e.target as Node)) chiudi(); };
   n.addEventListener('click', () => { if (menu.classList.contains('si')) return chiudi(); if (!cx.arch.stato) return; menu.replaceChildren(el('h4', '', t('modo.titolo')), scelteModo(cx, chiudi)); classe(menu, 'si', true); classe(cx.radice, 'sceglie-modo', true); addEventListener('pointerdown', fuori, true); });
-  return { n, menu, aggiorna(s: StatoGiocatore) { const m = s.modo ?? 'regno'; if (m === modo) return; modo = m; n.replaceChildren(segnoModo(m, 72)); n.title = t('modo.adesso', { nome: t('modo.' + m) }); n.setAttribute('aria-label', n.title); n.dataset.m = m; } };
+  return { n, menu, aggiorna(s: StatoGiocatore) { const m = modoVero(cx, s); if (m === modo) return; modo = m; n.replaceChildren(segnoModo(m, 72)); n.title = t('modo.adesso', { nome: t('modo.' + m) }); n.setAttribute('aria-label', n.title); n.dataset.m = m; } };
 }

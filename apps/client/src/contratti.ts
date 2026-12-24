@@ -20,6 +20,7 @@ export interface VistaMondo {
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
   luogo: string; canale: string;
+  /** true = sulloSchermo segue il corpo disegnato anche per le persone (il Fabbro sta davanti all'incudine, non sul suo punto della mappa) */ corpiVeri?: boolean;
 }
 
 export interface Interfaccia {

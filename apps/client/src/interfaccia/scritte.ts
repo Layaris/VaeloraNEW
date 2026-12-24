@@ -8,7 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
-import { coloreFama, titoloFama } from './modo.ts';
+import { coloreFama, titoloFama, modoVero } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
@@ -61,15 +61,15 @@ export function creaScritte(cx: Contesto) {
   const delGruppo = (e: Ente['e']) => !!cx.arch.gruppo?.membri.some((g) => g.id === e.id);
   /** adesso posso colpirlo io, o lui può colpire me: solo così un nome è rosso (docs/17.8). Decide comunque il server */
   function pericoloso(e: Ente['e']): boolean {
-    const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo; if (e.ostile) return true; if (!s || Math.min(e.livello, s.livello) < minimo) return false;
-    return s.modo === 'libera' || !!e.libera || (e.fama ?? 0) < 0 || ((s.modo ?? 'regno') === 'regno' && nemicoMio(e));
+    const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true; if ((n && cx.sicuro(n.x, n.z)) || (mio && cx.sicuro(mio.x, mio.z))) return false; if (!s || Math.min(e.livello, s.livello) < minimo) return false;
+    return modoVero(cx, s) === 'libera' || !!e.libera || (e.fama ?? 0) < 0 || ((s.modo ?? 'regno') === 'regno' && nemicoMio(e));
   }
   function nomeDi(n: Ente, scelto: boolean, intero = true): Scritta {
     const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#0c0907');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
     if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && delGruppo(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama; // azzurro: il mio gruppo e nessun altro; rosso: ci si può colpire; lilla: l'altro regno, ma adesso no
-      return targhetta(io ? { ...e, libera: cx.arch.stato?.modo === 'libera' } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', titoloFama(e.regno, grado), coloreFama(grado)); }
+      return targhetta(io ? { ...e, libera: !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', titoloFama(e.regno, grado), coloreFama(grado)); }
     const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
@@ -129,7 +129,7 @@ export function creaScritte(cx: Contesto) {
         fila.sort((a, b) => a[0] - b[0] || a[3] - b[3]); const uguali = new Map<string, number>(), nuovi = new Set<IdEntita>(); { const b = vista.bersaglio === null ? undefined : cx.arch.enti.get(vista.bersaglio); if (b) uguali.set(b.e.nome, 1); }
         for (const [ordine, px, py, id, n] of fila) { deiNumeri = id;
           const scelto = id === vista.bersaglio, m = scelto ? 0 : ordine < 0 ? ordine + 1000 : ordine, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), come = quanto(n, id, scelto, conBarra, m, uguali), s = come === 'tutto' || come === 'nome' ? nomeDi(n, scelto, come === 'tutto') : NIENTE, bw = scelto ? 92 : come === 'barra' ? 54 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0);
-          if (come === 'niente') continue; if (come === 'nome') nuovi.add(id);
+          if (come === 'niente' || (come === 'barra' && cx.arch.ora - n.colpitoA >= 6)) continue; /* una barra da sola c'è solo su chi si sta colpendo */ if (come === 'nome') nuovi.add(id);
           if (!scelto && (px < 0 || px > W || py > H - 2 || py < 0)) continue;
           // vicino al bordo il nome rientra nello schermo; se il posto è occupato si alza di un gradino, e ci resta finché serve: così non balla
           let a = Math.max(4, Math.min(W - w - 4, px - w / 2)), b = Math.max(4, Math.min(H - h - 4, py - h)); const y0 = b, prima = posto.get(id) ?? 0; let g = -1;
