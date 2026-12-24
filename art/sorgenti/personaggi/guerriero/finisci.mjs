@@ -1,0 +1,34 @@
+// Dai GLB grezzi ai file del gioco: occlusione collegata, livelli di dettaglio, KTX2 e meshopt. Le mosse (guerriero_mosse.glb) nascono altrove: qui non si toccano mai.
+// Uso: node finisci.mjs <cartella di lavoro>
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, compactPrimitive, meshopt } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { statSync, mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+const [lav] = process.argv.slice(2); const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = R + 'apps/client/public/modelli/personaggi/'; mkdirSync(P, { recursive: true });
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+const tri = (d) => d.getRoot().listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((a, p) => a + p.getIndices().getCount() / 3, 0), 0);
+/** Alleggerisce tenendo conto di normali e pittura; nel livello da vicino il volto non si tocca, il resto paga per lui. */
+function semplifica(d, rapporto, errore, volto) {
+  const ossa = d.getRoot().listSkins()[0].listJoints().map((n) => n.getName()), testa = ossa.indexOf('head'), collo = ossa.indexOf('neck_01');
+  for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), T = p.getAttribute('TEXCOORD_0'), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), n = P.getCount(), xyz = new Float32Array(n * 3), at = new Float32Array(n * 5), ferma = new Uint8Array(n), e = [], opaco = p.getMaterial().getAlphaMode() === 'OPAQUE';
+    for (let i = 0; i < n; i++) {
+      P.getElement(i, e); xyz.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 5); T.getElement(i, e); at.set(e.slice(0, 2), i * 5 + 3);
+      if (volto && opaco) { const j = J.getElement(i, []), w = W.getElement(i, []); let s = 0; for (let k = 0; k < 4; k++) if (j[k] === testa || j[k] === collo) s += w[k]; if (s > .55 && xyz[i * 3 + 2] > (s > .97 ? .03 : -.02)) ferma[i] = 1; }
+    }
+    const I = new Uint32Array(p.getIndices().getArray()), meta = Math.floor(I.length / 3 * rapporto) * 3; const [r] = MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.6, .6, .6, .6, .6], volto ? ferma : null, meta, errore, []);
+    p.setIndices(d.createAccessor().setType('SCALAR').setArray(r).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
+  }
+}
+async function modello(da, a, lato, rapporto, taglio, errore = .01) {
+  const d = await io.read(da);
+  for (const m of d.getRoot().listMaterials()) { m.setOcclusionTexture(m.getMetallicRoughnessTexture()); m.setName(m.getName().split('.')[0]); if (m.getAlphaMode() !== 'OPAQUE') m.setAlphaMode('MASK').setAlphaCutoff(taglio).setDoubleSided(true); else m.setDoubleSided(false); }
+  await d.transform(dedup(), weld());
+  if (rapporto < 1) semplifica(d, rapporto, errore, a.endsWith('_l0.glb'));
+  await d.transform(prune({ keepLeaves: true, keepExtras: true })); const t = tri(d);
+  // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
+  const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14 }));
+  await io.write(a, d); console.log('FATTO', a.slice(R.length), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
+}
+await modello(lav + '/guerriero.glb', P + 'guerriero_l0.glb', 2048, .50, .5, .0022); await modello(lav + '/guerriero.glb', P + 'guerriero_l1.glb', 1024, .22, .45, .008); await modello(lav + '/guerriero.glb', P + 'guerriero_l2.glb', 512, .075, .4, .03); await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);

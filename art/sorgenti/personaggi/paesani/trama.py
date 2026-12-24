@@ -1,0 +1,411 @@
+"""Materiali dei paesani: per ogni pezzo una funzione dipinge colore, rilievo (metri), ruvidità, metallo e trasparenza nel suo rettangolo dell'atlante.
+Il colore è senza ombre: la luce la mette il motore, la cavità la mette l'occlusione cotta."""
+import math
+import numpy as np
+from PIL import Image, ImageDraw
+import os
+from disegni import *
+from geo import liscio, interp, norm
+CAMBIA = {}           # tinte della persona: colore di partenza -> colore suo
+STOFFA = [False]
+def hx(s):
+    s = CAMBIA.get(s, s).lstrip('#'); c = np.array([int(s[i:i+2], 16) / 255 for i in (0, 2, 4)])
+    if STOFFA[0]:      # rossi e blu degli abiti: più bui di un quinto e un filo più spenti, come stoffa portata
+        l = c.mean()
+        if c[0] > 1.7 * max(c[1], c[2]) and c[0] > .3 or c[2] > 1.25 * c[0] and c[2] > .2: c = (l + (c - l) * .92) * .80
+    return c
+SEME = [0]
+def rumore(h, w, cella, ottave=3, s=None):
+    if s is None: SEME[0] += 1; s = SEME[0]
+    rs = np.random.RandomState(s); o = np.zeros((h, w)); a, t = 1., 0.
+    for _ in range(ottave):
+        gh, gw = max(3, int(h / cella) + 3), max(3, int(w / cella) + 3); g = rs.rand(gh, gw).astype(np.float32); H, W = int(gh * cella) + 1, int(gw * cella) + 1
+        o += a * ridim(g, max(H, h), max(W, w))[:h, :w]; t += a; a *= .5; cella = max(1.0, cella / 2)
+    return np.clip(o / t, 0, 1)
+def graffi(h, w, n, lung, sp=1, s=None):
+    rs = np.random.RandomState(s if s is not None else n); im = Image.new('L', (w, h)); d = ImageDraw.Draw(im)
+    for _ in range(n):
+        x, y, a, l = rs.rand() * w, rs.rand() * h, rs.rand() * 6.28, lung * (rs.rand() ** 2 + .1); d.line([(x, y), (x + math.cos(a) * l, y + math.sin(a) * l)], fill=int(90 + rs.rand() * 165), width=sp)
+    return sfoca(np.asarray(im).astype(float) / 255, .6)
+mix = lambda a, b, t: a + (b - a) * (t[..., None] if np.ndim(t) else t)
+
+class R:
+    """Contesto di pittura: P posizione 3D per pixel, U e V in metri (V verso il basso), dim del pezzo, ppm pixel per metro."""
+    def __init__(s, pezzo, P, mask, w, h, ppm):
+        s.p, s.P, s.mask, s.w, s.h, s.ppm = pezzo, P, mask, w, h, ppm; s.U, s.V = np.meshgrid((np.arange(w) + .5) / ppm, (np.arange(h) + .5) / ppm); s.W, s.H = w / ppm, h / ppm
+    def n(s, metri, ott=3, seme=None): return rumore(s.h, s.w, max(1.5, metri * s.ppm), ott, seme)
+    def foglio(s): return Foglio(s.h, s.w, s.ppm)
+    def pieno(s, c): return np.broadcast_to(hx(c) if isinstance(c, str) else c, (s.h, s.w, 3)).copy()
+    def orlo(s, d=0): return np.minimum.reduce([s.U, s.W - s.U, s.V, s.H - s.V])
+    def bordo(s):
+        """Distanza in metri dal contorno vero del pezzo (anche ritagliato)."""
+        m = np.pad(s.mask.astype(float), 1); d = np.zeros_like(m); r = 1; c = m > .5; passo = max(1, int(.001 * s.ppm)); 
+        for _ in range(60):
+            if not c.any(): break
+            d[c] += 1; e = c.copy(); e[1:] &= c[:-1]; e[:-1] &= c[1:]; e[:, 1:] &= c[:, :-1]; e[:, :-1] &= c[:, 1:]; c = e
+        return d[1:-1, 1:-1] / s.ppm
+
+# ---------------------------------------------------------------- basi
+def tela(r, col, trama=.0011, usura=.25, scuro=.5, col2=None):
+    a, b = r.n(.09), r.n(.012, 2); c = r.pieno(col) * (.94 + .09 * a[..., None] + .10 * (b[..., None] - .5))
+    if col2 is not None: c = mix(c, r.pieno(col2), np.clip(r.n(.05, 4) * 3 - 1.7, 0, 1) * usura * .30)
+    k = 2 * np.pi / max(trama, 2.6 / r.ppm); t = np.sin((r.U + r.V) * k) * .5 + np.sin((r.U - r.V) * k) * .5
+    c = c * (1 + .06 * t[..., None]); h = t * .00012 + (r.n(.03, 3) - .5) * .0005 + (r.n(.006, 2) - .5) * .0002; return dict(c=c, h=h, r=np.full(a.shape, .97) - .06 * b, m=np.zeros(a.shape))
+def cuoio(r, col, usura=.5, lucido=.52):
+    a, b, g = r.n(.05), r.n(.0035, 3), r.n(.012, 4); c = r.pieno(col) * (.72 + .5 * a[..., None]) * (.88 + .24 * b[..., None]); sg = graffi(r.h, r.w, int(r.W * r.H * 9000), .03 * r.ppm, s=int(r.w))
+    u = np.clip(g * 3.2 - 1.9, 0, 1) * usura; c = mix(c, r.pieno(np.minimum(hx(col) * 2.1 + .07, .6)), np.clip(u * .55 + sg * .45 * usura, 0, 1)); cre = np.abs(r.n(.014, 3) - .5) < .012
+    c = c * (1 - .35 * sfoca(cre.astype(float), .7)[..., None]); return dict(c=c, h=(b - .5) * .0005 - sg * .0003 - sfoca(cre.astype(float), .8) * .0004 + a * .0006, r=lucido + .16 * b - .10 * a + .1 * u, m=np.zeros(a.shape))
+def ferro(r, col='#6E655C', usura=.6):
+    a, b = r.n(.04, 4), r.n(.006, 3); c = r.pieno(col) * (.55 + .55 * a[..., None]) * (.85 + .3 * b[..., None]); sg = graffi(r.h, r.w, int(r.W * r.H * 16000), .025 * r.ppm, s=int(r.h) + 7); c = mix(c, r.pieno('#B8AB9C'), sg * usura * .6)
+    rug = np.clip(r.n(.03, 4) * 3 - 1.9, 0, 1); c = mix(c, r.pieno('#4A2E1E'), rug * .45); return dict(c=c, h=(b - .5) * .0004 - sg * .0002, r=np.clip(.40 + .22 * b + .25 * rug - .1 * sg, 0, 1), m=1 - rug * .55)
+def oro_su(d, r, f, alto, col='#A38A62', scava=True, metallo=1.0, ruv=.36):
+    """Posa metallo dorato in rilievo dove f>0: chiaro sui pieni, bruno negli incavi."""
+    b = r.n(.008, 3); s = sfoca(f, max(.8, .0010 * r.ppm)); g = np.clip(f, 0, 1); cc = mix(r.pieno('#5A3E20'), r.pieno(col) * 1.12, np.clip(s * 1.3 - .25 + (b - .5) * .5, 0, 1)); d['c'] = mix(d['c'], cc, g); d['h'] = d['h'] + s * alto
+    if scava: d['c'] = d['c'] * (1 - .45 * np.clip(sfoca(f, .0022 * r.ppm) - g, 0, 1))[..., None]
+    d['m'] = d['m'] * (1 - g) + metallo * g; d['r'] = d['r'] * (1 - g) + (ruv + .2 * b) * g; return d
+def oro_da(r, lu, ri, col='#A38A62', alto=.004, scuro='#1E1409'):
+    """Metallo da rilievo della bozza: colore dalla luminosità (cavità scure, pieni caldi)."""
+    b = r.n(.004, 3); t = np.clip(lu * .75 + ri * .35 + (b - .5) * .16, 0, 1); x = [0, .25, .55, .8, 1]; K = np.stack([hx(scuro), hx('#3E2B19'), hx('#7A5F3E'), hx(col) * 1.08, hx('#DCC69C')]); c = np.stack([np.interp(t, x, K[:, i]) for i in range(3)], -1)
+    return dict(c=c, h=sfoca(ri, .8) * alto + (b - .5) * .0002, r=np.clip(.70 - .30 * t + .1 * b, .2, 1), m=np.clip(.35 + t * 1.2, 0, 1))
+def cucitura(d, r, dist, a=.0045, passo=.006, col='#8C6A44'):
+    """Impuntura a distanza a dal bordo; dist = distanza dal bordo in metri, passo lungo U+V."""
+    f = np.clip(1 - np.abs(dist - a) / .0009, 0, 1) * ((((r.U + r.V) / passo) % 1) < .62); d['c'] = mix(d['c'], r.pieno(col), f * .8); d['h'] = d['h'] + f * .0005 - np.clip(1 - np.abs(dist - a) / .0018, 0, 1) * .0005; return d
+def spigolo(d, r, dist, w=.0022, col=None, k=.6):
+    f = np.clip(1 - dist / w, 0, 1) * (.4 + .9 * r.n(.008, 3)); d['c'] = d['c'] * (1 + k * f[..., None]) + .03 * f[..., None] if col is None else mix(d['c'], r.pieno(col), np.clip(f * k * 1.6, 0, 1)); d['r'] = d['r'] - .12 * f; return d
+def borchie(r, pts, raggio):
+    f = np.zeros((r.h, r.w))
+    for x, y in pts: q = np.hypot(r.U - x, r.V - y) / raggio; f = np.maximum(f, np.sqrt(np.clip(1 - q * q, 0, 1)))
+    return f
+def fila(a, b, passo): n = max(1, int((b - a) / passo)); return a + (np.arange(n) + .5) * (b - a) / n
+
+
+def unisci_(d, k, g):
+    """Dove g = 1 si passa al materiale k."""
+    for q in 'chrm': d[q] = mix(d[q], k[q], g) if q == 'c' else d[q] * (1 - g) + k[q] * g
+    return d
+# ---------------------------------------------------------------- stoffe con le pieghe vere
+def panno(r, col, usura=.25, col2=None, trama=.0011, lucido=0., sbiadito=.26):
+    """Tela del colore dato; le creste delle pieghe sono un filo più chiare e consumate, gli incavi più scuri."""
+    d = tela(r, col, trama, usura=usura, col2=col2); pi = getattr(r, 'piega', None)
+    if pi is not None: d['c'] = d['c'] * (1 + sbiadito * np.clip(pi, -1.6, 1.4))[..., None]; d['c'] = mix(d['c'], d['c'].mean(-1, keepdims=True) * np.ones(3), np.clip(pi, 0, 1) * .12)
+    if hasattr(r.p, 'orlo') and r.H > .12:      # l'orlo di sotto: liso, un po' più chiaro sul filo e sporco sopra
+        e = r.H - .012 - r.V; den = fili1d(r.U, 160, 51) * .6 + fili1d(r.U, 40, 52) * .4; sp = np.exp(-np.maximum(e, 0) / (.018 + .055 * den)) * usura; d['c'] = mix(d['c'], d['c'] * np.array([.66, .60, .52]) + .035, np.clip(sp * 1.1, 0, .75)); li = np.clip(1 - np.abs(e - .002) / .0035, 0, 1) * den * usura; d['c'] = d['c'] * (1 + .55 * li)[..., None]
+    if lucido: d['r'] = d['r'] * (1 - lucido) + .42 * lucido - .06 * np.clip(pi if pi is not None else 0, 0, 1) * lucido
+    return d
+def polvere(d, r, z0=.0, z1=.45, k=.35, col='#8a7356'):
+    """Terra della piazza sugli orli bassi."""
+    z = r.P[..., 2]; f = np.clip((z1 - z) / (z1 - z0), 0, 1) ** 1.6 * np.clip(r.n(.05, 4) * 1.9 - .35, 0, 1) * k; d['c'] = mix(d['c'], r.pieno(col), f); d['r'] = d['r'] + .06 * f; return d
+def fondo(r): return r.H - .012 * (2.1 if r.p.extra.get('orlato', True) and hasattr(r.p, 'orlo') else 0) - r.V          # distanza dall'orlo di sotto
+def lati(r): return np.minimum(r.U, r.W - r.U)
+def filo(e, a, w): return np.clip(1.4 - np.abs(e - a) / w, 0, 1)
+def oro_tessuto(d, r, m, alto=.0008, col='#B08D55', logoro=.35): return oro_su(d, r, np.clip(m, 0, 1) * np.clip(r.n(.012, 3) * 3.4 - logoro, 0, 1), alto, col, metallo=.62, ruv=.46)
+def striscia_ornata(d, r, e, l, largo, fondo_col, motivo='greca', passo=.034, oro='#B08D55', filetti=True):
+    """Bordo tessuto: fondo di un altro colore, due filetti d'oro e un motivo in mezzo. e = distanza dall'orlo, l = lungo l'orlo."""
+    g = liscio(largo + .0012, largo - .0012, e) * (e > -.02); 
+    if fondo_col: unisci_(d, panno(r, fondo_col, .2, lucido=.25), g); d['h'] = d['h'] + g * .0010
+    m = np.maximum(filo(e, largo - .0022, .0012), filo(e, .0035, .0016)) if filetti else 0 * e; a, b = .0085, largo - .0065; v = (e - a) / (b - a); q = (l / passo) % 1; dentro = (v > 0) & (v < 1)
+    if motivo == 'greca': m = np.maximum(m, greca(l, e - a, b - a, b - a) * dentro)
+    elif motivo == 'onda': m = np.maximum(m, dentro * np.maximum(filo(v * (b - a), (b - a) * (.5 + .36 * np.sin(q * 2 * np.pi)), .0013), filo(v * (b - a), (b - a) * (.5 - .36 * np.sin(q * 2 * np.pi)), .0013))); m = np.maximum(m, dentro * np.clip(2.2 - np.hypot(((l / passo * 2) % 1 - .5) * passo * .5, (v - .5) * (b - a)) / .0018, 0, 1))
+    elif motivo == 'nuvole':
+        s = passo; x = (q - .5) * s; y = (v - .5) * (b - a); rr = np.hypot(x, y); an = np.arctan2(y, x); sp = np.abs(((rr / (.30 * (b - a)) - an / (2 * np.pi)) % 1) - .5) < .20; m = np.maximum(m, dentro * sp * (rr < .46 * (b - a))); m = np.maximum(m, dentro * (filo(np.abs(x), s * .5 - .001, .0016) * (np.abs(y) < (b - a) * .3)))
+    elif motivo == 'rombi': m = np.maximum(m, dentro * filo(np.abs(q - .5) * 2 * .5 * (b - a) + np.abs(v - .5) * (b - a), (b - a) * .42, .0014)); m = np.maximum(m, dentro * ((np.abs(q - .5) + np.abs(v - .5)) < .14))
+    return oro_tessuto(d, r, m, oro and .0009, oro)
+def ricamo(d, r, disegna, col='#B08D55', alto=.0009, logoro=.30): f = r.foglio(); disegna(f); return oro_tessuto(d, r, f.mappa(), alto, col, logoro)
+def damasco(d, r, passo=.085, k=.10):
+    """Disegno tono su tono della seta: medaglioni a nuvola, si legge solo di sbieco."""
+    n = max(24, int(passo * r.ppm)); f = Foglio(n, n, n / passo); rosone(f, passo * .5, passo * .5, passo * .24, .0022)
+    for a in range(4): x, y = passo * (a % 2), passo * (a // 2); fiore(f, x, y, passo * .20, .3, 5, .0020)
+    t = f.mappa(); iy, ix = (np.arange(r.h) % n), (np.arange(r.w) % n); m = t[iy][:, ix]; d['c'] = d['c'] * (1 + k * (m - .3))[..., None]; d['r'] = d['r'] - .14 * m; d['h'] = d['h'] + m * .00025; return d
+
+# ---------------------------------------------------------------- pelle
+UV_BASE = {}; CARTELLA = ['']
+def maschera_base(r, nome):
+    """Maschere CC0 del corpo di base (labbra, palpebre, unghie), lette con le UV del corpo."""
+    if nome not in UV_BASE: UV_BASE[nome] = np.asarray(Image.open(os.path.join(CARTELLA[0], 'textures', f'mpfb_{nome}.jpg')).convert('L')).astype(np.float32) / 255
+    im = UV_BASE[nome]; u, v = r.A['uvb'][..., 0], r.A['uvb'][..., 1]; x, y = np.clip(u * 2047, 0, 2046), np.clip((1 - v) * 2047, 0, 2046); a, b = x.astype(int), y.astype(int); fx, fy = x - a, y - b; return im[b, a] * (1 - fx) * (1 - fy) + im[b, a + 1] * fx * (1 - fy) + im[b + 1, a] * (1 - fx) * fy + im[b + 1, a + 1] * fx * fy
+def pelle(r, col=None):
+    col = col or r.ctx.sch['pelle']; a, b, p, g = r.n(.09), r.n(.020, 3), r.n(.0024, 2), r.n(.0010 if r.ppm > 1200 else .0016, 1); c = r.pieno(col) * (.93 + .13 * a[..., None]) * (.95 + .10 * b[..., None]); ros = np.clip(r.n(.05, 3) * 2.4 - 1.1, 0, 1); c = c * mix(np.ones(3), np.array([1.03, .955, .93]), ros * .85); gia = np.clip(r.n(.07, 3) * 2.2 - 1.1, 0, 1); c = c * mix(np.ones(3), np.array([.985, .98, .93]), gia * .6)
+    return dict(c=c, h=(p - .5) * .00022 + (g - .5) * .0001, r=.66 + .10 * b + .08 * p, m=np.zeros(a.shape))
+def ricuci(d, r):
+    """Vicino al taglio del collo tutte le pelli tornano alla stessa tinta: la giunta non si vede."""
+    f = liscio(.004, .045, sfoca(r.A['cuci'][..., 0], 1.)) if 'cuci' in r.A else 1.; d['c'] = mix(r.pieno(r.ctx.sch['pelle']) * .97, d['c'], f); d['r'] = .69 * (1 - f) + d['r'] * f; d['h'] = d['h'] * f; return d
+def d_pelle(r): return ricuci(pelle(r), r)
+def vene(d, r, k=1., s=77):
+    v = np.clip(1 - np.abs(r.n(.055, 2, s) - .5) / .011, 0, 1) * np.clip(r.n(.09, 1, 5) * 3 - 1.1, 0, 1); v = sfoca(v, .0014 * r.ppm) * k; d['h'] = d['h'] + v * .0010; d['c'] = d['c'] * mix(np.ones(3), np.array([.93, .97, 1.0]), v * .8); return d
+def d_mano(r):
+    d = vene(pelle(r), r, .6 if r.ctx.sch['sesso'] == 'm' else .15); un = maschera_base(r, 'fingernails'); un = np.clip(sfoca(un, .8), 0, 1); c = r.ctx; P = r.P; k = r.p.nome[-1]; ny = np.zeros(un.shape)
+    for f in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+        for i in (1, 2, 3):
+            q = c.ossa[f'{f}_0{i}_{k}'][1]; dd = np.linalg.norm(P - q, axis=-1); ny = np.maximum(ny, np.exp(-(dd / .013) ** 2))
+    d['c'] = d['c'] * mix(np.ones(3), np.array([1.03, .84, .78]), ny * .55); ru = np.sin((r.U + r.V) * 2 * np.pi / .0028 + r.n(.01, 2) * 9) * .5 + .5; d['h'] = d['h'] - ny * ru * .00035; d['c'] = mix(d['c'], r.pieno('#d9a58c'), un * .55); d['r'] = d['r'] * (1 - un) + .30 * un; d['h'] = d['h'] + un * .0006
+    if c.sch.get('sporco'): s = np.clip(r.n(.03, 4) * 2.6 - .9, 0, 1) * c.sch['sporco']; d['c'] = mix(d['c'], r.pieno('#3a2a20'), s * .55); d['r'] = d['r'] + .12 * s
+    return d
+def d_pelle_fabbro(r):
+    """Torso nudo di chi lavora al fuoco: muscoli segnati, sudore, fuliggine, qualche bruciatura."""
+    d = vene(pelle(r), r, .8); P = r.P; c = r.ctx; C = c.muscoli_(r); d['h'] = d['h'] + C['h']; d['c'] = d['c'] * mix(np.ones(3), np.array([.88, .80, .76]), np.clip(sfoca(C['ombra'], .006 * r.ppm), 0, 1) * .7); d['c'] = d['c'] * (1 + .10 * np.clip(C['luce'], 0, 1))[..., None]
+    su = np.clip(r.n(.06, 3) * 2.6 - 1.0, 0, 1) * liscio(1.0, 1.45, P[..., 2]); d['r'] = d['r'] - .20 * su; fu = np.clip(r.n(.07, 4, 41) * 3 - 1.75, 0, 1); d['c'] = mix(d['c'], r.pieno('#3b2a20'), fu * .45); d['r'] = d['r'] + .15 * fu
+    ne = np.minimum(np.linalg.norm(P - c.cap['l'], axis=-1), np.linalg.norm(P - c.cap['r'], axis=-1)); a = liscio(.0165, .012, ne); d['c'] = d['c'] * mix(np.ones(3), np.array([.66, .47, .42]), a * .9); d['h'] = d['h'] + liscio(.005, .002, ne) * .002; pe = np.clip(r.n(.0018, 1, 9) * 4 - 2.6, 0, 1) * np.exp(-(P[..., 0] / .10) ** 2) * liscio(1.24, 1.32, P[..., 2]) * (P[..., 1] < c.ossa['neck_01'][1][1] - .06); d['c'] = mix(d['c'], r.pieno('#3a2a22'), pe * .22); return ricuci(d, r)
+def onde(L, dir_, passo, fase=0.): return np.sin((L @ np.asarray(dir_, float)) * 2 * np.pi / passo + fase)
+def sopracciglia(r, x, z, S, ex, ez):
+    """Peli uno per uno: radice sulla linea del sopracciglio, dritti verso l'alto al centro del viso e coricati verso la tempia."""
+    rs = np.random.RandomState(17); O = np.zeros(z.shape); cen = lambda q: ez + S.get('alto', .0205) + S.get('arco', .004) * np.sin(np.clip(q, 0, 1) * 2.6) + S.get('sale', .002) * np.clip(q, 0, 1); a0, lu = ex * S.get('da', .34), ex * S.get('lungo', 1.40) * .92; lar = S.get('largo', .0040) * 1.05; ok = (z > ez + .004) & (z < ez + .045) & (np.abs(x) < ex * 2.4); xx, zz = x[ok], z[ok]; o = np.zeros(len(xx)); w = max(.00020, .55 / r.ppm)
+    for lato in (-1, 1):
+        ax = xx * lato
+        for i in range(int(S.get('peli', 230 if r.ctx.sch['sesso'] == 'm' else 150))):
+            q = rs.beta(1.05, 1.25); sp = lar * np.interp(q, [0, .10, .45, .8, 1], [.55, .95, 1, .55, .12]); t = rs.uniform(-1, .75); X0, Z0 = a0 + q * lu, cen(q) + t * sp * .75; an = np.interp(q, [0, .12, .4, 1], [1.45, 1.0, .42, -.10]) - .28 * t + rs.normal(0, .10); L_ = rs.uniform(.0048, .0078) * np.interp(q, [0, .2, 1], [.75, 1, .8]); m = (np.abs(ax - X0) < .010) & (np.abs(zz - Z0) < .010)
+            if not m.any(): continue
+            dx, dz = ax[m] - X0, zz[m] - Z0; u = dx * math.cos(an) + dz * math.sin(an); v = -dx * math.sin(an) + dz * math.cos(an) + 14 * np.clip(u, 0, None) ** 2; k = np.clip(1.5 - np.abs(v) / w, 0, 1) * (u > 0) * np.clip((L_ - u) / (L_ * .5), 0, 1); o[m] = 1 - (1 - o[m]) * (1 - .62 * k)
+        q = (ax - a0) / lu; o = np.maximum(o, .26 * np.exp(-((zz - cen(q)) / (lar * .8)) ** 2) * liscio(-.02, .15, q) * liscio(1.02, .7, q))
+    O[ok] = o; return O
+def d_volto(r):
+    c = r.ctx; T = c.capo; s = c.sch; V_ = s['volto']; d = pelle(r); L = T.riposo(r.P); x, y, z = L[..., 0], L[..., 1], L[..., 2]; ax = np.abs(x); ez, ex = T.ez, T.ex; zn, zm, zc = T.naso[2], T.bocca, T.mento; av = liscio(T.or_[1] - .012, T.or_[1] - .040, y); don = s['sesso'] == 'f'; eta = V_.get('eta', .3)
+    lab = np.clip(sfoca(maschera_base(r, 'lips'), .0008 * r.ppm), 0, 1); pal = np.clip(sfoca(maschera_base(r, 'eyelids'), .0010 * r.ppm), 0, 1); mol = lambda k, m: d.__setitem__('c', d['c'] * mix(np.ones(3), np.array(m) ** .66, np.clip(k, 0, 1)))
+    g = lambda cx, cz, rx, rz: np.exp(-((ax - cx) / rx) ** 2 - ((z - cz) / rz) ** 2) * av
+    # sangue sotto la pelle: guance, naso, orecchie; giallo in fronte, grigio sulla mandibola
+    mol(g(.036, zn + .008, .020, .016) * V_.get('guance', .5) * .5, (1.06, .78, .72)); mol(g(0, zn + .004, .013, .012) * .22, (1.03, .84, .80)); mol(liscio(T.or_[1] - .02, T.or_[1] + .0, y) * liscio(T.or_[0] - .012, T.or_[0] - .002, ax) * .7, (1.05, .76, .70)); mol(g(0, ez + .06, .06, .03) * .5, (1.01, .99, .92)); mol(liscio(zn, zm - .012, z) * av * (.0 if don else .45), (.90, .91, .93))
+    # incavo attorno agli occhi, solchi, borse
+    mol(g(ex * .80, ez + .004, .021, .012) * .55, (.84, .72, .68)); mol(g(ex * .95, ez - .017, .017, .0045) * (.25 + .5 * eta), (.82, .70, .68)); mol(g(.016, zn - .002, .0045, .008) * .7, (.80, .64, .58)); mol(g(0, (zn + zm) / 2 + .001, .004, .006) * .4, (.86, .76, .72)); mol(g(0, zm - .0125, .017, .0035) * .55, (.82, .70, .66))
+    mol(pal * .5, (.86, .76, .74)); gi = r.nor if r.nor.shape[:2] == z.shape else None
+    if gi is not None: mol(np.clip(-gi[..., 2] * 1.5 - .25, 0, 1) * liscio(zc + .022, zc - .004, z) * .85, (.62, .50, .46))
+    mol(np.clip(1 - np.abs(np.hypot((ax - ex) * .92, (z - ez) * 1.35) - .0196) / .0011, 0, 1) * liscio(ez + .004, ez + .010, z) * av * (.55 if don else .65), (.70, .56, .52)); d['h'] = d['h'] - sfoca(np.clip(1 - np.abs(np.hypot((ax - ex) * .92, (z - ez) * 1.35) - .0196) / .0011, 0, 1) * liscio(ez + .004, ez + .010, z) * av, .8) * .0009      # piega della palpebra
+
+    # rughe secondo l'età
+    if eta > .1:
+        fr = av * liscio(ez + .034, ez + .044, z) * liscio(ez + .085, ez + .068, z) * liscio(.055, .035, ax); w = np.zeros(z.shape)
+        for i, a in enumerate((.044, .054, .065)): w = np.maximum(w, np.clip(1 - np.abs(z - ez - a - .0030 * np.cos(x * 46 + i * .4) - .0010 * np.sin(x * 130 + i * 2)) / .0013, 0, 1) * (1 - .3 * i))
+        nl = np.clip(1 - np.abs(ax - np.interp(z, [zm - .010, zm, zn - .002, zn + .008], [.034, .032, .0235, .0165])) / .0016, 0, 1) * liscio(zm - .012, zm + .002, z) * liscio(zn + .010, zn + .002, z) * av; ap = av * liscio(ex + .017, ex + .021, ax) * liscio(ex + .040, ex + .030, ax); zp = np.zeros(z.shape)
+        for a, b in ((-.75, -.10), (-.15, .06), (.40, .02)): zp = np.maximum(zp, np.clip(1 - np.abs(z - ez - a * (ax - ex - .012) + 14 * b * (ax - ex - .018) ** 2 * 4) / .0012, 0, 1) * (.6 + .4 * abs(a)))
+        gl = np.clip(1 - np.abs(ax - .0065) / .0011, 0, 1) * liscio(ez + .010, ez + .016, z) * liscio(ez + .036, ez + .026, z) * av; tot = sfoca(np.maximum.reduce([w * fr * .8, nl * 1.2, zp * ap * .55, gl * .7]) * (.45 + .8 * r.n(.012, 2)), .0011 * r.ppm) * eta; d['h'] = d['h'] - tot * .0024; mol(tot * .7, (.78, .64, .58))
+        mac = np.clip(r.n(.006, 2, 31) * 5 - 3.9, 0, 1) * np.clip(r.n(.05, 2, 37) * 3 - 1.2, 0, 1) * max(0, eta - .45); mol(mac, (.86, .76, .68))
+    if V_.get('nei'):
+        for nx, nz, rr in V_['nei']: q = liscio(rr, rr * .5, np.hypot(x - nx, z - ez - nz)) * av; d['c'] = mix(d['c'], r.pieno('#3a2016'), q * .85); d['h'] = d['h'] + q * .0004
+    # labbra
+    cl = V_.get('labbra', '#9c5a4a'); d['c'] = mix(d['c'], r.pieno(cl) * (.85 + .3 * r.n(.004, 2))[..., None], lab * V_.get('labbra_k', .55)); d['r'] = d['r'] * (1 - lab) + (.34 if don else .46) * lab; d['h'] = d['h'] - lab * np.clip(np.sin(x * 2 * np.pi / .0021 + r.n(.006, 2) * 5), 0, 1) * .00025; ri = np.clip(1 - np.abs(z - zm) / .0011, 0, 1) * liscio(.027, .020, ax) * av * (lab > .05); d['c'] = d['c'] * (1 - .5 * ri)[..., None]
+    # barba rasata: puntini grigi
+    zb = V_.get('rasata', 0)
+    if zb: b = liscio(zn + .000, zn - .006, z) * liscio(-.0, -.03, y - T.or_[1]) * (1 - lab); b = np.maximum(b, av * liscio(.040, .055, ax) * liscio(zn + .02, zn - .0, z)) * (1 - lab); pu = np.clip(r.n(.0016, 1) * 3 - 1.1, 0, 1); d['c'] = mix(d['c'], r.pieno('#4d4038'), b * zb * (.35 + .5 * pu))
+    if hasattr(c, 'zona_barba'):
+        z_ = c.zona_barba(L.reshape(-1, 3)).reshape(z.shape); of = 1 - np.clip(sfoca(maschera_base(r, 'ears'), .003 * r.ppm) * 2, 0, 1); a_ = np.arctan2(x, -(y - T.cy)); pe = fili1d(a_ + .22 * r.n(.007, 2) + z * 1.5, 300, 23) * .5 + r.n(.0016, 1) * .5; g = np.clip(liscio(-.016, .012, z_ + (r.n(.010, 2) - .5) * .012) * (.55 + 1.5 * (pe - .42)) + liscio(.004, .016, z_) + .55 * liscio(-.002, .004, z_) * (z > T.bocca) * (ax < .036), 0, 1) * of * (1 - lab); d['c'] = mix(d['c'], r.pieno(V_.get('barba', '#231a16')) * (.7 + .8 * pe[..., None]), g * V_.get('barba_k', .93)); d['r'] = d['r'] * (1 - g) + .8 * g; d['h'] = d['h'] + g * (pe - .5) * .0007
+    # sopracciglia, pelo per pelo
+    so = sopracciglia(r, x, z, V_['ciglia'], ex, ez) * av; d['c'] = mix(d['c'], r.pieno(V_['ciglia'].get('col', '#2a1e17')), so * V_['ciglia'].get('k', .92)); d['h'] = d['h'] + so * .0004; d['r'] = d['r'] + .15 * so
+    # rima delle palpebre (e trucco)
+    for k in 'lr':
+        o = T.oc[k]; dd = np.hypot((x - o[0]) * .92, (z - o[2]) * 1.55); ri = np.clip(1 - np.abs(dd - .0143) / .0026, 0, 1) * av; su = liscio(-.001, .005, z - o[2]); d['c'] = d['c'] * (1 - ((.46 if don else .34) * su + .10 * (1 - su)) * ri)[..., None]
+        if don: co = np.clip(1 - np.abs(z - o[2] - .001 - (ax - ex - .012) * .40) / .0014, 0, 1) * liscio(ex + .009, ex + .013, ax) * liscio(ex + .025, ex + .017, ax) * av; d['c'] = mix(d['c'], r.pieno('#1a0f0c'), co * .8); om = np.exp(-((ax - ex - .004) / .016) ** 2 - ((z - o[2] - .0125) / .0060) ** 2) * av; d['c'] = d['c'] * mix(np.ones(3), np.array([.86, .66, .62]), om * .20)
+    if V_.get('cicatrice'): cx, cz, l, a = V_['cicatrice']; cz = cz + ez; u, v = (x - cx) * math.cos(a) + (z - cz) * math.sin(a), -(x - cx) * math.sin(a) + (z - cz) * math.cos(a); q = np.clip(1 - np.abs(v - .0008 * np.sin(u * 300)) / .0013, 0, 1) * liscio(l, l * .7, np.abs(u)) * av; d['c'] = mix(d['c'], r.pieno('#c08a74'), q * .75); d['h'] = d['h'] - q * .0009
+    if V_.get('fiore'): f = np.hypot(x, z - ez - .036); an = np.arctan2(z - ez - .036, x); q = liscio(.0036, .0030, f * (1 - .22 * np.cos(5 * an))) * av; d['c'] = mix(d['c'], r.pieno('#a3201c'), q * .85)
+    d = ricuci(d, r)
+    # cuoio capelluto scuro e sfumato sotto i capelli
+    gr = 1. if getattr(c, 'mat_cuffia', '').endswith('grigi') else 0.; k_, h_, co_, e, ini = fili_testa(L, T, c.raccolta, c.linea_capelli, r.ppm); cu = np.clip((e - ini) / .0050, 0, 1) * np.clip(.40 + .60 * liscio(.002, .018, e), 0, 1); cu = np.maximum(cu, .97 * liscio(.012, .022, e)); omb = liscio(-.006, .014, e) * .34; d['c'] = d['c'] * (1 - omb * (1 - cu))[..., None]; d['c'] = mix(d['c'], co_ if not gr else tinta_capelli(k_, gr), cu * .96); d['r'] = d['r'] + (.74 - d['r']) * cu; d['h'] = d['h'] + h_ * .35 * cu
+    if s.get('sporco'): su = np.clip(r.n(.03, 3) * 2.6 - .7, 0, 1) * av; d['r'] = d['r'] - .15 * su * (1 - cu); d['h'] = d['h'] + np.clip(r.n(.0022, 1, 88) * 5 - 3.9, 0, 1) * .00012 * liscio(ez + .02, ez + .04, z) * av; q = np.clip(r.n(.035, 4, 19) * 3 - 1.8, 0, 1) * s['sporco']; d['c'] = mix(d['c'], r.pieno('#3a2a20'), q * .35)
+    return d
+def d_occhio(r):
+    grande = 1.12 if r.ctx.sch['sesso'] == 'f' else 1.10; q = np.hypot(r.U - .012, r.V - .012) / .012 * 1.2 / grande; a = np.arctan2(r.V - .012, r.U - .012); c = r.pieno('#d8cec4') * (1 - .30 * np.clip(q - .50, 0, 1))[..., None]; i = liscio(.44, .40, q); fib = .7 + .5 * rumore(r.h, r.w, 3, 2, 5) + .25 * np.sin(a * 40); iri = mix(r.pieno('#1a0e08'), r.pieno('#8a5a30'), np.clip((q - .15) / .22, 0, 1) * fib * .95); c = mix(c, iri, i); c = mix(c, r.pieno('#040202'), liscio(.185, .150, q)); c = c * (1 - .6 * np.exp(-((q - .42) / .04) ** 2))[..., None]; lu = np.hypot(r.U - .012 + .0022, r.V - .012 + .0024  ) / .0015; c = mix(c, np.ones(3) * .95, np.clip(1.3 - lu, 0, 1) * .95); lu2 = np.hypot(r.U - .012 - .0020, r.V - .012 - .0022) / .0008; c = mix(c, np.ones(3) * .7, np.clip(1.2 - lu2, 0, 1) * .35)
+    c = c * (1 - .62 * liscio(.0002, .0062, .012 - r.V))[..., None]
+    return dict(c=c, h=np.zeros(q.shape), r=np.full(q.shape, .10), m=np.zeros(q.shape))
+def d_ciglia(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#0E0A08' if r.ctx.sch['sesso'] == 'f' else '#241812'), h=z, r=z + .7, m=z, a=np.ones(z.shape))
+
+# ---------------------------------------------------------------- capelli
+def tinta_capelli(K, grigi=0.):
+    a, b = (np.array([.060, .046, .040]), np.array([.36, .265, .205])) if not grigi else (np.array([.40, .395, .385]), np.array([.80, .79, .77])); return a + (b - a) * np.clip(K, 0, 1)[..., None]
+def fili1d(q, scala, seme):
+    """Rumore lungo una sola coordinata: ogni valore è un filo."""
+    rs = np.random.RandomState(seme); t = rs.rand(4096); o = np.zeros(q.shape)
+    for k, a in ((1, .5), (2.7, .3), (6.1, .2)): x = q * scala * k; i = np.floor(x).astype(int); f = x - i; f = f * f * (3 - 2 * f); o += a * (t[i % 4096] * (1 - f) + t[(i + 1) % 4096] * f)
+    return o
+def ciocche_grandi(psi, lung=0., seme=2, n=11):
+    """Una decina di ciocche di larghezza diversa: 0 nel solco, 1 al colmo; e un numero a caso per ognuna."""
+    rs = np.random.RandomState(seme); w = rs.uniform(.55, 1.6, n); b = np.r_[0, np.cumsum(w)] / w.sum(); q = ((psi + .10 * np.sin(lung * 2.2 + psi * 2)) / (2 * np.pi)) % 1; i = np.clip(np.searchsorted(b, q, 'right') - 1, 0, n - 1); t = (q - b[i]) / (b[i + 1] - b[i]); return (1 - np.abs(2 * t - 1) ** 2.6), rs.rand(n)[i]
+def verso_nodo(L, T, R):
+    a = norm(np.asarray(R, float)); X = norm(np.cross(a, np.array([0, 1, .01]))); Y = np.cross(a, X); Q = L - T.cen; return np.arctan2(Q @ Y, Q @ X), np.arccos(np.clip(norm(Q) @ a, -1, 1))
+def fili_testa(L, T, R, lin, ppm):
+    """Capelli tirati verso il nodo: chiarezza, rilievo, colore, distanza dall'attaccatura e punto in cui comincia ogni filo."""
+    psi, lung = verso_nodo(L, T, R); g, id_ = ciocche_grandi(psi, lung); K = fili1d(psi + .06 * np.sin(lung * 3 + psi * 2), 60, 3); K2 = fili1d(psi + .03 * np.sin(lung * 5), 260, 4); ph = np.arctan2(L[..., 0], -(L[..., 1] - T.cy)); e = L[..., 2] - lin(ph.ravel()).reshape(ph.shape) + .0045 * (fili1d(ph, 5, 21) - .5) * 2 + .0030 * (fili1d(ph, 17, 22) - .5) * 2
+    lu = np.exp(-((lung - 1.02 - .22 * (K - .5) - .20 * (id_ - .5)) / .24) ** 2); k = np.clip((K * .45 + K2 * .55 - .30) * 1.25, 0, 1) * (.30 + .55 * g) * (.80 + .4 * id_) + .34 * lu * (.35 + .9 * K2) * g; h = (K - .5) * .0014 + (K2 - .5) * .0007 + (g ** .7 - 1) * .0030; ini = .0200 * np.clip(fili1d(psi, 330, 5) * 1.5 - .25, 0, 1) + .006 * fili1d(psi, 60, 6) - .004; return k, h, tinta_capelli(k), e, ini
+def d_capelli_tirati(r, grigi=0.):
+    """Fili che corrono tutti verso il nodo, in ciocche grandi; l'attaccatura è già dipinta sulla pelle, qui comincia solo dove è piena."""
+    T = r.p.capo; L = T.riposo(r.P); k, h, c, e, ini = fili_testa(L, T, r.ctx.raccolta, r.p.extra['lin'], r.ppm); al = (e > .0165 + .008 * (fili1d(verso_nodo(L, T, r.ctx.raccolta)[0], 200, 8) - .5)).astype(float); return dict(c=tinta_capelli(k, grigi), h=h, r=.76 - .12 * np.clip(k, 0, 1), m=np.zeros(k.shape), a=al)
+V_ = lambda *a: np.array(a, float)
+def d_capelli_tirati_grigi(r): return d_capelli_tirati(r, 1.)
+def d_capelli_crocchia(r, grigi=0.):
+    q = r.U / r.W * 2 * np.pi; v = r.V / r.H; t = q + v * 5.5; K = fili1d(t, 30, 7) * .5 + fili1d(t, 90, 8) * .5; ci = np.abs(np.sin(t * 2.5)) ** .5; return dict(c=tinta_capelli((K - .28) * 1.6 * (.5 + .6 * ci), grigi), h=(K - .5) * .0014 + (ci - 1) * .0035, r=.92 - .12 * K, m=np.zeros(K.shape))
+def d_capelli_crocchia_grigi(r): return d_capelli_crocchia(r, 1.)
+def d_capelli(r, grigi=0.):
+    """Ciuffi: ogni colonna della tela è un tipo. Corpo pieno fatto di fili, che in punta si apre in tre o quattro pennelli."""
+    n = 6; cw = r.w / n; rs = np.random.RandomState(9); K = np.zeros((r.h, r.w)); A = np.zeros((r.h, r.w)); v = r.V / r.H
+    for k in range(n):
+        x0, x1 = int(k * cw), int((k + 1) * cw); w = x1 - x0; u = (np.arange(w) + .5) / w * 2 - 1; vv = np.clip(v[:, x0:x1], 0, 1); m = 3 + k % 2; al = np.zeros((r.h, w)); lu = np.zeros((r.h, w)); q = u[None] + .10 * np.sin(vv * 4 + k)
+        for i in range(m):
+            c0 = -.62 + 1.24 * (i + .5) / m; ce = c0 * (1 - .35 * vv ** 2) + .10 * np.sin(vv * 3.5 + i * 2 + k) ; fine = 1 - .30 * abs(c0) - rs.uniform(.02, .20); lar = (1.05 / m) * np.interp(vv / fine, [0, .10, .55, .85, 1.], [.70, 1.05, 1.0, .55, 0]); g = 1 - np.abs(q - ce) / np.maximum(lar, 1e-4); al = np.maximum(al, (g > 0) * (vv < fine)); lu = np.maximum(lu, np.clip(g, 0, 1) ** .6 * rs.uniform(.8, 1.1))
+        f = fili1d(q * 1.2 + vv * .1, 11, 30 + k) * .45 + fili1d(q + .06 * np.sin(vv * 5), 34, 40 + k) * .55; K[:, x0:x1] = np.clip((f - .28) * 1.6, 0, 1) * (.35 + .65 * lu); A[:, x0:x1] = al
+    return dict(c=tinta_capelli(K * (.45 + .55 * np.clip(v * 2.0, 0, 1)), grigi), h=K * .0012, r=.80 - .12 * K, m=np.zeros(K.shape), a=A)
+def d_capelli_grigi(r): return d_capelli(r, 1.)
+def d_chioma(r):
+    u, v = r.U / r.W, r.V / r.H; q = u + .012 * np.sin(v * 7 + u * 9); K = fili1d(q, 60, 11) * .55 + fili1d(q, 210, 12) * .45; ci = np.abs(np.sin(q * 34 + 1.5 * np.sin(v * 3))) ** .5; fine = .90 + .10 * fili1d(q, 22, 13) - .16 * np.abs(u * 2 - 1) ** 3 - .10 * (1 - fili1d(q, 80, 14)); la = np.minimum(u, 1 - u) * r.W + (fili1d(v * .3, 40, 15) - .5) * .012; a = ((v < fine) & (la > .002) & ~((v > .72) & (K < .32 + .3 * (v - .72)))).astype(float); return dict(c=tinta_capelli((K - .26) * 1.7 * (.5 + .55 * ci)), h=(K - .5) * .0016 + (ci - 1) * .0030, r=.88 - .14 * K, m=np.zeros(K.shape), a=a)
+def d_barba_nera(r, grigi=0.):
+    """Il volume della barba: parte solo dove quella dipinta sulla pelle è già piena, così il bordo non si legge."""
+    T = r.p.capo; L = T.riposo(r.P); z = r.p.extra['zona'](L.reshape(-1, 3)).reshape(L.shape[:2]); q = np.arctan2(L[..., 0], -(L[..., 1] - T.cy)); K = fili1d(q + .22 * r.n(.007, 2) + L[..., 2] * 1.5, 300, 23) * .5 + r.n(.0018, 2) * .5; e = z + (K - .5) * .024 - .040 * liscio(.034, .056, np.abs(L[..., 0])); no = maschera_base(r, 'lips') + maschera_base(r, 'ears'); baf = L[..., 2] > T.bocca + .002; a = ((e > .017) & (no < .25) & ~baf).astype(float); return dict(c=tinta_capelli((K - .34) * 1.2, grigi), h=(K - .5) * .0022, r=.76 - .08 * K, m=np.zeros(K.shape), a=a)
+
+# ---------------------------------------------------------------- metalli, cuoi e cose piccole
+def d_bronzo(r): d = ferro(r, '#8A6A3E', .5); b = r.n(.008, 3); d['c'] = mix(d['c'], r.pieno('#3a2a18'), np.clip(r.n(.03, 4) * 3 - 1.7, 0, 1) * .6); d['m'] = np.full(b.shape, .92); d['r'] = .36 + .2 * b; return d
+def d_oro_fine(r): b = r.n(.004, 3); return dict(c=r.pieno('#C9A052') * (.75 + .45 * b[..., None]), h=(b - .5) * .0002, r=.30 + .15 * b, m=np.ones(b.shape))
+def d_ferro(r): return ferro(r, '#5c564f', .5)
+def d_acciaio(r):
+    d = ferro(r, '#A39C95', .7); u = r.U / r.W; e = np.abs(((u * 2) % 1) - .5) * 2; d['c'] = d['c'] * (.78 + .30 * liscio(.25, .8, e))[..., None]; d['r'] = d['r'] - .10; return d
+def d_asta(r):
+    d = cuoio(r, '#3a2417', .5, .55); q = fili1d(r.V * 3 + .3 * np.sin(r.U * 20), 60, 5); q = fili1d(r.U * 18 + .4 * r.n(.05, 2), 14, 6); d['c'] = d['c'] * (.72 + .6 * q)[..., None]; d['h'] = d['h'] + (q - .5) * .0008; return d
+def d_nappa(r):
+    d = panno(r, '#7A1E18', .1); st = ridim(np.random.RandomState(5).rand(3, max(4, r.w // 3)), r.h, r.w); d['c'] = d['c'] * (.55 + .8 * st[..., None]); d['h'] = d['h'] + st * .002; al = (r.V < r.H * (.70 + .32 * st)).astype(float); d['a'] = np.where((r.V > r.H * .55) & (st < .30), 0, al); return d
+def d_fascetta(r): return panno(r, '#6a1d18', .2)
+def d_fascetta_blu(r): return panno(r, '#2c3a52', .2)
+def lungo_corto(r): return (r.U, r.V, r.W, r.H) if r.W >= r.H else (r.V, r.U, r.H, r.W)       # l, s, L, S
+def cinghia_(r, col, passo=.05, br=.0042, cuc=True, lucido=.48):
+    l, s, L, S = lungo_corto(r); d = cuoio(r, col, .7, lucido); t = np.minimum(s, S - s) - .006; d['h'] = d['h'] + liscio(0, .003, t) * .0012
+    if cuc: d = cucitura(d, r, t, .0040)
+    d = spigolo(d, r, np.maximum(t, 0), .0030, k=.9)
+    if passo: f = borchie(r, [((x, S / 2) if r.W >= r.H else (S / 2, x)) for x in fila(0, L, passo)], br); d = oro_su(d, r, np.clip(f * 1.6, 0, 1), .0024)
+    return d
+def d_cinghia(r): return cinghia_(r, '#5a3220')
+def d_cintura_fabbro(r): return cinghia_(r, '#2e1d14', .060, .0065)
+def d_cintura_mercante(r): return cinghia_(r, '#2b1a12', .048, .0055)
+def d_cintura_maestro(r): return cinghia_(r, '#33201a', .056, .0070)
+def d_suola(r): d = cuoio(r, '#3d342c', .9, .7); d['c'] = mix(d['c'], r.pieno('#7C6C58'), np.clip(r.n(.02, 4) * 1.5 - .3, 0, 1) * .6); return d
+def d_stivale(r):
+    d = cuoio(r, '#352820', .7, .68); z = r.P[..., 2]; g = 'gambale' in r.p.nome; a = r.n(.02, 3)
+    if g:
+        e = np.abs(r.U / r.W - .5) * r.W; k = np.clip(1 - e / .0018, 0, 1); d['h'] = d['h'] - k * .0016; d['c'] = d['c'] * (1 - .4 * k)[..., None]; d = cucitura(d, r, e, .0050); t = r.H - .012 - r.V; bo = liscio(.034, .031, t); unisci_(d, cuoio(r, '#4a2c1c', .7), bo); d['h'] = d['h'] + bo * .0014; d = cucitura(d, r, np.abs(t - .017), .011)
+        for y in (.30, .62): q = np.abs(r.V / r.H - y - .02 * np.sin(r.U / r.W * 12.6)) * r.H; b = liscio(.0125, .0105, q); unisci_(d, cuoio(r, '#4a2c1c', .8, .45), b); d['h'] = d['h'] + b * .0028; d = cucitura(d, r, np.abs(q - .0105), .004); f = borchie(r, [(r.W * x, r.H * (y + .02 * math.sin(x * 12.6))) for x in (.12, .38, .62, .88)], .0050); d = oro_su(d, r, np.clip(f * 1.5, 0, 1), .002)
+    else:
+        for q in (.42, .66): e = np.abs(r.V / r.H - q - .05 * np.cos(r.U / r.W * 6.28)) * r.H; k = np.clip(1 - e / .0018, 0, 1); d['h'] = d['h'] - k * .0015; d['c'] = d['c'] * (1 - .4 * k)[..., None]; d = cucitura(d, r, e, .005)
+        cr = np.clip(1 - np.abs(np.sin(r.V * 2 * np.pi / .017 + 2 * a)) / .35, 0, 1) * liscio(.5, .6, r.V / r.H) * liscio(.78, .7, r.V / r.H); d['h'] = d['h'] - cr * .0010
+    return polvere(d, r, 0, .16, .45)
+def d_scarpa(r): d = panno(r, '#5a1f1a', .4, '#2e120f', lucido=.3); e = np.abs(r.V / r.H - .55) * r.H; d = oro_tessuto(d, r, np.maximum(filo(e, .006, .0012), filo(e, 0, .0014)), .0006); return polvere(d, r, 0, .16, .5)
+def d_bracciale_fabbro(r, col='#33241b'):
+    d = cuoio(r, col, .9, .50); b = np.minimum(r.V, r.H - r.V) - .010
+    for y in (.30, .70): e = np.abs(r.V / r.H - y) * r.H; q = liscio(.0105, .0085, e); unisci_(d, cuoio(r, '#5a3322', .8), q); d['h'] = d['h'] + q * .0024; d = cucitura(d, r, np.abs(e - .0085), .0035); f = borchie(r, [(r.W * x, r.H * y) for x in np.arange(.06, 1, .125)], .0040); d = oro_su(d, r, np.clip(f * 1.5, 0, 1), .002)
+    d = cucitura(d, r, b, .006); return spigolo(d, r, np.maximum(b, 0), .003, k=.8)
+def d_bracciale_mercante(r): return d_bracciale_fabbro(r, '#4a3020')
+def d_bracciale_maestro(r):
+    d = ferro(r, '#5a524a', .8); n = 7; q = (r.V / r.H * n) % 1; g = liscio(0, .10, np.minimum(q, 1 - q)); d['h'] = d['h'] + g * .0022 + q * .0014; d['c'] = d['c'] * (.55 + .45 * g)[..., None]; b = np.minimum(r.V, r.H - r.V) - .010; m = np.clip(1.3 - np.abs(b - .006) / .006, 0, 1); f = r.foglio(); [voluta(f, r.W * (.25 + .5 * i), r.H * .5, .020, 1.2, 1 if i else -1, sp=.0035) for i in (0, 1)]; return oro_su(d, r, np.maximum(m, f.mappa()), .0022)
+def d_borsa(r): d = cuoio(r, '#5c3a22', .8, .5); return cucitura(d, r, np.abs(r.V - r.H * .5), .002) if 0 else d
+def d_borsa_patta(r): d = cuoio(r, '#6a4226', .8, .48); b = r.bordo(); d = cucitura(d, r, b, .006); d = spigolo(d, r, b, .003, k=.8); return oro_su(d, r, np.clip(borchie(r, [(r.W * .25, r.H * .8)], .007) * 1.5, 0, 1), .003)
+
+# ---------------------------------------------------------------- abiti
+def d_lino(r): return panno(r, '#b3a68e', .3, '#8d7f68', sbiadito=.10)
+def d_lino_bruno(r): return panno(r, '#6b5946', .3, '#4a3b2d')
+def d_seta_chiara(r): return panno(r, '#d9c7a4', .2, '#b59d72', lucido=.4, sbiadito=.10)
+def d_calzoni(r): return polvere(panno(r, '#26211f', .5, '#151211'), r, .25, .7, .4)
+# custode: grigio-blu quieto, nuvole tono su tono
+def veste_custode(r): return panno(r, '#66727f', .5, '#4c5663', sbiadito=.14)
+def d_veste_custode(r):
+    d = veste_custode(r)
+    if hasattr(r.p, 'orlo'): d = striscia_ornata(d, r, fondo(r), r.U, .052, '#2b3444', 'nuvole', .046, '#8f8468'); d = polvere(d, r, .05, .5, .55)
+    return d
+def d_veste_custode_manica(r): return striscia_ornata(veste_custode(r), r, fondo(r), r.U, .044, '#2b3444', 'nuvole', .040, '#8f8468')
+def bavero(r, col, motivo, oro='#B08D55', **k):
+    """Fascia del collo: filetti ai bordi e motivo in mezzo."""
+    d = panno(r, col, .25, lucido=k.pop('lucido', .2)); l, s, L, S = lungo_corto(r); s = s - .006; S = S - .012; m = np.maximum(filo(s, .0045, .0011), filo(S - s, .0045, .0011)); d['h'] = d['h'] + liscio(0, .002, np.minimum(s, S - s)) * .0010; a = .010; v = (s - a) / (S - 2 * a); den = (v > 0) & (v < 1); q = (l / k.get('passo', .040)) % 1; al = S - 2 * a
+    if motivo == 'greca': m = np.maximum(m, greca(l, s - a, al, al) * den)
+    elif motivo == 'fiori':
+        f = r.foglio(); n = max(1, int(L / .055)); P = lambda x, y: (x, y) if r.W >= r.H else (y, x)
+        for i in range(n): x = (i + .5) * L / n; fiore(f, *P(x, S / 2 + .006), al * .36, i * .7, 5, .0014); voluta(f, *P(x + .0275, S / 2 + .006 + (.004 if i % 2 else -.004)), al * .22, i * 1.3, 1 if i % 2 else -1, sp=.0016)
+        m = np.maximum(m, f.mappa())
+    elif motivo == 'nuvole': x = (q - .5) * k.get('passo', .040); y = (v - .5) * al; rr = np.hypot(x, y); an = np.arctan2(y, x); m = np.maximum(m, den * (np.abs(((rr / (.30 * al) - an / (2 * np.pi)) % 1) - .5) < .20) * (rr < .48 * al))
+    return oro_tessuto(d, r, m, .0008, oro)
+def d_bavero_custode(r): return bavero(r, '#2b3444', 'nuvole', '#8f8468')
+def fascia_(r, col, col2, pieghe=5, k=.0022):
+    d = panno(r, col, .4, col2); l, s, L, S = lungo_corto(r); w = s / S * pieghe * np.pi + .8 * np.sin(l * 9) + .5 * np.sin(l * 23 + 1); q = np.abs(np.sin(w)) ** .7; d['h'] = d['h'] + q * k; d['c'] = d['c'] * (.72 + .36 * q)[..., None]; return d
+def capo_(r, d, oro='#B08D55', frangia=.035):
+    """Capo di fascia: orlo ricamato e frangia."""
+    e = r.H - r.V; m = np.maximum(filo(e, frangia + .006, .0014), filo(e, frangia + .030, .0014)); m = np.maximum(m, greca(r.U, e - frangia - .010, .016, .016) * (e > frangia + .010) * (e < frangia + .026)); d = oro_tessuto(d, r, m, .0006, oro); fr = fili1d(r.U, 700, 3); d['c'] = d['c'] * np.where(e < frangia, .6 + .7 * fr, 1)[..., None]; d['a'] = np.where((e < frangia) & ((fr < .42) | (e < .012 * fili1d(r.U, 300, 9))), 0., 1.); return d
+def d_fascia_custode(r): d = fascia_(r, '#6a4a30', '#4a3220') if r.p.nome == 'fascia' else panno(r, '#6a4a30', .3, '#4a3220'); return capo_(r, d, '#9a8560') if r.p.nome.startswith('capo') else d
+# mercante generale: ardesia scura, sopragonna vinaccia, oro consumato
+def d_veste_mercante(r): return panno(r, '#48566c', .6, '#333e50')
+def d_gonna_mercante(r): return polvere(striscia_ornata(panno(r, '#3f5072', .5, '#2c3a55'), r, fondo(r), r.U, .055, '#1d222c', 'greca', oro='#A3814C'), r, .1, .6, .45)
+def d_sopragonna_mercante(r): d = panno(r, '#5a241d', .6, '#3a1512'); e = np.minimum(fondo(r), lati(r)); l = np.where(fondo(r) < lati(r), r.U, r.V); return striscia_ornata(d, r, e, l, .042, '#3a1613', 'onda', .034)
+def d_bavero_mercante(r): return bavero(r, '#191b22', 'greca', '#A3814C')
+def d_fascia_mercante(r): d = fascia_(r, '#95552f', '#6b3a20') if r.p.nome == 'fascia' else panno(r, '#95552f', .3, '#6b3a20'); return capo_(r, d) if r.p.nome.startswith('capo') else d
+def d_berretto(r): d = panno(r, '#1d1e25', .4, '#14141a', lucido=.15); e = r.V; q = (r.U / r.W * 8 + .5) % 1; k = np.clip(1 - np.abs(q - .5) * r.W / 8 / .0016, 0, 1) * (r.V > .05); d['h'] = d['h'] - k * .002; d['c'] = d['c'] * (1 - .4 * k)[..., None]; return oro_tessuto(d, r, np.maximum(filo(e, .012, .0012), filo(e, .038, .0012)), .0007, '#A3814C')
+# mercante di stoffe: seta rossa e oro, giacca color paglia
+def seta_rossa(r): return damasco(panno(r, '#8f1d1a', .3, '#6a1313', lucido=.32, sbiadito=.22), r)
+def d_seta_rossa(r): return seta_rossa(r)
+def d_gonna_rossa(r):
+    d = seta_rossa(r); e = fondo(r); d = striscia_ornata(d, r, e, r.U, .085, '#6a1512', 'nuvole', .078, '#C39A55')
+    def dis(f):
+        n = 9
+        for i in range(n): x = (i + .5) * r.W / n; h = .20 + .06 * (i % 2); y = r.H - .025 - .10; ramo(f, x, y, h, -1.57 + .25 * math.sin(i * 2.1), i + 3, .0030, .020); fiore(f, x + .02 * math.sin(i), y - h * .95, .020, i, 5, .0024); fiore(f, x - .03, y - h * .45, .014, i * 2, 5, .0020)
+    return polvere(ricamo(d, r, dis, '#C39A55'), r, .05, .4, .30)
+def d_manica_rossa(r): return striscia_ornata(seta_rossa(r), r, fondo(r), r.U, .040, '#6a1512', 'nuvole', .036, '#C39A55')
+def seta_paglia(r): return damasco(panno(r, '#b8965f', .35, '#94703e', lucido=.3, sbiadito=.18), r, .10, .14)
+def d_giacca_oro(r):
+    d = seta_paglia(r); e = r.bordo() if r.p.nome == 'giacca' else fondo(r); g = liscio(.0165, .015, e); unisci_(d, panno(r, '#7a1b18', .2, lucido=.3), g); d['h'] = d['h'] + g * .001; return oro_tessuto(d, r, np.maximum(filo(e, .0165, .0014), filo(e, .003, .0016)), .0008, '#C39A55')
+def d_sopragonna_oro(r):
+    d = seta_paglia(r); a, b = fondo(r), lati(r); e = np.minimum(a, b); l = np.where(a < b, r.U, r.V); d = striscia_ornata(d, r, e, l, .034, '#7a1b18', 'onda', .030, '#C39A55')
+    def dis(f):
+        for i in range(6): x = (i + .5) * r.W / 6; ramo(f, x, r.H * .92, .22, -1.57 + .3 * math.sin(i * 1.7), i + 40, .0028, .018); fiore(f, x + .02, r.H * .92 - .24, .022, i, 5, .0024)
+    return ricamo(d, r, dis, '#8f2a20', .0006, .2)
+def d_bavero_oro(r): return bavero(r, '#7a1b18', 'fiori', '#C9A05A', lucido=.3)
+def d_fascia_verde(r): d = damasco(panno(r, '#23352c', .3, '#182620', lucido=.3), r, .05, .2); l, s, L, S = lungo_corto(r); s = s - .006; S = S - .012; m = np.maximum.reduce([filo(s, .005, .0015), filo(S - s, .005, .0015), filo(s, .012, .0009), filo(S - s, .012, .0009)]); return oro_tessuto(d, r, m, .0009, '#C39A55')
+def d_cordone_oro(r): d = panno(r, '#a47e42', .3, '#6e5128', lucido=.3); l, s, L, S = lungo_corto(r); t = np.sin((l + s * .8) * 2 * np.pi / .011); d['h'] = d['h'] + t * .0014; d['c'] = d['c'] * (.72 + .34 * t[..., None]); return d
+def d_nastro_rosso(r): return capo_(r, panno(r, '#7a1b18', .2, '#5a1210', lucido=.5), '#C39A55')
+# maestro d'armi: lamelle brunite, bronzo, blu notte
+def lamelle(r, col='#4b4a4d', pw=.030, ph=.046, corda='#6a2a1e', V=None, U=None):
+    """Lamelle di ferro legate con cordoncino: file sovrapposte, ogni piastrina ha i suoi fori e i suoi graffi."""
+    U = r.U if U is None else U; V = r.V if V is None else V; d = ferro(r, col, .25); d['c'] = mix(d['c'], r.pieno(col) * .92, .78); d['m'] = np.maximum(d['m'], .82); fi = np.floor(V / ph); q = (V / ph) % 1; u = (U / pw + .5 * (fi % 2)); iu = np.floor(u); p = u % 1; tab = np.random.RandomState(4).rand(64, 64); id_ = tab[fi.astype(int) % 64, iu.astype(int) % 64]; ex = np.minimum(p, 1 - p) * pw; ey = (1 - q) * ph; ar = np.where(q > .72, np.hypot((p - .5) * pw, (q - .72) * ph) , 0); fuori_ = np.where(q > .72, np.clip((pw * .5 - np.hypot((p - .5) * pw, np.maximum(q - .72, 0) * ph * 1.1)) / .0016, 0, 1), 1); g = liscio(0, .0014, ex) * fuori_; b = np.exp(-((np.minimum(ex, np.where(q > .72, pw * .5 - ar, 9)) - .0022) / .0011) ** 2)
+    d['h'] = d['h'] + g * (.0016 + .0026 * q) + .0008 * np.clip(1 - np.abs(p - .5) * 2, 0, 1); d['c'] = d['c'] * (.22 + .78 * g)[..., None] * (.78 + .40 * q)[..., None] * (.93 + .14 * id_)[..., None]; d['c'] = d['c'] * (1 + .30 * b * g)[..., None]
+    lac = np.maximum(np.clip(1.5 - np.hypot((np.abs(p - .5) - .20) * pw, 0) / .0014, 0, 1) * (q < .30) * (q > .05), 0); k = panno(r, corda, .2); k['h'] = d['h'] + .0010; unisci_(d, k, lac * .95); return d
+def d_lamelle(r):
+    x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; c = r.ctx; C = c.centro(1.25); a = np.arctan2(x - C[0], -(y - C[1])); d = lamelle(r, U=a * .165, V=(1.9 - z), pw=.036, ph=.050); b = r.bordo(); o = liscio(.019, .017, b); unisci_(d, cuoio(r, '#3a251b', .7), o); d['h'] = d['h'] + o * .003; return oro_su(d, r, np.maximum(filo(b, .018, .0016), filo(b, .004, .0030)), .002)
+def d_falda_lamelle(r): d = lamelle(r, ph=.050, pw=.033); b = r.bordo(); o = liscio(.018, .016, b); unisci_(d, cuoio(r, '#3a251b', .7), o); d['h'] = d['h'] + o * .003; return oro_su(d, r, np.maximum(filo(b, .017, .0016), filo(b, .004, .0030)), .002)
+def d_bronzo_spalla(r):
+    d = d_bronzo(r); d['c'] = mix(d['c'], r.pieno('#B58F52'), .55); b = r.bordo(); f = r.foglio(); W, H = r.W, r.H; S = max(1, 1)
+    for i in range(5): x = W * (i + .5) / 5; voluta(f, x, H * .45, min(H * .24, .020), 1.57 + .6 * (i - 2), 1 if i < 2 else -1, sp=.0034)
+    f.affusola([(W * .5, H * .15), (W * .5, H * .85)], .004, .002); m = f.mappa(); s = sfoca(m, 1); inc = np.clip(sfoca(m, .004 * r.ppm) * 1.5, 0, 1) * (1 - np.clip(s, 0, 1)); d['c'] = d['c'] * (.66 + .72 * s)[..., None] * (1 - .55 * inc)[..., None]; d['h'] = d['h'] + s * .0026; o = liscio(.011, .009, b); d['h'] = d['h'] + o * .0024; d['c'] = d['c'] * (1 + .50 * o)[..., None]; k = np.clip(1 - np.abs(b - .012) / .0022, 0, 1); d['c'] = d['c'] * (1 - .55 * k)[..., None]; f2 = borchie(r, [(x, H * .10) for x in fila(.02, W - .02, .05)], .0045); d['h'] = d['h'] + f2 * .003; return spigolo(d, r, b, .0022, '#E8D2A0', .6)
+def d_giubba(r): d = panno(r, '#4d3727', .5, '#33241a'); z = r.P[..., 2]; k = np.abs(np.sin((r.U + r.V) * np.pi / .034)) * np.abs(np.sin((r.U - r.V) * np.pi / .034)); d['h'] = d['h'] + k ** .5 * .0016; d['c'] = d['c'] * (.82 + .24 * k ** .5)[..., None]; return d
+def d_gonna_maestro(r): d = panno(r, '#26324b', .6, '#182135'); a, b = fondo(r), lati(r); return striscia_ornata(d, r, np.minimum(a, b), np.where(a < b, r.U, r.V), .046, '#161d2e', 'nuvole', .042, '#A98850')
+def d_fascia_maestro(r): return fascia_(r, '#7a3a20', '#522412')
+def d_fascia_fronte(r): d = panno(r, '#6a1c17', .4, '#451210'); return d
+# fabbro: cuoio grosso, bruciature, fascia arancio bruciato
+def d_corpetto_fabbro(r):
+    d = cuoio(r, '#33261e', .8, .5); x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; C = r.ctx.centro(1.15); a = np.degrees(np.arctan2(x - C[0], -(y - C[1])))
+    for q in (-90, -35, 35, 90, 145, -145): e = np.abs(a - q) * .0026; k = np.clip(1 - e / .0018, 0, 1); d['h'] = d['h'] - k * .0018; d['c'] = d['c'] * (1 - .4 * k)[..., None]; d = cucitura(d, r, np.where(e < .03, e, 9), .0055)
+    b = r.bordo(); o = liscio(.015, .013, b); unisci_(d, cuoio(r, '#5a3322', .8), o); d['h'] = d['h'] + o * .002; return cucitura(d, r, b, .007)
+def bruciature(d, r, n=.5): q = np.clip(r.n(.028, 3, 51) * 4 - 2.75, 0, 1) * n; d['c'] = mix(d['c'], r.pieno('#120c09'), q); bo = np.clip(1 - np.abs(q - .35) / .2, 0, 1); d['c'] = mix(d['c'], r.pieno('#7a5638'), bo * .25 * n); d['r'] = d['r'] + .2 * q; return d
+def pelle_conciata(r, col): d = cuoio(r, col, .9, .74); pi = getattr(r, 'piega', None); d['c'] = d['c'] * (1 + .22 * np.clip(pi, -1.5, 1.5))[..., None] if pi is not None else d['c']; return d
+def d_grembiule(r):
+    d = bruciature(pelle_conciata(r, '#5c3a25'), r, .8); a, b = fondo(r), lati(r); e = np.minimum(a, b); o = liscio(.020, .018, e); unisci_(d, cuoio(r, '#774226', .8, .6), o); d['h'] = d['h'] + o * .0016; d = cucitura(d, r, e, .0165); d = cucitura(d, r, e, .0050); f = borchie(r, [(x, y) for x in (r.W * .06, r.W * .94) for y in fila(.06, r.H - .1, .09)], .0055); d = oro_su(d, r, np.clip(f * 1.5, 0, 1), .0025)
+    t = np.maximum(np.abs(r.U - r.W * .66) - .055, np.abs(r.V - r.H * .36) - .060); k = liscio(.0, -.002, t); d['h'] = d['h'] + k * .0018; d['c'] = d['c'] * (1 - .10 * k - .35 * np.clip(1 - np.abs(t) / .002, 0, 1))[..., None]; return polvere(cucitura(d, r, -t, .0045), r, .3, .8, .35)
+def d_falda_fabbro(r):
+    d = bruciature(pelle_conciata(r, '#3a291f'), r, .4); a, b = fondo(r), lati(r); e = np.minimum(a, b); o = liscio(.026, .024, e); unisci_(d, panno(r, '#84482b', .5, '#5c3321'), o); d['h'] = d['h'] + o * .0012; return oro_tessuto(d, r, np.maximum(filo(e, .025, .0014), filo(e, .004, .0016)), .0008)
+def d_fascia_fabbro(r): return fascia_(r, '#8a4b2c', '#5f3320')
+# ---------------------------------------------------------------- chi sta in piazza
+def d_veste_armaiolo(r): return polvere(panno(r, '#5b4a3a', .5, '#3f3228'), r, .3, .8, .35)
+def d_bavero_armaiolo(r): return bavero(r, '#3a2a20', 'rombi', '#8f7648')
+def d_veste_paese(r): return polvere(striscia_ornata(panno(r, '#656a55', .5, '#4a4d3e'), r, fondo(r), r.U, .034, '#4a4f3c', 'rombi', oro='#a59a72') if r.p.nome != 'busto' else panno(r, '#656a55', .5, '#4a4d3e'), r, .3, .8, .35)
+def d_bavero_paese(r): return bavero(r, '#4a4f3c', 'rombi', '#a59a72')
+def d_calzoni_panno(r): return polvere(panno(r, '#5d5548', .5, '#423c33'), r, .15, .6, .5)
+def d_scarpa_panno(r): return polvere(panno(r, '#3f3a36', .4, '#2a2623'), r, 0, .18, .45)
+def d_veste_donna(r): return panno(r, '#5d747a', .4, '#465a60') if r.p.nome == 'busto' else striscia_ornata(panno(r, '#5d747a', .4, '#465a60'), r, fondo(r), r.U, .030, '#e0d3b8', 'onda', oro='#a5553f')
+def d_gonna_donna(r): return polvere(striscia_ornata(panno(r, '#a0604a', .4, '#7a4434'), r, fondo(r), r.U, .050, '#6d3a2e', 'nuvole', oro='#d0a878'), r, .05, .5, .4)
+def d_grembiule_lino(r): e = np.minimum(fondo(r), lati(r)); return oro_su(panno(r, '#cdbf9f', .35, '#a69675'), r, np.maximum(filo(e, .016, .0018), filo(e, .024, .0010)), .0004, '#a5553f', metallo=0., ruv=.9)
+def intreccio(r, a, b, passo=.013):
+    i = np.floor(r.V / (passo * .55)); u = r.U / passo + (i % 2) * .5; k = np.abs(np.sin(u * np.pi)); v = np.abs(np.sin(r.V / (passo * .55) * np.pi)); h = k ** .6 * v ** .5; n = r.n(.02, 3); c = mix(r.pieno(b), r.pieno(a), np.clip(h * .9 + (n - .5) * .22, 0, 1)); return dict(c=c * (.9 + .16 * n[..., None]), h=h * .0032, r=.88 - .1 * h, m=np.zeros(h.shape))
+def d_vimini(r): return intreccio(r, '#a88452', '#4a3420')
+def d_paglia(r): d = intreccio(r, '#cdb173', '#7d6236', .010); e = r.V if r.H < r.W else r.U; d['c'] = d['c'] * (1 - .25 * np.clip(1 - np.abs(np.sin(r.V * np.pi / .035)) / .25, 0, 1))[..., None]; return d
+def d_elmo(r):
+    d = ferro(r, '#6b6864', .6); b = d_bronzo(r); t = r.V / r.H; q = (r.U / r.W * 8) % 1; k = np.clip(1.3 - np.abs(q - .5) * r.W / 8 / .0035, 0, 1) * (t > .30); g = np.maximum(k, liscio(.30, .27, t)); unisci_(d, b, g); d['h'] = d['h'] + g * .0014; f = borchie(r, [(r.W * (i + .5) / 16, r.H * .16) for i in range(16)], .0042); return oro_su(d, r, np.clip(f * 1.5, 0, 1), .002)
+def d_crine(r): d = d_nappa(r); return d
+def pieghe(r, d):
+    """Pieghe dell'abito cucito addosso: raccolte sopra la cintura, tirate dall'ascella, ad anelli sul gomito. Stanno nel rilievo e un poco nel colore."""
+    c = r.ctx; S = r.P.shape[:2]; P = r.P.reshape(-1, 3); z = P[:, 2]; zv = c.ossa['spine_01'][1][2] + .03; C = c.centro(zv + .1); th = np.arctan2(P[:, 0] - C[0], C[1] - P[:, 1]); cr = lambda q, sc, se: 1 - np.abs(2 * np.clip((fili1d(q + 50, sc, se) - .5) * 1.6 + .5, 0, 1) - 1); tot = np.zeros(len(P)); brac = np.zeros(len(P))
+    for i, k in enumerate('lr'):
+        A, E, W = (c.ossa[n + k][1] for n in ('upperarm_', 'lowerarm_', 'hand_')); t, o = np.full(len(P), 9.), np.full(len(P), 9.)
+        for j, (a, b) in enumerate(((A, E), (E, W))): u = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); q = np.linalg.norm(P - (a + u[:, None] * (b - a)), axis=1); m = q < o; t = np.where(m, j + u, t); o = np.where(m, q, o)
+        al = np.where(r.arto == k, 1., 0.) if hasattr(r, 'arto') else liscio(.12, .075, o) * liscio(.10, .32, t); brac = np.maximum(brac, al); L = np.linalg.norm(E - A); ax = norm(E - A); X = norm(np.cross(ax, V_(0, 0, 1) + .01)); Y = np.cross(ax, X); fi = np.arctan2((P - A) @ Y, (P - A) @ X)
+        tot += al * cr(t * L + .020 * np.sin(fi + 1.3 * i) + .010 * np.sin(2 * fi + 2), 26, 71 + i) * (.35 + .95 * np.exp(-((t - 1.02) / .22) ** 2) + .55 * liscio(1.45, 1.8, t))
+        B = A + V_(0, 0, -.075); g = 1 if k == 'l' else -1; v = P - B; ang = np.arctan2(v[:, 2], -g * v[:, 0]); di = np.hypot(v[:, 0], v[:, 2]); tot += (1 - al) * cr(ang * .16 + .15 * di, 20, 81 + i) * liscio(.02, .06, di) * liscio(.24, .08, di) * .85
+    tot += (1 - brac) * cr(th * .15 + .05 * np.sin(z * 14 + th * 2), 24, 91) * liscio(zv + .24, zv + .05, z) * .95; tot = sfoca(tot.reshape(S), .0022 * r.ppm); d['h'] = d['h'] + tot * .0088; d['c'] = d['c'] * (1 - (.22 - .14 * np.clip(brac.reshape(S), 0, 1)) * (1 - 1.4 * np.clip(tot, 0, 1)))[..., None]; return d
+def dipingi(r):
+    STOFFA[0] = not r.p.mat.startswith(('volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'chioma', 'barba')); d = globals()['d_' + r.p.mat](r); STOFFA[0] = False
+    if r.p.nome in ('busto', 'giacca') and r.p.mat not in ('giubba',) or r.p.nome.startswith('manica_'): d = pieghe(r, d)
+    return d

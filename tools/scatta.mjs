@@ -12,7 +12,7 @@ const base = `http://localhost:${server.config.server.port}`;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +opz('densita', 1), hasTouch: !!opz('tocco', '') });
-  p.on('pageerror', (e) => console.log('ERRORE', e.message, (e.stack ?? '').split('\n')[1] ?? '')); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.type(), m.text().slice(0, 600)));
+  p.on('pageerror', (e) => console.log('ERRORE', e.message, (e.stack ?? '').split('\n')[1] ?? '')); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/ReadPixels|KHR_parallel/.test(m.text()) && console.log(m.type(), m.text().slice(0, 600)));
   await p.goto(base + pagina + domanda + (video ? (domanda ? '&' : '?') + 'manuale=1' : ''));
   await p.waitForFunction('window.PRONTO', null, { timeout: 240000 });
   if (!video) { await p.screenshot({ path: uscita, timeout: 120000 }); console.log(uscita, JSON.stringify(await p.evaluate('window.MISURE?.() ?? {}'))); }

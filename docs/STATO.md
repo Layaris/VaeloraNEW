@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 0 quasi chiusa, 1 iniziata (24/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: Borgo e guerriero in Blender, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`).
+**Prossimo passo**: sesto voto alle abilità contro i bersagli di prova, volto del guerriero in grigio accanto all'originale, video dei passi, persone in gioco al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -17,14 +17,40 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 ## Voti del revisore
 | Data | Che cosa | Voto | Difetto principale rimasto |
 |---|---|---|---|
-| | | | |
+| 24/12/2026 | Borgo di Lumeria (borgo-07) | 72 | piazza vuota, chiome a cuscino |
+| 24/12/2026 | Radura dei lupi (valle-03) | 55 | massi senza contatto, forme tutte uguali |
+| 24/12/2026 | Guerriero (guerriero-03) | 68 | volto, capelli, falde, mani |
+| 24/12/2026 | Combattimento | non votato | camminata e corsa (bocciate da Daniele) |
+| 24/12/2026 | Borgo di Lumeria (borgo-08) | 73 | chiome, piazza vuota (ora ci sono dodici persone) |
+| 24/12/2026 | Radura dei lupi (valle-04) | 64 | massi e chiome |
+| 24/12/2026 | Guerriero nel gioco (04) | 55 | volto 51, capelli, materiali: in lavorazione la 06 |
+| 24/12/2026 | Abilità del guerriero, primo giro | 75 | lo stesso ornamento su tutte |
+| 24/12/2026 | Abilità del guerriero, secondo giro | 82 | Spirito 76, forme ripetute tra abilità diverse |
+| 24/12/2026 | Abilità, terzo giro | 84 | chi attacca non si vede di fronte |
+| 24/12/2026 | Abilità, quarto giro | 86 | Furia chiusa in un cilindro, leone che copre il guerriero (rifatti dopo il voto); manca il video |
+| 24/12/2026 | Camminata e corsa (passo-05, passo-06) | 78 e 82, poi 84 e 87 | ginocchio piegato, busto troppo diritto, abito rigido |
+| 24/12/2026 | Guerriero (guerriero-06) | 62 | volto 57, capelli 55 |
+| 24/12/2026 | Borgo (borgo-10) | 79 | terra, stoffe, montagne |
+| 24/12/2026 | Radura (valle-06) | 71 | cortecce uguali, parete, orizzonte; ruscello rifatto dopo il voto |
+| 24/12/2026 | Abilità, quinto giro (con il video contro i lupi) | 86 | effetti lontani dal nemico, lupi sbiancati, reazioni deboli (rifatti dopo il voto) |
+| 24/12/2026 | Abilità, sesto giro (tutte contro tre lupi) | 88 | scie staccate, leone di spalle che copre l'eroe, zolle ferme a mezz'aria (rifatti dopo il voto) |
+| 24/12/2026 | Abilità, settimo giro (anche viste dall'avversario) | 89 | Furia con le ali, schegge troppo chiare, colonna davanti all'eroe, corpo troppo acceso (rifatti dopo il voto) |
+| 24/12/2026 | Camminata, corsa, arresto, giro, pendii | 83 | arresto e giro bruschi (74); i passi sono a 88 |
+| 24/12/2026 | Borgo di Lumeria, undicesima tavola | 84 | albero a grumi, stoffe sfocate, fabbro |
+| 24/12/2026 | Valle, settima tavola | 76 | buco nel confine al varco, parete, bosco poco fitto |
+| 24/12/2026 | Camminata e corsa (passo-07) | 87 e 90 | braccio sinistro, pendii, spada senza rimbalzo |
+| 24/12/2026 | Guerriero (guerriero-07) | 69 | basso viso largo, sguardo, capelli a riccio |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
 |---|---|---|---|---|---|
-| | | | | | |
+| 24/12/2026 | Borgo | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,34 milioni, 519 mila, 260 mila (limiti 1,5 milioni, 500 mila, 200 mila) |
+| 24/12/2026 | Ingresso del Borgo dal portale, con le persone | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,31 milioni, 389 mila, 190 mila; le persone pesano 36,5 mila (media) e 20,5 mila (bassa) |
+| 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.
 
+- **24/12/2026, pomeriggio**: studio delle abilità su YouTube (`docs/33`), un'idea propria e un gesto proprio per ognuna delle undici abilità, gradi C/B/A/S visibili, dodici persone in piazza, abito nuovo del guerriero. Daniele: tutto deve arrivare a 100 su 100, il guerriero per primo; video del combattimento solo a 100.
+- **24/12/2026, mattina**: effetti delle abilità rifatti a cinque strati, lama che resta accesa, potenziamenti visibili addosso, mostri che cadono e vengono respinti, guerriero 3D nella finestra Personaggio, prova automatica contro gli oggetti sospesi. Daniele: direzione del combattimento giusta, camminata da rifare, abilità più vicine alla sensazione delle due scuole del guerriero di Metin, prossimo video di combattimento solo a 100.
 - **24/12/2026**: repository preparato, contratti tra le parti, scelta del renderer, regole per Cloudflare (`docs/31`). Daniele: 2 agenti insieme per ora, repository pubblico, non si pubblica finché non lo dice lui.

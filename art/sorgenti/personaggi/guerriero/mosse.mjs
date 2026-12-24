@@ -1,0 +1,30 @@
+// Mosse del Guerriero, senza passare da Blender e senza toccare il modello.
+//   node mosse.mjs ossa <cartella>     legge le ossa a riposo dal modello del gioco e scrive scheletro.json
+//   python mosse.py <cartella>/scheletro.json <cartella>/pose.json     calcola le mosse (nella cartella servono ual1.json e ual2.json, vedi estrai.mjs)
+//   node mosse.mjs scrivi <cartella>   scrive guerriero_mosse.glb e mosse-guerriero.ts
+import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { resample, prune, meshopt } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { statSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]); const [cosa, lav, modello] = process.argv.slice(2); const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = R + 'apps/client/public/modelli/personaggi/';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+if (cosa === 'ossa') {
+  const d = await io.read(modello ?? P + 'guerriero_l2.glb'); const o = {};
+  for (const j of d.getRoot().listSkins()[0].listJoints()) { const p = j.getParentNode()?.getName(); o[j.getName()] = { p: p === 'scheletro' ? null : p, t: j.getWorldTranslation(), q: j.getWorldRotation(), lt: j.getTranslation(), lq: j.getRotation() }; }
+  writeFileSync(lav + '/scheletro.json', JSON.stringify(o)); console.log(Object.keys(o).length, 'ossa');
+} else {
+  const J = JSON.parse(readFileSync(lav + '/pose.json')), S = JSON.parse(readFileSync(lav + '/scheletro.json')); const d = new Document(), b = d.createBuffer(), sc = d.createScene('mosse'), nodi = {}; const usate = new Set(Object.values(J).flatMap((m) => m.ossa));
+  for (const n of usate) sc.addChild((nodi[n] = d.createNode(n).setTranslation(S[n].lt).setRotation(S[n].lq)));
+  for (const [nome, m] of Object.entries(J)) {
+    const a = d.createAnimation(nome); const T = d.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: m.n }, (_, i) => i / m.fps)).setBuffer(b); const B = m.ossa.length;
+    const canale = (n, dove, tipo, v) => { const s = d.createAnimationSampler().setInput(T).setOutput(d.createAccessor().setType(tipo).setArray(v).setBuffer(b)).setInterpolation('LINEAR'); a.addSampler(s).addChannel(d.createAnimationChannel().setTargetNode(nodi[n]).setTargetPath(dove).setSampler(s)); };
+    m.ossa.forEach((n, j) => { const v = new Float32Array(m.n * 4); for (let i = 0; i < m.n; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = m.q[(i * B + j) * 4 + k]; canale(n, 'rotation', 'VEC4', v); }); canale('pelvis', 'translation', 'VEC3', Float32Array.from(m.p));
+  }
+  await d.transform(resample({ tolerance: 2e-4 }), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); await io.write(P + 'guerriero_mosse.glb', d);
+  const riga = (m) => JSON.stringify({ durata: m.durata, ciclo: m.ciclo, eventi: m.eventi, ...(m.ciclo ? { ...(m.vel ? { vel: m.vel, terra: m.terra } : {}) } : { coda: m.coda, ...(m.strada60.at(-1) > 0.01 ? { strada: m.strada60 } : {}), appoggi: m.appoggi }) });
+  writeFileSync(R + 'apps/client/src/personaggi/mosse-guerriero.ts', `// Generato da art/sorgenti/personaggi/guerriero/mosse.mjs. Durate in secondi, eventi in frazione della durata.
+// coda: secondi di rientro oltre la durata, che ogni comando può interrompere. strada: metri in avanti, un valore ogni 1/60 s (coda compresa).
+// appoggi: intervalli in secondi in cui il piede sinistro (l) e destro (r) sono fermi a terra. vel: velocità per cui è disegnato il ciclo, m/s. terra: appoggio del piede sinistro, in frazione del ciclo (il destro è mezzo giro più in là).
+export type NomeEvento = 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo';
+export interface DatiMossa { durata: number; ciclo: boolean; eventi: [number, NomeEvento][]; coda?: number; strada?: number[]; appoggi?: Record<'l' | 'r', [number, number][]>; vel?: number; terra?: [number, number] }
+export const MOSSE: Record<string, DatiMossa> = {\n${Object.entries(J).map(([k, m]) => `  ${k}: ${riga(m)},`).join('\n')}\n};\n`);
+  console.log(Object.keys(J).length, 'mosse', (statSync(P + 'guerriero_mosse.glb').size / 1e6).toFixed(2), 'MB');
+}

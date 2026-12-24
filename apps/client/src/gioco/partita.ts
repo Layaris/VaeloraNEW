@@ -1,0 +1,74 @@
+// La partita vera: tiene insieme simulazione (Worker, server o a passi per i video), regista, interfaccia e suoni.
+// Il proprio personaggio si muove subito qui e manda intenzioni; la simulazione decide danni, bottino e, se serve, corregge.
+import * as THREE from 'three';
+import type { Comando, Evento, IdEntita, StatoGiocatore, Trasporto } from '@vaelora/protocol';
+import type { Audio3D, Interfaccia, VistaMondo } from '../contratti.ts';
+import type { Regista } from './regista.ts';
+
+const FERMANO = new Set(['stordimento', 'caduta', 'barcollamento', 'blocco']);
+export interface Io { x: number; y: number; z: number; dir: number }
+export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio: number }
+
+export class Partita {
+  io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
+  meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
+  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
+
+  invia(c: Comando) { this.filo.invia(c); }
+  private evento(e: Evento) {
+    if (e.t === 'benvenuto') { this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
+    else if (e.t === 'appare' && e.e.id === this.io) { if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
+    else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
+    else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); }
+    else if (e.t === 'colpo' && (e.a === this.io || e.da === this.io)) { this.combattimentoFino = this.t + 5; if (e.a === this.io && this.stato) this.stato.vita = e.vita; }
+    else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
+    else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }
+    else if (e.t === 'rialzato' && e.chi === this.io) { this.morto = false; this.aiuti.arriva(e.x, e.z, this.dove.dir); this.aiuti.siRialza(); }
+    this.regista.evento(e);
+    const chi = 'a' in e && typeof e.a === 'number' ? e.a : 'chi' in e && typeof e.chi === 'number' ? e.chi : 'su' in e ? e.su : undefined;
+    this.audio?.evento(e, chi === undefined || chi === this.io ? undefined : this.regista.attori.get(chi)); this.interfaccia?.evento(e);
+  }
+
+  /** ora della simulazione, per sapere se un'abilità è pronta */ get ora() { return this.regista.ora(this.t); }
+  /** 0 = fermo per un controllo, 1 = passo pieno; tiene conto della velocità del personaggio */
+  passo(corsa: number) { if (this.morto) return 0; let k = (this.stato?.velocita || corsa) / corsa; for (const [id, fine] of this.lento) { if (fine < this.t) this.lento.delete(id); else if (FERMANO.has(id)) return 0; else if (id === 'rallentamento') k *= 0.65; } return k; }
+  get puoAgire() { if (this.morto || !this.stato) return false; for (const [id, fine] of this.lento) if (fine > this.t && id !== 'blocco' && FERMANO.has(id)) return false; return true; }
+  pronta(id: string) { const a = this.stato?.abilita.find((x) => x.id === id); return !!a && a.livello > 0 && a.prontaA <= this.ora + 0.25 && a.mana <= this.stato!.mana; }
+
+  mira(raggio: number, dir: number): Bersaglio | null {
+    const r = this.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || Math.hypot(b.x - this.dove.x, b.z - this.dove.z) > raggio + 3)) b = undefined;
+    const a = b ?? r.mira(this.dove.x, this.dove.z, dir, raggio); if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
+    return { id: a.scheda.id, dir: Math.atan2(a.x - this.dove.x, a.z - this.dove.z), distanza: Math.hypot(a.x - this.dove.x, a.z - this.dove.z), raggio: a.scheda.tipo === 'pietra' ? 1.6 : 0.5 };
+  }
+  scegli(id: IdEntita | null) { this.regista.bersaglio = id; if (id !== this.mandato) { this.mandato = id; this.invia({ t: 'bersaglio', id }); } }
+  /** Tab: il prossimo nemico, dal più vicino */
+  prossimo() { const v = [...this.regista.attori.values()].filter((a) => (a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra') && a.azione !== 'morto').map((a) => ({ id: a.scheda.id, d: Math.hypot(a.x - this.dove.x, a.z - this.dove.z) })).filter((a) => a.d < 30).sort((a, b) => a.d - b.d); if (v.length) this.scegli(v[(v.findIndex((a) => a.id === this.regista.bersaglio) + 1) % v.length].id); }
+  attacca(dir: number, b: Bersaglio | null) { this.invia({ t: 'attacca', n: ++this.n, dir, ...(b && { bersaglio: b.id }) }); }
+  abilita(id: string, dir: number, b: Bersaglio | null, carico?: boolean) { const a = b && this.regista.attori.get(b.id); this.invia({ t: 'abilita', n: ++this.n, id, dir, ...(b && a && { bersaglio: b.id, punto: { x: a.x, z: a.z } }), ...(carico && { carico }) } as Comando); }
+  schiva(dir: number) { this.invia({ t: 'schiva', n: ++this.n, dir }); }
+  private vicino(tipo: 'png' | 'bottino', raggio: number) { let m: IdEntita | null = null, d0 = raggio; for (const [id, a] of this.regista.attori) { if (a.scheda.tipo !== tipo) continue; const d = Math.hypot(a.x - this.dove.x, a.z - this.dove.z); if (d < d0) { d0 = d; m = id; } } return m; }
+  raccogli() { const id = this.vicino('bottino', 6); if (id !== null) this.invia({ t: 'raccogli', id }); }
+  interagisci() { const id = this.vicino('png', 5); if (id !== null) this.invia({ t: 'interagisci', id }); return id; }
+
+  /** a ogni fotogramma: intenzioni di movimento (al massimo 10 al secondo e solo se cambiano), poi regista, interfaccia e suoni */
+  aggiorna(dt: number, t: number, camera: THREE.PerspectiveCamera, muove: { dx: number; dz: number; salta: boolean; inScatto: boolean }, giro: number, luogo: { nome: string; suono: string }) {
+    this.t = t; const u = this.ultimo, fermo = !muove.dx && !muove.dz, cambia = Math.hypot(muove.dx - u.dx, muove.dz - u.dz) > 0.035;
+    if (this.stato && !this.morto && !muove.inScatto && (muove.salta || (t - u.t >= 0.1 && (cambia || (!fermo && t - u.t >= 0.4))))) { this.ultimo = { t, dx: muove.dx, dz: muove.dz }; this.invia({ t: 'muovi', n: ++this.n, dx: muove.dx, dz: muove.dz, x: this.dove.x, z: this.dove.z, ...(muove.salta && { salto: true }) }); }
+    this.regista.aggiorna(dt, t, camera.position); this.audio?.ambiente(luogo.suono); this.audio?.aggiorna(dt, { x: this.dove.x, y: this.dove.y + 1.6, z: this.dove.z, dir: giro }, t < this.combattimentoFino);
+    this.camera = camera; if (!this.interfaccia) return; const v = this.vista; v.io.x = this.dove.x; v.io.z = this.dove.z; v.io.dir = this.dove.dir; v.io.dirCamera = giro; v.bersaglio = this.regista.bersaglio; v.luogo = luogo.nome;
+    this.interfaccia.aggiorna(dt, v);
+  }
+  private camera: THREE.PerspectiveCamera | null = null;
+  private proietta(x: number, y: number, z: number) { const c = this.camera, p = this.p.set(x, y, z); if (!c) return null; const d = p.distanceTo(c.position); p.project(c); return p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1 ? null : { x: (1 + p.x) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2, distanza: d }; }
+  private vista: VistaMondo = { sulloSchermo: (id, alza) => { if (id === this.io) return this.proietta(this.dove.x, this.dove.y + alza, this.dove.z); const a = this.regista.attori.get(id); return a && a.corpo?.radice.visible !== false ? this.proietta(a.corpo ? a.fx : a.x, a.y + (a.scheda.tipo === 'mostro' && a.corpo ? a.corpo.altezza + 0.3 + (alza - 2) * 0.5 : alza), a.corpo ? a.fz : a.z) : null; }, io: { x: 0, z: 0, dir: 0, dirCamera: 0 }, bersaglio: null, luogo: '', canale: 'CH1' };
+}
+
+/** Simulazione nello stesso filo, mandata avanti a mano: serve ai video, dove il tempo va a passi fissi. */
+export function creaTrasportoAPassi(mod: { creaSimulazione(o: { mappa: unknown; seme: number; inizio?: number }): any }, mappa: unknown, seme: number, prepara?: (sim: any, io: IdEntita) => void): Trasporto & { avanza(dt: number): void; sim: any } {
+  const sim = mod.creaSimulazione({ mappa, seme, inizio: 1.8e9 }), ascolti: ((e: Evento) => void)[] = []; let io: IdEntita | null = null, resto = 0;
+  const consegna = () => { if (io !== null) for (const e of sim.ritira(io)) for (const f of ascolti) f(e); };
+  return {
+    sim, invia(c) { if (c.t === 'entra') { io = sim.entra(c) as IdEntita; prepara?.(sim, io); sim.rientra(io); consegna(); } else if (io !== null) sim.comando(io, c); },
+    allaRicezione(f) { ascolti.push(f); }, chiudi() {}, avanza(dt) { for (resto += dt; resto >= 0.05; resto -= 0.05) { sim.passo(); consegna(); } },
+  };
+}

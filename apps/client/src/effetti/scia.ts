@@ -1,0 +1,60 @@
+// Scia della lama: un nastro solo, filo acceso e corpo trasparente (lezione CO1).
+import * as THREE from 'three';
+import { copre, FUSIONE } from './fusione.ts';
+import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
+const N = 56, STORIA = 24, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.11;
+const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+const A = new THREE.Vector3(), B = new THREE.Vector3();
+export class Scia {
+  readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
+  attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 };
+  constructor(scena: THREE.Object3D) {
+    const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute; this.eta = new THREE.BufferAttribute(new Float32Array(N * 4), 2).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
+    const idx: number[] = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    g.setAttribute('position', this.pos); g.setAttribute('uv', this.eta); g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { colore: this.colore, coda: this.coda, forza: this.forza, fuoco: this.fuoco, tempo: this.tempo, lunga: this.uLunga, viva: this.uViva, ...this.veste }, ...FUSIONE, side: THREE.DoubleSide,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying vec2 vUv; uniform vec3 colore; uniform float fuoco; uniform float tempo; uniform float forza; uniform float lunga; uniform float viva; uniform vec3 coda;
+       ${GLSL_VESTE}       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+       void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
+        float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
+        float velo=pow(y,1.15)*.62, testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.13,e-.24*n(vec2(y*17.,tempo*7.))*max(0.,y*lunga-.95)),smoothstep(.95,1.15,y*lunga));
+        vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,vec3(.085,.055,.24),smoothstep(.30,.92,e)*.82*(1.-filo*.7)); a*=viva; c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+       ${copre(.85)} }` }));
+    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 11; scena.add(this.mesh);
+  }
+  /** colore e forza per la prossima mossa */
+  tinta(colore: THREE.Color, coda: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12, grado = 0) { tingi(grado, colore, coda, this.colore.value, this.coda.value); vestiUniformi(this.veste, grado); this.forza.value = forza * (0.85 + 0.15 * VESTI[grado].forza); this.durata = durata; this.lunga = this.uLunga.value = lunga + grado * 0.05; }
+  /** distanza in metri fra la testa del nastro e la lama: la prova automatica pretende che non si stacchi mai */
+  distacco(punta: THREE.Vector3) { return this.mesh.visible ? this.punti[0].b.distanceTo(A.copy(punta).sub(this.punti[0].a).multiplyScalar(this.lunga).add(this.punti[0].a)) : 0; }
+  brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
+  private lisci = Array.from({ length: STORIA + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }));
+  /** tre passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */
+  private liscia() {
+    const n = this.punti.length, L = this.lisci; for (let i = 0; i < n; i++) { L[i].a.copy(this.punti[i].a); L[i].b.copy(this.punti[i].b); L[i].t = this.punti[i].t; }
+    for (let k = 0; k < 3; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
+    return L.slice(0, n);
+  }
+  aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
+    this.tempo.value = t;
+    if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
+    this.viva = this.attiva ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) this.punti.length = 0; this.uViva.value = this.viva * this.viva;
+    if (this.viva > 0) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
+    while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
+    this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
+    // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
+    const P = this.liscia(), u = P.length - 1;
+    for (let i = 0; i < N; i++) {
+      const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
+      const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
+      A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
+      const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
+      this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
+      const q = i / (N - 1), ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
+    }
+    this.pos.needsUpdate = this.eta.needsUpdate = true;
+  }
+}

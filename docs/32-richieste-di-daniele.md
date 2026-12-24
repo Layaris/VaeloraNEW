@@ -5,10 +5,16 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 ## 24/12/2026
 1. Seguire il MASTERPROMPT e fare "questo mega gioco che dovrà essere il nuovo metin, ottimizzato al max per pc mobile".
 2. **Modello**: Opus 5.6 in modalità alta. La modalità massima "soltanto quando necessaria per eventuali bug fix troppo complicati, in modo che non bruciamo l'abbonamento".
-3. **Agenti**: nella chat del progetto (parte A) **2 insieme**, finché non dice lui di aumentarli o di scendere a 1. Nell'altro account (parte B) **6 subagenti per circa 2 ore**.
+3. **Agenti**: nella chat del progetto (parte A) **4 insieme** (dalle 07:30 UTC del 24/12; prima 3, poi 2), finché non dice lui di cambiare. Nell'altro account (parte B) **6 subagenti per circa 2 ore**.
 4. **Aggiornamenti** con screenshot e video almeno ogni 30 minuti. Le domande si fanno in chat, senza fermarsi.
 5. **Grafica**: Blender, codice o insieme, a nostra scelta. Scelto: modelli in Blender; erba, vento, cielo, acqua ed effetti in codice.
 6. **Cloudflare**: si ospiterà lì per provarlo, consumando il meno possibile (`docs/31-cloudflare.md`). **Si carica solo quando lo dice lui**; fino ad allora vede screenshot e video.
 7. **Due account in parallelo** sullo stesso GitHub, cartelle divise (`docs/CONTRATTI.md`). Alla fine l'altro Claude scrive un report che Daniele incolla nella chat del progetto.
 8. Il lavoro pesante gira nel **cloud**, non sul suo computer.
 9. Il repository resta **pubblico**: niente segreti e niente dati personali.
+10. **Guerriero 100 su 100**: deve essere fedele alle immagini allegate, i personaggi "devono essere stra belli". Continuare senza fermarsi finché il lavoro non è finito, con calma, "priorità massima qualità di tutto" (07:30 UTC).
+11. **Combattimento da rifare** (07:41 UTC): movimenti fluidi e realistici, abilità con molti più effetti. È la priorità numero uno.
+12. **Un video per ogni cosa finita** (07:56 UTC): appena un pezzo di grafica è definitivo (guerriero, Borgo, un'abilità, una persona del villaggio, un mostro) mandargli un video corto. Daniele dice se rifarlo; ogni suo commento diventa una riga in `docs/26-lezioni.md`. Intanto lo sviluppo continua, senza aspettare la risposta.
+13. **Secondo video di combattimento** (08:37 UTC): "la direzione è giusta", ma camminata e corsa sono brutte da vedere e vanno rifatte per prime. Le abilità devono ricordare di più quelle del guerriero di Metin, delle due scuole (corpo: Via della Lama; mentale: Via dello Scudo). Il prossimo video di combattimento si manda **solo quando tutto è a 100 su 100**.
+14. **Studio delle abilità** (08:38 UTC): cercare video e immagini del guerriero di Metin per capire meglio, poi farle "all'ennesima potenza, grafica intendo". Quel materiale serve solo per studiare: mai nel repository, mai nel gioco.
+15. **Studio dal suo Chrome** (09:23 UTC): ha dato il permesso di guardare i video su YouTube dal Chrome del suo PC, comprese le differenze di bagliore tra i gradi M, G e P. Fatto il 24/12: i principi sono in `docs/33-studio-abilita.md`. Ha ripetuto che il guerriero e tutto il resto devono arrivare a 100 su 100.

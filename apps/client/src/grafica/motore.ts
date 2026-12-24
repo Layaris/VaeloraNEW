@@ -6,8 +6,9 @@ const VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.x
 
 /** Bagliore leggero: scende in 4 passi e risale. Costa poco perché lavora su immagini piccole. */
 const FRAG_GIU = `varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float soglia;
-void main(){ vec3 c=texture2D(t,vUv+px*vec2(-1.,-1.)).rgb+texture2D(t,vUv+px*vec2(1.,-1.)).rgb+texture2D(t,vUv+px*vec2(-1.,1.)).rgb+texture2D(t,vUv+px*vec2(1.,1.)).rgb;
- c=min(c*.25,vec3(12.)); if(soglia>0.){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-soglia)/max(l,1e-4); } gl_FragColor=vec4(c,1.); }`;
+vec4 q(vec2 d){ vec3 c=max(texture2D(t,vUv+px*d).rgb,0.); float w=soglia>0.?1./(1.+max(c.r,max(c.g,c.b))):1.; return vec4(c*w,w); } // un pixel solo che brilla pesa poco: niente globi bianchi dal nulla
+void main(){ vec4 s=q(vec2(-1.,-1.))+q(vec2(1.,-1.))+q(vec2(-1.,1.))+q(vec2(1.,1.)); vec3 c=min(s.rgb/s.w,vec3(8.));
+ if(soglia>0.){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-soglia)/max(l,1e-4); } gl_FragColor=vec4(c,1.); }`;
 const FRAG_SU = `varying vec2 vUv; uniform sampler2D t; uniform sampler2D base; uniform vec2 px;
 void main(){ vec3 c=texture2D(t,vUv).rgb*4.; for(int i=0;i<4;i++){ float a=float(i)*1.5708; vec2 d=vec2(cos(a),sin(a))*px; c+=texture2D(t,vUv+d).rgb*2.+texture2D(t,vUv+d.yx*vec2(1.,-1.)+d).rgb; }
  gl_FragColor=vec4(c/16.+texture2D(base,vUv).rgb,1.); }`;
