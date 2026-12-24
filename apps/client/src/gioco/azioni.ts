@@ -15,7 +15,7 @@ export const ABILITA: Record<string, Mossa> = {
 export const MEMORIA = 0.45;
 
 export class Azioni {
-  ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; private fatti = 0;
+  ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0;
   constructor(private parte: (nome: string, m: Mossa, combo: number) => void, private impatto: (nome: string, m: Mossa, quale: number) => void) {}
   chiedi(nome: string, t: number) { this.memoria = { nome, t }; }
   interrompi() { this.ora = null; }
@@ -30,8 +30,8 @@ export class Azioni {
     if (this.memoria && t - this.memoria.t > MEMORIA) this.memoria = null;
     if (this.memoria && (!this.ora || this.avanzamento(t) >= this.ora.libera)) {
       const nome = this.memoria.nome; this.memoria = null;
-      if (nome === 'attacco') { this.combo = t - this.ultimo < 1.1 ? (this.combo + 1) % this.colpiCombo : 0; this.ora = COLPI[this.combo]; this.ultimo = t + this.ora.durata; }
-      else { this.ora = ABILITA[nome]; if (!this.ora) return; }
+      if (nome === 'attacco') { this.combo = t - this.ultimo < 1.1 ? (this.combo + 1) % this.colpiCombo : 0; this.ora = this.intervallo ? { ...COLPI[this.combo], durata: this.intervallo, libera: 1, impatti: [0.4], spinta: undefined, velocita: 0.35 } : COLPI[this.combo]; this.ultimo = t + this.ora.durata; }
+      else this.ora = ABILITA[nome] ?? { ...ABILITA.furia_guerriera, id: 'fendente_sole' };
       this.nome = nome; this.da = t; this.fatti = 0; this.parte(nome, this.ora, this.combo + 1);
     }
   }

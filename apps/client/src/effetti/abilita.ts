@@ -33,9 +33,9 @@ export class Effetti {
     for (let i = 0; i < quanti; i++) { const a = dir + caso(-apertura, apertura), v = caso(forza * 0.35, forza); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(-0.5, forza * 0.6), vz: Math.cos(a) * v, durata: caso(0.18, 0.5), colore, tipo: SCINTILLA, grandezza: caso(0.018, 0.036), peso: 14, freno: 2 }); }
   }
   /** il colpo è arrivato: scintille, piccola onda, fermo immagine */
-  impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro) {
+  impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro, mio = true) {
     this.scintille(p.x, p.y, p.z, dir, forte ? 22 : 11, colore); this.lampo(p.x, p.y + 0.2, p.z, colore, forte ? 26 : 12, 0.16);
-    this.regia.scuoti(forte ? 0.55 : 0.16); this.regia.ferma(forte ? 0.06 : 0.03);
+    if (!mio) return; this.regia.scuoti(forte ? 0.55 : 0.16); this.regia.ferma(forte ? 0.06 : 0.03);
   }
   passo(x: number, z: number) { this.polvere(x, z, 2, 0.5, 0.35); }
   schivata(a: Autore) { this.polvere(a.pos.x, a.pos.z, 9, 1.8, 0.8); }
