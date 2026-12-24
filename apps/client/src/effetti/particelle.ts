@@ -1,6 +1,7 @@
 // Particelle senza stato: posizione calcolata nello shader da nascita, velocità e tempo.
 // Due soli disegni in tutto: "luce" (si somma) e "polvere" (copre). Niente si crea durante il gioco (docs/20.15).
 import * as THREE from 'three';
+import { copre, FUSIONE } from './fusione.ts';
 
 const VERT = `attribute vec4 aPos; attribute vec4 aVel; attribute vec4 aCol; attribute vec4 aDati; // aPos.w nascita, aVel.w durata, aCol.a tipo, aDati: grandezza, peso, freno, giro
 uniform float tempo; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta;
@@ -21,7 +22,7 @@ void main(){ vec2 q=vUv*2.-1.; float a; vec3 c=vCol.rgb;
  if(a<.01) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- }`;
+ if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
 
 export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3;
 export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number }
@@ -32,7 +33,7 @@ class Riserva {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const a = (nome: string) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nome, b); return b; };
     this.pos = a('aPos'); this.vel = a('aVel'); this.col = a('aCol'); this.dati = a('aDati'); for (let k = 0; k < n; k++) { this.pos.setW(k, -1e3); this.vel.setW(k, 0.01); }
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo }, transparent: true, depthWrite: false, blending: luce ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo }, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
     this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = luce ? 12 : 9;
   }
   nasce(s: Spruzzo) {

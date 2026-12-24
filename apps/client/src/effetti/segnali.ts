@@ -1,0 +1,61 @@
+// Segnali a terra: pericolo che si riempie (colore riservato, docs/04.6), anello del bersaglio, luce del bottino.
+import * as THREE from 'three';
+import type { FormaPericolo, Rarita } from '@vaelora/protocol';
+import { copre, FUSIONE } from './fusione.ts';
+
+const TERRA = 'varying vec2 vP; void main(){ vP=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.25/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }';
+const N = 20;
+const RARITA: Record<Rarita, [number, number, number, number]> = { comune: [0.55, 0.52, 0.45, 0.7], fine: [0.1, 0.55, 1.4, 1.5], raro: [0.62, 0.16, 1.5, 2.6], leggendario: [1.6, 0.5, 0.05, 4.2] };
+
+export class Segnali {
+  private pericoli: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; id: number; da: number; durata: number; libero: boolean }[] = [];
+  private anello: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private tempo = { value: 0 };
+  private fasci = new Map<number, THREE.Mesh>(); private geoFascio = new THREE.CylinderGeometry(0.05, 0.16, 1, 12, 1, true).translate(0, 0.5, 0); private matFascio = new Map<Rarita, THREE.ShaderMaterial>();
+  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
+    // vP = metri locali: x di lato, y in avanti. forma: 0 cerchio, 1 anello, 2 cono, 3 linea
+    const frag = `varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform vec3 colore;
+void main(){ vec2 q=vP; float r=length(q), d, pieno; 
+ if(forma.x<.5){ d=forma.y-r; pieno=r/forma.y; } else if(forma.x<1.5){ d=min(forma.y-r,r-forma.z); pieno=(r-forma.z)/(forma.y-forma.z); }
+ else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-1.; pieno=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); pieno=q.y/forma.y; }
+ if(d<0.) discard; float filo=smoothstep(.10,.03,d); float dentro=smoothstep(p+.02,p-.02,pieno); float fronte=smoothstep(.07,.0,abs(pieno-p)); float trama=.75+.25*sin((q.x+q.y)*9.-tempo*5.);
+ float a=(filo*.95+.14+dentro*.30*trama+fronte*.45)*smoothstep(0.,.08,p); gl_FragColor=vec4(colore,min(a,1.));
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ ${copre(0.85)} }`;
+    for (let i = 0; i < 12; i++) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
+      mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8; scena.add(mesh); this.pericoli.push({ mesh, id: -1, da: 0, durata: 1, libero: true });
+    }
+    this.anello = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), new THREE.ShaderMaterial({ vertexShader: TERRA, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(1.3, 0.16, 0.06) } }, ...FUSIONE,
+      fragmentShader: `varying vec2 vP; uniform float tempo; uniform vec3 colore; void main(){ float r=length(vP), a=atan(vP.y,vP.x)+tempo*.8; float filo=smoothstep(.045,.0,abs(r-.86)); float s=abs(fract(a/6.2832*4.)-.5); float punte=smoothstep(.10,.06,s+max(0.,(r-.70))*.35)*step(.68,r)*step(r,1.); float al=(filo*.8+punte*.8)*step(r,1.); if(al<.01) discard; gl_FragColor=vec4(colore,al);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      ${copre(0.8)} }` }));
+    this.anello.visible = false; this.anello.renderOrder = 7; scena.add(this.anello);
+  }
+  private adagia(mesh: THREE.Mesh<THREE.PlaneGeometry>, x: number, z: number, dir: number, x0: number, x1: number, y0: number, y1: number, scala = 1) {
+    const a = mesh.geometry.attributes.position as THREE.BufferAttribute, uv = mesh.geometry.attributes.uv as THREE.BufferAttribute, c = Math.cos(dir), s = Math.sin(dir), l = Math.round(Math.sqrt(a.count));
+    for (let i = 0; i < a.count; i++) { const lx = x0 + ((i % l) / (l - 1)) * (x1 - x0), lz = y0 + (Math.floor(i / l) / (l - 1)) * (y1 - y0); const wx = x + lx * scala * c + lz * scala * s, wz = z - lx * scala * s + lz * scala * c; a.setXYZ(i, wx, this.altezza(wx, wz) + 0.05, wz); uv.setXY(i, lx, lz); }
+    a.needsUpdate = uv.needsUpdate = true;
+  }
+  pericolo(id: number, f: FormaPericolo, x: number, z: number, dir: number, durata: number) {
+    const p = this.pericoli.find((q) => q.libero) ?? this.pericoli[0], v = p.mesh.material.uniforms.forma.value as THREE.Vector4;
+    if (f.tipo === 'cerchio') v.set(0, f.raggio, 0, 0); else if (f.tipo === 'anello') v.set(1, f.raggio, f.interno, 0); else if (f.tipo === 'cono') v.set(2, f.raggio, f.angolo, 0); else v.set(3, f.lunghezza, f.larghezza, 0);
+    if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2, f.larghezza / 2, 0, f.lunghezza); else this.adagia(p.mesh, x, z, dir, -f.raggio, f.raggio, -f.raggio, f.raggio);
+    p.id = id; p.da = this.tempo.value; p.durata = durata; p.libero = false; p.mesh.visible = true;
+  }
+  bersaglio(dove: { x: number; z: number; raggio: number; ostile: boolean } | null) {
+    this.anello.visible = !!dove; if (!dove) return;
+    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile ? [1.3, 0.16, 0.06] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
+  }
+  bottino(id: number, x: number, z: number, r: Rarita) {
+    let m = this.matFascio.get(r); const [a, b, c, alto] = RARITA[r];
+    if (!m) { m = new THREE.ShaderMaterial({ ...FUSIONE, side: THREE.DoubleSide, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(a, b, c) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vUv; uniform float tempo; uniform vec3 colore; void main(){ float a=pow(1.-vUv.y,1.6)*(.5+.2*sin(tempo*3.+vUv.y*9.)); gl_FragColor=vec4(colore,a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      ${copre(0.6)} }` }); this.matFascio.set(r, m); }
+    const f = new THREE.Mesh(this.geoFascio, m); f.position.set(x, this.altezza(x, z), z); f.scale.set(1 + alto * 0.15, alto, 1 + alto * 0.15); f.renderOrder = 9; this.scena.add(f); this.fasci.set(id, f);
+  }
+  via(id: number) { const f = this.fasci.get(id); if (f) { this.scena.remove(f); this.fasci.delete(id); } }
+  aggiorna(t: number) { this.tempo.value = t; for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; p.mesh.material.uniforms.p.value = Math.min(1, e); if (e > 1.08) { p.libero = true; p.mesh.visible = false; } } }
+}

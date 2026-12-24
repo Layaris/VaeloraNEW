@@ -1,6 +1,7 @@
 // Forme di energia: archi di lama, segni a terra, colonna di luce, muso di leone. Tutte prese da una riserva.
 // Regola: bordo acceso, centro trasparente, colore saturo, mai bianco (lezioni CO1, CO2).
 import * as THREE from 'three';
+import { copre, FUSIONE } from './fusione.ts';
 
 const COMUNE = `varying vec2 vUv; uniform vec3 colore; uniform vec3 colore2; uniform float p; uniform float tempo; uniform float seme;
 float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23))+seme)*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -9,7 +10,7 @@ const float PI=3.14159;`;
 const FINE = `if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- }`;
+ ${copre(.7)} }`;
 
 // p = avanzamento 0..1. Nei segni a terra uv centrato, v verso "avanti".
 const FRAG = {
@@ -76,7 +77,7 @@ export class Forme {
     const mat = new THREE.ShaderMaterial({
       vertexShader: chiusa ? VERT_BORDO : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo;' : '') + corpo + FINE,
       uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 } },
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, 
+      ...FUSIONE, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(A_TERRA.has(f) ? geo.clone() : geo, mat); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 10; this.scena.add(mesh);
     return { mesh, forma: f, da: 0, durata: 1, segui: null, giraAl: 0, raggioDa: 1, raggioA: 1, alto: 1 };

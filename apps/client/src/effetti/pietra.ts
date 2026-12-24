@@ -1,6 +1,7 @@
 // Pietra Mistica: annuncio, scia nel cielo, impatto, cratere, ondate, rottura (docs/05).
 // Il momento chiave è la caduta: si vede da tutta la mappa (lezione ME4).
 import * as THREE from 'three';
+import { copre, FUSIONE } from './fusione.ts';
 import { rumore } from '@vaelora/mappe';
 import type { Effetti } from './abilita.ts';
 import { BRACE, POLVERE, SCINTILLA } from './particelle.ts';
@@ -50,10 +51,11 @@ float vena(vec3 q){ float a=nn(q*1.5+nn(q*3.)*.8); return abs(a-.5); }`)
 
 const FRAG_CODA = `varying vec2 vUv; varying float vBordo; uniform vec3 colore; uniform float tempo; uniform float forza;
 float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-void main(){ float v=vUv.y; float f=n(vec2(vUv.x*12.,v*5.+tempo*9.))*.6+n(vec2(vUv.x*26.,v*9.+tempo*16.))*.4; float a=smoothstep(.25+v*.55,.75+v*.3,f)*pow(1.-v,1.3)*smoothstep(0.,.05,v)*smoothstep(.0,.75,1.-vBordo)*1.3*forza;
- vec3 c=mix(vec3(1.5,.42,.06),colore,smoothstep(.0,.45,v)); if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
+void main(){ float v=vUv.y; float f=n(vec2(vUv.x*12.,v*5.+tempo*9.))*.6+n(vec2(vUv.x*26.,v*9.+tempo*16.))*.4; float a=smoothstep(.25+v*.55,.75+v*.3,f)*pow(1.-v,.9)*smoothstep(0.,.03,v)*smoothstep(.0,.6,1.-vBordo)*1.6*forza;
+ vec3 c=mix(vec3(1.9,.48,.05),colore,smoothstep(.0,.45,v)); if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ ${copre(.8)}
 }`;
 const FRAG_CRATERE = `varying vec2 vUv; uniform vec3 colore; uniform float tempo; uniform float forza; uniform float acceso;
 float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -75,7 +77,7 @@ export class PietraMistica {
     for (const [alta, larga, px, pz, inclina, seme] of pezzi) { const m = new THREE.Mesh(scheggia(alta, larga, seme), this.mat.m); m.position.set(px, -0.25, pz); m.rotation.set(pz * 0.28, seme, inclina); m.castShadow = m.receiveShadow = true; this.corpo.add(m); }
     const u = () => ({ colore: { value: this.tinta }, tempo: vene.tempo, forza: { value: 1 }, acceso: { value: 1 } });
     const bordo = 'varying vec2 vUv; varying float vBordo; void main(){ vUv=uv; vec3 nn=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vBordo=1.-abs(dot(nn,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }';
-    this.coda = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 2.3, 34, 28, 20, true).translate(0, 15.5, 0), new THREE.ShaderMaterial({ vertexShader: bordo, fragmentShader: FRAG_CODA, uniforms: u(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    this.coda = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2, 46, 28, 20, true).translate(0, 20, 0), new THREE.ShaderMaterial({ vertexShader: bordo, fragmentShader: FRAG_CODA, uniforms: u(), ...FUSIONE, side: THREE.DoubleSide }));
     const gc = new THREE.PlaneGeometry(13, 13, 26, 26).rotateX(-Math.PI / 2), pc = gc.attributes.position; for (let i = 0; i < pc.count; i++) pc.setY(i, altezza(x + pc.getX(i), z + pc.getZ(i)) - this.posto.y + 0.04);
     this.cratere = new THREE.Mesh(gc, new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.2/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }', fragmentShader: FRAG_CRATERE, uniforms: u(), transparent: true, depthWrite: false }));
     this.cratere.renderOrder = 2; this.coda.renderOrder = 11; this.coda.frustumCulled = false; this.cratere.position.copy(this.posto); this.radice.add(this.corpo, this.coda, this.cratere); this.radice.visible = false; scena.add(this.radice);
@@ -103,7 +105,7 @@ export class PietraMistica {
     if (this.fase === 'cade') {
       const e = Math.min(1, (t - this.cadutaDa) / (this.da - this.cadutaDa)), k = 1 - Math.pow(e, 1.55); const c = this.corpo.position.copy(this.origine).multiplyScalar(k).add(this.posto); c.y += k * 4;
       this.corpo.rotation.set(t * 1.7 * k, t * 1.1 * k, 0); this.coda.position.copy(c); this.coda.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.origine.clone().normalize());
-      if (t - this.ultima > 0.025) { this.ultima = t; const o = this.origine; for (let i = 0; i < 2; i++) this.effetti.particelle.nasce({ x: c.x + caso(-0.8, 0.8), y: c.y + caso(1, 2.5), z: c.z + caso(-0.8, 0.8), vx: o.x * 0.03 + caso(-1, 1), vy: o.y * 0.03 + caso(-1, 1), vz: o.z * 0.03 + caso(-1, 1), durata: caso(1, 2.2), colore: i ? new THREE.Color(0.16, 0.12, 0.1) : new THREE.Color(1.6, 0.36, 0.04), tipo: i ? POLVERE : BRACE, grandezza: i ? caso(0.9, 1.8) : caso(0.1, 0.3), freno: 0.5 }); }
+      if (t - this.ultima > 0.025) { this.ultima = t; const o = this.origine; for (let i = 0; i < 2; i++) this.effetti.particelle.nasce({ x: c.x + caso(-0.8, 0.8), y: c.y + caso(1, 2.5), z: c.z + caso(-0.8, 0.8), vx: o.x * 0.03 + caso(-1, 1), vy: o.y * 0.03 + caso(-1, 1), vz: o.z * 0.03 + caso(-1, 1), durata: caso(1.6, 3), colore: i ? new THREE.Color(0.16, 0.12, 0.1) : new THREE.Color(1.6, 0.36, 0.04), tipo: i ? POLVERE : BRACE, grandezza: i ? caso(1.4, 2.8) : caso(0.15, 0.45), freno: 0.5 }); }
       if (e >= 1) this.impatto();
     }
     this.battito *= Math.exp(-3.2 * dt); this.mat.u.carica.value = this.battito + 0.25 + 0.2 * Math.sin(t * 2.2);
