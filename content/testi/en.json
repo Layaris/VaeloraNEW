@@ -1,5 +1,5 @@
 {
-"modo":{"titolo":"Who you can attack","adesso":"Mode: {nome}","pace":"Peaceful","pace_spiega":"You only hit players with an evil title","regno":"Realm","regno_spiega":"You hit the other realm and players with an evil title","libera":"Free","libera_spiega":"You hit everyone except your party. Killing your own costs Honour","dal_livello":"From level {n}","solo_neutrali":"Only in no man's land"},
+"modo":{"al_riparo":"You are in a safe zone: it applies once you leave.","titolo":"Who you can attack","adesso":"Mode: {nome}","pace":"Peaceful","pace_spiega":"You only hit players with an evil title","regno":"Realm","regno_spiega":"You hit the other realm and players with an evil title","libera":"Free","libera_spiega":"You hit everyone except your party. Killing your own costs Honour","dal_livello":"From level {n}","solo_neutrali":"Only in no man's land"},
 "zona":{"sicura":"Safe zone","entri":"Safe zone: nobody can hit you here","esci":"You left the safe zone"},
 "oggetto_perso":"{chi} defeated you: you lost {quanti} {nome}",
 "oggetto_vinto":"{chi} dropped {quanti} {nome}",

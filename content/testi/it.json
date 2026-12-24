@@ -1,5 +1,5 @@
 {
-"modo":{"titolo":"Chi puoi attaccare","adesso":"Modalità: {nome}","pace":"Pacifica","pace_spiega":"Colpisci solo chi ha un titolo cattivo","regno":"Regno","regno_spiega":"Colpisci l'altro regno e chi ha un titolo cattivo","libera":"Libera","libera_spiega":"Colpisci tutti, tranne il tuo gruppo. Uccidere i tuoi costa Fama","dal_livello":"Dal livello {n}","solo_neutrali":"Solo nelle terre di nessuno"},
+"modo":{"al_riparo":"Qui sei in zona sicura: vale appena esci.","titolo":"Chi puoi attaccare","adesso":"Modalità: {nome}","pace":"Pacifica","pace_spiega":"Colpisci solo chi ha un titolo cattivo","regno":"Regno","regno_spiega":"Colpisci l'altro regno e chi ha un titolo cattivo","libera":"Libera","libera_spiega":"Colpisci tutti, tranne il tuo gruppo. Uccidere i tuoi costa Fama","dal_livello":"Dal livello {n}","solo_neutrali":"Solo nelle terre di nessuno"},
 "zona":{"sicura":"Zona sicura","entri":"Zona sicura: qui nessuno può colpirti","esci":"Fuori dalla zona sicura"},
 "oggetto_perso":"{chi} ti ha battuto: hai perso {quanti} {nome}",
 "oggetto_vinto":"{chi} ha lasciato a terra {quanti} {nome}",

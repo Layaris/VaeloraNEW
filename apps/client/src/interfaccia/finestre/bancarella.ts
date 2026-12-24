@@ -33,7 +33,7 @@ const chiedi = (cx: Contesto, c: C, f?: (e: Esito) => void) => cx.operazione((op
 export const ceBancarella = (cx: Contesto) => B.dove.some((d) => d.mappa === cx.arch.mappa) || !!cx.arch.stato?.bancarella?.merce.length || !!cx.arch.stato?.bancarella?.finoA;
 
 function riga(cx: Contesto, f: Finestre, v: Vendita, caro: boolean, ...fai: HTMLElement[]) {
-  const o = v.oggetto, mini = el('div', 'mini-v', iconaDi(o.id, o.piu, 64)), nome = el('div', 'nome-v', conQuanti(o), el('small', '', t('nome.livello', { n: voceCatalogo(o.id).livello }) + (o.quanti > 1 ? ' · ' + t(v.prezzo % o.quanti ? 'bancarella.uno_circa' : 'bancarella.uno_costa', { n: num(Math.max(1, Math.round(v.prezzo / o.quanti))) }) : ''))); nome.style.color = coloreRarita(o);
+  const o = v.oggetto, mini = el('div', 'mini-v', iconaDi(o.id, o.piu, 64)), nome = el('div', 'nome-v', conQuanti(o).replace(/ (\+\d+|x[\d.,]+)$/, '\u00a0$1'), el('small', '', t('nome.livello', { n: voceCatalogo(o.id).livello }) + (o.quanti > 1 ? ' · ' + t(v.prezzo % o.quanti ? 'bancarella.uno_circa' : 'bancarella.uno_costa', { n: num(Math.max(1, Math.round(v.prezzo / o.quanti))) }) : ''))); nome.style.color = coloreRarita(o);
   const scheda = () => schedaOggetto(o, cx.arch.stato, { prezzo: t('negozio.costa', { n: num(v.prezzo) }) }); f.suggerisci(mini, scheda); if (cx.tocco) mini.addEventListener('click', () => f.mostraScheda(scheda(), mini.getBoundingClientRect(), true)); return el('div', 'riga-v', mini, nome, el('div', 'costo' + (caro ? ' caro' : ''), soldi(), num(v.prezzo)), el('div', 'fai-v', ...fai));
 }
 /** quanti e a quanto: il prezzo è per tutto il mucchio, e si legge subito quanto ne arriva davvero */

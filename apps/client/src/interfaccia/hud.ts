@@ -25,6 +25,8 @@ export const NOME_ABILITA = new Map<string, string>(DATI.classi.classi.flatMap((
 function barra(cls: string) { const p = el('i', 'pieno'), s = el('i', 'scia'), n = el('b'); return { n: el('div', 'barra ' + cls, s, p, n), metti(v: number, m: number, scritta = true) { const k = String(Math.max(0, Math.min(1, v / (m || 1)))); variabile(p, '--v', k); variabile(s, '--v', k); if (scritta) scrivi(n, `${num(v)} / ${num(m)}`); } }; }
 export const direzione = (dx: number, dz: number) => t('rosa.' + ['s', 'se', 'e', 'ne', 'n', 'no', 'o', 'so'][Math.round(((Math.atan2(dx, dz) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]);
 
+/** di una scritta larga quanto lo schermo conta solo dove ci sono le lettere */
+const rettangolo = (n: HTMLElement) => { if (n.tagName !== 'H2' && n.tagName !== 'P') return n.getBoundingClientRect(); const k = document.createRange(); k.selectNodeContents(n); return k.getBoundingClientRect(); };
 export function creaHud(cx: Contesto) {
   const { arch, radice } = cx, hud = el('div', 'hud'); radice.append(hud);
   // --- ritratto
@@ -123,7 +125,7 @@ export function creaHud(cx: Contesto) {
   scriviTasti();
 
   return {
-    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, sussurra(nome: string) { conChi = nome; parlo = 'privato'; if (filtro !== 'tutti') scegli('privato'); segnaDove(); classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...radice.querySelectorAll<HTMLElement>('.menu-persona.si,.menu-modo.si,.seguita,.annuncio.si,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => { const r = n.getBoundingClientRect(), aria = n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, sussurra(nome: string) { conChi = nome; parlo = 'privato'; if (filtro !== 'tutti') scegli('privato'); segnaDove(); classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...radice.querySelectorAll<HTMLElement>('.menu-persona.si,.menu-modo.si,.seguita,.annuncio.si h2,.annuncio.si p,.zona-sicura,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => n.checkVisibility({ visibilityProperty: true })).map((n) => { const r = rettangolo(n as HTMLElement), aria = n === sicura ? 14 : n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo, e.a); break;
@@ -154,7 +156,7 @@ export function creaHud(cx: Contesto) {
       const nuovo = v.bersaglio !== mira; mira = v.bersaglio; if (nuovo) lento = 0; // cambiato bersaglio: nome e livello subito, non al prossimo giro lento
       if ((lento -= dt) > 0) return; lento = 0.1; // il resto 10 volte al secondo
       if (cambi.size) { cambiati(cambi); cambi.clear(); }
-      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, tr(v.luogo)); scrivi(canale, cx.rete?.canale() ? t('canali.numero', { n: cx.rete.canale()! }) : LINGUA === 'en' ? v.canale.replace('Canale', 'Channel') : v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
+      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, tr(v.luogo)); scrivi(canale, cx.rete?.canale() ? t('canali.numero', { n: cx.rete.canale()! }) : v.canale.replace(/^(CH|Canale )(?=\d)/, t('canali.numero', { n: '' }))); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
       { const M = arch.mappa ? carta(arch.mappa).mappa : null; if (M) { const q = dentro ? 1.5 : 0, ora1 = M.sicure.some((z) => Math.hypot(v.io.x - z.x, v.io.z - z.z) <= z.raggio + q); if (ora1 !== dentro) { if (dentro !== null && dentroMappa === arch.mappa) avviso(t(ora1 ? 'zona.entri' : 'zona.esci'), ora1 ? 'buono' : 'cattivo'); dentro = ora1; dentroMappa = arch.mappa; classe(mini, 'al-sicuro', ora1); } } }
       if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); classe(bers, 'giocatore', b.e.tipo === 'giocatore' && v.bersaglio !== arch.io); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); effettiSu(bEff, b.effetti); } else bId = null;
       vicino = null; let d0 = PORTATA_MANO; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
