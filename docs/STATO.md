@@ -33,6 +33,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Borgo (borgo-10) | 79 | terra, stoffe, montagne |
 | 24/12/2026 | Radura (valle-06) | 71 | cortecce uguali, parete, orizzonte; ruscello rifatto dopo il voto |
 | 24/12/2026 | Abilità, quinto giro (con il video contro i lupi) | 86 | effetti lontani dal nemico, lupi sbiancati, reazioni deboli (rifatti dopo il voto) |
+| 24/12/2026 | Abilità, sesto giro (tutte contro tre lupi) | 88 | scie staccate, leone di spalle che copre l'eroe, zolle ferme a mezz'aria (rifatti dopo il voto) |
 | 24/12/2026 | Camminata e corsa (passo-07) | 87 e 90 | braccio sinistro, pendii, spada senza rimbalzo |
 | 24/12/2026 | Guerriero (guerriero-07) | 69 | basso viso largo, sguardo, capelli a riccio |
 
