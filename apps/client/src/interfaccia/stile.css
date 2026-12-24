@@ -353,7 +353,7 @@
 .tocco .chat.aperta{height:min(250u,60vh);width:min(420u,calc(100vw - 16px));left:calc(8px + var(--sl));bottom:auto;top:calc(8px + var(--st));z-index:30;background:#120d0a}.tocco .chat.aperta .schede,.tocco .chat.aperta .scrivi{display:flex;height:max(44px,44u)}.tocco .chat.aperta .righe{overflow-y:auto}.tocco .campo{font-size:16px}
 .tocco .azione{bottom:calc(66u + var(--sb));left:calc(178u + var(--sl));transform:none;font-size:15u;padding:5u 10u!important;min-height:max(44px,44u)}
 .tocco .catena{right:calc(124u + var(--sr));top:calc(54u + var(--st));padding:1u 8u 4u;grid-template-columns:auto auto;column-gap:7u;align-items:center}.tocco .catena i{grid-column:1/3;width:100%!important;margin-top:1u}.tocco .catena b{font-size:24u}.tocco .catena small{display:none}.tocco .catena span{font-size:14u}.tocco .catena i{width:60u}
-.tocco .diario{left:calc(168u + var(--sl));right:auto;bottom:calc(146u + var(--sb));justify-items:start;font-size:14u}.tocco .diario .d:nth-last-child(n+4){display:none}.tocco:not(.verticale) .diario .d{max-width:136u;gap:4u}.tocco .diario .ic{width:19u;height:19u}.tocco:not(.verticale) .diario .d span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tocco:not(.verticale) .diario .di-piu{display:none}
+.tocco .diario{left:calc(168u + var(--sl));right:auto;bottom:calc(146u + var(--sb));justify-items:start;font-size:14u}.tocco .diario .d:nth-last-child(n+4){display:none}.tocco:not(.verticale) .diario .d{max-width:136u;gap:4u}.tocco .diario .ic{width:19u;height:19u}.tocco:not(.verticale) .diario .d span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.tocco .diario .di-piu{display:none}
 .tocco.stretta-su:not(.mancino) .bersaglio{left:calc(200u + var(--sl))}.tocco.stretta-su .bersaglio{top:calc(54u + var(--st))}.tocco .avvisi{top:calc(56u + var(--st))}.tocco .avviso{font-size:16u;padding:1u 12u;max-width:440u}
 .tocco .annuncio{top:21%;width:470u;padding:6u 30u}.tocco .annuncio h2{font-size:26u}.tocco .annuncio h2::after{height:12u;width:200u}.tocco .annuncio p{font-size:15u}.tocco .annuncio.livello-su h2{font-size:34u}
 .tocco .invito,.tocco .dado{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(98u + var(--st));width:310u}
@@ -394,7 +394,7 @@
 .verticale .gruppo{top:calc(164u + var(--st))}
 .verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
 .verticale .azione{left:50%;transform:translateX(-50%);bottom:calc(326*var(--a) + var(--sb))}
-.verticale .diario{left:calc(8u + var(--sl));bottom:calc(46.8% + 31u)}.verticale .hud:has(.dado.si,.invito.si) .diario{bottom:calc(316*var(--a) + var(--sb))}.verticale .diario .d:nth-last-child(n+3){display:none}
+.verticale .diario{left:calc(8u + var(--sl));bottom:calc(46.8% + 31u)}.verticale .hud:has(.dado.si,.invito.si,.annuncio.si) .diario{bottom:calc(316*var(--a) + var(--sb))}.verticale .diario .d:nth-last-child(n+3){display:none}
 .verticale .catena{top:calc(284u + var(--st));right:auto;left:calc(6u + var(--sl))}
 .verticale .annuncio{top:calc(326u + var(--st));width:96%;padding:6u 14u}.verticale .avvisi{top:calc(324u + var(--st))}.verticale .avviso{max-width:290u}
 .verticale .levetta{left:calc(62u + var(--sl));top:calc(100% - 196u - var(--sb));width:100u;height:100u;margin:-50u}

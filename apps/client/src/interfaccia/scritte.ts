@@ -112,7 +112,8 @@ export function creaScritte(cx: Contesto) {
         // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano
         if (!buono && conta && liberi.length) buono = liberi.find((q) => urtati(q).every((n) => !n.crit)) ?? liberi[0];
         // un critico non si salta mai e il suo posto è sopra il nome: i numeri normali glielo lasciano, e se lì c'è il nome di un altro dal prossimo fotogramma si sposta
-        if (crit) { const suo = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return inCampo(q) && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45) && !nomiQui.some((r) => (r[4] === vista.bersaglio || r[4] === a.a) && !fuori(k, z, w, h, r)); }; const alto = posti.slice(0, 10).find(suo); if (alto) { buono = alto; forzato = !sgombro(alto); } }
+        if (crit) { const suo = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return inCampo(q) && Math.abs(q[0] - cx0) < vicino * 0.94 && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45) && !nomiQui.some((r) => (r[4] === vista.bersaglio || r[4] === a.a) && !fuori(k, z, w, h, r)); }; const alto = posti.slice(0, 10).find(suo); if (alto) { buono = alto; forzato = !sgombro(alto); }
+          else { const testata = [0, prima, -prima, prima * 2.1, -prima * 2.1].map((v): [number, number, number] => [dentro(cx0 + v * w * 0.3), cy0 - h / 2 - 3, 1]).find((q) => inCampo(q) && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45)); if (testata) { buono = testata; forzato = true; } } } // lassù è pieno: si mette subito sopra la testa, e sono i nomi a farsi da parte
         if (!buono && crit) { forzato = true; buono = posti.find(inCampo) ?? [dentro(cx0), Math.max(h * 1.6 + 6, Math.min(H - h, cy0 + corpo * 0.4)), 1]; }
         if (!buono) continue; for (const q of urtati(buono)) q.s = null;
         const [nx, ny, calmo] = buono, vy = calmo ? -28 : crit ? -46 : -62, durata = crit ? 1.15 : 0.9;

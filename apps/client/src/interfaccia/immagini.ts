@@ -22,12 +22,14 @@ export async function figuraDi(forma: string, livello: number, caselle: number):
 export const fucinaVera = async (): Promise<Figura> => { await immagini(); return file.size ? carica(RADICE + 'fucina.webp', 1100) : null; };
 /** Le copie si ricampionano sulla misura vera a schermo: lasciare rimpicciolire al browser seghetta i bordi sugli schermi normali. */
 const madri = new WeakMap<Tela, Tela>(), misure = new WeakMap<Tela, number>(), attese = new WeakMap<Tela, WeakRef<Tela>[]>(), avvisi = new WeakMap<Tela, (() => void)[]>();
+const forma = (c: Tela, m: Tela) => { const r = `${m.width} / ${m.height}`; if (c.style.aspectRatio !== r) c.style.aspectRatio = r; };
 function ridipingi(c: Tela) {
-  const m = madri.get(c); if (!m) return; const k = Math.min(1, misure.get(c) ?? 1), w = Math.max(1, Math.round(m.width * k)), h = Math.max(1, Math.round(m.height * k)), x = c.getContext('2d')!;
+  const m = madri.get(c); if (!m) return; forma(c, m); const k = Math.min(1, misure.get(c) ?? 1), w = Math.max(1, Math.round(m.width * k)), h = Math.max(1, Math.round(m.height * k)), x = c.getContext('2d')!;
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else x.clearRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, w, h);
 }
 const guardia = new ResizeObserver((v) => { for (const { target, contentRect: r } of v) { const c = target as Tela, m = madri.get(c); if (!m || !r.width || !r.height) continue; const k = Math.min(r.width / m.width, r.height / m.height) * Math.min(3, devicePixelRatio || 1), giusta = k > 0.9 ? 1 : k; if (Math.abs((misure.get(c) ?? 1) - giusta) > 0.004) { misure.set(c, giusta); ridipingi(c); } } });
-export function copiata(da: Tela, a: Tela) { madri.set(a, da); attese.get(da)?.push(new WeakRef(a)); guardia.observe(a); }
+/** le proporzioni sono quelle della madre: arrotondando i pixel la misura non deve muoversi, altrimenti si ridipinge senza fine */
+export function copiata(da: Tela, a: Tela) { madri.set(a, da); forma(a, da); attese.get(da)?.push(new WeakRef(a)); guardia.observe(a); }
 /** la tela aspetta la sua immagine: quando arriva si aggiornano tutte le copie già fatte */
 export const inAttesa = (q: Tela) => { attese.set(q, []); };
 export function arrivata(q: Tela) { for (const r of attese.get(q) ?? []) { const c = r.deref(); if (c) ridipingi(c); } attese.delete(q); for (const f of avvisi.get(q) ?? []) f(); avvisi.delete(q); }
