@@ -48,7 +48,7 @@ def crea(c, pz):
         """Ciocca scolpita: foglia bombata con la punta fine; chiusa = piena anche sotto (la cresta si vede da tutti i lati)."""
         nonlocal off
         n = len(P); t = np.linspace(0, 1, n); T = norm(np.gradient(P, axis=0)); R0 = norm(P - cen); B = norm(np.cross(T, R0)); B[1:-1] = norm(B[:-2] + 2 * B[1:-1] + B[2:]); Nn = norm(np.cross(B, T)); B = norm(B * math.cos(gira) + Nn * math.sin(gira)); Nn = norm(np.cross(B, T)); Nn = np.where((Nn * R0).sum(1, keepdims=True) * math.cos(gira) < 0, -Nn, Nn)
-        w = larg * np.interp(t, [0, .18, .40, .62, .80, .92, 1], [radice, .92, 1, .92, .68, .37, .02]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
+        w = larg * np.interp(t, [0, .18, .40, .62, .80, .92, 1], [radice, .92, 1, .92, .62, .30, .015]); h = w * costa; xs = np.array([-1, -.05, 1.0]); prof = np.array([-.45, 1, -.45])
         if chiusa: xs = np.r_[xs, 0, -1]; prof = np.r_[prof, -.9, -.45]
         k = (tipo + .5) / TIPI; hw = .5 / TIPI * .96; sp = rs.rand() < .5; m = len(xs)
         for i in range(n):
@@ -80,7 +80,7 @@ def crea(c, pz):
         for z0, y0s, dz, L, lg, al in ((1.782, (-.122, -.088), -.10, .052, .028, .005), (1.800, (-.134, -.104, -.070, -.034), -.12, .074, .036, .011), (1.826, (-.142, -.112, -.076, -.038, -.002), -.02, .082, .040, .016), (1.856, (-.128, -.094, -.056, -.014), .10, .082, .042, .015)):
             for y0 in y0s: ciuffo((s * .10, y0 + j(.008), z0 + j(.006)), (s * .10, 1, dz + j(.09)), L, lg, al, (s * .009, .004, .007 * (z0 > 1.8)), (0, 0, -.15 + j(.3)), 'capelli_alto' if z0 > 1.85 else None)
     # cresta: file che partono da riga e vertice, pettinate indietro e un po' verso un lato; le punte si alzano poco e in modo diverso
-    for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .086, .048, .015), (-.122, (-.066, -.030, .010, .046), .090, .048, .014), (-.146, (-.050, -.014, .022), .088, .046, .013)):
+    for y0, xs, L, lg, su in ((.050, (-.040, .000, .040), .080, .046, .004), (.015, (-.062, -.024, .014, .054), .084, .048, .008), (-.022, (-.056, -.016, .024, .062), .086, .050, .013), (-.060, (-.070, -.032, .006, .044), .086, .050, .017), (-.094, (-.058, -.018, .022, .060), .086, .048, .015), (-.122, (-.066, -.030, .010, .046), .090, .048, .014), (-.146, (-.050, -.014, .022), .088, .046, .013), (-.176, (-.062, -.028, .008, .044), .092, .044, .010), (-.206, (-.046, -.014, .016, .046), .096, .040, .008)):
         for x0 in xs: x0 = x0 + j(.006); dx = (x0 - .030) * 9 + j(.10); ciuffo((x0, y0 + j(.010), 1.90), (dx, .95, 0), L, lg, .006, (dx * .012 - .003, -.002, su), (dx * .4, 0, 0), 'capelli_alto', curva=2.2, chiusa=y0 < -.07)
     # basette aderenti davanti alle orecchie
     for s in (-1, 1):
