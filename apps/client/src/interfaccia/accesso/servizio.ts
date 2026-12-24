@@ -1,5 +1,5 @@
 // Parla con l'accesso del server (apps/server/src/accesso.ts). Il gettone resta su questo dispositivo e viaggia solo nell'intestazione, mai nell'indirizzo.
-export interface PersonaggioConto { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean }
+export interface PersonaggioConto { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato e quando; i conti vecchi possono non averlo */ mappa?: string | null; x?: number; z?: number; visto?: number | null }
 export interface VistaConto {
   ospite: boolean; scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number; personaggi: PersonaggioConto[];
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[]; avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];

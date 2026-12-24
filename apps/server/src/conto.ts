@@ -22,7 +22,7 @@ interface RigaConto { ospite: number; creato: number; maschera: string }
 interface RigaSessione { id: string; impronta: string; dispositivo: string; nome: string; creata: number; scade: number; usata: number }
 export interface VistaConto {
   ospite: boolean; /** quando scade la prova (millisecondi) */ scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number;
-  personaggi: { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean }[];
+  personaggi: { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null }[];
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[];
   avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];
 }
@@ -35,6 +35,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     crea('personaggio (chiave TEXT PRIMARY KEY, scheda TEXT NOT NULL, versione INTEGER NOT NULL) WITHOUT ROWID'); crea('proprietario (uno INTEGER PRIMARY KEY CHECK (uno = 1), zona TEXT NOT NULL, sessione TEXT NOT NULL, chiave TEXT NOT NULL)');
     // Dov'era l'ultimo personaggio, quando ha lasciato e quando ha cambiato canale l'ultima volta (millisecondi). Resta anche se l'oggetto dorme.
     crea('passaggio (uno INTEGER PRIMARY KEY CHECK (uno = 1), zona TEXT NOT NULL, chiave TEXT NOT NULL, lasciato INTEGER NOT NULL, cambiato INTEGER NOT NULL)');
+    crea('visto (chiave TEXT PRIMARY KEY, zona TEXT NOT NULL, quando INTEGER NOT NULL) WITHOUT ROWID');   // dove e quando ha giocato ogni personaggio, per l'elenco
     crea('conto (uno INTEGER PRIMARY KEY CHECK (uno = 1), ospite INTEGER NOT NULL, creato INTEGER NOT NULL, maschera TEXT NOT NULL)');
     crea('sessione (id TEXT PRIMARY KEY, impronta TEXT NOT NULL UNIQUE, dispositivo TEXT NOT NULL, nome TEXT NOT NULL, creata INTEGER NOT NULL, scade INTEGER NOT NULL, usata INTEGER NOT NULL)');
     crea('conosciuto (dispositivo TEXT PRIMARY KEY) WITHOUT ROWID'); crea('avviso (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, testo TEXT NOT NULL, quando INTEGER NOT NULL)');
@@ -45,6 +46,8 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   }
   private sql<R>(testo: string, ...v: (string | number | null)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
   private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(r.scheda) as Scheda) : null; }
+
+  private visto(chiave: string, zona: string) { this.sql('INSERT OR REPLACE INTO visto VALUES (?, ?, ?)', chiave, zona, Date.now()); }
 
   // ---- il magazzino è del conto (docs/01.1): sta in una riga sua, e nella scheda ci va solo mentre si gioca
   private cose(): (Oggetto | null)[] | undefined { const [r] = this.sql<{ cose: string }>('SELECT cose FROM magazzino'); return r ? (JSON.parse(r.cose) as (Oggetto | null)[]) : undefined; }
@@ -106,7 +109,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     if (this.perche(segno)) return null; const c = this.riga()!, [u] = this.sql<{ chiave: string }>('SELECT chiave FROM passaggio');
     return {
       ospite: !!c.ospite, scade: c.ospite ? c.creato + OSPITE_MS : null, email: c.maschera, recupero: this.sql('SELECT 1 FROM recupero').length > 0, sospeso: this.sospeso(), mutoFino: this.muto(),
-      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const s = this.scheda(chiave)!.salvato.stato; return { nome: s.nome, classe: s.classe, corpo: s.corpo, regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave }; }),
+      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null }; }),
       dispositivi: this.sql<RigaSessione>('SELECT * FROM sessione WHERE scade > ? ORDER BY usata DESC', Date.now()).map((s) => ({ id: s.id, nome: s.nome, creata: s.creata, usata: s.usata, questo: s.impronta === segno })),
       avvisi: this.sql<{ id: number; tipo: string; testo: string; quando: number }>('SELECT * FROM avviso ORDER BY id DESC'), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome),
     };
@@ -168,7 +171,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       const scheda = this.scheda(chi.chiave); if (scheda) scheda.salvato.stato.magazzino = this.cose() ?? scheda.salvato.stato.magazzino;
       if (ultimo?.zona !== chi.zona || ultimo.chiave !== chi.chiave) this.sql('INSERT INTO passaggio VALUES (1, ?, ?, 0, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, chiave = excluded.chiave, lasciato = 0, cambiato = excluded.cambiato', chi.zona, chi.chiave, cambio ? Date.now() : 0);
       this.sql('INSERT INTO proprietario VALUES (1, ?, ?, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, sessione = excluded.sessione, chiave = excluded.chiave', chi.zona, chi.sessione, chi.chiave);
-      return { ok: true, scheda, ...(!scheda && { magazzino: this.cose() }), mutoFino: this.muto(), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome) };
+      this.visto(chi.chiave, chi.zona); return { ok: true, scheda, ...(!scheda && { magazzino: this.cose() }), mutoFino: this.muto(), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome) };
     });
     this.coda = fatto.catch(() => {});
     return fatto;
@@ -179,7 +182,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       if (p?.sessione !== sessione) return false;
       const vecchia = numero > 0 && this.giunta.sessione === sessione && numero < this.giunta.numero;
       if (testo && !vecchia) { this.conserva(chiave, testo, sessione, p.zona, perche); this.giunta = { sessione, numero }; }
-      if (lascia) { this.sql('DELETE FROM proprietario'); this.sql('UPDATE passaggio SET lasciato = ?', Date.now()); }
+      if (lascia) { this.sql('DELETE FROM proprietario'); this.sql('UPDATE passaggio SET lasciato = ?', Date.now()); this.visto(chiave, p.zona); }
       return true;
     });
   }

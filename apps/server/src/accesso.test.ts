@@ -215,3 +215,9 @@ test('un canale caduto non lascia amici fantasma', async () => {
   const presenze = (r.env.PRESENZE as { getByName(n: string): InstanceType<typeof Presenze> }).getByName('solenne'); await presenze.segna(V2, 'un\'altra vita', [], []); tra(61_000); await respira(500); expect(rigaDi(a, 'Boro')?.stato).toBe('scollegato');
   expect(await presenze.dove('Aria')).toBe(V1); tra(200_000); expect(await presenze.dove('Aria')).toBeNull();
 }, 30_000);
+
+test("l'elenco dei personaggi dice dove si è fermato ognuno e quando", async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g), uno = async () => (await r.chiama('conto', {}, g)).personaggi[0] as { mappa: string; x: number; z: number; visto: number };
+  a.cade(CHIUSURA.esco); await respira(500); const p = await uno(); expect(p.mappa).toBe('valle_lumeria'); expect(Math.abs(p.visto - Date.now())).toBeLessThan(2000); expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true);
+  const prima = p.visto; tra(2 * GIORNO); expect((await uno()).visto).toBe(prima); await dentro(z, 'Aria', g); expect((await uno()).visto).toBeGreaterThan(prima + GIORNO);
+}, 30_000);
