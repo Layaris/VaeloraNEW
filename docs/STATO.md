@@ -41,6 +41,8 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Valle, settima tavola | 76 | buco nel confine al varco, parete, bosco poco fitto |
 | 24/12/2026 | Camminata e corsa (passo-07) | 87 e 90 | braccio sinistro, pendii, spada senza rimbalzo |
 | 24/12/2026 | Guerriero (guerriero-07) | 69 | basso viso largo, sguardo, capelli a riccio |
+| 24/12/2026 | Combattimento intero dal gioco vero, nono giro | 79 (non si confronta con gli effetti da soli) | nemici insensibili ai colpi, pose finali tagliate, corpi uno dentro l'altro, attacco cancellato dall'arresto (corretti dopo il voto) |
+| 24/12/2026 | Movimento: arresti, partenze e giri (passo-09) | 86 | giro senza perno (80), partenza a balzo (83), arrivo a piedi uniti |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
