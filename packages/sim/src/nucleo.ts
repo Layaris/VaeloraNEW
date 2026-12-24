@@ -146,7 +146,7 @@ export interface SistemaOggetti extends Sistema {
   /** mette a terra oggetti o Aurei ad arco attorno al punto */
   lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[]): void;
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
-  bottinoDi(caduto: Entita, di: Entita[]): void;
+  bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
 export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema }

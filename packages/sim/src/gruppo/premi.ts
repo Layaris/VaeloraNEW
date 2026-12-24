@@ -76,7 +76,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
         if (soldi > 0) m.s.giocatore.aurei(g, soldi);
       });
     }
-    if (oro || (meta < 1 && !m.caso.prova(meta))) return;
+    if (oro || (meta < 1 && !m.caso.prova(meta))) { if (pietra && aventi.length) m.s.oggetti.bottinoDi(caduto, aventi, true); return; }
     if (aventi.length) for (let k = sorpresa === 'antico' ? FORZIERE : 1; k > 0; k--) m.s.oggetti.bottinoDi(caduto, aventi);
   };
 }

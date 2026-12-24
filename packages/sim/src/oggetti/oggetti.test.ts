@@ -263,6 +263,13 @@ describe('bottino', () => {
     vicino(r.scheggia_mistica, (R.schegge[0] + R.schegge[1]) / 2 * N, 'schegge'); vicino(r.comune + r.fine, (R.equipaggiamento[0] + R.equipaggiamento[1]) / 2 * N, 'equipaggiamento');
     vicino(r.libro, R.libroAbilita * N, 'libri'); vicino(r.frammento, R.frammentoEcoDalLivello25 * N, 'frammenti'); vicino(r.cuore_di_pietra, R.cuoreDiPietra * N, 'cuori'); vicino(r.raro, R.raro * N, 'raro'); vicino(r.trattato, R.trattatoComando * N, 'trattati');
   });
+  it('1.000 Pietre di ogni livello: mai una senza il suo libro, di una classe a caso tra tutte e quattro, non legato', () => {
+    for (const p of DATI.pietre.pietre) for (const distanza of [0, 13]) {
+      const c = { tipo: 'pietra', modello: p.id, livello: p.livello, x: 50, z: 50 } as unknown as Entita, di = [eroe('ninja', Math.min(99, p.livello + distanza))], conto: Record<string, number> = {};
+      for (let i = 0; i < 1000; i++) { m.s.oggetti.bottinoDi(c, di, i % 2 === 0); const l = raccolta().filter((b) => voceCatalogo(b.oggetto!.id).abilita); expect(l.length, `${p.id} ${i}`).toBe(1); expect(l[0].oggetto!.bloccato).toBeUndefined(); const k = voceCatalogo(l[0].oggetto!.id).classi.join(); conto[k] = (conto[k] ?? 0) + 1; }
+      expect(Object.keys(conto).length).toBe(4); for (const n of Object.values(conto)) expect(Math.abs(n - 250)).toBeLessThan(70);
+    }
+  }, 60000);
   it('a turno nel gruppo; boss: bottino personale', () => {
     const g = [eroe('guerriero', 10), eroe('ninja', 10), eroe('shura', 10)], presi = new Map(g.map((e) => [e.id, 0]));
     const c = { tipo: 'mostro', modello: 'x', livello: 10, x: 0, z: 90, m: { dato: 'vecchio_squarcio' } } as unknown as Entita;

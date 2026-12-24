@@ -1,5 +1,5 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
-import type { Oggetto, Rarita } from '@vaelora/protocol';
+import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
 import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
@@ -20,8 +20,9 @@ const serieDi = (livello: number) => DATI.oggetti.serie.filter((s) => s.livello 
 export const materialeDi = (livello: number) => slug(serieDi(livello).materialePotenziamento);
 const pezzi = new Map(DATI.oggetti.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello)]));
 const libri = [...CATALOGO.values()].filter((v) => v.abilita).map((v) => v.id);
-/** docs/05.3: dalle Pietre "della classe di chi è nel gruppo" */
-export const libriPer = (chi: readonly Entita[], ids: readonly string[] = libri) => ids.filter((id) => voceCatalogo(id).classi.some((c) => chi.some((e) => e.g?.stato.classe === c)));
+/** docs/05.3: dalle Pietre un libro di una classe a caso tra tutte e quattro, mai scelto per chi la rompe: si scambia (Daniele, 24/12/2026) */
+const perClasse = DATI.classi.classi.map((c) => libri.filter((id) => voceCatalogo(id).classi.includes(c.id as Classe)));
+export const libroACaso = (caso: Caso): string => caso.scegli(caso.scegli(perClasse));
 const frammenti = [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_1')).map((v) => v.id);
 
 // --- Incisioni alla caduta
@@ -56,7 +57,7 @@ type Crea = SistemaOggetti['crea'];
 /** a chi tocca: chi aspetta da più tempo tra gli aventi diritto (a pari merito, id più basso) */
 const turno = (di: Entita[]) => di.reduce((a, b) => ((b.g!.oggetti.turno ?? 0) < (a.g!.oggetti.turno ?? 0) || ((b.g!.oggetti.turno ?? 0) === (a.g!.oggetti.turno ?? 0) && b.id < a.id) ? b : a));
 
-export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, trovati: (e: Entita) => number): Caduta[] {
+export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, trovati: (e: Entita) => number, /** Pietra d'Oro o esplosa: resta solo il libro, che non manca mai */ soloLibro = false): Caduta[] {
   const vivi = di.filter((e) => e.g); if (!vivi.length) return [];
   const fuori: Caduta[] = [];
   let giro = Math.max(...vivi.map((e) => e.g!.oggetti.turno ?? 0));
@@ -70,12 +71,13 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     return true;
   };
   if (caduto.tipo === 'pietra') {
+    if (caso.prova(R.libroAbilita)) { const e = turno(vivi); fuori.push({ oggetto: crea(libroACaso(caso)), di: e, dado: false }); e.g!.oggetti.turno = ++giro; }   // anche a metà bottino: ogni Pietra lascia il suo libro
+    if (soloLibro) return fuori;
     const n = [caso.intero(R.schegge[0], R.schegge[1]), caso.intero(R.equipaggiamento[0], R.equipaggiamento[1])];
     prova(vivi, 1, () => crea('scheggia_mistica', { quanti: n[0] }));
     const fine = C.equipaggiamentoFine / (C.equipaggiamentoComune + C.equipaggiamentoFine);
     for (let i = 0; i < n[1]; i++) prova(vivi, 1, () => pezzo(caso.prova(fine) ? 'fine' : 'comune'));
     prova(vivi, R.raro, () => pezzo('raro'), true);
-    prova(vivi, R.libroAbilita, () => crea(caso.scegli(libriPer(vivi))));
     if (L >= DAL.frammento) prova(vivi, R.frammentoEcoDalLivello25, () => crea(caso.scegli(frammenti)));
     prova(vivi, R.cuoreDiPietra, () => crea('cuore_di_pietra', { livello: L }), true);
     prova(vivi, R.trattatoComando, () => crea(slug(DATI.gruppo.comando.libri)), true);

@@ -24,7 +24,7 @@ Sono il simbolo del gioco. Dati in `dati/pietre-mistiche.json`, vita calcolata i
 | Esperienza | come 50 mostri normali del suo livello, divisa come nel gruppo |
 | Aurei | come 60 mostri |
 | Equipaggiamento | 1-3 pezzi della serie del livello |
-| Libro d'abilità | 35%, della classe di chi è nel gruppo |
+| Libro d'abilità | **sempre uno**, da ogni Pietra (anche Muta, d'Oro ed esplosa), di una classe a caso tra tutte e quattro: non è scelto per chi la rompe e non si lega, così si scambia (Daniele, 24/12/2026) |
 | Frammento d'Eco | 30%, dal livello 25 |
 | Schegge Mistiche | 1-3, servono al Fabbro dal +5 in su |
 | Cuore di Pietra | 6%, serve per il +9 |
@@ -66,7 +66,7 @@ La legge si capisce da sola: un segno sopra la pietra e una frase breve la prima
 <!-- TABELLA:pietre-speciali -->
 | Pietra speciale | Quando | Cosa cambia |
 |---|---|---|
-| **Pietra d'Oro** | 1 ogni 40 | solo Aurei, molti, e un ladro che scappa con il sacco |
+| **Pietra d'Oro** | 1 ogni 40 | solo Aurei, molti, un libro d'abilità, e un ladro che scappa con il sacco |
 | **Pietra Muta** | 1 ogni 25 | niente ondate, vita doppia, più libri |
 | **Pietra Corrotta** | solo Terre di Confine e mappe neutrali | premio doppio, ma chi la rompe resta segnato 3 minuti sulla mappa dell'altro regno |
 | **Pietra Primordiale** | evento mondiale, 2 volte al giorno | da 10 a 60 giocatori, cinque leggi una dopo l'altra, bottino personale |

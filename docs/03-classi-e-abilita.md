@@ -42,7 +42,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 
 - **I libri riescono sempre.** Un libro, un passo avanti. Nel gioco di riferimento i libri falliscono sette volte su dieci e si aspetta un giorno: è uno dei punti più odiati. Da noi l'attesa è di 8 ore per abilità e si salta con l'Incenso della Mente Lucida (solo dal gioco).
 - **Le Pietre del Ricordo** (grado S) hanno il 50% di riuscita, costano 300 punti Fama e dopo 2 fallimenti la terza riesce per forza.
-- **Dove si trovano i libri**: Pietre Mistiche (35%), mostri dal 15, dungeon, mercato. Libro generico scambiabile dal Saggio: 3 libri qualsiasi = 1 a scelta.
+- **Dove si trovano i libri**: Pietre Mistiche (sempre uno, di una classe a caso tra tutte), mostri dal 15, dungeon, mercato. Libro generico scambiabile dal Saggio: 3 libri qualsiasi = 1 a scelta.
 - **Si vede il grado**: C bronzo (più colore), B argento (scie e particelle), A oro (forme più ricche, suono più pieno), S con il bordo animato nel colore del regno. L'area colpita non cambia mai con il grado, così in PvP non ci sono sorprese.
 - **La lettera del grado** sta piccola in un angolo dell'icona, una volta sola.
 

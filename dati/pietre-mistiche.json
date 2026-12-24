@@ -40,7 +40,7 @@
  "ricompense": {
   "esperienza": "50 mostri normali del suo livello, divisa come nel gruppo",
   "aurei": "60 mostri normali",
-  "libroAbilita": 0.35,
+  "libroAbilita": 1,
   "frammentoEcoDalLivello25": 0.3,
   "schegge": [
    1,
@@ -60,7 +60,7 @@
   {
    "nome": "Pietra d'Oro",
    "quanto": "1 ogni 40",
-   "cosa": "solo Aurei, molti, e un ladro che scappa con il sacco"
+   "cosa": "solo Aurei, molti, un libro d'abilità, e un ladro che scappa con il sacco"
   },
   {
    "nome": "Pietra Muta",

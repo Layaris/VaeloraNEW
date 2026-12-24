@@ -70,14 +70,20 @@ describe('leggi delle pietre dal 30 in su', () => {
 });
 
 describe('pietre speciali', () => {
-  it('d\'Oro: solo Aurei, e il ladro che scappa ne ha altrettanti', () => {
+  it('d\'Oro: solo Aurei e un libro, e il ladro che scappa ne ha altrettanti', () => {
     const { b, g, p } = prova('branco', 8, 0, 'oro'); expect(p.nome).toBe("Pietra d'Oro"); colpisci(b, g, p, 1e7); const presi = g.g!.stato.aurei; expect(presi).toBeGreaterThan(500); expect(b.tipo('esperienza').length).toBe(0);
-    expect([...b.m.entita.values()].some((e) => e.tipo === 'bottino')).toBe(false); b.avanza(1); const ladro = b.mostri().find((e) => mente(e).sorpresa === 'ladro')!; const d = dist(ladro, g); b.avanza(3); expect(mente(ladro).stato).toBe('scappa'); expect(dist(ladro, g)).toBeGreaterThan(d);
+    { const terra = [...b.m.entita.values()].filter((e) => e.tipo === 'bottino'); expect(terra.length).toBe(1); expect(terra[0]!.b!.oggetto!.id.startsWith('libro_')).toBe(true); } b.avanza(1); const ladro = b.mostri().find((e) => mente(e).sorpresa === 'ladro')!; const d = dist(ladro, g); b.avanza(3); expect(mente(ladro).stato).toBe('scappa'); expect(dist(ladro, g)).toBeGreaterThan(d);
     colpisci(b, g, ladro, 1e7); expect(g.g!.stato.aurei).toBeGreaterThan(presi * 1.5);
   });
-  it('Muta: vita doppia, nessuna ondata, due libri in più', () => {
+  it('Muta: vita doppia, nessuna ondata, due libri in più di quello che lascia ogni Pietra', () => {
     const { b, g, p } = prova('osso', 8, 0, 'muta'); expect(p.vitaMax).toBe(curvaDi(15).vitaPietra * 2); for (let k = 0; k < 20; k++) { colpisci(b, g, p, p.vitaMax / 20 - 1); b.avanza(0.1); } expect(b.mostri().length).toBe(0); colpisci(b, g, p, 1e6);
-    expect([...b.m.entita.values()].filter((e) => e.b?.oggetto?.id.startsWith('libro_')).length).toBeGreaterThanOrEqual(2);
+    expect([...b.m.entita.values()].filter((e) => e.b?.oggetto?.id.startsWith('libro_')).length).toBe(3);
+  });
+  it('Magma esplosa, d\'Oro, Muta e normale: il libro c\'è sempre', () => {
+    for (let seme = 1; seme <= 12; seme++) for (const speciale of ['magma', 'oro', 'muta', undefined] as const) {
+      const b = banco({}, seme), g = b.giocatore(8, 0, 65), n = b.m.s.pietre.faiCadere('magma', 0, 0, speciale === 'magma' ? undefined : speciale); b.avanza(5.1); const p = b.m.entita.get(n)!; if (speciale === 'magma') p.p!.lavoro.meta = true;
+      colpisci(b, g, p, 1e9); expect([...b.m.entita.values()].filter((e) => e.b?.oggetto?.id.startsWith('libro_')).length, `${speciale} ${seme}`).toBe(speciale === 'muta' ? 3 : 1);
+    }
   });
 });
 

@@ -71,8 +71,8 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       return r;
     },
     lascia(x, z, cosa, di) { posa(x, z, cosa.map((c) => ({ ...c, di })), RISERVA); },
-    bottinoDi(caduto, di) {
-      const c = cadute(caduto, di, m.caso, s.crea, (e) => 1 + (s.bonus(e).incisioni['oggetti trovati %'] ?? 0) / 100);
+    bottinoDi(caduto, di, soloLibro) {
+      const c = cadute(caduto, di, m.caso, s.crea, (e) => 1 + (s.bonus(e).incisioni['oggetti trovati %'] ?? 0) / 100, soloLibro);
       // in gruppo: prima chi ha il turno, poi il gruppo, poi tutti; i rari al dado. Boss: ognuno il suo, e lo vede solo lui.
       const mio = personale(caduto), gruppo = !mio && di.length > 1 ? di.map((e) => e.id) : undefined;
       posa(caduto.x, caduto.z, c.map((k) => ({ oggetto: k.oggetto, di: [k.di.id], ...(gruppo && { gruppo, dado: k.dado }) })), mio ? SPARISCE_RARO : RISERVA);
