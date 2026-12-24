@@ -267,6 +267,13 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     }
   }
 
+  /** Tornano i punti messi nelle abilità della Via, allo stesso prezzo. Chi ha già letto libri per un'abilità non li perde: quella resta com'è. */
+  function azzeraAbilita(e: Entita): Esito {
+    const st = e.g!.stato, l = lavoro(e), costo = costoCambioVia(st.livello), sue = st.abilita.filter((v) => ABILITA.get(v.id)?.via && v.livello > 0 && (!v.grado || (v.grado === 'C' && !l.libri[v.id] && !e.g!.oggetti.letture?.[v.id]))), punti = sue.reduce((n, v) => n + v.livello, 0);
+    if (lontanoDalMaestro(e)) return no('lontano'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento'); if (!punti) return no('niente_da_azzerare'); if (st.aurei < costo) return no('aurei');
+    st.aurei -= costo; for (const v of sue) { v.livello = 0; v.grado = null; st.barra = st.barra.map((x) => (x === v.id ? null : x)); m.s.combattimento.togliEffetto(e, v.id); }
+    st.puntiAbilita += punti; m.sporca(e, 'aurei', 'abilita', 'puntiAbilita', 'barra'); ricalcola(e); return { ok: true, dati: { punti, costo } };
+  }
   /** Tutti i punti tornano da dare; costa come scritto in dati/economia.json (docs/02.3) */
   function azzera(e: Entita): Esito {
     const st = e.g!.stato, base: Record<string, number> = classeDi(st.classe).base, chiavi = ['vit', 'int', 'for', 'des'] as const, dati = chiavi.reduce((n, k) => n + st.caratteristiche[k] - base[k]!, 0), costo = costoCambioVia(st.livello);
@@ -282,6 +289,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       switch (c.t) {
         case 'caratteristica': return caratteristica(e, c.quale);
         case 'azzera': unaVolta(m, e, c.op, () => azzera(e)); return true;
+        case 'azzera_abilita': unaVolta(m, e, c.op, () => azzeraAbilita(e)); return true;
         case 'impara': return impara(e, c.abilita);
         case 'via': return scegliVia(e, c.id, 'op' in c ? c.op : undefined);
         case 'variante': return variante(e, c.op, c.abilita, c.quale);

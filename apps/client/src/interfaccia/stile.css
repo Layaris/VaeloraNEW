@@ -446,7 +446,7 @@
 .porta-fuori>:not(span){width:56u!important;height:auto!important}
 
 .modi.strette{grid-template-columns:repeat(3,minmax(0,1fr))}.vi .strette .modo-r{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2u;padding:5u 3u}.strette .modo-r b{font-size:15.5u}.strette .modo-r .ic{width:28u;height:28u}.strette p{grid-column:1/4;margin:0;font-size:15u;color:#cdbf9f}
-.tocco:not(.verticale) .abilita .alto:has(>.bt) .ab span{display:none}
+.tocco .abilita .alto:has(>.bt) .ab span{display:none}
 
 /* trascinando, avvisi e consigli si fanno da parte */.trascina .avvisi{visibility:hidden}.tocco.trascina .altro-sotto::before,.tocco.trascina .f-borsa .consiglio{visibility:hidden}
 .vi .modo-r:disabled{position:relative;opacity:1;border-color:#3c3122;background:#0f0c09}.modo-r:disabled>:not(span),.modo-r:disabled b{opacity:.6}.vi .modo-r:disabled small{color:#e2d3ac}.modo-r>.ic:last-child:not(:first-child){position:absolute;right:10u;top:10u;width:20u;height:20u;opacity:1}.strette .modo-r>.ic:last-child:not(:first-child){right:5u;top:5u;width:15u;height:15u}

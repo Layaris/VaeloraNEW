@@ -26,6 +26,14 @@ export const abilita: Costruttore = (cx, f, chi) => {
       window.addEventListener('pointermove', muovi); window.addEventListener('pointerup', fine); window.addEventListener('pointercancel', fine);
     });
   }
+  /** dal Maestro: i punti caratteristica o quelli delle abilità, ognuno col suo pagamento (docs/02.3) */
+  function riprendi() {
+    const s = cx.arch.stato!, cl = DATI.classi.classi.find((c) => c.id === s.classe)!, base: Record<string, number> = cl.base, costo = costoVia(s.livello), sue = new Set(cl.dottrine.flatMap((d) => d.abilita.map((a) => a.id as string)));
+    const car = Object.entries(s.caratteristiche).reduce((n, [k, v]) => n + v - (base[k] ?? 0), 0), abi = s.abilita.reduce((n, a) => n + (sue.has(a.id) && (!a.grado || (a.grado === 'C' && !a.libri && !a.leggiA)) ? a.livello : 0), 0);
+    const via = f.domanda(el('p', '', t(costo ? 'abilita.riprendi_quali_per' : 'abilita.riprendi_quali', { n: num(costo) })), ...([['azzera', car, 'abilita.di_caratteristica', 'personaggio'], ['azzera_abilita', abi, 'abilita.di_abilita', null]] as const).map(([cosa, n, testo, poi]) => {
+      const b = bottone(t(testo, { n }), () => { via(); cx.operazione((op) => ({ t: cosa, op }), (e) => { if (!e.ok) return; cx.avviso(t('abilita.azzerato', { n: (e.dati as { punti: number }).punti }), 'buono'); if (poi) cx.apri(poi); }); }, 'forte ' + cosa); b.disabled = !n || s.aurei < costo; return b;
+    }), el('p', 'nota', t('abilita.libri_restano')), bottone(t('no'), () => via()));
+  }
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, base = cl.arteBase as Dato, sue = new Map(s.abilita.filter((a) => a.livello > 0).map((a) => [a.id, a])), vie = cl.dottrine.map((d) => ({ ...d, abilita: d.abilita as unknown as Dato[] })), mieiDati = vie.find((d) => d.id === s.via)?.abilita ?? [];
     scelta ??= (mieiDati[0] ?? vie[0].abilita[0]).id; const a = [base, ...vie.flatMap((d) => d.abilita)].find((k) => k.id === scelta) ?? base, mia = sue.get(a.id), maestro = cx.dove(MAESTRO), lontano = !!maestro && !maestro.vicina, vaiDaLui = () => bottone(t('abilita.dal_maestro'), () => cx.vaiDa(MAESTRO));
@@ -52,7 +60,7 @@ export const abilita: Costruttore = (cx, f, chi) => {
     const barra = el('div', 'componi-barra', el('small', '', t(cx.tocco ? 'abilita.barra_tocca' : 'abilita.barra_trascina')));
     for (let i = 0; i < 6; i++) { const id = s.barra[i] ?? null, c = el('button', 'casella ferma' + (id ? '' : ' vuota'), id ? copia(iconaAbilita(id)) : null, el('div', 'bordo'), el('b', 'tasto', cx.tocco ? String(i + 1) : nomeTasto(cx.imp.tasti[`ab${i + 1}` as 'ab1']))); c.dataset.barra = String(i); c.addEventListener('click', () => { if (sue.has(a.id)) metti(i, id === a.id ? null : a.id); }); if (id) prendi(c, id); barra.append(c); }
     // parlando con lui si possono anche riprendere i punti caratteristica (docs/02.3)
-    const costoPunti = costoVia(s.livello), azzera = chi === MAESTRO && bottone(t(cx.tocco && costoPunti ? 'abilita.azzera_breve' : costoPunti ? 'abilita.azzera_per' : 'abilita.azzera', { n: num(costoPunti) }), () => f.chiedi(t(costoPunti ? 'abilita.azzera_sicuro_per' : 'abilita.azzera_sicuro', { n: num(costoPunti) }), t('abilita.azzera_si'), () => cx.operazione((op) => ({ t: 'azzera', op }), (e) => { if (e.ok) { cx.avviso(t('abilita.azzerato', { n: (e.dati as { punti: number }).punti }), 'buono'); cx.apri('personaggio'); } })));
+    const azzera = chi === MAESTRO && bottone(t('abilita.riprendi'), riprendi);
     nodo.replaceChildren(el('div', 'alto', carta(base), azzera, el('div', 'punti' + (s.puntiAbilita ? ' acceso' : ''), t('abilita.punti', { n: s.puntiAbilita }))), el('div', 'mezzo', cx.tocco ? rami : el('div', 'rami', rami, mostra(a)), dett), barra); classe(nodo, 'senza-via', !s.via); nodo.dataset.id = a.id; if (prima === a.id) dett.scrollTop = scorso;
   }
   disegna(); let eraVicino = cx.dove(MAESTRO)?.vicina; return { titolo: chi === MAESTRO ? t('png.maestro_vie') : undefined, larga: 920, nodo, ogni() { conto(); const v = cx.dove(MAESTRO)?.vicina; if (v !== eraVicino) { eraVicino = v; disegna(); } }, aggiorna(c) { if (c.has('abilita') || (c.has('borsa') && nodo.isConnected) || c.has('barra') || c.has('puntiAbilita') || c.has('via') || c.has('livello')) disegna(); } };
