@@ -71,7 +71,7 @@ def borchie(r, pts, raggio):
 def fila(a, b, passo): n = max(1, int((b - a) / passo)); return a + (np.arange(n) + .5) * (b - a) / n
 
 # ---------------------------------------------------------------- pelle
-PELLE = '#9A6C53'
+PELLE = '#997050'
 def pelle(r, col=PELLE, vene=1.0):
     a, b, p = r.n(.08), r.n(.018, 3), r.n(.0022, 2); c = r.pieno(col) * (.93 + .14 * a[..., None]) * (.95 + .10 * b[..., None]); ros = np.clip(r.n(.05, 3) * 2.4 - 1.1, 0, 1); c = c * mix(np.ones(3), np.array([1.03, .93, .89]), ros * .45)
     v = np.clip(1 - np.abs(r.n(.05, 2, 77) - .5) / .010, 0, 1) * np.clip(r.n(.09, 1, 5) * 3 - 1.2, 0, 1); v = sfoca(v, .0014 * r.ppm); c = c * mix(np.ones(3), np.array([.95, .97, 1.0]), v * .8 * vene)
@@ -152,7 +152,7 @@ def d_dietro_blu(r):
 def d_striscia(r): d = tela(r, ROSSO, usura=.6, col2='#371716'); f = r.foglio(); ramo(f, r.W * .5, r.H * .55, .15, 1.57, 5, .0030, .012); m = f.mappa() * np.clip(r.n(.012, 3) * 3 - .6, 0, 1); d = oro_su(d, r, m, .0009, metallo=.7, ruv=.45); d['a'] = strappo(r, .05, 12, .003); return d
 def d_straccio(r): d = tela(r, '#592623', usura=.8, col2='#321614'); b = r.g_v; d = oro_su(d, r, np.clip(1 - np.abs(b - .07) / .0022, 0, 1) * np.clip(r.n(.02, 3) * 3 - 1, 0, 1), .0008, metallo=.7, ruv=.45); d['c'] = d['c'] * (.7 + .3 * liscio(0, .12, b))[..., None]; x = r.U / r.W; tg = np.abs((x * 3 + .12 * np.sin(r.V * 14)) % 1 - .5) * 2; a = strappo(r, .16, 15, .003); d['a'] = a * (tg < .97 - .55 * liscio(.25, .0, b) - .12 * liscio(.45, .15, b)); return d
 def d_pantaloni(r):
-    d = tela(r, '#302A27', .0022, usura=.5, col2='#241F1D'); u = r.U / r.W; z = r.P[..., 2]; pol = liscio(.75, .47, z) * r.n(.06, 4); d['c'] = mix(d['c'], r.pieno('#57483A'), pol * .30)
+    d = tela(r, '#3A312D', .0034, usura=.7, col2='#241F1D'); u = r.U / r.W; z = r.P[..., 2]; pol = liscio(.75, .47, z) * r.n(.06, 4); d['c'] = mix(d['c'], r.pieno('#57483A'), pol * .30)
     for q, w, c in ((.25, .0022, '#8A2A20'), (.272, .0014, '#8A2A20'), (0.5, .0, None), (.78, 0, None)):
         e = np.abs(r.U - q * r.W - .010 * np.sin(z * 9)); 
         if c: f = np.clip(1 - e / w, 0, 1) * np.clip(r.n(.02, 3) * 4 - .8, 0, 1); d['c'] = mix(d['c'], r.pieno(c), f * .85); d['h'] = d['h'] + f * .0006

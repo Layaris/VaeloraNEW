@@ -54,14 +54,13 @@ def belva(n=640):
     """Testa di belva della fibbia: criniera a fiamme, corna corte, occhi incassati, muso arricciato, fauci aperte con le zanne."""
     c = Creta(n, 1.0, 1.06)
     # criniera: poche foglie larghe per lato, le lontane sotto; ognuna ha la sua costa incisa
-    for a, L, r, h in ((-46, .86, .150, .17), (-22, .97, .150, .18), (4, .99, .155, .18), (30, .95, .145, .18), (56, .92, .120, .17)):
+    for a, L, r, h in ((-46, .86, .150, .24), (-22, .99, .150, .26), (4, 1.0, .155, .26), (30, .98, .145, .26), (56, .94, .120, .24)):
         t = math.radians(a); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); c.corda([d * .40, d * (L * .70) + q * .06, d * L - q * .05 + [0, -.05]], r, .010, h, .07, rm=r * .95, spig=.45); c.solco([d * .55, d * (L * .74) + q * .05, d * (L * .94) - q * .02 + [0, -.03]], .020, .006, .05)
-    for a, L, r, h in ((-34, .74, .125, .26), (-8, .78, .130, .27), (18, .80, .130, .27), (44, .78, .115, .25)):
+    for a, L, r, h in ((-34, .74, .125, .34), (-8, .78, .130, .35), (18, .80, .130, .35), (44, .78, .115, .33)):
         t = math.radians(a); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); c.corda([d * .38, d * (L * .72) - q * .05, d * L + q * .05], r, .010, h, .09, rm=r * .95, spig=.45); c.solco([d * .52, d * (L * .74) - q * .045, d * (L * .92) + q * .02], .018, .005, .05)
-    # corna: due grosse, ad anelli, piegate in fuori; in mezzo una sola lama di cresta
-    c.corda([(.33, -.42), (.52, -.62), (.66, -.82), (.62, -1.03)], .150, .010, .36, .12, rm=.115, spig=.30)
-    for t0 in (.18, .34, .50, .66): p = curva2([(.33, -.42), (.52, -.62), (.66, -.82), (.62, -1.03)], 101); a_, b_ = p[int(t0 * 100)], p[int(t0 * 100) + 3]; e = (b_ - a_) / np.linalg.norm(b_ - a_); n_ = np.array([-e[1], e[0]]); w_ = .13 * (1 - t0 * .75); c.solco([a_ - n_ * w_, a_ + e * .03, a_ + n_ * w_], .016, .016, .045)
-    c.corda([(0, -.42), (0, -.72), (0, -1.0)], .115, .008, .38, .12, rm=.085, spig=.6)
+    # criniera a punte: due lame grandi come orecchie, due piccole accanto, una cresta in mezzo. Niente corna
+    for p, r_, h_ in (([(.34, -.46), (.56, -.66), (.80, -1.0)], .150, .34), ([(.20, -.52), (.30, -.74), (.38, -.95)], .105, .30), ([(.50, -.30), (.74, -.44), (.99, -.62)], .125, .30)): c.corda(p, r_, .008, h_, .12, rm=r_ * .85, spig=.5); q_ = np.array(p) + [.012, .02]; c.solco([q_[0], q_[1], q_[2] * .95], .022, .006, .06)
+    c.corda([(0, -.42), (0, -.74), (0, -1.04)], .125, .008, .40, .12, rm=.095, spig=.6)
     # cranio, fronte, zigomi, muso
     c.massa(0, -.18, .56, .56, .40, k=.06); c.massa(0, -.42, .34, .24, .47, k=.06); c.massa(.36, .06, .22, .20, .47, rot=.4, k=.05); c.massa(0, .08, .24, .26, .62, k=.06); c.massa(.15, .17, .16, .13, .66, rot=.25, k=.04)
     # fronte rugosa: pieghe che scendono verso il naso
@@ -85,10 +84,12 @@ def belva(n=640):
     c.corda([(0, .305), (.09, .315), (.17, .300)], .022, .014, .40, base=.02, k=.01); c.corda([(0, .650), (.10, .640), (.19, .610)], .022, .014, .34, base=.02, k=.01)      # gengive lisce: nessuna fila di denti
     # labbro e mandibola di sotto, barba a ciuffi
     c.corda([(.47, .42), (.42, .56), (.28, .685), (.12, .72), (0, .725)], .034, .055, .30, .46, base=.10, rm=.052, k=.02); c.corda([(.56, .34), (.53, .54), (.38, .72), (.20, .80)], .050, .030, .30, .28, rm=.060, spig=.3)
-    for x0, x1, L, r in ((0, 0, .30, .135), (.17, .19, .25, .110), (.34, .42, .17, .085)): y = .77 - x0 * .25; c.corda([(x0, y - .04), ((x0 + x1) / 2 + .01, y + L * .5), (x1, min(y + L, 1.04))], r, .006, .40, .10, rm=r * .85, spig=.45); c.solco([(x0, y), ((x0 + x1) / 2 + .005, y + L * .7)], .014, .006, .05)
+    for x0, x1, L, r in ((0, 0, .32, .160), (.17, .19, .25, .110), (.34, .42, .17, .085)): y = .77 - x0 * .25; c.corda([(x0, y - .04), ((x0 + x1) / 2 + .01, y + L * .5), (x1, min(y + L, 1.04))], r, .006, .40, .10, rm=r * .85, spig=.45); c.solco([(x0, y), ((x0 + x1) / 2 + .005, y + L * .7)], .014, .006, .05)
     # guance: ciocche che partono dallo zigomo
     for x0, y0, x1, y1, x2, y2 in ((.42, .00, .60, -.02, .74, -.16), (.46, .12, .64, .13, .80, .02), (.48, .25, .66, .30, .80, .22), (.50, .40, .64, .50, .76, .46)): c.corda([(x0, y0), (x1, y1), (x2, y2)], .060, .008, .34, .16, spig=.45, rm=.055); c.solco([(x0 + .03, y0), (x1, y1 - .005), (x2 - .04, y2 + .03)], .012, .005, .045)
-    h = sfoca(c.h, .0045 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
+    # muso largo da leone: le fattezze si allargano di un quinto al centro, la criniera resta dov'è
+    X = np.broadcast_to(c.x, c.h.shape); Y = np.broadcast_to(c.y[:, None], c.h.shape); a = np.abs(X); w = np.interp(Y, [-.30, .05, .38, .72, 1.0], [0, 1, 1, -.55, -.9]); g_ = X * (1 - .20 * w * np.clip((.86 - a) / .40, 0, 1)); q = np.clip((g_ + c.sx) * c.p - .5, 0, c.W - 1.001); k = q.astype(int); fr = q - k; R_ = np.arange(c.H)[:, None]; al = lambda M: M[R_, k] * (1 - fr) + M[R_, k + 1] * fr
+    c.h, c.m = al(c.h), al(c.m); h = sfoca(c.h, .0045 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
 @functools.lru_cache(None)
 def muso(n=900):
     """Piastra del bracciale: ventaglio in cima, muso allungato di belva, zanne che abbracciano la costola, polsino a punta."""
@@ -128,32 +129,41 @@ def drago(n=720):
     for i in range(9):
         a = i * 2 * math.pi / 9 + .55; x, y = math.cos(a) * .80, math.sin(a) * .80; t = np.linspace(0, 1, 26); q = .105 * (1 - .8 * t); v = 1 if i % 2 else -1; c.corda(np.stack([x + np.cos(a + v * t * 8.5) * q, y + np.sin(a + v * t * 8.5) * q], 1), .034, .018, .16, liscia=False, base=.08, **K)
     a = np.linspace(0, 2 * math.pi, 90); c.corda(np.stack([np.cos(a), np.sin(a)], 1) * .80, .050, .050, .13, spig=.3, liscia=False, **K)      # il cerchio che tiene insieme il traforo; la perla fra le fiamme, in basso
-    c.massa(-.12, .66, .20, .20, .20, spec=False); c.massa(-.12, .66, .125, .125, .34, k=.01, spec=False)
-    for u_ in (-2.6, -1.9, -1.2, -.4, .5, 1.3): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); c.corda([np.array([-.12, .66]) + e * .14, np.array([-.12, .66]) + e * .23 + q * .03, np.array([-.12, .66]) + e * .33 - q * .02], .055, .006, .24, .08, spig=.5, n=14, **K)
+    c.massa(-.12, .50, .13, .13, .30, k=.01, spec=False)
+    for u_ in (-2.6, -1.9, -1.2, -.4, .5, 1.3): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); c.corda([np.array([-.12, .50]) + e * .14, np.array([-.12, .50]) + e * .23 + q * .03, np.array([-.12, .50]) + e * .33 - q * .02], .055, .006, .24, .08, spig=.5, n=14, **K)
     # corpo a spirale: dalla coda, fuori, alla testa, dentro
-    P = curva2([(.30, .98), (.78, .80), (.92, .35), (.55, .05), (.0, .22), (-.52, .44), (-.90, .10), (-.80, -.45), (-.35, -.80), (.18, -.78), (.44, -.45), (.24, -.16)], 900); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; P = np.stack([np.interp(np.linspace(0, L_[-1], 150), L_, P[:, k]) for k in (0, 1)], 1); t = np.linspace(0, 1, 150)
-    r = np.interp(t, [0, .25, .6, .9, 1], [.025, .105, .155, .150, .150]); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); N = N * (1 if N[100] @ P[100] > 0 else -1)
+    P = curva2([(.30, -.98)] + [(math.cos(a) * q, math.sin(a) * q) for a, q in zip(np.linspace(-.85, 4.35, 12), np.linspace(.84, .72, 12))] + [(.08, -.62), (.42, -.42), (.46, -.08), (.22, .04)], 900); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; P = np.stack([np.interp(np.linspace(0, L_[-1], 150), L_, P[:, k]) for k in (0, 1)], 1); t = np.linspace(0, 1, 150)
+    r = np.interp(t, [0, .25, .6, .9, 1], [.018, .085, .125, .135, .150]); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); N = N * (1 if N[100] @ P[100] > 0 else -1)
     # cresta di spine sul lato esterno
     for i in range(8, 146, 6): L = r[i] * 1.15; b = P[i] + N[i] * r[i] * .7; c.corda([b, b + N[i] * L * .7 - T[i] * L * .25, b + N[i] * L * 1.1 - T[i] * L * .75], r[i] * .42, .005, .30, .12, spig=.5, n=12, **K)
     z = np.s_[:, :]; X, Y = np.meshgrid(c.x, c.y); best = np.full(X.shape, 9.); dove = np.zeros(X.shape); lato = np.zeros(X.shape)
     for i in range(149):
         a_, e = P[i], P[i + 1] - P[i]; u = np.clip(((X - a_[0]) * e[0] + (Y - a_[1]) * e[1]) / (e @ e), 0, 1); dx, dy = X - a_[0] - u * e[0], Y - a_[1] - u * e[1]; d = np.hypot(dx, dy) / r[i]; k = d < best; best = np.where(k, d, best); dove = np.where(k, i + u, dove); lato = np.where(k, (dx * N[i, 0] + dy * N[i, 1]) / r[i], lato)
-    S_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.interp(dove, np.arange(150), S_); al = np.sqrt(np.clip(1 - best ** 2, 0, 1)); fila_ = np.floor((lato + 1) * 2.6); q = ((s / .062 + .5 * (fila_ % 2)) % 1); w = ((lato + 1) * 2.6) % 1; sc = np.sqrt(np.clip(1 - ((w - .5) / .62) ** 2 - ((q - .35) / .75) ** 2, 0, 1)); ventre = lato < -.52; gr = .5 + .5 * np.cos(s * 2 * math.pi / .040); h = .20 + .26 * al + np.where(ventre, .030 * gr, .095 * sc) * al; c._unisci(z, h, best < 1, .02)
+    S_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.interp(dove, np.arange(150), S_); al = np.sqrt(np.clip(1 - best ** 2, 0, 1)); fila_ = np.floor((lato + 1) * 2.6); q = ((s / .062 + .5 * (fila_ % 2)) % 1); w = ((lato + 1) * 2.6) % 1; sc = np.sqrt(np.clip(1 - ((w - .5) / .62) ** 2 - ((q - .35) / .75) ** 2, 0, 1)); ventre = lato < -.52; gr = .5 + .5 * np.cos(s * 2 * math.pi / .040); h = .20 + .26 * al + np.where(ventre, .030 * gr, .130 * sc) * al; h = h * np.interp(dove, [0, 116, 138, 149], [1, 1, .74, .60]); c._unisci(z, h, best < 1, .02)
     # zampe con artigli
-    for i, v in ((34, 1), (58, -1), (86, -1), (112, 1)):
+    for i, v in ((30, 1), (52, -1), (74, 1), (98, -1)):
         b, d, t_ = P[i], N[i] * v, T[i]; g = b + d * .17 + t_ * .10; f = g + d * .12 - t_ * .06; c.corda([b, g, f], .075, .048, .40, .36, **K)
         for u_ in (-.6, 0, .6): e = d * math.cos(u_) + t_ * math.sin(u_); c.corda([f, f + e * .085, f + e * .15 + t_ * .04], .032, .005, .38, .16, spig=.4, n=12, **K)
-    # criniera a fiamme dietro la testa e nuvole che riempiono il traforo
-    for u_, L in ((-2.7, .40), (-2.2, .46), (-1.7, .44), (-1.2, .42), (-.6, .44), (0, .42), (.5, .38)): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); o = np.array([.10, -.22]); c.corda([o + e * .12, o + e * L * .65 + q * .05, o + e * L - q * .05], .080, .007, .40, .14, spig=.5, n=16, **K)
-    for x, y, r0, a0, v in ((-.62, -.05, .13, .4, 1), (-.28, .02, .10, 2.6, -1), (.62, -.42, .10, 1.0, 1), (.30, .52, .12, 2.0, -1), (.60, .62, .08, .2, 1), (-.52, .74, .12, 5.0, -1), (-.55, -.55, .09, 3.0, 1)): t_ = np.linspace(0, 1, 26); q = r0 * (1 - .8 * t_); c.corda(np.stack([x + np.cos(a0 + v * t_ * 8.5) * q, y + np.sin(a0 + v * t_ * 8.5) * q], 1), .036, .018, .17, liscia=False, base=.06, **K)
-    # testa al centro, di tre quarti: esce dalla spirale e guarda fuori
-    o_, g_ = np.array([.0, -.20]), 1.36; co = c.corda; ma = c.massa; so = c.solco; bu_ = c.buca
-    ma(.03 * g_ + o_[0], .02 * g_ + o_[1], .24 * g_, .21 * g_, .48, rot=-.3, k=.04, spec=False); ma(-.13 * g_ + o_[0], .09 * g_ + o_[1], .15 * g_, .105 * g_, .54, rot=.35, k=.04, spec=False); ma(-.235 * g_ + o_[0], .115 * g_ + o_[1], .062 * g_, .052 * g_, .60, k=.02, spec=False)
-    co(o_ + g_ * np.array([(-.10, -.02), (.02, -.09), (.15, -.12), (.27, -.22)]), .040, .008, .16, .08, base=.49, spig=.4, **K); ma(.005 * g_ + o_[0], -.015 * g_ + o_[1], .038 * g_, .030 * g_, .16, base=.50, k=.006, spec=False); so(o_ + g_ * np.array([(.0, -.015), (.002, -.014)]), .012, .012, .10, spec=False)
-    co(o_ + g_ * np.array([(.10, -.10), (.24, -.24), (.22, -.40), (.10, -.46)]), .050, .008, .46, .20, spig=.3, **K); co(o_ + g_ * np.array([(.17, -.04), (.34, -.12), (.40, -.27)]), .044, .007, .44, .18, spig=.3, **K)
-    bu_(o_ + g_ * np.array([(-.24, .165), (-.12, .175), (.02, .150), (.03, .185), (-.08, .235), (-.20, .225)]), .18, .008); co(o_ + g_ * np.array([(-.25, .165), (-.12, .165), (.04, .12)]), .022, .020, .10, base=.50, **K); co(o_ + g_ * np.array([(-.20, .255), (-.08, .27), (.06, .205)]), .040, .040, .42, **K)
-    for x in (-.215, -.15, -.09): co(o_ + g_ * np.array([(x, .165), (x + .004, .215)]), .016, .004, .50, .30, n=8, **K)
-    for P2 in ([(-.24, .10), (-.38, .02), (-.36, -.16), (-.24, -.22)], [(-.22, .15), (-.36, .20), (-.40, .34), (-.28, .40)], [(.14, .13), (.26, .20), (.28, .33)], [(.18, .05), (.31, .06), (.38, .15)]): co(o_ + g_ * np.array(P2), .024, .005, .44, .26, rm=.018, **K)
+    # nuvole che riempiono il traforo
+    for x, y, r0, a0, v in ((-.44, -.30, .11, .4, 1), (.30, .42, .12, 2.0, -1), (-.42, .32, .09, 3.0, 1), (-.10, -.42, .09, 1.0, 1)): t_ = np.linspace(0, 1, 26); q = r0 * (1 - .8 * t_); c.corda(np.stack([x + np.cos(a0 + v * t_ * 8.5) * q, y + np.sin(a0 + v * t_ * 8.5) * q], 1), .036, .018, .17, liscia=False, base=.06, **K)
+    # testa al centro, di profilo: criniera di fiamme, corna ramificate, muso lungo, fauci aperte sulla perla
+    o_, g_ = np.array([.02, -.02]), 1.62; bu_ = c.buca
+    def co(P2, r0, r1, a0, a1=None, **q): c.corda(o_ + g_ * np.array(P2, float), r0 * g_, r1 * g_, a0, a1, spec=False, **q)
+    def ma(x, y, rx, ry, a0, **q): c.massa(o_[0] + g_ * x, o_[1] + g_ * y, rx * g_, ry * g_, a0, spec=False, **q)
+    def so(P2, r0, r1, pr): c.solco(o_ + g_ * np.array(P2, float), r0 * g_, r1 * g_, pr, spec=False)
+    for u_, L, r_ in ((-1.05, .36, .055), (-.62, .42, .060), (-.20, .44, .062), (.22, .42, .060), (.62, .38, .056), (1.05, .32, .050), (1.45, .26, .042)): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); b = np.array([.07, .02]); co([b + e * .10, b + e * L * .55 + q * .05, b + e * L - q * .06], r_, .005, .52, .30, rm=r_ * .85, spig=.5, k=.01); so([b + e * .16 + q * .01, b + e * L * .55 + q * .05, b + e * L * .88 - q * .03], .010, .004, .07)
+    ma(.045, .0, .155, .130, .60, k=.03); ma(.05, .095, .115, .090, .60, rot=.3, k=.03); co([(.02, .015), (-.12, .045), (-.27, .085)], .095, .060, .62, .60, k=.03); ma(-.285, .070, .055, .046, .70, k=.02)
+    co([(-.27, .03), (-.33, -.01), (-.31, -.06), (-.26, -.05)], .016, .008, .60, .50, k=.006); bu_(o_ + g_ * np.array([(-.318, .070), (-.298, .055), (-.280, .068), (-.296, .082)]), .12, .006)
+    for x in (-.20, -.145, -.09): co([(x, .055), (x + .012, .0), (x + .045, -.030)], .016, .006, .66, .60, k=.006)
+    co([(-.10, -.005), (.0, -.085), (.12, -.125), (.25, -.22)], .034, .006, .76, .56, rm=.042, spig=.45, k=.01); co([(-.07, .045), (.02, .055), (.10, .01)], .016, .008, .70, .62, k=.006); ma(-.005, .000, .036, .026, .74, k=.004); so([(-.008, .0), (-.006, .001)], .011, .011, .12)
+    for P2 in ([(.06, -.11), (.17, -.24), (.18, -.40), (.07, -.50)], [(.13, -.07), (.29, -.19), (.40, -.36)]): co(P2, .046, .007, .74, .44, rm=.036, spig=.35, k=.008); [so([np.array(P2[1]) * (1 - t) + np.array(P2[0]) * t + [-.04, -.012], np.array(P2[1]) * (1 - t) + np.array(P2[0]) * t + [.04, .012]], .007, .007, .06) for t in (.15, .45, .75)]
+    co([(.17, -.28), (.27, -.33), (.30, -.42)], .028, .005, .66, .44, spig=.4, k=.008)
+    bu_(o_ + g_ * np.array([(-.29, .135), (-.16, .130), (.0, .105), (.03, .150), (-.05, .215), (-.18, .225)]), .30, .010)
+    co([(-.31, .120), (-.20, .130), (-.08, .115), (.04, .075), (.11, .10)], .020, .014, .74, .62, k=.006); co([(.10, .15), (.02, .225), (-.10, .262), (-.215, .235), (-.245, .200)], .046, .020, .60, .60, rm=.036, k=.012)
+    for x, y, L in ((-.265, .135, .075), (-.205, .135, .045), (-.150, .130, .040), (-.095, .125, .035)): co([(x, y), (x + .010, y + L)], .015, .003, .70, .56, n=8, k=.004)
+    for x, y, L in ((-.215, .225, .060), (-.150, .240, .038), (-.090, .240, .034)): co([(x, y), (x - .004, y - L)], .013, .003, .66, .54, n=8, k=.004)
+    for P2 in ([(-.04, .25), (-.06, .33), (-.14, .38)], [(.04, .22), (.05, .32), (-.02, .40)], [(-.13, .26), (-.19, .31), (-.26, .31)]): co(P2, .030, .005, .52, .30, spig=.45, k=.008)
+    for P2 in ([(-.27, .06), (-.42, .0), (-.40, -.16), (-.28, -.20)], [(-.24, .12), (-.40, .17), (-.42, .32), (-.31, .37)]): co(P2, .017, .005, .52, .30, rm=.013, k=.006)
     h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .005 * c.p), p=c.p)
 @functools.lru_cache(None)
 def emblema(n=720):

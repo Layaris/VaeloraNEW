@@ -37,11 +37,28 @@ def rasterizza(pezzi, lato):
         p.Pmap, p.margine, p.Nmap = P, M, disegni.sfoca(Nm, 3); p.Amap, o = {}, 0
         for k, a in p.att.items(): p.Amap[k] = At[..., o:o + a.shape[1]]; o += a.shape[1]
 
+def ascissa(r, p):
+    """Lunghezza percorsa lungo il contorno (metri) nel punto del bordo più vicino: i chiodi restano tondi e a passo regolare anche negli angoli."""
+    e = {}
+    for q in p.f[:p.extra.get('dritto', len(p.f))]:
+        for i in range(len(q)):
+            a, b = q[i], q[(i + 1) % len(q)]
+            if (b, a) in e: e.pop((b, a))
+            else: e[(a, b)] = 1
+    suc = dict(e.keys()); X = p.uv * [r.W / p.dim[0], r.H / p.dim[1]]; Q, L = [], []
+    while suc:
+        a, b = next(iter(suc.items())); giro = [a]
+        while a in suc: a = suc.pop(a); giro.append(a)
+        P = X[giro]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.arange(0, l[-1], .0015); Q.append(np.stack([np.interp(t, l, P[:, 0]), np.interp(t, l, P[:, 1])], 1)); L.append(t)
+    if not Q: return r.U + r.V
+    Q, L = np.concatenate(Q), np.concatenate(L); g = r.U + r.V; k = np.argwhere(r.g_b < .024)
+    for i in range(0, len(k), 20000): y, x = k[i:i + 20000].T; D = (r.U[y, x][:, None] - Q[None, :, 0]) ** 2 + (r.V[y, x][:, None] - Q[None, :, 1]) ** 2; g[y, x] = L[D.argmin(1)]
+    return g
 def campi_bordo(r, p):
     """g_b: distanza dal contorno; g_l: ascissa lungo il bordo; g_v: distanza dall'orlo di sotto (metri)."""
     m = p.maschera; r.mask = m
     if p.mat.startswith(('falda', 'piastra', 'dorso', 'placca', 'lombare')):
-        r.g_b = disegni.sfoca(r.bordo(), .8); r.g_l = r.U + r.V
+        r.g_b = disegni.sfoca(r.bordo(), .8); r.g_l = ascissa(r, p)
     if p.alfa and p.mat not in ('capelli', 'massa', 'ciglia', 'nappa'):
         i = np.where(m.any(0), m.shape[0] - 1 - m[::-1].argmax(0), 0).astype(float); i = np.where(m.any(0), i, np.nan); ok = ~np.isnan(i); i = np.interp(np.arange(len(i)), np.where(ok)[0], i[ok]); i = disegni.sfoca(i[None], 2)[0]; r.g_v = np.maximum(0, (i[None] - np.arange(m.shape[0])[:, None]) / r.ppm)
 

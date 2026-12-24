@@ -128,15 +128,16 @@ def teli(c, pz):
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa
-    for lato, x, lu in (('l', 1, .045), ('r', -1, .055)):
+    for lato, x, lu in (('l', 1, .150), ('r', -1, .200)):
         o, n = getattr(c, 'nodo_' + lato); vv = np.linspace(0, 1, 12); P = o + V(0, 0, -1) * (vv * lu)[:, None] + n * (.004 + .03 * np.sin(vv * 1.6))[:, None] + V(.02 * x, 0, 0) * vv[:, None]
+        corto = o + V(0, 0, -1) * (vv * (.045 if x > 0 else .055))[:, None] + n * (.004 + .03 * np.sin(vv * 1.6))[:, None] + V(.02 * x, 0, 0) * vv[:, None]      # le ossa restano dov'erano: cambia solo la corda
         for i in range(12):
             h = c.t_fal2.ray_cast(Vector(P[i] + n * .3), Vector(-n), .5)
             if h[0] is not None: P[i] += n * max(0, (np.array(h[0]) - P[i]) @ n + .012)
         P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; k = tubo('capo_' + lato, P, .0085, 'corda', ns=6); k.dens = .6; e = P[-1]
         nz = np.linspace(0, 1, 5); Q = e + V(0, 0, -1) * (nz * .075)[:, None]; nap = tubo('nappa_' + lato, Q, interp(nz, [0, .15, .5, 1], [.011, .015, .019, .023]), 'nappa', ns=8, alfa=True, doppia=True)
         fe = tubo('fermo_' + lato, e + V(0, 0, 1) * np.linspace(.012, -.022, 5)[:, None], np.array([.009, .0135, .011, .0145, .010]), 'oro', ns=8, dens=.8)
-        catena('capo_' + lato, 'pelvis', [P[0], P[5], P[-1], Q[-1]])
+        catena('capo_' + lato, 'pelvis', [corto[0], corto[5], corto[-1], corto[-1] - V(0, 0, .075)])
         for p in (k, nap, fe):
             pesi_catena(p, 'capo_' + lato, 3, (P[0][2] - p.v[:, 2]) / (lu + .075))
             if lato == 'r': p.gemello = da(p.nome[:-2] + '_l'); p.uv = p.uv / p.uv.max(0) * p.gemello.uv.max(0)
@@ -149,7 +150,7 @@ def guanto(c, P, campo=False):
     for k in ('index', 'middle', 'ring', 'pinky', 'thumb'):
         a, b = c.ossa[f'{k}_01_l'][0], c.ossa[f'{k}_02_l'][0]; t = ((P - a) @ (b - a)) / ((b - a) @ (b - a)) / (2.3 if k == 'thumb' else 1); dd = np.linalg.norm(P - (a + (b - a) * np.clip(t * (2.3 if k == 'thumb' else 1), 0, 3)[:, None]), axis=1)
         q = dd < out; r = np.where(q, t, r); out = np.where(q, dd, out)
-    return .62 - r if campo else (r < .62).astype(float)
+    return .92 - r if campo else (r < .92).astype(float)
 def pelle(c, pz):
     """Tiene solo la pelle che si vede: testa, collo, scollo, braccia, mani. Braccia e mani in comune tra i lati."""
     m = np.array([c.v[list(q)].mean(0) for q in c.f]); A, d, Lg, x, y = c.avamb

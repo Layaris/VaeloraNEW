@@ -251,17 +251,17 @@ V_CORSA, V_PASSO = 6.2, 1.55
 def urto(u, picco, largo):
     """Rimbalzo a ogni appoggio (due per ciclo): scende in fretta, risale piano."""
     x = (u % .5) / .5; q = 2 * picco; return float(math.sin(math.pi / 2 * x / q) if x < q else math.exp(-((x - q) / (2 * largo)) ** 2 * 2.2)) - .45
-def corsa(p, u, t, largo=0., gomiti=0.):
+def corsa(p, u, t, largo=0., alta=-.60):
     """La sciabola viaggia bassa e indietro sul fianco destro: il braccio è disteso ma vivo, dondola meno dell'altro; la spalla e poi il polso arrivano in ritardo e la lama sussulta a ogni appoggio."""
     a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.0); s2 = math.sin(2 * a - .9)            # q 1 = braccio destro avanti (piede sinistro a terra)
     p['bacr'] = V(p['bacr'][0], -5. * math.cos(a - .75), -10. * math.cos(a - .1)); p['pet'] = p['pet'] + V(0, 1.5 * math.cos(a - .75), 0)            # il bacino gira al contrario delle spalle e scende dal lato della gamba libera
-    p['md'] = V(-.40 + .015 * q, .075 - .18 * q, -.52 + .026 * s2 - .050 * urto(u, .10, .17)); p['gor'] = V(-.80, .52, .05); p['lama'] = norm(V(-.52 - .03 * d, .90, -.31 + .10 * d + .06 * math.sin(2 * a - 1.9) - .30 * urto(u - .02, .12, .15))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-3 + 3 * s2, 10 * q); p['sl'] = V(1, -6 * q); p['pugno'] = V(.92)
+    p['md'] = V(-.40 + .015 * q, -.045 - .135 * q, -.47 + .020 * s2 - .040 * urto(u, .10, .17)); p['gor'] = V(-.95, .50, .05); p['lama'] = norm(V(-.44 - .03 * d, .90, alta - .05 * d - .13 * urto(u - .05, .12, .17))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-3 + 3 * s2, 10 * q); p['sl'] = V(1, -6 * q); p['pugno'] = V(.72); p['ml'] = p['ml'] + V(-.03, -.03, .05)
     if largo: p['md'] = p['md'] + V(-largo, 0, .4 * largo); p['ml'] = p['ml'] + V(largo, 0, 0); p['gol'] = p['gol'] + V(3 * largo, 0, 0)            # in discesa le braccia si aprono e tengono l'equilibrio
-def passo(p, u, t):
+def passo(p, u, t, alta=-.82):
     """Camminata diritta e sciolta: il bacino gira contro le spalle e cede dal lato libero, il braccio sinistro pende e dondola quasi disteso, la sciabola pesa e arriva in ritardo."""
     a = 2 * math.pi * u; q = math.cos(a - .45); d = math.cos(a - 1.35); s2 = math.sin(2 * a - 1.1); l = math.cos(a - .30)                         # l 1 = braccio sinistro indietro
     p['bacr'] = V(p['bacr'][0], -4. * math.cos(a - .95), -8.5 * math.cos(a - .05)); p['pet'] = p['pet'] * V(1, .6, 1)
-    p['md'] = V(-.41, .01 - .215 * q, -.56 + .016 * s2); p['gor'] = V(-.72, .58, .05); p['lama'] = norm(V(-.64 - .02 * d, .80, -.30 + .11 * d + .05 * math.sin(2 * a - 1.9))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(1.5 * s2, 11 * q); p['sl'] = V(0, -9 * q); p['pugno'] = V(.55); p['tesa'] = (.973, .9985)
+    p['md'] = V(-.41, .0 - .14 * q, -.56 + .014 * s2); p['gor'] = V(-.72, .58, .05); p['lama'] = norm(V(-.56 - .02 * d, .83, alta + .05 * d + .03 * math.sin(2 * a - 1.9))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(1.5 * s2, 11 * q); p['sl'] = V(0, -9 * q); p['pugno'] = V(.55); p['tesa'] = (.973, .9985)
     p['ml'] = V(.255 + .02 * l, -.065 + .25 * l, -.655 + .035 * l * l + .012 * s2 + .11 * ((1 - l) / 2) ** 2); p['gol'] = V(.30, .95, .05)
 def giro(p, u, t):
     """Due giri e mezzo (contando la carica e l'uscita del busto) attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso. La testa resta sul bersaglio e poi scatta."""
@@ -281,12 +281,32 @@ def tutte():
     M['corre'] = Ciclo('corre', .66, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .272), dict(bac=(0, 0, -.125), bacr=(16, 0, 0), pet=(27, 0, 0), tes=(14, 0, 0)), dict(bac=(1, 1, .75), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa, sinistro=1., centro=.105, tacco=.3, liscia=3., stira=(.25, .272), eventi=[(.0, 'passo'), (.5, 'passo')])
     # sui pendii: passi più corti e fitti; in salita il busto va verso il monte e il ginocchio sale, in discesa il busto si raddrizza e le gambe frenano
     passo_su = lambda p, u, t: (passo(p, u, t), p.update(tesa=(.985, .9992)))
-    passo_giu = lambda p, u, t: (passo(p, u, t), p.update(tesa=(.93, .985)))
-    corsa_giu = lambda p, u, t: corsa(p, u, t, largo=.055)
+    passo_giu = lambda p, u, t: (passo(p, u, t, alta=-.50), p.update(tesa=(.955, .99)))
+    corsa_giu = lambda p, u, t: corsa(p, u, t, largo=.055, alta=-.36)
     M['cammina_su'] = Ciclo('cammina_su', .86, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .0, .004), bacr=(6, 0, 0), pet=(10, 0, 0), tes=(3, 0, 0)), dict(bac=(.8, 1, .5), bacr=(1, 1.4, 3.0), pet=(.9, .9, 1.9), tes=(.3, .5, .3)), passo_su, centro=.075, tacco=.35, volo=1.7, braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
-    M['cammina_giu'] = Ciclo('cammina_giu', .84, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .03, -.019), bacr=(-1, 0, 0), pet=(-1, 0, 0), tes=(5, 0, 0)), dict(bac=(.8, 1, .6), bacr=(1, 1.4, 3.0), pet=(.9, .9, 1.9), tes=(.3, .5, .3)), passo_giu, centro=.03, tacco=.5, braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
+    M['cammina_giu'] = Ciclo('cammina_giu', .90, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .02, -.016), bacr=(-1, 0, 0), pet=(-1, 0, 0), tes=(5, 0, 0)), dict(bac=(.8, 1, .6), bacr=(1, 1.4, 3.0), pet=(.9, .9, 1.9), tes=(.3, .5, .3)), passo_giu, centro=.045, tacco=.5, volo=.75, liscia=3., braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
     M['corre_su'] = Ciclo('corre_su', .53, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .345), dict(bac=(0, 0, -.115), bacr=(17, 0, 0), pet=(28, 0, 0), tes=(12, 0, 0)), dict(bac=(1, 1, .55), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa, sinistro=1., centro=.13, tacco=.2, volo=1.12, liscia=3., stira=(.25, .345), eventi=[(.0, 'passo'), (.5, 'passo')])
     M['corre_giu'] = Ciclo('corre_giu', .54, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .315), dict(bac=(0, .02, -.135), bacr=(8, 0, 0), pet=(17, 0, 0), tes=(12, 0, 0)), dict(bac=(1, 1, .6), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa_giu, sinistro=1., centro=.06, tacco=.4, volo=.8, liscia=3., stira=(.25, .315), eventi=[(.0, 'passo'), (.5, 'passo')])
+    # ---- arresti: il piede che sta arrivando si pianta di tallone davanti al corpo, il ginocchio cede, il busto resta indietro, l'altro piede si affianca; la lama arriva per ultima, con peso, e rimbalza.
+    # nome: arresto (dalla corsa) o ferma (dalla camminata), piede che frena (l, r), g = finisce in guardia. FRENA: strada del corpo dopo il comando e quanto in fretta si spegne, uguali a index.ts
+    def frenata(nome, lato, guardia, corsa):
+        D, om, dur, pianta, arriva = (.66, 9.4, .60, .20, .35) if corsa else (.20, 7.75, .56, .18, .36); F, PF_ = (GUARDIA, PG) if guardia else (FERMO, PF); q = 1. if corsa else .42; z0 = F['bac'][2]; f = V(*F['pet']); b = V(*F['bacr']); L = lato == 'l'; seg = 1 if L else -1
+        fin = {k: (PF_[k][0], PF_[k][1] - D, PF_[k][2]) for k in 'lr'}; a, c, u1, u2 = lato, 'r' if L else 'l', pianta / dur, arriva / dur
+        davanti = {('l', 1): -.90, ('r', 1): -.84, ('l', 0): -.42, ('r', 0): -.33}[(lato, int(corsa))] - (.04 if guardia and L else 0)
+        passi = {a: [(seg * .13, .12 if corsa else .05, seg * 8, 10), Passo(-.02, u1, seg * .15, davanti, fin[a][2] * .5, .09 if corsa else .05, .4)], c: [(-seg * .13, .42 if corsa else .30, -seg * 10, 30), Passo(.06, u2, *fin[c], .07 if corsa else .045, .7)]}
+        if guardia and not L: passi['r'].append(Passo(u2 + .04, .97, *fin['r'], .035, .4))       # in guardia il destro torna dietro mentre il peso si siede
+        lam = [(.10, -.84, .10), (.12, -.84, .14), (.24, -.60, .80), (.19, -.82, .46)] if guardia else [(-.40, -.62, -.62), (-.40, -.62, -.64), (-.42, -.74, -.50), (-.30, -.42, -.84)]      # da dietro la porta avanti l'inerzia, lenta perché pesa (index.ts): qui c'è l'arrivo, che passa oltre e rimbalza
+        m(nome, dur, [T(0, bac=(0, .0, -.11 if corsa else -.01), bacr=(13 if corsa else 2, 0, 0), pet=(22 if corsa else 3, 0, 0), tes=(12 if corsa else 2, 0, 0), md=V(*F['md']) + V(-.03, .04, .0), lama=lam[0], ml=(.30, -.16, -.44), gor=F['gor'], gol=F['gol'], pugno=F['pugno'], **{'t' + a: 0}),
+            T(u1 * .62, bac=(0, .05 * q, z0 + .012 * q), bacr=(2, 0, seg * 5 * q), pet=(3, 0, -seg * 4 * q), tes=(7, 0, 0), lama=lam[0], md=V(*F['md']) + V(-.05, .04, .0), **{'t' + a: -8 if corsa else -4}),
+            T(u1, **{'t' + a: -17 if corsa else -10}), T(u1 + .06, bac=(0, .10 * q, z0 - .035 * q), bacr=(-9 * q, 0, seg * 7 * q), pet=(-15 * q, 0, -seg * 5 * q), tes=(5, 0, 0), md=V(*F['md']) + V(-.08, .04, .02), ml=(.44, -.30, -.34), **{'t' + a: -12 if corsa else -7}),
+            T(u1 + .17, bac=(-.02, .06 * q, z0 - .085 * q), bacr=(-6 * q, 0, seg * 4 * q), pet=(-11 * q, 0, -seg * 2 * q), tes=(3, 0, 0), lama=lam[1], md=V(*F['md']) + V(-.07, .0, .0), ml=(.44, -.30, -.36), sr=(-3, 2), **{'t' + a: 0}),
+            T(.68, bac=(-.03, .0, z0 - .055 * q), bacr=b * .7 + V(4, 0, 0) * q, pet=f * .8 + V(7, 0, 0) * q, tes=(4, 0, 2), lama=lam[2], md=V(*F['md']) + V(-.02, -.06, .04), ml=V(*F['ml']) + V(.03, .0, -.02), sr=(0, 0)),
+            T(.86, lama=lam[3], md=V(*F['md']) + V(0, .0, -.025)), T(1.0, bac=V(*F['bac']) + V(0, 0, -.012 * q), bacr=b, pet=f + V(2, 0, 0) * q), T(1.32, **F)],
+            passi, coda=.22, eventi=[(u1, 'passo'), (u2, 'passo')], filo=0, insieme=True)
+        x = M[nome]; t = np.arange(len(x.strada)) / 240; x.strada = D * (1 - np.exp(-om * t)); x.arrivo = float(x.strada[-1])
+    for n_, co in (('arresto', True), ('ferma', False)):
+        for la in 'lr':
+            for gu in (False, True): frenata(f'{n_}_{la}' + ('g' if gu else ''), la, gu, co)
     SC = lambda a, c, b: [(a, 'scia_inizio'), *[(x, 'colpo') for x in c], (b, 'scia_fine')]
     fine = lambda t, R, **k: T(t, **con(GUARDIA, bac=(-.005, -R, -.115), **k))
     B = lambda f, *c: Unita(*[Base(DATI + f + '.json', x, SK) for x in c]) if len(c) > 1 else Base(DATI + f + '.json', c[0], SK)
