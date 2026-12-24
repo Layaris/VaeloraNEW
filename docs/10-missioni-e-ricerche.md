@@ -147,3 +147,8 @@ Sulla mappa succedono cose senza annuncio: una carovana da scortare, un incendio
 - La storia si può finire da soli tranne i dungeon, che hanno la versione con mercenari.
 - Una prova automatica completa ogni missione dall'inizio alla fine.
 - Ogni testo è letto ad alta voce prima di essere accettato: se suona finto, si riscrive.
+
+## 10.8 Trovare una missione
+Due cose che mancavano (24/12/2026).
+- **Segno sopra la persona**: chi ha una missione per te ha sopra il nome una pergamena luminosa che si vede da lontano; oro se è nuova, azzurra se è da consegnare, grigia se non hai il livello. Lo stesso segno compare sulla minimappa e sulla mappa. Fanno eccezione le missioni di mappa, che si scoprono esplorando.
+- **Libri d'Incarico**: oggetti che cadono dai mostri. Aprendoli danno un incarico a caso adatto al livello del libro. Si possono scambiare e vendere, come i libri d'abilità. Probabilità, limite al giorno e premi: proposta in `docs/35`.

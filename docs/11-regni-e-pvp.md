@@ -14,7 +14,7 @@ Deciso da Daniele. Due regni vogliono dire storie più chiare, code più brevi e
 | Terre di Confine e mappe neutrali | aperto tra regni. Vietato attaccare chi ha 15 livelli meno di te |
 | Arene, guerre, fortezze | regole proprie |
 
-**Stati del giocatore**: *Pace* (non attacchi e non sei attaccato dai tuoi), *Guerra al regno nemico* (predefinito nelle mappe aperte), *Compagnia* (anche contro la Compagnia rivale durante una guerra). Attaccare i compagni di regno fuori dai duelli si può solo in mappe neutrali dal 30 e costa Fama.
+**Stati del giocatore**: le modalità di combattimento (Pace, Regno, Vendetta, Compagnia, Libera) sono in 11.10. Attaccare i compagni di regno fuori dai duelli si può solo in mappe neutrali dal 30 e costa Fama; se allargarlo anche alla prima mappa lo decide Daniele (`docs/35`, proposta 2).
 
 ## 11.2 Quanto dura uno scontro
 A parità di livello ed equipaggiamento un duello dura in media **20 secondi** (otto su dieci tra 14 e 28), contando schivate, cure e controlli. Un colpo solo non toglie mai più del **25% della vita**: è una regola del server, così nessuno muore senza aver potuto reagire. Il danno tra giocatori si moltiplica per `0,26 − 0,0011 × (livello − 15)`. Numeri provati con `strumenti/duelli.mjs`, risultati in docs/30.9.
@@ -53,10 +53,17 @@ Da -20.000 a +20.000, nove titoli per regno.
 | -10.000 | Rinnegato | Rinnegato |
 | -15.000 | Nemico di Tutti | Nemico di Tutti |
 
-- **Sale**: combattere in guerra, torri, dungeon la prima volta al giorno, aiutare (rialzare, cure in guerra), +1 ogni 3 minuti di gioco attivo.
-- **Scende**: uccidere un compagno di regno che non si difende (-2.000), insistere sullo stesso giocatore (dopo 3 uccisioni in un'ora niente premi e -200).
+- **Sale uccidendo tantissimi mostri** (Daniele, 24/12/2026): contano solo quelli vicini al tuo livello; élite, capi e Pietre valgono di più. In più, un poco: guerra, torri, dungeon la prima volta al giorno, rialzare e curare in guerra. **Non sale stando fermi**: il vecchio "+1 ogni 3 minuti" è tolto.
+- **Scende uccidendo gli altri personaggi**: un compagno di regno che non si difende (-2.000), insistere sullo stesso giocatore (dopo 3 uccisioni in un'ora niente premi e -200).
 - **A cosa serve**: titolo, aspetti, Pietre del Ricordo, prezzi dei PNG (±5%).
-- **Con Fama sotto -5.000**: morendo si può perdere un oggetto della borsa (mai quello indossato) e le guardie attaccano a vista. Riguarda solo chi sceglie di fare il cattivo.
+- **Chi è cattivo può essere attaccato da tutti, anche da chi è in Pace** (Daniele, 24/12/2026), e chi lo batte non perde Fama. Le guardie lo attaccano a vista con Fama sotto -5.000. Lui può sempre difendersi.
+
+**Che cosa si può perdere** (deciso da Daniele, 24/12/2026). Battuto da un altro giocatore puoi lasciare a terra **un** oggetto della borsa, uno solo: l'altro lo raccoglie. Mai quello che indossi.
+- **Tutti**: una probabilità piccolissima, circa l'1%, e **solo se chi ti batte ha un livello più basso, uguale o al massimo 5 più del tuo**. Oltre, niente.
+- **Chi ha la Fama negativa**: probabilità più alta, e rischia **sempre**: il limite dei 5 livelli non lo protegge.
+- Battuti da un mostro, in duello, in arena o in guerra a orario: non si perdono oggetti.
+- **Protezioni**: oggetti che, se muori, si consumano al posto della cosa persa. Uno per gli oggetti (**Anello del Giuramento**, indossato: si spezza lui), uno per l'esperienza (**Lacrima dell'Eco**, docs/02.5), uno per tornare verso lo zero (**Sale dell'Espiazione**). Si trovano e si fabbricano giocando, mai con soldi veri.
+- Punti per mostro, soglie, probabilità dei cattivi e prezzi: proposta 1 di `docs/35`, da approvare.
 
 ## 11.7 Contro le cattive abitudini
 - Premi PvP nulli tra chi è nello stesso gruppo, Compagnia, indirizzo o si uccide a ripetizione.
@@ -72,3 +79,22 @@ Mappa speciale aperta il venerdì e il sabato per un'ora: tutti contro tutti, no
 - Le otto Vie stanno tra il 44% e il 56% di vittorie in arena con giocatori di pari abilità.
 - 160 personaggi guidati da programmi combattono per una torre senza che il server superi i 50 ms per ciclo.
 - Dieci persone vere giocano una sera alle Torri e chiedono quando si rifà.
+
+## 11.10 Le modalità di combattimento
+Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che ti permette di uccidere tutti" e le zone sicure. Soglie, tempi e luoghi nuovi sono proposte in `docs/35`; finché non decide valgono i luoghi della tabella 11.1.
+
+| Modalità | Chi puoi colpire |
+|---|---|
+| **Pace** | nessun giocatore, **tranne chi è cattivo** (Fama negativa oltre la soglia), i duelli e le arene |
+| **Regno** | come Pace, più i giocatori dell'altro regno |
+| **Vendetta** | come Regno, più chi ti ha attaccato da poco |
+| **Compagnia** | come Regno, più la Compagnia con cui sei in guerra dichiarata |
+| **Libera** | tutti, anche del tuo regno, tranne il gruppo e la tua Compagnia. Uccidere chi non si difende costa Fama (11.6) |
+
+- Un pulsante accanto al ritratto mostra la modalità e la cambia. Su computer anche un tasto.
+- Non si cambia durante uno scontro. Chi è in Libera lo vedono tutti (17.8).
+- **La modalità non toglie le protezioni**: zone sicure, personaggi sotto il 15, differenza di livello, chi è appena rinato.
+- **Essere in Pace non rende invulnerabili**: chi è in Libera o dell'altro regno può colpirti dove la mappa lo permette. Rispondere a chi ti attacca non costa mai Fama.
+- **Zone sicure**: entrando e uscendo compare una scritta breve ("Zona sicura", "Qui si combatte") e la minimappa segna il confine. Dentro non si colpisce e non si è colpiti, nemmeno i cattivi.
+- **Guardie**: ai confini dei villaggi attaccano i cattivi e, nelle mappe di regno, gli incursori.
+- **Mantello del Viandante Senza Nome**: nasconde il titolo della Fama agli altri. Non toglie nessuna conseguenza. Si trova giocando, mai in vendita.

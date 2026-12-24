@@ -6,11 +6,13 @@
 - Si possono mostrare in chat oggetti (con scheda), posizione, gruppo, mostro.
 - **Fumetti** sopra la testa per i vicini. **Frasi pronte** tradotte in tutte le lingue: due persone che non parlano la stessa lingua si capiscono.
 - **Traduzione** a richiesta (fase finale). L'altro regno si vede in rune finché non impari la lingua.
-- Emote: 24 di base più quelle trovate; alcune in coppia (abbraccio, sfida, ballo).
+- Emote: 24 di base più quelle trovate; alcune in coppia (abbraccio, sfida, ballo). Tra quelle di base c'è **sedersi**, a terra o su panche e sgabelli.
+- **Fuochi d'artificio**: oggetti da accendere a terra per far festa. Solo spettacolo.
 
 ## 16.2 Amici e legami
-- Amici con nota, stato e luogo; tocco per invitare o raggiungere.
+- Amici con nota, stato e luogo; tocco per invitare o raggiungere. Lo stato è: collegato, **assente** (scelto da te o automatico quando non tocchi niente; chi ti scrive lo legge), bancarella aperta, scollegato.
 - **Matrimonio**: dal 25, richiesta con anello, cerimonia nel tempio con invitati, musica e fuochi, mantello e anello con il nome dell'altro, richiamo del compagno una volta ogni 30 minuti. Nessun bonus di forza. Il legame può essere anche un'**amicizia giurata** (fino a 3 persone).
+- **Affinità**: i legami crescono in punti giocando vicini. Salendo di grado sbloccano gesti di coppia, colori del mantello e una pagina nel Diario. Nessuna forza.
 - **Profilo**: personaggio 3D in posa, titolo, imprese preferite, ultimi momenti. Si visita toccando il nome.
 - **Diario dei momenti**: il gioco scatta da solo una foto quando fai un +9, abbatti un boss per la prima volta, ti sposi. **Modalità foto** con luci, pose, campo sfocato.
 

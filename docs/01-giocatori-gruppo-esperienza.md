@@ -6,14 +6,15 @@ Questo è il primo sistema da progettare e il cuore del gioco: Vaelora si costru
 - **Accesso**: e-mail con codice, passkey, oppure Google e Apple. Si può provare subito come ospite: il personaggio ospite resta valido 30 giorni e si collega a un account quando si vuole.
 - **5 personaggi per account**, tutti dello stesso regno sullo stesso mondo (evita spie e furbizie). Il cambio di regno è possibile una volta ogni 60 giorni, si paga in Aurei e fa ripartire la fama da zero.
 - **Creazione**: regno, classe (due corpi, maschile e femminile, per ogni classe), volto (8 per corpo), capelli (12), colore della pelle, dei capelli e degli occhi, una cicatrice o tatuaggio, nome. Anteprima 3D che si gira con il dito, luce del regno, arma in mano, animazione della classe. Pulsante "Sorprendimi".
-- **Nome**: 3-14 lettere, controllo parole offensive e nomi riservati, un cambio gratis nei primi 7 giorni.
+- **Nome**: 2-16 lettere (come nel gioco, `docs/CONTRATTI.md`), controllo parole offensive e nomi riservati, un cambio gratis nei primi 7 giorni.
 - **Schermata personaggi**: i tuoi eroi in piedi attorno a un fuoco, ognuno con l'equipaggiamento vero. Si entra nel mondo in meno di 5 secondi.
+- **Cancellare un personaggio**: si chiede, si conferma con un codice e si può annullare per qualche giorno (quanti: `docs/35`). Il capo di una Compagnia deve prima passare il comando.
 - **Magazzino di account** condiviso tra i personaggi, più la lettera interna per mandarsi oggetti.
 
 ## 1.2 Quanti giocatori
 | Cosa | Numero |
 |---|---|
-| Giocatori per canale di ogni mappa | 300 |
+| Giocatori per canale di ogni mappa | nessun limite fisso: l'obiettivo è reggerne **1.000** (Daniele, 24/12/2026). I dati dicono ancora 300, finché non si misura |
 | Canali per mappa | si aprono e si chiudono da soli secondo l'affollamento, minimo 1 |
 | Giocatori disegnati attorno a te | tutti quelli entro 60 m: i 20 più vicini in dettaglio pieno, gli altri con meno dettaglio e animazioni a ritmo ridotto |
 | Assedio e boss mondiali | fino a 120 nello stesso punto, senza scendere sotto i 30 fotogrammi al secondo su telefono medio |

@@ -1,6 +1,6 @@
 # 14. Mestieri, cavalcature, famigli e collezioni
 
-Attività calme e piene di carattere, per le sere in cui non si ha voglia di combattere. Dati in `dati/cavalcature-famigli.json`. Regola comune: **abilità di mano al posto della fortuna**, nessuna percentuale nascosta, niente animali che muoiono o cose che scadono.
+Attività calme e piene di carattere, per le sere in cui non si ha voglia di combattere. Dati in `dati/cavalcature-famigli.json`. Regola comune: **abilità di mano al posto della fortuna**, nessuna percentuale nascosta, niente animali che muoiono o cose che scadono. Unica eccezione, voluta da Daniele: la fusione dei famigli può fallire (14.2).
 
 ## 14.1 Cavalcatura
 - **Livello 10**: prova di equitazione nella storia, cavallo in prestito per un giorno intero di gioco.
@@ -15,27 +15,41 @@ Attività calme e piene di carattere, per le sere in cui non si ha voglia di com
 - **Cresce** con il Ferro Lunare (Miniere Cieche) e una prova al giorno di 3-6 minuti: percorso a ostacoli, bersagli, inseguimento, slalom tra le lanterne.
 - **Si cura** dandole da mangiare due volte al giorno; se ha fame va più piano. Non muore mai.
 - **Combattimento in sella** contro i mostri: +15% attacco e +20% difesa, attacco base proprio, tre abilità dal 50: *Fendente in Corsa*, *Zoccoli di Tuono*, *Carica del Vessillo*. In PvP si viene disarcionati dopo 3 colpi pesanti.
+- **Si richiama** con un fischio (un tasto) e si congeda allo stesso modo. Lo **Stalliere** cura, nutre, cambia nome e bardatura.
 - Si sale e si scende in 0,6 secondi, anche in corsa. Animazione vera: niente personaggio che "appare" seduto.
 - **Aspetti**: tigre di carta, cervo di ghiaccio, leone di lanterne, drago del raid. Solo estetica.
 
-## 14.2 Famigli
-- Dal livello 45. **Uova** dal Nido della Tessitrice, dalle pietre dal 45 e dagli eventi. Covano 24 ore nel nido.
-- Sei specie: Volpe di Luce, Gufetto delle Nebbie, Lucertola di Brace, Draghetto di Carta, Lince d'Ombra, Tartaruga di Giada. La specie cambia solo l'aspetto.
-- Tre stadi (Cucciolo, Giovane, Adulto al livello 81), crescono con il 10% dell'esperienza dei mostri che uccidi, **in aggiunta** alla tua.
-- **Un solo bonus piccolo** a scelta: vita, attacco contro i mostri o oggetti trovati, massimo +4%. Raccolgono il bottino a terra, segnalano vene e pesci, dormono vicino al fuoco, reagiscono a quello che fai.
-- Hanno carattere: ogni famiglio sviluppa due abitudini (insegue farfalle, ha paura dei tuoni). È questo che li fa amare.
+## 14.2 Famigli (i pet)
+Struttura nostra, decisa da Daniele il 24/12/2026; sostituisce quella di prima (dal 45, una sola utilità piccola, specie solo estetica). Specie, percentuali, tetti e livelli sono nella **proposta 3 di `docs/35`, da approvare**; `dati/cavalcature-famigli.json` cambia solo dopo.
+
+- **Uno alla volta.** Gli altri restano nella finestra Famiglio.
+- **Utilità diverse**, una per specie: più **esperienza**, **raccolta** degli oggetti caduti, **attacco** contro i mostri, e altre (difesa, Aurei, vene e Pietre segnalate).
+- **Il primo, semplice, presto**: tra il livello 15 e il 20, da una missione. Quelli rari ai livelli alti.
+- **Gradi diversi di rarità e di fatica**: dal comune che si ha giocando, al rarissimo dei capi e dei dungeon. Averne uno raro deve essere difficile, e chi lo ha si deve riconoscere da lontano.
+- **Fusione**: due famigli diventano uno solo con le utilità di tutti e due. **Se fallisce si perdono i famigli messi dentro** (regola di Daniele: è l'eccezione alla regola "niente si perde" di questo capitolo). Prima di confermare si leggono riuscita, costo e che cosa si perde; il famiglio attivo e quelli bloccati non si possono mettere dentro per sbaglio.
+- **Crescono** con una parte dell'esperienza dei mostri che uccidi, in aggiunta alla tua, in tre stadi: Cucciolo, Giovane, Adulto.
+- **Si nutrono** (pesci, erbe, bocconi della Bottegaia): se hanno fame smettono di aiutare, ma non muoiono e non scadono. Si chiamano, si congedano e si rinominano.
+- **Uova**: dalle Pietre, dai mostri con un nome, dai dungeon e dagli eventi. Covano nel nido.
+- Hanno carattere: ogni famiglio sviluppa due abitudini (insegue farfalle, ha paura dei tuoni), dorme vicino al fuoco, reagisce a quello che fai.
+- **Dopo, nel negozio**: famigli a tempo (Daniele, 24/12/2026: "poi faremo"). Non si costruisce adesso. Prima va sciolto il nodo con la regola "nessuna forza in vendita" (docs/00): le strade sono in `docs/35`.
 
 ## 14.3 Pesca (dal livello 10)
 Lanci, aspetti l'affondo, poi un minigioco: un pesce si muove in un cerchio d'acqua e tu tieni la lenza nella zona giusta per 6-10 secondi. Conta la mano, non il livello della canna.
 - 45 pesci in 8 ambienti, con ora e tempo preferiti, dimensione vera e record.
 - Servono per i piatti, per l'acquario della sala, per le gare del giovedì e per la **Difesa del Faro**.
+- **Il Pescatore** vende canna ed esche, e migliora la canna quando hai pescato abbastanza: una canna migliore arriva a pesci più rari, ma il gesto resta tuo. **Esche** diverse chiamano pesci diversi, ed è scritto quali.
+- Il pesce si **cuoce al falò**: mangiato dà cure e piccoli effetti a tempo. Alcune **conchiglie** si aprono e possono avere una perla dentro.
+- Dalla pesca vengono anche cose cercate da tutti: Mantello del Viandante Senza Nome, Anello del Giuramento, Sale dell'Espiazione (docs/11).
 - Ogni tanto sale qualcosa di strano: bottiglie con messaggi di altri giocatori, mappe, un pezzo d'armatura.
 
 ## 14.4 Miniera (dal livello 20)
 Vene visibili sulla mappa: rame, argento, ferro nero, oro, cristallo, rubino, ambra, granato, frammenti d'eclisse. Colpisci sul bagliore: 5 colpi precisi danno il doppio. Vena condivisa: chi è vicino raccoglie il proprio. Il minerale serve per gioielli, caselle, Ferro Lunare e arredi.
+- **Il Minatore** vende il piccone e lo migliora quando hai scavato abbastanza: un piccone migliore apre vene più rare.
+- **Raffinare**: il minerale grezzo si porta dal Gioielliere, che lo trasforma in quello lavorato. Riesce sempre, costa Aurei.
+- Le vene si consumano e ricompaiono altrove nella stessa zona.
 
 ## 14.5 Erbe e cucina (dal livello 15)
-Raccogli con un gesto, impari 60 ricette provando combinazioni. Un piatto attivo alla volta, 30 minuti, effetti utili (+10% esperienza, vita, corsa) e **da dividere col gruppo**: la tavolata dà il piatto a tutti i presenti.
+Le erbe crescono in posti diversi secondo l'ora e il luogo. Raccogli con un gesto, impari 60 ricette provando combinazioni. Un piatto attivo alla volta, 30 minuti, effetti utili (+10% esperienza, vita, corsa) e **da dividere col gruppo**: la tavolata dà il piatto a tutti i presenti.
 
 ## 14.6 Gioielliere e sarto
 Con minerali e tessuti si fanno bracciali, collane, orecchini, cinture e tinture. L'artigiano firma il pezzo con il nome. Tre livelli di maestria per ricetta: aumenta il minimo delle Incisioni, non il massimo.

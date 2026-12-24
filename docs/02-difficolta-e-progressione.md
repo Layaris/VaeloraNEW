@@ -89,7 +89,7 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 - A terra puoi: **aspettare un compagno** (la Sciamana ti rialza, chiunque può farlo in 5 secondi fuori dal combattimento, 3 volte per scontro), **rialzarti al campo più vicino**, o usare la **Lacrima dell'Eco**.
 - **Perdita di esperienza**: solo dal livello 15 e solo contro i mostri: 2% del livello (1% nei dungeon, 0 in PvP). Non si scende mai di livello.
 - **L'Eco**: dove sei caduto resta la tua ombra per 10 minuti. Se torni e la tocchi recuperi il 75% di quello che hai perso. Trasforma la sconfitta in una piccola avventura.
-- Mai oggetti persi, tranne la regola della Fama per chi uccide i propri compagni di regno (docs/11).
+- **Oggetti**: contro i mostri non se ne perdono mai. Battuti da un giocatore può cadere **un** oggetto della borsa (Daniele, 24/12/2026): circa l'1% per tutti, di più per chi ha la Fama negativa. Regole in docs/11.6.
 - Debolezza da rientro: 20 secondi con danno -20%, per non trasformare i boss in una corsa dei morti.
 
 ## 2.6 Riposo e rientro dopo una pausa
