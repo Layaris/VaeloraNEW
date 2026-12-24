@@ -43,6 +43,7 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - Bancarella: modello `bancarella_stoffe_<0-5>` (sei colori di stoffa), disegnato un passo avanti rispetto al punto; finché manca, una persona con un modello sconosciuto deve vedersi lo stesso.
 - Segno sopra la testa di chi ha una missione, giorno e notte (la simulazione li conta già).
 - Zone sicure con le guardie nelle mappe nuove (`MappaSim.sicure`) e `neutrale: true` nelle terre di nessuno.
+- Regole sul nome dei campi: chi legge l'autore di un colpo (`da`) deve accettare che manchi (colpo dal Velo).
 - Famigli: comincia dal **Riccio Cercatutto** solo dopo il mio sì al punto 3 di `docs/35`.
 
 **F. Prestazioni.** Un canale deve reggere **1.000 giocatori**. La B manda solo i più vicini e chi conta, e i lontani 5 volte al secondo: chi disegna deve sopportare una riga ogni 0,2 secondi e avere corpi semplici per la folla.
@@ -68,4 +69,17 @@ Quando hai letto tutto, scrivimi in chat:
 3. al massimo tre domande per me, con la tua proposta.
 
 ## 7. Report della parte B
-(Da incollare qui sotto a fine lavoro.)
+**Funziona, provato con prove automatiche e con giocatori finti nel browser** (elenco con i comandi in `docs/STATO-B.md`):
+- **Combattimento**: 44 abilità, 80 varianti, reazioni tra classi, livelli fino a 100, riposo, libri e gradi delle abilità, cambio di Via.
+- **Mostri e Pietre**: branchi con turni, 19 Pietre con la loro legge (ogni Pietra lascia sempre un libro di classe a caso, non legato), Tempesta di Pietre, Cacce.
+- **Oggetti**: 444 voci, archi al posto delle balestre, borsa e borsa dei materiali, Fabbro con l'arma trascinata (al massimo -1), botteghe, magazzino, Incisioni, Frammenti d'Eco, barra veloce, pozioni da sole.
+- **Tra giocatori**: nome, livello e grado sopra la testa, modalità Pace, Regno e Libera, zone sicure, duello in tre round, scambio, bancarella, mercato con ricerca, amici, sussurri, blocchi, gruppo fino a 8, ricerca compagni, rialzare chi è caduto, gesti.
+- **Cavalcatura e Ricerche del Saggio**: regole e finestre pronte.
+- **Server**, solo in locale: accesso con e-mail finta, conto, canali, 1.000 giocatori anche in un'unica rissa (35-39 ms di media su 50; mezzo secondo di rallentamento se usano le abilità tutti insieme).
+- **Italiano e inglese**, computer e telefono.
+
+**Pronto ma spento, aspetta un mio sì** (`docs/35`): onore dai mostri, oggetto perso alla sconfitta, Vendetta, cancellare un personaggio, storia dell'Atto 1, pesca, miniera, erbe e cucina, Corno del Branco, Bacheca, zone in fermento.
+
+**Non costruito, aspetta un mio sì o una mappa**: famigli, protezioni per non perdere oggetti, Compagnie, dungeon, guerre tra regni, arena, invasioni.
+
+**Mai provato**: Cloudflare vero, telefoni veri, rete mobile, audio ascoltato da una persona.
