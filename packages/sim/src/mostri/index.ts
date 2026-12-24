@@ -8,7 +8,8 @@ import { rialza } from './rialza.ts';
 
 /** Regole comuni di docs/04.9 (metri e secondi). */
 export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
-const SALMA = 3, AIUTO = 20, PERSO = 26, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
+const SALMA = 3, AIUTO = 20, PERSO = 36, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
+const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
 const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno';
@@ -19,7 +20,7 @@ export interface Mente {
   corsa: { dir: number; resta: number; vel: number; presi: Set<IdEntita>; innocua?: boolean; ancora: number } | null;
   /** la Pietra della Zanna ordina una carica */ caricaSu?: IdEntita;
   /** creato da un ululato: sparisce se resta solo */ evocato?: boolean;
-  attaccoBase: number;
+  /** capobranco della Pietra del Branco */ capobranco?: boolean;
 }
 export const mente = (e: Entita): Mente => e.m!.ia as unknown as Mente;
 
@@ -52,7 +53,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     const vita = Math.round(c.vita * Number(t.vita) * (opz.moltVita ?? 1)), attacco = c.attacco * t.attacco;
     const ia: Mente = {
       stato: 'dorme', finoA: 0, tx: x, tz: z, bersaglio: null, turno: null, turnoFinoA: 0, prossimoAttacco: 0, prossimaSpeciale: m.ora + m.caso.tra(1, 4),
-      verso: m.caso.prova(0.5) ? 1 : -1, colpito: false, ululato: false, soglia: 0, rialzato: false, premiato: false, morti: 0, corsa: null, attaccoBase: attacco,
+      verso: m.caso.prova(0.5) ? 1 : -1, colpito: false, ululato: false, soglia: 0, rialzato: false, premiato: false, morti: 0, corsa: null,
     };
     const e = m.aggiungi({
       tipo: 'mostro', modello: d.id, nome: d.nome, livello, x, z, dir: m.caso.tra(-Math.PI, Math.PI), raggio: i.raggio, vita, vitaMax: vita, attacco, difesa: c.difesa, velocita: i.corsa, ostile: true,
@@ -83,7 +84,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     ia.turno = null; ia.corsa = null; ia.bersaglio = null; chi.morto = true; chi.azione = 'morto';
     // lo scheletro che si rialza conta (esperienza, bottino) solo quando cade davvero
     if (i.rialza && !ia.rialzato && chi.m.pietra === undefined) { ia.rialzato = true; m.dopo(2, () => { if (chi.morto) { rialza(m, chi, i.rialza!); } }); return; }
-    if (!ia.premiato) { ia.premiato = true; s.gruppo?.premia?.(chi); }
+    if (!ia.premiato) { ia.premiato = true; s.gruppo.premia(chi); }
     m.dopo(SALMA, () => { if (chi.morto && ia.morti === n && m.entita.get(chi.id) === chi) m.togli(chi.id, 'morto'); });
   });
 
@@ -220,8 +221,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
       const cx = e.x + dx - z.x, cz = e.z + dz - z.z, d = Math.hypot(cx, cz), r = z.raggio + e.raggio;
       if (d < r) { const k = r / (d || 1); dx = z.x + (cx || 1) * k - e.x; dz = z.z + cz * k - e.z; const l = Math.hypot(dx, dz); if (l > 0.5) { dx *= 0.5 / l; dz *= 0.5 / l; } }
     }
-    if (s.combattimento.sposta) return s.combattimento.sposta(e, dx, dz);
-    e.x += dx; e.z += dz; return true;
+    return s.combattimento.sposta(e, dx, dz);
   }
 
   return {
@@ -249,12 +249,15 @@ export function creaMostri(m: Mondo): SistemaMostri {
         if (e.morto) continue;
         const ia = mente(e), i = indole(e);
         if (ia.corsa) { mosse.corri(e, ia, dt, sposta); continue; }
-        if (e.azioneFinoA > m.ora) continue;
+        // un colpo ricevuto ferma i piedi per un attimo, non la voglia di attaccare; élite e capi non sentono niente
+        const scosso = e.azione === 'colpito' && e.azioneFinoA > m.ora, fino = e.azioneFinoA;
+        if (!scosso && fino > m.ora) continue;
+        if (!s.combattimento.puoAgire(e)) continue;
         e.azioneFinoA = 0;
-        if (s.combattimento.puoAgire && !s.combattimento.puoAgire(e)) continue;
         const azione = pensa(e, ia, i, dt);
         if (e.azioneFinoA > m.ora) continue;   // è appena partita una mossa
-        const vel = (s.combattimento.velocita ? s.combattimento.velocita(e) / e.velocita : 1) * (i.notte && notte(m) ? 1 + i.notte : 1);
+        if (scosso && !FORTI.has(MOSTRI.get(e.m!.dato)!.tipo)) { e.azioneFinoA = fino; continue; }
+        const vel = (s.combattimento.velocita(e) / e.velocita) * (i.notte && notte(m) ? 1 + i.notte : 1);
         if ((v.x || v.z) && vel > 0 && !sposta(e, v.x * vel * dt, v.z * vel * dt)) { const k = ia.verso * vel * dt; if (!sposta(e, v.z * k, -v.x * k)) ia.verso = ia.verso === 1 ? -1 : 1; if (ia.stato === 'giro') ia.finoA = 0; }
         e.azione = vel > 0 ? azione : 'fermo';
       }
