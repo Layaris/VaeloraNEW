@@ -68,13 +68,13 @@ def carte(P, dirz, dim, r, nuv, celle=(0, 1), tinta=0., piatte=0., scuro=None):
         c = celle[r.integers(len(celle))]; x, y = c % 2, c//2; uv[i] = np.array([[x, y+1], [x+1, y+1], [x+1, y], [x, y]])*.5+np.array([[.004, -.004], [-.004, -.004], [-.004, .004], [.004, .004]])
     return v, uv, nn
 
-def foglie_blender(nome, v, uv, nn, occ, tinta, vento):
+def foglie_blender(nome, v, uv, nn, occ, tinta, vento, oliva=0.):
     """Mesh di sole schede con normali scritte da noi."""
     import bpy
     n = len(v); P = v.reshape(-1, 3); Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1); N = nn.reshape(-1, 3); Nb = np.stack([N[:, 0], -N[:, 2], N[:, 1]], -1)
     me = bpy.data.meshes.new(nome); me.from_pydata(Pb.tolist(), [], np.arange(n*4).reshape(-1, 4).tolist()); u = me.uv_layers.new(name='UVMap'); t = uv.reshape(-1, 2).copy(); t[:, 1] = 1-t[:, 1]; u.data.foreach_set('uv', t.astype('f4').ravel())
     me.polygons.foreach_set('use_smooth', np.ones(n, bool)); me.normals_split_custom_set_from_vertices(Nb.tolist())
-    c = me.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); r4 = lambda x: np.repeat(np.asarray(x, float), 4); c.data.foreach_set('color', np.stack([r4(occ), r4(tinta), r4(vento), np.zeros(n*4)], -1).astype('f4').ravel())
+    c = me.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); r4 = lambda x: np.repeat(np.asarray(x, float), 4); c.data.foreach_set('color', np.stack([r4(occ), r4(tinta), r4(vento), np.full(n*4, oliva)], -1).astype('f4').ravel())
     ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob); print(nome, 'schede', n, flush=True); return ob
 
 def radici_vere(m, base, r0, quante, seme, liv):
@@ -141,15 +141,24 @@ def gigante():
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
     return albero('albero_gigante', N, T, 11, .80, 1.06, 7000, 7600, .42, .012, l1=.25, taglio=.020, ucci=.50, interno=.42, scarto=.12)
-def medio_a(): return albero('albero_a', apri([(0, 7.6, 0, 1.9, 1.5, 1.9), (-1.7, 5.9, .4, 1.6, 1.1, 1.5), (1.8, 6.2, -.3, 1.7, 1.2, 1.6), (.3, 9.3, -.2, 1.3, 1.1, 1.3), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
-def medio_b(): return albero('albero_b', apri([(-.8, 6.0, 0, 2.1, 1.3, 1.9), (1.7, 7.2, .4, 1.8, 1.2, 1.7), (.4, 8.7, -.4, 1.6, 1.2, 1.5), (2.5, 5.2, -.8, 1.4, .8, 1.3), (-2.4, 4.9, .7, 1.3, .8, 1.2), (-.3, 10.4, .1, 1.1, 1.0, 1.1)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
+def medio_a(): return albero('albero_a', apri([(-.3, 7.7, 0, 2.0, 1.3, 1.9), (-2.4, 6.0, .5, 1.7, 1.0, 1.6), (2.3, 6.4, -.3, 1.8, 1.1, 1.7), (.8, 9.0, -.3, 1.4, .9, 1.4), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
+def medio_b(): return albero('albero_b', apri([(-1.7, 6.2, .3, 2.2, 1.1, 1.9), (2.1, 6.9, .5, 2.0, 1.0, 1.8), (.2, 8.2, -.6, 2.0, 1.0, 1.8), (3.4, 5.4, -.9, 1.5, .7, 1.4), (-3.5, 5.1, .9, 1.4, .7, 1.3), (.3, 6.4, 2.3, 1.5, .8, 1.4), (-.4, 6.0, -2.5, 1.5, .8, 1.4)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
 def cespuglio():
     import bpy
     fatti = []
     for k, (q, s) in enumerate(((120, .56), (34, .92))):
         r = np.random.default_rng(9+k); N = [(0, .30, 0, .75, .55, .65), (.55, .25, .2, .5, .40, .5), (-.5, .22, -.1, .5, .42, .5)]; C = np.array(N); i = r.integers(0, 3, q); d = r.normal(size=(q, 3)); d[:, 1] = np.abs(d[:, 1])*1.35-.42; d /= np.linalg.norm(d, axis=1)[:, None]; P = C[i, :3]+d*C[i, 3:]*r.uniform(.6, 1.12, (q, 1)); P[:, 1] = np.maximum(P[:, 1], .10)
-        v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender('cespuglio_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.16+1.05*P[:, 1], .16, 1), .58+r.uniform(-.14, .14, q), np.clip(.10+.2*P[:, 1], 0, .4)))
+        v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender('cespuglio_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.16+1.05*P[:, 1], .16, 1), .58+r.uniform(-.14, .14, q), np.clip(.10+.2*P[:, 1], 0, .4), 1.))
     return fatti
+
+def felce():
+    """Felce del sottobosco: fronde ad arco che escono tutte dallo stesso cespo."""
+    r = np.random.default_rng(88); V, U, N, O, T, W = [], [], [], [], [], []
+    for i in range(9):
+        a = i/9*6.283+r.uniform(-.25, .25); u = A3(np.cos(a), 0, np.sin(a)); l = A3(-u[2], 0, u[0]); L = r.uniform(.62, .95); al = r.uniform(.30, .46); w = L*.24; p = [u*.02+A3(0, -.03, 0), u*L*.42+A3(0, al, 0), u*L+A3(0, al*.72, 0)]
+        for k in (0, 1):
+            A, B = p[k], p[k+1]; V.append(np.array([A-l*w, A+l*w, B+l*w, B-l*w])); t0, t1 = 1-k*.5, .5-k*.5; q = np.array([[.004, t0], [.996, t0], [.996, t1], [.004, t1]]); q[:, 1] = np.clip(q[:, 1], .004, .996); U.append((q+np.array([0, 1]))*.5); n = unit(A3(0, 1, 0)+u*(.1+.5*k)); N.append(np.repeat(n[None], 4, 0)); O.append(.55+.4*k); T.append(.50+r.uniform(-.1, .1)); W.append(.06+.14*k)
+    return [foglie_blender('felce', np.array(V), np.array(U), np.array(N), O, T, W)]
 
 def spacca(P, N, seme, amp, scale=((5.6, 9.5, 1.25, .55), (1.9, 2.5, .34, .16)), strato=4.3):
     """Parete vera da vicino: colonne e blocchi con facce piane inclinate a caso e fessure in mezzo, a due grandezze."""
@@ -267,7 +276,7 @@ def pietre_blender(nome, pezzi, quanti, ao_dist=1., minimo=.15, suolo=True, scur
         ob = alto.copy(); ob.data = me.copy(); ob.name = ob.data.name = nome+suf; bpy.context.scene.collection.objects.link(ob); tot = len(F); md = ob.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, quota/tot); dg = bpy.context.evaluated_depsgraph_get(); nu = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = nu; nu.name = nome+suf
         X = np.array([v.co for v in nu.vertices]); d, i = T.query(X, k=6); w = 1/(d+.02); w /= w.sum(1)[:, None]; N = (nv[i]*w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1)[:, None]+1e-9; o = (occ[i]*w).sum(1)
         if scuri is not None: o = o*scuri(np.stack([X[:, 0], X[:, 2], -X[:, 1]], -1))
-        a = nu.color_attributes.get('_dati') or nu.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); k = len(X); a.data.foreach_set('color', np.stack([o, np.full(k, 1.), np.zeros(k), np.full(k, S['roccia']/255)], -1).astype('f4').ravel())
+        a = nu.color_attributes.get('_dati') or nu.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); k = len(X); a.data.foreach_set('color', np.stack([o, np.full(k, 1.), np.full(k, 1/255 if nome == 'sassolino' else 0.), np.full(k, S['roccia']/255)], -1).astype('f4').ravel())
         nu.polygons.foreach_set('use_smooth', np.ones(len(nu.polygons), bool)); fn = np.array([p.normal for p in nu.polygons]); lp = np.empty(len(nu.loops), 'i4'); nu.loops.foreach_get('vertex_index', lp); pl = np.repeat(np.arange(len(nu.polygons)), [p.loop_total for p in nu.polygons]); nu.normals_split_custom_set_from_vertices(N.tolist()); print(ob.name, 'triangoli', len(nu.polygons), flush=True); fuori.append(ob)
     bpy.data.objects.remove(alto); return fuori
 
@@ -328,7 +337,7 @@ def ossa():
         d = A3(np.cos(a), 0, np.sin(a))*l; c = A3(x, .045, z); m.spazza([c-d, c-d*.82, c-d*.55, c+d*.55, c+d*.82, c+d], t(.030, 5), 'sasso', scala=[1.1, 1.7, .8, .8, 1.6, 1.0], **osso)
     return [in_blender(m, 'ossa', ao_dist=.5, campioni=24, minimo=.35)]
 
-TUTTI = dict(ciuffo=ciuffo, tronco_caduto=tronco_caduto, tana=tana, ossa=ossa, albero_secco=albero_secco, gigante=gigante, medio_a=medio_a, medio_b=medio_b, cespuglio=cespuglio, rocce=rocce, pinnacoli=pinnacoli)
+TUTTI = dict(ciuffo=ciuffo, tronco_caduto=tronco_caduto, tana=tana, ossa=ossa, albero_secco=albero_secco, gigante=gigante, medio_a=medio_a, medio_b=medio_b, cespuglio=cespuglio, felce=felce, rocce=rocce, pinnacoli=pinnacoli)
 if __name__ == '__main__':
     pulisci(); f = []
     for n in (sys.argv[2:] or TUTTI): f += TUTTI[n]()

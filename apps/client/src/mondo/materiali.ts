@@ -45,13 +45,17 @@ vec3 piega(vec3 N, vec3 P, vec2 uv, vec2 xy, float forza){ // rilievo senza tang
 const roccia = (q: Qualita) => /* glsl */`
 void lato(vec3 p, int ax, float sc, out vec4 c, out vec4 r){ vec2 u=(ax==0?vec2(p.z,-p.y):ax==1?p.xz:vec2(p.x,-p.y))*sc+float(ax)*.37; c=texture(uCol,vec3(u,8.)); r=texture(uRil,vec3(u,8.)); }
 void roccia(vec3 P, vec3 nw, out vec3 col, out vec4 ril, out vec3 nf){
-  float dl=distance(P,uCam); vec3 p=P+.35*vec3(rum(P.zy*.33),rum(P.xz*.33+5.),rum(P.xy*.33+9.)); vec3 a=abs(normalize(normalize(cross(dFdx(P),dFdy(P)))*sign(dot(cross(dFdx(P),dFdy(P)),nw))*.7+nw*.5)); int A=a.x>a.y?(a.x>a.z?0:2):(a.y>a.z?1:2); int B=A==0?(a.y>a.z?1:2):A==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
+  float dl=distance(P,uCam); vec3 p=P+.35*vec3(rum(P.zy*.33),rum(P.xz*.33+5.),rum(P.xy*.33+9.)); vec3 a=abs(normalize(cross(dFdx(P),dFdy(P)))); // si guarda la faccia vera, non la normale ammorbidita: nessuna faccia riceve la trama di taglio
+  int A=a.x>a.y?(a.x>a.z?0:2):(a.y>a.z?1:2); int B=A==0?(a.y>a.z?1:2):A==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
   float wa=A==0?a.x:A==1?a.y:a.z, wb=B==0?a.x:B==1?a.y:a.z; float m=clamp((wb-.56)/(wa+wb-1.12+1e-3),0.,1.); m=${q === 'bassa' ? '0.' : 'wb<.5?0.:pow(m,3.)'};
   float vic=1.-smoothstep(16.,52.,dl), lon=smoothstep(60.,150.,dl), s2=dl<56.?.40:.030; vec4 c1,r1,c2,r2; lato(p,A,.105,c1,r1); lato(p,A,s2,c2,r2); vec3 g=vec3(dot(c1.rgb,vec3(.333)),dot(c2.rgb,vec3(.333)),0.); vec2 k=vec2(1.-.55*max(vic,lon),max(vic,lon));
   col=c1.rgb*mix(1.,g.y*4.4,k.y*mix(.85,.58,vic)); vec2 n=(r1.xy*2.-1.)*(.9-.3*k.y)+(r2.xy*2.-1.)*k.y*1.15; ril=vec4(0.,0.,min(r1.z,r2.z),r1.a*mix(1.,r2.a,k.y));
   nf=A==0?vec3(0.,n.y,n.x):A==1?vec3(n.x,0.,-n.y):vec3(n.x,n.y,0.);
   if(m>.01){ vec4 c3,r3; lato(p,B,dl<56.?.40:.105,c3,r3); vec2 h=r3.xy*2.-1.; col=mix(col,c3.rgb*1.05,m); nf=mix(nf,B==0?vec3(0.,h.y,h.x):B==1?vec3(h.x,0.,-h.y):vec3(h.x,h.y,0.),m); ril=mix(ril,vec4(0.,0.,r3.z,r3.a),m); }
   col*=mix(vec3(.92,.96,1.04),vec3(1.10,1.0,.86),rum(P.xz*.09+P.y*.05))*(.82+.36*rum(P.xz*.45+P.y*.4)); // pietra fredda e pietra calda a zone
+  { float on=rum(P.xz*.045+3.)*3.4+rum(P.xz*.19+P.y*.05)*.9, y=P.y*.36+on, fa=fract(y), id=floor(y); float st=cas(vec2(id,7.)); // strati larghi, ognuno col suo tono, con la fessura in mezzo
+  float am=smoothstep(2.,9.,dl)*(1.-smoothstep(.55,.85,a.y)); col*=mix(1.,.74+.50*st,am*.85); col=mix(col,col*mix(vec3(1.16,.98,.76),vec3(.84,.94,1.08),cas(vec2(id,3.))),am*.75);
+  float fe=smoothstep(.10,.0,min(fa,1.-fa)+(g.x-.18)*.25)*smoothstep(.35,.6,rum(P.xz*.12+id*3.)); col*=1.-.55*fe*am; float ma=rum(P.xz*.030+P.y*.022+11.); col=mix(col,col*mix(vec3(.58,.61,.66),vec3(1.04,.94,.80),smoothstep(.30,.70,ma)),.85); } // macchie larghe: mai la stessa parete due volte
 }`;
 
 function pila(tt: THREE.Texture[], srgb: boolean, filtro: number): THREE.CompressedArrayTexture {
@@ -77,22 +81,22 @@ export function materialeMondo(q: Qualita, sfuma = false): THREE.MeshStandardMat
   m.onBeforeCompile = (s) => {
     comuni(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 color; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; ${GLSL_VENTO}`)
-      .replace('#include <begin_vertex>', `vec3 transformed=position; vU=uv*32.; vD=color; vS=int(color.a*255.+.5); vec4 pm=vec4(transformed,1.);
+attribute vec4 color; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; varying vec2 vI; ${GLSL_VENTO}`)
+      .replace('#include <begin_vertex>', `vec3 transformed=position; vU=uv*32.; vD=color; vS=int(color.a*255.+.5); vec4 pm=vec4(transformed,1.); vI=vec2(.5,9.);
 #ifdef USE_INSTANCING
-pm=instanceMatrix*pm;
+pm=instanceMatrix*pm; vI=vec2(fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*437.5),position.y);
 #endif
 pm=modelMatrix*pm; if(color.b>.004&&color.b<.47) transformed+=vento(pm.xyz,color.b*.55); vP=pm.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform float uTempo; uniform vec3 uGiocatore; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; float occ; ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}${roccia(q)} vec3 nRoc;`)
+precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform float uTempo; uniform vec3 uGiocatore; varying vec2 vU; varying vec4 vD; varying vec3 vP; flat varying int vS; varying vec2 vI; float occ; ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}${roccia(q)} vec3 nRoc;`)
       .replace('#include <clipping_planes_fragment>', sfuma ? `{ vec3 e=uGiocatore+vec3(0.,1.05,0.), ab=uCam-e; float t=dot(vP-e,ab)/dot(ab,ab); float d=length(vP-e-ab*clamp(t,0.,1.)); float vis=t>.07?smoothstep(.45,1.30,d):1.; vis=min(vis,smoothstep(.5,1.8,distance(vP,uCam)));
 ivec2 b=ivec2(gl_FragCoord.xy)&3; int m=(b.x^b.y)*4+b.y*2; m=((b.x^b.y)&1)*8+(b.y&1)*4+(((b.x^b.y)>>1)&1)*2+((b.y>>1)&1); if(vis<(float(m)+.5)/16.) discard; }` : '')
       .replace('#include <map_fragment>', `vec3 k=vec3(vU,float(vS)); vec4 ril=texture(uRil,k); vec3 cc=texture(uCol,k).rgb; float gr=rum(vP.xz*.7+vP.y*.9);
 if(vS==8){ vec3 nw=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); roccia(vP,nw,cc,ril,nRoc); nRoc=normalize(nw+nRoc*(1.05-.35*smoothstep(60.,160.,distance(vP,uCam))));
-float g=dot(cc,vec3(.33)); float su=nRoc.y*.75+nw.y*.45; float mu=vD.g>.985?smoothstep(.76,1.12,su+(gr-.5)*.95+(rum(vP.xz*2.6)-.5)*.5-.35*g)*.85:smoothstep(.40,.70,vD.g+(rum(vP.xz*.21+vP.y*.17)-.5)*.55+(rum(vP.zx*.62+vP.y*.5)-.5)*.35+(nRoc.y-.35)*.35+(g-.15)*.5-smoothstep(.62,.30,nw.y)*.55*(1.-smoothstep(45.,130.,distance(vP,uCam)))); cc*=vec3(.86,.85,.82); if(mu>.02){ vec3 an=abs(nw); vec2 ue=an.y>.5?vP.xz:an.x>an.z?vP.zy:vP.xy; float lo=smoothstep(12.,60.,distance(vP,uCam)); vec3 er=mix(mix(texture(uCol,vec3(ue*.42,10.)).rgb,texture(uCol,vec3(mat2(.8,.6,-.6,.8)*ue*.19+.3,10.)).rgb,smoothstep(.3,.7,rum(ue*.37+3.)))*1.35,vec3(.080,.092,.030),lo)*(.75+.5*rum(ue*.9))*mix(1.,.45+g*3.2,lo); // sui ripiani cresce erba vera, non una velatura verde
+float g=dot(cc,vec3(.33)); vec3 gn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(gn,nw)<0.) gn=-gn; float su=nRoc.y*.75+min(nw.y,gn.y+.12)*.45-.6*smoothstep(.50,.25,gn.y); float mu=vD.g>.985?smoothstep(.76,1.12,su+(gr-.5)*.95+(rum(vP.xz*2.6)-.5)*.5-.35*g)*.85:smoothstep(.40,.70,vD.g+(rum(vP.xz*.21+vP.y*.17)-.5)*.55+(rum(vP.zx*.62+vP.y*.5)-.5)*.35+(nRoc.y-.35)*.35+(g-.15)*.5-smoothstep(.62,.30,nw.y)*.55*(1.-smoothstep(45.,130.,distance(vP,uCam)))); cc*=vec3(.86,.85,.82); if(mu>.02){ vec3 an=abs(gn); vec2 ue=an.y>.5?vP.xz:an.x>an.z?vP.zy:vP.xy; float lo=smoothstep(12.,60.,distance(vP,uCam)); vec3 er=mix(mix(texture(uCol,vec3(ue*.42,10.)).rgb,texture(uCol,vec3(mat2(.8,.6,-.6,.8)*ue*.19+.3,10.)).rgb,smoothstep(.3,.7,rum(ue*.37+3.)))*1.35,vec3(.080,.092,.030),lo)*(.75+.5*rum(ue*.9))*mix(1.,.45+g*3.2,lo); // sui ripiani cresce erba vera, non una velatura verde
 float me=smoothstep(.30,.62,mu+(dot(er,vec3(2.2))-.22)*(1.-lo)); cc=mix(cc*mix(1.,.62,smoothstep(.02,.30,mu)*(1.-me)),er,me); nRoc=normalize(mix(nRoc,nw,me*.75)); ril.a=mix(ril.a,.9,me); } }
-else { cc*=(.42+1.16*vD.g)*(.86+.28*gr); if(vS<2) cc*=vec3(.98,.88,.78); else if(vS==2||vS==12) cc*=vec3(.64,.72,.84); else if(vS==3||vS==13) cc*=vec3(.84,.82,.78); else if(vS==7) cc=mix(cc,vec3(.105,.082,.060),.34); else if(vS==5) cc*=vec3(.86,.80,.72); else if(vS==6) cc*=1.22; else if(vS==10) cc=mix(vec3(.085,.105,.030),mix(vec3(.23,.25,.075),vec3(.34,.29,.13),gr),vD.g)*(.7+.6*dot(cc,vec3(3.))); }
-if(vS==8) cc*=mix(.10,1.,smoothstep(.02,.12,vD.r)); diffuseColor.rgb=cc; occ=ril.a*(.25+.75*pow(vD.r,.75));`)
+else { cc*=(.42+1.16*vD.g)*(.86+.28*gr); if(vS<2) cc*=vec3(.98,.88,.78); else if(vS==2||vS==12) cc*=vec3(.64,.72,.84); else if(vS==3||vS==13){ cc*=vec3(.88,.86,.82); float cu=length(fwidth(vNormal))/max(length(fwidth(vP)),1e-4); cc=mix(cc,vec3(.62,.52,.38),.38*smoothstep(7.,22.,cu)*smoothstep(.25,.6,gr)*(1.-smoothstep(12.,30.,distance(vP,uCam)))); } else if(vS==7){ cc=mix(cc,vec3(.088,.072,.056),.42+.30*smoothstep(8.,40.,distance(vP,uCam)))*(vI.x<.36?vec3(1.,.93,.84):vI.x<.70?vec3(.80,.73,.65):vec3(1.14,1.12,1.07)); float pi=smoothstep(1.7,.0,vI.y+(rum(vP.xz*2.1+vP.y*1.7)-.5)*1.6), mu=max(pi*.85,smoothstep(.70,.95,rum(vP.zx*.9+vP.y*.45+vI.x*9.))*.45)*smoothstep(.10,.55,ril.a); cc=mix(cc,vec3(.058,.070,.022)*(.6+dot(cc,vec3(3.))),mu); } else if(vS==5) cc*=vec3(.86,.80,.72); else if(vS==6) cc*=1.22; else if(vS==10) cc=mix(vec3(.085,.105,.030),mix(vec3(.23,.25,.075),vec3(.34,.29,.13),gr),vD.g)*(.7+.6*dot(cc,vec3(3.))); }
+if(vD.b>.002&&vD.b<.006) cc=mix(cc,vec3(.235,.165,.095)*(.55+3.*dot(cc,vec3(.333))),.72); if(vS==8) cc*=mix(.10,1.,smoothstep(.02,.12,vD.r)); diffuseColor.rgb=cc; occ=ril.a*(.25+.75*pow(vD.r,.75));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.);')
       .replace('#include <normal_fragment_maps>', `if(vS==8) normal=normalize((viewMatrix*vec4(nRoc,0.)).xyz); else normal=piega(normal,-vViewPosition,vU,ril.rg,${q === 'bassa' ? '.8' : '1.15'});`)
       .replace('#include <emissivemap_fragment>', `if(vD.b>.5){ float e=(vD.b-.5)*2.; float p=.86+.14*sin(uTempo*7.+vP.x*3.)*sin(uTempo*11.3+vP.z*5.); float g=dot(cc,vec3(.33)); totalEmissiveRadiance+=vec3(2.0,.80,.20)*e*p*smoothstep(.0,.14,g+.02); }`)
@@ -102,21 +106,21 @@ if(vS==8) cc*=mix(.10,1.,smoothstep(.02,.12,vD.r)); diffuseColor.rgb=cc; occ=ril
   m.customProgramCacheKey = () => 'mondo-' + q + sfuma; return m;
 }
 
-/** Foglie (davanti alla camera si aprono a retino): ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */
+/** Foglie (addosso alla camera spariscono una per una, i cespugli si ritirano interi; alfa del vertice 1 = cespuglio, verde oliva): ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */
 export function materialeFoglie(q: Qualita, tex: THREE.Texture): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, side: THREE.DoubleSide, map: tex, alphaTest: 0.42 }); m.shadowSide = THREE.DoubleSide;
   m.onBeforeCompile = (s) => {
     comuni(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; varying vec4 vD; varying vec3 vP; varying float vSp; ${GLSL_VENTO}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; varying vec4 vD; varying vec3 vP; uniform vec3 uCam; ${GLSL_VENTO}`)
       .replace('#include <uv_vertex>', 'vMapUv=uv*32.;')
-      .replace('#include <begin_vertex>', `vec3 transformed=position; vD=color; vec4 pm=vec4(transformed,1.); vec4 bs=vec4(0.,0.,0.,1.);
+      .replace('#include <begin_vertex>', `vec3 transformed=position; vD=color; vec4 pm=vec4(transformed,1.);
 #ifdef USE_INSTANCING
-pm=instanceMatrix*pm; bs=instanceMatrix*bs;
+vec4 bs=instanceMatrix*vec4(0.,0.,0.,1.); if(color.a>.5) transformed*=smoothstep(2.4,4.4,distance(bs.xz,uCam.xz)); pm=instanceMatrix*vec4(transformed,1.);
 #endif
 pm=modelMatrix*pm; vP=pm.xyz; transformed+=vento(pm.xyz,color.b*.42);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_FOSCHIA}${GLSL_RUMORE}`)
       .replace('#include <map_fragment>', `float dc=distance(vP,uCam); if(vD.b<.002&&dc<70.&&dc<45.+25.*cas(floor(vMapUv))) discard; vec4 tx=texture2D(map,vMapUv,-.9); tx.rgb=mix(tx.rgb,vec3(.098,.120,.042),.30*smoothstep(18.,62.,dc))*(1.-.20*smoothstep(14.,45.,dc)); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
-tx.a*=smoothstep(.12,.34,tg); if(dc<7.5){ float vis=smoothstep(3.2,7.2,dc); ivec2 b=ivec2(gl_FragCoord.xy)&3; int m=((b.x^b.y)&1)*8+(b.y&1)*4+(((b.x^b.y)>>1)&1)*2+((b.y>>1)&1); if(vis<(float(m)+.5)/16.) discard; } diffuseColor=vec4(tx.rgb*vec3(.80,.90,.80)*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
+tx.a*=smoothstep(.12,.34,tg); if(dc<2.6){ vec2 fo=floor(vMapUv*22.)+.5; if(smoothstep(1.1,2.6,dc)<cas(fo)) discard; } diffuseColor=vec4(tx.rgb*vec3(.80,.90,.80)*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
       .replace('#include <alphatest_fragment>', 'if(diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;')
       // le due facce si illuminano come il guscio: niente schede piatte
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
@@ -160,7 +164,7 @@ vec2 uL=mat2(.6,.8,-.8,.6)*u*.043; vec3 cE=mix(texture(uCol,vec3(uE,10.)).rgb,te
 float fi=rum(u*3.1)*.42+rum(u*8.3)*.33+rum(u*23.)*.25; float hE=dot(texture(uCol,vec3(uE,10.)).rgb,vec3(.33)); // il bordo del prato è fatto di fili, non di una sfumatura
 float eb=w.r-.5+(fi-.5)*.95*(1.-abs(w.r*2.-1.)*.35)+(hE-.085)*3.2*(1.-lon)-(rT.a-.8)*.25; float e=smoothstep(-mix(.11,.36,lon),mix(.13,.36,lon),eb); cE=mix(cE,cT*vec3(.86,.94,.62),.42*(1.-smoothstep(.0,.42,eb))+.20*smoothstep(.45,.75,rum(u*.8+3.))*(1.-lon));
 float selv=smoothstep(34.,60.,length(u+vec2(0.,6.))); cT=mix(cT,vec3(dot(cT,vec3(.333)))*vec3(1.16,.99,.75),.45*selv)*mix(1.,.86,selv); cT=mix(cT,vec3(.150,.142,.062)*(.8+.5*me),.70*selv*lon); cT*=1.-.32*(1.-smoothstep(.0,.16,abs(eb+.12)))*(1.-lon); // terra dei pendii grigia, più scura sotto il bordo dell'erba
-vec3 c=mix(cT,cE,e); ril=mix(rT,rE,e);
+float bo=(1.-smoothstep(.0,.12,w.a))*(1.-w.g); if(bo>.02){ float fs=rum(u*17.)*.45+rum(mat2(.8,.6,-.6,.8)*u*39.+3.)*.55; vec3 cf=mix(vec3(.120,.074,.032),vec3(.235,.160,.075),rum(u*27.)); float kf=bo*smoothstep(.60,.70,fs+.30*(rum(u*.7)-.5))*(1.-.6*lon); cE=mix(cE*mix(1.,.84,bo),cf,kf*.8); cT=mix(cT*mix(1.,.80,bo),cf,kf*.6); } vec3 c=mix(cT,cE,e); ril=mix(rT,rE,e);
 float pz=smoothstep(.70,.52,normalize(vNm).y+(gr-.5)*.10); if(pz>.01){ vec3 cr,nr; vec4 rr; roccia(vP,normalize(vNm),cr,rr,nr); c=mix(c,cr*.85,pz); ril=mix(ril,vec4(.5,.5,rr.z,rr.a),pz); }
 if(w.g>.02){ vec2 ul=u*.33; vec4 rl=texture(uRil,vec3(ul,11.)); float l=smoothstep(.35,.6,w.g+(gr-.5)*.5); c=mix(c,texture(uCol,vec3(ul,11.)).rgb,l); ril=mix(ril,rl,l); }
 diffuseColor.rgb=c; occ=ril.a*w.b;`)
