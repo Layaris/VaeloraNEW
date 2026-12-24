@@ -108,7 +108,7 @@ def falde(c, pz):
     ter = pann('falda_rossa_l', 'falda_rossa', .62, 1.80, .455, .018, lambda u, v: np.minimum(interp(u, [0, .5, 1], [.93, 1.0, .97]) - v + .002, (u - .30 * np.clip(v - .25, 0, 1) + .004) * 2), .004, (2.2, .015))
     sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.00, .335, .026, lambda u, v: np.minimum(interp(u, [0, .35, .8, 1], [.84, .95, 1.0, .97]) - v + .002, (u - .16 * np.clip(v - .2, 0, 1) + .004) * 2), .011, (1.6, .008))
     sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .06, .5, .92, 1], [.66, .74, 1.0, .80, .72]) - v + .002, .021, (1, .0))
-    for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .440, 0, 1), .03); p.pesi = {k: w for k, w in p.pesi.items() if w.max() > 0}
+    for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .440, 0, 1), .03); coscia = .50 * liscio(.06, .55, (1.128 - p.v[:, 2]) / .440); p.pesi = {k: w * (1 - coscia) for k, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = coscia      # la lamiera segue per metà la coscia: quando il ginocchio sale la falda sale con lui
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
     for n in ('falda_1', 'falda_2'):
         pa, h, t = OSSA_EXTRA[n + '_l']; s = V(-1, 1, 1); OSSA_EXTRA[n + '_r'] = (pa.replace('_l', '_r') if pa != 'pelvis' else pa, h * s, t * s)
@@ -135,8 +135,8 @@ def teli(c, pz):
             h = c.t_fal2.ray_cast(Vector(P[i] + n * .3), Vector(-n), .5)
             if h[0] is not None: P[i] += n * max(0, (np.array(h[0]) - P[i]) @ n + .012)
         P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; k = tubo('capo_' + lato, P, .0085, 'corda', ns=6); k.dens = .6; e = P[-1]
-        nz = np.linspace(0, 1, 5); Q = e + V(0, 0, -1) * (nz * .075)[:, None]; nap = tubo('nappa_' + lato, Q, interp(nz, [0, .15, .5, 1], [.011, .015, .019, .023]), 'nappa', ns=8, alfa=True, doppia=True)
-        fe = tubo('fermo_' + lato, e + V(0, 0, 1) * np.linspace(.012, -.022, 5)[:, None], np.array([.009, .0135, .011, .0145, .010]), 'oro', ns=8, dens=.8)
+        nz = np.linspace(0, 1, 5); Q = e + V(0, 0, -1) * (nz * .098)[:, None]; nap = tubo('nappa_' + lato, Q, interp(nz, [0, .15, .5, 1], [.013, .019, .023, .028]), 'nappa', ns=8, alfa=True, doppia=True)
+        fe = tubo('fermo_' + lato, e + V(0, 0, 1) * np.linspace(.014, -.026, 5)[:, None], np.array([.011, .0165, .0135, .0180, .012]), 'oro', ns=8, dens=.8)
         catena('capo_' + lato, 'pelvis', [corto[0], corto[5], corto[-1], corto[-1] - V(0, 0, .075)])
         for p in (k, nap, fe):
             pesi_catena(p, 'capo_' + lato, 3, (P[0][2] - p.v[:, 2]) / (lu + .075))

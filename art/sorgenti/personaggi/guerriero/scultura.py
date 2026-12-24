@@ -88,7 +88,7 @@ def belva(n=640):
     # guance: ciocche che partono dallo zigomo
     for x0, y0, x1, y1, x2, y2 in ((.42, .00, .60, -.02, .74, -.16), (.46, .12, .64, .13, .80, .02), (.48, .25, .66, .30, .80, .22), (.50, .40, .64, .50, .76, .46)): c.corda([(x0, y0), (x1, y1), (x2, y2)], .060, .008, .34, .16, spig=.45, rm=.055); c.solco([(x0 + .03, y0), (x1, y1 - .005), (x2 - .04, y2 + .03)], .012, .005, .045)
     # muso largo da leone: le fattezze si allargano di un quinto al centro, la criniera resta dov'è
-    X = np.broadcast_to(c.x, c.h.shape); Y = np.broadcast_to(c.y[:, None], c.h.shape); a = np.abs(X); w = np.interp(Y, [-.30, .05, .38, .72, 1.0], [0, 1, 1, -.55, -.9]); g_ = X * (1 - .20 * w * np.clip((.86 - a) / .40, 0, 1)); q = np.clip((g_ + c.sx) * c.p - .5, 0, c.W - 1.001); k = q.astype(int); fr = q - k; R_ = np.arange(c.H)[:, None]; al = lambda M: M[R_, k] * (1 - fr) + M[R_, k + 1] * fr
+    X = np.broadcast_to(c.x, c.h.shape); Y = np.broadcast_to(c.y[:, None], c.h.shape); a = np.abs(X); w = np.interp(Y, [-.30, .05, .38, .72, 1.0], [0, 1, .30, -.55, -.9]); g_ = X * (1 - .20 * w * np.clip((.86 - a) / .40, 0, 1)); q = np.clip((g_ + c.sx) * c.p - .5, 0, c.W - 1.001); k = q.astype(int); fr = q - k; R_ = np.arange(c.H)[:, None]; al = lambda M: M[R_, k] * (1 - fr) + M[R_, k + 1] * fr
     c.h, c.m = al(c.h), al(c.m); h = sfoca(c.h, .0045 * c.p); return dict(h=h, m=sfoca(c.m, .006 * c.p), p=c.p)
 @functools.lru_cache(None)
 def muso(n=900):
@@ -165,28 +165,45 @@ def drago(n=720):
     for P2 in ([(-.04, .25), (-.06, .33), (-.14, .38)], [(.04, .22), (.05, .32), (-.02, .40)], [(-.13, .26), (-.19, .31), (-.26, .31)]): co(P2, .030, .005, .52, .30, spig=.45, k=.008)
     for P2 in ([(-.27, .06), (-.42, .0), (-.40, -.16), (-.28, -.20)], [(-.24, .12), (-.40, .17), (-.42, .32), (-.31, .37)]): co(P2, .017, .005, .52, .30, rm=.013, k=.006)
     h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .005 * c.p), p=c.p)
+def serpe(c, P, R, alto, scaglia=.075, verso=1, fondo=.12):
+    """Corpo coperto di scaglie lungo P (raggi R, altezze alto): dorso tondo, scaglie a embrice, ventre a costole."""
+    P = curva2(P, 400); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = 90; P = np.stack([np.interp(np.linspace(0, L[-1], n), L, P[:, k]) for k in (0, 1)], 1); t = np.linspace(0, 1, n); r = np.interp(t, np.linspace(0, 1, len(R)), R); al = np.interp(t, np.linspace(0, 1, len(alto)), alto); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1) * verso
+    X, Y = np.meshgrid(c.x, c.y); best = np.full(X.shape, 9.); dove = np.zeros(X.shape); lato = np.zeros(X.shape)
+    for i in range(n - 1): a_, e = P[i], P[i + 1] - P[i]; u = np.clip(((X - a_[0]) * e[0] + (Y - a_[1]) * e[1]) / (e @ e), 0, 1); dx, dy = X - a_[0] - u * e[0], Y - a_[1] - u * e[1]; d = np.hypot(dx, dy) / r[i]; k = d < best; best = np.where(k, d, best); dove = np.where(k, i + u, dove); lato = np.where(k, (dx * N[i, 0] + dy * N[i, 1]) / r[i], lato)
+    s = dove / (n - 1) * L[-1]; f = (lato + 1) * 2.4; q = (s / scaglia + .5 * (np.floor(f) % 2)) % 1; w = f % 1; sc = np.sqrt(np.clip(1 - ((w - .5) / .62) ** 2 - ((q - .35) / .75) ** 2, 0, 1)); h = np.interp(dove, np.arange(n), al); z = np.s_[:, :]; c._unisci(z, fondo + h * (.55 * np.sqrt(np.clip(1 - best ** 2, 0, 1)) + .45 * sc * np.sqrt(np.clip(1 - best ** 2, 0, 1))), best < 1, .015); return P, N, r
 @functools.lru_cache(None)
-def emblema(n=720):
-    """Emblema della schiena: maschera di drago di fronte dentro una corona tonda di volute, gemma dietro, pendaglio in basso. Compatto e traforato."""
-    c = Creta(n, 1.0, 1.08); co, ma, so = c.corda, c.massa, c.solco
-    def riccio(x, y, r0, a0, v, sp=.040, h=.20, giri=8.2, spec=True): t = np.linspace(0, 1, 34); q = r0 * (1 - .84 * t); co(np.stack([x + np.cos(a0 + v * t * giri) * q, y + np.sin(a0 + v * t * giri) * q], 1), sp, sp * .55, h, liscia=False, base=.10, spec=spec); ma(x, y, sp * .9, sp * .9, .18, base=.12, k=.01, spec=spec)
-    # cerchio che tiene insieme tutto, gemma sul fondo
-    a = np.linspace(0, 2 * math.pi, 120); C = np.stack([np.cos(a), np.sin(a)], 1); co(C * .56, .050, .050, .20, spig=.3, liscia=False, spec=False); ma(0, 0, .555, .555, .10, spec=False, k=.01, forma=2.0)
-    # corona di volute, a coppie che si guardano, con foglie che escono tra una e l'altra
-    for g, r0, v in ((-72, .175, 1), (-38, .190, -1), (-2, .185, 1), (34, .190, -1), (68, .165, 1)): t = math.radians(g); riccio(math.cos(t) * .72, math.sin(t) * .72, r0, t + math.pi, v)
-    for g, L, w in ((-55, 1.02, .10), (-20, 1.0, .10), (16, 1.0, .10), (52, 1.0, .09)): t = math.radians(g); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); co([d * .56, d * .80 + q * .05, d * L - q * .05], .075, .008, .24, .08, spig=.5); so([d * .62, d * .82 + q * .045, d * L * .95], .012, .004, .04)
-    # corna ramificate che salgono e si aprono
-    co([(.10, -.24), (.20, -.46), (.17, -.70), (.30, -.98)], .072, .010, .40, .16, rm=.058, spig=.3); co([(.185, -.52), (.33, -.60), (.42, -.78)], .042, .007, .34, .14, spig=.3); co([(.17, -.72), (.06, -.82), (.07, -.98)], .036, .007, .30, .12, spig=.3)
-    # criniera corta attorno al muso
-    for g, L in ((-40, .50), (-14, .54), (12, .52), (38, .50), (62, .52)): t = math.radians(g); d = np.array([math.cos(t), math.sin(t)]); q = np.array([-d[1], d[0]]); co([d * .16, d * L * .68 - q * .04, d * L + q * .05], .070, .008, .36, .16, spig=.5)
-    # muso di fronte: cranio, arcate, occhi incassati, canna, narici, baffi lunghi arricciati
-    ma(0, -.12, .235, .22, .52, k=.04); ma(0, .14, .135, .23, .60, k=.04); ma(.14, .02, .10, .10, .50, k=.04); co([(0, -.32), (0, -.10), (0, .16)], .030, .045, .10, base=.52, spig=.4, k=.02)
-    co([(.03, -.02), (.12, -.12), (.23, -.17), (.32, -.29)], .044, .008, .16, .08, base=.48, rm=.052, spig=.4, k=.02); c.buca([(.06, .000), (.12, -.055), (.20, -.075), (.195, -.015), (.12, .030)], .34, .010, True); ma(.135, -.022, .036, .030, .16, base=.33, k=.006)
-    for y in (.06, .12): co([(.01, y + .01), (.06, y - .015), (.12, y + .02)], .010, .006, .05, .02, base=.60, rm=.016)
-    ma(0, .29, .115, .065, .68, k=.025); ma(.075, .295, .048, .042, .66, k=.015); c.buca([(.045, .295), (.075, .280), (.100, .305), (.070, .322)], .46, .008, True); co([(.01, .375), (.09, .385), (.17, .33), (.21, .24)], .032, .012, .14, .08, base=.42, rm=.036); co([(.105, .37), (.115, .46), (.085, .54)], .030, .005, .50, .24, spig=.4, k=.01)
-    co([(.13, .31), (.33, .40), (.47, .24), (.40, .08), (.30, .12)], .034, .012, .46, .34, rm=.028)
-    # barba e pendaglio a goccia
-    co([(0, .42), (0, .62), (0, .80)], .070, .055, .34, .30, rm=.050, spig=.4); co([(0, .74), (0, .92), (0, 1.06)], .100, .008, .34, .12, spig=.5); riccio(.17, .84, .125, 3.4, 1, .032, .20); co([(.05, .52), (.20, .60), (.24, .74)], .045, .010, .26, .12, spig=.4)
+def emblema(n=760):
+    """Emblema della schiena: testa di drago di fronte che esce dal metallo, due colli coperti di scaglie che si aprono come corna e le girano intorno, fiamme irregolari tutto intorno, fermaglio in basso. Traforato, mai un cerchio regolare."""
+    c = Creta(n, 1.16, 1.08); co, ma, so = c.corda, c.massa, c.solco; K = dict(spec=False); rs = np.random.RandomState(11)
+    def fiamma(b, g, L, w, h, piega=.22, base=.02):
+        """Lingua di fiamma: larga alla radice, si torce e finisce a uncino, con la nervatura incisa."""
+        d = np.array([math.cos(g), math.sin(g)]); q = np.array([-d[1], d[0]]); b = np.asarray(b, float); P = [b, b + d * L * .40 + q * piega * L * .55, b + d * L * .78 + q * piega * L * .25, b + d * L - q * piega * L * .55]; co(P, w, .006, h, h * .45, base=base, rm=w * .72, spig=.45, n=22, **K); so([P[0] + d * L * .1, P[1], P[2]], w * .20, .004, h * .22, n=18, **K)
+    # fiamme sotto a tutto: angolo (gradi, 0 = destra, in senso orario), raggio di partenza, lunghezza, larghezza, piega
+    for g, r0, L, w, pi_ in ((-168, .62, .42, .085, .5), (-150, .66, .30, .070, -.4), (-134, .62, .46, .090, .45), (-112, .62, .30, .070, -.5), (-97, .58, .44, .085, .35), (-80, .58, .40, .080, -.4), (-58, .64, .34, .075, .5), (-40, .66, .42, .085, -.4), (-20, .66, .30, .070, .5), (-4, .64, .40, .085, .45), (18, .64, .30, .070, -.5), (36, .62, .38, .080, .4), (56, .56, .32, .070, -.4), (124, .56, .32, .075, .5), (143, .62, .38, .085, -.4), (163, .64, .32, .070, .4), (178, .60, .28, .065, -.4)):
+        t = math.radians(g + rs.uniform(-3, 3)); fiamma((math.cos(t) * r0, math.sin(t) * r0), t + rs.uniform(-.25, .25), L * 1.12, w * 1.1, .28, pi_)
+    # nodi di metallo che tengono insieme il traforo
+    for x, y, r0, a0, v in ((-.60, -.30, .13, .8, 1), (.64, .02, .13, 2.4, -1), (-.54, .36, .12, 3.6, 1), (.46, .46, .12, 1.0, -1), (.16, -.66, .11, 2.2, 1), (-.22, -.64, .10, .4, -1)): t = np.linspace(0, 1, 30); q = r0 * (1 - .8 * t); co(np.stack([x + np.cos(a0 + v * t * 7.6) * q, y + np.sin(a0 + v * t * 7.6) * q], 1), .052, .026, .24, liscia=False, base=.05, **K)
+    # due colli scagliosi: nascono dietro le guance, salgono, girano e scendono al fermaglio. Non sono uguali
+    for P, R, v in (([(.30, -.50), (.0, -.64), (-.36, -.62), (-.66, -.36), (-.70, .06), (-.50, .40), (-.14, .62)], [.045, .095, .130, .140, .120, .090, .050], -1), ([(-.16, -.38), (.12, -.52), (.42, -.58), (.70, -.32), (.76, .10), (.50, .34), (.12, .62)], [.050, .095, .125, .135, .115, .085, .045], 1)):
+        P_, N_, r_ = serpe(c, P, R, [.30, .40, .42, .36, .34, .30, .26], .070, v, .16)
+        for i in range(12, 80, 7): b = P_[i] + N_[i] * r_[i] * .75; g = math.atan2(*N_[i][::-1]); fiamma(b, g + .5 * v, r_[i] * 1.5, r_[i] * .42, .26, .5 * v, .14)
+    # grandi lingue di fiamma sopra i colli: rompono il giro e fanno la sagoma frastagliata
+    for g, r0, L, w, pi_ in ((-158, .56, .56, .105, .55), (-128, .56, .52, .100, -.45), (-104, .48, .58, .100, .40), (-74, .48, .60, .105, -.40), (-46, .58, .56, .110, .50), (-14, .62, .50, .095, -.5), (22, .60, .50, .100, .5), (50, .48, .46, .090, -.45), (132, .46, .48, .095, .5), (164, .56, .54, .105, -.5)):
+        t = math.radians(g); fiamma((math.cos(t) * r0, math.sin(t) * r0), t + .35 * (1 if pi_ > 0 else -1), L, w, .34, pi_, .26)
+    # fermaglio in basso: coda a giglio
+    co([(0, .52), (0, .74), (0, 1.06)], .11, .012, .40, .16, rm=.090, spig=.5, base=.10); co([(.03, .72), (.16, .80), (.25, .70)], .060, .010, .30, .14, rm=.050, base=.10); co([(.03, .84), (.13, .95), (.22, .92)], .050, .008, .28, .12, base=.08); so([(0, .60), (0, .98)], .014, .006, .07, **K)
+    # criniera corta dietro al muso
+    for g, L in ((-62, .50), (-36, .52), (-8, .46), (22, .44), (50, .42)):
+        for s in (1, -1): t = math.radians(g); fiamma((math.cos(t) * .10 * s, -.02 + math.sin(t) * .10), t if s > 0 else math.pi - t, L * (1 + .1 * s), .085, .30, .35 * s, .28)
+    # corna: grosse alla radice, si aprono e si voltano in su
+    co([(.09, -.18), (.24, -.38), (.26, -.62), (.40, -.86)], .080, .010, .42, .20, rm=.062, spig=.3, base=.30); co([(.23, -.44), (.38, -.52), (.48, -.68)], .046, .007, .34, .16, spig=.3, base=.28)
+    for t in (.18, .30, .42, .54): p = curva2([(.09, -.18), (.24, -.38), (.26, -.62), (.40, -.86)], 50)[int(t * 49)]; so([p + [-.055, .012], p + [.055, -.012]], .010, .010, .06)
+    # testa: cranio, arcate a fiamma, occhi incassati, canna lunga che scende, narici, labbro con le zanne, baffi
+    ma(0, -.12, .225, .20, .72, k=.04); ma(0, .14, .125, .25, .84, k=.04); ma(.135, .02, .095, .10, .66, k=.04); co([(0, -.32), (0, -.08), (0, .18)], .028, .046, .10, base=.76, spig=.5, k=.02, **K)
+    co([(.03, -.02), (.12, -.12), (.23, -.17), (.33, -.30)], .046, .008, .18, .08, base=.68, rm=.056, spig=.4, k=.02); c.buca([(.06, .000), (.12, -.055), (.20, -.075), (.195, -.015), (.12, .030)], .48, .010, True); ma(.135, -.022, .038, .032, .20, base=.46, k=.006)
+    for y in (.05, .11, .17): co([(.01, y + .01), (.06, y - .015), (.115, y + .02)], .011, .006, .05, .02, base=.83, rm=.017)
+    ma(0, .31, .120, .070, .92, k=.025); ma(.078, .312, .050, .044, .90, k=.015); c.buca([(.045, .315), (.075, .300), (.100, .325), (.070, .342)], .62, .008, True); co([(.01, .395), (.09, .405), (.17, .35), (.21, .24)], .034, .012, .16, .08, base=.62, rm=.038); co([(.105, .39), (.118, .49), (.085, .57)], .032, .005, .66, .30, spig=.4, k=.01)
+    co([(.14, .32), (.32, .42), (.42, .26), (.36, .12)], .032, .010, .60, .44, rm=.026)
     h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .005 * c.p), p=c.p)
 if __name__ == '__main__':
     import sys; from PIL import Image

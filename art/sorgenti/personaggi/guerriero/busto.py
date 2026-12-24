@@ -28,7 +28,7 @@ def busto(c, pz):
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * ((.030 + .038 * liscio(.045, -.05, A[:, 1:2])) * t) + fuori * (.001 - .012 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.031 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * ((.030 + .038 * liscio(.045, -.05, A[:, 1:2])) * t) + fuori * (.001 - .012 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     for lato, s in (('l', 1), ('r', -1)):
         Q = Q0.copy(); Q[:, :, 0] *= s
@@ -37,15 +37,15 @@ def busto(c, pz):
         if s < 0: p.gemello = [q for q in pz if q.nome == 'bavero_l'][0]
         pz.append(p)
     B = A - In * .016; B = su(B[:int(len(A) * .86)][::2])
-    b = nastro('fascia_petto_l', B, .030, c.t_gilet, 'cuoio_d', alto=.0055, nu=4); W(b); pz += [b, b.specchia('fascia_petto_r')]
+    b = nastro('fascia_petto_l', B, .023, c.t_gilet, 'cuoio_d', alto=.0055, nu=4); W(b); pz += [b, b.specchia('fascia_petto_r')]
     # giromanica: rosso fuori, cuoio nero dentro
     gg = g_manica(g.v[:, 2]); bd = [i for i in range(len(g.v)) if g.v[i, 0] > .15 and abs(gg[i] - g.v[i, 0]) < .004 and g.v[i, 2] > 1.28]; C = V(0, .0, 1.445); ang = np.array([math.atan2(g.v[i, 2] - C[2], -(g.v[i, 1] - C[1])) for i in bd]); o = np.argsort(ang); pp = g.v[np.array(bd)[o]]; an = ang[o]; th = np.linspace(-math.pi, math.pi, 40, endpoint=False); ext = lambda k: np.interp(th, np.r_[an - 2*np.pi, an, an + 2*np.pi], np.r_[pp[:, k], pp[:, k], pp[:, k]]); R = np.stack([ext(0), ext(1), ext(2)], 1)
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4
     m = W(nastro('giromanica_l', R, .027, c.t_gilet, 'giromanica', alto=.0050, dentro=.005, nu=3, chiuso=True)); pz += [m, m.specchia('giromanica_r')]
     # emblema della schiena, in bronzo scuro
-    nx, nz = 54, 58; D = scultura.drago(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .240, 1.592 - T * .250; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 62, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .264, 1.590 - T * .246; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .008 + H * .026, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
+    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .007 + H * .030, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
@@ -90,11 +90,11 @@ def bracciali(c, pz):
     def pesi_av(p): t = ((p.v - A) @ d) / Lg; m = liscio(.90, 1.06, t) * .75; p.pesi = {'lowerarm_l': 1 - m, 'hand_l': m}; return p
     b = griglia('bracciale_l', C[:, None] + dire[None] * R[:, None, None], 'bracciale', dens=1.2, angolo=70); b.att['tav'] = np.stack([np.repeat((T - T[0]) / (T[-1] - T[0]), 27), np.tile(a / (2 * math.pi) + .5, 16)], 1); orienta(b, np.tile(dire, (16, 1))); L = [pesi_av(b)]
     # piastra col muso: segue il bracciale sul lato esterno, costola al centro, ali in cima e sul polso
-    nu, nv = 17, 29; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); H = disegni.campiona(scultura.muso()['h'], nv, nu)
+    nu, nv = 21, 41; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); H = disegni.campiona(scultura.muso()['h'], nv, nu)
     G = np.zeros((nv, nu, 3)); mez = interp(W[:, 0], [0, .09, .25, .42, .6, .8, .9, 1], [.30, .92, 1.18, .95, .92, .98, 1.15, .95])
     for j in range(nv):
         t = 1.0 + 1.0 * W[j, 0]; r0 = np.interp(max(t, 1.1), K[:, 0], K[:, 1]) + .007; o = A + d * Lg * (t - 1); muso = math.exp(-((W[j, 0] - .27) / .15) ** 2)
-        for i in range(nu): u = U[j, i]; q = u * mez[j] + .05; r = r0 + .004 * max(0, 1 - abs(u) * 1.6) + .006 * muso * max(0, 1 - u * u) + .034 * H[j, i] + .007 * liscio(.14, 0, W[j, 0]) + .005 * liscio(.80, 1, W[j, 0]) ** 2; G[j, i] = o + (fu * math.cos(q) + av * math.sin(q)) * r
+        for i in range(nu): u = U[j, i]; q = u * mez[j] + .34; r = r0 + .004 * max(0, 1 - abs(u) * 1.6) + .010 * muso * max(0, 1 - u * u) + .042 * H[j, i] + .007 * liscio(.14, 0, W[j, 0]) + .005 * liscio(.80, 1, W[j, 0]) ** 2; G[j, i] = o + (fu * math.cos(q) + av * math.sin(q)) * r
     p = griglia('placca_l', G, 'placca', dens=1.9, angolo=60); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel()], 1); orienta(p, np.tile(fu, (len(p.v), 1))); ritaglia(p, np.minimum(interp(W.ravel(), [0, .04, 1], [.4, 1.02, 1.02]) - np.abs(U.ravel()), 1)); L.append(pesi_av(doppio(p, .005)))
     # mano: placca sul dorso
     H0, _ = c.ossa['hand_l']; M = c.ossa['middle_01_l'][0]; dm = norm(M - H0); Lm = np.linalg.norm(M - H0); lat = norm(c.ossa['index_01_l'][0] - c.ossa['pinky_01_l'][0]); lat = norm(lat - dm * (lat @ dm)); su = np.cross(lat, dm); su = -su if su @ x < 0 else su; c.mano = (H0, dm, Lm, lat, su); nu, nv = 9, 7; G = np.zeros((nv, nu, 3))
@@ -103,4 +103,10 @@ def bracciali(c, pz):
             o = H0 + dm * Lm * t + lat * u * .036; h = c.t.ray_cast(Vector(o + su * .09), Vector(-su), .2); q = np.array(h[0]) if h[0] is not None else o; q = o if (q - o) @ su < 0 else q; G[j, i] = q + su * (.0045 + .003 * (1 - u * u) + .006 * max(0, .1 - t))
     for _ in range(3): G[1:-1, 1:-1] = (G[:-2, 1:-1] + G[2:, 1:-1] + G[1:-1, :-2] + G[1:-1, 2:]) / 4
     U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); p = griglia('dorso_l', G, 'dorso', dens=1.7, angolo=50); orienta(p, np.tile(su, (len(p.v), 1))); ritaglia(p, interp(W.ravel(), [0, .5, .85, 1], [1.05, .98, .85, .5]) - np.abs(U.ravel())); p = doppio(p, .004); p.pesi = {'hand_l': np.ones(len(p.v))}; L.append(p)
+    # fibbie vere sulle tre cinghie, tra il muso e l'interno del polso
+    from gambe import fibbietta
+    for i, (q, w, h) in enumerate(((.14, .030, .026), (.52, .026, .024), (.86, .026, .024))):
+        t = T[0] + q * (T[-1] - T[0]); g = 1.50; n = fu * math.cos(g) + av * math.sin(g); f = fibbietta(f'fibb_{"fgh"[i]}_l', A + d * Lg * (t - 1) + n * (np.interp(t, T, R) + .0042), n, d, w, h, .0026); f.gemello = [p for p in pz if p.nome == 'fibb_a_l'][0]; f.uv = f.gemello.uv.copy(); L.append(pesi_av(f))
     pz += L; pz += [p.specchia(p.nome[:-2] + '_r') for p in L]
+    for p in pz:
+        while p.gemello is not None and p.gemello.gemello is not None: p.gemello = p.gemello.gemello
