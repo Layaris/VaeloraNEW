@@ -211,7 +211,7 @@
 .incisione{color:#a8d8ff}.scheda p{color:#e4d8bc;margin:3u 0!important}.nota{color:#bfb08f;font-size:14.5u}.nota.no{color:var(--giu)}
 .scheda .prezzo,.voce .prezzo{display:flex;align-items:center;gap:5u;color:#ffdf8a;font-weight:700;font-variant-numeric:lining-nums}.prezzo .ic{width:20u;height:20u}
 .fai{display:flex;flex-wrap:wrap;gap:6u;margin-top:7u}.fai .bt{flex:1}
-.voci{display:grid;grid-template-columns:1fr 1fr;gap:2u 16u;width:100%}.voci .spunta:disabled{opacity:.35}.diritto{color:#ffd977!important}
+.pannello>.spunta{justify-self:start;margin-left:calc(50% - 80u)}.voci{display:grid;grid-template-columns:1fr 1fr;gap:2u 16u;width:100%}.voci .spunta:disabled{opacity:.35}.diritto{color:#ffd977!important}
 .domanda{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#0009;pointer-events:auto}
 .domanda .pannello{width:430u;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;padding:14u;display:grid;gap:12u;justify-items:center;text-align:center;font-size:18u;border:14u solid;border-image:var(--t-targhetta) 22 fill/14u;background:#120d0a;background-clip:padding-box}
 .confronto{display:flex;gap:20u;text-align:left;font-size:16u}

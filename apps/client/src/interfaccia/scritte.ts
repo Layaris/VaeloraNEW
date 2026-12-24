@@ -91,6 +91,8 @@ export function creaScritte(cx: Contesto) {
         const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return k > 4 && k + w < W - 4 && z > 4 && !vietati.some((r) => k < r.right && k + w > r.x && z < r.bottom && z + h > r.y) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] && z + h > r[1]); };
         const urtati = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return numeri.filter((r) => r !== libera && r.s && r.t < r.durata * 0.85 && Math.abs(r.x - k - w / 2) < (r.s.w * 0.84 + w) / 2 && z < r.y + r.s.h * 0.36 && z + h > r.fine - r.s.h * 0.36); };
         const liberi = posti.filter(sgombro); let buono = liberi.find((q) => !urtati(q).length);
+        // niente di vicino: chi conta di più cerca un posto un po' più lontano, dal più vicino in poi
+        if (!buono && (crit || a.stile === 'subito')) { const giro: [number, number, number][] = []; for (let r = -3; r < 8; r++) for (let c = -4; c <= 4; c++) giro.push([p.x + c * s.w * 0.5, p.y + r * s.h * 0.6, 1]); giro.sort((u, v) => Math.hypot(u[0] - p.x, u[1] - p.y) - Math.hypot(v[0] - p.x, v[1] - p.y)); for (const q of giro) if (sgombro(q)) { liberi.push(q); if (!urtati(q).length) { buono = q; break; } } }
         // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano (meglio uno in meno che due illeggibili)
         if (!buono && (crit || a.stile === 'subito') && liberi.length) { buono = liberi[0]; for (const q of urtati(buono)) q.s = null; } if (!buono) continue;
         const [nx, ny, calmo] = buono, vy = calmo ? -28 : crit ? -46 : -62, durata = crit ? 1.15 : 0.9;
