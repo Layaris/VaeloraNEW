@@ -244,6 +244,9 @@ export function listino(negozio: string, livello?: number): { voce: string; prez
     .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.prezzo }));
 }
 
+/** categorie che vanno nella barra veloce (docs/17.8: tonici, piatti, pergamene); in più la sella */
+export const VELOCI: ReadonlySet<string> = new Set(['consumabile', 'pergamena']), SELLA_VELOCE = 'sella';
+
 // ---- Incisioni
 const NOME_SLOT: Partial<Record<PostoEquip, string>> = { mano2: 'mano secondaria' };
 /** Incisioni dei dati che non hanno ancora effetto: non escono finché non funzionano, perché un oggetto non prometta una cosa che non fa.

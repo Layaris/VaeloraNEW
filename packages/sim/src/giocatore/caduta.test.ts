@@ -39,7 +39,7 @@ test('tre volte per scontro: finché qualcuno del gruppo combatte non se ne aggi
 test('Lacrima dell\'Eco: accesa, la prossima caduta contro un mostro non toglie esperienza e la spegne', () => {
   const { b, c } = scena(), st = c.g!.stato, dai = (n: number) => b.m.s.oggetti.dai(c, b.m.s.oggetti.crea('lacrima_dell_eco', { quanti: n })), usa = (op: string) => { b.sim.comando(c.id, { t: 'usa', op, casella: st.borsa.findIndex((o) => o?.id === 'lacrima_dell_eco') }); return esiti(b, op).at(-1)!; }, ne = () => st.borsa.reduce((s, o) => s + (o?.id === 'lacrima_dell_eco' ? o.quanti : 0), 0);
   dai(3); expect(usa('a').ok).toBe(true); expect([st.lacrima, ne()]).toEqual([true, 2]); expect(usa('b').motivo).toBe('gia_attivo'); expect(ne()).toBe(2);
-  b.m.s.combattimento.effetto(c, { id: 'x', durata: 1, da: c }); cade(b, c); expect(st.esp).toBe(50_000); expect(st.lacrima).toBeUndefined(); expect(b.tipo('annuncio').some((x) => x.chiave === 'lacrima.usata')).toBe(true);
+  b.m.s.combattimento.effetto(c, { id: 'x', durata: 1, da: c }); cade(b, c); expect(st.esp).toBe(50_000); expect(st.lacrima).toBe(false); expect(b.tipo('annuncio').some((x) => x.chiave === 'lacrima.usata')).toBe(true);
   expect(usa('c').motivo).toBe('lacrima.niente'); b.sim.comando(c.id, { t: 'rialzati', dove: 'villaggio' }); b.avanza(4);
   // spenta: la caduta toglie il 2%, e usandola a terra torna tutto subito
   cade(b, c); expect(st.esp).toBe(48_000); const salvato = JSON.parse(JSON.stringify(b.sim.salva(c.id))); expect(salvato.extra.eco.adesso).toBe(true);

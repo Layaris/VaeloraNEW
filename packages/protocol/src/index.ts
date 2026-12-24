@@ -57,6 +57,12 @@ export type Comando =
   | { t: 'impara'; abilita: string }
   /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
   | { t: 'barra'; casella: number; id: string | null }
+  /** barra veloce (docs/17.8): id di un consumabile o di una pergamena, o 'sella'; null svuota. Le pagine sono di fila: pagina 1 = caselle 0..3 */
+  | { t: 'veloce'; casella: number; id: string | null }
+  /** pozioni da sole sotto una quota di vita e di mana (docs/04.8); 0 = spenta */
+  | { t: 'autopozioni'; vita: number; mana: number }
+  /** separa `quanti` pezzi da una pila, in una casella libera (docs/06.3) */
+  | { t: 'dividi'; casella: number; quanti: number }
   | { t: 'via'; id: string }
   /** dopo il livello 30 cambiare costa Aurei: serve la chiave */
   | { t: 'via'; id: string; op: string }
@@ -217,7 +223,7 @@ export interface StatoGiocatore {
   indossato: Partial<Record<PostoEquip, Oggetto>>;
   pozioni: { vita: number; mana: number };
   /** le 6 caselle in basso */
-  barra: (string | null)[];
+  barra: (string | null)[]; /** barra veloce: id di oggetti o 'sella' */ veloce?: (string | null)[]; /** quote sotto cui le pozioni si bevono da sole */ autoPozioni?: { vita: number; mana: number };
   abilita: StatoAbilita[];
   schivate: { cariche: number; massimo: number; prossimaA: number };
   catena: { uccisioni: number; bonus: number; scadeA: number };

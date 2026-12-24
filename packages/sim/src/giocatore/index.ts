@@ -8,6 +8,7 @@ import { abilitaUsata, haVariante, VARIANTI, variantePronta } from '../combattim
 import { separa } from '../oggetti/borsa.ts';
 import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
+import { creaComodi } from './comodi.ts';
 
 const R = DATI.regole, RC = R.combattimento, RA = R.abilita, RIPOSO = R.esperienza.riposo, TETTI = DATI.incisioni.tettiPersonaggio;
 // Numeri di docs/02 e docs/03 che non stanno (ancora) in dati/.
@@ -225,13 +226,15 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     return dillo(e, 'pozione', true);
   }
 
+  const comodi = creaComodi(m, bevi, (e, tipo) => e.g!.stato.pozioni[tipo] > 0 && lavoro(e).pozione[tipo].prontaA <= m.ora + EPS);
+
   // ---------------------------------------------------------------- sconfitta e ritorno
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g) return;
     const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0;
     if (da?.g || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
     const persa = Math.min(st.esp, Math.round(st.espPerSalire * M.perdita)); if (persa <= 0) return;
-    if (st.lacrima) { delete st.lacrima; m.sporca(chi, 'lacrima'); return m.manda({ t: 'annuncio', chiave: 'lacrima.usata' }, { solo: chi.id }); }   // docs/06.7: alla prossima morte non perdi esperienza
+    if (st.lacrima) { st.lacrima = false; m.sporca(chi, 'lacrima'); return m.manda({ t: 'annuncio', chiave: 'lacrima.usata' }, { solo: chi.id }); }   // docs/06.7: alla prossima morte non perdi esperienza
     st.esp -= persa; m.sporca(chi, 'esp');
     l.eco = { x: chi.x, z: chi.z, persa, finoA: m.ora + M.minutiPerRecuperare * 60, adesso: true };
     m.manda({ t: 'annuncio', chiave: 'eco_lasciata', valori: { persa, x: Math.round(chi.x), z: Math.round(chi.z), minuti: M.minutiPerRecuperare } }, { solo: chi.id });
@@ -284,12 +287,14 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
         case 'variante': return variante(e, c.op, c.abilita, c.quale);
         case 'barra': return sistemaBarra(e, c.casella, c.id);
         case 'pozione': return bevi(e, c.tipo);
+        case 'veloce': return comodi.veloce(e, c.casella, c.id) || dillo(e, 'veloce', false, 'non_valida');
+        case 'autopozioni': return comodi.soglie(e, c.vita, c.mana) || dillo(e, 'autopozioni', false, 'non_valida');
         case 'rialzati': return rialzati(e, c.dove);
         default: return false;
       }
     },
     passo(dt) {
-      for (const e of m.giocatori.values()) { if (e.morto) continue; const l = lavoro(e); l.rigenera += dt; if (l.rigenera + EPS >= OGNI_QUANTO_RIGENERA) { rigenera(e, l.rigenera); l.rigenera = 0; } }
+      for (const e of m.giocatori.values()) { if (e.morto) continue; const l = lavoro(e); l.rigenera += dt; if (l.rigenera + EPS >= OGNI_QUANTO_RIGENERA) { rigenera(e, l.rigenera); l.rigenera = 0; comodi.passo(e); } }
     },
   };
 }

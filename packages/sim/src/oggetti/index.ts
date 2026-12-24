@@ -1,6 +1,6 @@
 // OGGETTI: borsa, bottino, Fabbro, negozi. Ogni operazione o riesce tutta o non parte: niente si duplica, niente si perde.
 import { type Oggetto, type PostoEquip, PASSO } from '@vaelora/protocol';
-import { CASELLE_MAGAZZINO, CATALOGO, DATI, frammentoDi, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, CATALOGO, DATI, frammentoDi, listino, negozioEsiste, PILA, preventivo, prezzoVendita, primaLibera, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } from '../nucleo.ts';
 import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
@@ -172,6 +172,11 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     ordina(e) {
       const n = ordina(borsa(e)); if (!n) return no('non_ci_sta');
       e.g!.stato.borsa = n; m.sporca(e, 'borsa'); return { ok: true };
+    },
+    dividi(e, c) {
+      const b = borsa(e), i = origine(b, c.casella), o = b[i]; if (!o) return no('vuota'); if (o.bloccato) return no('bloccato'); if (i >= CASELLE) return no('non_si_divide');   // i materiali stanno nella borsa a parte, dove tornano sempre insieme
+      if (!interoTra(c.quanti, o.quanti - 1)) return no('quanti'); const dove = primaLibera(b, voceCatalogo(o.id).ingombro); if (dove < 0) return no('borsa_piena');
+      o.quanti -= c.quanti; b[dove] = battezza(e, s.crea(o.id, { quanti: c.quanti, rarita: o.rarita, livello: o.livello }), m.caso); m.sporca(e, 'borsa'); return { ok: true };
     },
     blocca(e, c) {
       const o = borsa(e)[origine(borsa(e), c.casella)]; if (!o) return no('vuota');
