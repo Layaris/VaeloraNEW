@@ -1,32 +1,33 @@
 // Scia della lama: un nastro solo, filo acceso e corpo trasparente (lezione CO1).
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
+import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
 const N = 56, STORIA = 24;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 export class Scia {
   readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
-  attiva = false; private prima = false; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 };
+  attiva = false; private prima = false; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 };
   constructor(scena: THREE.Object3D) {
     const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute; this.eta = new THREE.BufferAttribute(new Float32Array(N * 4), 2).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
     const idx: number[] = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     g.setAttribute('position', this.pos); g.setAttribute('uv', this.eta); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { colore: this.colore, coda: this.coda, forza: this.forza, fuoco: this.fuoco, tempo: this.tempo }, ...FUSIONE, side: THREE.DoubleSide,
+      uniforms: { colore: this.colore, coda: this.coda, forza: this.forza, fuoco: this.fuoco, tempo: this.tempo, lunga: this.uLunga, ...this.veste }, ...FUSIONE, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying vec2 vUv; uniform vec3 colore; uniform float fuoco; uniform float tempo; uniform float forza; uniform vec3 coda;
-       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+      fragmentShader: `varying vec2 vUv; uniform vec3 colore; uniform float fuoco; uniform float tempo; uniform float forza; uniform float lunga; uniform vec3 coda;
+       ${GLSL_VESTE}       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
        void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
         float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
-        float velo=pow(y,1.15)*.62, testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza;
-        vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); gl_FragColor=vec4(c,min(a,1.));
+        float velo=pow(y,1.15)*.62, testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.16,e),smoothstep(.95,1.3,y*lunga));
+        vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
        ${copre(.85)} }` }));
     this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 11; scena.add(this.mesh);
   }
   /** colore e forza per la prossima mossa */
-  tinta(colore: THREE.Color, coda: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12) { this.colore.value.copy(colore); this.coda.value.copy(coda); this.forza.value = forza; this.durata = durata; this.lunga = lunga; }
+  tinta(colore: THREE.Color, coda: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12, grado = 0) { tingi(grado, colore, coda, this.colore.value, this.coda.value); vestiUniformi(this.veste, grado); this.forza.value = forza * (0.85 + 0.15 * VESTI[grado].forza); this.durata = durata; this.lunga = this.uLunga.value = lunga + grado * 0.05; }
   brucia(si: boolean) { this.fuoco.value = si ? 1 : 0; }
   private lisci = Array.from({ length: STORIA + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }));
   /** tre passate leggere: gli spigoli tra una posa e l'altra diventano una curva, testa e coda restano al loro posto */

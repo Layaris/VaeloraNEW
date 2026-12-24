@@ -9,15 +9,15 @@ export const COLPI: Mossa[] = [
 export const ABILITA: Record<string, Mossa> = {
   ruota_tempesta: { id: 'ruota_tempesta', durata: 1.12, libera: 0.86, velocita: 0.35, impatti: [0.27, 0.54, 0.81] },
   carica_leone: { id: 'carica_leone', durata: 0.78, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
-  fendente_sole: { id: 'fendente_sole', durata: 0.98, libera: 0.72, velocita: 0.1, impatti: [0.47] },
-  furia_guerriera: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
+  fendente_sole: { id: 'fendente_sole', durata: 1.15, libera: 0.78, velocita: 0, impatti: [0.522] },
+  furia_guerriera: { id: 'furia', durata: 1.4, libera: 0.72, velocita: 0.1, impatti: [] },
   colpo_spaccaguardia: { id: 'colpo_spaccaguardia', durata: 0.7, libera: 0.68, velocita: 0.2, impatti: [0.43] },
   urlo_guerra: { id: 'urlo_guerra', durata: 0.75, libera: 0.7, velocita: 0.2, impatti: [0.4] },
-  pestone_sismico: { id: 'fendente_sole', durata: 0.88, libera: 0.66, velocita: 0.1, impatti: [0.47] },
-  affondo_ruggente: { id: 'attacco3', durata: 1, libera: 0.8, velocita: 0, spinta: 3, impatti: [0.36, 0.7] },
-  pelle_bronzo: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
-  spirito_indomito: { id: 'furia', durata: 0.9, libera: 0.6, velocita: 0.35, impatti: [] },
-  lama_ardente: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
+  pestone_sismico: { id: 'pestone_sismico', durata: 0.88, libera: 0.72, velocita: 0.1, impatti: [0.455] },
+  affondo_ruggente: { id: 'affondo_ruggente', durata: 1, libera: 0.86, velocita: 0, spinta: 3, impatti: [0.35, 0.7] },
+  pelle_bronzo: { id: 'pelle_bronzo', durata: 1.1, libera: 0.7, velocita: 0.1, impatti: [] },
+  spirito_indomito: { id: 'spirito_indomito', durata: 1.2, libera: 0.8, velocita: 0.1, impatti: [] },
+  lama_ardente: { id: 'lama_ardente', durata: 1.1, libera: 0.7, velocita: 0.1, impatti: [] },
 };
 export const MEMORIA = 0.45;
 
