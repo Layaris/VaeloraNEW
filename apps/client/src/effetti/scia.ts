@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
-const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.11;
+const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.09;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 export class Scia {
@@ -46,7 +46,7 @@ export class Scia {
     if (this.attiva && this.punti.length > 1) { const u = this.punti; A.copy(punta).sub(base).multiplyScalar(this.lunga).add(base).sub(u[0].b); B.copy(u[0].b).sub(u[1].b); const passo = A.length(), tempo = t - u[0].t;
       if (passo > 0.03 && A.dot(B) < 0.15 * passo * B.length()) { let strada = 0; for (let i = 1; i < u.length; i++) strada += u[i].b.distanceTo(u[i - 1].b); if (strada > 1.1) { if (!this.chiusa) { this.chiusa = true; this.fine = t; } } else u.length = 1; }
       if (tempo > 1e-4) { const v = Math.min(1, Math.max(0, (passo / tempo - 2.5) / 5)); this.svelta = Math.max(v, this.svelta - tempo * 12); } }
-    this.viva = this.attiva && !this.chiusa ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) { this.punti.length = 0; this.chiusa = false; this.svelta = 0; } this.uViva.value = this.viva * this.viva * this.svelta;
+    this.viva = this.attiva && !this.chiusa ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) { this.punti.length = 0; this.chiusa = false; this.svelta = 0; } { let strada = 0; for (let i = 1; i < this.punti.length; i++) strada += this.punti[i].b.distanceTo(this.punti[i - 1].b); this.uViva.value = this.viva ** 3 * this.svelta * Math.min(1, Math.max(0, (strada - 0.35) / 0.9)); } // un nastro ancora corto e largo è una bandiera: si accende quando è diventato una falce
     if (this.viva > 0 && !this.chiusa) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;

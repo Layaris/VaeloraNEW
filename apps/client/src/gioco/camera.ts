@@ -18,11 +18,11 @@ export class CameraGioco {
     const k = (v: number) => (this.primo ? 1 : 1 - Math.exp(-v * dt));
     // di lato segue quasi rigida, in alto morbida: i dislivelli non fanno saltare l'immagine
     this.fuoco.x += (x - this.fuoco.x) * k(26); this.fuoco.z += (z - this.fuoco.z) * k(26); this.fuoco.y += (y + this.altezzaSguardo - this.fuoco.y) * k(12);
-    { const vuole = Math.max(Math.min(1, Math.max(0, this.folla - 2) / 5) * 1.9, this.fuori ? 1.4 : 0); this.largo += (vuole - this.largo) * k(vuole > this.largo ? 1.8 : 0.6); } this.distanza += (this.distanzaVoluta + this.largo - this.distanza) * k(9);
+    { const vuole = Math.max(Math.min(1, Math.max(0, this.folla - 2) / 5) * 1.9, this.fuori ? 1.6 : 0); this.largo += (vuole - this.largo) * k(vuole > this.largo ? 3 : 0.5); } this.distanza += (this.distanzaVoluta + this.largo - this.distanza) * k(9);
     this.campoOra += ((corre ? this.campo + 3 : this.campo) - this.campoOra) * k(4);
-    this.mano += dt; this.fuori = false; { const b = this.affronto; let v = 0; if (this.aiuto && b && this.mano > 1.2) { const px = this.camera.position.x, pz = this.camera.position.z; let g = Math.atan2(b.x - px, b.z - pz) - this.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const bordo = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) * 0.62; if (Math.abs(g) > bordo) { this.fuori = true; v = Math.sign(g) * Math.min(0.7, (Math.abs(g) - bordo) * 3.5); }
+    this.mano += dt; this.fuori = false; { const b = this.affronto; let v = 0; if (this.aiuto && b && this.mano > 1.2) { const px = this.camera.position.x, pz = this.camera.position.z; let g = Math.atan2(b.x - px, b.z - pz) - this.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const bordo = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) * 0.5; if (Math.abs(g) > bordo) { this.fuori = true; v = Math.sign(g) * Math.min(1, (Math.abs(g) - bordo) * 4); }
       // chi sta tra noi e l'obiettivo copre l'eroe o esce dal basso: si gira finché passa di fianco
-      let q = Math.atan2(b.x - x, b.z - z) - this.giro; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) > 1.75) { this.fuori = true; v = Math.sign(q) * Math.min(0.7, (Math.abs(q) - 1.75) * 3.5); } }
+      let q = Math.atan2(b.x - x, b.z - z) - this.giro; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) > 1.4) { this.fuori = true; v = Math.sign(q) * Math.min(1, (Math.abs(q) - 1.4) * 3); } }
       this.svolta += (v - this.svolta) * k(4); this.giro += this.svolta * dt; }
     const c = Math.cos(this.alza); // giro = direzione in cui guarda la camera
     this.da.copy(this.fuoco);

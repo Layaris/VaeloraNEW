@@ -18,6 +18,7 @@ import { PietraMistica } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
 import { Bersagli, PORTATA } from './gioco/bersagli.ts';
 import { creaTrasportoAPassi, Partita } from './gioco/partita.ts';
+import { vestiRegno } from './personaggi/regno.ts';
 import { AltroGiocatore } from './gioco/altri.ts';
 import mappe from '../../../dati/mappe.json';
 import regole from '../../../dati/regole.json';
@@ -50,7 +51,7 @@ async function avvia() {
   let crea = () => new PersonaggioProvvisorio() as any;
   try { if (mPers) { const modello = await mPers.caricaPersonaggio('guerriero'); crea = () => new mPers.Personaggio(modello); } } catch (e) { console.error('personaggio', e); }
   let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(scena, { qualita }); } catch (e) { console.error('paesani', e); }
-  eroe = crea(); scena.add(eroe.radice); avanza(0.8);
+  eroe = crea(); if (parametri.get('regno') === 'umbrar') vestiRegno(eroe.radice, 'umbrar'); scena.add(eroe.radice); avanza(0.8);
   const s = mondo.sole.shadow; s.mapSize.set(livello.ombre, livello.ombre); const R = livello.raggioOmbre;
   Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; /* 2,6 cm: con più distacco l'ombra non toccava i piedi */
 
@@ -113,11 +114,11 @@ async function avvia() {
   } catch (e) { console.error('simulazione', e); }
   if (filo) {
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }),
-      ioColpito: (da, forte) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte); },
+      ioColpito: (da, forte, pesante) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte, pesante); },
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       // guerra tra regni: fuori dalle zone sicure, a livello sufficiente, chi porta l'altro stendardo è un bersaglio. Decide comunque la simulazione
       ostile: (s, x, z) => { const io = partita?.stato as { regno?: string; livello: number; modo?: string } | null | undefined; return !!io && !!s.regno && s.regno !== io.regno && (io.modo ?? 'regno') !== 'pace' && Math.min(s.livello, io.livello) >= regole.pvp.livelloMinimo && !mappa.sicure.some((q) => Math.hypot(x - q.x, z - q.z) < q.raggio || Math.hypot(moto.x - q.x, moto.z - q.z) < q.raggio); },
-      creaGiocatore: () => new AltroGiocatore(crea()) });
+      creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
       intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });

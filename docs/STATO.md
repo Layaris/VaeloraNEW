@@ -51,6 +51,10 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Guerriero (guerriero-09) | 77, respinto (era 69) | volto da fumetto nel gioco, capelli a casco, colletto e scollo, fibbia piatta |
 | 24/12/2026 | Abitanti (paesani-13) | 77, respinti (era 68) | attaccature e barbe, volti lisci, fabbro, maestro uguale alla guardia |
 | 24/12/2026 | Movimento, dodicesimo giro (passo-10) | 91 (era 89) | colpito alle spalle e colpito mentre attacca si leggono poco, spada rigida in discesa |
+| 24/12/2026 | Combattimento, tredicesimo giro | 86 | effetti dell'avversario fuori posto, guerriero colpito che reagisce poco, avversari uguali, bersaglio fuori dal quadro |
+| 24/12/2026 | Borgo (borgo-13) | 87, approvato | chiome troppo chiare, gomito del fabbro, pali davanti ai pilastri |
+| 24/12/2026 | Valle (valle-09) | 81, respinta | due stili di foglie, acqua opaca, cortecce uguali |
+| 24/12/2026 | Abitanti (paesani-14) | 83, respinti (era 77) | pelle del viandante, baffi incollati, busto del fabbro |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
