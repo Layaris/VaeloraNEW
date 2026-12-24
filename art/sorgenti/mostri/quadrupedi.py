@@ -346,5 +346,5 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
         an = M.cuoci(m, sk) if suf == '' else None; A = getattr(m, 'ANDATURE', {}); ntri = [len(x[1]['F']) for x in parti]
         extra = dict(livello=suf[2:] or '0', triangoli=sum(ntri), velocitaPasso=A.get('passo', 1.25), velocitaCorsa=A.get('corsa', 6.2), colpo=dict(attacca1=.48, attacca2=.78))
         gz = f'{grezzi}/{m.NOME}{suf}.glb'; scrivi_glb(gz, m.NOME, sk, parti, tx, an, extra); print(f'  livello{suf or " vicino"}: triangoli {ntri} = {sum(ntri)}, grezzo {os.path.getsize(gz)/1e6:.2f} MB, {time.time()-t0:.0f}s')
-        if comprimi: subprocess.run(['node', RADICE + '/tools/comprimi.mjs', gz, f'{USCITA}/{m.NOME}{suf}.glb'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    compresso {os.path.getsize(f"{USCITA}/{m.NOME}{suf}.glb")/1e6:.2f} MB')
+        if comprimi: subprocess.run(['node', QUI + '/comprimi.mjs', gz, f'{USCITA}/{m.NOME}{suf}.glb'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    compresso {os.path.getsize(f"{USCITA}/{m.NOME}{suf}.glb")/1e6:.2f} MB')
         else: import shutil; shutil.copy(gz, f'{USCITA}/{m.NOME}{suf}.glb')
