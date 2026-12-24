@@ -48,8 +48,8 @@ class Testa:
     def orecchio(s, A, B, larghi, spessi, conca=.9, lat=(.84, -.20, -.45), op_k=.014):
         A, B = np.array(A), np.array(B); lat = unita(V(*lat)); L = s.D(np.array([lat]))[0]; n = unita(np.cross(B - A, lat)); n = n if n[2] > 0 else -n; K = s.K; q = lambda t, z=0: s.H(tuple(A + (B - A) * t + n * z)); w, h = np.array(larghi) * K, np.array(spessi) * K
         s.F.tubo([('orecchio_s', q(t), (w[i], h[i])) for i, t in enumerate((-.12, .28, .68, 1.))], op_k, 5, L)
-        z = lambda t: np.interp(t, (0, .28, .68, 1.), spessi) * .92; c = lambda t: (np.interp(t, (0, .28, .68, 1.), larghi) * .84 * K, np.interp(t, (0, .28, .68, 1.), spessi) * .88 * K)
-        for a, b in ((.16, .52), (.52, conca)): s.F.fuso('orecchio_s', q(a, z(a)), q(b, z(b)), c(a), c(b), .003, -1, L)
+        z = lambda t: np.interp(t, (0, .28, .68, 1.), spessi) * .92; c = lambda t: (np.interp(t, (0, .28, .68, 1.), larghi) * .90 * K, np.interp(t, (0, .28, .68, 1.), spessi) * .88 * K)
+        for a, b in zip(np.linspace(.14, conca, 9)[:-1], np.linspace(.14, conca, 9)[1:]): s.F.fuso('orecchio_s', q(a, z(a)), q(b, z(b)), c(a), c(b), .003, -1, L)
 
 def bocca_giu(T, x, a, g=0):
     """Punto della mandibola: x di lato, a in avanti dalla cerniera, g sotto il filo della bocca. Scolpita aperta di 'apertura'."""
@@ -110,7 +110,7 @@ def pezzi_comuni(m, H, D):
     """[(punti, facce, osso, tipo)] tipo: 1 occhio, 2 dente, 3 unghia, 4 lingua. Lati sinistro e destro."""
     T = m.TESTA; R = []; sp = V(-1, 1, 1)
     def due(P, F, osso, tipo): R.append((P, F, osso + '_s' if osso[-1] == '*' else osso, tipo)); R.append((P * sp, F[:, ::-1], osso, tipo))
-    c = np.array(H(T['occhio'])); s = D(np.array([unita(np.array(T['sguardo'], float))]))[0]; P, F = _sfera(c - s * .0012 * T['scala'], T['r_occhio'] * T['scala'], s); due(P, F, 'testa', 1)
+    c = np.array(H(T['occhio'])); s = D(np.array([unita(np.array(T['sguardo'], float))]))[0]; P, F = _sfera(c - s * .0012 * T['scala'], T['r_occhio'] * T['scala'], s); F = F[((P[F].mean(1) - P.mean(0)) @ s) > .10 * T['r_occhio'] * T['scala']]; vv_, F = np.unique(F, return_inverse=True); P, F = P[vv_], F.reshape(-1, 3); due(P, F, 'testa', 1)   # solo la calotta davanti
     for d in getattr(m, 'denti', lambda T: [])(T):
         P, F = _cono(H(d[1]), H(d[2]), d[3] * T['scala'], D(np.array([d[4]]))[0], 8 if d[3] > .008 else 5 if d[3] > .0038 else 4, 6 if d[3] > .008 else 3 if d[3] > .0038 else 2); due(P, F, d[0], 2)
     if 'lingua' in T:
@@ -151,21 +151,21 @@ def semplifica(P, F, n, lenti):
     for l in lenti[::-1]: Q = ingrandisci(Q, *l, inverso=True)
     return Q, T.reshape(-1, 3)
 
-def raddrizza(P, T, cam, giri=14):
-    """Le poche facce piegate dalla riduzione: i loro vertici si rilassano e tornano sulla superficie."""
+def raddrizza(P, T, cam, giri=14, fermi=None):
+    """Le poche facce piegate dalla riduzione: i loro vertici si rilassano e tornano sulla superficie. fermi: vertici da non toccare (orecchie e dita del livello lontano, che si accorcerebbero)."""
     P = P.copy(); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     for _ in range(giri):
         n = unita(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])); g = cam.normale(P[T].mean(1)); k = (n * g).sum(1) < .3
         if not k.any(): break
         S = np.zeros_like(P); c = np.zeros(len(P)); np.add.at(S, E[:, 0], P[E[:, 1]]); np.add.at(S, E[:, 1], P[E[:, 0]]); np.add.at(c, E[:, 0], 1); np.add.at(c, E[:, 1], 1)
-        v = np.unique(T[k]); q = P[v] * .4 + .6 * S[v] / c[v][:, None]; q -= np.clip(cam(q), -.01, .01)[:, None] * cam.normale(q); P[v] = q
+        v = np.unique(T[k]); v = v if fermi is None else v[~fermi[v]]; q = P[v] * .4 + .6 * S[v] / c[v][:, None]; q -= np.clip(cam(q), -.01, .01)[:, None] * cam.normale(q); P[v] = q
     return P
 
 def zone_uv(m, P, T, W, sk, HD, parte):
     """Divide la rete in pezze stirabili: tronco e testa a meta', zampe dentro/fuori, orecchie davanti/dietro, bocca a parte."""
     c = P[T].mean(1); n = unita(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])); w = W[T].mean(1); g = {'corpo': 0, 'testa': 1, 'mandibola': 2, 'orecchio': 3, 'davanti': 4, 'dietro': 5, 'coda': 6}
-    fam = np.array([g['coda'] if o[0].startswith('coda') else g.get(o[0].split('_')[0], g['davanti'] if o[0].split('_')[0] in ('avambraccio', 'mano', 'ditaA') else g['dietro'] if o[0].split('_')[0] in ('tibia', 'piede', 'ditaP') else 0) for o in sk.ossa])
-    G = np.stack([w[:, fam == k].sum(1) for k in range(7)], 1); f = G.argmax(1); dx = c[:, 0] > 0; ax = np.abs(c[:, 0]); lab = f * 10 + dx
+    fam = np.array([g['coda'] if o[0].startswith('coda') else g.get(o[0].split('_')[0], g['davanti'] if o[0].split('_')[0] in ('avambraccio', 'mano', 'ditaA') else g['dietro'] if o[0].split('_')[0] in ('tibia', 'piede', 'ditaP') else 7 if o[0].startswith('femore') else 8 if o[0].startswith('omero') else 0) for o in sk.ossa])
+    G = np.stack([w[:, fam == k].sum(1) for k in range(9)], 1); f = G.argmax(1); dx = c[:, 0] > 0; ax = np.abs(c[:, 0]); lab = f * 10 + dx; z = f >= 7; lab[z] += 2 * ((n[:, 0] * np.where(dx, 1, -1))[z] > (-.15 if len(T) > 3000 else .15))   # coscia e braccio: pezze loro, dentro e fuori, se no si schiacciano
     for k, cat in ((4, ('avambraccio', 'mano', 'ditaA')), (5, ('tibia', 'piede', 'ditaP'))):
         q = [sk.p[x + '_s'] for x in cat][::-1]; xa = np.interp(c[:, 1], [z[1] for z in q], [z[0] for z in q]); z = f == k; lab[z] += 2 * (ax[z] > xa[z])
         s = z & (c[:, 1] < .035) & (n[:, 1] < -.6); lab[s] = 80 + dx[s] + 2 * (k == 5)
@@ -286,8 +286,12 @@ def cuoci_texture(m, F, cam, sk, HD, P, T, uv, Wv, tipo, centri, lato):
     for h, w in ((.006, .30), (.014, .28), (.03, .24), (.06, .18)): acc = acc + w * np.clip(1 - np.maximum(cam(q + n * h), 0) / h, 0, 1)
     ao = np.clip(1 - acc * .95, .18, 1)
     d = direzione_pelo(m, q, n, W, sk, HD); te = W[:, [sk.ix['testa'], sk.ix['mandibola'], sk.ix['orecchio_s'], sk.ix['orecchio_d']]].sum(1)
-    fre = (1 / (m.PELO['sottile'] * (1 - .62 * te)))[:, None]; L = (m.PELO['lungo'] * (1 - .72 * te))[:, None]
-    def alto(x): return .76 * pelo_steso(x, d, fre, L) + .24 * pelo_steso(x, d, fre * .40, L * 1.4, 7)
+    texel = np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(det[:, 0])) / lato   # metri per punto della texture: il pelo dipinto non puo' essere piu' sottile, sfocherebbe
+    fre = (1 / np.maximum(m.PELO['sottile'] * (1 - .62 * te), 1.0 * texel))[:, None]; L = (m.PELO['lungo'] * (1 - .72 * te))[:, None]
+    dv = direzione_pelo(m, P, N, Wv, sk, HD); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); gi = np.linalg.norm(dv[E[:, 0]] - dv[E[:, 1]], axis=1) / np.maximum(np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1), .004); cv = np.zeros(len(P)); cn = np.zeros(len(P))
+    for j in (0, 1): np.add.at(cv, E[:, j], gi); np.add.at(cn, E[:, j], 1)
+    L = np.maximum(np.minimum(L, .42 / np.maximum(mix((cv / np.maximum(cn, 1))[:, None]), 1.)), np.minimum(L, 1.5 / fre))   # il verso gira in fretta: peli dipinti piu' corti, niente disegni a impronta digitale
+    def alto(x): return .76 * pelo_steso(x, d, fre, L, 17) + .24 * pelo_steso(x, d, fre * .40, L * 1.4, 9)
     A = alto(q); cute = m.colora(q, n, d, W, sk, HD, A, ao); col, ruv, ril = cute   # ril: quanto pelo si vede in ogni punto
     e = .0016; ga = (alto(q + Ta * e) - A) / e; gb = (alto(q + Bi * e) - A) / e; s = (.0011 * m.PELO.get('rilievo', 1.) * ril * (1 - .55 * te))[:, None]; n = unita(n - s * (Ta * ga[:, None] + Bi * gb[:, None]))
     for k in (1, 2, 3, 4):
@@ -302,8 +306,9 @@ def tavola_ciuffi(lato=512, seme=3, righe=4):
     """Texture dei ciuffi: strisce verticali affiancate, radice in alto, punte sfrangiate e trasparenti in basso. Quasi bianca: il colore arriva dai vertici."""
     g = np.random.default_rng(seme); S = 2; n = lato * S; al = np.zeros((n, n), np.float32); lu = np.full((n, n), .9, np.float32); w = n // righe; Y = np.arange(n)
     for c in range(righe):
-        for i in range(105):
-            u = np.clip(g.normal(0, .42), -1, 1); x0 = w * (c + .5 + .40 * u); L = n * (.99 - .40 * abs(u) ** 1.3) * g.uniform(.42, 1.); cv = g.normal(0, .05) * w - u * .40 * w * .50; y0 = int(n * g.uniform(0, .22) * (.25 + abs(u))); h = g.uniform(1.7, 3.6) * S * lato / 512; chi = g.uniform(.74, 1.12); on = g.normal(0, .02) * w
+        gr = [(z, g.uniform(.62, 1.) * (1 - .42 * abs(z) ** 1.2), g.normal(0, .06) - z * .16) for z in np.linspace(-.80, .80, 9) + g.normal(0, .05, 9)]   # nove ciocchette, ognuna si chiude in una punta sua
+        for i in range(110):
+            z, Lg, vg = gr[i % 9]; dx = g.normal(0, .13); u = np.clip(z + dx, -1, 1); x0 = w * (c + .5 + .42 * u); L = n * .99 * Lg * g.uniform(.55, 1.); cv = (vg - dx * .36 * L / n + g.normal(0, .012)) * w; y0 = int(n * g.uniform(0, .42) * (.75 + .25 * abs(u))); h = g.uniform(1.6, 3.2) * S * lato / 512; chi = g.uniform(.70, 1.10); on = g.normal(0, .015) * w
             t = np.clip(Y / L, 0, 1); cx = x0 + cv * t ** 1.8 + on * np.sin(t * 5); hw = h * (1 - t ** 1.6) * (Y < L) * np.clip((Y - y0) / (n * .05), 0, 1)
             for y in range(y0, int(L)):
                 a, b = int(max(round(cx[y] - hw[y]), w * c + 3)), int(min(round(cx[y] + hw[y]) + 1, w * (c + 1) - 3))
@@ -315,19 +320,23 @@ def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, righe=4):
     g = np.random.default_rng(seme); k = tipo == 0; T = T[k]; a = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); N = normali(P, T)
     M = quanti * 14; t = g.choice(len(T), M, p=a / a.sum()); r = g.random((M, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); b = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; I = T[t]
     p, n, W = (P[I] * b).sum(1), unita((N[I] * b).sum(1)), (Wv[I] * b).sum(1); d = direzione_pelo(m, p, n, W, sk, HD); den, lun, alza = m.folto(p, n, W, sk, HD); ok = np.where(g.random(M) < den / max(den.max(), 1e-6))[0]
-    sc = []; pp = p[ok]; rm = (.010 + .115 * lun[ok]) * (m.PELO.get('rado', 1.))   # distanza minima tra radici
+    sc = []; pp = p[ok]; rm = (.009 + .092 * lun[ok]) * (m.PELO.get('rado', 1.))   # distanza minima tra radici
     for i in range(len(ok)):
         if len(sc) >= quanti: break
         if not sc or (((pp[sc] - pp[i]) ** 2).sum(1) > rm[i] ** 2).all(): sc.append(i)
     s = ok[sc]; p, n, d, W, L, al = p[s], n[s], d[s], W[s], lun[s] * g.uniform(.8, 1.2, len(s)), alza[s]; lt = np.cross(n, d); d = unita(d + lt * g.normal(0, .10, len(s))[:, None]); lt = unita(np.cross(n, d)); ro = g.normal(0, .16, len(s))[:, None]; lt = unita(lt * np.cos(ro) + n * np.sin(ro)); A = alto_basso = pelo_steso(p, d, 90, .02, 3)
-    col = sum(m.colora(p + d * (L * f)[:, None] - n * 0, n, d, W, sk, HD, np.full(len(p), .60), np.ones(len(p)))[0] for f in (-.25, 0, .25, .5, .75)) / 5; col = np.clip(col * g.uniform(.96, 1.05, (len(s), 1)), 0, 1); X, NN, U, C, WW, F = [], [], [], [], [], []; cc = g.integers(0, righe, len(s)); la = L * m.PELO.get('largo', .32); nn = len(s)
+    tinta = lambda f: sum(m.colora(p + d * (L * (f + e))[:, None], n, d, W, sk, HD, np.full(len(p), .60), np.ones(len(p)))[0] for e in (-.15, 0., .15)) / 3; mano = g.uniform(.95, 1.06, (len(s), 1))   # ogni vertice prende il colore del corpo sotto di lui: il ciuffo si fonde
+    X, NN, U, C, WW, F = [], [], [], [], [], []; cc = g.integers(0, righe, len(s)); la = L * m.PELO.get('largo', .32); nn = len(s)
     lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
     for j, f in enumerate((0, .45, 1.)):
-        c = p - n * .009 * (1 - f) + d * (L * f)[:, None] * (1 - .12 * f) + n * (al * L * (f ** 1.3 if m.PELO.get('dritto') else np.sin(f * 2.0)))[:, None]; e = la * (.5 + .10 * (f == .45) - .12 * f)
-        for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(unita(n + lt * .12 * z + d * .08 * f)); U.append(np.stack([(cc + .5 + .47 * z) / righe, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col * (1.0 + .10 * f), 0, 1))); WW.append(W)
-    for j in range(2): o = j * 2 * nn; i = np.arange(nn); F += [np.stack([o + i, o + i + nn, o + i + 3 * nn], 1), np.stack([o + i, o + i + 3 * nn, o + i + 2 * nn], 1)]
+        c = p + d * (L * f)[:, None] * (1 - .12 * f); nn_ = n   # la carta si appoggia al volume vero: segue le curve, non ci affonda e non taglia la pelle
+        for _ in range(2): nn_ = unita(cam.normale(c, .005) + n * .15); c = c - (np.clip(cam(c), -.06, .010) * (f > 0))[:, None] * nn_
+        c = c + nn_ * ((-.004 if f == 0 else .0025) + al * L * (f ** 1.3 if m.PELO.get('dritto') else np.sin(f * 2.0)))[:, None]; e = la * (.5 + .10 * (f == .45) - .12 * f); col = tinta(f) * mano
+        for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(unita(nn_ + lt * .12 * z + d * .08 * f)); U.append(np.stack([(cc + .5 + .47 * z) / righe, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col * (1.05 + .08 * f), 0, 1))); WW.append(W)
+    i = np.arange(nn); cor = L < m.PELO.get('corti', .092)
+    for a, b, k_ in ((0, 1, ~cor), (1, 2, ~cor), (0, 2, cor)): u, v = a * 2 * nn + i[k_], b * 2 * nn + i[k_]; F += [np.stack([u, u + nn, v + nn], 1), np.stack([u, v + nn, v], 1)]
     F = np.concatenate(F); Y = np.concatenate(X); fn = np.cross(Y[F[:, 1]] - Y[F[:, 0]], Y[F[:, 2]] - Y[F[:, 0]]); g_ = (fn * np.concatenate(NN)[F[:, 0]]).sum(1) < 0; F[g_] = F[g_][:, ::-1]
-    return dict(P=np.concatenate(X), N=np.concatenate(NN), uv=np.concatenate(U), C=np.concatenate(C), W=np.concatenate(WW), F=F)
+    vv, F = np.unique(F, return_inverse=True); return {**{k_: np.concatenate(z)[vv] for k_, z in dict(P=X, N=NN, uv=U, C=C, W=WW).items()}, 'F': F.reshape(-1, 3)}
 
 # ---------------------------------------------------------------- scrittura del .glb
 def scrivi_glb(percorso, nome, sk, parti, texture, anim, extra):
@@ -368,7 +377,7 @@ def scrivi_glb(percorso, nome, sk, parti, texture, anim, extra):
     open(percorso, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(buf)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
 
 QUI = os.path.dirname(os.path.abspath(__file__)); RADICE = os.path.abspath(QUI + '/../../..'); USCITA = RADICE + '/apps/client/public/modelli/mostri'
-LIVELLI = [('', 6400, 1550, 1024, 5), ('_l1', 2900, 420, 512, 5), ('_l2', 1150, 0, 512, 3)]   # suffisso, triangoli del corpo, ciuffi, texture, giri di pesi
+LIVELLI = [('', 6400, 2000, 1024, 5), ('_l1', 2900, 420, 512, 5), ('_l2', 1240, 0, 512, 3)]   # suffisso, triangoli del corpo, ciuffi, texture, giri di pesi
 
 def crea(m, livelli=None, comprimi=True, grezzi=None):
     if '--prova' in sys.argv: livelli, comprimi = LIVELLI[:1], False   # giro veloce: solo il livello vicino, non compresso
@@ -376,12 +385,13 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
     t0 = time.time(); HD = telaio_testa(m); F, cam = scolpisci(m); P0, Q0 = cam.rete; sk = M.Scheletro(m, HD[0]); grezzi = grezzi or tempfile.mkdtemp(); print(m.NOME, 'rete fitta', len(Q0) * 2, f'{time.time()-t0:.0f}s')
     T0 = np.concatenate([Q0[:, :3], Q0[:, [0, 2, 3]]]); bh = np.array(HD[0]((0, 0, .06))); pc = pezzi_comuni(m, *HD); cif = tavola_ciuffi(512)
     for suf, nc, nf, lato, giri in (livelli or LIVELLI):
-        P, T = semplifica(P0, T0, nc, [(bh, getattr(m, 'LENTE', 1.9), .75 * m.TESTA['scala'] / 1.12)]); P = raddrizza(P, T, cam); W = pesa(F, sk, P, T, giri=giri); tipo = np.zeros(len(T), int); parte = tipo.copy(); cen = np.zeros((len(T), 6)); sf = np.ones(len(P)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; o = len(P)
+        P, T = semplifica(P0, T0, nc, [(bh, getattr(m, 'LENTE', 1.9), .75 * m.TESTA['scala'] / 1.12)]); W = pesa(F, sk, P, T, giri=2); sottili = W[:, [sk.ix[z + l] for z in ('orecchio', 'ditaA', 'ditaP') for l in ('_s', '_d')]].sum(1) > .5; P = raddrizza(P, T, cam, fermi=sottili if nc < 2000 else None)
+        W = pesa(F, sk, P, T, giri=giri); tipo = np.zeros(len(T), int); parte = tipo.copy(); cen = np.zeros((len(T), 6)); sf = np.ones(len(P)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; o = len(P)
         d = np.linalg.norm(P - bh, axis=1); k = 1 + 1.15 * gradino(.34, .14, d); SC[0] = bh + (P - bh) * k[:, None]
         for q, f, osso, tp in pc:
             if nc < 2000 and tp > 1: continue
             if nc < 4000 and tp == 4: continue
-            w = np.zeros((len(q), W.shape[1])); w[:, sk.ix[osso]] = 1; c = q.mean(0); PP.append(q); TT.append(f + o); WW.append(w); SC.append(c + (q - c) * {1: 3.4, 2: 2.0, 3: 1.3, 4: 1.6}[tp] + V(0, 5 + len(SC), 0)); o += len(q); tipo = np.concatenate([tipo, np.full(len(f), tp)]); parte = np.concatenate([parte, np.full(len(f), tp * 1000 + len(SC))])
+            w = np.zeros((len(q), W.shape[1])); w[:, sk.ix[osso]] = 1; c = q.mean(0); PP.append(q); TT.append(f + o); WW.append(w); SC.append(c + (q - c) * {1: 5.0, 2: 2.0, 3: 1.3, 4: 1.6}[tp] + V(0, 5 + len(SC), 0)); o += len(q); tipo = np.concatenate([tipo, np.full(len(f), tp)]); parte = np.concatenate([parte, np.full(len(f), tp * 1000 + len(SC))])
             info = np.zeros(6); info[:3] = c if tp != 1 else np.array(HD[0](m.TESTA['occhio'])) * V(np.sign(c[0]), 1, 1); s = HD[1](np.array([unita(np.array(m.TESTA['sguardo'], float))]))[0]; info[3:] = s * V(np.sign(c[0]), 1, 1); cen = np.concatenate([cen, np.tile(info, (len(f), 1))])
         P, T, W, S = map(np.concatenate, (PP, TT, WW, SC)); uv = svolgi(S, T, zone_uv(m, P, T, W, sk, HD, parte), .004 if lato > 600 else .008); ca, no_, orm = cuoci_texture(m, F, cam, sk, HD, P, T, uv, W, tipo, cen, lato)
         N = normali(P, T); ch = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = T.reshape(-1)[i]

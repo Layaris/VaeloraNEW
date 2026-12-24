@@ -16,6 +16,6 @@ const imageDecoder = async (b) => { const { data, info } = await sharp(b).resize
 const passi = [dedup({ keepUniqueNames: true }), weld(), resample(), prune({ keepExtras: true })];
 if (+rapporto < 1) passi.push(simplify({ simplifier: MeshoptSimplifier, ratio: +rapporto, error: 0.01 }));
 const lineare = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false, generateMipmap: true, imageDecoder };
-passi.push(ktx2({ ...lineare, isUASTC: true, needSupercompression: true, slots: /normal/i }), ktx2({ ...lineare, isUASTC: false, qualityLevel: 160, slots: /occlusion|roughness/i }), ktx2({ isUASTC: false, qualityLevel: 200, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+passi.push(ktx2({ ...lineare, isUASTC: true, needSupercompression: true, slots: /normal/i }), ktx2({ ...lineare, isUASTC: false, qualityLevel: 160, slots: /occlusion|roughness/i }), ktx2({ isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 0.75, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder, pattern: /corpo_colore/ }), ktx2({ isUASTC: false, qualityLevel: 200, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 await doc.transform(...passi); await io.write(uscita, doc);
 console.log(uscita, (statSync(ingresso).size / 1e6).toFixed(2), '->', (statSync(uscita).size / 1e6).toFixed(2), 'MB');
