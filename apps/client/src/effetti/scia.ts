@@ -51,13 +51,13 @@ export class Scia {
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
-    const P = this.liscia(), u = P.length - 1;
+    const P = this.liscia(), u = P.length - 1; let strada = 0; for (let i = 1; i <= u; i++) strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada / (2.4 * Math.max(0.2, P[0].a.distanceTo(P[0].b)))); // largo solo quanto è lungo: un arco appena nato è un filo sulla punta
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
-      const q = i / (N - 1); A.lerp(B, 0.97 * q ** 1.4); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
+      const q = i / (N - 1); A.lerp(B, 1 - pieno * (1 - 0.97 * q ** 1.4) * (1 - 0.55 * (1 - q) ** 9)); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
       const ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
     }

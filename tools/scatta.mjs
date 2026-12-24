@@ -20,6 +20,6 @@ try {
     const fps = +opz('fps', 30), n = Math.round(+opz('secondi', 6) * fps);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', uscita], { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let i = 0; i < n; i++) { await p.evaluate((dt) => window.PASSO(dt), 1 / fps); const f = await p.screenshot({ type: 'jpeg', quality: 92, timeout: 120000 }); if (!ff.stdin.write(f)) await new Promise((r) => ff.stdin.once('drain', r)); }
-    ff.stdin.end(); await new Promise((r) => ff.on('close', r)); console.log(uscita, n, 'fotogrammi');
+    ff.stdin.end(); await new Promise((r) => ff.on('close', r)); console.log(uscita, n, 'fotogrammi', JSON.stringify(await p.evaluate('window.MISURE?.() ?? {}')));
   }
 } finally { await b.close(); await server.close(); }
