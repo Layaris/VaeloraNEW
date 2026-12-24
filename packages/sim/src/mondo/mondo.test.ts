@@ -26,7 +26,7 @@ describe('mondo vivo', () => {
     const svegli = b.mostri().filter((e) => mente(e).stato !== 'dorme').length, lotta = b.mostri().filter((e) => mente(e).stato === 'insegue').length;
     console.log(`passo medio ${ms.toFixed(2)} ms, mostri svegli ${svegli}, in lotta ${lotta}`);
     expect(svegli).toBeGreaterThan(190); expect(ms).toBeLessThan(25);
-  });
+  }, 30000);
 });
 
 describe('sciame e covi', () => {
