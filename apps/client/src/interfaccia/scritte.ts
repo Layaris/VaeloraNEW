@@ -48,6 +48,7 @@ export function creaScritte(cx: Contesto) {
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', t('nome.livello', { n: e.livello }));
   }
 
+  const cime = new Map<IdEntita, number>(), posto = new Map<IdEntita, number>();
   return {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
@@ -63,6 +64,7 @@ export function creaScritte(cx: Contesto) {
       if (nascosti) { inArrivo.length = 0; for (const n of numeri) n.s = null; return; }
       const occupati: [number, number, number, number][] = vietati.map((r) => [r.x, r.y, r.width, r.height]), io = vista.io;
       const libero = (a: number, b: number, w: number, h: number) => occupati.every((r) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1]);
+      const nomiQui = occupati.slice(0, 0); cime.clear(); if (posto.size > 300) posto.clear();
       if (cx.imp.nomi) {
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
@@ -71,17 +73,19 @@ export function creaScritte(cx: Contesto) {
         }
         fila.sort((a, b) => a[0] - b[0] || a[3] - b[3]);
         for (const [m, px, py, id, n] of fila) {
-          const scelto = id === vista.bersaglio, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), s = nomeDi(n, scelto), bw = scelto ? 92 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0), a = px - w / 2, b = py - h;
-          if (a < 2 || b < 2 || a + w > W - 2 || py > H - 2 || !libero(a, b, w, h)) continue; occupati.push([a, b, w, h]);
-          metti(s, px - s.w / 2, b, 1, scelto ? 1 : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(px - bw / 2, py - 9, bw, n.vita, n.e.tipo === 'giocatore' && !n.e.ostile ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
+          const scelto = id === vista.bersaglio, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), s = nomeDi(n, scelto), bw = scelto ? 92 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0), a = px - w / 2;
+          // se il posto è occupato il nome si alza di un gradino, e ci resta finché serve: così non balla
+          let b = py - h; const prima = posto.get(id) ?? 0; let g = -1; for (const k of [prima, 0, 1, 2]) if (libero(a - 5, py - h - k * h * 0.55, w + 10, h)) { g = k; break; } if (g < 0) { posto.delete(id); continue; } posto.set(id, g); b -= g * h * 0.55; const giu = b + h;
+          if (a < 2 || b < 2 || a + w > W - 2 || py > H - 2) continue; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h]); cime.set(id, b);
+          metti(s, px - s.w / 2, b, 1, scelto ? 1 : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(px - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && !n.e.ostile ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }
       }
       for (const a of inArrivo.splice(0)) {
         const n = cx.arch.enti.get(a.a), p = vista.sulloSchermo(a.a, (ALTO[n?.e.tipo ?? 'giocatore'] ?? 2) + 0.35); if (!p) continue;
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
         const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
-        const nx = p.x + lato; let ny = p.y - 18 - Math.floor(r.n / 5) * 22;
-        for (let g = 0; g < 8; g++) { const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
+        const nx = p.x + lato; let ny = Math.min(p.y - 18, (cime.get(a.a) ?? 1e9) - s.h * 0.55 - 6) - Math.floor(r.n / 5) * 22; // sopra il nome, mai addosso
+        const cima = ny - 110; for (let g = 0; g < 8 && ny > cima; g++) { const nome = nomiQui.find((k) => Math.abs(k[0] + k[2] / 2 - nx) < (k[2] + s.w) / 2 - 6 && ny + s.h * 0.4 > k[1] && ny - s.h * 0.4 < k[1] + k[3]); if (nome) { ny = nome[1] - s.h * 0.42; continue; } const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
         Object.assign(libera, { s, x: nx, y: ny, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
       }
       for (const n of numeri) if (n.s) {

@@ -34,7 +34,7 @@ export function creaHud(cx: Contesto) {
   const tondo = (s: string, cls: string, f: () => void) => { const b = el('button', 'tondo ' + cls, copia(simbolo(s))); b.title = t('pulsante.' + s); b.addEventListener('click', f); return b; };
   mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord); hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
   // --- barra bassa
-  const ruota = el('button', 'ruota', el('i', 'colpo')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
+  const ruota = el('button', 'ruota', el('i', 'colpo'), cx.tocco && el('div', 'arma')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
   const premi = (p: boolean) => (e: Event) => { e.preventDefault(); cx.azione({ a: 'attacca', premuto: p }); classe(ruota, 'giu', p); }; ruota.addEventListener('pointerdown', premi(true)); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) ruota.addEventListener(k, premi(false));
   const caselle = Array.from({ length: 6 }, (_, i) => { const velo = el('i', 'velo'), sec = el('b', 'sec'), grado = el('b', 'grado'), tasto = el('b', 'tasto'), liv = el('b', 'liv'), arte = el('div', 'arte'), n = el('button', `casella ab${i}`, arte, velo, el('div', 'bordo'), grado, tasto, liv, sec); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'abilita', casella: i }); }); n.dataset.barra = String(i); return { n, arte, velo, sec, grado, tasto, liv, id: undefined as string | null | undefined }; });
   const pozioni = (['vita', 'mana'] as const).map((tipo) => { const velo = el('i', 'velo'), q = el('b', 'liv'), tasto = el('b', 'tasto'), n = el('button', `casella pozione poz-${tipo}`, el('div', 'arte', copia(iconaOggetto('pozione_' + tipo, 1, 0, 120))), velo, el('div', 'bordo'), tasto, q); n.title = t('barra.pozione_' + tipo); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'pozione', tipo }); }); return { tipo, n, velo, q, tasto, finoA: 0, prima: -1 }; });
@@ -95,7 +95,7 @@ export function creaHud(cx: Contesto) {
   scriviTasti();
 
   return {
-    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [io, mini, bers, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), chat, pulsanti].filter((n) => (n as HTMLElement).offsetParent).map((n) => n.getBoundingClientRect()),
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), chat, pulsanti].filter((n) => (n as HTMLElement).offsetParent).map((n) => n.getBoundingClientRect()),
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo); break;
@@ -110,6 +110,7 @@ export function creaHud(cx: Contesto) {
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
+      if (cx.tocco && arch.sporco.has('classe') && arch.stato) ruota.querySelector('.arma')!.replaceChildren(copia(iconaOggetto(ARMA_DI[arch.stato.classe], 32, 0, 60)));
       for (const c of arch.sporco) cambi.add(c); arch.sporco.clear();
       // ogni fotogramma: solo ricariche e conti alla rovescia
       const s = arch.stato, ora = arch.ora;
@@ -131,5 +132,6 @@ export function creaHud(cx: Contesto) {
     },
   };
 }
+/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 export type Hud = ReturnType<typeof creaHud>;

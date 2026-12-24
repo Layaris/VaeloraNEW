@@ -81,6 +81,7 @@
 .gruppo-ruota{position:relative;width:98u;height:62u;margin-right:-2u}
 .ruota{position:absolute;left:0;bottom:-16u;width:98u;height:98u;background:var(--t-ruota) 0 0/100% 100% no-repeat!important;border-radius:50%;transition:filter .1s;filter:drop-shadow(0 3u 6u #000c)}
 .ruota .colpo{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(#ffe9b0cc,#ff9a2a66 45%,#0000 70%);opacity:0;transition:opacity .25s}
+.ruota .arma{position:absolute;inset:16%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#2a1c12f2 40%,#120c08e0)}.ruota .arma .ic{position:absolute;left:50%;top:50%;height:128%;width:auto;transform:translate(-50%,-50%) rotate(34deg);filter:drop-shadow(0 2u 4u #000)}
 .ruota:hover{filter:brightness(1.25) drop-shadow(0 3u 6u #000c)}.ruota.giu .colpo,.ruota:active .colpo{opacity:1;transition:none}
 .cariche{position:absolute;left:0;right:0;bottom:82u;display:flex;justify-content:center;gap:5u;pointer-events:none}
 .cariche i{width:11u;height:11u;transform:rotate(45deg);background:#15110d;border:1.5u solid #a98f5e;outline:1u solid #000}
@@ -300,21 +301,21 @@
 .tocco .azioni>*,.tasto-schiva,.tasto-salta{position:absolute!important}
 .tocco .azioni .casella,.tocco .gruppo-ruota,.tasto-schiva,.tasto-salta{margin:0;right:calc(var(--cx) - var(--dx,0)*1u - var(--l)/2);bottom:calc(var(--cy) + var(--dy,0)*1u - var(--l)/2);width:var(--l);height:var(--l)}
 .tasto-schiva,.tasto-salta{--cx:calc(68u + var(--sr));--cy:calc(66u + var(--sb))}
-.tocco .gruppo-ruota{--l:96u}.tocco .ruota{inset:0;width:100%;height:100%}.tocco .cariche{bottom:auto;top:-3u;display:none}
-.tocco .azioni .casella{--l:58u}.tocco .casella,.tocco .casella .bordo{border-radius:50%}
+.tocco .gruppo-ruota{--l:104u}.tocco .ruota{inset:0;width:100%;height:100%}.tocco .cariche{bottom:auto;top:-3u;display:none}
+.tocco .azioni .casella{--l:53u}.tocco .casella,.tocco .casella .bordo{border-radius:50%}
 .tocco .azioni .casella .bordo,.tasto-schiva .bordo{background:var(--t-tondo) 0 0/100% 100%;-webkit-mask:radial-gradient(closest-side,#0000 79%,#000 80%);mask:radial-gradient(closest-side,#0000 79%,#000 80%)}
 .tocco .azioni .arte,.tocco .azioni .velo,.tasto-schiva .arte{inset:5u;border-radius:50%;overflow:hidden}.tocco .azioni .senza-mana::after{border-radius:50%;inset:5u}
-.tocco .azioni .grado{left:50%;top:-1u;transform:translateX(-50%);font-size:14u}.tocco .azioni .liv{display:none}.tocco .pozione .liv{display:block!important;right:0;bottom:0;font-size:15u}.tocco .casella .sec{font-size:21u}
-.tocco .ab0{--dx:-103;--dy:-27}.tocco .ab1{--dx:-98;--dy:41}.tocco .ab2{--dx:-50;--dy:94}.tocco .ab3{--dx:20;--dy:104}
-.tocco .ab4{--dx:-164;--dy:18}.tocco .ab5{--dx:-139;--dy:92}
-.tasto-schiva{--l:60u!important;--dx:-167;--dy:-36}
-.tocco .azioni .pozione{--l:48u}.tocco .poz-vita{--dx:-228;--dy:-40}.tocco .poz-mana{--dx:-226;--dy:14}
-.tasto-salta{--l:46u;--dx:-88;--dy:152}.tasto-salta i{position:absolute;inset:14u;border:3u solid #f1dfb0;border-right:0;border-bottom:0;transform:translateY(4u) rotate(45deg)}
+.tocco .azioni .grado{left:50%;top:-1u;transform:translateX(-50%);font-size:14u}.tocco .azioni .liv{display:none}.tocco .pozione .liv{display:block!important;right:0;bottom:1u;font-size:15u}.tocco .casella .sec{font-size:21u}
+/* arco regolare attorno all'attacco: primo giro raggio 106 (abilità 1-4), secondo giro raggio 168 (schivata, 5, 6, pozioni, salto) */
+.tocco .azioni .ab0{--dx:-105;--dy:-11}.tocco .azioni .ab1{--dx:-96;--dy:45}.tocco .azioni .ab2{--dx:-59;--dy:88}.tocco .azioni .ab3{--dx:-6;--dy:106}
+.tasto-schiva{--l:58u!important;--dx:-167;--dy:-17}.tocco .azioni .ab4{--dx:-161;--dy:46}.tocco .azioni .ab5{--dx:-134;--dy:101}
+.tocco .azioni .pozione{--l:46u}.tocco .azioni .poz-vita{--dx:-92;--dy:141}.tocco .azioni .poz-mana{--dx:-44;--dy:162}
+.tasto-salta{--l:44u;--dx:6;--dy:168}.tasto-salta i{position:absolute;inset:14u;border:3u solid #f1dfb0;border-right:0;border-bottom:0;transform:translateY(4u) rotate(45deg)}
 .tocco .esp{left:0;width:100%;margin:0;bottom:0;height:4u;border:0}
 .tocco .chat{left:calc(178u + var(--sl));bottom:calc(10u + var(--sb));width:220u;height:39u;background:#0d0a0899}.tocco .chat .schede,.tocco .chat .scrivi{display:none}.tocco .chat .righe{overflow:hidden;font-size:14u;line-height:18u;padding:0 7u}
 .tocco .chat.aperta{height:min(250u,60vh);width:min(420u,calc(100vw - 16px));left:calc(8px + var(--sl));bottom:auto;top:calc(8px + var(--st));z-index:30;background:#120d0a}.tocco .chat.aperta .schede,.tocco .chat.aperta .scrivi{display:flex;height:44u}.tocco .chat.aperta .righe{overflow-y:auto}.tocco .campo{font-size:16px}
 .tocco .azione{bottom:calc(66u + var(--sb));left:calc(178u + var(--sl));transform:none;font-size:15u;padding:5u 10u!important;min-height:44u}
-.tocco .catena{right:calc(10u + var(--sr));top:calc(140u + var(--st))}.tocco .catena b{font-size:24u}.tocco .catena small{display:none}.tocco .catena span{font-size:14u}.tocco .catena i{width:60u}
+.tocco .catena{right:calc(124u + var(--sr));top:calc(52u + var(--st))}.tocco .catena b{font-size:24u}.tocco .catena small{display:none}.tocco .catena span{font-size:14u}.tocco .catena i{width:60u}
 .tocco .diario{left:calc(178u + var(--sl));right:auto;bottom:calc(118u + var(--sb));justify-items:start;font-size:14u}.tocco .diario .d:nth-last-child(n+4){display:none}
 .tocco .avvisi{top:calc(56u + var(--st))}.tocco .avviso{font-size:16u;padding:1u 12u;max-width:440u}
 .tocco .annuncio{top:21%;width:470u;padding:6u 30u}.tocco .annuncio h2{font-size:26u}.tocco .annuncio h2::after{height:12u;width:200u}.tocco .annuncio p{font-size:15u}.tocco .annuncio.livello-su h2{font-size:34u}
@@ -339,10 +340,9 @@
 .verticale .chat{left:calc(8u + var(--sl));bottom:calc(276u + var(--sb));width:236u}
 .verticale .azione{left:50%;transform:translateX(-50%);bottom:calc(330u + var(--sb))}
 .verticale .diario{left:calc(8u + var(--sl));bottom:calc(384u + var(--sb))}
-.verticale .catena{top:auto;bottom:calc(300u + var(--sb))}
+.verticale .catena{top:auto;right:calc(10u + var(--sr));bottom:calc(262u + var(--sb))}
 .verticale .annuncio{top:32%;width:96%;padding:6u 14u}.verticale .avvisi{top:calc(262u + var(--st))}.verticale .avviso{max-width:290u}
 .verticale .levetta{left:calc(70u + var(--sl));top:calc(100% - 190u - var(--sb));width:108u;height:108u;margin:-54u}
-.verticale .poz-vita{--dx:-94;--dy:158}.verticale .poz-mana{--dx:-38;--dy:166}.verticale .tasto-salta{--dx:18;--dy:172}
 .verticale .personaggio,.verticale .mezzo,.verticale .impostazioni{flex-direction:column;align-items:center}.verticale .personaggio .lato,.verticale .dettaglio,.verticale .vie{width:100%}.verticale .manichino{height:380u}
 .verticale .vi .ab{min-height:60u}.verticale .vie{gap:8u}.verticale .ab{gap:7u;padding:2u;font-size:14.5u}.verticale .ab .casella{width:50u;height:50u}.verticale .componi-barra{flex-wrap:wrap}.verticale .componi-barra small{width:100%;text-align:center}.verticale .componi-barra .casella{width:50u;height:50u}
 .verticale .mappa canvas{width:100%}
