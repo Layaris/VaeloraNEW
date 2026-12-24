@@ -160,6 +160,7 @@ r('ui_chiudi', 2, 2, 0.34, (c) => insieme(0.32, [soffio(0.2, c, (t) => 2600 - 80
 r('ui_errore', 2, 2, 0.4, (c) => insieme(0.35, [modi(0.2, serie(165, 'legno', 0.035), c), 1], [modi(0.2, serie(147, 'legno', 0.035), c), 0.9, 0.11], [soffio(0.03, c, 900, 1, [[0, 1], [0.03, 0]]), 0.4]));
 r('ui_invito', 1, 1, 0.5, (c) => coda(insieme(0.9, [corda(RE5, 0.85, c, { luce: 0.6 }), 0.8], [corda(LA5, 0.7, c, { luce: 0.6 }), 0.7, 0.13]), 0.4, 0.3));
 r('ui_annuncio', 1, 1, 0.5, (c) => coda(insieme(1.6, [modi(1.6, serie(LA4 / 2, 'campana', 0.45, 0.72), c), 0.6], [corda(RE4, 1.2, c, { luce: 0.6 }), 0.5, 0.1]), 0.8, 0.35));
+r('ui_dado', 3, 1, 0.5, (c) => { const s = vuoto(0.9); let t = 0.02, d = 0.05; for (let i = 0; i < 8; i++) { metti(s, modi(0.09, serie(c.tra(820, 1250), 'osso', 0.012), c), t, 1 - i * 0.09); metti(s, modi(0.12, serie(c.tra(170, 210), 'legno', 0.025), c), t, 0.6 - i * 0.05); t += d; d *= c.tra(1.1, 1.35); } return s; });
 r('ui_indossa', 3, 2, 0.45, (c) => insieme(0.4, [soffio(0.2, c, 1300, 0.8, [[0, 0], [0.05, 1], [0.2, 0]]), 0.8], [metallo(c, 1500, 0.04, 0.4), 0.5, 0.12], [tonfo(0.1, 170, 90, 0.03), 0.6, 0.12]));
 r('ui_impara', 1, 1, 0.55, (c) => coda(insieme(1.3, [soffio(0.25, c, (t) => 2200 + 3000 * t, 0.9, [[0, 0], [0.1, 1], [0.25, 0]]), 0.5], [corda(LA4, 1.1, c, { luce: 0.7 }), 0.7, 0.15], [corda(MI5, 1.0, c, { luce: 0.7 }), 0.7, 0.27], [corda(SI5, 0.9, c, { luce: 0.7 }), 0.6, 0.39]), 0.7, 0.35));
 

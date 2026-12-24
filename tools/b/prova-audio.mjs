@@ -17,6 +17,8 @@ try {
     if (process.argv.includes('--mp3')) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${uscita}/${nome}.wav`, '-b:a', '160k', `${uscita}/${nome}.mp3`]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${uscita}/${nome}.wav`, '-lavfi', 'showspectrumpic=s=1200x420:legend=1:scale=log:fscale=log:color=intensity', `${uscita}/${nome}.png`]);
   }
+  // chi guarda verso +Z ha la propria destra verso -X
+  const destra = await p.evaluate(() => window.lato(-8)), sinistra = await p.evaluate(() => window.lato(8)); controlla(destra > 3 && sinistra < -3, `posizione: a destra ${destra.toFixed(1)} dB, a sinistra ${sinistra.toFixed(1)} dB`);
   // dal vivo: primo tocco vero, poi 6 secondi di partita finta
   await p.click('text=borgo'); const cottura = await p.evaluate(async () => { const t = performance.now(); await window.audio.pronto; return performance.now() - t; });
   const vivo = await p.evaluate(async () => {

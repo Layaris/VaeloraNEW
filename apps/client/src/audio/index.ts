@@ -50,13 +50,13 @@ export const SUONI: readonly string[] = Object.keys(RICETTE).filter((x) => !x.st
 
 /** ordine di cottura: prima quello che si sente nei primi secondi */
 const PRIMA = /^(ui_|passo_|mu_(cetra|liuto|flauto|archi|tamburo|sonagli|bordo)|letto_(vento|vill)|fendente|colp|schivata$|lupo|ab_(colpo|ruota|carica|fend|furia|lama_ard))/;
-function listaCottura(): [string, number][] {
-  const r: [string, number][] = []; for (const [id, ric] of Object.entries(RICETTE)) for (let v = 0; v < ric.varianti; v++) r.push([id, v]);
+function listaCottura(massimo: number): [string, number][] {
+  const r: [string, number][] = []; for (const [id, ric] of Object.entries(RICETTE)) for (let v = 0; v < Math.min(massimo, ric.varianti); v++) r.push([id, v]);
   return r.sort((a, b) => a[1] - b[1] || +PRIMA.test(b[0]) - +PRIMA.test(a[0]));
 }
 /** cuoce in un Worker; se il Worker non parte, a fette nel filo principale */
-export function cucina(pronto: (id: string, v: number, s: Suono) => void): Promise<void> {
-  const lista = listaCottura(), fatti = new Set<string>(), arriva = (id: string, v: number, s: Suono) => { fatti.add(id + v); pronto(id, v, s); };
+export function cucina(pronto: (id: string, v: number, s: Suono) => void, varianti = 9): Promise<void> {
+  const lista = listaCottura(varianti), fatti = new Set<string>(), arriva = (id: string, v: number, s: Suono) => { fatti.add(id + v); pronto(id, v, s); };
   const aFette = async () => { for (const [id, v] of lista) { if (fatti.has(id + v)) continue; arriva(id, v, cuoci(id, v)); await new Promise((r) => setTimeout(r)); } };
   return new Promise((fine) => {
     const ripiego = () => void aFette().then(fine);
@@ -139,6 +139,8 @@ export const creaAudio = (() => {
         break;
       }
       case 'gruppo': if (e.invito) suona('ui_invito'); break;
+      case 'dado': suona('ui_dado'); break;
+      case 'dado_esito': suona(e.vince === io ? 'bottino_raro' : 'ui_dado', undefined, e.vince === io ? 1 : 0.5); break;
       case 'annuncio': if (!/errore|distanti/.test(e.chiave)) suona('ui_annuncio', undefined, 0.8); else suona('ui_errore'); break;
       case 'esito': esito(e); break;
       default: break;
@@ -147,7 +149,7 @@ export const creaAudio = (() => {
   function esito(e: Extract<Evento, { t: 'esito' }>) {
     const d = (e.dati ?? {}) as { riuscito?: boolean; gradoPrima?: number; gradoDopo?: number }; // dati del Fabbro
     if (typeof d.riuscito === 'boolean') { const attesa = (d.gradoPrima ?? 0) >= 6 ? 2.0 : 1.35; for (const t of [0, 0.36, 0.72]) suona('fabbro_martello', undefined, 1, t, 1 - t * 0.05); suona(!d.riuscito ? 'fabbro_fallito' : d.gradoDopo === 9 ? 'fabbro_piu9' : 'fabbro_riuscito', undefined, 1, attesa); return; }
-    if (!e.ok) suona('ui_errore', undefined, e.op === 'abilita' ? 0.45 : 0.8); else if (e.op === 'pozione') suona('pozione'); else if (e.op === 'impara' || e.op === 'via') suona('ui_impara');
+    if (!e.ok) suona('ui_errore', undefined, e.op === 'abilita' ? 0.45 : 0.8); else if (e.op === 'indossa' || e.op === 'togli') suona('ui_indossa'); else if (e.op === 'pozione') suona('pozione'); else if (e.op === 'impara' || e.op === 'via') suona('ui_impara');
   }
 
   function aggiorna(dt: number, o: typeof orecchio, inCombattimento: boolean): void {
@@ -182,7 +184,7 @@ export const creaAudio = (() => {
         const C = globalThis.AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
         ctx = new C({ latencyHint: 'interactive' }); const mobile = globalThis.matchMedia?.('(pointer: coarse)').matches;
         mo = creaMotore(ctx, { vociMassime: mobile ? 32 : 48 }); for (const n of ['generale', 'musica', 'effetti', 'ambiente'] as const) (n === 'generale' ? mo.generale : mo.gruppi[n]).gain.value = 0;
-        const m = mo; let primo = true; void cucina((id, v, s) => { m.riponi(id, v, s); if (primo && id.startsWith('mu_flauto')) { primo = false; luogoNuovo(); } }).then(() => { luogoNuovo(); segnala(); });
+        const m = mo; let primo = true; void cucina((id, v, s) => { m.riponi(id, v, s); if (primo && id.startsWith('mu_flauto')) { primo = false; luogoNuovo(); } }, mobile ? 3 : 9).then(() => { luogoNuovo(); segnala(); });
         document.addEventListener('visibilitychange', () => { if (document.hidden) void ctx?.suspend().catch(() => {}); else void ctx?.resume().catch(() => {}); });
       }
       if (ctx.state !== 'running') await ctx.resume().catch(() => {});
