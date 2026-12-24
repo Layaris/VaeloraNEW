@@ -24,14 +24,10 @@ def truciolo(b, asse, R, giri, largo, M, tono, seme):
     """nastro di ferro tornito: si arrotola, finisce a punta, ha il filo lucido e il dorso scuro"""
     r = np.random.default_rng(seme); asse = unita(np.array(asse, float)); u = unita(np.cross(asse, [.31, .52, .8])); v = np.cross(asse, u); n = int(26 * giri) + 12; F = Foglio(-1, 0, 1, 1, 1, f'tru{seme}'); F.W, F.H = 15, n; F.x, F.y = np.linspace(-1, 1, 15, dtype=np.float32), np.linspace(0, 1, n, dtype=np.float32); F.X, F.Y = np.meshgrid(F.x, F.y)
     t = F.Y; w = t * giri * 6.283 + seme; q = R * np.maximum(np.sin(np.clip(t * .8 + .2, 0, 1) * math.pi), 0) ** .5 * (1 - .15 * t) * (1 + .05 * np.sin(t * 60)); l = largo * np.minimum(gr(0, .22, t), gr(1, .6, t)) + .05; P = np.array(b) + (u * np.cos(w)[..., None] + v * np.sin(w)[..., None]) * q[..., None] + asse * ((t - .5) * largo * 1.5 * giri + F.X * l * .5)[..., None]
-    filo_ = gr(.62, .95, np.abs(F.X)); riga = .5 + .5 * np.sin(F.X * 9 + seme) * r.uniform(.3, 1); C = misto(np.broadcast_to(lin('#5c6672') * tono, P.shape), lin('#b4c0ce') * tono, riga * .5 * (.6 + .4 * np.sin(t * 90))); C = misto(C, lin('#eef4fa'), filo_ * .85); A = np.stack([np.full(t.shape, .3), .42 - filo_ * .08, t * 0], -1); maglia(P * [1, -1, 1], np.ones(t.shape, bool), C, A, np.zeros_like(C), M)
-def limatura_tiepida():   # mucchio di trucioli di ferro scuri e taglienti, con un filo di calore sul fondo
-    M = matrice((18, -12, 0)); r = np.random.default_rng(21); _roccia(22, [matrice(scala=(1.3, .75, .9), sposta=(0, -13, 0)), M], sasso('#5a5e66', '#1c1e23', '#070709', .6), .07, 4, c='#ff5a18', forza=3.)
-    for k in range(44):
-        a, q = r.uniform(0, 6.28), r.uniform(0, 1) ** .55; x, z = math.cos(a) * 33 * q, math.sin(a) * 21 * q; y = 26 - 42 * (1 - q) ** .8 * r.uniform(.75, 1.05); truciolo((x, y, z), r.normal(0, 1, 3) + [0, -.6, 0], r.uniform(4.6, 8.4), r.uniform(.8, 2.1), r.uniform(5, 8), M, r.uniform(.6, 1.35), k)
-    for k, (x, y, z, dx, dy, R, l) in enumerate(((-17, 15, 24, 1, -.35, 7.6, 5.4), (15, 17, 25, 1, .3, 7.8, 5.4), (0, -1, 25, 1, -.75, 7.4, 5.2), (-21, -2, 15, .5, -1, 6.4, 4.8), (22, -2, 16, .45, 1, 6.6, 4.8), (3, -21, 14, 1, .4, 6.8, 5), (-1, 24, 32, 1, .08, 6., 4.4))): truciolo((x, y, z), (dx, dy, .15), R, 3.6, l, M, 1.5 + .15 * (k % 3), 60 + k)   # i trucioli grandi a cavatappi, davanti
-    for k in range(34):   # schegge dritte e aguzze
-        a, q = r.uniform(0, 6.28), r.uniform(.1, 1); b = np.array([math.cos(a) * 33 * q, 24 - 42 * (1 - q) ** .8, math.sin(a) * 21 * q]); d = unita(np.array([math.cos(a) * (.3 + q), -r.uniform(.2, 1), r.uniform(0, .8)])); l = r.uniform(7, 12); tubo([b - d * 3, b + d * l * .5, b + d * l], (.6, 1.8, .05), metallo('#ffffff', '#7c8694', '#23272e', .26, .2, 1.3, met=.7), M, passo=.4, ell=.3, gira=r.uniform(0, 180), seme=f'sch{k}')
+    filo_ = gr(.66, .84, np.abs(F.X)); riga = .5 + .5 * np.sin(F.X * 9 + seme) * r.uniform(.3, 1); C = misto(np.broadcast_to(lin('#3d4550') * tono, P.shape), lin('#929dac') * tono, riga * .5 * (.6 + .4 * np.sin(t * 90))); C = misto(C, lin('#eef4fa'), filo_ * .9); A = np.stack([np.full(t.shape, .55), .36 - filo_ * .08, t * 0], -1); maglia(P * [1, -1, 1], np.ones(t.shape, bool), C, A, np.zeros_like(C), M)
+def limatura_tiepida():   # cinque riccioli di ferro brunito attorno a una brace ancora viva
+    M = matrice((14, -10, 0)); _roccia(17, [matrice(scala=(1.2, 1, .8), sposta=(1, -3, 0)), M], sasso('#a85a34', '#4a1c0c', '#160603', .8), .3, 4, c='#ff7a18', forza=6.)
+    for k, (x, y, z, dx, dy, R, n, l) in enumerate(((-19, 4, 12, .6, -1, 14.5, 2.6, 11), (20, 11, 14, 1, .4, 11.5, 2.9, 8.4), (14, -19, 2, .8, .7, 10.5, 2.8, 7.8), (-5, 25, 18, 1, .1, 8., 3.2, 6.), (-12, -23, -2, 1, -.6, 7.6, 2.7, 6))): truciolo((x, y, z), (dx, dy, .25), R, n, l, M, 1., 60 + k)
     return 1, 1
 def _soffio_mat():
     """aria: luce tenue su trasparente, l'opacità sta nel primo canale di 'mer'"""
@@ -63,20 +59,19 @@ def sacca_di_vetro():   # la sacca del veleno con il suo pungiglione
     tornito([(-22, 6), (-19, 10.5), (-15, 11), (-11, 14), (-7, 13)], g_, M, 0, rilievo=lambda F: F.__setattr__('h', np.abs(np.sin(F.A * 5)) * 1.4)); tubo(liscia([(0, -18, 0), (-3, -30, 2), (8, -41, 3), (22, -40, 3), (31, -26, 3)], passi=14), (9.5, 8, 6.4, 3.6, .3), g_, M, rilievo=rilievo(lambda F, t: np.exp(-((t - .3) / .03) ** 2) * 1.6 + np.exp(-((t - .52) / .03) ** 2) * 1.2 + F.rumore(4, ott=2) * .4)); cabochon(33, -19, 2.8, c, M, z=2, forza=1.5, ell=1.5)
     for a in (-.9, 0, .9): Y = np.linspace(-9, 33, 20); R = np.interp(Y, [-14, -8, 2, 16, 28, 37], [8.6, 14.6, 26.6, 32.6, 28.6, 17]); tubo(np.stack([np.sin(a) * R, Y, np.cos(a) * R], 1), (2., 1.5, .4), g_, M)
     return 1, 1
-def cristallo_vertebrale():   # tre vertebre vere, incrostate di cubetti di sale
-    T = [matrice((12, -30, 12))]; os_ = cuoio('#ffffff', '#e6e6de', '#8a949a', .4, 1.); r = np.random.default_rng(6)
-    def sale(x, y, z, l, Q, luce_=.12): R = matrice(tuple(r.uniform(0, 90, 3)), (x, -y, z))[:3]; V = np.array([(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)], float) * l / 2 * r.uniform(.8, 1.2, 3); sfaccetta(V @ R[:, :3].T + R[:, 3], '#9ed2f0', .08, luce='#7cc4f4', forza=luce_, trasf=Q, var=.45, seme=int(r.integers(1, 90)))
-    grana = lambda F: F.__setattr__('h', F.h + F.rumore(6, ott=2) * .7 - gr(.6, .9, F.rumore(2.6, ott=2)) * .6)
-    for j, (x, y, k) in enumerate(((3, -30, .8), (-2, -2, .95), (1, 29, 1.1))):
-        Q = [matrice((0, 8 * j - 8, (1 - j) * 6), (x, -y, 0), k), *T]
-        tornito([(-11.5, .1), (-11, 12), (-9.5, 16), (-7, 16.6), (-3, 12.6), (1, 11.6), (4, 12.8), (8, 16.8), (10.5, 16), (11.5, 12), (12, .1)], os_, Q, 0, .86, rilievo=grana, seme=f'vert{j}')   # corpo a rocchetto
-        for s in (1, -1):
-            tubo(liscia([(s * 9, -3, -3), (s * 20, -6, -5), (s * 31, -3, -7), (s * 37, 4, -8)], passi=9), (6.4, 4.6, 4.2, 5.4, 2.4), os_, Q, rilievo=lambda F, t: grana(F), seme=f'tra{j}{s}', ell=.8)   # ali laterali
-            tubo(liscia([(s * 10, -5, -7), (s * 13, -13, -9), (s * 11, -19, -8)], passi=8), (5, 4, 3.4), os_, Q, rilievo=lambda F, t: grana(F), seme=f'fac{j}{s}')
-            for _ in range(5): u = r.uniform(.3, 1); sale(s * (12 + 25 * u), -6 + 9 * u ** 3 - r.uniform(1, 4), r.uniform(-5, 2), r.uniform(3.6, 7), Q)
-        tubo(liscia([(0, 0, -8), (0, 6, -22), (0, 14, -32)], passi=8), (6, 4.6, 3), os_, Q, rilievo=lambda F, t: grana(F), seme=f'spi{j}')
-        for _ in range(16): a = r.uniform(-1.5, 1.5); sale(math.sin(a) * 15.5, r.choice([-9, 9]) + r.normal(0, 1.8), math.cos(a) * 13.5, r.uniform(3.4, 7.5), Q)
-        if j < 2: tornito([(12, .1), (12.3, 12.5), (15, 14), (18, 12.5), (18.4, .1)], cuoio('#d8f2ff', '#6ab0d6', '#1e4a68', .16), Q, 0, .86, rilievo=grana, seme=f'disco{j}')
+def _vertebra(k, M, seme):
+    """una vertebra vista di faccia: corpo tondo, foro in mezzo, due ali corte e la spina in basso; osso liscio"""
+    F = Foglio(-33, -26, 33, 21, .2, seme); X, Y = np.abs(F.X), F.Y
+    def caps(ax, ay, bx, by, ra, rb): px, py, dx, dy = X - ax, Y - ay, bx - ax, by - ay; t = np.clip((px * dx + py * dy) / (dx * dx + dy * dy), 0, 1); return np.hypot(px - dx * t, py - dy * t) - (ra + (rb - ra) * t)
+    corpo_ = np.hypot(X * .92, Y - 6) - 12.5; d = corpo_
+    for e, m in ((np.hypot(X, Y + 8) - 10.8, 4), (caps(8, -7, 23, -11, 4.6, 4.4), 4), (np.hypot(X - 24, Y + 11.5) - 6., 3), (caps(0, -16, 0, -20, 4.6, 3.4), 4)): h = np.clip(.5 + .5 * (e - d) / m, 0, 1); d = e * (1 - h) + d * h - m * h * (1 - h)   # unione morbida: arco, ali, pomelli, spina
+    foro = 5.6 - np.hypot(F.X, F.Y + 8); dentro = np.maximum(-np.maximum(d, foro), 0); F.sagoma((dentro > .05).astype(np.float32)); F.h = tondo_(dentro, 5) * 7
+    F.h += tondo_(np.maximum(-corpo_, 0), 4) * 4.5 + np.maximum(-corpo_, 0) * .22 + np.exp(-((corpo_ + 3.) / 1.3) ** 2) * .8 + np.exp(-((foro + 2) / 1.4) ** 2) * 1.6 + np.exp(-((X - 11) ** 2 + (Y + 4) ** 2) / 9) * 2.6 + F.rumore(12, ott=2) * .25; F.solco([liscia([(v * 13, -14), (v * 18, -12.5), (v * 21, -12)], passi=8) for v in (1, -1)], .9, .7)
+    F.strato(1, cuoio('#fffaf0', '#ece4d2', '#a89a84', .36, .5)); F.strato(np.maximum(gr(-2.2, -.2, foro) * .8, gr(1.6, 0, np.abs(corpo_ - .3)) * .55), tinta('#80664c', .6)); F.fine(lambda x, y, h: (x, -y, h), retro=True, trasf=M)
+def cristallo_vertebrale():   # tre vertebre grandi, tenute insieme da lunghi cristalli di sale
+    T = [matrice((0, -14, 9))]; c = '#1c9ae8'
+    for h, w, a, x, y, z, q in ((48, 8, 34, 21, -26, -7, 1), (44, 7.6, -50, -26, -6, -7, 2), (46, 7.6, 58, 29, 12, -6, 3), (34, 6.4, -72, -27, 27, -4, 4)): _cristallo(h, w, [matrice((0, 0, -a), (x, -y, z)), *T], c, .5, 6, q)
+    for j, (x, y, k, g_) in enumerate(((3, -28, .84, -8), (-2, 1, .98, 4), (1, 33, 1.12, -3))): _vertebra(k, [matrice((-12, 6, g_), (x, -y, 2 + j * 7), k), *T], f'ver{j}')
     return 1, 1
 def cuore_freddo():   # cuore di ghiaccio con la luce che pulsa nelle crepe e i vasi che nascono dalla sua massa
     M = matrice((8, -16, -6)); c = '#4aa8e4'; a = lin(c)
@@ -120,7 +115,7 @@ def molla_solare():   # molla a spirale d'oro con un piccolo sole nel perno
     for z, r_ in ((5, 1.3), (-5, 1.3)): tubo(np.vstack([P, fuori]) + [0, 0, z], r_ + .7, OROCHIARO, M, passo=.25)
     b = np.vstack([P, fuori]); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(b, axis=0), axis=1))]; F = Foglio(-6, 0, 6, L[-1], .3, 'nas'); F.h = F.rumore(5, ott=2) * .1; F.strato(1, OROCHIARO); B = np.stack([np.interp(F.y, L, b[:, j]) for j in (0, 1)], 1)
     for s in (1, -1): N = unita(np.gradient(B, axis=0)); F.fine(lambda x, y, h: (B[:, 0][:, None] + N[:, 1][:, None] * s * 1.3 + x * 0, -(B[:, 1][:, None] - N[:, 0][:, None] * s * 1.3) + x * 0, x), trasf=M)
-    q = np.arange(24) * math.pi / 12; so = np.c_[np.cos(q) * np.where(np.arange(24) % 2, 8., 14.), np.sin(q) * np.where(np.arange(24) % 2, 8., 14.)]; fregio([so], None, ORO_TONDO, M, z=5, alt=4, bis=3, retro=False, seme='sole'); cabochon(0, 0, 7., '#ffb41c', M, z=8, forza=2., ell=1.); tornito([(-7, 5.4), (7, 5.4)], ORO, [matrice((90, 0, 0)), M], 0)
+    q = np.arange(24) * math.pi / 12; so = np.c_[np.cos(q) * np.where(np.arange(24) % 2, 10.6, 18.6), np.sin(q) * np.where(np.arange(24) % 2, 10.6, 18.6)]; fregio([so], None, ORO_TONDO, M, z=8, alt=4.6, bis=3.6, retro=False, seme='sole'); cabochon(0, 0, 9., '#ffb41c', M, z=11.5, forza=2., ell=1.); tornito([(-7, 5.4), (7, 5.4)], ORO, [matrice((90, 0, 0)), M], 0)
     e = b[-1]; tornito([(-8, 4.6), (-7, 5.4), (7, 5.4), (8, 4.6), (8.4, .1)], RAME, [matrice((90, 0, 0), (e[0], -e[1], 0)), M], 0); return 1, 1
 
 U = [0]
