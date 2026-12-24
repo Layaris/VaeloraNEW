@@ -32,7 +32,7 @@ def ghiera(s, y0, y1, r, M, x=50, mat=None, ell=.85, z=0):
 def fregio(sag, orn, mat, M, z=0, alt=3., bis=2.6, w=1.3, seme='f', passo=.2, fondo=None, retro=True, bombo=0, solchi=None, mappa=None, borchie=None, matb=None, bordo=0, matbordo=None):
     """piastra sagomata con smusso, orlo e ricami in rilievo"""
     P = np.concatenate(_sp(sag)); F = Foglio(P[:, 0].min() - 1, P[:, 1].min() - 1, P[:, 0].max() + 1, P[:, 1].max() + 1, passo, seme); F.sagoma(sag); d = F.ds; F.h = np.sqrt(np.clip(1 - (1 - np.clip(d / bis, 0, 1)) ** 2, 0, 1)) * alt + gr(0, d.max() + .01, d) * bombo; F.strato(1, mat)
-    if bordo: bordo = bordo * .82 * (1 + F.rumore(16, ott=2) * .22); b = gr(1, .8, d / bordo); F.h += np.clip(np.sin(np.clip(d / bordo, 0, 1) * math.pi), 0, 1) ** .7 * .9; F.strato(b, matbordo or mat)
+    if bordo: bordo = bordo * .82 * (1 + F.rumore(16, ott=2) * .22); b = gr(1, .8, d / bordo); F.h += np.clip(np.sin(np.clip(d / bordo, 0, 1) * math.pi), 0, 1) ** .7 * .9; F.strato(b, ORLO_ORO if matbordo is ORO else matbordo or mat)
     if solchi is not None: F.solco(solchi, w * .7, 1.1)
     if orn is not None: o = F.cordone(orn, w, w * .75); F.strato(gr(.3, .7, o), fondo or mat)
     if borchie: F.borchie(borchie[0], borchie[1], mat=matb or mat)

@@ -1,4 +1,32 @@
 {
+ "bracciali": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "bracciali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "bracciali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "bracciali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "bracciali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "bracciali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
  "corazza": {
   "caselle": [
    2,
@@ -6,8 +34,100 @@
   ],
   "varianti": [
    {
+    "file": "corazza-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "corazza-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "corazza-20.webp",
+    "daLivello": 20
+   },
+   {
     "file": "corazza-32.webp",
     "daLivello": 32
+   },
+   {
+    "file": "corazza-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "elmo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "elmo-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "elmo-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "elmo-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "elmo-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "elmo-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "pozione_mana": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pozione_mana-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pozione_mana-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pozione_mana-45.webp",
+    "daLivello": 45
+   },
+   {
+    "file": "pozione_mana-70.webp",
+    "daLivello": 70
+   }
+  ]
+ },
+ "pozione_vita": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pozione_vita-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pozione_vita-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pozione_vita-45.webp",
+    "daLivello": 45
+   },
+   {
+    "file": "pozione_vita-70.webp",
+    "daLivello": 70
    }
   ]
  },
@@ -18,8 +138,24 @@
   ],
   "varianti": [
    {
+    "file": "spada-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "spada-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "spada-20.webp",
+    "daLivello": 20
+   },
+   {
     "file": "spada-32.webp",
     "daLivello": 32
+   },
+   {
+    "file": "spada-52.webp",
+    "daLivello": 52
    }
   ]
  }

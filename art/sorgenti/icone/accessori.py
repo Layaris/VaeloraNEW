@@ -48,9 +48,10 @@ def elmo(n):
         muso(50, 46, 15, ORO, M, z=40, occhi=s.gem, forza=1.4)
     if n == 52:
         for k, a in enumerate(range(-150, 180, 30)):
-            q = a * g; h = 26 if abs(a) < 20 else 20 if abs(a) < 80 else 14; T = [matrice(sposta=(0, 0, 30)), matrice((-14, 0, 0)), matrice((0, a, 0), (50, 0, 0)), *M]; fregio(f'M-8 48 L8 48 L5 {30-h*.4} L0 {30-h} L-5 {30-h*.4} Z', None, OSSIDIANA, T, z=2, alt=4, bis=5, bordo=1.6, matbordo=ORO, retro=False, seme=f'co{k}')
+            q = a * g; h = 26 if abs(a) < 20 else 20 if abs(a) < 80 else 14; T = [matrice(sposta=(0, -3, 32)), matrice((-9, 0, 0)), matrice((0, a, 0), (50, 0, 0)), *M]; fregio(f'M-8 48 L8 48 L5 {30-h*.4} L0 {30-h} L-5 {30-h*.4} Z', None, OSSIDIANA, T, z=2, alt=4, bis=5, bordo=1.6, matbordo=ORO, retro=False, seme=f'co{k}')
         tornio_f(cal, OSSIDIANA, M, rilievo=spicchi(6)); ghiera(s, 46, 56, 36, M, mat=ORO, ell=1); tornio_f(nuca, OSSIDIANA, M, apri=lambda F: aperto(F, 50), rilievo=lambda F: (lamelle(F, np.ones_like(F.h), 14, 13, OSSIDIANA, None, 3.4, punta=.6), F.strato(gr(85, 85.5, F.Y), ORO)))
-        for v in (1, -1): fregio([np.array([(50 + v * x, y) for x, y in ((3, 54), (20, 48), (36, 52), (36, 72), (24, 94), (14, 98), (13, 76), (22, 66), (8, 64))])], [np.array([(50 + v * x, y) for x, y in ((30, 58), (30, 72), (21, 88))])], OSSIDIANA, [matrice((0, v * 20, 0), (50 - 50 * math.cos(20 * g), 0, 0)), *M], z=30, alt=4.4, bis=4, bordo=1.8, matbordo=ORO, fondo=ORO, w=1.3, seme=f'ma{v}')
+        for v in (1, -1): pezza([np.array([(50 + v * x, y) for x, y in ((13, 55), (38, 52), (42, 70), (36, 88), (17, 102), (20, 82), (9, 76), (24, 68))])], OSSIDIANA, lambda x, y, h: (x, -y, np.sqrt(np.clip(43**2 - (x - 50) ** 2, 1, None)) * .82 + h), M, alt=3.4, bis=3, bordo=2.2, mb=ORO, orn=[np.array([(50 + v * x, y) for x, y in ((33, 58), (34, 74), (24, 90))])], mo=ORO, wo=1.3, seme=f'ma{v}', passo=.25)
+        fregio('M50 50 L56 58 L54 74 L50 84 L46 74 L44 58 Z', None, OSSIDIANA, M, z=36, alt=4, bis=3, bordo=1.5, matbordo=ORO, retro=False)
         rombo(50, 48, 8, s.gem, M, z=39, forza=.9)
     return 1, 1
 
@@ -104,6 +105,8 @@ def cintura(n):
         for v in (1, -1): pezza(f'M{v*16} -13 L{v*30} -11 L{v*35} 0 L{v*30} 11 L{v*16} 13 Z', {10: BRUNITO, 20: BRONZO, 32: BRUNITO, 52: OSSIDIANA}[n], sopra(zc, 3), T, alt=2.6, bordo=2, mb=o, borchie=([(v * 26, 0)], 2.6), mbo=o, seme=f'pc{v}', passo=.25)
         if n >= 20: pezza('M-13 10 L13 10 L15 40 L0 52 L-15 40 Z', {20: VERDE, 32: ROSSO, 52: VIOLA}[n], lambda x, y, h: (x, -y, 34 + h), T, alt=1.8, bordo=2.2, mb=o, orn=[spirale(0, 32, 5.4, 1.6, 90, 1)], mo=o, opera=lambda F: pieghe(F, F.X / 13, n, 6, 2.4), seme='pen', passo=.25)
         if n == 10: fregio('M0 -20 L14 -13 L19 0 L14 13 L0 20 L-14 13 L-19 0 L-14 -13 Z', [spirale(0, 0, 11, 2, 0, 1)], RAME, T, z=38, alt=4.6, bis=4, w=1.8, retro=False); nappa(20, 6, 36, ROSSO, T, z=33, w=5); [tubo(in3(liscia([(-24 - k * 6, 9), (-25 - k * 6, 16), (-28 - k * 6, 24)]), 34 - k * 4), (2.8, 2.4, .3), OSSO, T) for k in range(3)]
+        elif n == 52:   # falce doppia con cristallo: niente maschera, si riconosce da lontano
+            fregio('M0 -30 L7 -19 L22 -28 C40 -12 38 14 16 28 L0 36 L-16 28 C-38 14 -40 -12 -22 -28 L-7 -19 Z', None, OSSIDIANA, T, z=37, alt=5, bis=4, bordo=2.6, matbordo=ORO, retro=False); fregio('M0 26 C-20 22 -28 2 -17 -14 C-16 2 -10 10 0 12 C10 10 16 2 17 -14 C28 2 20 22 0 26 Z', None, ORO, T, z=42, alt=4, bis=3.4, retro=False); rombo(0, -4, 11, s.gem, T, z=44, a=1.5, forza=.9); [rombo(v * 26, 0, 4.4, s.gem, T, z=41, a=1.4, forza=.7) for v in (1, -1)]
         else: muso(0, 1, {20: 24, 32: 27, 52: 27}[n], {20: OSSO}.get(n, ORO), T, z=36, occhi=s.gem, forza=1.3)
     return 1, 1
 
@@ -118,7 +121,7 @@ def collana(n):
     else:
         L = int(d[-1] / 6)
         for k in range(L):
-            x, y = pu((k + .5) / L); x2, y2 = pu((k + .7) / L); an = math.degrees(math.atan2(y2 - y, x2 - x)); anello(0, 0, 5, 1.8, s.orn if n > 20 else OTTONE_VECCHIO, [matrice((68 if k % 2 else 12, 0, 0)), matrice((0, 0, -an), (x, -y, 0)), T], ell=.72)
+            x, y = pu((k + .5) / L); x2, y2 = pu((k + .7) / L); an = math.degrees(math.atan2(y2 - y, x2 - x)); anello(0, 0, 5, 1.8, ORO_TONDO, [matrice((68 if k % 2 else 12, 0, 0)), matrice((0, 0, -an), (x, -y, 0)), T], ell=.72)
     c = G5[n]; T = [matrice(scala=1.32, sposta=(0, 6, 1)), T]
     if n == 1: fregio('M0 14 L13 24 L10 42 L0 50 L-10 42 L-13 24 Z', [spirale(0, 32, 7, 1.7, 0, 1)], FERRO, T, z=2, alt=4, bis=3, w=1.8); cabochon(0, 32, 5.4, c, T, z=5)
     if n == 10: rombo(0, 30, 11, c, T, z=2, a=1.6, forza=.8); anello(0, 30, 14, 2.4, RAME, T, z=1, ell=1.3); tubo([(-13, 14, 0), (0, 10, 2), (13, 14, 0)], 3, RAME, T)
@@ -128,7 +131,7 @@ def collana(n):
     return 1, 1
 
 def orecchini(n):
-    s = FASCE[n]; o = {1: FERRO, 10: RAME, 20: OTTONE_VECCHIO}.get(n, ORO); c = G5[n]
+    s = FASCE[n]; o = {1: FERRO, 10: RAME, 20: OTTONE_VECCHIO}.get(n, ORO_TONDO); c = G5[n]
     for i, (x, y) in enumerate(((-21, -3), (21, 5))):
         T = [matrice((4, -16 if i else 14, 0)), matrice((0, 0, 0), (x, -y, 0))]; tubo(in3(liscia([(-1, -26), (6, -33), (4, -43), (-5, -44), (-9, -35)], passi=12)), (1.7, 1.7, 1.2), o, T)
         if n == 1: anello(0, -10, 14, 3.4, o, T); cabochon(0, 14, 8.6, c, T, z=-2, forza=.7); tornito([(3, 2), (7, 4.4)], o, T, 0)
@@ -219,7 +222,7 @@ def catalizzatore(n):
         sfera(100, 78, 40, c, T, 1.); tornito([(150, 24), (160, 16), (168, 20), (180, 34), (190, 44), (196, 42)], ORO, T, 100, rilievo=lambda F: F.solco([np.array([(x, 176), (x, 192)]) for x in np.arange(-130, 131, 10.)], 2, 1.6)); nappa(134, 158, 36, ROSSO, T, z=26, w=6, nodo=ORO); nappa(66, 158, 36, ROSSO, T, z=26, w=6, nodo=ORO, seme='q')
     if n == 52:   # sfera armillare d'ossidiana
         sfera(100, 88, 40, c, T, 1.1); 
-        for a, b, r in ((70, 20, 74), (62, -40, 66), (8, 0, 58)): Q = [matrice(sposta=(-100, 88, 0)), matrice((a, 0, b)), matrice(sposta=(100, -88, 0)), *T]; anello(100, 88, r, 3.6, ORO, Q, ell=1.); [rombo(100 + math.cos(k) * r, 88 + math.sin(k) * r, 5, c, Q, z=2, forza=.9) for k in np.linspace(0, 2 * math.pi, 4, endpoint=False)]
+        for a, b, r in ((70, 20, 74), (62, -40, 66), (8, 0, 58)): Q = [matrice(sposta=(-100, 88, 0)), matrice((a, 0, b)), matrice(sposta=(100, -88, 0)), *T]; anello(100, 88, r, 3.6, ORO_TONDO, Q, ell=1.); [rombo(100 + math.cos(k) * r, 88 + math.sin(k) * r, 5, c, Q, z=2, forza=.9) for k in np.linspace(0, 2 * math.pi, 4, endpoint=False)]
         fregio('M100 196 C60 192 24 160 26 112 C40 140 66 152 100 154 C134 152 160 140 174 112 C176 160 140 192 100 196 Z', [spirale(64, 164, 8, 1.6, 0, 1), spirale(136, 164, 8, 1.6, 180, -1), 'M78 170 Q100 180 122 170'], OSSIDIANA, T, z=0, alt=10, bis=8, bordo=3, matbordo=ORO, fondo=ORO, w=2.4); rombo(100, 160, 10, c, T, z=10)
         for x, y, r in ((40, 34, 5), (160, 30, 6), (100, 6, 5)): rombo(x, y, r, c, T, a=1.8, forza=1.1)
     return 2, 2

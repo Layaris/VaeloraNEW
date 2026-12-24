@@ -1,0 +1,20 @@
+# Icone degli oggetti e fucina
+
+Modelli veri, scritti in Python e resi con Blender (Cycles) su fondo trasparente. Niente modelli scaricati: ogni pezzo nasce da questi file.
+
+- Serve: Python 3.13 con `bpy` 5.3.1, `numpy`, `scipy`, `pillow`.
+- `python3 art/sorgenti/icone/fai.py` rifà tutto; `fai.py spada elmo-32` solo quelle; `--prova --uscita cartella` una prova veloce.
+- `python3 art/sorgenti/icone/fucina.py` rifà la scena del Fabbro (`--prova uscita.png` per la prova).
+- `python3 art/sorgenti/icone/indice.py` riscrive `indice.json` (lo fa già `fai.py` a ogni icona).
+- `python3 art/sorgenti/icone/tavola.py cartella uscita.png [filtri]` fa la tavola di controllo, grande e a 48 px.
+
+Uscite in `apps/client/public/icone/oggetti`: 128 px per casella, `<forma>-<livello da cui vale>.webp`, oppure `<forma>.webp` se la forma ha un solo disegno.
+
+| File | Che cosa contiene |
+|---|---|
+| `base.py` | geometria, materiali dipinti per vertice, luci, resa, ritocco a pennello |
+| `materie.py` | metalli, cuoi, stoffe e fasce di livello (1, 10, 20, 32, 52) |
+| `figure.py` | maschera di belva, pieghe, lamelle, pelo |
+| `armi.py`, `armature.py`, `accessori.py`, `oggetti.py` | le forme; in fondo a ognuno la lista `FORME` |
+
+Per aggiungere una forma: una funzione che modella e ritorna le caselle (larghezza, altezza), poi una riga in `FORME`.

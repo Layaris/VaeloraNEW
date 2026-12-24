@@ -27,7 +27,7 @@ def pieghe(F, u, seme=1, n=9, amp=3., cresce=None, storte=.04):
     """pieghe di stoffa: creste morbide lungo le linee u costanti"""
     r = np.random.default_rng(seme); k = np.arange(-n * 2, n * 2 + 1); uu = u + F.rumore(26, ott=2) * storte; f = lambda m, a: np.interp(uu * m, k, nd.gaussian_filter1d(r.uniform(-1, 1, len(k)), .35) * a)
     from scipy.interpolate import CubicSpline
-    a, b = CubicSpline(k, r.uniform(-1, 1, len(k))), CubicSpline(k, r.uniform(-1, 1, len(k))); q = np.clip(uu * n / 2, -n * 2, n * 2); z = np.cos(np.clip(a(q), -1.2, 1.2) * 1.5) * .5 + .5; w = np.clip(b(np.clip(uu * n, -n * 2, n * 2)), -1, 1) * .28; h = (z + w - .5) * amp; F.h += h * (cresce if cresce is not None else 1); return h
+    a, b = CubicSpline(k, r.uniform(-1, 1, len(k))), CubicSpline(k, r.uniform(-1, 1, len(k))); q = np.clip(uu * n / 2, -n * 2, n * 2); z = np.cos(np.clip(a(q), -1.2, 1.2) * 1.5) * .5 + .5; w = np.clip(b(np.clip(uu * n, -n * 2, n * 2)), -1, 1) * .28; h = (z + w - .5) * amp * 1.45; F.h += h * (cresce if cresce is not None else 1); return h
 def lamelle(F, m, l, a, mat, filo=None, alt=2.2, sfasa=.5, xc=0, larghezza=None, punta=0.):
     """file di piastrine sovrapposte legate con cordoncino"""
     X = (F.X - xc) / (larghezza if larghezza is not None else 1); cv0 = F.Y / a - np.abs(X) * 0; r = np.floor(cv0); cv = cv0 - r; cu = (X / l + sfasa * (r % 2)) % 1; q = np.abs(cu - .5) * 2

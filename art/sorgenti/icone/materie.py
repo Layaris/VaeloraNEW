@@ -6,10 +6,12 @@ FILO = metallo('#f4eee2', '#9a958d', '#4a4540', .27, 1.8, 1., ang=80)
 OTTONE = metallo('#ffe3a0', '#b47e34', '#4a2a0c', .32, .7, 1.1, met=.8)
 OTTONE_VECCHIO = metallo('#f0cf90', '#946a34', '#34200c', .36, .9, 1., met=.82)
 ORO = metallo('#ffe3a2', '#b27c2e', '#3e210b', .31, .8, .72, met=.68, patina='#3a1f0e', quanta=.05)   # oro antico: bruno nel fondo, chiaro solo sugli spigoli
+ORLO_ORO = metallo('#f2cd86', '#8c5e28', '#2a1508', .36, 1.1, .5, met=.8, patina='#2c170b', quanta=.12)   # orli: oro spento e consumato, mai una riga chiara uguale
+ORO_TONDO = metallo('#fff0b8', '#d29a3c', '#6a3e14', .28, .3, 1., met=.66)   # per catene e anelli sottili, che col bruno si spengono
 RAME = metallo('#ffcfa4', '#a45c34', '#35160a', .34, .8, 1.)
 BRONZO = metallo('#f2cf8c', '#86602e', '#2c1c0c', .40, .8, 1., patina='#3c6e5e', quanta=-.16, met=.8)
 ACCIAIO = metallo('#ffffff', '#a4a5a8', '#4a4a50', .25, 1.2, 1.)
-OSSIDIANA = metallo('#8474ac', '#1c1826', '#07060b', .24, .4, .7, met=.3)
+OSSIDIANA = metallo('#8474ac', '#1c1826', '#07060b', .33, 1.1, .8, met=.35)
 OSSO = cuoio('#fff4d6', '#c9b48a', '#6e5636', .42, .9)
 CUOIO_CHIARO = cuoio('#b48e62', '#66452d', '#2a1a10')
 CUOIO = cuoio('#a87446', '#482c1a', '#1a0f08')

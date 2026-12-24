@@ -50,8 +50,8 @@ def lacrima():
     return 1, 1
 
 def _moneta(x, y, z, giro_, r=19):
-    T = matrice(giro_, (x, -y, z)); F = Foglio(-r - 1, -r - 1, r + 1, r + 1, .3, f'mo{x}{y}'); d = np.hypot(F.X, F.Y); q = np.maximum(np.abs(F.X), np.abs(F.Y)); F.sagoma(gr(r + .1, r - .2, d) * gr(3.8, 4.2, q)); F.h = 1.6 + np.exp(-((d - r + 1.8) / 1.3) ** 2) * 1.1 + np.exp(-((q - 5.2) / .9) ** 2) * .8; o = F.cordone([l for k in range(4) for l in gira2([spirale(11.4, 0, 3.6, 1.3, 90, 1)], 90 * k + 45)], 1.5, .7); F.h -= (d > r - .8) * .6; F.strato(1, ORO); F.fine(trasf=T, retro=True)
-    tornito([(-1.6, r - .2), (1.6, r - .2)], ORO, [matrice((90, 0, 0)), T], 0)
+    T = matrice(giro_, (x, -y, z)); F = Foglio(-r - 1, -r - 1, r + 1, r + 1, .3, f'mo{x}{y}'); d = np.hypot(F.X, F.Y); q = np.maximum(np.abs(F.X), np.abs(F.Y)); F.sagoma(gr(r + .1, r - .2, d) * gr(3.8, 4.2, q)); F.h = 1.6 + np.exp(-((d - r + 1.8) / 1.3) ** 2) * 1.1 + np.exp(-((q - 5.2) / .9) ** 2) * .8; o = F.cordone([l for k in range(4) for l in gira2([spirale(11.4, 0, 3.6, 1.3, 90, 1)], 90 * k + 45)], 1.5, .7); F.h -= (d > r - .8) * .6; F.strato(1, ORO_TONDO); F.fine(trasf=T, retro=True)
+    tornito([(-1.6, r - .2), (1.6, r - .2)], ORO_TONDO, [matrice((90, 0, 0)), T], 0)
 def aurei():
     r = np.random.default_rng(2)
     for x, z, n in ((-19, -14, 8), (18, -12, 6), (-1, 8, 4)):

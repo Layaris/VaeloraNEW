@@ -18,7 +18,7 @@ def pezza(sag, mat, mappa, M, alt=1.6, bis=2., bordo=0, mb=None, orn=None, mo=No
     F.h = np.sqrt(np.clip(1 - (1 - np.clip(F.ds / bis, 0, 1)) ** 2, 0, 1)) * alt; F.strato(1, mat)
     if opera: opera(F)
     if orn is not None: o = F.cordone(orn, wo, wo * .6); F.strato(gr(.3, .7, o), mo or ORO)
-    if bordo: bordo = bordo * .8 * (1 + F.rumore(20, ott=2) * .22); b = gr(1, .85, F.ds / bordo); F.h = F.h * (1 - b) + b * (alt + np.clip(np.sin(np.clip(F.ds / bordo, 0, 1) * math.pi), 0, 1) ** .6 * 1.5); F.strato(b, mb or ORO)
+    if bordo: bordo = bordo * .8 * (1 + F.rumore(20, ott=2) * .22); b = gr(1, .85, F.ds / bordo); F.h = F.h * (1 - b) + b * (alt + np.clip(np.sin(np.clip(F.ds / bordo, 0, 1) * math.pi), 0, 1) ** .6 * 1.5); F.strato(b, ORLO_ORO if mb is ORO or mb is None else mb)
     if cuci:   # punti di cucitura lungo il bordo
         k = gr(.45, .3, np.abs(F.ds - cuci)) * (np.sin((F.X + F.Y * 1.01) * 1.9) > -.1); F.h += k * .5; F.strato(k * .8, tinta('#d8b87c', .7))
     if borchie: F.borchie(borchie[0], borchie[1], mat=mbo or OTTONE)
@@ -190,12 +190,15 @@ def giaco(n):
     for y in (100, 113): pezza(f'M78 {y-3.5} L122 {y-3.5} L122 {y+3.5} L78 {y+3.5} Z', s.cuoio2, sopra(z, 6), M, alt=1.8, bordo=0, borchie=([(82, y), (118, y)], 1.6), mbo=o if n > 1 else FERRO, seme=f'cg{y}'); fregio(f'M95 {y-5} L105 {y-5} L105 {y+5} L95 {y+5} Z M98 {y-2} L98 {y+2} L102 {y+2} L102 {y-2} Z', None, o if n > 1 else FERRO, M, z=float(z(100, y)) + 8, alt=2, bis=1.4, retro=False)
     if n > 1:   # catena sul petto
         A = liscia([(66, 60), (78, 80), (98, 90), (120, 82), (138, 62)], passi=5)
-        for i, (x, y) in enumerate(A): anello(x, y, 3.6, 1., CATENA if n < 32 else ORO, M, z=float(z(x, y)) + 12, piega=0 if i % 2 else 62, ell=.8)
+        for i, (x, y) in enumerate(A): anello(x, y, 3.6, 1., CATENA if n < 32 else ORO_TONDO, M, z=float(z(x, y)) + 12, piega=0 if i % 2 else 62, ell=.8)
     lati = {1: (1,), 10: (1,), 20: (1, -1), 32: (1, -1), 52: (1, -1)}[n]
     for v in lati:
         gr_ = v > 0 or n >= 32; pi = ['M134 62 L164 62 L190 90 L166 92 L140 82 Z', 'M130 44 L160 42 L188 66 L170 78 L136 68 Z', 'M126 34 L146 24 L172 34 L184 50 L166 62 L132 52 Z'] if gr_ else ['M134 54 Q156 50 176 76 L160 86 L136 72 Z']
-        pu = [((166, 40), (190, 8), 5, 22), ((152, 34), (166, 4), 4.4, 24), ((180, 58), (204, 40), 4.4, 20)] if gr_ else None
+        if n == 52: pi = ['M134 62 L166 60 L196 80 L172 94 L140 84 Z', 'M130 46 L164 40 L204 50 L186 72 L168 78 L136 68 Z', 'M124 36 L138 14 L150 -10 L160 18 L184 14 L196 40 L168 62 L132 52 Z']
+        pu = [((166, 40), (190, 8), 5, 22), ((152, 34), (166, 4), 4.4, 24), ((180, 58), (204, 40), 4.4, 20)] if gr_ and n < 52 else None
         spalla(s, v, pi if n > 1 else pi[1:], M, s.piastra if n > 1 else CUOIO_NERO, mb=o if n > 1 else FERRO, base=(148, 54), rag=(36, 38), prof=26, off=4, bordo=2.3, punte=pu if n > 1 else [((166, 44), (184, 20), 4, 20), ((178, 60), (196, 48), 3.4, 18)], orn=[None, None, [spirale(154, 44, 5, 1.4, 0, 1)]] if n in (20, 32) and gr_ else None)
+        if n == 52:   # schegge d'ametista che crescono dallo spallaccio
+            for x, y, q, z_ in ((158, 34, 8.5, 34), (176, 52, 6, 30), (143, 30, 5, 34)): rombo(100 + v * (x - 100), y, q, s.gem, M, z=z_, a=1.9, forza=.8)
     cinta(124, 44, s, M, corpo([(100, 47), (140, 49)], .66), mat=CUOIO_NERO, h=12, orlo=o, borchie=True)
     if n < 10: anello(100, 126, 9, 2, FERRO, M, z=42); cabochon(100, 126, 6, V, M, z=40)
     else: muso(100, 125, {10: 17, 20: 19, 32: 22, 52: 23}[n], {10: BRUNITO, 20: OSSO}.get(n, s.orn), M, z=38, occhi=V, forza=1.8, corna=n > 10)
