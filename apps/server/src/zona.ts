@@ -8,7 +8,7 @@
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
 import { DOVE, type Ambiente, type Perche } from './ambiente.ts';
-import { creaStanza, type Filo, type Stanza } from './stanza.ts';
+import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
 /** Quello che un collegamento ricorda anche se l'oggetto dorme. */
 interface Nota { auto: boolean; parlato?: boolean }
@@ -21,7 +21,13 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+  }
+  /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
+  private diario(): Diario {
+    const sql = this.ctx.storage.sql, leggi = () => sql.exec<Scritta>('SELECT conto, sessione, chiave, testo, numero, perche FROM diario ORDER BY id').toArray();
+    sql.exec('CREATE TABLE IF NOT EXISTS diario (id INTEGER PRIMARY KEY AUTOINCREMENT, conto TEXT NOT NULL, sessione TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, numero INTEGER NOT NULL, perche TEXT NOT NULL)');
+    return { leggi, scrivi: (l) => this.ctx.storage.transactionSync(() => { for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
   }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);
@@ -48,7 +54,9 @@ export class Zona extends DurableObject<Ambiente> {
   }
   webSocketClose(ws: FiloServer, codice: number) { this.stanza?.chiusa(this.filo(ws), codice); }
   webSocketError(ws: FiloServer) { this.stanza?.chiusa(this.filo(ws), 1006); }
-  async cede(conto: string, sessione: string, perche: Perche) { return this.stanza?.cede(conto, sessione, perche) ?? { ok: true as const, scheda: null }; }
+  async cede(conto: string, sessione: string, perche: Perche) { return this.apri().cede(conto, sessione, perche); }
+  async scollega(conto: string, impronta: string | null) { this.stanza?.scollega(conto, impronta); }
+  async silenzia(conto: string, fino: number) { this.stanza?.silenzia(conto, fino); }
   async presenti() { return this.stanza?.occupati() ?? 0; }
   async rapporto() { return this.stanza?.rapporto() ?? { accesa: false, giocatori: 0 }; }
 }

@@ -20,9 +20,9 @@ const respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promis
 
 /** due zone e tanti conti; `prima` si mette in mezzo alle chiamate al conto, per ritardarle o farle fallire */
 function regno(prima: (cosa: 'prendi' | 'salva', zona: string, testo?: string) => Promise<void> | void = () => {}) {
-  const conti = new Map<string, InstanceType<typeof Conto>>(), zone = new Map<string, ReturnType<typeof creaStanza>>(), scritti: string[] = [];
-  const conto = (id: string) => { let c = conti.get(id); if (!c) { const db = new DatabaseSync(':memory:'); const sql = { exec: (t: string, ...v: (string | number | null)[]) => { if (t.startsWith('CREATE')) { db.exec(t); return { toArray: () => [] }; } const righe = db.prepare(t).all(...v); return { toArray: () => righe }; } }; conti.set(id, (c = new Conto({ id: { name: id }, storage: { sql, transactionSync: <R>(f: () => R) => f() } } as never, { ZONA: { getByName: (n: string) => zone.get(n) } } as unknown as Ambiente))); } return c; };
-  const zona = (nome: string) => { const z = creaStanza({ nome, mappa: 'valle_lumeria', seme: () => 5, conto: (id): PortaConto => ({ async prendi(chi) { const r = await conto(id).prendi(chi); await prima('prendi', nome); return r; }, async salva(s, k, t, l) { await prima('salva', nome, t); scritti.push(t); return conto(id).salva(s, k, t, l); } }) }); zone.set(nome, z); return z; };
+  const conti = new Map<string, InstanceType<typeof Conto>>(), zone = new Map<string, ReturnType<typeof creaStanza>>(), scritti: string[] = [], nomi = new Map<string, string>();
+  const conto = (id: string) => { let c = conti.get(id); if (!c) { const db = new DatabaseSync(':memory:'); const sql = { exec: (t: string, ...v: (string | number | null)[]) => { if (t.startsWith('CREATE')) { db.exec(t); return { toArray: () => [] }; } const righe = db.prepare(t).all(...v); return { toArray: () => righe }; } }; conti.set(id, (c = new Conto({ id: { name: id }, storage: { sql, transactionSync: <R>(f: () => R) => f() } } as never, { ZONA: { getByName: (n: string) => zone.get(n) }, INDICE: { getByName: (n: string) => ({ prendi: async (chi: string) => { if (!nomi.has(n)) nomi.set(n, chi); return nomi.get(n) === chi; } }) } } as unknown as Ambiente))); } return c; };
+  const zona = (nome: string) => { const z = creaStanza({ nome, mappa: 'valle_lumeria', prova: true, seme: () => 5, conto: (id): PortaConto => ({ vale: (i) => conto(id).vale(i), blocca: (n, si) => conto(id).blocca(n, si), async prendi(chi) { const r = await conto(id).prendi(chi); await prima('prendi', nome); return r; }, async salva(s, k, t, l, n, w) { await prima('salva', nome, t); scritti.push(t); return conto(id).salva(s, k, t, l, n, w); } }) }); zone.set(nome, z); return z; };
   return { zona, scritti, scheda: (chiave: string) => { for (const c of conti.values()) { const r = (c as unknown as { sql(t: string, k: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio WHERE chiave = ?', chiave)[0]; if (r) return JSON.parse(r.scheda) as Scheda; } return null; } };
 }
 /** un collegamento finto, con il suo decodificatore */
@@ -133,10 +133,10 @@ test('chi apre il collegamento e non entra viene chiuso dopo un po’, e non tie
 });
 test('i collegamenti muti non occupano posti e non crescono senza fine', async () => {
   const z = regno().zona(V1), muti = Array.from({ length: 1300 }, () => linea(z)); expect(z.occupati()).toBe(0); expect(z.rapporto().linee).toBeLessThanOrEqual(1000); expect(muti[0].chiuso).not.toBeNull(); expect(muti.at(-1)!.chiuso).toBeNull();
-  for (const g of ['a', 'b', 'c']) { const l = linea(z); await l.entra('Aria', g); await respira(); expect(l.chiuso).toBeNull(); } expect(z.occupati()).toBe(3);
+  for (const g of ['a', 'b', 'c']) { const l = linea(z); await l.entra('Aria' + g, g); await respira(); expect(l.chiuso).toBeNull(); } expect(z.occupati()).toBe(3);
 });
 test('nessun limite di giocatori: il centoventesimo entra come il primo', async () => {
-  const z = regno().zona(V1), l = Array.from({ length: 120 }, () => linea(z)); for (let i = 0; i < l.length; i++) void l[i]!.invia({ t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: String(i).padStart(32, 'x') });
+  const z = regno().zona(V1), l = Array.from({ length: 120 }, () => linea(z)); for (let i = 0; i < l.length; i++) void l[i]!.invia({ t: 'entra', nome: 'Aria ' + i, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: String(i).padStart(32, 'x') });
   await respira(300); await respira(300); expect(l.filter((x) => x.chiuso)).toHaveLength(0); expect(z.rapporto().giocatori).toBe(120);
 });
 test('giri troppo lunghi: i pacchetti si diradano, il gioco va avanti allo stesso passo, e quando torna leggero si torna come prima', async () => {

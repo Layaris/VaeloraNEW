@@ -2,8 +2,9 @@
 import { PASSO, type Comando } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
+import { impronta, leggiGettone } from './impronte.ts';
 import { BATTITO, chiavePersonaggio, CHIUSURA, creaCodificatore, creaGuardiano, leggiComando, MASSIMO_COMANDO } from '@vaelora/sim/src/codifica/index.ts';
-import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type Scheda } from './ambiente.ts';
+import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type Riguardo, type Scheda, type Segnalazione } from './ambiente.ts';
 
 /** Il timer scatta ogni 100 ms e fa due passi insieme: metà dei risvegli, stesso risultato (docs/31, regola 3). */
 const TIMER_MS = 100, PASSO_MS = PASSO * 1000;
@@ -22,15 +23,27 @@ const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 1000;
 /** Canale affollato (docs/21.6): se un giro (due passi, codifica, invio) occupa troppo dei suoi 100 ms, fotografie e pacchetti si diradano; il passo della simulazione mai. Millisecondi medi per salire e per scendere, giri prima di cambiare ancora. */
 const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20 };
 const OPERAZIONI_RICORDATE = 30;
+/** docs/16.4: gli ultimi messaggi letti, da allegare a una segnalazione; e quante segnalazioni l'ora da una persona */
+const MESSAGGI_RICORDATI = 20, SEGNALAZIONI_ORA = 10, ORA_MS = 3_600_000;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
 const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
 
 export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: number, motivo: string): void }
 interface Linea { filo: Filo; auto: boolean; scade?: ReturnType<typeof setTimeout>; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
-interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean }
+interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean;
+  /** l'impronta del gettone con cui è entrato; null = conto di prova */ impronta: string | null; /** numero dell'ultima scheda fatta */ numero: number;
+  /** ha dato qualcosa a un altro (oggetto a terra, scambio, duello) e non è ancora scritto: si scrive insieme a chi l'ha preso */ legato: boolean;
+  /** perché la scheda è cambiata, per il registro */ perche: Map<string, number>; /** operazioni in corso: che comando era */ inCorso: Map<string, string>;
+  mutoFino: number; bloccati: Set<string>; sentiti: Segnalazione['messaggi']; segnalati: number[] }
+/** Scheda pronta per essere scritta, con tutto quello che serve a riprovare dopo un guasto. */
+export interface Scritta { conto: string; sessione: string; chiave: string; testo: string; numero: number; perche: string }
+/** Il diario della zona (docs/21.10): quando due personaggi cambiano insieme, le due schede si scrivono qui in un colpo solo prima di andare nei due conti. Dopo un guasto si riparte da qui: o è successo a tutti e due o a nessuno. */
+export interface Diario { scrivi(l: Scritta[]): void; /** tolte quando il conto le ha */ togli(sessione: string, finoA: number): void; leggi(): Scritta[] }
 export interface OpzioniStanza {
   nome: string; mappa: string; seme: () => number;
-  conto(id: string): PortaConto; adesso?: () => number;
+  conto(id: string): PortaConto; adesso?: () => number; diario?: Diario;
+  segnala?(s: Segnalazione): Promise<void>;
+  /** solo in locale: accetta anche i gettoni a caso dei conti di prova */ prova?: boolean;
   /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void;
 }
 
@@ -47,13 +60,24 @@ export function creaStanza(opz: OpzioniStanza) {
   const passi = { quanti: 0, ms: 0, peggiore: 0, persi: 0 };
   /** quanto dura in media un giro intero, e ogni quanti giri parte un pacchetto per ciascuno */
   const carico = { ms: 0, volte: 1, giri: 0, daQuando: 0 };
-  const muti = new Set<Linea>();
+  const muti = new Set<Linea>(), perId = new Map<IdEntita, Presenza>();
+  /** rimasti nel diario da prima di un guasto: valgono più della scheda che ha il conto */
+  const rimasti = new Map<string, Scritta>(); for (const s of opz.diario?.leggi() ?? []) if ((rimasti.get(s.sessione)?.numero ?? -1) < s.numero) rimasti.set(s.sessione, s);
+  async function recuperaDiario() { for (const s of [...rimasti.values()]) try { await opz.conto(s.conto).salva(s.sessione, s.chiave, s.testo, true, s.numero, s.perche); opz.diario!.togli(s.sessione, s.numero); rimasti.delete(s.sessione); } catch (e) { console.error('diario', e); } }
+  if (rimasti.size) void recuperaDiario();
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); prossimo = adesso(); carico.ms = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { timer = setTimeout(giro, TIMER_MS); };
   function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; opz.cambia?.(false); }
 
+  /** i fatti che toccano due giocatori: tutti e due si scrivono insieme e subito */
+  function segui(s: Simulazione) {
+    const lega = (a: IdEntita, b: IdEntita, che: string) => { for (const [io, tu] of [[a, b], [b, a]] as const) { const p = perId.get(io); if (p) { p.legato = p.urgente = true; ragione(p, `${che}:${s.mondo.giocatori.get(tu)?.nome ?? '?'}`); } } };
+    s.mondo.quando('scambio', (f) => lega(f.da.id, f.a.id, 'scambio')); s.mondo.quando('duello', (f) => { if (f.scommessa) lega(f.vince.id, f.perde.id, 'duello'); });
+    s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
+  }
+  const ragione = (p: Presenza, che: string) => { if (p.perche.size < 20 || p.perche.has(che)) p.perche.set(che, (p.perche.get(che) ?? 0) + 1); };
   function giro() {
     timer = undefined; if (!sim) return;
     try {
@@ -62,12 +86,13 @@ export function creaStanza(opz: OpzioniStanza) {
       const t0 = performance.now();
       for (; prossimo + PASSO_MS <= ora; prossimo += PASSO_MS) { passi.quanti++; try { sim.passo(); } catch (e) { console.error('passo', opz.nome, e); } }
       const ms = performance.now() - t0; passi.ms += ms; passi.peggiore = Math.max(passi.peggiore, ms);
-      carico.giri++;
+      carico.giri++; const daSalvare: Presenza[] = [];
       for (const p of [...presenze.values()]) {
         if ((carico.giri + (p.id >> 1)) % carico.volte === 0) consegna(p);
         if (!p.linea && ora - p.persaA >= RESTA_MS) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
-        else if ((p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) void salva(p);
+        else if (p.legato || (p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) daSalvare.push(p);
       }
+      salvaInsieme(daSalvare);
       carico.ms += (performance.now() - t0 - carico.ms) * 0.1;
       if (carico.giri - carico.daQuando >= AFFANNO.ogni) {
         const v = carico.ms > AFFANNO.sale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende ? Math.max(1, carico.volte - 1) : carico.volte;
@@ -77,8 +102,12 @@ export function creaStanza(opz: OpzioniStanza) {
     if (sim) programma();
   }
   function consegna(p: Presenza) {
-    const eventi = sim!.ritira(p.id); if (!eventi.length) return;
-    for (const e of eventi) if (e.t === 'esito' && p.operazioni.has(e.op)) p.operazioni.set(e.op, e);
+    let eventi = sim!.ritira(p.id), parole = false; if (!eventi.length) return;
+    for (const e of eventi) if (e.t === 'chat') parole = true; else if (e.t === 'esito') {
+      if (p.operazioni.has(e.op)) p.operazioni.set(e.op, e); const che = p.inCorso.get(e.op) ?? e.op; p.inCorso.delete(e.op); if (!e.ok) continue; ragione(p, che);
+      if (che === 'butta') p.legato = true;                                                      // a terra può prenderlo un altro: la scheda senza l'oggetto non arriva mai dopo quella di chi lo raccoglie
+    }
+    if (parole) { if (p.bloccati.size) eventi = eventi.filter((e) => e.t !== 'chat' || !p.bloccati.has(e.da.toLowerCase())); for (const e of eventi) if (e.t === 'chat') { p.sentiti.push({ da: e.da, testo: e.testo, canale: e.canale }); if (p.sentiti.length > MESSAGGI_RICORDATI) p.sentiti.shift(); } }
     while (p.operazioni.size > OPERAZIONI_RICORDATE) p.operazioni.delete(p.operazioni.keys().next().value!);
     if (p.guarda(eventi, p.id)) p.urgente = true;
     if (p.linea) manda(p.linea, p.codifica(eventi));
@@ -89,23 +118,34 @@ export function creaStanza(opz: OpzioniStanza) {
   const impacchetta = (p: Presenza, salvato: unknown) => JSON.stringify({ salvato, operazioni: [...p.operazioni.values()].filter(Boolean) } as Scheda);
   /** quello che conta per dire "è cambiato": l'ora del riposo scorre da sola e non vale una riga al minuto */
   const senzaOra = (testo: string) => testo.replace(/"riposaDa":[-\d.e+]+,?/, '');
-  async function salva(p: Presenza) {
-    p.salvatoA = adesso(); p.urgente = false;
-    const fatto = sim?.salva(p.id); if (!fatto) return;
-    const testo = impacchetta(p, fatto), come = senzaOra(testo); if (come === p.salvatoCome) return;   // niente di cambiato: nessuna richiesta, nessuna riga
-    const prima = p.salvatoCome; p.salvatoCome = come;
-    try { if (!(await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, false)) && presenze.get(p.conto) === p) { stacca(p, CHIUSURA.altrove, 'altrove'); sim?.esci(p.id); presenze.delete(p.conto); spegniSeVuota(); } }
-    catch (e) { console.error('salvataggio', e); p.salvatoCome = prima; p.urgente = true; }       // si riprova al giro dopo
+  const motivi = (p: Presenza) => { const t = [...p.perche].map(([k, n]) => (n > 1 ? `${k} x${n}` : k)).join(', ').slice(0, 300); p.perche.clear(); return t; };
+  const scritta = (p: Presenza, testo: string): Scritta => ({ conto: p.conto, sessione: p.sessione, chiave: p.chiave, testo, numero: ++p.numero, perche: motivi(p) });
+  /** Se uno dei due ha dato qualcosa all'altro, si scrivono insieme nel diario prima di andare ognuno nel suo conto. Chi è legato e chi si salva nello stesso momento va insieme. */
+  function salvaInsieme(l: Presenza[]) {
+    if (!l.length || !sim) return; const legati = l.some((p) => p.legato), pronte: { p: Presenza; s: Scritta; prima: string }[] = [];
+    for (const p of l) {
+      p.salvatoA = adesso(); p.urgente = p.legato = false; const fatto = sim.salva(p.id); if (!fatto) continue;
+      const testo = impacchetta(p, fatto), come = senzaOra(testo); if (come === p.salvatoCome) continue;   // niente di cambiato: nessuna richiesta, nessuna riga
+      pronte.push({ p, s: scritta(p, testo), prima: p.salvatoCome }); p.salvatoCome = come;
+    }
+    if (legati) opz.diario?.scrivi(pronte.map((x) => x.s));
+    for (const x of pronte) void salva(x.p, x.s, x.prima, legati);
+  }
+  /** prima che uno se ne vada: se ha appena dato o preso qualcosa, si scrivono tutti quelli legati, non solo lui */
+  function insiemeAiLegati(p: Presenza) { if (p.legato) salvaInsieme([...presenze.values()].filter((x) => x.legato)); }
+  async function salva(p: Presenza, s: Scritta, prima: string, inDiario: boolean) {
+    try { const mio = await opz.conto(p.conto).salva(p.sessione, p.chiave, s.testo, false, s.numero, s.perche); if (inDiario) opz.diario?.togli(p.sessione, s.numero); if (!mio && presenze.get(p.conto) === p) { stacca(p, CHIUSURA.altrove, 'altrove'); sim?.esci(p.id); presenze.delete(p.conto); perId.delete(p.id); spegniSeVuota(); } }
+    catch (e) { console.error('salvataggio', e); p.salvatoCome = prima; p.urgente = true; if (s.perche) p.perche.set(s.perche, 1); }       // si riprova al giro dopo
   }
   function stacca(p: Presenza, codice: number, motivo: string) { const l = p.linea; p.linea = null; if (l) { l.presenza = null; if (l.aperta) { l.aperta = false; l.filo.chiudi(codice, motivo); } linee.delete(l.filo); } }
   /** toglie dal mondo e ridà la scheda da conservare; chi chiama la scrive */
-  function togli(p: Presenza): string | null { if (presenze.get(p.conto) !== p) return null; presenze.delete(p.conto); const s = sim?.esci(p.id); return s ? impacchetta(p, s) : null; }
+  function togli(p: Presenza): string | null { if (presenze.get(p.conto) !== p) return null; presenze.delete(p.conto); perId.delete(p.id); const s = sim?.esci(p.id); return s ? impacchetta(p, s) : null; }
   async function uscita(p: Presenza) {
     arrivi++;                                                                                    // tiene accesa la zona finché il salvataggio non è scritto
     try {
-      const testo = togli(p); if (!testo) return;
-      inUscita.set(p.sessione, testo);
-      for (let i = 0; i < TENTATIVI_USCITA; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, Math.min(ATTESA_USCITA_MS, 250 * 2 ** i))); }
+      insiemeAiLegati(p); const testo = togli(p); if (!testo) return;
+      inUscita.set(p.sessione, testo); const s = scritta(p, testo);
+      for (let i = 0; i < TENTATIVI_USCITA; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true, s.numero, s.perche); opz.diario?.togli(p.sessione, s.numero); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, Math.min(ATTESA_USCITA_MS, 250 * 2 ** i))); }
     } finally { inUscita.delete(p.sessione); arrivi--; spegniSeVuota(); }
   }
   /** le operazioni sullo stesso conto si fanno una alla volta */
@@ -121,13 +161,16 @@ export function creaStanza(opz: OpzioniStanza) {
   const lotta = (p: Presenza) => { const e = sim?.mondo.giocatori.get(p.id); return !!e && !e.morto && sim!.mondo.s.combattimento.inCombattimento(e); };
   async function entra(l: Linea, c: Extract<Comando, { t: 'entra' }>) {
     if (!c.gettone) return rifiuta(l, CHIUSURA.rifiutato, 'gettone');
-    // Il gettone non si conserva da nessuna parte: il conto si chiama con la sua impronta.
-    const conto = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vaelora:' + c.gettone)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    // Il gettone non si conserva da nessuna parte: dice quale conto, e il conto ne conosce solo l'impronta. Quelli a caso (conti di prova) valgono solo in locale.
+    const vero = leggiGettone(c.gettone); if (!vero && !opz.prova) return rifiuta(l, CHIUSURA.rifiutato, 'gettone');
+    const conto = vero?.conto ?? (await impronta(c.gettone)), segno = vero ? await impronta(vero.segreto) : null;
     const { gettone: _, ...pulito } = c, chiave = chiavePersonaggio(c);
     await inTurno(conto, async () => {
       if (!l.aperta) return;
       const qui = presenze.get(conto);
+      if (qui && segno !== null && segno !== qui.impronta) { const no = await opz.conto(conto).vale(segno); if (no) return rifiuta(l, CHIUSURA.rifiutato, no); if (presenze.get(conto) !== qui) return rifiuta(l, CHIUSURA.riparti, 'riprova'); }   // un altro dispositivo dello stesso conto
       if (qui && qui.chiave === chiave) {                                                        // ripresa: il personaggio è ancora nel mondo
+        qui.impronta = segno;
         if (qui.linea && qui.linea !== l) stacca(qui, CHIUSURA.altrove, 'altrove');
         consegna(qui);                                                                           // gli esiti non ancora consegnati si ricordano, per chi ripete la stessa chiave
         aggancia(qui, l); sim!.rientra(qui.id); consegna(qui); return;
@@ -137,13 +180,15 @@ export function creaStanza(opz: OpzioniStanza) {
       const sessione = crypto.randomUUID(), arrivo = { annullata: false };
       arrivi++; inArrivo.set(sessione, arrivo);
       try {
-        const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave, regno: c.regno, auto: l.auto });
+        const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave, regno: c.regno, auto: l.auto, impronta: segno });
         if (!r.ok) return r.dove ? rimanda(l, r.motivo, r.dove) : rifiuta(l, CHIUSURA.rifiutato, r.motivo);
         if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const id = accendi().entra(pulito, r.scheda?.salvato);
-        const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda };
-        presenze.set(conto, p); aggancia(p, l); consegna(p);
+        const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda,
+          impronta: segno, numero: 0, legato: false, perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), sentiti: [], segnalati: [] };
+        if (r.magazzino) { const e = sim!.mondo.giocatori.get(id)!; e.g!.stato.magazzino = r.magazzino; sim!.mondo.sporca(e, 'magazzino'); }   // il magazzino del conto vale anche per chi nasce adesso
+        presenze.set(conto, p); perId.set(id, p); aggancia(p, l); consegna(p);
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
     });
   }
@@ -154,7 +199,7 @@ export function creaStanza(opz: OpzioniStanza) {
     return e;
   }
   /** un collegamento guida un personaggio solo: quello di prima resta senza */
-  function aggancia(p: Presenza, l: Linea) { if (l.presenza && l.presenza !== p) resta(l.presenza); clearTimeout(l.scade); p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); }
+  function aggancia(p: Presenza, l: Linea) { if (l.presenza && l.presenza !== p) resta(l.presenza); clearTimeout(l.scade); p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.qui', valori: { canale: +(opz.nome.split('/')[1] ?? 1) } }])); }
   function stacca2(p: Presenza, l: Linea) { if (p.linea === l) { p.linea = null; l.presenza = null; } else stacca(p, CHIUSURA.altrove, 'altrove'); }
 
   function chiusa(filo: Filo, codice: number) {
@@ -162,6 +207,16 @@ export function creaStanza(opz: OpzioniStanza) {
     const p = l.presenza; if (!p || p.linea !== l || !sim) return;
     resta(p);
     if (codice === CHIUSURA.esco && !lotta(p)) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
+  }
+  /** bloccare e segnalare (docs/16.4): non riguardano il mondo, quindi non passano dalla simulazione */
+  async function persone(p: Presenza, c: Extract<Comando, { t: 'ignora' | 'segnala' }>) {
+    const esito = (ok: boolean, motivo?: string) => { const e: Esito = { t: 'esito', op: c.op, ok, ...(motivo && { motivo }) }; if (presenze.get(p.conto) !== p) return; p.operazioni.set(c.op, e); if (p.linea) manda(p.linea, p.codifica([e])); }, mio = sim?.mondo.giocatori.get(p.id)?.nome ?? '';
+    if (c.nome.trim().toLowerCase() === mio.toLowerCase()) return esito(false, 'te_stesso');
+    try {
+      if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); p.bloccati = new Set(l); return esito(true); }
+      const ora = adesso(); p.segnalati = p.segnalati.filter((t) => ora - t < ORA_MS); if (p.segnalati.length >= SEGNALAZIONI_ORA) return esito(false, 'troppo_in_fretta'); p.segnalati.push(ora);
+      await opz.segnala?.({ da: mio, daConto: p.conto, contro: c.nome.trim(), perche: c.perche, zona: opz.nome, messaggi: [...p.sentiti] }); esito(true);
+    } catch (e) { console.error(c.t, e); p.operazioni.delete(c.op); esito(false, 'riprova'); }
   }
   const cattivo = (l: Linea) => { if (++l.cattivi > CATTIVI_MASSIMI) { chiusa(l.filo, 1008); l.filo.chiudi(CHIUSURA.abuso, 'messaggi rovinati'); } };
 
@@ -205,18 +260,25 @@ export function creaStanza(opz: OpzioniStanza) {
         if (p.operazioni.has(c.op)) { const gia = p.operazioni.get(c.op); if (gia) manda(l, p.codifica([gia])); return; }
         p.operazioni.set(c.op, null);
       }
+      if (c.t === 'ignora' || c.t === 'segnala') return void persone(p, c);
+      if (c.t === 'chat' && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
+      if ('op' in c && c.op) { p.inCorso.set(c.op, c.t); if (p.inCorso.size > OPERAZIONI_RICORDATE) p.inCorso.delete(p.inCorso.keys().next().value!); }
       try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },
     /** un'altra zona vuole questo personaggio (docs/21.8) */
     async cede(conto: string, sessione: string, perche: Perche): Promise<Cessione> {
       const arrivo = inArrivo.get(sessione); if (arrivo) { arrivo.annullata = true; return { ok: true, scheda: null }; }
       const cerca = () => { const p = presenze.get(conto); return p?.sessione === sessione ? p : undefined; }, via = (): Cessione => ({ ok: true, scheda: inUscita.get(sessione) ?? null });
+      const vecchia = rimasti.get(sessione); if (vecchia) return { ok: true, scheda: vecchia.testo };   // la zona era caduta con questa scheda ancora da consegnare
       let p = cerca(); if (!p) return via(); if (perche === 'resta') return { ok: false, motivo: 'resta' }; if (lotta(p)) return { ok: false, motivo: 'combattimento' };
       if (perche === 'cambio') {                                                                 // intanto resta nel mondo: chi lo attacca lo ferma
         await new Promise((f) => setTimeout(f, CAMBIO_MS)); p = cerca(); if (!p) return via(); if (lotta(p)) return { ok: false, motivo: 'combattimento' };
       }
-      stacca(p, CHIUSURA.altrove, 'altrove'); const scheda = togli(p); spegniSeVuota(); return { ok: true, scheda };
+      insiemeAiLegati(p); stacca(p, CHIUSURA.altrove, 'altrove'); const scheda = togli(p); spegniSeVuota(); return { ok: true, scheda };
     },
+    /** il conto ha scollegato un dispositivo (null = tutti): se sta giocando con quello, esce */
+    scollega(conto: string, segno: string | null) { const p = presenze.get(conto); if (!p || p.impronta === null || (segno !== null && p.impronta !== segno)) return; p.impronta = ''; /* chi rientra si controlla da capo */ if (p.linea) rifiuta(p.linea, CHIUSURA.rifiutato, 'gettone'); },
+    silenzia(conto: string, fino: number) { const p = presenze.get(conto); if (p) p.mutoFino = fino; },
     rapporto() {
       const ora = adesso();
       return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },

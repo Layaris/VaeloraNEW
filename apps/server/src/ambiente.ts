@@ -4,25 +4,38 @@ import type { Evento, Salvataggio } from '@vaelora/sim';
 export type Esito = Extract<Evento, { t: 'esito' }>;
 /** Quello che si conserva di un personaggio: il salvataggio e le ultime operazioni economiche già fatte (docs/21.10, chiave unica). */
 export interface Scheda { salvato: Salvataggio; operazioni: Esito[] }
-export interface Richiesta { zona: string; sessione: string; chiave: string; regno: string; /** il canale l'ha scelto il server, non chi gioca */ auto: boolean }
+export interface Richiesta {
+  zona: string; sessione: string; chiave: string; regno: string; /** il canale l'ha scelto il server, non chi gioca */ auto: boolean;
+  /** l'impronta della parte segreta del gettone: il conto controlla che sia di un dispositivo ancora collegato. null = conto di prova, solo in locale */ impronta: string | null;
+}
 /** perché il personaggio viene chiesto da un'altra zona. resta = se c'è ancora, tienilo tu; cambio = lo stesso personaggio cambia canale; altro = si gioca con un altro */
 export type Perche = 'resta' | 'cambio' | 'altro';
 export type Cessione = { ok: true; /** null = qui non c'è: vale la scheda già scritta */ scheda: string | null } | { ok: false; motivo: 'resta' | 'combattimento' };
 export interface PortaConto {
-  prendi(chi: Richiesta): Promise<{ ok: true; scheda: Scheda | null } | { ok: false; motivo: string; /** il personaggio va cercato in questa zona */ dove?: string }>;
+  prendi(chi: Richiesta): Promise<({ ok: true; scheda: Scheda | null } & Riguardo) | { ok: false; motivo: string; /** il personaggio va cercato in questa zona */ dove?: string }>;
   /** false = questa sessione non è più la proprietaria: il personaggio è altrove, non si scrive niente */
-  salva(sessione: string, chiave: string, testo: string, lascia: boolean): Promise<boolean>;
+  salva(sessione: string, chiave: string, testo: string, lascia: boolean, /** cresce a ogni scheda della stessa sessione: una più vecchia arrivata tardi non copre quella nuova */ numero?: number, /** perché è cambiata: finisce nel registro */ perche?: string): Promise<boolean>;
+  /** questo gettone vale ancora? */ vale(impronta: string): Promise<string | null>;
+  blocca(nome: string, si: boolean): Promise<string[] | null>;
 }
+/** quello che la zona deve sapere di chi entra, oltre alla scheda */
+export interface Riguardo { /** oggetti del magazzino del conto per un personaggio che nasce adesso */ magazzino?: Salvataggio['stato']['magazzino']; /** non può scrivere in chat fino a (millisecondi) */ mutoFino: number; /** non vuole leggere questi nomi */ bloccati: string[] }
+/** Una segnalazione, con gli ultimi messaggi letti da chi segnala (docs/16.4). */
+export interface Segnalazione { da: string; daConto: string; contro: string; perche: string; zona: string; messaggi: { da: string; testo: string; canale: string }[] }
 export interface PortaZona {
   fetch(r: Request): Promise<Response>;
   /** un'altra zona vuole il personaggio: lo toglie dal mondo e lo consegna, oppure dice perché no (docs/21.8) */
   cede(conto: string, sessione: string, perche: Perche): Promise<Cessione>;
+  /** questo gettone è stato scollegato: se sta giocando, esce */ scollega(conto: string, impronta: string | null): Promise<void>;
+  /** una sanzione decisa adesso vale anche per chi sta già giocando */ silenzia(conto: string, fino: number): Promise<void>;
   /** quante persone ci giocano adesso */ presenti(): Promise<number>;
   rapporto(): Promise<unknown>;
 }
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }
-export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
-/** Zone e conti nascono in Europa occidentale. */
+export interface PortaIndice { prendi(chi: string): Promise<boolean>; chi(): Promise<string | null>; lascia(chi: string): Promise<void> }
+export interface PortaModerazione { segnala(s: Segnalazione): Promise<void> }
+export interface Ambiente { ZONA: Spazio<PortaZona>; CONTO: Spazio<PortaConto>; /** nomi unici e codici di recupero: chi arriva primo tiene */ INDICE: Spazio<PortaIndice>; MODERAZIONE: Spazio<PortaModerazione>; /** da quali pagine si può chiamare l'accesso, divise da virgola; vuoto = solo la stessa pagina */ ORIGINI?: string; /** segreto: solo il nome sta nel repository. Senza, fuori dalla prova locale l'accesso con e-mail resta chiuso */ EMAIL_PEPE?: string; /** quanti giocatori prima che chi non sceglie il canale venga mandato in un altro: non è un limite, chi sceglie entra sempre */ CONSIGLIATI_PER_CANALE: string; CANALI: string; /** solo in locale: apre /stato */ PROVA?: string }
 /** docs/21.8: "Cambio canale: 3 secondi, mai in combattimento, uno al minuto" */
 export const CAMBIO_MS = 3000, UN_CAMBIO_OGNI_MS = 60_000;
+/** Zone e conti nascono in Europa occidentale. */
 export const DOVE = { locationHint: 'weur' };

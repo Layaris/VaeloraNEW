@@ -8,7 +8,7 @@ import { creaStanza } from '../../apps/server/src/stanza.ts';
 const dorme = (ms: number) => new Promise((s) => setTimeout(s, ms));
 function banco() {
   const schede = new Map<string, string>();
-  const stanza = creaStanza({ nome: 'valle_lumeria/1', mappa: 'valle_lumeria', massimo: 10, seme: () => 7, conto: (id) => ({ prendi: async ({ chiave }) => ({ ok: true, scheda: schede.has(id + chiave) ? JSON.parse(schede.get(id + chiave)!) : null }), salva: async (_s, chiave, testo) => { if (testo) schede.set(id + chiave, testo); return true; } }) });
+  const stanza = creaStanza({ nome: 'valle_lumeria/1', mappa: 'valle_lumeria', prova: true, seme: () => 7, conto: (id) => ({ prendi: async ({ chiave }) => ({ ok: true, scheda: schede.has(id + chiave) ? JSON.parse(schede.get(id + chiave)!) : null, mutoFino: 0, bloccati: [] }), vale: async () => null, blocca: async () => [], salva: async (_s, chiave, testo) => { if (testo) schede.set(id + chiave, testo); return true; } }) });
   return {
     schede, stanza,
     async collega(nome: string, gettone: string) {

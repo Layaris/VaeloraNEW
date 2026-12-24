@@ -89,12 +89,17 @@ export type Comando =
   /** vicino al Saggio: gli porta un oggetto della ricerca in corso (docs/10.5). esito.dati: { consegnati, finita } */
   | { t: 'ricerca'; op: string }
   | { t: 'chat'; canale: CanaleChat; testo: string }
+  /** solo in rete (docs/16.4): non leggere più uno, o tornare a leggerlo */
+  | { t: 'ignora'; op: string; nome: string; si: boolean }
+  /** solo in rete: il server allega da solo gli ultimi messaggi letti */
+  | { t: 'segnala'; op: string; nome: string; perche: PercheSegnala }
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura';
 /** pace: nessuno. regno: solo l'altro regno (predefinito). libera: tutti tranne il proprio gruppo */
 export type ModoCombattimento = 'pace' | 'regno' | 'libera';
 export type SceltaDado = 'serve' | 'vorrei' | 'passo';
+export type PercheSegnala = 'insulti' | 'pubblicita' | 'imbroglio' | 'altro';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno';
 
 // ------------------------------------------------------------------ dal server: fatti

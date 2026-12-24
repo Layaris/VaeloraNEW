@@ -1,0 +1,158 @@
+// Accesso, dispositivi, nomi, magazzino del conto, registro, diario, chat: gli oggetti veri su SQLite in memoria, senza Cloudflare. Quasi tutto è visto da chi prova a imbrogliare.
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Comando, Evento, Oggetto } from '@vaelora/protocol';
+import { CASELLE_MAGAZZINO } from '@vaelora/shared';
+import type { Simulazione } from '@vaelora/sim';
+import { CHIUSURA, creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
+import type { PortaConto, Segnalazione } from './ambiente.ts';
+import type { Diario, Filo, Scritta } from './stanza.ts';
+
+const accese: Simulazione[] = [];
+vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
+vi.mock('@vaelora/sim', async (vero) => { const v = await vero<typeof import('@vaelora/sim')>(); return { ...v, creaSimulazione: (o: Parameters<typeof v.creaSimulazione>[0]) => { const s = v.creaSimulazione(o); accese.push(s); return s; } }; });
+const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts'), { Indice, Freno, Posta } = await import('./indice.ts'), { accesso, FRENI, maschera, rete } = await import('./accesso.ts');
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; vi.spyOn(console, 'log').mockImplementation(() => {}); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+const attesaVera = globalThis.setTimeout, respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); await new Promise((f) => attesaVera(f, 4)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
+const GIORNO = 86_400_000, tra = (ms: number) => vi.setSystemTime(Date.now() + ms), V1 = 'valle_lumeria/1';
+
+/** un oggetto SQLite come quello di Cloudflare: o tutto o niente dentro a transactionSync */
+function contesto(nome: string) {
+  const db = new DatabaseSync(':memory:'); let dentro = 0;
+  const sql = { exec: (t: string, ...v: (string | number | null)[]) => { const l = db.prepare(t).all(...v); return { toArray: () => l }; } };
+  return { id: { name: nome }, storage: { sql, transactionSync: <R>(f: () => R): R => { const s = 'p' + dentro++; db.exec('SAVEPOINT ' + s); try { const r = f(); db.exec('RELEASE ' + s); return r; } catch (e) { db.exec(`ROLLBACK TO ${s}; RELEASE ${s}`); throw e; } finally { dentro--; } } } };
+}
+/** tutto il server, senza il Worker davanti. `guasta` si mette in mezzo ai salvataggi */
+function regno(o: { prova?: boolean; guasta?: (chiave: string, lascia: boolean) => Promise<void> | void } = {}) {
+  const spazio = <T>(C: new (c: never, e: never) => T) => { const m = new Map<string, T>(); return { m, getByName: (n: string) => { let x = m.get(n); if (!x) m.set(n, (x = new C(contesto(n) as never, env as never))); return x; } }; };
+  const zone = new Map<string, ReturnType<typeof creaStanza>>(), segnalazioni: Segnalazione[] = [], diari = new Map<string, Scritta[]>(); const env: Record<string, unknown> = { PROVA: '1', ZONA: { getByName: (n: string) => zone.get(n) ?? zona(n) } };
+  const CONTO = (env.CONTO = spazio(Conto)), INDICE = (env.INDICE = spazio(Indice)); env.FRENO = spazio(Freno); env.POSTA = spazio(Posta);
+  function zona(nome = V1) {
+    const righe = diari.get(nome) ?? []; diari.set(nome, righe); const diario: Diario = { leggi: () => [...righe], scrivi: (l) => { righe.push(...structuredClone(l)); }, togli: (s, n) => { for (let i = righe.length - 1; i >= 0; i--) if (righe[i]!.sessione === s && righe[i]!.numero <= n) righe.splice(i, 1); } };
+    const conto = (id: string): PortaConto => { const c = CONTO.getByName(id); return { prendi: (x) => c.prendi(x), vale: (i) => c.vale(i), blocca: (n, si) => c.blocca(n, si), async salva(s, k, t, l, n, w) { await o.guasta?.(k, l); return c.salva(s, k, t, l, n, w); } }; };
+    const z = creaStanza({ nome, mappa: 'valle_lumeria', prova: !!o.prova, seme: () => 5, conto, diario, segnala: async (s) => { segnalazioni.push(s); } }); zone.set(nome, z); return z;
+  }
+  const chiama = async (che: string, corpo: unknown = {}, gettone?: string, ip = '10.0.0.1', altro: Record<string, string> = {}) => { const r = await accesso(new Request('http://gioco.it/accesso/' + che, { method: 'POST', body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo), headers: { 'X-Prova-Indirizzo': ip, ...(gettone && { Authorization: 'Bearer ' + gettone }), ...altro } }), env as never, che); return { stato: r.status, ...((await r.json()) as Record<string, any>) } as { stato: number } & Record<string, any>; };
+  const d = (n = 'telefono') => ({ id: n.padEnd(16, '0'), nome: n }), conto = (g: string) => CONTO.getByName(g.slice(0, 22)) as InstanceType<typeof Conto>;
+  return { env, zona, zone, chiama, d, conto, segnalazioni, diari, INDICE, async ospite(n?: string) { return (await chiama('ospite', { dispositivo: d(n) }, undefined, '10.1.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250))).gettone as string; } };
+}
+function linea(z: ReturnType<typeof creaStanza>) {
+  const eventi: Evento[] = [], leggi = creaDecodificatore(); let chiuso: { codice: number; motivo: string } | null = null;
+  const filo: Filo = { manda: (b) => { eventi.push(...leggi(b.slice().buffer)); }, chiudi: (codice, motivo) => { chiuso ??= { codice, motivo }; } }; z.aperta(filo);
+  const invia = (c: Comando) => z.messaggio(filo, scriviComando(c).slice().buffer);
+  return { eventi, get chiuso() { return chiuso; }, invia, cade: (codice = 1006) => z.chiusa(filo, codice), entra: (nome: string, gettone: string) => invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone }) };
+}
+const eroe = (nome: string, s = accese.at(-1)!) => [...s.mondo.giocatori.values()].find((g) => g.nome === nome)!;
+const dentro = async (z: ReturnType<typeof creaStanza>, nome: string, g: string) => { const l = linea(z); await l.entra(nome, g); await respira(200); return l; };
+/** mette in borsa una cosa e ridà la casella */
+const dai = (nome: string, uid: string) => { const b = eroe(nome).g!.stato.borsa, i = b.findIndex((x) => !x); b[i] = { uid, id: 'scheggia_mistica', quanti: 1, piu: 0, rarita: 'comune', livello: 1 }; return i; };
+
+test('ospite: entra e gioca; un gettone falso, rovinato o a caso non apre niente', async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(); expect(g).toMatch(/^[\w-]{54}$/); const a = await dentro(z, 'Aria', g); expect(a.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+  const quasi = g.slice(0, -1) + (g.endsWith('A') ? 'B' : 'A'), altro = await r.ospite();
+  for (const falso of [quasi, g.slice(0, 22) + altro.slice(22), altro.slice(0, 22) + g.slice(22), 'a'.repeat(54), 'f'.repeat(64), 'x'.repeat(32)]) { const l = await dentro(z, 'Aria', falso); expect(l.chiuso, falso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'gettone' }); expect((await r.chiama('conto', {}, falso)).stato).toBe(401); }
+  expect(a.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+});
+
+test('codice via e-mail: 6 cifre, 10 minuti, 5 tentativi, una volta sola, uno al minuto', async () => {
+  const r = regno(), email = ' Aria@Posta.IT ', entra = (codice: string, ip?: string) => r.chiama('entra', { email, codice, dispositivo: r.d() }, undefined, ip), chiedi = async () => (await r.chiama('codice', { email })) as Record<string, any>;
+  const p = await chiedi(); expect(p.prova).toMatch(/^\d{6}$/); expect(await chiedi()).toMatchObject({ stato: 429, motivo: 'aspetta' });
+  const sbagliato = p.prova === '000000' ? '000001' : '000000'; for (const rimasti of [4, 3, 2, 1]) expect(await entra(sbagliato)).toMatchObject({ motivo: 'codice_sbagliato', rimasti }); expect((await entra(sbagliato)).motivo).toBe('troppi_tentativi'); expect((await entra(p.prova)).motivo).toBe('troppi_tentativi');
+  tra(61_000); const q = await chiedi(), due = await Promise.all([entra(q.prova), entra(q.prova)]); expect(due.filter((x) => x.gettone)).toHaveLength(1); expect(due.find((x) => !x.gettone)!.motivo).toBe('codice_scaduto');   // lo stesso codice due volte insieme: entra uno
+  tra(61_000); const s = await chiedi(); tra(10 * 60_000); expect((await entra(s.prova)).motivo).toBe('codice_scaduto');
+  tra(3_600_000); const u = await entra((await chiedi()).prova); expect(u.nuovo).toBe(false); expect(u.gettone.slice(0, 22)).toBe(due.find((x) => x.gettone)!.gettone.slice(0, 22));      // stesso indirizzo, stesso conto
+  const c = await r.chiama('conto', {}, u.gettone); expect(c).toMatchObject({ ospite: false, email: 'a•••@p•••.it' }); expect(JSON.stringify([...(r.env.POSTA as { m: Map<string, unknown> }).m.keys()])).not.toContain('aria');
+});
+
+test('un dispositivo nuovo lascia un avviso; scollegarlo lo butta fuori anche mentre gioca', async () => {
+  const r = regno(), z = r.zona(), email = 'b@posta.it', entra = async (n: string) => { tra(61_000); const c = await r.chiama('codice', { email }); return (await r.chiama('entra', { email, codice: c.prova, dispositivo: r.d(n) })) as Record<string, any>; };
+  const uno = await entra('telefono'); expect(uno.dispositivoNuovo).toBe(false); const due = await entra('computer'); expect(due.dispositivoNuovo).toBe(true); expect((await entra('telefono')).dispositivoNuovo).toBe(false);
+  expect((await r.chiama('conto', {}, uno.gettone)).stato).toBe(401);                                    // il telefono è rientrato: il suo gettone di prima non vale più
+  const g = (await entra('telefono')).gettone, v = await r.chiama('conto', {}, g); expect(v.avvisi).toMatchObject([{ tipo: 'dispositivo', testo: 'computer' }]); expect(v.dispositivi).toHaveLength(2);
+  const l = await dentro(z, 'Boro', due.gettone); expect(l.chiuso).toBeNull(); expect((await r.chiama('scollega', { id: v.dispositivi.find((x: any) => !x.questo).id }, g)).ok).toBe(true); expect(l.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'gettone' });
+  expect((await dentro(z, 'Boro', due.gettone)).chiuso?.motivo).toBe('gettone'); expect((await dentro(z, 'Boro', g)).chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+});
+
+test('il gettone scade dopo 30 giorni senza usarlo; chi gioca non se ne accorge', async () => {
+  const r = regno(), a = await r.ospite(); tra(20 * GIORNO); expect((await r.chiama('conto', {}, a)).stato).toBe(200); tra(20 * GIORNO); expect((await r.chiama('conto', {}, a)).stato).toBe(200); tra(31 * GIORNO); expect((await r.chiama('conto', {}, a)).stato).toBe(401);
+});
+
+test('ospite: dopo 30 giorni non gioca finché non lo collega a un’e-mail, e il personaggio è ancora lì', async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g); eroe('Aria').g!.stato.aurei = 321; a.cade(CHIUSURA.esco); await respira(200);
+  tra(29 * GIORNO); expect((await r.chiama('conto', {}, g)).ospite).toBe(true); tra(2 * GIORNO); expect((await dentro(z, 'Aria', g)).chiuso?.motivo).toBe('prova_finita');
+  const c = await r.chiama('codice', { email: 'a@a.it' }), s = await r.chiama('entra', { email: 'a@a.it', codice: c.prova, dispositivo: r.d() }, g); expect(s.gettone.slice(0, 22)).toBe(g.slice(0, 22));
+  expect((await dentro(z, 'Aria', s.gettone)).chiuso).toBeNull(); expect(eroe('Aria').g!.stato.aurei).toBe(321);
+  // un indirizzo che ha già un conto non si può dare a un ospite, e l'ospite resta com'era
+  const g2 = await r.ospite(); tra(61_000); const c2 = await r.chiama('codice', { email: 'a@a.it' }); expect((await r.chiama('entra', { email: 'a@a.it', codice: c2.prova, dispositivo: r.d() }, g2)).motivo).toBe('email_gia_usata'); expect((await r.chiama('conto', {}, g2)).ospite).toBe(true);
+});
+
+test('codice di recupero: vale una volta, scollega tutti gli altri, quello vecchio non vale più', async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g), primo = (await r.chiama('nuovo-recupero', {}, g)).recupero as string; expect(primo).toMatch(/^([A-Z2-9]{5}-){3}[A-Z2-9]{5}$/);
+  const buono = (await r.chiama('nuovo-recupero', {}, g)).recupero as string, usa = (codice: string) => r.chiama('recupero', { codice, dispositivo: r.d('nuovo') });
+  expect((await usa(primo)).motivo).toBe('recupero_sbagliato'); expect((await usa('AAAAA-AAAAA-AAAAA-AAAAA')).motivo).toBe('recupero_sbagliato');
+  const l = await Promise.all([usa(buono.toLowerCase().replaceAll('-', ' ')), usa(buono)]), s = l.find((x) => x.gettone)!; expect(l.filter((x) => x.gettone)).toHaveLength(1); expect(s.recupero).not.toBe(buono);
+  expect(a.chiuso?.motivo).toBe('gettone'); expect((await r.chiama('conto', {}, g)).stato).toBe(401); expect((await dentro(z, 'Aria', s.gettone)).chiuso).toBeNull(); expect((await usa(s.recupero)).gettone).toBeTruthy();
+});
+
+test('limite per indirizzo: dopo troppe prove si aspetta, gli altri entrano lo stesso', async () => {
+  const r = regno(), [massimo] = FRENI.ospite, prova = (ip: string) => r.chiama('ospite', { dispositivo: r.d() }, undefined, ip);
+  for (let i = 0; i < massimo; i++) expect((await prova('10.9.9.9')).stato).toBe(200); const no = await prova('10.9.9.9'); expect(no).toMatchObject({ stato: 429, motivo: 'troppe_prove' }); expect(no.tra).toBeGreaterThan(3000);
+  expect((await prova('10.9.9.8')).stato).toBe(200); tra(3_600_001); expect((await prova('10.9.9.9')).stato).toBe(200);
+  expect(rete('2001:db8:1:2:3:4:5:6')).toBe(rete('2001:db8:1:2::9')); expect(rete('2001:db8::1')).not.toBe(rete('2001:db8:0:1::1')); expect(maschera('mario@esempio.co.uk')).toBe('m•••@e•••.uk');
+});
+
+test('richieste rovinate o da un’altra pagina: rifiutate senza rompere niente', async () => {
+  const r = regno(); for (const c of ['', '{', '[]', 'null', '{"dispositivo":3}', JSON.stringify({ dispositivo: { id: 'x', nome: 'y' } }), 'a'.repeat(5000)]) expect((await r.chiama('ospite', c)).stato, c.slice(0, 20)).toBeGreaterThanOrEqual(400);
+  for (const email of ['', 'x', 'a@b', 'a b@c.it', '<a>@b.it', 7, 'a'.repeat(300) + '@b.it']) expect((await r.chiama('codice', { email })).motivo).toBe('email_non_valida');
+  expect((await r.chiama('ospite', { dispositivo: r.d() }, undefined, '1.1.1.1', { Origin: 'https://cattivo.example' })).motivo).toBe('origine'); expect((await r.chiama('niente')).stato).toBe(404);
+  delete r.env.PROVA; expect((await r.chiama('codice', { email: 'a@b.it' })).motivo).toBe('email_spente');   // fuori dalla prova locale, senza il segreto, l'e-mail resta chiusa
+});
+
+test('nomi unici: due che lo chiedono insieme, uno solo lo ha; maiuscole e forme Unicode non ingannano', async () => {
+  const r = regno(), z = r.zona(), z2 = r.zona('valle_lumeria/2'), l = [linea(z), linea(z2)]; const g = [await r.ospite(), await r.ospite()]; await Promise.all(l.map((x, i) => x.entra('Aria', g[i]!))); await respira(200);
+  expect(l.filter((x) => x.chiuso?.motivo === 'nome_preso')).toHaveLength(1); expect(z.rapporto().giocatori + z2.rapporto().giocatori).toBe(1); const terzo = await r.ospite();
+  for (const n of ['ARIA', 'aria', 'Ａria']) expect((await dentro(z, n, terzo)).chiuso?.motivo, n).toBe('nome_preso'); expect((await dentro(z, 'Ariel', terzo)).chiuso).toBeNull();
+});
+
+test('magazzino del conto: quello che mette uno lo prende l’altro, e il registro torna sempre', async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g), st = eroe('Aria').g!.stato; st.aurei += 1000;
+  const spada = dai('Aria', 'cosa-1'), o = st.borsa[spada]!; st.magazzino = new Array<Oggetto | null>(CASELLE_MAGAZZINO).fill(null); st.magazzino[0] = o; st.borsa[spada] = null; a.cade(CHIUSURA.esco); await respira(300);
+  await dentro(z, 'Bice', g); const b = eroe('Bice').g!.stato; expect(b.magazzino![0]).toEqual(o); expect(b.borsa.some((x) => x?.uid === o.uid)).toBe(false); const c = r.conto(g); expect(await c.controlla()).toEqual([]);
+  const v = b.borsa.findIndex((x) => !x); b.borsa[v] = b.magazzino![0]!; b.magazzino![0] = null; b.aurei += 5; await respira(61_000); expect(await c.controlla()).toEqual([]); const m = await c.movimenti(); expect(m.some((x) => x.dove === 'magazzino' && x.cose.includes(o.uid))).toBe(true); expect(m.at(-1)!.perche).toContain('nascita');
+  // chi tocca una scheda a mano si vede: il controllo non torna più
+  const sql = (c as unknown as { sql(t: string): { scheda: string }[] }), [riga] = sql.sql("SELECT scheda FROM personaggio WHERE chiave = 'ninja/bice'"), falsa = JSON.parse(riga!.scheda); falsa.salvato.stato.aurei += 1; (c as unknown as { sql(t: string, ...v: string[]): unknown }).sql("UPDATE personaggio SET scheda = ? WHERE chiave = 'ninja/bice'", JSON.stringify(falsa)); expect(await c.controlla()).toHaveLength(1);
+});
+
+test('una scheda vecchia che arriva tardi non copre quella nuova', async () => {
+  const attese: (() => void)[] = []; let ferma = false; const r = regno({ guasta: () => (ferma ? new Promise<void>((f) => { attese.push(f); }) : undefined) }), z = r.zona(), g = await r.ospite(); await dentro(z, 'Aria', g); await respira(1500);
+  const st = eroe('Aria').g!.stato; ferma = true; st.aurei = 111; await respira(61_000); ferma = false; st.aurei = 222; await respira(61_000); for (const f of attese) f(); await respira(100);
+  expect((await r.conto(g).movimenti())[0]!.aurei).not.toBe(-111); await r.conto(g).controlla().then((x) => expect(x).toEqual([])); const v = JSON.parse((r.conto(g) as unknown as { sql(t: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio')[0]!.scheda); expect(v.salvato.stato.aurei).toBe(222);
+});
+
+test('scambio e guasto a metà: dopo la caduta l’oggetto è di uno solo, mai di due e mai di nessuno', async () => {
+  let rotto = ''; const muto = vi.spyOn(console, 'error').mockImplementation(() => {}), r = regno({ guasta: (k) => { if (rotto && k.includes(rotto)) throw new Error('rete'); } }), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(); await dentro(z, 'Aria', ga); await dentro(z, 'Boro', gb); await respira(2500);
+  const s = accese.at(-1)!, a = eroe('Aria'), b = eroe('Boro'), i = dai('Aria', 'cosa-2'), o = a.g!.stato.borsa[i]!, prima = (b.g!.stato.aurei = 100); await respira(61_000); a.g!.stato.borsa[i] = null; b.g!.stato.borsa[b.g!.stato.borsa.findIndex((x) => !x)] = o; a.g!.stato.aurei += 40; b.g!.stato.aurei -= 40;
+  rotto = 'aria'; s.mondo.annuncia('scambio', { da: a, a: b, aureiDa: 0, aureiA: 40, daDa: [], daA: [] }); await respira(100);
+  expect(r.diari.get(V1)!.length).toBeGreaterThan(0);                                                     // Boro è scritto, Aria no: qui la zona cade
+  rotto = ''; const z2 = r.zona(); accese.length = 0; const chi = await Promise.all([dentro(z2, 'Aria', ga), dentro(z2, 'Boro', gb)]); expect(chi.map((x) => x.chiuso)).toEqual([null, null]);
+  const ha = (n: string) => eroe(n).g!.stato.borsa.some((x) => x?.uid === o.uid); expect([ha('Aria'), ha('Boro')]).toEqual([false, true]); expect(eroe('Boro').g!.stato.aurei).toBe(prima - 40); expect(r.diari.get(V1)).toEqual([]);
+  for (const g of [ga, gb]) expect(await r.conto(g).controlla()).toEqual([]); expect((await r.conto(ga).movimenti()).some((m) => m.perche.includes('scambio:Boro'))).toBe(true); muto.mockRestore();
+});
+
+test('gettare a terra e raccogliere: chi getta è scritto prima di chi prende, anche se il suo conto non risponde', async () => {
+  let rotto = false; const muto = vi.spyOn(console, 'error').mockImplementation(() => {}), r = regno({ guasta: (k) => { if (rotto && k.includes('aria')) throw new Error('rete'); } }), z = r.zona(), ga = await r.ospite(), a = await dentro(z, 'Aria', ga); await respira(3000);
+  const st = eroe('Aria').g!.stato, i = dai('Aria', 'cosa-3'), uid = st.borsa[i]!.uid; await respira(61_000); rotto = true; a.invia({ t: 'butta', casella: i, quanti: st.borsa[i]!.quanti }); await respira(200);
+  expect(st.borsa.some((x) => x?.uid === uid)).toBe(false); expect(r.diari.get(V1)!.at(-1)!.testo).not.toContain(uid); rotto = false; const z2 = r.zona(); await respira(50); accese.length = 0; await dentro(z2, 'Aria', ga); expect(eroe('Aria').g!.stato.borsa.some((x) => x?.uid === uid)).toBe(false); muto.mockRestore();
+});
+
+test('chat: ignorare, segnalare con gli ultimi messaggi, silenzio deciso da una persona', async () => {
+  const r = regno(), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb), parole = (l: typeof a) => l.eventi.flatMap((e) => (e.t === 'chat' && e.da === 'Boro' ? [e.testo] : []));
+  const parla = async (testo: string) => { b.invia({ t: 'chat', canale: 'regno', testo }); await respira(16_000); }; await parla('brutte cose'); expect(parole(a)).toEqual(['brutte cose']);
+  a.invia({ t: 'segnala', op: 's1', nome: 'Boro', perche: 'insulti' }); a.invia({ t: 'segnala', op: 's1', nome: 'Boro', perche: 'insulti' }); a.invia({ t: 'ignora', op: 'i1', nome: 'Boro', si: true }); a.invia({ t: 'ignora', op: 'i2', nome: 'Aria', si: true }); await respira(200);
+  expect(r.segnalazioni).toHaveLength(1); expect(r.segnalazioni[0]).toMatchObject({ da: 'Aria', contro: 'Boro', perche: 'insulti', messaggi: [{ da: 'Boro', testo: 'brutte cose' }] }); const esiti = a.eventi.filter((e) => e.t === 'esito'); expect(esiti).toContainEqual({ t: 'esito', op: 'i1', ok: true }); expect(esiti).toContainEqual({ t: 'esito', op: 'i2', ok: false, motivo: 'te_stesso' });
+  await parla('ancora'); expect(parole(a)).toEqual(['brutte cose']); expect(parole(b)).toHaveLength(2); a.invia({ t: 'ignora', op: 'i3', nome: 'Boro', si: false }); await respira(200);
+  await r.conto(gb).sanziona('ora', 'insulti'); await parla('zitto?'); expect(parole(a)).toHaveLength(1); expect(b.eventi).toContainEqual({ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: 60 } }); expect((await r.chiama('conto', {}, gb)).avvisi[0]).toMatchObject({ tipo: 'sanzione_ora' });
+  await respira(3_600_000); await parla('scusate'); expect(parole(a)).toHaveLength(2); await r.conto(gb).sanziona('sospeso', 'grave'); expect(b.chiuso).not.toBeNull(); expect((await dentro(z, 'Boro', gb)).chiuso?.motivo).toBe('sospeso'); await r.conto(gb).perdona(); expect((await dentro(z, 'Boro', gb)).chiuso).toBeNull();
+}, 30_000);
