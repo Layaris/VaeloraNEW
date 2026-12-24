@@ -1,0 +1,28 @@
+// Unico punto in cui il codice legge dati/*.json. Nessun numero di gioco si copia altrove.
+import classi from '../../../dati/classi.json' with { type: 'json' };
+import curva from '../../../dati/curva-livelli.json' with { type: 'json' };
+import economia from '../../../dati/economia.json' with { type: 'json' };
+import gruppo from '../../../dati/gruppo.json' with { type: 'json' };
+import incisioni from '../../../dati/incisioni.json' with { type: 'json' };
+import mostri from '../../../dati/mostri.json' with { type: 'json' };
+import oggetti from '../../../dati/oggetti.json' with { type: 'json' };
+import pietre from '../../../dati/pietre-mistiche.json' with { type: 'json' };
+import potenziamento from '../../../dati/potenziamento.json' with { type: 'json' };
+import regole from '../../../dati/regole.json' with { type: 'json' };
+
+export interface VoceCurva {
+  livello: number; expPerSalire: number;
+  mostro: { vita: number; attacco: number; difesa: number; esperienza: number; aurei: number };
+  giocatoreTipico: { attacco: number; difesa: number; vita: number; critico: number; dps: number; potenziamentoMedio: number };
+  vitaPietra: number;
+}
+export interface TipoMostro { vita: number | string; attacco: number; esperienza: number; aurei: number; ricomparsa: number }
+export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string }
+export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
+
+export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole } as const;
+export const CURVA = curva.livelli as VoceCurva[];
+export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
+export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
+export const MOSTRI = new Map((mostri.mostri as DatoMostro[]).map((m) => [m.id, m]));
+export const PIETRE = new Map((pietre.pietre as DatoPietra[]).map((p) => [p.id, p]));

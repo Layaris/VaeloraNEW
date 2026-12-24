@@ -1,0 +1,112 @@
+// Monta i sistemi e tiene insieme il mondo. Non contiene regole di gioco.
+import { PASSO, type Comando, type Evento, type IdEntita, type MappaSim, type TipoEntita } from '@vaelora/protocol';
+import { creaCaso, DATI } from '@vaelora/shared';
+import type { Destinatari, Entita, FattiInterni, Mondo, Salvataggio, Sistemi } from './nucleo.ts';
+import { creaCombattimento } from './combattimento/index.ts';
+import { creaGiocatore } from './giocatore/index.ts';
+import { creaMondoVivo } from './mondo/index.ts';
+import { creaMostri } from './mostri/index.ts';
+import { creaPietre } from './pietre/index.ts';
+import { creaGruppo } from './gruppo/index.ts';
+import { creaOggetti } from './oggetti/index.ts';
+import { creaVista } from './vista/index.ts';
+
+export interface Simulazione {
+  readonly mondo: Mondo;
+  entra(c: Extract<Comando, { t: 'entra' }>, salvato?: Salvataggio): IdEntita;
+  comando(id: IdEntita, c: Comando): void;
+  esci(id: IdEntita): Salvataggio | null;
+  /** avanza di PASSO secondi */
+  passo(): void;
+  /** eventi per quel giocatore dall'ultima volta, in ordine; li svuota */
+  ritira(id: IdEntita): Evento[];
+  salva(id: IdEntita): Salvataggio | null;
+}
+
+const CELLA = 16;
+const RIPOSO = { dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo' as const, azioneFinoA: 0, ultimoScontro: -999, morto: false };
+
+export function creaSimulazione(opz: { mappa: MappaSim; seme: number }): Simulazione {
+  const griglia = new Map<number, Set<Entita>>();
+  const cellaDi = new Map<IdEntita, number>();
+  const chiave = (x: number, z: number) => (Math.floor(x / CELLA) + 4096) * 8192 + Math.floor(z / CELLA) + 4096;
+  const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
+  let ultimoId = 0, ordine = 0;
+  const attese: { a: number; n: number; f: () => void }[] = [];
+
+  function inGriglia(e: Entita) {
+    const k = chiave(e.x, e.z), prima = cellaDi.get(e.id);
+    if (k === prima) return;
+    if (prima !== undefined) griglia.get(prima)?.delete(e);
+    let c = griglia.get(k); if (!c) griglia.set(k, (c = new Set()));
+    c.add(e); cellaDi.set(e.id, k);
+  }
+
+  const mondo: Mondo = {
+    ora: 0, passo: 0, seme: opz.seme, mappa: opz.mappa, caso: creaCaso(opz.seme),
+    entita: new Map(), giocatori: new Map(), s: {} as Sistemi,
+    nuovoId: () => ++ultimoId,
+    aggiungi(p) {
+      const e = { ...RIPOSO, effetti: [], ...p, id: p.id ?? mondo.nuovoId() } as Entita;
+      mondo.entita.set(e.id, e); if (e.tipo === 'giocatore') mondo.giocatori.set(e.id, e);
+      inGriglia(e); return e;
+    },
+    togli(id, motivo) {
+      const e = mondo.entita.get(id); if (!e) return;
+      vista.tolta(e, motivo);
+      griglia.get(cellaDi.get(id)!)?.delete(e); cellaDi.delete(id);
+      mondo.entita.delete(id); mondo.giocatori.delete(id);
+    },
+    vicine(x, z, raggio, tipo?: TipoEntita, anche = false) {
+      const r: Entita[] = [], r2 = raggio * raggio;
+      for (let cx = Math.floor((x - raggio) / CELLA); cx <= Math.floor((x + raggio) / CELLA); cx++)
+        for (let cz = Math.floor((z - raggio) / CELLA); cz <= Math.floor((z + raggio) / CELLA); cz++)
+          for (const e of griglia.get((cx + 4096) * 8192 + cz + 4096) ?? [])
+            if ((!tipo || e.tipo === tipo) && (anche || !e.morto) && (e.x - x) ** 2 + (e.z - z) ** 2 <= r2) r.push(e);
+      return r.sort((a, b) => a.id - b.id);
+    },
+    manda: (ev: Evento, a: Destinatari) => vista.manda(ev, a),
+    sporca(e, ...campi) { for (const c of campi) e.g?.sporco.add(c); },
+    quando(fatto, f) { ((ascolti[fatto] ??= []) as ((d: any) => void)[]).push(f); },
+    annuncia(fatto, d) { for (const f of ascolti[fatto] ?? []) f(d); },
+    dopo(secondi, f) { attese.push({ a: mondo.ora + secondi, n: ordine++, f }); },
+  };
+  const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
+  const s = mondo.s;
+  s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo);
+  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo];
+
+  return {
+    mondo,
+    entra(c, salvato) {
+      const e = s.giocatore.crea(c, salvato);
+      vista.entra(e); mondo.annuncia('entrato', { chi: e });
+      return e.id;
+    },
+    comando(id, c) {
+      const e = mondo.giocatori.get(id); if (!e) return;
+      if (c.t === 'eco') return vista.manda({ t: 'eco', ms: c.ms, ora: mondo.ora }, { solo: id });
+      if (c.t === 'chat') return vista.manda({ t: 'chat', canale: c.canale, da: e.nome, testo: c.testo.slice(0, 200), ora: mondo.ora }, c.canale === 'vicini' ? { vicino: e } : c.canale === 'gruppo' ? { a: s.gruppo.membri(e).map((m) => m.id) } : 'tutti');
+      for (const x of fila) if (x.comando?.(e, c)) return;
+    },
+    esci(id) {
+      const e = mondo.giocatori.get(id); if (!e) return null;
+      const salvato = s.giocatore.salva(e);
+      mondo.annuncia('uscito', { chi: e }); mondo.togli(id, 'uscito'); vista.esce(id);
+      return salvato;
+    },
+    passo() {
+      mondo.passo++; mondo.ora = mondo.passo * PASSO;
+      if (attese.length) {
+        const pronte = attese.filter((t) => t.a <= mondo.ora).sort((a, b) => a.a - b.a || a.n - b.n);
+        if (pronte.length) { for (const t of pronte) attese.splice(attese.indexOf(t), 1); for (const t of pronte) t.f(); }
+      }
+      for (const x of fila) x.passo?.(PASSO);
+      for (const e of mondo.entita.values()) inGriglia(e);
+      vista.passo();
+    },
+    ritira: (id) => vista.ritira(id),
+    salva(id) { const e = mondo.giocatori.get(id); return e ? s.giocatore.salva(e) : null; },
+  };
+}

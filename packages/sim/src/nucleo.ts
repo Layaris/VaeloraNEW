@@ -1,0 +1,144 @@
+// IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
+// Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
+import type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { Caso } from '@vaelora/shared';
+
+/** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
+export interface Effetto { id: string; finoA: number; da?: IdEntita; valore?: number; stat?: Record<string, number>; prossimoTick?: number; dati?: Record<string, number> }
+
+export interface Entita {
+  id: IdEntita; tipo: TipoEntita; modello: string; nome: string; livello: number;
+  x: number; z: number; dir: number;
+  /** raggio del corpo, metri */ raggio: number;
+  vita: number; vitaMax: number;
+  attacco: number; difesa: number; /** 0..1 */ critico: number; /** m/s */ velocita: number;
+  azione: Azione; /** ora in cui l'azione finisce (0 = libera) */ azioneFinoA: number;
+  effetti: Effetto[];
+  /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
+  morto: boolean;
+  regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
+  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
+}
+
+/** Tutto ciò che è solo dei giocatori. StatoGiocatore (contratto) è la parte visibile e salvata; il resto è di lavoro. */
+export interface DatiGiocatore {
+  stato: StatoGiocatore;
+  /** campi di StatoGiocatore cambiati dopo l'ultimo invio: la vista li manda in un solo evento 'stato' */
+  sporco: Set<keyof StatoGiocatore>;
+  /** ultimo 'n' di muovi elaborato */ n: number;
+  bersaglio: IdEntita | null;
+  invulnerabileFinoA: number;
+  /** spazio privato dei sistemi: ognuno usa solo la sua chiave */
+  combattimento: Record<string, any>; oggetti: Record<string, any>; gruppo: Record<string, any>;
+}
+export interface DatiMostro {
+  dato: string; branco: number; casa: { x: number; z: number };
+  /** se evocato da una Pietra */ pietra?: IdEntita;
+  /** danno fatto da ogni giocatore, per bottino ed esperienza */ danni: Map<IdEntita, number>;
+  minaccia: Map<IdEntita, number>;
+  moltEsp: number; ia: Record<string, any>;
+}
+export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number }
+
+export type Destinatari = { vicino: { x: number; z: number; raggio?: number } } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
+
+/** Fatti interni, tra sistemi (non vanno al client). */
+export interface FattiInterni {
+  danno: { da: Entita; a: Entita; danno: number };
+  /** l'entità è appena arrivata a vita 0: chi ha competenza reagisce (esperienza, bottino, ricomparsa, ondate) */
+  morte: { chi: Entita; da?: Entita };
+  entrato: { chi: Entita }; uscito: { chi: Entita };
+  livello: { chi: Entita };
+}
+
+export interface Mondo {
+  /** secondi di simulazione */ ora: number;
+  passo: number; seme: number;
+  mappa: MappaSim; caso: Caso;
+  entita: Map<IdEntita, Entita>;
+  /** solo giocatori */ giocatori: Map<IdEntita, Entita>;
+  nuovoId(): IdEntita;
+  /** campi facoltativi con valori di riposo; assegna id e la mette in griglia */
+  aggiungi(e: Partial<Entita> & Pick<Entita, 'tipo' | 'modello' | 'nome' | 'livello' | 'x' | 'z'>): Entita;
+  togli(id: IdEntita, motivo: 'morto' | 'raccolto' | 'uscito'): void;
+  /** entità vive (o tutte) il cui centro è entro raggio, in ordine di id. */
+  vicine(x: number, z: number, raggio: number, tipo?: TipoEntita, anchePerMorti?: boolean): Entita[];
+  manda(e: Evento, a: Destinatari): void;
+  /** segna un campo dello stato del giocatore da rimandare al client */
+  sporca(e: Entita, ...campi: (keyof StatoGiocatore)[]): void;
+  quando<K extends keyof FattiInterni>(fatto: K, f: (d: FattiInterni[K]) => void): void;
+  annuncia<K extends keyof FattiInterni>(fatto: K, d: FattiInterni[K]): void;
+  dopo(secondi: number, f: () => void): void;
+  s: Sistemi;
+}
+
+/** Ogni sistema: un passo da 0,05 s e i comandi che capisce (ritorna true se il comando era suo). */
+export interface Sistema {
+  passo?(dt: number): void;
+  comando?(e: Entita, c: Comando): boolean;
+}
+
+export interface Colpo {
+  /** moltiplicatore dell'attacco */ coeff: number;
+  tipo: 'normale' | 'abilita' | 'dot'; mossa?: string; /** metri di spinta */ spinta?: number;
+  /** bonus aggiuntivo 0.2 = +20% */ bonus?: number; critico?: boolean; senzaCritico?: boolean;
+  /** danno già calcolato: salta la formula */ fisso?: number;
+}
+export interface SistemaCombattimento extends Sistema {
+  /** calcola e applica un colpo, manda 'colpo', annuncia 'danno' e se serve 'morte'. Ritorna il danno fatto. */
+  infliggi(da: Entita, a: Entita, colpo: Colpo): number;
+  cura(da: Entita, a: Entita, quanta: number): number;
+  /** controlli con resistenza crescente. false = immune */
+  effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita }): boolean;
+  togliEffetto(su: Entita, id: string): void;
+  ha(e: Entita, id: string): boolean;
+  /** sposta con ostacoli, bordo della mappa, pendii. Ritorna false se bloccata. */
+  sposta(e: Entita, dx: number, dz: number): boolean;
+  /** velocità vera, con effetti (0 se stordito o bloccato) */
+  velocita(e: Entita): number;
+  puoAgire(e: Entita): boolean;
+  nellaForma(forma: FormaPericolo, x: number, z: number, dir: number, e: Entita): boolean;
+  nemici(a: Entita, b: Entita): boolean;
+  inCombattimento(e: Entita): boolean;
+  /** mostra il segnale a terra e dopo durata colpisce chi è dentro (il colpo opzionale può essere sostituito da una funzione) */
+  pericolo(da: Entita, forma: FormaPericolo, x: number, z: number, dir: number, durata: number, colpo: Colpo | ((presi: Entita[]) => void)): void;
+}
+export interface SistemaGiocatore extends Sistema {
+  /** crea il personaggio nuovo o da salvataggio e lo mette nel mondo */
+  crea(c: Extract<Comando, { t: 'entra' }>, salvato?: Salvataggio): Entita;
+  /** ricalcola attacco, difesa, vita massima... da livello, caratteristiche, oggetti (s.oggetti.bonus), effetti, gruppo */
+  ricalcola(e: Entita): void;
+  esperienza(e: Entita, quanta: number, dettaglio?: { base: number; bonusGruppo: number; affiatamento: number; catena: number }): void;
+  aurei(e: Entita, quanti: number): boolean;
+  salva(e: Entita): Salvataggio;
+}
+export interface SistemaMostri extends Sistema {
+  crea(dato: string, x: number, z: number, opz?: { branco?: number; pietra?: IdEntita; livello?: number; moltVita?: number; bersaglio?: IdEntita }): Entita;
+}
+export interface SistemaPietre extends Sistema {
+  /** annuncio e caduta (3 s). Ritorna l'id che avrà la pietra. */
+  faiCadere(dato: string, x: number, z: number): IdEntita;
+}
+export interface SistemaGruppo extends Sistema {
+  /** membri (anche lontani); da solo = [e] */ membri(e: Entita): Entita[];
+  /** membri entro il raggio di condivisione e attivi */ vicini(e: Entita): Entita[];
+  stesso(a: Entita, b: Entita): boolean;
+  stato(e: Entita): StatoGruppo | null;
+}
+export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
+export interface SistemaOggetti extends Sistema {
+  crea(id: string, opz?: { quanti?: number; piu?: number; rarita?: Rarita; incisioni?: { tipo: string; valore: number }[] }): Oggetto;
+  /** false = borsa piena */ dai(e: Entita, o: Oggetto): boolean;
+  /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
+  bonus(e: Entita): BonusOggetti;
+  /** mette a terra oggetti o Aurei ad arco attorno al punto */
+  lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[]): void;
+  /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
+  bottinoDi(caduto: Entita, di: Entita[]): void;
+}
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema }
+
+export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
+export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };
