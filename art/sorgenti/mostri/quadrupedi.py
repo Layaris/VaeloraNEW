@@ -385,7 +385,9 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
             info = np.zeros(6); info[:3] = c if tp != 1 else np.array(HD[0](m.TESTA['occhio'])) * V(np.sign(c[0]), 1, 1); s = HD[1](np.array([unita(np.array(m.TESTA['sguardo'], float))]))[0]; info[3:] = s * V(np.sign(c[0]), 1, 1); cen = np.concatenate([cen, np.tile(info, (len(f), 1))])
         P, T, W, S = map(np.concatenate, (PP, TT, WW, SC)); uv = svolgi(S, T, zone_uv(m, P, T, W, sk, HD, parte), .004 if lato > 600 else .008); ca, no_, orm = cuoci_texture(m, F, cam, sk, HD, P, T, uv, W, tipo, cen, lato)
         N = normali(P, T); ch = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = T.reshape(-1)[i]
-        geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=W[vi], F=inv.reshape(-1, 3)); parti = [('corpo', geo, dict(name='corpo', normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0)))]
+        geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=W[vi], F=inv.reshape(-1, 3)); mat = lambda nome: dict(name=nome, normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0))
+        def solo(k): vv, ff = np.unique(geo['F'][k], return_inverse=True); return {**{c: v[vv] for c, v in geo.items() if c != 'F'}, 'F': ff.reshape(-1, 3)}
+        parti = [('corpo', solo(tipo == 0), mat('corpo')), ('occhi', solo(tipo > 0), mat('occhi'))] if nc > 2000 else [('corpo', geo, mat('corpo'))]   # occhi, denti e unghie a parte: la tinta della variante non li tocca (GR3)
         if os.environ.get('GUARDA'): from PIL import Image; Image.fromarray(ca).save(os.environ['GUARDA'] + f'/tex{suf}.png'); Image.fromarray(no_).save(os.environ['GUARDA'] + f'/nor{suf}.png')
         tx = [('corpo_colore', ca), ('corpo_normal', no_), ('corpo_orm', orm)]
         if nf:

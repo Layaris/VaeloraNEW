@@ -24,7 +24,7 @@ riempi(sM, modelli, par.get('mostro')); sL.value = par.get('livello') ?? '0';
 let mixer: THREE.AnimationMixer | null = null, corpo: THREE.Object3D | null = null, clip: THREE.AnimationClip[] = [], tinta: Tinta | undefined, passo = 0; const fermo = par.get('t');
 
 function applica(o: THREE.Object3D, t?: Tinta) {
-  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'bagliore') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
 }
 /** Le ossa ingrandite cambiano la sagoma della variante: si applicano dopo ogni passo dell'animazione. */
 function ossa() { if (!corpo || !tinta?.ossa) return; for (const [n, k] of Object.entries(tinta.ossa)) corpo.getObjectByName(n)?.scale.setScalar(k); }

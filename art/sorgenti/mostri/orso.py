@@ -7,7 +7,7 @@ from quadrupedi import Testa, bocca_giu, locale, mescola, gruppi, finiture, RUM,
 from lupo import zampa
 
 NOME = 'orso'; ULULA = True; FIANCO = .27; GROSSO = 1.2
-ANDATURE = dict(passo=1.15, corsa=5.6, Tp=1.20, Tc=.58)
+ANDATURE = dict(passo=1.15, corsa=5.0, Tp=1.20, Tc=.58)
 G = dict(bacino=(0, .800, -.58), lombi=(0, .850, -.29), dorso=(0, .880, .02), torace=(0, .870, .30), collo1=(0, .860, .47), collo2=(0, .890, .62), testa=(0, .930, .75),
          coda1=(0, .840, -.79), coda2=(0, .800, -.83), coda3=(0, .765, -.85), coda4=(0, .735, -.86), coda5=(0, .710, -.865), codaF=(0, .685, -.865),
          scapola=(.110, 1.000, .29), omero=(.190, .720, .450), avambraccio=(.200, .490, .290), mano=(.180, .175, .335), ditaA=(.180, .065, .400), puntaA=(.180, .020, .510),

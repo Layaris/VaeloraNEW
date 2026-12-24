@@ -13,7 +13,7 @@ const lato = +(process.argv.find((a) => a.startsWith('--lato='))?.slice(7) ?? 20
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(ingresso);
 const imageDecoder = async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
-const passi = [dedup(), weld(), resample(), prune({ keepExtras: true })];
+const passi = [dedup({ keepUniqueNames: true }), weld(), resample(), prune({ keepExtras: true })];
 if (+rapporto < 1) passi.push(simplify({ simplifier: MeshoptSimplifier, ratio: +rapporto, error: 0.01 }));
 const lineare = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false, generateMipmap: true, imageDecoder };
 passi.push(ktx2({ ...lineare, isUASTC: true, needSupercompression: true, slots: /normal/i }), ktx2({ ...lineare, isUASTC: false, qualityLevel: 160, slots: /occlusion|roughness/i }), ktx2({ isUASTC: false, qualityLevel: 200, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));

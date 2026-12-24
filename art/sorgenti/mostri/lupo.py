@@ -73,7 +73,7 @@ def testa(F, H, D):
     u(T, tuple(o), (r + .0038,) * 3, .006)
     l = unita(np.cross([0, 1, 0], s)); l = l if l[0] > 0 else -l; su = np.cross(s, l); su = su if su[1] > 0 else -su
     a = .32; l2 = l * np.cos(a) + su * np.sin(a); su2 = su * np.cos(a) - l * np.sin(a)   # taglio a mandorla, angolo esterno piu' alto
-    u(T, tuple(o + s * (r + .003)), (.0140, .0078, .0125), .0015, -1, np.stack([l2, su2, s]))
+    u(T, tuple(o + s * (r + .003)), (.0142, .0064, .0125), .0015, -1, np.stack([l2, su2, s]))
     # orecchie sottili e dritte, conca davanti
     A = np.array([.046, .034, -.034]); B = np.array([.067, .126, -.040]); lat = unita(V(.84, -.20, -.45)); L = D(np.array([lat]))[0]
     n = np.cross(B - A, lat); n = unita(n); n = n if n[2] > 0 else -n; C = (A + B) / 2 + lat * .001
@@ -138,7 +138,7 @@ def colora(p, n, d, W, sk, HD, A, ao):
     cu = d2('ditaA', 'ditaP') * gradino(-.5, -.8, n[:, 1]) * (p[:, 1] < .02); col = mix(col, np.array([.09, .08, .08]), cu); ril = ril * (1 - cu)
     return np.clip(col, 0, 1), ruv, ril
 
-OCCHI = ((.80, .52, .13), (.42, .20, .04))
+OCCHI = ((.78, .55, .17), (.38, .20, .05))
 def colora_pezzo(k, p, n, c):
     from quadrupedi import RUM
     if k == 1:
