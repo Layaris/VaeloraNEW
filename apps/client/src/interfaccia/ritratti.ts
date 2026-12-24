@@ -1,65 +1,52 @@
-// Ritratti rotondi. Il Guerriero viene dalla tavola di Daniele; gli altri sono vestiti dipinti attorno allo stesso volto, mezzo coperto, in attesa dei modelli 3D definitivi.
+// Ritratti rotondi. Il Guerriero viene dalla tavola di Daniele; le altre classi hanno il loro emblema: bronzo in rilievo su smalto scuro del colore della classe, finché non ci sono i ritratti dei modelli 3D.
 import type { Classe } from '@vaelora/protocol';
-import { alone, brilla, dipinto, granaSu, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
+import { alone, dipinto, granaSu, sfuma, tela, vela, volume, type C2, type Materia, type Tela } from './pennello.ts';
 import guerriero from './img/ritratto-guerriero.webp';
 
-const TINTE: Record<Classe, [string, string, string]> = { guerriero: ['#3a2418', '#c86a3c', '#ffc27a'], ninja: ['#0c2628', '#2f9a92', '#a8fff0'], shura: ['#1c0a2e', '#8a44d0', '#e0a8ff'], sciamana: ['#2c1608', '#d8823a', '#ffe0a0'] };
 const M = (chiaro: string, medio: string, scuro: string): Materia => ({ chiaro, medio, scuro }), P = (d: string) => new Path2D(d);
-const NOTTE = M('#5a5662', '#25222c', '#08070a'), FERRO = M('#c4c0ba', '#5c5852', '#17140f'), CANUTA = M('#f4eef8', '#a79cb8', '#3a3148');
+const BRONZO = M('#ffe0a0', '#b67a38', '#3f210c'), CHIARO = M('#fff2cc', '#d8a050', '#5a3212'), CUPO = M('#b8854a', '#5e3a1a', '#1c0e06');
+/** smalto: buio, colore, luce */
+const SMALTO: Record<Classe, [string, string, string]> = { guerriero: ['#1c0605', '#5e130f', '#d85a3a'], ninja: ['#03110f', '#0b423e', '#36b8a8'], shura: ['#0b0414', '#351660', '#a064ec'], sciamana: ['#140803', '#5c2408', '#f09a3a'] };
 const due = (x: C2, f: () => void) => { f(); x.save(); x.translate(100, 0); x.scale(-1, 1); f(); x.restore(); };
-/** Il volto dentro cappuccio o elmo: quello della tavola di Daniele, con un altro incarnato e la luce della classe, sempre in parte coperto (finché non ci sono i modelli delle altre classi).
- *  Senza immagine resta il buio con un filo di volto. Torna quello che accende gli occhi. */
-const PIU = 1.2, VICINO: [number, number, number, number, number, number] = [1.8 * PIU, 0, 0, 1.8 * PIU, 90 - 90 * PIU, 84 - 81 * PIU]; // il volto riempie il cerchio come quello del Guerriero
-const APERTURA = P('M31.4 40 Q31 20 50 19 Q69 20 68.6 40 Q68.6 60 50 76 Q31.4 60 31.4 40Z');
-function volto(x: C2, viso: HTMLImageElement | null, l: string, y: number, largo: number, pelle: string, stretto = 1) {
-  x.save(); x.fillStyle = '#0b0708'; x.fill(APERTURA); x.clip(APERTURA);
-  if (viso) {
-    // nella tavola gli occhi stanno a 280 e 452 su 720, alti 360: si portano dove li vuole la figura
-    const lato = (720 * 2 * largo) / 172; x.imageSmoothingQuality = 'high'; x.drawImage(viso, 50 - 0.508 * lato * stretto, y - lato / 2, lato * stretto, lato);
-    x.globalCompositeOperation = 'color'; x.globalAlpha = 0.45; x.fillStyle = pelle; x.fillRect(20, 0, 60, 90); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = 0.5; x.fillStyle = l; x.fillRect(50, 0, 40, 90); x.globalCompositeOperation = 'color-dodge'; x.globalAlpha = 0.12; x.fillStyle = '#c8b0a0'; x.fillRect(20, 0, 60, 90); x.globalAlpha = 1;
-    x.globalCompositeOperation = 'multiply'; x.fillStyle = sfuma(x, 0, y - 15, 0, y + 1, '#4a3a34', '#ffffff'); x.fillRect(20, 0, 60, y + 1); x.fillStyle = alone(x, 48, y + 4, 21, '#ffffff', '#e2d4cc', '#4a3a32'); x.fillRect(20, 0, 60, 90);
-  } else { x.fillStyle = alone(x, 46, y + 2, 20, vela(pelle, 0.75), vela(pelle, 0.28), '#00000000'); x.fillRect(20, y - 22, 60, 44); x.fillStyle = '#0a0606b0'; x.fill(P(`M30 ${y - 9} Q42 ${y - 3} 50 ${y - 1} Q58 ${y - 3} 70 ${y - 9} V${y - 20} H30Z`)); }
-  x.restore();
-  if (viso) return () => due(x, () => { const a = 50 - largo * stretto; x.save(); x.globalCompositeOperation = 'screen'; x.fillStyle = alone(x, a, y, 5, vela(l, 0.5), vela(l, 0.08), '#00000000'); x.fillRect(a - 6, y - 6, 12, 12); x.restore(); });
-  return () => due(x, () => { const a = 50 - largo; x.save(); x.shadowColor = l; x.shadowBlur = 9; x.fillStyle = l; x.fill(P(`M${a - 4.4} ${y - 0.5} Q${a - 0.6} ${y - 2.5} ${a + 3.8} ${y + 1.2} Q${a - 0.6} ${y + 1.9} ${a - 4.4} ${y - 0.5}Z`)); x.restore(); });
-}
-function busto(q: Tela, c: Classe, viso: HTMLImageElement | null) {
-  // due strati, dietro e davanti al volto: le pennellate vanno sulle vesti e non sulla faccia
-  const sotto = q.getContext('2d')!, [sopra, y] = tela(q.width, q.height); y.setTransform(...VICINO); let x: C2 = sotto; const ombra = (_: C2, l: string, alt = 45, largo = 8.5, pelle = '#a8704e', stretto = 1) => { dipinto(q, 'volto' + c, 0.9); const o = volto(sotto, viso, l, alt, largo, pelle, stretto); x = y; return o; };
-  const [f, m, l] = TINTE[c], veste = M(m, f, '#070504'); let occhi: () => void;
-  x.fillStyle = alone(x, 56, 38, 74, vela(m, 0.62), f, '#070505'); x.fillRect(0, 0, 100, 100);
-  if (c === 'ninja') {
-    volume(x, P('M4 102 Q8 76 34 70 L50 80 L66 70 Q92 76 96 102Z'), veste, [4, 70, 92, 32], { bordo: 1.5 }); due(x, () => volume(x, P('M2 100 Q4 78 24 73 L30 80 Q14 88 12 102Z'), M('#8a8f90', '#33393c', '#0a0d0e'), [2, 73, 28, 28], { bordo: 1.2, lucido: 0.4 }));
-    volume(x, P('M50 4 Q82 6 84 46 Q84 70 70 84 L50 92 L30 84 Q16 70 16 46 Q18 6 50 4Z'), M('#3f6668', '#16302f', '#040c0c'), [16, 4, 68, 88], { bordo: 1.6 }); occhi = ombra(x, l, 43, 8.5, '#b07a58');
-    volume(x, P('M31 48 Q50 55 69 48 Q70 62 62 71 L50 79 L38 71 Q30 62 31 48Z'), M('#4a8a86', '#1b4442', '#06100f'), [31, 48, 38, 31], { bordo: 1.1 }); x.strokeStyle = '#06141390'; x.lineWidth = 1.1; for (const d of ['M33 55 Q50 62 67 55', 'M34 62 Q50 69 66 62', 'M50 52 V78']) x.stroke(P(d));
-    volume(x, P('M31 31 Q50 25 69 31 L69 37.5 Q50 32 31 37.5Z'), FERRO, [31, 25, 38, 13], { bordo: 1, lucido: 0.6 }); x.strokeStyle = l; x.lineWidth = 1.2; x.stroke(P('M46 31 L50 28.6 L54 31 L50 34Z'));
-    x.strokeStyle = '#0a1c1cc0'; x.lineWidth = 1.4; due(x, () => { x.stroke(P('M50 6 Q28 12 26 46')); x.stroke(P('M24 24 Q19 46 26 72')); });
-  } else if (c === 'shura') {
-    volume(x, P('M14 100 Q4 44 28 20 Q50 2 72 20 Q96 44 86 100Z'), CANUTA, [4, 2, 92, 98], { bordo: 1.3 }); x.strokeStyle = '#4a3f5cb0'; x.lineWidth = 1.2; for (let i = 0; i < 6; i++) due(x, () => x.stroke(P(`M${40 - i * 4} ${12 + i * 3} Q${24 - i * 2.4} ${46 + i * 3} ${30 - i * 3.4} 98`)));
-    volume(x, P('M8 102 Q12 84 36 78 L50 86 L64 78 Q88 84 92 102Z'), veste, [8, 78, 84, 24], { bordo: 1.5 }); due(x, () => volume(x, P('M4 88 L-2 66 L20 80 L30 88 L14 100Z'), M('#8a7aa0', '#3a2a52', '#0f0818'), [-2, 66, 32, 34], { bordo: 1.3, lucido: 0.4 }));
-    occhi = ombra(x, l, 44, 8.5, '#a894b0');
-    volume(x, P('M30 50 Q40 50 50 57 Q60 50 70 50 L68 64 L58 79 L50 83 L42 79 L32 64Z'), M('#9a8ab0', '#43345c', '#120a1e'), [30, 50, 40, 33], { bordo: 1.3, lucido: 0.5 }); x.strokeStyle = '#0a0510'; x.lineWidth = 2.2; for (const k of [-9, -4.5, 0, 4.5, 9]) x.stroke(P(`M${50 + k} ${64 + Math.abs(k) * 0.1} L${50 + k * 0.8} ${74 - Math.abs(k) * 0.35}`)); x.strokeStyle = '#d8b45c'; x.lineWidth = 1.1; x.stroke(P('M31 53 Q41 53 50 60 Q59 53 69 53'));
-    due(x, () => volume(x, P('M40 27 Q16 25 9 -1 Q24 13 46 14 L47 24Z'), M('#fff4dc', '#b8a48a', '#3a2c24'), [9, -1, 38, 28], { bordo: 1.3, lucido: 0.5 })); volume(x, P('M29 34 Q32 17 50 15 Q68 17 71 34 L60 30 L50 38 L40 30Z'), M('#9a8ab0', '#43345c', '#120a1e'), [29, 15, 42, 23], { bordo: 1.3, lucido: 0.5 });
-    brilla(x, P('M50 19 L53 26 L50 33 L47 26Z'), l, 1, 0.8);
-  } else if (c === 'sciamana') {
-    volume(x, P('M20 100 Q10 40 34 18 H66 Q90 40 80 100Z'), M('#6a4632', '#2a1710', '#0a0504'), [10, 18, 80, 82], { bordo: 1.2 }); x.strokeStyle = '#120906b0'; x.lineWidth = 1.2; for (let i = 0; i < 5; i++) due(x, () => x.stroke(P(`M${34 - i * 3} ${24 + i * 5} Q${22 - i * 2} ${58 + i * 3} ${32 - i * 4} 98`)));
-    for (let i = -3; i <= 3; i++) { x.save(); x.translate(50, 36); x.rotate(i * 0.36); volume(x, P('M-4 -8 Q-7.5 -26 0 -37 Q7.5 -26 4 -8Z'), i % 2 ? M('#ffd08a', '#c0642a', '#4a1608') : ORO, [-7, -37, 14, 29], { bordo: 1, lucido: 0.4 }); x.fillStyle = '#7a1c10'; x.beginPath(); x.ellipse(0, -26, 1.7, 3.6, 0, 0, 7); x.fill(); x.restore(); }
-    volume(x, P('M6 102 Q10 82 36 76 L50 90 L64 76 Q90 82 94 102Z'), veste, [6, 76, 88, 26], { bordo: 1.5 }); due(x, () => volume(x, P('M34 76 L50 91 L48 100 L28 80Z'), ORO, [28, 76, 22, 24], { bordo: 1, lucido: 0.5 }));
-    occhi = ombra(x, l, 46, 8, '#c88a60', 0.94); volume(x, P('M29 38 Q50 24 71 38 L70 31 Q50 16 30 31Z'), ORO, [29, 16, 42, 22], { bordo: 1.1, lucido: 0.6 }); volume(x, P('M50 21 L54.5 29 L50 38 L45.5 29Z'), M('#ffc8a0', '#d8381c', '#4a0c04'), [45, 21, 10, 17], { bordo: 0.9, lucido: 0.9 });
-    for (let i = -4; i <= 4; i++) { const h = 72 - Math.abs(i) * 3; x.strokeStyle = '#c8963c'; x.lineWidth = 0.7; x.stroke(P(`M${50 + i * 4.4} 54 V${h}`)); for (let y = 55; y < h; y += 4.2) volume(x, P(`M${50 + i * 4.4} ${y} a1.6 1.6 0 1 0 .01 0Z`), ORO, [48 + i * 4.4, y, 3.4, 3.4], { bordo: 0.4, lucido: 0.7 }); } volume(x, P('M31 52 Q50 58 69 52 L69 55 Q50 61 31 55Z'), ORO, [31, 52, 38, 9], { bordo: 0.7, lucido: 0.6 });
-    due(x, () => { volume(x, P('M27 44 L31 52 L27 64 L23 52Z'), M('#ffc8a0', '#d8381c', '#4a0c04'), [23, 44, 8, 20], { bordo: 0.8, lucido: 0.8 }); });
-  } else {
-    volume(x, P('M6 102 Q10 82 36 76 L50 86 L64 76 Q90 82 94 102Z'), veste, [6, 76, 88, 26], { bordo: 1.5 }); due(x, () => { for (let i = 0; i < 3; i++) volume(x, P(`M${2 + i * 2} ${82 + i * 7} Q14 ${72 + i * 6} 30 ${79 + i * 6} L28 ${88 + i * 6} Q14 ${82 + i * 6} ${i * 2} ${94 + i * 7}Z`), FERRO, [0, 72 + i * 6, 30, 22], { bordo: 1, lucido: 0.4 }); });
-    volume(x, P('M50 16 Q44 4 54 -4 Q74 -2 88 22 Q74 12 58 16Z'), M('#ff8a78', '#a82a20', '#380806'), [44, -4, 44, 26], { bordo: 1.1 }); occhi = ombra(x, l, 46);
-    for (let i = 0; i < 4; i++) due(x, () => volume(x, P(`M${30 - i * 2} ${40 + i * 9} L${20 - i * 3} ${44 + i * 10} L${22 - i * 3} ${54 + i * 10} L${34 - i} ${50 + i * 9}Z`), i % 2 ? M('#d87a50', '#7a2c18', '#220a06') : FERRO, [10, 40 + i * 9, 24, 16], { bordo: 1, lucido: 0.4 }));
-    volume(x, P('M22 42 Q20 14 50 11 Q80 14 78 42 Q50 28 22 42Z'), FERRO, [20, 11, 60, 31], { bordo: 1.5, lucido: 0.6 }); volume(x, P('M20 42 Q50 24 80 42 L82 48 Q50 32 18 48Z'), ORO, [18, 26, 64, 22], { bordo: 1.1, lucido: 0.6 }); volume(x, P('M50 14 L58 26 L50 38 L42 26Z'), ORO, [42, 14, 16, 24], { bordo: 1, lucido: 0.6 });
-  }
-  dipinto(sopra, 'veste' + c, 0.9); sotto.save(); sotto.setTransform(1, 0, 0, 1, 0, 0); sotto.shadowColor = '#000'; sotto.shadowBlur = 7; sotto.shadowOffsetY = 3; sotto.drawImage(sopra, 0, 0); sotto.restore(); occhi();
+/** solco inciso: buio in alto, filo di luce sotto */
+const incidi = (x: C2, d: string, g = 1.3) => { const p = P(d); x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff0c890'; x.lineWidth = g; x.translate(0.6, 0.8); x.stroke(p); x.translate(-0.6, -0.8); x.strokeStyle = '#2a1206'; x.lineWidth = g; x.stroke(p); x.restore(); };
+type Figura = (x: C2) => void;
+const FIGURE: Record<Classe, Figura> = {
+  // scudo con la lama davanti e le ali di leone
+  guerriero: (x) => {
+    due(x, () => volume(x, P('M46 34 Q30 20 13 24 Q17 31 23 34 Q14 35 9 41 Q16 45 23 45 Q17 49 14 55 Q26 58 33 54 L46 60Z'), CUPO, [9, 20, 38, 40], { bordo: 1.6, lucido: 0.2 }));
+    volume(x, P('M50 24 Q64 33 77 30 Q80 62 50 85 Q20 62 23 30 Q36 33 50 24Z'), BRONZO, [22, 24, 56, 61], { bordo: 2.2, lucido: 0.35 }); incidi(x, 'M50 31 Q61 38 71 36.500 Q72 58 50 77 Q28 58 29 36.500 Q39 38 50 31Z', 1.5);
+    volume(x, P('M50 6 L56 17 L55 58 H45 L44 17Z'), CHIARO, [44, 6, 12, 52], { bordo: 1.7, lucido: 0.6 }); incidi(x, 'M50 16 V56', 1.1); volume(x, P('M33 57 Q50 62 67 57 L69 64 Q50 69 31 64Z'), CHIARO, [31, 57, 38, 11], { bordo: 1.6, lucido: 0.4 }); volume(x, P('M46 66 H54 V80 H46Z'), CUPO, [46, 66, 8, 14], { bordo: 1.3 }); volume(x, P('M50 79 A5.500 5.500 0 1 0 50.1 79Z'), CHIARO, [44, 79, 12, 11], { bordo: 1.3, lucido: 0.6 });
+  },
+  // falce di luna e due pugnali incrociati
+  ninja: (x) => {
+    volume(x, P('M50 9 A40 40 0 1 0 90 53 A33 33 0 1 1 50 9Z'), BRONZO, [10, 9, 80, 84], { bordo: 2.2, lucido: 0.35 }); incidi(x, 'M37 18 A34 34 0 1 0 82 67', 1.4);
+    for (const s of [1, -1]) { x.save(); x.translate(52, 47); x.rotate(s * 0.72); volume(x, P('M0 -40 Q7 -26 5.500 6 H-5.500 Q-7 -26 0 -40Z'), CHIARO, [-7, -40, 14, 46], { bordo: 1.7, lucido: 0.5 }); incidi(x, 'M0 -30 V2', 1.1); volume(x, P('M-11 5 Q0 1 11 5 L10 11 Q0 8 -10 11Z'), BRONZO, [-11, 3, 22, 8], { bordo: 1.4, lucido: 0.4 }); volume(x, P('M-3.500 10 H3.500 L3 28 H-3Z'), CUPO, [-3.5, 10, 7, 18], { bordo: 1.2 }); volume(x, P('M0 26 A5 5 0 1 0 .1 26Z M0 29 A2 2 0 1 1 -.1 29Z'), CHIARO, [-5, 26, 10, 10], { bordo: 1.1 }); x.restore(); }
+  },
+  // la lama tra due corna, con le ali di fiamma nera
+  shura: (x) => {
+    due(x, () => { volume(x, P('M44 62 Q15 60 10 30 Q8 16 17 7 Q16 28 30 38 Q40 44 46 46Z'), BRONZO, [8, 7, 38, 56], { bordo: 2.1, lucido: 0.35 }); incidi(x, 'M15 20 Q15 40 32 50', 1.3); for (const d of ['M22 32 L17 36', 'M28 38 L23 43', 'M35 43 L31 49']) incidi(x, d, 1.2); volume(x, P('M44 62 Q30 68 20 62 Q24 74 34 76 Q30 82 24 83 Q38 90 47 78Z'), CUPO, [20, 60, 27, 28], { bordo: 1.6, lucido: 0.2 }); });
+    volume(x, P('M50 3 L59 20 L57 40 L60 46 L55 74 L50 95 L45 74 L40 46 L43 40 L41 20Z'), CHIARO, [40, 3, 20, 92], { bordo: 1.9, lucido: 0.5 }); incidi(x, 'M50 14 V84', 1.3); volume(x, P('M32 50 Q50 40 68 50 L64 58 Q50 50 36 58Z'), BRONZO, [32, 44, 36, 14], { bordo: 1.7, lucido: 0.4 }); volume(x, P('M50 43 L56 51 L50 60 L44 51Z'), M('#f0d0ff', '#9a4ae8', '#2c0a52'), [44, 43, 12, 17], { bordo: 1.4, lucido: 0.9 });
+  },
+  // ventaglio di piume sul sole, con i sonagli
+  sciamana: (x) => {
+    for (const i of [-3, 3, -2, 2, -1, 1, 0]) { x.save(); x.translate(50, 66); x.rotate(i * 0.42); volume(x, P('M-4.500 -14 Q-10.500 -36 0 -58 Q10.500 -36 4.500 -14Z'), i % 2 ? BRONZO : CHIARO, [-9, -58, 18, 44], { bordo: 1.7, lucido: 0.35 }); incidi(x, 'M0 -50 V-16 M0 -30 L-4.500 -36 M0 -30 L4.500 -36 M0 -22 L-4 -28 M0 -22 L4 -28', 1); x.restore(); }
+    volume(x, P('M50 48 A17 17 0 1 0 50.1 48Z'), BRONZO, [33, 48, 34, 34], { bordo: 2, lucido: 0.4 }); incidi(x, 'M50 53 A12 12 0 1 0 50.1 53Z', 1.3); volume(x, P('M50 57 A8 8 0 1 0 50.1 57Z'), M('#fff0b8', '#f08a22', '#6a2404'), [42, 57, 16, 16], { bordo: 1.4, lucido: 0.8 });
+    due(x, () => { incidi(x, 'M36 78 L30 86', 1.5); volume(x, P('M28 84 A4.600 4.600 0 1 0 28.1 84Z'), CHIARO, [23, 84, 10, 10], { bordo: 1.2, lucido: 0.6 }); }); volume(x, P('M50 84 A5 5 0 1 0 50.1 84Z'), CHIARO, [45, 84, 10, 10], { bordo: 1.2, lucido: 0.6 });
+  },
+};
+function emblema(q: Tela, c: Classe) {
+  const x = q.getContext('2d')!, k = q.width / 100, [buio, colore, luce] = SMALTO[c]; x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = alone(x, 42, 34, 68, colore, vela(colore, 1), buio); x.fillRect(0, 0, 100, 100);
+  // raggi incisi nello smalto, poi l'anello di bronzo consumato
+  x.save(); x.translate(50, 50); for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); x.fillStyle = i % 2 ? '#00000030' : vela(luce, 0.1); x.beginPath(); x.moveTo(0, 0); x.lineTo(-6.6, -52); x.lineTo(6.6, -52); x.fill(); } x.restore(); x.fillStyle = alone(x, 50, 48, 40, vela(luce, 0.34), vela(luce, 0)); x.fillRect(0, 0, 100, 100);
+  const [s, y] = tela(q.width, q.height); y.setTransform(k, 0, 0, k, 0, 0); volume(y, P('M50 -1 A51 51 0 1 0 50.1 -1Z M50 5.500 A44.500 44.500 0 1 1 49.9 5.500Z'), CUPO, [0, 0, 100, 100], { bordo: 1.4 }); y.save(); y.translate(50, 50); for (let i = 0; i < 36; i++) { y.rotate(Math.PI / 18); y.fillStyle = '#140a04c0'; y.fillRect(-0.7, -49, 1.4, 3); } y.restore();
+  y.save(); y.translate(50, 50); y.scale(0.86, 0.86); y.translate(-50, -50); FIGURE[c](y); y.restore(); dipinto(s, 'emblema' + c, 0.85);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.shadowColor = '#000000e0'; x.shadowBlur = 5 * k; x.shadowOffsetX = 1.2 * k; x.shadowOffsetY = 2 * k; x.drawImage(s, 0, 0); x.shadowColor = 'transparent';
+  // luce calda dall'alto a sinistra, buio in basso, grana del metallo
+  x.setTransform(k, 0, 0, k, 0, 0); x.globalCompositeOperation = 'soft-light'; x.fillStyle = sfuma(x, 10, 0, 86, 100, '#fff0c8b0', '#80604000', '#000000c0'); x.fillRect(0, 0, 100, 100); x.globalCompositeOperation = 'source-over'; granaSu(x, 100, 100, 0.12, 0.5);
 }
 export function ritratto(c: Classe, corpo: 'm' | 'f'): Tela {
-  const [q, x] = tela(180, 180), suo = c === 'guerriero' && corpo === 'm'; q.className = 'ic';
-  const fai = (viso: HTMLImageElement | null) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 180, 180); x.setTransform(...VICINO); busto(q, c, viso); x.setTransform(1.8, 0, 0, 1.8, 0, 0); x.fillStyle = sfuma(x, 0, 0, 0, 100, '#00000000', '#00000088'); x.fillRect(0, 0, 100, 100); granaSu(x, 100, 100, 0.08); };
-  fai(null); const i = new Image();
-  i.onload = () => { if (!suo) return fai(i); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 180, 180); const o = x.createRadialGradient(90, 80, 40, 90, 90, 100); o.addColorStop(0, '#00000000'); o.addColorStop(1, '#000000b0'); x.fillStyle = o; x.fillRect(0, 0, 180, 180); };
+  const [q, x] = tela(200, 200); q.className = 'ic'; emblema(q, c); if (c !== 'guerriero' || corpo !== 'm') return q;
+  const i = new Image(); i.onload = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 200, 200); const o = x.createRadialGradient(100, 89, 44, 100, 100, 111); o.addColorStop(0, '#00000000'); o.addColorStop(1, '#000000b0'); x.fillStyle = o; x.fillRect(0, 0, 200, 200); };
   i.src = guerriero; return q;
 }
