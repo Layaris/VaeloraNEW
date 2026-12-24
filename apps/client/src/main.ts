@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Trasporto } from '@vaelora/protocol';
 import { caricaMappa, DATI_LUMERIA } from '@vaelora/mappe';
+import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { Motore } from './grafica/motore.ts';
 import { preparaCaricatore } from './grafica/carica.ts';
@@ -39,6 +40,8 @@ async function parte<T>(nome: string): Promise<T | null> { const f = parti[`./${
 async function avvia() {
   const qualita = (parametri.get('qualita') as Qualita) ?? qualitaIniziale();
   const motore = new Motore(document.querySelector('#scena')!, qualita); const { scena, camera, renderer } = motore; const livello = LIVELLI[qualita];
+  // in rete si entra dal proprio conto mentre il mondo si carica; con ?nome= si salta (prove)
+  const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito })) : null;
   preparaCaricatore(renderer, livello.anisotropia); avanza(0.05);
   const mappa = caricaMappa('valle_lumeria');
 
@@ -102,14 +105,15 @@ async function avvia() {
 
   // ------------------------------------------------ simulazione, interfaccia, suoni: se ci sono si gioca davvero, altrimenti resta la prova libera
   const vuota = parametri.get('partita') === '0' || parametri.has('azione') || parametri.has('pietra') || (parametri.has('cam') && !parametri.has('partita')); let filo: Trasporto | null = null; let aPassi: ReturnType<typeof creaTrasportoAPassi> | null = null;
-  const tocco = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches;
+  const tocco = dito;
   if (!vuota) try {
     if (parametri.has('manuale') || parametri.has('ferma')) {
       const mod = await motoreDi('index')?.(); const liv = numero('livello', 1), via = parametri.get('via'), dove = parametri.get('luogo')?.split(',').map(Number);
       if (mod) filo = aPassi = creaTrasportoAPassi(mod, mappa, numero('seme', 7), (sim, io) => { const e = sim.mondo.giocatori.get(io), g = sim.mondo.s.giocatore; while (e.g.stato.livello < liv) g.esperienza(e, e.g.stato.espPerSalire); if (via) sim.comando(io, { t: 'via', id: via }); if (liv > 5) { for (const a of e.g.stato.abilita) a.livello = Math.min(10, liv >> 1); e.g.stato.barra = [...e.g.stato.abilita.map((a: any) => a.id), null, null, null, null, null, null].slice(0, 6); } if (dove) { e.x = dove[0]; e.z = dove[1]; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; });
-    } else if (parametri.has('rete')) filo = (await motoreDi('rete')?.())?.creaTrasportoRete(parametri.get('rete')); else filo = (await motoreDi('locale')?.())?.creaTrasportoLocale(mappa.id, { daZero: parametri.has('nuovo') });
+    } else if (parametri.has('rete')) filo = (await motoreDi('rete')?.())?.creaTrasportoRete(rete, ingresso ? { gettone: (await ingresso).gettone } : {}); else filo = (await motoreDi('locale')?.())?.creaTrasportoLocale(mappa.id, { daZero: parametri.has('nuovo') });
   } catch (e) { console.error('simulazione', e); }
   if (filo) {
+    const scelto = await ingresso; if (scelto) coloriRegno(scelto.personaggio.regno); const inRete = scelto && { servizio: scelto.servizio, canale: () => (filo as TrasportoRete).canale(), cambiaCanale: (n: number) => (filo as TrasportoRete).cambiaCanale(n) };
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }),
       ioColpito: (_da, forte) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (!azioni.ora && moto.schiva <= 0) eroe.mossa('colpito', 0.35); },
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
@@ -118,8 +122,8 @@ async function avvia() {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
       intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
     try { if (!aPassi) partita.audio = (await parte<any>('audio'))?.creaAudio() ?? null; } catch (e) { console.error('audio', e); }
-    try { if (parametri.get('interfaccia') !== '0') partita.interfaccia = (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia: (c: any) => filo!.invia(c), azione, tocco, figura: (quadro: HTMLElement) => ritratti.apri(quadro), volumi: (v: object) => partita?.audio && Object.assign(partita.audio.volumi, v) }) ?? null; } catch (e) { console.error('interfaccia', e); }
-    filo.invia({ t: 'entra', nome: parametri.get('nome') ?? 'Aldric', classe: (parametri.get('classe') ?? 'guerriero') as Classe, corpo: 'm', regno });
+    try { if (parametri.get('interfaccia') !== '0') partita.interfaccia = (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia: (c: any) => filo!.invia(c), azione, tocco, rete: inRete ?? undefined, figura: (quadro: HTMLElement) => ritratti.apri(quadro), volumi: (v: object) => partita?.audio && Object.assign(partita.audio.volumi, v) }) ?? null; } catch (e) { console.error('interfaccia', e); }
+    filo.invia({ t: 'entra', ...(scelto?.personaggio ?? { nome: parametri.get('nome') ?? 'Aldric', classe: (parametri.get('classe') ?? 'guerriero') as Classe, corpo: 'm', regno }) });
     addEventListener('pagehide', () => filo?.chiudi());
   }
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è

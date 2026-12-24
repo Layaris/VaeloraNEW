@@ -2,12 +2,14 @@
 //  ?finestra=borsa|personaggio|abilita|fabbro|negozio|mappa|gruppo|impostazioni|magazzino|morte   ?tocco=1   ?momento=pietra|livello|dado|invito|capo|quieto   ?colori=rossoverde|blugiallo
 //  ?clicca=.classe@2 = clicca il terzo; ?sopra=... = ci passa sopra col mouse   ?esito=no = il Fabbro fallisce
 //  ?tacca=47 = telefono con la tacca   ?mancino=1   ?fabbro=prima|riuscito|fallito = il pezzo +8 già sull'incudine
+//  ?rete=ws://127.0.0.1:8791/zona = prima si entra dal server vero, poi le finestre del conto e dei canali leggono da lì
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
 import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { CATALOGO, DATI, PER_PAGINA, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
 import type { AzioneGioco, VistaMondo } from '../src/contratti.ts';
 import { carta } from '../src/interfaccia/carta.ts';
 import { sopraTesta } from '../src/interfaccia/altezze.ts';
+import { creaIngresso } from '../src/interfaccia/accesso/ingresso.ts';
 import { creaInterfaccia } from '../src/interfaccia/index.ts';
 import { abilitaConosciute, iconaAbilita } from '../src/interfaccia/icone-abilita.ts';
 import { formeOggetti, iconaOggetto, simbolo } from '../src/interfaccia/icone-oggetti.ts';
@@ -77,7 +79,8 @@ async function prova() {
     else if ('op' in c) ui.evento({ t: 'esito', op: c.op, ok: c.t === 'rinnovo', ...(c.t === 'rinnovo' ? {} : { motivo: 'lontano' }) });
   }
   const tacca = +(q.get('tacca') ?? 0); if (tacca) { const s = document.createElement('style'); s.textContent = `.vi{--sb:21px!important}@media(orientation:landscape){.vi{--sl:${tacca}px!important;--sr:${tacca}px!important}}@media(orientation:portrait){.vi{--st:${tacca}px!important}}`; document.head.append(s); const n = document.createElement('i'); n.id = 'tacca'; s.textContent += '#tacca{position:fixed;background:#000;z-index:99;left:0;top:calc(50% - 80px);width:30px;height:160px;border-radius:0 18px 18px 0}@media(orientation:portrait){#tacca{left:calc(50% - 63px);top:11px;width:126px;height:34px;border-radius:18px}}'; document.body.append(n); }
-  if (q.get('mancino') === '1') localStorage.setItem('vaelora.interfaccia', '{"mancino":true}'); const ui = creaInterfaccia(document.getElementById('interfaccia')!, { invia, azione, tocco: q.get('tocco') === '1' }); W.UI = ui; W.FORMA = formaDi; W.TUTTI_GLI_OGGETTI = CATALOGO.values().toArray(); W.DOVE = (id: number, alza: number) => vista.sulloSchermo(id, alza); W.ORA = () => adesso; W.MIRA = (id: number) => { vista.bersaglio = id; }; W.GIRA = (di: number) => { giro += di; }; W.SPOSTA = (id: number, x: number, z: number) => { const p = posti3d.get(id)!; p[0] += x; p[1] += z; }; W.ALTO = (id: number) => sopraTesta(chi.get(id)!); const chi = new Map<number, Parameters<typeof sopraTesta>[0]>();
+  if (q.get('mancino') === '1') localStorage.setItem('vaelora.interfaccia', '{"mancino":true}'); const dentro = q.get('rete') ? await creaIngresso(document.body, { rete: q.get('rete')!, tocco: q.get('tocco') === '1' }) : null; W.SCELTO = dentro?.personaggio;
+  const ui = creaInterfaccia(document.getElementById('interfaccia')!, { invia, azione, tocco: q.get('tocco') === '1', ...(dentro && { rete: { servizio: dentro.servizio, canale: () => 1, cambiaCanale: (n) => { detti.push({ canale: n } as never); } } }) }); W.UI = ui; W.FORMA = formaDi; W.TUTTI_GLI_OGGETTI = CATALOGO.values().toArray(); W.DOVE = (id: number, alza: number) => vista.sulloSchermo(id, alza); W.ORA = () => adesso; W.MIRA = (id: number) => { vista.bersaglio = id; }; W.GIRA = (di: number) => { giro += di; }; W.SPOSTA = (id: number, x: number, z: number) => { const p = posti3d.get(id)!; p[0] += x; p[1] += z; }; W.ALTO = (id: number) => sopraTesta(chi.get(id)!); const chi = new Map<number, Parameters<typeof sopraTesta>[0]>();
   // ?maestro=vicino | lontano: la mappa con il Maestro delle Vie, che la parte A non ha ancora messo nel Borgo
   { const k = q.get('maestro'), M = carta('valle_lumeria').mappa; if (k && M && !M.png.some((p) => p.id === 'maestro_vie')) M.png.push({ id: 'maestro_vie', x: LX + (k === 'vicino' ? 2 : 30), z: LZ, dir: 0 }); }
   let adesso = ora, giro = 0, moto = { x: 0, y: 0 }; const io = { x: LX, z: LZ, dir: 3.4, dirCamera: Math.PI };

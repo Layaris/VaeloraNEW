@@ -1,6 +1,6 @@
 // Quello che ogni pezzo dell'interfaccia riceve.
 import type { Comando, StatoGiocatore } from '@vaelora/protocol';
-import type { AzioneGioco } from '../contratti.ts';
+import type { AzioneGioco, ReteGioco } from '../contratti.ts';
 import type { Archivio } from './archivio.ts';
 import type { Impostazioni } from './impostazioni.ts';
 export type Esito = { ok: boolean; motivo?: string; dati?: unknown };
@@ -16,5 +16,6 @@ export interface Contesto {
   /** la mappa in cui si è non è di nessun regno (docs/11.1) */ neutrale(): boolean;
   /** dove sta una persona nella mappa in cui si è: null se questa mappa non ce l'ha */ dove(modello: string): { x: number; z: number; vicina: boolean } | null;
   /** cammina da solo fino a lei */ vaiDa(modello: string): void;
+  /** c'è solo quando si gioca in rete: canali e conto */ rete?: ReteGioco;
   /** pixel per unità */ u: number;
 }

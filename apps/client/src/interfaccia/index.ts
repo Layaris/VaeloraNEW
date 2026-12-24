@@ -9,6 +9,7 @@ import { PORTATA_MANO } from './hud.ts';
 import { cornici } from './cornici.ts';
 import { creaDado } from './dado.ts';
 import { bottone, classe, el, haTesto, t } from './dom.ts';
+import { canali, conto, persona } from './accesso/finestre.ts';
 import { abilita } from './finestre/abilita.ts';
 import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
@@ -39,7 +40,7 @@ import alegreya7 from './caratteri/alegreya-sans-700.woff2?url';
 const BOZZA = { pc: [1672, 941], orizzontale: [844, 390], verticale: [390, 780] } as const;
 const ATTESA_OP = 8; // secondi: se l'esito non arriva l'operazione si dà per persa, così niente resta bloccato
 
-function stile() {
+export function stile() {
   if (document.getElementById('stile-vaelora')) return;
   const s = document.createElement('style'); s.id = 'stile-vaelora'; const car = (n: string, p: number, u: string) => `@font-face{font-family:'${n}';font-weight:${p};font-display:swap;src:url(${u}) format('woff2')}`;
   s.textContent = car('Cinzel', 600, cinzel) + car('Alegreya Sans', 500, alegreya5) + car('Alegreya Sans', 700, alegreya7) + `.vi{${Object.entries(cornici()).map(([k, v]) => `${k}:${v}`).join(';')}}` + foglio.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))');
@@ -50,7 +51,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
   const cx: Contesto = {
-    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura,
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura, rete: opz.rete,
     apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
@@ -63,7 +64,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
   const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
