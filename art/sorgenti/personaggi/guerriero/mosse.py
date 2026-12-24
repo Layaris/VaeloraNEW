@@ -1,0 +1,43 @@
+"""Calcola le mosse e le scrive in un file di lavoro. Uso: mosse.py <scheletro.json> <uscita.json> [nomi...]"""
+import json, os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import movimenti as mv
+from scheletro import Scheletro, quat
+C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)          # Blender -> glTF
+def leggi(f):
+    j = json.load(open(f)); o = {n: (v['p'], C.T @ np.array(v['t']), None) for n, v in j.items()}
+    def mat(q): x, y, z, w = q; return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+    return Scheletro(o, {n: mat(v['q']) for n, v in j.items()})
+SECONDARIE = ('falda', 'tab_', 'str_', 'blu_', 'rosso', 'strac', 'capo', 'capelli', 'presa_l', 'schiena', 'Root')
+def locali(sk, m):
+    W, B = m.campiona(sk); nomi = [n for n in sk.ordine if not n.startswith(SECONDARIE)]; R = sk.r; Q = np.zeros((m.n, len(nomi), 4)); root = np.array(sk.H('Root')); pz = np.zeros((m.n, 3))
+    for i, D in enumerate(W):
+        G = {n: C @ D[n] @ C.T @ R[n] for n in nomi}; G['Root'] = R['Root']
+        for j, n in enumerate(nomi): Q[i, j] = quat(G[sk.o[n][0]].T @ G[n]); 
+        pz[i] = R['Root'].T @ C @ (sk.H('pelvis') + B[i] - root)
+    for i in range(1, m.n): s = np.sum(Q[i] * Q[i-1], 1) < 0; Q[i][s] *= -1
+    if m.ciclo: s = np.sign(np.sum(Q[-1] * Q[0], 1)); Q[-1] = Q[0] * s[:, None]; pz[-1] = pz[0]
+    return nomi, Q, pz
+def appoggi(m):
+    """Intervalli in cui il piede è fermo nel mondo."""
+    t = np.arange(int(round(m.tot * 120)) + 1) / 120; f = m.pianta(t); out = {}
+    for k in 'lr':
+        A = f[k]; v = np.hypot(*np.gradient(A[:, :2], 1 / 120, axis=0).T); ok = (A[:, 2] < .004) & (v < .12); g = []; i = 0
+        while i < len(t):
+            if ok[i]:
+                j = i
+                while j + 1 < len(t) and ok[j + 1]: j += 1
+                if t[j] - t[i] > .03: g.append([round(float(t[i]), 3), round(float(t[j]), 3)])
+                i = j
+            i += 1
+        out[k] = g
+    return out
+if __name__ == '__main__':
+    t0 = time.time(); sk = leggi(sys.argv[1]); mv.SK = sk; mv.DATI = os.path.dirname(os.path.abspath(sys.argv[1])) + '/'; out = {}
+    for m in mv.tutte():
+        if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
+        nomi, Q, pz = locali(sk, m); st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
+        out[m.nome] = dict(n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), vel=dict(corre=mv.V_CORSA, cammina=mv.V_PASSO).get(m.nome))
+        mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}')
+    json.dump(out, open(sys.argv[2], 'w')) if len(out) else 0; print(round(time.time() - t0, 1), 's')
