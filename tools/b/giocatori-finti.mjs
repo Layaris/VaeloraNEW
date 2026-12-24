@@ -23,7 +23,7 @@ async function accendi() {
 async function spegni() { if (server) { const f = new Promise((r) => server.on('exit', r)); try { process.kill(-server.pid, 'SIGINT'); } catch {} await Promise.race([f, dorme(4000)]); try { process.kill(-server.pid, 'SIGKILL'); } catch {} } if (cartella) rmSync(cartella, { recursive: true, force: true }); }
 if (process.argv.includes('--accendi')) try { await accendi(); } catch (e) { console.error(e.message); await spegni(); process.exit(1); }
 const lista = Array.from({ length: +quanti }, (_, i) => {
-  const s = { eco: [], chiuso: '', errori: 0 }, t = creaTrasportoRete(indirizzo, { gettone: randomBytes(32).toString('hex'), stato: (x, m) => { if (x !== 'collegato') s.chiuso = `${x} ${m ?? ''}`; else s.chiuso = ''; } });
+  const s = { eco: [], chiuso: '', errori: 0 }, t = creaTrasportoRete(indirizzo, { gettone: randomBytes(32).toString('hex'), stato: (x, m) => { if (x === 'riprovo') s.cadute = (s.cadute ?? 0) + 1; if (x !== 'collegato') s.chiuso = `${x} ${m ?? ''}`; else s.chiuso = ''; } });
   const f = creaFinto((c) => dopo(() => t.invia(c)), { nome: 'Finto ' + String.fromCharCode(65 + ((i / 26) | 0), 97 + (i % 26)), classe: ['guerriero', 'ninja', 'shura', 'sciamana'][i % 4], meta: METE_VALLE[i % 3], sopra: 9 });
   t.allaRicezione((e) => dopo(() => { try { if (e.t === 'eco') s.eco.push(performance.now() - e.ms); f.evento(e); } catch (x) { s.errori++; console.error(x); } })); f.entra(); return { f, t, s };
 });
@@ -31,6 +31,6 @@ const t0 = performance.now(), battito = setInterval(() => { for (const { f } of 
 await dorme(+secondi * 1000); clearInterval(battito); clearInterval(eco);
 const ms = lista.flatMap((x) => x.s.eco).sort((a, b) => a - b), dentro = lista.filter((x) => x.f.stato && !x.s.chiuso);
 console.log(`${dentro.length} su ${lista.length} dentro dopo ${secondi} s. Andata e ritorno: metà ${ms[ms.length >> 1]?.toFixed(1)} ms, p95 ${ms[Math.floor(ms.length * 0.95)]?.toFixed(1)} ms.`);
-console.log(lista.map(({ f, s }) => `${f.io}: livello ${f.stato?.livello}, uccisi ${f.visti.uccisi}, eventi ${f.visti.eventi}${s.chiuso ? ' ' + s.chiuso : ''}`).join('\n'));
+console.log(lista.map(({ f, s }) => `${f.io}: livello ${f.stato?.livello}, uccisi ${f.visti.uccisi}, eventi ${f.visti.eventi}, cadute ${s.cadute ?? 0}${s.chiuso ? ' ' + s.chiuso : ''}`).join('\n'));
 const r = await fetch(indirizzo.replace(/^ws/, 'http').replace('/zona/', '/stato/')).then((x) => (x.ok ? x.json() : null)).catch(() => null); if (r) console.log('zona', JSON.stringify(r));
 for (const { t } of lista) t.chiudi(); await dorme(500); await spegni(); process.exit(dentro.length === lista.length && !lista.some((x) => x.s.errori) ? 0 : 1);
