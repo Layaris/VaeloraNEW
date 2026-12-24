@@ -125,7 +125,7 @@ function contenitore(fonte: Fonte): Costruttore {
         const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], pag = p + j; griglia.dataset.pag = String(pag);
         for (let k = 0; k < PER_PAGINA; k++) {
           const area = `${Math.floor(k / COLONNE) + 1} / ${(k % COLONNE) + 1}`, vano = el('i', 'vano'); vano.style.gridArea = area; vani.push(vano);
-          const i = pag * PER_PAGINA + k, o = tutte[i]; if (!o) continue; const v = voceCatalogo(o.id), q = pezzo(o); q.style.gridArea = `${area} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; if ((v.posto || v.abilita) && (st.livello < v.livello || !v.classi.includes(st.classe))) q.classList.add('non-mio'); if (fonte === 'borsa' && !FILTRI[filtro](v)) q.classList.add('spento'); attacca(q, i, o); pezzi.push(q);
+          const i = pag * PER_PAGINA + k, vero = tutte[i]; if (!vero) continue; const o = cx.arch.visto(vero); const v = voceCatalogo(o.id), q = pezzo(o); q.style.gridArea = `${area} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; if ((v.posto || v.abilita) && (st.livello < v.livello || !v.classi.includes(st.classe))) q.classList.add('non-mio'); if (fonte === 'borsa' && !FILTRI[filtro](v)) q.classList.add('spento'); attacca(q, i, o); pezzi.push(q);
         }
         // l'elemento che si sta trascinando resta nella pagina, altrimenti il browser perde il dito
         if (tieni?.parentElement === griglia) { tieni.style.opacity = '0'; tieni.style.pointerEvents = 'none'; for (const k of [...griglia.children]) if (k !== tieni) k.remove(); griglia.append(...vani, ...pezzi); } else griglia.replaceChildren(...vani, ...pezzi);

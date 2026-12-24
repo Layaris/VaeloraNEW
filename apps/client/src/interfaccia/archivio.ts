@@ -1,5 +1,5 @@
 // Archivio: quello che l'interfaccia sa del mondo, preso solo dagli eventi della simulazione.
-import type { Azione, Evento, IdEntita, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
+import type { Azione, Evento, IdEntita, Oggetto, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
 
 import { haTesto, t } from './dom.ts';
 
@@ -12,6 +12,8 @@ export class Archivio {
   invito: { da: IdEntita; nome: string } | null = null;
   enti = new Map<IdEntita, Ente>();
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
+  /** pezzo sotto il martello: finché il Fabbro batte, la borsa mostra il grado di prima e non svela l'esito */ forgia: { uid: string; piu: number } | null = null;
+  visto(o: Oggetto): Oggetto { const g = this.forgia; return g && g.uid === o.uid && g.piu !== o.piu ? { ...o, piu: g.piu } : o; }
   /** campi cambiati dall'ultimo giro di disegno */ sporco = new Set<Campo>();
   private scarto = 0;
 
@@ -20,7 +22,7 @@ export class Archivio {
   private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
   evento(e: Evento) {
     switch (e.t) {
-      case 'benvenuto': this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
+      case 'benvenuto': this.forgia = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
       case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
