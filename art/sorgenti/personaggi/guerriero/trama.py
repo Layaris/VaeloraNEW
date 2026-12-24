@@ -38,11 +38,11 @@ class R:
         return d[1:-1, 1:-1] / s.ppm
 
 # ---------------------------------------------------------------- basi
-def tela(r, col, trama=.0011, usura=.25, scuro=.5, col2=None):
-    a, b = r.n(.09), r.n(.012, 2); c = r.pieno(col) * (.82 + .30 * a[..., None] + .16 * (b[..., None] - .5))
+def tela(r, col, trama=.0011, usura=.25, scuro=.5, col2=None, nuvole=1.0, filo=.06):
+    a, b = r.n(.09), r.n(.012, 2); c = r.pieno(col) * (.97 + .30 * nuvole * (a[..., None] - .5) + .16 * (b[..., None] - .5))
     if col2 is not None: c = mix(c, r.pieno(col2), np.clip(r.n(.05, 4) * 3 - 1.7, 0, 1) * usura)
     k = 2 * np.pi / max(trama, 2.6 / r.ppm); t = np.sin((r.U + r.V) * k) * .5 + np.sin((r.U - r.V) * k) * .5
-    c = c * (1 + .06 * t[..., None]); h = t * .00012 + (r.n(.03, 3) - .5) * .0012 + (r.n(.006, 2) - .5) * .0003; return dict(c=c, h=h, r=np.full(a.shape, .88) - .08 * b, m=np.zeros(a.shape))
+    c = c * (1 + filo * t[..., None]); h = t * .002 * filo + (r.n(.03, 3) - .5) * .0012 + (r.n(.006, 2) - .5) * .0003; return dict(c=c, h=h, r=np.full(a.shape, .88) - .08 * b, m=np.zeros(a.shape))
 def cuoio(r, col, usura=.5, lucido=.52, fine=1.0):
     a, b, g = r.n(.05 * fine), r.n(.0035, 3), r.n(.012 * fine, 4); c = r.pieno(col) * (.72 + .5 * a[..., None]) * (.88 + .24 * b[..., None]); sg = graffi(r.h, r.w, int(r.W * r.H * 9000), .03 * r.ppm, s=int(r.w))
     u = np.clip(g * 3.2 - 1.9, 0, 1) * usura; c = mix(c, r.pieno(np.minimum(hx(col) * 2.1 + .07, .6)), np.clip(u * .55 + sg * .45 * usura, 0, 1)); cre = np.abs(r.n(.014, 3) - .5) < .012
@@ -131,11 +131,11 @@ def banda_oro(d, r, fo, alta, largo=0.0, b=None):
     for c_ in 'chr': d[c_] = mix(d[c_], k[c_], f) if c_ == 'c' else d[c_] * (1 - f) + k[c_] * f
     d['m'] = np.maximum(d['m'] * (1 - f), f * .4 * np.maximum(gr, co)); d['h'] = d['h'] + f * .0012; return d
 def d_tabarro(r):
-    d = tela(r, BLU, usura=.6, col2='#2B3040'); x, v, W, H = r.U, r.V, r.W, r.H; ro = tela(r, ROSSO, usura=.5, col2='#3D1A18'); bl_ = W * (.17 + .07 * v / H) + .006 * np.sin(v * 22); br_ = W * .935 + .003 * np.sin(v * 17); so = sfoca(((x < bl_) | (x > br_)).astype(float), 1)
+    d = tela(r, BLU, .0026, usura=.22, col2='#2B3040', nuvole=.25, filo=.12); x, v, W, H = r.U, r.V, r.W, r.H; ro = tela(r, ROSSO, .0026, usura=.3, col2='#3D1A18', nuvole=.4, filo=.10); bl_ = W * (.17 + .07 * v / H) + .006 * np.sin(v * 22); br_ = W * .935 + .003 * np.sin(v * 17); so = sfoca(((x < bl_) | (x > br_)).astype(float), 1)
     for k in 'chrm': d[k] = mix(d[k], ro[k], so) if k == 'c' else d[k] * (1 - so) + ro[k] * so
-    d = cadute(d, r, .9, .034); f = r.foglio(); G = lambda *P: [(W * a, H * b) for a, b in P]
-    # ricamo fitto solo nella metà bassa, come sulla tavola; sopra la stoffa è nuda e consumata
-    tralcio(f, G((.84, .40), (.72, .47), (.52, .46), (.36, .54), (.33, .66)), .0150, 6, .0036); tralcio(f, G((.32, .72), (.40, .80), (.34, .88), (.46, .93)), .0150, 5, .0036, -1); tralcio(f, G((.50, .92), (.64, .84), (.80, .86), (.90, .78), (.86, .68), (.92, .56)), .0155, 7, .0036); tralcio(f, G((.56, .80), (.70, .77), (.78, .80)), .0110, 3, .0030, -1)
+    d = cadute(d, r, 1.25, .026); f = r.foglio(); G = lambda *P: [(W * a, H * b) for a, b in P]
+    # ricamo fitto nella metà bassa, come sulla tavola; sopra la stoffa è nuda e consumata
+    tralcio(f, G((.86, .36), (.78, .27), (.62, .30), (.50, .25)), .0135, 4, .0034); tralcio(f, G((.30, .52), (.34, .42), (.46, .36), (.62, .39)), .0140, 5, .0034, -1); tralcio(f, G((.84, .40), (.72, .47), (.52, .46), (.36, .54), (.33, .66)), .0150, 6, .0036); tralcio(f, G((.32, .72), (.40, .80), (.34, .88), (.46, .93)), .0150, 5, .0036, -1); tralcio(f, G((.50, .92), (.64, .84), (.80, .86), (.90, .78), (.86, .68), (.92, .56)), .0155, 7, .0036); tralcio(f, G((.56, .80), (.70, .77), (.78, .80)), .0110, 3, .0030, -1)
     tralcio(f, G((.10, .97), (.15, .88), (.08, .78), (.14, .68), (.08, .58), (.13, .48), (.07, .38), (.12, .28), (.07, .18), (.10, .08)), .0110, 13, .0032)
     mac = np.clip(r.n(.012, 4) * 4.2 - 2.75, 0, 1) * (1 - so); d['c'] = mix(d['c'], r.pieno('#4A2320'), mac * .7)
     # medaglione: il drago della casata, ricamato a filo
@@ -157,7 +157,7 @@ def d_dietro_blu(r):
 def d_striscia(r): d = cadute(tela(r, ROSSO, usura=.6, col2='#371716'), r, 1.2, .018); f = r.foglio(); ramo(f, r.W * .5, r.H * .55, .15, 1.57, 5, .0030, .012); m = f.mappa() * np.clip(r.n(.012, 3) * 3 - .6, 0, 1); d = oro_su(d, r, m, .0009, metallo=.7, ruv=.45); d['a'] = strappo(r, .05, 12, .003); return d
 def d_straccio(r): d = cadute(tela(r, '#582922', usura=.8, col2='#351916'), r, 1.2, .022); b = r.g_v; d = oro_su(d, r, np.clip(1 - np.abs(b - .07) / .0022, 0, 1) * np.clip(r.n(.02, 3) * 3 - 1, 0, 1), .0008, metallo=.7, ruv=.45); d['c'] = d['c'] * (.7 + .3 * liscio(0, .12, b))[..., None]; x = r.U / r.W; tg = np.abs((x * 3 + .14 * np.sin(r.V * 14)) % 1 - .5) * 2; a = strappo(r, .16, 15, .003); d['a'] = a * (tg < .985 - .42 * liscio(.14, .0, b) - .10 * liscio(.42, .12, b)); return d
 def d_pantaloni(r):
-    d = tela(r, '#45403B', .0034, usura=.6, col2='#37322E'); u = r.U / r.W; z = r.P[..., 2]; pol = liscio(.75, .47, z) * r.n(.06, 4); d['c'] = mix(d['c'], r.pieno('#5E5147'), pol * .25)
+    d = tela(r, '#3D322E', .0034, usura=.6, col2='#2F2724'); u = r.U / r.W; z = r.P[..., 2]; pol = liscio(.75, .47, z) * r.n(.06, 4); d['c'] = mix(d['c'], r.pieno('#5E5147'), pol * .25)
     for q, w, c in ((.25, .0022, '#8A2A20'), (.272, .0014, '#8A2A20'), (0.5, .0, None), (.78, 0, None)):
         e = np.abs(r.U - q * r.W - .010 * np.sin(z * 9)); 
         if c: f = np.clip(1 - e / w, 0, 1) * np.clip(r.n(.02, 3) * 4 - .8, 0, 1); d['c'] = mix(d['c'], r.pieno(c), f * .85); d['h'] = d['h'] + f * .0006

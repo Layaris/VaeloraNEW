@@ -22,10 +22,10 @@ FORME = {
     # volto: mandibola squadrata, zigomi alti, naso dritto e sottile, occhi stretti a mandorla, sopracciglia basse
     'head/head-rectangular': .3, 'head/head-square': .45, 'head/head-invertedtriangular': .12, 'head/head-fat-decr': .05, 'head/head-scale-horiz-decr': .05,
     'chin/chin-bones-incr': .4, 'chin/chin-prominent-incr': .75, 'chin/chin-width-incr': .45, 'chin/chin-height-incr': .1,
-    **due('cheek/*-cheek-bones-incr', .9), **due('cheek/*-cheek-volume-decr', .55),
+    **due('cheek/*-cheek-bones-incr', .9), **due('cheek/*-cheek-volume-decr', .15),
     'nose/nose-scale-horiz-decr': .35, 'nose/nose-width1-decr': .55, 'nose/nose-width3-decr': .55, 'nose/nose-flaring-decr': .4, 'nose/nose-greek-incr': .45,
     'nose/nose-point-width-decr': .3, 'nose/nose-scale-depth-incr': .25,
-    'eyebrows/eyebrows-trans-down': 1.0, 'eyebrows/eyebrows-angle-down': .7, 'eyebrows/eyebrows-trans-forward': .45,
+    'eyebrows/eyebrows-trans-down': 1.0, 'eyebrows/eyebrows-angle-down': .40, 'eyebrows/eyebrows-trans-forward': .45,
     **due('eyes/*-eye-height2-decr', .05), **due('eyes/*-eye-height3-decr', .05), **due('eyes/*-eye-corner2-up', .45), **due('eyes/*-eye-height1-decr', .20),
     **due('eyes/*-eye-epicanthus-in', .15), **due('eyes/*-eye-bag-decr', .4),
     'mouth/mouth-scale-horiz-incr': .0, 'mouth/mouth-angles-down': .15, 'mouth/mouth-lowerlip-volume-incr': .9,
@@ -86,7 +86,7 @@ def crea_corpo(dati, scala_testa=1.0):
             print('occhio x %.4f' % x, 'z %.4f .. %.4f' % (min(a), max(a)) if a else '-')
     P = volto.scala(P, W, ph)
     # collo largo e forte come nella tavola (i trapezi salgono verso la nuca)
-    x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .24 * b, .012 * ind, 0 * z], 1)
+    x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .31 * b, .012 * ind, 0 * z], 1)
     P[:, 2] += alza_spalle(P)
     for v, p in zip(ob.data.vertices, P): v.co = p
     for g in parti:
