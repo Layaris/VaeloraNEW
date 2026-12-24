@@ -25,6 +25,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 19 | Le Pietre contano nel limite del 20% di livello per uccisione? (parte B) | no: altrimenti le prime Pietre danno meno della metà | tappa 2 |
 | 20 | Giocatori per canale (parte B) | 100, finché non si misura sul server vero; i dati dicono 300 | tappa 2 |
 | 21 | Missione seguita e pulsante missioni nello schermo (parte B) | si aggiungono quando la simulazione avrà le missioni | mai, salvo suo messaggio |
+| 22 | Disegni delle icone dal livello 60 al 95 (parte B) | si usano quelli del 52 finché quelle zone non si giocano; poi una serie nuova ogni tappa | con le zone oltre il 60 |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

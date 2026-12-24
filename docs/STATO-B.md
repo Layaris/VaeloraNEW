@@ -6,7 +6,7 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Pezzo | Che cosa funziona | Prova |
 |---|---|---|
 | Formule e combattimento | formule uguali a `strumenti/formule.mjs`; attacco base a più colpi, schivata, 44 abilità, 80 varianti, reazioni tra classi, controlli, livelli, riposo, cambio Via dal 30 | `npx vitest run packages/shared packages/sim/src/combattimento` |
-| Mondo vivo | mostri con turni e ritorno a casa, gruppo fino a 8 con ruoli e catena, 19 Pietre con la loro legge, Pietra d'Oro e Muta, Covi e mostri speciali | `npx vitest run packages/sim/src/mostri packages/sim/src/pietre packages/sim/src/gruppo packages/sim/src/prove` |
+| Mondo vivo | corpi che non si attraversano (GR4), mostri con turni e ritorno a casa, gruppo fino a 8 con ruoli e catena, 19 Pietre con la loro legge, Pietra d'Oro e Muta, Covi e mostri speciali | `npx vitest run packages/sim/src/mostri packages/sim/src/pietre packages/sim/src/gruppo packages/sim/src/prove` |
 | Oggetti | 444 voci di catalogo, borsa, bottino, Fabbro (mai oltre -1), botteghe, magazzino, dado, Rinnovo | `npx vitest run packages/sim/src/oggetti` |
 | Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo | `node tools/b/prova-insieme.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
@@ -14,7 +14,16 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Unione con la parte A | unione di prova senza conflitti; tipi puliti; `npm run costruisci` riesce; il gioco parte con Borgo, Guerriero e interfaccia insieme | cartella separata, non salvata |
 
 ## Grafica: voti del revisore
-Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 UTC: "si manda a 85 ogni cosa va e poi ti dico"); poi decide lui se correggere ancora. Ultimi voti: interfaccia 83 (69 al primo giro), Lupo Grigio 82 (64), scheletro 79 (62), orso 78, cinghiale 70. Volpe e icone degli oggetti ancora da giudicare.
+Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 UTC: "si manda a 85 ogni cosa va e poi ti dico"); poi decide lui se correggere ancora.
+
+| Pezzo | Primo voto | Ora | Stato |
+|---|---|---|---|
+| Interfaccia | 69 | 87 | mandata, aspetta il suo parere |
+| Icone degli oggetti (140) | 82 | 86 | mandate, aspettano il suo parere |
+| Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video. Varianti mai votate |
+| Scheletro | 62 | 84 | in correzione |
+| Fondo della fucina | 80 | 81 | in correzione: alberi e paesaggio |
+| Tutto insieme nel gioco vero | – | 81 | corretti nomi, numeri e mostri ammassati; da rivotare |
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
@@ -29,7 +38,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
-1. **Equilibrio tra le Vie nei duelli.** Vittorie simulate: Fenice 64%, Eclissi 66, Balestra 61, Fulmine 50, Lama 46, Pugnale 43, Scudo 42, Lama Oscura 28. Proposta: un fattore di danno solo tra giocatori (+2 Lama, +4 Scudo, +3 Pugnale, -5 Balestra, +11 Lama Oscura, -5 Eclissi, -6 Fenice). Da provare insieme prima di metterlo nei dati. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
+1. **Equilibrio tra le Vie nei duelli.** Nei duelli di `strumenti/duelli.mjs` le otto Vie stanno tra 47,1% (Fulmine) e 52,1% (Pugnale). Nella simulazione vera, in campo aperto, il divario era molto più largo (misura fatta prima del ritocco al Fendente): Fenice 64%, Eclissi 66, Balestra 61, Fulmine 50, Lama 46, Pugnale 43, Scudo 42, Lama Oscura 28. Proposta: un fattore di danno solo tra giocatori (+2 Lama, +4 Scudo, +3 Pugnale, -5 Balestra, +11 Lama Oscura, -5 Eclissi, -6 Fenice). Da provare insieme prima di metterlo nei dati. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme** stanno in costanti nel codice perché nei dati mancano. Proposta: portarli in `dati/`.
