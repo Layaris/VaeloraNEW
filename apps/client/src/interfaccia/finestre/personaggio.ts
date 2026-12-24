@@ -1,5 +1,6 @@
 import type { PostoEquip, StatoGiocatore } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
+import { ASPETTI, sagomaAspetto } from '../aspetti.ts';
 import { bottone, copia, el, num, perc, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { immaginiFerme } from '../immagini.ts';
@@ -13,7 +14,8 @@ import type { Costruttore } from './telaio.ts';
 const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'], ['orecchini', 'orecchini'], ['bracciali', 'bracciali'], ['arma', 'spada'], ['armatura', 'corazza'], ['mano2', 'scudo'], ['cintura', 'cintura'], ['stivali', 'stivali']];
 const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, shura: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
 const DRAPPO: Record<string, [string, string]> = { guerriero: ['#5a1714', '#a83428'], ninja: ['#0e3a3c', '#2a7a76'], shura: ['#2e1450', '#6a3a9c'], sciamana: ['#7a3a12', '#c8742c'] };
-const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via'] as const;
+const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via', 'preset', 'barra'] as const;
+/** quello che le Incisioni possono dare al massimo (dati/incisioni.json): oltre non conta */ const TETTI = Object.entries(DATI.incisioni.tettiPersonaggio as Record<string, number>);
 
 /** Il Guerriero di Daniele; per le altre classi, finché non c'è la figura, l'armatura indossata su un sostegno di legno: niente facce finte. */
 function figura(s: StatoGiocatore): HTMLElement {
@@ -31,7 +33,8 @@ function figura(s: StatoGiocatore): HTMLElement {
   x.save(); x.translate(212, 0); x.scale(-1, 1); x.drawImage(st, 0, 600, 158, 158); x.restore(); x.drawImage(st, 244, 600, 158, 158); x.drawImage(ar, 18, 226, 420, 420); x.drawImage(br, 24, 700, 116, 116); x.drawImage(el1, 128, 76, 200, 200); x.translate(376, 800); x.rotate(0.1); x.drawImage(w, -86, (-172 * w.height) / w.width, 172, (172 * w.height) / w.width); return q;
 }
 export const personaggio: Costruttore = (cx, f) => {
-  const nodo = el('div', 'personaggio'), quadro = el('div', 'figura'); let viva: (() => void) | void, chiusa = false;
+  const nodo = el('div', 'personaggio'), quadro = el('div', 'figura'); let viva: (() => void) | void, chiusa = false, corredo = -1;
+  /** il corredo che si ha addosso adesso, -1 se nessuno dei tre */ const addosso = (s: StatoGiocatore) => (s.preset ?? []).findIndex((k) => !!k && POSTI.every(([p]) => k.pezzi[p] === s.indossato[p]?.uid));
   // le immagini dei pezzi arrivano dopo: il sostegno si ridipinge quando ci sono tutte
   const dipingi = () => { const s = cx.arch.stato; if (s && !viva && !chiusa) quadro.replaceChildren(figura(s)); };
   function disegna() {
@@ -45,7 +48,13 @@ export const personaggio: Costruttore = (cx, f) => {
     const punti = s.puntiCaratteristica, nomi = DATI.regole.caratteristiche.nomi, car = el('div', 'car'), val = el('div', 'valori'), v = (n: string, x: string) => val.append(el('div', 'riga', el('span', '', t(n)), el('b', '', x)));
     for (const k of ['vit', 'for', 'des', 'int'] as const) { const b = bottone('+', () => cx.invia({ t: 'caratteristica', quale: k }), 'piccolo'); b.disabled = punti <= 0 || s.caratteristiche[k] >= DATI.regole.caratteristiche.massimoPerCaratteristica; b.setAttribute('aria-label', t('pers.aggiungi', { nome: nomi[k] })); const r = el('div', 'riga' + (cl.principali.includes(k) ? ' prima' : ''), el('span', '', nomi[k]), el('b', '', String(s.caratteristiche[k])), b); r.title = t('car.' + k); car.append(r); }
     v('stat.attacco', num(s.attacco)); v('stat.difesa', num(s.difesa)); v('stat.critico', perc(s.critico, 1)); v('stat.velocita', s.velocita.toFixed(1).replace('.', ',') + ' m/s'); v('stat.vita', num(s.vitaMax)); v('stat.mana', num(s.manaMax));
-    nodo.replaceChildren(manichino, el('div', 'lato', el('div', 'chi', el('h4', '', s.nome), el('small', '', `${cl.nome} · ${t('nome.livello', { n: s.livello })}`), el('small', '', via ? via.nome : t('abilita.nessuna_via')), el('small', 'regno-' + s.regno, t('regno.' + s.regno))), el('div', 'capo' + (punti ? ' acceso' : ''), el('span', '', t('pers.caratteristiche')), el('b', '', punti ? t('pers.punti', { n: punti }) : '')), car, el('div', 'capo', el('span', '', t('pers.valori'))), val));
+    // posti d'aspetto: per ora vuoti, con il loro nome
+    const aspetti = el('div', 'aspetti', ...ASPETTI.map((k) => { const n = el('div', 'posto vuoto', copia(sagomaAspetto(k)), el('small', '', t('aspetto.' + k))); n.title = t('aspetto.spiega'); return n; }));
+    // tre corredi pronti: un tocco sceglie, poi si indossa o si salva quello che si ha addosso
+    const attivo = addosso(s), scelto = corredo < 0 ? Math.max(0, attivo) : corredo, pieno = !!s.preset?.[scelto], fila = el('div', 'corredi', ...[0, 1, 2].map((k) => { const v = s.preset?.[k], b = el('button', 'corredo' + (k === scelto ? ' si' : ''), el('b', '', t('corredo.' + k)), el('small', k === attivo ? 'su' : '', k === attivo ? t('corredo.addosso') : v ? t('corredo.pezzi', { n: Object.keys(v.pezzi).length }) : t('corredo.vuoto'))); b.addEventListener('click', () => { corredo = k; disegna(); }); return b; })), manda = (azione: 'salva' | 'indossa') => () => cx.operazione((op) => ({ t: 'preset', op, azione, quale: scelto as 0 | 1 | 2 }), (e) => { if (!e.ok) return; const n = (e.dati as { mancano?: number } | undefined)?.mancano ?? 0; cx.avviso(t(azione === 'salva' ? 'corredo.salvato' : n ? 'corredo.mancano' : 'corredo.indossato', { nome: t('corredo.' + scelto), n }), n ? 'cattivo' : 'buono'); });
+    const indossa = bottone(t('corredo.indossa'), manda('indossa'), 'forte'); indossa.disabled = !pieno || scelto === attivo; const salva = bottone(t('corredo.salva'), () => (pieno && scelto !== attivo ? f.chiedi(t('corredo.sicuro', { nome: t('corredo.' + scelto) }), t('corredo.salva_si'), manda('salva')) : manda('salva')())); salva.disabled = scelto === attivo && JSON.stringify(s.preset?.[scelto]?.barra) === JSON.stringify(s.barra);
+    const limiti = el('div', 'limiti', ...TETTI.map(([k, max]) => { const v = Object.values(s.indossato).reduce((u, o) => u + (o?.incisioni ?? []).reduce((z, i) => z + (i.tipo === k ? i.valore : 0), 0), 0), n = el('div', 'limite' + (v >= max ? ' pieno' : ''), el('span', '', t('limite.' + k.replace(/[^a-z]+/gi, '_').replace(/_+$/, ''))), el('b', '', `${num(Math.min(v, max))}/${max}%`), el('i')); n.style.setProperty('--v', String(Math.min(1, v / max))); n.title = t(v >= max ? 'limite.raggiunto' : 'limite.spiega', { max }); return n; }));
+    nodo.replaceChildren(el('div', 'corpo-p', manichino, aspetti, el('div', 'capo', el('span', '', t('corredo.titolo'))), fila, el('div', 'due', indossa, salva)), el('div', 'lato', el('div', 'chi', el('h4', '', s.nome), el('small', '', `${cl.nome} · ${t('nome.livello', { n: s.livello })}`), el('small', '', via ? via.nome : t('abilita.nessuna_via')), el('small', 'regno-' + s.regno, t('regno.' + s.regno))), el('div', 'capo' + (punti ? ' acceso' : ''), el('span', '', t('pers.caratteristiche')), el('b', '', punti ? t('pers.punti', { n: punti }) : '')), car, el('div', 'capo', el('span', '', t('pers.valori'))), val, el('div', 'capo', el('span', '', t('limite.titolo'))), limiti));
   }
   if (cx.arch.stato) viva = cx.figura?.(quadro, cx.arch.stato);
   disegna(); return { larga: 720, nodo, chiusa() { chiusa = true; viva?.(); }, aggiorna(c) { if (OSSERVA.some((k) => c.has(k))) { f.nascondiScheda(true); disegna(); } } };
