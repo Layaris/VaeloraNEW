@@ -66,11 +66,8 @@ const FRAG = {
   // testa di leone della Carica: volume vero, vedi testa-leone.ts
   testa: FRAG_LEONE,
   // lastra di guardia che si frantuma: schegge che si staccano e scappano, bordo acceso
-  lastra: `vec2 seme2(vec2 c){ return vec2(h(c),h(c+17.))*.86+.07; }
-  void main(){ vec2 q=vUv*2.-1.; float e=smoothstep(.08,1.,p); vec2 o=(q+vec2(0.,.62*e*e))/(1.+.75*e); float ro=length(o); vec2 g=vec2(o.x*5.4+o.y*1.3,o.y*3.7-o.x*.9)+seme; vec2 i=floor(g), f=fract(g); float d1=9.; vec2 mr=vec2(0.), mc=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)); vec2 v=b+seme2(i+b)-f; float d=dot(v,v); if(d<d1){ d1=d; mr=v; mc=b; } }
-   float lato=9.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ vec2 b=mc+vec2(float(x),float(y)); vec2 v=b+seme2(i+b)-f; vec2 dv=v-mr; if(dot(dv,dv)>.0001) lato=min(lato,dot(.5*(mr+v),normalize(dv))); }
-   vec2 cella=i+mc; float q1=h(cella+3.); vec2 centro=o+mat2(.176,.043,-.062,.257)*mr; float scudo=max(abs(centro.x)*1.12+max(0.,-centro.y-.12)*.75,abs(centro.y)*.92)-.56; float dentro=step(scudo,0.); float stacco=.012+e*(.05+.16*q1); float pezzo=smoothstep(stacco,stacco+.02,lato)*dentro; float filo=smoothstep(stacco+.085,stacco+.012,lato)*pezzo; float riflesso=pow(max(0.,sin((o.x*.8+o.y)*3.+q1*6.-p*6.)),5.); float vive=1.-smoothstep(.32+q1*.42,.55+q1*.42,p);
-   float colpo=exp(-dot(q,q)*14.)*(1.-smoothstep(0.,.25,p)); float a=(filo*1.05+pezzo*(.12+.55*riflesso)+colpo*.7)*vive*smoothstep(0.,.04,p); vec3 c=mix(colore2,colore,clamp(filo+riflesso*.6+colpo,0.,1.));`,
+  lastra: `varying vec3 vN; varying vec3 vS; varying float vVita; void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float orlo=smoothstep(.62,.98,vUv.x), bordo=pow(1.-abs(dot(N,vS)),2.4); float luce=.30+.70*max(0.,dot(N,normalize(vec3(.35,.80,.45)))); float lustro=pow(max(0.,dot(reflect(-vS,N),normalize(vec3(.35,.80,.45)))),18.); float colpo=1.-smoothstep(.0,.12,p); float vene=smoothstep(.62,.80,n(vUv.xx*3.+vN.xy*4.+seme))*.25;
+   float acc=clamp(orlo*.45+vUv.y*.70+lustro*.8+bordo*.30+vene+colpo*.45,0.,1.); float a=min(.70+.22*acc*acc,1.)*vVita*smoothstep(0.,.03,p); vec3 c=mix(colore2*(.16+.62*luce*luce),colore*(.62+.3*luce),acc*acc);`,
   // artigli: quattro graffi paralleli nell'aria, larghi in mezzo e sottili in punta, che si aprono e restano un attimo
   artigli: `void main(){ vec2 q=vUv*2.-1.; float corre=p*4.6; float a=0.; float cuore=0.; for(int k=0;k<4;k++){ float f=float(k); float x0=(f-1.5)*.36; float lung=1.-.16*abs(f-1.5); float t=(1.-q.y)*.5; float cu=x0+(q.y*q.y-.35)*.26+q.y*.10; float dx=abs(q.x-cu); float u=clamp((t-.5)/(.5*lung),-1.,1.); float w=.085*pow(max(0.,1.-u*u),.75)*(1.-smoothstep(.25,1.,p)*.85); float passa=smoothstep(t-.02,t+.22,corre-f*.16); float lama=smoothstep(w,w*.35,dx)*step(.0005,w); float bordo=lama*smoothstep(w*.15,w*.75,dx); a+=(lama*.45+bordo*.75+exp(-dx*13.)*.22*max(0.,1.-u*u))*passa; cuore+=lama*passa; }
    float brucia=smoothstep(.0,.3,1.12-p*1.2-n(q*7.+seme)*.45); a*=brucia; vec3 c=mix(colore2,colore,clamp(cuore,0.,1.));`,
@@ -103,14 +100,34 @@ const VERT_FACCIA = 'varying vec2 vUv; uniform float giro; void main(){ vUv=uv; 
 const VERT_BORDO = 'varying vec2 vUv; varying float vBordo; varying float vOcchio; void main(){ vUv=uv; vec3 nn=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vOcchio=-mv.z; vBordo=1.-abs(dot(nn,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }';
 
 // Fiamme che nascono dal corpo: ogni lingua ha la sua radice (spalle, braccia, schiena, fianchi, polpacci) e fra l'una e l'altra si vede l'eroe.
-const RADICI = [[0.24, 1.44, -0.04, 0.95, 0.13], [-0.24, 1.44, -0.04, 1.05, 0.13], [0.09, 1.46, -0.17, 1.35, 0.15], [-0.11, 1.36, -0.18, 1.20, 0.15], [0.45, 1.22, 0.02, 0.70, 0.09], [-0.45, 1.20, 0.02, 0.75, 0.09], [0.66, 1.12, 0.06, 0.55, 0.08], [-0.66, 1.10, 0.06, 0.55, 0.08], [0.24, 0.92, -0.10, 0.62, 0.10], [-0.24, 0.95, -0.10, 0.58, 0.10], [0.02, 1.02, -0.20, 0.80, 0.12], [0.24, 0.32, -0.08, 0.48, 0.08], [-0.26, 0.30, -0.06, 0.50, 0.08], [0.02, 1.55, -0.12, 1.55, 0.12], [0.34, 1.34, -0.08, 0.85, 0.10], [-0.34, 1.32, -0.08, 0.90, 0.10]] as const;
+const RADICI = [[0.24, 1.44, -0.04, 0.95, 0.13], [-0.24, 1.44, -0.04, 1.05, 0.13], [0.21, 1.42, -0.17, 1.30, 0.15], [-0.22, 1.36, -0.18, 1.15, 0.15], [0.42, 1.24, -0.06, 0.66, 0.07], [-0.42, 1.22, -0.06, 0.70, 0.07], [0.60, 1.14, -0.02, 0.48, 0.055], [-0.60, 1.12, -0.02, 0.48, 0.055], [0.22, 0.92, -0.16, 0.60, 0.08], [-0.22, 0.95, -0.16, 0.56, 0.08], [0.02, 1.02, -0.20, 0.80, 0.12], [0.24, 0.32, -0.08, 0.48, 0.08], [-0.26, 0.30, -0.06, 0.50, 0.08], [0.31, 1.42, -0.15, 1.45, 0.12], [0.34, 1.34, -0.08, 0.85, 0.10], [-0.34, 1.32, -0.08, 0.90, 0.10]] as const;
 function lingueDelCorpo(): THREE.BufferGeometry {
   const n = 9, pos: number[] = [], uv: number[] = [], dati: number[] = [], largo: number[] = [], idx: number[] = [];
   RADICI.forEach(([x, y, z, h, w], k) => { const b = k * (n + 1) * 2; for (let i = 0; i <= n; i++) for (const l of [0, 1]) { pos.push(x, y, z); uv.push(l, i / n); dati.push(h, (k * 0.618) % 1, k / RADICI.length); largo.push(w); } for (let i = 0; i < n; i++) { const a = b + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('dati', new THREE.Float32BufferAttribute(dati, 3)); g.setAttribute('largo', new THREE.Float32BufferAttribute(largo, 1)); g.setIndex(idx); return g;
 }
 const VERT_LINGUE = `attribute vec3 dati; attribute float largo; uniform float tempo; uniform float giro; uniform float p; varying vec2 vUv; varying vec3 vD;
-void main(){ vUv=uv; vD=dati; float v=uv.y, h=dati.x*giro*smoothstep(-.05,.22,p)*(.82+.18*sin(tempo*9.+dati.y*40.)); vec2 fuori=normalize(position.xz+vec2(.0001,-.02)); vec3 q=position+vec3(fuori.x*(.10*v+.16*v*v)*giro,h*v,fuori.y*(.10*v+.16*v*v)*giro); float o=tempo*6.5+dati.y*31.; q.x+=sin(o-v*4.6)*.10*v*giro; q.z+=cos(o*.83-v*4.1)*.08*v*giro; vec4 mv=modelViewMatrix*vec4(q,1.); mv.x+=(uv.x-.5)*2.*largo*(1.+.35*giro)*(1.+.25*v); mv.xyz*=1.-.06/length(mv.xyz); gl_Position=projectionMatrix*mv; }`;
+void main(){ vUv=uv; vD=dati; float v=uv.y, h=dati.x*giro*smoothstep(-.05,.22,p)*(.82+.18*sin(tempo*9.+dati.y*40.)); vec2 fuori=normalize(position.xz+vec2(.0001,-.02)); vec3 q=position+vec3(fuori.x*(.10*v+.16*v*v)*giro,h*v,fuori.y*(.10*v+.16*v*v)*giro); float o=tempo*6.5+dati.y*31.; { float capo=smoothstep(1.38,1.62,q.y); q.xz+=normalize(vec2(position.x+.0001,min(position.z,-.02)))*.24*capo; } q.x+=sin(o-v*4.6)*.10*v*giro; q.z+=cos(o*.83-v*4.1)*.08*v*giro; vec4 mv=modelViewMatrix*vec4(q,1.); mv.x+=(uv.x-.5)*2.*largo*(1.+.35*giro)*(1.+.25*v); mv.xyz*=1.-.06/length(mv.xyz); gl_Position=projectionMatrix*mv; }`;
+
+/** scudo a mandorla tagliato in schegge vere, di tre misure, con spessore. centro = dove sta la scheggia, dati = caso, misura, faccia (0 piatto, 1 taglio) */
+function scudoInPezzi(): THREE.BufferGeometry {
+  let s = 23; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); type P = [number, number]; const orlo: P[] = []; for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, x = Math.sin(a), y = Math.cos(a); orlo.push([x * (0.62 - 0.30 * Math.max(0, -y) ** 1.6), y > 0 ? y * 0.70 + 0.05 * Math.cos(a * 2) : y * 0.95]); }
+  const semi: P[] = []; for (let k = 0; k < 400 && semi.length < 26; k++) { const p: P = [(r() - 0.5) * 1.25, (r() - 0.55) * 1.7], vicino = Math.hypot(p[0], p[1]) < 0.34 ? 0.13 : r() < 0.4 ? 0.20 : 0.33; if (semi.every((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) > vicino)) semi.push(p); }
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], cen: number[] = [], dati: number[] = [];
+  semi.forEach((a, i) => { let poli = orlo.slice(); semi.forEach((b, j) => { if (i === j || !poli.length) return; const nx = b[0] - a[0], ny = b[1] - a[1], c = (b[0] ** 2 + b[1] ** 2 - a[0] ** 2 - a[1] ** 2) / 2, fuori: P[] = []; poli.forEach((p, k) => { const q = poli[(k + 1) % poli.length], dp = p[0] * nx + p[1] * ny - c, dq = q[0] * nx + q[1] * ny - c; if (dp <= 0) fuori.push(p); if (dp * dq < 0) { const t = dp / (dp - dq); fuori.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); poli = fuori; });
+    if (poli.length < 3) return; const cx = poli.reduce((t, p) => t + p[0], 0) / poli.length, cy = poli.reduce((t, p) => t + p[1], 0) / poli.length, raggio = Math.max(...poli.map((p) => Math.hypot(p[0] - cx, p[1] - cy))), sp = 0.035 + r() * 0.035, caso = r(); const conca = (x: number, y: number) => 0.16 * (1 - (x * x + y * y));
+    const v = (x: number, y: number, z: number, n: number[], bordo: number, taglio: number) => { pos.push(x, y, z + conca(x, y)); nor.push(...n); uv.push(bordo, 0); cen.push(cx, cy, conca(cx, cy)); dati.push(caso, raggio, taglio); };
+    for (let k = 0; k < poli.length; k++) { const p = poli[k], q = poli[(k + 1) % poli.length]; for (const l of [1, -1]) { v(cx, cy, l * sp * 1.5, [0, 0, l], 0, 0); v(p[0], p[1], l * sp, [p[0] - cx, p[1] - cy, l * 0.6], 1, 0); v(q[0], q[1], l * sp, [q[0] - cx, q[1] - cy, l * 0.6], 1, 0); }
+      const n = [-(p[1] - q[1]), p[0] - q[0], 0]; v(p[0], p[1], sp, n, 1, 1); v(q[0], q[1], sp, n, 1, 1); v(q[0], q[1], -sp, n, 1, 1); v(p[0], p[1], sp, n, 1, 1); v(q[0], q[1], -sp, n, 1, 1); v(p[0], p[1], -sp, n, 1, 1); } });
+  const g = new THREE.BufferGeometry(); for (const [nome, d, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['centro', cen, 3], ['dati', dati, 3]] as const) g.setAttribute(nome, new THREE.Float32BufferAttribute(d, n)); return g;
+}
+// un attimo intero, poi si spacca: le schegge scappano in avanti e di lato, girano su se stesse e cadono; le piccole vanno più lontano
+const VERT_LASTRA = `attribute vec3 centro; attribute vec3 dati; uniform float p; uniform float seme; varying vec2 vUv; varying float vOcchio; varying float vFronte; varying vec3 vN; varying vec3 vS; varying float vVita;
+float c1(float x){ return fract(sin(x*78.233)*43758.5); }
+void main(){ vUv=uv; float rotto=max(0.,p-.07)/.93; float corsa=1.-exp(-rotto*3.6); float q1=c1(dati.x+seme), q2=c1(dati.x*3.7+seme), q3=c1(dati.x*9.1+seme); float lieve=1.25-smoothstep(.12,.45,dati.y)*.75; vVita=smoothstep(.55+.4*q1,.28+.4*q1,rotto);
+ vec3 asse=normalize(vec3(q1-.5,q2-.5,q3-.5)+.001); float an=corsa*(2.+5.*q2)*lieve; vec3 l=position-centro; float s=sin(an),o=cos(an); l=l*o+cross(asse,l)*s+asse*dot(asse,l)*(1.-o); vec3 n=normalize(normal); n=n*o+cross(asse,n)*s+asse*dot(asse,n)*(1.-o); l*=.90+.10*step(p,.07);
+ vec3 via=vec3(centro.x*1.5+(q1-.5)*.7,centro.y*.9+(q2-.25)*.8,1.2+2.0*q3)*lieve; vec3 w=centro+l+via*corsa*1.05; w.y-=2.1*rotto*rotto; w.z-=.10*smoothstep(0.,.07,p)*(1.-smoothstep(.07,.12,p));
+ vec4 mv=modelViewMatrix*vec4(w,1.); vN=normalize(normalMatrix*n); vS=normalize(-mv.xyz); vOcchio=-mv.z; vFronte=0.; gl_PointSize=1.; vUv.y=dati.z; gl_Position=projectionMatrix*mv; }`;
 
 function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'arco') { // settore di 200 gradi, raggio 1, leggermente a conca
@@ -127,7 +144,8 @@ function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'globo') return new THREE.SphereGeometry(1, 40, 24);
   if (f === 'orbita') return new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   if (f === 'testa') return geometriaLeone();
-  if (f === 'ruggito' || f === 'lastra' || f === 'artigli') return new THREE.PlaneGeometry(2, 2);
+  if (f === 'lastra') return scudoInPezzi();
+  if (f === 'ruggito' || f === 'artigli') return new THREE.PlaneGeometry(2, 2);
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
 const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'radice', 'onda', 'sole', 'soffio', 'raggiera', 'impronta']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
@@ -148,9 +166,9 @@ export class Forme {
     const chiusa = f === 'colonna' || f === 'leone' || f === 'globo';
     const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.40:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : f === 'crepa' ? FRAG[f] + 'a*=.74;' : FRAG[f];
     const piano = !chiusa && f !== 'aura' && !FACCIA.has(f) && !A_TERRA.has(f); // chi guarda da vicino o di fronte deve vedere chi attacca: la forma si apre al centro e si dissolve vicino all'occhio
-    const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' || f === 'artigli' ? '5.5' : '4.0'},vOcchio)${f === 'lastra' || f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
+    const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' || f === 'artigli' ? '5.5' : '4.0'},vOcchio)${f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
     const mat = new THREE.ShaderMaterial({
-      vertexShader: f === 'testa' ? VERT_LEONE : f === 'aura' ? VERT_LINGUE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo; varying float vOcchio;' : piano ? 'varying float vOcchio; varying float vFronte;' : '') + corpo + FINE.replace('OCCHIO', occhio),
+      vertexShader: f === 'lastra' ? VERT_LASTRA : f === 'testa' ? VERT_LEONE : f === 'aura' ? VERT_LINGUE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo; varying float vOcchio;' : piano ? 'varying float vOcchio; varying float vFronte;' : '') + corpo + FINE.replace('OCCHIO', occhio),
       uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
       ...FUSIONE, side: THREE.DoubleSide, ...(f === 'testa' ? { depthWrite: true } : {}),
     });

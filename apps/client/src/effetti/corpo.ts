@@ -22,7 +22,7 @@ const FRAG = `varying vec3 vP; varying vec3 vN; uniform float scaglie; uniform f
 ${GLSL_VESTE}float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float r=n(vec2((vW.x+vW.z)*7.,vW.y*4.-tempo*6.))*.6+n(vec2((vW.x-vW.z)*13.,vW.y*8.-tempo*9.))*.4; float bordo=pow(vB,2.2); float f=mix(1.,smoothstep(.28,.72,r+bordo*.35),fiamma);
  float a=(bordo*.72+pieno*.6)*f*forza*vC; if(scaglie>0.){ // bronzo vero: coprente, con luce sua, a scaglie; il fronte che sale è rovente
-  vec2 k=vec2(atan(vP.x,vP.z)*7.+vP.x*30.,vP.y*36.); k.x+=mod(floor(k.y),2.)*.5; vec2 sf=fract(k)-vec2(.5,0.); float sd=length(sf*vec2(1.,.8)); float orlo=smoothstep(.13,.02,abs(sd-.56)); float su=smoothstep(fronte+.012,fronte-.02,vP.y); float luce=smoothstep(.032,.0,abs(vP.y-fronte));
+  vec2 k=vec2(atan(vP.x,vP.z)*7.+vP.x*30.,vP.y*36.); k.x+=mod(floor(k.y),2.)*.5; vec2 sf=fract(k)-vec2(.5,0.); float sd=length(sf*vec2(1.,.8)); float orlo=smoothstep(.13,.02,abs(sd-.56)); float su=smoothstep(fronte+.012,fronte-.02,vP.y); float luce=smoothstep(.032,.0,abs(vP.y-fronte))*smoothstep(.84,.76,vP.y);
   vec3 N=normalize(vN+vec3(sf.x*.35,(sd-.35)*.55,0.)); float dif=.5+.5*dot(N,normalize(vec3(.35,.85,.4))); float lustro=pow(max(0.,dot(N,normalize(vec3(.30,.62,.72)))),26.); float co=clamp(su*forza*scaglie*1.15,0.,1.);
   vec3 tinta=colore/max(max(colore.r,colore.g),.01); vec3 m=mix(vec3(.022,.007,.003),vec3(.27,.098,.028),dif*dif)*mix(vec3(1.),tinta*1.2,.22)*(1.-orlo*.75)+vec3(1.5,.86,.36)*lustro*1.05+colore*pow(vB,3.)*.42;
   gl_FragColor=vec4(m*co*.93+colore*luce*1.5*forza,1.); if(co+luce<.01) discard; float cop=co*.93;
@@ -56,7 +56,7 @@ export class EnergiaCorpo {
   /** fiamma attorno al corpo: sale, resta, si spegne */
   avvolgi(colore: THREE.Color, colore2: THREE.Color, durata: number, picco = 1, gonfia = 0.05, pieno = 0.05) { this.da = TEMPO.value; this.durata = durata; this.picco = picco; for (const g of this.guscio) { const u = g.mat.uniforms; tingi(this.grado, colore, colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.gonfia.value = gonfia; u.pieno.value = pieno; u.fiamma.value = 1; u.scaglie.value = 0; } }
   /** il metallo sale dai piedi alla testa e copre la pelle a scaglie */
-  metallo(colore: THREE.Color, colore2: THREE.Color, durata: number) { this.avvolgi(colore, colore2, durata, 1, 0.004, 0.1); for (const g of this.guscio) { g.mat.uniforms.scaglie.value = 1; g.mat.uniforms.fronte.value = 0; } }
+  private sale = 0.7; metallo(colore: THREE.Color, colore2: THREE.Color, durata: number, sale = 0.7) { this.sale = sale; this.avvolgi(colore, colore2, durata, 1, 0.004, 0.1); for (const g of this.guscio) { g.mat.uniforms.scaglie.value = 1; g.mat.uniforms.fronte.value = 0; } }
   private resta: { colore: THREE.Color; colore2: THREE.Color; forza: number; gonfia: number; pieno: number; fiamma: number; scaglie: number; grado: number } | null = null; private dolce = 0;
   /** energia che resta finché dura un potenziamento: un orlo leggero, il personaggio si vede bene */
   tieni(q: { colore: THREE.Color; colore2: THREE.Color; forza: number; gonfia?: number; pieno?: number; fiamma?: number; scaglie?: number; grado?: number } | null) { this.resta = q && { gonfia: 0.02, pieno: 0.02, fiamma: 1, scaglie: 0, grado: this.grado, ...q }; }
@@ -70,7 +70,7 @@ export class EnergiaCorpo {
   striscia(colore: THREE.Color, colore2: THREE.Color, durata: number, ogni = 0.05) { this.finoA = TEMPO.value + durata; this.prossima = TEMPO.value; this.ogni = ogni; this.cC.copy(colore); this.c2.copy(colore2); }
   aggiorna() {
     const t = TEMPO.value, e = (t - this.da) / this.durata, vivo = e >= 0 && e < 1, f = vivo ? Math.min(1, e * this.durata / 0.1) * (1 - Math.max(0, (e - 0.6) / 0.4)) * this.picco : 0; const q = vivo ? null : this.resta; this.dolce += ((q ? q.forza : 0) - this.dolce) * 0.12; const w = vivo ? f : this.dolce;
-    for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; if (vivo && u.scaglie.value) u.fronte.value = -0.05 + Math.min(1, e * this.durata / 0.7) * 1.15; u.forza.value = vivo ? f : w * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { tingi(q.grado, q.colore, q.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, q.grado); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; u.scaglie.value = q.scaglie; u.fronte.value = 2; } }
+    for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; if (vivo && u.scaglie.value) u.fronte.value = -0.05 + Math.min(1, e * this.durata / this.sale) * 1.15; u.forza.value = vivo ? f : w * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { tingi(q.grado, q.colore, q.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, q.grado); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; u.scaglie.value = q.scaglie; u.fronte.value = 2; } }
     if (t < this.finoA && t >= this.prossima) { this.prossima = t + this.ogni; this.scatta(this.cC, this.c2, 0.34, 0.75); }
     for (const c of this.copie) { const k = (t - c.da) / c.durata; c.mesh.visible = k >= 0 && k < 1; if (c.mesh.visible) c.mat.uniforms.forza.value = c.forza * (1 - k) * (1 - k); }
   }
