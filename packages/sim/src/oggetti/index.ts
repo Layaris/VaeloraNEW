@@ -20,7 +20,7 @@ import { creaUso } from './usa.ts';
 const POZIONI_INIZIALI = { vita: 20, mana: 10 };
 /** docs/06.2 "Insieme": pezzi della stessa serie -> bonus in % */
 const INSIEME: [number, string, number][] = [[3, 'vita %', 3], [5, 'attacco %', 3]];
-const ANNUNCIO_DAL_GRADO = 7;
+/** docs/06.4: "a +8 e +9 l'annuncio compare nella chat della mappa" */ const ANNUNCIO_DAL_GRADO = 8;
 /** id che nessuno ha: finché si tira il dado non raccoglie nessuno */ const NESSUNO = 0;
 /** si raccolgono da soli (docs/30): il resto con un tasto */
 const DA_SOLI = new Set(['materiale', 'pozione', 'aiuto']);

@@ -173,7 +173,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     // livelli, gradi e libri passano all'abilità corrispondente dell'altra Via: la prima con la prima, la seconda con la seconda
     const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], variante: undefined, cariche: undefined, id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
     const sposta = (r: Record<string, unknown> | undefined, da: string, a: string) => { if (r && r[da] !== undefined) { r[a] = r[da]; delete r[da]; } };
-    nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
+    nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); sposta(e.g!.oggetti.ricordi, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
     for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
     st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); ricalcola(e);
     return '';

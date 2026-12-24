@@ -2,7 +2,7 @@
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import { DOVE, type Ambiente, type PortaConto } from './ambiente.ts';
 
-const PERSONAGGI_MASSIMI = 8;
+/** docs/01.1 */ const PERSONAGGI_MASSIMI = 5;
 /** Limite della riga SQLite di un Durable Object: 2 MB. Un personaggio pieno sta sotto i 60 KB: oltre questo è un errore. */
 const SCHEDA_MASSIMA = 512 * 1024;
 

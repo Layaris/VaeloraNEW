@@ -188,13 +188,18 @@ describe('Fabbro', () => {
     const r = potenzia(e, 'c1', s.uid); expect(r.motivo).toBe('materiali'); expect(r.dati).toEqual({ id: 'cuore_di_pietra' }); expect(e.g!.stato.aurei).toBe(1e6);
     dai(e, 'cuore_di_pietra', { livello: 10 }); expect(potenzia(e, 'c2', s.uid).t).toBeTruthy(); expect(ultimoEsito().ok).toBe(true); expect(e.g!.stato.borsa.filter((x) => x?.id === 'cuore_di_pietra').map((x) => x!.livello)).toEqual([5]);
   });
-  it('Sigillo: se fallisce non scende e si consuma; annuncio da +7; Ardore sale e si azzera', () => {
+  it('la mappa lo viene a sapere solo a +8 e +9 (docs/06.4)', () => {
+    const e = eroe(), st = e.g!.stato, o = dai(e, 'spada_1', { piu: 7 }); let detto = 0;
+    for (let i = 0; i < 40 && !detto; i++) { o.piu = 7; st.aurei = 1e6; for (const [id, q] of [['zanna_di_lupo', 20], ['scheggia_mistica', 20]] as const) dai(e, id, { quanti: q }); inviati.length = 0; potenzia(e, 'a' + i, o.uid); const si = inviati.some((x) => x.t === 'annuncio'); expect(si).toBe(o.piu === 8); if (si) detto++; }
+    expect(detto).toBe(1);
+  });
+  it('Sigillo: se fallisce non scende e si consuma; a +7 nessun annuncio; Ardore sale e si azzera', () => {
     const e = eroe(), st = e.g!.stato, o = dai(e, 'spada_1', { piu: 6 }); let falliti = 0, riusciti = 0;
     for (let i = 0; i < 60; i++) {
       o.piu = 6; st.aurei = 1e6; for (const [id, q] of [['zanna_di_lupo', 4], ['scheggia_mistica', 1], ['sigillo_fabbro', 1]] as const) dai(e, id, { quanti: q });
       const prima = o.ardore ?? 0; inviati.length = 0; potenzia(e, 's' + i, o.uid, ['sigillo_fabbro']); const d = ultimoEsito().dati as any;
       expect(st.borsa.filter(Boolean).length).toBe(1);
-      if (d.riuscito) { riusciti++; expect(o.piu).toBe(7); expect(d.ardore).toBe(0); expect(inviati.some((x) => x.t === 'annuncio')).toBe(true); } else { falliti++; expect(o.piu).toBe(6); expect(d.ardore).toBe(prima + 1); }
+      if (d.riuscito) { riusciti++; expect(o.piu).toBe(7); expect(d.ardore).toBe(0); expect(inviati.some((x) => x.t === 'annuncio')).toBe(false); } else { falliti++; expect(o.piu).toBe(6); expect(d.ardore).toBe(prima + 1); }
     }
     expect(falliti).toBeGreaterThan(5); expect(riusciti).toBeGreaterThan(5);
   });

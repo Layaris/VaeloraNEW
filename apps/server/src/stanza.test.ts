@@ -77,3 +77,9 @@ test('chi sta fermo al villaggio non scrive una riga al minuto', async () => {
   await respira(300_000); expect(z.rapporto().giocatori).toBe(1); expect(r.scritti.length - n).toBeLessThanOrEqual(1);
   a.cade(CHIUSURA.esco); await respira(); expect((r.scheda('ninja/aria')!.salvato.extra as { riposaDa: number }).riposaDa).toBeCloseTo(Date.now() / 1000, -1);
 });
+
+test('cinque personaggi per conto (docs/01.1): il sesto riceve un no chiaro, i primi continuano a entrare', async () => {
+  const z = regno().zona('valle_lumeria/1'); for (const n of ['Uno', 'Due', 'Tre', 'Quattro', 'Cinque']) { const l = linea(z); await l.entra(n); await respira(3000); expect(l.chiuso).toBeNull(); l.cade(CHIUSURA.esco); await respira(200); }
+  const sei = linea(z); await sei.entra('Sei'); await respira(100); expect(sei.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'troppi_personaggi' });
+  const uno = linea(z); await uno.entra('Uno'); await respira(100); expect(uno.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+});

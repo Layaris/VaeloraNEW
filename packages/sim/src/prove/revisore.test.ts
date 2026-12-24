@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Evento, Oggetto } from '@vaelora/protocol';
 import { creaCaso, DATI, voceCatalogo } from '@vaelora/shared';
 import { creaGuardiano } from '../codifica/salvare.ts';
-import { banco, eroe } from '../combattimento/banco.ts';
+import { banco, eroe, fantoccio } from '../combattimento/banco.ts';
+import { ABILITA } from '../combattimento/interprete.ts';
 import { lavoro } from '../combattimento/lavoro.ts';
 import type { Entita } from '../nucleo.ts';
 import { cadute } from '../oggetti/bottino.ts';
@@ -38,6 +39,10 @@ describe('bottino', () => {
     for (let i = 0; i < 600; i++) for (const c of cadute(pietraDi(20), [n, s], caso, crea(b), () => 1)) { const v = voceCatalogo(c.oggetto.id); if (v.abilita) for (const k of v.classi) viste.add(k); }
     expect([...viste].sort()).toEqual(['ninja', 'sciamana']);
   });
+  it('"aurei trovati %" dà davvero più Aurei a chi la porta, e solo a lui', () => {
+    const presi = (inciso: number) => { const b = banco(), l = squadra(b, 2, 8), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); if (inciso) O.bonus = (x) => ({ ...vero(x), incisioni: x === l[0] ? { 'aurei trovati %': inciso } : {} }); for (let i = 0; i < 30; i++) b.sim.mondo.s.combattimento.infliggi(l[0], fantoccio(b, 0, 3, { livello: 8 }), { coeff: 0, tipo: 'normale', fisso: 1e6 }); return l.map((g) => g.g!.stato.aurei); };
+    const senza = presi(0), con = presi(50); expect(senza[0]).toBeGreaterThan(50); expect(con[0] / senza[0]).toBeCloseTo(1.5, 1); expect(con[1]).toBe(senza[1]);
+  });
   it('la protezione sfortuna non si accumula sui capi troppo bassi, che non possono dare niente', () => {
     const b = banco(), e = eroe(b, { livello: 60 }), caso = creaCaso(3); for (let i = 0; i < 40; i++) expect(cadute(capoDi(15), [e], caso, crea(b), () => 1)).toHaveLength(0);
     expect(e.g!.oggetti.sfortuna ?? 0).toBe(0);
@@ -64,9 +69,14 @@ describe('gruppo', () => {
 it('ripetere la stessa variante non ridà le cariche; cambiarla non toglie la ricarica', () => {
   let n = 0;
   const b = banco(), e = eroe(b, { classe: 'guerriero', via: 'via_lama', livello: 45, abilita: 10 }), sceglie = (abilita: string, quale: 0 | 1) => b.sim.comando(e.id, { t: 'variante', op: `v-${++n}`, abilita, quale });
-  const conCariche = e.g!.stato.abilita.filter((v) => v.id !== 'fendente_sole').flatMap((v) => { v.grado = 'B'; return ([0, 1] as const).filter((q) => { sceglie(v.id, q); return !!v.cariche; }).map((q) => [v, q] as const); });
+  const conCariche = e.g!.stato.abilita.filter((v) => ABILITA.get(v.id)!.via).flatMap((v) => { v.grado = 'B'; return ([0, 1] as const).filter((q) => { sceglie(v.id, q); return !!v.cariche; }).map((q) => [v, q] as const); });
   expect(conCariche.length).toBeGreaterThan(0); const [v, q] = conCariche[0]; sceglie(v.id, q); const max = v.cariche!;
   b.sim.comando(e.id, { t: 'abilita', n: 1, id: v.id, dir: 0 }); b.passi(1.5); expect(v.cariche).toBe(max - 1);
   sceglie(v.id, q); expect(v.cariche).toBe(max - 1); expect(lavoro(e).cariche[v.id].usate).toBe(1);
   const pronta = lavoro(e).cariche[v.id].prossima; sceglie(v.id, (1 - q) as 0 | 1); sceglie(v.id, q); expect(v.prontaA).toBeGreaterThanOrEqual(pronta - 1e-6);
+});
+
+it("cambiando Via passano anche i tentativi falliti con la Pietra del Ricordo: la protezione non si perde", () => {
+  const b = banco(), e = eroe(b, { classe: 'guerriero', via: 'via_lama', livello: 20, abilita: 10 }), mie = () => e.g!.stato.abilita.filter((a) => ABILITA.get(a.id)!.via).map((a) => a.id), prima = mie()[0];
+  e.g!.oggetti.ricordi = { [prima]: 2 }; b.sim.comando(e.id, { t: 'via', id: 'via_scudo', op: 'cambio' }); expect(e.g!.stato.via).toBe('via_scudo'); expect(e.g!.oggetti.ricordi).toEqual({ [mie()[0]]: 2 });
 });
