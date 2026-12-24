@@ -13,8 +13,8 @@ AGIO = [(1.135, .110, .112, .104, .10, .075, .0), (1.0, .110, .120, .108, .10, .
 def pieghe(z, a):
     """Pieghe della lana scolpite da noi (metri): creste tonde e valli strette, lunghe dal fianco allo sbuffo, fitte dove la stoffa si raccoglie, più qualche ansa che pende."""
     z, a = np.asarray(z, float), np.asarray(a, float); c = lambda ph: np.abs(np.sin(ph / 2)) - .64; w = 1.3 * np.sin(2 * a + 1.0) + .7 * np.sin(3 * a + z * 9)
-    h = c(7 * a + 1.6 * w + (z - .5) * 7 * np.sin(a + .6)) * interp(z, [.49, .53, .60, .70, .85, 1.0], [.012, .013, .009, .006, .005, .001]); h = h + c(17 * a + 1.8 * w + (z - .5) * 16 * np.sin(2 * a)) * interp(z, [.49, .52, .56, .61], [.010, .007, .003, 0])
-    m = np.clip(.5 + .8 * np.sin(2 * a + .4 + z * 5), 0, 1); return h + (np.abs(np.sin((z * 60 + 3.4 * np.cos(a * 1.5 - .8) + 1.6 * w) / 2)) ** .8 - .7) * m ** 2 * interp(z, [.54, .59, .66, .74, .82], [0, .003, .004, .002, 0])
+    h = c(7 * a + 1.6 * w + (z - .5) * 7 * np.sin(a + .6)) * interp(z, [.49, .53, .60, .70, .85, 1.0], [.010, .010, .0065, .0045, .0035, .001]); h = h + c(17 * a + 1.8 * w + (z - .5) * 16 * np.sin(2 * a)) * interp(z, [.49, .52, .56, .61], [.010, .007, .003, 0])
+    m = np.clip(.5 + .8 * np.sin(2 * a + .4 + z * 5), 0, 1); return h + (np.abs(np.sin((z * 60 + 3.4 * np.cos(a * 1.5 - .8) + 1.6 * w) / 2)) ** .8 - .7) * m ** 2 * interp(z, [.54, .59, .66, .74, .82], [0, .0025, .003, .0015, 0])
 def pantaloni(c, pz):
     K = np.array(AGIO); nt = 44; s = np.r_[0, np.cumsum(np.hypot(np.diff(K[:, 0]), np.diff(K[:, 1])))]; u = np.concatenate([np.linspace(0, s[4], 9), np.linspace(s[4], s[9], 17)[1:], np.linspace(s[9], s[-1], 6)[1:]]); q = [np.interp(u, s, K[:, i]) for i in range(7)]
     for i in range(1, 7): q[i][1:-1] = (q[i][:-2] + 2 * q[i][1:-1] + q[i][2:]) / 4

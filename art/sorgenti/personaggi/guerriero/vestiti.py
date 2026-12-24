@@ -108,7 +108,9 @@ def falde(c, pz):
     ter = pann('falda_rossa_l', 'falda_rossa', .62, 1.80, .455, .018, lambda u, v: np.minimum(interp(u, [0, .5, 1], [.93, 1.0, .97]) - v + .002, (u - .30 * np.clip(v - .25, 0, 1) + .004) * 2), .004, (2.2, .015))
     sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.00, .335, .026, lambda u, v: np.minimum(interp(u, [0, .35, .8, 1], [.84, .95, 1.0, .97]) - v + .002, (u - .16 * np.clip(v - .2, 0, 1) + .004) * 2), .011, (1.6, .008))
     sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .06, .5, .92, 1], [.66, .74, 1.0, .80, .72]) - v + .002, .021, (1, .0))
-    for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .440, 0, 1), .03); coscia = .50 * liscio(.06, .55, (1.128 - p.v[:, 2]) / .440); p.pesi = {k: w * (1 - coscia) for k, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = coscia      # la lamiera segue per metà la coscia: quando il ginocchio sale la falda sale con lui
+    for p in (ter, sotto, sopra):
+        # davanti la lamiera si muove con la coscia come i calzoni che copre (stessa curva di gambe.pantaloni), sul fianco a metà, dietro pende libera: il ginocchio che sale non la buca mai
+        p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .440, 0, 1), .03); q_ = p.v[:, 2]; av = liscio(2.15, 1.05, np.arctan2(p.v[:, 0], -p.v[:, 1])); coscia = (.28 + .64 * av) * (1 - liscio(.86, 1.05, q_)); p.pesi = {k: w * (1 - coscia) for k, w in p.pesi.items() if w.max() > 0}; p.pesi['thigh_l'] = coscia      # la lamiera segue per metà la coscia: quando il ginocchio sale la falda sale con lui
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
     for n in ('falda_1', 'falda_2'):
         pa, h, t = OSSA_EXTRA[n + '_l']; s = V(-1, 1, 1); OSSA_EXTRA[n + '_r'] = (pa.replace('_l', '_r') if pa != 'pelvis' else pa, h * s, t * s)
@@ -125,6 +127,7 @@ def teli(c, pz):
     for lato, s in (('l', 1), ('r', -1)):
         a = [(math.sin(q) * .152, -math.cos(q) * .127, 1.06) for q in (1.05 * s, 1.45 * s, 1.85 * s)]
         q = telo(c, 'straccio_' + lato, 'straccio', a, .60 if s > 0 else .57, 14, 9, .012, un, 'strac_' + lato, 3, urto=c.t_cal, marg=.006, svasa=.45, pieghe=(1.8, .018), dens=1.0, fase=s, apre=.44)
+        z_ = q.v[:, 2]; t_ = (z_.max() - z_) / np.ptp(z_); cs = .60 * (1 - liscio(.86, 1.05, z_)) * (1 - .35 * t_); q.pesi = {k: w * (1 - cs) for k, w in q.pesi.items() if w.max() > 0}; q.pesi['thigh_' + lato] = cs      # seguono la coscia per più di metà: con il ginocchio alto non entrano nei calzoni
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa

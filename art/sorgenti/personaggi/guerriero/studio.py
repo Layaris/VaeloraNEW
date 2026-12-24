@@ -19,10 +19,10 @@ def allestisci(campioni=24, fondo=True):
 def illumina(piv, verso):   # verso = direzione orizzontale dalla figura alla camera
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
     f = Vector((verso[0], verso[1], 0)).normalized(); d = Vector((-f.y, f.x, 0)); p = Vector(piv); up = Vector((0, 0, 1))
-    luce('chiave', p + f * 2.6 - d * 2.2 + up * 2.2, p + up * .2, 120, 1.8, (1, .90, .78))
-    luce('riemp', p + f * 3 + d * 2.5 + up * .3, p, 30, 3, (1, .93, .85))
-    luce('contro_s', p - f * 2.0 - d * 2.2 + up * 1.5, p + up * .3, 95, .9, (1, .88, .75))
-    luce('contro_d', p - f * 2.0 + d * 2.2 + up * 1.5, p + up * .3, 95, .9, (1, .88, .75))
+    luce('chiave', p + f * 2.6 - d * 2.2 + up * 2.2, p + up * .2, 165, 1.6, (1, .84, .66))
+    luce('riemp', p + f * 3 + d * 2.5 + up * .3, p, 34, 3, (1, .88, .74))
+    luce('contro_s', p - f * 2.0 - d * 2.2 + up * 1.5, p + up * .3, 60, .9, (1, .84, .68))
+    luce('contro_d', p - f * 2.0 + d * 2.2 + up * 1.5, p + up * .3, 60, .9, (1, .84, .68))
 def scatta(path, centro, ampiezza, az=0, el=0, w=620, h=900, orto=True, dist=6, fov=40):
     """az 0 = fronte (camera a -Y), 90 = lato sinistro del personaggio, 180 = retro."""
     s = bpy.context.scene; a = math.radians(az); e = math.radians(el)

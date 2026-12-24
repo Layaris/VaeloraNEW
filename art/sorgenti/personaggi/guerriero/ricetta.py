@@ -57,7 +57,7 @@ def ascissa(r, p):
 def campi_bordo(r, p):
     """g_b: distanza dal contorno; g_l: ascissa lungo il bordo; g_v: distanza dall'orlo di sotto (metri)."""
     m = p.maschera; r.mask = m
-    if p.mat.startswith(('falda', 'piastra', 'dorso', 'placca', 'lombare')):
+    if p.mat.startswith(('falda', 'piastra', 'dorso', 'placca', 'lombare')) or p.mat == 'punta':
         r.g_b = disegni.sfoca(r.bordo(), .8); r.g_l = ascissa(r, p)
     if p.alfa and p.mat not in ('capelli', 'massa', 'ciglia', 'nappa'):
         i = np.where(m.any(0), m.shape[0] - 1 - m[::-1].argmax(0), 0).astype(float); i = np.where(m.any(0), i, np.nan); ok = ~np.isnan(i); i = np.interp(np.arange(len(i)), np.where(ok)[0], i[ok]); i = disegni.sfoca(i[None], 2)[0]; r.g_v = np.maximum(0, (i[None] - np.arange(m.shape[0])[:, None]) / r.ppm)
@@ -103,6 +103,17 @@ def mesh(nome, pezzi, lato, ao, mat):
         for i in np.where(a > .004)[0]: g.add([int(i)], float(a[i]), 'REPLACE')
     ob.parent = ao; mo = ob.modifiers.new('Scheletro', 'ARMATURE'); mo.object = ao; return ob
 
+def versi(pz):
+    """Nel gioco il rovescio delle facce non si vede: ogni pezzo opaco deve guardare fuori. Si conta quanta aria libera c'è dalle due parti e si gira chi guarda dentro."""
+    op = [p for p in pz if not (p.alfa or p.doppia)]; t = bvh_pezzi(*op); girati = []
+    for p in op:
+        s = [0, 0]
+        for q in p.f[::max(1, len(p.f) // 160)]:
+            a = p.v[list(q)]; n = np.cross(a[1] - a[0], a[2] - a[0]) if len(q) == 3 else np.cross(a[2] - a[0], a[3] - a[1]); n = norm(n); c = a.mean(0)
+            for k, v in enumerate((1, -1)): s[k] += t.ray_cast(Vector(c + n * v * .0004), Vector(n * v), .30)[0] is None
+        if s[1] > 3 * s[0] + 2: p.f = [q[::-1] for q in p.f]; girati.append((p.nome, s)); 'N' in p.extra and p.extra.__setitem__('N', -p.extra['N'])
+    print('rovesciati', girati); return pz
+
 def costruisci(dati):
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.capelli_campo, c.testa0 = capelli.campo, np.array(ao.data.bones['head'].head_local)
     busto.busto(c, pz); busto.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); busto.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
@@ -114,7 +125,7 @@ def costruisci(dati):
     for n, (pa, h, t) in {**vestiti.OSSA_EXTRA, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}.items(): e = E.new(n); e.head, e.tail = Vector(h), Vector(t); e.roll = 0
     for n, (pa, h, t) in {**vestiti.OSSA_EXTRA, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}.items(): E[n].parent = E[pa]
     for n, k in (('presa_l', V(1, 1, 1)), ('presa_r', s)): E[n].align_roll(Vector(np.cross(dm * k, lat * k)))     # asse x = verso il filo della lama
-    bpy.ops.object.mode_set(mode='OBJECT'); bpy.data.objects.remove(ob); fuori = tuple(x for x in os.environ.get('SENZA', '').split(',') if x); return c, ao, [p for p in pz if not (fuori and p.nome.startswith(fuori))]      # SENZA=capelli,... per guardare sotto
+    bpy.ops.object.mode_set(mode='OBJECT'); bpy.data.objects.remove(ob); fuori = tuple(x for x in os.environ.get('SENZA', '').split(',') if x); return c, ao, [p for p in versi(pz) if not (fuori and p.nome.startswith(fuori))]      # SENZA=capelli,... per guardare sotto
 
 if __name__ == '__main__':
     a = sys.argv[1:]; opt = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1, 2)}; dati, lav = a[0], a[1]; os.makedirs(lav, exist_ok=True); lato = int(opt.get('lato', 2048)); t0 = time.time()
