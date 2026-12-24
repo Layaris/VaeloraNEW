@@ -8,6 +8,7 @@ import { creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/ind
 import type { Banco, PortaConto, PortaMercato, PortaZona, RigaAltrove, Scheda, Segnalazione } from './ambiente.ts';
 import type { Foglio } from './bancarelle.ts';
 import type { Diario, Filo, Scritta } from './stanza.ts';
+import { attesaVera, respira } from './attesa-prova.ts';
 
 export const accese: Simulazione[] = [], canali = new WeakMap<Simulazione, string>();
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
@@ -16,7 +17,7 @@ export const { creaStanza } = await import('./stanza.ts'), { Conto } = await imp
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; vi.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
-export const attesaVera = globalThis.setTimeout, respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); await new Promise((f) => attesaVera(f, 4)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
+export { attesaVera, respira };
 export const GIORNO = 86_400_000, tra = (ms: number) => vi.setSystemTime(Date.now() + ms), V1 = 'valle_lumeria/1';
 
 /** un oggetto SQLite come quello di Cloudflare: o tutto o niente dentro a transactionSync */

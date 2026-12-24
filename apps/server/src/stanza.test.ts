@@ -5,6 +5,7 @@ import type { Comando, Evento } from '@vaelora/protocol';
 import type { Simulazione } from '@vaelora/sim';
 import { CHIUSURA, creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
 import type { Ambiente, PortaConto, Scheda } from './ambiente.ts';
+import { respira } from './attesa-prova.ts';
 
 const accese: Simulazione[] = [];
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
@@ -14,9 +15,6 @@ type Filo = import('./stanza.ts').Filo;
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; });
 afterEach(() => { vi.useRealTimers(); });
-/** lascia finire promesse e crittografia, poi fa scorrere il tempo */
-const attesaVera = globalThis.setTimeout;
-const respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); await new Promise((f) => attesaVera(f, 4)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
 
 /** due zone e tanti conti; `prima` si mette in mezzo alle chiamate al conto, per ritardarle o farle fallire */
 function regno(prima: (cosa: 'prendi' | 'salva', zona: string, testo?: string) => Promise<void> | void = () => {}) {
