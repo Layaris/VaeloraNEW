@@ -3,6 +3,7 @@ import type { CanaleChat, Evento, IdEntita } from '@vaelora/protocol';
 import { DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import type { Campo } from './archivio.ts';
+import { regnoMio } from './aura.ts';
 import { carta } from './carta.ts';
 import type { Contesto } from './contesto.ts';
 import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile } from './dom.ts';
@@ -81,7 +82,7 @@ export function creaHud(cx: Contesto) {
   }
   function cambiati(c: Set<Campo>) {
     const s = arch.stato; if (!s) return; const uno = (...k: Campo[]) => k.some((q) => c.has(q));
-    if (uno('classe', 'corpo')) faccia.replaceChildren(ritratto(s.classe, s.corpo));
+    if (uno('regno')) regnoMio(s.regno); if (uno('classe', 'corpo')) faccia.replaceChildren(ritratto(s.classe, s.corpo));
     if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
     if (uno('esp', 'espPerSalire')) { const p = s.esp / (s.espPerSalire || 1); variabile(esp, '--v', String(p)); lant.forEach((l, i) => classe(l, 'accesa', p >= (i + 1) / 4 - 1e-6)); esp.title = t('barra.esperienza', { a: num(s.esp), b: num(s.espPerSalire), p: perc(p, 2) }); }
     if (uno('barra', 'abilita')) caselle.forEach((q, i) => { const id = s.barra[i] ?? null, a = s.abilita.find((k) => k.id === id); if (q.id !== id) { q.id = id; q.arte.replaceChildren(...(id ? [copia(iconaAbilita(id))] : [])); q.n.title = id ? NOME_ABILITA.get(id) ?? id : t('barra.vuota'); classe(q.n, 'vuota', !id); } scrivi(q.grado, a?.grado ?? ''); });

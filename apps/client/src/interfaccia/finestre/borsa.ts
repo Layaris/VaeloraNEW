@@ -1,5 +1,6 @@
 // Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
 import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
+import { regnoMio } from '../aura.ts';
 import { caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
@@ -22,7 +23,7 @@ const conQuanti = (o: Oggetto) => (o.quanti > 1 ? o.quanti + ' ' : '') + nomeOgg
 
 /** Oggetto con cornice della rarità, grado e quantità. */
 export function pezzo(o: Oggetto, lato = 96): HTMLElement {
-  const n = el('div', 'pezzo r-' + o.rarita, iconaDi(o.id, o.piu, lato), o.piu ? el('b', 'piu', '+' + o.piu) : null, o.quanti > 1 ? el('b', 'quanti', String(o.quanti)) : null, o.bloccato ? el('i', 'lucchetto') : null); n.style.setProperty('--rar', coloreRarita(o)); return n;
+  const n = el('div', 'pezzo r-' + o.rarita + (o.piu > 8 ? ' nove n-' + regnoMio() : ''), iconaDi(o.id, o.piu, lato), o.piu ? el('b', 'piu', '+' + o.piu) : null, o.quanti > 1 ? el('b', 'quanti', String(o.quanti)) : null, o.bloccato ? el('i', 'lucchetto') : null); n.style.setProperty('--rar', coloreRarita(o)); return n;
 }
 export function vendi(cx: Contesto, f: Finestre, o: Oggetto) {
   if (o.bloccato) return cx.avviso(t('motivo.bloccato'), 'cattivo');
