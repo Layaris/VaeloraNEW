@@ -1,0 +1,2282 @@
+{
+ "_nota": "GENERATO da strumenti/bilanciamento.mjs. Non modificare a mano. mostro = mostro normale di quel livello; gli altri tipi moltiplicano questi valori (dati/mostri.json).",
+ "livelli": [
+  {
+   "livello": 1,
+   "expPerSalire": 329,
+   "minutiDaSolo": 2.5,
+   "oreTotali": 0,
+   "mostro": {
+    "vita": 81,
+    "attacco": 18,
+    "difesa": 11,
+    "esperienza": 10,
+    "aurei": 3
+   },
+   "giocatoreTipico": {
+    "attacco": 31,
+    "difesa": 21,
+    "vita": 365,
+    "critico": 5.7,
+    "dps": 35,
+    "potenziamentoMedio": 2.2
+   },
+   "vitaPietra": 1710,
+   "vitaBossPerGiocatore": 4990
+  },
+  {
+   "livello": 2,
+   "expPerSalire": 719,
+   "minutiDaSolo": 3.1,
+   "oreTotali": 0,
+   "mostro": {
+    "vita": 105,
+    "attacco": 20,
+    "difesa": 14,
+    "esperienza": 16,
+    "aurei": 4
+   },
+   "giocatoreTipico": {
+    "attacco": 39,
+    "difesa": 24,
+    "vita": 417,
+    "critico": 5.8,
+    "dps": 44,
+    "potenziamentoMedio": 2.3
+   },
+   "vitaPietra": 2120,
+   "vitaBossPerGiocatore": 6210
+  },
+  {
+   "livello": 3,
+   "expPerSalire": 1330,
+   "minutiDaSolo": 3.9,
+   "oreTotali": 0.1,
+   "mostro": {
+    "vita": 127,
+    "attacco": 22,
+    "difesa": 16,
+    "esperienza": 22,
+    "aurei": 6
+   },
+   "giocatoreTipico": {
+    "attacco": 45,
+    "difesa": 28,
+    "vita": 471,
+    "critico": 6.1,
+    "dps": 51,
+    "potenziamentoMedio": 2.4
+   },
+   "vitaPietra": 2500,
+   "vitaBossPerGiocatore": 7300
+  },
+  {
+   "livello": 4,
+   "expPerSalire": 2330,
+   "minutiDaSolo": 4.8,
+   "oreTotali": 0.2,
+   "mostro": {
+    "vita": 154,
+    "attacco": 25,
+    "difesa": 19,
+    "esperienza": 29,
+    "aurei": 8
+   },
+   "giocatoreTipico": {
+    "attacco": 53,
+    "difesa": 32,
+    "vita": 526,
+    "critico": 6.2,
+    "dps": 60,
+    "potenziamentoMedio": 2.5
+   },
+   "vitaPietra": 2920,
+   "vitaBossPerGiocatore": 8550
+  },
+  {
+   "livello": 5,
+   "expPerSalire": 3910,
+   "minutiDaSolo": 6,
+   "oreTotali": 0.2,
+   "mostro": {
+    "vita": 180,
+    "attacco": 27,
+    "difesa": 21,
+    "esperienza": 37,
+    "aurei": 11
+   },
+   "giocatoreTipico": {
+    "attacco": 60,
+    "difesa": 36,
+    "vita": 583,
+    "critico": 6.5,
+    "dps": 100,
+    "potenziamentoMedio": 2.6
+   },
+   "vitaPietra": 4850,
+   "vitaBossPerGiocatore": 14200
+  },
+  {
+   "livello": 6,
+   "expPerSalire": 5840,
+   "minutiDaSolo": 7,
+   "oreTotali": 0.3,
+   "mostro": {
+    "vita": 210,
+    "attacco": 30,
+    "difesa": 24,
+    "esperienza": 45,
+    "aurei": 13
+   },
+   "giocatoreTipico": {
+    "attacco": 68,
+    "difesa": 40,
+    "vita": 641,
+    "critico": 6.6,
+    "dps": 114,
+    "potenziamentoMedio": 2.7
+   },
+   "vitaPietra": 5540,
+   "vitaBossPerGiocatore": 16200
+  },
+  {
+   "livello": 7,
+   "expPerSalire": 8390,
+   "minutiDaSolo": 8.2,
+   "oreTotali": 0.5,
+   "mostro": {
+    "vita": 240,
+    "attacco": 32,
+    "difesa": 26,
+    "esperienza": 53,
+    "aurei": 16
+   },
+   "giocatoreTipico": {
+    "attacco": 76,
+    "difesa": 43,
+    "vita": 693,
+    "critico": 7.1,
+    "dps": 128,
+    "potenziamentoMedio": 2.8
+   },
+   "vitaPietra": 6230,
+   "vitaBossPerGiocatore": 18200
+  },
+  {
+   "livello": 8,
+   "expPerSalire": 11900,
+   "minutiDaSolo": 9.5,
+   "oreTotali": 0.6,
+   "mostro": {
+    "vita": 273,
+    "attacco": 34,
+    "difesa": 29,
+    "esperienza": 62,
+    "aurei": 19
+   },
+   "giocatoreTipico": {
+    "attacco": 84,
+    "difesa": 47,
+    "vita": 755,
+    "critico": 7.2,
+    "dps": 143,
+    "potenziamentoMedio": 2.9
+   },
+   "vitaPietra": 6960,
+   "vitaBossPerGiocatore": 20400
+  },
+  {
+   "livello": 9,
+   "expPerSalire": 16500,
+   "minutiDaSolo": 11.1,
+   "oreTotali": 0.8,
+   "mostro": {
+    "vita": 305,
+    "attacco": 36,
+    "difesa": 32,
+    "esperienza": 71,
+    "aurei": 22
+   },
+   "giocatoreTipico": {
+    "attacco": 91,
+    "difesa": 51,
+    "vita": 817,
+    "critico": 7.5,
+    "dps": 157,
+    "potenziamentoMedio": 2.9
+   },
+   "vitaPietra": 7640,
+   "vitaBossPerGiocatore": 22300
+  },
+  {
+   "livello": 10,
+   "expPerSalire": 22600,
+   "minutiDaSolo": 13,
+   "oreTotali": 0.9,
+   "mostro": {
+    "vita": 340,
+    "attacco": 39,
+    "difesa": 35,
+    "esperienza": 81,
+    "aurei": 26
+   },
+   "giocatoreTipico": {
+    "attacco": 99,
+    "difesa": 55,
+    "vita": 882,
+    "critico": 7.6,
+    "dps": 173,
+    "potenziamentoMedio": 3
+   },
+   "vitaPietra": 8420,
+   "vitaBossPerGiocatore": 24600
+  },
+  {
+   "livello": 11,
+   "expPerSalire": 29600,
+   "minutiDaSolo": 14.6,
+   "oreTotali": 1.2,
+   "mostro": {
+    "vita": 374,
+    "attacco": 41,
+    "difesa": 37,
+    "esperienza": 92,
+    "aurei": 29
+   },
+   "giocatoreTipico": {
+    "attacco": 107,
+    "difesa": 59,
+    "vita": 947,
+    "critico": 7.9,
+    "dps": 188,
+    "potenziamentoMedio": 3.1
+   },
+   "vitaPietra": 9140,
+   "vitaBossPerGiocatore": 26700
+  },
+  {
+   "livello": 12,
+   "expPerSalire": 38000,
+   "minutiDaSolo": 16.3,
+   "oreTotali": 1.4,
+   "mostro": {
+    "vita": 412,
+    "attacco": 44,
+    "difesa": 40,
+    "esperienza": 103,
+    "aurei": 33
+   },
+   "giocatoreTipico": {
+    "attacco": 115,
+    "difesa": 63,
+    "vita": 1014,
+    "critico": 8,
+    "dps": 204,
+    "potenziamentoMedio": 3.1
+   },
+   "vitaPietra": 9930,
+   "vitaBossPerGiocatore": 29000
+  },
+  {
+   "livello": 13,
+   "expPerSalire": 48600,
+   "minutiDaSolo": 18.3,
+   "oreTotali": 1.7,
+   "mostro": {
+    "vita": 449,
+    "attacco": 46,
+    "difesa": 43,
+    "esperienza": 115,
+    "aurei": 36
+   },
+   "giocatoreTipico": {
+    "attacco": 123,
+    "difesa": 67,
+    "vita": 1082,
+    "critico": 8.3,
+    "dps": 219,
+    "potenziamentoMedio": 3.2
+   },
+   "vitaPietra": 10700,
+   "vitaBossPerGiocatore": 31200
+  },
+  {
+   "livello": 14,
+   "expPerSalire": 61400,
+   "minutiDaSolo": 20.5,
+   "oreTotali": 2,
+   "mostro": {
+    "vita": 490,
+    "attacco": 49,
+    "difesa": 46,
+    "esperienza": 127,
+    "aurei": 40
+   },
+   "giocatoreTipico": {
+    "attacco": 132,
+    "difesa": 71,
+    "vita": 1152,
+    "critico": 8.4,
+    "dps": 236,
+    "potenziamentoMedio": 3.3
+   },
+   "vitaPietra": 11500,
+   "vitaBossPerGiocatore": 33600
+  },
+  {
+   "livello": 15,
+   "expPerSalire": 77800,
+   "minutiDaSolo": 23,
+   "oreTotali": 2.3,
+   "mostro": {
+    "vita": 529,
+    "attacco": 52,
+    "difesa": 49,
+    "esperienza": 141,
+    "aurei": 44
+   },
+   "giocatoreTipico": {
+    "attacco": 139,
+    "difesa": 76,
+    "vita": 1223,
+    "critico": 8.7,
+    "dps": 251,
+    "potenziamentoMedio": 3.3
+   },
+   "vitaPietra": 12300,
+   "vitaBossPerGiocatore": 35800
+  },
+  {
+   "livello": 16,
+   "expPerSalire": 97100,
+   "minutiDaSolo": 25.7,
+   "oreTotali": 2.7,
+   "mostro": {
+    "vita": 572,
+    "attacco": 54,
+    "difesa": 52,
+    "esperienza": 155,
+    "aurei": 48
+   },
+   "giocatoreTipico": {
+    "attacco": 148,
+    "difesa": 80,
+    "vita": 1295,
+    "critico": 8.8,
+    "dps": 269,
+    "potenziamentoMedio": 3.4
+   },
+   "vitaPietra": 13100,
+   "vitaBossPerGiocatore": 38300
+  },
+  {
+   "livello": 17,
+   "expPerSalire": 121000,
+   "minutiDaSolo": 28.7,
+   "oreTotali": 3.1,
+   "mostro": {
+    "vita": 616,
+    "attacco": 56,
+    "difesa": 55,
+    "esperienza": 170,
+    "aurei": 52
+   },
+   "giocatoreTipico": {
+    "attacco": 157,
+    "difesa": 84,
+    "vita": 1358,
+    "critico": 9.3,
+    "dps": 287,
+    "potenziamentoMedio": 3.5
+   },
+   "vitaPietra": 14000,
+   "vitaBossPerGiocatore": 40900
+  },
+  {
+   "livello": 18,
+   "expPerSalire": 149000,
+   "minutiDaSolo": 32.1,
+   "oreTotali": 3.6,
+   "mostro": {
+    "vita": 662,
+    "attacco": 59,
+    "difesa": 58,
+    "esperienza": 186,
+    "aurei": 57
+   },
+   "giocatoreTipico": {
+    "attacco": 166,
+    "difesa": 88,
+    "vita": 1433,
+    "critico": 9.4,
+    "dps": 306,
+    "potenziamentoMedio": 3.5
+   },
+   "vitaPietra": 14900,
+   "vitaBossPerGiocatore": 43600
+  },
+  {
+   "livello": 19,
+   "expPerSalire": 184000,
+   "minutiDaSolo": 35.8,
+   "oreTotali": 4.1,
+   "mostro": {
+    "vita": 706,
+    "attacco": 62,
+    "difesa": 61,
+    "esperienza": 202,
+    "aurei": 61
+   },
+   "giocatoreTipico": {
+    "attacco": 174,
+    "difesa": 93,
+    "vita": 1509,
+    "critico": 9.7,
+    "dps": 323,
+    "potenziamentoMedio": 3.6
+   },
+   "vitaPietra": 15800,
+   "vitaBossPerGiocatore": 46100
+  },
+  {
+   "livello": 20,
+   "expPerSalire": 226000,
+   "minutiDaSolo": 40,
+   "oreTotali": 4.7,
+   "mostro": {
+    "vita": 754,
+    "attacco": 65,
+    "difesa": 64,
+    "esperienza": 220,
+    "aurei": 65
+   },
+   "giocatoreTipico": {
+    "attacco": 184,
+    "difesa": 97,
+    "vita": 1585,
+    "critico": 9.8,
+    "dps": 343,
+    "potenziamentoMedio": 3.6
+   },
+   "vitaPietra": 16700,
+   "vitaBossPerGiocatore": 48800
+  },
+  {
+   "livello": 21,
+   "expPerSalire": 269000,
+   "minutiDaSolo": 43.4,
+   "oreTotali": 5.4,
+   "mostro": {
+    "vita": 799,
+    "attacco": 67,
+    "difesa": 67,
+    "esperienza": 239,
+    "aurei": 70
+   },
+   "giocatoreTipico": {
+    "attacco": 192,
+    "difesa": 102,
+    "vita": 1663,
+    "critico": 10.1,
+    "dps": 361,
+    "potenziamentoMedio": 3.7
+   },
+   "vitaPietra": 17600,
+   "vitaBossPerGiocatore": 51400
+  },
+  {
+   "livello": 22,
+   "expPerSalire": 317000,
+   "minutiDaSolo": 47,
+   "oreTotali": 6.1,
+   "mostro": {
+    "vita": 849,
+    "attacco": 70,
+    "difesa": 71,
+    "esperienza": 258,
+    "aurei": 75
+   },
+   "giocatoreTipico": {
+    "attacco": 202,
+    "difesa": 107,
+    "vita": 1743,
+    "critico": 10.2,
+    "dps": 381,
+    "potenziamentoMedio": 3.7
+   },
+   "vitaPietra": 18600,
+   "vitaBossPerGiocatore": 54300
+  },
+  {
+   "livello": 23,
+   "expPerSalire": 375000,
+   "minutiDaSolo": 51,
+   "oreTotali": 6.9,
+   "mostro": {
+    "vita": 897,
+    "attacco": 73,
+    "difesa": 74,
+    "esperienza": 279,
+    "aurei": 79
+   },
+   "giocatoreTipico": {
+    "attacco": 210,
+    "difesa": 111,
+    "vita": 1823,
+    "critico": 10.5,
+    "dps": 401,
+    "potenziamentoMedio": 3.8
+   },
+   "vitaPietra": 19500,
+   "vitaBossPerGiocatore": 57100
+  },
+  {
+   "livello": 24,
+   "expPerSalire": 442000,
+   "minutiDaSolo": 55.3,
+   "oreTotali": 7.8,
+   "mostro": {
+    "vita": 950,
+    "attacco": 76,
+    "difesa": 77,
+    "esperienza": 301,
+    "aurei": 84
+   },
+   "giocatoreTipico": {
+    "attacco": 220,
+    "difesa": 116,
+    "vita": 1905,
+    "critico": 10.6,
+    "dps": 422,
+    "potenziamentoMedio": 3.9
+   },
+   "vitaPietra": 20600,
+   "vitaBossPerGiocatore": 60100
+  },
+  {
+   "livello": 25,
+   "expPerSalire": 520000,
+   "minutiDaSolo": 60,
+   "oreTotali": 8.7,
+   "mostro": {
+    "vita": 1000,
+    "attacco": 79,
+    "difesa": 80,
+    "esperienza": 324,
+    "aurei": 89
+   },
+   "giocatoreTipico": {
+    "attacco": 229,
+    "difesa": 121,
+    "vita": 1988,
+    "critico": 10.9,
+    "dps": 442,
+    "potenziamentoMedio": 3.9
+   },
+   "vitaPietra": 21600,
+   "vitaBossPerGiocatore": 63000
+  },
+  {
+   "livello": 26,
+   "expPerSalire": 609000,
+   "minutiDaSolo": 64.8,
+   "oreTotali": 9.7,
+   "mostro": {
+    "vita": 1054,
+    "attacco": 82,
+    "difesa": 84,
+    "esperienza": 349,
+    "aurei": 94
+   },
+   "giocatoreTipico": {
+    "attacco": 239,
+    "difesa": 126,
+    "vita": 2072,
+    "critico": 11,
+    "dps": 464,
+    "potenziamentoMedio": 4
+   },
+   "vitaPietra": 22600,
+   "vitaBossPerGiocatore": 66100
+  },
+  {
+   "livello": 27,
+   "expPerSalire": 708000,
+   "minutiDaSolo": 69.9,
+   "oreTotali": 10.8,
+   "mostro": {
+    "vita": 1111,
+    "attacco": 84,
+    "difesa": 87,
+    "esperienza": 374,
+    "aurei": 99
+   },
+   "giocatoreTipico": {
+    "attacco": 249,
+    "difesa": 130,
+    "vita": 2146,
+    "critico": 11.5,
+    "dps": 486,
+    "potenziamentoMedio": 4
+   },
+   "vitaPietra": 23700,
+   "vitaBossPerGiocatore": 69300
+  },
+  {
+   "livello": 28,
+   "expPerSalire": 824000,
+   "minutiDaSolo": 75.5,
+   "oreTotali": 11.9,
+   "mostro": {
+    "vita": 1167,
+    "attacco": 87,
+    "difesa": 91,
+    "esperienza": 401,
+    "aurei": 104
+   },
+   "giocatoreTipico": {
+    "attacco": 259,
+    "difesa": 135,
+    "vita": 2232,
+    "critico": 11.6,
+    "dps": 508,
+    "potenziamentoMedio": 4.1
+   },
+   "vitaPietra": 24800,
+   "vitaBossPerGiocatore": 72400
+  },
+  {
+   "livello": 29,
+   "expPerSalire": 959000,
+   "minutiDaSolo": 81.5,
+   "oreTotali": 13.2,
+   "mostro": {
+    "vita": 1222,
+    "attacco": 90,
+    "difesa": 94,
+    "esperienza": 430,
+    "aurei": 109
+   },
+   "giocatoreTipico": {
+    "attacco": 269,
+    "difesa": 140,
+    "vita": 2320,
+    "critico": 11.9,
+    "dps": 530,
+    "potenziamentoMedio": 4.1
+   },
+   "vitaPietra": 25800,
+   "vitaBossPerGiocatore": 75500
+  },
+  {
+   "livello": 30,
+   "expPerSalire": 1110000,
+   "minutiDaSolo": 88,
+   "oreTotali": 14.5,
+   "mostro": {
+    "vita": 1281,
+    "attacco": 93,
+    "difesa": 98,
+    "esperienza": 460,
+    "aurei": 115
+   },
+   "giocatoreTipico": {
+    "attacco": 279,
+    "difesa": 146,
+    "vita": 2408,
+    "critico": 12,
+    "dps": 553,
+    "potenziamentoMedio": 4.2
+   },
+   "vitaPietra": 27000,
+   "vitaBossPerGiocatore": 78800
+  },
+  {
+   "livello": 31,
+   "expPerSalire": 1270000,
+   "minutiDaSolo": 93.4,
+   "oreTotali": 16,
+   "mostro": {
+    "vita": 1337,
+    "attacco": 97,
+    "difesa": 101,
+    "esperienza": 491,
+    "aurei": 120
+   },
+   "giocatoreTipico": {
+    "attacco": 289,
+    "difesa": 151,
+    "vita": 2498,
+    "critico": 12.3,
+    "dps": 576,
+    "potenziamentoMedio": 4.2
+   },
+   "vitaPietra": 28100,
+   "vitaBossPerGiocatore": 82000
+  },
+  {
+   "livello": 32,
+   "expPerSalire": 1440000,
+   "minutiDaSolo": 99.2,
+   "oreTotali": 17.6,
+   "mostro": {
+    "vita": 1398,
+    "attacco": 100,
+    "difesa": 105,
+    "esperienza": 524,
+    "aurei": 125
+   },
+   "giocatoreTipico": {
+    "attacco": 300,
+    "difesa": 156,
+    "vita": 2588,
+    "critico": 12.4,
+    "dps": 600,
+    "potenziamentoMedio": 4.3
+   },
+   "vitaPietra": 29300,
+   "vitaBossPerGiocatore": 85500
+  },
+  {
+   "livello": 33,
+   "expPerSalire": 1640000,
+   "minutiDaSolo": 105.3,
+   "oreTotali": 19.2,
+   "mostro": {
+    "vita": 1457,
+    "attacco": 103,
+    "difesa": 108,
+    "esperienza": 559,
+    "aurei": 131
+   },
+   "giocatoreTipico": {
+    "attacco": 309,
+    "difesa": 162,
+    "vita": 2680,
+    "critico": 12.7,
+    "dps": 624,
+    "potenziamentoMedio": 4.3
+   },
+   "vitaPietra": 30400,
+   "vitaBossPerGiocatore": 88900
+  },
+  {
+   "livello": 34,
+   "expPerSalire": 1860000,
+   "minutiDaSolo": 111.8,
+   "oreTotali": 21,
+   "mostro": {
+    "vita": 1519,
+    "attacco": 106,
+    "difesa": 112,
+    "esperienza": 596,
+    "aurei": 137
+   },
+   "giocatoreTipico": {
+    "attacco": 320,
+    "difesa": 167,
+    "vita": 2773,
+    "critico": 12.8,
+    "dps": 649,
+    "potenziamentoMedio": 4.4
+   },
+   "vitaPietra": 31600,
+   "vitaBossPerGiocatore": 92400
+  },
+  {
+   "livello": 35,
+   "expPerSalire": 2110000,
+   "minutiDaSolo": 118.7,
+   "oreTotali": 22.8,
+   "mostro": {
+    "vita": 1580,
+    "attacco": 110,
+    "difesa": 116,
+    "esperienza": 635,
+    "aurei": 142
+   },
+   "giocatoreTipico": {
+    "attacco": 331,
+    "difesa": 173,
+    "vita": 2867,
+    "critico": 13.1,
+    "dps": 673,
+    "potenziamentoMedio": 4.4
+   },
+   "vitaPietra": 32800,
+   "vitaBossPerGiocatore": 95900
+  },
+  {
+   "livello": 36,
+   "expPerSalire": 2380000,
+   "minutiDaSolo": 126,
+   "oreTotali": 24.8,
+   "mostro": {
+    "vita": 1645,
+    "attacco": 113,
+    "difesa": 120,
+    "esperienza": 675,
+    "aurei": 148
+   },
+   "giocatoreTipico": {
+    "attacco": 342,
+    "difesa": 178,
+    "vita": 2963,
+    "critico": 13.2,
+    "dps": 700,
+    "potenziamentoMedio": 4.5
+   },
+   "vitaPietra": 34100,
+   "vitaBossPerGiocatore": 99700
+  },
+  {
+   "livello": 37,
+   "expPerSalire": 2700000,
+   "minutiDaSolo": 133.7,
+   "oreTotali": 26.9,
+   "mostro": {
+    "vita": 1713,
+    "attacco": 116,
+    "difesa": 123,
+    "esperienza": 718,
+    "aurei": 154
+   },
+   "giocatoreTipico": {
+    "attacco": 353,
+    "difesa": 183,
+    "vita": 3047,
+    "critico": 13.7,
+    "dps": 727,
+    "potenziamentoMedio": 4.5
+   },
+   "vitaPietra": 35500,
+   "vitaBossPerGiocatore": 104000
+  },
+  {
+   "livello": 38,
+   "expPerSalire": 3050000,
+   "minutiDaSolo": 142,
+   "oreTotali": 29.1,
+   "mostro": {
+    "vita": 1780,
+    "attacco": 119,
+    "difesa": 128,
+    "esperienza": 762,
+    "aurei": 160
+   },
+   "giocatoreTipico": {
+    "attacco": 364,
+    "difesa": 189,
+    "vita": 3144,
+    "critico": 13.8,
+    "dps": 755,
+    "potenziamentoMedio": 4.6
+   },
+   "vitaPietra": 36800,
+   "vitaBossPerGiocatore": 108000
+  },
+  {
+   "livello": 39,
+   "expPerSalire": 3440000,
+   "minutiDaSolo": 150.7,
+   "oreTotali": 31.5,
+   "mostro": {
+    "vita": 1845,
+    "attacco": 123,
+    "difesa": 131,
+    "esperienza": 809,
+    "aurei": 166
+   },
+   "giocatoreTipico": {
+    "attacco": 375,
+    "difesa": 194,
+    "vita": 3242,
+    "critico": 14.1,
+    "dps": 782,
+    "potenziamentoMedio": 4.6
+   },
+   "vitaPietra": 38100,
+   "vitaBossPerGiocatore": 111000
+  },
+  {
+   "livello": 40,
+   "expPerSalire": 3880000,
+   "minutiDaSolo": 160,
+   "oreTotali": 34,
+   "mostro": {
+    "vita": 1913,
+    "attacco": 126,
+    "difesa": 135,
+    "esperienza": 859,
+    "aurei": 171
+   },
+   "giocatoreTipico": {
+    "attacco": 387,
+    "difesa": 200,
+    "vita": 3342,
+    "critico": 14.2,
+    "dps": 810,
+    "potenziamentoMedio": 4.7
+   },
+   "vitaPietra": 39500,
+   "vitaBossPerGiocatore": 115000
+  },
+  {
+   "livello": 41,
+   "expPerSalire": 4350000,
+   "minutiDaSolo": 168.6,
+   "oreTotali": 36.7,
+   "mostro": {
+    "vita": 1980,
+    "attacco": 130,
+    "difesa": 139,
+    "esperienza": 911,
+    "aurei": 178
+   },
+   "giocatoreTipico": {
+    "attacco": 398,
+    "difesa": 206,
+    "vita": 3442,
+    "critico": 14.5,
+    "dps": 838,
+    "potenziamentoMedio": 4.7
+   },
+   "vitaPietra": 40800,
+   "vitaBossPerGiocatore": 119000
+  },
+  {
+   "livello": 42,
+   "expPerSalire": 4860000,
+   "minutiDaSolo": 177.7,
+   "oreTotali": 39.5,
+   "mostro": {
+    "vita": 2051,
+    "attacco": 133,
+    "difesa": 143,
+    "esperienza": 965,
+    "aurei": 184
+   },
+   "giocatoreTipico": {
+    "attacco": 410,
+    "difesa": 212,
+    "vita": 3544,
+    "critico": 14.6,
+    "dps": 867,
+    "potenziamentoMedio": 4.7
+   },
+   "vitaPietra": 42300,
+   "vitaBossPerGiocatore": 124000
+  },
+  {
+   "livello": 43,
+   "expPerSalire": 5430000,
+   "minutiDaSolo": 187.2,
+   "oreTotali": 42.5,
+   "mostro": {
+    "vita": 2120,
+    "attacco": 137,
+    "difesa": 147,
+    "esperienza": 1022,
+    "aurei": 190
+   },
+   "giocatoreTipico": {
+    "attacco": 421,
+    "difesa": 218,
+    "vita": 3647,
+    "critico": 14.9,
+    "dps": 896,
+    "potenziamentoMedio": 4.8
+   },
+   "vitaPietra": 43700,
+   "vitaBossPerGiocatore": 128000
+  },
+  {
+   "livello": 44,
+   "expPerSalire": 6070000,
+   "minutiDaSolo": 197.3,
+   "oreTotali": 45.6,
+   "mostro": {
+    "vita": 2192,
+    "attacco": 141,
+    "difesa": 152,
+    "esperienza": 1082,
+    "aurei": 196
+   },
+   "giocatoreTipico": {
+    "attacco": 433,
+    "difesa": 224,
+    "vita": 3751,
+    "critico": 15,
+    "dps": 927,
+    "potenziamentoMedio": 4.8
+   },
+   "vitaPietra": 45200,
+   "vitaBossPerGiocatore": 132000
+  },
+  {
+   "livello": 45,
+   "expPerSalire": 6780000,
+   "minutiDaSolo": 207.8,
+   "oreTotali": 48.9,
+   "mostro": {
+    "vita": 2263,
+    "attacco": 144,
+    "difesa": 156,
+    "esperienza": 1145,
+    "aurei": 202
+   },
+   "giocatoreTipico": {
+    "attacco": 444,
+    "difesa": 230,
+    "vita": 3856,
+    "critico": 15.3,
+    "dps": 957,
+    "potenziamentoMedio": 4.9
+   },
+   "vitaPietra": 46700,
+   "vitaBossPerGiocatore": 136000
+  },
+  {
+   "livello": 46,
+   "expPerSalire": 7560000,
+   "minutiDaSolo": 219,
+   "oreTotali": 52.3,
+   "mostro": {
+    "vita": 2337,
+    "attacco": 148,
+    "difesa": 160,
+    "esperienza": 1211,
+    "aurei": 209
+   },
+   "giocatoreTipico": {
+    "attacco": 457,
+    "difesa": 237,
+    "vita": 3962,
+    "critico": 15.4,
+    "dps": 988,
+    "potenziamentoMedio": 4.9
+   },
+   "vitaPietra": 48200,
+   "vitaBossPerGiocatore": 141000
+  },
+  {
+   "livello": 47,
+   "expPerSalire": 8430000,
+   "minutiDaSolo": 230.8,
+   "oreTotali": 56,
+   "mostro": {
+    "vita": 2417,
+    "attacco": 151,
+    "difesa": 164,
+    "esperienza": 1280,
+    "aurei": 215
+   },
+   "giocatoreTipico": {
+    "attacco": 469,
+    "difesa": 242,
+    "vita": 4055,
+    "critico": 15.9,
+    "dps": 1021,
+    "potenziamentoMedio": 5
+   },
+   "vitaPietra": 49800,
+   "vitaBossPerGiocatore": 145000
+  },
+  {
+   "livello": 48,
+   "expPerSalire": 9400000,
+   "minutiDaSolo": 243.2,
+   "oreTotali": 59.8,
+   "mostro": {
+    "vita": 2494,
+    "attacco": 155,
+    "difesa": 169,
+    "esperienza": 1353,
+    "aurei": 222
+   },
+   "giocatoreTipico": {
+    "attacco": 482,
+    "difesa": 249,
+    "vita": 4163,
+    "critico": 16,
+    "dps": 1052,
+    "potenziamentoMedio": 5
+   },
+   "vitaPietra": 51300,
+   "vitaBossPerGiocatore": 150000
+  },
+  {
+   "livello": 49,
+   "expPerSalire": 10500000,
+   "minutiDaSolo": 256.2,
+   "oreTotali": 63.9,
+   "mostro": {
+    "vita": 2569,
+    "attacco": 159,
+    "difesa": 173,
+    "esperienza": 1429,
+    "aurei": 228
+   },
+   "giocatoreTipico": {
+    "attacco": 494,
+    "difesa": 255,
+    "vita": 4272,
+    "critico": 16.3,
+    "dps": 1084,
+    "potenziamentoMedio": 5.1
+   },
+   "vitaPietra": 52800,
+   "vitaBossPerGiocatore": 154000
+  },
+  {
+   "livello": 50,
+   "expPerSalire": 11600000,
+   "minutiDaSolo": 270,
+   "oreTotali": 68.2,
+   "mostro": {
+    "vita": 2648,
+    "attacco": 163,
+    "difesa": 178,
+    "esperienza": 1508,
+    "aurei": 235
+   },
+   "giocatoreTipico": {
+    "attacco": 507,
+    "difesa": 262,
+    "vita": 4382,
+    "critico": 16.5,
+    "dps": 1116,
+    "potenziamentoMedio": 5.1
+   },
+   "vitaPietra": 54400,
+   "vitaBossPerGiocatore": 159000
+  },
+  {
+   "livello": 51,
+   "expPerSalire": 12900000,
+   "minutiDaSolo": 282.9,
+   "oreTotali": 72.7,
+   "mostro": {
+    "vita": 2726,
+    "attacco": 167,
+    "difesa": 182,
+    "esperienza": 1592,
+    "aurei": 241
+   },
+   "giocatoreTipico": {
+    "attacco": 519,
+    "difesa": 268,
+    "vita": 4494,
+    "critico": 16.8,
+    "dps": 1149,
+    "potenziamentoMedio": 5.1
+   },
+   "vitaPietra": 56000,
+   "vitaBossPerGiocatore": 164000
+  },
+  {
+   "livello": 52,
+   "expPerSalire": 14300000,
+   "minutiDaSolo": 296.3,
+   "oreTotali": 77.4,
+   "mostro": {
+    "vita": 2807,
+    "attacco": 171,
+    "difesa": 187,
+    "esperienza": 1679,
+    "aurei": 248
+   },
+   "giocatoreTipico": {
+    "attacco": 533,
+    "difesa": 275,
+    "vita": 4606,
+    "critico": 16.9,
+    "dps": 1183,
+    "potenziamentoMedio": 5.2
+   },
+   "vitaPietra": 57700,
+   "vitaBossPerGiocatore": 169000
+  },
+  {
+   "livello": 53,
+   "expPerSalire": 15800000,
+   "minutiDaSolo": 310.5,
+   "oreTotali": 82.3,
+   "mostro": {
+    "vita": 2886,
+    "attacco": 175,
+    "difesa": 191,
+    "esperienza": 1771,
+    "aurei": 255
+   },
+   "giocatoreTipico": {
+    "attacco": 545,
+    "difesa": 282,
+    "vita": 4719,
+    "critico": 17.2,
+    "dps": 1217,
+    "potenziamentoMedio": 5.2
+   },
+   "vitaPietra": 59300,
+   "vitaBossPerGiocatore": 173000
+  },
+  {
+   "livello": 54,
+   "expPerSalire": 17400000,
+   "minutiDaSolo": 325.2,
+   "oreTotali": 87.5,
+   "mostro": {
+    "vita": 2969,
+    "attacco": 179,
+    "difesa": 196,
+    "esperienza": 1867,
+    "aurei": 262
+   },
+   "giocatoreTipico": {
+    "attacco": 559,
+    "difesa": 289,
+    "vita": 4833,
+    "critico": 17.3,
+    "dps": 1252,
+    "potenziamentoMedio": 5.3
+   },
+   "vitaPietra": 61000,
+   "vitaBossPerGiocatore": 178000
+  },
+  {
+   "livello": 55,
+   "expPerSalire": 19200000,
+   "minutiDaSolo": 340.7,
+   "oreTotali": 92.9,
+   "mostro": {
+    "vita": 3051,
+    "attacco": 184,
+    "difesa": 200,
+    "esperienza": 1968,
+    "aurei": 268
+   },
+   "giocatoreTipico": {
+    "attacco": 572,
+    "difesa": 296,
+    "vita": 4949,
+    "critico": 17.6,
+    "dps": 1287,
+    "potenziamentoMedio": 5.3
+   },
+   "vitaPietra": 62700,
+   "vitaBossPerGiocatore": 183000
+  },
+  {
+   "livello": 56,
+   "expPerSalire": 21200000,
+   "minutiDaSolo": 357,
+   "oreTotali": 98.6,
+   "mostro": {
+    "vita": 3136,
+    "attacco": 188,
+    "difesa": 205,
+    "esperienza": 2073,
+    "aurei": 275
+   },
+   "giocatoreTipico": {
+    "attacco": 586,
+    "difesa": 303,
+    "vita": 5065,
+    "critico": 17.7,
+    "dps": 1323,
+    "potenziamentoMedio": 5.4
+   },
+   "vitaPietra": 64500,
+   "vitaBossPerGiocatore": 188000
+  },
+  {
+   "livello": 57,
+   "expPerSalire": 23500000,
+   "minutiDaSolo": 374,
+   "oreTotali": 104.5,
+   "mostro": {
+    "vita": 3228,
+    "attacco": 192,
+    "difesa": 210,
+    "esperienza": 2183,
+    "aurei": 282
+   },
+   "giocatoreTipico": {
+    "attacco": 600,
+    "difesa": 309,
+    "vita": 5168,
+    "critico": 18.2,
+    "dps": 1362,
+    "potenziamentoMedio": 5.4
+   },
+   "vitaPietra": 66400,
+   "vitaBossPerGiocatore": 194000
+  },
+  {
+   "livello": 58,
+   "expPerSalire": 25900000,
+   "minutiDaSolo": 391.8,
+   "oreTotali": 110.8,
+   "mostro": {
+    "vita": 3313,
+    "attacco": 196,
+    "difesa": 214,
+    "esperienza": 2299,
+    "aurei": 289
+   },
+   "giocatoreTipico": {
+    "attacco": 612,
+    "difesa": 316,
+    "vita": 5286,
+    "critico": 18.7,
+    "dps": 1399,
+    "potenziamentoMedio": 5.4
+   },
+   "vitaPietra": 68200,
+   "vitaBossPerGiocatore": 199000
+  },
+  {
+   "livello": 59,
+   "expPerSalire": 28600000,
+   "minutiDaSolo": 410.4,
+   "oreTotali": 117.3,
+   "mostro": {
+    "vita": 3398,
+    "attacco": 200,
+    "difesa": 219,
+    "esperienza": 2420,
+    "aurei": 296
+   },
+   "giocatoreTipico": {
+    "attacco": 624,
+    "difesa": 323,
+    "vita": 5406,
+    "critico": 19.2,
+    "dps": 1436,
+    "potenziamentoMedio": 5.5
+   },
+   "vitaPietra": 70000,
+   "vitaBossPerGiocatore": 205000
+  },
+  {
+   "livello": 60,
+   "expPerSalire": 31500000,
+   "minutiDaSolo": 430,
+   "oreTotali": 124.1,
+   "mostro": {
+    "vita": 3485,
+    "attacco": 205,
+    "difesa": 223,
+    "esperienza": 2546,
+    "aurei": 303
+   },
+   "giocatoreTipico": {
+    "attacco": 637,
+    "difesa": 331,
+    "vita": 5526,
+    "critico": 19.7,
+    "dps": 1474,
+    "potenziamentoMedio": 5.5
+   },
+   "vitaPietra": 71800,
+   "vitaBossPerGiocatore": 210000
+  },
+  {
+   "livello": 61,
+   "expPerSalire": 34600000,
+   "minutiDaSolo": 448.8,
+   "oreTotali": 131.3,
+   "mostro": {
+    "vita": 3573,
+    "attacco": 209,
+    "difesa": 227,
+    "esperienza": 2679,
+    "aurei": 311
+   },
+   "giocatoreTipico": {
+    "attacco": 649,
+    "difesa": 338,
+    "vita": 5648,
+    "critico": 20.2,
+    "dps": 1512,
+    "potenziamentoMedio": 5.6
+   },
+   "vitaPietra": 73700,
+   "vitaBossPerGiocatore": 215000
+  },
+  {
+   "livello": 62,
+   "expPerSalire": 38000000,
+   "minutiDaSolo": 468.5,
+   "oreTotali": 138.8,
+   "mostro": {
+    "vita": 3662,
+    "attacco": 214,
+    "difesa": 232,
+    "esperienza": 2817,
+    "aurei": 318
+   },
+   "giocatoreTipico": {
+    "attacco": 662,
+    "difesa": 345,
+    "vita": 5770,
+    "critico": 20.7,
+    "dps": 1551,
+    "potenziamentoMedio": 5.6
+   },
+   "vitaPietra": 75600,
+   "vitaBossPerGiocatore": 221000
+  },
+  {
+   "livello": 63,
+   "expPerSalire": 41700000,
+   "minutiDaSolo": 489,
+   "oreTotali": 146.6,
+   "mostro": {
+    "vita": 3753,
+    "attacco": 218,
+    "difesa": 236,
+    "esperienza": 2962,
+    "aurei": 325
+   },
+   "giocatoreTipico": {
+    "attacco": 675,
+    "difesa": 353,
+    "vita": 5894,
+    "critico": 21.2,
+    "dps": 1591,
+    "potenziamentoMedio": 5.6
+   },
+   "vitaPietra": 77600,
+   "vitaBossPerGiocatore": 227000
+  },
+  {
+   "livello": 64,
+   "expPerSalire": 45800000,
+   "minutiDaSolo": 510.4,
+   "oreTotali": 154.7,
+   "mostro": {
+    "vita": 3845,
+    "attacco": 223,
+    "difesa": 241,
+    "esperienza": 3114,
+    "aurei": 332
+   },
+   "giocatoreTipico": {
+    "attacco": 688,
+    "difesa": 361,
+    "vita": 6019,
+    "critico": 21.7,
+    "dps": 1632,
+    "potenziamentoMedio": 5.7
+   },
+   "vitaPietra": 79600,
+   "vitaBossPerGiocatore": 233000
+  },
+  {
+   "livello": 65,
+   "expPerSalire": 50200000,
+   "minutiDaSolo": 532.7,
+   "oreTotali": 163.2,
+   "mostro": {
+    "vita": 3938,
+    "attacco": 227,
+    "difesa": 245,
+    "esperienza": 3273,
+    "aurei": 340
+   },
+   "giocatoreTipico": {
+    "attacco": 701,
+    "difesa": 368,
+    "vita": 6144,
+    "critico": 22.2,
+    "dps": 1674,
+    "potenziamentoMedio": 5.7
+   },
+   "vitaPietra": 81600,
+   "vitaBossPerGiocatore": 239000
+  },
+  {
+   "livello": 66,
+   "expPerSalire": 55100000,
+   "minutiDaSolo": 556,
+   "oreTotali": 172.1,
+   "mostro": {
+    "vita": 4033,
+    "attacco": 232,
+    "difesa": 250,
+    "esperienza": 3439,
+    "aurei": 347
+   },
+   "giocatoreTipico": {
+    "attacco": 714,
+    "difesa": 376,
+    "vita": 6271,
+    "critico": 22.7,
+    "dps": 1717,
+    "potenziamentoMedio": 5.8
+   },
+   "vitaPietra": 83700,
+   "vitaBossPerGiocatore": 245000
+  },
+  {
+   "livello": 67,
+   "expPerSalire": 60400000,
+   "minutiDaSolo": 580.4,
+   "oreTotali": 181.4,
+   "mostro": {
+    "vita": 4139,
+    "attacco": 236,
+    "difesa": 255,
+    "esperienza": 3612,
+    "aurei": 355
+   },
+   "giocatoreTipico": {
+    "attacco": 729,
+    "difesa": 383,
+    "vita": 6382,
+    "critico": 23.4,
+    "dps": 1764,
+    "potenziamentoMedio": 5.8
+   },
+   "vitaPietra": 86000,
+   "vitaBossPerGiocatore": 251000
+  },
+  {
+   "livello": 68,
+   "expPerSalire": 66200000,
+   "minutiDaSolo": 605.8,
+   "oreTotali": 191.1,
+   "mostro": {
+    "vita": 4236,
+    "attacco": 241,
+    "difesa": 260,
+    "esperienza": 3794,
+    "aurei": 362
+   },
+   "giocatoreTipico": {
+    "attacco": 742,
+    "difesa": 391,
+    "vita": 6511,
+    "critico": 23.9,
+    "dps": 1808,
+    "potenziamentoMedio": 5.8
+   },
+   "vitaPietra": 88100,
+   "vitaBossPerGiocatore": 258000
+  },
+  {
+   "livello": 69,
+   "expPerSalire": 72600000,
+   "minutiDaSolo": 632.3,
+   "oreTotali": 201.2,
+   "mostro": {
+    "vita": 4336,
+    "attacco": 246,
+    "difesa": 265,
+    "esperienza": 3984,
+    "aurei": 370
+   },
+   "giocatoreTipico": {
+    "attacco": 756,
+    "difesa": 399,
+    "vita": 6641,
+    "critico": 24.4,
+    "dps": 1853,
+    "potenziamentoMedio": 5.9
+   },
+   "vitaPietra": 90300,
+   "vitaBossPerGiocatore": 264000
+  },
+  {
+   "livello": 70,
+   "expPerSalire": 79600000,
+   "minutiDaSolo": 660,
+   "oreTotali": 211.7,
+   "mostro": {
+    "vita": 4436,
+    "attacco": 250,
+    "difesa": 269,
+    "esperienza": 4182,
+    "aurei": 377
+   },
+   "giocatoreTipico": {
+    "attacco": 770,
+    "difesa": 407,
+    "vita": 6771,
+    "critico": 24.9,
+    "dps": 1899,
+    "potenziamentoMedio": 5.9
+   },
+   "vitaPietra": 92600,
+   "vitaBossPerGiocatore": 271000
+  },
+  {
+   "livello": 71,
+   "expPerSalire": 87000000,
+   "minutiDaSolo": 687.3,
+   "oreTotali": 222.7,
+   "mostro": {
+    "vita": 4538,
+    "attacco": 255,
+    "difesa": 274,
+    "esperienza": 4390,
+    "aurei": 385
+   },
+   "giocatoreTipico": {
+    "attacco": 784,
+    "difesa": 415,
+    "vita": 6903,
+    "critico": 25.4,
+    "dps": 1946,
+    "potenziamentoMedio": 6
+   },
+   "vitaPietra": 94900,
+   "vitaBossPerGiocatore": 277000
+  },
+  {
+   "livello": 72,
+   "expPerSalire": 95100000,
+   "minutiDaSolo": 715.8,
+   "oreTotali": 234.2,
+   "mostro": {
+    "vita": 4642,
+    "attacco": 260,
+    "difesa": 279,
+    "esperienza": 4606,
+    "aurei": 393
+   },
+   "giocatoreTipico": {
+    "attacco": 798,
+    "difesa": 424,
+    "vita": 7036,
+    "critico": 25.9,
+    "dps": 1994,
+    "potenziamentoMedio": 6
+   },
+   "vitaPietra": 97200,
+   "vitaBossPerGiocatore": 284000
+  },
+  {
+   "livello": 73,
+   "expPerSalire": 104000000,
+   "minutiDaSolo": 745.4,
+   "oreTotali": 246.1,
+   "mostro": {
+    "vita": 4749,
+    "attacco": 265,
+    "difesa": 285,
+    "esperienza": 4833,
+    "aurei": 400
+   },
+   "giocatoreTipico": {
+    "attacco": 813,
+    "difesa": 432,
+    "vita": 7169,
+    "critico": 26.4,
+    "dps": 2043,
+    "potenziamentoMedio": 6
+   },
+   "vitaPietra": 99600,
+   "vitaBossPerGiocatore": 291000
+  },
+  {
+   "livello": 74,
+   "expPerSalire": 113000000,
+   "minutiDaSolo": 776.2,
+   "oreTotali": 258.5,
+   "mostro": {
+    "vita": 4857,
+    "attacco": 270,
+    "difesa": 290,
+    "esperienza": 5070,
+    "aurei": 408
+   },
+   "giocatoreTipico": {
+    "attacco": 828,
+    "difesa": 441,
+    "vita": 7304,
+    "critico": 26.9,
+    "dps": 2094,
+    "potenziamentoMedio": 6.1
+   },
+   "vitaPietra": 102000,
+   "vitaBossPerGiocatore": 298000
+  },
+  {
+   "livello": 75,
+   "expPerSalire": 124000000,
+   "minutiDaSolo": 808.3,
+   "oreTotali": 271.4,
+   "mostro": {
+    "vita": 4968,
+    "attacco": 275,
+    "difesa": 295,
+    "esperienza": 5318,
+    "aurei": 416
+   },
+   "giocatoreTipico": {
+    "attacco": 843,
+    "difesa": 450,
+    "vita": 7440,
+    "critico": 27.4,
+    "dps": 2145,
+    "potenziamentoMedio": 6.1
+   },
+   "vitaPietra": 105000,
+   "vitaBossPerGiocatore": 306000
+  },
+  {
+   "livello": 76,
+   "expPerSalire": 135000000,
+   "minutiDaSolo": 841.8,
+   "oreTotali": 284.9,
+   "mostro": {
+    "vita": 5079,
+    "attacco": 281,
+    "difesa": 300,
+    "esperienza": 5576,
+    "aurei": 424
+   },
+   "giocatoreTipico": {
+    "attacco": 858,
+    "difesa": 459,
+    "vita": 7576,
+    "critico": 27.9,
+    "dps": 2196,
+    "potenziamentoMedio": 6.2
+   },
+   "vitaPietra": 107000,
+   "vitaBossPerGiocatore": 313000
+  },
+  {
+   "livello": 77,
+   "expPerSalire": 148000000,
+   "minutiDaSolo": 876.6,
+   "oreTotali": 298.9,
+   "mostro": {
+    "vita": 5204,
+    "attacco": 285,
+    "difesa": 306,
+    "esperienza": 5847,
+    "aurei": 432
+   },
+   "giocatoreTipico": {
+    "attacco": 874,
+    "difesa": 467,
+    "vita": 7697,
+    "critico": 28.6,
+    "dps": 2253,
+    "potenziamentoMedio": 6.2
+   },
+   "vitaPietra": 110000,
+   "vitaBossPerGiocatore": 321000
+  },
+  {
+   "livello": 78,
+   "expPerSalire": 161000000,
+   "minutiDaSolo": 912.9,
+   "oreTotali": 313.6,
+   "mostro": {
+    "vita": 5319,
+    "attacco": 290,
+    "difesa": 311,
+    "esperienza": 6129,
+    "aurei": 440
+   },
+   "giocatoreTipico": {
+    "attacco": 890,
+    "difesa": 476,
+    "vita": 7835,
+    "critico": 29.1,
+    "dps": 2306,
+    "potenziamentoMedio": 6.2
+   },
+   "vitaPietra": 112000,
+   "vitaBossPerGiocatore": 329000
+  },
+  {
+   "livello": 79,
+   "expPerSalire": 176000000,
+   "minutiDaSolo": 950.7,
+   "oreTotali": 328.8,
+   "mostro": {
+    "vita": 5436,
+    "attacco": 296,
+    "difesa": 317,
+    "esperienza": 6424,
+    "aurei": 448
+   },
+   "giocatoreTipico": {
+    "attacco": 906,
+    "difesa": 485,
+    "vita": 7975,
+    "critico": 29.6,
+    "dps": 2360,
+    "potenziamentoMedio": 6.3
+   },
+   "vitaPietra": 115000,
+   "vitaBossPerGiocatore": 336000
+  },
+  {
+   "livello": 80,
+   "expPerSalire": 192000000,
+   "minutiDaSolo": 990,
+   "oreTotali": 344.6,
+   "mostro": {
+    "vita": 5555,
+    "attacco": 301,
+    "difesa": 323,
+    "esperienza": 6732,
+    "aurei": 456
+   },
+   "giocatoreTipico": {
+    "attacco": 922,
+    "difesa": 494,
+    "vita": 8116,
+    "critico": 30.1,
+    "dps": 2415,
+    "potenziamentoMedio": 6.3
+   },
+   "vitaPietra": 118000,
+   "vitaBossPerGiocatore": 344000
+  },
+  {
+   "livello": 81,
+   "expPerSalire": 210000000,
+   "minutiDaSolo": 1030.6,
+   "oreTotali": 361.1,
+   "mostro": {
+    "vita": 5675,
+    "attacco": 306,
+    "difesa": 328,
+    "esperienza": 7054,
+    "aurei": 464
+   },
+   "giocatoreTipico": {
+    "attacco": 938,
+    "difesa": 503,
+    "vita": 8257,
+    "critico": 30.6,
+    "dps": 2471,
+    "potenziamentoMedio": 6.3
+   },
+   "vitaPietra": 120000,
+   "vitaBossPerGiocatore": 352000
+  },
+  {
+   "livello": 82,
+   "expPerSalire": 229000000,
+   "minutiDaSolo": 1072.9,
+   "oreTotali": 378.3,
+   "mostro": {
+    "vita": 5798,
+    "attacco": 312,
+    "difesa": 334,
+    "esperienza": 7390,
+    "aurei": 472
+   },
+   "giocatoreTipico": {
+    "attacco": 954,
+    "difesa": 513,
+    "vita": 8400,
+    "critico": 31.1,
+    "dps": 2528,
+    "potenziamentoMedio": 6.4
+   },
+   "vitaPietra": 123000,
+   "vitaBossPerGiocatore": 360000
+  },
+  {
+   "livello": 83,
+   "expPerSalire": 250000000,
+   "minutiDaSolo": 1116.9,
+   "oreTotali": 396.2,
+   "mostro": {
+    "vita": 5910,
+    "attacco": 318,
+    "difesa": 340,
+    "esperienza": 7741,
+    "aurei": 480
+   },
+   "giocatoreTipico": {
+    "attacco": 970,
+    "difesa": 523,
+    "vita": 8562,
+    "critico": 31.4,
+    "dps": 2581,
+    "potenziamentoMedio": 6.4
+   },
+   "vitaPietra": 126000,
+   "vitaBossPerGiocatore": 368000
+  },
+  {
+   "livello": 84,
+   "expPerSalire": 272000000,
+   "minutiDaSolo": 1162.7,
+   "oreTotali": 414.8,
+   "mostro": {
+    "vita": 6011,
+    "attacco": 325,
+    "difesa": 345,
+    "esperienza": 8108,
+    "aurei": 488
+   },
+   "giocatoreTipico": {
+    "attacco": 985,
+    "difesa": 535,
+    "vita": 8743,
+    "critico": 31.5,
+    "dps": 2629,
+    "potenziamentoMedio": 6.5
+   },
+   "vitaPietra": 128000,
+   "vitaBossPerGiocatore": 375000
+  },
+  {
+   "livello": 85,
+   "expPerSalire": 297000000,
+   "minutiDaSolo": 1210.5,
+   "oreTotali": 434.2,
+   "mostro": {
+    "vita": 6114,
+    "attacco": 332,
+    "difesa": 350,
+    "esperienza": 8490,
+    "aurei": 496
+   },
+   "giocatoreTipico": {
+    "attacco": 1001,
+    "difesa": 546,
+    "vita": 8926,
+    "critico": 31.6,
+    "dps": 2678,
+    "potenziamentoMedio": 6.5
+   },
+   "vitaPietra": 131000,
+   "vitaBossPerGiocatore": 382000
+  },
+  {
+   "livello": 86,
+   "expPerSalire": 323000000,
+   "minutiDaSolo": 1260.1,
+   "oreTotali": 454.3,
+   "mostro": {
+    "vita": 6218,
+    "attacco": 338,
+    "difesa": 356,
+    "esperienza": 8890,
+    "aurei": 505
+   },
+   "giocatoreTipico": {
+    "attacco": 1016,
+    "difesa": 558,
+    "vita": 9111,
+    "critico": 31.7,
+    "dps": 2728,
+    "potenziamentoMedio": 6.5
+   },
+   "vitaPietra": 133000,
+   "vitaBossPerGiocatore": 389000
+  },
+  {
+   "livello": 87,
+   "expPerSalire": 352000000,
+   "minutiDaSolo": 1311.8,
+   "oreTotali": 475.3,
+   "mostro": {
+    "vita": 6323,
+    "attacco": 343,
+    "difesa": 361,
+    "esperienza": 9307,
+    "aurei": 513
+   },
+   "giocatoreTipico": {
+    "attacco": 1032,
+    "difesa": 567,
+    "vita": 9240,
+    "critico": 31.8,
+    "dps": 2779,
+    "potenziamentoMedio": 6.6
+   },
+   "vitaPietra": 135000,
+   "vitaBossPerGiocatore": 396000
+  },
+  {
+   "livello": 88,
+   "expPerSalire": 384000000,
+   "minutiDaSolo": 1365.6,
+   "oreTotali": 497.2,
+   "mostro": {
+    "vita": 6430,
+    "attacco": 349,
+    "difesa": 367,
+    "esperienza": 9743,
+    "aurei": 521
+   },
+   "giocatoreTipico": {
+    "attacco": 1048,
+    "difesa": 576,
+    "vita": 9371,
+    "critico": 31.9,
+    "dps": 2831,
+    "potenziamentoMedio": 6.6
+   },
+   "vitaPietra": 138000,
+   "vitaBossPerGiocatore": 403000
+  },
+  {
+   "livello": 89,
+   "expPerSalire": 418000000,
+   "minutiDaSolo": 1421.7,
+   "oreTotali": 520,
+   "mostro": {
+    "vita": 6537,
+    "attacco": 354,
+    "difesa": 373,
+    "esperienza": 10197,
+    "aurei": 530
+   },
+   "giocatoreTipico": {
+    "attacco": 1065,
+    "difesa": 585,
+    "vita": 9502,
+    "critico": 32,
+    "dps": 2883,
+    "potenziamentoMedio": 6.6
+   },
+   "vitaPietra": 141000,
+   "vitaBossPerGiocatore": 411000
+  },
+  {
+   "livello": 90,
+   "expPerSalire": 456000000,
+   "minutiDaSolo": 1480,
+   "oreTotali": 543.7,
+   "mostro": {
+    "vita": 6646,
+    "attacco": 359,
+    "difesa": 378,
+    "esperienza": 10672,
+    "aurei": 538
+   },
+   "giocatoreTipico": {
+    "attacco": 1081,
+    "difesa": 594,
+    "vita": 9634,
+    "critico": 32.1,
+    "dps": 2936,
+    "potenziamentoMedio": 6.7
+   },
+   "vitaPietra": 143000,
+   "vitaBossPerGiocatore": 418000
+  },
+  {
+   "livello": 91,
+   "expPerSalire": 500000000,
+   "minutiDaSolo": 1550.7,
+   "oreTotali": 568.3,
+   "mostro": {
+    "vita": 6756,
+    "attacco": 364,
+    "difesa": 384,
+    "esperienza": 11167,
+    "aurei": 547
+   },
+   "giocatoreTipico": {
+    "attacco": 1098,
+    "difesa": 604,
+    "vita": 9767,
+    "critico": 32.2,
+    "dps": 2990,
+    "potenziamentoMedio": 6.7
+   },
+   "vitaPietra": 146000,
+   "vitaBossPerGiocatore": 426000
+  },
+  {
+   "livello": 92,
+   "expPerSalire": 548000000,
+   "minutiDaSolo": 1624.8,
+   "oreTotali": 594.2,
+   "mostro": {
+    "vita": 6868,
+    "attacco": 369,
+    "difesa": 390,
+    "esperienza": 11683,
+    "aurei": 555
+   },
+   "giocatoreTipico": {
+    "attacco": 1114,
+    "difesa": 613,
+    "vita": 9900,
+    "critico": 32.3,
+    "dps": 3045,
+    "potenziamentoMedio": 6.7
+   },
+   "vitaPietra": 148000,
+   "vitaBossPerGiocatore": 434000
+  },
+  {
+   "livello": 93,
+   "expPerSalire": 601000000,
+   "minutiDaSolo": 1702.5,
+   "oreTotali": 621.3,
+   "mostro": {
+    "vita": 6980,
+    "attacco": 375,
+    "difesa": 396,
+    "esperienza": 12223,
+    "aurei": 564
+   },
+   "giocatoreTipico": {
+    "attacco": 1131,
+    "difesa": 623,
+    "vita": 10034,
+    "critico": 32.4,
+    "dps": 3101,
+    "potenziamentoMedio": 6.8
+   },
+   "vitaPietra": 151000,
+   "vitaBossPerGiocatore": 442000
+  },
+  {
+   "livello": 94,
+   "expPerSalire": 658000000,
+   "minutiDaSolo": 1783.8,
+   "oreTotali": 649.6,
+   "mostro": {
+    "vita": 7094,
+    "attacco": 380,
+    "difesa": 402,
+    "esperienza": 12785,
+    "aurei": 572
+   },
+   "giocatoreTipico": {
+    "attacco": 1148,
+    "difesa": 633,
+    "vita": 10169,
+    "critico": 32.5,
+    "dps": 3157,
+    "potenziamentoMedio": 6.8
+   },
+   "vitaPietra": 154000,
+   "vitaBossPerGiocatore": 450000
+  },
+  {
+   "livello": 95,
+   "expPerSalire": 722000000,
+   "minutiDaSolo": 1869.1,
+   "oreTotali": 679.4,
+   "mostro": {
+    "vita": 7210,
+    "attacco": 385,
+    "difesa": 408,
+    "esperienza": 13372,
+    "aurei": 581
+   },
+   "giocatoreTipico": {
+    "attacco": 1166,
+    "difesa": 643,
+    "vita": 10305,
+    "critico": 32.6,
+    "dps": 3215,
+    "potenziamentoMedio": 6.9
+   },
+   "vitaPietra": 157000,
+   "vitaBossPerGiocatore": 458000
+  },
+  {
+   "livello": 96,
+   "expPerSalire": 791000000,
+   "minutiDaSolo": 1958.4,
+   "oreTotali": 710.5,
+   "mostro": {
+    "vita": 7326,
+    "attacco": 391,
+    "difesa": 414,
+    "esperienza": 13985,
+    "aurei": 590
+   },
+   "giocatoreTipico": {
+    "attacco": 1183,
+    "difesa": 652,
+    "vita": 10441,
+    "critico": 32.7,
+    "dps": 3273,
+    "potenziamentoMedio": 6.9
+   },
+   "vitaPietra": 160000,
+   "vitaBossPerGiocatore": 466000
+  },
+  {
+   "livello": 97,
+   "expPerSalire": 866000000,
+   "minutiDaSolo": 2051.9,
+   "oreTotali": 743.1,
+   "mostro": {
+    "vita": 7444,
+    "attacco": 396,
+    "difesa": 420,
+    "esperienza": 14624,
+    "aurei": 598
+   },
+   "giocatoreTipico": {
+    "attacco": 1201,
+    "difesa": 662,
+    "vita": 10578,
+    "critico": 32.8,
+    "dps": 3332,
+    "potenziamentoMedio": 6.9
+   },
+   "vitaPietra": 162000,
+   "vitaBossPerGiocatore": 475000
+  },
+  {
+   "livello": 98,
+   "expPerSalire": 949000000,
+   "minutiDaSolo": 2150,
+   "oreTotali": 777.3,
+   "mostro": {
+    "vita": 7563,
+    "attacco": 402,
+    "difesa": 427,
+    "esperienza": 15290,
+    "aurei": 607
+   },
+   "giocatoreTipico": {
+    "attacco": 1219,
+    "difesa": 673,
+    "vita": 10716,
+    "critico": 32.9,
+    "dps": 3392,
+    "potenziamentoMedio": 7
+   },
+   "vitaPietra": 165000,
+   "vitaBossPerGiocatore": 483000
+  },
+  {
+   "livello": 99,
+   "expPerSalire": 0,
+   "minutiDaSolo": 0,
+   "oreTotali": 813.2,
+   "mostro": {
+    "vita": 7684,
+    "attacco": 407,
+    "difesa": 433,
+    "esperienza": 15986,
+    "aurei": 616
+   },
+   "giocatoreTipico": {
+    "attacco": 1237,
+    "difesa": 683,
+    "vita": 10854,
+    "critico": 33,
+    "dps": 3453,
+    "potenziamentoMedio": 7
+   },
+   "vitaPietra": 168000,
+   "vitaBossPerGiocatore": 492000
+  }
+ ]
+}

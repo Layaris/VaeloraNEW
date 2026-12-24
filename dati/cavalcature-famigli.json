@@ -1,0 +1,114 @@
+{
+ "_nota": "Cavalcature e famigli.",
+ "cavalcatura": {
+  "nomeSolenne": "Destriero del Sole (cavallo)",
+  "nomeUmbrar": "Cervo delle Brume (cervo)",
+  "livelloProva": 10,
+  "livelloPropria": 25,
+  "livelloMassimo": 30,
+  "stadi": [
+   {
+    "nome": "Puledro",
+    "livelli": [
+     1,
+     10
+    ],
+    "personaggio": 25,
+    "costo": 100000,
+    "velocita": 9.5,
+    "prova": "20 Arcieri Disertori in 30 minuti"
+   },
+   {
+    "nome": "Da viaggio",
+    "livelli": [
+     11,
+     20
+    ],
+    "personaggio": 35,
+    "costo": 500000,
+    "velocita": 10.5,
+    "prova": "giro delle tre torri in 12 minuti"
+   },
+   {
+    "nome": "Da guerra",
+    "livelli": [
+     21,
+     30
+    ],
+    "personaggio": 50,
+    "costo": 2000000,
+    "velocita": 11.5,
+    "prova": "100 mostri delle Piane di Cenere in sella in 30 minuti"
+   }
+  ],
+  "salireDiLivello": "1 Ferro Lunare (Miniere Cieche) + una prova al giorno di 3-6 minuti: percorso a tempo, bersagli, inseguimento",
+  "cura": "mangia 2 volte al giorno; se è affamata va più piano, non muore mai",
+  "bonus": "in sella +15% attacco contro i mostri dal grado Da viaggio, +20% difesa; nessun bonus a piedi",
+  "abilitaInSella": [
+   {
+    "nome": "Fendente in Corsa",
+    "livello": 50,
+    "forma": "cono 120°, 4 m",
+    "coefficiente": 1.8,
+    "ricarica": 6
+   },
+   {
+    "nome": "Zoccoli di Tuono",
+    "livello": 52,
+    "forma": "cerchio raggio 4",
+    "coefficiente": 1.6,
+    "ricarica": 9
+   },
+   {
+    "nome": "Carica del Vessillo",
+    "livello": 55,
+    "forma": "linea 14 m",
+    "coefficiente": 2.2,
+    "ricarica": 14
+   }
+  ],
+  "pvp": "si viene disarcionati dopo 3 colpi pesanti; in arena non si usa"
+ },
+ "famigli": {
+  "nome": "Famigli",
+  "livello": 45,
+  "dove": "Uova di Famiglio: Nido della Tessitrice, Pietre Mistiche dal 45, eventi",
+  "cova": "24 ore in un nido nella tua casa o nella sala della Compagnia",
+  "specie": [
+   "Volpe di Luce",
+   "Gufetto delle Nebbie",
+   "Lucertola di Brace",
+   "Draghetto di Carta",
+   "Lince d'Ombra",
+   "Tartaruga di Giada"
+  ],
+  "stadi": [
+   {
+    "nome": "Cucciolo",
+    "livelli": [
+     1,
+     40
+    ]
+   },
+   {
+    "nome": "Giovane",
+    "livelli": [
+     41,
+     80
+    ]
+   },
+   {
+    "nome": "Adulto",
+    "livelli": [
+     81,
+     99
+    ]
+   }
+  ],
+  "nonMuore": true,
+  "cresce": "prende il 10% dell'esperienza dei mostri che uccidi, in più rispetto alla tua",
+  "bonus": "uno fra vita +4%, attacco contro mostri +4%, oggetti trovati +4% (massimo da Adulto 99)",
+  "utilita": "raccoglie il bottino a terra entro 6 m, ti segnala vene e pesci",
+  "aspetto": "la specie cambia solo l'aspetto, non la forza"
+ }
+}

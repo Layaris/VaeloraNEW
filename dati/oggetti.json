@@ -1,0 +1,370 @@
+{
+ "_nota": "Oggetti = tipo x serie. Le statistiche base vengono dalle formule (attArma, difSet) al livello della serie. L'aspetto di ogni serie è unico.",
+ "rarita": [
+  {
+   "id": "comune",
+   "nome": "Comune",
+   "colore": "#E6E6E6",
+   "base": 1.0,
+   "incisioniMassime": 2,
+   "incisioniAllaCaduta": "35% ne ha 1"
+  },
+  {
+   "id": "fine",
+   "nome": "Fine",
+   "colore": "#5FB4FF",
+   "base": 1.05,
+   "incisioniMassime": 3,
+   "incisioniAllaCaduta": "1-2"
+  },
+  {
+   "id": "raro",
+   "nome": "Raro",
+   "colore": "#B06CFF",
+   "base": 1.12,
+   "incisioniMassime": 4,
+   "incisioniAllaCaduta": "2-3"
+  },
+  {
+   "id": "leggendario",
+   "nome": "Leggendario",
+   "colore": "#FF9A3C",
+   "base": 1.2,
+   "incisioniMassime": 5,
+   "incisioniAllaCaduta": "4, una delle quali unica"
+  }
+ ],
+ "slot": [
+  "arma",
+  "mano secondaria (scudo, faretra o catalizzatore)",
+  "elmo",
+  "armatura",
+  "stivali",
+  "bracciali",
+  "collana",
+  "orecchini",
+  "cintura"
+ ],
+ "slotAspetto": [
+  "costume",
+  "acconciatura",
+  "aspetto arma",
+  "mantello",
+  "aspetto cavalcatura"
+ ],
+ "serie": [
+  {
+   "livello": 1,
+   "nome": "del Viandante",
+   "aspetto": "tela grezza, cuoio chiaro, ferro semplice",
+   "materialePotenziamento": "Zanna di Lupo"
+  },
+  {
+   "livello": 5,
+   "nome": "del Borgo",
+   "aspetto": "cuoio tinto, borchie di rame, cuciture rosse",
+   "materialePotenziamento": "Zanna di Lupo"
+  },
+  {
+   "livello": 10,
+   "nome": "del Cacciatore",
+   "aspetto": "pelliccia sulle spalle, denti intrecciati, ferro brunito",
+   "materialePotenziamento": "Zanna di Lupo"
+  },
+  {
+   "livello": 15,
+   "nome": "dei Predoni",
+   "aspetto": "cuoio nero, fibbie storte, bende rosse",
+   "materialePotenziamento": "Fibbia di Ferro Nero"
+  },
+  {
+   "livello": 20,
+   "nome": "dei Tumuli",
+   "aspetto": "bronzo antico con verderame, ossa incise",
+   "materialePotenziamento": "Fibbia di Ferro Nero"
+  },
+  {
+   "livello": 26,
+   "nome": "delle Braci",
+   "aspetto": "ferro scuro con crepe color brace, orli bruciati",
+   "materialePotenziamento": "Fibbia di Ferro Nero"
+  },
+  {
+   "livello": 32,
+   "nome": "della Capitale",
+   "aspetto": "Solenne: bianco, oro e cremisi. Umbrar: ardesia, viola e argento",
+   "materialePotenziamento": "Insegna Strappata"
+  },
+  {
+   "livello": 38,
+   "nome": "del Confine",
+   "aspetto": "piastre segnate dalla guerra, stemma del regno sul petto",
+   "materialePotenziamento": "Corno Intagliato"
+  },
+  {
+   "livello": 45,
+   "nome": "di Sale",
+   "aspetto": "lino bianco indurito, metallo chiaro, cristalli di sale",
+   "materialePotenziamento": "Carapace Vetroso"
+  },
+  {
+   "livello": 52,
+   "nome": "di Vetro Nero",
+   "aspetto": "ossidiana lucida e filo d'oro",
+   "materialePotenziamento": "Carapace Vetroso"
+  },
+  {
+   "livello": 60,
+   "nome": "di Brina",
+   "aspetto": "acciaio azzurro, pelliccia bianca, ghiaccio che non si scioglie",
+   "materialePotenziamento": "Pelo di Brina"
+  },
+  {
+   "livello": 68,
+   "nome": "della Fornace",
+   "aspetto": "basalto e rame rovente, giunture che brillano",
+   "materialePotenziamento": "Scoria Ardente"
+  },
+  {
+   "livello": 75,
+   "nome": "dei Sussurri",
+   "aspetto": "legno vivo, bronzo scuro, muschio, fili di luce verde",
+   "materialePotenziamento": "Linfa Nera"
+  },
+  {
+   "livello": 82,
+   "nome": "di Selva Cremisi",
+   "aspetto": "lacca rossa, foglie incise, corde intrecciate",
+   "materialePotenziamento": "Artiglio Cremisi"
+  },
+  {
+   "livello": 90,
+   "nome": "Imperiale",
+   "aspetto": "oro antico, avorio, meccanismi visibili",
+   "materialePotenziamento": "Ingranaggio Imperiale"
+  },
+  {
+   "livello": 95,
+   "nome": "dell'Eclisse",
+   "aspetto": "metà dorata e metà viola, un anello di luce che ruota sulla schiena",
+   "materialePotenziamento": "Ingranaggio Imperiale"
+  }
+ ],
+ "armi": [
+  {
+   "tipo": "spada",
+   "nome": "Spada",
+   "classi": "guerriero, shura"
+  },
+  {
+   "tipo": "spadone",
+   "nome": "Spadone",
+   "classi": "guerriero"
+  },
+  {
+   "tipo": "pugnali",
+   "nome": "Pugnali",
+   "classi": "ninja"
+  },
+  {
+   "tipo": "balestra",
+   "nome": "Balestra",
+   "classi": "ninja"
+  },
+  {
+   "tipo": "lama_oscura",
+   "nome": "Lama Oscura",
+   "classi": "shura"
+  },
+  {
+   "tipo": "bastone",
+   "nome": "Bastone",
+   "classi": "sciamana"
+  },
+  {
+   "tipo": "bacchetta",
+   "nome": "Bacchetta",
+   "classi": "sciamana"
+  }
+ ],
+ "armature": [
+  {
+   "classe": "guerriero",
+   "nome": "Corazza"
+  },
+  {
+   "classe": "ninja",
+   "nome": "Tenuta"
+  },
+  {
+   "classe": "shura",
+   "nome": "Giaco Oscuro"
+  },
+  {
+   "classe": "sciamana",
+   "nome": "Veste"
+  }
+ ],
+ "altri": [
+  "Elmo",
+  "Scudo",
+  "Faretra",
+  "Catalizzatore",
+  "Stivali",
+  "Bracciali",
+  "Collana",
+  "Orecchini",
+  "Cintura"
+ ],
+ "griglia": {
+  "pagina": [
+   5,
+   9
+  ],
+  "pagine": 4,
+  "spada": [
+   1,
+   3
+  ],
+  "spadone": [
+   1,
+   3
+  ],
+  "lama_oscura": [
+   1,
+   3
+  ],
+  "bastone": [
+   1,
+   3
+  ],
+  "bacchetta": [
+   1,
+   2
+  ],
+  "pugnali": [
+   1,
+   2
+  ],
+  "balestra": [
+   2,
+   2
+  ],
+  "armatura": [
+   2,
+   2
+  ],
+  "scudo": [
+   2,
+   2
+  ],
+  "elmo": [
+   1,
+   1
+  ],
+  "altro": [
+   1,
+   1
+  ]
+ },
+ "rariCripta": [
+  "Lama del Re Sepolto",
+  "Spadone Ossidiano",
+  "Zanne della Cripta",
+  "Balestra dei Tumuli",
+  "Scettro del Re Sepolto",
+  "Corazza Ossidiana",
+  "Corona Spezzata"
+ ],
+ "consumabili": [
+  {
+   "nome": "Pozione Rossa",
+   "taglie": [
+    "Piccola 1",
+    "Media 20",
+    "Grande 45",
+    "Superiore 70"
+   ],
+   "effetto": "22% della vita tipica del livello in 3 s",
+   "ricarica": 8
+  },
+  {
+   "nome": "Pozione Blu",
+   "taglie": [
+    "Piccola 1",
+    "Media 20",
+    "Grande 45",
+    "Superiore 70"
+   ],
+   "effetto": "30% del mana tipico in 3 s",
+   "ricarica": 8
+  },
+  {
+   "nome": "Tonico del Vento",
+   "effetto": "+8% velocità d'attacco, 15 minuti"
+  },
+  {
+   "nome": "Tonico del Cervo",
+   "effetto": "+10% corsa, 15 minuti"
+  },
+  {
+   "nome": "Infuso di Giada",
+   "effetto": "+6% difesa, 15 minuti"
+  },
+  {
+   "nome": "Infuso di Brace",
+   "effetto": "+6% attacco, 15 minuti"
+  },
+  {
+   "nome": "Piatti cucinati",
+   "effetto": "un solo piatto attivo alla volta, 30 minuti (vita, mana, +10% esperienza dai mostri, +5% contro una famiglia)"
+  },
+  {
+   "nome": "Pergamena del Ritorno",
+   "effetto": "torni al villaggio dopo 5 s, non in combattimento"
+  },
+  {
+   "nome": "Incenso della Mente Lucida",
+   "effetto": "toglie l'attesa tra due letture di un'abilità"
+  },
+  {
+   "nome": "Lacrima dell'Eco",
+   "effetto": "alla prossima morte non perdi esperienza"
+  }
+ ],
+ "pergamene": [
+  {
+   "nome": "Pergamena dell'Incisione",
+   "effetto": "aggiunge una Incisione nuova",
+   "riuscita": 0.6,
+   "seFallisce": "si perde solo la pergamena",
+   "dove": "mostri dal 15, dungeon, élite; mai dai PNG"
+  },
+  {
+   "nome": "Pergamena del Rinnovo",
+   "effetto": "rifà tutte le Incisioni, stesso numero; vedi il risultato e scegli se tenerlo",
+   "riuscita": 1.0,
+   "dove": "Bottegaia 20.000 Aurei x fattore di livello, dungeon"
+  },
+  {
+   "nome": "Cera del Sigillo",
+   "effetto": "blocca una Incisione durante il Rinnovo (massimo 2, la seconda costa 3 cere)",
+   "riuscita": 1.0,
+   "dove": "Spira del Vespro, Fenditura, mercato"
+  }
+ ],
+ "cadute": {
+  "_nota": "Probabilità per un mostro normale del tuo livello. Élite x10 (massimo 100%). Differenza di livello: piena fino a 10, metà fino a 15, zero oltre.",
+  "aurei": 0.6,
+  "materialeZona": 0.18,
+  "pozione": 0.06,
+  "equipaggiamentoComune": 0.022,
+  "equipaggiamentoFine": 0.004,
+  "equipaggiamentoRaro": 0.0005,
+  "libroAbilitaDal15": 0.0025,
+  "pergamenaIncisioneDal15": 0.0015,
+  "frammentoEcoDal25": 0.001,
+  "oggettoRicerca": 0.02,
+  "protezioneSfortuna": "per gli oggetti rari dei boss: dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione, si azzera quando cade"
+ }
+}

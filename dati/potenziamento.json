@@ -1,0 +1,144 @@
+{
+ "_nota": "Potenziamento dal Fabbro. Deciso da Daniele: se fallisce l'oggetto scende di UN grado, non si distrugge mai.",
+ "fallimento": "-1 grado (da +0 resta +0)",
+ "moltiplicatoreStatistiche": [
+  1,
+  1.05,
+  1.1,
+  1.16,
+  1.23,
+  1.31,
+  1.4,
+  1.52,
+  1.66,
+  1.85
+ ],
+ "passi": [
+  {
+   "da": 0,
+   "riuscita": 1.0,
+   "aurei": 300,
+   "materiali": 1,
+   "schegge": 0,
+   "cuori": 0
+  },
+  {
+   "da": 1,
+   "riuscita": 0.95,
+   "aurei": 600,
+   "materiali": 1,
+   "schegge": 0,
+   "cuori": 0
+  },
+  {
+   "da": 2,
+   "riuscita": 0.9,
+   "aurei": 1000,
+   "materiali": 2,
+   "schegge": 0,
+   "cuori": 0
+  },
+  {
+   "da": 3,
+   "riuscita": 0.8,
+   "aurei": 1600,
+   "materiali": 2,
+   "schegge": 0,
+   "cuori": 0
+  },
+  {
+   "da": 4,
+   "riuscita": 0.7,
+   "aurei": 2500,
+   "materiali": 3,
+   "schegge": 0,
+   "cuori": 0
+  },
+  {
+   "da": 5,
+   "riuscita": 0.6,
+   "aurei": 4000,
+   "materiali": 3,
+   "schegge": 1,
+   "cuori": 0
+  },
+  {
+   "da": 6,
+   "riuscita": 0.45,
+   "aurei": 6000,
+   "materiali": 4,
+   "schegge": 1,
+   "cuori": 0
+  },
+  {
+   "da": 7,
+   "riuscita": 0.35,
+   "aurei": 9000,
+   "materiali": 5,
+   "schegge": 2,
+   "cuori": 0
+  },
+  {
+   "da": 8,
+   "riuscita": 0.25,
+   "aurei": 14000,
+   "materiali": 6,
+   "schegge": 3,
+   "cuori": 1
+  }
+ ],
+ "costoPerLivelloOggetto": "aurei x max(1, (livelloOggetto / 15) ^ 2)",
+ "materiali": "materiali della zona da cui viene l'oggetto (es. Zanna di Lupo fino al livello 15)",
+ "schegge": "Scheggia Mistica: solo dalle Pietre Mistiche",
+ "cuori": "Cuore di Pietra: boss di dungeon e Pietre Mistiche di livello pari o superiore all'oggetto",
+ "ardoreDellaForgia": {
+  "descrizione": "ogni fallimento consecutivo su quell'oggetto da +6 in su aggiunge riuscita al tentativo dopo; si azzera quando riesce",
+  "perFallimento": 0.03,
+  "massimo": 0.15
+ },
+ "aiuti": [
+  {
+   "id": "sigillo_fabbro",
+   "nome": "Sigillo del Fabbro",
+   "effetto": "se fallisce il grado non scende",
+   "dove": "boss di dungeon, Spira del Vespro, classifiche; mai in vendita per soldi veri"
+  },
+  {
+   "id": "polvere_brace",
+   "nome": "Polvere di Brace",
+   "effetto": "+10% di riuscita (additivo) a un tentativo",
+   "dove": "Pietre Mistiche, missioni settimanali"
+  },
+  {
+   "id": "fabbro_spira",
+   "nome": "Fabbro della Spira",
+   "effetto": "+10% di riuscita, un solo tentativo per ingresso",
+   "dove": "quinto piano della Spira del Vespro"
+  },
+  {
+   "id": "forgia_compagnia",
+   "nome": "Forgia della Compagnia",
+   "effetto": "+5% di riuscita, costo in Aurei +10%",
+   "dove": "sala della Compagnia di livello 8"
+  }
+ ],
+ "tettoRiuscita": "la somma degli aiuti non porta mai un passo oltre il 90% (tranne i primi tre, già più alti)",
+ "aspetto": {
+  "+7": "bagliore leggero sull'arma e poche scintille",
+  "+8": "energia che scorre sulla lama, riflessi sull'armatura",
+  "+9": "aura forte e pulsante su arma e armatura, fiammelle che salgono, cerchio di rune a terra, nel colore del regno"
+ },
+ "risveglio": {
+  "livelloOggetto": 90,
+  "richiede": "+9",
+  "gradi": [
+   "Risvegliato I",
+   "Risvegliato II",
+   "Risvegliato III"
+  ],
+  "bonusPerGrado": 0.06,
+  "materiali": "Lacrima dell'Eclisse (raid settimanale)",
+  "riuscita": 1.0,
+  "nota": "nessun azzardo: solo impegno di gruppo"
+ }
+}

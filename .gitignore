@@ -1,0 +1,28 @@
+# cose generate
+node_modules/
+dist/
+build/
+.vite/
+*.log
+__pycache__/
+*.blend1
+*.blend2
+
+# segreti e chiavi: mai nel repository
+.env
+.env.*
+!.env.esempio
+*.keystore
+*.jks
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+
+# grafica vecchia, solo confronto interno
+riferimenti/confronto-metin2/*.jpg
+riferimenti/confronto-metin2/*.jpeg
+riferimenti/confronto-metin2/*.png
+riferimenti/confronto-metin2/*.webp
+riferimenti/confronto-metin2/provenienza.json
+riferimenti/confronto-metin2/

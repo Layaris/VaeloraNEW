@@ -1,0 +1,367 @@
+{
+ "_nota": "lato in metri. Le mappe gemelle di Umbrar hanno la stessa struttura di livelli e distanze, ma arte, luce e PNG propri. Porto Franco è la città neutrale dove i due regni commerciano.",
+ "mappe": [
+  {
+   "id": "valle_lumeria",
+   "nome": "Valle di Lumeria",
+   "regno": "solenne",
+   "gemella": "Radura di Selvargenta (Umbrar)",
+   "livelli": [
+    1,
+    26
+   ],
+   "lato": 1024,
+   "pvp": "mai sotto il livello 15; dal 15 solo duelli",
+   "bioma": "valle verde con fiume e lago, pinnacoli di roccia con pini, alberi giganti, campi, rovine",
+   "zone": [
+    {
+     "id": "valle",
+     "nome": "Prati e boschi di Lumeria",
+     "livelli": [
+      1,
+      15
+     ]
+    },
+    {
+     "id": "cedrombra",
+     "nome": "Bosco di Cedrombra",
+     "livelli": [
+      15,
+      19
+     ]
+    },
+    {
+     "id": "tumuli",
+     "nome": "Piana dei Tumuli",
+     "livelli": [
+      18,
+      22
+     ]
+    },
+    {
+     "id": "braci",
+     "nome": "Gola delle Braci",
+     "livelli": [
+      22,
+      26
+     ]
+    }
+   ],
+   "centro": "Borgo di Lumeria",
+   "dungeon": [
+    "cripta"
+   ],
+   "pietre": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ],
+   "raccolta": [
+    "erbe",
+    "pesca (lago)"
+   ]
+  },
+  {
+   "id": "colline_aurelia",
+   "nome": "Colline di Aurelia",
+   "regno": "solenne",
+   "gemella": "Boschi di Nyxhal (Umbrar)",
+   "livelli": [
+    24,
+    36
+   ],
+   "lato": 1024,
+   "pvp": "dal livello 25: i nemici dell'altro regno possono entrare come incursori",
+   "bioma": "colline di grano, acquedotti, vigne, strada lastricata verso la capitale bianca e oro",
+   "zone": [
+    {
+     "id": "aurelia",
+     "nome": "Campi, Acquedotto e Rocca",
+     "livelli": [
+      24,
+      36
+     ]
+    }
+   ],
+   "centro": "Aurelia (capitale di Solenne) o Nyxhal (capitale di Umbrar)",
+   "dungeon": [
+    "miniere",
+    "rocca"
+   ],
+   "pietre": [
+    25,
+    30,
+    35
+   ],
+   "raccolta": [
+    "erbe",
+    "pesca",
+    "vene di rame e argento"
+   ]
+  },
+  {
+   "id": "terre_confine",
+   "nome": "Terre di Confine",
+   "regno": "neutrale",
+   "livelli": [
+    32,
+    46
+   ],
+   "lato": 1280,
+   "pvp": "sempre aperto tra i due regni; tre torri da conquistare",
+   "bioma": "guadi, brughiera, fortezze rotte, trincee, foreste bruciate a metà",
+   "zone": [
+    {
+     "id": "confine",
+     "nome": "Guadi, Brughiera, Campi dei Cornuti",
+     "livelli": [
+      32,
+      46
+     ]
+    }
+   ],
+   "centro": "due accampamenti di regno agli estremi opposti",
+   "dungeon": [
+    "miniere"
+   ],
+   "pietre": [
+    35,
+    40,
+    45
+   ],
+   "raccolta": [
+    "vene di ferro nero"
+   ]
+  },
+  {
+   "id": "porto_franco",
+   "nome": "Porto Franco",
+   "regno": "neutrale",
+   "livelli": [
+    1,
+    99
+   ],
+   "lato": 384,
+   "pvp": "vietato",
+   "bioma": "città di mare con moli, lanterne, mercato su due livelli",
+   "zone": [],
+   "centro": "mercato dei giocatori, Casa delle Aste, pescatori, viaggi",
+   "dungeon": [
+    "faro"
+   ],
+   "pietre": [],
+   "raccolta": [
+    "pesca (mare)"
+   ]
+  },
+  {
+   "id": "piane_cenere",
+   "nome": "Piane di Cenere",
+   "regno": "neutrale",
+   "livelli": [
+    43,
+    58
+   ],
+   "lato": 1280,
+   "pvp": "aperto tra regni",
+   "bioma": "deserto di sabbia nera e sale bianco, rovine sepolte, tempeste",
+   "zone": [
+    {
+     "id": "cenere",
+     "nome": "Dune, Saline, Città Sepolta",
+     "livelli": [
+      43,
+      58
+     ]
+    }
+   ],
+   "centro": "Oasi dei Velati",
+   "dungeon": [
+    "nido",
+    "spira"
+   ],
+   "pietre": [
+    45,
+    50,
+    55
+   ],
+   "raccolta": [
+    "sale vivo",
+    "vene d'oro"
+   ]
+  },
+  {
+   "id": "vette_brina",
+   "nome": "Vette di Brina",
+   "regno": "neutrale",
+   "livelli": [
+    56,
+    70
+   ],
+   "lato": 1280,
+   "pvp": "aperto tra regni",
+   "bioma": "montagne, laghi ghiacciati, monastero abbandonato, aurora",
+   "zone": [
+    {
+     "id": "brina",
+     "nome": "Passo, Lago di Vetro, Monastero",
+     "livelli": [
+      56,
+      70
+     ]
+    }
+   ],
+   "centro": "Rifugio del Passo",
+   "dungeon": [
+    "spira"
+   ],
+   "pietre": [
+    55,
+    60,
+    65,
+    70
+   ],
+   "raccolta": [
+    "vene di cristallo",
+    "pesca nel ghiaccio"
+   ]
+  },
+  {
+   "id": "terre_brace",
+   "nome": "Terre di Brace",
+   "regno": "neutrale",
+   "livelli": [
+    66,
+    79
+   ],
+   "lato": 1280,
+   "pvp": "aperto tra regni",
+   "bioma": "vulcani, fiumi di lava, ponti di basalto, forge antiche",
+   "zone": [
+    {
+     "id": "brace",
+     "nome": "Colate, Ponti di Basalto, Grande Forgia",
+     "livelli": [
+      66,
+      79
+     ]
+    }
+   ],
+   "centro": "Forte Cenerino",
+   "dungeon": [
+    "forgia"
+   ],
+   "pietre": [
+    65,
+    70,
+    75
+   ],
+   "raccolta": [
+    "vene di rubino"
+   ]
+  },
+  {
+   "id": "bosco_sussurri",
+   "nome": "Bosco dei Sussurri",
+   "regno": "neutrale",
+   "livelli": [
+    75,
+    86
+   ],
+   "lato": 1280,
+   "pvp": "aperto tra regni",
+   "bioma": "foresta altissima e buia, nebbia bassa, funghi luminosi, luce a lame",
+   "zone": [
+    {
+     "id": "sussurri",
+     "nome": "Radure, Palude, Albero Cavo",
+     "livelli": [
+      75,
+      86
+     ]
+    }
+   ],
+   "centro": "Eremo delle Lucciole",
+   "dungeon": [
+    "catacombe"
+   ],
+   "pietre": [
+    75,
+    80,
+    85
+   ],
+   "raccolta": [
+    "erbe rare",
+    "ambra"
+   ]
+  },
+  {
+   "id": "selva_cremisi",
+   "nome": "Selva Cremisi",
+   "regno": "neutrale",
+   "livelli": [
+    84,
+    93
+   ],
+   "lato": 1280,
+   "pvp": "aperto tra regni",
+   "bioma": "aceri rossi, templi, foglie che cadono sempre, luna rossa di notte",
+   "zone": [
+    {
+     "id": "cremisi",
+     "nome": "Aceri, Templi, Radura della Luna",
+     "livelli": [
+      84,
+      93
+     ]
+    }
+   ],
+   "centro": "Tempio delle Mille Foglie",
+   "dungeon": [
+    "catacombe"
+   ],
+   "pietre": [
+    85,
+    90
+   ],
+   "raccolta": [
+    "vene di granato"
+   ]
+  },
+  {
+   "id": "cuore_impero",
+   "nome": "Cuore dell'Impero Antico",
+   "regno": "neutrale",
+   "livelli": [
+    92,
+    99
+   ],
+   "lato": 1536,
+   "pvp": "aperto tra regni; al centro la Cittadella (assedio settimanale)",
+   "bioma": "capitale sospesa fra giorno e notte: metà dorata, metà viola, macchine antiche, cielo con l'eclisse",
+   "zone": [
+    {
+     "id": "impero",
+     "nome": "Quartiere del Sole, Quartiere della Luna, Cittadella",
+     "livelli": [
+      92,
+      99
+     ]
+    }
+   ],
+   "centro": "Campo della Tregua",
+   "dungeon": [
+    "trono"
+   ],
+   "pietre": [
+    90,
+    95
+   ],
+   "raccolta": [
+    "frammenti d'eclisse"
+   ]
+  }
+ ]
+}

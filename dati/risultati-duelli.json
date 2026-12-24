@@ -1,0 +1,328 @@
+{
+ "_nota": "GENERATO da strumenti/duelli.mjs (600 duelli per coppia e livello, seme fisso). Percentuali di vittoria a parità di livello ed equipaggiamento; farming = mostri al minuto da soli contro branchi da 5, ritmo ideale senza pause: la curva dei livelli ne conta di meno (16-22), per prudenza.",
+ "impronta": "0db1af6eb21b",
+ "vie": [
+  {
+   "id": "via_lama",
+   "nome": "Via della Lama",
+   "classe": "Guerriero",
+   "vittorie": {
+    "30": 45.4,
+    "50": 51.8,
+    "75": 48,
+    "99": 47.8
+   },
+   "media": 48.3,
+   "farming": {
+    "10": 29.5,
+    "20": 30.1,
+    "30": 29.9,
+    "50": 30.6,
+    "75": 31.1,
+    "99": 32.9
+   }
+  },
+  {
+   "id": "via_scudo",
+   "nome": "Via dello Scudo",
+   "classe": "Guerriero",
+   "vittorie": {
+    "30": 51,
+    "50": 47.5,
+    "75": 50,
+    "99": 48.1
+   },
+   "media": 49.2,
+   "farming": {
+    "10": 29.1,
+    "20": 28.3,
+    "30": 28.2,
+    "50": 27.9,
+    "75": 28.7,
+    "99": 29.3
+   }
+  },
+  {
+   "id": "via_pugnale",
+   "nome": "Via del Pugnale",
+   "classe": "Ninja",
+   "vittorie": {
+    "30": 53,
+    "50": 51.3,
+    "75": 52.5,
+    "99": 51.9
+   },
+   "media": 52.2,
+   "farming": {
+    "10": 26.9,
+    "20": 27.8,
+    "30": 27.3,
+    "50": 28.3,
+    "75": 27.8,
+    "99": 30.3
+   }
+  },
+  {
+   "id": "via_balestra",
+   "nome": "Via della Balestra",
+   "classe": "Ninja",
+   "vittorie": {
+    "30": 50.6,
+    "50": 52.1,
+    "75": 49.6,
+    "99": 47.9
+   },
+   "media": 50.1,
+   "farming": {
+    "10": 28.1,
+    "20": 30,
+    "30": 29.5,
+    "50": 30.9,
+    "75": 31.2,
+    "99": 33.2
+   }
+  },
+  {
+   "id": "via_lama_oscura",
+   "nome": "Via della Lama Oscura",
+   "classe": "Shura",
+   "vittorie": {
+    "30": 50.9,
+    "50": 48.7,
+    "75": 52.1,
+    "99": 51.7
+   },
+   "media": 50.8,
+   "farming": {
+    "10": 29.3,
+    "20": 29.3,
+    "30": 29.2,
+    "50": 29.1,
+    "75": 29.3,
+    "99": 30
+   }
+  },
+  {
+   "id": "via_eclissi",
+   "nome": "Via dell'Eclissi",
+   "classe": "Shura",
+   "vittorie": {
+    "30": 51.2,
+    "50": 48.3,
+    "75": 50.2,
+    "99": 53.9
+   },
+   "media": 50.9,
+   "farming": {
+    "10": 29.1,
+    "20": 29.1,
+    "30": 28.8,
+    "50": 28.5,
+    "75": 28.9,
+    "99": 29.6
+   }
+  },
+  {
+   "id": "via_fenice",
+   "nome": "Via della Fenice",
+   "classe": "Sciamana",
+   "vittorie": {
+    "30": 50.5,
+    "50": 51.6,
+    "75": 51,
+    "99": 52.3
+   },
+   "media": 51.4,
+   "farming": {
+    "10": 30.1,
+    "20": 30.3,
+    "30": 30.2,
+    "50": 30.5,
+    "75": 30.9,
+    "99": 31.4
+   }
+  },
+  {
+   "id": "via_fulmine",
+   "nome": "Via del Fulmine",
+   "classe": "Sciamana",
+   "vittorie": {
+    "30": 47.4,
+    "50": 48.5,
+    "75": 46.5,
+    "99": 46.4
+   },
+   "media": 47.2,
+   "farming": {
+    "10": 28,
+    "20": 27.9,
+    "30": 26.8,
+    "50": 27,
+    "75": 27.9,
+    "99": 29.7
+   }
+  }
+ ],
+ "matrice99": {
+  "via_lama": {
+   "via_lama": null,
+   "via_scudo": 38.7,
+   "via_pugnale": 45.8,
+   "via_balestra": 60.5,
+   "via_lama_oscura": 40.3,
+   "via_eclissi": 45.8,
+   "via_fenice": 49.3,
+   "via_fulmine": 54.2
+  },
+  "via_scudo": {
+   "via_lama": 61.3,
+   "via_scudo": null,
+   "via_pugnale": 48.3,
+   "via_balestra": 44,
+   "via_lama_oscura": 53.3,
+   "via_eclissi": 33.8,
+   "via_fenice": 44.3,
+   "via_fulmine": 51.7
+  },
+  "via_pugnale": {
+   "via_lama": 54.2,
+   "via_scudo": 51.7,
+   "via_pugnale": null,
+   "via_balestra": 57.3,
+   "via_lama_oscura": 50.8,
+   "via_eclissi": 46.5,
+   "via_fenice": 42.5,
+   "via_fulmine": 60.5
+  },
+  "via_balestra": {
+   "via_lama": 39.5,
+   "via_scudo": 56,
+   "via_pugnale": 42.7,
+   "via_balestra": null,
+   "via_lama_oscura": 43.5,
+   "via_eclissi": 38.8,
+   "via_fenice": 61.5,
+   "via_fulmine": 53
+  },
+  "via_lama_oscura": {
+   "via_lama": 59.7,
+   "via_scudo": 46.7,
+   "via_pugnale": 49.2,
+   "via_balestra": 56.5,
+   "via_lama_oscura": null,
+   "via_eclissi": 51.5,
+   "via_fenice": 42.7,
+   "via_fulmine": 55.8
+  },
+  "via_eclissi": {
+   "via_lama": 54.2,
+   "via_scudo": 66.2,
+   "via_pugnale": 53.5,
+   "via_balestra": 61.2,
+   "via_lama_oscura": 48.5,
+   "via_eclissi": null,
+   "via_fenice": 44.5,
+   "via_fulmine": 49.3
+  },
+  "via_fenice": {
+   "via_lama": 50.7,
+   "via_scudo": 55.7,
+   "via_pugnale": 57.5,
+   "via_balestra": 38.5,
+   "via_lama_oscura": 57.3,
+   "via_eclissi": 55.5,
+   "via_fenice": null,
+   "via_fulmine": 51
+  },
+  "via_fulmine": {
+   "via_lama": 45.8,
+   "via_scudo": 48.3,
+   "via_pugnale": 39.5,
+   "via_balestra": 47,
+   "via_lama_oscura": 44.2,
+   "via_eclissi": 50.7,
+   "via_fenice": 49,
+   "via_fulmine": null
+  }
+ },
+ "scontroPeggiore": {
+  "30": {
+   "v": 36,
+   "chi": "Via della Lama",
+   "contro": "Via del Pugnale"
+  },
+  "50": {
+   "v": 37.2,
+   "chi": "Via dello Scudo",
+   "contro": "Via della Balestra"
+  },
+  "75": {
+   "v": 35.5,
+   "chi": "Via della Lama",
+   "contro": "Via dello Scudo"
+  },
+  "99": {
+   "v": 33.8,
+   "chi": "Via dello Scudo",
+   "contro": "Via dell'Eclissi"
+  }
+ },
+ "durataMediaSecondi": {
+  "30": 19.2,
+  "50": 18.6,
+  "75": 20.3,
+  "99": 20.3
+ },
+ "ottoDuelliSuDieciTraSecondi": {
+  "30": [
+   15,
+   25
+  ],
+  "50": [
+   14,
+   25
+  ],
+  "75": [
+   15,
+   27
+  ],
+  "99": [
+   14,
+   28
+  ]
+ },
+ "colpoPiuForteSenzaTetto": {
+  "30": {
+   "v": 25.2,
+   "abilita": "fenice_nascente",
+   "chi": "Via della Fenice",
+   "contro": "Via del Fulmine"
+  },
+  "50": {
+   "v": 27.3,
+   "abilita": "fenice_nascente",
+   "chi": "Via della Fenice",
+   "contro": "Via del Fulmine"
+  },
+  "75": {
+   "v": 27.7,
+   "abilita": "fenice_nascente",
+   "chi": "Via della Fenice",
+   "contro": "Via del Fulmine"
+  },
+  "99": {
+   "v": 29.9,
+   "abilita": "fenice_nascente",
+   "chi": "Via della Fenice",
+   "contro": "Via del Fulmine"
+  }
+ },
+ "scartoFarming": {
+  "10": 10.6,
+  "20": 8.3,
+  "30": 11.3,
+  "50": 12.6,
+  "75": 10.9,
+  "99": 11.7
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "_nota": "GENERATO da strumenti/bilanciamento.mjs (parte numerica) + scelte fisse.",
+ "fonti": [
+  "mostri (60% di probabilità)",
+  "oggetti venduti ai PNG (20% del prezzo, +50% per ogni grado)",
+  "Pietre Mistiche",
+  "cacce, bacheca, dungeon"
+ ],
+ "uscite": {
+  "potenziamento": "circa 45% di tutti gli Aurei che escono",
+  "pergamene": "12%",
+  "pozioni": "12%",
+  "tassaMercato": "5% sulle vendite tra giocatori, dimezzata nell'Ora del Mercante",
+  "viaggi": "prezzo = 40 x livello",
+  "cavalcatura": "100.000 / 500.000 / 2.000.000",
+  "compagnia": "fondazione, sala, stanze",
+  "riparazioneCaselle": "5.000 x fattore di livello",
+  "azzeramentoCaratteristiche": "2.000 x livello dal 31"
+ },
+ "controllo": "ogni giorno il server scrive Aurei creati e distrutti: se per 7 giorni ne nascono oltre il 15% in più di quanti ne muoiono, si alza un'uscita o si abbassa una fonte",
+ "perLivello": [
+  {
+   "livello": 10,
+   "aureiOra": 37800,
+   "pozioniOra": 4530,
+   "nettoOra": 33200,
+   "orePerPiu5": 0.3,
+   "orePerPiu7": 1.3,
+   "orePerPiu9": 10.7
+  },
+  {
+   "livello": 20,
+   "aureiOra": 115000,
+   "pozioniOra": 13800,
+   "nettoOra": 101000,
+   "orePerPiu5": 0.2,
+   "orePerPiu7": 0.8,
+   "orePerPiu9": 6.3
+  },
+  {
+   "livello": 30,
+   "aureiOra": 216000,
+   "pozioniOra": 25900,
+   "nettoOra": 190000,
+   "orePerPiu5": 0.2,
+   "orePerPiu7": 0.9,
+   "orePerPiu9": 7.5
+  },
+  {
+   "livello": 40,
+   "aureiOra": 332000,
+   "pozioniOra": 39900,
+   "nettoOra": 293000,
+   "orePerPiu5": 0.2,
+   "orePerPiu7": 1.1,
+   "orePerPiu9": 8.7
+  },
+  {
+   "livello": 50,
+   "aureiOra": 460000,
+   "pozioniOra": 55300,
+   "nettoOra": 405000,
+   "orePerPiu5": 0.2,
+   "orePerPiu7": 1.2,
+   "orePerPiu9": 9.8
+  },
+  {
+   "livello": 60,
+   "aureiOra": 598000,
+   "pozioniOra": 71800,
+   "nettoOra": 527000,
+   "orePerPiu5": 0.3,
+   "orePerPiu7": 1.3,
+   "orePerPiu9": 10.9
+  },
+  {
+   "livello": 70,
+   "aureiOra": 746000,
+   "pozioniOra": 89500,
+   "nettoOra": 656000,
+   "orePerPiu5": 0.3,
+   "orePerPiu7": 1.5,
+   "orePerPiu9": 11.9
+  },
+  {
+   "livello": 80,
+   "aureiOra": 901000,
+   "pozioniOra": 108000,
+   "nettoOra": 793000,
+   "orePerPiu5": 0.3,
+   "orePerPiu7": 1.6,
+   "orePerPiu9": 12.8
+  },
+  {
+   "livello": 90,
+   "aureiOra": 1070000,
+   "pozioniOra": 128000,
+   "nettoOra": 937000,
+   "orePerPiu5": 0.3,
+   "orePerPiu7": 1.7,
+   "orePerPiu9": 13.7
+  },
+  {
+   "livello": 99,
+   "aureiOra": 1220000,
+   "pozioniOra": 146000,
+   "nettoOra": 1070000,
+   "orePerPiu5": 0.4,
+   "orePerPiu7": 1.8,
+   "orePerPiu9": 14.5
+  }
+ ]
+}

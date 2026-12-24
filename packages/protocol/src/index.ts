@@ -1,0 +1,155 @@
+// IL CONTRATTO tra chi disegna (apps/client) e chi decide (packages/sim, dentro al server o a un Worker).
+// Regola: si può AGGIUNGERE, mai togliere o rinominare. Se serve cambiare, si scrive in docs/CONTRATTI.md.
+// Unità: metri, secondi, radianti. Y in alto. direzione = atan2(x, z): 0 guarda verso +Z.
+
+export const VERSIONE_PROTOCOLLO = 1;
+/** Passo fisso della simulazione. */
+export const PASSO = 0.05;
+/** Fotografie dello stato mandate ai client, al secondo. */
+export const FOTO_AL_SECONDO = 10;
+/** Comandi di movimento che il client può mandare al massimo, al secondo (solo se cambia qualcosa). */
+export const COMANDI_AL_SECONDO = 10;
+
+export type IdEntita = number;
+export type Classe = 'guerriero' | 'ninja' | 'shura' | 'sciamana';
+export type Regno = 'solenne' | 'umbrar';
+export type Rarita = 'comune' | 'fine' | 'raro' | 'leggendario';
+export type Vec2 = { x: number; z: number };
+
+// ------------------------------------------------------------------ dal client: intenzioni
+export type Comando =
+  | { t: 'entra'; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; gettone?: string }
+  /** dx, dz: direzione nel mondo, lunghezza 0..1. x, z: posizione prevista dal client (il server la verifica). */
+  | { t: 'muovi'; n: number; dx: number; dz: number; x: number; z: number; salto?: boolean }
+  | { t: 'attacca'; n: number; dir: number; bersaglio?: IdEntita }
+  | { t: 'abilita'; n: number; id: string; dir: number; punto?: Vec2; bersaglio?: IdEntita }
+  | { t: 'schiva'; n: number; dir: number }
+  | { t: 'bersaglio'; id: IdEntita | null }
+  | { t: 'raccogli'; id: IdEntita }
+  | { t: 'interagisci'; id: IdEntita }
+  | { t: 'pozione'; tipo: 'vita' | 'mana' }
+  | { t: 'indossa'; casella: number }
+  | { t: 'togli'; posto: PostoEquip }
+  | { t: 'sposta'; da: number; a: number }
+  | { t: 'butta'; casella: number; quanti: number }
+  | { t: 'compra'; op: string; negozio: string; voce: string; quanti: number }
+  | { t: 'vendi'; op: string; casella: number; quanti: number }
+  | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
+  | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
+  | { t: 'impara'; abilita: string }
+  | { t: 'via'; id: string }
+  | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo'; chi?: IdEntita; modo?: 'equa' | 'livello' }
+  | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
+  | { t: 'chat'; canale: CanaleChat; testo: string }
+  | { t: 'eco'; ms: number };
+
+export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura';
+export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno';
+
+// ------------------------------------------------------------------ dal server: fatti
+export type TipoEntita = 'giocatore' | 'mostro' | 'png' | 'pietra' | 'bottino';
+
+/** Scheda completa: arriva una volta, quando l'entità entra nel raggio di vista. */
+export interface SchedaEntita {
+  id: IdEntita;
+  tipo: TipoEntita;
+  /** giocatore: classe. mostro/png/pietra: id nei dati (dati/mostri.json, dati/pietre-mistiche.json). bottino: id oggetto. */
+  modello: string;
+  nome: string;
+  livello: number;
+  x: number; z: number; dir: number;
+  vita: number; vitaMax: number;
+  regno?: Regno; corpo?: 'm' | 'f';
+  /** Aspetto visibile: serie e grado (+0..+9) di arma e armatura. */
+  aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  rarita?: Rarita;
+  ostile?: boolean;
+}
+
+/** Azione in corso, per scegliere l'animazione. */
+export type Azione = 'fermo' | 'cammina' | 'corre' | 'attacca' | 'abilita' | 'schiva' | 'colpito' | 'stordito' | 'a_terra' | 'morto';
+
+/** Riga di fotografia: solo quello che si muove o cambia. */
+export interface RigaFoto { id: IdEntita; x: number; z: number; dir: number; azione: Azione; /** 0..1 */ vita: number }
+
+export type FormaPericolo =
+  | { tipo: 'cerchio'; raggio: number }
+  | { tipo: 'anello'; interno: number; raggio: number }
+  | { tipo: 'cono'; raggio: number; angolo: number }
+  | { tipo: 'linea'; lunghezza: number; larghezza: number };
+
+export type Evento =
+  | { t: 'benvenuto'; io: IdEntita; ora: number; mappa: string; seme: number; stato: StatoGiocatore }
+  | { t: 'foto'; ora: number; /** ultimo comando 'muovi' elaborato */ n: number; righe: RigaFoto[] }
+  | { t: 'appare'; e: SchedaEntita }
+  | { t: 'sparisce'; id: IdEntita; motivo: 'lontano' | 'morto' | 'raccolto' | 'uscito' }
+  /** Parte una mossa. impatti: secondi dall'inizio in cui il colpo arriva. */
+  | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita }
+  | { t: 'pericolo'; id: number; chi: IdEntita; forma: FormaPericolo; x: number; z: number; dir: number; durata: number }
+  | { t: 'colpo'; da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number }
+  | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean }
+  | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
+  | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
+  | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number }
+  | { t: 'livello'; chi: IdEntita; livello: number }
+  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
+  | { t: 'stato'; stato: Partial<StatoGiocatore> }
+  | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
+  | { t: 'esito'; op: string; ok: boolean; motivo?: string; dati?: unknown }
+  | { t: 'correggi'; n: number; x: number; z: number }
+  | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number }
+  | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
+  | { t: 'eco'; ms: number; ora: number };
+
+export interface Oggetto {
+  uid: string; id: string; quanti: number; piu: number; rarita: Rarita; livello: number;
+  incisioni?: { tipo: string; valore: number }[];
+  bloccato?: boolean;
+}
+
+export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number }
+
+export interface StatoGiocatore {
+  nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; via: string | null;
+  livello: number; esp: number; espPerSalire: number;
+  vita: number; vitaMax: number; mana: number; manaMax: number;
+  attacco: number; difesa: number; critico: number; velocita: number;
+  caratteristiche: { vit: number; int: number; for: number; des: number }; puntiCaratteristica: number; puntiAbilita: number;
+  aurei: number;
+  /** 4 pagine da 5 x 9. null = vuota */
+  borsa: (Oggetto | null)[];
+  indossato: Partial<Record<PostoEquip, Oggetto>>;
+  pozioni: { vita: number; mana: number };
+  /** le 6 caselle in basso */
+  barra: (string | null)[];
+  abilita: StatoAbilita[];
+  schivate: { cariche: number; massimo: number; prossimaA: number };
+  catena: { uccisioni: number; bonus: number; scadeA: number };
+}
+
+export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean }
+export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number }
+
+// ------------------------------------------------------------------ il filo tra i due
+/** Il client parla solo con questo: non sa se dall'altra parte c'è un Worker o il server. */
+export interface Trasporto {
+  invia(c: Comando): void;
+  allaRicezione(f: (e: Evento) => void): void;
+  chiudi(): void;
+}
+
+/** La forma del mondo che serve alla simulazione. La costruisce il client dai suoi file e la riusa il server. */
+export interface MappaSim {
+  id: string; lato: number;
+  /** altezza del terreno nel punto */
+  altezza(x: number, z: number): number;
+  /** ostacoli semplici: cerchi e rettangoli ruotati */
+  ostacoli: Ostacolo[];
+  /** dentro questi cerchi niente mostri e niente PvP */
+  sicure: { x: number; z: number; raggio: number }[];
+  png: { id: string; x: number; z: number; dir: number }[];
+  branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number }[];
+  pietre: { x: number; z: number }[];
+  nascita: { x: number; z: number; dir: number };
+}
+export type Ostacolo = { f: 'cerchio'; x: number; z: number; r: number } | { f: 'rett'; x: number; z: number; mx: number; mz: number; giro: number };

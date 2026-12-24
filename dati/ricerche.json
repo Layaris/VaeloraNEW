@@ -1,0 +1,86 @@
+{
+ "_nota": "Le Ricerche del Saggio: una alla volta, lente, con un piccolo bonus permanente. La consegna riesce sempre. Fino a 3 consegne al giorno (le consegne non usate si accumulano fino a 9).",
+ "elenco": [
+  {
+   "livello": 20,
+   "nome": "La volpe che non dorme",
+   "oggetto": "Occhio Lucido",
+   "quanti": 10,
+   "da": "mostri di Cedrombra",
+   "bonus": "vita +200"
+  },
+  {
+   "livello": 28,
+   "nome": "Il ferro che ricorda",
+   "oggetto": "Limatura Tiepida",
+   "quanti": 12,
+   "da": "disertori",
+   "bonus": "difesa +2%"
+  },
+  {
+   "livello": 36,
+   "nome": "Il corno e il vento",
+   "oggetto": "Corno Fischiante",
+   "quanti": 15,
+   "da": "Cornuti",
+   "bonus": "corsa +3%"
+  },
+  {
+   "livello": 44,
+   "nome": "Il veleno gentile",
+   "oggetto": "Sacca di Vetro",
+   "quanti": 18,
+   "da": "Scorpioni Vetrosi",
+   "bonus": "danno abilità +2%"
+  },
+  {
+   "livello": 52,
+   "nome": "Le ossa di sale",
+   "oggetto": "Cristallo Vertebrale",
+   "quanti": 20,
+   "da": "Imbalsamati di Sale",
+   "bonus": "danni da giocatori -2%"
+  },
+  {
+   "livello": 60,
+   "nome": "Il ghiaccio che pulsa",
+   "oggetto": "Cuore Freddo",
+   "quanti": 22,
+   "da": "Golem di Ghiaccio",
+   "bonus": "vita +500"
+  },
+  {
+   "livello": 68,
+   "nome": "La cenere viva",
+   "oggetto": "Cenere Tiepida",
+   "quanti": 24,
+   "da": "Fanti di Cenere",
+   "bonus": "attacco +2%"
+  },
+  {
+   "livello": 76,
+   "nome": "La voce del legno",
+   "oggetto": "Resina Cantante",
+   "quanti": 26,
+   "da": "Querce Vaganti",
+   "bonus": "velocità abilità +3%"
+  },
+  {
+   "livello": 85,
+   "nome": "Mille foglie rosse",
+   "oggetto": "Foglia che non Cade",
+   "quanti": 28,
+   "da": "Ninfe Cremisi",
+   "bonus": "critico +2%"
+  },
+  {
+   "livello": 95,
+   "nome": "Il meccanismo del giorno",
+   "oggetto": "Molla Solare",
+   "quanti": 30,
+   "da": "Automi",
+   "bonus": "attacco +2% e vita +500"
+  }
+ ],
+ "totaleBonus": "circa il 4% della forza di un personaggio di livello 99: vale la pena, non è un obbligo"
+}

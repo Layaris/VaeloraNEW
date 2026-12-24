@@ -1,0 +1,78 @@
+# 17. Interfaccia e comandi
+
+La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di metallo scuro con filo d'oro, fondi neri caldi, icone dipinte e luminose. È elegante, ricca, ma lascia vedere il mondo.
+
+## 17.1 Dov'è ogni cosa (PC)
+| Zona | Che cosa c'è |
+|---|---|
+| Alto a sinistra | ritratto rotondo con livello, vita rossa e mana blu con numeri, potenziamenti attivi sotto; più sotto i riquadri del gruppo |
+| Alto al centro | bersaglio selezionato; barra larga del boss |
+| Alto a destra | minimappa rotonda con cornice dorata, nome del luogo, canale (CH1), coordinate, + e - |
+| Destra | missione seguita (massimo 3), si chiude |
+| Basso a sinistra | chat con schede |
+| Basso al centro | ruota delle azioni, 6 abilità con numero e grado, pozione rossa e blu con quantità; sopra, sottile, l'esperienza a 4 lanterne |
+| Basso a destra | personaggio, gruppo, borsa, missioni, impostazioni |
+
+## 17.2 Telefono
+- **Sinistra**: levetta che nasce dove appoggi il pollice. **Destra**: attacco grande (88 px), attorno 5 abilità ad arco (64 px), schivata, pozione; scorrendo su un'abilità si mira. Il resto dello schermo gira la camera.
+- Distanza minima 10 px tra pulsanti, zone sicure per tacca e barra di sistema, disposizione spostabile, per mancini, tre grandezze.
+- Vita e mana in alto a sinistra piccoli ma leggibili, minimappa a destra, chat ridotta a una riga.
+- Finestre a tutta altezza, chiusura con un gesto, massimo una alla volta. Si gioca in orizzontale; borsa, chat, mercato e Compagnia funzionano anche in verticale.
+- Vibrazione breve su critico, schivata perfetta, potenziamento.
+
+## 17.3 Tasti di base (PC, tutti modificabili)
+| Tasto | Azione | Tasto | Azione |
+|---|---|---|---|
+| W A S D | movimento | C | personaggio |
+| Mouse | camera (tasto destro premuto o libero) | V | abilità |
+| Clic sinistro | attacco | B oppure I | borsa |
+| Spazio | salto | M | mappa |
+| Maiusc | schivata | N | missioni |
+| 1-6 | abilità | G | gruppo |
+| Q, E | pozioni | O | Compagnia |
+| F | interagisci, raccogli | K | amici |
+| TAB | bersaglio | L | bestiario |
+| R | sella | P | famiglio |
+| Z | segnali | H | calendario |
+| Invio | chat | Esc | chiudi, menu |
+
+Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chiede chi viene dai classici.
+**Gamepad**: levette movimento e camera, A salto, B schivata, X attacco, Y interagisci, dorsali con le abilità, croce per pozioni e segnali, menu a ruota.
+
+## 17.4 Le finestre
+| Finestra | Contenuto essenziale |
+|---|---|
+| Personaggio | modello 3D da girare, 9+5 posti, statistiche con spiegazione al tocco, tetti raggiunti, preset |
+| Abilità | due rami, grado, libri letti e tempo alla prossima lettura, varianti, breve anteprima animata |
+| Borsa | 4 pagine 5 x 9, ordina, filtra, confronta, blocca |
+| Mappa | mondo e zona, filtri, tocco per andare, compagni, calendario dei capi |
+| Missioni | storia, cacce, bacheca, settimanali, "portami lì" |
+| Fabbro | oggetto al centro, prima e dopo, probabilità scritta, costo, Ardore, aiuti |
+| Incisioni | prima e dopo affiancati, "Tieni" / "Cambia" |
+| Mercato, bancarella, aste | ricerca, prezzo medio, ordini |
+| Gruppo, ricerca gruppo | docs/01 |
+| Compagnia | membri, sala, abilità, guerre, registro |
+| Bestiario, Libro delle Pietre, Guardaroba, Imprese | collezioni |
+| Calendario | eventi di oggi e della settimana, entra |
+| Impostazioni | grafica, audio, comandi, interfaccia, accessibilità, account |
+
+## 17.5 Regole di buona interfaccia (nate dagli errori già fatti)
+1. Con una finestra aperta spariscono i pulsanti di combattimento, la minimappa piccola e i nomi 3D dietro. Fondi pieni, mai testo su sfondo trasparente.
+2. Ogni finestra sta almeno 16 px dentro lo schermo e non copre vita e mana.
+3. Nomi sopra le teste a grandezza fissa sullo schermo, mai sovrapposti: si vede il più vicino. Sotto la minimappa spariscono.
+4. Messaggi importanti su targhetta scura, uno alla volta, massimo 2 righe, 3 secondi, sopra tutto.
+5. I numeri del danno nascono sopra il nome.
+6. Massimo due tocchi per le 10 azioni più usate.
+7. Ogni icona ha un nome al tocco lungo. Ogni parola del gioco è cliccabile e spiegata.
+8. Colori: vita #C8321E, mana #2F6FE0, oro #D9A441, fondo #14110E, testo #F1E7D3. Contrasto minimo 4,5 a 1.
+9. Caratteri con licenza libera, uno decorato per i titoli e uno semplice per i testi, minimo 14 px su telefono.
+10. Movimenti tra 120 e 200 ms. Suono piccolo e fisico per ogni gesto.
+11. Icone di abilità e oggetti: dipinte a partire dai modelli veri (scatto da Blender più pittura), stessa luce da sinistra, bordo comune. Mai icone prese da altri giochi.
+
+## 17.6 Come si costruisce
+Interfaccia in HTML e CSS sopra il canvas 3D, con componenti propri e un piccolo archivio di stato (zustand). Nomi e numeri 3D disegnati nella scena in un solo gruppo. L'interfaccia si aggiorna massimo 10 volte al secondo, salvo barre e ricariche. Testi in file di lingua fin dal primo giorno: italiano, poi inglese, tedesco, spagnolo, turco, polacco, rumeno, portoghese, francese (i Paesi dove il genere è più amato).
+
+## 17.7 Quando è fatto
+- Le schermate sono state confrontate con l'immagine di riferimento e approvate su telefono piccolo (6 pollici), tablet e PC.
+- Una persona nuova trova e indossa un oggetto in meno di 15 secondi.
+- Nessuna scritta tagliata, coperta o sovrapposta in 30 schermate di prova, in italiano e in tedesco (parole lunghe).

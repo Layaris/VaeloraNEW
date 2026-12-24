@@ -1,0 +1,108 @@
+{
+ "_nota": "Orari in ora italiana (server europeo). Ogni evento ha una versione breve per il telefono.",
+ "giornalieri": [
+  {
+   "nome": "Pietra Primordiale",
+   "ore": [
+    "13:00",
+    "21:30"
+   ],
+   "durata": 15,
+   "cosa": "10-60 giocatori, cinque leggi di fila"
+  },
+  {
+   "nome": "Le Tre Torri",
+   "ore": [
+    "20:30"
+   ],
+   "durata": 25,
+   "cosa": "guerra dei regni nelle Terre di Confine: Torre dell'Alba, del Vespro, del Guado; chi ne tiene di più dà al suo regno +8% esperienza nelle mappe neutrali fino al giorno dopo"
+  },
+  {
+   "nome": "Ora del Mercante",
+   "ore": [
+    "18:00"
+   ],
+   "durata": 60,
+   "cosa": "tassa del mercato dimezzata a Porto Franco"
+  }
+ ],
+ "settimanali": [
+  {
+   "nome": "Tempesta di Pietre",
+   "quando": "sabato e domenica 17:00",
+   "durata": 30,
+   "cosa": "una pietra ogni 20 secondi su tutte le mappe"
+  },
+  {
+   "nome": "Assedio delle Fortezze",
+   "quando": "sabato 21:00",
+   "durata": 30,
+   "cosa": "Compagnie contro Compagnie"
+  },
+  {
+   "nome": "Assedio della Cittadella",
+   "quando": "domenica 21:00, ogni due settimane",
+   "durata": 40,
+   "cosa": "Solenne contro Umbrar, 60 contro 60"
+  },
+  {
+   "nome": "Vero o Falso",
+   "quando": "mercoledì 21:00",
+   "durata": 15,
+   "cosa": "quiz a eliminazione su una scacchiera: O o X"
+  },
+  {
+   "nome": "Ultimo in Piedi",
+   "quando": "venerdì 21:30",
+   "durata": 20,
+   "cosa": "fino a 60 giocatori senza equipaggiamento, zona che si stringe"
+  },
+  {
+   "nome": "Gara di Pesca",
+   "quando": "giovedì, tutto il giorno",
+   "durata": 1440,
+   "cosa": "chi pesca il pesce più grande"
+  }
+ ],
+ "mensili": [
+  {
+   "nome": "Festa delle Lanterne",
+   "cosa": "lanterne in volo, minigiochi, costumi"
+  },
+  {
+   "nome": "Caccia al Tesoro di Porto Franco",
+   "cosa": "mappa a indizi in tutte le regioni"
+  }
+ ],
+ "stagionali": {
+  "durataSettimane": 12,
+  "cosa": "classifiche nuove, una storia breve, un aspetto unico per chi partecipa, niente potenza"
+ },
+ "bossMondiali": [
+  {
+   "nome": "Kharzul",
+   "mappa": "Terre di Confine",
+   "ogniOre": [
+    4,
+    6
+   ]
+  },
+  {
+   "nome": "Azhur",
+   "mappa": "Piane di Cenere",
+   "ogniOre": [
+    4,
+    6
+   ]
+  },
+  {
+   "nome": "Vulkarn",
+   "mappa": "Terre di Brace",
+   "ogniOre": [
+    4,
+    6
+   ]
+  }
+ ]
+}

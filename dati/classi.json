@@ -1,0 +1,1234 @@
+{
+ "_nota": "Classi, dottrine e abilità. coefficiente = danno totale dell'abilità al livello 1, in multipli dell'attacco. Il danno cresce con potenzaAbilita() in strumenti/formule.mjs. mana = percentuale del mana massimo. Distanze in metri, tempi in secondi.",
+ "classi": [
+  {
+   "id": "guerriero",
+   "nome": "Guerriero",
+   "ruolo": "mischia, resiste e apre la strada",
+   "vita": 0.93,
+   "mana": 0.8,
+   "base": {
+    "vit": 6,
+    "int": 2,
+    "for": 6,
+    "des": 3
+   },
+   "principali": [
+    "for",
+    "vit"
+   ],
+   "armi": [
+    {
+     "tipo": "spada",
+     "att": 0.8,
+     "colpiAlSecondo": 2,
+     "portata": 2.6,
+     "scudo": true
+    },
+    {
+     "tipo": "spadone",
+     "att": 0.98,
+     "colpiAlSecondo": 1.75,
+     "portata": 3,
+     "scudo": false
+    }
+   ],
+   "arteBase": {
+    "id": "colpo_spaccaguardia",
+    "nome": "Colpo Spaccaguardia",
+    "livello": 2,
+    "forma": "cono 90°, 3 m",
+    "coefficiente": 1.6,
+    "ricarica": 5,
+    "mana": 4
+   },
+   "dottrine": [
+    {
+     "id": "via_lama",
+     "nome": "Via della Lama",
+     "stile": "danno e velocità",
+     "colore": "oro e acciaio",
+     "abilita": [
+      {
+       "id": "ruota_tempesta",
+       "nome": "Ruota della Tempesta",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 4",
+       "coefficiente": 1.9,
+       "colpi": 3,
+       "ricarica": 8,
+       "mana": 7,
+       "descrizione": "Gira con la lama e colpisce tutti attorno; all'ultimo giro attira i nemici di un metro. Ci si può muovere piano.",
+       "varianti": [
+        "Occhio della Tempesta: raggio 5,5 e danno -12%",
+        "Tempesta Lunga: due giri in più, ricarica +2 s"
+       ]
+      },
+      {
+       "id": "carica_leone",
+       "nome": "Carica del Leone",
+       "tipo": "attacco",
+       "forma": "linea 9 m, larga 2",
+       "coefficiente": 1.8,
+       "colpi": 1,
+       "ricarica": 10,
+       "mana": 6,
+       "descrizione": "Scatta in avanti e travolge chi trova: i mostri normali cadono, gli altri barcollano.",
+       "effetti": [
+        {
+         "tipo": "caduta",
+         "sec": 0.8,
+         "pvp": "barcollamento 0,5 s"
+        }
+       ],
+       "spostamento": "scatto 9 m",
+       "varianti": [
+        "Balzo del Leone: due cariche con danno -30% l'una",
+        "Zanne del Leone: i nemici colpiti perdono il 10% di difesa per 5 s"
+       ]
+      },
+      {
+       "id": "fendente_sole",
+       "nome": "Fendente del Sole",
+       "tipo": "attacco",
+       "forma": "cono 100°, 5 m",
+       "coefficiente": 2.8,
+       "colpi": 1,
+       "ricarica": 12,
+       "mana": 9,
+       "descrizione": "Alza la lama e la abbatte: una colonna di luce apre il terreno davanti. +20% contro chi è a terra, stordito o rallentato.",
+       "varianti": [
+        "Sole Alto: colpisce anche una seconda fila fino a 8 m, danno -15%",
+        "Sole Rosso: lascia a terra una striscia di fuoco per 4 s"
+       ]
+      },
+      {
+       "id": "furia_guerriera",
+       "nome": "Furia Guerriera",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "velocitaAttacco",
+         "valori": {
+          "1": 0.1,
+          "C": 0.155,
+          "B": 0.17,
+          "A": 0.2,
+          "S": 0.24
+         }
+        },
+        {
+         "stat": "corsa",
+         "valori": {
+          "1": 0.05,
+          "C": 0.075,
+          "B": 0.085,
+          "A": 0.095,
+          "S": 0.12
+         }
+        },
+        {
+         "stat": "difesa",
+         "valori": {
+          "1": -0.1,
+          "C": -0.1,
+          "B": -0.08,
+          "A": -0.06,
+          "S": -0.05
+         }
+        }
+       ],
+       "descrizione": "Colpisce e corre più veloce, ma si scopre.",
+       "varianti": [
+        "Furia Fredda: niente perdita di difesa, velocità ridotta di un terzo",
+        "Furia Cieca: ogni uccisione allunga la furia di 2 s (massimo 90)"
+       ]
+      },
+      {
+       "id": "lama_ardente",
+       "nome": "Lama Ardente",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 90,
+       "ricarica": 90,
+       "mana": 9,
+       "bonus": [
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.08,
+          "C": 0.12,
+          "B": 0.17,
+          "A": 0.195,
+          "S": 0.245
+         }
+        }
+       ],
+       "descrizione": "La lama si accende: più attacco, e i colpi base lasciano scie di fuoco.",
+       "varianti": [
+        "Lama del Gruppo: metà effetto anche ai compagni entro 12 m",
+        "Lama Profonda: +6% critico finché dura"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "via_scudo",
+     "nome": "Via dello Scudo",
+     "stile": "difesa e controllo",
+     "colore": "bronzo e blu scuro",
+     "abilita": [
+      {
+       "id": "urlo_guerra",
+       "nome": "Urlo di Guerra",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 5",
+       "coefficiente": 1.65,
+       "colpi": 1,
+       "ricarica": 14,
+       "mana": 7,
+       "descrizione": "Un'onda respinge i nemici e li provoca: i mostri attaccano te per 4 secondi e fanno il 10% di danno in meno per 6.",
+       "effetti": [
+        {
+         "tipo": "provocazione",
+         "sec": 4
+        },
+        {
+         "tipo": "attacco -10%",
+         "sec": 6
+        }
+       ],
+       "varianti": [
+        "Urlo Profondo: attira invece di respingere",
+        "Urlo Fraterno: i compagni vicini prendono uno scudo pari al 6% della tua vita"
+       ]
+      },
+      {
+       "id": "pestone_sismico",
+       "nome": "Pestone Sismico",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 4,5",
+       "coefficiente": 2.5,
+       "colpi": 1,
+       "ricarica": 10,
+       "mana": 7,
+       "descrizione": "Colpisce il terreno: rallenta del 40% per 3 secondi, con il 25% di probabilità di stordire 1 secondo.",
+       "effetti": [
+        {
+         "tipo": "rallentamento 40%",
+         "sec": 3
+        },
+        {
+         "tipo": "stordimento",
+         "prob": 0.25,
+         "sec": 1.0
+        }
+       ],
+       "varianti": [
+        "Faglia: diventa una linea di 10 m davanti a te",
+        "Scossa Doppia: seconda onda dopo 1 s con metà danno"
+       ]
+      },
+      {
+       "id": "affondo_ruggente",
+       "nome": "Affondo Ruggente",
+       "tipo": "attacco",
+       "forma": "cono 90°, 4,5 m",
+       "coefficiente": 2.35,
+       "colpi": 2,
+       "ricarica": 9,
+       "mana": 7,
+       "descrizione": "Un passo avanti di 3 metri e due colpi larghi che spezzano la guardia: il bersaglio perde il 15% di difesa per 5 secondi.",
+       "effetti": [
+        {
+         "tipo": "difesa -15%",
+         "sec": 5
+        }
+       ],
+       "spostamento": "passo avanti 3 m",
+       "varianti": [
+        "Affondo Largo: cono di 150°",
+        "Affondo Vitale: recuperi il 3% della vita per ogni nemico colpito (massimo 9%)"
+       ]
+      },
+      {
+       "id": "pelle_bronzo",
+       "nome": "Pelle di Bronzo",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 90,
+       "ricarica": 90,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "difesa",
+         "valori": {
+          "1": 0.12,
+          "C": 0.16,
+          "B": 0.22,
+          "A": 0.34,
+          "S": 0.5
+         }
+        }
+       ],
+       "descrizione": "La pelle prende il colore del bronzo. Dal grado A non si può essere gettati a terra.",
+       "varianti": [
+        "Bronzo Vivo: riflette l'8% del danno in mischia",
+        "Bronzo Leggero: difesa ridotta di un quarto, corsa +8%"
+       ]
+      },
+      {
+       "id": "spirito_indomito",
+       "nome": "Spirito Indomito",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 12,
+       "ricarica": 60,
+       "mana": 10,
+       "bonus": [
+        {
+         "stat": "vitaAlSecondo",
+         "valori": {
+          "1": 0.01,
+          "C": 0.011,
+          "B": 0.014,
+          "A": 0.02,
+          "S": 0.026
+         }
+        }
+       ],
+       "descrizione": "Per 12 secondi recupera vita ogni secondo, anche sotto attacco.",
+       "varianti": [
+        "Ultimo Baluardo: si attiva da solo una volta quando scendi sotto il 15%",
+        "Spirito Condiviso: metà effetto ai compagni entro 10 m"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ninja",
+   "nome": "Ninja",
+   "ruolo": "veloce, critico, da vicino o da lontano",
+   "vita": 0.86,
+   "mana": 0.9,
+   "bonusCritico": 0.05,
+   "base": {
+    "vit": 4,
+    "int": 3,
+    "for": 4,
+    "des": 6
+   },
+   "principali": [
+    "des",
+    "for"
+   ],
+   "armi": [
+    {
+     "tipo": "pugnali",
+     "att": 0.75,
+     "colpiAlSecondo": 2.35,
+     "portata": 2.2,
+     "scudo": false
+    },
+    {
+     "tipo": "balestra",
+     "att": 0.91,
+     "colpiAlSecondo": 1.7,
+     "portata": 14,
+     "scudo": false
+    }
+   ],
+   "arteBase": {
+    "id": "lama_volante",
+    "nome": "Lama Volante",
+    "livello": 2,
+    "forma": "proiettile 9 m",
+    "coefficiente": 1.5,
+    "ricarica": 5,
+    "mana": 4
+   },
+   "dottrine": [
+    {
+     "id": "via_pugnale",
+     "nome": "Via del Pugnale",
+     "stile": "agguati e colpi rapidi",
+     "colore": "verde acqua e argento",
+     "abilita": [
+      {
+       "id": "lame_gemelle",
+       "nome": "Lame Gemelle",
+       "tipo": "attacco",
+       "forma": "cono 85°, 3,5 m",
+       "coefficiente": 3,
+       "colpi": 5,
+       "ricarica": 7,
+       "mana": 6,
+       "descrizione": "Cinque tagli velocissimi davanti a sé.",
+       "varianti": [
+        "Lame Fitte: otto tagli, stesso danno, il critico conta di più",
+        "Lame Lunghe: portata 5 m, danno -10%"
+       ]
+      },
+      {
+       "id": "passo_ombra",
+       "nome": "Passo d'Ombra",
+       "tipo": "attacco",
+       "forma": "bersaglio entro 10 m",
+       "coefficiente": 1.35,
+       "colpi": 1,
+       "ricarica": 9,
+       "mana": 6,
+       "descrizione": "Sparisce e riappare alle spalle del bersaglio colpendolo; da dietro il critico sale del 30%.",
+       "spostamento": "riappare dietro il bersaglio",
+       "varianti": [
+        "Ritorno: ripremi entro 3 s per tornare dov'eri",
+        "Doppio Passo: due cariche, danno -25%"
+       ]
+      },
+      {
+       "id": "pioggia_lame",
+       "nome": "Pioggia di Lame",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 4,5",
+       "coefficiente": 2.85,
+       "colpi": 8,
+       "ricarica": 11,
+       "mana": 8,
+       "descrizione": "Un ventaglio di lame in tutte le direzioni.",
+       "varianti": [
+        "Lame Ferme: le lame restano a terra 4 s e feriscono chi ci passa",
+        "Vento di Lame: ti sposti a corsa piena mentre la lanci"
+       ]
+      },
+      {
+       "id": "velo_notte",
+       "nome": "Velo della Notte",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 45,
+       "ricarica": 60,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "critico",
+         "valori": {
+          "1": 0.06,
+          "C": 0.125,
+          "B": 0.135,
+          "A": 0.16,
+          "S": 0.21
+         }
+        },
+        {
+         "stat": "corsa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.15,
+          "B": 0.155,
+          "A": 0.17,
+          "S": 0.21
+         }
+        }
+       ],
+       "descrizione": "Più critico e più corsa. Per i primi 3 secondi i nemici non possono agganciarti come bersaglio.",
+       "varianti": [
+        "Notte Lunga: non agganciabile per 5 s, bonus critico dimezzato",
+        "Notte Affilata: il primo colpo dal velo è sempre critico"
+       ]
+      },
+      {
+       "id": "veleno_lunare",
+       "nome": "Veleno Lunare",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.06,
+          "C": 0.105,
+          "B": 0.115,
+          "A": 0.13,
+          "S": 0.175
+         }
+        },
+        {
+         "stat": "furtoVita",
+         "valori": {
+          "1": 0.02,
+          "C": 0.04,
+          "B": 0.045,
+          "A": 0.05,
+          "S": 0.07
+         }
+        }
+       ],
+       "descrizione": "Le lame avvelenano: 2% dell'attacco al secondo per 5 secondi.",
+       "varianti": [
+        "Veleno Denso: il veleno si somma fino a 3 volte",
+        "Veleno Sottile: riduce le cure ricevute dal bersaglio del 25%"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "via_balestra",
+     "nome": "Via della Balestra",
+     "stile": "distanza e precisione",
+     "colore": "blu notte e argento",
+     "abilita": [
+      {
+       "id": "dardo_perforante",
+       "nome": "Dardo Perforante",
+       "tipo": "attacco",
+       "forma": "linea 16 m, larga 1",
+       "coefficiente": 2.6,
+       "colpi": 1,
+       "ricarica": 7,
+       "mana": 6,
+       "descrizione": "Un dardo pesante che attraversa i nemici e ignora il 20% della difesa.",
+       "varianti": [
+        "Dardo Caricato: tienilo premuto 1 s per +40% di danno",
+        "Dardo a Rampino: attira il primo colpito di 4 m"
+       ]
+      },
+      {
+       "id": "raffica",
+       "nome": "Raffica",
+       "tipo": "attacco",
+       "forma": "ventaglio 45°, 14 m",
+       "coefficiente": 1.75,
+       "colpi": 5,
+       "ricarica": 8,
+       "mana": 6,
+       "descrizione": "Cinque dardi a ventaglio.",
+       "varianti": [
+        "Raffica Stretta: tutti i dardi su un bersaglio, danno -10%",
+        "Raffica in Salto: salti indietro di 5 m mentre tiri"
+       ]
+      },
+      {
+       "id": "cielo_dardi",
+       "nome": "Cielo di Dardi",
+       "tipo": "attacco",
+       "forma": "area raggio 4 fino a 14 m",
+       "coefficiente": 2.45,
+       "colpi": 6,
+       "ricarica": 14,
+       "mana": 9,
+       "descrizione": "Una nube di dardi cade per 3 secondi e rallenta del 25%.",
+       "effetti": [
+        {
+         "tipo": "rallentamento 25%",
+         "sec": 3
+        }
+       ],
+       "varianti": [
+        "Cielo Aperto: raggio 6, danno -20%",
+        "Cielo che Segue: l'area segue il bersaglio lentamente"
+       ]
+      },
+      {
+       "id": "occhio_falco",
+       "nome": "Occhio del Falco",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "critico",
+         "valori": {
+          "1": 0.06,
+          "C": 0.115,
+          "B": 0.125,
+          "A": 0.135,
+          "S": 0.165
+         }
+        },
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.04,
+          "C": 0.07,
+          "B": 0.075,
+          "A": 0.08,
+          "S": 0.1
+         }
+        }
+       ],
+       "descrizione": "Più critico e più attacco, portata +2 m.",
+       "varianti": [
+        "Occhio Fermo: se resti fermo 1 s il danno sale dell'8%",
+        "Occhio del Branco: segna un bersaglio, tutto il gruppo gli fa +5%"
+       ]
+      },
+      {
+       "id": "respiro_vento",
+       "nome": "Respiro del Vento",
+       "tipo": "potenziamento",
+       "bersaglio": "sé, e metà effetto al gruppo entro 20 m",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "velocitaAttacco",
+         "valori": {
+          "1": 0.08,
+          "C": 0.13,
+          "B": 0.15,
+          "A": 0.17,
+          "S": 0.2
+         }
+        },
+        {
+         "stat": "corsa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.12,
+          "B": 0.135,
+          "A": 0.145,
+          "S": 0.16
+         }
+        }
+       ],
+       "descrizione": "Il vento porta braccia e gambe.",
+       "varianti": [
+        "Vento Alto: una schivata in più finché dura",
+        "Vento di Squadra: effetto pieno al gruppo, durata dimezzata"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shura",
+   "nome": "Shura",
+   "ruolo": "lama e magia del vuoto, ruba vita e spezza le difese",
+   "vita": 0.83,
+   "mana": 1.0,
+   "base": {
+    "vit": 5,
+    "int": 5,
+    "for": 5,
+    "des": 3
+   },
+   "principali": [
+    "for",
+    "int"
+   ],
+   "armi": [
+    {
+     "tipo": "lama oscura",
+     "att": 0.8,
+     "colpiAlSecondo": 2,
+     "portata": 2.6,
+     "scudo": true
+    },
+    {
+     "tipo": "spada",
+     "att": 0.8,
+     "colpiAlSecondo": 2,
+     "portata": 2.6,
+     "scudo": true
+    }
+   ],
+   "arteBase": {
+    "id": "morso_ombra",
+    "nome": "Morso d'Ombra",
+    "livello": 2,
+    "forma": "cono 80°, 4 m",
+    "coefficiente": 1.6,
+    "ricarica": 5,
+    "mana": 4
+   },
+   "dottrine": [
+    {
+     "id": "via_lama_oscura",
+     "nome": "Via della Lama Oscura",
+     "stile": "mischia che consuma",
+     "colore": "viola scuro e cremisi",
+     "abilita": [
+      {
+       "id": "artiglio_spettrale",
+       "nome": "Artiglio Spettrale",
+       "tipo": "attacco",
+       "forma": "cono 110°, 5 m",
+       "coefficiente": 2.35,
+       "colpi": 1,
+       "ricarica": 8,
+       "mana": 7,
+       "descrizione": "Un artiglio d'ombra si allunga dalla lama e brucia il 3% del mana dei nemici.",
+       "varianti": [
+        "Artiglio Doppio: due artigli, il secondo con metà danno",
+        "Artiglio Affamato: recuperi il mana che bruci"
+       ]
+      },
+      {
+       "id": "balzo_infernale",
+       "nome": "Balzo Infernale",
+       "tipo": "attacco",
+       "forma": "salto fino a 10 m, area raggio 3",
+       "coefficiente": 1.75,
+       "colpi": 1,
+       "ricarica": 11,
+       "mana": 7,
+       "descrizione": "Salta sul punto scelto e rallenta del 30% chi sta sotto.",
+       "effetti": [
+        {
+         "tipo": "rallentamento 30%",
+         "sec": 3
+        }
+       ],
+       "spostamento": "salto 10 m",
+       "varianti": [
+        "Balzo Profondo: attira i nemici al centro",
+        "Balzo Rapido: ricarica -3 s, danno -20%"
+       ]
+      },
+      {
+       "id": "esplosione_ombra",
+       "nome": "Esplosione d'Ombra",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 4,5",
+       "coefficiente": 2.15,
+       "colpi": 1,
+       "ricarica": 10,
+       "mana": 8,
+       "descrizione": "L'ombra scoppia attorno: 25% di probabilità di togliere un potenziamento ai nemici.",
+       "effetti": [
+        {
+         "tipo": "toglie 1 potenziamento",
+         "prob": 0.25
+        }
+       ],
+       "varianti": [
+        "Ombra Lenta: scoppia dopo 1 s ma toglie sempre un potenziamento",
+        "Ombra Larga: raggio 6, danno -12%"
+       ]
+      },
+      {
+       "id": "lama_vorace",
+       "nome": "Lama Vorace",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.07,
+          "C": 0.125,
+          "B": 0.145,
+          "A": 0.17,
+          "S": 0.185
+         }
+        },
+        {
+         "stat": "furtoVita",
+         "valori": {
+          "1": 0.03,
+          "C": 0.055,
+          "B": 0.06,
+          "A": 0.07,
+          "S": 0.075
+         }
+        }
+       ],
+       "descrizione": "La lama beve quello che ferisce.",
+       "varianti": [
+        "Fame Fredda: ruba mana invece di vita",
+        "Fame Rossa: sotto il 40% di vita il furto raddoppia"
+       ]
+      },
+      {
+       "id": "guscio_ombra",
+       "nome": "Guscio d'Ombra",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "difesa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.145,
+          "B": 0.175,
+          "A": 0.215,
+          "S": 0.23
+         }
+        },
+        {
+         "stat": "riflesso",
+         "valori": {
+          "1": 0.04,
+          "C": 0.06,
+          "B": 0.08,
+          "A": 0.1,
+          "S": 0.11
+         }
+        }
+       ],
+       "descrizione": "Un guscio scuro para e restituisce una parte del danno.",
+       "varianti": [
+        "Guscio Spinoso: riflesso raddoppiato, difesa dimezzata",
+        "Guscio Fragile: assorbe un colpo intero ogni 12 s"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "via_eclissi",
+     "nome": "Via dell'Eclissi",
+     "stile": "magia a distanza",
+     "colore": "nero, viola elettrico e bordo bianco-azzurro",
+     "attaccoBase": {
+      "nome": "Schegge d'ombra",
+      "att": 0.81,
+      "colpiAlSecondo": 1.6,
+      "portata": 11,
+      "descrizione": "Dalla lama partono schegge d'ombra fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base."
+     },
+     "abilita": [
+      {
+       "id": "globo_vuoto",
+       "nome": "Globo del Vuoto",
+       "tipo": "attacco",
+       "forma": "proiettile 15 m, scoppio raggio 2,5",
+       "coefficiente": 1.8,
+       "colpi": 1,
+       "ricarica": 6,
+       "mana": 8,
+       "descrizione": "Una sfera che piega la luce e scoppia sul primo nemico.",
+       "varianti": [
+        "Globo Lento: attraversa tutti e scoppia in fondo",
+        "Tre Globi: tre sfere piccole che cercano il bersaglio"
+       ]
+      },
+      {
+       "id": "fuoco_vuoto",
+       "nome": "Fuoco del Vuoto",
+       "tipo": "attacco",
+       "forma": "area raggio 3,5 fino a 14 m",
+       "coefficiente": 3.15,
+       "colpi": 7,
+       "ricarica": 10,
+       "mana": 9,
+       "descrizione": "Metà del danno subito, l'altra metà come bruciatura in 6 secondi.",
+       "effetti": [
+        {
+         "tipo": "bruciatura",
+         "sec": 6
+        }
+       ],
+       "varianti": [
+        "Fuoco Fermo: l'area resta a terra 5 s",
+        "Fuoco Avido: ogni nemico che brucia ti ridà l'1% di mana al secondo"
+       ]
+      },
+      {
+       "id": "spiriti_vendicativi",
+       "nome": "Spiriti Vendicativi",
+       "tipo": "attacco",
+       "forma": "catena fino a 4 nemici, 14 m",
+       "coefficiente": 2.65,
+       "colpi": 1,
+       "ricarica": 12,
+       "mana": 9,
+       "descrizione": "Gli spiriti saltano da un nemico all'altro (-15% a ogni salto) e tolgono il 10% di difesa per 6 secondi.",
+       "effetti": [
+        {
+         "tipo": "difesa -10%",
+         "sec": 6
+        }
+       ],
+       "varianti": [
+        "Spiriti Fedeli: tornano sul primo bersaglio",
+        "Spiriti Muti: impediscono le abilità per 1 s (PvP 0,6 s)"
+       ]
+      },
+      {
+       "id": "velo_cinereo",
+       "nome": "Velo Cinereo",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 60,
+       "ricarica": 75,
+       "mana": 8,
+       "bonus": [
+        {
+         "stat": "difesa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.17,
+          "B": 0.18,
+          "A": 0.195,
+          "S": 0.21
+         }
+        },
+        {
+         "stat": "vitaAlSecondo",
+         "valori": {
+          "1": 0.003,
+          "C": 0.006,
+          "B": 0.007,
+          "A": 0.008,
+          "S": 0.009
+         }
+        }
+       ],
+       "descrizione": "Cenere che gira attorno: difesa e un filo di vita.",
+       "varianti": [
+        "Velo di Mana: un quinto del danno lo paga il mana",
+        "Velo Leggero: puoi lanciare le magie camminando a passo pieno"
+       ]
+      },
+      {
+       "id": "patto_sangue",
+       "nome": "Patto di Sangue",
+       "tipo": "potenziamento",
+       "bersaglio": "sé",
+       "durata": 45,
+       "ricarica": 60,
+       "mana": 0,
+       "bonus": [
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.1,
+          "C": 0.2,
+          "B": 0.215,
+          "A": 0.23,
+          "S": 0.245
+         }
+        },
+        {
+         "stat": "furtoVita",
+         "valori": {
+          "1": 0.02,
+          "C": 0.05,
+          "B": 0.055,
+          "A": 0.065,
+          "S": 0.07
+         }
+        }
+       ],
+       "descrizione": "Paga il 5% della vita per magie molto più forti.",
+       "varianti": [
+        "Patto Antico: costa il 10% e dura il doppio",
+        "Patto Lieve: non costa vita, bonus ridotto di un terzo"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sciamana",
+   "nome": "Sciamana",
+   "ruolo": "cura, potenzia i compagni, colpisce con fuoco e fulmini",
+   "vita": 0.76,
+   "mana": 1.35,
+   "base": {
+    "vit": 3,
+    "int": 7,
+    "for": 3,
+    "des": 4
+   },
+   "principali": [
+    "int",
+    "vit"
+   ],
+   "armi": [
+    {
+     "tipo": "bastone",
+     "att": 1.31,
+     "colpiAlSecondo": 1.75,
+     "portata": 12,
+     "scudo": false
+    },
+    {
+     "tipo": "bacchetta",
+     "att": 0.83,
+     "colpiAlSecondo": 1.9,
+     "portata": 8,
+     "scudo": true
+    }
+   ],
+   "arteBase": {
+    "id": "scintilla_sacra",
+    "nome": "Scintilla Sacra",
+    "livello": 2,
+    "forma": "proiettile 10 m",
+    "coefficiente": 1.5,
+    "ricarica": 5,
+    "mana": 4
+   },
+   "dottrine": [
+    {
+     "id": "via_fenice",
+     "nome": "Via della Fenice",
+     "stile": "fuoco e potenziamenti per il gruppo",
+     "colore": "arancio, rosso e oro",
+     "abilita": [
+      {
+       "id": "alito_fuoco",
+       "nome": "Alito di Fuoco",
+       "tipo": "attacco",
+       "forma": "cono 60°, 7 m",
+       "coefficiente": 2.3,
+       "colpi": 4,
+       "ricarica": 6,
+       "mana": 6,
+       "descrizione": "Un soffio di fuoco davanti a sé che lascia una bruciatura leggera per 4 secondi.",
+       "effetti": [
+        {
+         "tipo": "bruciatura",
+         "sec": 4
+        }
+       ],
+       "varianti": [
+        "Alito Lungo: 10 m, cono 35°",
+        "Alito Vivo: ti muovi mentre soffi"
+       ]
+      },
+      {
+       "id": "furia_brace",
+       "nome": "Furia di Brace",
+       "tipo": "attacco",
+       "forma": "cerchio attorno a sé, raggio 5",
+       "coefficiente": 1.8,
+       "colpi": 1,
+       "ricarica": 9,
+       "mana": 7,
+       "descrizione": "Le braci esplodono e respingono.",
+       "effetti": [
+        {
+         "tipo": "spinta 3 m"
+        }
+       ],
+       "varianti": [
+        "Braci Ferme: restano a terra 5 s",
+        "Braci Amiche: i compagni nell'area recuperano il 5% di vita"
+       ]
+      },
+      {
+       "id": "fenice_nascente",
+       "nome": "Fenice Nascente",
+       "tipo": "attacco",
+       "forma": "linea 16 m, larga 3",
+       "coefficiente": 3,
+       "colpi": 1,
+       "ricarica": 12,
+       "mana": 10,
+       "descrizione": "Una fenice di fuoco attraversa il campo.",
+       "varianti": [
+        "Fenice che Torna: ripassa indietro con metà danno",
+        "Fenice Protettrice: chi attraversa tra i compagni prende uno scudo del 6%"
+       ]
+      },
+      {
+       "id": "scudo_giada",
+       "nome": "Scudo di Giada",
+       "tipo": "potenziamento",
+       "bersaglio": "sé e gruppo entro 15 m",
+       "durata": 120,
+       "ricarica": 20,
+       "mana": 9,
+       "bonus": [
+        {
+         "stat": "difesa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.17,
+          "B": 0.19,
+          "A": 0.225,
+          "S": 0.24
+         }
+        }
+       ],
+       "descrizione": "Piastre di giada girano attorno ai compagni.",
+       "varianti": [
+        "Giada Viva: rigenera lo 0,4% di vita al secondo",
+        "Giada Dura: assorbe il primo controllo ogni 20 s"
+       ]
+      },
+      {
+       "id": "ardore_fenice",
+       "nome": "Ardore della Fenice",
+       "tipo": "potenziamento",
+       "bersaglio": "sé e gruppo entro 15 m",
+       "durata": 120,
+       "ricarica": 20,
+       "mana": 9,
+       "bonus": [
+        {
+         "stat": "attacco",
+         "valori": {
+          "1": 0.06,
+          "C": 0.125,
+          "B": 0.135,
+          "A": 0.175,
+          "S": 0.2
+         }
+        }
+       ],
+       "descrizione": "Il fuoco sale sulle armi dei compagni.",
+       "varianti": [
+        "Ardore Preciso: metà attacco, +6% critico",
+        "Ardore Rapido: metà attacco, +8% velocità d'attacco"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "via_fulmine",
+     "nome": "Via del Fulmine",
+     "stile": "cure e fulmini",
+     "colore": "azzurro, bianco e oro chiaro",
+     "abilita": [
+      {
+       "id": "saetta_errante",
+       "nome": "Saetta Errante",
+       "tipo": "attacco",
+       "forma": "catena fino a 5 nemici, 13 m",
+       "coefficiente": 2.25,
+       "colpi": 1,
+       "ricarica": 7,
+       "mana": 6,
+       "descrizione": "Un fulmine che salta da un nemico all'altro (-10% a ogni salto).",
+       "varianti": [
+        "Saetta Fedele: può rimbalzare due volte sullo stesso nemico",
+        "Saetta Gentile: ogni salto cura dell'1% il compagno più ferito"
+       ]
+      },
+      {
+       "id": "tempesta",
+       "nome": "Tempesta",
+       "tipo": "attacco",
+       "forma": "area raggio 4,5 fino a 14 m",
+       "coefficiente": 2.15,
+       "colpi": 5,
+       "ricarica": 13,
+       "mana": 9,
+       "descrizione": "Cinque fulmini in 3 secondi, ognuno con il 15% di probabilità di stordire 0,8 secondi.",
+       "effetti": [
+        {
+         "tipo": "stordimento",
+         "prob": 0.15,
+         "sec": 0.8
+        }
+       ],
+       "varianti": [
+        "Tempesta Mobile: segue il bersaglio",
+        "Tempesta Fitta: raggio 3, danno +20%"
+       ]
+      },
+      {
+       "id": "lancia_luce",
+       "nome": "Lancia di Luce",
+       "tipo": "attacco",
+       "forma": "proiettile 18 m",
+       "coefficiente": 2.2,
+       "colpi": 1,
+       "ricarica": 8,
+       "mana": 7,
+       "descrizione": "Una lancia di luce su un solo nemico.",
+       "varianti": [
+        "Lancia che Segna: il bersaglio subisce +8% da tutti per 5 s",
+        "Lancia Doppia: due lance, la seconda dopo 1 s"
+       ]
+      },
+      {
+       "id": "fonte_vita",
+       "nome": "Fonte di Vita",
+       "tipo": "cura",
+       "bersaglio": "sé o compagno entro 18 m",
+       "ricarica": 16,
+       "mana": 12,
+       "cura": {
+        "1": 0.18,
+        "C": 0.24,
+        "B": 0.3,
+        "A": 0.355,
+        "S": 0.465
+       },
+       "descrizione": "Ridà subito una parte della vita massima e toglie un effetto negativo. In PvP cura il 40% in meno.",
+       "varianti": [
+        "Fonte Larga: cura tutto il gruppo entro 12 m con metà effetto",
+        "Fonte Lunga: metà subito, il resto (+30%) in 8 s"
+       ]
+      },
+      {
+       "id": "ali_seta",
+       "nome": "Ali di Seta",
+       "tipo": "potenziamento",
+       "bersaglio": "sé e gruppo entro 15 m",
+       "durata": 120,
+       "ricarica": 20,
+       "mana": 9,
+       "bonus": [
+        {
+         "stat": "velocitaAttacco",
+         "valori": {
+          "1": 0.06,
+          "C": 0.12,
+          "B": 0.135,
+          "A": 0.21,
+          "S": 0.225
+         }
+        },
+        {
+         "stat": "corsa",
+         "valori": {
+          "1": 0.08,
+          "C": 0.145,
+          "B": 0.155,
+          "A": 0.22,
+          "S": 0.225
+         }
+        }
+       ],
+       "descrizione": "Ali leggere di seta e luce: tutti più veloci.",
+       "varianti": [
+        "Ali Forti: +10 punti al ritmo di rigenerazione del mana",
+        "Ali Libere: toglie i rallentamenti quando la lanci"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "arteSuprema": {
+  "livello": 70,
+  "missione": "La Prova della Via",
+  "ricarica": 180,
+  "elenco": {
+   "via_lama": "Alba di Mille Lame: per 6 secondi ogni colpo ripete un'eco di luce al 50%",
+   "via_scudo": "Muro dell'Impero: scudo gigante davanti, i compagni dietro subiscono -40% per 6 secondi",
+   "via_pugnale": "Danza della Luna Nuova: salti fra 6 nemici, non puoi essere colpito mentre salti",
+   "via_balestra": "Pioggia dell'Equinozio: area di 8 m per 5 secondi, i nemici non possono curarsi",
+   "via_lama_oscura": "Eclisse di Lame: per 8 secondi il danno che fai cura anche i compagni vicini",
+   "via_eclissi": "Occhio del Vuoto: una sfera attira tutti i nemici in 7 m e poi collassa",
+   "via_fenice": "Rinascita: rialza un compagno caduto con il 40% di vita, o esplode se sei tu a cadere",
+   "via_fulmine": "Trono del Tuono: 6 secondi di fulmini attorno a te e cura del gruppo del 3% al secondo"
+  }
+ }
+}

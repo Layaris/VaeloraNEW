@@ -1,0 +1,127 @@
+{
+ "_nota": "Compagnie = gilde.",
+ "fondazione": {
+  "livello": 30,
+  "costo": 200000,
+  "firme": 4
+ },
+ "livelloMassimo": 20,
+ "membri": [
+  {
+   "livello": 1,
+   "max": 30
+  },
+  {
+   "livello": 5,
+   "max": 40
+  },
+  {
+   "livello": 10,
+   "max": 55
+  },
+  {
+   "livello": 15,
+   "max": 70
+  },
+  {
+   "livello": 20,
+   "max": 80
+  }
+ ],
+ "crescita": "i membri donano esperienza (massimo il 10% di quella del giorno) e Aurei; missioni di Compagnia settimanali danno la parte più grossa",
+ "gradi": [
+  "Capitano",
+  "Vice",
+  "Veterano",
+  "Membro",
+  "Recluta",
+  "3 gradi personalizzabili"
+ ],
+ "permessi": [
+  "invitare",
+  "espellere",
+  "annunci",
+  "usare il deposito",
+  "usare le abilità di Compagnia",
+  "iscriversi e dichiarare guerra",
+  "costruire",
+  "tesoreria"
+ ],
+ "abilita": [
+  {
+   "nome": "Sangue Comune",
+   "effetto": "vita +2% per grado",
+   "massimo": 5
+  },
+  {
+   "nome": "Mani Ferme",
+   "effetto": "difesa +1,5% per grado",
+   "massimo": 5
+  },
+  {
+   "nome": "Lame Unite",
+   "effetto": "attacco +1,5% per grado",
+   "massimo": 5
+  },
+  {
+   "nome": "Passo di Marcia",
+   "effetto": "corsa +2% per grado",
+   "massimo": 5
+  },
+  {
+   "nome": "Buona Caccia",
+   "effetto": "esperienza dei mostri +2% per grado",
+   "massimo": 5
+  },
+  {
+   "nome": "Mercanti Nati",
+   "effetto": "tassa del mercato -0,4 punti per grado",
+   "massimo": 5
+  }
+ ],
+ "abilitaNota": "un punto per livello di Compagnia; durano 60 minuti e si accendono con lo Spirito di Compagnia, che si guadagna giocando insieme; attive solo in guerra e in dungeon tranne le ultime tre",
+ "sala": {
+  "tipo": "spazio proprio della Compagnia (non limitato: tutte possono averla)",
+  "livello": 3,
+  "costo": 1000000,
+  "stanze": [
+   "Salone",
+   "Forgia (liv. 8, +5% potenziamento)",
+   "Magazzino (liv. 4, 4 pagine)",
+   "Campo d'addestramento (manichini)",
+   "Giardino (erbe)",
+   "Stalla",
+   "Sala dei trofei",
+   "Altare (liv. 12, attiva 2 abilità insieme)"
+  ]
+ },
+ "fortezze": {
+  "quante": 5,
+  "dove": "Terre di Confine e mappe neutrali",
+  "come": "assedio il sabato alle 21:00, 30 minuti, massimo 40 contro 40",
+  "premio": "stendardo sulla mappa, 5% della tassa del mercato di quella zona, bottega speciale, nessun bonus di potenza"
+ },
+ "guerre": {
+  "requisiti": "8 membri collegati, Compagnia di livello 2",
+  "modi": [
+   {
+    "nome": "Campo Aperto",
+    "regole": "10, 20 o 30 minuti; ogni uccisione vale il livello della vittima diviso 10"
+   },
+   {
+    "nome": "Arena a Punti",
+    "regole": "primo a 30, 50 o 100 uccisioni; ci si rialza subito"
+   },
+   {
+    "nome": "Ruba lo Stendardo",
+    "regole": "chi porta lo stendardo corre a 5 m/s e non monta in sella; 3 stendardi vincono"
+   },
+   {
+    "nome": "Assedio del Focolare",
+    "regole": "una difende, una attacca, poi si scambiano"
+   }
+  ],
+  "premio": "punti classifica, Aurei messi in palio dai due Capitani (massimo 1.000.000 a testa)"
+ },
+ "alleanze": 3
+}

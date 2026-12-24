@@ -1,0 +1,464 @@
+{
+ "_nota": "Vita dei boss = dps tipico x giocatori previsti x durata bersaglio (150-240 s). Difficoltà Normale ed Eroica (+60% vita, +35% danno, una meccanica in più, solo aspetti e titoli esclusivi).",
+ "scalaPerGiocatori": "vita x (0,35 + 0,65 x n / nPrevisti), danno fisso",
+ "rientro": "10 minuti dopo la caduta di linea",
+ "morte": "ci si rialza all'inizio della sala quando il gruppo è fuori dal combattimento; un compagno può rialzarti in 5 s (3 volte)",
+ "dungeon": [
+  {
+   "id": "cripta",
+   "nome": "Cripta di Lumeria",
+   "livello": 18,
+   "consigliato": [
+    18,
+    26
+   ],
+   "giocatori": [
+    1,
+    4
+   ],
+   "durataMinuti": [
+    12,
+    18
+   ],
+   "limiteMinuti": 40,
+   "ingresso": "1 Sigillo della Cripta (mostri dei Tumuli e della Gola, cacce 19 e 22)",
+   "attesaOre": 0,
+   "mappa": "valle_lumeria",
+   "sale": [
+    "Sala degli Ossari: ripulisci tre gruppi, il sigillo si spezza",
+    "Sala del Custode: Custode della Cripta (élite), scudo runico da rompere con 10 colpi",
+    "Trono del Re Sepolto: boss"
+   ],
+   "boss": [
+    {
+     "nome": "Re Sepolto",
+     "livello": 25,
+     "meccaniche": [
+      "colpo a terra con cerchio di 5 m (1,15 s di preavviso)",
+      "3 servi al 66% e al 33%",
+      "furia sotto il 25%: +30% velocità, +25% danno"
+     ]
+    }
+   ],
+   "premi": "sempre 1 oggetto raro viola della serie della Cripta (35% due), libri, Cuore di Pietra 20%"
+  },
+  {
+   "id": "miniere",
+   "nome": "Miniere Cieche",
+   "livello": 22,
+   "consigliato": [
+    22,
+    64
+   ],
+   "giocatori": [
+    1,
+    4
+   ],
+   "durataMinuti": [
+    10,
+    20
+   ],
+   "limiteMinuti": 45,
+   "ingresso": "libero, 3 volte al giorno",
+   "attesaOre": 0,
+   "mappa": "colline_aurelia",
+   "sale": [
+    "Tre difficoltà: Galleria Alta (22-30), Galleria Media (40-48), Galleria Fonda (56-64)",
+    "Al buio: si porta una lanterna, chi la porta non attacca ma illumina 12 m",
+    "Carrelli: scegli il binario, uno porta al tesoro e due ai mostri",
+    "Capomastro Cieco: sente i passi, se ti fermi non ti trova"
+   ],
+   "boss": [
+    {
+     "nome": "Il Capomastro Cieco",
+     "livello": "30 / 48 / 64",
+     "meccaniche": [
+      "segue i rumori",
+      "fa crollare il soffitto a file",
+      "le lanterne lo spaventano"
+     ]
+    }
+   ],
+   "premi": "Ferro Lunare (serve per la cavalcatura), minerali, attrezzi"
+  },
+  {
+   "id": "rocca",
+   "nome": "Rocca dei Disertori",
+   "livello": 32,
+   "consigliato": [
+    32,
+    40
+   ],
+   "giocatori": [
+    2,
+    4
+   ],
+   "durataMinuti": [
+    20,
+    25
+   ],
+   "limiteMinuti": 45,
+   "ingresso": "1 Ordine di Marcia (Orsola la Rossa, missioni)",
+   "attesaOre": 4,
+   "mappa": "colline_aurelia",
+   "sale": [
+    "Portone: scorta l'ariete fino alla porta",
+    "Cortile: spegni 4 bracieri mentre gli arcieri tirano dalle mura",
+    "Torre: due scale, il gruppo si divide e tira due leve insieme",
+    "Sala d'armi: Generale senza Vessillo"
+   ],
+   "boss": [
+    {
+     "nome": "Generale senza Vessillo",
+     "livello": 36,
+     "meccaniche": [
+      "chiama linee di soldati: si passa nel varco",
+      "sfida un giocatore a duello per 15 s, gli altri difendono il cerchio",
+      "al 30% getta la spada e combatte a mani nude, più veloce"
+     ]
+    }
+   ],
+   "premi": "serie della capitale, Trattato di Comando, Cuore di Pietra 25%"
+  },
+  {
+   "id": "nido",
+   "nome": "Nido della Tessitrice",
+   "livello": 48,
+   "consigliato": [
+    48,
+    58
+   ],
+   "giocatori": [
+    3,
+    5
+   ],
+   "durataMinuti": [
+    20,
+    30
+   ],
+   "limiteMinuti": 50,
+   "ingresso": "1 Bozzolo Intero (Predatrice delle Dune, Tessitrici)",
+   "attesaOre": 8,
+   "mappa": "piane_cenere",
+   "sale": [
+    "Gallerie di seta: si aprono solo bruciando il filo giusto tra cinque",
+    "Camera delle uova: decidi quante uova rompere, meno ne rompi più il boss è forte e il premio migliore",
+    "Il Consorte: primo boss",
+    "La Tessitrice: secondo boss"
+   ],
+   "boss": [
+    {
+     "nome": "Il Consorte",
+     "livello": 53,
+     "meccaniche": [
+      "avvolge un giocatore: i compagni tagliano la tela",
+      "salta sul più lontano"
+     ]
+    },
+    {
+     "nome": "La Tessitrice",
+     "livello": 56,
+     "meccaniche": [
+      "fili che collegano due giocatori: devono allontanarsi",
+      "si appende al soffitto e fa scendere figlie",
+      "il pavimento di tela si strappa a settori"
+     ]
+    }
+   ],
+   "premi": "serie di Vetro Nero, uovo di famiglio, Frammenti d'Eco III"
+  },
+  {
+   "id": "spira",
+   "nome": "Spira del Vespro",
+   "livello": 55,
+   "consigliato": [
+    55,
+    75
+   ],
+   "giocatori": [
+    4,
+    8
+   ],
+   "durataMinuti": [
+    45,
+    60
+   ],
+   "limiteMinuti": 75,
+   "ingresso": "1 Chiave del Vespro a testa (Pietre Mistiche 50+, missione settimanale)",
+   "attesaOre": 20,
+   "mappa": "vette_brina",
+   "sale": [
+    "1. Rompi la Pietra Guardiana mentre arrivano ondate",
+    "2. Uccidi tutti: nessun mostro può restare vivo più di 20 secondi dopo il primo",
+    "3. Sette pietre identiche: solo una è vera, un indovinello dice quale",
+    "4. Re dei Gargoyle: boss di metà",
+    "5. Riposo e Fabbro della Spira: un tentativo di potenziamento con +10%",
+    "6. Specchi: combatti la copia della tua classe",
+    "7. Chiavi false: cade una chiave ogni gruppo, la vera canta",
+    "8. Scala rotta: salti e piattaforme sotto le frecce",
+    "9. Il Guardiano del Vespro: boss finale"
+   ],
+   "boss": [
+    {
+     "nome": "Re dei Gargoyle",
+     "livello": 62,
+     "meccaniche": [
+      "diventa pietra: si colpisce solo l'ala che brilla",
+      "ombre che cadono dal soffitto"
+     ]
+    },
+    {
+     "nome": "Il Guardiano del Vespro",
+     "livello": 70,
+     "meccaniche": [
+      "giorno e notte: cambia chi può ferirlo (chi ha il segno del sole o della luna)",
+      "orologio di luce che spazza la sala",
+      "al 20% ferma il tempo: 8 secondi per rompere la clessidra"
+     ]
+    }
+   ],
+   "premi": "serie della Fornace e di Brina rare, Sigillo del Fabbro 15%, Polvere di Brace, titolo per chi la finisce sotto i 40 minuti"
+  },
+  {
+   "id": "faro",
+   "nome": "Difesa del Faro",
+   "livello": 60,
+   "consigliato": [
+    60,
+    80
+   ],
+   "giocatori": [
+    4,
+    8
+   ],
+   "durataMinuti": [
+    25,
+    25
+   ],
+   "limiteMinuti": 30,
+   "ingresso": "a orari, ogni 2 ore",
+   "attesaOre": 0,
+   "mappa": "porto_franco",
+   "sale": [
+    "Quattro ondate dal mare: difendi il faro (ha una sua barra vita)",
+    "Tra un'ondata e l'altra: ripara, carica le baliste, accendi i fuochi",
+    "Le tre teste della Marea vanno abbattute entro 30 secondi l'una dall'altra"
+   ],
+   "boss": [
+    {
+     "nome": "La Marea dalle Tre Teste",
+     "livello": 78,
+     "meccaniche": [
+      "tentacoli che spengono i fuochi",
+      "onda che spinge in mare",
+      "ogni testa ha un elemento"
+     ]
+    }
+   ],
+   "premi": "pesci rari, serie dei Sussurri, monete di Porto Franco"
+  },
+  {
+   "id": "catacombe",
+   "nome": "Catacombe del Re Eclissato",
+   "livello": 75,
+   "consigliato": [
+    75,
+    90
+   ],
+   "giocatori": [
+    5,
+    8
+   ],
+   "durataMinuti": [
+    45,
+    60
+   ],
+   "limiteMinuti": 60,
+   "ingresso": "aver finito la Spira del Vespro + 1 Osso Nero",
+   "attesaOre": 20,
+   "mappa": "bosco_sussurri",
+   "sale": [
+    "Labirinto che cambia forma ogni settimana (sei disegni)",
+    "Porta delle bilance: si divide il gruppo secondo il peso dell'equipaggiamento",
+    "Statue che seguono con lo sguardo: ci si muove solo quando chiudono gli occhi",
+    "Il Traghettatore: spinge verso il vuoto",
+    "Sala del Re Eclissato"
+   ],
+   "boss": [
+    {
+     "nome": "Il Traghettatore",
+     "livello": 82,
+     "meccaniche": [
+      "corrente che trascina",
+      "remata a semicerchio"
+     ]
+    },
+    {
+     "nome": "Il Re Eclissato",
+     "livello": 88,
+     "meccaniche": [
+      "ruba il colore: chi è grigio non può curarsi finché un compagno lo tocca",
+      "tre cloni, solo uno fa ombra",
+      "al 25% la sala si spegne: resta la luce delle armi +7 e oltre e delle lanterne"
+     ]
+    }
+   ],
+   "premi": "serie Cremisi, Pietra del Ricordo, Cuore di Pietra sicuro"
+  },
+  {
+   "id": "forgia",
+   "nome": "Forgia del Titano",
+   "livello": 85,
+   "consigliato": [
+    85,
+    95
+   ],
+   "giocatori": [
+    5,
+    8
+   ],
+   "durataMinuti": [
+    40,
+    50
+   ],
+   "limiteMinuti": 60,
+   "ingresso": "1 Lasciapassare di Basalto a testa",
+   "attesaOre": 20,
+   "mappa": "terre_brace",
+   "sale": [
+    "Sei prove in ordine casuale: ingranaggi da montare, colata da deviare, mantici da tenere accesi insieme, guardiano delle ceneri, stele da accendere in ordine, pietra della fornace",
+    "Settima: il Titano Incatenato"
+   ],
+   "boss": [
+    {
+     "nome": "Il Titano Incatenato",
+     "livello": 92,
+     "meccaniche": [
+      "quattro catene da agganciare agli argani",
+      "pugni che lasciano lava",
+      "se una catena resta libera 20 secondi si libera un braccio"
+     ]
+    }
+   ],
+   "premi": "serie Imperiale, materiali per il Risveglio, Sigillo del Fabbro 20%"
+  },
+  {
+   "id": "trono",
+   "nome": "Trono dell'Eclisse",
+   "livello": 95,
+   "consigliato": [
+    95,
+    99
+   ],
+   "giocatori": [
+    8,
+    16
+   ],
+   "durataMinuti": [
+    60,
+    90
+   ],
+   "limiteMinuti": 120,
+   "ingresso": "raid settimanale",
+   "attesaOre": 168,
+   "mappa": "cuore_impero",
+   "sale": [
+    "I Due Generali: vanno uccisi entro 15 secondi l'uno dall'altro",
+    "La Biblioteca: si legge mentre si combatte, i simboli servono dopo",
+    "Il Drago dell'Eclisse"
+   ],
+   "boss": [
+    {
+     "nome": "I Due Generali",
+     "livello": 97,
+     "meccaniche": [
+      "si passano la spada",
+      "si curano se vicini"
+     ]
+    },
+    {
+     "nome": "Drago dell'Eclisse",
+     "livello": 99,
+     "meccaniche": [
+      "fase solare: raggi e specchi",
+      "fase lunare: gravità e salti",
+      "fase d'eclisse: il raid si divide in due mondi e si parla a segnali",
+      "ultimo 10%: tutti sul dorso"
+     ]
+    }
+   ],
+   "premi": "Lacrima dell'Eclisse (Risveglio), oggetti leggendari, cavalcatura unica (aspetto)"
+  },
+  {
+   "id": "prova_compagnie",
+   "nome": "Prova delle Compagnie",
+   "livello": 60,
+   "consigliato": [
+    60,
+    99
+   ],
+   "giocatori": [
+    10,
+    20
+   ],
+   "durataMinuti": [
+    30,
+    40
+   ],
+   "limiteMinuti": 45,
+   "ingresso": "Compagnia di livello 6, una volta a settimana",
+   "attesaOre": 168,
+   "mappa": "sala della Compagnia",
+   "sale": [
+    "Difesa a tre corsie contro la Grande Orda",
+    "Drago d'Argilla: tre uova da rompere insieme"
+   ],
+   "boss": [
+    {
+     "nome": "Il Drago d'Argilla",
+     "livello": "livello medio del gruppo",
+     "meccaniche": [
+      "si ricompone se un uovo resta intero",
+      "il fuoco indurisce, il ghiaccio crepa"
+     ]
+    }
+   ],
+   "premi": "materiali per la sala, stendardi, titolo di Compagnia"
+  },
+  {
+   "id": "fenditura",
+   "nome": "La Fenditura",
+   "livello": 50,
+   "consigliato": [
+    50,
+    99
+   ],
+   "giocatori": [
+    1,
+    4
+   ],
+   "durataMinuti": [
+    5,
+    30
+   ],
+   "limiteMinuti": 30,
+   "ingresso": "libero, premi pieni 5 volte a settimana",
+   "attesaOre": 0,
+   "mappa": "tutte le città",
+   "sale": [
+    "Piani senza fine, ognuno +4% più duro, con regole che cambiano ogni settimana",
+    "Classifica per classe, coppie e gruppi da 4"
+   ],
+   "boss": [
+    {
+     "nome": "un boss già visto, a rotazione, ogni 5 piani",
+     "livello": "scala",
+     "meccaniche": [
+      "quelle del boss più una regola della settimana"
+     ]
+    }
+   ],
+   "premi": "Polvere d'Eco, Aurei, titoli stagionali (solo aspetto)"
+  }
+ ]
+}

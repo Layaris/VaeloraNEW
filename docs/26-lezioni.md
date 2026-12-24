@@ -1,0 +1,144 @@
+# 26. Lezioni
+
+Errori già fatti e già pagati, trasformati in regole. Questa pagina si rilegge **a ogni inizio di sessione**, prima di costruire qualunque cosa. Quello che serve sapere è tutto qui: non c'è altro da cercare altrove. Ogni riga ha un codice e la forma **problema → regola**.
+
+## 26.1 Come si usa
+- **A inizio sessione** si rileggono le dieci righe di 26.2 e il gruppo che riguarda il lavoro del giorno.
+- **Chi costruisce** controlla i codici del suo gruppo prima di consegnare. **Il `revisore`** che respinge cita il codice ("viola VE2"), così la correzione è chiara a tutti.
+- **Se due testi non vanno d'accordo** vincono, in ordine: le parole più recenti di Daniele, le sue immagini, docs/00, queste lezioni, gli altri capitoli. Se una lezione contraddice un capitolo vale la lezione, e il capitolo si corregge lo stesso giorno.
+- **Una lezione violata due volte** dice che manca un controllo: si aggiunge una prova automatica (docs/25) o una voce alla scheda del revisore (docs/18.11).
+- **Una lezione superata non si cancella**: si scrive "superata", la data e il codice di quella nuova.
+
+## 26.2 Le dieci che contano di più
+| Codice | In una riga |
+|---|---|
+| ME1 | Ogni nostra immagine si giudica accanto a quella di Daniele, con un voto vero |
+| ME4 | Di ogni meccanica si mostra il momento chiave, non la cosa ferma |
+| ME6 | Corretto un difetto, si ricontrolla tutto il resto |
+| ME7 | La causa si trova spegnendo un elemento alla volta, non si indovina |
+| GR2 | Cilindri, sfere e cubi sono solo segnaposto grigi, mai un risultato |
+| VE1, VE2, VE5 | Le chiome non sono palle, non hanno strisce, non hanno puntini |
+| CO1, CO2 | Gli effetti hanno il bordo acceso e il centro trasparente, mai bianco |
+| IN1 | Nessuna scritta sovrapposta, tagliata o coperta |
+| SC2 | Niente tra la camera e il soggetto |
+| PR1 | Si parte con una qualità bassa e si sale misurando |
+
+## 26.3 Metodo e rapporto con Daniele
+- **ME1.** Le nostre immagini, viste da sole, sembravano buone. Accanto alle sue erano lontanissime. → **Ogni immagine si monta accanto a quella di Daniele, stessa inquadratura, e passa prima dal `revisore`.** Si scrivono il voto vero e i difetti rimasti.
+- **ME2.** È stata preparata una versione da installare prima che la grafica piacesse: lavoro sprecato. → **Prima gli scatti approvati, poi il suo sì, poi la versione da provare**, con tre cose da guardare.
+- **ME3.** Un cambio d'idea è rimasto solo in chat, e la volta dopo si è lavorato sull'idea vecchia. → **Ogni decisione nuova si scrive subito con la data**, nel capitolo giusto o qui sotto, prima di lavorarci. Vale sempre l'ultimo messaggio.
+- **ME4.** Daniele aveva chiesto una pietra che cade dal cielo e ha ricevuto lo scatto di una pietra già a terra. → **Si mostra il momento chiave che ha descritto**: caduta, impatto, ondata, esplosione, bottino.
+- **ME5.** Le immagini citate con un percorso non le ha mai viste. → **Le immagini si allegano, oppure stanno in una pagina che si apre con un tocco anche dal telefono.**
+- **ME6.** Corretto un difetto, ne tornava un altro già risolto. → **Dopo ogni correzione si ricontrollano tutte le regole del gruppo**, anche quando si è solo spostato un oggetto per liberare l'inquadratura.
+- **ME7.** Due volte la causa di un difetto è stata indovinata, e sbagliata: i puntini sulle foglie e uno schermo tutto azzurro. → **Prima di correggere si spegne un elemento alla volta finché il difetto sparisce** (docs/20.22).
+- **ME8.** Una variante nuova ha ripetuto difetti che l'originale non aveva più. → **Ogni variante eredita materiali e regole dell'originale e si controlla ingrandita.**
+- **ME9.** È stato consigliato un servizio esterno il cui piano gratuito non lascia scaricare i modelli. → **Prima di consigliare un servizio si leggono sulla pagina ufficiale prezzo, scaricamento, licenza commerciale e limiti.**
+- **ME10.** È stato proposto un pacchetto di personaggi pronti, e la risposta è stata no. → **Personaggi, mostri ed edifici sono nostri** (docs/00, R5). La proposta non si rifà.
+- **ME11.** Sono state rimesse in discussione scelte già confermate, come i nomi delle quattro classi. → **Quello che è segnato [D] in docs/00 non si ripropone.**
+- **ME12.** Una grafica bocciata è stata mostrata di nuovo come punto di partenza. → **Quello che è bocciato non si rimostra, non si riusa e non si cita come base.**
+- **ME13.** A una richiesta chiara sono state aggiunte verifiche che nessuno aveva chiesto, e il risultato è arrivato tardi. → **Si fa quello che è stato chiesto.** Se una verifica in più serve davvero, si spiega in una riga.
+- **ME14.** Un lavoro grande è stato fatto in fila da uno solo, e l'attesa è diventata lunga. → **Il lavoro grande si divide in parti che non si toccano e si fa in parallelo**, con il `revisore` separato da chi costruisce.
+- **ME15.** Un lavoro costoso è partito senza dirlo. → **Sforzo normale di base; si alza solo quando serve e si avvisa ogni volta.** Ogni spesa in denaro aspetta il suo sì (docs/00, R17).
+
+## 26.4 Modelli e grafica
+- **GR1.** Lo stile da cartone, con la testa grossa, è stato bocciato. → **Fantasy orientale realistico ed eroico**, fedele alle immagini in `riferimenti/daniele/` (docs/18).
+- **GR2.** Personaggi ed edifici messi insieme con cilindri e sfere sono stati bocciati con parole dure. → **Le forme semplici sono solo segnaposto grigi** per provare spazi e misure. Il modello vero parte da un corpo umano corretto e passa per tutte le fasi di docs/19.
+- **GR3.** Mostri diversi solo per la tinta, e una tinta che colorava anche la faccia. → **Un mostro nuovo cambia sagoma, equipaggiamento o materiale, mai solo colore.** Pelle, stoffa e metallo hanno maschere separate (docs/08, docs/19).
+- **GR4.** Animali fusi in un'unica macchia, due duellanti uno dentro l'altro. → **Esiste una distanza minima** tra mostro e mostro, giocatore e mostro, giocatore e giocatore che duella. Nessuno scatto con modelli che si attraversano.
+- **GR5.** Lo stendardo dei predoni portava il simbolo di un regno. → **Ogni fazione ha emblema e colore propri**, scritti in una tabella, e nessun segnaposto resta in vista.
+- **GR6.** Una persona utile era nascosta dietro una staccionata e delle botti. → **Ogni posto importante si guarda dalla strada, ad altezza di gioco, prima di dirlo finito.** Si sposta l'oggetto, non la persona.
+- **GR7.** Il banco non c'entrava con il mestiere di chi ci stava dietro. → **Il posto racconta il lavoro**: attrezzi, merce e gesti giusti per ogni persona del villaggio.
+- **GR8.** L'ingresso di un dungeon stava da solo in mezzo a un prato. → **Un ingresso nasce da qualcosa**: roccia, muro, rovina, radici.
+- **GR9.** Le lanterne "accese" erano color pesca, sembravano spente e facevano ombre nere. → **Una luce accesa si vede**: carta rosso cupo, centro caldo, bordi scuri, alone attorno. Le luci decorative non fanno ombra.
+- **GR10.** Oggetti appesi all'altezza della camera riempivano lo schermo. → **Ciò che è appeso sta ad almeno 6 metri** e sparisce quando la camera arriva a meno di 3.
+- **GR11.** Il velo luminoso di un portale restava tra la camera e chi era appena arrivato. → **Mai un piano trasparente alle spalle del punto di arrivo.**
+- **GR12.** Alberi verdi in un luogo che doveva essere spoglio. → **Ogni zona ha un elenco scritto di piante e oggetti ammessi**, e fuori dall'elenco non si piazza niente (docs/07).
+
+## 26.5 Vegetazione, cielo e montagne
+- **VE1.** Chiome lisce come palle. → **Schede di foglie ritagliate in tutto il guscio esterno**, massa interna più piccola e più scura, luce presa da una forma morbida (docs/20.13).
+- **VE2.** Le schede viste di taglio sembravano strisce. → **Taglio netto quando la scheda è quasi di profilo (sotto 0,35 rispetto alla camera)**, niente retino sul bordo.
+- **VE3.** I palchi bassi dei pini erano dischi piatti. → **Il fondo di ogni palco rientra verso l'alto**, dentro il pino.
+- **VE4.** La camera entrava nelle chiome, oppure restavano tronchi soli in primo piano. → **L'albero sparisce intero, tronco compreso, se la sua base è a meno di 4 metri dalla camera.** La vegetazione tra camera e personaggio si apre.
+- **VE5.** Puntini sulle foglie al sole. → **Venivano dalla fusione tra le fasce d'ombra, non dal materiale**: sulle foglie quella fusione resta spenta. Davanti a puntini si guardano prima le ombre, poi il resto.
+- **VE6.** Cielo pallido e montagne slavate. → **Azzurro pieno già poco sopra l'orizzonte, cumuli con bordo netto e pancia grigia, foschia leggera** (docs/20.14).
+- **VE7.** Montagne che sembravano cristalli o grattacieli in fila. → **Massicci di 3-5 pinnacoli**, altezze diverse, leggermente inclinati, stretti in alto, roccia scura con muschio che cola.
+- **VE8.** Cime piatte, chiome staccate dalla roccia, spuntoni soli nel cielo. → **La chioma poggia sulla cima vera del modello e resta dentro il suo bordo**, con uno o due spuntoni stretti. In ogni panoramica almeno qualche cima si vede intera.
+- **VE9.** Montagne schiarite dalla nebbia fino a sparire. → **Le montagne hanno una foschia propria, più leggera**: restano più scure del cielo e delle creste davanti.
+- **VE10.** La stessa roccia era color salvia al sole e blu notte in ombra. → **Colore di base molto scuro, nessun riflesso del cielo, un filo di luce propria.** Un materiale si giudica sempre due volte, al sole e in ombra.
+- **VE11.** Polvere grigio-bianca che entrava nel terreno. → **Polvere color terra, piccola, trasparente, che parte poco sopra il suolo.**
+- **VE12.** Ingrandita la mappa, si è rotto tutto quello che usava la distanza dal centro. → **Una sola funzione condivisa dice quanto manca al bordo giocabile**, e la usano tutti: montagne, mostri, nebbia, piante.
+- **VE13.** Colline finte oltre il bordo, con altezze sbagliate. → **Oltre il bordo solo sagome preparate apposta**, mai il terreno prolungato a caso.
+
+## 26.6 Effetti e combattimento
+- **CO1.** Daniele: "le skill sono pietose". C'erano puntini bianchi, dischi pieni che coprivano il personaggio, nessun bersaglio colpito. → **Bordo acceso, centro trasparente, colore della Via, simboli orientali nostri.** Negli scatti ci sono mostri colpiti e il personaggio si vede.
+- **CO2.** Scintille e fiamme diventavano bianche sommandosi. → **Colore saturo e poca energia**: il centro non deve sbiancare. Prima di consegnare si cerca ogni puntino bianco.
+- **CO3.** I numeri del danno nascevano sul nome del mostro, uno sull'altro. → **Nascono sopra nome e barra, sfalsati di lato e in altezza**, e usano lo stesso orologio degli effetti anche al rallentatore.
+- **CO4.** Il cerchio di pericolo era uguale a una decorazione del pavimento. → **Il pericolo ha forma e colore riservati e si riempie mentre arriva** (docs/04, docs/18.6).
+- **CO5.** Combattimento legato: finché il gesto non finiva non si poteva fare altro. → **Ogni azione si può interrompere dopo il colpo, i tasti restano in memoria 0,45 secondi, durante le abilità ci si muove piano, la schivata protegge per un istante, i colpi nemici si annunciano** (docs/04).
+- **CO6.** La camera seguiva a passi fissi e il movimento tremava. → **La camera si aggiorna a ogni fotogramma sulla posizione interpolata**; dopo un teletrasporto l'interpolazione si azzera. La variazione di velocità resta sotto il 2% a 45, 60 e 144 fotogrammi al secondo.
+- **CO7.** La scossa dei colpi non è mai partita, e nessuno se n'era accorto. → **Ogni effetto importante ha una prova che verifica che succeda davvero**, non solo che sia scritto.
+- **CO8.** L'aura del +9 copriva il corpo. → **L'aura vive sui bordi, con il centro trasparente**, si può abbassare dalle impostazioni ed è spenta negli scatti che giudicano il modello.
+- **CO9.** Il personaggio stava davanti al boss. → **I capi si riprendono di tre quarti, interi**, con una barra larga in alto: nome, vita, tacche delle fasi.
+- **CO10.** Si leggevano i nomi di mostri lontani attraverso i muri. → **Chi dorme o non viene disegnato nasconde anche nome e barra.**
+
+## 26.7 Interfaccia
+- **IN1.** Nomi di mostri e persone uno sull'altro, tagliati, coperti dai pallini. → **Grandezza fissa sullo schermo, vince il più vicino, spariscono sotto minimappa e riquadri.** Vale per ogni scritta, in ogni scatto.
+- **IN2.** Nomi 3D visibili attraverso una finestra. → **Con una finestra aperta i nomi 3D spariscono e i pannelli hanno il fondo pieno.**
+- **IN3.** Una finestra toccava la minimappa. → **Almeno 16 px liberi da ogni altro elemento.** Le finestre laterali stanno sotto il riquadro della vita e si restringono, mai sopra.
+- **IN4.** I pulsanti di combattimento spuntavano da dietro. → **Con una finestra aperta spariscono i pulsanti di combattimento e la minimappa piccola.**
+- **IN5.** La scheda di un oggetto finiva sotto una scritta del gioco. → **Ordine fisso, dal basso all'alto**: mondo, nomi, interfaccia di gioco, finestre, schede degli oggetti, messaggi.
+- **IN6.** I messaggi passavano dietro alla borsa aperta. → **Uno spazio libero in alto, targhetta scura, massimo due righe.**
+- **IN7.** Un testo d'aiuto lungo allargava la finestra. → **Larghezza massima fissa e frasi brevi.** Quando il testo cambia, le misure si rifanno.
+- **IN8.** Icone tagliate dal loro riquadro. → **Prima si misura il riquadro, poi si disegna l'icona.**
+- **IN9.** La lettera del grado era ripetuta e grande. → **Piccola, una volta sola, nell'angolo dell'icona.**
+- **IN10.** I nomi delle zone sulla mappa coperti da sentieri e pallini. → **Targhetta scura disegnata per ultima.** Se un riquadro mostra più zone, il titolo è quello generale.
+- **IN11.** I nomi del bottino erano minuscoli e coperti dai fasci di luce. → **Grandezza fissa, sfalsati, sempre sopra i fasci.** Il raro si riconosce da colore, altezza del fascio e nome più grande; i fasci comuni sono tenui.
+- **IN12.** Misure in pixel prese da uno scatto e scritte nell'interfaccia: tutto della grandezza sbagliata. → **L'interfaccia ha unità proprie**: le misure dello scatto si dividono prima per il rapporto con i pixel dello schermo.
+
+## 26.8 Scatti e anteprime
+- **SC1.** Aura accesa su un modello da giudicare. → **Per giudicare un modello l'aura è spenta** (`piu=0`, docs/20.22).
+- **SC2.** Rami, pali, bracieri e tende in primo piano. → **Niente tra camera e soggetto.** Terzo basso e zona dei pulsanti liberi, personaggio ad almeno 2 metri da fuochi e pali, anche quando c'è una finestra aperta. Tra gli edifici la camera sta alta e guarda in giù.
+- **SC3.** Etichette tagliate, contatore dei fotogrammi, messaggi vecchi. → **Si guardano i quattro bordi uno per uno**, il contatore è spento, la coda dei messaggi è vuota.
+- **SC4.** "Prima" e "dopo" ripresi da camere diverse. → **Stessa inquadratura, stessa ora, stesso tempo atmosferico, stesso seme.**
+- **SC5.** Una panoramica con i mostri addosso al personaggio. → **Nelle panoramiche i mostri sono calmi o spenti.**
+- **SC6.** Una sala con il mostro o la didascalia di un'altra. → **Ciò che si vede e ciò che si scrive si controllano sui dati**, non a memoria.
+- **SC7.** Un personaggio del regno sbagliato nella valle dell'altro. → **Regno, classe, grado ed equipaggiamento sono scritti nell'indirizzo dello scatto**, mai lasciati all'ultimo salvataggio.
+- **SC8.** L'effetto breve non si vedeva: lo scatto era arrivato tardi. → **Si scatta pochi fotogrammi dopo l'azione, al rallentatore, in sequenza.**
+- **SC9.** Una corsa giudicata con la camera che segue, che nasconde i piedi che scivolano. → **Camera ferma, un riferimento a terra, personaggio alto almeno un terzo dell'immagine, sequenza di lato.**
+- **SC10.** Promessa di fluidità fatta guardando immagini ferme. → **Quello che uno scatto non può dire va nella lista delle cose da provare.**
+- **SC11.** Scatto fatto con icone e texture non ancora caricate. → **Si scatta quando il gioco dichiara di essere pronto** (`window.PRONTO`).
+- **SC12.** Un boss fermo e mezzo coperto. → **Si scatta un attacco annunciato, con boss e personaggio interi.**
+
+## 26.9 Prestazioni
+- **PR1.** Il gioco nel browser è partito in qualità alta. Daniele: "lagga in una maniera allucinante". → **Si parte bassi e si sale misurando**: la qualità si alza da sola solo se i fotogrammi reggono (docs/20.18).
+- **PR2.** Un'impostazione pesante era stata provata su un solo modo di disegnare. → **Ogni novità grafica si prova su WebGPU e sul ripiego WebGL2.**
+- **PR3.** Mostri lontani che consumavano quanto quelli vicini. → **Oltre i 75 metri dormono**: niente pensieri, niente animazione, niente nome.
+- **PR4.** Nel browser il primo uso di un materiale nuovo ferma il gioco per un attimo, proprio mentre si combatte. → **Materiali ed effetti si preparano durante il caricamento**, non quando servono (docs/20.20).
+- **PR5.** Misure prese nel cloud usate per dire "va bene". → **Nel cloud si confrontano due versioni, sul telefono si giudica.** Le due cose non si scambiano mai.
+- **PR6.** Sistemi nuovi mai provati su un telefono vero, con altri già costruiti sopra. → **Ogni sistema nuovo si prova sul telefono medio prima di appoggiarci il successivo.**
+
+## 26.10 Ambiente cloud
+- **CL1.** Una consegna promessa attraverso un sito che dal cloud era bloccato. → **Prima si prova la strada, poi si promette.** Quelle sicure sono: allegato nella chat, cartella del progetto, pagina privata.
+- **CL2.** I servizi che trasformano un'immagine in modello 3D non si raggiungono dal cloud. → **Si usano dal browser di Daniele**, che allega il file `.glb`; se si vuole usarli da qui, prima si sblocca il sito nelle impostazioni dell'ambiente (docs/19).
+- **CL3.** File oltre i 30 MB non arrivavano, e certi archivi non si aprivano. → **Si pesa prima di mandare**, si divide o si comprime, e si sceglie un formato che si apre con un doppio clic.
+- **CL4.** Un programma chiuso cercandolo per nome ha chiuso anche il terminale che lavorava. → **Si chiudono solo i processi avviati da noi, con il loro numero.**
+- **CL5.** Il disco del cloud viene cancellato quando la macchina si spegne. → **Si salva nel repository a ogni passo**, e nella cartella del progetto ciò che deve arrivare a Daniele.
+- **CL6.** Senza schermo Blender si comporta in modo diverso, e la riduzione del rumore di Cycles non funzionava. → **Blender si installa come modulo di Python, con la versione scritta in docs/19.2**, e gli scatti si fanno senza riduzione del rumore, con più campioni se serve.
+- **CL7.** WebGPU non partiva senza schermo. → **Funziona solo su `http://localhost` e con le due opzioni scritte in docs/20.22.**
+- **CL8.** Fotogrammi lenti del cloud scambiati per difetti di animazione. → **Per giudicare un movimento si usa un passo di tempo fisso e il rallentatore**, mai la velocità della macchina.
+
+## 26.11 Nomi e diritti
+- **NO1.** Nomi di abilità quasi tradotti dal gioco di riferimento. → **Ogni nome nuovo si confronta con le sue classi, abilità, mostri e luoghi.** Vale anche per le descrizioni.
+- **NO2.** Un nome provvisorio, preso dal gioco di riferimento, era visibile sullo schermo. → **Nel gioco non compare mai un nome da confermare**: si usa un segnaposto nostro finché Daniele decide.
+- **NO3.** Il controllo dei nomi fatto a memoria. → **`node strumenti/controllo-nomi.mjs` a ogni consegna**, più l'occhio del revisore.
+- **NO4.** Simboli occidentali, come i pentagrammi, negli effetti. → **Solo simboli orientali disegnati da noi.**
+- **NO5.** Un file esterno entrato senza licenza scritta. → **La riga in `CREDITS.md` si scrive nello stesso momento in cui entra il file.** Senza riga, il file esce.
+
+## 26.12 Lezioni nuove
+Una riga per ogni correzione, di Daniele, del revisore o di una prova, scritta **prima** di applicarla. La più recente sta in alto. Quando sono più di dieci si spostano nel gruppo giusto con il loro codice.
+
+Formato da usare:
+
+`- AAAA-MM-GG. [ME, GR, VE, CO, IN, SC, PR, CL o NO] Problema: che cosa si è visto e dove → **Regola: che cosa si fa da ora in poi.** Chi: Daniele, revisore o prova. Controllo: come ci si accorge se torna.`
+
+(nessuna, per ora)

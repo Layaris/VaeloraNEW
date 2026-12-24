@@ -1,0 +1,47 @@
+// Contratto tra le parti del client. Chi disegna il mondo (A) e chi fa interfaccia e audio (B) si parlano solo da qui.
+import type { Comando, Evento, IdEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
+
+/** Azioni uguali per tastiera, tocco e gamepad: il gioco non sa da dove arrivano. */
+export type AzioneGioco =
+  | { a: 'muovi'; x: number; y: number }            // levetta, -1..1, y in avanti
+  | { a: 'camera'; dx: number; dy: number }         // trascinamento in pixel
+  | { a: 'zoom'; d: number }
+  | { a: 'attacca'; premuto: boolean }
+  | { a: 'abilita'; casella: number }               // 0..5
+  | { a: 'schiva' } | { a: 'salta' } | { a: 'interagisci' } | { a: 'raccogli' }
+  | { a: 'pozione'; tipo: 'vita' | 'mana' }
+  | { a: 'bersaglio' }
+  | { a: 'vai'; x: number; z: number };             // cammino automatico dalla mappa
+
+/** Quello che il mondo 3D dice all'interfaccia a ogni fotogramma. */
+export interface VistaMondo {
+  /** pixel CSS; null = fuori dallo schermo o nascosto */
+  sulloSchermo(id: IdEntita, alzaMetri: number): { x: number; y: number; distanza: number } | null;
+  io: { x: number; z: number; dir: number; dirCamera: number };
+  bersaglio: IdEntita | null;
+  luogo: string; canale: string;
+}
+
+export interface Interfaccia {
+  /** Tutti gli eventi della simulazione passano anche di qui. */
+  evento(e: Evento): void;
+  /** Una volta per fotogramma. L'interfaccia decide da sola di lavorare meno spesso. */
+  aggiorna(dt: number, vista: VistaMondo): void;
+  /** true = nascondi nomi 3D e ferma l'attacco col clic */
+  readonly finestraAperta: boolean;
+  readonly stato: StatoGiocatore | null;
+  readonly gruppo: StatoGruppo | null;
+}
+export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean }) => Interfaccia;
+
+export interface Audio3D {
+  /** da chiamare dentro il primo tocco */
+  sblocca(): Promise<void>;
+  evento(e: Evento, dove?: { x: number; y: number; z: number }): void;
+  /** suoni che nascono dalle animazioni: 'passo_terra', 'passo_erba', 'fendente', 'schivata'... */
+  suona(id: string, dove?: { x: number; y: number; z: number }, volume?: number): void;
+  ambiente(id: string): void;
+  aggiorna(dt: number, orecchio: { x: number; y: number; z: number; dir: number }, inCombattimento: boolean): void;
+  volumi: { generale: number; musica: number; effetti: number; ambiente: number };
+}
+export type CreaAudio = () => Audio3D;

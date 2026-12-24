@@ -1,0 +1,1620 @@
+{
+ "_nota": "GENERATO. Le cacce del Capitano: una per ogni livello fino al 90, in ordine.",
+ "cacce": [
+  {
+   "livello": 1,
+   "bersagli": [
+    {
+     "mostro": "volpe_rossa",
+     "nome": "Volpe Rossa",
+     "quanti": 7
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 150,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 2,
+   "bersagli": [
+    {
+     "mostro": "volpe_famelica",
+     "nome": "Volpe Famelica",
+     "quanti": 7
+    },
+    {
+     "mostro": "volpe_rossa",
+     "nome": "Volpe Rossa",
+     "quanti": 4
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 380,
+   "oggetto": "armatura del Viandante +2"
+  },
+  {
+   "livello": 3,
+   "bersagli": [
+    {
+     "mostro": "cinghiale",
+     "nome": "Cinghiale",
+     "quanti": 8
+    },
+    {
+     "mostro": "volpe_famelica",
+     "nome": "Volpe Famelica",
+     "quanti": 5
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 660,
+   "oggetto": "elmo del Viandante +2"
+  },
+  {
+   "livello": 4,
+   "bersagli": [
+    {
+     "mostro": "cinghiale",
+     "nome": "Cinghiale",
+     "quanti": 8
+    },
+    {
+     "mostro": "lupo_grigio",
+     "nome": "Lupo Grigio",
+     "quanti": 5
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 970,
+   "oggetto": "mano secondaria del Viandante +2"
+  },
+  {
+   "livello": 5,
+   "bersagli": [
+    {
+     "mostro": "lupo_grigio",
+     "nome": "Lupo Grigio",
+     "quanti": 9
+    },
+    {
+     "mostro": "cinghiale_zannuto",
+     "nome": "Cinghiale Zannuto",
+     "quanti": 5
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 1300,
+   "oggetto": "arma del Borgo +3"
+  },
+  {
+   "livello": 6,
+   "bersagli": [
+    {
+     "mostro": "cinghiale_zannuto",
+     "nome": "Cinghiale Zannuto",
+     "quanti": 9
+    },
+    {
+     "mostro": "lupo_grigio",
+     "nome": "Lupo Grigio",
+     "quanti": 5
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 1700,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 7,
+   "bersagli": [
+    {
+     "mostro": "lupo_famelico",
+     "nome": "Lupo Famelico",
+     "quanti": 10
+    },
+    {
+     "mostro": "cinghiale_zannuto",
+     "nome": "Cinghiale Zannuto",
+     "quanti": 6
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 2100,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 8,
+   "bersagli": [
+    {
+     "mostro": "orso_bruno",
+     "nome": "Orso Bruno",
+     "quanti": 10
+    },
+    {
+     "mostro": "lupo_famelico",
+     "nome": "Lupo Famelico",
+     "quanti": 6
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 2500,
+   "oggetto": "stivali del Borgo +3"
+  },
+  {
+   "livello": 9,
+   "bersagli": [
+    {
+     "mostro": "lupo_nero",
+     "nome": "Lupo Nero",
+     "quanti": 11
+    },
+    {
+     "mostro": "orso_bruno",
+     "nome": "Orso Bruno",
+     "quanti": 7
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 2900,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 10,
+   "bersagli": [
+    {
+     "mostro": "orso_famelico",
+     "nome": "Orso Famelico",
+     "quanti": 11
+    },
+    {
+     "mostro": "lupo_nero",
+     "nome": "Lupo Nero",
+     "quanti": 7
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 3400,
+   "oggetto": "arma del Cacciatore +3"
+  },
+  {
+   "livello": 11,
+   "bersagli": [
+    {
+     "mostro": "lupo_maledetto",
+     "nome": "Lupo Maledetto",
+     "quanti": 12
+    },
+    {
+     "mostro": "orso_famelico",
+     "nome": "Orso Famelico",
+     "quanti": 7
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 3800,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 12,
+   "bersagli": [
+    {
+     "mostro": "ossuto_errante",
+     "nome": "Ossuto Errante",
+     "quanti": 12
+    },
+    {
+     "mostro": "lupo_maledetto",
+     "nome": "Lupo Maledetto",
+     "quanti": 7
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 4300,
+   "oggetto": "bracciali del Cacciatore +2"
+  },
+  {
+   "livello": 13,
+   "bersagli": [
+    {
+     "mostro": "arciere_osso",
+     "nome": "Arciere d'Osso",
+     "quanti": 13
+    },
+    {
+     "mostro": "ossuto_errante",
+     "nome": "Ossuto Errante",
+     "quanti": 8
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 4800,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 14,
+   "bersagli": [
+    {
+     "mostro": "guardiano_osso",
+     "nome": "Guardiano d'Osso",
+     "quanti": 13
+    },
+    {
+     "mostro": "arciere_osso",
+     "nome": "Arciere d'Osso",
+     "quanti": 8
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 5300,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 15,
+   "bersagli": [
+    {
+     "mostro": "predone_bosco",
+     "nome": "Predone del Bosco",
+     "quanti": 14
+    },
+    {
+     "mostro": "guardiano_osso",
+     "nome": "Guardiano d'Osso",
+     "quanti": 8
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 5800,
+   "oggetto": "arma dei Predoni +3"
+  },
+  {
+   "livello": 16,
+   "bersagli": [
+    {
+     "mostro": "predone_arciere",
+     "nome": "Predone Arciere",
+     "quanti": 14
+    },
+    {
+     "mostro": "lupo_ombra",
+     "nome": "Lupo d'Ombra",
+     "quanti": 8
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 6300,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 17,
+   "bersagli": [
+    {
+     "mostro": "predone_arciere",
+     "nome": "Predone Arciere",
+     "quanti": 15
+    },
+    {
+     "mostro": "lupo_ombra",
+     "nome": "Lupo d'Ombra",
+     "quanti": 9
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 6900,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 18,
+   "bersagli": [
+    {
+     "mostro": "bruto_predoni",
+     "nome": "Bruto dei Predoni",
+     "quanti": 15
+    },
+    {
+     "mostro": "ossuto_tumuli",
+     "nome": "Ossuto dei Tumuli",
+     "quanti": 9
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 7400,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 19,
+   "bersagli": [
+    {
+     "mostro": "bruto_predoni",
+     "nome": "Bruto dei Predoni",
+     "quanti": 16
+    },
+    {
+     "mostro": "ossuto_tumuli",
+     "nome": "Ossuto dei Tumuli",
+     "quanti": 10
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 8000,
+   "oggetto": "Sigillo della Cripta"
+  },
+  {
+   "livello": 20,
+   "bersagli": [
+    {
+     "mostro": "lupo_spettrale",
+     "nome": "Lupo Spettrale",
+     "quanti": 16
+    },
+    {
+     "mostro": "bruto_predoni",
+     "nome": "Bruto dei Predoni",
+     "quanti": 10
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 8600,
+   "oggetto": "arma dei Tumuli +3"
+  },
+  {
+   "livello": 21,
+   "bersagli": [
+    {
+     "mostro": "lupo_spettrale",
+     "nome": "Lupo Spettrale",
+     "quanti": 17
+    },
+    {
+     "mostro": "sentinella_tumuli",
+     "nome": "Sentinella dei Tumuli",
+     "quanti": 10
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 9100,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 22,
+   "bersagli": [
+    {
+     "mostro": "sentinella_tumuli",
+     "nome": "Sentinella dei Tumuli",
+     "quanti": 17
+    },
+    {
+     "mostro": "predone_cremisi",
+     "nome": "Predone Cremisi",
+     "quanti": 10
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 9700,
+   "oggetto": "Sigillo della Cripta"
+  },
+  {
+   "livello": 23,
+   "bersagli": [
+    {
+     "mostro": "sentinella_tumuli",
+     "nome": "Sentinella dei Tumuli",
+     "quanti": 18
+    },
+    {
+     "mostro": "predone_cremisi",
+     "nome": "Predone Cremisi",
+     "quanti": 11
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 10000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 24,
+   "bersagli": [
+    {
+     "mostro": "iena_braci",
+     "nome": "Iena delle Braci",
+     "quanti": 18
+    },
+    {
+     "mostro": "disertore",
+     "nome": "Soldato Disertore",
+     "quanti": 11
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 11000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 25,
+   "bersagli": [
+    {
+     "mostro": "iena_braci",
+     "nome": "Iena delle Braci",
+     "quanti": 19
+    },
+    {
+     "mostro": "disertore",
+     "nome": "Soldato Disertore",
+     "quanti": 11
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 12000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 26,
+   "bersagli": [
+    {
+     "mostro": "spaccaossa",
+     "nome": "Spaccaossa delle Braci",
+     "quanti": 19
+    },
+    {
+     "mostro": "disertore_arciere",
+     "nome": "Arciere Disertore",
+     "quanti": 11
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 12000,
+   "oggetto": "arma delle Braci +4"
+  },
+  {
+   "livello": 27,
+   "bersagli": [
+    {
+     "mostro": "cinghiale_corazzato",
+     "nome": "Cinghiale Corazzato",
+     "quanti": 20
+    },
+    {
+     "mostro": "spaccaossa",
+     "nome": "Spaccaossa delle Braci",
+     "quanti": 12
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 13000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 28,
+   "bersagli": [
+    {
+     "mostro": "mantide_messi",
+     "nome": "Mantide delle Messi",
+     "quanti": 20
+    },
+    {
+     "mostro": "cinghiale_corazzato",
+     "nome": "Cinghiale Corazzato",
+     "quanti": 12
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 13000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 29,
+   "bersagli": [
+    {
+     "mostro": "ladra_reliquie",
+     "nome": "Ladra di Reliquie",
+     "quanti": 21
+    },
+    {
+     "mostro": "mantide_messi",
+     "nome": "Mantide delle Messi",
+     "quanti": 13
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 14000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 30,
+   "bersagli": [
+    {
+     "mostro": "spaventapasseri",
+     "nome": "Spaventapasseri Vivo",
+     "quanti": 21
+    },
+    {
+     "mostro": "ladra_reliquie",
+     "nome": "Ladra di Reliquie",
+     "quanti": 13
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 15000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 31,
+   "bersagli": [
+    {
+     "mostro": "spaventapasseri",
+     "nome": "Spaventapasseri Vivo",
+     "quanti": 22
+    },
+    {
+     "mostro": "grifone_giovane",
+     "nome": "Grifone Giovane",
+     "quanti": 13
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 15000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 32,
+   "bersagli": [
+    {
+     "mostro": "grifone_giovane",
+     "nome": "Grifone Giovane",
+     "quanti": 22
+    },
+    {
+     "mostro": "disertore_fuoco",
+     "nome": "Lanciafiamme Disertore",
+     "quanti": 13
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 16000,
+   "oggetto": "arma della Capitale +4"
+  },
+  {
+   "livello": 33,
+   "bersagli": [
+    {
+     "mostro": "disertore_fuoco",
+     "nome": "Lanciafiamme Disertore",
+     "quanti": 23
+    },
+    {
+     "mostro": "razziatore",
+     "nome": "Razziatore del Confine",
+     "quanti": 14
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 17000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 34,
+   "bersagli": [
+    {
+     "mostro": "segugio_guerra",
+     "nome": "Segugio di Guerra",
+     "quanti": 23
+    },
+    {
+     "mostro": "disertore_fuoco",
+     "nome": "Lanciafiamme Disertore",
+     "quanti": 14
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 18000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 35,
+   "bersagli": [
+    {
+     "mostro": "segugio_guerra",
+     "nome": "Segugio di Guerra",
+     "quanti": 24
+    },
+    {
+     "mostro": "arpia_guadi",
+     "nome": "Arpia dei Guadi",
+     "quanti": 14
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 18000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 36,
+   "bersagli": [
+    {
+     "mostro": "arpia_guadi",
+     "nome": "Arpia dei Guadi",
+     "quanti": 24
+    },
+    {
+     "mostro": "cornuto_guerriero",
+     "nome": "Cornuto Guerriero",
+     "quanti": 14
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 19000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 37,
+   "bersagli": [
+    {
+     "mostro": "cornuto_guerriero",
+     "nome": "Cornuto Guerriero",
+     "quanti": 25
+    },
+    {
+     "mostro": "arpia_guadi",
+     "nome": "Arpia dei Guadi",
+     "quanti": 15
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 20000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 38,
+   "bersagli": [
+    {
+     "mostro": "cornuto_guerriero",
+     "nome": "Cornuto Guerriero",
+     "quanti": 25
+    },
+    {
+     "mostro": "cornuto_sciamano",
+     "nome": "Cornuto Sciamano",
+     "quanti": 15
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 20000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 39,
+   "bersagli": [
+    {
+     "mostro": "cornuto_sciamano",
+     "nome": "Cornuto Sciamano",
+     "quanti": 26
+    },
+    {
+     "mostro": "cornuto_guerriero",
+     "nome": "Cornuto Guerriero",
+     "quanti": 16
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 21000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 40,
+   "bersagli": [
+    {
+     "mostro": "cornuto_sciamano",
+     "nome": "Cornuto Sciamano",
+     "quanti": 26
+    },
+    {
+     "mostro": "cornuto_furioso",
+     "nome": "Cornuto Furioso",
+     "quanti": 16
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 22000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 41,
+   "bersagli": [
+    {
+     "mostro": "cornuto_furioso",
+     "nome": "Cornuto Furioso",
+     "quanti": 27
+    },
+    {
+     "mostro": "ogre_guadi",
+     "nome": "Ogre dei Guadi",
+     "quanti": 16
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 23000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 42,
+   "bersagli": [
+    {
+     "mostro": "ogre_guadi",
+     "nome": "Ogre dei Guadi",
+     "quanti": 27
+    },
+    {
+     "mostro": "cornuto_furioso",
+     "nome": "Cornuto Furioso",
+     "quanti": 16
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 23000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 43,
+   "bersagli": [
+    {
+     "mostro": "rapace_ferro",
+     "nome": "Rapace di Ferro",
+     "quanti": 28
+    },
+    {
+     "mostro": "scorpione_vetro",
+     "nome": "Scorpione Vetroso",
+     "quanti": 17
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 24000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 44,
+   "bersagli": [
+    {
+     "mostro": "rapace_ferro",
+     "nome": "Rapace di Ferro",
+     "quanti": 28
+    },
+    {
+     "mostro": "scorpione_vetro",
+     "nome": "Scorpione Vetroso",
+     "quanti": 17
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 25000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 45,
+   "bersagli": [
+    {
+     "mostro": "vipera_sabbie",
+     "nome": "Vipera delle Sabbie",
+     "quanti": 29
+    },
+    {
+     "mostro": "sciacallo_ossidiana",
+     "nome": "Sciacallo d'Ossidiana",
+     "quanti": 17
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 26000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 46,
+   "bersagli": [
+    {
+     "mostro": "sciacallo_ossidiana",
+     "nome": "Sciacallo d'Ossidiana",
+     "quanti": 29
+    },
+    {
+     "mostro": "vipera_sabbie",
+     "nome": "Vipera delle Sabbie",
+     "quanti": 17
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 26000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 47,
+   "bersagli": [
+    {
+     "mostro": "sciacallo_ossidiana",
+     "nome": "Sciacallo d'Ossidiana",
+     "quanti": 30
+    },
+    {
+     "mostro": "nomade_velato",
+     "nome": "Nomade Velato",
+     "quanti": 18
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 27000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 48,
+   "bersagli": [
+    {
+     "mostro": "nomade_velato",
+     "nome": "Nomade Velato",
+     "quanti": 30
+    },
+    {
+     "mostro": "sciacallo_ossidiana",
+     "nome": "Sciacallo d'Ossidiana",
+     "quanti": 18
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 28000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 49,
+   "bersagli": [
+    {
+     "mostro": "nomade_velato",
+     "nome": "Nomade Velato",
+     "quanti": 31
+    },
+    {
+     "mostro": "tessitrice_sabbia",
+     "nome": "Tessitrice di Sabbia",
+     "quanti": 19
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 29000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 50,
+   "bersagli": [
+    {
+     "mostro": "tessitrice_sabbia",
+     "nome": "Tessitrice di Sabbia",
+     "quanti": 31
+    },
+    {
+     "mostro": "nomade_velato",
+     "nome": "Nomade Velato",
+     "quanti": 19
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 29000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 51,
+   "bersagli": [
+    {
+     "mostro": "tessitrice_sabbia",
+     "nome": "Tessitrice di Sabbia",
+     "quanti": 32
+    },
+    {
+     "mostro": "guardiano_sale",
+     "nome": "Guardiano di Sale",
+     "quanti": 19
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 30000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 52,
+   "bersagli": [
+    {
+     "mostro": "guardiano_sale",
+     "nome": "Guardiano di Sale",
+     "quanti": 32
+    },
+    {
+     "mostro": "tessitrice_sabbia",
+     "nome": "Tessitrice di Sabbia",
+     "quanti": 19
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 31000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 53,
+   "bersagli": [
+    {
+     "mostro": "guardiano_sale",
+     "nome": "Guardiano di Sale",
+     "quanti": 33
+    },
+    {
+     "mostro": "salmastro",
+     "nome": "Imbalsamato di Sale",
+     "quanti": 20
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 32000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 54,
+   "bersagli": [
+    {
+     "mostro": "salmastro",
+     "nome": "Imbalsamato di Sale",
+     "quanti": 33
+    },
+    {
+     "mostro": "falco_cenere",
+     "nome": "Falco di Cenere",
+     "quanti": 20
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 33000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 55,
+   "bersagli": [
+    {
+     "mostro": "falco_cenere",
+     "nome": "Falco di Cenere",
+     "quanti": 34
+    },
+    {
+     "mostro": "salmastro",
+     "nome": "Imbalsamato di Sale",
+     "quanti": 20
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 34000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 56,
+   "bersagli": [
+    {
+     "mostro": "lupo_brina",
+     "nome": "Lupo di Brina",
+     "quanti": 34
+    },
+    {
+     "mostro": "falco_cenere",
+     "nome": "Falco di Cenere",
+     "quanti": 20
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 34000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 57,
+   "bersagli": [
+    {
+     "mostro": "golem_vetro",
+     "nome": "Golem di Vetro",
+     "quanti": 35
+    },
+    {
+     "mostro": "lupo_brina",
+     "nome": "Lupo di Brina",
+     "quanti": 21
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 35000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 58,
+   "bersagli": [
+    {
+     "mostro": "bestione_brina",
+     "nome": "Bestione di Brina",
+     "quanti": 35
+    },
+    {
+     "mostro": "golem_vetro",
+     "nome": "Golem di Vetro",
+     "quanti": 21
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 36000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 59,
+   "bersagli": [
+    {
+     "mostro": "bestione_brina",
+     "nome": "Bestione di Brina",
+     "quanti": 36
+    },
+    {
+     "mostro": "spettro_gelido",
+     "nome": "Spettro Gelido",
+     "quanti": 22
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 37000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 60,
+   "bersagli": [
+    {
+     "mostro": "spettro_gelido",
+     "nome": "Spettro Gelido",
+     "quanti": 36
+    },
+    {
+     "mostro": "bestione_brina",
+     "nome": "Bestione di Brina",
+     "quanti": 22
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 38000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 61,
+   "bersagli": [
+    {
+     "mostro": "spettro_gelido",
+     "nome": "Spettro Gelido",
+     "quanti": 37
+    },
+    {
+     "mostro": "arciere_gelo",
+     "nome": "Arciere del Gelo",
+     "quanti": 22
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 39000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 62,
+   "bersagli": [
+    {
+     "mostro": "arciere_gelo",
+     "nome": "Arciere del Gelo",
+     "quanti": 37
+    },
+    {
+     "mostro": "orso_glaciale",
+     "nome": "Orso Glaciale",
+     "quanti": 22
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 39000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 63,
+   "bersagli": [
+    {
+     "mostro": "orso_glaciale",
+     "nome": "Orso Glaciale",
+     "quanti": 38
+    },
+    {
+     "mostro": "arciere_gelo",
+     "nome": "Arciere del Gelo",
+     "quanti": 23
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 40000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 64,
+   "bersagli": [
+    {
+     "mostro": "orso_glaciale",
+     "nome": "Orso Glaciale",
+     "quanti": 38
+    },
+    {
+     "mostro": "cavaliere_assiderato",
+     "nome": "Cavaliere Assiderato",
+     "quanti": 23
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 41000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 65,
+   "bersagli": [
+    {
+     "mostro": "cavaliere_assiderato",
+     "nome": "Cavaliere Assiderato",
+     "quanti": 39
+    },
+    {
+     "mostro": "figlia_tormenta",
+     "nome": "Figlia della Tormenta",
+     "quanti": 23
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 42000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 66,
+   "bersagli": [
+    {
+     "mostro": "figlia_tormenta",
+     "nome": "Figlia della Tormenta",
+     "quanti": 39
+    },
+    {
+     "mostro": "salamandra",
+     "nome": "Salamandra",
+     "quanti": 23
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 43000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 67,
+   "bersagli": [
+    {
+     "mostro": "figlia_tormenta",
+     "nome": "Figlia della Tormenta",
+     "quanti": 40
+    },
+    {
+     "mostro": "salamandra",
+     "nome": "Salamandra",
+     "quanti": 24
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 44000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 68,
+   "bersagli": [
+    {
+     "mostro": "golem_ghiaccio",
+     "nome": "Golem di Ghiaccio",
+     "quanti": 40
+    },
+    {
+     "mostro": "scarabeo_magma",
+     "nome": "Scarabeo di Magma",
+     "quanti": 24
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 45000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 69,
+   "bersagli": [
+    {
+     "mostro": "golem_ghiaccio",
+     "nome": "Golem di Ghiaccio",
+     "quanti": 41
+    },
+    {
+     "mostro": "scarabeo_magma",
+     "nome": "Scarabeo di Magma",
+     "quanti": 25
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 46000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 70,
+   "bersagli": [
+    {
+     "mostro": "fante_cenere",
+     "nome": "Fante di Cenere",
+     "quanti": 41
+    },
+    {
+     "mostro": "golem_ghiaccio",
+     "nome": "Golem di Ghiaccio",
+     "quanti": 25
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 46000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 71,
+   "bersagli": [
+    {
+     "mostro": "fante_cenere",
+     "nome": "Fante di Cenere",
+     "quanti": 42
+    },
+    {
+     "mostro": "fonditore",
+     "nome": "Fonditore",
+     "quanti": 25
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 47000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 72,
+   "bersagli": [
+    {
+     "mostro": "fonditore",
+     "nome": "Fonditore",
+     "quanti": 42
+    },
+    {
+     "mostro": "fante_cenere",
+     "nome": "Fante di Cenere",
+     "quanti": 25
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 48000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 73,
+   "bersagli": [
+    {
+     "mostro": "fonditore",
+     "nome": "Fonditore",
+     "quanti": 43
+    },
+    {
+     "mostro": "fenice_caduta",
+     "nome": "Fenice Caduta",
+     "quanti": 26
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 49000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 74,
+   "bersagli": [
+    {
+     "mostro": "fenice_caduta",
+     "nome": "Fenice Caduta",
+     "quanti": 43
+    },
+    {
+     "mostro": "driade_spenta",
+     "nome": "Driade Spenta",
+     "quanti": 26
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 50000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 75,
+   "bersagli": [
+    {
+     "mostro": "driade_spenta",
+     "nome": "Driade Spenta",
+     "quanti": 44
+    },
+    {
+     "mostro": "fenice_caduta",
+     "nome": "Fenice Caduta",
+     "quanti": 26
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 51000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 76,
+   "bersagli": [
+    {
+     "mostro": "titano_scorie",
+     "nome": "Titano di Scorie",
+     "quanti": 44
+    },
+    {
+     "mostro": "driade_spenta",
+     "nome": "Driade Spenta",
+     "quanti": 26
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 52000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 77,
+   "bersagli": [
+    {
+     "mostro": "fiamma_errante",
+     "nome": "Fiamma Errante",
+     "quanti": 45
+    },
+    {
+     "mostro": "quercia_vagante",
+     "nome": "Quercia Vagante",
+     "quanti": 27
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 53000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 78,
+   "bersagli": [
+    {
+     "mostro": "corvo_sussurri",
+     "nome": "Corvo dei Sussurri",
+     "quanti": 45
+    },
+    {
+     "mostro": "fiamma_errante",
+     "nome": "Fiamma Errante",
+     "quanti": 27
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 54000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 79,
+   "bersagli": [
+    {
+     "mostro": "corvo_sussurri",
+     "nome": "Corvo dei Sussurri",
+     "quanti": 46
+    },
+    {
+     "mostro": "strega_muschio",
+     "nome": "Strega del Muschio",
+     "quanti": 28
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 55000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 80,
+   "bersagli": [
+    {
+     "mostro": "strega_muschio",
+     "nome": "Strega del Muschio",
+     "quanti": 46
+    },
+    {
+     "mostro": "cervo_spettrale",
+     "nome": "Cervo Spettrale",
+     "quanti": 28
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 56000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 81,
+   "bersagli": [
+    {
+     "mostro": "cervo_spettrale",
+     "nome": "Cervo Spettrale",
+     "quanti": 47
+    },
+    {
+     "mostro": "strega_muschio",
+     "nome": "Strega del Muschio",
+     "quanti": 28
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 57000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 82,
+   "bersagli": [
+    {
+     "mostro": "fungo_urlante",
+     "nome": "Fungo Urlante",
+     "quanti": 47
+    },
+    {
+     "mostro": "cervo_spettrale",
+     "nome": "Cervo Spettrale",
+     "quanti": 28
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 58000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 83,
+   "bersagli": [
+    {
+     "mostro": "fungo_urlante",
+     "nome": "Fungo Urlante",
+     "quanti": 48
+    },
+    {
+     "mostro": "cacciatore_senza_volto",
+     "nome": "Cacciatore Senza Volto",
+     "quanti": 29
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 58000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 84,
+   "bersagli": [
+    {
+     "mostro": "cacciatore_senza_volto",
+     "nome": "Cacciatore Senza Volto",
+     "quanti": 48
+    },
+    {
+     "mostro": "tigre_cremisi",
+     "nome": "Tigre Cremisi",
+     "quanti": 29
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 59000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 85,
+   "bersagli": [
+    {
+     "mostro": "cacciatore_senza_volto",
+     "nome": "Cacciatore Senza Volto",
+     "quanti": 49
+    },
+    {
+     "mostro": "tigre_cremisi",
+     "nome": "Tigre Cremisi",
+     "quanti": 29
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 60000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  },
+  {
+   "livello": 86,
+   "bersagli": [
+    {
+     "mostro": "ronin_sanguigno",
+     "nome": "Ronin Sanguigno",
+     "quanti": 49
+    },
+    {
+     "mostro": "ninfa_cremisi",
+     "nome": "Ninfa Cremisi",
+     "quanti": 29
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 61000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 87,
+   "bersagli": [
+    {
+     "mostro": "ninfa_cremisi",
+     "nome": "Ninfa Cremisi",
+     "quanti": 50
+    },
+    {
+     "mostro": "ronin_sanguigno",
+     "nome": "Ronin Sanguigno",
+     "quanti": 30
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 62000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 88,
+   "bersagli": [
+    {
+     "mostro": "scimmia_corteccia",
+     "nome": "Scimmia di Corteccia",
+     "quanti": 50
+    },
+    {
+     "mostro": "ninfa_cremisi",
+     "nome": "Ninfa Cremisi",
+     "quanti": 30
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 63000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 89,
+   "bersagli": [
+    {
+     "mostro": "scimmia_corteccia",
+     "nome": "Scimmia di Corteccia",
+     "quanti": 51
+    },
+    {
+     "mostro": "serpe_cielo",
+     "nome": "Serpe del Cielo",
+     "quanti": 31
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 64000,
+   "oggetto": "pozioni e materiali"
+  },
+  {
+   "livello": 90,
+   "bersagli": [
+    {
+     "mostro": "serpe_cielo",
+     "nome": "Serpe del Cielo",
+     "quanti": 51
+    },
+    {
+     "mostro": "monaco_corrotto",
+     "nome": "Monaco Corrotto",
+     "quanti": 31
+    }
+   ],
+   "esperienza": "15% del livello",
+   "aurei": 65000,
+   "oggetto": "scrigno del livello (arma o armatura a scelta, +3)"
+  }
+ ]
+}

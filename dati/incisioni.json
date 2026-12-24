@@ -1,0 +1,96 @@
+{
+ "_nota": "Incisioni: bonus casuali sugli oggetti. Valore massimo al livello 99; al livello L: massimo x (0,25 + 0,75 x L/99). I rari escono tra il 45% e il 100% del massimo, gli altri tra 0% e 60%. Mai due volte la stessa Incisione su un oggetto.",
+ "perSlot": {
+  "arma": {
+   "attacco %": 10,
+   "critico %": 8,
+   "perforazione %": 6,
+   "danno abilità %": 8,
+   "velocità abilità %": 10,
+   "furto vita %": 4,
+   "forte contro una famiglia %": 15
+  },
+  "mano secondaria": {
+   "difesa %": 8,
+   "blocco %": 10,
+   "danni da giocatori -%": 6,
+   "vita": 600,
+   "resistenza ai controlli %": 15
+  },
+  "elmo": {
+   "vita": 800,
+   "rigenerazione vita %": 20,
+   "resistenza a un elemento %": 10,
+   "velocità d'attacco %": 6,
+   "forte contro una famiglia %": 8
+  },
+  "armatura": {
+   "vita": 1200,
+   "difesa %": 8,
+   "danni da giocatori -%": 8,
+   "resistenza a un elemento %": 12,
+   "riflesso %": 5
+  },
+  "stivali": {
+   "corsa %": 10,
+   "schivata %": 6,
+   "vita": 500,
+   "mana": 400,
+   "durata rallentamenti -%": 20
+  },
+  "bracciali": {
+   "attacco %": 5,
+   "critico %": 5,
+   "danno abilità %": 5,
+   "vita": 500,
+   "forte contro una famiglia %": 8
+  },
+  "collana": {
+   "attacco %": 5,
+   "danno critico %": 15,
+   "mana": 500,
+   "resistenza ai controlli %": 10,
+   "aurei trovati %": 8
+  },
+  "orecchini": {
+   "corsa %": 6,
+   "critico %": 6,
+   "rigenerazione mana %": 20,
+   "oggetti trovati %": 6,
+   "forte contro una famiglia %": 8
+  },
+  "cintura": {
+   "vita": 500,
+   "difesa %": 5,
+   "resistenza a un elemento %": 10,
+   "effetto pozioni %": 10,
+   "tasche in più": 4
+  }
+ },
+ "famiglie": [
+  "bestie",
+  "non-morti",
+  "umani",
+  "creature elementali",
+  "creature del bosco",
+  "macchine antiche"
+ ],
+ "elementi": [
+  "fuoco",
+  "gelo",
+  "fulmine",
+  "veleno",
+  "vuoto",
+  "luce"
+ ],
+ "tettiPersonaggio": {
+  "attacco %": 35,
+  "critico %": 45,
+  "perforazione %": 20,
+  "velocità d'attacco %": 50,
+  "corsa %": 45,
+  "furto vita %": 12,
+  "danni da giocatori -%": 25,
+  "danni da boss -%": 30
+ }
+}

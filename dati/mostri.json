@@ -1,0 +1,1062 @@
+{
+ "_nota": "Statistiche = curva del livello (dati/curva-livelli.json) x moltiplicatori del tipo. gemelloUmbrar = stesso mostro nella mappa gemella del regno di Umbrar: stesso modello base, pelo/vestiti/effetti diversi.",
+ "tipi": {
+  "normale": {
+   "vita": 1,
+   "attacco": 1,
+   "esperienza": 1,
+   "aurei": 1,
+   "ricomparsa": 14
+  },
+  "veloce": {
+   "vita": 0.8,
+   "attacco": 0.85,
+   "esperienza": 0.9,
+   "aurei": 0.9,
+   "ricomparsa": 14
+  },
+  "robusto": {
+   "vita": 1.7,
+   "attacco": 1.15,
+   "esperienza": 1.6,
+   "aurei": 1.5,
+   "ricomparsa": 18
+  },
+  "tiratore": {
+   "vita": 0.75,
+   "attacco": 1.0,
+   "esperienza": 1.0,
+   "aurei": 1.0,
+   "ricomparsa": 16
+  },
+  "incantatore": {
+   "vita": 0.8,
+   "attacco": 1.15,
+   "esperienza": 1.15,
+   "aurei": 1.1,
+   "ricomparsa": 18
+  },
+  "elite": {
+   "vita": 8,
+   "attacco": 1.7,
+   "esperienza": 8,
+   "aurei": 9,
+   "ricomparsa": 600
+  },
+  "capo": {
+   "vita": 140,
+   "attacco": 2.2,
+   "esperienza": 90,
+   "aurei": 120,
+   "ricomparsa": 10800
+  },
+  "boss_dungeon": {
+   "vita": "vedi dungeon.json",
+   "attacco": 2.4,
+   "esperienza": 120,
+   "aurei": 150,
+   "ricomparsa": 0
+  }
+ },
+ "mostri": [
+  {
+   "id": "volpe_rossa",
+   "nome": "Volpe Rossa",
+   "livello": 1,
+   "tipo": "normale",
+   "zona": "valle",
+   "modelloBase": "volpe",
+   "comportamento": "gira in coppia, scappa per 2 s al primo colpo e poi torna",
+   "gemelloUmbrar": "Volpe d'Argento"
+  },
+  {
+   "id": "volpe_famelica",
+   "nome": "Volpe Famelica",
+   "livello": 2,
+   "tipo": "veloce",
+   "zona": "valle",
+   "modelloBase": "volpe",
+   "comportamento": "gruppi di 3, aggressiva se ti avvicini a 6 m",
+   "gemelloUmbrar": "Volpe Cinerea"
+  },
+  {
+   "id": "cinghiale",
+   "nome": "Cinghiale",
+   "livello": 3,
+   "tipo": "robusto",
+   "zona": "valle",
+   "modelloBase": "cinghiale",
+   "comportamento": "carica in linea retta dopo 0,8 s di preavviso",
+   "gemelloUmbrar": "Cinghiale Cinereo"
+  },
+  {
+   "id": "lupo_grigio",
+   "nome": "Lupo Grigio",
+   "livello": 5,
+   "tipo": "normale",
+   "zona": "valle",
+   "modelloBase": "lupo",
+   "comportamento": "branco di 4, ti gira attorno e attacca a turno",
+   "gemelloUmbrar": "Lupo delle Brume"
+  },
+  {
+   "id": "cinghiale_zannuto",
+   "nome": "Cinghiale Zannuto",
+   "livello": 6,
+   "tipo": "robusto",
+   "zona": "valle",
+   "modelloBase": "cinghiale",
+   "comportamento": "carica due volte di fila",
+   "gemelloUmbrar": "Cinghiale Lunare"
+  },
+  {
+   "id": "lupo_famelico",
+   "nome": "Lupo Famelico",
+   "livello": 7,
+   "tipo": "veloce",
+   "zona": "valle",
+   "modelloBase": "lupo",
+   "comportamento": "branco di 5, ulula e chiama il branco vicino",
+   "gemelloUmbrar": "Lupo Smunto"
+  },
+  {
+   "id": "orso_bruno",
+   "nome": "Orso Bruno",
+   "livello": 8,
+   "tipo": "robusto",
+   "zona": "valle",
+   "modelloBase": "orso",
+   "comportamento": "si alza e abbatte le zampe: cerchio rosso di 2 m",
+   "gemelloUmbrar": "Orso d'Ardesia"
+  },
+  {
+   "id": "lupo_nero",
+   "nome": "Lupo Nero",
+   "livello": 9,
+   "tipo": "normale",
+   "zona": "valle",
+   "modelloBase": "lupo",
+   "comportamento": "branco di 4, più attivo di notte (+20% corsa)",
+   "gemelloUmbrar": "Lupo Notturno"
+  },
+  {
+   "id": "vecchio_squarcio",
+   "nome": "Vecchio Squarcio",
+   "livello": 10,
+   "tipo": "elite",
+   "zona": "valle",
+   "modelloBase": "orso",
+   "comportamento": "orso con cicatrici, a metà vita ruggisce e spaventa",
+   "gemelloUmbrar": "Vecchia Lama"
+  },
+  {
+   "id": "orso_famelico",
+   "nome": "Orso Famelico",
+   "livello": 10,
+   "tipo": "robusto",
+   "zona": "valle",
+   "modelloBase": "orso",
+   "comportamento": "insegue a lungo, 40 m",
+   "gemelloUmbrar": "Orso Lunare"
+  },
+  {
+   "id": "lupo_maledetto",
+   "nome": "Lupo Maledetto",
+   "livello": 11,
+   "tipo": "normale",
+   "zona": "valle",
+   "modelloBase": "lupo",
+   "comportamento": "morso che avvelena per 4 s",
+   "gemelloUmbrar": "Lupo Maledetto"
+  },
+  {
+   "id": "ossuto_errante",
+   "nome": "Ossuto Errante",
+   "livello": 12,
+   "tipo": "normale",
+   "zona": "valle",
+   "modelloBase": "scheletro",
+   "comportamento": "se cade può rialzarsi una volta con il 25% di vita",
+   "gemelloUmbrar": "Ossuto Errante"
+  },
+  {
+   "id": "arciere_osso",
+   "nome": "Arciere d'Osso",
+   "livello": 13,
+   "tipo": "tiratore",
+   "zona": "valle",
+   "modelloBase": "scheletro",
+   "comportamento": "tiene la distanza, 12 m",
+   "gemelloUmbrar": "Arciere d'Osso"
+  },
+  {
+   "id": "guardiano_osso",
+   "nome": "Guardiano d'Osso",
+   "livello": 14,
+   "tipo": "robusto",
+   "zona": "valle",
+   "modelloBase": "scheletro",
+   "comportamento": "alza lo scudo: davanti subisce metà danno",
+   "gemelloUmbrar": "Guardiano d'Osso"
+  },
+  {
+   "id": "lupo_alfa",
+   "nome": "Lupo Alfa",
+   "livello": 15,
+   "tipo": "capo",
+   "zona": "valle",
+   "modelloBase": "lupo",
+   "comportamento": "capo della valle: balzo, ululato che chiama 4 lupi al 60% e al 30%",
+   "gemelloUmbrar": "Regina delle Linci"
+  },
+  {
+   "id": "predone_bosco",
+   "nome": "Predone del Bosco",
+   "livello": 15,
+   "tipo": "normale",
+   "zona": "cedrombra",
+   "modelloBase": "umano",
+   "comportamento": "gruppi di 3 con un arciere",
+   "gemelloUmbrar": "Bracconiere"
+  },
+  {
+   "id": "predone_arciere",
+   "nome": "Predone Arciere",
+   "livello": 16,
+   "tipo": "tiratore",
+   "zona": "cedrombra",
+   "modelloBase": "umano",
+   "comportamento": "frecce che rallentano",
+   "gemelloUmbrar": "Bracconiere Arciere"
+  },
+  {
+   "id": "lupo_ombra",
+   "nome": "Lupo d'Ombra",
+   "livello": 16,
+   "tipo": "veloce",
+   "zona": "cedrombra",
+   "modelloBase": "lupo",
+   "comportamento": "diventa quasi invisibile finché non attacca",
+   "gemelloUmbrar": "Lince d'Ombra"
+  },
+  {
+   "id": "bruto_predoni",
+   "nome": "Bruto dei Predoni",
+   "livello": 18,
+   "tipo": "robusto",
+   "zona": "cedrombra",
+   "modelloBase": "umano",
+   "comportamento": "mazza a terra: stordisce 0,8 s",
+   "gemelloUmbrar": "Bruto dei Bracconieri"
+  },
+  {
+   "id": "varro",
+   "nome": "Varro il Brigante",
+   "livello": 19,
+   "tipo": "elite",
+   "zona": "cedrombra",
+   "modelloBase": "umano",
+   "comportamento": "para i colpi frontali, lancia fumo e cambia posto",
+   "gemelloUmbrar": "Ilda la Tagliagole"
+  },
+  {
+   "id": "ossuto_tumuli",
+   "nome": "Ossuto dei Tumuli",
+   "livello": 18,
+   "tipo": "normale",
+   "zona": "tumuli",
+   "modelloBase": "scheletro",
+   "comportamento": "escono dalla terra quando passi",
+   "gemelloUmbrar": "Ossuto del Lago"
+  },
+  {
+   "id": "lupo_spettrale",
+   "nome": "Lupo Spettrale",
+   "livello": 20,
+   "tipo": "veloce",
+   "zona": "tumuli",
+   "modelloBase": "lupo",
+   "comportamento": "attraversa gli altri mostri, morso che brucia mana",
+   "gemelloUmbrar": "Cervo Spettrale"
+  },
+  {
+   "id": "sentinella_tumuli",
+   "nome": "Sentinella dei Tumuli",
+   "livello": 22,
+   "tipo": "robusto",
+   "zona": "tumuli",
+   "modelloBase": "scheletro",
+   "comportamento": "fendente a cerchio 3 m",
+   "gemelloUmbrar": "Sentinella del Lago"
+  },
+  {
+   "id": "predone_cremisi",
+   "nome": "Predone Cremisi",
+   "livello": 22,
+   "tipo": "normale",
+   "zona": "braci",
+   "modelloBase": "umano",
+   "comportamento": "lancia bottiglie di fuoco",
+   "gemelloUmbrar": "Eretico della Luna"
+  },
+  {
+   "id": "iena_braci",
+   "nome": "Iena delle Braci",
+   "livello": 24,
+   "tipo": "veloce",
+   "zona": "braci",
+   "modelloBase": "iena",
+   "comportamento": "branco di 6, attacca chi ha meno vita",
+   "gemelloUmbrar": "Iena delle Nebbie"
+  },
+  {
+   "id": "spaccaossa",
+   "nome": "Spaccaossa delle Braci",
+   "livello": 26,
+   "tipo": "robusto",
+   "zona": "braci",
+   "modelloBase": "umano",
+   "comportamento": "tre martellate di seguito, poi resta scoperto 2 s",
+   "gemelloUmbrar": "Spaccaossa Eretico"
+  },
+  {
+   "id": "ossuto_cripta",
+   "nome": "Ossuto della Cripta",
+   "livello": 20,
+   "tipo": "normale",
+   "zona": "cripta",
+   "modelloBase": "scheletro",
+   "comportamento": "gruppi da 5"
+  },
+  {
+   "id": "arciere_cripta",
+   "nome": "Arciere della Cripta",
+   "livello": 21,
+   "tipo": "tiratore",
+   "zona": "cripta",
+   "modelloBase": "scheletro",
+   "comportamento": "tiro a tre frecce"
+  },
+  {
+   "id": "custode_cripta",
+   "nome": "Custode della Cripta",
+   "livello": 23,
+   "tipo": "elite",
+   "zona": "cripta",
+   "modelloBase": "scheletro",
+   "comportamento": "scudo runico: si rompe con 10 colpi"
+  },
+  {
+   "id": "re_sepolto",
+   "nome": "Re Sepolto",
+   "livello": 25,
+   "tipo": "boss_dungeon",
+   "zona": "cripta",
+   "modelloBase": "re_scheletro",
+   "comportamento": "colpo a terra con cerchio 5 m, servi al 66% e 33%, furia sotto il 25%"
+  },
+  {
+   "id": "disertore",
+   "nome": "Soldato Disertore",
+   "livello": 24,
+   "tipo": "normale",
+   "zona": "aurelia",
+   "modelloBase": "umano",
+   "comportamento": "formazione di 4, si coprono a vicenda",
+   "gemelloUmbrar": "Soldato Rinnegato"
+  },
+  {
+   "id": "disertore_arciere",
+   "nome": "Arciere Disertore",
+   "livello": 26,
+   "tipo": "tiratore",
+   "zona": "aurelia",
+   "modelloBase": "umano",
+   "comportamento": "freccia caricata annunciata da una linea",
+   "gemelloUmbrar": "Arciere Rinnegato"
+  },
+  {
+   "id": "cinghiale_corazzato",
+   "nome": "Cinghiale Corazzato",
+   "livello": 27,
+   "tipo": "robusto",
+   "zona": "aurelia",
+   "modelloBase": "cinghiale",
+   "comportamento": "piastre: subisce -30% finché non lo getti a terra",
+   "gemelloUmbrar": "Alce Corazzata"
+  },
+  {
+   "id": "mantide_messi",
+   "nome": "Mantide delle Messi",
+   "livello": 28,
+   "tipo": "veloce",
+   "zona": "aurelia",
+   "modelloBase": "mantide",
+   "comportamento": "nascosta nel grano, balzo di 6 m",
+   "gemelloUmbrar": "Mantide d'Argento"
+  },
+  {
+   "id": "ladra_reliquie",
+   "nome": "Ladra di Reliquie",
+   "livello": 29,
+   "tipo": "veloce",
+   "zona": "aurelia",
+   "modelloBase": "umano",
+   "comportamento": "ti ruba una pozione e scappa: se la prendi ne lascia tre",
+   "gemelloUmbrar": "Ladra di Lanterne"
+  },
+  {
+   "id": "spaventapasseri",
+   "nome": "Spaventapasseri Vivo",
+   "livello": 30,
+   "tipo": "incantatore",
+   "zona": "aurelia",
+   "modelloBase": "fantoccio",
+   "comportamento": "fa paura per 1 s, evoca corvi",
+   "gemelloUmbrar": "Fantoccio di Rami"
+  },
+  {
+   "id": "grifone_giovane",
+   "nome": "Grifone Giovane",
+   "livello": 32,
+   "tipo": "robusto",
+   "zona": "aurelia",
+   "modelloBase": "grifone",
+   "comportamento": "picchiata dall'alto con ombra a terra",
+   "gemelloUmbrar": "Gufo Gigante"
+  },
+  {
+   "id": "disertore_fuoco",
+   "nome": "Lanciafiamme Disertore",
+   "livello": 33,
+   "tipo": "incantatore",
+   "zona": "aurelia",
+   "modelloBase": "umano",
+   "comportamento": "cono di fuoco a tratti",
+   "gemelloUmbrar": "Lanciagelo Rinnegato"
+  },
+  {
+   "id": "orsola_rossa",
+   "nome": "Orsola la Rossa",
+   "livello": 34,
+   "tipo": "elite",
+   "zona": "aurelia",
+   "modelloBase": "umano",
+   "comportamento": "capitana dei disertori, stendardo che cura le truppe",
+   "gemelloUmbrar": "Corvino il Muto"
+  },
+  {
+   "id": "toro_bronzo",
+   "nome": "Toro di Bronzo",
+   "livello": 35,
+   "tipo": "capo",
+   "zona": "aurelia",
+   "modelloBase": "toro",
+   "comportamento": "statua che si è svegliata: carica che rompe le colonne, vapore che acceca",
+   "gemelloUmbrar": "Cervo di Ferro"
+  },
+  {
+   "id": "razziatore",
+   "nome": "Razziatore del Confine",
+   "livello": 33,
+   "tipo": "normale",
+   "zona": "confine",
+   "modelloBase": "umano",
+   "comportamento": "combatte anche contro gli altri mostri"
+  },
+  {
+   "id": "segugio_guerra",
+   "nome": "Segugio di Guerra",
+   "livello": 34,
+   "tipo": "veloce",
+   "zona": "confine",
+   "modelloBase": "segugio",
+   "comportamento": "segue le tracce di chi ha ucciso da poco un giocatore"
+  },
+  {
+   "id": "arpia_guadi",
+   "nome": "Arpia dei Guadi",
+   "livello": 36,
+   "tipo": "tiratore",
+   "zona": "confine",
+   "modelloBase": "arpia",
+   "comportamento": "vola, scende a colpire ogni 8 s"
+  },
+  {
+   "id": "cornuto_guerriero",
+   "nome": "Cornuto Guerriero",
+   "livello": 37,
+   "tipo": "normale",
+   "zona": "confine",
+   "modelloBase": "cornuto",
+   "comportamento": "testata che spinge di 3 m"
+  },
+  {
+   "id": "cornuto_sciamano",
+   "nome": "Cornuto Sciamano",
+   "livello": 39,
+   "tipo": "incantatore",
+   "zona": "confine",
+   "modelloBase": "cornuto",
+   "comportamento": "cura i compagni: va fermato per primo"
+  },
+  {
+   "id": "cornuto_furioso",
+   "nome": "Cornuto Furioso",
+   "livello": 41,
+   "tipo": "robusto",
+   "zona": "confine",
+   "modelloBase": "cornuto",
+   "comportamento": "più perde vita più corre"
+  },
+  {
+   "id": "ogre_guadi",
+   "nome": "Ogre dei Guadi",
+   "livello": 42,
+   "tipo": "robusto",
+   "zona": "confine",
+   "modelloBase": "ogre",
+   "comportamento": "solleva e lancia sassi, 14 m"
+  },
+  {
+   "id": "rapace_ferro",
+   "nome": "Rapace di Ferro",
+   "livello": 43,
+   "tipo": "veloce",
+   "zona": "confine",
+   "modelloBase": "rapace",
+   "comportamento": "afferra e sposta di 5 m"
+  },
+  {
+   "id": "signore_cornuti",
+   "nome": "Signore dei Cornuti",
+   "livello": 44,
+   "tipo": "elite",
+   "zona": "confine",
+   "modelloBase": "cornuto",
+   "comportamento": "chiama la tribù con il corno"
+  },
+  {
+   "id": "kharzul",
+   "nome": "Kharzul, il Muro che Cammina",
+   "livello": 45,
+   "tipo": "capo",
+   "zona": "confine",
+   "modelloBase": "gigante",
+   "comportamento": "boss mondiale del confine: ogni gamba ha la sua vita, i due regni se lo contendono"
+  },
+  {
+   "id": "scorpione_vetro",
+   "nome": "Scorpione Vetroso",
+   "livello": 43,
+   "tipo": "normale",
+   "zona": "cenere",
+   "modelloBase": "scorpione",
+   "comportamento": "sotto la sabbia finché non sei a 4 m, coda che avvelena"
+  },
+  {
+   "id": "vipera_sabbie",
+   "nome": "Vipera delle Sabbie",
+   "livello": 45,
+   "tipo": "veloce",
+   "zona": "cenere",
+   "modelloBase": "serpente",
+   "comportamento": "sputa veleno a terra"
+  },
+  {
+   "id": "sciacallo_ossidiana",
+   "nome": "Sciacallo d'Ossidiana",
+   "livello": 46,
+   "tipo": "veloce",
+   "zona": "cenere",
+   "modelloBase": "iena",
+   "comportamento": "in branco di 6, schegge quando muore"
+  },
+  {
+   "id": "nomade_velato",
+   "nome": "Nomade Velato",
+   "livello": 48,
+   "tipo": "normale",
+   "zona": "cenere",
+   "modelloBase": "umano",
+   "comportamento": "due lame, schiva una volta"
+  },
+  {
+   "id": "tessitrice_sabbia",
+   "nome": "Tessitrice di Sabbia",
+   "livello": 50,
+   "tipo": "incantatore",
+   "zona": "cenere",
+   "modelloBase": "ragno",
+   "comportamento": "tela che blocca 1 s"
+  },
+  {
+   "id": "guardiano_sale",
+   "nome": "Guardiano di Sale",
+   "livello": 52,
+   "tipo": "robusto",
+   "zona": "cenere",
+   "modelloBase": "golem",
+   "comportamento": "quando muore lascia una statua che rallenta"
+  },
+  {
+   "id": "salmastro",
+   "nome": "Imbalsamato di Sale",
+   "livello": 54,
+   "tipo": "robusto",
+   "zona": "cenere",
+   "modelloBase": "scheletro",
+   "comportamento": "maledizione: -10% cure per 10 s"
+  },
+  {
+   "id": "falco_cenere",
+   "nome": "Falco di Cenere",
+   "livello": 55,
+   "tipo": "tiratore",
+   "zona": "cenere",
+   "modelloBase": "rapace",
+   "comportamento": "piume come lame a ventaglio"
+  },
+  {
+   "id": "golem_vetro",
+   "nome": "Golem di Vetro",
+   "livello": 57,
+   "tipo": "robusto",
+   "zona": "cenere",
+   "modelloBase": "golem",
+   "comportamento": "riflette le magie quando brilla"
+  },
+  {
+   "id": "predatrice_dune",
+   "nome": "Predatrice delle Dune",
+   "livello": 56,
+   "tipo": "elite",
+   "zona": "cenere",
+   "modelloBase": "ragno",
+   "comportamento": "scava e riappare sotto di te"
+  },
+  {
+   "id": "azhur",
+   "nome": "Azhur, Sovrano di Sale",
+   "livello": 58,
+   "tipo": "capo",
+   "zona": "cenere",
+   "modelloBase": "re_scheletro",
+   "comportamento": "tempesta di sabbia: si resta dietro le colonne"
+  },
+  {
+   "id": "lupo_brina",
+   "nome": "Lupo di Brina",
+   "livello": 56,
+   "tipo": "veloce",
+   "zona": "brina",
+   "modelloBase": "lupo",
+   "comportamento": "morso che rallenta"
+  },
+  {
+   "id": "bestione_brina",
+   "nome": "Bestione di Brina",
+   "livello": 58,
+   "tipo": "robusto",
+   "zona": "brina",
+   "modelloBase": "yeti",
+   "comportamento": "lancia neve compatta, stordisce"
+  },
+  {
+   "id": "spettro_gelido",
+   "nome": "Spettro Gelido",
+   "livello": 60,
+   "tipo": "incantatore",
+   "zona": "brina",
+   "modelloBase": "spettro",
+   "comportamento": "attraversa i muri di ghiaccio"
+  },
+  {
+   "id": "arciere_gelo",
+   "nome": "Arciere del Gelo",
+   "livello": 62,
+   "tipo": "tiratore",
+   "zona": "brina",
+   "modelloBase": "umano",
+   "comportamento": "freccia che lascia una lastra scivolosa"
+  },
+  {
+   "id": "orso_glaciale",
+   "nome": "Orso Glaciale",
+   "livello": 63,
+   "tipo": "robusto",
+   "zona": "brina",
+   "modelloBase": "orso",
+   "comportamento": "soffio gelido a cono"
+  },
+  {
+   "id": "cavaliere_assiderato",
+   "nome": "Cavaliere Assiderato",
+   "livello": 65,
+   "tipo": "robusto",
+   "zona": "brina",
+   "modelloBase": "cavaliere",
+   "comportamento": "scudo di ghiaccio da rompere col fuoco"
+  },
+  {
+   "id": "figlia_tormenta",
+   "nome": "Figlia della Tormenta",
+   "livello": 66,
+   "tipo": "incantatore",
+   "zona": "brina",
+   "modelloBase": "spettro",
+   "comportamento": "tormenta che nasconde la minimappa"
+  },
+  {
+   "id": "golem_ghiaccio",
+   "nome": "Golem di Ghiaccio",
+   "livello": 68,
+   "tipo": "robusto",
+   "zona": "brina",
+   "modelloBase": "golem",
+   "comportamento": "si divide in due al 50%"
+  },
+  {
+   "id": "madre_valanghe",
+   "nome": "Madre delle Valanghe",
+   "livello": 69,
+   "tipo": "elite",
+   "zona": "brina",
+   "modelloBase": "yeti",
+   "comportamento": "provoca una valanga in una corsia"
+  },
+  {
+   "id": "cervo_inverno",
+   "nome": "Cervo Bianco dell'Inverno",
+   "livello": 70,
+   "tipo": "capo",
+   "zona": "brina",
+   "modelloBase": "cervo",
+   "comportamento": "il terreno gela a spicchi: ci si sposta seguendo la luce"
+  },
+  {
+   "id": "salamandra",
+   "nome": "Salamandra",
+   "livello": 66,
+   "tipo": "normale",
+   "zona": "brace",
+   "modelloBase": "lucertola",
+   "comportamento": "lascia una scia di fuoco"
+  },
+  {
+   "id": "scarabeo_magma",
+   "nome": "Scarabeo di Magma",
+   "livello": 68,
+   "tipo": "robusto",
+   "zona": "brace",
+   "modelloBase": "scarabeo",
+   "comportamento": "esplode se muore vicino a te"
+  },
+  {
+   "id": "fante_cenere",
+   "nome": "Fante di Cenere",
+   "livello": 70,
+   "tipo": "normale",
+   "zona": "brace",
+   "modelloBase": "cavaliere",
+   "comportamento": "si rialza se il suo ufficiale è vivo"
+  },
+  {
+   "id": "fonditore",
+   "nome": "Fonditore",
+   "livello": 72,
+   "tipo": "incantatore",
+   "zona": "brace",
+   "modelloBase": "demone",
+   "comportamento": "versa metallo fuso in cerchi"
+  },
+  {
+   "id": "fenice_caduta",
+   "nome": "Fenice Caduta",
+   "livello": 74,
+   "tipo": "tiratore",
+   "zona": "brace",
+   "modelloBase": "rapace",
+   "comportamento": "rinasce una volta da un uovo: va rotto entro 5 s"
+  },
+  {
+   "id": "titano_scorie",
+   "nome": "Titano di Scorie",
+   "livello": 76,
+   "tipo": "robusto",
+   "zona": "brace",
+   "modelloBase": "golem",
+   "comportamento": "ogni passo fa tremare"
+  },
+  {
+   "id": "fiamma_errante",
+   "nome": "Fiamma Errante",
+   "livello": 77,
+   "tipo": "veloce",
+   "zona": "brace",
+   "modelloBase": "spettro",
+   "comportamento": "insegue chi ha più mana"
+  },
+  {
+   "id": "forgiatore_folle",
+   "nome": "Forgiatore Folle",
+   "livello": 78,
+   "tipo": "elite",
+   "zona": "brace",
+   "modelloBase": "demone",
+   "comportamento": "ruba il bagliore delle armi +7: per 5 s colpisce con quello"
+  },
+  {
+   "id": "vulkarn",
+   "nome": "Vulkarn, Cuore di Magma",
+   "livello": 79,
+   "tipo": "capo",
+   "zona": "brace",
+   "modelloBase": "golem",
+   "comportamento": "la lava sale a ondate, ci si salva sulle rocce"
+  },
+  {
+   "id": "driade_spenta",
+   "nome": "Driade Spenta",
+   "livello": 75,
+   "tipo": "normale",
+   "zona": "sussurri",
+   "modelloBase": "driade",
+   "comportamento": "ruba mana a ogni colpo"
+  },
+  {
+   "id": "quercia_vagante",
+   "nome": "Quercia Vagante",
+   "livello": 77,
+   "tipo": "robusto",
+   "zona": "sussurri",
+   "modelloBase": "albero",
+   "comportamento": "radici che bloccano 1 s"
+  },
+  {
+   "id": "corvo_sussurri",
+   "nome": "Corvo dei Sussurri",
+   "livello": 78,
+   "tipo": "veloce",
+   "zona": "sussurri",
+   "modelloBase": "corvo",
+   "comportamento": "stormi di 8"
+  },
+  {
+   "id": "strega_muschio",
+   "nome": "Strega del Muschio",
+   "livello": 80,
+   "tipo": "incantatore",
+   "zona": "sussurri",
+   "modelloBase": "umano",
+   "comportamento": "trasforma in rana per 3 s (mai in PvP)"
+  },
+  {
+   "id": "cervo_spettrale",
+   "nome": "Cervo Spettrale",
+   "livello": 81,
+   "tipo": "veloce",
+   "zona": "sussurri",
+   "modelloBase": "cervo",
+   "comportamento": "carica attraverso gli alberi"
+  },
+  {
+   "id": "fungo_urlante",
+   "nome": "Fungo Urlante",
+   "livello": 82,
+   "tipo": "incantatore",
+   "zona": "sussurri",
+   "modelloBase": "fungo",
+   "comportamento": "spore: colpire da lontano"
+  },
+  {
+   "id": "cacciatore_senza_volto",
+   "nome": "Cacciatore Senza Volto",
+   "livello": 84,
+   "tipo": "tiratore",
+   "zona": "sussurri",
+   "modelloBase": "umano",
+   "comportamento": "segna un bersaglio e lo segue"
+  },
+  {
+   "id": "vedova_rami",
+   "nome": "La Vedova dei Rami",
+   "livello": 85,
+   "tipo": "elite",
+   "zona": "sussurri",
+   "modelloBase": "driade",
+   "comportamento": "piange: chi la ascolta fermo si addormenta"
+  },
+  {
+   "id": "grande_cavo",
+   "nome": "Il Grande Cavo",
+   "livello": 86,
+   "tipo": "capo",
+   "zona": "sussurri",
+   "modelloBase": "albero",
+   "comportamento": "si entra nel suo tronco a turni per colpire il cuore"
+  },
+  {
+   "id": "tigre_cremisi",
+   "nome": "Tigre Cremisi",
+   "livello": 84,
+   "tipo": "veloce",
+   "zona": "cremisi",
+   "modelloBase": "tigre",
+   "comportamento": "due balzi di fila"
+  },
+  {
+   "id": "ronin_sanguigno",
+   "nome": "Ronin Sanguigno",
+   "livello": 86,
+   "tipo": "normale",
+   "zona": "cremisi",
+   "modelloBase": "umano",
+   "comportamento": "para e contrattacca se colpisci quando alza la lama"
+  },
+  {
+   "id": "ninfa_cremisi",
+   "nome": "Ninfa Cremisi",
+   "livello": 87,
+   "tipo": "incantatore",
+   "zona": "cremisi",
+   "modelloBase": "driade",
+   "comportamento": "petali taglienti in cerchio"
+  },
+  {
+   "id": "scimmia_corteccia",
+   "nome": "Scimmia di Corteccia",
+   "livello": 88,
+   "tipo": "veloce",
+   "zona": "cremisi",
+   "modelloBase": "scimmia",
+   "comportamento": "lancia i tuoi stessi effetti a terra"
+  },
+  {
+   "id": "serpe_cielo",
+   "nome": "Serpe del Cielo",
+   "livello": 90,
+   "tipo": "tiratore",
+   "zona": "cremisi",
+   "modelloBase": "drago_serpente",
+   "comportamento": "vola in tondo, fulmini sottili"
+  },
+  {
+   "id": "monaco_corrotto",
+   "nome": "Monaco Corrotto",
+   "livello": 91,
+   "tipo": "robusto",
+   "zona": "cremisi",
+   "modelloBase": "umano",
+   "comportamento": "immune ai controlli finché medita"
+  },
+  {
+   "id": "colosso_radici",
+   "nome": "Colosso di Radici",
+   "livello": 92,
+   "tipo": "robusto",
+   "zona": "cremisi",
+   "modelloBase": "albero",
+   "comportamento": "strappa il terreno e lo lancia"
+  },
+  {
+   "id": "maestro_luna",
+   "nome": "Maestro della Luna Rossa",
+   "livello": 92,
+   "tipo": "elite",
+   "zona": "cremisi",
+   "modelloBase": "umano",
+   "comportamento": "copia l'ultima abilità che hai usato"
+  },
+  {
+   "id": "madre_cremisi",
+   "nome": "Akane, la Madre Cremisi",
+   "livello": 93,
+   "tipo": "capo",
+   "zona": "cremisi",
+   "modelloBase": "driade",
+   "comportamento": "tre fasi: fiore, bosco, incendio"
+  },
+  {
+   "id": "legionario",
+   "nome": "Legionario Antico",
+   "livello": 92,
+   "tipo": "normale",
+   "zona": "impero",
+   "modelloBase": "cavaliere",
+   "comportamento": "testuggine: va aperta dai lati"
+  },
+  {
+   "id": "automa_solare",
+   "nome": "Automa Solare",
+   "livello": 94,
+   "tipo": "robusto",
+   "zona": "impero",
+   "modelloBase": "automa",
+   "comportamento": "raggio che gira: ci si ripara dietro i pilastri"
+  },
+  {
+   "id": "automa_lunare",
+   "nome": "Automa Lunare",
+   "livello": 94,
+   "tipo": "robusto",
+   "zona": "impero",
+   "modelloBase": "automa",
+   "comportamento": "inverte la gravità in un cerchio"
+  },
+  {
+   "id": "inquisitore",
+   "nome": "Inquisitore dell'Eclisse",
+   "livello": 96,
+   "tipo": "incantatore",
+   "zona": "impero",
+   "modelloBase": "umano",
+   "comportamento": "mette il silenzio per 1,5 s"
+  },
+  {
+   "id": "cavaliere_alba",
+   "nome": "Cavaliere dell'Alba Spenta",
+   "livello": 97,
+   "tipo": "robusto",
+   "zona": "impero",
+   "modelloBase": "cavaliere",
+   "comportamento": "carica in coppia"
+  },
+  {
+   "id": "custode_alato",
+   "nome": "Custode Alato",
+   "livello": 98,
+   "tipo": "tiratore",
+   "zona": "impero",
+   "modelloBase": "rapace",
+   "comportamento": "lance di luce dall'alto"
+  },
+  {
+   "id": "colosso_imperiale",
+   "nome": "Colosso Imperiale",
+   "livello": 99,
+   "tipo": "robusto",
+   "zona": "impero",
+   "modelloBase": "gigante",
+   "comportamento": "si arrampica chi vuole colpire la testa: danno x3"
+  },
+  {
+   "id": "comandante_eclisse",
+   "nome": "Comandante dell'Eclisse",
+   "livello": 99,
+   "tipo": "elite",
+   "zona": "impero",
+   "modelloBase": "cavaliere",
+   "comportamento": "alterna forma solare e lunare"
+  },
+  {
+   "id": "drago_eclisse",
+   "nome": "Drago dell'Eclisse",
+   "livello": 99,
+   "tipo": "boss_dungeon",
+   "zona": "impero",
+   "modelloBase": "drago",
+   "comportamento": "raid: vedi dungeon.json"
+  }
+ ]
+}

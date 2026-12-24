@@ -1,0 +1,29 @@
+# 29. Decisioni aperte
+
+Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele può cambiarle quando vuole. **Non mandargli questa lista tutta insieme**: si chiede una cosa alla volta, quando serve davvero, con opzioni e una raccomandazione.
+
+| N. | Decisione | Proposta attuale | Quando chiederla |
+|---|---|---|---|
+| 1 | Nome del gioco | Vaelora resta (confermato nel vecchio progetto) | mai, salvo suo messaggio. Prima del lancio: verifica del marchio |
+| 2 | Quanto è lungo il percorso | circa 800 ore da soli, 480-570 in gruppo. `moltiplicatoreTempo` lo cambia tutto | dopo la tappa 3, quando ha giocato |
+| 3 | Bonus del gruppo | +20% in 2 fino a +115% in 8 | tappa 2 |
+| 4 | Riuscita e costi del Fabbro | tabella docs/06, fallimento -1 (questo è deciso) | tappa 2 |
+| 5 | Limite del danno PvP | duelli di circa 20 secondi a parità | tappa 4 |
+| 6 | Perdita di esperienza alla morte | 2% dal livello 15, recuperabile al 75% | tappa 3 |
+| 7 | Come guadagna il gioco | gratis, solo aspetti e comodità senza vantaggio | tappa 6 |
+| 8 | Colori dei regni | Solenne oro e cremisi, Umbrar viola e azzurro | tappa 4, con le prime immagini di Umbrar |
+| 9 | Modelli: se Blender da solo non arriva a 85 | tre strade in docs/19, una con un mese di servizio a pagamento | solo se succede, a fine tappa 1 |
+| 10 | Server online | piccolo server a pagamento dalla tappa 2 | quando vuole giocare con amici da casa |
+| 11 | iPhone e computer Mac | dopo Android e PC, richiede account a pagamento e un Mac nel cloud | tappa 6 |
+| 12 | Voci | solo frasi brevi e versi; voci piene nella storia più avanti | tappa 3 |
+| 13 | Differenza di forza nel PvP all'aperto | conta (15% in più = 6-7 vittorie su 10), arena pareggiata | tappa 4 |
+| 14 | Genere dei personaggi | due corpi per ogni classe, Sciamana compresa | tappa 1, prima della seconda classe |
+| 15 | Bonus dei due regni | Solenne riceve danni divisi per 1,10, Umbrar li infligge moltiplicati per 1,10, solo contro l'altro regno: si annullano | tappa 4 |
+| 16 | Musica | scritta da noi con strumenti liberi fino al primo traguardo; poi due esempi da ascoltare, uno con un servizio a pagamento | fine tappa 3 |
+| 17 | Voce narrante della storia | circa 12 minuti, attori o voci sintetiche con uso commerciale: si presentano i prezzi | tappa 6 |
+
+## Idee messe da parte
+Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
+
+## Come si aggiunge una decisione
+`numero, domanda in una riga, opzioni con conseguenze, raccomandazione, data`. Quando Daniele risponde si sposta la risposta in docs/00 come regola [D] con la data.

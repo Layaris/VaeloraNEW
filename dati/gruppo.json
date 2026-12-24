@@ -1,0 +1,172 @@
+{
+ "_nota": "Gruppo ed esperienza condivisa.",
+ "massimoGiocatori": 8,
+ "raggioCondivisione": 60,
+ "inattivoDopoSecondi": 120,
+ "differenzaMassimaLivelli": 20,
+ "bonusAurei": {
+  "1": 0,
+  "2": 0.06,
+  "3": 0.11,
+  "4": 0.15,
+  "5": 0.19,
+  "6": 0.23,
+  "7": 0.28,
+  "8": 0.33,
+  "nota": "compensa il tempo perso a spostarsi: in gruppo ognuno guadagna quanto da solo"
+ },
+ "bonusEsperienza": {
+  "1": 0,
+  "2": 0.2,
+  "3": 0.4,
+  "4": 0.55,
+  "5": 0.7,
+  "6": 0.85,
+  "7": 1.0,
+  "8": 1.15
+ },
+ "affiatamento": [
+  {
+   "minuti": 15,
+   "bonus": 0.05
+  },
+  {
+   "minuti": 45,
+   "bonus": 0.1
+  }
+ ],
+ "affiatamentoNota": "conta il tempo passato insieme con almeno 2 membri attivi; resta anche se qualcuno cade dalla linea per meno di 10 minuti o cambia mappa",
+ "divisione": {
+  "equa": "ogni membro riceve la stessa quota",
+  "perLivello": "quota = livello del membro / somma dei livelli"
+ },
+ "formula": "exp_i = min( expMostro(min(Lmostro, Li + 10)) x (1 + bonus[n]) x (1 + affiatamento) x quota_i x relativa(Lmostro - Li), tetto_i )",
+ "ruoli": [
+  {
+   "id": "lama",
+   "nome": "Lama",
+   "effetto": "attacco",
+   "valori": {
+    "5": 0.03,
+    "10": 0.05,
+    "15": 0.07,
+    "20": 0.09
+   },
+   "dalComando": 5
+  },
+  {
+   "id": "roccia",
+   "nome": "Roccia",
+   "effetto": "vita massima",
+   "valori": {
+    "5": 0.04,
+    "10": 0.06,
+    "15": 0.09,
+    "20": 0.12
+   },
+   "dalComando": 5
+  },
+  {
+   "id": "scudo",
+   "nome": "Scudo",
+   "effetto": "difesa",
+   "valori": {
+    "5": 0.04,
+    "10": 0.06,
+    "15": 0.09,
+    "20": 0.12
+   },
+   "dalComando": 5
+  },
+  {
+   "id": "vento",
+   "nome": "Vento",
+   "effetto": "velocità d'attacco",
+   "valori": {
+    "10": 0.03,
+    "15": 0.04,
+    "20": 0.05
+   },
+   "dalComando": 10
+  },
+  {
+   "id": "fonte",
+   "nome": "Fonte",
+   "effetto": "cure date e ricevute",
+   "valori": {
+    "10": 0.08,
+    "15": 0.12,
+    "20": 0.15
+   },
+   "dalComando": 10
+  },
+  {
+   "id": "eco",
+   "nome": "Eco",
+   "effetto": "durata dei potenziamenti lanciati",
+   "valori": {
+    "15": 0.2,
+    "20": 0.3
+   },
+   "dalComando": 15
+  },
+  {
+   "id": "passo",
+   "nome": "Passo",
+   "effetto": "velocità di corsa",
+   "valori": {
+    "15": 0.05,
+    "20": 0.06
+   },
+   "dalComando": 15
+  }
+ ],
+ "ruoliAssegnabili": {
+  "5": 2,
+  "10": 3,
+  "13": 4,
+  "16": 5,
+  "20": 7
+ },
+ "stessoRuolo": {
+  "finoA19": 2,
+  "a20": 3
+ },
+ "ritornoAlCapo": {
+  "5": 0.1,
+  "10": 0.2,
+  "16": 0.3,
+  "nota": "il capogruppo riceve questa parte del valore di ogni ruolo assegnato (il ruolo doppio conta una volta)"
+ },
+ "comando": {
+  "massimo": 20,
+  "libri": "Trattato di Comando",
+  "livelloPersonaggio": 20,
+  "attesaOre": 8
+ },
+ "richiamo": {
+  "nome": "Richiamo del Capitano",
+  "dalComando": 10,
+  "attesaMinuti": 30,
+  "canalizzazione": 5,
+  "limiti": "non in combattimento, non in dungeon, non nelle guerre; ogni membro accetta o rifiuta"
+ },
+ "bottino": {
+  "aurei": "divisi in parti uguali tra i membri vicini",
+  "comuni": "a turno; per 15 secondi li può raccogliere solo chi ne ha il turno",
+  "rari": "dado per tutti i membri vicini: Mi serve, Lo vorrei, Passo (20 secondi)",
+  "dungeonEBoss": "bottino personale: ognuno vede e raccoglie solo il suo",
+  "missioni": "ogni membro riceve la sua copia"
+ },
+ "maestroAllievo": {
+  "nome": "Patto del Maestro",
+  "come": "un giocatore più alto si abbassa al livello dell'allievo +2 finché dura il patto",
+  "allievo": "+20% esperienza",
+  "maestro": "Punti Maestro per titoli, aspetti e materiali del livello vero"
+ },
+ "rientro": {
+  "minuti": 10,
+  "nota": "chi cade dalla linea resta nel gruppo e nel dungeon; il suo personaggio esce dal combattimento"
+ },
+ "espulsione": "il capogruppo può espellere; dentro un dungeon serve il voto della maggioranza"
+}

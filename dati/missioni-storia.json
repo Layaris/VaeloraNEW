@@ -1,0 +1,199 @@
+{
+ "_nota": "Storia principale in 8 atti. Ogni atto ha 8-14 missioni; qui ci sono i passaggi che contano. Le scene sono brevi (massimo 40 secondi), si possono saltare, il testo è doppiato solo nei momenti chiave.",
+ "prologo": {
+  "titolo": "La notte in cui il cielo si è spaccato",
+  "durataMinuti": 4,
+  "cosa": "giocabile subito: sei un soldato qualunque durante la prima caduta delle pietre, impari movimento, attacco, schivata; poi scegli regno e classe davanti allo specchio d'acqua. Si può saltare dal secondo personaggio."
+ },
+ "atti": [
+  {
+   "n": 1,
+   "titolo": "Le pietre che cadono",
+   "livelli": [
+    1,
+    15
+   ],
+   "dove": "Valle di Lumeria / Radura di Selvargenta",
+   "trama": "Il villaggio è circondato da animali impazziti. Ogni volta che cade una Pietra Mistica qualcuno sparisce. Il Capitano della Guardia ti manda dal Saggio, che sente le pietre cantare.",
+   "passaggi": [
+    "Prima caccia e primo oggetto indossato",
+    "Il Fabbro ti insegna a potenziare fino a +3 (tentativi della missione sempre riusciti)",
+    "Livello 5: scegli la dottrina dal Maestro delle Vie",
+    "Prima Pietra Mistica, con due soldati del villaggio ad aiutarti",
+    "Livello 10: la prova di equitazione, cavallo in prestito per un giorno",
+    "Il Lupo Alfa: primo capo, in gruppo o con l'aiuto del villaggio"
+   ],
+   "premio": "mantello di viaggio, 1 punto abilità, prima cavalcata"
+  },
+  {
+   "n": 2,
+   "titolo": "Il sigillo sotto i tumuli",
+   "livelli": [
+    15,
+    26
+   ],
+   "dove": "Cedrombra, Piana dei Tumuli, Gola delle Braci, Cripta",
+   "trama": "Sotto la Piana qualcuno sta svegliando i re sepolti. I predoni vendono schegge di pietra a un compratore senza nome.",
+   "passaggi": [
+    "Varro il Brigante e il primo indizio",
+    "Primo dungeon: Cripta di Lumeria",
+    "Scopri la prima Incisione su un oggetto",
+    "Il Re Sepolto ripete una frase: quando il sole e la luna si toccheranno"
+   ],
+   "premio": "primo oggetto raro a scelta fra tre, Puledro al livello 25"
+  },
+  {
+   "n": 3,
+   "titolo": "La strada per la capitale",
+   "livelli": [
+    26,
+    35
+   ],
+   "dove": "Colline di Aurelia / Boschi di Nyxhal",
+   "trama": "La capitale chiama i migliori. Scopri che i disertori non sono traditori: fuggono da qualcosa che hanno visto al confine.",
+   "passaggi": [
+    "Ingresso nella capitale, udienza con la Reggente di Solenne o il Sovrano Velato di Umbrar",
+    "Orsola la Rossa (o Corvino il Muto): puoi risparmiarla",
+    "Miniere Cieche",
+    "Rocca dei Disertori",
+    "Fondare o entrare in una Compagnia"
+   ],
+   "premio": "aspetto da ufficiale del regno, 1 punto abilità al 30"
+  },
+  {
+   "n": 4,
+   "titolo": "Il confine che brucia",
+   "livelli": [
+    35,
+    45
+   ],
+   "dove": "Terre di Confine",
+   "trama": "I due regni si accusano a vicenda della caduta delle pietre. Al confine scopri che cadono su entrambi, con lo stesso ritmo.",
+   "passaggi": [
+    "Prima guerra delle Tre Torri",
+    "Una missione in cui giochi dalla parte dell'altro regno, in un ricordo",
+    "Tregua di una notte a Porto Franco",
+    "Kharzul, il Muro che Cammina: i due regni insieme o contro"
+   ],
+   "premio": "stendardo personale, titolo, 1 punto abilità al 40"
+  },
+  {
+   "n": 5,
+   "titolo": "Sale e vetro",
+   "livelli": [
+    45,
+    58
+   ],
+   "dove": "Piane di Cenere",
+   "trama": "Qui è caduta la prima pietra, secoli fa. La città sepolta aveva imparato a parlarci.",
+   "passaggi": [
+    "Le trasformazioni: maschere degli animali",
+    "Nido della Tessitrice",
+    "Azhur e il patto della città",
+    "La lingua dell'altro regno: primo gradino"
+   ],
+   "premio": "maschera, 1 punto abilità al 50, primo uovo di famiglio"
+  },
+  {
+   "n": 6,
+   "titolo": "Gelo e brace",
+   "livelli": [
+    58,
+    79
+   ],
+   "dove": "Vette di Brina, Terre di Brace",
+   "trama": "Due chiavi, una nel ghiaccio e una nel fuoco. Il compratore senza nome ha un volto: è l'Inquisitore dell'Eclisse.",
+   "passaggi": [
+    "Il monastero e il monaco che non parla",
+    "Spira del Vespro",
+    "La Prova della Via: Arte Suprema al livello 70",
+    "Vulkarn"
+   ],
+   "premio": "Arte Suprema, aspetto della dottrina"
+  },
+  {
+   "n": 7,
+   "titolo": "Quello che sussurra nel bosco",
+   "livelli": [
+    75,
+    92
+   ],
+   "dove": "Bosco dei Sussurri, Selva Cremisi",
+   "trama": "Le pietre non sono armi: sono frammenti di un Impero che ha provato a fermare il tempo.",
+   "passaggi": [
+    "Il Grande Cavo racconta",
+    "Catacombe del Re Eclissato",
+    "Akane, la Madre Cremisi: scegli se salvarla o no (cambia una scena e un aspetto, non la forza)"
+   ],
+   "premio": "aspetto della scelta, Pietre del Ricordo"
+  },
+  {
+   "n": 8,
+   "titolo": "Il giorno dell'Eclisse",
+   "livelli": [
+    92,
+    99
+   ],
+   "dove": "Cuore dell'Impero Antico",
+   "trama": "Sole e luna si sovrappongono. Solenne e Umbrar devono aprire insieme la stessa porta e poi decidere chi resta.",
+   "passaggi": [
+    "La Cittadella",
+    "Forgia del Titano",
+    "Trono dell'Eclisse",
+    "Finale diverso per i due regni, che apre i Livelli Leggenda"
+   ],
+   "premio": "titolo, aura del regno, Livelli Leggenda"
+  }
+ ],
+ "tipi": [
+  {
+   "nome": "Storia",
+   "quante": "circa 90",
+   "premio": "8-20% del livello, oggetti fissi",
+   "regola": "mai più di 3 missioni di fila dello stesso tipo"
+  },
+  {
+   "nome": "Cacce del Capitano",
+   "quante": "90, una per livello",
+   "premio": "15% del livello",
+   "regola": "vedi missioni-caccia.json"
+  },
+  {
+   "nome": "Bacheca del Borgo",
+   "quante": "3 al giorno, si accumulano fino a 3 giorni",
+   "premio": "5% del livello in tutto",
+   "regola": "si finiscono in 15 minuti; mai obbligatorie per la forza"
+  },
+  {
+   "nome": "Settimanali",
+   "quante": "3 a settimana, scegliendo fra 9",
+   "premio": "Chiave del Vespro, Polvere di Brace, libri",
+   "regola": "una da soli, una in gruppo, una PvP o mestieri"
+  },
+  {
+   "nome": "Missioni di mappa",
+   "quante": "4-6 per mappa",
+   "premio": "mobili, titoli, storie piccole",
+   "regola": "si trovano esplorando, senza punto esclamativo da lontano"
+  },
+  {
+   "nome": "Eventi vivi",
+   "quante": "6 per mappa, a caso",
+   "premio": "esperienza e Aurei secondo il contributo",
+   "regola": "carovana da scortare, incendio, tesoro, caccia al mostro raro: chi passa partecipa senza gruppo"
+  },
+  {
+   "nome": "Ricerche del Saggio",
+   "quante": 10,
+   "premio": "piccoli bonus permanenti",
+   "regola": "vedi ricerche.json"
+  }
+ ],
+ "facilitazioni": [
+  "ogni missione dice cosa, dove e quanto manca",
+  "tocco sulla missione = cammino automatico fino al posto",
+  "oggetti di missione in una borsa a parte",
+  "niente missioni che chiedono un oggetto con probabilità sotto il 10%: la probabilità sale a ogni tentativo fallito",
+  "in gruppo l'uccisione conta per tutti"
+ ]
+}

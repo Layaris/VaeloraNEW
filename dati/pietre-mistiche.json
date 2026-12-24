@@ -1,0 +1,311 @@
+{
+ "_nota": "Pietre Mistiche: cadono dal cielo, non si muovono, evocano ondate, lasciano bottino. Ogni livello ha una LEGGE (una meccanica sua).",
+ "ondate": {
+  "soglieVita": [
+   0.88,
+   0.75,
+   0.62,
+   0.5,
+   0.37,
+   0.25,
+   0.12
+  ],
+  "gruppiPerOndata": [
+   1,
+   1,
+   2,
+   2,
+   2,
+   3,
+   3
+  ],
+  "mostriPerGruppo": [
+   2,
+   4
+  ],
+  "allArrivo": 1
+ },
+ "vita": "dps tipico del livello x 75 secondi x 0,65 (calcolata in curva-livelli.json, colonna vitaPietra)",
+ "vitaPerGruppo": "+35% per ogni giocatore in più che la colpisce (massimo 8): in 4 circa metà del tempo, in 8 il 43%. In gruppo arriva +1 mostro per gruppo ogni 2 giocatori",
+ "comparsa": {
+  "perMappaPerCanale": 14,
+  "ricomparsaMinuti": [
+   4,
+   8
+  ],
+  "distanzaMinimaDalVillaggio": 90,
+  "distanzaTraPietre": 70,
+  "annuncio": "scia visibile da tutta la mappa, boato, icona sulla minimappa entro 250 m"
+ },
+ "ricompense": {
+  "esperienza": "50 mostri normali del suo livello, divisa come nel gruppo",
+  "aurei": "60 mostri normali",
+  "libroAbilita": 0.35,
+  "frammentoEcoDalLivello25": 0.3,
+  "schegge": [
+   1,
+   3
+  ],
+  "cuoreDiPietra": 0.06,
+  "equipaggiamento": [
+   1,
+   3
+  ],
+  "raro": 0.02,
+  "trattatoComando": 0.03
+ },
+ "proprieta": "il bottino è del giocatore o del gruppo che ha fatto più danno; chi ha fatto almeno il 15% riceve esperienza e aurei in proporzione",
+ "differenzaLivello": "bottino pieno fino a 10 livelli di differenza, metà fino a 15, niente oltre (in alto e in basso)",
+ "tipiSpeciali": [
+  {
+   "nome": "Pietra d'Oro",
+   "quanto": "1 ogni 40",
+   "cosa": "solo Aurei, molti, e un ladro che scappa con il sacco"
+  },
+  {
+   "nome": "Pietra Muta",
+   "quanto": "1 ogni 25",
+   "cosa": "niente ondate, vita doppia, più libri"
+  },
+  {
+   "nome": "Pietra Corrotta",
+   "quanto": "solo Terre di Confine e mappe neutrali",
+   "cosa": "premio doppio, ma chi la rompe resta segnato 3 minuti sulla mappa dell'altro regno"
+  },
+  {
+   "nome": "Pietra Primordiale",
+   "quanto": "evento mondiale, 2 volte al giorno",
+   "cosa": "da 10 a 60 giocatori, cinque leggi una dopo l'altra, bottino personale"
+  },
+  {
+   "nome": "Tempesta di Pietre",
+   "quanto": "evento del fine settimana",
+   "cosa": "per 30 minuti cade una pietra ogni 20 secondi su tutta la mappa"
+  }
+ ],
+ "pietre": [
+  {
+   "livello": 5,
+   "id": "branco",
+   "nome": "Pietra del Branco",
+   "legge": "al 50% arriva un capobranco che dà coraggio agli altri: va ucciso per primo",
+   "mostri": [
+    "lupo_grigio",
+    "volpe_famelica"
+   ],
+   "colore": "verde muschio"
+  },
+  {
+   "livello": 10,
+   "id": "zanna",
+   "nome": "Pietra della Zanna",
+   "legge": "chi resta fermo più di 4 secondi viene caricato",
+   "mostri": [
+    "cinghiale_zannuto",
+    "orso_bruno",
+    "lupo_famelico"
+   ],
+   "colore": "ambra"
+  },
+  {
+   "livello": 15,
+   "id": "osso",
+   "nome": "Pietra d'Osso",
+   "legge": "gli scheletri si rialzano se la pietra non viene colpita per 5 secondi",
+   "mostri": [
+    "ossuto_errante",
+    "arciere_osso",
+    "guardiano_osso"
+   ],
+   "colore": "bianco osso"
+  },
+  {
+   "livello": 20,
+   "id": "crepuscolo",
+   "nome": "Pietra del Crepuscolo",
+   "legge": "ogni 15 secondi un anello scuro si allarga: si salta con la schivata",
+   "mostri": [
+    "lupo_ombra",
+    "ossuto_tumuli",
+    "lupo_spettrale"
+   ],
+   "colore": "blu notte"
+  },
+  {
+   "livello": 25,
+   "id": "brace",
+   "nome": "Pietra di Brace",
+   "legge": "il terreno si accende a chiazze",
+   "mostri": [
+    "predone_cremisi",
+    "iena_braci"
+   ],
+   "colore": "arancio"
+  },
+  {
+   "livello": 30,
+   "id": "ferro",
+   "nome": "Pietra del Ferro",
+   "legge": "al 70% e al 35% si chiude in un guscio: si rompe con 25 colpi in 10 secondi",
+   "mostri": [
+    "disertore",
+    "disertore_arciere",
+    "cinghiale_corazzato"
+   ],
+   "colore": "acciaio"
+  },
+  {
+   "livello": 35,
+   "id": "tuono",
+   "nome": "Pietra del Tuono",
+   "legge": "fulmini annunciati sui giocatori: ci si allontana dai compagni",
+   "mostri": [
+    "grifone_giovane",
+    "disertore_fuoco",
+    "mantide_messi"
+   ],
+   "colore": "giallo elettrico"
+  },
+  {
+   "livello": 40,
+   "id": "confine",
+   "nome": "Pietra del Confine",
+   "legge": "quando scende sotto il 50% i due regni la vedono sulla mappa",
+   "mostri": [
+    "cornuto_guerriero",
+    "cornuto_sciamano",
+    "cornuto_furioso"
+   ],
+   "colore": "rosso e viola"
+  },
+  {
+   "livello": 45,
+   "id": "sale",
+   "nome": "Pietra di Sale",
+   "legge": "il sale rallenta chi le sta vicino: si entra e si esce",
+   "mostri": [
+    "scorpione_vetro",
+    "vipera_sabbie",
+    "sciacallo_ossidiana"
+   ],
+   "colore": "bianco rosa"
+  },
+  {
+   "livello": 50,
+   "id": "veleno",
+   "nome": "Pietra del Veleno",
+   "legge": "pozze che si muovono verso chi ha più vita",
+   "mostri": [
+    "tessitrice_sabbia",
+    "vipera_sabbie",
+    "nomade_velato"
+   ],
+   "colore": "verde acido"
+  },
+  {
+   "livello": 55,
+   "id": "brina",
+   "nome": "Pietra di Brina",
+   "legge": "soffia un cono gelido che gira lentamente",
+   "mostri": [
+    "lupo_brina",
+    "bestione_brina",
+    "golem_vetro"
+   ],
+   "colore": "azzurro ghiaccio"
+  },
+  {
+   "livello": 60,
+   "id": "tormenta",
+   "nome": "Pietra della Tormenta",
+   "legge": "spinge fuori ogni 12 secondi: ci si ancora con un'abilità",
+   "mostri": [
+    "spettro_gelido",
+    "arciere_gelo"
+   ],
+   "colore": "bianco azzurro"
+  },
+  {
+   "livello": 65,
+   "id": "magma",
+   "nome": "Pietra di Magma",
+   "legge": "al 25% diventa instabile: 20 secondi per finirla, poi esplode e il bottino si dimezza",
+   "mostri": [
+    "salamandra",
+    "orso_glaciale"
+   ],
+   "colore": "rosso fuso"
+  },
+  {
+   "livello": 70,
+   "id": "cenere",
+   "nome": "Pietra di Cenere",
+   "legge": "una nube copre la vista: si combatte seguendo i suoni",
+   "mostri": [
+    "fante_cenere",
+    "scarabeo_magma"
+   ],
+   "colore": "grigio caldo"
+  },
+  {
+   "livello": 75,
+   "id": "sussurri",
+   "nome": "Pietra dei Sussurri",
+   "legge": "ruba mana a chi usa troppe abilità di fila",
+   "mostri": [
+    "driade_spenta",
+    "quercia_vagante",
+    "fiamma_errante"
+   ],
+   "colore": "verde spettrale"
+  },
+  {
+   "livello": 80,
+   "id": "radici",
+   "nome": "Pietra delle Radici",
+   "legge": "cattura un giocatore: i compagni hanno 6 secondi per liberarlo",
+   "mostri": [
+    "strega_muschio",
+    "cervo_spettrale",
+    "fungo_urlante"
+   ],
+   "colore": "verde scuro"
+  },
+  {
+   "livello": 85,
+   "id": "cremisi",
+   "nome": "Pietra Cremisi",
+   "legge": "segna un giocatore: tutti i mostri vanno su di lui per 8 secondi",
+   "mostri": [
+    "tigre_cremisi",
+    "ronin_sanguigno",
+    "ninfa_cremisi"
+   ],
+   "colore": "cremisi"
+  },
+  {
+   "livello": 90,
+   "id": "luna_rossa",
+   "nome": "Pietra della Luna Rossa",
+   "legge": "si colpisce solo quando la luna sopra di lei è piena (10 secondi sì, 5 no)",
+   "mostri": [
+    "serpe_cielo",
+    "monaco_corrotto",
+    "legionario"
+   ],
+   "colore": "rosso scuro"
+  },
+  {
+   "livello": 95,
+   "id": "eclisse",
+   "nome": "Pietra dell'Eclisse",
+   "legge": "alterna sole e luna: i due colori chiedono di stare vicini o lontani",
+   "mostri": [
+    "automa_solare",
+    "automa_lunare",
+    "inquisitore"
+   ],
+   "colore": "oro e viola"
+  }
+ ]
+}

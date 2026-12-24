@@ -1,0 +1,103 @@
+{
+ "_nota": "Nomi e termini del gioco di riferimento o dei suoi editori che NON devono mai comparire dentro Vaelora (testi, codice, file, negozi, sito, pubblicità). Il controllo automatico cerca queste parole nel codice e nei contenuti a ogni consegna. Sono ammesse solo in docs/27, docs/28 e docs/18, che sono documenti interni di studio.",
+ "marchi": [
+  "Metin2",
+  "Metin 2",
+  "Metin",
+  "Gameforge",
+  "Webzen",
+  "Ymir"
+ ],
+ "regniEcitta": [
+  "Shinsoo",
+  "Chunjo",
+  "Jinno",
+  "Yongan",
+  "Joan",
+  "Pyungmoo",
+  "Jayang",
+  "Bokjung",
+  "Bakra",
+  "Yongbi",
+  "Sohan",
+  "Doyyumhwaji",
+  "Hwang",
+  "Seungryong",
+  "Imha",
+  "Jungrang",
+  "Waryong"
+ ],
+ "personaggiEmostri": [
+  "Orco Capo",
+  "Azrael",
+  "Nemere",
+  "Razador",
+  "Meley",
+  "Beran-Setaou",
+  "Jotun Thrym",
+  "Nove Code",
+  "Sung Ma",
+  "Dragone Blu"
+ ],
+ "sistemi": [
+  "Yang",
+  "Yohara",
+  "Lycan",
+  "Lican",
+  "Sura",
+  "Alchimia del Dragone",
+  "Alchimia",
+  "Dragon Coin",
+  "Monete Drago",
+  "Item Shop",
+  "Gaya",
+  "Seon-Hae",
+  "Baek-Go",
+  "Uriel",
+  "Biologo Chaegirab"
+ ],
+ "sistemiVietati": [
+  {
+   "cosa": "Alchimia e tutto quello che le somiglia",
+   "perche": "ha rovinato il gioco di riferimento: regola fissa di Daniele",
+   "comprende": [
+    "gemme o pietre da raccogliere ogni giorno per restare forti",
+    "raffinazione a più gradi con riuscita casuale",
+    "oggetti di forza che scadono",
+    "set di gemme che cambiano le statistiche",
+    "uno strato di forza nuovo che diventa obbligatorio"
+   ]
+  },
+  {
+   "cosa": "Forza in vendita per soldi veri",
+   "perche": "è la critica numero uno dei giocatori",
+   "comprende": [
+    "pergamene, esperienza, oggetti, spazio di forza, caccia automatica a pagamento",
+    "casse a sorpresa"
+   ]
+  },
+  {
+   "cosa": "Oggetti distrutti dal Fabbro",
+   "perche": "deciso da Daniele: al massimo -1 grado"
+  },
+  {
+   "cosa": "Aspetti che danno forza",
+   "perche": "i costumi sono solo belli"
+  },
+  {
+   "cosa": "Caccia automatica che gioca al posto tuo",
+   "perche": "trasforma i giocatori in spettatori e aiuta i bot"
+  }
+ ],
+ "comeSiChiamaDaNoi": {
+  "pietre che cadono": "Pietre Mistiche",
+  "moneta": "Aurei",
+  "gilda": "Compagnia",
+  "pietre da incastonare": "Frammenti d'Eco",
+  "bonus casuali": "Incisioni",
+  "classe spada e magia": "Shura",
+  "sciamano": "Sciamana",
+  "stregone dei libri": "Pietre del Ricordo e grado S",
+  "biologo": "Ricerche del Saggio"
+ }
+}

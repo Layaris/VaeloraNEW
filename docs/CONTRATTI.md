@@ -1,0 +1,24 @@
+# Chi tocca che cosa (due Claude in parallelo)
+
+Due account lavorano insieme su questo repository. **Le cartelle non si toccano mai a vicenda**: così le unioni non hanno conflitti.
+
+| Parte | Chi | Cartelle |
+|---|---|---|
+| **A** - quello che si vede | thread del progetto di Daniele | `apps/client/**` tranne interfaccia e audio, `packages/mappe`, `art/sorgenti/{comune,personaggi,armi,edifici,natura}`, `apps/client/public/modelli/{personaggi,edifici,natura}`, `tools/`, file di configurazione nella radice, `docs/STATO.md` |
+| **B** - quello che fa funzionare | altro account | `packages/shared`, `packages/sim`, `apps/server`, `apps/client/src/interfaccia`, `apps/client/src/audio`, `apps/client/prove-b/` (pagine di prova), `content/`, `art/sorgenti/mostri`, `apps/client/public/modelli/mostri`, `tools/b/`, `docs/STATO-B.md` |
+| **Comune** | si aggiunge, non si toglie e non si rinomina | `packages/protocol/src/index.ts`, `apps/client/src/contratti.ts` (cambi scritti in fondo a questa pagina) |
+
+`dati/*.json` sono la sola fonte dei numeri: si leggono, non si copiano. Si cambiano solo se un controllo dimostra un errore, e si scrive perché.
+
+## Punti di incontro
+- **Trasporto** (`packages/protocol`): B offre `creaTrasportoLocale(idMappa)` in `packages/sim/src/locale.ts` (simulazione in un Web Worker) e `creaTrasportoRete(url)` in `packages/sim/src/rete.ts`. A li usa senza sapere che cosa c'è dietro.
+- **Mappa**: A scrive `packages/mappe` (`caricaMappa(id)`: altezze, ostacoli, branchi, persone). B la usa nella simulazione.
+- **Interfaccia**: B esporta `creaInterfaccia` da `apps/client/src/interfaccia/index.ts`, A la monta.
+- **Audio**: B esporta `creaAudio` da `apps/client/src/audio/index.ts`.
+- **Mostri**: file `apps/client/public/modelli/mostri/<modelloBase>.glb` (nomi da `dati/mostri.json`), fronte +Z, piedi a y=0, animazioni con questi nomi: `fermo, cammina, corre, attacca1, attacca2, colpito, morte, ululato` (l'ultima se ha senso).
+
+## Rami
+- Base comune: `claude/project-thread-wxorxm`. A lavora lì. B parte da lì, lavora sul suo ramo e apre **una pull request verso `claude/project-thread-wxorxm`**. Nessuno unisce senza il sì di Daniele.
+
+## Cambi al contratto
+(data, chi, che cosa è stato aggiunto)
