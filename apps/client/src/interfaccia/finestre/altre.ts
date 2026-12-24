@@ -45,8 +45,17 @@ export const mappa: Costruttore = (cx) => {
     // le targhette per ultime e mai una sull'altra (IN10)
     const messe: number[][] = []; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [a, b, s1, k, g0] of scritte) { const g = g0 * (cx.tocco ? 1.75 : 1); x.font = `700 ${g}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = g * 1.45, xx = Math.max(w / 2 + 8, Math.min(n - w / 2 - 8, a)); let y = b; for (let i = 0; i < 8 && messe.some((r) => Math.abs(r[0] - xx) < (r[2] + w) / 2 + 4 && Math.abs(r[1] - y) < (r[3] + h) / 2 + 4); i++) y += h * 0.6; messe.push([xx, y, w, h]); x.fillStyle = '#0c0806d8'; x.fillRect(xx - w / 2, y - h / 2, w, h); x.strokeStyle = '#a98f5e'; x.lineWidth = 1.5; x.strokeRect(xx - w / 2, y - h / 2, w, h); x.fillStyle = k; x.fillText(s1, xx, y + 1); }
   }
-  q.addEventListener('click', (e) => { const r = q.getBoundingClientRect(); meta = { x: ((e.clientX - r.x) / r.width - 0.5) * vista, z: ((e.clientY - r.y) / r.height - 0.5) * vista }; cx.azione({ a: 'vai', ...meta }); cx.avviso(t('mappa.vai')); disegna(); });
-  disegna(); return { titolo: dati?.nome, larga: 640, nodo: el('div', 'mappa', q, el('p', 'spiega', t('mappa.aiuto'))), ogni() { const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo) { ultimo = o; disegna(); } } };
+  const vai = (m: { x: number; z: number }) => { meta = { x: m.x, z: m.z }; cx.azione({ a: 'vai', ...meta }); cx.avviso(t('mappa.vai')); disegna(); };
+  /** segni della carta e branchi con il livello: si tocca una riga e ci si va */
+  function legenda() {
+    const io = cx.arch.enti.get(cx.arch.io), mio = cx.arch.stato?.livello ?? 1, segno = (k: string, f: string) => el('div', 'voce', el('i', 'punto k-' + f), el('span', '', t('mappa.' + k))), visti = new Set<string>();
+    const branchi = [...(M?.branchi ?? [])].sort((a, b) => (MOSTRI.get(a.mostro)?.livello ?? 0) - (MOSTRI.get(b.mostro)?.livello ?? 0) || Math.hypot(a.x - (io?.x ?? 0), a.z - (io?.z ?? 0)) - Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0))).filter((b) => MOSTRI.has(b.mostro) && !visti.has(b.mostro) && visti.add(b.mostro));
+    const png = (M?.png ?? []).map((p) => { const b = el('button', 'voce', el('i', 'punto k-png'), el('span', '', t('png.' + p.id))); b.addEventListener('click', () => vai(p)); return b; });
+    const mostri = branchi.map((b) => { const m = MOSTRI.get(b.mostro)!, dl = m.livello - mio, r = el('button', 'voce ' + (dl > 5 ? 'forte' : dl > 2 ? 'duro' : dl < -8 ? 'debole' : ''), el('span', '', m.nome), el('b', '', String(m.livello))); r.addEventListener('click', () => vai(b)); return r; });
+    return el('div', 'legenda', el('div', 'segni', segno('tu', 'tu'), segno('gruppo', 'gruppo'), segno('pietra', 'pietra'), segno('sicura', 'sicura')), png.length > 0 && el('div', 'capo', el('span', '', t('mappa.persone'))), ...png, mostri.length > 0 && el('div', 'capo', el('span', '', t('mappa.mostri'))), ...mostri);
+  }
+  q.addEventListener('click', (e) => { const r = q.getBoundingClientRect(); vai({ x: ((e.clientX - r.x) / r.width - 0.5) * vista, z: ((e.clientY - r.y) / r.height - 0.5) * vista }); });
+  disegna(); return { titolo: dati?.nome, larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', q, el('p', 'spiega', t('mappa.aiuto'))), legenda()), ogni() { const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo) { ultimo = o; disegna(); } } };
 };
 
 interface Ruolo { id: string; nome: string; effetto: string; valori: Record<string, number>; dalComando: number }

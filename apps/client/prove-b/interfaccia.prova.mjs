@@ -42,6 +42,13 @@ try {
     await metti({ id: 'passo_ombra', variante: 0, tra: 9.5 }); const si = await p.locator('.ab0.torna').count(); await k.press('1'); d = await p.detti(); await metti({ id: 'passo_ombra', variante: 0, tra: 5 }); va('ritorno: la casella si accende, il tasto parte anche in ricarica, poi si spegne', si === 1 && ha(d, (a) => a.a === 'abilita') && (await p.locator('.ab0.torna').count()) === 0, `${si} ${JSON.stringify(d)}`);
     await p.context().close();
   }
+  for (const dita of [false, true]) { // ---------------------------------------------------------------- caduti: ci si può sempre rialzare
+    const p = await pagina('?attesa=100&viva=1' + (dita ? '&tocco=1' : ''), dita ? 844 : 1280, dita ? 390 : 720, dita), c = dita ? 'telefono' : 'computer', morte = () => p.locator('.f-morte .bt').count();
+    await p.evaluate(() => { window.UI.apri('borsa'); window.UI.evento({ t: 'caduto', chi: 1 }); window.UI.evento({ t: 'stato', stato: { vita: 0 } }); }); const una = await p.locator('.finestra').count();
+    for (const t of ['c', 'i', 'm', 'Escape', 'Escape']) await p.keyboard.press(t); await p.evaluate(() => window.UI.apri('personaggio')); await p.waitForTimeout(100); va(`caduti (${c}): le altre finestre non coprono quella per rialzarsi`, una === 1 && (await morte()) === 2 && (await p.locator('.finestra').count()) === 1);
+    await p.locator('.f-morte .bt').first().click(); await p.waitForTimeout(1500); va(`caduti (${c}): "Rialzati qui" funziona e la finestra si chiude`, (await morte()) === 0 && ha(await p.detti(), (a) => a.t === 'rialzati'));
+    await p.evaluate(() => window.UI.evento({ t: 'stato', stato: { vita: 0 } })); await p.waitForTimeout(1500); va(`caduti (${c}): se l'evento si perde la finestra arriva lo stesso`, (await morte()) === 2); await p.context().close();
+  }
   { // ---------------------------------------------------------------- esiti persi, collegamento chiuso, testo cattivo
     const p = await pagina('?attesa=100&maligno=1', 1280, 720, false); va('il testo degli altri non diventa pagina', (await p.evaluate(() => window.MISURE().iniettati)) === 0);
     await p.evaluate(() => window.UI.evento({ t: 'annuncio', chiave: 'rete.chiusa.altrove' })); va('collegamento chiuso: finestra che resta con il pulsante', (await p.locator('.chiuso .bt').count()) === 1); await p.context().close();

@@ -27,6 +27,20 @@ function ricciolo(x: C2, s: number) {
   x.fillStyle = sfuma(x, 0, 0, 44, 44, '#5a4c3b', '#2a221a', '#14100c'); const base = new Path2D('M0 0 H66 Q60 8 48 9 Q30 11 27 27 Q11 30 9 48 Q8 60 0 66Z'); x.shadowColor = '#000'; x.shadowBlur = 6 * scalaDi(x); x.fill(base); x.shadowColor = 'transparent';
   x.strokeStyle = NERO; x.lineWidth = 2; x.stroke(base); x.strokeStyle = '#000000b0'; x.lineWidth = 5; x.stroke(riccio); x.strokeStyle = '#7d653c'; x.lineWidth = 3; x.stroke(riccio); x.translate(-0.7, -0.8); x.strokeStyle = FILO_LUCE; x.lineWidth = 1.2; x.stroke(riccio); x.restore();
 }
+/** Filigrana di ferro in rilievo: ogni tralcio ha ombra, corpo di metallo sfumato e filo di luce sul lato alto. */
+function filigrana(x: C2, tralci: string[], w: number, b: [number, number, number, number]) {
+  const [bx, by, bw, bh] = b, k = scalaDi(x), q = tralci.map((d) => new Path2D(d)); x.save(); x.lineCap = x.lineJoin = 'round';
+  x.shadowColor = '#000'; x.shadowBlur = w * 1.2 * k; x.strokeStyle = NERO; x.lineWidth = w + 1.5; for (const p of q) x.stroke(p); x.shadowColor = 'transparent';
+  x.strokeStyle = sfuma(x, bx, by, bx + bw, by + bh, '#8c7a5f', '#54462f', '#2a2118', '#6a5940'); x.lineWidth = w; for (const p of q) x.stroke(p);
+  x.translate(w * 0.12, w * 0.2); x.strokeStyle = '#120d09b0'; x.lineWidth = w * 0.45; for (const p of q) x.stroke(p);
+  x.translate(-w * 0.3, -w * 0.45); x.strokeStyle = sfuma(x, bx, by, bx + bw, by + bh, FILO_LUCE, FILO, '#7d683f'); x.lineWidth = w * 0.24; for (const p of q) x.stroke(p); x.restore();
+}
+/** Foglia d'acanto: tre lobi con nervatura, per legare anelli e barre. */
+function acanto(x: C2, cx: number, cy: number, giro: number, s: number) {
+  x.save(); x.translate(cx, cy); x.rotate(giro * g); x.scale(s, s); const M = { chiaro: '#94815f', medio: '#41362a', scuro: '#14100b' };
+  for (const [a, k] of [[-34, 0.72], [34, 0.72], [0, 1]] as const) { x.save(); x.rotate(a * g); x.scale(k, k); volume(x, new Path2D('M0 0 Q-7 -6 -5.5 -14 Q-3 -20 0 -27 Q3 -20 5.5 -14 Q7 -6 0 0Z'), M, [-7, -27, 14, 27], { bordo: 0.9, lucido: 0.25, filo: '#d9c18cc0' }); x.strokeStyle = '#0c0805c0'; x.lineWidth = 0.9; x.stroke(new Path2D('M0 -3 L0 -21')); x.restore(); }
+  x.restore();
+}
 function quattroAngoli(x: C2, w: number, h: number, f: () => void) { for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) { x.save(); x.translate(a > 0 ? 0 : w, b > 0 ? 0 : h); x.scale(a, b); f(); x.restore(); } }
 
 function cuoio(): Tela {
@@ -80,10 +94,12 @@ export function corniceRitratto(): Tela {
   // dorso delle barre
   const dorso = new Path2D('M86 24 H372 L384 19 L402 43 L384 67 L372 62 H86Z'); x.save(); x.shadowColor = '#000'; x.shadowBlur = 8; x.fillStyle = sfuma(x, 0, 19, 0, 67, '#4a3f33', '#1b1612', '#0b0806', '#2c251d'); x.fill(dorso); x.restore();
   x.save(); x.clip(dorso); granaSu(x, 410, 104, 0.3, 0.5); x.restore(); x.strokeStyle = NERO; x.lineWidth = 2; x.stroke(dorso); x.strokeStyle = sfuma(x, 86, 20, 400, 66, FILO_LUCE, '#75634a', FILO, '#5a4a34'); x.lineWidth = 0.9; x.stroke(dorso);
-  // punta intagliata a destra
-  for (const p of ['M366 22 Q380 24 383 34 Q374 33 372 42 Q374 52 383 52 Q380 62 366 64', 'M384 24 Q378 34 386 43 Q378 52 384 62', 'M388 32 Q382 43 388 54']) { const q = new Path2D(p); x.strokeStyle = '#000'; x.lineWidth = 3; x.stroke(q); x.strokeStyle = '#9a835a'; x.lineWidth = 1.3; x.stroke(q); x.strokeStyle = '#f1dfb0aa'; x.lineWidth = 0.5; x.stroke(q); } rombo(x, 393, 43, 3.6);
+  // punta intagliata a destra: filigrana e una punta di lancia
+  volume(x, new Path2D('M369 20 L385 17 L407 43 L385 69 L369 66 Q379 55 379 43 Q379 31 369 20Z'), { chiaro: '#6e5e48', medio: '#2c241b', scuro: '#0e0a07' }, [369, 17, 38, 52], { bordo: 1.2, lucido: 0.2, filo: '#c9b07ab0' });
+  filigrana(x, ['M374 23 Q387 22 389 32 Q388 38 383 36 Q381 32 385 31', 'M374 63 Q387 64 389 54 Q388 48 383 50 Q381 54 385 55', 'M389 30 Q396 36 400 43 Q396 50 389 56'], 1.9, [370, 20, 34, 46]); rombo(x, 391, 43, 3.8);
   // foglie che legano anello e barre
-  for (const v of [1, -1]) { const q = new Path2D(`M84 ${43 - v * 30} Q98 ${43 - v * 34} 112 ${43 - v * 22} Q100 ${43 - v * 24} 97 ${43 - v * 14} Q96 ${43 - v * 4} 90 43 Z`); volume(x, q, { chiaro: '#7d6c50', medio: '#352b20', scuro: '#100c08' }, [82, 6, 32, 76], { bordo: 1, lucido: 0.2, filo: '#c9b07ab0' }); }
+  for (const v of [1, -1]) { acanto(x, 82, 43 - v * 14, v > 0 ? 58 : 122, 0.95); acanto(x, 74, 43 - v * 27, v > 0 ? 24 : 156, 0.72); }
+  filigrana(x, ['M92 21 Q104 13 116 20 Q121 25 116 27 Q111 26 113 22', 'M92 65 Q104 73 116 66 Q121 61 116 59 Q111 60 113 64'], 2, [90, 12, 32, 62]);
   // solchi delle barre
   for (const [y, h] of [[26.5, 16.5], [45.5, 14]]) { x.fillStyle = '#080504'; x.fillRect(98, y, 270, h); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.strokeRect(98, y, 270, h); x.strokeStyle = '#6b5a40'; x.lineWidth = 0.6; x.strokeRect(97, y - 1, 272, h + 2); }
   x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(48, 50, 40, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over';
@@ -124,7 +140,7 @@ function fascia(): Tela {
 /** Finale scolpito dove la fascia si interrompe. */
 function angoloFascia(): Tela {
   const [c, x] = tela(108, 132); x.scale(2, 2); const p = new Path2D('M54 12 V66 H0 V30 Q8 34 14 26 Q14 10 30 14 Q38 2 54 0Z'); volume(x, p, { chiaro: '#5a4d3e', medio: '#231c16', scuro: '#0b0806' }, [0, 0, 54, 66], { bordo: 1.2, filo: '#c9b07a90' });
-  for (const d of ['M50 8 Q34 8 30 20 Q32 30 42 26 Q46 20 38 19', 'M30 20 Q18 18 18 30 Q20 38 28 34', 'M18 30 Q8 36 4 34 M42 26 Q44 40 34 44 Q26 42 30 36']) { const q = new Path2D(d); x.strokeStyle = '#000'; x.lineWidth = 3.2; x.stroke(q); x.strokeStyle = '#8f7850'; x.lineWidth = 1.5; x.stroke(q); x.strokeStyle = '#ead7a8a0'; x.lineWidth = 0.5; x.stroke(q); } return c;
+  filigrana(x, ['M53 7 Q36 6 31 18 Q30 29 40 28 Q46 25 43 19 Q39 16 37 20', 'M31 18 Q19 15 16 27 Q17 37 26 35 Q31 31 27 26 Q23 25 23 29', 'M16 27 Q6 31 4 42 Q5 52 14 50 Q18 46 14 42', 'M40 28 Q46 38 53 38', 'M26 35 Q27 48 38 51 Q47 50 46 43 Q42 39 39 43'], 2.3, [0, 0, 54, 66]); return c;
 }
 function fregioTitolo(): Tela {
   const [c, x] = tela(640, 40); x.scale(2, 2); for (const v of [1, -1]) { x.save(); x.translate(160, 10); x.scale(v, 1); x.fillStyle = sfuma(x, 0, 0, 158, 0, '#e8cf94', '#b08a4a', '#b08a4a00'); x.fillRect(16, -0.8, 140, 1.6); x.fillStyle = sfuma(x, 0, 0, 110, 0, '#8a6a36', '#8a6a3600'); x.fillRect(20, 2.6, 90, 0.8); const q = new Path2D('M12 0 Q18 -7 28 -5 Q34 0 27 2 Q24 0 27 -1 M12 0 Q18 7 28 5'); x.strokeStyle = '#d6b877'; x.lineWidth = 1.2; x.stroke(q); x.restore(); } rombo(x, 160, 10, 5, '#c8321e'); return c;

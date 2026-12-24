@@ -57,7 +57,8 @@ const FORME: Record<string, [number, number, Disegno]> = {
   spada: [1, 3, (x, s, l) => ferro(x, s, l, 'sciabola')],
   spadone: [1, 3, (x, s, l) => ferro(x, s, l, 'spadone')],
   lama_oscura: [1, 3, (x, s, l) => ferro(x, { ...s, luce: mischia(s.luce, '#a044ff', 0.6), stoffa: M('#8a5ad0', '#3a1a70', '#10042a') }, Math.max(l, 0.6), 'oscura')],
-  pugnali: [1, 2, (x, s, l) => { dentro(x, 57, 92, 17, 2.1, 2.3, () => lama(x, ['', s.luce, '#ffffff'], 'pugnale', s.m, l)); dentro(x, 42, 92, -17, 2.1, 2.3, () => lama(x, ['', s.luce, '#ffffff'], 'pugnale', s.m, l)); }],
+  pugnali: [1, 2, (x, s, l) => { for (const v of [1, -1]) dentro(x, 50, 104, v * 21, 1, 1, () => { const p = curva('M-7 34 Q-10 -10 -9 -46 Q-6 -78 8 -98 Q9 -60 9 -20 Q9 10 7 34Z'), q = curva('M-2 28 Q-4 -20 -2 -52 L2 -66 Q3 -20 3 28Z'); x.save(); x.shadowColor = s.luce; x.shadowBlur = 14 * l * scalaDi(x); volume(x, p, s.m, [-10, -98, 20, 132], { bordo: 1.7, lucido: 0.55 }); x.restore(); x.save(); x.clip(p); x.strokeStyle = '#ffffffc8'; x.lineWidth = 2.2; x.stroke(p); x.restore(); x.fillStyle = '#14100d'; x.fill(q); x.strokeStyle = s.orlo.medio; x.lineWidth = 0.9; x.stroke(q); if (l > 0.6) brilla(x, q, s.luce, 1.1, 0.7);
+    V(x, 'M-4 40 H4 L3.6 70 H-3.6Z', M('#6a4436', '#2c1712', '#0a0403'), [-4, 40, 8, 30], 1.2, 0.4); x.strokeStyle = s.stoffa.medio; x.lineWidth = 2.4; for (let k = 46; k < 68; k += 7) x.stroke(curva(`M-4 ${k + 3} L4 ${k - 1}`)); V(x, 'M0 28 L6 34 L20 28 L16 42 L4 40 L0 45 L-4 40 L-16 42 L-20 28 L-6 34Z', s.orlo, [-20, 28, 40, 17], 1.5, 0.8); V(x, 'M-4 69 H4 L7 76 L0 86 L-7 76Z', s.orlo, [-7, 69, 14, 17], 1.3, 0.8); }); }],
   balestra: [2, 2, (x, s) => dentro(x, 100, 104, 38, 1, 1, () => {
     brilla(x, curva('M-78 -22 L0 42 L78 -22'), s.luce, 1.4, 0.6); V(x, 'M-9 -62 L9 -62 L11 30 L18 82 Q6 92 -10 84 L-11 30Z', CUOIO, [-11, -62, 30, 152], 2);
     V(x, 'M-84 -20 Q-54 -62 0 -58 Q54 -62 84 -20 Q48 -44 0 -40 Q-48 -44 -84 -20Z', s.m, [-84, -62, 168, 42], 2, 0.6); dentro(x, 0, -20, 0, 1.15, 1.15, () => dardo(x, ['#201008', s.luce, '#ffffff']));
@@ -125,31 +126,36 @@ export function iconaOggetto(forma: string, livello = 1, piu = 0, casella = 96):
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100;
   x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); }
-  if (acceso) { x.shadowColor = s.luce; x.shadowBlur = (acceso - 5) * 6 * k; }
+  if (acceso) { x.shadowColor = s.luce; x.shadowBlur = (acceso - 5) * 3.6 * k; }
   disegna(x, s, acceso ? 1 : 0.4);
-  if (acceso) { const r = semina(chiave); x.setTransform(k, 0, 0, k, 0, 0); for (let i = 0; i < acceso * 2; i++) { const cx = w * 100 * (0.2 + r() * 0.6), cy = h * 100 * (0.06 + r() * 0.8); brilla(x, curva(`M${cx} ${cy} q${r() * 8 - 4} -6 ${r() * 6 - 3} ${-8 - r() * 12}`), s.luce, 1.1 + r(), 0.9); } }
+  // da +7: scintille a quattro punte e braci che salgono, poche e ferme sul metallo
+  if (acceso) { const r = semina(chiave); x.setTransform(k, 0, 0, k, 0, 0); x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; for (let i = 0; i < (acceso - 4) * Math.max(2, h) * 1.4; i++) { const cx = w * 100 * (0.18 + r() * 0.64), cy = h * 100 * (0.06 + r() * 0.8), l = i % 3 ? 0 : 5 + r() * 6; if (l) for (const v of [0, 1]) { const p = v ? poligono(cx - l, cy, cx, cy - l * 0.13, cx + l, cy, cx, cy + l * 0.13) : poligono(cx, cy - l * 1.5, cx + l * 0.15, cy, cx, cy + l * 1.5, cx - l * 0.15, cy); x.fillStyle = '#ffffffe0'; x.fill(p); } const g = l || 1.4 + r() * 1.6; x.fillStyle = alone(x, cx, cy, g * 1.5, vela('#ffffff', l ? 0.7 : 0.95), vela(s.luce, 0.55), vela(s.luce, 0)); x.fillRect(cx - g * 2, cy - g * 2, g * 4, g * 4); } }
   fatte.set(chiave, q); return q;
 }
 
 /** Simboli in bronzo chiaro dei pulsanti tondi, come nella barra in basso a destra. */
-const SIMBOLI: Record<string, string> = {
-  personaggio: 'M50 12 Q63 12 64 27 Q64 40 57 45 L74 52 Q82 58 84 88 L16 88 Q18 58 26 52 L43 45 Q36 40 36 27 Q37 12 50 12Z M50 50 L42 58 L50 80 L58 58Z',
-  gruppo: 'M34 22 Q46 22 46 36 Q46 46 40 50 L50 56 L60 50 Q54 46 54 36 Q54 22 66 22 Q78 22 78 36 Q78 46 72 50 Q88 56 92 84 L56 84 L50 70 L44 84 L8 84 Q12 56 28 50 Q22 46 22 36 Q22 22 34 22Z',
-  borsa: 'M34 30 Q34 10 50 10 Q66 10 66 30 L78 32 L86 88 L14 88 L22 32Z M42 30 H58 Q58 19 50 19 Q42 19 42 30Z M44 46 H56 V58 H44Z',
-  abilita: 'M12 20 Q32 12 50 24 Q68 12 88 20 V80 Q68 72 50 84 Q32 72 12 80Z M47 32 Q34 24 20 28 V70 Q34 66 47 73Z M53 32 V73 Q66 66 80 70 V28 Q66 24 53 32Z',
-  mappa: 'M10 24 L36 12 L64 24 L90 12 V76 L64 88 L36 76 L10 88Z M36 22 L33 23 V68 L36 67Z M67 32 L64 33 V78 L67 77Z',
+const SIMBOLI: Record<string, string | string[]> = {
+  personaggio: ['M50 6 Q56 6 57 12 Q56 16 52 18 L46 18 Q43 10 50 6Z', 'M50 15 Q69 15 69 35 Q69 50 60 57 L50 62 L40 57 Q31 50 31 35 Q31 15 50 15Z', 'M37 57 Q50 68 63 57 L74 64 Q84 68 88 80 L92 96 H8 L12 80 Q16 68 26 64Z', 'M33 55 Q50 72 67 55 L73 65 Q50 86 27 65Z', 'M22 66 Q6 68 5 88 L22 92 Q24 78 32 70Z', 'M78 66 Q94 68 95 88 L78 92 Q76 78 68 70Z'],
+  gruppo: ['M30 14 Q44 14 44 30 Q44 41 37 46 L30 50 L23 46 Q16 41 16 30 Q16 14 30 14Z', 'M20 47 Q30 56 40 47 L52 56 L52 84 H2 Q3 58 20 47Z', 'M70 14 Q84 14 84 30 Q84 41 77 46 L70 50 L63 46 Q56 41 56 30 Q56 14 70 14Z', 'M60 47 Q70 56 80 47 Q97 58 98 84 H48 L48 56Z', 'M50 28 Q65 28 65 45 Q65 57 57 62 L50 66 L43 62 Q35 57 35 45 Q35 28 50 28Z', 'M39 62 Q50 73 61 62 Q80 70 82 96 H18 Q20 70 39 62Z'],
+  borsa: ['M30 34 Q28 8 50 8 Q72 8 70 34 L61 34 Q62 18 50 18 Q38 18 39 34Z', 'M20 32 Q50 24 80 32 Q94 58 90 84 Q86 94 50 94 Q14 94 10 84 Q6 58 20 32Z', 'M18 31 Q50 22 82 31 L85 54 Q68 66 50 66 Q32 66 15 54Z', 'M42 55 H58 V74 Q50 80 42 74Z'],
+  abilita: ['M18 14 Q18 6 26 6 H80 Q86 6 86 12 V82 H26 Q18 82 18 90Z', 'M18 90 Q18 82 26 82 H86 V94 H26 Q18 96 18 90Z', 'M30 6 H37 V82 H30Z', 'M61 20 L66 38 L80 44 L66 50 L61 68 L56 50 L43 44 L56 38Z'],
+  mappa: ['M10 24 L36 12 V76 L10 88Z', 'M36 12 L64 24 V88 L36 76Z', 'M64 24 L90 12 V76 L64 88Z', 'M43 52 L47 48 L51 53 L56 49 L59 53 L54 57 L58 62 L54 66 L50 61 L45 65 L42 60 L47 57Z', 'M72 32 Q82 26 83 36 Q82 46 76 54 Q70 46 70 38Z'],
   impostazioni: 'M43 8 H57 L60 21 L70 26 L82 19 L91 30 L83 41 L86 50 L94 57 L88 71 L75 70 L67 78 L66 91 L52 93 L46 81 L36 79 L25 87 L13 77 L19 65 L15 55 L4 48 L9 34 L22 34 L30 26 L30 13Z M50 34 A16 16 0 1 0 50.1 34Z',
   chiudi: 'M20 12 L50 40 L80 12 L90 22 L61 50 L88 80 L78 90 L50 61 L20 90 L10 78 L39 50 L12 24Z', piu: 'M42 14 H58 V42 H86 V58 H58 V86 H42 V58 H14 V42 H42Z', meno: 'M14 42 H86 V58 H14Z',
   menu: 'M50 6 L58 30 L82 18 L70 42 L94 50 L70 58 L82 82 L58 70 L50 94 L42 70 L18 82 L30 58 L6 50 L30 42 L18 18 L42 30Z M50 40 A10 10 0 1 0 50.1 40Z',
-  chat: 'M12 18 H88 V68 H52 L32 88 V68 H12Z M26 34 V40 H74 V34Z M26 48 V54 H60 V48Z', mano: 'M30 46 V22 Q36 16 41 22 V42 V14 Q47 8 52 14 V42 V18 Q58 12 63 18 V46 V28 Q69 23 73 29 V66 Q70 90 50 91 Q34 90 26 74 L14 56 Q18 47 30 56Z',
-  fabbro: 'M14 34 H64 Q78 34 88 24 Q90 46 66 52 L60 64 L74 78 V88 H28 V78 L42 64 L40 52 Q20 50 14 34Z M40 8 H72 V24 H40Z', negozio: 'M14 16 H86 L94 44 H6Z M14 50 H86 V88 H14Z M30 58 V88 H48 V58Z M56 58 V74 H78 V58Z',
+  chat: ['M12 16 H88 Q92 16 92 22 V64 Q92 70 86 70 H52 L30 90 V70 H14 Q8 70 8 64 V22 Q8 16 12 16Z', 'M24 32 H76 V39 H24Z', 'M24 48 H60 V55 H24Z'], mano: 'M30 46 V22 Q36 16 41 22 V42 V14 Q47 8 52 14 V42 V18 Q58 12 63 18 V46 V28 Q69 23 73 29 V66 Q70 90 50 91 Q34 90 26 74 L14 56 Q18 47 30 56Z',
+  fabbro: ['M10 34 H62 Q78 34 92 22 Q92 48 66 53 L60 64 H40 L38 53 Q18 50 10 34Z', 'M36 62 H64 L70 78 H30Z', 'M22 78 H78 V92 H22Z', 'M36 6 H70 V24 H36Z'], negozio: 'M14 16 H86 L94 44 H6Z M14 50 H86 V88 H14Z M30 58 V88 H48 V58Z M56 58 V74 H78 V58Z',
   corona: 'M10 30 L30 50 L50 16 L70 50 L90 30 L82 80 H18Z', teschio: 'M50 10 Q86 12 84 46 Q84 60 72 68 V86 H28 V68 Q16 60 16 46 Q14 12 50 10Z M35 40 A9 9 0 1 0 35.1 40Z M65 40 A9 9 0 1 0 65.1 40Z M50 58 L44 70 H56Z',
   freccia: 'M50 8 L82 88 L50 70 L18 88Z', uscita: 'M14 12 H60 V26 H28 V74 H60 V88 H14Z M44 42 H70 V28 L94 50 L70 72 V58 H44Z',
 };
-export function simbolo(nome: string, lato = 64, m: Materia = M('#f6ead2', '#c3ae8a', '#6e5b3e')): Tela {
+export function simbolo(nome: string, lato = 64, m: Materia = M('#fff6e0', '#c9b48c', '#6a5638')): Tela {
   const chiave = `s|${nome}|${lato}|${m.medio}`; let c = fatte.get(chiave); if (c) return c;
-  const [q, x] = tela(lato, lato), p = curva(SIMBOLI[nome] ?? SIMBOLI.menu); x.scale(lato / 112, lato / 112); x.translate(6, 6);
-  x.shadowColor = '#000'; x.shadowBlur = 6 * lato / 112; x.shadowOffsetY = 3 * lato / 112; x.fillStyle = m.scuro; x.fill(p, 'evenodd'); x.shadowColor = 'transparent';
-  x.fillStyle = sfuma(x, 20, 8, 80, 96, m.chiaro, m.medio, m.scuro); x.fill(p, 'evenodd'); x.lineJoin = 'round'; x.strokeStyle = '#1c130a'; x.lineWidth = 3; x.stroke(p); x.save(); x.clip(p, 'evenodd'); x.translate(1.6, 2.2); x.strokeStyle = '#fff8e6cc'; x.lineWidth = 1.8; x.stroke(p); x.restore();
+  const [q, x] = tela(lato, lato), pezzi = [SIMBOLI[nome] ?? SIMBOLI.menu].flat(); x.scale(lato / 112, lato / 112); x.translate(6, 6); x.lineJoin = 'round';
+  // sagoma con ombra sotto, poi ogni pezzo come un rilievo: contorno scuro, luce dall'alto a sinistra, filo chiaro
+  x.save(); x.shadowColor = '#000'; x.shadowBlur = 7 * lato / 112; x.shadowOffsetY = 3 * lato / 112; x.fillStyle = m.scuro; for (const d of pezzi) x.fill(curva(d), 'evenodd'); x.restore();
+  for (const d of pezzi) {
+    const p = curva(d); x.strokeStyle = '#1c130a'; x.lineWidth = 5.5; x.stroke(p); x.fillStyle = sfuma(x, 18, 6, 78, 98, m.chiaro, m.medio, m.scuro); x.fill(p, 'evenodd');
+    x.save(); x.clip(p, 'evenodd'); x.translate(-2, -2.6); x.strokeStyle = vela(m.scuro, 0.75); x.lineWidth = 5; x.stroke(p); x.translate(4, 5.2); x.strokeStyle = '#fffaf0e0'; x.lineWidth = 2.4; x.stroke(p); x.restore();
+  }
   fatte.set(chiave, q); return q;
 }

@@ -1,5 +1,5 @@
 /* Le misure in "u" sono unità della bozza di Daniele (1672 x 941): index.ts le trasforma in calc(n * var(--u)). */
-.vi{position:absolute;inset:0;overflow:hidden;pointer-events:none;font:500 15u/1.25 'Alegreya Sans',Candara,'Segoe UI',sans-serif;color:#f1e7d3;font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;--vita1:#ff6a50;--vita2:#c8321e;--vita3:#6e0f08;--mana1:#6fb4ff;--mana2:#2f6fe0;--mana3:#0c2c78;--oro:#d9a441;--su:#8fe07a;--giu:#ff8a70;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+.vi{position:absolute;inset:0;overflow:hidden;pointer-events:none;font:500 15u/1.25 'Alegreya Sans',Candara,'Segoe UI',sans-serif;color:#f1e7d3;font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;--vita1:#f0483a;--vita2:#b8160f;--vita3:#5a0503;--mana1:#4a9cff;--mana2:#0f5fd0;--mana3:#052a70;--oro:#d9a441;--su:#8fe07a;--giu:#ff8a70;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 .vi[data-colori=rossoverde]{--vita1:#ffc36a;--vita2:#e07a10;--vita3:#6e3204;--su:#7cc8ff;--giu:#ffb04a}
 .vi[data-colori=blugiallo]{--mana1:#8af0dc;--mana2:#0f9a86;--mana3:#04443a;--su:#7fe8d0;--giu:#ff7a8a}
 .vi *{box-sizing:border-box}
@@ -21,7 +21,7 @@
 .barra .scia{background:#ffe9c0;opacity:.75;transition:transform .55s .22s ease-out}
 .barra.vita .pieno{background:linear-gradient(var(--vita1),var(--vita2) 28%,var(--vita2) 55%,var(--vita3))}
 .barra.mana .pieno{background:linear-gradient(var(--mana1),var(--mana2) 28%,var(--mana2) 55%,var(--mana3))}
-.barra::after{content:'';position:absolute;inset:0;background:linear-gradient(#ffffff4d,#ffffff0d 38%,#0000 45%,#0005);box-shadow:inset 0 0 3u #000,inset 0 1u 1u #000a}
+.barra::after{content:'';position:absolute;inset:0;background:linear-gradient(#ffffff38,#ffffff0a 34%,#0000 45%,#0006);box-shadow:inset 0 0 3u #000,inset 0 1u 1u #000a}
 .barra b{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;line-height:1;z-index:1;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 
 /* ---- ritratto */
@@ -112,15 +112,16 @@
 .lanterna.accesa{background-image:var(--t-lanterna-accesa);filter:drop-shadow(0 0 5u #ffb03a)}
 .lanterna:nth-of-type(2){left:25%}.lanterna:nth-of-type(3){left:50%}.lanterna:nth-of-type(4){left:75%}.lanterna:nth-of-type(5){left:100%}
 .pulsanti{position:absolute;right:12u;bottom:3u;display:flex;gap:8u}
-.segno{position:absolute;right:0;top:0;width:13u;height:13u;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#ff9a1a 55%,#a03a04);box-shadow:0 0 8u #ff9a1a;display:none}
+.segno{position:absolute;right:2u;top:1u;width:10u;height:10u;transform:rotate(45deg);background:linear-gradient(135deg,#fff0b8,#ff9a1a 45%,#a03004);border:1u solid #ffe3a0;outline:1.5u solid #1a0d04;box-shadow:0 0 7u #ff9a1a;display:none}
 .nuovo .segno{display:block;animation:battito .8s infinite alternate}
 .angolo{position:absolute!important;left:8u;bottom:3u}
 
 /* ---- chat */
 .chat{position:absolute;left:12u;bottom:60u;width:468u;height:104.5u;display:flex;flex-direction:column;background:linear-gradient(#1a130ec4,#0e0a07d0);border:1.5u solid #57493588;outline:1.5u solid #000a;border-radius:4u;transition:height .16s;pointer-events:auto}
+.pc .chat::before{content:'';position:absolute;inset:-5u;border:9u solid;border-image:var(--t-targhetta) 18/9u;pointer-events:none;opacity:.8}
 .chat.aperta{height:236u;background:linear-gradient(#1a130ef0,#0e0a07f4)}
 .schede{display:flex;height:27u;flex:none}
-.schede button{padding:0 14u;font-size:15.5u;color:#cfc2a8}
+.schede button{padding:0 14u;border-right:1u solid #57493a80!important;font-size:15.5u;color:#cfc2a8}
 .schede .si{background:linear-gradient(#5a4c3a99,#2a211999);color:#fff;box-shadow:inset 0 1.5u 0 #c9ad72}
 .righe{flex:1;min-height:0;overflow-y:auto;padding:0 10u;scrollbar-width:thin;scrollbar-color:#7a6847 #0000;touch-action:pan-y;font-size:15u;line-height:21u}
 .righe .r{overflow-wrap:anywhere}.righe b{font-weight:700}
@@ -280,7 +281,8 @@
 .gruppo-f>.bt{display:block;margin:4u auto 0}.scelta{display:flex;gap:6u}.scelta .bt{flex:1;white-space:normal}
 
 /* ---- mappa, impostazioni, morte */
-.mappa canvas{display:block;width:min(100%,calc(100vh - 330px));aspect-ratio:1;margin:0 auto;cursor:crosshair;border:2u solid #6d5b3e;outline:2u solid #000;pointer-events:auto}
+.mappa{display:flex;gap:16u;align-items:stretch}.foglio{flex:1;min-width:0;display:grid;align-content:center}.legenda{width:216u;flex:none;overflow-y:auto;max-height:calc(100vh - 290px);padding-right:4u}.segni{display:grid;gap:5u}.vi .voce{display:flex;align-items:center;gap:9u;width:100%;min-height:29u;text-align:left;font-size:15.5u;padding:1u 6u}.vi button.voce{border-bottom:1u solid #3a2f20;cursor:pointer}.vi button.voce:hover{background:#4a3218a0}.voce span{flex:1}.voce b{color:#e8d070}.voce.duro b{color:#ffa04a}.voce.forte b{color:#ff5a40}.voce.debole{color:#a8a498}.voce.debole b{color:#a8a498}.voce .punto{width:11u;height:11u;flex:none;margin:0 3u;border:1u solid #140a04;outline:1u solid #0008;transform:rotate(45deg)}.punto.k-tu{background:#fff4d0;box-shadow:0 0 5u #ffc84a}.punto.k-gruppo{background:#5fd0ff}.punto.k-png{background:#ffd24a}.punto.k-pietra{background:#ff8a2a;box-shadow:0 0 6u #ff6a1a}.voce .punto.k-sicura{background:none;border:2u dashed #9fe08a;border-radius:50%;outline:0}
+.mappa canvas{display:block;width:min(100%,calc(100vh - 300px));aspect-ratio:1;margin:0 auto;cursor:crosshair;border:2u solid #6d5b3e;outline:2u solid #000;pointer-events:auto}
 .impostazioni{display:flex;gap:30u}.impostazioni .col{flex:1;min-width:0}
 .corsa{display:flex;align-items:center;gap:10u;min-height:34u;font-size:16u}.corsa span{width:120u}.corsa b{width:46u;text-align:right;font-weight:700}
 .corsa input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:22u;background:linear-gradient(90deg,#e0a03a var(--p,50%),#0a0705 var(--p,50%)) center/100% 7u no-repeat;pointer-events:auto;cursor:pointer;touch-action:none;margin:0}
@@ -334,7 +336,7 @@
 .tocco .corpo>*{max-width:calc(100vw - 36u);margin-inline:auto}
 .tocco .f-morte{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(420u,94vw)!important;animation:none}
 .tocco .griglia{max-height:none;width:min(100%,340u)}.tocco .borsa{display:grid;justify-items:center}.tocco .linguette{width:min(100%,340u)}.tocco .linguette button{height:44u}.tocco .borsa .piede{width:min(100%,340u)}
-.tocco .mappa canvas{width:min(100%,calc(100vh - 110u))}
+.tocco .mappa canvas{width:min(100%,calc(100vh - 92u))}.tocco .legenda{max-height:none;overflow:visible;width:230u}.tocco .voce{min-height:44u}.tocco .segni .voce{min-height:26u}.tocco .mappa .foglio{align-content:start}
 .tocco .merce{height:auto;max-height:none;overflow:visible}.tocco .negozio{max-width:560u!important}.tocco .fabbro{max-width:440u!important}.tocco .gruppo-f{max-width:520u!important}.tocco .impostazioni{max-width:480u!important}
 .tocco .vi .spunta,.tocco .spunta{min-height:44u}.tocco .corsa{min-height:44u}
 .tocco .mezzo{gap:12u}.tocco .componi-barra small{width:120u;font-size:14u}.tocco .componi-barra .casella{width:52u;height:52u}
@@ -354,7 +356,7 @@
 .verticale .levetta{left:calc(70u + var(--sl));top:calc(100% - 190u - var(--sb));width:108u;height:108u;margin:-54u}
 .verticale .personaggio,.verticale .mezzo,.verticale .impostazioni{flex-direction:column;align-items:center}.verticale .personaggio .lato,.verticale .dettaglio,.verticale .vie{width:100%}.verticale .manichino{height:380u;width:346u}.verticale .vie{grid-template-columns:repeat(2,minmax(0,1fr))}.via .bt{white-space:normal;width:100%}
 .verticale .vi .ab{min-height:60u}.verticale .vie{gap:8u}.verticale .ab{gap:7u;padding:2u;font-size:14.5u}.verticale .ab .casella{width:50u;height:50u}.verticale .componi-barra{flex-wrap:wrap}.verticale .componi-barra small{width:100%;text-align:center}.verticale .componi-barra .casella{width:50u;height:50u}
-.verticale .mappa canvas{width:100%}
+.verticale .mappa canvas{width:100%}.verticale .mappa{flex-direction:column}.verticale .legenda{width:100%}.verticale .segni{grid-template-columns:1fr 1fr}
 .mancino .levetta{left:auto;right:calc(92u + var(--sr) - 61u)}
 @media (prefers-reduced-motion:reduce){.vi *{animation-duration:.01s!important;transition-duration:.01s!important}}
 .verticale .membro{flex-wrap:wrap;justify-content:flex-end}.verticale .membro .chi{flex:1 0 70%}.verticale .ruoli{padding-left:0}
