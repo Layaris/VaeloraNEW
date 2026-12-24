@@ -1,6 +1,7 @@
 // Forme di energia: archi di lama, segni a terra, colonna di luce, muso di leone. Tutte prese da una riserva.
 // Regola: bordo acceso, centro trasparente, colore saturo, mai bianco (lezioni CO1, CO2).
 import * as THREE from 'three';
+import { disegnaLeone } from './leone.ts';
 import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, vestiUniformi } from './grado.ts';
 
@@ -29,7 +30,7 @@ const FRAG = {
    float m=smoothstep(avanza+.02,avanza-.08,q.y)*smoothstep(0.,.05,q.y)*smoothstep(1.,.85,q.y)*dentro; float raggi=pow(max(0.,sin(atan(q.x,q.y+.02)*22.)),8.)*.16*smoothstep(.1,.5,q.y);
    float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float presto=1.-smoothstep(.12,.5,p); float a=(linea*1.25+(alone*1.3+raggi)*presto)*m*spento; vec3 c=mix(colore2,colore,linea+alone*.6);`,
   // onda che si allarga con fiammelle di criniera
-  onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.38; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
+  onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.17; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
    float a=(filo+dentro+fiamme)*pow(1.-p,1.25); vec3 c=mix(colore2,colore,filo+fiamme*.4);`,
   // sole con criniera: simbolo di Solenne, disegnato da noi
   sole: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x)+tempo*.5; float k=16.; float s=fract(an/(2.*PI)*k)-.5; float lama=abs(s+sin(r*9.)*.10)-.36*(1.-smoothstep(.55,.98,r)); float raggi=smoothstep(.05,-.02,lama)*smoothstep(.54,.60,r)*smoothstep(1.,.9,r); float orlo=smoothstep(.07,.0,abs(lama))*smoothstep(.54,.60,r)*smoothstep(1.,.9,r);
@@ -37,7 +38,7 @@ const FRAG = {
    float cresce=smoothstep(r-.1,r+.1,p*5.); float a=(orlo*.85+raggi*.16+an2+nodo*.65)*cresce*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,clamp(orlo+an2,0.,1.));`,
   // colonna: u attorno, v in alto
   colonna: `void main(){ float x=vUv.x*2.*PI; float t=tempo; float g1=fbm(vec2(sin(x)*1.5+3.,vUv.y*2.2-t*3.6)+cos(x)); float g2=n(vec2(sin(x)*3.7,vUv.y*4.6-t*6.)+cos(x)*2.6); float f=g1*.62+g2*.38; float sale=smoothstep(0.,.22,p)*1.15; float soglia=.40+vUv.y*.40+smoothstep(.30,1.,p)*.5; float lingue=smoothstep(soglia,soglia+.14,f)*smoothstep(sale,sale-.25,vUv.y); float cuore=smoothstep(soglia+.12,soglia+.34,f);
-   float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.42*fili+cuore*.34)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
+   float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.62*fili+cuore*.62)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
   // scudo d'aria della Carica: u attorno, v dalla punta alla coda
   leone: `void main(){ float v=vUv.y; float ci=fbm(vec2(vUv.x*14.+sin(v*7.)*.5,v*3.-tempo*7.)); float ciocche=smoothstep(.46,.72,ci); float orlo=smoothstep(.0,.07,v)*smoothstep(.30,.1,v); float a=(ciocche*.8*smoothstep(1.,.2,v)+orlo*.55)*smoothstep(0.,.05,v)*smoothstep(0.,.1,p)*(1.-smoothstep(.7,1.,p)); a*=.85; vec3 c=mix(colore2,colore,orlo+ciocche*.55);`,
   // ruggito: anello verticale con punte di criniera che corre in avanti
@@ -46,16 +47,24 @@ const FRAG = {
   // raggi: fili di luce verticali che salgono attorno al corpo, ognuno con la sua altezza
   raggi: `void main(){ float k=vUv.x*26.; float id=floor(k), x=abs(fract(k)-.5)*2.; float q=h(vec2(id,1.)); float alto=.35+.65*h(vec2(id,2.)); float sale=smoothstep(q*.35,q*.35+.22,p)*alto; float larg=.25+.6*h(vec2(id,3.)); float filo=smoothstep(larg,larg*.15,x); float corre=.6+.4*sin(vUv.y*9.-tempo*(10.+q*9.)+id);
    float a=filo*step(.35,h(vec2(id,4.)))*smoothstep(sale,sale-.35,vUv.y)*smoothstep(0.,.03,vUv.y)*corre*.7*(1.-smoothstep(.62,1.,p-q*.12)); vec3 c=mix(colore2,colore,filo*filo*(1.-vUv.y*.6));`,
-  // raggiera a terra: petali di luce che si aprono a fiore di loto dal punto dell'impatto
-  raggiera: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float apre=1.-pow(1.-min(1.,p*1.6),3.); float a=0.; float orlo=0.; for(int i=0;i<2;i++){ float f=float(i); float k=(an/(2.*PI)+f*.5/9.)*9.; float x=abs(fract(k)-.5)*2.; float l=(.96-.30*f)*apre; float u=clamp(r/max(l,.01),0.,1.); float w=.92*sin(3.1416*pow(u,.8))*.8; float d=x-w; float dentro=smoothstep(.04,-.12,d)*step(r,l); orlo=max(orlo,smoothstep(.13,.0,abs(d))*step(r,l)*smoothstep(.02,.2,u)); a=max(a,dentro*(.05+.20*u*u)*(.5+.7*n(vec2(an*8.,r*7.-p*3.)))); }
-   float grana=smoothstep(.22,.62,fbm(vec2(an*6.,r*8.))+.28*(1.-p)); float cuore=exp(-r*7.)*(1.-smoothstep(.0,.5,p))*.6; a=(a+orlo*(.22+.55*grana)*smoothstep(.08,.5,r)+cuore)*(1.-smoothstep(.35,1.,p+.15*r)); vec3 c=mix(colore2,colore,clamp(orlo+cuore,0.,1.));`,
+  // raggiera a terra: ogni abilità ha il suo disegno. fiore = quante punte, 0 petalo..1 lama, quanto si avvita, metà apertura in radianti (4 = tutto il cerchio)
+  raggiera: `uniform vec4 fiore; void main(){ vec2 q=vUv*2.-1.; float r=length(q), dal=abs(atan(q.x,q.y)), an=atan(q.y,q.x)+fiore.z*r; float apre=1.-pow(1.-min(1.,p*1.6),3.); float a=0.; float orlo=0.; for(int i=0;i<2;i++){ float f=float(i); float k=(an/(2.*PI)+f*.5/fiore.x)*fiore.x; float x=abs(fract(k)-.5)*2.; float l=(.96-.30*f)*apre; float u=clamp(r/max(l,.01),0.,1.); float w=mix(.74*sin(3.1416*pow(u,.8)),.62*(1.-u)*smoothstep(0.,.22,u),fiore.y); float d=x-w; float dentro=smoothstep(.04,-.12,d)*step(r,l); orlo=max(orlo,smoothstep(.13,.0,abs(d))*step(r,l)*smoothstep(.02,.2,u)); a=max(a,dentro*(.05+.20*u*u)*(.5+.7*n(vec2(an*8.,r*7.-p*3.)))); }
+   float grana=smoothstep(.22,.62,fbm(vec2(an*6.,r*8.))+.28*(1.-p)); float cuore=exp(-r*7.)*(1.-smoothstep(.0,.5,p))*.6; a=(a+orlo*(.22+.55*grana)*smoothstep(.08,.5,r)+cuore)*(1.-smoothstep(.35,1.,p+.15*r))*(fiore.w>3.?1.:smoothstep(fiore.w+.10,fiore.w-.04,dal+.12*(1.-r))); vec3 c=mix(colore2,colore,clamp(orlo+cuore,0.,1.));`,
   // orbita: cerchi sottili come tracce di lama, orientati liberamente
   orbita: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float giro=fract(an/(2.*PI)-p*1.7+seme); float coda=pow(giro,1.6)*smoothstep(1.,.90,giro); float testa=smoothstep(.80,.92,giro)*smoothstep(1.,.95,giro); float a=0.; for(int i=0;i<4;i++){ float f=float(i); float R=.93-f*.055-.02*sin(an*2.+f*2.+seme); a+=smoothstep((.016+.006*f)*(.35+.65*smoothstep(1.,.8,giro)),.0,abs(r-R))*(1.-f*.2)*smoothstep(.0,.08,1.-giro-f*.018); } float grana=.55+.45*n(vec2(an*30.,r*40.)); float velo=smoothstep(.62,.95,r)*step(r,.95)*.16;
    a=(a*(grana+testa*.8)+velo)*coda*smoothstep(0.,.08,p)*(1.-smoothstep(.45,1.,p)); vec3 c=mix(colore2,colore,coda);`,
   // globo: scudo di luce attorno al petto, solo il bordo e una rete di squame
   globo: `void main(){ vec2 k=vec2(vUv.x*16.,vUv.y*11.); k.x+=mod(floor(k.y),2.)*.5; vec2 f=fract(k)-vec2(.5,.0); float sq=smoothstep(.09,.0,abs(length(f*vec2(1.,.85))-.62)); float onda=smoothstep(.16,.0,abs(vUv.y-p*1.5+.1)); float a=(.55+sq*(.35+onda*1.4)+onda*.35)*smoothstep(0.,.10,p)*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,clamp(sq*.6+onda,0.,1.));`,
+  // muso di leone nel fronte d'urto della Carica: disegno nostro, a linee di luce
+  testa: `uniform sampler2D disegno; void main(){ vec2 q=vUv*2.-1.; float r=length(q); float lon=smoothstep(.36,.85,r); vec2 w=vec2(n(vec2(q.y*5.,tempo*5.)),n(vec2(q.x*5.+9.,tempo*5.)))-.5; q+=w*.10*lon; float apri=smoothstep(.02,.35,p); float giu=smoothstep(-.24,-.34,q.y)*(1.-lon*.5); q.y=mix(q.y,q.y+(1.-apri)*.12*(-1.),giu*step(q.y,-.28)); q.y+=(1.-apri)*0.;
+   vec3 t=texture2D(disegno,q*.5+.5).rgb; float sfalda=smoothstep(.0,.35,1.15-p*1.25+(n(q*6.+seme)-.5)*.7-.35*lon*p); float battito=.85+.15*sin(tempo*38.); float ciocche=t.g*(.55+.45*n(vec2(atan(q.x,q.y)*9.,r*7.-tempo*8.)));
+   float a=(t.r*1.05*battito+ciocche*.62+t.b*.10)*smoothstep(0.,.10,p)*sfalda; vec3 c=mix(colore2,colore,clamp(t.r+ciocche*.35,0.,1.));`,
+  // lastra di guardia che si frantuma: schegge che si staccano e scappano, bordo acceso
+  lastra: `void main(){ vec2 q=vUv*2.-1.; float e=smoothstep(.10,1.,p); vec2 o=q/(1.+.60*e); vec2 g=o*4.6+seme; vec2 i=floor(g), f=fract(g); float d1=9., d2=9.; vec2 cella=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)); vec2 c0=b+vec2(h(i+b),h(i+b+17.))-f; float d=dot(c0,c0); if(d<d1){ d2=d1; d1=d; cella=i+b; } else if(d<d2) d2=d; }
+   float lato=sqrt(d2)-sqrt(d1); float q1=h(cella+3.); vec2 cc=(cella+.5-seme)/4.6; float scudo=max(abs(cc.x)*1.12+max(0.,-cc.y-.15)*.85,abs(cc.y)*.98)-.60; float dentro=step(scudo,0.); float stacco=.03+e*(.30+.35*q1); float pezzo=smoothstep(stacco,stacco+.05,lato)*dentro; float filo=smoothstep(stacco+.17,stacco+.03,lato)*pezzo; float riflesso=pow(max(0.,sin((o.x*.8+o.y)*3.+q1*5.-p*5.)),6.); float vive=1.-smoothstep(.35+q1*.4,.6+q1*.4,p);
+   float colpo=exp(-dot(q,q)*14.)*(1.-smoothstep(0.,.25,p)); float a=(filo*1.05+pezzo*(.13+.45*riflesso)+colpo*.7)*vive*smoothstep(0.,.04,p); vec3 c=mix(colore2,colore,clamp(filo+riflesso*.6+colpo,0.,1.));`,
   // bordo dell'aura attorno al corpo
-  aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.55*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
+  aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.95*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
   // lampo d'impatto rivolto alla camera: punte irregolari e un nucleo caldo
   stella: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float punte=pow(n(vec2(an*3.2+seme,seme)),2.2)*.9+pow(n(vec2(an*9.+seme,2.)),5.)*.8; float lungo=.16+punte*.84*smoothstep(0.,.25,p); float raggi=smoothstep(lungo,lungo*.15,r)*smoothstep(.10,.34,punte+.12); float nucleo=pow(max(0.,1.-r*(2.6+p*5.)),2.);
    float a=(raggi*.95+nucleo*.9)*pow(1.-p,2.); vec3 c=mix(colore2,colore,clamp(raggi*(1.-r)+nucleo,0.,1.));`,
@@ -88,15 +97,16 @@ function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'raggi') return new THREE.CylinderGeometry(1, 1, 1, 52, 1, true).translate(0, 0.5, 0);
   if (f === 'globo') return new THREE.SphereGeometry(1, 40, 24);
   if (f === 'orbita') return new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  if (f === 'ruggito') return new THREE.PlaneGeometry(2, 2);
+  if (f === 'ruggito' || f === 'testa' || f === 'lastra') return new THREE.PlaneGeometry(2, 2);
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
 const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'onda', 'sole', 'soffio', 'raggiera']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
-const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 8, stella: 6, taglio: 6, colonna: 5, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 4, aura: 2, raggi: 3, raggiera: 3, orbita: 8, globo: 2 };
+const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, aura: 2, raggi: 2, raggiera: 2, orbita: 9, globo: 2 };
 
 interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number; vola: THREE.Vector3 }
-export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
+export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** disegno della raggiera: punte, 0 petalo..1 lama, avvitamento, metà apertura */ fiore?: readonly [number, number, number, number]; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
 
+let LEONE: THREE.Texture | undefined;
 export class Forme {
   /** con quale grado nascono le prossime forme */ grado = 0;
   private riserva = new Map<Forma, Pezzo[]>(); private attivi: Pezzo[] = []; private tempo = { value: 0 };
@@ -106,10 +116,10 @@ export class Forme {
   }
   private crea(f: Forma, geo: THREE.BufferGeometry): Pezzo {
     const chiusa = f === 'colonna' || f === 'leone' || f === 'aura' || f === 'globo';
-    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.28:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.55:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : FRAG[f];
+    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.55:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : FRAG[f];
     const mat = new THREE.ShaderMaterial({
       vertexShader: chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo;' : '') + corpo + FINE,
-      uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, ...uniformiVeste() },
+      uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
       ...FUSIONE, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(A_TERRA.has(f) ? geo.clone() : geo, mat); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 10; this.scena.add(mesh);
@@ -119,7 +129,7 @@ export class Forme {
   mostraTutto(si: boolean) { for (const r of this.riserva.values()) for (const p of r) p.mesh.visible = si; }
   nasce(f: Forma, o: OpzForma) {
     const r = this.riserva.get(f)!; let p = r.pop(); if (!p) { const i = this.attivi.findIndex((q) => q.forma === f); if (i < 0) return; p = this.attivi.splice(i, 1)[0]; }
-    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; u.p.value = 0;
+    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
     p.da = this.tempo.value + (o.ritardo ?? 0); p.durata = o.durata; p.segui = o.segui ?? null; p.giraAl = o.giraAl ?? 0; p.raggioDa = o.raggio ?? 1; p.raggioA = o.raggioFinale ?? p.raggioDa; p.alto = o.alto ?? p.raggioDa;
     p.mesh.position.set(o.x, o.y, o.z); p.mesh.rotation.set(o.inclina ?? 0, o.dir ?? 0, o.rolla ?? 0, 'YXZ'); if (o.verso) p.mesh.quaternion.copy(o.verso); if (o.vola) p.vola.copy(o.vola); else p.vola.set(0, 0, 0); p.mesh.visible = false;
     if (A_TERRA.has(f)) this.adagia(p, o);
@@ -139,7 +149,7 @@ export class Forme {
       if (e >= 1) { p.mesh.visible = false; this.riserva.get(p.forma)!.push(p); this.attivi.splice(i, 1); continue; }
       p.mesh.visible = e >= 0; if (e < 0) continue;
       p.mesh.material.uniforms.p.value = e; const r = p.raggioDa + (p.raggioA - p.raggioDa) * (1 - (1 - e) * (1 - e)); p.mesh.scale.set(r, p.alto, r);
-      if (p.forma === 'leone' || p.forma === 'ruggito' || p.forma === 'globo') p.mesh.scale.setScalar(r);
+      if (p.forma === 'leone' || p.forma === 'ruggito' || p.forma === 'globo' || p.forma === 'testa' || p.forma === 'lastra') p.mesh.scale.setScalar(r);
       if (p.segui) { const q = p.segui(); p.mesh.position.set(q.x, p.mesh.position.y + (q.y - p.mesh.position.y) * 0.5, q.z); }
       if (p.giraAl) p.mesh.rotation.y += p.giraAl * dt; p.mesh.position.addScaledVector(p.vola, dt * (1 - e));
     }
