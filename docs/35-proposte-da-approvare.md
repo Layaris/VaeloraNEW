@@ -222,7 +222,7 @@ In corsivo gli élite con un nome.
 | Versione | Libri per i 10 passi | Per grado | Per 5 abilità, B e A |
 |---|---|---|---|
 | Oggi | 1 a passo | 10 | 100 |
-| **B (consigliata)** | 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 | 30 | 300 |
+| **B (consigliata, già mostrata a Daniele)** | verso B: 1, 1, 1, 1, 2, 2, 2, 3, 3, 4; verso A il doppio | 20 per B, 40 per A | 300 |
 | A, come là | da 1 a 10 | 55 | 550 |
 
 In tutte i libri **riescono sempre**. Nell'altro gioco le letture riuscite sono 55 per grado ([Skill_Book](https://en-wiki.metin2.gameforge.com/index.php/Skill_Book)) e il libro si perde anche se fallisce ([guida dell'editore](https://gameforge.com/en-GB/games/metin2-skills-book-guide.html)).
@@ -238,9 +238,9 @@ In tutte i libri **riescono sempre**. Nell'altro gioco le letture riuscite sono 
 | Pietra di livello | Oggetto raro | Cuore di Pietra | Schegge | In più |
 |---|---|---|---|---|
 | 5-20 | 2% | 4% | 1-3 | libro sempre |
-| 25-40 | 3% | 6% | 2-4 | + Frammento d'Eco di 1° grado |
-| 45-65 | 4,5% | 9% | 3-5 | + Frammento di 2° grado |
-| 70-95 | 6% | 12% | 4-7 | + Frammento di 3° grado, Pietra del Ricordo 2% |
+| 25-40 | 4% | 6% | 2-4 | + Frammento d'Eco di 1° grado |
+| 45-65 | 6% | 9% | 3-5 | + Frammento di 2° grado |
+| 70-95 | 8% | 12% | 4-7 | + Frammento di 3° grado, Pietra del Ricordo 2% |
 
 Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Frammento non cambia, cresce il suo grado). Nelle prime Pietre i Cuori scendono dal 6% al 4%.
 **Perché**: richiesta sua: dalle Pietre "oggetti e cose rare sempre migliori". Prima di metterlo si prova con lo strumento di bilanciamento.
@@ -262,8 +262,8 @@ Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Framment
 **DA APPROVARE** · Chi: B
 
 **Com'è adesso**: 20% fino al 29, 10% dopo. Daniele: 20% "solo ai primi livelli".
-**Proposta**: 20% fino al 10, 12% fino al 20, 6% fino al 29, 3% dal 30. Le Pietre restano fuori dal limite, ma mai più di metà livello.
-**Verifica**: una Pietra del 5 vale il 47% del livello, una del 10 il 18%, una del 20 il 5%; il capo del 15 il 17%. Quindi tra il 15 e il 20 il capo scende un poco, il resto quasi non cambia.
+**Proposta (già mostrata a Daniele)**: 20% fino al 5, 10% fino al 10, 5% fino al 20, 3% fino al 30, 2% fino al 50, poi 1%. Vale per tutto, **anche per le Pietre e i capi**.
+**Verifica**: un mostro normale non ci arriva mai (al 20 dà circa lo 0,1%). Oggi una Pietra del 5 vale il 47% del livello, una del 10 il 18%, una del 20 il 5%, il capo del 15 il 17%: con il limite scendono a 20%, 10%, 5% e 5%.
 **Che cosa cambia**: un giocatore forte non può più tirare su un principiante in un'ora.
 
 ---
@@ -272,8 +272,19 @@ Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Framment
 **DA APPROVARE (solo i numeri)** · Chi: B
 
 **Già deciso**: il massimo è 100. **Com'è adesso**: 99, in 813 ore.
-**Proposta**: il passo 99→100 costa circa 1,04 miliardi di esperienza, 37 ore (STIMATO, seguendo la curva). Totale **circa 850 ore**. I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
-**Che cosa cambia**: due ore al giorno sono circa 14 mesi, tre ore circa 9 mesi.
+**Quanto dura (STIMATO, ore da soli)**
+
+| Livello | Oggi | Proposta (già mostrata a Daniele) |
+|---|---|---|
+| 10 | 1 | 1 |
+| 20 | 5 | 6 |
+| 30 | 15 | 20 |
+| 50 | 68 | 100 |
+| 75 | 271 | 405 |
+| 100 | 850 | 1.180 |
+
+I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
+**Che cosa cambia**: con tre ore al giorno, circa 13 mesi invece di 9.
 
 ---
 
