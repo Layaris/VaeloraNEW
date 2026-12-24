@@ -237,6 +237,7 @@ export class Personaggio {
       // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
       this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
       const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
+      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
       if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
       else if (c.nome === 'caduta' && c.t < c.durata * 0.62 && (this.azione === 'a_terra' || this.azione === 'morto')) c.t = Math.min(c.t, c.durata * 0.55);      // resta disteso finché il gioco non lo rialza
       else if (c.nome === 'morte') { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { if (c.t >= c.fine && !via) this.smetti(9); else { if (!c.soloSopra) this.velMorbida = 0; this.smetti(24, c.soloSopra ? [24, 15, 12] : [24, 13, 10]); } this.pesi.guardia = 1; this.pesi.fermo = 0; }
