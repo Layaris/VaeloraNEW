@@ -8,7 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
-import { coloreFama, titoloFama, modoVero } from './modo.ts';
+import { altroRegno, coloreFama, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
@@ -57,13 +57,8 @@ export function creaScritte(cx: Contesto) {
     x.globalAlpha = 1; const h = 6; x.fillStyle = '#0a0705e6'; x.fillRect(px - 2, py - 2, w + 4, h + 4); x.strokeStyle = '#a98f5e'; x.lineWidth = 1; x.strokeRect(px - 1.5, py - 1.5, w + 3, h + 3);
     x.fillStyle = sfuma(x, 0, py, 0, py + h, c[0], c[1]); x.fillRect(px, py, w * Math.max(0, Math.min(1, v)), h); x.fillStyle = '#ffffff40'; x.fillRect(px, py, w * v, 1.6); sporchi.push([px - 4, py - 4, w + 8, h + 8]);
   }
-  /** un giocatore dell'altro regno */ const nemicoMio = (e: Ente['e']) => !!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno);
+  const nemicoMio = (e: Ente['e']) => altroRegno(cx, e), pericoloso = (e: Ente['e']) => siPuoColpire(cx, e);
   const delGruppo = (e: Ente['e']) => !!cx.arch.gruppo?.membri.some((g) => g.id === e.id);
-  /** adesso posso colpirlo io, o lui può colpire me: solo così un nome è rosso (docs/17.8). Decide comunque il server */
-  function pericoloso(e: Ente['e']): boolean {
-    const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true; if ((n && cx.sicuro(n.x, n.z)) || (mio && cx.sicuro(mio.x, mio.z))) return false; if (!s || Math.min(e.livello, s.livello) < minimo) return false;
-    return modoVero(cx, s) === 'libera' || !!e.libera || (e.fama ?? 0) < 0 || ((s.modo ?? 'regno') === 'regno' && nemicoMio(e));
-  }
   function nomeDi(n: Ente, scelto: boolean, intero = true): Scritta {
     const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#0c0907');
@@ -139,8 +134,8 @@ export function creaScritte(cx: Contesto) {
           for (const k of (sgombri.get(id)! > 0.35 ? [0, 1, 2] : [prima, 0, 1, 2])) if (y0 - k * h * 0.55 >= 2 && libero(a - (scelto && lato ? 14 : 5), y0 - k * h * 0.55, w + (scelto && lato ? 28 : 10), h, k === prima && posto.has(id))) { g = k; break; }
           if (g >= 0) { posto.set(id, g); b -= g * h * 0.55; if (scelto) lato = 0; }
           else if (scelto && viso && (g = [lato || Math.sign(px - cimaIo!.x) || 1, -lato || Math.sign(cimaIo!.x - px) || -1].map((v) => v > 0 ? viso[0] + viso[2] + 8 : viso[0] - w - 8).find((u) => Math.abs(u - a) < w && u > 4 && u + w < W - 4 && libero(u, y0, w, h)) ?? -1) >= 0) { posto.delete(id); lato = g > viso[0] ? 1 : -1; a = g; } // dietro di me: accanto alla mia testa, fermo lì
-          else { posto.delete(id); if (ordine >= 0) continue; // il bersaglio ha sempre il suo nome e chi è stato appena colpito quasi sempre: si cerca il posto libero più vicino, anche di lato
-            let meglio = scelto ? Infinity : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -12; j <= 12; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.1)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1) + (scelto && lato && (u - a) * lato <= 0 ? 40 : 0); /* una volta scelto un lato, ci resta */ if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h) && (!viso || fuori(u + 1, v, w - 2, h, viso))) { meglio = quanto; b = v; g = u; } } if (meglio < m0) { if (scelto) lato = Math.sign(g - a); a = g; } else if (!scelto) continue; }
+          else { posto.delete(id); const persona = n.e.tipo === 'giocatore'; if (ordine >= 0 && !persona) continue; /* una persona vicina a un pulsante ha comunque il suo nome, spostato di lato */ // il bersaglio ha sempre il suo nome e chi è stato appena colpito quasi sempre: si cerca il posto libero più vicino, anche di lato
+            let meglio = scelto ? Infinity : persona ? Math.max(64, w * (ordine < 0 ? 1 : 0.75)) : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -12; j <= 12; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.1)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1) + (scelto && lato && (u - a) * lato <= 0 ? 40 : 0); /* una volta scelto un lato, ci resta */ if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h) && (!viso || fuori(u + 1, v, w - 2, h, viso))) { meglio = quanto; b = v; g = u; } } if (meglio < m0) { if (scelto) lato = Math.sign(g - a); a = g; } else if (!scelto) continue; }
           const giu = b + h, mezzoX = a + w / 2; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h, id]); cime.set(id, [a, b, w, h]);
           if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.min(1, Math.max(0.55, 1.15 - Math.max(0, m) / DISTANZA_NOMI / 1.4))); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && (delGruppo(n.e) || !pericoloso(n.e)) ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }

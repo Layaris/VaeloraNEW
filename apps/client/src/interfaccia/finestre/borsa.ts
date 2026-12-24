@@ -7,7 +7,7 @@ import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { ceBancarella } from './bancarella.ts';
 import { ceMercato } from './mercato.ts';
 import { NOME_ABILITA } from '../hud.ts';
-import { iconaAbilita, insegnaScudo } from '../icone-abilita.ts';
+import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { mostraOggetto } from '../mostra.ts';
@@ -118,14 +118,14 @@ function contenitore(fonte: Fonte): Costruttore {
         const mostraFabbro = (k: PointerEvent, inBorsa: boolean) => {
           const p = fonte === 'borsa' && v.posto && !cx.aperta('fabbro') ? cx.persona('fabbro') : null; if (!p?.vicina) { invito?.remove(); invito = null; porta?.remove(); porta = null; sulFabbro = false; return classe(cx.radice, 'verso-mondo', false); }
           if (cx.tocco && !uscito) { // sul telefono la borsa copre tutto: portando il pezzo fuori dalla griglia la borsa sparisce finché non si lascia, e si vede chi c'è
-            if (!porta) { porta = el('div', 'porta-fuori', copia(insegnaScudo(64)), el('span', '', t('fabbro.porta'))); cx.radice.append(porta); } const r2 = porta.getBoundingClientRect();
+            if (!porta) { porta = el('div', 'porta-fuori', iconaDi(o.id, o.piu, 96), el('span', '', t('fabbro.porta'))); cx.radice.append(porta); } const r2 = porta.getBoundingClientRect();
             if (inBorsa && !(k.clientX > r2.left && k.clientX < r2.right && k.clientY > r2.top && k.clientY < r2.bottom)) return; uscito = true; classe(cx.radice, 'verso-mondo', true); if (cx.imp.vibra) navigator.vibrate?.(10); }
           const b = cx.radice.getBoundingClientRect(); if (uscito) { a = -1; segno!.hidden = true; /* il dito non copre il pezzo: sta sopra, tutto dentro lo schermo */ ombra!.style.transform = `translate(${Math.max(6, Math.min(b.width - r.width - 6, k.clientX - b.x - r.width / 2))}px,${Math.max(6, Math.min(b.height - r.height - 6, k.clientY - b.y - r.height - 26))}px)`; }
           const mezzo = Math.max(cx.tocco ? 44 : 30, (p.giu - p.su) * 0.36), scoperto = cx.tocco || !document.elementFromPoint(k.clientX, k.clientY)?.closest('.finestra');
           sulFabbro = scoperto && Math.abs(k.clientX - p.x) < mezzo && k.clientY > p.su - 34 && k.clientY < p.giu + 12;
           if (!invito) { invito = el('div', 'invito-fabbro', el('i', 'spigolo'), el('i', 'spigolo'), el('i', 'spigolo'), el('i', 'spigolo'), el('span', '')); cx.radice.append(invito); } invito.style.transform = `translate(${p.x - b.x - mezzo}px,${p.su - b.y - 8}px)`; invito.style.width = mezzo * 2 + 'px'; invito.style.height = p.giu - p.su + 16 + 'px'; classe(invito, 'si', sulFabbro); { const n = invito.lastElementChild!, dice = t(sulFabbro ? 'fabbro.lascia_ora' : 'fabbro.lascia'); if (n.textContent !== dice) n.textContent = dice; }
           // sopra di lui il pezzo esce dalla carta e gli sta di fianco: il Fabbro non si copre mai
-          classe(ombra!, 'sul-fabbro', sulFabbro); if (sulFabbro) { const q = 1.12, w = r.width * q, h = r.height * q, destra = Math.max(k.clientX + 14, p.x + mezzo + 4), x = destra + w < b.right - 6 ? destra : Math.min(k.clientX - 14, p.x - mezzo - 6) - w; ombra!.style.transform = `translate(${x - b.x}px,${Math.max(6, Math.min(b.height - h - 6, Math.max(p.su - b.y + 2, k.clientY - b.y - h * 0.62)))}px) scale(${q})`; }
+          classe(ombra!, 'sul-fabbro', sulFabbro || uscito); if (sulFabbro) { const q = 1.12, w = r.width * q, h = r.height * q, destra = Math.max(k.clientX + 14, p.x + mezzo + 4), x = destra + w < b.right - 6 ? destra : Math.min(k.clientX - 14, p.x - mezzo - 6) - w; ombra!.style.transform = `translate(${x - b.x}px,${Math.max(6, Math.min(b.height - h - 6, Math.max(p.su - b.y + 2, k.clientY - b.y - h * 0.62)))}px) scale(${q})`; }
         };
         const fine = (k: PointerEvent) => {
           clearTimeout(orologio); n.removeEventListener('touchmove', molla);
