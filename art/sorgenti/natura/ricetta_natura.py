@@ -30,7 +30,7 @@ def cresci(nuvole, tronco, r, punti=1400, passo=.38, influenza=4.5, ucci=.75):
         if not nuovi or not len(A): break
     return np.array(P), np.array(G)
 
-def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=True):
+def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=True, lobi=.75):
     n = len(P); R = np.zeros(n); figli = [[] for _ in range(n)]
     for i in range(1, n): figli[G[i]].append(i)
     for i in range(n-1, -1, -1): R[i] = (sum(R[c]**esp for c in figli[i]))**(1/esp) if figli[i] else fine
@@ -51,7 +51,7 @@ def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=Tr
         aa = np.r_[a, 2*np.pi]
         for j in range(k):
             x = unit(x-D[j]*(x@D[j])); y = np.cross(D[j], x); q = rr[j]*np.ones(l+1)
-            if radici and padre is None: q = q*(1+.75*np.exp(-lu[j]/.55)*(.55+.45*np.cos(aa*5+.6))+.13*np.sin(aa*3+lu[j]*.7)*np.exp(-lu[j]/7)+.06*np.sin(aa*7+lu[j]))
+            if radici and padre is None: q = q*(1+lobi*np.exp(-lu[j]/.55)*(.55+.45*np.cos(aa*5+.6))+.13*np.sin(aa*3+lu[j]*.7)*np.exp(-lu[j]/7)+.06*np.sin(aa*7+lu[j]))
             Pp.append(V[j]+np.outer(np.cos(aa)*q, x)+np.outer(np.sin(aa)*q, y))
         w = np.clip(.10-rr, 0, .10)*1.2; m.rete(np.array(Pp), np.stack(np.broadcast_arrays(aa/(2*np.pi)*giri, -lu[:, None]*.52), -1), 'corteccia', .5, np.repeat(w[:, None], l+1, 1))
     return R
@@ -77,14 +77,19 @@ def foglie_blender(nome, v, uv, nn, occ, tinta, vento, oliva=0.):
     c = me.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); r4 = lambda x: np.repeat(np.asarray(x, float), 4); c.data.foreach_set('color', np.stack([r4(occ), r4(tinta), r4(vento), np.full(n*4, oliva)], -1).astype('f4').ravel())
     ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob); print(nome, 'schede', n, flush=True); return ob
 
-def radici_vere(m, base, r0, quante, seme, liv):
+def radici_vere(m, base, r0, quante, seme, liv, lobi=False):
     """Radici che escono dal ceppo, si piegano e spariscono sotto terra."""
     r = np.random.default_rng(seme+40); lt = (7, 5, 4, 3)[liv]; c = np.linspace(0, 2*np.pi, lt+1)[:-1]
     for i in range(quante):
-        a = (i+r.uniform(-.28, .28))/quante*2*np.pi; l = r0*r.uniform(2.0, 3.4)+.2; u = A3(np.cos(a), 0, np.sin(a)); n = A3(-u[2], 0, u[0])*r.uniform(-.35, .35)*l; w = r0*r.uniform(.34, .50); b = A3(base[0], 0, base[2])
-        via = [b+u*r0*.55+A3(0, r0*2.0, 0), b+u*r0*1.15+A3(0, r0*.75, 0), b+u*(r0*1.2+l*.35)+n*.4+A3(0, w*.45, 0), b+u*(r0*1.2+l*.7)+n+A3(0, -.16-w*.2-.38*l, 0), b+u*(r0*1.2+l*.95)+n*1.3+A3(0, -.42-.85*l, 0)]   # finiscono ben sotto terra anche dove il prato scende
-        if liv: via = [via[0], via[1], via[2], via[4]]
-        k = np.array([1.0, 1.05, .80, .55, .25] if not liv else [1., 1., .75, .25]); m.spazza(via, np.stack([w*np.cos(c), w*1.15*np.sin(c)], -1), 'corteccia', scala=k, tinta=.46, uvs=(.55, .8), tappi=False)
+        a = (i+r.uniform(-.28, .28))/quante*2*np.pi; l = r0*r.uniform(1.5, 2.7)+.2; u = A3(np.cos(a), 0, np.sin(a))
+        if lobi: g = (2*np.pi*(i % 5)-.6)/5+(.42 if i > 4 else 0); u = A3(np.cos(g)*.958-np.sin(g)*.287, 0, -np.cos(g)*.287-np.sin(g)*.958)   # sui lobi del colletto: la radice continua il tronco
+        n = A3(-u[2], 0, u[0])*r.uniform(-.35, .35)*l; w = r0*r.uniform(.30, .46); b = A3(base[0], 0, base[2])
+        w *= .72 if lobi else 1
+        # nascono sottili dentro il tronco (niente anello alla giunzione), si gonfiano al colletto e sono già magre quando entrano in terra: mai un moncone. Partono basse: più in alto sembrano zampe appoggiate al tronco
+        via = [b+u*r0*.45+A3(0, r0*1.15, 0), b+u*r0*1.10+A3(0, r0*.40, 0), b+u*(r0*1.45+l*.15)+n*.15+A3(0, w*.16, 0), b+u*(r0*1.3+l*.50)+n*.6+A3(0, -w*.18, 0), b+u*(r0*1.3+l*.92)+n*1.1+A3(0, -.06-.12*l, 0), b+u*(r0*1.3+l*1.3)+n*1.4+A3(0, -.45-.75*l, 0)]
+        k = [.35, .95, .95, .72, .42, .14]
+        if liv: via, k = [via[0], via[1], via[3], via[5]], [.22, .85, .70, .14]
+        m.spazza(via, np.stack([w*np.cos(c), w*1.15*np.sin(c)], -1), 'corteccia', scala=k, tinta=.5, uvs=(.52, .5), tappi=False)
 
 def apri(N, seme, k=4):
     r = np.random.default_rng(seme); M = []
@@ -104,8 +109,8 @@ def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, f
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo, ucci=ucci); fatti = []; gig = nome == 'albero_gigante'
     for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.62 if gig else 2.15), (640, 2.45) if gig else (90, 2.75), (30, 4.2))):      # vicino foglie fini, lontano poche schede più grandi
         if liv == 3 and gig: break
-        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv); tg = taglio*((1.35, 3.2, 5.5) if gig else (1, 1.7, 2.6, 6.))[liv]
-        R = tubi(m, P, G, r0, fine, taglio=tg, lati=((16, 12, 6, 3), (7, 5, 3, 3), (7, 4, 3, 3) if gig else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
+        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv, not gig); tg = taglio*((1.35, 3.2, 5.5) if gig else (1, 1.7, 2.6, 6.))[liv]
+        R = tubi(m, P, G, r0, fine, taglio=tg, lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 5, 3, 3) if not gig else (7, 5, 3, 3), (7, 4, 3, 3) if gig else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         vero = R >= tg; su = np.zeros(len(P), int); dist = np.zeros(len(P))                       # per ogni punto dello scheletro: il ramo disegnato da cui nasce e quanto è lontano
         for i in range(1, len(P)): su[i] = i if vero[i] else su[G[i]]; dist[i] = 0 if vero[i] else dist[G[i]]+np.linalg.norm(P[i]-P[G[i]])
@@ -126,7 +131,7 @@ def albero_secco():
     N = [(-1.9, 4.6, .3, 1.0, .9, .9), (1.7, 5.4, -.4, 1.0, 1.0, .9), (.3, 7.0, .3, .8, 1.0, .8), (-.6, 4.2, -1.5, .8, .6, .7), (2.9, 4.0, .8, .7, .5, .6)]
     P, G = cresci(N, [(0, -.3, 0), (.25, 1.1, .1), (-.10, 2.3, 0), (.30, 3.4, -.1)], np.random.default_rng(61), 420, .30, 5., .5); f = []
     for liv in (0, 1):
-        m = Maglia(61); radici_vere(m, (0, -.3, 0), .42, 8-3*liv, 61, liv); tubi(m, P, G, .42, .010, esp=2.0, taglio=(.012, .045)[liv], lati=((14, 10, 6, 4), (7, 5, 4, 3))[liv])
+        m = Maglia(61); radici_vere(m, (0, -.3, 0), .42, 8-3*liv, 61, liv, True); tubi(m, P, G, .42, .010, esp=2.0, lobi=1.75, taglio=(.012, .045)[liv], lati=((14, 10, 6, 4), (10, 5, 4, 3))[liv])
         q = np.linspace(0, 2*np.pi, 8)[:-1]; m.spazza([(.28, 3.2, -.1), (.42, 4.0, -.2), (.40, 4.5, -.25)], np.stack([.24*np.cos(q), .24*np.sin(q)], -1), 'corteccia', scala=[1, .72, .16], tinta=.5, uvs=(.5, .5)); f.append(in_blender(m, 'albero_secco'+('_l1' if liv else ''), ao_dist=1.5, campioni=24, minimo=.3))
     return f
 
@@ -148,7 +153,7 @@ def cespuglio():
     """Tre forme: a cespo irregolare, b basso e largo, c arbusto alto. Tutti fatti di verghe che partono da terra, ognuna con i suoi rametti: mai palle lisce."""
     fatti = []
     # verghe, apertura (0 dritte, 1 sdraiate), lunghezze, rametti e misura per i due dettagli, schiacciamento
-    forme = dict(a=(15, (.30, 1.05), (.55, 1.20), ((96, .42), (30, .72)), .82), b=(17, (.85, 1.75), (.45, 1.05), ((100, .36), (30, .64)), .46), c=(11, (.25, .75), (.80, 1.45), ((84, .55), (26, .95)), 1.))
+    forme = dict(a=(15, (.30, 1.05), (.55, 1.20), ((96, .42), (30, .72)), .82), b=(17, (.45, 1.15), (.45, .95), ((100, .38), (30, .64)), .60), c=(11, (.25, .75), (.80, 1.45), ((84, .55), (26, .95)), 1.))
     for f, (nv, ap, lu, det, sc) in forme.items():
         rv = np.random.default_rng(31+ord(f)); vg = []; storto = rv.uniform(0, 6.28)
         for i in range(nv): a = i*2.4+rv.uniform(-.5, .5); l = rv.uniform(*lu)*(1+.28*np.sin(a+storto)); u = rv.uniform(*ap); vg.append((A3(np.cos(a)*.09, 0, np.sin(a)*.09), A3(np.cos(a)*u*l*.8, l*sc, np.sin(a)*u*l*.8)))
@@ -156,11 +161,16 @@ def cespuglio():
         for k, (q, L0) in enumerate(det):
             r = np.random.default_rng(47+k+ord(f)); P, D, L, T = [], [], [], []
             for i in range(q):
-                b, e = vg[i % nv]; punta = i < nv; t = .74 if punta else r.uniform(.04, .92)**.85; p = b+(e-b)*t; p[1] = max(.02, p[1]-.12*t*t*sc)
-                D.append(unit(e-b)*(.95 if punta else .50)+r.normal(0, .46, 3)*(not punta)+A3(0, .12, 0)); P.append(p); L.append(L0*r.uniform(.70, 1.15)*(1.12 if punta else 1-.25*t)); T.append(t)
+                b, e = vg[i % nv]; punta = i < nv; t = .74 if punta else r.uniform(.22, .92)**.85; p = b+(e-b)*t; p[1] = max(.02, p[1]-.12*t*t*sc)
+                D.append(unit(e-b)*(.95 if punta else .50)+r.normal(0, .46, 3)*(not punta)+A3(0, .12 if punta else .42, 0)); P.append(p); L.append(L0*r.uniform(.70, 1.15)*(1.12 if punta else 1-.25*t)); T.append(t)
             P, D, L, T = map(np.array, (P, D, L, T)); v, uv, nn, prof, alto = schede(P, D, L, L*.80, r, N, np.full(q, 1), 0, A3(0, .2, 0)); v[..., 1] = np.maximum(v[..., 1], -.05)
             nn = nn+r.normal(0, .30, (q, 1, 3)); nn /= np.linalg.norm(nn, axis=2, keepdims=True); h = v[..., 1].mean(1)/cima
-            fatti.append(foglie_blender(f'cespuglio_{f}_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.10+.80*h+.18*T, .10, 1), .50+r.uniform(-.15, .15, q), np.clip(.08+.22*h, 0, .4), 1.))
+            fv, fu = [], []                                                              # i fusti: due strisce in croce col rametto dell'atlante, così nessun ciuffo resta staccato
+            for i, (b, e) in enumerate(vg[:nv if not k else 8]):
+                c = b+(e-b)*.86; c[1] -= .07*sc; b = b-A3(0, .10, 0); d = unit(c-b); s1 = unit(np.cross(d, A3(np.sin(i), .1, np.cos(i))))
+                for lt in ((s1, np.cross(d, s1)) if not k else (s1,)): z = lt*(.023 if not k else .040); fv.append([b-z, b+z, c+z*.7, c-z*.7]); fu.append([[.745, .496], [.765, .496], [.787, .385], [.767, .385]])
+            ns = len(fv); v = np.concatenate([v, np.array(fv)]); uv = np.concatenate([uv, np.array(fu)]); nn = np.concatenate([nn, np.tile(A3(0, 1, 0), (ns, 4, 1))]); h = np.r_[h, np.full(ns, .30)]; T = np.r_[T, np.full(ns, .3)]; q += ns
+            fatti.append(foglie_blender(f'cespuglio_{f}_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.10+.80*h+.18*T, .10, 1), np.r_[.50+r.uniform(-.15, .15, q-ns), np.full(ns, .95)], np.clip(.08+.22*h, 0, .4), 1.))
     return fatti
 
 def felce():
@@ -326,12 +336,12 @@ def canna():
     m = Maglia(78); r = np.random.default_rng(78)
     for i in range(9):
         a = i*2.4; d = r.uniform(.02, .24); h = r.uniform(.95, 1.75); b = A3(np.cos(a)*d, -.08, np.sin(a)*d); u = A3(np.cos(a), 0, np.sin(a)); pd = u*r.uniform(.03, .16); l = A3(-np.sin(a+.6), 0, np.cos(a+.6))*.012
-        F = lambda t: b+A3(0, h*t, 0)+pd*t*t
-        m.rete(np.array([[F(t)-l*(1-.5*t), F(t)+l*(1-.5*t)] for t in (0, .5, 1.)]), np.array([[[0, 1-t], [.1, 1-t]] for t in (0, .5, 1.)]), 'erba', np.array([[t, t] for t in (.15, .5, .85)]), np.array([[t, t] for t in (0, .10, .34)]), gira=bool(i % 2))
+        F = lambda t: b+A3(0, h*t, 0)+pd*t*t; tz = np.linspace(0, 2*np.pi, 4)[:-1]; sp = i % 3 == 0; ts = (0, .5, .98 if sp else 1.)          # fusto vero, tondo: si vede da ogni lato
+        m.spazza([F(t) for t in ts], np.stack([.0155*np.cos(tz), .0155*np.sin(tz)], -1), 'erba', scala=[1, .85, .7 if sp else .15], tinta=.40, uvs=(.5, .5), tappi=False, vento=np.repeat(np.array([0, .10, .34])[:, None], 4, 1))
         for k in range(4):                                                                    # foglie a nastro
             t = r.uniform(.15, .75); g = r.uniform(0, 6.283); w = A3(np.cos(g), 0, np.sin(g)); q = A3(-np.sin(g), 0, np.cos(g))*.017; L = r.uniform(.30, .62); p = F(t); V = [p, p+w*L*.45+A3(0, L*.55, 0), p+w*L+A3(0, L*.38, 0)]; tn = r.uniform(.25, .7)
             m.rete(np.array([[V[0]-q*.6, V[0]+q*.6], [V[1]-q, V[1]+q], [V[2]-q*.05, V[2]+q*.05]]), np.array([[[0, 1], [.1, 1]], [[0, .5], [.1, .5]], [[0, 0], [.1, 0]]]), 'erba', np.array([[tn, tn], [tn+.1, tn+.1], [min(1, tn+.3)]*2]), np.array([[.05+.2*t]*2, [.12+.22*t]*2, [.2+.24*t]*2]), gira=bool(k % 2))
-        if i % 3 == 0: z = np.linspace(0, 2*np.pi, 6)[:-1]; m.spazza([F(.95), F(.97), F(1.03), F(1.05)], np.stack([.015*np.cos(z), .015*np.sin(z)], -1), 'corteccia', scala=[.4, 1, 1, .3], tinta=.7, uvs=(.5, .5))
+        if sp: z = np.linspace(0, 2*np.pi, 6)[:-1]; m.spazza([F(.95), F(.97), F(1.03), F(1.05)], np.stack([.015*np.cos(z), .015*np.sin(z)], -1), 'corteccia', scala=[.4, 1, 1, .3], tinta=.7, uvs=(.5, .5), vento=.34)  # la pannocchia si muove con la cima del fusto
     return [in_blender(m, 'canna', ao=False)]
 
 def tronco_caduto():
@@ -339,8 +349,8 @@ def tronco_caduto():
     m = Maglia(90); r = np.random.default_rng(90); c = np.linspace(0, 2*np.pi, 13)[:-1]; giro = lambda R: np.stack([R*np.cos(c)*(1+.08*np.cos(3*c)), R*np.sin(c)*(1+.08*np.cos(3*c))], -1)
     m.spazza([(-2.9, .40, .25), (-1.8, .44, .1), (-.4, .50, 0), (.8, .58, -.05), (1.6, .68, 0), (1.95, .72, .02)], giro(.50), 'corteccia', tinta=.5, uvs=(.33, .33), scala=[.72, .80, .88, 1.0, 1.25, 1.6])
     for i in range(11):
-        a = i/11*6.283+r.uniform(-.2, .2); l = r.uniform(.9, 1.7); d = A3(.35, np.sin(a), np.cos(a)); p = A3(1.8, .72, 0)+A3(0, np.sin(a), np.cos(a))*.45; q = p+d*l*.5+r.normal(0, .08, 3); e = p+d*l+A3(.25, -.25, 0)+r.normal(0, .15, 3); e[1] = max(e[1], .02); q[1] = max(q[1], .05)
-        m.spazza([p, q, e], [(.16, 0), (.05, .14), (-.13, .09), (-.13, -.09), (.05, -.14)], 'corteccia', tinta=.42, uvs=(.4, .5), scala=[1.2, .6, .12])
+        a = i/11*6.283+r.uniform(-.2, .2); l = r.uniform(.5, 1.1); d = A3(.35, np.sin(a), np.cos(a)); p = A3(1.8, .72, 0)+A3(0, np.sin(a), np.cos(a))*.45; q = p+d*l*.5+r.normal(0, .08, 3); e = p+d*l+A3(.25, -.25, 0)+r.normal(0, .15, 3); e[1] = max(e[1], .02); q[1] = max(q[1], .05)
+        m.spazza([p, q, e], [(.16, 0), (.05, .14), (-.13, .09), (-.13, -.09), (.05, -.14)], 'corteccia', tinta=.42, uvs=(.4, .5), scala=[1.3, .75, .30])
     m.spazza([(-1.0, .85, 0), (-1.25, 1.35, .15), (-1.6, 1.75, .2)], [(.13, 0), (.04, .12), (-.10, .08), (-.10, -.08), (.04, -.12)], 'corteccia', tinta=.48, uvs=(.4, .5), scala=[1, .7, .4])
     return [in_blender(m, 'tronco_caduto', ao_dist=1.2, campioni=24)]
 
