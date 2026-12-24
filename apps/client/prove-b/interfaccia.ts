@@ -5,7 +5,7 @@
 //  ?rete=ws://127.0.0.1:8791/zona = prima si entra dal server vero, poi le finestre del conto e dei canali leggono da lì
 //  ?scheda=icone | ?scheda=oggetti&livello=5&piu=9   ?viva=1 = il combattimento finto va avanti (per giocarci a mano)
 import type { Comando, Evento, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CATALOGO, DATI, PER_PAGINA, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CATALOGO, DATI, nellaSacca, PER_PAGINA, preventivo, primaLibera, voceCatalogo } from '@vaelora/shared';
 import type { AzioneGioco, VistaMondo } from '../src/contratti.ts';
 import { carta } from '../src/interfaccia/carta.ts';
 import { sopraTesta } from '../src/interfaccia/altezze.ts';
@@ -42,6 +42,7 @@ async function prova() {
   for (const m of [...preventivo(borsa[0]!).materiali.map((k) => k.id), ...preventivoMateriali()]) if (!borsa.some((b) => b?.id === m)) metti(og(m, { quanti: 24 }));
   // la prima pagina finisce con i materiali degli altri capitoli, la seconda comincia con gli ultimi consumabili
   [['corno_intagliato', 17], ['pelo_di_brina', 9], ['ingranaggio_imperiale', 5], ['artiglio_cremisi', 12], ['scoria_ardente', 31]].forEach(([id, n], i) => { borsa[30 + i] ??= og(id as string, { quanti: n as number }); }); ['lacrima_dell_eco', 'incenso_della_mente_lucida', 'cera_del_sigillo', 'linfa_nera', 'piatti_cucinati'].forEach((id, i) => { borsa[PER_PAGINA + i] ??= og(id, { quanti: 1 + i }); });
+  borsa.forEach((o, i) => { if (o && i < CASELLE && nellaSacca(o.id)) { borsa[i] = null; borsa.push(o); } });   // come fa la simulazione: i materiali stanno in coda (docs/06.3)
   function preventivoMateriali() { return [...JSON.stringify(DATI.potenziamento).matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).filter((k, i, a) => a.indexOf(k) === i && prova(k)).slice(0, 8); }
   const posti = { arma: og(`${slug(arma.nome)}_${serie}`, { piu: 7, rarita: 'raro', incisioni: incidi(4) }), armatura: og(`${slug(corazza.nome)}_${serie}`, { piu: 5, rarita: 'fine', incisioni: incidi(2) }), elmo: og(`elmo_${prima}`, { piu: 4 }), stivali: og(`stivali_${prima}`, { piu: 3 }), bracciali: og(`bracciali_${serie}`, { piu: 6, rarita: 'raro', incisioni: incidi(3) }), collana: og(`collana_${prima}`, { rarita: 'fine', incisioni: incidi(1) }) };
   const via = cl.dottrine[0], tutte = [...via.abilita, cl.arteBase as { id: string }], barra = via.abilita.slice(0, 6).map((a) => a.id as string | null); if (q.get('via') === '0') barra.fill(null); while (barra.length < 6) barra.push(null);

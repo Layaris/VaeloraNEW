@@ -385,7 +385,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 | **Cambio di Via dopo il 30** (docs/03) | la "missione breve" e il prezzo (oggi 2.000 Aurei per livello, come l'azzeramento) | 100 mostri del proprio livello e ritorno dal Maestro delle Vie; prezzo com'è | mezz'ora: non si cambia per capriccio |
 | **Patto del Maestro** (docs/01.8) | come scendono armi e forza, quanti Punti Maestro, che cosa comprano, il premio al 50 | il maestro ha vita, attacco e difesa di un giocatore tipico di due livelli sopra l'allievo; 1 punto ogni 10 mostri abbattuti insieme; al 50 un aspetto uguale per tutti e due | così l'arma del maestro non conta e nessuno viene trascinato |
 | **Botteghe** | docs/07.4 vuole un Mercante d'Armature e il Sarto con tinture e mantelli; oggi il Sarto vende le armature | una persona in più nel Borgo per le armature; il Sarto passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
-| **Borsa a parte per missioni e materiali** (docs/06.3: "non occupano spazio") | niente: è scritta, ma oggi i materiali stanno nella borsa normale | costruirla nel prossimo giro, insieme alla finestra della borsa | con erbe, pesci e minerali la borsa si riempie subito |
+| **Borsa a parte per missioni e materiali** (docs/06.3), nel gioco | "materiali" comprende anche gli aiuti del Fabbro (Sigillo, Polvere di Brace), gli Echi e i libri? Adesso no: solo i materiali veri e le cose da consegnare | sì per Sigillo e Polvere, no per Echi e libri | i primi si usano solo dal Fabbro insieme ai materiali; Echi e libri si scambiano e si scelgono |
 
 ### Materiali che oggi non si trovano da nessuna parte
 | Oggetto | Dove dicono i documenti | Proposta |
