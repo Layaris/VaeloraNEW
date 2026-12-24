@@ -88,7 +88,7 @@ def crea(c, pz):
     # fianchi: scorrono indietro e un po' in giù, le punte si staccano come aculei
     for s in (-1, 1):
         for z, n, L, lg, al in ((1.788, 6, .066, .024, .003), (1.806, 7, .092, .028, .009), (1.828, 8, .112, .031, .015), (1.850, 8, .122, .032, .020)):
-            for i in range(n): m = (1.2, .42, .8, .25)[i % 4]; una(s * ((a0 := .98 if z < 1.82 else .72) + (1.95 - a0) * (i + .5) / n + j(.10)), z + j(.009), L * u(.65, 1.35), lg * (.45 + .7 * m), al * u(.35, 1.45) * (.65 if i < n * .35 else 1), .16, (s * u(.004, .018), -.004, .004 + .5 * (z - 1.80)), 'capelli_alto' if z > 1.84 else None, curva=3.6, quota=u(.985, 1.02))
+            for i in range(n): m = (1.2, .42, .8, .25)[i % 4]; una(s * ((a0 := .98 if z < 1.82 else .72) + (1.95 - a0) * (i + .5) / n + j(.10)), z + j(.009), L * u(.65, 1.35), lg * (.45 + .7 * m), al * u(.35, 1.45) * (.30 if i < n * .35 else 1), .16, (s * u(.004, .018), -.004, .004 + .5 * (z - 1.80)), 'capelli_alto' if z > 1.84 else None, curva=3.6, quota=u(.985, 1.02))
     # sommità: pinne grosse che corrono indietro e poi si alzano con la punta che torna in avanti, come nella tavola di profilo
     for y0, xs, L, lg, al in ((.040, (-.050, -.012, .030), .076, .030, .016), (.008, (-.064, -.030, .006, .044), .084, .030, .022), (-.030, (-.060, -.030, .004, .036, .060), .094, .032, .038), (-.066, (-.060, -.022, .016, .052), .096, .033, .044), (-.100, (-.056, -.030, -.002, .028, .054), .094, .032, .042), (-.130, (-.050, -.014, .020, .054), .094, .030, .040)):
         for x0 in xs:
