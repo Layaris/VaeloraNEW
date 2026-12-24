@@ -43,7 +43,7 @@ export function creaHud(cx: Contesto) {
   const pozioni = (['vita', 'mana'] as const).map((tipo) => { const velo = el('i', 'velo'), q = el('b', 'liv'), tasto = el('b', 'tasto'), n = el('button', `casella pozione poz-${tipo}`, el('div', 'arte', copia(iconaOggetto('pozione_' + tipo, 1, 0, 120))), velo, el('div', 'bordo'), tasto, q); n.title = t('barra.pozione_' + tipo); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'pozione', tipo }); }); return { tipo, n, velo, q, tasto, finoA: 0, prima: -1 }; });
   const esp = el('div', 'esp', el('i', 'pieno')), lant = Array.from({ length: 4 }, () => el('i', 'lanterna')); esp.append(...lant); const azioni = el('div', 'azioni', el('div', 'gruppo-ruota', ruota, cariche), ...caselle.map((c) => c.n), ...pozioni.map((p) => p.n));
   const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
-  hud.append(el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')), azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
+  const fascia = el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')); hud.append(fascia, azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
   // --- chat
   const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo)); campo.maxLength = 200; campo.placeholder = chat.dataset.invito = t('chat.scrivi'); hud.append(chat);
   const CANALI: CanaleChat[] = ['vicini', 'gruppo', 'compagnia', 'commercio', 'regno']; let filtro: 'tutti' | CanaleChat = 'tutti', parlo: CanaleChat = 'vicini', ultimaChat = -99;
@@ -98,7 +98,7 @@ export function creaHud(cx: Contesto) {
   scriviTasti();
 
   return {
-    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.annuncio.si,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => n.getBoundingClientRect()),
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.annuncio.si,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => { const r = n.getBoundingClientRect(), aria = n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo); break;
@@ -118,7 +118,7 @@ export function creaHud(cx: Contesto) {
       // ogni fotogramma: solo ricariche e conti alla rovescia
       const s = arch.stato, ora = arch.ora;
       if (s) {
-        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'torna', su && puoTornare(a!, ora)); classe(q.colpi, 'si', a?.cariche !== undefined); if (a?.cariche !== undefined) { classe(q.colpi, 'una', a.cariche === 1); classe(q.colpi, 'due', a.cariche >= 2); } classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
+        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r < 0.1 ? '' : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'torna', su && puoTornare(a!, ora)); classe(q.colpi, 'si', a?.cariche !== undefined); if (a?.cariche !== undefined) { classe(q.colpi, 'una', a.cariche === 1); classe(q.colpi, 'due', a.cariche >= 2); } classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
         for (const p of pozioni) { const r = p.finoA - ora; classe(p.n, 'ricarica', r > 0); if (r > 0) variabile(p.velo, '--g', `${Math.round((1 - r / RICARICA_POZIONE) * 180) * 2}deg`); }
         const c = s.catena, vc = c.uccisioni >= 5 && c.scadeA > ora; classe(catena, 'si', vc); if (vc) { scrivi(catN, 'x' + c.uccisioni); scrivi(catB, c.bonus > 0 ? t('catena.bonus', { p: perc(c.bonus) }) : ''); variabile(catena, '--v', ((c.scadeA - ora) / DATI.regole.farming.catena.secondi).toFixed(2)); }
       }

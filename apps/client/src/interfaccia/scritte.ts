@@ -50,7 +50,7 @@ export function creaScritte(cx: Contesto) {
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
 
-  const cime = new Map<IdEntita, [number, number, number, number]>(), posto = new Map<IdEntita, number>(), /** da quanto il posto più in basso è libero */ sgombri = new Map<IdEntita, number>(); let accesi = new Set<IdEntita>();
+  const cime = new Map<IdEntita, [number, number, number, number]>(), posto = new Map<IdEntita, number>(), /** da quanto il posto più in basso è libero */ sgombri = new Map<IdEntita, number>(); let accesi = new Set<IdEntita>(), /** da che parte si è spostato il nome del bersaglio */ lato = 0;
   const NIENTE: Scritta = { q: tela(1, 1)[0], w: 0, h: 0 };
   /** quanto si scrive di un mostro. Bersaglio e grandi: tutto. Nel combattimento gli altri hanno solo la barra; fuori, il nome da vicino. I nomi uguali non si ripetono */
   function quanto(n: Ente, id: IdEntita, scelto: boolean, lotta: boolean, m: number, uguali: Map<string, number>): 'tutto' | 'nome' | 'barra' | 'niente' {
@@ -72,6 +72,9 @@ export function creaScritte(cx: Contesto) {
       x.setTransform(d, 0, 0, d, 0, 0); for (const [a, b, w, h] of sporchi) x.clearRect(a - 3, b - 3, w + 6, h + 6); sporchi = [];
       if (nascosti) { inArrivo.length = 0; for (const n of numeri) n.s = null; return; }
       const occupati: [number, number, number, number][] = vietati.map((r) => [r.x, r.y, r.width, r.height]), io = vista.io;
+      // la mia testa resta libera: nomi, barre e numeri le girano attorno; il nome del bersaglio non le sta neanche sopra, perché sembrerebbe il mio
+      const cimaIo = vista.sulloSchermo(cx.arch.io, 1.9), piediIo = vista.sulloSchermo(cx.arch.io, 0), alta = cimaIo && piediIo ? Math.max(24, piediIo.y - cimaIo.y) : 0;
+      const viso: [number, number, number, number] | null = cimaIo && alta ? [cimaIo.x - alta * 0.075, cimaIo.y - 3, alta * 0.15, alta * 0.21 + 3] : null, sopraMe = viso && [viso[0], viso[1] - Math.max(30, alta * 0.4), viso[2], viso[3] + Math.max(30, alta * 0.4)];
       // un numero segue chi lo riceve anche quando la visuale gira: così il padrone resta chiaro
       const segui = (n: Numero, a: number, b: number) => { const dx = a - n.tx, dy = b - n.ty; n.x += dx; n.y += dy; n.fine += dy; n.tx = a; n.ty = b; }; for (const n of numeri) if (n.s) {
         // chi muore cade: il numero scende con lui e resta vicino al corpo; se il corpo non c'è più, il numero se ne va subito
@@ -85,7 +88,7 @@ export function creaScritte(cx: Contesto) {
       const riservati = numeri.filter((n) => n.s && n.crit && n.t < n.durata * 0.9).map((n) => { const w = n.s!.w * 0.86, h = n.s!.h * 0.74, su = Math.min(n.y, n.fine); return [n.x - w / 2, su - h / 2, w, n.y - su + h] as const; });
       const fuori = (a: number, b: number, w: number, h: number, r: readonly number[]) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1];
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero
-      const libero = (a: number, b: number, w: number, h: number, fermo = false) => occupati.every((r) => fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
+      const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : viso)) && occupati.every((r) => fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
       const nomiQui: [number, number, number, number, IdEntita][] = []; cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
       if (cx.imp.nomi) {
         const fila: [number, number, number, IdEntita, Ente][] = [];
@@ -101,15 +104,17 @@ export function creaScritte(cx: Contesto) {
           // vicino al bordo il nome rientra nello schermo; se il posto è occupato si alza di un gradino, e ci resta finché serve: così non balla
           let a = Math.max(4, Math.min(W - w - 4, px - w / 2)), b = Math.max(4, Math.min(H - h - 4, py - h)); const y0 = b, prima = posto.get(id) ?? 0; let g = -1;
           const giuLibero = prima > 0 && libero(a - 9, y0 - 4, w + 18, h + 4); sgombri.set(id, giuLibero ? (sgombri.get(id) ?? 0) + dt : 0); // quando sotto si libera, dopo un attimo torna al suo posto
-          for (const k of (sgombri.get(id)! > 0.35 ? [0, 1, 2] : [prima, 0, 1, 2])) if (y0 - k * h * 0.55 >= 2 && libero(a - 5, y0 - k * h * 0.55, w + 10, h, k === prima && posto.has(id))) { g = k; break; }
-          if (g >= 0) { posto.set(id, g); b -= g * h * 0.55; }
+          for (const k of (sgombri.get(id)! > 0.35 ? [0, 1, 2] : [prima, 0, 1, 2])) if (y0 - k * h * 0.55 >= 2 && libero(a - (scelto && lato ? 14 : 5), y0 - k * h * 0.55, w + (scelto && lato ? 28 : 10), h, k === prima && posto.has(id))) { g = k; break; }
+          if (g >= 0) { posto.set(id, g); b -= g * h * 0.55; if (scelto) lato = 0; }
+          else if (scelto && viso && (g = [lato || Math.sign(px - cimaIo!.x) || 1, -lato || Math.sign(cimaIo!.x - px) || -1].map((v) => v > 0 ? viso[0] + viso[2] + 8 : viso[0] - w - 8).find((u) => Math.abs(u - a) < w && u > 4 && u + w < W - 4 && libero(u, y0, w, h)) ?? -1) >= 0) { posto.delete(id); lato = g > viso[0] ? 1 : -1; a = g; } // dietro di me: accanto alla mia testa, fermo lì
           else { posto.delete(id); if (ordine >= 0) continue; // il bersaglio ha sempre il suo nome e chi è stato appena colpito quasi sempre: si cerca il posto libero più vicino, anche di lato
-            let meglio = scelto ? Infinity : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -6; j <= 6; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.2)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1); if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h)) { meglio = quanto; b = v; g = u; } } if (meglio < m0) a = g; else if (!scelto) continue; }
+            let meglio = scelto ? Infinity : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -12; j <= 12; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.1)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1) + (scelto && lato && (u - a) * lato <= 0 ? 40 : 0); /* una volta scelto un lato, ci resta */ if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h) && (!viso || fuori(u + 1, v, w - 2, h, viso))) { meglio = quanto; b = v; g = u; } } if (meglio < m0) { if (scelto) lato = Math.sign(g - a); a = g; } else if (!scelto) continue; }
           const giu = b + h, mezzoX = a + w / 2; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h, id]); cime.set(id, [a, b, w, h]);
           if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && !n.e.ostile ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }
         accesi = nuovi;
       }
+      if (viso) nomiQui.push([...viso, cx.arch.io]); // per i numeri il mio viso vale come un nome: non si copre
       // i numeri messi accanto a un nome vanno con lui; se il nome è sparito passano sul corpo di chi li riceve: mai soli accanto al nome di un altro
       const pulito = (n: Numero) => {
         const w = n.s!.w * 0.84, h = n.s!.h * 0.72, k = n.x - w / 2, z = Math.min(n.y, n.fine) - h / 2, alto = Math.abs(n.y - n.fine) + h;
@@ -127,20 +132,20 @@ export function creaScritte(cx: Contesto) {
         const cima = cime.get(a.a), su0 = Math.min(cy0, cima ? cima[1] : cy0), cxN = cima ? cima[0] + cima[2] / 2 : cx0, mezzo = cima ? Math.max(cima[2] / 2, 20) : 22, prima = r.n % 2 ? 1 : -1, vicino = VICINO * Math.max(1, cx.u);
         const lontano = (u: number, v: number) => Math.min(Math.hypot(Math.max(0, Math.abs(u - cx0) - w / 2), Math.max(0, su0 - v - h / 2, v - h / 2 - piedi)), cima && !crit ? Math.hypot(Math.max(0, Math.abs(u - cxN) - w / 2 - cima[2] / 2), Math.max(0, cima[1] - v - h / 2, v - h / 2 - cima[1] - cima[3])) : Infinity);
         const posti: [number, number, number][] = [], fianco = Math.min(corpo * 0.3, 40) + w / 2 + 4, dentro = (u: number) => Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, u));
-        const sulCorpo = (passi: number) => { for (let g = 0; g < passi; g++) for (const v of crit ? [0, prima * 0.35, -prima * 0.35, prima * 0.7, -prima * 0.7] : a.stile === 'subito' ? [prima, -prima, 0] : [0, prima, -prima]) posti.push([dentro(cx0 + v * Math.min(w * 0.7 + 4, 34 * Math.max(1, cx.u))), cy0 + corpo * (0.32 + (g * 0.55) / passi), 1]); };
+        const sulCorpo = (passi: number) => { for (let g = 0; g < passi; g++) for (const v of crit ? [0, prima * 0.35, -prima * 0.35, prima * 0.7, -prima * 0.7] : a.stile === 'subito' ? [prima, -prima] : [0, prima, -prima]) posti.push([dentro(cx0 + v * (a.stile === 'subito' ? w / 2 + alta * 0.13 + 2 : Math.min(w * 0.7 + 4, 34 * Math.max(1, cx.u)))), /* quello che subisco nasce alla spalla */ cy0 + corpo * ((a.stile === 'subito' ? 0.42 : 0.32) + (g * 0.55) / passi), 1]); };
         if (crit) { for (const k of [0, 1, 2]) for (const v of [0, prima, -prima, prima * 1.9, -prima * 1.9]) posti.push([dentro(cxN + v * w * 0.3), su0 - h / 2 - 6, k]); sulCorpo(3); } // il critico sta sopra il nome di chi lo riceve (o sopra la testa, se il nome non c'è), altrimenti addosso
         else if (a.stile === 'subito' || !cima) sulCorpo(4); // quello che si subisce esce dal corpo; chi non ha il nome in vista riceve i numeri addosso, così si capisce di chi sono
         else { const alto: [number, number, number] = [dentro(cxN), su0 - h / 2 - 8, 0], staccato = cy0 - su0 > (cima?.[3] ?? 0) * 1.5; if (!staccato) posti.push(alto); else for (const v of [prima, -prima]) posti.push([cxN + v * (mezzo + w / 2 + 5), su0 + cima[3] * 0.55, 1]); /* se il nome si è spostato, il numero gli sta di fianco: solo lì si legge di chi è */ for (let g = 0; g < 5; g++) { for (const v of [prima, -prima]) posti.push([cx0 + v * (g < 2 ? mezzo + w / 2 + 5 : fianco), cy0 - cima[3] * 0.4 + g * h * 1.05, 1]); posti.push([cx0 + (g % 2 ? 1 : -1) * g * 5, cy0 + h * (0.7 + g * 1.05), 1]); } for (const v of [prima, -prima]) posti.push([cxN + v * w * 0.6, su0 - h / 2 - 8, 0]); if (staccato) posti.push(alto); }
         const volo = ([u, v, calmo]: [number, number, number]) => { const su = calmo === 2 ? 0 : calmo ? 13 : crit ? 26 : 28; return [u - w / 2, v - h / 2 - su, w, h + su]; };
         const inCampo = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return k > 4 && k + w < W - 4 && z > 4 && z + h < H - 4 && !vietati.some((r) => k < r.right && k + w > r.x && z < r.bottom && z + h > r.y); };
         // sotto la barra di un altro un numero sembra suo: lì sotto resta un po' d'aria
-        const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return lontano(q[0], q[1]) <= vicino && inCampo(q) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] + (r[4] === a.a ? 0 : 16) && z + h > r[1]); };
+        const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return lontano(q[0], q[1]) <= vicino && inCampo(q) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] + (r[4] === a.a || r[4] === cx.arch.io ? 0 : 16) && z + h > r[1]); };
         const urtati = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return numeri.filter((r) => r !== libera && r.s && r.t < r.durata * 0.9 && Math.abs(r.x - k - w / 2) < (r.s.w * 0.84 + w) / 2 && z < r.y + r.s.h * 0.36 && z + h > r.fine - r.s.h * 0.36); };
         const liberi = posti.filter(sgombro); let buono = liberi.find((q) => !urtati(q).length), forzato = false;
         // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano
         if (!buono && conta && liberi.length) buono = liberi.find((q) => urtati(q).every((n) => !n.crit)) ?? liberi[0];
         // un critico non si salta mai e il suo posto è sopra il nome: i numeri normali glielo lasciano, e se lì c'è il nome di un altro dal prossimo fotogramma si sposta
-        if (crit) { const suo = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return inCampo(q) && Math.abs(q[0] - cx0) < vicino * 0.94 && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45) && !nomiQui.some((r) => (r[4] === vista.bersaglio || r[4] === a.a) && !fuori(k, z, w, h, r)); }; const alto = posti.slice(0, 15).find(suo); if (alto) { buono = alto; forzato = !sgombro(alto); }
+        if (crit) { const suo = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return inCampo(q) && Math.abs(q[0] - cx0) < vicino * 0.94 && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45) && !nomiQui.some((r) => (r[4] === vista.bersaglio || r[4] === a.a || r[4] === cx.arch.io) && !fuori(k, z, w, h, r)); }; const alto = posti.slice(0, 15).find(suo); if (alto) { buono = alto; forzato = !sgombro(alto); }
           else { const testata = [0, prima, -prima, prima * 1.9, -prima * 1.9].map((v): [number, number, number] => [dentro(cx0 + v * w * 0.3), cy0 - h / 2 - 3, 2]).find((q) => inCampo(q) && urtati(q).every((n) => !n.crit || n.t > n.durata * 0.45)); if (testata) { buono = testata; forzato = true; } } } // lassù è pieno: si mette subito sopra la testa, e sono i nomi a farsi da parte
         if (!buono && crit) { forzato = true; buono = posti.find(inCampo) ?? [dentro(cx0), Math.max(h * 1.6 + 6, Math.min(H - h, cy0 + corpo * 0.4)), 1]; }
         // anche quello che perdo io si vede sempre: se attorno è tutto occupato prende il posto sul mio corpo, e sono i nomi a spostarsi
