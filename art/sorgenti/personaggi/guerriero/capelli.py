@@ -3,7 +3,7 @@ sopra ciocche a costola (due falde) che partono dalla corona: in alto si alzano 
 import math
 import numpy as np
 from geo import *
-import volto, foto
+import volto
 def attaccatura(phi):   # altezza della linea dei capelli per angolo: 0 = fronte, pi = nuca (misure prima della scala della testa)
     return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.75, 2.1, 2.6, 3.15], [1.812, 1.815, 1.806, 1.782, 1.745, 1.745, 1.772, 1.748, 1.692, 1.660, 1.655])
 def campo(x, y, z):
@@ -28,10 +28,6 @@ def massa(D):
 def verso(phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), -np.sin(th) * np.cos(phi), np.cos(th)), -1)
 def orlo(phi):          # fin dove scende la massa, per angolo (0 = fronte): sotto decide il ritaglio dipinto
     return np.interp(np.abs(phi), [0, .55, .80, 1.0, 1.25, 1.42, 1.55, 1.85, 2.02, 2.3, 3.15], [1.742, 1.728, 1.700, 1.692, 1.702, 1.752, 1.765, 1.752, 1.700, 1.655, 1.646])
-# punto della tavola per ogni vista (pixel del ritaglio)
-def su_volto(P): return 108 + P[..., 0] * volto.KV, 108.8 + (volto.ZO - P[..., 2]) * volto.KV
-def su_profilo(P): return 42 + (90 + (.088 - P[..., 1]) * 2218) / 7, 80 - (P[..., 2] - volto.ZO) * volto.KP
-def su_retro(P): return 116 + (382 - P[..., 0] * 2656) / 7.7, 5 + (640 - (P[..., 2] - 1.701) * 2656) / 7.7
 def crea(c, pz):
     rs = np.random.RandomState(23); u = rs.uniform; ph0 = c.testa0; giu_ = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = V(0, YC, ZC); cen = giu_(O)
     def th_orlo(phi):
@@ -45,7 +41,7 @@ def crea(c, pz):
             r = raggio(ts, cen, D[i, j], maxd=.3); m = np.linalg.norm(q[i, j] - cen); f = F_[i]; a = abs(PH[j]); fr = liscio(1.0, .5, a)
             if r is not None:
                 k = r + .004 + (m - r - .004) * (1 - liscio(.70, 1.0, f) * (.55 if a < 1.25 else .75)); q[i, j] = cen + D[i, j] * max(k if m > r else r + .005, r + .004)
-    q[:, -1] = q[:, 0]; me = griglia('massa', q, 'massa', dens=2.0, angolo=180, alfa=True, doppia=True); orienta(me, q.reshape(-1, 3) - cen); P = volto.disfa(me.v, ph0); N = norm(me.v - cen); foto.segna(me, 'volto', *su_volto(P), np.clip(-N[:, 1], 0, 1)); foto.segna(me, 'profilo', *su_profilo(P), np.abs(N[:, 0]) * .95); foto.segna(me, 'retro', *su_retro(P), np.clip(N[:, 1], 0, 1) * 1.05)
+    q[:, -1] = q[:, 0]; me = griglia('massa', q, 'massa', dens=2.0, angolo=180, alfa=True, doppia=True); orienta(me, q.reshape(-1, 3) - cen)
     me.pesi = {'head': np.ones(len(me.v))}; pz.append(me)
     # ciocche vere sopra la massa: seguono la sagoma e si staccano in punta, come gli artigli dipinti
     V_, F_, U_, N_, W_ = [], [], [], [], {k: [] for k in ('head', *OSSA)}; off = 0

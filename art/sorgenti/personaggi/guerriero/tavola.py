@@ -12,13 +12,20 @@ chi = [y for x in chi for y in ({'figure': FIG, 'gambe4': ['gambe', 'gamba_r', '
 bpy.ops.wm.open_mainfile(filepath=lav + '/guerriero.blend'); ao = bpy.data.objects['scheletro']
 with bpy.data.libraries.load(lav + '/sciabola.blend') as (a, b): b.objects = ['sciabola']
 sw = bpy.data.objects['sciabola']; bpy.context.scene.collection.objects.link(sw); sk = posa.leggi(ao)
+def pugno(b):      # il manico sta al centro delle dita chiuse
+    q = lambda n: ao.pose.bones[n].head; c = (q('middle_02_r') + q('middle_03_r') + q('ring_02_r') + q('ring_03_r') + q('middle_01_r')) / 5; d = c - b.head; a = b.matrix.to_3x3().col[1]; return d - a * d.dot(a)
 def metti(p):
     D, bac = sk.risolvi({**posa.BASE, **{k: (posa.norm(np.array(v, float)) if k == 'lama' else np.array(v, float) if isinstance(v, tuple) else v) for k, v in p.items()}}); posa.quiete(sk, D, bac); posa.applica(ao, sk, D, bac); bpy.context.view_layer.update()
-    b = ao.pose.bones['presa_r']; sw.matrix_world = ao.matrix_world @ b.matrix @ Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+    b = ao.pose.bones['presa_r']; sw.matrix_world = Matrix.Translation(pugno(b)) @ ao.matrix_world @ b.matrix @ Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+if os.environ.get('GRIGIO'):      # creta: solo forme e rilievi, niente colore
+    for m in bpy.data.materials:
+        b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+        if b:
+            for k, x in (('Base Color', (.42, .41, .40, 1)), ('Metallic', 0), ('Roughness', .62)): [m.node_tree.links.remove(l) for l in list(b.inputs[k].links)]; b.inputs[k].default_value = x
 studio.allestisci(camp); osso = lambda n: ao.pose.bones[n].head
 # vista: (posa, azimut, elevazione, centro, altezza inquadrata in metri)
 K = 397.0; z0 = 782 / 2 / K - 8 / K
-VISTE = {'fronte': ('A', 0, 0, (-.20, 0, z0), 782 / K), 'retro': ('B', 180, 0, (0, 0, z0), 782 / K), 'profilo': ('B', -90, 0, (0, 0, z0), 782 / K), 'volto': ('V', 0, 2, (0, 0, 1.70), .335), 'petto-e-bordi': ('A', -8, 0, (-.055, 0, 1.40), .34), 'fibbia': ('A', -12, 0, (-.035, 0, 1.085), .365), 'bracciale': ('P', None, 0, None, .36), 'stivale': ('A', None, 6, None, .50), 'braccia': ('A', 0, 0, (-.33, 0, 1.33), .46), 'braccia_r': ('B', 180, 0, (-.30, 0, 1.33), .46), 'braccia_l': ('B', -90, 0, (0, 0, 1.33), .46), 'schiena': ('B', 180, 0, (0, 0, 1.33), .62), 'gambe': ('A', 0, 4, (0, 0, .33), .72), 'gamba_r': ('B', 180, 4, (0, 0, .33), .72), 'gamba_p': ('B', -90, 2, (0, -.03, .33), .72), 'capo': ('B', 180, 5, (0, 0, 1.72), .42), 'capo3': ('A', 40, 5, (0, 0, 1.72), .42), 'capo90': ('B', -90, 0, (0, 0, 1.72), .42), 'volto30': ('V', 35, 2, (0, 0, 1.70), .335), 'volto90': ('V', -90, 2, (0, 0, 1.70), .335), 'faccia': ('R', 0, 0, (0, 0, 1.70), .28), 'faccia90': ('R', -90, 0, (0, -.05, 1.70), .28), 'dito': ('A', 30, 0, (.40, 0, .95), .3)}
+VISTE = {'tre': ('A', 38, 4, (-.05, 0, z0), 782 / K), 'tre_d': ('A', 215, 4, (0, 0, z0), 782 / K), 'fronte': ('A', 0, 0, (-.20, 0, z0), 782 / K), 'retro': ('B', 180, 0, (0, 0, z0), 782 / K), 'profilo': ('B', -90, 0, (0, 0, z0), 782 / K), 'volto': ('V', 0, 2, (0, 0, 1.70), .335), 'petto-e-bordi': ('A', -8, 0, (-.055, 0, 1.40), .34), 'fibbia': ('A', -12, 0, (-.035, 0, 1.085), .365), 'bracciale': ('P', None, 0, None, .36), 'stivale': ('A', None, 6, None, .50), 'braccia': ('A', 0, 0, (-.33, 0, 1.33), .46), 'braccia_r': ('B', 180, 0, (-.30, 0, 1.33), .46), 'braccia_l': ('B', -90, 0, (0, 0, 1.33), .46), 'schiena': ('B', 180, 0, (0, 0, 1.33), .62), 'gambe': ('A', 0, 4, (0, 0, .33), .72), 'gamba_r': ('B', 180, 4, (0, 0, .33), .72), 'gamba_p': ('B', -90, 2, (0, -.03, .33), .72), 'capo': ('B', 180, 5, (0, 0, 1.72), .42), 'capo3': ('A', 40, 5, (0, 0, 1.72), .42), 'capo90': ('B', -90, 0, (0, 0, 1.72), .42), 'volto30': ('V', 35, 2, (0, 0, 1.70), .335), 'volto90': ('V', -90, 2, (0, 0, 1.70), .335), 'faccia': ('R', 0, 0, (0, 0, 1.70), .28), 'faccia90': ('R', -90, 0, (0, -.05, 1.70), .28), 'mani_f': ('A', 0, 0, (.37, 0, .93), .30), 'mani_d': ('A', 0, 0, (-.42, 0, .97), .30), 'falda_f': ('A', -25, 0, (-.12, 0, .93), .62), 'falda_p': ('B', -90, 0, (0, 0, .93), .62), 'dito': ('A', 30, 0, (.40, 0, .95), .3)}
 righe = []
 for n in chi:
     f = os.path.join(DET, n + '.png'); rif = Image.open(f).convert('RGB') if os.path.exists(f) else None; ps, az, el, ce, amp = VISTE[n]; metti(posa.POSE[ps])

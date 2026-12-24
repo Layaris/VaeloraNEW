@@ -3,7 +3,7 @@ Convenzione: z in alto, fronte verso -Y, sinistra del personaggio = +X. I pezzi 
 import math
 import numpy as np
 from geo import *
-import disegni, braccia, foto
+import disegni, braccia
 
 OSSA_EXTRA = {}   # nome: (padre, testa, coda)
 
@@ -77,7 +77,7 @@ def pesi_catena(p, nome, n, v, fermo=.06):
     for i in range(n):
         a = np.clip(x - i + .5, 0, 1) if i > 0 else np.ones_like(x); b = np.clip(x - i - .5, 0, 1) if i < n - 1 else np.zeros_like(x); w[nome_osso(nome, i + 1)] = (a - b).clip(0, 1) * (1 - base)
     return mescola(p, w)
-def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012, pieghe=(3, .010), dens=.95, spess=0.0, urto=None, alfa=True, fase=0.0, svasa=.0, viste=(), dipinto=None, ossa=True, apre=0.0):
+def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012, pieghe=(3, .010), dens=.95, spess=0.0, urto=None, alfa=True, fase=0.0, svasa=.0, ossa=True, apre=0.0):
     """cima: bordo superiore. giu: lunghezza. contorno(u,v)>0 si tiene. Il telo cade in verticale e resta fuori da gambe e falde."""
     cima = curva(cima, nu); U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv)); G = np.zeros((nv, nu, 3)); med = cima.mean(0); m = med * V(1, 1, 0)
     out = norm(np.cross(np.gradient(cima, axis=0) * V(1, 1, 0), V(0, 0, 1)))
@@ -95,9 +95,6 @@ def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012,
     flip = np.cross(G[0, 1] - G[0, 0], G[1, 0] - G[0, 0]) @ out[0] < 0
     p = griglia(nome, G, mat, dens=dens, alfa=alfa, doppia=not spess, angolo=80, inverti=flip)
     p.att['uv'] = np.stack([U.ravel(), W.ravel()], 1)
-    for vn, K, (ua, ub), pw in viste:      # righe (v, bordo a u=ua, bordo a u=ub) sulla bozza
-        X, Y = foto.riga(W.ravel(), K)((U.ravel() - ua) / (ub - ua)); foto.segna(p, vn, X, Y, np.vectorize(pw)(U.ravel()) if callable(pw) else pw)
-    if dipinto: p.extra['dipinto'] = dipinto
     p.pesi = {'__v': W.ravel().copy()}; ritaglia(p, contorno(U.ravel(), W.ravel())); pesi_catena(p, osso, nossa, p.pesi['__v'])
     if spess: doppio(p, spess)
     jj = np.linspace(0, nv - 1, nossa + 1).round().astype(int); 
@@ -105,18 +102,12 @@ def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012,
     return p
 
 def arco(z, a0, a1, r, n=9, cy=.0, ry=None): return [(math.sin(a) * r, -math.cos(a) * (ry or r) + cy, z) for a in np.linspace(a0, a1, n)]
-F1 = lambda x, y: (x / 3, 280 + y / 3)
-F4 = lambda x, y: (120 + x / 4, y / 4)
-R3 = lambda x, y: (x / 3, 380 + y / 3)
-P3 = lambda x, y: (x / 3 - 334, 380 + y / 3)
-PELLAME = dict(base='cuoio', largo=.06, quota=.45, tono=.18, alto=.0022, forma=.0030, oro=1, satura=1.05, guadagno=1.05, opaco=1)
-PANNO = dict(base='tela', largo=.07, quota=.45, tono=.19, alto=.0014, forma=.0030, oro=.9, satura=1.08, guadagno=1.05, opaco=1)
 def falde(c, pz):
     # dall'interno: cuoio rosso, lamelle blu con orlo di metallo, cuoio bruno con orlo e borchie. Aderenti ai calzoni, si aprono solo sui fianchi
-    def pann(nome, mat, a0, a1, giu, sag, cont, marg, viste, dip, pg): return telo(c, nome, mat, arco(1.128, a0, a1, .160, 9, -.004, .136), giu, 10, 17, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, spess=.005, urto=c.t_cal, alfa=False, viste=viste, dipinto=dip, dens=1.05, ossa=nome.startswith('falda_rossa'), apre=.36)
-    ter = pann('falda_rossa_l', 'falda_rossa', .62, 2.05, .415, .018, lambda u, v: interp(u, [0, .5, 1], [.95, 1.0, .97]) - v + .002, .004, [('fronte', [(.55, *F1(652, 425), *F1(788, 400)), (.8, *F1(606, 525), *F1(745, 498)), (1, *F1(556, 632), *F1(697, 610))], (1, 0), 1)], PELLAME, (1.5, .009))
-    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.45, .300, .026, lambda u, v: interp(u, [0, .35, .8, 1], [.86, .96, 1.0, .97]) - v + .002, .011, [('fronte', [(.45, *F1(690, 308), *F1(882, 248)), (.75, *F1(650, 385), *F1(855, 315)), (1, *F1(616, 455), *F1(823, 388))], (.70, 0), lambda u: 1 - liscio(.42, .60, u)), ('profilo', [(.45, *P3(1396, 0), *P3(1158, 40)), (.75, *P3(1394, 42), *P3(1154, 108)), (1, *P3(1386, 92), *P3(1150, 176))], (.05, 1), lambda u: liscio(.42, .60, u))], dict(PELLAME, tono=.20), (1.5, .007))
-    sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .10, .5, .88, 1], [.74, .82, 1.0, .84, .76]) - v + .002, .021, [('fronte', [(0, *F4(565, 1275), *F4(735, 1272)), (.5, *F4(495, 1395), *F4(672, 1390)), (.75, *F4(448, 1475), *F4(612, 1440)), (1, *F4(408, 1532), *F4(560, 1495))], (.64, 0), lambda u: 1 - liscio(.45, .56, u)), ('retro', [(0, 290 / 3, 938 / 3, 440 / 3, 940 / 3), (.5, 252 / 3, 1045 / 3, 405 / 3, 1030 / 3), (.76, 228 / 3, 1105 / 3, 372 / 3, 1108 / 3), (1, 207 / 3, 1162 / 3, 320 / 3, 1140 / 3)], (.42, 1), lambda u: liscio(.45, .56, u))], PELLAME, (1, .0))
+    def pann(nome, mat, a0, a1, giu, sag, cont, marg, pg): return telo(c, nome, mat, arco(1.128, a0, a1, .160, 9, -.004, .136), giu, 9, 15, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, spess=.005, urto=c.t_cal, alfa=False, dens=1.5, ossa=nome.startswith('falda_rossa'), apre=.36)
+    ter = pann('falda_rossa_l', 'falda_rossa', .62, 2.05, .415, .018, lambda u, v: interp(u, [0, .5, 1], [.95, 1.0, .97]) - v + .002, .004, (1.5, .009))
+    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.45, .300, .026, lambda u, v: interp(u, [0, .35, .8, 1], [.86, .96, 1.0, .97]) - v + .002, .011, (1.5, .007))
+    sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .10, .5, .88, 1], [.74, .82, 1.0, .84, .76]) - v + .002, .021, (1, .0))
     for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .400, 0, 1), .03); p.pesi = {k: w for k, w in p.pesi.items() if w.max() > 0}
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
     for n in ('falda_1', 'falda_2'):
@@ -124,22 +115,20 @@ def falde(c, pz):
     c.t_fal = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'falda_sotto'))]); c.t_fal2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'falda'))])
 def teli(c, pz):
     un = lambda u, v: np.ones_like(u); da = lambda n: [p for p in pz if p.nome == n][0]
-    pz.append(telo(c, 'tabarro', 'tabarro', [(-.066, -.152, 1.130), (.012, -.158, 1.130), (.092, -.146, 1.130)], .620, 18, 14, .032, lambda u, v: interp(u, [0, 1], [1.0, .75]) - v + .012, 'tab_a', 4, urto=c.t_cal, svasa=.14, pieghe=(1.4, .015), dens=1.25, dipinto=dict(PANNO, strappo=(.028, 2)), viste=[('fronte', [(0, *F1(987, 172), *F1(1163, 172)), (.34, *F1(987, 402), *F1(1178, 402)), (.75, *F1(1000, 690), *F1(1205, 690)), (1, *F1(1010, 862), *F1(1212, 862))], (0, 1), 1)]))
-    pz.append(telo(c, 'striscia_a_r', 'striscia', [(-.112, -.142, 1.140), (-.092, -.150, 1.140), (-.070, -.154, 1.140)], .38, 13, 6, .026, un, 'str_r', 3, urto=c.t_cal, marg=.018, pieghe=(1, .006), dens=1.1, dipinto=dict(PANNO, tono=.21, strappo=(.035, 12)), viste=[('fronte', [(0, *F1(922, 100), *F1(966, 100)), (.56, *F1(928, 352), *F1(963, 352)), (.60, *F1(945, 372), *F1(983, 372)), (1, *F1(955, 545), *F1(980, 545))], (0, 1), 1)]))
-    q = telo(c, 'striscia_a_l', 'striscia', [(.088, -.152, 1.140), (.104, -.146, 1.140), (.120, -.137, 1.140)], .235, 10, 5, .026, un, 'tab_a', 4, urto=c.t_cal, marg=.020, pieghe=(1, .006), dens=1.1, dipinto=dict(PANNO, tono=.22, strappo=(.03, 13)), viste=[('fronte', [(0, *F1(1150, 100), *F1(1190, 100)), (.5, *F1(1165, 230), *F1(1200, 230)), (1, *F1(1183, 358), *F1(1217, 362))], (0, 1), 1)], ossa=False); pesi_catena(q, 'tab_a', 4, (1.125 - q.v[:, 2]) / .585); pz.append(q)
-    KB = [(0, *R3(585, -150), *R3(690, -140)), (.4, *R3(602, 5), *R3(772, 25)), (.7, *R3(608, 115), *R3(820, 175)), (.85, *R3(612, 185), *R3(842, 262)), (1, *R3(630, 235), *R3(857, 322))]
-    pz.append(telo(c, 'dietro_blu_r', 'dietro_blu', [(-.020, .110, 1.105), (-.085, .102, 1.105), (-.155, .060, 1.105)], .455, 15, 13, .030, lambda u, v: interp(u, [0, .5, .92, 1], [.76, .87, 1.0, .97]) - v + .004, 'blu_r', 3, urto=c.t_cal, svasa=.55, pieghe=(1.8, .013), dens=1.05, dipinto=dict(PANNO, tono=.20, strappo=(.012, 9)), viste=[('retro', KB, (0, 1), 1)]))
-    KL = [(0, *R3(330, -120), *R3(250, -110)), (.45, *R3(300, 5), *R3(217, 12)), (.75, *R3(246, 165), *R3(178, 170)), (1, *R3(194, 318), *R3(137, 322))]
-    pz.append(telo(c, 'dietro_blu_l', 'dietro_blu', [(.085, .104, 1.105), (.125, .085, 1.105), (.160, .055, 1.105)], .455, 13, 8, .030, lambda u, v: 1.0 - v + .004, 'blu_l', 3, urto=c.t_cal, svasa=.45, pieghe=(1.0, .010), dens=1.0, dipinto=dict(PANNO, tono=.20, strappo=(.010, 8)), viste=[('retro', KL, (0, 1), 1)]))
+    pz.append(telo(c, 'tabarro', 'tabarro', [(-.066, -.152, 1.130), (.012, -.158, 1.130), (.092, -.146, 1.130)], .620, 18, 14, .032, lambda u, v: interp(u, [0, 1], [1.0, .75]) - v + .012, 'tab_a', 4, urto=c.t_cal, svasa=.14, pieghe=(1.4, .015), dens=1.25))
+    pz.append(telo(c, 'striscia_a_r', 'striscia', [(-.112, -.142, 1.140), (-.092, -.150, 1.140), (-.070, -.154, 1.140)], .40, 13, 6, .026, un, 'str_r', 3, urto=c.t_fal2, marg=.010, pieghe=(1, .006), dens=1.1))
+    q = telo(c, 'striscia_a_l', 'striscia', [(.088, -.152, 1.140), (.104, -.146, 1.140), (.120, -.137, 1.140)], .26, 10, 5, .026, un, 'tab_a', 4, urto=c.t_fal2, marg=.010, pieghe=(1, .006), dens=1.1, ossa=False); pesi_catena(q, 'tab_a', 4, (1.125 - q.v[:, 2]) / .585); pz.append(q)
+    pz.append(telo(c, 'dietro_blu_r', 'dietro_blu', [(-.020, .110, 1.105), (-.085, .102, 1.105), (-.155, .060, 1.105)], .455, 15, 13, .030, lambda u, v: interp(u, [0, .5, .92, 1], [.76, .87, 1.0, .97]) - v + .004, 'blu_r', 3, urto=c.t_cal, svasa=.55, pieghe=(1.8, .013), dens=1.05))
+    pz.append(telo(c, 'dietro_blu_l', 'dietro_blu', [(.085, .104, 1.105), (.125, .085, 1.105), (.160, .055, 1.105)], .455, 13, 8, .030, lambda u, v: 1.0 - v + .004, 'blu_l', 3, urto=c.t_cal, svasa=.45, pieghe=(1.0, .010), dens=1.0))
     t2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'dietro'))])
-    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.052, .118, 1.150), (0, .124, 1.150), (.052, .118, 1.150)], .56, 17, 10, .028, lambda u, v: interp(u, [0, 1], [1.0, .80]) - v + .006, 'rosso', 3, urto=t2, marg=.010, svasa=.45, pieghe=(1.5, .015), dens=1.2, dipinto=dict(PANNO, tono=.20, strappo=(.010, 6)), viste=[('retro', [(0, *R3(585, -265), *R3(462, -265)), (.42, *R3(597, 0), *R3(451, 0)), (.66, *R3(611, 150), *R3(448, 150)), (.80, *R3(618, 235), *R3(446, 235)), (1, *R3(627, 355), *R3(446, 355))], (0, 1), 1)]))
+    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.052, .118, 1.150), (0, .124, 1.150), (.052, .118, 1.150)], .56, 17, 10, .028, lambda u, v: interp(u, [0, 1], [1.0, .80]) - v + .006, 'rosso', 3, urto=t2, marg=.010, svasa=.45, pieghe=(1.5, .015), dens=1.2))
     for lato, s in (('l', 1), ('r', -1)):
         a = [(math.sin(q) * .185, -math.cos(q) * .155, 1.06) for q in (1.72 * s, 1.92 * s, 2.15 * s)]
-        q = telo(c, 'straccio_' + lato, 'straccio', a, .52 if s > 0 else .47, 14, 7, .050, un, 'strac_' + lato, 3, urto=c.t_fal, marg=.004, svasa=.35, pieghe=(1.4, .016), dens=1.0, fase=s, dipinto=dict(PANNO, tono=.17, strappo=(.20, 15)), viste=[('retro', [(0, *R3(465, 5), *R3(545, 5)), (.6, *R3(470, 150), *R3(560, 150)), (1, *R3(478, 235), *R3(570, 235))], (0, 1), 1)])
+        q = telo(c, 'straccio_' + lato, 'straccio', a, .52 if s > 0 else .47, 14, 7, .050, un, 'strac_' + lato, 3, urto=c.t_fal, marg=.004, svasa=.35, pieghe=(1.4, .016), dens=1.0, fase=s)
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa
-    for lato, x, lu in (('l', 1, .13), ('r', -1, .17)):
+    for lato, x, lu in (('l', 1, .045), ('r', -1, .055)):
         o, n = getattr(c, 'nodo_' + lato); vv = np.linspace(0, 1, 12); P = o + V(0, 0, -1) * (vv * lu)[:, None] + n * (.004 + .03 * np.sin(vv * 1.6))[:, None] + V(.02 * x, 0, 0) * vv[:, None]
         for i in range(12):
             h = c.t_fal2.ray_cast(Vector(P[i] + n * .3), Vector(-n), .5)
@@ -154,15 +143,13 @@ def teli(c, pz):
             pz.append(p)
 
 # ------------------------------------------------------------------ pelle
-def guanto(c, P):
+def guanto(c, P, campo=False):
     """1 dove c'è il guanto (palmo e prima falange), 0 sulle dita nude."""
     out = np.full(len(P), 9.0); r = np.zeros(len(P))
     for k in ('index', 'middle', 'ring', 'pinky', 'thumb'):
-        a, b = c.ossa[f'{k}_01_l'][0], c.ossa[f'{k}_02_l'][0]; t = ((P - a) @ (b - a)) / ((b - a) @ (b - a)); dd = np.linalg.norm(P - (a + (b - a) * np.clip(t, 0, 3)[:, None]), axis=1)
+        a, b = c.ossa[f'{k}_01_l'][0], c.ossa[f'{k}_02_l'][0]; t = ((P - a) @ (b - a)) / ((b - a) @ (b - a)) / (2.3 if k == 'thumb' else 1); dd = np.linalg.norm(P - (a + (b - a) * np.clip(t * (2.3 if k == 'thumb' else 1), 0, 3)[:, None]), axis=1)
         q = dd < out; r = np.where(q, t, r); out = np.where(q, dd, out)
-    return (r < .62).astype(float)
-def busto_tavola(p):
-    from busto import tavola; tavola(p, 0.0)
+    return .62 - r if campo else (r < .62).astype(float)
 def pelle(c, pz):
     """Tiene solo la pelle che si vede: testa, collo, scollo, braccia, mani. Braccia e mani in comune tra i lati."""
     m = np.array([c.v[list(q)].mean(0) for q in c.f]); A, d, Lg, x, y = c.avamb
@@ -189,7 +176,7 @@ def pelle(c, pz):
     t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy(); pz.append(t)
     campo_gilet_ = campo_gilet
     def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
-    s = isola('scollo', bus, 'scollo', .48); busto_tavola(s); rientra(s); pz.append(s)
+    s = isola('scollo', bus, 'scollo', .75); rientra(s); pz.append(s)
     b = braccia.crea(c); rientra(b); pz += [b, b.specchia('braccio_r')]
     h = isola('mano_l', mano, 'mano', 1.5); n = normali_vertici(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
 

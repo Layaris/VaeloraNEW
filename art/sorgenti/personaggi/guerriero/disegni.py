@@ -1,8 +1,8 @@
-"""Disegni: rilievi ricavati dalle bozze di Daniele (fibbia, emblema, placca) e ricami nostri disegnati con il codice."""
+"""Disegni: filtri sulle immagini e ricami nostri disegnati con il codice."""
 import os, math, functools
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-QUI = os.path.dirname(os.path.abspath(__file__)); DET = os.path.join(QUI, '../../../../riferimenti/daniele/dettagli')
+QUI = os.path.dirname(os.path.abspath(__file__))
 def sfoca(a, r):
     if r <= 0: return a
     if a.ndim == 3: return np.stack([sfoca(a[..., i], r) for i in range(a.shape[2])], -1)
@@ -11,9 +11,6 @@ def sfoca(a, r):
         p = np.pad(x, ((0, 0), (n, n)), mode='edge'); L = p.shape[1] + 2 * n; F = np.fft.irfft(np.fft.rfft(p, L, axis=1) * np.fft.rfft(k, L)[None], L, axis=1); return F[:, 2 * n:2 * n + x.shape[1]]
     return riga(riga(a.astype(float)).T).T
 def ridim(a, h, w, m=Image.BICUBIC): return np.asarray(Image.fromarray(a.astype(np.float32), 'F').resize((w, h), m))
-@functools.lru_cache(None)
-def bozza(nome): return np.asarray(Image.open(os.path.join(DET, nome + '.png')).convert('RGB')).astype(float) / 255
-def ritaglio(nome, x0, y0, x1, y1, h, w): return np.clip(np.stack([ridim(bozza(nome)[y0:y1, x0:x1, i], h, w, Image.LANCZOS) for i in range(3)], -1), 0, 1)
 def lum(a): return a @ np.array([.3, .59, .11])
 def campiona(a, nv, nu):
     """Valori della mappa sui nodi della griglia (bilineare, dopo una sfocatura adatta al passo)."""
@@ -21,36 +18,6 @@ def campiona(a, nv, nu):
     return b[yi][:, xi] * (1 - fy) * (1 - fx) + b[yi + 1][:, xi] * fy * (1 - fx) + b[yi][:, xi + 1] * (1 - fy) * fx + b[yi + 1][:, xi + 1] * fy * fx
 def poligono(pts, h, w, sf=1.0):
     im = Image.new('L', (w * 2, h * 2)); ImageDraw.Draw(im).polygon([(x * w * 2, y * h * 2) for x, y in pts], fill=255); return sfoca(np.asarray(im.resize((w, h), Image.BOX)).astype(float) / 255, sf)
-def norma(a, lo=2, hi=98): l, h = np.percentile(a, [lo, hi]); return np.clip((a - l) / (h - l), 0, 1)
-def rilievo(rgb, raggio):
-    """Altezza dalla luminosità: si toglie la luce larga, si tengono i pieni e i vuoti."""
-    l = lum(rgb); b = norma(l / (sfoca(l, raggio) * .75 + .25 * l.mean() + .03)); return sfoca(b, 1.2)
-
-@functools.lru_cache(None)
-def fibbia():
-    n = 512; c = ritaglio('fibbia', 113, 16, 218, 133, n, n); l = lum(c)
-    # contorno a fiamma, seguito sulla bozza
-    P = [(.03,.13),(.10,.10),(.17,.17),(.22,.05),(.33,.15),(.42,.12),(.53,.0),(.60,.14),(.70,.15),(.80,.06),(.90,.08),(.955,.02),(.98,.12),(.94,.26),(.99,.30),(.93,.42),(1.0,.52),(.93,.60),(.95,.72),(.86,.78),(.83,.90),(.72,.93),(.64,.94),(.60,1.0),(.52,.93),(.44,.86),(.33,.88),(.24,.80),(.17,.80),(.20,.70),(.08,.68),(.05,.58),(.10,.52),(.02,.44),(.09,.40),(.03,.30),(.13,.29)]
-    m = poligono(P, n, n, 2); r = rilievo(c, 60); y, x = np.mgrid[0:n, 0:n] / n; cup = np.clip(1 - ((x - .52) / .56) ** 2 - ((y - .5) / .60) ** 2, 0, 1) ** .6
-    muso = np.exp(-((x - .56) / .16) ** 2 - ((y - .50) / .13) ** 2); bocca = np.exp(-((x - .57) / .17) ** 2 - ((y - .72) / .075) ** 2)
-    h = np.clip(.45 * cup + .42 * r + .22 * muso - .30 * bocca * (1 - r), 0, 1.1); return dict(h=h, m=m, c=c, l=norma(l, 1, 99.5), r=r)
-@functools.lru_cache(None)
-def emblema():
-    n = 512; c = ritaglio('retro', 122, 134, 210, 230, n, n); l = lum(c); oro = c[..., 0] - c[..., 2]; ros = c[..., 0] - c[..., 1]
-    m = sfoca(((sfoca(oro, 4) > .10) | (sfoca(l, 4) > .36)).astype(float), 5)
-    y, x = np.mgrid[0:n, 0:n] / n; disco = np.clip((1 - np.hypot((x - .52) / .50, (y - .49) / .52)) * 6, 0, 1); m = np.clip(m * 1.4, 0, 1) * disco
-    cen = np.exp(-(np.hypot(x - .5, y - .46) / .24) ** 4); m = np.maximum(m, cen); r = rilievo(c, 50)
-    return dict(h=np.clip(r * .85 + .2 * cen, 0, 1), m=m, c=c, l=norma(l, 1, 99.5), rosso=np.clip(sfoca(ros, 3) * 7 - 1.1, 0, 1) * np.exp(-(np.hypot(x - .5, y - .45) / .22) ** 4), r=r)
-@functools.lru_cache(None)
-def placca():
-    h, w = 768, 288; im = bozza('bracciale'); ys = np.array([5, 16, 30, 50, 76, 90, 116, 133, 150, 171.]); xl = np.array([80, 58, 47, 42, 50, 57, 67, 65, 72, 98.]); xr = np.array([90, 93, 97, 102, 102, 102, 104, 105, 106, 107.])
-    t = np.linspace(0, 1, h); y = 5 + t * 166; a, b = np.interp(y, ys, xl), np.interp(y, ys, xr); wide = np.maximum(b - a, 30); mid = (a + b) / 2; u = np.linspace(-.5, .5, w)
-    X = mid[:, None] + u[None] * wide[:, None]; Y = np.repeat(y[:, None], w, 1); X = np.clip(X, 0, 115.9); Y = np.clip(Y, 0, 215.9); xi, yi = X.astype(int), Y.astype(int); fx, fy = (X - xi)[..., None], (Y - yi)[..., None]
-    c = im[yi, xi] * (1 - fx) * (1 - fy) + im[yi, xi + 1] * fx * (1 - fy) + im[yi + 1, xi] * (1 - fx) * fy + im[yi + 1, xi + 1] * fx * fy
-    P = [(.5, .0), (.66, .05), (.90, .10), (1, .20), (.97, .33), (.80, .42), (.74, .60), (.80, .74), (.95, .82), (.90, .95), (.5, 1), (.10, .95), (.05, .82), (.2, .74), (.26, .60), (.2, .42), (.03, .33), (.0, .20), (.10, .10), (.34, .05)]
-    r = rilievo(c, 45); y, x = np.mgrid[0:h, 0:w]; x = x / w * 2 - 1; y = y / h; costa = np.clip(1 - np.abs(x) * 1.7, 0, 1) * .45; muso = np.exp(-(x / .55) ** 2 - ((y - .26) / .16) ** 2)
-    return dict(h=np.clip(.42 * r + costa + .35 * muso, 0, 1.1), m=poligono(P, h, w, 2), c=c, l=norma(lum(c), 1, 99.5), r=r)
-
 # ------------------------------------------------------------------ ricami nostri
 class Foglio:
     """Tela in metri: linee e forme morbide, 3 volte più fitta della texture."""

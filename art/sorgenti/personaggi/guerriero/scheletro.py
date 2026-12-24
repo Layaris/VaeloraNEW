@@ -94,9 +94,9 @@ class Scheletro:
         if l > q0:                # la gamba arriva alla distesa con dolcezza: a terra si alza il tallone e la pianta resta dov'è, in aria il piede segue l'anca
             lim = (q0 + (q1 - q0) * (1 - math.exp(-(l - q0) / (q1 - q0)))) * s.gamba; a_terra = 1 - float(liscio(.0, .05, suolo[2]))
             if a_terra > 0 and pal > -40:
-                lo, hi = max(pal, 0), 78
+                lo, hi = pal, 78
                 for _ in range(14): m = (lo + hi) / 2; q = caviglia(m); lo, hi = (m, hi) if np.linalg.norm(q[1] - a) > lim else (lo, m)
-                F, an, dita = caviglia(max(pal, 0) + (hi - max(pal, 0)) * a_terra); s.info['tallone_' + k] = hi
+                F, an, dita = caviglia(pal + (hi - pal) * a_terra); s.info['tallone_' + k] = hi
             d = np.linalg.norm(an - a)
             if d > lim and a_terra < 1: an = a + (an - a) / d * lim
         s.info['manca_' + k] = max(0, np.linalg.norm(an - a) - s.gamba * .9985)

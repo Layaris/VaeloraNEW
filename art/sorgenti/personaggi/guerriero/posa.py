@@ -51,12 +51,13 @@ class Scheletro:
             else: Dm = D[n2] @ s.sinistra(p)
             # metà della torsione del polso la fa l'avambraccio
             Q = Dm @ D[n2].T; ax, an = angolo_asse(Q); tw = ax * an @ av0 if np.ndim(ax) else 0; tw = float(np.dot(ax * an, av0)); D[n2] = asse(av0, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]; D[n3] = Dm
+            sn = norm(np.cross(lat, dm)); sn = -sn if sn[0] * seg < 0 else sn; ta, tb = norm(np.cross(dm, -sn)), norm(np.cross(dm, -lat))
             for dito, ch in (('index', (62, 78, 45)), ('middle', (70, 82, 48)), ('ring', (74, 84, 48)), ('pinky', (76, 84, 46)), ('thumb', (28, 38, 46))):
                 g = p['pugno'] if k == 'l' else 1.0; R = D[n3]; ax0 = lat * (-1 if k == 'l' else 1)
                 for i in (1, 2, 3):
                     n = f'{dito}_0{i}_{k}'; P[n] = P[o[n][0]] + D[o[n][0]] @ (H(n) - H(o[n][0])); q = math.radians(ch[i-1] * (g if k == 'l' else (.92 if dito != 'thumb' else 1)))
-                    if dito == 'thumb': a_ = norm(dm * (1 if k == 'l' else -1) * .8 + ax0 * .55)
-                    else: a_ = ax0
+                    if dito == 'thumb': R = R @ asse(ta, math.radians((46, 8, 6)[i-1] * g)) @ asse(tb, math.radians((12, 46, 52)[i-1] * g)); D[n] = R; continue      # il pollice chiude sopra le dita
+                    a_ = ax0
                     if i == 1 and dito == 'pinky': R = asse(norm(np.cross(lat, dm)) * (1 if k == 'l' else -1), math.radians(-10)) @ R
                     R = R @ asse(a_, q); D[n] = R
         for n in s.ordine:

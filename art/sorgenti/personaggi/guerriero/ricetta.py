@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
-import corpo, vestiti, busto, gambe, capelli, trama, disegni
+import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura
 
 def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
@@ -40,7 +40,7 @@ def rasterizza(pezzi, lato):
 def campi_bordo(r, p):
     """g_b: distanza dal contorno; g_l: ascissa lungo il bordo; g_v: distanza dall'orlo di sotto (metri)."""
     m = p.maschera; r.mask = m
-    if p.mat.startswith(('falda', 'tibia', 'ala', 'scudo', 'lamina', 'puntale', 'dorso', 'placca')):
+    if p.mat.startswith(('falda', 'piastra', 'dorso', 'placca')):
         r.g_b = disegni.sfoca(r.bordo(), .8); r.g_l = r.U + r.V
     if p.alfa and p.mat not in ('capelli', 'massa', 'ciglia', 'nappa'):
         i = np.where(m.any(0), m.shape[0] - 1 - m[::-1].argmax(0), 0).astype(float); i = np.where(m.any(0), i, np.nan); ok = ~np.isnan(i); i = np.interp(np.arange(len(i)), np.where(ok)[0], i[ok]); i = disegni.sfoca(i[None], 2)[0]; r.g_v = np.maximum(0, (i[None] - np.arange(m.shape[0])[:, None]) / r.ppm)
@@ -50,7 +50,7 @@ def dipingi(pezzi, c, lato):
     for p in pezzi:
         if p.gemello is not None: continue
         t0 = time.time(); x, y, w, h = p.rett; M = p.margine; H, W = p.Pmap.shape[:2]; r = trama.R(p, p.Pmap, p.maschera, W, H, p.ppm); r.ctx, r.pezzi, r.nor = c, pezzi, p.Nmap; r.U -= M / p.ppm; r.V -= M / p.ppm; r.W, r.H = w / p.ppm, h / p.ppm; campi_bordo(r, p)
-        d = trama.dipingi(r); k = p.extra.get('rilievo', 1.0); gy, gx = np.gradient(d['h'] * k); n = norm(np.stack([-gx * p.ppm, gy * p.ppm, np.ones_like(gx)], -1))      # V verso il basso in immagine, verde in alto (OpenGL)
+        d = pittura.dipingi(r); k = p.extra.get('rilievo', 1.0); gy, gx = np.gradient(d['h'] * k); n = norm(np.stack([-gx * p.ppm, gy * p.ppm, np.ones_like(gx)], -1))      # V verso il basso in immagine, verde in alto (OpenGL)
         s = np.s_[max(0, y - M):min(lato, y + h + M), max(0, x - M):min(lato, x + w + M)]; o = np.s_[max(0, M - y):, max(0, M - x):]; q = lambda a: a[o][:s[0].stop - s[0].start, :s[1].stop - s[1].start]
         C[s] = q(np.clip(d['c'], .015, .88)); Nn[s] = q(n); ORM[s] = q(np.stack([np.ones_like(gx), np.clip(d['r'], .05, 1), np.clip(d['m'], 0, 1)], -1)); A[s] = q(d['a']) if 'a' in d else 1
         if time.time() - t0 > 3: print('  lento', p.nome, round(time.time() - t0, 1))
