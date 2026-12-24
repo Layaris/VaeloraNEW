@@ -1,13 +1,11 @@
-// Negozio, mappa grande, gruppo, impostazioni, morte.
+// Negozio, gruppo, impostazioni, morte.
 import type { Comando, Oggetto } from '@vaelora/protocol';
-import { DATI, listino, MOSTRI, voceCatalogo } from '@vaelora/shared';
-import { carta } from '../carta.ts';
+import { DATI, listino, voceCatalogo } from '@vaelora/shared';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeTasto, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
-import { alone, poligono, sfuma, tela } from '../pennello.ts';
 import { ritratto } from '../ritratti.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -27,35 +25,6 @@ export const negozio: Costruttore = (cx, f, chi = 'mercante_generale') => {
     nodo.replaceChildren(el('div', 'linguette', scheda('negozio.merce', false), scheda('negozio.riacquista', true)), el('div', 'piede', dietro ? el('span') : sp, el('div', 'soldi', copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(s.aurei)))), lista, f.stretta ? bottone(t('negozio.vendi_tocco'), () => cx.apri('borsa'), 'grande') : el('p', 'spiega', t(cx.tocco ? 'negozio.tocca_per_vendere' : 'negozio.vendi_pc'))); lista.scrollTop = alto;
   }
   disegna(); return { titolo: png?.e.nome ?? t('png.' + chi), larga: 480, nodo, aggiorna(c) { if (c.has('aurei') || c.has('livello') || c.has('venduti')) disegna(); } };
-};
-
-export const mappa: Costruttore = (cx) => {
-  const n = 1200, id = cx.arch.mappa || 'valle_lumeria', [q, x] = tela(n, n), c = carta(id), M = c.mappa, vista = c.lato * 0.94, dati = DATI.mappe.mappe.find((m) => m.id === id), px = (v: number) => (v / vista + 0.5) * n; let meta: { x: number; z: number } | null = null, ultimo = -1;
-  function rombo(a: number, b: number, r: number, k: string) { const p = poligono(a, b - r * 1.35, a + r, b, a, b + r * 1.35, a - r, b); x.lineWidth = 5; x.strokeStyle = '#140a04'; x.stroke(p); x.fillStyle = k; x.fill(p); }
-  function disegna() {
-    const s = c.tela.width / c.lato, d = (c.lato - vista) / 2, mio = cx.arch.stato?.livello ?? 1, scritte: [number, number, string, string, number][] = []; x.imageSmoothingQuality = 'high'; x.drawImage(c.tela, d * s, d * s, vista * s, vista * s, 0, 0, n, n); x.fillStyle = '#c89a5a26'; x.fillRect(0, 0, n, n); x.fillStyle = alone(x, n / 2, n / 2, n * 0.74, '#00000000', '#00000000', '#1a0e0488', '#0a0502f0'); x.fillRect(0, 0, n, n);
-    x.strokeStyle = '#e8d2a022'; x.lineWidth = 1.5; for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo((i * n) / 6, 0); x.lineTo((i * n) / 6, n); x.moveTo(0, (i * n) / 6); x.lineTo(n, (i * n) / 6); x.stroke(); }
-    for (const z of M?.sicure ?? []) { const r = (z.raggio / vista) * n; x.strokeStyle = '#9fe08a'; x.setLineDash([12, 10]); x.lineWidth = 3; x.beginPath(); x.arc(px(z.x), px(z.z), r, 0, 7); x.stroke(); x.setLineDash([]); scritte.push([px(z.x), px(z.z) + r + 26, dati?.centro ?? t('mappa.villaggio'), '#ffe2a0', 32]); }
-    for (const b of M?.branchi ?? []) { const m = MOSTRI.get(b.mostro); if (!m) continue; const dl = m.livello - mio, k = dl > 5 ? '#ff5a40' : dl > 2 ? '#ffa04a' : dl < -8 ? '#a8a498' : '#e8d070'; x.fillStyle = alone(x, px(b.x), px(b.z), (b.raggio / vista) * n * 1.5, k + '88', k + '00'); x.fillRect(px(b.x) - 90, px(b.z) - 90, 180, 180); scritte.push([px(b.x), px(b.z), `${m.nome} · ${m.livello}`, k, 25]); }
-    for (const p of M?.png ?? []) rombo(px(p.x), px(p.z), 9, '#ffd24a');
-    for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') { x.fillStyle = alone(x, px(e.x), px(e.z), 46, '#ff8a2acc', '#ff6a1a00'); x.fillRect(px(e.x) - 50, px(e.z) - 50, 100, 100); rombo(px(e.x), px(e.z), 14, '#ffb04a'); scritte.push([px(e.x), px(e.z) + 42, e.e.nome, '#ffb868', 27]); }
-    for (const g of cx.arch.gruppo?.membri ?? []) if (g.id !== cx.arch.io) { rombo(px(g.x), px(g.z), 10, '#5fd0ff'); scritte.push([px(g.x), px(g.z) + 34, g.nome, '#a8e6ff', 23]); }
-    if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(px(meta.x), px(meta.z), r, 0, 7); x.stroke(); } }
-    const io = cx.arch.enti.get(cx.arch.io); if (io) { x.save(); x.translate(px(io.x), px(io.z)); x.rotate(Math.PI - io.dir); x.shadowColor = '#000'; x.shadowBlur = 12; const p = poligono(0, -28, 19, 22, 0, 11, -19, 22); x.fillStyle = sfuma(x, 0, -28, 0, 22, '#ffffff', '#ffc84a'); x.fill(p); x.lineWidth = 4; x.strokeStyle = '#5a2404'; x.stroke(p); x.restore(); }
-    // le targhette per ultime e mai una sull'altra (IN10)
-    const messe: number[][] = []; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [a, b, s1, k, g0] of scritte) { const g = g0 * (cx.tocco ? 1.75 : 1); x.font = `700 ${g}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = g * 1.45, xx = Math.max(w / 2 + 8, Math.min(n - w / 2 - 8, a)); let y = b; for (let i = 0; i < 8 && messe.some((r) => Math.abs(r[0] - xx) < (r[2] + w) / 2 + 4 && Math.abs(r[1] - y) < (r[3] + h) / 2 + 4); i++) y += h * 0.6; messe.push([xx, y, w, h]); x.fillStyle = '#0c0806d8'; x.fillRect(xx - w / 2, y - h / 2, w, h); x.strokeStyle = '#a98f5e'; x.lineWidth = 1.5; x.strokeRect(xx - w / 2, y - h / 2, w, h); x.fillStyle = k; x.fillText(s1, xx, y + 1); }
-  }
-  const vai = (m: { x: number; z: number }) => { meta = { x: m.x, z: m.z }; cx.azione({ a: 'vai', ...meta }); cx.avviso(t('mappa.vai')); disegna(); };
-  /** segni della carta e branchi con il livello: si tocca una riga e ci si va */
-  function legenda() {
-    const io = cx.arch.enti.get(cx.arch.io), mio = cx.arch.stato?.livello ?? 1, segno = (k: string, f: string) => el('div', 'voce', el('i', 'punto k-' + f), el('span', '', t('mappa.' + k))), visti = new Set<string>();
-    const branchi = [...(M?.branchi ?? [])].sort((a, b) => (MOSTRI.get(a.mostro)?.livello ?? 0) - (MOSTRI.get(b.mostro)?.livello ?? 0) || Math.hypot(a.x - (io?.x ?? 0), a.z - (io?.z ?? 0)) - Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0))).filter((b) => MOSTRI.has(b.mostro) && !visti.has(b.mostro) && visti.add(b.mostro));
-    const png = (M?.png ?? []).map((p) => { const b = el('button', 'voce', el('i', 'punto k-png'), el('span', '', t('png.' + p.id))); b.addEventListener('click', () => vai(p)); return b; });
-    const mostri = branchi.map((b) => { const m = MOSTRI.get(b.mostro)!, dl = m.livello - mio, r = el('button', 'voce ' + (dl > 5 ? 'forte' : dl > 2 ? 'duro' : dl < -8 ? 'debole' : ''), el('span', '', m.nome), el('b', '', String(m.livello))); r.addEventListener('click', () => vai(b)); return r; });
-    return el('div', 'legenda', el('div', 'segni', segno('tu', 'tu'), segno('gruppo', 'gruppo'), segno('pietra', 'pietra'), segno('sicura', 'sicura')), png.length > 0 && el('div', 'capo', el('span', '', t('mappa.persone'))), ...png, mostri.length > 0 && el('div', 'capo', el('span', '', t('mappa.mostri'))), ...mostri);
-  }
-  q.addEventListener('click', (e) => { const r = q.getBoundingClientRect(); vai({ x: ((e.clientX - r.x) / r.width - 0.5) * vista, z: ((e.clientY - r.y) / r.height - 0.5) * vista }); });
-  disegna(); return { titolo: dati?.nome, larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', q, el('p', 'spiega', t('mappa.aiuto'))), legenda()), ogni() { const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo) { ultimo = o; disegna(); } } };
 };
 
 interface Ruolo { id: string; nome: string; effetto: string; valori: Record<string, number>; dalComando: number }

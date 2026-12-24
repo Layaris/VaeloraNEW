@@ -1,7 +1,7 @@
 // Telaio comune delle finestre: cornice, titolo, X, trascinamento, scheda che compare sugli oggetti, richiesta di conferma.
 import type { Campo } from '../archivio.ts';
 import type { Contesto } from '../contesto.ts';
-import { bottone, copia, el, t } from '../dom.ts';
+import { bottone, classe, copia, el, t } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 
 export interface Corpo { titolo?: string; /** larghezza in unità */ larga: number; nodo: HTMLElement; /** campi dello stato che la fanno ridisegnare */ aggiorna?(c: Set<Campo>): void; ogni?(): void; chiusa?(): void }
@@ -38,10 +38,11 @@ export class Finestre {
   /** Affianca al centro quelle che il giocatore non ha spostato. Si misura solo qui. */
   disponi() {
     if (this.cx.tocco) { const c = this.aperte.find((a) => A_META.has(a.id)); if (c && (this.aperte.length === 2) === this.stretta) return this.apri(c.id, c.dati); this.suolo.classList.toggle('coppia', this.aperte.length === 2); return; } // girando il telefono si passa da due a una e viceversa
-    const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 92 * u, spazio = 20 * u;
+    const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 72 * u, spazio = 20 * u;
     const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
     libere.forEach((a, i) => { const h = mis[i].height; a.n.style.left = x + 'px'; a.n.style.top = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)) + 'px'; x += mis[i].width + spazio; });
     for (const a of this.aperte) { const p = this.posti.get(a.id); if (p) this.posa(a.n, p[0], p[1]); }
+    classe(this.cx.radice, 'copre-gruppo', this.aperte.some((a) => a.n.offsetLeft < 246 * u)); // il gruppo resta in vista finché c'è posto
   }
   private posa(n: HTMLElement, x: number, y: number) { n.style.left = Math.max(MARGINE, Math.min(x, this.suolo.clientWidth - n.offsetWidth - MARGINE)) + 'px'; n.style.top = Math.max(MARGINE, Math.min(y, this.suolo.clientHeight - n.offsetHeight - MARGINE)) + 'px'; }
   private trascina(id: string, n: HTMLElement, m: HTMLElement) {

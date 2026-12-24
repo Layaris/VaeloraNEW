@@ -1,10 +1,11 @@
 // Tastiera e mouse → AzioneGioco. Li gestisce SOLO l'interfaccia: il mondo 3D non deve ascoltare gli stessi tasti.
 import type { Contesto } from './contesto.ts';
-import type { AzioneTasto } from './impostazioni.ts';
+import { t } from './dom.ts';
+import { TASTI_PRESTO, type AzioneTasto } from './impostazioni.ts';
 import { creaPremi } from './premi.ts';
 
 const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo' };
-/** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyB: 'borsa', KeyV: 'abilita', ShiftRight: 'schiva', NumpadEnter: 'chat' };
+/** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyI: 'borsa', ShiftRight: 'schiva', NumpadEnter: 'chat' };
 const ROTELLA = 0.01;
 export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta(): void; indietro(): boolean }) {
   const tasti = creaPremi(cx), giu = new Set<AzioneTasto>(); let gx = 0, gy = 0, attacco = false, camera = false;
@@ -15,7 +16,7 @@ export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta():
   const lascia = () => { tasti.lascia(); giu.clear(); muovi(); if (attacco) { attacco = false; cx.azione({ a: 'attacca', premuto: false }); } camera = false; };
   window.addEventListener('keydown', (e) => {
     if (scrive()) return; if (e.code === 'Escape') { if (!fai.indietro()) cx.apri('impostazioni'); return; }
-    const k = tastoDi(e.code); if (!k || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat) return;
+    const k = tastoDi(e.code); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!k) { if (TASTI_PRESTO[e.code] && !e.repeat) cx.avviso(t('presto.' + TASTI_PRESTO[e.code])); return; } e.preventDefault(); if (e.repeat) return;
     if (k === 'avanti' || k === 'indietro' || k === 'sinistra' || k === 'destra') { giu.add(k); return muovi(); }
     const f = FINESTRE[k]; if (f) return cx.aperta(f) ? cx.chiudi(f) : cx.apri(f);
     if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) tasti.premi(+k[2] - 1);

@@ -1,5 +1,6 @@
 // Piccoli aiuti per il DOM. I testi passano sempre da textContent: i nomi e la chat arrivano da altri giocatori.
 import testi from '../../../../content/testi/it.json' with { type: 'json' };
+import { copiata } from './immagini.ts';
 import { tela, type Tela } from './pennello.ts';
 
 type Figlio = Node | string | null | undefined | false;
@@ -15,7 +16,7 @@ export function classe(n: HTMLElement, c: string, si: boolean) { if (n.classList
 const variabili = new WeakMap<HTMLElement, Record<string, string>>();
 export function variabile(n: HTMLElement, k: string, v: string) { let m = variabili.get(n); if (!m) variabili.set(n, (m = {})); if (m[k] !== v) { m[k] = v; n.style.setProperty(k, v); } }
 /** Le icone sono tele in memoria: per mostrarle più volte si copiano. */
-export function copia(c: Tela, cls = 'ic'): Tela { const [q, x] = tela(c.width, c.height); x.drawImage(c, 0, 0); q.className = cls; return q; }
+export function copia(c: Tela, cls = 'ic'): Tela { const [q, x] = tela(c.width, c.height); x.drawImage(c, 0, 0); q.className = cls; copiata(c, q); return q; }
 
 type Ramo = { [k: string]: string | Ramo };
 const T: Record<string, string> = {}; const stendi = (r: Ramo, su: string) => { for (const [k, v] of Object.entries(r)) if (typeof v === 'string') T[su + k] = v; else stendi(v, su + k + '.'); }; stendi(testi, '');

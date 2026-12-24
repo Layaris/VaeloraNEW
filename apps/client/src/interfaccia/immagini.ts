@@ -1,0 +1,29 @@
+// Aggancio alle immagini degli oggetti fatte in Blender (public/icone/oggetti, elenco in indice.json). Se un'immagine c'è si usa quella, altrimenti resta il nostro disegno.
+// Nomi: "<forma>.webp" oppure "<forma>-<livello da cui vale>.webp" (spada-1, spada-10, spada-20...). La fucina è public/icone/fucina.webp.
+import type { Tela } from './pennello.ts';
+
+const RADICE = import.meta.env.BASE_URL + 'icone/', FINE = 192; // pixel per casella tenuti in memoria: bastano anche agli schermi fitti
+type Figura = ImageBitmap | null;
+const file = new Map<string, string>(), figure = new Map<string, Promise<Figura>>(); let elenco: Promise<void> | null = null, inCorso = 0; const attesa: (() => void)[] = [];
+/** l'elenco può essere una lista di nomi o un oggetto, anche a più livelli: contano solo i nomi dei file */
+function leggi(v: unknown, su = ''): void {
+  if (typeof v === 'string') { const f = /\.\w+$/.test(v) ? v : v + '.webp', nome = f.split('/').at(-1)!.replace(/\.\w+$/, ''); file.set(nome, f); if (su && !/^\d+$/.test(su)) file.set(su, f); }
+  else if (Array.isArray(v)) for (const k of v) leggi(k); else if (v && typeof v === 'object') { const o = v as Record<string, unknown>; if (typeof o.file === 'string') leggi(o.file, su); else for (const [k, w] of Object.entries(o)) if (typeof w === 'string' ? /\.webp$/.test(w) : typeof w === 'object') leggi(w, su ? `${su}-${k}` : k); }
+}
+export const immagini = () => (elenco ??= fetch(RADICE + 'oggetti/indice.json').then(async (r) => { if (r.ok && /json/.test(r.headers.get('content-type') ?? '')) leggi(await r.json()); }).catch(() => undefined));
+function carica(url: string, largo: number): Promise<Figura> {
+  let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = fetch(url).then(async (r) => (r.ok && /image/.test(r.headers.get('content-type') ?? '') ? createImageBitmap(await r.blob(), { resizeWidth: largo, resizeQuality: 'high' }) : null)).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
+}
+/** l'immagine giusta per forma e livello, o null se non è ancora stata fatta */
+export async function figuraDi(forma: string, livello: number, caselle: number): Promise<Figura> {
+  await immagini(); let nome = file.has(forma) ? forma : '', da = -1; for (const k of file.keys()) { const m = /^(.+)-(\d+)$/.exec(k); if (m && m[1] === forma && +m[2] <= Math.max(1, livello) && +m[2] > da) { da = +m[2]; nome = k; } }
+  return nome ? carica(RADICE + 'oggetti/' + file.get(nome)!, caselle * FINE) : null;
+}
+export const fucinaVera = async (): Promise<Figura> => { await immagini(); return file.size ? carica(RADICE + 'fucina.webp', 1100) : null; };
+/** le copie di una tela che aspetta la sua immagine: si aggiornano tutte insieme */
+const derivate = new WeakMap<Tela, WeakRef<Tela>[]>();
+export const copiata = (da: Tela, a: Tela) => { derivate.get(da)?.push(new WeakRef(a)); };
+export const inAttesa = (q: Tela) => { derivate.set(q, []); };
+export function arrivata(q: Tela) { for (const r of derivate.get(q) ?? []) { const c = r.deref(); if (c) { const x = c.getContext('2d')!; x.clearRect(0, 0, c.width, c.height); x.drawImage(q, 0, 0); } } derivate.delete(q); }
+/** quando non c'è più niente in arrivo */
+export const immaginiFerme = async () => { await immagini(); await new Promise<void>((r) => setTimeout(r)); if (inCorso) await new Promise<void>((r) => attesa.push(r)); };

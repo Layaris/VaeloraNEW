@@ -1,5 +1,6 @@
 // Icone degli oggetti: forma dal tipo, colori dalla serie. Sfondo trasparente: la casella dietro dà il colore della rarità.
 import { dardo, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
+import { arrivata, figuraDi, inAttesa } from './immagini.ts';
 import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
 interface Serie { m: Materia; stoffa: Materia; orlo: Materia; luce: string }
@@ -131,16 +132,20 @@ const fatte = new Map<string, Tela>();
 /** Vetro, cristallo e fuoco: niente setole sopra. */
 const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 'tonico_mana', 'infuso', 'scheggia', 'cuore']);
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
-export function iconaOggetto(forma: string, livello = 1, piu = 0, casella = 96): Tela {
-  const f = FORME[forma] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${casella}`;
+/** sugli schermi fitti si dipinge più grande, così le icone restano nitide */ const FITTO = (globalThis.devicePixelRatio ?? 1) > 1.4 ? 1.5 : 1;
+export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): Tela {
+  const casella = Math.round(misura * FITTO), f = FORME[forma] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${casella}`;
   let c = fatte.get(chiave); if (c) return c;
-  const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100;
-  x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); }
-  if (acceso) { x.shadowColor = s.luce; x.shadowBlur = (acceso - 5) * 3.6 * k; }
-  disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : acceso ? 0.55 : 1);
-  // da +7: scintille a quattro punte e braci che salgono, poche e ferme sul metallo
-  if (acceso) { const r = semina(chiave); x.setTransform(k, 0, 0, k, 0, 0); x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; for (let i = 0; i < (acceso - 4) * Math.max(2, h) * 1.4; i++) { const cx = w * 100 * (0.18 + r() * 0.64), cy = h * 100 * (0.06 + r() * 0.8), l = i % 3 ? 0 : 5 + r() * 6; if (l) for (const v of [0, 1]) { const p = v ? poligono(cx - l, cy, cx, cy - l * 0.13, cx + l, cy, cx, cy + l * 0.13) : poligono(cx, cy - l * 1.5, cx + l * 0.15, cy, cx, cy + l * 1.5, cx - l * 0.15, cy); x.fillStyle = '#ffffffe0'; x.fill(p); } const g = l || 1.4 + r() * 1.6; x.fillStyle = alone(x, cx, cy, g * 1.5, vela('#ffffff', l ? 0.7 : 0.95), vela(s.luce, 0.55), vela(s.luce, 0)); x.fillRect(cx - g * 2, cy - g * 2, g * 4, g * 4); } }
-  fatte.set(chiave, q); return q;
+  const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100; fatte.set(chiave, q); inAttesa(q);
+  const luce = () => { if (acceso) { x.shadowColor = s.luce; x.shadowBlur = (acceso - 5) * 3.6 * k; } };
+  // prima si cerca l'immagine fatta in Blender; se manca, il disegno
+  void figuraDi(forma, livello, w).then((im) => {
+    x.imageSmoothingQuality = 'high'; if (im) { const z = Math.min(q.width / im.width, q.height / im.height) * (acceso ? 0.96 : 1), l = im.width * z, m = im.height * z; luce(); x.drawImage(im, (q.width - l) / 2, (q.height - m) / 2, l, m); }
+    else { x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); } luce(); disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : acceso ? 0.55 : 1); }
+    if (acceso) { const r = semina(chiave); x.setTransform(k, 0, 0, k, 0, 0); x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; for (let i = 0; i < (acceso - 4) * Math.max(2, h) * 1.4; i++) { const cx = w * 100 * (0.18 + r() * 0.64), cy = h * 100 * (0.06 + r() * 0.8), l = i % 3 ? 0 : 5 + r() * 6; if (l) for (const v of [0, 1]) { const p = v ? poligono(cx - l, cy, cx, cy - l * 0.13, cx + l, cy, cx, cy + l * 0.13) : poligono(cx, cy - l * 1.5, cx + l * 0.15, cy, cx, cy + l * 1.5, cx - l * 0.15, cy); x.fillStyle = '#ffffffe0'; x.fill(p); } const g = l || 1.4 + r() * 1.6; x.fillStyle = alone(x, cx, cy, g * 1.5, vela('#ffffff', l ? 0.7 : 0.95), vela(s.luce, 0.55), vela(s.luce, 0)); x.fillRect(cx - g * 2, cy - g * 2, g * 4, g * 4); } }
+    arrivata(q);
+  });
+  return q;
 }
 
 /** Simboli in bronzo chiaro dei pulsanti tondi, come nella barra in basso a destra. */

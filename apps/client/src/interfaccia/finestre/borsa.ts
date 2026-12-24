@@ -122,7 +122,7 @@ function contenitore(fonte: Fonte): Costruttore {
       [...ling.children].forEach((b, q) => classe(b as HTMLElement, 'si', q === p)); soldi.replaceChildren(copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(st.aurei)));
     }
     disegna();
-    return { larga: cx.tocco ? 420 : 340, nodo, aggiorna(c) { if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
+    return { larga: cx.tocco ? 420 : 312, nodo, aggiorna(c) { if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
   };
 }
 export const borsa = contenitore('borsa'), magazzino = contenitore('magazzino');

@@ -8,7 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { num, t } from './dom.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
-const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400;
+const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
 /** altezza della scritta sopra i piedi, metri */ const ALTO: Record<string, number> = { giocatore: 2.15, png: 2.2, mostro: 1.7, pietra: 3.6, bottino: 0.75 };
 interface Scritta { q: Tela; w: number; h: number }
 interface Numero { s: Scritta | null; x: number; y: number; /** dove si ferma salendo */ fine: number; vx: number; vy: number; t: number; durata: number; k: number }
@@ -81,20 +81,21 @@ export function creaScritte(cx: Contesto) {
         }
       }
       for (const a of inArrivo.splice(0)) {
-        const n = cx.arch.enti.get(a.a), p = vista.sulloSchermo(a.a, (ALTO[n?.e.tipo ?? 'giocatore'] ?? 2) + 0.35); if (!p) continue;
+        const n = cx.arch.enti.get(a.a), testa = vista.sulloSchermo(a.a, ALTO[n?.e.tipo ?? 'giocatore'] ?? 2); if (!testa) continue; const { x: cx0, y: cy0 } = testa, piedi = vista.sulloSchermo(a.a, 0)?.y ?? cy0 + 60, corpo = Math.max(24, piedi - cy0);
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
-        const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
-        // posti possibili, dal migliore: sopra il nome, più su, poi ai fianchi e sul corpo. Vince il primo libero per tutto il volo (IN1)
-        const cima = cime.get(a.a), alto = Math.min(p.y - 18, (cima ? cima[1] : 1e9) - s.h * 0.55 - 6), fianco = (cima ? cima[2] / 2 : 34) + s.w / 2 + 6, prima = r.n % 2 ? 1 : -1, crit = a.stile === 'critico';
-        const posti: [number, number, number][] = [[p.x + lato, alto, 0]]; for (let g = 0; g < 4; g++) { for (const v of [prima, -prima]) posti.push([p.x + v * fianco, p.y + 14 - g * s.h * 0.86, 1]); posti.push([p.x + lato, alto - (g + 1) * s.h * 0.86, 0], [p.x + (g % 2 ? 1 : -1) * g * s.w * 0.3, p.y + 20 + s.h * (0.6 + g * 0.8), 1]); } for (const v of [prima, -prima, prima * 2, -prima * 2]) posti.push([p.x + v * (fianco + s.w * 0.6), p.y + 30, 1]);
-        const volo = ([u, v, calmo]: [number, number, number]) => { const su = calmo ? 13 : crit ? 26 : 28; return [u - s.w * 0.42, v - s.h * 0.36 - su, s.w * 0.84, s.h * 0.72 + su]; };
-        const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return k > 4 && k + w < W - 4 && z > 4 && !vietati.some((r) => k < r.right && k + w > r.x && z < r.bottom && z + h > r.y) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] && z + h > r[1]); };
+        const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo), crit = a.stile === 'critico', conta = crit || a.stile === 'subito', w = s.w * 0.84, h = s.h * 0.72;
+        // chi riceve il colpo: la colonna dai piedi alla cima del nome. Un numero sta al massimo a VICINO pixel da lì, altrimenti si salta: meglio uno in meno che uno di cui non si capisce il padrone
+        const cima = cime.get(a.a), su0 = Math.min(cy0, cima ? cima[1] : cy0), mezzo = cima ? Math.max(cima[2] / 2, 20) : 22, prima = r.n % 2 ? 1 : -1, vicino = VICINO * Math.max(1, cx.u);
+        const lontano = (u: number, v: number) => Math.hypot(Math.max(0, Math.abs(u - cx0) - w / 2), Math.max(0, su0 - v - h / 2, v - h / 2 - piedi));
+        const posti: [number, number, number][] = [], fianco = Math.min(corpo * 0.3, 40) + w / 2 + 4;
+        if (a.stile === 'subito') for (let g = 0; g < 4; g++) for (const v of [0, prima, -prima]) posti.push([cx0 + v * (w * 0.7 + 4), cy0 + corpo * (0.36 + g * 0.17), 1]); // quello che si subisce esce dal corpo
+        else { posti.push([cx0, su0 - h / 2 - 8, 0]); for (let g = 0; g < 5; g++) { for (const v of [prima, -prima]) posti.push([cx0 + v * (g < 2 ? mezzo + w / 2 + 5 : fianco), cy0 - (cima ? cima[3] * 0.4 : 0) + g * h * 1.05, 1]); posti.push([cx0 + (g % 2 ? 1 : -1) * g * 5, cy0 + h * (0.7 + g * 1.05), 1]); } for (const v of [prima, -prima]) posti.push([cx0 + v * w * 0.6, su0 - h / 2 - 8, 0]); }
+        const volo = ([u, v, calmo]: [number, number, number]) => { const su = calmo ? 13 : crit ? 26 : 28; return [u - w / 2, v - h / 2 - su, w, h + su]; };
+        const sgombro = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return lontano(q[0], q[1]) <= vicino && k > 4 && k + w < W - 4 && z > 4 && z + h < H - 4 && !vietati.some((r) => k < r.right && k + w > r.x && z < r.bottom && z + h > r.y) && !nomiQui.some((r) => k < r[0] + r[2] - 3 && k + w > r[0] + 3 && z < r[1] + r[3] && z + h > r[1]); };
         const urtati = (q: [number, number, number]) => { const [k, z, w, h] = volo(q); return numeri.filter((r) => r !== libera && r.s && r.t < r.durata * 0.85 && Math.abs(r.x - k - w / 2) < (r.s.w * 0.84 + w) / 2 && z < r.y + r.s.h * 0.36 && z + h > r.fine - r.s.h * 0.36); };
         const liberi = posti.filter(sgombro); let buono = liberi.find((q) => !urtati(q).length);
-        // niente di vicino: chi conta di più cerca un posto un po' più lontano, dal più vicino in poi
-        if (!buono && (crit || a.stile === 'subito')) { const giro: [number, number, number][] = []; for (let r = -3; r < 8; r++) for (let c = -4; c <= 4; c++) giro.push([p.x + c * s.w * 0.5, p.y + r * s.h * 0.6, 1]); giro.sort((u, v) => Math.hypot(u[0] - p.x, u[1] - p.y) - Math.hypot(v[0] - p.x, v[1] - p.y)); for (const q of giro) if (sgombro(q)) { liberi.push(q); if (!urtati(q).length) { buono = q; break; } } }
-        // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano (meglio uno in meno che due illeggibili)
-        if (!buono && (crit || a.stile === 'subito') && liberi.length) { buono = liberi[0]; for (const q of urtati(buono)) q.s = null; } if (!buono) continue;
+        // affollato: un colpo critico o uno subito prende il posto dei numeri vecchi, gli altri si saltano
+        if (!buono && conta && liberi.length) { buono = liberi[0]; for (const q of urtati(buono)) q.s = null; } if (!buono) continue;
         const [nx, ny, calmo] = buono, vy = calmo ? -28 : crit ? -46 : -62, durata = crit ? 1.15 : 0.9;
         Object.assign(libera, { s, x: nx, y: ny, fine: ny + (vy * durata) / 2, vx: 0, vy, t: 0, durata, k: crit ? 1 : 0.94 });
       }

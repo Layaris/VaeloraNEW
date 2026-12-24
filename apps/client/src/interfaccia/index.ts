@@ -2,14 +2,16 @@
 import type { Comando, Evento } from '@vaelora/protocol';
 import type { CreaInterfaccia, VistaMondo } from '../contratti.ts';
 import { Archivio } from './archivio.ts';
+import { carta } from './carta.ts';
 import type { Contesto, Esito } from './contesto.ts';
 import { cornici } from './cornici.ts';
 import { creaDado } from './dado.ts';
 import { bottone, classe, el, haTesto, t } from './dom.ts';
 import { abilita } from './finestre/abilita.ts';
-import { gruppo, impostazioni, mappa, morte, negozio } from './finestre/altre.ts';
+import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
 import { fabbro } from './finestre/fabbro.ts';
+import { mappa } from './finestre/mappa.ts';
 import { personaggio } from './finestre/personaggio.ts';
 import { Finestre } from './finestre/telaio.ts';
 import { creaHud } from './hud.ts';
@@ -54,7 +56,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
   function misura() {
     const w = vi.clientWidth || innerWidth, h = vi.clientHeight || innerHeight, verticale = opz.tocco && h > w, [bw, bh] = opz.tocco ? (verticale ? BOZZA.verticale : BOZZA.orizzontale) : BOZZA.pc;
-    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); vi.dataset.colori = imp.daltonici;
+    cx.u = Math.max(opz.tocco ? 0.82 : 0.7, Math.min(opz.tocco ? 1.5 : 2.2, Math.min(w / bw, h / bh))) * imp.scala; vi.style.setProperty('--u', cx.u.toFixed(4) + 'px'); classe(vi, 'verticale', verticale); classe(vi, 'mancino', imp.mancino); { const k = getComputedStyle(vi), tacca = (n: string) => parseFloat(k.getPropertyValue(n)) || 0; classe(vi, 'stretta-su', opz.tocco && !verticale && w - tacca('--sl') - tacca('--sr') < 604 * cx.u + 5 * Math.max(44, 45 * cx.u)); } // con la tacca il bersaglio scende sotto i pulsanti vi.dataset.colori = imp.daltonici;
     scritte.misura(w, h, devicePixelRatio || 1); finestre.disponi(); ingombriVecchi = 0;
   }
   misura(); new ResizeObserver(misura).observe(vi); opz.volumi?.({ ...imp.volumi }); void document.fonts?.ready.then(misura);
@@ -68,7 +70,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
         else if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
       } else if (e.t === 'caduto' && e.chi === arch.io) { tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
-      else if (e.t === 'benvenuto' && e.stato.vita <= 0) finestre.apri('morte');
+      else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
     aggiorna(dt: number, vista: VistaMondo) {
       arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);

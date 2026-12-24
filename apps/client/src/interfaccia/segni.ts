@@ -1,0 +1,15 @@
+// I segni della carta: gli stessi disegni nella minimappa, nella mappa grande e nella legenda. Ognuno ha la sua forma, così si riconoscono anche senza i colori.
+import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
+
+export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura';
+/** r = mezza altezza in pixel della tela */
+export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: number, r: number, giro = 0, aura = true) {
+  x.save(); x.translate(a, b); x.lineJoin = 'round'; const orlo = (p: Path2D, k = '#120a05', g = 0.42) => { x.strokeStyle = k; x.lineWidth = r * g; x.stroke(p); };
+  if (tipo === 'tu') { x.rotate(giro); const p = poligono(0, -r, r * 0.72, r * 0.8, 0, r * 0.42, -r * 0.72, r * 0.8); orlo(p, '#4a1c04', 0.36); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffffff', '#ffc84a'); x.fill(p); }
+  else if (tipo === 'gruppo') { const p = new Path2D(); p.arc(0, 0, r * 0.72, 0, 7); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#c4f0ff', '#2fa6e0'); x.fill(p); }
+  else if (tipo === 'png') { const p = poligono(0, -r, r * 0.74, 0, 0, r, -r * 0.74, 0); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#fff0b0', '#e09a1a'); x.fill(p); }
+  else if (tipo === 'pietra') { if (aura) { x.fillStyle = alone(x, 0, 0, r * 2.4, '#ff8a2ab0', '#ff6a1a00'); x.fillRect(-r * 2.4, -r * 2.4, r * 4.8, r * 4.8); } const p = poligono(-r * 0.1, -r, r * 0.42, -r * 0.42, r * 0.62, r, -r * 0.66, r, -r * 0.5, -r * 0.2); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffe0a0', '#ff7a1a', '#8a2404'); x.fill(p); x.strokeStyle = '#fff0c0'; x.lineWidth = r * 0.12; x.stroke(poligono(-r * 0.1, -r, 0, r * 0.1, r * 0.62, r)); }
+  else { x.strokeStyle = '#a6ec90'; x.lineWidth = r * 0.26; x.setLineDash([r * 0.62, r * 0.42]); x.beginPath(); x.arc(0, 0, r * 0.84, 0, 7); x.stroke(); }
+  x.restore();
+}
+export function iconaSegno(tipo: Segno): Tela { const [q, x] = tela(56, 56); segno(x, tipo, 28, 28, 21, 0, false); q.className = 'ic'; return q; }
