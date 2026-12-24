@@ -1,6 +1,8 @@
 """Corpo del Guerriero: base anatomica CC0 (MPFB2), forme da eroe, volto proprio, altezza 1,86 m."""
 import json, os, sys
 import bpy
+import numpy as np
+import volto
 from mathutils import Vector
 QUI = os.path.dirname(os.path.abspath(__file__))
 RADICE = os.path.abspath(os.path.join(QUI, '../../../..'))
@@ -59,4 +61,12 @@ def crea_corpo(dati, scala_testa=1.0):
     fisse = json.load(open(os.path.join(QUI, 'ossa-riposo.json')))['ossa']
     for n, (_, h, t, r) in fisse.items(): e = ao.data.edit_bones[n]; e.head, e.tail, e.roll = Vector(h), Vector(t), r
     bpy.ops.object.mode_set(mode='OBJECT')
+    # volto sulla tavola: mire, occhi più grandi, palpebre che poggiano sul globo, testa appena più piccola
+    P = np.array([v.co[:] for v in ob.data.vertices]); W = np.array([sum(g.weight for g in v.groups if g.group == ih) for v in ob.data.vertices]); P = volto.modella(P); ph = np.array(fisse['head'][1]); occhi = {}
+    for l in 'lr':
+        v, c, R = volto.occhio(np.array(parti[f'helper-{l}-eye'][0])); occhi[l] = (c, R); d = P - c; n = np.linalg.norm(d, axis=1); k = (n < R + .0010) & (n > R * .35) & (d[:, 1] < R * .2); P[k] = c + d[k] / n[k][:, None] * (R + .0010); parti[f'helper-{l}-eye'] = (volto.scala(v, np.ones(len(v)), ph), parti[f'helper-{l}-eye'][1])
+    P = volto.scala(P, W, ph)
+    for v, p in zip(ob.data.vertices, P): v.co = p
+    for g in parti:
+        if 'eyelashes' in g: parti[g] = (volto.scala(volto.modella(np.array([x[:] for x in parti[g][0]])), np.ones(len(parti[g][0])), ph), parti[g][1])
     return ob, ao, parti

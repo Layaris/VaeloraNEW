@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number }
 const TIPI: [RegExp, Taratura][] = [
-  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: 0.005 }],
+  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: -0.04 }],
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
   [/^strac/, { molla: 0.025, freno: 0.93, peso: 0.9, vento: 1.2, raggio: 0.02 }],
@@ -56,7 +56,7 @@ export class Molle {
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
       }
-      if (k.tar.raggio > 0) for (const c of this.capsule) {
+      if (k.tar.raggio !== 0) for (const c of this.capsule) {
         s.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(k.p).sub(c.pa).dot(s) / s.lengthSq(), 0, 1); const r = c.ra + (c.rb - c.ra) * u + k.tar.raggio; e.copy(c.pa).addScaledVector(s, u); s.copy(k.p).sub(e); const l = s.length();
         // si spinge verso il lato di riposo, così un telo non resta mai dall'altra parte della gamba
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }

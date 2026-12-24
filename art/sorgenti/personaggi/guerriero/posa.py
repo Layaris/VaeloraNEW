@@ -90,7 +90,7 @@ def applica(ao, sk, D, bac, fot=None, solo=None):
             b.location = (R0.T @ bac).tolist()
             if fot is not None: b.keyframe_insert('location', frame=fot, group=n)
 
-TIPI = (('falda', .16, .4, .005), ('capelli', .22, .05, 0), ('capo', .02, 1, .03), ('strac', .025, .9, .02), ('', .035, .9, .02))
+TIPI = (('falda', .16, .4, -.04), ('capelli', .22, .05, 0), ('capo', .02, 1, .03), ('strac', .025, .9, .02), ('', .035, .9, .02))
 def quiete(sk, D, bac, passi=90):
     """Porta teli e falde alla posizione di riposo con peso e urti sulle gambe, come nel gioco."""
     o = sk.o; H = lambda n: o[n][1]; P = {}
@@ -99,13 +99,13 @@ def quiete(sk, D, bac, passi=90):
     for _ in range(passi):
         for n in sec:
             q = o[n][0]; te = P[q] + D[q] @ (H(n) - H(q)); P[n] = te; asse_ = o[n][2] - H(n); L = np.linalg.norm(asse_); d = D[q] @ asse_; m = te + d; _, mo, pe, ra = next(t for t in TIPI if n.startswith(t[0])); p = punta.get(n, m); v = vel[n] * .85 + (m - p) * mo; v[2] -= pe * 9.8 / 3600; p = p + v
-            if ra:
+            if ra != 0:
                 for a, b, r1, r2 in cap:
                     s = b - a; u = np.clip((p - a) @ s / (s @ s), 0, 1); r = r1 + (r2 - r1) * u + ra; c = a + s * u; l = np.linalg.norm(p - c)
                     if l < r: e = norm(m - c) * .35 * r + (p - c); p = p + norm(e) * (r - l)
             e = norm(p - te); punta[n] = te + e * L; vel[n] = v; D[n] = porta(d, e) @ D[q]
     return D
 
-A = dict(BOZZA, bac=(.0, 0, -.055), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.475, -.10, .985), lama=(-.46, -.28, -.84), ml=(.43, -.02, .965), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
-B = dict(A, bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.455, -.05, .97), ml=(.455, -.05, .97), lama=(-.3, -.5, -.8))
-POSE = {'A': A, 'B': B, 'V': dict(A, bacr=(0, 0, 0), bus=(0, 0, 0), tes=(3, 0, 0)), 'P': A}
+A = dict(BOZZA, bac=(.0, 0, -.030), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.455, -.10, .965), lama=(-.46, -.28, -.84), ml=(.365, -.03, .955), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
+B = dict(A, bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.375, -.04, .955), ml=(.375, -.04, .955), lama=(-.3, -.5, -.8))
+POSE = {'A': A, 'B': B, 'V': dict(A, bacr=(0, 0, 0), bus=(0, 0, 0), tes=(3, 0, 0)), 'P': A, 'R': dict(BASE, bac=(0, 0, 0), pl=(.19, -.05, 0), pr=(-.19, -.05, 0), ml=(.45, -.1, 1.0), md=(-.45, -.1, 1.0))}

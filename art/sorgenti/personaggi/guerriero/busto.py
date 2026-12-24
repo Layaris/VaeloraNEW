@@ -12,7 +12,7 @@ STOFFA = dict(base='tela', largo=.06, quota=.55, tono=.20, alto=.0016, forma=.00
 CUOIO = dict(base='cuoio', largo=.05, quota=.5, tono=.19, alto=.0018, forma=.0022, oro=1, satura=1.05, guadagno=1.05)
 PSI = math.radians(25)
 def g_manica(z): return interp(z, [1.27, 1.300, 1.325, 1.36, 1.40, 1.45, 1.50, 1.55, 1.62], [.6, .30, .215, .190, .180, .180, .188, .201, .20])
-def g_scollo(z): return interp(z, [1.30, 1.36, 1.42, 1.466, 1.524, 1.58, 1.60], [-.05, .004, .030, .050, .072, .090, .10])
+def g_scollo(z): return interp(z, [1.30, 1.36, 1.42, 1.466, 1.524, 1.58, 1.60], [-.05, .008, .036, .058, .080, .094, .10])
 def campo_gilet(P):
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.57, np.hypot(x, y - .005) - .074, 1.0); return np.minimum.reduce([a, s, n, z - 1.10])
 def tavola(p, retro=1.0, nome='fronte+'):
@@ -40,12 +40,12 @@ def busto(c, pz):
     def W(p): p.pesi = c.pesi(p.v); return p
     def su(P): return vicino(c.t_gilet, np.asarray(P, float))[0]
     # bavero e collo in piedi: un nastro solo, cuoio nero con filo rosso, davanti incrociato
-    A = [(.020, -.15, 1.300), (.052, -.15, 1.360), (.083, -.14, 1.42), (.104, -.12, 1.468), (.118, -.08, 1.525), (.114, -.035, 1.556), (.105, .012, 1.578), (.083, .052, 1.596), (.045, .080, 1.606), (0, .088, 1.608)]
+    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.110, -.08, 1.525), (.114, -.035, 1.556), (.105, .012, 1.578), (.083, .052, 1.596), (.045, .080, 1.606), (0, .088, 1.608)]
     A = su(curva(A, 36))
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.054 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.068 * t) + fuori * (.004 + .006 * t + .008 * math.sin(math.pi * t) - .010 * t * t); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.054 * t) + fuori * (.004 + .006 * t + .008 * math.sin(math.pi * t) - .010 * t * t); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     KF = [(0, *G5(905, 850), *G5(985, 870)), (ty(1.36), *G5(880, 770), *G5(938, 720)), (ty(1.42), *G5(770, 560), *G5(850, 545)), (ty(1.468), *G5(660, 340), *G5(735, 350)), (ty(1.525), *G5(520, 175), *G5(632, 190)), (ty(1.56), *G5(420, 110), *G5(560, 80)), (ty(1.58), *G5(370, 30), *G5(505, 5)), (1, *G5(360, 14), *G5(490, 0))]
     KR = [(0, *R3(395, 352), *R3(400, 305)), (ty(1.57), *R3(395, 350), *R3(402, 308)), (ty(1.595), *R3(430, 352), *R3(430, 302)), (1, *R3(503, 352), *R3(503, 300))]
@@ -55,8 +55,8 @@ def busto(c, pz):
         p = griglia('bavero_' + lato, Q, 'bavero', inverti=s > 0, angolo=70, dens=1.2, dipinto=dict(CUOIO, tono=.15)); die = liscio(1.555, 1.585, np.repeat(zz[:, None], nu, 1)); striscia(p, (len(A), nu), 'petto-e-bordi', KF, 1 - die); striscia(p, (len(A), nu), 'retro', KR, die); p = W(doppio(p, .005))
         if s < 0: p.gemello = [q for q in pz if q.nome == 'bavero_l'][0]
         pz.append(p)
-    B = A - In * .021; B = su(B[:int(len(A) * .86)][::2]); KB = [(0, *G5(840, 890), *G5(905, 860)), (.2, *G5(775, 760), *G5(850, 710)), (.42, *G5(690, 570), *G5(770, 540)), (.65, *G5(600, 400), *G5(680, 370)), (.85, *G5(510, 270), *G5(590, 245)), (1, *G5(435, 140), *G5(500, 140))]
-    b = nastro('fascia_petto_l', B, .040, c.t_gilet, 'cuoio_d', alto=.0055, nu=4, dipinto=dict(CUOIO, tono=.20)); q0 = b.v.reshape(len(B), 6, 3); al = q0[len(B) // 2, 0, 0] > q0[len(B) // 2, -1, 0]; striscia(b, (len(B), 6), 'petto-e-bordi', KB if al else [(t, c_, d, a, b_) for t, a, b_, c_, d in KB]); W(b); pz += [b, b.specchia('fascia_petto_r')]
+    B = A - In * .016; B = su(B[:int(len(A) * .86)][::2]); KB = [(0, *G5(840, 890), *G5(905, 860)), (.2, *G5(775, 760), *G5(850, 710)), (.42, *G5(690, 570), *G5(770, 540)), (.65, *G5(600, 400), *G5(680, 370)), (.85, *G5(510, 270), *G5(590, 245)), (1, *G5(435, 140), *G5(500, 140))]
+    b = nastro('fascia_petto_l', B, .030, c.t_gilet, 'cuoio_d', alto=.0055, nu=4, dipinto=dict(CUOIO, tono=.20)); q0 = b.v.reshape(len(B), 6, 3); al = q0[len(B) // 2, 0, 0] > q0[len(B) // 2, -1, 0]; striscia(b, (len(B), 6), 'petto-e-bordi', KB if al else [(t, c_, d, a, b_) for t, a, b_, c_, d in KB]); W(b); pz += [b, b.specchia('fascia_petto_r')]
     # giromanica: rosso fuori, cuoio nero dentro
     gg = g_manica(g.v[:, 2]); bd = [i for i in range(len(g.v)) if g.v[i, 0] > .15 and abs(gg[i] - g.v[i, 0]) < .004 and g.v[i, 2] > 1.28]; C = V(0, .0, 1.445); ang = np.array([math.atan2(g.v[i, 2] - C[2], -(g.v[i, 1] - C[1])) for i in bd]); o = np.argsort(ang); pp = g.v[np.array(bd)[o]]; an = ang[o]; th = np.linspace(-math.pi, math.pi, 40, endpoint=False); ext = lambda k: np.interp(th, np.r_[an - 2*np.pi, an, an + 2*np.pi], np.r_[pp[:, k], pp[:, k], pp[:, k]]); R = np.stack([ext(0), ext(1), ext(2)], 1)
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4

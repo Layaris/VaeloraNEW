@@ -87,7 +87,7 @@ def mesh(nome, pezzi, lato, ao, mat):
     ob.parent = ao; mo = ob.modifiers.new('Scheletro', 'ARMATURE'); mo.object = ao; return ob
 
 def costruisci(dati):
-    ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.y_orecchio, c.z_bocca, c.z_mento, c.z_ciglio, c.capelli_campo = -.04, 1.663, 1.618, 1.7575, capelli.campo
+    ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.capelli_campo, c.testa0 = capelli.campo, np.array(ao.data.bones['head'].head_local)
     busto.busto(c, pz); busto.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); busto.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
     # ossa secondarie e agganci
     H0, dm, Lm, lat, su = c.mano; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
@@ -95,7 +95,7 @@ def costruisci(dati):
     for n, (pa, h, t) in {**vestiti.OSSA_EXTRA, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}.items(): e = E.new(n); e.head, e.tail = Vector(h), Vector(t); e.roll = 0
     for n, (pa, h, t) in {**vestiti.OSSA_EXTRA, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}.items(): E[n].parent = E[pa]
     for n, k in (('presa_l', V(1, 1, 1)), ('presa_r', s)): E[n].align_roll(Vector(np.cross(dm * k, lat * k)))     # asse x = verso il filo della lama
-    bpy.ops.object.mode_set(mode='OBJECT'); bpy.data.objects.remove(ob); return c, ao, pz
+    bpy.ops.object.mode_set(mode='OBJECT'); bpy.data.objects.remove(ob); fuori = tuple(x for x in os.environ.get('SENZA', '').split(',') if x); return c, ao, [p for p in pz if not (fuori and p.nome.startswith(fuori))]      # SENZA=capelli,... per guardare sotto
 
 if __name__ == '__main__':
     a = sys.argv[1:]; opt = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1, 2)}; dati, lav = a[0], a[1]; os.makedirs(lav, exist_ok=True); lato = int(opt.get('lato', 2048)); t0 = time.time()
