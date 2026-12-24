@@ -19,9 +19,9 @@ def finitura(d, r, sporco='#140D09', chiaro=1.0, scala=.0011, forza=1.0):
 def tavoletta(d, U, W):
     """Legge un rilievo di scultura.py: U e W da 0 a 1."""
     h, m = d['h'], d['m']; X, Y = np.clip(U, 0, 1) * (h.shape[1] - 1.01), np.clip(W, 0, 1) * (h.shape[0] - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = X - a, Y - b; q = lambda k: k[b, a] * (1 - fx) * (1 - fy) + k[b, a + 1] * fx * (1 - fy) + k[b + 1, a] * (1 - fx) * fy + k[b + 1, a + 1] * fx * fy; return q(h), q(m)
-def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50):
+def metallo(r, H, alto, nome='oro', base=.5, met=.55, ruv=.50, contr=1.0):
     """Metallo antico: il colore segue l'altezza del rilievo (scuro in fondo, caldo in cima), con macchie e graffi."""
-    f, g = r.n(.0040, 3), r.n(.030, 3); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; t = np.clip(base + de + (f - .5) * .16 + (g - .5) * .16, 0, 1); sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5)
+    f, g = r.n(.0040, 3), r.n(.030, 3); s1, s2 = .010 * r.ppm, .035 * r.ppm; de = (H - sfoca(H, s1)) * 5.5 + (H - sfoca(H, s2)) * 2.4; t = np.clip(base + de * contr + (f - .5) * .16 + (g - .5) * .16, 0, 1); sg = trama.graffi(r.h, r.w, int(r.W * r.H * 12000), .02 * r.ppm, s=int(r.w) + 5)
     c = rampa(t, nome) * (1 + .22 * sg)[..., None]; return dict(c=c, h=H * alto + (f - .5) * .00025 - sg * .00012, r=np.clip(ruv + .20 * (1 - t) - .10 * t + .10 * (f - .5), .34, .95), m=met * np.clip(.35 + t, 0, 1))
 
 # ---------------------------------------------------------------- pelle, volto, occhi
@@ -105,7 +105,7 @@ def d_gilet(r):
     """Stoffa blu notte, pannello rosso sul fianco con filetto d'oro, ricamo di nuvole e fiamme; dietro pezze di cuoio blu cucite e riccioli."""
     x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; ax = np.abs(x); d = tela(r, BLU, col2='#292E3C', usura=.6); fr = y < .0; lim = np.where(fr, interp(z, [1.2, 1.30, 1.36, 1.42, 1.47, 1.53, 1.58], [.156, .152, .148, .142, .140, .148, .166]), interp(z, [1.2, 1.35, 1.5], [.160, .170, .19])); pan = liscio(-.0008, .0008, ax - lim); d = su(d, tela(r, ROSSO, col2='#401A18', usura=.6), pan)
     P = piani(); i = np.clip((1.60 - z) * 2600, 0, P['a'].shape[0] - 1).astype(int); j = np.clip(ax * 2600, 0, P['a'].shape[1] - 1).astype(int); o = np.where(fr, P['a'][i, j], P['b'][i, j]) * (z < 1.565); fil = np.clip(1.4 - np.abs(ax - lim + .004) / .0016, 0, 1) + .8 * np.clip(1.4 - np.abs(ax - lim - .006) / .0008, 0, 1); cons = np.clip(r.n(.010, 3) * 3.6 - .55, 0, 1)
-    cu = np.clip(1.4 - np.abs(ax - interp(z, [1.2, 1.35, 1.5, 1.6], [.092, .108, .126, .10])) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.300 - .10 * ax) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.470 + .08 * ax) / .0012, 0, 1) * ~fr; d['h'] = d['h'] - np.clip(cu, 0, 1) * .0014; br_ = np.where(fr, liscio(.011, .008, np.abs(ax - lim + .008 + .010 * (r.n(.030, 2) - .5))) * liscio(.50, .60, r.n(.0050, 3)) * liscio(1.27, 1.30, z), 0); d = oro_su(d, r, np.clip(np.maximum(np.maximum(o, fil) * cons, br_ * .55), 0, 1), .0014, '#8A6A3E', metallo=.6, ruv=.45)      # cucitura con broccato d'oro consumato
+    cu = np.clip(1.4 - np.abs(ax - interp(z, [1.2, 1.35, 1.5, 1.6], [.092, .108, .126, .10])) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.300 - .10 * ax) / .0012, 0, 1) * ~fr + np.clip(1.4 - np.abs(z - 1.470 + .08 * ax) / .0012, 0, 1) * ~fr; d['h'] = d['h'] - np.clip(cu, 0, 1) * .0014; br_ = np.where(fr, liscio(.011, .008, np.abs(ax - lim + .008 + .010 * (r.n(.030, 2) - .5))) * liscio(.50, .60, r.n(.0050, 3)) * liscio(1.27, 1.30, z), 0); d = oro_su(d, r, np.clip(np.maximum(o, fil) * cons, 0, 1), .0012, '#93703F', metallo=.6, ruv=.45); k_ = br_ * (.55 + .45 * r.n(.004, 2)); d['c'] = mix(d['c'], hx('#7D5C31'), np.clip(k_, 0, 1) * .85); d['h'] = d['h'] + br_ * .0012      # broccato d'oro consumato lungo la cucitura: filo, non metallo
     fas = np.where(fr, 0, liscio(.0125, .0118, np.abs(ax - .1365))); ff = np.where(fr, 0, np.clip(1.4 - np.abs(np.abs(ax - .1365) - .0120) / .0012, 0, 1)); d['c'] = mix(d['c'], d['c'] * .55 + hx('#2A1A12') * .4, fas * (1 - np.clip(o, 0, 1))); d = oro_su(d, r, ff, .0012, '#A5834F', metallo=.6, ruv=.45)
     mac = np.clip(r.n(.016, 4) * 4 - 2.65, 0, 1) * (1 - pan); d['c'] = mix(d['c'], hx('#562723'), mac * .55); return finitura(d, r, '#0C0B10', .6)
 @functools.lru_cache(None)
@@ -126,7 +126,7 @@ def d_emblema(r):
     U, W = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; H, m = tavoletta(scultura.drago(), U, W); return metallo(r, H, .017, 'oro', .50)
 def d_fibbia(r): H, m = tavoletta(scultura.belva(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return metallo(r, H, .022, 'oro', .50 + .22 * liscio(.55, .85, 2 * np.hypot(r.p.Amap['tav'][..., 0] - .5, r.p.Amap['tav'][..., 1] - .5)))
 def d_placca(r):
-    H, m = tavoletta(scultura.muso(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); d = metallo(r, H, .013, 'bronzo', .62, met=.5, ruv=.52); return d
+    H, m = tavoletta(scultura.muso(), r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); d = metallo(r, H, .013, 'bronzo', .66, met=.34, ruv=.60, contr=.42); return d
 def d_bracciale(r):
     """Cuoio nero a fasce sovrapposte, cinghie rosse con fibbiette dorate."""
     d = cuoio(r, '#2B2320', .8, .56); v = r.p.Amap['tav'][..., 0]; 
@@ -148,7 +148,7 @@ def d_gambale(r):
     return finitura(oro_su(d, r, np.clip(f * 1.4, 0, 1), .0020, '#75593A', metallo=.45, ruv=.5), r)
 def piastra(tav, alto=.010, nome='ferro', oro=True, base=.44):
     def f(r):
-        H, m = tavoletta(tav(), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); d = metallo(r, H, alto, nome, base, met=.5, ruv=.52); t = tav(); O, _ = tavoletta(dict(h=t['o'], m=t['m']), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); g = np.clip(O, 0, 1); k = metallo(r, H, alto, 'oro', base + .06, met=.5, ruv=.48); d['c'] = mix(d['c'], k['c'], g); return bordo_oro(d, r, r.g_b, .0052, .0022)
+        H, m = tavoletta(tav(), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); d = metallo(r, H, alto, nome, base, met=.34, ruv=.60, contr=.45); t = tav(); O, _ = tavoletta(dict(h=t['o'], m=t['m']), r.p.Amap['uw'][..., 0] * .5 + .5, r.p.Amap['uw'][..., 1]); g = np.clip(O, 0, 1); k = metallo(r, H, alto, 'oro', base + .08, met=.36, ruv=.56, contr=.55); d['c'] = mix(d['c'], k['c'], g); return bordo_oro(d, r, r.g_b, .0052, .0022)
     return f
 def d_cavigliera(r): d = cuoio(r, '#4A2B1D', .9, .55); f = r.foglio(); [voluta(f, x, r.H * .55, .010, i * 1.0, 1 if i % 2 else -1, sp=.0026) for i, x in enumerate(fila(0, r.W, .045))]; d = oro_su(d, r, f.mappa(), .0014, metallo=.45, ruv=.5); return finitura(bordo_oro(d, r, r.g_b, .0040), r)
 def d_perno(r): q = np.hypot(r.U - .03, (r.V - .03) * .74) / .021; H = np.clip(1 - np.abs(q - .82) / .14, 0, 1) * .5 + np.sqrt(np.clip(1 - (q / .46) ** 2, 0, 1)) * .8 + .15; return metallo(r, H, .004, 'oro', .48)
@@ -174,7 +174,7 @@ def lamelloni(d, r, quante, scalini, prof=.0030):
 def bordo_spesso(d, r, b, largo, dentro, passo=.026):
     """Orlo di bronzo battuto: due labbri rilevati, in mezzo un canale scuro o una fascia di cuoio rosso, un chiodo ogni passo."""
     f = liscio(largo, largo - .0008, b); H = np.zeros(b.shape); lab = np.maximum(np.clip(1 - np.abs(b - .0022) / .0022, 0, 1), np.clip(1 - np.abs(b - largo + .0017) / .0017, 0, 1)) ** .6; l = r.g_l; ch = np.sqrt(np.clip(1 - (((l / passo) % 1 - .5) * passo / .0046) ** 2 - ((b - largo * .53) / .0046) ** 2, 0, 1)); H = np.maximum(lab * .8, ch)
-    k = metallo(r, H, .0040, 'bronzo', .10, met=.45, ruv=.58); k['c'] = k['c'] * np.array([.74, .66, .56]); m = np.clip(np.maximum(lab, ch) * 2.2, 0, 1)
+    k = metallo(r, H, .0040, 'bronzo', .16, met=.24, ruv=.66, contr=.7); k['c'] = k['c'] * np.array([.74, .66, .56]); m = np.clip(np.maximum(lab, ch) * 2.2, 0, 1)
     if dentro is not None:
         z = dentro(r)
         for c_ in 'crm': k[c_] = mix(z[c_], k[c_], m) if c_ == 'c' else z[c_] * (1 - m) + k[c_] * m

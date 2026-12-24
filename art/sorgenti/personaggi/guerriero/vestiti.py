@@ -150,7 +150,7 @@ def guanto(c, P, campo=False):
     for k in ('index', 'middle', 'ring', 'pinky', 'thumb'):
         a, b = c.ossa[f'{k}_01_l'][0], c.ossa[f'{k}_02_l'][0]; t = ((P - a) @ (b - a)) / ((b - a) @ (b - a)) / (2.3 if k == 'thumb' else 1); dd = np.linalg.norm(P - (a + (b - a) * np.clip(t * (2.3 if k == 'thumb' else 1), 0, 3)[:, None]), axis=1)
         q = dd < out; r = np.where(q, t, r); out = np.where(q, dd, out)
-    return .92 - r if campo else (r < .92).astype(float)
+    return .72 - r if campo else (r < .72).astype(float)
 def pelle(c, pz):
     """Tiene solo la pelle che si vede: testa, collo, scollo, braccia, mani. Braccia e mani in comune tra i lati."""
     m = np.array([c.v[list(q)].mean(0) for q in c.f]); A, d, Lg, x, y = c.avamb
