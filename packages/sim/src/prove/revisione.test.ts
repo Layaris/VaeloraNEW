@@ -1,10 +1,10 @@
 // Difetti cercati apposta leggendo i sistemi: ogni prova è un modo di imbrogliare o di perdere qualcosa.
 import { expect, test } from 'vitest';
 import type { Evento } from '@vaelora/protocol';
-import { creaCaso, DATI, listino, prezzoVendita } from '@vaelora/shared';
+import { creaCaso, DATI, listino, PIETRE, prezzoVendita } from '@vaelora/shared';
 import { mappaPiatta } from '../mondo/banco.ts';
 import { creaSimulazione } from '../simulazione.ts';
-import { creaPartita } from './partita.ts';
+import { creaPartita, rotto } from './partita.ts';
 
 const PNG = ['fabbro', 'mercante_generale', 'custode', 'maestro_armi', 'mercante_stoffe'];
 const mondo = (seme = 1) => creaSimulazione({ mappa: mappaPiatta({ png: PNG.map((id, i) => ({ id, x: i * 0.5, z: 1, dir: 0 })) }), seme });
@@ -48,3 +48,26 @@ test('la Pietra non lascia in giro mostri evocati per sempre', () => {
   const id = p.m.s.pietre.faiCadere('branco', 8, 8); p.avanza(12); expect(p.m.entita.has(id)).toBe(true); expect([...p.m.entita.values()].filter((e) => e.tipo === 'mostro').length).toBeGreaterThan(0); p.avanza(300, () => !p.m.entita.has(id)); for (const x of p.finti.splice(0)) p.sim.esci(x.id); p.avanza(200);
   expect([...p.m.entita.values()].filter((e) => e.tipo === 'mostro').length).toBe(0); expect([...p.m.entita.values()].filter((e) => e.tipo === 'bottino').length).toBe(0);
 }, 30000);
+test('ogni Pietra, con la sua legge: si rompe, non lascia niente in giro e regge chi se ne va a metà', () => {
+  const guasti: string[] = [];
+  for (const [k, dato] of [...PIETRE.values()].entries()) {
+    const p = creaPartita({ seme: 40 + k, mappa: mappaPiatta() }); for (let i = 0; i < 4; i++) p.aggiungi({ nome: 'Lotta', pietre: true, classe: (['guerriero', 'ninja', 'shura', 'sciamana'] as const)[i] });
+    p.avanza(0.5); const e = p.finti.map(({ id }) => p.m.giocatori.get(id)!); for (const g of e) while (g.livello < dato.livello) { const prima = g.livello; p.m.s.giocatore.esperienza(g, g.g!.stato.espPerSalire); if (g.livello === prima) break; }
+    const id = p.m.s.pietre.faiCadere(dato.id, 8, 8); p.avanza(5.2); let passo = 0;
+    const rotta = p.avanza(400, () => {
+      const s = p.m.entita.get(id); if (!s || s.morto) return true;
+      if (++passo === 600) { const { id: via } = p.finti.shift()!; p.sim.esci(via); }
+      if (passo % 20 === 0) for (const { id: g } of p.finti) { const x = p.m.giocatori.get(g)!; if (!x.morto) p.m.s.combattimento.infliggi(x, s, { coeff: 0, tipo: 'normale', fisso: s.vitaMax * 0.004 }); }
+    });
+    if (!rotta) guasti.push(`${dato.id}: ancora in piedi dopo 400 s, vita ${(p.m.entita.get(id)?.vita ?? 0) / (p.m.entita.get(id)?.vitaMax ?? 1)}`);
+    for (const x of p.m.entita.values()) { const r = rotto({ ...x, g: x.g?.stato, m: undefined, p: undefined, b: undefined }); if (r) guasti.push(`${dato.id}: numero rotto ${x.nome}${r}`); }
+    for (const x of p.finti.splice(0)) p.sim.esci(x.id); p.avanza(320);
+    const restano = [...p.m.entita.values()].map((x) => x.nome); if (restano.length) guasti.push(`${dato.id}: restano ${restano.join(', ')}`);
+  }
+  expect(guasti).toEqual([]);
+}, 240000);
+test('gli inviti ripetuti non tempestano chi li riceve', () => {
+  const sim = mondo(), a = entra(sim, 'Aria'), b = entra(sim, 'Bruno'); avanza(sim, 0.2); sim.ritira(b);
+  for (let k = 0; k < 100; k++) { sim.comando(a, { t: 'gruppo', azione: 'invita', chi: b }); avanza(sim, 0.05); }
+  expect(sim.ritira(b).filter((x) => x.t === 'gruppo' && x.invito).length).toBeLessThanOrEqual(3);
+});
