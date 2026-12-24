@@ -6,7 +6,7 @@ type Dove = { x: number; z: number; giro: number };
 export interface Extra {
   pesiSuolo?(x: number, z: number): [number, number, number]; dalRuscello?(x: number, z: number): number; altezzaTerreno?(x: number, z: number): number;
   POSE?: (Dove & { m: string; s?: number })[]; PINNACOLI?: (Dove & { m: string; s: number })[]; NATURA_LUMERIA?: { alberi: { x: number; z: number; s: number }[]; fondo?: { x: number; z: number; s: number }[]; cespugli: { x: number; z: number; s: number }[]; massi: { x: number; z: number; s: number }[] };
-  ALBERO_GIGANTE?: { x: number; z: number }; FORGIA?: Dove; ROVINA?: Dove;
+  RUSCELLO?: { da: number; a: number }; ALBERO_GIGANTE?: { x: number; z: number }; FORGIA?: Dove; ROVINA?: Dove;
 }
 export const extraDi = (id: string): Extra => (id === 'valle_lumeria' ? (mappe as unknown as Extra) : {});
 const { rumore, strada, distanzaDalBordo } = mappe, chiaro = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v), stringi = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -34,7 +34,9 @@ export function suolo(id: string, n: number): (y: number, dati: Uint8ClampedArra
       r += (150 + fine * 18 - r) * terra - orlo * 18; g += (121 + fine * 16 - g) * terra - orlo * 16; b += (84 + fine * 12 - b) * terra - orlo * 12; if (lastre) { const q = lastre * (0.75 + 0.25 * fine); r += (138 - r) * q; g += (130 - g) * q; b += (114 - b) * q; }
       const roccia = stringi(Math.max(0, pend * 1.4 * (1 - monte[i]) - 0.95 + monte[i] * 1.5)); r += (92 + monte[i] * 14 - r) * roccia; g += (84 + monte[i] * 12 - g) * roccia; b += (70 + monte[i] * 10 - b) * roccia;
       let k = luce * (0.9 + fine * 0.2) * ombra * (Math.hypot(wx - centro.x, wz - centro.z) < centro.raggio ? 1.04 : 0.96);
-      if (E.dalRuscello) { const d = E.dalRuscello(wx, wz) + (rumore(wx * 0.6, wz * 0.6) - 0.5) * 1.1, a = stringi((3.1 - d) * 1.3), riva = stringi((5 - d) / 1.6) * (1 - a); if (riva > 0) { r += (146 - r) * riva * 0.55; g += (130 - g) * riva * 0.5; b += (98 - b) * riva * 0.45; } if (a > 0) { const f = stringi(1 - d / 3), lampo = Math.max(0, cresta(wx * 0.5, wz * 1.1) - 0.86) * 5; r += (66 - f * 34 + lampo * 80 - r) * a; g += (108 - f * 36 + lampo * 70 - g) * a; b += (100 - f * 26 + lampo * 62 - b) * a; k += (1.02 - k) * a; } }
+      if (E.dalRuscello) { const R = E.RUSCELLO, capo = R ? stringi((Math.min(wx - R.da, R.a - wx) + 4) / 34) : 1, d = E.dalRuscello(wx, wz) + (rumore(wx * 0.6, wz * 0.6) - 0.5) * 1.1 + (1 - capo) ** 1.5 * 2.7, a = stringi((3.1 - d) * 1.3) * stringi(capo * 2.6), riva = stringi((5 - d) / 1.6) * (1 - a) * stringi(capo * 1.6);
+        // alle sorgenti e in fondo si assottiglia e si perde in un prato umido: niente capi tagliati di netto
+        const umido = R && capo < 1 ? stringi((9 - E.dalRuscello(wx, wz)) / 9) * stringi((1 - capo) * 1.8) * (0.55 + 0.45 * fine) : 0; if (umido > 0) { r += (52 - r) * umido * 0.62; g += (74 - g) * umido * 0.5; b += (38 - b) * umido * 0.4; } if (riva > 0) { r += (146 - r) * riva * 0.55; g += (130 - g) * riva * 0.5; b += (98 - b) * riva * 0.45; } if (a > 0) { const f = stringi(1 - d / 3), lampo = Math.max(0, cresta(wx * 0.5, wz * 1.1) - 0.86) * 5; r += (66 - f * 34 + lampo * 80 - r) * a; g += (108 - f * 36 + lampo * 70 - g) * a; b += (100 - f * 26 + lampo * 62 - b) * a; k += (1.02 - k) * a; } }
       const j = da + i * 4; dati[j] = chiaro(r * k); dati[j + 1] = chiaro(g * k); dati[j + 2] = chiaro(b * k); dati[j + 3] = 255;
     }
     sopra = h;
