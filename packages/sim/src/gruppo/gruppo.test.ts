@@ -104,6 +104,11 @@ it('gli inviti non tempestano: uno alla volta, e dopo un rifiuto si aspetta', ()
   b.avanza(61); invita(); expect(arrivati()).toBe(3); b.sim.comando(c.id, { t: 'gruppo', azione: 'accetta', chi: a.id }); expect(b.m.s.gruppo.stesso(a, c)).toBe(true);
 });
 
+it('chi riprende la linea senza essere uscito rivede subito il suo gruppo', () => {
+  const b = banco(), [a, c] = gruppo(b, [8, 8]) as [Entita, Entita]; b.avanza(2); b.sim.ritira(c.id); b.sim.rientra(c.id);
+  const g = b.sim.ritira(c.id).filter((e) => e.t === 'gruppo'); expect(g.length).toBe(1); expect(g[0]!.t === 'gruppo' && g[0]!.gruppo!.membri.map((x) => x.id)).toEqual([a.id, c.id]);
+});
+
 describe('ruoli e Comando', () => {
   function squadra(comando: number, quanti: number) { const b = banco(), l = gruppo(b, Array(quanti).fill(25)); l[0]!.g!.stato.comando = { livello: comando, leggiA: 0 }; for (const g of l) g.ultimoScontro = -99; return { b, l, ruolo: (i: number, ruolo: string | null, da = 0) => { cmd(b, l[da]!, 'ruolo', { chi: l[i]!.id, ruolo }); return b.tipo('esito').at(-1)?.motivo; } }; }
   const ha = (e: Entita, id: string) => e.effetti.find((f) => f.id === 'ruolo_' + id)?.valore;
