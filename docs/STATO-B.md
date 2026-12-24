@@ -8,10 +8,10 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Formule e combattimento | formule uguali a `strumenti/formule.mjs`; attacco base a più colpi, schivata, 44 abilità, 80 varianti, reazioni tra classi, controlli, livelli, riposo, cambio Via dal 30 | `npx vitest run packages/shared packages/sim/src/combattimento` |
 | Mondo vivo | corpi che non si attraversano (GR4), mostri con turni e ritorno a casa, gruppo fino a 8 con ruoli e catena, 19 Pietre con la loro legge, Pietra d'Oro e Muta, Covi e mostri speciali | `npx vitest run packages/sim/src/mostri packages/sim/src/pietre packages/sim/src/gruppo packages/sim/src/prove` |
 | Oggetti | 444 voci di catalogo, borsa, bottino, Fabbro (mai oltre -1), botteghe, magazzino, dado, Rinnovo | `npx vitest run packages/sim/src/oggetti` |
-| Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo | `node tools/b/prova-insieme.mjs` |
+| Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (35 su 35 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
-| Unione con la parte A | unione di prova senza conflitti; tipi puliti; `npm run costruisci` riesce; il gioco parte con Borgo, Guerriero e interfaccia insieme | cartella separata, non salvata |
+| Unione con la parte A | il ramo base di oggi (975225a) è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 618 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
 
 ## Grafica: voti del revisore
 Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 UTC: "si manda a 85 ogni cosa va e poi ti dico"); poi decide lui se correggere ancora.
@@ -32,6 +32,11 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Caso peggiore misurato: 300 giocatori ammassati, circa 15 ms più 10–13 di codifica.
 - Rete per giocatore a caccia: 3,5–3,8 messaggi/s e 31 B/s in salita, 9,8 messaggi/s e circa 595 B/s in discesa.
 - Memoria ferma tra 8,1 e 8,8 MB in una partita simulata di 65 minuti.
+
+## Prove sul gioco unito, 24/12
+- La mappa nuova ha spostato gli abitanti: le prove ora leggono i posti dalla mappa e girano attorno alle case (`tools/b/strade.mjs`). Il giocatore finto della simulazione restava fermo contro una casa: ora la aggira.
+- La partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
+- Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
 
 ## Non fatto
 - Arti Supreme, elementi, scivolata, missione per il cambio Via; Pietra Corrotta, Primordiale e Tempesta di pietre; zone in fermento; Patto del Maestro.

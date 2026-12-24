@@ -31,7 +31,9 @@ test('chi esce lascia la scheda nel conto e la zona si spegne', async () => {
   expect(b.schede.size).toBe(1); expect(b.stanza.rapporto().accesa).toBe(false); expect(b.stanza.rapporto().timer).toBe(false);
 });
 test('ogni motivo per cui il server chiude ha un testo: chi gioca deve sapere perché si è fermato tutto', () => {
-  const testi = JSON.parse(readFileSync(new URL('../../content/testi/it.json', import.meta.url), 'utf8')) as { rete?: { chiusa?: Record<string, string> } };
-  const motivi = [...Object.keys(CHIUSURA).filter((k) => k !== 'esco' && k !== 'riparti'), 'nome', 'gettone', 'troppi_personaggi'];
+  const testi = JSON.parse(readFileSync(new URL('../../content/testi/it.json', import.meta.url), 'utf8')) as { rete?: { chiusa?: Record<string, string>; canale?: Record<string, string> } };
+  const motivi = [...Object.keys(CHIUSURA).filter((k) => k !== 'esco' && k !== 'riparti' && k !== 'torna'), 'nome', 'gettone', 'troppi_personaggi'];
   expect(motivi.filter((k) => !testi.rete?.chiusa?.[k])).toEqual([]);
+  // 'torna' non chiude il gioco: riporta sul canale di prima e lo dice con un annuncio
+  expect(['presto', 'combattimento'].filter((k) => !testi.rete?.canale?.[k])).toEqual([]);
 });
