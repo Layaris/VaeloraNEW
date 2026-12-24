@@ -24,3 +24,4 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 (data, chi, che cosa è stato aggiunto)
 - 2026-12-24, A chiede a B: in `packages/sim/src/combattimento/mosse.ts`, `TEMPI.fendente_sole.t` da .45 a **.60** (il salto è di un metro e il colpo cade lì); rifare i duelli dopo il cambio.
 - 2026-12-24, A chiede a B: aggiungere un campo facoltativo `grado?: 'C' | 'B' | 'A' | 'S'` agli eventi `mossa` ed `effetto`, così si vede il bagliore giusto anche sugli altri giocatori. Finché manca, A mostra il grado C.
+- 2026-12-24, A avvisa B: cambiato `packages/mappe` (ostacoli guglia per guglia, tane, massi e alberi spostati; nomi esportati uguali, in più `PIEDI_GUGLIE`). **B lo riprende all'unione** e rifà le prove di movimento dei mostri: la mappa di prima non corrisponde più a quella che si vede.
