@@ -12,7 +12,8 @@ export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = 
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => voceCatalogo(o.id).nome + (o.piu ? ` +${o.piu}` : '');
 /** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
-export const nomeIncisione = (tipo: string, valore: number) => `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${tipo.replace(/\s*-?%?$/, '')}`;
+/** "+4% attacco"; senza valore solo il nome, per gli elenchi */
+export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tipo.replace(/\s*-?%?$/, ''); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {

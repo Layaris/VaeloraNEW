@@ -1,6 +1,6 @@
 // Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
 import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { caselleCoperte, cisiSta, COLONNE, PAGINE, PER_PAGINA, DATI, prezzoVendita, RIGHE, voceCatalogo } from '@vaelora/shared';
+import { caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
 import { NOME_ABILITA } from '../hud.ts';
@@ -45,8 +45,12 @@ function usa(cx: Contesto, f: Finestre, o: Oggetto) {
   }
   manda({});
   function rinnova(k: Oggetto) {
-    const tenute = new Set<number>(), righe = (k.incisioni ?? []).map((q, i) => { const b = el('button', 'spunta', el('i'), el('span', '', nomeIncisione(q.tipo, q.valore))); b.addEventListener('click', () => { if (tenute.has(i)) tenute.delete(i); else if (tenute.size < CERE_MASSIME) tenute.add(i); classe(b, 'si', tenute.has(i)); }); return b; });
-    const via = f.domanda(el('h4', '', nomeOggetto(k)), el('p', 'spiega', t('rinnovo.tieni')), ...righe, el('div', 'due', bottone(t('no'), () => via()), bottone(t('rinnovo.rifai'), () => { via(); manda({ su: primaCasella(cx, k.uid), cere: [...tenute] }, confronta); }, 'forte')));
+    const tenute = new Set<number>(), fatti = (k as Oggetto & { rinnovi?: number }).rinnovi ?? 0, mancano = RINNOVI_PROTETTI - 1 - fatti, posto = voceCatalogo(k.id).posto; let scelta: string | null = null;
+    const righe = (k.incisioni ?? []).map((q, i) => { const b = el('button', 'spunta', el('i'), el('span', '', nomeIncisione(q.tipo, q.valore))); b.addEventListener('click', () => { if (tenute.has(i)) tenute.delete(i); else if (tenute.size < CERE_MASSIME) tenute.add(i); classe(b, 'si', tenute.has(i)); segna(); }); return b; });
+    // ogni 30 Rinnovi una riga la sceglie il giocatore, a valore medio (docs/06.5); quelle tenute ferme non si possono scegliere
+    const voci = mancano > 0 || !posto ? [] : Object.keys(incisioniDi(posto)).map((tipo) => { const b = el('button', 'spunta', el('i'), el('span', '', nomeIncisione(tipo))); b.addEventListener('click', () => { scelta = scelta === tipo ? null : tipo; segna(); }); return { tipo, b }; });
+    function segna() { const ferme = [...tenute].map((i) => k.incisioni![i].tipo); if (scelta && ferme.includes(scelta)) scelta = null; for (const v of voci) { v.b.disabled = ferme.includes(v.tipo); classe(v.b, 'si', v.tipo === scelta); } }
+    const via = f.domanda(el('h4', '', nomeOggetto(k)), el('p', 'spiega', t('rinnovo.tieni')), ...righe, el('p', 'spiega' + (voci.length ? ' diritto' : ''), t(voci.length ? 'rinnovo.scegli' : 'rinnovo.mancano', { n: mancano })), ...(voci.length ? [el('div', 'voci', ...voci.map((v) => v.b))] : []), el('div', 'due', bottone(t('no'), () => via()), bottone(t('rinnovo.rifai'), () => { via(); manda({ su: primaCasella(cx, k.uid), cere: [...tenute], ...(scelta ? { scelta } : {}) } as Partial<Extract<Comando, { t: 'usa' }>>, confronta); }, 'forte')));
   }
   function confronta(e: Esito) {
     const d = e.dati as { vecchie?: Oggetto['incisioni']; nuove?: Oggetto['incisioni'] } | undefined; if (!e.ok || !d?.nuove) return; const lista = (k: string, q: Oggetto['incisioni']) => el('div', 'lista', el('small', '', t(k)), ...(q ?? []).map((i) => el('div', 'incisione', nomeIncisione(i.tipo, i.valore)))), scegli = (nuove: boolean) => () => { via(); cx.operazione((op) => ({ t: 'rinnovo', op, nuove }) as Comando); };

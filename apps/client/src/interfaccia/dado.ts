@@ -15,7 +15,8 @@ export function creaDado(cx: Contesto, hud: HTMLElement, f: Finestre) {
   }
   return {
     evento(e: Evento) {
-      if (e.t === 'dado') { fila.push(e); if (!ora) mostra(); }
+      if (e.t === 'benvenuto') { fila.length = 0; mostra(); } // rientrando il server rimanda i dadi ancora aperti
+      else if (e.t === 'dado') { if (ora?.id === e.id || fila.some((d) => d.id === e.id)) return; fila.push(e); if (!ora) mostra(); }
       else if (e.t === 'dado_esito') { if (ora?.id === e.id) mostra(); const i = fila.findIndex((d) => d.id === e.id); if (i >= 0) fila.splice(i, 1); const v = e.tiri.find((k) => k.chi === e.vince); cx.avviso(v ? t('dado.vince', { nome: v.nome, oggetto: nomeOggetto(e.oggetto), n: v.tiro }) : t('dado.nessuno', { oggetto: nomeOggetto(e.oggetto) }), e.vince === cx.arch.io ? 'buono' : 'normale'); }
     },
     aggiorna() { if (!ora) return; const r = ora.finoA - cx.arch.ora; if (r <= 0) return mostra(); variabile(n, '--v', (r / durata).toFixed(2)); },
