@@ -95,6 +95,15 @@ describe('gruppo', () => {
   });
 });
 
+it('gli inviti non tempestano: uno alla volta, e dopo un rifiuto si aspetta', () => {
+  const b = banco(), [a, c] = [b.giocatore(0, 0, 8, 'A'), b.giocatore(1, 0, 8, 'C')], invita = () => b.sim.comando(a.id, { t: 'gruppo', azione: 'invita', chi: c.id });
+  const arrivati = () => b.eventi.filter((x) => x.ev.t === 'gruppo' && x.ev.invito).length; b.eventi.length = 0;
+  for (let i = 0; i < 50; i++) invita(); expect(arrivati()).toBe(1);
+  for (let i = 0; i < 50; i++) { b.sim.comando(c.id, { t: 'gruppo', azione: 'rifiuta', chi: a.id }); invita(); } expect(arrivati()).toBe(1);
+  b.avanza(21); invita(); expect(arrivati()).toBe(2);
+  b.avanza(61); invita(); expect(arrivati()).toBe(3); b.sim.comando(c.id, { t: 'gruppo', azione: 'accetta', chi: a.id }); expect(b.m.s.gruppo.stesso(a, c)).toBe(true);
+});
+
 describe('ruoli e Comando', () => {
   function squadra(comando: number, quanti: number) { const b = banco(), l = gruppo(b, Array(quanti).fill(25)); l[0]!.g!.stato.comando = { livello: comando, leggiA: 0 }; for (const g of l) g.ultimoScontro = -99; return { b, l, ruolo: (i: number, ruolo: string | null, da = 0) => { cmd(b, l[da]!, 'ruolo', { chi: l[i]!.id, ruolo }); return b.tipo('esito').at(-1)?.motivo; } }; }
   const ha = (e: Entita, id: string) => e.effetti.find((f) => f.id === 'ruolo_' + id)?.valore;

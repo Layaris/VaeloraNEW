@@ -5,13 +5,14 @@ import { creaPremi } from './premi.ts';
 import { creaRuoli } from './ruoli.ts';
 
 const G = DATI.gruppo;
-const INVITO_VALIDO = 60, MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
+const INVITO_VALIDO = 60, DOPO_RIFIUTO = 20, MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
 
 interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { rientro: string; da: number; insieme: number; capo: boolean }[] }
 
 export function creaGruppo(m: Mondo): SistemaGruppo {
   const gruppi = new Map<number, Gruppo>(), di = new Map<IdEntita, Gruppo>();
   const inviti = new Map<IdEntita, { da: IdEntita; scade: number }[]>();
+  /** chi ha appena rifiutato non si può richiamare subito: 'da>a' e fino a quando */ const rifiuti = new Map<string, number>();
   let ultimo = 0, chiavi = 0;
   /** chi cade dalla linea si riconosce da questa chiave, che sta solo nel suo salvataggio: i nomi non sono unici */
   const nuovaChiave = () => `${Math.floor(m.adesso())}-${++chiavi}-${Math.floor(m.caso.numero() * 2 ** 32).toString(36)}`;
@@ -56,7 +57,9 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     if (b.regno !== e.regno) return no(e, 'gruppo.altro_regno');
     if (di.has(b.id)) return no(e, 'gruppo.gia_in_gruppo');
     if (gr && gr.membri.length >= G.massimoGiocatori) return no(e, 'gruppo.pieno');
-    const l = (inviti.get(b.id) ?? []).filter((i) => i.da !== e.id && i.scade > m.ora); l.push({ da: e.id, scade: m.ora + INVITO_VALIDO }); inviti.set(b.id, l);
+    if (inviti.get(b.id)?.some((i) => i.da === e.id && i.scade > m.ora)) return no(e, 'gruppo.gia_invitato');
+    if ((rifiuti.get(e.id + '>' + b.id) ?? 0) > m.ora) return no(e, 'gruppo.rifiutato_da_poco');
+    const l = (inviti.get(b.id) ?? []).filter((i) => i.scade > m.ora); l.push({ da: e.id, scade: m.ora + INVITO_VALIDO }); inviti.set(b.id, l);
     m.manda({ t: 'gruppo', gruppo: null, invito: { da: e.id, nome: e.nome } }, { solo: b.id });
     m.manda({ t: 'esito', op: 'gruppo', ok: true, motivo: 'gruppo.invitato' }, { solo: e.id });
     return true;
@@ -103,7 +106,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
         case 'accetta': return accetta(e, c.chi);
         case 'rifiuta': {
           const l = inviti.get(e.id) ?? [], via = c.chi === undefined ? l : l.filter((i) => i.da === c.chi);
-          for (const i of via) m.manda({ t: 'esito', op: 'gruppo', ok: false, motivo: 'gruppo.rifiutato', dati: { nome: e.nome } }, { solo: i.da });
+          for (const i of via) { rifiuti.set(i.da + '>' + e.id, m.ora + DOPO_RIFIUTO); m.manda({ t: 'esito', op: 'gruppo', ok: false, motivo: 'gruppo.rifiutato', dati: { nome: e.nome } }, { solo: i.da }); }
           inviti.set(e.id, l.filter((i) => !via.includes(i))); return true;
         }
         case 'esci': if (!gr) return no(e, 'gruppo.nessun_gruppo'); togli(gr, e.id); return true;
@@ -123,6 +126,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     },
     passo() {
       if (m.passo % 20) return;   // una volta al secondo
+      for (const [k, fino] of rifiuti) if (fino <= m.ora) rifiuti.delete(k);
       for (const g of m.giocatori.values()) {
         const w = g.g!.gruppo, c = g.g!.stato.catena;
         if (w.x !== undefined && Math.hypot(g.x - w.x, g.z - w.z) > 0.5 && !g.morto) g.g!.ultimaAzione = m.ora;   // chi corre dritto non manda comandi nuovi
