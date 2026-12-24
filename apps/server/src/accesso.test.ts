@@ -141,6 +141,26 @@ test('scambio e guasto a metà: dopo la caduta l’oggetto è di uno solo, mai d
   for (const g of [ga, gb]) expect(await r.conto(g).controlla()).toEqual([]); expect((await r.conto(ga).movimenti()).some((m) => m.perche.includes('scambio:Boro'))).toBe(true); muto.mockRestore();
 });
 
+/** livello 20, mille Aurei, uno accanto all'altro appena fuori dal Borgo, lontano dalle bestie */
+function prontiAlDuello() {
+  const s = accese.at(-1)!; ['Aria', 'Boro'].forEach((n, i) => { const e = eroe(n); e.g!.stato.aurei = 1000; while (e.g!.stato.livello < 20) s.mondo.s.giocatore.esperienza(e, e.g!.stato.espPerSalire); e.x = i * 2; e.z = 60; });
+}
+
+test('duello con scommessa e guasto a metà: gli Aurei cambiano di mano una volta sola', async () => {
+  let rotto = ''; const muto = vi.spyOn(console, 'error').mockImplementation(() => {}), r = regno({ guasta: (k) => { if (rotto && k.includes(rotto)) throw new Error('rete'); } }), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb); await respira(2500);
+  prontiAlDuello(); await respira(61_000);
+  a.invia({ t: 'duello', azione: 'proponi', chi: eroe('Boro').id, scommessa: 300 }); await respira(200); b.invia({ t: 'duello', azione: 'accetta', chi: eroe('Aria').id }); await respira(5000); expect([eroe('Aria').g!.stato.aurei, eroe('Boro').g!.stato.aurei]).toEqual([700, 700]);
+  rotto = 'aria'; b.invia({ t: 'duello', azione: 'resa' }); await respira(200); expect([eroe('Aria').g!.stato.aurei, eroe('Boro').g!.stato.aurei]).toEqual([1300, 700]); expect(r.diari.get(V1)!.length).toBeGreaterThan(0);   // chi ha perso è scritto, chi ha vinto no: qui la zona cade
+  rotto = ''; const z2 = r.zona(); accese.length = 0; await Promise.all([dentro(z2, 'Aria', ga), dentro(z2, 'Boro', gb)]); expect([eroe('Aria').g!.stato.aurei, eroe('Boro').g!.stato.aurei]).toEqual([1300, 700]); expect(r.diari.get(V1)).toEqual([]); muto.mockRestore();
+});
+
+test('duello interrotto da un guasto: ognuno riprende la sua posta', async () => {
+  const r = regno(), z = r.zona(), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb); await respira(2500);
+  prontiAlDuello(); await respira(500);
+  a.invia({ t: 'duello', azione: 'proponi', chi: eroe('Boro').id, scommessa: 300 }); await respira(200); b.invia({ t: 'duello', azione: 'accetta', chi: eroe('Aria').id }); await respira(61_000); expect(eroe('Aria').g!.stato.aurei).toBe(700);   // si salva a duello in corso
+  const z2 = r.zona(); accese.length = 0; await Promise.all([dentro(z2, 'Aria', ga), dentro(z2, 'Boro', gb)]); expect([eroe('Aria').g!.stato.aurei, eroe('Boro').g!.stato.aurei]).toEqual([1000, 1000]);
+});
+
 test('gettare a terra e raccogliere: chi getta è scritto prima di chi prende, anche se il suo conto non risponde', async () => {
   let rotto = false; const muto = vi.spyOn(console, 'error').mockImplementation(() => {}), r = regno({ guasta: (k) => { if (rotto && k.includes('aria')) throw new Error('rete'); } }), z = r.zona(), ga = await r.ospite(), a = await dentro(z, 'Aria', ga); await respira(3000);
   const st = eroe('Aria').g!.stato, i = dai('Aria', 'cosa-3'), uid = st.borsa[i]!.uid; await respira(61_000); rotto = true; a.invia({ t: 'butta', casella: i, quanti: st.borsa[i]!.quanti }); await respira(200);

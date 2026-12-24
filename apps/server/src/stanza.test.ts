@@ -151,3 +151,14 @@ test('tutti i personaggi di un conto sono dello stesso regno (docs/01.1)', async
   const b = linea(z); await b.entra('Buio', 'a', 'umbrar'); await respira(100); expect(b.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'altro_regno' }); expect(z.rapporto().giocatori).toBe(0);
   const c = linea(z); await c.entra('Bice'); await respira(200); expect(c.chiuso).toBeNull(); const d = linea(z); await d.entra('Buio', 'd', 'umbrar'); await respira(200); expect(d.chiuso).toBeNull();
 });
+
+test('se il timer resta indietro, il mondo lo fanno andare avanti i messaggi', async () => {
+  const z = regno().zona('valle_lumeria/1'), a = linea(z); await a.entra(); await respira(1000); const ora = () => accese[0].mondo.ora, prima = ora();
+  for (let i = 0; i < 10; i++) { vi.setSystemTime(Date.now() + 130); a.invia({ t: 'eco', ms: i }); }                              // il tempo passa, nessun timer scatta
+  expect(ora() - prima).toBeGreaterThan(1.1); await respira(1000); expect(ora() - prima).toBeGreaterThan(2.1); expect(ora() - prima).toBeLessThan(2.5);
+});
+
+test('su Cloudflare l’orologio è fermo durante il calcolo: l’affanno si riconosce dal ritardo del timer', async () => {
+  const fermo = vi.spyOn(performance, 'now').mockReturnValue(5), z = regno().zona('valle_lumeria/1'), a = linea(z); await a.entra(); await respira(3000); expect(z.rapporto().carico.volte).toBe(1);
+  for (let i = 0; i < 60; i++) { vi.setSystemTime(Date.now() + 80); await vi.advanceTimersByTimeAsync(100); } expect(z.rapporto().carico.volte).toBeGreaterThan(1); await respira(20_000); expect(z.rapporto().carico.volte).toBe(1); fermo.mockRestore();
+});

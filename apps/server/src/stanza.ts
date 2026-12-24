@@ -21,8 +21,8 @@ const CHAT_MS: Record<string, number> = { regno: 15_000, commercio: 15_000 }, CH
 /** Chi apre il collegamento ha questo tempo per entrare; quelli in attesa hanno un tetto, oltre si chiude il più vecchio. */
 const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 1000;
 /** Canale affollato (docs/21.6): se un giro (due passi, codifica, invio) occupa troppo dei suoi 100 ms, fotografie e pacchetti si diradano; il passo della simulazione mai. Millisecondi medi per salire e per scendere, giri prima di cambiare ancora. */
-const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20 };
-const OPERAZIONI_RICORDATE = 30;
+const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20, /** Su Cloudflare l'orologio sta fermo mentre si calcola: quanto dura un giro non si può misurare, si vede solo che il giro dopo arriva in ritardo. Millisecondi medi di ritardo per salire e per scendere. */ tardiSale: 30, tardiScende: 10 };
+const OPERAZIONI_RICORDATE = 30, RITARDO_TIMER_MS = 20;
 /** docs/16.4: gli ultimi messaggi letti, da allegare a una segnalazione; e quante segnalazioni l'ora da una persona */
 const MESSAGGI_RICORDATI = 20, SEGNALAZIONI_ORA = 10, ORA_MS = 3_600_000;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
@@ -56,10 +56,10 @@ export function creaStanza(opz: OpzioniStanza) {
   const inArrivo = new Map<string, { annullata: boolean }>();
   /** sessioni appena uscite, con la scheda non ancora scritta: chi le chiede riceve questa, non quella vecchia */
   const inUscita = new Map<string, string>();
-  let sim: Simulazione | null = null, prossimo = 0, timer: ReturnType<typeof setTimeout> | undefined, arrivi = 0;
+  let sim: Simulazione | null = null, prossimo = 0, dovuto = 0, timer: ReturnType<typeof setTimeout> | undefined, arrivi = 0;
   const passi = { quanti: 0, ms: 0, peggiore: 0, persi: 0 };
   /** quanto dura in media un giro intero, e ogni quanti giri parte un pacchetto per ciascuno */
-  const carico = { ms: 0, volte: 1, giri: 0, daQuando: 0 };
+  const carico = { ms: 0, tardi: 0, volte: 1, giri: 0, daQuando: 0, /** inizio e durata del giro prima */ prima: 0, durata: 0 };
   const muti = new Set<Linea>(), perId = new Map<IdEntita, Presenza>();
   /** rimasti nel diario da prima di un guasto: valgono più della scheda che ha il conto */
   const rimasti = new Map<string, Scritta>(); for (const s of opz.diario?.leggi() ?? []) if ((rimasti.get(s.sessione)?.numero ?? -1) < s.numero) rimasti.set(s.sessione, s);
@@ -67,8 +67,10 @@ export function creaStanza(opz: OpzioniStanza) {
   if (rimasti.size) void recuperaDiario();
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
-  const programma = () => { timer = setTimeout(giro, TIMER_MS); };
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; opz.cambia?.(true); programma(); return sim; }
+  const programma = () => { dovuto = adesso() + TIMER_MS; timer = setTimeout(giro, TIMER_MS); };
+  /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
+  function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }
   function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; opz.cambia?.(false); }
 
   /** i fatti che toccano due giocatori: tutti e due si scrivono insieme e subito */
@@ -83,7 +85,7 @@ export function creaStanza(opz: OpzioniStanza) {
     try {
       const ora = adesso();
       if (ora - prossimo > RECUPERO * PASSO_MS) { passi.persi += Math.floor((ora - prossimo) / PASSO_MS); prossimo = ora - PASSO_MS; }
-      const t0 = performance.now();
+      if (carico.prima) carico.tardi += (Math.max(0, ora - carico.prima - TIMER_MS - carico.durata) - carico.tardi) * 0.1; carico.prima = ora; const t0 = performance.now();
       for (; prossimo + PASSO_MS <= ora; prossimo += PASSO_MS) { passi.quanti++; try { sim.passo(); } catch (e) { console.error('passo', opz.nome, e); } }
       const ms = performance.now() - t0; passi.ms += ms; passi.peggiore = Math.max(passi.peggiore, ms);
       carico.giri++; const daSalvare: Presenza[] = [];
@@ -93,9 +95,9 @@ export function creaStanza(opz: OpzioniStanza) {
         else if (p.legato || (p.urgente && ora - p.salvatoA >= SALVA_MINIMO_MS) || ora - p.salvatoA >= SALVA_OGNI_MS) daSalvare.push(p);
       }
       salvaInsieme(daSalvare);
-      carico.ms += (performance.now() - t0 - carico.ms) * 0.1;
+      carico.durata = performance.now() - t0; carico.ms += (carico.durata - carico.ms) * 0.1;
       if (carico.giri - carico.daQuando >= AFFANNO.ogni) {
-        const v = carico.ms > AFFANNO.sale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende ? Math.max(1, carico.volte - 1) : carico.volte;
+        const v = carico.ms > AFFANNO.sale || carico.tardi > AFFANNO.tardiSale ? Math.min(AFFANNO.massimo, carico.volte + 1) : carico.ms < AFFANNO.scende && carico.tardi < AFFANNO.tardiScende ? Math.max(1, carico.volte - 1) : carico.volte;
         if (v !== carico.volte) { carico.volte = v; carico.daQuando = carico.giri; sim?.affanno(v); }
       }
     } catch (e) { console.error('giro', opz.nome, e); }
@@ -244,7 +246,7 @@ export function creaStanza(opz: OpzioniStanza) {
     messaggio(filo: Filo, dati: ArrayBuffer | string) {
       const l = linee.get(filo); if (!l?.aperta) return;
       const ora = adesso(), peso = typeof dati === 'string' ? dati.length : dati.byteLength;
-      l.conta.inM++; l.conta.inB += peso;
+      puntuale(ora); l.conta.inM++; l.conta.inB += peso;
       if (peso > MASSIMO_COMANDO) { chiusa(filo, 1009); return filo.chiudi(CHIUSURA.abuso, 'messaggio troppo grande'); }
       l.scorta = Math.min(SCORTA, l.scorta + (ora - l.quando) / 1000 * MESSAGGI_AL_SECONDO); l.quando = ora;
       if (l.scorta < 1) { if (++l.eccesso > ECCESSO_MASSIMO) { chiusa(filo, 1008); filo.chiudi(CHIUSURA.abuso, 'troppi messaggi'); } return; }
@@ -281,7 +283,7 @@ export function creaStanza(opz: OpzioniStanza) {
     silenzia(conto: string, fino: number) { const p = presenze.get(conto); if (p) p.mutoFino = fino; },
     rapporto() {
       const ora = adesso();
-      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
+      return { nome: opz.nome, accesa: !!sim, timer: timer !== undefined, giocatori: presenze.size, linee: linee.size, carico: { ms: carico.ms, tardi: carico.tardi, volte: carico.volte }, entita: sim?.mondo.entita.size ?? 0, ora: sim?.mondo.ora ?? 0, passi: { ...passi, mediaMs: passi.quanti ? passi.ms / passi.quanti : 0 },
         rete: [...linee.values()].map((l) => { const s = Math.max(1, (ora - l.conta.da) / 1000); return { secondi: s, messaggiInS: l.conta.inM / s, byteInS: l.conta.inB / s, messaggiOutS: l.conta.outM / s, byteOutS: l.conta.outB / s }; }) };
     },
   };

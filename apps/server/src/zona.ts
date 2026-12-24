@@ -15,7 +15,7 @@ interface Nota { auto: boolean; parlato?: boolean }
 
 export class Zona extends DurableObject<Ambiente> {
   private stanza: Stanza | null = null;
-  private fili = new WeakMap<WebSocket, Filo>();
+  private fili = new WeakMap<WebSocket, Filo>(); private parlato = new WeakSet<WebSocket>();
   constructor(ctx: StatoOggetto, env: Ambiente) { super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(BATTITO.domanda, BATTITO.risposta)); }
 
   /** Il nome dell'oggetto è "mappa/canale". */
@@ -43,14 +43,15 @@ export class Zona extends DurableObject<Ambiente> {
     return new Response(null, { status: 101, webSocket: coppia[0] } as ResponseInit);
   }
   webSocketMessage(ws: FiloServer, dati: ArrayBuffer | string) {
-    const s = this.apri(), f = this.filo(ws), nota = ws.deserializeAttachment() as Nota | null;
+    const s = this.apri(), f = this.filo(ws); if (this.parlato.has(ws)) return s.messaggio(f, dati);                        // la strada di quasi tutti i messaggi: niente letture dalla nota
+    const nota = ws.deserializeAttachment() as Nota | null;
     if (!s.conosce(f)) {
       // L'oggetto si è svegliato da capo. Chi non era ancora entrato prosegue; chi giocava deve rientrare (il mondo non c'è più).
       if (nota?.parlato) return ws.close(CHIUSURA.riparti, 'zona ripartita');
       s.aperta(f, nota?.auto);
     }
     if (!nota?.parlato) ws.serializeAttachment({ auto: !!nota?.auto, parlato: true } satisfies Nota);
-    return s.messaggio(f, dati);
+    this.parlato.add(ws); return s.messaggio(f, dati);
   }
   webSocketClose(ws: FiloServer, codice: number) { this.stanza?.chiusa(this.filo(ws), codice); }
   webSocketError(ws: FiloServer) { this.stanza?.chiusa(this.filo(ws), 1006); }
