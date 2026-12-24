@@ -55,6 +55,6 @@ describe('partenze, arresti e giri del guerriero', () => {
       s.v.dz = 1; s.passo(1.2 + k * 0.1); const lascia = () => { s.v.dz = 0; }, parte = () => s.p.mossa(nome, MOSSE[nome].durata); if (ritardo < 0) { lascia(); s.passo(-ritardo / 60); parte(); } else { parte(); s.passo(ritardo / 60); lascia(); }
       s.passo(0.6, () => { t += PASSO_MOTO; const o = s.p.puntaLama.getWorldPosition(new THREE.Vector3()).sub(q.corpo.getWorldPosition(new THREE.Vector3())); if (taglia && prima) strada += o.distanceTo(prima); prima = o; vuoto = q.piedi.some((f) => new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld).y < 0.03) ? 0 : vuoto + PASSO_MOTO; if (t > 0.05) peggio = Math.max(peggio, vuoto); if (t < 0.3) expect(q.corso?.nome, dove).toBe(nome); });
       if (process.env.VEDI) console.log(nome, dove, 'strada', strada.toFixed(2), 'vuoto', peggio.toFixed(2), 'striscia', Math.max(...s.stato.striscia).toFixed(3));
-      if (nome !== 'colpito') { expect(colpo, dove).toBe(true); expect(strada, dove).toBeGreaterThan(1.2); } expect(peggio, `${dove}: senza appoggio`).toBeLessThan(0.31); expect(s.stato.vista, dove).toBeLessThan(0.3); }
+      if (nome !== 'colpito') { expect(colpo, dove).toBe(true); expect(strada, dove).toBeGreaterThan(1.2); } expect(peggio, `${dove}: senza appoggio`).toBeLessThan(0.19); expect(s.stato.vista, dove).toBeLessThan(0.3); }
   });
 });
