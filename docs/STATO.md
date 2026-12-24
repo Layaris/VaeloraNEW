@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 0 quasi chiusa, 1 iniziata (24/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: terzo voto alle abilità, tavola 06 del guerriero (volto e capelli nel gioco), video di camminata e corsa, persone e Borgo al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
+**Prossimo passo**: quinto voto alle abilità con il video contro i lupi, tavola 07 del guerriero, passo-07 e video dei passi, persone in gioco al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -26,6 +26,12 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Guerriero nel gioco (04) | 55 | volto 51, capelli, materiali: in lavorazione la 06 |
 | 24/12/2026 | Abilità del guerriero, primo giro | 75 | lo stesso ornamento su tutte |
 | 24/12/2026 | Abilità del guerriero, secondo giro | 82 | Spirito 76, forme ripetute tra abilità diverse |
+| 24/12/2026 | Abilità, terzo giro | 84 | chi attacca non si vede di fronte |
+| 24/12/2026 | Abilità, quarto giro | 86 | Furia chiusa in un cilindro, leone che copre il guerriero (rifatti dopo il voto); manca il video |
+| 24/12/2026 | Camminata e corsa (passo-05, passo-06) | 78 e 82, poi 84 e 87 | ginocchio piegato, busto troppo diritto, abito rigido |
+| 24/12/2026 | Guerriero (guerriero-06) | 62 | volto 57, capelli 55 |
+| 24/12/2026 | Borgo (borgo-10) | 79 | terra, stoffe, montagne |
+| 24/12/2026 | Radura (valle-06) | 71 | cortecce uguali, parete, orizzonte; ruscello rifatto dopo il voto |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
