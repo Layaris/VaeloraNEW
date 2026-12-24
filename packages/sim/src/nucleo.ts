@@ -19,6 +19,7 @@ export interface Entita {
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
+  /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
 }
 
 /** Tutto ciò che è solo dei giocatori. StatoGiocatore (contratto) è la parte visibile e salvata; il resto è di lavoro. */
@@ -29,6 +30,7 @@ export interface DatiGiocatore {
   /** ultimo 'n' di muovi elaborato */ n: number;
   bersaglio: IdEntita | null;
   invulnerabileFinoA: number;
+  /** ora dell'ultimo comando (non 'eco'): dopo 2 minuti è inattivo per il gruppo */ ultimaAzione?: number;
   /** spazio privato dei sistemi: ognuno usa solo la sua chiave */
   combattimento: Record<string, any>; oggetti: Record<string, any>; gruppo: Record<string, any>;
 }
@@ -51,6 +53,7 @@ export interface FattiInterni {
   morte: { chi: Entita; da?: Entita };
   entrato: { chi: Entita }; uscito: { chi: Entita };
   livello: { chi: Entita };
+  /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
 export interface Mondo {
@@ -126,6 +129,7 @@ export interface SistemaGruppo extends Sistema {
   /** membri entro il raggio di condivisione e attivi */ vicini(e: Entita): Entita[];
   stesso(a: Entita, b: Entita): boolean;
   stato(e: Entita): StatoGruppo | null;
+  /** esperienza, catena, Aurei e bottino per un mostro o una pietra caduti, secondo i danni segnati in m.danni / p.danni */ premia(caduto: Entita): void;
 }
 export interface BonusOggetti { attArma: number; difesa: number; /** somma delle incisioni per tipo */ incisioni: Record<string, number>; arma: { tipo: string; livello: number; piu: number } | null }
 export interface SistemaOggetti extends Sistema {

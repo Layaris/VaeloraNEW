@@ -87,6 +87,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number }): Simulaz
     comando(id, c) {
       const e = mondo.giocatori.get(id); if (!e) return;
       if (c.t === 'eco') return vista.manda({ t: 'eco', ms: c.ms, ora: mondo.ora }, { solo: id });
+      e.g!.ultimaAzione = mondo.ora;
       if (c.t === 'chat') return vista.manda({ t: 'chat', canale: c.canale, da: e.nome, testo: c.testo.slice(0, 200), ora: mondo.ora }, c.canale === 'vicini' ? { vicino: e } : c.canale === 'gruppo' ? { a: s.gruppo.membri(e).map((m) => m.id) } : 'tutti');
       for (const x of fila) if (x.comando?.(e, c)) return;
     },
