@@ -103,7 +103,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 1.45; scena.fog = null; scena.background = null;
   const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.865, 0.69), 4.9); sole.castShadow = true; radice.add(sole, sole.target);
   // sotto gli alberi della valle il cielo schiarisce l'ombra (lupi e guerriero si devono leggere); nel Borgo è spento e tutto resta com'era. Il sole cala di quanto basta perché i prati in luce non cambino
-  const chiarore = new THREE.AmbientLight(new THREE.Color(0.81, 0.78, 0.81), 0); radice.add(chiarore);
+  const chiarore = new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0); radice.add(chiarore);
 
   // --- terreno ed erba
   const terreno = creaTerreno(q); radice.add(terreno.gruppo); terreno.aggiorna(0, 0, true); uniformi.uAlt.value = terreno.altezze; const erba = creaErba(q, terreno.pesi, terreno.altezze, DATI_LUMERIA.lato); if (erba) radice.add(erba.rete);
@@ -166,7 +166,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
     sole, puntiFuoco: [fuoco],
     aggiorna(_dt, tempo, camera, g) {
       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
-      const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = 1.35 * val; sole.intensity = 4.9 * (1 - 0.13 * val);
+      const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = 0.95 * val; sole.intensity = 4.9 * (1 - 0.09 * val);
       // sole agganciato ai texel dell'ombra: niente tremolio mentre si cammina
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();

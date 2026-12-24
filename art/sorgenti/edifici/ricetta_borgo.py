@@ -15,8 +15,6 @@ def portale():
             m.blocco(X-r*1.75, 0, -r*2.0, X+r*1.75, .38, r*2.0, 'pietra', tinta=.5, smusso=.05); m.blocco(X-r*1.45, .36, -r*1.65, X+r*1.45, 1.15, r*1.65, 'pietra', tinta=.54, smusso=.09); m.blocco(X-r*1.22, 1.12, -r*1.3, X+r*1.22, 1.38, r*1.3, 'pietra', tinta=.5, smusso=.05)
             m.trave((X, 1.36, 0), (X, h, 0), r*1.75, r*1.75, su=(0, 0, 1), tinta=.5, smusso=.10, passo=.8)
             for y in (1.55, 2.9): m.trave((X-r*.96, y, 0), (X+r*.96, y, 0), r*1.93, .12, tinta=.36, testa=False)
-            for zz in (-1, 1):                                                       # contrafforti inclinati
-                if x < 4: m.trave((X, .40, zz*1.62), (X, 3.35, zz*.34), .28, .28, su=(1, 0, 0), tinta=.47); m.blocco(X-.36, 0, zz*1.58-.36, X+.36, .60, zz*1.58+.36, 'pietra', tinta=.47, smusso=.06); m.blocco(X-.20, .56, zz*1.555-.23, X+.20, .72, zz*1.555+.23, 'pietra', tinta=.42, smusso=.04)   # il puntone entra nel plinto e nel pilastro
         # campata laterale
         a, b = sx*3.75, sx*6.75
         m.trave((a, 3.55, 0), (b, 3.55, 0), .34, .42, tinta=.48); m.trave((a, 4.35, 0), (b, 4.35, 0), .30, .34, tinta=.46)

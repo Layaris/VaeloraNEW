@@ -57,7 +57,7 @@ export const POSE: Posa[] = [
 
 ];
 
-const PORTALE_PIEDI: [number, number, number][] = [[-3.35, 0, 0.85], [3.35, 0, 0.85], [-6.1, 0, 0.7], [6.1, 0, 0.7], [-3.35, 1.55, 0.4], [3.35, 1.55, 0.4], [-3.35, -1.55, 0.4], [3.35, -1.55, 0.4]];
+const PORTALE_PIEDI: [number, number, number][] = [[-3.35, 0, 0.85], [3.35, 0, 0.85], [-6.1, 0, 0.7], [6.1, 0, 0.7]];
 /** Pezzi della forgia che fermano davvero: il pavimento si calpesta. [x, z, mezza x, mezza z] nel suo sistema */
 const FORGIA_PEZZI: [number, number, number, number][] = [[0, -3.1, 4.6, 0.25], [-4.4, 0, 0.25, 3.1], [4.4, -1.55, 0.25, 1.6], [1.25, 1.2, 1.2, 1.25], [3.95, 3.62, 0.55, 0.36], [5, 2.1, 0.45, 0.8], [4.4, 3.1, 0.3, 0.3], [-0.9, 3.1, 0.3, 0.3], [-4.4, 3.1, 0.3, 0.3], [0.5, -2.1, 0.8, 0.4]];
 
@@ -143,6 +143,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
   // sulla terra nuda delle radure un cespuglio da solo sembra un giocattolo posato lì: resta solo dove c'è erba o contro un masso
   const nudo = (o: Cespuglio) => Math.hypot(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && Math.hypot(m.x - o.x, m.z - o.z) < m.s + 1.2);
+  for (const m of massi) if ((m.m === 'roccia_c' && m.s > 1.5) || (m.m === 'roccia_b' && m.s > 0.9 && m.s < 1.2)) { m.m = 'roccia_a'; m.giro = (m.giro + 130) % 360; } // la forma a lastra, ingrandita, sembra una scatola: i massi grandi sono quelli tondeggianti
   return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2) && !nudo(o)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 
