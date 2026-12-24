@@ -37,6 +37,53 @@ def argilla(P, Fa, uscita, m, colori=None):
         s.render.filepath = uscita + f'_{i}.png'; bpy.ops.render.render(write_still=True); im.append(Image.open(s.render.filepath))
     T = Image.new('RGB', (1520, 1120)); [T.paste(x, ((i % 2) * 760, i // 2 * 560)) for i, x in enumerate(im)]; T.save(uscita + '.png')
 
+class Testa:
+    """Attrezzi per scolpire una testa nelle sue coordinate (x, su, avanti): stessa struttura per tutti, misure proprie."""
+    def __init__(s, m, F, H, D): s.m, s.F, s.H, s.D, s.T = m, F, H, D, m.TESTA; s.K = m.TESTA['scala']; s.o = 'testa'
+    def f(s, a, b, ra, rb, k=.02, op=1, o=None): q = lambda r: tuple(np.array((r, r) if np.isscalar(r) else r) * s.K); s.F.fuso(o or s.o, s.H(a), s.H(b), q(ra), q(rb), k, op)
+    def u(s, c, r, k=.02, op=1, assi=None, o=None): s.F.uovo(o or s.o, s.H(c), tuple(np.array(r) * s.K), k, op, s.D(np.eye(3) if assi is None else assi))
+    def J(s, x, a, g=0): return bocca_giu(s.T, x, a, g)
+    def occhio(s, incavo=.012, taglio=.58, alto=.93):
+        T = s.T; o = np.array(T['occhio']); r = T['r_occhio']; l, su, g = assi_occhio(T); s.u(tuple(o + g * r), (r * 1.2, r, r), incavo, -1); s.u(tuple(o), (r * 1.28,) * 3, .006); s.u(tuple(o + g * (r * 1.22)), (r * 1.04, r * taglio, r * alto), .0015, -1, np.stack([l, su, g]))
+    def orecchio(s, A, B, larghi, spessi, conca=.9, lat=(.84, -.20, -.45), op_k=.014):
+        A, B = np.array(A), np.array(B); lat = unita(V(*lat)); L = s.D(np.array([lat]))[0]; n = unita(np.cross(B - A, lat)); n = n if n[2] > 0 else -n; K = s.K; q = lambda t, z=0: s.H(tuple(A + (B - A) * t + n * z)); w, h = np.array(larghi) * K, np.array(spessi) * K
+        s.F.tubo([('orecchio_s', q(t), (w[i], h[i])) for i, t in enumerate((-.12, .28, .68, 1.))], op_k, 5, L)
+        z = lambda t: np.interp(t, (0, .28, .68, 1.), spessi) * .92; c = lambda t: (np.interp(t, (0, .28, .68, 1.), larghi) * .84 * K, np.interp(t, (0, .28, .68, 1.), spessi) * .88 * K)
+        for a, b in ((.16, .52), (.52, conca)): s.F.fuso('orecchio_s', q(a, z(a)), q(b, z(b)), c(a), c(b), .003, -1, L)
+
+def bocca_giu(T, x, a, g=0):
+    """Punto della mandibola: x di lato, a in avanti dalla cerniera, g sotto il filo della bocca. Scolpita aperta di 'apertura'."""
+    A = T['apertura']; _, by, bz = T['bocca']; e = T.get('sotto', .012) + g; return (x, by - .002 - np.sin(A) * a - e * np.cos(A), bz - .005 + np.cos(A) * a - e * np.sin(A))
+
+def assi_occhio(T):
+    s = unita(np.array(T['sguardo'], float)); l = unita(np.cross([0, 1, 0], s)); l = l if l[0] > 0 else -l; su = np.cross(s, l); su = su if su[1] > 0 else -su; a = T.get('taglio', .32)
+    return l * np.cos(a) + su * np.sin(a), su * np.cos(a) - l * np.sin(a), s
+
+def locale(m, p, HD): o = np.array(HD[0]((0, 0, 0))); return (p - o) @ HD[1](np.eye(3)).T / m.TESTA['scala']
+def mescola(a, b, t): return a + (b - a) * np.asarray(t)[:, None]
+def dentro_orecchio(p, n, h, W, sk):
+    """Ciuffi chiari che escono dalla conca dell'orecchio."""
+    return (W[:, sk.ix['orecchio_s']] + W[:, sk.ix['orecchio_d']]) * gradino(.55, .85, n @ unita(V(0, .1, 1))) * gradino(.125, .095, h[:, 1])
+def nuca(h, te): return te * gradino(.018, -.050, h[:, 2])   # la testa liscia sfuma nel pelo del collo
+def gruppi(W, sk):
+    b = lambda *a: sum(W[:, sk.ix[x]] for x in a); return b, (lambda *a: b(*[x + s for x in a for s in ('_s', '_d')]))
+
+def finiture(m, col, ruv, ril, p, n, h, W, sk, HD, scuro):
+    """Contorno degli occhi, naso umido, labbra, interno della bocca, cuscinetti: uguali per tutti, misure dalla scheda della testa."""
+    T = m.TESTA; b, d2 = gruppi(W, sk); te = b('testa', 'mandibola'); ax = np.abs(h[:, 0]); N2 = RUM2.nuvole(p * 34, 2) - .5; por = RUM.nuvole(p * 420, 2); o = np.array(T['occhio']); ro = T['r_occhio']
+    oh = np.stack([ax, h[:, 1], h[:, 2]], 1) - o; l2, su2, g = assi_occhio(T); r = np.sqrt(((oh @ l2) / 1.55) ** 2 + (oh @ su2) ** 2 + ((oh @ g) * .5) ** 2) / ro; col = mescola(col, scuro, te * gradino(.95, .72, r))
+    z0, y0, y1 = T['naso_zona']; na = te * gradino(z0 - .0025, z0 + .0025, h[:, 2] + N2 * .003) * gradino(y0 - .002, y0 + .002, h[:, 1]) * gradino(y1 + .002, y1 - .002, h[:, 1]); col = mescola(col, np.array(T.get('naso_colore', (.050, .046, .048))) * (.7 + .8 * por[:, None]), na); ruv = np.where(na > .5, .28 + .2 * por, ruv); ril = ril * (1 - na * .75)
+    A = T['apertura']; _, by, bz = T['bocca']; z = np.maximum(h[:, 2] - bz + .005, 0); an = np.arctan2(by - .002 - h[:, 1], z + 1e-6); boc = te * gradino(-.006, .004, h[:, 2] - bz + .010) * gradino(T.get('largo_bocca', .034) + .001, T.get('largo_bocca', .034) - .004, ax) * (h[:, 1] < by + .004) * (h[:, 2] < T['bocca_fine'])
+    vs = n @ HD[1](np.array([[0, 1, 0]]))[0]; dentro = boc * np.where(vs < 0, gradino(-.45, -.75, vs) * (an < A * .6), gradino(.35, .65, vs) * (an < A * 1.6) * (an > A * .4)); col = mescola(col, np.array([.36, .14, .14]) * (.6 + .5 * por[:, None]), dentro)
+    lab = boc * (1 - dentro) * gradino(.012, .004, np.minimum(np.abs(an - .02) * z, np.abs(an - A) * z)) * (np.abs(vs) < .9); col = mescola(col, scuro * .8, lab * .75); ruv = np.where(dentro > .5, .35, ruv); ril = ril * (1 - dentro)
+    cu = d2('ditaA', 'ditaP') * gradino(-.5, -.8, n[:, 1]) * (p[:, 1] < .025); col = mescola(col, np.array([.09, .08, .08]), cu); return np.clip(col, 0, 1), ruv, ril * (1 - cu)
+
+def pezzo_comune(k, p, n, c, occhi=((.80, .52, .13), (.42, .20, .04)), unghia=(.10, .085, .075), dente=(.88, .83, .70)):
+    """Colore di occhi, denti, unghie e lingua."""
+    if k == 1:
+        a = np.arccos(np.clip((unita(p - c[:, :3]) * c[:, 3:]).sum(1), -1, 1)); ir, bo = map(np.array, occhi); v = RUM.nuvole(p * 900, 2)[:, None]; col = ir * (.75 + .5 * v) + (bo - ir) * gradino(.40, .66, a)[:, None]; col = np.where((a < .27)[:, None], .012, col); col = np.where((a > .66)[:, None], np.array([.035, .025, .02]), col); return np.where((a > .84)[:, None], np.array([.42, .33, .28]), col), np.full(len(p), .06)
+    v = RUM.nuvole(p * 280, 2)[:, None]; b, a, s, r = {2: (dente, .78, .35, .30), 3: (unghia, .7, .9, .38), 4: ((.62, .27, .27), .75, .5, .32)}[k]; return np.array(b) * (a + s * v), np.full(len(p), r)
+
 # ---------------------------------------------------------------- pezzi piccoli: occhi, denti, lingua, unghie
 def _cono(a, b, r, piega, n=6, giri=3, schiaccia=1.):
     """Dente o unghia: cono curvo appuntito."""
@@ -65,7 +112,7 @@ def pezzi_comuni(m, H, D):
     def due(P, F, osso, tipo): R.append((P, F, osso + '_s' if osso[-1] == '*' else osso, tipo)); R.append((P * sp, F[:, ::-1], osso, tipo))
     c = np.array(H(T['occhio'])); s = D(np.array([unita(np.array(T['sguardo'], float))]))[0]; P, F = _sfera(c - s * .0012 * T['scala'], T['r_occhio'] * T['scala'], s); due(P, F, 'testa', 1)
     for d in getattr(m, 'denti', lambda T: [])(T):
-        P, F = _cono(H(d[1]), H(d[2]), d[3] * T['scala'], D(np.array([d[4]]))[0], 5 if d[3] > .0038 else 4, 3 if d[3] > .0038 else 2); due(P, F, d[0], 2)
+        P, F = _cono(H(d[1]), H(d[2]), d[3] * T['scala'], D(np.array([d[4]]))[0], 8 if d[3] > .008 else 5 if d[3] > .0038 else 4, 6 if d[3] > .008 else 3 if d[3] > .0038 else 2); due(P, F, d[0], 2)
     if 'lingua' in T:
         q = [np.array(H(x)) for x in T['lingua']]; w = T['largo_lingua']; P = []; n = len(q)
         for i, x in enumerate(q):
@@ -252,32 +299,32 @@ def cuoci_texture(m, F, cam, sk, HD, P, T, uv, Wv, tipo, centri, lato):
     return img(col * (.62 + .38 * ao[:, None]), col.mean(0)), img(ts * .5 + .5, (.5, .5, 1)), img(np.stack([ao, ruv, ao * 0], 1), (1, .85, 0))
 
 def tavola_ciuffi(lato=512, seme=3, righe=4):
-    """Texture dei ciuffi: strisce verticali affiancate, radice in alto, punte sfilate in basso. Grigio chiaro: il colore arriva dai vertici."""
-    g = np.random.default_rng(seme); S = 2; n = lato * S; al = np.zeros((n, n), np.float32); lu = np.full((n, n), .55, np.float32); w = n // righe; Y = np.arange(n)
+    """Texture dei ciuffi: strisce verticali affiancate, radice in alto, punte sfrangiate e trasparenti in basso. Quasi bianca: il colore arriva dai vertici."""
+    g = np.random.default_rng(seme); S = 2; n = lato * S; al = np.zeros((n, n), np.float32); lu = np.full((n, n), .9, np.float32); w = n // righe; Y = np.arange(n)
     for c in range(righe):
-        for i in range(120):
-            x0 = w * (c + .5 + .36 * g.uniform(-1, 1)); r = abs(x0 / w - c - .5) / .36; L = n * (.98 - .52 * r ** 1.4) * g.uniform(.50, 1.); cv = g.normal(0, .07) * w + (x0 - w * (c + .5)) * -.42; y0 = int(n * g.uniform(0, .16) * (.4 + r)); on = g.uniform(-.03, .03) * w; h = g.uniform(2.6, 5.6) * S * lato / 512; chi = g.uniform(.62, 1.05)
-            t = np.clip(Y / L, 0, 1); cx = x0 + cv * t ** 2 + on * np.sin(t * 6); hw = h * (1 - t ** 2.2) * (Y < L) * .5
+        for i in range(105):
+            u = np.clip(g.normal(0, .42), -1, 1); x0 = w * (c + .5 + .40 * u); L = n * (.99 - .40 * abs(u) ** 1.3) * g.uniform(.42, 1.); cv = g.normal(0, .05) * w - u * .40 * w * .50; y0 = int(n * g.uniform(0, .22) * (.25 + abs(u))); h = g.uniform(1.7, 3.6) * S * lato / 512; chi = g.uniform(.74, 1.12); on = g.normal(0, .02) * w
+            t = np.clip(Y / L, 0, 1); cx = x0 + cv * t ** 1.8 + on * np.sin(t * 5); hw = h * (1 - t ** 1.6) * (Y < L) * np.clip((Y - y0) / (n * .05), 0, 1)
             for y in range(y0, int(L)):
-                a, b = int(max(cx[y] - hw[y], w * c + 2)), int(min(cx[y] + hw[y] + 1, w * (c + 1) - 2))
-                if b > a: k = np.abs(np.arange(a, b) - cx[y]) / (hw[y] + .5); al[y, a:b] = 1; lu[y, a:b] = chi * (1 - .35 * k ** 2) * (.72 + .28 * t[y])
-    k = lambda A: A.reshape(lato, S, lato, S).mean((1, 3)); a, l = k(al), k(lu * al) / np.maximum(k(al), .02); l = np.where(k(al) > .02, l, .6); return (np.clip(np.stack([l, l, l, a], -1), 0, 1) * 255 + .5).astype(np.uint8)
+                a, b = int(max(round(cx[y] - hw[y]), w * c + 3)), int(min(round(cx[y] + hw[y]) + 1, w * (c + 1) - 3))
+                if b > a: k = np.abs(np.arange(a, b) - cx[y]) / (hw[y] + .7); al[y, a:b] = 1; lu[y, a:b] = chi * (1 - .26 * k ** 2) * (.86 + .14 * t[y])
+    k = lambda A: A.reshape(lato, S, lato, S).mean((1, 3)); a, l = k(al), k(lu * al) / np.maximum(k(al), .02); l = np.where(k(al) > .02, l, .9); return (np.clip(np.stack([l, l, l, a], -1), 0, 1) * 255 + .5).astype(np.uint8)
 
 def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, righe=4):
     """Carte di pelo orientate: seguono il verso del pelo e si sollevano verso la punta. Normali del corpo, cosi' la luce resta morbida."""
     g = np.random.default_rng(seme); k = tipo == 0; T = T[k]; a = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); N = normali(P, T)
     M = quanti * 14; t = g.choice(len(T), M, p=a / a.sum()); r = g.random((M, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); b = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; I = T[t]
     p, n, W = (P[I] * b).sum(1), unita((N[I] * b).sum(1)), (Wv[I] * b).sum(1); d = direzione_pelo(m, p, n, W, sk, HD); den, lun, alza = m.folto(p, n, W, sk, HD); ok = np.where(g.random(M) < den / max(den.max(), 1e-6))[0]
-    sc = []; pp = p[ok]; rm = (.013 + .16 * lun[ok]) * (m.PELO.get('rado', 1.))   # distanza minima tra radici
+    sc = []; pp = p[ok]; rm = (.010 + .115 * lun[ok]) * (m.PELO.get('rado', 1.))   # distanza minima tra radici
     for i in range(len(ok)):
         if len(sc) >= quanti: break
         if not sc or (((pp[sc] - pp[i]) ** 2).sum(1) > rm[i] ** 2).all(): sc.append(i)
-    s = ok[sc]; p, n, d, W, L, al = p[s], n[s], d[s], W[s], lun[s] * g.uniform(.8, 1.2, len(s)), alza[s]; lt = np.cross(n, d); d = unita(d + lt * g.normal(0, .16, len(s))[:, None]); lt = unita(np.cross(n, d)); ro = g.normal(0, .30, len(s))[:, None]; lt = unita(lt * np.cos(ro) + n * np.sin(ro)); A = alto_basso = pelo_steso(p, d, 90, .02, 3)
-    col = sum(m.colora(p + d * (L * f)[:, None] - n * 0, n, d, W, sk, HD, np.full(len(p), .60), np.ones(len(p)))[0] for f in (-.25, 0, .25, .5, .75)) / 5; col = np.clip(col * g.uniform(.92, 1.10, (len(s), 1)), 0, 1); X, NN, U, C, WW, F = [], [], [], [], [], []; cc = g.integers(0, righe, len(s)); la = L * m.PELO.get('largo', .46); nn = len(s)
+    s = ok[sc]; p, n, d, W, L, al = p[s], n[s], d[s], W[s], lun[s] * g.uniform(.8, 1.2, len(s)), alza[s]; lt = np.cross(n, d); d = unita(d + lt * g.normal(0, .10, len(s))[:, None]); lt = unita(np.cross(n, d)); ro = g.normal(0, .16, len(s))[:, None]; lt = unita(lt * np.cos(ro) + n * np.sin(ro)); A = alto_basso = pelo_steso(p, d, 90, .02, 3)
+    col = sum(m.colora(p + d * (L * f)[:, None] - n * 0, n, d, W, sk, HD, np.full(len(p), .60), np.ones(len(p)))[0] for f in (-.25, 0, .25, .5, .75)) / 5; col = np.clip(col * g.uniform(.96, 1.05, (len(s), 1)), 0, 1); X, NN, U, C, WW, F = [], [], [], [], [], []; cc = g.integers(0, righe, len(s)); la = L * m.PELO.get('largo', .32); nn = len(s)
     lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
     for j, f in enumerate((0, .45, 1.)):
         c = p - n * .009 * (1 - f) + d * (L * f)[:, None] * (1 - .12 * f) + n * (al * L * (f ** 1.3 if m.PELO.get('dritto') else np.sin(f * 2.0)))[:, None]; e = la * (.5 + .10 * (f == .45) - .12 * f)
-        for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(unita(n + lt * .35 * z + d * .25 * f)); U.append(np.stack([(cc + .5 + .47 * z) / righe, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col * (1.02 + .26 * f), 0, 1))); WW.append(W)
+        for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(unita(n + lt * .12 * z + d * .08 * f)); U.append(np.stack([(cc + .5 + .47 * z) / righe, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col * (1.0 + .10 * f), 0, 1))); WW.append(W)
     for j in range(2): o = j * 2 * nn; i = np.arange(nn); F += [np.stack([o + i, o + i + nn, o + i + 3 * nn], 1), np.stack([o + i, o + i + 3 * nn, o + i + 2 * nn], 1)]
     F = np.concatenate(F); Y = np.concatenate(X); fn = np.cross(Y[F[:, 1]] - Y[F[:, 0]], Y[F[:, 2]] - Y[F[:, 0]]); g_ = (fn * np.concatenate(NN)[F[:, 0]]).sum(1) < 0; F[g_] = F[g_][:, ::-1]
     return dict(P=np.concatenate(X), N=np.concatenate(NN), uv=np.concatenate(U), C=np.concatenate(C), W=np.concatenate(WW), F=F)
@@ -321,7 +368,7 @@ def scrivi_glb(percorso, nome, sk, parti, texture, anim, extra):
     open(percorso, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(buf)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
 
 QUI = os.path.dirname(os.path.abspath(__file__)); RADICE = os.path.abspath(QUI + '/../../..'); USCITA = RADICE + '/apps/client/public/modelli/mostri'
-LIVELLI = [('', 7000, 1100, 1024, 5), ('_l1', 3000, 330, 512, 5), ('_l2', 1150, 0, 512, 3)]   # suffisso, triangoli del corpo, ciuffi, texture, giri di pesi
+LIVELLI = [('', 6400, 1550, 1024, 5), ('_l1', 2900, 420, 512, 5), ('_l2', 1150, 0, 512, 3)]   # suffisso, triangoli del corpo, ciuffi, texture, giri di pesi
 
 def crea(m, livelli=None, comprimi=True, grezzi=None):
     if '--prova' in sys.argv: livelli, comprimi = LIVELLI[:1], False   # giro veloce: solo il livello vicino, non compresso
@@ -342,9 +389,14 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
         if os.environ.get('GUARDA'): from PIL import Image; Image.fromarray(ca).save(os.environ['GUARDA'] + f'/tex{suf}.png'); Image.fromarray(no_).save(os.environ['GUARDA'] + f'/nor{suf}.png')
         tx = [('corpo_colore', ca), ('corpo_normal', no_), ('corpo_orm', orm)]
         if nf:
-            pe = ciuffi(m, P, T, W, tipo, sk, HD, cam, nf); tx.append(('pelo_colore', cif)); parti.append(('pelo', pe, dict(name='pelo', alphaMode='MASK', alphaCutoff=.42, pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), metallicFactor=0, roughnessFactor=.82))))
+            pe = ciuffi(m, P, T, W, tipo, sk, HD, cam, nf); tx.append(('pelo_colore', cif)); parti.append(('pelo', pe, dict(name='pelo', alphaMode='MASK', alphaCutoff=.34, pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), metallicFactor=0, roughnessFactor=.82))))
         an = M.cuoci(m, sk) if suf == '' else None; A = getattr(m, 'ANDATURE', {}); ntri = [len(x[1]['F']) for x in parti]
-        extra = dict(livello=suf[2:] or '0', triangoli=sum(ntri), velocitaPasso=A.get('passo', 1.25), velocitaCorsa=A.get('corsa', 6.2), colpo=dict(attacca1=.48, attacca2=.78))
-        gz = f'{grezzi}/{m.NOME}{suf}.glb'; scrivi_glb(gz, m.NOME, sk, parti, tx, an, extra); print(f'  livello{suf or " vicino"}: triangoli {ntri} = {sum(ntri)}, grezzo {os.path.getsize(gz)/1e6:.2f} MB, {time.time()-t0:.0f}s')
+        extra = dict(livello=suf[2:] or '0', triangoli=sum(ntri), velocitaPasso=A.get('passo', 1.25), velocitaCorsa=A.get('corsa', 6.2), colpo=getattr(m, 'COLPI', dict(attacca1=.48, attacca2=.78)))
+        SF = getattr(m, 'SCALA_FINALE', 1.)
+        if SF != 1: # modellato alla misura del lupo, scritto a misura vera
+            for x in parti: x[1]['P'] = x[1]['P'] * SF
+            sks = type('S', (), dict(ossa=[(a, b_, c_ * SF) for a, b_, c_ in sk.ossa], ix=sk.ix, p={a: c_ * SF for a, c_ in sk.p.items()})); an = {k_: (t_, p_ * SF, q_) for k_, (t_, p_, q_) in an.items()} if an else an; extra['velocitaPasso'] *= SF; extra['velocitaCorsa'] *= SF
+        else: sks = sk
+        gz = f'{grezzi}/{m.NOME}{suf}.glb'; scrivi_glb(gz, m.NOME, sks, parti, tx, an, extra); print(f'  livello{suf or " vicino"}: triangoli {ntri} = {sum(ntri)}, grezzo {os.path.getsize(gz)/1e6:.2f} MB, {time.time()-t0:.0f}s')
         if comprimi: subprocess.run(['node', QUI + '/comprimi.mjs', gz, f'{USCITA}/{m.NOME}{suf}.glb'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    compresso {os.path.getsize(f"{USCITA}/{m.NOME}{suf}.glb")/1e6:.2f} MB')
         else: import shutil; shutil.copy(gz, f'{USCITA}/{m.NOME}{suf}.glb')

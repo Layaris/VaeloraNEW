@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { preparaCaricatore, caricaModello } from '../src/grafica/carica.ts';
 
-type Tinta = { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number };
+type Tinta = { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] };
 const par = new URLSearchParams(location.search); const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const nudo = par.has('nudo'); if (nudo) $('pannello').style.display = 'none';
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(nudo ? 1 : Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; document.body.append(r.domElement);
@@ -24,7 +24,7 @@ riempi(sM, modelli, par.get('mostro')); sL.value = par.get('livello') ?? '0';
 let mixer: THREE.AnimationMixer | null = null, corpo: THREE.Object3D | null = null, clip: THREE.AnimationClip[] = [], tinta: Tinta | undefined, passo = 0; const fermo = par.get('t');
 
 function applica(o: THREE.Object3D, t?: Tinta) {
-  o.traverse((x) => { const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'bagliore') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
 }
 /** Le ossa ingrandite cambiano la sagoma della variante: si applicano dopo ogni passo dell'animazione. */
 function ossa() { if (!corpo || !tinta?.ossa) return; for (const [n, k] of Object.entries(tinta.ossa)) corpo.getObjectByName(n)?.scale.setScalar(k); }
@@ -38,7 +38,7 @@ async function carica() {
 const varianti = () => riempi(sV, Object.keys(tinte).filter((k) => tinte[k]!.modello === sM.value), par.get('variante'));
 sM.onchange = () => { varianti(); void carica().then(() => inquadra('tre')).then(() => suona(sA.value)); }; sV.onchange = sL.onchange = () => void carica(); sA.onchange = () => suona(sA.value);
 function inquadra(v: string) {
-  const p = new THREE.Vector3(); suona('fermo', 0); corpo!.updateMatrixWorld(true); const b = corpo!.getObjectByName('testa'); if (b) b.getWorldPosition(p); else new THREE.Box3().setFromObject(corpo!).getCenter(p).multiplyScalar(1.7).setX(0).setZ(0.2); const h = p.y, k = h / 0.885; const c = new THREE.Vector3(0, h * 0.52, p.z - 0.52 * k); const m = p.clone().add(new THREE.Vector3(0, -0.01 * k, 0.09 * k));
+  const p = new THREE.Vector3(); suona('fermo', 0); corpo!.updateMatrixWorld(true); const b = corpo!.getObjectByName('testa'); if (b) b.getWorldPosition(p); else new THREE.Box3().setFromObject(corpo!).getCenter(p).multiplyScalar(1.7).setX(0).setZ(0.2); const h = p.y, k = Math.max(h / 0.885, p.z / 0.57); const c = new THREE.Vector3(0, h * 0.52, p.z - 0.52 * k); const m = p.clone().add(new THREE.Vector3(0, -0.01 * k, 0.09 * k));
   const V: Record<string, [THREE.Vector3, THREE.Vector3]> = { fianco: [new THREE.Vector3(3.0 * k, 0.10 * k, 0).add(c), c], davanti: [new THREE.Vector3(0.05, h * 0.9, p.z + 2.0 * k), new THREE.Vector3(0, h * 0.56, 0)], tre: [new THREE.Vector3(1.75 * k, h * 1.0, p.z + 1.45 * k), c], dietro: [new THREE.Vector3(2.0 * k, h * 1.5, p.z - 3.6 * k), c], muso: [new THREE.Vector3(0.62 * k, 0.10 * k, 0.72 * k).add(m), m], profilo: [new THREE.Vector3(1.0 * k, 0.02 * k, 0.02 * k).add(m), m], fronte: [new THREE.Vector3(0.05 * k, 0.03 * k, 1.05 * k).add(m), m], gioco: [new THREE.Vector3(3.6, 5.2, 7.5), c], largo: [new THREE.Vector3(3.9 * k, 0.4 * k, 0.9 * k).add(c), c] };
   const [a, t] = V[v] ?? V.tre!; cam.position.copy(a); giro.target.copy(t); giro.update(); cam.updateMatrixWorld();
 }
