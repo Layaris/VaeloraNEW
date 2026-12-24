@@ -17,6 +17,7 @@ type Speciale = 'oro' | 'muta';
 /** quota dei punti della mappa occupati insieme: ne resta sempre uno libero, così la prossima cade altrove */
 const PUNTI_USATI = 0.75, PRIMA = [15, 90] as const;
 
+/** di quanti livelli una pietra caduta da sola può superare i mostri del posto */ const SOPRA = 3;
 export function creaPietre(m: Mondo): SistemaPietre {
   const vive = new Map<IdEntita, Contesto>();
   /** pietre annunciate o in piedi: il punto è occupato */
@@ -105,12 +106,12 @@ export function creaPietre(m: Mondo): SistemaPietre {
     m.dopo(ANNUNCIO + CADUTA, () => { impatto(id, dato, x, z, speciale); if (automatica) vive.get(id)!.lavoro.automatica = true; });
     return id;
   }
-  /** la pietra adatta ai mostri del posto, a volte un gradino più su */
+  /** la pietra adatta ai mostri del posto, a volte un gradino più su, mai oltre SOPRA livelli: gli evocati non devono chiudere la caccia a chi è del livello giusto */
   function pietraDelPosto(x: number, z: number): string {
     let livello = 5, vicino = Infinity;
     for (const b of m.mappa.branchi) { const d = Math.hypot(b.x - x, b.z - z), t = MOSTRI.get(b.mostro); if (t && d < vicino) { vicino = d; livello = t.livello; } }
-    livello += m.caso.tra(0, 5);
-    return [...PIETRE.values()].reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
+    const tutte = [...PIETRE.values()].sort((a, b) => a.livello - b.livello), adatte = tutte.filter((d) => d.livello <= livello + SOPRA); livello += m.caso.tra(0, SOPRA);
+    return (adatte.length ? adatte : tutte.slice(0, 1)).reduce((a, b) => (Math.abs(b.livello - livello) < Math.abs(a.livello - livello) ? b : a)).id;
   }
   const libero = (q: { x: number; z: number }) => !sicura(m, q.x, q.z, 5) && [...occupati.values()].every((o) => dist(o, q) >= P.comparsa.distanzaTraPietre)
     && m.mappa.sicure.every((s) => Math.hypot(q.x - s.x, q.z - s.z) >= P.comparsa.distanzaMinimaDalVillaggio);

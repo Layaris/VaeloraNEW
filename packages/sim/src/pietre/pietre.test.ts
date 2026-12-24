@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { curvaDi, DATI, PIETRE } from '@vaelora/shared';
+import { curvaDi, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { Entita } from '../nucleo.ts';
 import { banco, type Banco } from '../mondo/banco.ts';
 import { dist } from '../mostri/comune.ts';
@@ -79,3 +79,9 @@ describe('Pietre Mistiche', () => {
     colpisci(b, g, vive()[0]!, 1e7); expect(vive().length).toBe(3); b.avanza(4 * 60 - 2); expect(vive().length).toBe(3); b.avanza(4 * 60 + 10); expect(vive().length).toBe(4);
   });
 });
+
+it('le pietre cadute da sole non superano di oltre 3 livelli i mostri del posto (sotto, la più bassa)', () => {
+  const cadute = (mostro: string) => { const l = new Set<number>(); for (let seme = 1; seme <= 25; seme++) { const b = banco({ branchi: [{ mostro, x: 200, z: 0, raggio: 5, quanti: 1 }], pietre: [{ x: 200, z: 20 }, { x: 200, z: 160 }] }, seme); b.avanza(400); for (const e of b.eventi) if (e.ev.t === 'pietra' && e.ev.fase === 'annuncio') l.add(e.ev.livello); } return [...l].sort((x, y) => x - y); };
+  expect(MOSTRI.get('cinghiale')!.livello).toBe(3); expect(cadute('cinghiale')).toEqual([5]);
+  const orso = MOSTRI.get('orso_bruno')!.livello, viste = cadute('orso_bruno'); expect(viste.length).toBeGreaterThan(0); for (const x of viste) expect(x).toBeLessThanOrEqual(Math.max(5, orso + 3));
+}, 30000);
