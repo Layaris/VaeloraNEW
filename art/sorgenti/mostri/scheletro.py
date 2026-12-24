@@ -2,6 +2,9 @@
 Ogni osso e' un volume studiato (teste, creste, curvature) trasformato in una rete unica, alleggerito e ricotto in texture.
 Opzioni: --prova (solo il livello vicino, non compresso), --livelli=0,1,2. Assi: +Z davanti, +Y alto, +X sinistra dello scheletro."""
 import sys, os, time, json, struct, io, subprocess, tempfile, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if __name__ == '__main__' and 'SCHELETRO_FISSO' not in os.environ and shutil.which('setarch') and shutil.which('taskset') and not subprocess.run(['setarch', '-R', 'true'], capture_output=True).returncode:
+    # Blender dispone le pezze di texture secondo indirizzi di memoria e processori: fissandoli, ogni costruzione esce identica al byte
+    os.execvpe('setarch', ['setarch', '-R', 'taskset', '-c', str(min(os.sched_getaffinity(0))), sys.executable, *sys.argv], {**os.environ, 'SCHELETRO_FISSO': '1', 'PYTHONHASHSEED': '0'})
 import numpy as np
 from forma import *
 import quadrupedi as Q
@@ -648,6 +651,9 @@ def cuoci_pezzi(pezzi, uvs, L, tutti, area):
     for z, uv in zip(pezzi, uvs):
         P, T, cam = z.P, z.T, z.cam; tri, bar = Q.riempi(uv, L); k = (tri >= 0) & ~m; m |= k; t = tri[k]; b = bar[k][..., None]; I = T[t]; N = z.N; p, n0 = (P[I] * b).sum(1), unita((N[I] * b).sum(1)); e1, e2 = P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]; u = uv[t]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]
         Ta = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det; Bi = -(e2 * d1[:, :1] - e1 * d2[:, :1]) / det; Ta = unita(Ta - n0 * (Ta * n0).sum(1, keepdims=True)); Bi = unita(Bi - n0 * (Bi * n0).sum(1, keepdims=True)); q = p.copy()
+        if getattr(z, 'guscio', False):   # calotta leggera: sta sotto la curva vera, quindi si cerca il ferro partendo da fuori (se no pesca il colore dell'interno)
+            fatto = np.zeros(len(p), bool)
+            for a in np.arange(.022, -.014, -.0008): x = p + n0 * a; v = ~fatto & (cam(x) < 0); q[v] = x[v]; fatto |= v
         for _ in range(3): q -= np.clip(cam(q), -.004, .004)[:, None] * cam.normale(q, .0015)
         ep = max(1, round(3.2 * (.001 if z.tipo in ('osso', 'cranio') else z.passo) / z.passo)) * z.passo / (1 if z.nome == 'elmo_alto' else 2);   # multipli di mezzo passo: i gradini della griglia si annullano
         n = cam.normale(q, ep); bad = (n * n0).sum(1) < .1; n[bad] = n0[bad]; q[bad] = p[bad]; ao = np.zeros(len(p))
@@ -718,15 +724,40 @@ def stendi(P, T, lab, margine):
 def stiramento(P, T, u):
     """Densita' relativa di ogni triangolo (1 = giusta) e triangoli rovesciati."""
     a3 = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); d = u[:, 1:] - u[:, :1]; a2 = d[:, 0, 0] * d[:, 1, 1] - d[:, 0, 1] * d[:, 1, 0]; return np.abs(a2) / (a3 + 1e-12) * a3.sum() / np.abs(a2).sum(), a2
+def isole(T, lab=None):
+    """Pezze di triangoli collegati (con lab: solo dentro la stessa etichetta) e loro forma: 1 = disco, 0 = anello, 2 = bolla chiusa, sotto zero = piena di buchi."""
+    lab = np.zeros(len(T), int) if lab is None else lab; E = {}; vic = [[] for _ in T]; R = []; visti = np.zeros(len(T), bool)
+    for i, t in enumerate(T.tolist()):
+        for x, y in ((0, 1), (1, 2), (2, 0)): E.setdefault((min(t[x], t[y]), max(t[x], t[y])), []).append(i)
+    for v in E.values():
+        if len(v) == 2 and lab[v[0]] == lab[v[1]]: vic[v[0]].append(v[1]); vic[v[1]].append(v[0])
+    for i in range(len(T)):
+        if visti[i]: continue
+        st, c = [i], []; visti[i] = True
+        while st:
+            x = st.pop(); c.append(x)
+            for y in vic[x]:
+                if not visti[y]: visti[y] = True; st.append(y)
+        t = T[c]; lati = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0); R.append((np.array(sorted(c)), len(np.unique(t)) - len(lati) + len(c)))
+    return R
+def senza_bolle(P, T):
+    """Toglie i frammenti chiusi staccati e minuscoli: stanno dentro il pezzo, non si vedono e rubano spazio alla texture."""
+    ar = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); via = [i for i, _ in isole(T) if ar[i].sum() < .004 * ar.sum()]
+    return np.delete(T, np.concatenate(via), 0) if via else T
 def svolgi_pezzi(pezzi, fascia, margine):
     """Un solo svolgimento per tutti i pezzi; il cranio riceve piu' spazio. Le pezze venute male si dividono e si riprova."""
     P = np.concatenate([z.P * z.denso + V(i * 3, 0, 0) for i, z in enumerate(pezzi)]); o = np.cumsum([0] + [len(z.P) for z in pezzi]); T = np.concatenate([z.T + a for z, a in zip(pezzi, o)]); lab = np.concatenate([bucce(z) + i * 10000 for i, z in enumerate(pezzi)]); fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); ar = np.linalg.norm(fn, axis=1)
+    for giro in range(7):   # una pezza piena di buchi o chiusa non si stende (e il risultato cambierebbe ogni volta): si divide prima, per direzione
+        for k, (i, forma) in enumerate(isole(T, lab)):
+            if forma == 1 or len(i) < 4: continue
+            if giro > 1: q = P[T[i]].mean(1); a = np.ptp(q, 0).argmax(); lab[i] = (q[:, a] > np.median(q[:, a])) + 10 ** 8 * (giro + 1) + k * 100; continue   # piatta e traforata: a meta' per il lungo
+            m = np.zeros_like(P); [np.add.at(m, T[i][:, j], fn[i]) for j in range(3)]; m = unita(m[T[i]].sum(1)) if giro == 0 else fn[i] / (ar[i][:, None] + 1e-15); a = np.abs(m).argmax(1); lab[i] = accorpa(T[i], a * 2 + (np.take_along_axis(m, a[:, None], 1)[:, 0] > 0), 5 - 2 * giro) + 10 ** 8 * (giro + 1) + k * 100
     meglio = (9., None)
     for giro in range(4):
         u = stendi(P, T, lab, margine); q, a2 = stiramento(P, T, u); segno = np.sign(a2[ar > 0].sum()); male = 0; nuovo = lab.copy(); costo = ar[(q < .30) | (q > 3.2)].sum() / ar.sum() + 2 * ar[np.sign(a2) != segno].sum() / ar.sum(); meglio = (costo, u) if costo < meglio[0] else meglio
         for l in np.unique(lab):
             i = np.where(lab == l)[0]; w = ar[i] / ar[i].sum(); storto = w[(q[i] < .30) | (q[i] > 3.2)].sum() + 2 * w[np.sign(a2[i]) != segno].sum()
-            if storto > .12 and len(i) > 6 and giro < 3: male += 1; vn = np.zeros_like(P); [np.add.at(vn, T[i][:, j], fn[i]) for j in range(3)]; m = unita(vn[T[i]].sum(1)) if giro == 0 else fn[i] / (ar[i][:, None] + 1e-15); k = np.abs(m).argmax(1); nuovo[i] = accorpa(T[i], k * 2 + (np.take_along_axis(m, k[:, None], 1)[:, 0] > 0), (6 + 3 * (len(i) > 60), 3, 1)[giro]) + 1000000 * (giro + 1) + l * 100
+            if storto > .12 and len(i) > 6 and giro < 3: male += 1; vn = np.zeros_like(P); [np.add.at(vn, T[i][:, j], fn[i]) for j in range(3)]; m = unita(vn[T[i]].sum(1)) if giro == 0 else fn[i] / (ar[i][:, None] + 1e-15); k = np.abs(m).argmax(1); nuovo[i] = accorpa(T[i], k * 2 + (np.take_along_axis(m, k[:, None], 1)[:, 0] > 0), (6 + 3 * (len(i) > 60), 3, 1)[giro]) + 10 ** 10 * (giro + 1) + l * 100
         if '--prova' in sys.argv or os.environ.get('GUARDA'): print(f'    pezze {len(np.unique(lab))}, da rifare {male}, area fuori scala {ar[(q < .30) | (q > 3.2)].sum() / ar.sum():.1%}, rovesciata {ar[np.sign(a2) != segno].sum() / ar.sum():.1%}')
         if not male: break
         lab = nuovo
@@ -835,8 +866,8 @@ F0 = {k: v for k, v in fermo(0.).items()}
 # attacca1: fendente dall'alto (spada). Impatto a 0,50 s: braccio disteso, busto ruotato, peso sul piede avanti
 FENDENTE = [(0, F0), (.30, dict(pos=(-.03, -.060, -.085), rot=(-3, -26, 0), lombi=(-4, -14, 0), torace=(-7, -20, -5), collo=(0, 24, 0), testa=(-4, 30, 4), Md=(-.255, 1.700, -.080), Ld=(.30, .30, -.95), Kd=(-1, .1, .35), Ms=(.20, 1.20, .33), Ls=(-.3, .7, .6), bocca=8., vento=(-4, 0), Cd=(0, 0, -16))),
             (.38, dict(Md=(-.255, 1.715, -.070), Ld=(.30, .20, -1.), Ps=(.03, .075, .20, 6, 4), pos=(-.02, -.055, -.05))), (.45, dict(pos=(0, -.080, .07), Md=(-.200, 1.730, .220), Ld=(.02, .98, .10), Kd=(-1, .1, .1), torace=(0, 2, 0), lombi=(1, 0, 0), rot=(1, -4, 0), Ps=(.03, .020, .34, -8, 4), testa=(-10, 4, 0), collo=(0, 4, 0), Cd=(0, 6, -10))),
-            (.50, dict(pos=(.02, -.118, .185), rot=(6, 16, 0), lombi=(6, 13, 0), torace=(8, 19, 3), Md=(-.130, 1.380, .485), Ld=(.06, .55, .83), Kd=(-1, -.4, 0), Ps=(.03, 0, .42, 0, 4), Pd=(-.03, 0, -.12, 30, -10), testa=(-18, -20, 0), collo=(-4, -16, 0), bocca=20., vento=(12, 0), Ms=(.36, 1.08, -.14), Cd=(0, 16, -2))),
-            (.555, dict(Md=(-.050, 1.200, .425), Ld=(.30, -.35, .90), torace=(13, 24, 4), pos=(.02, -.135, .195))), (.64, dict(Md=(.020, 1.095, .325), Ld=(.62, -.62, .48), torace=(15, 27, 5), pos=(.02, -.138, .195), bocca=16.)), (.76, dict(Md=(.022, 1.090, .318), Ld=(.65, -.60, .46), bocca=6., vento=(4, 0))),
+            (.50, dict(pos=(.02, -.118, .185), rot=(6, 16, 0), lombi=(6, 13, 0), torace=(8, 19, 3), Md=(-.440, 1.385, .478), Ld=(-.56, .42, .71), Kd=(-1, -.4, 0), Ps=(.03, 0, .42, 0, 4), Pd=(-.03, 0, -.12, 30, -10), testa=(-18, -20, 0), collo=(-4, -16, 0), bocca=20., vento=(12, 0), Ms=(.36, 1.08, -.14), Cd=(0, 16, -2))),
+            (.555, dict(Md=(-.215, 1.195, .440), Ld=(-.10, -.38, .92), torace=(13, 24, 4), pos=(.02, -.135, .195))), (.64, dict(Md=(.020, 1.095, .325), Ld=(.62, -.62, .48), torace=(15, 27, 5), pos=(.02, -.138, .195), bocca=16.)), (.76, dict(Md=(.022, 1.090, .318), Ld=(.65, -.60, .46), bocca=6., vento=(4, 0))),
             (.94, dict(pos=(0, -.055, .08), rot=(4, 0, 0), lombi=(5, 2, 0), torace=(10, 4, 2), Md=(-.14, 1.02, .30), Ld=(.25, -.35, .95), Kd=(-.6, -.25, -.9), Ps=(.03, .05, .24, 8, 4), Pd=(-.03, 0, -.12, 6, -10), testa=(-13, 4, 3), collo=(2, 0, 0), Ms=(.31, .95, .05), Cd=(0, 0, 0))), (1.12, F0)]
 # attacca2: rovescio orizzontale (spada), dalla spalla sinistra verso destra. Impatto a 0,46 s
 ROVESCIO = [(0, F0), (.28, dict(pos=(.03, -.075, -.05), rot=(5, 26, 0), lombi=(5, 14, 0), torace=(8, 22, 5), collo=(0, -22, 0), testa=(-12, -30, -4), Md=(.120, 1.330, .270), Ld=(.80, .45, -.40), Kd=(-.6, -.6, .5), Cd=(0, 20, -4), Ms=(.33, 1.00, -.10), bocca=6., vento=(3, -6))), (.35, dict(Md=(.125, 1.335, .260), Ld=(.80, .45, -.46), Pd=(-.02, .06, .02, 8, -6))),
@@ -1013,7 +1044,7 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
     base, D, tt, tesa, vista_f = tiro_arco(); padre = next(i for i, n in enumerate(nodi) if n['name'] == 'acc_arco'); co, fr = corda_arco(base), freccia(D, base)   # corda (forma 'tesa') e freccia, figli dell'arco
     co['C'] = np.tile(V(.58, .50, .36), (len(co['P']), 1)); pc = prim({**co, 'P': co['P'] - RIP['mano_s']}, 4, False); sp = np.zeros_like(co['P']); sp[3:6] = D; pc['targets'] = [dict(POSITION=A(f32(sp), 'VEC3', 5126, 34962, True))]
     mesh += [dict(name='arco_corda', primitives=[pc], weights=[0.], extras=dict(targetNames=['tesa'])), dict(name='arco_freccia', primitives=[prim(fr, 4, False)])]; nc = len(nodi); nodi[padre]['children'] = [nc, nc + 1]
-    nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', mesh=len(mesh) - 1, translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3)]
+    nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3, children=[nc + 2]), dict(name='arco_freccia_forma', mesh=len(mesh) - 1)]   # la forma sta in un nodo suo: la compressione cambia scala a chi ha la forma e l'animazione gliela riscriverebbe
     ims, txs = [], []
     for n, im in texture: b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); ims.append(dict(name=n, mimeType='image/png', bufferView=vista(b.getvalue()))); txs.append(dict(source=len(ims) - 1, sampler=0))
     inv = np.tile(np.eye(4), (no, 1, 1)); inv[:, 3, :3] = [-o[2] for o in OSSA]; an = []
@@ -1051,9 +1082,9 @@ def crea():
         else:
             for z in ossi + ferri + armi:
                 if l == 0 and hasattr(z, 'mano'): z.P, z.T = z.mano
-                elif l and z.nome in GUSCI: z.P, z.T = GUSCI[z.nome](z, l); z.N = Q.normali(z.P, z.T); continue
+                elif l and z.nome in GUSCI: z.P, z.T = GUSCI[z.nome](z, l); z.guscio = z.nome != 'acc_scudo'; z.N = Q.normali(z.P, z.T); continue
                 else: z.P, z.T = Q.semplifica(*((getattr(z, 'rado', None) if l == 2 else None) or (z.P0, z.T0)), z.tri[l], [])
-                if not hasattr(z, 'mano'): z.P = aderisci(z.P, z.cam)
+                if not hasattr(z, 'mano'): z.P = aderisci(z.P, z.cam); z.T = senza_bolle(z.P, z.T)
                 if l: z.T = z.T[np.linalg.norm(np.cross(z.P[z.T[:, 1]] - z.P[z.T[:, 0]], z.P[z.T[:, 2]] - z.P[z.T[:, 0]]), axis=1) > 6e-7]   # via le schegge invisibili: guastano la scala delle pezze
                 z.N = Q.normali(z.P, z.T)
             uv = svolgi_pezzi(ossi, 1., (.0018, .003, .004)[l]); col, nor, orm, m = cuoci_pezzi(ossi, uv, L, ossi, l); col, nor, orm = [Q.allarga(a, m, 8) for a in (col, nor, orm)]
