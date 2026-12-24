@@ -49,8 +49,8 @@ class Forma:
             a, L, w, u, v, ra, rb = dati; r = max(*ra, *rb); b = a + w * L
             return np.minimum(a, b) - r - m, np.maximum(a, b) + r + m
         c, r, A = dati; e = np.abs(A.T) @ r; return c - e - m, c + e + m
-    def griglia(s, xs, ys, zs, margine=.05):
-        D = np.full((len(xs), len(ys), len(zs)), .2, np.float32)
+    def griglia(s, xs, ys, zs, margine=.05, base=None):
+        D = np.full((len(xs), len(ys), len(zs)), .2, np.float32) if base is None else base.copy()
         for tipo, _, dati, k, op in s.pezzi:
             lo, hi = s._scatola(tipo, dati, margine if op > 0 else k + .004)
             i = [np.searchsorted(ax, [lo[j], hi[j]]) for j, ax in enumerate((xs, ys, zs))]
@@ -81,8 +81,10 @@ def asse(tratti):
 
 class Campo:
     """Griglia del campo con lettura interpolata; x e' speculare."""
-    def __init__(s, D, xs, ys, zs): s.D, s.assi = D, (xs, ys, zs)
+    def __init__(s, D, xs, ys, zs, Ds=None): s.D, s.assi, s.Ds = D, (xs, ys, zs), Ds   # Ds: campo del solo lato sinistro, se diverso
     def __call__(s, p):
+        if s.Ds is not None:
+            z = p[:, 0] > 0; r = np.empty(len(p), np.float32); Q = Campo(s.D, *s.assi), Campo(s.Ds, *s.assi); r[~z] = Q[0](p[~z]); r[z] = Q[1](p[z]); return r
         q = p.copy(); q[:, 0] = np.abs(q[:, 0]); I, F = [], []
         for j, ax in enumerate(s.assi):
             f = np.interp(q[:, j], ax, np.arange(len(ax))); i = np.minimum(f.astype(int), len(ax) - 2); I.append(i); F.append((f - i).astype(np.float32))
@@ -97,9 +99,9 @@ class Campo:
         for j in range(3): d = np.zeros(3); d[j] = e; g[:, j] = s(p + d) - s(p - d)
         return unita(g)
 
-def rete(D, xs, ys, zs):
+def rete(D, xs, ys, zs, Ds=None):
     """Superficie a zero come rete di quadrilateri (surface nets) su griglia a passo variabile, gia' specchiata."""
-    D = np.concatenate([D[:0:-1], D], 0); xs = np.concatenate([-xs[:0:-1], xs]); S = D < 0
+    D = np.concatenate([D[:0:-1], D if Ds is None else Ds], 0); xs = np.concatenate([-xs[:0:-1], xs]); S = D < 0
     n = np.array(D.shape); att = np.zeros(n - 1, bool); primo = S[:-1, :-1, :-1]
     ang = [(a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
     sl = lambda o: tuple(slice(o[j], n[j] - 1 + o[j]) for j in range(3))
