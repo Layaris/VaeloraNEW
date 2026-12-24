@@ -30,7 +30,7 @@ def scolpisci(v, f, uv, oc, dati, arco=1., angoli=0., indietro=.0015, mento=0., 
     if zigomo: q = zigomo * g(X() - .050, .015) * g(v[:, 2] - (oc[2] - .026), .011) * np.clip((oc[1] + .06 - v[:, 1]) / .03, 0, 1) * testa; v[:, 1] -= q * .75; v[:, 0] += np.sign(v[:, 0]) * q * .5; q = zigomo * .6 * g(X() - .046, .014) * g(v[:, 2] - (zm + .004), .014) * np.clip((oc[1] + .06 - v[:, 1]) / .03, 0, 1) * testa; v[:, 1] += q
     # sotto la mascella la pelle rientra: lo stacco fa ombra
     if mascella: bordo = np.interp(v[:, 1], [me_[1], oc[1] + .030, oc[1] + .085], [me_[2] - .016, me_[2] + .000, me_[2] + .034]); e = bordo - v[:, 2]; q = mascella * .0050 * np.clip(e / .010, 0, 1) * g(np.maximum(e - .012, 0), .030) * np.clip((oc[1] + .095 - v[:, 1]) / .03, 0, 1) * testa; ex = v[:, 0] / np.maximum(X(), .001) * np.clip(X() / .03, 0, 1); v[:, 0] -= ex * q; v[:, 1] += q * np.clip(1.2 - X() / .05, .2, 1); v[:, 2] += q * .4
-    return v
+    return v, zm
 
 class Corpo:
     """v, f, uv per angolo, ossa (testa, coda, padre), pesi {osso: array}. Metri, z in alto, fronte -Y, sinistra +X."""
@@ -65,7 +65,7 @@ class Corpo:
             if 'eye' in q or 'teeth' in q or 'tongue' in q or q.startswith(('joint-head', 'joint-mouth', 'joint-l-eye', 'joint-r-eye')): wt[faces[i]] = 1
         ph = punto(C, rig['head']['head']); C = C + (C - ph) * (sch.get('testa', .97) - 1) * wt[:, None]; C *= sch['altezza'] / C[us, 2].max()
         s.v = C[us]; s.f = [tuple(m[v] for v in faces[i]) for i in corpo]; s.uv = [tuple(uvs[t] for t in fuv[i]) for i in corpo]; s.sch = sch
-        o_ = [C[sorted({v for i, x in enumerate(groups) if x == f'helper-{k}-eye' for v in faces[i]})].mean(0) for k in 'lr']; s.v = scolpisci(s.v, s.f, s.uv, o_[0], dati, **sch.get('scolpito', {}))
+        o_ = [C[sorted({v for i, x in enumerate(groups) if x == f'helper-{k}-eye' for v in faces[i]})].mean(0) for k in 'lr']; s.v, s.bocca = scolpisci(s.v, s.f, s.uv, o_[0], dati, **sch.get('scolpito', {}))
         s.ossa = {n: (b.get('parent') or None, punto(C, b['head']), punto(C, b['tail'])) for n, b in rig.items()}
         s.w = {n: np.zeros(len(us)) for n in rig}
         for n, l in W.items():

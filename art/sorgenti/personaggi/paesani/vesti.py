@@ -103,7 +103,34 @@ def spiana_petto(c, v, f, giri=14):
             if q[0] != q[1] and e.pop(q[::-1], None) is None: e[q] = 1
     k[[i for q in e for i in q]] = 0      # il bordo dell'apertura resta sotto il bavero
     for _ in range(giri): u = u * (1 - k) + liscia(u, g, 8, .5) * k
-    return u[b]
+    return petto_unico(c, u[b]) if c.sch['sesso'] == 'f' else u[b]
+def petto_unico(c, v):
+    """La stoffa di una veste non segue due rilievi: tesa da un lato all'altro del petto fa una curva sola, e sotto scende verso la cintura."""
+    N = c.ossa['neck_01'][1]; z0, z1 = c.ossa['spine_01'][1][2] + .05, N[2] - .075; C = c.centro(N[2] - .20); x = v[:, 0] - C[0]; ok = (v[:, 2] > z0 - .02) & (v[:, 2] < z1 + .02) & (np.abs(x) < .165) & (v[:, 1] < C[1])
+    for k in 'lr': t, d = braccio_t(c, v, k); ok &= ~((t > .10) & (d < .075))
+    if ok.sum() < 40: return v
+    X, Z = np.arange(-.15, .1501, .0125), np.arange(z0, z1, .0125); G = np.full((len(Z), len(X)), np.nan); I, J = np.round((v[ok, 2] - z0) / .0125).astype(int), np.round((x[ok] + .15) / .0125).astype(int)
+    for i, j, y in zip(I, J, v[ok, 1]):
+        if 0 <= i < len(Z) and 0 <= j < len(X): G[i, j] = np.nanmin([G[i, j], y])
+    for i in range(len(Z)): m = ~np.isnan(G[i]); G[i] = np.interp(X, X[m], G[i][m]) if m.sum() > 2 else np.nan
+    m = ~np.isnan(G[:, 0]); G = np.stack([np.interp(Z, Z[m], G[m, j]) for j in range(len(X))], 1)
+    def guscio(a, y):      # inviluppo convesso verso il davanti (y più piccola)
+        h = []
+        for p in zip(a, y):
+            while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]) <= 0: h.pop()
+            h.append(p)
+        return np.interp(a, [p[0] for p in h], [p[1] for p in h])
+    L = lambda A: (lambda B: (np.pad(B, ((1, 1), (0, 0)), 'edge')[:-2] + 2 * B + np.pad(B, ((1, 1), (0, 0)), 'edge')[2:]) / 4)((np.pad(A, ((0, 0), (1, 1)), 'edge')[:, :-2] + 2 * A + np.pad(A, ((0, 0), (1, 1)), 'edge')[:, 2:]) / 4)
+    H = G.copy()
+    for _ in range(10): H = L(H)
+    H = np.stack([guscio(X, q) for q in H]); H = H * .45 + np.stack([guscio(Z, H[:, j]) for j in range(len(X))], 1) * .55
+    for _ in range(5): H = L(H)
+    D = np.maximum(0, H - G + .002)      # mai verso il corpo: sotto c'è la camicia
+    for _ in range(3): Q = np.pad(D, 1, 'edge'); D = np.max([Q[1 + a:Q.shape[0] - 1 + a, 1 + b:Q.shape[1] - 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)], 0)
+    for _ in range(6): D = L(D)
+    H = H - D
+    fi, fj = np.clip((v[:, 2] - z0) / .0125, 0, len(Z) - 1.001), np.clip((x + .15) / .0125, 0, len(X) - 1.001); i, j = fi.astype(int), fj.astype(int); a, b = fi - i, fj - j; bil = lambda A: A[i, j] * (1 - a) * (1 - b) + A[i + 1, j] * a * (1 - b) + A[i, j + 1] * (1 - a) * b + A[i + 1, j + 1] * a * b
+    w = ok * liscio(z0, z0 + .05, v[:, 2]) * liscio(z1, z1 - .04, v[:, 2]) * liscio(.150, .105, np.abs(x)) * liscio(.05, .03, v[:, 1] - bil(G)); v = v.copy(); v[:, 1] += w * (bil(H) - v[:, 1] - .0 + np.clip(v[:, 1] - bil(G), 0, .01) * .5); return v
 def spiana_giunti(c, v, f):
     """Su spalla, ascella e gomito la stoffa simulata si pizzica e fa macchie scure: lì si stira, lasciando le pieghe grandi."""
     w = np.zeros(len(v))
@@ -142,7 +169,7 @@ def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None
         orlo = np.zeros(len(w), bool); orlo[[i for x in e for i in x]] = True; w = liscia(w, f, 4, .5, orlo); fe = fermo(w, orlo) if fermo else orlo.astype(float)
         if passi: w = simula(w, f, fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, agio=agio, piega=piega, tira=tira, massa=massa)
         return w[b], q.f, q.uv
-    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_giunti(c, spiana_petto(c, v, f, 14 if div else 5), f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
+    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_giunti(c, spiana_petto(c, v, f, c.sch.get('spiana', 14) if div else 5), f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
 
 def bordi(p):
     """Anelli di contorno del pezzo, come elenchi ordinati di posizioni."""
@@ -343,7 +370,7 @@ def occhi(c, pz):
         v, f = c.parti[f'helper-{k}-eye']; cc = (v.max(0) + v.min(0)) / 2; r = (v.max(0) - v.min(0)).max() / 2; setattr(c, 'occhio_' + k, (cc, r)); D = c.D0['head']; T, A = np.meshgrid(np.linspace(0, 1.2, 7), np.linspace(0, 2 * np.pi, 15), indexing='ij')
         n = np.stack([np.sin(T) * np.cos(A), -np.cos(T), np.sin(T) * np.sin(A)], -1); ga = c.sch['volto'].get('sguardo', .10); n = n @ np.array([[1, 0, 0], [0, math.cos(ga), -math.sin(ga)], [0, math.sin(ga), math.cos(ga)]]).T; G = cc + (n * r) @ D.T; u = .012 + np.stack([T / 1.2 * .012 * np.cos(A), -T / 1.2 * .012 * np.sin(A)], -1); p = fissa(griglia('occhio_' + k, G, 'occhio', uv=u, dens=3.0, angolo=180), 'head'); orienta(p, p.v - cc); p.extra['N'] = norm(p.v - cc)
         if k == 'r': p.gemello = [q for q in pz if q.nome == 'occhio_l'][0]
-        pz.append(p); v, f = c.parti[f'helper-{k}-eyelashes-2']; L = v @ D; P = fissa(Pezzo('ciglia_' + k, v, f, np.stack([(L[:, 0] - L[:, 0].min()), L[:, 2].max() - L[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
+        pz.append(p); v, f = c.parti[f'helper-{k}-eyelashes-2']; dd = np.linalg.norm(v - cc, axis=1); r0 = dd.min(); v = cc + (v - cc) * ((r0 + (dd - r0) * (.70 if c.sch['sesso'] == 'f' else .42)) / dd)[:, None]; L = v @ D; P = fissa(Pezzo('ciglia_' + k, v, f, np.stack([(L[:, 0] - L[:, 0].min()), L[:, 2].max() - L[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
         if k == 'r': P.gemello = [q for q in pz if q.nome == 'ciglia_l'][0]
         pz.append(P)
 def rz_(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])

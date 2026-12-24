@@ -129,7 +129,7 @@ def maestro_armi(c, pz):
     for n, P in (('tracolla', [('su', -.125, y), (-40, N[2] - .10), (-14, N[2] - .20), (22, zv + .16), (50, zv + .07)]), ('tracolla_dietro', [('su', -.125, y), (-140, N[2] - .08), (-168, N[2] - .18), (160, zv + .17), (130, zv + .07)])): pz.append(pesi_corpo(c, nastro_su(c, tr, n, 'cinghia', percorso(c, tr, P), .042, n=22, alto=.006)))
     for k in 'lr':
         sg = 1 if k == 'l' else -1; su = bvh_pezzi(b, k_)
-        for i, (t0, t1, o0, o1) in enumerate(((.46, .74, .012, .026), (.22, .54, .020, .036), (-.10, .32, .024, .046))): pz.append(lamina(c, k, f'spallaccio{i}_{k}', 'bronzo_spalla', t0, t1, -1.45, 1.45, t, o0, o1, punta=.05))
+        for i, (t0, t1, o0, o1) in enumerate(((.44, .72, .010, .024), (.20, .52, .018, .034), (-.10, .30, .022, .044)) if c.nome == 'guardia' else ((.50, .80, .014, .032), (.24, .58, .024, .046), (-.12, .34, .030, .062))): pz.append(lamina(c, k, f'spallaccio{i}_{k}', 'falda_lamelle' if c.nome == 'guardia' else 'bronzo_spalla', t0, t1, *((-1.30, 1.30) if c.nome == 'guardia' else (-1.55, 1.55)), t, o0, o1, punta=.03 if c.nome == 'guardia' else .07))
         pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_maestro', 1.30, 1.92, bvh_pezzi(tronco(c, b, True)), off=.007, cap=.056)); 
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, 1.85), 1.3) for k in 'lr'])
     br = sum((x for q, x in b.pesi.items() if q.startswith(('upperarm', 'lowerarm', 'hand', 'clavicle'))), np.zeros(len(b.v)))

@@ -82,21 +82,22 @@ def passante(a):
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.6)), saluto=dict(durata=2.5, ciclo=False, f=s))
 INCUDINE = V(.02, -.735, .905)      # punto del colpo davanti al fabbro: lo usa anche paesani.ts per metterlo al suo posto
 def fabbro(a):
-    """Tre colpi, poi gira il pezzo e lo guarda. Il martello cade davvero sull'incudine."""
-    T = 5.6; col = [.95, 1.95, 2.95]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.42, -.25, 1.40); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.10, -.50, .85); ngiu, nsu = V(1, 0, 0), V(.95, .1, 0)
-    # posa della mano al colpo: il polso si aggiusta finché la faccia tocca il ferro
-    def posa(t, m, dd, nd, k, giro=0., testa=(0, 0, 0)):
-        """k: 0 = martello alto, 1 = a segno"""
-        e = scarto(a.c, t, durata=T); return a.con(e, .4, testa, (9 * k - 5, 0, 10 * k - 9 * (1 - k)), bacr=np.array(b['bacr']) + (3 * k, 0, -4 + 5 * k), bac=np.array(b['bac']) + e['bac'] * .4 + V(0, -.015 * k, .012 * (1 - k) - .012 * k), md=m, dd=dd, nd=nd, res=0)
-    pc = a.porta(posa(0, giu, dgiu, ngiu, 1), 'r', faccia, INCUDINE + V(0, 0, .012), (0, 0), 6); giu = pc['md']; tL = INCUDINE + V(.03, .03, .018)
-    K, KD, KN, KK = [], [], [], []
-    for i, tc in enumerate(col): K += [(tc - .42, su, 's'), (tc, giu, 'g'), (tc + .10, giu + V(0, .02, .055), 'f'), (tc + .16, giu + V(0, .02, .05), 's')]; KD += [(tc - .42, dsu, 's'), (tc, dgiu, 'g'), (tc + .10, dgiu + V(0, -.12, .1), 'f'), (tc + .16, dgiu + V(0, -.1, .1))]; KK += [(tc - .42, 0, 's'), (tc, 1, 'g'), (tc + .16, .92, 's')]
-    ri = V(-.24, -.36, 1.12); dri = V(.1, -.9, -.45); K += [(3.7, ri), (4.9, ri)]; KD += [(3.7, dri), (4.9, dri)]; KK += [(3.7, .55), (4.9, .5)]; giro = [(3.2, 0), (3.8, 1), (4.5, 1), (5.0, 0)]
+    """Quattro colpi pieni: il martello sale sopra la spalla destra, a lato della testa, e cade sul ferro tenuto fermo dalle tenaglie. Poi una pausa: gira il pezzo e lo guarda, con il martello basso al fianco."""
+    T = 6.4; col = [.95, 1.90, 2.85, 3.80]; e0, X0 = a.c.martello; faccia = e0 + X0 * .085; tip = a.c.tenaglia[0]; b = a.b; S = np.array(b['md'], float); su = V(-.47, .02, 1.70); via = V(-.42, -.50, 1.66); giu = V(-.02, -.44, 1.09); dgiu, dsu = V(.05, -.28, -1), V(.10, -.88, .46); ngiu, nsu = V(1, 0, 0), V(.97, .12, 0); gsu, ggiu = V(-1, .25, -.25), V(-1, .5, -.2)
+    def posa(t, m, dd, nd, k, testa=(0, 0, 0)):
+        """k: 0 = martello alto, 1 = a segno. Il busto si apre a destra e si raddrizza per caricare, poi va dietro al colpo."""
+        e = scarto(a.c, t, durata=T); return a.con(e, .4, testa, (13 * k - 9, -3 * (1 - k), 12 * k - 13 * (1 - k)), bacr=np.array(b['bacr']) + (4 * k - 1, 0, -6 + 8 * k), bac=np.array(b['bac']) + e['bac'] * .4 + V(-.012 * (1 - k), .012 * (1 - k) - .018 * k, .012 * (1 - k) - .020 * k), md=m, dd=dd, nd=nd, gor=gsu * (1 - k) + ggiu * k, sd=.10 * (1 - k), res=0)
+    pc = a.porta(posa(0, giu, dgiu, ngiu, 1), 'r', faccia, INCUDINE + V(0, 0, .012), (0, 0), 8); giu = pc['md']; tL = INCUDINE + V(.03, .03, .018)
+    arco = lambda u: su * (1 - u) ** 2 + 2 * via * u * (1 - u) + giu * u ** 2      # la mano gira intorno alla spalla, mai davanti al viso
+    KU = []
+    for tc in col: KU += [(tc - .46, 0, 's'), (tc - .34, 0, 's'), (tc, 1, 'g'), (tc + .07, .90, 'f'), (tc + .13, .92, 's')]
+    ri = V(-.36, -.30, 1.02); dri = V(.05, -.55, -.85); KR = [(4.0, 0), (4.55, 1), (5.75, 1), (T + col[0] - .46, 0)]; giro = [(4.1, 0), (4.6, 1), (5.4, 1), (5.9, 0)]
     def f(t):
-        k = float(chiavi(t, KK, T)); g = float(chiavi(t, giro)); p = posa(t, chiavi(t, K, T), norm(chiavi(t, KD, T)), mix_(nsu, ngiu, k), k, testa=(6 * g, 0, 8 * g)); p['nl'] = asse(V(-.95, -.3, -.1), 1.1 * g) @ np.array(b['nl'], float); D, P = a.risolvi(p, (0, 0)); p = a.porta(p, 'l', tip, tL + V(0, .05, .07) * g, (0, 0), 3); return a.risolvi(p, (0, 0))
-    q0 = f(0.); 
+        u = float(chiavi(t, KU, T)); w = float(chiavi(t if t >= col[0] - .46 else t + T, KR)); g = float(chiavi(t, giro)); m, dd = arco(u), mix_(dsu, dgiu, u); m = m * (1 - w) + ri * w; dd = mix_(dd, dri, w); k = u * (1 - w) + .60 * w
+        p = posa(t, m, dd, mix_(nsu, ngiu, k), k, testa=(3 * (1 - k) + 7 * g, 0, 5 * (1 - k) + 6 * g)); p['nl'] = asse(V(-.95, -.3, -.1), 1.0 * g) @ np.array(b['nl'], float); p = a.porta(p, 'l', tip, tL + V(.01, .05, .10) * g, (0, 0), 4); return a.risolvi(p, (0, 0))
     def s(t):
-        k = float(chiavi(t, [(0, 0), (.6, 1), (1.5, 1), (2.3, 0)])); p = posa(0, chiavi(0, K, T) * (1 - k) + V(-.30, -.36, 1.22) * k, mix_(norm(chiavi(0, KD, T)), (.1, -.7, .7), k), mix_(nsu, ngiu, 0 if k else 0), .45, testa=(-14 * k + 10 * math.sin(math.pi * np.clip((t - .7) / .7, 0, 1)), 0, 6 * k)); p = a.porta(p, 'l', tip, tL, (0, 0), 3); return a.risolvi(p, (0, 0))
-    return dict(fermo=dict(durata=T, ciclo=True, f=f, eventi=[[tc, 'martello'] for tc in col], gonna=lambda t: {k: ((5 if k == 'gonna_f' else -3 if k == 'gonna_d' else 0) * -float(chiavi(t - .06 if t > .06 else t, KK, T)) * .8, 0, 0) for k in ('gonna_f', 'gonna_d')}), saluto=dict(durata=2.3, ciclo=False, f=s))
+        k = float(chiavi(t, [(0, 0), (.6, 1), (1.5, 1), (2.3, 0)])); u = float(chiavi(0, KU, T)); w0 = float(chiavi(T, KR)); m, dd = arco(u) * (1 - w0) + ri * w0, mix_(mix_(dsu, dgiu, u), dri, w0); k0 = u * (1 - w0) + .60 * w0; kk = k0 * (1 - k) + .5 * k
+        p = posa(0, m * (1 - k) + (ri + V(-.04, .02, .02)) * k, mix_(dd, dri, k), mix_(nsu, ngiu, kk), kk, testa=(3 * (1 - k0) * (1 - k) - 15 * k + 12 * math.sin(math.pi * np.clip((t - .7) / .7, 0, 1)), 0, 5 * (1 - k0) * (1 - k) + 6 * k)); p = a.porta(p, 'l', tip, tL, (0, 0), 4); return a.risolvi(p, (0, 0))
+    return dict(fermo=dict(durata=T, ciclo=True, f=f, eventi=[[tc, 'martello'] for tc in col], gonna=lambda t: {k: ((5 if k == 'gonna_f' else -3 if k == 'gonna_d' else 0) * -float(chiavi(t - .06 if t > .06 else t, KU, T)) * .8, 0, 0) for k in ('gonna_f', 'gonna_d')}), saluto=dict(durata=2.3, ciclo=False, f=s))
 CHI = dict(guardia='maestro_armi', mercante_armi='mercante_generale', passante_a='mercante_generale', passante_b='passante')
 def tutte(c): return globals()[CHI.get(c.nome, c.nome)](Attore(c))
