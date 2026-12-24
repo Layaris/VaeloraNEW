@@ -56,14 +56,14 @@ def corda(c, pz):
     fili = []
     for i in range(3):
         f = s + i * 2 * np.pi / 3; Q = P + N * (np.sin(2 * f) * .0055)[:, None] + V(0, 0, 1) * (np.sin(f) * .0115)[:, None]
-        fili.append(tubo(f'treccia{i}', Q, .0095, 'corda', ns=6, chiuso=True))
+        fili.append(tubo(f'treccia{i}', Q, .0112, 'corda', ns=6, chiuso=True))
     g = unisci('corda', fili); g.dens = .55; pz.append(mescola(g, {'pelvis': 1}))
     # nodi sul davanti: trifoglio di corda
-    q = np.linspace(0, 2 * np.pi, 40, endpoint=False); K = np.stack([np.sin(q) + 2 * np.sin(2*q), np.sin(3*q) * .9, np.cos(q) - 2 * np.cos(2*q)], 1) * .0088
+    q = np.linspace(0, 2 * np.pi, 40, endpoint=False); K = np.stack([np.sin(q) + 2 * np.sin(2*q), np.sin(3*q) * .9, np.cos(q) - 2 * np.cos(2*q)], 1) * .0112
     for lato, th in (('l', .80), ('r', -.80)):
         i = int(round((th % (2 * np.pi)) / (2 * np.pi) * 96)) % 96; o = P[i]; n = norm(o * V(1, 1, 0)); ux = norm(np.cross(V(0, 0, 1), n))
-        Q = o + n * .012 + ux * K[:, :1] + n * K[:, 1:2] + V(0, 0, 1) * K[:, 2:]
-        nd = fissa(tubo('nodo_' + lato, Q, .0078, 'corda', ns=6, chiuso=True), 'pelvis'); nd.dens = .7
+        Q = o + n * .016 + ux * K[:, :1] + n * K[:, 1:2] + V(0, 0, 1) * K[:, 2:]
+        nd = fissa(tubo('nodo_' + lato, Q, .0098, 'corda', ns=6, chiuso=True), 'pelvis'); nd.dens = .7
         if lato == 'r': nd.gemello = [p for p in pz if p.nome == 'nodo_l'][0]
         pz.append(nd); setattr(c, 'nodo_' + lato, (o + n * .02, n))
 
@@ -150,7 +150,7 @@ def guanto(c, P, campo=False):
     for k in ('index', 'middle', 'ring', 'pinky', 'thumb'):
         a, b = c.ossa[f'{k}_01_l'][0], c.ossa[f'{k}_02_l'][0]; t = ((P - a) @ (b - a)) / ((b - a) @ (b - a)) / (2.3 if k == 'thumb' else 1); dd = np.linalg.norm(P - (a + (b - a) * np.clip(t * (2.3 if k == 'thumb' else 1), 0, 3)[:, None]), axis=1)
         q = dd < out; r = np.where(q, t, r); out = np.where(q, dd, out)
-    return .92 - r if campo else (r < .92).astype(float)
+    return .72 - r if campo else (r < .72).astype(float)
 def pelle(c, pz):
     """Tiene solo la pelle che si vede: testa, collo, scollo, braccia, mani. Braccia e mani in comune tra i lati."""
     m = np.array([c.v[list(q)].mean(0) for q in c.f]); A, d, Lg, x, y = c.avamb

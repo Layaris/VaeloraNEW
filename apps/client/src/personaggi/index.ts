@@ -96,6 +96,8 @@ export class Personaggio {
   readonly ossa = new Map<string, THREE.Bone>();
   /** che cosa vuole chi comanda: velocità voluta (0 = fermarsi) e direzione. Se c'è, arresti, partenze e giri si preparano subito; altrimenti si deducono dalla velocità. */
   intento: { vel: number; dir: number } | null = null;
+  /** nemici vicini: chi sta fermo resta in guardia da combattimento, altrimenti si rilassa */
+  allerta = false;
   /** scarto solo visivo dalla posizione del gioco: il corpo ha peso, parte e si ferma più piano della simulazione. Metri nel mondo, mai oltre SCARTO. */
   private massa = { x: 0, z: 0, vx: 0, vz: 0, px: 0, pz: 0, qx: 0, qz: 0, pronta: false }; private frena: { t: number; x: number; z: number; dx: number; dz: number; strada: number; spegni: number } | null = null; private vista = 0; private largo = false; private perno = 0; private corsaSu = 0; private giroResto = 0; private giroV = 0; private testaGiro = 0; private bustoGiro = 0; private base = new THREE.Vector3(); private traverso = 0; private cicli = 1; private tagliaLento = 0; private manca = 0;
   private misto: THREE.AnimationMixer; private voci = new Map<string, Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private ombra: THREE.SkinnedMesh[] = []; private molle: Molle; private piedi: Piede[] = [];
@@ -133,7 +135,8 @@ export class Personaggio {
   /** Stato continuo, a ogni fotogramma o quando cambia. Gli stati a colpo singolo partono da soli al cambio. */
   stato(azione: Azione, velocita: number) {
     const prima = this.azione; this.azione = azione; this.vel = velocita; if (azione === prima) return;
-    if (azione === 'morto' || azione === 'a_terra') this.mossa('morte', MOSSE.morte.durata);
+    const giu = this.corso?.nome === 'caduta' && this.corso.t < this.corso.durata * 0.7;      // chi muore mentre è già a terra ci resta
+    if (azione === 'a_terra') this.mossa('caduta', MOSSE.caduta.durata); else if (azione === 'morto') { if (!giu) this.mossa('morte', MOSSE.morte.durata); }
     else if ((prima === 'morto' || prima === 'a_terra') && this.corso?.nome === 'morte') this.smetti(7);
     if (azione === 'colpito') this.mossa('colpito', MOSSE.colpito.durata); else if (azione === 'schiva') this.mossa('schivata', MOSSE.schivata.durata);
   }
@@ -146,8 +149,14 @@ export class Personaggio {
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = MOSSE[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06) return;      // stesso ordine arrivato due volte
     const scala = d / dati.durata; this.chiudiScia(); let libera = 0.66; for (const [u, n] of dati.eventi) if (n === 'colpo') libera = Math.max(libera, u + 0.1); if (nome === 'carica_leone' || nome === 'schivata') libera = 1;
-    this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito$/.test(nome), k, libera };
+    this.spinge = 0; this.corso = { nome, t: 0, durata: d, scala, fine: d + (dati.coda ?? 0) * scala, soloSopra: this.vel > 2.6 && /^attacco|^colpito/.test(nome), k, libera };
     this.taglio = nome === 'morte' ? 18 : nome === 'saluto' ? 10 : 34; if (nome !== 'morte' && nome !== 'saluto' && nome !== 'salto') this.guardia = 5;
+  }
+  /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
+  colpitoDa(da: { x: number; z: number } | null, forte = false) {
+    let nome = 'colpito'; if (da) { const p = this.radice.position, a = Math.atan2(da.x - p.x, da.z - p.z) - this.radice.rotation.y, d = Math.atan2(Math.sin(a), Math.cos(a)); nome = Math.abs(d) < 0.8 ? 'colpito' : Math.abs(d) > 2.3 ? 'colpito_dietro' : d > 0 ? 'colpito_sinistra' : 'colpito_destra'; }
+    if (forte && (nome === 'colpito' || nome === 'colpito_sinistra' || nome === 'colpito_destra')) nome = 'colpito_forte'; const c = this.corso; if (c && /^colpito/.test(c.nome) && c.t < 0.16 && nome !== 'colpito_forte') return;      // colpi fitti: la reazione in corso si finisce di leggere
+    this.mossa(nome, MOSSE[nome].durata);
   }
   private spinge = 0; private velVista = 0; private scia = false;
   private chiudiScia() { if (this.scia) { this.scia = false; this.evento?.('scia_fine'); } }
@@ -160,7 +169,14 @@ export class Personaggio {
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
     const h = this.accumulo; this.accumulo = 0; this.componi(h);
-    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) this.appoggia(h); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.appoggia(h); this.salvaPunta(); } this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+  }
+  /** La punta della lama non entra mai nel terreno: vicino a terra il polso cede quanto basta. Nelle mosse intere decide il disegno. */
+  private salvaPunta() {
+    const c = this.corso, mano = this.ossa.get('hand_r'); if (!mano || (c && !c.soloSopra && !ARRESTO.test(c.nome))) return; for (let giro = 0; giro < 3; giro++) {      // sui pendii la punta si sposta e trova un'altra quota: si ripete
+    const punta = this.puntaLama.getWorldPosition(v0), y = this.suolo ? this.suolo(punta.x, punta.z) : this.radice.position.y, h = punta.y - y; if (h > 0.09) return;
+    const m = v1.setFromMatrixPosition(mano.matrixWorld), l = punta.distanceTo(m), piano = Math.hypot(punta.x - m.x, punta.z - m.z); if (l < 0.2 || piano < 0.02) return; const su = 0.03 + 0.06 * Math.exp((h - 0.09) / 0.06) - h; if (su < 0.002) return;
+    const ora = Math.asin(THREE.MathUtils.clamp((punta.y - m.y) / l, -1, 1)), poi = Math.asin(THREE.MathUtils.clamp((punta.y + su - m.y) / l, -1, 1)); v2.set(-(punta.z - m.z) / piano, 0, (punta.x - m.x) / piano); mano.parent!.getWorldQuaternion(qa); mano.getWorldQuaternion(qb); qb.premultiply(qc.setFromAxisAngle(v2, poi - ora)); mano.quaternion.copy(qa.invert()).multiply(qb); mano.updateMatrixWorld(true); }
   }
   private dettaglio = false; private arresto = false; private cala = 0; private calaV = 0; private spintaV = 0; private avvio = 0; private avvioDura = AVVIO; private muove = 0; private corsa = 0;
   private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); for (const m of this.ombra) m.visible = n < 2; }
@@ -203,13 +219,14 @@ export class Personaggio {
   }
   private componi(dt: number) {
     const k = (v: number) => 1 - Math.exp(-v * dt); if (this.taglio > 0) { this.posa(); this.inerzia.taglia(this.taglio, this.tagliaLento || this.taglio); this.taglio = this.tagliaLento = 0; }
-    this.t += dt; this.guardia = Math.max(0, this.guardia - dt); this.peso(dt); this.provaArresto(); const c = this.corso, chiede = !!this.intento && this.intento.vel > 0.05, ferma = !!c && ARRESTO.test(c.nome);
+    this.t += dt; this.guardia = Math.max(this.allerta ? 1.5 : 0, this.guardia - dt); this.peso(dt); this.provaArresto(); const c = this.corso, chiede = !!this.intento && this.intento.vel > 0.05, ferma = !!c && ARRESTO.test(c.nome);
     if (c) {
       const a = c.t / c.durata; c.t += dt; const b = c.t / c.durata; for (const [u, n] of MOSSE[c.nome].eventi) if (u > a && u <= b) { if (n === 'scia_inizio') this.scia = true; else if (n === 'scia_fine') this.scia = false; this.evento?.(n); }
       // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
       this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
       const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
       if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
+      else if (c.nome === 'caduta' && c.t < c.durata * 0.62 && (this.azione === 'a_terra' || this.azione === 'morto')) c.t = Math.min(c.t, c.durata * 0.55);      // resta disteso finché il gioco non lo rialza
       else if (c.nome === 'morte') { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { this.smetti(c.t >= c.fine && !via ? 9 : 20); this.pesi.guardia = 1; this.pesi.fermo = 0; }
     }
     // si ferma di colpo: niente sfumatura tra corsa e sosta (i piedi pattinerebbero). Si taglia sulla posa ferma, il piede più basso resta dov'è e l'altro lo raggiunge con un passo

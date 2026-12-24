@@ -90,7 +90,7 @@ def d_lama(r):
     d['c'] = mix(d['c'], c_, g); d['h'] = d['h'] + H * .0034; d['r'] = d['r'] * (1 - g) + (.64 - .16 * oro_) * g; d['m'] = d['m'] * (1 - g) + (.30 + .35 * oro_) * g
     # cornici del campo, filo affilato, tacca del dorso
     lin = np.maximum(np.clip(1.3 - np.abs(ax - a - bd) / .0012, 0, 1), np.clip(1.3 - np.abs(b - bf - ax) / .0012, 0, 1)) * (sz < fondo + .03); d['h'] = d['h'] + lin * .0008; d['c'] = mix(d['c'], hx('#A89E90'), lin * .6); fi = liscio(.0050, .0008, b - ax); d['c'] = mix(d['c'], hx('#D6CFC4'), fi * .85); d['r'] = d['r'] - .10 * fi; tac = np.clip(1 - np.abs(sz - dorso[6, 1] + (ax - a) * .25) / .0012, 0, 1) * (1 - campo); d['c'] = d['c'] * (1 - .65 * tac)[..., None]; pia = liscio(.030, 0, sz - dorso[6, 1] + (ax - a) * .25) * (sz > dorso[6, 1] - (ax - a) * .25) * (1 - campo) * (ax < m_); d['c'] = d['c'] * (1 + .30 * pia)[..., None]; d['h'] = d['h'] - tac * .0010 - pia * .0012; return d
-def d_guardia(r): H, _ = pittura.tavoletta(r.p.extra['tav'], r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return pittura.metallo(r, H, .012, 'oro', .52, met=.6, ruv=.50)
+def d_guardia(r): H, _ = pittura.tavoletta(r.p.extra['tav'], r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]); return pittura.metallo(r, H, .012, 'oro', .64, met=.45, ruv=.55, contr=.6)
 def d_manico(r):
     d = trama.cuoio(r, '#1F1A19', .5, .5); a = np.abs((((r.V + r.U * .55) / .026) % 1) - .5) * .026; b = np.abs((((r.V - r.U * .55) / .052) % 1) - .5) * .052; f = np.maximum(liscio(.0036, .0026, a), liscio(.0034, .0024, b)); k = trama.cuoio(r, '#4E1813', .4, .55)
     for q in 'chrm': d[q] = mix(d[q], k[q], f) if q == 'c' else d[q] * (1 - f) + k[q] * f

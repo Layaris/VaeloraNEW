@@ -42,6 +42,8 @@ export class Scia {
     this.tempo.value = t;
     if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
     this.viva = this.attiva ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) this.punti.length = 0; this.uViva.value = this.viva * this.viva;
+    // la lama inverte il verso: il taglio vero comincia qui, la rincorsa non lascia un angolo nel nastro
+    if (this.attiva && this.punti.length > 1) { A.copy(punta).sub(base).multiplyScalar(this.lunga).add(base).sub(this.punti[0].b); B.copy(this.punti[0].b).sub(this.punti[1].b); if (A.dot(B) < -0.2 * A.length() * B.length() && A.length() > 0.02) this.punti.length = 1; }
     if (this.viva > 0) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;

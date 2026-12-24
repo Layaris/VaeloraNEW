@@ -1,4 +1,4 @@
-"""Atlante delle foglie (4 caselle 512: due grappoli larghi, ramo di pino, cespuglio) con trasparenza a ritaglio."""
+"""Atlante delle foglie (4 caselle 512: rametto a foglie larghe per lontano, rametto a foglie fini per vicino, felce, cespuglio) con trasparenza a ritaglio."""
 import sys, os; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'comune'))
 import numpy as np
@@ -12,7 +12,7 @@ def foglia(d, x, y, a, l, w, c, k):
     """Foglia a due metà: una in luce e una in ombra, nervatura chiara."""
     t = np.linspace(0, 1, 9); f = np.sin(np.pi*t**.8)*w*(1-.25*t); u = np.array([np.cos(a), np.sin(a)]); n = np.array([-u[1], u[0]]); b = r.normal(0, .12)
     m = np.array([x, y])+np.outer(t*l, u)+np.outer(np.sin(t*np.pi)*l*b, n); A = m+np.outer(f, n); B = m-np.outer(f, n)
-    d.polygon([tuple(p) for p in np.vstack([m, A[::-1]])], fill=col(c, k*1.10)); d.polygon([tuple(p) for p in np.vstack([m, B[::-1]])], fill=col(c, k*.80)); d.line([tuple(p) for p in m], fill=col(c, k*1.32), width=2)
+    d.polygon([tuple(p) for p in np.vstack([m, A[::-1]])], fill=col(c, k*1.10)); d.polygon([tuple(p) for p in np.vstack([m, B[::-1]])], fill=col(c, k*.80)); d.line([tuple(p) for p in m], fill=col(c, k*1.22), width=2)
 def ramo(d, p0, p1, w): d.line([tuple(p0), tuple(p1)], fill=(58, 44, 30, 255), width=w)
 def grappolo(quante, lung, larg, colori, raggio=.40, schiac=1.):
     im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in colori]; c0 = np.array([Q/2, Q*.52]); punte = []
@@ -23,7 +23,7 @@ def grappolo(quante, lung, larg, colori, raggio=.40, schiac=1.):
         q = s/quante; e, a = punte[r.integers(len(punte))]; t = r.uniform(.35, 1.02); p = c0+(e-c0)*t+r.normal(0, Q*.035, 2); an = a+r.normal(0, .75)
         L = lung*r.uniform(.7, 1.15); fine = p+np.array([np.cos(an), np.sin(an)])*L
         if fine.min() < 14 or fine.max() > Q-14: continue
-        foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .34+.80*q+r.uniform(-.14, .14))
+        foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .60+.46*q+r.uniform(-.12, .12))
     return im
 def rametto(quante, lung, larg, colori):
     """Rametto con il gambo in basso al centro: la scheda si attacca al ramo vero da quel punto."""
@@ -36,7 +36,7 @@ def rametto(quante, lung, larg, colori):
     for s in range(quante):
         q = s/quante; e, a = punte[r.integers(len(punte))]; p = e+r.normal(0, Q*.018, 2); an = a+r.normal(0, .8); L = lung*r.uniform(.7, 1.15); fine = p+np.array([np.cos(an), np.sin(an)])*L
         if fine.min() < 14 or fine.max() > Q-14: continue
-        foglia(d, *p, an, L, larg*r.uniform(.8, 1.15), C[r.integers(len(C))], .34+.80*q+r.uniform(-.14, .14))
+        foglia(d, *p, an, L, larg*r.uniform(.8, 1.15), C[r.integers(len(C))], .60+.46*q+r.uniform(-.12, .12))
     return im
 def felce():
     """Fronda di felce con il gambo in basso al centro: foglioline a coppie che si accorciano verso la punta."""
@@ -50,5 +50,5 @@ def finisci(im):
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
 V = ['#47592a', '#536830', '#617637', '#3c4d24', '#75863f', '#4d602b']
-c = [finisci(rametto(128, 138, 50, V+['#7e8d44'])), finisci(grappolo(112, 146, 46, V+['#8a9440'], .41, .85)), finisci(felce()), finisci(grappolo(330, 104, 32, ['#656a2b', '#7a7f33', '#8f9142', '#545a26'], .42))]
+c = [finisci(rametto(84, 168, 60, V+['#7e8d44'])), finisci(rametto(300, 74, 27, V+['#7e8d44'])), finisci(felce()), finisci(grappolo(330, 92, 30, ['#5d6528', '#6d722b', '#7b7f36', '#4c5423'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

@@ -86,10 +86,10 @@ def radici_vere(m, base, r0, quante, seme, liv):
         if liv: via = [via[0], via[1], via[2], via[4]]
         k = np.array([1.0, 1.05, .80, .55, .25] if not liv else [1., 1., .75, .25]); m.spazza(via, np.stack([w*np.cos(c), w*1.15*np.sin(c)], -1), 'corteccia', scala=k, tinta=.46, uvs=(.55, .8), tappi=False)
 
-def apri(N, seme, k=3):
+def apri(N, seme, k=4):
     r = np.random.default_rng(seme); M = []
     for x, y, z, a, b, c in N:
-        for _ in range(k): d = r.normal(size=3); d /= np.linalg.norm(d); q = r.uniform(.60, .84); M.append((x+d[0]*a*.62, y+d[1]*b*.66, z+d[2]*c*.62, a*q, b*q, c*q))
+        for _ in range(k): d = r.normal(size=3); d /= np.linalg.norm(d); q = r.uniform(.44, .64); M.append((x+d[0]*a*.80, y+d[1]*b*.86, z+d[2]*c*.80, a*q, b*q, c*q))
     return M
 
 def schede(P, D, L, W, r, nuv, celle, centro, tutto):
@@ -102,7 +102,7 @@ def schede(P, D, L, W, r, nuv, celle, centro, tutto):
 def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.27, taglio=.035, tinta=.5, interno=.42, scarto=.22, ucci=.75):
     """Ogni ciuffo nasce da un ramo disegnato: mai foglie nel vuoto, a nessuna distanza."""
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo, ucci=ucci); fatti = []; gig = nome == 'albero_gigante'
-    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.70), (560, 2.30) if gig else (84, 1.95), (30, 3.0))):
+    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.62 if gig else 2.15), (640, 2.45) if gig else (90, 2.75), (30, 4.2))):      # vicino foglie fini, lontano poche schede più grandi
         if liv == 3 and gig: break
         m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv); tg = taglio*((1.35, 3.2, 5.5) if gig else (1, 1.7, 2.6, 6.))[liv]
         R = tubi(m, P, G, r0, fine, taglio=tg, lati=((16, 12, 6, 3), (7, 5, 3, 3), (7, 4, 3, 3) if gig else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
@@ -110,14 +110,14 @@ def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, f
         vero = R >= tg; su = np.zeros(len(P), int); dist = np.zeros(len(P))                       # per ogni punto dello scheletro: il ramo disegnato da cui nasce e quanto è lontano
         for i in range(1, len(P)): su[i] = i if vero[i] else su[G[i]]; dist[i] = 0 if vero[i] else dist[G[i]]+np.linalg.norm(P[i]-P[G[i]])
         D = dim*k; largo = P[:, 1] > tronco[-1][1]*.8; utili = np.where(largo & (dist <= D*1.15) & ((~vero) | (R < np.quantile(R, .80))))[0]
-        rr = np.random.default_rng(seme+7); fz = rr.uniform(0, 6.28, 6); W = 2.1/dim if not gig else 1.35; Q = P[utili]
+        rr = np.random.default_rng(seme+7); fz = rr.uniform(0, 6.28, 6); W = 2.1/dim if not gig else 1.9; Q = P[utili]
         buco = np.sin(Q[:, 0]*W+fz[0])*np.sin(Q[:, 1]*W*1.3+fz[1])+np.sin(Q[:, 2]*W+fz[2])*np.sin((Q[:, 0]+Q[:, 1])*W*.8+fz[3]); C = np.array([n[:3] for n in nuvole]); tutto = C.mean(0)   # vuoti: si vedono cielo e rami
-        utili = utili[buco < (.28 if gig else .42)]; peso = .10+dist[utili]/D; figli = np.bincount(G[1:], minlength=len(P)); peso += .9*(figli[utili] == 0); t = rr.choice(utili, q, p=peso/peso.sum()); base = su[t]; g = np.where(G[base] >= 0, G[base], 0)
+        utili = utili[buco < (-.34 if gig else .22)]; peso = .10+dist[utili]/D; figli = np.bincount(G[1:], minlength=len(P)); peso += (.25 if gig else .7)*(figli[utili] == 0); t = rr.choice(utili, q, p=peso/peso.sum()); base = su[t]; g = np.where(G[base] >= 0, G[base], 0)
         verso = P[t]-P[base]; lv = np.linalg.norm(verso, axis=1); cresce = P[base]-P[g]; cresce /= np.linalg.norm(cresce, axis=1)[:, None]+1e-9; d0 = np.where((lv > .15)[:, None], verso/(lv[:, None]+1e-9), cresce); fuori = P[base]-tutto; fuori /= np.linalg.norm(fuori, axis=1)[:, None]+1e-9
         dirz = d0+.45*fuori+rr.normal(0, .42, (q, 3))+A3(0, .14, 0); L = np.clip(lv+.45*D, D*.80, D*1.55)*rr.uniform(.82, 1.12, q); rosa = rr.random(q) < .30
-        L[rosa] = D*rr.uniform(.75, 1.1, rosa.sum()); dirz[rosa] = rr.normal(size=(rosa.sum(), 3)); parti = [schede(P[base[s]], dirz[s], L[s], (L[s]*.92 if c == 0 else L[s]), rr, nuvole, np.full(s.sum(), ce), c, tutto) for s, ce, c in ((~rosa, 0, 0), (rosa, 1, .5)) if s.any()]
+        L[rosa] = D*rr.uniform(.75, 1.1, rosa.sum()); dirz[rosa] = rr.normal(size=(rosa.sum(), 3)); parti = [schede(P[base[s]], dirz[s], L[s], L[s]*(.92 if c == 0 else 1), rr, nuvole, np.full(s.sum(), ce), c, tutto) for s, ce, c in ((~rosa, 1 if liv == 0 and not gig else 0, 0), (rosa, 1 if liv == 0 and not gig else 0, .42)) if s.any()]
         v, uv, nn, prof, alto = [np.concatenate(z) for z in zip(*parti)]
-        sb = rr.normal(0, .30, (q, 1, 3)); nn = nn+sb; nn /= np.linalg.norm(nn, axis=2, keepdims=True)      # ogni rametto prende la luce un po' a modo suo: niente palle lisce
+        sb = rr.normal(0, .42 if gig else .30, (q, 1, 3)); nn = nn*(.72 if gig else .85)+(m0 := v.mean(1)-tutto)[:, None]/np.linalg.norm(m0, axis=1)[:, None, None]*(.45 if gig else .25)+sb; nn /= np.linalg.norm(nn, axis=2, keepdims=True)      # ogni rametto prende la luce un po' a modo suo: niente palle lisce
         occ = np.clip(interno+.62*prof**1.4+.16*alto, .25, 1); fatti.append(foglie_blender(nome+'_foglie'+suf, v, uv, nn, occ, tinta+rr.uniform(-scarto, scarto, q)+.05*alto, .20+.16*np.clip(prof, 0, 1)))
     return fatti
 
@@ -132,24 +132,35 @@ def albero_secco():
 
 def gigante():
     # nuvole prese dalla bozza (x lungo lo schermo, y altezza), con profondità inventata
-    N = [(-5.0, 12.6, .6, 2.9, 1.7, 2.4), (-7.9, 9.3, 1.2, 2.0, 1.1, 1.8), (-2.9, 15.8, -1.0, 2.5, 1.6, 2.3), (.7, 18.0, .4, 2.5, 1.7, 2.3), (3.7, 14.9, 1.0, 2.3, 1.5, 2.1), (6.3, 11.0, -.4, 2.4, 1.2, 2.0), (8.4, 8.6, .8, 1.7, .8, 1.5), (3.1, 11.0, 2.6, 1.6, .9, 1.5), (-1.6, 12.4, -2.8, 2.0, 1.3, 1.9), (-5.9, 7.3, -1.8, 1.6, .8, 1.4), (.2, 13.9, 3.0, 1.7, 1.1, 1.6), (5.6, 7.6, -2.8, 1.4, .7, 1.4), (-9.6, 11.6, -.6, 1.4, .9, 1.4), (2.6, 17.0, -2.2, 1.7, 1.1, 1.6)]
+    N = [(-4.7, 12.5, .6, 2.5, 1.5, 2.2), (-6.8, 9.2, 1.2, 1.8, 1.0, 1.7), (-2.9, 15.8, -1.0, 2.5, 1.6, 2.3), (.7, 18.0, .4, 2.5, 1.7, 2.3), (3.7, 14.9, 1.0, 2.3, 1.5, 2.1), (6.3, 11.0, -.4, 2.4, 1.2, 2.0), (8.4, 8.6, .8, 1.7, .8, 1.5), (3.1, 11.0, 2.6, 1.6, .9, 1.5), (-1.6, 12.4, -2.8, 2.0, 1.3, 1.9), (-5.9, 7.3, -1.8, 1.6, .8, 1.4), (.2, 13.9, 3.0, 1.7, 1.1, 1.6), (5.6, 7.6, -2.8, 1.4, .7, 1.4), (2.6, 17.0, -2.2, 1.7, 1.1, 1.6)]
     # ogni nuvola si apre in ciuffi piu piccoli: tra uno e l'altro si vedono cielo e rami
     r = np.random.default_rng(5); M = []
     for x, y, z, a, b, c in N:
-        for k in range(4 if a > 1.9 else 3): d = r.normal(size=3); d /= np.linalg.norm(d); d[1] *= .7; q = r.uniform(.56, .78); M.append((x+d[0]*a*1.0, y+d[1]*b*1.0, z+d[2]*c*1.0, a*q, b*q*.95, c*q))
+        for k in range(6 if a > 1.9 else 4): d = r.normal(size=3); d /= np.linalg.norm(d); d[1] *= .8; q = r.uniform(.46, .80); M.append((x+d[0]*a*.95, y+d[1]*b*1.15, z+d[2]*c*.95, a*q, b*q*1.05, c*q))
     # rametti che escono dal bordo della chioma
-    for k in range(20): x, y, z, a, b, c = N[k % len(N)]; g = r.uniform(0, 6.283); q = r.uniform(1.25, 1.55); M.append((x+np.cos(g)*a*q, y+r.uniform(-.5, .25)*b, z+np.sin(g)*c*q, .55, .28, .55))
+    for k in range(34): x, y, z, a, b, c = N[k % len(N)]; g = r.uniform(0, 6.283); q = r.uniform(1.25, 1.55); M.append((x+np.cos(g)*a*q, y+r.uniform(-.5, .25)*b, z+np.sin(g)*c*q, .55, .28, .55))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return albero('albero_gigante', N, T, 11, .80, 1.42, 5400, 7600, .42, .012, l1=.25, taglio=.020, ucci=.50, interno=.42, scarto=.12)
-def medio_a(): return albero('albero_a', apri([(-.3, 7.7, 0, 2.0, 1.3, 1.9), (-2.4, 6.0, .5, 1.7, 1.0, 1.6), (2.3, 6.4, -.3, 1.8, 1.1, 1.7), (.8, 9.0, -.3, 1.4, .9, 1.4), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
-def medio_b(): return albero('albero_b', apri([(-1.7, 6.2, .3, 2.2, 1.1, 1.9), (2.1, 6.9, .5, 2.0, 1.0, 1.8), (.2, 8.2, -.6, 2.0, 1.0, 1.8), (3.4, 5.4, -.9, 1.5, .7, 1.4), (-3.5, 5.1, .9, 1.4, .7, 1.3), (.3, 6.4, 2.3, 1.5, .8, 1.4), (-.4, 6.0, -2.5, 1.5, .8, 1.4)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
+    return albero('albero_gigante', N, T, 11, .68, .96, 3500, 11000, .42, .012, l1=.40, taglio=.016, ucci=.42, interno=.56, scarto=.20)
+def medio_a(): return albero('albero_a', apri([(-.3, 7.7, 0, 2.0, 1.3, 1.9), (-2.4, 6.0, .5, 1.7, 1.0, 1.6), (2.3, 6.4, -.3, 1.8, 1.1, 1.7), (.8, 9.0, -.3, 1.4, .9, 1.4), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3, 5), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, .78, 1750, 1500, .34, .012, l1=.165, interno=.30, ucci=.52)
+def medio_b(): return albero('albero_b', apri([(-1.7, 6.2, .3, 2.2, 1.1, 1.9), (2.1, 6.9, .5, 2.0, 1.0, 1.8), (.2, 8.2, -.6, 2.0, 1.0, 1.8), (3.4, 5.4, -.9, 1.5, .7, 1.4), (-3.5, 5.1, .9, 1.4, .7, 1.3), (.3, 6.4, 2.3, 1.5, .8, 1.4), (-.4, 6.0, -2.5, 1.5, .8, 1.4)], 4, 5), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, .80, 1750, 1500, .34, .012, l1=.165, interno=.30, ucci=.52)
 def cespuglio():
-    import bpy
-    fatti = []
-    for k, (q, s) in enumerate(((120, .56), (34, .92))):
-        r = np.random.default_rng(9+k); N = [(0, .30, 0, .75, .55, .65), (.55, .25, .2, .5, .40, .5), (-.5, .22, -.1, .5, .42, .5)]; C = np.array(N); i = r.integers(0, 3, q); d = r.normal(size=(q, 3)); d[:, 1] = np.abs(d[:, 1])*1.35-.42; d /= np.linalg.norm(d, axis=1)[:, None]; P = C[i, :3]+d*C[i, 3:]*r.uniform(.6, 1.12, (q, 1)); P[:, 1] = np.maximum(P[:, 1], .10)
-        v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender('cespuglio_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.16+1.05*P[:, 1], .16, 1), .58+r.uniform(-.14, .14, q), np.clip(.10+.2*P[:, 1], 0, .4), 1.))
+    """Tre forme: a tondo, b basso e largo, c arbusto con i rametti che escono. Ognuna con due dettagli."""
+    fatti = []; forme = dict(
+        a=([(0, .42, 0, .62, .55, .60), (.42, .34, .22, .42, .40, .42), (-.36, .30, -.24, .40, .42, .40), (.05, .72, -.05, .36, .30, .36)], 150, .40),
+        b=([(0, .16, 0, .80, .30, .62), (.78, .13, .26, .52, .26, .46), (-.70, .15, -.20, .56, .28, .50), (.20, .14, -.62, .50, .22, .42), (-.25, .12, .60, .46, .22, .40)], 150, .38))
+    for f, (N, q0, s0) in forme.items():
+        C = np.array(N)
+        for k, (q, s) in enumerate(((q0, s0), (38, s0*1.9))):
+            r = np.random.default_rng(9+k+ord(f)); i = r.choice(len(N), q, p=C[:, 3]/C[:, 3].sum()); d = r.normal(size=(q, 3)); d[:, 1] = np.abs(d[:, 1])*1.35-.42; d /= np.linalg.norm(d, axis=1)[:, None]; P = C[i, :3]+d*C[i, 3:]*r.uniform(.62, 1.22, (q, 1)); P[:, 1] = np.maximum(P[:, 1], .06); top = C[:, 1].max()+C[:, 4].max()
+            v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender(f'cespuglio_{f}_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.14+.95*P[:, 1]/top, .14, 1), .50+r.uniform(-.16, .16, q), np.clip(.10+.2*P[:, 1], 0, .4), 1.))
+    N = [(0, .7, 0, .9, .8, .9)]
+    for k, (q, L0) in enumerate(((78, .62), (24, 1.0))):                       # arbusto: verghe dal ceppo, ognuna con i suoi rametti
+        r = np.random.default_rng(31+k); vg = []
+        for i in range(11): a = i*2.4+r.uniform(-.4, .4); l = r.uniform(.8, 1.45); ap = r.uniform(.25, .75); vg.append((A3(np.cos(a)*.06, 0, np.sin(a)*.06), A3(np.cos(a)*ap*l, l, np.sin(a)*ap*l)))
+        P, D, L = [], [], []
+        for i in range(q): b, e = vg[i % 11]; t = r.uniform(.12, .95) if i >= 11 else .72; p = b+(e-b)*t; p[1] -= .10*t*t; d = unit(e-b)*(.9 if i < 11 else .55)+r.normal(0, .42, 3)*(i >= 11)+A3(0, .10, 0); P.append(p); D.append(d); L.append(L0*r.uniform(.75, 1.2)*(1.15 if i < 11 else 1-.3*t))
+        P, D, L = np.array(P), np.array(D), np.array(L); v, uv, nn, prof, alto = schede(P, D, L, L*.8, r, N, np.full(q, 1 if k == 0 else 0), 0, A3(0, .3, 0)); fatti.append(foglie_blender('cespuglio_c_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.22+.72*P[:, 1], .22, 1), .56+r.uniform(-.14, .14, q), np.clip(.12+.22*P[:, 1], 0, .45), 1.))
     return fatti
 
 def felce():
@@ -305,10 +316,23 @@ def ciuffo():
     """Erba alta a ciuffi: lame sottili e curve, verdi alla base e secche in punta."""
     m = Maglia(77); r = np.random.default_rng(77)
     for i in range(34):
-        a = i*2.4+r.uniform(-.5, .5); d = r.uniform(.01, .20)**1.1; h = r.uniform(.16, .50)*(1.1-1.2*d); w = r.uniform(.0045, .0080); b = A3(np.cos(a)*d, -.03, np.sin(a)*d); a2 = a+r.normal(0, .6); u = A3(np.cos(a2), 0, np.sin(a2)); l = A3(-u[2], 0, u[0]); pg = r.uniform(.05, .20)+d*.6; l = l*np.cos(q := r.uniform(-.8, .8))+u*np.sin(q)
+        a = i*2.4+r.uniform(-.5, .5); d = r.uniform(.01, .20)**1.1; h = r.uniform(.16, .50)*(1.1-1.2*d); w = r.uniform(.0032, .0056); b = A3(np.cos(a)*d, -.03, np.sin(a)*d); a2 = a+r.normal(0, .6); u = A3(np.cos(a2), 0, np.sin(a2)); l = A3(-u[2], 0, u[0]); pg = r.uniform(.10, .30)+d*.6; l = l*np.cos(q := r.uniform(-.8, .8))+u*np.sin(q)
         P = np.array([[b-l*w, b+l*w], [b+u*pg*.30+A3(0, h*.62, 0)-l*w*.75, b+u*pg*.30+A3(0, h*.62, 0)+l*w*.75], [b+u*pg+A3(0, h, 0), b+u*pg+A3(0, h*.985, 0)+l*.001]]); sec = r.uniform(-.12, .16); t = np.clip(np.array([[.05, .05], [.38, .38], [.74, .74]])+sec, 0, 1)
         m.rete(P, np.array([[[0, 1], [.1, 1]], [[0, .5], [.1, .5]], [[0, 0], [.1, 0]]]), 'erba', t, np.array([[0, 0], [.14, .14], [.40, .40]]), gira=bool(i % 2))
     return [in_blender(m, 'ciuffo', ao=False)]
+
+def canna():
+    """Canne di riva: fusti dritti con foglie lunghe che ricadono e qualche pannocchia bruna."""
+    m = Maglia(78); r = np.random.default_rng(78)
+    for i in range(9):
+        a = i*2.4; d = r.uniform(.02, .24); h = r.uniform(.95, 1.75); b = A3(np.cos(a)*d, -.08, np.sin(a)*d); u = A3(np.cos(a), 0, np.sin(a)); pd = u*r.uniform(.03, .16); l = A3(-np.sin(a+.6), 0, np.cos(a+.6))*.012
+        F = lambda t: b+A3(0, h*t, 0)+pd*t*t
+        m.rete(np.array([[F(t)-l*(1-.5*t), F(t)+l*(1-.5*t)] for t in (0, .5, 1.)]), np.array([[[0, 1-t], [.1, 1-t]] for t in (0, .5, 1.)]), 'erba', np.array([[t, t] for t in (.15, .5, .85)]), np.array([[t, t] for t in (0, .10, .34)]), gira=bool(i % 2))
+        for k in range(4):                                                                    # foglie a nastro
+            t = r.uniform(.15, .75); g = r.uniform(0, 6.283); w = A3(np.cos(g), 0, np.sin(g)); q = A3(-np.sin(g), 0, np.cos(g))*.017; L = r.uniform(.30, .62); p = F(t); V = [p, p+w*L*.45+A3(0, L*.55, 0), p+w*L+A3(0, L*.38, 0)]; tn = r.uniform(.25, .7)
+            m.rete(np.array([[V[0]-q*.6, V[0]+q*.6], [V[1]-q, V[1]+q], [V[2]-q*.05, V[2]+q*.05]]), np.array([[[0, 1], [.1, 1]], [[0, .5], [.1, .5]], [[0, 0], [.1, 0]]]), 'erba', np.array([[tn, tn], [tn+.1, tn+.1], [min(1, tn+.3)]*2]), np.array([[.05+.2*t]*2, [.12+.22*t]*2, [.2+.24*t]*2]), gira=bool(k % 2))
+        if i % 3 == 0: z = np.linspace(0, 2*np.pi, 6)[:-1]; m.spazza([F(.95), F(.97), F(1.03), F(1.05)], np.stack([.015*np.cos(z), .015*np.sin(z)], -1), 'corteccia', scala=[.4, 1, 1, .3], tinta=.7, uvs=(.5, .5))
+    return [in_blender(m, 'canna', ao=False)]
 
 def tronco_caduto():
     """Vecchio tronco sradicato: radici a ventaglio, moncone spezzato."""
@@ -319,6 +343,19 @@ def tronco_caduto():
         m.spazza([p, q, e], [(.16, 0), (.05, .14), (-.13, .09), (-.13, -.09), (.05, -.14)], 'corteccia', tinta=.42, uvs=(.4, .5), scala=[1.2, .6, .12])
     m.spazza([(-1.0, .85, 0), (-1.25, 1.35, .15), (-1.6, 1.75, .2)], [(.13, 0), (.04, .12), (-.10, .08), (-.10, -.08), (.04, -.12)], 'corteccia', tinta=.48, uvs=(.4, .5), scala=[1, .7, .4])
     return [in_blender(m, 'tronco_caduto', ao_dist=1.2, campioni=24)]
+
+def memoria(nome, fai):
+    """Le rocce scolpite costano minuti e cambiano di rado: con RIUSA=1 si riprendono dall'ultima cottura, se la ricetta non è cambiata."""
+    import bpy, hashlib, inspect
+    cart = os.environ.get('CUCINA'); chiave = hashlib.md5(''.join(inspect.getsource(o) for k, o in sorted(globals().items()) if k in ('spacca', 'pinnacolo_vicino', 'aggancia', 'pinnacolo', 'chiome_pinnacolo', 'pinnacoli', 'sfera', 'onde3', 'sasso_vero', 'pietre_blender', 'tana', 'rocce')).encode()).hexdigest()[:10] if cart else ''
+    f = f'{cart}/{nome}_{chiave}.blend'
+    if cart and os.path.exists(f):
+        with bpy.data.libraries.load(f) as (da, a): a.objects = list(da.objects)
+        for o in a.objects: bpy.context.scene.collection.objects.link(o)
+        return list(a.objects)
+    o = fai()
+    if cart: bpy.data.libraries.write(f, set(o))
+    return o
 
 def tana():
     """Tana dei lupi: uno sperone di roccia con due lastroni che si reggono e una bocca nera. Fronte +Z, larga circa 13 m, alta 6."""
@@ -348,8 +385,8 @@ def ossa():
         d = A3(np.cos(a), 0, np.sin(a))*l; c = A3(x, .045, z); m.spazza([c-d, c-d*.82, c-d*.55, c+d*.55, c+d*.82, c+d], t(.030, 5), 'sasso', scala=[1.1, 1.7, .8, .8, 1.6, 1.0], **osso)
     return [in_blender(m, 'ossa', ao_dist=.5, campioni=24, minimo=.35)]
 
-TUTTI = dict(ciuffo=ciuffo, tronco_caduto=tronco_caduto, tana=tana, ossa=ossa, albero_secco=albero_secco, gigante=gigante, medio_a=medio_a, medio_b=medio_b, cespuglio=cespuglio, felce=felce, rocce=rocce, pinnacoli=pinnacoli)
+TUTTI = dict(ciuffo=ciuffo, canna=canna, tronco_caduto=tronco_caduto, tana=tana, ossa=ossa, albero_secco=albero_secco, gigante=gigante, medio_a=medio_a, medio_b=medio_b, cespuglio=cespuglio, felce=felce, rocce=rocce, pinnacoli=pinnacoli)
 if __name__ == '__main__':
     pulisci(); f = []
-    for n in (sys.argv[2:] or TUTTI): f += TUTTI[n]()
+    for n in (sys.argv[2:] or TUTTI): f += memoria(n, TUTTI[n]) if n in ('tana', 'rocce', 'pinnacoli') else TUTTI[n]()
     esporta(f, sys.argv[1])

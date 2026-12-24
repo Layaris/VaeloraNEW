@@ -24,7 +24,7 @@ void main(){ float r=n(vec2((vW.x+vW.z)*7.,vW.y*4.-tempo*6.))*.6+n(vec2((vW.x-vW
  float a=(pow(vB,3.6)*.86+pieno*.22)*f*forza*vC; if(scaglie>0.){ // bronzo vero: coprente, con luce sua, a scaglie; il fronte che sale è rovente
   vec2 k=vec2(atan(vP.x,vP.z)*7.+vP.x*30.,vP.y*36.); k.x+=mod(floor(k.y),2.)*.5; vec2 sf=fract(k)-vec2(.5,0.); float sd=length(sf*vec2(1.,.8)); float orlo=smoothstep(.13,.02,abs(sd-.56)); float su=smoothstep(fronte+.012,fronte-.02,vP.y); float luce=smoothstep(.032,.0,abs(vP.y-fronte))*smoothstep(.84,.76,vP.y);
   vec3 N=normalize(vN+vec3(sf.x*.35,(sd-.35)*.55,0.)); float dif=.5+.5*dot(N,normalize(vec3(.35,.85,.4))); float lustro=pow(max(0.,dot(N,normalize(vec3(.30,.62,.72)))),26.); float co=clamp(su*forza*scaglie*1.15,0.,1.);
-  vec3 tinta=colore/max(max(colore.r,colore.g),.01); vec3 m=mix(vec3(.022,.007,.003),vec3(.27,.098,.028),dif*dif)*mix(vec3(1.),tinta*1.2,.22)*(1.-orlo*.75)+vec3(1.5,.86,.36)*lustro*1.05+colore*pow(vB,3.)*.42;
+  vec3 tinta=colore/max(max(colore.r,colore.g),.01); vec3 m=mix(vec3(.016,.008,.004),vec3(.34,.185,.072),dif*dif*dif)*mix(vec3(1.),tinta*1.2,.10)*(1.-orlo*.80)+vec3(1.15,.82,.50)*lustro*lustro*.95+colore*pow(vB,4.)*.30;
   gl_FragColor=vec4(m*co*.93+colore*luce*1.5*forza,1.); if(co+luce<.01) discard; float cop=co*.93;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

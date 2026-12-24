@@ -52,7 +52,7 @@ function terrenoPiano(x: number, z: number): number {
   const h = terrenoBase(x, z); let w = 0, s = 0, m = 0;
   // chi è più vicino comanda: dentro una radura le altre non contano
   for (const p of PIANI) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d > 24) continue; const k = 1 - liscio(1, 24, d), q = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += q; m += q * p.h; }
-  return s > 0 ? mescola(h, m / s + (h - m / s) * 0.10, w) : h;
+  return s > 0 ? mescola(h, m / s + (h - m / s) * 0.17, w) : h;
 }
 /** Quota delle rive del ruscello, calcolata una volta lungo il suo corso e resa liscia. */
 const CORSO = (() => { const n = 100, da = RUSCELLO.da - 9, passo = (RUSCELLO.a - RUSCELLO.da + 18) / (n - 1), q: number[] = []; for (let i = 0; i < n; i++) { const x = da + i * passo, z = centroRuscello(x); q.push(Math.min(terrenoPiano(x, z), terrenoPiano(x, z - 4), terrenoPiano(x, z + 4))); }
@@ -73,6 +73,15 @@ export function altezzaTerreno(x: number, z: number): number {
   return h + (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
 }
 
+/** Fuori dalla mappa il terreno continua: resta alto per una decina di metri (il colle ha uno spessore), poi scende alla piana. Al confine coincide con `altezzaTerreno`. */
+export function altezzaFuori(x: number, z: number): number {
+  const L = lumeria.lato / 2, cx = Math.min(L, Math.max(-L, x)), cz = Math.min(L, Math.max(-L, z)), d = Math.hypot(x - cx, z - cz), h = altezzaTerreno(cx, cz); if (d <= 0) return h;
+  const piana = PIANA + 5 * Math.sin(x * 0.021 + 1) * Math.cos(z * 0.017), nord = liscio(-150, -256, cz), meta = mescola(Math.min(h - 16, 14), piana, nord), k = liscio(10, 78, d + 9 * (rumore(x * 0.05 + 7, z * 0.05) - 0.5) * liscio(0, 12, d));
+  const n = rumore(x * 0.011 + 2, z * 0.011);
+  return mescola(h + (rumore(x * 0.09, z * 0.09 + 3) - 0.5) * 3 * liscio(0, 14, d), meta, k) + liscio(170, 430, d) * Math.max((62 + 26 * n) * (1 - 0.45 * nord), h - meta + 8 + 22 * n); // in fondo un giro di colli azzurri: anche dalla cima del bordo il mondo non finisce
+}
+const PIANA = altezzaTerreno(-42, -254) - 6;
+
 /** Come si posa un oggetto: quota della base e verso l'alto. */
 export interface Posato { x: number; y: number; z: number; nx: number; ny: number; nz: number }
 /** Posa un oggetto largo `r` sul terreno vero: si inclina col pendio (`segue` 0..1) e scende finché nessun punto della base resta sospeso. */
@@ -84,7 +93,7 @@ export function appoggio(x: number, z: number, r: number, segue: number, affonda
   const l = Math.hypot(gx, 1, gz); return { x, y: h0 + giu - affonda, z, nx: -gx / l, ny: 1 / l, nz: -gz / l };
 }
 /** Raggio della base, quanto segue il pendio e quanto affonda, per ogni cosa posata nella valle. Il client e le prove usano solo queste. */
-export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const };
+export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const, canna: (s: number) => [0.14 * s, 0, 0.1] as const };
 const DRITTI = /stendardo|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto/;
 export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
   if (/portale|forgia|ponte|casa|padiglione|rovina_arco/.test(p.m)) return null; // hanno le fondamenta

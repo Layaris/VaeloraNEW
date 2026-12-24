@@ -1,6 +1,6 @@
 """Ricetta del Guerriero: da zero al file .blend e alle texture.
 Uso: python -I ricetta.py <cartella mpfb2> <cartella di lavoro> [--lato 2048] [--ao 32]"""
-import os, sys, time, math
+import json, os, sys, time, math
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 import bpy
 import numpy as np
@@ -106,7 +106,9 @@ def mesh(nome, pezzi, lato, ao, mat):
 def costruisci(dati):
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.capelli_campo, c.testa0 = capelli.campo, np.array(ao.data.bones['head'].head_local)
     busto.busto(c, pz); busto.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); busto.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
-    # ossa secondarie e agganci
+    # ossa secondarie e agganci. Quelle dei teli sono congelate: le usa chi anima, e non cambiano quando si ritoccano le stoffe
+    fisse = json.load(open(os.path.join(corpo.QUI, 'ossa-teli.json'))); assert set(fisse) == set(vestiti.OSSA_EXTRA), 'ossa dei teli diverse da quelle congelate'
+    for n, (pa, h, t) in fisse.items(): vestiti.OSSA_EXTRA[n] = (pa, np.array(h), np.array(t))
     H0, dm, Lm, lat, su = c.mano; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones
     for n, (pa, h, t) in {**vestiti.OSSA_EXTRA, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}.items(): e = E.new(n); e.head, e.tail = Vector(h), Vector(t); e.roll = 0

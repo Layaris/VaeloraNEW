@@ -18,7 +18,7 @@ Se una cosa non è scritta, usa la proposta più semplice coerente con le regole
 - Voto e difetti veri, sempre.
 - Ogni sua correzione diventa prima una riga in `docs/26-lezioni.md`, poi un lavoro.
 - **Modello e sforzo (Daniele, 24/12/2026)**: Opus 5.6 con sforzo **alto** di norma. Il massimo solo per errori troppo complicati, per non bruciare l'abbonamento. Vale per tutti e due i Claude e per i loro subagenti.
-- Aggiornalo con screenshot o video almeno ogni 30 minuti mentre lavori. Se serve un'informazione chiedila in chat, ma intanto vai avanti.
+- Parte A: dal 24/12 (17:46 UTC) aggiornalo solo quando tutto è finito e a 100, o se serve una sua scelta. Parte B: screenshot o video almeno ogni 30 minuti mentre lavori. Se serve un'informazione chiedila in chat, ma intanto vai avanti.
 - Le sue richieste, con la data, sono in `docs/32-richieste-di-daniele.md`: leggile.
 
 ## Regole che non si toccano
