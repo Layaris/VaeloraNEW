@@ -42,5 +42,14 @@ describe('percorso', () => {
     let peggio = 0; t0 = process.hrtime.bigint(); for (let k = 0; k < 300; k++) { l.forEach((g, i) => { b.m.s.combattimento.sposta(g, Math.sin(b.m.ora + i) * 0.2, 0.05); }); const t = process.hrtime.bigint(); b.avanza(0.05); peggio = Math.max(peggio, Number(process.hrtime.bigint() - t) / 1e6); l.forEach((g) => b.sim.ritira(g.id)); }
     const ms = Number(process.hrtime.bigint() - t0) / 3e8; console.log(`una ricerca ${una.toFixed(2)} ms (${costo} celle); passo con 300 ostacoli e ${b.mostri().filter((e) => mente(e).stato === 'insegue').length} in lotta: medio ${ms.toFixed(2)} ms, peggiore ${peggio.toFixed(1)} ms`);
     expect(una).toBeLessThan(5); expect(ms).toBeLessThan(25);
-  });
+  }, 30000);   // a macchina carica l'avvio da solo può passare i 5 s
+  it('in coda: quaranta mostri dietro lo stesso muro trovano tutti la strada in meno di un secondo, e due partite uguali restano uguali', () => {
+    const gioca = () => {
+      const b = banco({ ostacoli: [muro(0, 0, 14, 0.5)] }), g = b.giocatore(0, 6, 10), l = Array.from({ length: 40 }, (_, i) => b.m.s.mostri.crea('lupo_grigio', (i % 10) * 1.6 - 7.2, -4 - Math.floor(i / 10) * 1.6)); b.avanza(0.6);
+      for (const e of l) b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1 }); b.avanza(1);
+      const senza = l.filter((e) => !e.morto && mente(e).stato === 'insegue' && !mente(e).vede && !mente(e).strada).length; b.avanza(6);
+      return { senza, arrivati: l.filter((e) => e.z > 0).length, dove: l.map((e) => [e.x, e.z]) };
+    };
+    const a = gioca(); expect(a.senza).toBe(0); expect(a.arrivati).toBeGreaterThan(35); expect(gioca()).toEqual(a);
+  }, 30000);
 });

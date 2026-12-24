@@ -17,8 +17,10 @@ const PORTATORE = { vita: 3, vale: 3 }, SMARRITO = { lontano: [30, 45], passo: 2
 const SALMA = 3, AIUTO = 20, PERSO = 36, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
 const RARITA_SORPRESA = { dorato: 'leggendario', antico: 'raro', portatore: 'fine', smarrito: 'raro', ladro: 'leggendario' } as const, FUGGONO = new Set<Sorpresa>(['dorato', 'ladro', 'smarrito']);
 const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
-/** strade: celle cercate al massimo in un passo da tutti i mostri, secondi prima di rifare i conti, secondi prima di rinunciare a chi non si raggiunge */
-const CELLE_PER_PASSO = 1500, RIFAI = 1.2, RINUNCIA = 8;
+/** strade: celle da cercare che si guadagnano a ogni passo (una ricerca può andare in debito, e allora si aspetta), secondi prima di rifare i conti, secondi prima di rinunciare a chi non si raggiunge */
+const CELLE_PER_PASSO = 500, RIFAI = 1.2, RINUNCIA = 8;
+/** una strada appena trovata vale anche per i compagni vicini diretti allo stesso punto: secondi, metri dal punto d'arrivo, metri dal compagno */
+const RIUSO = { sec: 0.6, arrivo: 1.5, vicino: 10 };
 const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa' | 'guida';
@@ -145,16 +147,37 @@ export function creaMostri(m: Mondo): SistemaMostri {
     return vicino && { g: vicino, sente };
   }
 
-  const strade = creaPercorsi(m.mappa); let celle = 0;
+  const strade = creaPercorsi(m.mappa);
+  /** chi aspetta una strada, in ordine d'arrivo; il tetto si conta in celle e non in tempo, così la partita resta ripetibile */
+  const fila = new Map<IdEntita, { e: Entita; x: number; z: number }>(); let credito = CELLE_PER_PASSO;
+  let fatte: { punti: { x: number; z: number }[]; x: number; z: number; raggio: number; completa: boolean; ora: number }[] = [];
+  function cercaStrade(): void {
+    credito = Math.min(CELLE_PER_PASSO, credito + CELLE_PER_PASSO); if (!fila.size) return;
+    fatte = fatte.filter((f) => m.ora - f.ora < RIUSO.sec);
+    for (const [id, { e, x, z }] of fila) {
+      if (credito <= 0) break; fila.delete(id);
+      const ia = mente(e); if (e.morto || ia.stato === 'dorme' || m.entita.get(id) !== e) continue;
+      let punti: { x: number; z: number }[] | null = null, completa = false;
+      for (const f of fatte) {
+        if (f.raggio < e.raggio || Math.hypot(f.x - x, f.z - z) > RIUSO.arrivo) continue;
+        for (let k = f.punti.length - 1; k >= 0 && !punti; k--) if (dist(f.punti[k]!, e) < RIUSO.vicino && strade.aperta(e, f.punti[k]!, e.raggio, m.mappa.sicure.length > 0)) { punti = f.punti.slice(k); completa = f.completa; }
+        if (punti) break;
+      }
+      if (!punti) {
+        const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 }); credito -= r.costo; punti = r.punti; completa = r.completa;
+        fatte.push({ punti: [{ x: e.x, z: e.z }, ...punti], x, z, raggio: e.raggio, completa, ora: m.ora });
+      }
+      ia.strada = { punti, k: 0, x, z, rifai: m.ora + RIFAI * (completa ? 1 : 2) + (e.id % 5) * 0.1 }; ia.chiusoDa = completa ? undefined : (ia.chiusoDa ?? m.ora);
+    }
+  }
   const v = { x: 0, z: 0 };
   /** come verso(), ma se la linea diretta è chiusa segue una strada attorno agli ostacoli */
   function vai(e: Entita, ia: Mente, x: number, z: number, vel: number, dt: number): void {
     if (m.mappa.ostacoli.length) {
       if (!ia.strada || (m.passo + e.id) % PENSIERO === 0) {
-        if (strade.aperta(e, { x, z }, e.raggio)) { ia.strada = null; ia.chiusoDa = undefined; }
-        else if ((!ia.strada || m.ora >= ia.strada.rifai || Math.hypot(ia.strada.x - x, ia.strada.z - z) > 3) && celle < CELLE_PER_PASSO) {
-          const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 }); celle += r.costo;
-          ia.strada = { punti: r.punti, k: 0, x, z, rifai: m.ora + RIFAI + (e.id % 5) * 0.1 }; ia.chiusoDa = r.completa ? undefined : (ia.chiusoDa ?? m.ora);
+        if (strade.aperta(e, { x, z }, e.raggio)) { ia.strada = null; ia.chiusoDa = undefined; fila.delete(e.id); }
+        else if ((!ia.strada || m.ora >= ia.strada.rifai || Math.hypot(ia.strada.x - x, ia.strada.z - z) > 3)) {
+          const a = fila.get(e.id); if (a) { a.x = x; a.z = z; } else fila.set(e.id, { e, x, z });
         }
       }
       const s = ia.strada; if (s) {
@@ -300,7 +323,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   return {
     crea,
     passo(dt) {
-      svegli = []; turni.clear(); celle = 0;
+      svegli = []; turni.clear();
       for (const e of tutti) {
         if (m.entita.get(e.id) !== e) { tutti.delete(e); continue; }
         const ia = mente(e);
@@ -318,6 +341,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         // il turno si libera quando l'attacco è finito
         if (ia.turno !== null) { if (e.morto || (ia.prossimoAttacco > m.ora && e.azioneFinoA <= m.ora && !ia.corsa)) ia.turno = null; else turni.set(ia.turno, (turni.get(ia.turno) ?? 0) + 1); }
       }
+      cercaStrade();
       for (const e of svegli) {
         if (e.morto) continue;
         const ia = mente(e), i = indole(e);

@@ -51,11 +51,11 @@ export function creaPercorsi(mappa: MappaSim) {
     if (aperta(da, a, raggio, evita)) return { punti: [{ x: a.x, z: a.z }], completa: true, costo: 0 };
     const t = Math.max(0, TAGLIE.findIndex((r) => r >= raggio)), taglia = TAGLIE[t]!, kt = t * 2 + (evita ? 1 : 0);
     let chiuse = tavole.get(kt); if (!chiuse) tavole.set(kt, (chiuse = new Uint8Array(N * N)));
-    if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N).fill(NaN); }
+    if (!g) { g = new Float32Array(N * N); padre = new Int32Array(N * N); visto = new Int32Array(N * N); alto = new Float32Array(N * N); }
     const G = g, C = chiuse, mio = ++giro;   // visto = 2·giro se in lista, 2·giro+1 se chiuso
     const px = (i: number) => (i % N) + 0.5 - meta, pz = (i: number) => Math.floor(i / N) + 0.5 - meta;
     const ok = (i: number) => { if (!C[i]) C[i] = libero(px(i), pz(i), taglia + ARIA) && !(evita && sicuro(px(i), pz(i), taglia)) ? 1 : 2; return C[i] === 1; };
-    const quota = (i: number) => { const h = alto[i]!; return h === h ? h : (alto[i] = mappa.altezza(px(i), pz(i))); };
+    const quota = (i: number) => { const h = alto[i]!; return h || (alto[i] = mappa.altezza(px(i), pz(i)) || 1e-6); };   // 0 = da calcolare
     /** la cella libera più vicina al punto, entro 3 m */
     const cella = (p: Vec2) => {
       const cx = Math.floor(p.x + meta), cz = Math.floor(p.z + meta); let meglio = -1, dm = Infinity;
