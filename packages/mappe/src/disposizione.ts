@@ -1,0 +1,80 @@
+// Dove sta ogni cosa della Valle di Lumeria. Una sola lista: il client la disegna, la simulazione ne ricava gli ostacoli.
+import type { Ostacolo } from '@vaelora/protocol';
+
+export interface Posa { m: string; x: number; z: number; /** gradi attorno all'asse verticale, 0 = fronte verso +Z */ giro: number; s?: number; /** gruppo di disegno */ g: string; y?: number }
+
+/** Mezze misure degli ingombri [x, z] in metri, oppure raggio. */
+const INGOMBRI: Record<string, [number, number] | number> = {
+  casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
+  staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
+};
+
+const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
+/** Fila di staccionate da un punto a un altro. */
+const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[] => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2), a = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI; return Array.from({ length: n }, (_, i) => P(g, 'staccionata', x0 + (x1 - x0) * (i + 0.5) / n, z0 + (z1 - z0) * (i + 0.5) / n, a)); };
+
+export const FORGIA = { x: -14.1, z: -4.4, giro: 25 };
+export const PORTALE = { x: 5.4, z: -23.5, giro: -3 };
+export const ALBERO_GIGANTE = { x: -10.2, z: -20.5, giro: 0 };
+
+export const POSE: Posa[] = [
+  P('portale', 'portale', PORTALE.x, PORTALE.z, PORTALE.giro),
+  P('forgia', 'forgia', FORGIA.x, FORGIA.z, FORGIA.giro), P('forgia', 'tettoia', -8.5, -7.0, 14), P('forgia', 'stendardo', -6.95, -2.7, 4), P('forgia', 'cavalletto', -7.6, -4.4, 60), P('forgia', 'paletto', -6.2, -1.9), P('forgia', 'casse', -9.6, -10.0, 30), P('forgia', 'botti', -11.6, -10.6, 0),
+  P('casa', 'casa_alta', 16.6, -13.9, -100), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.3, -4.6, 12), P('casa', 'casse', 10.6, -7.0, -20), P('casa', 'giare', 12.4, -6.7), P('casa', 'muretto', 9.6, -13.6, 84), P('casa', 'lanterna', 9.1, -16.6, 0, 0.7),
+  P('banco', 'bancarella', 9.3, 2.0, -24), P('banco', 'paletto', 5.5, 0.5), P('banco', 'paletto', 6.4, -1.2), P('banco', 'botti', 13.2, 3.6),
+  P('arredi', 'lanterna', -1.7, -19.6), P('arredi', 'lanterna', 12.7, -20.4), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('arredi', 'giare', -4.8, -13.6),
+  ...fila('arredi', -11.4, -11.8, -5.2, -13.2), ...fila('arredi', -5.6, -24.6, -1.6, -24.0), ...fila('arredi', 12.6, -23.6, 16.6, -24.2), ...fila('arredi', 0.6, -28, 0.2, -40), ...fila('arredi', 10.6, -28, 10.2, -38), P('arredi', 'sacchi', 14.6, -26.4),
+  P('lontane', 'padiglione', -11.5, -39.5, 8), P('lontane', 'casa_bassa', -19.5, -30.5, 28), P('lontane', 'casa_bassa', -4.4, -52, -6), P('lontane', 'casa_bassa', 19.8, -34.5, -24), P('lontane', 'padiglione', 23, -51, -14), P('lontane', 'casa_bassa', -28, -44, 20),
+  // dietro la bozza: la piazza continua alle spalle del giocatore
+  P('sud', 'casa_bassa', -13.5, 17, 125), P('sud', 'padiglione', 1.5, 31, 180), P('sud', 'casa_bassa', 17.5, 17.5, -128), P('sud', 'casa_bassa', -22, 6.5, 84), P('sud', 'casa_bassa', 24.5, 1.5, -86), P('sud', 'lanterna', -6.4, 20), P('sud', 'lanterna', 8.4, 20), P('sud', 'stendardo', -9.6, 12.8, 150), P('sud', 'carretto', 10.4, 13.6, -130), P('sud', 'botti', -10.2, 19.6), P('sud', 'casse', 13.2, 20.4, 20), P('sud', 'sacchi', 12, 11.6),
+];
+
+const PORTALE_PIEDI: [number, number, number][] = [[-3.35, 0, 0.85], [3.35, 0, 0.85], [-6.1, 0, 0.7], [6.1, 0, 0.7], [-3.35, 1.55, 0.4], [3.35, 1.55, 0.4], [-3.35, -1.55, 0.4], [3.35, -1.55, 0.4]];
+/** Pezzi della forgia che fermano davvero: il pavimento si calpesta. [x, z, mezza x, mezza z] nel suo sistema */
+const FORGIA_PEZZI: [number, number, number, number][] = [[0, -3.1, 4.6, 0.25], [-4.4, 0, 0.25, 3.1], [4.4, -1.55, 0.25, 1.6], [-1.75, 0.1, 1.2, 1.4], [1.55, 2.15, 0.55, 0.36], [2.95, 1.25, 0.8, 0.65], [4.4, 3.1, 0.3, 0.3], [1.47, 3.1, 0.3, 0.3], [-1.47, 3.1, 0.3, 0.3], [-4.4, 3.1, 0.3, 0.3], [0.5, -2.1, 0.8, 0.4]];
+
+const nel = (o: { x: number; z: number; giro: number }, x: number, z: number) => { const a = o.giro * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: o.x + c * x + s * z, z: o.z - s * x + c * z }; };
+/** Punto del mondo da un punto locale di un edificio. */
+export const puntoDi = nel;
+
+export interface Pianta { v: 0 | 1; x: number; z: number; giro: number; s: number }
+export interface Masso { m: 'roccia_a' | 'roccia_b' | 'roccia_c'; x: number; z: number; giro: number; s: number }
+export interface Cespuglio { x: number; z: number; giro: number; s: number }
+
+const caso = (seme: number) => { let s = seme; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+
+/** Alberi, massi e cespugli della valle, sempre gli stessi. `libero` dice se lì si può piantare. */
+export function natura(libero: (x: number, z: number, r: number) => boolean, fitto: (x: number, z: number) => number, lato: number) {
+  const r = caso(4177); const alberi: Pianta[] = [], massi: Masso[] = [], cespugli: Cespuglio[] = [];
+  // messi a mano per la bozza
+  for (const [x, z, s, v] of [[11.2, -58, 1.75, 0], [21.5, -41, 1.35, 1], [27, -30, 1.3, 0], [-1, -62, 1.45, 1], [-20, -23, 1.2, 0], [-25, -14, 1.35, 1], [-24.5, -1, 1.3, 0], [29, -17, 1.4, 1], [-5.5, -45.5, 1.05, 0], [30, -44, 1.5, 0], [-33, -34, 1.5, 1], [26, 12, 1.3, 0], [-27, 14, 1.3, 1], [12, 30, 1.2, 0], [-12, 29, 1.35, 1]] as const) alberi.push({ x, z, s, v: v as 0 | 1, giro: r() * 360 });
+  for (const [x, z, s] of [[-13.4, -12.8, 1.3], [-12.2, -12.6, 1.1], [-10.6, -13.1, 1.35], [-9.0, -13.4, 1.2], [-7.4, -13.8, 1.05], [-8.4, -19.4, 1.2], [-12.4, -19.2, 1.4], [-11.2, -22.6, 1.3], [-14.6, -21.4, 1.5], [-6.8, -23.8, 1.0], [15.2, -22.6, 1.2], [17.2, -23.2, 1.4], [-3.4, -25.2, .9], [13.6, -17.6, 1.0], [-17.8, 3.6, 1.3], [-10.8, -8.8, .9]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
+  for (const [x, z, s] of [[-16.6, -17.8, .7], [-4.2, -26.6, .55], [16.4, -21.2, .5], [-19, 1, .6]] as const) massi.push({ m: 'roccia_b', x, z, s, giro: r() * 360 });
+  for (let i = 0; i < 9000 && alberi.length < 430; i++) {
+    const x = (r() - 0.5) * (lato - 12), z = (r() - 0.5) * (lato - 12), f = fitto(x, z), a = r(), b = r(); if (a > f) continue;
+    if (!libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 30)) continue; alberi.push({ x, z, v: b > 0.5 ? 1 : 0, giro: r() * 360, s: 0.85 + r() * 0.75 });
+  }
+  for (let i = 0; i < 4000 && massi.length < 110; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (!libero(x, z, 1.6)) continue; massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: 0.4 + r() ** 3 * 2.6 }); }
+  for (let i = 0; i < 6000 && cespugli.length < 420; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (r() > 0.25 + fitto(x, z) || !libero(x, z, 1)) continue; cespugli.push({ x, z, giro: r() * 360, s: 0.7 + r() * 1.1 }); }
+  return { alberi, massi, cespugli };
+}
+
+/** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
+export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number; s: number; sy?: number; pagoda?: boolean }[] = [
+  { m: 'a', x: 47, z: -254, giro: 20, s: 1.0, pagoda: true }, { m: 'b', x: 104, z: -238, giro: 140, s: 0.97, pagoda: true }, { m: 'c', x: 3, z: -300, giro: 60, s: 1.15 }, { m: 'c', x: 150, z: -262, giro: 200, s: 1.3 },
+  { m: 'c', x: -66, z: -74, giro: 310, s: 0.80, sy: 0.62 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.75 }, { m: 'a', x: -96, z: -262, giro: 260, s: 1.1 }, { m: 'a', x: -30, z: -400, giro: 110, s: 1.5 }, { m: 'b', x: 90, z: -410, giro: 10, s: 1.6 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
+  { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -268, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -220, z: -240, giro: 80, s: 1.4 },
+];
+const RAGGI = { a: 34, b: 38, c: 24 };
+
+export function ostacoliDi(n: ReturnType<typeof natura>): Ostacolo[] {
+  const o: Ostacolo[] = []; const rad = Math.PI / 180;
+  for (const p of POSE) { const q = INGOMBRI[p.m], s = p.s ?? 1; if (q === undefined) continue; if (typeof q === 'number') o.push({ f: 'cerchio', x: p.x, z: p.z, r: q * s }); else o.push({ f: 'rett', x: p.x, z: p.z, mx: q[0] * s, mz: q[1] * s, giro: p.giro * rad }); }
+  for (const [x, z, r] of PORTALE_PIEDI) o.push({ f: 'cerchio', ...nel(PORTALE, x, z), r });
+  for (const [x, z, mx, mz] of FORGIA_PEZZI) o.push({ f: 'rett', ...nel(FORGIA, x, z), mx, mz, giro: FORGIA.giro * rad });
+  o.push({ f: 'cerchio', x: ALBERO_GIGANTE.x, z: ALBERO_GIGANTE.z, r: 1.35 });
+  for (const a of n.alberi) o.push({ f: 'cerchio', x: a.x, z: a.z, r: 0.36 * a.s });
+  for (const m of n.massi) if (m.s > 0.55) o.push({ f: 'cerchio', x: m.x, z: m.z, r: 0.95 * m.s });
+  for (const p of PINNACOLI) if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 290) o.push({ f: 'cerchio', x: p.x, z: p.z, r: RAGGI[p.m] * p.s * 1.05 });
+  return o;
+}

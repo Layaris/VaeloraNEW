@@ -1,0 +1,40 @@
+"""Atlante delle foglie (4 caselle 512: due grappoli larghi, ramo di pino, cespuglio) con trasparenza a ritaglio."""
+import sys, os; sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'comune'))
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
+from rumori import hexa
+Q = 1024                                                              # si disegna al doppio e si riduce
+r = np.random.default_rng(3)
+def col(c, k): return tuple(int(np.clip(v*k*255, 0, 255)) for v in c)+(255,)
+def foglia(d, x, y, a, l, w, c, k):
+    """Foglia a due metà: una in luce e una in ombra, nervatura chiara."""
+    t = np.linspace(0, 1, 9); f = np.sin(np.pi*t**.8)*w*(1-.25*t); u = np.array([np.cos(a), np.sin(a)]); n = np.array([-u[1], u[0]]); b = r.normal(0, .12)
+    m = np.array([x, y])+np.outer(t*l, u)+np.outer(np.sin(t*np.pi)*l*b, n); A = m+np.outer(f, n); B = m-np.outer(f, n)
+    d.polygon([tuple(p) for p in np.vstack([m, A[::-1]])], fill=col(c, k*1.10)); d.polygon([tuple(p) for p in np.vstack([m, B[::-1]])], fill=col(c, k*.80)); d.line([tuple(p) for p in m], fill=col(c, k*1.32), width=2)
+def ramo(d, p0, p1, w): d.line([tuple(p0), tuple(p1)], fill=(58, 44, 30, 255), width=w)
+def grappolo(quante, lung, larg, colori, raggio=.40, schiac=1.):
+    im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in colori]; c0 = np.array([Q/2, Q*.52]); punte = []
+    for i in range(9):
+        a = i/9*6.283+r.uniform(-.3, .3); e = c0+np.array([np.cos(a), np.sin(a)*schiac])*Q*raggio*r.uniform(.65, 1.0); ramo(d, c0+(e-c0)*.05, e, 5); punte.append((e, a))
+        for q in (.45, .72): b = a+r.choice([-1, 1])*r.uniform(.4, .8); f = c0+(e-c0)*q; g = f+np.array([np.cos(b), np.sin(b)])*Q*.14; ramo(d, f, g, 3); punte.append((g, b))
+    for s in range(quante):
+        q = s/quante; e, a = punte[r.integers(len(punte))]; t = r.uniform(.35, 1.02); p = c0+(e-c0)*t+r.normal(0, Q*.035, 2); an = a+r.normal(0, .75)
+        L = lung*r.uniform(.7, 1.15); fine = p+np.array([np.cos(an), np.sin(an)])*L
+        if fine.min() < 14 or fine.max() > Q-14: continue
+        foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .42+.62*q+r.uniform(-.08, .08))
+    return im
+def pino():
+    im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#3a4a24', '#48592b', '#2f3f22', '#5a6a34')]
+    for i in range(46):
+        x = r.uniform(.12, .88)*Q; y = r.uniform(.36, .64)*Q-abs(x/Q-.5)*-90; k = .5+.6*i/46
+        for j in range(46): a = -np.pi/2+r.normal(0, .95); l = r.uniform(60, 120); d.line([(x, y), (x+np.cos(a)*l, y+np.sin(a)*l*.8)], fill=col(C[r.integers(4)], k*r.uniform(.75, 1.25)), width=5)
+    d.line([(Q*.08, Q*.60), (Q*.92, Q*.60)], fill=(48, 36, 26, 255), width=10); return im
+def finisci(im):
+    a = np.asarray(im).astype(float)/255; al = a[..., 3]; rgb = a[..., :3]*al[..., None]
+    al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
+    i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
+V = ['#4f6325', '#5d722b', '#6b7f33', '#46591f', '#7b8a3c', '#566a2a']
+c = [finisci(grappolo(620, 82, 20, V)), finisci(grappolo(520, 90, 22, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(520, 84, 25, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
+o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

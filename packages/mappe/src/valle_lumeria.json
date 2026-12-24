@@ -4,11 +4,11 @@
   "nascita": { "x": 0, "z": 6, "dir": 3.1416 },
   "sicure": [{ "x": 0, "z": -6, "raggio": 58 }],
   "png": [
-    { "id": "fabbro", "x": -12.5, "z": -9, "dir": 1.2 },
-    { "id": "mercante_generale", "x": -9.5, "z": -19, "dir": 0.6 },
-    { "id": "custode", "x": 6, "z": -24, "dir": 0 },
-    { "id": "maestro_armi", "x": 10.5, "z": -15, "dir": -0.7 },
-    { "id": "mercante_stoffe", "x": 13, "z": -7, "dir": -1.3 }
+    { "id": "fabbro", "x": -9.6, "z": -1.9, "dir": 1.3 },
+    { "id": "mercante_generale", "x": -6.7, "z": -9.6, "dir": 0.5 },
+    { "id": "custode", "x": 5.6, "z": -15.4, "dir": -0.2 },
+    { "id": "maestro_armi", "x": 5.9, "z": -4.2, "dir": -0.6 },
+    { "id": "mercante_stoffe", "x": 6.6, "z": -0.6, "dir": -1.2 }
   ],
   "branchi": [
     { "mostro": "volpe_rossa", "x": 20, "z": -85, "raggio": 16, "quanti": 6 },

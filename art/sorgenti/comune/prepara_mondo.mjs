@@ -1,0 +1,33 @@
+// Rende leggeri modelli e texture del mondo.
+//   node prepara_mondo.mjs glb ingresso.glb uscita.glb        dati per vertice a 8 bit (COLOR_0) + geometria compressa
+//   node prepara_mondo.mjs tex cartellaPng cartellaUscita [nomi...]   KTX2: colore in ETC1S 1024, rilievo in UASTC 512
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { prune, weld, reorder, quantize } from '@gltf-transform/functions'; import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs';
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+const [modo, da, a, ...nomi] = process.argv.slice(2);
+if (modo === 'glb') {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+  const doc = await io.read(da);
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const t = p.getAttribute('TEXCOORD_0'); // le coordinate stanno in 0..32: divise per 32 entrano in 16 bit (il motore rimoltiplica)
+    if (t) { const w = t.getArray(), z = new Uint16Array(w.length); let fuori = 0; for (let i = 0; i < w.length; i++) { if (w[i] > 32) fuori++; z[i] = Math.round(Math.min(1, Math.max(0, w[i] / 32)) * 65535); } t.setArray(z).setNormalized(true); if (fuori) console.log("fuori misura", m.getName(), fuori); }
+    const d = p.getAttribute('_DATI'); if (!d) continue;
+    const v = d.getArray(), u = new Uint8Array(v.length); for (let i = 0; i < v.length; i++) u[i] = Math.round(Math.min(1, Math.max(0, v[i])) * 255);
+    p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(u).setNormalized(true).setBuffer(doc.getRoot().listBuffers()[0])); p.setAttribute('_DATI', null); d.dispose();
+  }
+  await doc.transform(prune({ keepAttributes: true }), weld(), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 13, quantizeColor: 8, normalizeWeights: false }));
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  await io.write(a, doc); console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
+} else {
+  fs.mkdirSync(a, { recursive: true }); let tot = 0;
+  const imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+  for (const f of fs.readdirSync(da).filter((x) => x.endsWith('.png') && (!nomi.length || nomi.some((n) => x.startsWith(n + '_'))))) {
+    const rilievo = f.endsWith('_n.png'), u = `${a}/${f.replace('.png', '.ktx2')}`;
+    const k = await encodeToKTX2(new Uint8Array(fs.readFileSync(`${da}/${f}`)), rilievo
+      ? { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.2, isNormalMap: false, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }
+      : { isUASTC: false, qualityLevel: 190, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
+    fs.writeFileSync(u, k); tot += k.length; console.log(f, (k.length / 1024).toFixed(0), 'KB');
+  }
+  console.log('totale', (tot / 1e6).toFixed(2), 'MB');
+}
