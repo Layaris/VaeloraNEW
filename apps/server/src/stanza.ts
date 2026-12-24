@@ -133,7 +133,7 @@ export function creaStanza(opz: OpzioniStanza) {
 
   /** true = il comando può passare */
   function ritmo(l: Linea, c: Comando, ora: number): boolean {
-    if ('op' in c) {
+    if ('op' in c && c.op) {
       l.economia = Math.min(SCORTA_OPERAZIONI, l.economia + (ora - l.economiaA) / 1000 * OPERAZIONI_AL_SECONDO); l.economiaA = ora;
       // Ogni operazione ha sempre una risposta. Questo rifiuto non si ricorda: la stessa chiave può riprovare.
       if (l.economia < 1) { if (l.presenza) manda(l, l.presenza.codifica([{ t: 'esito', op: c.op, ok: false, motivo: 'troppo_in_fretta' }])); return false; }
@@ -160,7 +160,7 @@ export function creaStanza(opz: OpzioniStanza) {
       if (!c) { cattivo(l); if (l.aperta && !l.presenza && !l.entra && sembraIngresso(dati)) rifiuta(l, CHIUSURA.rifiutato, 'nome'); return; }
       if (c.t === 'entra') { if (l.entra) return; l.entra = true; return entra(l, c).catch((e) => { console.error('ingresso', e); if (l.aperta) rifiuta(l, CHIUSURA.riparti, 'riprova'); }).finally(() => { l.entra = false; }); }
       const p = l.presenza; if (!p || !sim || !ritmo(l, c, ora)) return;
-      if ('op' in c) {
+      if ('op' in c && c.op) {
         // Chiave unica: la stessa richiesta due volte dà la stessa risposta e non rifà niente (docs/21.10).
         if (p.operazioni.has(c.op)) { const gia = p.operazioni.get(c.op); if (gia) manda(l, p.codifica([gia])); return; }
         p.operazioni.set(c.op, null);

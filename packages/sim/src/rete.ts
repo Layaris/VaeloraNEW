@@ -83,7 +83,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     invia(c) {
       if (chiuso) return;
       if (c.t === 'entra') { ingresso = { ...c, gettone: c.gettone ?? gettone }; eraDentro = false; manda(ingresso); return; }
-      if ('op' in c && dentro) sospese.set(c.op, { c, quando: performance.now() });
+      if ('op' in c && c.op && dentro) sospese.set(c.op, { c, quando: performance.now() });
       if (dentro) regola.invia(c);
     },
     allaRicezione(f) { ascolti.push(f); for (const e of prima.splice(0)) f(e); },

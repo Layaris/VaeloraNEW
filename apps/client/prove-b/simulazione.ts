@@ -39,7 +39,7 @@ filo.allaRicezione((e: Evento) => {
     case 'pietra': scrivi(`pietra ${e.fase} liv. ${e.livello} a ${Math.round(e.x)},${Math.round(e.z)}${e.ondata ? ' ondata ' + e.ondata : ''}`); break;
     case 'stato': if (stato) Object.assign(stato, e.stato); break;
     case 'gruppo': gruppo = e.gruppo; scrivi(e.invito ? `invito in gruppo da ${e.invito.nome}` : `gruppo: ${e.gruppo?.membri.length ?? 0}`); break;
-    case 'esito': scrivi(`esito ${e.op}: ${e.ok ? 'sì' : 'no'} ${e.motivo ?? ''}`); break;
+    case 'esito': if (e.op !== 'abilita') scrivi(`esito ${e.op}: ${e.ok ? 'sì' : 'no'} ${e.motivo ?? ''}`); break;
     case 'correggi': { correzioni++; const v = viste.get(io); if (v) { v.x = e.x; v.z = e.z; } break; }
     case 'chat': scrivi(`[${e.canale}] ${e.da}: ${e.testo}`); break;
     case 'annuncio': scrivi(`annuncio ${e.chiave} ${JSON.stringify(e.valori ?? {})}`); break;
@@ -120,7 +120,7 @@ function disegna() {
   g.textAlign = 'center'; g.font = '11px system-ui';
   for (const e of viste.values()) {
     const [x, y] = su(e.dx, e.dz); if (x < -50 || y < -50 || x > w + 50 || y > h + 50) continue;
-    g.fillStyle = '#e9e4d8'; g.fillText(e.tipo === 'bottino' ? e.modello : `${e.nome} ${e.livello || ''}`, x, y - zoom - 9);
+    g.fillStyle = '#e9e4d8'; g.fillText(e.tipo === 'bottino' || e.tipo === 'png' ? e.modello : `${e.nome} ${e.livello || ''}`, x, y - zoom - 9);
     if (e.tipo !== 'bottino' && e.tipo !== 'png') { g.fillStyle = '#000a'; g.fillRect(x - 18, y - zoom - 6, 36, 4); g.fillStyle = e.id === io ? '#6fdc7c' : '#e2574c'; g.fillRect(x - 18, y - zoom - 6, 36 * Math.max(0, Math.min(1, e.vita / e.vitaMax)), 4); }
   }
   for (let i = numeri.length; i--;) { const m = numeri[i], t = ora - m.nato; if (t > 1) { numeri.splice(i, 1); continue; } const [x, y] = su(m.x, m.z); g.globalAlpha = 1 - t * t; g.fillStyle = m.colore; g.font = 'bold 16px system-ui'; g.fillText(m.testo, x + ((i * 17) % 30) - 15, y - 20 - t * 40); g.globalAlpha = 1; }
@@ -136,4 +136,4 @@ setInterval(() => {
   ].join('\n');
   document.getElementById('registro')!.textContent = registro.join('\n');
 }, 150);
-Object.assign(window, { MANDA: manda, CHIUDI: () => filo.chiudi(), NUOVA_OP: () => `p${++op}-${Date.now()}`, STATO: () => ({ x: viste.get(io)?.x, z: viste.get(io)?.z, io, viste: viste.size, eventi, inviati, correzioni, conteggio, livello: stato?.livello, stato, tutte: [...viste.values()], registro }) });
+Object.assign(window, { MANDA: manda, CHIUDI: () => filo.chiudi(), NUOVA_OP: () => `p${++op}-${Date.now()}`, STATO: () => ({ x: viste.get(io)?.x, z: viste.get(io)?.z, io, viste: viste.size, eventi, inviati, correzioni, pericoli: pericoli.length, conteggio, livello: stato?.livello, stato, tutte: [...viste.values()], registro }) });

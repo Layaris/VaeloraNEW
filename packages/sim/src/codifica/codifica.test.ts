@@ -20,7 +20,7 @@ const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
   usa: [{ t: 'usa', op: 'k-4', casella: 3 }, { t: 'usa', op: 'k-5', casella: 3, su: 4, cere: [0, 2], abilita: 'taglio' }], rinnovo: [{ t: 'rinnovo', op: 'k-6', nuove: false }], dado: [{ t: 'dado', id: 5, scelta: 'vorrei' }],
   riacquista: [{ t: 'riacquista', op: 'k-7', uid: 'a1~b-2' }], magazzino: [{ t: 'magazzino', op: 'k-8', azione: 'deposita', da: 3 }, { t: 'magazzino', op: 'k-9', azione: 'sposta', da: 3, a: 134 }], barra: [{ t: 'barra', casella: 2, id: 'taglio' }, { t: 'barra', casella: 2, id: null }],
   compra: [{ t: 'compra', op: 'k-1', negozio: 'fabbro', voce: 'spada', quanti: 1 }], vendi: [{ t: 'vendi', op: 'k-2', casella: 3, quanti: 1 }], potenzia: [{ t: 'potenzia', op: 'k-3', casella: 3, aiuti: ['sigillo'] }],
-  caratteristica: [{ t: 'caratteristica', quale: 'for' }], impara: [{ t: 'impara', abilita: 'x' }], via: [{ t: 'via', id: 'y' }],
+  caratteristica: [{ t: 'caratteristica', quale: 'for' }], impara: [{ t: 'impara', abilita: 'x' }], via: [{ t: 'via', id: 'y' }, { t: 'via', id: 'y', op: 'k-10' }], variante: [{ t: 'variante', op: 'k-11', abilita: 'x', quale: 1 }],
   gruppo: [{ t: 'gruppo', azione: 'ruolo', ruolo: 'lama' }, { t: 'gruppo', azione: 'ruolo', ruolo: null }, { t: 'gruppo', azione: 'invita', chi: 9 }, { t: 'gruppo', azione: 'modo', modo: 'equa' }, { t: 'gruppo', azione: 'esci' }], rialzati: [{ t: 'rialzati', dove: 'qui' }],
   chat: [{ t: 'chat', canale: 'vicini', testo: 'ciao, è bello qui 🙂' }], eco: [{ t: 'eco', ms: 123456 }],
 };

@@ -44,7 +44,7 @@ const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'sch
   usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },
   riacquista: { op: codice, uid: testo(64) }, magazzino: { op: codice, azione: uno('deposita', 'preleva', 'sposta'), da: casella, a: forse(casella) }, barra: { casella, id: (v) => (v === null ? null : codice(v)) },
   compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) },
-  caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice },
+  caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice, op: forse(codice) }, variante: { op: codice, abilita: codice, quale: intero(0, 1) },
   gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo', 'ruolo'), chi: forse(id), modo: forse(uno('equa', 'livello')), ruolo: (v) => (v === undefined || v === null ? v : codice(v)) },
   rialzati: { dove: uno('qui', 'villaggio') },
   chat: { canale: uno('vicini', 'gruppo', 'compagnia', 'commercio', 'regno'), testo: (v) => testo(200)((testo(400)(v) as string).replace(PULISCI, '').trim()) },
