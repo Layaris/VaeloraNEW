@@ -44,10 +44,10 @@ describe('bottino', () => {
     const senza = presi(0), con = presi(50); expect(senza[0]).toBeGreaterThan(50); expect(con[0] / senza[0]).toBeCloseTo(1.5, 1); expect(con[1]).toBe(senza[1]);
   });
   it('buttare pezzi a uno a uno non riempie il mondo: oltre un tanto si aspetta, e niente si perde', () => {
-    const b = banco(), e = eroe(b), m = b.sim.mondo, O = m.s.oggetti; while (e.g!.stato.borsa.some(Boolean)) e.g!.stato.borsa.fill(null); O.dai(e, O.crea('zanna_di_lupo', { quanti: 200 }));
-    for (let i = 0; i < 150; i++) b.sim.comando(e.id, { t: 'butta', casella: 0, quanti: 1 });
-    const terra = () => [...m.entita.values()].filter((x) => x.b).length, a = terra(); expect(a).toBeGreaterThan(20); expect(a).toBeLessThanOrEqual(60); expect(e.g!.stato.borsa[0]!.quanti).toBe(200 - a);
-    b.passi(95); expect(terra()).toBe(0); b.sim.comando(e.id, { t: 'butta', casella: 0, quanti: 1 }); expect(terra()).toBe(1);
+    const b = banco(), e = eroe(b), m = b.sim.mondo, O = m.s.oggetti; while (e.g!.stato.borsa.some(Boolean)) e.g!.stato.borsa.fill(null); O.dai(e, O.crea('zanna_di_lupo', { quanti: 200 })); const casella = e.g!.stato.borsa.findIndex(Boolean);
+    for (let i = 0; i < 150; i++) b.sim.comando(e.id, { t: 'butta', casella, quanti: 1 });
+    const terra = () => [...m.entita.values()].filter((x) => x.b).length, a = terra(); expect(a).toBeGreaterThan(20); expect(a).toBeLessThanOrEqual(60); expect(e.g!.stato.borsa[casella]!.quanti).toBe(200 - a);
+    b.passi(95); expect(terra()).toBe(0); b.sim.comando(e.id, { t: 'butta', casella, quanti: 1 }); expect(terra()).toBe(1);
   });
   it('la protezione sfortuna non si accumula sui capi troppo bassi, che non possono dare niente', () => {
     const b = banco(), e = eroe(b, { livello: 60 }), caso = creaCaso(3); for (let i = 0; i < 40; i++) expect(cadute(capoDi(15), [e], caso, crea(b), () => 1)).toHaveLength(0);

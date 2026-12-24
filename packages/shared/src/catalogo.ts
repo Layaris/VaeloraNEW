@@ -152,6 +152,13 @@ export const CASELLE = PER_PAGINA * PAGINE;
 /** Magazzino del custode: 3 pagine gratis (docs/06.3). Le funzioni qui sotto valgono anche per lui: guardano la lunghezza del vettore. */
 export const CASELLE_MAGAZZINO = PER_PAGINA * 3;
 
+/** Borsa a parte per materiali e cose delle missioni (docs/06.3: "non occupano spazio"). Sta in coda allo stesso vettore della borsa, dalla casella CASELLE in poi:
+ *  chi conta, consuma, vende, scambia o salva la borsa la vede già. Lì ogni pila sta in una casella e non si sposta. Il magazzino non ce l'ha. */
+export const nellaSacca = (id: string) => voceCatalogo(id).categoria === 'materiale';
+/** Pile che la borsa a parte può tenere: misura tecnica, oltre 160 mila pezzi. I comandi accettano caselle fino a 999. */
+export const PILE_SACCA = 800;
+const pagineDi = (b: readonly unknown[]) => Math.min(b.length, CASELLE);
+
 /** Le caselle coperte da un ingombro messo in `casella`. null = esce dalla pagina o dalla borsa. */
 export function caselleCoperte(casella: number, [l, a]: readonly [number, number], totale = CASELLE): number[] | null {
   if (!Number.isInteger(casella) || casella < 0 || casella >= totale) return null;
@@ -163,18 +170,18 @@ export function caselleCoperte(casella: number, [l, a]: readonly [number, number
 /** Per ogni casella, l'indice dell'oggetto che la copre (-1 = libera). `ignora`: indici da considerare vuoti. */
 export function occupazione(borsa: readonly (Oggetto | null)[], ignora: readonly number[] = []): Int16Array {
   const r = new Int16Array(borsa.length).fill(-1);
-  for (let i = 0; i < borsa.length; i++) { const o = borsa[i]; if (o && !ignora.includes(i)) for (const k of caselleCoperte(i, voceCatalogo(o.id).ingombro) ?? [i]) r[k] = i; }
+  for (let i = 0; i < borsa.length; i++) { const o = borsa[i]; if (o && !ignora.includes(i)) for (const k of caselleCoperte(i, voceCatalogo(o.id).ingombro, pagineDi(borsa)) ?? [i]) r[k] = i; }
   return r;
 }
 /** true se un oggetto di quell'ingombro entra in `casella`. `ignora`: caselle di origine da considerare già vuote (quello che si sta spostando). */
 export function cisiSta(borsa: readonly (Oggetto | null)[], casella: number, ingombro: readonly [number, number], ignora: readonly number[] = [], occ = occupazione(borsa, ignora)): boolean {
-  const f = caselleCoperte(casella, ingombro, borsa.length);
+  const f = caselleCoperte(casella, ingombro, pagineDi(borsa));
   return !!f && f.every((k) => occ[k] < 0);
 }
 /** Prima casella in cui entra, -1 se non c'è posto. */
 export function primaLibera(borsa: readonly (Oggetto | null)[], ingombro: readonly [number, number], ignora: readonly number[] = []): number {
   const occ = occupazione(borsa, ignora);
-  for (let i = 0; i < borsa.length; i++) if (occ[i] < 0 && cisiSta(borsa, i, ingombro, ignora, occ)) return i;
+  for (let i = 0; i < pagineDi(borsa); i++) if (occ[i] < 0 && cisiSta(borsa, i, ingombro, ignora, occ)) return i;
   return -1;
 }
 

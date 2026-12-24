@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
@@ -35,9 +35,10 @@ const dove = (e: Entita, uid: string) => e.g!.stato.borsa.findIndex((o) => o?.ui
 const inTerra = () => [...m.entita.values()].filter((e) => e.b);
 
 function senzaSovrapposizioni(e: Entita, b = e.g!.stato.borsa, caselle = CASELLE) {
-  const prese = new Set<number>(); if (b.length !== caselle) throw new Error('borsa di ' + b.length);
+  const prese = new Set<number>(), conSacca = caselle === CASELLE; if (conSacca ? b.length < caselle || b.length > caselle + PILE_SACCA : b.length !== caselle) throw new Error('borsa di ' + b.length);
   b.forEach((o, i) => {
-    if (!o) return; const v = voceCatalogo(o.id), f = caselleCoperte(i, v.ingombro, caselle);
+    if (!o) return; const v = voceCatalogo(o.id), f = conSacca && i >= caselle ? [i] : caselleCoperte(i, v.ingombro, caselle);
+    if (conSacca && nellaSacca(o.id) !== i >= caselle) throw new Error(`${o.id} nella casella ${i}`);            // i materiali solo in coda, tutto il resto solo nelle pagine
     if (!Number.isInteger(o.quanti) || o.quanti < 1 || o.quanti > v.impila || !f) throw new Error(`oggetto storto in ${i}: ${JSON.stringify(o)}`);
     for (const k of f) { if (prese.has(k)) throw new Error(`due oggetti nella casella ${k}`); prese.add(k); }
   });
@@ -70,8 +71,8 @@ describe('borsa', () => {
     expect(fai(e, { t: 'sposta', da: 1, a: 4 }).motivo).toBe('fuori');           // oltre il bordo destro
     expect(fai(e, { t: 'sposta', da: 5, a: 45 }).ok).toBe(true);                 // si tocca una casella coperta, va a pagina 2
     expect(dove(e, spada.uid)).toBe(45);
-    dai(e, 'zanna_di_lupo', { quanti: 150 }); const altre = crea('zanna_di_lupo', { quanti: 120 }); b()[100] = altre;
-    const prima = b().findIndex((o) => o?.id === 'zanna_di_lupo');
+    dai(e, 'polvere_brace', { quanti: 150 }); const altre = crea('polvere_brace', { quanti: 120 }); b()[100] = altre;
+    const prima = b().findIndex((o) => o?.id === 'polvere_brace');
     fai(e, { t: 'sposta', da: 100, a: prima }); expect(b()[prima]!.quanti).toBe(200); expect(b()[100]!.quanti).toBe(70);
     const elmo = dai(e, 'elmo_1'); const i = dove(e, elmo.uid);
     expect(fai(e, { t: 'sposta', da: i, a: 100 }).ok).toBe(true); expect(b()[100]!.uid).toBe(elmo.uid); expect(b()[i]!.quanti).toBe(70);

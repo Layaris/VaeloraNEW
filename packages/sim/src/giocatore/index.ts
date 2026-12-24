@@ -5,6 +5,7 @@ import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts'
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
 import { abilitaUsata, haVariante, VARIANTI, variantePronta } from '../combattimento/varianti.ts';
+import { separa } from '../oggetti/borsa.ts';
 import { type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
 
@@ -90,7 +91,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   }
   function crea(c: Extract<Comando, { t: 'entra' }>, salvato?: Salvataggio): Entita {
     const st = salvato ? structuredClone(salvato.stato) : statoNuovo(c), x = (salvato ? structuredClone(salvato.extra) : {}) as Partial<Extra>, dove = salvato ?? m.mappa.nascita, l: Lavoro = nuovoLavoro(armaDi(st));
-    if (!salvato) st.regno = c.regno;
+    if (!salvato) st.regno = c.regno; else separa(st.borsa);
     st.schivate = { cariche: st.schivate.massimo, massimo: st.schivate.massimo, prossimaA: 0 };
     // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
     for (const a of st.abilita) { a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0); const max = abilitaUsata(a).extra.cariche, q = max ? x.cariche?.[a.id] : undefined; if (q && q.usate > 0) { l.cariche[a.id] = { usate: q.usate, prossima: m.ora + q.manca }; a.cariche = Math.max(0, max! - q.usate); } else if (a.cariche !== undefined) a.cariche = max; }

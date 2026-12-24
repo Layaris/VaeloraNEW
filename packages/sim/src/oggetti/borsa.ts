@@ -1,6 +1,6 @@
-// La borsa: funzioni pure sul vettore di 180 caselle. O cambiano tutto o non cambiano niente.
+// La borsa: funzioni pure sul vettore di 180 caselle, più in coda la borsa a parte dei materiali (docs/06.3). O cambiano tutto o non cambiano niente.
 import type { Oggetto } from '@vaelora/protocol';
-import { CASELLE, caselleCoperte, cisiSta, occupazione, primaLibera, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, caselleCoperte, cisiSta, nellaSacca, occupazione, PILE_SACCA, primaLibera, voceCatalogo } from '@vaelora/shared';
 
 export type Borsa = (Oggetto | null)[];
 export const borsaVuota = (caselle = CASELLE): Borsa => new Array(caselle).fill(null);
@@ -10,6 +10,10 @@ export const copia = (o: Oggetto): Oggetto => ({ ...o, ...(o.incisioni && { inci
 export const origine = (b: Borsa, casella: number) => (Number.isInteger(casella) && casella >= 0 && casella < b.length ? (b[casella] ? casella : occupazione(b)[casella]) : -1);
 /** due pile che possono diventare una */
 export const siUnisce = (a: Oggetto, b: Oggetto) => a.id === b.id && a.livello === b.livello && a.rarita === b.rarita && !a.bloccato === !b.bloccato && a.piu === b.piu && voceCatalogo(a.id).impila > 1;
+
+/** il primo posto della borsa a parte, -1 se è piena. Il magazzino (più corto) non ce l'ha */
+const postoInSacca = (b: Borsa) => { let i = CASELLE; while (i < b.length && b[i]) i++; return i < CASELLE + PILE_SACCA ? i : -1; };
+const haSacca = (b: Borsa) => b.length >= CASELLE;
 
 /** Mette tutto l'oggetto (unendo le pile, poi in caselle libere) o niente. Non tocca `o` se torna false; se torna true `o` non va più usato. */
 export function metti(b: Borsa, o: Oggetto, preferita = -1): boolean {
@@ -22,7 +26,7 @@ export function metti(b: Borsa, o: Oggetto, preferita = -1): boolean {
   let resta = o.quanti; const giunte: [Oggetto, number][] = [];
   for (const p of b) if (p && resta > 0 && siUnisce(p, o) && p.quanti < v.impila) { const n = Math.min(resta, v.impila - p.quanti); giunte.push([p, n]); resta -= n; }
   if (resta > 0) {                                        // una pila sola non supera mai v.impila: basta una casella
-    const dove = primaLibera(b, v.ingombro); if (dove < 0 || resta > v.impila) return false;
+    const dove = haSacca(b) && nellaSacca(o.id) ? postoInSacca(b) : primaLibera(b, v.ingombro); if (dove < 0 || resta > v.impila) return false;
     b[dove] = { ...o, quanti: resta };
   }
   for (const [p, n] of giunte) p.quanti += n;
@@ -34,8 +38,8 @@ export type EsitoSposta = 'ok' | 'vuota' | 'fuori' | 'occupata';
 export function sposta(b: Borsa, da: number, a: number): EsitoSposta {
   da = origine(b, da); const o = da < 0 ? null : b[da];
   if (!o) return 'vuota';
-  if (a === da) return 'ok';
-  const v = voceCatalogo(o.id), coperte = caselleCoperte(a, v.ingombro, b.length);
+  if (a === da) return 'ok'; if (haSacca(b) && (da >= CASELLE || a >= CASELLE)) return 'fuori';   // nella borsa a parte non c'è un posto da scegliere
+  const v = voceCatalogo(o.id), coperte = caselleCoperte(a, v.ingombro, Math.min(b.length, CASELLE));
   if (!coperte) return 'fuori';
   const occ = occupazione(b, [da]), sotto = [...new Set(coperte.map((k) => occ[k]).filter((k) => k >= 0))];
   if (!sotto.length) { b[da] = null; b[a] = o; return 'ok'; }
@@ -56,9 +60,12 @@ export function sposta(b: Borsa, da: number, a: number): EsitoSposta {
 export function ordina(b: Borsa): Borsa | null {
   const area = (o: Oggetto) => { const [l, a] = voceCatalogo(o.id).ingombro; return a * 100 + l; };
   const lista = b.filter((o): o is Oggetto => !!o).map(copia).sort((x, y) => area(y) - area(x) || (x.id < y.id ? -1 : x.id > y.id ? 1 : y.piu - x.piu || (x.uid < y.uid ? -1 : 1)));
-  const n = borsaVuota(b.length);
+  const n = borsaVuota(Math.min(b.length, CASELLE));
   return lista.every((o) => metti(n, o)) ? n : null;
 }
+
+/** Borse salvate prima della borsa a parte: i materiali escono dalle pagine. */
+export function separa(b: Borsa) { for (let i = 0; i < CASELLE && i < b.length; i++) { const o = b[i]; if (!o || !nellaSacca(o.id)) continue; b[i] = null; if (!metti(b, o)) b[i] = o; } }
 
 /** Quanti ce ne sono (le pile col lucchetto non contano). */
 export const conta = (b: Borsa, id: string, livelloMinimo = 0) => b.reduce((s, o) => s + (o && o.id === id && !o.bloccato && o.livello >= livelloMinimo ? o.quanti : 0), 0);
