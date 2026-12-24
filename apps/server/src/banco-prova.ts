@@ -1,11 +1,11 @@
 // Tutto il server in memoria, per le prove: gli oggetti veri su SQLite, senza Cloudflare e senza il Worker davanti. Lo usano accesso.test.ts e bancarelle.test.ts.
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, vi } from 'vitest';
-import type { Comando, Evento, MappaSim } from '@vaelora/protocol';
+import type { Comando, Evento, MappaSim, Oggetto } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import type { Simulazione } from '@vaelora/sim';
 import { creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
-import type { PortaConto, PortaMercato, PortaZona, RigaAltrove, Segnalazione } from './ambiente.ts';
+import type { Banco, PortaConto, PortaMercato, PortaZona, RigaAltrove, Scheda, Segnalazione } from './ambiente.ts';
 import type { Foglio } from './bancarelle.ts';
 import type { Diario, Filo, Scritta } from './stanza.ts';
 
@@ -49,9 +49,22 @@ export function linea(z: ReturnType<typeof creaStanza>) {
   const eventi: Evento[] = [], leggi = creaDecodificatore(); let chiuso: { codice: number; motivo: string } | null = null;
   const filo: Filo = { manda: (b) => { eventi.push(...leggi(b.slice().buffer)); }, chiudi: (codice, motivo) => { chiuso ??= { codice, motivo }; } }; z.aperta(filo);
   const invia = (c: Comando) => z.messaggio(filo, scriviComando(c).slice().buffer);
-  return { eventi, get chiuso() { return chiuso; }, invia, cade: (codice = 1006) => z.chiusa(filo, codice), entra: (nome: string, gettone: string) => invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone }) };
+  return { eventi, get chiuso() { return chiuso; }, invia, /** byte o testo così come sono */ grezzo: (b: ArrayBuffer | string) => z.messaggio(filo, b), cade: (codice = 1006) => z.chiusa(filo, codice), entra: (nome: string, gettone: string) => invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone }) };
 }
 export const eroe = (nome: string, s = accese.at(-1)!) => [...s.mondo.giocatori.values()].find((g) => g.nome === nome)!;
 export const dentro = async (z: ReturnType<typeof creaStanza>, nome: string, g: string) => { const l = linea(z); await l.entra(nome, g); await respira(200); return l; };
 /** mette in borsa una cosa e ridà la casella */
 export const dai = (nome: string, uid: string) => { const b = eroe(nome).g!.stato.borsa, i = b.findIndex((x) => !x); b[i] = { uid, id: 'scheggia_mistica', quanti: 1, piu: 0, rarita: 'comune', livello: 1 }; return i; };
+let cose = 0; export const cosa = (id = 'spada_5', altro: Partial<Oggetto> = {}): Oggetto => ({ uid: `cosa-${++cose}`, id, quanti: 1, piu: 0, rarita: 'comune', livello: 5, ...altro });
+
+/** Quello che è scritto davvero, nei conti e nelle zone: dove sta ogni oggetto e quanti Aurei ci sono in tutto. Una riga di bancarella vale solo se la scheda del padrone la indica. */
+export function scritto(r: ReturnType<typeof regno>) {
+  const dove = new Map<string, string[]>(); let soldi = 0; const metti = (o: Oggetto | null | undefined, d: string) => { if (o) dove.set(o.uid, [...(dove.get(o.uid) ?? []), d]); }, conclusa = (id: string) => [...r.fogli.values()].map((f) => f.get('compera/' + id)?.testo).find(Boolean);
+  for (const c of (r.env.CONTO as { m: Map<string, unknown> }).m.values()) for (const { scheda } of (c as { sql(t: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio')) {
+    const s = JSON.parse(scheda) as Scheda, st = s.salvato.stato; let b = st.bancarella; if (s.banco) b = (JSON.parse(r.fogli.get(s.banco.zona)?.get('banco/' + st.nome.toLowerCase())?.testo ?? 'null') as Banco | null)?.stato;
+    soldi += st.aurei + (b?.incasso ?? 0); for (const o of st.borsa) metti(o, st.nome); for (const v of b?.merce ?? []) metti(v.oggetto, 'banco di ' + st.nome);
+    for (const x of s.compere ?? []) { const f = x.oggetto ? null : JSON.parse(conclusa(x.id) ?? 'null'); if (x.oggetto) metti(x.oggetto, 'in arrivo a ' + st.nome); else if (f?.ok) metti(f.oggetto, 'in arrivo a ' + st.nome); else soldi += x.costo; }
+  }
+  const vendite = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { tassa: number; commissione: number; uid: string; da: string; a: string; prezzo: number }[] }).sql('SELECT * FROM vendita ORDER BY quando');
+  return { dove, soldi, vendite, usciti: vendite.reduce((s, v) => s + v.tassa + v.commissione, 0) };
+}

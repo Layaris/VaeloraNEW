@@ -2,15 +2,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Comando, Evento, Oggetto, PaginaMercato } from '@vaelora/protocol';
 import { CHIUSURA } from '@vaelora/sim/src/codifica/index.ts';
-import type { Banco, Scheda } from './ambiente.ts';
-import { accese, dentro, linea, regno, respira, tra } from './banco-prova.ts';
+import { accese, cosa, dentro, linea, regno, respira, scritto, tra } from './banco-prova.ts';
 
-type Regno = ReturnType<typeof regno>; type Linea = Awaited<ReturnType<typeof dentro>>;
+type Linea = Awaited<ReturnType<typeof dentro>>;
 const P1 = 'porto_franco/1', P2 = 'porto_franco/2', P3 = 'porto_franco/3', ORA = 3_600_000;
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); }); afterEach(() => { vi.restoreAllMocks(); });
 /** il personaggio vivo, dovunque sia: l'ultima zona accesa che lo ha */
 const eroe = (nome: string) => { for (const s of [...accese].reverse()) for (const g of s.mondo.giocatori.values()) if (g.nome === nome) return g; throw new Error('non c’è ' + nome); };
-let n = 0; const cosa = (id = 'spada_5', altro: Partial<Oggetto> = {}): Oggetto => ({ uid: `cosa-${++n}`, id, quanti: 1, piu: 0, rarita: 'comune', livello: 5, ...altro });
+let n = 0;
 function prepara(nome: string, aurei: number, cose: Oggetto[] = [], x = 0) { const e = eroe(nome), st = e.g!.stato, m = accese.find((s) => s.mondo.giocatori.get(e.id) === e)!.mondo; while (st.livello < 15) m.s.giocatore.esperienza(e, st.espPerSalire); st.borsa.fill(null); cose.forEach((o, i) => { st.borsa[i * 15] = o; }); st.aurei = aurei; e.x = x; e.z = 30; return e; }
 const di = async (l: Linea, c: object, ms = 200) => { const op = `o${++n}`; l.invia({ op, ...c } as unknown as Comando); await respira(ms); return l.eventi.find((e): e is Extract<Evento, { t: 'esito' }> => e.t === 'esito' && e.op === op); };
 const apri = (l: Linea, prezzi: number[], scritta = 'Spade') => di(l, { t: 'bancarella', azione: 'apri', scritta, banco: 0, colore: 0, merce: prezzi.map((prezzo, i) => ({ casella: i * 15, quanti: 1, prezzo })) });
@@ -18,17 +17,6 @@ const compra = (l: Linea, chi: number, o: Oggetto, prezzo: number) => di(l, { t:
 const banco = (s = accese.at(-1)!) => [...s.mondo.entita.values()].find((e) => e.modello.startsWith('bancarella'))?.id, ha = (nome: string, o: Oggetto) => eroe(nome).g!.stato.borsa.filter((x) => x?.uid === o.uid).length, aurei = (nome: string) => eroe(nome).g!.stato.aurei;
 const cerca = async (l: Linea, c: object = {}) => { const r = await di(l, { t: 'mercato', azione: 'cerca', ...c }); expect(r).toMatchObject({ ok: true }); return r!.dati as PaginaMercato; };
 
-/** Quello che è scritto davvero, nei conti e nelle zone: dove sta ogni oggetto e quanti Aurei ci sono in tutto. Una riga di bancarella vale solo se la scheda del padrone la indica. */
-function scritto(r: Regno) {
-  const dove = new Map<string, string[]>(); let soldi = 0; const metti = (o: Oggetto | null | undefined, d: string) => { if (o) dove.set(o.uid, [...(dove.get(o.uid) ?? []), d]); }, conclusa = (id: string) => [...r.fogli.values()].map((f) => f.get('compera/' + id)?.testo).find(Boolean);
-  for (const c of (r.env.CONTO as { m: Map<string, unknown> }).m.values()) for (const { scheda } of (c as { sql(t: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio')) {
-    const s = JSON.parse(scheda) as Scheda, st = s.salvato.stato; let b = st.bancarella; if (s.banco) b = (JSON.parse(r.fogli.get(s.banco.zona)?.get('banco/' + st.nome.toLowerCase())?.testo ?? 'null') as Banco | null)?.stato;
-    soldi += st.aurei + (b?.incasso ?? 0); for (const o of st.borsa) metti(o, st.nome); for (const v of b?.merce ?? []) metti(v.oggetto, 'banco di ' + st.nome);
-    for (const x of s.compere ?? []) { const f = x.oggetto ? null : JSON.parse(conclusa(x.id) ?? 'null'); if (x.oggetto) metti(x.oggetto, 'in arrivo a ' + st.nome); else if (f?.ok) metti(f.oggetto, 'in arrivo a ' + st.nome); else soldi += x.costo; }
-  }
-  const vendite = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { tassa: number; commissione: number; uid: string; da: string; a: string; prezzo: number }[] }).sql('SELECT * FROM vendita ORDER BY quando');
-  return { dove, soldi, vendite, usciti: vendite.reduce((s, v) => s + v.tassa + v.commissione, 0) };
-}
 /** due persone a Porto Franco, canale 1: Aria vende, Boro compra */
 async function mercato(o: Parameters<typeof regno>[0] = {}, prezzi = [1000, 500]) {
   const r = regno({ mappe: true, ...o }), z = r.zona(P1), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb), cose = prezzi.map(() => cosa()); prepara('Aria', 0, cose); prepara('Boro', 10_000, [], 2); await respira(2500);
