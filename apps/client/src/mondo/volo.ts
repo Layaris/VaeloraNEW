@@ -1,18 +1,18 @@
-// Volo della camera sul Borgo per i video: portale, piazza, albero, forgia, banco, e chiude sul pinnacolo. Il gioco non lo carica.
+// Volo della camera per i video: dalla forgia alla piazza, sotto il portale, fino al ponte e alla valle. Il gioco non lo carica.
 import * as THREE from 'three';
+import { altezzaTerreno } from '@vaelora/mappe';
 
-/** secondi, posizione, punto guardato */
-const TAPPE: [number, [number, number, number], [number, number, number]][] = [
-  [0, [6.4, 1.9, -9.5], [5.4, 4.6, -23.5]],
-  [2.6, [5.2, 4.4, 0.5], [3.4, 2.6, -18]],
-  [4.8, [1.2, 5.6, 4.5], [-5.5, 3.2, -18]],
-  [6.8, [-1.4, 3.7, 5.6], [-9.2, 2.3, -3.6]],
-  [9, [-3.4, 1.95, 4.4], [-9.6, 1.45, 0.4]],
-  [11.1, [0.4, 2.8, 8.2], [7.6, 1.8, -1.5]],
-  [12.3, [3.2, 4.2, 10.2], [8, 3, -8]],
-  [15, [3.4, 9.5, 12.5], [3.5, 17, -60]],
-];
-export const DURATA_VOLO = 15;
+/** secondi, posizione, punto guardato: le altezze sono metri sopra il terreno */
+const TAPPE: [number, [number, number, number], [number, number, number]][] = ([
+  [0, [-3.2, 3.0, 4.4], [-9.4, 1.9, -1.6]],
+  [3, [-0.6, 3.3, 1.2], [-4.5, 3.2, -14]],
+  [6, [3.6, 3.5, -7.5], [5.4, 3.4, -23.5]],
+  [9, [6.0, 3.1, -19.5], [5.2, 3.2, -44]],
+  [12, [5.6, 3.0, -35], [3.4, 2.6, -62]],
+  [15, [5.2, 3.0, -49], [-3, 2.6, -80]],
+  [18, [1.4, 4.4, -59.5], [-13, 3.4, -112]],
+] as [number, [number, number, number], [number, number, number]][]).map(([t, p, g]) => [t, [p[0], p[1] + altezzaTerreno(p[0], p[2]), p[2]], [g[0], g[1] + altezzaTerreno(g[0], g[2]), g[2]]]);
+export const DURATA_VOLO = 18;
 
 /** Tangente di Hermite su tempi non uniformi: niente strappi alle tappe; agli estremi si parte e si arriva fermi. */
 function lungo(k: 1 | 2, t: number, u: THREE.Vector3) {
