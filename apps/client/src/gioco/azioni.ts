@@ -11,12 +11,12 @@ export const ABILITA: Record<string, Mossa> = {
   carica_leone: { id: 'carica_leone', durata: 0.78, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
   fendente_sole: { id: 'fendente_sole', durata: 1.15, libera: 0.78, velocita: 0, impatti: [0.522] },
   furia_guerriera: { id: 'furia', durata: 1.4, libera: 0.72, velocita: 0.1, impatti: [] },
-  colpo_spaccaguardia: { id: 'colpo_spaccaguardia', durata: 0.7, libera: 0.68, velocita: 0.2, impatti: [0.43] },
-  urlo_guerra: { id: 'urlo_guerra', durata: 0.75, libera: 0.7, velocita: 0.2, impatti: [0.4] },
-  pestone_sismico: { id: 'pestone_sismico', durata: 0.88, libera: 0.72, velocita: 0.1, impatti: [0.455] },
+  colpo_spaccaguardia: { id: 'colpo_spaccaguardia', durata: 0.95, libera: 0.66, velocita: 0.1, impatti: [0.316] },
+  urlo_guerra: { id: 'urlo_guerra', durata: 1, libera: 0.62, velocita: 0.1, impatti: [0.305] },
+  pestone_sismico: { id: 'pestone_sismico', durata: 0.95, libera: 0.74, velocita: 0.1, impatti: [0.421] },
   affondo_ruggente: { id: 'affondo_ruggente', durata: 1, libera: 0.86, velocita: 0, spinta: 3, impatti: [0.35, 0.7] },
-  pelle_bronzo: { id: 'pelle_bronzo', durata: 1.1, libera: 0.7, velocita: 0.1, impatti: [] },
-  spirito_indomito: { id: 'spirito_indomito', durata: 1.2, libera: 0.8, velocita: 0.1, impatti: [] },
+  pelle_bronzo: { id: 'pelle_bronzo', durata: 1, libera: 0.8, velocita: 0.1, impatti: [] },
+  spirito_indomito: { id: 'spirito_indomito', durata: 1.4, libera: 0.88, velocita: 0.1, impatti: [] },
   lama_ardente: { id: 'lama_ardente', durata: 1.1, libera: 0.7, velocita: 0.1, impatti: [] },
 };
 export const MEMORIA = 0.45;
