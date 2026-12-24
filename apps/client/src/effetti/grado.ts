@@ -6,7 +6,7 @@ export interface Veste { /** quanto il cuore della luce è rovente, 0..1 */ nucl
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const VESTI: Veste[] = [
   { nucleo: 0, iride: 0, tono: C(1, 0.4, 0.12), quanto: 0, largo: 0.8, forza: 0.8 },
-  { nucleo: 0, iride: 0, tono: C(0.82, 0.23, 0.05), quanto: 0.6, largo: 1, forza: 0.85 },
+  { nucleo: 0, iride: 0, tono: C(0.5, 0.13, 0.03), quanto: 0.72, largo: 1, forza: 0.8 },
   { nucleo: 0.3, iride: 0, tono: C(0.1, 0.66, 1.55), quanto: 0.85, largo: 1.3, forza: 1.05 },
   { nucleo: 0.65, iride: 0.15, tono: C(1.6, 0.66, 0.06), quanto: 0.5, largo: 1.6, forza: 1.12 },
   { nucleo: 0.6, iride: 1, tono: C(1.6, 0.55, 0.1), quanto: 0.5, largo: 1.9, forza: 1.18 },
@@ -18,8 +18,8 @@ export const coloriRegno = (r: 'solenne' | 'umbrar') => { REGNO.uno.value.copy(r
 export const uniformiVeste = () => ({ nucleo: { value: 0 }, iride: { value: 0 }, regnoUno: REGNO.uno, regnoDue: REGNO.due });
 export const vestiUniformi = (u: Record<string, THREE.IUniform>, g: number) => { u.nucleo.value = VESTI[g].nucleo; u.iride.value = VESTI[g].iride; };
 /** colore pieno e colore di coda come si vedono a quel grado; la coda tiene il colore dell'abilità, così si riconosce sempre */
-export function tingi(g: number, c: THREE.Color, c2: THREE.Color, su: THREE.Color, su2: THREE.Color) {
-  const v = VESTI[g], vita = c.g > c.r * 1.3 ? 0.3 : 1; // il verde della cura resta verde a ogni grado
+export function tingi(g: number, c: THREE.Color, c2: THREE.Color, su: THREE.Color, su2: THREE.Color, peso = 1) {
+  const v = VESTI[g], vita = c.g > c.r * 1.3 ? 0.3 : peso; // il verde della cura resta verde a ogni grado
   su2.copy(c2); if (g === 2) su2.lerp(c, 0.4); if (g >= 3) su2.multiplyScalar(0.8); su.copy(c).lerp(v.tono, v.quanto * vita);
 }
 /** per gli shader: c = colore, a = intensità, s = posizione lungo il bordo */

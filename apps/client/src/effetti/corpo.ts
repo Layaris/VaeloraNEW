@@ -22,9 +22,9 @@ const FRAG = `varying vec3 vP; varying vec3 vN; uniform float scaglie; uniform f
 ${GLSL_VESTE}float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float r=n(vec2((vW.x+vW.z)*7.,vW.y*4.-tempo*6.))*.6+n(vec2((vW.x-vW.z)*13.,vW.y*8.-tempo*9.))*.4; float bordo=pow(vB,2.2); float f=mix(1.,smoothstep(.28,.72,r+bordo*.35),fiamma);
  float a=(bordo*.72+pieno*.6)*f*forza*vC; if(scaglie>0.){ // bronzo vero: coprente, con luce sua, a scaglie; il fronte che sale è rovente
-  vec2 k=vec2(atan(vP.x,vP.z)*7.+vP.x*30.,vP.y*36.); k.x+=mod(floor(k.y),2.)*.5; vec2 sf=fract(k)-vec2(.5,0.); float sd=length(sf*vec2(1.,.8)); float orlo=smoothstep(.13,.02,abs(sd-.56)); float su=smoothstep(fronte+.012,fronte-.02,vP.y); float luce=smoothstep(.07,.0,abs(vP.y-fronte));
-  vec3 N=normalize(vN+vec3(sf.x*.35,(sd-.35)*.55,0.)); float dif=.5+.5*dot(N,normalize(vec3(.35,.85,.4))); float lustro=pow(max(0.,dot(N,normalize(vec3(.30,.62,.72)))),16.); float co=clamp(su*forza*scaglie*1.15,0.,1.);
-  vec3 tinta=colore/max(max(colore.r,colore.g),.01); vec3 m=mix(vec3(.050,.016,.005),vec3(.38,.150,.042),dif*dif)*mix(vec3(1.),tinta*1.2,.22)*(1.-orlo*.55)+vec3(1.5,.86,.36)*lustro*.75+colore*pow(vB,3.)*.55;
+  vec2 k=vec2(atan(vP.x,vP.z)*7.+vP.x*30.,vP.y*36.); k.x+=mod(floor(k.y),2.)*.5; vec2 sf=fract(k)-vec2(.5,0.); float sd=length(sf*vec2(1.,.8)); float orlo=smoothstep(.13,.02,abs(sd-.56)); float su=smoothstep(fronte+.012,fronte-.02,vP.y); float luce=smoothstep(.032,.0,abs(vP.y-fronte));
+  vec3 N=normalize(vN+vec3(sf.x*.35,(sd-.35)*.55,0.)); float dif=.5+.5*dot(N,normalize(vec3(.35,.85,.4))); float lustro=pow(max(0.,dot(N,normalize(vec3(.30,.62,.72)))),26.); float co=clamp(su*forza*scaglie*1.15,0.,1.);
+  vec3 tinta=colore/max(max(colore.r,colore.g),.01); vec3 m=mix(vec3(.022,.007,.003),vec3(.27,.098,.028),dif*dif)*mix(vec3(1.),tinta*1.2,.22)*(1.-orlo*.75)+vec3(1.5,.86,.36)*lustro*1.05+colore*pow(vB,3.)*.42;
   gl_FragColor=vec4(m*co*.93+colore*luce*1.5*forza,1.); if(co+luce<.01) discard; float cop=co*.93;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
