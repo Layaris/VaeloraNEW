@@ -40,12 +40,12 @@ def busto(c, pz):
     def W(p): p.pesi = c.pesi(p.v); return p
     def su(P): return vicino(c.t_gilet, np.asarray(P, float))[0]
     # bavero e collo in piedi: un nastro solo, cuoio nero con filo rosso, davanti incrociato
-    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.110, -.08, 1.525), (.114, -.035, 1.556), (.105, .012, 1.578), (.083, .052, 1.596), (.045, .080, 1.606), (0, .088, 1.608)]
+    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.104, -.08, 1.530), (.105, -.035, 1.562), (.098, .012, 1.584), (.083, .052, 1.596), (.045, .080, 1.606), (0, .088, 1.608)]
     A = su(curva(A, 36))
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.054 * t) + fuori * (.004 + .006 * t + .008 * math.sin(math.pi * t) - .010 * t * t); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.054 * t) + fuori * (.002 - .013 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     KF = [(0, *G5(905, 850), *G5(985, 870)), (ty(1.36), *G5(880, 770), *G5(938, 720)), (ty(1.42), *G5(770, 560), *G5(850, 545)), (ty(1.468), *G5(660, 340), *G5(735, 350)), (ty(1.525), *G5(520, 175), *G5(632, 190)), (ty(1.56), *G5(420, 110), *G5(560, 80)), (ty(1.58), *G5(370, 30), *G5(505, 5)), (1, *G5(360, 14), *G5(490, 0))]
     KR = [(0, *R3(395, 352), *R3(400, 305)), (ty(1.57), *R3(395, 350), *R3(402, 308)), (ty(1.595), *R3(430, 352), *R3(430, 302)), (1, *R3(503, 352), *R3(503, 300))]

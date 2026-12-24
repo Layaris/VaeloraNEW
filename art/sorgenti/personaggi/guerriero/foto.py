@@ -71,7 +71,7 @@ def stendi(r, C, largo=.045, quota=.75, tono=None):
 def dettaglio(r, C, a, b):
     """Banda di chiaro e scuro fra due larghezze (metri), in scala logaritmica: diventa rilievo."""
     m = r.p.maschera; L = np.log(lum(C) + .03); return medio(L, m, max(.6, a * r.ppm)) - medio(L, m, b * r.ppm)
-PELLE = np.array([0xB4, 0x78, 0x54]) / 255      # tono medio della pelle senza luce, tarato in stanza di prova contro la tavola
+PELLE = np.array([0xB4, 0x7E, 0x60]) / 255      # tono medio della pelle senza luce, tarato in stanza di prova contro la tavola
 def tono_pelle(C, k=.65):
     """Riporta la tinta media della pelle al tono voluto lasciando le differenze locali."""
     L = lum(C)[..., None]; t = C / (L + .02); m = PELLE / lum(PELLE); return np.clip(L * (t * (1 - k) + m * k) * (lum(PELLE) / .60), 0, 1)

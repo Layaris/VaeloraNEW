@@ -39,10 +39,25 @@ def senza_capelli(nome):
     e = pel.copy()
     for _ in range(2): e[1:] &= pel[:-1]; e[:-1] &= pel[1:]; e[:, 1:] &= pel[:, :-1]; e[:, :-1] &= pel[:, 1:]; pel = e.copy()
     if nome == 'volto':
-        X, Y = x * 5, y * 5; cima = np.interp(X, [300, 330, 360, 430, 515, 545, 597, 680, 740, 768], [492, 478, 462, 484, 522, 540, 522, 478, 464, 484]); tieni = (Y > cima) & (540 - X < np.interp(Y, [470, 560, 742, 818, 880, 930, 965], [235, 262, 245, 212, 162, 104, 55])) & (X - 540 < np.interp(Y, [470, 560, 640, 742, 818, 880, 930, 965], [212, 210, 204, 186, 150, 110, 72, 40])); tieni &= ~((X < 335) & (Y < 640) & (L < .33))
+        X, Y = x * 5, y * 5; cima = np.interp(X, [300, 330, 360, 430, 515, 545, 597, 680, 740, 768], [484, 466, 452, 470, 512, 534, 512, 464, 450, 462]); tieni = (Y > cima) & (540 - X < np.interp(Y, [470, 560, 742, 818, 880, 930, 965], [235, 262, 245, 212, 162, 104, 55])) & (X - 540 < np.interp(Y, [470, 560, 640, 742, 818, 880, 930, 965], [212, 210, 204, 186, 150, 110, 72, 40])); tieni &= ~((X < 335) & (Y < 640) & (L < .33))
     else:
         X, Y = (x - 40) * 9, (y - 15) * 9; tieni = (X > np.interp(Y, [620, 700, 960], [520, 440, 420])) & (Y > 640) & (Y < np.interp(X, [420, 560, 650], [800, 900, 930])) & (X < np.interp(Y, [560, 640, 745, 770, 830, 950], [680, 690, 700, 700, 690, 640])); tieni |= (X > 318) & (X < 410) & (Y > 508) & (Y < 678)
     fonte = pel & (L > .42) & ((np.abs(X - 540) < 200) & (Y < 940) if nome == 'volto' else (X > 440) & (X < 720) & (Y > 600) & (Y < 900)); return _riempi(im, tieni, fonte)
+@functools.lru_cache(None)
+def viso(nome):
+    """Zona della pelle del volto (dove i capelli dipinti non devono arrivare), con le sopracciglia dentro."""
+    im = disegni.bozza(nome); h, w = im.shape[:2]; y, x = np.mgrid[0:h, 0:w]; X, Y = x * 5, y * 5
+    if nome == 'volto': cima = np.interp(X, [250, 300, 330, 360, 430, 515, 545, 597, 680, 740, 768, 800, 835], [540, 500, 476, 466, 474, 520, 536, 514, 470, 452, 456, 480, 520]); return (Y > cima) & (X > 268) & (X < 835)
+    X, Y = (x - 40) * 9, (y - 15) * 9; return (X > np.interp(Y, [540, 600, 680, 960], [690, 640, 560, 430])) & (Y > 540)
+@functools.lru_cache(None)
+def chioma(nome):
+    """(colori, maschera) dei soli capelli dipinti, ingranditi tre volte: fuori dalla massa i colori si allungano dai capelli vicini."""
+    im = disegni.bozza(nome); h, w = im.shape[:2]; L = disegni.lum(im); ro = im[..., 0] - im[..., 2]; m = (L < .40) & (ro < .06 + .34 * L); m &= ~viso(nome) if nome != 'retro' else True
+    if nome != 'volto': m &= foto.figura(nome)[0]
+    pieno = disegni.sfoca(m.astype(float), .6) > .55; lim = {'volto': 160, 'profilo': 118, 'retro': 97}[nome]; pieno[lim:] = False
+    C = _riempi(im, pieno, pieno); k = 3; C = np.stack([disegni.ridim(C[..., i], h * k, w * k) for i in range(3)], -1); return np.clip(C + (C - disegni.sfoca(C, 2.5)) * .6, 0, 1), np.clip(disegni.ridim(disegni.sfoca(m.astype(float), .5), h * k, w * k), 0, 1)
+def leggi_chioma(nome, X, Y):
+    C, m = chioma(nome); h, w = m.shape; im = np.dstack([C, m]); X = np.clip(X * 3 + 1, 0, w - 1.01); Y = np.clip(Y * 3 + 1, 0, h - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = (X - a)[..., None], (Y - b)[..., None]; q = im[b, a] * (1 - fx) * (1 - fy) + im[b, a + 1] * fx * (1 - fy) + im[b + 1, a] * (1 - fx) * fy + im[b + 1, a + 1] * fx * fy; return q[..., :3], q[..., 3]
 @functools.lru_cache(None)
 def grande(nome): b = senza_capelli(nome); h, w = b.shape[:2]; return np.clip(np.stack([disegni.ridim(b[..., i], h * 3, w * 3) for i in range(3)], -1), 0, 1)
 def leggi(nome, X, Y):

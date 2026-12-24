@@ -32,7 +32,8 @@ class Base:
             # piedi: punto a terra sotto la pianta, tallone, giro
             f0, b0 = r['foot_' + k_][0], r['ball_' + k_][0]; g0 = math.atan2(b0[0] - f0[0], -(b0[1] - f0[1])); A = np.zeros((s.n, 5))
             for i in range(s.n):
-                F = D['foot_' + k_][i]; d = F @ norm((b0 - f0) * V(1, 1, 0)); gir = math.atan2(d[0], -d[1]); pal = math.degrees(math.asin(np.clip(-d[2], -1, 1))); b = P['foot_' + k_][i] + F @ (b0 - f0)
+                F = D['foot_' + k_][i]; h0 = norm((b0 - f0) * V(1, 1, 0)); d = F @ h0; la = F @ np.cross(h0, V(0, 0, 1)); la = norm(la * V(1, 1, 0)); av = np.cross(V(0, 0, 1), la); gir = math.atan2(av[0], -av[1]); pal = math.degrees(math.atan2(-d[2], d @ av));          # il giro si legge dall'asse di lato: regge anche con la punta in giù
+                b = P['foot_' + k_][i] + F @ (b0 - f0)
                 A[i] = (b[0], b[1], b[2] - b0[2], pal, math.degrees(gir))
             A[:, 4] = continui(A[:, 4:5])[:, 0]; A[:, 4] -= 360 * round(A[0, 4] / 360); A[:, :3] *= k; A[:, 0] += seg * (.114 - .09 * k)
             A[:, 2] = np.where(A[:, 3] < 0, A[:, 2] - .23 * np.sin(np.radians(-A[:, 3])), A[:, 2]); s.can['p' + k_] = A

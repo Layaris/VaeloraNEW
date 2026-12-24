@@ -100,7 +100,7 @@ class Scheletro:
             d = np.linalg.norm(an - a)
             if d > lim and a_terra < 1: an = a + (an - a) / d * lim
         s.info['manca_' + k] = max(0, np.linalg.norm(an - a) - s.gamba * .9985)
-        gi = float(p.get('gi' + k, 0)); polo = rz(math.radians(gir * .75 + lato * gi)) @ V(0, -1, 0) + Rb @ V(0, -.35, 0)
+        gi = float(p.get('gi' + k, 0)); gb = float(p['bacr'][2]); rel = (gir - gb + 180) % 360 - 180; polo = rz(math.radians(gb + rel * .75 + lato * gi)) @ V(0, -1, 0) + Rb @ V(0, -1, 0) * (.35 + 4 * float(liscio(35, 75, abs(float(p['bacr'][0])))))
         D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, an, polo, V(0, -1, 0)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); D[n3] = F; testa(n4); D[n4] = Z @ rx(math.radians(dita))
     def _braccio(s, p, k, Rt, presa, testa, lama=None, rollio=0., peso=1.):
         H, D, P = s.H, s.D, s.P; seg = 1 if k == 'l' else -1; cl, n1, n2, n3 = 'clavicle_' + k, 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; c = testa(cl); sp = c + Rt @ (H(n1) - H(cl)); v = Rt.T @ (presa - sp); v = v / max(np.linalg.norm(v), .35); ex = p.get('s' + k, (0, 0))

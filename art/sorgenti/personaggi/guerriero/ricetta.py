@@ -42,7 +42,7 @@ def campi_bordo(r, p):
     m = p.maschera; r.mask = m
     if p.mat.startswith(('falda', 'tibia', 'ala', 'scudo', 'lamina', 'puntale', 'dorso', 'placca')):
         r.g_b = disegni.sfoca(r.bordo(), .8); r.g_l = r.U + r.V
-    if p.alfa and p.mat not in ('capelli', 'ciglia', 'nappa'):
+    if p.alfa and p.mat not in ('capelli', 'massa', 'ciglia', 'nappa'):
         i = np.where(m.any(0), m.shape[0] - 1 - m[::-1].argmax(0), 0).astype(float); i = np.where(m.any(0), i, np.nan); ok = ~np.isnan(i); i = np.interp(np.arange(len(i)), np.where(ok)[0], i[ok]); i = disegni.sfoca(i[None], 2)[0]; r.g_v = np.maximum(0, (i[None] - np.arange(m.shape[0])[:, None]) / r.ppm)
 
 def dipingi(pezzi, c, lato):

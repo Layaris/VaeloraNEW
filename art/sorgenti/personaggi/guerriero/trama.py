@@ -99,7 +99,8 @@ def d_volto(r):
     import volto
     c = r.ctx; d = pelle(r); P = volto.disfa(r.P, c.testa0); x, y, z = P[..., 0], P[..., 1], P[..., 2]; el, rr = c.occhio_l; yo = volto.disfa(np.array([[el[0], el[1] - rr, el[2]]]), c.testa0)[0, 1]; F, S, w = volto.proietta(P, r.nor, yo); m = r.p.maschera
     basso = liscio(1.632, 1.650, z + .30 * np.clip(-y - .05, 0, .10)) * np.maximum(liscio(-.55, -.1, r.nor[..., 2]), liscio(1.650, 1.660, z)); lato = liscio(.05, .02, y) * liscio(1.655, 1.675, z + .3 * np.clip(-y - .02, 0, .1)); C = mix(S, F, w); f = np.maximum(w * basso, (1 - w) * lato * basso); f = sfoca(f, .002 * r.ppm)
-    q = foto.tono_pelle(foto.stendi(r, C, .050, .28, .56), .35); d['c'] = mix(d['c'], q, f); b1 = np.clip(foto.dettaglio(r, C, .0006, .004), -.35, .3); d['h'] = d['h'] * (1 - .5 * f) + f * b1 * .0011; ax = np.abs(x)
+    ax = np.abs(x); k = np.maximum(liscio(.044, .056, ax), liscio(.030, .038, ax) * liscio(1.695, 1.685, z)); q = foto.tono_pelle(mix(foto.stendi(r, C, .050, .28, .56), foto.stendi(r, C, .016, .92, .56), k), .35); d['c'] = mix(d['c'], q, f); b1 = np.clip(foto.dettaglio(r, C, .0006, .004), -.35, .3); d['h'] = d['h'] * (1 - .5 * f) + f * b1 * .0011; ax = np.abs(x)
+    F0 = volto.proietta(P, r.nor, yo)[0]; br = liscio(.40, .24, lum(F0)) * liscio(-.0015, .0015, z - 1.7485 - .25 * np.clip(ax - .008, 0, 1)) * liscio(1.786, 1.776, z) * liscio(.072, .062, ax) * liscio(.006, .012, ax) * w; d['c'] = mix(d['c'], r.pieno('#130C09'), np.clip(br * 1.25, 0, .92)); d['r'] = d['r'] + .2 * br      # sopracciglia nere e piene
     lab = np.exp(-(x / .026) ** 4 - ((z - 1.6605) / .0085) ** 2) * w; d['r'] = d['r'] - .10 * lab + .03
     cu = c.capelli_campo(x, y, z); d['c'] = mix(d['c'], r.pieno('#15100D'), cu); d['r'] = d['r'] + .25 * cu; return d
 def d_occhio(r):
@@ -266,13 +267,27 @@ def d_capelli(r):
     n = CIO; cw = r.w / n; rs = np.random.RandomState(9); v = r.V / r.H; c = np.zeros((r.h, r.w, 3)); A = np.zeros((r.h, r.w)); K = np.zeros((r.h, r.w)); punte = [[(0, 1.0, .95)], [(-.30, .93, .66), (.34, 1.0, .62)], [(-.46, .80, .48), (.02, 1.0, .56), (.50, .88, .46)], [(-.12, 1.0, .74), (.58, .72, .36)], [(-.55, .70, .40), (.18, 1.0, .72)]]
     for k in range(n):
         x0, x1 = int(round(k * cw)), int(round((k + 1) * cw)); w = x1 - x0; u = ((np.arange(w) + .5) / w * 2 - 1)[None]; vv = v[:, x0:x1]; al = np.zeros((r.h, w))
-        for (cx, fine, lar) in punte[k]: ce = cx * np.clip(vv / fine, 0, 1) ** .8 + .10 * np.sin(vv * 3 + cx * 5) * vv; me = lar * np.sqrt(np.clip(1 - vv / fine, 0, 1)) * np.interp(vv, [0, .45, 1], [1.7, 1.35, .85]); al = np.maximum(al, (np.abs(u - ce) < np.maximum(me, 0)) * (vv < fine))
+        for (cx, fine, lar) in punte[k]: ce = cx * np.clip(vv / fine, 0, 1) ** .8 + .10 * np.sin(vv * 3 + cx * 5) * vv; me = lar * np.sqrt(np.clip(1 - vv / fine, 0, 1)) * np.interp(vv, [0, .5, 1], [1.8, 1.6, 1.1]); al = np.maximum(al, (np.abs(u - ce) < np.maximum(me, 0)) * (vv < fine))
         f = rumore(8, w, 2.0, 2, 100 + k)[4][None]; f2 = rumore(8, w, 6.0, 2, 140 + k)[4][None]; on = (np.sin((u * 5 + f2 * 3 + vv * .8)) * .5 + .5); K[:, x0:x1] = np.clip(.55 * f + .30 * f2 + .25 * on, 0, 1); A[:, x0:x1] = al
     lu = np.exp(-((v - .40 - .10 * (K - .5)) / .20) ** 2); t = np.clip((K - .30) * 1.7, 0, 1) * (.42 + .75 * lu) * np.interp(v, [0, .15, 1], [.45, .9, .9]); x = [0, .35, .75, 1]; P = np.stack([hx('#0C0807'), hx('#1E1512'), hx('#3A2C26'), hx('#5B473B')]); c = np.stack([np.interp(t, x, P[:, i]) for i in range(3)], -1)
-    return dict(c=c, h=K * .0011, r=.90 - .10 * K, m=np.zeros(K.shape), a=A.astype(float))
-def d_cuffia(r):
-    """Massa di sotto: fili che scendono dalla corona, molto scura."""
-    f = rumore(6, r.w, 2.2, 2, 201)[3][None]; g = rumore(6, r.w, 9, 2, 202)[3][None]; t = np.clip(f * .7 + g * .5 - .3, 0, 1) * np.ones((r.h, 1)); return dict(c=mix(r.pieno('#0A0706'), r.pieno('#251A16'), t), h=t * .0012, r=.95 - .05 * t, m=np.zeros(t.shape))
+    return dict(c=c, h=K * .0011, r=.94 - .06 * K, m=np.zeros(K.shape), a=A.astype(float))
+def attaccati(m, seme):
+    """Tiene solo i pixel della maschera collegati al seme: via i frammenti che galleggiano."""
+    f = m & seme
+    for _ in range(900):
+        g = f.copy(); g[1:] |= f[:-1]; g[:-1] |= f[1:]; g[:, 1:] |= f[:, :-1]; g[:, :-1] |= f[:, 1:]; g &= m
+        if (g == f).all(): break
+        f = g
+    for _ in range(2): g = f.copy(); g[1:] |= f[:-1]; g[:-1] |= f[1:]; g[:, 1:] |= f[:, :-1]; g[:, :-1] |= f[:, 1:]; f = g
+    return f.astype(float)
+def d_massa(r):
+    """Massa dei capelli: ciocche dipinte proiettate dalle tre viste; l'orlo prende il ritaglio della pittura."""
+    import volto
+    num = den = am = 0
+    for v in ('volto', 'profilo', 'retro'):
+        A = r.p.Amap['bozza_' + v]; C, m = volto.leggi_chioma(v, A[..., 0], A[..., 1]); w = np.clip(A[..., 2], 0, 1) ** 9 + 1e-6; num = num + C * w[..., None]; am = am + m * w; den = den + w
+    C, am = num / den[..., None], am / den; L = lum(C); f = r.n(.0025, 2); v = r.V / r.H; a = np.maximum(am, liscio(.70, .60, v)); a = a * sfoca(attaccati(a > .5, v < .6), .8); b1 = np.clip(foto.dettaglio(r, C, .0006, .006), -.6, .6); b2 = np.clip(foto.dettaglio(r, C, .002, .014), -.6, .6); C = mix(C, np.repeat(L[..., None], 3, -1), .25) * (.80 + .15 * f[..., None])
+    return dict(c=np.clip(C, .012, .5), h=b1 * .0009 + b2 * .0016, r=.93 - .08 * f, m=0 * f, a=a)
 def d_dipinto(r):
     """Pezzo che prende la pittura dalla tavola. o: base (tela, cuoio, ferro), tono medio, larghezza e quota della luce tolta, rilievi, metallo."""
     o = dict(base='cuoio', tono=None, largo=.05, quota=.7, alto=.0030, forma=.0050, oro=1, satura=1.0, guadagno=1.0, forza=5); o.update(r.p.extra['dipinto']); C, _ = foto.mescola_viste(r, o['forza']); q = foto.stendi(r, C, o['largo'], o['quota'], o['tono']); L = lum(q)[..., None]; q = np.clip(L + (q - L) * o['satura'], 0, 1) * o['guadagno']

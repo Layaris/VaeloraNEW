@@ -66,6 +66,8 @@ def crea_corpo(dati, scala_testa=1.0):
     for l in 'lr':
         v, c, R = volto.occhio(np.array(parti[f'helper-{l}-eye'][0])); occhi[l] = (c, R); d = P - c; n = np.linalg.norm(d, axis=1); k = (n < R + .0010) & (n > R * .35) & (d[:, 1] < R * .2); P[k] = c + d[k] / n[k][:, None] * (R + .0010); parti[f'helper-{l}-eye'] = (volto.scala(v, np.ones(len(v)), ph), parti[f'helper-{l}-eye'][1])
     P = volto.scala(P, W, ph)
+    # collo largo e forte come nella tavola (i trapezi salgono verso la nuca)
+    x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .38 * b, .028 * ind, 0 * z], 1)
     for v, p in zip(ob.data.vertices, P): v.co = p
     for g in parti:
         if 'eyelashes' in g: parti[g] = (volto.scala(volto.modella(np.array([x[:] for x in parti[g][0]])), np.ones(len(parti[g][0])), ph), parti[g][1])
