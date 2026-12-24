@@ -1,4 +1,4 @@
-// Prova degli appoggi sul file consegnato: deforma la rete vera in ogni fotogramma e misura la quota delle suole.
+// Prova degli appoggi sul file consegnato: deforma la rete vera in ogni fotogramma e misura la quota delle suole. Se nel file mancano gli appoggi dichiarati la prova fallisce.
 // Uso: node art/sorgenti/mostri/appoggi.mjs lupo [volpe ...]   Esce con errore se una zampa in appoggio e' staccata o affonda piu' di 8 mm, o se scivola piu' di 30 mm per appoggio.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -15,7 +15,7 @@ for (const nome of process.argv.slice(2)) {
   const maglia = R.listNodes().find((n) => n.getMesh() && n.getSkin()); void maglia; const iZ = ZAMPE.map((z) => ossa.findIndex((o) => o.getName() === z)); const bacino = ossa.findIndex((o) => o.getName() === 'bacino'); void bacino;
   const gruppi = iZ.map((z) => vert.filter(([, j, w]) => j.some((x, k) => x === z && w[k] > 0.5))); console.log(`\n${nome}: ${vert.length} vertici controllati`);
   for (const an of R.listAnimations()) {
-    const canali = an.listChannels().map((c) => ({ n: c.getTargetNode(), p: c.getTargetPath(), t: c.getSampler().getInput().getArray(), v: c.getSampler().getOutput() })), T = Math.max(...canali.map((c) => c.t[c.t.length - 1])), ap = extra.appoggi?.[an.getName()], N = ap ? ap.As.length - 1 : Math.round(T * 30);
+    const canali = an.listChannels().map((c) => ({ n: c.getTargetNode(), p: c.getTargetPath(), t: c.getSampler().getInput().getArray(), v: c.getSampler().getOutput() })), T = Math.max(...canali.map((c) => c.t[c.t.length - 1])), ap = extra.appoggi?.[an.getName()], manca = !ap || CHIAVI.some((k) => !ap[k]?.length) || !CHIAVI.some((k) => ap[k].includes('1')), N = ap?.As ? ap.As.length - 1 : Math.round(T * 30);
     let minimo = 9, dove = 0; const quote = [[], [], [], []], zeta = [[], [], [], []];
     for (let f = 0; f <= N; f++) {
       const t = f * T / N, loc = new Map(); for (const n of R.listNodes()) loc.set(n, { translation: n.getTranslation(), rotation: n.getRotation(), scale: n.getScale() });
@@ -27,8 +27,8 @@ for (const nome of process.argv.slice(2)) {
     }
     let alto = 0, peggio = '', basso = 0, scivola = 0; const vel = an.getName() === 'cammina' ? extra.velocitaPasso : an.getName() === 'corre' ? extra.velocitaCorsa : 0;
     CHIAVI.forEach((k, z) => { let z0 = null; for (let f = 0; f <= N; f++) { if (ap?.[k]?.[f] === '1') { if (quote[z][f] > alto) { alto = quote[z][f]; peggio = `${k} al fotogramma ${f}`; } basso = Math.min(basso, quote[z][f]); const x = zeta[z][f] + vel * f * T / N; if (z0 === null) z0 = [x, x]; z0 = [Math.min(z0[0], x), Math.max(z0[1], x)]; scivola = Math.max(scivola, z0[1] - z0[0]); } else z0 = null; } });
-    const mm = (x) => (x * 1000).toFixed(0), ok = alto < 0.008 && basso > -0.008 && minimo > -0.012 && scivola < 0.03; if (!ok) male++;
-    console.log(`  ${ok ? 'ok ' : 'MALE'} ${an.getName().padEnd(9)} suole in appoggio da ${mm(basso)} a ${mm(alto)} mm${ok ? '' : ` (${peggio})`}, scivolano ${mm(scivola)} mm, punto piu' basso di tutto il corpo ${mm(minimo)} mm (fotogramma ${dove})`);
+    const mm = (x) => (x * 1000).toFixed(0), ok = !manca && alto < 0.008 && basso > -0.008 && minimo > -0.012 && scivola < 0.03; if (!ok) male++;
+    if (manca) console.log(`  MALE ${an.getName().padEnd(9)} nel file mancano gli appoggi dichiarati (extras.appoggi)`); else console.log(`  ${ok ? 'ok ' : 'MALE'} ${an.getName().padEnd(9)} suole in appoggio da ${mm(basso)} a ${mm(alto)} mm${ok ? '' : ` (${peggio})`}, scivolano ${mm(scivola)} mm, punto piu' basso di tutto il corpo ${mm(minimo)} mm (fotogramma ${dove})`);
   }
 }
 process.exit(male ? 1 : 0);
