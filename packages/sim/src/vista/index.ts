@@ -26,7 +26,7 @@ export function creaVista(m: Mondo, raggio: number) {
     if (a === 'tutti') { for (const c of code.values()) c.push(ev); return; }
     if ('solo' in a) { code.get(a.solo)?.push(ev); return; }
     if ('a' in a) { for (const id of a.a) code.get(id)?.push(ev); return; }
-    const r = a.vicino.raggio ?? raggio;
+    const r = 'tipo' in a.vicino ? raggio : a.vicino.raggio ?? raggio;   // si può passare un'entità: il suo raggio è quello del corpo, non della vista
     for (const [id, c] of code) { const g = m.giocatori.get(id); if (g && Math.hypot(g.x - a.vicino.x, g.z - a.vicino.z) <= r) c.push(ev); }
   }
   function guarda(g: Entita) {
