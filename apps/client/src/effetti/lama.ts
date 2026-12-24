@@ -5,16 +5,16 @@ import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
 
 const N = 18;
-const VERT = `attribute float lato; attribute float u; uniform vec3 base; uniform vec3 punta; uniform float largo; uniform float tempo; uniform float oltre; varying float vU; varying float vL; varying vec3 vW;
+const VERT = `attribute float lato; attribute float u; uniform vec3 base; uniform vec3 punta; uniform float largo; uniform float tempo; uniform float oltre; uniform vec3 vento; varying float vU; varying float vL; varying vec3 vW;
 void main(){ vec3 asse=punta-base; vec3 p=base+asse*(u*(1.06+oltre)-.02); vec3 occhio=normalize(cameraPosition-p); vec3 fianco=normalize(cross(normalize(asse),occhio)); if(fianco.y<0.) fianco=-fianco;
- float panc=sin(3.1416*clamp(u*.86+.10,0.,1.)); p+=fianco*lato*largo*(.35+.65*panc)*(lato>0.?1.55:.8)+occhio*.05; vU=u; vL=lato; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+ float panc=sin(3.1416*clamp(u*.86+.10,0.,1.)); float l2=max(0.,lato); p+=(lato>0.?fianco*(1.45-.75*l2)+vec3(0.,1.9*l2,0.):fianco*.8)*lato*largo*(.40+.60*panc)+vento*l2*l2*(.3+.7*u)+occhio*.05; vU=u; vL=lato; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const FRAG = `varying float vU; varying float vL; varying vec3 vW; uniform vec3 colore; uniform vec3 colore2; uniform float forza; uniform float tempo; uniform float corre;
 ${GLSL_VESTE}float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float d=abs(vL); float su=max(0.,vL); float r=n(vec2(vU*9.-tempo*1.6,su*2.6-tempo*4.4))*.62+n(vec2(vU*21.-tempo*3.,su*5.-tempo*8.))*.38;
- float piega=su*(.55+.5*n(vec2(vU*5.,tempo*2.))); float r2=n(vec2((vU-piega*.22)*17.-tempo*1.2,su*1.7-tempo*5.2))*.6+n(vec2((vU-piega*.30)*39.-tempo*2.,su*3.2-tempo*9.))*.4; float alta=n(vec2(vU*3.1-tempo*1.1,tempo*.7)); float sog=.12+su*(.22+1.15*alta*alta+.35*n(vec2(vU*9.-tempo*2.3,tempo*1.3))); float lingue=smoothstep(sog,sog+.13,r2)*(1.-su*su*su); float orlo=smoothstep(sog,sog+.05,r2)*smoothstep(sog+.17,sog+.05,r2)*step(.06,su);
+ float piega=su*(.55+.5*n(vec2(vU*5.,tempo*2.))); float r2=n(vec2((vU-piega*.10)*8.-tempo*1.2,su*1.7-tempo*5.2))*.6+n(vec2((vU-piega*.14)*19.-tempo*2.,su*3.2-tempo*9.))*.4; float alta=n(vec2(vU*4.2-tempo*1.1,tempo*.7)); float sog0=.12+.30*smoothstep(.22,.0,su); float sog=sog0+su*(.10+1.45*alta*alta+.35*n(vec2(vU*9.-tempo*2.3,tempo*1.3))); float lingue=smoothstep(sog,sog+.13,r2)*(1.-su*su*su); float orlo=smoothstep(sog,sog+.05,r2)*smoothstep(sog+.17,sog+.05,r2)*step(.06,su);
  float giu=vL<0.?exp(-d*7.)*.35:0.; float alone=exp(-d*3.2)*.22; float filo=smoothstep(.10,.0,abs(d-.05))*(.5+.5*n(vec2(vU*7.-tempo*7.,3.))); float vena=smoothstep(.62,.80,n(vec2(vU*14.-tempo*2.6,vL*7.+tempo*.7)))*exp(-d*d*16.);
  float scossa=exp(-pow((vU-corre)*7.,2.))*step(0.,corre)*step(corre,1.2); float punte=smoothstep(0.,.08,vU)*smoothstep(1.,.90,vU);
- float a=((vL>0.?lingue*(.62-.34*su)+orlo*.35:0.)+giu+alone+filo*(.45+nucleo*.45)+vena*(.35+nucleo*.4)+scossa*exp(-d*3.)*.9)*punte*forza; if(a<.004) discard;
+ float a=((vL>0.?lingue*(.56-.30*su)*(.55+.45*smoothstep(.0,.25,su))+orlo*.35:0.)+giu+alone+filo*(.45+nucleo*.45)+vena*(.35+nucleo*.4)+scossa*exp(-d*3.)*.9)*punte*forza; if(a<.004) discard;
  float caldo=clamp(filo*.9+vena*.7+scossa+(1.-su)*(1.-su)*.75*lingue,0.,1.); vec3 c=mix(colore2*vec3(1.,.75,.6),colore,caldo); c=veste(c,filo*(.7+nucleo*.5)+vena*.55+scossa*.8,vU*8.+d*5.-tempo*4.5); gl_FragColor=vec4(c,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -22,13 +22,13 @@ void main(){ float d=abs(vL); float su=max(0.,vL); float r=n(vec2(vU*9.-tempo*1.
 
 interface Fuoco { colore: THREE.Color; colore2: THREE.Color; forza: number; grado?: number }
 export class LamaViva {
-  readonly mesh: THREE.Mesh; private u: Record<string, THREE.IUniform>; private fissa: Fuoco | null = null; private colpo: (Fuoco & { da: number; durata: number }) | null = null; private ora = 0; private t = 0; private scossa = -9; private c1 = new THREE.Color(); private c2 = new THREE.Color(); private largo = 1;
+  readonly mesh: THREE.Mesh; private u: Record<string, THREE.IUniform>; private fissa: Fuoco | null = null; private colpo: (Fuoco & { da: number; durata: number }) | null = null; private ora = 0; private t = 0; private scossa = -9; private c1 = new THREE.Color(); private c2 = new THREE.Color(); private largo = 1; private tmp = new THREE.Vector3();
   constructor(scena: THREE.Object3D) {
     const g = new THREE.BufferGeometry(), lato: number[] = [], u: number[] = [], idx: number[] = []; const L = [-1, -0.5, 0, 0.35, 0.7, 1], m = L.length;
     for (let i = 0; i <= N; i++) for (const l of L) { lato.push(l); u.push(i / N); }
     for (let i = 0; i < N; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(lato.length * 3), 3)); g.setAttribute('lato', new THREE.Float32BufferAttribute(lato, 1)); g.setAttribute('u', new THREE.Float32BufferAttribute(u, 1)); g.setIndex(idx);
-    this.u = { base: { value: new THREE.Vector3() }, punta: { value: new THREE.Vector3() }, largo: { value: 0.17 }, tempo: { value: 0 }, oltre: { value: 0 }, colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, forza: { value: 0 }, corre: { value: -1 }, ...uniformiVeste() };
+    this.u = { base: { value: new THREE.Vector3() }, punta: { value: new THREE.Vector3() }, largo: { value: 0.17 }, tempo: { value: 0 }, oltre: { value: 0 }, vento: { value: new THREE.Vector3() }, colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, forza: { value: 0 }, corre: { value: -1 }, ...uniformiVeste() };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, ...FUSIONE, side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 9; scena.add(this.mesh);
   }
   /** resta accesa finché non si spegne: il potenziamento */
@@ -42,6 +42,6 @@ export class LamaViva {
     this.t = t; const c = this.colpo && t < this.colpo.da + this.colpo.durata ? this.colpo : null, f = c ?? this.fissa; const vuole = c ? Math.max(c.forza, this.fissa?.forza ?? 0) : this.fissa ? this.fissa.forza * (0.9 + 0.1 * Math.sin(t * 5.3)) : 0;
     this.ora += (vuole - this.ora) * (1 - Math.exp(-(vuole > this.ora ? 22 : 7) * dt)); this.mesh.visible = this.ora > 0.02; if (!this.mesh.visible) return;
     if (f) { const k = 1 - Math.exp(-12 * dt); const g = Math.max(f.grado ?? 0, this.fissa?.grado ?? 0), v = VESTI[g]; tingi(g, f.colore, f.colore2, this.c1, this.c2); (this.u.colore.value as THREE.Color).lerp(this.c1, k); (this.u.colore2.value as THREE.Color).lerp(this.c2, k); this.largo += (v.largo - this.largo) * k; vestiUniformi(this.u, g); }
-    this.u.forza.value = this.ora; this.u.tempo.value = t; this.u.corre.value = (t - this.scossa) / 0.28 < 1.3 ? (t - this.scossa) / 0.28 : -1; this.u.largo.value = (0.13 + 0.07 * this.ora) * this.largo; this.u.oltre.value = 0.10 * (this.largo - 0.8); (this.u.base.value as THREE.Vector3).copy(base); (this.u.punta.value as THREE.Vector3).copy(punta);
+    this.u.forza.value = this.ora; this.u.tempo.value = t; this.u.corre.value = (t - this.scossa) / 0.28 < 1.3 ? (t - this.scossa) / 0.28 : -1; this.u.largo.value = (0.13 + 0.07 * this.ora) * this.largo; this.u.oltre.value = 0.10 * (this.largo - 0.8); { const w = this.u.vento.value as THREE.Vector3; if (dt > 0) w.lerp(this.tmp.copy(this.u.punta.value as THREE.Vector3).sub(punta).multiplyScalar(0.045 / dt).clampLength(0, 0.55), 1 - Math.exp(-14 * dt)); } (this.u.base.value as THREE.Vector3).copy(base); (this.u.punta.value as THREE.Vector3).copy(punta);
   }
 }

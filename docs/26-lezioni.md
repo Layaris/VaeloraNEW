@@ -141,6 +141,7 @@ Formato da usare:
 
 `- AAAA-MM-GG. [ME, GR, VE, CO, IN, SC, PR, CL o NO] Problema: che cosa si è visto e dove → **Regola: che cosa si fa da ora in poi.** Chi: Daniele, revisore o prova. Controllo: come ci si accorge se torna.`
 
+- 2026-12-24. [VE] Problema: la stessa trama ripetuta su tutti i tronchi e su tutta la parete si nota subito → **Regola: ogni materiale grande ha almeno due varianti e una variazione larga di colore.** Chi: revisore. Controllo: scatto con dieci alberi e scatto a tutta parete.
 - 2026-12-24. [TE] Problema: pelle a triangoli, capelli argento e metalli slavati nel gioco ma non in Blender → **Regola: le mappe di rilievo, ruvidità, metallo e occlusione si comprimono come numeri, mai come colori (`isSetKTX2SRGBTransferFunc: false`, `isPerceptual: false`).** Chi: chi esporta. Controllo: lo stesso modello con e senza compressione, stessa luce, identico.
 - 2026-12-24. [CO] Problema: effetti belli da dietro coprivano chi attacca se visti di fronte → **Regola: ogni abilità si giudica anche con gli occhi dell'avversario; le forme si aprono al centro e si dissolvono vicino alla camera.** Chi: revisore. Controllo: striscia frontale, sagoma di chi attacca visibile in ogni fotogramma tranne l'impatto.
 - 2026-12-24. [CO] Problema: il leone della Carica era un disegno piatto rivolto a noi → **Regola: una creatura evocata è un volume vero, giusto da ogni lato.** Chi: revisore. Controllo: strisce da dietro, di fronte e di lato.
@@ -161,3 +162,6 @@ Formato da usare:
 - 2026-12-24. [VE] Problema: chiome sospese sopra tronchi mozzati a media distanza → **Regola: ogni livello di dettaglio di un albero tiene i rami principali che collegano tronco e chioma.** Chi: revisore. Controllo: scatto di ogni livello, isolato, da vicino.
 - 2026-12-24. [VE] Problema: un pinnacolo fatto per lo sfondo, usato a pochi metri dal giocatore, mostrava roccia sfocata e ciuffi nel vuoto → **Regola: ogni modello ha una distanza minima scritta; sotto quella serve una versione da vicino.** Chi: revisore. Controllo: camminare intorno a ogni confine della mappa.
 - 2026-12-24. [VE] Problema: l'acqua sembrava un selciato → **Regola: le increspature fini si spengono con la distanza; l'acqua si giudica a 5, 20 e 60 metri.** Chi: revisore. Controllo: tre scatti.
+- [CO] Tolto il cerchio a terra, la Furia era diventata un cilindro che copriva il corpo → la luce di un potenziamento nasce dal corpo (spalle, braccia, schiena) e lascia varchi, mai un volume chiuso attorno. Controllo: sagoma leggibile in ogni fotogramma, davanti e dietro.
+- [CO] Il nemico colpito diventava una sagoma bianca piena → si accende solo il contorno, e la posa del colpo resta ferma un attimo.
+- [VE] L'acqua disegnata uguale ovunque sembra un nastro → deve sapere profondità, pendenza e sassi veri: trasparente a riva, verde in mezzo, bianca solo dove corre o urta.

@@ -24,5 +24,5 @@ export function tingi(g: number, c: THREE.Color, c2: THREE.Color, su: THREE.Colo
 }
 /** per gli shader: c = colore, a = intensità, s = posizione lungo il bordo */
 export const GLSL_VESTE = `uniform float nucleo; uniform float iride; uniform vec3 regnoUno; uniform vec3 regnoDue;
-vec3 veste(vec3 c, float a, float s){ float o=.5+.5*sin(s); float verde=step(c.r*1.3,c.g); c=mix(c,mix(regnoUno,regnoDue,smoothstep(.25,.75,o)),(1.-.65*verde)*iride*(.45+.4*smoothstep(.04,.25,a))*(1.-smoothstep(.30,.80,a))); vec3 vivo=c/max(max(c.r,c.g),max(c.b,.01)); return mix(c,vivo*.9+vec3(.62,.52,.40),nucleo*smoothstep(.72,1.15,a)); }
+vec3 veste(vec3 c, float a, float s){ float o=.5+.5*sin(s); float verde=step(c.r*1.3,c.g); c=mix(c,mix(regnoUno,regnoDue,smoothstep(.25,.75,o)),(1.-.25*verde)*iride*(.45+.4*smoothstep(.04,.25,a))*(1.-smoothstep(.30,.80,a))); vec3 vivo=c/max(max(c.r,c.g),max(c.b,.01)); return mix(c,vivo*.9+vec3(.62,.52,.40),nucleo*smoothstep(.72,1.15,a)); }
 `;

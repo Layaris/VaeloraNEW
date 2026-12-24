@@ -34,7 +34,7 @@ const FRAG = {
   radice: `float foglia(vec2 q,float l){ float t=clamp(q.x/l,0.,1.); float w=l*.30*sin(3.1416*pow(t,.75)); return smoothstep(.012,.0,abs(abs(q.y)-w))*step(0.,q.x)*step(q.x,l)+smoothstep(w,w-.02,abs(q.y))*step(0.,q.x)*step(q.x,l)*(.30+.5*smoothstep(.010,.0,abs(q.y))); }
   float curva(float y,float s){ return sin(y*5.2+s*6.)*.20*y+sin(y*12.+s*11.)*.035*y; }
   void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float cresce=smoothstep(0.,.38,p)*1.05; float a=0.; float vivo=0.;
-   for(int k=0;k<2;k++){ float f=float(k); float s=fract(seme*.37+f*.41); float lungo=1.-.38*f; float y=q.y/lungo; float x0=curva(y,s)+(f>.5?(s>.5?.34:-.34)*y*y:0.); float sp=(.042-.030*y)*lungo; float d=abs(q.x-x0); float su=smoothstep(cresce+.01,cresce-.05,y)*step(y,1.); float linea=smoothstep(sp,sp*.3,d); a+=(linea*.95+exp(-d*18.)*.30)*su; vivo+=linea*su;
+   for(int k=0;k<2;k++){ float f=float(k); float s=fract(seme*.37+f*.41); float lungo=1.-.38*f; float y=q.y/lungo; float x0=curva(y,s)+(f>.5?(s>.5?.34:-.34)*y*y:0.); float sp=(.042-.030*y)*lungo; float d=abs(q.x-x0); float su=smoothstep(cresce+.01,cresce-.05,y)*step(y,1.); float linea=smoothstep(sp,sp*.3,d); a+=(linea*.95+exp(-d*18.)*.30)*su; vivo+=linea*su; { float polso=pow(.5+.5*sin(y*9.+tempo*7.+s*20.),8.); a+=polso*(linea*.9+exp(-d*14.)*.55)*su; vivo+=polso*su*linea; }
      for(int i=0;i<5;i++){ float fi=float(i); float yy=.22+fi*.155; float ap=smoothstep(yy,yy+.16,cresce); float lat=mod(fi,2.)<.5?1.:-1.; vec2 o=vec2(curva(yy,s)+(f>.5?(s>.5?.34:-.34)*yy*yy:0.),yy); vec2 r=vec2(q.x,y)-o; float an=lat*.95; vec2 dr=vec2(sin(an),cos(an)); vec2 l=vec2(dot(r,dr),dot(r,vec2(dr.y,-dr.x))); a+=foglia(l,max(.001,.20*ap))*ap*.75; } }
    a*=smoothstep(0.,.03,q.y)*(1.-smoothstep(.62,1.,p+.12*q.y)); vec3 c=mix(colore2,colore,clamp(vivo+.25,0.,1.));`,
   // onda che si allarga con fiammelle di criniera
@@ -67,7 +67,7 @@ const FRAG = {
   testa: FRAG_LEONE,
   // lastra di guardia che si frantuma: schegge che si staccano e scappano, bordo acceso
   lastra: `vec2 seme2(vec2 c){ return vec2(h(c),h(c+17.))*.86+.07; }
-  void main(){ vec2 q=vUv*2.-1.; float e=smoothstep(.08,1.,p); vec2 o=q/(1.+.75*e); float ro=length(o); vec2 g=vec2(o.x*5.4+o.y*1.3,o.y*3.7-o.x*.9)+seme; vec2 i=floor(g), f=fract(g); float d1=9.; vec2 mr=vec2(0.), mc=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)); vec2 v=b+seme2(i+b)-f; float d=dot(v,v); if(d<d1){ d1=d; mr=v; mc=b; } }
+  void main(){ vec2 q=vUv*2.-1.; float e=smoothstep(.08,1.,p); vec2 o=(q+vec2(0.,.62*e*e))/(1.+.75*e); float ro=length(o); vec2 g=vec2(o.x*5.4+o.y*1.3,o.y*3.7-o.x*.9)+seme; vec2 i=floor(g), f=fract(g); float d1=9.; vec2 mr=vec2(0.), mc=vec2(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 b=vec2(float(x),float(y)); vec2 v=b+seme2(i+b)-f; float d=dot(v,v); if(d<d1){ d1=d; mr=v; mc=b; } }
    float lato=9.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ vec2 b=mc+vec2(float(x),float(y)); vec2 v=b+seme2(i+b)-f; vec2 dv=v-mr; if(dot(dv,dv)>.0001) lato=min(lato,dot(.5*(mr+v),normalize(dv))); }
    vec2 cella=i+mc; float q1=h(cella+3.); vec2 centro=o+mat2(.176,.043,-.062,.257)*mr; float scudo=max(abs(centro.x)*1.12+max(0.,-centro.y-.12)*.75,abs(centro.y)*.92)-.56; float dentro=step(scudo,0.); float stacco=.012+e*(.05+.16*q1); float pezzo=smoothstep(stacco,stacco+.02,lato)*dentro; float filo=smoothstep(stacco+.085,stacco+.012,lato)*pezzo; float riflesso=pow(max(0.,sin((o.x*.8+o.y)*3.+q1*6.-p*6.)),5.); float vive=1.-smoothstep(.32+q1*.42,.55+q1*.42,p);
    float colpo=exp(-dot(q,q)*14.)*(1.-smoothstep(0.,.25,p)); float a=(filo*1.05+pezzo*(.12+.55*riflesso)+colpo*.7)*vive*smoothstep(0.,.04,p); vec3 c=mix(colore2,colore,clamp(filo+riflesso*.6+colpo,0.,1.));`,
@@ -75,7 +75,14 @@ const FRAG = {
   artigli: `void main(){ vec2 q=vUv*2.-1.; float corre=p*4.6; float a=0.; float cuore=0.; for(int k=0;k<4;k++){ float f=float(k); float x0=(f-1.5)*.36; float lung=1.-.16*abs(f-1.5); float t=(1.-q.y)*.5; float cu=x0+(q.y*q.y-.35)*.26+q.y*.10; float dx=abs(q.x-cu); float u=clamp((t-.5)/(.5*lung),-1.,1.); float w=.085*pow(max(0.,1.-u*u),.75)*(1.-smoothstep(.25,1.,p)*.85); float passa=smoothstep(t-.02,t+.22,corre-f*.16); float lama=smoothstep(w,w*.35,dx)*step(.0005,w); float bordo=lama*smoothstep(w*.15,w*.75,dx); a+=(lama*.45+bordo*.75+exp(-dx*13.)*.22*max(0.,1.-u*u))*passa; cuore+=lama*passa; }
    float brucia=smoothstep(.0,.3,1.12-p*1.2-n(q*7.+seme)*.45); a*=brucia; vec3 c=mix(colore2,colore,clamp(cuore,0.,1.));`,
   // bordo dell'aura attorno al corpo
-  aura: `void main(){ float x=vUv.x*6.2832; vec2 giro=vec2(cos(x),sin(x)); float f=fbm(vec2(giro.x*2.6+vUv.y*.6,vUv.y*2.4-tempo*2.6)+giro.y*2.1)*.68+n(vec2(vUv.x*34.,vUv.y*5.-tempo*6.))*.32; float alta=.45+.75*n(giro*2.3+seme); float sog=.26+vUv.y/alta*.46; float lingue=smoothstep(sog,sog+.16,f); float cuore=smoothstep(sog+.12,sog+.34,f); float a=(lingue*.62+cuore*.50)*smoothstep(0.,.05,vUv.y)*smoothstep(0.,.10,p)*(1.-smoothstep(.62,1.,p+.22*vUv.y)); vec3 c=mix(colore2,colore,clamp(cuore+.35*lingue*(1.-vUv.y),0.,1.));`,
+  aura: `varying vec3 vD; void main(){ float x=vUv.x*2.-1., v=vUv.y; if(vD.z>.45+.75*nucleo+.30*iride+.12) discard; float f=n(vec2(x*1.7+vD.y*9.,v*2.6*vD.x-tempo*4.2+vD.y*7.))*.62+n(vec2(x*4.2-vD.y*5.,v*6.*vD.x-tempo*7.5))*.38; float curva=x+(n(vec2(v*2.2-tempo*2.1,vD.y*13.))-.5)*1.1*v; float w=pow(max(0.,1.-v),.62)*smoothstep(0.,.16,v+.03); float corpo=smoothstep(w,w*.35,abs(curva)); float brucia=smoothstep(.12+v*.62,.30+v*.62,f); float filo=smoothstep(w*.42,.0,abs(curva+(f-.5)*.35))*smoothstep(1.,.35,v); float orlo=corpo*brucia*smoothstep(.22+v*.62,.12+v*.62,f)*0.;
+   float a=(corpo*brucia*.66+filo*brucia*.55+orlo)*smoothstep(0.,.10,p)*(1.-smoothstep(.60,1.,p+.25*v)); vec3 c=mix(colore2*mix(1.,1.5,(1.-v)*brucia),colore,smoothstep(.55,.95,filo*brucia*(1.1-.5*v)));`,
+  // impronta: la zampa del leone accesa nella terra, quattro dita con le unghie
+  impronta: `float ov(vec2 q,vec2 c,vec2 r,float g){ q-=c; float s=sin(g),o=cos(g); q=vec2(q.x*o-q.y*s,q.x*s+q.y*o)/r; return (length(q)-1.)*min(r.x,r.y); }
+  void main(){ vec2 q=vUv*2.-1.; float d=min(ov(q,vec2(-.17,-.36),vec2(.25,.27),.35),min(ov(q,vec2(.17,-.36),vec2(.25,.27),-.35),ov(q,vec2(0.,-.20),vec2(.27,.27),0.))); float u=9.;
+   d=min(d,ov(q,vec2(-.56,.02),vec2(.14,.20),-.45)); d=min(d,ov(q,vec2(-.21,.30),vec2(.15,.23),-.12)); d=min(d,ov(q,vec2(.21,.30),vec2(.15,.23),.12)); d=min(d,ov(q,vec2(.56,.02),vec2(.14,.20),.45));
+   u=min(u,ov(q,vec2(-.70,.36),vec2(.035,.14),-.40)); u=min(u,ov(q,vec2(-.25,.70),vec2(.04,.17),-.10)); u=min(u,ov(q,vec2(.25,.70),vec2(.04,.17),.10)); u=min(u,ov(q,vec2(.70,.36),vec2(.035,.14),.40));
+   float g=n(q*6.+seme)*.6+n(q*14.)*.4; d+=(g-.5)*.06; float dentro=smoothstep(.02,-.03,d), orlo=smoothstep(.075,.0,abs(d+.02)), unghia=smoothstep(.03,-.02,u); float vene=smoothstep(.16,.02,abs(n(q*7.+seme+3.)-.5))*dentro; float resta=1.-smoothstep(.25,1.,p+.25*(g-.5)); float a=(orlo*(.35+.5*g)+dentro*.24+vene*.75+unghia*.95+exp(-max(d,0.)*13.)*.20)*smoothstep(0.,.05,p)*resta; vec3 c=mix(colore2,colore,clamp((orlo*.6+vene+unghia)*(1.-p*.9),0.,1.));`,
   // lampo d'impatto rivolto alla camera: punte irregolari e un nucleo caldo
   stella: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float punte=pow(n(vec2(an*3.2+seme,seme)),2.2)*.9+pow(n(vec2(an*9.+seme,2.)),5.)*.8; float lungo=.16+punte*.84*smoothstep(0.,.25,p); float raggi=smoothstep(lungo,lungo*.15,r)*smoothstep(.10,.34,punte+.12); float nucleo=pow(max(0.,1.-r*(2.6+p*5.)),2.);
    float a=(raggi*.95+nucleo*.9)*pow(1.-p,2.); vec3 c=mix(colore2,colore,clamp(raggi*(1.-r)+nucleo,0.,1.));`,
@@ -94,6 +101,16 @@ const VERT_TERRA = 'varying vec2 vUv; void main(){ vUv=uv; vec4 mv=modelViewMatr
 const VERT_FACCIA = 'varying vec2 vUv; uniform float giro; void main(){ vUv=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float k=length(modelMatrix[0].xyz); vec2 q=(uv*2.-1.)*k; float s=sin(giro),o=cos(giro); c.xyz*=1.-.5/length(c.xyz); c.xy+=vec2(q.x*o-q.y*s,q.x*s+q.y*o); gl_Position=projectionMatrix*c; }';
 const VERT_BORDO = 'varying vec2 vUv; varying float vBordo; varying float vOcchio; void main(){ vUv=uv; vec3 nn=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vOcchio=-mv.z; vBordo=1.-abs(dot(nn,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }';
 
+// Fiamme che nascono dal corpo: ogni lingua ha la sua radice (spalle, braccia, schiena, fianchi, polpacci) e fra l'una e l'altra si vede l'eroe.
+const RADICI = [[0.24, 1.44, -0.04, 0.95, 0.13], [-0.24, 1.44, -0.04, 1.05, 0.13], [0.09, 1.46, -0.17, 1.35, 0.15], [-0.11, 1.36, -0.18, 1.20, 0.15], [0.45, 1.22, 0.02, 0.70, 0.09], [-0.45, 1.20, 0.02, 0.75, 0.09], [0.66, 1.12, 0.06, 0.55, 0.08], [-0.66, 1.10, 0.06, 0.55, 0.08], [0.24, 0.92, -0.10, 0.62, 0.10], [-0.24, 0.95, -0.10, 0.58, 0.10], [0.02, 1.02, -0.20, 0.80, 0.12], [0.24, 0.32, -0.08, 0.48, 0.08], [-0.26, 0.30, -0.06, 0.50, 0.08], [0.02, 1.55, -0.12, 1.55, 0.12], [0.34, 1.34, -0.08, 0.85, 0.10], [-0.34, 1.32, -0.08, 0.90, 0.10]] as const;
+function lingueDelCorpo(): THREE.BufferGeometry {
+  const n = 9, pos: number[] = [], uv: number[] = [], dati: number[] = [], largo: number[] = [], idx: number[] = [];
+  RADICI.forEach(([x, y, z, h, w], k) => { const b = k * (n + 1) * 2; for (let i = 0; i <= n; i++) for (const l of [0, 1]) { pos.push(x, y, z); uv.push(l, i / n); dati.push(h, (k * 0.618) % 1, k / RADICI.length); largo.push(w); } for (let i = 0; i < n; i++) { const a = b + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('dati', new THREE.Float32BufferAttribute(dati, 3)); g.setAttribute('largo', new THREE.Float32BufferAttribute(largo, 1)); g.setIndex(idx); return g;
+}
+const VERT_LINGUE = `attribute vec3 dati; attribute float largo; uniform float tempo; uniform float giro; uniform float p; varying vec2 vUv; varying vec3 vD;
+void main(){ vUv=uv; vD=dati; float v=uv.y, h=dati.x*giro*smoothstep(-.05,.22,p)*(.82+.18*sin(tempo*9.+dati.y*40.)); vec2 fuori=normalize(position.xz+vec2(.0001,-.02)); vec3 q=position+vec3(fuori.x*(.10*v+.16*v*v)*giro,h*v,fuori.y*(.10*v+.16*v*v)*giro); float o=tempo*6.5+dati.y*31.; q.x+=sin(o-v*4.6)*.10*v*giro; q.z+=cos(o*.83-v*4.1)*.08*v*giro; vec4 mv=modelViewMatrix*vec4(q,1.); mv.x+=(uv.x-.5)*2.*largo*(1.+.35*giro)*(1.+.25*v); mv.xyz*=1.-.06/length(mv.xyz); gl_Position=projectionMatrix*mv; }`;
+
 function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'arco') { // settore di 200 gradi, raggio 1, leggermente a conca
     const n = 40, m = 6, pos: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -103,7 +120,7 @@ function geometria(f: Forma): THREE.BufferGeometry {
   }
   if (FACCIA.has(f)) return new THREE.PlaneGeometry(2, 2);
   if (f === 'colonna') return new THREE.CylinderGeometry(1, 0.8, 1, 40, 1, true).translate(0, 0.5, 0);
-  if (f === 'aura') return new THREE.CylinderGeometry(0.55, 0.8, 1, 32, 6, true).translate(0, 0.5, 0);
+  if (f === 'aura') return lingueDelCorpo();
   if (f === 'leone') { const p = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push(new THREE.Vector2(0.06 + 1.15 * Math.pow(t, 0.55), 1.3 - 2.9 * t)); } return new THREE.LatheGeometry(p, 44).rotateX(Math.PI / 2); }
   if (f === 'raggi') return new THREE.CylinderGeometry(1, 1, 1, 52, 1, true).translate(0, 0.5, 0);
   if (f === 'globo') return new THREE.SphereGeometry(1, 40, 24);
@@ -112,8 +129,8 @@ function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'ruggito' || f === 'lastra' || f === 'artigli') return new THREE.PlaneGeometry(2, 2);
   return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
 }
-const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'radice', 'onda', 'sole', 'soffio', 'raggiera']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
-const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, radice: 6, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 5, raggi: 2, raggiera: 2, orbita: 12, globo: 2 };
+const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'radice', 'onda', 'sole', 'soffio', 'raggiera', 'impronta']); const FACCIA = new Set<Forma>(['stella', 'taglio']);
+const QUANTE: Partial<Record<Forma, number>> = { arco: 6, crepa: 14, radice: 6, stella: 6, taglio: 6, colonna: 7, onda: 5, soffio: 3, ruota: 2, sole: 2, leone: 2, ruggito: 8, testa: 2, lastra: 3, artigli: 3, aura: 5, impronta: 8, raggi: 2, raggiera: 2, orbita: 12, globo: 2 };
 
 interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number; vola: THREE.Vector3 }
 export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number; /** orientamento completo, al posto di dir/inclina/rolla */ verso?: THREE.Quaternion; /** rotazione sullo schermo di stella e taglio */ giro?: number; /** disegno della raggiera: punte, 0 petalo..1 lama, avvitamento, metà apertura */ fiore?: readonly [number, number, number, number]; /** stesso seme = stesso disegno */ seme?: number; /** metri al secondo */ vola?: THREE.Vector3 }
@@ -127,12 +144,12 @@ export class Forme {
     for (const f of Object.keys(FRAG) as Forma[]) { const geo = geometria(f); this.riserva.set(f, Array.from({ length: QUANTE[f] ?? 3 }, () => this.crea(f, geo))); }
   }
   private crea(f: Forma, geo: THREE.BufferGeometry): Pezzo {
-    const chiusa = f === 'colonna' || f === 'leone' || f === 'aura' || f === 'globo';
-    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.40:1.);' : f === 'aura' ? FRAG[f] + 'a*=.34+.66*smoothstep(.20,.90,vBordo); a*=smoothstep(1.2,3.5,vOcchio);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : f === 'crepa' ? FRAG[f] + 'a*=.74;' : FRAG[f];
-    const piano = !chiusa && !FACCIA.has(f) && !A_TERRA.has(f); // chi guarda da vicino o di fronte deve vedere chi attacca: la forma si apre al centro e si dissolve vicino all'occhio
+    const chiusa = f === 'colonna' || f === 'leone' || f === 'globo';
+    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.10:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.40:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : f === 'crepa' ? FRAG[f] + 'a*=.74;' : FRAG[f];
+    const piano = !chiusa && f !== 'aura' && !FACCIA.has(f) && !A_TERRA.has(f); // chi guarda da vicino o di fronte deve vedere chi attacca: la forma si apre al centro e si dissolve vicino all'occhio
     const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' || f === 'artigli' ? '5.5' : '4.0'},vOcchio)${f === 'lastra' || f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
     const mat = new THREE.ShaderMaterial({
-      vertexShader: f === 'testa' ? VERT_LEONE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo; varying float vOcchio;' : piano ? 'varying float vOcchio; varying float vFronte;' : '') + corpo + FINE.replace('OCCHIO', occhio),
+      vertexShader: f === 'testa' ? VERT_LEONE : f === 'aura' ? VERT_LINGUE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo; varying float vOcchio;' : piano ? 'varying float vOcchio; varying float vFronte;' : '') + corpo + FINE.replace('OCCHIO', occhio),
       uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
       ...FUSIONE, side: THREE.DoubleSide, ...(f === 'testa' ? { depthWrite: true } : {}),
     });
@@ -143,7 +160,7 @@ export class Forme {
   mostraTutto(si: boolean) { for (const r of this.riserva.values()) for (const p of r) p.mesh.visible = si; }
   nasce(f: Forma, o: OpzForma) {
     const r = this.riserva.get(f)!; let p = r.pop(); if (!p) { const i = this.attivi.findIndex((q) => q.forma === f); if (i < 0) return; p = this.attivi.splice(i, 1)[0]; }
-    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value, f === 'testa' || f === 'aura' ? 0.3 : 1); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
+    const u = p.mesh.material.uniforms; tingi(this.grado, o.colore, o.colore2, u.colore.value, u.colore2.value, f === 'testa' || f === 'aura' ? [1, 1, 1.1, 0.35, 0.3][this.grado] : 1); if (this.grado === 1 && (f === 'testa' || f === 'aura')) (u.colore2.value as THREE.Color).multiplyScalar(0.55); if (this.grado === 2 && f === 'testa') (u.colore2.value as THREE.Color).setRGB(0.05, 0.2, 0.72); vestiUniformi(u, this.grado); u.seme.value = o.seme ?? Math.random() * 10; u.giro.value = o.giro ?? 0; if (o.fiore) u.fiore.value.fromArray(o.fiore); u.p.value = 0;
     p.da = this.tempo.value + (o.ritardo ?? 0); p.durata = o.durata; p.segui = o.segui ?? null; p.giraAl = o.giraAl ?? 0; p.raggioDa = o.raggio ?? 1; p.raggioA = o.raggioFinale ?? p.raggioDa; p.alto = o.alto ?? p.raggioDa;
     p.mesh.position.set(o.x, o.y, o.z); p.mesh.rotation.set(o.inclina ?? 0, o.dir ?? 0, o.rolla ?? 0, 'YXZ'); if (o.verso) p.mesh.quaternion.copy(o.verso); if (o.vola) p.vola.copy(o.vola); else p.vola.set(0, 0, 0); p.mesh.visible = false;
     if (A_TERRA.has(f)) this.adagia(p, o);
