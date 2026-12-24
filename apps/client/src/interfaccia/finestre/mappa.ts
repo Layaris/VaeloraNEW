@@ -7,13 +7,14 @@ import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
+import { mieiPosti, nomePosto, segnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
 const N = 1200, ZOOM_MASSIMO = 5, PASSO = 1.5, NOMI_PNG_DA = 2.2, SOGLIA = 7;
 interface Punto { tipo: Segno; x: number; z: number; r: number; nome: string; colore: string }
 /** quello che si può nascondere dalla carta; la scelta resta finché si gioca */
-const FILTRI = ['persone', 'mostri', 'pietra', 'gruppo', 'sicura'] as const; type Filtro = (typeof FILTRI)[number]; const spenti = new Set<Filtro>(); let pagina: 'luoghi' | 'calendario' = 'luoghi';
-export const mappa: Costruttore = (cx) => {
+const FILTRI = ['persone', 'mostri', 'pietra', 'gruppo', 'sicura'] as const; type Filtro = (typeof FILTRI)[number]; const spenti = new Set<Filtro>(); let pagina: 'luoghi' | 'segnalibri' | 'calendario' = 'luoghi';
+export const mappa: Costruttore = (cx, f) => {
   const id = cx.arch.mappa || 'valle_lumeria', disteso = cx.tocco && innerWidth > innerHeight, L = disteso ? Math.round((N * (Math.min(innerWidth / cx.u, 844) - 330)) / (innerHeight / cx.u - 92)) : N, FORMA = L / N, [q, x] = tela(L, N), c = carta(id), M = c.mappa, vista = c.lato * 0.94, dati = DATI.mappe.mappe.find((m) => m.id === id), g = cx.tocco ? 1.7 : 1;
   let meta: { x: number; z: number } | null = null, ultimo = -1, zoom = Math.max(1, FORMA), ox = 0, oz = 0, sopra: Punto | null = null, scelto: string | null = null, posti: [Punto, number, number][] = [];
   const attesa = el('p', 'attesa-carta', t('mappa.si_disegna')), largo = () => vista / zoom, ax = (v: number) => ((v - ox) / largo()) * N + L / 2, az = (v: number) => ((v - oz) / largo() + 0.5) * N;
@@ -23,6 +24,7 @@ export const mappa: Costruttore = (cx) => {
 
   function punti(): Punto[] {
     const mis = missioniDi(cx.arch.stato), v: Punto[] = (spenti.has('persone') ? [] : (M?.png ?? [])).map((p) => { const k = mis.get(p.id); return { tipo: k ?? 'png', x: p.x, z: p.z, r: k ? 19 : 13, nome: t('png.' + p.id), colore: k === 'pronta' ? '#a8e6ff' : k === 'alta' ? '#d0cabb' : '#ffe08a' }; });
+    mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
   }
@@ -47,7 +49,7 @@ export const mappa: Costruttore = (cx) => {
       if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${tr(m.nome)} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
     }
     if (io) { x.shadowColor = '#000'; x.shadowBlur = 10; segno(x, 'tu', ax(io.x), az(io.z), 19 * g, Math.PI - io.dir); x.shadowBlur = 0; messi.push([ax(io.x), az(io.z), 32 * g, 38 * g]); }
-    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
+    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.save(); x.scale(FORMA, 1); x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N); x.restore();
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
@@ -80,9 +82,9 @@ export const mappa: Costruttore = (cx) => {
     const capi = CAPI.map((b) => el('div', 'evento' + (b.aperto ? '' : ' poi'), el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', tr(b.nome)), el('small', '', tr(b.mappa))), el('div', 'ogni', el('small', '', t('mappa.ogni_ore', { da: b.da, a: b.a })), !b.aperto && el('small', 'arrivo', t('mappa.in_arrivo')))));
     return el('div', 'calendario', el('div', 'capo', el('span', '', t('mappa.appuntamenti'))), ...righe, el('div', 'capo', el('span', '', t('mappa.capi'))), ...capi, el('p', 'spiega', t('mappa.nota_calendario')));
   }
-  const fianco = el('div', 'legenda'), schede = (['luoghi', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0;
-  const riempi = () => { for (const [k, b] of schede) classe(b, 'si', k === pagina); minuto = Math.floor(Date.now() / 60000); dentro.replaceChildren(pagina === 'luoghi' ? legenda() : calendario()); };
-  fianco.append(el('div', 'linguette', ...schede.map((s) => s[1])), dentro); riempi();
+  const fianco = el('div', 'legenda'), schede = (['luoghi', 'segnalibri', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0, segni: ReturnType<typeof segnalibri> | null = null;
+  const riempi = () => { for (const [k, b] of schede) classe(b, 'si', k === pagina); minuto = Math.floor(Date.now() / 60000); segni = pagina === 'segnalibri' ? segnalibri(cx, f) : null; dentro.replaceChildren(segni?.nodo ?? (pagina === 'luoghi' ? legenda() : calendario())); disegna(); };
+  fianco.append(el('div', 'linguette tre', ...schede.map((s) => s[1])), dentro); riempi();
   // --- dita e mouse: si trascina, si pizzica, si tocca
   const dita = new Map<number, [number, number]>(); let mosso = false; const frazione = (e: { clientX: number; clientY: number }) => { const r = q.getBoundingClientRect(); return [(e.clientX - r.x) / r.width, (e.clientY - r.y) / r.height, r.width] as const; };
   const vicino = (a: number, b: number, lato: number) => { let m: Punto | null = null, d0 = ((cx.tocco ? 24 : 15) / lato) * L; for (const [p, px, pz] of posti) { const d = Math.hypot(px - a * L, pz - b * N); if (d < d0) { d0 = d; m = p; } } return m; };
@@ -102,5 +104,5 @@ export const mappa: Costruttore = (cx) => {
   const tondo = (s: 'piu' | 'meno' | 'personaggio', k: string, f: () => void) => { const b = el('button', 'tondo z-' + s, copia(simbolo(s))); b.title = t(k); b.addEventListener('click', f); return b; };
   const centra = () => { const io = cx.arch.enti.get(cx.arch.io); if (!io) return; zoom = Math.max(zoom, 2.4); ox = io.x; oz = io.z; fermo(); disegna(); };
   if (disteso) { ox = cx.arch.enti.get(cx.arch.io)?.x ?? 0; oz = cx.arch.enti.get(cx.arch.io)?.z ?? 0; fermo(); }
-  disegna(); return { titolo: dati && tr(dati.nome), larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', el('div', 'carta', q, attesa, el('div', 'zoom', tondo('piu', 'mappa.ingrandisci', () => ingrandisci(PASSO)), tondo('meno', 'mappa.riduci', () => ingrandisci(1 / PASSO)), tondo('personaggio', 'mappa.centra', centra))), el('p', 'spiega', t(cx.tocco ? 'mappa.aiuto_tocco' : 'mappa.aiuto'))), fianco), aggiorna(c) { if (pagina === 'luoghi' && (c.has('missioni') || c.has('cacciaFatta') || c.has('livello'))) riempi(); }, ogni() { if (pagina === 'calendario' && minuto !== Math.floor(Date.now() / 60000)) riempi(); const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo && !dita.size) { ultimo = o; disegna(); } } };
+  disegna(); return { titolo: dati && tr(dati.nome), larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', el('div', 'carta', q, attesa, el('div', 'zoom', tondo('piu', 'mappa.ingrandisci', () => ingrandisci(PASSO)), tondo('meno', 'mappa.riduci', () => ingrandisci(1 / PASSO)), tondo('personaggio', 'mappa.centra', centra))), el('p', 'spiega', t(cx.tocco ? 'mappa.aiuto_tocco' : 'mappa.aiuto'))), fianco), aggiorna(c) { if (pagina === 'luoghi' && (c.has('missioni') || c.has('cacciaFatta') || c.has('livello'))) riempi(); if (pagina === 'segnalibri' && (c.has('segnalibri') || c.has('segnalibroA') || c.has('mappa'))) riempi(); }, ogni() { segni?.ogni(); if (pagina === 'calendario' && minuto !== Math.floor(Date.now() / 60000)) riempi(); const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo && !dita.size) { ultimo = o; disegna(); } } };
 };

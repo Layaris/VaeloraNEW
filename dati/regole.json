@@ -113,6 +113,12 @@
   "quotaLivello": 0.05,
   "incarichi": []
  },
+ "segnalibri": {
+  "_nota": "docs/07.7: 6 personali per mappa, 8 secondi di canto, 10 minuti di attesa",
+  "perMappa": 6,
+  "canto": 8,
+  "attesaMinuti": 10
+ },
  "cornoDelBranco": {
   "_nota": "docs/06.7: raggio in metri e attesa in secondi non sono decisi (docs/35, riga 13 delle proposte). Finché sono null il corno non suona e non si trova",
   "raggio": null,

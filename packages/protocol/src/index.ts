@@ -84,6 +84,8 @@ export type Comando =
   | { t: 'azzera_abilita'; op: string }
   /** un gesto (docs/16.1, dati/sociale.json). Quelli in coppia vogliono `con`: il primo chiede, parte quando l'altro risponde con lo stesso. 'seduto' una seconda volta: ci si alza */
   | { t: 'gesto'; id: string; con?: IdEntita }
+  /** i sei posti personali di questa mappa (docs/07.7). metti: segna dove sto; nome: '' = senza nome; vai: 8 secondi fermi, poi si è là */
+  | { t: 'segnalibro'; op: string; azione: 'metti' | 'togli' | 'nome' | 'vai'; quale: number; nome?: string }
   /** mestieri (docs/14.3-14.6), di solito cominciano con 'interagisci' su una riva, una vena, un'erba o un falò. lancia: cosa = esca (facoltativa). tira: verso = direzione del dito in radianti, null = dito alzato; quando abbocca il primo 'tira' aggancia.
    *  colpo: n = numero del bagliore, x e y da -1 a 1. smetti */
   | { t: 'mestiere'; fai: 'lancia' | 'tira' | 'colpo' | 'smetti'; cosa?: string; verso?: number | null; n?: number; x?: number; y?: number }
@@ -159,6 +161,8 @@ export interface SchedaEntita {
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
 }
+
+export interface Segnalibro { x: number; z: number; /** lo scrive il giocatore e lo vede solo lui; può essere vuoto */ nome: string }
 
 /** Azione in corso, per scegliere l'animazione. */
 export type Azione = 'fermo' | 'cammina' | 'corre' | 'attacca' | 'abilita' | 'schiva' | 'colpito' | 'stordito' | 'a_terra' | 'morto';
@@ -252,6 +256,7 @@ export interface StatoGiocatore {
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** Lacrima dell'Eco accesa: alla prossima caduta contro un mostro non si perde esperienza, e si spegne */ lacrima?: boolean;
+  /** mappa -> i suoi sei posti, null = libero (docs/07.7) */ segnalibri?: Record<string, (Segnalibro | null)[]>; /** ora (del mondo) da cui si può di nuovo andare a un segnalibro; 0 = subito */ segnalibroA?: number;
   /** missioni in corso */ missioni?: StatoMissione[]; /** la bacheca del Borgo (docs/10.4): quanti incarichi si possono ancora fare; manca finché la bacheca è spenta. giorno: a che giorno italiano sono stati contati */ bacheca?: { restano: number; giorno: number };
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;

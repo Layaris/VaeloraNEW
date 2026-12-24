@@ -2,7 +2,7 @@
 import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
 
 /** missione nuova, da consegnare, livello troppo basso */ export type Pergamena = 'nuova' | 'pronta' | 'alta';
-export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena;
+export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto';
 const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#fffbe0', '#ffc63c', '#a86208', '#5a2c02'], pronta: ['#f4fdff', '#6fd0ff', '#1a6cb0', '#04304e'], alta: ['#d8d4cc', '#97928a', '#5a564f', '#2a2824'] };
 /** r = mezza altezza in pixel della tela */
 export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: number, r: number, giro = 0, aura = true, tinta = '#f0dc84') {
@@ -14,6 +14,10 @@ export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: nu
   else if (tipo === 'branco') { // un'impronta: quattro dita e il cuscinetto
     const p = new Path2D(); for (const [px, pz, a1, b1, g] of [[-0.66, -0.12, 0.2, 0.3, -0.45], [-0.25, -0.62, 0.21, 0.33, -0.14], [0.25, -0.62, 0.21, 0.33, 0.14], [0.66, -0.12, 0.2, 0.3, 0.45]]) { const dito = new Path2D(); dito.ellipse(px * r, pz * r, a1 * r, b1 * r, g, 0, 7); p.addPath(dito); }
     p.moveTo(0, r * 0.02); p.bezierCurveTo(r * 0.4, r * 0.02, r * 0.72, r * 0.5, r * 0.56, r * 0.78); p.bezierCurveTo(r * 0.42, r, r * 0.2, r * 0.74, 0, r * 0.76); p.bezierCurveTo(-r * 0.2, r * 0.74, -r * 0.42, r, -r * 0.56, r * 0.78); p.bezierCurveTo(-r * 0.72, r * 0.5, -r * 0.4, r * 0.02, 0, r * 0.02); orlo(p, '#120a05e0', 0.34); x.fillStyle = tinta; x.fill(p);
+  }
+  else if (tipo === 'posto') { // una bandierina piantata
+    const asta = poligono(-r * 0.62, -r, -r * 0.4, -r, -r * 0.4, r, -r * 0.62, r), p = new Path2D(); p.moveTo(-r * 0.4, -r * 0.92); p.lineTo(r * 0.86, -r * 0.62); p.lineTo(r * 0.44, -r * 0.24); p.lineTo(r * 0.86, r * 0.12); p.lineTo(-r * 0.4, r * 0.22); p.closePath(); orlo(asta, '#120a05', 0.34); orlo(p, '#120a05', 0.34);
+    x.fillStyle = '#e8d8b0'; x.fill(asta); x.fillStyle = sfuma(x, 0, -r, 0, r * 0.3, '#ffb0f0', '#b83cc8'); x.fill(p);
   }
   else if (tipo === 'nuova' || tipo === 'pronta' || tipo === 'alta') { // una pergamena srotolata: due rotoli e il foglio con le righe
     const [c1, c2, c3, riga] = CARTE[tipo], foglio = poligono(-r * 0.56, -r * 0.7, r * 0.56, -r * 0.7, r * 0.56, r * 0.7, -r * 0.56, r * 0.7), rotolo = (z: number) => { const p = new Path2D(); p.roundRect(-r * 0.86, z - r * 0.2, r * 1.72, r * 0.4, r * 0.2); return p; }, su = rotolo(-r * 0.74), giu = rotolo(r * 0.74);
