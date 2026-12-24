@@ -2,6 +2,7 @@
 import type { Classe } from '@vaelora/protocol';
 import { alone, brilla, granaSu, sfuma, tela, vela, volume, ORO, type C2, type Tela } from './pennello.ts';
 import guerriero from './img/ritratto-guerriero.webp';
+import figuraGuerriero from './img/figura-guerriero.webp';
 
 const TINTE: Record<Classe, [string, string, string]> = { guerriero: ['#3a2c20', '#c8963c', '#ffd98a'], ninja: ['#0c2426', '#2fb8ac', '#c8fff4'], shura: ['#1c0a2e', '#9a44e8', '#e8c4ff'], sciamana: ['#2c1808', '#ff9a3a', '#ffecc0'] };
 function busto(x: C2, c: Classe) {
@@ -22,3 +23,5 @@ export function ritratto(c: Classe, corpo: 'm' | 'f'): Tela {
   if (c === 'guerriero' && corpo === 'm') { const i = new Image(); i.onload = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 180, 180); const o = x.createRadialGradient(90, 80, 40, 90, 90, 100); o.addColorStop(0, '#00000000'); o.addColorStop(1, '#000000b0'); x.fillStyle = o; x.fillRect(0, 0, 180, 180); }; i.src = guerriero; }
   return q;
 }
+/** Figura intera per la finestra del personaggio: il Guerriero di Daniele, per gli altri il busto grande. */
+export function figura(c: Classe, corpo: 'm' | 'f'): HTMLElement { if (c !== 'guerriero' || corpo !== 'm') return ritratto(c, corpo); const i = new Image(); i.src = figuraGuerriero; i.className = 'ic'; i.alt = ''; return i; }

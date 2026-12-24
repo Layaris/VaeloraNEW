@@ -5,7 +5,7 @@ import { Archivio } from './archivio.ts';
 import type { Contesto, Esito } from './contesto.ts';
 import { cornici } from './cornici.ts';
 import { creaDado } from './dado.ts';
-import { classe, el, haTesto, t } from './dom.ts';
+import { bottone, classe, el, haTesto, t } from './dom.ts';
 import { abilita } from './finestre/abilita.ts';
 import { gruppo, impostazioni, mappa, morte, negozio } from './finestre/altre.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
@@ -24,7 +24,7 @@ import alegreya7 from './caratteri/alegreya-sans-700.woff2?url';
 
 /** La bozza di Daniele è 1672 x 941; il telefono si disegna su 844 x 390 (o 390 x 844). Le misure nel CSS sono in "u" (IN12). */
 const BOZZA = { pc: [1672, 941], orizzontale: [844, 390], verticale: [390, 780] } as const;
-const MEMORIA_OP = 120; // secondi: dopo, un esito mai arrivato si dimentica
+const ATTESA_OP = 8; // secondi: se l'esito non arriva l'operazione si dà per persa, così niente resta bloccato
 
 function stile() {
   if (document.getElementById('stile-vaelora')) return;
@@ -39,7 +39,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   const cx: Contesto = {
     radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a),
     apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
-    operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: arch.ora }); if (attese.size > 40) for (const [k, a] of attese) if (arch.ora - a.quando > MEMORIA_OP) attese.delete(k); opz.invia(crea(op)); },
+    operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, gruppo, impostazioni, morte }, cambiata), dado = creaDado(cx, hud.hud, finestre);
@@ -47,6 +47,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  /** il collegamento è finito e non riprende da solo: resta una finestra ferma con il pulsante per rientrare */
+  function chiuso(k: string) { if (vi.querySelector('.chiuso')) return; tasti.lascia(); tocco?.ferma(); vi.append(el('div', 'domanda chiuso', el('div', 'pannello', el('h3', '', t('rete.chiusa.titolo')), el('p', '', t(k)), bottone(t('rete.chiusa.ricarica'), () => location.reload(), 'forte grande')))); }
   let ingombriVecchi = 0;
   function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
   function misura() {
@@ -58,6 +60,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
 
   return {
     evento(e: Evento) {
+      if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
       arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
@@ -67,6 +70,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     },
     aggiorna(dt: number, vista: VistaMondo) {
       arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
+      if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
       hud.aggiorna(dt, vista); dado.aggiorna(); finestre.ogni();
       if (arch.ora - ingombriVecchi > 1 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(hud.ingombri()); } // una misura al secondo, non a ogni fotogramma
       scritte.disegna(dt, vista, finestre.aperta());

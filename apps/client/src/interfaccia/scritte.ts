@@ -80,7 +80,9 @@ export function creaScritte(cx: Contesto) {
         const n = cx.arch.enti.get(a.a), p = vista.sulloSchermo(a.a, (ALTO[n?.e.tipo ?? 'giocatore'] ?? 2) + 0.35); if (!p) continue;
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
         const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
-        Object.assign(libera, { s, x: p.x + lato, y: p.y - 18 - Math.floor(r.n / 5) * 22, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
+        const nx = p.x + lato; let ny = p.y - 18 - Math.floor(r.n / 5) * 22;
+        for (let g = 0; g < 8; g++) { const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
+        Object.assign(libera, { s, x: nx, y: ny, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
       }
       for (const n of numeri) if (n.s) {
         n.t += dt; const p = n.t / n.durata; if (p >= 1) { n.s = null; continue; } n.x += n.vx * dt; n.y += n.vy * dt * (1 - p); const k = n.k * (p < 0.12 ? 1.7 - (p / 0.12) * 0.7 : 1);

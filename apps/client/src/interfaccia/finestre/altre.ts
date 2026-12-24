@@ -3,7 +3,7 @@ import type { Comando, Oggetto } from '@vaelora/protocol';
 import { DATI, listino, MOSTRI, voceCatalogo } from '@vaelora/shared';
 import { carta } from '../carta.ts';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
-import { iconaOggetto } from '../icone-oggetti.ts';
+import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeTasto, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { alone, poligono, sfuma, tela } from '../pennello.ts';
@@ -55,7 +55,7 @@ export const gruppo: Costruttore = (cx, f) => {
     if (!g) nodo.append(el('p', 'spiega', t('gruppo.vuoto')));
     else {
       nodo.append(el('div', 'premi', el('span', '', t('gruppo.bonus', { p: perc(g.bonusEsp) })), el('span', '', t('gruppo.affiatamento', { p: perc(g.affiatamento) }))));
-      for (const m of g.membri) { const r = el('div', 'membro' + (m.vicino ? '' : ' lontano'), el('div', 'volto', ritratto(m.classe, 'm')), el('div', 'chi', el('span', '', (m.id === g.capo ? '♔ ' : '') + m.nome), el('small', '', `${t('classe.' + m.classe)} · ${t('nome.livello', { n: m.livello })}`)), el('small', 'stato', t(m.id === mio ? 'gruppo.tu' : m.vicino ? 'gruppo.vicino' : 'gruppo.lontano'))); if (capo && m.id !== mio) r.append(sicuro('capo', m.nome, () => cx.invia({ t: 'gruppo', azione: 'capo', chi: m.id })), sicuro('espelli', m.nome, () => cx.invia({ t: 'gruppo', azione: 'espelli', chi: m.id }))); nodo.append(r); }
+      for (const m of g.membri) { const r = el('div', 'membro' + (m.vicino ? '' : ' lontano'), el('div', 'volto', ritratto(m.classe, 'm')), el('div', 'chi', el('span', '', m.id === g.capo && copia(simbolo('corona', 32)), m.nome), el('small', '', `${t('classe.' + m.classe)} · ${t('nome.livello', { n: m.livello })}`)), el('small', 'stato', t(m.id === mio ? 'gruppo.tu' : m.vicino ? 'gruppo.vicino' : 'gruppo.lontano'))); if (capo && m.id !== mio) r.append(sicuro('capo', m.nome, () => cx.invia({ t: 'gruppo', azione: 'capo', chi: m.id })), sicuro('espelli', m.nome, () => cx.invia({ t: 'gruppo', azione: 'espelli', chi: m.id }))); nodo.append(r); }
       const modi = el('div', 'scelta'); for (const m of ['equa', 'livello'] as const) { const b = bottone(t('gruppo.modo_' + m), () => cx.invia({ t: 'gruppo', azione: 'modo', modo: m }), g.modo === m ? 'si' : ''); b.disabled = !capo; modi.append(b); } nodo.append(el('div', 'capo', el('span', '', t('gruppo.divisione'))), modi, el('p', 'spiega', t('gruppo.spiega_' + g.modo)), sicuro('esci', '', () => cx.invia({ t: 'gruppo', azione: 'esci' })));
     }
     if (!capo) return; const io = cx.arch.enti.get(mio), dist = (n: { x: number; z: number }) => (io ? Math.hypot(n.x - io.x, n.z - io.z) : 0), vicini = [...cx.arch.enti].filter(([id, n]) => n.e.tipo === 'giocatore' && id !== mio && !n.e.ostile && !g?.membri.some((m) => m.id === id)).sort((a, b) => dist(a[1]) - dist(b[1])).slice(0, 5);

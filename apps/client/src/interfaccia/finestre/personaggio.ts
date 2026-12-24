@@ -3,7 +3,7 @@ import { DATI } from '@vaelora/shared';
 import { bottone, copia, el, num, perc, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { schedaOggetto } from '../oggetti-ui.ts';
-import { ritratto } from '../ritratti.ts';
+import { figura } from '../ritratti.ts';
 import { pezzo } from './borsa.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -15,7 +15,7 @@ const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco
 export const personaggio: Costruttore = (cx, f) => {
   const nodo = el('div', 'personaggio');
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', el('div', 'figura', ritratto(s.classe, s.corpo)));
+    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', el('div', 'figura', figura(s.classe, s.corpo)));
     for (const [p, forma] of POSTI) {
       const o = s.indossato[p], n = el('div', 'posto p-' + p); n.title = t('posto.' + p); manichino.append(n);
       if (!o) { n.classList.add('vuoto'); n.append(copia(iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, 64)), el('small', '', t('posto.' + p))); continue; }
@@ -27,5 +27,5 @@ export const personaggio: Costruttore = (cx, f) => {
     v('stat.attacco', num(s.attacco)); v('stat.difesa', num(s.difesa)); v('stat.critico', perc(s.critico, 1)); v('stat.velocita', s.velocita.toFixed(1).replace('.', ',') + ' m/s'); v('stat.vita', num(s.vitaMax)); v('stat.mana', num(s.manaMax));
     nodo.replaceChildren(manichino, el('div', 'lato', el('div', 'chi', el('h4', '', s.nome), el('small', '', `${cl.nome} · ${t('nome.livello', { n: s.livello })}`), el('small', '', via ? via.nome : t('abilita.nessuna_via')), el('small', 'regno-' + s.regno, t('regno.' + s.regno))), el('div', 'capo' + (punti ? ' acceso' : ''), el('span', '', t('pers.caratteristiche')), el('b', '', punti ? t('pers.punti', { n: punti }) : '')), car, el('div', 'capo', el('span', '', t('pers.valori'))), val));
   }
-  disegna(); return { larga: 640, nodo, aggiorna(c) { if (OSSERVA.some((k) => c.has(k))) { f.nascondiScheda(true); disegna(); } } };
+  disegna(); return { larga: 720, nodo, aggiorna(c) { if (OSSERVA.some((k) => c.has(k))) { f.nascondiScheda(true); disegna(); } } };
 };

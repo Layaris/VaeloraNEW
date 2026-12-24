@@ -32,7 +32,7 @@ export class Finestre {
   /** Affianca al centro quelle che il giocatore non ha spostato. Si misura solo qui. */
   disponi() {
     if (this.cx.tocco) return; const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 92 * u, spazio = 20 * u;
-    const mis = libere.map((a) => a.n.getBoundingClientRect()), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
+    const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
     libere.forEach((a, i) => { const h = mis[i].height; a.n.style.left = x + 'px'; a.n.style.top = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)) + 'px'; x += mis[i].width + spazio; });
     for (const a of this.aperte) { const p = this.posti.get(a.id); if (p) this.posa(a.n, p[0], p[1]); }
   }
