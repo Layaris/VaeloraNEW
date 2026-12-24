@@ -5,9 +5,9 @@ import type { Entita } from '../nucleo.ts';
 /** Somme già pronte di oggetti ed effetti (le scrive ricalcola). Quote: 0.1 = +10%. */
 export interface Bonus {
   velocitaAttacco: number; furtoVita: number; riflesso: number; vitaAlSecondo: number; perforazione: number; dannoCritico: number; dannoAbilita: number; velocitaAbilita: number;
-  schivata: number; blocco: number; menoDaGiocatori: number; resistenzaControlli: number; menoRallentamenti: number; rigeneraVita: number; rigeneraMana: number; pozioni: number;
+  schivata: number; blocco: number; menoDaGiocatori: number; resistenzaControlli: number; menoRallentamenti: number; rigeneraVita: number; rigeneraMana: number; pozioni: number; /** ruolo Eco del gruppo */ durataPotenziamenti: number;
 }
-export const BONUS_ZERO: Bonus = { velocitaAttacco: 0, furtoVita: 0, riflesso: 0, vitaAlSecondo: 0, perforazione: 0, dannoCritico: 0, dannoAbilita: 0, velocitaAbilita: 0, schivata: 0, blocco: 0, menoDaGiocatori: 0, resistenzaControlli: 0, menoRallentamenti: 0, rigeneraVita: 0, rigeneraMana: 0, pozioni: 0 };
+export const BONUS_ZERO: Bonus = { velocitaAttacco: 0, furtoVita: 0, riflesso: 0, vitaAlSecondo: 0, perforazione: 0, dannoCritico: 0, dannoAbilita: 0, velocitaAbilita: 0, schivata: 0, blocco: 0, menoDaGiocatori: 0, resistenzaControlli: 0, menoRallentamenti: 0, rigeneraVita: 0, rigeneraMana: 0, pozioni: 0, durataPotenziamenti: 0 };
 export interface ArmaInUso { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean }
 export interface Mossa { gettone: number; tipo: 'base' | 'abilita' | 'schiva'; /** da quando si può interrompere */ libera: number; /** da quando si torna a correre a passo pieno */ passoPieno: number; fine: number }
 export type Premuto = Extract<Comando, { t: 'attacca' | 'abilita' | 'schiva' }>;

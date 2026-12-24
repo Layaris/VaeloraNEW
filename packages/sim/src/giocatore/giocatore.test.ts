@@ -63,7 +63,7 @@ test('aurei: mai sotto zero', () => { const b = banco(), e = eroe(b), G = S(b).g
 test('salvataggio e ripresa: non si perde nulla, neanche su un server appena acceso', () => {
   const b = banco(), e = eroe(b, { livello: 12, via: 'via_lama', abilita: 4, x: 12, z: -7 }), st = e.g!.stato; S(b).giocatore.esperienza(e, st.espPerSalire * 0.6); S(b).giocatore.aurei(e, 777); b.passi(30);
   st.abilita[0].livello = 10;                    // quella di base cresce da sola
-  b.sim.comando(e.id, { t: 'abilita', n: 0, id: 'lama_ardente', dir: 0 }); b.passi(3); lavoro(e).libri.ruota_tempesta = 3; e.vita = 200; st.vita = 200; const attacco = e.attacco, manca = st.abilita.find((a) => a.id === 'lama_ardente')!.prontaA - b.sim.mondo.ora;
+  b.sim.comando(e.id, { t: 'abilita', n: 0, id: 'lama_ardente', dir: 0 }); b.passi(3); lavoro(e).libri.ruota_tempesta = 3; st.abilita.find((a) => a.id === 'ruota_tempesta')!.libri = 3; e.vita = 200; st.vita = 200; const attacco = e.attacco, manca = st.abilita.find((a) => a.id === 'lama_ardente')!.prontaA - b.sim.mondo.ora;
   const prima = structuredClone(st), salvato = JSON.parse(JSON.stringify(b.sim.esci(e.id)!)); expect(b.sim.mondo.giocatori.size).toBe(0);
   const altra = creaSimulazione({ mappa: mappaPiatta(), seme: 99 }), id = altra.entra({ t: 'entra', nome: 'Altro', classe: 'ninja', corpo: 'f', regno: 'umbrar' }, salvato), r = altra.mondo.giocatori.get(id)!, rs = r.g!.stato;
   const senzaOre = (s: typeof st) => ({ ...s, abilita: s.abilita.map((a) => ({ ...a, prontaA: 0 })) }); expect(senzaOre(rs)).toEqual(senzaOre(prima)); expect([r.x, r.z, r.vita]).toEqual([12, -7, 200]); expect(r.attacco).toBeCloseTo(attacco); expect(lavoro(r).libri.ruota_tempesta).toBe(3); expect(lavoro(r).lanterne).toBe(2);

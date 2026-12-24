@@ -99,6 +99,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   }
   function cura(da: Entita, a: Entita, quanta: number): number {
     if (a.morto || quanta <= 0) return 0;
+    quanta *= (1 + somma(da, 'cure')) * (da === a ? 1 : 1 + somma(a, 'cure'));
     const vera = Math.round(curaZitta(a, quanta)); if (vera <= 0) return 0;
     m.manda({ t: 'colpo', da: da.id, a: a.id, danno: vera, critico: false, tipo: 'cura', vita: Math.ceil(a.vita) }, { vicino: a });
     m.annuncia('cura', { da, a, quanta: vera });

@@ -129,7 +129,8 @@ test('Ruota della Tempesta: tre giri attorno, all\'ultimo attira di un metro', (
 });
 test('Carica del Leone: scatta di 9 metri, travolge chi trova e lo fa cadere', () => {
   const { b, e, C } = guerriero('via_lama'), dentro = fantoccio(b, 0, 4, { vita: 1e6 }), fuori = fantoccio(b, 4, 4, { vita: 1e6 }); lancia(b, e, 'carica_leone'); b.passi(0.6);
-  expect(C.ha(dentro, 'caduta')).toBe(true); expect(fuori.vita).toBe(1e6); vicino(1e6 - dentro.vita, atteso(e, dentro, 'carica_leone')); b.passi(0.3); expect(e.z).toBeCloseTo(9, 1);
+  expect(C.ha(dentro, 'caduta')).toBe(true); expect(fuori.vita).toBe(1e6); vicino(1e6 - dentro.vita, atteso(e, dentro, 'carica_leone')); b.passi(0.3); expect(e.z).toBeGreaterThan(2.5); expect(e.z).toBeLessThan(4);   // si ferma addosso
+  b.passi(10); e.x = 20; e.z = 0; lancia(b, e, 'carica_leone'); b.passi(1); expect(e.z).toBeCloseTo(9, 1);                                          // a vuoto: tutti i 9 metri
 });
 test('Fendente del Sole: +20% contro chi è rallentato', () => {
   const { b, e, C } = guerriero('via_lama'), f = fantoccio(b, 0, 4, { vita: 1e6 }); lancia(b, e, 'fendente_sole'); b.passi(0.6); vicino(1e6 - f.vita, atteso(e, f, 'fendente_sole'));
@@ -214,6 +215,11 @@ test('capi immuni ai controlli, ma finito l\'equilibrio restano scoperti: +25% d
   const b = banco(), e = senzaCaso(eroe(b)), C = b.sim.mondo.s.combattimento, capo = fantoccio(b, 0, 2, { vita: 1e6, dato: [...MOSTRI.values()].find((m) => m.tipo === 'capo')!.id }), prima = C.infliggi(e, capo, { coeff: 5, tipo: 'normale' });
   for (let i = 0; i < 4; i++) expect(C.effetto(capo, { id: 'stordimento', durata: 1.5, da: e })).toBe(false);
   expect(C.puoAgire(capo)).toBe(true); expect(C.ha(capo, 'scoperto')).toBe(true); expect(C.infliggi(e, capo, { coeff: 5, tipo: 'normale' }) / prima).toBeCloseTo(1.25, 1);
+});
+test('ruoli del gruppo: vita, cure e durata dei potenziamenti', () => {
+  const { b, e, C } = guerriero('via_lama'), ruolo = (stat: Record<string, number>) => C.effetto(e, { id: 'ruolo_prova', durata: 999, stat, da: e }), v = e.vitaMax;
+  ruolo({ vita: 0.12 }); expect(e.vitaMax / v).toBeCloseTo(1.12, 2); ruolo({ cure: 0.15 }); expect(e.vitaMax).toBe(v); e.vita = 10; expect(C.cura(e, e, 100)).toBe(115);
+  ruolo({ durataPotenziamenti: 0.3 }); lancia(b, e, 'furia_guerriera'); b.passi(0.5); expect(e.effetti.find((f) => f.id === 'furia_guerriera')!.finoA - b.sim.mondo.ora).toBeCloseTo(60 * 1.3, 0);
 });
 test('danni nel tempo: un colpo al secondo, tipo dot; le cure non superano il massimo', () => {
   const b = banco(), e = eroe(b), f = fantoccio(b, 0, 2, { vita: 1000 }), C = b.sim.mondo.s.combattimento; b.eventi(e);

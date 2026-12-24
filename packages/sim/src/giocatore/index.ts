@@ -48,7 +48,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const arma = (o ? o.attArma : attArma(lv)) * l.arma.att, set = o ? o.difesa : difSet(lv) * (l.arma.scudo ? 1 : 1 - QUOTE_SET.scudo);
     e.attacco = attaccoConArma({ classe: st.classe, lv, stat: st.caratteristiche, arma, bonus: i('attacco %') }) * (1 + p('attacco'));
     e.difesa = difesaConSet({ lv, stat: st.caratteristiche, set, bonus: i('difesa %') }) * Math.max(0, 1 + p('difesa'));
-    e.vitaMax = Math.round(vitaMassima({ lv, stat: st.caratteristiche, moltClasse: c.vita, fissi: inc['vita'] ?? 0, bonus: i('vita %') }));
+    e.vitaMax = Math.round(vitaMassima({ lv, stat: st.caratteristiche, moltClasse: c.vita, fissi: inc['vita'] ?? 0, bonus: i('vita %') + p('vita') }));
     e.critico = Math.min(0.95, CRITICO_BASE + ((c as { bonusCritico?: number }).bonusCritico ?? 0) + CRITICO_PER_DESTREZZA * st.caratteristiche.des + i('critico %') + p('critico'));
     e.velocita = RC.velocitaCorsa * Math.max(0.2, 1 + Math.min(TETTI['corsa %'] / 100, i('corsa %') + p('corsa')));
     e.livello = lv;
@@ -56,7 +56,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       velocitaAttacco: Math.min(TETTI["velocità d'attacco %"] / 100, i("velocità d'attacco %") + p('velocitaAttacco')), furtoVita: Math.min(TETTI['furto vita %'] / 100, i('furto vita %') + p('furtoVita')),
       riflesso: i('riflesso %') + p('riflesso'), vitaAlSecondo: p('vitaAlSecondo'), perforazione: i('perforazione %'), dannoCritico: i('danno critico %'), dannoAbilita: i('danno abilità %'), velocitaAbilita: i('velocità abilità %'),
       schivata: i('schivata %'), blocco: i('blocco %'), menoDaGiocatori: i('danni da giocatori -%'), resistenzaControlli: i('resistenza ai controlli %'), menoRallentamenti: i('durata rallentamenti -%'),
-      rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %'), pozioni: i('effetto pozioni %'),
+      rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %'), durataPotenziamenti: p('durataPotenziamenti'), pozioni: i('effetto pozioni %'),
     };
     l.b = b; e.vita = Math.min(e.vita, e.vitaMax);
     const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));

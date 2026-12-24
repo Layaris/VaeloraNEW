@@ -88,7 +88,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       const colpisci = (x: Entita, k: number) => {
         const fatto = s.infliggi(e, x, { coeff: COMBO[colpo] * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });
         if (!fatto || x.morto) return;
-        if (colpo === 4) s.effetto(x, { id: 'caduta', durata: CADE, da: e });
+        if (colpo === 4 && x.m) s.effetto(x, { id: 'caduta', durata: CADE, da: e });
         else if (colpo === 2 && x.m) s.effetto(x, { id: 'barcollamento', durata: BARCOLLA, da: e });
         for (const f of e.effetti) { const d = ABILITA.get(f.id)?.extra.dotColpiBase; if (d) s.effetto(x, { id: 'veleno', durata: d.sec, valore: e.attacco * d.quota, da: e }); }
       };
@@ -169,12 +169,15 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       }
       case 'linea': {
         const da = { x: e.x, z: e.z }, scatto = a.spostamento?.tipo === 'scatto', v = scatto ? VELOCITA_SCATTO : VELOCITA_TIRO, presi = new Set<number>();
-        if (scatto) spinta(l, L.dir, a.spostamento!.tipo === 'scatto' ? f.lunghezza : 0, v);
+        if (scatto) {                                                   // si ferma addosso all'ultimo che travolge; se non trova nessuno va fino in fondo
+          const ultimo = Math.max(0, ...inForma(f, da, f.lunghezza).map((x) => distanza(e, x) - x.raggio - e.raggio - 0.3)), corsa = inForma(f, da, f.lunghezza).length ? Math.min(f.lunghezza, ultimo) : f.lunghezza;
+          if (corsa > 0.05) spinta(l, L.dir, corsa, v);
+        }
         // la linea avanza: ognuno viene preso quando arriva a lui
         const passi = Math.ceil(f.lunghezza / v / PASSO), g = l.gettone;
         for (let p = 0; p <= passi; p++) m.dopo(p * PASSO, () => {
           if (e.morto || !m.entita.has(e.id) || (scatto && l.gettone !== g)) return;
-          const fin = scatto ? Math.min(f.lunghezza, distanza(da, e) + 0.8) : Math.min(f.lunghezza, v * PASSO * (p + 1));
+          const fin = scatto ? Math.min(f.lunghezza, distanza(da, e) + 1.4) : Math.min(f.lunghezza, v * PASSO * (p + 1));
           for (const x of inForma({ tipo: 'linea', lunghezza: fin, larghezza: f.larghezza }, da, f.lunghezza)) if (!presi.has(x.id)) { presi.add(x.id); dai(x); }
         });
         break;
@@ -240,10 +243,10 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   function potenzia(e: Entita, L: Lancio) {
     const { a } = L, bonus = (quota: number) => Object.fromEntries(a.bonus.map((b) => [b.stat, valoreDi(b.valori, L.livello, L.grado) * quota]));
     if (a.extra.costoVita) { e.vita = Math.max(1, e.vita - e.vitaMax * a.extra.costoVita); e.g!.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita'); }
-    const dati = { grado: L.grado ? ' CBAS'.indexOf(L.grado) : 0 };
-    s.effetto(e, { id: a.id, durata: a.durata, stat: bonus(1), dati, da: e });
+    const durata = a.durata * (1 + lavoro(e).b.durataPotenziamenti), dati = { grado: L.grado ? ' CBAS'.indexOf(L.grado) : 0 };
+    s.effetto(e, { id: a.id, durata, stat: bonus(1), dati, da: e });
     if (a.extra.velo) s.effetto(e, { id: 'velo', durata: a.extra.velo, da: e });
-    if (a.su?.gruppo) for (const x of compagni(e, a.su.gruppo)) s.effetto(x, { id: a.id, durata: a.durata, stat: bonus(a.su.quota), dati, da: e });
+    if (a.su?.gruppo) for (const x of compagni(e, a.su.gruppo)) s.effetto(x, { id: a.id, durata, stat: bonus(a.su.quota), dati, da: e });
   }
   function curaCon(e: Entita, L: Lancio, scelto?: number) {
     const { a } = L, r = a.su?.compagno ?? 0, amici = [e, ...compagni(e, r)];
