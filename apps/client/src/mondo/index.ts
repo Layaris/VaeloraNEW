@@ -6,7 +6,6 @@ import { caricaModello, caricaTexture } from '../grafica/carica.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
 import { caricaStrati, DIR_SOLE, materialeFoglie, materialeMondo, ombraFoglie, uniformi } from './materiali.ts';
 import { creaCielo, luceAmbiente } from './cielo.ts';
-import { cornice, piana } from './orlo.ts';
 import { creaTerreno } from './terreno.ts';
 import { creaErba } from './erba.ts';
 import { creaFuochi } from './fuoco.ts';
@@ -101,6 +100,8 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   // --- cielo e luce
   const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 1.45; scena.fog = null; scena.background = null;
   const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.865, 0.69), 4.9); sole.castShadow = true; radice.add(sole, sole.target);
+  // sotto gli alberi della valle il cielo schiarisce l'ombra (lupi e guerriero si devono leggere); nel Borgo è spento e tutto resta com'era. Il sole cala di quanto basta perché i prati in luce non cambino
+  const chiarore = new THREE.AmbientLight(new THREE.Color(0.72, 0.77, 0.93), 0); radice.add(chiarore);
 
   // --- terreno ed erba
   const terreno = creaTerreno(q); radice.add(terreno.gruppo); terreno.aggiorna(0, 0, true); const erba = creaErba(q, terreno.pesi, terreno.altezze, DATI_LUMERIA.lato); if (erba) radice.add(erba.rete);
@@ -144,12 +145,12 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   for (const p of PINNACOLI) {
     let terra = 20; for (let k = 0; k < 16; k++) { const rr = 40 * p.s * (k < 8 ? 1 : 0.6), x = p.x + Math.cos(k * 0.785) * rr, z = p.z + Math.sin(k * 0.785) * rr; if (Math.max(Math.abs(x), Math.abs(z)) < 256) terra = Math.min(terra, altezzaTerreno(x, z) - 1); } if (p.z < -290) terra = altezzaTerreno(-42, -254) - 9; const m = matrice(p.x, terra, p.z, p.giro, p.s, (p.sy ?? 1) * p.s), vic = Math.max(Math.abs(p.x), Math.abs(p.z)) < 130, scolpito = vic && (q === 'alta' || q === 'ultra'), dett = q === 'ultra' || q === 'alta' ? (p.pagoda ? '' : p.z > -350 ? '_l1' : '_l2') : q === 'media' ? (p.pagoda ? '_l1' : vic || p.z > -350 && p.z < 0 ? '_l2' : '_l3') : p.pagoda ? '_l2' : '_l3', g0 = N.prendi(scolpito ? 'parete_' + p.m : 'pinnacolo_' + p.m + dett), v = [{ g: q === 'bassa' && Math.hypot(p.x, p.z) > 200 ? lieve(g0) : g0, m }]; // i due dentro la valle si toccano con mano: versione scolpita
     if (p.pagoda) { const g = N.prendi('pinnacolo_' + p.m), cima = cimaDi(g).applyMatrix4(m); v.push({ g: q === 'bassa' ? lieve(E1.prendi('pagoda')) : E1.prendi('pagoda'), m: matrice(cima.x, cima.y - 0.8, cima.z, 20, 1.45, 1.25) }); }
-    const k = Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); const fo = N.prendi(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && p.pagoda ? '_l1' : '_l2')); s.v.push({ g: q === 'bassa' ? unaSuDue(fo, Math.hypot(p.x, p.z) > 200 ? 3 : 2) : fo, m });
+    const k = Math.floor((Math.atan2(p.x, -p.z) + 0.52) / 1.0472), s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push(...v); const fo = N.prendi(scolpito ? 'parete_' + p.m + '_foglie' : 'pinnacolo_' + p.m + '_foglie' + (q === 'alta' || q === 'ultra' ? (p.z < -350 ? '_l1' : '') : q === 'media' && vic ? '' : q === 'media' && p.pagoda ? '_l1' : '_l2')); s.v.push({ g: q === 'bassa' ? unaSuDue(fo, Math.hypot(p.x, p.z) > 200 ? 3 : 2) : fo, m });
   }
-  // oltre il varco la valle continua: una piana bassa e boscosa fino alle guglie lontane
-  { const giro = cornice(q); for (const [i, g] of giro.entries()) { const k = [0, 1, 3, -1][i], s = settori.get(k) ?? { r: [], v: [] }; settori.set(k, s); s.r.push({ g, m: new THREE.Matrix4() }); }
-    const s = settori.get(0) ?? { r: [], v: [] }; settori.set(0, s); s.r.push({ g: piana(), m: new THREE.Matrix4() }); let c = 9; const cas = () => (c = (c * 16807) % 2147483647) / 2147483647; const quanti = { bassa: 16, media: 34, alta: 80, ultra: 140 }[q];
-    for (let k = 0; k < quanti; k++) { const z = -275 - cas() ** 1.4 * 210, x = 4 + (z + 130) * 0.37 + (cas() - 0.5) * (120 - z * 0.25), m = matrice(x, altezzaFuori(x, z) - 1.8, z, cas() * 360, 1.1 + cas() * 0.9), l = cas() > 0.5 ? 'albero_a' : 'albero_b'; s.r.push({ g: N.prendi(l + '_legno_l3'), m }); s.v.push({ g: N.prendi(l + '_foglie_l3'), m }); } }
+  // oltre il varco la valle continua (terreno.ts disegna la piana): qui il suo bosco, fino alle guglie lontane
+  {
+    const s = settori.get(0) ?? { r: [], v: [] }; settori.set(0, s); let c = 9; const cas = () => (c = (c * 16807) % 2147483647) / 2147483647; const quanti = { bassa: 16, media: 34, alta: 80, ultra: 140 }[q];
+    for (let k = 0; k < quanti; k++) { const z = -275 - cas() ** 1.4 * 210, x = 4 + (z + 130) * 0.37 + (cas() - 0.5) * (120 - z * 0.25), m = matrice(x, altezzaFuori(x, z) - 1.8, z, cas() * 360, 1.1 + cas() * 0.9), l = cas() > 0.5 ? 'albero_a' : 'albero_b', dt = q === 'bassa' || z < -335 ? '_l3' : q === 'media' || z < -305 ? '_l2' : '_l1'; s.r.push({ g: N.prendi(l + '_legno' + dt), m }); s.v.push({ g: N.prendi(l + '_foglie' + dt), m }); } }
   for (const s of settori.values()) { fermo(unisci(s.r), solido, false).name = 'pinnacolo'; fermo(unisci(s.v), verde, false).name = 'pinnacolo_verde'; }
 
   // --- fuoco vero nella forgia, luce calda che trema
@@ -163,6 +164,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
     sole, puntiFuoco: [fuoco],
     aggiorna(_dt, tempo, camera, g) {
       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
+      const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = 1.8 * val; sole.intensity = 4.9 * (1 - 0.19 * val);
       // sole agganciato ai texel dell'ombra: niente tremolio mentre si cammina
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
