@@ -1,9 +1,10 @@
-import type { PostoEquip } from '@vaelora/protocol';
+import type { PostoEquip, StatoGiocatore } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
 import { bottone, copia, el, num, perc, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
-import { schedaOggetto } from '../oggetti-ui.ts';
-import { figura } from '../ritratti.ts';
+import { iconaDi, schedaOggetto } from '../oggetti-ui.ts';
+import figuraGuerriero from '../img/figura-guerriero.webp';
+import { alone, tela } from '../pennello.ts';
 import { pezzo } from './borsa.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -12,10 +13,18 @@ const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'],
 const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, shura: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
 const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via'] as const;
 
+/** Il Guerriero di Daniele; per le altre classi, finché non c'è la figura, l'armatura indossata su un sostegno di legno: niente facce finte. */
+function figura(s: StatoGiocatore): HTMLElement {
+  if (s.classe === 'guerriero' && s.corpo === 'm') { const i = new Image(); i.src = figuraGuerriero; i.className = 'ic'; i.alt = ''; return i; }
+  const [q, x] = tela(456, 864), pezzo = (p: PostoEquip, forma: string, lato: number) => { const o = s.indossato[p]; return o ? iconaDi(o.id, o.piu, lato) : iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, lato); }; q.className = 'ic';
+  x.fillStyle = alone(x, 228, 400, 420, '#5a4632', '#2a1f16', '#0c0907'); x.fillRect(0, 0, 456, 864); x.fillStyle = '#1c120b'; x.fillRect(216, 210, 24, 560); x.beginPath(); x.ellipse(228, 780, 150, 30, 0, 0, 7); x.fill(); x.fillRect(110, 292, 236, 18);
+  x.shadowColor = '#000'; x.shadowBlur = 26; x.shadowOffsetY = 10; const st = pezzo('stivali', 'stivali', 170), ar = pezzo('armatura', 'corazza', 170), el1 = pezzo('elmo', 'elmo', 170), w = pezzo('arma', 'spada', 150);
+  x.drawImage(st, 143, 610, 170, 170); x.drawImage(ar, 48, 268, 360, 360); x.drawImage(el1, 138, 96, 180, 180); x.translate(372, 560); x.rotate(0.16); x.drawImage(w, -75, -260, 150, (150 * w.height) / w.width); return q;
+}
 export const personaggio: Costruttore = (cx, f) => {
   const nodo = el('div', 'personaggio');
   function disegna() {
-    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', el('div', 'figura', figura(s.classe, s.corpo)));
+    const s = cx.arch.stato; if (!s) return; const cl = DATI.classi.classi.find((c) => c.id === s.classe)!, via = cl.dottrine.find((d) => d.id === s.via), manichino = el('div', 'manichino', el('div', 'figura', figura(s)));
     for (const [p, forma] of POSTI) {
       const o = s.indossato[p], n = el('div', 'posto p-' + p); n.title = t('posto.' + p); manichino.append(n);
       if (!o) { n.classList.add('vuoto'); n.append(copia(iconaOggetto(SUE[s.classe]?.[p] ?? forma, 1, 0, 64)), el('small', '', t('posto.' + p))); continue; }

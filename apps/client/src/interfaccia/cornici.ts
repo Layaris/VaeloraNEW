@@ -83,9 +83,9 @@ export function corniceRitratto(): Tela {
   // punta intagliata a destra
   for (const p of ['M366 22 Q380 24 383 34 Q374 33 372 42 Q374 52 383 52 Q380 62 366 64', 'M384 24 Q378 34 386 43 Q378 52 384 62', 'M388 32 Q382 43 388 54']) { const q = new Path2D(p); x.strokeStyle = '#000'; x.lineWidth = 3; x.stroke(q); x.strokeStyle = '#9a835a'; x.lineWidth = 1.3; x.stroke(q); x.strokeStyle = '#f1dfb0aa'; x.lineWidth = 0.5; x.stroke(q); } rombo(x, 393, 43, 3.6);
   // foglie che legano anello e barre
-  for (const v of [1, -1]) { const q = new Path2D(`M84 ${43 - v * 30} Q98 ${43 - v * 34} 112 ${43 - v * 22} Q100 ${43 - v * 24} 97 ${43 - v * 14} Q96 ${43 - v * 4} 90 43 Z`); volume(x, q, FERRO, [82, 6, 32, 76], { bordo: 1, lucido: 0.2, filo: '#c9b07ab0' }); }
+  for (const v of [1, -1]) { const q = new Path2D(`M84 ${43 - v * 30} Q98 ${43 - v * 34} 112 ${43 - v * 22} Q100 ${43 - v * 24} 97 ${43 - v * 14} Q96 ${43 - v * 4} 90 43 Z`); volume(x, q, { chiaro: '#7d6c50', medio: '#352b20', scuro: '#100c08' }, [82, 6, 32, 76], { bordo: 1, lucido: 0.2, filo: '#c9b07ab0' }); }
   // solchi delle barre
-  for (const [y, h] of [[28.5, 14], [45, 12.5]]) { x.fillStyle = '#080504'; x.fillRect(98, y, 270, h); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.strokeRect(98, y, 270, h); x.strokeStyle = '#6b5a40'; x.lineWidth = 0.6; x.strokeRect(97, y - 1, 272, h + 2); }
+  for (const [y, h] of [[26.5, 16.5], [45.5, 14]]) { x.fillStyle = '#080504'; x.fillRect(98, y, 270, h); x.strokeStyle = '#000'; x.lineWidth = 1.4; x.strokeRect(98, y, 270, h); x.strokeStyle = '#6b5a40'; x.lineWidth = 0.6; x.strokeRect(97, y - 1, 272, h + 2); }
   x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(48, 50, 40, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over';
   for (const [a, r] of [[180, 1], [270, 1.1], [90, 1]] as const) { x.save(); x.translate(48, 50); x.rotate((a + 90) * g); const q = poligono(0, -51 * r, 5, -43, -5, -43); volume(x, q, FERRO, [-5, -52, 10, 10], { bordo: 0.9 }); x.restore(); }
   anello(x, 48, 50, 41.5, 7, 60); for (const a of [0, 90, 180, 270]) { const q = a * g; rombo(x, 48 + Math.cos(q) * 41.5, 50 + Math.sin(q) * 41.5, 2.4); }

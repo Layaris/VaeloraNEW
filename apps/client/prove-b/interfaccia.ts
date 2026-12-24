@@ -84,7 +84,7 @@ async function prova() {
   if (m === 'avviso') ui.evento({ t: 'esito', op: 'x', ok: false, motivo: 'borsa_piena' }); if (m !== 'quieto') { ui.evento({ t: 'esperienza', quanta: 12_480, base: 9000, bonusGruppo: 0.24, affiatamento: 0.05, catena: 0.12 }); ui.evento({ t: 'stato', stato: { aurei: stato.aurei + 1370 } }); }
   const f = q.get('finestra'); if (f === 'morte') { ui.evento({ t: 'stato', stato: { vita: 0 } }); ui.evento({ t: 'caduto', chi: 1, da: 12 }); } else if (f) for (const k of f.split(',')) ui.apri?.(k, k === 'negozio' ? 'mercante_generale' : undefined);
   const tocca = async (k: string, f: (n: HTMLElement) => void) => { for (const s of (q.get(k) ?? '').split(',').filter(Boolean)) { const [c, n] = s.split('@'), e = document.querySelectorAll<HTMLElement>(c)[+(n ?? 0)]; if (e) f(e); else console.warn('non trovato', s); await new Promise((r) => setTimeout(r, +(q.get('aspetta') ?? 60))); } };
-  await tocca('clicca', (n) => n.click()); await tocca('sopra', (n) => n.dispatchEvent(new PointerEvent('pointerenter')));
+  await tocca('clicca', (n) => n.click());
   await document.fonts.ready; await new Promise((r) => setTimeout(r, +(q.get('attesa') ?? 1500))); for (let i = 0; i < 8; i++) passo(0.05);
   if (m !== 'quieto') colpi(); for (let i = 0; i < 6; i++) passo(0.04);
   // misura: quanto costa un fogramma (medio e peggiore) e quanti elementi ci sono
@@ -92,5 +92,5 @@ async function prova() {
   /** testi più larghi della loro scatola, o fuori dallo schermo */
   function tagliati() { const v: string[] = []; for (const n of document.querySelectorAll<HTMLElement>('.vi *')) { if (n.childElementCount || !n.textContent?.trim() || !n.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = n.getBoundingClientRect(); if (!r.width) continue; if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth) v.push('largo:' + n.className + ':' + n.textContent.slice(0, 30)); else if ((r.right > innerWidth + 1 || r.left < -1) && !n.closest('.annuncio')) v.push('fuori:' + n.className + ':' + n.textContent.slice(0, 30)); } return v.slice(0, 12); }
   if (q.get('viva') === '1') { let p = performance.now(), tic = 0; const via = (t: number) => { const dt = Math.min(0.05, (t - p) / 1000); p = t; passo(dt); if ((tic += dt) > 0.6) { tic = 0; colpo(); } requestAnimationFrame(via); }; requestAnimationFrame(via); }
-  await new Promise((r) => setTimeout(r, 700)); W.PRONTO = true;
+  await new Promise((r) => setTimeout(r, 500)); await tocca('sopra', (n) => n.dispatchEvent(new PointerEvent('pointerenter'))); await new Promise((r) => setTimeout(r, 200)); W.PRONTO = true;
 }

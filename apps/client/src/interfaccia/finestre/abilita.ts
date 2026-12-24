@@ -4,7 +4,7 @@ import { iconaAbilita } from '../icone-abilita.ts';
 import { nomeTasto } from '../impostazioni.ts';
 import type { Costruttore } from './telaio.ts';
 
-interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersaglio?: string; coefficiente?: number; durata?: number; ricarica: number; mana: number; descrizione?: string; varianti?: string[] }
+interface Dato { id: string; nome: string; tipo?: string; forma?: string; bersaglio?: string; coefficiente?: number; durata?: number; ricarica: number; mana: number; descrizione?: string; livello?: number; varianti?: string[] }
 /** cambiare Via costa come azzerare le caratteristiche: "2.000 x livello dal 31" (dati/economia.json); lo stesso conto lo rifà la simulazione */
 const [AUREI_VIA, DAL] = [...String((DATI.economia.uscite as Record<string, unknown>).azzeramentoCaratteristiche).matchAll(/[\d.]+/g)].map((m) => Number(m[0].replace(/\./g, '')));
 export const costoVia = (livello: number) => (livello >= DAL ? AUREI_VIA * livello : 0);
@@ -31,6 +31,7 @@ export const abilita: Costruttore = (cx, f) => {
       else if (s.via !== d.id) { const costo = costoVia(s.livello), b = bottone(costo ? t('abilita.cambia_via', { n: num(costo) }) : t('abilita.cambia_gratis'), () => f.chiedi(t(costo ? 'abilita.cambia_sicuro' : 'abilita.cambia_sicuro_gratis', { nome: d.nome, n: num(costo) }), t('abilita.scegli'), () => cx.operazione((op) => ({ t: 'via', id: d.id, op })))); b.disabled = s.aurei < costo; q.append(b); }
     }
     const dett = el('div', 'dettaglio', el('div', 'casella ferma grande', copia(iconaAbilita(a.id)), el('div', 'bordo')), el('h4', '', a.nome), el('small', '', t('abilita.tipo_' + (a.tipo ?? 'attacco')) + (mia ? ` · ${t('abilita.liv', { n: mia.livello })}${mia.grado ? ' · ' + t('abilita.grado', { g: mia.grado }) : ''}` : '')), el('p', '', a.descrizione ?? t('abilita.base'))), dato = (k: string, v: string) => dett.append(el('div', 'riga', el('span', '', t(k)), el('b', '', v)));
+    if (!mia && a.livello) dett.append(el('p', 'nota no', t('abilita.arriva', { n: a.livello })));
     if (a.forma) dato('abilita.forma', a.forma); if (a.bersaglio) dato('abilita.su', a.bersaglio); if (a.coefficiente) dato('abilita.danno', 'x' + String(a.coefficiente).replace('.', ',')); if (a.durata) dato('abilita.durata', a.durata + ' s'); dato('abilita.ricarica', a.ricarica + ' s'); dato('abilita.mana', mia ? num(mia.mana) : perc(a.mana / 100)); if (mia?.libri !== undefined && mia.grado) dato('abilita.libri', `${mia.libri} / 10`);
     if (mieiDati.some((k) => k.id === a.id) && (mia?.livello ?? 0) < massimo) { const b = bottone(t('abilita.impara'), () => cx.invia({ t: 'impara', abilita: a.id }), 'forte'); b.disabled = s.puntiAbilita <= 0; dett.append(b); }
     // le due varianti dal grado B: "Nome: descrizione" nei dati, scelta gratis

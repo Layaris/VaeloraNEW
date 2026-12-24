@@ -86,6 +86,7 @@ export function creaScritte(cx: Contesto) {
         const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
         const nx = p.x + lato; let ny = Math.min(p.y - 18, (cime.get(a.a) ?? 1e9) - s.h * 0.55 - 6) - Math.floor(r.n / 5) * 22; // sopra il nome, mai addosso
         const cima = ny - (cx.tocco ? 60 : 110); for (let g = 0; g < 8 && ny > cima; g++) { const nome = nomiQui.find((k) => Math.abs(k[0] + k[2] / 2 - nx) < (k[2] + s.w) / 2 - 6 && ny + s.h * 0.4 > k[1] && ny - s.h * 0.4 < k[1] + k[3]); if (nome) { ny = nome[1] - s.h * 0.42; continue; } const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
+        if (cx.tocco) ny = Math.max(ny, 62 * cx.u); // sotto la targa del bersaglio
         Object.assign(libera, { s, x: nx, y: ny, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
       }
       for (const n of numeri) if (n.s) {

@@ -28,8 +28,8 @@
 .io{position:absolute;left:calc(6u + var(--sl));top:calc(4u + var(--st));width:412u;height:108u}
 .io .cornice{position:absolute;inset:0;background:var(--t-ritratto) 0 0/100% 100% no-repeat}
 .io .faccia{position:absolute;left:12u;top:10u;width:80u;height:80u;border-radius:50%;overflow:hidden;pointer-events:auto;cursor:pointer;box-shadow:0 0 14u #000}
-.io .vita{left:102.5u;top:29u;width:269u;height:13.2u;font-size:15u}
-.io .mana{left:102.5u;top:45.4u;width:269u;height:11.8u;font-size:14u}
+.io .vita{left:102.5u;top:27u;width:269u;height:15.6u;font-size:16u}
+.io .mana{left:102.5u;top:46u;width:269u;height:13.2u;font-size:15u}
 .io .livello{position:absolute;left:5u;top:67u;width:32u;height:30u;display:grid;place-items:center;font-size:16u;font-weight:700;font-variant-numeric:lining-nums}
 .io .effetti{position:absolute;left:104u;top:70u}
 .effetti{display:flex;gap:5u}
@@ -154,6 +154,7 @@
 .tempo{height:5u;background:#000;margin:6u 0;outline:1u solid #6b5a40}.tempo i{display:block;height:100%;background:linear-gradient(90deg,#d9a441,#ffe08a);transform-origin:0 0;transform:scaleX(var(--v))}
 .con-finestra .azione,.con-finestra .catena,.con-finestra .diario{visibility:hidden}
 
+.invito,.dado{background:#120d0a;background-clip:padding-box}
 /* ---- pulsanti di testo */
 .bt{position:relative;min-height:34u;padding:2u 12u!important;border:7u solid!important;border-image:var(--t-bottone) 15 fill/7u!important;font-weight:700!important;font-size:15.5u!important;line-height:1.1!important;color:#f6e6c2!important;text-shadow:0 1u 2u #000;white-space:nowrap}
 .bt:hover:not(:disabled){filter:brightness(1.28)}.bt:active:not(:disabled){transform:translateY(1u);filter:brightness(.9)}
@@ -322,6 +323,7 @@
 .tocco .avvisi{top:calc(56u + var(--st))}.tocco .avviso{font-size:16u;padding:1u 12u;max-width:440u}
 .tocco .annuncio{top:21%;width:470u;padding:6u 30u}.tocco .annuncio h2{font-size:26u}.tocco .annuncio h2::after{height:12u;width:200u}.tocco .annuncio p{font-size:15u}.tocco .annuncio.livello-su h2{font-size:34u}
 .tocco .invito,.tocco .dado{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(112u + var(--st));width:310u}
+.tocco .dado .due{flex-wrap:nowrap;gap:4u}.tocco .dado .bt{padding:0 5u!important}.tocco .dado{width:344u}.verticale .invito,.verticale .dado{top:calc(284u + var(--st))}
 .tocco.con-finestra .hud{visibility:hidden}.tocco.con-finestra .hud *{visibility:hidden}
 .tocco .bt{min-height:44u}.tocco .bt.piccolo{min-width:44u}
 .tocco .finestra{inset:0!important;margin:auto;width:auto;max-width:none;max-height:none;padding:calc(12u + var(--st)) calc(18u + var(--sr)) calc(14u + var(--sb)) calc(18u + var(--sl))}

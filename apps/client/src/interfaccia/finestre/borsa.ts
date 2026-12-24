@@ -64,7 +64,7 @@ function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): HTM
 function contenitore(fonte: Fonte): Costruttore {
   return (cx, f) => {
     const tante = fonte === 'borsa' ? PAGINE : PAGINE_MAGAZZINO, griglia = el('div', 'griglia'), ling = el('div', 'linguette'), soldi = el('div', 'soldi'); let trascino = false; griglia.dataset.fonte = fonte; griglia.style.setProperty('--col', String(COLONNE)); griglia.style.setProperty('--rig', String(RIGHE));
-    const nodo = el('div', 'borsa', ling, griglia, fonte === 'borsa' ? el('div', 'piede', soldi, bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))) : el('p', 'spiega', t('magazzino.aiuto')));
+    const nodo = el('div', 'borsa', ling, griglia, fonte === 'borsa' ? el('div', 'piede', soldi, bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))) : el('p', 'spiega', t('magazzino.aiuto')), cx.tocco && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('negozio') && el('p', 'spiega', t('negozio.tocca_per_vendere')), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
     for (let p = 0; p < tante; p++) { const b = el('button', '', ROMANI[p]); b.dataset.pagina = String(p); b.dataset.fonte = fonte; b.addEventListener('click', () => { pagine[fonte] = p; disegna(); }); ling.append(b); }
 
     function attacca(n: HTMLElement, i: number, o: Oggetto) {

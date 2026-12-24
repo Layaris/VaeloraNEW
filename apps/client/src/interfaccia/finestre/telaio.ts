@@ -6,7 +6,7 @@ import { simbolo } from '../icone-oggetti.ts';
 
 export interface Corpo { titolo?: string; /** larghezza in unità */ larga: number; nodo: HTMLElement; /** campi dello stato che la fanno ridisegnare */ aggiorna?(c: Set<Campo>): void; ogni?(): void; chiusa?(): void }
 export type Costruttore = (cx: Contesto, f: Finestre, dati?: string) => Corpo;
-interface Aperta { id: string; n: HTMLElement; c: Corpo }
+interface Aperta { id: string; dati?: string; n: HTMLElement; c: Corpo }
 /** finestre che stanno bene insieme su PC; le altre si chiudono a vicenda */
 const VICINE: Record<string, string[]> = { borsa: ['personaggio', 'negozio', 'fabbro', 'magazzino'], personaggio: ['borsa'], negozio: ['borsa'], fabbro: ['borsa'], magazzino: ['borsa'] };
 const CON_BORSA = new Set(['negozio', 'fabbro', 'magazzino']), MARGINE = 16;
@@ -16,16 +16,17 @@ export class Finestre {
   private posti = new Map<string, [number, number]>(); private suolo: HTMLElement; private cima = 1;
   private cx: Contesto; private tipi: Record<string, Costruttore>; private cambiata: () => void;
   constructor(cx: Contesto, tipi: Record<string, Costruttore>, cambiata: () => void) { this.cx = cx; this.tipi = tipi; this.cambiata = cambiata; this.suolo = el('div', 'finestre'); this.scheda = el('div', 'scheda-volante'); cx.radice.append(this.suolo, this.scheda); }
-  aperta(id?: string) { return id ? this.aperte.some((a) => a.id === id) : this.aperte.length > 0; }
+  /** sul telefono se ne vede una sola: aprendo la borsa dalla bottega, dal Fabbro o dal magazzino si ricorda da dove si viene, e la X ci riporta */ private dietro: { id: string; dati?: string } | null = null;
+  aperta(id?: string) { return id ? this.dietro?.id === id || this.aperte.some((a) => a.id === id) : this.aperte.length > 0; }
   apri(id: string, dati?: string): void {
-    if (!this.tipi[id]) return; this.chiudi(id, true);
+    if (!this.tipi[id]) return; const da = this.cx.tocco && id === 'borsa' ? this.aperte.find((a) => CON_BORSA.has(a.id)) : undefined; if (da) this.dietro = { id: da.id, dati: da.dati }; else if (id !== 'borsa') this.dietro = null; this.chiudi(id, true);
     for (const a of [...this.aperte]) if (this.cx.tocco || !VICINE[id]?.includes(a.id)) this.chiudi(a.id, true);
     const c = this.tipi[id](this.cx, this, dati), x = el('button', 'tondo chiudi', copia(simbolo('chiudi'))), testa = el('header', '', el('h3', '', c.titolo ?? t('finestra.' + id)), id === 'morte' ? null : x); x.title = t('finestra.chiudi'); x.addEventListener('click', () => this.chiudi(id));
-    const n = el('section', 'finestra f-' + id, testa, el('div', 'corpo', c.nodo)); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); this.aperte.push({ id, n, c }); this.davanti(n); this.trascina(id, n, testa);
+    const n = el('section', 'finestra f-' + id, testa, el('div', 'corpo', c.nodo)); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
     if (!this.cx.tocco && CON_BORSA.has(id) && !this.aperta('borsa')) return this.apri('borsa');
     this.disponi(); this.cambiata();
   }
-  chiudi(id?: string, zitta = false) { const v = id ? this.aperte.filter((a) => a.id === id) : [...this.aperte]; for (const a of v) { a.c.chiusa?.(); a.n.remove(); this.aperte.splice(this.aperte.indexOf(a), 1); } this.nascondiScheda(); if (!zitta && v.length) { this.disponi(); this.cambiata(); } }
+  chiudi(id?: string, zitta = false): void { const v = id ? this.aperte.filter((a) => a.id === id) : [...this.aperte]; for (const a of v) { a.c.chiusa?.(); a.n.remove(); this.aperte.splice(this.aperte.indexOf(a), 1); } this.nascondiScheda(); if (!zitta && this.dietro) { const d = this.dietro; this.dietro = null; if (id === 'borsa') return this.apri(d.id, d.dati); } if (!zitta && v.length) { this.disponi(); this.cambiata(); } }
   /** Esc: chiude prima la domanda, poi l'ultima finestra. false = non c'era niente. */
   indietro() { const d = this.suolo.querySelector('.domanda'); if (d) { d.remove(); return true; } if (this.scheda.classList.contains('fissa')) { this.nascondiScheda(); return true; } const a = this.aperte.at(-1); if (!a) return false; if (a.id !== 'morte') this.chiudi(a.id); return true; }
   private davanti(n: HTMLElement) { n.style.zIndex = String(++this.cima); }
