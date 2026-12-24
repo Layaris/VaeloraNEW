@@ -72,9 +72,9 @@ export function creaScritte(cx: Contesto) {
       x.setTransform(d, 0, 0, d, 0, 0); for (const [a, b, w, h] of sporchi) x.clearRect(a - 3, b - 3, w + 6, h + 6); sporchi = [];
       if (nascosti) { inArrivo.length = 0; for (const n of numeri) n.s = null; return; }
       const occupati: [number, number, number, number][] = vietati.map((r) => [r.x, r.y, r.width, r.height]), io = vista.io;
-      // la mia testa resta libera: nomi, barre e numeri le girano attorno; il nome del bersaglio non le sta neanche sopra, perché sembrerebbe il mio
+      // la mia testa resta libera: nomi, barre e numeri le girano attorno; il nome del bersaglio non sta neanche sopra di me o sul petto, perché sembrerebbe il mio
       const cimaIo = vista.sulloSchermo(cx.arch.io, 1.9), piediIo = vista.sulloSchermo(cx.arch.io, 0), alta = cimaIo && piediIo ? Math.max(24, piediIo.y - cimaIo.y) : 0;
-      const viso: [number, number, number, number] | null = cimaIo && alta ? [cimaIo.x - alta * 0.075, cimaIo.y - 3, alta * 0.15, alta * 0.21 + 3] : null, sopraMe = viso && [viso[0], viso[1] - Math.max(30, alta * 0.4), viso[2], viso[3] + Math.max(30, alta * 0.4)];
+      const viso: [number, number, number, number] | null = cimaIo && alta ? [cimaIo.x - alta * 0.075, cimaIo.y - 3, alta * 0.15, alta * 0.21 + 3] : null, sopraMe = viso && [viso[0], viso[1] - Math.max(30, alta * 0.4), viso[2], viso[3] + Math.max(30, alta * 0.4) + alta * 0.3]; // fino alla vita
       // un numero segue chi lo riceve anche quando la visuale gira: così il padrone resta chiaro
       const segui = (n: Numero, a: number, b: number) => { const dx = a - n.tx, dy = b - n.ty; n.x += dx; n.y += dy; n.fine += dy; n.tx = a; n.ty = b; }; for (const n of numeri) if (n.s) {
         // chi muore cade: il numero scende con lui e resta vicino al corpo; se il corpo non c'è più, il numero se ne va subito
