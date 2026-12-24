@@ -25,6 +25,9 @@ function gettoneDelDispositivo(): string {
 
 export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto {
   const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_RETE}`;
+  /** il canale in cui il server ha detto di andare (docs/21.8): vale finché lì si riesce a entrare */
+  let canale: string | null = null, detta = '';
+  const verso = () => (canale ? indirizzo.replace(/\/zona(?:\/[^?]*)?(?=\?)/, '/zona/' + canale) : indirizzo);
   const gettone = opz.gettone ?? gettoneDelDispositivo();
   const ascolti: ((e: Evento) => void)[] = [], prima: Evento[] = [];
   /** operazioni economiche senza risposta: si rimandano dopo una caduta, la chiave unica 'op' evita i doppioni */
@@ -38,7 +41,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
 
   function ricevi(e: Evento) {
     if (e.t === 'benvenuto') {
-      dentro = true; tentativi = 0; regola.azzera(); opz.stato?.('collegato');
+      dentro = true; tentativi = 0; detta = ''; regola.azzera(); opz.stato?.('collegato');
       consegna(e); if (eraDentro) consegna({ t: 'annuncio', chiave: 'rete.ripresa' });
       eraDentro = true; for (const [op, s] of sospese) if (performance.now() - s.quando < SOSPESA_MS) manda(s.c); else sospese.delete(op); return;
     }
@@ -47,7 +50,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
   }
   function collega() {
     clearTimeout(riprova); if (chiuso) return;
-    const questo = (ws = new WebSocket(indirizzo)), leggi = creaDecodificatore();
+    const questo = (ws = new WebSocket(verso())), leggi = creaDecodificatore();
     questo.binaryType = 'arraybuffer'; sentito = performance.now();
     questo.onopen = () => { if (questo === ws && ingresso) manda(ingresso); };
     questo.onmessage = ({ data }) => {
@@ -67,7 +70,12 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     ws = null; try { quale.close(); } catch { /* già chiuso */ }
     regola.azzera(); const era = dentro; dentro = false;
     if (chiuso) return;
-    const fine = codice === CHIUSURA.rifiutato && /^[a-z_]{2,20}$/.test(detto) ? detto : DEFINITIVE[codice];   // es. 'nome', 'gettone', 'troppi_personaggi'
+    if (!ingresso && codice === CHIUSURA.riparti) return;                      // non si sta ancora giocando: ci si ricollega quando si entra
+    const torna = codice === CHIUSURA.torna ? /^([a-z]{2,20}):([a-z_]{2,40}\/\d{1,3})$/.exec(detto) : null, provato = canale;
+    if (torna) {
+      canale = torna[2]; if (torna[1] !== 'resta' && detta !== torna[1]) { detta = torna[1]; consegna({ t: 'annuncio', chiave: 'rete.canale.' + torna[1] }); }
+    } else if (!era) canale = null;                                            // là non si entra: si torna alla porta principale
+    const fine = codice === CHIUSURA.pieno && provato ? undefined : codice === CHIUSURA.rifiutato && /^[a-z_]{2,20}$/.test(detto) ? detto : DEFINITIVE[codice];   // es. 'nome', 'gettone', 'troppi_personaggi'
     if (fine) { chiuso = true; spegni(); opz.stato?.('chiuso', fine); consegna({ t: 'annuncio', chiave: 'rete.chiusa.' + fine }); return; }
     if (era) consegna({ t: 'annuncio', chiave: 'rete.persa' });
     opz.stato?.('riprovo');
@@ -88,7 +96,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
   return {
     invia(c) {
       if (chiuso) return;
-      if (c.t === 'entra') { ingresso = { ...c, gettone: c.gettone ?? gettone }; eraDentro = false; manda(ingresso); return; }
+      if (c.t === 'entra') { ingresso = { ...c, gettone: c.gettone ?? gettone }; eraDentro = false; if (ws) manda(ingresso); else collega(); return; }
       if ('op' in c && c.op && dentro) sospese.set(c.op, { c, quando: performance.now() });
       if (dentro) regola.invia(c);
     },

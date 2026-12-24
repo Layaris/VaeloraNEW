@@ -9,7 +9,8 @@ export const CHIUSURA = {
   /** canale pieno */ pieno: 4002,
   /** troppi messaggi o messaggi rovinati */ abuso: 4003,
   /** versione del gioco troppo vecchia */ versione: 4004,
-  /** ingresso rifiutato (gettone, nome, troppi personaggi) */ rifiutato: 4005,
+  /** ingresso rifiutato (gettone, nome, troppi personaggi, altro regno) */ rifiutato: 4005,
+  /** non qui: il personaggio è ancora in un altro canale. Il motivo è "perché:mappa/canale", con perché = resta, combattimento, presto */ torna: 4006,
 } as const;
 /**
  * Cresce di uno ogni volta che cambia il formato dei messaggi binari (la prova "il formato" in codifica.test.ts lo ricorda).

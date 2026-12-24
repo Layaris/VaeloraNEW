@@ -3,7 +3,7 @@ import { PASSO, type Comando } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
 import { BATTITO, chiavePersonaggio, CHIUSURA, creaCodificatore, creaGuardiano, leggiComando, MASSIMO_COMANDO } from '@vaelora/sim/src/codifica/index.ts';
-import type { Esito, PortaConto, Scheda } from './ambiente.ts';
+import { CAMBIO_MS, type Cessione, type Esito, type Perche, type PortaConto, type Scheda } from './ambiente.ts';
 
 /** Il timer scatta ogni 100 ms e fa due passi insieme: metà dei risvegli, stesso risultato (docs/31, regola 3). */
 const TIMER_MS = 100, PASSO_MS = PASSO * 1000;
@@ -17,12 +17,14 @@ const MESSAGGI_AL_SECONDO = 40, SCORTA = 60, CATTIVI_MASSIMI = 20, ECCESSO_MASSI
 /** Operazioni economiche: 4 al secondo di media, con una scorta per chi vende in fretta mezza borsa. */
 const OPERAZIONI_AL_SECONDO = 4, SCORTA_OPERAZIONI = 12;
 const CHAT_MS: Record<string, number> = { regno: 15_000, commercio: 15_000 }, CHAT_BASE_MS = 1500;
+/** Chi apre il collegamento ha questo tempo per entrare; quelli in attesa hanno un tetto, oltre si chiude il più vecchio. */
+const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 100;
 const OPERAZIONI_RICORDATE = 30;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
 const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
 
 export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: number, motivo: string): void }
-interface Linea { filo: Filo; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
+interface Linea { filo: Filo; auto: boolean; scade?: ReturnType<typeof setTimeout>; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
 interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean }
 export interface OpzioniStanza {
   nome: string; mappa: string; massimo: number; seme: () => number;
@@ -102,7 +104,10 @@ export function creaStanza(opz: OpzioniStanza) {
   }
 
   // ---- collegamenti
-  function rifiuta(l: Linea, codice: number, motivo: string) { if (l.presenza) resta(l.presenza); l.aperta = false; linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
+  function rifiuta(l: Linea, codice: number, motivo: string) { if (l.presenza) resta(l.presenza); l.aperta = false; clearTimeout(l.scade); linee.delete(l.filo); l.filo.chiudi(codice, motivo); }
+  /** il personaggio è, o deve restare, in un'altra zona: il client va lì da solo */
+  const rimanda = (l: Linea, motivo: string, dove: string) => rifiuta(l, CHIUSURA.torna, `${motivo}:${dove}`);
+  const lotta = (p: Presenza) => { const e = sim?.mondo.giocatori.get(p.id); return !!e && !e.morto && sim!.mondo.s.combattimento.inCombattimento(e); };
   async function entra(l: Linea, c: Extract<Comando, { t: 'entra' }>) {
     if (!c.gettone) return rifiuta(l, CHIUSURA.rifiutato, 'gettone');
     // Il gettone non si conserva da nessuna parte: il conto si chiama con la sua impronta.
@@ -116,13 +121,14 @@ export function creaStanza(opz: OpzioniStanza) {
         consegna(qui);                                                                           // gli esiti non ancora consegnati si ricordano, per chi ripete la stessa chiave
         aggancia(qui, l); sim!.rientra(qui.id); consegna(qui); return;
       }
+      if (qui && lotta(qui)) return rimanda(l, 'combattimento', opz.nome);                         // nemmeno cambiando personaggio si scappa
       if (qui) { stacca2(qui, l); await uscita(qui); }
       if (presenze.size + arrivi >= opz.massimo) return rifiuta(l, CHIUSURA.pieno, 'pieno');
       const sessione = crypto.randomUUID(), arrivo = { annullata: false };
       arrivi++; inArrivo.set(sessione, arrivo);
       try {
-        const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave });
-        if (!r.ok) return rifiuta(l, CHIUSURA.rifiutato, r.motivo);
+        const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave, regno: c.regno, auto: l.auto });
+        if (!r.ok) return r.dove ? rimanda(l, r.motivo, r.dove) : rifiuta(l, CHIUSURA.rifiutato, r.motivo);
         if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const id = accendi().entra(pulito, r.scheda?.salvato);
@@ -138,14 +144,14 @@ export function creaStanza(opz: OpzioniStanza) {
     return e;
   }
   /** un collegamento guida un personaggio solo: quello di prima resta senza */
-  function aggancia(p: Presenza, l: Linea) { if (l.presenza && l.presenza !== p) resta(l.presenza); p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); }
+  function aggancia(p: Presenza, l: Linea) { if (l.presenza && l.presenza !== p) resta(l.presenza); clearTimeout(l.scade); p.linea = l; l.presenza = p; p.codifica = creaCodificatore(); }
   function stacca2(p: Presenza, l: Linea) { if (p.linea === l) { p.linea = null; l.presenza = null; } else stacca(p, CHIUSURA.altrove, 'altrove'); }
 
   function chiusa(filo: Filo, codice: number) {
-    const l = linee.get(filo); if (!l) return; linee.delete(filo); l.aperta = false;
+    const l = linee.get(filo); if (!l) return; linee.delete(filo); l.aperta = false; clearTimeout(l.scade);
     const p = l.presenza; if (!p || p.linea !== l || !sim) return;
-    const e = resta(p);
-    if (codice === CHIUSURA.esco && !(e && sim.mondo.s.combattimento.inCombattimento?.(e))) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
+    resta(p);
+    if (codice === CHIUSURA.esco && !lotta(p)) void inTurno(p.conto, () => { if (!p.linea) return uscita(p); });
   }
   const cattivo = (l: Linea) => { if (++l.cattivi > CATTIVI_MASSIMI) { chiusa(l.filo, 1008); l.filo.chiudi(CHIUSURA.abuso, 'messaggi rovinati'); } };
 
@@ -161,7 +167,13 @@ export function creaStanza(opz: OpzioniStanza) {
     return true;
   }
   return {
-    aperta(filo: Filo) { linee.set(filo, { filo, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } }); },
+    /** auto: il canale l'ha scelto il server */
+    aperta(filo: Filo, auto = false) {
+      const inAttesa = [...linee.values()].filter((x) => !x.presenza && !x.entra); if (inAttesa.length >= IN_ATTESA_MASSIMI) rifiuta(inAttesa[0], CHIUSURA.riparti, 'ingresso');
+      const l: Linea = { filo, auto, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } };
+      l.scade = setTimeout(() => { if (l.aperta && !l.presenza && !l.entra) rifiuta(l, CHIUSURA.riparti, 'ingresso'); }, ENTRA_ENTRO_MS); linee.set(filo, l);
+    },
+    /** posti presi: chi è nel mondo e chi sta arrivando */ occupati: () => presenze.size + arrivi,
     conosce: (filo: Filo) => linee.has(filo),
     chiusa,
     messaggio(filo: Filo, dati: ArrayBuffer | string) {
@@ -185,10 +197,15 @@ export function creaStanza(opz: OpzioniStanza) {
       }
       try { sim.comando(p.id, c); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },
-    async espelli(conto: string, sessione: string): Promise<string | null> {
-      const arrivo = inArrivo.get(sessione); if (arrivo) { arrivo.annullata = true; return null; }
-      const p = presenze.get(conto); if (!p || p.sessione !== sessione) return inUscita.get(sessione) ?? null;
-      stacca(p, CHIUSURA.altrove, 'altrove'); const testo = togli(p); spegniSeVuota(); return testo;
+    /** un'altra zona vuole questo personaggio (docs/21.8) */
+    async cede(conto: string, sessione: string, perche: Perche): Promise<Cessione> {
+      const arrivo = inArrivo.get(sessione); if (arrivo) { arrivo.annullata = true; return { ok: true, scheda: null }; }
+      const cerca = () => { const p = presenze.get(conto); return p?.sessione === sessione ? p : undefined; }, via = (): Cessione => ({ ok: true, scheda: inUscita.get(sessione) ?? null });
+      let p = cerca(); if (!p) return via(); if (perche === 'resta') return { ok: false, motivo: 'resta' }; if (lotta(p)) return { ok: false, motivo: 'combattimento' };
+      if (perche === 'cambio') {                                                                 // intanto resta nel mondo: chi lo attacca lo ferma
+        await new Promise((f) => setTimeout(f, CAMBIO_MS)); p = cerca(); if (!p) return via(); if (lotta(p)) return { ok: false, motivo: 'combattimento' };
+      }
+      stacca(p, CHIUSURA.altrove, 'altrove'); const scheda = togli(p); spegniSeVuota(); return { ok: true, scheda };
     },
     rapporto() {
       const ora = adesso();

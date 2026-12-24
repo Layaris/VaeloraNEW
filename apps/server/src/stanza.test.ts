@@ -15,7 +15,8 @@ type Filo = import('./stanza.ts').Filo;
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; });
 afterEach(() => { vi.useRealTimers(); });
 /** lascia finire promesse e crittografia, poi fa scorrere il tempo */
-const respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
+const attesaVera = globalThis.setTimeout;
+const respira = async (ms = 0) => { for (let i = 0; i < 6; i++) await new Promise((f) => setImmediate(f)); await new Promise((f) => attesaVera(f, 4)); if (ms) { await vi.advanceTimersByTimeAsync(ms); await respira(); } };
 
 /** due zone e tanti conti; `prima` si mette in mezzo alle chiamate al conto, per ritardarle o farle fallire */
 function regno(prima: (cosa: 'prendi' | 'salva', zona: string, testo?: string) => Promise<void> | void = () => {}) {
@@ -25,11 +26,11 @@ function regno(prima: (cosa: 'prendi' | 'salva', zona: string, testo?: string) =
   return { zona, scritti, scheda: (chiave: string) => { for (const c of conti.values()) { const r = (c as unknown as { sql(t: string, k: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio WHERE chiave = ?', chiave)[0]; if (r) return JSON.parse(r.scheda) as Scheda; } return null; } };
 }
 /** un collegamento finto, con il suo decodificatore */
-function linea(z: ReturnType<typeof creaStanza>) {
+function linea(z: ReturnType<typeof creaStanza>, auto = false) {
   const eventi: Evento[] = [], leggi = creaDecodificatore(); let chiuso: { codice: number; motivo: string } | null = null;
   const filo: Filo = { manda: (b) => { eventi.push(...leggi(b.slice().buffer)); }, chiudi: (codice, motivo) => { chiuso ??= { codice, motivo }; } };
-  z.aperta(filo);
-  return { eventi, filo, get chiuso() { return chiuso; }, invia: (c: Comando) => z.messaggio(filo, scriviComando(c).slice().buffer), cade: (codice = 1006) => z.chiusa(filo, codice), entra(nome = 'Aria', gettone = 'a') { return this.invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: gettone.repeat(32) }); } };
+  z.aperta(filo, auto);
+  return { eventi, filo, get chiuso() { return chiuso; }, invia: (c: Comando) => z.messaggio(filo, scriviComando(c).slice().buffer), cade: (codice = 1006) => z.chiusa(filo, codice), entra(nome = 'Aria', gettone = 'a', regno: 'solenne' | 'umbrar' = 'solenne') { return this.invia({ t: 'entra', nome, classe: 'ninja', corpo: 'f', regno, gettone: gettone.repeat(32) }); } };
 }
 const aurei = (s: Simulazione, nome = 'Aria') => [...s.mondo.giocatori.values()].find((g) => g.nome === nome)?.g!.stato.aurei;
 const daiAurei = (s: Simulazione, n: number, nome = 'Aria') => { [...s.mondo.giocatori.values()].find((g) => g.nome === nome)!.g!.stato.aurei = n; };
@@ -88,4 +89,55 @@ test('cinque personaggi per conto (docs/01.1): il sesto riceve un no chiaro, i p
   const z = regno().zona('valle_lumeria/1'); for (const n of ['Uno', 'Due', 'Tre', 'Quattro', 'Cinque']) { const l = linea(z); await l.entra(n); await respira(3000); expect(l.chiuso).toBeNull(); l.cade(CHIUSURA.esco); await respira(200); }
   const sei = linea(z); await sei.entra('Sei'); await respira(100); expect(sei.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'troppi_personaggi' });
   const uno = linea(z); await uno.entra('Uno'); await respira(100); expect(uno.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+});
+
+// ---- docs/21.8: cambio canale in 3 secondi, mai in combattimento, uno al minuto
+const V1 = 'valle_lumeria/1', V2 = 'valle_lumeria/2', due = () => { const r = regno(); return { r, z1: r.zona(V1), z2: r.zona(V2) }; };
+const eroe = (s: Simulazione, nome = 'Aria') => [...s.mondo.giocatori.values()].find((g) => g.nome === nome)!;
+const lotta = (s: Simulazione, nome?: string) => { eroe(s, nome).ultimoScontro = s.mondo.ora; };
+
+test('cambio canale: 3 secondi in cui si resta dove si era, poi si passa', async () => {
+  const { z1, z2 } = due(), a = linea(z1); await a.entra(); await respira(2000); const b = linea(z2); void b.entra(); await respira(2500);
+  expect(z1.rapporto().giocatori).toBe(1); expect(z2.rapporto().giocatori).toBe(0); expect(a.chiuso).toBeNull();
+  await respira(1000); expect(z1.rapporto().giocatori).toBe(0); expect(z2.rapporto().giocatori).toBe(1); expect(a.chiuso?.codice).toBe(CHIUSURA.altrove);
+});
+test('uscire e rientrare subito in un altro canale non salta i 3 secondi', async () => {
+  const { z1, z2 } = due(), a = linea(z1); await a.entra(); await respira(2000); a.cade(CHIUSURA.esco); await respira(300); void linea(z2).entra(); await respira(1500); expect(z2.rapporto().giocatori).toBe(0); await respira(1500); expect(z2.rapporto().giocatori).toBe(1);
+});
+test('in combattimento non si cambia canale, nemmeno staccando la linea o se il colpo arriva durante i 3 secondi', async () => {
+  const { z1, z2 } = due(), a = linea(z1); await a.entra(); await respira(2000); lotta(accese[0]); const b = linea(z2); await b.entra(); await respira(100);
+  expect(b.chiuso).toEqual({ codice: CHIUSURA.torna, motivo: `combattimento:${V1}` }); expect(a.chiuso).toBeNull(); expect(z1.rapporto().giocatori).toBe(1);
+  await respira(20_000); const c = linea(z2); void c.entra(); await respira(1500); lotta(accese[0]); await respira(2000); expect(c.chiuso?.motivo).toBe(`combattimento:${V1}`); expect(z1.rapporto().giocatori).toBe(1);
+  lotta(accese[0]); a.cade(CHIUSURA.esco); const d = linea(z2); await d.entra(); await respira(100); expect(d.chiuso?.motivo).toBe(`combattimento:${V1}`); const e = linea(z1); await e.entra(); await respira(100); expect(e.chiuso).toBeNull();
+});
+test('un cambio al minuto; tornare dove si era rimasti si può sempre', async () => {
+  const { z1, z2 } = due(); await linea(z1).entra(); await respira(2000); const b = linea(z2); void b.entra(); await respira(4000); expect(z2.rapporto().giocatori).toBe(1);
+  const c = linea(z1); await c.entra(); await respira(100); expect(c.chiuso).toEqual({ codice: CHIUSURA.torna, motivo: `presto:${V2}` }); b.cade(CHIUSURA.esco); await respira(200);
+  const d = linea(z1); await d.entra(); await respira(100); expect(d.chiuso?.motivo).toBe(`presto:${V2}`); const e = linea(z2); await e.entra(); await respira(200); expect(e.chiuso).toBeNull(); expect(z2.rapporto().giocatori).toBe(1);
+  await respira(60_000); void linea(z1).entra(); await respira(4000); expect(z1.rapporto().giocatori).toBe(1); expect(z2.rapporto().giocatori).toBe(0);
+});
+test('chi non ha scelto il canale torna in quello dove il suo personaggio è ancora: niente cambi per sbaglio', async () => {
+  const { z1, z2 } = due(), a = linea(z2); await a.entra(); await respira(2000); a.cade(); await respira(100); const b = linea(z1, true); await b.entra(); await respira(100); expect(b.chiuso).toEqual({ codice: CHIUSURA.torna, motivo: `resta:${V2}` });
+  const c = linea(z2); await c.entra(); await respira(100); expect(c.chiuso).toBeNull(); expect(z2.rapporto().giocatori).toBe(1); expect(z1.rapporto().giocatori).toBe(0);
+});
+test('in combattimento non si scambia nemmeno il personaggio', async () => {
+  const z = regno().zona(V1), a = linea(z); await a.entra('Aria'); await respira(2000); lotta(accese[0]); const b = linea(z); await b.entra('Bice'); await respira(100);
+  expect(b.chiuso?.motivo).toBe(`combattimento:${V1}`); expect(eroe(accese[0])).toBeTruthy(); await respira(20_000); const c = linea(z); await c.entra('Bice'); await respira(200); expect(c.chiuso).toBeNull(); expect(z.rapporto().giocatori).toBe(1);
+});
+
+// ---- collegamenti aperti senza entrare
+test('chi apre il collegamento e non entra viene chiuso dopo un po’, e non tiene accesa la zona', async () => {
+  const z = regno().zona(V1), muti = Array.from({ length: 5 }, () => linea(z)), a = linea(z); await a.entra(); await respira(25_000);
+  for (const m of muti) expect(m.chiuso?.codice).toBe(CHIUSURA.riparti); expect(a.chiuso).toBeNull(); expect(z.rapporto()).toMatchObject({ linee: 1, giocatori: 1 });
+});
+test('i collegamenti muti non occupano posti e non crescono senza fine', async () => {
+  const z = regno().zona(V1, 3), muti = Array.from({ length: 300 }, () => linea(z)); expect(z.occupati()).toBe(0); expect(z.rapporto().linee).toBeLessThanOrEqual(100); expect(muti[0].chiuso).not.toBeNull(); expect(muti.at(-1)!.chiuso).toBeNull();
+  for (const g of ['a', 'b', 'c']) { const l = linea(z); await l.entra('Aria', g); await respira(); expect(l.chiuso).toBeNull(); } expect(z.occupati()).toBe(3);
+  const no = linea(z); await no.entra('Aria', 'd'); await respira(); expect(no.chiuso?.codice).toBe(CHIUSURA.pieno);
+});
+
+test('tutti i personaggi di un conto sono dello stesso regno (docs/01.1)', async () => {
+  const z = regno().zona(V1), a = linea(z); await a.entra('Aria'); await respira(2000); a.cade(CHIUSURA.esco); await respira(200);
+  const b = linea(z); await b.entra('Buio', 'a', 'umbrar'); await respira(100); expect(b.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'altro_regno' }); expect(z.rapporto().giocatori).toBe(0);
+  const c = linea(z); await c.entra('Bice'); await respira(200); expect(c.chiuso).toBeNull(); const d = linea(z); await d.entra('Buio', 'd', 'umbrar'); await respira(200); expect(d.chiuso).toBeNull();
 });
