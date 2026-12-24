@@ -177,7 +177,7 @@ class Tetto:
             if t.dritto: V = np.vstack([V, [[t.a, y.min(), 0]]]) if t.dritto > 0 else np.vstack([[[-t.a, y.min(), 0]], V]); V[:, 1] = np.where(V[:, 0]*t.dritto > 0, t.quota(t.D), V[:, 1])
             m.spazza(V, [(x, y*t.kc if y > 0 else y) for x, y in ((.17, -.12), (.17, .06), (.10, .11), (.10, .36), (.15, .40), (.15, .46), (.07, .53), (-.07, .53), (-.15, .46), (-.15, .40), (-.10, .36), (-.10, .11), (-.17, .06), (-.17, -.12))], 'colmo', tinta=.5, uvs=(.5, 1/1.72), uv0=(0, 0))
             for sx in (1, -1):
-              if sx != t.dritto: cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1*t.kc-.1, 0), sx, t.corna, t.ricco)
+              if sx != t.dritto: cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1*t.kc-.1, 0), sx, t.corna, t.ricco or t.corna > 1)
         if t.g < t.b and t.D >= t.b-.01 and t.g >= 0:                          # timpani
             for sx in (1, -1):
                 if sx == t.dritto: continue
@@ -238,7 +238,7 @@ def campata(m, p0, p1, h, tipo, y=0.):
     ns = max(1, int(round(L/.9)))
     if tipo in ('finestra', 'finestra2', 'rombi'):
         b = h*.30; t = h*.84; telaio((.07, b, t, h-.06)); n = max(1, int(round(L/((t-b)*.66))))
-        e = 0 if m.leggero else 1
+        e = 0
         for i in range(n): q(L*i/n+.03*e, .1*e, L*(i+1)/n-.03*e, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.74, seg=(1, 2))
         cel = {'finestra': (0, 0), 'finestra2': (2, 0), 'rombi': (3, 0)}[tipo]
         for i in range(n):

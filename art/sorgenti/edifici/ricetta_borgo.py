@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import *
 L1 = 'l1' in sys.argv[2:]; SOLO = [a for a in sys.argv[2:] if a != 'l1']
 def nuova(seme): m = Maglia(seme); m.leggero = L1; return m
-def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.215, corso=.32, **k)
+def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.33 if L1 else .215, corso=.32, **k)
 
 def portale():
     m = nuova(1)
@@ -23,14 +23,14 @@ def portale():
         for zz in (.13, -.13):
             for i in range(3): p = [A3(sx*(3.85+.62*i), 3.76, zz), A3(sx*(3.85+.62*(i+1)), 3.76, zz), A3(sx*(3.85+.62*(i+1)), 4.18, zz), A3(sx*(3.85+.62*i), 4.18, zz)]; p = p if sx*zz > 0 else [p[1], p[0], p[3], p[2]]; m.riquadro(*p, cella=(2, 1), tinta=.5)
         for zz in (.17, -.17):
-            for xx, s2 in ((3.8, 1), (5.75, -1)): m.riquadro(*[A3(sx*(xx+s2*u), v, zz) for u, v in ((0, 2.75), (.06, 2.75), (.62, 3.34), (0, 3.34))], strato='legno', tinta=.42, doppio=True)
+            for xx, s2 in ((3.8, 1), (5.75, -1)): m.riquadro(*[A3(sx*(xx+s2*u), v, zz) for u, v in ((0, 2.95), (.06, 2.95), (.42, 3.34), (0, 3.34))], strato='legno', tinta=.42, doppio=True)
         m.spingi(sx*5.55)
         tetto(2.05, 1.40, 4.55, 1.05, dritto=-sx, g=.6, alza=.30, spinta=.18, c=1.1, sporto=.9, k=.55, kc=.42, corna=1.05).costruisci(m, tinta=.5); m.togli()
         for x in (4.6, 6.1): mensola(m, sx*x, 4.40, .06, 0, 1, .62); mensola(m, sx*x, 4.40, -.06, 180, 1, .62)
     # campata centrale: tre ordini di travi, pannelli intagliati, targa
     for y, h, w, l in ((4.62, .46, .46, 4.1), (5.62, .40, .42, 4.25), (6.18, .22, .62, 4.35)): m.trave((-l, y, 0), (l, y, 0), w, h, tinta=.48)
     for sx in (-1, 1):
-        for zz in (.19, -.19): m.riquadro(*[A3(sx*u, v, zz) for u, v in ((2.9, 3.35), (2.9, 4.4), (1.65, 4.4), (2.72, 4.05))], strato='legno', tinta=.42, doppio=True)
+        for zz in (.19, -.19): m.riquadro(*[A3(sx*u, v, zz) for u, v in ((2.9, 3.70), (2.9, 4.4), (2.05, 4.4), (2.35, 4.22), (2.62, 4.20), (2.70, 3.98))[:4]], strato='legno', tinta=.42, doppio=True)
     n = 7
     for i in range(n):
         x0, x1 = -2.9+5.8*i/n+.05, -2.9+5.8*(i+1)/n-.05
@@ -38,7 +38,7 @@ def portale():
             m.riquadro((x0, 4.88, .12), (x1, 4.88, .12), (x1, 5.40, .12), (x0, 5.40, .12), cella=(1, 1) if i % 2 else (2, 1), tinta=.52); m.riquadro((x1, 4.88, -.12), (x0, 4.88, -.12), (x0, 5.40, -.12), (x1, 5.40, -.12), cella=(1, 1) if i % 2 else (2, 1), tinta=.52)
         if i: m.trave((x0-.05, 4.84, 0), (x0-.05, 5.44, 0), .16, .34, su=(0, 0, 1), tinta=.44, testa=False)
     m.trave((-.85, 5.14, .28), (.85, 5.14, .28), .14, .80, tinta=.42); m.riquadro((-.76, 4.80, .36), (.76, 4.80, .36), (.76, 5.48, .36), (-.76, 5.48, .36), uv=(.03, .335, .47, .47), strato='stoffe', tinta=.36)
-    m.blocco(-4.3, 6.2, -.14, 4.3, 7.15, .14, 'assi', tinta=.40, smusso=0, seg=.9)
+    m.blocco(-4.3, 5.70, -.10, 4.3, 7.15, .10, 'assi', tinta=.40, smusso=0, seg=.9)
     for x in (-3.35, -1.68, 0, 1.68, 3.35): mensola(m, x, 6.26, .08, 0, 2, .80); mensola(m, x, 6.26, -.08, 180, 2, .80)
     tetto(5.45, 2.25, 6.72, 1.75, g=.95, alza=.40, spinta=.26, c=1.6, sporto=1.3, k=.55, kc=.46, corna=1.5).costruisci(m, tinta=.5)
     return m
@@ -205,7 +205,7 @@ def telo(m, x0, x1, y, l, uv=(0, 1), strato='stoffe', u0=.004, u1=.496, punte=Tr
 
 def lanterna():
     """Lanterna di pietra alta 3 m con tettuccio e luce calda."""
-    m = nuova(9); m.blocco(-.62, 0, -.62, .62, .26, .62, 'pietra', tinta=.48, smusso=.05); m.blocco(-.46, .25, -.46, .46, .62, .46, 'pietra', tinta=.52, smusso=.06)
+    m = nuova(9); m.leggero = False; m.blocco(-.62, 0, -.62, .62, .26, .62, 'pietra', tinta=.48, smusso=.05); m.blocco(-.46, .25, -.46, .46, .62, .46, 'pietra', tinta=.52, smusso=.06)
     m.tornio([(.30, .6), (.33, .74), (.23, .82), (.21, 1.55), (.25, 1.66), (.38, 1.78), (.42, 1.90)], 8, 'sasso', tinta=.5, uvs=(1, .5), giro=np.pi/8)
     for x in (-.27, .27):
         for z in (-.27, .27): m.trave((x, 1.88, z), (x, 2.48, z), .10, .10, tinta=.40, smusso=.1)

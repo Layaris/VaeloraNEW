@@ -100,7 +100,7 @@ pm=instanceMatrix*pm; bs=instanceMatrix*bs;
 #endif
 pm=modelMatrix*pm; vP=pm.xyz; transformed+=vento(pm.xyz,color.b*.42);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_FOSCHIA}${GLSL_RUMORE}`)
-      .replace('#include <map_fragment>', `float dc=distance(vP,uCam); if(vD.b<.002&&dc<70.&&dc<45.+25.*cas(floor(vMapUv))) discard; vec4 tx=texture2D(map,vMapUv,-.9); tx.rgb=mix(tx.rgb,vec3(.098,.120,.042),.62*smoothstep(18.,62.,dc)); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
+      .replace('#include <map_fragment>', `float dc=distance(vP,uCam); if(vD.b<.002&&dc<70.&&dc<45.+25.*cas(floor(vMapUv))) discard; vec4 tx=texture2D(map,vMapUv,-.9); tx.rgb=mix(tx.rgb,vec3(.098,.120,.042),.30*smoothstep(18.,62.,dc))*(1.-.20*smoothstep(14.,45.,dc)); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
 tx.a*=smoothstep(.12,.34,tg); diffuseColor=vec4(tx.rgb*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
       .replace('#include <alphatest_fragment>', 'if(diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;')
       // le due facce si illuminano come il guscio: niente schede piatte
@@ -141,7 +141,7 @@ vec2 uT=u*.25, uE=u*.36; vec3 cT=texture(uCol,vec3(uT,9.)).rgb; vec4 rT=texture(
 ${q === 'bassa' ? '' : 'float mk=smoothstep(.35,.65,me); vec2 uT2=mat2(.80,.60,-.60,.80)*u*.17+.37; cT=mix(cT,texture(uCol,vec3(uT2,9.)).rgb,mk); vec4 rT2=texture(uRil,vec3(uT2,9.)); rT=mix(rT,rT2,mk);'}
 float dl=distance(vP,uCam), lon=smoothstep(14.,55.,dl), zo=rum(u*.021)*.6+rum(u*.063+3.)*.4; cT*=(.88+.20*la)*(.94+.12*me)*vec3(1.0,.905,.80); float um=smoothstep(.60,.80,rum(u*.31+11.)*.72+rum(u*1.5)*.28); cT*=mix(vec3(1.),vec3(.70,.69,.70),um*.75);
 vec2 so=solchi(u); cT*=1.-.30*so.x; 
-vec2 uL=mat2(.6,.8,-.8,.6)*u*.043; vec3 cE=mix(texture(uCol,vec3(uE,10.)).rgb,texture(uCol,vec3(uL,10.)).rgb*.55+vec3(.085,.090,.036)*(.7+.6*me),lon)*mix(vec3(1.10,1.02,.78),vec3(.82,.98,.86),smoothstep(.30,.68,zo))*(.86+.28*rum(u*.17))*mix(vec3(1.40,1.40,1.05),vec3(1.95,1.78,1.25),la); vec4 rE=texture(uRil,vec3(uE,10.)); rE=mix(rE,vec4(.5,.5,.92,.86),lon*.85); rT.rg=mix(rT.rg,vec2(.5),lon*.6);
+vec2 uL=mat2(.6,.8,-.8,.6)*u*.043; vec3 cE=mix(texture(uCol,vec3(uE,10.)).rgb,texture(uCol,vec3(uL,10.)).rgb*.55+vec3(.085,.090,.036)*(.7+.6*me),lon)*mix(vec3(1.10,1.02,.78),vec3(.82,.98,.86),smoothstep(.30,.68,zo))*(.86+.28*rum(u*.17))*mix(vec3(1.18,1.24,1.02),vec3(1.62,1.58,1.22),la); vec4 rE=texture(uRil,vec3(uE,10.)); rE=mix(rE,vec4(.5,.5,.92,.86),lon*.85); rT.rg=mix(rT.rg,vec2(.5),lon*.6);
 float fi=rum(u*3.1)*.5+rum(u*9.)*.3+rum(u*21.)*.2; float e=smoothstep(-.34,.34,w.r-.5+(fi-.5)*1.15*(1.-abs(w.r*2.-1.)*.45)+(dot(cE,vec3(.33))-.14)*2.2*w.r);
 vec3 c=mix(cT,cE,e); ril=mix(rT,rE,e);
 float pz=smoothstep(.70,.52,normalize(vNm).y+(gr-.5)*.10); if(pz>.01){ vec2 ur=abs(vNm.x)>abs(vNm.z)?vP.zy:vP.xy; ur*=vec2(.12,-.12); c=mix(c,texture(uCol,vec3(ur,8.)).rgb*.8,pz); ril=mix(ril,texture(uRil,vec3(ur,8.)),pz); }

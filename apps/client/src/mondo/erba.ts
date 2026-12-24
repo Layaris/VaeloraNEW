@@ -5,7 +5,7 @@ import { GLSL_FOSCHIA, GLSL_RUMORE, GLSL_VENTO, uniformi } from './materiali.ts'
 import type { Qualita } from '../grafica/qualita.ts';
 
 /** [ciuffi nel tappeto, raggio in metri, fili per ciuffo, larghezza del filo] */
-const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [32000, 20, 7, 1.5], alta: [110000, 30, 10, 1.05], ultra: [180000, 42, 10, 0.95] };
+const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [30000, 20, 6, 1.7], alta: [88000, 30, 9, 1.15], ultra: [180000, 42, 10, 0.95] };
 const CASELLE = 16;
 
 export interface Erba { rete: THREE.Mesh; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
