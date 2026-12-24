@@ -33,7 +33,7 @@ export function creaStanza(opz: OpzioniStanza) {
   const passi = { quanti: 0, ms: 0, peggiore: 0, persi: 0 };
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme() }); prossimo = adesso(); opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: caricaMappa(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000 }); prossimo = adesso(); opz.cambia?.(true); programma(); return sim; }
   const programma = () => { timer = setTimeout(giro, TIMER_MS); };
   function spegniSeVuota() { if (!sim || presenze.size || arrivi) return; clearTimeout(timer); timer = undefined; sim = null; opz.cambia?.(false); }
 

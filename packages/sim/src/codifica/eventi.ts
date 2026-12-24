@@ -17,11 +17,15 @@ const daScheda = (e: SchedaEntita): Riga => ({ x: quantaPos(e.x), z: quantaPos(e
 // Chi è vivo non arriva mai a 0: l'arrotondamento non deve far sembrare morto nessuno.
 const quantaVita = (v: number) => (v <= 0 ? 0 : Math.max(1, Math.min(1000, Math.round(v * 1000))));
 
-// La borsa è quasi tutta vuota: nel JSON viaggiano solo le caselle piene.
+// Borsa e magazzino sono quasi tutti vuoti: nel JSON viaggiano solo le caselle piene.
 type Rada = { n: number; v: [number, Oggetto][] };
 const strizza = (b: (Oggetto | null)[]): Rada => ({ n: b.length, v: b.flatMap((o, i) => (o ? [[i, o] as [number, Oggetto]] : [])) });
 const allarga = (r: Rada) => { const b: (Oggetto | null)[] = Array(r.n).fill(null); for (const [i, o] of r.v) b[i] = o; return b; };
-const conBorsa = (e: Evento, f: (b: any) => unknown): Evento => ((e.t === 'stato' || e.t === 'benvenuto') && e.stato.borsa ? { ...e, stato: { ...e.stato, borsa: f(e.stato.borsa) } } as Evento : e);
+const conBorsa = (e: Evento, f: (b: any) => unknown): Evento => {
+  if (e.t !== 'stato' && e.t !== 'benvenuto') return e;
+  const { borsa, magazzino } = e.stato; if (!borsa && !magazzino) return e;
+  return { ...e, stato: { ...e.stato, ...(borsa && { borsa: f(borsa) }), ...(magazzino && { magazzino: f(magazzino) }) } } as Evento;
+};
 
 export function creaCodificatore() {
   let righe = new Map<IdEntita, Riga>(); const nomi = new Map<string, number>();

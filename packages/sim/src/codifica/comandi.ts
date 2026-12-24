@@ -29,6 +29,7 @@ const uno = (...valori: string[]): Campo => (v) => (typeof v === 'string' && val
 const lista = (f: Campo, max: number): Campo => (v) => (Array.isArray(v) && v.length <= max ? v.map((x) => f(x)) : no());
 const forse = (f: Campo): Campo => (v) => (v === undefined ? undefined : f(v));
 const id = intero(0, 2 ** 48), numero = intero(0, 2 ** 48), codice = testo(64, /^[\w.:-]+$/), casella = intero(0, 999), quanti = intero(1, 9999);
+const vero: Campo = (v) => (typeof v === 'boolean' ? v : no());
 const posto = uno('arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura');
 /** via i caratteri di controllo e quelli che rovesciano il testo */
 const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
@@ -36,7 +37,9 @@ const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2
 const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'schiva' | 'eco'>, Record<string, Campo>> = {
   entra: { nome: testo(16, /^\p{L}[\p{L} '-]{1,15}$/u), classe: uno('guerriero', 'ninja', 'shura', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
   bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
-  pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: (v) => (typeof v === 'boolean' ? v : no()) }, ordina: {},
+  pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: vero }, ordina: {},
+  usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },
+  riacquista: { op: codice, uid: testo(64) }, magazzino: { op: codice, azione: uno('deposita', 'preleva', 'sposta'), da: casella, a: forse(casella) }, barra: { casella, id: (v) => (v === null ? null : codice(v)) },
   compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) },
   caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice },
   gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo'), chi: forse(id), modo: forse(uno('equa', 'livello')) },

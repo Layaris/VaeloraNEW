@@ -57,7 +57,7 @@ let ingresso: Promise<void> = Promise.resolve();
 self.onmessage = ({ data: m }: MessageEvent<VersoWorker>) => {
   try {
     if (m.k === 'avvio') {
-      opz = m; sim = creaSimulazione({ mappa: caricaMappa(m.idMappa), seme: m.seme });
+      opz = m; sim = creaSimulazione({ mappa: caricaMappa(m.idMappa), seme: m.seme, inizio: Date.now() / 1000 });
       prossimo = orologio(); giro();
     } else if (m.k === 'comando') {
       if (m.c.t === 'entra') { const c = m.c; ingresso = ingresso.then(() => entra(c)).catch(guasto); }

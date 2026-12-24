@@ -13,7 +13,7 @@ const viste = new Map<number, Vista>(), registro: string[] = [];
 const numeri: { x: number; z: number; testo: string; colore: string; nato: number }[] = [];
 const pericoli: { forma: FormaPericolo; x: number; z: number; dir: number; durata: number; nato: number }[] = [];
 let io = 0, stato: StatoGiocatore | null = null, gruppo: StatoGruppo | null = null, scarto = 0, bersaglio: number | null = null;
-let eventi = 0, inviati = 0, correzioni = 0, zoom = +(q.get('zoom') ?? 9), n = 0, op = 0;
+let eventi = 0, inviati = 0, correzioni = 0, zoom = +(q.get('zoom') ?? 15), n = 0, op = 0;
 const conteggio: Record<string, number> = {};
 const secondi = () => performance.now() / 1000, oraServer = () => secondi() + scarto;
 const manda = (c: Comando) => { inviati++; filo.invia(c); };

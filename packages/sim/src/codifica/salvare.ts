@@ -1,7 +1,7 @@
 // Quando un personaggio va salvato SUBITO e quando può aspettare il salvataggio a gruppi (docs/31, regola 6).
 import type { Evento, Oggetto } from '@vaelora/protocol';
 
-const conta = (borsa: (Oggetto | null)[]) => { let n = 0; for (const o of borsa) if (o && (o.rarita === 'raro' || o.rarita === 'leggendario')) n += o.quanti; return n; };
+const conta = (borsa: readonly (Oggetto | null)[]) => { let n = 0; for (const o of borsa) if (o && (o.rarita === 'raro' || o.rarita === 'leggendario')) n += o.quanti; return n; };
 
 /** Guarda gli eventi destinati a un giocatore e dice se è successo qualcosa che non si può perdere:
  *  esito di un'operazione (potenziamento, acquisto, vendita, scambio), livello nuovo, oggetto raro in più o in meno. */

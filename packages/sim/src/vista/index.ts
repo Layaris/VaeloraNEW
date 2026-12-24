@@ -33,6 +33,7 @@ export function creaVista(m: Mondo, raggio: number) {
     const mie = viste.get(g.id)!, coda = code.get(g.id)!;
     const ora = m.vicine(g.x, g.z, raggio + 8, undefined, true), presenti = new Set<IdEntita>(), righe: RigaFoto[] = [];
     for (const e of ora) {
+      if (e.visibileA && !e.visibileA.includes(g.id)) continue;      // non è per lui: sparisce da sola se il campo cambia
       const gia = mie.has(e.id);
       if (!gia && e.tipo !== 'pietra' && Math.hypot(e.x - g.x, e.z - g.z) > raggio) continue;   // esce a raggio + 8: niente tremolii
       presenti.add(e.id);
