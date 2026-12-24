@@ -167,6 +167,14 @@
    "livelloMinimo": 30,
    "soloNeutrali": true
   },
+  "oggettoPerso": {
+   "nota": "Decise da Daniele il 24/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. Da approvare: cattivi (secondo il titolo, da Inquieto in giù) e pezzi (docs/35, 1).",
+   "approvato": false,
+   "tutti": 0.01,
+   "livelliSopra": 5,
+   "cattivi": [0.1, 0.25, 0.45, 0.7],
+   "pezzi": 20
+  },
   "duello": {
    "nota": "docs/11.3. raggio null: il cerchio di luce non ha ancora una misura decisa (docs/35)",
    "round": 3,
@@ -187,9 +195,15 @@
    10000,
    15000
   ],
-  "attivo": {
-   "secondi": 180,
-   "fama": 1
+  "mostri": {
+   "nota": "Da approvare (docs/35, 1). Punti per mostro battuto; livelliSotto: oltre questa differenza niente.",
+   "approvato": false,
+   "livelliSotto": 9,
+   "normale": { "pari": 0.25, "sotto": 0.1666667 },
+   "negativo": { "pari": 1, "sotto": 0.5 },
+   "elite": 10,
+   "capo": 50,
+   "pietra": 20
   },
   "uccidereCompagno": -2000,
   "siDifende": 10,

@@ -30,8 +30,24 @@ test('uccidere un compagno di regno che non si difende costa Fama; se si difende
   d = due(); d.modo(d.a, 'libera'); d.modo(d.c, 'libera'); d.b.sim.mondo.s.combattimento.infliggi(d.c, d.a, { coeff: 0.1, tipo: 'normale' }); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
   d = due({ regno: 'umbrar' }); for (let i = 0; i < 4; i++) { batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(i < 3 ? 0 : -200); d.b.passi(6); alza(d.b, d.c); }
 });
-test('la Fama cresce solo giocando, si ferma ai limiti e il titolo arriva agli altri', () => {
-  const d = due(); for (let i = 0; i < 4; i++) { d.b.sim.comando(d.a.id, { t: 'bersaglio', id: null }); d.b.passi(91); } expect(d.a.g!.stato.fama).toBe(2); expect(d.c.g!.stato.fama ?? 0).toBeLessThanOrEqual(1);
+test('la Fama non cresce col tempo, si ferma ai limiti e il titolo arriva agli altri', () => {
+  const d = due(); for (let i = 0; i < 4; i++) { d.b.sim.comando(d.a.id, { t: 'bersaglio', id: null }); d.b.passi(91); } expect(d.a.g!.stato.fama ?? 0).toBe(0);
   d.a.g!.stato.fama = -19000; d.modo(d.a, 'libera'); d.b.eventi(d.c); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama).toBe(-20000); d.b.passi(0.2);
   expect(d.b.eventi(d.c).filter((e) => e.t === 'appare').at(-1)).toMatchObject({ e: { id: d.a.id, fama: -4, libera: true } });
 });
+test('chi è cattivo lo colpisce anche chi è in Pace, può rispondere, e batterlo non costa niente', () => {
+  const d = due(); d.modo(d.a, 'pace'); expect(d.puo()).toEqual([false, false]); d.c.g!.stato.fama = -999; expect(d.puo()).toEqual([false, false]); d.c.g!.stato.fama = -1000; expect(d.puo()).toEqual([true, false]);
+  d.b.sim.mondo.s.combattimento.infliggi(d.a, d.c, { coeff: 0.1, tipo: 'normale' }); expect(d.puo()).toEqual([true, true]); d.b.passi(DATI.regole.fama.siDifende + 1); expect(d.puo()).toEqual([true, false]);
+  batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
+});
+// numeri proposti (docs/35, 1): qui si accendono solo per provarli
+const acceso = (che: { approvato: boolean }, prova: () => void) => { const prima = che.approvato; che.approvato = true; try { prova(); } finally { che.approvato = prima; } };
+test('onore dai mostri: pieno da quelli del proprio livello, niente da quelli troppo deboli, più in fretta per i cattivi', () => acceso(DATI.regole.fama.mostri, () => {
+  const d = due(), caccia = (lv: number, volte: number, piu = {}) => { for (let i = 0; i < volte; i++) d.b.sim.mondo.annuncia('abbattuto', { chi: d.a, cosa: { livello: lv, m: { dato: 'volpe_rossa' }, ...piu } as unknown as Entita }); return d.a.g!.stato.fama ?? 0; };
+  expect(caccia(30, 3)).toBe(0); expect(caccia(35, 1)).toBe(1); expect(caccia(20, 50)).toBe(1); expect(caccia(25, 6)).toBe(2); expect(caccia(30, 1, { m: { dato: 'varro' } })).toBe(12);
+  d.a.g!.stato.fama = -10; expect(caccia(30, 10)).toBe(0); expect(caccia(30, 4)).toBe(1);
+}));
+test("battuti da un giocatore: un solo oggetto può restare a terra, con i limiti decisi; i cattivi rischiano sempre", () => acceso(DATI.regole.pvp.oggettoPerso, () => {
+  const giro = (lvDa: number, lvChi: number, fama: number, volte = 300) => { let cadute = 0; for (let i = 0; i < volte; i++) { const d = due({ regno: 'umbrar', lv: 40 }); d.a.livello = d.a.g!.stato.livello = lvDa; d.c.livello = d.c.g!.stato.livello = lvChi; d.c.g!.stato.fama = fama; const st = d.c.g!.stato; st.borsa.fill(null); st.borsa[0] = d.b.sim.mondo.s.oggetti.crea('scheggia_mistica', { quanti: 50 }); let n = 0; d.b.sim.mondo.caso.tra = ((v: typeof d.b.sim.mondo.caso.tra) => (x: number, y: number) => (n++, y === 1 && x === 0 ? (i + 0.5) / volte : v.call(d.b.sim.mondo.caso, x, y)))(d.b.sim.mondo.caso.tra); batti(d.b, d.a, d.c); const resta = st.borsa.reduce((s, o) => s + (o?.quanti ?? 0), 0); expect([50, 30]).toContain(resta); if (resta === 30) { cadute++; const t = [...d.b.sim.mondo.entita.values()].find((e) => e.b)!; expect(t.b).toMatchObject({ oggetto: { quanti: 20 }, di: [d.a.id] }); } } return cadute / volte; };
+  expect(giro(35, 30, 0)).toBeCloseTo(0.01, 5); expect(giro(36, 30, 0)).toBe(0); expect(giro(20, 30, 5000, 100)).toBeCloseTo(0.01, 5); expect(giro(60, 30, -1000, 100)).toBeCloseTo(0.1, 5); expect(giro(60, 30, -20000, 100)).toBeCloseTo(0.7, 5);
+}));

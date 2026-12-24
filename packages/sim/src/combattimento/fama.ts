@@ -1,13 +1,13 @@
-// FAMA E MODALITÀ (docs/11.1 e 11.6): chi può colpire chi tra i giocatori, e che cosa costa colpire i propri.
-import { DATI, gradoFama } from '@vaelora/shared';
+// FAMA E MODALITÀ (docs/11.1, 11.6 e 11.10): chi può colpire chi tra i giocatori, che cosa costa colpire i propri, che cosa si guadagna dai mostri e che cosa cade quando ti batte un giocatore.
+// I numeri con `approvato: false` in dati/regole.json sono proposte (docs/35, 1): finché Daniele non dice sì quella parte resta spenta.
+import { DATI, gradoFama, MOSTRI, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo, Sistema } from '../nucleo.ts';
 
 const F = DATI.regole.fama, PVP = DATI.regole.pvp;
-const INATTIVO = DATI.gruppo.inattivoDopoSecondi;
-interface Lavoro { /** secondi di gioco attivo da cui manca il prossimo punto */ attivo: number; /** compagni di regno colpiti da poco: id → ora */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]> }
+interface Lavoro { /** la parte di punto già guadagnata */ resto: number; /** compagni di regno colpiti da poco: id → ora */ colpiti: Map<number, number>; /** per vittima: quando l'ho battuta nell'ultima ora */ battuti: Map<string, number[]> }
 
 export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entita): boolean; aggiungi(e: Entita, quanta: number): void } {
-  const lavoro = (e: Entita): Lavoro => (e.g!.combattimento.fama ??= { attivo: 0, colpiti: new Map(), battuti: new Map() });
+  const lavoro = (e: Entita): Lavoro => (e.g!.combattimento.fama ??= { resto: 0, colpiti: new Map(), battuti: new Map() });
   /** la modalità libera vale solo dal suo livello e, se la regola lo chiede, solo nelle mappe di nessuno */
   const liberaQui = (e: Entita) => e.livello >= PVP.libera.livelloMinimo && (!PVP.libera.soloNeutrali || m.mappa.neutrale === true);
 
@@ -15,19 +15,41 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
     const st = e.g!.stato, prima = st.fama ?? 0, ora = Math.max(-F.limite, Math.min(F.limite, prima + quanta)); if (ora === prima) return;
     st.fama = ora; e.fama = gradoFama(ora); m.sporca(e, 'fama');
   }
+  /** chi ha un titolo negativo: lo può colpire chiunque, anche chi è in Pace, e non costa niente */ const cattivo = (e: Entita) => (e.g!.stato.fama ?? 0) <= -F.soglie[0]!;
+  /** `a` è stato colpito da `b` pochi secondi fa: può rispondere, qualunque sia la sua modalità */ const siDifende = (a: Entita, b: Entita) => m.ora - (lavoro(b).colpiti.get(a.id) ?? -1e9) <= F.siDifende;
+
   m.quando('danno', ({ da, a }) => { if (da.g && a.g && da !== a) lavoro(da).colpiti.set(a.id, m.ora); });
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g || !da?.g || chi === da) return; const l = lavoro(da), v = (l.battuti.get(chi.nome) ?? []).filter((t) => m.ora - t < 3600);
-    const difeso = m.ora - (lavoro(chi).colpiti.get(da.id) ?? -1e9) <= F.siDifende;
-    let costo = 0; if (chi.regno === da.regno && !difeso) costo += F.uccidereCompagno; if (v.length >= F.insistere.dopo) costo += F.insistere.fama;
+    const difeso = siDifende(da, chi), era = cattivo(chi); if (!v.length) perde(chi, da, era);   // battuto di nuovo dallo stesso entro un'ora: non cade niente
+    let costo = 0; if (chi.regno === da.regno && !difeso && !era) costo += F.uccidereCompagno; if (v.length >= F.insistere.dopo) costo += F.insistere.fama;
     v.push(m.ora); l.battuti.set(chi.nome, v); lavoro(chi).colpiti.delete(da.id); if (!costo) return;
     aggiungi(da, costo); m.manda({ t: 'annuncio', chiave: 'fama_persa', valori: { quanta: -costo } }, { solo: da.id });
   });
+  // ---------------------------------------------------------------- dai mostri: solo da quelli che sono una prova per chi li batte
+  const M = F.mostri; if (M.approvato) m.quando('abbattuto', ({ chi, cosa }) => {
+    const sotto = chi.livello - cosa.livello; if (sotto > M.livelliSotto) return; const l = lavoro(chi), q = (chi.g!.stato.fama ?? 0) < 0 ? M.negativo : M.normale, tipo = cosa.m && MOSTRI.get(cosa.m.dato)?.tipo;
+    l.resto += cosa.p ? M.pietra : tipo === 'elite' ? M.elite : tipo === 'capo' || tipo === 'boss_dungeon' ? M.capo : sotto <= 0 ? q.pari : q.sotto;
+    const intero = Math.floor(l.resto + 1e-9); if (intero > 0) { l.resto -= intero; aggiungi(chi, intero); }
+  });
+
+  // ---------------------------------------------------------------- battuti da un giocatore: un oggetto della borsa può restare a terra
+  const C = PVP.oggettoPerso;
+  function perde(chi: Entita, da: Entita, era: boolean) {
+    if (!C.approvato || chi.livello < PVP.livelloMinimo || (!era && da.livello > chi.livello + C.livelliSopra)) return;
+    const quanto = era ? C.cattivi[-gradoFama(chi.g!.stato.fama!) - 1]! : C.tutti; if (m.caso.tra(0, 1) >= quanto) return;
+    const b = chi.g!.stato.borsa, qui = b.flatMap((o, i) => (o && !voceCatalogo(o.id).pozione ? [i] : [])); if (!qui.length) return;
+    const i = qui[Math.min(qui.length - 1, Math.floor(m.caso.tra(0, qui.length)))]!, o = b[i]!; let via = o;
+    if (o.quanti > C.pezzi) { o.quanti -= C.pezzi; via = m.s.oggetti.crea(o.id, { quanti: C.pezzi, rarita: o.rarita, livello: o.livello }); } else b[i] = null;
+    m.sporca(chi, 'borsa'); m.s.oggetti.lascia(chi.x, chi.z, [{ oggetto: via }], [da.id]);
+    const valori = { nome: voceCatalogo(o.id).nome, quanti: via.quanti }; m.manda({ t: 'annuncio', chiave: 'oggetto_perso', valori: { ...valori, chi: da.nome } }, { solo: chi.id }); m.manda({ t: 'annuncio', chiave: 'oggetto_vinto', valori: { ...valori, chi: chi.nome } }, { solo: da.id });
+  }
 
   return {
     possoColpire(a, b) {
-      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo) return false; const modo = a.g!.stato.modo ?? 'regno';
-      if (modo === 'pace' || m.s.gruppo?.stesso(a, b)) return false;
+      if (Math.min(a.livello, b.livello) < PVP.livelloMinimo || m.s.gruppo?.stesso(a, b)) return false; if (cattivo(b) || (cattivo(a) && siDifende(a, b))) return true;   // chi è cattivo può sempre rispondere a chi lo colpisce
+     
+      const modo = a.g!.stato.modo ?? 'regno'; if (modo === 'pace') return false;
       return a.regno !== b.regno || (modo === 'libera' && liberaQui(a));
     },
     aggiungi,
@@ -35,12 +57,6 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
       if (c.t !== 'modo') return false; const st = e.g!.stato, motivo = c.modo !== 'libera' || liberaQui(e) ? undefined : e.livello < PVP.libera.livelloMinimo ? 'livello' : 'mappa';
       if (!motivo && (st.modo ?? 'regno') !== c.modo) { st.modo = c.modo; e.libera = c.modo === 'libera'; m.sporca(e, 'modo'); }
       m.manda({ t: 'esito', op: 'modo', ok: !motivo, ...(motivo && { motivo: motivo === 'livello' ? 'livello' : 'solo_neutrali' }) }, { solo: e.id }); return true;
-    },
-    passo(dt) {
-      for (const e of m.giocatori.values()) {
-        if (e.morto || m.ora - (e.g!.ultimaAzione ?? -1e9) > INATTIVO) continue; const l = lavoro(e); l.attivo += dt;
-        if (l.attivo >= F.attivo.secondi) { l.attivo -= F.attivo.secondi; aggiungi(e, F.attivo.fama); }
-      }
     },
   };
 }

@@ -252,7 +252,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     inCombattimento: (e) => m.ora - e.ultimoScontro < SCONTRO || (!!e.g && m.ora - lavoro(e).ultimoPvp < SCONTRO_PVP),
     comando: (e, c) => fama.comando!(e, c) || duelli.comando!(e, c) || mosse.comando(e, c),
     passo(dt) {
-      fama.passo!(dt); duelli.passo!(dt);
+      duelli.passo!(dt);
       for (const e of [...m.entita.values()]) if (e.effetti.length) passoEffetti(e);
       for (const g of m.giocatori.values()) mosse.passo(g, dt);
       if (m.passo % 1200 === 0) for (const id of memoria.keys()) if (!m.entita.has(id)) memoria.delete(id);
