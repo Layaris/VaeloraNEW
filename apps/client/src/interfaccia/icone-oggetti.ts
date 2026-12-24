@@ -1,6 +1,6 @@
 // Icone degli oggetti: forma dal tipo, colori dalla serie. Sfondo trasparente: la casella dietro dà il colore della rarità.
 import { dardo, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
-import { alone, brilla, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
+import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
 interface Serie { m: Materia; stoffa: Materia; orlo: Materia; luce: string }
 const M = (chiaro: string, medio: string, scuro: string): Materia => ({ chiaro, medio, scuro });
@@ -111,7 +111,15 @@ function armatura(x: C2, s: Serie, tipo: 'corazza' | 'tenuta' | 'giaco' | 'veste
   const lunga = tipo === 'veste', busto = lunga ? 'M62 40 Q100 58 138 40 L150 92 L172 186 Q100 198 28 186 L50 92Z' : 'M58 40 Q100 60 142 40 L154 96 L146 128 L158 184 L112 172 L100 188 L88 172 L42 184 L54 128 L46 96Z';
   V(x, busto, s.stoffa, [28, 40, 144, 150], 3);
   if (lunga) { specchia2(x, () => V(x, 'M60 42 L18 128 L46 142 L72 84Z', s.stoffa, [18, 42, 54, 100], 2.6)); V(x, 'M86 52 H114 L122 190 H78Z', mischiaM(s.stoffa, '#ffffff', 0.3), [78, 52, 44, 138], 2.4); specchia2(x, () => V(x, 'M84 50 L92 50 L82 191 L72 190Z', s.orlo, [72, 50, 20, 141], 1.4, 0.6)); specchia2(x, () => V(x, 'M17 124 L48 138 L44 150 L12 134Z', s.orlo, [12, 124, 36, 26], 1.6, 0.6)); }
-  if (tipo === 'corazza' || tipo === 'giaco') { V(x, 'M62 52 Q100 72 138 52 L144 92 Q128 122 100 126 Q72 122 56 92Z', s.m, [56, 52, 88, 74], 2.6, 0.7); specchia2(x, () => V(x, 'M98 74 Q78 76 66 66 Q66 100 98 116Z', mischiaM(s.m, '#ffffff', 0.16), [66, 66, 34, 50], 1.6, 0.6)); specchia2(x, () => { for (let i = 0; i < 3; i++) V(x, `M${66 - i * 6} ${40 + i * 13} Q${30 - i * 4} ${30 + i * 13} ${20 - i * 2} ${66 + i * 15} Q${40 - i * 2} ${62 + i * 13} ${62 - i * 5} ${66 + i * 12}Z`, i ? s.m : s.orlo, [16, 30 + i * 13, 50, 40], 1.8, 0.6); }); for (let i = 0; i < 4; i++) V(x, `M${58 + i * 22} 138 h18 l${(i - 1.5) * 3} 34 h-18Z`, s.m, [56 + i * 22, 138, 24, 34], 1.8, 0.4); }
+  if (tipo === 'corazza' || tipo === 'giaco') {
+    // gonna di lamelle su due file, petto a squame cucite, piastra centrale incisa, spalle a tre scaglie bordate
+    for (let r = 1; r >= 0; r--) for (let i = 0; i < 6; i++) { const u = i - 2.5, w = 17 + r * 2, a = 100 + u * w - w / 2, b = 136 + r * 22, d = Math.abs(u) * 2; V(x, `M${a + 1} ${b - d * 0.4} h${w - 2} l${u * 0.9} ${22 - d} q${-w / 2 + 1} 7 ${-w + 2} 0Z`, r ? s.m : mischiaM(s.m, '#000000', 0.12), [a, b, w, 28], 1.5, 0.4); x.fillStyle = s.orlo.medio; x.fill(cerchio(a + w / 2 + u * 0.8, b + 17 - d, 1.7)); }
+    V(x, 'M60 50 Q100 72 140 50 L147 94 Q130 124 100 128 Q70 124 53 94Z', mischiaM(s.m, '#000000', 0.3), [53, 50, 94, 78], 2.4, 0.4);
+    x.save(); x.clip(curva('M60 50 Q100 72 140 50 L147 94 Q130 124 100 128 Q70 124 53 94Z')); for (let r = 0; r < 7; r++) for (let i = -5; i < 5; i++) { const a = 100 + (i + (r % 2) / 2) * 11, b = 52 + r * 11; V(x, `M${a} ${b} h10 v7 q-5 7 -10 0Z`, s.m, [a, b, 10, 13], 0.9, 0.3); } x.restore();
+    V(x, 'M100 60 L124 72 Q126 100 100 120 Q74 100 76 72Z', mischiaM(s.m, '#ffffff', 0.12), [74, 60, 52, 60], 1.8, 0.7); x.strokeStyle = s.orlo.medio; x.lineWidth = 2; x.stroke(curva('M100 65 L119 75 Q120 97 100 113 Q80 97 81 75Z')); x.lineWidth = 1.5; specchia2(x, () => x.stroke(curva('M100 104 Q88 98 88 86 Q90 78 96 82 Q98 88 93 89'))); gemma(x, 100, 80, 6.5, s.luce);
+    specchia2(x, () => V(x, 'M60 50 Q58 44 64 40 L74 46 Q70 52 70 62 L59 60Z', s.orlo, [58, 40, 16, 22], 1.4, 0.6));
+    specchia2(x, () => { for (let i = 2; i >= 0; i--) { const d = `M${67 - i * 5} ${38 + i * 14} Q${32 - i * 4} ${26 + i * 14} ${18 - i * 2} ${64 + i * 16} Q${40 - i * 2} ${59 + i * 14} ${63 - i * 5} ${65 + i * 12}Z`; V(x, d, s.m, [14, 28 + i * 13, 54, 42], 1.8, 0.6); x.save(); x.clip(curva(d)); x.strokeStyle = s.orlo.scuro; x.lineWidth = 7; const o = curva(`M${18 - i * 2} ${64 + i * 16} Q${40 - i * 2} ${59 + i * 14} ${63 - i * 5} ${65 + i * 12}`); x.stroke(o); x.strokeStyle = s.orlo.chiaro; x.lineWidth = 3.6; x.stroke(o); x.restore(); } });
+  }
   if (tipo === 'tenuta') { V(x, 'M66 44 L112 126 L92 126 L58 66Z', s.orlo, [58, 44, 54, 82], 2, 0.4); V(x, 'M134 44 L88 126 L108 126 L142 66Z', s.m, [88, 44, 54, 82], 2, 0.5); specchia2(x, () => V(x, 'M60 40 Q34 44 28 82 L50 90 L62 60Z', s.m, [28, 40, 34, 50], 2, 0.6)); V(x, 'M64 36 Q100 66 136 36 Q138 54 100 70 Q62 54 64 36Z', s.stoffa, [62, 36, 76, 34], 2); }
   if (tipo === 'giaco') { specchia2(x, () => V(x, 'M30 58 L4 26 L42 42Z', s.orlo, [4, 26, 38, 32], 1.6, 0.6)); brilla(x, curva('M100 74 V122 M78 84 L100 100 L122 84'), mischia(s.luce, '#a044ff', 0.6), 2, 1); }
   V(x, 'M52 122 Q100 138 148 122 L148 138 Q100 154 52 138Z', CUOIO, [52, 122, 96, 32], 2); V(x, 'M100 118 Q118 122 118 137 Q112 154 100 156 Q88 154 82 137 Q82 122 100 118Z', s.orlo, [82, 118, 36, 38], 1.8, 0.7); gemma(x, 100, 137, 9, s.luce);
@@ -120,6 +128,8 @@ const mischiaM = (m: Materia, c: string, t: number): Materia => M(mischia(m.chia
 
 export const formeOggetti = () => Object.keys(FORME);
 const fatte = new Map<string, Tela>();
+/** Vetro, cristallo e fuoco: niente setole sopra. */
+const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 'tonico_mana', 'infuso', 'scheggia', 'cuore']);
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
 export function iconaOggetto(forma: string, livello = 1, piu = 0, casella = 96): Tela {
   const f = FORME[forma] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${casella}`;
@@ -127,7 +137,7 @@ export function iconaOggetto(forma: string, livello = 1, piu = 0, casella = 96):
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100;
   x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); }
   if (acceso) { x.shadowColor = s.luce; x.shadowBlur = (acceso - 5) * 3.6 * k; }
-  disegna(x, s, acceso ? 1 : 0.4);
+  disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : acceso ? 0.55 : 1);
   // da +7: scintille a quattro punte e braci che salgono, poche e ferme sul metallo
   if (acceso) { const r = semina(chiave); x.setTransform(k, 0, 0, k, 0, 0); x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; for (let i = 0; i < (acceso - 4) * Math.max(2, h) * 1.4; i++) { const cx = w * 100 * (0.18 + r() * 0.64), cy = h * 100 * (0.06 + r() * 0.8), l = i % 3 ? 0 : 5 + r() * 6; if (l) for (const v of [0, 1]) { const p = v ? poligono(cx - l, cy, cx, cy - l * 0.13, cx + l, cy, cx, cy + l * 0.13) : poligono(cx, cy - l * 1.5, cx + l * 0.15, cy, cx, cy + l * 1.5, cx - l * 0.15, cy); x.fillStyle = '#ffffffe0'; x.fill(p); } const g = l || 1.4 + r() * 1.6; x.fillStyle = alone(x, cx, cy, g * 1.5, vela('#ffffff', l ? 0.7 : 0.95), vela(s.luce, 0.55), vela(s.luce, 0)); x.fillRect(cx - g * 2, cy - g * 2, g * 4, g * 4); } }
   fatte.set(chiave, q); return q;

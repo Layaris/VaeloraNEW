@@ -63,7 +63,7 @@ export interface Materia { chiaro: string; medio: string; scuro: string }
 export function volume(x: C2, p: Path2D, m: Materia, [bx, by, bw, bh]: [number, number, number, number], opz: { lucido?: number; bordo?: number; grana?: number; filo?: string } = {}) {
   const k = scalaDi(x), u = Math.max(bw, bh), bordo = opz.bordo ?? u * 0.035;
   x.save(); x.lineJoin = 'round';
-  x.strokeStyle = '#0a0705'; x.lineWidth = bordo * 2; x.stroke(p);
+  x.strokeStyle = mischia(m.scuro, '#050302', 0.72); x.lineWidth = bordo * 1.7; x.stroke(p);
   x.fillStyle = sfuma(x, bx, by, bx + bw, by + bh, m.chiaro, m.medio, m.scuro); x.fill(p); x.clip(p);
   x.shadowColor = '#000'; x.shadowBlur = u * 0.12 * k; x.shadowOffsetX = -u * 0.03 * k; x.shadowOffsetY = -u * 0.05 * k;
   x.strokeStyle = vela(m.scuro, 0.8); x.lineWidth = bordo; x.stroke(p); x.shadowColor = 'transparent';
@@ -75,3 +75,24 @@ export function volume(x: C2, p: Path2D, m: Materia, [bx, by, bw, bh]: [number, 
 export function poligono(...p: number[]) { const q = new Path2D(); for (let i = 0; i < p.length; i += 2) i ? q.lineTo(p[i], p[i + 1]) : q.moveTo(p[0], p[1]); q.closePath(); return q; }
 export const ORO: Materia = { chiaro: '#ffe7a8', medio: '#c8923c', scuro: '#5a3410' };
 export const FERRO: Materia = { chiaro: '#8d8171', medio: '#473e34', scuro: '#17120e' };
+/** Mano finale sugli oggetti: rilievo a pennellate, luce calda in alto a sinistra, ombra bruna in basso a destra. Toglie l'aria da disegno piatto. */
+export function dipinto(q: Tela, seme: string, forza = 1) {
+  const w = q.width, h = q.height, x = q.getContext('2d')!, im = x.getImageData(0, 0, w, h), d = im.data, n = w * h, r = semina(seme), u = Math.min(w, h) / 96;
+  const alfa = new Float32Array(n), lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] / 255; alfa[i] = a; lum[i] = ((d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255) * a; }
+  const sfoca = (v: Float32Array, raggio: number) => { let da: Float32Array = v, a: Float32Array = new Float32Array(n); for (let g = 0; g < 4; g++) { const oriz = g % 2 === 0, L = oriz ? w : h, M = oriz ? h : w, p = oriz ? 1 : w, s = oriz ? w : 1; for (let j = 0; j < M; j++) { let t = 0; const b = j * s; for (let k = -raggio; k <= raggio; k++) t += k < 0 || k >= L ? 0 : da[b + k * p]; for (let i = 0; i < L; i++) { a[b + i * p] = t / (raggio * 2 + 1); const e = i + raggio + 1, f = i - raggio; t += (e < L ? da[b + e * p] : 0) - (f >= 0 ? da[b + f * p] : 0); } } const z = da === v ? new Float32Array(n) : da; da = a; a = z; } return da; };
+  // pennellate: tratti corti orientati, come setole
+  const [pq, px] = tela(w, h); px.fillStyle = '#808080'; px.fillRect(0, 0, w, h); px.lineCap = 'round';
+  for (let i = 0; i < n / (26 * u * u); i++) { const a = r() * w, b = r() * h, g = -0.9 + r() * 0.9, l = (3 + r() * 9) * u; px.strokeStyle = r() > 0.5 ? '#ffffff30' : '#00000034'; px.lineWidth = (0.7 + r() * 2.2) * u; px.beginPath(); px.moveTo(a, b); px.quadraticCurveTo(a + Math.cos(g) * l * 0.5 + r() * 2, b + Math.sin(g) * l * 0.5, a + Math.cos(g) * l, b + Math.sin(g) * l); px.stroke(); }
+  const setole = px.getImageData(0, 0, w, h).data, grande = sfoca(alfa, Math.max(2, Math.round(9 * u))), fine = sfoca(lum, Math.max(1, Math.round(1.3 * u)));
+  const alt = (i: number) => grande[i] * 6.5 + fine[i] * 1.7 + setole[i * 4] / 255 * 0.2 * forza;
+  for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+    const i = b * w + a; if (alfa[i] < 0.2) continue; const j = i * 4;
+    const gx = (alt(a < w - 1 ? i + 1 : i) - alt(a ? i - 1 : i)) * u, gy = (alt(b < h - 1 ? i + w : i) - alt(b ? i - w : i)) * u;
+    let s = (gx * 0.62 + gy * 0.8) * 1.9 * forza; s = s / (1 + Math.abs(s)); const pen = (setole[j] / 255 - 0.5) * 0.3 * forza, giu = (a / w * 0.4 + b / h * 0.6 - 0.36) * 0.5 * forza, l = lum[i] / alfa[i];
+    const k = 1 + s * (s > 0 ? 0.62 : 0.78) + pen - giu, tetto = 1 - Math.max(0, l - 0.5) * 0.5; let R = d[j] * k * tetto, G = d[j + 1] * k * tetto, B = d[j + 2] * k * tetto;
+    if (s > 0) { R += s * 30; G += s * 24; B += s * 14; } else { R += -s * 9; G += -s * 2; B += -s * 5; }
+    d[j] = R; d[j + 1] = G; d[j + 2] = B;
+  }
+  x.putImageData(im, 0, 0);
+}

@@ -65,7 +65,7 @@ async function prova() {
     else if ('op' in c) ui.evento({ t: 'esito', op: c.op, ok: c.t === 'rinnovo', ...(c.t === 'rinnovo' ? {} : { motivo: 'lontano' }) });
   }
   const ui = creaInterfaccia(document.getElementById('interfaccia')!, { invia, azione, tocco: q.get('tocco') === '1' }); W.UI = ui; W.ORA = () => adesso;
-  let adesso = ora, giro = 0, moto = { x: 0, y: 0 }; const io = { x: 0, z: 0, dir: 0.6, dirCamera: 0 };
+  let adesso = ora, giro = 0, moto = { x: 0, y: 0 }; const io = { x: 0, z: 0, dir: 3.4, dirCamera: Math.PI };
   ui.evento({ t: 'benvenuto', io: 1, ora, mappa: 'valle_lumeria', seme: 1, stato });
   const ente = (id: number, tipo: 'mostro' | 'giocatore' | 'png' | 'pietra' | 'bottino', modello: string, nome: string, livello: number, x: number, z: number, vita = 1, piu = {}) => ui.evento({ t: 'appare', e: { id, tipo, modello, nome, livello, x, z, dir: 0, vita: 1000 * vita, vitaMax: 1000, ostile: tipo === 'mostro', ...piu } });
   ente(1, 'giocatore', cl.id, stato.nome, liv, 0, 0, 1, { regno: 'solenne' }); ente(2, 'giocatore', 'sciamana', q.get('maligno') === '1' ? '<b>Mir</b>' : 'Mirelle', 33, -5, 2, 0.8, { regno: 'solenne' }); ente(3, 'giocatore', 'ninja', 'Kestrel', 35, 5.5, 3, 0.55, { regno: 'solenne' });
