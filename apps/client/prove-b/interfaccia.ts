@@ -100,6 +100,7 @@ async function prova() {
   { const c = carta('valle_lumeria'), t0 = performance.now(); W.CARTA = c; if (q.get('carta') !== '0') while (!c.pronta) await new Promise((r) => setTimeout(r, 30)); W.TEMPO_CARTA = Math.round(performance.now() - t0); }
   await document.fonts.ready; await new Promise((r) => setTimeout(r, +(q.get('attesa') ?? 1500))); for (let i = 0; i < 8; i++) passo(0.05);
   if (m !== 'quieto') colpi(); for (let i = 0; i < 6; i++) passo(0.04);
+  W.PASSO = passo;
   // misura: quanto costa un fogramma (medio e peggiore) e quanti elementi ci sono
   W.MISURE = () => { const T: number[] = []; for (let i = 0; i < 300; i++) { if (i % 20 === 0) colpo(); const t = performance.now(); passo(1 / 60); T.push(performance.now() - t); } T.sort((a, b) => a - b); const manca = [...document.querySelectorAll('.vi *')].flatMap((n) => [n.childElementCount ? '' : n.textContent ?? '', (n as HTMLElement).title ?? '']).filter((s) => /^[a-z]+\.[a-z_.]+$/.test(s)); return { mediaMs: +(T.reduce((a, b) => a + b) / 300).toFixed(3), p99: +T[296].toFixed(2), iniettati: document.querySelectorAll('.vi img[src=x],.vi b b,.vi .r img').length, elementi: document.querySelectorAll('.vi *').length, testiMancanti: [...new Set(manca)], tagliati: tagliati() }; };
   /** testi più larghi della loro scatola, o fuori dallo schermo */
