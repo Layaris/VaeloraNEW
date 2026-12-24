@@ -10,14 +10,15 @@ import type { DalWorker, VersoWorker } from './locale.ts';
 const PASSO_MS = PASSO * 1000;
 /** Se la scheda è rimasta ferma si recuperano al massimo questi passi: il resto del tempo si perde. */
 const RECUPERO = 5;
-const SALVA_OGNI_MS = 15_000;
+/** Qui scrivere costa pochissimo: chi chiude la pagina di colpo torna indietro al massimo di questi millisecondi */
+const SALVA_OGNI_MS = 5_000, DOPO_UN_GESTO_MS = 400;
 
 /** Solo quello che serve di un Worker: la libreria 'webworker' cambierebbe i tipi del DOM a tutto il client. */
 const qui = self as unknown as { postMessage(m: unknown): void; onmessage: ((e: MessageEvent<VersoWorker>) => void) | null };
 const scrivi = (m: DalWorker) => qui.postMessage(m);
 const orologio = () => performance.now();
 let sim: Simulazione | null = null, io: IdEntita | null = null, chiave = '', opz = { daZero: false, salva: true };
-let prossimo = 0, salvatoA = 0, guarda = creaGuardiano(), rotta = '';
+let prossimo = 0, salvatoA = 0, entro = Infinity, guarda = creaGuardiano(), rotta = '';
 let fila: Promise<unknown> = Promise.resolve();
 
 function guasto(e: unknown) {
@@ -25,7 +26,7 @@ function guasto(e: unknown) {
   if (m !== rotta) { rotta = m; scrivi({ k: 'errore', m }); }   // lo stesso errore a ogni passo si dice una volta sola
 }
 function salva() {
-  salvatoA = orologio();
+  salvatoA = orologio(); entro = Infinity;
   if (!sim || io === null || !opz.salva) return;
   try { const s = sim.salva(io), k = chiave; if (s) fila = fila.then(() => deposito.scrivi(k, structuredClone(s))).catch(guasto); } catch (e) { guasto(e); }
 }
@@ -34,6 +35,7 @@ function consegna() {
   const e = sim.ritira(io); if (!e.length) return;
   scrivi({ k: 'eventi', e });
   if (guarda(e, io)) salva();
+  else if (e.some((x) => x.t === 'esito' && x.ok)) entro = Math.min(entro, orologio() + DOPO_UN_GESTO_MS);   // indossare, spostare, imparare: si salva appena le mani si fermano
 }
 function giro() {
   if (!sim) return;
@@ -41,7 +43,7 @@ function giro() {
   if (ora - prossimo > RECUPERO * PASSO_MS) prossimo = ora;
   for (; prossimo <= ora; prossimo += PASSO_MS) try { sim.passo(); } catch (e) { guasto(e); }
   consegna();
-  if (ora - salvatoA > SALVA_OGNI_MS) salva();
+  if (ora - salvatoA > SALVA_OGNI_MS || ora > entro) salva();
   setTimeout(giro, Math.max(0, prossimo - orologio()));
 }
 async function entra(c: Extract<Comando, { t: 'entra' }>) {
