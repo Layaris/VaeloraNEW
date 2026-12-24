@@ -396,7 +396,7 @@
 .tocco .pezzo{touch-action:pan-y}
 .tocco:not(.verticale) .personaggio{justify-content:center;max-width:680u}
 .verticale .mini{right:calc(4u + var(--sr))}
-.verticale .pulsanti{flex-direction:column;right:calc(6u + var(--sr));top:calc(140u + var(--st));gap:4u}
+.verticale .pulsanti{display:grid;grid-template-columns:auto auto;right:calc(6u + var(--sr));top:calc(140u + var(--st));gap:4u}
 .verticale .bersaglio,.verticale .bersaglio.capo{left:calc(6u + var(--sl));top:calc(74u + var(--st));width:206u}
 .verticale .gruppo{top:calc(164u + var(--st))}
 .verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
