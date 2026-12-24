@@ -67,7 +67,7 @@ const FRAG = {
   testa: FRAG_LEONE,
   // lastra di guardia che si frantuma: schegge che si staccano e scappano, bordo acceso
   lastra: `varying vec3 vN; varying vec3 vS; varying float vVita; void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float orlo=smoothstep(.62,.98,vUv.x), bordo=pow(1.-abs(dot(N,vS)),2.4); float luce=.30+.70*max(0.,dot(N,normalize(vec3(.35,.80,.45)))); float lustro=pow(max(0.,dot(reflect(-vS,N),normalize(vec3(.35,.80,.45)))),18.); float colpo=1.-smoothstep(.0,.12,p); float vene=smoothstep(.62,.80,n(vUv.xx*3.+vN.xy*4.+seme))*.25;
-   float acc=clamp(orlo*.45+vUv.y*.70+lustro*.8+bordo*.30+vene+colpo*.45,0.,1.); float a=min(.70+.22*acc*acc,1.)*vVita*smoothstep(0.,.03,p); vec3 c=mix(colore2*(.16+.62*luce*luce),colore*(.62+.3*luce),acc*acc);`,
+   float acc=clamp(orlo*.45+vUv.y*.70+lustro*.8+bordo*.30+vene+colpo*.45,0.,1.); float a=min(.70+.22*acc*acc,1.)*vVita*smoothstep(0.,.03,p)*mix(1.,.16+.84*max(orlo,vUv.y*.6),smoothstep(.1,.6,vFronte)); vec3 c=mix(colore2*(.16+.62*luce*luce),colore*(.62+.3*luce),acc*acc);`,
   // artigli: quattro graffi paralleli nell'aria, larghi in mezzo e sottili in punta, che si aprono e restano un attimo
   artigli: `void main(){ vec2 q=vUv*2.-1.; float corre=p*4.6; float a=0.; float cuore=0.; for(int k=0;k<4;k++){ float f=float(k); float x0=(f-1.5)*.36; float lung=1.-.16*abs(f-1.5); float t=(1.-q.y)*.5; float cu=x0+(q.y*q.y-.35)*.26+q.y*.10; float dx=abs(q.x-cu); float u=clamp((t-.5)/(.5*lung),-1.,1.); float w=.085*pow(max(0.,1.-u*u),.75)*(1.-smoothstep(.25,1.,p)*.85); float passa=smoothstep(t-.02,t+.22,corre-f*.16); float lama=smoothstep(w,w*.35,dx)*step(.0005,w); float bordo=lama*smoothstep(w*.15,w*.75,dx); a+=(lama*.45+bordo*.75+exp(-dx*13.)*.22*max(0.,1.-u*u))*passa; cuore+=lama*passa; }
    float brucia=smoothstep(.0,.3,1.12-p*1.2-n(q*7.+seme)*.45); a*=brucia; vec3 c=mix(colore2,colore,clamp(cuore,0.,1.));`,
@@ -127,7 +127,7 @@ float c1(float x){ return fract(sin(x*78.233)*43758.5); }
 void main(){ vUv=uv; float rotto=max(0.,p-.07)/.93; float corsa=1.-exp(-rotto*3.6); float q1=c1(dati.x+seme), q2=c1(dati.x*3.7+seme), q3=c1(dati.x*9.1+seme); float lieve=1.25-smoothstep(.12,.45,dati.y)*.75; vVita=smoothstep(.55+.4*q1,.28+.4*q1,rotto);
  vec3 asse=normalize(vec3(q1-.5,q2-.5,q3-.5)+.001); float an=corsa*(2.+5.*q2)*lieve; vec3 l=position-centro; float s=sin(an),o=cos(an); l=l*o+cross(asse,l)*s+asse*dot(asse,l)*(1.-o); vec3 n=normalize(normal); n=n*o+cross(asse,n)*s+asse*dot(asse,n)*(1.-o); l*=.90+.10*step(p,.07);
  vec3 via=vec3(centro.x*1.5+(q1-.5)*.7,centro.y*.9+(q2-.25)*.8,1.2+2.0*q3)*lieve; vec3 w=centro+l+via*corsa*1.05; w.y-=2.1*rotto*rotto; w.z-=.10*smoothstep(0.,.07,p)*(1.-smoothstep(.07,.12,p));
- vec4 mv=modelViewMatrix*vec4(w,1.); vN=normalize(normalMatrix*n); vS=normalize(-mv.xyz); vOcchio=-mv.z; vFronte=0.; gl_PointSize=1.; vUv.y=dati.z; gl_Position=projectionMatrix*mv; }`;
+ vec4 mv=modelViewMatrix*vec4(w,1.); vN=normalize(normalMatrix*n); vS=normalize(-mv.xyz); { vec3 cm=(modelViewMatrix*vec4(centro+via*corsa*1.05,1.)).xyz; float vicino=smoothstep(1.6,3.6,length(cm)); mv.xyz=mix(cm,mv.xyz,vicino); } vOcchio=max(-mv.z,4.); vFronte=dot(normalize(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz),normalize((modelMatrix*vec4(0.,0.,1.,0.)).xyz)); vUv.y=dati.z; gl_Position=projectionMatrix*mv; }`;
 
 function geometria(f: Forma): THREE.BufferGeometry {
   if (f === 'arco') { // settore di 200 gradi, raggio 1, leggermente a conca
