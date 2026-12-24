@@ -9,6 +9,8 @@ export interface OpzioniRete {
 }
 const CASSETTO = 'vaelora.gettone';
 const ATTESE_MS = [0, 1000, 2000, 4000, 8000];
+/** Oltre, la borsa può essere cambiata: un numero di casella vecchio indicherebbe un altro oggetto. */
+const SOSPESA_MS = 10_000;
 const BATTITO_MS = 15_000, SILENZIO_MS = 35_000;
 /** Motivi per cui ricollegarsi non serve a niente. */
 const DEFINITIVE: Record<number, string> = { [CHIUSURA.altrove]: 'altrove', [CHIUSURA.pieno]: 'pieno', [CHIUSURA.abuso]: 'abuso', [CHIUSURA.versione]: 'versione', [CHIUSURA.rifiutato]: 'rifiutato' };
@@ -24,7 +26,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
   const gettone = opz.gettone ?? gettoneDelDispositivo();
   const ascolti: ((e: Evento) => void)[] = [], prima: Evento[] = [];
   /** operazioni economiche senza risposta: si rimandano dopo una caduta, la chiave unica 'op' evita i doppioni */
-  const sospese = new Map<string, Comando>();
+  const sospese = new Map<string, { c: Comando; quando: number }>();
   let ws: WebSocket | null = null, ingresso: Comando | null = null, chiuso = false, dentro = false, eraDentro = false, tentativi = 0, sentito = 0;
   let riprova: ReturnType<typeof setTimeout> | undefined;
 
@@ -36,7 +38,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     if (e.t === 'benvenuto') {
       dentro = true; tentativi = 0; regola.azzera(); opz.stato?.('collegato');
       consegna(e); if (eraDentro) consegna({ t: 'annuncio', chiave: 'rete.ripresa' });
-      eraDentro = true; for (const c of sospese.values()) manda(c); return;
+      eraDentro = true; for (const [op, s] of sospese) if (performance.now() - s.quando < SOSPESA_MS) manda(s.c); else sospese.delete(op); return;
     }
     if (e.t === 'esito') sospese.delete(e.op);
     consegna(e);
@@ -81,7 +83,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     invia(c) {
       if (chiuso) return;
       if (c.t === 'entra') { ingresso = { ...c, gettone: c.gettone ?? gettone }; eraDentro = false; manda(ingresso); return; }
-      if ('op' in c) sospese.set(c.op, c);
+      if ('op' in c && dentro) sospese.set(c.op, { c, quando: performance.now() });
       if (dentro) regola.invia(c);
     },
     allaRicezione(f) { ascolti.push(f); for (const e of prima.splice(0)) f(e); },

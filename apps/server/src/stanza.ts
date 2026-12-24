@@ -13,12 +13,14 @@ const SALVA_OGNI_MS = 60_000, SALVA_MINIMO_MS = 1000;
 /** Chi perde la linea resta nel mondo questi millisecondi: niente fughe staccando la rete (docs/21.8). */
 const RESTA_MS = 30_000;
 /** docs/21.11: ritmo dei messaggi. */
-const MESSAGGI_AL_SECONDO = 40, SCORTA = 60, CATTIVI_MASSIMI = 20, ECCESSO_MASSIMO = 200, OPERAZIONI_AL_SECONDO = 4;
+const MESSAGGI_AL_SECONDO = 40, SCORTA = 60, CATTIVI_MASSIMI = 20, ECCESSO_MASSIMO = 200;
+/** Operazioni economiche: 4 al secondo di media, con una scorta per chi vende in fretta mezza borsa. */
+const OPERAZIONI_AL_SECONDO = 4, SCORTA_OPERAZIONI = 12;
 const CHAT_MS: Record<string, number> = { regno: 15_000, commercio: 15_000 }, CHAT_BASE_MS = 1500;
 const OPERAZIONI_RICORDATE = 30;
 
 export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: number, motivo: string): void }
-interface Linea { filo: Filo; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number[]; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
+interface Linea { filo: Filo; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
 interface Presenza { conto: string; sessione: string; chiave: string; id: IdEntita; linea: Linea | null; persaA: number; codifica: ReturnType<typeof creaCodificatore>; guarda: ReturnType<typeof creaGuardiano>; operazioni: Map<string, Esito | null>; salvatoA: number; salvatoCome: string; urgente: boolean }
 export interface OpzioniStanza {
   nome: string; mappa: string; massimo: number; seme: () => number;
@@ -131,12 +133,17 @@ export function creaStanza(opz: OpzioniStanza) {
 
   /** true = il comando può passare */
   function ritmo(l: Linea, c: Comando, ora: number): boolean {
-    if ('op' in c) { l.economia = l.economia.filter((t) => ora - t < 1000); if (l.economia.length >= OPERAZIONI_AL_SECONDO) return false; l.economia.push(ora); }
+    if ('op' in c) {
+      l.economia = Math.min(SCORTA_OPERAZIONI, l.economia + (ora - l.economiaA) / 1000 * OPERAZIONI_AL_SECONDO); l.economiaA = ora;
+      // Ogni operazione ha sempre una risposta. Questo rifiuto non si ricorda: la stessa chiave può riprovare.
+      if (l.economia < 1) { if (l.presenza) manda(l, l.presenza.codifica([{ t: 'esito', op: c.op, ok: false, motivo: 'troppo_in_fretta' }])); return false; }
+      l.economia--;
+    }
     if (c.t === 'chat') { const u = CHAT_MS[c.canale] ? c.canale : 'altri'; if (ora - (l.chat[u] ?? -1e12) < (CHAT_MS[c.canale] ?? CHAT_BASE_MS)) return false; l.chat[u] = ora; }
     return true;
   }
   return {
-    aperta(filo: Filo) { linee.set(filo, { filo, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: [], chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } }); },
+    aperta(filo: Filo) { linee.set(filo, { filo, aperta: true, presenza: null, entra: false, scorta: SCORTA, quando: adesso(), cattivi: 0, eccesso: 0, economia: SCORTA_OPERAZIONI, economiaA: adesso(), chat: {}, conta: { inM: 0, inB: 0, outM: 0, outB: 0, da: adesso() } }); },
     conosce: (filo: Filo) => linee.has(filo),
     chiusa,
     messaggio(filo: Filo, dati: ArrayBuffer | string) {

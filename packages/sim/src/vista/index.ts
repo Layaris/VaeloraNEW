@@ -20,12 +20,12 @@ const VANTAGGIO = 4;
 interface Voce { e: Entita; riga: RigaFoto; ver: string }
 /** Quello che un giocatore sa già di un'entità. */
 interface Vista { riga: RigaFoto; ver: string; passo: number }
-interface Occhi { viste: Map<IdEntita, Vista>; /** al tetto: gli eventi di chi non si vede non partono */ piena: boolean }
+interface Occhi { io: Entita; coda: Evento[]; viste: Map<IdEntita, Vista>; /** al tetto: gli eventi di chi non si vede non partono */ piena: boolean }
 /** Celle della griglia: 'di' dà la cella di un punto, 'intorno' tutte le entità (anche morte) che possono stare entro raggio da un punto di quella cella. */
 export interface Celle { di(x: number, z: number): number; intorno(x: number, z: number, raggio: number): Entita[] }
 
 export function creaVista(m: Mondo, raggio: number, celle: Celle) {
-  const code = new Map<IdEntita, Evento[]>(), occhi = new Map<IdEntita, Occhi>();
+  const occhi = new Map<IdEntita, Occhi>();
   const versione = (e: Entita) => `${e.nome}|${e.livello}|${e.vitaMax}|${e.ostile}|${e.aspetto ? `${e.aspetto.arma},${e.aspetto.armatura},${e.aspetto.piuArma},${e.aspetto.piuArmatura}` : ''}`;
   const riga = (e: Entita): RigaFoto => ({ id: e.id, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), azione: e.azione, vita: giro(Math.max(0, e.vita) / e.vitaMax, 1000) });
   const uguali = (a: RigaFoto, b: RigaFoto) => a === b || (a.x === b.x && a.z === b.z && a.dir === b.dir && a.azione === b.azione && a.vita === b.vita);
@@ -40,39 +40,43 @@ export function creaVista(m: Mondo, raggio: number, celle: Celle) {
   /** chi parla in questo evento, se l'evento non serve a chi non lo vede */
   const soggetti = (e: Evento): IdEntita[] | null => (e.t === 'colpo' ? [e.da, e.a] : e.t === 'mossa' ? [e.chi] : e.t === 'effetto' ? [e.su] : null);
   function manda(ev: Evento, a: Destinatari) {
-    if (a === 'tutti') { for (const c of code.values()) c.push(ev); return; }
-    if ('solo' in a) { code.get(a.solo)?.push(ev); return; }
-    if ('a' in a) { for (const id of a.a) code.get(id)?.push(ev); return; }
+    if (a === 'tutti') { for (const o of occhi.values()) o.coda.push(ev); return; }
+    if ('solo' in a) { occhi.get(a.solo)?.coda.push(ev); return; }
+    if ('a' in a) { for (const id of a.a) occhi.get(id)?.coda.push(ev); return; }
     const r = 'tipo' in a.vicino ? raggio : a.vicino.raggio ?? raggio, r2 = r * r;   // si può passare un'entità: il suo raggio è quello del corpo, non della vista
     const di = soggetti(ev), { x, z } = a.vicino;
-    for (const [id, c] of code) {
-      const g = m.giocatori.get(id); if (!g || (g.x - x) ** 2 + (g.z - z) ** 2 > r2) continue;
-      if (di) { const o = occhi.get(id)!; if (o.piena && !di.some((s) => s === id || o.viste.has(s))) continue; }
-      c.push(ev);
+    for (const o of occhi.values()) {
+      const dx = o.io.x - x, dz = o.io.z - z; if (dx * dx + dz * dz > r2) continue;
+      if (di && o.piena && !di.some((s) => s === o.io.id || o.viste.has(s))) continue;
+      o.coda.push(ev);
     }
   }
 
   const anelli = new Uint16Array(256);
+  // Di lavoro, riusati: chi è presente, quanto dista (al quadrato), che cosa il giocatore ne sapeva già.
+  let presenti: Voce[] = [], lontane: number[] = [], note: (Vista | undefined)[] = [];
   /** Troppa gente: tiene sempre sé stesso, gruppo, bersaglio, pietre, persone del villaggio; degli altri i più vicini. */
-  function sfoltisci(g: Entita, presenti: Voce[], mie: Map<IdEntita, Vista>): Voce[] {
+  function sfoltisci(g: Entita) {
     const fissi = new Set<IdEntita>([g.id, ...m.s.gruppo.membri(g).map((x) => x.id)]); if (g.g!.bersaglio !== null) fissi.add(g.g!.bersaglio);
-    const anello = (v: Voce) => (fissi.has(v.e.id) || v.e.tipo === 'pietra' || v.e.tipo === 'png' ? 0 : 1 + Math.max(0, Math.floor((Math.hypot(v.e.x - g.x, v.e.z - g.z) - (mie.has(v.e.id) ? VANTAGGIO : 0)) * 2)));
-    anelli.fill(0); const suoi = presenti.map(anello); for (const a of suoi) anelli[a]++;
-    let limite = 0, posto = MASSIME_VISTE - anelli[0]; while (limite < 255 && posto >= anelli[limite + 1]) posto -= anelli[++limite];
-    return presenti.filter((_, i) => suoi[i] <= limite || (suoi[i] === limite + 1 && posto-- > 0));
+    anelli.fill(0);
+    const suoi = presenti.map((v, i) => { const a = fissi.has(v.e.id) || v.e.tipo === 'pietra' || v.e.tipo === 'png' ? 0 : 1 + Math.max(0, Math.floor((Math.sqrt(lontane[i]) - (note[i] ? VANTAGGIO : 0)) * 2)); anelli[a]++; return a; });
+    let limite = 0, posto = MASSIME_VISTE - anelli[0], n = 0; while (limite < 255 && posto >= anelli[limite + 1]) posto -= anelli[++limite];
+    for (let i = 0; i < suoi.length; i++) if (suoi[i] <= limite || (suoi[i] === limite + 1 && posto-- > 0)) { presenti[n] = presenti[i]; note[n++] = note[i]; }
+    presenti.length = note.length = n;
   }
-  function guarda(g: Entita) {
-    const o = occhi.get(g.id)!, mie = o.viste, coda = code.get(g.id)!, righe: RigaFoto[] = [], dentro2 = raggio * raggio, fuori2 = (raggio + 8) ** 2;
-    let presenti: Voce[] = [];
+  function guarda(o: Occhi) {
+    const g = o.io, mie = o.viste, coda = o.coda, righe: RigaFoto[] = [], dentro2 = raggio * raggio, fuori2 = (raggio + 8) ** 2;
+    presenti = []; lontane = []; note = [];
     for (const v of dintorni(g)) {
-      const e = v.e, d2 = (e.x - g.x) ** 2 + (e.z - g.z) ** 2; if (d2 > fuori2) continue;
+      const e = v.e, dx = e.x - g.x, dz = e.z - g.z, d2 = dx * dx + dz * dz; if (d2 > fuori2) continue;
       if (e.visibileA && !e.visibileA.includes(g.id)) continue;                     // non è per lui: sparisce da sola se il campo cambia
-      if (d2 > dentro2 && e.tipo !== 'pietra' && !mie.has(e.id)) continue;          // esce a raggio + 8: niente tremolii
-      presenti.push(v);
+      const gia = mie.get(e.id);
+      if (d2 > dentro2 && e.tipo !== 'pietra' && !gia) continue;                    // esce a raggio + 8: niente tremolii
+      presenti.push(v); lontane.push(d2); note.push(gia);
     }
-    o.piena = presenti.length > MASSIME_VISTE; if (o.piena) presenti = sfoltisci(g, presenti, mie);
-    for (const v of presenti) {
-      const gia = mie.get(v.e.id);
+    o.piena = presenti.length > MASSIME_VISTE; if (o.piena) sfoltisci(g);
+    for (let i = 0; i < presenti.length; i++) {
+      const v = presenti[i], gia = note[i];
       // Cambio di livello, nome o aspetto (arma nuova): la scheda si rimanda con lo stesso id.
       if (!gia || gia.ver !== v.ver) {
         coda.push({ t: 'appare', e: scheda(v.e) }); mie.set(v.e.id, { riga: v.riga, ver: v.ver, passo: m.passo });
@@ -85,23 +89,23 @@ export function creaVista(m: Mondo, raggio: number, celle: Celle) {
     if (mie.size > presenti.length) for (const [id, v] of mie) if (v.passo !== m.passo) { mie.delete(id); coda.push({ t: 'sparisce', id, motivo: 'lontano' }); }
     if (righe.length) coda.push({ t: 'foto', ora: m.ora, n: g.g!.n, righe });
   }
-  function mandaStato(g: Entita) {
-    const d = g.g!; if (!d.sporco.size) return;
+  function mandaStato(o: Occhi) {
+    const d = o.io.g!; if (!d.sporco.size) return;
     const p: Partial<StatoGiocatore> = {};
     for (const k of d.sporco) { const v = d.stato[k]; (p as any)[k] = typeof v === 'object' ? structuredClone(v) : v; }
-    d.sporco.clear(); code.get(g.id)!.push({ t: 'stato', stato: p });
+    d.sporco.clear(); o.coda.push({ t: 'stato', stato: p });
   }
   return {
     manda,
     entra(e: Entita) {
-      code.set(e.id, []); occhi.set(e.id, { viste: new Map(), piena: false }); e.g!.sporco.clear();
-      code.get(e.id)!.push({ t: 'benvenuto', io: e.id, ora: m.ora, mappa: m.mappa.id, seme: m.seme, stato: structuredClone(e.g!.stato) });
-      dimentica(); guarda(e); dimentica();
+      const o: Occhi = { io: e, coda: [], viste: new Map(), piena: false }; occhi.set(e.id, o); e.g!.sporco.clear();
+      o.coda.push({ t: 'benvenuto', io: e.id, ora: m.ora, mappa: m.mappa.id, seme: m.seme, stato: structuredClone(e.g!.stato) });
+      dimentica(); guarda(o); dimentica();
     },
-    esce(id: IdEntita) { code.delete(id); occhi.delete(id); },
-    tolta(e: Entita, motivo: 'morto' | 'raccolto' | 'uscito') { for (const [id, o] of occhi) if (o.viste.delete(e.id)) code.get(id)!.push({ t: 'sparisce', id: e.id, motivo }); },
+    esce(id: IdEntita) { occhi.delete(id); },
+    tolta(e: Entita, motivo: 'morto' | 'raccolto' | 'uscito') { for (const o of occhi.values()) if (o.viste.delete(e.id)) o.coda.push({ t: 'sparisce', id: e.id, motivo }); },
     /** Stato e fotografia partono insieme, 10 volte al secondo per giocatore; metà giocatori in un passo e metà nell'altro, così il lavoro è uguale in tutti i passi. */
-    passo() { for (const g of m.giocatori.values()) if ((m.passo + g.id) % OGNI === 0 && code.has(g.id)) { mandaStato(g); guarda(g); } dimentica(); },
-    ritira(id: IdEntita): Evento[] { const c = code.get(id); if (!c?.length) return []; code.set(id, []); return c; },
+    passo() { for (const o of occhi.values()) if ((m.passo + o.io.id) % OGNI === 0) { mandaStato(o); guarda(o); } dimentica(); },
+    ritira(id: IdEntita): Evento[] { const o = occhi.get(id); if (!o?.coda.length) return []; const c = o.coda; o.coda = []; return c; },
   };
 }
