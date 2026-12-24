@@ -40,7 +40,7 @@
 `node strumenti/bilanciamento.mjs` dopo ogni modifica ai dati, rapporto allegato alla modifica. Dalla tappa 2 si aggiungono personaggi guidati da programmi che giocano 24 ore simulate: ore per livello, Aurei, bottino, vittorie tra Vie. Scarto ammesso dal modello: 15%.
 
 ## 25.5 Rete e server
-Ritardo 150 ms con variazione di 40 e perdita del 2%: il gioco resta piacevole. Prove di disconnessione nel mezzo di scambio, potenziamento, raccolta, cambio mappa, dungeon. 300 personaggi e 600 mostri in una mappa per un'ora con passo del server sotto i 25 ms nel 95% dei casi e sotto i 50 nel 99%. Le otto prove di carico sono in docs/21.16. Ripristino da una copia di sicurezza provato ogni mese.
+Ritardo 150 ms con variazione di 40 e perdita del 2%: il gioco resta piacevole. Prove di disconnessione nel mezzo di scambio, potenziamento, raccolta, cambio mappa, dungeon. 300 personaggi (poi 1.000, obiettivo di Daniele) e 600 mostri in una mappa per un'ora con passo del server sotto i 25 ms nel 95% dei casi e sotto i 50 nel 99%. Le otto prove di carico sono in docs/21.16. Ripristino da una copia di sicurezza provato ogni mese.
 
 ## 25.6 Prove con le persone
 Quattro domande, sempre uguali: che cosa ti è piaciuto di più, dove ti sei annoiato, che cosa non hai capito, giocheresti ancora domani? Guardare in silenzio vale più di spiegare. Ogni risposta ripetuta da due persone diventa un lavoro.

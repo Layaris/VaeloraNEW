@@ -267,7 +267,7 @@
 
 **Piace.** Il nemico ha un volto e un regno. L'uscita a tempo della zona di combattimento è una bella idea.
 **Non piace.** Si combatte poco perché i server ufficiali sono vuoti ([mmos.com](https://mmos.com/review/metin2)). Perdere quaranta oggetti per una serata sbagliata fa smettere di giocare.
-**In Vaelora (docs/11, docs/30).** Due regni, torri e assedi a orari di sera, arene pareggiate, uscita a tempo ripresa, perdita ridotta a un solo oggetto mai indossato e solo per chi uccide i propri.
+**In Vaelora (docs/11, docs/30).** Due regni, torri e assedi a orari di sera, arene pareggiate, uscita a tempo ripresa, perdita ridotta a un solo oggetto mai indossato: circa l'1% per tutti, di più per chi ha la Fama negativa (docs/11.6). Il confronto completo, con 158 meccaniche, è in docs/34.
 
 ## 27.21 Gilde
 **Come funziona lì** ([Guilds](https://en-wiki.metin2.gameforge.com/index.php/Guilds), [Gameforge](https://gameforge.com/en-GB/games/metin2-guild-war.html), [guida](https://guildorder.com/games/metin2/wiki/guild-leveling-and-contributions)).

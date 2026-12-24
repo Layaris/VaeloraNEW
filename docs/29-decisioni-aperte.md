@@ -5,7 +5,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | N. | Decisione | Proposta attuale | Quando chiederla |
 |---|---|---|---|
 | 1 | Nome del gioco | Vaelora resta (confermato nel vecchio progetto) | mai, salvo suo messaggio. Prima del lancio: verifica del marchio |
-| 2 | Quanto è lungo il percorso | circa 800 ore da soli, 480-570 in gruppo. `moltiplicatoreTempo` lo cambia tutto | dopo la tappa 3, quando ha giocato |
+| 2 | Quanto è lungo il percorso | livello massimo 100 (deciso il 24/12); circa 850 ore da soli stimate, 480-570 in gruppo. `moltiplicatoreTempo` lo cambia tutto | dopo la tappa 3, quando ha giocato |
 | 3 | Bonus del gruppo | +20% in 2 fino a +115% in 8 | tappa 2 |
 | 4 | Riuscita e costi del Fabbro | tabella docs/06, fallimento -1 (questo è deciso) | tappa 2 |
 | 5 | Limite del danno PvP | duelli di circa 20 secondi a parità | tappa 4 |
@@ -23,13 +23,15 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 17 | Voce narrante della storia | circa 12 minuti, attori o voci sintetiche con uso commerciale: si presentano i prezzi | tappa 6 |
 | 18 | Equilibrio tra le Vie nei duelli (parte B) | un piccolo fattore di danno solo tra giocatori; numeri in `docs/STATO-B.md` | tappa 4 |
 | 19 | Le Pietre contano nel limite del 20% di livello per uccisione? (parte B) | no: altrimenti le prime Pietre danno meno della metà | tappa 2 |
-| 20 | Giocatori per canale (parte B) | 100, finché non si misura sul server vero; i dati dicono 300 | tappa 2 |
+| 20 | Giocatori per canale (parte B) | **deciso il 24/12: nessun limite, obiettivo 1.000.** Resta solo da alzare i numeri dopo ogni misura (docs/35, n. 12) | - |
 | 21 | Missione seguita e pulsante missioni nello schermo (parte B) | si aggiungono quando la simulazione avrà le missioni | mai, salvo suo messaggio |
 | 22 | Disegni delle icone dal livello 60 al 95 (parte B) | si usano quelli del 52 finché quelle zone non si giocano; poi una serie nuova ogni tappa | con le zone oltre il 60 |
 | 23 | Cacce con premio "pozioni e materiali" senza quantità (parte B) | proposta: 10 Pozioni Rosse e 5 Pozioni Azzurre del livello, più 3 materiali del luogo. Finché non è deciso la caccia dà esperienza e Aurei, senza oggetto | prima delle missioni della prima mappa |
 | 24 | Caccia che promette il "Sigillo della Cripta" (parte B) | l'oggetto e la Cripta non esistono ancora: per ora solo esperienza e Aurei | con la Cripta |
 | 25 | Sala d'allenamento della Via (parte B): dove sta, a che livello sono le abilità di prova, che cosa si può colpire | proposta: il cortile dei manichini del Maestro; abilità della Via a livello 10 per 3 minuti; colpiscono solo i manichini, niente esperienza né bottino; finisce uscendo dal cortile | quando la mappa ha il Maestro delle Vie |
 | 26 | Scambio diretto: limiti nei primi 3 giorni di gioco effettivo (parte B) | manca quanto: proposta 100.000 Aurei al giorno e nessun raro o leggendario. Per ora nessun limite | prima di aprire a persone sconosciute |
+| 27 | Tutte le proposte nate dal confronto del 24/12: onore e protezioni, modalità Libera, famigli, mostri, missioni, libri, bottino delle Pietre, commercio, limite per uccisione, livello 100, mestieri | **`docs/35-proposte-da-approvare.md`**, in ordine d'importanza | una alla volta, cominciando dalla 1 |
+| 28 | Famigli a tempo nel negozio con esperienza o attacco: vanno contro R2 (forza che scade) e R16 (forza in vendita) | solo raccolta o aspetto (docs/35, 3 bis) | prima di costruire il negozio |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

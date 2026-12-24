@@ -69,6 +69,8 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | Missioni di caccia e ricerche del biologo | una caccia per livello, bonus permanenti | ogni missione dice cosa, dove e quanto; le consegne riescono sempre |
 | Grafica del 2004 | atmosfera orientale | capolavoro 3D moderno |
 
+**Eccezione voluta da Daniele (24/12/2026)**: fondendo due famigli (pet), se la fusione fallisce si perdono (docs/14.2). Vale solo per i famigli.
+
 **Fuori per sempre** (motivi e fonti in docs/27): alchimia, oggetti distrutti, forza comprata, costumi che danno statistiche, casse a sorpresa, caccia automatica a pagamento, libri con riuscita del 30% e attesa di un giorno, eventi alle tre di notte, posti di caccia che costringono a litigare per ore.
 
 ## Glossario (i nostri nomi)
@@ -86,4 +88,4 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | **Comando** | l'abilità del capogruppo |
 | **Affiatamento** | bonus del gruppo che resta insieme |
 | **Patto del Maestro** | un giocatore alto accompagna uno più basso |
-| **Livelli Leggenda** | la crescita dopo il 99 |
+| **Livelli Leggenda** | la crescita dopo il livello massimo (100, deciso il 24/12/2026; nei dati ancora 99) |

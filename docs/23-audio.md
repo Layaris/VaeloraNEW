@@ -88,7 +88,7 @@ Suoni piccoli e fisici, mai elettronici: carta, legno, metallo, seta. Aprire la 
 
 ## 23.6 Le voci
 - **Versi del personaggio**: 2 voci per corpo, 40 suoni l'una (sforzo leggero, forte, dolore, salto, morte, vittoria). Senza parole, quindi validi in ogni lingua.
-- **PNG principali**: un saluto e un congedo in una lingua inventata per ogni regno, con i sottotitoli. Poche sillabe, tanto carattere, nessun doppiaggio da rifare in nove lingue.
+- **PNG principali**: un saluto e un congedo in una lingua inventata per ogni regno, con i sottotitoli. Poche sillabe, tanto carattere, nessun doppiaggio da rifare in ogni lingua.
 - **Storia**: voce narrante solo per il prologo e gli otto atti, circa 12 minuti in tutto, italiano e inglese per primi. Con attori o con voci sintetiche che permettono l'uso commerciale: **scelta e costo si presentano a Daniele**. Mai imitare la voce di una persona reale.
 
 ## 23.7 Come si costruisce

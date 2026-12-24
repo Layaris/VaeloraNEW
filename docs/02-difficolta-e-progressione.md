@@ -111,7 +111,8 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 
 Ogni livello ha almeno due specie di mostri adatte e una caccia dedicata (`dati/missioni-caccia.json`), controllato dallo strumento di bilanciamento.
 
-## 2.8 Livelli Leggenda (dopo il 99)
+## 2.8 Livelli Leggenda (dopo il livello massimo)
+Il massimo è **100**, deciso da Daniele il 24/12/2026. Tabelle e dati di questo capitolo si fermano ancora al 99: il passaggio è la proposta 10 di `docs/35`.
 - 30 livelli Leggenda. Ognuno richiede circa 20 ore e dà **1 punto Leggenda** da mettere in 5 rami: Lama, Bastione, Passo, Mente, Fortuna. Ogni punto vale poco (0,5-1%), il totale resta entro il 5% di forza.
 - Ogni 10 livelli: un'aura, un titolo e una stella accanto al nome.
 - Non diventa mai infinito: un tetto chiaro permette a tutti di raggiungere la parità. Le stagioni portano novità, non nuovi strati di forza.

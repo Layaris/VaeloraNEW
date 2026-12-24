@@ -50,17 +50,17 @@ Porto Franco, bancarelle, ricerca, aste, posta, Compagnie con sala e guerre, cav
 **Fatto quando**: un mercato simulato di 30 giorni resta stabile.
 
 ## Tappa 6. Prova pubblica
-Server vero, 300 persone, moderazione, segnalazioni, accessibilità, lingue italiana e inglese, iPhone, negozi in prova chiusa. Quattro settimane di sole correzioni.
+Server vero, 300 persone nella prima prova (obiettivo 1.000 per canale), moderazione, segnalazioni, accessibilità, lingue italiana e inglese, iPhone, negozi in prova chiusa. Quattro settimane di sole correzioni.
 **Fatto quando**: meno dello 0,5% di sessioni con blocchi, ritorno dopo 7 giorni oltre il 20%.
 
 ## Tappa 7. Il mondo grande (45-99)
 Una mappa per volta, ognuna con mostri, pietre, dungeon, serie e atto di storia: Cenere, Brina, Brace, Sussurri, Cremisi, Impero. Famigli, maschere, Arti Supreme, Spira, Catacombe, Forgia, Trono.
 
 ## Tappa 8. Lancio e stagioni
-Stagioni, fortezze, Livelli Leggenda, negozio di soli aspetti, seconda lingua, case. Poi una stagione ogni 12 settimane.
+Stagioni, fortezze, Livelli Leggenda, negozio di soli aspetti, altre lingue se Daniele le vuole, case. Poi una stagione ogni 12 settimane.
 
 ## Che cosa non si fa prima del tempo
-Niente negozio, traduzioni complete, case, iPhone, seconda mappa, terza classe finché la tappa 1 non è approvata. Niente server a pagamento prima della tappa 2. La tentazione di "aggiungere ancora una funzione" si annota in docs/29.
+Niente negozio, altre lingue oltre a italiano e inglese, case, iPhone, seconda mappa, terza classe finché la tappa 1 non è approvata. Niente server a pagamento prima della tappa 2. La tentazione di "aggiungere ancora una funzione" si annota in docs/29.
 
 ## Lista del mattino (inizio di ogni sessione)
 1. Leggi `docs/STATO.md` (dove eravamo, prossimo passo) e `docs/26-lezioni.md`.

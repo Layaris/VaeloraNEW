@@ -148,6 +148,7 @@ Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante 
 
 - Conta già la mano tesa: dopo 3 fallimenti di fila il quarto riesce. Costo: come un'ora di caccia per 2 utilità, tre ore per 3.
 - **Eredita** l'aspetto del famiglio che scegli, lo stadio più basso dei due e tutte le utilità, ognuna all'**80%** della forza. Porta addosso un segno visibile per ogni utilità.
+- **Attenzione**: R2 vieta anche le "raffinazioni a più gradi con riuscita casuale". La fusione un po' ci somiglia: l'ha voluta lui e quindi vale, ma si ferma a due passi e a 3 utilità, proprio per non diventare quello.
 - Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
 - **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
 
@@ -166,7 +167,7 @@ Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante 
 
 ### 3 bis. I famigli a tempo nel negozio: un nodo da sciogliere
 **Da decidere prima di costruirli. Per ora non si fa niente, e nessun pagamento.**
-La regola fissa del progetto dice: **niente forza in vendita** (`docs/00`, R16). Un famiglio comprato che dà esperienza o attacco **è** forza in vendita. Le strade:
+Due regole del progetto dicono no: **niente forza in vendita** (`docs/00`, R16) e **niente oggetti di forza che scadono** (R2, sua). Un famiglio comprato che dà esperienza o attacco **è** forza in vendita. Le strade:
 
 | Strada | Che cosa si vende | La regola | Pro e contro |
 |---|---|---|---|

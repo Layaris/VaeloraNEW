@@ -2,6 +2,8 @@
 
 **La regola che regge tutto: il server decide, il client chiede.** Il gioco sul telefono manda solo intenzioni ("mi muovo di là", "uso questa abilità su quel punto"). Danni, bottino, esperienza, posizioni, scambi e potenziamenti li calcola il server, con lo stesso codice di `packages/sim` e gli stessi dati di `content/`.
 
+**Durante le prove vale `docs/31-cloudflare.md`**: il server gira su Cloudflare, e dove i due capitoli dicono cose diverse vince il 31. **Giocatori per canale**: Daniele (24/12/2026) non vuole un limite, l'obiettivo è **1.000**. I 300 scritti qui sotto sono la prima misura da superare, non il tetto.
+
 ## 21.1 Le scelte
 | Cosa | Scelta | Perché |
 |---|---|---|

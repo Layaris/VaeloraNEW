@@ -24,3 +24,13 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - "inizialmente il gioco deve essere in italiano e in inglese": niente tedesco per ora.
 - "utilizza soltanto 2 agenti da adesso in poi", "solo Opus in modalità alta", finire la parte B al 100%, poi **un unico prompt per ChatGPT**.
 - "non ci deve proprio essere un limite, deve poter reggere anche 1000 giocatori per canale", "consumare poche risorse ed essere ottimizzato al massimo".
+
+**Sul gioco, 24/12/2026 (pomeriggio, chat della parte B)**
+- **Livello massimo 100**; deve durare mesi, primi livelli facili e poi sempre più lenti; il 20% per uccisione solo ai primi livelli.
+- **Più mostri nella prima mappa** (quella dell'altro gioco ne ha 58). Dalle Pietre oggetti e cose rare sempre migliori salendo, e **sempre** un libro d'abilità, non per forza della classe di chi la rompe.
+- L'arma si **trascina sul Fabbro**. La dottrina (Via) si sceglie da una persona del villaggio. Concentrarsi sulla **prima mappa** con tutte le missioni.
+- **Nome, livello e grado sopra la testa**; modalità pacifica e modalità libera "che ti permette di uccidere tutti"; zone sicure; "tutte le meccaniche le dobbiamo avere", con un sistema nostro (docs/34.9, 11.10, 17.8).
+- **Onore**: "lo guadagni uccidendo tantissimi mostri e lo perdi uccidendo gli altri personaggi, e quando sei cattivo ti possono attaccare gli altri che sono in modalità pacifica". Morendo può cadere uno degli oggetti dell'inventario, che l'altro raccoglie. Servono strumenti di protezione (docs/11.6).
+- **Chi perde l'oggetto**: tutti, "tipo l'1%", solo se chi ti uccide è di livello inferiore o al massimo 5 livelli sopra. Chi ha il grado negativo di più, e "chi è cattivo rischia sempre, chiaramente".
+- Controllare che ci siano **minerali, pesca** e simili.
+- **Pet**: diverse utilità (esperienza, raccolta degli oggetti, attacco ai mostri), uno alla volta, difficili e rari da ottenere; **fusione** per avere più caratteristiche in uno, "e se fallisce perdi i pet"; uno semplice già dal livello 15 o 20; più avanti alcuni nell'item shop con una durata (docs/14.2, docs/35).
