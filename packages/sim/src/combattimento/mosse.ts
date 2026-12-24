@@ -1,6 +1,7 @@
 // LE MOSSE DEI GIOCATORI: movimento verificato, attacco base a sequenza, schivata, abilità, memoria dei tasti, annullamenti.
 // Nomi delle mosse mandate al client: 'base1'..'base5', 'schivata', oppure l'id dell'abilità in dati/classi.json.
 import { abilitaUsata } from './varianti.ts';
+import { creaReazioni, REAZIONI } from './reazioni.ts';
 import { PASSO, type Comando, type Vec2 } from '@vaelora/protocol';
 import { DATI, potenzaAbilita } from '@vaelora/shared';
 import type { Colpo, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
@@ -47,6 +48,7 @@ interface Lancio { a: Abilita; dir: number; da: Vec2; punto: Vec2; bersaglio: En
 export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const giro = (rad: number) => (rad * Math.PI) / 180;
   const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 4).filter((b) => s.nemici(e, b) && distanza({ x, z }, b) <= r + b.raggio);
+  const reazioni = creaReazioni(m);
   const nascosto = (b: Entita) => s.ha(b, 'velo');
 
   /** Aiuto alla mira: il bersaglio scelto se è a tiro, altrimenti il nemico più vicino a dove si guarda, entro 60 gradi. */
@@ -225,10 +227,23 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (X.controFermi && aTerra(x)) colpo.bonus = X.controFermi;
     if (X.ignoraDifesa) colpo.perfora = X.ignoraDifesa;
     if (X.critAlleSpalle) colpo.critExtra = X.critAlleSpalle;
+    // reazioni tra classi: qui quelle che rendono più forte questo colpo
+    if (a.id === 'passo_ombra' && s.ha(x, 'provocazione') && reazioni.pronta(e, x, 'urlo_guerra')) colpo.critico = true;
+    if (a.id === 'dardo_perforante' && s.ha(x, 'segno') && reazioni.pronta(e, x, 'lancia_luce')) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.segno;
+    const accesi = a.id === 'cielo_dardi' && s.ha(x, 'bruciatura') && reazioni.pronta(e, x, 'alito_fuoco'); if (accesi) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.dardi;
+    const gelato = a.id === 'fendente_sole' && s.ha(x, 'gelo');
     const sp = a.effetti.find((f) => f.tipo === 'spinta');
     if (ultimo) { if (sp?.tipo === 'spinta') colpo.spinta = sp.metri; else if (X.respinge && a.forma?.tipo === 'cerchio') colpo.spinta = RESPINTA; else if (X.attira) colpo.spinta = -X.attira; }
     L.primo ??= x.id; if (X.attiraPrimo && L.primo === x.id) colpo.spinta = -X.attiraPrimo;
-    const fatto = s.infliggi(e, x, colpo); if (!fatto || x.morto) return;
+    const cx = x.x, cz = x.z, fatto = s.infliggi(e, x, colpo); if (!fatto) return;
+    // ... e qui quelle che colpiscono anche gli altri
+    const intorno = (r: number, coeff: number, mossa: string, chi: (y: Entita) => boolean) => { for (const y of nemiciVicini(e, cx, cz, r)) if (chi(y)) s.infliggi(e, y, { coeff: coeff * potenzaAbilita(L.livello, L.grado, 0), tipo: 'abilita', mossa }); };
+    if (a.id === 'tempesta' && reazioni.pronta(e, x, 'pestone_sismico')) intorno(REAZIONI.salto.metri, REAZIONI.salto.coeff, 'reazione_salto', (y) => y !== x && s.ha(y, 'rallentamento') && reazioni.pronta(e, y, 'pestone_sismico'));
+    if (a.id === 'fenice_nascente' && reazioni.pronta(e, x, 'fuoco_vuoto')) { reazioni.consuma(x, 'fuoco_vuoto'); s.togliEffetto(x, 'bruciatura'); intorno(REAZIONI.scoppio.raggio, REAZIONI.scoppio.coeff, 'reazione_scoppio', () => true); }
+    if (gelato) intorno(REAZIONI.schegge.raggio, REAZIONI.schegge.coeff, 'reazione_schegge', (y) => y !== x);
+    if (accesi && !x.morto) { const f = x.effetti.find((y) => y.id === 'bruciatura'); if (f) f.finoA = Math.max(f.finoA, m.ora + 4); }
+    if (x.morto) return;
+    reazioni.prepara(e, x, a.id, Math.max(0, ...a.effetti.map((f) => ('sec' in f && f.tipo !== 'stordimento' ? f.sec : 0))));
     if (X.bruciaMana && x.g) { const st = x.g.stato, via = Math.min(st.mana, st.manaMax * X.bruciaMana); st.mana -= via; m.sporca(x, 'mana'); if (X.beveMana) { const io = e.g!.stato; io.mana = Math.min(io.manaMax, io.mana + via); m.sporca(e, 'mana'); } }
     if (X.vitaPerColpito && ultimo && L.ripresa + EPS < X.vitaPerColpito.massimo) { L.ripresa += X.vitaPerColpito.quota; s.cura(e, e, e.vitaMax * X.vitaPerColpito.quota); }
     for (const f of a.effetti) {

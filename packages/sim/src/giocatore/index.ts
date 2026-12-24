@@ -7,7 +7,7 @@ import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
 import { abilitaUsata, haVariante, VARIANTI, variantePronta } from '../combattimento/varianti.ts';
 import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
 
-const R = DATI.regole, RC = R.combattimento, RA = R.abilita, TETTI = DATI.incisioni.tettiPersonaggio;
+const R = DATI.regole, RC = R.combattimento, RA = R.abilita, RIPOSO = R.esperienza.riposo, TETTI = DATI.incisioni.tettiPersonaggio;
 // Numeri di docs/02 e docs/03 che non stanno (ancora) in dati/.
 const CRITICO_BASE = 0.05, CRITICO_PER_DESTREZZA = 0.002;      // docs/02.3 e strumenti/bilanciamento.mjs
 const TETTO_POTENZIAMENTI = 0.75;                              // docs/03.4
@@ -94,6 +94,8 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
     });
     for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati, valore: f.valore, finoA: m.ora + f.manca, da: e.id });
+    // riposo: +5% di livello ogni 8 ore passate fuori dal gioco, fino al 30%, se si è usciti in un villaggio (docs/02.6)
+    if (x.riposaDa !== undefined) { const ore = Math.max(0, m.adesso() - x.riposaDa) / 3600; st.riposo = Math.max(st.riposo ?? 0, Math.min(RIPOSO.massimo, (st.riposo ?? 0) + (ore / 8) * RIPOSO.ricaricaOgni8Ore)); }
     const morto = salvato && st.vita <= 0;
     imparaBase(e); if (!salvato) m.s.oggetti.corredo?.(e);
     ricalcola(e);
@@ -101,11 +103,11 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (morto) { e.vita = 0; st.vita = 0; e.morto = true; e.azione = 'morto'; l.cadutoA = m.ora; }
     return e;
   }
-  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
+  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; /** ora vera dell'uscita, se è stata in un villaggio */ riposaDa?: number; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
   function salva(e: Entita): Salvataggio {
     const st = structuredClone(e.g!.stato), l = lavoro(e), manca = (t: number) => Math.max(0, t - m.ora);
     const extra: Extra = {
-      oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
+      oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ...(m.mappa.sicure.some((z) => distanza(e, z) <= z.raggio) && { riposaDa: m.adesso() }), operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
       pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
       effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
     };
@@ -119,7 +121,10 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   }
   function esperienza(e: Entita, quanta: number, dettaglio?: { base: number; bonusGruppo: number; affiatamento: number; catena: number }) {
     const st = e.g!.stato, l = lavoro(e); quanta = Math.round(quanta); if (!(quanta > 0) || st.livello >= R.livelloMassimo) return;
-    m.manda({ t: 'esperienza', quanta, base: dettaglio?.base ?? quanta, bonusGruppo: dettaglio?.bonusGruppo ?? 0, affiatamento: dettaglio?.affiatamento ?? 0, catena: dettaglio?.catena ?? 0 }, { solo: e.id });
+    // il riposo vale solo per l'esperienza dei mostri (quella col dettaglio) e si consuma di quanto regala
+    const riposo = dettaglio && st.riposo ? Math.min(Math.round(quanta * RIPOSO.bonus), Math.ceil(st.riposo * st.espPerSalire)) : 0;
+    if (riposo > 0) { quanta += riposo; st.riposo = Math.max(0, st.riposo! - riposo / st.espPerSalire); m.sporca(e, 'riposo'); }
+    m.manda({ t: 'esperienza', quanta, ...(riposo > 0 && { riposo }), base: dettaglio?.base ?? quanta, bonusGruppo: dettaglio?.bonusGruppo ?? 0, affiatamento: dettaglio?.affiatamento ?? 0, catena: dettaglio?.catena ?? 0 }, { solo: e.id });
     st.esp += quanta; m.sporca(e, 'esp');
     while (st.livello < R.livelloMassimo && st.esp >= st.espPerSalire) {
       accendiLanterne(e, LANTERNE.length); l.lanterne = 0;
@@ -248,7 +253,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       switch (c.t) {
         case 'caratteristica': return caratteristica(e, c.quale);
         case 'impara': return impara(e, c.abilita);
-        case 'via': return scegliVia(e, c.id, c.op);
+        case 'via': return scegliVia(e, c.id, 'op' in c ? c.op : undefined);
         case 'variante': return variante(e, c.op, c.abilita, c.quale);
         case 'barra': return sistemaBarra(e, c.casella, c.id);
         case 'pozione': return bevi(e, c.tipo);

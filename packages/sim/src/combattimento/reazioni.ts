@@ -1,0 +1,29 @@
+// Le sei reazioni tra classi (docs/04.10): un compagno di gruppo prepara, un altro completa. Qui si ricorda chi ha preparato che cosa.
+import type { IdEntita } from '@vaelora/protocol';
+import type { Entita, Mondo } from '../nucleo.ts';
+
+/** Forza delle reazioni, in multipli dell'attacco di chi completa. Nei documenti c'è solo il +15%: gli altri numeri sono proposte (docs/29). */
+export const REAZIONI = {
+  /** Pestone Sismico + Tempesta: ogni fulmine salta su tutti gli altri rallentati dal Pestone */ salto: { coeff: 0.15, metri: 10 },
+  /** Fuoco del Vuoto + Fenice Nascente: scoppio sul bersaglio che brucia, e la bruciatura finisce */ scoppio: { coeff: 0.6, raggio: 3 },
+  /** Fendente del Sole su un nemico gelato: schegge su chi gli sta vicino */ schegge: { coeff: 0.5, raggio: 4 },
+  /** Cielo di Dardi + Alito di Fuoco: i dardi colpiscono più forte e riaccendono la bruciatura */ dardi: 0.2,
+  /** Lancia che Segna + Dardo Perforante */ segno: 0.15,
+};
+/** che cosa prepara, e per quanti secondi il bersaglio resta pronto (le durate degli effetti di dati/classi.json) */
+const PREPARA = new Set(['pestone_sismico', 'fuoco_vuoto', 'urlo_guerra', 'alito_fuoco', 'lancia_luce']);
+
+export function creaReazioni(m: Mondo) {
+  const note = new Map<string, { da: IdEntita; finoA: number }>();
+  const compagno = (e: Entita, id: IdEntita) => id !== e.id && (m.s.gruppo.membri?.(e) ?? []).some((x) => x.id === id);
+  return {
+    prepara(e: Entita, x: Entita, mossa: string, sec: number) {
+      if (!e.g || !PREPARA.has(mossa) || sec <= 0) return;
+      if (note.size > 500) for (const [k, v] of note) if (v.finoA < m.ora) note.delete(k);
+      note.set(x.id + ':' + mossa, { da: e.id, finoA: m.ora + sec });
+    },
+    /** il bersaglio è stato preparato con questa mossa da un compagno di e? */
+    pronta(e: Entita, x: Entita, mossa: string): boolean { const q = note.get(x.id + ':' + mossa); return !!q && q.finoA > m.ora && compagno(e, q.da); },
+    consuma(x: Entita, mossa: string) { note.delete(x.id + ':' + mossa); },
+  };
+}

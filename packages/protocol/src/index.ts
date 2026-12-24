@@ -55,8 +55,9 @@ export type Comando =
   | { t: 'impara'; abilita: string }
   /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
   | { t: 'barra'; casella: number; id: string | null }
-  /** op serve solo dopo il livello 30, quando cambiare costa Aurei */
-  | { t: 'via'; id: string; op?: string }
+  | { t: 'via'; id: string }
+  /** dopo il livello 30 cambiare costa Aurei: serve la chiave */
+  | { t: 'via'; id: string; op: string }
   /** sceglie una variante dal grado B: gratis, fuori dal combattimento */
   | { t: 'variante'; op: string; abilita: string; quale: 0 | 1 }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
@@ -112,7 +113,7 @@ export type Evento =
   | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean }
   | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
-  | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number }
+  | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }
   | { t: 'livello'; chi: IdEntita; livello: number }
   | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
@@ -157,6 +158,7 @@ export interface StatoGiocatore {
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
   /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
+  /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
