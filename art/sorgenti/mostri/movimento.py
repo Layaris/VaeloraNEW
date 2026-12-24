@@ -37,7 +37,7 @@ def quat(R):
 BOCCA = .45   # radianti di apertura per ogni unita' della chiave 'bocca': 2 = morso spalancato, 52 gradi
 class Scheletro:
     def __init__(s, m, H, D=None):
-        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985)
+        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985); s.morso = m.TESTA.get('morso_max')   # morso_max: apertura massima (unita' di 'bocca'), raggiunta in modo morbido
         import quadrupedi as Q; D = D or Q.telaio_testa(m)[1]; s.asse_occhio, _, _ = [D(np.array([v]))[0] for v in Q.assi_occhio(m.TESTA)]; s.asse_muso = D(np.array([[0, 0, 1.]]))[0]
     def suole(s, P, W):
         """Punti della zampa vicini a terra: servono per appoggiarla a quota zero qualunque sia la sua inclinazione. P, W: rete a riposo e pesi."""
@@ -50,7 +50,7 @@ class Scheletro:
     def posa(s, q):
         """q: gradi e metri. Restituisce posizione del bacino, rotazioni locali (quaternioni) e scorrimento delle scapole. La quota dei piedi e' l'altezza della suola da terra."""
         g = lambda k, n=3: np.array(q.get(k, (0,) * n), float); E = lambda a: Rz(a[2]) @ Ry(a[1]) @ Rx(a[0]); r = np.radians; loc = {}; W = {}; P = {}; su = np.zeros((len(s.ossa), 3))
-        radice = E(r(g('rot'))); pos = s.p['bacino'] + g('pos'); c = g('coda', 2); bocca = q.get('bocca', 0.); att = q.get('att', 0.); li = g('lingua', 4)
+        radice = E(r(g('rot'))); pos = s.p['bacino'] + g('pos'); c = g('coda', 2); bocca = q.get('bocca', 0.); bm = s.morso; bocca = bocca if bm is None or bocca < .7 * bm else bm * (1 - .3 * np.exp(-(bocca / bm - .7) / .3)); att = q.get('att', 0.); li = g('lingua', 4)
         for n, p, x in s.ossa:
             b = n[:-2] if n[-2:] in ('_s', '_d') else n; lato = n[-1] if n != b else ''; sg = -1 if lato == 'd' else 1; ex = V(0, 0, 0)
             if b in ('omero', 'avambraccio', 'mano', 'ditaA', 'femore', 'tibia', 'piede', 'ditaP'): continue
@@ -172,6 +172,8 @@ def animazioni(m):
              (.76, dict(pos=(-fz, -.56 * k, .0), dentro_d=.03 * k, rot=(2, 0, 84), lombi=(3, 0, 0), collo1=(12, 6, 0), collo2=(4, 8, 0), testa=(-8, 4, 0), bocca=.30, labbro=5, naso=0, ciglio=.4, att=1., terra=1., As=(.10 * k, .10 * k, .12 * k, 30, 30), Ad=(.0, .02 * k, .20 * k, 14, 20), Ps=(.09 * k, .08 * k, .12 * k, 12, 20), Pd=(.0, .02 * k, .04 * k, 8, 20), coda=(8, 10), orecchie=(-24, 0))),
              (.90, dict(rot=(2, -1, 92), collo1=(10, 3, 0), collo2=(4, 3, 0), testa=(-10, -14, 0), As=(.05 * k, .08 * k, .10 * k, 42, 36), Ps=(.05 * k, .07 * k, .10 * k, 20, 26), coda=(10, 15), lingua=(-8, -5, 4, -22), occhi=.70)),
              (1.06, dict(rot=(1, -1, 90), collo1=(11, 1, 0), collo2=(4, 3, 0), testa=(-10, -22, 0), As=(.0, .115 * k, .015 * k, 66, 66), Ps=(.0, .06 * k, .09 * k, 24, 32), Ad=(.0, .015 * k, .23 * k, 16, 46), bocca=fine['bocca'] * 1.2, lingua=(-14, -20, -2, -18) if fine['fuori'] else fine['lingua'], occhi=.90)), (1.6, dict(bocca=fine['bocca'], labbro=0, ciglio=.1, occhi=.98, fuori=fine['fuori'], lingua=fine['lingua'], orecchie=(-16, 0)))]
+    disteso = getattr(m, 'A_TERRA', False)   # la testa si posa con il corpo, la bocca si chiude mentre cade
+    if disteso: morte[3][1].update(testa_terra=.5, bocca=.16); morte[4][1].update(testa_terra=1.)
     r['morte'] = (1.6, lambda t: chiavi(morte, t), False)
     # caduto: buttato sul fianco, scalcia, si rigira sul petto e si rialza
     giu = [(0, F0), (.10, dict(pos=(-.05 * k, -.07 * k, -.04 * k), rot=(2, -4, 12), collo1=(22, -10, 0), testa=(-12, -12, -12), bocca=.35, **dolore)),
@@ -181,6 +183,10 @@ def animazioni(m):
            (.98, dict(rot=(1, 0, 68), collo1=(20, 8, -17), collo2=(8, 6, -17), testa=(-16, 2, -22), bocca=.10, occhi=.2, As=(.08 * k, .12 * k, .14 * k, 40, 40), Ad=(0, .05 * k, .20 * k, 20, 30), Ps=(.08 * k, .12 * k, .12 * k, 24, 30))),
            (1.24, dict(pos=(-.09 * k, -.27 * k, -.02 * k), dentro_d=0., rot=(-3, 0, 12), lombi=(6, 0, 0), collo1=(24, 0, -6), collo2=(4, 0, 0), testa=(-24, 0, -6), bocca=.12, labbro=9, att=0., terra=0., As=(0, 0, .15 * k, -16, 0), Ad=(0, 0, .05 * k, -10, 0), Ps=(0, 0, .05 * k, -36, 0), Pd=(0, 0, .13 * k, -40, 0), su_s=.03 * k, su_d=.03 * k, coda=(12, 4))),
            (1.48, dict(pos=(0, -.10 * k, .01 * k), rot=(-3, 0, 2), lombi=(4, 0, 0), collo1=(24, 0, 0), testa=(-22, 0, 0), su_s=.01 * k, su_d=.01 * k, As=PIEDI['As'], Ad=PIEDI['Ad'], Pd=PIEDI['Pd'], orecchie=(-26, 4), labbro=14, naso=.5, ciglio=.8, occhi=.1, codab=2, coda=(6, 0))), (1.68, dict(pos=(0, -.030 * k, 0), rot=(0, 0, -3), torace=(0, 0, 4), testa=(-14, 0, 9))), (1.78, dict(rot=(0, 0, 2), torace=(0, 0, -4), testa=(-14, 0, -8))), (1.95, F0)]
+    if disteso:   # a terra sta come nella morte: fianco, testa e coda giu', bocca socchiusa, zampe molli; poi rialza la testa e si gira sul petto
+        f_ = chiavi(morte, 9.); molle = {x: f_[x] for x in ('rot', 'lombi', 'collo1', 'collo2', 'testa', 'As', 'Ad', 'Ps', 'Pd', 'coda')}; giu[1][1].update(bocca=.12); giu[2][1].update(rot=(2, 0, 84), collo1=(12, 4, 0), collo2=(5, 5, 0), testa=(-9, -6, 0), bocca=.10, labbro=3, naso=.15, ciglio=.6, occhi=.6, orecchie=(-26, 4), testa_terra=1.)
+        giu[3] = (.47, {**giu[3][1], **molle, 'bocca': .05, 'occhi': .85, 'labbro': 0, 'naso': 0}); giu[4] = (.64, dict(As=(.02 * k, .10 * k, .05 * k, 52, 50), Ps=(.01 * k, .08 * k, .10 * k, 26, 34), bocca=.04, occhi=.80)); giu[5][1].update(testa_terra=0., bocca=.06, labbro=3); giu[6][1].update(bocca=.06)
+        giu[7][1].update(Ps=(0, 0, .12 * k, -40, 0), Pd=(0, 0, .05 * k, -36, 0))   # il ginocchio vicino copre quello lontano: niente lembo scuro davanti alla coscia
     r['caduto'] = (1.95, lambda t: chiavi(giu, t), False)
     # secondo fermo: annusa la terra, poi alza la testa di scatto e ascolta da una parte e dall'altra
     fiuto = [(0, F0), (.95, dict(pos=(0, -.085 * k, .015 * k), rot=(8, 0, 0), dorso=(3, 0, 0), collo1=(60, 4, 0), collo2=(36, 4, 0), testa=(-34, 3, 0), sc_s=6, sc_d=8, su_s=.026 * k, su_d=.026 * k, orecchie=(-6, 0), coda=(5, 4))), (1.20, dict(testa=(-28, -4, 4), naso=.35, collo1=(62, -2, 0))), (1.42, dict(testa=(-34, -8, 0), naso=0, collo2=(37, -4, 0))), (1.66, dict(testa=(-27, -6, -4), naso=.35, collo1=(62, -8, 0))), (1.95, dict(testa=(-33, 2, 0), naso=0, collo1=(60, 2, 0), coda=(4, -4))), (2.35, dict(testa=(-28, 8, 3), collo1=(61, 6, 0), naso=.3)),
@@ -193,13 +199,28 @@ def animazioni(m):
     if hasattr(m, 'animazioni_proprie'): m.animazioni_proprie(r, F0, k, chiavi)
     return r
 
+def sdraia(sk, q, corpo, zone):
+    """Chi e' disteso tocca terra con spalla, anca, testa e coda insieme (m.A_TERRA): corregge di poco inclinazione del corpo, quota, collo e coda. Conta la chiave 'terra'; la testa segue 'testa_terra'."""
+    te, tt = q.get('terra', 0.), q.get('testa_terra', q.get('terra', 0.)); a = lambda k, n=3: np.array(q.get(k, (0,) * n), float); q0 = dict(q); lim = np.array([.20, 14., 26., 30.])
+    def metti(v):
+        r = dict(q0); r['pos'] = a0['pos'] + V(0, v[0], 0) * te; r['rot'] = a0['rot'] + V(0, v[1], 0) * te; r['collo1'] = a0['collo1'] + V(0, v[2] * .5, 0) * tt; r['collo2'] = a0['collo2'] + V(0, v[2] * .5, 0) * tt; r['coda'] = a0['coda'] + V(0, v[3]) * te; return r
+    a0 = {k: a(k, 2 if k == 'coda' else 3) for k in ('pos', 'rot', 'collo1', 'collo2', 'coda')}
+    def alte(v): sk.posa(metti(v)); y = sk.pelle(*corpo)[:, 1]; return np.array([y[z].min() for z in zone])
+    v = np.zeros(4); passo = np.array([.01, 1., 2., 2.]); conta = np.array([1., 1., min(tt / max(te, .02), 1.), 1.])   # se la testa e' rialzata apposta non conta
+    for _ in range(4):
+        h = alte(v) * conta
+        if np.abs(h).max() < .002: break
+        J = np.stack([(alte(v + np.eye(4)[i] * passo[i]) * conta - h) for i in range(4)], 1); d = np.linalg.solve(J.T @ J + 2e-6 * np.eye(4), -J.T @ h) * passo; v = np.clip(v + np.clip(d, -lim * .6, lim * .6), -lim, lim)
+    return metti(v)
+
 def cuoci(m, sk, fps=30, corpo=None):
     """corpo: (punti, pesi) di una rete a campione: nessuna parte del corpo scende sotto terra e chi e' disteso tocca davvero (chiave 'terra')."""
-    R = {}; sk.appoggi = {}
+    R = {}; sk.appoggi = {}; zone = None
+    if corpo is not None and getattr(m, 'A_TERRA', False): am = corpo[1].argmax(1); zona = lambda *b: np.isin(am, [i for i, o in enumerate(sk.ossa) if o[0].split('_')[0] in b]); zone = [zona('torace', 'dorso', 'scapola', 'omero'), zona('bacino', 'lombi', 'femore'), zona('testa', 'mandibola', 'labbro', 'naso', 'ciglio', 'orecchio'), zona('coda2', 'coda3', 'coda4', 'coda5')]
     for n, (d, f, cic) in animazioni(m).items():
         N = max(2, round(d * fps)); t = np.linspace(0, d, N + 1); sk.scarto = 0.; P, Q, Z, alzate = [], [], [], 0.; ap = {z: '' for z in ('As', 'Ad', 'Ps', 'Pd')}
         for x in t:
-            q = dict(f(x if not (cic and x == d) else 0.)); p, r, z = sk.posa(q)
+            q = dict(f(x if not (cic and x == d) else 0.)); q = sdraia(sk, q, corpo, zone) if zone and q.get('terra', 0.) > .02 else q; p, r, z = sk.posa(q)
             for k_ in ap: ap[k_] += '1' if q.get('att', 0.) == 0 and abs(q.get(k_, (0,) * 5)[1]) < 1e-4 else '0'
             if corpo is not None:
                 libero = ~np.isin(corpo[1].argmax(1), [i for i, o in enumerate(sk.ossa) if o[0].split('_')[0] in ('mano', 'ditaA', 'piede', 'ditaP')])   # tutto tranne le zampe, che stanno gia' a terra per conto loro
