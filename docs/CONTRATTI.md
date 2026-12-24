@@ -22,6 +22,7 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 
 ## Cambi al contratto
 
+- 24/12/2026 (A): il regista ora tratta da nemico anche un giocatore: lo sfidante di un duello (evento `duello`) e chi è dell'altro regno fuori dalle zone sicure (`aiuti.ostile` in `main.ts`, legge `stato.modo`). Mira, colpi anticipati, effetti e tasto Tab valgono anche per loro. Prova: `?copione=duello`. All'unione, dentro `case 'duello' as never` si può togliere `as never`.
 - 24/12/2026 (A): aiuto della camera in combattimento (`vista.aiuto`, acceso di norma). Si spegne con `localStorage['vaelora.cameraAiuto'] = '0'` prima dell'avvio: serve una voce nelle opzioni dell'interfaccia (B), «La visuale segue il nemico».
 (data, chi, che cosa è stato aggiunto)
 - 2026-12-24, A chiede a B: in `packages/sim/src/combattimento/mosse.ts`, `TEMPI.fendente_sole.t` da .45 a **.60** (il salto è di un metro e il colpo cade lì); rifare i duelli dopo il cambio.

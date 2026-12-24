@@ -20,6 +20,7 @@ import { Bersagli, PORTATA } from './gioco/bersagli.ts';
 import { creaTrasportoAPassi, Partita } from './gioco/partita.ts';
 import { AltroGiocatore } from './gioco/altri.ts';
 import mappe from '../../../dati/mappe.json';
+import regole from '../../../dati/regole.json';
 import { mondoProvvisorio, PersonaggioProvvisorio } from './gioco/provvisorio.ts';
 
 const parametri = new URLSearchParams(location.search);
@@ -114,6 +115,8 @@ async function avvia() {
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }),
       ioColpito: (da, forte) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte); },
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
+      // guerra tra regni: fuori dalle zone sicure, a livello sufficiente, chi porta l'altro stendardo è un bersaglio. Decide comunque la simulazione
+      ostile: (s, x, z) => { const io = partita?.stato as { regno?: string; livello: number; modo?: string } | null | undefined; return !!io && !!s.regno && s.regno !== io.regno && (io.modo ?? 'regno') !== 'pace' && Math.min(s.livello, io.livello) >= regole.pvp.livelloMinimo && !mappa.sicure.some((q) => Math.hypot(x - q.x, z - q.z) < q.raggio || Math.hypot(moto.x - q.x, moto.z - q.z) < q.raggio); },
       creaGiocatore: () => new AltroGiocatore(crea()) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
@@ -179,11 +182,27 @@ async function avvia() {
   let prossimaAb = 1.5, tiene = false, guardaFino = 0, svolta = 0, t1 = 0; const caccia: Copione = (t, a, v) => {
     const passata = Math.min(0.1, t - t1); t1 = t; if (azioni.ora && azioni.nome !== 'attacco') guardaFino = t + 0.3; if (t < guardaFino) { if (partita) partita.meta = null; svolta *= Math.exp(-10 * passata); v.giro += svolta * passata; return; } // chi gioca guarda dove è andato il colpo, poi cerca il prossimo
    
-    if (!partita?.stato || partita.morto || t < 0.6) return; const r = partita.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (!b || b.azione === 'morto') { b = undefined; let d0 = 60; for (const q of r.attori.values()) { if ((q.scheda.tipo !== 'mostro' && q.scheda.tipo !== 'pietra') || q.azione === 'morto') continue; const d = Math.hypot(q.x - moto.x, q.z - moto.z); if (d < d0) { d0 = d; b = q; } } if (b) partita.scegli(b.scheda.id); }
+    if (!partita?.stato || partita.morto || t < 0.6) return; const r = partita.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (!b || b.azione === 'morto') { b = undefined; let d0 = 60; for (const q of r.attori.values()) { if (!r.nemico(q) || q.azione === 'morto') continue; const d = Math.hypot(q.x - moto.x, q.z - moto.z); if (d < d0) { d0 = d; b = q; } } if (b) partita.scegli(b.scheda.id); }
     if (!b) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); return; } const dx = b.x - moto.x, dz = b.z - moto.z, d = Math.hypot(dx, dz), dg = Math.atan2(dx, dz) - v.giro; svolta += (Math.atan2(Math.sin(dg), Math.cos(dg)) * (d < 5 ? 0.25 : 1.1) - svolta) * (1 - Math.exp(-5 * passata)); v.giro += svolta * passata;
     if (d > 2.4) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); partita.meta = { x: b.x, z: b.z }; } else { partita.meta = null; if (!tiene) a({ a: 'attacca', premuto: tiene = true }); if (t > prossimaAb) { const i = partita.stato.barra.findIndex((id) => id && partita!.pronta(id)); if (i >= 0) { a({ a: 'abilita', casella: i }); prossimaAb = t + 1.7; } } }
   };
-  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
+  // ?copione=duello: uno sfidante vero nella stessa simulazione, che si avvicina, colpisce e usa le sue abilità
+  let rivale = -1, passoR = 0, nR = 0, abR = 2.2; const duello: Copione = (t, a, v) => {
+    const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return;
+    if (rivale < 0) {
+      rivale = sim.entra({ t: 'entra', nome: 'Kaelin', classe: 'guerriero', corpo: 'm', regno: regno === 'solenne' ? 'umbrar' : 'solenne' }); const e = sim.mondo.giocatori.get(rivale), g = sim.mondo.s.giocatore, mio = sim.mondo.giocatori.get(io);
+      while (e.g.stato.livello < partita.stato.livello) g.esperienza(e, e.g.stato.espPerSalire); sim.comando(rivale, { t: 'via', id: parametri.get('rivale') ?? 'via_scudo' }); for (const q of e.g.stato.abilita) q.livello = 10; g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax;
+      e.x = mio.x + Math.sin(vista.giro) * 6; e.z = mio.z + Math.cos(vista.giro) * 6; e.dir = vista.giro + Math.PI; sim.rientra(rivale); sim.comando(rivale, { t: 'duello', azione: 'proponi', chi: io }); sim.comando(io, { t: 'duello', azione: 'accetta', chi: rivale }); return;
+    }
+    const e = sim.mondo.giocatori.get(rivale), mio = sim.mondo.giocatori.get(io); sim.ritira(rivale);
+    if (t > 3.6 && t - passoR > 0.1 && !e.morto) {
+      const dt = t - passoR, dx = mio.x - e.x, dz = mio.z - e.z, d = Math.hypot(dx, dz) || 1, dir = Math.atan2(dx, dz); passoR = t;
+      if (d > 2) { const m = Math.min(d - 1.8, 5 * Math.min(0.15, dt)); sim.comando(rivale, { t: 'muovi', n: ++nR, dx: dx / d, dz: dz / d, x: e.x + (dx / d) * m, z: e.z + (dz / d) * m }); }
+      else { sim.comando(rivale, { t: 'muovi', n: ++nR, dx: 0, dz: 0, x: e.x, z: e.z }); const q = t > abR && e.g.stato.abilita.find((w: { livello: number; prontaA: number; mana: number }) => w.livello > 0 && w.prontaA <= sim.mondo.ora && w.mana <= e.g.stato.mana); if (q) { abR = t + 2.4; sim.comando(rivale, { t: 'abilita', n: ++nR, id: q.id, dir, bersaglio: io, punto: { x: mio.x, z: mio.z } }); } else sim.comando(rivale, { t: 'attacca', n: ++nR, dir, bersaglio: io }); }
+    }
+    if (t > 3.4) caccia(t, a, v);
+  };
+  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');

@@ -23,13 +23,14 @@ interface Attore { scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: 
 
 export class Regista {
   readonly attori = new Map<IdEntita, Attore>(); readonly segnali: Segnali; io: IdEntita = -1; bersaglio: IdEntita | null = null; private scarto: number | null = null; private t = 0; private p = new THREE.Vector3(); private asse = new THREE.Vector3();
-  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; ioColpito(da: THREE.Vector3, forte: boolean): void; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
+  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; ioColpito(da: THREE.Vector3, forte: boolean): void; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** un giocatore che adesso si può colpire: guerra tra regni. I duelli li sa già il regista */ ostile?: (s: SchedaEntita, x: number, z: number) => boolean; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
 
   evento(e: Evento) {
     if ((e.t === 'caduto' && e.chi !== this.io) || (e.t === 'colpo' && e.da === this.io && e.mossa === 'carica_leone')) { const chi = this.attori.get(e.t === 'colpo' ? e.a : e.chi), io = this.aiuti.io?.(); if (this.effetti.allArrivo(() => this.evento(e), e.t === 'colpo' && chi && io ? () => { const q = this.aiuti.io!(); return Math.hypot(chi.x - q.x, chi.z - q.z) < 2.1; } : undefined)) return; } // il leone deve prima arrivare
     switch (e.t) {
-      case 'benvenuto': this.svuota(); this.io = e.io; break;
+      case 'benvenuto': this.svuota(); this.sfida = null; this.io = e.io; break;
       case 'appare': this.appare(e.e); break;
+      case 'duello' as never: { const d = (e as unknown as { duello: { a: { id: IdEntita }; b: { id: IdEntita }; fase: string } | null }).duello; if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
       case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
       case 'foto': {
         const s = this.t - e.ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005);
@@ -66,7 +67,7 @@ export class Regista {
   anticipa(nome: string, x: number, z: number, dir: number, colpo = 1) {
     const zona = PORTATA[nome]; if (!zona || nome === 'carica_leone') return; const m = nome === 'attacco' ? 'base' : nome;
     for (const a of this.attori.values()) {
-      if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto' || a.via) continue;
+      if (!this.nemico(a) || a.azione === 'morto' || a.via) continue;
       const d = Math.hypot(a.x - x, a.z - z), g = Math.atan2(a.x - x, a.z - z) - dir, k = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))); if (d > zona[0] * 0.94 || (k > zona[1] * 0.9 && d > 1.2)) continue;
       const v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < 0.4) { v.quanti++; continue; } // la simulazione è arrivata prima
       if (v && v.mossa === m && v.quanti > 0 && this.t - v.t < 0.4) { v.quanti++; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: 1 };
@@ -93,12 +94,15 @@ export class Regista {
   /** metri dal centro al muso verso un punto: chi attacca si ferma prima */
   muso(id: IdEntita, x: number, z: number) { const a = this.attori.get(id); return !a ? 0.5 : a.pietra ? 1.6 : this.ingombro(a, x - a.x, z - a.z); }
   private largo(a: Attore) { return Math.min(1.1, 0.34 + (a.corpo?.altezza ?? 1) * 0.24); }
+  /** chi si può colpire: mostri, Pietre, lo sfidante di un duello, un nemico dell'altro regno */
+  private sfida: IdEntita | null = null;
+  nemico(a: Attore) { return a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra' || (a.scheda.tipo === 'giocatore' && (this.sfida === a.scheda.id || !!a.scheda.ostile || !!this.aiuti.ostile?.(a.scheda, a.x, a.z))); }
   /** distanza dell'ultimo nemico sulla linea della carica, larga due metri; null se la strada è libera */
-  fondo(x: number, z: number, dir: number, lunga: number) { let d0: number | null = null; const s = Math.sin(dir), c = Math.cos(dir); for (const a of this.attori.values()) { if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto') continue; const dx = a.x - x, dz = a.z - z, av = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (av > 0 && av < lunga && la < 1.4) d0 = Math.max(d0 ?? 0, av); } return d0; }
+  fondo(x: number, z: number, dir: number, lunga: number) { let d0: number | null = null; const s = Math.sin(dir), c = Math.cos(dir); for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto') continue; const dx = a.x - x, dz = a.z - z, av = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (av > 0 && av < lunga && la < 1.4) d0 = Math.max(d0 ?? 0, av); } return d0; }
   /** il corpo su cui cade un'abilità: posizione disegnata, altezza vera */
   sotto(x: number, z: number, dir: number, raggio: number, arco: number): Mira | null { const a = this.mira(x, z, dir, raggio, arco); return a ? { get x() { return a.fx; }, get y() { return a.y; }, get z() { return a.fz; }, alto: a.corpo?.altezza ?? (a.pietra ? 2.4 : 1.6) } : null; }
   /** tutti i corpi a tiro, dal più vicino */
-  tutti(x: number, z: number, dir: number, raggio: number, arco: number): Mira[] { const v: { d: number; a: Attore }[] = []; for (const a of this.attori.values()) { if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto' || a.via) continue; const d = Math.hypot(a.x - x, a.z - z), g = Math.atan2(a.x - x, a.z - z) - dir; if (d <= raggio && Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) <= arco) v.push({ d, a }); } return v.sort((p, q) => p.d - q.d).map(({ a }) => ({ x: a.fx, y: a.y, z: a.fz, alto: a.corpo?.altezza ?? (a.pietra ? 2.4 : 1.6) })); }
+  tutti(x: number, z: number, dir: number, raggio: number, arco: number): Mira[] { const v: { d: number; a: Attore }[] = []; for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto' || a.via) continue; const d = Math.hypot(a.x - x, a.z - z), g = Math.atan2(a.x - x, a.z - z) - dir; if (d <= raggio && Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) <= arco) v.push({ d, a }); } return v.sort((p, q) => p.d - q.d).map(({ a }) => ({ x: a.fx, y: a.y, z: a.fz, alto: a.corpo?.altezza ?? (a.pietra ? 2.4 : 1.6) })); }
   private inAttesa = new Map<IdEntita, PietraMistica>();
   private pietra(id: IdEntita, x: number, z: number, legge: string) { let p = this.inAttesa.get(id); if (!p) { p = new PietraMistica(this.scena, this.effetti, this.altezza, x, z, legge, this.aiuti.scuoti); this.inAttesa.set(id, p); } const a = this.attori.get(id); if (a) a.pietra = p; return p; }
   /** ora della simulazione secondo l'ultima fotografia */
@@ -119,7 +123,7 @@ export class Regista {
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */
   mira(x: number, z: number, dir: number, raggio = 5, arco = 1.05): Attore | null {
-    let meglio: Attore | null = null, d0 = 1e9; for (const a of this.attori.values()) { if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto') continue; const d = Math.hypot(a.x - x, a.z - z); if (d > raggio) continue; let k = Math.atan2(a.x - x, a.z - z) - dir; k = Math.abs(Math.atan2(Math.sin(k), Math.cos(k))); if (k > arco && d > 1.6) continue; const v = d + k * 1.5; if (v < d0) { d0 = v; meglio = a; } } return meglio;
+    let meglio: Attore | null = null, d0 = 1e9; for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto') continue; const d = Math.hypot(a.x - x, a.z - z); if (d > raggio) continue; let k = Math.atan2(a.x - x, a.z - z) - dir; k = Math.abs(Math.atan2(Math.sin(k), Math.cos(k))); if (k > arco && d > 1.6) continue; const v = d + k * 1.5; if (v < d0) { d0 = v; meglio = a; } } return meglio;
   }
   aggiorna(dt: number, t: number, camera: THREE.Vector3) {
     this.t = t; if (this.attese.length) { const ora = this.attese.filter((q) => q.t <= t); if (ora.length) { this.attese = this.attese.filter((q) => q.t > t); for (const q of ora) q.fa(); } } const vista = t - (this.scarto ?? 0) - RITARDO; this.vicini.length = 0; for (const a of this.attori.values()) if (a.corpo && a.azione !== 'morto' && !a.via && a.scheda.tipo === 'mostro' && Math.hypot(a.x - camera.x, a.z - camera.z) < 22) this.vicini.push(a); this.scosta(dt);
@@ -134,6 +138,6 @@ export class Regista {
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); } }
     }
     for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
-    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.x, z: b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: b.scheda.ostile ?? b.scheda.tipo === 'mostro' } : null); this.segnali.aggiorna(t);
+    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.x, z: b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: b.scheda.ostile ?? this.nemico(b) } : null); this.segnali.aggiorna(t);
   }
 }
