@@ -22,14 +22,14 @@ const danno = (f: Entita) => 1e7 - f.vita;
 /** rapporto tra il danno con la variante e quello senza, sullo stesso bersaglio */
 function rapporto(classe: Classe, via: string, id: string, quale: 0 | 1, z: number, sec = 5) { const prova = (v: boolean) => { const { b, e } = v ? pronto(classe, via, id, quale) : pronto(classe, via), f = bersaglio(b, 0, z); lancia(b, e, id, { bersaglio: f.id, punto: { x: 0, z } }); b.passi(sec); return danno(f); }; return prova(true) / prova(false); }
 
-test('le varianti si leggono dai dati: ogni abilità di Via ne ha due, quelle non pronte sono note', () => {
-  expect(VARIANTI.size).toBe(40); const pronte = [...VARIANTI].flatMap(([id, v]) => v.map((a, i) => [id, i, !!a] as const)); expect(pronte.length).toBe(80); expect(pronte.filter((x) => x[2]).length).toBeGreaterThanOrEqual(38);
+test('le varianti si leggono dai dati: ogni abilità di Via ne ha due, sono tutte pronte', () => {
+  expect(VARIANTI.size).toBe(40); const pronte = [...VARIANTI].flatMap(([id, v]) => v.map((a, i) => [id, i, !!a] as const)); expect(pronte.length).toBe(80); expect(pronte.filter((x) => x[2]).length).toBe(80);
   for (const [id, i, si] of pronte) if (si) expect(JSON.stringify(VARIANTI.get(id)![i])).not.toBe(JSON.stringify(ABILITA.get(id)));      // una variante pronta cambia davvero qualcosa
 });
-test('si sceglie solo dal grado B, fuori dal combattimento, e solo se è pronta', () => {
+test('si sceglie solo dal grado B, fuori dal combattimento', () => {
   const { b, e, st } = pronto('guerriero', 'via_lama'), v = st.abilita.find((a) => a.id === 'ruota_tempesta')!;
   expect(scegli(b, e, 'ruota_tempesta', 0)).toMatchObject({ ok: true, op: 'v-ruota_tempesta0' }); expect(v.variante).toBe(0);
-  v.grado = 'C'; expect(scegli(b, e, 'ruota_tempesta', 0)?.motivo).toBe('grado'); v.grado = 'B'; expect(variantePronta('furia_guerriera', 1)).toBe(false); expect(scegli(b, e, 'furia_guerriera', 1)?.motivo).toBe('non_ancora');
+  v.grado = 'C'; expect(scegli(b, e, 'ruota_tempesta', 0)?.motivo).toBe('grado'); v.grado = 'B'; expect(variantePronta('furia_guerriera', 1)).toBe(true); expect(variantePronta('furia_guerriera', 2)).toBe(false);
   expect(scegli(b, e, 'tempesta', 0)?.motivo).toBe('non_tua'); expect(scegli(b, e, 'colpo_spaccaguardia', 0)?.motivo).toBe('non_tua'); expect(scegli(b, e, 'constructor', 0)?.motivo).toBe('non_tua'); expect(scegli(b, e, 'ruota_tempesta', 7 as 1)?.motivo).toBe('non_valida');
   const f = bersaglio(b, 0, 2); b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1); expect(f.vita).toBeLessThan(1e7); b.eventi(e); expect(scegli(b, e, 'ruota_tempesta', 0)?.motivo).toBe('in_combattimento');
 });

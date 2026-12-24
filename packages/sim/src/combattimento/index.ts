@@ -20,6 +20,7 @@ const SCOPERTO = { durata: 6, danno: 0.25 };
 const PREMIO_SCHIVATA = { rallenta: 0.6, sec: 0.3, critico: 0.1, durata: 3, margine: 0.1 };
 const PARATA = 0.5;             // un colpo parato toglie metà danno
 const RIFLESSO_ENTRO = 6;       // il riflesso vale solo in mischia
+const FURTO_MASSIMO = DATI.incisioni.tettiPersonaggio['furto vita %'] / 100;
 const TICK = 1;                 // secondi tra due danni nel tempo
 const ULTIMO_PERCENTO = 0.01;   // sotto questa vita veleno e fuoco non uccidono un giocatore
 
@@ -53,6 +54,20 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   }
   function ferisci(e: Entita, quanto: number) { e.vita = Math.max(0, e.vita - quanto); if (e.g) { e.g.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita'); } }
 
+  /** un effetto che para qualcosa "ogni tot secondi" (Guscio Fragile, Giada Dura): vero = ha parato adesso */
+  function para(e: Entita, quale: 'colpoOgni' | 'controlloOgni'): boolean {
+    const f = e.effetti.find((x) => x.dati?.[quale] && (x.dati.pronto ?? 0) <= m.ora + EPS); if (!f) return false;
+    f.dati!.pronto = m.ora + f.dati![quale]; return true;
+  }
+  const stessoGruppo = (a: Entita, id: number | undefined) => id === a.id || (m.s.gruppo.membri?.(a) ?? []).some((x) => x.id === id);
+  /** quello che gli effetti di chi colpisce e di chi subisce aggiungono al danno (varianti) */
+  function ritocca(da: Entita, a: Entita): number {
+    let k = 1; if (!da.g) return k;
+    for (const f of da.effetti) if (f.dati?.fermo && m.ora - lavoro(da).fermoDa + EPS >= f.dati.fermoDa) k *= 1 + f.dati.fermo;
+    const segna = da.effetti.find((f) => f.dati?.segna); if (segna) { effetto(a, { id: 'segno_branco', durata: segna.finoA - m.ora, valore: segna.dati!.segna, da }); segna.dati!.segna = 0; }
+    for (const f of a.effetti) if (f.id === 'segno_branco' && stessoGruppo(da, f.da)) { k *= 1 + (f.valore ?? 0); break; }
+    return k;
+  }
   function infliggi(da: Entita, a: Entita, c: Colpo): number {
     if (!nemici(da, a) || a.vita <= 0) return 0;
     const pvp = !!(da.g && a.g), dot = c.tipo === 'dot', bd = da.g && lavoro(da).b, ba = a.g && lavoro(a).b;
@@ -60,14 +75,17 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       m.manda({ t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita), ...(c.mossa && { mossa: c.mossa }), ...(c.spinta && tipo !== 'mancato' && { spinta: c.spinta }) }, { vicino: a });
     if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(0, false, 'mancato'); return 0; }
     let critico = false, d: number;
+    const affilato = !dot && da.g ? da.effetti.find((f) => f.dati?.affilato) : undefined;
     if (c.fisso !== undefined) d = c.fisso;
     else {
-      critico = c.critico ?? (!c.senzaCritico && m.caso.prova(da.critico + (c.critExtra ?? 0)));
+      if (affilato) affilato.dati!.affilato = 0;
+      critico = affilato ? true : c.critico ?? (!c.senzaCritico && m.caso.prova(da.critico + (c.critExtra ?? 0)));
       d = danno({ att: attaccoDi(da), dif: difesaDi(a) * Math.max(0, 1 - (c.perfora ?? 0) - (bd ? bd.perforazione : 0)), coeff: c.coeff, critico, bonus: c.bonus ?? 0, pvp, coeffPvp: coeffPvp(da.livello, PVP.coefficienteDanno) });
-      if (critico && bd) d *= (R.critico + bd.dannoCritico) / R.critico;
+      if (critico && bd) d *= (R.critico + bd.dannoCritico + (c.critDanno ?? 0)) / R.critico;
       if (ba && ba.blocco > 0 && m.caso.prova(ba.blocco)) d *= 1 - PARATA;
     }
     d *= Math.max(0, 1 + somma(a, 'dannoSubito')) * Math.max(0, 1 + somma(da, 'dannoInflitto'));
+    if (!dot) d *= ritocca(da, a);
     if (a.difende) d *= a.difende(da);
     if (pvp) {
       d *= 1 - ba!.menoDaGiocatori;
@@ -81,19 +99,31 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     d = Math.max(1, Math.round(d));
     if (dot && a.g) d = Math.min(d, Math.floor(a.vita - a.vitaMax * ULTIMO_PERCENTO));
     if (d <= 0) return 0;
+    if (a.g && a.effetti.length) {                                     // quello che si mette in mezzo prima della vita
+      if (!dot && para(a, 'colpoOgni')) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(0, false, 'mancato'); return 0; }
+      const velo = a.effetti.find((f) => f.dati?.veloMana), scudo = a.effetti.find((f) => f.id === 'scudo'), st = a.g.stato;
+      if (velo) { const paga = Math.min(Math.floor(st.mana), Math.floor(d * velo.dati!.veloMana)); if (paga > 0) { st.mana -= paga; d -= paga; m.sporca(a, 'mana'); } }
+      if (scudo) { const tolto = Math.min(d, scudo.valore ?? 0); d -= tolto; scudo.valore = (scudo.valore ?? 0) - tolto; if (scudo.valore <= 0) spegni(a, scudo); }
+      if (d <= 0) { a.ultimoScontro = da.ultimoScontro = m.ora; dillo(0, false, 'mancato'); return 0; }
+    }
     d = Math.min(d, Math.ceil(a.vita));
     ferisci(a, d); da.ultimoScontro = a.ultimoScontro = m.ora;
     if (c.spinta) spingi(da, a, c.spinta);
     dillo(d, critico, c.tipo);
     if (!dot && a.azioneFinoA <= m.ora && (a.azione === 'fermo' || a.tipo === 'mostro') && a.vita > 0) { a.azione = 'colpito'; a.azioneFinoA = m.ora + 0.25; }
     m.annuncia('danno', { da, a, danno: d });
-    if (bd && bd.furtoVita > 0 && !dot) curaZitta(da, d * bd.furtoVita);
+    if (bd && !dot) {
+      const fame = da.effetti.find((f) => f.dati?.fame && da.vita < da.vitaMax * f.dati.fame), furto = Math.min(FURTO_MASSIMO, bd.furtoVita + (fame?.stat?.furtoVita ?? 0)); if (furto > 0) curaZitta(da, d * furto);
+      // il mana è una riserva più piccola della vita: si ruba la stessa quota
+      const diMana = somma(da, 'furtoMana'); if (diMana > 0) daiMana(da, d * diMana * da.g!.stato.manaMax / da.vitaMax);
+    }
     if (a.vita <= 0) muori(a, da);
     else if (ba && ba.riflesso > 0 && !dot && distanza(da, a) <= RIFLESSO_ENTRO) infliggi(a, da, { coeff: 0, tipo: 'dot', mossa: 'riflesso', fisso: d * ba.riflesso });
     return d;
   }
+  function daiMana(e: Entita, mana: number) { const st = e.g!.stato, nuovo = Math.min(st.manaMax, st.mana + mana); if (nuovo !== st.mana) { st.mana = nuovo; m.sporca(e, 'mana'); } }
   function curaZitta(e: Entita, quanta: number): number {
-    const prima = e.vita; e.vita = Math.min(e.vitaMax, e.vita + quanta);
+    quanta *= Math.max(0, 1 + somma(e, 'cureRicevute')); const prima = e.vita; e.vita = Math.min(e.vitaMax, e.vita + quanta);
     if (e.g) { e.g.stato.vita = Math.ceil(e.vita); if (e.vita !== prima) m.sporca(e, 'vita'); }
     return e.vita - prima;
   }
@@ -123,6 +153,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (su.morto || ef.durata <= 0) return false;
     let { id, durata } = ef;
     if (CONTROLLI.has(id)) {
+      if (para(su, 'controlloOgni')) return false;
       if (su.tipo === 'pietra') return false;
       const pvp = !!(su.g && ef.da?.g), r = ricordo(su);
       const tipo = su.m && MOSTRI.get(su.m.dato)?.tipo;
@@ -168,6 +199,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
         f.prossimoTick += TICK;
         const da = f.da === undefined ? undefined : m.entita.get(f.da);
         if (da && f.valore) infliggi(da, e, { coeff: 0, tipo: 'dot', mossa: f.id, fisso: f.valore * TICK });
+        if (da?.g && !da.morto && f.dati?.mana) daiMana(da, da.g.stato.manaMax * f.dati.mana * TICK);
         if (e.morto) return;
       }
       if (m.ora + EPS >= f.finoA) spegni(e, f);

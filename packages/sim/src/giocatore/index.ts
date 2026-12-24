@@ -61,7 +61,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       velocitaAttacco: Math.min(TETTI["velocità d'attacco %"] / 100, i("velocità d'attacco %") + p('velocitaAttacco')), furtoVita: Math.min(TETTI['furto vita %'] / 100, i('furto vita %') + p('furtoVita')),
       riflesso: i('riflesso %') + p('riflesso'), vitaAlSecondo: p('vitaAlSecondo'), perforazione: i('perforazione %'), dannoCritico: i('danno critico %'), dannoAbilita: i('danno abilità %'), velocitaAbilita: i('velocità abilità %'),
       schivata: i('schivata %'), blocco: i('blocco %'), menoDaGiocatori: i('danni da giocatori -%'), resistenzaControlli: i('resistenza ai controlli %'), menoRallentamenti: i('durata rallentamenti -%'),
-      rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %'), durataPotenziamenti: p('durataPotenziamenti'), pozioni: i('effetto pozioni %'),
+      rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %') + p('rigeneraMana'), durataPotenziamenti: p('durataPotenziamenti'), pozioni: i('effetto pozioni %'),
     };
     l.b = b; e.vita = Math.min(e.vita, e.vitaMax);
     const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));
@@ -85,7 +85,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (!salvato) st.regno = c.regno;
     st.schivate = { cariche: st.schivate.massimo, massimo: st.schivate.massimo, prossimaA: 0 };
     // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
-    for (const a of st.abilita) a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0);
+    for (const a of st.abilita) { a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0); if (a.cariche !== undefined) a.cariche = abilitaUsata(a).extra.cariche; }
     st.catena.scadeA = x.catena ? m.ora + x.catena : 0;
     l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
@@ -109,7 +109,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const extra: Extra = {
       oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ...(m.mappa.sicure.some((z) => distanza(e, z) <= z.raggio) && { riposaDa: m.adesso() }), operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
       pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
-      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
+      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, pronto: 0 } })),
     };
     return { versione: 1, stato: st, x: e.x, z: e.z, extra: extra as unknown as Record<string, unknown> };
   }
@@ -169,7 +169,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (costo) { if (!conChiave) return 'op_mancante'; if (st.aurei < costo) return 'aurei'; st.aurei -= costo; m.sporca(e, 'aurei'); }
     const prima = st.abilita.filter((a) => ABILITA.get(a.id)?.via), nuove = abilitaDi(st.classe, id).filter((a) => a.via);
     // livelli, gradi e libri passano all'abilità corrispondente dell'altra Via: la prima con la prima, la seconda con la seconda
-    const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], variante: undefined, id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
+    const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], variante: undefined, cariche: undefined, id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
     const sposta = (r: Record<string, unknown> | undefined, da: string, a: string) => { if (r && r[da] !== undefined) { r[a] = r[da]; delete r[da]; } };
     nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
     for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
@@ -181,7 +181,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const v = e.g!.stato.abilita.find((a) => a.id === id), no = (motivo: string) => dillo(e, typeof op === 'string' && op.length <= 64 ? op : 'variante', false, motivo);
     if (e.morto) return no('morto'); if (!v || !VARIANTI.has(id)) return no('non_tua'); if (quale !== 0 && quale !== 1) return no('non_valida'); if (!haVariante(v)) return no('grado');
     if (!variantePronta(id, quale)) return no('non_ancora'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento');
-    v.variante = quale; v.ricarica = abilitaUsata(v).ricarica; m.sporca(e, 'abilita'); return dillo(e, op, true);
+    v.variante = quale; const a = abilitaUsata(v); v.ricarica = a.ricarica; v.cariche = a.extra.cariche; delete lavoro(e).cariche[id]; m.sporca(e, 'abilita'); return dillo(e, op, true);
   }
   function impara(e: Entita, id: string): boolean {
     const st = e.g!.stato, v = st.abilita.find((a) => a.id === id), a = ABILITA.get(id);

@@ -90,7 +90,7 @@ export interface Colpo {
   tipo: 'normale' | 'abilita' | 'dot'; mossa?: string; /** metri di spinta */ spinta?: number;
   /** bonus aggiuntivo 0.2 = +20% */ bonus?: number; critico?: boolean; senzaCritico?: boolean;
   /** danno già calcolato: salta la formula */ fisso?: number;
-  /** 0.3 = +30% di probabilità di critico, solo per questo colpo */ critExtra?: number; /** 0.2 = ignora il 20% della difesa */ perfora?: number;
+  /** 0.3 = +30% di probabilità di critico, solo per questo colpo */ critExtra?: number; /** 0.2 = ignora il 20% della difesa */ perfora?: number; /** 0.2 = se è critico fa x2 invece di x1,8 */ critDanno?: number;
 }
 export interface SistemaCombattimento extends Sistema {
   /** calcola e applica un colpo, manda 'colpo', annuncia 'danno' e se serve 'morte'. Ritorna il danno fatto. */

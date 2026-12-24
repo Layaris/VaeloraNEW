@@ -26,6 +26,13 @@ export interface Particolari {
   quotaBruciatura?: number; secondiArea?: number; dotColpiBase?: { quota: number; sec: number }; costoVita?: number; portata?: number; velo?: number; saldoDalGrado?: Grado; menoCuraPvp?: number; pulisce?: boolean;
   // solo nelle varianti
   attiraPrimo?: number; beveMana?: boolean; vitaPerColpito?: { quota: number; massimo: number }; curaIntorno?: number; corsaPiena?: boolean; curaGruppo?: { metri: number; quota: number }; scioglie?: boolean;
+  /** durata dei colpi moltiplicata */ allunga?: number; /** durata dei colpi, se quella di base non c'è */ dura?: number; cariche?: number; critDanno?: number;
+  /** l'area resta a terra */ resta?: { sec: number; striscia?: boolean }; /** la stessa forma si ripete dopo un po' */ ripeti?: { dopo: number; quota: number; indietro?: boolean };
+  /** secondi per tornare dov'era */ ritorno?: number; carica?: { sec: number; danno: number }; saltoIndietro?: number; /** l'area segue il bersaglio, m/s */ segue?: number; /** lo scoppio arriva dopo, senza tenere fermo chi lancia */ ritardo?: number;
+  /** il globo attraversa tutti, m/s */ attraversa?: number; cerca?: boolean; tornaAlPrimo?: boolean; rimbalzi?: number; curaPerSalto?: number;
+  /** scudo ai compagni, in quota di vita: di chi lancia o di chi lo riceve */ scudo?: { quota: number; diChi: 'lancia' | 'riceve' }; manaDaiBruciati?: number; manaDalFurto?: boolean;
+  veloAffilato?: boolean; velenoSomma?: number; velenoMenoCure?: number; curaLunga?: { subito: number; resto: number; sec: number }; daSolo?: number;
+  /** numeri che l'effetto si porta dietro (li legge il combattimento) */ dati?: Record<string, number>;
 }
 
 const N = '(\\d+(?:,\\d+)?)';
