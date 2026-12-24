@@ -117,4 +117,9 @@ describe('partenze, arresti e giri del guerriero', () => {
     const giu = (_x: number, z: number) => -z * 0.25; { const s = scena(giu); s.v.dz = 1; s.passo(2); let tot = 0, n = 0; s.passo(1.08, () => { tot += (Math.asin(verso(s)[2].y) * 180) / Math.PI; n++; }); expect(tot / n).toBeLessThan(-36); }
     const seduta = (suolo: (x: number, z: number) => number) => { const s = scena(suolo); s.v.dz = 1; s.passo(1.6); s.v.dz = 0; let m = 9; s.passo(0.5, () => { const b = osso(s, 'pelvis'); m = Math.min(m, b.y - suolo(b.x, b.z)); }); return m; }; expect(seduta(PIANO) - seduta(giu)).toBeGreaterThan(0.04);
   });
+  it('un\'abilità presa in pieno interrompe l\'attacco: petto indietro e spada bassa per tre decimi, senza scatti', () => {
+    for (const m of ['attacco1', 'attacco3', 'attacco5']) for (const quando of [0.05, 0.15, 0.25]) { const s = scena(), dove = `${m} a ${quando}`; s.p.allerta = true; s.passo(1); s.p.mossa(m, MOSSE[m].durata); s.passo(quando); let prima = verso(s); s.p.colpitoDa({ x: 0, z: 2 }, true, true); expect(s.p.mossaInCorso, dove).toBe('colpito_forte');
+      let t = 0;      // un colpo forte dalla guardia fa 17 gradi di busto in un fotogramma: interrompendo un attacco non deve fare di più
+      s.passo(0.55, () => { t += PASSO_MOTO; const o = verso(s), g = o.map((v, i) => (v.angleTo(prima[i]) * 180) / Math.PI), petto = (Math.atan2(o[0].z, o[0].y) * 180) / Math.PI; expect(g[0], `${dove}: busto a ${t.toFixed(2)}`).toBeLessThan(20); expect(g[1], `${dove}: braccio a ${t.toFixed(2)}`).toBeLessThan(45); if (t > 0.10 && t < 0.28) expect(petto, `${dove}: petto a ${t.toFixed(2)}`).toBeLessThan(-8); if (t > 0.18 && t < 0.38) expect(o[2].y, `${dove}: lama a ${t.toFixed(2)}`).toBeLessThan(-0.2); prima = o; }); }
+  });
 });

@@ -164,7 +164,7 @@ export class Personaggio {
     { const f = this.frusta, p = this.radice.position, x = da ? p.x - da.x : -Math.sin(this.radice.rotation.y), z = da ? p.z - da.z : -Math.cos(this.radice.rotation.y), l = Math.hypot(x, z); if (l > 0.01) { f.x = x / l; f.z = z / l; f.v = Math.max(f.v, (forte ? 0.42 : 0.28) * (inMossa ? 0.35 : 0.6) * 33); } }
     if (inMossa) { const b = this.botta; if (b.t > 0.14) { const a = this.radice.rotation.y, f = this.frusta, l = f.x * Math.cos(a) - f.z * Math.sin(a); b.t = 0; b.x = f.x; b.z = f.z; b.k = forte ? 1.25 : 1; b.lato = Math.abs(l) > 0.4 ? (l > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1; } return; }      // la mossa continua: si vede solo la scossa
     if (forte && (nome === 'colpito' || nome === 'colpito_sinistra' || nome === 'colpito_destra')) nome = 'colpito_forte'; if (c && /^colpito/.test(c.nome) && c.t < 0.16 && nome !== 'colpito_forte') return;      // colpi fitti: la reazione in corso si finisce di leggere
-    this.mossa(nome, MOSSE[nome].durata);
+    const rompe = !!c && /^attacco/.test(c.nome) && c.t < c.durata; this.mossa(nome, MOSSE[nome].durata); if (rompe) this.ritmi = [30, 21, 18, 14];      // dall'attacco interrotto il corpo passa per una strada più lunga: un poco più morbido, mai a scatto
   }
   private spinge = 0; private velVista = 0; private scia = false;
   private chiudiScia() { if (this.scia) { this.scia = false; this.evento?.('scia_fine'); } }
