@@ -105,10 +105,10 @@ def arco(z, a0, a1, r, n=9, cy=.0, ry=None): return [(math.sin(a) * r, -math.cos
 def falde(c, pz):
     # dall'interno: cuoio rosso, lamelle blu con orlo di metallo, cuoio bruno con orlo e borchie. Aderenti ai calzoni, si aprono solo sui fianchi
     def pann(nome, mat, a0, a1, giu, sag, cont, marg, pg): return telo(c, nome, mat, arco(1.128, a0, a1, .160, 9, -.004, .136), giu, 9, 15, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, spess=.005, urto=c.t_cal, alfa=False, dens=1.5, ossa=nome.startswith('falda_rossa'), apre=.36)
-    ter = pann('falda_rossa_l', 'falda_rossa', .62, 1.80, .415, .018, lambda u, v: np.minimum(interp(u, [0, .5, 1], [.93, 1.0, .97]) - v + .002, (u - .30 * np.clip(v - .25, 0, 1) + .004) * 2), .004, (2.2, .015))
-    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.00, .300, .026, lambda u, v: np.minimum(interp(u, [0, .35, .8, 1], [.84, .95, 1.0, .97]) - v + .002, (u - .16 * np.clip(v - .2, 0, 1) + .004) * 2), .011, (1.6, .008))
+    ter = pann('falda_rossa_l', 'falda_rossa', .62, 1.80, .455, .018, lambda u, v: np.minimum(interp(u, [0, .5, 1], [.93, 1.0, .97]) - v + .002, (u - .30 * np.clip(v - .25, 0, 1) + .004) * 2), .004, (2.2, .015))
+    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.00, .335, .026, lambda u, v: np.minimum(interp(u, [0, .35, .8, 1], [.84, .95, 1.0, .97]) - v + .002, (u - .16 * np.clip(v - .2, 0, 1) + .004) * 2), .011, (1.6, .008))
     sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .06, .5, .92, 1], [.66, .74, 1.0, .80, .72]) - v + .002, .021, (1, .0))
-    for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .400, 0, 1), .03); p.pesi = {k: w for k, w in p.pesi.items() if w.max() > 0}
+    for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .440, 0, 1), .03); p.pesi = {k: w for k, w in p.pesi.items() if w.max() > 0}
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
     for n in ('falda_1', 'falda_2'):
         pa, h, t = OSSA_EXTRA[n + '_l']; s = V(-1, 1, 1); OSSA_EXTRA[n + '_r'] = (pa.replace('_l', '_r') if pa != 'pelvis' else pa, h * s, t * s)
@@ -118,13 +118,13 @@ def teli(c, pz):
     pz.append(telo(c, 'tabarro', 'tabarro', [(-.066, -.152, 1.130), (.012, -.158, 1.130), (.092, -.146, 1.130)], .675, 19, 14, .032, lambda u, v: interp(u, [0, 1], [1.0, .75]) - v + .012, 'tab_a', 4, urto=c.t_cal, svasa=.14, pieghe=(1.4, .015), dens=1.25))
     pz.append(telo(c, 'striscia_a_r', 'striscia', [(-.112, -.142, 1.140), (-.092, -.150, 1.140), (-.070, -.154, 1.140)], .40, 13, 6, .026, un, 'str_r', 3, urto=c.t_fal2, marg=.010, pieghe=(1, .006), dens=1.1))
     q = telo(c, 'striscia_a_l', 'striscia', [(.088, -.152, 1.140), (.104, -.146, 1.140), (.120, -.137, 1.140)], .26, 10, 5, .026, un, 'tab_a', 4, urto=c.t_fal2, marg=.010, pieghe=(1, .006), dens=1.1, ossa=False); pesi_catena(q, 'tab_a', 4, (1.125 - q.v[:, 2]) / .585); pz.append(q)
-    pz.append(telo(c, 'dietro_blu_r', 'dietro_blu', [(-.050, .112, 1.105), (-.105, .098, 1.105), (-.160, .045, 1.105)], .455, 15, 13, .020, lambda u, v: interp(u, [0, .5, .92, 1], [.76, .87, 1.0, .97]) - v + .004, 'blu_r', 3, urto=c.t_cal, svasa=.75, pieghe=(1.8, .013), dens=1.05, apre=.26, marg=.008))
+    pz.append(telo(c, 'dietro_blu_r', 'dietro_blu', [(-.066, .108, 1.105), (-.112, .094, 1.105), (-.160, .045, 1.105)], .455, 15, 13, .020, lambda u, v: interp(u, [0, .5, .92, 1], [.76, .87, 1.0, .97]) - v + .004, 'blu_r', 3, urto=c.t_cal, svasa=.75, pieghe=(1.8, .013), dens=1.05, apre=.26, marg=.008))
     pz.append(telo(c, 'dietro_blu_l', 'dietro_blu', [(.118, .092, 1.105), (.150, .060, 1.105), (.166, .015, 1.105)], .455, 13, 9, .020, lambda u, v: interp(u, [0, 1], [.94, 1.0]) - v + .004, 'blu_l', 3, urto=c.t_cal, svasa=.60, pieghe=(1.0, .010), dens=1.0, apre=.30, marg=.008))
     t2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'dietro'))])
-    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.052, .118, 1.150), (0, .124, 1.150), (.052, .118, 1.150)], .56, 17, 10, .028, lambda u, v: interp(u, [0, 1], [1.0, .80]) - v + .006, 'rosso', 3, urto=t2, marg=.016, svasa=.45, pieghe=(1.5, .012), dens=1.2))
+    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.060, .116, 1.150), (0, .124, 1.150), (.060, .116, 1.150)], .56, 17, 10, .028, lambda u, v: interp(u, [0, 1], [1.0, .76]) - v + .006, 'rosso', 3, urto=t2, marg=.026, svasa=.30, pieghe=(1.2, .009), dens=1.2))
     for lato, s in (('l', 1), ('r', -1)):
-        a = [(math.sin(q) * .152, -math.cos(q) * .127, 1.06) for q in (1.35 * s, 1.70 * s, 2.05 * s)]
-        q = telo(c, 'straccio_' + lato, 'straccio', a, .56 if s > 0 else .52, 14, 8, .012, un, 'strac_' + lato, 3, urto=c.t_cal, marg=.006, svasa=.30, pieghe=(1.8, .016), dens=1.0, fase=s, apre=.30)
+        a = [(math.sin(q) * .152, -math.cos(q) * .127, 1.06) for q in (1.05 * s, 1.45 * s, 1.85 * s)]
+        q = telo(c, 'straccio_' + lato, 'straccio', a, .60 if s > 0 else .57, 14, 9, .012, un, 'strac_' + lato, 3, urto=c.t_cal, marg=.006, svasa=.45, pieghe=(1.8, .018), dens=1.0, fase=s, apre=.44)
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa

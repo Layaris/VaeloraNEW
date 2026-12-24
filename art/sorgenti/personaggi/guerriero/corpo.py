@@ -39,7 +39,7 @@ def alza_spalle(P):
 def spiana(P, F):
     """Toglie le pieghe secche della rete ai lati del mento e sulle guance; labbra, naso e occhi restano come sono."""
     from geo import liscia
-    l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.0235, .031, x) * l(.078, .062, x) * l(1.690, 1.672, z) * l(1.612, 1.624, z) * l(-.03, -.06, P[:, 1]); return P + (liscia(P, F, 9, .5) - P) * m[:, None]
+    l = volto.liscio; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.0235, .031, x) * l(.078, .062, x) * l(1.690, 1.672, z) * l(1.612, 1.624, z) * l(-.03, -.06, P[:, 1]); P = P + (liscia(P, F, 9, .5) - P) * m[:, None]; x, z = np.abs(P[:, 0]), P[:, 2]; m = l(.013, .022, x) * l(.056, .046, x) * l(1.660, 1.650, z) * l(1.606, 1.614, z) * l(-.05, -.08, P[:, 1]); return P + (liscia(P, F, 5, .5) - P) * m[:, None]
 def crea_corpo(dati, scala_testa=1.0):
     ob, co, mappa, centro, (verts, faces, groups) = bu.crea(dati, 'm', 1.0, .45, .6, 1.0, extra=FORME, nome='corpo')
     ao = bu.scheletro(dati, co, mappa, centro, ob)
@@ -70,6 +70,10 @@ def crea_corpo(dati, scala_testa=1.0):
     bpy.ops.object.mode_set(mode='OBJECT')
     # volto sulla tavola: mire, occhi più grandi, palpebre che poggiano sul globo, testa appena più piccola
     P = np.array([v.co[:] for v in ob.data.vertices]); W = np.array([sum(g.weight for g in v.groups if g.group == ih) for v in ob.data.vertices]); P = volto.modella(P); P = spiana(P, [tuple(f.vertices) for f in ob.data.polygons]); ph = np.array(fisse['head'][1]); occhi = {}
+    # spigolo della mandibola: una linea dall'orecchio al mento; appena sopra la carne esce, appena sotto rientra e sale, così il viso si stacca dal collo
+    x_, y_, z_ = np.abs(P[:, 0]), P[:, 1], P[:, 2]; l_ = volto.liscio; s_ = np.interp(y_, [-.150, -.135, -.105, -.070, -.045, -.028, -.018], [1.6115, 1.6140, 1.6220, 1.6355, 1.6480, 1.6620, 1.6750]) - z_; do = l_(-.012, -.028, y_) * W
+    P[:, 0] += np.sign(P[:, 0]) * do * l_(.016, .030, x_) * (.0022 * np.exp(-((s_ + .004) / .006) ** 2) - .0100 * np.exp(-((s_ - .014) / .010) ** 2)); P[:, 2] += do * .0040 * np.exp(-((s_ - .012) / .009) ** 2)
+    from geo import liscia; m_ = l_(-.110, -.075, y_) * l_(.030, .010, y_) * l_(.004, .012, s_) * l_(.050, .030, s_) * l_(.025, .040, x_); P = P + (liscia(P, [tuple(f.vertices) for f in ob.data.polygons], 8, .5) - P) * m_[:, None]
     for l in 'lr':
         v, c, R = volto.occhio(np.array(parti[f'helper-{l}-eye'][0])); occhi[l] = (c, R); d = P - c; n = np.linalg.norm(d, axis=1); k = (n < R + .0010) & (n > R * .35) & (d[:, 1] < R * .2); P[k] = c + d[k] / n[k][:, None] * (R + .0010); parti[f'helper-{l}-eye'] = (volto.scala(v, np.ones(len(v)), ph), parti[f'helper-{l}-eye'][1])
     if os.environ.get('MISURA_OCCHI'):      # dove cade davvero il bordo delle palpebre, nelle misure prima della scala
@@ -82,7 +86,7 @@ def crea_corpo(dati, scala_testa=1.0):
             print('occhio x %.4f' % x, 'z %.4f .. %.4f' % (min(a), max(a)) if a else '-')
     P = volto.scala(P, W, ph)
     # collo largo e forte come nella tavola (i trapezi salgono verso la nuca)
-    x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .16 * b, .012 * ind, 0 * z], 1)
+    x, y, z = P.T; liscio = volto.liscio; b = liscio(1.50, 1.58, z) * liscio(1.690, 1.630, z) * liscio(.135, .085, np.abs(x)) * np.where(z > 1.585, liscio(-.112, -.082, y), 1); b = b * (1 - W) ** .8; ind = liscio(1.52, 1.60, z) * liscio(1.700, 1.640, z) * liscio(-.050, .030, y) * liscio(.12, .06, np.abs(x)) * (1 - .55 * W); P = P + np.stack([x * .24 * b, .012 * ind, 0 * z], 1)
     P[:, 2] += alza_spalle(P)
     for v, p in zip(ob.data.vertices, P): v.co = p
     for g in parti:

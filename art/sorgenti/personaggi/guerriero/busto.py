@@ -43,9 +43,9 @@ def busto(c, pz):
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4
     m = W(nastro('giromanica_l', R, .027, c.t_gilet, 'giromanica', alto=.0050, dentro=.005, nu=3, chiuso=True)); pz += [m, m.specchia('giromanica_r')]
     # emblema della schiena, in bronzo scuro
-    nx, nz = 54, 58; D = scultura.emblema(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .218, 1.590 - T * .235; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 54, 58; D = scultura.drago(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .240, 1.592 - T * .250; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .009 + H * .021, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
+    e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .008 + H * .026, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); bordo_giu(e, V(0, -.012, 0)); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
         cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
