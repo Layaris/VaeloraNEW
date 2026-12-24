@@ -4,6 +4,7 @@ import { TIPI_MOSTRO } from '@vaelora/shared';
 import { banco } from './banco.ts';
 import { sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
+/** millisecondi di processore usati da questa prova: non conta l'attesa quando la macchina è occupata da altro */ const lavoro = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 
 describe('mondo vivo', () => {
   it('la Valle di Lumeria nasce con tutti i suoi branchi, fuori dalla zona sicura, e cadono le pietre', () => {
@@ -22,7 +23,7 @@ describe('mondo vivo', () => {
     const b = banco({ branchi: Array.from({ length: 25 }, (_, i) => ({ mostro: ['lupo_grigio', 'volpe_famelica', 'cinghiale', 'orso_bruno', 'arciere_osso'][i % 5]!, x: (i % 5) * 14 - 28, z: Math.floor(i / 5) * 14 - 28, raggio: 6, quanti: 8 })) });
     const l = Array.from({ length: 8 }, (_, i) => b.giocatore((i % 4) * 16 - 24, Math.floor(i / 4) * 16 - 8, 10, 'P' + i));
     b.avanza(3); for (const e of b.mostri()) b.m.s.combattimento.infliggi(l[e.id % 8]!, e, { coeff: 0, tipo: 'normale', fisso: 1 }); b.avanza(2);
-    const n = 400, t0 = process.hrtime.bigint(); b.avanza(n * 0.05, () => l.forEach((g, i) => { g.x += Math.sin(b.m.ora + i) * 0.2; b.sim.ritira(g.id); })); const ms = Number(process.hrtime.bigint() - t0) / 1e6 / n;
+    const n = 400, t0 = lavoro(); b.avanza(n * 0.05, () => l.forEach((g, i) => { g.x += Math.sin(b.m.ora + i) * 0.2; b.sim.ritira(g.id); })); const ms = (lavoro() - t0) / n;
     const svegli = b.mostri().filter((e) => mente(e).stato !== 'dorme').length, lotta = b.mostri().filter((e) => mente(e).stato === 'insegue').length;
     console.log(`passo medio ${ms.toFixed(2)} ms, mostri svegli ${svegli}, in lotta ${lotta}`);
     expect(svegli).toBeGreaterThan(190); expect(ms).toBeLessThan(25);

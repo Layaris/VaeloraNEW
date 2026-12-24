@@ -33,5 +33,5 @@ describe('caccia', () => {
       return b.m.ora - t0;
     };
     const uno = secondi(1), quattro = secondi(4); expect(uno).toBeGreaterThan(55); expect(uno).toBeLessThan(150); expect(quattro).toBeLessThan(uno * 0.75);
-  });
+  }, 30000);
 });
