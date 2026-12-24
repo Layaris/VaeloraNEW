@@ -25,9 +25,9 @@ export async function precarica(prime: string[]) {
 function carica(url: string, largo: number): Promise<Figura> {
   let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = scarica(url).then(async (f) => { if (!f) return null; const b = await createImageBitmap(f); return b.width > largo ? createImageBitmap(b, { resizeWidth: largo, resizeQuality: 'high' }) : b; }).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
 }
-/** l'immagine giusta per forma e livello, o null se non è ancora stata fatta */
-export async function figuraDi(forma: string, livello: number, caselle: number): Promise<Figura> {
-  await immagini(); let nome = file.has(forma) ? forma : '', da = -1; for (const k of file.keys()) { const m = /^(.+)-(\d+)$/.exec(k); if (m && m[1] === forma && +m[2] <= Math.max(1, livello) && +m[2] > da) { da = +m[2]; nome = k; } }
+/** l'immagine giusta per forma e livello, o null se non è ancora stata fatta. Alcune serie hanno i colori del regno ("corazza_umbrar-32"): a parità di livello vince quella */
+export async function figuraDi(forma: string, livello: number, caselle: number, regno = ''): Promise<Figura> {
+  await immagini(); let nome = file.has(forma) ? forma : '', da = -1; const sua = `${forma}_${regno}`; for (const k of file.keys()) { const m = /^(.+)-(\d+)$/.exec(k); if (!m || (m[1] !== forma && m[1] !== sua) || +m[2] > Math.max(1, livello)) continue; const v = +m[2] + (m[1] === sua ? 0.5 : 0); if (v > da) { da = v; nome = k; } }
   return nome ? carica(RADICE + 'oggetti/' + file.get(nome)!, caselle * FINE) : null;
 }
 export const fucinaVera = async (): Promise<Figura> => { await immagini(); return file.size ? carica(RADICE + 'fucina.webp', 1100) : null; };
