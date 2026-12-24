@@ -173,7 +173,7 @@ def tenuta(n):
     return 2, 2
 
 def giaco(n):
-    s = FASCE[n]; M = quadro(n, 1., -14); z = corpo([(20, 34), (36, 52), (60, 52), (90, 50), (116, 42), (140, 48), (200, 72)], .64); V = '#8a3cff'; o = {1: CUOIO, 10: RAME}.get(n, s.orn)
+    s = FASCE[n]; M = quadro(n, 1., -14); z = corpo([(20, 34), (36, 52), (60, 52), (90, 50), (116, 42), (140, 48), (200, 72)], .64); V = '#ffae38' if n == 32 and s.gem == '#e0281c' else '#8a3cff'; o = {1: CUOIO, 10: RAME}.get(n, s.orn)
     m1, m2 = {1: (CUOIO_NERO, NERO), 10: (CUOIO_NERO, VIOLA), 20: (NERO, VERDE), 32: (CUOIO_NERO, VIOLA), 52: (OSSIDIANA, VIOLA)}[n]; stof = NERO if n != 10 else VIOLA
     base_schiena(m2, M, o); zf = corpo([(100, 44), (130, 50), (165, 66), (200, 78)], .5)
     pezza('M60 116 L140 116 L168 188 L150 198 L136 186 L118 198 L100 186 L84 198 L66 188 L50 199 L32 186 Z', m2, sopra(zf, -8), M, opera=lambda F: pieghe(F, (F.X - 100) / (40 + (F.Y - 110) * .5), 8 + n, 10, 6, gr(112, 160, F.Y)), strappi=8, seme=f'gs{n}')
@@ -186,7 +186,7 @@ def giaco(n):
         r = np.random.default_rng(n); L = []
         for v in (1, -1):
             for k in range(3): x, y = 100 + v * (8 + k * 13), 122; l = [(x, y)]; [l.append((l[-1][0] + r.uniform(-4, 5) * v, l[-1][1] - r.uniform(5, 9))) for _ in range(4 + k)]; L.append(np.array(l))
-        q = F.linee(L, 1.3); F.h -= F.sfoca(q, .5) * 1.4; F.strato(gr(.2, .8, q), tinta('#3a1080', .3, luce=V, forza=2.6) if n > 1 else tinta('#120c18', .5, luce=V, forza=.1))
+        q = F.linee(L, 1.3); F.h -= F.sfoca(q, .5) * 1.4; F.strato(gr(.2, .8, q), tinta('#3a1080' if V == '#8a3cff' else '#7a3408', .3, luce=V, forza=2.6 if V == '#8a3cff' else 1.5) if n > 1 else tinta('#120c18', .5, luce=V, forza=.1))
     pezza('M66 32 Q58 34 48 42 Q54 64 50 86 Q52 104 57 122 L143 122 Q148 104 150 86 Q146 64 152 42 Q142 34 134 32 Q122 60 102 92 L98 92 Q78 60 66 32 Z', m1, sopra(z, 1), M, alt=3, bis=3, opera=lambda F: (F.solco(['M58 76 Q80 90 98 94', 'M142 76 Q120 90 102 94', 'M56 104 Q100 112 144 104', 'M100 92 L100 122'], 1.5, 1.8), crepe(F)), seme=f'gb{n}')
     for v in (1, -1):   # collo alto e rigido, a punta
         pezza(lato('M100 96 L108 66 L122 42 L122 14 L140 8 L146 30 L138 50 L122 74 Z' if n < 32 else 'M100 98 L108 66 L121 42 L118 12 L142 -4 L150 24 L142 50 L124 76 Z', v), m1 if n > 1 else CUOIO, sopra(z, 6 + (v > 0)), M, alt=2.6, bordo=2.2, mb=o, cuci=4, seme=f'cl{v}')
@@ -231,7 +231,7 @@ def veste(n):
     corda([(56, 107), (78, 111), (100, 112), (122, 111), (144, 107)], 2.2, {1: ROSSO, 10: OSSO, 20: OSSO}.get(n, ROSSO if n == 32 else ORO), M, zc, 10)
     nc = {1: ROSSO, 10: ROSSO, 20: AVORIO, 32: ROSSO, 52: VIOLA}[n]; nappa(92, 114, 46, nc, M, z=42, nodo=s.orn, w=4.6, seme='v1'); nappa(108, 114, 38, nc, M, z=43, nodo=s.orn, w=4.6, seme='v2')
     if n == 1: cabochon(100, 111, 7, '#58c8a0', M, z=40)
-    else: fregio('M100 98 L108 104 L114 111 L108 118 L100 126 L92 118 L86 111 L92 104 Z', None, o if n != 20 else OSSO, M, z=39, alt=4, bis=3.4, retro=False); rombo(100, 111, 5.6, {10: '#e0a030', 20: '#2ab890', 32: '#e0281c', 52: '#8a34f0'}[n], M, z=42)
+    else: fregio('M100 98 L108 104 L114 111 L108 118 L100 126 L92 118 L86 111 L92 104 Z', None, o if n != 20 else OSSO, M, z=39, alt=4, bis=3.4, retro=False); rombo(100, 111, 5.6, {10: '#e0a030', 20: '#2ab890', 32: s.gem, 52: '#8a34f0'}[n], M, z=42)
     # collare: perline, piume, osso, oro
     P = liscia([(66, 44), (76, 64), (100, 80), (124, 64), (134, 44)], passi=7)
     if n in (1, 10, 20):
@@ -252,4 +252,4 @@ def veste(n):
         fregio('M100 62 L108 72 L122 66 L114 80 L100 94 L86 80 L78 66 L92 72 Z', None, ORO, M, z=float(z(100, 78)) + 10, alt=3.6, bis=3, retro=False); rombo(100, 78, 6, s.gem, M, z=float(z(100, 78)) + 13)
     return 2, 2
 
-FORME = {**{f'{k}_umbrar': (f, [32], {}) for k, f in (('corazza', corazza), ('tenuta', tenuta))}, 'corazza': (corazza, T5, {}), 'tenuta': (tenuta, T5, {}), 'giaco': (giaco, T5, {'alone': .3}), 'veste': (veste, T5, {})}
+FORME = {**{f'{k}_umbrar': (f, [32], {}) for k, f in (('corazza', corazza), ('tenuta', tenuta), ('veste', veste))}, 'giaco_umbrar': (giaco, [32], {'alone': .3}), 'corazza': (corazza, T5, {}), 'tenuta': (tenuta, T5, {}), 'giaco': (giaco, T5, {'alone': .3}), 'veste': (veste, T5, {})}

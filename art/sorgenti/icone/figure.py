@@ -6,8 +6,34 @@ STILE = 'belva'   # lupo (fascia 10), ariete (20), belva (32 e 52): lo sceglie f
 VOLTI = {
     'lupo': [(0, -.66), (.12, -.74), (.26, -.6), (.4, -.78), (.62, -1.2), (.74, -.6), (.8, -.2), (1.0, .02), (.78, .12), (.86, .36), (.62, .36), (.5, .66), (.3, .84), (0, 1.12)],
     'ariete': [(0, -.86), (.2, -.94), (.46, -.74), (.62, -.4), (.66, -.06), (.52, .16), (.46, .5), (.36, .84), (.2, 1.02), (0, 1.1)]}
+def fiera(cx, cy, r, mat, M, z=0, occhi='#ff7a20', forza=.8, alt=.6, seme='fiera'):
+    """il muso intero della belva (serie 32): fronte aggrottata, naso largo, guance, fauci con le zanne, criniera a fiamme e barba. Un volto solo, forme fuse una nell'altra."""
+    P = np.array([(0, -.8), (.14, -1.0), (.26, -.8), (.44, -.92), (.5, -.72), (.86, -1.08), (.84, -.6), (1.08, -.5), (.9, -.26), (1.14, -.02), (.9, .1), (1.04, .42), (.78, .42), (.8, .76), (.54, .72), (.44, 1.0), (.26, .92), (0, 1.2)]); P = np.vstack([P, P[-2:0:-1] * [-1, 1]]); L = liscia(np.vstack([P, P[:1]]), passi=6) * .35 + _fitta(np.vstack([P, P[:1]]), 6) * .65
+    F = Foglio(cx - r * 1.2, cy - r * 1.15, cx + r * 1.2, cy + r * 1.25, max(.14, r / 150), seme); F.sagoma([L * r + [cx, cy]]); U, V = (F.X - cx) / r, (F.Y - cy) / r; A = np.abs(U); d = F.ds / r
+    def b(x, y, rx, ry, rot=0.): c, s = math.cos(rot * g), math.sin(rot * g); p, q = (A - x) * c + (V - y) * s, -(A - x) * s + (V - y) * c; return np.exp(-((p / rx) ** 2 + (q / ry) ** 2) * 1.1)
+    def cresta(l, w): return np.maximum.reduce([np.exp(-(F.dist(1 - F.linee([liscia(np.array(l) * [v, 1] * r + [cx, cy])], .3)) / r / w) ** 2) for v in (1, -1)])
+    ro = np.hypot(U, V + .05); an = np.arctan2(V + .05, A); ciocche = np.abs(np.sin(an * 6.5 + ro * 2.2)) ** .7
+    h = np.sqrt(np.clip(d / .14, 0, 1)) * .3 + gr(.5, .8, ro) * (ciocche * .3 - .1)   # criniera bassa, dietro
+    volto = gr(.98, .5, np.hypot(U / .98, (V - .02) / 1.06)); h = h * (1 - volto) + volto * (.34 + .34 * np.sqrt(np.clip(1 - (U / .85) ** 2 - ((V - .05) / 1.) ** 2, 0, 1)))
+    h += .16 * b(.2, -.55, .22, .2) + .3 * b(.5, .16, .2, .22) + .36 * b(0, -.1, .19, .44) + .36 * b(.2, .22, .23, .17, 14)   # bozze della fronte, zigomi, canna del naso, labbro
+    occ = b(.34, -.1, .24, .12, -20); h -= occ * .3; h += .56 * b(.4, -.36, .4, .11, -30) + .26 * b(.1, -.24, .13, .12) - .16 * b(0, -.36, .05, .2) - .2 * b(.36, -.58, .34, .05, -26) - .14 * b(.24, -.72, .24, .04, -22)   # orbite e sopracciglia aggrottate, a V
+    h += .52 * b(0, .08, .25, .13) + .16 * b(.19, .1, .1, .09); h -= .34 * b(.11, .15, .055, .035, 15); h -= .16 * b(.07, -.12, .13, .028, -28) + .16 * b(.08, -.02, .15, .028, -28); h -= .24 * b(.5, .3, .05, .3, 24) + .16 * b(.72, .22, .04, .26, 16)   # naso largo, narici, grinze
+    bo = np.clip(1 - (A / .44) ** 2.6 - ((V - .57 + .16 * A) / .19) ** 2, -1, 1); bocca = gr(0, .16, bo); lab = np.exp(-(bo / .25) ** 2) * gr(.45, .3, np.abs(V - .57)) * gr(.66, .52, A); h = h * (1 - bocca) + .02 * bocca + lab * .16; h += .24 * b(0, .9, .32, .12) * (1 - bocca)
+    denti = np.zeros_like(h); lingua = b(0, .68, .2, .07) * bocca
+    for x, w, y0, y1 in ((.29, .095, .36, .76), (.16, .05, .37, .5), (.055, .055, .37, .49), (.21, .07, .84, .56), (.08, .05, .83, .7)):
+        t = (V - y0) / (y1 - y0); lw = w * np.clip(1 - t, 0, 1) ** .62; q = np.clip(1 - ((A - x + .05 * np.clip(t, 0, 1) * (x > .3)) / (lw + 1e-4)) ** 2, 0, 1) * (t > 0) * (t < 1); h = np.maximum(h, (q > 0) * (.5 + .3 * np.sqrt(q))); denti = np.maximum(denti, gr(0, .3, q))
+    oc = gr(.1, .35, 1 - ((A - .33) * math.cos(-.4) + (V + .09) * math.sin(-.4)) ** 2 / .15 ** 2 - (-(A - .33) * math.sin(-.4) + (V + .09) * math.cos(-.4)) ** 2 / .06 ** 2); h = np.maximum(h, oc * .42)
+    h = F.sfoca(h, r * .012); F.h = h * r * alt; k = float(np.clip(9 / r, .2, 1)); om = h - F.sfoca(h, r * .09)
+    def calmo(s):   # il metallo legge creste e solchi a misura del volto, non del millimetro
+        c0, i0 = s.cresta, s.incavo; s.cresta, s.incavo = np.clip(c0 * k * .6 + gr(.02, .16, om) * .75, 0, 1), np.clip(i0 * k * .35, 0, 1); q = mat(s); s.cresta, s.incavo = c0, i0; return q
+    F.strato(1, calmo); F.strato(np.clip(gr(.45, .95, occ) * .7 + gr(-.03, -.17, om) * .72, 0, .85) * (1 - denti), tinta('#2a1206', .6)); F.strato(bocca * (1 - denti), tinta('#200504', .7)); F.strato(lingua * (1 - denti) * .8, tinta('#8a1e18', .5)); F.strato(denti * .95, OSSO)
+    if occhi: F.strato(oc, gemma(occhi, forza * 1.3))
+    F.fine(M if callable(M) else (lambda x, y, k: (x, -y, k + z)), trasf=None if callable(M) else M); return F
+def _fitta(P, n): t = np.arange(len(P)); q = np.linspace(0, len(P) - 1, (len(P) - 1) * n + 1); return np.stack([np.interp(q, t, P[:, i]) for i in (0, 1)], 1)
+
 def muso(cx, cy, r, mat, M, z=0, occhi='#ff7a20', forza=.8, corna=True, fauci=True, alt=.55, seme='muso'):
     """maschera di belva a fauci aperte, scolpita come rilievo: arcate, muso, guance, zanne, criniera a fiamme. Disegno nostro."""
+    if STILE == 'fiera': return fiera(cx, cy, r, mat, M, z, occhi, forza)
     P = [(0, -.92), (.1, -.7), (.3, -1.02) if corna else (.24, -.8), (.42, -.66), (.82, -.86), (.72, -.44), (1.04, -.36), (.8, -.08), (1.02, .16), (.74, .3), (.86, .64), (.54, .62), (.44, .95), (.2, .86), (0, 1.08)]
     st = STILE; P = VOLTI.get(st, P); lu, ar = st == 'lupo', st == 'ariete'; larga_ = 1. if st == 'belva' else .82 if lu else .7
     P = np.array(P + [(-x, y) for x, y in P[-2:0:-1]]); p = max(.16, r / 130); F = Foglio(cx - r * 1.1, cy - r * 1.1, cx + r * 1.1, cy + r * 1.15, p, seme); F.sagoma([P * r + [cx, cy]]); U, V = (F.X - cx) / r, (F.Y - cy) / r; A = np.abs(U) / larga_; dist = F.ds / r

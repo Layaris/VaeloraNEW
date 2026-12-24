@@ -16,10 +16,10 @@ Uscite in `apps/client/public/icone/oggetti`: 128 px per casella, `<forma>-<live
 | `materie.py` | metalli, cuoi, stoffe e fasce di livello (1, 10, 20, 32, 52) |
 | `fuoco.py` | il fuoco volumetrico della fucina e del braciere |
 | `regni.py` | le tinte della serie 32: Solenne bianco, oro e cremisi; Umbrar ardesia, viola e argento |
-| `figure.py` | maschere (lupo al 10, ariete al 20, belva dal 32), pieghe, lamelle, pelo |
+| `figure.py` | maschere (lupo al 10, ariete al 20, belva dal 32; `fiera` è il muso intero della serie 32), pieghe, lamelle, pelo |
 | `armi.py`, `armature.py`, `accessori.py`, `oggetti.py` | le forme; in fondo a ognuno la lista `FORME` |
 
 Per aggiungere una forma: una funzione che modella e ritorna le caselle (larghezza, altezza), poi una riga in `FORME`.
 
-Le forme `<forma>_umbrar` (corazza, tenuta, elmo, scudo, stivali) sono la serie 32 del regno di Umbrar; quelle senza suffisso sono di Solenne (docs/06).
-Le tre pergamene hanno il nome dell'oggetto: `pergamena_del_ritorno` (azzurra, porta), `pergamena_del_rinnovo` (verde, spirali), `pergamena_dell_incisione` (rossa, scalpello). `pergamena` resta quella generica.
+Le forme `<forma>_umbrar` (corazza, tenuta, giaco, veste, elmo, scudo, stivali) sono la serie 32 del regno di Umbrar; quelle senza suffisso sono di Solenne (docs/06).
+Le tre pergamene hanno il nome dell'oggetto: `pergamena_del_ritorno` (azzurra, porta), `pergamena_del_rinnovo` (verde, spirali), `pergamena_dell_incisione` (rossa, scalpello). `pergamena` è quella generica: un rotolo chiuso con il nastro ocra.

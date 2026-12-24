@@ -415,6 +415,18 @@
    }
   ]
  },
+ "giaco_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "giaco_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
  "incenso": {
   "caselle": [
    1,
@@ -976,6 +988,18 @@
    {
     "file": "veste-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "veste_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "veste_umbrar-32.webp",
+    "daLivello": 32
    }
   ]
  },

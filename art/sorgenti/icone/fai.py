@@ -17,7 +17,7 @@ if __name__ == '__main__':
     for v in voglio:
         forma, _, fa = v.partition('-'); f, fasce, opz = T[forma]
         for n in ([int(fa)] if fa else fasce):
-            t = time.time(); pulisci(); figure.STILE = regni.belva(n)
+            t = time.time(); pulisci(); figure.STILE = regni.belva(n, forma)
             with regni.tinte(regni.vesti(forma, n)): l, h = f(n) if n else f()
             luci(opz.get('luce', 1.), max(l, h) / 2 if max(l, h) > 2 else 1.)
             im = ritocca(rendi(l, h, 200 if prova else 288, 24 if prova else 72), l, h, alone=opz.get('alone', 0.), esposizione=opz.get('esp', .72), fuoco=n in opz.get('fuoco', ())); nome = f'{forma}-{n}' if n and (len(fasce) > 1 or forma.endswith('_umbrar')) else forma

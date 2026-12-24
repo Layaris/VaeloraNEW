@@ -57,6 +57,14 @@ def aurei():
     for x, z, n in ((-19, -14, 8), (18, -12, 6), (-1, 8, 4)):
         for k in range(n): _moneta(x + r.uniform(-1.6, 1.6), 30 - k * 4.4, z, (-58 + r.uniform(-3, 3), r.uniform(-4, 4), r.uniform(0, 90)))
     _moneta(29, 20, 18, (-20, -26, 12)); _moneta(-27, 33, 20, (-52, 10, 40)); _moneta(9, 37, 28, (-56, -6, 10)); return 1, 1
+def rotolo():
+    """la pergamena generica: chiusa, arrotolata, con un nastro color ocra annodato. Nessun segno: non promette niente"""
+    M = matrice((10, -22, -38)); F = foglio_tondo(16, -36, 36, .3, 'rot'); F.h = F.rumore(12, ott=3) * .7 + np.interp(F.A, [-math.pi, .9, .96, math.pi], [0, 1.2, -1.2, 0]); F.strato(1, CARTA); F.strato(gr(5, 0, np.minimum(F.Y - F.y0, F.y1 - F.Y) + F.rumore(4, ott=3) * 3) * .7, tinta('#6a3e18', .9)); F.strato(gr(.09, .02, np.abs(F.A - .96)) * .8, tinta('#4a2a10', .9)); F.fine(lambda *_: (np.sin(F.A) * (16 + F.h), -F.Y, np.cos(F.A) * (16 + F.h)), trasf=M)
+    for v in (1, -1):
+        tornito([(0, 14.6), (1, 14)], CARTA, [matrice((0, 0, 0 if v < 0 else 180)), matrice(sposta=(0, v * -34 if v > 0 else 34, 0)), M], 0); tornito([(0, 4.6), (4, 6.8), (8, 4.4), (13, 5.8), (17, .2)], ORO, [matrice((0, 0, 180 if v < 0 else 0)), matrice(sposta=(0, -36 * v, 0)), M], 0); tubo([(0, v * 30, 0), (0, v * 39, 0)], 5, LEGNO, M)
+    NA = stoffa('#e6b860', '#a8742a', '#4a2c0c', .6); F = foglio_tondo(18, -5, 5, .25, 'nas2'); F.h = np.clip(np.sin(np.clip((F.Y + 5) / 10, 0, 1) * math.pi), 0, 1) ** .4 * 1.4 + F.rumore(3, sx=6, sy=1) * .5; F.strato(1, NA); F.fine(lambda *_: (np.sin(F.A) * (17 + F.h), -F.Y, np.cos(F.A) * (17 + F.h)), trasf=M)
+    for v in (1, -1): fregio([np.array([(v * a, b) for a, b in ((0, 0), (8, -9), (19, -10), (18, 2), (8, 4))])], None, NA, M, z=19, alt=3, bis=3, retro=False, seme=f'f{v}'); fregio([np.array([(v * a, b) for a, b in ((0, 1), (6, 3), (15, 26), (8, 23), (4, 28))])], None, NA, M, z=18, alt=1.6, bis=1.4, retro=False, seme=f'g{v}')
+    cabochon(0, 0, 4.6, '#c08a34', M, z=20, forza=0, ell=1); return 1, 1
 def pergamena(tipo='incisione'):
     """tre carte diverse: ritorno (azzurra, la porta), rinnovo (verde, due onde che si rincorrono), incisione (rossa, lo scalpello)"""
     ink, seta, cera_ = {'ritorno': ('#123a78', stoffa('#7ab4e8', '#2460a8', '#0a2040', .6), cuoio('#58a0e8', '#1a4c98', '#081c3c', .24, .8)), 'rinnovo': ('#14582c', stoffa('#84cc80', '#2c7a3c', '#0c2c14', .6), cuoio('#60c070', '#1c6a34', '#08280f', .24, .8)), 'incisione': ('#6a1408', ROSSO, CERA)}[tipo]
@@ -166,6 +174,6 @@ def materiale():   # un solo lingotto grande, con il nostro marchio a spirale: i
 
 U = [0]
 FORME = {'pozione_vita': (pozione_vita, [1, 20, 45, 70], {'alone': .3}), 'pozione_mana': (pozione_mana, [1, 20, 45, 70], {'alone': .3}), **{k: (f, U, o) for k, f, o in (
-    ('tonico', tonico, {'alone': .2}), ('infuso', infuso, {'alone': .2}), ('incenso', incenso, {'alone': .5}), ('lacrima', lacrima, {'alone': .3}), ('aurei', aurei, {}), ('pergamena', pergamena, {}), ('pergamena_del_ritorno', lambda: pergamena('ritorno'), {}), ('pergamena_del_rinnovo', lambda: pergamena('rinnovo'), {}), ('pergamena_dell_incisione', pergamena, {}), ('libro', libro, {}), ('sigillo', sigillo, {}), ('cera', cera, {}),
+    ('tonico', tonico, {'alone': .2}), ('infuso', infuso, {'alone': .2}), ('incenso', incenso, {'alone': .5}), ('lacrima', lacrima, {'alone': .3}), ('aurei', aurei, {}), ('pergamena', rotolo, {}), ('pergamena_del_ritorno', lambda: pergamena('ritorno'), {}), ('pergamena_del_rinnovo', lambda: pergamena('rinnovo'), {}), ('pergamena_dell_incisione', pergamena, {}), ('libro', libro, {}), ('sigillo', sigillo, {}), ('cera', cera, {}),
     ('zanna', zanna, {}), ('artiglio', artiglio, {}), ('corno', corno, {}), ('fibbia', fibbia, {}), ('ingranaggio', ingranaggio, {}), ('insegna', insegna, {}), ('carapace', carapace, {}), ('pelo', pelo_brina, {}), ('linfa', linfa, {'alone': .4}), ('scoria', scoria, {'alone': .5}),
     ('scheggia', scheggia, {'alone': .3}), ('cuore', cuore, {'alone': .5}), ('pietra', pietra, {'alone': .4}), ('polvere', polvere, {'alone': .5}), ('materiale', materiale, {}))}}
