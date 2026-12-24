@@ -3,7 +3,7 @@
 import type { Comando, Evento, Oggetto, StatoBancarella, Vendita } from '@vaelora/protocol';
 import { DATI, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, copia, decimali, el, num, t } from '../dom.ts';
+import { bottone, classe, copia, decimali, el, haTesto, num, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { pezzo } from './borsa.ts';
@@ -26,14 +26,15 @@ const FOGLIO = `
 .tocco .bn .lista,.tocco .bn .mie,.tocco .bn .prepara .mie{max-height:none}.tocco .bn .mie{grid-auto-rows:max-content}.tocco .bn .mie .pezzo{height:auto;aspect-ratio:3/4}.tocco .bn .mie{grid-template-columns:repeat(auto-fill,minmax(max(44px,48u),1fr))}.tocco .bn input,.tocco .bn-chiede input{height:max(44px,40u)!important;font-size:max(16px,17u)!important}.tocco .bn .colori button{width:max(44px,40u)!important;height:max(44px,40u)!important}.tocco .bn .bt,.tocco .riga-v .mini-v{min-height:44px;min-width:44px}
 .verticale .bn .capo-bn{grid-template-columns:minmax(0,1fr)}.verticale .bn .colori{justify-content:space-between}.tocco .bn .riga-v{grid-template-columns:44px minmax(0,1fr) auto}.tocco .bn .riga-v .costo{grid-area:2/2}.tocco .bn .riga-v .mini-v,.tocco .bn .riga-v .fai-v{grid-row:1/3}.tocco .bn .riga-v .fai-v{grid-column:3}`;
 const stile = () => { if (document.getElementById('stile-bancarella')) return; const s = document.createElement('style'); s.id = 'stile-bancarella'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
-const adesso = () => Date.now() / 1000, soldi = () => copia(iconaOggetto('aurei', 1, 0, 40)), conQuanti = (o: Pick<Oggetto, 'id' | 'piu' | 'quanti'>) => nomeOggetto(o) + (o.quanti > 1 ? ' x' + num(o.quanti) : '');
+const adesso = () => Date.now() / 1000, soldi = () => copia(iconaOggetto('aurei', 1, 0, 40));
+/** Zanna di Lupo x20, Spada +4: il numero non va mai a capo da solo */ export const conQuanti = (o: Pick<Oggetto, 'id' | 'piu' | 'quanti'>) => (nomeOggetto(o) + (o.quanti > 1 ? ' x' + num(o.quanti) : '')).replace(/ (\+\d+|x[\d.,]+)$/, '\u00a0$1');
 const netto = (prezzo: number) => prezzo - Math.ceil(prezzo * QUOTA), cifra = (s: string) => Number(s.replace(/\D/g, '')) || 0;
 const chiedi = (cx: Contesto, c: C, f?: (e: Esito) => void) => cx.operazione((op) => ({ t: 'bancarella', op, ...c }), f);
 /** qui si può aprire, o ce n'è già una mia: il pulsante nella borsa si vede solo allora */
 export const ceBancarella = (cx: Contesto) => B.dove.some((d) => d.mappa === cx.arch.mappa) || !!cx.arch.stato?.bancarella?.merce.length || !!cx.arch.stato?.bancarella?.finoA;
 
 function riga(cx: Contesto, f: Finestre, v: Vendita, caro: boolean, ...fai: HTMLElement[]) {
-  const o = v.oggetto, mini = el('div', 'mini-v', iconaDi(o.id, o.piu, 64)), nome = el('div', 'nome-v', conQuanti(o).replace(/ (\+\d+|x[\d.,]+)$/, '\u00a0$1'), el('small', '', t('nome.livello', { n: voceCatalogo(o.id).livello }) + (o.quanti > 1 ? ' · ' + t(v.prezzo % o.quanti ? 'bancarella.uno_circa' : 'bancarella.uno_costa', { n: num(Math.max(1, Math.round(v.prezzo / o.quanti))) }) : ''))); nome.style.color = coloreRarita(o);
+  const o = v.oggetto, mini = el('div', 'mini-v', iconaDi(o.id, o.piu, 64)), nome = el('div', 'nome-v', conQuanti(o), el('small', '', t('nome.livello', { n: voceCatalogo(o.id).livello }) + (o.quanti > 1 ? ' · ' + t(v.prezzo % o.quanti ? 'bancarella.uno_circa' : 'bancarella.uno_costa', { n: num(Math.max(1, Math.round(v.prezzo / o.quanti))) }) : ''))); nome.style.color = coloreRarita(o);
   const scheda = () => schedaOggetto(o, cx.arch.stato, { prezzo: t('negozio.costa', { n: num(v.prezzo) }) }); f.suggerisci(mini, scheda); if (cx.tocco) mini.addEventListener('click', () => f.mostraScheda(scheda(), mini.getBoundingClientRect(), true)); return el('div', 'riga-v', mini, nome, el('div', 'costo' + (caro ? ' caro' : ''), soldi(), num(v.prezzo)), el('div', 'fai-v', ...fai));
 }
 /** quanti e a quanto: il prezzo è per tutto il mucchio, e si legge subito quanto ne arriva davvero */
@@ -89,7 +90,7 @@ export const banco: Costruttore = (cx, f): Corpo => {
     lista.replaceChildren(...(v.merce.length ? v.merce.map((k) => { const caro = k.prezzo > s.aurei, b = bottone(t('negozio.compra'), () => f.chiedi(t('bancarella.compri', { nome: conQuanti(k.oggetto), n: num(k.prezzo) }), t('negozio.compra'), () => chiedi(cx, { azione: 'compra', chi: v.id, uid: k.oggetto.uid, prezzo: k.prezzo }, (e) => { if (e.ok) cx.avviso(t('negozio.comprato', { nome: conQuanti(k.oggetto) }), 'buono'); })), 'forte'); b.disabled = caro; return riga(cx, f, k, caro, b); }) : [el('p', 'spiega', t('bancarella.niente'))])); lista.scrollTop = alto;
   }
   nodo.append(el('div', 'conti-v', el('span', '', t('bancarella.di', { nome: vista?.di ?? '' })), el('div', 'costo soldi-v', soldi(), borsellino)), lista); ridisegna = disegna; disegna();
-  return { titolo: vista?.scritta, larga: cx.tocco ? 640 : 500, nodo, aggiorna(c) { if (c.has('aurei')) disegna(); }, chiusa() { ridisegna = null; vista = null; } };
+  return { titolo: vista && (haTesto(vista.scritta) ? t(vista.scritta) : vista.scritta) || undefined, larga: cx.tocco ? 640 : 500, nodo, aggiorna(c) { if (c.has('aurei')) disegna(); }, chiusa() { ridisegna = null; vista = null; } };
 };
 
 export function creaBancarelle(cx: Contesto, f: Finestre) {
