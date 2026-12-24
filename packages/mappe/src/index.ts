@@ -1,7 +1,7 @@
 // Forma delle mappe: funzioni pure, usate uguali dal client (per disegnare) e dalla simulazione (per muovere).
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
-import { natura, ostacoliDi, POSE, PINNACOLI, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE } from './disposizione.ts';
+import { natura, ostacoliDi, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE } from './disposizione.ts';
 export * from './disposizione.ts';
 
 const mescola = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -132,6 +132,7 @@ const libero = (x: number, z: number, r: number) => {
   for (const [q, mx, mz] of GRANDI) if (distanzaPosa(q, mx, mz, x, z) < r + 2) return false;
   if (r === 2.2 && Math.hypot(altezzaTerreno(x + 1.3, z) - altezzaTerreno(x - 1.3, z), altezzaTerreno(x, z + 1.3) - altezzaTerreno(x, z - 1.3)) > 2.6 * 0.5) return false; // niente alberi sulle scarpate: le radici resterebbero all'aria
   for (const p of PINNACOLI) if (Math.hypot(p.x - x, p.z - z) < (p.m === 'c' ? 24 : 36) * p.s * 1.05) return false;
+  for (const [cx, cz, g] of PIEDI_GUGLIE) if (Math.hypot(cx - x, cz - z) < g + r * 0.5) return false;
   return true;
 };
 /** Quanto è fitto il bosco: radure larghe dove stanno i mostri, alberi ai bordi e attorno al Borgo. */
