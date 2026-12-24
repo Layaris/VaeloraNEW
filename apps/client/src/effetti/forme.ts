@@ -28,7 +28,7 @@ const FRAG = {
   crepa: `void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float avanza=smoothstep(0.,.16,p); float larg=.05+q.y*.75; float dentro=smoothstep(larg,larg-.22,abs(q.x)); float w=(n(vec2(q.y*7.,1.))-.5)*.30+(n(vec2(q.y*21.,3.))-.5)*.10;
    float c1=abs(q.x-w*q.y); float c2=abs(q.x-q.y*.42-w*.6); float c3=abs(q.x+q.y*.46+w*.7); float cr=min(c1,min(c2+.012,c3+.012)); float sp=.030*(1.-q.y*.55); float linea=smoothstep(sp,sp*.15,cr); float alone=exp(-cr*15.)*.42;
    float m=smoothstep(avanza+.02,avanza-.08,q.y)*smoothstep(0.,.05,q.y)*smoothstep(1.,.85,q.y)*dentro; float raggi=pow(max(0.,sin(atan(q.x,q.y+.02)*22.)),8.)*.16*smoothstep(.1,.5,q.y);
-   float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float presto=1.-smoothstep(.12,.5,p); float a=(linea*1.25+(alone*1.3+raggi)*presto)*m*spento; vec3 c=mix(colore2,colore,linea+alone*.6);`,
+   float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float presto=1.-smoothstep(.12,.5,p); float a=(linea*1.25+(alone*1.3+raggi)*presto)*m*spento*(1.-.5*smoothstep(.1,.4,p)); vec3 c=mix(colore2,colore,(linea+alone*.6)*(1.-.75*smoothstep(.15,.55,p)));`,
   // onda che si allarga con fiammelle di criniera
   onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.17; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
    float a=(filo+dentro+fiamme)*pow(1.-p,1.25); vec3 c=mix(colore2,colore,filo+fiamme*.4);`,
@@ -38,7 +38,7 @@ const FRAG = {
    float cresce=smoothstep(r-.1,r+.1,p*5.); float a=(orlo*.85+raggi*.16+an2+nodo*.65)*cresce*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,clamp(orlo+an2,0.,1.));`,
   // colonna: u attorno, v in alto
   colonna: `void main(){ float x=vUv.x*2.*PI; float t=tempo; float g1=fbm(vec2(sin(x)*1.5+3.,vUv.y*2.2-t*3.6)+cos(x)); float g2=n(vec2(sin(x)*3.7,vUv.y*4.6-t*6.)+cos(x)*2.6); float f=g1*.62+g2*.38; float sale=smoothstep(0.,.22,p)*1.15; float soglia=.40+vUv.y*.40+smoothstep(.30,1.,p)*.5; float lingue=smoothstep(soglia,soglia+.14,f)*smoothstep(sale,sale-.25,vUv.y); float cuore=smoothstep(soglia+.12,soglia+.34,f);
-   float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.62*fili+cuore*.62)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(colore2*vec3(1.,.8,.6),colore,cuore*.85);`,
+   float fili=pow(max(0.,sin(x*7.+g2*5.)),6.)*.5+.5; float a=(lingue*.9*fili*(1.-.35*vUv.y)+cuore*.62)*smoothstep(0.,.10,vUv.y)*(1.-smoothstep(.7,1.,p)); vec3 c=mix(mix(colore2,colore,.35)*vec3(1.,.95,.4),colore,cuore*.85);`,
   // scudo d'aria della Carica: u attorno, v dalla punta alla coda
   leone: `void main(){ float v=vUv.y; float ci=fbm(vec2(vUv.x*14.+sin(v*7.)*.5,v*3.-tempo*7.)); float ciocche=smoothstep(.46,.72,ci); float orlo=smoothstep(.0,.07,v)*smoothstep(.30,.1,v); float a=(ciocche*.8*smoothstep(1.,.2,v)+orlo*.55)*smoothstep(0.,.05,v)*smoothstep(0.,.1,p)*(1.-smoothstep(.7,1.,p)); a*=.85; vec3 c=mix(colore2,colore,orlo+ciocche*.55);`,
   // ruggito: anello verticale con punte di criniera che corre in avanti
