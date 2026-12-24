@@ -85,7 +85,7 @@ async function avvia() {
     eroe.mossa(m.id, m.durata, k);
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito)$/.test(nome)) effetti.resta(nome, true, autore);
-  }, (nome, _m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir); });
+  }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
   const casella = ['ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia_guerriera', 'lama_ardente']; let carico: boolean | undefined;
   const azione = (a: AzioneGioco) => {
     void partita?.audio?.sblocca();
@@ -173,9 +173,11 @@ async function avvia() {
     combattimento: [[0.5, { a: 'attacca', premuto: true }], [2.2, { a: 'attacca', premuto: false }], [2.5, { a: 'abilita', casella: 0 }], [4.2, { a: 'abilita', casella: 1 }], [5.6, { a: 'abilita', casella: 2 }], [8, { a: 'abilita', casella: 3 }]],
   };
   // chi gioca da solo nei video: va dal mostro più vicino, lo attacca, usa le abilità pronte (?copione=caccia)
-  let prossimaAb = 1.5, tiene = false; const caccia: Copione = (t, a, v) => {
+  let prossimaAb = 1.5, tiene = false, guardaFino = 0, svolta = 0, t1 = 0; const caccia: Copione = (t, a, v) => {
+    const passata = Math.min(0.1, t - t1); t1 = t; if (azioni.ora && azioni.nome !== 'attacco') guardaFino = t + 0.3; if (t < guardaFino) { if (partita) partita.meta = null; svolta *= Math.exp(-10 * passata); v.giro += svolta * passata; return; } // chi gioca guarda dove è andato il colpo, poi cerca il prossimo
+   
     if (!partita?.stato || partita.morto || t < 0.6) return; const r = partita.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (!b || b.azione === 'morto') { b = undefined; let d0 = 60; for (const q of r.attori.values()) { if ((q.scheda.tipo !== 'mostro' && q.scheda.tipo !== 'pietra') || q.azione === 'morto') continue; const d = Math.hypot(q.x - moto.x, q.z - moto.z); if (d < d0) { d0 = d; b = q; } } if (b) partita.scegli(b.scheda.id); }
-    if (!b) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); return; } const dx = b.x - moto.x, dz = b.z - moto.z, d = Math.hypot(dx, dz), dg = Math.atan2(dx, dz) - v.giro; v.giro += Math.atan2(Math.sin(dg), Math.cos(dg)) * (d < 5 ? 0.004 : 0.016);
+    if (!b) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); return; } const dx = b.x - moto.x, dz = b.z - moto.z, d = Math.hypot(dx, dz), dg = Math.atan2(dx, dz) - v.giro; svolta += (Math.atan2(Math.sin(dg), Math.cos(dg)) * (d < 5 ? 0.25 : 1.1) - svolta) * (1 - Math.exp(-5 * passata)); v.giro += svolta * passata;
     if (d > 2.4) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); partita.meta = { x: b.x, z: b.z }; } else { partita.meta = null; if (!tiene) a({ a: 'attacca', premuto: tiene = true }); if (t > prossimaAb) { const i = partita.stato.barra.findIndex((id) => id && partita!.pronta(id)); if (i >= 0) { a({ a: 'abilita', casella: i }); prossimaAb = t + 1.7; } } }
   };
   let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }

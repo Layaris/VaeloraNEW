@@ -17,7 +17,7 @@ const FINE = `a*=OCCHIO; if(a<.004) discard; c=veste(c,a,vUv.x*13.+vUv.y*7.-temp
  ${copre(.85)} }`;
 /** quello che passa fra la camera e chi attacca si apre: resta solo `quanto` davanti al suo corpo */
 const LIBERA = (quanto: number) => `{ vec3 ev=(viewMatrix*vec4(eroe+vec3(0.,1.,0.),1.)).xyz; vec2 dl=(vM.xy/-vM.z-ev.xy/-ev.z)*-ev.z; float corpo=1.-smoothstep(.55,1.25,length(dl*vec2(1.35,.95))); a*=mix(1.,${quanto.toFixed(2)},corpo*smoothstep(.05,.35,vM.z-ev.z)); }`;
-const APERTE: Partial<Record<string, number>> = { colonna: 0.16, lastra: 0.3, artigli: 0.35, ruggito: 0.4, arco: 0.5, aura: 0.22, testa: 0.3 };
+const APERTE: Partial<Record<string, number>> = { colonna: 0.16, lastra: 0.3, artigli: 0.35, ruggito: 0.4, arco: 0.5, aura: 0.22, testa: 0.17 };
 
 // p = avanzamento 0..1. Nei segni a terra uv centrato, v verso "avanti".
 const FRAG = {

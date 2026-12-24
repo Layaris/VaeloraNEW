@@ -7,7 +7,7 @@ const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 *
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 export class Scia {
   readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
-  attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 };
+  attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; /** il taglio è finito ma la mossa no */ private chiusa = false; /** 0 = lama lenta, niente luce; 1 = taglio pieno */ private svelta = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 };
   constructor(scena: THREE.Object3D) {
     const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute; this.eta = new THREE.BufferAttribute(new Float32Array(N * 4), 2).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
     const idx: number[] = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
@@ -40,11 +40,13 @@ export class Scia {
   }
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     this.tempo.value = t;
-    if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
-    this.viva = this.attiva ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) this.punti.length = 0; this.uViva.value = this.viva * this.viva;
-    // la lama inverte il verso: il taglio vero comincia qui, la rincorsa non lascia un angolo nel nastro
-    if (this.attiva && this.punti.length > 1) { A.copy(punta).sub(base).multiplyScalar(this.lunga).add(base).sub(this.punti[0].b); B.copy(this.punti[0].b).sub(this.punti[1].b); if (A.dot(B) < -0.2 * A.length() * B.length() && A.length() > 0.02) this.punti.length = 1; }
-    if (this.viva > 0) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
+    if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; if (this.attiva !== this.prima) { this.chiusa = false; if (this.attiva) this.svelta = 0; } this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
+    // la lama inverte il verso. All'inizio è la rincorsa: il taglio vero comincia qui. Dopo un taglio lungo è finita: il nastro si spegne dov'è, senza gomito
+    if (this.attiva && this.punti.length > 1) { const u = this.punti; A.copy(punta).sub(base).multiplyScalar(this.lunga).add(base).sub(u[0].b); B.copy(u[0].b).sub(u[1].b); const passo = A.length(), tempo = t - u[0].t;
+      if (passo > 0.03 && A.dot(B) < 0.15 * passo * B.length()) { let strada = 0; for (let i = 1; i < u.length; i++) strada += u[i].b.distanceTo(u[i - 1].b); if (strada > 1.1) { if (!this.chiusa) { this.chiusa = true; this.fine = t; } } else u.length = 1; }
+      if (tempo > 1e-4) { const v = Math.min(1, Math.max(0, (passo / tempo - 2.5) / 5)); this.svelta = Math.max(v, this.svelta - tempo * 12); } }
+    this.viva = this.attiva && !this.chiusa ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) { this.punti.length = 0; this.chiusa = false; this.svelta = 0; } this.uViva.value = this.viva * this.viva * this.svelta;
+    if (this.viva > 0 && !this.chiusa) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
