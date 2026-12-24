@@ -8,7 +8,7 @@ const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', persona
 /** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyI: 'borsa', ShiftRight: 'schiva', NumpadEnter: 'chat' };
 const ROTELLA = 0.01;
 /** il tasto destro gira la camera; premuto e lasciato quasi fermo (pixel, millisecondi) su un giocatore apre il suo menu */ const FERMO = 8, BREVE = 500;
-export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta(): void; indietro(): boolean }) {
+export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta(): void; indietro(): boolean; veloce: { premi(i: number): void; gira(): void } }) {
   const tasti = creaPremi(cx), giu = new Set<AzioneTasto>(); let gx = 0, gy = 0, attacco = false, camera = false, strada = 0, premuto = 0;
   const tastoDi = (c: string): AzioneTasto | undefined => (Object.keys(cx.imp.tasti) as AzioneTasto[]).find((k) => cx.imp.tasti[k] === c) ?? ANCHE[c];
   const scrive = () => { const a = document.activeElement; return a instanceof HTMLInputElement && a.type !== 'range'; };
@@ -20,7 +20,7 @@ export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta():
     const k = tastoDi(e.code); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!k) { if (TASTI_PRESTO[e.code] && !e.repeat) cx.avviso(t('presto.' + TASTI_PRESTO[e.code])); return; } e.preventDefault(); if (e.repeat) return;
     if (k === 'avanti' || k === 'indietro' || k === 'sinistra' || k === 'destra') { giu.add(k); return muovi(); }
     const f = FINESTRE[k]; if (f) return cx.aperta(f) ? cx.chiudi(f) : cx.apri(f);
-    if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'sella') cx.invia({ t: 'sella' }); else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) tasti.premi(+k[2] - 1);
+    if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'pagina') fai.veloce.gira(); else if (k.startsWith('vel')) fai.veloce.premi(+k[3]! - 1); else if (k === 'sella') cx.invia({ t: 'sella' }); else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) tasti.premi(+k[2] - 1);
   });
   window.addEventListener('keyup', (e) => { const k = tastoDi(e.code); if (k?.startsWith('ab') && k.length === 3) tasti.lascia(+k[2] - 1); if (k && giu.delete(k)) muovi(); }); window.addEventListener('blur', lascia);
   window.addEventListener('mousedown', (e) => { if (nostra(e.target)) return; if (scrive()) (document.activeElement as HTMLElement).blur(); if (e.button === 2) { camera = true; strada = 0; premuto = performance.now(); } else if (e.button === 0 && !cx.aperta()) { attacco = true; cx.azione({ a: 'attacca', premuto: true }); } });

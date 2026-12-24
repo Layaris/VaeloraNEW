@@ -18,7 +18,7 @@ const FOGLIO = `
 .menu-persona{position:absolute;z-index:74;display:none;width:236u;padding:5u;background:#120d0af5;background-clip:padding-box;pointer-events:auto}.menu-persona.si{display:block}
 .menu-persona header{display:flex;align-items:baseline;gap:8u;padding:3u 8u 6u;border-bottom:1.5u solid #57482f;margin-bottom:3u}.menu-persona header b{font:600 17.5u Cinzel,serif;color:#f2d79a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.menu-persona header small{font-size:14.5u;color:#cdbf9f;white-space:nowrap}
 .menu-persona .voci-m{display:grid;gap:1u}.menu-persona .voci-m button{min-height:32u;padding:0 9u;text-align:left;font-size:16.5u;color:#eadfc6;border-left:3u solid #0000}.menu-persona .voci-m button:is(:hover,:focus-visible){background:linear-gradient(90deg,#6a4e2899,#2c201400);border-left-color:#d9a441;color:#fff}.menu-persona .voci-m .grave{color:#ffb09a}
-.tocco .menu-persona{width:min(340u,calc(100vw - 20px))}.tocco .menu-persona .voci-m{grid-template-columns:1fr 1fr;gap:4u}.tocco .menu-persona .voci-m button{min-height:max(44px,42u);background:#241a11;border:1.5u solid #57482f;line-height:1.1}
+.tocco .menu-persona{width:min(340u,calc(100vw - 20px))}.tocco .menu-persona .voci-m{grid-template-columns:1fr 1fr;gap:4u}.tocco .menu-persona .voci-m button{min-height:max(44px,42u);background:#241a11;border:1.5u solid #57482f;line-height:1.1}.tocco .menu-persona .voci-m button:last-child:nth-child(odd){grid-column:1/3}.tocco.sceglie-persona :is(.azioni,.tasto-schiva,.tasto-salta,.levetta,.chat,.zona-sicura,.azione){visibility:hidden}.tocco.sceglie-persona .azioni *{visibility:hidden}
 .bersaglio.giocatore .su{pointer-events:auto;cursor:pointer}.bersaglio.giocatore .su::after{content:'';width:7u;height:7u;border:solid #d9b877;border-width:0 2u 2u 0;transform:translateY(-2u) rotate(45deg)}
 .osservato{display:grid;gap:9u;justify-items:center}.osservato .chi-o{text-align:center}.osservato .chi-o small{display:block;font-size:16u;color:#d8ccb0}.osservato .fama-o{font-weight:700}.osservato .pezzo{cursor:pointer}
 .tocco:not(.verticale) .osservato{grid-template-columns:320u minmax(0,1fr);align-items:start;gap:0 22u}.tocco:not(.verticale) .osservato .spiega{grid-column:2}.tocco:not(.verticale) .osservato .manichino{grid-row:1/3}
@@ -29,6 +29,7 @@ const FOGLIO = `
 .tocco .amici-f input,.tocco .nota-a{height:44px;font-size:max(16px,16u)}.tocco .linguette-g button{height:max(44px,40u)}.tocco .linguette-g{width:100%!important}.tocco .amico-r .bt{min-height:44px}
 .vi .richiesta{display:flex;align-items:center;gap:8u;margin:3u 0;font-size:16u}.richiesta>span{flex:1;min-width:0}.richiesta .scelta{gap:4u;flex:none}.vi .richiesta .bt{flex:none;padding:0 7u!important;font-size:14.5u;min-width:64u;white-space:nowrap}.tocco .richiesta .bt{min-height:44px}
 .schede button{padding:0 9u}.tocco .schede button{flex:1 1 auto;padding:0 5u;font-size:14.5u}.schede .ha::after{content:'';display:inline-block;width:6u;height:6u;margin:0 0 2u 5u;transform:rotate(45deg);background:#e9a6ff}.scrivi .dove{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.tocco:not(.verticale) .amici-f{grid-template-columns:auto minmax(0,1fr);gap:6u 18u;align-items:center}.tocco:not(.verticale) .amici-f>:is(.linguette,.elenco-a){grid-column:1/3}.tocco:not(.verticale) .amico-r{padding:3u 2u}.tocco:not(.verticale) .amico-r .chi{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 12u;align-items:baseline}.tocco:not(.verticale) .amico-r.scollegato .chi{grid-template-columns:1fr}
 .amicizia{z-index:18;pointer-events:auto}`;
 const stile = () => { if (document.getElementById('stile-persone')) return; const s = document.createElement('style'); s.id = 'stile-persone'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
 /** quanto è lunga una nota: la stessa misura della simulazione */ const NOTA = 60;
@@ -63,13 +64,13 @@ function scriviNota(cx: Contesto, f: Finestre, a: RigaAmico) {
 
 export function creaPersone(cx: Contesto, f: Finestre) {
   stile(); const menu = el('div', 'menu-persona targa'), arriva = el('div', 'invito targa amicizia'); cx.radice.append(menu, arriva);
-  const chiudi = () => { const c = menu.classList.contains('si'); classe(menu, 'si', false); return c; }, fine = () => classe(arriva, 'si', false); let fino = 0;
+  const chiudi = () => { const c = menu.classList.contains('si'); classe(menu, 'si', false); classe(cx.radice, 'sceglie-persona', false); return c; }, fine = () => classe(arriva, 'si', false); let fino = 0;
   window.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target as Node)) chiudi(); }, true);
   return {
     /** Esc: true se c'era un menu da chiudere */ chiudi,
     apri(p: Persona, x: number, y: number) {
       const s = cx.arch.stato; if (!s || p.nome === s.nome || cx.arch.stato!.vita <= 0) return; const v = voci(cx, f, p); if (!v.length) return; const n = p.id === undefined ? undefined : cx.arch.enti.get(p.id), livello = n?.e.livello ?? amicoDi(cx, p.nome)?.livello; f.nascondiScheda(); if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-      menu.replaceChildren(el('header', '', el('b', '', p.nome), livello ? el('small', '', t('nome.livello', { n: livello })) : null), el('div', 'voci-m', ...v.map((k) => { const b = el('button', k.grave ? 'grave' : '', k.testo); b.addEventListener('click', () => { chiudi(); k.fai(); }); return b; }))); classe(menu, 'si', true);
+      menu.replaceChildren(el('header', '', el('b', '', p.nome), livello ? el('small', '', t('nome.livello', { n: livello })) : null), el('div', 'voci-m', ...v.map((k) => { const b = el('button', k.grave ? 'grave' : '', k.testo); b.addEventListener('click', () => { chiudi(); k.fai(); }); return b; }))); classe(menu, 'si', true); classe(cx.radice, 'sceglie-persona', true);
       const r = cx.radice.getBoundingClientRect(), m = 10, dentro = (q: number, lato: number, tutto: number) => Math.max(m, Math.min(q, tutto - lato - m)); menu.style.left = dentro(x - r.x + 6, menu.offsetWidth, r.width) + 'px'; menu.style.top = dentro(y - r.y - 6, menu.offsetHeight, r.height) + 'px';
     },
     evento(e: Evento) {
@@ -90,7 +91,7 @@ export const osservato: Costruttore = (cx, f) => {
   const dipingi = () => { if (!chiusa) quadro.replaceChildren(figura(o)); }; dipingi(); if (quadro.firstElementChild instanceof HTMLCanvasElement) void immaginiFerme().then(dipingi);
   for (const [p, forma] of POSTI) {
     const q = o.indossato[p], n = el('div', 'posto p-' + p + (q ? '' : ' vuoto')); n.title = t('posto.' + p); manichino.append(n); if (!q) { n.append(copia(iconaOggetto(SUE[o.classe]?.[p] ?? forma, 1, 0, 64)), el('small', '', t('posto.' + p))); continue; }
-    const k = pezzo(q), scheda = () => schedaOggetto(q, null, { indossato: true }); n.append(k); f.suggerisci(k, scheda); if (cx.tocco) k.addEventListener('click', () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true));
+    const k = pezzo(q), scheda = () => schedaOggetto(q, null, { indossato: true, prezzo: '' }); n.append(k); f.suggerisci(k, scheda); if (cx.tocco) k.addEventListener('click', () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true));
   }
   const fama = el('small', 'fama-o', titoloFama(o.regno, grado)); fama.style.color = coloreFama(grado);
   return { titolo: o.nome, larga: cx.tocco ? 640 : 460, nodo: el('div', 'osservato', manichino, el('div', 'chi-o', el('small', '', `${tr(cl.nome)} · ${t('nome.livello', { n: o.livello })}`), el('small', '', via ? tr(via.nome) : t('abilita.nessuna_via')), el('small', 'regno-' + o.regno, t('regno.' + o.regno)), fama), el('p', 'spiega', t(cx.tocco ? 'sociale.guarda_tocca' : 'sociale.guarda_passa'))), chiusa() { chiusa = true; } };
@@ -112,7 +113,7 @@ export const amici: Costruttore = (cx) => {
     const l = [...cx.arch.amici].sort((a, b) => ORDINE[a.stato] - ORDINE[b.stato] || a.nome.localeCompare(b.nome)); conta.textContent = t('sociale.quanti', { n: l.filter((a) => a.stato !== 'scollegato').length, su: l.length }); classe(assente, 'si', !!cx.arch.stato?.assente);
     elenco.replaceChildren(...(l.length ? l.map((a) => {
       const altro = bottone(t('sociale.altro'), () => { const r = altro.getBoundingClientRect(); cx.menu({ nome: a.nome, ...(a.id !== undefined && cx.arch.enti.has(a.id) && { id: a.id }) }, r.left, r.bottom + 8); }, 'piccolo');
-      return el('div', 'amico-r ' + a.stato, el('div', 'volto', a.classe ? ritratto(a.classe, 'm') : copia(simbolo('personaggio', 64), ''), el('i')), el('div', 'chi', el('span', '', a.nome), a.classe ? el('small', '', `${t('classe.' + a.classe)} · ${t('nome.livello', { n: a.livello! })}`) : null, el('small', '', dove(a)), a.nota ? el('small', 'nota-s', a.nota) : null), a.stato === 'scollegato' ? null : bottone(t('sociale.sussurra'), () => cx.sussurra(a.nome), 'piccolo forte'), altro);
+      return el('div', 'amico-r ' + a.stato, el('div', 'volto', a.classe ? ritratto(a.classe, 'f') /* sempre l'emblema: il volto dipinto è il mio */ : copia(simbolo('personaggio', 64), ''), el('i')), el('div', 'chi', el('span', '', a.nome), a.classe ? el('small', '', `${t('classe.' + a.classe)} · ${t('nome.livello', { n: a.livello! })}`) : null, el('small', '', dove(a)), a.nota ? el('small', 'nota-s', a.nota) : null), a.stato === 'scollegato' ? null : bottone(t('sociale.sussurra'), () => cx.sussurra(a.nome), 'piccolo forte'), altro);
     }) : [el('p', 'spiega', t(cx.tocco ? 'sociale.vuoto_tocco' : 'sociale.vuoto'))]));
   }
   disegna(); return { titolo: t('sociale.titolo'), larga: 560, nodo: el('div', 'amici-f', linguette(cx, 'amici'), el('div', 'in-cima', conta, assente), el('div', 'cerca-a', campo, bottone(t('sociale.aggiungi_corto'), aggiungi)), elenco), aggiorna(c) { if (c.has('amici') || c.has('assente')) disegna(); }, ogni() { if (cx.arch.ora - chiesto > RILEGGI) { chiesto = cx.arch.ora; mandaAmico(cx, { azione: 'elenco' }); } } };

@@ -28,7 +28,7 @@ export function creaScritte(cx: Contesto) {
   const pronte = new Map<string, Scritta>(), numeri: Numero[] = Array.from({ length: MASSIMO_NUMERI }, () => ({ s: null, x: 0, y: 0, fine: 0, vx: 0, vy: 0, t: 0, durata: 1, k: 1, chi: 0, alto: 0, tx: 0, ty: 0, crit: false, conta: false, subito: false, presso: false })); leggiScale();
   const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [], raffiche = new Map<IdEntita, { n: number; t: number }>();
   /** da quanto il posto sopra di me è libero */ let mioRiposo = 9;
-  /** rettangoli dell'interfaccia dove le scritte non entrano */ let vietati: DOMRect[] = [];
+  /** rettangoli dell'interfaccia dove le scritte non entrano */ let vietati: DOMRect[] = [], /** fumetti accesi: ci può stare vicino solo il nome di chi parla */ parole: [IdEntita, number[]][] = [];
 
   function dipinta(testo: string, px: number, colori: string[], bordo: string, sotto = '', /** seconda parola della riga piccola, con il suo colore: il titolo della Fama */ titolo = '', tinta = ''): Scritta {
     const chiave = `${testo}|${px}|${colori[0]}${colori[1] ?? ''}|${sotto}|${titolo}${tinta}|${d}`; let s = pronte.get(chiave); if (s) return s;
@@ -85,7 +85,7 @@ export function creaScritte(cx: Contesto) {
   return {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
-    vieta(r: DOMRect[]) { vietati = r; },
+    vieta(r: DOMRect[]) { vietati = r; }, fumetti(f: [IdEntita, number[]][]) { parole = f; },
     /** dove è finito il nome di qualcuno: x, y, largo, alto */ cima: (id: IdEntita) => cime.get(id),
     evento(e: Evento) {
       if (e.t !== 'colpo' || !cx.imp.danni) return;
@@ -113,7 +113,7 @@ export function creaScritte(cx: Contesto) {
       const riservati = numeri.filter((n) => n.s && n.crit && n.t < n.durata * 0.9).map((n) => { const w = n.s!.w * 0.86, h = n.s!.h * 0.74, su = Math.min(n.y, n.fine); return [n.x - w / 2, su - h / 2, w, n.y - su + h] as const; });
       const fuori = (a: number, b: number, w: number, h: number, r: readonly number[]) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1];
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero
-      const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : viso)) && occupati.every((r) => fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
+      const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : viso)) && occupati.every((r) => fuori(a, b, w, h, r)) && parole.every(([k, r]) => k === deiNumeri || fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
       const nomiQui: [number, number, number, number, IdEntita][] = []; cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
       if (cx.imp.nomi) {
         const fila: [number, number, number, IdEntita, Ente][] = [];

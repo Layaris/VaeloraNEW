@@ -1,10 +1,10 @@
 // Preferenze del giocatore, tenute sul dispositivo.
 import { t } from './dom.ts';
 import type { Audio3D } from '../contratti.ts';
-export type AzioneTasto = 'avanti' | 'indietro' | 'sinistra' | 'destra' | 'salta' | 'schiva' | 'interagisci' | 'bersaglio' | 'vita' | 'mana' | 'ab1' | 'ab2' | 'ab3' | 'ab4' | 'ab5' | 'ab6' | 'borsa' | 'personaggio' | 'abilita' | 'mappa' | 'gruppo' | 'missioni' | 'chat' | 'sella' | 'amici';
+export type AzioneTasto = 'avanti' | 'indietro' | 'sinistra' | 'destra' | 'salta' | 'schiva' | 'interagisci' | 'bersaglio' | 'vita' | 'mana' | 'ab1' | 'ab2' | 'ab3' | 'ab4' | 'ab5' | 'ab6' | 'borsa' | 'personaggio' | 'abilita' | 'mappa' | 'gruppo' | 'missioni' | 'chat' | 'sella' | 'amici' | 'vel1' | 'vel2' | 'vel3' | 'vel4' | 'pagina';
 export const TASTI_BASE: Record<AzioneTasto, string> = {
   avanti: 'KeyW', indietro: 'KeyS', sinistra: 'KeyA', destra: 'KeyD', salta: 'Space', schiva: 'ShiftLeft', interagisci: 'KeyF', bersaglio: 'Tab', vita: 'KeyQ', mana: 'KeyE',
-  ab1: 'Digit1', ab2: 'Digit2', ab3: 'Digit3', ab4: 'Digit4', ab5: 'Digit5', ab6: 'Digit6', borsa: 'KeyB', personaggio: 'KeyC', abilita: 'KeyV', mappa: 'KeyM', gruppo: 'KeyG', missioni: 'KeyN', chat: 'Enter', sella: 'KeyR', amici: 'KeyK',
+  ab1: 'Digit1', ab2: 'Digit2', ab3: 'Digit3', ab4: 'Digit4', ab5: 'Digit5', ab6: 'Digit6', borsa: 'KeyB', personaggio: 'KeyC', abilita: 'KeyV', mappa: 'KeyM', gruppo: 'KeyG', missioni: 'KeyN', chat: 'Enter', sella: 'KeyR', amici: 'KeyK', vel1: 'Digit7', vel2: 'Digit8', vel3: 'Digit9', vel4: 'Digit0', pagina: 'KeyT',
 };
 export interface Impostazioni { volumi: Audio3D['volumi']; scala: number; daltonici: 'no' | 'rossoverde' | 'blugiallo'; nomi: boolean; mioNome: boolean; danni: boolean; mancino: boolean; vibra: boolean; tasti: Record<AzioneTasto, string> }
 const CHIAVE = 'vaelora.interfaccia', VERSIONE = 2; // 2 = i tasti di docs/17.3: chi aveva salvato quelli vecchi riparte da questi

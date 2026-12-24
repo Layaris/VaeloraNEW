@@ -30,7 +30,7 @@ function riga(nome: string, v: number, prima: number | null) {
   return r;
 }
 /** Scheda completa, con confronto con quello che si indossa. */
-export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; prezzo?: string } = {}): HTMLElement {
+export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string } = {}): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;
   const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
   const d = el('div', 'scheda', testa); d.style.setProperty('--rar', coloreRarita(o));
@@ -43,6 +43,6 @@ export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indo
   if (v.classi.length < 4) d.append(el('div', 'nota' + (st && !v.classi.includes(st.classe) ? ' no' : ''), v.classi.map((k) => t('classe.' + k)).join(', ')));
   if (addosso) d.append(el('div', 'nota', t('ogg.confronto', { nome: nomeOggetto(addosso) })));
   if (o.bloccato) d.append(el('div', 'nota', t('ogg.bloccato')));
-  d.append(el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), opz.prezzo ?? t('ogg.vale', { n: num(prezzoVendita(o)) })));
+  if (opz.prezzo !== '') d.append(el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), opz.prezzo ?? t('ogg.vale', { n: num(prezzoVendita(o)) })));
   return d;
 }

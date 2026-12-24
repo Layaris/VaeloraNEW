@@ -41,7 +41,7 @@ export class Finestre {
   disponi() {
     if (this.cx.tocco) { const c = this.aperte.find((a) => A_META.has(a.id)); if (c && (this.aperte.length === 2) === this.stretta) return this.apri(c.id, c.dati); this.suolo.classList.toggle('coppia', this.aperte.length === 2); for (const a of this.aperte) a.c.gira?.(); return; } // girando il telefono si passa da due a una e viceversa
     const libere = this.aperte.filter((a) => !this.posti.has(a.id)).sort((a, b) => +CON_BORSA.has(b.id) - +CON_BORSA.has(a.id)), // la borsa sta sempre a destra di chi la usa
-      W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 72 * u, spazio = 20 * u;
+      W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 80 * u, spazio = 20 * u;
     const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = libere.length === 1 && this.aperte.length === 1 && libere[0].id === 'borsa' ? W - tot - 110 * u : Math.max(MARGINE, (W - tot) / 2); // la borsa da sola sta a destra: in mezzo si vedono il personaggio e chi gli sta davanti
    
     // la borsa già aperta non si sposta sotto le dita: chi arriva (il Fabbro, la Bottegaia) le si mette accanto, a sinistra
@@ -72,6 +72,8 @@ export class Finestre {
     const pg = this.aperte.find((a) => a.id === 'personaggio')?.n, bo = this.aperte.find((a) => a.id === 'borsa')?.n; if (pg && bo && copre(bo) && pg.offsetLeft > bo.offsetLeft) { const q = Math.max(m, vicino.left - b.x - r.width - m); if (q + r.width <= vicino.left - b.x + 3) x = q; }
     // telefono di lato: la scheda copre l'altra pagina; linguette, filtri e l'oggetto toccato restano in vista
     const altra = [...this.suolo.querySelectorAll('.doppia .griglia')].find((g) => !copre(g)); if (altra) { const k = altra.getBoundingClientRect(); x = k.x - b.x; y = k.y - b.y; s.style.width = k.width + 'px'; }
+    // guardando un altro: su PC la scheda sta fuori dalla finestra, sul telefono al posto delle righe sulla persona; il personaggio non si copre
+    const altrui = this.suolo.querySelector('.osservato'); if (altrui) { const w = altrui.closest('.finestra')!.getBoundingClientRect(), c = altrui.querySelector('.chi-o')!.getBoundingClientRect(); if (!this.cx.tocco && w.right - b.x + m + s.offsetWidth < W - m) x = w.right - b.x + m; else if (this.cx.tocco) { x = c.x + c.width / 2 - b.x - s.offsetWidth / 2; y = c.y - b.y; } }
     s.style.left = x + 'px'; s.style.top = Math.max(m, Math.min(y, H - s.offsetHeight - m)) + 'px';
   }
   nascondiScheda(soloVolante = false) { if (soloVolante && this.scheda.classList.contains('fissa')) return; this.scheda.className = 'scheda-volante'; }

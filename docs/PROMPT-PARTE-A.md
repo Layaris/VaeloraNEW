@@ -37,6 +37,8 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - Oggetto che cade a terra quando un giocatore è sconfitto; cerchio di luce del duello (evento `duello`: `x`, `z`, `raggio`).
 - Giocatore in sella (`SchedaEntita.sella` 1, 2, 3; cavallo per Solenne, cervo per Umbrar), con le mosse `sale` e `scende` da 0,6 secondi.
 - Pesca, piccone, mano a terra (evento `mestiere`), quando saranno accesi; rive, vene, erbe e falò arrivano come entità `png` con `modello` `acqua_…`, `vena_…`, `erba_…`, `falo`.
+- L'anello ai piedi del bersaglio è verde anche quando è un giocatore nemico che ti può colpire: deve essere rosso come il suo nome.
+- Bancarella: modello `bancarella_stoffe_<0-5>` (sei colori di stoffa), disegnato un passo avanti rispetto al punto; finché manca, una persona con un modello sconosciuto deve vedersi lo stesso.
 - Segno sopra la testa di chi ha una missione, giorno e notte (la simulazione li conta già).
 - Zone sicure con le guardie nelle mappe nuove (`MappaSim.sicure`) e `neutrale: true` nelle terre di nessuno.
 - Famigli: comincia dal **Riccio Cercatutto** solo dopo il mio sì al punto 3 di `docs/35`.

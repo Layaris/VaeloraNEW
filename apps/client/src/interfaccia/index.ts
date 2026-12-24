@@ -35,6 +35,7 @@ import { leggiImpostazioni, salvaImpostazioni } from './impostazioni.ts';
 import { formaDi } from './oggetti-ui.ts';
 import { creaScritte } from './scritte.ts';
 import { creaTastiera } from './tastiera.ts';
+import { creaVeloce } from './veloce.ts';
 import { creaTocco } from './tocco.ts';
 import { postoFabbro } from '../personaggi/paesani.ts';
 import foglio from './stile.css?raw';
@@ -86,14 +87,16 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx);
-  const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro, veloce });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
 
   /** il collegamento è finito e non riprende da solo: resta una finestra ferma con il pulsante per rientrare */
   function chiuso(k: string) { if (vi.querySelector('.chiuso')) return; tasti.lascia(); tocco?.ferma(); vi.append(el('div', 'domanda chiuso', el('div', 'pannello', el('h3', '', t('rete.chiusa.titolo')), el('p', '', t(k)), bottone(t('rete.chiusa.ricarica'), () => location.reload(), 'forte grande')))); }
-  let ingombriVecchi = 0, pieni: DOMRect[] = [];
+  let ingombriVecchi = 0, quantiPrima = -1, pieni: DOMRect[] = []; const accesi = vi.getElementsByClassName('si'), aperti = vi.getElementsByClassName('aperta');
+  // con la tastiera del telefono aperta la chat sta tutta nello spazio che resta
+  const vv = window.visualViewport; if (opz.tocco) vv?.addEventListener('resize', () => { classe(vi, 'tastiera', innerHeight - vv.height > 120); vi.style.setProperty('--vv', vv.height + 'px'); });
   function cambiata() { const a = finestre.aperta(); classe(vi, 'con-finestra', a); classe(vi, 'con-mappa', finestre.aperta('mappa')); if (a) tocco?.ferma(); ingombriVecchi = 0; }
   function misura() {
     const w = vi.clientWidth || innerWidth, h = vi.clientHeight || innerHeight, verticale = opz.tocco && h > w, [bw, bh] = opz.tocco ? (verticale ? BOZZA.verticale : BOZZA.orizzontale) : BOZZA.pc;
@@ -118,9 +121,10 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
-      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); persone.ogni(); mani.ogni(); sella.ogni(); canto.ogni(); finestre.ogni();
+      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); persone.ogni(); mani.ogni(); sella.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
+      const quanti = accesi.length + aperti.length * 1000; if (quanti !== quantiPrima) { quantiPrima = quanti; ingombriVecchi = 0; } // si è aperto o chiuso qualcosa: si misura subito
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(pieni = hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
-      scritte.disegna(dt, vista, finestre.aperta()); fumetti.aggiorna(vista, pieni, scritte.cima);
+      scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima));
     },
     get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
     apri: (id, dati) => finestre.apri(id, dati),
