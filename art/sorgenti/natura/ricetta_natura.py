@@ -89,7 +89,7 @@ def radici_vere(m, base, r0, quante, seme, liv):
 def apri(N, seme, k=3):
     r = np.random.default_rng(seme); M = []
     for x, y, z, a, b, c in N:
-        for _ in range(k): d = r.normal(size=3); d /= np.linalg.norm(d); q = r.uniform(.48, .66); M.append((x+d[0]*a*.7, y+d[1]*b*.75, z+d[2]*c*.7, a*q, b*q, c*q))
+        for _ in range(k): d = r.normal(size=3); d /= np.linalg.norm(d); q = r.uniform(.60, .84); M.append((x+d[0]*a*.62, y+d[1]*b*.66, z+d[2]*c*.62, a*q, b*q, c*q))
     return M
 
 def schede(P, D, L, W, r, nuv, celle, centro, tutto):
@@ -104,7 +104,7 @@ def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, f
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo, ucci=ucci); fatti = []; gig = nome == 'albero_gigante'
     for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.70), (560, 2.30) if gig else (84, 1.95), (30, 3.0))):
         if liv == 3 and gig: break
-        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv); tg = taglio*((1, 2.4, 5.) if gig else (1, 1.7, 2.6, 6.))[liv]
+        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv); tg = taglio*((1.35, 3.2, 5.5) if gig else (1, 1.7, 2.6, 6.))[liv]
         R = tubi(m, P, G, r0, fine, taglio=tg, lati=((16, 12, 6, 3), (7, 5, 3, 3), (7, 4, 3, 3) if gig else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         vero = R >= tg; su = np.zeros(len(P), int); dist = np.zeros(len(P))                       # per ogni punto dello scheletro: il ramo disegnato da cui nasce e quanto è lontano
@@ -140,7 +140,7 @@ def gigante():
     for k in range(20): x, y, z, a, b, c = N[k % len(N)]; g = r.uniform(0, 6.283); q = r.uniform(1.25, 1.55); M.append((x+np.cos(g)*a*q, y+r.uniform(-.5, .25)*b, z+np.sin(g)*c*q, .55, .28, .55))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return albero('albero_gigante', N, T, 11, .80, 1.06, 7000, 9000, .40, .012, l1=.25, taglio=.020, ucci=.50, interno=.34, scarto=.10)
+    return albero('albero_gigante', N, T, 11, .80, 1.06, 7000, 7600, .42, .012, l1=.25, taglio=.020, ucci=.50, interno=.42, scarto=.12)
 def medio_a(): return albero('albero_a', apri([(0, 7.6, 0, 1.9, 1.5, 1.9), (-1.7, 5.9, .4, 1.6, 1.1, 1.5), (1.8, 6.2, -.3, 1.7, 1.2, 1.6), (.3, 9.3, -.2, 1.3, 1.1, 1.3), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
 def medio_b(): return albero('albero_b', apri([(-.8, 6.0, 0, 2.1, 1.3, 1.9), (1.7, 7.2, .4, 1.8, 1.2, 1.7), (.4, 8.7, -.4, 1.6, 1.2, 1.5), (2.5, 5.2, -.8, 1.4, .8, 1.3), (-2.4, 4.9, .7, 1.3, .8, 1.2), (-.3, 10.4, .1, 1.1, 1.0, 1.1)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
 def cespuglio():
@@ -151,7 +151,7 @@ def cespuglio():
         v, uv, nn = carte(P, d, s, r, N, (3,)); fatti.append(foglie_blender('cespuglio_foglie'+('_l1' if k else ''), v, uv, nn, np.clip(.16+1.05*P[:, 1], .16, 1), .58+r.uniform(-.14, .14, q), np.clip(.10+.2*P[:, 1], 0, .4)))
     return fatti
 
-def pinnacolo(nome, seme, H, R, sat, n=80, k=50):
+def pinnacolo(nome, seme, H, R, sat, n=68, k=42):
     """Massiccio: una guglia grande e guglie minori addossate, pareti ripide con striature verticali, cenge e cima tonda."""
     m = Maglia(seme); r = np.random.default_rng(seme); appoggi = []; cime = []
     def guglia(cx, cz, h, ra, sd, nn, kk, pende):
@@ -197,7 +197,7 @@ def pinnacoli():
     o = []
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
         ob, P = pinnacolo(n, s, H, R, sat); o += [ob, chiome_pinnacolo(n+'_foglie', P, s), chiome_pinnacolo(n+'_foglie_l1', P[::3], s, 1.55)]
-        ob, _ = pinnacolo(n, s, H, R, sat, 44, 30); ob.name = ob.data.name = n+'_l1'; o.append(ob)
+        ob, _ = pinnacolo(n, s, H, R, sat, 42, 28); ob.name = ob.data.name = n+'_l1'; o.append(ob)
         ob, _ = pinnacolo(n, s, H, R, sat, 26, 18); ob.name = ob.data.name = n+'_l2'; o.append(ob)
         ob, _ = pinnacolo(n, s, H, R, sat, 18, 11); ob.name = ob.data.name = n+'_l3'; o += [ob, chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
     return o

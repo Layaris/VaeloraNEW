@@ -141,6 +141,8 @@ const fitto = (x: number, z: number) => { let f = liscio(0.46, 0.62, rumore(x * 
 export const NATURA_LUMERIA = natura(libero, (x, z) => dalRuscello(x, z) > 5 && Math.hypot(x - ROVINA.x, z - ROVINA.z) > 12 && Math.hypot(x - PONTE.x, z - PONTE.z) > 8 && (z > -50 || Math.abs(x - centroStrada(z)) > 7.5) && !POSE.some((p) => p.m === 'segnavia' && Math.hypot(p.x - x, p.z - z) < 5), lumeria.branchi, fitto, lumeria.lato, (x, z) => pesiSuolo(x, z)[0]);
 // niente erba alta sugli spigoli del terreno: lì la griglia disegnata taglia la curva e il ciuffo resterebbe a mezz'aria
 NATURA_LUMERIA.ciuffi = NATURA_LUMERIA.ciuffi.filter((c) => { const h = altezzaTerreno(c.x, c.z); return Math.max(h - (altezzaTerreno(c.x + 1, c.z) + altezzaTerreno(c.x - 1, c.z)) / 2, h - (altezzaTerreno(c.x, c.z + 1) + altezzaTerreno(c.x, c.z - 1)) / 2, (altezzaTerreno(c.x + 1, c.z) + altezzaTerreno(c.x - 1, c.z)) / 2 - h, (altezzaTerreno(c.x, c.z + 1) + altezzaTerreno(c.x, c.z - 1)) / 2 - h) < 0.13; });
+// i massi grandi non stanno in bilico sulle scarpate: sarebbero già rotolati giù
+NATURA_LUMERIA.massi = NATURA_LUMERIA.massi.filter((m) => { const e = m.s * 0.9; if (m.s >= 0.6 && altezzaTerreno(m.x, m.z) - appoggio(m.x, m.z, ...BASI.masso(m.s)).y > 0.48 * m.s) return false; return m.s < 0.6 || distanzaDalBordo(m.x, m.z) < 40 || Math.hypot(altezzaTerreno(m.x + e, m.z) - altezzaTerreno(m.x - e, m.z), altezzaTerreno(m.x, m.z + e) - altezzaTerreno(m.x, m.z - e)) / (2 * e) < 0.5; });
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 
