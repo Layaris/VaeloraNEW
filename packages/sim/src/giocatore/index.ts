@@ -4,6 +4,7 @@ import { attaccoConArma, attArma, curvaDi, DATI, difesaConSet, difSet, manaMassi
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
+import { abilitaUsata, haVariante, VARIANTI, variantePronta } from '../combattimento/varianti.ts';
 import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
 
 const R = DATI.regole, RC = R.combattimento, RA = R.abilita, TETTI = DATI.incisioni.tettiPersonaggio;
@@ -15,13 +16,17 @@ const RITORNO = { attesaQui: 5, vitaQui: 0.3, vitaVillaggio: 1, protetto: 3 };
 const LANTERNE = [0.25, 0.5, 0.75], CASELLE_BORSA = 180, CASELLE_BARRA = 6;
 const OGNI_QUANTO_RIGENERA = 0.25;
 const RAGGIO_ECO = 2.5;
-const VIA_GRATIS_FINO = 30;
+const VIA_GRATIS_FINO = 30, OPERAZIONI = 20;
+/** "2.000 x livello dal 31": lo stesso prezzo dell'azzeramento (per la Via i documenti dicono solo "un costo in Aurei") */ const COSTO_CAMBIO = Number(DATI.economia.uscite.azzeramentoCaratteristiche.match(/^([\d.]+) x livello/)![1].replaceAll('.', ''));
 /** oltre ai potenziamenti, questi effetti restano anche uscendo dal gioco */ const DURATURI = /^(debolezza$|tonico_|infuso_)/;
 /** "22% della vita tipica del livello in 3 s": i valori delle pozioni si leggono dai dati */
 const pozione = (nome: string) => { const p = DATI.oggetti.consumabili.find((c) => c.nome === nome)!, m = p.effetto.match(/^(\d+)% .* in (\d+) s$/)!; return { quota: Number(m[1]) / 100, sec: Number(m[2]), ricarica: p.ricarica! }; };
 const POZIONI = { vita: pozione('Pozione Rossa'), mana: pozione('Pozione Blu') };
 const classeDi = (c: Classe) => DATI.classi.classi.find((x) => x.id === c)!;
 const nomeTipo = (t: string) => t.replaceAll(' ', '_');
+
+/** Aurei per cambiare Via: gratis fino al 30, poi quanto l'azzeramento delle caratteristiche (dati/economia.json) */
+export const costoCambioVia = (livello: number): number => (livello > VIA_GRATIS_FINO ? COSTO_CAMBIO * livello : 0);
 
 export function creaGiocatore(m: Mondo): SistemaGiocatore {
   const dillo = (e: Entita, op: string, ok: boolean, motivo?: string) => { m.manda({ t: 'esito', op, ok, ...(motivo && { motivo }) }, { solo: e.id }); return true; };
@@ -82,7 +87,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
     for (const a of st.abilita) a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0);
     st.catena.scadeA = x.catena ? m.ora + x.catena : 0;
-    l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
+    l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
     const e = m.aggiungi({
       tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita),
@@ -96,11 +101,11 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (morto) { e.vita = 0; st.vita = 0; e.morto = true; e.azione = 'morto'; l.cadutoA = m.ora; }
     return e;
   }
-  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
+  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
   function salva(e: Entita): Salvataggio {
     const st = structuredClone(e.g!.stato), l = lavoro(e), manca = (t: number) => Math.max(0, t - m.ora);
     const extra: Extra = {
-      oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
+      oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
       pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
       effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
     };
@@ -142,19 +147,36 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const st = e.g!.stato;
     for (const v of st.abilita) if (ABILITA.get(v.id)?.via && !v.grado && v.livello >= RA.livelloMassimoConPunti && st.livello >= RA.gradi.C.livelloMinimo) { v.grado = 'C'; m.sporca(e, 'abilita'); }
   }
-  function scegliVia(e: Entita, id: string): boolean {
+  /** Chi paga manda una chiave: ripetuta, ridà la stessa risposta e non paga due volte. */
+  function scegliVia(e: Entita, id: string, op?: string): boolean {
+    const l = lavoro(e), chiave = typeof op === 'string' && op.length > 0 && op.length <= 64 ? op : null, fatta = chiave && l.operazioni.find((x) => x[0] === chiave);
+    if (fatta) return dillo(e, chiave, !fatta[1], fatta[1] || undefined);
+    const motivo = cambiaVia(e, id, chiave !== null); if (chiave) { l.operazioni.push([chiave, motivo]); if (l.operazioni.length > OPERAZIONI) l.operazioni.shift(); }
+    return dillo(e, chiave ?? 'via', !motivo, motivo || undefined);
+  }
+  /** '' = fatto, altrimenti il motivo del no */
+  function cambiaVia(e: Entita, id: string, conChiave: boolean): string {
     const st = e.g!.stato, l = lavoro(e), vie = classeDi(st.classe).dottrine.map((d) => d.id);
-    if (!vie.includes(id)) return dillo(e, 'via', false, 'non_tua'); if (st.livello < RA.livelloDottrina) return dillo(e, 'via', false, 'livello');
-    if (st.via === id) return dillo(e, 'via', false, 'gia_scelta'); if (m.s.combattimento.inCombattimento(e)) return dillo(e, 'via', false, 'in_combattimento');
-    if (st.via && st.livello > VIA_GRATIS_FINO) return dillo(e, 'via', false, 'costo');        // dopo il 30 serve la missione: ancora da scrivere
+    if (!vie.includes(id)) return 'non_tua'; if (st.livello < RA.livelloDottrina) return 'livello';
+    if (st.via === id) return 'gia_scelta'; if (m.s.combattimento.inCombattimento(e)) return 'in_combattimento';
+    // dopo il 30 si paga; la missione breve di docs/03.2 è ancora da scrivere
+    const costo = st.via ? costoCambioVia(st.livello) : 0;
+    if (costo) { if (!conChiave) return 'op_mancante'; if (st.aurei < costo) return 'aurei'; st.aurei -= costo; m.sporca(e, 'aurei'); }
     const prima = st.abilita.filter((a) => ABILITA.get(a.id)?.via), nuove = abilitaDi(st.classe, id).filter((a) => a.via);
     // livelli, gradi e libri passano all'abilità corrispondente dell'altra Via: la prima con la prima, la seconda con la seconda
-    const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
+    const messe = nuove.map((a, i): StatoAbilita => (prima[i] ? { ...prima[i], variante: undefined, id: a.id, ricarica: a.ricarica, mana: a.mana } : voce(a.id, 0)));
     const sposta = (r: Record<string, unknown> | undefined, da: string, a: string) => { if (r && r[da] !== undefined) { r[a] = r[da]; delete r[da]; } };
     nuove.forEach((a, i) => { const p = prima[i]; if (!p) return; sposta(l.libri, p.id, a.id); sposta(e.g!.oggetti.letture, p.id, a.id); st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
     for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
     st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); ricalcola(e);
-    return dillo(e, 'via', true);
+    return '';
+  }
+  /** Dal grado B, gratis (docs/03.5). Ripetere la stessa scelta non cambia niente: la chiave serve solo a riconoscere la risposta. */
+  function variante(e: Entita, op: string, id: string, quale: number): boolean {
+    const v = e.g!.stato.abilita.find((a) => a.id === id), no = (motivo: string) => dillo(e, typeof op === 'string' && op.length <= 64 ? op : 'variante', false, motivo);
+    if (e.morto) return no('morto'); if (!v || !VARIANTI.has(id)) return no('non_tua'); if (quale !== 0 && quale !== 1) return no('non_valida'); if (!haVariante(v)) return no('grado');
+    if (!variantePronta(id, quale)) return no('non_ancora'); if (m.s.combattimento.inCombattimento(e)) return no('in_combattimento');
+    v.variante = quale; v.ricarica = abilitaUsata(v).ricarica; m.sporca(e, 'abilita'); return dillo(e, op, true);
   }
   function impara(e: Entita, id: string): boolean {
     const st = e.g!.stato, v = st.abilita.find((a) => a.id === id), a = ABILITA.get(id);
@@ -226,7 +248,8 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
       switch (c.t) {
         case 'caratteristica': return caratteristica(e, c.quale);
         case 'impara': return impara(e, c.abilita);
-        case 'via': return scegliVia(e, c.id);
+        case 'via': return scegliVia(e, c.id, c.op);
+        case 'variante': return variante(e, c.op, c.abilita, c.quale);
         case 'barra': return sistemaBarra(e, c.casella, c.id);
         case 'pozione': return bevi(e, c.tipo);
         case 'rialzati': return rialzati(e, c.dove);

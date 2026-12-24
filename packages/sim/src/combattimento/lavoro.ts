@@ -19,7 +19,7 @@ export interface Lavoro {
   combo: number; ultimaBase: number; prossimaBase: number;
   /** movimento forzato: scatti, schivata, passo avanti */ spinta: { vx: number; vz: number; inizio: number; fine: number } | null;
   schivata: { x: number; z: number; ora: number; premiata: boolean } | null;
-  ultimoPvp: number; libri: Record<string, number>;
+  ultimoPvp: number; libri: Record<string, number>; /** ultime operazioni pagate: chiave e motivo del no ('' = riuscita) */ operazioni: [string, string][];
   /** lanterne già accese in questo livello (0..3) */ lanterne: number;
   eco: { x: number; z: number; persa: number; finoA: number } | null;
   cadutoA: number; rigenera: number; pozione: { vita: Sorso; mana: Sorso };
@@ -28,7 +28,7 @@ export interface Sorso { alSecondo: number; finoA: number; prontaA: number }
 
 export const nuovoLavoro = (arma: ArmaInUso): Lavoro => ({
   b: { ...BONUS_ZERO }, arma, dx: 0, dz: 0, credito: 0, mossa: null, gettone: 0, memoria: null, combo: 0, ultimaBase: -99, prossimaBase: 0, spinta: null, schivata: null,
-  ultimoPvp: -999, libri: {}, lanterne: 0, eco: null, cadutoA: 0, rigenera: 0, pozione: { vita: { alSecondo: 0, finoA: 0, prontaA: 0 }, mana: { alSecondo: 0, finoA: 0, prontaA: 0 } },
+  ultimoPvp: -999, libri: {}, operazioni: [], lanterne: 0, eco: null, cadutoA: 0, rigenera: 0, pozione: { vita: { alSecondo: 0, finoA: 0, prontaA: 0 }, mana: { alSecondo: 0, finoA: 0, prontaA: 0 } },
 });
 export const lavoro = (e: Entita): Lavoro => e.g!.combattimento as Lavoro;
 /** I tempi sono multipli di 0,05 scritti in virgola mobile: si confrontano con questo margine. */

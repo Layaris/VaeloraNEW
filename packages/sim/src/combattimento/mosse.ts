@@ -1,5 +1,6 @@
 // LE MOSSE DEI GIOCATORI: movimento verificato, attacco base a sequenza, schivata, abilità, memoria dei tasti, annullamenti.
 // Nomi delle mosse mandate al client: 'base1'..'base5', 'schivata', oppure l'id dell'abilità in dati/classi.json.
+import { abilitaUsata } from './varianti.ts';
 import { PASSO, type Comando, type Vec2 } from '@vaelora/protocol';
 import { DATI, potenzaAbilita } from '@vaelora/shared';
 import type { Colpo, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
@@ -41,7 +42,7 @@ const TEMPI: Record<string, { t: number; dura?: number }> = {
 };
 const TEMPO_POTENZIAMENTO = 0.35;
 
-interface Lancio { a: Abilita; dir: number; da: Vec2; punto: Vec2; bersaglio: Entita | null; coeff: number; n: number; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null }
+interface Lancio { a: Abilita; dir: number; da: Vec2; punto: Vec2; bersaglio: Entita | null; coeff: number; n: number; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** quota di vita già ripresa e primo nemico toccato (varianti) */ ripresa: number; primo: number | null }
 
 export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const giro = (rad: number) => (rad * Math.PI) / 180;
@@ -120,8 +121,8 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const rifiuta = (e: Entita, motivo: string) => { m.manda({ t: 'esito', op: 'abilita', ok: false, motivo }, { solo: e.id }); return true; };
   /** vero = comando consumato (lanciata o rifiutata), falso = riprova tra poco */
   function abilita(e: Entita, l: Lavoro, c: Extract<Comando, { t: 'abilita' }>): boolean {
-    const a = ABILITA.get(c.id), st = e.g!.stato, v = st.abilita.find((x) => x.id === c.id);
-    if (!a || !v || v.livello < 1) return rifiuta(e, 'non_imparata');
+    const st = e.g!.stato, v = st.abilita.find((x) => x.id === c.id), a = v && abilitaUsata(v);
+    if (!a || v.livello < 1) return rifiuta(e, 'non_imparata');
     if (v.prontaA > m.ora + EPS) return v.prontaA - m.ora > R.memoriaTasti ? rifiuta(e, 'in_ricarica') : false;
     const costo = v.mana; if (st.mana < costo) return rifiuta(e, 'poco_mana');
     if (s.ha(e, 'silenzio')) return rifiuta(e, 'silenzio');
@@ -136,9 +137,9 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const T = TEMPI[a.id] ?? { t: TEMPO_POTENZIAMENTO }, colpi = a.extra.quotaBruciatura ? 1 : a.colpi, area = a.extra.secondiArea ?? 0, dura = area || T.dura || 0;
     const volo = a.forma?.tipo === 'proiettile' ? (b ? distanza(e, b) : a.forma.gittata) / VELOCITA_TIRO : a.forma?.tipo === 'salto' ? DURATA_SALTO : 0;
     const impatti = Array.from({ length: colpi }, (_, i) => T.t + volo + (dura * i) / colpi), ultimo = area ? T.t : T.t + (dura * (colpi - 1)) / colpi + (a.forma?.tipo === 'salto' ? DURATA_SALTO : a.spostamento?.tipo === 'scatto' && a.forma?.tipo === 'linea' ? a.forma.lunghezza / VELOCITA_SCATTO : 0);
-    const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) };
+    const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, ripresa: 0, primo: null, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) };
     e.g!.invulnerabileFinoA = 0;
-    const g = inizia(e, l, 'abilita', 'abilita', T.t, ultimo, ultimo + RECUPERO);
+    const g = inizia(e, l, 'abilita', 'abilita', T.t, a.extra.corsaPiena ? 0 : ultimo, ultimo + RECUPERO);
     l.prossimaBase = Math.max(l.prossimaBase, m.ora + ultimo + RECUPERO);
     m.manda({ t: 'mossa', chi: e.id, mossa: a.id, dir: e.dir, durata: Math.max(ultimo, impatti[colpi - 1]) + RECUPERO, impatti: a.tipo === 'attacco' ? impatti : [T.t], ...(a.forma?.tipo === 'area' || a.forma?.tipo === 'salto' ? { punto } : {}), ...(b && { bersaglio: b.id }) }, { vicino: e });
     if (a.tipo !== 'attacco') { poi(e, l, g, T.t, () => (a.tipo === 'cura' ? curaCon(e, L, c.bersaglio) : potenzia(e, L))); return true; }
@@ -159,7 +160,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const inForma = (forma: Parameters<typeof toccaForma>[0], da: Vec2, r: number) => nemiciVicini(e, da.x, da.z, r).filter((x) => toccaForma(forma, da.x, da.z, L.dir, x));
     switch (f.tipo) {
       case 'cono': for (const x of inForma(f, e, f.raggio)) dai(x); break;
-      case 'cerchio': for (const x of nemiciVicini(e, e.x, e.z, f.raggio)) dai(x); break;
+      case 'cerchio': for (const x of nemiciVicini(e, e.x, e.z, f.raggio)) dai(x); if (a.extra.curaIntorno && i === L.n - 1) for (const x of compagni(e, f.raggio)) s.cura(e, x, x.vitaMax * a.extra.curaIntorno); break;
       case 'area': for (const x of nemiciVicini(e, L.punto.x, L.punto.z, f.raggio)) dai(x); break;
       case 'ventaglio': {                                               // il più centrale prende tutti i dardi, gli altri tre su cinque
         const presi = inForma({ tipo: 'cono', raggio: f.raggio, angolo: f.angolo }, e, f.raggio);
@@ -226,12 +227,15 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (X.critAlleSpalle) colpo.critExtra = X.critAlleSpalle;
     const sp = a.effetti.find((f) => f.tipo === 'spinta');
     if (ultimo) { if (sp?.tipo === 'spinta') colpo.spinta = sp.metri; else if (X.respinge && a.forma?.tipo === 'cerchio') colpo.spinta = RESPINTA; else if (X.attira) colpo.spinta = -X.attira; }
+    L.primo ??= x.id; if (X.attiraPrimo && L.primo === x.id) colpo.spinta = -X.attiraPrimo;
     const fatto = s.infliggi(e, x, colpo); if (!fatto || x.morto) return;
-    if (X.bruciaMana && x.g) { const st = x.g.stato; st.mana = Math.max(0, st.mana - st.manaMax * X.bruciaMana); m.sporca(x, 'mana'); }
+    if (X.bruciaMana && x.g) { const st = x.g.stato, via = Math.min(st.mana, st.manaMax * X.bruciaMana); st.mana -= via; m.sporca(x, 'mana'); if (X.beveMana) { const io = e.g!.stato; io.mana = Math.min(io.manaMax, io.mana + via); m.sporca(e, 'mana'); } }
+    if (X.vitaPerColpito && ultimo && L.ripresa + EPS < X.vitaPerColpito.massimo) { L.ripresa += X.vitaPerColpito.quota; s.cura(e, e, e.vitaMax * X.vitaPerColpito.quota); }
     for (const f of a.effetti) {
       if (f.tipo === 'spinta' || (f.prob < 1 && !m.caso.prova(f.prob))) continue;
       if (f.tipo === 'togli') { const b = x.effetti.find((y) => ABILITA.get(y.id)?.tipo === 'potenziamento'); if (b) s.togliEffetto(x, b.id); }
       else if (f.tipo === 'rallentamento') s.effetto(x, { id: 'rallentamento', durata: f.sec, valore: f.valore, da: e });
+      else if (f.tipo === 'segno') s.effetto(x, { id: 'segno', durata: f.sec, valore: f.valore, stat: { dannoSubito: f.valore }, da: e });
       else if (f.tipo === 'attacco' || f.tipo === 'difesa') s.effetto(x, { id: f.tipo + '_giu', durata: f.sec, valore: -f.valore, stat: { [f.tipo]: f.valore }, da: e });
       else if (f.tipo === 'bruciatura') { if (ultimo) s.effetto(x, { id: 'bruciatura', durata: f.sec, valore: (X.quotaBruciatura ? fatto * X.quotaBruciatura / (1 - X.quotaBruciatura) : fatto * L.n * BRUCIATURA_LEGGERA) / f.sec, da: e }); }
       else if (f.tipo === 'provocazione') { if (x.m) s.effetto(x, { id: 'provocazione', durata: f.sec, da: e }); }
@@ -246,13 +250,17 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const durata = a.durata * (1 + lavoro(e).b.durataPotenziamenti), dati = { grado: L.grado ? ' CBAS'.indexOf(L.grado) : 0 };
     s.effetto(e, { id: a.id, durata, stat: bonus(1), dati, da: e });
     if (a.extra.velo) s.effetto(e, { id: 'velo', durata: a.extra.velo, da: e });
+    if (a.extra.scioglie) for (const x of [e, ...compagni(e, a.su?.gruppo ?? 0)]) s.togliEffetto(x, 'rallentamento');
     if (a.su?.gruppo) for (const x of compagni(e, a.su.gruppo)) s.effetto(x, { id: a.id, durata, stat: bonus(a.su.quota), dati, da: e });
   }
   function curaCon(e: Entita, L: Lancio, scelto?: number) {
     const { a } = L, r = a.su?.compagno ?? 0, amici = [e, ...compagni(e, r)];
     const a1 = amici.find((x) => x.id === scelto) ?? amici.reduce((p, q) => (q.vita / q.vitaMax < p.vita / p.vitaMax ? q : p));
-    const pvp = m.ora - lavoro(a1).ultimoPvp < 10 ? 1 - (a.extra.menoCuraPvp ?? 0) : 1;
-    s.cura(e, a1, a1.vitaMax * valoreDi(a.cura!, L.livello, L.grado) * pvp);
+    const G = a.extra.curaGruppo; for (const x of G ? [e, ...compagni(e, G.metri)] : [a1]) riprendi(e, L, x, G?.quota ?? 1);
+  }
+  function riprendi(e: Entita, L: Lancio, a1: Entita, quota: number) {
+    const { a } = L, pvp = m.ora - lavoro(a1).ultimoPvp < 10 ? 1 - (a.extra.menoCuraPvp ?? 0) : 1;
+    s.cura(e, a1, a1.vitaMax * valoreDi(a.cura!, L.livello, L.grado) * quota * pvp);
     if (a.extra.pulisce) { const brutto = a1.effetti.find((f) => ['veleno', 'bruciatura', 'rallentamento', 'stordimento', 'blocco', 'silenzio', 'difesa_giu', 'attacco_giu'].includes(f.id)); if (brutto) s.togliEffetto(a1, brutto.id); }
   }
 

@@ -9,8 +9,8 @@ export type Forma =
   | { tipo: 'area'; raggio: number; gittata: number } | { tipo: 'salto'; raggio: number; gittata: number }
   | { tipo: 'catena'; nemici: number; gittata: number };
 export type EffettoAbilita =
-  | { tipo: 'rallentamento' | 'attacco' | 'difesa'; valore: number; sec: number; prob: number }
-  | { tipo: 'caduta' | 'stordimento' | 'provocazione' | 'bruciatura'; sec: number; prob: number }
+  | { tipo: 'rallentamento' | 'attacco' | 'difesa' | 'segno'; valore: number; sec: number; prob: number }
+  | { tipo: 'caduta' | 'stordimento' | 'provocazione' | 'bruciatura' | 'silenzio'; sec: number; prob: number }
   | { tipo: 'spinta'; metri: number } | { tipo: 'togli'; quanti: number; prob: number };
 export type Spostamento = { tipo: 'scatto' | 'passo' | 'salto'; metri: number } | { tipo: 'dietro' };
 export type Destinazione = { se: true; gruppo: number; /** quota per i compagni */ quota: number; compagno?: number };
@@ -24,6 +24,8 @@ export interface Abilita {
 export interface Particolari {
   attira?: number; respinge?: boolean; controFermi?: number; critAlleSpalle?: number; ignoraDifesa?: number; bruciaMana?: number; caloSalto?: number;
   quotaBruciatura?: number; secondiArea?: number; dotColpiBase?: { quota: number; sec: number }; costoVita?: number; portata?: number; velo?: number; saldoDalGrado?: Grado; menoCuraPvp?: number; pulisce?: boolean;
+  // solo nelle varianti
+  attiraPrimo?: number; beveMana?: boolean; vitaPerColpito?: { quota: number; massimo: number }; curaIntorno?: number; corsaPiena?: boolean; curaGruppo?: { metri: number; quota: number }; scioglie?: boolean;
 }
 
 const N = '(\\d+(?:,\\d+)?)';

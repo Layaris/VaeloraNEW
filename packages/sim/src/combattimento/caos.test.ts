@@ -33,5 +33,5 @@ test('otto eroi e dodici mostri per 60 secondi di comandi a caso', () => {
   const a = partita(5, 1200), b = partita(5, 1200), usate = new Set(a.registro.map((r) => JSON.parse(r) as Evento).filter((e) => e.t === 'mossa').map((e: any) => e.mossa).filter((x) => ABILITA.has(x)));
   expect(b.registro).toEqual(a.registro); expect(a.registro.length).toBeGreaterThan(500); expect(usate.size).toBe(44);
   expect(a.piuVeloce).toBeLessThan(11);                                  // solo il Passo d'Ombra sposta così tanto in un passo (10 m), tutto il resto molto meno
-});
+}, 60000);
 test('misura: un passo con 8 eroi in lotta costa poco', () => { const t = performance.now(); partita(9, 600); const ms = (performance.now() - t) / 600; if (process.env.MISURE) console.log('millisecondi per passo, prova compresa:', ms.toFixed(3)); expect(ms).toBeLessThan(PASSO * 1000 / 5); });

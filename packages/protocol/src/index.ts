@@ -55,7 +55,10 @@ export type Comando =
   | { t: 'impara'; abilita: string }
   /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
   | { t: 'barra'; casella: number; id: string | null }
-  | { t: 'via'; id: string }
+  /** op serve solo dopo il livello 30, quando cambiare costa Aurei */
+  | { t: 'via'; id: string; op?: string }
+  /** sceglie una variante dal grado B: gratis, fuori dal combattimento */
+  | { t: 'variante'; op: string; abilita: string; quale: 0 | 1 }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   | { t: 'chat'; canale: CanaleChat; testo: string }
@@ -131,7 +134,7 @@ export interface Oggetto {
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
 }
 
-export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number }
+export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number; /** dal grado B: quale delle due varianti di classi.json è scelta */ variante?: 0 | 1 }
 
 export interface StatoGiocatore {
   nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; via: string | null;
