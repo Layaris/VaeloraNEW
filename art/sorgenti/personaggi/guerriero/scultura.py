@@ -128,20 +128,27 @@ def drago(n=720):
         a = i * 2 * math.pi / 14 + .2; d = np.array([math.cos(a), math.sin(a)]); q = np.array([-d[1], d[0]]); c.corda([d * .74, d * .88 + q * .06, d * (1.0 if i % 2 else .92) - q * .06], .085, .008, .16, .06, spig=.5, **K)
     for i in range(9):
         a = i * 2 * math.pi / 9 + .55; x, y = math.cos(a) * .80, math.sin(a) * .80; t = np.linspace(0, 1, 26); q = .105 * (1 - .8 * t); v = 1 if i % 2 else -1; c.corda(np.stack([x + np.cos(a + v * t * 8.5) * q, y + np.sin(a + v * t * 8.5) * q], 1), .034, .018, .16, liscia=False, base=.08, **K)
+    a = np.linspace(0, 2 * math.pi, 90); c.corda(np.stack([np.cos(a), np.sin(a)], 1) * .80, .050, .050, .13, spig=.3, liscia=False, **K)      # il cerchio che tiene insieme il traforo; la perla fra le fiamme, in basso
+    c.massa(-.12, .66, .20, .20, .20, spec=False); c.massa(-.12, .66, .125, .125, .34, k=.01, spec=False)
+    for u_ in (-2.6, -1.9, -1.2, -.4, .5, 1.3): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); c.corda([np.array([-.12, .66]) + e * .14, np.array([-.12, .66]) + e * .23 + q * .03, np.array([-.12, .66]) + e * .33 - q * .02], .055, .006, .24, .08, spig=.5, n=14, **K)
     # corpo a spirale: dalla coda, fuori, alla testa, dentro
-    t = np.linspace(0, 1, 150); a = math.pi / 2 - .25 - (1 - t) * 2 * math.pi * 1.62; R = .80 - .60 * t ** 1.05 + .022 * np.sin(t * 24); P = np.stack([np.cos(a) * R, np.sin(a) * R * 1.02], 1); r = np.interp(t, [0, .25, .7, 1], [.022, .095, .128, .120]); N = np.stack([np.cos(a), np.sin(a)], 1); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+    P = curva2([(.30, .98), (.78, .80), (.92, .35), (.55, .05), (.0, .22), (-.52, .44), (-.90, .10), (-.80, -.45), (-.35, -.80), (.18, -.78), (.44, -.45), (.24, -.16)], 900); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; P = np.stack([np.interp(np.linspace(0, L_[-1], 150), L_, P[:, k]) for k in (0, 1)], 1); t = np.linspace(0, 1, 150)
+    r = np.interp(t, [0, .25, .6, .9, 1], [.025, .105, .155, .150, .150]); T = np.gradient(P, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.stack([T[:, 1], -T[:, 0]], 1); N = N * (1 if N[100] @ P[100] > 0 else -1)
     # cresta di spine sul lato esterno
     for i in range(8, 146, 6): L = r[i] * 1.15; b = P[i] + N[i] * r[i] * .7; c.corda([b, b + N[i] * L * .7 - T[i] * L * .25, b + N[i] * L * 1.1 - T[i] * L * .75], r[i] * .42, .005, .30, .12, spig=.5, n=12, **K)
     z = np.s_[:, :]; X, Y = np.meshgrid(c.x, c.y); best = np.full(X.shape, 9.); dove = np.zeros(X.shape); lato = np.zeros(X.shape)
     for i in range(149):
         a_, e = P[i], P[i + 1] - P[i]; u = np.clip(((X - a_[0]) * e[0] + (Y - a_[1]) * e[1]) / (e @ e), 0, 1); dx, dy = X - a_[0] - u * e[0], Y - a_[1] - u * e[1]; d = np.hypot(dx, dy) / r[i]; k = d < best; best = np.where(k, d, best); dove = np.where(k, i + u, dove); lato = np.where(k, (dx * N[i, 0] + dy * N[i, 1]) / r[i], lato)
-    S_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.interp(dove, np.arange(150), S_); al = np.sqrt(np.clip(1 - best ** 2, 0, 1)); fila_ = np.floor((lato + 1) * 2.6); q = ((s / .062 + .5 * (fila_ % 2)) % 1); w = ((lato + 1) * 2.6) % 1; sc = np.sqrt(np.clip(1 - ((w - .5) / .62) ** 2 - ((q - .35) / .75) ** 2, 0, 1)); ventre = lato < -.52; gr = .5 + .5 * np.cos(s * 2 * math.pi / .040); h = .20 + .26 * al + np.where(ventre, .030 * gr, .055 * sc) * al; c._unisci(z, h, best < 1, .02)
+    S_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.interp(dove, np.arange(150), S_); al = np.sqrt(np.clip(1 - best ** 2, 0, 1)); fila_ = np.floor((lato + 1) * 2.6); q = ((s / .062 + .5 * (fila_ % 2)) % 1); w = ((lato + 1) * 2.6) % 1; sc = np.sqrt(np.clip(1 - ((w - .5) / .62) ** 2 - ((q - .35) / .75) ** 2, 0, 1)); ventre = lato < -.52; gr = .5 + .5 * np.cos(s * 2 * math.pi / .040); h = .20 + .26 * al + np.where(ventre, .030 * gr, .095 * sc) * al; c._unisci(z, h, best < 1, .02)
     # zampe con artigli
-    for i, v in ((42, 1), (84, -1), (118, 1)):
-        b, d, t_ = P[i], N[i], T[i]; g = b + d * .10 + t_ * .13 * v; f = g + d * .13 * v * .4 - t_ * .02; c.corda([b, g, f], .060, .040, .38, .36, **K)
-        for u_ in (-.6, 0, .6): e = d * math.cos(u_) + t_ * math.sin(u_); c.corda([f, f + e * .075, f + e * .13 + t_ * .03], .026, .004, .38, .16, spig=.4, n=12, **K)
+    for i, v in ((34, 1), (58, -1), (86, -1), (112, 1)):
+        b, d, t_ = P[i], N[i] * v, T[i]; g = b + d * .17 + t_ * .10; f = g + d * .12 - t_ * .06; c.corda([b, g, f], .075, .048, .40, .36, **K)
+        for u_ in (-.6, 0, .6): e = d * math.cos(u_) + t_ * math.sin(u_); c.corda([f, f + e * .085, f + e * .15 + t_ * .04], .032, .005, .38, .16, spig=.4, n=12, **K)
+    # criniera a fiamme dietro la testa e nuvole che riempiono il traforo
+    for u_, L in ((-2.7, .40), (-2.2, .46), (-1.7, .44), (-1.2, .42), (-.6, .44), (0, .42), (.5, .38)): e = np.array([math.cos(u_), math.sin(u_)]); q = np.array([-e[1], e[0]]); o = np.array([.10, -.22]); c.corda([o + e * .12, o + e * L * .65 + q * .05, o + e * L - q * .05], .080, .007, .40, .14, spig=.5, n=16, **K)
+    for x, y, r0, a0, v in ((-.62, -.05, .13, .4, 1), (-.28, .02, .10, 2.6, -1), (.62, -.42, .10, 1.0, 1), (.30, .52, .12, 2.0, -1), (.60, .62, .08, .2, 1), (-.52, .74, .12, 5.0, -1), (-.55, -.55, .09, 3.0, 1)): t_ = np.linspace(0, 1, 26); q = r0 * (1 - .8 * t_); c.corda(np.stack([x + np.cos(a0 + v * t_ * 8.5) * q, y + np.sin(a0 + v * t_ * 8.5) * q], 1), .036, .018, .17, liscia=False, base=.06, **K)
     # testa al centro, di tre quarti: esce dalla spirale e guarda fuori
-    o_, g_ = np.array([-.03, .10]), 1.18; co = c.corda; ma = c.massa; so = c.solco; bu_ = c.buca
+    o_, g_ = np.array([.0, -.20]), 1.36; co = c.corda; ma = c.massa; so = c.solco; bu_ = c.buca
     ma(.03 * g_ + o_[0], .02 * g_ + o_[1], .24 * g_, .21 * g_, .48, rot=-.3, k=.04, spec=False); ma(-.13 * g_ + o_[0], .09 * g_ + o_[1], .15 * g_, .105 * g_, .54, rot=.35, k=.04, spec=False); ma(-.235 * g_ + o_[0], .115 * g_ + o_[1], .062 * g_, .052 * g_, .60, k=.02, spec=False)
     co(o_ + g_ * np.array([(-.10, -.02), (.02, -.09), (.15, -.12), (.27, -.22)]), .040, .008, .16, .08, base=.49, spig=.4, **K); ma(.005 * g_ + o_[0], -.015 * g_ + o_[1], .038 * g_, .030 * g_, .16, base=.50, k=.006, spec=False); so(o_ + g_ * np.array([(.0, -.015), (.002, -.014)]), .012, .012, .10, spec=False)
     co(o_ + g_ * np.array([(.10, -.10), (.24, -.24), (.22, -.40), (.10, -.46)]), .050, .008, .46, .20, spig=.3, **K); co(o_ + g_ * np.array([(.17, -.04), (.34, -.12), (.40, -.27)]), .044, .007, .44, .18, spig=.3, **K)

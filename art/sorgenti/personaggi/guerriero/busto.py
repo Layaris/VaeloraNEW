@@ -7,7 +7,7 @@ from vestiti import anello, bordo_giu
 def g_manica(z): return interp(z, [1.27, 1.300, 1.325, 1.36, 1.40, 1.45, 1.50, 1.55, 1.62], [.6, .30, .215, .190, .180, .180, .188, .201, .20])
 def g_scollo(z): return interp(z, [1.30, 1.36, 1.42, 1.466, 1.524, 1.58, 1.60], [-.05, .008, .036, .058, .080, .094, .10])
 def campo_gilet(P):
-    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.585, np.hypot(x, y - .005) - .066, 1.0); return np.minimum.reduce([a, s, n, z - 1.10])
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.600, np.hypot(x, y - .005) - .070, 1.0); return np.minimum.reduce([a, s, n, z - 1.10])
 def busto(c, pz):
     tieni = [i for i, q in enumerate(c.f) if 1.06 < c.v[list(q)].mean(0)[2] < 1.66 and abs(c.v[list(q)].mean(0)[0]) < .30]; v2, uv2, f2, k = [], [], [], {}
     for i in tieni:
@@ -28,7 +28,7 @@ def busto(c, pz):
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.064 * t) + fuori * (.002 - .013 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.080 * t) + fuori * (.002 - .010 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     for lato, s in (('l', 1), ('r', -1)):
         Q = Q0.copy(); Q[:, :, 0] *= s
@@ -43,7 +43,7 @@ def busto(c, pz):
     for _ in range(4): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4
     m = W(nastro('giromanica_l', R, .027, c.t_gilet, 'giromanica', alto=.0050, dentro=.005, nu=3, chiuso=True)); pz += [m, m.specchia('giromanica_r')]
     # emblema della schiena, in bronzo scuro
-    nx, nz = 48, 52; D = scultura.drago(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .232, 1.560 - T * .250; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
+    nx, nz = 48, 52; D = scultura.drago(); U, T = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, nz)); X, Z = (U - .5) * .262, 1.575 - T * .284; H, M = disegni.campiona(D['h'], nz, nx), disegni.campiona(D['m'], nz, nx); P = su(np.stack([X.ravel(), np.full(nx * nz, .16), Z.ravel()], 1)); Y0 = P[:, 1].reshape(nz, nx); Y = Y0.copy()
     for _ in range(6): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
     e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .002 + H * .020, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
@@ -75,7 +75,7 @@ def cinture(c, pz):
     q = griglia('punta', np.stack([xx, yy, zz], -1), 'punta', inverti=True, dens=1.5); q = doppio(q, .006); q.pesi = {'pelvis': np.ones(len(q.v))}; pz.append(q)
 
 # ------------------------------------------------------------------ bracciali
-RB = [(1.10, .061), (1.16, .0595), (1.3, .056), (1.5, .051), (1.7, .0455), (1.86, .042), (2.0, .043)]
+RB = [(1.10, .0665), (1.16, .064), (1.3, .058), (1.5, .051), (1.7, .0445), (1.86, .040), (2.0, .040)]
 def bracciali(c, pz):
     A, B = c.ossa['lowerarm_l'][0], c.ossa['hand_l'][0]; d = norm(B - A); Lg = np.linalg.norm(B - A); av = norm(V(0, -1, 0) - d * (d @ V(0, -1, 0))); fu = np.cross(d, av); fu = -fu if fu[0] < 0 else fu; x, y = fu, np.cross(d, fu); c.avamb = (A, d, Lg, x, y); T = np.linspace(1.10, 1.99, 16); a = np.linspace(-math.pi, math.pi, 27); K = np.array(RB); R = np.interp(T, K[:, 0], K[:, 1]); R = R + .003 * ((T > 1.17) & (T < 1.27)) + .003 * (T > 1.84)
     C = A + d * Lg * (T - 1)[:, None]; dire = av * np.cos(a)[:, None] + fu * np.sin(a)[:, None]
@@ -92,7 +92,7 @@ def bracciali(c, pz):
     H0, _ = c.ossa['hand_l']; M = c.ossa['middle_01_l'][0]; dm = norm(M - H0); Lm = np.linalg.norm(M - H0); lat = norm(c.ossa['index_01_l'][0] - c.ossa['pinky_01_l'][0]); lat = norm(lat - dm * (lat @ dm)); su = np.cross(lat, dm); su = -su if su @ x < 0 else su; c.mano = (H0, dm, Lm, lat, su); nu, nv = 9, 7; G = np.zeros((nv, nu, 3))
     for j, t in enumerate(np.linspace(-.12, .88, nv)):
         for i, u in enumerate(np.linspace(-1, 1, nu)):
-            o = H0 + dm * Lm * t + lat * u * .036; h = c.t.ray_cast(Vector(o + su * .09), Vector(-su), .2); q = np.array(h[0]) if h[0] is not None else o; q = o if (q - o) @ su < 0 else q; G[j, i] = q + su * (.008 + .004 * (1 - u * u) + .006 * max(0, .1 - t))
+            o = H0 + dm * Lm * t + lat * u * .036; h = c.t.ray_cast(Vector(o + su * .09), Vector(-su), .2); q = np.array(h[0]) if h[0] is not None else o; q = o if (q - o) @ su < 0 else q; G[j, i] = q + su * (.0045 + .003 * (1 - u * u) + .006 * max(0, .1 - t))
     for _ in range(3): G[1:-1, 1:-1] = (G[:-2, 1:-1] + G[2:, 1:-1] + G[1:-1, :-2] + G[1:-1, 2:]) / 4
     U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); p = griglia('dorso_l', G, 'dorso', dens=1.7, angolo=50); orienta(p, np.tile(su, (len(p.v), 1))); ritaglia(p, interp(W.ravel(), [0, .5, .85, 1], [1.05, .98, .85, .5]) - np.abs(U.ravel())); p = doppio(p, .004); p.pesi = {'hand_l': np.ones(len(p.v))}; L.append(p)
     pz += L; pz += [p.specchia(p.nome[:-2] + '_r') for p in L]

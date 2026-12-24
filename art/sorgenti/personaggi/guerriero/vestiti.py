@@ -104,9 +104,9 @@ def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012,
 def arco(z, a0, a1, r, n=9, cy=.0, ry=None): return [(math.sin(a) * r, -math.cos(a) * (ry or r) + cy, z) for a in np.linspace(a0, a1, n)]
 def falde(c, pz):
     # dall'interno: cuoio rosso, lamelle blu con orlo di metallo, cuoio bruno con orlo e borchie. Aderenti ai calzoni, si aprono solo sui fianchi
-    def pann(nome, mat, a0, a1, giu, sag, cont, marg, pg): return telo(c, nome, mat, arco(1.128, a0, a1, .160, 9, -.004, .136), giu, 9, 15, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, spess=.005, urto=c.t_cal, alfa=False, dens=1.5, ossa=nome.startswith('falda_rossa'), apre=.36)
-    ter = pann('falda_rossa_l', 'falda_rossa', .62, 2.05, .415, .018, lambda u, v: interp(u, [0, .5, 1], [.95, 1.0, .97]) - v + .002, .004, (1.5, .009))
-    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.45, .300, .026, lambda u, v: interp(u, [0, .35, .8, 1], [.86, .96, 1.0, .97]) - v + .002, .011, (1.5, .007))
+    def pann(nome, mat, a0, a1, giu, sag, cont, marg, pg): return telo(c, nome, mat, arco(1.128, a0, a1, .160, 9, -.004, .136), giu, 9, 15, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, spess=.005, urto=c.t_cal, alfa=False, dens=1.5, ossa=nome.startswith('falda_rossa'), apre=.30)
+    ter = pann('falda_rossa_l', 'falda_rossa', .62, 2.05, .415, .018, lambda u, v: interp(u, [0, .5, 1], [.95, 1.0, .97]) - v + .002, .004, (2.2, .015))
+    sotto = pann('falda_sotto_l', 'falda_blu', .52, 2.45, .300, .026, lambda u, v: interp(u, [0, .35, .8, 1], [.86, .96, 1.0, .97]) - v + .002, .011, (1.6, .008))
     sopra = pann('falda_sopra_l', 'falda_cuoio', .48, 2.80, .215, .036, lambda u, v: interp(u, [0, .10, .5, .88, 1], [.74, .82, 1.0, .84, .76]) - v + .002, .021, (1, .0))
     for p in (ter, sotto, sopra): p.pesi = {}; pesi_catena(p, 'falda_l', 2, np.clip((1.128 - p.v[:, 2]) / .400, 0, 1), .03); p.pesi = {k: w for k, w in p.pesi.items() if w.max() > 0}
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
@@ -123,8 +123,8 @@ def teli(c, pz):
     t2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'dietro'))])
     pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.052, .118, 1.150), (0, .124, 1.150), (.052, .118, 1.150)], .56, 17, 10, .028, lambda u, v: interp(u, [0, 1], [1.0, .80]) - v + .006, 'rosso', 3, urto=t2, marg=.010, svasa=.45, pieghe=(1.5, .015), dens=1.2))
     for lato, s in (('l', 1), ('r', -1)):
-        a = [(math.sin(q) * .185, -math.cos(q) * .155, 1.06) for q in (1.72 * s, 1.92 * s, 2.15 * s)]
-        q = telo(c, 'straccio_' + lato, 'straccio', a, .52 if s > 0 else .47, 14, 7, .050, un, 'strac_' + lato, 3, urto=c.t_fal, marg=.004, svasa=.35, pieghe=(1.4, .016), dens=1.0, fase=s)
+        a = [(math.sin(q) * .150, -math.cos(q) * .125, 1.04) for q in (1.72 * s, 1.92 * s, 2.15 * s)]
+        q = telo(c, 'straccio_' + lato, 'straccio', a, .54 if s > 0 else .49, 14, 7, .010, un, 'strac_' + lato, 3, urto=c.t_cal, marg=.006, svasa=.35, pieghe=(1.4, .016), dens=1.0, fase=s)
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa
@@ -176,9 +176,9 @@ def pelle(c, pz):
     t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy(); pz.append(t)
     campo_gilet_ = campo_gilet
     def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
-    s = isola('scollo', bus, 'scollo', .75); rientra(s); pz.append(s)
+    s = isola('scollo', bus, 'scollo', .75); rientra(s); s.v = s.v - normali_unite(s.v, s.f) * (.016 * liscio(.140, .175, np.abs(s.v[:, 0])))[:, None]; pz.append(s)
     b = braccia.crea(c); rientra(b); pz += [b, b.specchia('braccio_r')]
-    h = isola('mano_l', mano, 'mano', 1.5); n = normali_vertici(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
+    h = isola('mano_l', mano, 'mano', 1.5); n = normali_unite(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
 
 def occhi(c, pz, parti):
     da = lambda n: [p for p in pz if p.nome == n][0]

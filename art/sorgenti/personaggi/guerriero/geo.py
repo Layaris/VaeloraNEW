@@ -157,6 +157,13 @@ def normali_vertici(v, f):
         for i in q: N[i] += n
     return norm(N)
 
+def normali_unite(v, f):
+    """Normali per vertice uguali sui due lati delle cuciture UV: spostando i punti non si aprono fessure."""
+    _, inv = np.unique(np.round(v, 5), axis=0, return_inverse=True); inv = inv.ravel(); N = normali_vertici(v, f); A = np.zeros((inv.max() + 1, 3)); a = np.zeros(len(v))
+    for q in f:
+        w = np.linalg.norm(np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]))
+        for i in q: a[i] += w
+    np.add.at(A, inv, N * a[:, None]); return norm(A[inv])
 def unisci(nome, pp):
     v, f, uv, o = [], [], [], 0; chiavi = {k for p in pp for k in (p.pesi or {})}
     for p in pp: v.append(p.v); uv.append(p.uv); f += [tuple(i + o for i in q) for q in p.f]; o += len(p.v)

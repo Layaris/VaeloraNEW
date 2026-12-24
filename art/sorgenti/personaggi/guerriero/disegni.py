@@ -41,6 +41,13 @@ def ramo(f, x, y, lung, ang, seme, sp=.003, r=.016):
     rs = np.random.RandomState(seme); n = 26; t = np.linspace(0, 1, n); a = ang + np.sin(t * 5 + rs.rand() * 6) * .55; dx = np.cumsum(np.cos(a)) * lung / n; dy = np.cumsum(np.sin(a)) * lung / n; P = np.stack([x + dx, y + dy], 1); f.affusola(P, sp * 1.1, sp * .6)
     for i, k in enumerate(range(3, n - 1, 5)): voluta(f, *P[k], r * (1.1 - .5 * t[k]) * (.8 + .4 * rs.rand()), a[k] + (1.3 if i % 2 else -1.3), 1 if i % 2 else -1, sp=sp)
     voluta(f, *P[-1], r * .8, a[-1], 1, sp=sp)
+def tralcio(f, P, r, n, sp=.003, lato=1, foglie=True):
+    """Tralcio di nuvole: uno stelo morbido lungo P con volute larghe e ben staccate, una per lato, e foglie a fiamma nei vuoti."""
+    from scultura import curva2
+    C = curva2(P, 160); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; N = np.stack([-T[:, 1], T[:, 0]], 1); f.affusola(C, sp * 1.25, sp * .6)
+    for i in range(n):
+        k = int((i + .6) / (n + .2) * 158); s = lato * (1 if i % 2 else -1); q = r * (1.12 - .45 * i / n); o = C[k] + N[k] * s * q * .95 + T[k] * q * .35; a0 = math.atan2(*(C[k] - o)[::-1]); t = np.linspace(0, 1, 44); a = a0 - s * t * 9.0; rr = q * (1 - .84 * t ** .8); f.affusola(np.stack([o[0] + np.cos(a) * rr, o[1] + np.sin(a) * rr], 1), sp * 1.05, sp * .75); f.tondo(*(o + [math.cos(a[-1]) * rr[-1], math.sin(a[-1]) * rr[-1]]), sp * .8)
+        if foglie: b = C[k] + T[k] * q * .2; f.affusola(curva2([b, b - N[k] * s * q * .55 + T[k] * q * .5, b - N[k] * s * q * .75 + T[k] * q * 1.25], 14), sp * 1.7, sp * .2)
 def drago(f, x, y, R, sp=.0045):
     """Medaglione nostro: drago arrotolato, corpo a spirale con cresta, testa al centro, artigli e nuvole."""
     t = np.linspace(0, 1, 160); a = -2.2 + t * 2 * np.pi * 1.55; q = R * (1 - .62 * t); P = np.stack([x + np.cos(a) * q, y + np.sin(a) * q], 1); f.affusola(P[::-1], sp * 2.6, sp * .7)

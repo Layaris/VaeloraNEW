@@ -51,18 +51,31 @@ class Scheletro:
             else: Dm = D[n2] @ s.sinistra(p)
             # metà della torsione del polso la fa l'avambraccio
             Q = Dm @ D[n2].T; ax, an = angolo_asse(Q); tw = ax * an @ av0 if np.ndim(ax) else 0; tw = float(np.dot(ax * an, av0)); D[n2] = asse(av0, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]; D[n3] = Dm
-            sn = norm(np.cross(lat, dm)); sn = -sn if sn[0] * seg < 0 else sn; ta, tb = norm(np.cross(dm, -sn)), norm(np.cross(dm, -lat))
-            for dito, ch in (('index', (62, 78, 45)), ('middle', (70, 82, 48)), ('ring', (74, 84, 48)), ('pinky', (76, 84, 46)), ('thumb', (28, 38, 46))):
+            sn = norm(np.cross(lat, dm)); sn = -sn if sn[0] * seg < 0 else sn
+            for dito, ch in (('index', (66, 84, 48)), ('middle', (72, 86, 50)), ('ring', (76, 88, 50)), ('pinky', (78, 88, 48))) if k == 'l' else (('index', (56, 70, 44)), ('middle', (60, 74, 50)), ('ring', (62, 76, 52)), ('pinky', (64, 74, 48))):
                 g = p['pugno'] if k == 'l' else 1.0; R = D[n3]; ax0 = lat * (-1 if k == 'l' else 1)
                 for i in (1, 2, 3):
-                    n = f'{dito}_0{i}_{k}'; P[n] = P[o[n][0]] + D[o[n][0]] @ (H(n) - H(o[n][0])); q = math.radians(ch[i-1] * (g if k == 'l' else (.92 if dito != 'thumb' else 1)))
-                    if dito == 'thumb': R = R @ asse(ta, math.radians((46, 8, 6)[i-1] * g)) @ asse(tb, math.radians((12, 46, 52)[i-1] * g)); D[n] = R; continue      # il pollice chiude sopra le dita
+                    n = f'{dito}_0{i}_{k}'; P[n] = P[o[n][0]] + D[o[n][0]] @ (H(n) - H(o[n][0])); q = math.radians(ch[i-1] * (g if k == 'l' else 1))
                     a_ = ax0
                     if i == 1 and dito == 'pinky': R = asse(norm(np.cross(lat, dm)) * (1 if k == 'l' else -1), math.radians(-10)) @ R
                     R = R @ asse(a_, q); D[n] = R
+            s.pollice(D, P, k, sn, p['pugno'] if k == 'l' else 1.0)
         for n in s.ordine:
             if n not in D: D[n] = D[o[n][0]]
         return D, np.array(p['bac'], float)
+    def pollice(s, D, P, k, sn, g):
+        """Il pollice chiude sopra indice e medio: si cercano le rotazioni delle tre falangi che portano punta e nocca al loro posto."""
+        H = lambda n: s.o[n + '_' + k][1]; h = 'hand_' + k; loc = lambda x: D[h].T @ (x - P[h]); q = lambda a, b: (loc(P[a + '_' + k]) + loc(P[b + '_' + k])) / 2; j = [H('thumb_01'), H('thumb_02'), H('thumb_03'), s.o['thumb_03_' + k][2]]; v = [j[i + 1] - j[i] for i in range(3)]; o = j[0] - H('hand')
+        A, B = q('middle_02', 'middle_03') - sn * .019, q('index_02', 'index_03') - sn * .024
+        def rot(w): a = np.linalg.norm(w); return asse(w / a, a) if a > 1e-9 else np.eye(3)
+        def err(x):
+            R, p, u, out = np.eye(3), o, [], []
+            for i in range(3): R = R @ rot(x[i * 3:i * 3 + 3]); p = p + R @ v[i]; u.append(p); out.append(R)
+            return np.r_[(u[2] - A) * 100, (u[1] - B) * 70, x * np.array([.25, .25, .25, .35, .35, .35, .35, .35, .35])], out
+        x = np.zeros(9)
+        for _ in range(40):
+            e, _o = err(x); J = np.stack([(err(x + d)[0] - e) / 1e-4 for d in np.eye(9) * 1e-4], 1); x = x - np.linalg.solve(J.T @ J + np.eye(9) * 1e-3, J.T @ e) * .6
+        for i, R in enumerate(err(x * min(1., g * 1.05))[1]): n = f'thumb_0{i + 1}_{k}'; D[n] = D[h] @ R; P[n] = P[s.o[n][0]] + D[s.o[n][0]] @ (s.o[n][1] - s.o[s.o[n][0]][1])
     def sinistra(s, p): return np.eye(3)
     @staticmethod
     def meta(R, k): ax, an = angolo_asse(R); return asse(ax, an * k)
@@ -108,6 +121,6 @@ def quiete(sk, D, bac, passi=90):
             e = norm(p - te); punta[n] = te + e * L; vel[n] = v; D[n] = porta(d, e) @ D[q]
     return D
 
-A = dict(BOZZA, bac=(.0, 0, -.030), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.455, -.10, .965), lama=(-.50, -.10, -.86), filo=(.86, -.15, -.50), ml=(.365, -.03, .955), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
-B = dict(A, bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.375, -.04, .955), ml=(.375, -.04, .955), lama=(-.42, -.25, -.86), filo=(.80, .35, -.45))
+A = dict(BOZZA, bac=(.0, 0, -.006), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.455, -.10, .965), lama=(-.50, -.10, -.86), filo=(.86, -.15, -.50), ml=(.365, -.03, .955), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
+B = dict(A, bac=(0, 0, -.004), bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.375, -.04, .955), ml=(.375, -.04, .955), lama=(-.42, -.25, -.86), filo=(.80, .35, -.45))
 POSE = {'A': A, 'B': B, 'V': dict(A, bacr=(0, 0, 0), bus=(0, 0, 0), tes=(3, 0, 0)), 'P': A, 'R': dict(BASE, bac=(0, 0, 0), pl=(.19, -.05, 0), pr=(-.19, -.05, 0), ml=(.45, -.1, 1.0), md=(-.45, -.1, 1.0))}
