@@ -10,6 +10,7 @@ def qm(a, b):
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
+SCUSE = dict(pestone_sismico=dict(suolo=4.), fendente_sole=dict(suolo=4.))      # la punta si pianta a terra, è voluto
 ORD = []
 def giu(p):
     for n, o in S.items():
@@ -34,7 +35,7 @@ for nome, m in J.items():
     L, Q, P = monta(m); n, fps = m['n'], m['fps']; t = np.arange(n) / fps; err = []; via = np.array(m['radice']); dati[nome] = (L, m); ris = {}
     def dice(k, val, quando='', cosa=''):
         ris[k] = max(ris.get(k, 0), val)
-        if val > LIM[k]: err.append(f'{k} {val:.1f} {cosa} a {quando}')
+        if val > SCUSE.get(nome, {}).get(k, LIM[k]): err.append(f'{k} {val:.1f} {cosa} a {quando}')
     # piedi: la radice nel file è ferma dove la mette il gioco, i piedi si guardano nel mondo
     for k in 'lr':
         b = P['ball_' + k].copy(); b[:, 2] += via; h = b[:, 1] - r0['ball_' + k][0][1]; i = int(h.argmin()); dice('sotto', max(0, -h[i]) * 100, f'{t[i]:.2f}s', 'pianta ' + k); f = P['foot_' + k][:, 1] - r0['foot_' + k][0][1]
