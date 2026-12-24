@@ -12,7 +12,7 @@ export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
 const DORATO = { fuga: 20, vale: 30, semina: 0.5, vista: 9 };
 const SALMA = 3, AIUTO = 20, PERSO = 36, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
 const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
-const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
+const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa';
 export interface Mente {
@@ -23,7 +23,7 @@ export interface Mente {
   /** la Pietra della Zanna ordina una carica */ caricaSu?: IdEntita;
   /** creato da un ululato: sparisce se resta solo */ evocato?: boolean;
   sorpresa?: 'dorato' | 'antico'; semina?: number;
-  /** capobranco della Pietra del Branco */ capobranco?: boolean;
+  /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
 export const mente = (e: Entita): Mente => e.m!.ia as unknown as Mente;
 
@@ -113,7 +113,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     return meglio;
   }
   function aCasa(e: Entita, ia: Mente): void {
-    ia.stato = 'ritorno'; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
+    ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
     e.m!.minaccia.clear(); e.m!.danni.clear();
   }
   /** chi vede: davanti fino a "vista", tutto attorno a 4 m */
@@ -166,6 +166,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
       case 'ritorno': {
         e.vita = Math.min(e.vitaMax, e.vita + e.vitaMax * RICUPERO * dt);
         if (Math.hypot(casa.x - e.x, casa.z - e.z) < 1.2) { e.vita = e.vitaMax; ia.stato = 'riposo'; ia.finoA = m.ora + 1; return 'fermo'; }
+        if (m.ora >= ia.finoA) { e.x = casa.x; e.z = casa.z; return 'fermo'; }   // incastrato: riappare a casa
         verso(e, casa.x, casa.z, i.corsa * RITORNO); girati(e, Math.atan2(v.x, v.z), 10, dt); return 'corre';
       }
       case 'scappa': {
@@ -267,6 +268,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
       for (const e of svegli) {
         if (e.morto) continue;
         const ia = mente(e), i = indole(e);
+        if (ia.corsa && !s.combattimento.puoAgire(e)) ia.corsa = null;   // stordito a metà carica
         if (ia.corsa) { mosse.corri(e, ia, dt, sposta); continue; }
         // un colpo ricevuto ferma i piedi per un attimo, non la voglia di attaccare; élite e capi non sentono niente
         const scosso = e.azione === 'colpito' && e.azioneFinoA > m.ora, fino = e.azioneFinoA;

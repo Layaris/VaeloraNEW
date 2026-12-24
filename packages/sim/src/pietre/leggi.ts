@@ -21,7 +21,7 @@ export interface Legge {
 
 const CORAGGIO = 0.3, CAPOBRANCO_VITA = 4;                                       // Branco: +30% di attacco finché vive il capobranco
 const FERMO = 4, FERMO_METRI = 0.6, RAGGIO_LEGGE = 24;                            // Zanna: secondi fermi prima della carica
-const SILENZIO = 5, TERRA_MINIMO = 1.2, RISALGONO = 0.5;                          // Osso: secondi senza colpi alla pietra
+const SILENZIO = 5, TERRA_MINIMO = 1.2, RISALGONO = 0.5, RISALITE = 2;                          // Osso: secondi senza colpi alla pietra
 const ANELLO_OGNI = 15, ANELLI = 5, ANELLO_LARGO = 2.4, ANELLO_PASSO = 0.55;      // Crepuscolo
 const BRACE_OGNI = 6, BRACE_RAGGIO = 2.4, BRACE_AVVISO = 1.3;                     // Brace
 
@@ -69,6 +69,7 @@ export const LEGGI: Record<string, Legge> = {
       c.lavoro.caduti = l.filter(({ e, da }) => {
         if (!e.morto || c.m.entita.get(e.id) !== e) return false;
         if (c.m.ora - c.colpitaA < SILENZIO || c.m.ora - da < TERRA_MINIMO) return true;
+        const ia = mente(e); if ((ia.risalite ?? 0) >= RISALITE) return false; ia.risalite = (ia.risalite ?? 0) + 1;
         rialza(c.m, e, RISALGONO); const g = c.attorno(RAGGIO_LEGGE)[0]; if (g) e.m!.minaccia.set(g.id, 1); return false;
       });
     },

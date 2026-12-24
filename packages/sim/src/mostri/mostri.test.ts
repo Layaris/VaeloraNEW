@@ -131,6 +131,18 @@ describe('mostri', () => {
     e.vita = e.vitaMax * 0.29; b.avanza(4); expect(b.mostri().length).toBe(9);
   });
 
+  it('Vecchio Squarcio ruggisce a metà vita e rallenta, il Lupo Maledetto avvelena per 4 s', () => {
+    const b = banco(), g = b.giocatore(0, 3, 10), e = b.m.s.mostri.crea('vecchio_squarcio', 0, 0, { bersaglio: g.id }), ha = (id: string) => b.tipo('effetto').filter((x) => x.su === g.id && x.id === id && x.attivo);
+    b.avanza(3); expect(ha('rallentamento').length).toBe(0); e.vita = e.vitaMax * 0.49; b.avanza(4); expect(ha('rallentamento').length).toBe(1); b.m.togli(e.id, 'uscito');
+    b.m.s.mostri.crea('lupo_maledetto', 0, 0, { bersaglio: g.id }); b.avanza(6); expect(ha('veleno')[0]!.durata).toBe(4); expect(b.tipo('colpo').some((c) => c.tipo === 'dot' && c.a === g.id)).toBe(true);
+  });
+
+  it('un mostro stordito interrompe la carica', () => {
+    const b = banco(), g = b.giocatore(0, 8, 5), e = b.m.s.mostri.crea('cinghiale', 0, 0, { bersaglio: g.id }); mente(e).prossimaSpeciale = 0;
+    for (let k = 0; k < 60 && !mente(e).corsa; k++) b.avanza(0.05); expect(mente(e).corsa).toBeTruthy();
+    b.m.s.combattimento.effetto(e, { id: 'stordimento', durata: 1.5, da: g }); b.avanza(0.1); const z = e.z; expect(mente(e).corsa).toBeNull(); b.avanza(1); expect(Math.abs(e.z - z)).toBeLessThan(0.1);
+  });
+
   it('stesso seme, stessa partita', () => {
     const gioca = (seme: number) => {
       const b = banco({ branchi: [{ mostro: 'lupo_famelico', x: 0, z: 0, raggio: 10, quanti: 7 }, { mostro: 'cinghiale', x: 15, z: 0, raggio: 10, quanti: 6 }] }, seme), g = b.giocatore(0, 12, 7);

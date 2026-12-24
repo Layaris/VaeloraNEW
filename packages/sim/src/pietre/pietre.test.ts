@@ -57,6 +57,12 @@ describe('Pietre Mistiche', () => {
     expect(prova(true)).toEqual({ su: false, esp: 1 }); expect(prova(false)).toEqual({ su: true, esp: 1 });
   });
 
+  it('leggi di 20 e 25: l\'anello che si allarga e le chiazze sotto i piedi', () => {
+    const segni = (id: string) => { const b = banco(); b.giocatore(8, 0, 20); cade(b, id); b.avanza(9); return b.tipo('pericolo').map((x) => x.forma); };
+    const anelli = segni('crepuscolo').filter((f) => f.tipo === 'anello'); expect(anelli.length).toBe(5); expect(anelli.map((f) => f.raggio)).toEqual([...anelli.map((f) => f.raggio)].sort((a, b) => a - b));
+    expect(segni('brace').filter((f) => f.tipo === 'cerchio').length).toBeGreaterThanOrEqual(1);
+  });
+
   it('esperienza anche a chi aiuta oltre il 15%, bottino solo a chi ha fatto di più', () => {
     const b = banco(), a = b.giocatore(8, 0, 15, 'A'), c = b.giocatore(9, 0, 15, 'C'), p = cade(b, 'osso'), visti: number[][] = [], vero = b.m.s.oggetti.bottinoDi;
     b.m.s.oggetti.bottinoDi = (x, di) => { if (x === p) visti.push(di.map((e) => e.id)); vero(x, di); };
