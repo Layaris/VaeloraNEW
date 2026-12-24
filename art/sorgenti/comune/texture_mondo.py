@@ -115,9 +115,9 @@ def pietra(c):
 
 def intonaco(c):
     a = fbm(U, V, 4, 4, 6, 7, .55); b = fbm(U, V, 20, 20, 4, 9); colate = fbm(U, V, 26, 2, 4, 11)
-    crepe = liscio(.82, .93, fbm(U, V, 4, 4, 6, 15, .6, True)); caduto = .55*liscio(.20, .30, a + .35*b)
+    crepe = liscio(.82, .93, fbm(U, V, 4, 4, 6, 15, .6, True)); caduto = .22*liscio(.20, .30, a + .35*b)
     col = rampa(np.clip(.6+.5*b+.3*fbm(U, V, 3, 3, 4, 19), 0, 1), (0, '#6f5d47'), (.5, '#927d61'), (1, '#b09c7c'))
-    col = mescola(col, hexa('#5a4631'), .55*liscio(.05, .5, colate)); col = mescola(col, hexa('#6b4f35')*(.8+.4*norma(b))[..., None], caduto)
+    col = mescola(col, hexa('#5a4631'), .35*liscio(.05, .5, colate)); col = mescola(col, hexa('#6b4f35')*(.8+.4*norma(b))[..., None], caduto)
     paglia = liscio(.5, .7, fbm(U, V, 60, 10, 2, 23))*caduto
     col = mescola(col, hexa('#9a7d50'), .6*paglia); col = mescola(col, hexa('#2c2018'), crepe*.7)
     salva(c, 'intonaco', col, sfoca(.25*b - .9*caduto - .5*crepe + .25*paglia + .3*a, 1), 8., .93+0*a)

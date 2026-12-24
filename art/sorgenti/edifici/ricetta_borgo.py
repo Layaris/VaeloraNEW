@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import *
 L1 = 'l1' in sys.argv[2:]; SOLO = [a for a in sys.argv[2:] if a != 'l1']
 def nuova(seme): m = Maglia(seme); m.leggero = L1; return m
-def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.20*(1 if not L1 else 1), corso=.30, **k)
+def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.215, corso=.32, **k)
 
 def portale():
     m = nuova(1)

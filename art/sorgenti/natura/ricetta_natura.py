@@ -83,9 +83,9 @@ def apri(N, seme, k=3):
         for _ in range(k): d = r.normal(size=3); d /= np.linalg.norm(d); q = r.uniform(.48, .66); M.append((x+d[0]*a*.7, y+d[1]*b*.75, z+d[2]*c*.7, a*q, b*q, c*q))
     return M
 
-def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.22, celle=(0, 1), taglio=.035, piatte=0., tinta=.5, interno=.42):
+def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.27, celle=(0, 1), taglio=.035, piatte=0., tinta=.5, interno=.42):
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo); fatti = []
-    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 2.0), (9, 4.3))):
+    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.75), (34, 2.7))):
         if liv == 2 and nome == 'albero_gigante': break
         m = Maglia(seme); R = tubi(m, P, G, r0, fine, taglio=taglio*(1, 3.2, 7)[liv], lati=((14, 9, 6, 4), (7, 5, 4, 3), (4, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
@@ -106,8 +106,8 @@ def gigante():
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
     return albero('albero_gigante', N, T, 11, .80, 1.02, 6200, 2600, .40, .02, l1=.22, taglio=.028, interno=.34)
-def medio_a(): return albero('albero_a', apri([(0, 7.6, 0, 1.9, 1.5, 1.9), (-1.7, 5.9, .4, 1.6, 1.1, 1.5), (1.8, 6.2, -.3, 1.7, 1.2, 1.6), (.3, 9.3, -.2, 1.3, 1.1, 1.3), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 980, 620, .36, .014, l1=.17, interno=.36)
-def medio_b(): return albero('albero_b', apri([(-.8, 6.0, 0, 2.1, 1.3, 1.9), (1.7, 7.2, .4, 1.8, 1.2, 1.7), (.4, 8.7, -.4, 1.6, 1.2, 1.5), (2.5, 5.2, -.8, 1.4, .8, 1.3), (-2.4, 4.9, .7, 1.3, .8, 1.2), (-.3, 10.4, .1, 1.1, 1.0, 1.1)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 980, 620, .36, .014, l1=.17, interno=.36)
+def medio_a(): return albero('albero_a', apri([(0, 7.6, 0, 1.9, 1.5, 1.9), (-1.7, 5.9, .4, 1.6, 1.1, 1.5), (1.8, 6.2, -.3, 1.7, 1.2, 1.6), (.3, 9.3, -.2, 1.3, 1.1, 1.3), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 980, 620, .36, .014, l1=.30, interno=.36)
+def medio_b(): return albero('albero_b', apri([(-.8, 6.0, 0, 2.1, 1.3, 1.9), (1.7, 7.2, .4, 1.8, 1.2, 1.7), (.4, 8.7, -.4, 1.6, 1.2, 1.5), (2.5, 5.2, -.8, 1.4, .8, 1.3), (-2.4, 4.9, .7, 1.3, .8, 1.2), (-.3, 10.4, .1, 1.1, 1.0, 1.1)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 980, 620, .36, .014, l1=.30, interno=.36)
 def pino():
     N = [(.5, 7.6, 0, 1.7, .42, 1.6), (-1.5, 6.5, .3, 1.6, .38, 1.4), (1.9, 5.6, -.4, 1.6, .36, 1.4), (-.4, 8.9, .1, 1.1, .4, 1.1), (-.9, 4.9, -1.2, 1.3, .32, 1.2)]
     return albero('pino', N, [(0, -.6, 0), (.35, 1.4, 0), (.05, 3.0, .15), (.35, 4.6, 0), (.1, 5.8, 0)], 45, .24, 1.7, 230, 260, .36, .016, l1=.35, celle=(2,), piatte=.55, tinta=.45, interno=.55)
@@ -132,7 +132,8 @@ def pinnacolo(nome, seme, H, R, sat, n=88, k=56):
         verde = np.clip(.16+.95*liscio(.16, .50, ny)+.34*fbm(u, w, 7, 6, 4, sd+12)+.35*(1-V_)**3-.15*liscio(.5, .8, fes), 0, 1)
         m.rete(P, np.stack([A*max(2, round(2*np.pi*ra*.7/18)), 8-y/24], -1), 'roccia', verde)
         for i in range(1, kk-1):
-            for j in range(nn): appoggi.append((*P[i, j], ny[i, j], V_[i, j]*h/H, float(V_[i, j] > .86)))
+            for j in range(nn):
+              if P[i, j, 1] > 15: appoggi.append((*P[i, j], ny[i, j], V_[i, j]*h/H, float(V_[i, j] > .86)))
     guglia(0, 0, H, R, seme, n, k, (r.uniform(-.03, .03), r.uniform(-.03, .03)))
     for i in range(sat):
         a = i/sat*6.283+r.uniform(-.5, .5); d = R*r.uniform(.62, 1.05); h = H*r.uniform(.34, .80); guglia(d*np.cos(a), d*np.sin(a), h, R*r.uniform(.36, .56), seme*7+i, n//2, k//2+4, (r.uniform(-.05, .05), r.uniform(-.05, .05)))

@@ -10,7 +10,7 @@ export function creaFuochi(punti: THREE.Vector3[], q: Qualita) {
     fragmentShader: /* glsl */`varying vec2 u; varying float f; uniform float uTempo; ${GLSL_RUMORE}
 void main(){ vec2 p=vec2(u.x*2.-1.,u.y); float t=uTempo*1.9; float n=rum(vec2(p.x*3.2+f,p.y*2.6-t*1.5))*.6+rum(vec2(p.x*7.-f,p.y*5.5-t*2.6))*.4; float lin=rum(vec2(p.x*4.6+9.,t*.8)); 
  float alt=(1.-pow(abs(p.x)/.86,2.))*(.42+.62*lin); float x=(alt-p.y)*2.1+(n-.52)*1.9*smoothstep(.0,.35,p.y+.1)+.12; x*=smoothstep(1.,.75,abs(p.x))*smoothstep(0.,.05,p.y); float a=smoothstep(.05,.42,x);
- vec3 c=mix(vec3(.50,.045,.004),vec3(1.05,.24,.018),smoothstep(.12,.70,x)); c=mix(c,vec3(1.45,.70,.13),smoothstep(.70,1.35,x)); gl_FragColor=vec4(c*a,1.);
+ vec3 c=mix(vec3(.34,.022,.002),vec3(.80,.125,.008),smoothstep(.12,.70,x)); c=mix(c,vec3(1.10,.40,.045),smoothstep(.70,1.45,x)); gl_FragColor=vec4(c*a,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });

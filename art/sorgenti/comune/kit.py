@@ -266,7 +266,9 @@ def in_blender(m, nome, ao_dist=1.8, campioni=48, suolo=True, minimo=.26, piega=
     P = np.vstack(m.P); T = np.vstack(m.T); Q = np.vstack(m.Q); F = np.vstack(m.F); tri = F[:, 3] < 0
     Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1); me = bpy.data.meshes.new(nome); lt = np.where(tri, 3, 4); piatte = F.ravel()[(np.arange(4)[None] < lt[:, None]).ravel()]
     me.vertices.add(len(Pb)); me.vertices.foreach_set('co', Pb.astype('f4').ravel()); me.loops.add(len(piatte)); me.loops.foreach_set('vertex_index', piatte.astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(lt)[:-1]].astype('i4'))
-    uv = me.uv_layers.new(name='UVMap'); t = T[piatte].copy(); t[:, 1] = 1-t[:, 1]; uv.data.foreach_set('uv', t.astype('f4').ravel()); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.set_sharp_from_angle(angle=np.radians(piega))
+    uv = me.uv_layers.new(name='UVMap'); t = T[piatte].copy(); t[:, 1] = 1-t[:, 1]; uv.data.foreach_set('uv', t.astype('f4').ravel()); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); me.set_sharp_from_angle(angle=np.radians(piega)); te = Q[:, 2] == S['tegola']
+    if te.any() and 'sharp_edge' in me.attributes:                                      # i coppi restano tondi: meno vertici e luce piu morbida
+        ev = np.empty(len(me.edges)*2, 'i4'); me.edges.foreach_get('vertices', ev); ev = ev.reshape(-1, 2); sh = np.empty(len(ev), bool); me.attributes['sharp_edge'].data.foreach_get('value', sh); sh[te[ev[:, 0]] & te[ev[:, 1]]] = False; me.attributes['sharp_edge'].data.foreach_set('value', sh)
     ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob); occ = np.ones(len(Pb))
     if ao: occ = occlusione(ob, ao_dist, campioni, suolo)
     c = me.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); buf = np.stack([np.clip(minimo+(1-minimo)*occ, 0, 1), Q[:, 0], Q[:, 1], Q[:, 2]/255], -1); c.data.foreach_set('color', buf.astype('f4').ravel()); me.color_attributes.active_color = c
