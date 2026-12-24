@@ -102,6 +102,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     if (t < 0.55) massi.push({ m: v, x, z, giro: g, s }); else cespugli.push({ x, z, giro: g, s: 0.7 + s * 0.45 });
   }
   for (const [x, z, s] of [[-30.5, -86.5, 1.2], [-31, -93.5, 1.4], [-21, -95.5, 1], [-26.5, -83.8, 0.9], [28.6, -76.8, 1.1], [33.6, -75.4, 1.2]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
+  for (const [x, z, s, giro] of [[12.1, -16.9, 0.75, 40], [12.7, -18.0, 0.6, 200], [11.9, -15.6, 0.5, 310]] as const) cespugli.push({ x, z, s, giro }); // verde contro lo zoccolo della casa alta
   for (let i = 0; i < 16000 && alberi.length < 760; i++) {
     const x = (r() - 0.5) * (lato - 12), z = (r() - 0.5) * (lato - 12), f = fitto(x, z), a = r(), b = r(); if (a > f) continue;
     const folto = f > 0.55; if (varco(x, z) > 0.25 || !libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (folto ? 15 : 62))) continue; alberi.push({ x, z, v: b > 0.5 ? 1 : 0, giro: r() * 360, s: 0.80 + r() * 0.85 });

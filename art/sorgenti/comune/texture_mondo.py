@@ -45,10 +45,13 @@ def colmo(c):
     salva(c, 'colmo', col, sfoca(h, .8), 7., .72-.1*tono)
 
 def sasso(c):
-    """Pietra calda di un solo blocco, scalpellata e consumata: niente puntini, solo colpi di scalpello e macchie larghe."""
-    gr = fbm(U, V, 12, 12, 6, 141, .6); gd = fbm(U, V, 3, 3, 4, 142); cr = liscio(.90, .97, fbm(U, V, 4, 4, 5, 147, .55, True)); sc = fbm((U+.5*V) % 1, V, 44, 7, 3, 144, .6); fine = np.random.default_rng(6).normal(0, 1, (N, N)); fine = norma(sfoca(fine, .9))-.5
-    tono = np.clip(.50+.40*gr+.34*gd+.16*sc+.24*fine, 0, 1); col = rampa(tono, (0, '#7d6750'), (.4, '#a0866a'), (.7, '#b59b7a'), (1, '#cdb795')); col = mescola(col, hexa('#7b7450'), .34*liscio(.12, .44, fbm(U, V, 5, 5, 5, 149))); col = mescola(col, hexa('#94897a'), .38*liscio(.05, .4, fbm(U, V, 3, 4, 4, 150))); col = mescola(col, hexa('#4d3d2c'), .40*cr)
-    salva(c, 'sasso', col, sfoca(.8*gr+.4*gd+.42*sc-.35*cr, .8), 7., .88-.1*tono)
+    """Pietra calda di un solo blocco, scalpellata a faccette basse e consumata: niente puntini né striature, solo piani larghi e macchie morbide."""
+    gr = fbm(U, V, 13, 11, 5, 141, .55); gd = fbm(U, V, 3, 3, 4, 142); fine = np.random.default_rng(6).normal(0, 1, (N, N)); fine = norma(sfoca(fine, 1.1))-.5
+    ox, oy = .02*fbm(U, V, 7, 7, 4, 3), .02*fbm(U, V, 7, 7, 4, 4); ix = ((U+ox) % 1*N).astype(int) % N; iy = ((V+oy) % 1*N).astype(int) % N
+    n = 520; d, i = celle(N, n, 143); i0 = i[..., 0][iy, ix]; r = np.random.default_rng(143); C = np.random.default_rng(143).random((n, 2)); t = r.normal(0, 5.5, (n, 2)); du = ((U+ox)-C[i0, 0]+.5) % 1-.5; dv = ((V+oy)-C[i0, 1]+.5) % 1-.5; f = du*t[i0, 0]+dv*t[i0, 1]; sp = 1-liscio(0, .010, (d[..., 1]-d[..., 0])[iy, ix])
+    h = .34*sfoca(f, 3.)+.30*gr+.3*gd; tono = np.clip(.50+.24*gr+.34*gd+.16*sfoca(f, 2.)+.08*fine, 0, 1); col = rampa(tono, (0, '#8a745b'), (.4, '#a68d70'), (.7, '#b79f80'), (1, '#cab594'))
+    col = mescola(col, hexa('#d2c0a1'), .16*sp); col = mescola(col, hexa('#7f7856'), .26*liscio(.14, .44, fbm(U, V, 5, 5, 5, 149))); col = mescola(col, hexa('#978c7d'), .36*liscio(.05, .4, fbm(U, V, 3, 4, 4, 150)))
+    salva(c, 'sasso', col, sfoca(h, .8), 6., .88-.1*tono)
 
 def assi(c, nome='assi', quante=8, seme=5, scuro=1.):
     """Tavole verticali una accanto all'altra (fibra lungo v), chiodi e fughe."""
@@ -110,7 +113,7 @@ def pietra(c):
     tono = np.clip(.45 + .45*(ident-.5) + .6*gr, 0, 1)
     col = rampa(tono, (0, '#77634d'), (.4, '#9b8267'), (.7, '#b29878'), (1, '#cbb594')); col = mescola(col, hexa('#d3c0a0'), .42*cons*liscio(-.2, .3, gr))   # spigoli consumati e più chiari
     col = mescola(col, hexa('#93897b'), .5*liscio(.55, .9, ident))
-    col = mescola(col, hexa('#565a37'), .5*liscio(.08, .4, fbm(U, V, 4, 4, 5, 49)))
+    col = mescola(col, hexa('#6b6a48'), .34*liscio(.12, .5, fbm(U, V, 4, 4, 5, 49)))
     col = mescola(col, hexa('#2a2119'), np.clip(fuga*.72 + crepe*.4, 0, 1))
     salva(c, 'pietra', col, sfoca(1.1*h + .55*gr - .5*fuga - .4*crepe, .8), 7., .88-.1*tono)
 
@@ -146,11 +149,11 @@ def roccia(c):
     h1, b1 = piani(26, 5, 1.5, 3.2); h2, b2 = piani(170, 9, 1.3, 7.); h3, b3 = piani(900, 15, 1.2, 14.)
     dove = liscio(-.12, .25, fbm(U, V, 5, 5, 4, 60)); fr = (1-liscio(0, .012, b1+.010*grana))*liscio(-.25, .1, fbm(U, V, 6, 6, 3, 61)); fr2 = (1-liscio(0, .009, b2+.008*grana))*dove
     vene = liscio(.80, .93, fbm((U+ox) % 1, (V+oy) % 1, 5, 3, 5, 70, .5, True))*liscio(0, .2, fbm(U, V, 4, 4, 3, 71))
-    h = .62*h1+.40*h2+.16*h3+.55*medio+.34*grana+.16*fine-.50*fr-.28*fr2-.4*vene
-    lis = sfoca(h, 1.0); cur = lis-sfoca(h, 7); tono = np.clip(.46+.30*(norma(.5*h1+.4*h2)-.5)+.38*medio+.30*grana+.40*fine+.32*np.clip(cur, -.6, .6), 0, 1)
+    h = .62*h1+.40*h2+.16*h3+.55*medio+.20*grana+.05*fine-.50*fr-.14*fr2-.22*vene
+    lis = sfoca(h, 1.0); cur = lis-sfoca(h, 7); tono = np.clip(.46+.30*(norma(.5*h1+.4*h2)-.5)+.42*medio+.13*grana+.10*fine+.38*np.clip(cur, -.6, .6), 0, 1)
     col = rampa(tono, (0, '#453f37'), (.35, '#777063'), (.65, '#9c9484'), (1, '#c8c0ae')); col = mescola(col, hexa('#8d7450'), .42*liscio(.05, .40, fbm(U, V, 5, 4, 5, 33)))
-    col = mescola(col, hexa('#2c2720'), np.clip(.34*fr+.24*fr2+.36*vene, 0, .5)); lic = liscio(.30, .42, fbm(U, V, 16, 16, 5, 80, .65))*liscio(.02, .22, fbm(U, V, 3, 3, 3, 81)); col = mescola(col, hexa('#b9b698'), .45*lic)
-    salva(c, 'roccia', col, lis, 7., .93-.05*tono, np.clip(1-.65*fr-.4*fr2-.4*vene-1.1*np.clip(-cur, 0, .5), .3, 1))
+    col = mescola(col, hexa('#2c2720'), np.clip(.36*fr+.10*fr2+.16*vene, 0, .45)); lic = liscio(.30, .42, fbm(U, V, 16, 16, 5, 80, .65))*liscio(.02, .22, fbm(U, V, 3, 3, 3, 81)); col = mescola(col, hexa('#b9b698'), .45*lic)
+    salva(c, 'roccia', col, lis, 7., .93-.05*tono, np.clip(1-.6*fr-.2*fr2-.2*vene-1.1*np.clip(-cur, 0, .5), .3, 1))
 
 def sassi(n, quanti, seme, rmin, rmax):
     """Sassolini sparsi: altezza e colore, ripetibili."""
