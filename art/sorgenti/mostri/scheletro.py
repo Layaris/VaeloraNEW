@@ -35,9 +35,11 @@ class Pezzo:
     """Un osso (o un pezzo rigido): volume, griglia fitta, rete, triangoli voluti per livello. rotto = Forma aggiunta senza specchio."""
     def __init__(s, nome, osso, F, passo, tri, tipo='osso', doppio=False, denso=1., rotto=None, taglio=(1, .15, .3), grasso=0.): s.taglio, s.grasso = taglio, grasso; s.nome, s.osso, s.F, s.passo, s.tri, s.tipo, s.doppio, s.denso, s.rotto = nome, osso, F, passo, tri, tipo, doppio, denso, rotto
     def scolpisci(s):
-        b = [Forma._scatola(z[0], z[2], 0) for z in s.F.pezzi if z[4] > 0]; lo, hi = np.min([x[0] for x in b], 0), np.max([x[1] for x in b], 0); h = s.passo; m = 3 * h
-        xs = np.arange(max(lo[0] - m, .004) if s.doppio else 0, hi[0] + m, h).astype(np.float32); ys, zs = [np.arange(lo[j] - m, hi[j] + m, h).astype(np.float32) for j in (1, 2)]; D = s.F.griglia(xs, ys, zs, .03)
-        if s.rotto:
+        s.campo = getattr(s, 'campo', None); b = [s.campo[:2]] if s.campo else [Forma._scatola(z[0], z[2], 0) for z in s.F.pezzi if z[4] > 0]; lo, hi = np.min([x[0] for x in b], 0), np.max([x[1] for x in b], 0); h = s.passo; m = 3 * h
+        xs = np.arange(max(lo[0] - m, .004) if s.doppio else 0, hi[0] + m, h).astype(np.float32); ys, zs = [np.arange(lo[j] - m, hi[j] + m, h).astype(np.float32) for j in (1, 2)]
+        if s.campo: xs = np.arange(lo[0] - m, hi[0] + m, h).astype(np.float32); D = s.campo[2](np.stack(np.meshgrid(xs, ys, zs, indexing='ij'), -1).astype(float)).astype(np.float32)
+        else: D = s.F.griglia(xs, ys, zs, .03)
+        if s.rotto and not s.campo:
             D = np.concatenate([D[:0:-1], D], 0); xs = np.concatenate([-xs[:0:-1], xs])
             for tipo, _, dati, k, op in s.rotto.pezzi: D = unisci(D, s.rotto._dist(np.stack(np.meshgrid(xs, ys, zs, indexing='ij'), -1), tipo, dati), k, op).astype(np.float32)
         if s.tipo in ('osso', 'cranio'):   # pori, solchi e scheggiature nel volume stesso
@@ -173,12 +175,16 @@ def elmo():
     B = Forma(); B.uovo(o, tuple(c + V(-.105, .020, .030)), (.060, .058, .046), .002, -1); B.uovo(o, tuple(c + V(-.075, .058, .062)), (.034, .030, .040), .002, -1); B.uovo(o, tuple(c + V(-.095, .040, -.020)), (.030, .022, .034), .002, -1)
     return Pezzo('elmo', o, F, .0021, (700, 290, 100), 'metallo', rotto=B, taglio='sei')
 
+FOGLIA = [(-.010, -.004), (-.013, .014), (-.030, .016), (-.047, .034), (-.050, .058), (-.037, .046), (-.025, .044), (-.027, .066), (-.020, .092), (-.011, .101), (-.006, .092), (.002, .098), (.009, .083), (.019, .079), (.026, .062), (.025, .044), (.036, .044), (.040, .050), (.046, .036), (.030, .016), (.013, .014), (.010, -.004)]
 def cresta():
-    """Piastra frontale a foglia, dorata e consumata, con la punta spezzata."""
-    F = Forma(); o = 'testa'; c = V(0, 1.722, -.004); n = unita(V(0, .14, 1)); A = [V(1, 0, 0), unita(V(0, 1, -.14)), n]
-    F.tubo([(o, tuple(c + V(0, .004, .114)), (.020, .0065)), (o, tuple(c + V(0, .026, .117)), (.011, .0060)), (o, tuple(c + V(0, .045, .117)), (.020, .0058))], .004, 5, (1, 0, 0))
-    F.uovo(o, tuple(c + V(0, .074, .114)), (.027, .040, .0062), .006, 1, A); F.fuso(o, tuple(c + V(0, .085, .1135)), tuple(c + V(0, .135, .106)), (.017, .0055), (.003, .0040), .008, 1, (1, 0, 0)); F.fuso(o, tuple(c + V(0, .040, .121)), tuple(c + V(0, .115, .1135)), (.0032, .0045), (.0020, .0030), .003, 1, (1, 0, 0))
-    B = Forma(); B.uovo(o, tuple(c + V(.028, .128, .108)), (.034, .024, .04), .001, -1, [unita(V(1, .75, 0)), unita(V(-.75, 1, 0)), V(0, 0, 1)]); return Pezzo('cresta', o, F, .0018, (190, 80, 26), 'metallo', denso=.9, rotto=B, taglio=(0, 0, 1))
+    """Piastra frontale a fiamma di loto con il petalo centrale spezzato e uno laterale mozzato: contorno netto, spigolo al centro."""
+    c = V(0, 1.724, .112); A = np.array(FOGLIA); B = np.roll(A, -1, 0)
+    def campo(P):
+        x, y = P[..., 0], P[..., 1] - c[1]; z = P[..., 2] - c[2] + 2.6 * x * x + .10 * np.maximum(y - .02, 0) - .05 * y; d = np.full(x.shape, 9.); den = np.zeros(x.shape, bool)
+        for (ax, ay), (bx, by) in zip(A, B):
+            t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); d = np.minimum(d, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))); den ^= ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / (by - ay + 1e-12) + ax)
+        d = np.where(den, -d, d); sp = .0026 + .30 * np.clip(-d, 0, .011) + .0022 * gradino(.0035, .0015, np.abs(-d - .0045)); k = np.abs(z) - np.where(z > 0, sp, .0026); return np.maximum(d, k)
+    p = Pezzo('cresta', 'testa', Forma(), .0013, (260, 90, 30), 'metallo', denso=1.1, taglio=(0, 0, 1)); p.campo = (c + V(-.054, -.008, -.024), c + V(.054, .106, .020), campo); p.rotto = Forma(); return p
 
 def corda():
     """Corda ritorta alla vita, con un nodo davanti."""
@@ -188,9 +194,12 @@ def corda():
         for i in range(n + 1):
             a = np.pi * i / n; t = a * 13 + f; e = V(np.sin(a), 0, np.cos(a) * .82); P.append(('bacino', tuple(V(0, 1.012 - .012 * np.cos(a), -.004) + e * (.137 + .0075 * np.cos(t)) + V(0, .0085 * np.sin(t), 0)), .0092))
         F.tubo(P, .002, 2)
-    F.uovo('bacino', (.012, .990, .140), (.021, .018, .016), .008)
-    for x, l in ((.018, .15), (.030, .11)): F.tubo([('bacino', (x * .7, .985, .146), .0075), ('bacino', (x, .95, .152), .0070), ('bacino', (x * 1.15, .985 - l, .150), .0062), ('bacino', (x * 1.2, .975 - l, .150), .0095)], .004, 5)
     return Pezzo('corda', 'bacino', F, .0024, (420, 0, 0), 'corda', denso=.7, taglio=(0, 1, 0))
+
+def nodo():
+    F = Forma(); o = 'bacino'; F.uovo(o, (0, .996, .156), (.026, .017, .014), .006); F.tubo([(o, (.000, 1.000, .158), (.010, .008)), (o, (.034, 1.012, .156), (.011, .007)), (o, (.050, .994, .152), (.010, .007)), (o, (.030, .984, .156), (.009, .007))], .004, 5)
+    F.tubo([(o, (.008, .990, .160), (.0085, .0065)), (o, (.020, .940, .164), (.0080, .0060)), (o, (.026, .885, .163), (.0075, .0060)), (o, (.027, .868, .163), (.0120, .0105)), (o, (.029, .835, .163), (.0105, .0085)), (o, (.030, .822, .163), (.0040, .0040))], .004, 6)
+    return Pezzo('nodo', o, F, .0020, (210, 70, 0), 'corda', denso=.7, taglio=(0, 0, 1))
 
 def cinghie():
     """Cinghie di cuoio che tengono le piastre: torace, spalla, avambraccio e gamba."""
@@ -216,7 +225,7 @@ def accessori():
     B = [(.0, .0), (.13, .022), (.30, .030), (.46, -.018), (.58, -.095), (.64, -.105), (.685, -.080)]   # curva doppia: altezza, avanti
     for s in (1, -1): F.tubo([(o, (x, y - a, z + s * h), r) for (h, a), r in zip(B, ((.0135, .0170), (.0150, .0105), (.0165, .0080), (.0140, .0075), (.0095, .0078), (.0075, .0090), (.0055, .0060)))], .006, 6, (1, 0, 0))
     for h in (-.06, -.03, 0, .03, .06): F.uovo(o, (x, y, z + h), (.0165, .0195, .013), .003)
-    for s in (1, -1): F.uovo(o, (x, y - .030, z + s * .30), (.0185, .0115, .012), .004); F.uovo(o, (x, y + .055, z + s * .52), (.0135, .0115, .010), .004); F.fuso(o, (x, y + .100, z + s * .650), (x, y + .110, z), (.0022, .0022), (.0022, .0022), .002)
+    for s in (1, -1): F.uovo(o, (x, y - .030, z + s * .30), (.0185, .0115, .012), .004); F.uovo(o, (x, y + .055, z + s * .52), (.0135, .0115, .010), .004)
     R.append(Pezzo('acc_arco', 'mano_s', F, .0022, (600, 260, 100), 'legno', doppio=True, taglio=(1, 0, 0))); F = Forma(); o = 'avambraccio_s'; c = tra('avambraccio', 'mano', .62, .052); x, y, z = c
     F.uovo(o, (x - .015, y, z), (.045, .300, .248), .004); F.uovo(o, (x - .020, y, z), (.034, .310, .258), .002, -1)
     F.tubo([(o, (x - .004, y + .285 * np.cos(t), z + .234 * np.sin(t)), (.0085, .0125)) for t in np.linspace(0, 2 * np.pi, 21)], .005, 3); F.uovo(o, (x + .026, y, z), (.026, .050, .050), .008); F.uovo(o, (x + .052, y, z), (.013, .016, .016), .006)
@@ -262,12 +271,12 @@ def armatura(liv):
     pannello(P, g, liv, 'torace', (0, 0, .012), I, (.151, .113), (-30, 118), 1.345, .037, 5, 10, .0355, .050, .05, {(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (0, 9), (2, 0), (4, 6)})
     pannello(P, g, liv, 'torace', (0, 0, .012), I, (.150, .118), (-112, -58), 1.271, .037, 3, 4, .0355, .050, .05, {(0, 0), (0, 3), (1, 0), (2, 3)})
     # spallaccio sinistro, inclinato come il braccio
-    Rs = Rz(.24); c = g_('omero') + V(-.010, .030, 0); pannello(P, g, liv, 'omero_s', c, Rs, (.036, .046), (4, 176), .000, .036, 5, 5, .042, .050, .12, {(4, 0), (3, 0), (4, 3)}, .11)
+    Rs = Rz(.24); c = g_('omero') + V(-.010, .030, 0); pannello(P, g, liv, 'omero_s', c, Rs, (.036, .046), (16, 166), .000, .036, 5, 5, .042, .050, .12, {(4, 0), (3, 0), (4, 3)}, .11)
     # falde alla vita, quattro pannelli mossi con le cosce
     for lato, a, m in (('s', (35, 80), {(3, 2)}), ('d', (-80, -35), {(2, 0), (3, 0), (3, 1), (1, 0)}), ('s', (104, 146), {(3, 0)}), ('d', (-146, -104), {(3, 2), (2, 2)})):
-        pannello(P, g, liv, 'falda_' + lato, (0, 0, -.004), I, (.158, .136), a, .972, .040, 4, 3, .040, .054, .16, m, .055)
+        pannello(P, g, liv, 'falda_' + lato, (0, 0, -.004), I, (.150, .130), a, .972, .040, 4, 3, .040, .054, .12, m, .035)
     # schiniere sinistro e bracciale destro: stecche lunghe
-    a, b = g_('tibia'), g_('piede'); pannello(P, g, liv, 'tibia_s', (a + b) / 2 + V(.010, .055, -.002), I, (.0340, .0350), (-82, 82), .0, .10, 2, 5, .0225, .118, -.02, {(1, 0)}, -.10)
+    a, b = g_('tibia'), g_('piede'); pannello(P, g, liv, 'tibia_s', (a + b) / 2 + V(.010, .055, -.002), I, (.0340, .0350), (-64, 64), .0, .10, 2, 5, .0195, .118, -.02, {(1, 0)}, -.10)
     a, b = g_('avambraccio') * SP, g_('mano') * SP; R = minima(V(0, -1, 0), b - a); pannello(P, g, liv, 'avambraccio_d', (a + b) / 2 + V(0, .02, 0), R, (.0310, .0300), (-170, 10), .035, .072, 2, 6, .0185, .084, -.02, {(1, 5), (1, 0)}, -.05)
     return finisci(P)
 
@@ -298,7 +307,7 @@ def colora(tipo, p, n, cav, sporge, ao):
     """Colore, ruvidita', metallo e altezza del dettaglio fine (per le normali)."""
     N1, N2 = RUM.nuvole(p * 13, 3), RUM2.nuvole(p * 70, 3); u = np.ones(len(p)); um = u * 0
     if tipo in ('osso', 'cranio'):
-        c = mix(np.tile(V(.735, .650, .490), (len(p), 1)), V(.850, .790, .650), gradino(.42, .68, N1)); c = mix(c, V(.560, .440, .275), gradino(.50, .30, N1 + .3 * (N2 - .5)) * .75); c = mix(c, V(.86, .79, .64), sporge * .22)
+        c = mix(np.tile(V(.735, .650, .490), (len(p), 1)), V(.850, .790, .650), gradino(.42, .68, N1)); c = mix(c, V(.560, .440, .275), gradino(.50, .30, N1 + .3 * (N2 - .5)) * .75); c = mix(c, V(.86, .79, .64), sporge * .45)
         lungo = RUM.nuvole(p * V(160, 26, 160), 2); c = c * (.80 + .36 * lungo[:, None]); cr = crepe(p); por = gradino(.66, .78, RUM2(p * 330)); c = mix(c, V(.20, .135, .080), np.clip(cr * .85 + por * .35, 0, 1))
         terra = np.clip(cav * 1.1 + gradino(.75, .35, ao) * .75 + gradino(.30, .02, p[:, 1]) * .45 + gradino(.56, .70, N1) * .15, 0, 1); c = mix(c, V(.235, .165, .100) * (1 + 0), terra * .82); mu = gradino(.60, .72, RUM.nuvole(p * 8 + 4, 2)) * gradino(.2, .8, n[:, 1]); c = mix(c, V(.30, .33, .17), mu * .45)
         if tipo == 'cranio': o = np.stack([np.abs(p[:, 0]) - .030, p[:, 1] - 1.690, p[:, 2] - .062], 1); c = mix(c, V(.08, .26, .22), gradino(.021, .010, np.linalg.norm(o, axis=1)) * .6)   # riflesso del fuoco nelle orbite
@@ -306,7 +315,7 @@ def colora(tipo, p, n, cav, sporge, ao):
     if tipo in ('metallo', 'arma'):
         rug = gradino(.53, .70, RUM.nuvole(p * 24, 3)); c = np.tile(V(.400, .395, .400), (len(p), 1)) * (.8 + .5 * N2[:, None]); c = mix(c, V(.62, .60, .58), sporge * .75); met = .85 - .75 * rug; ruv = .42 + .38 * rug; c = mix(c, V(.265, .150, .090), rug * .75); c = mix(c, V(.10, .075, .055), np.clip(cav * 1.1, 0, 1) * .8); h = N2 * .5 - rug * .5 + RUM(p * 300) * .4 * rug
         if tipo == 'metallo':   # filetti dorati consumati su cresta, tesa e corna
-            y = p[:, 1] - 1.722; o = np.clip(gradino(.014, .010, np.abs(y - .004)) + (np.abs(p[:, 0]) < .009) * (y > .012) * gradino(.15, .4, sporge + .25) + (p[:, 2] > .100) * (np.abs(p[:, 0]) < .040) * (y > .006), 0, 1) * gradino(.80, .55, RUM.nuvole(p * 30 + 8, 2)); c = mix(c, V(.74, .56, .28) * (.75 + .5 * N2[:, None]), o * .9); met = met * (1 - o) + .35 * o; ruv = np.maximum(ruv, .5 * o)
+            y = p[:, 1] - 1.722; o = np.clip(gradino(.014, .010, np.abs(y - .004)) + (np.abs(p[:, 0]) < .009) * (y > .012) * gradino(.15, .4, sporge + .25) + (p[:, 2] > .100) * (np.abs(p[:, 0]) < .052) * (y > .006), 0, 1) * gradino(.80, .55, RUM.nuvole(p * 30 + 8, 2)); c = mix(c, mix(np.tile(V(.70, .52, .25), (len(p), 1)) * (.70 + .6 * N2[:, None]), V(.26, .20, .13), gradino(.50, .68, RUM.nuvole(p * 45 + 3, 3))), o * .92); met = met * (1 - o) + .35 * o; ruv = np.maximum(ruv, .5 * o)
         else:
             z = p[:, 2] - ACC['acc_spada'][2]; im = gradino(.060, .054, z) * gradino(-.088, -.082, z); c = mix(c, V(.235, .060, .045) * (.7 + .6 * N2[:, None]), im); met = met * (1 - im); ruv = np.maximum(ruv, im * .85); gu = gradino(.056, .06, z) * gradino(.092, .086, z) + gradino(-.082, -.088, z); c = mix(c, V(.52, .36, .15) * (.7 + .5 * N1[:, None]), gu * .8)
         return c, ruv, np.clip(met, 0, 1), h
@@ -322,7 +331,7 @@ def dipingi_lamelle(L):
     """Fascia bassa: otto piastrine laccate, consumate, con fori e lacci rossi."""
     v0 = int(FASCIA * L); H = L - v0; X, Y = np.meshgrid((np.arange(L) + .5) / L * NLAM, (np.arange(H) + .5) / H); cel = np.floor(X).astype(int); x = X - cel; p = np.stack([X * .5, Y * .45, cel * 3.7], -1).reshape(-1, 3)
     r = lambda f, o=3, R=RUM: R.nuvole(p * f, o).reshape(H, L); N1, N2, N3 = r(5), r(34, 3, RUM2), r(12, 3); bx = np.minimum(x - .06, .94 - x); by = np.minimum(Y - .06, .985 - Y); bordo = np.minimum(bx, by * 1.3)
-    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.300, .150, .125); c = c * (.75 + .6 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.230, .130, .080), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.46, .42, .37), us * .75); met = .12 + .45 * us - .3 * rug; ruv = .46 + .35 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
+    k = lambda a, b, t: a + (np.asarray(b) - a) * t[..., None]; c = np.ones((H, L, 3)) * V(.300, .150, .125); c = c * (.75 + .6 * N2[..., None]); rug = gradino(.56, .74, N3 + .08 * (cel % 3 == 1)); c = k(c, V(.230, .130, .080), rug * .7); us = gradino(.10, .02, bordo + (N2 - .5) * .10); c = k(c, V(.46, .42, .37), us * .75); met = .12 + .45 * us - .3 * rug; ruv = .60 + .28 * rug - .1 * us; h = gradino(0, .10, bordo) * 1.2 + N2 * .22 - rug * .25
     fil = gradino(.022, .010, np.abs(bordo - .125)) * gradino(.62, .45, N1); c = k(c, V(.60, .42, .18), fil * .75)
     # lacci: due file verticali e una riga di punti in basso, qualcuno rotto
     for lx in (.33, .67):
@@ -359,7 +368,7 @@ def cuoci_pezzi(pezzi, uvs, L, tutti, area):
                 if o is z or o.tipo in ('arma', 'legno', 'scudo') or z.tipo in ('arma', 'legno', 'scudo'): continue
                 d = np.minimum(d, o.vicino(x))
             ao += w * np.clip(1 - np.maximum(d, 0) / h, 0, 1)
-        ao = np.clip(1 - ao * .95, .14, 1); cv = cam(q + n * .0045) / .0045; cav = np.clip((1 - cv) * 1.6 - .15, 0, 1); spo = np.clip((-cam(q - n * .0045) / .0045 < .80) * (1 + cam(q - n * .0045) / .0045) * 1.6, 0, 1); c, ru, me, h = colora(z.tipo, q, n, cav, spo, ao); H = lambda x: colora(z.tipo, x, n, cav, spo, ao)[3]; e = .0011; n = unita(n - .00042 * (Ta * ((H(q + Ta * e) - h) / e)[:, None] + Bi * ((H(q + Bi * e) - h) / e)[:, None]) * 1.)
+        ao = np.clip(1 - ao * .95, .14, 1); cv = cam(q + n * .0045) / .0045; cav = np.clip((1 - cv) * 1.6 - .15, 0, 1); spo = np.clip((.90 + cam(q - n * .0026) / .0026) * 3.2, 0, 1); c, ru, me, h = colora(z.tipo, q, n, cav, spo, ao); H = lambda x: colora(z.tipo, x, n, cav, spo, ao)[3]; e = .0011; n = unita(n - .00042 * (Ta * ((H(q + Ta * e) - h) / e)[:, None] + Bi * ((H(q + Bi * e) - h) / e)[:, None]) * 1.)
         ts = np.stack([(n * Ta).sum(1), (n * Bi).sum(1), (n * n0).sum(1)], 1); ts[:, 2] = np.maximum(ts[:, 2], .15); col[k], nor[k], orm[k] = c * (.55 + .45 * ao[:, None]), unita(ts) * .5 + .5, np.stack([ao, ru, me], 1)
     return col, nor, orm, m
 
@@ -377,6 +386,7 @@ def bucce(z):
     n = unita(fn)
     if z.taglio == 'sei': k = np.abs(n).argmax(1); lab = k * 2 + (np.take_along_axis(n, k[:, None], 1)[:, 0] > 0)
     else: lab = (n @ unita(V(*z.taglio)) > 0).astype(int)
+    if z.nome == 'gabbia': c = P[T].mean(1); st = (np.abs(c[:, 0]) < .024) & (c[:, 2] > .045); lab[st] = 2 + (n[st, 2] > 0)   # lo sterno sta per conto suo
     E = {}; vic = [[] for _ in T]
     for i, t in enumerate(T):
         for x, y in ((0, 1), (1, 2), (2, 0)): E.setdefault((min(t[x], t[y]), max(t[x], t[y])), []).append(i)
@@ -446,7 +456,7 @@ def posa(q):
         cu = q.get('D' + l, 0.); osso(o('dita'), Rz(np.radians(cu * s))); osso(o('falangi'), Rz(np.radians(cu * 1.3 * s)))
         a, b, c = [o(n) for n in ('femore', 'tibia', 'piede')]; osso(a, np.eye(3)); f = np.array(q.get('P' + l, (0,) * 5), float); R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); perno = V(x[c][0], 0, .095 if f[3] > 0 else -.05); T = perno + np.array(f[:3]) + R @ (x[c] - perno)
         l1, l2 = np.linalg.norm(x[b] - x[a]), np.linalg.norm(x[c] - x[b]); av = Ry(np.radians(f[4] + s * 14)) @ V(0, 0, 1); g, T2, sf = piega(P[a], T, l1, l2, av); SFORO[0] = max(SFORO[0], sf); W[a] = terna(g - P[a], av) @ terna(x[b] - x[a], (0, 0, 1)).T; P[b] = g; W[b] = terna(T2 - g, av) @ terna(x[c] - x[b], (0, 0, 1)).T; P[c] = T2; W[c] = R; osso(o('punta'), Rx(np.radians(-max(f[3], 0) * .85)))
-        co = W['bacino'].T @ W[a]; an = np.degrees(np.arctan2(-co[2, 1] * -1, co[1, 1])); P[o('falda')] = P['bacino'] + W['bacino'] @ (x[o('falda')] - x['bacino']); W[o('falda')] = W['bacino'] @ E((np.clip(an, -70, 50) * .55, 0, s * 5)); q['_' + l] = an
+        co = W['bacino'].T @ W[a]; an = np.degrees(np.arctan2(-co[2, 1] * -1, co[1, 1])); P[o('falda')] = P['bacino'] + W['bacino'] @ (x[o('falda')] - x['bacino']); W[o('falda')] = W['bacino'] @ E((np.clip(an, -70, 50) * .28, 0, s * 5)); q['_' + l] = an
     av = min(q['_s'], q['_d'], 0); di = max(q['_s'], q['_d'], 0); inc = -q.get('rot', z)[0]
     for n, v in (('stoffaA1', av * .62 + inc * .5 - ve[0] * .2), ('stoffaA2', -av * .35 - ve[0] * .4), ('stoffaP1', di * .55 + ve[0] * .7 + inc * .4), ('stoffaP2', ve[0] * .8 - di * .2)): osso(n, E((v, 0, ve[1] * .6)))
     return P, W
@@ -483,8 +493,8 @@ FENDENTE = [(0, F0), (.32, dict(pos=(-.03, -.07, -.05), rot=(-2, -22, 0), lombi=
             (.60, dict(Md=(.20, 1.02, .36), Ld=(.75, -.60, .35), torace=(18, 24, 6), pos=(.01, -.125, .14))), (.74, dict(Md=(.23, .97, .30), Ld=(.85, -.55, .15), bocca=10., vento=(6, 0))), (.92, dict(pos=(0, -.07, .07), rot=(5, 0, 0), lombi=(6, 2, 0), torace=(11, 4, 2), Md=(-.10, 1.02, .32), Ld=(.35, -.35, .9), Ps=(.03, .05, .24, 8, 4), Pd=(-.03, 0, -.12, 6, -10), testa=(-16, 4, 3), collo=(4, 0, 0), Ms=(.31, .95, .05), Cd=(0, 0, 0))), (1.12, F0)]
 TIRO = [(0, F0), (.28, dict(pos=(0, -.05, -.02), rot=(0, -38, 0), lombi=(1, -14, 0), torace=(0, -16, 0), collo=(0, 26, 0), testa=(-4, 38, 0), Ms=(.52, 1.28, .26), Ls=(.10, 1, .0), Md=(.34, 1.27, .24), Ld=(.3, 1, .1), Kd=(-1, -.2, -.2), Ks=(.2, -1, -.1), Ps=(.02, 0, .17, 0, 0), Pd=(-.03, 0, -.14, 0, -45), Dd=-10., bocca=5.)),
         (.45, dict(Ms=(.64, 1.44, .22), Md=(.42, 1.42, .19), Cs=(0, 0, 4))), (.80, dict(Md=(.055, 1.485, .150), Kd=(-1, .15, -.5), torace=(-3, -20, 0), Cd=(0, -14, 0), testa=(-3, 41, -5), bocca=2.)), (.98, dict(Md=(.045, 1.487, .150))), (1.02, dict(Md=(-.10, 1.50, .06), Dd=-42., Ms=(.66, 1.42, .23), Ls=(.10, .96, .25), bocca=14., vento=(-5, 0), torace=(-5, -24, 0))), (1.14, dict(Md=(-.16, 1.47, .02), Ls=(.1, .9, .42))), (1.55, F0)]
-SCUDATA = [(0, F0), (.26, dict(pos=(.01, -.09, -.07), rot=(4, 16, 0), lombi=(6, 10, 0), torace=(10, 14, 0), collo=(2, -14, 0), testa=(-18, -20, 0), Ms=(.06, 1.24, .27), Ls=(.15, 1, .1), Ks=(1, -.4, .1), Md=(-.34, 1.0, -.05), bocca=8., Ps=(.03, .03, .13, 6, 4))), (.36, dict(Ps=(.03, .05, .26, -6, 4))), (.44, dict(pos=(.02, -.085, .17), rot=(8, -16, 0), lombi=(8, -10, 0), torace=(10, -16, 0), collo=(0, 14, 0), testa=(-22, 20, 0), Ms=(.12, 1.30, .43), Ls=(.10, 1, -.05), bocca=24., Ps=(.03, 0, .38, 0, 4), Pd=(-.03, 0, -.12, 26, -10), vento=(18, 0))), (.56, dict(pos=(.02, -.09, .18), Ms=(.12, 1.29, .42))), (.76, dict(pos=(0, -.06, .08), rot=(5, -8, 0), torace=(9, -5, 0), lombi=(6, -4, 0), Ms=(.22, 1.10, .28), Ls=(.1, .8, .6), Ps=(.03, .05, .24, 8, 4), Pd=(-.03, 0, -.12, 4, -10), bocca=6.)), (.95, F0)]
-PARATA = [(0, F0), (.18, dict(pos=(0, -.12, -.03), rot=(6, -14, 0), lombi=(8, -6, 0), torace=(10, -8, 0), collo=(4, 10, 0), testa=(-20, 16, 0), Ms=(.08, 1.30, .33), Ls=(.12, 1, .02), Ks=(1, -.4, .1), Md=(-.36, .98, -.02))), (.80, dict(pos=(0, -.125, -.03))), (1.0, F0)]
+SCUDATA = [(0, F0), (.26, dict(pos=(.01, -.09, -.07), rot=(4, 16, 0), lombi=(6, 10, 0), torace=(10, 14, 0), collo=(2, -14, 0), testa=(-18, -20, 0), Ms=(.06, 1.24, .27), Ls=(.15, 1, .1), Ks=(1, -.4, .1), Md=(-.34, 1.0, -.05), bocca=8., Ps=(.03, .03, .13, 6, 4))), (.36, dict(Ps=(.03, .05, .26, -6, 4))), (.44, dict(pos=(.02, -.085, .17), rot=(8, -16, 0), lombi=(8, -10, 0), torace=(10, -16, 0), collo=(0, 14, 0), testa=(-22, 20, 0), Ms=(.10, 1.33, .42), Ls=(.10, 1, -.50), bocca=24., Ps=(.03, 0, .38, 0, 4), Pd=(-.03, 0, -.12, 26, -10), vento=(18, 0))), (.56, dict(pos=(.02, -.09, .18), Ms=(.10, 1.32, .41))), (.76, dict(pos=(0, -.06, .08), rot=(5, -8, 0), torace=(9, -5, 0), lombi=(6, -4, 0), Ms=(.22, 1.10, .28), Ls=(.1, .8, .6), Ps=(.03, .05, .24, 8, 4), Pd=(-.03, 0, -.12, 4, -10), bocca=6.)), (.95, F0)]
+PARATA = [(0, F0), (.18, dict(pos=(0, -.12, -.03), rot=(6, -14, 0), lombi=(8, -6, 0), torace=(10, -8, 0), collo=(4, 10, 0), testa=(-20, 16, 0), Ms=(.06, 1.33, .33), Ls=(.12, 1, -.42), Ks=(1, -.4, .1), Md=(-.36, .98, -.02))), (.80, dict(pos=(0, -.125, -.03))), (1.0, F0)]
 COLPO = [(0, F0), (.08, dict(pos=(.02, -.07, -.08), rot=(-6, 10, 3), lombi=(-8, 8, 0), torace=(-10, 14, -6), collo=(-10, 10, 0), testa=(-24, 18, 16), bocca=30., storta=7., Ms=(.40, 1.05, .12), Md=(-.42, 1.02, .02), Ps=(.03, 0, .13, -10, 4), vento=(-14, 6))), (.20, dict(pos=(.01, -.08, -.06), torace=(14, 4, 4), lombi=(8, 2, 0), collo=(12, -4, 0), testa=(4, -8, -10), bocca=12., storta=-3.)), (.45, F0)]
 ANIM = {'fermo': (4., fermo), 'cammina': (TP, cammina), 'corre': (TC, corre), 'attacca1': (1.12, lambda t: chiavi(FENDENTE, t)), 'attacca2': (1.55, lambda t: chiavi(TIRO, t)), 'attacca3': (.95, lambda t: chiavi(SCUDATA, t)), 'parata': (1., lambda t: chiavi(PARATA, t)), 'colpito': (.45, lambda t: chiavi(COLPO, t))}
 CICLI = {'fermo', 'cammina', 'corre'}
@@ -542,6 +552,31 @@ def cuoci_anim(fps=30):
         R[n] = (t.astype(np.float32), PP if lib else PP[:, :1], QQ.astype(np.float32)); print(f'  {n}: {d:.2f} s, arto piu teso di {max(SFORO[0], 0) * 1000:.0f} mm, giuntura piu bassa {basso:.3f}')
     return R
 
+def tiro_arco():
+    """Corda che si tende e freccia: spostamento della corda (nel telaio della mano sinistra) e quanto e' tesa a ogni fotogramma di attacca2."""
+    base = PALMO + V(0, .110, 0); presa = PALMO * SP
+    def mano(t): P, W = posa(ANIM['attacca2'][1](t)); m = P['mano_d'] + W['mano_d'] @ (presa - RIP['mano_d']); return W['mano_s'].T @ (m - P['mano_s']) + RIP['mano_s']
+    D = mano(.90) - base; t = np.linspace(0, ANIM['attacca2'][0], round(ANIM['attacca2'][0] * 30) + 1); w = np.array([np.clip((mano(x) - base) @ D / (D @ D), 0, 1) * (.45 <= x < .99) if x < .99 else .10 * np.sin((x - .99) * 90) * np.exp(-(x - .99) * 14) for x in t]); return base, D, t.astype(np.float32), w.astype(np.float32), ((t > .30) & (t < .99)).astype(np.float32)
+def corda_arco(base):
+    """Corda sottile: tre anelli, quello di mezzo si sposta con la forma 'tesa'."""
+    P, F = [], []; R = .0022
+    for z in (-.655, 0, .655):
+        c = base + V(0, -.012 if z else 0, z)
+        for i in range(3): a = 2 * np.pi * i / 3; P.append(c + V(np.cos(a), np.sin(a), 0) * R)
+    for k in (0, 3): F += [q for i in range(3) for q in ((k + i, k + (i + 1) % 3, k + 3 + i), (k + (i + 1) % 3, k + 3 + (i + 1) % 3, k + 3 + i))]
+    P, F = np.array(P), np.array(F); return dict(P=P, N=Q.normali(P, F), uv=np.full((len(P), 2), .5), F=F)
+def freccia(D, base):
+    """Freccia con cocca nell'origine, orientata come a corda tesa: asta, punta e tre penne."""
+    d = unita(PALMO + V(-.012, 0, .006) - (base + D)); u = unita(np.cross(d, V(0, 0, 1))); v = np.cross(d, u); P, F = [], []
+    def tubo_(a, b, ra, rb, n=5):
+        o = len(P)
+        for l, r_ in ((a, ra), (b, rb)): P.extend(d * l + (u * np.cos(q) + v * np.sin(q)) * r_ for q in np.arange(n) * 2 * np.pi / n)
+        F.extend(x for i in range(n) for x in ((o + i, o + (i + 1) % n, o + n + i), (o + (i + 1) % n, o + n + (i + 1) % n, o + n + i)))
+    tubo_(0, .74, .0036, .0034); n0 = len(F); tubo_(.735, .755, .0038, .0105, 4); tubo_(.755, .815, .0105, .0003, 4); n1 = len(F)
+    for a in np.arange(3) * 2 * np.pi / 3:
+        e = u * np.cos(a) + v * np.sin(a); o = len(P); P.extend((d * .02 + e * .003, d * .035 + e * .020, d * .115 + e * .016, d * .150 + e * .003)); F.extend(((o, o + 1, o + 2), (o, o + 2, o + 3), (o, o + 2, o + 1), (o, o + 3, o + 2)))
+    F = np.array(F); P = np.array(P); k = np.repeat([0, 1, 2], [n0, n1 - n0, len(F) - n1]); p = P[F].reshape(-1, 3); f = np.arange(len(p)).reshape(-1, 3); return dict(P=p, N=Q.normali(p, f), uv=np.zeros((len(p), 2)), F=f, C=np.repeat(np.array([V(.17, .085, .035), V(.20, .20, .21), V(.40, .035, .02)])[k], 3, 0))
+
 # ---------------------------------------------------------------- file .glb (corpo con ossa + accessori come nodi separati)
 def scrivi(percorso, parti, accessori_, texture, anim, extra):
     from PIL import Image
@@ -557,15 +592,20 @@ def scrivi(percorso, parti, accessori_, texture, anim, extra):
         at = dict(POSITION=A(f32(g['P']), 'VEC3', 5126, 34962, True), NORMAL=A(f32(g['N']), 'VEC3', 5126, 34962), TEXCOORD_0=A(f32(g['uv']), 'VEC2', 5126, 34962))
         if ossa: J = np.argsort(-g['W'], 1)[:, :4]; w = np.take_along_axis(g['W'], J, 1); w = w / w.sum(1, keepdims=True); at.update(JOINTS_0=A(np.ascontiguousarray(np.where(w > 0, J, 0), np.uint8), 'VEC4', 5121, 34962), WEIGHTS_0=A(f32(w), 'VEC4', 5126, 34962))
         if 'A' in g: at['COLOR_0'] = A(f32(np.concatenate([np.ones((len(g['A']), 3)), g['A'][:, None]], 1)), 'VEC4', 5126, 34962)
+        if 'C' in g: at['COLOR_0'] = A(f32(g['C']), 'VEC3', 5126, 34962)
         return dict(attributes=at, indices=A(np.ascontiguousarray(g['F'].ravel(), np.uint32), 'SCALAR', 5125, 34963), material=mat)
     tx = lambda i: dict(index=i); pbr = lambda b, me=0: dict(baseColorTexture=tx(b), metallicRoughnessTexture=tx(b + 2), metallicFactor=me, roughnessFactor=1)
     mats = [dict(name='corpo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0)), dict(name='stoffa', alphaMode='MASK', alphaCutoff=.5, doubleSided=True, normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0)),
-            dict(name='bagliore', alphaMode='BLEND', doubleSided=True, emissiveFactor=[.10, .85, .66], pbrMetallicRoughness=dict(baseColorFactor=[.02, .06, .05, 1], metallicFactor=0, roughnessFactor=.6)), dict(name='metallo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0, .75)), dict(name='accessori', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, .6))]
+            dict(name='bagliore', alphaMode='BLEND', doubleSided=True, emissiveFactor=[.10, .85, .66], pbrMetallicRoughness=dict(baseColorFactor=[.02, .06, .05, 1], metallicFactor=0, roughnessFactor=.6)), dict(name='metallo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0, .75)), dict(name='accessori', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, .6)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
     no = len(OSSA); nodi = [dict(name=n, translation=(x - (RIP[p] if p else 0)).tolist()) for n, p, x in OSSA]; mesh = [dict(name='scheletro', primitives=[prim(g, i) for i, g in enumerate(parti)])]
     for i, (n, p, _) in enumerate(OSSA):
         if p: nodi[IX[p]].setdefault('children', []).append(i)
     nodi += [dict(name='scheletro_corpo', mesh=0, skin=0), dict(name='scheletro', children=[0, no], extras=extra)]
-    for nome, osso, g in accessori_: g = {**g, 'P': g['P'] - RIP[osso]}; mesh.append(dict(name=nome, primitives=[prim(g, 4, False)])); nodi[IX[osso]].setdefault('children', []).append(len(nodi)); nodi.append(dict(name=nome, mesh=len(mesh) - 1, extras=dict(accessorio=True)))
+    for nome, osso, g in accessori_: g = {**g, 'P': g['P'] - RIP[osso]}; mesh.append(dict(name=nome[4:] + '_forma', primitives=[prim(g, 4, False)])); nodi[IX[osso]].setdefault('children', []).append(len(nodi)); nodi.append(dict(name=nome, mesh=len(mesh) - 1, extras=dict(accessorio=True)))
+    base, D, tt, tesa, vista_f = tiro_arco(); padre = next(i for i, n in enumerate(nodi) if n['name'] == 'acc_arco'); co, fr = corda_arco(base), freccia(D, base)   # corda (forma 'tesa') e freccia, figli dell'arco
+    co['C'] = np.tile(V(.58, .50, .36), (len(co['P']), 1)); pc = prim({**co, 'P': co['P'] - RIP['mano_s']}, 5, False); sp = np.zeros_like(co['P']); sp[3:6] = D; pc['targets'] = [dict(POSITION=A(f32(sp), 'VEC3', 5126, 34962, True))]
+    mesh += [dict(name='arco_corda', primitives=[pc], weights=[0.], extras=dict(targetNames=['tesa'])), dict(name='arco_freccia', primitives=[prim(fr, 5, False)])]; nc = len(nodi); nodi[padre]['children'] = [nc, nc + 1]
+    nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', mesh=len(mesh) - 1, translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3)]
     ims, txs = [], []
     for n, im in texture: b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); ims.append(dict(name=n, mimeType='image/png', bufferView=vista(b.getvalue()))); txs.append(dict(source=len(ims) - 1, sampler=0))
     inv = np.tile(np.eye(4), (no, 1, 1)); inv[:, 3, :3] = [-o[2] for o in OSSA]; an = []
@@ -573,6 +613,9 @@ def scrivi(percorso, parti, accessori_, texture, anim, extra):
         ti = A(f32(t), 'SCALAR', 5126, None, True); s, ch = [], []
         for i in range(p.shape[1]): ch.append(dict(sampler=len(s), target=dict(node=i, path='translation'))); s.append(dict(input=ti, output=A(f32(p[:, i]), 'VEC3', 5126), interpolation='LINEAR'))
         for i in range(no): ch.append(dict(sampler=len(s), target=dict(node=i, path='rotation'))); s.append(dict(input=ti, output=A(f32(q[:, i]), 'VEC4', 5126), interpolation='LINEAR'))
+        if n == 'attacca2':
+            ti = A(tt, 'SCALAR', 5126, None, True); k = np.maximum(vista_f, .001)[:, None] * np.ones(3)
+            for nodo_, via, dati, tp in ((nc, 'weights', tesa, 'SCALAR'), (nc + 1, 'translation', base - RIP['mano_s'] + D * np.maximum(tesa, 0)[:, None], 'VEC3'), (nc + 1, 'scale', k, 'VEC3')): ch.append(dict(sampler=len(s), target=dict(node=nodo_, path=via))); s.append(dict(input=ti, output=A(f32(dati), tp, 5126), interpolation='LINEAR'))
         an.append(dict(name=n, samplers=s, channels=ch))
     j = dict(asset=dict(version='2.0', generator='Vaelora art/sorgenti/mostri/scheletro.py'), scene=0, scenes=[dict(nodes=[no + 1])], nodes=nodi, meshes=mesh, materials=mats, skins=[dict(joints=list(range(no)), skeleton=0, inverseBindMatrices=A(f32(inv.reshape(no, 16)), 'MAT4', 5126))], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=txs, images=ims, accessors=acc, bufferViews=viste)
     if an: j['animations'] = an
@@ -582,7 +625,7 @@ def scrivi(percorso, parti, accessori_, texture, anim, extra):
 TEX = [(1024, 512), (512, 256), (256, 256)]
 def crea():
     t0 = time.time(); prova = '--prova' in sys.argv; liv = next(([int(x) for x in a[10:].split(',')] for a in sys.argv if a.startswith('--livelli=')), [0] if prova else [0, 1, 2]); byte = lambda a: (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
-    corpo = [cranio(), mandibola(), vertebre('collo', 'collo', np.linspace(1.485, 1.625, 6), (.0170, .0165, .0090, .0085), (.026, .018), (270, 120, 40)), vertebre('dorsali', 'torace', np.linspace(1.165, 1.455, 11), (.0215, .0165, .0110, .0095), (.036, .034), (450, 200, 80)), vertebre('lombari', 'lombi', np.linspace(1.015, 1.132, 4), (.0260, .0225, .0130, .0115), (.034, .034), (230, 100, 40)), gabbia(), bacino(), elmo(), cresta(), corda()] + cinghie() + braccio() + gamba(); armi = accessori(); tutti = corpo
+    corpo = [cranio(), mandibola(), vertebre('collo', 'collo', np.linspace(1.485, 1.625, 6), (.0170, .0165, .0090, .0085), (.026, .018), (270, 120, 40)), vertebre('dorsali', 'torace', np.linspace(1.165, 1.455, 11), (.0215, .0165, .0110, .0095), (.036, .034), (450, 200, 80)), vertebre('lombari', 'lombi', np.linspace(1.015, 1.132, 4), (.0260, .0225, .0130, .0115), (.034, .034), (230, 100, 40)), gabbia(), bacino(), elmo(), cresta(), corda(), nodo()] + cinghie() + braccio() + gamba(); armi = accessori(); tutti = corpo
     for z in corpo + armi: z.scolpisci()
     print(f'volumi: {sum(len(z.T0) for z in corpo + armi)} triangoli fitti, {time.time()-t0:.0f} s'); anim = cuoci_anim(); grezzi = tempfile.mkdtemp()
     for l in liv:
