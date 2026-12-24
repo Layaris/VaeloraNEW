@@ -129,7 +129,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     if (prato > 0.62 && q < (d < 0.7 ? 0.9 : 0.30)) ciuffi.push({ x, z, giro: g, s: 0.30 + s * 0.42 }); else if (prato > 0.30 && prato <= 0.62 && q < 0.34) ciuffi.push({ x, z, giro: g, s: 0.26 + s * 0.34 }); else if (prato > 0.05 && prato < 0.75 && q > 0.40 && q < 0.72) massi.push({ m: tipo(), x, z, giro: g, s: 0.035 + s * s * 0.11 }); }
   for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (Math.hypot(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
   // isole nel prato aperto: un sasso basso, un cespuglio o due e una corona di erba alta. Rompono le distese lisce tra il ponte e il varco
-  { const g = caso(9103); for (let i = 0, fatte = 0; i < 700 && fatte < 64; i++) { const cx = (g() - 0.5) * 150, cz = -78 - g() * 135, q = [g(), g(), g(), g()]; if (!libero(cx, cz, 2.5) || alberi.some((t) => Math.hypot(t.x - cx, t.z - cz) < 5) || cespugli.some((o) => Math.hypot(o.x - cx, o.z - cz) < 5)) continue; fatte++;
+  { const g = caso(9103); for (let i = 0, fatte = 0; i < 700 && fatte < 64; i++) { const cx = (g() - 0.5) * 150, cz = -78 - g() * 135, q = [g(), g(), g(), g()]; if (!libero(cx, cz, 2.5) || alberi.some((t) => Math.hypot(t.x - cx, t.z - cz) < 5) || cespugli.some((o) => Math.hypot(o.x - cx, o.z - cz) < 5) || suoloBorgo(cx, cz) < 0.6 || branchi.some((b) => Math.hypot(b.x - cx, b.z - cz) < b.raggio)) continue; fatte++;
     if (q[0] < 0.7) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(q[1] * 3)], x: cx, z: cz, giro: q[2] * 360, s: 0.3 + q[3] * 0.24 });
     for (let k = 0, n = 1 + Math.floor(g() * 2.4); k < n; k++) { const a = g() * 6.283, d = 0.7 + g() * 1.3; cespugli.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, giro: g() * 360, s: 0.4 + g() * 0.55 }); }
     for (let k = 0, n = 7 + Math.floor(g() * 8); k < n; k++) { const a = g() * 6.283, d = 0.5 + g() * 2.6, x = cx + Math.cos(a) * d * 1.4, z = cz + Math.sin(a) * d; if (libero(x, z, 0.3)) ciuffi.push({ x, z, giro: g() * 360, s: 0.75 + g() * 0.7 }); } } }
@@ -141,7 +141,9 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   const fondo: Pianta[] = []; for (let i = 0; i < 9000 && fondo.length < 900; i++) { const x = (r() - 0.5) * (lato - 6), z = (r() - 0.5) * (lato - 6), b = lato / 2 - Math.max(Math.abs(x), Math.abs(z)); if (b > 40 || varco(x, z) > 0.1 || r() > 0.45 + 0.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) || !libero(x, z, 2) || fondo.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 22)) continue; fondo.push({ x, z, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 1 + r() * 0.8 }); }
   // niente cespugli né erba che spuntano da dentro la pietra
   const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
-  return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
+  // sulla terra nuda delle radure un cespuglio da solo sembra un giocattolo posato lì: resta solo dove c'è erba o contro un masso
+  const nudo = (o: Cespuglio) => Math.hypot(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && Math.hypot(m.x - o.x, m.z - o.z) < m.s + 1.2);
+  return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2) && !nudo(o)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 
 /** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
