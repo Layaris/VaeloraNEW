@@ -6,6 +6,7 @@ export type Speciale = 'carica' | 'doppiaCarica' | 'zampata' | 'balzo' | 'bersag
 export interface Indole {
   /** raggio del corpo, metri */ raggio: number;
   /** m/s in corsa */ corsa: number;
+  /** metri dal centro al petto e alla groppa: i quadrupedi sono lunghi e un cerchio solo non basta (GR4) */ lungo?: number;
   /** metri tra i bordi dei corpi per colpire */ portata: number;
   /** metri: 0 = pacifico, reagisce soltanto */ vista: number;
   /** quanti si aiutano tra loro dentro lo stesso territorio (0 = tutti) */ squadra: number;
@@ -23,9 +24,9 @@ export interface Indole {
   /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata'; chiama?: { dato: string; quanti: number };
 }
 
-const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata'>> = {
-  volpe: { raggio: 0.35, corsa: 5.4, portata: 1.1 }, lupo: { raggio: 0.5, corsa: 5.8, portata: 1.3 }, cinghiale: { raggio: 0.55, corsa: 4.9, portata: 1.1 },
-  orso: { raggio: 0.8, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 },
+const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata' | 'lungo'>> = {
+  volpe: { raggio: 0.35, lungo: 0.3, corsa: 5.4, portata: 1.1 }, lupo: { raggio: 0.5, lungo: 0.55, corsa: 5.8, portata: 1.3 }, cinghiale: { raggio: 0.55, lungo: 0.45, corsa: 4.9, portata: 1.1 },
+  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 },
 };
 const CORPO = { raggio: 0.5, corsa: 4.8, portata: 1.5 };
 

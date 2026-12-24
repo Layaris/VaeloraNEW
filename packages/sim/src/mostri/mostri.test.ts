@@ -185,4 +185,12 @@ describe('sorprese, seconda parte', () => {
     const strada = (ora: number) => { const b = banco(); b.m.passo = ora * 20; b.sim.passo(); const g = b.giocatore(0, 30, 9), e = b.m.s.mostri.crea('lupo_nero', 0, 0, { bersaglio: g.id }); b.avanza(0.5); const z = e.z; b.avanza(2); return e.z - z; };
     expect(strada(80 * 60) / strada(10 * 60)).toBeCloseTo(1.2, 1);
   });
+  it.each([['lupo_grigio', 0.55, 0.35], ['cinghiale', 0.45, 0.385], ['orso_bruno', 0.65, 0.56]] as const)('GR4: in mischia i corpi di %s non entrano uno nell\'altro né nel giocatore', (id, lungo, largo) => {
+    const b = banco(branco(id, 6, 0, 0, 5)), g = b.giocatore(0, 3, 40); g.vita = g.vitaMax = 1e7;
+    for (const e of b.mostri()) b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: 1 });
+    b.avanza(4); const capi = (e: { x: number; z: number; dir: number }) => [-1, 1].map((k) => ({ x: e.x + Math.sin(e.dir) * lungo * k, z: e.z + Math.cos(e.dir) * lungo * k }));
+    let casi = 0, brutti = 0, addosso = 0;
+    b.avanza(20, () => { const l = b.mostri().filter((e) => !mente(e).corsa); for (const [i, e] of l.entries()) { casi++; if (capi(e).some((p) => dist(p, g) < largo + g.raggio - 0.05)) addosso++; if (l.some((f, j) => j > i && capi(e).some((p) => capi(f).some((q) => dist(p, q) < largo * 2 - 0.05)))) brutti++; } });
+    expect(casi).toBeGreaterThan(1500); expect(brutti / casi).toBeLessThan(0.03); expect(addosso / casi).toBeLessThan(0.03);
+  });
 });

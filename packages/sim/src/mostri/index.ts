@@ -21,7 +21,7 @@ const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
 const CELLE_PER_PASSO = 500, RIFAI = 1.2, RINUNCIA = 8;
 /** una strada appena trovata vale anche per i compagni vicini diretti allo stesso punto: secondi, metri dal punto d'arrivo, metri dal compagno */
 const RIUSO = { sec: 0.6, arrivo: 1.5, vicino: 10 };
-const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25;
+const PASSEGGIO = 0.32, GIRATA = 0.55, RITORNO = 1.35, RITORNO_MASSIMO = 20, RICUPERO = 0.25, ANELLO = 3.4, ARIA = 0.25, FIANCO = 0.7;
 
 export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fugge' | 'ritorno' | 'scappa' | 'guida';
 export interface Mente {
@@ -297,18 +297,32 @@ export function creaMostri(m: Mondo): SistemaMostri {
     return 'fermo';
   }
 
-  /** nessun corpo dentro un altro: spinte calcolate in un solo giro, ordinando per x */
+  /** quanto si sovrappongono due corpi lunghi: petto e groppa dell'uno contro petto e groppa dell'altro. Scrive in `urto` da che parte allontanare b */
+  const urto = { x: 0, z: 0 };
+  function dentro(a: Entita, la: number, ra: number, b: Entita, lb: number, rb: number): number {
+    const sa = Math.sin(a.dir) * la, ca = Math.cos(a.dir) * la, sb = Math.sin(b.dir) * lb, cb = Math.cos(b.dir) * lb, min = ra + rb + ARIA, x = b.x - a.x, z = b.z - a.z, m0 = a.raggio + b.raggio + ARIA, d0 = Math.hypot(x, z);
+    let piu = Math.max(0, m0 - d0); urto.x = d0 ? x / d0 : 1; urto.z = d0 ? z / d0 : 0;   // prima centro contro centro: due corpi incrociati a X si staccano da qui
+    for (let i = la ? -1 : 1; i <= 1; i += 2) for (let j = lb ? -1 : 1; j <= 1; j += 2) {
+      const dx = b.x + sb * j - a.x - sa * i, dz = b.z + cb * j - a.z - ca * i, d = Math.hypot(dx, dz);
+      if (min - d > piu) { piu = min - d; urto.x = d ? dx / d : 1; urto.z = d ? dz / d : 0; }
+    }
+    return piu;
+  }
+  const lungo = (e: Entita) => (indole(e).lungo ?? 0) * (MOSTRI.get(e.m!.dato)!.tipo === 'capo' ? 1.4 : 1);
+  /** un corpo lungo è stretto: ai due capi basta un cerchio più piccolo del raggio usato per i colpi */
+  const largo = (e: Entita, l: number) => (l ? e.raggio * FIANCO : e.raggio);
+  /** nessun corpo dentro un altro (GR4): spinte calcolate in un solo giro, ordinando per x */
   function distanze(): void {
     const l = svegli.filter((e) => !e.morto).sort((a, b) => a.x - b.x || a.id - b.id);
     for (let i = 0; i < l.length; i++) {
-      const a = l[i]!;
+      const a = l[i]!, la = lungo(a), ra = largo(a, la);
       for (let j = i + 1; j < l.length; j++) {
-        const b = l[j]!, dx = b.x - a.x; if (dx > 2.5) break;
-        const min = a.raggio + b.raggio + ARIA, dz = b.z - a.z; if (Math.abs(dz) >= min || dx >= min) continue;
-        const d = Math.hypot(dx, dz); if (d >= min) continue;
-        const k = ((min - d) * 0.3) / (d || 1), px = d ? dx * k : 0.05, pz = dz * k;
-        sposta(a, -px, -pz); sposta(b, px, pz);
+        const b = l[j]!; if (b.x - a.x > 3.2) break; if (Math.abs(b.z - a.z) > 3.2) continue;
+        const lb = lungo(b), k = dentro(a, la, ra, b, lb, largo(b, lb)) * 0.4; if (!k) continue;
+        const x = urto.x * k, z = urto.z * k; sposta(a, -x, -z); sposta(b, x, z);
       }
+      // anche dal giocatore: a spostarsi è sempre il mostro, mai chi gioca. Una carica o un balzo invece passano
+      if (!mente(a).corsa) for (const g of m.vicine(a.x, a.z, la + ra + 1, 'giocatore')) { const k = dentro(g, 0, g.raggio, a, la, ra) * 0.5; if (k) sposta(a, urto.x * k, urto.z * k); }
     }
   }
   /** muove senza mai entrare in una zona sicura; se è bloccato prova a scivolare di lato */
