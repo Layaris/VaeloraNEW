@@ -17,7 +17,8 @@ import { conMostra, mostrata, preparaMostra, scegliMostra } from './mostra.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
 import { alone, tela } from './pennello.ts';
 import { ritratto } from './ritratti.ts';
-import { segno } from './segni.ts';
+import { missioniDi } from './segno-missione.ts';
+import { segno, type Pergamena } from './segni.ts';
 
 const RIGHE_CHAT = 80, DURATA_AVVISO = 3, RICARICA_POZIONE = DATI.oggetti.consumabili.find((c) => 'ricarica' in c)?.ricarica ?? 8;
 export const COLORE_CANALE: Record<string, string> = { vicini: '#f1e7d3', gruppo: '#8fd8ff', compagnia: '#9fe08a', commercio: '#ffcf6a', regno: '#ff9a7a', sistema: '#d9a441', privato: '#e9a6ff' };
@@ -103,9 +104,11 @@ export function creaHud(cx: Contesto) {
     const r = raggioMappa * s; mx.drawImage(c.tela, (x + c.lato / 2) * s - r, (z + c.lato / 2) * s - r, r * 2, r * 2, 0, 0, n, n);
     // cono della vista
     const a = Math.atan2(Math.cos(v.io.dirCamera), Math.sin(v.io.dirCamera)); mx.fillStyle = alone(mx, n / 2, n / 2, n * 0.36, '#fff6d088', '#fff6d000'); mx.beginPath(); mx.moveTo(n / 2, n / 2); mx.arc(n / 2, n / 2, n * 0.36, a - 0.6, a + 0.6); mx.fill();
-    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
-    for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore') punto(e.x, e.z, '#e8f0ff', 4.4); }
+    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
+    const conMissione = missioniDi(arch.stato);
+    for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') { if (!conMissione.has(e.e.modello)) punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); } else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore') punto(e.x, e.z, '#e8f0ff', 4.4); }
     for (const g of arch.gruppo?.membri ?? []) if (g.id !== arch.io) punto(g.x, g.z, '', cx.tocco ? 13 : 9, 'gruppo');
+    for (const p of c.mappa?.png ?? []) { const m = conMissione.get(p.id); if (m && (m !== 'alta' || Math.hypot(p.x - x, p.z - z) < raggioMappa)) punto(p.x, p.z, '', cx.tocco ? 19 : 14, m); } // chi ha una missione resta sul bordo anche da lontano, come un compagno
     mx.shadowColor = '#000'; mx.shadowBlur = 8; segno(mx, 'tu', n / 2, n / 2, cx.tocco ? 22 : 16, Math.PI - v.io.dir); mx.shadowBlur = 0;
   }
   function cambiati(c: Set<Campo>) {
