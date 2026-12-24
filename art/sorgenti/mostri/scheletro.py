@@ -1065,7 +1065,14 @@ CATENE = dict(  # stoffe che pendono: ossa, punta, lato bello, che cosa le sping
     stoffaP=(('stoffaP1', 'stoffaP2', 'stoffaP3', 'stoffaP4'), (0, .420, -.155), -1, [(o + l, RIP[o + l], RIP[f + l], r_, .17) for l in ('_s', '_d') for o, f, r_ in (('femore', 'tibia', .070), ('tibia', 'piede', .060))]),
     mantello=(('mantello1', 'mantello2', 'mantello3', 'mantello4'), (-.010, .850, -.162), -1, [('torace', V(-.04, 1.17, -.035), V(-.04, 1.44, -.035), .108, .16), ('bacino', V(0, .88, -.02), V(0, 1.06, -.02), .134, .18)]),
     lembo=(('lembo',), (-.114, 1.245, .118), 1, [('torace', V(-.08, 1.10, -.035), V(-.08, 1.46, -.035), .1335, .25)]))
-MAX_MANTO = 34.; PIEGA_MANTO = np.radians(32)
+MAX_MANTO, MAX_TELO, PIEGA = 34., 36., np.radians(32)
+def limita(x, xp, Wn, R0, gradi):
+    """La stoffa pesa: in piedi non si alza mai oltre l'angolo massimo dalla verticale, a corpo sdraiato resta lungo la schiena; ogni pezzo si piega poco rispetto a quello sopra."""
+    n = len(x) - 1; dritto = gradino(-.1, .50, Wn[1, 1]); giu = unita(V(0, -dritto, 0) + .6 * unita(Wn @ (R0[n] - R0[1]))); lim = np.radians(48 + (gradi - 48) * dritto)
+    for i in range(1, n + 1):
+        for verso, a in ((giu, lim), (unita(x[i - 1] - x[i - 2]) if i > 1 else giu, PIEGA if i > 1 else lim)):
+            e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; co = e @ verso / l
+            if co < np.cos(a): pe = unita(e / l - verso * co); m = (verso * np.cos(a) + pe * np.sin(a)) * l - e; x[i:] += m; xp[i:] += m
 def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=lambda t: True):
     """Le stoffe cadono davvero: ogni telo e' una catena con peso, aria, gambe e terreno che la spingono. pose = [(P, W)] a 30 al secondo; scrive le ossa dei teli e restituisce lo stato finale."""
     dt = 1 / 30 / passi; stato = {}
@@ -1089,6 +1096,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                             e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; c = e * (1 - L[i - 1] / l)
                             if i == 1: x[i] = x[i] - c
                             else: x[i] = x[i] - c * .5; x[i - 1] = x[i - 1] + c * .5
+                        if nome == 'stoffaP': limita(x, xp, Wn, R0, MAX_TELO)   # prima delle gambe: se il polpaccio lo solleva, vince il polpaccio
                         for (q0, q1, s0), (w0, w1, s1), (os_, _, _, ra, la) in zip(u0, u1, urti):
                             if os_[:4] in ('femo', 'tibi') and not gambe(tt): continue   # ossa sparse a terra: non spingono piu' i teli
                             A_, B_, S_ = q0 + (w0 - q0) * h, q1 + (w1 - q1) * h, s0 + (s1 - s0) * h; as_ = B_ - A_; l = np.linalg.norm(as_); as_ = as_ / l; S_ = unita(S_ - as_ * (S_ @ as_))
@@ -1097,14 +1105,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                                 if -.02 < q < l + .02:
                                     co = w @ S_; lat = np.linalg.norm(w - as_ * q - S_ * co)
                                     if lat < la and co < ra: li = ra * np.sqrt(1 - (max(lat - la * .55, 0) / (la * .45)) ** 2) if ra < .2 else ra; sp = S_ * np.clip(li - co, 0, .010) * (1 if S_[1] > -.45 or x[i][1] > .14 else 0); x[i] = x[i] + sp; xp[i] = xp[i] + sp * .92   # spinge senza lanciare
-                        if nome == 'mantello' and Wn[1, 1] > 0:   # pesa: col busto dritto non si alza mai oltre l'angolo massimo; a terra e' libero
-                            giu = unita(V(0, -1, 0) + .6 * unita(Wn @ (R0[n] - R0[1]))); lim = np.radians(np.interp(gradino(0, .50, Wn[1, 1]), [0, 1], [170, MAX_MANTO]))
-                            for i in range(1, n + 1):
-                                e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; co = e @ giu / l
-                                if co < np.cos(lim): pe = unita(e / l - giu * co); m = (giu * np.cos(lim) + pe * np.sin(lim)) * l - e; x[i:] = x[i:] + m; xp[i:] = xp[i:] + m
-                                if i == 1: continue
-                                e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; su_ = unita(x[i - 1] - x[i - 2]); co = e @ su_ / l
-                                if co < np.cos(PIEGA_MANTO): pe = unita(e / l - su_ * co); m = (su_ * np.cos(PIEGA_MANTO) + pe * np.sin(PIEGA_MANTO)) * l - e; x[i:] = x[i:] + m; xp[i:] = xp[i:] + m
+                        if nome == 'mantello': limita(x, xp, Wn, R0, MAX_MANTO)
                         for i in range(1, n + 1):
                             if x[i][1] < .024: x[i][1] = .024; xp[i][[0, 2]] += (x[i] - xp[i])[[0, 2]] * .5   # sul terreno striscia
                 reg.append(x.copy())
