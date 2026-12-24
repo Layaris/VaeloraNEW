@@ -63,8 +63,11 @@ export class Finestre {
   /** Scheda accanto a un elemento: al passaggio del mouse, o fissa con i pulsanti dopo un tocco. */
   mostraScheda(contenuto: HTMLElement, vicino: DOMRect, fissa = false) {
     const s = this.scheda; s.replaceChildren(contenuto); s.className = 'scheda-volante si' + (fissa ? ' fissa' : ''); s.style.left = s.style.top = '0px'; s.style.width = ''; const r = s.getBoundingClientRect(), b = this.cx.radice.getBoundingClientRect(), W = b.width, H = b.height, m = 10;
-    let x = vicino.right - b.x + m; if (x + r.width > W - m) x = vicino.left - b.x - r.width - m; if (x < m) x = Math.max(m, Math.min(W - r.width - m, vicino.left - b.x + vicino.width / 2 - r.width / 2)); let y = vicino.top - b.y;
-    const fianco = this.suolo.querySelector('.doppia .fianco'); if (fianco) { const k = fianco.getBoundingClientRect(); x = k.x - b.x; y = k.y - b.y; s.style.width = k.width + 'px'; }
+    let x = vicino.right - b.x + m; if (x + r.width > W - m) x = vicino.left - b.x - r.width - m; if (x < m) x = Math.max(m, Math.min(W - r.width - m, vicino.left - b.x + vicino.width / 2 - r.width / 2)); let y = vicino.top - b.y; const mezzo = vicino.left + vicino.width / 2, copre = (n: Element | null) => { const k = n?.getBoundingClientRect(); return !!k && mezzo > k.left && mezzo < k.right; };
+    // borsa e Personaggio affiancati: se il Personaggio sta a destra la scheda va a sinistra, così i pezzi indossati da confrontare restano in vista
+    const pg = this.aperte.find((a) => a.id === 'personaggio')?.n, bo = this.aperte.find((a) => a.id === 'borsa')?.n; if (pg && bo && copre(bo) && pg.offsetLeft > bo.offsetLeft) { const q = Math.max(m, vicino.left - b.x - r.width - m); if (q + r.width <= vicino.left - b.x + 3) x = q; }
+    // telefono di lato: la scheda copre l'altra pagina; linguette, filtri e l'oggetto toccato restano in vista
+    const altra = [...this.suolo.querySelectorAll('.doppia .griglia')].find((g) => !copre(g)); if (altra) { const k = altra.getBoundingClientRect(); x = k.x - b.x; y = k.y - b.y; s.style.width = k.width + 'px'; }
     s.style.left = x + 'px'; s.style.top = Math.max(m, Math.min(y, H - s.offsetHeight - m)) + 'px';
   }
   nascondiScheda(soloVolante = false) { if (soloVolante && this.scheda.classList.contains('fissa')) return; this.scheda.className = 'scheda-volante'; }

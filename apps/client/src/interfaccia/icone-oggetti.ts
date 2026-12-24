@@ -130,7 +130,18 @@ function armatura(x: C2, s: Serie, tipo: 'corazza' | 'tenuta' | 'giaco' | 'veste
 const mischiaM = (m: Materia, c: string, t: number): Materia => M(mischia(m.chiaro, c, t), mischia(m.medio, c, t), mischia(m.scuro, c, t));
 
 /** se l'immagine manca o non arriva: il nostro disegno più vicino */
-const RIPIEGO: Record<string, string> = { incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore' };
+const RIPIEGO: Record<string, string> = { incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore', pergamena_del_ritorno: 'pergamena', pergamena_del_rinnovo: 'pergamena', pergamena_dell_incisione: 'pergamena' };
+/** Gli Echi (frammenti da incastonare): un cristallo solo, del colore di quello che danno, chiuso in una ghiera di bronzo con due onde d'eco. Così non si confondono con la Scheggia Mistica, che è un grappolo azzurro. */
+const ECHI: Record<string, string> = { furia: '#f0281c', punta: '#ff8f1f', cacciatore: '#86e02c', rivale: '#ff3fa0', lampo: '#ffe93a', quercia: '#2fae5c', fiume: '#2f7dff', muro: '#c98a4e', passo: '#28e0c8', specchio: '#e4dcff' };
+function eco(x: C2, im: ImageBitmap | null, tinta: string) {
+  x.save(); x.translate(50, 50); x.rotate(20 * Math.PI / 180); for (const v of [-1, 1]) for (const [r, f] of [[25, 0.95], [35, 0.6]] as const) { const p = new Path2D(); p.arc(0, -8, r, v < 0 ? Math.PI * 0.78 : -Math.PI * 0.22, v < 0 ? Math.PI * 1.22 : Math.PI * 0.22); brilla(x, p, tinta, 2.4, f, mischia(tinta, '#ffffff', 0.6)); }
+  x.save(); x.shadowColor = tinta; x.shadowBlur = 12 * scalaDi(x);
+  if (im) { // dal grappolo si prende solo il cristallo grande, e lo si tinge
+    const [c, y] = tela(im.width, im.height), w = im.width, h = im.height; y.drawImage(im, 0, 0); y.globalCompositeOperation = 'color'; y.fillStyle = tinta; y.fillRect(0, 0, w, h); y.globalCompositeOperation = 'soft-light'; y.fillStyle = vela(tinta, 0.7); y.fillRect(0, 0, w, h); y.globalCompositeOperation = 'destination-in'; const p = poligono(w * 0.44, h * 0.03, w * 0.34, h * 0.22, w * 0.345, h * 0.6, w * 0.37, h * 0.8, w * 0.545, h * 0.8, w * 0.595, h * 0.6, w * 0.6, h * 0.22); y.fillStyle = '#000'; y.fill(p); y.drawImage(c, 0, 0);
+    const [d, z] = tela(w, h); z.save(); z.clip(p); z.drawImage(im, 0, 0); z.restore(); y.globalCompositeOperation = 'destination-in'; y.drawImage(d, 0, 0); x.drawImage(c, -0.47 * 158, -50, 158, 100);
+  } else { V(x, 'M0 -44 L15 -26 L13 28 L-13 28 L-15 -26Z', M('#ffffff', tinta, mischia(tinta, '#000000', 0.7)), [-15, -44, 30, 72], 1.6, 0.8); brilla(x, curva('M0 -44 L-2 -20 L0 26'), tinta, 1.1, 0.9); } x.restore();
+  V(x, 'M-22 12 L-15 20 Q0 26 15 20 L22 12 L19 34 Q12 47 0 48 Q-12 47 -19 34Z', M('#e0b070', '#7a4c22', '#2a1408'), [-22, 12, 44, 36], 1.8, 0.6); x.strokeStyle = '#3a1e08'; x.lineWidth = 1.6; x.stroke(curva('M-17 29 Q0 36 17 29')); gemma(x, 0, 38, 6, tinta); x.restore();
+}
 export const formeOggetti = () => Object.keys(FORME);
 const fatte = new Map<string, Tela>();
 /** Vetro, cristallo e fuoco: niente setole sopra. */
@@ -142,8 +153,9 @@ export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): 
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100, regno = regnoMio(); fatte.set(chiave, q); inAttesa(q);
   // prima si cerca l'immagine fatta in Blender; se manca, il disegno
-  void figuraDi(forma, livello, w).then((im) => {
-    x.imageSmoothingQuality = 'high'; if (im) { const z = Math.min(q.width / im.width, q.height / im.height) * (acceso ? 0.9 : 1), l = im.width * z, m = im.height * z; x.drawImage(im, (q.width - l) / 2, (q.height - m) / 2, l, m); }
+  const tintaEco = ECHI[/^frammento_.*_([a-z]+)$/.exec(forma)?.[1] ?? ''];
+  void figuraDi(forma, livello, w).then((im) => im ?? (tintaEco ? figuraDi('scheggia', 1, 1) : RIPIEGO[forma] ? figuraDi(RIPIEGO[forma], livello, w) : null)).then((im) => {
+    x.imageSmoothingQuality = 'high'; if (tintaEco) { x.scale(k, k); eco(x, im, tintaEco); } else if (im) { const z = Math.min(q.width / im.width, q.height / im.height) * (acceso ? 0.9 : 1), l = im.width * z, m = im.height * z; x.drawImage(im, (q.width - l) / 2, (q.height - m) / 2, l, m); }
     else { x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); } disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : acceso ? 0.55 : 1); }
     if (acceso) accendi(x, acceso, s.luce, k, chiave, regno);
     arrivata(q);

@@ -11,8 +11,19 @@ function leggi(v: unknown, su = ''): void {
   else if (Array.isArray(v)) for (const k of v) leggi(k); else if (v && typeof v === 'object') { const o = v as Record<string, unknown>; if (typeof o.file === 'string') leggi(o.file, su); else for (const [k, w] of Object.entries(o)) if (typeof w === 'string' ? /\.webp$/.test(w) : typeof w === 'object') leggi(w, su ? `${su}-${k}` : k); }
 }
 export const immagini = () => (elenco ??= fetch(RADICE + 'oggetti/indice.json').then(async (r) => { if (r.ok && /json/.test(r.headers.get('content-type') ?? '')) leggi(await r.json()); }).catch(() => undefined));
+/** I file arrivano una volta sola e restano qui; se la rete inciampa si riprova, così un'icona non resta per sempre con il disegno di riserva. */
+const scaricati = new Map<string, Promise<Blob | null>>();
+function scarica(url: string, calma = false): Promise<Blob | null> {
+  let p = scaricati.get(url); if (p) return p; const prendi = () => fetch(url, { priority: calma ? 'low' : 'high' }).then((r) => (r.ok && /image/.test(r.headers.get('content-type') ?? '') ? r.blob() : null));
+  scaricati.set(url, (p = prendi().catch(() => new Promise<void>((r) => setTimeout(r, 900)).then(prendi)).catch(() => { scaricati.delete(url); return null; }))); return p;
+}
+/** Le immagini scendono già durante il caricamento, prima quelle della borsa: aprendo una finestra ci sono tutte. */
+export async function precarica(prime: string[]) {
+  await immagini(); const di = (f: string) => [...file].filter(([k]) => k === f || k.replace(/-\d+$/, '') === f).map(([, v]) => v), fila = [...new Set([...prime.flatMap(di), ...file.values()])];
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let f = fila.shift(); f; f = fila.shift()) await scarica(RADICE + 'oggetti/' + f, true); }));
+}
 function carica(url: string, largo: number): Promise<Figura> {
-  let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = fetch(url).then(async (r) => { if (!r.ok || !/image/.test(r.headers.get('content-type') ?? '')) return null; const f = await r.blob(), b = await createImageBitmap(f); return b.width > largo ? createImageBitmap(b, { resizeWidth: largo, resizeQuality: 'high' }) : b; }).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
+  let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = scarica(url).then(async (f) => { if (!f) return null; const b = await createImageBitmap(f); return b.width > largo ? createImageBitmap(b, { resizeWidth: largo, resizeQuality: 'high' }) : b; }).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
 }
 /** l'immagine giusta per forma e livello, o null se non è ancora stata fatta */
 export async function figuraDi(forma: string, livello: number, caselle: number): Promise<Figura> {

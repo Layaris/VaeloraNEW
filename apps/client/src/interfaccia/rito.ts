@@ -33,13 +33,19 @@ function raggiera(tinta: string, punta: string, forte: boolean, raggi = false): 
   luci.set(k, q); return q;
 }
 function scintilla(tinta: string): Tela { const k = 's' + tinta; let q = luci.get(k); if (q) return q; const [c, x] = tela(24, 24); q = c; x.fillStyle = alone(x, 12, 12, 12, '#ffd890', vela(tinta, 0.7), vela(tinta, 0)); x.fillRect(0, 0, 24, 24); luci.set(k, q); return q; }
-/** segni nostri, inventati: tratti incisi attorno al cerchio */
-const SEGNI = ['M-7 7 Q-7 -9 0 -9 Q7 -9 7 7 M0 -3 V9 M-3 4 H3', 'M-8 -5 Q0 -11 8 -5 M-8 1 Q0 -5 8 1 M0 -3 V10', 'M0 -10 Q9 0 0 10 Q-9 0 0 -10 M-9 0 H-5 M5 0 H9', 'M-8 -8 Q0 0 -8 8 M8 -8 Q0 0 8 8 M0 -6 L3 0 L0 6 L-3 0Z', 'M-8 6 Q-4 -10 0 2 Q4 -10 8 6 M-5 10 H5', 'M0 -10 V-4 M-8 -3 Q0 5 8 -3 M-5 5 Q0 11 5 5 M0 2 V2.1'];
+/** Segni nostri del cerchio, solo orientali (NO4): nuvola, onda, loto, sole con la criniera. */
+const CRINIERA = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2, p = (r: number, d: number) => `${(Math.sin(a + d) * r).toFixed(1)} ${(-Math.cos(a + d) * r).toFixed(1)}`; return `M${p(10, -0.26)} Q${p(17, -0.2)} ${p(21, 0.32)} Q${p(14, 0.3)} ${p(10, 0.26)}`; }).join(' ');
+const SEGNI = [
+  'M-22 12 H20 Q28 8 23 0 Q22 -8 13 -7 Q8 -18 -3 -14 Q-12 -14 -13 -5 Q-24 -6 -24 4 Q-26 10 -22 12 M-12 6 Q-17 3 -13 -1 Q-7 -4 -4 1 Q-3 6 -8 6 M3 6 Q0 -4 8 -5 Q15 -3 13 3 Q10 6 8 2', // nuvola a riccioli
+  'M-25 13 Q-13 12 -8 1 Q-3 -15 11 -14 Q23 -11 21 0 Q18 7 11 4 Q7 -1 12 -4 M-15 13 Q-4 11 1 1 Q3 -4 7 -6 M-4 13 Q3 11 6 7 M4 13 Q15 15 25 10', // onda che si arriccia
+  'M0 12 Q-10 1 0 -17 Q10 1 0 12Z M-4 9 Q-17 4 -14 -11 Q-7 -8 -5 -3 M4 9 Q17 4 14 -11 Q7 -8 5 -3 M-7 11 Q-22 12 -25 -2 Q-19 -3 -14 0 M7 11 Q22 12 25 -2 Q19 -3 14 0 M-13 17 Q0 12 13 17', // loto
+  'M0 -7.5 A7.5 7.5 0 1 0 0.1 -7.5Z M-3 2 Q0 5 3 2 M-3 -2 V-1.9 M3 -2 V-1.9 ' + CRINIERA, // sole con la criniera
+];
 const cerchi = new Map<string, Tela>();
 function cerchio(tinta: string): Tela {
   let q = cerchi.get(tinta); if (q) return q; const [c, x] = tela(420, 420); q = c; x.translate(210, 210); const r = (v: number) => { const p = new Path2D(); p.arc(0, 0, v, 0, 7); return p; };
-  brilla(x, r(192), tinta, 2.4, 0.9, '#ffe9b8'); brilla(x, r(156), tinta, 1.6, 0.75, '#ffe9b8'); for (let i = 0; i < 18; i++) { x.save(); x.rotate((i / 18) * Math.PI * 2); x.translate(0, -174); x.scale(1.35, 1.35); brilla(x, P(SEGNI[(i * 5) % SEGNI.length]), tinta, 1.5, 0.95, '#ffe9b8'); x.restore(); }
-  for (let i = 0; i < 6; i++) { x.save(); x.rotate((i / 6) * Math.PI * 2); brilla(x, P('M0 -156 L18 -134 L0 -112 L-18 -134Z'), tinta, 1.4, 0.6, '#ffe9b8'); x.restore(); }
+  brilla(x, r(204), tinta, 2.6, 0.9, '#ffe9b8'); brilla(x, r(148), tinta, 1.8, 0.75, '#ffe9b8'); for (let i = 0; i < 12; i++) { x.save(); x.rotate((i / 12) * Math.PI * 2); x.translate(0, -176); x.scale(1.12, 1.12); brilla(x, P(SEGNI[i % SEGNI.length]), tinta, 2.1, 1, '#fff2cc'); x.restore(); }
+  for (let i = 0; i < 24; i++) { x.save(); x.rotate((i / 24) * Math.PI * 2); brilla(x, P(i % 2 ? 'M-17 -146 Q0 -112 17 -146' : 'M-19 -147 Q-19 -126 0 -112 Q19 -126 19 -147 M0 -143 V-126'), tinta, 1.5, i % 2 ? 0.45 : 0.65, '#ffe9b8'); x.restore(); } /* corona di petali di loto */
   cerchi.set(tinta, q); return q;
 }
 

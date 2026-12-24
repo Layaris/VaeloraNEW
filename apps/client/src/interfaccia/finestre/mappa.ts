@@ -25,12 +25,15 @@ export const mappa: Costruttore = (cx) => {
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
   }
+  const nelFoglio = (a: number, b: number) => a >= 0 && a <= L && b >= 0 && b <= N;
+  /** un segno che cade sul bordo rientra quel tanto che basta: intero o niente, mai tagliato */
+  const intero = (a: number, b: number, r: number): [number, number] => (nelFoglio(a, b) ? [Math.max(r, Math.min(L - r, a)), Math.max(r, Math.min(N - r, b))] : [a, b]);
   /** chi sta troppo vicino si scosta quel tanto che basta a vederlo: la tua freccia non copre nessuno */
   function scosta(P: Punto[], k: number, io?: { x: number; z: number }) {
     const v: [Punto, number, number][] = P.map((p) => [p, ax(p.x), az(p.z)]), mx = io ? ax(io.x) : -999, mz = io ? az(io.z) : -999;
     const via = (o: [Punto, number, number], a: number, b: number, d: number, meta1: number) => { let dx = o[1] - a, dz = o[2] - b, l = Math.hypot(dx, dz); if (l >= d) return 0; if (l < 0.5) { dx = 1; dz = 0.4; l = 1.08; } const q = ((d - l) / l) * meta1; o[1] += dx * q; o[2] += dz * q; return 1; };
     for (let giro = 0; giro < 24; giro++) { let mossi = 0; for (let i = 0; i < v.length; i++) { mossi += via(v[i], mx, mz, 19 * g + v[i][0].r * k, 1); for (let j = i + 1; j < v.length; j++) { const d = (v[i][0].r + v[j][0].r) * k * 0.92, [, a, b] = v[j]; mossi += via(v[j], v[i][1], v[i][2], d, 0.5); via(v[i], a, b, d, 0.5); } } if (!mossi) break; }
-    return v;
+    for (const o of v) [o[1], o[2]] = intero(o[1], o[2], o[0].r * k + 6); return v;
   }
   function disegna() {
     const s = c.tela.width / c.lato, l = largo(), mio = cx.arch.stato?.livello ?? 1, scritte: [number, number, string, string, number, /** misura del segno; negativa: la scritta va sopra */ number?][] = [], gp = g * Math.min(1, 0.5 + zoom * 0.24), io = cx.arch.enti.get(cx.arch.io), messi: number[][] = []; posti = scosta(punti(), gp, io); classe(attesa, 'si', !c.bozza);
@@ -40,10 +43,10 @@ export const mappa: Costruttore = (cx) => {
       // il territorio del branco: un cerchio sottile e un'impronta, non una macchia di luce sul prato
       const m = MOSTRI.get(b.mostro); if (!m) continue; const dl = m.livello - mio, k = dl > 5 ? '#ff7a60' : dl > 2 ? '#ffb068' : dl < -8 ? '#d0cabb' : '#f0dc84', a = ax(b.x), o = az(b.z), R = Math.max(34 * g, (b.raggio / l) * N), acceso = scelto === m.nome, r = (acceso ? 19 : 15) * g;
       x.fillStyle = alone(x, a, o, R, '#120a0400', '#120a0412', acceso ? k + '50' : '#120a0466'); x.beginPath(); x.arc(a, o, R, 0, 7); x.fill(); x.setLineDash([5, 8]); x.lineCap = 'round'; for (const [c1, w] of [['#0c0804b0', 5], [k + (acceso ? 'ff' : 'b0'), acceso ? 3.6 : 2.2]] as const) { x.strokeStyle = c1; x.lineWidth = w; x.beginPath(); x.arc(a, o, R, 0, 7); x.stroke(); } x.setLineDash([]); x.lineCap = 'butt';
-      segno(x, 'branco', a, o, r, 0, false, k); messi.push([a, o, r * 2, r * 2]); scritte.push([a, o, `${m.nome} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
+      if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${m.nome} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
     }
     if (io) { x.shadowColor = '#000'; x.shadowBlur = 10; segno(x, 'tu', ax(io.x), az(io.z), 19 * g, Math.PI - io.dir); x.shadowBlur = 0; messi.push([ax(io.x), az(io.z), 32 * g, 38 * g]); }
-    for (const [p, a, b] of posti) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'png' && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
+    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'png' && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.save(); x.scale(FORMA, 1); x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N); x.restore();
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
@@ -71,12 +74,12 @@ export const mappa: Costruttore = (cx) => {
   const quando = (m: number) => (m < 1440 ? t('mappa.tra', { t: resta(m) }) : t('mappa.tra_giorni', { n: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60) }));
   const resta = (m: number) => (m < 60 ? t('mappa.minuti', { n: m }) : t('mappa.ore', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }));
   function calendario() {
-    const righe = prossimi(new Date()).map((e) => { const corso = e.tra <= 0, giorno = e.fra === 0 ? t('mappa.oggi') : e.fra === 1 ? t('mappa.domani') : t('giorno.' + e.giorno);
-      return el('div', 'evento' + (corso ? ' corso' : ''), el('div', 'ora', el('b', '', e.tuttoIlGiorno ? t('mappa.tutto_il_giorno') : e.ora), el('small', '', giorno)), el('div', 'cosa', el('span', '', e.nome), el('small', '', corso ? t('mappa.in_corso', { t: resta(e.durata + e.tra) }) : quando(e.tra) + (e.alterne ? ' · ' + t('mappa.alterne') : '')))); });
-    const capi = CAPI.map((b) => el('div', 'evento', el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', b.nome), el('small', '', b.mappa)), el('small', 'ogni', t('mappa.ogni_ore', { da: b.da, a: b.a }))));
+    const righe = prossimi(new Date()).map((e) => { const corso = e.aperto && e.tra <= 0, giorno = e.fra === 0 ? t('mappa.oggi') : e.fra === 1 ? t('mappa.domani') : t('giorno.' + e.giorno);
+      return el('div', 'evento' + (corso ? ' corso' : e.aperto ? '' : ' poi'), el('div', 'ora', el('b', '', e.tuttoIlGiorno ? t('mappa.tutto_il_giorno') : e.ora), el('small', '', giorno)), el('div', 'cosa', el('span', '', e.nome), el('small', e.aperto ? '' : 'arrivo', (!e.aperto ? t('mappa.in_arrivo') : corso ? t('mappa.in_corso', { t: resta(e.durata + e.tra) }) : quando(e.tra)) + (e.alterne && !corso ? ' · ' + t('mappa.alterne') : '')))); });
+    const capi = CAPI.map((b) => el('div', 'evento' + (b.aperto ? '' : ' poi'), el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', b.nome), el('small', '', b.mappa)), el('div', 'ogni', el('small', '', t('mappa.ogni_ore', { da: b.da, a: b.a })), !b.aperto && el('small', 'arrivo', t('mappa.in_arrivo')))));
     return el('div', 'calendario', el('div', 'capo', el('span', '', t('mappa.appuntamenti'))), ...righe, el('div', 'capo', el('span', '', t('mappa.capi'))), ...capi, el('p', 'spiega', t('mappa.nota_calendario')));
   }
-  const fianco = el('div', 'legenda'), schede = (['luoghi', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro'); let minuto = 0;
+  const fianco = el('div', 'legenda'), schede = (['luoghi', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0;
   const riempi = () => { for (const [k, b] of schede) classe(b, 'si', k === pagina); minuto = Math.floor(Date.now() / 60000); dentro.replaceChildren(pagina === 'luoghi' ? legenda() : calendario()); };
   fianco.append(el('div', 'linguette', ...schede.map((s) => s[1])), dentro); riempi();
   // --- dita e mouse: si trascina, si pizzica, si tocca

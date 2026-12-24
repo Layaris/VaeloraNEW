@@ -88,7 +88,7 @@ export function scudo(x: C2, cx: number, cy: number, s: number, m: Materia, c: T
   const f = (k: number) => { const p = new Path2D(), q = s * k; p.moveTo(cx, cy - q); p.quadraticCurveTo(cx + q * 0.45, cy - q * 0.72, cx + q * 0.82, cy - q * 0.72); p.bezierCurveTo(cx + q * 0.86, cy + q * 0.2, cx + q * 0.45, cy + q * 0.75, cx, cy + q); p.bezierCurveTo(cx - q * 0.45, cy + q * 0.75, cx - q * 0.86, cy + q * 0.2, cx - q * 0.82, cy - q * 0.72); p.quadraticCurveTo(cx - q * 0.45, cy - q * 0.72, cx, cy - q); return p; };
   if (luce > 0.5) { x.save(); x.shadowColor = c[1]; x.shadowBlur = s * 0.5 * scalaDi(x); x.fillStyle = c[1]; x.fill(f(1)); x.restore(); }
   volume(x, f(1), ORO, [cx - s, cy - s, s * 2, s * 2], { lucido: 0.5 }); volume(x, f(0.82), m, [cx - s, cy - s, s * 2, s * 2], { lucido: 0.4 });
-  const r = new Path2D(); r.moveTo(cx, cy - s * 0.75); r.lineTo(cx, cy + s * 0.75); r.moveTo(cx - s * 0.6, cy - s * 0.15); r.lineTo(cx + s * 0.6, cy - s * 0.15); if (luce > 0.5) brilla(x, r, c[1], s * 0.045, 0.7, c[2]); else { x.strokeStyle = ORO.medio; x.lineWidth = s * 0.05; x.stroke(r); }
+  const r = f(0.6); /* filetto che segue il bordo e borchia: niente croci (NO4) */ if (luce > 0.5) brilla(x, r, c[1], s * 0.045, 0.7, c[2]); else { x.strokeStyle = ORO.medio; x.lineWidth = s * 0.05; x.stroke(r); }
   const b = arco(cx, cy - s * 0.12, s * 0.2, 0, 360); volume(x, b, ORO, [cx - s * 0.2, cy - s * 0.32, s * 0.4, s * 0.4], { lucido: 0.8 });
 }
 /** Testa di leone che ruggisce, di fronte: criniera a fiamme, occhi accesi. Centrata, raggio s. */
