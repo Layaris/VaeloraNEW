@@ -31,6 +31,18 @@ describe('mostri', () => {
     for (const e of b.mostri()) { expect(dist(e, e.m!.casa)).toBeLessThan(12); expect(e.vita).toBe(e.vitaMax); expect(e.m!.danni.size).toBe(0); }
   });
 
+  it('chi insegue gira attorno ai caduti: non cammina sopra un corpo a terra e arriva lo stesso', () => {
+    for (const largo of [0, 1.2]) {
+      const b = banco(), g = b.giocatore(0, 0, 10), corri = b.m.s.mostri.crea('lupo_grigio', 0, 14), steso = [b.m.s.mostri.crea('lupo_grigio', largo, 7), ...(largo ? [b.m.s.mostri.crea('orso_bruno', -largo, 7)] : [])];
+      b.avanza(0.6); corri.dir = Math.PI; b.m.s.combattimento.infliggi(g, corri, { coeff: 0, tipo: 'normale', fisso: 1 }); for (const c of steso) b.m.s.combattimento.infliggi(g, c, { coeff: 0, tipo: 'normale', fisso: 1e6 });
+      let sotto = Infinity; b.avanza(2.8, () => { for (const c of steso) if (b.m.entita.has(c.id)) sotto = Math.min(sotto, dist(corri, c) / (corri.raggio + c.raggio)); });
+      expect(steso.every((c) => c.morto)).toBe(true); expect(sotto).toBeGreaterThan(0.95); expect(dist(corri, g)).toBeLessThan(largo ? 6 : 3);
+    }
+    // con i caduti tutti attorno a chi gioca, chi arriva riesce comunque a colpirlo
+    const b = banco(), g = b.giocatore(0, 0, 10), corri = b.m.s.mostri.crea('lupo_grigio', 0, 8), cerchio = [0, 1, 2, 3, 4].map((k) => b.m.s.mostri.crea('lupo_grigio', Math.sin(k * 1.25) * 1.4, Math.cos(k * 1.25) * 1.4)); b.avanza(0.6);
+    for (const c of cerchio) b.m.s.combattimento.infliggi(g, c, { coeff: 0, tipo: 'normale', fisso: 1e6 }); b.m.s.combattimento.infliggi(g, corri, { coeff: 0, tipo: 'normale', fisso: 1 }); b.eventi.length = 0; b.avanza(2.9); expect(b.tipo('mossa').some((x) => x.chi === corri.id)).toBe(true);
+  });
+
   it('mai più di 3 attaccanti insieme sullo stesso giocatore, e i corpi restano separati', () => {
     const b = banco(branco('volpe_famelica', 9, 0, 0, 5)), g = b.giocatore(0, 5);
     for (const e of b.mostri()) e.m!.minaccia.set(g.id, 1);

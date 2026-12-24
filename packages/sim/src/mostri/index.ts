@@ -311,6 +311,15 @@ export function creaMostri(m: Mondo): SistemaMostri {
   const lungo = (e: Entita) => (indole(e).lungo ?? 0) * (MOSTRI.get(e.m!.dato)!.tipo === 'capo' ? 1.4 : 1);
   /** un corpo lungo è stretto: ai due capi basta un cerchio più piccolo del raggio usato per i colpi */
   const largo = (e: Entita, l: number) => (l ? e.raggio * FIANCO : e.raggio);
+  /** chi cammina gira attorno ai corpi appena caduti: la parte di v che ci andrebbe sopra diventa un passo di lato, dalla parte in cui già sta andando */
+  function attornoAiCaduti(e: Entita, salme: readonly Entita[]): void {
+    const vel = Math.hypot(v.x, v.z), re = largo(e, lungo(e));
+    for (const c of salme) {
+      const x = e.x - c.x, z = e.z - c.z, lc = lungo(c), r = lc + largo(c, lc) + re, d = Math.hypot(x, z) || 1; if (d >= r) continue;
+      const nx = x / d, nz = z / d; if (v.x * nx + v.z * nz >= 0) continue;
+      const lato = v.z * nx - v.x * nz, segno = Math.abs(lato) > vel * 0.05 ? Math.sign(lato) : mente(e).verso, via = Math.min(vel, (r - d) * 6), giro = Math.sqrt(vel * vel - via * via); v.x = -nz * segno * giro + nx * via; v.z = nx * segno * giro + nz * via;
+    }
+  }
   /** nessun corpo dentro un altro (GR4): spinte calcolate in un solo giro, ordinando per x */
   function distanze(): void {
     const l = svegli.filter((e) => !e.morto).sort((a, b) => a.x - b.x || a.id - b.id);
@@ -355,7 +364,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         // il turno si libera quando l'attacco è finito
         if (ia.turno !== null) { if (e.morto || (ia.prossimoAttacco > m.ora && e.azioneFinoA <= m.ora && !ia.corsa)) ia.turno = null; else turni.set(ia.turno, (turni.get(ia.turno) ?? 0) + 1); }
       }
-      cercaStrade();
+      cercaStrade(); const salme = svegli.filter((e) => e.morto);
       for (const e of svegli) {
         if (e.morto) continue;
         const ia = mente(e), i = indole(e);
@@ -370,6 +379,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
         if (e.azioneFinoA > m.ora) continue;   // è appena partita una mossa
         if (scosso && !FORTI.has(MOSTRI.get(e.m!.dato)!.tipo)) { e.azioneFinoA = fino; continue; }
         const vel = (s.combattimento.velocita(e) / e.velocita) * (i.notte && notte(m) ? 1 + i.notte : 1);
+        if (salme.length && (v.x || v.z)) attornoAiCaduti(e, salme);
         if ((v.x || v.z) && vel > 0 && !sposta(e, v.x * vel * dt, v.z * vel * dt)) { const k = ia.verso * vel * dt; if (!sposta(e, v.z * k, -v.x * k)) ia.verso = ia.verso === 1 ? -1 : 1; if (ia.stato === 'giro') ia.finoA = 0; }
         e.azione = vel > 0 ? azione : 'fermo';
       }
