@@ -6,6 +6,7 @@ import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita
 import { PietraMistica } from '../effetti/pietra.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
+import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
@@ -15,8 +16,9 @@ const PESO: Record<string, { urto: number; colore?: keyof typeof COLORI; /** met
   carica_leone: { urto: 2.2, colore: 'brace', su: 0.55, cade: true, corsa: true }, fendente_sole: { urto: 1.45, su: 0.34, apre: true, storce: 0.3, lungo: 0.85 }, ruota_tempesta: { urto: 0.75, su: 0.2, gira: 1.7, lungo: 0.7 }, colpo_spaccaguardia: { urto: 1.5, colore: 'bronzo', su: 0.12 },
   urlo_guerra: { urto: 1.35, colore: 'bronzo', trema: true, lungo: 1.15 }, pestone_sismico: { urto: 0.7, colore: 'bronzo', su: 0.62, cede: true }, affondo_ruggente: { urto: 0.9, colore: 'brace', storce: 0.55, lungo: 0.5 } };
 /** colpi d'urto: niente segno di lama sul corpo */ const SENZA_TAGLIO = /^(urlo_guerra|pestone_sismico|carica_leone|colpo_spaccaguardia)$/;
+const base = (m?: string) => (m?.startsWith('base') ? 'base' : m ?? '');
 interface Foto { t: number; x: number; z: number; dir: number }
-interface Attore { scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: number; dir: number; azione: string; corpo: Corpo | null; pietra?: PietraMistica; via: number; /** spinta visiva del colpo: direzione, forza, inizio */ urto: { dir: number; forza: number; da: number; resta?: boolean; /** secondi per tornare al posto */ lungo?: number; su?: number; cede?: boolean; gira?: number; trema?: boolean; storce?: number }; /** dove il corpo è disegnato davvero e quanto si scosta per non entrare negli altri */ fx: number; fz: number; sx: number; sz: number; /** a terra: quanto è rovesciato 0..1, da che lato, e il balzo della caduta */ giu?: { k: number; lato: number; da: number } }
+interface Attore { scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: number; dir: number; azione: string; corpo: Corpo | null; pietra?: PietraMistica; via: number; /** spinta visiva del colpo: direzione, forza, inizio */ urto: { dir: number; forza: number; da: number; resta?: boolean; /** secondi per tornare al posto */ lungo?: number; su?: number; cede?: boolean; gira?: number; trema?: boolean; storce?: number }; /** dove il corpo è disegnato davvero e quanto si scosta per non entrare negli altri */ fx: number; fz: number; sx: number; sz: number; /** a terra: quanto è rovesciato 0..1, da che lato, e il balzo della caduta */ giu?: { k: number; lato: number; da: number }; /** colpi già mostrati (+) o arrivati prima della lama (-) */ visto?: { mossa: string; t: number; quanti: number } }
 
 export class Regista {
   readonly attori = new Map<IdEntita, Attore>(); readonly segnali: Segnali; io: IdEntita = -1; bersaglio: IdEntita | null = null; private scarto: number | null = null; private t = 0; private p = new THREE.Vector3(); private asse = new THREE.Vector3();
@@ -38,7 +40,7 @@ export class Regista {
       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
-        if (a) { a.scheda.vita = e.vita; const pp = PESO[e.mossa ?? '']; a.corpo?.colpito(!!pp, pp?.cade); a.pietra?.colpita(); const io = this.aiuti.io?.(), dir = pp?.corsa && e.da === this.io && io ? io.dir : da ? Math.atan2(a.x - da.x, a.z - da.z) : e.da === this.io && io ? Math.atan2(a.x - io.x, a.z - io.z) : 0; if (e.tipo !== 'dot') { const verso = io && e.da === this.io ? io.dir : dir, lato = Math.atan2(Math.sin(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso), Math.cos(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso)); a.urto.dir = pp?.apre && Math.abs(lato) > 0.12 ? verso + Math.sign(lato) * Math.min(1.45, 0.65 + Math.abs(lato) * 1.4) : dir; const segno = lato < 0 ? -1 : 1; a.urto.gira = pp?.gira; a.urto.trema = pp?.trema; a.urto.storce = pp?.storce ? pp.storce * (pp.apre ? -segno : (a.urto.storce ?? -1) > 0 ? -1 : 1) : 0; const peso = PESO[e.mossa ?? '']; a.urto.forza = peso ? peso.urto : e.critico || e.tipo === 'abilita' ? 0.6 : 0.36; a.urto.da = this.t; a.urto.lungo = peso ? (peso.lungo ?? (peso.cade ? 1.1 : 0.62)) : 0.32; a.urto.su = peso?.su ?? 0; a.urto.cede = peso?.cede; if (peso) this.effetti.trascina(a.x, a.z, a.urto.dir, peso.urto); } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.fx, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.fz), dir, e.critico || e.tipo === 'abilita', COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io, !SENZA_TAGLIO.test(e.mossa ?? ''), a.corpo?.altezza); }
+        if (a) { a.scheda.vita = e.vita; const visto = a.visto; if (visto && e.da === this.io && e.tipo !== 'dot' && visto.mossa === base(e.mossa) && visto.quanti > 0 && this.t - visto.t < 0.4) visto.quanti--; else { if (e.da === this.io && e.tipo !== 'dot') { const m = base(e.mossa), v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < 0.4) { v.quanti--; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: -1 }; } this.botta(a, e); } }
         else if (e.a === this.io && da) this.aiuti.ioColpito(this.p.set(da.x, da.y, da.z), e.critico || e.danno > e.vita * 0.15); break;
       }
       case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); this.posto(a); a.urto.da = this.t; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;
@@ -50,6 +52,21 @@ export class Regista {
         if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
         else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') a?.pietra?.rompi(); break;
       }
+    }
+  }
+  /** il corpo colpito: reazione, spinta, segno della lama */
+  private botta(a: Attore, e: Pick<Extract<Evento, { t: 'colpo' }>, 'da' | 'mossa' | 'tipo' | 'critico'>) {
+    const da = this.attori.get(e.da); const pp = PESO[e.mossa ?? '']; a.corpo?.colpito(!!pp, pp?.cade); a.pietra?.colpita(); const io = this.aiuti.io?.(), dir = pp?.corsa && e.da === this.io && io ? io.dir : da ? Math.atan2(a.x - da.x, a.z - da.z) : e.da === this.io && io ? Math.atan2(a.x - io.x, a.z - io.z) : 0; if (e.tipo !== 'dot') { const verso = io && e.da === this.io ? io.dir : dir, lato = Math.atan2(Math.sin(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso), Math.cos(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso)); a.urto.dir = pp?.apre && Math.abs(lato) > 0.12 ? verso + Math.sign(lato) * Math.min(1.45, 0.65 + Math.abs(lato) * 1.4) : dir; const segno = lato < 0 ? -1 : 1; a.urto.gira = pp?.gira; a.urto.trema = pp?.trema; a.urto.storce = pp?.storce ? pp.storce * (pp.apre ? -segno : (a.urto.storce ?? -1) > 0 ? -1 : 1) : 0; const peso = PESO[e.mossa ?? '']; a.urto.forza = peso ? peso.urto : e.critico || e.tipo === 'abilita' ? 0.6 : 0.36; a.urto.da = this.t; a.urto.lungo = peso ? (peso.lungo ?? (peso.cade ? 1.1 : 0.62)) : 0.32; a.urto.su = peso?.su ?? 0; a.urto.cede = peso?.cede; if (peso) this.effetti.trascina(a.x, a.z, a.urto.dir, peso.urto); } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.fx, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.fz), dir, e.critico || e.tipo === 'abilita', COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io, !SENZA_TAGLIO.test(e.mossa ?? ''), a.corpo?.altezza);
+  }
+  /** la lama del proprio eroe tocca adesso: il corpo reagisce subito, il danno arriva quando lo dice la simulazione (docs/21.7) */
+  anticipa(nome: string, x: number, z: number, dir: number) {
+    const zona = PORTATA[nome]; if (!zona || nome === 'carica_leone') return; const m = nome === 'attacco' ? 'base' : nome;
+    for (const a of this.attori.values()) {
+      if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto' || a.via) continue;
+      const d = Math.hypot(a.x - x, a.z - z), g = Math.atan2(a.x - x, a.z - z) - dir, k = Math.abs(Math.atan2(Math.sin(g), Math.cos(g))); if (d > zona[0] * 0.94 || (k > zona[1] * 0.9 && d > 1.2)) continue;
+      const v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < 0.4) { v.quanti++; continue; } // la simulazione è arrivata prima
+      if (v && v.mossa === m && v.quanti > 0 && this.t - v.t < 0.4) { v.quanti++; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: 1 };
+      this.botta(a, { da: this.io, mossa: nome === 'attacco' ? 'base1' : nome, tipo: nome === 'attacco' ? 'normale' : 'abilita', critico: false });
     }
   }
   /** chi muore cade in un posto libero: non dentro un altro corpo né sotto i piedi dell'eroe */
