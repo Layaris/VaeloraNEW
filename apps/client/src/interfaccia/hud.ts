@@ -10,7 +10,7 @@ import type { Contesto } from './contesto.ts';
 import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile, tr, decimali, LINGUA } from './dom.ts';
 import { iconaAbilita } from './icone-abilita.ts';
 import { iconaOggetto, simbolo } from './icone-oggetti.ts';
-import { daPrendere, portami, titoloMissione } from './finestre/missioni.ts';
+import { daPrendere, portami, titoloMissione, VERDE } from './finestre/missioni.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
@@ -35,7 +35,7 @@ export function creaHud(cx: Contesto) {
   // --- gruppo
   const gruppo = el('div', 'gruppo'); hud.append(gruppo); let righeGruppo: { id: IdEntita; n: HTMLElement; v: ReturnType<typeof barra>; m: ReturnType<typeof barra> }[] = [];
   // --- minimappa
-  const [mq, mx] = tela(344, 344); mq.className = 'mm'; const luogo = el('span'), canale = el('span', 'can'), sicura = el('div', 'zona-sicura', copia(simbolo('modo_pace', 40, { chiaro: '#e6ffd0', medio: '#7cc85a', scuro: '#1f4a18' })), el('span', '', t('zona.sicura'))), coord = el('div', 'coord'), attesaCarta = el('p', 'attesa-carta', t('mappa.si_disegna')), mini = el('div', 'mini', mq, el('div', 'cornice')); let raggioMappa = 46;
+  const [mq, mx] = tela(344, 344); mq.className = 'mm'; const luogo = el('span'), canale = el('span', 'can'), sicura = el('div', 'zona-sicura', copia(simbolo('sicura', 40, VERDE)), el('span', '', t('zona.sicura'))), coord = el('div', 'coord'), attesaCarta = el('p', 'attesa-carta', t('mappa.si_disegna')), mini = el('div', 'mini', mq, el('div', 'cornice')); let raggioMappa = 46;
   const tondo = (s: string, cls: string, f: () => void) => { const b = el('button', 'tondo ' + cls, copia(simbolo(s))); b.title = t('pulsante.' + s); b.addEventListener('click', f); return b; };
   mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord, sicura, attesaCarta); if (cx.rete) { canale.classList.add('scegli'); canale.addEventListener('click', () => cx.apri('canali')); } let dentro: boolean | null = null, dentroMappa = ''; hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
   // --- missioni seguite, a destra (docs/17.1): al massimo tre, ognuna si chiude; il tocco porta dal mostro che manca, o apre la consegna
@@ -43,7 +43,7 @@ export function creaHud(cx: Contesto) {
   function disegnaSeguite() {
     const m = (arch.stato?.missioni ?? []).filter((k) => !nascoste.has(k.id)).slice(0, 3);
     seguite.replaceChildren(...m.map((k) => { const x = el('button', 'x', copia(simbolo('chiudi', 32))), manca = k.passi.find((p) => p.fatti < p.quanti); x.title = t('missioni.nascondi');
-      const n = el('div', 'seguita' + (k.pronta ? ' pronta' : ''), el('b', '', titoloMissione(k)), ...(k.pronta ? [el('span', '', t('missioni.da_consegnare'))] : k.passi.map((p) => el('span', p.fatti >= p.quanti ? 'fatto' : '', `${tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa)} ${p.fatti}/${p.quanti}`))), x);
+      const n = el('div', 'seguita' + (k.pronta ? ' pronta' : ''), el('b', '', titoloMissione(k)), ...(k.pronta ? [el('span', '', t('missioni.da_consegnare'))] : k.passi.map((p) => { const fatto = p.fatti >= p.quanti; return el('span', fatto ? 'fatto' : '', el('u', '', tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa)), el('b', '', `${p.fatti}/${p.quanti}`), fatto ? copia(simbolo('fatto', 32, VERDE)) : null); })), el('i', 'verso', copia(simbolo(k.pronta ? 'missioni' : 'freccia', 32))), x);
       x.addEventListener('click', (e) => { e.stopPropagation(); nascoste.add(k.id); disegnaSeguite(); }); n.addEventListener('click', () => { if (k.pronta || !manca) cx.apri('missioni'); else portami(cx, manca.cosa); }); return n; }));
   }
   // --- barra bassa
@@ -109,7 +109,7 @@ export function creaHud(cx: Contesto) {
   scriviTasti();
 
   return {
-    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.annuncio.si,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => { const r = n.getBoundingClientRect(), aria = n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
+    hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...hud.querySelectorAll<HTMLElement>('.menu-modo.si,.seguita,.annuncio.si,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => (n as HTMLElement).offsetParent).map((n) => { const r = n.getBoundingClientRect(), aria = n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
     evento(e: Evento) {
       switch (e.t) {
         case 'chat': riga(e.canale, e.da, e.testo); break;
