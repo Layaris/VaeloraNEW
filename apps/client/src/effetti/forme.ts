@@ -58,7 +58,7 @@ const FRAG = {
   aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.55*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
   // lampo d'impatto rivolto alla camera: punte irregolari e un nucleo caldo
   stella: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float punte=pow(n(vec2(an*3.2+seme,seme)),2.2)*.9+pow(n(vec2(an*9.+seme,2.)),5.)*.8; float lungo=.16+punte*.84*smoothstep(0.,.25,p); float raggi=smoothstep(lungo,lungo*.15,r)*smoothstep(.10,.34,punte+.12); float nucleo=pow(max(0.,1.-r*(2.6+p*5.)),2.);
-   float a=(raggi*.95+nucleo*1.3)*pow(1.-p,1.6); vec3 c=mix(colore2,colore,clamp(raggi*(1.-r)+nucleo,0.,1.));`,
+   float a=(raggi*.95+nucleo*.9)*pow(1.-p,2.); vec3 c=mix(colore2,colore,clamp(raggi*(1.-r)+nucleo,0.,1.));`,
   // segno del taglio sul bersaglio: una riga sottile che si apre e si spegne
   taglio: `void main(){ vec2 q=vUv*2.-1.; float corre=smoothstep(-1.1,1.,-q.x+p*6.-1.); float cu=q.y+(q.x*q.x-.3)*.16; float sp=.075*(1.-q.x*q.x)*(1.-p*.75)+.002; float filo=smoothstep(sp,sp*.1,abs(cu)); float alone=exp(-abs(cu)*16.)*.4*(1.-q.x*q.x); float a=(filo*1.2+alone)*corre*(1.-smoothstep(.35,1.,p))*smoothstep(1.,.8,abs(q.x)); vec3 c=mix(colore2,colore,filo);`,
   // aria spostata: due anelli sottili che scappano via
@@ -106,7 +106,7 @@ export class Forme {
   }
   private crea(f: Forma, geo: THREE.BufferGeometry): Pezzo {
     const chiusa = f === 'colonna' || f === 'leone' || f === 'aura' || f === 'globo';
-    const corpo = f === 'colonna' ? FRAG[f] + 'a*=1.-smoothstep(.45,.98,vBordo);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : FRAG[f];
+    const corpo = f === 'raggi' ? FRAG[f] + 'a*=gl_FrontFacing?.28:1.;' : f === 'colonna' ? FRAG[f] + 'a*=(1.-smoothstep(.45,.98,vBordo))*(gl_FrontFacing?.55:1.);' : chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : FRAG[f];
     const mat = new THREE.ShaderMaterial({
       vertexShader: chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo;' : '') + corpo + FINE,
       uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, giro: { value: 0 }, ...uniformiVeste() },

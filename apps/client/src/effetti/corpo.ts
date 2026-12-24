@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, vestiUniformi } from './grado.ts';
 
-const VERT = `varying float vB; varying vec3 vW; uniform float gonfia; uniform float tempo; uniform float seme;
+const VERT = `uniform vec2 capo; varying float vC; varying float vB; varying vec3 vW; uniform float gonfia; uniform float tempo; uniform float seme;
 #include <common>
 #include <skinning_pars_vertex>
 float h3(vec3 p){ return fract(sin(dot(p,vec3(12.98,78.23,37.71))+seme)*43758.5); }
@@ -15,26 +15,28 @@ void main(){
  #include <skinnormal_vertex>
  #include <begin_vertex>
  #include <skinning_vertex>
- vec3 n=normalize(normalMatrix*objectNormal); vec4 w=modelMatrix*vec4(transformed,1.); vec3 nw=inverseTransformDirection(n,viewMatrix);
- float r=n3(vec3(w.x*3.5,w.y*2.6-tempo*4.2,w.z*3.5)); w.xyz+=nw*gonfia*(.35+r)+vec3(0.,gonfia*2.2*r*max(0.,nw.y*.5+.5),0.);
+ vec3 n=normalize(normalMatrix*objectNormal); vC=1.-.82*smoothstep(capo.x,capo.y,position.y); vec4 w=modelMatrix*vec4(transformed,1.); vec3 nw=inverseTransformDirection(n,viewMatrix);
+ float r=n3(vec3(w.x*3.5,w.y*2.6-tempo*4.2,w.z*3.5)); w.xyz+=nw*gonfia*vC*(.35+r)+vec3(0.,vC*gonfia*2.2*r*max(0.,nw.y*.5+.5),0.);
  vec4 mv=viewMatrix*w; vB=1.-abs(dot(n,normalize(-mv.xyz))); vW=w.xyz; gl_Position=projectionMatrix*mv; }`;
-const FRAG = `varying float vB; varying vec3 vW; uniform vec3 colore; uniform vec3 colore2; uniform float forza; uniform float pieno; uniform float tempo; uniform float fiamma;
+const FRAG = `varying float vC; varying float vB; varying vec3 vW; uniform vec3 colore; uniform vec3 colore2; uniform float forza; uniform float pieno; uniform float tempo; uniform float fiamma;
 ${GLSL_VESTE}float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float r=n(vec2((vW.x+vW.z)*7.,vW.y*4.-tempo*6.))*.6+n(vec2((vW.x-vW.z)*13.,vW.y*8.-tempo*9.))*.4; float bordo=pow(vB,2.2); float f=mix(1.,smoothstep(.28,.72,r+bordo*.35),fiamma);
- float a=(bordo*.72+pieno*.6)*f*forza; if(a<.004) discard; gl_FragColor=vec4(veste(mix(colore2,colore,clamp(bordo*1.1+r*.5-.45,0.,1.)),a*.45,vW.y*6.+vB*3.-tempo*4.),min(a,1.));
+ float a=(bordo*.72+pieno*.6)*f*forza*vC; if(a<.004) discard; gl_FragColor=vec4(veste(mix(colore2,colore,clamp(bordo*1.1+r*.5-.45,0.,1.)),a*.45,vW.y*6.+vB*3.-tempo*4.),min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  ${copre(0.85)} }`;
 
+/** da dove cominciano i capelli nella posa di partenza: lì la luce si abbassa, altrimenti la testa diventa una palla accesa */
+const CAPO = { value: new THREE.Vector2(1e3, 1e3 + 1) };
 function materiale(tempo: THREE.IUniform) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo, colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, forza: { value: 0 }, pieno: { value: 0 }, gonfia: { value: 0 }, fiamma: { value: 1 }, seme: { value: Math.random() * 9 }, ...uniformiVeste() }, ...FUSIONE, side: THREE.FrontSide });
+  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo, capo: CAPO, colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, forza: { value: 0 }, pieno: { value: 0 }, gonfia: { value: 0 }, fiamma: { value: 1 }, seme: { value: Math.random() * 9 }, ...uniformiVeste() }, ...FUSIONE, side: THREE.FrontSide });
 }
 const TEMPO = { value: 0 };
 export class EnergiaCorpo {
   /** con quale grado nasce la prossima luce addosso */ grado = 0;
   private parti: THREE.SkinnedMesh[] = []; private guscio: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial }[] = []; private copie: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial; da: number; durata: number; forza: number }[] = []; private da = -9; private durata = 1; private picco = 1; private prossima = 0; private finoA = -9; private ogni = 0.05; private cC = new THREE.Color(); private c2 = new THREE.Color();
   constructor(private scena: THREE.Object3D, parti: THREE.SkinnedMesh[], quante = 5) {
-    this.parti = parti; // il livello di dettaglio più leggero: per una sagoma di luce basta
+    this.parti = parti; if (parti.length) { const b = new THREE.Box3(); for (const p of parti) { p.geometry.computeBoundingBox(); b.union(p.geometry.boundingBox!); } const h = b.max.y - b.min.y; CAPO.value.set(b.min.y + h * 0.85, b.min.y + h * 0.91); } // il livello di dettaglio più leggero: per una sagoma di luce basta
     for (const p of this.parti) {
       const mat = materiale(TEMPO), m = new THREE.SkinnedMesh(p.geometry, mat); m.userData.energia = true; m.bind(p.skeleton, p.bindMatrix); m.position.copy(p.position); m.quaternion.copy(p.quaternion); m.scale.copy(p.scale); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.castShadow = false; p.parent!.add(m); this.guscio.push({ mesh: m, mat });
       for (let i = 0; i < quante; i++) {
