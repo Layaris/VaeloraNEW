@@ -106,6 +106,7 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
   // chi esce porta via una copia: quella vera resta qui
   m.quando('uscito', ({ chi: e }) => { const b = suo(e); if (b) b.st = structuredClone(b.st); for (const k of banchi.values()) k.guarda.delete(e.id); });
   return {
+    padrone: (id) => perId.get(id)?.nome,
     aperta(nome) { const b = banchi.get(chiave(nome)); return b ? { x: b.st.x, z: b.st.z } : null; },
     metti(nome, stato) {
       const b = banchi.get(chiave(nome)), e = [...m.giocatori.values()].find((g) => chiave(g.nome) === chiave(nome)), st = structuredClone(stato); if (b) return;

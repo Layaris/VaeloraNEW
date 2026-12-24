@@ -22,6 +22,7 @@ export type Ricerca = Extract<Comando, { t: 'mercato' }>;
 export interface PortaMercato {
   riceve(l: Notizia[]): Promise<void>;
   cerca(c: Ricerca, regno: string, qui: string): Promise<PaginaMercato>;
+  /** chi di questi ha una bancarella aperta, e dove */ aperte(nomi: string[]): Promise<PostoBanco[]>;
   /** dove sta e quanto costa una cosa in vendita; null = non c'è più */ trova(di: string, uid: string): Promise<{ zona: string; oggetto: Oggetto; prezzo: number } | null>;
 }
 export interface Richiesta {
@@ -60,7 +61,8 @@ export interface PortaZona {
   rapporto(): Promise<unknown>;
 }
 /** chi gioca, visto dalle altre zone; `zona` è "mappa/canale" */
-export interface RigaAltrove { nome: string; zona: string; livello: number; classe: Classe; assente?: boolean }
+/** dove una persona ha la bancarella aperta; fino: millisecondi */ export interface PostoBanco { nome: string; mappa: string; canale: number; fino: number }
+export interface RigaAltrove { nome: string; zona: string; livello: number; classe: Classe; assente?: boolean; /** solo quando esce: la bancarella che lascia aperta */ banco?: PostoBanco }
 export type EsitoSussurro = { ok: true; nome: string; assente: boolean } | { ok: false; motivo: string };
 export interface PortaPresenze { segna(zona: string, vita: string, righe: RigaAltrove[], cerca: string[]): Promise<RigaAltrove[]>; esce(zona: string, nome: string): Promise<void>; dove(nome: string): Promise<string | null> }
 interface Spazio<P> { getByName(nome: string, opz?: { locationHint?: string }): P }

@@ -1,5 +1,5 @@
 // Una zona accesa: la simulazione, chi è collegato, il ritmo, i salvataggi, i limiti. Non sa niente di Cloudflare, così si prova da sola.
-import { PASSO, type Comando, type MappaSim } from '@vaelora/protocol';
+import { PASSO, type Comando, type MappaSim, type SchedaEntita } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
 import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
@@ -27,6 +27,7 @@ const ENTRA_ENTRO_MS = 20_000, IN_ATTESA_MASSIMI = 1000;
 const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20, /** Su Cloudflare l'orologio sta fermo mentre si calcola: quanto dura un giro non si può misurare, si vede solo che il giro dopo arriva in ritardo. Millisecondi medi di ritardo per salire e per scendere. */ tardiSale: 30, tardiScende: 10 };
 const OPERAZIONI_RICORDATE = 30, RITARDO_TIMER_MS = 20;
 /** docs/16.4: gli ultimi messaggi letti, da allegare a una segnalazione; e quante segnalazioni l'ora da una persona */
+/** al posto di un cartello che non si vuole leggere: la chiave del testo "Bancarella", nella lingua di chi gioca */ const CARTELLO_NEUTRO = 'bancarella.titolo';
 const MESSAGGI_RICORDATI = 20, SEGNALAZIONI_ORA = 10, ORA_MS = 3_600_000;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
 const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
@@ -38,7 +39,7 @@ interface Presenza extends Cliente { conto: string; sessione: string; chiave: st
   /** l'impronta del gettone con cui è entrato; null = conto di prova */ impronta: string | null; /** numero dell'ultima scheda fatta */ numero: number;
   /** ha dato qualcosa a un altro (oggetto a terra, scambio, duello) e non è ancora scritto: si scrive insieme a chi l'ha preso */ legato: boolean;
   /** perché la scheda è cambiata, per il registro */ perche: Map<string, number>; /** operazioni in corso: che comando era */ inCorso: Map<string, string>;
-  mutoFino: number; bloccati: Set<string>; sentiti: Segnalazione['messaggi']; ritmo: Ritmo }
+  mutoFino: number; bloccati: Set<string>; /** le bancarelle che vede adesso */ tende: Map<IdEntita, SchedaEntita>; sentiti: Segnalazione['messaggi']; ritmo: Ritmo }
 /** Scheda pronta per essere scritta, con tutto quello che serve a riprovare dopo un guasto. */
 export interface Scritta { conto: string; sessione: string; chiave: string; testo: string; numero: number; perche: string }
 /** Il diario della zona (docs/21.10): quando due personaggi cambiano insieme, le due schede si scrivono qui in un colpo solo prima di andare nei due conti. Dopo un guasto si riparte da qui: o è successo a tutti e due o a nessuno. */
@@ -76,7 +77,7 @@ export function creaStanza(opz: OpzioniStanza) {
   async function recuperaDiario() { for (const s of [...rimasti.values()]) try { await opz.conto(s.conto).salva(s.sessione, s.chiave, s.testo, true, s.numero, s.perche); opz.diario!.togli(s.sessione, s.numero); rimasti.delete(s.sessione); } catch (e) { console.error('diario', e); } }
   if (rimasti.size) void recuperaDiario();
 
-  const altrove = opz.altrove && creaAltrove(opz.altrove, () => sim); let battutoA = 0, riprovatoA = 0;
+  const altrove = opz.altrove && creaAltrove({ ...opz.altrove, ...(opz.mercato && { banchi: (nomi: string[]) => opz.mercato!().aperte(nomi) }) }, () => sim); let battutoA = 0, riprovatoA = 0;
   const banchi = creaBancarelle<Presenza>({
     nome: opz.nome, adesso, sim: () => sim, fogli: (g) => opz.diario?.fogli(g) ?? [], foglio: (g, k) => opz.diario?.foglio(g, k) ?? null, mercato: opz.mercato, presenze: opz.altrove?.presenze, zona: opz.altrove?.zona,
     persone: () => presenze.values(), persona: (id) => perId.get(id), qui: (p) => presenze.get(p.conto) === p, scrivi: () => salvaInsieme([...presenze.values()].filter((p) => p.legato)), ragione: (p, che) => ragione(p, che),
@@ -123,16 +124,21 @@ export function creaStanza(opz: OpzioniStanza) {
     if (sim) programma();
   }
   const ricorda = (p: Presenza, m: Segnalazione['messaggi'][number]) => { p.sentiti.push(m); if (p.sentiti.length > MESSAGGI_RICORDATI) p.sentiti.shift(); };
+  /** il cartello è un testo del padrone: chi lo ha bloccato vede solo che lì c'è una bancarella */
+  const cartello = (p: Presenza, e: SchedaEntita): SchedaEntita => (p.bloccati.has(sim?.mondo.s.bancarelle?.padrone(e.id)?.toLowerCase() ?? '') ? { ...e, nome: CARTELLO_NEUTRO } : e);
   function consegna(p: Presenza) {
-    let eventi = sim!.ritira(p.id), parole = false, amici = false; if (!eventi.length) return;
+    let eventi = sim!.ritira(p.id), parole = false, amici = false, cartelli = false; if (!eventi.length) return;
     for (const e of eventi) if (e.t === 'chat') parole = true; else if (e.t === 'amici') amici = true;
-      else if (e.t === 'bancarella') { if (e.merce && !p.sentiti.some((x) => x.da === e.di && x.testo === e.scritta)) ricorda(p, { da: e.di, testo: e.scritta, canale: 'bancarella' }); }   // il cartello è testo di un giocatore: si può segnalare come la chat
+      else if (e.t === 'appare') { if (e.e.tipo === 'png' && e.e.modello.startsWith('bancarella_')) { p.tende.set(e.e.id, e.e); cartelli = true; } }
+      else if (e.t === 'sparisce') p.tende.delete(e.id); else if (e.t === 'benvenuto') p.tende.clear();
+      else if (e.t === 'bancarella') { cartelli = true; if (e.merce && !p.bloccati.has(e.di.toLowerCase()) && !p.sentiti.some((x) => x.da === e.di && x.testo === e.scritta)) ricorda(p, { da: e.di, testo: e.scritta, canale: 'bancarella' }); }   // il cartello è testo di un giocatore: si può segnalare come la chat
       else if (e.t === 'annuncio') { if (e.chiave === 'sociale.nuovo_amico') for (const g of sim!.mondo.giocatori.values()) if (g.nome === e.valori?.nome) lega(p.id, g.id, 'amicizia'); }
       else if (e.t === 'esito') {
       if (p.operazioni.has(e.op)) p.operazioni.set(e.op, e); const che = p.inCorso.get(e.op) ?? e.op; p.inCorso.delete(e.op); if (!e.ok) continue; ragione(p, che);
       if (che === 'butta') p.legato = true;                                                      // a terra può prenderlo un altro: la scheda senza l'oggetto non arriva mai dopo quella di chi lo raccoglie
     }
     if (amici && altrove) eventi = eventi.map((e) => (e.t === 'amici' ? altrove.completa(e) : e));
+    if (cartelli && p.bloccati.size) eventi = eventi.map((e) => (e.t === 'appare' && p.tende.has(e.e.id) ? { ...e, e: cartello(p, e.e) } : e.t === 'bancarella' && p.bloccati.has(e.di.toLowerCase()) ? { ...e, scritta: CARTELLO_NEUTRO } : e));
     if (parole) { if (p.bloccati.size) eventi = eventi.filter((e) => e.t !== 'chat' || !p.bloccati.has(e.da.toLowerCase())); for (const e of eventi) if (e.t === 'chat') ricorda(p, { da: e.da, testo: e.testo, canale: e.canale }); }
     while (p.operazioni.size > OPERAZIONI_RICORDATE) p.operazioni.delete(p.operazioni.keys().next().value!);
     if (p.guarda(eventi, p.id)) p.urgente = true;
@@ -214,7 +220,7 @@ export function creaStanza(opz: OpzioniStanza) {
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
         const mondo = accendi(), suo = banchi.accogli(c.nome, r.scheda, lontana), id = mondo.entra(pulito, r.scheda?.salvato);
         const p: Presenza = { conto, sessione, chiave, id, linea: null, persaA: 0, codifica: creaCodificatore(), guarda: creaGuardiano(), operazioni: new Map((r.scheda?.operazioni ?? []).map((e) => [e.op, e])), salvatoA: adesso() - id * 7919 % SALVA_OGNI_MS, salvatoCome: '', urgente: !r.scheda,
-          impronta: segno, numero: 0, legato: suo.legato, ...(suo.banco && { banco: suo.banco }), compere: r.scheda?.compere ?? [], perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), sentiti: [], ritmo: ritmoDi(conto) };
+          impronta: segno, numero: 0, legato: suo.legato, ...(suo.banco && { banco: suo.banco }), compere: r.scheda?.compere ?? [], perche: new Map(r.scheda ? [] : [['nascita', 1]]), inCorso: new Map(), mutoFino: r.mutoFino, bloccati: new Set(r.bloccati), tende: new Map(), sentiti: [], ritmo: ritmoDi(conto) };
         if (r.magazzino) { const e = sim!.mondo.giocatori.get(id)!; e.g!.stato.magazzino = r.magazzino; sim!.mondo.sporca(e, 'magazzino'); }   // il magazzino del conto vale anche per chi nasce adesso
         presenze.set(conto, p); perId.set(id, p); sim!.ignora(id, r.bloccati); aggancia(p, l); banchi.entrato(p, c.nome, suo); consegna(p); void altrove?.entra(sim!.mondo.giocatori.get(id)!);
       } finally { inArrivo.delete(sessione); arrivi--; spegniSeVuota(); }
@@ -241,7 +247,7 @@ export function creaStanza(opz: OpzioniStanza) {
     const esito = (ok: boolean, motivo?: string) => { const e: Esito = { t: 'esito', op: c.op, ok, ...(motivo && { motivo }) }; if (presenze.get(p.conto) !== p) return; p.operazioni.set(c.op, e); if (p.linea) manda(p.linea, p.codifica([e])); }, mio = sim?.mondo.giocatori.get(p.id)?.nome ?? '';
     if (c.nome.trim().toLowerCase() === mio.toLowerCase()) return esito(false, 'te_stesso');
     try {
-      if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); p.bloccati = new Set(l); if (presenze.get(p.conto) === p) sim?.ignora(p.id, l); return esito(true); }
+      if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); const prima = p.bloccati; p.bloccati = new Set(l); if (presenze.get(p.conto) === p) { sim?.ignora(p.id, l); const cambiate = [...p.tende.values()].filter((e) => { const di = sim?.mondo.s.bancarelle?.padrone(e.id)?.toLowerCase(); return di !== undefined && prima.has(di) !== p.bloccati.has(di); }); if (cambiate.length && p.linea) manda(p.linea, p.codifica(cambiate.map((e) => ({ t: 'appare', e: cartello(p, e) })))); } return esito(true); }
       const ora = adesso(), m = p.ritmo; m.segnalati = m.segnalati.filter((t) => ora - t < ORA_MS); if (m.segnalati.length >= SEGNALAZIONI_ORA) return esito(false, 'troppo_in_fretta'); m.segnalati.push(ora);
       await opz.segnala?.({ da: mio, daConto: p.conto, contro: c.nome.trim(), perche: c.perche, zona: opz.nome, messaggi: [...p.sentiti] }); esito(true);
     } catch (e) { console.error(c.t, e); p.operazioni.delete(c.op); esito(false, 'riprova'); }

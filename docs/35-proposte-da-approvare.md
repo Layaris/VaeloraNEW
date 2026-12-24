@@ -484,13 +484,14 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 | quanto è lungo il **cartello** | 32 lettere, scelte da noi | va bene così | di più non si legge sopra il banco, soprattutto sul telefono |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
 
-### Cerca al mercato: costruito, quattro cose da confermare
+### Cerca al mercato: costruito, cinque cose da confermare
 | Domanda | Com'è adesso | Proposta |
 |---|---|---|
 | da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco e la capitale. **Nel Borgo no** | anche dal Borgo, appena si decide il punto 8 |
 | prezzo medio di che cosa | un pezzo dello stesso oggetto e dello stesso grado; rarità e Incisioni non contano | va bene così: con le Incisioni ogni pezzo è diverso e la media non direbbe niente |
 | roba dell'altro regno | si vede e si compra solo se la bancarella è a Porto Franco e anche chi compra è lì | va bene così: "l'unico posto dove i due regni commerciano" |
 | chi è in silenzio in chat | non può aprire una bancarella, perché il cartello è un testo. Quella già aperta resta | va bene così |
+| chi è in silenzio e **"Cerca compagni"** (docs/01.7) | non può scrivere un annuncio, perché lo leggono tutti. Può guardare l'elenco, chiedere di entrare e usare "trovami un gruppo" | va bene così: altrimenti il silenzio si aggira con l'annuncio |
 
 ### Il resto del mercato: non costruito
 | Che cosa | Che cosa manca | Proposta |

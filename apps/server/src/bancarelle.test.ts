@@ -119,6 +119,29 @@ test('il cartello segue le regole della chat: niente caratteri che ingannano, ch
   b.invia({ t: 'interagisci', id: banco()! }); await respira(300); expect(await di(b, { t: 'segnala', nome: 'Aria', perche: 'insulti' })).toMatchObject({ ok: true }); expect(r.segnalazioni.at(-1)!.messaggi).toEqual([{ da: 'Aria', testo: 'Spade belle', canale: 'bancarella' }]);
 });
 
+test('chi ha bloccato il padrone non legge il cartello, da subito e finché lo tiene bloccato; gli altri sì', async () => {
+  const r = regno({ mappe: true }), z = r.zona(P1), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b = await dentro(z, 'Boro', gb), c = await dentro(z, 'Ciro', await r.ospite()); prepara('Aria', 0, [cosa()]); prepara('Boro', 0, [], 2); prepara('Ciro', 0, [], 3); await respira(2500);
+  const letto = (l: Linea) => l.eventi.flatMap((e) => (e.t === 'appare' && e.e.modello.startsWith('bancarella') ? [e.e.nome] : [])).at(-1), aperto = async (l: Linea) => { l.eventi.length = 0; l.invia({ t: 'interagisci', id: banco()! }); await respira(300); return l.eventi.find((e): e is Extract<Evento, { t: 'bancarella' }> => e.t === 'bancarella'); };
+  await apri(a, [100], 'Brutte parole'); await respira(300); expect([letto(b), letto(c)]).toEqual(['Brutte parole', 'Brutte parole']);
+  expect(await di(b, { t: 'ignora', nome: 'Aria', si: true })).toMatchObject({ ok: true }); expect([letto(b), letto(c)]).toEqual(['bancarella.titolo', 'Brutte parole']); expect(await aperto(b)).toMatchObject({ scritta: 'bancarella.titolo', di: 'Aria', merce: [{ prezzo: 100 }] }); expect(await aperto(c)).toMatchObject({ scritta: 'Brutte parole' });
+  b.cade(CHIUSURA.esco); await respira(300); const b2 = await dentro(z, 'Boro', gb); await respira(500); expect(letto(b2)).toBe('bancarella.titolo'); expect(JSON.stringify(b2.eventi)).not.toContain('Brutte');
+  expect(await di(b2, { t: 'ignora', nome: 'Aria', si: false })).toMatchObject({ ok: true }); expect(letto(b2)).toBe('Brutte parole');
+});
+
+test('tra gli amici "bancarella aperta" si vede anche da un altro canale: quando il padrone esce, entrando dopo, se la sua zona cade, e sparisce quando finisce', async () => {
+  const r = regno({ mappe: true }), z = r.zona(P1), ga = await r.ospite(), gb = await r.ospite(), a = await dentro(z, 'Aria', ga), b0 = await dentro(z, 'Boro', gb); prepara('Aria', 0, [cosa()]); prepara('Boro', 0, [], 2); await respira(2500);
+  a.invia({ t: 'amico', azione: 'chiedi', nome: 'Boro' }); await respira(200); b0.invia({ t: 'amico', azione: 'accetta', chi: eroe('Aria').id }); await respira(300);
+  const vede = (l: Linea) => l.eventi.flatMap((e) => (e.t === 'amici' && e.amici ? [e.amici] : [])).at(-1)?.find((x) => x.nome === 'Aria'), di2 = { stato: 'bancarella', mappa: 'porto_franco', canale: 1 };
+  b0.cade(CHIUSURA.esco); await respira(300); const b = linea(r.zona(P2)); void b.entra('Boro', gb); await respira(4000); expect(await apri(a, [100])).toMatchObject({ ok: true }); expect(vede(b)).toMatchObject({ stato: 'collegato', canale: 1 });
+  a.cade(CHIUSURA.esco); await respira(500); expect(vede(b)).toMatchObject(di2); expect(vede(b)).not.toHaveProperty('x');
+  // chi entra dopo lo chiede all'archivio
+  await respira(61_000); b.cade(CHIUSURA.esco); await respira(500); const b2 = linea(r.zona(P3)); void b2.entra('Boro', gb); await respira(4500); expect(b2.chiuso).toBeNull(); expect(vede(b2)).toMatchObject(di2);
+  // il padrone torna in un altro canale: è collegato; la sua zona cade: resta la bancarella
+  const a2 = linea(r.zona(P2)); void a2.entra('Aria', ga); await respira(4500); expect(a2.chiuso).toBeNull(); expect(vede(b2)).toMatchObject({ stato: 'collegato', canale: 2 }); r.cade(P2); for (let i = 0; i < 5; i++) { tra(61_000); await respira(500); } expect(vede(b2)).toMatchObject(di2);
+  // dopo 24 ore è finita anche se il padrone non c'è
+  for (let i = 0; i < 3; i++) { tra(9 * ORA); await respira(2000); } tra(61_000); await respira(1000); expect(vede(b2)?.stato).toBe('scollegato');
+}, 30_000);
+
 /** Mescola tutto a caso: vendite da vicino e da lontano, aperture, chiusure, cambi di canale, uscite, reti rotte, zone che cadono. Alla fine si conta. */
 test.each(process.env.SEMI ? Array.from({ length: +process.env.SEMI }, (_, i) => 100 + i) : [1, 2, 3, 4])('mille cose a caso con i guasti, seme %i: nessun oggetto doppio o perso, gli Aurei tornano', async (seme) => {
   let s = seme * 7919; const caso = (k: number) => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 1013904223) | 0; return ((s ^ (s >>> 13)) >>> 0) % k; };

@@ -4,7 +4,7 @@ import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Oggetto, PaginaMercato, Vendita } from '@vaelora/protocol';
 import { DATI, voceCatalogo } from '@vaelora/shared';
 import { chiave } from './altrove.ts';
-import type { Ambiente, Notizia, PortaMercato, Ricerca } from './ambiente.ts';
+import type { Ambiente, Notizia, PortaMercato, PostoBanco, Ricerca } from './ambiente.ts';
 
 const { mercato: M, tassa: T } = DATI.commercio, GIORNO_MS = 86_400_000, PER_PAGINA = 20;
 const ORDINI = { prezzo: 'm.unita, m.uid', prezzo_giu: 'm.unita DESC, m.uid', livello: 'm.livello DESC, m.unita, m.uid' } as const;
@@ -43,6 +43,7 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
   }
   /** di un pezzo solo: dieci zanne vendute insieme contano come dieci */
   private medio(o: Oggetto) { return this.sql<{ m: number | null }>('SELECT CAST(SUM(prezzo) AS REAL) / SUM(quanti) AS m FROM vendita WHERE oggetto = ? AND piu = ? AND quando > ?', o.id, o.piu, Date.now() - M.giorni * GIORNO_MS)[0]?.m ?? null; }
+  async aperte(nomi: string[]) { return this.sql<PostoBanco>('SELECT nome, mappa, canale, fino FROM banco WHERE fino > ? AND chiave IN (SELECT value FROM json_each(?))', Date.now(), JSON.stringify(nomi.map(chiave))); }
   async trova(di: string, uid: string) {
     const [r] = this.sql<{ zona: string; cosa: string; prezzo: number }>('SELECT b.zona, m.cosa, m.prezzo FROM merce m JOIN banco b ON b.chiave = m.chiave WHERE m.chiave = ? AND m.uid = ? AND b.fino > ?', chiave(di), uid, Date.now()); return r ? { zona: r.zona, oggetto: JSON.parse(r.cosa) as Vendita['oggetto'], prezzo: r.prezzo } : null;
   }

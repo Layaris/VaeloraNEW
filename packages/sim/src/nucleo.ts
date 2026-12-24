@@ -187,6 +187,7 @@ export interface SistemaSociale extends Sistema {
 export interface SistemaBancarelle extends Sistema {
   /** uno che gioca altrove ha comprato con la ricerca al mercato: paga e riceve nel suo canale, qui si toglie la roba e si mette da parte il guadagno */ daLontano(nome: string, uid: string, prezzo: number, a: string): { ok: true; oggetto: Oggetto; prezzo: number; tassa: number; netto: number } | { ok: false; motivo: string };
   /** dove sta la bancarella aperta di questo giocatore, anche se lui non c'è */ aperta(nome: string): { x: number; z: number } | null;
+  /** di chi è la bancarella con questo numero */ padrone(id: IdEntita): string | undefined;
   /** dal server: rimette al suo posto una bancarella rimasta aperta (il canale è ripartito) o dice al padrone, che è qui, com'è quella che ha in un altro canale */ metti(nome: string, stato: StatoBancarella): void;
   /** il client è ripartito da capo */ rientra(e: Entita): void;
 }
