@@ -9,14 +9,14 @@ const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize
 const tri = (d) => d.getRoot().listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((a, p) => a + p.getIndices().getCount() / 3, 0), 0);
 /** Alleggerisce tenendo conto di normali e pittura; nel livello da vicino il volto non si tocca, il resto paga per lui. */
 function semplifica(d, rapporto, errore, volto) {
-  const testa = d.getRoot().listSkins()[0].listJoints().findIndex((n) => n.getName() === 'head');
+  const ossa = d.getRoot().listSkins()[0].listJoints().map((n) => n.getName()), testa = ossa.indexOf('head'), collo = ossa.indexOf('neck_01');
   for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
     const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), T = p.getAttribute('TEXCOORD_0'), J = p.getAttribute('JOINTS_0'), W = p.getAttribute('WEIGHTS_0'), n = P.getCount(), xyz = new Float32Array(n * 3), at = new Float32Array(n * 5), ferma = new Uint8Array(n), e = [], opaco = p.getMaterial().getAlphaMode() === 'OPAQUE';
     for (let i = 0; i < n; i++) {
       P.getElement(i, e); xyz.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 5); T.getElement(i, e); at.set(e.slice(0, 2), i * 5 + 3);
-      if (volto && opaco) { const j = J.getElement(i, []), w = W.getElement(i, []); let s = 0; for (let k = 0; k < 4; k++) if (j[k] === testa) s += w[k]; if (s > .8 && xyz[i * 3 + 2] > .03) ferma[i] = 1; }
+      if (volto && opaco) { const j = J.getElement(i, []), w = W.getElement(i, []); let s = 0; for (let k = 0; k < 4; k++) if (j[k] === testa || j[k] === collo) s += w[k]; if (s > .55 && xyz[i * 3 + 2] > (s > .97 ? .03 : -.02)) ferma[i] = 1; }
     }
-    const I = new Uint32Array(p.getIndices().getArray()), meta = Math.floor(I.length / 3 * rapporto) * 3; const [r] = MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.35, .35, .35, .6, .6], volto ? ferma : null, meta, errore, []);
+    const I = new Uint32Array(p.getIndices().getArray()), meta = Math.floor(I.length / 3 * rapporto) * 3; const [r] = MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.6, .6, .6, .6, .6], volto ? ferma : null, meta, errore, []);
     p.setIndices(d.createAccessor().setType('SCALAR').setArray(r).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
   }
 }
@@ -29,4 +29,4 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato) }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14 }));
   await io.write(a, d); console.log('FATTO', a.slice(R.length), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }
-await modello(lav + '/guerriero.glb', P + 'guerriero_l0.glb', 2048, .56, .5, .0016); await modello(lav + '/guerriero.glb', P + 'guerriero_l1.glb', 1024, .22, .45, .008); await modello(lav + '/guerriero.glb', P + 'guerriero_l2.glb', 512, .075, .4, .03); await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
+await modello(lav + '/guerriero.glb', P + 'guerriero_l0.glb', 2048, .50, .5, .0022); await modello(lav + '/guerriero.glb', P + 'guerriero_l1.glb', 1024, .22, .45, .008); await modello(lav + '/guerriero.glb', P + 'guerriero_l2.glb', 512, .075, .4, .03); await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
