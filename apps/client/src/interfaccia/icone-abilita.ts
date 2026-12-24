@@ -171,7 +171,8 @@ const RICETTE: Record<string, Ricetta> = {
   schivata: ['acqua', (x, c, r) => { falce(x, 40, 56, 46, -70, 40, 18, c); falce(x, 30, 60, 38, -60, 30, 12, c, 0.7); for (let i = 0; i < 7; i++) brilla(x, linea(2 + r() * 10, 18 + i * 11, 36 + r() * 26, 18 + i * 11 - 6), c[1], 1.3, 0.8, c[2]); brilla(x, linea(62, 24, 88, 46, 66, 72), c[1], 4, 1, c[2]); }],
 };
 export const TINTA_EFFETTO: Record<string, string> = { stordimento: 'sole', rallentamento: 'argento', caduta: 'bronzo', veleno: 'veleno', bruciatura: 'brace', provocazione: 'rosso' };
-const RIPIEGO: Record<string, string> = { stordimento: 'tempesta', rallentamento: 'respiro_vento', veleno: 'veleno_lunare', bruciatura: 'fuoco_vuoto', caduta: 'pestone_sismico', provocazione: 'urlo_guerra' };
+const RIPIEGO: Record<string, string> = { stordimento: 'tempesta', rallentamento: 'respiro_vento', veleno: 'veleno_lunare', bruciatura: 'fuoco_vuoto', caduta: 'pestone_sismico', provocazione: 'urlo_guerra',
+  scudo: 'guscio_ombra', segno: 'occhio_falco', segno_branco: 'morso_ombra', silenzio: 'velo_notte', ruolo_lama: 'attacco', ruolo_roccia: 'pelle_bronzo', ruolo_scudo: 'scudo_giada', ruolo_vento: 'respiro_vento', ruolo_fonte: 'fonte_vita', ruolo_eco: 'saetta_errante', ruolo_passo: 'ali_seta' };
 
 const fatte = new Map<string, Tela>();
 export const abilitaConosciute = () => Object.keys(RICETTE);

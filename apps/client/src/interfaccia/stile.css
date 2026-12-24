@@ -81,7 +81,7 @@
 .gruppo-ruota{position:relative;width:98u;height:62u;margin-right:-2u}
 .ruota{position:absolute;left:0;bottom:-16u;width:98u;height:98u;background:var(--t-ruota) 0 0/100% 100% no-repeat!important;border-radius:50%;transition:filter .1s;filter:drop-shadow(0 3u 6u #000c)}
 .ruota .colpo{position:absolute;inset:14%;border-radius:50%;background:radial-gradient(#ffe9b0cc,#ff9a2a66 45%,#0000 70%);opacity:0;transition:opacity .25s}
-.ruota .arma{position:absolute;inset:16%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#2a1c12f2 40%,#120c08e0)}.ruota .arma .ic{position:absolute;left:50%;top:50%;height:128%;width:auto;transform:translate(-50%,-50%) rotate(34deg);filter:drop-shadow(0 2u 4u #000)}
+.ruota .arma{position:absolute;inset:16%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#2a1c12f2 40%,#120c08e0)}.ruota .arma .ic{position:absolute;left:50%;top:50%;height:146%;width:auto;transform:translate(-50%,-50%) rotate(34deg);filter:drop-shadow(0 2u 4u #000)}
 .ruota:hover{filter:brightness(1.25) drop-shadow(0 3u 6u #000c)}.ruota.giu .colpo,.ruota:active .colpo{opacity:1;transition:none}
 .cariche{position:absolute;left:0;right:0;bottom:82u;display:flex;justify-content:center;gap:5u;pointer-events:none}
 .cariche i{width:11u;height:11u;transform:rotate(45deg);background:#15110d;border:1.5u solid #a98f5e;outline:1u solid #000}
@@ -99,6 +99,8 @@
 .casella:active .arte{filter:brightness(1.6)}
 .casella.vuota .arte{background:radial-gradient(#231b14,#0a0705)}
 .casella.senza-mana .arte{filter:saturate(.25) brightness(.55)}.casella.senza-mana::after{content:'';position:absolute;inset:7u;background:#1c50c866;mix-blend-mode:screen;pointer-events:none}
+.colpi{position:absolute;right:9u;top:9u;display:none;gap:3u}.colpi.si{display:flex}.colpi i{width:9u;height:9u;transform:rotate(45deg);background:#0c0907;border:1u solid #d8b56a}.colpi.una i:first-child,.colpi.due i{background:#5ff0dc;box-shadow:0 0 6u #3fd9c8}.tocco .colpi{top:auto;bottom:-3u;right:50%;margin-right:-11u}
+.casella.torna .bordo{background-image:var(--t-casella-accesa);animation:torna .5s ease-in-out infinite alternate}.casella.torna .velo{opacity:.35}@keyframes torna{to{filter:brightness(1.8)}}
 .casella.non-tua .arte{filter:grayscale(1) brightness(.6)}
 .pozione{width:54u;height:54u}.pozione .arte{inset:4u}.pozione .velo{inset:5u}.pozione .tasto{left:9u;top:8u;bottom:auto;font-size:12u;color:#d8c59a}.pozione .liv{right:7u;bottom:7u;font-size:16u}
 .pozione.finita .arte{filter:grayscale(1) brightness(.6)}
@@ -274,6 +276,7 @@
 .vi .spunta{display:flex;align-items:center;gap:9u;min-height:32u;font-size:16u;text-align:left}.spunta i{width:20u;height:20u;flex:none;background:#0a0705;border:1.5u solid #a98f5e;outline:1u solid #000;display:grid;place-items:center}.spunta.si i::after{content:'';width:10u;height:10u;transform:rotate(45deg);background:radial-gradient(circle at 35% 30%,#fff2b0,#e09a2a 55%,#7a3a04);box-shadow:0 0 6u #ffb03a}
 .premi{display:flex;justify-content:space-between;color:#ffcf5a;font-weight:700;margin-bottom:6u}
 .membro{display:flex;align-items:center;gap:9u;padding:5u 0;border-bottom:1u solid #3a2f20}.membro .volto{width:42u;height:42u;border-radius:50%;overflow:hidden;border:2u solid #9a835a;flex:none}.membro .chi{flex:1;min-width:0;display:grid}.membro .chi span{font-weight:700;font-size:16.5u;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.membro small{color:#cdbf9f;font-size:14u}.membro.lontano{opacity:.62}
+.ruoli{display:grid;grid-template-columns:1fr 1fr;gap:5u;padding:7u 0 9u 51u;border-bottom:1u solid #3a2f20}.ruolo{display:flex;align-items:center;gap:8u;padding:4u 7u 4u 4u;text-align:left;background:#0d0a07b0;border:1u solid #5d4d36;color:#f1e7d3;min-height:44u}.ruolo .ic{width:36u;height:36u;flex:none;border:1u solid #9a835a}.ruolo div{min-width:0;display:grid}.ruolo b{font-size:15.5u}.ruolo small{color:#cdbf9f;font-size:13.5u;line-height:1.15}.ruolo:hover:not(:disabled){border-color:#d8b56a}.ruolo.si{border-color:#ffd37a;background:#4a2f12c0}.ricordi .ruolo{flex:1 1 45%}.variante small{display:block;color:#ffb46a;margin-top:2u}.ruolo:disabled{opacity:.5;filter:saturate(.35)}.insegna{width:30u;height:30u;flex:none;border:1u solid #c9a45c;display:block}.insegna .ic{width:100%;height:100%;display:block}.comando{margin:2u 0 6u}
 .gruppo-f>.bt{display:block;margin:4u auto 0}.scelta{display:flex;gap:6u}.scelta .bt{flex:1;white-space:normal}
 
 /* ---- mappa, impostazioni, morte */
@@ -354,3 +357,4 @@
 .verticale .mappa canvas{width:100%}
 .mancino .levetta{left:auto;right:calc(92u + var(--sr) - 61u)}
 @media (prefers-reduced-motion:reduce){.vi *{animation-duration:.01s!important;transition-duration:.01s!important}}
+.verticale .membro{flex-wrap:wrap;justify-content:flex-end}.verticale .membro .chi{flex:1 0 70%}.verticale .ruoli{padding-left:0}

@@ -8,6 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile } from './dom.ts';
 import { iconaAbilita } from './icone-abilita.ts';
 import { iconaOggetto, simbolo } from './icone-oggetti.ts';
+import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
 import { alone, poligono, tela } from './pennello.ts';
@@ -34,9 +35,9 @@ export function creaHud(cx: Contesto) {
   const tondo = (s: string, cls: string, f: () => void) => { const b = el('button', 'tondo ' + cls, copia(simbolo(s))); b.title = t('pulsante.' + s); b.addEventListener('click', f); return b; };
   mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord); hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
   // --- barra bassa
-  const ruota = el('button', 'ruota', el('i', 'colpo'), cx.tocco && el('div', 'arma')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
+  const ruota = el('button', 'ruota', el('i', 'colpo'), el('div', 'arma')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
   const premi = (p: boolean) => (e: Event) => { e.preventDefault(); cx.azione({ a: 'attacca', premuto: p }); classe(ruota, 'giu', p); }; ruota.addEventListener('pointerdown', premi(true)); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) ruota.addEventListener(k, premi(false));
-  const caselle = Array.from({ length: 6 }, (_, i) => { const velo = el('i', 'velo'), sec = el('b', 'sec'), grado = el('b', 'grado'), tasto = el('b', 'tasto'), liv = el('b', 'liv'), arte = el('div', 'arte'), n = el('button', `casella ab${i}`, arte, velo, el('div', 'bordo'), grado, tasto, liv, sec); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'abilita', casella: i }); }); n.dataset.barra = String(i); return { n, arte, velo, sec, grado, tasto, liv, id: undefined as string | null | undefined }; });
+  const tasti = creaPremi(cx), caselle = Array.from({ length: 6 }, (_, i) => { const velo = el('i', 'velo'), sec = el('b', 'sec'), grado = el('b', 'grado'), tasto = el('b', 'tasto'), liv = el('b', 'liv'), arte = el('div', 'arte'), colpi = el('div', 'colpi', el('i'), el('i')), n = el('button', `casella ab${i}`, arte, velo, el('div', 'bordo'), grado, tasto, liv, sec, colpi); n.addEventListener('pointerdown', (e) => { e.preventDefault(); tasti.premi(i); }); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) n.addEventListener(k, () => tasti.lascia(i)); n.dataset.barra = String(i); return { n, arte, velo, sec, grado, tasto, liv, colpi, id: undefined as string | null | undefined }; });
   const pozioni = (['vita', 'mana'] as const).map((tipo) => { const velo = el('i', 'velo'), q = el('b', 'liv'), tasto = el('b', 'tasto'), n = el('button', `casella pozione poz-${tipo}`, el('div', 'arte', copia(iconaOggetto('pozione_' + tipo, 1, 0, 120))), velo, el('div', 'bordo'), tasto, q); n.title = t('barra.pozione_' + tipo); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'pozione', tipo }); }); return { tipo, n, velo, q, tasto, finoA: 0, prima: -1 }; });
   const esp = el('div', 'esp', el('i', 'pieno')), lant = Array.from({ length: 4 }, () => el('i', 'lanterna')); esp.append(...lant); const azioni = el('div', 'azioni', el('div', 'gruppo-ruota', ruota, cariche), ...caselle.map((c) => c.n), ...pozioni.map((p) => p.n));
   const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
@@ -110,12 +111,12 @@ export function creaHud(cx: Contesto) {
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
-      if (cx.tocco && arch.sporco.has('classe') && arch.stato) ruota.querySelector('.arma')!.replaceChildren(copia(iconaOggetto(ARMA_DI[arch.stato.classe], 32, 0, 60)));
+      if (arch.sporco.has('classe') && arch.stato) ruota.querySelector('.arma')!.replaceChildren(copia(iconaOggetto(ARMA_DI[arch.stato.classe], 32, 0, 60)));
       for (const c of arch.sporco) cambi.add(c); arch.sporco.clear();
       // ogni fotogramma: solo ricariche e conti alla rovescia
       const s = arch.stato, ora = arch.ora;
       if (s) {
-        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
+        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'torna', su && puoTornare(a!, ora)); classe(q.colpi, 'si', a?.cariche !== undefined); if (a?.cariche !== undefined) { classe(q.colpi, 'una', a.cariche === 1); classe(q.colpi, 'due', a.cariche >= 2); } classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
         for (const p of pozioni) { const r = p.finoA - ora; classe(p.n, 'ricarica', r > 0); if (r > 0) variabile(p.velo, '--g', `${Math.round((1 - r / RICARICA_POZIONE) * 180) * 2}deg`); }
         const c = s.catena, vc = c.uccisioni >= 5 && c.scadeA > ora; classe(catena, 'si', vc); if (vc) { scrivi(catN, 'x' + c.uccisioni); scrivi(catB, c.bonus > 0 ? t('catena.bonus', { p: perc(c.bonus) }) : ''); variabile(catena, '--v', ((c.scadeA - ora) / DATI.regole.farming.catena.secondi).toFixed(2)); }
       }

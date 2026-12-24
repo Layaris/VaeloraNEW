@@ -64,7 +64,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
-        const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
+        const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
+        else if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
       } else if (e.t === 'caduto' && e.chi === arch.io) { tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
       else if (e.t === 'benvenuto' && e.stato.vita <= 0) finestre.apri('morte');
     },

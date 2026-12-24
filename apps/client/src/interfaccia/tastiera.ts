@@ -1,25 +1,26 @@
 // Tastiera e mouse → AzioneGioco. Li gestisce SOLO l'interfaccia: il mondo 3D non deve ascoltare gli stessi tasti.
 import type { Contesto } from './contesto.ts';
 import type { AzioneTasto } from './impostazioni.ts';
+import { creaPremi } from './premi.ts';
 
 const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo' };
 /** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyB: 'borsa', KeyV: 'abilita', ShiftRight: 'schiva', NumpadEnter: 'chat' };
 const ROTELLA = 0.01;
 export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta(): void; indietro(): boolean }) {
-  const giu = new Set<AzioneTasto>(); let gx = 0, gy = 0, attacco = false, camera = false;
+  const tasti = creaPremi(cx), giu = new Set<AzioneTasto>(); let gx = 0, gy = 0, attacco = false, camera = false;
   const tastoDi = (c: string): AzioneTasto | undefined => (Object.keys(cx.imp.tasti) as AzioneTasto[]).find((k) => cx.imp.tasti[k] === c) ?? ANCHE[c];
   const scrive = () => { const a = document.activeElement; return a instanceof HTMLInputElement && a.type !== 'range'; };
   const nostra = (n: EventTarget | null) => n instanceof Element && cx.radice.contains(n);
   function muovi() { const x = +giu.has('destra') - +giu.has('sinistra'), y = +giu.has('avanti') - +giu.has('indietro'), l = Math.hypot(x, y) || 1; if (x / l !== gx || y / l !== gy) { gx = x / l; gy = y / l; cx.azione({ a: 'muovi', x: gx, y: gy }); } }
-  const lascia = () => { giu.clear(); muovi(); if (attacco) { attacco = false; cx.azione({ a: 'attacca', premuto: false }); } camera = false; };
+  const lascia = () => { tasti.lascia(); giu.clear(); muovi(); if (attacco) { attacco = false; cx.azione({ a: 'attacca', premuto: false }); } camera = false; };
   window.addEventListener('keydown', (e) => {
     if (scrive()) return; if (e.code === 'Escape') { if (!fai.indietro()) cx.apri('impostazioni'); return; }
     const k = tastoDi(e.code); if (!k || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (e.repeat) return;
     if (k === 'avanti' || k === 'indietro' || k === 'sinistra' || k === 'destra') { giu.add(k); return muovi(); }
     const f = FINESTRE[k]; if (f) return cx.aperta(f) ? cx.chiudi(f) : cx.apri(f);
-    if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) cx.azione({ a: 'abilita', casella: +k[2] - 1 });
+    if (k === 'chat') fai.chatta(); else if (k === 'interagisci') fai.interagisci(); else if (k === 'salta') cx.azione({ a: 'salta' }); else if (k === 'schiva') cx.azione({ a: 'schiva' }); else if (k === 'bersaglio') cx.azione({ a: 'bersaglio' }); else if (k === 'vita' || k === 'mana') cx.azione({ a: 'pozione', tipo: k }); else if (k.startsWith('ab')) tasti.premi(+k[2] - 1);
   });
-  window.addEventListener('keyup', (e) => { const k = tastoDi(e.code); if (k && giu.delete(k)) muovi(); }); window.addEventListener('blur', lascia);
+  window.addEventListener('keyup', (e) => { const k = tastoDi(e.code); if (k?.startsWith('ab') && k.length === 3) tasti.lascia(+k[2] - 1); if (k && giu.delete(k)) muovi(); }); window.addEventListener('blur', lascia);
   window.addEventListener('mousedown', (e) => { if (nostra(e.target)) return; if (scrive()) (document.activeElement as HTMLElement).blur(); if (e.button === 2) camera = true; else if (e.button === 0 && !cx.aperta()) { attacco = true; cx.azione({ a: 'attacca', premuto: true }); } });
   window.addEventListener('mousemove', (e) => { if (camera) cx.azione({ a: 'camera', dx: e.movementX, dy: e.movementY }); });
   window.addEventListener('mouseup', (e) => { if (e.button === 2) camera = false; else if (e.button === 0 && attacco) { attacco = false; cx.azione({ a: 'attacca', premuto: false }); } });

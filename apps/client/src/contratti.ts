@@ -7,7 +7,7 @@ export type AzioneGioco =
   | { a: 'camera'; dx: number; dy: number }         // trascinamento in pixel
   | { a: 'zoom'; d: number }
   | { a: 'attacca'; premuto: boolean }
-  | { a: 'abilita'; casella: number }               // 0..5
+  | { a: 'abilita'; casella: number; /** tasto tenuto premuto: va in `carico` del comando 'abilita' */ carico?: true } // 0..5
   | { a: 'schiva' } | { a: 'salta' } | { a: 'interagisci' } | { a: 'raccogli' }
   | { a: 'pozione'; tipo: 'vita' | 'mana' }
   | { a: 'bersaglio' }

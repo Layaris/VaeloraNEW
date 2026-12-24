@@ -1,7 +1,7 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
-import { copia, el, num, t } from './dom.ts';
+import { copia, el, haTesto, num, t } from './dom.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
 import type { Tela } from './pennello.ts';
 
@@ -14,6 +14,12 @@ export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => voceCatalogo(o.id
 /** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
 export const nomeIncisione = (tipo: string, valore: number) => `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${tipo.replace(/\s*-?%?$/, '')}`;
 
+/** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
+export function effettoOggetto(v: VoceCatalogo): string {
+  for (const k of ['cosa.' + v.id, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
+  const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${m[4].replace('.', ',')}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : m[1]}`;
+  return v.effetto[0].toUpperCase() + v.effetto.slice(1);
+}
 /** Riga "Attacco 120 (+14)" con il confronto: freccia e colore, così si legge anche senza colori. */
 function riga(nome: string, v: number, prima: number | null) {
   const r = el('div', 'riga', el('span', '', nome), el('b', '', num(v)));
@@ -28,7 +34,7 @@ export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indo
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
   if (s.difesa) d.append(riga(t('stat.difesa'), s.difesa, c && c.difesa));
   for (const i of o.incisioni ?? []) d.append(el('div', 'incisione', nomeIncisione(i.tipo, i.valore)));
-  if (v.effetto) d.append(el('p', '', v.effetto));
+  const cosa = effettoOggetto(v); if (cosa) d.append(el('p', '', cosa));
   if (v.posto || v.livello > 1) d.append(el('div', 'nota' + (st && st.livello < v.livello ? ' no' : ''), t('ogg.livello', { n: v.livello })));
   if (v.classi.length < 4) d.append(el('div', 'nota' + (st && !v.classi.includes(st.classe) ? ' no' : ''), v.classi.map((k) => t('classe.' + k)).join(', ')));
   if (addosso) d.append(el('div', 'nota', t('ogg.confronto', { nome: nomeOggetto(addosso) })));

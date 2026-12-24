@@ -84,14 +84,14 @@ export function creaScritte(cx: Contesto) {
         const n = cx.arch.enti.get(a.a), p = vista.sulloSchermo(a.a, (ALTO[n?.e.tipo ?? 'giocatore'] ?? 2) + 0.35); if (!p) continue;
         const r = raffiche.get(a.a) ?? { n: 0, t: -9 }; r.n = cx.arch.ora - r.t < 0.5 ? r.n + 1 : 0; r.t = cx.arch.ora; raffiche.set(a.a, r); if (raffiche.size > 60) raffiche.clear();
         const libera = numeri.find((k) => !k.s) ?? numeri.reduce((u, v) => (v.t > u.t ? v : u)), [px, colori, bordo] = STILI[a.stile], lato = ((r.n % 5) - 2) * 34 * (r.n ? 1 : 0), s = dipinta(a.testo, Math.round(px * Math.max(0.85, Math.min(1.3, cx.u))), colori, bordo);
-        const nx = p.x + lato; let ny = Math.min(p.y - 18, (cime.get(a.a) ?? 1e9) - s.h * 0.55 - 6) - Math.floor(r.n / 5) * 22; // sopra il nome, mai addosso
+        let nx = p.x + lato, ny = Math.min(p.y - 18, (cime.get(a.a) ?? 1e9) - s.h * 0.55 - 6) - Math.floor(r.n / 5) * 22; // sopra il nome, mai addosso
         const cima = ny - (cx.tocco ? 60 : 110); for (let g = 0; g < 8 && ny > cima; g++) { const nome = nomiQui.find((k) => Math.abs(k[0] + k[2] / 2 - nx) < (k[2] + s.w) / 2 - 6 && ny + s.h * 0.4 > k[1] && ny - s.h * 0.4 < k[1] + k[3]); if (nome) { ny = nome[1] - s.h * 0.42; continue; } const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; ny = urto.y - (urto.s!.h + s.h) * 0.37; } // mai due numeri uno sopra l'altro
-        if (cx.tocco) ny = Math.max(ny, 62 * cx.u); // sotto la targa del bersaglio
+        if (cx.tocco && ny < 86 * cx.u) { ny = 86 * cx.u; for (let g = 0; g < 4; g++) { const urto = numeri.find((k) => k !== libera && k.s && k.t < 0.5 && Math.abs(k.x - nx) < (k.s.w + s.w) * 0.42 && Math.abs(k.y - ny) < (k.s.h + s.h) * 0.36); if (!urto) break; nx = urto.x + (urto.s!.w + s.w) * 0.43 * (nx < urto.x ? -1 : 1); } } // sotto la targa del bersaglio: se non c'è posto in alto, di fianco
         Object.assign(libera, { s, x: nx, y: ny, vx: lato * 0.5, vy: a.stile === 'critico' ? -46 : -62, t: 0, durata: a.stile === 'critico' ? 1.15 : 0.9, k: a.stile === 'critico' ? 1 : 0.94 });
       }
       for (const n of numeri) if (n.s) {
         n.t += dt; const p = n.t / n.durata; if (p >= 1) { n.s = null; continue; } n.x += n.vx * dt; n.y += n.vy * dt * (1 - p); const k = n.k * (p < 0.12 ? 1.7 - (p / 0.12) * 0.7 : 1);
-        metti(n.s, n.x - (n.s.w * k) / 2, n.y - (n.s.h * k) / 2, k, p > 0.65 ? (1 - p) / 0.35 : 1);
+        metti(n.s, n.x - (n.s.w * k) / 2, n.y - (n.s.h * k) / 2, k, Math.min(p > 0.65 ? (1 - p) / 0.35 : 1, cx.tocco ? Math.max(0, Math.min(1, (n.y / cx.u - 66) / 12)) : 1));
       }
       x.globalAlpha = 1;
     },

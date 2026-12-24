@@ -3,6 +3,7 @@ import type { Comando, Oggetto } from '@vaelora/protocol';
 import { DATI, listino, MOSTRI, voceCatalogo } from '@vaelora/shared';
 import { carta } from '../carta.ts';
 import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
+import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeTasto, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
@@ -48,20 +49,32 @@ export const mappa: Costruttore = (cx) => {
   disegna(); return { titolo: dati?.nome, larga: 640, nodo: el('div', 'mappa', q, el('p', 'spiega', t('mappa.aiuto'))), ogni() { const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo) { ultimo = o; disegna(); } } };
 };
 
+interface Ruolo { id: string; nome: string; effetto: string; valori: Record<string, number>; dalComando: number }
+const RUOLI = DATI.gruppo.ruoli as unknown as Ruolo[];
+/** il valore del gradino più alto raggiunto (come nella simulazione) */
+const gradino = (v: Record<string, unknown>, l: number) => Object.entries(v).reduce((u, [k, x]) => (typeof x === 'number' && l >= +k ? x : u), 0);
 export const gruppo: Costruttore = (cx, f) => {
-  const nodo = el('div', 'gruppo-f');
+  const nodo = el('div', 'gruppo-f'); let sceglie: number | null = null;
+  /** i sette ruoli da dare a un compagno: spenti quelli che il Comando non permette ancora */
+  function ruoliPer(chi: number, suo: string | undefined, comando: number, presi: Map<string, number>, pieno: boolean) {
+    const uguali = comando >= DATI.gruppo.comando.massimo ? DATI.gruppo.stessoRuolo.a20 : DATI.gruppo.stessoRuolo.finoA19, dai = (ruolo: string | null) => { cx.invia({ t: 'gruppo', azione: 'ruolo', chi, ruolo }); sceglie = null; disegna(); };
+    return el('div', 'ruoli', ...RUOLI.map((r) => { const chiuso = comando < r.dalComando, b = el('button', 'ruolo' + (suo === r.id ? ' si' : ''), copia(iconaAbilita('ruolo_' + r.id)), el('div', '', el('b', '', r.nome), el('small', '', chiuso ? t('gruppo.dal_comando', { n: r.dalComando }) : `+${perc(gradino(r.valori, comando))} ${r.effetto}`))); b.disabled = chiuso || (suo !== r.id && ((pieno && !suo) || (presi.get(r.id) ?? 0) >= uguali)); b.addEventListener('click', () => dai(suo === r.id ? null : r.id)); return b; }), suo ? bottone(t('gruppo.togli_ruolo'), () => dai(null)) : false);
+  }
   function disegna() {
     const g = cx.arch.gruppo, s = cx.arch.stato, mio = cx.arch.io; nodo.replaceChildren(); if (!s) return; const capo = !g || g.capo === mio, sicuro = (k: string, chi: string, fai: () => void) => bottone(t('gruppo.' + k), () => f.chiedi(t(`gruppo.${k}_sicuro`, { nome: chi }), t('gruppo.' + k), fai));
     if (!g) nodo.append(el('p', 'spiega', t('gruppo.vuoto')));
     else {
       nodo.append(el('div', 'premi', el('span', '', t('gruppo.bonus', { p: perc(g.bonusEsp) })), el('span', '', t('gruppo.affiatamento', { p: perc(g.affiatamento) }))));
-      for (const m of g.membri) { const r = el('div', 'membro' + (m.vicino ? '' : ' lontano'), el('div', 'volto', ritratto(m.classe, 'm')), el('div', 'chi', el('span', '', m.id === g.capo && copia(simbolo('corona', 32)), m.nome), el('small', '', `${t('classe.' + m.classe)} · ${t('nome.livello', { n: m.livello })}`)), el('small', 'stato', t(m.id === mio ? 'gruppo.tu' : m.vicino ? 'gruppo.vicino' : 'gruppo.lontano'))); if (capo && m.id !== mio) r.append(sicuro('capo', m.nome, () => cx.invia({ t: 'gruppo', azione: 'capo', chi: m.id })), sicuro('espelli', m.nome, () => cx.invia({ t: 'gruppo', azione: 'espelli', chi: m.id }))); nodo.append(r); }
+      const comando = g.comando ?? 0, quanti = g.ruoli ?? 0, presi = new Map<string, number>(); let dati = 0; for (const m of g.membri) if (m.ruolo) { dati++; presi.set(m.ruolo, (presi.get(m.ruolo) ?? 0) + 1); }
+      if (comando || capo) nodo.append(el('p', 'spiega comando', quanti ? t('gruppo.comando', { n: comando, dati, quanti }) : t('gruppo.senza_comando')));
+      for (const m of g.membri) { const r = el('div', 'membro' + (m.vicino ? '' : ' lontano'), el('div', 'volto', ritratto(m.classe, 'm')), el('div', 'chi', el('span', '', m.id === g.capo && copia(simbolo('corona', 32)), m.nome), el('small', '', `${t('classe.' + m.classe)} · ${t('nome.livello', { n: m.livello })}`), !m.vicino && m.id !== mio && el('small', '', t('gruppo.lontano'))), el('small', 'stato', m.id === mio ? t('gruppo.tu') : '')), ruolo = RUOLI.find((k) => k.id === m.ruolo); if (ruolo) { const i = el('i', 'insegna', copia(iconaAbilita('ruolo_' + ruolo.id))); i.title = `${ruolo.nome}: ${ruolo.effetto}`; r.insertBefore(i, r.lastChild); }
+        if (capo && quanti && m.id !== mio) r.append(bottone(t('gruppo.da_ruolo'), () => { sceglie = sceglie === m.id ? null : m.id; disegna(); }, sceglie === m.id ? 'si' : '')); if (capo && m.id !== mio) r.append(sicuro('capo', m.nome, () => cx.invia({ t: 'gruppo', azione: 'capo', chi: m.id })), sicuro('espelli', m.nome, () => cx.invia({ t: 'gruppo', azione: 'espelli', chi: m.id }))); nodo.append(r); if (capo && quanti && sceglie === m.id && m.id !== mio) nodo.append(ruoliPer(m.id, m.ruolo, comando, presi, dati >= quanti)); }
       const modi = el('div', 'scelta'); for (const m of ['equa', 'livello'] as const) { const b = bottone(t('gruppo.modo_' + m), () => cx.invia({ t: 'gruppo', azione: 'modo', modo: m }), g.modo === m ? 'si' : ''); b.disabled = !capo; modi.append(b); } nodo.append(el('div', 'capo', el('span', '', t('gruppo.divisione'))), modi, el('p', 'spiega', t('gruppo.spiega_' + g.modo)), sicuro('esci', '', () => cx.invia({ t: 'gruppo', azione: 'esci' })));
     }
     if (!capo) return; const io = cx.arch.enti.get(mio), dist = (n: { x: number; z: number }) => (io ? Math.hypot(n.x - io.x, n.z - io.z) : 0), vicini = [...cx.arch.enti].filter(([id, n]) => n.e.tipo === 'giocatore' && id !== mio && !n.e.ostile && !g?.membri.some((m) => m.id === id)).sort((a, b) => dist(a[1]) - dist(b[1])).slice(0, 5);
     nodo.append(el('div', 'capo', el('span', '', t('gruppo.vicini')))); if (!vicini.length) nodo.append(el('p', 'spiega', t('gruppo.nessuno_vicino'))); for (const [id, n] of vicini) nodo.append(el('div', 'membro', el('div', 'chi', el('span', '', n.e.nome), el('small', '', t('nome.livello', { n: n.e.livello }))), bottone(t('gruppo.invita'), () => cx.invia({ t: 'gruppo', azione: 'invita', chi: id }), 'forte')));
   }
-  disegna(); return { larga: 470, nodo, aggiorna(c) { if (c.has('gruppo')) disegna(); } };
+  disegna(); return { larga: 560, nodo, aggiorna(c) { if (c.has('gruppo')) disegna(); } };
 };
 
 export const impostazioni: Costruttore = (cx) => {

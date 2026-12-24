@@ -1,8 +1,10 @@
 // Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
 import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { caselleCoperte, cisiSta, COLONNE, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, voceCatalogo } from '@vaelora/shared';
+import { caselleCoperte, cisiSta, COLONNE, PAGINE, PER_PAGINA, DATI, prezzoVendita, RIGHE, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, copia, el, num, t } from '../dom.ts';
+import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
+import { NOME_ABILITA } from '../hud.ts';
+import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
@@ -28,10 +30,17 @@ const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_s
 
 /** Libri, tonici, pergamene. Le pergamene che lavorano su un pezzo chiedono prima quale. */
 function usa(cx: Contesto, f: Finestre, o: Oggetto) {
-  const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => { if (e.ok) cx.avviso(t('ogg.usato', { nome: v.nome }), 'buono'); }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
+  const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => {
+    if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
+    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: v.nome }), d.riuscito === false ? 'cattivo' : 'buono');
+  }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
   if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
     const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));
     const via = f.domanda(el('p', '', t('ogg.su_quale', { nome: v.nome })), pezzi.length ? el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k); f.suggerisci(n, () => schedaOggetto(k, st)); n.addEventListener('click', () => { via(); if (rinnovo) rinnova(k); else manda({ su: primaCasella(cx, k.uid) }); }); return n; })) : el('p', 'spiega', t('ogg.nessun_pezzo')), bottone(t('no'), () => via())); return;
+  }
+  if (v.id === 'pietra_del_ricordo') {
+    const P = DATI.regole.abilita.pietraDelRicordo, pronte = st.abilita.filter((a) => a.grado === 'A'), fama = st.fama ?? 0;
+    const via = f.domanda(el('h4', '', v.nome), el('p', '', t(pronte.length ? 'ricordo.quale' : 'ricordo.nessuna')), ...(pronte.length ? [el('div', 'scelte ricordi', ...pronte.map((a) => { const b = el('button', 'ruolo', copia(iconaAbilita(a.id)), el('div', '', el('b', '', NOME_ABILITA.get(a.id) ?? ''), el('small', '', `${a.libri ?? 0} / 10`))); b.disabled = fama < P.costoFama; b.addEventListener('click', () => { via(); manda({ abilita: a.id }); }); return b; }))] : []), el('p', 'spiega', t('ricordo.spiega', { p: perc(P.riuscita), n: num(P.costoFama), fama: num(fama) })), bottone(t('no'), () => via())); return;
   }
   manda({});
   function rinnova(k: Oggetto) {
