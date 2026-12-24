@@ -34,7 +34,7 @@ export interface Interfaccia {
   /** apre una finestra dal mondo 3D: 'fabbro', 'negozio' (dati: id del negozio), 'borsa', 'personaggio', 'abilita', 'mappa', 'gruppo', 'impostazioni' */
   apri?(finestra: string, dati?: string): void;
 }
-export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean; /** chiamata all'avvio e quando il giocatore sposta i cursori: da copiare in audio.volumi */ volumi?(v: Audio3D['volumi']): void }) => Interfaccia;
+export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean; /** chiamata all'avvio e quando il giocatore sposta i cursori: da copiare in audio.volumi */ volumi?(v: Audio3D['volumi']): void; /** facoltativa: mette il modello 3D vivo dentro il quadro della finestra Personaggio (una tela larga quanto il quadro). Se torna una funzione il disegno fisso non si vede; la funzione viene chiamata alla chiusura */ figura?(quadro: HTMLElement, stato: StatoGiocatore): (() => void) | void }) => Interfaccia;
 
 export interface Audio3D {
   /** da chiamare dentro il primo tocco */
