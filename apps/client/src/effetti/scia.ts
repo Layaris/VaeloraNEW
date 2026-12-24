@@ -20,7 +20,7 @@ export class Scia {
        void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
         float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
         float velo=pow(y,1.15)*.62, testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.13,e-.24*n(vec2(y*17.,tempo*7.))*max(0.,y*lunga-.95)),smoothstep(.95,1.15,y*lunga));
-        vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,vec3(.085,.055,.24),smoothstep(.30,.92,e)*.82*(1.-filo*.7)); a*=viva; c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
+        vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,mix(vec3(.085,.055,.24),vec3(.06,.20,.66),step(.7,nucleo)),smoothstep(.30,.86,e)*.86*(1.-filo*.45)); a*=viva; c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
        ${copre(.85)} }` }));
@@ -42,6 +42,8 @@ export class Scia {
     this.tempo.value = t;
     if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
     this.viva = this.attiva ? 1 : Math.max(0, 1 - (t - this.fine) / SPEGNE); if (this.viva <= 0) this.punti.length = 0; this.uViva.value = this.viva * this.viva;
+    // la lama inverte il verso: il taglio vero comincia qui, la rincorsa non lascia un angolo nel nastro
+    if (this.attiva && this.punti.length > 1) { A.copy(punta).sub(base).multiplyScalar(this.lunga).add(base).sub(this.punti[0].b); B.copy(this.punti[0].b).sub(this.punti[1].b); if (A.dot(B) < -0.2 * A.length() * B.length() && A.length() > 0.02) this.punti.length = 1; }
     if (this.viva > 0) { const riuso = this.punti.length >= STORIA ? this.punti.pop()! : { a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0 }; riuso.a.copy(base); riuso.b.copy(punta).sub(base).multiplyScalar(this.lunga).add(base); riuso.t = t; this.punti.unshift(riuso); }
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;

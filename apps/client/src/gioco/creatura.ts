@@ -19,7 +19,7 @@ function vesti(m: THREE.MeshStandardMaterial, specie: string, t?: Tinta) {
 const accesi = new Map<string, THREE.MeshStandardMaterial>();
 function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
-  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + .7 * max(0., lontano - 4.)) * min(1., 7. / lontano); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
+  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
 
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; morto = false; private una = 0;

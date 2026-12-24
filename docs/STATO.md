@@ -35,6 +35,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Abilità, quinto giro (con il video contro i lupi) | 86 | effetti lontani dal nemico, lupi sbiancati, reazioni deboli (rifatti dopo il voto) |
 | 24/12/2026 | Abilità, sesto giro (tutte contro tre lupi) | 88 | scie staccate, leone di spalle che copre l'eroe, zolle ferme a mezz'aria (rifatti dopo il voto) |
 | 24/12/2026 | Abilità, settimo giro (anche viste dall'avversario) | 89 | Furia con le ali, schegge troppo chiare, colonna davanti all'eroe, corpo troppo acceso (rifatti dopo il voto) |
+| 24/12/2026 | Abilità, ottavo giro | 89 (media 89,5) | Furia di spalle, falò della Lama, finale vuoto dello Spaccaguardia (rifatti dopo il voto); manca la prova in movimento |
 | 24/12/2026 | Camminata, corsa, arresto, giro, pendii | 83 | arresto e giro bruschi (74); i passi sono a 88 |
 | 24/12/2026 | Borgo di Lumeria, undicesima tavola | 84 | albero a grumi, stoffe sfocate, fabbro |
 | 24/12/2026 | Valle, settima tavola | 76 | buco nel confine al varco, parete, bosco poco fitto |
