@@ -32,11 +32,11 @@ function quanteIncisioni(r: Rarita, caso: Caso): number {
   return parseInt(t, 10) || 0;
 }
 /** Mai due uguali sullo stesso pezzo. Famiglia ed elemento si scelgono qui: "forte contro una famiglia %:bestie". */
-export function tiraIncisioni(id: string, rarita: Rarita, livello: number, caso: Caso): { tipo: string; valore: number }[] {
+export function tiraIncisioni(id: string, rarita: Rarita, livello: number, caso: Caso, quante = quanteIncisioni(rarita, caso), evita: readonly string[] = []): { tipo: string; valore: number }[] {
   const v = voceCatalogo(id); if (!v.posto) return [];
   const [min, max] = rarita === 'raro' || rarita === 'leggendario' ? [0.45, 1] : [0, 0.6];   // incisioni.json, _nota
-  const tutte = Object.entries(incisioniDi(v.posto)), fuori: { tipo: string; valore: number }[] = [];
-  for (let n = quanteIncisioni(rarita, caso); n > 0 && tutte.length; n--) {
+  const tutte = Object.entries(incisioniDi(v.posto)).filter(([t]) => !evita.some((x) => x.split(':')[0] === t)), fuori: { tipo: string; valore: number }[] = [];
+  for (let n = quante; n > 0 && tutte.length; n--) {
     const [tipo, tetto] = tutte.splice(caso.intero(0, tutte.length - 1), 1)[0];
     const passo = tipo.endsWith('%') ? 10 : 1, valore = tetto * (0.25 + 0.75 * livello / 99) * caso.tra(min, max);
     const di = tipo.includes('famiglia') ? ':' + caso.scegli(I.famiglie) : tipo.includes('elemento') ? ':' + caso.scegli(I.elementi) : '';
@@ -45,7 +45,8 @@ export function tiraIncisioni(id: string, rarita: Rarita, livello: number, caso:
   return fuori;
 }
 
-export interface Caduta { oggetto: Oggetto; di: Entita }
+/** dado = raro: in gruppo si tira (docs/01.6) */
+export interface Caduta { oggetto: Oggetto; di: Entita; dado: boolean }
 type Crea = SistemaOggetti['crea'];
 /** a chi tocca: chi aspetta da più tempo tra gli aventi diritto (a pari merito, id più basso) */
 const turno = (di: Entita[]) => di.reduce((a, b) => ((b.g!.oggetti.turno ?? 0) < (a.g!.oggetti.turno ?? 0) || ((b.g!.oggetti.turno ?? 0) === (a.g!.oggetti.turno ?? 0) && b.id < a.id) ? b : a));
@@ -60,7 +61,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
   const prova = (chi: Entita[], p: number, cosa: () => Oggetto, dado = false) => {
     const e = dado ? caso.scegli(chi) : turno(chi);
     if (!caso.prova(Math.min(1, p * trovati(e)) * fattoreLivello(L - e.livello))) return false;
-    fuori.push({ oggetto: cosa(), di: e }); if (!dado) e.g!.oggetti.turno = ++giro;
+    fuori.push({ oggetto: cosa(), di: e, dado }); if (!dado) e.g!.oggetti.turno = ++giro;
     return true;
   };
   if (caduto.tipo === 'pietra') {

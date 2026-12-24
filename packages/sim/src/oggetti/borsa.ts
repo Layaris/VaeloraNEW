@@ -3,11 +3,11 @@ import type { Oggetto } from '@vaelora/protocol';
 import { CASELLE, caselleCoperte, cisiSta, occupazione, primaLibera, voceCatalogo } from '@vaelora/shared';
 
 export type Borsa = (Oggetto | null)[];
-export const borsaVuota = (): Borsa => new Array(CASELLE).fill(null);
+export const borsaVuota = (caselle = CASELLE): Borsa => new Array(caselle).fill(null);
 export const copia = (o: Oggetto): Oggetto => ({ ...o, ...(o.incisioni && { incisioni: o.incisioni.map((i) => ({ ...i })) }) });
 
 /** casella dell'oggetto che copre quella toccata, -1 se vuota */
-export const origine = (b: Borsa, casella: number) => (Number.isInteger(casella) && casella >= 0 && casella < CASELLE ? (b[casella] ? casella : occupazione(b)[casella]) : -1);
+export const origine = (b: Borsa, casella: number) => (Number.isInteger(casella) && casella >= 0 && casella < b.length ? (b[casella] ? casella : occupazione(b)[casella]) : -1);
 /** due pile che possono diventare una */
 export const siUnisce = (a: Oggetto, b: Oggetto) => a.id === b.id && a.livello === b.livello && a.rarita === b.rarita && !a.bloccato === !b.bloccato && a.piu === b.piu && voceCatalogo(a.id).impila > 1;
 
@@ -35,7 +35,7 @@ export function sposta(b: Borsa, da: number, a: number): EsitoSposta {
   da = origine(b, da); const o = da < 0 ? null : b[da];
   if (!o) return 'vuota';
   if (a === da) return 'ok';
-  const v = voceCatalogo(o.id), coperte = caselleCoperte(a, v.ingombro);
+  const v = voceCatalogo(o.id), coperte = caselleCoperte(a, v.ingombro, b.length);
   if (!coperte) return 'fuori';
   const occ = occupazione(b, [da]), sotto = [...new Set(coperte.map((k) => occ[k]).filter((k) => k >= 0))];
   if (!sotto.length) { b[da] = null; b[a] = o; return 'ok'; }
@@ -56,7 +56,7 @@ export function sposta(b: Borsa, da: number, a: number): EsitoSposta {
 export function ordina(b: Borsa): Borsa | null {
   const area = (o: Oggetto) => { const [l, a] = voceCatalogo(o.id).ingombro; return a * 100 + l; };
   const lista = b.filter((o): o is Oggetto => !!o).map(copia).sort((x, y) => area(y) - area(x) || (x.id < y.id ? -1 : x.id > y.id ? 1 : y.piu - x.piu || (x.uid < y.uid ? -1 : 1)));
-  const n = borsaVuota();
+  const n = borsaVuota(b.length);
   return lista.every((o) => metti(n, o)) ? n : null;
 }
 

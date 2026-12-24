@@ -28,7 +28,8 @@ export interface Simulazione {
 const CELLA = 16;
 const RIPOSO = { dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo' as const, azioneFinoA: 0, ultimoScontro: -999, morto: false };
 
-export function creaSimulazione(opz: { mappa: MappaSim; seme: number }): Simulazione {
+/** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
+export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number }): Simulazione {
   const griglia = new Map<number, Set<Entita>>();
   const cellaDi = new Map<IdEntita, number>();
   const chiave = (x: number, z: number) => (Math.floor(x / CELLA) + 4096) * 8192 + Math.floor(z / CELLA) + 4096;
@@ -47,6 +48,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number }): Simulaz
   const mondo: Mondo = {
     ora: 0, passo: 0, seme: opz.seme, mappa: opz.mappa, caso: creaCaso(opz.seme),
     entita: new Map(), giocatori: new Map(), s: {} as Sistemi,
+    adesso: () => (opz.inizio ?? 0) + mondo.ora,
     nuovoId: () => ++ultimoId,
     aggiungi(p) {
       const e = { ...RIPOSO, effetti: [], ...p, id: p.id ?? mondo.nuovoId() } as Entita;

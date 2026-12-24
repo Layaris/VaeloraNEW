@@ -1,15 +1,19 @@
 // OGGETTI: borsa, bottino, Fabbro, negozi. Ogni operazione o riesce tutta o non parte: niente si duplica, niente si perde.
 import { type Oggetto, type PostoEquip, PASSO } from '@vaelora/protocol';
-import { DATI, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
+import { CASELLE_MAGAZZINO, DATI, listino, negozioEsiste, PILA, preventivo, prezzoVendita, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } from '../nucleo.ts';
-import { scheda } from '../vista/index.ts';
-import { type Borsa, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
+import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
+import { creaDado, SECONDI } from './dado.ts';
+import { battezza, type Esito, no, privato, PROVVISORIO } from './privato.ts';
+import { creaUso } from './usa.ts';
 
 // Misure tecniche (non stanno nei dati).
 /** m dal personaggio al PNG */ const VICINO_AL_PNG = 6;
 /** m per raccogliere con il comando */ const PORTATA_RACCOLTA = 3;
 /** s in cui raccoglie solo chi ha il turno (docs/01.6) */ const RISERVA = 15;
+/** altri s in cui raccoglie solo il gruppo, poi tutti */ const RISERVA_GRUPPO = 15;
+/** oggetti venduti che si possono ricomprare (docs/06.3) */ const RIACQUISTO = 20;
 /** s prima di sparire */ const SPARISCE = 90, SPARISCE_RARO = 300;
 /** raccolta automatica ogni tanti passi */ const OGNI = Math.round(0.2 / PASSO);
 /** operazioni ricordate per giocatore */ const MEMORIA = 100;
@@ -17,24 +21,21 @@ const POZIONI_INIZIALI = { vita: 20, mana: 10 };
 /** docs/06.2 "Insieme": pezzi della stessa serie -> bonus in % */
 const INSIEME: [number, string, number][] = [[3, 'vita %', 3], [5, 'attacco %', 3]];
 const ANNUNCIO_DAL_GRADO = 7;
+/** id che nessuno ha: finché si tira il dado non raccoglie nessuno */ const NESSUNO = 0;
 /** si raccolgono da soli (docs/30): il resto con un tasto */
 const DA_SOLI = new Set(['materiale', 'pozione', 'aiuto']);
 
-type Esito = { ok: boolean; motivo?: string; dati?: unknown };
-interface Privato { op?: [string, Esito][]; turno?: number; sfortuna?: number }
-const no = (motivo: string): Esito => ({ ok: false, motivo });
+interface Posa { oggetto?: Oggetto; aurei?: number; di: IdEntita[]; aMano?: boolean; gruppo?: IdEntita[]; dado?: boolean }
 
 export function creaOggetti(m: Mondo): SistemaOggetti {
   const aTerra = new Set<Entita>();
-  const privato = (e: Entita) => e.g!.oggetti as Privato;
   const borsa = (e: Entita): Borsa => e.g!.stato.borsa;
   let ultimo = 0;
 
   const s: SistemaOggetti = {
     crea(id, o = {}) {
       const v = voceCatalogo(id);
-      // seme e passo tengono distinti gli oggetti di partenze diverse del server
-      const uid = [m.seme, m.passo, ++ultimo, Math.floor(m.caso.numero() * 2 ** 32)].map((n) => n.toString(36)).join('-');
+      const uid = PROVVISORIO + (++ultimo).toString(36);            // quello vero glielo dà il primo che lo riceve (battezza)
       return { uid, id, quanti: v.impila > 1 ? Math.max(1, o.quanti ?? 1) : 1, piu: v.posto ? o.piu ?? 0 : 0, rarita: o.rarita ?? 'comune', livello: v.posto ? v.livello : o.livello ?? v.livello, ...(o.incisioni?.length && { incisioni: o.incisioni }) };
     },
     dai(e, o) {
@@ -43,15 +44,15 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
         if (st.pozioni[p] + o.quanti > PILA) return false;
         st.pozioni[p] += o.quanti; m.sporca(e, 'pozioni'); return true;
       }
-      if (!metti(st.borsa, o)) return false;
+      if (!metti(st.borsa, battezza(e, o, m.caso))) return false;
       m.sporca(e, 'borsa'); return true;
     },
     corredo(e) {
       const st = e.g!.stato, classe = DATI.classi.classi.find((c) => c.id === st.classe)!, arma = classe.armi[0].tipo.replace(' ', '_');
       const corazza = DATI.oggetti.armature.find((a) => a.classe === st.classe)!.nome.toLowerCase().replace(' ', '_');
-      for (const id of [`${arma}_1`, `${corazza}_1`, 'stivali_1']) { const o = s.crea(id); st.indossato[voceCatalogo(id).posto!] = o; }
+      for (const id of [`${arma}_1`, `${corazza}_1`, 'stivali_1']) { const o = battezza(e, s.crea(id), m.caso); st.indossato[voceCatalogo(id).posto!] = o; }
       st.pozioni = { ...POZIONI_INIZIALI };
-      m.sporca(e, 'borsa', 'indossato', 'pozioni'); vesti(e, false); m.s.giocatore.ricalcola(e);
+      m.sporca(e, 'borsa', 'indossato', 'pozioni'); vesti(e); m.s.giocatore.ricalcola(e);
     },
     bonus(e) {
       const r: BonusOggetti = { attArma: 0, difesa: 0, incisioni: {}, arma: null }, serie = new Map<number, number>(), ind = e.g!.stato.indossato;
@@ -70,16 +71,21 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     lascia(x, z, cosa, di) { posa(x, z, cosa.map((c) => ({ ...c, di })), RISERVA); },
     bottinoDi(caduto, di) {
       const c = cadute(caduto, di, m.caso, s.crea, (e) => 1 + (s.bonus(e).incisioni['oggetti trovati %'] ?? 0) / 100);
-      posa(caduto.x, caduto.z, c.map((k) => ({ oggetto: k.oggetto, di: [k.di.id] })), personale(caduto) ? SPARISCE_RARO : RISERVA);
+      // in gruppo: prima chi ha il turno, poi il gruppo, poi tutti; i rari al dado. Boss: ognuno il suo, e lo vede solo lui.
+      const mio = personale(caduto), gruppo = !mio && di.length > 1 ? di.map((e) => e.id) : undefined;
+      posa(caduto.x, caduto.z, c.map((k) => ({ oggetto: k.oggetto, di: [k.di.id], ...(gruppo && { gruppo, dado: k.dado }) })), mio ? SPARISCE_RARO : RISERVA);
     },
     passo() {
       if (!aTerra.size || m.passo % OGNI) return;
-      for (const b of aTerra) if (m.ora >= b.b!.sparisceA) { aTerra.delete(b); m.togli(b.id, 'uscito'); }
+      dado.passo();
+      for (const b of aTerra) {
+        if (m.ora >= b.b!.sparisceA) { aTerra.delete(b); m.togli(b.id, 'uscito'); } else if (b.visibileA && m.ora >= (b.b!.tuttiA ?? b.b!.riservatoFinoA)) delete b.visibileA;
+      }
       for (const e of m.giocatori.values()) {
         if (e.morto) continue;
         for (const b of m.vicine(e.x, e.z, DATI.regole.farming.raccoltaAutomaticaMetri, 'bottino')) {
           const o = b.b?.oggetto;
-          if (!b.b || b.b.aMano || o && !DA_SOLI.has(voceCatalogo(o.id).categoria)) continue;
+          if (!b.b || b.b.aMano || !puo(e, b) || o && !DA_SOLI.has(voceCatalogo(o.id).categoria)) continue;
           const r = raccogli(e, b); if (r.ok) m.manda({ t: 'esito', op: 'raccogli', ...r }, { solo: e.id });
         }
       }
@@ -100,17 +106,19 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
   };
 
   /** posa ad arco attorno al punto, senza finire dentro un ostacolo */
-  function posa(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number; di: IdEntita[]; aMano?: boolean }[], riserva: number) {
+  function posa(x: number, z: number, cosa: Posa[], riserva: number) {
     if (!cosa.length) return;
     const giro = m.caso.tra(0, Math.PI * 2), passo = Math.min(0.7, Math.PI * 2 / cosa.length);
     cosa.forEach((c, i) => {
       const a = giro + (i - (cosa.length - 1) / 2) * passo, r = 1.2 + (i % 2) * 0.6;
       let bx = x + Math.sin(a) * r, bz = z + Math.cos(a) * r; if (!libero(bx, bz)) { bx = x; bz = z; }
       const o = c.oggetto, v = o && voceCatalogo(o.id), raro = o?.rarita === 'raro' || o?.rarita === 'leggendario';
-      aTerra.add(m.aggiungi({
-        tipo: 'bottino', modello: o?.id ?? 'aurei', nome: v?.nome ?? DATI.regole.moneta, livello: o?.livello ?? 1, x: bx, z: bz, raggio: 0.3, ...(o && { rarita: o.rarita }),
-        b: { ...(o && { oggetto: o }), ...(c.aurei && { aurei: c.aurei }), di: c.di, riservatoFinoA: m.ora + riserva, sparisceA: m.ora + (raro || riserva > RISERVA ? SPARISCE_RARO : SPARISCE), ...(c.aMano && { aMano: true }) },
-      }));
+      const finoA = m.ora + (c.dado ? SECONDI + 1 : riserva), vede = c.aMano ? undefined : c.gruppo ?? (c.di.length ? c.di : undefined);
+      const b = m.aggiungi({
+        tipo: 'bottino', modello: o?.id ?? 'aurei', nome: v?.nome ?? DATI.regole.moneta, livello: o?.livello ?? 1, x: bx, z: bz, raggio: 0.3, ...(o && { rarita: o.rarita }), ...(vede && { visibileA: vede }),
+        b: { ...(o && { oggetto: o }), ...(c.aurei && { aurei: c.aurei }), di: c.dado ? [NESSUNO] : c.di, riservatoFinoA: finoA, sparisceA: m.ora + (raro || c.dado || riserva > RISERVA ? SPARISCE_RARO : SPARISCE), ...(c.aMano && { aMano: true }), ...(c.gruppo && { gruppo: c.gruppo, tuttiA: finoA + RISERVA_GRUPPO }) },
+      });
+      aTerra.add(b); if (c.dado) dado.apri(b, c.gruppo!);
     });
   }
   function libero(x: number, z: number) {
@@ -121,10 +129,22 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       return Math.abs(dx * c - dz * n) < o.mx && Math.abs(dx * n + dz * c) < o.mz;
     });
   }
+  function puo(e: Entita, { b }: Entita) {
+    if (!b!.di.length || b!.di.includes(e.id)) return true; if (m.ora < b!.riservatoFinoA) return false;
+    return !b!.gruppo || b!.gruppo.includes(e.id) || m.ora >= b!.tuttiA!;
+  }
+  const dado = creaDado(m, (b, chi) => {
+    const x = b.b!, o = x.oggetto!;
+    if (!chi) { x.riservatoFinoA = m.ora; x.tuttiA = m.ora + RISERVA_GRUPPO; return; }                   // hanno passato tutti: al primo del gruppo che lo prende
+    const dati = { id: o.id, quanti: o.quanti, piu: o.piu, rarita: o.rarita };
+    if (s.dai(chi, o)) { aTerra.delete(b); m.togli(b.id, 'raccolto'); m.manda({ t: 'esito', op: 'raccogli', ok: true, dati }, { solo: chi.id }); return; }
+    x.di = [chi.id]; x.riservatoFinoA = x.sparisceA = x.tuttiA = m.ora + SPARISCE_RARO;                  // borsa piena: resta suo, a terra
+  });
+  const uso = creaUso(m);
   function raccogli(e: Entita, b: Entita | undefined): Esito {
     if (!b?.b || !aTerra.has(b)) return no('sparito');
     if (Math.hypot(b.x - e.x, b.z - e.z) > PORTATA_RACCOLTA) return no('lontano');
-    if (m.ora < b.b.riservatoFinoA && b.b.di.length && !b.b.di.includes(e.id)) return no('riservato');
+    if (!puo(e, b)) return no('riservato');
     const { oggetto: o, aurei } = b.b;
     const dati = o ? { id: o.id, quanti: o.quanti, piu: o.piu, rarita: o.rarita } : { aurei };
     if (o && !s.dai(e, o)) return no('borsa_piena');
@@ -133,11 +153,10 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     return { ok: true, dati };
   }
 
-  /** aspetto visibile a tutti; `mostra` rimanda la scheda a chi è vicino */
-  function vesti(e: Entita, mostra = true) {
-    const { arma, armatura } = e.g!.stato.indossato, prima = JSON.stringify(e.aspetto);
+  /** aspetto visibile a tutti: la vista si accorge del cambio e rimanda la scheda a chi è vicino */
+  function vesti(e: Entita) {
+    const { arma, armatura } = e.g!.stato.indossato;
     e.aspetto = { ...(arma && { arma: arma.id }), ...(armatura && { armatura: armatura.id }), piuArma: arma?.piu ?? 0, piuArmatura: armatura?.piu ?? 0 };
-    if (mostra && JSON.stringify(e.aspetto) !== prima) m.manda({ t: 'appare', e: scheda(e) }, { vicino: e });
   }
   function cambiato(e: Entita) { m.sporca(e, 'borsa', 'indossato'); vesti(e); m.s.giocatore.ricalcola(e); }
   const vicinoA = (e: Entita, ids: string[]) => m.mappa.png.some((p) => ids.includes(p.id) && Math.hypot(p.x - e.x, p.z - e.z) <= VICINO_AL_PNG);
@@ -192,7 +211,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (st.aurei < costo) return no('aurei');
       if (v.pozione) { if (st.pozioni[v.pozione] + c.quanti > PILA) return no('borsa_piena'); }
       const b = st.borsa.map((o) => o && copia(o));
-      if (!v.pozione) for (let n = v.impila > 1 ? 1 : c.quanti; n > 0; n--) if (!metti(b, s.crea(c.voce, { quanti: c.quanti }))) return no('borsa_piena');
+      if (!v.pozione) for (let n = v.impila > 1 ? 1 : c.quanti; n > 0; n--) if (!metti(b, battezza(e, s.crea(c.voce, { quanti: c.quanti }), m.caso))) return no('borsa_piena');
       if (!m.s.giocatore.aurei(e, -costo)) return no('aurei');
       if (v.pozione) { st.pozioni[v.pozione] += c.quanti; m.sporca(e, 'pozioni'); } else { st.borsa = b; m.sporca(e, 'borsa'); }
       return { ok: true, dati: { voce: c.voce, quanti: c.quanti, aurei: -costo } };
@@ -203,9 +222,31 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (!o) return no('vuota'); if (o.bloccato) return no('bloccato'); if (!interoTra(c.quanti, o.quanti)) return no('quanti');
       const aurei = prezzoVendita(o, c.quanti);
       if (!m.s.giocatore.aurei(e, aurei)) return no('aurei');
+      const st = e.g!.stato, via = c.quanti === o.quanti ? copia(o) : battezza(e, s.crea(o.id, { quanti: c.quanti, rarita: o.rarita, livello: o.livello }), m.caso);
       o.quanti -= c.quanti; if (!o.quanti) b[i] = null;
-      m.sporca(e, 'borsa'); return { ok: true, dati: { id: o.id, quanti: c.quanti, aurei } };
+      st.venduti = [{ oggetto: via, aurei }, ...(st.venduti ?? [])].slice(0, RIACQUISTO);
+      m.sporca(e, 'borsa', 'venduti'); return { ok: true, dati: { id: o.id, quanti: c.quanti, aurei } };
     },
+    riacquista(e, c) {
+      if (!vicinoA(e, botteghe)) return no('lontano');
+      const st = e.g!.stato, v = st.venduti?.find((x) => x.oggetto.uid === c.uid); if (!v) return no('sparito');
+      if (st.aurei < v.aurei) return no('aurei');
+      const b = st.borsa.map((o) => o && copia(o)); if (!metti(b, copia(v.oggetto))) return no('borsa_piena');
+      if (!m.s.giocatore.aurei(e, -v.aurei)) return no('aurei');
+      st.borsa = b; st.venduti = st.venduti!.filter((x) => x !== v); m.sporca(e, 'borsa', 'venduti');
+      return { ok: true, dati: { id: v.oggetto.id, quanti: v.oggetto.quanti, aurei: -v.aurei } };
+    },
+    magazzino(e, c) {
+      if (!vicinoA(e, ['custode'])) return no('lontano');
+      const st = e.g!.stato, mag = (st.magazzino ??= borsaVuota(CASELLE_MAGAZZINO));
+      if (c.azione === 'sposta') { const r = sposta(mag, c.da, c.a ?? -1); if (r !== 'ok') return no(r); m.sporca(e, 'magazzino'); return { ok: true }; }
+      const [da, a] = c.azione === 'deposita' ? [st.borsa, mag] : [mag, st.borsa], i = origine(da, c.da), o = da[i]; if (!o) return no('vuota');
+      if (!metti(a, o, c.a)) return no(a === mag ? 'magazzino_pieno' : 'borsa_piena');
+      da[i] = null; m.sporca(e, 'borsa', 'magazzino'); return { ok: true };
+    },
+    usa: (e, c) => uso.usa(e, c),
+    rinnovo: (e, c) => uso.scegliRinnovo(e, c.nuove === true),
+    dado: (e, c) => dado.scegli(e, c.id, c.scelta),
     potenzia(e, c) {
       if (!vicinoA(e, ['fabbro'])) return no('lontano');
       const b = borsa(e), o = b[origine(b, c.casella)]; if (!o) return no('vuota');
@@ -223,6 +264,6 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     },
   };
 
-  m.quando('entrato', ({ chi }) => vesti(chi));
+  m.quando('entrato', ({ chi }) => { vesti(chi); uso.rientra(chi); });
   return s;
 }

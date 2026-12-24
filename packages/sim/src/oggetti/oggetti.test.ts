@@ -1,20 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, caselleCoperte, CATALOGO, creaCaso, DATI, listino, MOSTRI, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, listino, MOSTRI, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
 import { incisioniDi, tiraIncisioni } from './bottino.ts';
 
 const MAPPA: MappaSim = { id: 'prova', lato: 512, altezza: () => 0, ostacoli: [], sicure: [], branchi: [], pietre: [], nascita: { x: 0, z: 0, dir: 0 },
-  png: ['fabbro', 'mercante_generale', 'mercante_stoffe', 'maestro_armi'].map((id, i) => ({ id, x: i, z: 0, dir: 0 })) };
+  png: ['fabbro', 'mercante_generale', 'mercante_stoffe', 'maestro_armi', 'custode'].map((id, i) => ({ id, x: i, z: 0, dir: 0 })) };
 
 let m: Mondo, inviati: Evento[], ricalcoli: number;
 /** mondo piccolo, senza gli altri sistemi: qui si provano solo gli oggetti (l'insieme è in insieme.test.ts) */
 function mondo(seme = 7) {
   inviati = []; ricalcoli = 0; let id = 0; const entita = new Map<number, Entita>(), giocatori = new Map<number, Entita>();
   m = {
-    ora: 0, passo: 0, seme, mappa: MAPPA, caso: creaCaso(seme), entita, giocatori, nuovoId: () => ++id,
+    adesso: () => m.ora, ora: 0, passo: 0, seme, mappa: MAPPA, caso: creaCaso(seme), entita, giocatori, nuovoId: () => ++id,
     aggiungi(p: Partial<Entita>) { const e = { dir: 0, morto: false, effetti: [], azione: 'fermo', ...p, id: ++id } as Entita; entita.set(e.id, e); if (e.tipo === 'giocatore') giocatori.set(e.id, e); return e; },
     togli(k: number) { entita.delete(k); giocatori.delete(k); },
     vicine: (x: number, z: number, r: number, tipo?: string) => [...entita.values()].filter((e) => (!tipo || e.tipo === tipo) && Math.hypot(e.x - x, e.z - z) <= r),
@@ -34,10 +34,10 @@ const dai = (e: Entita, id: string, o = {}) => { const x = crea(id, o); expect(m
 const dove = (e: Entita, uid: string) => e.g!.stato.borsa.findIndex((o) => o?.uid === uid);
 const inTerra = () => [...m.entita.values()].filter((e) => e.b);
 
-function senzaSovrapposizioni(e: Entita) {
-  const b = e.g!.stato.borsa, prese = new Set<number>(); if (b.length !== CASELLE) throw new Error('borsa di ' + b.length);
+function senzaSovrapposizioni(e: Entita, b = e.g!.stato.borsa, caselle = CASELLE) {
+  const prese = new Set<number>(); if (b.length !== caselle) throw new Error('borsa di ' + b.length);
   b.forEach((o, i) => {
-    if (!o) return; const v = voceCatalogo(o.id), f = caselleCoperte(i, v.ingombro);
+    if (!o) return; const v = voceCatalogo(o.id), f = caselleCoperte(i, v.ingombro, caselle);
     if (!Number.isInteger(o.quanti) || o.quanti < 1 || o.quanti > v.impila || !f) throw new Error(`oggetto storto in ${i}: ${JSON.stringify(o)}`);
     for (const k of f) { if (prese.has(k)) throw new Error(`due oggetti nella casella ${k}`); prese.add(k); }
   });
@@ -120,11 +120,11 @@ describe('borsa', () => {
     // libro mastro tenuto a parte: per ogni id, quanti devono esistere nel mondo (borsa + indosso + a terra)
     const attesi = new Map<string, number>(), piu = (id: string, n: number) => attesi.set(id, (attesi.get(id) ?? 0) + n);
     let aurei = st.aurei, riuscite = 0; const esiti: Record<string, number> = {};
-    const conta = () => { const r = new Map<string, number>(); for (const o of [...st.borsa, ...Object.values(st.indossato), ...inTerra().map((b) => b.b!.oggetto ?? null)]) if (o) r.set(o.id, (r.get(o.id) ?? 0) + o.quanti); return r; };
+    const conta = () => { const r = new Map<string, number>(); for (const o of [...st.borsa, ...(st.magazzino ?? []), ...Object.values(st.indossato), ...inTerra().map((b) => b.b!.oggetto ?? null)]) if (o) r.set(o.id, (r.get(o.id) ?? 0) + o.quanti); return r; };
     for (let n = 0; n < 5000; n++) {
       const pieni = st.borsa.flatMap((o, i) => (o ? [i] : [])), i = pieni.length && caso.prova(0.95) ? caso.scegli(pieni) : caso.intero(-2, 200), o = st.borsa[origine(st.borsa, i)], op = 'op' + n;   // anche toccando una casella coperta
       const quanti = caso.intero(0, o ? o.quanti + 1 : 3); let c: Comando;
-      switch (caso.intero(0, 11)) {
+      switch (caso.intero(0, 13)) {
         case 0: { const id = caso.scegli(voci), x = crea(id, { quanti: caso.intero(1, 40), piu: caso.intero(0, 8) }), q = x.quanti; if (m.s.oggetti.dai(e, x)) piu(id, q); continue; }
         case 1: case 2: case 3: c = { t: 'sposta', da: i, a: caso.intero(-1, 180) }; break;
         case 4: c = { t: 'butta', casella: i, quanti }; break;
@@ -134,6 +134,8 @@ describe('borsa', () => {
         case 8: { const negozio = caso.scegli(['maestro_armi', 'mercante_stoffe', 'mercante_generale']); c = { t: 'compra', op, negozio, voce: caso.scegli(listino(negozio)).voce, quanti: caso.intero(0, 3) }; break; }
         case 9: c = { t: 'vendi', op, casella: i, quanti }; break;
         case 10: c = { t: 'potenzia', op, casella: i, aiuti: [] }; break;
+        case 11: { const v = st.venduti ?? []; c = { t: 'riacquista', op, uid: v.length ? caso.scegli(v).oggetto.uid : 'x' }; break; }
+        case 12: { const azione = caso.scegli(['deposita', 'preleva', 'sposta'] as const), mag = (st.magazzino ?? []).flatMap((x, k) => (x ? [k] : [])); c = { t: 'magazzino', op, azione, da: azione === 'deposita' ? i : mag.length ? caso.scegli(mag) : 0, ...(caso.prova(0.5) && { a: caso.intero(-1, 140) }) }; break; }
         default: c = caso.prova(0.3) ? { t: 'ordina' } : { t: 'blocca', casella: i, si: caso.prova(0.2) };
       }
       const prev = c.t === 'potenzia' && o ? preventivo(o) : null, idPrima = o?.id;
@@ -142,14 +144,15 @@ describe('borsa', () => {
         riuscite++; esiti[c.t] = (esiti[c.t] ?? 0) + 1; const d = r.dati as any;
         if (c.t === 'compra') { if (!voceCatalogo(c.voce).pozione) piu(c.voce, c.quanti); aurei += d.aurei; }
         if (c.t === 'vendi') { piu(idPrima!, -c.quanti); aurei += d.aurei; }
+        if (c.t === 'riacquista') { piu(d.id, d.quanti); aurei += d.aurei; }
         if (c.t === 'potenzia') { for (const x of prev!.materiali) piu(x.id, -x.quanti); aurei += d.aurei; }
       }
       expect(st.aurei).toBe(aurei); expect(st.aurei).toBeGreaterThanOrEqual(0);
       const ora = conta(); for (const id of new Set([...attesi.keys(), ...ora.keys()])) if ((ora.get(id) ?? 0) !== (attesi.get(id) ?? 0)) throw new Error(`${id}: ${ora.get(id)} invece di ${attesi.get(id)} dopo ${n} ${c.t}`);
-      senzaSovrapposizioni(e);
-      const uid = [...st.borsa, ...Object.values(st.indossato)].flatMap((x) => (x ? [x.uid] : [])); expect(new Set(uid).size).toBe(uid.length);
+      senzaSovrapposizioni(e); if (st.magazzino) senzaSovrapposizioni(e, st.magazzino, CASELLE_MAGAZZINO);
+      const uid = [...st.borsa, ...(st.magazzino ?? []), ...(st.venduti ?? []).map((x) => x.oggetto), ...Object.values(st.indossato)].flatMap((x) => (x ? [x.uid] : [])); expect(new Set(uid).size).toBe(uid.length);
     }
-    expect(riuscite).toBeGreaterThan(1500); for (const t of ['sposta', 'butta', 'raccogli', 'indossa', 'togli', 'compra', 'vendi', 'potenzia', 'ordina', 'blocca']) expect(esiti[t] ?? 0, t).toBeGreaterThan(5);
+    expect(riuscite).toBeGreaterThan(1500); for (const t of ['sposta', 'butta', 'raccogli', 'indossa', 'togli', 'compra', 'vendi', 'potenzia', 'ordina', 'blocca', 'riacquista', 'magazzino']) expect(esiti[t] ?? 0, t).toBeGreaterThan(5);
   }, 20000);
 });
 
@@ -230,7 +233,7 @@ describe('negozi', () => {
 
 describe('bottino', () => {
   const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense;
-  const raccolta = () => { const r = inTerra().map((b) => b.b!); for (const b of inTerra()) m.togli(b.id, 'uscito'); return r; };
+  const raccolta = () => { const r = inTerra().map((b) => b.b!); for (const b of inTerra()) m.togli(b.id, 'uscito'); inviati.length = 0; return r; };
   const categoria = (o: Oggetto) => { const v = voceCatalogo(o.id); return v.posto ? o.rarita : v.categoria === 'libro' && !v.abilita ? 'trattato' : v.id === 'cuore_di_pietra' || v.id === 'scheggia_mistica' ? v.id : v.categoria; };
   const misura = (dato: string, livello: number, volte: number, di: Entita[], tipo: 'mostro' | 'pietra' = 'mostro') => {
     const r: Record<string, number> = {};

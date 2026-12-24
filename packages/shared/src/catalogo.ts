@@ -54,6 +54,8 @@ export interface VoceCatalogo {
 export const TUTTE: readonly Classe[] = DATI.classi.classi.map((c) => c.id as Classe);
 export const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const mostri = (livello: number, quanti: number) => Math.max(1, Math.round(curvaDi(livello).mostro.aurei * quanti));
+/** "Bottegaia 20.000 Aurei..." -> 20000 */
+const prezzoScritto = (dove: string) => { const n = /([\d.]+) Aurei/.exec(dove); return n ? Number(n[1].replaceAll('.', '')) : undefined; };
 const griglia = D.griglia as unknown as Record<string, [number, number]>;
 
 export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
@@ -85,12 +87,13 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
       metti({ id: `pozione_${tipo}_${liv}`, nome: `${c.nome} ${taglia}`, categoria: 'pozione', tipo: `pozione_${tipo}`, livello: +liv, prezzo: mostri(+liv + POZIONE_OLTRE, 1), pozione: tipo, effetto: c.effetto });
     } else metti({ id: slug(c.nome), nome: c.nome, categoria: 'consumabile', tipo: slug(c.nome), livello: 1, prezzo: mostri(15, VALORE.consumabile), effetto: c.effetto });
   }
-  for (const p of D.pergamene) metti({ id: slug(p.nome), nome: p.nome, categoria: 'pergamena', tipo: slug(p.nome), livello: 1, prezzo: mostri(15, VALORE.pergamena), effetto: p.effetto });
+  for (const p of D.pergamene) metti({ id: slug(p.nome), nome: p.nome, categoria: 'pergamena', tipo: slug(p.nome), livello: 1, prezzo: prezzoScritto(p.dove) ?? mostri(15, VALORE.pergamena), effetto: p.effetto });
   // --- potenziamento
   for (const s of D.serie) if (!m.has(slug(s.materialePotenziamento))) metti({ id: slug(s.materialePotenziamento), nome: s.materialePotenziamento, categoria: 'materiale', tipo: slug(s.materialePotenziamento), livello: 1, prezzo: mostri(s.livello, VALORE.materiale), effetto: P.materiali });
   metti({ id: 'scheggia_mistica', nome: 'Scheggia Mistica', categoria: 'materiale', tipo: 'scheggia_mistica', livello: 1, prezzo: mostri(15, VALORE.scheggia), effetto: P.schegge });
   metti({ id: 'cuore_di_pietra', nome: 'Cuore di Pietra', categoria: 'materiale', tipo: 'cuore_di_pietra', livello: 1, prezzo: mostri(15, VALORE.cuore), effetto: P.cuori });
   for (const id of ['sigillo_fabbro', 'polvere_brace']) { const a = P.aiuti.find((x) => x.id === id)!; metti({ id, nome: a.nome, categoria: 'aiuto', tipo: id, livello: 1, prezzo: mostri(15, VALORE.aiuto), effetto: a.effetto }); }
+  metti({ id: 'pietra_del_ricordo', nome: 'Pietra del Ricordo', categoria: 'libro', tipo: 'pietra_del_ricordo', livello: DATI.regole.abilita.gradi.S.livelloMinimo, prezzo: mostri(75, VALORE.libro), effetto: DATI.regole.abilita.gradi.S.come });
   // --- libri: uno per abilità
   for (const c of DATI.classi.classi) for (const d of c.dottrine) for (const a of d.abilita)
     metti({ id: 'libro_' + a.id, nome: 'Libro: ' + a.nome, categoria: 'libro', tipo: 'libro', classi: [c.id as Classe], livello: 1, prezzo: mostri(15, VALORE.libro), abilita: a.id });
@@ -131,10 +134,12 @@ export const [COLONNE, RIGHE] = D.griglia.pagina as [number, number];
 export const PAGINE = D.griglia.pagine;
 export const PER_PAGINA = COLONNE * RIGHE;
 export const CASELLE = PER_PAGINA * PAGINE;
+/** Magazzino del custode: 3 pagine gratis (docs/06.3). Le funzioni qui sotto valgono anche per lui: guardano la lunghezza del vettore. */
+export const CASELLE_MAGAZZINO = PER_PAGINA * 3;
 
 /** Le caselle coperte da un ingombro messo in `casella`. null = esce dalla pagina o dalla borsa. */
-export function caselleCoperte(casella: number, [l, a]: readonly [number, number]): number[] | null {
-  if (!Number.isInteger(casella) || casella < 0 || casella >= CASELLE) return null;
+export function caselleCoperte(casella: number, [l, a]: readonly [number, number], totale = CASELLE): number[] | null {
+  if (!Number.isInteger(casella) || casella < 0 || casella >= totale) return null;
   const c = casella % COLONNE, r = Math.floor((casella % PER_PAGINA) / COLONNE);
   if (c + l > COLONNE || r + a > RIGHE) return null;
   const f: number[] = []; for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) f.push(casella + y * COLONNE + x);
@@ -142,19 +147,19 @@ export function caselleCoperte(casella: number, [l, a]: readonly [number, number
 }
 /** Per ogni casella, l'indice dell'oggetto che la copre (-1 = libera). `ignora`: indici da considerare vuoti. */
 export function occupazione(borsa: readonly (Oggetto | null)[], ignora: readonly number[] = []): Int16Array {
-  const r = new Int16Array(CASELLE).fill(-1);
-  for (let i = 0; i < CASELLE; i++) { const o = borsa[i]; if (o && !ignora.includes(i)) for (const k of caselleCoperte(i, voceCatalogo(o.id).ingombro) ?? [i]) r[k] = i; }
+  const r = new Int16Array(borsa.length).fill(-1);
+  for (let i = 0; i < borsa.length; i++) { const o = borsa[i]; if (o && !ignora.includes(i)) for (const k of caselleCoperte(i, voceCatalogo(o.id).ingombro) ?? [i]) r[k] = i; }
   return r;
 }
 /** true se un oggetto di quell'ingombro entra in `casella`. `ignora`: caselle di origine da considerare già vuote (quello che si sta spostando). */
 export function cisiSta(borsa: readonly (Oggetto | null)[], casella: number, ingombro: readonly [number, number], ignora: readonly number[] = [], occ = occupazione(borsa, ignora)): boolean {
-  const f = caselleCoperte(casella, ingombro);
+  const f = caselleCoperte(casella, ingombro, borsa.length);
   return !!f && f.every((k) => occ[k] < 0);
 }
 /** Prima casella in cui entra, -1 se non c'è posto. */
 export function primaLibera(borsa: readonly (Oggetto | null)[], ingombro: readonly [number, number], ignora: readonly number[] = []): number {
   const occ = occupazione(borsa, ignora);
-  for (let i = 0; i < CASELLE; i++) if (occ[i] < 0 && cisiSta(borsa, i, ingombro, ignora, occ)) return i;
+  for (let i = 0; i < borsa.length; i++) if (occ[i] < 0 && cisiSta(borsa, i, ingombro, ignora, occ)) return i;
   return -1;
 }
 
@@ -183,7 +188,7 @@ export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o
   if (passo.riuscita >= 1 && aiuti.length || passo.riuscita >= TETTO && aiuti.includes('polvere_brace')) return no('aiuto_inutile');
   const bonusAiuti = aiuti.reduce((s, a) => s + AIUTI.get(a)!, 0);
   const bonusArdore = da >= ARDORE_DAL_GRADO ? Math.min(P.ardoreDellaForgia.massimo, ardore * P.ardoreDellaForgia.perFallimento) : 0;
-  const fattore = Math.max(1, (o.livello / 15) ** 2);
+  const fattore = fattoreDiLivello(o.livello);
   const materiali: Preventivo['materiali'] = [{ id: slug(D.serie.find((s) => s.livello === v.serie)!.materialePotenziamento), quanti: passo.materiali }];
   if (passo.schegge) materiali.push({ id: 'scheggia_mistica', quanti: passo.schegge });
   if (passo.cuori) materiali.push({ id: 'cuore_di_pietra', quanti: passo.cuori, livelloMinimo: o.livello });
@@ -204,8 +209,12 @@ const AIUTI = new Map(P.aiuti.filter((a) => a.id === 'sigillo_fabbro' || a.id ==
 // ------------------------------------------------------------------ negozi
 /** Le botteghe del Borgo vendono le serie comuni fino al livello massimo della mappa (dati/mappe.json). */
 const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!.livelli[1];
+/** Pergamene in vendita. Il Rinnovo costa quanto dicono i dati ("Bottegaia 20.000 Aurei x fattore di livello"). */
+const PERGAMENE_IN_VENDITA = new Set(['pergamena_del_rinnovo', 'pergamena_del_ritorno']);
+/** lo stesso fattore del Fabbro: (livello / 15) al quadrato, mai sotto 1 */
+export const fattoreDiLivello = (livello: number) => Math.max(1, (livello / 15) ** 2);
 const NEGOZI: Record<string, (v: VoceCatalogo) => boolean> = {
-  mercante_generale: (v) => v.categoria === 'pozione' || v.categoria === 'gioiello' || v.posto === 'bracciali' || v.posto === 'cintura',
+  mercante_generale: (v) => PERGAMENE_IN_VENDITA.has(v.id) || v.categoria === 'pozione' || v.categoria === 'gioiello' || v.posto === 'bracciali' || v.posto === 'cintura',
   mercante_stoffe: (v) => v.posto === 'armatura' || v.posto === 'elmo' || v.posto === 'stivali',
   maestro_armi: (v) => v.posto === 'arma' || v.posto === 'mano2',
 };
@@ -214,5 +223,5 @@ export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio)
 export function listino(negozio: string, livello?: number): { voce: string; prezzo: number }[] {
   if (!negozioEsiste(negozio)) return [];
   return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
-    .map((v) => ({ voce: v.id, prezzo: v.prezzo }));
+    .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.prezzo }));
 }

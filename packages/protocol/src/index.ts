@@ -35,11 +35,26 @@ export type Comando =
   /** lucchetto: l'oggetto non si vende, butta, potenzia */
   | { t: 'blocca'; casella: number; si: boolean }
   | { t: 'ordina' }
+  /**
+   * Usa quello che sta nella casella. su: casella dell'oggetto a cui si applica (Pergamene dell'Incisione e del Rinnovo).
+   * cere: posizioni delle righe da tenere ferme con la Cera del Sigillo durante il Rinnovo (massimo 2). abilita: solo per la Pietra del Ricordo.
+   */
+  | { t: 'usa'; op: string; casella: number; su?: number; cere?: number[]; abilita?: string }
+  /** dopo un Rinnovo: tenere le Incisioni nuove (true) o le vecchie (false) */
+  | { t: 'rinnovo'; op: string; nuove: boolean }
+  /** risposta al dado su un oggetto raro del gruppo; id = quello dell'evento 'dado' */
+  | { t: 'dado'; id: IdEntita; scelta: SceltaDado }
+  /** ricompra uno degli ultimi oggetti venduti (stato.venduti) allo stesso prezzo */
+  | { t: 'riacquista'; op: string; uid: string }
+  /** vicino al custode. Pile intere. a: casella d'arrivo (facoltativa per deposita e preleva) */
+  | { t: 'magazzino'; op: string; azione: 'deposita' | 'preleva' | 'sposta'; da: number; a?: number }
   | { t: 'compra'; op: string; negozio: string; voce: string; quanti: number }
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
   | { t: 'caratteristica'; quale: 'vit' | 'int' | 'for' | 'des' }
   | { t: 'impara'; abilita: string }
+  /** mette un'abilità in una delle 6 caselle della barra (null = la svuota); se era già in un'altra casella, le due si scambiano */
+  | { t: 'barra'; casella: number; id: string | null }
   | { t: 'via'; id: string }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo'; chi?: IdEntita; modo?: 'equa' | 'livello' }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
@@ -47,6 +62,7 @@ export type Comando =
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura';
+export type SceltaDado = 'serve' | 'vorrei' | 'passo';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno';
 
 // ------------------------------------------------------------------ dal server: fatti
@@ -98,6 +114,10 @@ export type Evento =
   | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
+  /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
+  | { t: 'dado'; id: IdEntita; oggetto: Oggetto; finoA: number; serve: boolean }
+  /** tiri di tutti; vince = null se hanno passato tutti */
+  | { t: 'dado_esito'; id: IdEntita; oggetto: Oggetto; tiri: { chi: IdEntita; nome: string; scelta: SceltaDado; tiro: number }[]; vince: IdEntita | null }
   | { t: 'esito'; op: string; ok: boolean; motivo?: string; dati?: unknown }
   | { t: 'correggi'; n: number; x: number; z: number }
   | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number }
@@ -111,7 +131,7 @@ export interface Oggetto {
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
 }
 
-export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number }
+export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number }
 
 export interface StatoGiocatore {
   nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; via: string | null;
@@ -129,6 +149,9 @@ export interface StatoGiocatore {
   abilita: StatoAbilita[];
   schivate: { cariche: number; massimo: number; prossimaA: number };
   catena: { uccisioni: number; bonus: number; scadeA: number };
+  /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
+  /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
+  /** serve per le Pietre del Ricordo (arriva con il PvP) */ fama?: number;
 }
 
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean }
