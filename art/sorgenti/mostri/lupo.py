@@ -10,7 +10,7 @@ G = dict(bacino=(0, .72, -.36), lombi=(0, .745, -.16), dorso=(0, .745, .06), tor
          scapola=(.055, .80, .21), omero=(.092, .60, .375), avambraccio=(.098, .475, .235), mano=(.088, .195, .255), ditaA=(.088, .05, .287), puntaA=(.088, .014, .36),
          femore=(.07, .67, -.37), tibia=(.102, .47, -.255), piede=(.09, .245, -.475), ditaP=(.09, .05, -.43), puntaP=(.09, .014, -.36))
 APE = .40   # la bocca si scolpisce aperta cosi' (radianti): le animazioni la chiudono o la spalancano
-TESTA = dict(muso=(.062, .200), pieghe=((.164, .0010, .086, .0100, .0062, .0090), (.158, -.0110, .082, -.0040, .0056, .0085)), incl=.24, scala=1.32, occhio=(.0420, .0165, .066), r_occhio=.0126, sguardo=(.72, .13, .68), taglio=.36, bocca=(0, -.034, .062), apertura=APE, perno=.005, chiusa=1.045, bocca_fine=.200, largo_bocca=.034, naso_z=.215, orecchio=(.046, .036, -.034), palpebra=.20)
+TESTA = dict(muso=(.062, .200), pieghe=((.164, .0010, .090, .0095, .0042, .0100), (.158, -.0110, .088, -.0040, .0038, .0092)), orecchie_giro=.80, piega_segue=.35, piega_moto=(.0122, .0122, -.0025), incl=.24, scala=1.32, occhio=(.0420, .0165, .066), r_occhio=.0126, sguardo=(.72, .13, .68), taglio=.36, bocca=(0, -.034, .062), apertura=APE, perno=.005, chiusa=1.045, bocca_fine=.200, largo_bocca=.034, naso_z=.215, orecchio=(.046, .036, -.034), palpebra_su=2.35, palpebra=.20)
 
 def zampa(F, g, davanti, r=1.):
     """Dita vere con unghie: quattro, raccolte, le due centrali piu' avanti."""
@@ -77,7 +77,7 @@ def testa(F, H, D):
     f(T, (0, -.0075, .072), (0, -.0115, .184), (.0475, .0350), (.0325, .0272), .020)  # muso quadrato
     f(T, (.0200, -.0245, .076), (.0160, -.0275, .182), (.0245, .0190), (.0195, .0150), .012)  # labbro di sopra
     f(T, (0, .0060, .088), (0, .0045, .186), (.0205, .0170), (.0190, .0130), .014)   # canna del naso larga e piana
-    F.tubo([(T, H(p_), (a_ * K, b_ * K)) for p_, a_, b_ in (((.0430, -.0400, .060), .0062, .0110), ((.0400, -.0425, .082), .0066, .0140), ((.0365, -.0415, .108), .0064, .0142), ((.0325, -.0400, .138), .0062, .0138), ((.0275, -.0385, .168), .0062, .0118), ((.0195, -.0325, .190), .0055, .0080))], .014 * K)   # labbro pendente: a bocca chiusa copre i canini
+    F.tubo([(T, H(p_), (a_ * K, b_ * K)) for p_, a_, b_ in (((.0430, -.0452, .058), .0060, .0108), ((.0400, -.0440, .082), .0066, .0140), ((.0365, -.0415, .108), .0064, .0142), ((.0325, -.0400, .138), .0062, .0138), ((.0275, -.0388, .168), .0062, .0128), ((.0195, -.0325, .190), .0055, .0080))], .014 * K)   # labbro pendente: a bocca chiusa copre i canini
     u(T, (0, -.0270, .1850), (.0215, .0125, .0140), .010)                      # labbro davanti
     u(T, (0, -.0010, .2000), (.0195, .0150, .0140), .006)                      # naso
     u(T, (.0102, -.0010, .2150), (.0054, .0054, .009), .003, -1)               # narici
@@ -117,14 +117,14 @@ def solo_sinistra(F, H, D):
     for t, x, r, k in ((.735, .0285, .0070, .7), (.665, .0245, .0062, 1.0), (.610, .0295, .0058, .6), (.575, .0350, .0050, 1.2), (.40, .0405, .0052, .55), (.36, .0425, .0040, 1.)): c = A + (B - A) * t + e * x; F.uovo(T_or, H(tuple(c)), (r * K, r * K * k, .035 * K), .0012, -1, D(np.stack([e, unita(B - A), OR_N])))
 ANDATURE = dict(); COLPI = dict(attacca1=.53, attacca2=.80)
 LENTE = 2.1
-PELO = dict(sottile=.0026, lungo=.034, largo=.19, rilievo=1.)
+PELO = dict(sottile=.0026, lungo=.034, largo=.19, rilievo=1., radice=-.0005, sfumo=.13, orecchie_unite=True); MORTE = dict(bocca=.035, fuori=0., lingua=(0, 0, 0, 0))
 LARGO = .22
 
 def denti(T):
     """(osso, base, punta, raggio, piega, schiacciamento): incisivi, canini grossi, ferini e molari in fila dentro le gengive."""
     R = []
-    for x, z, h, r, sc in ((.0040, .1870, .0095, .0036, .8), (.0118, .1850, .0100, .0040, .8), (.0182, .1800, .0125, .0044, .85), (.0222, .1655, .0215, .0078, .85), (.0252, .1480, .0095, .0062, .55), (.0268, .1335, .0110, .0074, .50), (.0284, .1150, .0165, .0105, .45), (.0300, .0940, .0110, .0095, .5)):
-        R.append(('testa', (x, -.0310, z), (x * 1.04, -.0350 - h, z + (.003 if h > .02 else -.001)), r, (0, 0, -.0045 if h > .02 else 0), sc))
+    for x, z, h, r, sc in ((.0040, .1870, .0095, .0036, .8), (.0118, .1850, .0100, .0040, .8), (.0182, .1800, .0125, .0044, .85), (.0222, .1655, .0172, .0076, .85), (.0252, .1480, .0095, .0062, .55), (.0268, .1335, .0110, .0074, .50), (.0284, .1150, .0165, .0105, .45), (.0300, .0940, .0110, .0095, .5)):
+        R.append(('testa', (x, -.0310, z), (x * 1.04, -.0350 - h, z + (.003 if h > .017 else -.001)), r, (0, 0, -.0045 if h > .017 else 0), sc))
     for x, a, h, r, sc in ((.0036, .1815, .0070, .0032, .8), (.0105, .1795, .0080, .0036, .8), (.0158, .1690, .0215, .0072, .85), (.0192, .1500, .0085, .0060, .55), (.0215, .1345, .0105, .0072, .50), (.0240, .1150, .0140, .0100, .45), (.0268, .0940, .0095, .0090, .5)):
         R.append(('mandibola', J(x, a, .004), J(x * 1.06, a - (.0035 if h > .02 else .001), -.001 - h), r, (0, 0, -.004 if h > .02 else 0), sc))
     return R
@@ -171,13 +171,14 @@ def folto(p, n, W, sk, HD):
     b = lambda *a: sum(W[:, sk.ix[x]] for x in a); d2 = lambda *a: b(*[x + s for x in a for s in ('_s', '_d')]); h = locale(p, HD); ax = np.abs(h[:, 0]); su = gradino(-.1, .7, n[:, 1])
     collo, coda = b('collo1', 'collo2'), b('coda1', 'coda2', 'coda3', 'coda4', 'coda5'); tronco = b('torace', 'dorso', 'lombi', 'bacino') + d2('scapola', 'omero', 'femore'); te = b('testa', 'mandibola'); ore = d2('orecchio'); gambe = d2('avambraccio', 'tibia'); piedi = d2('mano', 'piede', 'ditaA', 'ditaP')
     z = gradino(.074, -.050, h[:, 2]); o = np.linalg.norm((np.stack([ax, h[:, 1], h[:, 2]], 1) - TESTA['occhio']) * [1, 1.2, .8], axis=1); basso = gradino(-.012, -.045, h[:, 1])
-    dt = te * gradino(.082, .052, h[:, 2] - .30 * np.maximum(-h[:, 1], 0)) * gradino(.019, .026, o) * (1.6 - .5 * z) * np.maximum(b('mandibola') < .5, gradino(.075, .045, h[:, 2])) * gradino(.75, .35, ore); lt = .013 + .046 * z ** 1.4 + .024 * z * gradino(.040, .062, ax) + .014 * z * basso
+    dt = te * gradino(.082, .052, h[:, 2] - .30 * np.maximum(-h[:, 1], 0)) * gradino(.028, .039, o) * (1.6 - .5 * z) * np.maximum(b('mandibola') < .5, gradino(.075, .045, h[:, 2])) * gradino(.75, .35, ore); lt = .013 + .046 * z ** 1.4 + .024 * z * gradino(.040, .062, ax) + .014 * z * basso
     interno = gradino(.35, -.35, n[:, 0] * np.sign(p[:, 0])) * d2('femore', 'omero', 'tibia', 'avambraccio'); inguine = np.exp(-(((np.abs(p[:, 0]) - .03) / .06) ** 2 + ((p[:, 1] - .60) / .07) ** 2 + ((p[:, 2] + .22) / .10) ** 2)) + 1.15 * np.exp(-((p[:, 0] / .055) ** 2 + ((p[:, 1] - .625) / .075) ** 4 + ((p[:, 2] + .485) / .06) ** 4))
     dg = (gambe * (.62 + .5 * gradino(.2, -.6, n[:, 2])) + .8 * d2('mano', 'piede') * gradino(.08, .14, p[:, 1])) * gradino(.07, .15, p[:, 1]); den = (1.0 * collo + 1.05 * coda + tronco * (.92 + .10 * su) + dg) * (1 - .85 * interno) * (1 - .9 * np.clip(inguine, 0, 1)) * gradino(.45, .15, te + ore * .6) + dt
     s, w = cicatrici(p, h); den = den * (s < .10) * (1 - .70 * w * (te < .5)) * np.maximum(piedi * (p[:, 1] < .075) < .3, 0) * (1 - coda * gradino(.275, .262, p[:, 1]))
     avanti = np.maximum.reduce([cicatrici(p + V(0, -.6, -.8) * k, h)[0] for k in (.012, .026)]) * (te < .5)
     L = .070 * tronco + .094 * collo + .112 * coda * (1 - .52 * gradino(.42, .28, p[:, 1])) + te * lt + d2('mano', 'piede') * .017 + gambe * (.018 + .046 * gradino(.24, .46, p[:, 1])) + .020 * su * tronco * gradino(.0, .25, p[:, 2]) + .012 * b('torace') * gradino(.2, .8, n[:, 2]); L = L * (1 - .60 * avanti) * (1 - .45 * coda * gradino(.0, .7, n[:, 2])) * (1 - .28 * (collo + te * z) * gradino(.45, .85, n[:, 1]))
-    og = Q_dentro(p, n, h, W, sk); den = np.where(og > .25, 1.5 * og, den); L = np.where(og > .25, .019, L)   # peli chiari che escono dalla conca
+    den = den * (1 - gradino(.25, .5, b('mandibola')) * gradino(.0, .020, h[:, 2]))   # niente peli lunghi sotto la mandibola: sembravano staccati
+    og = Q_dentro(p, n, h, W, sk); den = den * (og < .25)   # dentro la conca il pelo e' dipinto: a strisce sembravano chicchi
     return den, np.maximum(L, .012), .055 + .05 * collo + coda * .11 + te * (.04 + .06 * z * gradino(.035, .055, ax)) - .015 * (gambe + piedi) - .05 * (collo + te) * gradino(.45, .85, n[:, 1]) + .02 * (og > .25)
 
 def Q_dentro(p, n, h, W, sk): import quadrupedi; return quadrupedi.dentro_orecchio(p, n, h, W, sk)
@@ -199,13 +200,13 @@ def colora(p, n, d, W, sk, HD, A, ao):
     f = mix(tinta(C['fianco'] * .90), C['dorso'], gradino(.008, .040, h[:, 1] + N2 * .02) * .80); f = mix(f, C['ocra'] * .92, gradino(.034, .014, ax) * gradino(.06, .10, h[:, 2]) * gradino(-.012, .004, h[:, 1]) * .60); f = mix(f, C['ventre'] * 1.08, gradino(.002, -.018, h[:, 1] - .06 * np.maximum(h[:, 2] - .08, 0) + N2 * .014) * 1. * .88)
     f = mix(f, C['dorso'] * 1.1, np.exp(-(((ax - .060) / .012) ** 2 + ((h[:, 1] + .006 + .22 * (h[:, 2] - .02)) / .007) ** 2)) * gradino(.07, .03, h[:, 2]) * .55)   # riga scura sullo zigomo
     o = np.array(TESTA['occhio']); cig = np.exp(-(((ax - .024) / .010) ** 2 + ((h[:, 1] - .043) / .007) ** 2 + ((h[:, 2] - .055) / .02) ** 2)); f = mix(f, C['ventre'], cig * .55); sotto = np.exp(-(((ax - .049) / .012) ** 2 + ((h[:, 1] + .004) / .008) ** 2 + ((h[:, 2] - .062) / .02) ** 2)); f = mix(f, C['ventre'], sotto * .5)
-    oh = hs - o; l2, su2, _s = ASSI_OCCHIO; r = np.sqrt(((oh @ l2) / 1.5) ** 2 + (oh @ su2) ** 2 + ((oh @ _s) * .5) ** 2); lac = np.exp(-(((ax - .031 + .30 * (h[:, 2] - .080)) / .0036) ** 2 + ((h[:, 1] - .004) / .011) ** 2)) * gradino(.070, .080, h[:, 2]) * gradino(.112, .092, h[:, 2]); f = mix(f, C['nero'], np.clip(gradino(.0110, .0090, r) * (1 - .80 * gradino(-.003, .003, oh @ su2)) + lac * .60, 0, 1)); col = mix(col, f, np.clip(te * 1.15, 0, 1))
+    oh = hs - o; l2, su2, _s = ASSI_OCCHIO; r = np.sqrt(((oh @ l2) / 1.5) ** 2 + (oh @ su2) ** 2 + ((oh @ _s) * .5) ** 2); lac = np.exp(-(((ax - .031 + .30 * (h[:, 2] - .080)) / .0036) ** 2 + ((h[:, 1] - .004) / .011) ** 2)) * gradino(.070, .080, h[:, 2]) * gradino(.112, .092, h[:, 2]); f = mix(f, C['nero'], np.clip(gradino(.0110, .0090, r) * (1 - .97 * gradino(-.0045, .002, oh @ su2)) + lac * .60, 0, 1)); col = mix(col, f, np.clip(te * 1.15, 0, 1))
     gua = np.clip(te + b('collo1', 'collo2'), 0, 1) * gradino(.004, -.022, h[:, 1] + .10 * np.minimum(h[:, 2] + .03, 0) + N2 * .02 + N1 * .02) * gradino(-.075, -.115, h[:, 1] + N1 * .05) * gradino(-.030, -.050, h[:, 2]); f_ = gradino(-.040, -.175, h[:, 2] + N1 * .10 + N2 * .04); col = mix(col, C['ventre'] * 1.02, gua * (1 - f_) * .80); col = mix(col, C['fianco'], np.clip(te, 0, 1) * gradino(-.05, -.10, h[:, 2]) * f_ * .5)   # la guancia chiara sfuma nel collare, senza un confine
     dentro = ore * gradino(.15, .6, n @ unita(V(0, .1, 1))); t_or = ((hs - OR_A) @ (OR_B - OR_A)) / ((OR_B - OR_A) @ (OR_B - OR_A)); eo = mix(tinta(C['ocra'] * .34 + C['fianco'] * .34), C['nero'], gradino(.45, 1.0, t_or) * .75); eo = mix(eo, np.array([.46, .42, .37]) * (.80 + .28 * RUM.nuvole(p * [200, 60, 200], 2)[:, None]), dentro * (.95 - .55 * gradino(.35, .05, t_or))); col = mix(col, eo, np.clip(ore * 1.1, 0, 1))
     md = b('mandibola'); col = mix(col, col * [.60, .58, .57], md * .85 * gradino(-.3, -.8, n[:, 1]) + md * .30)   # sotto la mandibola resta in ombra
     # punte nere e ciocche
     gu = np.clip(b('torace', 'dorso', 'lombi', 'bacino', 'collo1', 'collo2') + coda, 0, 1) * gradino(-.10, .06, y); st = RUM.nuvole(p * [55, 22, 22], 2); col = mix(col, C['nero'], gu * gradino(.40, .80, st) * .30)
-    con = (.85 * (1 - .15 * te - .50 * ore))[:, None]; col = col * (1.06 + con * (A[:, None] - .60)) * (1 + N1[:, None] * .22) * (1 + N2[:, None] * .16); ruv = .80 + .12 * A; ril = np.ones(len(p)); por = RUM.nuvole(p * 420, 2)
+    io = np.linalg.norm(np.stack([ax, h[:, 1], h[:, 2]], 1) - TESTA['occhio'], axis=1); con = (.85 * (1 - .15 * te - .50 * ore) * (1 - .75 * te * gradino(.038, .020, io)))[:, None]; col = col * (1.06 + con * (A[:, None] - .60)) * (1 + N1[:, None] * .22) * (1 + N2[:, None] * .16); ruv = .80 + .12 * A; ril = np.ones(len(p)); por = RUM.nuvole(p * 420, 2)
     # baffi: radici sparse, non a griglia
     g = np.random.default_rng(4); B = np.array([(-.0080 - .0085 * i + g.normal(0, .0016), .134 + .0098 * j + g.normal(0, .0026) + .004 * (i % 2), g.uniform(.0006, .0012)) for i in range(4) for j in range(4)]); baf = np.zeros(len(p))
     for y_, z_, r_ in B: baf = np.maximum(baf, gradino(r_ * 1.5, r_ * .6, np.hypot(h[:, 1] - y_ + .05 * (h[:, 2] - .15), h[:, 2] - z_)))
@@ -217,7 +218,7 @@ def colora(p, n, d, W, sk, HD, A, ao):
     # bocca: gengive e palato, gola buia, labbra nere
     q = in_bocca(h); sopra = b('testa') > b('mandibola'); dv = np.where(sopra, q[:, 0], q[:, 1]); in_ = te * gradino(.0024, .0006, dv) * (h[:, 2] > .055); gm = -((h[:, 1] - CER[1]) * np.cos(APE) + (h[:, 2] - CER[2]) * np.sin(APE)); vs = n @ HD[1](np.array([[0, 1, 0]]))[0]; bordo = np.where(sopra, gradino(-.25, -.65, vs) * gradino(-.030, -.036, h[:, 1]), gradino(.0060, .0025, gm + N2 * .003)) * gradino(.074, .092, h[:, 2])
     rosa_l = te * (1 - in_) * sopra * gradino(-.60, -.82, vs) * gradino(-.030, -.036, h[:, 1]) * gradino(.052, .066, h[:, 2]); lab = te * (1 - in_) * (1 - rosa_l) * np.maximum(gradino(.0070, .0035, dv) * gradino(.084, .104, h[:, 2]), bordo); fondo = gradino(.115, .060, h[:, 2])[:, None]
-    rosa = np.array([.47, .165, .155]) * (.70 + .45 * por[:, None]) * (1 + .22 * np.sin(h[:, 2:3] * 560) * (np.abs(h[:, :1]) < .013)) * (1 - .52 * fondo); col = mix(col, rosa, in_); col = mix(col, np.array([.26, .105, .100]) * (.75 + .5 * por[:, None]), rosa_l * .95); ruv = np.where(rosa_l > .5, .34, ruv); col = mix(col, C['nero'] * .75, np.clip(lab, 0, 1)); ruv = np.where(in_ > .5, .30, np.where(lab > .5, .50, ruv)); ril = ril * (1 - in_) * (1 - .6 * lab)
+    rosa = np.array([.47, .165, .155]) * (.70 + .45 * por[:, None]) * (1 + .22 * np.sin(h[:, 2:3] * 560) * (np.abs(h[:, :1]) < .013)) * (1 - .52 * fondo); col = mix(col, rosa, in_); col = mix(col, np.array([.120, .062, .058]) * (.75 + .5 * por[:, None]), rosa_l * .95); ruv = np.where(rosa_l > .5, .34, ruv); col = mix(col, C['nero'] * .75, np.clip(lab, 0, 1)); ruv = np.where(in_ > .5, .30, np.where(lab > .5, .50, ruv)); ril = ril * (1 - in_) * (1 - .6 * lab)
     pie = te * gradino(.088, .102, h[:, 2]) * gradino(.178, .160, h[:, 2]) * gradino(-.022, -.010, h[:, 1]) * gradino(.006, .016, ax); col = col * (1 - .05 * pie * gradino(.0, -1., np.sin((h[:, 2] + .55 * h[:, 1] + .10 * ax) * 620 + 1.5 * RUM_.nuvole(h * 60, 2))))[:, None]
     # cuscinetti sotto le zampe: uno grande e quattro piccoli, neri; in mezzo resta pelo sporco
     cu = np.zeros(len(p)); px = np.abs(p[:, 0])
@@ -233,7 +234,7 @@ def colora_pezzo(k, p, n, c):
         v = unita(p - c[:, :3]); s = c[:, 3:]; a = np.arccos(np.clip((v * s).sum(1), -1, 1)); ir, bo = map(np.array, OCCHI); z = RUM.nuvole(p * 900, 2)[:, None]; col = ir * (.75 + .5 * z) + (bo - ir) * gradino(.40, .64, a)[:, None]; col = col * (.62 + .55 * gradino(.35, -.45, v[:, 1:2] - s[:, 1:2]))   # piu' chiara in basso
         col = np.where((a < .27)[:, None], .010, col); col = np.where((a > .64)[:, None], np.array([.030, .022, .018]), col); col = np.where(((a > .84))[:, None], np.array([.36, .28, .24]), col); lu = unita(s + V(0, .34, .0) + V(.16, 0, 0)); b = np.arccos(np.clip((v * lu).sum(1), -1, 1)); return col + (np.array([1., .98, .92]) - col) * gradino(.17, .10, b)[:, None], np.full(len(p), .05)
     if k == 2: z = RUM.nuvole(p * 300, 2)[:, None]; h = p @ V(0, 1, 0); return np.array([.86, .80, .66]) * (.72 + .40 * z), np.full(len(p), .26)
-    if k == 5: v = unita(p - c[:, :3]); z = RUM.nuvole(p * [420, 130, 420], 3)[:, None]; return np.array([.040, .034, .032]) + ((np.array(TINTA['dorso']) * .45 + np.array(TINTA['fianco']) * .55) * (.62 + .95 * z) - .036) * gradino(.10, .20, v[:, 1:2] - c[:, 4:5]), np.full(len(p), .88)   # pelosa come la fronte, con la riga scura solo sul bordo
+    if k == 5: import quadrupedi as Q; return Q.palpebra_dipinta(p, c, np.array(TINTA['dorso']) * .45 + np.array(TINTA['fianco']) * .55, sys.modules[__name__])
     return pezzo_comune(k, p, n, c)
 
 if __name__ == '__main__':

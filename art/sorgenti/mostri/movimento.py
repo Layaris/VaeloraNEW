@@ -37,7 +37,7 @@ def quat(R):
 BOCCA = .45   # radianti di apertura per ogni unita' della chiave 'bocca': 2 = morso spalancato, 52 gradi
 class Scheletro:
     def __init__(s, m, H, D=None):
-        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985)
+        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985)
         import quadrupedi as Q; D = D or Q.telaio_testa(m)[1]; s.asse_occhio, _, _ = [D(np.array([v]))[0] for v in Q.assi_occhio(m.TESTA)]; s.asse_muso = D(np.array([[0, 0, 1.]]))[0]
     def suole(s, P, W):
         """Punti della zampa vicini a terra: servono per appoggiarla a quota zero qualunque sia la sua inclinazione. P, W: rete a riposo e pesi."""
@@ -57,12 +57,12 @@ class Scheletro:
             if b == 'bacino': L = radice
             elif b == 'mandibola': L = Rx(bocca * BOCCA - s.ape * s.chiusa)
             elif b.startswith('coda'): i = int(b[4]); L = E(r(V(c[0] * (.5 if i == 1 else 1) + (q.get('codab', 0) if i == 1 else 0), c[1] * (.4 + .2 * i), 0)))
-            elif b == 'orecchio': o = g('orecchie', 2); L = E(r(V(o[0], 0, o[1] * sg)))
+            elif b == 'orecchio': o, o1 = g('orecchie', 2), g('orecchio_' + lato); L = E(r(V(o[0] * s.orecchie + o1[0], o1[1] * sg, (o[1] + o1[2]) * sg)))   # insieme, oppure una per volta con orecchio_s e orecchio_d
             elif b == 'scapola': L = E(r(V(q.get('sc_' + lato, 0), 0, 0))); ex = V(-sg * q.get('dentro_' + lato, 0), q.get('su_' + lato, 0), 0)
             elif b == 'palpebra': L = attorno(s.asse_occhio * V(sg, 1, 1), sg * r(62 * q.get('occhi', 0.)))
             elif b == 'labbro': v = q.get('labbro', 0.); L = attorno(s.asse_muso, sg * r(.40 * v)); ex = V(sg * .00006 * v, .00054 * v, -.00012 * v) * s.K   # si alza e si arriccia
             elif b == 'naso': L = np.eye(3); ex = V(0, .0052, -.0050) * s.K * q.get('naso', 0.)   # la pelle della canna si raccoglie all'indietro
-            elif b == 'piega': u_ = q.get('naso', 0.); L = np.eye(3); ex = V(sg * .0124, .0064, -.0042) * s.K * u_   # le pieghe escono dalla pelle
+            elif b == 'piega': u_ = q.get('naso', 0.); L = np.eye(3); ex = V(sg, 1, 1) * s.sporge * s.K * u_   # le pieghe escono dalla pelle
             elif b == 'ciglio': L = attorno(s.asse_muso, -sg * r(6 * q.get('ciglio', 0.))); ex = V(-sg * .0022, -.0046, .0022) * s.K * q.get('ciglio', 0.)
             elif b.startswith('lingua'): ex = V(0, 0, q.get('fuori', 0.) * s.K * (1 if b == 'lingua1' else .5)); L = E(r(V(*(li[:2] if b == 'lingua1' else li[2:]), 0)))
             else: L = E(r(g(b)))
@@ -166,12 +166,12 @@ def animazioni(m):
              (.21, dict(pos=(-.030 * k, -.060 * k, -.040 * k), rot=(2, -2, 5), torace=(1, -4, 2), collo1=(21, -7, 0), collo2=(6, -6, -2), testa=(-14, -6, -8), bocca=.20, occhi=.40, ciglio=1.1, labbro=20, su_s=.018 * k)), (.45, F0)]
     r['colpito'] = (.45, lambda t: chiavi(colpo, t), False)
     # morte: barcolla, cedono le zampe davanti, cade sul fianco destro; spalla, anca, testa e zampe finiscono a terra
-    fz = getattr(m, 'CADUTA', .40) * k
+    fz = getattr(m, 'CADUTA', .40) * k; fine = {**dict(bocca=.20, fuori=.016, lingua=(-14, -22, 16, -26)), **getattr(m, 'MORTE', {})}   # come resta la bocca alla fine
     morte = [(0, F0), (.13, dict(pos=(.02 * k, -.05 * k, -.05 * k), rot=(-3, 3, -5), torace=(1, -4, 3), collo1=(23, -10, 0), collo2=(7, -11, -3), testa=(-12, -12, -13), bocca=.16, **dolore)),
              (.40, dict(pos=(-.05 * k, -.21 * k, .02 * k), rot=(8, 0, 11), collo1=(30, 0, 4), collo2=(12, 0, 0), testa=(-10, 0, 6), bocca=.45, As=(0, .001, .38 * k, -58, 0), Ad=(0, .001, .40 * k, -60, 0), Ps=PIEDI['Ps'], Pd=PIEDI['Pd'], att=0., terra=0., occhi=.55, labbro=10, naso=.3)),
              (.76, dict(pos=(-fz, -.56 * k, .0), dentro_d=.03 * k, rot=(2, 0, 84), lombi=(3, 0, 0), collo1=(12, 6, 0), collo2=(4, 8, 0), testa=(-8, 4, 0), bocca=.30, labbro=5, naso=0, ciglio=.4, att=1., terra=1., As=(.10 * k, .10 * k, .12 * k, 30, 30), Ad=(.0, .02 * k, .20 * k, 14, 20), Ps=(.09 * k, .08 * k, .12 * k, 12, 20), Pd=(.0, .02 * k, .04 * k, 8, 20), coda=(8, 10), orecchie=(-24, 0))),
              (.90, dict(rot=(2, -1, 92), collo1=(10, 3, 0), collo2=(4, 3, 0), testa=(-10, -14, 0), As=(.05 * k, .08 * k, .10 * k, 42, 36), Ps=(.05 * k, .07 * k, .10 * k, 20, 26), coda=(10, 15), lingua=(-8, -5, 4, -22), occhi=.70)),
-             (1.06, dict(rot=(1, -1, 90), collo1=(11, 1, 0), collo2=(4, 3, 0), testa=(-10, -22, 0), As=(.0, .115 * k, .015 * k, 66, 66), Ps=(.0, .06 * k, .09 * k, 24, 32), Ad=(.0, .015 * k, .23 * k, 16, 46), bocca=.24, lingua=(-14, -20, -2, -18), occhi=.90)), (1.6, dict(bocca=.20, labbro=0, ciglio=.1, occhi=.98, fuori=.016, lingua=(-14, -22, 16, -26), orecchie=(-16, 0)))]
+             (1.06, dict(rot=(1, -1, 90), collo1=(11, 1, 0), collo2=(4, 3, 0), testa=(-10, -22, 0), As=(.0, .115 * k, .015 * k, 66, 66), Ps=(.0, .06 * k, .09 * k, 24, 32), Ad=(.0, .015 * k, .23 * k, 16, 46), bocca=fine['bocca'] * 1.2, lingua=(-14, -20, -2, -18) if fine['fuori'] else fine['lingua'], occhi=.90)), (1.6, dict(bocca=fine['bocca'], labbro=0, ciglio=.1, occhi=.98, fuori=fine['fuori'], lingua=fine['lingua'], orecchie=(-16, 0)))]
     r['morte'] = (1.6, lambda t: chiavi(morte, t), False)
     # caduto: buttato sul fianco, scalcia, si rigira sul petto e si rialza
     giu = [(0, F0), (.10, dict(pos=(-.05 * k, -.07 * k, -.04 * k), rot=(2, -4, 12), collo1=(22, -10, 0), testa=(-12, -12, -12), bocca=.35, **dolore)),

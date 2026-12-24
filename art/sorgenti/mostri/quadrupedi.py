@@ -113,7 +113,7 @@ def finiture_vere(m, col, ruv, ril, p, n, h, W, sk, HD, nero, seme=4):
     filo = te * gradino(.0015, .0006, ax) * gradino(z_ - rz * .85, z_ - rz * .5, h[:, 2]) * (h[:, 1] < y_ - ry * .65); na = np.clip(na + filo, 0, 1); col = mescola(col, np.array(T.get('naso_colore', (.050, .046, .048))) * (.7 + .8 * por[:, None]) * (1 - .85 * nar[:, None]), na); ruv = np.where(na > .5, .36 + .2 * por + .4 * nar, ruv); ril = ril * (1 - na * .75)
     q = nel_vuoto(T, h); A = T['apertura']; sopra = b('testa') > b('mandibola'); dv = np.where(sopra, q[:, 0], q[:, 1]) / ks; in_ = te * gradino(.0024, .0006, dv) * (h[:, 2] > z0 - .007 * ks); gm = -((h[:, 1] - by) * np.cos(A) + (h[:, 2] - T.get('perno', .005)) * np.sin(A)) / ks; vs = n @ HD[1](np.array([[0, 1, 0]]))[0]; sotto = gradino(by + .004 * ks, by - .002 * ks, h[:, 1]); dav = gradino(z0 + .012 * ks, z0 + .030 * ks, h[:, 2])   # l'angolo della bocca non e' dipinto: una tacca nera sembrerebbe un sorriso
     bordo = np.where(sopra, gradino(-.25, -.65, vs) * sotto, gradino(.0060, .0025, gm + N2 * .003)) * dav; rosa_l = te * (1 - in_) * sopra * gradino(-.60, -.82, vs) * sotto * dav; lab = te * (1 - in_) * (1 - rosa_l) * np.maximum(gradino(.0070, .0035, dv) * gradino(z0 + .022 * ks, z0 + .042 * ks, h[:, 2]), bordo); fondo = gradino(z0 + .053 * ks, z0 - .002, h[:, 2])[:, None]
-    rosa = np.array([.47, .165, .155]) * (.70 + .45 * por[:, None]) * (1 + .22 * np.sin(h[:, 2:3] * 560 / ks) * (np.abs(h[:, :1]) < .013 * ks)) * (1 - .52 * fondo); col = mescola(col, rosa, in_); col = mescola(col, np.array([.26, .105, .100]) * (.75 + .5 * por[:, None]), rosa_l * .95); ruv = np.where(rosa_l > .5, .34, ruv); col = mescola(col, nero * .75, np.clip(lab, 0, 1)); ruv = np.where(in_ > .5, .30, np.where(lab > .5, .50, ruv)); ril = ril * (1 - in_) * (1 - .6 * lab)
+    rosa = np.array([.47, .165, .155]) * (.70 + .45 * por[:, None]) * (1 + .22 * np.sin(h[:, 2:3] * 560 / ks) * (np.abs(h[:, :1]) < .013 * ks)) * (1 - .52 * fondo); col = mescola(col, rosa, in_); col = mescola(col, np.array(T.get('labbro_dentro', (.26, .105, .100))) * (.75 + .5 * por[:, None]), rosa_l * .95); ruv = np.where(rosa_l > .5, .34, ruv); col = mescola(col, nero * .75, np.clip(lab, 0, 1)); ruv = np.where(in_ > .5, .30, np.where(lab > .5, .50, ruv)); ril = ril * (1 - in_) * (1 - .6 * lab)
     col = mescola(col, nero, fessure(m, p) * .75); cu = np.zeros(len(p)); px = np.abs(p[:, 0])
     for d, u_, k in ((m.G['ditaA'], m.G['puntaA'], m.DITA[0]), (m.G['ditaP'], m.G['puntaP'], m.DITA[1])):
         for cx, cz, rx, rz in [(0, .010, .0185, .0135)] + [(dx * 1.12, (u_[2] - d[2]) * .66 * l / k, .0082, .0125) for dx, l in ((-.0262, .74), (-.0092, 1.), (.0092, 1.), (.0262, .74))]: cu = np.maximum(cu, gradino(1.15, .85, np.hypot((px - d[0] - cx * k) / (rx * k), (p[:, 2] - d[2] - cz * k) / (rz * k))))
@@ -122,16 +122,20 @@ def finiture_vere(m, col, ruv, ril, p, n, h, W, sk, HD, nero, seme=4):
 def contorno_occhio(T, hs, lacrima=.8):
     """Riga scura attorno all'occhio: piena sotto, leggera sopra (di sopra c'e' la palpebra), e il canto verso il naso."""
     o = np.array(T['occhio']); r0 = T['r_occhio']; l, su, g = assi_occhio(T); oh = hs - o; r = np.sqrt(((oh @ l) / 1.5) ** 2 + (oh @ su) ** 2 + ((oh @ g) * .5) ** 2) / r0; c = o - l * r0 * 1.45 - su * r0 * .45; q = hs - c
-    return np.clip(gradino(.90, .72, r) * (1 - .80 * gradino(-.25, .25, oh @ su / r0)) + lacrima * np.exp(-((q @ l) / (.55 * r0)) ** 2 - ((q @ su) / (.26 * r0)) ** 2 - ((q @ g) / (1.2 * r0)) ** 2), 0, 1)
+    return np.clip(gradino(.90, .72, r) * (1 - .97 * gradino(-.35, .15, oh @ su / r0)) + lacrima * np.exp(-((q @ l) / (.55 * r0)) ** 2 - ((q @ su) / (.26 * r0)) ** 2 - ((q @ g) / (1.2 * r0)) ** 2), 0, 1)
 def occhio_dipinto(p, c, chiaro, bordo, fessura=None):
     """Iride con venature, piu' chiara in basso, cornea scura al bordo e un punto di luce in alto. fessura = (mezza larghezza, mezza altezza) della pupilla verticale."""
     v = unita(p - c[:, :3]); s = c[:, 3:]; a = np.arccos(np.clip((v * s).sum(1), -1, 1)); ir, bo = map(np.array, (chiaro, bordo)); z = RUM.nuvole(p * 900, 2)[:, None]; col = ir * (.75 + .5 * z) + (bo - ir) * gradino(.40, .64, a)[:, None]; col = col * (.62 + .55 * gradino(.35, -.45, v[:, 1:2] - s[:, 1:2]))
     if fessura: l = unita(np.cross(V(0, 1, 0), s)); u = np.cross(s, l); pu = gradino(1.12, .88, np.hypot((v * l).sum(1) / fessura[0], (v * u).sum(1) / fessura[1]))
     else: pu = (a < .27) * 1.
     col = mescola(col, V(.010, .010, .010), pu); col = np.where((a > .64)[:, None], np.array([.030, .022, .018]), col); col = np.where((a > .84)[:, None], np.array([.36, .28, .24]), col); lu = unita(s + V(0, .34, .0) + V(.16, 0, 0)); b = np.arccos(np.clip((v * lu).sum(1), -1, 1)); return col + (np.array([1., .98, .92]) - col) * gradino(.17, .10, b)[:, None], np.full(len(p), .05)
-def palpebra_dipinta(p, c, pelo):
-    """Pelosa come la fronte, con la riga scura solo sul bordo."""
-    v = unita(p - c[:, :3]); z = RUM.nuvole(p * [420, 130, 420], 3)[:, None]; return np.array([.040, .034, .032]) + (np.array(pelo) * (.62 + .95 * z) - .036) * gradino(.10, .20, v[:, 1:2] - c[:, 4:5]), np.full(len(p), .88)
+def palpebra_dipinta(p, c, pelo, m=None):
+    """Pelosa come la fronte, con la riga scura solo sul bordo. Con m (la scheda dell'animale) ha anche la piega delle ciglia e i lati in ombra: chiusa si legge come un occhio chiuso e non come un tappo."""
+    v = unita(p - c[:, :3]); z = RUM.nuvole(p * [420, 130, 420], 3)[:, None]; nero = np.array([.040, .034, .032]); f = np.array(pelo) * (.62 + .95 * z)
+    if m is None: return nero + (f - .036) * gradino(.10, .20, v[:, 1:2] - c[:, 4:5]), np.full(len(p), .88)
+    D = telaio_testa(m)[1]; q = v * np.stack([np.sign(c[:, 0]), np.ones(len(p)), np.ones(len(p))], 1); l, su, g = [D(np.array([a]))[0] for a in assi_occhio(m.TESTA)]; a, b, d = q @ l, q @ su, q @ g; ps = np.arctan2(b, d); h = m.TESTA['palpebra']
+    luce = (1 - .34 * gradino(.60, .95, np.abs(a))) * (.86 + .14 * gradino(.66, .82, ps)); ciglia = np.exp(-((ps - .62 - .24 * a * a) / .055) ** 2) * gradino(1.02, .84, np.abs(a)); f = f * luce[:, None]; f = f + (nero - f) * np.maximum(.90 * ciglia, gradino(h + .13, h + .05, ps))[:, None]
+    return f, np.full(len(p), .88)
 
 def pezzo_comune(k, p, n, c, occhi=((.80, .52, .13), (.42, .20, .04)), unghia=(.10, .085, .075), dente=(.88, .83, .70)):
     """Colore di occhi, denti, unghie e lingua."""
@@ -178,9 +182,10 @@ def pezzi_comuni(m, H, D, cam):
         P, F = np.array(P), np.array(F); n_ = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); cq = np.concatenate([np.repeat(np.array(q), ns, 0), q[-1:]]); F = F if (n_ * (P - cq)[F[:, 0]]).sum() > 0 else F[:, ::-1]; o_ = ['mandibola' if i < 1 else 'lingua1' if i < n // 2 else 'lingua2' for i in range(n)]; R.append((P, F, [x for x in o_ for _ in range(ns)] + ['lingua2'], 4))
     if 'palpebra' in T:   # palpebra di sopra: una scaglia che gira attorno all'occhio; a riposo taglia l'iride e indurisce lo sguardo
         l, su, g = assi_occhio(T); r0 = T['r_occhio'] * T['scala']; nu, nv = 9, 3; P = []; tilt = T.get('cipiglio', .22)
-        for j, (ps, rr) in enumerate(((T['palpebra'], 1.040), (T['palpebra'] + .10, 1.075), (.85, 1.085), (1.75, 1.06))):
+        for j, (ps, rr) in enumerate(((T['palpebra'], 1.040), (T['palpebra'] + .10, 1.075), (.85, 1.085), (1.75, 1.06)) + (((T['palpebra_su'], .90),) if 'palpebra_su' in T else ())):   # palpebra_su: fin dove arriva dietro l'arcata, cosi' chiusa non mostra il bordo di sopra
+           
             for i in range(nu): fi = (i / (nu - 1) * 2 - 1) * 1.42; ps_ = ps + (tilt * np.sin(fi) if j < 2 else 0); v = np.cos(fi) * (np.cos(ps_) * g + np.sin(ps_) * su) + np.sin(fi) * l * 1.18; P.append(v * r0 * rr)   # piu' larga che alta: chiusa copre anche gli angoli
-        P = D(np.array(P)) + c; F = np.array([z for j in range(3) for i in range(nu - 1) for a in [j * nu + i] for z in ((a, a + 1, a + nu + 1), (a, a + nu + 1, a + nu))]); n_ = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if (n_ * (P[F].mean(1) - c)).sum() > 0 else F[:, ::-1]
+        P = D(np.array(P)) + c; F = np.array([z for j in range(len(P) // nu - 1) for i in range(nu - 1) for a in [j * nu + i] for z in ((a, a + 1, a + nu + 1), (a, a + nu + 1, a + nu))]); n_ = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if (n_ * (P[F].mean(1) - c)).sum() > 0 else F[:, ::-1]
         R.append((P, F, 'palpebra_s', 5)); R.append((P * sp, F[:, ::-1], 'palpebra_d', 5))
     for osso, q, r in getattr(m, 'gengive', lambda T: [])(T):   # cordone di gengiva da cui escono i denti
         q = np.array([H(x) for x in q]); P = []; n = len(q); lat = V(0, 1, 0)
@@ -319,6 +324,14 @@ def pesi_muso(m, P, W, sk, HD, corpo):
         for s_, k in (('_s', h[:, 0] > 0), ('_d', h[:, 0] <= 0)): W[k, sk.ix[nome + s_]] += (w * te)[k]
     W[:, sk.ix['naso']] += na * te; W[:, sk.ix['testa']] -= np.clip(lb + na + ci, 0, 1) * te; o_ = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o_, 0, 1); return np.maximum(W, 0) / np.maximum(W, 0).sum(1, keepdims=True)
 
+def pieghe_sulla_pelle(P, T, W, ip, sk, quota):
+    """Le pieghe del ringhio seguono la pelle che hanno sotto, punto per punto, e solo per 'quota' l'osso piega che le fa affiorare: colore e segni restano allineati e non si vede la giunta. ip: vertici delle pieghe; T: facce della pelle."""
+    from mathutils.bvhtree import BVHTree; W = W.copy(); al = BVHTree.FromPolygons(P.tolist(), T.tolist())
+    for i in ip:
+        q, _, f, _ = al.find_nearest(P[i]); a, b, c = P[T[f]]; M = np.stack([b - a, c - a], 1); u, v = np.linalg.lstsq(M, np.array(q) - a, rcond=None)[0]; w = np.clip([1 - u - v, u, v], 0, 1); w = (W[T[f]] * (w / w.sum())[:, None]).sum(0); j = np.argsort(-w)[:3]; n = np.zeros_like(w); n[j] = w[j] / w[j].sum() * (1 - quota)
+        n[sk.ix['piega_s' if P[i, 0] > 0 else 'piega_d']] += quota; W[i] = n
+    return W
+
 def normali(P, T):
     n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P)
     for j in range(3): np.add.at(N, T[:, j], n)
@@ -378,6 +391,7 @@ def cuoci_texture(m, F, cam, sk, HD, P, T, uv, Wv, tipo, centri, lato):
     ao = np.ones(len(p)); acc = 0.
     for h, w in ((.006, .30), (.014, .28), (.03, .24), (.06, .18)): acc = acc + w * np.clip(1 - np.maximum(cam(q + n * h), 0) / h, 0, 1)
     ao = np.clip(1 - acc * .95, .18, 1); ao[pg] = .85
+    if 'palpebra_su' in m.TESTA: hs = locale(m, p, HD) * V(1, 1, 1); hs[:, 0] = np.abs(hs[:, 0]); ao = np.maximum(ao, .80 * gradino(3.0, 2.1, np.linalg.norm(hs - m.TESTA['occhio'], axis=1) / m.TESTA['r_occhio']))   # l'orbita non fa un anello nero attorno alla palpebra
     d = direzione_pelo(m, q, n, W, sk, HD); te = W[:, [sk.ix['testa'], sk.ix['mandibola'], sk.ix['orecchio_s'], sk.ix['orecchio_d']]].sum(1)
     texel = np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(det[:, 0])) / lato   # metri per punto della texture: il pelo dipinto non puo' essere piu' sottile, sfocherebbe
     fre = (1 / np.maximum(m.PELO['sottile'] * (1 - .62 * te), 1.0 * texel))[:, None]; L = (m.PELO['lungo'] * (1 - .72 * te))[:, None]
@@ -405,7 +419,7 @@ def cuoci_texture(m, F, cam, sk, HD, P, T, uv, Wv, tipo, centri, lato):
     return img(col * (.62 + .38 * ao[:, None]), col.mean(0)), img(ts * .5 + .5, (.5, .5, 1)), img(np.stack([ao, ruv, ao * 0], 1), (1, .85, 0))
 
 COLONNE = 6; FITTE = 4   # colonne della tavola dei peli: quattro di pelo medio, due di peli lunghi radi
-def tavola_ciuffi(lato=512, seme=3):
+def tavola_ciuffi(lato=512, seme=3, sfumo=.20):
     """Texture dei peli, radice in alto. Ogni striscia contiene una trentina di peli sottili separati: partono sparsi, si raccolgono in punte di lunghezza diversa e si assottigliano fino a sparire; tra un pelo e l'altro si vede quello che c'e' sotto. Quasi bianca: il colore arriva dai vertici."""
     g = np.random.default_rng(seme); S = 4; n = lato * S; al = np.zeros((n, n), np.float32); lu = np.full((n, n), .92, np.float32); w = n // COLONNE; Y = np.arange(n)
     def pelo(c, x0, x1, y0, y1, h, chi, arco):
@@ -416,8 +430,8 @@ def tavola_ciuffi(lato=512, seme=3):
     for c in range(COLONNE):
         fitta = c < FITTE; np_, nl = (34, 9) if fitta else (13, 5); cen = np.linspace(-.40, .40, nl) + g.normal(0, .02, nl); fine = (1 - .30 * np.abs(cen / .4) ** 1.6) * g.uniform(.72, .99, nl); tono = g.uniform(.93, 1.03, nl)
         for x in g.permutation(np.linspace(-.41, .41, np_)) + g.normal(0, .012, np_):
-            i = int(np.abs(cen - x + g.normal(0, .03)).argmin()); pelo(c, x * w, (cen[i] + (x - cen[i]) * .42 + g.normal(0, .012)) * w, n * g.uniform(.0, .20), n * fine[i] * g.uniform(.80, 1.), g.uniform(.85, 1.45) * S, tono[i] * g.uniform(.80, 1.08), g.normal(0, .018) * w)
-    k = lambda A: A.reshape(lato, S, lato, S).mean((1, 3)); a, l = k(al), k(lu * al) / np.maximum(k(al), .02); l = np.where(k(al) > .02, l, .92); a = a * gradino(.0, .20, np.arange(lato) / lato)[:, None]; return (np.clip(np.stack([l, l, l, a], -1), 0, 1) * 255 + .5).astype(np.uint8)
+            i = int(np.abs(cen - x + g.normal(0, .03)).argmin()); pelo(c, x * w, (cen[i] + (x - cen[i]) * .42 + g.normal(0, .012)) * w, n * g.uniform(.0, min(.20, sfumo)), n * fine[i] * g.uniform(.80, 1.), g.uniform(.85, 1.45) * S, tono[i] * g.uniform(.80, 1.08), g.normal(0, .018) * w)
+    k = lambda A: A.reshape(lato, S, lato, S).mean((1, 3)); a, l = k(al), k(lu * al) / np.maximum(k(al), .02); l = np.where(k(al) > .02, l, .92); a = a * gradino(.0, sfumo, np.arange(lato) / lato)[:, None]; return (np.clip(np.stack([l, l, l, a], -1), 0, 1) * 255 + .5).astype(np.uint8)
 
 def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, Wf=None):
     """Carte di pelo orientate, in due strati sopra il sottopelo dipinto: ciocche medie e, sopra, peli di guardia piu' lunghi con la punta chiara. Seguono il verso del pelo e si sollevano verso la punta; normali del corpo, cosi' la luce resta morbida."""
@@ -432,11 +446,11 @@ def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, Wf=None):
     import mathutils; albero = mathutils.kdtree.KDTree(len(P)); [albero.insert(x, i) for i, x in enumerate(P)]; albero.balance(); s = ok[sc]; nn = len(s); gu = g.random(nn) < m.PELO.get('guardia', .22); p, n, d, W, al = p[s], n[s], d[s], W[s], alza[s]; L = lun[s] * g.uniform(.72, 1.28, nn) * np.where(gu, 1.22, .96)
     lt = np.cross(n, d); giro = .40 * (RUM.nuvole(p * 14, 2) - .5) * 2 + g.normal(0, .07, nn); d = unita(d + lt * giro[:, None]); lt = unita(np.cross(n, d)); gir = g.choice([0, 0, .75, -.75], nn); ro = (g.normal(0, .09, nn) + gir)[:, None]; lt = unita(lt * np.cos(ro) + n * np.sin(ro))   # ciocche vicine piegano insieme, ognuna un po' a modo suo; meta' sono girate di tre quarti, cosi' il filo della schiena ha pelo anche visto di lato
     vicino = lambda q, W_=Wv: W_[[albero.find(x)[1] for x in q]]; tinta = lambda f: sum(m.colora(p + d * (L * (f + e))[:, None], n, d, vicino(p + d * (L * (f + e))[:, None]), sk, HD, np.full(nn, .60), np.ones(nn))[0] for e in (-.15, 0., .15)) / 3; mano = g.uniform(.96, 1.03, (nn, 1)) * (1 + .26 * (pelo_steso(p + d * .02, d, np.full((nn, 1), m.PELO.get('ciocche', 52.)), np.full((nn, 1), .075), 9) - .5))[:, None]   # ogni vertice prende il colore del corpo sotto di lui: il ciuffo si fonde
-    W0, W1 = vicino(p, Wf), vicino(p + d * L[:, None], Wf); X, NN, U, C, WW, F = [], [], [], [], [], []; cc = np.where(gu, FITTE + g.integers(0, COLONNE - FITTE, nn), g.integers(0, FITTE, nn)); la = L * m.PELO.get('largo', .32) * np.where(gu, .62, 1.); lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); sp = np.where(g.random(nn) < .5, 1, -1)
+    W0, W1 = vicino(p, Wf), vicino(p + d * L[:, None], Wf); W1 = np.where((W0[:, [sk.ix['orecchio_s'], sk.ix['orecchio_d']]].sum(1) > .3)[:, None], W0, W1) if m.PELO.get('orecchie_unite') else W1; X, NN, U, C, WW, F = [], [], [], [], [], []; cc = np.where(gu, FITTE + g.integers(0, COLONNE - FITTE, nn), g.integers(0, FITTE, nn)); la = L * m.PELO.get('largo', .32) * np.where(gu, .62, 1.); lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); sp = np.where(g.random(nn) < .5, 1, -1)
     for j, f in enumerate((0, .45, 1.)):
         c = p + d * (L * f)[:, None] * (1 - .12 * f); nn_ = n   # la carta si appoggia al volume vero: segue le curve, non ci affonda e non taglia la pelle
         for _ in range(2): nn_ = unita(cam.normale(c, .005) + n * .15); c = c - (np.clip(cam(c), -.06, .010) * (f > 0))[:, None] * nn_
-        c = c + nn_ * ((-.004 if f == 0 else .0022) + (al + .012) * L * f ** 1.35)[:, None]; e = la * (.44 + .12 * (f == .45) - .06 * f) * np.where(gir != 0, (.16, .62, 1.)[j], 1.); tono = np.where(gu, (.84, 1.02, 1.24)[j], (.80, .98, 1.10)[j])[:, None]; col = tinta(f) * mano * tono
+        c = c + nn_ * ((m.PELO.get('radice', -.004) if f == 0 else .0022) + (al + .012) * L * f ** 1.35)[:, None]; e = la * (.44 + .12 * (f == .45) - .06 * f) * np.where(gir != 0, (.16, .62, 1.)[j], 1.); tono = np.where(gu, (.84, 1.02, 1.24)[j], (.80, .98, 1.10)[j])[:, None]; col = tinta(f) * mano * tono
         morbida = unita(sum(cam.normale(c + V(*o_) * .012, .016) for o_ in ((1, 1, 1), (-1, -1, 1), (-1, 1, -1), (1, -1, -1))) + nn_ * .6)   # luce del corpo sotto, larga: scorre continua da una striscia all'altra
         for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(morbida); U.append(np.stack([(cc + .5 + .47 * z * sp) / COLONNE, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col, 0, 1))); WW.append(W0 * (1 - .5 * f) + .5 * f * W1)
     i = np.arange(nn); cor = L < m.PELO.get('corti', .092)
@@ -494,7 +508,7 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
     if '--prova' in sys.argv: livelli, comprimi = LIVELLI[:1], False   # giro veloce: solo il livello vicino, non compresso
     import movimento as M, subprocess, tempfile
     t0 = time.time(); HD = telaio_testa(m); F, cam = scolpisci(m); P0, Q0 = cam.rete; sk = M.Scheletro(m, HD[0], HD[1]); grezzi = grezzi or tempfile.mkdtemp(); print(m.NOME, 'rete fitta', len(Q0) * 2, f'{time.time()-t0:.0f}s')
-    T0 = np.concatenate([Q0[:, :3], Q0[:, [0, 2, 3]]]); bh = np.array(HD[0]((0, 0, .06))); pc = pezzi_comuni(m, *HD, cam); cif = tavola_ciuffi(512)
+    T0 = np.concatenate([Q0[:, :3], Q0[:, [0, 2, 3]]]); bh = np.array(HD[0]((0, 0, .06))); pc = pezzi_comuni(m, *HD, cam); cif = tavola_ciuffi(512, **{x: y for x, y in getattr(m, 'PELO', {}).items() if x == 'sfumo'})
     for suf, nc, nf, lato, giri in (livelli or LIVELLI):
         zam = [np.array([x * s_, .03, z + .02]) for x, _, z in (m.G['ditaA'], m.G['ditaP']) for s_ in (1, -1)]; P, T = semplifica(P0, T0, nc, [(bh, getattr(m, 'LENTE', 1.9), .75 * m.TESTA['scala'] / 1.12)] + [(z, 1.55, .10) for z in zam if nc > 2000] + [(np.array([x * s_, y, z]), 2.3, .12) for x, y, z in (m.G['mano'], m.G['piede']) for s_ in (1, -1) if nc > 2000]); W = pesa(F, sk, P, T, giri=2); sottili = W[:, [sk.ix[z + l] for z in ('orecchio', 'ditaA', 'ditaP') for l in ('_s', '_d')]].sum(1) > .5; P = raddrizza(P, T, cam, fermi=sottili if nc < 2000 else None)
         W = pesa(F, sk, P, T, giri=giri); tipo = np.zeros(len(T), int); parte = tipo.copy(); cen = np.zeros((len(T), 6)); sf = np.ones(len(P)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; o = nb = len(P)
@@ -508,7 +522,7 @@ def crea(m, livelli=None, comprimi=True, grezzi=None):
         P, T, W, S = map(np.concatenate, (PP, TT, WW, SC)); uv = svolgi(S, T, zone_uv(m, P, T, W, sk, HD, parte), .004 if lato > 600 else .008); ca, no_, orm = cuoci_texture(m, F, cam, sk, HD, P, T, uv, W, tipo, cen, lato)
         N = normali(P, T); pg = np.unique(T[tipo == 7]).reshape(-1, len(PIEGA)); N[pg] = unita(N[pg] + (cam.normale(P[pg.ravel()], .006).reshape(*pg.shape, 3) - N[pg]) * (.35 + .65 * np.abs(np.array(PIEGA))[None, :, None]))   # ai bordi la piega ha la luce della pelle: nessun taglio netto
         ch = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = T.reshape(-1)[i]
-        Wf = W.copy(); Wf[:nb] = pesi_fianco(P[:nb], T[tipo == 0], W[:nb], sk); Wf = pesi_muso(m, P, Wf, sk, HD, np.arange(len(P)) < nb); geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=Wf[vi], F=inv.reshape(-1, 3)); mat = lambda nome: dict(name=nome, normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0))
+        Wf = W.copy(); Wf[:nb] = pesi_fianco(P[:nb], T[tipo == 0], W[:nb], sk); Wf = pesi_muso(m, P, Wf, sk, HD, np.arange(len(P)) < nb); Wf = pieghe_sulla_pelle(P, T[tipo == 0], Wf, np.unique(T[tipo == 7]), sk, m.TESTA['piega_segue']) if 'piega_segue' in m.TESTA and (tipo == 7).any() else Wf; geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=Wf[vi], F=inv.reshape(-1, 3)); mat = lambda nome: dict(name=nome, normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0))
         def solo(k): vv, ff = np.unique(geo['F'][k], return_inverse=True); return {**{c: v[vv] for c, v in geo.items() if c != 'F'}, 'F': ff.reshape(-1, 3)}
         parti = [('corpo', solo((tipo == 0) | (tipo == 7)), mat('corpo')), ('occhi', solo((tipo > 0) & (tipo != 7)), mat('occhi'))] if nc > 2000 else [('corpo', geo, mat('corpo'))]   # occhi, denti e unghie a parte: la tinta della variante non li tocca (GR3)
         if os.environ.get('GUARDA') and suf == '': rete_ = dict(P=P, T=T, W=Wf, W0=W, tipo=tipo)
