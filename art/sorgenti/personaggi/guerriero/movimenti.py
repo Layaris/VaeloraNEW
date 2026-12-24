@@ -18,7 +18,7 @@ def porta(a, b):
     return asse(x, math.atan2(s, c))
 def terna(x, y): x = norm(x); z = norm(np.cross(x, y)); return np.stack([x, np.cross(z, x), z], 1)
 
-BASE = dict(bac=(0, 0, -.02), bacr=(0, 0, 0), bus=(0, 0, 0), tes=(0, 0, 0), pl=(.17, -.03, 0), pla=(0, 18), pr=(-.17, -.03, 0), pra=(0, -18), ml=(.40, -.10, .93), md=(-.40, -.10, .93), lama=(-.15, -.75, -.65), pugno=1.0, gl=(.35, -1, 0), gr=(-.35, -1, 0), gol=(.8, .6, -.4), gor=(-.8, .6, -.4), sl=0, sd=0, filo=(0, 0, 0))
+BASE = dict(bac=(0, 0, -.02), bacr=(0, 0, 0), bus=(0, 0, 0), tes=(0, 0, 0), pl=(.17, -.03, 0), pla=(0, 18), pr=(-.17, -.03, 0), pra=(0, -18), ml=(.36, -.08, .93), md=(-.37, -.08, .94), lama=(-.15, -.75, -.65), pugno=1.0, gl=(.35, -1, 0), gr=(-.35, -1, 0), gol=(.8, .6, -.4), gor=(-.8, .6, -.4), sl=0, sd=0, filo=(0, 0, 0))
 class Scheletro:
     def __init__(s, ossa, rot):       # ossa: nome -> (padre, testa, coda); rot: nome -> matrice di riposo 3x3
         s.o, s.r = ossa, rot; s.ordine = []
@@ -41,7 +41,7 @@ class Scheletro:
             D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, an, polo, V(0, -1, 0)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); D[n3] = F; testa('ball_' + k); D['ball_' + k] = rz(math.radians(gir) - g0) @ rx(math.radians(min(pal, 0) if pal < 0 else pal * .25))
         # braccia
         for k, seg in (('l', 1), ('r', -1)):
-            t = np.array(p['ml' if k == 'l' else 'md'], float); cl = 'clavicle_' + k; c = testa(cl); sp0 = c + Rt @ (H('upperarm_' + k) - H(cl)); v = norm(Rt.T @ (t - sp0)); al = np.clip(v[2] * .5 + .25, 0, .7) * .55; av = np.clip(-v[1] - .3, -.6, .7) * .30 + np.clip(-v[0] * seg, 0, 1) * .35
+            t = np.array(p['ml' if k == 'l' else 'md'], float); cl = 'clavicle_' + k; c = testa(cl); sp0 = c + Rt @ (H('upperarm_' + k) - H(cl)); v = norm(Rt.T @ (t - sp0)); al = np.clip(v[2] * .5 + .25, -.12, .7) * .55; av = np.clip(-v[1] - .3, -.6, .7) * .30 + np.clip(-v[0] * seg, 0, 1) * .35
             D[cl] = Rt @ ry(-seg * al) @ rz(-seg * av); a = testa('upperarm_' + k); n1, n2, n3 = 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; polo = Rt @ np.array(p['go' + k], float)
             e0 = norm(np.cross(H(n2) - H(n1), H(n3) - H(n2))); D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, t, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); av0 = norm(D[n2] @ (H(n3) - H(n2))); lat, dm = s.mano[k]
             if k == 'r':
@@ -118,7 +118,7 @@ def corsa(p, u):
 def passo(p, u):
     a = 2 * math.pi * u; app = .60; dv, dt = -.36, .42
     for k, f, s in (('l', 0, 1), ('r', .5, -1)): (p['p' + k], pal) = ciclo_piede(u + f, app, dv, dt, .10, .10, s, .03, 42, -18); p['p' + k + 'a'] = np.array([pal, 8 * s])
-    f = 2 * a; p['bac'] = V(.022 * math.sin(a + .2), 0, -.045 - .016 * math.cos(f - .5)); g = math.cos(a); p['bacr'] = V(3, -3 * math.sin(a), 7 * g); p['bus'] = V(2, 3 * math.sin(a), -13 * g); p['tes'] = V(1, 0, 0); p['ml'] = V(.33, -.04 + .20 * g, .93 + .03 * abs(g)); p['md'] = V(-.37, .0 - .12 * g, .945); p['lama'] = norm(V(-.12, -.62 - .05 * g, -.66)); p['gol'] = V(.6, 1, -.2); p['gor'] = V(-.7, .8, -.2)
+    f = 2 * a; p['bac'] = V(.022 * math.sin(a + .2), 0, -.045 - .016 * math.cos(f - .5)); g = math.cos(a); p['bacr'] = V(3, -3 * math.sin(a), 7 * g); p['bus'] = V(2, 3 * math.sin(a), -13 * g); p['tes'] = V(1, 0, 0); p['ml'] = V(.33, -.04 + .20 * g, .93 + .03 * abs(g)); p['md'] = V(-.37, .0 - .12 * g, .955); p['lama'] = norm(V(-.42, -.62 - .05 * g, -.58)); p['gol'] = V(.6, 1, -.2); p['gor'] = V(-.7, .8, -.2)
 def respiro(k=1., per=1):
     def f(p, u):
         s = math.sin(2 * math.pi * u * per); p['bac'] = p['bac'] + V(.010 * math.sin(2 * math.pi * u), 0, .006 * s * k); p['bus'] = p['bus'] + V(-1.4 * s * k, 0, .8 * math.sin(2 * math.pi * u + 1)); p['ml'] = p['ml'] + V(.006 * s, 0, .010 * s * k); p['md'] = p['md'] + V(-.006 * s, 0, .010 * s * k); p['tes'] = p['tes'] + V(.8 * s, 0, 2.2 * math.sin(2 * math.pi * u + 2))
@@ -131,7 +131,7 @@ def giro(p, u):
     for k in ('pla', 'pra'): p[k] = np.array(p[k], float) + V(0, math.degrees(a))
     for i, k in enumerate(('pl', 'pr')): z = max(0, math.sin(a * 1.5 + i * math.pi)) * .07 * (liscio(.18, .26, u) - liscio(.84, .92, u)); p[k] = p[k] + V(0, 0, z)
 
-FERMO = dict(bac=(-.012, .0, -.030), bacr=(0, 1, 6), bus=(-2, -1, -4), tes=(2, 0, -2), pl=(.215, -.10, 0), pla=(0, 26), pr=(-.195, .05, 0), pra=(0, -30), md=(-.43, -.10, .965), lama=(-.22, -.42, -.88), ml=(.42, -.06, .925), gor=(-.8, .7, -.1), gol=(.8, .7, -.1), pugno=.72)
+FERMO = dict(bac=(-.012, .0, -.030), bacr=(0, 1, 6), bus=(-2, -1, -4), tes=(2, 0, -2), pl=(.205, -.10, 0), pla=(0, 26), pr=(-.185, .05, 0), pra=(0, -30), md=(-.375, -.06, .955), lama=(-.52, -.42, -.74), ml=(.360, -.05, .925), gor=(-.8, .7, -.1), gol=(.8, .7, -.1), pugno=.72)
 def tutte():
     M = [Mossa('fermo', 4.0, [T(0, **FERMO)], True, respiro(1, 1), [])]
     M.append(Mossa('guardia', 2.0, [T(0, **G)], True, respiro(1.3, 1)))

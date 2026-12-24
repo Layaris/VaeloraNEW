@@ -10,11 +10,11 @@ export function creaFuochi(punti: THREE.Vector3[], q: Qualita) {
     fragmentShader: /* glsl */`varying vec2 u; varying float f; uniform float uTempo; ${GLSL_RUMORE}
 void main(){ vec2 p=vec2(u.x*2.-1.,u.y); float t=uTempo*1.9; float n=rum(vec2(p.x*3.2+f,p.y*2.6-t*1.5))*.6+rum(vec2(p.x*7.-f,p.y*5.5-t*2.6))*.4; float lin=rum(vec2(p.x*4.6+9.,t*.8)); 
  float alt=(1.-pow(abs(p.x)/.86,2.))*(.42+.62*lin); float x=(alt-p.y)*2.1+(n-.52)*1.9*smoothstep(.0,.35,p.y+.1)+.12; x*=smoothstep(1.,.75,abs(p.x))*smoothstep(0.,.05,p.y); float a=smoothstep(.05,.42,x);
- vec3 c=mix(vec3(1.5,.20,.02),vec3(3.6,1.25,.16),smoothstep(.12,.62,x)); c=mix(c,vec3(5.2,3.4,1.1),smoothstep(.62,1.25,x)); gl_FragColor=vec4(c*a,1.);
+ vec3 c=mix(vec3(.75,.10,.01),vec3(1.7,.52,.06),smoothstep(.12,.62,x)); c=mix(c,vec3(2.1,1.35,.42),smoothstep(.62,1.25,x)); gl_FragColor=vec4(c*a,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }` });
   const luci: THREE.PointLight[] = [];
-  for (const p of punti) { const a = new THREE.Mesh(g, m); a.position.copy(p); a.position.y -= 0.18; a.frustumCulled = false; a.renderOrder = 20; gruppo.add(a); if (q !== 'bassa') { const l = new THREE.PointLight(new THREE.Color(1, 0.46, 0.14), 34, 11, 1.8); l.position.copy(p); l.position.y += 0.55; gruppo.add(l); luci.push(l); } }
-  return { gruppo, aggiorna(t: number, cam: THREE.Vector3) { luci.forEach((l, i) => { l.intensity = 34 * (0.84 + 0.10 * Math.sin(t * 9.1 + i) + 0.08 * Math.sin(t * 15.7) + 0.05 * Math.sin(t * 27.3)); }); gruppo.visible = cam.distanceTo(punti[0]) < 90; } };
+  for (const p of punti) { const a = new THREE.Mesh(g, m); a.position.copy(p); a.position.y -= 0.18; a.frustumCulled = false; a.renderOrder = 20; gruppo.add(a); if (q !== 'bassa') { const l = new THREE.PointLight(new THREE.Color(1, 0.46, 0.14), 16, 10, 1.8); l.position.copy(p); l.position.y += 0.55; gruppo.add(l); luci.push(l); } }
+  return { gruppo, aggiorna(t: number, cam: THREE.Vector3) { luci.forEach((l, i) => { l.intensity = 16 * (0.84 + 0.10 * Math.sin(t * 9.1 + i) + 0.08 * Math.sin(t * 15.7) + 0.05 * Math.sin(t * 27.3)); }); gruppo.visible = cam.distanceTo(punti[0]) < 90; } };
 }

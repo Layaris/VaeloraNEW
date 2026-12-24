@@ -27,7 +27,7 @@ def crea(c, pz):
             if e < su + .002: q = q + np.array(h[1]) * (su + .002 - e)
             P.append(q)
         P = np.array(P); T = norm(np.gradient(P, axis=0)); R0 = norm(P - cen); B = norm(np.cross(T, R0)); Nn = norm(np.cross(B, T)); Nn = np.where((Nn * R0).sum(1, keepdims=True) < 0, -Nn, Nn)
-        w = larg * np.interp(t, [0, .18, .5, .8, 1], [.75, 1, .92, .55, .10]); G = np.stack([P - B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None], P + Nn * (w * cuore * .5)[:, None], P + B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None]], 1)
+        w = larg * np.interp(t, [0, .18, .5, .8, 1], [.60, 1, 1, .62, .05]); G = np.stack([P - B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None], P + Nn * (w * cuore * .5)[:, None], P + B * (w / 2)[:, None] - Nn * (w * cuore * .5)[:, None]], 1)
         m = 3; k = (tipo + .5) / 6; hw = .5 / 6 * .94
         for i in range(seg):
             for j in range(3): V_.append(G[i, j]); U_.append((k + (j - 1) * hw, t[i])); N_.append(norm(Nn[i] * .55 + R0[i] * .6 + B[i] * (j - 1) * .45))
@@ -41,19 +41,19 @@ def crea(c, pz):
         for i in range(n):
             phi = (i + .5 * (ring % 2) + rs.uniform(-.2, .2)) / n * 2 * math.pi - math.pi; tm = th_max(phi); p, d = scalpo(phi, tm * f); q, _ = scalpo(phi, tm * min(1, f + .15)); ciocca(p, d, q - p, L * rs.uniform(.9, 1.1), lg, d * -.9, rs.randint(0, 3), None, .18, .5, 5, su=.003)
     # 2) volume spettinato: punte in alto e in fuori
-    for ring, (f, n, L) in enumerate(((.02, 5, .070), (.20, 10, .074), (.40, 14, .072), (.60, 16, .064), (.80, 15, .054))):
+    for ring, (f, n, L) in enumerate(((.05, 6, .066), (.24, 11, .078), (.42, 15, .078), (.60, 17, .070), (.80, 17, .058))):
         for i in range(n):
             phi = (i + rs.uniform(-.35, .35) + ring * .5) / n * 2 * math.pi - math.pi; tm = th_max(phi); fr = abs(phi) < .9
             if fr and f > .7: continue
             p, d = scalpo(phi, tm * f); q, _ = scalpo(phi, tm * min(1.02, f + .15)); fl = norm(q - p + V(rs.uniform(-.02, .02), 0, 0)); ret = abs(phi) > 2.0
-            alza = (1.15 - .75 * f) * (1.0 if not ret else .75); ciocca(p, d, fl + d * alza + V(*rs.uniform(-.28, .28, 3)), L * rs.uniform(.75, 1.25), rs.uniform(.017, .027), fl * .9, rs.randint(0, 5), 'capelli_alto' if f < .45 else None, .40, .35 if not ret else .8, 6)
+            alza = 1.0 - .45 * f; vento = V(-.20, .75, .55) * max(0, 1 - f * 1.5); giu_ = V(0, 0, -1) * (.9 * f if f > .5 else 0); ciocca(p, d, fl * (.25 + .75 * f) + d * alza + vento + giu_ + V(*rs.uniform(-.28, .28, 3)), L * rs.uniform(.70, 1.30), rs.uniform(.022, .036), fl * (1.5 if f > .3 else .6) + V(rs.uniform(-.8, .8), .4 * (1 - f), 0) + d * (.5 if f > .5 else 0), rs.randint(0, 5), 'capelli_alto' if f < .45 else None, .40, .35 if not ret else .8, 6)
     # 3) punte sottili che rompono il profilo
-    for i in range(30):
+    for i in range(22):
         phi = rs.uniform(-math.pi, math.pi); f = rs.uniform(.05, .8); tm = th_max(phi)
         if abs(phi) < .8 and f > .55: continue
-        p, d = scalpo(phi, tm * f); q, _ = scalpo(phi, tm * (f + .1)); ciocca(p, d, norm(q - p) * .9 + d * (1.3 - .7 * f) + V(*rs.uniform(-.4, .4, 3)), rs.uniform(.060, .092), rs.uniform(.009, .015), norm(q - p) * .5, rs.randint(3, 6), 'capelli_alto' if f < .45 else None, .5, .3, 6)
+        p, d = scalpo(phi, tm * f); q, _ = scalpo(phi, tm * (f + .1)); ciocca(p, d, norm(q - p) * .9 + d * (1.1 - .5 * f) + V(-.1, .5 * (1 - f), 0) + V(*rs.uniform(-.4, .4, 3)), rs.uniform(.055, .082), rs.uniform(.012, .019), norm(q - p) * .5, rs.randint(3, 6), 'capelli_alto' if f < .45 else None, .5, .3, 6)
     # 4) ciuffo sulla fronte: punte separate, verso la sinistra di chi guarda, fino alle sopracciglia
-    for k, (x, lx, L, lg, tp) in enumerate(((-.050, -.35, .072, .022, 0), (-.034, -.42, .082, .024, 1), (-.018, -.40, .080, .023, 2), (-.004, -.30, .076, .022, 0), (.010, -.12, .082, .021, 1), (.022, .20, .074, .022, 2), (.036, .32, .076, .022, 0), (.052, .34, .068, .020, 1), (-.026, -.65, .070, .013, 4), (.004, .05, .064, .012, 5), (.030, .60, .070, .013, 4), (-.044, -.10, .080, .013, 5), (.015, -.55, .060, .012, 3))):
+    for k, (x, lx, L, lg, tp) in enumerate(((-.052, -.30, .090, .028, 0), (-.036, -.42, .100, .030, 1), (-.020, -.50, .104, .028, 2), (-.004, -.42, .098, .027, 0), (.010, -.25, .108, .026, 1), (.022, .15, .092, .027, 2), (.036, .34, .098, .028, 0), (.052, .36, .088, .026, 1), (-.028, -.75, .092, .014, 4), (.002, -.02, .086, .013, 5), (.028, .70, .092, .014, 4), (-.046, -.05, .100, .014, 5), (.014, -.65, .080, .013, 3), (-.010, .35, .076, .013, 4), (.042, -.10, .084, .013, 5))):
         phi = x / .080; p, d = scalpo(phi, th_max(phi) * (.80 if k < 8 else .74)); ciocca(p, d, V(lx * .6, -1.0, .30), L, lg, V(lx * .55, -.10, -1.6), tp, 'capelli_ciuffo', .35, 1.5, 8, su=.006)
     # 5) ciocche davanti alle orecchie e nuca
     for s in (-1, 1):

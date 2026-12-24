@@ -197,7 +197,7 @@ def figura(m, c, giro, k=1.):
 
 def cresta(m, c, sx, k=1., ricco=True):
     """Terminale del colmo: un'onda che si arriccia verso l'interno, con punte come raggi."""
-    m.spingi(*c, giro=0 if sx > 0 else 180, scala=k)
+    m.spingi(*c, giro=0 if sx > 0 else 180, scala=(k*.78, k*.66, k*.9))
     t = np.linspace(0, 1, 12 if ricco else 6); via = np.array([(-.35, .30), (-.05, .32), (.20, .42), (.34, .62), (.36, .86), (.24, 1.06), (.04, 1.12), (-.10, 1.02), (-.10, .90), (-.02, .85)]); u = np.linspace(0, 1, len(via)); q = np.stack([np.interp(t, u, via[:, 0]), np.interp(t, u, via[:, 1]), 0*t], -1)
     m.spazza(q, [(.13, -.17), (.13, .12), (.05, .19), (-.05, .19), (-.13, .12), (-.13, -.17)], 'tegola', su=(0, 0, 1), scala=np.stack([1.05-.75*t, 1.25-.95*t], 1), tinta=.40, uvs=(.35, .35))
     if ricco:
@@ -258,7 +258,7 @@ def ringhiera(m, p0, p1, y, h=.8, grata=True):
         for i in range(1, k): c = p0+d*L*i/k+u*y; m.trave(c+u*.12, c+u*h*.66, .04, .04, tinta=.44, testa=False, smusso=0)
 
 # ------------------------------------------------------------------ verso Blender
-def in_blender(m, nome, ao_dist=2.2, campioni=48, suolo=True, minimo=.12, piega=38, ao=True):
+def in_blender(m, nome, ao_dist=1.8, campioni=48, suolo=True, minimo=.26, piega=38, ao=True):
     import bpy
     P = np.vstack(m.P); T = np.vstack(m.T); Q = np.vstack(m.Q); F = np.vstack(m.F); tri = F[:, 3] < 0
     Pb = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1); me = bpy.data.meshes.new(nome); lt = np.where(tri, 3, 4); piatte = F.ravel()[(np.arange(4)[None] < lt[:, None]).ravel()]

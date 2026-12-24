@@ -74,13 +74,13 @@ def busto(c, pz):
     nu = 6; G = np.zeros((len(A), nu, 3))
     for j in range(nu):
         t = j / (nu - 1); petto = A + In * (.040 * t); Cg, Ng = vicino(c.t_gilet, petto); petto = Cg + Ng * (.007 + .004 * max(0, t - .5))
-        su = A + alto * (.072 * t) + fuori * (.004 + .012 * t + .010 * math.sin(math.pi * t) - .010 * t * t)
+        su = A + alto * (.060 * t) + fuori * (.004 + .004 * t + .007 * math.sin(math.pi * t) - .006 * t * t)
         su = su + V(0, -.018, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]
         G[:, j] = petto * (1 - piedi) + su * piedi
     for lato, s in (('l', 1), ('r', -1)):
         Q = G.copy(); Q[:, :, 0] *= s
         if s > 0: Q[:, :, 1] -= .008 * liscio(1.36, 1.30, Q[:, :, 2])
-        pz.append(W(doppio(griglia('bavero_' + lato, Q, 'bavero', inverti=s > 0, angolo=70), .005)))
+        pz.append(W(doppio(griglia('bavero_' + lato, Q, 'bavero', inverti=s > 0, angolo=70), .005, True)))
     # seconda fascia di cuoio bruno, accanto al bavero
     B = curva([(.030, -.14, 1.225), (.048, -.14, 1.285), (.088, -.13, 1.375), (.120, -.09, 1.465), (.138, -.04, 1.535), (.140, .02, 1.565), (.130, .07, 1.56)], 22)
     l = W(nastro('fascia_petto_l', su_gilet(B), .036, c.t_gilet, 'cuoio_borchie', alto=.0055, nu=4)); pz += [l, l.specchia('fascia_petto_r')]
@@ -186,7 +186,7 @@ def pantaloni(c, pz):
     r = R[:, :-1]
     for _ in range(10): r = (np.roll(r, 1, 1) + 2 * r + np.roll(r, -1, 1)) / 4
     for _ in range(3): r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
-    agio = interp(zz, [.448, .465, .49, .53, .58, .66, .78, .92, 1.03, 1.135], [.010, .020, .058, .078, .080, .066, .046, .026, .012, .004])[:, None]
+    agio = interp(zz, [.448, .465, .49, .53, .58, .66, .78, .92, 1.03, 1.135], [.010, .018, .046, .062, .064, .050, .032, .018, .008, .003])[:, None] * (1 - .45 * liscio(.80, .60, zz)[:, None] * np.clip(np.cos(th[:-1]), 0, 1)[None] ** 2)
     A, Z = np.meshgrid(th[:-1], zz); pieg = np.zeros_like(A)
     for k, (m, am) in enumerate(((5, 1), (8, .7), (13, .45), (19, .25))):
         tw = A * m + fasi[k] + 1.6 * np.sin(Z * 13 + fasi[k]) + 5 * (Z - .6); pieg += am * (1 - np.abs(np.sin(tw / 2)) * 2)
@@ -198,7 +198,7 @@ def pantaloni(c, pz):
     p = griglia('calzone_l', G, 'pantaloni', dens=.62, angolo=180, inverti=True); z, x = p.v[:, 2], p.v[:, 0]
     pel = np.clip(liscio(.86, 1.04, z + .10 * np.clip(.08 - x, 0, .08) / .08), 0, 1); cal = liscio(.60, .47, z)
     mescola(p, {'pelvis': pel, 'thigh_l': (1 - pel) * (1 - cal), 'calf_l': (1 - pel) * cal}); pz += [p, p.specchia('calzone_r')]
-    c.t_cal = bvh_pezzi(*pz[-2:])
+    c.t_cal = bvh_pezzi(*pz[-2:]); c.t_cal_l = bvh_pezzi(pz[-2])
 
 # ------------------------------------------------------------------ gambe: schinieri, ginocchiere, stivali
 def gambe(c, pz):
@@ -209,22 +209,24 @@ def gambe(c, pz):
     R += interp(zz, [.105, .16, .40, .475], [.021, .014, .013, .020])[:, None]; R = np.c_[R, R[:, 0]]
     s = griglia('schiniere_l', np.array([ax(z) for z in zz])[:, None] + raggiera(R), 'schiniere', dens=1.0, inverti=True); L = [s]; ts = bvh_pezzi(s)
     pal = liscio(.13, .105, s.v[:, 2]) * .6; mescola(s, {'calf_l': 1 - pal, 'foot_l': pal})
-    def rad(a, z): return raggio(ts, ax(z), (math.sin(a), -math.cos(a), 0), ultimo=True) or .06
+    def rad(a, z, sopra=False):
+        d = (math.sin(a), -math.cos(a), 0); r = raggio(ts, ax(z), d, ultimo=True) or .06
+        return max(r, .85 * (raggio(c.t_cal_l, ax(z), d, maxd=.2, ultimo=True) or 0) + .15 * r) if sopra and z > .43 else r
     def piastra(nome, mat, contorno, rilievo, nu, nv, z0, z1, apre, off, dens, spess=.006, avanti=0):
         U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv)); G = np.zeros((nv, nu, 3))
         for j in range(nv):
-            z = z0 + (z1 - z0) * W[j, 0]; zc = float(np.clip(z, .11, .47))
+            z = z0 + (z1 - z0) * W[j, 0]
             for i in range(nu):
-                a = U[j, i] * apre; r = rad(a, zc) + off + rilievo(U[j, i], W[j, 0]); G[j, i] = ax(z) + V(math.sin(a) * r, -math.cos(a) * r - avanti * max(0, z - .47), 0)
+                a = U[j, i] * apre; r = rad(a, float(np.clip(z, .11, .56)), True) + off + rilievo(U[j, i], W[j, 0]); G[j, i] = ax(z) + V(math.sin(a) * r, -math.cos(a) * r - avanti * max(0, z - .53), 0)
         p = griglia(nome, G, mat, dens=dens, angolo=35, inverti=True); ritaglia(p, contorno(U.ravel(), W.ravel())); return fissa(doppio(p, spess), 'calf_l')
     # piastra della tibia: costa centrale, punta sul collo del piede
     L.append(piastra('tibia_l', 'tibia', lambda u, w: interp(w, [0, .12, .7, .86, .93, 1], [.75, .62, .55, .8, .5, -.05]) - np.abs(u),
-        lambda u, w: .012 * max(0, 1 - abs(u) * 2.2) + .010 * liscio(.80, .97, w), 11, 15, .455, .095, 1.05, .006, 1.3))
+        lambda u, w: .020 * max(0, 1 - abs(u) * 2.0) + .012 * liscio(.80, .97, w), 11, 15, .455, .095, 1.05, .006, 1.3))
     # ali della ginocchiera e scudo centrale
     L.append(piastra('ala_l', 'ala', lambda u, w: np.minimum(interp(np.abs(u), [0, .25, .45, .7, .86, 1], [.96, .80, .56, .66, .50, .38]) - w, w - interp(np.abs(u), [0, .4, .75, .9, 1], [.25, .2, .02, .10, .22])),
-        lambda u, w: .008 * max(0, 1 - abs(u)) + .012 * abs(u) ** 2 * (1 - w), 15, 11, .545, .345, 1.45, .010, 1.5, avanti=.25))
+        lambda u, w: .008 * max(0, 1 - abs(u)) + .012 * abs(u) ** 2 * (1 - w), 15, 11, .530, .335, 1.45, .012, 1.5, avanti=.25))
     L.append(piastra('scudo_l', 'scudo', lambda u, w: interp(w, [0, .18, .45, .75, 1], [.05, .62, .95, .62, -.03]) - np.abs(u),
-        lambda u, w: .026 * max(0, 1 - abs(u)) * max(0, 1 - abs(w - .42) * 1.3), 11, 11, .592, .385, .82, .020, 1.8, avanti=.42))
+        lambda u, w: .026 * max(0, 1 - abs(u)) * max(0, 1 - abs(w - .42) * 1.3), 11, 11, .570, .365, .82, .026, 1.8, avanti=.42))
     aa = np.linspace(0, 2 * np.pi, 28, endpoint=False)
     giro = lambda z, zr: np.array([ax(z) + V(math.sin(x), -math.cos(x), 0) * rad(x, zr) for x in aa])
     for n, z, l in (('cinghia_g1_l', .437, .030), ('cinghia_g2_l', .150, .026)): L.append(fissa(nastro(n, giro(z, z), l, ts, 'cinghia', alto=.006, nu=4, chiuso=True), 'calf_l'))
@@ -238,7 +240,7 @@ def gambe(c, pz):
     def peso_piede(p):
         b = liscio(-.125, -.165, p.v[:, 1]); g = liscio(.105, .15, p.v[:, 2]); return mescola(p, {'ball_l': b * (1 - g), 'foot_l': (1 - b) * (1 - g), 'calf_l': g})
     L.append(peso_piede(griglia('tomaia_l', G, 'tomaia', dens=1.0, angolo=70, inverti=True)))
-    G = np.array([ax(z) for z in np.linspace(.20, .095, 5)])[:, None] + V(0, .006, 0) + np.stack([np.sin(th) * .044, -np.cos(th) * .054, 0 * th], -1)[None]; L.append(peso_piede(griglia('caviglia_l', G, 'cuoio_nero', dens=.6, inverti=True)))
+    G = np.array([ax(z) for z in np.linspace(.20, .095, 5)])[:, None] + raggiera(np.array([[(raggio(c.t, ax(z), (math.sin(q), -math.cos(q), 0)) or .04) + .007 for q in th] for z in np.linspace(.20, .095, 5)]).clip(0, .06)); L.append(peso_piede(griglia('caviglia_l', G, 'cuoio_nero', dens=.6, inverti=True)))
     m = 1.10; g1 = np.concatenate([np.stack([cx - hw * m - .002, yy * 1.015], 1), np.stack([cx + hw * m + .002, yy * 1.015], 1)[::-1]])
     cen = V(.208, -.09); S = np.array([np.c_[cen + (g1 - cen) * k, np.full(len(g1), z)] for z, k in [(0, .97), (.001, 1), (.024, 1), (.027, .93)]])
     S[:, :, 2] += np.where(S[:, :, 1] < -.19, (-.19 - S[:, :, 1]) * .16, 0); S[:, :, 2] += ((S[:, :, 1] > -.045) & (S[:, :, 1] < .02) & (S[:, :, 2] < .005)) * .009
@@ -326,27 +328,27 @@ def telo(c, nome, mat, cima, giu, nv, nu, sag, contorno, osso, nossa, marg=.012,
 def arco(z, a0, a1, r, n=9, cy=.0, ry=None): return [(math.sin(a) * r, -math.cos(a) * (ry or r) + cy, z) for a in np.linspace(a0, a1, n)]
 def falde(c, pz):
     # dall'interno: stoffa rossa, lamelle blu con orlo di metallo, cuoio bruno con orlo e borchie
-    def pann(nome, mat, a0, a1, giu, sag, cont, marg): return telo(c, nome, mat, arco(1.098, a0, a1, .150, 9, -.010, .125), giu, 9, 13, sag, cont, 'falda_l', 2, marg=marg, pieghe=(1, .0), spess=.006, urto=c.t_cal, alfa=False)
-    ter = pann('falda_rossa_l', 'falda_rossa', .95, 2.0, .53, .100, lambda u, v: interp(u, [0, .2, .8, 1], [.86, .96, .99, .80]) - v, .006)
-    sotto = pann('falda_sotto_l', 'falda_blu', .55, 2.05, .40, .085, lambda u, v: np.minimum(interp(u, [0, .25, .8, 1], [.80, .98, .86, .70]) - v, u - .12 * (1 - v)), .014)
-    sopra = pann('falda_sopra_l', 'falda_cuoio', .42, 2.72, .275, .080, lambda u, v: interp(u, [0, .12, .5, .85, 1], [.62, .86, .92, .99, .80]) - v, .030)
+    def pann(nome, mat, a0, a1, giu, sag, cont, marg): return telo(c, nome, mat, arco(1.100, a0, a1, .158, 9, -.006, .132), giu, 9, 13, sag, cont, 'falda_l', 2, marg=marg, pieghe=(1, .0), spess=.006, urto=c.t_cal, alfa=False)
+    ter = pann('falda_rossa_l', 'falda_rossa', .90, 2.0, .53, .175, lambda u, v: interp(u, [0, .2, .8, 1], [.86, .96, .99, .80]) - v, .006)
+    sotto = pann('falda_sotto_l', 'falda_blu', .55, 2.05, .42, .170, lambda u, v: np.minimum(interp(u, [0, .25, .8, 1], [.80, .98, .86, .70]) - v, u - .12 * (1 - v)), .014)
+    sopra = pann('falda_sopra_l', 'falda_cuoio', .42, 2.72, .29, .145, lambda u, v: interp(u, [0, .12, .5, .85, 1], [.62, .86, .92, .99, .80]) - v, .030)
     for p in (ter, sotto, sopra): pz += [p, p.specchia(p.nome[:-2] + '_r')]
     for n in ('falda_1', 'falda_2'):
         pa, h, t = OSSA_EXTRA[n + '_l']; s = V(-1, 1, 1); OSSA_EXTRA[n + '_r'] = (pa.replace('_l', '_r') if pa != 'pelvis' else pa, h * s, t * s)
     c.t_fal = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'falda_sotto'))]); c.t_fal2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'falda'))])
 def teli(c, pz):
     un = lambda u, v: np.ones_like(u); da = lambda n: [p for p in pz if p.nome == n][0]
-    pz.append(telo(c, 'tabarro', 'tabarro', [(-.075, -.158, 1.085), (0, -.168, 1.085), (.115, -.150, 1.085)], .66, 17, 13, .035, lambda u, v: interp(u, [0, .12, .5, .8, 1], [1.0, .98, .93, .86, .82]) - v + .002, 'tab_a', 4, urto=c.t_cal, svasa=.18, pieghe=(1.5, .012)))
+    pz.append(telo(c, 'tabarro', 'tabarro', [(-.085, -.156, 1.085), (0, -.170, 1.085), (.120, -.150, 1.085)], .66, 17, 13, .050, lambda u, v: interp(u, [0, .12, .5, .8, 1], [1.0, .98, .93, .86, .82]) - v + .002, 'tab_a', 4, urto=c.t_cal, svasa=.30, pieghe=(1.5, .016)))
     pz.append(telo(c, 'striscia_a_r', 'striscia', [(-.112, -.150, 1.09), (-.088, -.160, 1.09), (-.062, -.164, 1.09)], .50, 13, 5, .030, un, 'str_r', 3, urto=c.t_cal, marg=.018, pieghe=(1, .008), dens=.8))
     pz.append(telo(c, 'dietro_blu_l', 'dietro_blu', [(.012, .098, 1.085), (.075, .092, 1.085), (.145, .062, 1.085)], .56, 15, 11, .060, lambda u, v: interp(u, [0, .5, .85, 1], [.62, .84, .99, .84]) - v, 'blu_l', 3, urto=c.t_cal, svasa=.45, pieghe=(1.5, .012)))
     b = pz[-1].specchia('dietro_blu_r'); pz.append(b)
     for i in (1, 2, 3):
         pa, h, t = OSSA_EXTRA[f'blu_{i}_l']; s = V(-1, 1, 1); OSSA_EXTRA[f'blu_{i}_r'] = (pa.replace('_l', '_r') if pa != 'pelvis' else pa, h * s, t * s)
     t2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'dietro'))])
-    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.058, .110, 1.088), (0, .114, 1.088), (.058, .110, 1.088)], .50, 15, 9, .050, lambda u, v: interp(u, [0, .5, 1], [.80, .90, 1.0]) - v + .002, 'rosso', 3, urto=t2, marg=.010, svasa=.30, pieghe=(1.5, .010)))
+    pz.append(telo(c, 'dietro_rosso', 'dietro_rosso', [(-.068, .110, 1.088), (0, .116, 1.088), (.068, .110, 1.088)], .50, 15, 9, .050, lambda u, v: interp(u, [0, .5, 1], [.80, .90, 1.0]) - v + .002, 'rosso', 3, urto=t2, marg=.010, svasa=.35, pieghe=(1.5, .015)))
     for lato, s in (('l', 1), ('r', -1)):
-        a = [(math.sin(q) * .19, -math.cos(q) * .16, 1.03) for q in (1.75 * s, 1.95 * s, 2.15 * s)]
-        q = telo(c, 'straccio_' + lato, 'straccio', a, .66 if s > 0 else .60, 13, 7, .105, un, 'strac_' + lato, 3, urto=c.t_fal, marg=.004, svasa=.25, pieghe=(1.3, .012), dens=.8, fase=s)
+        a = [(math.sin(q) * .19, -math.cos(q) * .16, 1.03) for q in (1.55 * s, 1.85 * s, 2.2 * s)]
+        q = telo(c, 'straccio_' + lato, 'straccio', a, .66 if s > 0 else .60, 13, 7, .150, un, 'strac_' + lato, 3, urto=c.t_fal, marg=.004, svasa=.5, pieghe=(1.5, .020), dens=.8, fase=s)
         if s < 0: q.gemello = da('straccio_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
         pz.append(q)
     # capi della corda con fermaglio e nappa
@@ -379,9 +381,9 @@ def pelle(c, pz):
     uvm = np.array([np.mean([c.uvl[l].uv[:] for l in ll], 0) for ll in c.loop])
     testa = (uvm[:, 0] > .64) & (uvm[:, 1] > .15) & (uvm[:, 1] < .83)
     mano = np.isin(dom, [k for k in nomi if k.endswith('_l') and k.split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')])
-    ta = ((m - A) @ d) / Lg; brac = np.isin(dom, ['upperarm_l', 'lowerarm_l', 'clavicle_l']) & (m[:, 0] > .13) & ((g < .06) | (ta > -.35)) & (ta < .30) & ~mano
-    mano &= ta > .8
-    bus = (~testa) & (m[:, 2] > 1.25) & (np.abs(m[:, 0]) < .13) & (g < .03) & ((m[:, 1] < .02) | (m[:, 2] > 1.5)) & ~brac
+    ta = ((m - A) @ d) / Lg; brac = np.isin(dom, ['upperarm_l', 'lowerarm_l', 'clavicle_l']) & (m[:, 0] > .13) & ((g < .06) | (ta > -.6)) & (ta < .32) & ~mano; brac |= (m[:, 0] > .125) & (m[:, 0] < .34) & (m[:, 2] > 1.29) & (m[:, 2] < 1.56) & (g < .05) & ~testa & ~mano
+    mano = (uvm[:, 0] > .35) & (uvm[:, 0] < .78) & (uvm[:, 1] < .20) & (m[:, 0] > .3)
+    bus = (~testa) & (m[:, 2] > 1.25) & (np.abs(m[:, 0]) < .13) & (g < .03) & ((m[:, 1] < .02) | (m[:, 2] > 1.57)) & ~brac & ~mano
     bus |= (~testa) & np.isin(dom, ['neck_01', 'head'])
     def isola(nome, sel, mat, dens, **k):
         ke, v, uv, f, pes = {}, [], [], [], []
@@ -396,8 +398,9 @@ def pelle(c, pz):
         a3 = sum(np.linalg.norm(np.cross(v[q[2]] - v[q[0]], v[q[-1]] - v[q[1]])) for q in f); au = sum(abs(d2(uv[q[2]] - uv[q[0]], uv[q[-1]] - uv[q[1]])) for q in f)
         return Pezzo(nome, v, f, uv * math.sqrt(a3 / au), mat, {n: w[pes] for n, w in c.w.items() if w[pes].max() > .001}, dens, angolo=180, **k)
     t = isola('testa', testa, 'volto', 2.4); t.uv = t.uv[:, ::-1].copy(); pz.append(t)
-    pz.append(isola('scollo', bus, 'pelle', 1.0))
-    b = isola('braccio_l', brac, 'pelle', 1.25); pz += [b, b.specchia('braccio_r')]
+    def rientra(p): p.v = p.v - normali_vertici(p.v, p.f) * (.014 * liscio(.0, .022, campo_gilet(p.v)) * liscio(1.24, 1.28, p.v[:, 2]))[:, None]      # sotto il gilet la pelle si abbassa: non buca mai la stoffa
+    s = isola('scollo', bus, 'scollo', .75); rientra(s); pz.append(s)
+    b = isola('braccio_l', brac, 'braccio', 1.45); rientra(b); pz += [b, b.specchia('braccio_r')]
     h = isola('mano_l', mano, 'mano', 1.5); n = normali_vertici(h.v, h.f); gu = guanto(c, h.v); h.v = h.v + n * (gu * .0022)[:, None]; pz += [h, h.specchia('mano_r')]
 
 def occhi(c, pz, parti):
@@ -410,7 +413,7 @@ def occhi(c, pz, parti):
         p = fissa(griglia('occhio_' + lato, G, 'occhio', uv=u, dens=4.0, inverti=False), 'head')
         if lato == 'r': p.gemello = da('occhio_l')
         pz.append(p)
-        for k in (1, 2):
+        for k in (1,):
             v, f = parti[f'helper-{lato}-eyelashes-{k}']; v = np.array(v)
             P = fissa(Pezzo(f'ciglia{k}_{lato}', v, f, np.stack([(v[:, 0] - v[:, 0].min()), v[:, 2].max() - v[:, 2]], 1), 'ciglia', None, 1.0, doppia=True, alfa=True), 'head')
             if lato == 'r': P.gemello = da(f'ciglia{k}_l')

@@ -141,4 +141,5 @@ Formato da usare:
 
 `- AAAA-MM-GG. [ME, GR, VE, CO, IN, SC, PR, CL o NO] Problema: che cosa si è visto e dove → **Regola: che cosa si fa da ora in poi.** Chi: Daniele, revisore o prova. Controllo: come ci si accorge se torna.`
 
-(nessuna, per ora)
+- 2026-12-24. [GR] Problema: il guerriero mostrato (circa 55 su 100) non era abbastanza fedele alla tavola di Daniele → **Regola: il traguardo dei personaggi è 100, non 85. Ogni giro si mette la tavola accanto al nostro modello, stessa posa e stessa luce, pezzo per pezzo (volto, capelli, gilet, fibbia, falde, teli, bracciali, schinieri, stivali, sciabola), e si continua finché resta una differenza che si vede.** Chi: Daniele. Controllo: tavole fianco a fianco con `strumenti/confronto.py` giudicate dal revisore, non da chi costruisce.
+- 2026-12-24. [CO] Problema: nel primo video una lanterna copre tutto lo schermo quando la camera ci passa dietro → **Regola: tra la camera e il personaggio non resta mai un oggetto pieno: i muri accorciano la camera, gli oggetti sottili si sfumano.** Chi: prova. Controllo: copione `corsa` accanto alle lanterne del portale.

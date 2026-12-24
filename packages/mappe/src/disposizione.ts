@@ -13,16 +13,16 @@ const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): 
 /** Fila di staccionate da un punto a un altro. */
 const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[] => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2), a = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI; return Array.from({ length: n }, (_, i) => P(g, 'staccionata', x0 + (x1 - x0) * (i + 0.5) / n, z0 + (z1 - z0) * (i + 0.5) / n, a)); };
 
-export const FORGIA = { x: -14.1, z: -4.4, giro: 25 };
+export const FORGIA = { x: -14.7, z: -4.6, giro: 22 };
 export const PORTALE = { x: 5.4, z: -23.5, giro: -3 };
-export const ALBERO_GIGANTE = { x: -10.2, z: -20.5, giro: 0 };
+export const ALBERO_GIGANTE = { x: -11.4, z: -24.5, giro: 0 };
 
 export const POSE: Posa[] = [
-  P('portale', 'portale', PORTALE.x, PORTALE.z, PORTALE.giro),
+  P('portale', 'portale', PORTALE.x, PORTALE.z, PORTALE.giro, 0.93),
   P('forgia', 'forgia', FORGIA.x, FORGIA.z, FORGIA.giro), P('forgia', 'tettoia', -8.5, -7.0, 14), P('forgia', 'stendardo', -6.95, -2.7, 4), P('forgia', 'cavalletto', -7.6, -4.4, 60), P('forgia', 'paletto', -6.2, -1.9), P('forgia', 'casse', -9.6, -10.0, 30), P('forgia', 'botti', -11.6, -10.6, 0),
   P('casa', 'casa_alta', 16.6, -13.9, -100), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.3, -4.6, 12), P('casa', 'casse', 10.6, -7.0, -20), P('casa', 'giare', 12.4, -6.7), P('casa', 'muretto', 9.6, -13.6, 84), P('casa', 'lanterna', 9.1, -16.6, 0, 0.7),
   P('banco', 'bancarella', 9.3, 2.0, -24), P('banco', 'paletto', 5.5, 0.5), P('banco', 'paletto', 6.4, -1.2), P('banco', 'botti', 13.2, 3.6),
-  P('arredi', 'lanterna', -1.7, -19.6), P('arredi', 'lanterna', 12.7, -20.4), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('arredi', 'giare', -4.8, -13.6),
+  P('arredi', 'lanterna', -1.7, -19.6, 0, 0.95), P('arredi', 'lanterna', 13.6, -21.4, 0, 0.8), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('arredi', 'giare', -4.8, -13.6),
   ...fila('arredi', -11.4, -11.8, -5.2, -13.2), ...fila('arredi', -5.6, -24.6, -1.6, -24.0), ...fila('arredi', 12.6, -23.6, 16.6, -24.2), ...fila('arredi', 0.6, -28, 0.2, -40), ...fila('arredi', 10.6, -28, 10.2, -38), P('arredi', 'sacchi', 14.6, -26.4),
   P('lontane', 'padiglione', -11.5, -39.5, 8), P('lontane', 'casa_bassa', -19.5, -30.5, 28), P('lontane', 'casa_bassa', -4.4, -52, -6), P('lontane', 'casa_bassa', 19.8, -34.5, -24), P('lontane', 'padiglione', 23, -51, -14), P('lontane', 'casa_bassa', -28, -44, 20),
   // dietro la bozza: la piazza continua alle spalle del giocatore
@@ -31,7 +31,7 @@ export const POSE: Posa[] = [
 
 const PORTALE_PIEDI: [number, number, number][] = [[-3.35, 0, 0.85], [3.35, 0, 0.85], [-6.1, 0, 0.7], [6.1, 0, 0.7], [-3.35, 1.55, 0.4], [3.35, 1.55, 0.4], [-3.35, -1.55, 0.4], [3.35, -1.55, 0.4]];
 /** Pezzi della forgia che fermano davvero: il pavimento si calpesta. [x, z, mezza x, mezza z] nel suo sistema */
-const FORGIA_PEZZI: [number, number, number, number][] = [[0, -3.1, 4.6, 0.25], [-4.4, 0, 0.25, 3.1], [4.4, -1.55, 0.25, 1.6], [-1.75, 0.1, 1.2, 1.4], [1.55, 2.15, 0.55, 0.36], [2.95, 1.25, 0.8, 0.65], [4.4, 3.1, 0.3, 0.3], [1.47, 3.1, 0.3, 0.3], [-1.47, 3.1, 0.3, 0.3], [-4.4, 3.1, 0.3, 0.3], [0.5, -2.1, 0.8, 0.4]];
+const FORGIA_PEZZI: [number, number, number, number][] = [[0, -3.1, 4.6, 0.25], [-4.4, 0, 0.25, 3.1], [4.4, -1.55, 0.25, 1.6], [1.25, 1.2, 1.2, 1.25], [3.95, 3.62, 0.55, 0.36], [5, 2.1, 0.45, 0.8], [4.4, 3.1, 0.3, 0.3], [-0.9, 3.1, 0.3, 0.3], [-4.4, 3.1, 0.3, 0.3], [0.5, -2.1, 0.8, 0.4]];
 
 const nel = (o: { x: number; z: number; giro: number }, x: number, z: number) => { const a = o.giro * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: o.x + c * x + s * z, z: o.z - s * x + c * z }; };
 /** Punto del mondo da un punto locale di un edificio. */
@@ -61,8 +61,8 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, fit
 
 /** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
 export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number; s: number; sy?: number; pagoda?: boolean }[] = [
-  { m: 'a', x: 47, z: -254, giro: 20, s: 1.0, pagoda: true }, { m: 'b', x: 104, z: -238, giro: 140, s: 0.97, pagoda: true }, { m: 'c', x: 3, z: -300, giro: 60, s: 1.15 }, { m: 'c', x: 150, z: -262, giro: 200, s: 1.3 },
-  { m: 'c', x: -66, z: -74, giro: 310, s: 0.80, sy: 0.62 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.75 }, { m: 'a', x: -96, z: -262, giro: 260, s: 1.1 }, { m: 'a', x: -30, z: -400, giro: 110, s: 1.5 }, { m: 'b', x: 90, z: -410, giro: 10, s: 1.6 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
+  { m: 'a', x: 47, z: -256, giro: 20, s: 1.05, sy: 0.76, pagoda: true }, { m: 'b', x: 105, z: -240, giro: 140, s: 1.05, sy: 0.78, pagoda: true }, { m: 'c', x: 4, z: -300, giro: 60, s: 1.15, sy: 0.95 }, { m: 'b', x: -52, z: -330, giro: 20, s: 1.0, sy: 0.7 }, { m: 'a', x: 72, z: -330, giro: 300, s: 1.2, sy: 0.75 }, { m: 'c', x: 150, z: -262, giro: 200, s: 1.3 },
+  { m: 'c', x: -70, z: -80, giro: 310, s: 1.0, sy: 0.72, pagoda: true }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.75 }, { m: 'a', x: -96, z: -262, giro: 260, s: 1.1 }, { m: 'a', x: -30, z: -400, giro: 110, s: 1.5 }, { m: 'b', x: 90, z: -410, giro: 10, s: 1.6 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
   { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -268, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -220, z: -240, giro: 80, s: 1.4 },
 ];
 const RAGGI = { a: 34, b: 38, c: 24 };

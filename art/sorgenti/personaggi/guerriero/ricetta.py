@@ -13,7 +13,7 @@ def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
     for p in pezzi:
         if p.gemello is not None: continue
-        x, y, w, h = p.rett; M = 6; H, W = h + 2 * M, w + 2 * M; P = np.zeros((H, W, 3)); m = np.zeros((H, W), bool); X = np.stack([p.uv[:, 0] / p.dim[0] * w + M, p.uv[:, 1] / p.dim[1] * h + M], 1)
+        x, y, w, h = p.rett; M = 6; H, W = h + 2 * M, w + 2 * M; P = np.zeros((H, W, 3)); m = np.zeros((H, W), bool); Nm = np.zeros((H, W, 3)); X = np.stack([p.uv[:, 0] / p.dim[0] * w + M, p.uv[:, 1] / p.dim[1] * h + M], 1)
         for q in p.f:
             for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if len(q) == 4 else (q,):
                 a, b, c = X[t[0]], X[t[1]], X[t[2]]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c) - .5).astype(int); x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c) + .5).astype(int); x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
@@ -21,7 +21,7 @@ def rasterizza(pezzi, lato):
                 if abs(D) < 1e-9 or x1 <= x0 or y1 <= y0: continue
                 gx = np.arange(x0, x1) + .5 - a[0]; gy = (np.arange(y0, y1) + .5 - a[1])[:, None]; u = (gx * (c[1]-a[1]) - (c[0]-a[0]) * gy) / D; v = ((b[0]-a[0]) * gy - gx * (b[1]-a[1])) / D; ok = (u >= -.02) & (v >= -.02) & (u + v <= 1.02)
                 if not ok.any(): continue
-                A, B, C = p.v[t[0]], p.v[t[1]], p.v[t[2]]; val = A + u[..., None] * (B - A) + v[..., None] * (C - A); P[y0:y1, x0:x1][ok] = val[ok]; m[y0:y1, x0:x1] |= ok
+                A, B, C = p.v[t[0]], p.v[t[1]], p.v[t[2]]; val = A + u[..., None] * (B - A) + v[..., None] * (C - A); P[y0:y1, x0:x1][ok] = val[ok]; Nm[y0:y1, x0:x1][ok] = norm(np.cross(B - A, C - A)); m[y0:y1, x0:x1] |= ok
         p.maschera = m.copy(); pieno = m.copy()
         for _ in range(40):      # allarga le posizioni fuori dal contorno, così la pittura non lascia bordi
             if pieno.all(): break
@@ -32,7 +32,7 @@ def rasterizza(pezzi, lato):
                 if dx == 1: s[:, 0] = False
                 if dx == -1: s[:, -1] = False
                 k = s & ~pieno; P[k] = np.roll(P, (dy, dx), (0, 1))[k]; pieno |= k
-        p.Pmap, p.margine = P, M
+        p.Pmap, p.margine, p.Nmap = P, M, disegni.sfoca(Nm, 3)
 
 def campi_bordo(r, p):
     """g_b: distanza dal contorno; g_l: ascissa lungo il bordo; g_v: distanza dall'orlo di sotto (metri)."""
@@ -46,7 +46,7 @@ def dipingi(pezzi, c, lato):
     C = np.zeros((lato, lato, 3)); Nn = np.zeros((lato, lato, 3)); Nn[..., 2] = 1; ORM = np.ones((lato, lato, 3)); A = np.ones((lato, lato))
     for p in pezzi:
         if p.gemello is not None: continue
-        t0 = time.time(); x, y, w, h = p.rett; M = p.margine; H, W = p.Pmap.shape[:2]; r = trama.R(p, p.Pmap, p.maschera, W, H, p.ppm); r.ctx, r.pezzi = c, pezzi; r.U -= M / p.ppm; r.V -= M / p.ppm; r.W, r.H = w / p.ppm, h / p.ppm; campi_bordo(r, p)
+        t0 = time.time(); x, y, w, h = p.rett; M = p.margine; H, W = p.Pmap.shape[:2]; r = trama.R(p, p.Pmap, p.maschera, W, H, p.ppm); r.ctx, r.pezzi, r.nor = c, pezzi, p.Nmap; r.U -= M / p.ppm; r.V -= M / p.ppm; r.W, r.H = w / p.ppm, h / p.ppm; campi_bordo(r, p)
         d = trama.dipingi(r); k = p.extra.get('rilievo', 1.0); gy, gx = np.gradient(d['h'] * k); n = norm(np.stack([-gx * p.ppm, gy * p.ppm, np.ones_like(gx)], -1))      # V verso il basso in immagine, verde in alto (OpenGL)
         s = np.s_[max(0, y - M):min(lato, y + h + M), max(0, x - M):min(lato, x + w + M)]; o = np.s_[max(0, M - y):, max(0, M - x):]; q = lambda a: a[o][:s[0].stop - s[0].start, :s[1].stop - s[1].start]
         C[s] = q(np.clip(d['c'], .015, .88)); Nn[s] = q(n); ORM[s] = q(np.stack([np.ones_like(gx), np.clip(d['r'], .05, 1), np.clip(d['m'], 0, 1)], -1)); A[s] = q(d['a']) if 'a' in d else 1

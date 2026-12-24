@@ -26,7 +26,8 @@ void main(){ vec3 r=normalize(d); float el=max(r.y,0.); vec3 c=mix(basso,mezzo,s
 
 /** Luce d'ambiente presa dal nostro cielo, con sotto il colore caldo della terra. */
 export function luceAmbiente(renderer: THREE.WebGLRenderer, cielo: THREE.Mesh): THREE.Texture {
-  const s = new THREE.Scene(), c = new THREE.Mesh(cielo.geometry, cielo.material as THREE.Material); c.frustumCulled = false; s.add(c);
-  const suolo = new THREE.Mesh(new THREE.CircleGeometry(400, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.34, 0.235, 0.13) })); suolo.position.y = -6; s.add(suolo);
+  const mc = (cielo.material as THREE.ShaderMaterial).clone(); mc.fragmentShader = mc.fragmentShader.replace('gl_FragColor=vec4(c,1.);', 'c=mix(c,vec3(dot(c,vec3(.25,.6,.15)))*vec3(1.10,1.,.86),.62); gl_FragColor=vec4(min(c,vec3(3.)),1.);'); // luce riempitiva quasi neutra: le ombre restano calde
+  const s = new THREE.Scene(), c = new THREE.Mesh(cielo.geometry, mc); c.frustumCulled = false; s.add(c);
+  const suolo = new THREE.Mesh(new THREE.CircleGeometry(400, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.50, 0.335, 0.185) })); suolo.position.y = -6; s.add(suolo);
   const p = new THREE.PMREMGenerator(renderer), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; const t = p.fromScene(s, 0.02, 0.1, 1000).texture; renderer.toneMapping = tm; p.dispose(); suolo.geometry.dispose(); (suolo.material as THREE.Material).dispose(); return t;
 }

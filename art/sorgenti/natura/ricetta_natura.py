@@ -86,14 +86,14 @@ def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, f
         rr = np.random.default_rng(seme+7); s = rr.choice(punte, q); C = np.array([n[:3] for n in nuvole]); RR = np.array([n[3:] for n in nuvole]); Pc = P[s]+rr.normal(0, dim*.42, (q, 3))
         kk = np.array([np.argmin((((p-C)/RR)**2).sum(1)) for p in Pc]); d = (Pc-C[kk])/RR[kk]; prof = np.linalg.norm(d, axis=1)
         v, uv, nn = carte(Pc, d+A3(0, .25, 0), dim*k, rr, nuvole, celle, piatte=piatte)
-        occ = np.clip(interno+.62*prof**1.4+.16*d[:, 1], .25, 1); fatti.append(foglie_blender(nome+'_foglie'+suf, v, uv, nn, occ, tinta+rr.uniform(-.14, .14, q)+.05*(d[:, 1]), .24+.16*np.clip(prof, 0, 1)))
+        occ = np.clip(interno+.62*prof**1.4+.16*d[:, 1], .25, 1); fatti.append(foglie_blender(nome+'_foglie'+suf, v, uv, nn, occ, tinta+rr.uniform(-.22, .22, q)+.05*(d[:, 1]), .24+.16*np.clip(prof, 0, 1)))
     return fatti
 
 def gigante():
     # nuvole prese dalla bozza (x lungo lo schermo, y altezza), con profondità inventata
-    N = [(-4.9, 12.2, .6, 3.6, 2.6, 3.0), (-7.4, 8.6, 1.2, 2.5, 1.7, 2.2), (-2.6, 15.6, -1.0, 3.0, 2.2, 2.8), (.9, 17.6, .4, 3.0, 2.3, 2.8), (3.6, 14.4, 1.0, 2.8, 2.1, 2.6), (5.9, 10.6, -.4, 2.9, 1.8, 2.5), (7.6, 7.9, .8, 2.1, 1.2, 1.9), (2.7, 11.2, 2.4, 2.0, 1.4, 1.9), (-1.4, 11.9, -2.8, 2.6, 1.9, 2.4), (-5.6, 6.6, -1.8, 1.9, 1.1, 1.7), (.4, 13.2, 3.0, 2.2, 1.6, 2.0), (4.6, 7.8, -2.6, 1.8, 1.1, 1.8)]
+    N = [(-5.0, 12.6, .6, 2.9, 1.7, 2.4), (-7.9, 9.3, 1.2, 2.0, 1.1, 1.8), (-2.9, 15.8, -1.0, 2.5, 1.6, 2.3), (.7, 18.0, .4, 2.5, 1.7, 2.3), (3.7, 14.9, 1.0, 2.3, 1.5, 2.1), (6.3, 11.0, -.4, 2.4, 1.2, 2.0), (8.4, 8.6, .8, 1.7, .8, 1.5), (3.1, 11.0, 2.6, 1.6, .9, 1.5), (-1.6, 12.4, -2.8, 2.0, 1.3, 1.9), (-5.9, 7.3, -1.8, 1.6, .8, 1.4), (.2, 13.9, 3.0, 1.7, 1.1, 1.6), (5.6, 7.6, -2.8, 1.4, .7, 1.4), (-9.6, 11.6, -.6, 1.4, .9, 1.4), (2.6, 17.0, -2.2, 1.7, 1.1, 1.6)]
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return albero('albero_gigante', N, T, 11, .98, 1.55, 3300, 2100, .42, .02, l1=.24, taglio=.04)
+    return albero('albero_gigante', N, T, 11, .86, 1.22, 4700, 2300, .42, .02, l1=.24, taglio=.03, interno=.36)
 def medio_a(): return albero('albero_a', [(0, 7.6, 0, 1.9, 1.5, 1.9), (-1.7, 5.9, .4, 1.6, 1.1, 1.5), (1.8, 6.2, -.3, 1.7, 1.2, 1.6), (.3, 9.3, -.2, 1.3, 1.1, 1.3), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .27, 1.25, 620, 520, .36, .014, l1=.26)
 def medio_b(): return albero('albero_b', [(-.8, 6.0, 0, 2.1, 1.3, 1.9), (1.7, 7.2, .4, 1.8, 1.2, 1.7), (.4, 8.7, -.4, 1.6, 1.2, 1.5), (2.5, 5.2, -.8, 1.4, .8, 1.3), (-2.4, 4.9, .7, 1.3, .8, 1.2), (-.3, 10.4, .1, 1.1, 1.0, 1.1)], [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .30, 1.3, 620, 520, .36, .014, l1=.26)
 def pino():
@@ -112,30 +112,30 @@ def pinnacolo(nome, seme, H, R, sat, n=68, k=46):
     m = Maglia(seme); r = np.random.default_rng(seme); appoggi = []
     def guglia(cx, cz, h, ra, sd, nn, kk, pende):
         a = np.linspace(0, 1, nn+1); v = np.linspace(0, 1, kk+1)**.9; A, V_ = np.meshgrid(a, v); u = A % 1
-        w = (V_*.999)*.5; g = 1-.62*V_**.85-.05*np.sin(V_*9+sd); g = g*np.clip((1-V_)/.13, 0, 1)**.45
+        w = (V_*.999)*.5; g = .10+1.0*(1-V_)**1.12+.07*np.sin(V_*8+sd)*V_; g = g*np.clip((1-V_)/.05, 0, 1)**.5
         col = fbm(u, w, 5, 1, 4, sd, .5); fes = fbm(u, w, 12, 1, 5, sd+3, .55, True); ter = fbm(u, w, 3, 14, 4, sd+6, .5); gr = fbm(u, w, 26, 22, 3, sd+9)
-        rr = ra*g*(1+.34*col-.20*liscio(.45, .85, fes)+.13*ter+.05*gr); y = h*V_+h*.035*ter*np.sin(np.pi*V_)+h*.05*col*liscio(.5, .95, V_)
+        rr = ra*g*(1+.52*col-.30*liscio(.40, .85, fes)+.13*ter+.05*gr); y = h*V_+h*.035*ter*np.sin(np.pi*V_)+h*.05*col*liscio(.5, .95, V_)
         X = cx+pende[0]*V_**1.4*h+rr*np.sin(2*np.pi*A); Z = cz+pende[1]*V_**1.4*h+rr*np.cos(2*np.pi*A); P = np.stack([X, y-3, Z], -1); P[:, -1] = P[:, 0]
         dx = np.gradient(P, axis=1); dy = np.gradient(P, axis=0); N = np.cross(dx, dy); N /= np.linalg.norm(N, axis=-1, keepdims=True)+1e-9; ny = N[..., 1]
-        verde = np.clip(.42+.55*liscio(.12, .55, ny)+.30*fbm(u, w, 6, 5, 4, sd+12)-.25*liscio(.5, .8, fes), 0, 1)
+        verde = np.clip(.56+.55*liscio(.12, .55, ny)+.30*fbm(u, w, 6, 5, 4, sd+12)-.25*liscio(.5, .8, fes), 0, 1)
         m.rete(P, np.stack([A*max(2, round(2*np.pi*ra/16)), -y/16], -1), 'roccia', verde)
         for i in range(2, kk):                                       # dove possono stare gli alberi: sporgenze e cima
             for j in range(0, nn):
                 q = ny[i, j]
-                if q > .30 or (i > kk-9): appoggi.append((*P[i, j], q, V_[i, j]*h/H))
+                if q > .16 or (i > kk-9): appoggi.append((*P[i, j], q, V_[i, j]*h/H))
     guglia(0, 0, H, R, seme, n, k, (r.uniform(-.05, .05), r.uniform(-.05, .05)))
     for i in range(sat):
-        a = r.uniform(0, 6.283); d = R*r.uniform(.55, 1.0); h = H*r.uniform(.38, .78); guglia(d*np.cos(a), d*np.sin(a), h, R*r.uniform(.34, .58), seme*7+i, n//2, k//2+4, (r.uniform(-.07, .07), r.uniform(-.07, .07)))
+        a = r.uniform(0, 6.283); d = R*r.uniform(.55, 1.0); h = H*r.uniform(.38, .78); guglia(d*np.cos(a), d*np.sin(a), h, R*r.uniform(.40, .66), seme*7+i, n//2, k//2+4, (r.uniform(-.07, .07), r.uniform(-.07, .07)))
     ob = in_blender(m, nome, ao_dist=H*.22, campioni=24, minimo=.18, piega=70)
     # semi degli alberi scritti come mesh di soli punti (posizione, e scala nel colore)
     A = np.array(appoggi); T = []; r2 = np.random.default_rng(seme+1); idx = r2.permutation(len(A)); presi = []
     for i in idx:
         p = A[i]; 
-        if p[3] < .30 and r2.random() > .55: continue
-        dmin = 3.4 if p[4] > .8 else 5.0
+        if p[3] < .30 and r2.random() > .8: continue
+        dmin = 3.0 if p[4] > .8 else 4.2
         if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < dmin: continue
         presi.append(p)
-        if len(presi) >= 150: break
+        if len(presi) >= 230: break
     return ob, np.array(presi)
 
 def chiome_pinnacolo(nome, P, seme):

@@ -87,3 +87,11 @@ def drago(f, x, y, R, sp=.0045):
         b = P[k]; n2, T2 = N[k], np.array([-N[k][1], N[k][0]])
         for u in (-.5, 0, .5): f.affusola([b, b - n2 * R * .12 + T2 * u * R * .06, b - n2 * R * .19 + T2 * u * R * .20], sp * .8, sp * .2)
     for i in range(7): voluta(f, x + math.cos(i * .9 + .4) * R * 1.18, y + math.sin(i * .9 + .4) * R * 1.18, R * .16, i * .9, 1 if i % 2 else -1, sp=sp * .6)
+def rosone(f, x, y, R, sp=.004):
+    """Medaglione nostro: nuvole che girano attorno a un sole, chiuse da due cerchi intrecciati."""
+    a = np.linspace(0, 2 * np.pi, 120); q = R * (1.02 + .05 * np.sin(a * 9)); q2 = R * (1.02 - .05 * np.sin(a * 9))
+    for k in (q, q2): f.linea(list(zip(x + np.cos(a) * k, y + np.sin(a) * k)), sp * .7)
+    for i in range(6):
+        t = i * np.pi / 3; voluta(f, x + math.cos(t) * R * .62, y + math.sin(t) * R * .62, R * .27, t + 2.2, 1, 1.4, sp, 1.9); f.affusola([(x + math.cos(t + .5) * R * .20, y + math.sin(t + .5) * R * .20), (x + math.cos(t + .25) * R * .34, y + math.sin(t + .25) * R * .34), (x + math.cos(t - .15) * R * .42, y + math.sin(t - .15) * R * .42)], sp * 1.4, sp * .3)
+    f.tondo(x, y, R * .15); f.tondo(x, y, R * .085, 0); f.tondo(x, y, R * .045)
+    for i in range(12): t = i * np.pi / 6; voluta(f, x + math.cos(t) * R * 1.22, y + math.sin(t) * R * 1.22, R * .11, t, 1 if i % 2 else -1, sp=sp * .7)

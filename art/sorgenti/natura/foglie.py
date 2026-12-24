@@ -23,7 +23,7 @@ def grappolo(quante, lung, larg, colori, raggio=.40, schiac=1.):
         q = s/quante; e, a = punte[r.integers(len(punte))]; t = r.uniform(.35, 1.02); p = c0+(e-c0)*t+r.normal(0, Q*.035, 2); an = a+r.normal(0, .75)
         L = lung*r.uniform(.7, 1.15); fine = p+np.array([np.cos(an), np.sin(an)])*L
         if fine.min() < 14 or fine.max() > Q-14: continue
-        foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .42+.62*q+r.uniform(-.08, .08))
+        foglia(d, *p, an, L, larg*r.uniform(.75, 1.1), C[r.integers(len(C))], .34+.80*q+r.uniform(-.14, .14))
     return im
 def pino():
     im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#3a4a24', '#48592b', '#2f3f22', '#5a6a34')]
@@ -35,6 +35,6 @@ def finisci(im):
     a = np.asarray(im).astype(float)/255; al = a[..., 3]; rgb = a[..., :3]*al[..., None]
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
-V = ['#4f6325', '#5d722b', '#6b7f33', '#46591f', '#7b8a3c', '#566a2a']
-c = [finisci(grappolo(620, 82, 20, V)), finisci(grappolo(520, 90, 22, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(520, 84, 25, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
+V = ['#4e5a28', '#5b682e', '#687538', '#434f22', '#798343', '#55602b']
+c = [finisci(grappolo(270, 128, 36, V)), finisci(grappolo(230, 136, 38, V+['#8a9440'], .41, .85)), finisci(pino()), finisci(grappolo(330, 104, 32, ['#4a6428', '#5b7a30', '#6d8c3a', '#3f5722'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

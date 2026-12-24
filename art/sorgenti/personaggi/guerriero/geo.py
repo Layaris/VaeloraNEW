@@ -134,8 +134,8 @@ def tubo(nome, path, r, mat, ns=8, chiuso=False, schiaccia=1.0, su=None, tappi=F
     if chiuso: G = np.concatenate([G, G[:1]], 0)
     return orienta(griglia(nome, G, mat, **k), (G - O[:, None]).reshape(-1, 3))
 
-def doppio(p, spess, larghezza_uv=True):
-    """Lamina con spessore: retro e bordo. Il retro usa le stesse UV, il bordo ripete il margine."""
+def doppio(p, spess, separa=False):
+    """Lamina con spessore: retro e bordo. Il retro usa le stesse UV oppure, con separa, un'isola accanto."""
     n = len(p.v); N = normali_vertici(p.v, p.f); v = np.vstack([p.v, p.v - N * spess])
     f = list(p.f) + [tuple(i + n for i in q[::-1]) for q in p.f]; e = {}
     for q in p.f:
@@ -144,7 +144,7 @@ def doppio(p, spess, larghezza_uv=True):
             if (b, a) in e: e.pop((b, a))
             else: e[(a, b)] = 1
     f += [(b, a, a + n, b + n) for a, b in e]
-    p.v, p.f, p.uv = v, f, np.vstack([p.uv, p.uv])
+    p.v, p.f, p.uv = v, f, np.vstack([p.uv, p.uv + (V(p.uv[:, 0].max() - p.uv[:, 0].min() + .008, 0) if separa else 0)])     # separa: il rovescio ha una pittura sua
     if p.pesi: p.pesi = {k: np.r_[w, w] for k, w in p.pesi.items()}
     return p
 

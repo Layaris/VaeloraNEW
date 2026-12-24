@@ -49,7 +49,7 @@ export function pesiSuolo(x: number, z: number): [number, number, number] {
   p = Math.max(p, strada(x, z) * (0.75 + 0.5 * n)); let e = 1 - Math.min(1, p);
   // ciuffi dentro la piazza: in primo piano a sinistra come nella bozza, e qua e là
   const sin = Math.exp(-(((x + 7.6) / 4.6) ** 2) - ((z - 4.6) / 4.2) ** 2) * 1.35 + Math.exp(-(((x + 11) / 5) ** 2) - ((z + 13.5) / 3.2) ** 2) * 1.2 + Math.exp(-(((x - 9.5) / 4) ** 2) - ((z + 10.5) / 3.4) ** 2) * 0.75;
-  e = Math.max(e, liscio(0.42, 0.95, sin * (0.45 + n * 1.05))); e = Math.max(e, liscio(0.70, 0.88, n) * 0.62);
+  e = Math.max(e, liscio(0.30, 1.25, sin * (0.35 + n * 1.15))); e = Math.max(e, liscio(0.70, 0.88, n) * 0.62);
   let o = 1, l = 0; const vicino = Math.abs(x) < 45 && z > -65 && z < 45;
   if (vicino) { for (const [q, mx, mz] of GRANDI) { const d = distanzaPosa(q, mx, mz, x, z); if (q !== PORTALE) o = Math.min(o, 0.34 + 0.66 * liscio(0, 2.2, d)); if (d > 0 && d < 1.6 && q !== PORTALE) e = Math.max(e, liscio(1.5, 0.2, d) * liscio(0.3, 0.6, n) * 0.8); }
     const da = Math.hypot(x - ALBERO_GIGANTE.x, z - ALBERO_GIGANTE.z); o = Math.min(o, 0.45 + 0.55 * liscio(1, 5.5, da)); l = 1 - liscio(1.2, 2.4, distanzaPosa(PORTALE, 6.3, 0.5, x, z)) ; if (l > 0.3) e *= 0.3; }
@@ -63,7 +63,7 @@ const libero = (x: number, z: number, r: number) => {
   return true;
 };
 /** Quanto è fitto il bosco: radure larghe dove stanno i mostri, alberi ai bordi e attorno al Borgo. */
-const fitto = (x: number, z: number) => { let f = liscio(0.40, 0.72, rumore(x * 0.021 + 5, z * 0.021 + 2)) * 0.9 + liscio(60, 12, distanzaDalBordo(x, z)) * 0.6 + 0.04; for (const b of lumeria.branchi) f *= 0.10 + 0.90 * liscio(b.raggio, b.raggio + 14, Math.hypot(x - b.x, z - b.z)); return f; };
+const fitto = (x: number, z: number) => { let f = liscio(0.40, 0.72, rumore(x * 0.021 + 5, z * 0.021 + 2)) * 0.9 + liscio(60, 12, distanzaDalBordo(x, z)) * 0.6 + 0.04 + 0.75 * liscio(34, 46, Math.hypot(x, z + 6)) * liscio(86, 66, Math.hypot(x, z + 6)); for (const b of lumeria.branchi) f *= 0.10 + 0.90 * liscio(b.raggio, b.raggio + 14, Math.hypot(x - b.x, z - b.z)); return f; };
 
 /** Alberi, massi, cespugli: calcolati una volta sola, uguali per client e simulazione. */
 export const NATURA_LUMERIA = natura(libero, fitto, lumeria.lato);

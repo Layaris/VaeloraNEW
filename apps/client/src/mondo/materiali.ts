@@ -7,14 +7,14 @@ import type { Qualita } from '../grafica/qualita.ts';
 /** Stesso ordine di art/sorgenti/comune/kit.py */
 export const STRATI = ['legno', 'assi', 'tegola', 'pietra', 'intonaco', 'dettagli', 'stoffe', 'corteccia', 'roccia', 'terra', 'erba', 'lastre'] as const;
 
-export const DIR_SOLE = new THREE.Vector3(0.62, 0.86, 0.30).normalize();
+export const DIR_SOLE = new THREE.Vector3(0.64, 0.86, 0.36).normalize();
 
 export const uniformi = {
   uTempo: { value: 0 }, uCol: { value: null as THREE.Texture | null }, uRil: { value: null as THREE.Texture | null },
   uVento: { value: new THREE.Vector4(0.8, 0, 0.55, 1) },                 // direzione xz (x,z), forza (w)
   uGiocatore: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() },
   uSole: { value: DIR_SOLE },
-  uFoschia: { value: new THREE.Color(0.17, 0.29, 0.52) }, uFoschiaSole: { value: new THREE.Color(0.40, 0.46, 0.56) }, uDensita: { value: 0.0052 },
+  uFoschia: { value: new THREE.Color(0.100, 0.205, 0.46) }, uFoschiaSole: { value: new THREE.Color(0.27, 0.36, 0.50) }, uDensita: { value: 0.0052 },
 };
 
 /** Foschia nostra: aria pulita vicino, azzurra lontano, più densa in basso. I pinnacoli restano più scuri del cielo. */
@@ -76,7 +76,7 @@ else cc*=(.42+1.16*vD.g)*(.86+.28*gr);
 diffuseColor.rgb=cc; occ=ril.a*vD.r;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.);')
       .replace('#include <normal_fragment_maps>', `normal=piega(normal,-vViewPosition,vU,ril.rg,${q === 'bassa' ? '.8' : '1.15'});`)
-      .replace('#include <emissivemap_fragment>', `if(vD.b>.5){ float e=(vD.b-.5)*2.; float p=.86+.14*sin(uTempo*7.+vP.x*3.)*sin(uTempo*11.3+vP.z*5.); float g=dot(cc,vec3(.33)); totalEmissiveRadiance+=vec3(3.4,1.25,.28)*e*p*smoothstep(.0,.14,g+.02); }`)
+      .replace('#include <emissivemap_fragment>', `if(vD.b>.5){ float e=(vD.b-.5)*2.; float p=.86+.14*sin(uTempo*7.+vP.x*3.)*sin(uTempo*11.3+vP.z*5.); float g=dot(cc,vec3(.33)); totalEmissiveRadiance+=vec3(2.0,.80,.20)*e*p*smoothstep(.0,.14,g+.02); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); reflectedLight.directSpecular*=occ;')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
@@ -96,7 +96,7 @@ pm=instanceMatrix*pm; bs=instanceMatrix*bs;
 #endif
 pm=modelMatrix*pm; vP=pm.xyz; transformed+=vento(pm.xyz,color.b*.42);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vP; ${GLSL_FOSCHIA}${GLSL_RUMORE}`)
-      .replace('#include <map_fragment>', `vec4 tx=texture2D(map,vMapUv,-.6); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
+      .replace('#include <map_fragment>', `vec4 tx=texture2D(map,vMapUv,-.9); vec3 fv=normalize(cross(dFdx(vP),dFdy(vP))); float tg=abs(dot(fv,normalize(uCam-vP)));
 tx.a*=smoothstep(.12,.34,tg); diffuseColor=vec4(tx.rgb*(.30+1.40*vD.g)*mix(vec3(1.),vec3(1.10,1.,.72),rum(vP.xz*.35)),tx.a);`)
       .replace('#include <alphatest_fragment>', 'if(diffuseColor.a<alphaTest) discard; diffuseColor.a=1.;')
       // le due facce si illuminano come il guscio: niente schede piatte
@@ -132,9 +132,9 @@ precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DAr
       .replace('#include <map_fragment>', `vec2 u=vP.xz; vec4 w=texture2D(uPesi,u/${lato.toFixed(1)}+.5); float gr=rum(u*1.7)*.6+rum(u*5.3)*.4, la=rum(u*.11), me=rum(u*.43+7.);
 vec2 uT=u*.25, uE=u*.36; vec3 cT=texture(uCol,vec3(uT,9.)).rgb; vec4 rT=texture(uRil,vec3(uT,9.));
 ${q === 'bassa' ? '' : 'float mk=smoothstep(.35,.65,me); vec2 uT2=mat2(.80,.60,-.60,.80)*u*.17+.37; cT=mix(cT,texture(uCol,vec3(uT2,9.)).rgb,mk); vec4 rT2=texture(uRil,vec3(uT2,9.)); rT=mix(rT,rT2,mk);'}
-cT*=(.80+.34*la)*(.90+.2*me);
-vec3 cE=texture(uCol,vec3(uE,10.)).rgb*mix(vec3(.80,.85,.7),vec3(1.38,1.20,.92),la); vec4 rE=texture(uRil,vec3(uE,10.));
-float e=smoothstep(-.10,.14,w.r-.5+(gr-.5)*.85*(1.-abs(w.r*2.-1.)*.7)+(dot(cE,vec3(.33))-.10)*.9*w.r);
+cT*=(.78+.34*la)*(.90+.2*me)*vec3(1.02,.87,.73);
+vec3 cE=texture(uCol,vec3(uE,10.)).rgb*mix(vec3(1.15,1.12,.80),vec3(1.85,1.58,1.05),la); vec4 rE=texture(uRil,vec3(uE,10.));
+float fi=rum(u*3.1)*.5+rum(u*9.)*.3+rum(u*21.)*.2; float e=smoothstep(-.16,.24,w.r-.5+(fi-.5)*1.25*(1.-abs(w.r*2.-1.)*.55)+(dot(cE,vec3(.33))-.14)*1.6*w.r);
 vec3 c=mix(cT,cE,e); ril=mix(rT,rE,e);
 float pz=smoothstep(.70,.52,normalize(vNm).y+(gr-.5)*.10); if(pz>.01){ vec2 ur=abs(vNm.x)>abs(vNm.z)?vP.zy:vP.xy; ur*=vec2(.12,-.12); c=mix(c,texture(uCol,vec3(ur,8.)).rgb*.8,pz); ril=mix(ril,texture(uRil,vec3(ur,8.)),pz); }
 if(w.g>.02){ vec2 ul=u*.33; vec4 rl=texture(uRil,vec3(ul,11.)); float l=smoothstep(.35,.6,w.g+(gr-.5)*.5); c=mix(c,texture(uCol,vec3(ul,11.)).rgb,l); ril=mix(ril,rl,l); }

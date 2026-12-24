@@ -15,7 +15,7 @@ import { mondoProvvisorio, PersonaggioProvvisorio } from './gioco/provvisorio.ts
 
 const parametri = new URLSearchParams(location.search);
 // inquadratura uguale alla bozza del villaggio di Daniele (riferimenti/LEGGIMI-riferimenti.md)
-if (parametri.get('cam') === 'bozza-villaggio') for (const [k, v] of Object.entries({ pos: '0,6', dir: '3.1416', giro: '3.1416', alza: '0.16', dist: '6.6', campo: '52', sguardo: '1.75', ferma: '20', qualita: 'alta' })) if (!parametri.has(k)) parametri.set(k, v);
+if (parametri.get('cam') === 'bozza-villaggio') for (const [k, v] of Object.entries({ pos: '0,6', dir: '3.1416', giro: '3.1416', alza: '0.052', dist: '6.5', campo: '52', sguardo: '2.05', ferma: '20', qualita: 'alta' })) if (!parametri.has(k)) parametri.set(k, v);
 const numero = (k: string, d: number) => (parametri.has(k) ? +parametri.get(k)! : d);
 const barra = document.querySelector<HTMLElement>('#caricamento b')!, schermo = document.querySelector<HTMLElement>('#caricamento')!;
 const avanza = (f: number) => { barra.style.transform = `scaleX(${f})`; };

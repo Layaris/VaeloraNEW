@@ -67,21 +67,24 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const solido = materialeMondo(q), verde = materialeFoglie(q, foglie), ombraV = ombraFoglie(foglie);
 
   // --- cielo e luce
-  const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 0.62; scena.fog = null; scena.background = null;
-  const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.875, 0.70), 4.6); sole.castShadow = true; radice.add(sole, sole.target);
+  const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 1.35; scena.fog = null; scena.background = null;
+  const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.875, 0.72), 4.5); sole.castShadow = true; radice.add(sole, sole.target);
 
   // --- terreno ed erba
   const terreno = creaTerreno(q); radice.add(terreno.gruppo); terreno.aggiorna(0, 0, true); const erba = creaErba(q, terreno.pesi, terreno.altezze, DATI_LUMERIA.lato); if (erba) radice.add(erba);
 
   // --- edifici: un disegno per gruppo, due dettagli
-  const statici: { m0: THREE.Mesh; m1: THREE.Mesh | null; c: THREE.Sphere }[] = []; const gruppi = new Map<string, typeof POSE>(); for (const p of POSE) { if (!gruppi.has(p.g)) gruppi.set(p.g, []); gruppi.get(p.g)!.push(p); }
+  const statici: { m: THREE.Mesh; c: THREE.Sphere; pieno: [number, number]; rado: [number, number] }[] = []; const gruppi = new Map<string, typeof POSE>(); for (const p of POSE) { if (!gruppi.has(p.g)) gruppi.set(p.g, []); gruppi.get(p.g)!.push(p); }
   const ostacoliCamera: THREE.Box3[] = []; const giri: { inv: THREE.Matrix4; b: THREE.Box3 }[] = [];
   const fermo = (g: THREE.BufferGeometry, mat: THREE.Material, ombra = true) => { const m = new THREE.Mesh(g, mat); m.castShadow = ombra; m.receiveShadow = true; m.matrixAutoUpdate = false; radice.add(m); return m; };
   for (const [nome, pp] of gruppi) {
-    const v0: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [], v1: typeof v0 = [];
-    for (const p of pp) { const m = matrice(p.x, altezzaLumeria(p.x, p.z) + (p.y ?? 0) - 0.03, p.z, p.giro, p.s), g = E0.get(p.m); if (!g) { console.warn('manca il modello', p.m); continue; } v0.push({ g, m }); const k = E1.get(p.m); if (k) v1.push({ g: k, m });
+    const v0: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [], vp: typeof v0 = [], v1: typeof v0 = [];
+    for (const p of pp) { const m = matrice(p.x, altezzaLumeria(p.x, p.z) + (p.y ?? 0) - 0.03, p.z, p.giro, p.s), g = E0.get(p.m); if (!g) { console.warn('manca il modello', p.m); continue; } const k = E1.get(p.m); if (k) { v1.push({ g: k, m }); if (q !== 'bassa' || p.m === 'forgia') v0.push({ g, m }); } else if (q !== 'bassa' || g.index!.count < 9000) vp.push({ g, m });
       if (/casa|padiglione/.test(p.m)) { const b = g.boundingBox!.clone(); b.min.x += 1.2; b.max.x -= 1.2; b.min.z += 1.2; b.max.z -= 1.2; giri.push({ inv: m.clone().invert(), b }); } }
-    const m0 = fermo(unisci(v0), solido), m1 = v1.length ? fermo(unisci(v1), solido, false) : null; m0.name = nome; if (m1) m1.visible = false; statici.push({ m0, m1, c: m0.geometry.boundingSphere! });
+    // indici in fila: [case intere][arredi][case leggere]. Vicino si disegnano i primi due tratti, lontano e nelle ombre gli ultimi due.
+    const conta = (v: typeof v0) => v.reduce((a, b) => a + b.g.index!.count, 0), a = conta(v0), b = conta(vp), c = conta(v1), m = fermo(unisci([...v0, ...vp, ...v1]), solido), gg = m.geometry; m.name = nome;
+    const s = { m, c: gg.boundingSphere!, pieno: (a ? [0, a + b] : [0, b + c]) as [number, number], rado: [a, b + c] as [number, number] }; statici.push(s);
+    m.onBeforeShadow = () => { gg.setDrawRange(...s.rado); }; m.onAfterShadow = () => { gg.setDrawRange(...(m.userData.ora as [number, number])); }; m.userData.ora = s.pieno;
   }
 
   // --- natura
@@ -102,9 +105,9 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   }
 
   // --- fuoco vero nella forgia, luce calda che trema
-  const focolare = puntoDi(FORGIA, -1.75, 0.55), fuoco = new THREE.Vector3(focolare.x, altezzaLumeria(focolare.x, focolare.z) + 1.28, focolare.z), fuochi = creaFuochi([fuoco], q); radice.add(fuochi.gruppo);
+  const focolare = puntoDi(FORGIA, 1.25, 1.75), fuoco = new THREE.Vector3(focolare.x, altezzaLumeria(focolare.x, focolare.z) + 1.28, focolare.z), fuochi = creaFuochi([fuoco], q); radice.add(fuochi.gruppo);
 
-  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), cam = new THREE.Vector3(), soglia = { bassa: 26, media: 38, alta: 60, ultra: 90 }[q]; const daL = new THREE.Vector3(), aL = new THREE.Vector3(), raggio = new THREE.Ray(), urto = new THREE.Vector3();
+  const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), cam = new THREE.Vector3(), soglia = { bassa: 0, media: 16, alta: 26, ultra: 60 }[q]; const daL = new THREE.Vector3(), aL = new THREE.Vector3(), raggio = new THREE.Ray(), urto = new THREE.Vector3();
   const su = new THREE.Vector3(0, 1, 0), dx = new THREE.Vector3().crossVectors(su, DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), cen = new THREE.Vector3();
   return {
     sole, puntiFuoco: [fuoco],
@@ -115,7 +118,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
       pv.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(pv);
       terreno.aggiorna(g.x, g.z); for (const s of boschi) s.aggiorna(fr, cam);
-      for (const s of statici) if (s.m1) { const d = s.c.center.distanceTo(cam) - s.c.radius * 0.6 > soglia; s.m0.visible = !d; s.m1.visible = d; }
+      for (const s of statici) { s.m.userData.ora = s.c.center.distanceTo(cam) - s.c.radius * 0.6 > soglia ? s.rado : s.pieno; s.m.geometry.setDrawRange(...(s.m.userData.ora as [number, number])); }
       const vicinoG = Math.hypot(cam.x - ALBERO_GIGANTE.x, cam.z - ALBERO_GIGANTE.z) > 4; gigL.visible = gigF.visible = vicinoG; fuochi.aggiorna(tempo, cam);
     },
     collisioniCamera(da, a) {
