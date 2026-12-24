@@ -123,6 +123,34 @@
    }
   ]
  },
+ "cintura": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cintura-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "cintura-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "cintura-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "cintura-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "cintura-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
  "collana": {
   "caselle": [
    1,
@@ -215,6 +243,50 @@
    },
    {
     "file": "elmo-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "faretra": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "faretra-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "faretra-10.webp",
+    "daLivello": 10
+   }
+  ]
+ },
+ "giaco": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "giaco-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "giaco-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "giaco-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "giaco-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "giaco-52.webp",
     "daLivello": 52
    }
   ]
@@ -399,6 +471,34 @@
    }
   ]
  },
+ "scudo": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "scudo-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "scudo-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "scudo-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "scudo-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "scudo-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
  "spada": {
   "caselle": [
    1,
@@ -492,6 +592,50 @@
    {
     "file": "tenuta-1.webp",
     "daLivello": 1
+   },
+   {
+    "file": "tenuta-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "tenuta-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "tenuta-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "tenuta-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "veste": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "veste-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "veste-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "veste-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "veste-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "veste-52.webp",
+    "daLivello": 52
    }
   ]
  }
