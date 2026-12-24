@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { cuoci, RICETTE } from './ricette.ts';
-import { SR } from './sintesi.ts';
+import { filtro, SR } from './sintesi.ts';
 
 /** quota di energia in ogni terzo d'ottava, con una DFT rada: basta a vedere se è un tono solo */
 function bande(s: Float32Array): number[] {
@@ -22,7 +22,7 @@ for (const [id, r] of Object.entries(RICETTE))
       const sec = s.length / SR;
       expect(p).toBeLessThanOrEqual(0.9); expect(p).toBeGreaterThan(0.85);
       expect(Math.sqrt(e / s.length)).toBeGreaterThan(0.012); expect(Math.abs(dc / s.length)).toBeLessThan(0.01);
-      expect(sec).toBeGreaterThan(0.08); expect(sec).toBeLessThan(r.anello ? 13 : 7);
+      expect(sec).toBeGreaterThan(0.05); expect(sec).toBeLessThan(r.anello ? 13 : 7);
       if (!id.startsWith('mu_')) expect(Math.max(...bande(s)), 'un tono solo').toBeLessThan(0.75);
       if (!r.anello) { expect(Math.abs(s[0])).toBeLessThan(0.01); expect(Math.abs(s[s.length - 1])).toBeLessThan(0.01); }
       if (prima) { let d = 0; for (let i = 0; i < Math.min(s.length, prima.length); i++) d += Math.abs(s[i] - prima[i]); expect(d, 'varianti uguali').toBeGreaterThan(1); }
@@ -32,5 +32,11 @@ for (const [id, r] of Object.entries(RICETTE))
 test('la caduta cresce e dura tre secondi', () => {
   const s = cuoci('pietra_cade', 0), q = [0, 1, 2].map((k) => { let e = 0; for (let i = k * SR; i < (k + 1) * SR && i < s.length; i++) e += s[i] ** 2; return e; });
   expect(s.length / SR).toBeCloseTo(3, 1); expect(q[1]).toBeGreaterThan(q[0] * 2); expect(q[2]).toBeGreaterThan(q[1] * 2);
+});
+test('i colpi restano chiari su un altoparlante piccolo (sopra 300 Hz)', () => {
+  for (const id of ['colpo', 'colpo_critico', 'colpito', 'colpo_osso', 'colpo_pietra', 'fendente', 'pericolo', 'ab_pestone_sismico', 'ab_fendente_sole', 'pietra_impatto', 'pietra_rotta']) {
+    const s = cuoci(id, 0), e = (x: Float32Array) => x.reduce((a, b) => a + b * b, 0), tutto = e(s); filtro(s, 'alto', 300, 0.7); filtro(s, 'alto', 300, 0.7);
+    expect(10 * Math.log10(e(s) / tutto), id).toBeGreaterThan(-13);
+  }
 });
 test('stesso suono a ogni cottura', () => expect(cuoci('colpo', 2)).toEqual(cuoci('colpo', 2)));

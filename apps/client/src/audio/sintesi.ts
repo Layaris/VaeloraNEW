@@ -9,10 +9,11 @@ const val = (c: Curva, t: number) => (typeof c === 'number' ? c : c(t));
 
 export const vuoto = (sec: number): Suono => new Float32Array(Math.ceil(sec * SR));
 export const crea = (sec: number, f: (t: number, i: number) => number): Suono => { const s = vuoto(sec); for (let i = 0; i < s.length; i++) s[i] = f(i / SR, i); return s; };
-/** aggiunge b dentro a, dal secondo t */
+/** aggiunge b dentro a, dal secondo t; la fine di b si spegne in 5 ms, così un pezzo tagliato non schiocca */
 export function metti(a: Suono, b: Suono, t = 0, vol = 1): Suono {
   const da = Math.round(t * SR), n = Math.min(b.length, a.length - da);
-  for (let i = 0; i < n; i++) a[da + i] += b[i] * vol;
+  const f = Math.min(160, b.length >> 2), l = b.length;
+  for (let i = 0; i < n; i++) a[da + i] += b[i] * vol * (l - i < f ? (l - i) / f : 1);
   return a;
 }
 export const insieme = (sec: number, ...parti: [Suono, number?, number?][]): Suono => { const s = vuoto(sec); for (const [b, vol, t] of parti) metti(s, b, t ?? 0, vol ?? 1); return s; };
@@ -94,7 +95,8 @@ export function gola(sec: number, c: Caso, o: { f: (t: number) => number; forman
   }
   const s = vuoto(sec);
   for (const [f, q, v] of o.formanti) metti(s, filtro(eccita.slice(), 'banda', f, q), 0, v);
-  return inviluppo(s, o.punti);
+  inviluppo(s, o.punti); const p = picco(s) || 1; for (let i = 0; i < s.length; i++) s[i] /= p;
+  return s;
 }
 export function flauto(f: number, sec: number, c: Caso): Suono {
   let fase = 0; const a = crea(sec, (t) => {

@@ -19,7 +19,7 @@ const giro = () => { const o = performance.now(); audio.aggiorna(Math.min(0.1, (
 async function rendi(sec: number, prepara: (m: ReturnType<typeof creaMotore>) => (t: number) => void, soloMusica = false): Promise<string> {
   const ctx = new OfflineAudioContext(2, 44100 * sec, 44100); let s = 12345; const caso = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const m = creaMotore(ctx, { caso }); for (const [id, r] of Object.entries(RICETTE)) if (!soloMusica || id.startsWith('mu_')) for (let v = 0; v < r.varianti; v++) m.riponi(id, v, cuoci(id, v));
-  const passo = prepara(m); passo(0); for (let t = 0.05; t < sec - 0.06; t += 0.05) void ctx.suspend(t).then(() => { passo(t); void ctx.resume(); });
+  m.gruppi.ambiente.gain.value = 0.5; if (!soloMusica) m.gruppi.musica.gain.value = 0.56; const passo = prepara(m); passo(0); for (let t = 0.05; t < sec - 0.06; t += 0.05) void ctx.suspend(t).then(() => { passo(t); void ctx.resume(); });
   const b = await ctx.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1), u = new Int16Array(l.length * 2);
   let oltre = 0; for (let i = 0; i < l.length; i++) { u[2 * i] = l[i] * 32767; u[2 * i + 1] = r[i] * 32767; if (Math.abs(l[i]) > 0.7 || Math.abs(r[i]) > 0.7) oltre++; }
   (window as any).OLTRE = oltre / l.length; const y = new Uint8Array(u.buffer); let t = ''; for (let i = 0; i < y.length; i += 32768) t += String.fromCharCode(...y.subarray(i, i + 32768)); return btoa(t);
