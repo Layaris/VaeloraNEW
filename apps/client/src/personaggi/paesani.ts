@@ -59,8 +59,8 @@ const PELLE_FABBRO = 0xf7ede6;
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta === PELLE_FABBRO ? 0xffffff : tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x));\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-sei'; return m;
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-sette'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -127,7 +127,7 @@ class Sguardo {
   }
 }
 /** Il fabbro in piazza si vede da lontano: quando il martello è in alto il braccio si apre e sale, così ferro e pugno si staccano dalla testa. Con il martello sul ferro non cambia nulla. */
-const APRE = { spalla: [-0.42, 0.10], gomito: [-0.52, 0], polso: [0.30, 0] } as const;
+const APRE = { spalla: [-0.62, 0.10], gomito: [-0.80, 0], polso: [0.45, 0] } as const;
 class Paesano {
   private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
