@@ -81,10 +81,13 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo);
   const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo];
 
+  /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
+  const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) r.extra.rientro = k; return r; };
+
   return {
     mondo,
     entra(c, salvato) {
-      const e = s.giocatore.crea(c, salvato);
+      const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') e.g!.gruppo.rientro = salvato.extra.rientro;
       vista.entra(e); mondo.annuncia('entrato', { chi: e });
       return e.id;
     },
@@ -104,7 +107,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     },
     esci(id) {
       const e = mondo.giocatori.get(id); if (!e) return null;
-      const salvato = s.giocatore.salva(e);
+      const salvato = salva(e);
       mondo.annuncia('uscito', { chi: e }); mondo.togli(id, 'uscito'); vista.esce(id);
       return salvato;
     },
@@ -120,6 +123,6 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     },
     ritira: (id) => vista.ritira(id),
     rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); } return !!e; },   // il client che torna riparte a contare da 1
-    salva(id) { const e = mondo.giocatori.get(id); return e ? s.giocatore.salva(e) : null; },
+    salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };
 }

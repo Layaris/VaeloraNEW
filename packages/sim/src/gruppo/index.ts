@@ -7,12 +7,14 @@ import { creaRuoli } from './ruoli.ts';
 const G = DATI.gruppo;
 const INVITO_VALIDO = 60, MORTO_CONTA = 30, CAPO_ASSENTE = 120, RIENTRO = G.rientro.minuti * 60;
 
-interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { nome: string; classe: string; da: number; insieme: number; capo: boolean }[] }
+interface Gruppo { id: number; capo: IdEntita; modo: 'equa' | 'livello'; membri: IdEntita[]; firma: string; /** ruolo di ogni membro */ ruoli: Map<IdEntita, string>; assenti: { rientro: string; da: number; insieme: number; capo: boolean }[] }
 
 export function creaGruppo(m: Mondo): SistemaGruppo {
   const gruppi = new Map<number, Gruppo>(), di = new Map<IdEntita, Gruppo>();
   const inviti = new Map<IdEntita, { da: IdEntita; scade: number }[]>();
-  let ultimo = 0;
+  let ultimo = 0, chiavi = 0;
+  /** chi cade dalla linea si riconosce da questa chiave, che sta solo nel suo salvataggio: i nomi non sono unici */
+  const nuovaChiave = () => `${Math.floor(m.adesso())}-${++chiavi}-${Math.floor(m.caso.numero() * 2 ** 32).toString(36)}`;
 
   const tutti = (gr: Gruppo) => gr.membri.map((id) => m.giocatori.get(id)).filter((g): g is Entita => !!g);
   const attivo = (g: Entita) => m.ora - (g.g!.ultimaAzione ?? g.g!.gruppo.entrato ?? m.ora) < G.inattivoDopoSecondi;
@@ -34,10 +36,10 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
   function avvisa(gr: Gruppo) { gr.firma = firma(gr); for (const g of tutti(gr)) m.manda({ t: 'gruppo', gruppo: stato(g) }, { solo: g.id }); }
 
   function togli(gr: Gruppo, id: IdEntita) {
-    gr.membri = gr.membri.filter((x) => x !== id); di.delete(id); gr.ruoli.delete(id); const via = m.giocatori.get(id); if (via) ruoli.togli(via);
+    gr.membri = gr.membri.filter((x) => x !== id); di.delete(id); gr.ruoli.delete(id); const via = m.giocatori.get(id); if (via) { ruoli.togli(via); delete via.g!.gruppo.rientro; }
     if (m.giocatori.has(id)) m.manda({ t: 'gruppo', gruppo: null }, { solo: id });
     if (gr.membri.length + gr.assenti.length < 2 || !gr.membri.length) {
-      for (const x of gr.membri) { di.delete(x); const g = m.giocatori.get(x); if (g) ruoli.togli(g); m.manda({ t: 'gruppo', gruppo: null }, { solo: x }); }
+      for (const x of gr.membri) { di.delete(x); const g = m.giocatori.get(x); if (g) { ruoli.togli(g); delete g.g!.gruppo.rientro; } m.manda({ t: 'gruppo', gruppo: null }, { solo: x }); }
       gruppi.delete(gr.id); return;
     }
     if (gr.capo === id) passa(gr, gr.membri[0]!);
@@ -45,7 +47,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
   }
   /** il comando passa di mano: i ruoli restano se il nuovo capo può reggerli (docs/01.9) */
   function passa(gr: Gruppo, id: IdEntita) { gr.capo = id; ruoli.riduci(m.giocatori.get(id), gr.ruoli); }
-  function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; avvisa(gr); }
+  function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; g.g!.gruppo.rientro = nuovaChiave(); avvisa(gr); }
 
   function invita(e: Entita, chi: IdEntita | undefined): boolean {
     const b = chi === undefined ? undefined : m.giocatori.get(chi), gr = di.get(e.id);
@@ -66,22 +68,23 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     if (di.has(e.id)) return no(e, 'gruppo.gia_in_gruppo');
     let gr = di.get(capo.id);
     if (gr && gr.membri.length >= G.massimoGiocatori) return no(e, 'gruppo.pieno');
-    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; }
+    if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; capo.g!.gruppo.rientro = nuovaChiave(); }
     entra(gr, e); inviti.delete(e.id); return true;
   }
 
   m.quando('morte', ({ chi }) => { if (chi.g) chi.g.gruppo.mortoA = m.ora; });
   m.quando('entrato', ({ chi }) => {
     if (!chi.g) return; chi.g.gruppo.entrato = m.ora;
+    const chiave = chi.g.gruppo.rientro as string | undefined; delete chi.g.gruppo.rientro; if (!chiave) return;
     for (const gr of gruppi.values()) {
-      const k = gr.assenti.findIndex((a) => a.nome === chi.nome && a.classe === chi.g!.stato.classe && m.ora - a.da < RIENTRO); if (k < 0) continue;
+      const k = gr.assenti.findIndex((a) => a.rientro === chiave && m.ora - a.da < RIENTRO); if (k < 0) continue;
       const [a] = gr.assenti.splice(k, 1); if (gr.membri.length >= G.massimoGiocatori) return;
       entra(gr, chi, a!.insieme); if (a!.capo && m.ora - a!.da < CAPO_ASSENTE) { passa(gr, chi.id); avvisa(gr); } return;
     }
   });
   m.quando('uscito', ({ chi }) => {
     inviti.delete(chi.id); const gr = di.get(chi.id); if (!gr || !chi.g) return;
-    gr.assenti.push({ nome: chi.nome, classe: chi.g.stato.classe, da: m.ora, insieme: chi.g.gruppo.insieme ?? 0, capo: gr.capo === chi.id });
+    gr.assenti.push({ rientro: chi.g.gruppo.rientro, da: m.ora, insieme: chi.g.gruppo.insieme ?? 0, capo: gr.capo === chi.id });
     togli(gr, chi.id);
   });
 

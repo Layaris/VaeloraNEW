@@ -71,8 +71,11 @@ describe('gruppo', () => {
     b.avanza(2); expect(b.m.s.gruppo.stato(a)!.affiatamento).toBe(0.05);
     colpisci(b, a, b.m.s.mostri.crea('orso_bruno', 0, 10), 99999);
     expect(avute(b).get(a.id)).toBe(espGruppo({ mostroLv: 8, livelli: [8, 8, 8], affiatamento: 0.05, moltTipo: 1.6 })[0]);
-    b.sim.esci(c.id); expect(b.m.s.gruppo.membri(a).length).toBe(2); b.avanza(30);
-    const torna = b.giocatore(2, 0, 8, 'G1'); expect(b.m.s.gruppo.stesso(a, torna)).toBe(true); expect(b.m.s.gruppo.stato(torna)!.affiatamento).toBe(0.05);
+    const salvato = b.sim.esci(c.id)!; expect(b.m.s.gruppo.membri(a).length).toBe(2); b.avanza(30);
+    const falso = b.giocatore(2, 0, 8, 'G1'); expect(b.m.s.gruppo.stesso(a, falso)).toBe(false);   // stesso nome, altro conto
+    const io = { t: 'entra', nome: 'G1', classe: 'guerriero', corpo: 'm', regno: 'solenne' } as const, torna = b.m.giocatori.get(b.sim.entra(io, structuredClone(salvato)))!;
+    const copia = b.m.giocatori.get(b.sim.entra(io, salvato))!; expect(b.m.s.gruppo.stesso(a, copia)).toBe(false);   // la chiave vale una volta sola
+    expect(b.m.s.gruppo.stesso(a, torna)).toBe(true); expect(b.m.s.gruppo.stato(torna)!.affiatamento).toBe(0.05);
   });
 
   it('catena di caccia: sale a ogni uccisione, bonus alle soglie, si spezza dopo 12 s', () => {
@@ -113,6 +116,6 @@ describe('ruoli e Comando', () => {
     expect(leggi(g).ok).toBe(true); expect(leggi(g)).toMatchObject({ ok: false, motivo: 'attesa' }); g.g!.stato.comando!.leggiA = 0; expect(leggi(g).ok).toBe(true); expect(g.g!.stato.comando!.livello).toBe(2); g.g!.stato.comando = { livello: 20, leggiA: 0 }; expect(leggi(g).motivo).toBe('massimo');
   });
   it('il capo caduto dalla linea torna capo entro 2 minuti, dopo no', () => {
-    for (const [attesa, torna] of [[60, true], [150, false]] as const) { const b = banco(), l = gruppo(b, [8, 8, 8]); b.sim.esci(l[0]!.id); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(l[1]!.id); b.avanza(attesa); const g = b.giocatore(0, 0, 8, 'G0'); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(torna ? g.id : l[1]!.id); }
+    for (const [attesa, torna] of [[60, true], [150, false]] as const) { const b = banco(), l = gruppo(b, [8, 8, 8]); const salvato = b.sim.esci(l[0]!.id)!; expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(l[1]!.id); b.avanza(attesa); const id = b.sim.entra({ t: 'entra', nome: 'G0', classe: 'guerriero', corpo: 'm', regno: 'solenne' }, salvato); expect(b.m.s.gruppo.stato(l[1]!)!.capo).toBe(torna ? id : l[1]!.id); expect(b.m.s.gruppo.membri(l[1]!).length).toBe(3); }
   });
 });
