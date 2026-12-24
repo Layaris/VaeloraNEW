@@ -10,6 +10,7 @@ import { NOME_ABILITA } from '../hud.ts';
 import { iconaAbilita, insegnaScudo } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { mostraOggetto } from '../mostra.ts';
 import { dividi, striscia, vaInVeloce } from '../veloce.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
 
@@ -81,7 +82,7 @@ const siDivide = (cx: Contesto, o: Oggetto) => { const i = primaCasella(cx, o.ui
 function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): HTMLElement {
   const d = el('div', 'fai'), agg = (s: string, g: () => void, cls = '', si = true) => { const b = bottone(s, () => { f.nascondiScheda(); g(); }, cls); b.disabled = !si; d.append(b); }, p = principale(cx, f, o, fonte);
   if (p) agg(p[0], p[1], 'forte', p[2]); if (fonte === 'magazzino') return d;
-  if (siDivide(cx, o)) agg(t('ogg.dividi'), () => dividi(cx, f, o));
+  if (siDivide(cx, o)) agg(t('ogg.dividi'), () => dividi(cx, f, o)); agg(t('chat.mostra'), () => { cx.chiudi(); mostraOggetto(o); });
   agg(t(o.bloccato ? 'ogg.sblocca' : 'ogg.blocca'), () => cx.invia({ t: 'blocca', casella: primaCasella(cx, o.uid), si: !o.bloccato })); if (!o.bloccato) agg(t('ogg.butta'), () => butta(cx, f, o)); return d;
 }
 
@@ -102,7 +103,7 @@ function contenitore(fonte: Fonte): Costruttore {
       const vai = () => { const p = principale(cx, f, o, fonte); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
       n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
       n.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return; e.preventDefault(); if (e.shiftKey && fonte === 'borsa' && siDivide(cx, o)) { f.nascondiScheda(); return dividi(cx, f, o); } n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, invito: HTMLElement | null = null, porta: HTMLElement | null = null, uscito = false, sulFabbro = false, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
+        if (e.button !== 0) return; e.preventDefault(); if (e.ctrlKey && fonte === 'borsa') { f.nascondiScheda(); return mostraOggetto(o); } if (e.shiftKey && fonte === 'borsa' && siDivide(cx, o)) { f.nascondiScheda(); return dividi(cx, f, o); } n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, invito: HTMLElement | null = null, porta: HTMLElement | null = null, uscito = false, sulFabbro = false, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
         // sul telefono si solleva tenendo premuto: un gesto veloce fa solo scorrere la pagina
         const molla = (k: TouchEvent) => { if (tenuto) k.preventDefault(); }, orologio = cx.tocco ? setTimeout(() => { tenuto = true; if (cx.imp.vibra) navigator.vibrate?.(14); solleva(); }, TIENI) : 0; if (cx.tocco) n.addEventListener('touchmove', molla, { passive: false });
         const solleva = () => { trascino = true; classe(cx.radice, 'trascina', true); f.nascondiScheda(); ombra = pezzo(o); ombra.classList.add('ombra'); ombra.style.width = r.width + 'px'; ombra.style.height = r.height + 'px'; cx.radice.append(ombra); segno = el('i', 'segno'); { const b = cx.radice.getBoundingClientRect(); ombra.style.transform = `translate(${r.x - b.x}px,${r.y - b.y}px)`; } n.classList.add('via'); };

@@ -103,7 +103,7 @@ export type Comando =
   /** vicino al Saggio: gli porta un oggetto della ricerca in corso (docs/10.5). esito.dati: { consegnati, finita } */
   | { t: 'ricerca'; op: string }
   /** a: solo per il canale 'privato' (sussurro), il nome di chi lo legge. Il no arriva con esito 'chat' */
-  | { t: 'chat'; canale: CanaleChat; testo: string; a?: string }
+  | { t: 'chat'; canale: CanaleChat; testo: string; a?: string; /** fa vedere una cosa insieme al messaggio (docs/16.1): il testo la contiene già tra parentesi quadre, così si legge anche dove non arriva la scheda */ mostra?: { cosa: 'oggetto' | 'posizione' | 'gruppo' | 'mostro'; /** oggetto: in borsa o addosso */ uid?: string; /** mostro */ chi?: IdEntita } }
   /** guarda che cosa ha indosso un giocatore che si vede (docs/17.8): risponde l'evento 'osservato', il no arriva con esito 'osserva' */
   | { t: 'osserva'; chi: IdEntita }
   /** amici (docs/16.2). chiedi: chi (o nome). accetta/rifiuta: chi. togli: nome. nota: nome e nota (vuota = la toglie). elenco: manda di nuovo l'evento 'amici'. Il no arriva con esito 'amico' */
@@ -130,6 +130,8 @@ export type ModoCombattimento = 'pace' | 'regno' | 'libera';
 export type SceltaDado = 'serve' | 'vorrei' | 'passo';
 export type PercheSegnala = 'insulti' | 'pubblicita' | 'imbroglio' | 'altro';
 export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno' | 'privato';
+/** solo una di queste. Sul posto e sul mostro: dove stavano in quel momento */
+export interface CosaMostrata { oggetto?: Oggetto; posto?: { mappa: string; x: number; z: number }; gruppo?: { capo: IdEntita; nome: string; membri: number }; mostro?: { nome: string; livello: number; mappa: string; x: number; z: number } }
 export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva';
 
 // ------------------------------------------------------------------ dal server: fatti
@@ -199,7 +201,7 @@ export type Evento =
   | { t: 'esito'; op: string; ok: boolean; motivo?: string; dati?: unknown }
   | { t: 'correggi'; n: number; x: number; z: number }
   /** a: solo sui sussurri, a chi è diretto; quello mandato da me torna anche a me */
-  | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number; a?: string }
+  | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number; a?: string; mostra?: CosaMostrata }
   /** risposta a 'osserva': solo i pezzi indossati, mai la borsa */
   | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; livello: number; via: string | null; fama: number; indossato: StatoGiocatore['indossato'] }
   /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */

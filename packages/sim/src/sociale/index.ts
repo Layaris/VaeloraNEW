@@ -1,6 +1,6 @@
 // VITA SOCIALE (docs/16.1, 16.2, 17.8): sussurri, amici, guardare l'equipaggiamento, da chi si accettano le richieste, stato assente.
 // Qui si conosce solo chi è in questo canale. Per gli altri canali e per chi ho bloccato fa il server: docs/CONTRATTI.md.
-import type { CosaChiesta, RigaAmico } from '@vaelora/protocol';
+import type { CosaChiesta, CosaMostrata, RigaAmico } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, SistemaSociale } from '../nucleo.ts';
 import { DOPO_RIFIUTO, INVITO_VALIDO } from '../gruppo/index.ts';
@@ -58,10 +58,19 @@ export function creaSociale(m: Mondo): SistemaSociale {
     via(e, a.nome); elenco(e); const x = qui(a.nome); if (x && eAmico(x, e.nome)) { via(x, e.nome); elenco(x); } return { ok: true };
   }
 
+  // ---------------------------------------------------------------- cose mostrate in chat
+  function mostra(e: Entita, q: Extract<Comando, { t: 'chat' }>['mostra']): { mostra?: CosaMostrata } {
+    if (typeof q !== 'object' || q === null) return {}; const st = e.g!.stato, qui = (x: Entita) => ({ mappa: m.mappa.id, x: Math.round(x.x), z: Math.round(x.z) });
+    if (q.cosa === 'oggetto') { const o = typeof q.uid === 'string' && [...st.borsa, ...Object.values(st.indossato)].find((x) => x?.uid === q.uid); return o ? { mostra: { oggetto: structuredClone(o) } } : {}; }
+    if (q.cosa === 'posizione') return { mostra: { posto: qui(e) } };
+    if (q.cosa === 'gruppo') { const g = m.s.gruppo.stato(e), capo = g && m.giocatori.get(g.capo); return capo ? { mostra: { gruppo: { capo: capo.id, nome: capo.nome, membri: g.membri.length } } } : {}; }
+    const x = q.cosa === 'mostro' && q.chi !== undefined ? m.entita.get(q.chi) : undefined; return x?.tipo === 'mostro' && !x.morto && Math.hypot(x.x - e.x, x.z - e.z) <= VISTA ? { mostra: { mostro: { nome: x.nome, livello: x.livello, ...qui(x) } } } : {};
+  }
+
   // ---------------------------------------------------------------- sussurri
-  function sussurra(e: Entita, testo: string, a: string | undefined): Esito {
+  function sussurra(e: Entita, testo: string, a: string | undefined, cosa: { mostra?: CosaMostrata }): Esito {
     const b = qui(a); if (!b) return no('sociale.non_qui'); if (b === e) return no('non_valida'); if (b.regno !== e.regno) return no('sociale.altro_regno'); if (!accetta(b, e, 'sussurri')) return no('sociale.non_accetta');
-    m.manda({ t: 'chat', canale: 'privato', da: e.nome, a: b.nome, testo, ora: m.ora }, { a: [e.id, b.id] });
+    m.manda({ t: 'chat', canale: 'privato', da: e.nome, a: b.nome, testo, ora: m.ora, ...cosa }, { a: [e.id, b.id] });
     if (assente(b)) m.manda({ t: 'annuncio', chiave: 'sociale.e_assente', valori: { nome: b.nome } }, { solo: e.id }); return { ok: true };
   }
 
@@ -79,10 +88,10 @@ export function creaSociale(m: Mondo): SistemaSociale {
 
   const risponde = (e: Entita, op: string, r: Esito) => { if (!r.ok || r.motivo) m.manda({ t: 'esito', op, ...r }, { solo: e.id }); };
   return {
-    accetta, ignora(id, nomi) { ignorati.set(id, new Set(nomi.map(chiave))); },
+    accetta, mostra, ignora(id, nomi) { ignorati.set(id, new Set(nomi.map(chiave))); },
     rientra(e) { if (e.g!.stato.amici?.length) elenco(e); },
     chat(e, c) {
-      if (c.canale === 'privato') { risponde(e, 'chat', sussurra(e, c.testo.slice(0, 200), c.a)); return true; }
+      if (c.canale === 'privato') { risponde(e, 'chat', sussurra(e, c.testo.slice(0, 200), c.a, mostra(e, c.mostra))); return true; }
       if (c.canale === 'regno' && e.livello < S.regno.dalLivello) { m.manda({ t: 'esito', op: 'chat', ok: false, motivo: 'sociale.regno_livello', dati: { n: S.regno.dalLivello } }, { solo: e.id }); return true; }
       return false;
     },

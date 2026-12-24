@@ -1,5 +1,5 @@
 // Interfaccia di gioco: ritratto, bersaglio, gruppo, minimappa, barra, chat, avvisi. Si riscrive solo quello che cambia.
-import type { CanaleChat, Evento, IdEntita } from '@vaelora/protocol';
+import type { CanaleChat, CosaMostrata, Evento, IdEntita } from '@vaelora/protocol';
 import { creaMedaglia } from './modo.ts';
 import { DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
@@ -13,6 +13,7 @@ import { iconaOggetto, simbolo } from './icone-oggetti.ts';
 import { daPrendere, portami, titoloMissione, VERDE } from './finestre/missioni.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
+import { conMostra, mostrata, preparaMostra, scegliMostra } from './mostra.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
 import { alone, tela } from './pennello.ts';
 import { ritratto } from './ritratti.ts';
@@ -58,7 +59,7 @@ export function creaHud(cx: Contesto) {
   const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'missioni', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
   const fascia = el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')); hud.append(fascia, azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
   // --- chat
-  const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo)); campo.maxLength = 200; campo.placeholder = chat.dataset.invito = t('chat.scrivi'); hud.append(chat);
+  const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), piu = el('button', 'piu-chat', '+'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo, piu)); piu.title = t('chat.mostra'); campo.maxLength = 200; campo.placeholder = chat.dataset.invito = t('chat.scrivi'); hud.append(chat);
   const CANALI: CanaleChat[] = ['vicini', 'gruppo', 'compagnia', 'commercio', 'regno']; /** a chi vanno i messaggi privati */ let conChi = ''; let filtro: 'tutti' | CanaleChat = 'tutti', parlo: CanaleChat = 'vicini', ultimaChat = -99;
   const scegli = (f: typeof filtro) => { filtro = f; if (f !== 'tutti') parlo = f; for (const b of schede.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.c === f); for (const r of righe.children) (r as HTMLElement).hidden = f !== 'tutti' && (r as HTMLElement).dataset.c !== f; segnaDove(); if (f === 'privato') { classe(schede.querySelector<HTMLElement>('[data-c=privato]')!, 'ha', false); if (!conChi) cx.avviso(t('chat.a_chi')); } righe.scrollTop = 1e6; };
   function segnaDove() { if (parlo === 'privato' && !conChi) parlo = 'vicini'; scrivi(dove, parlo === 'privato' ? t('chat.a', { nome: conChi }) : t('canale.' + parlo)); dove.style.color = COLORE_CANALE[parlo]; }
@@ -66,19 +67,20 @@ export function creaHud(cx: Contesto) {
   dove.addEventListener('click', () => { const giro: CanaleChat[] = conChi ? [...CANALI, 'privato'] : CANALI; parlo = giro[(giro.indexOf(parlo) + 1) % giro.length]; segnaDove(); });
   /** prefissi di docs/16.1: # gruppo, % Compagnia, ! regno, /w nome testo. I nomi possono avere spazi: vince il più lungo tra quelli che si conoscono */
   function manda(s: string) {
-    const canale = ({ '#': 'gruppo', '%': 'compagnia', '!': 'regno' } as const)[s[0] as '#']; if (canale) { const testo = s.slice(1).trim(); if (testo) cx.invia({ t: 'chat', canale, testo }); return; }
+    const cosa = mostrata(s), canale = ({ '#': 'gruppo', '%': 'compagnia', '!': 'regno' } as const)[s[0] as '#']; if (canale) { const testo = s.slice(1).trim(); if (testo) cx.invia({ t: 'chat', canale, testo, ...cosa }); return; }
     if (/^\/w(\s|$)/i.test(s)) {
       const r = s.slice(2).trim(), noti = [conChi, ...arch.amici.map((a) => a.nome), ...[...arch.enti.values()].filter((n) => n.e.tipo === 'giocatore').map((n) => n.e.nome)].filter((n) => n && (r + ' ').toLowerCase().startsWith(n.toLowerCase() + ' ')).sort((a, b) => b.length - a.length), nome = noti[0] ?? r.split(/\s/)[0], testo = r.slice(nome.length).trim();
-      if (!nome) return cx.avviso(t('chat.a_chi')); conChi = nome; if (testo) cx.invia({ t: 'chat', canale: 'privato', a: nome, testo }); else { parlo = 'privato'; segnaDove(); } return;
+      if (!nome) return cx.avviso(t('chat.a_chi')); conChi = nome; if (testo) cx.invia({ t: 'chat', canale: 'privato', a: nome, testo, ...cosa }); else { parlo = 'privato'; segnaDove(); } return;
     }
-    cx.invia({ t: 'chat', canale: parlo, testo: s, ...(parlo === 'privato' && { a: conChi }) });
+    cx.invia({ t: 'chat', canale: parlo, testo: s, ...(parlo === 'privato' && { a: conChi }), ...cosa });
   }
+  preparaMostra((tag) => { const q = campo.value.trim(); campo.value = (q ? q + ' ' : '') + tag + ' '; classe(chat, 'aperta', true); campo.focus(); }); piu.addEventListener('click', (e) => { e.stopPropagation(); scegliMostra(cx, mira); });
   campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const s = campo.value.trim(); if (s) manda(s); campo.value = ''; campo.blur(); } else if (e.key === 'Escape') campo.blur(); });
   campo.addEventListener('focus', () => classe(chat, 'aperta', true)); campo.addEventListener('blur', () => { classe(chat, 'aperta', false); righe.scrollTop = 1e6; }); if (cx.tocco) chat.addEventListener('click', () => { if (!chat.classList.contains('aperta')) { classe(chat, 'aperta', true); campo.focus(); } });
   chat.addEventListener('transitionend', () => { if (!chat.classList.contains('aperta')) righe.scrollTop = 1e6; }); // chiudendosi si rimpicciolisce: in vista resta l'ultima riga
   // toccare schede, canale o un nome non deve togliere la scrittura: la chat si chiuderebbe sotto il dito
   chat.addEventListener('mousedown', (e) => { if (e.target !== campo && chat.classList.contains('aperta')) e.preventDefault(); });
-  function riga(c: string, da: string, testo: string, a = '') { const mio = da === arch.stato?.nome, lui = mio ? a : da, chi = da ? el('b', '', (mio && a ? t('chat.a', { nome: a }) : da) + ': ') : null; if (c === 'privato' && lui) { conChi ||= lui; if (!mio && filtro !== 'privato') classe(schede.querySelector<HTMLElement>('[data-c=privato]')!, 'ha', true); } if (chi && lui) { chi.className = 'nome-chat'; chi.addEventListener('click', (e) => { e.stopPropagation(); cx.menu({ nome: lui }, e.clientX, e.clientY); }); } const r = el('div', 'r', chi, el('span', '', testo)); r.dataset.c = c; r.style.color = COLORE_CANALE[c] ?? '#f1e7d3'; r.hidden = filtro !== 'tutti' && filtro !== c; const giu = !chat.classList.contains('aperta') || righe.scrollHeight - righe.scrollTop - righe.clientHeight < 30; righe.append(r); if (righe.childElementCount > RIGHE_CHAT) righe.firstChild!.remove(); if (giu) righe.scrollTop = 1e6; ultimaChat = arch.ora; }
+  function riga(c: string, da: string, testo: string, a = '', cosa?: CosaMostrata) { const mio = da === arch.stato?.nome, lui = mio ? a : da, chi = da ? el('b', '', (mio && a ? t('chat.a', { nome: a }) : da) + ': ') : null; if (c === 'privato' && lui) { conChi ||= lui; if (!mio && filtro !== 'privato') classe(schede.querySelector<HTMLElement>('[data-c=privato]')!, 'ha', true); } if (chi && lui) { chi.className = 'nome-chat'; chi.addEventListener('click', (e) => { e.stopPropagation(); cx.menu({ nome: lui }, e.clientX, e.clientY); }); } const r = el('div', 'r', chi, el('span', '', ...conMostra(cx, testo, cosa))); r.dataset.c = c; r.style.color = COLORE_CANALE[c] ?? '#f1e7d3'; r.hidden = filtro !== 'tutti' && filtro !== c; const giu = !chat.classList.contains('aperta') || righe.scrollHeight - righe.scrollTop - righe.clientHeight < 30; righe.append(r); if (righe.childElementCount > RIGHE_CHAT) righe.firstChild!.remove(); if (giu) righe.scrollTop = 1e6; ultimaChat = arch.ora; }
   scegli('tutti');
   // --- avvisi, annunci, diario, catena, invito, tasto di azione
   const avvisi = el('div', 'avvisi'), annuncio = el('div', 'annuncio'), diario = el('div', 'diario'), catN = el('b'), catB = el('span'), catena = el('div', 'catena', el('small', '', t('catena.titolo')), catN, catB, el('i')), invito = el('div', 'invito targa'), azione = el('button', 'azione targa'); hud.append(catena, diario, annuncio, invito, azione); radice.append(avvisi);
@@ -128,7 +130,7 @@ export function creaHud(cx: Contesto) {
     hud, avviso, riga, interagisci, scriviTasti, caselle, chatta() { classe(chat, 'aperta', true); campo.focus(); }, sussurra(nome: string) { conChi = nome; parlo = 'privato'; if (filtro !== 'tutti') scegli('privato'); segnaDove(); classe(chat, 'aperta', true); campo.focus(); }, ingombri: () => [...radice.querySelectorAll<HTMLElement>('.menu-persona.si,.menu-modo.si,.seguita,.annuncio.si h2,.annuncio.si p,.zona-sicura,.invito.si,.dado.si,.azione.si,.catena.si'), io, mini, bers, bEff, ...gruppo.children, ...(cx.tocco ? azioni.children : [azioni]), fascia, cariche, chat, pulsanti, ...diario.children].filter((n) => n.checkVisibility({ visibilityProperty: true })).map((n) => { const r = rettangolo(n as HTMLElement), aria = n === sicura ? 14 : n === chat || n === cariche ? 6 : 0; return new DOMRect(r.x - aria, r.y - aria, r.width + aria * 2, r.height + aria * 2 + (n === chat && !cx.tocco ? innerHeight : 0)); }), // sotto la chat non c'è posto per nessuno
     evento(e: Evento) {
       switch (e.t) {
-        case 'chat': riga(e.canale, e.da, e.testo, e.a); break;
+        case 'chat': riga(e.canale, e.da, e.testo, e.a, e.mostra); break;
         case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t(cx.tocco && innerWidth > innerHeight ? 'diario.esp_breve' : 'diario.esp', { n: num(e.quanta) }), '#c9e8ff', e.bonusGruppo > 0 ? `(${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''); break;
         case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;
         case 'pietra': {

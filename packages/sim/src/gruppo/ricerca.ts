@@ -7,6 +7,7 @@ const G = DATI.gruppo, R = G.ricerca, ATTIVITA = new Set<string>(R.attivita);
 /** misure tecniche: s di validità di una richiesta, passi tra un tentativo e l'altro, annunci mandati al massimo */ const VALE = 60, OGNI = 100, QUANTI = 50;
 export type RuoloCercato = 'resiste' | 'cura' | 'colpisce';
 type Cerca = Extract<Comando, { t: 'cerca' }>;
+/** chiedere a un gruppo senza annuncio */ const SENZA = { da: 1, a: DATI.regole.livelloMassimo, aperto: false };
 interface Mio { testo: string; attivita: string; da: number; a: number; ruolo: RuoloCercato | null; aperto: boolean }
 interface Gruppi { membri(e: Entita): Entita[]; capo(e: Entita): boolean; /** posti occupati, contando chi può ancora rientrare */ posti(e: Entita): number; /** null = entrato */ unisci(capo: Entita, e: Entita): string | null }
 
@@ -53,7 +54,8 @@ export function creaRicerca(m: Mondo, g: Gruppi) {
         case 'trova': if (g.membri(e).length > 1) return no(e, 'gruppo.gia_in_gruppo'); if (!ATTIVITA.has(c.attivita ?? '')) return no(e, 'non_valida'); attese.delete(e.id); attese.set(e.id, c.attivita!); return mostra(e);
         case 'lascia': attese.delete(e.id); return mostra(e);
         case 'chiedi': {
-          const q = c.chi === undefined ? null : vivo(c.chi), a = q && annunci.get(q.id); if (!q || !a || q === e || q.regno !== e.regno) return no(e, 'cerca.finito'); if (g.membri(e).length > 1) return no(e, 'gruppo.gia_in_gruppo');
+          const q = c.chi === undefined ? null : vivo(c.chi), a = q && (annunci.get(q.id) ?? (g.membri(q).length > 1 ? SENZA : undefined));   // senza annuncio: chi ha mostrato il suo gruppo in chat
+          if (!q || !a || q === e || q.regno !== e.regno) return no(e, 'cerca.finito'); if (g.membri(e).length > 1) return no(e, 'gruppo.gia_in_gruppo');
           if (m.s.sociale?.accetta(q, e, 'gruppo') === false) return no(e, 'sociale.non_accetta'); if (e.livello < a.da || e.livello > a.a) return no(e, 'cerca.livello'); if (a.aperto) return entra(q, e);
           const l = chiesti.get(q.id) ?? new Map<IdEntita, number>(); if ((l.get(e.id) ?? 0) > m.ora) return no(e, 'cerca.gia_chiesto'); l.set(e.id, m.ora + VALE); chiesti.set(q.id, l);
           m.manda({ t: 'gruppo', gruppo: m.s.gruppo.stato(q), chiede: { da: e.id, nome: e.nome, livello: e.livello, classe: e.g!.stato.classe } }, { solo: q.id }); bene(e, 'cerca.chiesto'); return true;

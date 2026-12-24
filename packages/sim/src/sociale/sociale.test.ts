@@ -62,3 +62,11 @@ test('guardare l\'equipaggiamento: i pezzi indossati, mai la borsa; si può speg
 test('l\'elenco ha un tetto tecnico', () => {
   const { a, c, di } = piazza(); a.g!.stato.amici = Array.from({ length: AMICI_MASSIMI }, (_, i) => ({ nome: 'Amico' + i })); expect(di(a, { t: 'amico', azione: 'chiedi', chi: c.id })!.motivo).toBe('sociale.troppi_amici'); expect(di(c, { t: 'amico', azione: 'chiedi', chi: a.id })!.motivo).toBe('sociale.troppi_amici_altro');
 });
+test('mostrare in chat: oggetto, posto, gruppo e mostro come li vede il server; niente se non è mio o è lontano', () => {
+  const { b, a, c, di } = piazza(), o = { ...structuredClone(a.g!.stato.indossato.arma!), piu: 5 }; a.g!.stato.borsa[7] = o; o.uid = 'mia-1';
+  const dico = (mostra: unknown, canale = 'vicini') => { di(a, { t: 'chat', canale, testo: 'ecco [cosa]', mostra, ...(canale === 'privato' && { a: 'Boro' }) }); return b.sim.ritira(a.id).filter((e) => e.t === 'chat').at(-1) as Extract<Evento, { t: 'chat' }>; };
+  expect(dico({ cosa: 'oggetto', uid: 'mia-1' })).toMatchObject({ testo: 'ecco [cosa]', mostra: { oggetto: { id: o.id, piu: 5 } } }); expect(dico({ cosa: 'oggetto', uid: 'mia-1' }, 'privato').mostra?.oggetto?.uid).toBe('mia-1'); expect(dico({ cosa: 'oggetto', uid: 'altrui' })).not.toHaveProperty('mostra');
+  a.x = 12.4; expect(dico({ cosa: 'posizione' }).mostra).toEqual({ posto: { mappa: b.m.mappa.id, x: 12, z: 0 } }); expect(dico({ cosa: 'gruppo' })).not.toHaveProperty('mostra');
+  di(a, { t: 'gruppo', azione: 'invita', chi: c.id }); di(c, { t: 'gruppo', azione: 'accetta', chi: a.id }); expect(dico({ cosa: 'gruppo' }).mostra).toEqual({ gruppo: { capo: a.id, nome: 'Aria', membri: 2 } });
+  const l = b.m.s.mostri.crea('orso_bruno', 20, 0); expect(dico({ cosa: 'mostro', chi: l.id }).mostra?.mostro).toMatchObject({ nome: l.nome, x: 20 }); l.x = 200; expect(dico({ cosa: 'mostro', chi: l.id })).not.toHaveProperty('mostra'); expect(dico({ cosa: 'mostro', chi: c.id })).not.toHaveProperty('mostra');
+});

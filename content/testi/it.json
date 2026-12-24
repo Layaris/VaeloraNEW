@@ -9,7 +9,7 @@
 "pulsante":{"personaggio":"Personaggio","gruppo":"Gruppo","borsa":"Borsa","abilita":"Abilità","mappa":"Mappa","missioni":"Missioni","impostazioni":"Impostazioni","menu":"Menu","chat":"Chat","piu":"Ingrandisci la mappa","meno":"Rimpicciolisci la mappa"},
 "barra":{"attacco":"Attacco","pozione_vita":"Pozione della vita","pozione_mana":"Pozione del mana","vuota":"Casella vuota: metti un'abilità dalla finestra Abilità","esperienza":"Esperienza {a} / {b} ({p})"},
 "canale":{"tutti":"Tutti","vicini":"Generale","gruppo":"Gruppo","compagnia":"Compagnia","commercio":"Commercio","regno":"Regno","sistema":"Sistema","privato":"Messaggi"},
-"chat":{"scrivi":"Scrivi un messaggio…","a":"A {nome}","a_chi":"Tocca un giocatore e scegli Sussurra, oppure scrivi /w nome messaggio."},
+"chat":{"scrivi":"Scrivi un messaggio…","a":"A {nome}","a_chi":"Tocca un giocatore e scegli Sussurra, oppure scrivi /w nome messaggio.","altra_mappa":"È in un'altra mappa","che_mostri":"Che cosa vuoi mostrare?","chiedi_entrare":"Chiedi di entrare","dove_sono":"Dove sono","gruppo":"gruppo di {nome}, {n} su {su}","mio_gruppo":"Il mio gruppo","mio_mostro":"{nome} (Liv. {n})","mostra":"Mostra in chat","nessun_oggetto":"Non hai niente da mostrare.","posto":"qui: {x}, {z}","quel_posto":"quel posto","tag_gruppo":"il mio gruppo","tag_posto":"qui","un_oggetto":"Un oggetto","vai":"Vai lì"},
 "catena":{"titolo":"Catena","bonus":"+{p} esperienza"},
 "rosa":{"n":"nord","ne":"nord-est","e":"est","se":"sud-est","s":"sud","so":"sud-ovest","o":"ovest","no":"nord-ovest"},
 "danno":{"mancato":"mancato"},

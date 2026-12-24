@@ -40,7 +40,7 @@ describe('trovami un gruppo', () => {
 describe('Richiamo del Capitano', () => {
   const squadra = (livello: number) => { const b = banco(), l = [0, 1, 2].map((i) => b.giocatore(i * 40, 0, 25, 'R' + i)); for (const g of l.slice(1)) { cmd(b, l[0]!, 'invita', { chi: g.id }); cmd(b, g, 'accetta', { chi: l[0]!.id }); } l[0]!.g!.stato.comando = { livello, leggiA: 0 }; for (const g of l) g.ultimoScontro = -99; return { b, l: l as [Entita, Entita, Entita] }; };
   it('da Comando 10, cinque secondi fermo; viene solo chi accetta; poi 30 minuti di attesa, anche uscendo e rientrando', () => {
-    { const { b, l } = squadra(9); expect(cmd(b, l[0], 'richiamo')).toBe('gruppo.comando_basso'); }
+    { const { b, l } = squadra(9); expect(cmd(b, l[0], 'richiamo')).toBe('gruppo.richiamo_comando'); }
     const { b, l: [a, c, d] } = squadra(10); expect(G(b).stato(a)!.richiamoA).toBe(0); expect(G(b).stato(c)!.richiamoA).toBeUndefined(); expect(cmd(b, c, 'richiamo')).toBe('gruppo.non_capo'); expect(cmd(b, c, 'vieni')).toBe('gruppo.invito_scaduto');
     cmd(b, a, 'richiamo'); b.avanza(4.8); expect(b.eventi.some((x) => x.ev.t === 'gruppo' && x.ev.richiamo)).toBe(false); b.avanza(0.4); expect(b.eventi.filter((x) => x.ev.t === 'gruppo' && x.ev.richiamo).map((x) => (x.a as any).solo)).toEqual([c.id, d.id]);
     a.x = 9; cmd(b, c, 'vieni'); expect([c.x, c.z]).toEqual([0, 0]); expect(d.x).toBe(80); expect(cmd(b, c, 'vieni')).toBe('gruppo.invito_scaduto'); expect(cmd(b, a, 'richiamo')).toBe('gruppo.richiamo_presto'); expect(G(b).stato(a)!.richiamoA).toBeGreaterThan(b.m.ora + 1700);

@@ -9,7 +9,7 @@
 "pulsante":{"personaggio":"Character","gruppo":"Party","borsa":"Bag","abilita":"Skills","mappa":"Map","missioni":"Quests","impostazioni":"Settings","menu":"Menu","chat":"Chat","piu":"Zoom in on the map","meno":"Zoom out of the map"},
 "barra":{"attacco":"Attack","pozione_vita":"Health potion","pozione_mana":"Mana potion","vuota":"Empty slot: add a skill from the Skills window","esperienza":"Experience {a} / {b} ({p})"},
 "canale":{"tutti":"All","vicini":"General","gruppo":"Party","compagnia":"Company","commercio":"Trade","regno":"Realm","sistema":"System","privato":"Messages"},
-"chat":{"scrivi":"Write a message…","a":"To {nome}","a_chi":"Tap a player and choose Whisper, or type /w name message."},
+"chat":{"scrivi":"Write a message…","a":"To {nome}","a_chi":"Tap a player and choose Whisper, or type /w name message.","altra_mappa":"It is on another map","che_mostri":"What do you want to show?","chiedi_entrare":"Ask to join","dove_sono":"Where I am","gruppo":"party of {nome}, {n} of {su}","mio_gruppo":"My party","mio_mostro":"{nome} (Lv. {n})","mostra":"Show in chat","nessun_oggetto":"You have nothing to show.","posto":"here: {x}, {z}","quel_posto":"that place","tag_gruppo":"my party","tag_posto":"here","un_oggetto":"An item","vai":"Go there"},
 "catena":{"titolo":"Streak","bonus":"+{p} experience"},
 "rosa":{"n":"north","ne":"north-east","e":"east","se":"south-east","s":"south","so":"south-west","o":"west","no":"north-west"},
 "danno":{"mancato":"miss"},

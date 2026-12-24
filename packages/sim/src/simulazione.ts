@@ -128,7 +128,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
         const a: Destinatari = c.canale === 'gruppo' ? ids(s.gruppo.membri(e))
           : c.canale === 'regno' ? ids([...mondo.giocatori.values()].filter((g) => g.regno === e.regno))
           : c.canale === 'commercio' ? 'tutti' : c.canale === 'compagnia' ? { solo: id } : { vicino: { x: e.x, z: e.z } };   // le compagnie non esistono ancora
-        return vista.manda({ t: 'chat', canale: c.canale, da: e.nome, testo: c.testo.slice(0, 200), ora: mondo.ora }, a);
+        return vista.manda({ t: 'chat', canale: c.canale, da: e.nome, testo: c.testo.slice(0, 200), ora: mondo.ora, ...s.sociale!.mostra(e, c.mostra) }, a);
       }
       for (const x of fila) if (x.comando?.(e, c)) return;
     },
