@@ -70,7 +70,9 @@ export type Comando =
   | { t: 'variante'; op: string; abilita: string; quale: 0 | 1 }
   /** tre corredi pronti (docs/03.7): salva quello che si ha addosso con la barra, o lo indossa. Fuori dal combattimento. esito.dati.mancano: pezzi che non sono più in borsa */
   | { t: 'preset'; op: string; azione: 'salva' | 'indossa'; quale: 0 | 1 | 2 }
-  | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
+  | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo' | /** il capo, da Comando 10: 5 secondi fermo, poi a ognuno arriva l'evento 'gruppo' con richiamo (docs/01.5) */ 'richiamo' | /** risposta: mi porta dal capo */ 'vieni'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
+  /** ricerca del gruppo (docs/01.7). elenco: manda l'evento 'ricerca_gruppo'. annuncia: testo, attivita (dati/gruppo.json), da e a (livelli), ruolo, aperto (si entra senza chiedere). trova: aspetta compagni per quell'attività; lascia: smette. chiedi: entrare nel gruppo di chi (subito se è aperto). accogli / respingi: la risposta del capo */
+  | { t: 'cerca'; azione: 'elenco' | 'annuncia' | 'ritira' | 'trova' | 'lascia' | 'chiedi' | 'accogli' | 'respingi'; testo?: string; attivita?: string; da?: number; a?: number; ruolo?: 'resiste' | 'cura' | 'colpisce'; aperto?: boolean; chi?: IdEntita }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
   /** rialza un compagno a terra (docs/02.5): 5 secondi fermi accanto a lui, fuori dal combattimento, 3 volte per scontro. Intanto tutti e due hanno l'effetto 'rialza'. Esito 'rialza' alla fine o se non si può */
   | { t: 'rialza'; chi: IdEntita }
@@ -181,7 +183,9 @@ export type Evento =
   | { t: 'livello'; chi: IdEntita; livello: number }
   | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
-  | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
+  | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string }; /** il capo chiama a sé: si risponde con 'vieni' entro finoA */ richiamo?: { nome: string; finoA: number }; /** al capo: qualcuno vuole entrare */ chiede?: { da: IdEntita; nome: string; livello: number; classe: Classe } }
+  /** il primo annuncio è il mio, se c'è (capo = io). attesa: l'attività per cui aspetto compagni; insieme: quanti aspettano la stessa */
+  | { t: 'ricerca_gruppo'; annunci: AnnuncioGruppo[]; attesa?: string; insieme?: number }
   /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
   /** mestieri. A chi è vicino arriva solo chi e fa (null = ha smesso; dove = id della riva, vena o erba), per l'animazione. Il resto solo a chi lo fa. apri: la finestra da mostrare ('pesca', 'cucina', 'pescatore', 'minatore', 'gioielliere'). fine: motivo se è andata male, preso se è andata bene */
   | { t: 'mestiere'; chi: IdEntita; fa: 'pesca' | 'scava' | 'coglie' | null; dove?: IdEntita; pesca?: StatoPesca; scavo?: StatoScavo; pronto?: number; apri?: string; fine?: { motivo?: string; preso?: { cosa: string; quanti: number; cm?: number; record?: boolean; doppio?: boolean } } }
@@ -283,7 +287,8 @@ export interface StatoScavo { n: number; su: number; x: number; y: number; da: n
 export interface LatoScambio { caselle: (Oggetto | null)[]; aurei: number; pronto: boolean; conferma: boolean }
 /** versione: cresce a ogni modifica, va rimandata con pronto e conferma. attesa: secondi prima di poter confermare. tolti: rari e leggendari che l'altro aveva messo e ha tolto (da evidenziare) */
 export interface StatoScambio { versione: number; con: { id: IdEntita; nome: string; livello: number }; io: LatoScambio; altro: LatoScambio; attesa: number; tolti: Oggetto[] }
-export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number; /** livello di Comando del capo e quanti ruoli può dare */ comando?: number; ruoli?: number }
+export interface StatoGruppo { capo: IdEntita; modo: 'equa' | 'livello'; membri: MembroGruppo[]; bonusEsp: number; affiatamento: number; /** livello di Comando del capo e quanti ruoli può dare */ comando?: number; ruoli?: number; /** solo al capo che può chiamare a sé: ora del server da cui può rifarlo */ richiamoA?: number }
+export interface AnnuncioGruppo { capo: IdEntita; nome: string; livello: number; testo: string; attivita: string; da: number; a: number; ruolo: 'resiste' | 'cura' | 'colpisce' | null; aperto: boolean; membri: number; /** m, arrotondata a 10 */ dist: number }
 
 // ------------------------------------------------------------------ il filo tra i due
 /** Il client parla solo con questo: non sa se dall'altra parte c'è un Worker o il server. */

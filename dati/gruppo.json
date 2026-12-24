@@ -158,6 +158,12 @@
   "dungeonEBoss": "bottino personale: ognuno vede e raccoglie solo il suo",
   "missioni": "ogni membro riceve la sua copia"
  },
+ "ricerca": {
+  "attivita": ["caccia", "pietre", "covi", "missioni"],
+  "minimo": 3,
+  "testo": 60,
+  "nota": "docs/01.7. Da 3 a 8 persone; elenco delle attività e lunghezza dell'annuncio non sono scritti: proposta in docs/35"
+ },
  "maestroAllievo": {
   "nome": "Patto del Maestro",
   "come": "un giocatore più alto si abbassa al livello dell'allievo +2 finché dura il patto",

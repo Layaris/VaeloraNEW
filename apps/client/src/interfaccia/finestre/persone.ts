@@ -97,8 +97,8 @@ export const osservato: Costruttore = (cx, f) => {
   return { titolo: o.nome, larga: cx.tocco ? 640 : 460, nodo: el('div', 'osservato', manichino, el('div', 'chi-o', el('small', '', `${tr(cl.nome)} · ${t('nome.livello', { n: o.livello })}`), el('small', '', via ? tr(via.nome) : t('abilita.nessuna_via')), el('small', 'regno-' + o.regno, t('regno.' + o.regno)), fama), el('p', 'spiega', t(cx.tocco ? 'sociale.guarda_tocca' : 'sociale.guarda_passa'))), chiusa() { chiusa = true; } };
 };
 
-/** Gruppo e Amici sono due finestre con le stesse linguette sopra */
-const linguette = (cx: Contesto, quale: 'gruppo' | 'amici') => el('div', 'linguette linguette-g', ...(['gruppo', 'amici'] as const).map((k) => { const b = el('button', k === quale ? 'si' : '', t(k === 'gruppo' ? 'finestra.gruppo' : 'sociale.titolo')); b.addEventListener('click', () => { if (k !== quale) cx.apri(k); }); return b; }));
+/** Gruppo, Cerca e Amici sono tre finestre con le stesse linguette sopra */
+export const linguette = (cx: Contesto, quale: 'gruppo' | 'cerca' | 'amici') => el('div', 'linguette linguette-g', ...(['gruppo', 'cerca', 'amici'] as const).map((k) => { const b = el('button', k === quale ? 'si' : '', t(k === 'gruppo' ? 'finestra.gruppo' : k === 'cerca' ? 'cerca.linguetta' : 'sociale.titolo')); b.addEventListener('click', () => { if (k !== quale) cx.apri(k); }); return b; }));
 export const conLinguette = (dentro: Costruttore): Costruttore => (cx, f, dati) => { stile(); const c = dentro(cx, f, dati); return { ...c, nodo: el('div', 'gruppo-f', linguette(cx, 'gruppo'), c.nodo) }; };
 
 const ORDINE: Record<RigaAmico['stato'], number> = { collegato: 0, bancarella: 1, assente: 2, scollegato: 3 };
