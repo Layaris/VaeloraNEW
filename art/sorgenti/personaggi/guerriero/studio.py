@@ -11,7 +11,7 @@ def luce(nome, dove, verso, potenza, lato, colore):
 def allestisci(campioni=24, fondo=True):
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = campioni
     s.cycles.use_denoising = False; s.cycles.max_bounces = 4; s.render.threads_mode = 'FIXED'; s.render.threads = 2
-    s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .25
+    s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = -.12
     w = bpy.data.worlds.new('m'); s.world = w; w.use_nodes = True
     n = w.node_tree; bg = n.nodes['Background']; lp = n.nodes.new('ShaderNodeLightPath'); mx = n.nodes.new('ShaderNodeMixRGB')
     mx.inputs[1].default_value = (.30, .27, .25, 1); mx.inputs[2].default_value = (*srgb('#665547'), 1)

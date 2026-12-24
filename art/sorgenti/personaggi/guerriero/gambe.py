@@ -100,7 +100,7 @@ def gambe(c, pz):
 def scarpa(c):
     """Scarpa corazzata: tomaia, linguetta e lamina, puntale a becco, suola a tacco. Letta dal profilo e, per la punta, dal fronte."""
     YT, L = .084, []; lung = .304; cxf = lambda y: interp(y, [-.225, -.12, .08], [.209, .214, .204]); e = .84
-    s_ = np.array([0, .002, .005, .014, .03, .07, .115, .15, .185, .215, .24, .262, .280, .293, .302]); y = YT - s_; hw = interp(s_, [0, .002, .005, .014, .03, .07, .115, .17, .215, .25, .275, .293, .302], [.0002, .014, .023, .032, .0395, .043, .045, .053, .057, .055, .046, .031, .014])
+    s_ = np.array([0, .002, .005, .014, .03, .07, .115, .15, .185, .215, .24, .262, .280, .293, .302]); y = YT - s_; hw = interp(s_, [0, .002, .005, .014, .03, .07, .115, .17, .215, .25, .275, .293, .302], [.0002, .014, .023, .032, .0395, .043, .045, .053, .057, .054, .042, .025, .0085])
     ht = interp(s_, [0, .008, .02, .035, .07, .115, .15, .185, .215, .245, .272, .288, .302], [.072, .098, .124, .138, .147, .146, .130, .106, .087, .076, .070, .056, .036]); zs = .024 + .008 * liscio(.25, .30, s_)
     a = np.linspace(0, np.pi, 19); X = -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** e; H = np.abs(np.sin(a)) ** .86
     def peso(p): b = liscio(-.115, -.155, p.v[:, 1]); g = liscio(.115, .150, p.v[:, 2]); return mescola(p, {'ball_l': b * (1 - g), 'foot_l': (1 - b) * (1 - g), 'calf_l': g})
@@ -116,7 +116,7 @@ def scarpa(c):
     for nome, s, al in (('fibb_d_l', .164, .62), ('fibb_e_l', .214, .60)):      # fibbie tonde sulle lamine, di fuori
         al = math.pi - al; w, h, x0, z0 = np.interp(s, s_, hw), np.interp(s, s_, ht), cxf(YT - s), np.interp(s, s_, zs); o = V(x0 + abs(math.cos(al)) ** e * (w + .016), YT - s - .006, z0 + (h - z0 + .016) * math.sin(al) ** .86); L.append(peso(fibbietta(nome, o, norm(V(.75, -.10, .65)), V(0, .2, 1), .030, .030)))
     # suola: tacco, arco, pianta con la punta alzata
-    ys = np.concatenate([[0, .006], np.linspace(.03, .29, 12), [.302, .309]]); w = np.interp(ys, s_, hw) + .0045; w[0] *= .75; w[-1] = .012; cx = cxf(YT - ys); g = np.concatenate([np.stack([cx - w, YT + .004 - ys], 1), np.stack([cx + w, YT + .004 - ys], 1)[::-1]]); sg = np.r_[ys, ys[::-1]]; alza = .012 * liscio(.235, .31, sg); arco = .013 * liscio(.064, .068, sg) * liscio(.125, .110, sg)
+    ys = np.concatenate([[0, .006], np.linspace(.03, .29, 12), [.302, .309]]); w = np.interp(ys, s_, hw) + .0045; w[0] *= .75; w[-1] = .007; cx = cxf(YT - ys); g = np.concatenate([np.stack([cx - w, YT + .004 - ys], 1), np.stack([cx + w, YT + .004 - ys], 1)[::-1]]); sg = np.r_[ys, ys[::-1]]; alza = .016 * liscio(.235, .31, sg); arco = .013 * liscio(.064, .068, sg) * liscio(.125, .110, sg)
     zt = .034 - .010 * liscio(.05, .13, sg) + .010 * liscio(.25, .31, sg); m = g.mean(0); S = np.array([np.c_[m + (g - m) * k, z] for z, k in ((arco + alza, .985), (arco + alza + .003, 1), (zt - .003, 1), (zt, .985), (zt + .002, .92))]); S = np.concatenate([S, S[:, :1]], 1)
     p = griglia('suola_l', S, 'cuoio_d', dens=1.2, angolo=40, inverti=True); L.append(peso(p))
     n = len(g); q = Pezzo('sotto_l', S[0, :-1], [(i, i + 1, n - 2 - i, n - 1 - i) for i in range(n // 2 - 1)], S[0, :-1, :2], 'suola', dens=.3); L.append(peso(q)); return L
