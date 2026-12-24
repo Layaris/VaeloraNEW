@@ -6,7 +6,7 @@ def scrivi(D=D):
     r = {}
     for f in sorted(os.listdir(D)):
         m = re.fullmatch(r'([a-z_]+)(?:-(\d+))?\.webp', f)
-        if m: l, a = Image.open(os.path.join(D, f)).size; r.setdefault(m[1], dict(caselle=[l // 128, a // 128], varianti=[]))['varianti'].append(dict(file=f, daLivello=int(m[2] or 1)))
+        if m: l, a = Image.open(os.path.join(D, f)).size; p = 256 if m[1] == 'arco' else 128; r.setdefault(m[1], dict(caselle=[l // p, a // p], varianti=[]))['varianti'].append(dict(file=f, daLivello=int(m[2] or 1)))
     for v in r.values(): v['varianti'].sort(key=lambda x: x['daLivello'])
     t = os.path.join(D, 'indice.json.tmp'); open(t, 'w').write(json.dumps(r, indent=1) + '\n'); os.replace(t, os.path.join(D, 'indice.json')); return r
 if __name__ == '__main__': r = scrivi(); print(len(r), 'forme', sum(len(v['varianti']) for v in r.values()), 'icone')
