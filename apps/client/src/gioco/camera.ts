@@ -5,9 +5,11 @@ export class CameraGioco {
   giro = Math.PI; alza = 0.13; distanza = 6.4; distanzaVoluta = 6.4; altezzaSguardo = 1.62;
   private vera = 6.4; private fuoco = new THREE.Vector3(); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
   private scossaForza = 0; private scossaT = 0; campo = 50; private campoOra = 50; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0;
+  /** aiuto in combattimento: se chi affrontiamo esce dal centro la camera gira piano verso di lui. Si spegne dalle opzioni e tace appena la mano tocca la visuale. */
+  aiuto = true; affronto: { x: number; z: number } | null = null; private mano = 9; private svolta = 0;
   constructor(readonly camera: THREE.PerspectiveCamera, private libera: (da: THREE.Vector3, a: THREE.Vector3) => number, private suolo: (x: number, z: number) => number) {}
 
-  trascina(dx: number, dy: number) { this.giro -= dx * 0.0042; this.alza = Math.max(-0.25, Math.min(1.25, this.alza + dy * 0.0034)); }
+  trascina(dx: number, dy: number) { this.mano = 0; this.giro -= dx * 0.0042; this.alza = Math.max(-0.25, Math.min(1.25, this.alza + dy * 0.0034)); }
   zoom(d: number) { this.distanzaVoluta = Math.max(4, Math.min(14, this.distanzaVoluta * (1 + d))); }
   scuoti(forza: number) { this.scossaForza = Math.max(this.scossaForza, forza); }
   taglia() { this.primo = true; }
@@ -18,6 +20,8 @@ export class CameraGioco {
     this.fuoco.x += (x - this.fuoco.x) * k(26); this.fuoco.z += (z - this.fuoco.z) * k(26); this.fuoco.y += (y + this.altezzaSguardo - this.fuoco.y) * k(12);
     this.largo += (Math.min(1, Math.max(0, this.folla - 2) / 5) * 1.9 - this.largo) * k(this.folla > 2 ? 1.6 : 0.6); this.distanza += (this.distanzaVoluta + this.largo - this.distanza) * k(9);
     this.campoOra += ((corre ? this.campo + 3 : this.campo) - this.campoOra) * k(4);
+    this.mano += dt; { const b = this.affronto; let v = 0; if (this.aiuto && b && this.mano > 1.2) { const px = this.camera.position.x, pz = this.camera.position.z; let g = Math.atan2(b.x - px, b.z - pz) - this.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); const bordo = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect) * 0.62; if (Math.abs(g) > bordo) v = Math.sign(g) * Math.min(0.7, (Math.abs(g) - bordo) * 3.5); }
+      this.svolta += (v - this.svolta) * k(4); this.giro += this.svolta * dt; }
     const c = Math.cos(this.alza); // giro = direzione in cui guarda la camera
     this.da.copy(this.fuoco);
     this.a.set(this.fuoco.x - Math.sin(this.giro) * c * this.distanza, this.fuoco.y + Math.sin(this.alza) * this.distanza, this.fuoco.z - Math.cos(this.giro) * c * this.distanza);
