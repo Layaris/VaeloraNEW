@@ -44,6 +44,8 @@ float sch=clamp(riva+sasso+scia*step(0.,vF.y)*(.12+.8*pend)+rapida*.95+gambe,0.,
 float fo=smoothstep(.04,.36,prof); vec3 fondo=mix(vec3(.105,.098,.050),vec3(.012,.050,.034),fo)+vec3(.17,.17,.085)*caus; diffuseColor=vec4(mix(fondo,vec3(.60,.66,.64),sch*.9),smoothstep(.0,.07,prof)*clamp(mix(.24,.86,fo)+caus*.12+sch*.7,0.,.97));`)
       .replace('#include <normal_fragment_maps>', 'float k1=mix(1.5+pend,.30+.5*pend,smoothstep(8.,32.,dc)); vec3 nw=normalize(vec3((w0-wx)*k1,1.,(w0-wy)*k1)); normal=normalize((viewMatrix*vec4(nw,0.)).xyz);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.16,.34,smoothstep(8.,40.,dc)),.85,sch);')
+      // il chiarore che schiarisce le ombre della valle non deve sbiancare l'acqua
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=max(vec3(0.),reflectedLight.indirectDiffuse-ambientLightColor*BRDF_Lambert(diffuseColor.rgb));')
       // riflesso nostro: vicino all'orizzonte l'acqua specchia il bosco, solo in alto il cielo
       .replace('#include <opaque_fragment>', `vec3 vi=normalize(vP-uCam), rf=reflect(vi,nw); float fr=.02+.75*pow(1.-max(dot(-vi,nw),0.),4.); float cielo=smoothstep(.16,.62,rf.y+(rum(vP.xz*.55+rf.xz*3.)-.5)*.30); vec3 spec=mix(vec3(.030,.055,.024),vec3(.21,.34,.52),cielo); fr*=1.-sch; outgoingLight=mix(outgoingLight,spec,fr); diffuseColor.a=max(diffuseColor.a,fr*smoothstep(.0,.08,prof)); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'acqua2'; const e = new THREE.Mesh(geometria(q), m); e.name = 'acqua'; e.receiveShadow = q !== 'bassa'; e.matrixAutoUpdate = false; e.renderOrder = 5; return e;
