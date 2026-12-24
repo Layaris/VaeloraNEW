@@ -17,7 +17,7 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (35 su 35 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
 | Accesso e conto | solo in locale: e-mail finta con codice, ospite 30 giorni, codice di recupero, dispositivi, nomi unici, limiti per indirizzo, registro dei movimenti, magazzino del conto, segnala e "non leggere più", pulsante dei canali con quanti ci giocano | `npm run prova:accesso -w @vaelora/server`, `node apps/client/prove-b/accesso.prova.mjs` (52 su 52, computer e telefono finto) |
-| Folla | nessun limite di giocatori per canale; chi colpisce o è colpito si vede sempre | `packages/sim/src/prove/folla.test.ts`, `tools/b/folla.mjs`, `tools/b/giocatori-finti.mjs` |
+| Folla | nessun limite di giocatori per canale; chi colpisce o è colpito si vede sempre. Mille che si combattono in 12 m: 35-39 ms di media sui 50 di ogni passo, con picchi di mezzo secondo più alti (docs/21.16) | `packages/sim/src/prove/folla.test.ts`, `veloce.test.ts`, `tools/b/folla.mjs`, `tools/b/impronta-folla.mjs`, `tools/b/giocatori-finti.mjs` |
 | Amici e sussurri tra canali | chi gioca in un altro canale si vede tra gli amici, con il canale; i sussurri arrivano; bloccare e togliere valgono da tutti i canali; un'amicizia nuova si salva subito per tutti e due | `apps/server/src/accesso.test.ts`, `apps/server/prove/accesso.mjs` |
 | Server sotto assalto | rientri a raffica, lo stesso conto da due dispositivi, gli stessi Aurei e la stessa roba spesi in più posti insieme, messaggi rotti, enormi e a valanga: niente si perde e niente si raddoppia. I limiti di chat, operazioni e segnalazioni sono della persona, non del collegamento: uscire e rientrare non li azzera | `npx vitest run apps/server/src/assalto.test.ts` (`SEMI` e `GIRI` per insistere) |
 | Borsa a parte | materiali e cose da consegnare fuori dalle 180 caselle, con la loro linguetta | `npx vitest run packages/sim/src/oggetti`, `node apps/client/prove-b/materiali.prova.mjs` (24 su 24) |
@@ -59,7 +59,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
-- Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Mille giocatori: tabella in docs/21.16. Reggono sparsi e a caccia; mille che si picchiano tutti insieme in 12 metri **no** (fino a circa 300-400 sì). Consumo e costi stimati su Cloudflare: docs/31.
+- Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Mille giocatori: tabella in docs/21.16. Reggono sparsi, a caccia e anche a combattersi tutti insieme in 12 metri (35-39 ms di media sui 50), tranne nel mezzo secondo in cui tutti usano le abilità insieme (90-130 ms). Su Cloudflare vero non è mai stato provato. Consumo e costi stimati su Cloudflare: docs/31.
 - Rete per giocatore a caccia: 3,5–3,8 messaggi/s e 31 B/s in salita, 9,8 messaggi/s e circa 595 B/s in discesa.
 - Memoria ferma tra 8,1 e 8,8 MB in una partita simulata di 65 minuti.
 

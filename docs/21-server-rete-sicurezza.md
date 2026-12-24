@@ -102,7 +102,7 @@ Definiti una volta sola in `packages/protocol`, da cui nascono codifica, decodif
 | Città o pietra affollata, 60 vicini | 12 KB/s | 1 KB/s |
 | Assedio, 120 vicini | tetto 40 KB/s, poi si abbassa la frequenza dei lontani | 2 KB/s |
 
-**Misurato il 24/12/2026** (senza le intestazioni di rete): da soli a caccia 0,45-0,8 KB/s in arrivo e 3,5 messaggi/s in uscita; mille sparsi nella mappa 5,8 KB/s; mille a caccia nello stesso punto 7,9; mille che si combattono in 12 m 23,7. Una mappa con mille giocatori sparsi manda 46 Mbit al secondo in tutto.
+**Misurato il 24/12/2026** (senza le intestazioni di rete): da soli a caccia 0,45-0,8 KB/s in arrivo e 3,5 messaggi/s in uscita; mille sparsi nella mappa 5,8 KB/s; mille a caccia nello stesso punto 7,9; mille che si combattono in 12 m 22,7. Una mappa con mille giocatori sparsi manda 46 Mbit al secondo in tutto.
 
 **Quando il server fatica** (un giro occupa più di 80 dei suoi 100 ms, o parte in ritardo) i pacchetti si diradano da 10 a 5 e poi a 3 al secondo, e tornano da soli. Il passo della simulazione non si dirada mai. Su Cloudflare l'orologio sta fermo durante il calcolo: lì si riconosce solo il ritardo.
 
@@ -243,25 +243,31 @@ A Daniele si presentano sempre tre offerte confrontate, con prezzo, traffico inc
 
 | Scena | Giocatori | Prima | Dopo | KB/s a testa, prima e dopo |
 |---|---|---|---|---|
-| sparsi nella mappa | 100 | 6,0 / 8,3 | 4,7 / 8,7 | 2,5 / 2,5 |
-| sparsi | 300 | 14,9 / 20,3 | 7,8 / 14,1 | 3,4 / 3,5 |
-| sparsi | 1.000 | 70,3 / 88,0 | **23,6 / 35,8** | 6,1 / 5,9 |
-| a caccia nello stesso punto | 100 | 5,1 / 8,6 | 1,8 / 5,5 | 11,5 / 5,6 |
-| a caccia | 300 | 27,6 / 45,0 | 4,6 / 11,1 | 12,5 / 6,6 |
-| a caccia | 1.000 | 221 / 323 | **21,7 / 46,6** | 13,5 / 7,5 |
-| tutti contro tutti in 12 m | 100 | 5,4 / 10,4 | 2,6 / 6,2 | 27,9 / 27,5 |
-| tutti contro tutti | 300 | 68,1 / 121 | 11,3 / 28,4 | 80,7 / 18,0 |
-| tutti contro tutti | 400 | non misurato | 16,7 / 63,2 | - / 18,4 |
-| tutti contro tutti | 500 | non misurato | 23,8 / 61,8 | - / 21,2 |
-| tutti contro tutti | 700 | non misurato | 49,6 / 188 | - / 24,8 |
-| tutti contro tutti | 1.000 | 840 / 1.391 | **74,9 / 193, non regge** | 129 / 24,9 |
-| tutti contro tutti in 40 m | 1.000 | non misurato | 45,7 / 79,7, non regge | - / 16,5 |
+| sparsi nella mappa | 100 | 6,0 / 8,3 | 2,9 / 8,0 | 2,5 / 2,5 |
+| sparsi | 300 | 14,9 / 20,3 | 4,8 / 8,0 | 3,4 / 3,4 |
+| sparsi | 1.000 | 70,3 / 88,0 | **13,7 / 21** | 6,1 / 5,8 |
+| a caccia nello stesso punto | 100 | 5,1 / 8,6 | 1,2 / 4,0 | 11,5 / 5,6 |
+| a caccia | 300 | 27,6 / 45,0 | 3,2 / 6,0 | 12,5 / 6,6 |
+| a caccia | 1.000 | 221 / 323 | **12,8 / 20-39** | 13,5 / 7,9 |
+| tutti contro tutti in 12 m | 100 | 5,4 / 10,4 | 1,9 / 6,0 | 27,9 / 27,5 |
+| tutti contro tutti | 300 | 68,1 / 121 | 6,0 / 14,0 | 80,7 / 18,0 |
+| tutti contro tutti | 400 | non misurato | 8,7 / 17,6 | - / 17,4 |
+| tutti contro tutti | 500 | non misurato | 11,7 / 25,1 | - / 19,8 |
+| tutti contro tutti | 700 | non misurato | 20,8 / 65,8 | - / 22,7 |
+| tutti contro tutti | 1.000 | 840 / 1.391 | **35-39 / 91-132** | 129 / 22,7 |
+| tutti contro tutti in 40 m | 1.000 | non misurato | 19,3 / 27,8 | - / 15,3 |
 
-Il traguardo (25 ms di media, 50 al 99%) è raggiunto con 1.000 sparsi e con 1.000 a caccia nello stesso punto. Nella rissa di tutti contro tutti si resta sotto fino a 300; tra 400 e 500 la media regge ma qualche passo supera i 50 ms; oltre no.
+Il traguardo (25 ms di media, 50 al 99%) è raggiunto con 1.000 sparsi, con 1.000 a caccia nello stesso punto e con 1.000 che si combattono in 40 m. Spalla a spalla in 12 m è raggiunto fino a 500; con 700 la media sì e qualche passo no; con 1.000 la media è 35-39 ms sui 50 disponibili (prima di questo giro 74-76, quindi il tempo rallentava per tutti).
+
+**Il limite che resta, misurato.** In 12 m, con 1.000 persone che non muoiono quasi mai e usano le abilità tutte insieme, per circa mezzo secondo arrivano 8.000-13.000 colpi a passo (di media sono 3.200): in quel mezzo secondo un passo costa 90-130 ms. Su 15 secondi il 99% sta tra 68 e 90 ms nella maggior parte delle prove, ma due volte su una dozzina ha superato 100. Ogni colpo costa circa 3-4 millesimi di millisecondo nella simulazione e 1,2-1,6 nella codifica; il resto (22-25 ms) è fisso. In quel momento il server manda i pacchetti più di rado, come in 21.6. Per toglierlo del tutto servirebbe un secondo processo che sceglie e scrive quello che vede ognuno: lavoro grosso, ogni passo il mondo intero da copiare all'altro, e su Cloudflare una seconda stanza accesa (la durata si paga doppia, docs/31). Per ora non conviene.
+
+**Che cosa si è fatto** (stesso mondo e stessi byte di prima, controllati con `tools/b/impronta-folla.mjs`): celle da 4 m per chi è colpito da un'area; conti degli effetti tenuti da parte e rifatti solo quando un effetto cambia; fotografie scritte in byte mentre si sceglie, con le differenze già pronte per tutti quelli che avevano la stessa riga; il testo di chi appare preparato una volta; tutte le entità con gli stessi campi nello stesso ordine (chi aggiunge un campo lo mette in `FORMA` in `simulazione.ts`, e un campo facoltativo si svuota con `= undefined`, mai con `delete`).
+
+**L'unica cosa che un giocatore può notare**: quando più di 300 persone sono al tetto, di quelli con cui ci si sta battendo i 40 più vicini si aggiornano 10 volte al secondo e gli altri 5 (`A_RITMO_PIENO`). I colpi arrivano tutti comunque. Fuori dalle grandi risse non cambia niente.
 
 **Con collegamenti veri** (`tools/b/giocatori-finti.mjs`): in `wrangler dev` 400 giocatori insieme nel Borgo, nessuna caduta, mondo al 100% del tempo vero, andata e ritorno 108 ms a metà e 210 al 95%, 76% di un processore. A 600 non sta più dietro; ma sulla stessa macchina si ferma tra 400 e 800 anche un server vuoto che manda solo 500 byte dieci volte al secondo: lì il limite è lo strumento locale. La stessa stanza su Node (`tools/b/server-nodo.mjs`) ne tiene **1.000 veri**: nessuna caduta, mondo al 96% del tempo vero, 3 pacchetti al secondo a testa, andata e ritorno 292 ms a metà e 530 al 95%. **Su Cloudflare vero non è mai stato provato**: serve l'ok a pubblicare una prova.
 
-Una prova automatica (`packages/sim/src/prove/folla.test.ts`) controlla a ogni giro che nella folla chi colpisce o è colpito si veda sempre e che i dati a testa non crescano con la folla.
+Una prova automatica (`packages/sim/src/prove/folla.test.ts`) controlla a ogni giro che nella folla chi colpisce o è colpito si veda sempre e che i dati a testa non crescano con la folla. Un'altra (`veloce.test.ts`) confronta ogni scorciatoia con il conto fatto per esteso.
 
 ## 21.17 Dati personali
 **Da far controllare a un esperto prima del lancio.** Impostazione di partenza:
