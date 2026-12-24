@@ -100,7 +100,9 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (Math.hypot(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
   // bosco di fondo sui pendii del bordo: si vede da lontano, non ferma nessuno
   const fondo: Pianta[] = []; for (let i = 0; i < 9000 && fondo.length < 900; i++) { const x = (r() - 0.5) * (lato - 6), z = (r() - 0.5) * (lato - 6), b = lato / 2 - Math.max(Math.abs(x), Math.abs(z)); if (b > 40 || r() > 0.45 + 0.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) || !libero(x, z, 2) || fondo.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 22)) continue; fondo.push({ x, z, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 1 + r() * 0.8 }); }
-  return { alberi, massi, cespugli, fondo, ciuffi };
+  // niente cespugli né erba che spuntano da dentro la pietra
+  const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
+  return { alberi, massi, cespugli: cespugli.filter((o) => fuori(o, 0.2)), fondo, ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 
 /** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
