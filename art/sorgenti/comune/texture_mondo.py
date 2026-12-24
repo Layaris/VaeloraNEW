@@ -248,7 +248,7 @@ def dettagli(c):
     sc = liscio(1.0, .94, rr); g = sc*(.4+.5*liscio(.72, .80, rr)+.55*liscio(.34, .30, rr)+.35*liscio(.1, .5, np.cos(an*12))*liscio(.38, .44, rr)*(1-liscio(.62, .68, rr)))
     met(0, 2, g*1.4, rampa(np.clip(.2+.45*g+.2*norma(fbm(u, v, 8, 8, 4, 3)), 0, 1), (0, '#1d1c1c'), (.5, '#4a4846'), (1, '#827d74')), .75)
     # ferro battuto, ferro caldo, carbone, ceramica, corda, vimini, testa di trave
-    fe = fbm(u, v, 9, 9, 4, 3); met(1, 2, .5*fe, rampa(norma(fe+.4*fbm(u, v, 3, 3, 4, 5)), (0, '#151413'), (.5, '#34302d'), (.85, '#5b4a3c'), (1, '#8a8480')), .48)
+    fe = fbm(u, v, 22, 22, 3, 3); mr = fbm(u, v, 9, 9, 2, 13); met(1, 2, .22*fe+.45*mr, rampa(norma(.35*fe+.35*mr+.5*fbm(u, v, 3, 3, 3, 5)), (0, '#232122'), (.5, '#343132'), (.85, '#454142'), (1, '#5a5554')), .46)
     sg = .5+.5*np.cos(2*np.pi*(rr*7.5-an/(2*np.pi)+.12*fbm(u, v, 4, 4, 3, 5))); sg = np.where(rr < .10, 0, sg); met(2, 2, .8*sg, rampa(np.clip(.15+.75*sg+.15*f, 0, 1), (0, '#4a4036'), (.4, '#8f8474'), (1, '#d8cdb8')), .9)
     ce = fbm(u, v, 3, 12, 4, 6); co = liscio(.1, .5, fbm(u, v, 14, 2, 4, 9)+1.1*(.42-v)); met(3, 2, .12*ce+.1*np.sin(v*90), mescola(rampa(norma(ce), (0, '#4a3122'), (.5, '#75533a'), (1, '#9b7552')), rampa(norma(ce), (0, '#1e120d'), (1, '#46281c')), co), .42-.12*co+.0)
     st = np.abs(((v*9+u*3) % 1)-.5)*2; met(0, 3, .8*(1-st**2), rampa(np.clip((1-st**2)*.7+.3*f, 0, 1), (0, '#3a2a18'), (.5, '#80653f'), (1, '#b0925f')), .95)

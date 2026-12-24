@@ -84,7 +84,7 @@ export function pesiSuolo(x: number, z: number): [number, number, number, number
   const gob = (cx: number, cz: number, rx: number, rz: number, f: number) => f * Math.exp(-(((x - cx) / rx) ** 2) - ((z - cz) / rz) ** 2);
   const zona = Math.max(gob(-9.2, 3.8, 7.6, 7.5, 1.12), gob(-6.4, 0.4, 4.6, 2.6, 0.9), gob(-10, -13, 7, 4.5, 1), gob(-4.5, -20.5, 6, 3, 0.75), gob(10.5, -9.2, 4.4, 3.6, 0.85), gob(5.2, 1.4, 2.4, 1.7, 0.55), gob(12, -19.5, 5, 2.4, 0.85), gob(9, 11, 6, 4, 0.7), gob(-3, 15, 6, 4, 0.6));
   const c = rumore(x * 0.30 + 3, z * 0.46) * 0.50 + rumore(x * 0.85, z * 1.15 + 9) * 0.32 + rumore(x * 2.1 + 5, z * 2.4) * 0.18;
-  e = Math.max(e, liscio(-0.04, 0.46, zona * 0.78 + c - 0.84)); e = Math.max(e, liscio(0.72, 0.90, c) * 0.5, 0.26 * liscio(0.52, 0.66, c));
+  e = Math.max(e, liscio(-0.04, 0.46, zona * 0.78 + c - 0.84)); e = Math.max(e, liscio(0.72, 0.90, c) * 0.5, 0.26 * liscio(0.52, 0.66, c), 0.78 * liscio(0.72, 0.86, rumore(x * 1.25 + 31, z * 1.25)) * liscio(0.42, 0.58, rumore(x * 0.17 + 8, z * 0.17)));
   let o = 1, l = 0; const vicino = Math.abs(x) < 45 && z > -65 && z < 45;
   if (vicino) { for (const [q, mx, mz] of GRANDI) { const d = distanzaPosa(q, mx, mz, x, z); if (q !== PORTALE) o = Math.min(o, 0.34 + 0.66 * liscio(0, 2.2, d)); if (d > 0 && d < 1.6 && q !== PORTALE) e = Math.max(e, liscio(1.5, 0.2, d) * liscio(0.3, 0.6, n) * 0.8); }
     const da = Math.hypot(x - ALBERO_GIGANTE.x, z - ALBERO_GIGANTE.z); o = Math.min(o, 0.45 + 0.55 * liscio(1, 5.5, da)); l = 1 - liscio(1.2, 2.4, distanzaPosa(PORTALE, 6.3, 0.5, x, z)) ; if (l > 0.3) e *= 0.3; }

@@ -17,7 +17,7 @@ function pezzo(cx: number, cz: number, n: number): THREE.BufferGeometry {
 }
 
 export function creaTerreno(q: Qualita) {
-  GIRI = q === 'bassa' ? [40, 16, 8] : q === 'media' ? [52, 24, 10] : [60, 30, 12]; const lato = DATI_LUMERIA.lato, N = 1024, d = new Uint8Array(N * N * 4);
+  GIRI = q === 'bassa' ? [36, 14, 7] : q === 'media' ? [46, 20, 8] : [60, 30, 12]; const lato = DATI_LUMERIA.lato, N = 1024, d = new Uint8Array(N * N * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [e, l, o, f] = pesiSuolo(((i + 0.5) / N - 0.5) * lato, ((j + 0.5) / N - 0.5) * lato), k = (j * N + i) * 4; d[k] = e * 255; d[k + 1] = l * 255; d[k + 2] = o * 255; d[k + 3] = f * 255; }
   const pesi = new THREE.DataTexture(d, N, N); pesi.minFilter = THREE.LinearMipmapLinearFilter; pesi.magFilter = THREE.LinearFilter; pesi.generateMipmaps = true; pesi.needsUpdate = true;
   const M = 512, h = new Uint16Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) h[j * M + i] = THREE.DataUtils.toHalfFloat(altezzaTerreno(((i + 0.5) / M - 0.5) * lato, ((j + 0.5) / M - 0.5) * lato));

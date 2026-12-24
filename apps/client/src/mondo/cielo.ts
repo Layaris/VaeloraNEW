@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { DIR_SOLE, uniformi } from './materiali.ts';
 
-export const COL_CIELO = { alto: new THREE.Color(0.066, 0.175, 0.53), mezzo: new THREE.Color(0.122, 0.275, 0.66), basso: new THREE.Color(0.33, 0.48, 0.72) };
+export const COL_CIELO = { alto: new THREE.Color(0.066, 0.175, 0.53), mezzo: new THREE.Color(0.122, 0.275, 0.66), basso: new THREE.Color(0.40, 0.56, 0.80) };
 
 export function creaCielo(nuvole: THREE.Texture) {
   nuvole.wrapS = THREE.RepeatWrapping; nuvole.wrapT = THREE.ClampToEdgeWrapping; nuvole.generateMipmaps = false; nuvole.minFilter = THREE.LinearFilter;
@@ -13,7 +13,7 @@ export function creaCielo(nuvole: THREE.Texture) {
     fragmentShader: /* glsl */`varying vec3 d; uniform sampler2D n; uniform vec3 sole,alto,mezzo,basso; uniform float uTempo;
 void main(){ vec3 r=normalize(d); float el=max(r.y,0.); vec3 c=mix(basso,mezzo,smoothstep(0.,.20,el)); c=mix(c,alto,smoothstep(.16,.62,el));
  float s=max(0.,dot(r,sole)); c+=vec3(1.,.82,.55)*(pow(s,9.)*.10+pow(s,90.)*.35)+vec3(30.,26.,20.)*smoothstep(.99985,.99995,s);
- float a=atan(r.x,-r.z)/6.2831853+uTempo*.00006, v=1.-asin(clamp(r.y,0.,1.))/1.0821; vec3 q=textureGrad(n,vec2(a,1.-v),vec2(0.),vec2(0.)).rgb;
+ float a=atan(r.x,-r.z)/6.2831853+uTempo*.00006, v=1.-asin(clamp(r.y,0.,1.))/1.0821; vec3 q=textureGrad(n,vec2(a,1.-v),vec2(0.),vec2(0.)).rgb; vec3 q2=textureGrad(n,vec2(a*1.12+.292,1.-v-.012),vec2(0.),vec2(0.)).rgb; q2.g*=.62; q=mix(q2,q,smoothstep(.1,.7,q.g)); // seconda mano di nubi, piu sottili
  float k=smoothstep(.02,.95,q.g)*smoothstep(.0,.05,el); vec3 luce=mix(vec3(.17,.28,.52),vec3(.50,.60,.86),smoothstep(.12,.90,q.r)); luce=mix(luce,vec3(.20,.31,.55),q.b*q.b*.45); luce=mix(luce,basso*1.1,.40*exp(-el*5.));
  c=mix(c,luce,k*.80); if(r.y<0.) c=mix(basso,vec3(.16,.14,.09),smoothstep(0.,-.12,r.y));
  gl_FragColor=vec4(c,1.);

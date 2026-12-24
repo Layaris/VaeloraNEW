@@ -85,9 +85,9 @@ def apri(N, seme, k=3):
 
 def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.27, celle=(0, 1), taglio=.035, piatte=0., tinta=.5, interno=.42, scarto=.22):
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo); fatti = []
-    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.75), (80, 1.95))):
-        if liv == 2 and nome == 'albero_gigante': break
-        m = Maglia(seme); R = tubi(m, P, G, r0, fine, taglio=taglio*(1, 2.2, 2.9)[liv], lati=((14, 9, 6, 4), (7, 5, 4, 3), (4, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2')[liv]
+    for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.75), (560, 2.45) if nome == 'albero_gigante' else (80, 1.95), (30, 3.0))):
+        if liv == 3 and nome == 'albero_gigante': break
+        m = Maglia(seme); R = tubi(m, P, G, r0, fine, taglio=taglio*(1, 2.2, 2.9, 7.)[liv], lati=((14, 9, 6, 4), (7, 5, 4, 3), (7, 4, 3, 3) if nome == 'albero_gigante' else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         punte = np.where((np.bincount(G[1:], minlength=len(P)) == 0) | (R < R[0]*.10))[0]; punte = punte[P[punte][:, 1] > tronco[-1][1]*.8]
         rr = np.random.default_rng(seme+7); s = rr.choice(punte, q); C = np.array([n[:3] for n in nuvole]); RR = np.array([n[3:] for n in nuvole]); Pc = P[s]+rr.normal(0, dim*.42, (q, 3))
@@ -169,6 +169,7 @@ def pinnacoli():
         ob, P = pinnacolo(n, s, H, R, sat); o += [ob, chiome_pinnacolo(n+'_foglie', P, s), chiome_pinnacolo(n+'_foglie_l1', P[::3], s, 1.55)]
         ob, _ = pinnacolo(n, s, H, R, sat, 44, 30); ob.name = ob.data.name = n+'_l1'; o.append(ob)
         ob, _ = pinnacolo(n, s, H, R, sat, 26, 18); ob.name = ob.data.name = n+'_l2'; o.append(ob)
+        ob, _ = pinnacolo(n, s, H, R, sat, 18, 11); ob.name = ob.data.name = n+'_l3'; o += [ob, chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
     return o
 
 def rocce():

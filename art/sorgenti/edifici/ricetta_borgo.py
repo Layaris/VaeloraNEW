@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import *
 L1 = 'l1' in sys.argv[2:]; SOLO = [a for a in sys.argv[2:] if a != 'l1']
 def nuova(seme): m = Maglia(seme); m.leggero = L1; return m
-def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.33 if L1 else .215, corso=.32, **k)
+def tetto(*a, **k): return Tetto(*a, ricco=not L1, passo=.40 if L1 else .215, corso=.32, **k)
 
 def portale():
     m = nuova(1)
@@ -151,7 +151,10 @@ def forgia():
     m.tornio([(.86, .45), (.84, .95), (.60, 1.35), (.66, 1.42), (.62, 1.52), (.48, 1.9), (.44, 2.5), (.50, 2.56), (.50, 2.68), (.42, 2.74), (.40, 3.3)], 14, 'pietra', tinta=.22, uvs=(3, .5), tappo=False)
     m.blocco(-.92, 0, -.7, .92, .5, .55, 'pietra', tinta=.24); m.togli()
     # --- incudine su blocco lavorato
-    m.spingi(3.95, b, 3.62, 12); m.blocco(-.55, 0, -.36, .55, .14, .36, tinta=.72, cella=(1, 2)); m.blocco(-.40, .13, -.26, .40, .62, .26, tinta=.62, cella=(1, 2)); m.blocco(-.52, .60, -.34, .52, .78, .34, tinta=.80, smusso=.04, cella=(1, 2))
+    m.spingi(3.95, b, 3.62, 12); m.blocco(-.36, .08, -.24, .36, .60, .24, 'assi', tinta=.30); m.blocco(-.50, .58, -.33, .50, .76, .33, 'assi', tinta=.40, smusso=.04); m.blocco(-.52, .62, -.35, .52, .68, .35, tinta=.6, smusso=0, cella=(1, 2))
+    for x in (-1, 1):
+        for z in (-1, 1): m.trave((x*.50, 0, z*.32), (x*.36, .62, z*.22), .15, .15, tinta=.34, smusso=.2)
+    m.trave((-.44, .16, .30), (.44, .16, .30), .07, .10, tinta=.36); m.trave((-.44, .16, -.30), (.44, .16, -.30), .07, .10, tinta=.36)
     m.spazza([(-.62, .93, 0), (-.44, .92, 0), (-.25, .91, 0), (.36, .91, 0), (.38, .91, 0)], [(.11, -.03), (.12, .08), (-.12, .08), (-.11, -.03)], 'dettagli', scala=[.1, .55, 1, 1, 1], tinta=.6, uvs=(.1, .1), uv0=(.30, .55)); m.blocco(-.17, .78, -.08, .17, .90, .08, tinta=.7, cella=(1, 2)); m.togli()
     # --- casse, tavolo, rastrelliera, attrezzi
     cassa(m, 5.0, b, 2.5, .85, .72, .62, 8); cassa(m, 4.95, b, 1.6, .7, .55, .6, -12); cassa(m, 5.0, b+.73, 2.45, .5, .4, .45, -20); botte(m, .1, -2.0, y=b); botte(m, .85, -2.2, y=b); giara(m, 3.4, -2.2, y=b)
@@ -180,6 +183,54 @@ def tettoia():
     m.trave((-1.85, 3.46, 0), (1.85, 3.46, 0), .16, .16, tinta=.5)
     m.riquadro((-1.05, .8, -.62), (1.05, .8, -.62), (1.05, 2.3, -.62), (-1.05, 2.3, -.62), strato='assi', seg=(2, 2), doppio=True)
     for i in range(5): x = -.8+.4*i; m.trave((x, .2, -.4), (x+.05, 2.1, -.55), .045, .045, tinta=.6, smusso=0); m.riquadro((x-.05, 1.9, -.5), (x+.15, 1.9, -.5), (x+.05, 2.35, -.52), (x-.02, 2.3, -.52), cella=(1, 2), doppio=True)
+    return m
+
+def catasta():
+    """Legna da ardere accatastata tra due paletti."""
+    m = nuova(50); r = np.random.default_rng(50)
+    for x in (-.98, .98): m.trave((x, 0, .2), (x*1.04, 1.12, .2), .09, .09, tinta=.42, smusso=.2)
+    if L1: m.blocco(-.9, 0, -.40, .9, .86, .42, 'legno', tinta=.44, smusso=0); return m
+    for j in range(6):
+        for i in range(11-(j % 2)):
+            x = -.84+.168*i+.084*(j % 2); q = r.uniform(.072, .088); a = r.uniform(0, 6.28, 3); m.trave((x+a[0]*.004, .08+.145*j, -.42-r.uniform(0, .06)), (x, .08+.145*j, .42+r.uniform(0, .09)), q*2, q*2, tinta=.44+r.uniform(-.10, .14), smusso=.32 if i % 3 else .0, passo=3)
+    return m
+
+def ceppo():
+    """Ceppo per spaccare la legna, con l'accetta piantata e qualche ciocco."""
+    m = nuova(51); m.tornio([(.40, 0), (.36, .10), (.33, .30), (.34, .50)], 12 if not L1 else 7, 'corteccia', (0, 0, 0), .46, (1, .6), tappo=False); k = 12; a = np.linspace(0, 2*np.pi, k+1)[:-1]
+    m.grezzo(np.stack([.34*np.sin(a), 0*a+.50, .34*np.cos(a)], -1), np.stack([.625+.115*np.sin(a), .875+.115*np.cos(a)], -1), [[0, i, i+1] for i in range(1, k-1)], 'dettagli', .56)
+    m.trave((.05, .56, .02), (.62, .96, .16), .045, .06, tinta=.58, smusso=.25); m.blocco(-.10, .44, -.02, .12, .66, .035, tinta=.85, smusso=.01, cella=(1, 2))
+    for x, z, g in ((.62, -.25, 20), (.55, .52, 75), (-.60, .30, -30), (-.42, -.55, 100)): m.spingi(x, .07, z, g); m.trave((-.22, 0, 0), (.22, .01, 0), .15, .13, tinta=m.var(.1), smusso=.3); m.togli()
+    return m
+
+def cesti():
+    """Ceste di vimini colme di carbone e di minerale."""
+    m = nuova(52); cesto(m, 0, 0, .52, .34, pieno=.16); cesto(m, .72, .12, .40, .27, pieno=.30); cesto(m, .30, .62, .34, .24, pieno=.18)
+    if not L1:
+        for i in range(12): d, a = m.r.uniform(.4, .75), m.r.uniform(.2, 2.6); pietrone(m, .3+d*np.cos(a), .03, .35+d*np.sin(a), m.r.uniform(.035, .06), 200+i, .16)
+        for x, z, h, r0 in ((0, 0, .52, .34), (.72, .12, .40, .27)):
+            for sg in (-1, 1): m.spazza([(x+sg*(r0-.02), h-.02, z-.09), (x+sg*(r0+.02), h+.09, z-.05), (x+sg*(r0+.02), h+.09, z+.05), (x+sg*(r0-.02), h-.02, z+.09)], [(.018, -.018), (.018, .018), (-.018, .018), (-.018, -.018)], 'dettagli', uvs=(.1, .1), uv0=(.05, .80), tinta=.5)
+        for i in range(9): a = i*.7; pietrone(m, .18*np.cos(a), .52, .18*np.sin(a), .07, 220+i, .14)
+    return m
+
+def mola():
+    """Mola ad acqua per affilare: ruota di arenaria sul telaio, con la manovella."""
+    m = nuova(53); m.leggero = False; c = np.linspace(0, 2*np.pi, (17 if not L1 else 13))[:-1]; sez = np.stack([.36*np.cos(c), .36*np.sin(c)], -1); m.spazza([(-.075, .74, 0), (.075, .74, 0)], sez, 'sasso', tinta=.56, uvs=(.6, .6))
+    for x in (-.24, .24):
+        for z in (-1, 1): m.trave((x*1.25, 0, z*.46), (x, .80, z*.05), .08, .09, tinta=.46, smusso=.2)
+        m.trave((x*1.2, .26, -.34), (x*1.2, .26, .34), .06, .07, tinta=.44)
+    m.trave((-.30, .22, -.30), (.30, .22, -.30), .06, .07, tinta=.44); m.trave((-.42, .74, 0), (.36, .74, 0), .05, .05, tinta=.4); m.trave((.36, .74, 0), (.36, .52, .06), .045, .05, tinta=.42); m.trave((.34, .52, .06), (.52, .52, .06), .045, .045, tinta=.5)
+    m.blocco(-.20, .18, -.26, .20, .36, .26, 'assi', tinta=.42); return m
+
+def secchi():
+    """Due secchi di doghe con manico, uno rovesciato."""
+    m = nuova(54)
+    for x, z, g in ((0, 0, 0), (.52, .2, 50)):
+        m.spingi(x, 0, z, g); m.tornio([(.15, 0), (.20, .36), (.18, .36), (.14, .06), (0, .06)], 12 if not L1 else 6, 'assi', (0, 0, 0), .46, (1, .5), tappo=False)
+        if not L1:
+            for y, r0 in ((.07, .163), (.27, .190)): m.tornio([(r0+.006, y-.018), (r0+.012, y), (r0+.008, y+.018)], 12, cella=(1, 2), tinta=.55, tappo=False)
+            t = np.linspace(0, np.pi, 8); m.spazza(np.stack([-.19*np.cos(t), .35+.20*np.sin(t), 0*t], -1), [(.012, -.012), (.012, .012), (-.012, .012), (-.012, -.012)], 'dettagli', uvs=(.1, .1), uv0=(.05, .80), tinta=.45)
+        m.togli()
     return m
 
 def cavalletto():
@@ -362,17 +413,18 @@ def pagoda():
     m = nuova(20); m.leggero = True; m.blocco(-2.6, -2.5, -2.6, 2.6, .5, 2.6, 'pietra', tinta=.45); y = .5
     for i, w in enumerate((2.3, 1.75, 1.2)):
         for g in range(4): m.spingi(0, 0, 0, g*90); m.riquadro((-w, y, w), (w, y, w), (w, y+1.75, w), (-w, y+1.75, w), cella=(0, 0), tinta=.40); [m.trave((x*w, y, w), (x*w, y+1.8, w), .2, .2, tinta=.45) for x in (-1, 0)]; m.togli()
-        q = w+1.05; Tetto(q, q, y+1.65, 1.25+.6*(i == 2), g=q, prof=1.45 if i < 2 else None, k=.7, alza=.55, spinta=.3, c=1.3, passo=.42, corso=.7, ricco=False).costruisci(m, False, False, colmo=False, tinta=.42); y += 2.35
+        q = w+1.05; Tetto(q, q, y+1.65, 1.25+.6*(i == 2), g=q, prof=1.45 if i < 2 else None, k=.7, alza=.55, spinta=.3, c=1.3, passo=.62, corso=.9, ricco=False).costruisci(m, False, False, colmo=False, tinta=.42); y += 2.35
     m.tornio([(.25, y+.7), (.32, y+1.0), (.12, y+1.2), (.22, y+1.6), (.05, y+2.2), (0, y+3.0)], 6, 'pietra', tinta=.35, tappo=False); return m
 def muretto():
     m = nuova(21); m.blocco(-2, 0, -.22, 2, .95, .22, 'pietra', tinta=.48, seg=1.0); m.blocco(-2.02, .94, -.32, 2.02, 1.08, .32, 'pietra', tinta=.44, seg=1.3); return m
 
-TUTTI = dict(portale=portale, casa_alta=casa_alta, padiglione=padiglione, casa_bassa=casa_bassa, forgia=forgia, tettoia=tettoia, cavalletto=cavalletto, stendardo=stendardo, lanterna=lanterna, staccionata=staccionata, paletto=paletto, bancarella=bancarella, tavolo=tavolo, casse=casse, giare=giare, botti=botti, sacchi=sacchi, pozzo=pozzo, carretto=carretto, pagoda=pagoda, muretto=muretto, staccionata_rotta=staccionata_rotta, ponte=ponte, rovina_arco=rovina_arco, rovina_colonna=rovina_colonna, rovina_moncone=rovina_moncone, rovina_blocchi=rovina_blocchi, segnavia=segnavia, rastrelliera=rastrelliera)
+TUTTI = dict(catasta=catasta, ceppo=ceppo, cesti=cesti, mola=mola, secchi=secchi, portale=portale, casa_alta=casa_alta, padiglione=padiglione, casa_bassa=casa_bassa, forgia=forgia, tettoia=tettoia, cavalletto=cavalletto, stendardo=stendardo, lanterna=lanterna, staccionata=staccionata, paletto=paletto, bancarella=bancarella, tavolo=tavolo, casse=casse, giare=giare, botti=botti, sacchi=sacchi, pozzo=pozzo, carretto=carretto, pagoda=pagoda, muretto=muretto, staccionata_rotta=staccionata_rotta, ponte=ponte, rovina_arco=rovina_arco, rovina_colonna=rovina_colonna, rovina_moncone=rovina_moncone, rovina_blocchi=rovina_blocchi, segnavia=segnavia, rastrelliera=rastrelliera)
 if __name__ == '__main__':
     pulisci(); fatti = []
     for n, f in TUTTI.items():
         if SOLO and n not in SOLO: continue
         mm = f()
         if not mm.P: continue
-        fatti.append(in_blender(mm, n, campioni=24 if L1 else 48))
+        grande = n in ('casa_alta', 'padiglione', 'casa_bassa', 'forgia', 'portale', 'bancarella', 'tettoia')   # sotto gronde e tende il buio e vero
+        fatti.append(in_blender(mm, n, campioni=32 if L1 else 64, ao_dist=4.5 if grande else 1.8, minimo=.04 if grande else .15))
     esporta(fatti, sys.argv[1])
