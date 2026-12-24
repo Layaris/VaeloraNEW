@@ -15,6 +15,7 @@ export class Archivio {
   invito: { da: IdEntita; nome: string } | null = null;
   /** gli amici, come li ha detti il server l'ultima volta */ amici: RigaAmico[] = [];
   enti = new Map<IdEntita, Ente>();
+  /** esperienza persa nella caduta di adesso (0 = niente): la dice l'annuncio dell'Eco */ ecoPersa = 0;
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
   /** pezzo sotto il martello: finché il Fabbro batte, la borsa mostra il grado di prima e non svela l'esito */ forgia: { uid: string; piu: number } | null = null;
   visto(o: Oggetto): Oggetto { const g = this.forgia; return g && g.uid === o.uid && g.piu !== o.piu ? { ...o, piu: g.piu } : o; }
@@ -36,7 +37,8 @@ export class Archivio {
       case 'colpo': { const n = this.enti.get(e.a); if (n) { n.colpitoA = this.ora; n.vita = e.vita / (n.e.vitaMax || 1); n.e.vita = e.vita; } if (e.a === this.io && this.stato) { this.stato.vita = e.vita; this.sporco.add('vita'); } break; }
       case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }
       case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { this.stato.vita = 0; this.sporco.add('vita'); } break; }
-      case 'rialzato': { const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
+      case 'rialzato': { if (e.chi === this.io) this.ecoPersa = 0; const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
+      case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } break;
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
       case 'amici': if (e.amici) { this.amici = e.amici; this.sporco.add('amici'); } break;
       case 'gruppo': if (e.invito) { this.invito = e.invito; this.sporco.add('invito'); } else { this.gruppo = e.gruppo; if (e.gruppo) this.invito = null; this.sporco.add('gruppo'); } break;

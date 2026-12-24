@@ -96,7 +96,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       if (!f) return false;
       const op = 'op' in c ? c.op : c.t;
       if ('op' in c) {
-        unaVolta(m, e, op, () => f(e, c));
+        unaVolta(m, e, op, () => f(e, c), c.t === 'usa');
       } else m.manda({ t: 'esito', op, ...(e.morto ? no('morto') : f(e, c)) }, { solo: e.id });
       return true;
     },

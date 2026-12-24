@@ -85,7 +85,7 @@ export function creaHud(cx: Contesto) {
   function grande(cls: string, sopra: string, sotto: string, sec: number) { annuncio.className = 'annuncio si ' + cls; const p = el('p', '', sotto); annuncio.replaceChildren(el('small', '', ' '), el('h2', '', sopra), p); annuncio.firstChild!.remove(); annuncioFino = arch.ora + sec; conto = null; return p; }
   function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3', piu = '') { const r = el('div', 'd', f, el('span', '', testo), piu && el('span', 'di-piu', piu)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
   azione.addEventListener('click', () => interagisci());
-  function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); }
+  function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'giocatore') return cx.invia({ t: 'rialza', chi: vicino.id }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); }
 
   const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '';
   function effettiSu(nodo: HTMLElement, m: Map<string, { finoA: number; durata: number }>) {
@@ -134,7 +134,7 @@ export function creaHud(cx: Contesto) {
           if (e.fase === 'annuncio' || e.fase === 'cade') { const n = grande('pietra', nome, '', Math.max(3, (e.tra ?? 3) + 0.4)), testo = (s: number) => `${s > 0 ? t(s === 1 ? 'pietra.cade_uno' : 'pietra.cade', { s }) : t('pietra.caduta')} · ${dove}`; conto = { tra: arch.ora + (e.tra ?? 0), testo, n }; n.textContent = testo(Math.ceil(e.tra ?? 0)); if (e.fase === 'annuncio') riga('sistema', '', `${nome} (${t('nome.livello', { n: e.livello })}): ${dove}`); }
           else if (e.fase === 'ondata') avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
-        case 'annuncio': { const s = t(e.chiave, e.valori && Object.fromEntries(Object.entries(e.valori).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]))); if (haTesto(e.chiave)) { avviso(s); riga('sistema', '', s); } break; }
+        case 'annuncio': { const s = t(e.chiave, e.valori && Object.fromEntries(Object.entries(e.valori).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]))); if (haTesto(e.chiave)) { if (e.chiave !== 'eco_lasciata') avviso(s); /* quello lo dice la finestra della caduta */ riga('sistema', '', s); } break; }
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
@@ -158,7 +158,9 @@ export function creaHud(cx: Contesto) {
       { const M = arch.mappa ? carta(arch.mappa).mappa : null; if (M) { const q = dentro ? 1.5 : 0, ora1 = M.sicure.some((z) => Math.hypot(v.io.x - z.x, v.io.z - z.z) <= z.raggio + q); if (ora1 !== dentro) { if (dentro !== null && dentroMappa === arch.mappa) avviso(t(ora1 ? 'zona.entri' : 'zona.esci'), ora1 ? 'buono' : 'cattivo'); dentro = ora1; dentroMappa = arch.mappa; classe(mini, 'al-sicuro', ora1); } } }
       if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); classe(bers, 'giocatore', b.e.tipo === 'giocatore' && v.bersaglio !== arch.io); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); effettiSu(bEff, b.effetti); } else bId = null;
       vicino = null; let d0 = PORTATA_MANO; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
-      classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.' + (LUOGHI[vicino.modello.split('_')[0]!] ?? 'parla') : 'azione.raccogli', { nome: n.e.nome })); }
+      // un compagno a terra viene prima di tutto il resto (docs/02.5)
+      if (s && s.vita > 0) for (const [id, n] of arch.enti) if (n.azione === 'morto' && n.e.tipo === 'giocatore' && id !== arch.io && n.e.regno === s.regno && Math.hypot(n.x - v.io.x, n.z - v.io.z) < PORTATA_RIALZA) vicino = { id, tipo: 'giocatore', modello: n.e.modello };
+      classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'giocatore' ? 'azione.rialza' : vicino.tipo === 'png' ? 'azione.' + (LUOGHI[vicino.modello.split('_')[0]!] ?? 'parla') : 'azione.raccogli', { nome: n.e.nome })); }
       disegnaMini(v);
     },
   };
@@ -167,5 +169,6 @@ export function creaHud(cx: Contesto) {
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
 /** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
+/** metri entro cui si rialza un compagno, come nella simulazione */ const PORTATA_RIALZA = 3;
 /** metri entro cui si parla con una persona o le si dà un oggetto */ export const PORTATA_MANO = 4.2;
 export type Hud = ReturnType<typeof creaHud>;

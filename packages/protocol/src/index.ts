@@ -64,6 +64,8 @@ export type Comando =
   | { t: 'preset'; op: string; azione: 'salva' | 'indossa'; quale: 0 | 1 | 2 }
   | { t: 'gruppo'; azione: 'invita' | 'accetta' | 'rifiuta' | 'esci' | 'espelli' | 'capo' | 'modo' | 'ruolo'; chi?: IdEntita; modo?: 'equa' | 'livello'; /** azione 'ruolo': id di dati/gruppo.json (null = lo toglie) */ ruolo?: string | null }
   | { t: 'rialzati'; dove: 'qui' | 'villaggio' }
+  /** rialza un compagno a terra (docs/02.5): 5 secondi fermi accanto a lui, fuori dal combattimento, 3 volte per scontro. Intanto tutti e due hanno l'effetto 'rialza'. Esito 'rialza' alla fine o se non si può */
+  | { t: 'rialza'; chi: IdEntita }
   /** missioni (docs/10): le Cacce si prendono e si consegnano dal menu. scelta: solo se StatoMissione.scelte c'è, alla consegna. esito.dati della consegna: { esperienza, aurei, oggetto? } */
   | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
   /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
@@ -223,6 +225,7 @@ export interface StatoGiocatore {
   /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
+  /** Lacrima dell'Eco accesa: alla prossima caduta contro un mostro non si perde esperienza, e si spegne */ lacrima?: boolean;
   /** missioni in corso */ missioni?: StatoMissione[];
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;

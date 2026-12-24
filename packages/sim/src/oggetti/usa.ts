@@ -21,8 +21,7 @@ const RIUSCITA_INCISIONE = pergamena("Pergamena dell'Incisione").riuscita;
 const RITORNO = Number(/dopo (\d+) s/.exec(DATI.oggetti.consumabili.find((c) => c.nome === 'Pergamena del Ritorno')!.effetto)![1]);
 /** cere per tenere ferme 0, 1 o 2 righe: "massimo 2, la seconda costa 3 cere" */
 const CERE = [0, 1, 1 + Number(/costa (\d+) cere/.exec(pergamena('Cera del Sigillo').effetto)![1])];
-/** m di cui ci si può spostare senza interrompere il Ritorno */
-const FERMO = 0.5;
+const LACRIMA = slug("Lacrima dell'Eco");
 /** "+8% velocità d'attacco, 15 minuti" -> nomi usati dal combattimento */
 const STAT: Record<string, string> = { "velocità d'attacco": 'velocitaAttacco', corsa: 'corsa', difesa: 'difesa', attacco: 'attacco' };
 const TONICI = new Map(DATI.oggetti.consumabili.flatMap((c) => {
@@ -33,7 +32,6 @@ const TONICI = new Map(DATI.oggetti.consumabili.flatMap((c) => {
 const famiglia = (id: string) => id.split('_')[0];
 
 export function creaUso(m: Mondo) {
-  const cantano = new Set<number>();
   /** ricopia nello stato visibile i libri letti e l'attesa, questa sull'orologio di gioco */
   function mostraLibri(e: Entita, v: StatoAbilita) {
     const finoA = privato(e).letture?.[v.id] ?? 0, n = lavoro(e).libri[v.id] ?? 0;
@@ -106,17 +104,19 @@ export function creaUso(m: Mondo) {
   }
 
   function ritorno(e: Entita): Esito {
-    if (cantano.has(e.id)) return no('gia_attivo'); if (m.s.combattimento.inCombattimento(e)) return no('combattimento');
-    const { x, z } = e, id = 'pergamena_del_ritorno'; cantano.add(e.id); m.manda({ t: 'effetto', su: e.id, id: 'ritorno', durata: RITORNO, attivo: true }, { vicino: e });
-    m.dopo(RITORNO, () => {
-      cantano.delete(e.id); if (m.giocatori.get(e.id) !== e) return;
-      const b = e.g!.stato.borsa;
-      m.manda({ t: 'effetto', su: e.id, id: 'ritorno', durata: 0, attivo: false }, { vicino: e });
-      if (e.morto || m.s.combattimento.inCombattimento(e) || Math.hypot(e.x - x, e.z - z) > FERMO || !conta(b, id)) { m.manda({ t: 'esito', op: 'usa', ...no('interrotto') }, { solo: e.id }); return; }
-      leva(b, id, 1); m.sporca(e, 'borsa');
+    if (m.s.canti.occupato(e)) return no('gia_attivo'); if (m.s.combattimento.inCombattimento(e)) return no('combattimento');
+    const id = 'pergamena_del_ritorno';
+    m.s.canti.inizia(e, { id: 'ritorno', op: 'usa', sec: RITORNO, vale: () => conta(e.g!.stato.borsa, id) > 0, fine() {
+      leva(e.g!.stato.borsa, id, 1); m.sporca(e, 'borsa');
       const n = m.mappa.nascita; e.x = n.x; e.z = n.z; e.dir = n.dir; m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id });
-    });
+    } });
     return { ok: true, dati: { attesa: RITORNO } };
+  }
+  /** in piedi si accende e vale alla prossima caduta contro un mostro; a terra ridà subito quello che si è appena perso (docs/02.5) */
+  function lacrima(e: Entita): Esito {
+    const st = e.g!.stato, l = lavoro(e); if (st.lacrima) return no('gia_attivo');
+    if (!e.morto) { st.lacrima = true; m.sporca(e, 'lacrima'); return { ok: true, dati: { lacrima: true } }; }
+    if (!l.eco?.adesso) return no('lacrima.niente'); const torna = l.eco.persa; st.esp += torna; l.eco = null; m.sporca(e, 'esp'); return { ok: true, dati: { torna } };
   }
   function tonico(e: Entita, id: string): Esito {
     const t = TONICI.get(id)!;
@@ -127,7 +127,7 @@ export function creaUso(m: Mondo) {
 
   function usa(e: Entita, c: Extract<Comando, { t: 'usa' }>): Esito {
     const b = e.g!.stato.borsa, i = origine(b, c.casella), o = b[i]; if (!o) return no('vuota'); if (o.bloccato) return no('bloccato');
-    const mio = privato(e); let r: Esito;
+    if (e.morto && o.id !== LACRIMA) return no('morto'); const mio = privato(e); let r: Esito;
     if (voceCatalogo(o.id).abilita) r = libro(e, o);
     else if (TONICI.has(o.id)) r = tonico(e, o.id);
     else switch (o.id) {
@@ -136,6 +136,7 @@ export function creaUso(m: Mondo) {
       case 'pergamena_del_rinnovo': r = rinnova(e, c.su, c.cere, c.scelta); break;
       case 'incenso_della_mente_lucida': r = mio.incenso ? no('gia_attivo') : { ok: true }; mio.incenso = true; break;
       case 'pergamena_del_ritorno': return ritorno(e);               // si consuma all'arrivo
+      case LACRIMA: r = lacrima(e); break;
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;
       default: if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
     }

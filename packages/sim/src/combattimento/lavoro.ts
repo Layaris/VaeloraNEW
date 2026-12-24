@@ -22,14 +22,15 @@ export interface Lavoro {
   ultimoPvp: number; libri: Record<string, number>; /** ultime operazioni pagate: chiave e motivo del no ('' = riuscita) */ operazioni: [string, string][];
   /** varianti: abilità con due cariche (quante sono via e quando torna la prossima), posto a cui tornare, da quando si sta fermi */ cariche: Record<string, { usate: number; prossima: number }>; ritorno: { x: number; z: number; finoA: number } | null; fermoDa: number;
   /** lanterne già accese in questo livello (0..3) */ lanterne: number;
-  eco: { x: number; z: number; persa: number; finoA: number } | null;
+  eco: { x: number; z: number; persa: number; finoA: number; /** della caduta di adesso: finché si è a terra la Lacrima la annulla */ adesso?: boolean } | null;
+  /** quante volte un compagno mi ha rialzato in questo scontro (docs/02.5) */ rialzi: number;
   cadutoA: number; rigenera: number; pozione: { vita: Sorso; mana: Sorso };
 }
 export interface Sorso { alSecondo: number; finoA: number; prontaA: number }
 
 export const nuovoLavoro = (arma: ArmaInUso): Lavoro => ({
   b: { ...BONUS_ZERO }, arma, dx: 0, dz: 0, credito: 0, mossa: null, gettone: 0, memoria: null, combo: 0, ultimaBase: -99, prossimaBase: 0, spinta: null, schivata: null,
-  ultimoPvp: -999, libri: {}, operazioni: [], cariche: {}, ritorno: null, fermoDa: 0, lanterne: 0, eco: null, cadutoA: 0, rigenera: 0, pozione: { vita: { alSecondo: 0, finoA: 0, prontaA: 0 }, mana: { alSecondo: 0, finoA: 0, prontaA: 0 } },
+  ultimoPvp: -999, libri: {}, operazioni: [], cariche: {}, ritorno: null, fermoDa: 0, lanterne: 0, eco: null, rialzi: 0, cadutoA: 0, rigenera: 0, pozione: { vita: { alSecondo: 0, finoA: 0, prontaA: 0 }, mana: { alSecondo: 0, finoA: 0, prontaA: 0 } },
 });
 export const lavoro = (e: Entita): Lavoro => e.g!.combattimento as Lavoro;
 /** I tempi sono multipli di 0,05 scritti in virgola mobile: si confrontano con questo margine. */

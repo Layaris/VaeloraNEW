@@ -20,9 +20,10 @@ export interface Privato {
 export const privato = (e: Entita) => e.g!.oggetti as Privato;
 /** operazioni ricordate per giocatore */ const MEMORIA = 100;
 /** Fa l'operazione una volta sola per chiave e manda l'esito: ripetuta, ridà la stessa risposta senza rifarla. */
-export function unaVolta(m: Mondo, e: Entita, op: unknown, f: () => Esito): void {
+/** daTerra: `f` decide da sola che cosa può fare chi è caduto */
+export function unaVolta(m: Mondo, e: Entita, op: unknown, f: () => Esito, daTerra = false): void {
   if (typeof op !== 'string' || !op || op.length > 64) return m.manda({ t: 'esito', op: '', ok: false, motivo: 'op_mancante' }, { solo: e.id });
-  const p = privato(e), fatta = (p.op ??= []).find((x) => x[0] === op), r = fatta ? fatta[1] : e.morto ? no('morto') : f();
+  const p = privato(e), fatta = (p.op ??= []).find((x) => x[0] === op), r = fatta ? fatta[1] : e.morto && !daTerra ? no('morto') : f();
   if (!fatta) { p.op.push([op, r]); if (p.op.length > MEMORIA) p.op.shift(); }
   m.manda({ t: 'esito', op, ...r }, { solo: e.id });
 }

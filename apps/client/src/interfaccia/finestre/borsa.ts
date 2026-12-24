@@ -37,8 +37,8 @@ const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_s
 /** Libri, tonici, pergamene. Le pergamene che lavorano su un pezzo chiedono prima quale. */
 function usa(cx: Contesto, f: Finestre, o: Oggetto) {
   const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => {
-    if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
-    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
+    if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number; lacrima?: boolean }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
+    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.lacrima ? t('lacrima.accesa') : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
   }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
   if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
     const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));

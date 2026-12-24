@@ -96,7 +96,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
     for (const a of st.abilita) { a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0); const max = abilitaUsata(a).extra.cariche, q = max ? x.cariche?.[a.id] : undefined; if (q && q.usate > 0) { l.cariche[a.id] = { usate: q.usate, prossima: m.ora + q.manca }; a.cariche = Math.max(0, max! - q.usate); } else if (a.cariche !== undefined) a.cariche = max; }
     st.catena.scadeA = x.catena ? m.ora + x.catena : 0;
-    l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
+    l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca, ...(x.eco.adesso && { adesso: true }) };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
     const e = m.aggiungi({
       tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita), fama: gradoFama(st.fama ?? 0), libera: st.modo === 'libera',
@@ -112,13 +112,13 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     if (morto) { e.vita = 0; st.vita = 0; e.morto = true; e.azione = 'morto'; l.cadutoA = m.ora; }
     return e;
   }
-  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; /** ora vera dell'uscita, se è stata in un villaggio */ riposaDa?: number; ricariche: Record<string, number>; /** varianti con più cariche: quante sono via e fra quanto torna la prossima */ cariche?: Record<string, { usate: number; manca: number }>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number>; /** dato da un compagno: non si somma a un altro uguale (docs/03.4) */ altrui?: true }[] }
+  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; operazioni?: [string, string][]; /** ora vera dell'uscita, se è stata in un villaggio */ riposaDa?: number; ricariche: Record<string, number>; /** varianti con più cariche: quante sono via e fra quanto torna la prossima */ cariche?: Record<string, { usate: number; manca: number }>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number; adesso?: true } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number>; /** dato da un compagno: non si somma a un altro uguale (docs/03.4) */ altrui?: true }[] }
   function salva(e: Entita): Salvataggio {
     const st = structuredClone(e.g!.stato), l = lavoro(e), manca = (t: number) => Math.max(0, t - m.ora);
     const extra: Extra = {
       oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ...(m.mappa.sicure.some((z) => distanza(e, z) <= z.raggio) && { riposaDa: m.adesso() }), operazioni: l.operazioni.map((x) => [...x] as [string, string]), ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
       ...(Object.keys(l.cariche).length && { cariche: Object.fromEntries(Object.entries(l.cariche).map(([id, q]) => [id, { usate: q.usate, manca: manca(q.prossima) }])) }),
-      pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
+      pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA), ...(l.eco.adesso && { adesso: true as const }) } : null,
       effetti: e.effetti.filter((f) => ABILITA.has(f.id) || DURATURI.test(f.id)).map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto !== undefined && { pronto: manca(f.dati.pronto) }) }, ...(f.da !== undefined && f.da !== e.id && { altrui: true as const }) })),
     };
     return { versione: 1, stato: st, x: e.x, z: e.z, extra: extra as unknown as Record<string, unknown> };
@@ -230,19 +230,23 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0;
     if (da?.g || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
     const persa = Math.min(st.esp, Math.round(st.espPerSalire * M.perdita)); if (persa <= 0) return;
+    if (st.lacrima) { delete st.lacrima; m.sporca(chi, 'lacrima'); return m.manda({ t: 'annuncio', chiave: 'lacrima.usata' }, { solo: chi.id }); }   // docs/06.7: alla prossima morte non perdi esperienza
     st.esp -= persa; m.sporca(chi, 'esp');
-    l.eco = { x: chi.x, z: chi.z, persa, finoA: m.ora + M.minutiPerRecuperare * 60 };
+    l.eco = { x: chi.x, z: chi.z, persa, finoA: m.ora + M.minutiPerRecuperare * 60, adesso: true };
     m.manda({ t: 'annuncio', chiave: 'eco_lasciata', valori: { persa, x: Math.round(chi.x), z: Math.round(chi.z), minuti: M.minutiPerRecuperare } }, { solo: chi.id });
   });
   function rialzati(e: Entita, dove: 'qui' | 'villaggio'): boolean {
-    if (!e.morto) return true; const l = lavoro(e);
-    if (dove === 'qui' && m.ora - l.cadutoA < RITORNO.attesaQui) return dillo(e, 'rialzati', false, 'attendi');
+    if (!e.morto) return true;
+    if (dove === 'qui' && m.ora - lavoro(e).cadutoA < RITORNO.attesaQui) return dillo(e, 'rialzati', false, 'attendi');
     if (dove !== 'qui') { e.x = m.mappa.nascita.x; e.z = m.mappa.nascita.z; e.dir = m.mappa.nascita.dir; }
+    inPiedi(e, dove === 'qui' ? RITORNO.vitaQui : RITORNO.vitaVillaggio); return true;
+  }
+  function inPiedi(e: Entita, quota: number) {
+    if (!e.morto) return; const l = lavoro(e); if (l.eco) delete l.eco.adesso;
     e.morto = false; e.azione = 'fermo'; e.azioneFinoA = 0; e.ultimoScontro = -999; l.ultimoPvp = -999;
-    e.vita = e.vitaMax * (dove === 'qui' ? RITORNO.vitaQui : RITORNO.vitaVillaggio); e.g!.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita');
+    e.vita = e.vitaMax * quota; e.g!.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita');
     e.g!.invulnerabileFinoA = m.ora + RITORNO.protetto; m.s.combattimento.effetto(e, { id: 'debolezza', durata: DEBOLEZZA.sec, stat: { dannoInflitto: DEBOLEZZA.danno }, da: e });
     m.manda({ t: 'rialzato', chi: e.id, x: e.x, z: e.z }, { vicino: e }); m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id });
-    return true;
   }
 
   // ---------------------------------------------------------------- vita che torna
@@ -268,7 +272,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   }
 
   return {
-    crea, ricalcola, esperienza, salva,
+    crea, ricalcola, esperienza, salva, inPiedi: (e) => inPiedi(e, RITORNO.vitaQui),
     aurei(e, quanti) { const st = e.g!.stato; quanti = Math.round(quanti); if (!Number.isFinite(quanti) || st.aurei + quanti < 0) return false; st.aurei += quanti; m.sporca(e, 'aurei'); return true; },
     comando(e, c) {
       switch (c.t) {

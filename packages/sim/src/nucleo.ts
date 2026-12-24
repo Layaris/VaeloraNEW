@@ -122,7 +122,14 @@ export interface SistemaCombattimento extends Sistema {
   /** mostra il segnale a terra e dopo durata colpisce chi è dentro (il colpo opzionale può essere sostituito da una funzione) */
   pericolo(da: Entita, forma: FormaPericolo, x: number, z: number, dir: number, durata: number, colpo: Colpo | ((presi: Entita[]) => void)): void;
 }
+/** cose che si fanno stando fermi (giocatore/canto.ts), una alla volta */
+export interface SistemaCanti extends Sistema {
+  /** false = ne sta già facendo un'altra. id: l'effetto che si vede su di lui e su `anche`. op: quella dell'esito 'interrotto'. vale: provata a ogni passo, false = si interrompe */
+  inizia(e: Entita, c: { id: string; op: string; sec: number; anche?: Entita[]; vale?(): boolean; fine(): void; rotto?(): void }): boolean;
+  occupato(e: Entita): boolean;
+}
 export interface SistemaGiocatore extends Sistema {
+  /** chi era a terra torna in piedi dov'è, come quando si rialza da solo */ inPiedi(e: Entita): void;
   /** crea il personaggio nuovo o da salvataggio e lo mette nel mondo */
   crea(c: Extract<Comando, { t: 'entra' }>, salvato?: Salvataggio): Entita;
   /** ricalcola attacco, difesa, vita massima... da livello, caratteristiche, oggetti (s.oggetti.bonus), effetti, gruppo */
@@ -182,7 +189,7 @@ export interface SistemaBancarelle extends Sistema {
 }
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
 export interface SistemaMondo extends Sistema { fermento(e: Entita, cosa: 'esperienza' | 'aurei'): number }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle }
+export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };
