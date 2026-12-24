@@ -2,11 +2,13 @@
 import type { Object3D, Vector3 } from 'three';
 import type { Azione } from '@vaelora/protocol';
 import type { Corpo } from './creatura.ts';
+import { vestiRegno } from '../personaggi/regno.ts';
 import { gesto } from './azioni.ts';
 
 export class AltroGiocatore implements Corpo {
-  readonly altezza = 1.85; private forte = false; private vuole = { vel: 0, dir: 0 };
-  constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }) { p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
+  readonly altezza = 1.85; private forte = false; private pesante = false; private vuole = { vel: 0, dir: 0 };
+  constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
+  /** adesso si può colpire: un filo di luce del suo regno sul contorno */ nemico(si: boolean) { vestiRegno(this.p.radice, this.regno, si); }
   /** la lama sta tagliando: la scia nasce dalla sua lama vera, come la nostra */ taglia = false;
   lama(punta: Vector3, base: Vector3) { if (!this.p.puntaLama || !this.p.baseLama) return false; this.p.radice.updateMatrixWorld(true); this.p.puntaLama.getWorldPosition(punta); this.p.baseLama.getWorldPosition(base); return true; }
   get radice() { return this.p.radice; }
@@ -17,9 +19,9 @@ export class AltroGiocatore implements Corpo {
   }
   /** la caduta è una sua mossa: nessuno deve rovesciarlo da fuori */ readonly sa = (clip: string) => clip === 'caduto';
   mossa(id: string, durata: number) { this.p.mossa(gesto(id), durata); }
-  colpito(forte = false) { this.forte = forte; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
+  colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
-  frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte); }
+  frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
   aggiorna(dt: number, distanza: number) { this.p.aggiorna(dt, distanza); }
   libera() { this.p.libera?.(); }
 }

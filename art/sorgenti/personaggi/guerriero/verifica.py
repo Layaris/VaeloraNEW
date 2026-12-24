@@ -10,7 +10,7 @@ def qm(a, b):
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
-SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=3.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
+SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
 ORD = []
 def giu(p):
     for n, o in S.items():
@@ -58,7 +58,7 @@ for nome, m in J.items():
                 c = b[g][:, [0, 2]]; d = np.linalg.norm(c - c[0], axis=1); dice('piede', float(d.max()) * 100, f'{a:.2f}-{z:.2f}s', k); dice('vuoto', float(np.minimum(h, f)[g].max()) * 100, f'{a:.2f}-{z:.2f}s', 'sospeso ' + k)
     # lama
     lat, dm = asse_mano('r'); ax = qv(qi(r0['presa_r'][1]), lat); g = P['presa_r']; l = qv(Q['presa_r'], np.broadcast_to(ax, (n, 3))); A, B = g + l * LAMA[0], g + l * LAMA[1]
-    y = np.minimum(A[:, 1], B[:, 1]); i = int(y.argmin()); dice('suolo', max(0, -y[i]) * 100, f'{t[i]:.2f}s', 'lama')
+    y = np.minimum(A[:, 1], B[:, 1]); i = int(y.argmin()); dice('suolo', max(0, .05 - y[i]) * 100, f'{t[i]:.2f}s', 'lama')
     for c, a, b, r, sp in CORPO:
         p1, p2 = P[a], P[b]
         if sp: p1 = p2 = P[a] + qv(qm(Q[a], np.repeat([qi(r0[a][1])], n, 0)), np.broadcast_to(sp, (n, 3)))

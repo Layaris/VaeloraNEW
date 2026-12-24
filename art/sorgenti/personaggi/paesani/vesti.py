@@ -220,11 +220,17 @@ def rimbocca(p, d, su=.6):
     for j in range(2):
         for i in range(nu - 1): a = n - nu + j * nu + i; q = (a, a + 1, a + nu + 1, a + nu); p.f.append(q if inv else q[::-1])
     p.orlo = 2; return p
-def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012, nu=145, nv=73, ku=3, kv=6, apre=None, base=.012, urti=None, passi=50, ultimo=None, cima=None, orlo=.012, cy=0., schema=None, piega=.35, massa=.25, tira=18, giu=None, stira=0, **k):
+def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012, nu=145, nv=73, ku=3, kv=6, apre=None, base=.012, urti=None, passi=50, ultimo=None, cima=None, orlo=.012, cy=0., schema=None, piega=.35, massa=.25, tira=18, giu=None, stira=0, stira_da=(.35, .75), **k):
     """Gonna o falda: a0..a1 angoli (0 = davanti, pi = dietro). largo: quanto si apre in fondo. apre=(a0, a1) per una gonna aperta o un pannello."""
     chiuso = apre is None; th = np.linspace(*(apre or (0, 2 * np.pi)), nu); W = np.linspace(0, 1, nv)[:, None]; tt = ultimo or c.t; C0 = c.centro(z0); r = np.array([raggio(tt, (*C0, z0), (math.sin(a), -math.cos(a), 0), ultimo=ultimo is not None) or .14 for a in th])
     for _ in range(3): r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
-    on = sum(a * np.sin(th * m + f) for m, a, f in onde); R = r[None] + base + W * largo + on[None] * amp * np.minimum(W * 3, 1); L = giu(th)[None] if giu else (z0 - z1)
+    if isinstance(onde, int):      # pieghe che nascono dalla cintura (e qualcuna più in basso), ognuna con larghezza, forza e direzione sue
+        rs = np.random.RandomState(onde); on = np.zeros((nv, nu)); a0 = 0.
+        while a0 < 2 * np.pi - .15:
+            w_ = rs.uniform(.055, .15); a0 += w_ * rs.uniform(1.5, 3.4); h_ = rs.uniform(.45, 1.7); da = rs.choice([0, 0, .0, .22, .42]); on += h_ * np.exp(-((((th[None] - a0 - rs.uniform(-.16, .16) * W + np.pi) % (2 * np.pi)) - np.pi) / (w_ * (.55 + .85 * W))) ** 2) * liscio(da, da + .30, W) * rs.choice([1, 1, 1, -.6])
+        on = (on - on.mean(1, keepdims=True)) * 1.35
+    else: on = sum(a * np.sin(th * m + f) for m, a, f in onde)[None]
+    R = r[None] + base + W * largo + on * amp * np.minimum(W * 3, 1); L = giu(th)[None] if giu else (z0 - z1)
     if urti and passi:       # si parte già fuori da gambe, stivali e strati sotto
         o = np.vstack([u[0] for u in urti]); of, k0 = [], 0
         for u in urti: of += [tuple(i + k0 for i in q) for q in u[1]]; k0 += len(u[0])
@@ -240,7 +246,7 @@ def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012
     def fai(): t.simula(fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, piega=piega, massa=massa, tira=tira); return t.G
     t.G = ricorda(('gonna2', nome, G, passi, piega, massa, tira, [u[0] for u in (urti or [])]), fai); t.liscia(1)
     if stira:      # l'orlo che si è accartocciato sugli stivali torna a pieghe morbide
-        g = np.array(t.G, float).reshape(nv, nu, 3); w = liscio(.35, .75, W)[..., None]
+        g = np.array(t.G, float).reshape(nv, nu, 3); w = liscio(*stira_da, W)[..., None]
         for _ in range(stira):
             h = g[:, :-1] if chiuso else g; q = (np.roll(h, 1, 1) + 2 * h + np.roll(h, -1, 1)) / 4; q = np.concatenate([q, q[:, :1]], 1) if chiuso else np.concatenate([g[:, :1], q[:, 1:-1], g[:, -1:]], 1); v = q.copy(); v[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4; g = g * (1 - w) + v * w
         t.G = g.reshape(np.shape(t.G))
@@ -341,6 +347,12 @@ def gambiera(c, k, t, mat='bronzo_spalla', z0=.135, z1=.42, ap=1.25, spess=.005)
         for _ in range(4): G[:, 1:-1] = (G[:, :-2] + 2 * G[:, 1:-1] + G[:, 2:]) / 4; G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
         p = griglia(nome + '_' + k, G, mat, dens=1.2, angolo=55); orienta(p, p.v - np.array([ax(z) for z in p.v[:, 2]])); doppio(p, spess); L.append(mescola(p, {'calf_' + k: .75, 'thigh_' + k: .25} if nome == 'ginocchiera' else {'calf_' + k: 1.}))
     return L
+def gambale_tela(c, k, t, z0=.10, z1=.425):
+    """Fasce di tela grezza avvolte sul polpaccio, strette da due lacci: niente metallo."""
+    K, F = c.ossa['calf_' + k][1], c.ossa['foot_' + k][1]; ax = lambda z: F + (K - F) * ((z - F[2]) / (K[2] - F[2])); zz = np.r_[z1 - .010, np.linspace(z1, z0, 17), z0 + .008]; th = np.linspace(0, 2 * np.pi, 21); R = np.array([[min(raggio(t, ax(z), V(math.sin(q), -math.cos(q), 0), ultimo=True, maxd=.2) or .06, .105) for q in th[:-1]] for z in zz])
+    for _ in range(3): R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
+    giro = np.array([[.0045 * abs(math.sin((z * 1.0 + .012 * math.sin(q + (k == 'l'))) * math.pi / .046)) ** .6 for q in th[:-1]] for z in zz]); R = R + .007 + giro; R[0] -= .012; R[-1] -= .012; R = np.c_[R, R[:, 0]]; G = np.array([[ax(z) + V(math.sin(q), -math.cos(q), 0) * R[j, i] for i, q in enumerate(th)] for j, z in enumerate(zz)])
+    p = griglia('gambale_' + k, G, 'tela_gambale', dens=1.0, angolo=70); orienta(p, p.v - np.array([ax(z) for z in p.v[:, 2]])); return mescola(p, {'calf_' + k: 1.})
 def telaio_piede(c, k):
     """Origine sotto il collo del piede, asse avanti (terra), asse di lato."""
     F, B = c.ossa['foot_' + k][1], c.ossa['ball_' + k][1]; y = norm((B - F) * V(1, 1, 0)); x = V(-y[1], y[0], 0) * -1; x = np.cross(y, V(0, 0, 1)); return F * V(1, 1, 0), x, y

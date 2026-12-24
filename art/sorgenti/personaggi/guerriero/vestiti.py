@@ -159,10 +159,10 @@ def pelle(c, pz):
     m = np.array([c.v[list(q)].mean(0) for q in c.f]); A, d, Lg, x, y = c.avamb
     nomi = list(c.w); MW = np.stack([c.w[k] for k in nomi], 1).argmax(1); dom = np.array([nomi[MW[q[0]]] for q in c.f]); from busto import campo_gilet; g = campo_gilet(m)
     uvm = np.array([np.mean([c.uvl[l].uv[:] for l in ll], 0) for ll in c.loop])
-    testa = (uvm[:, 0] > .64) & (uvm[:, 1] > .15) & (uvm[:, 1] < .83)
+    testa = (uvm[:, 0] > .64) & (uvm[:, 1] > .15) & (uvm[:, 1] < .83) & (np.abs(m[:, 0]) < .25)      # l'isola del volto toccava anche due pezze di pelle ai gomiti: spuntavano dal braccio e dal bracciale
     mano = np.isin(dom, [k for k in nomi if k.endswith('_l') and k.split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')])
     ta = ((m - A) @ d) / Lg; brac = np.isin(dom, ['upperarm_l', 'lowerarm_l', 'clavicle_l']) & (m[:, 0] > .13) & ((g < .06) | (ta > -.6)) & (ta < .32) & ~mano; brac |= (m[:, 0] > .125) & (m[:, 0] < .34) & (m[:, 2] > 1.29) & (m[:, 2] < 1.56) & (g < .05) & ~testa & ~mano
-    mano = (uvm[:, 0] > .35) & (uvm[:, 0] < .78) & (uvm[:, 1] < .20) & (m[:, 0] > .3)
+    mano = (uvm[:, 0] > .35) & (uvm[:, 0] < .78) & (uvm[:, 1] < .20) & (m[:, 0] > .3) & (ta > .74)      # solo la mano: l'isola arrivava al gomito e spuntava dal braccio scolpito e dal bracciale
     bus = (~testa) & (m[:, 2] > 1.25) & (np.abs(m[:, 0]) < .13) & (g < .03) & ((m[:, 1] < .02) | (m[:, 2] > 1.57)) & ~mano; bus |= (~testa) & ~mano & (np.abs(m[:, 0]) > .12) & (np.abs(m[:, 0]) < .245) & (m[:, 2] > 1.28) & (m[:, 2] < 1.50) & (g < .05)
     bus |= (~testa) & np.isin(dom, ['neck_01', 'head'])
     def isola(nome, sel, mat, dens, **k):

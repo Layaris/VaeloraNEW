@@ -62,7 +62,7 @@ def gambe(c, pz):
     L.append(piastra('ala_l', lambda u, w: np.minimum(lo(u) - w, w - up(u) + .004), lambda u, w, q, t: rad(q, t) + .017 + .030 * max(0, 1 - abs(u) * 1.35) * liscio(0, .5, w) + .008 * abs(u) ** 2, 23, 15, .512, .322, 1.42, 1.9, .007))
     # scudo del ginocchio: piramide con spigolo centrale, bordo dorato, alto oltre lo sbuffo
     def scudo():
-        g_ = np.array([-1, -.92, -.83, -.75, -.50, -.25, 0, .25, .50, .75, .83, .92, 1]); U, W = np.meshgrid(g_, g_); w_ = W * .092; m = np.interp(W, [-1, -.72, -.30, .35, .66, 1], [.012, .36, .82, 1.0, .93, .012]); x = U * m * .080; ab = np.abs(U); f = .124 + .058 * np.interp(W, [-1, -.1, 1], [.50, .95, .74]) - ab * m * .050 + .022 * W * (1 - ab)
+        g_ = np.array([-1, -.92, -.83, -.75, -.50, -.25, 0, .25, .50, .75, .83, .92, 1]); U, W = np.meshgrid(g_, g_); w_ = W * .092; m = np.interp(W, [-1, -.70, -.28, .38, .52, .78, 1], [.012, .38, .82, 1.0, .93, .47, .012]); x = U * m * .080; ab = np.abs(U); f = .124 + .058 * np.interp(W, [-1, -.1, 1], [.50, .95, .74]) - ab * m * .062 + .022 * W * (1 - ab)
         cor = np.maximum(ab, np.abs(W)); f = f + .016 * np.clip(1 - np.maximum(ab / .72, np.abs(W + .05) / .74), 0, 1) + .0065 * liscio(.76, .82, cor)      # orlo grosso rialzato, dentro una piramide sfaccettata
         cc = centro(.495); G = np.stack([cc[0] + .006 + x, cc[1] - f, .520 + w_], -1)[::-1]; p = griglia('scudo_l', G, 'piastra', dens=2.0, angolo=35, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .006), 'calf_l')
     L.append(scudo())
