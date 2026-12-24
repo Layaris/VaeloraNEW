@@ -12,7 +12,7 @@ function leggi(v: unknown, su = ''): void {
 }
 export const immagini = () => (elenco ??= fetch(RADICE + 'oggetti/indice.json').then(async (r) => { if (r.ok && /json/.test(r.headers.get('content-type') ?? '')) leggi(await r.json()); }).catch(() => undefined));
 function carica(url: string, largo: number): Promise<Figura> {
-  let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = fetch(url).then(async (r) => (r.ok && /image/.test(r.headers.get('content-type') ?? '') ? createImageBitmap(await r.blob(), { resizeWidth: largo, resizeQuality: 'high' }) : null)).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
+  let p = figure.get(url); if (!p) { inCorso++; figure.set(url, (p = fetch(url).then(async (r) => { if (!r.ok || !/image/.test(r.headers.get('content-type') ?? '')) return null; const f = await r.blob(), b = await createImageBitmap(f); return b.width > largo ? createImageBitmap(b, { resizeWidth: largo, resizeQuality: 'high' }) : b; }).catch(() => null).finally(() => { if (!--inCorso) for (const f of attesa.splice(0)) f(); }))); } return p;
 }
 /** l'immagine giusta per forma e livello, o null se non è ancora stata fatta */
 export async function figuraDi(forma: string, livello: number, caselle: number): Promise<Figura> {
