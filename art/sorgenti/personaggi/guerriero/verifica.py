@@ -4,7 +4,7 @@ import json, sys, math, os
 import numpy as np
 lav = os.path.abspath(sys.argv[1]); parla = '-v' in sys.argv; solo = [a for a in sys.argv[2:] if a != '-v']
 S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); LAMA = (.10, .93)     # lama lungo l'asse dell'impugnatura, metri
-LIM = dict(piede=3., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
+LIM = dict(piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
 def qm(a, b):
     ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0); return np.stack([aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz], -1)
 def qi(a): return a * np.array([-1, -1, -1, 1.])
@@ -45,6 +45,12 @@ for nome, m in J.items():
                 sc = np.abs(np.cumsum(vz[g] + m['vel'])) / fps * 100 if len(g) else np.zeros(1); dice('piede', float(sc.max()), '', 'corsa ' + k)
             else: dice('piede', float(np.ptp(b[:, [0, 2]], axis=0).max()) * 100, '', k)
         else:
+            # passi strisciati: strada fatta con la pianta a meno di un centimetro da terra fuori dagli appoggi
+            bas = h < .010; s_ = np.linalg.norm(np.diff(b[:, [0, 2]], axis=0), axis=1); c_ = 0.; mx, qd = 0., 0.
+            for i in range(1, n):
+                c_ = c_ + s_[i-1] if bas[i] and bas[i-1] else 0.
+                if c_ > mx: mx, qd = c_, t[i]
+            dice('striscia', mx * 100, f'{qd:.2f}s', k)
             for a, z in m['appoggi'][k]:
                 g = (t >= a + .01) & (t <= z - .01)
                 if g.sum() < 2: continue

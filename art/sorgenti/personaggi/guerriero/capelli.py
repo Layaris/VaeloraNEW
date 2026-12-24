@@ -8,7 +8,8 @@ def attaccatura(phi):   # altezza della linea dei capelli per angolo: 0 = fronte
     return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.75, 2.1, 2.6, 3.15], [1.812, 1.815, 1.806, 1.782, 1.745, 1.745, 1.772, 1.748, 1.692, 1.660, 1.655])
 def campo(x, y, z):
     phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .002 * np.sin(phi * 57)) / .014 + .5, 0, 1)
-OSSA = {'capelli_ciuffo': (V(.0, -.135, 1.822), V(.012, -.185, 1.770)), 'capelli_alto': (V(0, -.05, 1.86), V(0, -.045, 1.935)), 'capelli_nuca': (V(0, .055, 1.72), V(0, .075, 1.63))}
+_s = lambda *a: volto.scala(np.array([a]), np.ones(1), V(0, -.0488, 1.7010))[0]
+OSSA = {'capelli_ciuffo': (_s(.0, -.150, 1.845), _s(.012, -.190, 1.775)), 'capelli_alto': (_s(0, -.05, 1.86), _s(0, -.045, 1.945)), 'capelli_nuca': (_s(0, .055, 1.72), _s(0, .075, 1.64))}
 TIPI = 5
 # Sagoma della massa di capelli misurata sulla tavola (quota -> mezza larghezza, davanti, dietro), misure prima della scala della testa
 QZ = [1.640, 1.678, 1.716, 1.754, 1.784, 1.818, 1.848, 1.878, 1.896, 1.910]
@@ -32,7 +33,7 @@ def su_volto(P): return 108 + P[..., 0] * volto.KV, 108.8 + (volto.ZO - P[..., 2
 def su_profilo(P): return 42 + (90 + (.088 - P[..., 1]) * 2218) / 7, 80 - (P[..., 2] - volto.ZO) * volto.KP
 def su_retro(P): return 116 + (382 - P[..., 0] * 2656) / 7.7, 5 + (640 - (P[..., 2] - 1.701) * 2656) / 7.7
 def crea(c, pz):
-    rs = np.random.RandomState(23); u = rs.uniform; ph0 = c.testa0; S = volto.SCALA; giu_ = lambda P: ph0 + (np.asarray(P, float) - ph0) * S; ts = c.t; O = V(0, YC, ZC); cen = giu_(O)
+    rs = np.random.RandomState(23); u = rs.uniform; ph0 = c.testa0; giu_ = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = V(0, YC, ZC); cen = giu_(O)
     def th_orlo(phi):
         a, b = .3, 2.75
         for _ in range(20): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * massa(d[None])[0])[2] > orlo(phi) else (a, m)

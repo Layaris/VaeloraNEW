@@ -4,13 +4,13 @@ import * as THREE from 'three';
 
 interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number }
 const TIPI: [RegExp, Taratura][] = [
-  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: -0.04 }],
+  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: 0.0001 }],
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
   [/^strac/, { molla: 0.025, freno: 0.93, peso: 0.9, vento: 1.2, raggio: 0.02 }],
   [/./, { molla: 0.035, freno: 0.925, peso: 0.9, vento: 0.9, raggio: 0.02 }],
 ];
-interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number }
+interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
@@ -26,11 +26,15 @@ export class Molle {
       const osso = o as THREE.Bone; const figlio = osso.children.find((c) => (c as THREE.Bone).isBone);
       const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
       const lung = asse.length(); indice.set(osso, this.punti.length);
-      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, tar: TIPI.find(([r]) => r.test(osso.name))![1], asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7 });
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, tar: TIPI.find(([r]) => r.test(osso.name))![1], asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
     const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3() }); };
     for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135, 0.142); c('calf_' + l, 'foot_' + l, 0.120, 0.075); }
+    // a riposo un telo può già stare dentro la capsula (le falde poggiano sulla coscia): la capsula per lui è larga al massimo quanto a riposo, così non lo gonfia mai
+    radice.updateMatrixWorld(true); const scala = radice.getWorldScale(s).x || 1;
+    for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
+    for (const k of this.punti) { meta.copy(k.asse).multiplyScalar(k.lung); k.osso.localToWorld(meta); k.lim = this.capsule.map((c) => { d.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(meta).sub(c.pa).dot(d) / d.lengthSq(), 0, 1); return e.copy(c.pa).addScaledVector(d, u).distanceTo(meta) * 0.97 / scala; }); }
   }
   /** Rimette tutto a riposo: dopo un teletrasporto o quando il personaggio torna vicino. */
   azzera() { this.fermo = true; for (const p of this.punti) p.osso.quaternion.copy(p.riposoQ); }
@@ -56,8 +60,9 @@ export class Molle {
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
       }
-      if (k.tar.raggio !== 0) for (const c of this.capsule) {
-        s.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(k.p).sub(c.pa).dot(s) / s.lengthSq(), 0, 1); const r = c.ra + (c.rb - c.ra) * u + k.tar.raggio; e.copy(c.pa).addScaledVector(s, u); s.copy(k.p).sub(e); const l = s.length();
+      if (k.tar.raggio !== 0) for (let i = 0; i < this.capsule.length; i++) {
+        const c = this.capsule[i];
+        s.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(e.copy(k.p).sub(c.pa).dot(s) / s.lengthSq(), 0, 1); const r = Math.min(c.ra + (c.rb - c.ra) * u + k.tar.raggio, k.lim[i]); e.copy(c.pa).addScaledVector(s, u); s.copy(k.p).sub(e); const l = s.length();
         // si spinge verso il lato di riposo, così un telo non resta mai dall'altra parte della gamba
         if (l < r) { e.copy(meta).sub(e).normalize().multiplyScalar(0.35 * r).add(s); const h = e.length() || 1; k.p.addScaledVector(e, (r - l) / h); }
       }

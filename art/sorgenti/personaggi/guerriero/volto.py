@@ -4,7 +4,7 @@ import functools, math
 import numpy as np
 from geo import *
 import foto, disegni
-SCALA = .955                                  # la testa della tavola è un po' più piccola della base
+SCALA, ALZA = .83, V(0, -.004, .013)           # nella tavola la figura è alta 7,6 teste: la testa di base è troppo grande e il collo corto
 KV, KP, ZO = 3307 / 5, 2867 / 9, 1.7449      # pixel per metro sul volto e sul profilo; quota degli occhi
 #            nostro (x, z)        tavola (x, z)
 MIRE = [((.0342, 1.7449), (.0390, 1.7449)), ((.0214, 1.7446), (.0221, 1.7405)), ((.0457, 1.7449), (.0535, 1.7462)), ((.0332, 1.7485), (.0385, 1.7506)), ((.0332, 1.7413), (.0385, 1.7396)),
@@ -21,8 +21,8 @@ def modella(P):
     P = P.copy(); f = liscio(.035, -.045, P[:, 1]) * liscio(1.555, 1.60, P[:, 2]); d = sposta(P); P[:, 0] += d[:, 0] * f; P[:, 2] += d[:, 1] * f; x, z = np.abs(P[:, 0]), P[:, 2]; g = lambda cx, sx, cz, sz: np.exp(-((x - cx) / sx) ** 2 - ((z - cz) / sz) ** 2); fr = liscio(-.06, -.10, P[:, 1])
     P[:, 1] += fr * (-.0075 * g(0, .013, 1.698, .016) - .0045 * g(0, .010, 1.722, .018) - .0070 * g(.028, .030, 1.7615, .0085) - .0035 * g(0, .012, 1.752, .010) + .0030 * g(0, .022, 1.622, .014) - .0025 * g(.052, .013, 1.716, .013) + .0040 * g(.046, .014, 1.680, .016))
     return P
-def scala(P, w, ph): return P + (ph + (P - ph) * SCALA - P) * np.asarray(w)[:, None]
-def disfa(P, ph): return ph + (P - ph) / SCALA
+def scala(P, w, ph): return P + (ph + (P - ph) * SCALA + ALZA - P) * np.asarray(w)[:, None]
+def disfa(P, ph): return ph + (P - ph - ALZA) / SCALA
 def occhio(v):
     """Globo più grande e un filo più indietro, così la palpebra lo copre come nella tavola."""
     c = (v.max(0) + v.min(0)) / 2; r = (v.max(0) - v.min(0)).max() / 2; d = sposta(c[None])[0]; n = V(c[0] + d[0], 0, c[2] + d[1]); R = r * 1.16; n[1] = c[1] + (R - r) + .0012; return n + (v - c) * 1.16, n, R
