@@ -24,6 +24,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 24 | Misure per i punti 6, 7, 8 e 18 | B | sì |
 | 25 | Vita sociale: due regole che mancano | B | sì |
 | 26 | Bancarelle e mercato: quello che manca | B, poi A | in parte |
+| 27 | Cose piccole appena costruite: che cosa manca | B, poi A | sì |
 
 ---
 
@@ -332,7 +333,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 16 | Quale regno si apre per primo | due regni, ma la prima mappa di Umbrar non esiste | si prova con **Solenne**; Umbrar si apre quando la sua mappa è bella uguale | una mappa ottima vale più di due a metà | A e B |
 | 17 | Premio delle Tre Torri | +8% esperienza a tutto il regno che vince | Aurei e aspetti al posto dell'esperienza | chi vince cresce più in fretta e vince ancora | B |
 | 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | piccolo fattore solo tra giocatori (numeri in `docs/STATO-B.md`) | nessuna classe deve essere sbagliata | B |
-| 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; assente dopo 5 minuti; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
+| 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
 | 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
@@ -464,7 +465,7 @@ La parte scritta è nel gioco: menu sugli altri giocatori, equipaggiamento da gu
 
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
-| dopo quanto tempo fermo si diventa **assente** da soli (docs/16.1) | solo se lo scegli tu | 2 minuti | è lo stesso tempo dopo cui il gruppo ti considera fermo |
+| dopo quanto tempo fermo si diventa **assente** da soli (docs/16.1) | solo se lo scegli tu | 2 minuti (qui prima c'era scritto anche 5, al punto 19: vale questa) | è lo stesso tempo dopo cui il gruppo ti considera fermo |
 | sussurri e amicizia **tra i due regni** | no | no, tranne a Porto Franco | là i due regni commerciano: devono potersi parlare |
 
 ---
@@ -479,6 +480,8 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 | quanto costa passare da 40 a **80 oggetti** | spento | 500.000 Aurei, una volta sola | circa due ore e mezza di caccia al livello 30 (STIMATO); si paga una volta e toglie Aurei dal gioco |
 | la bancarella **nel Borgo** (punto 8) | spenta: basta una riga nei dati | sì, in uno spiazzo segnato, non in tutta la zona sicura | senza un posto segnato coprirebbero il Fabbro e il portale |
 | da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
+| i **colori** delle stoffe | sei, scelti da noi: rosso, blu, verde, ocra, viola, panna | va bene così | docs/13.2 dice "scegli i colori", non quali |
+| quanto è lungo il **cartello** | 32 lettere, scelte da noi | va bene così | di più non si legge sopra il banco, soprattutto sul telefono |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
 
 ### Cerca al mercato: costruito, quattro cose da confermare
@@ -494,3 +497,69 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 |---|---|---|
 | **Ordini d'acquisto** | quanto durano, quanti a testa, se gli Aurei si bloccano subito | 3 giorni, 10 a testa, Aurei bloccati all'inizio |
 | **Casa delle Aste** | quanti pezzi a testa, se c'è una tassa per mettere, prezzo minimo di partenza | 3 a testa, nessuna tassa per mettere, la solita tassa del 5% se si vende |
+
+---
+
+## 27. Cose piccole appena costruite: che cosa manca
+**DA APPROVARE** · Chi: B; A i movimenti del corpo e le persone nella mappa
+
+La regola era già scritta e adesso è nel gioco. Qui c'è solo quello che i documenti **non** dicono. "Spento" vuol dire che senza il numero non funziona.
+
+### Rialzare un compagno e Lacrima dell'Eco (docs/02.5, 06.7)
+| Domanda | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| ci si può anche rialzare **da soli sul posto**, dopo 5 secondi e con il 30% della vita: così il compagno non serve | tutti e due | da soli sul posto dopo 20 secondi; con un compagno subito dopo i suoi 5 | aiutarsi deve valere la pena |
+| con quanta vita ci si rialza grazie a un compagno | 30%, come da soli | 50% | premia chi si ferma ad aiutare |
+| la Lacrima si accende prima, o si usa da terra | tutte e due le cose | va bene così | chi se ne ricorda tardi non resta fregato |
+| dove si trova la Lacrima | da nessuna parte | punto 23, materiali | |
+
+### Frammenti d'Eco (docs/06.6)
+| Domanda | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| quanto costa **togliere** un Frammento | spento | come riparare la casella: 5.000 Aurei per il fattore del livello | un prezzo solo da ricordare |
+| quanta **Polvere d'Eco** vuole il Saggio per un frammento a scelta | non costruito | si decide insieme a quanta ne dà la Fenditura | non è scritta nemmeno quella |
+
+### Barra veloce e pozioni da sole (docs/17.8, 04.8)
+| Domanda | Com'è adesso | Proposta |
+|---|---|---|
+| quante caselle e quante pagine | 4 caselle, 2 pagine | va bene così |
+| quali tasti | 7, 8, 9, 0 e T per cambiare pagina | va bene così |
+| le pozioni da sole partono spente? | sì, la soglia la sceglie chi gioca, da 0 a 90% | va bene così |
+
+### Riprendere i punti abilità (docs/02.3)
+| Domanda | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| le abilità già cresciute con i **libri** | restano come sono, tornano solo i punti delle altre | va bene così | nessuno deve perdere mesi di libri |
+| quanto costa | come per le caratteristiche | va bene così | |
+
+### Cercare compagni e chiamare il gruppo (docs/01.5, 01.7)
+| Domanda | Com'è adesso | Proposta |
+|---|---|---|
+| per che cosa si cercano compagni | cacce, Pietre, Covi, missioni | aggiungere i dungeon quando ci sono |
+| quando "trovami un gruppo" vi mette insieme | da tre persone in su, se può con chi resiste, chi cura e chi colpisce | va bene così |
+| quanto vale una chiamata del capo | 60 secondi per rispondere | va bene così |
+| i **mercenari** | non costruiti: mancano forza, prezzo in Aurei per livello e come si comportano | dopo la prima mappa |
+
+### Corno del Branco (docs/06.7)
+**Spento.** Raggio e attesa sono al punto 13 (15 m, 60 secondi). Mancano anche: se si consuma (proposta: no) e dove si trova (proposta: premio della caccia di livello 20).
+
+### Bacheca del Borgo (docs/10.4)
+**Spenta.** Tre incarichi al giorno che si accumulano per tre giorni, 5% del livello in tutto: la regola c'è. Mancano **gli incarichi** e **chi li dà**.
+- Proposta: dieci incarichi dalle bestie della Valle ("abbatti 15 volpi", "rompi una Pietra", "porta 5 pelli"), tre a caso al giorno, uguali per tutti. Li dà il Capitano della Guardia, accanto alle sue Cacce.
+- Quando si accende va aggiunta la sua finestra.
+
+### Gesti (docs/16.1)
+Il documento ne vuole **24** e ne nomina quattro: sedersi, abbraccio, sfida, ballo. Abbiamo aggiunto il **saluto**. Oggi si vede solo una riga in chat: il corpo lo muove la parte A.
+- Proposta per gli altri 19: inchino, applauso, risata, pianto, rabbia, sì con la testa, no con la testa, indicare, "vieni qui", "aspetta", esultare, paura, pensare, sbadiglio, dormire a terra, saluto militare, preghiera, brindisi (da due), stretta di mano (da due).
+- Proposta: ballare si può anche da soli.
+
+### Segno sopra chi ha una missione (docs/10.8)
+| Domanda | Com'è adesso | Proposta |
+|---|---|---|
+| vale anche per le **Ricerche** del Saggio? | no, solo per le Cacce del Capitano | sì: oro se c'è una ricerca nuova, azzurro se hai in borsa quello che cerca |
+
+### Segnalibri (docs/07.7)
+| Domanda | Com'è adesso | Proposta |
+|---|---|---|
+| i 10 minuti valgono per ognuno o per tutti e sei | per tutti insieme | va bene così |
+| si possono usare per tornare in mezzo a una battaglia | no se stai combattendo tu; il posto può essere ovunque | va bene così |

@@ -112,7 +112,7 @@ Pietre con una legge propria, Fabbro che non distrugge, niente forza in vendita,
 Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con un sistema nostro. Una riga per meccanica, anche piccola.
 
 - **Nei documenti**: il capitolo. **OMESSA, ora...** vuol dire che mancava e che oggi è stata scritta in quel capitolo.
-- **Nel gioco**: guardato nel codice (`packages/sim`, `apps/client`, `apps/server`) il 24/12/2026, non nei documenti. "Sì" vuol dire che la regola funziona, non che la grafica è finita.
+- **Nel gioco**: guardato nel codice (`packages/sim`, `apps/client`, `apps/server`) il 24/12/2026 (riguardato la sera), non nei documenti. "Sì" vuol dire che la regola funziona, non che la grafica è finita.
 - **Chi**: parte A (quello che si vede) o parte B (regole, server, interfaccia).
 - **1-26**: serve nella prima mappa.
 - Le modalità Ostile e Libera, il grado e gli oggetti persi sono descritti dalla wiki [27]. Pace, Vendetta e Gilda, i duelli e il menu sui giocatori vengono dal ricordo di Daniele e dalla conoscenza comune del gioco: **nelle pagine lette non sono spiegati**. Cavallo, animali, pesca e miniera: [28].
@@ -121,21 +121,21 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Schermata dei personaggi** | più personaggi per conto, si sceglie e si entra | 01.1 | no: si entra subito con un guerriero di nome fisso | A e B | sì |
-| **Creazione del personaggio** | regno, classe, aspetto, nome | 01.1 | no: la simulazione accetta tutto, manca la schermata | A e B | sì |
+| **Schermata dei personaggi** | più personaggi per conto, si sceglie e si entra | 01.1 | **sì**, solo giocando in rete: elenco con luogo e ultimo accesso; da soli si entra subito | A e B | sì |
+| **Creazione del personaggio** | regno, classe, aspetto, nome | 01.1 | in parte: regno, classe, corpo e nome, solo in rete; mancano volto e capelli | A e B | sì |
 | **Cancellare un personaggio** | si cancella con un codice | OMESSA, ora 01.1 | no | B | sì |
 | **Nome sopra la testa degli altri** | si legge da lontano | 17.5 | **sì**: nome in bianco, azzurro se è del gruppo | B | sì |
 | **Livello accanto al nome** | sempre visibile | OMESSA, ora 17.8 | **sì**: c'è sugli altri giocatori e sui mostri | B | sì |
-| **Il proprio nome sopra la testa** | si vede anche il proprio | OMESSA, ora 17.8 | no: il gioco lo salta; in lavorazione oggi | B | sì |
-| **Titolo del grado accanto al nome** | buono, neutrale, crudele... | OMESSA, ora 17.8 (i nove titoli in 11.6) | in parte: la simulazione calcola e manda i nove titoli; la scritta è in lavorazione | B | sì |
+| **Il proprio nome sopra la testa** | si vede anche il proprio | OMESSA, ora 17.8 | **sì**, si può spegnere | B | sì |
+| **Titolo del grado accanto al nome** | buono, neutrale, crudele... | OMESSA, ora 17.8 (i nove titoli in 11.6) | **sì**: i nove titoli, con il loro colore | B | sì |
 | **Gilda e stemma sopra la testa** | nome della gilda sopra quello del giocatore | OMESSA, ora 17.8 | no | A e B | no |
-| **Regno riconoscibile dal nome** | i nemici si distinguono subito | OMESSA, ora 17.8 | no: il regno arriva già al client ma non si disegna | B | sì |
-| **Nome rosso per chi si può attaccare** | colore diverso per nemici e criminali | OMESSA, ora 17.8 | in parte: il colore è pronto, ma il server non lo accende mai per i giocatori | B | sì |
+| **Regno riconoscibile dal nome** | i nemici si distinguono subito | OMESSA, ora 17.8 | **sì**: simbolo del regno accanto al nome | B | sì |
+| **Nome rosso per chi si può attaccare** | colore diverso per nemici e criminali | OMESSA, ora 17.8 | **sì** | B | sì |
 | **Titoli guadagnati** | premio di eventi e imprese, si sceglie quale mostrare | 14.7 | no | B | no |
 | **Mostrare o nascondere i nomi** | tasto o opzione | 17.4 | in parte: solo tutto o niente, nelle impostazioni | B | sì |
 | **Finestra Personaggio** | attacco, difesa, punti da spendere | 17.4 | **sì** | B | sì |
 | **Quattro caratteristiche** | vita, intelligenza, forza, destrezza | 02.3 | **sì** | B | sì |
-| **Azzerare i punti** | si ridanno i punti | 02.3 | in parte: caratteristiche sì, punti abilità no | B | sì |
+| **Azzerare i punti** | si ridanno i punti | 02.3 | **sì**, dal Maestro delle Vie: caratteristiche e abilità; quelle cresciute con i libri restano. La persona manca nella mappa | B | sì |
 | **Cambio di nome, volto, regno** | a pagamento o con oggetti | 01.1, 13.5 | no | B | no |
 
 ### Crescita e morte
@@ -146,31 +146,31 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Esperienza secondo la differenza di livello** | troppo bassi non danno niente | 01.4 | **sì** | B | sì |
 | **Morte: si perde esperienza** | una parte del livello | 02.5 | **sì**: dal livello 15, se ne recupera il 75% | B | sì |
 | **Rinascere sul posto o in città** | due scelte dopo pochi secondi | 02.5 | **sì** | B | sì |
-| **Farsi rialzare da un compagno** | lo sciamano o un oggetto | 02.5 | no | B | sì |
+| **Farsi rialzare da un compagno** | lo sciamano o un oggetto | 02.5 | **sì**: 5 secondi, tre volte per scontro | B | sì |
 | **Protezione appena rinati** | qualche istante senza danni | 02.5, 11.7 | **sì**: 3 secondi | B | sì |
-| **Oggetto perso da chi è cattivo** | dal livello 50 e con grado negativo: 20-80% di lasciare da 1 a 40 oggetti della borsa, 5-40% di perderne di indossati | 11.6, deciso il 24/12 | no: da noi uno solo, mai indossato | B | sì |
-| **Oggetto perso da tutti, raramente** | lì solo chi ha il grado negativo | 11.6, deciso il 24/12 (idea di Daniele) | no: circa 1%, se chi ti batte ha al massimo 5 livelli in più | B | sì |
+| **Oggetto perso da chi è cattivo** | dal livello 50 e con grado negativo: 20-80% di lasciare da 1 a 40 oggetti della borsa, 5-40% di perderne di indossati | 11.6, deciso il 24/12 | in parte: pronto ma spento, i numeri sono da approvare (docs/35, 1) | B | sì |
+| **Oggetto perso da tutti, raramente** | lì solo chi ha il grado negativo | 11.6, deciso il 24/12 (idea di Daniele) | in parte: pronto ma spento, insieme alla riga sopra | B | sì |
 | **Protezione degli oggetti quando si muore** | un anello che cade al posto degli oggetti | OMESSA, ora 11.6 (Anello del Giuramento) | no | B | sì |
-| **Protezione dell'esperienza quando si muore** | una collana che dimezza la perdita, una medaglia che la annulla | 02.5, 06.7 (Lacrima dell'Eco) | in parte: è nei dati, non si può usare | B | sì |
+| **Protezione dell'esperienza quando si muore** | una collana che dimezza la perdita, una medaglia che la annulla | 02.5, 06.7 (Lacrima dell'Eco) | in parte: la Lacrima dell'Eco si usa, ma nessuno la lascia ancora cadere (docs/35, 23) | B | sì |
 
 ### Combattimento tra giocatori
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Modalità Pace** | non attacchi nessuno | 11.10 | in parte: nella simulazione da oggi; pulsante in lavorazione | B | sì |
-| **Attaccare chi è cattivo senza perdere grado** | anche i compagni di regno, con la modalità Ostile | OMESSA, ora 11.10 | no: da noi vale anche in Pace; il codice in Pace oggi blocca tutto | B | sì |
+| **Modalità Pace** | non attacchi nessuno | 11.10 | **sì** | B | sì |
+| **Attaccare chi è cattivo senza perdere grado** | anche i compagni di regno, con la modalità Ostile | OMESSA, ora 11.10 | **sì**, anche in Pace | B | sì |
 | **Modalità Vendetta o ostile** | Ostile: colpisci chi ha un grado cattivo; Vendetta: chi ti ha attaccato | OMESSA, ora 11.10 | no | B | sì |
 | **Modalità Gilda** | colpisci chi non è della tua gilda | 11.1 (Compagnia) | no | B | no |
-| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | in parte: nella simulazione da oggi, solo nelle mappe di nessuno dal 30 | B | sì |
-| **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | no: in lavorazione oggi | B | sì |
+| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | **sì**, solo nelle mappe di nessuno dal 30 (docs/35, 2) | B | sì |
+| **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | **sì** | B | sì |
 | **Protezione sotto il livello 15** | nessuno può attaccarti | 11.1 | **sì** | B | sì |
 | **Zone sicure nei villaggi** | niente combattimento | 11.1 | **sì**: anche i mostri restano fuori | B | sì |
-| **Avviso quando entri o esci dalla zona sicura** | si sa sempre dove si è | OMESSA, ora 11.10 | in parte: cambia solo il nome del luogo sotto la minimappa | B | sì |
+| **Avviso quando entri o esci dalla zona sicura** | si sa sempre dove si è | OMESSA, ora 11.10 | **sì** | B | sì |
 | **Combattimento tra regni** | i nemici si attaccano sulla mappa | 11.1 | in parte: funziona ovunque dal 15 anche nella prima mappa, dove docs/11.1 dice solo duelli | B | sì |
-| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | in parte: scende con le uccisioni ingiuste; sale ancora col tempo, deve salire coi mostri | B | sì |
+| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | in parte: scende con le uccisioni ingiuste; salire uccidendo mostri è pronto ma spento (docs/35, 1) | B | sì |
 | **Guardie che attaccano i criminali e i nemici** | proteggono il villaggio | 11.6 (criminali), OMESSA, ora 11.10 (nemici) | no: la guardia è solo una persona ferma | A e B | no |
 | **Nascondere il proprio grado** | un mantello che lo copre | OMESSA, ora 11.10 | no | B | no |
-| **Duello a richiesta** | sfida, accetta, si combatte | 11.3 | no | B | sì |
+| **Duello a richiesta** | sfida, accetta, si combatte | 11.3 | **sì**: tre round, scommessa; manca la misura del cerchio (docs/35, 21) | B | sì |
 | **Arena e tornei** | round, spettatori | 11.3 | no | A e B | no |
 | **Zona tutti contro tutti** | nomi nascosti | 11.8 | no | A e B | no |
 | **Guerra tra regni a orario** | bandiere o torri | 11.4, 11.5 | no | A e B | no |
@@ -187,7 +187,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Stordimento, veleno, caduta, rallentamento** | stati negativi | 04 | **sì** | B | sì |
 | **Critico, perforazione, schivata, blocco** | probabilità dell'arma e dei bonus | 04, 06.5 | **sì** | B | sì |
 | **Mostri che attaccano per primi o no** | alcune specie sono tranquille | 04.9, 08 | **sì** | B | sì |
-| **Oggetto che attira tutti i mostri vicini** | si raduna un branco con un gesto | OMESSA, ora 06.7 | no: solo l'Urlo del Guerriero attira | B | sì |
+| **Oggetto che attira tutti i mostri vicini** | si raduna un branco con un gesto | OMESSA, ora 06.7 | in parte: il Corno del Branco è pronto ma spento, mancano raggio e attesa (docs/35) | B | sì |
 | **Mostri più forti con un nome** | boss di mappa a orario | 08 | in parte: regole pronte, nessuno è nella mappa | A e B | sì |
 | **Varianti della stessa bestia** | affamata, maledetta | 08 | in parte: poche, e quasi nessuna nella mappa | A e B | sì |
 | **Forte contro una famiglia, elementi** | bonus contro animali, demoni... | 04, 06.5 | no: mancano nei dati dei mostri | B | no |
@@ -197,7 +197,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Scelta della scuola da un maestro** | al livello 5 | 03.2 | in parte: le regole ci sono; il maestro manca nella mappa, si fa dal menu | A e B | sì |
+| **Scelta della scuola da un maestro** | al livello 5 | 03.2 | in parte: finestra del Maestro delle Vie pronta; la persona manca nella mappa, si fa anche dal menu | A e B | sì |
 | **Punti abilità** | uno a livello | 03.3 | **sì** | B | sì |
 | **Gradi con libri** | libri per salire | 03.3 | **sì** | B | sì |
 | **Pietre dell'anima** | ultimo gradino, con rischio e grado morale | 03.3 (Pietre del Ricordo) | in parte: si usano, ma la Fama per pagarle non si guadagna | B | no |
@@ -214,22 +214,22 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Raccogliere con un tasto** | prende ciò che è vicino | 17.3 | **sì** | B | sì |
 | **Bottino riservato per qualche secondo** | poi è di tutti | 01.6 | **sì**: 15 secondi, poi il gruppo, poi tutti | B | sì |
 | **Impilare pozioni e materiali** | fino a 200 | 06.7 | **sì** | B | sì |
-| **Dividere una pila** | si separa una parte | OMESSA, ora 06.3 | no: si divide solo nello scambio | B | sì |
+| **Dividere una pila** | si separa una parte | OMESSA, ora 06.3 | **sì** | B | sì |
 | **Gettare un oggetto a terra** | chiunque lo prende | OMESSA, ora 06.3 | **sì**: chiede conferma | B | sì |
-| **Barra veloce per pozioni e oggetti** | quattro pagine di caselle | OMESSA, ora 17.8 | in parte: una pagina: 6 abilità e 2 pozioni; tonici e pergamene solo dalla borsa | B | sì |
+| **Barra veloce per pozioni e oggetti** | quattro pagine di caselle | OMESSA, ora 17.8 | **sì**: oltre a 6 abilità e 2 pozioni, quattro caselle su due pagine | B | sì |
 | **Equipaggiare con doppio clic o trascinando** | - | 17 | **sì** | B | sì |
 | **Nomi colorati e a terra** | si vede subito che cosa è caduto | 04, 30 | **sì** | B | sì |
 | **Bagliore dal +7 in su** | si vede addosso | 06.4 | no: il server manda il grado, il disegno no | A | sì |
 | **Oggetti addosso visibili a tutti** | - | 06.2 | in parte: solo il guerriero, sempre con lo stesso abito | A | sì |
 | **Fabbro da +1 a +9** | - | 06.4 | **sì** | B | sì |
-| **Trascinare l'oggetto sul fabbro** | si lascia l'oggetto sulla persona | OMESSA, ora 06.4 e 17.4 | in parte: si trascina nella finestra; sulla persona nella scena è in lavorazione | A e B | sì |
+| **Trascinare l'oggetto sul fabbro** | si lascia l'oggetto sulla persona | OMESSA, ora 06.4 e 17.4 | **sì**, sulla persona nella scena e nella finestra | A e B | sì |
 | **Pergamene d'aiuto al fabbro** | - | 06.4 | **sì** | B | sì |
 | **Bonus casuali aggiunti e rifatti** | - | 06.5 | **sì**: le Incisioni | B | sì |
-| **Pietre nelle caselle degli oggetti** | - | 06.6 | no: i Frammenti d'Eco cadono, ma non si possono inserire | B | sì |
+| **Pietre nelle caselle degli oggetti** | - | 06.6 | **sì**: si mettono, si fondono tre in uno, si ripara la casella; toglierli è spento, manca il prezzo (docs/35) | B | sì |
 | **Magazzino** | - | 06.3, 01.1 | sì, comune a tutti i personaggi del conto; mancano le 3 pagine a pagamento | B | sì |
 | **Codice del magazzino** | una parola segreta per aprirlo | OMESSA, ora 06.3 | no | B | no |
 | **Bonus d'insieme** | più pezzi della stessa serie | 06.2 | **sì** | B | sì |
-| **Pozioni a scatto automatico** | sotto una soglia | 04.8 | no | B | sì |
+| **Pozioni a scatto automatico** | sotto una soglia | 04.8 | **sì**, spente finché non si sceglie la soglia | B | sì |
 | **Pozioni di velocità e attacco** | - | 06.7 | **sì**: tonici e infusi | B | sì |
 
 ### Commercio
@@ -237,33 +237,33 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
 | **Negozi delle persone del villaggio** | comprare, vendere, riprendere | 06.3, 07.4 | **sì** | B | sì |
-| **Scambio diretto** | finestra a due con conferma | 13.2 | in parte: regole e finestra fatte, solo dal gruppo e dal livello 15 | B | sì |
-| **Negozio personale con insegna** | bancarella | 13.2 | no | A e B | sì |
-| **Cercare tra i negozi** | - | 13.2 | no | B | no |
+| **Scambio diretto** | finestra a due con conferma | 13.2 | **sì**: dal menu sul giocatore, dal livello 15 | B | sì |
+| **Negozio personale con insegna** | bancarella | 13.2 | in parte: la bancarella è fatta, ma si apre solo a Porto Franco e nella capitale, che non hanno ancora una mappa (docs/35, 8) | A e B | sì |
+| **Cercare tra i negozi** | - | 13.2 | in parte: fatto, si usa dagli stessi posti della bancarella | B | no |
 | **Posta e aste** | - | 16.3, 13.2 | no | B | no |
 
 ### Vita sociale
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Menu toccando un giocatore** | sussurra, scambia, sfida, invita, blocca, guarda | OMESSA, ora 17.8 | no: si invita solo dalla finestra Gruppo | A e B | sì |
-| **Guardare l'equipaggiamento di un altro** | - | OMESSA, ora 17.8 (c'era solo il profilo, 16.2) | no | B | sì |
-| **Chat vicini, gruppo, regno** | con prefissi | 16.1 | in parte: funziona; mancano i prefissi, e il canale regno è aperto anche sotto il 15 | B | sì |
+| **Menu toccando un giocatore** | sussurra, scambia, sfida, invita, blocca, guarda | OMESSA, ora 17.8 | **sì**: tasto destro o tocco lungo | A e B | sì |
+| **Guardare l'equipaggiamento di un altro** | - | OMESSA, ora 17.8 (c'era solo il profilo, 16.2) | **sì** | B | sì |
+| **Chat vicini, gruppo, regno** | con prefissi | 16.1 | **sì**, con i prefissi; il canale del regno dal 15 | B | sì |
 | **Chat di commercio e annunci di sistema** | - | 16.1 | **sì** | B | sì |
-| **Sussurri** | messaggio privato | 16.1 | no | B | sì |
-| **Scritta sopra la testa di chi parla** | fumetto | 16.1 | no | B | sì |
-| **Mostrare un oggetto in chat** | - | 16.1 | no | B | sì |
-| **Amici** | lista, chi è collegato | 16.2 | no | B | sì |
+| **Sussurri** | messaggio privato | 16.1 | **sì**, anche tra canali | B | sì |
+| **Scritta sopra la testa di chi parla** | fumetto | 16.1 | **sì** | B | sì |
+| **Mostrare un oggetto in chat** | - | 16.1 | **sì**, anche il posto, il gruppo e un mostro | B | sì |
+| **Amici** | lista, chi è collegato | 16.2 | **sì**, con nota e canale | B | sì |
 | **Punti di affinità della coppia** | crescono giocando insieme | OMESSA, ora 16.2 | no | B | no |
 | **Bloccare e segnalare** | - | 16.4 | sì, dalla chat | B | sì |
-| **Rifiutare scambi, inviti, sfide, sussurri** | una casella per ognuno | OMESSA, ora 17.8 | no | B | sì |
-| **Stato assente** | si vede che non risponde | OMESSA, ora 16.2 | no | B | sì |
-| **Gesti ed emozioni** | saluto, ballo, bacio | 16.1 | no | A e B | sì |
-| **Sedersi** | si riposa | OMESSA, ora 16.1 | no | A e B | sì |
+| **Rifiutare scambi, inviti, sfide, sussurri** | una casella per ognuno | OMESSA, ora 17.8 | **sì**: tutti, solo amici, nessuno | B | sì |
+| **Stato assente** | si vede che non risponde | OMESSA, ora 16.2 | in parte: si sceglie a mano; da solo è spento, manca il tempo (docs/35, 25) | B | sì |
+| **Gesti ed emozioni** | saluto, ballo, bacio | 16.1 | in parte: saluto, ballo, abbraccio, sfida, con una riga in chat; mancano gli altri dei 24 (docs/35) e il movimento del corpo (parte A) | A e B | sì |
+| **Sedersi** | si riposa | OMESSA, ora 16.1 | in parte: la regola c'è, a terra; mancano la posa e le panche (parte A) | A e B | sì |
 | **Matrimonio** | cerimonia, chiamare il coniuge | 16.2 | no | A e B | no |
 | **Gruppo fino a 8** | - | 01.3 | **sì** | B | sì |
-| **Capogruppo che chiama tutti a sé** | - | 01.5 | no | B | sì |
-| **Ricerca del gruppo** | - | 01.7 | no | B | sì |
+| **Capogruppo che chiama tutti a sé** | - | 01.5 | **sì**: dal Comando 10 | B | sì |
+| **Ricerca del gruppo** | - | 01.7 | **sì**: annunci, "trovami un gruppo", gruppi aperti vicini; niente mercenari | B | sì |
 | **Dado per gli oggetti rari** | - | 01.6 | **sì** | B | sì |
 
 ### Gilda
@@ -282,19 +282,19 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
 | **Missioni di storia** | - | 10.2 | no: il motore c'è, le missioni non sono scritte | B | sì |
-| **Segno sopra chi ha una missione** | freccia o pergamena visibile da lontano | OMESSA, ora 10.8 | no | A e B | sì |
+| **Segno sopra chi ha una missione** | freccia o pergamena visibile da lontano | OMESSA, ora 10.8 | in parte: pergamena oro, azzurra o grigia, anche su minimappa e mappa; oggi vale per il Capitano della Guardia, che nella mappa manca | A e B | sì |
 | **Cacce per livello** | - | 10.3 | **sì** | B | sì |
-| **Raccolte del biologo** | - | 10.5 (Saggio) | no: solo il cambio dei libri | B | sì |
+| **Raccolte del biologo** | - | 10.5 (Saggio) | **sì**: le Ricerche del Saggio; la persona manca nella mappa | B | sì |
 | **Libri di missione** | un oggetto che cade e dà un incarico | OMESSA, ora 10.8 | no | B | sì |
-| **Incarichi del giorno** | - | 10.4 | no | B | sì |
+| **Incarichi del giorno** | - | 10.4 | in parte: la regola è pronta ma spenta, mancano gli incarichi (docs/35) | B | sì |
 | **Pietre che cadono e fanno ondate** | - | 05 | **sì**: 4 punti nella mappa | A e B | sì |
 | **Dungeon** | - | 09 | no | A e B | sì |
 | **Minimappa e mappa grande** | - | 07.7, 17 | **sì** | A e B | sì |
 | **Muoversi con il clic sul terreno** | - | 17.3 | no: solo toccando la mappa grande | A | sì |
-| **Camminare piano** | tasto per passo o corsa | OMESSA, ora 17.8 | no | A e B | sì |
+| **Camminare piano** | tasto per passo o corsa | OMESSA, ora 17.8 | **sì**: tasto X, o la levetta spinta poco | A e B | sì |
 | **Cambio di canale** | - | 01.2 | sì, toccando il canale sotto la mappa | B | sì |
 | **Pergamena del ritorno** | - | 07.7 | **sì** | B | sì |
-| **Anello che ricorda un luogo** | si torna dove si vuole | 07.7 (segnalibri) | no | B | sì |
+| **Anello che ricorda un luogo** | si torna dove si vuole | 07.7 (segnalibri) | **sì**: sei segnalibri per mappa | B | sì |
 | **Persona che teletrasporta tra le mappe** | - | 07.4, 07.7 | no: c'è una sola mappa | A e B | sì |
 | **Giorno e notte** | - | 07.6 | in parte: la simulazione ne tiene conto, la scena no | A | sì |
 | **Eventi a orario** | quiz, ultimo in piedi, feste | 15 | no | A e B | no |
@@ -304,12 +304,12 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
-| **Cavallo in prestito** | dal livello 10 | 14.1 | no | A e B | sì |
-| **Cavallo proprio con stadi e prove** | dal 25, poi 35 e 50, con una prova a tempo | 14.1 | no | A e B | sì |
+| **Cavallo in prestito** | dal livello 10 | 14.1 | in parte: la regola c'è; mancano lo Stalliere nella mappa e l'animale da vedere (parte A) | A e B | sì |
+| **Cavallo proprio con stadi e prove** | dal 25, poi 35 e 50, con una prova a tempo | 14.1 | in parte: come sopra; la prova è scritta solo per il primo stadio | A e B | sì |
 | **Nutrire il cavallo** | se ha fame peggiora, può morire e si cura con erbe | 14.1 | no: da noi non muore | B | sì |
-| **Richiamare e congedare il cavallo** | un'abilità con libri, un tasto | OMESSA, ora 14.1 | no | A e B | sì |
-| **Combattere in sella e abilità a cavallo** | colpi propri dal 50 | 14.1 | no | A e B | sì |
-| **Stalliere** | dà prove, cibo e cure | 07.4, 14.1 | no: manca nella mappa | A e B | sì |
+| **Richiamare e congedare il cavallo** | un'abilità con libri, un tasto | OMESSA, ora 14.1 | **sì**: con un fischio, tasto R | A e B | sì |
+| **Combattere in sella e abilità a cavallo** | colpi propri dal 50 | 14.1 | in parte: attacco base e difesa in più contro i mostri; niente abilità proprie | A e B | sì |
+| **Stalliere** | dà prove, cibo e cure | 07.4, 14.1 | in parte: finestra e prove pronte, la persona manca nella mappa | A e B | sì |
 | **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | no | A e B | sì |
 | **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | no | A e B | sì |
 | **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | no: da noi si vede che cosa c'è dentro e non scadono | A e B | sì |
@@ -317,16 +317,16 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | no: da noi non muore | B | sì |
 | **Abilità degli animali con libri** | 23 abilità, imparate all'ultimo stadio | 14.2: al loro posto la fusione | no | B | no |
 | **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | no | A e B | no |
-| **Pesca con minigioco** | dal 30: tre tocchi sul pesce nel cerchio | 14.3 | no | A e B | sì |
-| **Canna che migliora ed esche** | dal pescatore; 20 livelli, riuscita 39% | OMESSA, ora 14.3 | no | B | sì |
-| **Cuocere il pesce al falò, aprire conchiglie** | cure ed effetti a tempo | OMESSA, ora 14.3 | no | A e B | sì |
+| **Pesca con minigioco** | dal 30: tre tocchi sul pesce nel cerchio | 14.3 | in parte: pronta con la finestra ma spenta, numeri da approvare (docs/35, 11) e rive da mettere nella mappa | A e B | sì |
+| **Canna che migliora ed esche** | dal pescatore; 20 livelli, riuscita 39% | OMESSA, ora 14.3 | in parte: come la pesca | B | sì |
+| **Cuocere il pesce al falò, aprire conchiglie** | cure ed effetti a tempo | OMESSA, ora 14.3 | in parte: la cucina al falò è pronta ma spenta; le conchiglie no | A e B | sì |
 | **Oggetti rari dalla pesca** | anelli, mantello, chiavi, tinture | OMESSA, ora 14.3 | no | B | sì |
-| **Vene da scavare** | dal 30, col piccone; durano fino a 15 minuti | 14.4 | no | A e B | sì |
-| **Piccone che migliora, abilità di miniera** | 10 gradi, riuscita 39% | OMESSA, ora 14.4 (il piccone) | no | B | no |
-| **Raffinare il minerale** | 100 pezzi alla volta, riuscita 30-60% | OMESSA, ora 14.4 | no: da noi riesce sempre | B | no |
+| **Vene da scavare** | dal 30, col piccone; durano fino a 15 minuti | 14.4 | in parte: pronte ma spente, come la pesca | A e B | sì |
+| **Piccone che migliora, abilità di miniera** | 10 gradi, riuscita 39% | OMESSA, ora 14.4 (il piccone) | in parte: come sopra | B | no |
+| **Raffinare il minerale** | 100 pezzi alla volta, riuscita 30-60% | OMESSA, ora 14.4 | in parte: come sopra; da noi riesce sempre | B | no |
 | **Minerali dentro i gioielli** | bonus a tempo nelle caselle | 14.6 (gioielli fatti a mano) | no | B | no |
-| **Erbe da raccogliere** | ingredienti per pozioni | 14.5 | no | A e B | sì |
-| **Cucina** | - | 14.5 | no | B | sì |
+| **Erbe da raccogliere** | ingredienti per pozioni | 14.5 | in parte: pronte ma spente | A e B | sì |
+| **Cucina** | - | 14.5 | in parte: pronta ma spenta | B | sì |
 | **Album delle carte dei mostri** | - | 14.7 | no | B | no |
 | **Costumi e acconciature** | - | 13.5, 14.7 | no: solo aspetto | A e B | no |
 
@@ -349,11 +349,13 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | | Nel gioco | In parte | Non ancora | Totale |
 |---|---|---|---|---|
-| Erano già nei documenti | 39 | 18 | 62 | 119 |
-| Erano omesse, scritte oggi | 2 | 6 | 31 | 39 |
-| **Totale** | **41** | **24** | **93** | **158** |
+| Erano già nei documenti | 59 | 27 | 33 | 119 |
+| Erano omesse, scritte il 24/12 | 18 | 8 | 13 | 39 |
+| **Totale** | **77** | **35** | **46** | **158** |
 
-Per la prima mappa ne servono **123**: 41 ci sono, 22 in parte, 60 mancano.
+"In parte" comprende le cose pronte ma spente, in attesa di un numero, e quelle a cui manca solo la persona o il modello nella mappa.
+
+Per la prima mappa ne servono **123**: 77 ci sono, 30 in parte, 16 mancano.
 
 ## 34.10 Che cosa non abbiamo trovato
 - Ore vere per livello, in nessuna versione del gioco.

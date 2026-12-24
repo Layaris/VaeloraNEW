@@ -35,6 +35,8 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | R | sella | P | famiglio |
 | Z | segnali | H | calendario |
 | Invio | chat | Esc | chiudi, menu |
+| 7 8 9 0 | barra veloce | T | pagina della barra veloce |
+| X | cammina o corri | Ctrl e clic su un oggetto | lo mostra in chat |
 
 Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chiede chi viene dai classici.
 **Gamepad**: levette movimento e camera, A salto, B schivata, X attacco, Y interagisci, dorsali con le abilità, croce per pozioni e segnali, menu a ruota.
