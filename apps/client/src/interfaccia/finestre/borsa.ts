@@ -118,7 +118,7 @@ function contenitore(fonte: Fonte): Costruttore {
           sulFabbro = scoperto && Math.abs(k.clientX - p.x) < mezzo && k.clientY > p.su - 34 && k.clientY < p.giu + 12;
           if (!invito) { invito = el('div', 'invito-fabbro', el('i', 'cerchio'), el('span', '', t('fabbro.lascia'))); cx.radice.append(invito); } invito.style.transform = `translate(${p.x - b.x - mezzo}px,${p.su - b.y - 8}px)`; invito.style.width = mezzo * 2 + 'px'; invito.style.height = p.giu - p.su + 16 + 'px'; classe(invito, 'si', sulFabbro);
           // sopra di lui la carta si fa piccola e gli sta di fianco: il Fabbro non si copre mai
-          classe(ombra!, 'sul-fabbro', sulFabbro); if (sulFabbro) { const q = 0.85, w = r.width * q, h = r.height * q, destra = Math.max(k.clientX + 14, p.x + mezzo + 6), x = destra + w < b.right - 6 ? destra : Math.min(k.clientX - 14, p.x - mezzo - 6) - w; ombra!.style.transform = `translate(${x - b.x}px,${Math.max(6, Math.min(b.height - h - 6, k.clientY - b.y - h * 0.62))}px) scale(${q})`; }
+          classe(ombra!, 'sul-fabbro', sulFabbro); if (sulFabbro) { const q = 0.85, w = r.width * q, h = r.height * q, destra = Math.max(k.clientX + 14, p.x + mezzo + 6), x = destra + w < b.right - 6 ? destra : Math.min(k.clientX - 14, p.x - mezzo - 6) - w; ombra!.style.transform = `translate(${x - b.x}px,${Math.max(6, Math.min(b.height - h - 6, Math.max(p.su - b.y + 2, k.clientY - b.y - h * 0.62)))}px) scale(${q})`; }
         };
         const fine = (k: PointerEvent) => {
           clearTimeout(orologio); n.removeEventListener('touchmove', molla);
