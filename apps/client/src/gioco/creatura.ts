@@ -5,7 +5,7 @@ import type { Azione } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
-export interface Corpo { readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean): void; aggiorna(dt: number, distanza: number): void; libera(): void }
+export interface Corpo { readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean): void; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void }
 interface Tinta { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] }
 let tinte: Promise<Record<string, Tinta>> | null = null;
 const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r) => r.json()).catch(() => ({})));
@@ -17,9 +17,9 @@ function vesti(m: THREE.MeshStandardMaterial, specie: string, t?: Tinta) {
 }
 
 const accesi = new Map<string, THREE.MeshStandardMaterial>();
-function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = 1.5; n.emissiveMap = null;
+function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
-  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance *= .10 + pow(orlo, 2.2); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
+  n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance *= .004 + pow(orlo, 6.); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
 
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; morto = false; private una = 0;
@@ -45,10 +45,13 @@ export class Creatura implements Corpo {
   }
   stato(a: Azione, v: number) {
     if (a === 'morto') { if (!this.morto) { this.morto = true; this.vai('morte', true); } return; }
-    this.morto = false; if (this.una > 0) return; this.vai(a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo', false, undefined, 0.2);
+    this.morto = false; if (a === 'a_terra' && this.cade()) { this.una = Math.max(this.una, 0.1); return; } if (this.una > 0) return; this.vai(a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo', false, undefined, 0.2);
   }
   mossa(id: string, durata: number) { if (this.morto) return; this.vai(this.clip.has(id) ? id : 'attacca1', true, durata, 0.06); this.una = durata; }
-  colpito(forte = false) { if (this.morto) return; this.lampo = forte ? 0.11 : 0.06; this.accendi(true); if (this.una > 0 && !forte) return; this.vai('colpito', true, forte ? 0.6 : 0.42, 0.04); this.una = forte ? 0.55 : 0.36; this.fermo = forte ? 0.12 : 0.05; }
+  readonly sa = (clip: string) => this.clip.has(clip);
+  /** buttato a terra: vola sul fianco, scalcia, si rimette in piedi */
+  cade(durata = 1.55) { const c = this.clip.get('caduto'); if (!c || this.morto) return false; if (this.ora !== 'caduto' || !c.isRunning()) { this.vai('caduto', true, durata, 0.05); this.una = durata - 0.05; } return true; }
+  colpito(forte = false, aTerra = false) { if (this.morto) return; this.lampo = forte ? 0.07 : 0.045; this.accendi(true); if (aTerra && this.cade()) return; if (this.una > 0 && (!forte || this.ora === 'caduto')) return; this.vai('colpito', true, forte ? 0.6 : 0.42, 0.04); this.una = forte ? 0.55 : 0.36; this.fermo = forte ? 0.12 : 0.05; }
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
   private lampo = 0; private acceso = false; /** il corpo si blocca sulla posa più storta, poi riparte: il colpo si legge */ private fermo = 0;
   private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) m.material = si ? lucente(m.material as THREE.MeshStandardMaterial) : ((m.material as THREE.Material).userData.spento as THREE.Material) ?? m.material; }

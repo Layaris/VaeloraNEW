@@ -2,7 +2,7 @@
 // Gli altri si vedono 100 ms nel passato, tra due fotografie vere (docs/21.7).
 import * as THREE from 'three';
 import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
-import { COLORI, type Autore, type Effetti } from '../effetti/abilita.ts';
+import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
@@ -11,15 +11,19 @@ import mostri from '../../../../dati/mostri.json';
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 const RITARDO = 0.1;
 /** quanto un'abilità sposta chi la prende (metri disegnati) e di che colore è il colpo */
-const PESO: Record<string, { urto: number; colore?: keyof typeof COLORI }> = { carica_leone: { urto: 1.9, colore: 'brace' }, fendente_sole: { urto: 1.3 }, ruota_tempesta: { urto: 0.75 }, colpo_spaccaguardia: { urto: 1.4, colore: 'bronzo' }, urlo_guerra: { urto: 1.6, colore: 'bronzo' }, pestone_sismico: { urto: 0.9, colore: 'bronzo' }, affondo_ruggente: { urto: 1, colore: 'brace' } };
+const PESO: Record<string, { urto: number; colore?: keyof typeof COLORI; /** metri di balzo */ su?: number; /** finisce a terra e si rialza */ cade?: boolean; /** le zampe cedono */ cede?: boolean; /** spinta nella direzione di corsa di chi attacca */ corsa?: boolean }> = {
+  carica_leone: { urto: 2.2, colore: 'brace', su: 0.55, cade: true, corsa: true }, fendente_sole: { urto: 1.3, su: 0.3 }, ruota_tempesta: { urto: 0.75 }, colpo_spaccaguardia: { urto: 1.5, colore: 'bronzo', su: 0.12 },
+  urlo_guerra: { urto: 1.7, colore: 'bronzo', su: 0.18 }, pestone_sismico: { urto: 0.7, colore: 'bronzo', su: 0.62, cede: true }, affondo_ruggente: { urto: 1, colore: 'brace' } };
+/** colpi d'urto: niente segno di lama sul corpo */ const SENZA_TAGLIO = /^(urlo_guerra|pestone_sismico|carica_leone|colpo_spaccaguardia)$/;
 interface Foto { t: number; x: number; z: number; dir: number }
-interface Attore { scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: number; dir: number; azione: string; corpo: Corpo | null; pietra?: PietraMistica; via: number; /** spinta visiva del colpo: direzione, forza, inizio */ urto: { dir: number; forza: number; da: number; resta?: boolean; /** secondi per tornare al posto */ lungo?: number }; /** a terra: quanto è rovesciato 0..1, da che lato, e il balzo della caduta */ giu?: { k: number; lato: number; da: number } }
+interface Attore { scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: number; dir: number; azione: string; corpo: Corpo | null; pietra?: PietraMistica; via: number; /** spinta visiva del colpo: direzione, forza, inizio */ urto: { dir: number; forza: number; da: number; resta?: boolean; /** secondi per tornare al posto */ lungo?: number; su?: number; cede?: boolean }; /** dove il corpo è disegnato davvero e quanto si scosta per non entrare negli altri */ fx: number; fz: number; sx: number; sz: number; /** a terra: quanto è rovesciato 0..1, da che lato, e il balzo della caduta */ giu?: { k: number; lato: number; da: number } }
 
 export class Regista {
   readonly attori = new Map<IdEntita, Attore>(); readonly segnali: Segnali; io: IdEntita = -1; bersaglio: IdEntita | null = null; private scarto: number | null = null; private t = 0; private p = new THREE.Vector3(); private asse = new THREE.Vector3();
-  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; ioColpito(da: THREE.Vector3, forte: boolean): void; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null }) { this.segnali = new Segnali(scena, altezza); }
+  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; ioColpito(da: THREE.Vector3, forte: boolean): void; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
 
   evento(e: Evento) {
+    if ((e.t === 'caduto' && e.chi !== this.io) || (e.t === 'colpo' && e.da === this.io && e.mossa === 'carica_leone')) { const chi = this.attori.get(e.t === 'colpo' ? e.a : e.chi), io = this.aiuti.io?.(); if (this.effetti.allArrivo(() => this.evento(e), e.t === 'colpo' && chi && io ? () => { const q = this.aiuti.io!(); return Math.hypot(chi.x - q.x, chi.z - q.z) < 2.1; } : undefined)) return; } // il leone deve prima arrivare
     switch (e.t) {
       case 'benvenuto': this.svuota(); this.io = e.io; break;
       case 'appare': this.appare(e.e); break;
@@ -34,10 +38,10 @@ export class Regista {
       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
-        if (a) { a.scheda.vita = e.vita; a.corpo?.colpito(!!PESO[e.mossa ?? '']); a.pietra?.colpita(); const dir = da ? Math.atan2(a.x - da.x, a.z - da.z) : 0; if (e.tipo !== 'dot') { a.urto.dir = dir; const peso = PESO[e.mossa ?? '']; a.urto.forza = peso ? peso.urto : e.critico || e.tipo === 'abilita' ? 0.6 : 0.36; a.urto.da = this.t; a.urto.lungo = peso ? 0.62 : 0.32; if (peso) this.effetti.trascina(a.x, a.z, dir, peso.urto); } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.x, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.z), dir, e.critico || e.tipo === 'abilita', COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io); }
+        if (a) { a.scheda.vita = e.vita; const pp = PESO[e.mossa ?? '']; a.corpo?.colpito(!!pp, pp?.cade); a.pietra?.colpita(); const io = this.aiuti.io?.(), dir = pp?.corsa && e.da === this.io && io ? io.dir : da ? Math.atan2(a.x - da.x, a.z - da.z) : e.da === this.io && io ? Math.atan2(a.x - io.x, a.z - io.z) : 0; if (e.tipo !== 'dot') { a.urto.dir = dir; const peso = PESO[e.mossa ?? '']; a.urto.forza = peso ? peso.urto : e.critico || e.tipo === 'abilita' ? 0.6 : 0.36; a.urto.da = this.t; a.urto.lungo = peso ? (peso.cade ? 1.1 : 0.62) : 0.32; a.urto.su = peso?.su ?? 0; a.urto.cede = peso?.cede; if (peso) this.effetti.trascina(a.x, a.z, dir, peso.urto); } if (e.tipo !== 'dot') this.effetti.impatto(this.p.set(a.fx, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.fz), dir, e.critico || e.tipo === 'abilita', COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io, !SENZA_TAGLIO.test(e.mossa ?? ''), a.corpo?.altezza); }
         else if (e.a === this.io && da) this.aiuti.ioColpito(this.p.set(da.x, da.y, da.z), e.critico || e.danno > e.vita * 0.15); break;
       }
-      case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); a.urto.forza = 1.15; a.urto.da = this.t; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * 1.1, a.z + Math.cos(a.urto.dir) * 1.1); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;
+      case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); this.posto(a); a.urto.da = this.t; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;
       case 'rialzato': if (e.chi === this.io) this.aiuti.ioRialzato(e.x, e.z); break;
       case 'correggi': this.aiuti.correggi(e.x, e.z, e.n); break;
       case 'livello': { const a = this.attori.get(e.chi); if (a) a.scheda.livello = e.livello; break; }
@@ -48,19 +52,37 @@ export class Regista {
       }
     }
   }
+  /** chi muore cade in un posto libero: non dentro un altro corpo né sotto i piedi dell'eroe */
+  private posto(a: Attore) {
+    const ingombri: { x: number; z: number }[] = []; for (const b of this.attori.values()) if (b !== a && b.corpo && Math.hypot(b.x - a.x, b.z - a.z) < 5) ingombri.push(b.urto.resta ? { x: b.x + Math.sin(b.urto.dir) * b.urto.forza, z: b.z + Math.cos(b.urto.dir) * b.urto.forza } : { x: b.fx, z: b.fz }); const io = this.aiuti.io?.(); if (io) ingombri.push(io);
+    let meglio = -1e9, dir = a.urto.dir, forza = 1.15; for (let k = 0; k < 15; k++) { const g = a.urto.dir + (k % 5 - 2) * 0.42, f = 1.05 + Math.floor(k / 5) * 0.5, x = a.x + Math.sin(g) * f, z = a.z + Math.cos(g) * f; let v = 9; for (const o of ingombri) v = Math.min(v, Math.hypot(o.x - x, o.z - z)); v = Math.min(v, 1.5) - Math.abs(k % 5 - 2) * 0.05 - f * 0.12; if (v > meglio) { meglio = v; dir = g; forza = f; } } a.urto.dir = dir; a.urto.forza = forza;
+  }
+  /** i corpi vivi non si compenetrano: ognuno si scosta un poco, solo nel disegno */
+  private vicini: Attore[] = [];
+  private scosta(dt: number) {
+    const v = this.vicini, io = this.aiuti.io?.(), k = 1 - Math.exp(-9 * dt);
+    for (const a of v) { let sx = 0, sz = 0; const r = this.largo(a); for (const b of v) { if (b === a) continue; let dx = a.x + a.sx - b.x - b.sx, dz = a.z + a.sz - b.z - b.sz, d = Math.hypot(dx, dz); const m = r + this.largo(b); if (d >= m) continue; if (d < 0.02) { dx = a.scheda.id > b.scheda.id ? 1 : -1; dz = 0.3; d = 1; } const f = ((m - d) / d) * 0.5; sx += dx * f; sz += dz * f; }
+      if (io) { let dx = a.x + a.sx - io.x, dz = a.z + a.sz - io.z, d = Math.hypot(dx, dz); const m = r + 0.55; if (d < m) { if (d < 0.02) { dx = Math.sin(a.dir + Math.PI); dz = Math.cos(a.dir + Math.PI); d = 1; } const f = (m - d) / d; sx += dx * f; sz += dz * f; } }
+      const l = Math.hypot(a.sx + sx, a.sz + sz), q = l > 0.95 ? 0.95 / l : 1; const libero = sx === 0 && sz === 0; a.sx += ((libero ? a.sx * 0.9 : (a.sx + sx) * q) - a.sx) * k; a.sz += ((libero ? a.sz * 0.9 : (a.sz + sz) * q) - a.sz) * k; }
+  }
+  private largo(a: Attore) { return Math.min(1.1, 0.34 + (a.corpo?.altezza ?? 1) * 0.24); }
+  /** distanza dell'ultimo nemico sulla linea della carica, larga due metri; null se la strada è libera */
+  fondo(x: number, z: number, dir: number, lunga: number) { let d0: number | null = null; const s = Math.sin(dir), c = Math.cos(dir); for (const a of this.attori.values()) { if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto') continue; const dx = a.x - x, dz = a.z - z, av = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (av > 0 && av < lunga && la < 1.4) d0 = Math.max(d0 ?? 0, av); } return d0; }
+  /** il corpo su cui cade un'abilità: posizione disegnata, altezza vera */
+  sotto(x: number, z: number, dir: number, raggio: number, arco: number): Mira | null { const a = this.mira(x, z, dir, raggio, arco); return a ? { get x() { return a.fx; }, get y() { return a.y; }, get z() { return a.fz; }, alto: a.corpo?.altezza ?? (a.pietra ? 2.4 : 1.6) } : null; }
   private inAttesa = new Map<IdEntita, PietraMistica>();
   private pietra(id: IdEntita, x: number, z: number, legge: string) { let p = this.inAttesa.get(id); if (!p) { p = new PietraMistica(this.scena, this.effetti, this.altezza, x, z, legge, this.aiuti.scuoti); this.inAttesa.set(id, p); } const a = this.attori.get(id); if (a) a.pietra = p; return p; }
   /** ora della simulazione secondo l'ultima fotografia */
   ora(t: number) { return t - (this.scarto ?? 0); }
   private autori = new WeakMap<Attore, Autore>();
-  private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z) }; this.autori.set(a, q); } return q; }
+  private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.sotto(a.x, a.z, a.dir, r, arco) }; this.autori.set(a, q); } return q; }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); }
     this.attori.clear(); this.scarto = null; this.bersaglio = null;
   }
   private appare(s: SchedaEntita) {
     if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; return; } // stessa entità di nuovo: è cambiato l'aspetto
-    const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
+    const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch(() => {});
@@ -71,13 +93,13 @@ export class Regista {
     let meglio: Attore | null = null, d0 = 1e9; for (const a of this.attori.values()) { if ((a.scheda.tipo !== 'mostro' && a.scheda.tipo !== 'pietra') || a.azione === 'morto') continue; const d = Math.hypot(a.x - x, a.z - z); if (d > raggio) continue; let k = Math.atan2(a.x - x, a.z - z) - dir; k = Math.abs(Math.atan2(Math.sin(k), Math.cos(k))); if (k > arco && d > 1.6) continue; const v = d + k * 1.5; if (v < d0) { d0 = v; meglio = a; } } return meglio;
   }
   aggiorna(dt: number, t: number, camera: THREE.Vector3) {
-    this.t = t; const vista = t - (this.scarto ?? 0) - RITARDO;
+    this.t = t; const vista = t - (this.scarto ?? 0) - RITARDO; this.vicini.length = 0; for (const a of this.attori.values()) if (a.corpo && a.azione !== 'morto' && !a.via && a.scheda.tipo === 'mostro' && Math.hypot(a.x - camera.x, a.z - camera.z) < 22) this.vicini.push(a); this.scosta(dt);
     for (const [id, a] of this.attori) {
       if (a.via && t > a.via) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } this.attori.delete(id); continue; }
       const f = a.foto; let v = 0;
       if (f.length) { while (f.length > 2 && f[1].t <= vista) f.shift(); const p = f[0], q = f[1] ?? p, k = q === p ? 1 : Math.max(0, Math.min(1.5, (vista - p.t) / (q.t - p.t))); const nx = p.x + (q.x - p.x) * k, nz = p.z + (q.z - p.z) * k; v = q === p ? 0 : Math.hypot(q.x - p.x, q.z - p.z) / (q.t - p.t); a.x = nx; a.z = nz; const dd = Math.atan2(Math.sin(q.dir - a.dir), Math.cos(q.dir - a.dir)); a.dir += dd * Math.min(1, dt * 12); a.y = this.altezza(nx, nz); }
       a.pietra?.aggiorna(dt, t);
-      if (a.corpo) { const d = Math.hypot(a.x - camera.x, a.z - camera.z); a.corpo.radice.visible = d < 90; const u = (t - a.urto.da) / (a.urto.lungo ?? 0.32), sp = a.urto.resta ? a.urto.forza * (1 - (1 - Math.min(1, u * 0.7)) ** 3) : u < 1 ? a.urto.forza * (u < 0.22 ? 1 - (1 - u / 0.22) ** 3 : (1 - (u - 0.22) / 0.78) ** 2) : 0, ux = Math.sin(a.urto.dir) * sp, uz = Math.cos(a.urto.dir) * sp; a.corpo.radice.position.set(a.x + ux, a.y - (a.via ? Math.max(0, 0.7 - (a.via - t)) * 0.9 : 0), a.z + uz); a.corpo.radice.rotation.set(0, a.dir, 0); if (sp > 0.005 && !a.urto.resta) { const k = sp * 0.75; a.corpo.radice.rotateOnWorldAxis(this.asse.set(Math.cos(a.urto.dir), 0, -Math.sin(a.urto.dir)), k); } if (a.azione === 'a_terra' || a.giu) { // travolto: vola un attimo, rotola sul fianco, resta giù, si rialza
+      if (a.corpo) { const d = Math.hypot(a.x - camera.x, a.z - camera.z); a.corpo.radice.visible = d < 90; const u = (t - a.urto.da) / (a.urto.lungo ?? 0.32), sp = a.urto.resta ? a.urto.forza * (1 - (1 - Math.min(1, u * 0.7)) ** 3) : u < 1 ? a.urto.forza * (u < 0.22 ? 1 - (1 - u / 0.22) ** 3 : (1 - (u - 0.22) / 0.78) ** 2) : 0, ux = Math.sin(a.urto.dir) * sp, uz = Math.cos(a.urto.dir) * sp; const volo = Math.min(1, (t - a.urto.da) / 0.42), su = a.urto.su && volo < 1 ? a.urto.su * 4 * volo * (1 - volo) * Math.min(1, 1.2 / a.corpo.altezza) : 0; a.fx = a.x + a.sx + ux; a.fz = a.z + a.sz + uz; a.corpo.radice.position.set(a.fx, a.y + su - (a.via ? Math.max(0, 0.7 - (a.via - t)) * 0.9 : 0), a.fz); const g0 = (t - a.urto.da - 0.36) / 0.75, cede = a.urto.cede && g0 > 0 && g0 < 1 && !a.urto.resta ? Math.sin(Math.min(1, g0 * 3.2) * 1.57) * (1 - Math.max(0, (g0 - 0.45) / 0.55) ** 2) : 0; a.corpo.radice.scale.set(1 + cede * 0.07, 1 - cede * 0.3, 1 + cede * 0.07); a.corpo.radice.rotation.set(0, a.dir, 0); if (sp > 0.005 && !a.urto.resta) { const k = Math.min(0.75, sp * 0.75) * (a.urto.lungo! > 1 ? 0.25 : 1); a.corpo.radice.rotateOnWorldAxis(this.asse.set(Math.cos(a.urto.dir), 0, -Math.sin(a.urto.dir)), k); } if ((a.azione === 'a_terra' && !a.corpo.sa?.('caduto')) || a.giu) { // travolto: vola un attimo, rotola sul fianco, resta giù, si rialza
           const g = (a.giu ??= { k: 0, lato: Math.sin(a.urto.dir - a.dir) >= 0 ? -1 : 1, da: t }), sotto = a.azione === 'a_terra'; g.k += ((sotto ? 1 : 0) - g.k) * (1 - Math.exp(-(sotto ? 15 : 9) * dt)); const h = a.corpo.altezza, w = Math.min(1, (t - g.da) / 0.38);
           a.corpo.radice.rotateZ(g.lato * g.k * 1.42); a.corpo.radice.position.y += Math.sin(w * Math.PI) * 0.55 * Math.min(1, 1.3 / h) + g.k * h * 0.16; if (w >= 1 && !sotto && g.k < 0.02) a.giu = undefined; }
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); } }

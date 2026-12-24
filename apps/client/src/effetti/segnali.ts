@@ -24,7 +24,7 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
  ${copre(0.85)} }`;
     for (let i = 0; i < 12; i++) {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
-      mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8; scena.add(mesh); this.pericoli.push({ mesh, id: -1, da: 0, durata: 1, libero: true });
+      mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 20; scena.add(mesh); this.pericoli.push({ mesh, id: -1, da: 0, durata: 1, libero: true });
     }
     this.anello = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), new THREE.ShaderMaterial({ vertexShader: TERRA, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(1.3, 0.16, 0.06) } }, ...FUSIONE,
       fragmentShader: `varying vec2 vP; uniform float tempo; uniform vec3 colore; void main(){ float r=length(vP), a=atan(vP.y,vP.x)+tempo*.8; float filo=smoothstep(.045,.0,abs(r-.86)); float s=abs(fract(a/6.2832*4.)-.5); float punte=smoothstep(.10,.06,s+max(0.,(r-.70))*.35)*step(.68,r)*step(r,1.); float al=(filo*.8+punte*.8)*step(r,1.); if(al<.01) discard; gl_FragColor=vec4(colore,al);
