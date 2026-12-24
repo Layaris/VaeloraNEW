@@ -1,0 +1,80 @@
+{
+ "_nota": "PROPOSTA DA APPROVARE (docs/35 punto 11). Il gioco non legge questo file: lo usano solo le prove. Approvato, si copia in dati/mestieri.json e i mestieri si accendono.",
+ "pesca": {
+  "dalLivello": 10,
+  "secondi": [6, 10],
+  "attesa": [4, 12],
+  "prontezza": 1.5,
+  "zonaGradi": 80,
+  "lenzaGradiAlSecondo": 200,
+  "cambiaVersoOgni": [0.7, 1.6],
+  "parteGiusta": 0.65,
+  "pesoConLaSuaEsca": 4,
+  "canna": [
+   { "prezzo": 500, "pescati": 0 },
+   { "prezzo": 2000, "pescati": 50 },
+   { "prezzo": 8000, "pescati": 200 },
+   { "prezzo": 30000, "pescati": 600 },
+   { "prezzo": 100000, "pescati": 1500 }
+  ],
+  "esche": [
+   { "id": "verme_di_terra", "nome": "Verme di Terra", "prezzo": 10 },
+   { "id": "grillo_verde", "nome": "Grillo Verde", "prezzo": 25 }
+  ],
+  "pesci": [
+   { "id": "trota_di_lumeria", "nome": "Trota di Lumeria", "ambienti": ["lago"], "peso": 100, "canna": 1, "esca": "verme_di_terra", "cm": [18, 45], "gradiAlSecondo": 45, "prezzo": 150 },
+   { "id": "carpa_dorata", "nome": "Carpa Dorata", "ambienti": ["lago"], "peso": 60, "canna": 1, "esca": "verme_di_terra", "cm": [25, 80], "gradiAlSecondo": 52, "prezzo": 220 },
+   { "id": "persico_muschiato", "nome": "Persico Muschiato", "ambienti": ["lago"], "peso": 40, "canna": 1, "esca": "grillo_verde", "cm": [15, 40], "gradiAlSecondo": 60, "prezzo": 300 },
+   { "id": "anguilla_di_nebbia", "nome": "Anguilla di Nebbia", "ambienti": ["lago"], "peso": 20, "canna": 2, "esca": "verme_di_terra", "cm": [40, 110], "gradiAlSecondo": 70, "prezzo": 600 },
+   { "id": "luccio_vetusto", "nome": "Luccio Vetusto", "ambienti": ["lago"], "peso": 8, "canna": 3, "esca": "grillo_verde", "cm": [60, 140], "gradiAlSecondo": 80, "prezzo": 1500 },
+   { "id": "pesce_lanterna", "nome": "Pesce Lanterna", "ambienti": ["lago"], "peso": 2, "canna": 4, "esca": "grillo_verde", "cm": [10, 30], "gradiAlSecondo": 90, "prezzo": 6000 }
+  ]
+ },
+ "miniera": {
+  "dalLivello": 20,
+  "colpi": 5,
+  "precisiPerIlDoppio": 5,
+  "secondiPerColpo": 1.4,
+  "larghezzaBagliore": 0.28,
+  "quanti": 5,
+  "duraSecondi": 60,
+  "ricompareSecondi": 120,
+  "piccone": [
+   { "prezzo": 2000, "scavati": 0 },
+   { "prezzo": 8000, "scavati": 100 },
+   { "prezzo": 30000, "scavati": 400 },
+   { "prezzo": 100000, "scavati": 1200 },
+   { "prezzo": 300000, "scavati": 3000 }
+  ],
+  "raffina": { "grezziPerUno": 5, "costoSulValore": 0.2 },
+  "minerali": [
+   { "id": "rame", "nome": "Rame", "piccone": 1, "prezzo": 60 },
+   { "id": "argento", "nome": "Argento", "piccone": 2, "prezzo": 140 },
+   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": 3, "prezzo": 300 }
+  ]
+ },
+ "erbe": {
+  "dalLivello": 15,
+  "secondi": 1.5,
+  "quante": 2,
+  "duraSecondi": 45,
+  "ricompareSecondi": 120,
+  "erbe": [
+   { "id": "salvia_del_borgo", "nome": "Salvia del Borgo", "prezzo": 60 },
+   { "id": "menta_di_fiume", "nome": "Menta di Fiume", "prezzo": 60 },
+   { "id": "radice_di_giada", "nome": "Radice di Giada", "prezzo": 120 },
+   { "id": "fior_di_brace", "nome": "Fior di Brace", "prezzo": 160 },
+   { "id": "muschio_lunare", "nome": "Muschio Lunare", "prezzo": 200 }
+  ]
+ },
+ "cucina": {
+  "dalLivello": 15,
+  "minuti": 30,
+  "ricette": [
+   { "id": "trota_alla_brace", "nome": "Trota alla Brace", "ingredienti": ["trota_di_lumeria"], "stat": { "vita": 0.05 }, "effetto": "+5% vita, 30 minuti" },
+   { "id": "carpa_alla_salvia", "nome": "Carpa alla Salvia", "ingredienti": ["carpa_dorata", "salvia_del_borgo"], "stat": { "vita": 0.08 }, "effetto": "+8% vita, 30 minuti" },
+   { "id": "zuppa_del_viandante", "nome": "Zuppa del Viandante", "ingredienti": ["persico_muschiato", "menta_di_fiume"], "stat": { "corsa": 0.05 }, "effetto": "+5% corsa, 30 minuti" },
+   { "id": "stufato_della_veglia", "nome": "Stufato della Veglia", "ingredienti": ["anguilla_di_nebbia", "radice_di_giada", "fior_di_brace"], "stat": { "esperienza": 0.1 }, "effetto": "+10% esperienza dai mostri, 30 minuti" }
+  ]
+ }
+}

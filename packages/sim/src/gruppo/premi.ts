@@ -70,7 +70,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
       }
       chi.forEach((g, k) => {
         const mia = lontani ? parte * (q.di.get(g)! / q.danno) : parte, aff = lontani || n === 1 ? 0 : affiatamento(g), cat = catena(g), quanti = lontani ? 1 : n, quota = resa(g, caduto);
-        const esp = espGruppo({ mostroLv: caduto.livello, livelli: lontani ? [g.livello] : livelli, modo: q.s.modo, affiatamento: aff, moltTipo: moltEsp * mia * (1 + cat), expPerSalire })[lontani ? 0 : k]!;
+        const esp = espGruppo({ mostroLv: caduto.livello, livelli: lontani ? [g.livello] : livelli, modo: q.s.modo, affiatamento: aff, moltTipo: moltEsp * mia * (1 + cat), expPerSalire })[lontani ? 0 : k]! * (1 + g.effetti.reduce((s, f) => s + (f.stat?.esperienza ?? 0), 0));
         const bonus = BONUS_GRUPPO[quanti] ?? 0;
         if (esp > 0) m.s.giocatore.esperienza(g, esp, { base: Math.round(esp / ((1 + bonus) * (1 + aff) * (1 + cat))), bonusGruppo: bonus, affiatamento: aff, catena: cat });
         const soldi = Math.round((aurei * mia * (1 + (BONUS_AUREI[quanti] ?? 0)) * (1 + cat) * quota * (1 + (m.s.oggetti.bonus?.(g).incisioni['aurei trovati %'] ?? 0) / 100)) / quanti);

@@ -147,6 +147,10 @@ export interface SistemaGruppo extends Sistema {
   /** esperienza, catena, Aurei e bottino per un mostro o una pietra caduti, secondo i danni segnati in m.danni / p.danni */ premia(caduto: Entita): void;
   /** legge un Trattato di Comando: lo chiama chi gestisce gli oggetti, e se ok ne consuma uno */ leggiTrattato(e: Entita): { ok: boolean; motivo?: string; dati?: unknown };
 }
+export interface SistemaMestieri extends Sistema {
+  /** mangia un piatto; vicino a un falò lo dà anche ai compagni di gruppo seduti lì (docs/14.5). Chi gestisce gli oggetti lo toglie dalla borsa se ok */ mangia(e: Entita, id: string): { ok: boolean; motivo?: string; dati?: unknown };
+  /** il client è ripartito da capo */ rientra(e: Entita): void;
+}
 export interface SistemaMissioni extends Sistema {
   /** è successa una cosa che le missioni possono contare: fai = 'uccidi', 'pietra', 'potenzia'... cosa = id di quello che si è fatto */
   fatto(e: Entita, fai: string, cosa: string, quanti?: number): void;
@@ -164,7 +168,7 @@ export interface SistemaOggetti extends Sistema {
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: Sistema; missioni?: SistemaMissioni; mestieri?: SistemaMestieri }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

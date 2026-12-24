@@ -296,6 +296,22 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 **Perché**: Daniele li ha chiesti. Lì canna e piccone migliorano con il 39% di riuscita: da noi conta il tempo dato, non la fortuna.
 **Che cosa cambia**: c'è qualcosa di bello da fare quando non si vuole combattere, e da lì vengono Anello del Giuramento e Sale dell'Espiazione.
 
+**Già costruito e spento** (24/12): regole, prova di mano, vene, erbe, cucina e finestre funzionano nelle prove. Mancano solo i numeri, che stanno tutti in `dati/proposte/mestieri.json`: con il sì si copiano in `dati/mestieri.json` e i mestieri si accendono. I principali:
+
+| Che cosa | Proposta | Perché |
+|---|---|---|
+| Pesca: attesa e prontezza | abbocca dopo 4-12 secondi, 1,5 secondi per tirare | un pesce ogni 20 secondi circa |
+| Pesca: riuscita | la lenza sul pesce per il 65% del tempo, zona di 80 gradi | misurato con mani finte: chi segue bene riesce sempre; una mano media prende tutte le trote, 4 lucci su 10 e un Pesce Lanterna su 10; chi non si muove prende una trota su 3 e quasi nient'altro |
+| Canna, 5 gradi | 500 / 2.000 / 8.000 / 30.000 / 100.000 Aurei dopo 0 / 50 / 200 / 600 / 1.500 pesci | cresce con chi pesca davvero |
+| 6 pesci, 2 esche | Trota di Lumeria, Carpa Dorata, Persico Muschiato, Anguilla di Nebbia, Luccio Vetusto, Pesce Lanterna; Verme di Terra e Grillo Verde (l'esca giusta chiama il suo pesce 4 volte di più) | nomi nostri |
+| Miniera | 5 minerali per vena, 10 con cinque colpi precisi; bagliore di 1,4 secondi; la vena dura 60 secondi dal primo colpo e ricompare dopo 120 | ognuno prende il suo, nessuno ruba |
+| Piccone, 5 gradi | 2.000 / 8.000 / 30.000 / 100.000 / 300.000 dopo 0 / 100 / 400 / 1.200 / 3.000 vene; rame, argento, ferro nero dal grado 1, 2, 3 | come la canna |
+| Raffinare | 5 grezzi = 1 lavorato, costa il 20% del suo valore | |
+| Erbe | 2 per raccolta, 1,5 secondi, tornano dopo 120 | |
+| Cucina | 4 ricette: +5% vita, +8% vita, +5% corsa, +10% esperienza dai mostri, 30 minuti | l'ultimo valore è già scritto in `docs/14.5` |
+
+**Restano fuori** perché il documento non dice abbastanza: ora e tempo preferiti dei pesci (nel gioco non c'è ancora un orologio del giorno), conchiglie e perle, oggetti strani pescati, se i mestieri danno esperienza (`docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come).
+
 ---
 
 ## Cose più piccole

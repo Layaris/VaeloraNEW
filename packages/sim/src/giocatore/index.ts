@@ -20,7 +20,7 @@ const RAGGIO_ECO = 2.5;
 /** id che nessuno ha: chi ha dato l'effetto, dopo un rientro, non si conosce più */ const ALTRUI = 0;
 const VIA_GRATIS_FINO = 30, OPERAZIONI = 20;
 /** "2.000 x livello dal 31": lo stesso prezzo dell'azzeramento (per la Via i documenti dicono solo "un costo in Aurei") */ const COSTO_CAMBIO = Number(DATI.economia.uscite.azzeramentoCaratteristiche.match(/^([\d.]+) x livello/)![1].replaceAll('.', ''));
-/** oltre ai potenziamenti, questi effetti restano anche uscendo dal gioco */ const DURATURI = /^(debolezza$|tonico_|infuso_)/;
+/** oltre ai potenziamenti, questi effetti restano anche uscendo dal gioco */ const DURATURI = /^(debolezza$|piatto$|tonico_|infuso_)/;
 /** "22% della vita tipica del livello in 3 s": i valori delle pozioni si leggono dai dati */
 const pozione = (nome: string) => { const p = DATI.oggetti.consumabili.find((c) => c.nome === nome)!, m = p.effetto.match(/^(\d+)% .* in (\d+) s$/)!; return { quota: Number(m[1]) / 100, sec: Number(m[2]), ricarica: p.ricarica! }; };
 const POZIONI = { vita: pozione('Pozione Rossa'), mana: pozione('Pozione Blu') };

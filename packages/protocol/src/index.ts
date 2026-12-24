@@ -68,6 +68,11 @@ export type Comando =
   | { t: 'missione'; op: string; id: string; azione: 'prendi' | 'consegna' | 'lascia'; scelta?: string }
   /** vicino al Maestro delle Vie, se la mappa ha la persona 'maestro_vie': tutti i punti caratteristica tornano da dare. Gratis fino al 30, poi 2.000 Aurei per livello (docs/02.3). esito.dati: { punti, costo } */
   | { t: 'azzera'; op: string }
+  /** mestieri (docs/14.3-14.6), di solito cominciano con 'interagisci' su una riva, una vena, un'erba o un falò. lancia: cosa = esca (facoltativa). tira: verso = direzione del dito in radianti, null = dito alzato; quando abbocca il primo 'tira' aggancia.
+   *  colpo: n = numero del bagliore, x e y da -1 a 1. smetti */
+  | { t: 'mestiere'; fai: 'lancia' | 'tira' | 'colpo' | 'smetti'; cosa?: string; verso?: number | null; n?: number; x?: number; y?: number }
+  /** attrezzo: cosa 'canna' (vicino al pescatore) o 'piccone' (minatore), compra il primo o lo migliora; esito.dati { attrezzo, grado, costo }. raffina (gioielliere): cosa = minerale, n = quanti pezzi lavorati; { cosa, quanti, costo }. cucina (vicino a un falò): lista = ingredienti; { piatto, nuova } */
+  | { t: 'lavoro'; op: string; fai: 'attrezzo' | 'raffina' | 'cucina'; cosa?: string; n?: number; lista?: string[] }
   /** chi si può attaccare tra i giocatori (docs/11.1). esito con op 'modo'; 'libera' può essere rifiutata: 'livello' o 'solo_neutrali' */
   | { t: 'modo'; modo: ModoCombattimento }
   /** duello accettato (docs/11.3), dal 15 e fuori dalle zone sicure. proponi: chi e scommessa (0-100.000). accetta/rifiuta: chi. resa: ho perso */
@@ -138,6 +143,8 @@ export type Evento =
   | { t: 'stato'; stato: Partial<StatoGiocatore> }
   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string } }
   /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
+  /** mestieri. A chi è vicino arriva solo chi e fa (null = ha smesso; dove = id della riva, vena o erba), per l'animazione. Il resto solo a chi lo fa. apri: la finestra da mostrare ('pesca', 'cucina', 'pescatore', 'minatore', 'gioielliere'). fine: motivo se è andata male, preso se è andata bene */
+  | { t: 'mestiere'; chi: IdEntita; fa: 'pesca' | 'scava' | 'coglie' | null; dove?: IdEntita; pesca?: StatoPesca; scavo?: StatoScavo; pronto?: number; apri?: string; fine?: { motivo?: string; preso?: { cosa: string; quanti: number; cm?: number; record?: boolean; doppio?: boolean } } }
   /** invito: qualcuno propone un duello. duello: lo vedono tutti quelli attorno, a ogni cambio di fase. Alla fine ai due arriva anche esito 'duello_fatto' con { vinto, aurei } */
   | { t: 'duello'; duello: StatoDuello | null; invito?: { da: IdEntita; nome: string; livello: number; scommessa: number } }
   /** scambio null con invito: qualcuno chiede; con fine: la finestra si chiude. Alla riuscita arriva anche esito 'scambio_fatto' con { dati, ricevuti, aurei } */
@@ -186,6 +193,7 @@ export interface StatoGiocatore {
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** missioni in corso */ missioni?: StatoMissione[];
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
+  /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -196,6 +204,11 @@ export interface PresetEquip { pezzi: Partial<Record<PostoEquip, string>>; barra
 export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; livello: number; vita: number; mana: number; x: number; z: number; vicino: boolean; /** id di dati/gruppo.json */ ruolo?: string }
 /** pronti: si parte a iniziaA (ora della simulazione). round: si combatte. finito: vince. raggio: c'è solo quando il cerchio è deciso, col centro in x, z */
 export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number }; b: { id: IdEntita; nome: string; vinti: number }; fase: 'pronti' | 'round' | 'finito'; round: number; scommessa: number; x: number; z: number; raggio?: number; iniziaA: number; vince?: IdEntita }
+export interface StatoMestieri { canna: number; piccone: number; pescati: number; scavati: number; record: Record<string, number>; ricette: string[] }
+/** da, a: ore della simulazione. lotta: il pesce gira secondo guizzi (posizione con dovePesce di @vaelora/shared, tempo da `da`), la lenza parte da `lenza` */
+export interface StatoPesca { fase: 'attesa' | 'abbocca' | 'lotta'; da: number; a: number; lenza?: number; guizzi?: [number, number, number][] }
+/** un bagliore alla volta: n da 0, in x e y da -1 a 1 sulla roccia, buono tra da e a. precisi: finora */
+export interface StatoScavo { n: number; su: number; x: number; y: number; da: number; a: number; precisi: number }
 /** Una metà dello scambio. caselle: 20, con le cose offerte e quante. pronto = ho bloccato la mia offerta; conferma = d'accordo su tutto */
 export interface LatoScambio { caselle: (Oggetto | null)[]; aurei: number; pronto: boolean; conferma: boolean }
 /** versione: cresce a ogni modifica, va rimandata con pronto e conferma. attesa: secondi prima di poter confermare. tolti: rari e leggendari che l'altro aveva messo e ha tolto (da evidenziare) */
@@ -225,6 +238,9 @@ export interface MappaSim {
   /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
   covi?: { x: number; z: number; raggio: number; mostri: string[]; quanti: number; elite?: string }[];
   nascita: { x: number; z: number; dir: number };
+  /** punti di riva da cui si pesca (docs/14.3); ambiente: 'lago', 'fiume', 'mare'... */ acque?: { x: number; z: number; ambiente: string }[];
+  /** zone con vene o erbe: ne tengono `quante` insieme, che si consumano e ricompaiono altrove nella stessa zona. cosa: id di dati/mestieri.json */ vene?: { cosa: string; x: number; z: number; raggio: number; quante: number }[]; erbe?: { cosa: string; x: number; z: number; raggio: number; quante: number }[];
+  /** fuochi dove si cucina */ falo?: { x: number; z: number }[];
   /** mappa di nessun regno (docs/11.1): serve alla modalità libera */ neutrale?: boolean;
 }
 export type Ostacolo = { f: 'cerchio'; x: number; z: number; r: number } | { f: 'rett'; x: number; z: number; mx: number; mz: number; giro: number };

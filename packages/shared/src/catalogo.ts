@@ -13,6 +13,7 @@
 // L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
 import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
 import { curvaDi, DATI } from './dati.ts';
+import { accesi, MESTIERI, type Mestieri } from './mestieri.ts';
 import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
@@ -58,12 +59,29 @@ const mostri = (livello: number, quanti: number) => Math.max(1, Math.round(curva
 const prezzoScritto = (dove: string) => { const n = /([\d.]+) Aurei/.exec(dove); return n ? Number(n[1].replaceAll('.', '')) : undefined; };
 const griglia = D.griglia as unknown as Record<string, [number, number]>;
 
+type Bozza = Omit<VoceCatalogo, 'vendita' | 'classi' | 'ingombro' | 'impila'> & Partial<VoceCatalogo>;
+function aggiungiVoce(m: Map<string, VoceCatalogo>, v: Bozza) {
+  if (m.has(v.id)) throw new Error('id doppio nel catalogo: ' + v.id);
+  m.set(v.id, { classi: TUTTE, ingombro: griglia.altro, impila: PILA, vendita: Math.max(1, Math.floor(v.prezzo * QUOTA_VENDITA)), ...v });
+}
+/** Accende i mestieri con altri numeri (dati/proposte): solo per le prove e per farli vedere prima che siano approvati. Va chiamata prima di creare la simulazione. */
+export function provaMestieri(d: unknown): void {
+  const nuovi = accesi(d); Object.assign(MESTIERI, nuovi); for (const v of vociMestieri(nuovi)) if (!CATALOGO.has(v.id)) aggiungiVoce(CATALOGO as Map<string, VoceCatalogo>, v);
+}
+/** Pesci, esche, minerali, erbe e piatti: ci sono solo se il loro mestiere ha tutti i numeri (dati/mestieri.json). */
+export function vociMestieri(d: Mestieri): Bozza[] {
+  const g = d.miniera?.raffina.grezziPerUno ?? 1, v = (id: string, nome: string, tipo: string, prezzo: number, livello = 1) => ({ id, nome, categoria: 'materiale' as const, tipo, livello, prezzo });
+  return [
+    ...(d.pesca?.esche ?? []).map((x) => v(x.id, x.nome, 'esca', x.prezzo)), ...(d.pesca?.pesci ?? []).map((x) => v(x.id, x.nome, 'pesce', x.prezzo)),
+    ...(d.miniera?.minerali ?? []).flatMap((x) => [v(x.id, x.nome, 'minerale', x.prezzo), v(x.id + '_lavorato', x.nome + ' lavorato', 'minerale_lavorato', x.prezzo * g)]),
+    ...(d.erbe?.erbe ?? []).map((x) => v(x.id, x.nome, 'erba', x.prezzo)),
+    // un piatto vale quanto quello che c'è dentro
+    ...(d.cucina?.ricette ?? []).map((r) => ({ ...v(r.id, r.nome, 'piatto', r.ingredienti.reduce((s, k) => s + ([...d.pesca?.pesci ?? [], ...d.erbe?.erbe ?? []].find((x) => x.id === k)?.prezzo ?? 0), 0)), categoria: 'consumabile' as const, effetto: r.effetto })),
+  ];
+}
 export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
   const m = new Map<string, VoceCatalogo>();
-  const metti = (v: Omit<VoceCatalogo, 'vendita' | 'classi' | 'ingombro' | 'impila'> & Partial<VoceCatalogo>) => {
-    if (m.has(v.id)) throw new Error('id doppio nel catalogo: ' + v.id);
-    m.set(v.id, { classi: TUTTE, ingombro: griglia.altro, impila: PILA, vendita: Math.max(1, Math.floor(v.prezzo * QUOTA_VENDITA)), ...v });
-  };
+  const metti = (v: Bozza) => aggiungiVoce(m, v);
   // --- equipaggiamento: tipo x serie
   const conScudo = (c: string) => DATI.classi.classi.find((k) => k.id === c)!.armi.some((a) => a.scudo);
   // il Ninja non ha armi da scudo ma porta la faretra con tutte: per lui niente "due mani"
@@ -103,6 +121,7 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
     const [, nome, che] = /^(.*?) \((.*)\)$/.exec(k)!;
     valori.forEach((v, i) => metti({ id: `frammento_${slug(nome)}_${i + 1}`, nome: `${nome} ${DATI.frammenti.gradi[i]}`, categoria: 'frammento', tipo: 'frammento_' + slug(nome), livello: 1, prezzo: mostri(25, VALORE.frammento * 3 ** i), effetto: `${che} ${v}` }));
   }
+  for (const v of vociMestieri(MESTIERI)) metti(v);
   return m;
 })();
 
@@ -217,6 +236,7 @@ const NEGOZI: Record<string, (v: VoceCatalogo) => boolean> = {
   mercante_generale: (v) => PERGAMENE_IN_VENDITA.has(v.id) || v.categoria === 'pozione' || v.categoria === 'gioiello' || v.posto === 'bracciali' || v.posto === 'cintura',
   mercante_stoffe: (v) => v.posto === 'armatura' || v.posto === 'elmo' || v.posto === 'stivali',
   maestro_armi: (v) => v.posto === 'arma' || v.posto === 'mano2',
+  pescatore: (v) => v.tipo === 'esca',
 };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);
 /** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. Con `livello` (del giocatore) restano solo le pozioni della sua taglia: sono le uniche che può comprare. */

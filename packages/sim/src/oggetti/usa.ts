@@ -137,7 +137,7 @@ export function creaUso(m: Mondo) {
       case 'incenso_della_mente_lucida': r = mio.incenso ? no('gia_attivo') : { ok: true }; mio.incenso = true; break;
       case 'pergamena_del_ritorno': return ritorno(e);               // si consuma all'arrivo
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;
-      default: return no('non_usabile');
+      default: if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
     }
     if (r.ok) { if (!--o.quanti) b[i] = null; m.sporca(e, 'borsa'); }
     return r;

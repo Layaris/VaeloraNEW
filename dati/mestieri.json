@@ -1,0 +1,53 @@
+{
+ "_nota": "docs/14.3-14.6. Qui c'è solo quello che i documenti dicono. null o elenco vuoto = numero non ancora deciso: finché ne manca uno quel mestiere resta spento. I numeri proposti sono in dati/proposte/mestieri.json, che il gioco non legge, e in docs/35 punto 11: approvati, si copiano qui.",
+ "pesca": {
+  "dalLivello": 10,
+  "secondi": [6, 10],
+  "attesa": null,
+  "prontezza": null,
+  "zonaGradi": null,
+  "lenzaGradiAlSecondo": null,
+  "cambiaVersoOgni": null,
+  "parteGiusta": null,
+  "pesoConLaSuaEsca": null,
+  "canna": [],
+  "esche": [],
+  "pesci": []
+ },
+ "miniera": {
+  "dalLivello": 20,
+  "colpi": 5,
+  "precisiPerIlDoppio": 5,
+  "secondiPerColpo": null,
+  "larghezzaBagliore": null,
+  "quanti": null,
+  "duraSecondi": null,
+  "ricompareSecondi": null,
+  "piccone": [],
+  "raffina": { "grezziPerUno": null, "costoSulValore": null },
+  "minerali": [
+   { "id": "rame", "nome": "Rame", "piccone": null, "prezzo": null },
+   { "id": "argento", "nome": "Argento", "piccone": null, "prezzo": null },
+   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": null, "prezzo": null },
+   { "id": "oro", "nome": "Oro", "piccone": null, "prezzo": null },
+   { "id": "cristallo", "nome": "Cristallo", "piccone": null, "prezzo": null },
+   { "id": "rubino", "nome": "Rubino", "piccone": null, "prezzo": null },
+   { "id": "ambra", "nome": "Ambra", "piccone": null, "prezzo": null },
+   { "id": "granato", "nome": "Granato", "piccone": null, "prezzo": null },
+   { "id": "frammento_eclisse", "nome": "Frammento d'Eclisse", "piccone": null, "prezzo": null }
+  ]
+ },
+ "erbe": {
+  "dalLivello": 15,
+  "secondi": null,
+  "quante": null,
+  "duraSecondi": null,
+  "ricompareSecondi": null,
+  "erbe": []
+ },
+ "cucina": {
+  "dalLivello": 15,
+  "minuti": 30,
+  "ricette": []
+ }
+}
