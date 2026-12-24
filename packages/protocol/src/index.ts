@@ -98,6 +98,9 @@ export type Comando =
   | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
+  /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
+   *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */
+  | { t: 'bancarella'; op: string; azione: 'apri' | 'metti' | 'togli' | 'prezzo' | 'chiudi' | 'amplia' | 'compra'; scritta?: string; banco?: number; colore?: number; merce?: { casella: number; quanti: number; prezzo: number }[]; casella?: number; quanti?: number; prezzo?: number; uid?: string; chi?: IdEntita }
   /** solo in rete (docs/16.4): non leggere più uno, o tornare a leggerlo */
   | { t: 'ignora'; op: string; nome: string; si: boolean }
   /** solo in rete: il server allega da solo gli ultimi messaggi letti */
@@ -182,6 +185,8 @@ export type Evento =
   | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; livello: number; via: string | null; fama: number; indossato: StatoGiocatore['indossato'] }
   /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */
   | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
+  /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
+  | { t: 'bancarella'; id: IdEntita; di: string; scritta: string; merce?: Vendita[] }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
 
@@ -226,6 +231,7 @@ export interface StatoGiocatore {
   /** amici (docs/16.2): il nome e la nota che gli ho messo */ amici?: { nome: string; nota?: string }[];
   /** da chi accetto le richieste; quello che manca vale 'tutti' */ richieste?: Partial<Record<CosaChiesta, 'amici' | 'nessuno'>>;
   /** ho scelto di risultare assente */ assente?: boolean;
+  /** la mia bancarella: aperta fino a finoA, o chiusa con dentro cose da riprendere */ bancarella?: StatoBancarella;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -241,6 +247,12 @@ export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: nu
 /** fatte: quante ricerche finite (la prossima è dati/ricerche.json elenco[fatte]). consegnati: oggetti già dati per quella in corso. restano: consegne ancora possibili. giorno: a che giorno italiano sono state contate */
 export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
 /** id, livello, classe e luogo ci sono solo se è collegato in questo canale: in un altro canale li mette il server (docs/CONTRATTI.md) */
+/** una cosa in vendita: il prezzo è per tutta la pila */ export interface Vendita { oggetto: Oggetto; prezzo: number }
+export interface StatoBancarella {
+  regno: Regno; scritta: string; /** posti nelle liste di dati/commercio.json */ banco: number; colore: number; merce: Vendita[]; /** quanti oggetti ci stanno */ posti: number;
+  /** secondi dell'orologio vero; 0 = chiusa */ finoA: number; mappa: string; x: number; z: number; dir: number; /** lo scrive il server: in quale canale sta */ canale?: number;
+  /** Aurei già guadagnati, tolta la tassa, che aspettano il padrone (se non era qui) */ incasso: number; /** le ultime vendite, la più nuova per prima */ vendite: { id: string; piu: number; quanti: number; aurei: number }[];
+}
 export interface RigaAmico { nome: string; nota?: string; stato: 'collegato' | 'assente' | 'bancarella' | 'scollegato'; id?: IdEntita; livello?: number; classe?: Classe; mappa?: string; x?: number; z?: number; canale?: number }
 export interface StatoMestieri { canna: number; piccone: number; pescati: number; scavati: number; record: Record<string, number>; ricette: string[] }
 /** da, a: ore della simulazione. lotta: il pesce gira secondo guizzi (posizione con dovePesce di @vaelora/shared, tempo da `da`), la lenza parte da `lenza` */

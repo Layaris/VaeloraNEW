@@ -63,6 +63,14 @@ async function prova() {
     else if (c.t === 'butta') { const b = structuredClone(s.borsa); b[c.casella] = null; d({ borsa: b }); }
     else if (c.t === 'barra') { const b = [...s.barra], v = b.indexOf(c.id); if (c.id && v >= 0) b[v] = b[c.casella]; b[c.casella] = c.id; d({ barra: b }); }
     else if (c.t === 'caratteristica') d({ caratteristiche: { ...s.caratteristiche, [c.quale]: s.caratteristiche[c.quale] + 1 }, puntiCaratteristica: s.puntiCaratteristica - 1 });
+    else if (c.t === 'bancarella') { // solo quello che serve a vedere la finestra cambiare: le regole si provano nella simulazione
+      const b = structuredClone(s.borsa), v = structuredClone(s.bancarella)!, si = (dati?: unknown) => ui.evento({ t: 'esito', op: c.op, ok: true, ...(dati !== undefined && { dati }) }), togli = (casella: number, quanti: number) => { const o = b[casella]!; b[casella] = quanti === o.quanti ? null : { ...o, quanti: o.quanti - quanti }; return { ...o, uid: quanti === o.quanti ? o.uid : o.uid + '/', quanti }; };
+      if (c.azione === 'apri') { d({ bancarella: { regno: s.regno, scritta: c.scritta!, banco: 0, colore: c.colore!, posti: 40, merce: c.merce!.map((m) => ({ oggetto: togli(m.casella, m.quanti), prezzo: m.prezzo })), finoA: Date.now() / 1000 + 24 * 3600, mappa: 'porto_franco', x: 0, z: 0, dir: 0, incasso: 0, vendite: [] }, borsa: b }); si(); }
+      else if (c.azione === 'metti') { v.merce.push({ oggetto: togli(c.casella!, c.quanti!), prezzo: c.prezzo! }); d({ bancarella: v, borsa: b }); si(); }
+      else if (c.azione === 'prezzo') { v.merce.find((k) => k.oggetto.uid === c.uid)!.prezzo = c.prezzo!; d({ bancarella: v }); si(); }
+      else if (c.azione === 'togli') { d({ bancarella: { ...v, merce: v.merce.filter((k) => k.oggetto.uid !== c.uid) } }); si(); }
+      else if (c.azione === 'chiudi') { d({ bancarella: { ...v, finoA: 0, merce: v.merce.slice(0, 1) } }); si({ restano: 1 }); } else si();
+    }
     else if (c.t === 'chat') ui.evento({ t: 'chat', canale: c.canale, da: s.nome, testo: c.testo, ora: adesso, ...(c.a && { a: c.a }) });
     else if (c.t === 'rialzati') { ui.evento({ t: 'rialzato', chi: 1, x: 0, z: 0 }); d({ vita: s.vitaMax / 2 }); }
     else if (c.t === 'gruppo' && (c.azione === 'accetta' || c.azione === 'rifiuta')) ui.evento({ t: 'gruppo', gruppo: ui.gruppo });

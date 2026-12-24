@@ -12,6 +12,7 @@ import { bottone, classe, el, haTesto, t } from './dom.ts';
 import { canali, conto, persona } from './accesso/finestre.ts';
 import { abilita } from './finestre/abilita.ts';
 import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
+import { bancarella, banco, creaBancarelle } from './finestre/bancarella.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
 import { fabbro } from './finestre/fabbro.ts';
 import { mappa } from './finestre/mappa.ts';
@@ -83,7 +84,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), amici, osservato, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), mani = creaMani(cx), sella = creaSella(cx);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -102,7 +103,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   return {
     evento(e: Evento) {
       if (e.t === 'annuncio' && e.chiave.startsWith('rete.chiusa.')) return chiuso(haTesto(e.chiave) ? e.chiave : 'rete.chiusa.rifiutato');
-      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); persone.evento(e); fumetti.evento(e); mani.evento(e);
+      arch.evento(e); scritte.evento(e); hud.evento(e); dado.evento(e); scambi.evento(e); duelli.evento(e); persone.evento(e); bancarelle.evento(e); fumetti.evento(e); mani.evento(e);
       if (e.t === 'esito') {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }

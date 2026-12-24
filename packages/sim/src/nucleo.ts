@@ -1,6 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
-import type { Azione, Classe, Comando, CosaChiesta, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { Azione, Classe, Comando, CosaChiesta, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
@@ -62,6 +62,7 @@ export interface FattiInterni {
   livello: { chi: Entita };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
+  /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { a: Entita; cosa: PezzoScambiato; prezzo: number; tassa: number } };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
@@ -174,9 +175,14 @@ export interface SistemaSociale extends Sistema {
   /** dal server: i nomi che questo giocatore ha bloccato, tutti, all'ingresso e a ogni cambio */ ignora(id: IdEntita, nomi: string[]): void;
   rientra(e: Entita): void;
 }
+export interface SistemaBancarelle extends Sistema {
+  /** dove sta la bancarella aperta di questo giocatore, anche se lui non c'è */ aperta(nome: string): { x: number; z: number } | null;
+  /** dal server: rimette al suo posto una bancarella rimasta aperta (il canale è ripartito) o dice al padrone, che è qui, com'è quella che ha in un altro canale */ metti(nome: string, stato: StatoBancarella): void;
+  /** il client è ripartito da capo */ rientra(e: Entita): void;
+}
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
 export interface SistemaMondo extends Sistema { fermento(e: Entita, cosa: 'esperienza' | 'aurei'): number }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

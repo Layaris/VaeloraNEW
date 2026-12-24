@@ -22,6 +22,8 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 22 | Cavalcatura: quello che manca | B, poi A | sì |
 | 23 | Le cose scritte a metà | B | in parte |
 | 24 | Misure per i punti 6, 7, 8 e 18 | B | sì |
+| 25 | Vita sociale: due regole che mancano | B | sì |
+| 26 | Bancarelle e mercato: quello che manca | B, poi A | in parte |
 
 ---
 
@@ -452,3 +454,36 @@ Con la versione B il grado A completo arriva verso il livello 55. Col Saggio a 5
 
 ### Rari dalle Pietre (punto 7)
 A 6 Pietre l'ora: oggi un raro ogni 8 ore. Con la proposta 8 ore nelle Pietre 5-20, 4 nelle 25-40, 3 nelle 45-65, 2 nelle 70-95.
+
+---
+
+## 25. Vita sociale: due regole che mancano
+**DA APPROVARE** · Chi: B
+
+La parte scritta è nel gioco: menu sugli altri giocatori, equipaggiamento da guardare, amici, sussurri, blocco, richieste degli altri.
+
+| Che cosa manca | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| dopo quanto tempo fermo si diventa **assente** da soli (docs/16.1) | solo se lo scegli tu | 2 minuti | è lo stesso tempo dopo cui il gruppo ti considera fermo |
+| sussurri e amicizia **tra i due regni** | no | no, tranne a Porto Franco | là i due regni commerciano: devono potersi parlare |
+
+---
+
+## 26. Bancarelle e mercato: quello che manca
+**DA APPROVARE** · Chi: B; A i banchi
+
+La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capitale, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
+
+| Che cosa manca | Com'è adesso | Proposta | Perché |
+|---|---|---|---|
+| quanto costa passare da 40 a **80 oggetti** | spento | 500.000 Aurei, una volta sola | circa due ore e mezza di caccia al livello 30 (STIMATO); si paga una volta e toglie Aurei dal gioco |
+| la bancarella **nel Borgo** (punto 8) | spenta: basta una riga nei dati | sì, in uno spiazzo segnato, non in tutta la zona sicura | senza un posto segnato coprirebbero il Fabbro e il portale |
+| da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
+| quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
+
+### Il resto del mercato: non costruito
+| Che cosa | Che cosa manca | Proposta |
+|---|---|---|
+| **Cerca al mercato**, prezzo medio, comprare da lontano (+2%) | i numeri ci sono tutti; serve un archivio unico di tutte le bancarelle di tutti i canali, cioè lavoro del server | farlo subito dopo le bancarelle, è la parte che fa risparmiare più tempo a chi gioca |
+| **Ordini d'acquisto** | quanto durano, quanti a testa, se gli Aurei si bloccano subito | 3 giorni, 10 a testa, Aurei bloccati all'inizio |
+| **Casa delle Aste** | quanti pezzi a testa, se c'è una tassa per mettere, prezzo minimo di partenza | 3 a testa, nessuna tassa per mettere, la solita tassa del 5% se si vende |

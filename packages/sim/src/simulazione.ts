@@ -1,5 +1,5 @@
 // Monta i sistemi e tiene insieme il mondo. Non contiene regole di gioco.
-import { PASSO, type Comando, type Evento, type IdEntita, type MappaSim, type TipoEntita } from '@vaelora/protocol';
+import { PASSO, type Comando, type Evento, type IdEntita, type MappaSim, type StatoBancarella, type TipoEntita } from '@vaelora/protocol';
 import { creaCaso, DATI } from '@vaelora/shared';
 import type { Destinatari, Entita, FattiInterni, Mondo, Salvataggio, Sistemi } from './nucleo.ts';
 import { creaCombattimento } from './combattimento/index.ts';
@@ -10,6 +10,7 @@ import { creaPietre } from './pietre/index.ts';
 import { creaCavalcatura } from './cavalcatura/index.ts';
 import { creaRicerche } from './ricerche/index.ts';
 import { creaSociale } from './sociale/index.ts';
+import { creaBancarelle } from './bancarella/index.ts';
 import { creaMestieri } from './mestieri/index.ts';
 import { creaMissioni } from './missioni/index.ts';
 import { creaGruppo } from './gruppo/index.ts';
@@ -32,6 +33,8 @@ export interface Simulazione {
   affanno(volte: number): void;
   /** i nomi che questo giocatore ha bloccato (li conosce il server): niente sussurri né richieste da loro */
   ignora(id: IdEntita, nomi: string[]): void;
+  /** una bancarella aperta che il server ricorda: si rimette al suo posto, o si aggiorna quella del padrone che gioca qui ma l'ha in un altro canale */
+  bancarella(nome: string, stato: StatoBancarella): void;
 }
 
 const CELLA = 16;
@@ -39,7 +42,8 @@ const perId = (a: Entita, b: Entita) => a.id - b.id;
 const RIPOSO = { dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo' as const, azioneFinoA: 0, ultimoScontro: -999, morto: false };
 
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
-export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number }): Simulazione {
+/** canale: il numero di questo canale, se ce n'è più d'uno: una bancarella aperta altrove non si tocca da qui */
+export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number }): Simulazione {
   /** chi sta in ogni cella; il posto di ciascuno è in postoDi, così togliere uno non costa una ricerca */
   const griglia = new Map<number, Entita[]>();
   const postoDi = new Map<IdEntita, { k: number; i: number }>();
@@ -96,10 +100,10 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
   s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
-  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale];
+  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
   const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) r.extra.rientro = k; return r; };
@@ -140,8 +144,8 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       vista.passo();
     },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
-    ignora: (id, nomi) => s.sociale!.ignora(id, nomi),
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    ignora: (id, nomi) => s.sociale!.ignora(id, nomi), bancarella: (nome, stato) => s.bancarelle!.metti(nome, stato),
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };
 }

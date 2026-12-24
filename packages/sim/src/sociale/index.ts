@@ -22,7 +22,7 @@ export function creaSociale(m: Mondo): SistemaSociale {
 
   // ---------------------------------------------------------------- amici
   function riga(a: { nome: string; nota?: string }): RigaAmico {
-    const x = qui(a.nome); if (!x) return { ...a, stato: 'scollegato' };
+    const x = qui(a.nome); if (!x) { const b = m.s.bancarelle?.aperta(a.nome); return b ? { ...a, stato: 'bancarella', mappa: m.mappa.id, x: Math.round(b.x), z: Math.round(b.z) } : { ...a, stato: 'scollegato' }; }
     return { nome: x.nome, ...(a.nota && { nota: a.nota }), stato: assente(x) ? 'assente' : 'collegato', id: x.id, livello: x.livello, classe: x.g!.stato.classe, mappa: m.mappa.id, x: Math.round(x.x), z: Math.round(x.z) };
   }
   const elenco = (e: Entita) => m.manda({ t: 'amici', amici: (e.g!.stato.amici ?? []).map(riga) }, { solo: e.id });
