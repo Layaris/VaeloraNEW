@@ -16,6 +16,7 @@ import { creaUso } from './usa.ts';
 /** oggetti venduti che si possono ricomprare (docs/06.3) */ const RIACQUISTO = 20;
 /** s prima di sparire */ const SPARISCE = 90, SPARISCE_RARO = 300;
 /** raccolta automatica ogni tanti passi */ const OGNI = Math.round(0.2 / PASSO);
+/** cose buttate a mano che uno può avere a terra insieme: ogni pezzo pesa sul mondo di tutti */ const BUTTATI_MASSIMI = 40;
 /** operazioni ricordate per giocatore */ const MEMORIA = 100;
 const POZIONI_INIZIALI = { vita: 20, mana: 10 };
 /** docs/06.2 "Insieme": pezzi della stessa serie -> bonus in % */
@@ -181,6 +182,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
     butta(e, c) {
       const b = borsa(e), i = origine(b, c.casella), o = b[i];
       if (!o) return no('vuota'); if (o.bloccato) return no('bloccato'); if (!interoTra(c.quanti, o.quanti)) return no('quanti');
+      let mie = 0; for (const t of aTerra) if (t.b!.aMano && t.b!.di[0] === e.id) mie++; if (mie >= BUTTATI_MASSIMI) return no('non_ci_sta');
       let via = o;
       if (c.quanti === o.quanti) b[i] = null; else { o.quanti -= c.quanti; via = s.crea(o.id, { quanti: c.quanti, rarita: o.rarita, livello: o.livello }); }
       posa(e.x, e.z, [{ oggetto: via, di: [e.id], aMano: true }], RISERVA);

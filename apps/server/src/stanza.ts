@@ -18,6 +18,8 @@ const MESSAGGI_AL_SECONDO = 40, SCORTA = 60, CATTIVI_MASSIMI = 20, ECCESSO_MASSI
 const OPERAZIONI_AL_SECONDO = 4, SCORTA_OPERAZIONI = 12;
 const CHAT_MS: Record<string, number> = { regno: 15_000, commercio: 15_000 }, CHAT_BASE_MS = 1500;
 const OPERAZIONI_RICORDATE = 30;
+/** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
+const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
 
 export interface Filo { manda(b: Uint8Array<ArrayBuffer>): void; chiudi(codice: number, motivo: string): void }
 interface Linea { filo: Filo; aperta: boolean; presenza: Presenza | null; entra: boolean; scorta: number; quando: number; cattivi: number; eccesso: number; economia: number; economiaA: number; chat: Record<string, number>; conta: { inM: number; inB: number; outM: number; outB: number; da: number } }
@@ -90,7 +92,7 @@ export function creaStanza(opz: OpzioniStanza) {
     try {
       const testo = togli(p); if (!testo) return;
       inUscita.set(p.sessione, testo);
-      for (let i = 0; i < 4; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, 250 * 2 ** i)); }
+      for (let i = 0; i < TENTATIVI_USCITA; i++) try { await opz.conto(p.conto).salva(p.sessione, p.chiave, testo, true); return; } catch (e) { console.error('uscita', e); await new Promise((s) => setTimeout(s, Math.min(ATTESA_USCITA_MS, 250 * 2 ** i))); }
     } finally { inUscita.delete(p.sessione); arrivi--; spegniSeVuota(); }
   }
   /** le operazioni sullo stesso conto si fanno una alla volta */

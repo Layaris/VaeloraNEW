@@ -58,6 +58,12 @@ test('cambio canale mentre il salvataggio di uscita non riesce: arriva la scheda
   await linea(z2).entra(); await respira(100); expect(aurei(accese[1])).toBe(777); await respira(10_000); expect(r.scheda('ninja/aria')!.salvato.stato.aurei).toBe(777); muto.mockRestore();
 });
 
+test('il conto non risponde per dieci secondi mentre si esce: la scheda si scrive appena torna, non si butta via', async () => {
+  let rotto = false; const muto = vi.spyOn(console, 'error').mockImplementation(() => {}), r = regno((cosa) => { if (rotto && cosa === 'salva') throw new Error('rete'); }), z = r.zona('valle_lumeria/1'), a = linea(z);
+  await a.entra(); await respira(3000); daiAurei(accese[0], 555); rotto = true; a.cade(CHIUSURA.esco); await respira(10_000); rotto = false; await respira(60_000);
+  expect(r.scheda('ninja/aria')!.salvato.stato.aurei).toBe(555); expect(z.rapporto().accesa).toBe(false); muto.mockRestore();
+});
+
 test("un'operazione fatta un attimo prima di perdere la linea: la stessa chiave riceve la stessa risposta", async () => {
   const z = regno().zona('valle_lumeria/1'), a = linea(z); await a.entra(); await respira(3000);
   const c: Comando = { t: 'vendi', op: 'chiave-1', casella: 3, quanti: 1 }; a.invia(c); a.cade();
