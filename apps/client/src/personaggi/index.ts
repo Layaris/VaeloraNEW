@@ -161,7 +161,7 @@ export class Personaggio {
   colpitoDa(da: { x: number; z: number } | null, forte = false) {
     let nome = 'colpito'; if (da) { const p = this.radice.position, a = Math.atan2(da.x - p.x, da.z - p.z) - this.radice.rotation.y, d = Math.atan2(Math.sin(a), Math.cos(a)); nome = Math.abs(d) < 0.8 ? 'colpito' : Math.abs(d) > 2.3 ? 'colpito_dietro' : d > 0 ? 'colpito_sinistra' : 'colpito_destra'; }
     const c = this.corso; if (c && /^(morte|caduta)/.test(c.nome)) return; const inMossa = !!c && !/^(colpito|saluto)/.test(c.nome) && !ARRESTO.test(c.nome) && c.t < c.durata;
-    { const f = this.frusta, p = this.radice.position, x = da ? p.x - da.x : -Math.sin(this.radice.rotation.y), z = da ? p.z - da.z : -Math.cos(this.radice.rotation.y), l = Math.hypot(x, z); if (l > 0.01) { f.x = x / l; f.z = z / l; f.v = Math.max(f.v, (forte ? 0.42 : 0.28) * (inMossa ? 1 : 0.6) * 33); } }
+    { const f = this.frusta, p = this.radice.position, x = da ? p.x - da.x : -Math.sin(this.radice.rotation.y), z = da ? p.z - da.z : -Math.cos(this.radice.rotation.y), l = Math.hypot(x, z); if (l > 0.01) { f.x = x / l; f.z = z / l; f.v = Math.max(f.v, (forte ? 0.42 : 0.28) * (inMossa ? 0.35 : 0.6) * 33); } }
     if (inMossa) { const b = this.botta; if (b.t > 0.14) { const a = this.radice.rotation.y, f = this.frusta, l = f.x * Math.cos(a) - f.z * Math.sin(a); b.t = 0; b.x = f.x; b.z = f.z; b.k = forte ? 1.25 : 1; b.lato = Math.abs(l) > 0.4 ? (l > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1; } return; }      // la mossa continua: si vede solo la scossa
     if (forte && (nome === 'colpito' || nome === 'colpito_sinistra' || nome === 'colpito_destra')) nome = 'colpito_forte'; if (c && /^colpito/.test(c.nome) && c.t < 0.16 && nome !== 'colpito_forte') return;      // colpi fitti: la reazione in corso si finisce di leggere
     this.mossa(nome, MOSSE[nome].durata);
@@ -177,7 +177,7 @@ export class Personaggio {
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
     const h = this.accumulo; this.accumulo = 0; this.componi(h);
-    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); } this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); } this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
   }
   /** gira un osso attorno a un asse del mondo */
   private ruota(o: THREE.Bone | undefined, asse: THREE.Vector3, angolo: number) { if (!o || Math.abs(angolo) < 1e-4) return; o.parent!.getWorldQuaternion(qa); o.getWorldQuaternion(qb).premultiply(qc.setFromAxisAngle(asse, angolo)); o.quaternion.copy(qa.invert()).multiply(qb); o.updateMatrixWorld(true); }
@@ -190,7 +190,7 @@ export class Personaggio {
     // la spalla presa va nel verso del colpo: il petto si piega e gira; la testa resta dov'era e schiocca al contrario
     for (const [n, k] of [['spine_02', 0.4], ['spine_03', 0.6]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, 10 * g * e * k); this.ruota(o, su, -b.lato * avanti * 13 * g * e * k); }
     this.ruota(this.ossa.get(b.lato > 0 ? 'clavicle_l' : 'clavicle_r'), asse, 9 * g * e);
-    for (const [n, k] of [['neck_01', 0.45], ['head', 0.55]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, -24 * g * e * k); this.ruota(o, su, b.lato * avanti * 20 * g * e * k); }
+    for (const [n, k] of [['neck_01', 0.45], ['head', 0.55]] as const) { const o = this.ossa.get(n); this.ruota(o, asse, -28 * g * e * k); this.ruota(o, su, b.lato * avanti * 20 * g * e * k); }
   }
   /** La botta passa nel corpo anche mentre si colpisce o si corre: il busto cede nel verso del colpo, la testa resta indietro e poi lo segue. Si somma alla mossa, non la interrompe. */
   private scossa(dt: number) {
@@ -199,10 +199,12 @@ export class Personaggio {
     const asse = v2.set(f.z, 0, -f.x); for (const [n, k] of [['spine_01', 0.3], ['spine_02', 0.35], ['spine_03', 0.35]] as const) { const o = this.ossa.get(n); if (o) this.ruota(o, asse, f.a * k); }
     for (const n of ['neck_01', 'head']) { const o = this.ossa.get(n); if (o) this.ruota(o, asse, (f.t - f.a) * 0.6); }
   }
+  /** Il ferro pesa: quando il corpo si butta avanti la lama non sale con lui, e scendendo la punta resta bassa. */
+  private pesoLama() { const a = this.radice.rotation.y + this.giroResto, g = this.corso ? 0 : this.muove * (Math.max(0, this.spinta) + 0.10 * Math.max(0, -this.salita)); if (g > 0.004) this.ruota(this.ossa.get('hand_r'), v2.set(Math.cos(a), 0, -Math.sin(a)), -g); }
   private arcoLama(dt: number) { if (this.arco <= 0) return; this.arco = Math.max(0, this.arco - dt); const u = 1 - this.arco / this.arcoDura, a = this.radice.rotation.y + this.giroResto, mano = this.ossa.get('hand_r'); if (!mano) return;
-    const l = this.puntaLama.getWorldPosition(v1).sub(v2.setFromMatrixPosition(mano.matrixWorld)).normalize(), fuori = v3.set(-Math.cos(a), 0, Math.sin(a));
+    const l = this.puntaLama.getWorldPosition(v1).sub(v2.setFromMatrixPosition(mano.matrixWorld)).normalize(), fuori = v3.set(-Math.cos(a), -0.55, Math.sin(a)).normalize();
     if (this.arcoDura > ARCO) {      // dalla guardia la lama è alta davanti: scende passando dal fianco, mai fra le gambe
-      const s = u * u * (3 - 2 * u), g = this.arcoDa[0] + (2.45 - this.arcoDa[0]) * s, e = this.arcoDa[1] + (-0.36 - this.arcoDa[1]) * s, f = Math.cos(e) * Math.cos(g), o = Math.cos(e) * Math.sin(g);
+      const s = u * u * (3 - 2 * u), g = this.arcoDa[0] + (2.45 - this.arcoDa[0]) * s, e = this.arcoDa[1] + (-0.52 - this.arcoDa[1]) * s, f = Math.cos(e) * Math.cos(g), o = Math.cos(e) * Math.sin(g);
       v0.set(Math.sin(a) * f - Math.cos(a) * o, Math.sin(e), Math.cos(a) * f + Math.sin(a) * o).lerp(l, THREE.MathUtils.smoothstep(u, 0.55, 1)).normalize(); const n = v2.crossVectors(l, v0).length(); if (n > 1e-4) this.ruota(mano, v2.divideScalar(n), Math.atan2(n, l.dot(v0))); return;
     }
     const asse = v0.crossVectors(l, fuori), n = asse.length(); if (n > 0.05) this.ruota(mano, asse.divideScalar(n), Math.min(Math.acos(THREE.MathUtils.clamp(l.dot(fuori), -1, 1)), 0.8) * Math.sin(Math.PI * u) ** 2); }
@@ -335,7 +337,13 @@ export class Personaggio {
   /** Piedi a terra: quando il disegno dice che un piede è fermo, resta fermo nel mondo anche se il personaggio fa più o meno strada, gira sul posto o sta su un pendio. */
   private quota = 0; private giuOra = 0; /** arresto in discesa: quanto il corpo è seduto indietro */ private siede = 0;
   /** in discesa chi frena apre le braccia per l'equilibrio, il sinistro di più */
-  private apriBraccia() { if (this.siede < 0.02) return; const a = this.radice.rotation.y, g = Math.PI / 180, asse = v2.set(Math.sin(a), 0, Math.cos(a)); this.ruota(this.ossa.get('upperarm_l'), asse, 34 * g * this.siede); this.ruota(this.ossa.get('upperarm_r'), asse, -13 * g * this.siede); }
+  private apriBraccia() {
+    if (this.siede < 0.02) return; const a = this.radice.rotation.y, k = this.siede, g = Math.PI / 180, fx = Math.sin(a), fz = Math.cos(a), braccio = this.ossa.get('upperarm_l')!, avambraccio = this.ossa.get('lowerarm_l')!, mano = this.ossa.get('hand_l')!;
+    const A = v0.setFromMatrixPosition(braccio.matrixWorld), B = v1.setFromMatrixPosition(avambraccio.matrixWorld), C = v3.setFromMatrixPosition(mano.matrixWorld); C.sub(B).normalize(); B.sub(A).normalize(); const vuole = v4.set(fz * 0.80 + fx * 0.36, -0.42, -fx * 0.80 + fz * 0.36).normalize();
+    const verso = (o: THREE.Bone, da: THREE.Vector3, verso: THREE.Vector3, q: number) => { const n = v2.crossVectors(da, verso), l = n.length(); if (l > 1e-4) this.ruota(o, n.divideScalar(l), Math.atan2(l, da.dot(verso)) * q); };
+    verso(braccio, B, vuole, 0.8 * k); v3.setFromMatrixPosition(mano.matrixWorld).sub(v1.setFromMatrixPosition(avambraccio.matrixWorld)).normalize(); v4.y = 0.12; v4.normalize(); verso(avambraccio, v3, v4, 0.65 * k);
+    this.ruota(this.ossa.get('upperarm_r'), v2.set(fx, 0, fz), -13 * g * k);
+  }
   /** pendenza lungo la strada: 1 salita piena, -1 discesa piena, 0 piano */
   private salita = 0;
   /** un numero della camminata o della corsa, mescolato con la versione da salita o da discesa */
@@ -370,8 +378,8 @@ export class Personaggio {
         giu = Math.min(giu, Math.max(p.alto + p.dritto - 0.12, m.y + p.alto + p.dritto + Math.sqrt(Math.max(0.05, lim * lim - (m.x - a.x) ** 2 - (m.z - a.z) ** 2)) - a.y) * p.carico); if (!pieno && (this.avvio > 0 || this.svolta > 0)) giu = Math.max(giu, -0.14);
       }
     });
-    const siede = piantato && !!su && tempo > piantato.pianta - 0.05 ? THREE.MathUtils.smoothstep(-this.salita, 0.15, 0.65) * (tipo![1] === 'arresto' ? 1 : 0.6) * (1 - 0.5 * THREE.MathUtils.smoothstep(tempo, 0.42, 0.85)) : 0; this.siede += (siede - this.siede) * (1 - Math.exp(-(siede > this.siede ? 16 : 6) * dt)); const dx = -Math.sin(this.radice.rotation.y) * 0.055 * this.siede, dz = -Math.cos(this.radice.rotation.y) * 0.055 * this.siede;      // in discesa il peso si siede indietro e le ginocchia si piegano
-    this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); giu = this.giuOra - Math.max(0, this.cala) - 0.055 * this.siede;
+    const siede = piantato && !!su && tempo > piantato.pianta - 0.05 ? THREE.MathUtils.smoothstep(-this.salita, 0.15, 0.65) * (tipo![1] === 'arresto' ? 1 : 0.6) * (1 - 0.5 * THREE.MathUtils.smoothstep(tempo, 0.42, 0.85)) : 0; this.siede += (siede - this.siede) * (1 - Math.exp(-(siede > this.siede ? 16 : 6) * dt)); const dx = -Math.sin(this.radice.rotation.y) * 0.07 * this.siede, dz = -Math.cos(this.radice.rotation.y) * 0.07 * this.siede;      // in discesa il peso si siede indietro e le ginocchia si piegano
+    this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); giu = this.giuOra - Math.max(0, this.cala) - 0.10 * this.siede;
     if (giu < -0.004) { const b = this.ossa.get('pelvis')!; b.parent!.getWorldQuaternion(qa); b.position.add(v0.set(dx, giu, dz).applyQuaternion(qa.invert())); b.updateMatrixWorld(true); }
     for (const p of this.piedi) {
       const salto = (this.avvio > 0 && p === this.piedi[1 - this.perno] ? Math.sin(Math.PI * (1 - this.avvio / this.avvioDura)) * 0.02 : 0) + (p.passo > 0 ? Math.max(0, Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) - (apre ? Math.max(0, v0.setFromMatrixPosition(p.pianta.matrixWorld).y - y0 - SUOLA) : 0)) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + Math.max(0, aTerra && c?.nome !== 'morte' ? SUOLA + y0 + giu - p.dritto - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && Math.abs(p.dritto) < 0.002 && giu > -0.004 && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
