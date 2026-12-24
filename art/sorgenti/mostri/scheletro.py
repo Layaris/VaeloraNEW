@@ -308,7 +308,7 @@ def accessori():
     F.fuso(o, (x + .0075, y + .003, z + .09), (x + .0065, y + .006, z + .55), (.0028, .0045), (.0024, .0045), .002, -1, (1, 0, 0))
     for dz, r in ((.19, .010), (.305, .018), (.345, .009), (.47, .013), (.565, .021), (.625, .010), (.70, .012)): F.uovo(o, (x, y - .0285 - .004 * (dz > .4) - .004 * (dz > .55), z + dz), (.02, r * .85, r * .8), .0015, -1)   # tacche sul filo
     F.fuso(o, (x - .02, y - .012, z + .800), (x + .02, y + .010, z + .775), (.0125, .0125), (.0125, .0125), .001, -1)   # punta spezzata
-    R.append(Pezzo('acc_spada', 'mano_d', F, .0020, (640, 230, 90), 'arma', doppio=True, taglio=(1, 0, 0))); F = Forma()
+    R.append(Pezzo('acc_spada', 'mano_d', F, .0020, (640, 230, 90), 'arma', doppio=True, denso=1.5, taglio=(1, 0, 0))); F = Forma()
     # ancora spezzata: fusto corroso con l'anello in fondo, una marra intera dalla parte del taglio, l'altra mozza
     F.tubo([(o, (x + a, y + b, z + c_), (r_, r_ * 1.12)) for a, b, c_, r_ in ((0, 0, -.115, .0125), (0, 0, .080, .0125), (.001, .002, .22, .0150), (-.001, 0, .38, .0158), (.001, -.002, .52, .0180), (0, -.004, .590, .0225))], .006, 6)
     for i in range(10): a = z - .086 + i * .0175; F.tubo([(o, (x + .0145 * np.cos(t), y + .0158 * np.sin(t), a + .012 * t / 6.28), .0042) for t in np.linspace(0, 6.28, 8)], .003, 2)
@@ -566,7 +566,9 @@ def mantello(liv):
         x = s * 2 - 1; c = V(I(t, 1), I(t, 2), I(t, 3)); d = V(I(t + .02, 1), I(t + .02, 2), I(t + .02, 3)) - V(I(t - .02, 1), I(t - .02, 2), I(t - .02, 3)); d = unita(d); n = unita(np.cross(V(1, 0, 0), d)); n = n if (n @ (c - V(-.05, 1.30, -.02))) > 0 else -n; w = I(t, 4); am = np.interp(t, [0, .25, .5, 1], [.010, .005, .013, .025])
         p = c + V(1, 0, 0) * x * w + V(0, -.16 * x * gradino(.35, 1, t) * w, 0) + n * am * (.55 * np.sin(x * 6.4 + 1.1 + t * 1.3) + .40 * np.sin(x * 12.2 + .4 - t * 2.))
         if t < .19:   # il lembo davanti sta appoggiato alle costole
-            T_ = INV['torace']; q_ = p - T_.A; u_ = q_ @ T_.w; a_ = np.arctan2(q_ @ T_.Y, q_ @ T_.X); k = gradino(.19, .11, t); p = p * (1 - k) + T_.punto(a_, u_, .0145 + am * .55 * (1 + np.sin(x * 9.4 + 1.1 + t * 3))) * k
+            T_ = INV['torace']; q_ = p - T_.A; u_ = q_ @ T_.w; a_ = np.arctan2(q_ @ T_.Y, q_ @ T_.X); k = gradino(.19, .10, t); st_ = .0145 + am * .60 * (1 + np.sin(x * 9.4 + 1.1 + t * 3))
+            for _ in range(5): a_ = a_ + np.clip((p - T_.punto(a_, u_, st_)) @ T_.Y / .13, -.2, .2)   # scende diritto: si adagia senza spostarsi di lato
+            p = p * (1 - k) + T_.punto(a_, u_, st_) * k
         return INV['torace'].spingi(p, .020 + am * .3 * np.sin(x * 6.4)) if t > .36 else p
     def W(s, t):
         if t < .36: k = gradino(.125, .010, t); return {'mantello0': 1. - k, 'lembo': k}
