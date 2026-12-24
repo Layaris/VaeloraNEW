@@ -1,0 +1,38 @@
+// Sequenza dei colpi, memoria dei tasti, interruzioni (docs/04.2, 04.3). Solo tempi e priorità: il danno lo decide la simulazione.
+export interface Mossa { id: string; durata: number; /** frazione dopo cui si può interrompere */ libera: number; velocita: number; spinta?: number; impatti: number[] }
+export const COLPI: Mossa[] = [
+  { id: 'attacco1', durata: 0.45, libera: 0.62, velocita: 0.3, spinta: 0.5, impatti: [0.4] }, { id: 'attacco2', durata: 0.45, libera: 0.62, velocita: 0.3, spinta: 0.5, impatti: [0.4] },
+  { id: 'attacco3', durata: 0.6, libera: 0.66, velocita: 0.2, spinta: 0.9, impatti: [0.42] }, { id: 'attacco4', durata: 0.55, libera: 0.62, velocita: 0.25, spinta: 0.6, impatti: [0.4] },
+  { id: 'attacco5', durata: 0.8, libera: 0.7, velocita: 0.1, spinta: 1, impatti: [0.45] },
+];
+export const ABILITA: Record<string, Mossa> = {
+  ruota_tempesta: { id: 'ruota_tempesta', durata: 1.15, libera: 0.86, velocita: 0.35, impatti: [0.27, 0.54, 0.81] },
+  carica_leone: { id: 'carica_leone', durata: 0.75, libera: 0.85, velocita: 0, spinta: 9, impatti: [0.72] },
+  fendente_sole: { id: 'fendente_sole', durata: 1.1, libera: 0.72, velocita: 0.1, impatti: [0.47] },
+  furia_guerriera: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
+  lama_ardente: { id: 'furia', durata: 0.9, libera: 0.7, velocita: 0.35, impatti: [] },
+};
+export const MEMORIA = 0.45;
+
+export class Azioni {
+  ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; private fatti = 0;
+  constructor(private parte: (nome: string, m: Mossa, combo: number) => void, private impatto: (nome: string, m: Mossa, quale: number) => void) {}
+  chiedi(nome: string, t: number) { this.memoria = { nome, t }; }
+  interrompi() { this.ora = null; }
+  avanzamento(t: number) { return this.ora ? (t - this.da) / this.ora.durata : 1; }
+  aggiorna(t: number) {
+    if (this.ora) {
+      const e = this.avanzamento(t);
+      while (this.ora && this.fatti < this.ora.impatti.length && e >= this.ora.impatti[this.fatti]) this.impatto(this.nome, this.ora, this.fatti++);
+      if (this.ora && e >= 1) this.ora = null;
+    }
+    if (!this.memoria && this.tenuto && (!this.ora || this.nome !== 'attacco' || this.avanzamento(t) >= this.ora.libera)) this.memoria = { nome: 'attacco', t };
+    if (this.memoria && t - this.memoria.t > MEMORIA) this.memoria = null;
+    if (this.memoria && (!this.ora || this.avanzamento(t) >= this.ora.libera)) {
+      const nome = this.memoria.nome; this.memoria = null;
+      if (nome === 'attacco') { this.combo = t - this.ultimo < 1.1 ? (this.combo + 1) % this.colpiCombo : 0; this.ora = COLPI[this.combo]; this.ultimo = t + this.ora.durata; }
+      else { this.ora = ABILITA[nome]; if (!this.ora) return; }
+      this.nome = nome; this.da = t; this.fatti = 0; this.parte(nome, this.ora, this.combo + 1);
+    }
+  }
+}

@@ -1,0 +1,111 @@
+// Forme di energia: archi di lama, segni a terra, colonna di luce, muso di leone. Tutte prese da una riserva.
+// Regola: bordo acceso, centro trasparente, colore saturo, mai bianco (lezioni CO1, CO2).
+import * as THREE from 'three';
+
+const COMUNE = `varying vec2 vUv; uniform vec3 colore; uniform vec3 colore2; uniform float p; uniform float tempo; uniform float seme;
+float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23))+seme)*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 q){ return n(q)*.55+n(q*2.1)*.3+n(q*4.3)*.15; }
+const float PI=3.14159;`;
+const FINE = `if(a<.004) discard; gl_FragColor=vec4(c,min(a,1.));
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`;
+
+// p = avanzamento 0..1. Nei segni a terra uv centrato, v verso "avanti".
+const FRAG = {
+  // mezzaluna che spazza: u = angolo 0..1, v = dal centro al bordo
+  arco: `void main(){ float testa=smoothstep(0.,.45,p)*1.25; float u=vUv.x; float dietro=testa-u; float coda=smoothstep(0.,.05,dietro)*(1.-smoothstep(.1,.85,dietro+p*.35)); float fascia=smoothstep(0.,.35,u)*smoothstep(1.,.8,u);
+   float r=fbm(vec2(u*9.-p*3.,vUv.y*3.)); float filo=smoothstep(.80,.95,vUv.y)*smoothstep(1.,.965,vUv.y); float velo=pow(vUv.y,3.)*.42*(.35+r); float striature=smoothstep(.55,.8,n(vec2(u*3.,vUv.y*26.)))*pow(vUv.y,2.)*.4;
+   float a=(filo*1.15+velo+striature)*coda*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,filo+.4*r);`,
+  // vento a spirale per la Ruota della Tempesta
+  ruota: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float s=an*3.+r*7.-tempo*13.; float braccio=pow(.5+.5*sin(s),6.); float bordo=smoothstep(.88,.94,r)*smoothstep(1.,.955,r); float tratti=smoothstep(.5,.75,fbm(vec2(an*4./PI*2.-tempo*4.,r*9.)));
+   float a=(bordo*(.45+.75*tratti)+braccio*tratti*.5*smoothstep(.18,.6,r)*smoothstep(1.,.85,r))*smoothstep(0.,.12,p)*(1.-smoothstep(.78,1.,p)); vec3 c=mix(colore2,colore,bordo+braccio*.5);`,
+  // spaccatura con luce dentro: cono verso l'alto dell'immagine
+  crepa: `void main(){ vec2 q=vec2(vUv.x*2.-1.,vUv.y); float avanza=smoothstep(0.,.16,p); float larg=.05+q.y*.75; float dentro=smoothstep(larg,larg-.22,abs(q.x)); float w=(n(vec2(q.y*7.,1.))-.5)*.30+(n(vec2(q.y*21.,3.))-.5)*.10;
+   float c1=abs(q.x-w*q.y); float c2=abs(q.x-q.y*.42-w*.6); float c3=abs(q.x+q.y*.46+w*.7); float cr=min(c1,min(c2+.012,c3+.012)); float sp=.030*(1.-q.y*.55); float linea=smoothstep(sp,sp*.15,cr); float alone=exp(-cr*15.)*.42;
+   float m=smoothstep(avanza+.02,avanza-.08,q.y)*smoothstep(0.,.05,q.y)*smoothstep(1.,.85,q.y)*dentro; float raggi=pow(max(0.,sin(atan(q.x,q.y+.02)*22.)),8.)*.16*smoothstep(.1,.5,q.y);
+   float spento=1.-smoothstep(.35,1.,p+fbm(q*6.)*.25); float a=(linea*1.1+alone+raggi)*m*spento; vec3 c=mix(colore2,colore,linea+alone*.6);`,
+  // onda che si allarga con fiammelle di criniera
+  onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.38; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
+   float a=(filo+dentro+fiamme)*pow(1.-p,1.25); vec3 c=mix(colore2,colore,filo+fiamme*.4);`,
+  // sole con criniera: simbolo di Solenne, disegnato da noi
+  sole: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x)+tempo*.5; float k=16.; float s=fract(an/(2.*PI)*k)-.5; float lama=abs(s+sin(r*9.)*.10)-.36*(1.-smoothstep(.55,.98,r)); float raggi=smoothstep(.05,-.02,lama)*smoothstep(.54,.60,r)*smoothstep(1.,.9,r); float orlo=smoothstep(.07,.0,abs(lama))*smoothstep(.54,.60,r)*smoothstep(1.,.9,r);
+   float an2=smoothstep(.018,.0,abs(r-.52))+smoothstep(.012,.0,abs(r-.44))*.7; float giro=an-tempo*1.1; float nodo=smoothstep(.03,.0,abs(r-.30-.055*sin(giro*6.)))+smoothstep(.03,.0,abs(r-.30+.055*sin(giro*6.)));
+   float cresce=smoothstep(r-.1,r+.1,p*5.); float a=(orlo*.85+raggi*.16+an2+nodo*.65)*cresce*(1.-smoothstep(.55,1.,p)); vec3 c=mix(colore2,colore,clamp(orlo+an2,0.,1.));`,
+  // colonna: u attorno, v in alto
+  colonna: `void main(){ float r=fbm(vec2(vUv.x*8.,vUv.y*2.2-tempo*3.5)); float fili=smoothstep(.48,.8,n(vec2(vUv.x*26.,vUv.y*1.6-tempo*5.))); float a=(fili*.75+r*.28)*pow(1.-vUv.y,1.5)*smoothstep(0.,.04,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.3,1.,p)); vec3 c=mix(colore2,colore,fili);`,
+  // scudo d'aria della Carica: u attorno, v dalla punta alla coda
+  leone: `void main(){ float v=vUv.y; float ci=fbm(vec2(vUv.x*14.+sin(v*7.)*.5,v*3.-tempo*7.)); float ciocche=smoothstep(.46,.72,ci); float orlo=smoothstep(.0,.07,v)*smoothstep(.30,.1,v); float a=(ciocche*.8*smoothstep(1.,.2,v)+orlo*.55)*smoothstep(0.,.05,v)*smoothstep(0.,.1,p)*(1.-smoothstep(.7,1.,p)); a*=.85; vec3 c=mix(colore2,colore,orlo+ciocche*.55);`,
+  // bordo dell'aura attorno al corpo
+  aura: `void main(){ float f=fbm(vec2(vUv.x*10.,vUv.y*2.6-tempo*2.2)); float lingue=smoothstep(.40+vUv.y*.42,.62+vUv.y*.42,f); float a=lingue*.55*smoothstep(0.,.06,vUv.y)*smoothstep(0.,.08,p)*(1.-smoothstep(.85,1.,p)); vec3 c=mix(colore2,colore,lingue*(1.-vUv.y));`,
+} as const;
+export type Forma = keyof typeof FRAG;
+
+const VERT_PIANO = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+// superfici chiuse: visibile solo il bordo visto di taglio, il centro resta libero
+const VERT_BORDO = 'varying vec2 vUv; varying float vBordo; void main(){ vUv=uv; vec3 nn=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vBordo=1.-abs(dot(nn,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }';
+
+function geometria(f: Forma): THREE.BufferGeometry {
+  if (f === 'arco') { // settore di 200 gradi, raggio 1, leggermente a conca
+    const n = 40, m = 6, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const a = (i / n - 0.5) * 3.5, r = 0.35 + 0.65 * (j / m); pos.push(Math.sin(a) * r, -0.10 * (1 - j / m), Math.cos(a) * r); uv.push(i / n, j / m); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+  }
+  if (f === 'colonna') return new THREE.CylinderGeometry(1, 0.8, 1, 40, 1, true).translate(0, 0.5, 0);
+  if (f === 'aura') return new THREE.CylinderGeometry(0.55, 0.8, 1, 32, 6, true).translate(0, 0.5, 0);
+  if (f === 'leone') { const p = []; for (let i = 0; i <= 14; i++) { const t = i / 14; p.push(new THREE.Vector2(0.06 + 1.15 * Math.pow(t, 0.55), 1.3 - 2.9 * t)); } return new THREE.LatheGeometry(p, 44).rotateX(Math.PI / 2); }
+  return new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2).rotateY(Math.PI); // a terra, v verso +Z
+}
+const A_TERRA = new Set<Forma>(['ruota', 'crepa', 'onda', 'sole']);
+
+interface Pezzo { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; forma: Forma; da: number; durata: number; segui: (() => THREE.Vector3) | null; giraAl: number; raggioDa: number; raggioA: number; alto: number }
+export interface OpzForma { x: number; y: number; z: number; dir?: number; raggio?: number; raggioFinale?: number; alto?: number; durata: number; colore: THREE.Color; colore2: THREE.Color; inclina?: number; rolla?: number; ritardo?: number; segui?: () => THREE.Vector3; giraAl?: number }
+
+export class Forme {
+  private riserva = new Map<Forma, Pezzo[]>(); private attivi: Pezzo[] = []; private tempo = { value: 0 };
+  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
+    // tutto pronto da subito: nessun materiale nasce durante il combattimento (lezione PR4)
+    for (const f of Object.keys(FRAG) as Forma[]) { const geo = geometria(f); this.riserva.set(f, Array.from({ length: f === 'arco' ? 6 : 3 }, () => this.crea(f, geo))); }
+  }
+  private crea(f: Forma, geo: THREE.BufferGeometry): Pezzo {
+    const chiusa = f === 'colonna' || f === 'leone' || f === 'aura';
+    const corpo = chiusa ? FRAG[f] + 'a*=smoothstep(.25,.95,vBordo);' : FRAG[f];
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: chiusa ? VERT_BORDO : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying float vBordo;' : '') + corpo + FINE,
+      uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    });
+    const mesh = new THREE.Mesh(A_TERRA.has(f) ? geo.clone() : geo, mat); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 10; this.scena.add(mesh);
+    return { mesh, forma: f, da: 0, durata: 1, segui: null, giraAl: 0, raggioDa: 1, raggioA: 1, alto: 1 };
+  }
+  /** per la preparazione iniziale: rende tutto visibile un attimo */
+  mostraTutto(si: boolean) { for (const r of this.riserva.values()) for (const p of r) p.mesh.visible = si; }
+  nasce(f: Forma, o: OpzForma) {
+    const r = this.riserva.get(f)!; let p = r.pop(); if (!p) { const i = this.attivi.findIndex((q) => q.forma === f); if (i < 0) return; p = this.attivi.splice(i, 1)[0]; }
+    const u = p.mesh.material.uniforms; u.colore.value.copy(o.colore); u.colore2.value.copy(o.colore2); u.seme.value = Math.random() * 10; u.p.value = 0;
+    p.da = this.tempo.value + (o.ritardo ?? 0); p.durata = o.durata; p.segui = o.segui ?? null; p.giraAl = o.giraAl ?? 0; p.raggioDa = o.raggio ?? 1; p.raggioA = o.raggioFinale ?? p.raggioDa; p.alto = o.alto ?? p.raggioDa;
+    p.mesh.position.set(o.x, o.y, o.z); p.mesh.rotation.set(o.inclina ?? 0, o.dir ?? 0, o.rolla ?? 0, 'YXZ'); p.mesh.visible = false;
+    if (A_TERRA.has(f)) this.adagia(p, o);
+    this.attivi.push(p);
+  }
+  /** il segno segue il terreno, vertice per vertice */
+  private adagia(p: Pezzo, o: OpzForma) {
+    const a = p.mesh.geometry.attributes.position as THREE.BufferAttribute, uv = p.mesh.geometry.attributes.uv, c = Math.cos(o.dir ?? 0), s = Math.sin(o.dir ?? 0), R = p.raggioA;
+    const cono = p.forma === 'crepa';
+    for (let i = 0; i < a.count; i++) { const lx = -(uv.getX(i) * 2 - 1) * (cono ? R * 0.8 : R), lz = cono ? uv.getY(i) * R : (uv.getY(i) * 2 - 1) * R; const wx = o.x + lx * c + lz * s, wz = o.z - lx * s + lz * c; a.setXYZ(i, lx, this.altezza(wx, wz) + 0.05 - o.y, lz); }
+    a.needsUpdate = true; p.raggioDa = p.raggioA = p.alto = 1;
+  }
+  aggiorna(t: number) {
+    this.tempo.value = t;
+    for (let i = this.attivi.length - 1; i >= 0; i--) {
+      const p = this.attivi[i], e = (t - p.da) / p.durata;
+      if (e >= 1) { p.mesh.visible = false; this.riserva.get(p.forma)!.push(p); this.attivi.splice(i, 1); continue; }
+      p.mesh.visible = e >= 0; if (e < 0) continue;
+      p.mesh.material.uniforms.p.value = e; const r = p.raggioDa + (p.raggioA - p.raggioDa) * (1 - (1 - e) * (1 - e)); p.mesh.scale.set(r, p.alto, r);
+      if (p.forma === 'leone') p.mesh.scale.setScalar(r);
+      if (p.segui) { const q = p.segui(); p.mesh.position.set(q.x, p.mesh.position.y + (q.y - p.mesh.position.y) * 0.5, q.z); }
+      if (p.giraAl) p.mesh.rotation.y += p.giraAl / 60;
+    }
+  }
+}

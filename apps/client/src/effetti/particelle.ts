@@ -1,0 +1,51 @@
+// Particelle senza stato: posizione calcolata nello shader da nascita, velocità e tempo.
+// Due soli disegni in tutto: "luce" (si somma) e "polvere" (copre). Niente si crea durante il gioco (docs/20.15).
+import * as THREE from 'three';
+
+const VERT = `attribute vec4 aPos; attribute vec4 aVel; attribute vec4 aCol; attribute vec4 aDati; // aPos.w nascita, aVel.w durata, aCol.a tipo, aDati: grandezza, peso, freno, giro
+uniform float tempo; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta;
+void main(){ float eta=(tempo-aPos.w)/aVel.w; vUv=uv; vTipo=aCol.a; vEta=eta;
+ if(eta<0.||eta>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
+ float t=eta*aVel.w; float f=aDati.z; float s=f>0.?(1.-exp(-f*t))/f:t; vec3 p=aPos.xyz+aVel.xyz*s; p.y-=.5*aDati.y*t*t;
+ vec3 v=aVel.xyz*exp(-f*t); v.y-=aDati.y*t; vec4 mv=viewMatrix*vec4(p,1.); vec2 q=position.xy; float g=aDati.x;
+ if(aCol.a<.5){ vec3 vv=(viewMatrix*vec4(v,0.)).xyz; float l=length(vv.xy); vec2 d=l>.001?vv.xy/l:vec2(0.,1.); g*=1.-eta*.7; mv.xy+=(d*q.y*(1.+min(l*.55,7.))+vec2(-d.y,d.x)*q.x)*g; }
+ else { float a=aDati.w+t*(aCol.a>1.5&&aCol.a<2.5?6.:.7); if(aCol.a>.5&&aCol.a<1.5) g*=.35+eta*1.3; float c=cos(a),n=sin(a); vec2 r=vec2(q.x*c-q.y*n,q.x*n+q.y*c); if(aCol.a>1.5&&aCol.a<2.5) r.x*=.25+.75*abs(sin(a*1.7)); mv.xy+=r*g; }
+ vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; }`;
+const FRAG = `varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta;
+float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ vec2 q=vUv*2.-1.; float a; vec3 c=vCol.rgb;
+ if(vTipo<.5){ a=smoothstep(1.,.0,abs(q.x))*smoothstep(1.,.2,abs(q.y)); a*=1.-vEta*vEta; }
+ else if(vTipo<1.5){ float r=length(q); float m=n(q*2.2+vCol.r*9.)*.6+n(q*5.)*.4; a=smoothstep(1.,.25,r+m*.55-.2)*.42*smoothstep(0.,.12,vEta)*(1.-vEta); c*=.8+.35*(q.y*.5+.5); }
+ else if(vTipo<2.5){ float r=abs(q.x)-(1.-q.y*q.y)*.62; a=smoothstep(.06,-.02,r)*smoothstep(1.,.8,vEta); c*=.75+.4*smoothstep(-.6,.6,q.x); }
+ else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
+ if(a<.01) discard; gl_FragColor=vec4(c,a);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`;
+
+export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3;
+export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number }
+
+class Riserva {
+  readonly mesh: THREE.Mesh; private i = 0; private pos; private vel; private col; private dati; private sporco = false; readonly tempo = { value: 0 };
+  constructor(readonly n: number, luce: boolean) {
+    const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+    const a = (nome: string) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nome, b); return b; };
+    this.pos = a('aPos'); this.vel = a('aVel'); this.col = a('aCol'); this.dati = a('aDati'); for (let k = 0; k < n; k++) { this.pos.setW(k, -1e3); this.vel.setW(k, 0.01); }
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo }, transparent: true, depthWrite: false, blending: luce ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = luce ? 12 : 9;
+  }
+  nasce(s: Spruzzo) {
+    const k = this.i = (this.i + 1) % this.n;
+    this.pos.setXYZW(k, s.x, s.y, s.z, this.tempo.value + (s.ritardo ?? 0)); this.vel.setXYZW(k, s.vx, s.vy, s.vz, s.durata);
+    this.col.setXYZW(k, s.colore.r, s.colore.g, s.colore.b, s.tipo); this.dati.setXYZW(k, s.grandezza, s.peso ?? 0, s.freno ?? 0, Math.random() * 6.28); this.sporco = true;
+  }
+  aggiorna(t: number) { this.tempo.value = t; if (this.sporco) { for (const a of [this.pos, this.vel, this.col, this.dati]) a.needsUpdate = true; this.sporco = false; } }
+}
+
+export class Particelle {
+  private luce: Riserva; private copre: Riserva;
+  constructor(scena: THREE.Object3D, massimo: number) { this.luce = new Riserva(massimo, true); this.copre = new Riserva(Math.ceil(massimo / 2), false); scena.add(this.luce.mesh, this.copre.mesh); }
+  nasce(s: Spruzzo) { (s.tipo === SCINTILLA || s.tipo === BRACE ? this.luce : this.copre).nasce(s); }
+  aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }
+}
