@@ -191,10 +191,14 @@ class Ciclo(Mossa):
     """Corsa e camminata da un ciclo registrato. Si toglie ogni zoppia (media con lo specchio, mezzo giro più in là), si raddrizza il busto quanto serve e il piede
     in appoggio va indietro esattamente alla velocità del gioco. app: appoggio del piede sinistro, in frazioni del ciclo; mia(p, u): braccio armato e ritocchi."""
     N = 240
-    def __init__(s, nome, durata, base, vel, app, medie, ampi, mia, eventi=(), fps=FPS, largo=1., volo=1., centro=None, liscia=1.6, sinistro=.5, tacco=1., braccio=1.):
+    def __init__(s, nome, durata, base, vel, app, medie, ampi, mia, eventi=(), fps=FPS, largo=1., volo=1., centro=None, liscia=2.4, sinistro=.5, tacco=1., braccio=1., stira=None):
         s.nome, s.durata, s.coda, s.ciclo, s.eventi, s.extra, s.filo, s.fps, s.kg, s.gira = nome, durata, 0., True, list(eventi), mia, 0, fps, 0., None
         s.viene = None; s.tot = durata; s.n = int(round(durata * fps)) + 1; s.durata = s.tot = (s.n - 1) / fps; s.strada = np.zeros(int(s.tot * 240) + 2); s.arrivo = 0.; s.piedi = {}; s.app = app
-        N = s.N; t = np.arange(N) / N * (base.n - 1) / base.fps; q = dict(zip(('bac', 'bacr', 'pet', 'tes', 'md', 'ml', 'gor', 'gol', 'pl', 'pr'), base.riga(t, 'bac', 'bacr', 'pet', 'tes', 'md', 'ml', 'gor', 'gol', 'pl', 'pr'))); H = lambda a: np.roll(a, N // 2, 0); g = {}
+        N = s.N; t = np.arange(N) / N * (base.n - 1) / base.fps; q = dict(zip(('bac', 'bacr', 'pet', 'tes', 'md', 'ml', 'gor', 'gol', 'pl', 'pr'), base.riga(t, 'bac', 'bacr', 'pet', 'tes', 'md', 'ml', 'gor', 'gol', 'pl', 'pr')))
+        if stira:      # allunga l'appoggio e accorcia il volo: (fine dell'appoggio nel ciclo registrato, fine voluta), mezzo giro per volta
+            c, d = stira; h = np.arange(N) / N % .5; w = np.interp(h, (0, d, .5), (0, c, .5)) + np.floor(np.arange(N) / N * 2) / 2; e = (w - np.arange(N) / N)[:, None]; w = np.arange(N) / N + sfuma(np.vstack([e, e[:1]]), 7., True)[:-1, 0]; i = (w % 1) * N; a = np.floor(i).astype(int); f = (i - a)[:, None]
+            for k in q: q[k] = sfuma(np.vstack([z := q[k][a % N] * (1 - f) + q[k][(a + 1) % N] * f, z[:1]]), 2., True)[:-1]
+        H = lambda a: np.roll(a, N // 2, 0); g = {}
         for k in ('bacr', 'pet', 'tes'): v = (q[k] + H(q[k]) * V(1, -1, -1)) / 2; m = v.mean(0); g[k] = V(*medie[k]) + (v - m) * V(*ampi[k])
         v = (q['bac'] + H(q['bac']) * V(-1, 1, 1)) / 2; g['bac'] = (v - v.mean(0)) * V(*ampi['bac']) + V(*medie['bac'])
         for a, b in (('ml', 'md'), ('gol', 'gor')): x = (q[a] + H(q[b]) * V(-1, 1, 1)) / 2; x = x.mean(0) + (x - x.mean(0)) * (braccio if a == 'ml' else 1); g[a] = x; g[b] = H(x) * V(-1, 1, 1)
@@ -248,12 +252,16 @@ def urto(u, picco, largo):
     """Rimbalzo a ogni appoggio (due per ciclo): scende in fretta, risale piano."""
     x = (u % .5) / .5; q = 2 * picco; return float(math.sin(math.pi / 2 * x / q) if x < q else math.exp(-((x - q) / (2 * largo)) ** 2 * 2.2)) - .45
 def corsa(p, u, t):
-    """La sciabola viaggia bassa e indietro sul fianco destro: il braccio è disteso ma vivo, dondola meno dell'altro e la lama arriva in ritardo."""
-    a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - .75); s2 = math.sin(2 * a - .6)            # q 1 = braccio destro avanti (piede sinistro a terra)
-    p['md'] = V(-.37 + .015 * q, .10 - .11 * q, -.545 + .018 * s2 - .030 * urto(u, .06, .17)); p['gor'] = V(-.62, .65, .05); p['lama'] = norm(V(-.33 - .04 * d, .90, -.22 + .07 * d + .05 * math.sin(2 * a - 1.4) - .13 * urto(u, .09, .2))) @ eul(p['pet'] * V(1, 1, .42)); p['sr'] = V(-3, 4 * q); p['sl'] = V(1, -5 * q); p['pugno'] = V(.92)
+    """La sciabola viaggia bassa e indietro sul fianco destro: il braccio è disteso ma vivo, dondola meno dell'altro; la spalla e poi il polso arrivano in ritardo e la lama sussulta a ogni appoggio."""
+    a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.0); s2 = math.sin(2 * a - .9)            # q 1 = braccio destro avanti (piede sinistro a terra)
+    p['bacr'] = V(p['bacr'][0], -5. * math.cos(a - .75), -9. * math.cos(a - .1)); p['pet'] = p['pet'] + V(0, 1.5 * math.cos(a - .75), 0)            # il bacino gira al contrario delle spalle e scende dal lato della gamba libera
+    p['md'] = V(-.40 + .015 * q, .10 - .13 * q, -.525 + .026 * s2 - .036 * urto(u, .10, .17)); p['gor'] = V(-.70, .60, .05); p['lama'] = norm(V(-.40 - .06 * d, .90, -.18 + .10 * d + .06 * math.sin(2 * a - 1.9) - .15 * urto(u, .13, .2))) @ eul(p['pet'] * V(1, 1, .42)); p['sr'] = V(-3 + 3 * s2, 7 * q); p['sl'] = V(1, -6 * q); p['pugno'] = V(.92)
 def passo(p, u, t):
-    a = 2 * math.pi * u; q = math.cos(a - .55); d = math.cos(a - 1.1)
-    p['md'] = V(-.385, .02 - .10 * q, -.565 + .010 * math.sin(2 * a - .8)); p['gor'] = V(-.62, .65, .05); p['lama'] = norm(V(-.42 - .03 * d, .78, -.46 + .07 * d + .03 * math.sin(2 * a - 1.2))) @ eul(p['pet'] * V(1, 1, .5)); p['sr'] = V(0, 2.5 * q); p['sl'] = V(0, -2.5 * q); p['pugno'] = V(.55)
+    """Camminata diritta e sciolta: il bacino gira contro le spalle e cede dal lato libero, il braccio sinistro pende e dondola quasi disteso, la sciabola pesa e arriva in ritardo."""
+    a = 2 * math.pi * u; q = math.cos(a - .45); d = math.cos(a - 1.35); s2 = math.sin(2 * a - 1.1); l = math.cos(a - .30)                         # l 1 = braccio sinistro indietro
+    p['bacr'] = V(p['bacr'][0], -4. * math.cos(a - .95), -6.5 * math.cos(a - .05)); p['pet'] = p['pet'] * V(1, .6, 1)
+    p['md'] = V(-.415, .02 - .13 * q, -.565 + .016 * s2); p['gor'] = V(-.62, .65, .05); p['lama'] = norm(V(-.56 - .08 * d, .80, -.36 + .11 * d + .05 * math.sin(2 * a - 1.9))) @ eul(p['pet'] * V(1, 1, .5)); p['sr'] = V(1.5 * s2, 5 * q); p['sl'] = V(0, -4 * q); p['pugno'] = V(.55)
+    p['ml'] = V(.29 + .02 * l, -.03 + .20 * l, -.625 + .035 * l * l + .012 * s2); p['gol'] = V(.55, .80, .05)
 def giro(p, u, t):
     """Due giri e mezzo (contando la carica e l'uscita del busto) attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso. La testa resta sul bersaglio e poi scatta."""
     a = curva([0, .13, .165, .27, .54, .81, .91, .97], [[0], [-44], [-46], [76], [360], [640], [708], [720]], u)[0, 0]; perno = V(.05, -.10, 0); Z = rz(math.radians(a)); w = float(liscio(.13, .24, u) * (1 - liscio(.82, .93, u)))
@@ -268,8 +276,8 @@ def tutte():
     def m(nome, *a, **k): M[nome] = Mossa(nome, *a, **k); return M[nome]
     m('fermo', 7.0, [T(0, **FERMO)], P2(PF['l'], PF['r']), ciclo=True, extra=riposo, filo=0, fps=30)
     m('guardia', 2.0, [T(0, **GUARDIA)], P2(PG['l'], PG['r']), ciclo=True, extra=respiro(1.2, 1), filo=0, fps=30)
-    M['cammina'] = Ciclo('cammina', 1.0, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .0, -.052), bacr=(2, 0, 0), pet=(1, 0, 0), tes=(1, 0, 0)), dict(bac=(1, 1, 1.1), bacr=(1, 1.4, 3.0), pet=(.9, .9, 2.1), tes=(.3, .5, .3)), passo, centro=.05, tacco=.7, braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
-    M['corre'] = Ciclo('corre', .70, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .235), dict(bac=(0, 0, -.10), bacr=(11, 0, 0), pet=(18, 0, 0), tes=(6, 0, 0)), dict(bac=(1, 1, .75), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa, sinistro=1., centro=.085, tacco=.38, eventi=[(.0, 'passo'), (.5, 'passo')])
+    M['cammina'] = Ciclo('cammina', 1.0, Base(DATI + 'ual1.json', 'Walk_Loop', SK), V_PASSO, (-.04, .57), dict(bac=(0, .0, -.022), bacr=(2, 0, 0), pet=(1, 0, 0), tes=(1, 0, 0)), dict(bac=(.8, 1, .62), bacr=(1, 1.4, 3.0), pet=(.9, .9, 1.7), tes=(.3, .5, .3)), passo, centro=.05, tacco=.8, braccio=.82, eventi=[(.0, 'passo'), (.5, 'passo')])
+    M['corre'] = Ciclo('corre', .66, Base(DATI + 'ual1.json', 'Sprint_Loop', SK), V_CORSA, (-.012, .29), dict(bac=(0, 0, -.125), bacr=(11, 0, 0), pet=(18, 0, 0), tes=(6, 0, 0)), dict(bac=(1, 1, .75), bacr=(1, 1, 1), pet=(.7, .8, .8), tes=(.25, 1, 1)), corsa, sinistro=1., centro=.07, tacco=.3, liscia=3., stira=(.25, .29), eventi=[(.0, 'passo'), (.5, 'passo')])
     SC = lambda a, c, b: [(a, 'scia_inizio'), *[(x, 'colpo') for x in c], (b, 'scia_fine')]
     fine = lambda t, R, **k: T(t, **con(GUARDIA, bac=(-.005, -R, -.115), **k))
     B = lambda f, *c: Unita(*[Base(DATI + f + '.json', x, SK) for x in c]) if len(c) > 1 else Base(DATI + f + '.json', c[0], SK)
