@@ -115,9 +115,9 @@ test('da lontano con un guasto in ogni punto: o la roba o gli Aurei indietro, ma
 
 test('borsa piena all’ultimo: la roba pagata aspetta scritta, e arriva appena c’è posto', async () => { for (const rientra of [false, true]) {
   let riempi = false; const { r, gb, b, cose } = await mercato({ rete: (che) => { if (riempi && che === 'ordine') { const bo = eroe('Boro').g!.stato.borsa; for (let i = 0; i < bo.length; i++) if (!bo[i]) bo[i] = cosa('scheggia_mistica', { uid: 'pieno-' + i, livello: 1000 + i }); } } }), o = cose[0]!; b.cade(CHIUSURA.esco); await respira(500); let l = linea(r.zona(P2)); void l.entra('Boro', gb); await respira(4000);
-  riempi = true; expect(await lontano(l, 'Aria', o, 1000)).toBeUndefined(); riempi = false; expect(l.eventi).toContainEqual({ t: 'annuncio', chiave: 'mercato.fai_posto' }); expect(ha('Boro', o)).toBe(0); expect(scritto(r).dove.get(o.uid)).toEqual(['in arrivo a Boro']); expect(await lontano(l, 'Aria', cose[1]!, 500)).toMatchObject({ ok: false, motivo: 'mercato.aspetta' });
+  riempi = true; expect(await lontano(l, 'Aria', o, 1000)).toMatchObject({ ok: true, dati: { attende: true, aurei: 1020 } }); riempi = false; expect(ha('Boro', o)).toBe(0); expect(scritto(r).dove.get(o.uid)).toEqual(['in arrivo a Boro']); expect(await lontano(l, 'Aria', cose[1]!, 500)).toMatchObject({ ok: false, motivo: 'mercato.aspetta' });
   if (rientra) { l.cade(CHIUSURA.esco); await respira(500); accese.length = 0; l = await dentro(r.zone.get(P2)!, 'Boro', gb); } else eroe('Boro').g!.stato.borsa.fill(null);
-  await respira(6000); expect(ha('Boro', o)).toBe(1); expect(l.eventi.some((e) => e.t === 'esito' && e.ok && (e.dati as { aurei?: number })?.aurei === 1020)).toBe(true); await respira(1500); const s = scritto(r); expect(s.dove.get(o.uid)).toEqual(['Boro']); expect(s.soldi).toBe(10_000 - s.usciti); }
+  await respira(6000); expect(ha('Boro', o)).toBe(1); expect(l.eventi).toContainEqual({ t: 'annuncio', chiave: 'mercato.arrivata' }); await respira(1500); const s = scritto(r); expect(s.dove.get(o.uid)).toEqual(['Boro']); expect(s.soldi).toBe(10_000 - s.usciti); }
 });
 
 test('due comprano la stessa cosa nello stesso momento, da qui e da lontano: la ha uno solo e paga uno solo', async () => {

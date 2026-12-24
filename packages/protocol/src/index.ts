@@ -113,7 +113,7 @@ export type Comando =
   /** stato assente scelto da me (docs/16.2) */
   | { t: 'assente'; si: boolean }
   /** Ricerca al mercato (docs/13.2), solo in città. cerca: tutti i filtri sono facoltativi, `id` sono quelli del catalogo (il nome lo cerca il client nella sua lingua); risponde un 'esito' con dati: PaginaMercato.
-   *  compra: `di`, `uid` e il prezzo che si è letto, più il 2%; l'oggetto arriva in borsa appena l'altro canale risponde, poi l'esito */
+   *  compra: `di`, `uid` e il prezzo che si è letto, più il 2%; l'oggetto arriva in borsa e poi l'esito; dati.attende = la borsa si è riempita, arriva appena c'è posto (annuncio mercato.arrivata) */
   | { t: 'mercato'; op: string; azione: 'cerca' | 'compra'; id?: string[]; /** Categoria del catalogo */ tipo?: string; livelloMin?: number; livelloMax?: number; piuMin?: number; piuMax?: number; prezzoMin?: number; prezzoMax?: number; incisioni?: { tipo: string; valore: number }[]; ordine?: 'prezzo' | 'prezzo_giu' | 'livello'; pagina?: number; di?: string; uid?: string; prezzo?: number }
   /** bancarella (docs/13.2). apri: scritta, banco, colore, merce (dalla borsa). metti: casella, quanti, prezzo. togli: uid. prezzo: uid, prezzo. chiudi: la roba torna in borsa.
    *  amplia: più posti. compra: chi (la bancarella), uid e il prezzo che si è letto: se intanto è cambiato non si compra. Per guardarla: 'interagisci' con il suo id, risponde l'evento 'bancarella' */

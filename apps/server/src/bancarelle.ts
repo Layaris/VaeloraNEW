@@ -4,7 +4,7 @@
 // La scheda del padrone dice solo "ce l'ho là" (scheda.banco); la copia che ha nel salvataggio serve a guardarla, mai a prendere.
 // Quando chiude: se il padrone è qui, tutto passa nella sua scheda e la riga sparisce nella stessa scrittura. Se è altrove la riga resta, chiusa,
 // finché la zona dove gioca non l'ha messa nella sua scheda e lo dice. In ogni momento c'è un posto solo che vale, anche se si ferma tutto a metà.
-import type { StatoBancarella } from '@vaelora/protocol';
+import type { Oggetto, StatoBancarella } from '@vaelora/protocol';
 import { DATI } from '@vaelora/shared';
 import type { Entita, FattiInterni, IdEntita, Simulazione } from '@vaelora/sim';
 import { cedi, inCitta, puoComprare } from '@vaelora/sim/src/bancarella/index.ts';
@@ -107,17 +107,18 @@ export function creaBancarelle<P extends Cliente>(o: OpzioniBancarelle<P>) {
   const chiusa = (x: Compera) => { if (x.zona === o.nome) segna('compera', x.id, null); else void o.zona?.(x.zona).ordineChiuso(x.id).catch(errore); };
   /** Chi compra: gli Aurei sono già usciti e scritti. annulla: non si sa com'è andata, quindi o è già fatta o non si fa più. */
   async function concludi(p: P, x: Compera, annulla: boolean) {
-    let e = entita(p); if (!e || p.comprando) return; p.comprando = true;
+    let e = entita(p), attesa = false; if (!e || p.comprando) return; p.comprando = true;
+    const fatta = (y: Oggetto, attende = false) => o.esito(p, { t: 'esito', op: x.op, ok: true, dati: { id: y.id, piu: y.piu, quanti: y.quanti, aurei: x.costo, ...(attende && { attende }) } });
     try {
       if (!x.oggetto) {
         const q: Ordine = { id: x.id, di: x.di, uid: x.uid, prezzo: x.prezzo, commissione: x.costo - x.prezzo, a: e.nome, regno: e.regno!, qui: o.sim()!.mondo.mappa.id, ...(annulla && { annulla }) }, r = x.zona === o.nome ? ordine(q) : await o.zona!(x.zona).ordine(q);
         e = entita(p); if (!e || !p.compere.includes(x)) return;
         if (!r.ok) { p.compere = p.compere.filter((y) => y !== x); o.sim()!.mondo.s.giocatore.aurei(e, x.costo); p.legato = true; o.ragione(p, 'mercato, indietro:' + x.di); o.scrivi(); return o.esito(p, { t: 'esito', op: x.op, ok: false, motivo: r.motivo }); }
-        x.oggetto = r.oggetto; if (!metti(structuredClone(e.g!.stato.borsa), copia(x.oggetto))) { p.legato = true; o.scrivi(); o.sim()!.mondo.manda({ t: 'annuncio', chiave: 'mercato.fai_posto' }, { solo: p.id }); return chiusa(x); }
-      }
+        x.oggetto = r.oggetto; if (!metti(structuredClone(e.g!.stato.borsa), copia(x.oggetto))) { p.legato = true; o.scrivi(); chiusa(x); return fatta(x.oggetto, true); }
+      } else attesa = true;
       if (!metti(e.g!.stato.borsa, copia(x.oggetto))) return;                                                               // l'oggetto è già suo e scritto: arriva appena c'è posto
-      p.compere = p.compere.filter((y) => y !== x); o.sim()!.mondo.sporca(e, 'borsa'); p.legato = true; o.ragione(p, 'mercato:' + x.di); o.scrivi(); chiusa(x);
-      o.esito(p, { t: 'esito', op: x.op, ok: true, dati: { id: x.oggetto.id, piu: x.oggetto.piu, quanti: x.oggetto.quanti, aurei: x.costo } });
+      p.compere = p.compere.filter((y) => y !== x); o.sim()!.mondo.sporca(e, 'borsa'); p.legato = true; o.ragione(p, 'mercato:' + x.di); o.scrivi();
+      if (attesa) o.sim()!.mondo.manda({ t: 'annuncio', chiave: 'mercato.arrivata' }, { solo: p.id }); else { chiusa(x); fatta(x.oggetto); }
     } catch (y) { errore(y); } finally { p.comprando = false; }
   }
   async function compra(p: P, c: Ricerca) {

@@ -5,6 +5,7 @@ import { CASELLE, caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, P
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { ceBancarella } from './bancarella.ts';
+import { ceMercato } from './mercato.ts';
 import { NOME_ABILITA } from '../hud.ts';
 import { iconaAbilita, insegnaScudo } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
@@ -94,7 +95,7 @@ function contenitore(fonte: Fonte): Costruttore {
       if (fonte === 'borsa') { const b = el('button', 'materiali', t('borsa.materiali')); b.addEventListener('click', () => { sacca = true; f.nascondiScheda(); disegna(); }); ling.append(b); }
     }
     const filtri = fonte === 'borsa' && el('div', 'filtri', ...(Object.keys(FILTRI) as (keyof typeof FILTRI)[]).map((k) => { const b = el('button', '', t('borsa.filtro.' + k)); b.addEventListener('click', () => { filtro = k; f.nascondiScheda(); disegna(); }); b.dataset.filtro = k; return b; }));
-    const veloci = fonte === 'borsa' && striscia(cx, f), spiegaSacca = el('p', 'spiega spiega-sacca', t('borsa.materiali_spiega')), nodo = el('div', 'borsa', ling, vassoio, fonte === 'borsa' ? el('div', 'fianco', filtri, spiegaSacca, veloci && veloci.n, el('div', 'piede', soldi, ceBancarella(cx) && bottone(t('bancarella.titolo'), () => cx.apri('bancarella')), bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t(cx.aperta('negozio') ? 'negozio.tocca_per_vendere' : 'borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
+    const veloci = fonte === 'borsa' && striscia(cx, f), spiegaSacca = el('p', 'spiega spiega-sacca', t('borsa.materiali_spiega')), nodo = el('div', 'borsa', ling, vassoio, fonte === 'borsa' ? el('div', 'fianco', filtri, spiegaSacca, veloci && veloci.n, el('div', 'piede', soldi, ceBancarella(cx) && bottone(t('bancarella.titolo'), () => cx.apri('bancarella')), ceMercato(cx) && bottone(t('mercato.apri'), () => cx.apri('mercato')), bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t(cx.aperta('negozio') ? 'negozio.tocca_per_vendere' : 'borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
 
     function attacca(n: HTMLElement, i: number, o: Oggetto) {
       const st = () => cx.arch.stato!, v = voceCatalogo(o.id); f.suggerisci(n, () => (trascino ? null : schedaOggetto(o, st())));

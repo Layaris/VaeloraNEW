@@ -13,6 +13,7 @@ import { canali, conto, persona } from './accesso/finestre.ts';
 import { abilita } from './finestre/abilita.ts';
 import { gruppo, impostazioni, morte, negozio } from './finestre/altre.ts';
 import { bancarella, banco, creaBancarelle } from './finestre/bancarella.ts';
+import { mercato } from './finestre/mercato.ts';
 import { borsa, magazzino } from './finestre/borsa.ts';
 import { fabbro } from './finestre/fabbro.ts';
 import { mappa } from './finestre/mappa.ts';
@@ -88,7 +89,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), cerca, amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), cerca, amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
   const compagni = creaCompagni(cx);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro, veloce });
   // un tocco fuori chiude la scheda con i pulsanti
