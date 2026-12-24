@@ -11,13 +11,14 @@ void main(){ vec3 asse=punta-base; vec3 p=base+asse*(u*(1.06+oltre)-.02); vec3 o
 const FRAG = `varying float vU; varying float vL; varying vec3 vW; uniform vec3 colore; uniform vec3 colore2; uniform float forza; uniform float tempo; uniform float corre;
 ${GLSL_VESTE}float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ float d=abs(vL); float su=max(0.,vL); float r=n(vec2(vU*9.-tempo*1.6,su*2.6-tempo*4.4))*.62+n(vec2(vU*21.-tempo*3.,su*5.-tempo*8.))*.38;
- float lingue=smoothstep(su*.95+.10,su*.95+.42,r+.22)*(1.-su*su); float giu=vL<0.?exp(-d*5.5)*.6:0.; float alone=exp(-d*4.2)*.34; float filo=smoothstep(.13,.0,d)*(.55+.45*n(vec2(vU*6.-tempo*7.,3.)));
- float scossa=exp(-pow((vU-corre)*7.,2.))*step(0.,corre)*step(corre,1.2); float punte=smoothstep(0.,.10,vU)*smoothstep(1.,.93,vU);
- float a=((vL>0.?lingue*.62:0.)+giu*.4+alone+filo*.5+scossa*exp(-d*3.)*.9)*punte*forza; float guaina=exp(-d*d*9.)*smoothstep(0.,.18,vU)*smoothstep(1.,.70,vU); a+=guaina*nucleo*.95*forza*(.72+.28*r); if(a<.004) discard;
- vec3 c=mix(colore2,colore,clamp(filo*.9+scossa+(1.-d)*(1.-d)*.55*r,0.,1.)); c=veste(c,max(a*.6,guaina*(.6+nucleo*.7)),vU*8.+d*5.-tempo*4.5); gl_FragColor=vec4(c,min(a,1.));
+ float piega=su*(.55+.5*n(vec2(vU*5.,tempo*2.))); float r2=n(vec2((vU-piega*.22)*17.-tempo*1.2,su*1.7-tempo*5.2))*.6+n(vec2((vU-piega*.30)*39.-tempo*2.,su*3.2-tempo*9.))*.4; float sog=.20+su*.62; float lingue=smoothstep(sog,sog+.13,r2)*(1.-su*su*su); float orlo=smoothstep(sog,sog+.05,r2)*smoothstep(sog+.17,sog+.05,r2)*step(.06,su);
+ float giu=vL<0.?exp(-d*7.)*.35:0.; float alone=exp(-d*3.2)*.22; float filo=smoothstep(.10,.0,abs(d-.05))*(.5+.5*n(vec2(vU*7.-tempo*7.,3.))); float vena=smoothstep(.62,.80,n(vec2(vU*14.-tempo*2.6,vL*7.+tempo*.7)))*exp(-d*d*16.);
+ float scossa=exp(-pow((vU-corre)*7.,2.))*step(0.,corre)*step(corre,1.2); float punte=smoothstep(0.,.08,vU)*smoothstep(1.,.90,vU);
+ float a=((vL>0.?lingue*(.62-.34*su)+orlo*.35:0.)+giu+alone+filo*(.45+nucleo*.45)+vena*(.35+nucleo*.4)+scossa*exp(-d*3.)*.9)*punte*forza; if(a<.004) discard;
+ float caldo=clamp(filo*.9+vena*.7+scossa+(1.-su)*(1.-su)*.75*lingue,0.,1.); vec3 c=mix(colore2*vec3(1.,.75,.6),colore,caldo); c=veste(c,filo*(.7+nucleo*.5)+vena*.55+scossa*.8,vU*8.+d*5.-tempo*4.5); gl_FragColor=vec4(c,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- ${copre(0.7)} }`;
+ ${copre(0.55)} }`;
 
 interface Fuoco { colore: THREE.Color; colore2: THREE.Color; forza: number; grado?: number }
 export class LamaViva {
