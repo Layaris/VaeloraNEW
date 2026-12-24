@@ -246,12 +246,16 @@ def percorso(c, t, punti, n=20):
         a, z = math.radians(p[0]), p[1]; o = V(*c.centro(z), z); d = V(math.sin(a), -math.cos(a), 0); P.append(o + d * (raggio(t, o, d, ultimo=True, maxd=.35) or .15))
     return P
 def raggi_su(t, C, X, Y, th, maxd=.3): return np.array([[raggio(t, C, X * math.cos(a) + Y * math.sin(a), maxd=maxd) or .06 for a in th]])[0]
-def bracciale(c, k, nome, mat, t0, t1, su, off=.006, nv=7, nu=17, dens=1.1, bordo=.004, cap=.085, **kk):
+def bracciale(c, k, nome, mat, t0, t1, su, off=.006, nv=7, nu=17, dens=1.1, bordo=.004, cap=.085, fine=None, **kk):
     """Tubo aderente sull'avambraccio (t 1 = gomito, 2 = polso), sopra la superficie su."""
-    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); th = np.linspace(0, 2 * np.pi, nu); tt = np.linspace(t0, t1, nv); R = np.array([np.minimum(raggi_su(su, E + (W - E) * (t - 1), X, Y, th, .12), cap) for t in tt])
+    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); th = np.linspace(0, 2 * np.pi, nu); tt = np.linspace(t0, t1, nv); cc = np.linspace(cap, fine or cap, nv); R = np.array([np.minimum(raggi_su(su, E + (W - E) * (t - 1), X, Y, th, .12), q) for t, q in zip(tt, cc)])
     for _ in range(3): q = R[:, :-1]; q = (np.roll(q, 1, 1) + 2 * q + np.roll(q, -1, 1)) / 4; R = np.c_[q, q[:, 0]]
     R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4; R += off + interp(np.linspace(0, 1, nv), [0, .15, .85, 1], [bordo, 0, 0, bordo])[:, None]; tt = np.r_[tt[0] + .01, tt, tt[-1] - .01]; R = np.vstack([R[0] - .010, R, R[-1] - .010]); C = E + (W - E) * (tt - 1)[:, None]
     G = C[:, None] + (X[:, None] * np.cos(th) + Y[:, None] * np.sin(th)).T[None] * R[..., None]; p = griglia(nome, G, mat, dens=dens, angolo=60, **kk); return pesi_corpo(c, orienta(p, p.v - np.repeat(C, nu, 0)), ('lowerarm', 'hand'), 1)
+def stringi(c, p, k, T, R):
+    """La manica dentro un bracciale o sotto una spallina: mai più larga di lui. T: quota lungo il braccio (0 spalla, 1 gomito, 2 polso), R: raggio massimo."""
+    S, E, W = (c.ossa[n + k][1] for n in ('upperarm_', 'lowerarm_', 'hand_')); t, d = braccio_t(c, p.v, k); o = np.where((t < 1)[:, None], S + (E - S) * t[:, None], E + (W - E) * (t - 1)[:, None]); q = p.v - o; r = np.linalg.norm(q, axis=1); m = np.interp(t, T, R, .5, .5)
+    w = sum((x for n, x in p.pesi.items() if n.endswith('_' + k) and n.split('_')[0] in ('upperarm', 'lowerarm', 'hand')), np.zeros(len(p.v))); s = (w > .6) & (r > m); p.v = np.where(s[:, None], o + q * (m / np.maximum(r, 1e-6))[:, None], p.v)
 def lamina(c, k, nome, mat, t0, t1, a0, a1, su, off0, off1, nu=13, nv=5, spess=.006, dens=1.3, punta=.0, osso=None, **kk):
     """Piastra di spalla: arco attorno al braccio, più larga in basso."""
     S, E = c.ossa['upperarm_' + k][1], c.ossa['lowerarm_' + k][1]; d = norm(E - S); L = np.linalg.norm(E - S); sg = 1 if k == 'l' else -1; X = V(0, 0, 1) - d * d[2]; X = norm(X + V(sg * .25, 0, 0) - d * d[0] * sg * .25); Y = norm(np.cross(d, X)) * sg; aa = np.linspace(a0, a1, nu); G = np.zeros((nv, nu, 3))

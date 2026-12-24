@@ -18,7 +18,7 @@ def scollo_v(c, z_inc, larga):
     def f(P):
         P = P - np.stack([np.interp(P[:, 2], [z_inc, N[2]], [0, N[0]]), 0 * P[:, 0], 0 * P[:, 0]], 1)      # il collo può stare un poco di lato
         g = np.interp(P[:, 2], [z_inc, N[2] + .01, N[2] + .2], [0, larga, larga]); d = np.hypot(P[:, 0], P[:, 1] - N[1] - .01) - larga; d = np.maximum(d, np.minimum(N[2] + .040 - P[:, 2], np.hypot(P[:, 0], P[:, 1] - N[1] - .01) - .045))     # sulla nuca la stoffa sale sotto il colletto
-        r = np.where(P[:, 2] < z_inc, .1, np.where(P[:, 1] > N[1] + .01, np.where(P[:, 2] > N[2] - .04, d, .1), np.abs(P[:, 0]) - g)); return np.where(np.hypot(P[:, 0], P[:, 1] - N[1]) < .13, np.minimum(r, N[2] + .032 - P[:, 2]), r)
+        r = np.where(P[:, 2] < z_inc, .1, np.where(P[:, 1] > N[1] + .01, np.where(P[:, 2] > N[2] - .04, d, .1), np.abs(P[:, 0]) - g)); return np.where(np.hypot(P[:, 0], P[:, 1] - N[1]) < np.where(P[:, 1] < N[1] - .02, .19, .13), np.minimum(r, N[2] + .032 - P[:, 2]), r)
     return f
 def busto_stoffa(c, nome, mat, z_giu, z_inc, larga, off=.018, maniche=.30, agio=.05, lisci=14, z_su=None, apre=0., **k):
     """Parte alta dell'abito, aperta a V sul collo. maniche: fin dove copre il braccio (0 spalla, 1 gomito, 2 polso). apre: metà apertura davanti sotto l'incrocio."""
@@ -68,8 +68,8 @@ def custode(c, pz):
     b = busto_stoffa(c, 'busto', 'veste_custode', zv - .03, zi, la, off=.020, agio=.03, maniche=.32, piega=1., lisci=20, colma=60); pz.append(pesi_corpo(c, b)); t = G_(b)
     g = gonna(c, 'gonna', 'veste_custode', zv - .01, .13, .17, ultimo=t, base=-.004, onde=((9, .5, 0), (14, .5, 1), (5, .4, 2)), urti=u); pz.append(pesi_gonna(c, g, zv, .13))
     for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'veste_custode_manica', .27, [(0, .085), (.35, .095), (.7, .15), (1, .20)], su=t, urti=[U_(b), g.telo.urto()], oltre=.05, passi=55))
-    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_custode', .30, bvh_pezzi(b, *[p for p in pz if p.nome == 'manica_' + k])))
-    baveri(c, pz, base_collo(c, .022), zi, la, 'bavero_custode', .055, zv); s = cinta(c, bvh_pezzi(b, g), 'fascia', 'fascia_custode', zv, .10, nu=6, grinze=.0025); pz.append(pesi_corpo(c, s, ('pelvis', 'spine')))
+    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_custode', .30, bvh_pezzi(tronco(c, b, True), *[p for p in pz if p.nome == 'manica_' + k])))
+    baveri(c, pz, base_collo(c, .022), zi, la, 'bavero_custode', .070, zv); s = cinta(c, bvh_pezzi(b, g), 'fascia', 'fascia_custode', zv, .10, nu=6, grinze=.0025); pz.append(pesi_corpo(c, s, ('pelvis', 'spine')))
     cappio(c, pz, bvh_pezzi(b, g, s), .10, zv - .04, 'capo_a', 'fascia_custode', .055, .62); cappio(c, pz, bvh_pezzi(b, g, s), -.12, zv - .04, 'capo_b', 'fascia_custode', .050, .50)
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k), 1.3) for k in 'lr'])
 def maschera_collo(c, z_inc): m = centri(c); N = c.ossa['neck_01'][1]; return (m[:, 2] > z_inc - .01) & (np.abs(m[:, 0]) < .105) & ((m[:, 1] < N[1]) | (m[:, 2] > N[2] - .02))
@@ -81,8 +81,8 @@ def mercante_generale(c, pz):
     g = gonna(c, 'gonna', 'gonna_mercante', zv - .01, .27, .15, ultimo=bvh_pezzi(bt), base=-.004, onde=((8, .5, .5), (13, .5, 1), (5, .4, 2)), urti=u); pz.append(pesi_gonna(c, g, zv, .27))
     g2 = gonna(c, 'sopragonna', 'sopragonna_mercante', zv + .005, .58, .17, ultimo=bvh_pezzi(bt, g), apre=(.42, 2 * np.pi - .42), base=.004, onde=((7, .5, .5), (12, .5, 1)), urti=[g.telo.urto(.006)], nu=121, nv=49, ku=3, kv=6, giu=lambda th: (zv - .57) * (1 - .10 * np.exp(-((np.abs((th - np.pi)) - 2.7) / .5) ** 2))); pz.append(pesi_gonna(c, g2, zv, .58))
     baveri(c, pz, base_collo(c, .022), zi, la, 'bavero_mercante', .058, zv); tt = bvh_pezzi(bt, g, g2); s = cinta(c, tt, 'fascia', 'fascia_mercante', zv + .005, .125, nu=7, grinze=.003); pz.append(pesi_corpo(c, s, ('pelvis', 'spine'))); ts = bvh_pezzi(s); s2 = cinta(c, ts, 'cintura', 'cintura_mercante', zv + .005, .042, nu=4, alto=.006); pz.append(pesi_corpo(c, s2, ('pelvis', 'spine')))
-    cappio(c, pz, bvh_pezzi(bt, g, g2, s, s2), .16, zv - .05, 'capo_a', 'fascia_mercante', .06, .48); borsa(c, pz, bvh_pezzi(g2, s, s2), 1.05, zv - .02)
-    for k in 'lr': pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_mercante', 1.42, 1.90, bvh_pezzi(tronco(c, b, True)), cap=.052))
+    cappio(c, pz, bvh_pezzi(bt, g, g2, s, s2), .16, zv - .05, 'capo_a', 'fascia_mercante', .06, .48); borsa(c, pz, bvh_pezzi(g2, s, s2), -1.0, zv - .02)
+    for k in 'lr': pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_mercante', 1.42, 1.90, bvh_pezzi(tronco(c, b, True)), cap=.052, fine=.040)); stringi(c, b, k, [1.42, 1.46, 1.9, 2.1], [.10, .051, .040, .038])
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, 1.85), 1.3) for k in 'lr'])
 def borsa(c, pz, t, th, z):
     """Sacca di cuoio alla cintura, con patta."""
@@ -90,16 +90,21 @@ def borsa(c, pz, t, th, z):
     for j, w in enumerate(np.linspace(0, 1, nv)):
         lw, sp = np.interp(w, [0, .15, .6, .9, 1], [.045, .055, .066, .055, .02]), np.interp(w, [0, .2, .7, .95, 1], [.014, .024, .036, .026, .006])
         for i, q in enumerate(np.linspace(0, 2 * np.pi, nu + 1)): G[j, i] = o - V(0, 0, w * .135) + u * lw * np.sign(math.cos(q)) * abs(math.cos(q)) ** .7 + a * (sp + sp * math.sin(q))
-    p = griglia('borsa', G, 'borsa', dens=1.1, angolo=80); orienta(p, p.v - (o - V(0, 0, .07) + a * .02)); w = {'pelvis': .7, 'gonna_l': .3}; pz.append(mescola(p, w)); W, U = np.meshgrid(np.linspace(0, 1, 5), np.linspace(-1, 1, 9), indexing='ij'); G = o + V(0, 0, .006) - V(0, 0, 1) * (W * .075 * (1 - .25 * U ** 2))[..., None] + u * (U * .058)[..., None] + a * (.052 * np.sin(np.minimum(W * 2.2, 1.35)) + .012 + .012 * W - .012 * U ** 4)[..., None]; p = griglia('patta', G, 'borsa_patta', dens=1.1, angolo=70); orienta(p, np.repeat(a[None], len(p.v), 0)); pz.append(mescola(doppio(p, .004), w))
+    p = griglia('borsa', G, 'borsa', dens=1.1, angolo=80); orienta(p, p.v - (o - V(0, 0, .07) + a * .02)); w = {'pelvis': .7, 'gonna_l' if th > 0 else 'gonna_r': .3}; pz.append(mescola(p, w)); W, U = np.meshgrid(np.linspace(0, 1, 5), np.linspace(-1, 1, 9), indexing='ij'); G = o + V(0, 0, .006) - V(0, 0, 1) * (W * .075 * (1 - .25 * U ** 2))[..., None] + u * (U * .058)[..., None] + a * (.052 * np.sin(np.minimum(W * 2.2, 1.35)) + .012 + .012 * W - .012 * U ** 4)[..., None]; p = griglia('patta', G, 'borsa_patta', dens=1.1, angolo=70); orienta(p, np.repeat(a[None], len(p.v), 0)); pz.append(mescola(doppio(p, .004), w))
 
 # ------------------------------------------------------------------ mercante di stoffe
+def polsini(c, pz, mat, su=.44):
+    """Chiude le maniche larghe in un polsino di stoffa."""
+    for k in 'lr':
+        m = [p for p in pz if p.nome == 'manica_' + k][0]; stringi(c, m, k, [-1, su, su + .03], [.040, .044, .30]); pz.append(bracciale(c, k, 'polsino_' + k, mat, 1.70, 1.93, c.t, off=.007, cap=.047, fine=.036, nv=6)); stringi(c, m, k, [1.70, 1.73, 1.93, 2.2], [.10, .044, .036, .034]); t = braccio_t(c, m.v, k)[0]; m.f = [q for q in m.f if min(t[i] for i in q) < 1.80]
 def mercante_stoffe(c, pz):
     z = quote(c); zv = z['vita'] + .03; zi = zv + .13; la = .098; u = stivali(c, pz, mat='scarpa', alto_z=.26, su_punta=.014, largo=.006, suola=.018); sottoveste(c, pz, zi, la, .046, 'seta_chiara')
     b = busto_stoffa(c, 'busto', 'seta_rossa', zv - .03, zi, la, off=.013, agio=.015, maniche=.32, piega=.6, lisci=20, colma=60); pz.append(pesi_corpo(c, b)); t = G_(b)
     g = gonna(c, 'gonna', 'gonna_rossa', zv - .01, .10, .20, ultimo=t, base=-.003, onde=((10, .5, .5), (16, .5, 1), (6, .4, 2)), urti=u, piega=.9); pz.append(pesi_gonna(c, g, zv, .10))
     b2 = busto_stoffa(c, 'giacca', 'giacca_oro', zv - .02, zv - .15, .145, off=.023, agio=.01, maniche=.50, piega=.7, lisci=22, colma=60, div=1, urti=[U_(b)], apre=.10); pz.append(pesi_corpo(c, b2))
-    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'manica_rossa', .40, [(0, .058), (.4, .054), (.75, .066), (1, .088)], su=G_(b2), stacco=-.004, urti=[g.telo.urto()], oltre=-.02, passi=50, piega=1.6))
-    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_oro', .47, bvh_pezzi(b2, *[p for p in pz if p.nome == 'manica_' + k])))
+    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'manica_rossa', .40, [(0, .058), (.4, .056), (.72, .064), (.90, .052), (1, .040)], su=G_(b2), stacco=-.004, urti=[g.telo.urto()], oltre=-.02, passi=45, piega=1.6))
+    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_oro', .47, bvh_pezzi(tronco(c, b2, True), *[p for p in pz if p.nome == 'manica_' + k])))
+    polsini(c, pz, 'bavero_oro'); b.f = [q for q in b.f if not (abs(b.v[list(q), 0].mean() - c.centro(zi)[0]) > .124 and b.v[list(q), 2].max() < c.ossa['neck_01'][1][2] - .165)]      # il corpetto sotto la giacca non si vede: via i fianchi, che bucavano l'ascella
     g2 = gonna(c, 'sopragonna', 'sopragonna_oro', zv + .005, .30, .20, ultimo=bvh_pezzi(b, g, b2), apre=(.62, 2 * np.pi - .95), base=.002, onde=((7, .5, .5), (12, .5, 1)), urti=[g.telo.urto(.006)], nu=121, nv=61, ku=3, kv=6, giu=lambda th: (zv - .30) * (1 - .30 * np.exp(-((th - .62) / .55) ** 2) - .30 * np.exp(-((th - 2 * np.pi + .95) / .55) ** 2))); pz.append(pesi_gonna(c, g2, zv, .30))
     baveri(c, pz, base_collo(c, .022), zi, la, 'bavero_oro', .046, zv, alto=.006, sotto=.10); tt = bvh_pezzi(b, g, g2, b2); s = cinta(c, tt, 'fascia', 'fascia_verde', zv + .005, .105, nu=6, grinze=.001); pz.append(pesi_corpo(c, s, ('pelvis', 'spine'))); s2 = cinta(c, bvh_pezzi(s), 'cordone', 'cordone_oro', zv + .005, .020, nu=3, alto=.004, bombato=.006); pz.append(pesi_corpo(c, s2, ('pelvis', 'spine')))
     cappio(c, pz, bvh_pezzi(b, g, g2, s, s2), .06, zv - .04, 'capo_a', 'nastro_rosso', .05, .66); cappio(c, pz, bvh_pezzi(b, g, g2, s, s2), -.10, zv - .04, 'capo_b', 'nastro_rosso', .045, .52)
@@ -175,8 +180,9 @@ def passante_a(c, pz):
     for k in 'lr': pz.append(calzone(c, k, 'calzone_' + k, 'calzoni_panno', zv - .02, .23, .045, urti=u))
     uc = [(p.telo.G.reshape(-1, 3), p.telo.facce(), .004) for p in pz if p.nome.startswith('calzone')]; sottoveste(c, pz, zi, la, .05); b = busto_stoffa(c, 'busto', 'veste_paese', zv - .03, zi, la, off=.018, agio=.03, maniche=.34, piega=.8, lisci=18, colma=60); pz.append(pesi_corpo(c, b)); bt = tronco(c, b); t = G_(b)
     g = gonna(c, 'gonna', 'veste_paese', zv - .01, .46, .13, ultimo=bvh_pezzi(bt), base=-.002, onde=((8, .5, .5), (13, .5, 1)), urti=uc, nu=121, nv=49, ku=3, kv=6); pz.append(pesi_gonna(c, g, zv, .46))
-    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'veste_paese', .28, [(0, .085), (.4, .070), (.75, .072), (1, .080)], su=t, urti=[U_(b), g.telo.urto()], oltre=-.03, passi=50))
-    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_paese', .31, bvh_pezzi(b, *[p for p in pz if p.nome == 'manica_' + k])))
+    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'veste_paese', .28, [(0, .085), (.4, .070), (.72, .070), (.90, .054), (1, .042)], su=t, urti=[U_(b), g.telo.urto()], oltre=-.03, passi=50))
+    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_paese', .31, bvh_pezzi(tronco(c, b, True), *[p for p in pz if p.nome == 'manica_' + k])))
+    polsini(c, pz, 'bavero_paese', .27)
     baveri(c, pz, base_collo(c, .022), zi, la, 'bavero_paese', .044, zv); s = cinta(c, bvh_pezzi(bt, g), 'fascia', 'fascia_custode', zv, .085, nu=6, grinze=.003); pz.append(pesi_corpo(c, s, ('pelvis', 'spine'))); cappio(c, pz, bvh_pezzi(bt, g, s), .5, zv - .03, 'capo_a', 'fascia_custode', .05, .30, osso='gonna_l'); borsa(c, pz, bvh_pezzi(g, s), -1.1, zv - .01)
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, 1.45), 1.3) for k in 'lr'])
 def passante_b(c, pz):
@@ -185,13 +191,14 @@ def passante_b(c, pz):
     b = busto_stoffa(c, 'busto', 'veste_donna', zv - .03, zi, la, off=.016, agio=.015, maniche=.34, piega=.6, lisci=20, colma=60); pz.append(pesi_corpo(c, b)); bt = tronco(c, b); t = G_(b)
     g = gonna(c, 'gonna', 'gonna_donna', zv - .01, .12, .17, ultimo=bvh_pezzi(bt), base=-.003, onde=((10, .5, .5), (16, .5, 1), (6, .4, 2)), urti=u, piega=.9); pz.append(pesi_gonna(c, g, zv, .12))
     g2 = gonna(c, 'grembiule', 'grembiule_lino', zv + .005, .34, .12, ultimo=bvh_pezzi(bt, g), apre=(-1.0, 1.0), base=.004, onde=((5, .5, .5), (9, .5, 1)), amp=.008, urti=[g.telo.urto(.006)], nu=61, nv=49, ku=3, kv=6, piega=.8); pz.append(pesi_gonna(c, g2, zv, .34))
-    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'veste_donna', .28, [(0, .060), (.4, .056), (.75, .060), (1, .066)], su=t, urti=[g.telo.urto()], oltre=-.05, passi=50))
-    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_paese', .31, bvh_pezzi(b, *[p for p in pz if p.nome == 'manica_' + k])))
+    for k in 'lr': pz.append(manica(c, k, 'manica_' + k, 'veste_donna', .28, [(0, .060), (.4, .056), (.72, .062), (.90, .052), (1, .040)], su=t, urti=[g.telo.urto()], oltre=-.05, passi=50))
+    for k in 'lr': pz.append(fascia_braccio(c, k, 'giro_' + k, 'bavero_paese', .31, bvh_pezzi(tronco(c, b, True), *[p for p in pz if p.nome == 'manica_' + k])))
+    polsini(c, pz, 'bavero_paese', .27)
     baveri(c, pz, base_collo(c, .020), zi, la, 'bavero_paese', .042, zv, alto=.006); s = cinta(c, bvh_pezzi(bt, g, g2), 'fascia', 'fascia_verde', zv + .005, .085, nu=6, grinze=.0015); pz.append(pesi_corpo(c, s, ('pelvis', 'spine')))
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, 1.40), 1.3) for k in 'lr']); cesto(c, pz)
 def cesto(c, pz):
     """Cesto di vimini infilato sull'avambraccio sinistro, con un telo sopra la spesa."""
     E, W = c.ossa['lowerarm_l'][1], c.ossa['hand_l'][1]; o = E + (W - E) * .62; u = norm((W - E) * V(1, 1, 0)); w = V(-u[1], u[0], 0); top = o + V(0, 0, .052); giu = o - V(0, 0, .155); th = np.linspace(0, 2 * np.pi, 25); pr = [(-.150, .0), (-.150, .075), (-.10, .098), (-.03, .112), (.006, .118), (.012, .112), (.0, .104), (-.04, .098)]
-    fuori = norm(V(.75, -.6, 0)); giu = giu + V(0, 0, 0); G = np.array([[giu + V(0, 0, h) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * r for a in th] for h, r in pr]); p = griglia('cesto', G, 'vimini', angolo=60, dens=.8, doppia=False); orienta(p, p.v - (giu + V(0, 0, -.07))); n = len(p.f); pz.append(fissa(p, 'lowerarm_l'))
-    M = np.array([giu + u * 0 + w * (math.cos(a) * .100) + V(0, 0, math.sin(a) * (.155 + .052)) for a in np.linspace(0, np.pi, 15)]); M[:, 2] = np.maximum(M[:, 2], giu[2]); pz.append(fissa(tubo('manico_cesto', M, .0085, 'vimini', ns=7, dens=.7), 'lowerarm_l')); R = np.linspace(0, 1, 7); G = np.array([[giu + V(0, 0, -.012 + .052 * math.cos(r * 1.5) + .010 * math.sin(a * 3 + r * 5) * r) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * .103 * r for a in th] for r in R]); p = griglia('telo_cesto', G, 'lino', dens=.8, angolo=180); orienta(p, np.repeat(V(0, 0, 1)[None], len(p.v), 0)); pz.append(fissa(p, 'lowerarm_l'))
+    fuori = norm(V(.75, -.6, 0)); fuori = fuori * .060; giu = giu + fuori; G = np.array([[giu + V(0, 0, h) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * r for a in th] for h, r in pr]); p = griglia('cesto', G, 'vimini', angolo=60, dens=.8, doppia=False); orienta(p, p.v - (giu + V(0, 0, -.07))); n = len(p.f); pz.append(fissa(p, 'lowerarm_l'))
+    M = np.array([giu + u * 0 + w * (math.cos(a) * .100) + V(0, 0, math.sin(a) * (.155 + .052)) - fuori * math.sin(a) for a in np.linspace(0, np.pi, 15)]); M[:, 2] = np.maximum(M[:, 2], giu[2]); pz.append(fissa(tubo('manico_cesto', M, .0085, 'vimini', ns=7, dens=.7), 'lowerarm_l')); R = np.linspace(0, 1, 7); G = np.array([[giu + V(0, 0, -.012 + .052 * math.cos(r * 1.5) + .010 * math.sin(a * 3 + r * 5) * r) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * .103 * r for a in th] for r in R]); p = griglia('telo_cesto', G, 'lino', dens=.8, angolo=180); orienta(p, np.repeat(V(0, 0, 1)[None], len(p.v), 0)); pz.append(fissa(p, 'lowerarm_l'))
 ABITI = dict(guardia=guardia, mercante_armi=mercante_armi, passante_a=passante_a, passante_b=passante_b, fabbro=fabbro, mercante_generale=mercante_generale, custode=custode, maestro_armi=maestro_armi, mercante_stoffe=mercante_stoffe)
