@@ -7,7 +7,7 @@ RADICE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__))
 FINALE = os.path.join(RADICE, 'apps/client/public/icone/oggetti')
 def tutte():
     r = {}
-    for m in ('armi', 'armature', 'accessori', 'oggetti'):
+    for m in ('armi', 'armature', 'accessori', 'oggetti', 'ricerche'):
         if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + '.py')): continue
         M = importlib.import_module(m); r.update(getattr(M, 'FORME', {}))
     return r

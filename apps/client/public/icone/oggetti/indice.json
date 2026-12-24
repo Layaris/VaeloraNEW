@@ -175,6 +175,18 @@
    }
   ]
  },
+ "cenere_tiepida": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cenere_tiepida.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "cera": {
   "caselle": [
    1,
@@ -295,6 +307,30 @@
    }
   ]
  },
+ "corno_fischiante": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "corno_fischiante.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cristallo_vertebrale": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cristallo_vertebrale.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "cuore": {
   "caselle": [
    1,
@@ -303,6 +339,18 @@
   "varianti": [
    {
     "file": "cuore.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cuore_freddo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cuore_freddo.webp",
     "daLivello": 1
    }
   ]
@@ -383,6 +431,18 @@
   "varianti": [
    {
     "file": "fibbia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "foglia_che_non_cade": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "foglia_che_non_cade.webp",
     "daLivello": 1
    }
   ]
@@ -527,6 +587,18 @@
    }
   ]
  },
+ "limatura_tiepida": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "limatura_tiepida.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "linfa": {
   "caselle": [
    1,
@@ -547,6 +619,30 @@
   "varianti": [
    {
     "file": "materiale.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "molla_solare": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "molla_solare.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "occhio_lucido": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "occhio_lucido.webp",
     "daLivello": 1
    }
   ]
@@ -736,6 +832,30 @@
    {
     "file": "pugnali-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "resina_cantante": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "resina_cantante.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "sacca_di_vetro": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sacca_di_vetro.webp",
+    "daLivello": 1
    }
   ]
  },

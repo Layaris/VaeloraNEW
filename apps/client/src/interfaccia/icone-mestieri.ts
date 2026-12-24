@@ -38,4 +38,4 @@ const CERCATE: Record<string, (x: C2, m: Materia) => void> = {
 };
 export const TIPI_MESTIERI = new Set(Object.keys(DISEGNI));
 /** forma 'pesce:trota_di_lumeria' -> [1, 1, disegno]; le altre forme non sono sue */
-export function formaMestiere(forma: string): [number, number, (x: C2) => void] | undefined { const [tipo, id] = forma.split(':'); return id && DISEGNI[tipo!] ? [1, 1, (x) => DISEGNI[tipo!]!(x, tinta(id), id)] : undefined; }
+export function formaMestiere(forma: string): [number, number, (x: C2) => void] | undefined { if (CERCATE[forma]) return [1, 1, (x) => CERCATE[forma]!(x, tinta(forma))]; /* riserva: prima si usa l'immagine fatta in Blender */ const [tipo, id] = forma.split(':'); return id && DISEGNI[tipo!] ? [1, 1, (x) => DISEGNI[tipo!]!(x, tinta(id), id)] : undefined; }
