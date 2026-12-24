@@ -1,4 +1,36 @@
 {
+ "aurei": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "aurei.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "balestra": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "balestra-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "balestra-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "balestra-20.webp",
+    "daLivello": 20
+   }
+  ]
+ },
  "bracciali": {
   "caselle": [
    1,
@@ -23,6 +55,34 @@
    },
    {
     "file": "bracciali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "collana": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "collana-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "collana-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "collana-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "collana-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "collana-52.webp",
     "daLivello": 52
    }
   ]
@@ -55,6 +115,18 @@
    }
   ]
  },
+ "cuore": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cuore.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "elmo": {
   "caselle": [
    1,
@@ -80,6 +152,98 @@
    {
     "file": "elmo-52.webp",
     "daLivello": 52
+   }
+  ]
+ },
+ "insegna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "insegna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "lama_oscura": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "lama_oscura-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "lama_oscura-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "lama_oscura-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "lama_oscura-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "lama_oscura-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "libro": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "libro.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "orecchini": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "orecchini-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "orecchini-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "orecchini-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "orecchini-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "orecchini-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "pergamena": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -131,6 +295,46 @@
    }
   ]
  },
+ "pugnali": {
+  "caselle": [
+   1,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "pugnali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pugnali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "pugnali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pugnali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "pugnali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "scheggia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "scheggia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "spada": {
   "caselle": [
    1,
@@ -155,6 +359,62 @@
    },
    {
     "file": "spada-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "spadone": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "spadone-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "spadone-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "spadone-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "spadone-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "spadone-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "stivali": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "stivali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "stivali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "stivali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "stivali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "stivali-52.webp",
     "daLivello": 52
    }
   ]
