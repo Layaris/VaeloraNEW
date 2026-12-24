@@ -79,11 +79,12 @@ def crea(c, pz):
             phi = .95 + (i + .5 * (giro % 2) + u(-.3, .3)) / n * (2 * math.pi - 1.90); a = min(phi, 2 * math.pi - phi); s = 1 if phi < math.pi else -1; lato = math.exp(-((a - 1.35) / .60) ** 2)
             if giro < 1 and 1.25 < a < 2.05: continue
             ciocca(phi, f, V(s * .35 * lato + u(-.25, .25), .75 * lato, -1 + .35 * lato + (.25 if giro > 2 else 0)), L * u(.75, 1.25), lg * u(.75, 1.2), al * u(.5, 1.35), V(0, .2 * lato, u(-.2, .7)), 'capelli_nuca' if a > 2.0 and f > .7 else None)
-    # sopra: artigli che salgono dalla corona e guardano in su, più lunghi davanti
-    for giro, (f, n, L, lg, al) in enumerate(((.04, 5, .036, .044, .010), (.17, 8, .038, .046, .012), (.31, 12, .042, .042, .014))):
+    # sopra: ciocche che nascono lungo tutta la testa, scorrono via dalla riga e solo in punta si alzano; ogni fila copre la radice della successiva
+    for giro, (f, n, L, lg, al) in enumerate(((.60, 9, .058, .032, .012), (.47, 13, .062, .034, .015), (.34, 13, .062, .036, .017), (.21, 10, .060, .038, .018), (.08, 6, .056, .040, .016))):
         for i in range(n):
-            phi = (i + .5 * giro + u(-.25, .25)) / n * 2 * math.pi; a = abs((phi + math.pi) % (2 * math.pi) - math.pi)
-            ciocca(phi, f, V(math.sin(phi) * .8 + u(-.3, .3), -math.cos(phi) * .8 + u(-.3, .2), .35), L * u(.8, 1.25), lg * u(.8, 1.15), al * u(.65, 1.3), V(u(-.3, .3), u(-.5, .1), .9), 'capelli_alto', su=(.044, .042, .030)[giro] * u(.6, 1.35), curva=1.5)
+            phi = (i + .5 * (giro % 2) + u(-.3, .3)) / n * 2 * math.pi; a = abs((phi + math.pi) % (2 * math.pi) - math.pi); s = 1 if phi < math.pi else -1
+            if giro == 0 and a > 1.15 or giro == 1 and a > 1.9: continue
+            av = liscio(1.5, .5, a); ciocca(phi, f, V(s * (.75 - .25 * av) + u(-.25, .25) - .20 * av, .45 * av + .75 * (1 - av) + u(-.25, .25), .75 * av + .25), L * u(.85, 1.25), lg * u(.85, 1.15), al * u(.6, 1.3), V(u(-.3, .3), -.4 * av + u(-.3, .2), .5), 'capelli_alto', su=u(.012, .034) * (1 - .35 * (giro == 0)), curva=2.4)
     # basette aderenti davanti alle orecchie
     for s in (-1, 1):
         for a, f, L, lg in ((.90, .64, .060, .017), (1.02, .67, .076, .018), (1.14, .69, .070, .018)): ciocca(s * a, f, V(0, -.12, -1), L, lg, -.004, V(0, .1, 0), None, 8, gira=0)

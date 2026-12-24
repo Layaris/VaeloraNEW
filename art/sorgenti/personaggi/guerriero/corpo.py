@@ -12,7 +12,7 @@ import base_umana as bu
 ALTEZZA = 1.86          # cranio, senza capelli
 def due(k, w): return {f'{k.replace("*", s)}': w for s in 'lr'}
 FORME = {
-    'torso/torso-muscle-pectoral-incr': 1.0, 'torso/torso-muscle-dorsi-incr': .55, 'torso/torso-vshape-incr': .45,
+    'torso/torso-muscle-pectoral-incr': 1.0, 'torso/torso-muscle-dorsi-incr': .30, 'torso/torso-vshape-incr': .30,
     'torso/torso-scale-depth-incr': .15, 'torso/measure-shoulder-dist-incr': .35,
     'stomach/stomach-tone-incr': 1.0,
     **due('arms/*-upperarm-shoulder-muscle-incr', 1.45), **due('arms/*-upperarm-muscle-incr', 1.8),

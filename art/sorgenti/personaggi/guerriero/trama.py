@@ -105,7 +105,7 @@ def d_volto(r):
     cu = c.capelli_campo(x, y, z); d['c'] = mix(d['c'], r.pieno('#15100D'), cu); d['r'] = d['r'] + .25 * cu; return d
 def d_occhio(r):
     import volto
-    P = volto.disfa(r.P, r.ctx.testa0); C = volto.leggi('volto', 108 + P[..., 0] * volto.KV, 544 / 5 + (volto.ZO - P[..., 2]) * volto.KV); z = np.zeros((r.h, r.w)); return dict(c=np.clip(mix(C, np.repeat(lum(C)[..., None], 3, -1), .45) * 1.35 - .02, .01, 1), h=z, r=z + .16, m=z)
+    P = volto.disfa(r.P, r.ctx.testa0); C = volto.leggi('volto', 108 + P[..., 0] * volto.KV, 544 / 5 + (volto.ZO - P[..., 2]) * volto.KV); z = np.zeros((r.h, r.w)); cc, rr = r.ctx.occhio_l if r.p.nome.endswith('l') else r.ctx.occhio_r; lu = np.clip(1.4 - np.hypot(r.P[..., 0] - cc[0] + .0016, r.P[..., 2] - cc[2] - .0014) / .0008, 0, 1)[..., None]; return dict(c=np.clip(mix(C, np.repeat(lum(C)[..., None], 3, -1), .45) * 1.35 - .02, .01, 1) * (1 - lu) + lu * .95, h=z, r=z + .16, m=z)
 def d_ciglia(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#0E0A08'), h=z, r=z + .7, m=z, a=(np.sin(r.U * 2 * np.pi / .0017) > -.75).astype(float))
 
 # ---------------------------------------------------------------- busto
@@ -159,7 +159,7 @@ def d_corpetto(r):
         e = np.abs(l - x); d['h'] = d['h'] - np.clip(1 - e / .0016, 0, 1) * .0014; d['c'] = d['c'] * (1 - .4 * np.clip(1 - e / .0016, 0, 1))[..., None]
     n = 80; xx = np.linspace(0, L, n * 2); f.linea([q(x, S * .52 + .010 * abs(math.sin(x * math.pi / .11)) - .012) for x in xx], .0024); f.linea([q(x, S * .52 + .010 * abs(math.sin(x * math.pi / .11)) - .004) for x in xx], .0012); return oro_su(d, r, f.mappa(), .0016)
 def d_giromanica(r):
-    d = fascia(r, '#3A2620', None); s, S = (r.U, r.W) if r.W < r.H else (r.V, r.H); ro = cuoio(r, '#74251E', .4, .6); f = liscio(S * .56, S * .53, s)
+    d = fascia(r, '#3A2620', None); s, S = (r.U, r.W) if r.W < r.H else (r.V, r.H); ro = cuoio(r, '#5E1D19', .4, .7); f = liscio(S * .56, S * .53, s)
     for k in 'chrm': d[k] = mix(d[k], ro[k], f) if k == 'c' else d[k] * (1 - f) + ro[k] * f
     g = np.clip(1 - np.abs(s - S * .545) / .0016, 0, 1); return oro_su(d, r, g, .0010)
 def d_gallone(r):
@@ -288,6 +288,7 @@ def d_massa(r):
         A = r.p.Amap['bozza_' + v]; C, m = volto.leggi_chioma(v, A[..., 0], A[..., 1]); w = np.clip(A[..., 2], 0, 1) ** 9 + 1e-6; num = num + C * w[..., None]; am = am + m * w; den = den + w
     C, am = num / den[..., None], am / den; L = lum(C); f = r.n(.0025, 2); v = r.V / r.H; a = np.maximum(am, liscio(.70, .60, v)); a = a * sfoca(attaccati(a > .5, v < .6), .8); b1 = np.clip(foto.dettaglio(r, C, .0006, .006), -.6, .6); b2 = np.clip(foto.dettaglio(r, C, .002, .014), -.6, .6); C = mix(C, np.repeat(L[..., None], 3, -1), .25) * (.80 + .15 * f[..., None])
     return dict(c=np.clip(C, .012, .5), h=b1 * .0009 + b2 * .0016, r=.93 - .08 * f, m=0 * f, a=a)
+RAMPE = dict(oro=('#1E160D', '#5B4526', '#A2824C', '#DDC088'), bronzo=('#17120E', '#3F3125', '#7A6146', '#B79A72'))
 def d_dipinto(r):
     """Pezzo che prende la pittura dalla tavola. o: base (tela, cuoio, ferro), tono medio, larghezza e quota della luce tolta, rilievi, metallo."""
     o = dict(base='cuoio', tono=None, largo=.05, quota=.7, alto=.0030, forma=.0050, oro=1, satura=1.0, guadagno=1.0, forza=5); o.update(r.p.extra['dipinto']); C, _ = foto.mescola_viste(r, o['forza']); q = foto.stendi(r, C, o['largo'], o['quota'], o['tono']); L = lum(q)[..., None]; q = np.clip(L + (q - L) * o['satura'], 0, 1) * o['guadagno']
@@ -295,6 +296,10 @@ def d_dipinto(r):
     if o['base'] == 'tela': t = tela(r, '#808080', usura=0); ruv, met, q, h0 = .90 - .10 * gr, 0 * f, q * (.90 + .20 * lum(t['c'])[..., None] / .45), t['h']
     elif o['base'] == 'ferro': sg = graffi(r.h, r.w, int(r.W * r.H * 14000), .02 * r.ppm, s=int(r.w) + 3); ruv, met, h0 = .40 + .18 * f - .08 * sg, .34 + 0 * f, (f - .5) * .0002 - sg * .0002; q = q * (1 + .25 * sg)[..., None]
     else: ruv, met, h0 = .50 + .18 * f + .10 * gr, 0 * f, (f - .5) * .0004
+    if 'rampa' in o:      # metallo antico: la pittura decide solo il chiaro e scuro, il colore è quello del nostro bronzo
+        m = r.p.maschera; Lq = lum(q); a_, b_ = np.percentile(Lq[m], [4, 97]); t = np.clip((Lq - a_) / (b_ - a_), 0, 1); X = [0, .34, .70, 1]; P = np.stack([hx(k) for k in RAMPE[o['rampa']]]); q = np.stack([np.interp(t, X, P[:, i]) for i in range(3)], -1) * o['guadagno'] * (.94 + .12 * f[..., None])
+        return dict(c=q, h=(f - .5) * .0002 + b1 * o['alto'] + b2 * o['forma'], r=.55 - .10 * t + .06 * (f - .5), m=.30 + 0 * f)
+    ros = np.clip((q[..., 0] - q[..., 1] - .5 * lum(q)) * 9, 0, 1) * np.clip(1 - (q[..., 1] - q[..., 2] - .035) * 22, 0, 1) * (o['base'] != 'ferro'); q = mix(q, lum(q)[..., None] * np.array([.557, .122, .106]) / .25 * .92, ros * .75)      # rosso della tavola, mai arancio
     q = q * (.93 + .14 * f[..., None]); gl = lum(q)[..., None]; q = mix(q, np.minimum((gl + (q - gl) * .62) * 1.22 + .02, .85), g); d = dict(c=q, h=h0 + b1 * o['alto'] + b2 * o['forma'] + g * .0009, r=ruv * (1 - g) + (.36 + .16 * f) * g - .06 * np.clip(b2 * 2, 0, 1), m=met * (1 - g) + .42 * g)
     if o.get('opaco'): d['r'] = np.maximum(d['r'], .84 - .26 * g); d['m'] = .12 * g      # stoffa e cuoio pendente: mai lucidi, solo l'orlo di metallo prende un po' di luce
     if 'strappo' in o: d['a'] = strappo(r, o['strappo'][0], o['strappo'][1], .004)

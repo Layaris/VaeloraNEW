@@ -57,6 +57,7 @@ class Scheletro:
                     n = f'{dito}_0{i}_{k}'; P[n] = P[o[n][0]] + D[o[n][0]] @ (H(n) - H(o[n][0])); q = math.radians(ch[i-1] * (g if k == 'l' else (.92 if dito != 'thumb' else 1)))
                     if dito == 'thumb': a_ = norm(dm * (1 if k == 'l' else -1) * .8 + ax0 * .55)
                     else: a_ = ax0
+                    if i == 1 and dito == 'pinky': R = asse(norm(np.cross(lat, dm)) * (1 if k == 'l' else -1), math.radians(-10)) @ R
                     R = R @ asse(a_, q); D[n] = R
         for n in s.ordine:
             if n not in D: D[n] = D[o[n][0]]
@@ -106,6 +107,6 @@ def quiete(sk, D, bac, passi=90):
             e = norm(p - te); punta[n] = te + e * L; vel[n] = v; D[n] = porta(d, e) @ D[q]
     return D
 
-A = dict(BOZZA, bac=(.0, 0, -.030), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.455, -.10, .965), lama=(-.46, -.28, -.84), ml=(.365, -.03, .955), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
-B = dict(A, bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.375, -.04, .955), ml=(.375, -.04, .955), lama=(-.3, -.5, -.8))
+A = dict(BOZZA, bac=(.0, 0, -.030), bacr=(0, 0, 0), bus=(-1, 0, -6), pl=(.27, .02, 0), pla=(0, 40), pr=(-.31, -.10, 0), pra=(0, -8), tes=(4, 0, 4), md=(-.455, -.10, .965), lama=(-.50, -.10, -.86), filo=(.86, -.15, -.50), ml=(.365, -.03, .955), gor=(0, 1, -.1), gol=(0, 1, -.1), pugno=.95)
+B = dict(A, bacr=(0, 0, 0), bus=(-1, 0, 0), tes=(2, 0, 0), pl=(.265, .0, 0), pla=(0, 22), pr=(-.265, .0, 0), pra=(0, -22), md=(-.375, -.04, .955), ml=(.375, -.04, .955), lama=(-.42, -.25, -.86), filo=(.80, .35, -.45))
 POSE = {'A': A, 'B': B, 'V': dict(A, bacr=(0, 0, 0), bus=(0, 0, 0), tes=(3, 0, 0)), 'P': A, 'R': dict(BASE, bac=(0, 0, 0), pl=(.19, -.05, 0), pr=(-.19, -.05, 0), ml=(.45, -.1, 1.0), md=(-.45, -.1, 1.0))}
