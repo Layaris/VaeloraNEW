@@ -8,7 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
-import { altroRegno, coloreFama, titoloFama, modoVero, siPuoColpire } from './modo.ts';
+import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
@@ -64,7 +64,7 @@ export function creaScritte(cx: Contesto) {
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#0c0907');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
     if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && delGruppo(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama; // azzurro: il mio gruppo e nessun altro; rosso: ci si può colpire; lilla: l'altro regno, ma adesso no
-      return targhetta(io ? { ...e, libera: !cx.sicuro(n.x, n.z) && !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' } : e.libera && cx.sicuro(n.x, n.z) ? { ...e, libera: false } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', titoloFama(e.regno, grado), coloreFama(grado)); }
+      return targhetta(io ? { ...e, libera: !cx.sicuro(n.x, n.z) && !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' } : e.libera && (cx.sicuro(n.x, n.z) || !liberaDavvero(cx, e)) ? { ...e, libera: false } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', titoloFama(e.regno, grado), coloreFama(grado)); }
     const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }

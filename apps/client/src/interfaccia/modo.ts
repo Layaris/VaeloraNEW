@@ -23,11 +23,14 @@ function chiusa(cx: Contesto, s: StatoGiocatore, m: ModoCombattimento): string |
 export const modoVero = (cx: Contesto, s: StatoGiocatore): ModoCombattimento => { const m = s.modo ?? 'regno'; return m === 'libera' && chiusa(cx, s, m) ? 'regno' : m; };
 /** un giocatore dell'altro regno */
 export const altroRegno = (cx: Contesto, e: Ente['e']) => !!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno);
+/** ha acceso la Libera e qui vale davvero (stessa regola del server, `fama.ts`) */
+export const liberaDavvero = (cx: Contesto, e: Ente['e']) => { const L = DATI.regole.pvp.libera; return !!e.libera && e.livello >= L.livelloMinimo && (!L.soloNeutrali || cx.neutrale()); };
 /** adesso posso colpirlo io, o lui può colpire me: solo così nome e barra sono rossi (docs/17.8). Conta la modalità che vale davvero in quel punto, non quella scelta. Decide comunque il server */
 export function siPuoColpire(cx: Contesto, e: Ente['e']): boolean {
   const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true;
   if ((n && cx.sicuro(n.x, n.z)) || (mio && cx.sicuro(mio.x, mio.z)) || !s || Math.min(e.livello, s.livello) < minimo) return false;
-  const m = modoVero(cx, s); return m === 'libera' || !!e.libera || (e.fama ?? 0) < 0 || (m === 'regno' && altroRegno(cx, e));
+  // dei nemici dell'altro regno non sappiamo la modalità: possono colpirmi anche se io sono in Pace, quindi sono rossi sempre
+  return altroRegno(cx, e) || (e.fama ?? 0) < 0 || modoVero(cx, s) === 'libera' || liberaDavvero(cx, e);
 }
 /** le tre scelte, uguali nella medaglia e nella finestra del Personaggio */
 export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con la spiegazione di quella scelta sotto */ strette = false): HTMLElement {
