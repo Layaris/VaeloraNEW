@@ -22,7 +22,7 @@ export type Comando =
   /** dx, dz: direzione nel mondo, lunghezza 0..1. x, z: posizione prevista dal client (il server la verifica). */
   | { t: 'muovi'; n: number; dx: number; dz: number; x: number; z: number; salto?: boolean }
   | { t: 'attacca'; n: number; dir: number; bersaglio?: IdEntita }
-  | { t: 'abilita'; n: number; id: string; dir: number; punto?: Vec2; bersaglio?: IdEntita }
+  | { t: 'abilita'; n: number; id: string; dir: number; punto?: Vec2; bersaglio?: IdEntita; /** tasto tenuto premuto: solo per le varianti che si caricano (il server aggiunge lui il tempo) */ carico?: boolean }
   | { t: 'schiva'; n: number; dir: number }
   | { t: 'bersaglio'; id: IdEntita | null }
   | { t: 'raccogli'; id: IdEntita }
@@ -107,7 +107,7 @@ export type Evento =
   | { t: 'appare'; e: SchedaEntita }
   | { t: 'sparisce'; id: IdEntita; motivo: 'lontano' | 'morto' | 'raccolto' | 'uscito' }
   /** Parte una mossa. impatti: secondi dall'inizio in cui il colpo arriva. */
-  | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita }
+  | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita; /** secondi in cui l'area resta a terra e ferisce, dopo l'ultimo impatto (varianti) */ resta?: number }
   | { t: 'pericolo'; id: number; chi: IdEntita; forma: FormaPericolo; x: number; z: number; dir: number; durata: number }
   | { t: 'colpo'; da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number }
   | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean }
@@ -135,7 +135,7 @@ export interface Oggetto {
   /** fallimenti di fila dal Fabbro (Ardore della Forgia), azzerati quando riesce */ ardore?: number;
 }
 
-export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number; /** dal grado B: quale delle due varianti di classi.json è scelta */ variante?: 0 | 1 }
+export interface StatoAbilita { id: string; livello: number; grado: 'C' | 'B' | 'A' | 'S' | null; /** ora del server in cui torna pronta */ prontaA: number; ricarica: number; mana: number; /** letti nel grado di adesso (0..10) */ libri?: number; /** ora del server da cui si può leggere il prossimo libro */ leggiA?: number; /** dal grado B: quale delle due varianti di classi.json è scelta */ variante?: 0 | 1; /** varianti con due cariche: quante ce ne sono adesso */ cariche?: number }
 
 export interface StatoGiocatore {
   nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; via: string | null;
