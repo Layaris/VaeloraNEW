@@ -83,9 +83,9 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     riprova = setTimeout(collega, base * (0.8 + Math.random() * 0.4));    // un po' di caso: dopo un guasto non rientrano tutti insieme
   }
   const battito = setInterval(() => {
-    if (ws?.readyState !== 1) return;
-    if (performance.now() - sentito > SILENZIO_MS) return caduta(ws, 0);
-    ws.send(BATTITO.domanda);
+    if (!ws) return;
+    if (performance.now() - sentito > SILENZIO_MS) return caduta(ws, 0);         // anche se è rimasto a metà, né aperto né chiuso
+    if (ws.readyState === 1) ws.send(BATTITO.domanda);
   }, BATTITO_MS);
   const torna = () => { if (!ws && !chiuso) { tentativi = 0; collega(); } };
   const pagina = typeof window === 'undefined' ? null : window;

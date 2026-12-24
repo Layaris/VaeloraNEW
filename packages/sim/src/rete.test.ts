@@ -28,3 +28,6 @@ test('se il canale indicato non risponde o è pieno si riprova dalla porta princ
 test('chi non è ancora entrato non si ricollega di continuo: il collegamento si riapre quando sceglie il personaggio', () => {
   const p = gioca(); ultimo().onopen?.(); ultimo().chiudi(CHIUSURA.riparti, 'ingresso'); vi.advanceTimersByTime(120_000); expect(Finto.tutti).toHaveLength(1); p.entra(); expect(Finto.tutti).toHaveLength(2); ultimo().onopen?.(); expect(ultimo().mandati).toHaveLength(1); p.r.chiudi();
 });
+test('un collegamento che resta a metà (né aperto né chiuso) non blocca il gioco: dopo il silenzio massimo se ne apre un altro', () => {
+  const p = gioca(); p.entra(); ultimo().dentro(); ultimo().readyState = 2; vi.advanceTimersByTime(60_000); expect(Finto.tutti.length).toBeGreaterThan(1); p.r.chiudi();
+});

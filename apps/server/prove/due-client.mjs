@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { randomBytes } from 'node:crypto';
 import { build } from 'esbuild';
 import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
-import { scriviComando, VERSIONE_RETE } from '../../../packages/sim/src/codifica/index.ts';
+import { CHIUSURA, scriviComando, VERSIONE_RETE } from '../../../packages/sim/src/codifica/index.ts';
 
 const PORTA = 8791, qui = fileURLToPath(new URL('..', import.meta.url)), stato = mkdtempSync(path.join(process.argv[2] ?? tmpdir(), 'zona-'));
 const attesa = (ms) => new Promise((s) => setTimeout(s, ms)); let sbagliate = 0, w, log = '';
@@ -80,9 +80,29 @@ try {
 
   const a3 = cliente('Aria', ga); await finche(() => a3.stato && a2.legame.at(-1) === 'chiuso:altrove');
   prova('secondo accesso con lo stesso conto: il primo viene chiuso e non riprova', a2.legame.at(-1) === 'chiuso:altrove' && a3.stato?.esp === a2.stato.esp, a2.note.join(','));
-  const a4 = cliente('Aria', ga, 'guerriero', '/zona/valle_lumeria/2'); await finche(() => a4.stato);
-  const [z1, z2] = (await finche(async () => { const q = [await rapporto(1), await rapporto(2)]; return q[0].giocatori === 1 && q[1].giocatori === 1 && a3.legame.at(-1) === 'chiuso:altrove' ? q : null; })) ?? [await rapporto(1), await rapporto(2)];
-  prova('passaggio a un altro canale: la prima zona consegna il personaggio', a3.legame.at(-1) === 'chiuso:altrove' && a4.stato?.aurei === a3.stato?.aurei && z1.giocatori === 1 && z2.giocatori === 1, `${a3.legame.join(' > ')}; Aurei ${a3.stato?.aurei} e ${a4.stato?.aurei}; canale 1: ${z1.giocatori}, canale 2: ${z2.giocatori}`);
+  // ---- cambio di canale (docs/21.8): 3 secondi, mai in combattimento, uno al minuto
+  let a4, tCambio, vecchio = a3, rinvii = 0;
+  for (let i = 0; i < 12; i++) {                                               // i mostri vicini possono tenerlo in combattimento: allora il server lo rimanda dov'era, e si riprova
+    tCambio = Date.now(); a4 = cliente('Aria', ga, 'guerriero', '/zona/valle_lumeria/2'); await finche(() => a4.stato, 20000); tCambio = Date.now() - tCambio;
+    if ((await rapporto(2)).giocatori === 1) break;
+    if (a4.note.includes('rete.canale.combattimento')) rinvii++; vecchio = a4; await attesa(5000);
+  }
+  const [z1, z2] = (await finche(async () => { const q = [await rapporto(1), await rapporto(2)]; return q[0].giocatori === 1 && q[1].giocatori === 1 && vecchio.legame.at(-1) === 'chiuso:altrove' ? q : null; })) ?? [await rapporto(1), await rapporto(2)];
+  prova('passaggio a un altro canale: la prima zona consegna il personaggio', vecchio.legame.at(-1) === 'chiuso:altrove' && a4.stato?.aurei === vecchio.stato?.aurei && z1.giocatori === 1 && z2.giocatori === 1, `Aurei ${vecchio.stato?.aurei} e ${a4.stato?.aurei}; canale 1: ${z1.giocatori}, canale 2: ${z2.giocatori}; rinvii per combattimento: ${rinvii}`);
+  prova('il cambio di canale dura almeno 3 secondi', tCambio >= 3000, (tCambio / 1000).toFixed(1) + ' s');
+  const a5 = cliente('Aria', ga, 'guerriero', '/zona/valle_lumeria/1'); await finche(() => a5.stato, 15000);
+  prova('secondo cambio entro il minuto: resta nel canale 2 e legge perché', a5.note.includes('rete.canale.presto') && (await rapporto(1)).giocatori === 1 && (await rapporto(2)).giocatori === 1, a5.note.join());
+  const a6 = cliente('Aria', ga); await finche(() => a6.stato, 15000);
+  prova('chi rientra dalla porta principale torna nel suo canale, senza avvisi', !!a6.stato && !a6.note.length && (await rapporto(1)).giocatori === 1 && (await rapporto(2)).giocatori === 1, a6.legame.join(' > ')); a4 = a6;
+
+  // ---- collegamenti aperti senza entrare: non tolgono il posto a chi gioca e si chiudono da soli
+  const muti = []; for (let i = 0; i < 100; i++) muti.push(await crudo('/zona/valle_lumeria/1')); const tm = Date.now();
+  for (const m of muti) m.chiusura = new Promise((k) => m.addEventListener('close', (e) => k(e.code)));
+  const nuovo = cliente('Carla', randomBytes(32).toString('hex')); prova('con 100 collegamenti muti si entra lo stesso, nel canale 1', !!(await finche(() => nuovo.stato)) && (await rapporto(1)).giocatori === 2, nuovo.legame.join(' > '));
+  // Metà manda il battito come il gioco vero, metà niente. Per chi non ha mai scritto wrangler in locale non chiude il cavo sotto, e Node aspetta: basta che il server l'abbia salutato.
+  muti.forEach((m, i) => { if (i % 2) m.send('p'); }); const codici = await Promise.race([Promise.all(muti.filter((_, i) => i % 2).map((m) => m.chiusura)), attesa(26000)]);
+  prova('i collegamenti muti li chiude il server', !!codici && codici.every((k) => k === CHIUSURA.riparti) && muti.every((m) => m.readyState >= 2) && (await rapporto(1)).linee === 2, `in ${((Date.now() - tm) / 1000).toFixed(0)} s, codici ${[...new Set(codici ?? ['nessuno'])]}, linee rimaste ${(await rapporto(1)).linee}`);
+  nuovo.filo.chiudi(); prova('chi gioca non se ne accorge', b.legame.at(-1) === 'collegato' && a4.legame.at(-1) === 'collegato');
 
   // ---- client ostile
   const s = await crudo(); for (let i = 0; i < 15; i++) s.send(randomBytes(i * 7)); await attesa(300); prova('15 pacchetti a caso: il server resta in piedi e non caccia ancora', s.readyState === 1 && (await rapporto()).accesa);

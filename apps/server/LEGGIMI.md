@@ -3,7 +3,7 @@
 | Comando | Che cosa fa |
 |---|---|
 | `npm run avvio -w @vaelora/server` | accende il server su questa macchina, porta 8791. Si ferma con Ctrl+C |
-| `npm run prova -w @vaelora/server` | prova completa con due client veri (circa un minuto e mezzo) |
+| `npm run prova -w @vaelora/server` | prova completa con due client veri (circa due minuti) |
 | `apps/client/prove-b/simulazione.html?rete=ws://localhost:8791/zona` | la pagina di prova collegata al server |
 
 **Non si pubblica senza l'ok di Daniele.** `wrangler dev` lavora in locale e non tocca nessun account.
@@ -11,8 +11,12 @@
 ## Com'è fatto
 - `src/index.ts`: smista. `/zona/<mappa>/<canale>`; senza canale sceglie il primo con posto.
 - `src/zona.ts`: Durable Object di una zona, solo l'attacco a Cloudflare. `src/stanza.ts`: la zona vera (simulazione, ritmo, limiti, salvataggi), senza Cloudflare.
-- `src/conto.ts`: Durable Object di un conto, con SQLite. Un solo personaggio collegato, una sola zona proprietaria.
+- `src/conto.ts`: Durable Object di un conto, con SQLite. Un solo personaggio collegato, una sola zona proprietaria, tutti i personaggi dello stesso regno.
 - `packages/sim/src/codifica`: i messaggi binari, uguali da una parte e dall'altra.
+
+## Canali e posti (docs/21.8)
+- Cambiare canale = collegarsi a `/zona/<mappa>/<canale>`: 3 secondi, mai in combattimento, una volta al minuto. Se non si può, il server chiude con il codice 4006 e dice dove si trova il personaggio: il client ci torna da solo e spiega perché. Chi arriva da `/zona` torna nel canale dov'è già il suo personaggio.
+- Chi apre il collegamento ha 20 secondi per entrare. Finché non entra non occupa un posto; al massimo 100 in attesa per canale, poi si chiude il più vecchio.
 
 ## Regole di consumo (docs/31)
 Senza personaggi nel mondo non c'è nessun timer e l'oggetto dorme. Finché c'è almeno un personaggio il timer gira, l'oggetto NON può dormire e la durata si paga, anche con la Hibernation API. Chi perde la linea resta nel mondo 30 secondi.
