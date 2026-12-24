@@ -73,6 +73,7 @@ def casa(seme, lx, lz, base=.45, h1=3.0, h2=2.5, ov=1.6, H=4.1, g=0., fronti=('f
         if balcone:
             for p, q in (((-lx2-.5, 0, lz2+.5), (lx2+.5, 0, lz2+.5)), ((lx2+.5, 0, lz2+.5), (lx2+.5, 0, -lz2-.5)), ((-lx2-.5, 0, -lz2-.5), (-lx2-.5, 0, lz2+.5))): ringhiera(m, p, q, y2+.02, .62)
         y = y2+h2; lx, lz = lx2, lz2
+    q = ov/(lz+ov); m.blocco(-lx+.08, y-.30, -lz+.08, lx-.08, y-.42+H*(.5*q+.5*q*q), lz-.08, 'assi', tinta=.30, smusso=0)      # sottotetto chiuso: tra muro e gronda non si vede il cielo
     tetto(lx+ov*(.80 if g == 0 else 1), lz+ov, y-.22, H, g=g, alza=alza*.62, spinta=.32, c=2.2, sporto=ov, tim=ov*.8, k=.50, curva=2.0).costruisci(m, tinta=.5)
     return m
 

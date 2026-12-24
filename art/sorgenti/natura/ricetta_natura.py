@@ -189,7 +189,7 @@ def pinnacolo_vicino(nome, seme, H, R, sat, quanti, lontano=False):
         if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < (2.0 if lontano else 1.5): continue
         presi.append(p)
         if len(presi) >= (620 if lontano else 290): break
-    if lontano: P_ = np.array(presi); d = {o.name.split('_')[-1]: o for o in ob}; primo = ob[0]; return ob+[chiome_pinnacolo(nome+'_foglie', aggancia(P_, primo), seme, .95), chiome_pinnacolo(nome+'_foglie_l1', aggancia(P_[::3], d['l1']), seme, 1.45), chiome_pinnacolo(nome+'_foglie_l2', aggancia(P_[::6], d['l2']), seme, 2.0)]
+    if lontano: P_ = np.array(presi); d = {o.name.split('_')[-1]: o for o in ob}; return ob+[chiome_pinnacolo(nome+'_foglie', aggancia(P_, d['l1']), seme, .95), chiome_pinnacolo(nome+'_foglie_l1', aggancia(P_[::3], d['l2']), seme, 1.45), chiome_pinnacolo(nome+'_foglie_l2', aggancia(P_[::6], d['l2']), seme, 2.0)]
     return ob+[chiome_pinnacolo(nome+'_foglie', aggancia(np.array(presi), ob[0]), seme, .66, 4)]
 
 def aggancia(P, ob):

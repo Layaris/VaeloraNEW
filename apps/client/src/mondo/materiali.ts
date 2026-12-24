@@ -50,11 +50,11 @@ void roccia(vec3 P, vec3 nw, out vec3 col, out vec4 ril, out vec3 nf){
   float dl=distance(P,uCam); vec3 p=P+.35*vec3(rum(P.zy*.33),rum(P.xz*.33+5.),rum(P.xy*.33+9.)); vec3 a=abs(normalize(cross(dFdx(P),dFdy(P)))); // si guarda la faccia vera, non la normale ammorbidita: nessuna faccia riceve la trama di taglio
   int A=a.x>a.y?(a.x>a.z?0:2):(a.y>a.z?1:2); int B=A==0?(a.y>a.z?1:2):A==1?(a.x>a.z?0:2):(a.x>a.y?0:1);
   float wa=A==0?a.x:A==1?a.y:a.z, wb=B==0?a.x:B==1?a.y:a.z; float m=clamp((wb-.56)/(wa+wb-1.12+1e-3),0.,1.); m=${q === 'bassa' ? '0.' : 'wb<.5?0.:pow(m,3.)'};
-  float vic=1.-smoothstep(16.,52.,dl), lon=smoothstep(60.,150.,dl), s2=dl<56.?.40:.030; vec4 c1,r1,c2,r2; lato(p,A,.105,c1,r1); lato(p,A,s2,c2,r2); vec3 g=vec3(dot(c1.rgb,vec3(.333)),dot(c2.rgb,vec3(.333)),0.); vec2 k=vec2(1.-.55*max(vic,lon),max(vic,lon));
+  float vic=1.-smoothstep(16.,52.,dl), lon=smoothstep(60.,150.,dl), s2=dl<56.?.235:.030; vec4 c1,r1,c2,r2; lato(p,A,.105,c1,r1); lato(p,A,s2,c2,r2); vec3 g=vec3(dot(c1.rgb,vec3(.333)),dot(c2.rgb,vec3(.333)),0.); vec2 k=vec2(1.-.55*max(vic,lon),max(vic,lon));
   col=c1.rgb*mix(1.,g.y*4.4,k.y*mix(.85,.58,vic)); vec2 n=(r1.xy*2.-1.)*(.9-.3*k.y)+(r2.xy*2.-1.)*k.y*1.15; ril=vec4(0.,0.,min(r1.z,r2.z),r1.a*mix(1.,r2.a,k.y));
   float ra=smoothstep(.05,.42,abs(dot(normalize(cross(dFdx(P),dFdy(P))),normalize(uCam-P)))); col=mix(vec3(.262,.246,.215)*(.8+.4*rum(p.xz*.8+p.y)),col,.25+.75*ra); n*=.3+.7*ra; // di taglio la trama diventa strisce: lì resta solo il tono
   nf=A==0?vec3(0.,n.y,n.x):A==1?vec3(n.x,0.,-n.y):vec3(n.x,n.y,0.);
-  if(m>.01){ vec4 c3,r3; lato(p,B,dl<56.?.40:.105,c3,r3); vec2 h=r3.xy*2.-1.; col=mix(col,c3.rgb*1.05,m); nf=mix(nf,B==0?vec3(0.,h.y,h.x):B==1?vec3(h.x,0.,-h.y):vec3(h.x,h.y,0.),m); ril=mix(ril,vec4(0.,0.,r3.z,r3.a),m); }
+  if(m>.01){ vec4 c3,r3; lato(p,B,dl<56.?.235:.105,c3,r3); vec2 h=r3.xy*2.-1.; col=mix(col,c3.rgb*1.05,m); nf=mix(nf,B==0?vec3(0.,h.y,h.x):B==1?vec3(h.x,0.,-h.y):vec3(h.x,h.y,0.),m); ril=mix(ril,vec4(0.,0.,r3.z,r3.a),m); }
   col*=mix(vec3(.92,.96,1.04),vec3(1.10,1.0,.86),rum(P.xz*.09+P.y*.05))*(.82+.36*rum(P.xz*.45+P.y*.4)); // pietra fredda e pietra calda a zone
   { float on=rum(P.xz*.045+3.)*3.4+rum(P.xz*.19+P.y*.05)*.9, y=P.y*.36+on, fa=fract(y), id=floor(y); float st=cas(vec2(id,7.)); // strati larghi, ognuno col suo tono, con la fessura in mezzo
   float am=smoothstep(2.,9.,dl)*(1.-smoothstep(.55,.85,a.y)); col*=mix(1.,.74+.50*st,am*.85); col=mix(col,col*mix(vec3(1.16,.98,.76),vec3(.84,.94,1.08),cas(vec2(id,3.))),am*.75);

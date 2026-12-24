@@ -147,7 +147,7 @@ def roccia(c):
         d, i = celle(N, n, seme, sx); i0 = i[..., 0][iy, ix]; r = np.random.default_rng(seme); P = np.random.default_rng(seme).random((n, 2)); t = r.normal(0, forza, (n, 2)); q = r.random(n)
         du = ((U+ox)-P[i0, 0]+.5) % 1-.5; dv = ((V+oy)-P[i0, 1]+.5) % 1-.5; bordo = (d[..., 1]-d[..., 0])[iy, ix]; return q[i0]+du*t[i0, 0]+dv*t[i0, 1], bordo
     h1, b1 = piani(26, 5, 1.5, 3.2); h2, b2 = piani(170, 9, 1.3, 7.); h3, b3 = piani(900, 15, 1.2, 14.)
-    dove = liscio(-.12, .25, fbm(U, V, 5, 5, 4, 60)); fr = (1-liscio(0, .012, b1+.010*grana))*liscio(-.25, .1, fbm(U, V, 6, 6, 3, 61)); fr2 = (1-liscio(0, .009, b2+.008*grana))*dove
+    dove = liscio(-.12, .25, fbm(U, V, 5, 5, 4, 60)); fr = (1-liscio(0, .010, b1+.010*grana))*liscio(.0, .22, fbm(U, V, 3, 3, 3, 61)); fr2 = (1-liscio(0, .009, b2+.008*grana))*dove
     vene = liscio(.80, .93, fbm((U+ox) % 1, (V+oy) % 1, 5, 3, 5, 70, .5, True))*liscio(0, .2, fbm(U, V, 4, 4, 3, 71))
     h = .62*h1+.40*h2+.16*h3+.55*medio+.20*grana+.05*fine-.50*fr-.14*fr2-.22*vene
     lis = sfoca(h, 1.0); cur = lis-sfoca(h, 7); tono = np.clip(.46+.30*(norma(.5*h1+.4*h2)-.5)+.42*medio+.13*grana+.10*fine+.38*np.clip(cur, -.6, .6), 0, 1)
