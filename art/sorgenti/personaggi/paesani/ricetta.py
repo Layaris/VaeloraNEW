@@ -143,6 +143,9 @@ if __name__ == '__main__':
             for o in obs: o.hide_render = o is not ob
             q = cuoci(ob, {k: mats[k] for k in R}, lato // 2, na)
             for g in 'va': z = np.clip(disegni.ridim(disegni.sfoca(q[g], .8), lato, lato), 0, 1); at[g][3][..., 0] = np.minimum(at[g][3][..., 0], .22 + .78 * z)
+        for c, pz in gente:      # le ciocche si coprono a vicenda e uscivano nere: lì l'ombra cotta conta la metà
+            for p in pz:
+                if p.gr == 'v' and p.gemello is None and p.mat.startswith(('capelli', 'chioma', 'barba')): x, y, w, h = p.rett; o = at['v'][3][y:y + h, x:x + w, 0]; o[:] = .55 + .45 * o
         for g in 'va': Image.fromarray((np.clip(at[g][3], 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, f'paesani_{g}{sfx}_orm.png')); I[g][2].reload()
         print('occlusione', round(time.time() - t0, 1), 's', flush=True)
     if opt.get('viste'): anteprima(gente, obs, opt['viste'].split(','), lav); print('viste', round(time.time() - t0, 1), 's', flush=True)

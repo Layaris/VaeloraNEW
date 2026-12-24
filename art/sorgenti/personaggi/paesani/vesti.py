@@ -193,7 +193,7 @@ def rimbocca(p, d, su=.6):
     for j in range(2):
         for i in range(nu - 1): a = n - nu + j * nu + i; q = (a, a + 1, a + nu + 1, a + nu); p.f.append(q if inv else q[::-1])
     p.orlo = 2; return p
-def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012, nu=145, nv=73, ku=3, kv=6, apre=None, base=.012, urti=None, passi=50, ultimo=None, cima=None, orlo=.012, cy=0., schema=None, piega=.35, massa=.25, tira=18, giu=None, **k):
+def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012, nu=145, nv=73, ku=3, kv=6, apre=None, base=.012, urti=None, passi=50, ultimo=None, cima=None, orlo=.012, cy=0., schema=None, piega=.35, massa=.25, tira=18, giu=None, stira=0, **k):
     """Gonna o falda: a0..a1 angoli (0 = davanti, pi = dietro). largo: quanto si apre in fondo. apre=(a0, a1) per una gonna aperta o un pannello."""
     chiuso = apre is None; th = np.linspace(*(apre or (0, 2 * np.pi)), nu); W = np.linspace(0, 1, nv)[:, None]; tt = ultimo or c.t; C0 = c.centro(z0); r = np.array([raggio(tt, (*C0, z0), (math.sin(a), -math.cos(a), 0), ultimo=ultimo is not None) or .14 for a in th])
     for _ in range(3): r[1:-1] = (r[:-2] + 2 * r[1:-1] + r[2:]) / 4
@@ -211,7 +211,13 @@ def gonna(c, nome, mat, z0, z1, largo, onde=((12, .5, 0), (19, .5, 1)), amp=.012
     if cima is not None: G[..., 2] += cima(th)[None] * (1 - W)
     t = Telo(G, chiuso); fe = np.zeros((nv, nu)); fe[:2] = 1
     def fai(): t.simula(fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, piega=piega, massa=massa, tira=tira); return t.G
-    t.G = ricorda(('gonna2', nome, G, passi, piega, massa, tira, [u[0] for u in (urti or [])]), fai); t.liscia(1); p = t.pezzo(nome, mat, ku, kv, inverti=True, doppia=True, angolo=180, **k); p.telo = t; p.th = th; rimbocca(p, orlo); return p
+    t.G = ricorda(('gonna2', nome, G, passi, piega, massa, tira, [u[0] for u in (urti or [])]), fai); t.liscia(1)
+    if stira:      # l'orlo che si è accartocciato sugli stivali torna a pieghe morbide
+        g = np.array(t.G, float).reshape(nv, nu, 3); w = liscio(.35, .75, W)[..., None]
+        for _ in range(stira):
+            h = g[:, :-1] if chiuso else g; q = (np.roll(h, 1, 1) + 2 * h + np.roll(h, -1, 1)) / 4; q = np.concatenate([q, q[:, :1]], 1) if chiuso else np.concatenate([g[:, :1], q[:, 1:-1], g[:, -1:]], 1); v = q.copy(); v[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4; g = g * (1 - w) + v * w
+        t.G = g.reshape(np.shape(t.G))
+    p = t.pezzo(nome, mat, ku, kv, inverti=True, doppia=True, angolo=180, **k); p.telo = t; p.th = th; rimbocca(p, orlo); return p
 def pesi_gonna(c, p, z0, z1, ossa=None):
     """La gonna segue il bacino in alto e un poco le cosce verso il basso; le ossa 'gonna_*' danno l'ondeggiare."""
     z = p.v[:, 2]; q = liscio(z0 - .02, z1 + .05, z); C0 = c.centro(z0); a = np.arctan2(p.v[:, 0] - C0[0], -(p.v[:, 1] - C0[1])); d = {'pelvis': 1 - .85 * q}; som = 0

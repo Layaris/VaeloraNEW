@@ -8,11 +8,24 @@ const [lav, cosa = 'tutto', suff = ''] = process.argv.slice(2); const R = fileUR
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
 /** Triangoli voluti per livello e gruppo: v volti e mani, vm capelli, a abiti, am stoffe a due facce. */
-const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 850, vm: 400, a: 760, am: 560 }, { v: 300, vm: 170, a: 340, am: 230 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
+const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 850, vm: 400, a: 950, am: 700 }, { v: 300, vm: 170, a: 520, am: 380 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
 /** Toglie triangoli guardando anche le normali: la luce sulla pelle resta liscia. */
 function riduci(q, I, indici, err, fermi, mano) {
   const lock = new Uint8Array(q.n); for (const i of new Set(I)) { const x = q.pos[i * 3], y = q.pos[i * 3 + 1], z = q.pos[i * 3 + 2]; if (fermi.some((f) => Math.hypot(x - f[0], y - f[1], z - f[2]) < f[3])) lock[i] = 1; if (mano && q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i && Math.hypot(x - mano.p[0], y - mano.p[1], z - mano.p[2]) > 0.17) lock[i] = 1; }
   return MeshoptSimplifier.simplifyWithAttributes(I, q.pos, 3, q.nor, 3, [0.6, 0.6, 0.6], lock, Math.floor(indici / 3) * 3, err, [])[0];
+}
+/** I pezzi staccati di un gruppo (stivale, cintura, falda...): da lontano ognuno tiene la sua parte di triangoli, così nessuno sparisce. */
+function pezzi(q, I) {
+  const id = new Map(), su = []; const cima = (i) => { while (su[i] !== i) i = su[i] = su[su[i]]; return i; }; const di = new Map(), nodo = (v) => { let n = di.get(v); if (n === undefined) { const k = [0, 1, 2].map((h) => Math.round(q.pos[v * 3 + h] * 2e4)).join(); n = id.get(k); if (n === undefined) { n = su.length; su.push(n); id.set(k, n); } di.set(v, n); } return n; };
+  for (let t = 0; t < I.length; t += 3) { const a = cima(nodo(I[t])); su[cima(nodo(I[t + 1]))] = a; su[cima(nodo(I[t + 2]))] = a; }
+  const g = new Map(); for (let t = 0; t < I.length; t += 3) { const c = cima(nodo(I[t])); if (!g.has(c)) g.set(c, { I: [], area: 0 }); const p = g.get(c), v = [0, 1, 2].map((h) => { p.I.push(I[t + h]); return q.pos.subarray(I[t + h] * 3, I[t + h] * 3 + 3); }), e = [0, 1, 2].map((h) => v[1][h] - v[0][h]), f = [0, 1, 2].map((h) => v[2][h] - v[0][h]); p.area += Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) / 2; }
+  return [...g.values()];
+}
+function riduciPezzi(q, I, indici, err, mano) {
+  const P = pezzi(q, I), out = [], n = (p) => p.I.length; let resto = indici, aperti = P.filter((p) => { p.fisso = mano && p.I.every((i) => q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i); return !p.fisso; });
+  for (let giro = 0; giro < 8; giro++) { const s = aperti.reduce((a, p) => a + p.area ** 0.7, 0), pieni = aperti.filter((p) => n(p) <= resto * p.area ** 0.7 / s); if (!pieni.length) { aperti.forEach((p) => (p.t = resto * p.area ** 0.7 / s)); break; } pieni.forEach((p) => { p.t = n(p); resto -= n(p); }); aperti = aperti.filter((p) => !pieni.includes(p)); if (!aperti.length) break; }
+  for (const p of P) { const t = p.fisso ? Math.max(180, n(p) * 0.35) : Math.max(36, p.t ?? 0); out.push(...(n(p) > t ? riduci(q, Uint32Array.from(p.I), t, p.fisso ? 0.02 : err, [], null) : p.I)); }
+  return Uint32Array.from(out);
 }
 /** Triangoli in ordine comodo per la scheda grafica, senza cambiare i vertici. */
 function inFila(I) { const a = I.slice(), [remap] = MeshoptEncoder.reorderMesh(a, true, false), inv = new Uint32Array(remap.length); remap.forEach((n, v) => { if (n !== 0xffffffff) inv[n] = v; }); return a.map((n) => inv[n]); }
@@ -25,7 +38,7 @@ async function persona(id) {
   }
   const fermi = JSON.parse(readFileSync(`${lav}/fermi_${id}.json`)), ossa = nodo.getSkin().listJoints(), h = ossa.findIndex((q) => q.getName() === 'hand_r'), mano = { i: h, p: ossa[h].getWorldTranslation() }; const tutti = [], livelli = [];
   LIVELLI.forEach((T, l) => {
-    const I = []; for (const k in gruppi) { const t = (l === 0 && id === 'fabbro' ? { ...T, v: 4600, a: 6400, am: 1700 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
+    const I = []; for (const k in gruppi) { const t = (l === 0 && id === 'fabbro' ? { ...T, v: 4600, a: 6400, am: 1700 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
     livelli.push([tutti.length, I.length]); tutti.push(...inFila(Uint32Array.from(I)));
   });
   const acc = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), mat = d.createMaterial('paesani').setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(0.5);
@@ -43,7 +56,7 @@ async function trame() {
   sc.addChild(d.createNode('campioni').setMesh(d.createMesh('campioni').addPrimitive(d.createPrimitive().setAttribute('POSITION', pos).setAttribute('NORMAL', nor).setAttribute('TEXCOORD_0', uv).setMaterial(m))));
   // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
   const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false }, base = { generateMipmap: true, imageDecoder: im(4096) };
-  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, ...base, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, slots: /metallic|occlusion/i, ...base, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 2, slots: /baseColor/i, ...base }));
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, ...base, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, slots: /metallic|occlusion/i, ...base, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 4, isPerceptual: false, slots: /baseColor/i, ...base }));
   for (const t of d.getRoot().listTextures()) console.log(t.getName(), t.getMimeType(), t.getSize(), (t.getImage().byteLength / 1e6).toFixed(2), 'MB');
   const f = P + 'paesani_trame.glb'; await io.write(f, d); console.log('paesani_trame.glb', (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
