@@ -29,9 +29,8 @@ export class Zona extends DurableObject<Ambiente> {
   async fetch(r: Request): Promise<Response> {
     if (this.ctx.getWebSockets().length >= (+this.env.GIOCATORI_PER_CANALE || 100)) return new Response('canale pieno', { status: 503 });
     const coppia = new WebSocketPair(), server = coppia[1];
-    this.ctx.acceptWebSocket(server);
-    if (+(new URL(r.url).searchParams.get('v') ?? 0) !== VERSIONE_PROTOCOLLO) server.close(CHIUSURA.versione, 'versione');
-    else this.apri().aperta(this.filo(server));
+    if (+(new URL(r.url).searchParams.get('v') ?? 0) !== VERSIONE_PROTOCOLLO) { (server as WebSocket & { accept(): void }).accept(); server.close(CHIUSURA.versione, 'versione'); }
+    else { this.ctx.acceptWebSocket(server); this.apri().aperta(this.filo(server)); }
     return new Response(null, { status: 101, webSocket: coppia[0] } as ResponseInit);
   }
   webSocketMessage(ws: FiloServer, dati: ArrayBuffer | string) {

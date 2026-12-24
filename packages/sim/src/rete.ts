@@ -51,15 +51,15 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
       let eventi: Evento[]; try { eventi = leggi(data as ArrayBuffer); } catch { return caduta(questo, 0); }
       for (const e of eventi) ricevi(e);
     };
-    questo.onclose = (e) => caduta(questo, e.code);
+    questo.onclose = (e) => caduta(questo, e.code, e.reason);
     questo.onerror = () => caduta(questo, 0);
   }
-  function caduta(quale: WebSocket, codice: number) {
+  function caduta(quale: WebSocket, codice: number, detto = '') {
     if (quale !== ws) return;
     ws = null; try { quale.close(); } catch { /* già chiuso */ }
     regola.azzera(); const era = dentro; dentro = false;
     if (chiuso) return;
-    const fine = DEFINITIVE[codice];
+    const fine = codice === CHIUSURA.rifiutato && /^[a-z_]{2,20}$/.test(detto) ? detto : DEFINITIVE[codice];   // es. 'nome', 'gettone', 'troppi_personaggi'
     if (fine) { chiuso = true; spegni(); opz.stato?.('chiuso', fine); consegna({ t: 'annuncio', chiave: 'rete.chiusa.' + fine }); return; }
     if (era) consegna({ t: 'annuncio', chiave: 'rete.persa' });
     opz.stato?.('riprovo');

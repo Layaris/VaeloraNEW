@@ -11,7 +11,7 @@ const stato: StatoGiocatore = {
 };
 // Record completo: se il contratto aggiunge un tipo e qui manca, il controllo dei tipi si ferma.
 const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
-  entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
+  entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
   muovi: [{ t: 'muovi', n: 70000, dx: 1, dz: 0, x: -200.025, z: 12.5 }, { t: 'muovi', n: 0, dx: 0, dz: -1, x: 0, z: 0, salto: true }],
   attacca: [{ t: 'attacca', n: 5, dir: 0 }, { t: 'attacca', n: 5, dir: Math.PI / 2, bersaglio: 300 }],
   abilita: [{ t: 'abilita', n: 6, id: 'taglio_di_luna', dir: -Math.PI / 2 }, { t: 'abilita', n: 6, id: 'x', dir: 0, bersaglio: 0, punto: { x: 1.5, z: -2 } }],
@@ -21,7 +21,7 @@ const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
   riacquista: [{ t: 'riacquista', op: 'k-7', uid: 'a1~b-2' }], magazzino: [{ t: 'magazzino', op: 'k-8', azione: 'deposita', da: 3 }, { t: 'magazzino', op: 'k-9', azione: 'sposta', da: 3, a: 134 }], barra: [{ t: 'barra', casella: 2, id: 'taglio' }, { t: 'barra', casella: 2, id: null }],
   compra: [{ t: 'compra', op: 'k-1', negozio: 'fabbro', voce: 'spada', quanti: 1 }], vendi: [{ t: 'vendi', op: 'k-2', casella: 3, quanti: 1 }], potenzia: [{ t: 'potenzia', op: 'k-3', casella: 3, aiuti: ['sigillo'] }],
   caratteristica: [{ t: 'caratteristica', quale: 'for' }], impara: [{ t: 'impara', abilita: 'x' }], via: [{ t: 'via', id: 'y' }],
-  gruppo: [{ t: 'gruppo', azione: 'invita', chi: 9 }, { t: 'gruppo', azione: 'modo', modo: 'equa' }, { t: 'gruppo', azione: 'esci' }], rialzati: [{ t: 'rialzati', dove: 'qui' }],
+  gruppo: [{ t: 'gruppo', azione: 'ruolo', ruolo: 'lama' }, { t: 'gruppo', azione: 'ruolo', ruolo: null }, { t: 'gruppo', azione: 'invita', chi: 9 }, { t: 'gruppo', azione: 'modo', modo: 'equa' }, { t: 'gruppo', azione: 'esci' }], rialzati: [{ t: 'rialzati', dove: 'qui' }],
   chat: [{ t: 'chat', canale: 'vicini', testo: 'ciao, è bello qui 🙂' }], eco: [{ t: 'eco', ms: 123456 }],
 };
 const eventi: { [K in Evento['t']]: Extract<Evento, { t: K }>[] } = {

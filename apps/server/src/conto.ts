@@ -26,7 +26,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
         if (scheda) this.scrivi(prima.chiave, scheda);
       }
       const [riga] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chi.chiave);
-      if (!riga && this.sql('SELECT 1 FROM personaggio').length >= PERSONAGGI_MASSIMI) return { ok: false, motivo: 'troppi personaggi' };
+      if (!riga && this.sql('SELECT 1 FROM personaggio').length >= PERSONAGGI_MASSIMI) return { ok: false, motivo: 'troppi_personaggi' };
       this.sql('INSERT INTO proprietario VALUES (1, ?, ?, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, sessione = excluded.sessione, chiave = excluded.chiave', chi.zona, chi.sessione, chi.chiave);
       return { ok: true, scheda: riga ? JSON.parse(riga.scheda) : null };
     });

@@ -4,6 +4,7 @@ import { PASSO, type Comando, type IdEntita } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { creaSimulazione, type Simulazione } from './simulazione.ts';
 import { chiavePersonaggio, creaGuardiano } from './codifica/salvare.ts';
+import { nomeValido } from './codifica/comandi.ts';
 import { deposito } from './codifica/deposito.ts';
 import type { DalWorker, VersoWorker } from './locale.ts';
 
@@ -44,6 +45,7 @@ function giro() {
 }
 async function entra(c: Extract<Comando, { t: 'entra' }>) {
   if (!sim) return;
+  if (!nomeValido(c.nome)) return scrivi({ k: 'eventi', e: [{ t: 'annuncio', chiave: 'rete.chiusa.nome' }] });
   if (io !== null) { salva(); sim.esci(io); io = null; }
   chiave = chiavePersonaggio(c); await fila;
   let salvato;

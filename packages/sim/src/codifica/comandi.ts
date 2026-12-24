@@ -34,15 +34,18 @@ const posto = uno('arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', '
 /** via i caratteri di controllo e quelli che rovesciano il testo */
 const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
 /** Completo per forza: un comando nuovo nel contratto senza la sua riga qui non passa il controllo dei tipi (e verrebbe scartato). */
+/** Lettere, cifre, spazio, apostrofo e trattino; comincia con una lettera, da 2 a 16. La stessa regola vale da soli e in rete. */
+const nome = testo(16, /^\p{L}[\p{L}\p{N} '-]{1,15}$/u);
+export const nomeValido = (v: unknown): boolean => { try { nome(v); return true; } catch { return false; } };
 const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'schiva' | 'eco'>, Record<string, Campo>> = {
-  entra: { nome: testo(16, /^\p{L}[\p{L} '-]{1,15}$/u), classe: uno('guerriero', 'ninja', 'shura', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
+  entra: { nome, classe: uno('guerriero', 'ninja', 'shura', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
   bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
   pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: vero }, ordina: {},
   usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },
   riacquista: { op: codice, uid: testo(64) }, magazzino: { op: codice, azione: uno('deposita', 'preleva', 'sposta'), da: casella, a: forse(casella) }, barra: { casella, id: (v) => (v === null ? null : codice(v)) },
   compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) },
   caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice },
-  gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo'), chi: forse(id), modo: forse(uno('equa', 'livello')) },
+  gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo', 'ruolo'), chi: forse(id), modo: forse(uno('equa', 'livello')), ruolo: (v) => (v === undefined || v === null ? v : codice(v)) },
   rialzati: { dove: uno('qui', 'villaggio') },
   chat: { canale: uno('vicini', 'gruppo', 'compagnia', 'commercio', 'regno'), testo: (v) => testo(200)((testo(400)(v) as string).replace(PULISCI, '').trim()) },
 };

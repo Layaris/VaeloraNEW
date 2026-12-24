@@ -26,6 +26,8 @@ export interface OpzioniStanza {
   /** la zona si è accesa o spenta */ cambia?: (accesa: boolean) => void;
 }
 
+const sembraIngresso = (b: ArrayBuffer) => new Uint8Array(b)[0] === 0 && new TextDecoder().decode(b).includes('"entra"');
+
 export function creaStanza(opz: OpzioniStanza) {
   const adesso = opz.adesso ?? Date.now;
   const linee = new Map<Filo, Linea>(), presenze = new Map<string, Presenza>(), turni = new Map<string, Promise<void>>();
@@ -146,7 +148,9 @@ export function creaStanza(opz: OpzioniStanza) {
       if (l.scorta < 1) { if (++l.eccesso > ECCESSO_MASSIMO) { chiusa(filo, 1008); filo.chiudi(CHIUSURA.abuso, 'troppi messaggi'); } return; }
       l.scorta--;
       if (typeof dati === 'string') return dati === BATTITO.domanda ? undefined : cattivo(l);
-      const c = leggiComando(dati); if (!c) return cattivo(l);
+      const c = leggiComando(dati);
+      // Un ingresso illeggibile (nome non valido) riceve una risposta: chi gioca non deve aspettare per sempre.
+      if (!c) { cattivo(l); if (l.aperta && !l.presenza && !l.entra && sembraIngresso(dati)) rifiuta(l, CHIUSURA.rifiutato, 'nome'); return; }
       if (c.t === 'entra') { if (l.entra) return; l.entra = true; return entra(l, c).catch((e) => { console.error('ingresso', e); if (l.aperta) rifiuta(l, CHIUSURA.riparti, 'riprova'); }).finally(() => { l.entra = false; }); }
       const p = l.presenza; if (!p || !sim || !ritmo(l, c, ora)) return;
       if ('op' in c) {
