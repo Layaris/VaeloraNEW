@@ -40,7 +40,7 @@ describe('bottino', () => {
     expect([...viste].sort()).toEqual(['ninja', 'sciamana']);
   });
   it('"aurei trovati %" dà davvero più Aurei a chi la porta, e solo a lui', () => {
-    const presi = (inciso: number) => { const b = banco(), l = squadra(b, 2, 8), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); if (inciso) O.bonus = (x) => ({ ...vero(x), incisioni: x === l[0] ? { 'aurei trovati %': inciso } : {} }); for (let i = 0; i < 30; i++) b.sim.mondo.s.combattimento.infliggi(l[0], fantoccio(b, 0, 3, { livello: 8 }), { coeff: 0, tipo: 'normale', fisso: 1e6 }); return l.map((g) => g.g!.stato.aurei); };
+    const presi = (inciso: number) => { const b = banco(), l = squadra(b, 2, 8), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); const inc: Record<string, number> = { 'aurei trovati %': inciso }; if (inciso) O.bonus = (x) => ({ ...vero(x), incisioni: x === l[0] ? inc : {} }); for (let i = 0; i < 30; i++) b.sim.mondo.s.combattimento.infliggi(l[0], fantoccio(b, 0, 3, { livello: 8 }), { coeff: 0, tipo: 'normale', fisso: 1e6 }); return l.map((g) => g.g!.stato.aurei); };
     const senza = presi(0), con = presi(50); expect(senza[0]).toBeGreaterThan(50); expect(con[0] / senza[0]).toBeCloseTo(1.5, 1); expect(con[1]).toBe(senza[1]);
   });
   it('buttare pezzi a uno a uno non riempie il mondo: oltre un tanto si aspetta, e niente si perde', () => {
