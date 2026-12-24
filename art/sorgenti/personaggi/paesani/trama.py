@@ -181,11 +181,11 @@ def d_volto(r):
 def d_occhio(r):
     grande = 1.12 if r.ctx.sch['sesso'] == 'f' else 1.10; q = np.hypot(r.U - .012, r.V - .012) / .012 * 1.2 / grande; a = np.arctan2(r.V - .012, r.U - .012); c = r.pieno('#d8cec4') * (1 - .30 * np.clip(q - .50, 0, 1))[..., None]; i = liscio(.44, .40, q); fib = .7 + .5 * rumore(r.h, r.w, 3, 2, 5) + .25 * np.sin(a * 40); iri = mix(r.pieno('#1a0e08'), r.pieno('#8a5a30'), np.clip((q - .15) / .22, 0, 1) * fib * .95); c = mix(c, iri, i); c = mix(c, r.pieno('#040202'), liscio(.185, .150, q)); c = c * (1 - .6 * np.exp(-((q - .42) / .04) ** 2))[..., None]; lu = np.hypot(r.U - .012 + .0022, r.V - .012 + .0024  ) / .0015; c = mix(c, np.ones(3) * .95, np.clip(1.3 - lu, 0, 1) * .95); lu2 = np.hypot(r.U - .012 - .0020, r.V - .012 - .0022) / .0008; c = mix(c, np.ones(3) * .7, np.clip(1.2 - lu2, 0, 1) * .35)
     return dict(c=c, h=np.zeros(q.shape), r=np.full(q.shape, .10), m=np.zeros(q.shape))
-def d_ciglia(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#0E0A08'), h=z, r=z + .7, m=z, a=(np.sin(r.U * 2 * np.pi / .0017) > -.70).astype(float))
+def d_ciglia(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#0E0A08'), h=z, r=z + .7, m=z, a=np.ones(z.shape))
 
 # ---------------------------------------------------------------- capelli
 def tinta_capelli(K, grigi=0.):
-    a, b = (np.array([.022, .017, .016]), np.array([.125, .094, .076])) if not grigi else (np.array([.20, .19, .18]), np.array([.66, .63, .59])); return a + (b - a) * np.clip(K, 0, 1)[..., None]
+    a, b = (np.array([.034, .026, .023]), np.array([.185, .140, .113])) if not grigi else (np.array([.20, .19, .18]), np.array([.66, .63, .59])); return a + (b - a) * np.clip(K, 0, 1)[..., None]
 def fili1d(q, scala, seme):
     """Rumore lungo una sola coordinata: ogni valore è un filo."""
     rs = np.random.RandomState(seme); t = rs.rand(4096); o = np.zeros(q.shape)

@@ -92,12 +92,17 @@ def zona(c, P=None):
     nomi = list(c.w); M = np.stack([c.w[k] for k in nomi], 1); return np.array(nomi)[M.argmax(1)]
 
 def salda(v): _, a, b = np.unique(np.round(v, 5), axis=0, return_index=True, return_inverse=True); return a, b.ravel()
-def spiana_petto(c, v, f):
+def spiana_petto(c, v, f, giri=14):
     """Sul petto la maglia del corpo è ad anelli e la stoffa simulata li ricalca: lì si stende."""
-    N = c.ossa['neck_01'][1]; C = c.centro(N[2] - .20); p = [V(C[0] + g * .095, 0, N[2] - .19) for g in (-1, 1)]; w = np.max([liscio(.105, .045, np.hypot(v[:, 0] - q[0], v[:, 2] - q[2])) for q in p], 0) * (v[:, 1] < C[1] - .02)
+    N = c.ossa['neck_01'][1]; C = c.centro(N[2] - .20); p = [V(C[0] + g * .095, 0, N[2] - .19) for g in (-1, 1)]; w = np.max([liscio(.120, .060, np.hypot(v[:, 0] - q[0], v[:, 2] - q[2])) for q in p], 0) * (v[:, 1] < C[1] - .02)
     if w.max() < .01: return v
-    a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; u = v[a]; k = w[a][:, None]
-    for _ in range(5): u = u * (1 - k) + liscia(u, g, 8, .5) * k
+    a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; u = v[a]; k = w[a][:, None]; e = {}
+    for x in g:
+        for i in range(len(x)):
+            q = (x[i], x[(i+1) % len(x)])
+            if q[0] != q[1] and e.pop(q[::-1], None) is None: e[q] = 1
+    k[[i for q in e for i in q]] = 0      # il bordo dell'apertura resta sotto il bavero
+    for _ in range(giri): u = u * (1 - k) + liscia(u, g, 8, .5) * k
     return u[b]
 def spiana_giunti(c, v, f):
     """Su spalla, ascella e gomito la stoffa simulata si pizzica e fa macchie scure: lì si stira, lasciando le pieghe grandi."""
@@ -137,7 +142,7 @@ def guscio(c, nome, campo, off, mat, tieni, lisci=6, div=2, agio=.05, fermo=None
         orlo = np.zeros(len(w), bool); orlo[[i for x in e for i in x]] = True; w = liscia(w, f, 4, .5, orlo); fe = fermo(w, orlo) if fermo else orlo.astype(float)
         if passi: w = simula(w, f, fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, agio=agio, piega=piega, tira=tira, massa=massa)
         return w[b], q.f, q.uv
-    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_giunti(c, spiana_petto(c, v, f), f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
+    v, f, uv = ricorda(('guscio', nome, p.v, p.f, agio, passi, piega, tira, massa, div, prima or 0, [u[0] for u in (urti or [])], fermo(p.v, np.zeros(len(p.v), bool)) if fermo else 0), fai); v = spiana_giunti(c, spiana_petto(c, v, f, 14 if div else 5), f); q = copy.deepcopy(p); [suddividi(q) for _ in range(div)]; p.fitta = (v, f, q.uv); p.v = v[:len(p.v)]; return p
 
 def bordi(p):
     """Anelli di contorno del pezzo, come elenchi ordinati di posizioni."""

@@ -120,7 +120,7 @@ def cuoci(ob, mats, lato, camp):
     for k, m in mats.items(): t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = R[k[0]]; m.node_tree.nodes.active = t; nodi.append((m, t))
     [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=False); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']; out = {g: np.array(R[g].pixels[:]).reshape(lato, lato, 4)[::-1, :, 0] for g in 'va'}
     [m.node_tree.nodes.remove(t) for m, t in nodi]; [bpy.data.images.remove(i) for i in R.values()]; return out
-VISTE = {'sl': (50, 1.35, .9, None), 'f': (0, .95, 2.05, None), 't': (35, .95, 2.05, None), 'l': (90, .95, 2.05, None), 'd': (180, .95, 2.05, None), 'r': (-40, .95, 2.05, None), 'b': (12, 1.28, .85, None), 'bd': (180, 1.3, .9, None), 'viso': (0, .055, .34, 'head'), 'viso3': (42, .055, .34, 'head'), 'visol': (90, .055, .36, 'head'), 'nuca': (160, .055, .40, 'head'), 'p': (30, .2, .7, None), 'v': (0, 1.0, .6, None)}
+VISTE = {'go': (8, 0, .42, 'neck_01'), 'sl': (50, 1.35, .9, None), 'f': (0, .95, 2.05, None), 't': (35, .95, 2.05, None), 'l': (90, .95, 2.05, None), 'd': (180, .95, 2.05, None), 'r': (-40, .95, 2.05, None), 'b': (12, 1.28, .85, None), 'bd': (180, 1.3, .9, None), 'viso': (0, .055, .34, 'head'), 'viso3': (42, .055, .34, 'head'), 'visol': (90, .055, .36, 'head'), 'nuca': (160, .055, .40, 'head'), 'p': (30, .2, .7, None), 'v': (0, 1.0, .6, None)}
 def anteprima(gente, obs, viste, lav, w=560, h=780):
     import subprocess; M = os.path.join(lav, '..', 'g', 'mont.py'); studio.allestisci(24); T = [n for n in viste]
     for (c, pz), ob in zip(gente, obs):
@@ -142,7 +142,7 @@ if __name__ == '__main__':
         for ob, R in zip(obs, RR):
             for o in obs: o.hide_render = o is not ob
             q = cuoci(ob, {k: mats[k] for k in R}, lato // 2, na)
-            for g in 'va': z = np.clip(disegni.ridim(disegni.sfoca(q[g], .8), lato, lato), 0, 1); at[g][3][..., 0] = np.minimum(at[g][3][..., 0], z)
+            for g in 'va': z = np.clip(disegni.ridim(disegni.sfoca(q[g], .8), lato, lato), 0, 1); at[g][3][..., 0] = np.minimum(at[g][3][..., 0], .22 + .78 * z)
         for g in 'va': Image.fromarray((np.clip(at[g][3], 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, f'paesani_{g}{sfx}_orm.png')); I[g][2].reload()
         print('occlusione', round(time.time() - t0, 1), 's', flush=True)
     if opt.get('viste'): anteprima(gente, obs, opt['viste'].split(','), lav); print('viste', round(time.time() - t0, 1), 's', flush=True)
