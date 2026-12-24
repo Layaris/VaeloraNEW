@@ -4,7 +4,7 @@ import { t } from './dom.ts';
 import { TASTI_PRESTO, type AzioneTasto } from './impostazioni.ts';
 import { creaPremi } from './premi.ts';
 
-const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo' };
+const FINESTRE: Partial<Record<AzioneTasto, string>> = { borsa: 'borsa', personaggio: 'personaggio', abilita: 'abilita', mappa: 'mappa', gruppo: 'gruppo', missioni: 'missioni' };
 /** secondi nomi fissi, comodi e senza conflitti */ const ANCHE: Record<string, AzioneTasto> = { ArrowUp: 'avanti', ArrowDown: 'indietro', ArrowLeft: 'sinistra', ArrowRight: 'destra', KeyI: 'borsa', ShiftRight: 'schiva', NumpadEnter: 'chat' };
 const ROTELLA = 0.01;
 export function creaTastiera(cx: Contesto, fai: { interagisci(): void; chatta(): void; indietro(): boolean }) {

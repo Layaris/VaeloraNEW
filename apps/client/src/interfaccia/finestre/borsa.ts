@@ -3,9 +3,9 @@ import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { regnoMio } from '../aura.ts';
 import { caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
-import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
+import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { NOME_ABILITA } from '../hud.ts';
-import { iconaAbilita } from '../icone-abilita.ts';
+import { iconaAbilita, insegnaScudo } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
@@ -36,15 +36,15 @@ const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_s
 function usa(cx: Contesto, f: Finestre, o: Oggetto) {
   const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => {
     if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
-    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: v.nome }), d.riuscito === false ? 'cattivo' : 'buono');
+    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
   }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
   if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
     const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));
-    const via = f.domanda(el('p', '', t('ogg.su_quale', { nome: v.nome })), pezzi.length ? el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k); f.suggerisci(n, () => schedaOggetto(k, st)); n.addEventListener('click', () => { via(); if (rinnovo) rinnova(k); else manda({ su: primaCasella(cx, k.uid) }); }); return n; })) : el('p', 'spiega', t('ogg.nessun_pezzo')), bottone(t('no'), () => via())); return;
+    const via = f.domanda(el('p', '', t('ogg.su_quale', { nome: tr(v.nome) })), pezzi.length ? el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k); f.suggerisci(n, () => schedaOggetto(k, st)); n.addEventListener('click', () => { via(); if (rinnovo) rinnova(k); else manda({ su: primaCasella(cx, k.uid) }); }); return n; })) : el('p', 'spiega', t('ogg.nessun_pezzo')), bottone(t('no'), () => via())); return;
   }
   if (v.id === 'pietra_del_ricordo') {
     const P = DATI.regole.abilita.pietraDelRicordo, pronte = st.abilita.filter((a) => a.grado === 'A'), fama = st.fama ?? 0;
-    const via = f.domanda(el('h4', '', v.nome), el('p', '', t(pronte.length ? 'ricordo.quale' : 'ricordo.nessuna')), ...(pronte.length ? [el('div', 'scelte ricordi', ...pronte.map((a) => { const b = el('button', 'ruolo', copia(iconaAbilita(a.id)), el('div', '', el('b', '', NOME_ABILITA.get(a.id) ?? ''), el('small', '', `${a.libri ?? 0} / 10`))); b.disabled = fama < P.costoFama; b.addEventListener('click', () => { via(); manda({ abilita: a.id }); }); return b; }))] : []), el('p', 'spiega', t('ricordo.spiega', { p: perc(P.riuscita), n: num(P.costoFama), fama: num(fama) })), bottone(t('no'), () => via())); return;
+    const via = f.domanda(el('h4', '', tr(v.nome)), el('p', '', t(pronte.length ? 'ricordo.quale' : 'ricordo.nessuna')), ...(pronte.length ? [el('div', 'scelte ricordi', ...pronte.map((a) => { const b = el('button', 'ruolo', copia(iconaAbilita(a.id)), el('div', '', el('b', '', NOME_ABILITA.get(a.id) ?? ''), el('small', '', `${a.libri ?? 0} / 10`))); b.disabled = fama < P.costoFama; b.addEventListener('click', () => { via(); manda({ abilita: a.id }); }); return b; }))] : []), el('p', 'spiega', t('ricordo.spiega', { p: perc(P.riuscita), n: num(P.costoFama), fama: num(fama) })), bottone(t('no'), () => via())); return;
   }
   manda({});
   function rinnova(k: Oggetto) {
@@ -94,7 +94,7 @@ function contenitore(fonte: Fonte): Costruttore {
       const vai = () => { const p = principale(cx, f, o, fonte); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
       n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
       n.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
+        if (e.button !== 0) return; e.preventDefault(); n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, invito: HTMLElement | null = null, porta: HTMLElement | null = null, uscito = false, sulFabbro = false, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
         // sul telefono si solleva tenendo premuto: un gesto veloce fa solo scorrere la pagina
         const molla = (k: TouchEvent) => { if (tenuto) k.preventDefault(); }, orologio = cx.tocco ? setTimeout(() => { tenuto = true; if (cx.imp.vibra) navigator.vibrate?.(14); solleva(); }, TIENI) : 0; if (cx.tocco) n.addEventListener('touchmove', molla, { passive: false });
         const solleva = () => { trascino = true; f.nascondiScheda(); ombra = pezzo(o); ombra.classList.add('ombra'); ombra.style.width = r.width + 'px'; ombra.style.height = r.height + 'px'; cx.radice.append(ombra); segno = el('i', 'segno'); { const b = cx.radice.getBoundingClientRect(); ombra.style.transform = `translate(${r.x - b.x}px,${r.y - b.y}px)`; } n.classList.add('via'); };
@@ -103,15 +103,26 @@ function contenitore(fonte: Fonte): Costruttore {
           if (!ombra) return; const b = cx.radice.getBoundingClientRect(), dito = document.elementFromPoint(k.clientX, k.clientY); ombra.style.transform = `translate(${k.clientX - b.x - (x0 - r.x)}px,${k.clientY - b.y - (y0 - r.y)}px)`;
           const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && !ling2.classList.contains('si') && ling2.dataset.fonte === fonte) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
           const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = +g.dataset.pag! * PER_PAGINA + w * COLONNE + c; if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === fonte ? [i] : [])); } } }
-          segno!.hidden = a < 0;
+          segno!.hidden = a < 0; mostraFabbro(k, !!dito?.closest('.griglia'));
+        };
+        // un'arma o un'armatura si può lasciare sul Fabbro in carne e ossa: si apre la forgia con il pezzo già sull'incudine
+        const mostraFabbro = (k: PointerEvent, inBorsa: boolean) => {
+          const p = fonte === 'borsa' && v.posto && !cx.aperta('fabbro') ? cx.persona('fabbro') : null; if (!p?.vicina) { invito?.remove(); invito = null; porta?.remove(); porta = null; sulFabbro = false; return classe(cx.radice, 'verso-mondo', false); }
+          if (cx.tocco && !uscito) { // sul telefono la borsa copre tutto: portando il pezzo fuori dalla griglia la borsa sparisce finché non si lascia, e si vede chi c'è
+            if (!porta) { porta = el('div', 'porta-fuori', copia(insegnaScudo(64)), el('span', '', t('fabbro.porta'))); cx.radice.append(porta); } const r2 = porta.getBoundingClientRect();
+            if (inBorsa && !(k.clientX > r2.left && k.clientX < r2.right && k.clientY > r2.top && k.clientY < r2.bottom)) return; uscito = true; classe(cx.radice, 'verso-mondo', true); if (cx.imp.vibra) navigator.vibrate?.(10); }
+          if (uscito) { a = -1; segno!.hidden = true; }
+          const b = cx.radice.getBoundingClientRect(), mezzo = Math.max(cx.tocco ? 44 : 26, (p.giu - p.su) * 0.32), scoperto = cx.tocco || !document.elementFromPoint(k.clientX, k.clientY)?.closest('.finestra');
+          sulFabbro = scoperto && Math.abs(k.clientX - p.x) < mezzo && k.clientY > p.su - 34 && k.clientY < p.giu + 12;
+          if (!invito) { invito = el('div', 'invito-fabbro', el('span', '', t('fabbro.lascia'))); cx.radice.append(invito); } invito.style.transform = `translate(${p.x - b.x - mezzo}px,${p.su - b.y - 8}px)`; invito.style.width = mezzo * 2 + 'px'; invito.style.height = p.giu - p.su + 16 + 'px'; classe(invito, 'si', sulFabbro);
         };
         const fine = (k: PointerEvent) => {
           clearTimeout(orologio); n.removeEventListener('touchmove', molla);
           n.removeEventListener('pointermove', muovi); n.removeEventListener('pointerup', fine); n.removeEventListener('pointercancel', fine);
           if (!ombra) { if (cx.tocco && !mosso && k.type === 'pointerup') { const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); } return; }
-          ombra.remove(); segno?.remove(); trascino = false; n.classList.remove('via'); const su = document.elementFromPoint(k.clientX, k.clientY);
+          ombra.remove(); segno?.remove(); invito?.remove(); porta?.remove(); classe(cx.radice, 'verso-mondo', false); trascino = false; n.classList.remove('via'); const su = document.elementFromPoint(k.clientX, k.clientY);
           if (k.type === 'pointerup') {
-            if (a >= 0) { if (fonte === 'borsa' && dove === 'borsa') { if (a !== i) cx.invia({ t: 'sposta', da: i, a }); } else cx.operazione((op) => ({ t: 'magazzino', op, azione: fonte === dove ? 'sposta' : dove === 'magazzino' ? 'deposita' : 'preleva', da: i, a }) as Comando); }
+            if (sulFabbro) { if (o.bloccato) cx.avviso(t('motivo.bloccato'), 'cattivo'); else cx.apri('fabbro', o.uid); } else if (uscito) { /* lasciato altrove: il pezzo torna al suo posto */ } else if (a >= 0) { if (fonte === 'borsa' && dove === 'borsa') { if (a !== i) cx.invia({ t: 'sposta', da: i, a }); } else cx.operazione((op) => ({ t: 'magazzino', op, azione: fonte === dove ? 'sposta' : dove === 'magazzino' ? 'deposita' : 'preleva', da: i, a }) as Comando); }
             else if (fonte === 'borsa') { if (su?.closest('.f-personaggio') && v.posto) cx.invia({ t: 'indossa', casella: i }); else if (su?.closest('.f-fabbro') && v.posto) cx.apri('fabbro', o.uid); else if (su?.closest('.f-negozio')) vendi(cx, f, o); else if (!su?.closest('.finestra,.tondo') && !o.bloccato) butta(cx, f, o); }
           }
           disegna();

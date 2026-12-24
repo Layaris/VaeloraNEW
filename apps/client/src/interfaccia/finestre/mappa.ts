@@ -2,7 +2,7 @@
 import { DATI, MOSTRI } from '@vaelora/shared';
 import { CAPI, prossimi } from '../calendario.ts';
 import { carta } from '../carta.ts';
-import { classe, copia, el, t } from '../dom.ts';
+import { classe, copia, el, t, tr } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno } from '../segni.ts';
@@ -43,7 +43,7 @@ export const mappa: Costruttore = (cx) => {
       // il territorio del branco: un cerchio sottile e un'impronta, non una macchia di luce sul prato
       const m = MOSTRI.get(b.mostro); if (!m) continue; const dl = m.livello - mio, k = dl > 5 ? '#ff7a60' : dl > 2 ? '#ffb068' : dl < -8 ? '#d0cabb' : '#f0dc84', a = ax(b.x), o = az(b.z), R = Math.max(34 * g, (b.raggio / l) * N), acceso = scelto === m.nome, r = (acceso ? 19 : 15) * g;
       x.fillStyle = alone(x, a, o, R, '#120a0400', '#120a0412', acceso ? k + '50' : '#120a0466'); x.beginPath(); x.arc(a, o, R, 0, 7); x.fill(); x.setLineDash([5, 8]); x.lineCap = 'round'; for (const [c1, w] of [['#0c0804b0', 5], [k + (acceso ? 'ff' : 'b0'), acceso ? 3.6 : 2.2]] as const) { x.strokeStyle = c1; x.lineWidth = w; x.beginPath(); x.arc(a, o, R, 0, 7); x.stroke(); } x.setLineDash([]); x.lineCap = 'butt';
-      if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${m.nome} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
+      if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${tr(m.nome)} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
     }
     if (io) { x.shadowColor = '#000'; x.shadowBlur = 10; segno(x, 'tu', ax(io.x), az(io.z), 19 * g, Math.PI - io.dir); x.shadowBlur = 0; messi.push([ax(io.x), az(io.z), 32 * g, 38 * g]); }
     for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'png' && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
@@ -65,7 +65,7 @@ export const mappa: Costruttore = (cx) => {
     const branchi = [...(M?.branchi ?? [])].sort((a, b) => (MOSTRI.get(a.mostro)?.livello ?? 0) - (MOSTRI.get(b.mostro)?.livello ?? 0) || Math.hypot(a.x - (io?.x ?? 0), a.z - (io?.z ?? 0)) - Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0))).filter((b) => MOSTRI.has(b.mostro) && !visti.has(b.mostro) && visti.add(b.mostro));
     const evidenzia = (n: HTMLElement, nome: string) => { if (cx.tocco) return; n.addEventListener('pointerenter', () => { scelto = nome; disegna(); }); n.addEventListener('pointerleave', () => { scelto = null; disegna(); }); };
     const png = (M?.png ?? []).map((p) => { const nome = t('png.' + p.id), b = el('button', 'voce', el('i', 'punto', copia(iconaSegno('png'))), el('span', '', nome)); b.addEventListener('click', () => vai(p)); evidenzia(b, nome); return b; });
-    const mostri = branchi.map((b) => { const m = MOSTRI.get(b.mostro)!, dl = m.livello - mio, r = el('button', 'voce ' + (dl > 5 ? 'forte' : dl > 2 ? 'duro' : dl < -8 ? 'debole' : ''), el('span', '', m.nome), el('b', '', String(m.livello))); r.addEventListener('click', () => vai(b)); return r; });
+    const mostri = branchi.map((b) => { const m = MOSTRI.get(b.mostro)!, dl = m.livello - mio, r = el('button', 'voce ' + (dl > 5 ? 'forte' : dl > 2 ? 'duro' : dl < -8 ? 'debole' : ''), el('span', '', tr(m.nome)), el('b', '', String(m.livello))); r.addEventListener('click', () => vai(b)); return r; });
     const SEGNO: Record<Filtro, Segno> = { persone: 'png', mostri: 'branco', pietra: 'pietra', gruppo: 'gruppo', sicura: 'sicura' };
     const filtri = FILTRI.map((k) => { const b = el('button', 'filtro', el('i', 'punto', copia(iconaSegno(SEGNO[k]))), el('span', '', t('mappa.filtro_' + k))), segna = () => { classe(b, 'giu', spenti.has(k)); b.setAttribute('aria-pressed', String(!spenti.has(k))); }; segna(); b.addEventListener('click', () => { if (!spenti.delete(k)) spenti.add(k); segna(); sopra = null; disegna(); }); return b; });
     return el('div', 'luoghi', el('div', 'capo', el('span', '', t('mappa.mostra'))), el('div', 'mostra', ...filtri), png.length > 0 && el('div', 'capo', el('span', '', t('mappa.persone'))), ...png, mostri.length > 0 && el('div', 'capo', el('span', '', t('mappa.mostri'))), ...mostri);
@@ -75,8 +75,8 @@ export const mappa: Costruttore = (cx) => {
   const resta = (m: number) => (m < 60 ? t('mappa.minuti', { n: m }) : t('mappa.ore', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }));
   function calendario() {
     const righe = prossimi(new Date()).map((e) => { const corso = e.aperto && e.tra <= 0, giorno = e.fra === 0 ? t('mappa.oggi') : e.fra === 1 ? t('mappa.domani') : t('giorno.' + e.giorno);
-      return el('div', 'evento' + (corso ? ' corso' : e.aperto ? '' : ' poi'), el('div', 'ora', el('b', '', e.tuttoIlGiorno ? t('mappa.tutto_il_giorno') : e.ora), el('small', '', giorno)), el('div', 'cosa', el('span', '', e.nome), el('small', e.aperto ? '' : 'arrivo', (!e.aperto ? t('mappa.in_arrivo') : corso ? t('mappa.in_corso', { t: resta(e.durata + e.tra) }) : quando(e.tra)) + (e.alterne && !corso ? ' · ' + t('mappa.alterne') : '')))); });
-    const capi = CAPI.map((b) => el('div', 'evento' + (b.aperto ? '' : ' poi'), el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', b.nome), el('small', '', b.mappa)), el('div', 'ogni', el('small', '', t('mappa.ogni_ore', { da: b.da, a: b.a })), !b.aperto && el('small', 'arrivo', t('mappa.in_arrivo')))));
+      return el('div', 'evento' + (corso ? ' corso' : e.aperto ? '' : ' poi'), el('div', 'ora', el('b', '', e.tuttoIlGiorno ? t('mappa.tutto_il_giorno') : e.ora), el('small', '', giorno)), el('div', 'cosa', el('span', '', tr(e.nome)), el('small', e.aperto ? '' : 'arrivo', (!e.aperto ? t('mappa.in_arrivo') : corso ? t('mappa.in_corso', { t: resta(e.durata + e.tra) }) : quando(e.tra)) + (e.alterne && !corso ? ' · ' + t('mappa.alterne') : '')))); });
+    const capi = CAPI.map((b) => el('div', 'evento' + (b.aperto ? '' : ' poi'), el('i', 'punto', copia(simbolo('teschio'))), el('div', 'cosa', el('span', '', tr(b.nome)), el('small', '', tr(b.mappa))), el('div', 'ogni', el('small', '', t('mappa.ogni_ore', { da: b.da, a: b.a })), !b.aperto && el('small', 'arrivo', t('mappa.in_arrivo')))));
     return el('div', 'calendario', el('div', 'capo', el('span', '', t('mappa.appuntamenti'))), ...righe, el('div', 'capo', el('span', '', t('mappa.capi'))), ...capi, el('p', 'spiega', t('mappa.nota_calendario')));
   }
   const fianco = el('div', 'legenda'), schede = (['luoghi', 'calendario'] as const).map((k) => { const b = el('button', '', t('mappa.' + k)); b.addEventListener('click', () => { pagina = k; riempi(); }); return [k, b] as const; }), dentro = el('div', 'dentro scorre'); let minuto = 0;
@@ -101,5 +101,5 @@ export const mappa: Costruttore = (cx) => {
   const tondo = (s: 'piu' | 'meno' | 'personaggio', k: string, f: () => void) => { const b = el('button', 'tondo z-' + s, copia(simbolo(s))); b.title = t(k); b.addEventListener('click', f); return b; };
   const centra = () => { const io = cx.arch.enti.get(cx.arch.io); if (!io) return; zoom = Math.max(zoom, 2.4); ox = io.x; oz = io.z; fermo(); disegna(); };
   if (disteso) { ox = cx.arch.enti.get(cx.arch.io)?.x ?? 0; oz = cx.arch.enti.get(cx.arch.io)?.z ?? 0; fermo(); }
-  disegna(); return { titolo: dati?.nome, larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', el('div', 'carta', q, attesa, el('div', 'zoom', tondo('piu', 'mappa.ingrandisci', () => ingrandisci(PASSO)), tondo('meno', 'mappa.riduci', () => ingrandisci(1 / PASSO)), tondo('personaggio', 'mappa.centra', centra))), el('p', 'spiega', t(cx.tocco ? 'mappa.aiuto_tocco' : 'mappa.aiuto'))), fianco), ogni() { if (pagina === 'calendario' && minuto !== Math.floor(Date.now() / 60000)) riempi(); const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo && !dita.size) { ultimo = o; disegna(); } } };
+  disegna(); return { titolo: dati && tr(dati.nome), larga: 860, nodo: el('div', 'mappa', el('div', 'foglio', el('div', 'carta', q, attesa, el('div', 'zoom', tondo('piu', 'mappa.ingrandisci', () => ingrandisci(PASSO)), tondo('meno', 'mappa.riduci', () => ingrandisci(1 / PASSO)), tondo('personaggio', 'mappa.centra', centra))), el('p', 'spiega', t(cx.tocco ? 'mappa.aiuto_tocco' : 'mappa.aiuto'))), fianco), ogni() { if (pagina === 'calendario' && minuto !== Math.floor(Date.now() / 60000)) riempi(); const o = Math.floor(cx.arch.ora * 4); if (o !== ultimo && !dita.size) { ultimo = o; disegna(); } } };
 };

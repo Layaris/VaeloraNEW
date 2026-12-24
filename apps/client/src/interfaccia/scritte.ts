@@ -1,12 +1,13 @@
 // Nomi, barre della vita e numeri del danno: una sola tela sopra il mondo. Le scritte si dipingono una volta e poi si copiano.
 // Si ripulisce solo dove si era disegnato. I nomi non si sovrappongono: vince il più vicino (IN1).
 import type { Evento, IdEntita } from '@vaelora/protocol';
-import { MOSTRI, RARITA } from '@vaelora/shared';
+import { gradoFama, MOSTRI, RARITA } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import type { Ente } from './archivio.ts';
 import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { num, t } from './dom.ts';
+import { coloreFama, titoloFama } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
@@ -25,15 +26,16 @@ export function creaScritte(cx: Contesto) {
   let d = 1, sporchi: [number, number, number, number][] = [], W = 0, H = 0;
   const pronte = new Map<string, Scritta>(), numeri: Numero[] = Array.from({ length: MASSIMO_NUMERI }, () => ({ s: null, x: 0, y: 0, fine: 0, vx: 0, vy: 0, t: 0, durata: 1, k: 1, chi: 0, alto: 0, tx: 0, ty: 0, crit: false, conta: false, subito: false, presso: false })); leggiScale();
   const inArrivo: { a: IdEntita; testo: string; stile: Stile }[] = [], raffiche = new Map<IdEntita, { n: number; t: number }>();
+  /** da quanto il posto sopra di me è libero */ let mioRiposo = 9;
   /** rettangoli dell'interfaccia dove le scritte non entrano */ let vietati: DOMRect[] = [];
 
-  function dipinta(testo: string, px: number, colori: string[], bordo: string, sotto = ''): Scritta {
-    const chiave = `${testo}|${px}|${colori[0]}${colori[1] ?? ''}|${sotto}|${d}`; let s = pronte.get(chiave); if (s) return s;
+  function dipinta(testo: string, px: number, colori: string[], bordo: string, sotto = '', /** seconda parola della riga piccola, con il suo colore: il titolo della Fama */ titolo = '', tinta = ''): Scritta {
+    const chiave = `${testo}|${px}|${colori[0]}${colori[1] ?? ''}|${sotto}|${titolo}${tinta}|${d}`; let s = pronte.get(chiave); if (s) return s;
     if (pronte.size > MEMORIA) for (const k of [...pronte.keys()].slice(0, MEMORIA / 2)) pronte.delete(k);
-    const f = `700 ${px}px ${FONT}`; x.font = f; const w1 = x.measureText(testo).width, p2 = px * 0.82; x.font = `500 ${p2}px ${FONT}`; const w2 = sotto ? x.measureText(sotto).width : 0;
-    const w = Math.ceil(Math.max(w1, w2) + px * 0.7), h = Math.ceil(px * 1.35 + (sotto ? p2 * 1.1 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textAlign = 'center'; y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
-    const riga = (s: string, a: number, b: number, k: string[]) => { y.font = b === px ? f : `500 ${b}px ${FONT}`; y.shadowColor = '#000000c0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = bordo; y.lineWidth = Math.max(2.4, b * 0.17); y.strokeText(s, w / 2, a); y.shadowColor = 'transparent'; y.fillStyle = k.length > 1 ? sfuma(y, 0, a - b * 0.75, 0, a + b * 0.05, ...k) : k[0]; y.fillText(s, w / 2, a); };
-    if (sotto) riga(sotto, p2 * 1.02, p2, ['#e8dcc0']); riga(testo, h - px * 0.34, px, colori);
+    const f = `700 ${px}px ${FONT}`; x.font = f; const w1 = x.measureText(testo).width, p2 = px * (titolo ? 0.88 : 0.82); x.font = `500 ${p2}px ${FONT}`; const w0 = sotto ? x.measureText(sotto).width : 0, w2 = w0 + (titolo ? x.measureText('  ' + titolo).width : 0);
+    const w = Math.ceil(Math.max(w1, w2) + px * 0.7), h = Math.ceil(px * 1.35 + (sotto ? p2 * 1.1 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textAlign = 'center'; y.textBaseline = 'alphabetic'; y.lineJoin = 'round'; const w9 = w;
+    const riga = (s: string, a: number, b: number, k: string[], w = w9) => { y.font = b === px ? f : `500 ${b}px ${FONT}`; y.shadowColor = '#000000c0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = bordo; y.lineWidth = Math.max(2.4, b * 0.17); y.strokeText(s, w / 2, a); y.shadowColor = 'transparent'; y.fillStyle = k.length > 1 ? sfuma(y, 0, a - b * 0.75, 0, a + b * 0.05, ...k) : k[0]; y.fillText(s, w / 2, a); };
+    if (sotto) { riga(sotto, p2 * 1.02, p2, ['#e8dcc0'], titolo ? w - w2 + w0 : w); if (titolo) { y.font = `700 ${p2}px ${FONT}`; riga(titolo, p2 * 1.02, p2, [tinta], w + w0 + x.measureText('  ').width); } } riga(testo, h - px * 0.34, px, colori);
     s = { q: c, w, h }; pronte.set(chiave, s); return s;
   }
   function metti(s: Scritta, px: number, py: number, k = 1, a = 1) { const w = s.w * k, h = s.h * k; x.globalAlpha = a; x.drawImage(s.q, px, py, w, h); sporchi.push([px, py, w, h]); }
@@ -41,11 +43,13 @@ export function creaScritte(cx: Contesto) {
     x.globalAlpha = 1; const h = 6; x.fillStyle = '#0a0705e6'; x.fillRect(px - 2, py - 2, w + 4, h + 4); x.strokeStyle = '#a98f5e'; x.lineWidth = 1; x.strokeRect(px - 1.5, py - 1.5, w + 3, h + 3);
     x.fillStyle = sfuma(x, 0, py, 0, py + h, c[0], c[1]); x.fillRect(px, py, w * Math.max(0, Math.min(1, v)), h); x.fillStyle = '#ffffff40'; x.fillRect(px, py, w * v, 1.6); sporchi.push([px - 4, py - 4, w + 8, h + 8]);
   }
+  /** un giocatore dell'altro regno */ const nemicoMio = (e: Ente['e']) => !!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno);
   function nomeDi(n: Ente, scelto: boolean, intero = true): Scritta {
     const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#0c0907');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
-    if (e.tipo === 'giocatore') { const amico = cx.arch.gruppo?.membri.some((g) => g.id === e.id); return dipinta(e.nome, base, [e.ostile ? '#ff8a70' : amico ? '#8fe0ff' : '#ffffff'], '#0c0a08', t('nome.livello', { n: e.livello })); }
+    if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && cx.arch.gruppo?.membri.some((g) => g.id === e.id), nemico = !io && !amico && nemicoMio(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama; // rosso: l'altro regno; arancio: uno dei miei che adesso può colpire tutti
+      return dipinta(e.nome, base, [nemico ? '#ff7a62' : amico ? '#8fe0ff' : e.libera && !io ? '#ffb04a' : '#ffffff'], '#0c0a08', t('nome.livello', { n: e.livello }), titoloFama(e.regno, grado), coloreFama(grado)); }
     const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
@@ -96,6 +100,10 @@ export function creaScritte(cx: Contesto) {
           if (id === cx.arch.io || (n.azione === 'morto' && n.e.tipo !== 'giocatore')) continue; const m = Math.hypot(n.x - io.x, n.z - io.z); if (m > DISTANZA_NOMI && id !== vista.bersaglio) continue;
           const p = vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
         }
+        const ego = cx.imp.mioNome && cimaIo ? cx.arch.enti.get(cx.arch.io) : undefined;
+        if (ego && cimaIo) { const s = nomeDi(ego, false), testa = vista.sulloSchermo(cx.arch.io, sopraTesta(ego.e)) ?? cimaIo, a = testa.x - s.w / 2, b = Math.max(4, testa.y - s.h); // quando c'è un critico lì sopra, o si combatte su uno schermo piccolo, il mio nome lascia il posto e poi torna piano: chi sono io lo so già
+          const lotta = cx.tocco && numeri.some((n) => n.s), libera = !lotta && riservati.every((r) => fuori(a, b, s.w, s.h, r)); mioRiposo = libera ? mioRiposo + dt : 0;
+          if (a > 0 && a + s.w < W && mioRiposo > 0.6) { metti(s, a, b, 1, Math.min(0.96, (mioRiposo - 0.6) * 4)); occupati.push([a, b, s.w, s.h]); nomiQui.push([a, b, s.w, s.h, cx.arch.io]); } }
         fila.sort((a, b) => a[0] - b[0] || a[3] - b[3]); const uguali = new Map<string, number>(), nuovi = new Set<IdEntita>(); { const b = vista.bersaglio === null ? undefined : cx.arch.enti.get(vista.bersaglio); if (b) uguali.set(b.e.nome, 1); }
         for (const [ordine, px, py, id, n] of fila) { deiNumeri = id;
           const scelto = id === vista.bersaglio, m = scelto ? 0 : ordine < 0 ? ordine + 1000 : ordine, conBarra = (n.e.tipo === 'mostro' || n.e.tipo === 'pietra' || (n.e.tipo === 'giocatore' && n.vita < 1)) && (scelto || cx.arch.ora - n.colpitoA < 6 || n.vita < 1), come = quanto(n, id, scelto, conBarra, m, uguali), s = come === 'tutto' || come === 'nome' ? nomeDi(n, scelto, come === 'tutto') : NIENTE, bw = scelto ? 92 : come === 'barra' ? 54 : 70, w = Math.max(s.w, conBarra ? bw + 6 : 0), h = s.h + (conBarra ? 11 : 0);
@@ -110,10 +118,11 @@ export function creaScritte(cx: Contesto) {
           else { posto.delete(id); if (ordine >= 0) continue; // il bersaglio ha sempre il suo nome e chi è stato appena colpito quasi sempre: si cerca il posto libero più vicino, anche di lato
             let meglio = scelto ? Infinity : 64; const m0 = meglio; for (let i = -12; i <= 16; i++) for (let j = -12; j <= 12; j++) { const u = Math.max(4, Math.min(W - w - 4, a + j * w * 0.1)), v = y0 + i * h * 0.2, quanto = Math.abs(u - a) + Math.abs(v - y0) * (i > 0 ? 1.4 : 1) + (scelto && lato && (u - a) * lato <= 0 ? 40 : 0); /* una volta scelto un lato, ci resta */ if (quanto < meglio && v > 2 && v + h < H - 2 && libero(u - 2, v, w + 4, h) && (!viso || fuori(u + 1, v, w - 2, h, viso))) { meglio = quanto; b = v; g = u; } } if (meglio < m0) { if (scelto) lato = Math.sign(g - a); a = g; } else if (!scelto) continue; }
           const giu = b + h, mezzoX = a + w / 2; occupati.push([a, b, w, h]); nomiQui.push([a, b, w, h, id]); cime.set(id, [a, b, w, h]);
-          if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && !n.e.ostile ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
+          if (s.w) metti(s, mezzoX - s.w / 2, b, 1, scelto ? 1 : come === 'nome' ? Math.max(0.15, Math.min(1, (DA_VICINO + 1.5 - m) / 3)) : Math.max(0.55, 1.15 - m / DISTANZA_NOMI / 1.4)); if (conBarra) barra(mezzoX - bw / 2, giu - 9, bw, n.vita, n.e.tipo === 'giocatore' && !nemicoMio(n.e) ? ['#7fe070', '#2c8a2a'] : n.e.tipo === 'pietra' ? ['#ffb45a', '#a04a10'] : ['#f0503c', '#8a1408']);
         }
         accesi = nuovi;
       }
+      // il mio nome, sempre sopra di me: gli altri nomi gli girano attorno, i numeri non lo coprono
       if (viso) nomiQui.push([...viso, cx.arch.io]); // per i numeri il mio viso vale come un nome: non si copre
       // i numeri messi accanto a un nome vanno con lui; se il nome è sparito passano sul corpo di chi li riceve: mai soli accanto al nome di un altro
       const pulito = (n: Numero) => {

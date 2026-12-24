@@ -1,14 +1,16 @@
 // Interfaccia di gioco: ritratto, bersaglio, gruppo, minimappa, barra, chat, avvisi. Si riscrive solo quello che cambia.
 import type { CanaleChat, Evento, IdEntita } from '@vaelora/protocol';
+import { creaMedaglia } from './modo.ts';
 import { DATI, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import type { Campo } from './archivio.ts';
 import { regnoMio } from './aura.ts';
 import { carta } from './carta.ts';
 import type { Contesto } from './contesto.ts';
-import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile } from './dom.ts';
+import { classe, copia, el, haTesto, num, perc, scrivi, t, variabile, tr, decimali, LINGUA } from './dom.ts';
 import { iconaAbilita } from './icone-abilita.ts';
 import { iconaOggetto, simbolo } from './icone-oggetti.ts';
+import { daPrendere, portami, titoloMissione } from './finestre/missioni.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
@@ -18,7 +20,7 @@ import { segno } from './segni.ts';
 
 const RIGHE_CHAT = 80, DURATA_AVVISO = 3, RICARICA_POZIONE = DATI.oggetti.consumabili.find((c) => 'ricarica' in c)?.ricarica ?? 8;
 export const COLORE_CANALE: Record<string, string> = { vicini: '#f1e7d3', gruppo: '#8fd8ff', compagnia: '#9fe08a', commercio: '#ffcf6a', regno: '#ff9a7a', sistema: '#d9a441' };
-export const NOME_ABILITA = new Map<string, string>(DATI.classi.classi.flatMap((c) => [[c.arteBase.id, c.arteBase.nome] as [string, string], ...c.dottrine.flatMap((d) => d.abilita.map((a) => [a.id, a.nome] as [string, string]))]));
+export const NOME_ABILITA = new Map<string, string>(DATI.classi.classi.flatMap((c) => [[c.arteBase.id, tr(c.arteBase.nome)] as [string, string], ...c.dottrine.flatMap((d) => d.abilita.map((a) => [a.id, tr(a.nome)] as [string, string]))]));
 /** Barra a scorrimento con scia chiara del danno appena preso. */
 function barra(cls: string) { const p = el('i', 'pieno'), s = el('i', 'scia'), n = el('b'); return { n: el('div', 'barra ' + cls, s, p, n), metti(v: number, m: number, scritta = true) { const k = String(Math.max(0, Math.min(1, v / (m || 1)))); variabile(p, '--v', k); variabile(s, '--v', k); if (scritta) scrivi(n, `${num(v)} / ${num(m)}`); } }; }
 export const direzione = (dx: number, dz: number) => t('rosa.' + ['s', 'se', 'e', 'ne', 'n', 'no', 'o', 'so'][Math.round(((Math.atan2(dx, dz) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8]);
@@ -26,23 +28,31 @@ export const direzione = (dx: number, dz: number) => t('rosa.' + ['s', 'se', 'e'
 export function creaHud(cx: Contesto) {
   const { arch, radice } = cx, hud = el('div', 'hud'); radice.append(hud);
   // --- ritratto
-  const faccia = el('div', 'faccia'), livello = el('b', 'livello'), vita = barra('vita'), mana = barra('mana'), effetti = el('div', 'effetti');
-  const io = el('div', 'io', faccia, el('div', 'cornice'), vita.n, mana.n, livello, effetti); faccia.addEventListener('click', () => cx.apri('personaggio')); hud.append(io);
+  const faccia = el('div', 'faccia'), livello = el('b', 'livello'), medaglia = creaMedaglia(cx), vita = barra('vita'), mana = barra('mana'), effetti = el('div', 'effetti');
+  const io = el('div', 'io', faccia, el('div', 'cornice'), vita.n, mana.n, livello, medaglia.n, effetti); faccia.addEventListener('click', () => cx.apri('personaggio')); hud.append(io, medaglia.menu);
   // --- bersaglio
   const bNome = el('span', 'nome'), bLiv = el('b', 'lv'), bVita = barra('vita'), bEff = el('div', 'effetti'), bers = el('div', 'bersaglio targa', el('div', 'su', bLiv, bNome), bVita.n, bEff); hud.append(bers); let bId: IdEntita | null = null, mira: IdEntita | null = null;
   // --- gruppo
   const gruppo = el('div', 'gruppo'); hud.append(gruppo); let righeGruppo: { id: IdEntita; n: HTMLElement; v: ReturnType<typeof barra>; m: ReturnType<typeof barra> }[] = [];
   // --- minimappa
-  const [mq, mx] = tela(344, 344); mq.className = 'mm'; const luogo = el('span'), canale = el('span', 'can'), coord = el('div', 'coord'), attesaCarta = el('p', 'attesa-carta', t('mappa.si_disegna')), mini = el('div', 'mini', mq, el('div', 'cornice')); let raggioMappa = 46;
+  const [mq, mx] = tela(344, 344); mq.className = 'mm'; const luogo = el('span'), canale = el('span', 'can'), sicura = el('div', 'zona-sicura', copia(simbolo('modo_pace', 40, { chiaro: '#e6ffd0', medio: '#7cc85a', scuro: '#1f4a18' })), el('span', '', t('zona.sicura'))), coord = el('div', 'coord'), attesaCarta = el('p', 'attesa-carta', t('mappa.si_disegna')), mini = el('div', 'mini', mq, el('div', 'cornice')); let raggioMappa = 46;
   const tondo = (s: string, cls: string, f: () => void) => { const b = el('button', 'tondo ' + cls, copia(simbolo(s))); b.title = t('pulsante.' + s); b.addEventListener('click', f); return b; };
-  mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord, attesaCarta); hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
+  mini.append(tondo('mappa', 'apri', () => cx.apri('mappa')), tondo('piu', 'piu', () => (raggioMappa = Math.max(22, raggioMappa / 1.4))), tondo('meno', 'meno', () => (raggioMappa = Math.min(130, raggioMappa * 1.4))), el('div', 'luogo', luogo, canale), coord, sicura, attesaCarta); let dentro: boolean | null = null, dentroMappa = ''; hud.append(mini); mq.addEventListener('click', () => cx.apri('mappa'));
+  // --- missioni seguite, a destra (docs/17.1): al massimo tre, ognuna si chiude; il tocco porta dal mostro che manca, o apre la consegna
+  const seguite = el('div', 'seguite'), nascoste = new Set<string>(); hud.append(seguite);
+  function disegnaSeguite() {
+    const m = (arch.stato?.missioni ?? []).filter((k) => !nascoste.has(k.id)).slice(0, 3);
+    seguite.replaceChildren(...m.map((k) => { const x = el('button', 'x', copia(simbolo('chiudi', 32))), manca = k.passi.find((p) => p.fatti < p.quanti); x.title = t('missioni.nascondi');
+      const n = el('div', 'seguita' + (k.pronta ? ' pronta' : ''), el('b', '', titoloMissione(k)), ...(k.pronta ? [el('span', '', t('missioni.da_consegnare'))] : k.passi.map((p) => el('span', p.fatti >= p.quanti ? 'fatto' : '', `${tr(MOSTRI.get(p.cosa)?.nome ?? p.cosa)} ${p.fatti}/${p.quanti}`))), x);
+      x.addEventListener('click', (e) => { e.stopPropagation(); nascoste.add(k.id); disegnaSeguite(); }); n.addEventListener('click', () => { if (k.pronta || !manca) cx.apri('missioni'); else portami(cx, manca.cosa); }); return n; }));
+  }
   // --- barra bassa
   const ruota = el('button', 'ruota', el('i', 'colpo'), el('div', 'arma')), cariche = el('div', 'cariche'); ruota.title = t('barra.attacco');
   const premi = (p: boolean) => (e: Event) => { e.preventDefault(); cx.azione({ a: 'attacca', premuto: p }); classe(ruota, 'giu', p); }; ruota.addEventListener('pointerdown', premi(true)); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) ruota.addEventListener(k, premi(false));
   const tasti = creaPremi(cx), caselle = Array.from({ length: 6 }, (_, i) => { const velo = el('i', 'velo'), sec = el('b', 'sec'), grado = el('b', 'grado'), tasto = el('b', 'tasto'), arte = el('div', 'arte'), colpi = el('div', 'colpi', el('i'), el('i')), n = el('button', `casella ab${i}`, arte, velo, el('div', 'bordo'), grado, tasto, sec, colpi); n.addEventListener('pointerdown', (e) => { e.preventDefault(); tasti.premi(i); }); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) n.addEventListener(k, () => tasti.lascia(i)); n.dataset.barra = String(i); return { n, arte, velo, sec, grado, tasto, colpi, id: undefined as string | null | undefined }; });
   const pozioni = (['vita', 'mana'] as const).map((tipo) => { const velo = el('i', 'velo'), q = el('b', 'liv'), tasto = el('b', 'tasto'), n = el('button', `casella pozione poz-${tipo}`, el('div', 'arte', copia(iconaOggetto('pozione_' + tipo, 1, 0, 120))), velo, el('div', 'bordo'), tasto, q); n.title = t('barra.pozione_' + tipo); n.addEventListener('pointerdown', (e) => { e.preventDefault(); cx.azione({ a: 'pozione', tipo }); }); return { tipo, n, velo, q, tasto, finoA: 0, prima: -1 }; });
   const esp = el('div', 'esp', el('i', 'pieno')), lant = Array.from({ length: 4 }, () => el('i', 'lanterna')); esp.append(...lant); const azioni = el('div', 'azioni', el('div', 'gruppo-ruota', ruota, cariche), ...caselle.map((c) => c.n), ...pozioni.map((p) => p.n));
-  const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
+  const pulsanti = el('div', 'pulsanti', ...(['personaggio', 'abilita', 'borsa', 'missioni', 'gruppo', 'impostazioni'] as const).map((s) => { const b = tondo(s, 'p-' + s, () => (cx.aperta(s) ? cx.chiudi(s) : cx.apri(s))); b.append(el('u', 'segno')); return b; }));
   const fascia = el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')); hud.append(fascia, azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
   // --- chat
   const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo)); campo.maxLength = 200; campo.placeholder = chat.dataset.invito = t('chat.scrivi'); hud.append(chat);
@@ -61,7 +71,7 @@ export function creaHud(cx: Contesto) {
   function grande(cls: string, sopra: string, sotto: string, sec: number) { annuncio.className = 'annuncio si ' + cls; const p = el('p', '', sotto); annuncio.replaceChildren(el('small', '', ' '), el('h2', '', sopra), p); annuncio.firstChild!.remove(); annuncioFino = arch.ora + sec; conto = null; return p; }
   function diarioRiga(f: HTMLElement, testo: string, colore = '#f1e7d3', piu = '') { const r = el('div', 'd', f, el('span', '', testo), piu && el('span', 'di-piu', piu)); r.style.color = colore; diario.append(r); while (diario.childElementCount > 5) diario.firstChild!.remove(); setTimeout(() => r.remove(), 5200); }
   azione.addEventListener('click', () => interagisci());
-  function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); }
+  function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); cx.azione({ a: 'interagisci' }); if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); }
 
   const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '';
   function effettiSu(nodo: HTMLElement, m: Map<string, { finoA: number; durata: number }>) {
@@ -83,7 +93,7 @@ export function creaHud(cx: Contesto) {
   function cambiati(c: Set<Campo>) {
     const s = arch.stato; if (!s) return; const uno = (...k: Campo[]) => k.some((q) => c.has(q));
     if (uno('regno')) regnoMio(s.regno); if (uno('classe', 'corpo')) faccia.replaceChildren(ritratto(s.classe, s.corpo));
-    if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
+    if (uno('modo', 'livello')) medaglia.aggiorna(s); if (uno('livello')) scrivi(livello, String(s.livello)); if (uno('vita', 'vitaMax')) { vita.metti(s.vita, s.vitaMax); classe(io, 'pericolo', s.vita > 0 && s.vita < s.vitaMax * 0.25); classe(radice, 'ferito', s.vita > 0 && s.vita < s.vitaMax * 0.25); } if (uno('mana', 'manaMax')) mana.metti(s.mana, s.manaMax);
     if (uno('esp', 'espPerSalire')) { const p = s.esp / (s.espPerSalire || 1); variabile(esp, '--v', String(p)); lant.forEach((l, i) => classe(l, 'accesa', p >= (i + 1) / 4 - 1e-6)); esp.title = t('barra.esperienza', { a: num(s.esp), b: num(s.espPerSalire), p: perc(p, 2) }); }
     if (uno('barra', 'abilita')) caselle.forEach((q, i) => { const id = s.barra[i] ?? null, a = s.abilita.find((k) => k.id === id); if (q.id !== id) { q.id = id; q.arte.replaceChildren(...(id ? [copia(iconaAbilita(id))] : [])); q.n.title = id ? NOME_ABILITA.get(id) ?? id : t('barra.vuota'); classe(q.n, 'vuota', !id); } scrivi(q.grado, a?.grado ?? ''); });
     if (uno('pozioni')) for (const p of pozioni) { const n = s.pozioni[p.tipo]; scrivi(p.q, String(n)); classe(p.n, 'finita', n <= 0); if (p.prima > n && p.prima - n === 1) p.finoA = arch.ora + RICARICA_POZIONE; p.prima = n; }
@@ -91,6 +101,7 @@ export function creaHud(cx: Contesto) {
     if (uno('puntiCaratteristica')) classe(pulsanti.children[0] as HTMLElement, 'nuovo', s.puntiCaratteristica > 0); if (uno('puntiAbilita')) classe(pulsanti.children[1] as HTMLElement, 'nuovo', s.puntiAbilita > 0);
     if (uno('aurei')) { if (aureiPrima >= 0 && s.aurei > aureiPrima) diarioRiga(copia(iconaOggetto('aurei', 1, 0, 32)), t('aurei', { n: num(s.aurei - aureiPrima) }), '#ffd977'); aureiPrima = s.aurei; }
     if (uno('borsa')) { const ora = new Map<string, number>(); for (const o of s.borsa) if (o) ora.set(o.id + '|' + o.piu, (ora.get(o.id + '|' + o.piu) ?? 0) + o.quanti); if (borsaPrima && !cx.aperta('negozio') && !cx.aperta('fabbro') && !cx.aperta('personaggio') && !cx.aperta('borsa')) for (const o of s.borsa) if (o) { const k = o.id + '|' + o.piu, d = (ora.get(k) ?? 0) - (borsaPrima.get(k) ?? 0); if (d > 0) { diarioRiga(iconaDi(o.id, o.piu, 32), (d > 1 ? d + ' ' : '') + nomeOggetto(o), coloreRarita(o)); borsaPrima.set(k, ora.get(k)!); } } borsaPrima = ora; }
+    if (uno('missioni', 'cacciaFatta', 'livello') && arch.stato) { disegnaSeguite(); classe(pulsanti.querySelector<HTMLElement>('.p-missioni')!, 'nuovo', daPrendere(arch.stato) || (arch.stato.missioni ?? []).some((k) => k.pronta)); }
     if (uno('gruppo')) { const m = (arch.gruppo?.membri ?? []).filter((g) => g.id !== arch.io); if (righeGruppo.map((r) => r.id).join() !== m.map((g) => g.id).join()) { righeGruppo = m.map((g) => { const v = barra('vita'), q = barra('mana'), n = el('div', 'socio', el('div', 'volto', ritratto(g.classe, 'm')), el('span', 'nome'), el('b', 'lv'), v.n, q.n, el('div', 'corona', copia(simbolo('corona', 40)))); n.addEventListener('click', () => { cx.invia({ t: 'bersaglio', id: g.id }); }); return { id: g.id, n, v, m: q }; }); gruppo.replaceChildren(...righeGruppo.map((r) => r.n)); } m.forEach((g, i) => { const r = righeGruppo[i]; scrivi(r.n.children[1] as HTMLElement, g.nome); classe(r.n, 'guida', g.id === arch.gruppo!.capo); scrivi(r.n.children[2] as HTMLElement, String(g.livello)); r.v.metti(g.vita, 1, false); r.m.metti(g.mana, 1, false); classe(r.n, 'lontano', !g.vicino); }); }
     if (uno('invito')) { classe(invito, 'si', !!arch.invito); if (arch.invito) { const i = arch.invito, via = () => { arch.invito = null; classe(invito, 'si', false); }, si = el('button', 'bt forte', t('gruppo.accetta')), no = el('button', 'bt', t('gruppo.rifiuta')); si.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'accetta', chi: i.da }); via(); }); no.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'rifiuta', chi: i.da }); via(); }); invito.replaceChildren(el('p', '', t('gruppo.ti_invita', { nome: i.nome })), si, no); } }
   }
@@ -105,11 +116,11 @@ export function creaHud(cx: Contesto) {
         case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t(cx.tocco && innerWidth > innerHeight ? 'diario.esp_breve' : 'diario.esp', { n: num(e.quanta) }), '#c9e8ff', e.bonusGruppo > 0 ? `(${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''); break;
         case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;
         case 'pietra': {
-          const p = [...PIETRE.values()].find((q) => q.livello === e.livello), nome = p?.nome ?? t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });
+          const p = [...PIETRE.values()].find((q) => q.livello === e.livello), nome = p ? tr(p.nome) : t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });
           if (e.fase === 'annuncio' || e.fase === 'cade') { const n = grande('pietra', nome, '', Math.max(3, (e.tra ?? 3) + 0.4)), testo = (s: number) => `${s > 0 ? t(s === 1 ? 'pietra.cade_uno' : 'pietra.cade', { s }) : t('pietra.caduta')} · ${dove}`; conto = { tra: arch.ora + (e.tra ?? 0), testo, n }; n.textContent = testo(Math.ceil(e.tra ?? 0)); if (e.fase === 'annuncio') riga('sistema', '', `${nome} (${t('nome.livello', { n: e.livello })}): ${dove}`); }
           else if (e.fase === 'ondata') avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
-        case 'annuncio': { const s = t(e.chiave, e.valori); if (haTesto(e.chiave)) { avviso(s); riga('sistema', '', s); } break; }
+        case 'annuncio': { const s = t(e.chiave, e.valori && Object.fromEntries(Object.entries(e.valori).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]))); if (haTesto(e.chiave)) { avviso(s); riga('sistema', '', s); } break; }
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
@@ -118,7 +129,7 @@ export function creaHud(cx: Contesto) {
       // ogni fotogramma: solo ricariche e conti alla rovescia
       const s = arch.stato, ora = arch.ora;
       if (s) {
-        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r < 0.1 ? '' : r.toFixed(1).replace('.', ',')); } else scrivi(q.sec, ''); classe(q.n, 'torna', su && puoTornare(a!, ora)); classe(q.colpi, 'si', a?.cariche !== undefined); if (a?.cariche !== undefined) { classe(q.colpi, 'una', a.cariche === 1); classe(q.colpi, 'due', a.cariche >= 2); } classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
+        for (const q of caselle) { if (!q.id) continue; const a = s.abilita.find((k) => k.id === q.id), r = a ? a.prontaA - ora : 0, su = r > 0.02 && !!a; classe(q.n, 'ricarica', su); if (su) { variabile(q.velo, '--g', `${Math.round((1 - r / (a!.ricarica || 1)) * 180) * 2}deg`); scrivi(q.sec, r >= 1 ? String(Math.ceil(r)) : r < 0.1 ? '' : decimali(r.toFixed(1))); } else scrivi(q.sec, ''); classe(q.n, 'torna', su && puoTornare(a!, ora)); classe(q.colpi, 'si', a?.cariche !== undefined); if (a?.cariche !== undefined) { classe(q.colpi, 'una', a.cariche === 1); classe(q.colpi, 'due', a.cariche >= 2); } classe(q.n, 'senza-mana', !!a && s.mana < a.mana); classe(q.n, 'non-tua', !a); }
         for (const p of pozioni) { const r = p.finoA - ora; classe(p.n, 'ricarica', r > 0); if (r > 0) variabile(p.velo, '--g', `${Math.round((1 - r / RICARICA_POZIONE) * 180) * 2}deg`); }
         const c = s.catena, vc = c.uccisioni >= 5 && c.scadeA > ora; classe(catena, 'si', vc); if (vc) { scrivi(catN, 'x' + c.uccisioni); scrivi(catB, c.bonus > 0 ? t('catena.bonus', { p: perc(c.bonus) }) : ''); variabile(catena, '--v', ((c.scadeA - ora) / DATI.regole.farming.catena.secondi).toFixed(2)); }
       }
@@ -129,14 +140,17 @@ export function creaHud(cx: Contesto) {
       const nuovo = v.bersaglio !== mira; mira = v.bersaglio; if (nuovo) lento = 0; // cambiato bersaglio: nome e livello subito, non al prossimo giro lento
       if ((lento -= dt) > 0) return; lento = 0.1; // il resto 10 volte al secondo
       if (cambi.size) { cambiati(cambi); cambi.clear(); }
-      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, v.luogo); scrivi(canale, v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
+      effettiSu(effetti, arch.effettiMiei); scrivi(luogo, tr(v.luogo)); scrivi(canale, LINGUA === 'en' ? v.canale.replace('Canale', 'Channel') : v.canale); scrivi(coord, `${Math.round(v.io.x)}, ${Math.round(v.io.z)}`); classe(chat, 'quieta', ora - ultimaChat > 12 || !righe.childElementCount);
+      { const M = arch.mappa ? carta(arch.mappa).mappa : null; if (M) { const q = dentro ? 1.5 : 0, ora1 = M.sicure.some((z) => Math.hypot(v.io.x - z.x, v.io.z - z.z) <= z.raggio + q); if (ora1 !== dentro) { if (dentro !== null && dentroMappa === arch.mappa) avviso(t(ora1 ? 'zona.entri' : 'zona.esci'), ora1 ? 'buono' : 'cattivo'); dentro = ora1; dentroMappa = arch.mappa; classe(mini, 'al-sicuro', ora1); } } }
       if (b) { if (bId !== v.bersaglio) { bId = v.bersaglio; const tipo = MOSTRI.get(b.e.modello)?.tipo; classe(bers, 'capo', b.e.tipo === 'pietra' || !!tipo && /boss|capo/.test(tipo)); classe(bers, 'amico', b.e.tipo === 'png'); } scrivi(bNome, b.e.nome); scrivi(bLiv, String(b.e.livello)); effettiSu(bEff, b.effetti); } else bId = null;
-      vicino = null; let d0 = 4.2; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
+      vicino = null; let d0 = PORTATA_MANO; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' && n.e.tipo !== 'bottino') continue; const d = Math.hypot(n.x - v.io.x, n.z - v.io.z) + (n.e.tipo === 'bottino' ? 1.6 : 0); if (d < d0) { d0 = d; vicino = { id, tipo: n.e.tipo, modello: n.e.modello }; } }
       classe(azione, 'si', !!vicino); if (vicino) { const n = arch.enti.get(vicino.id)!; scrivi(azione, (cx.tocco ? '' : nomeTasto(cx.imp.tasti.interagisci) + '   ') + t(vicino.tipo === 'png' ? 'azione.parla' : 'azione.raccogli', { nome: n.e.nome })); }
       disegnaMini(v);
     },
   };
 }
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', capitano: 'missioni' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
+/** metri entro cui si parla con una persona o le si dà un oggetto */ export const PORTATA_MANO = 4.2;
 export type Hud = ReturnType<typeof creaHud>;

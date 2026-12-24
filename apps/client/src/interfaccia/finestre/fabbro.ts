@@ -2,7 +2,7 @@
 import type { Oggetto } from '@vaelora/protocol';
 import { ARDORE_DAL_GRADO, DATI, preventivo, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import { regnoMio, TINTE_REGNO } from '../aura.ts';
-import { bottone, classe, copia, el, num, perc, t } from '../dom.ts';
+import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { fucina } from '../fucina.ts';
 import { insegnaScudo } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
@@ -36,7 +36,7 @@ export const fabbro: Costruttore = (cx, f, uid) => {
     const gradi = (n: number, verso = 0) => el('div', 'gradi', ...Array.from({ length: SOMMO }, (_, i) => el('i', i < n ? 'si' : i < verso ? 'poi' : '')));
     if (o && sommo) { // il grado supremo ha una scena tutta sua
       const [k, v] = forza(o); incudine.append(el('div', 'supremo' + (fatto && performance.now() - fatto.quando < 900 ? ' ora' : ''), el('b', 'numero', '+' + o.piu), el('h4', '', t('fabbro.supremo')))); f.suggerisci(incudine.querySelector('.pezzo') as HTMLElement, () => schedaOggetto(o, s));
-      nodo.append(gradi(o.piu), el('h4', 'nome', voceCatalogo(o.id).nome), el('div', 'passo', el('span', 'sola', nomeForza(k) + ' ', fatto ? el('em', '', num(fatto.prima)) : null, fatto ? el('i', 'freccia piccola') : null, el('b', 'su', num(v)))), el('p', 'spiega', t('fabbro.massimo')), bottone(t('fabbro.altro'), lascia, 'grande')); return;
+      nodo.append(gradi(o.piu), el('h4', 'nome', tr(voceCatalogo(o.id).nome)), el('div', 'passo', el('span', 'sola', nomeForza(k) + ' ', fatto ? el('em', '', num(fatto.prima)) : null, fatto ? el('i', 'freccia piccola') : null, el('b', 'su', num(v)))), el('p', 'spiega', t('fabbro.massimo')), bottone(t('fabbro.altro'), lascia, 'grande')); return;
     }
     if (fatto) incudine.append(el('div', 'risultato ' + (fatto.si ? 'si' : 'no'), el('h4', '', t(fatto.si ? 'fabbro.riuscito' : 'fabbro.fallito')), el('p', '', ...(fatto.si ? [el('b', 'numero', '+' + fatto.a), el('span', '', `${nomeForza(fatto.stat)} ${num(fatto.prima)} → ${num(fatto.dopo)}`)] : fatto.da !== fatto.a ? [el('span', '', t('fabbro.scende', { da: fatto.da, a: fatto.a })), ' ', el('span', '', `${nomeForza(fatto.stat)} ${num(fatto.prima)} → ${num(fatto.dopo)}`)] : [t('fabbro.resta', { n: fatto.a })]))));
     if (!o || !p) {
@@ -44,7 +44,7 @@ export const fabbro: Costruttore = (cx, f, uid) => {
       // quelli che la forgia non accetta restano spenti, con il motivo
       nodo.append(el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k), q = preventivo(k); classe(n, 'spento', !q.si); if (!q.si) n.title = t('motivo.' + q.motivo); else f.suggerisci(n, () => schedaOggetto(k, s)); n.addEventListener('click', () => { if (!q.si) return cx.avviso(t('motivo.' + q.motivo), 'cattivo'); f.nascondiScheda(); id = k.uid; fatto = null; disegna(); }); return n; }))); return;
     }
-    f.suggerisci(incudine.querySelector('.pezzo') as HTMLElement, () => schedaOggetto(o, s)); nodo.append(el('h4', 'nome', voceCatalogo(o.id).nome));
+    f.suggerisci(incudine.querySelector('.pezzo') as HTMLElement, () => schedaOggetto(o, s)); nodo.append(el('h4', 'nome', tr(voceCatalogo(o.id).nome)));
     if (!p.si) { nodo.append(el('p', 'spiega', t('motivo.' + p.motivo)), bottone(t('fabbro.altro'), lascia, 'grande')); return; }
     const [k, v] = forza(o), dopo = forza({ ...o, piu: p.a })[1];
     const lato1 = el('div', 'lato'), lato2 = el('div', 'lato'); lato1.append(...nodo.childNodes); nodo.append(lato1, lato2); // sul telefono di lato due colonne, altrove una sola
@@ -54,8 +54,8 @@ export const fabbro: Costruttore = (cx, f, uid) => {
     if (extra > 0) lato1.append(el('small', 'somma', t('fabbro.base', { p: perc(p.riuscitaBase) }), p.bonusAiuti ? el('em', 'da-aiuti', `+${perc(p.bonusAiuti)} ${t('fabbro.da_aiuti')}`) : null, p.bonusArdore ? el('em', 'da-ardore', `+${perc(p.bonusArdore)} ${t('fabbro.ardore')}`) : null));
     if (p.da >= ARDORE_DAL_GRADO) { const n = o.ardore ?? 0, massimo = Math.round(ARDORE.massimo / ARDORE.perFallimento), riga = el('div', 'ardore', el('span', '', t('fabbro.ardore_nome')), el('i', 'fiamme', ...Array.from({ length: massimo }, (_, i) => el('u', i < n ? 'si' : ''))), el('b', '', '+' + perc(p.bonusArdore))); riga.title = t('fabbro.ardore_spiega', { p: perc(ARDORE.perFallimento) }); lato2.append(riga); }
     let basta = true; const costi = el('div', 'costi'), voce = (ic: HTMLElement, nome: string, ho: number, serve: number) => { const ok = ho >= serve; basta &&= ok; costi.append(el('div', 'costo' + (ok ? '' : ' manca'), ic, el('span', '', nome), el('b', '', num(serve)), el('small', '', t('fabbro.ne_hai', { n: num(ho) })))); };
-    voce(copia(iconaOggetto('aurei', 1, 0, 48)), t('aurei_nome'), s.aurei, p.aurei); for (const m of p.materiali) if (!aiuti.includes(m.id)) voce(iconaDi(m.id, 0, 48), voceCatalogo(m.id).nome + (conta(m.id) > conta(m.id, m.livelloMinimo) ? ' · ' + t('ogg.livello', { n: m.livelloMinimo ?? 0 }).toLowerCase() : ''), conta(m.id, m.livelloMinimo), m.quanti);
-    const aiuto = el('div', 'aiuti'); for (const a of AIUTI) { const ho = conta(a), si = aiuti.includes(a), v = voceCatalogo(a), b = el('button', 'aiuto' + (si ? ' si' : ''), iconaDi(a, 0, 48), el('span', '', v.nome, el('small', '', t('fabbro.' + a))), el('b', '', ho ? 'x' + ho : t('fabbro.nessuno'))); b.disabled = lavoro || (!si && (!ho || !preventivo(o, [...aiuti, a]).si)); b.addEventListener('click', () => { aiuti = si ? aiuti.filter((z) => z !== a) : [...aiuti, a]; disegna(); }); aiuto.append(b); }
+    voce(copia(iconaOggetto('aurei', 1, 0, 48)), t('aurei_nome'), s.aurei, p.aurei); for (const m of p.materiali) if (!aiuti.includes(m.id)) voce(iconaDi(m.id, 0, 48), tr(voceCatalogo(m.id).nome) + (conta(m.id) > conta(m.id, m.livelloMinimo) ? ' · ' + t('ogg.livello', { n: m.livelloMinimo ?? 0 }).toLowerCase() : ''), conta(m.id, m.livelloMinimo), m.quanti);
+    const aiuto = el('div', 'aiuti'); for (const a of AIUTI) { const ho = conta(a), si = aiuti.includes(a), v = voceCatalogo(a), b = el('button', 'aiuto' + (si ? ' si' : ''), iconaDi(a, 0, 48), el('span', '', tr(v.nome), el('small', '', t('fabbro.' + a))), el('b', '', ho ? 'x' + ho : t('fabbro.nessuno'))); b.disabled = lavoro || (!si && (!ho || !preventivo(o, [...aiuti, a]).si)); b.addEventListener('click', () => { aiuti = si ? aiuti.filter((z) => z !== a) : [...aiuti, a]; disegna(); }); aiuto.append(b); }
     lato2.append(costi, aiuto); lato1.append(el('p', 'promessa', insegna(), el('span', '', p.seFallisce < p.da ? t('fabbro.se_fallisce', { n: p.seFallisce }) : t(p.riuscita >= 1 ? 'fabbro.sicuro' : 'fabbro.protetto', { n: p.da }))));
     const vai = bottone(t(lavoro ? 'fabbro.batte' : basta ? 'fabbro.potenzia' : 'motivo.materiali', { n: p.a }), () => {
       if (lavoro) return salta?.(); const usati = [...aiuti], da = o.piu, t0 = performance.now(), fine = new Promise<void>((r) => { salta = () => { if (performance.now() - t0 > 350) r(); }; setTimeout(r, SUSPENSE); }); lavoro = true; fatto = null; cx.arch.forgia = { uid: o.uid, piu: da }; f.nascondiScheda(); disegna(); R.vai('batte');

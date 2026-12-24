@@ -1,7 +1,10 @@
 // Archivio: quello che l'interfaccia sa del mondo, preso solo dagli eventi della simulazione.
 import type { Azione, Evento, IdEntita, Oggetto, SchedaEntita, StatoGiocatore, StatoGruppo } from '@vaelora/protocol';
 
-import { haTesto, t } from './dom.ts';
+import { haTesto, t, tr } from './dom.ts';
+
+/** 'Spada del Borgo +3' o '46 aurei': si traduce il nome, il resto resta */
+const nomeCaduto = (s: string) => { const m = /^(.*?)( \+\d+)?$/.exec(s)!; return tr(m[1]) + (m[2] ?? ''); };
 
 export interface Ente { e: SchedaEntita; x: number; z: number; dir: number; /** 0..1 */ vita: number; azione: Azione; effetti: Map<string, { finoA: number; durata: number }>; colpitoA: number }
 export type Campo = keyof StatoGiocatore | 'gruppo' | 'invito' | 'mappa' | 'effetti';
@@ -27,7 +30,7 @@ export class Archivio {
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
       // le persone del villaggio arrivano con una chiave dei testi al posto del nome
-      case 'appare': { if (e.e.tipo === 'png' && haTesto(e.e.nome)) e = { ...e, e: { ...e.e, nome: t(e.e.nome) } }; const v = this.enti.get(e.e.id); this.enti.set(e.e.id, { e: e.e, x: e.e.x, z: e.e.z, dir: e.e.dir, vita: e.e.vita / (e.e.vitaMax || 1), azione: v?.azione ?? 'fermo', effetti: v?.effetti ?? new Map(), colpitoA: v?.colpitoA ?? -99 }); break; }
+      case 'appare': { if (e.e.tipo === 'png' && haTesto(e.e.nome)) e = { ...e, e: { ...e.e, nome: t(e.e.nome) } }; else if (e.e.tipo !== 'giocatore') { const nome = nomeCaduto(e.e.nome); if (nome !== e.e.nome) e = { ...e, e: { ...e.e, nome } }; } const v = this.enti.get(e.e.id); this.enti.set(e.e.id, { e: e.e, x: e.e.x, z: e.e.z, dir: e.e.dir, vita: e.e.vita / (e.e.vitaMax || 1), azione: v?.azione ?? 'fermo', effetti: v?.effetti ?? new Map(), colpitoA: v?.colpitoA ?? -99 }); break; }
       case 'sparisce': this.enti.delete(e.id); break;
       case 'colpo': { const n = this.enti.get(e.a); if (n) { n.colpitoA = this.ora; n.vita = e.vita / (n.e.vitaMax || 1); n.e.vita = e.vita; } if (e.a === this.io && this.stato) { this.stato.vita = e.vita; this.sporco.add('vita'); } break; }
       case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }

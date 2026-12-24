@@ -1,7 +1,7 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
-import { copia, el, haTesto, num, t } from './dom.ts';
+import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
 import type { Tela } from './pennello.ts';
 
@@ -11,16 +11,16 @@ const ALTRE: Record<string, string> = { piatti: 'infuso' };
 export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
 export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
-export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => voceCatalogo(o.id).nome + (o.piu ? ` +${o.piu}` : '');
+export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
 /** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
 /** "+4% attacco"; senza valore solo il nome, per gli elenchi */
-export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tipo.replace(/\s*-?%?$/, ''); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
+export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {
   for (const k of ['cosa.' + v.id, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
-  const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${m[4].replace('.', ',')}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : m[1]}`;
-  return v.effetto[0].toUpperCase() + v.effetto.slice(1);
+  const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${decimali(m[4])}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : tr(m[1])}`;
+  const s = tr(v.effetto); return s[0].toUpperCase() + s.slice(1);
 }
 /** Riga "Attacco 120 (+14)" con il confronto: freccia e colore, così si legge anche senza colori. */
 function riga(nome: string, v: number, prima: number | null) {

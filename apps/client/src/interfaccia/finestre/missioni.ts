@@ -1,0 +1,54 @@
+// Missioni: le Cacce del Capitano (docs/10.3), prese e consegnate dal menu. Dice sempre cosa, dove e quanto manca; un tocco porta sul posto.
+import type { Comando, Oggetto, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
+import { curvaDi, DATI, MOSTRI, pezzoPer, premioCaccia, voceCatalogo } from '@vaelora/shared';
+import type { Contesto } from '../contesto.ts';
+import { carta } from '../carta.ts';
+import { bottone, copia, el, num, t, tr } from '../dom.ts';
+import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
+import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import type { Costruttore } from './telaio.ts';
+
+const CACCE = DATI.cacce.cacce, QUANTE_DOPO = 3;
+const quota = (testo: string) => Number(/^\d+/.exec(testo)?.[0] ?? 0) / 100;
+/** il branco più vicino di quel mostro nella mappa in cui si è */
+export function branco(cx: Contesto, mostro: string): { x: number; z: number } | null {
+  const io = cx.arch.enti.get(cx.arch.io), lontano = (b: { x: number; z: number }) => Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0));
+  return (carta(cx.arch.mappa || 'valle_lumeria').mappa?.branchi ?? []).filter((b) => b.mostro === mostro).sort((a, b) => lontano(a) - lontano(b))[0] ?? null;
+}
+export function portami(cx: Contesto, mostro: string) { const b = branco(cx, mostro); if (!b) return cx.avviso(t('missioni.non_qui'), 'cattivo'); cx.azione({ a: 'vai', x: b.x, z: b.z }); cx.avviso(t('missioni.vado', { nome: MOSTRI.get(mostro)?.nome ?? '' })); }
+/** la caccia che si può prendere adesso, o quella che aspetta il livello giusto */
+export const prossima = (s: StatoGiocatore) => CACCE.find((c) => c.livello === (s.cacciaFatta ?? 0) + 1);
+export const daPrendere = (s: StatoGiocatore) => { const c = prossima(s); return !!c && c.livello <= s.livello && !(s.missioni ?? []).some((m) => m.id === 'caccia_' + c.livello); };
+export const titoloMissione = (m: Pick<StatoMissione, 'livello'>) => t('missioni.caccia', { n: m.livello });
+
+export const missioni: Costruttore = (cx, f) => {
+  const nodo = el('div', 'missioni');
+  const manda = (id: string, azione: 'prendi' | 'consegna' | 'lascia', scelta?: string) => cx.operazione((op) => ({ t: 'missione', op, id, azione, ...(scelta && { scelta }) }) as Comando, (e) => {
+    if (!e.ok || azione !== 'consegna') return; const d = e.dati as { esperienza: number; aurei: number; oggetto?: Pick<Oggetto, 'id' | 'piu'> };
+    cx.avviso(t(d.oggetto ? 'missioni.premio_oggetto' : 'missioni.premio', { e: num(d.esperienza), a: num(d.aurei), nome: d.oggetto ? nomeOggetto(d.oggetto) : '' }), 'buono');
+  });
+  function consegna(id: string, m: StatoMissione, premi: Oggetto[]) {
+    if (!m.scelte?.length) return manda(id, 'consegna');
+    const via = f.domanda(el('p', '', t('missioni.scegli')), el('div', 'scelte ricordi', ...m.scelte.map((k, i) => { const o = premi[i]!, b = el('button', 'ruolo', iconaDi(o.id, o.piu, 48), el('div', '', el('b', '', nomeOggetto(o)))); b.addEventListener('click', () => { via(); manda(id, 'consegna', k); }); return b; })), bottone(t('no'), () => via()));
+  }
+  function disegna() {
+    const s = cx.arch.stato; if (!s) return; const fatte = s.cacciaFatta ?? 0, c = prossima(s), alto = nodo.scrollTop;
+    const dentro: (Node | false)[] = [el('div', 'capo', el('span', '', t('missioni.del_capitano')), el('b', '', t('missioni.fatte', { n: fatte, su: CACCE.length })))];
+    if (!c) dentro.push(el('p', 'spiega', t('missioni.finite'))); else {
+      const id = 'caccia_' + c.livello, m = (s.missioni ?? []).find((k) => k.id === id), presto = s.livello < c.livello;
+      const premi = premioCaccia(c.livello).map((p): Oggetto => { const oid = pezzoPer(s.classe, s.indossato.arma?.id, p); return { uid: '-', id: oid, quanti: 1, piu: p.piu, rarita: 'comune', livello: voceCatalogo(oid).serie ?? voceCatalogo(oid).livello }; });
+      const righe = c.bersagli.map((b, i) => {
+        const fatti = m?.passi[i]?.fatti ?? 0, basta = fatti >= b.quanti, dove = branco(cx, b.mostro), dato = MOSTRI.get(b.mostro), vai = el('button', 'tondo vai', copia(simbolo('freccia'))); vai.title = t('missioni.portami'); vai.disabled = !dove; vai.addEventListener('click', () => { portami(cx, b.mostro); if (cx.tocco) cx.chiudi(); });
+        const barra = el('i', 'avanzo'); barra.style.setProperty('--v', String(Math.min(1, fatti / b.quanti)));
+        return el('div', 'passo-m' + (basta ? ' fatto' : ''), el('div', 'chi', el('span', '', tr(dato?.nome ?? b.nome)), el('small', '', t('nome.livello', { n: dato?.livello ?? c.livello }) + (dove ? '' : ' · ' + t('missioni.non_qui')))), el('div', 'conto', el('b', '', `${fatti} / ${b.quanti}`), barra), vai);
+      });
+      const oggetti = premi.map((o) => { const n = el('div', 'premio-o', iconaDi(o.id, o.piu, 56), el('b', 'piu', '+' + o.piu)); f.suggerisci(n, () => schedaOggetto(o, s)); if (cx.tocco) n.addEventListener('click', () => f.mostraScheda(schedaOggetto(o, s), n.getBoundingClientRect(), true)); return n; });
+      const premio = el('div', 'premio', el('span', 'esp-p', t('diario.esp', { n: num(curvaDi(c.livello).expPerSalire * quota(c.esperienza)) })), el('span', 'aur', copia(iconaOggetto('aurei', 1, 0, 32)), num(c.aurei)), ...oggetti.flatMap((n, i) => (i ? [el('small', '', t('missioni.oppure')), n] : [n])));
+      const fai = !m ? bottone(presto ? t('missioni.dal_livello', { n: c.livello }) : t('missioni.prendi'), () => manda(id, 'prendi'), 'forte grande') : m.pronta ? bottone(t('missioni.consegna'), () => consegna(id, m, premi), 'forte grande') : bottone(t('missioni.lascia'), () => f.chiedi(t('missioni.lascia_sicuro'), t('missioni.lascia'), () => manda(id, 'lascia')));
+      fai.disabled = !m && presto; dentro.push(el('div', 'caccia' + (m?.pronta ? ' pronta' : ''), el('h4', '', titoloMissione(c), el('small', '', t(m ? (m.pronta ? 'missioni.pronta' : 'missioni.in_corso') : presto ? 'missioni.presto' : 'missioni.nuova'))), el('div', 'passi', ...righe), el('div', 'paga', el('div', 'capo', el('span', '', t('missioni.ricompensa'))), premio, fai)));
+      const dopo = CACCE.filter((k) => k.livello > c.livello).slice(0, QUANTE_DOPO); if (dopo.length) dentro.push(el('div', 'capo', el('span', '', t('missioni.dopo'))), ...dopo.map((k) => el('div', 'riga', el('b', 'n', String(k.livello)), el('span', '', k.bersagli.map((b) => `${tr(MOSTRI.get(b.mostro)?.nome ?? b.nome)} ${b.quanti}`).join(' · ')))));
+    }
+    nodo.replaceChildren(...dentro.filter((n): n is Node => !!n)); nodo.scrollTop = alto;
+  }
+  disegna(); return { larga: 470, nodo, aggiorna(c) { if (c.has('missioni') || c.has('cacciaFatta') || c.has('livello') || c.has('mappa')) disegna(); } };
+};
