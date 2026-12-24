@@ -239,8 +239,22 @@ def sfaccetta(V, colore, ruv=.1, met=0., luce=None, forza=0, trasf=None, mat='pi
     for i, t in enumerate(T):
         if np.cross(V[t[1]] - V[t[0]], V[t[2]] - V[t[0]]) @ (V[t[0]] - c) < 0: T[i] = t[::-1]
     # facce complanari insieme: stesso colore per faccia
-    P = V[T].reshape(-1, 3); k = np.round(H.equations[:, :3], 2); r = np.random.default_rng(seme); toni = {}; f = np.array([toni.setdefault(tuple(q), r.uniform(1 - var, 1 + var)) for q in k]); f = np.repeat(f, 3)[:, None]
-    col = lin(colore) * f; e = (lin(luce) * forza * f**2) if luce else np.zeros_like(P); return aggiungi(P, np.arange(len(P)).reshape(-1, 3), col, np.array([met, ruv, 0]), e, trasf, mat, liscio=False)
+    k = np.round(H.equations[:, :3], 2); r = np.random.default_rng(seme); toni = {}; f = np.array([toni.setdefault(tuple(q), r.uniform(1 - var, 1 + var)) for q in k])
+    # ogni faccia si suddivide: spigoli chiari e consumati, nuvole e fratture dentro la pietra, più scura verso il basso
+    n = 26; ab = np.array([(i, j) for i in range(n + 1) for j in range(n + 1 - i)]) / n; B = np.c_[1 - ab.sum(1), ab]; ix = {(i, j): m for m, (i, j) in enumerate((i, j) for i in range(n + 1) for j in range(n + 1 - i))}
+    S = np.array([(ix[i, j], ix[i + 1, j], ix[i, j + 1]) for i in range(n) for j in range(n - i)] + [(ix[i + 1, j], ix[i + 1, j + 1], ix[i, j + 1]) for i in range(n - 1) for j in range(n - 1 - i)])
+    R = np.linalg.norm(V.max(0) - V.min(0)); camp = np.random.default_rng(seme + 40).uniform(-1, 1, (24, 24, 24)); ru = lambda P, sc: nd.map_coordinates(camp, [((P[:, i] - c[i]) / R * sc + 11) % 22 for i in range(3)], order=2)
+    PP, QQ, CC, EE = [], [], [], []; a = lin(colore)
+    for i, t in enumerate(T):
+        P = B @ V[t]; d = np.full(len(P), 9e9)
+        for m in range(3):   # spigolo opposto al vertice m, se di là c'è un'altra faccia
+            o = [t[q] for q in range(3) if q != m]
+            for nb in H.neighbors[i]:
+                if set(o) <= set(H.simplices[nb]) and tuple(k[nb]) != tuple(k[i]): u = unita(V[o[1]] - V[o[0]]); w = P - V[o[0]]; d = np.minimum(d, np.linalg.norm(w - (w @ u)[:, None] * u, axis=1))
+        nube = ru(P, 7) * .6 + ru(P, 17) * .4; ven = np.exp(-((ru(P, 5.) + ru(P, 12) * .35) / .055) ** 2) * (ru(P + 3.3, 4) > -.1); y = (P[:, 1] - V[:, 1].min()) / max(np.ptp(V[:, 1]), 1e-6); sp = np.exp(-(d / (R * .011)) ** 2) * np.clip(.75 + nube * .9, 0, 1); dentro_ = gr(0, R * .13, d)
+        q = f[i] * (.62 + .5 * y) * (1 + nube * .55) * (1.22 - .5 * dentro_); chiaro = np.clip(sp * .62 + ven * .34, 0, 1)[:, None]; PP.append(P); QQ.append(S + len(P) * i); col = a * q[:, None]; CC.append(col * (1 - chiaro) + np.clip(a * 1.5 + .38, 0, 1) * chiaro)
+        EE.append((lin(luce) * (forza * q ** 2)[:, None] * (1 - chiaro * .5) + (lin(luce) * .7 + .1) * chiaro * forza * .8) if luce else np.zeros_like(P))
+    P = np.concatenate(PP); return aggiungi(P, np.concatenate(QQ), np.concatenate(CC), np.array([met, ruv, 0]), np.concatenate(EE), trasf, mat, liscio=False)
 
 def _nodo(nt, tipo, **v):
     n = nt.nodes.new(tipo)
