@@ -20,6 +20,8 @@ const serieDi = (livello: number) => DATI.oggetti.serie.filter((s) => s.livello 
 export const materialeDi = (livello: number) => slug(serieDi(livello).materialePotenziamento);
 const pezzi = new Map(DATI.oggetti.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello)]));
 const libri = [...CATALOGO.values()].filter((v) => v.abilita).map((v) => v.id);
+/** docs/05.3: dalle Pietre "della classe di chi è nel gruppo" */
+export const libriPer = (chi: readonly Entita[], ids: readonly string[] = libri) => ids.filter((id) => voceCatalogo(id).classi.some((c) => chi.some((e) => e.g?.stato.classe === c)));
 const frammenti = [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_1')).map((v) => v.id);
 
 // --- Incisioni alla caduta
@@ -70,7 +72,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     const fine = C.equipaggiamentoFine / (C.equipaggiamentoComune + C.equipaggiamentoFine);
     for (let i = 0; i < n[1]; i++) prova(vivi, 1, () => pezzo(caso.prova(fine) ? 'fine' : 'comune'));
     prova(vivi, R.raro, () => pezzo('raro'), true);
-    prova(vivi, R.libroAbilita, () => crea(caso.scegli(libri)));
+    prova(vivi, R.libroAbilita, () => crea(caso.scegli(libriPer(vivi))));
     if (L >= DAL.frammento) prova(vivi, R.frammentoEcoDalLivello25, () => crea(caso.scegli(frammenti)));
     prova(vivi, R.cuoreDiPietra, () => crea('cuore_di_pietra', { livello: L }), true);
     prova(vivi, R.trattatoComando, () => crea(slug(DATI.gruppo.comando.libri)), true);
@@ -84,7 +86,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     prova(chi, C.equipaggiamentoFine * x, () => pezzo('fine'));
     const mio = chi[0].g!.oggetti, boss = PERSONALI.has(tipo), sfortuna = boss ? Math.max(0, (mio.sfortuna ?? 0) - SFORTUNA_DOPO + 1) * SFORTUNA_PASSO / 100 : 0;
     const raro = prova(chi, C.equipaggiamentoRaro * x + sfortuna, () => pezzo('raro'), true);
-    if (boss) mio.sfortuna = raro ? 0 : (mio.sfortuna ?? 0) + 1;
+    if (boss && fattoreLivello(L - chi[0].livello) > 0) mio.sfortuna = raro ? 0 : (mio.sfortuna ?? 0) + 1;
     if (L >= DAL.libro) prova(chi, C.libroAbilitaDal15 * x, () => crea(caso.scegli(libri)));
     if (L >= DAL.pergamena) prova(chi, C.pergamenaIncisioneDal15 * x, () => crea('pergamena_dell_incisione'));
     if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti)));

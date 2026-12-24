@@ -4,6 +4,7 @@ import type { Entita, IdEntita, Mondo, SistemaPietre } from '../nucleo.ts';
 import { dist, puntoLibero, sicura } from '../mostri/comune.ts';
 import { mente } from '../mostri/index.ts';
 import { LEGGI, type Contesto } from './leggi.ts';
+import { libriPer } from '../oggetti/bottino.ts';
 
 const P = DATI.pietre;
 export const ANNUNCIO = 2, CADUTA = 3;
@@ -94,7 +95,7 @@ export function creaPietre(m: Mondo): SistemaPietre {
     const tipo = p.p!.lavoro.speciale as Speciale | undefined; if (!tipo) return;
     if (tipo === 'oro') { const g = m.vicine(p.x, p.z, ATTORNO, 'giocatore')[0]; m.s.mostri.crea('predone_bosco', p.x, p.z, { livello: p.livello, sorpresa: 'ladro', ...(g && { bersaglio: g.id }) }); m.manda({ t: 'annuncio', chiave: 'pietra.ladro' }, { vicino: { x: p.x, z: p.z } }); return; }
     let primo: Entita | undefined, max = 0; for (const [id, d] of p.p!.danni) { const g = m.giocatori.get(id); if (g && d > max) { max = d; primo = g; } }
-    if (!primo) return; const chi = m.s.gruppo.vicini(primo), libri = [...CATALOGO.values()].filter((v) => v.abilita && v.livello <= Math.max(p.livello, 15)).map((v) => v.id);
+    if (!primo) return; const chi = m.s.gruppo.vicini(primo), libri = libriPer(chi, [...CATALOGO.values()].filter((v) => v.abilita && v.livello <= Math.max(p.livello, 15)).map((v) => v.id));
     if (libri.length) for (let k = 0; k < MUTA_LIBRI; k++) m.s.oggetti.lascia(p.x, p.z, [{ oggetto: m.s.oggetti.crea(m.caso.scegli(libri)) }], [chi[k % chi.length]!.id]);
   }
 

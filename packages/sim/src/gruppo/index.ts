@@ -43,9 +43,13 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
       for (const x of gr.membri) { di.delete(x); const g = m.giocatori.get(x); if (g) { ruoli.togli(g); delete g.g!.gruppo.rientro; } m.manda({ t: 'gruppo', gruppo: null }, { solo: x }); }
       gruppi.delete(gr.id); return;
     }
-    if (gr.capo === id) passa(gr, gr.membri[0]!);
+    if (gr.capo === id) passa(gr, erede(gr));
     ruoli.applica(tutti(gr), gr.capo, gr.ruoli); avvisa(gr);
   }
+  /** il Comando più alto (docs/01.3); a pari merito chi è nel gruppo da più tempo */
+  const erede = (gr: Gruppo) => { const q = (id: IdEntita) => m.giocatori.get(id)?.g!.stato.comando?.livello ?? 0; return gr.membri.reduce((a, b) => (q(b) > q(a) ? b : a)); };
+  /** chi è caduto dalla linea tiene il suo posto finché può rientrare (docs/01.3) */
+  const pieno = (gr: Gruppo) => gr.membri.length + gr.assenti.length >= G.massimoGiocatori;
   /** il comando passa di mano: i ruoli restano se il nuovo capo può reggerli (docs/01.9) */
   function passa(gr: Gruppo, id: IdEntita) { gr.capo = id; ruoli.riduci(m.giocatori.get(id), gr.ruoli); }
   function entra(gr: Gruppo, g: Entita, insieme = 0) { gr.membri.push(g.id); di.set(g.id, gr); g.g!.gruppo.insieme = insieme; g.g!.gruppo.rientro = nuovaChiave(); avvisa(gr); }
@@ -56,7 +60,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     if (gr && gr.capo !== e.id) return no(e, 'gruppo.non_capo');
     if (b.regno !== e.regno) return no(e, 'gruppo.altro_regno');
     if (di.has(b.id)) return no(e, 'gruppo.gia_in_gruppo');
-    if (gr && gr.membri.length >= G.massimoGiocatori) return no(e, 'gruppo.pieno');
+    if (gr && pieno(gr)) return no(e, 'gruppo.pieno');
     if (inviti.get(b.id)?.some((i) => i.da === e.id && i.scade > m.ora)) return no(e, 'gruppo.gia_invitato');
     if ((rifiuti.get(e.id + '>' + b.id) ?? 0) > m.ora) return no(e, 'gruppo.rifiutato_da_poco');
     const l = (inviti.get(b.id) ?? []).filter((i) => i.scade > m.ora); l.push({ da: e.id, scade: m.ora + INVITO_VALIDO }); inviti.set(b.id, l);
@@ -70,7 +74,8 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     inviti.set(e.id, l.filter((x) => x !== i));
     if (di.has(e.id)) return no(e, 'gruppo.gia_in_gruppo');
     let gr = di.get(capo.id);
-    if (gr && gr.membri.length >= G.massimoGiocatori) return no(e, 'gruppo.pieno');
+    if (gr && gr.capo !== capo.id) return no(e, 'gruppo.invito_scaduto');      // intanto è entrato nel gruppo di un altro
+    if (gr && pieno(gr)) return no(e, 'gruppo.pieno');
     if (!gr) { gr = { id: ++ultimo, capo: capo.id, modo: 'equa', membri: [capo.id], firma: '', ruoli: new Map(), assenti: [] }; gruppi.set(gr.id, gr); di.set(capo.id, gr); capo.g!.gruppo.insieme = 0; capo.g!.gruppo.rientro = nuovaChiave(); }
     entra(gr, e); inviti.delete(e.id); return true;
   }
