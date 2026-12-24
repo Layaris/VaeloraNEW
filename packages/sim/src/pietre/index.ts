@@ -14,7 +14,7 @@ const [PIU, MASSIMO] = (P.vitaPerGruppo.match(/\d+/g) ?? []).map(Number) as [num
 /** "1 ogni 40", "1 ogni 25" */
 const SPECIALI = Object.fromEntries([['oro', "Pietra d'Oro"], ['muta', 'Pietra Muta']].map(([k, nome]) => { const t = P.tipiSpeciali.find((x) => x.nome === nome)!; return [k, { nome, uno: Number(/1 ogni (\d+)/.exec(t.quanto)![1]) }]; })) as Record<Speciale, { nome: string; uno: number }>;
 type Speciale = 'oro' | 'muta';
-/** la Muta ha vita doppia e lascia libri in più */ const MUTA_VITA = 2, MUTA_LIBRI = 2;
+/** la Muta ha vita doppia e lascia libri in più */ const MUTA_VITA = P.numeriSpeciali.vitaMuta, MUTA_LIBRI = P.numeriSpeciali.libriInPiuMuta;
 /** quota dei punti della mappa occupati insieme: ne resta sempre uno libero, così la prossima cade altrove */
 const PUNTI_USATI = 0.75, PRIMA = [15, 90] as const;
 

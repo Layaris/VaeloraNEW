@@ -18,17 +18,11 @@ import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
 
-// Numeri che i dati non danno (proposte, da spostare in dati/ quando Daniele le approva).
-/** Prezzo di un pezzo comune = quanti mostri del suo livello bisogna uccidere per pagarlo. Rivendendo al 20% ciò che cade si resta dentro il +50% di dati/economia.json. */
-const MOSTRI_PER_PEZZO = 40;
-const PESO_PREZZO: Record<string, number> = { arma: 1.6, armatura: 1.4, mano2: 1, elmo: 1, stivali: 0.8, bracciali: 0.8, collana: 0.8, orecchini: 0.8, cintura: 0.7 };
-/** Pozione = l'incasso medio di un mostro 5 livelli sopra la taglia. */
-const POZIONE_OLTRE = 5;
-/** Valore in mostri uccisi delle altre voci (si vendono al 20%, i PNG non le hanno nel listino). */
-const VALORE: Record<string, number> = { materiale: 1.5, scheggia: 30, cuore: 200, aiuto: 100, libro: 40, pergamena: 60, consumabile: 6, frammento: 60 };
+/** prezzi e merce delle botteghe: dati/oggetti.json, "botteghe". Rivendendo al 20% ciò che cade si resta dentro il +50% di dati/economia.json. */
+const B = D.botteghe, VALORE = B.valore;
 /** Quanti stanno in una casella. "Portata massima 200 per tipo" (docs/06.7). */
-export const PILA = 200;
-export const QUOTA_VENDITA = 0.2, VENDITA_PER_GRADO = 0.5;
+export const PILA = B.pila;
+export const QUOTA_VENDITA = B.quotaVendita, VENDITA_PER_GRADO = B.venditaPerGrado;
 /** Ardore: i fallimenti di fila contano sempre, ma scaldano i tentativi da questo grado in su (docs/06.4). */
 export const ARDORE_DAL_GRADO = 6;
 
@@ -96,13 +90,13 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
   ];
   for (const t of tipi) for (const s of D.serie) metti({
     id: `${slug(t.nome)}_${s.livello}`, nome: `${t.nome} ${s.nome}`, categoria: t.categoria, tipo: slug(t.nome), serie: s.livello, posto: t.posto, classi: t.classi,
-    livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, MOSTRI_PER_PEZZO * PESO_PREZZO[t.posto]), ...(t.dueMani && { dueMani: true }),
+    livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, B.mostriPerPezzo * (B.peso as Record<string, number>)[t.posto]), ...(t.dueMani && { dueMani: true }),
   });
   // --- pozioni e consumabili
   for (const c of D.consumabili) {
     if ('taglie' in c && c.taglie) for (const g of c.taglie) {
       const [taglia, liv] = g.split(' '), tipo = c.nome.includes('Rossa') ? 'vita' : 'mana';
-      metti({ id: `pozione_${tipo}_${liv}`, nome: `${c.nome} ${taglia}`, categoria: 'pozione', tipo: `pozione_${tipo}`, livello: +liv, prezzo: mostri(+liv + POZIONE_OLTRE, 1), pozione: tipo, effetto: c.effetto });
+      metti({ id: `pozione_${tipo}_${liv}`, nome: `${c.nome} ${taglia}`, categoria: 'pozione', tipo: `pozione_${tipo}`, livello: +liv, prezzo: mostri(+liv + B.pozioneOltre, 1), pozione: tipo, effetto: c.effetto });
     } else metti({ id: slug(c.nome), nome: c.nome, categoria: 'consumabile', tipo: slug(c.nome), livello: 1, prezzo: mostri(15, VALORE.consumabile), effetto: c.effetto });
   }
   for (const p of D.pergamene) metti({ id: slug(p.nome), nome: p.nome, categoria: 'pergamena', tipo: slug(p.nome), livello: 1, prezzo: prezzoScritto(p.dove) ?? mostri(15, VALORE.pergamena), effetto: p.effetto });
@@ -228,21 +222,16 @@ const AIUTI = new Map(P.aiuti.filter((a) => a.id === 'sigillo_fabbro' || a.id ==
 // ------------------------------------------------------------------ negozi
 /** Le botteghe del Borgo vendono le serie comuni fino al livello massimo della mappa (dati/mappe.json). */
 const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!.livelli[1];
-/** Pergamene in vendita. Il Rinnovo costa quanto dicono i dati ("Bottegaia 20.000 Aurei x fattore di livello"). */
-const PERGAMENE_IN_VENDITA = new Set(['pergamena_del_rinnovo', 'pergamena_del_ritorno']);
 /** lo stesso fattore del Fabbro: (livello / 15) al quadrato, mai sotto 1 */
 export const fattoreDiLivello = (livello: number) => Math.max(1, (livello / 15) ** 2);
-const NEGOZI: Record<string, (v: VoceCatalogo) => boolean> = {
-  mercante_generale: (v) => PERGAMENE_IN_VENDITA.has(v.id) || v.categoria === 'pozione' || v.categoria === 'gioiello' || v.posto === 'bracciali' || v.posto === 'cintura',
-  mercante_stoffe: (v) => v.posto === 'armatura' || v.posto === 'elmo' || v.posto === 'stivali',
-  maestro_armi: (v) => v.posto === 'arma' || v.posto === 'mano2',
-  pescatore: (v) => v.tipo === 'esca',
-};
+/** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Bottegaia 20.000 Aurei x fattore di livello"). */
+const NEGOZI = B.vende as Record<string, string[]>;
+const vende = (negozio: string, v: VoceCatalogo) => { const l = NEGOZI[negozio]!; return l.includes(v.id) || l.includes(v.posto ?? v.categoria) || l.includes(v.tipo); };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);
 /** Che cosa vende un negozio, in ordine di catalogo. `voce` è quello che va nel comando 'compra'. Con `livello` (del giocatore) restano solo le pozioni della sua taglia: sono le uniche che può comprare. */
 export function listino(negozio: string, livello?: number): { voce: string; prezzo: number }[] {
   if (!negozioEsiste(negozio)) return [];
-  return [...CATALOGO.values()].filter((v) => NEGOZI[negozio](v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
+  return [...CATALOGO.values()].filter((v) => vende(negozio, v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
     .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.prezzo }));
 }
 

@@ -366,5 +366,75 @@
   "frammentoEcoDal25": 0.001,
   "oggettoRicerca": 0.02,
   "protezioneSfortuna": "per gli oggetti rari dei boss: dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione, si azzera quando cade"
- }
+ },
+ "botteghe": {
+  "_nota": "Prezzi dei PNG e che cosa vende ogni bottega. mostriPerPezzo: quanti mostri del suo livello servono per pagare un pezzo comune, per il peso del tipo. valore: mostri uccisi per le altre voci. pozioneOltre: la pozione costa l'incasso medio di un mostro tanti livelli sopra la taglia. Numeri di partenza, da approvare.",
+  "mostriPerPezzo": 40,
+  "peso": {
+   "arma": 1.6,
+   "armatura": 1.4,
+   "mano2": 1,
+   "elmo": 1,
+   "stivali": 0.8,
+   "bracciali": 0.8,
+   "collana": 0.8,
+   "orecchini": 0.8,
+   "cintura": 0.7
+  },
+  "pozioneOltre": 5,
+  "valore": {
+   "materiale": 1.5,
+   "scheggia": 30,
+   "cuore": 200,
+   "aiuto": 100,
+   "libro": 40,
+   "pergamena": 60,
+   "consumabile": 6,
+   "frammento": 60
+  },
+  "quotaVendita": 0.2,
+  "venditaPerGrado": 0.5,
+  "pila": 200,
+  "vende": {
+   "mercante_generale": [
+    "pergamena_del_rinnovo",
+    "pergamena_del_ritorno",
+    "pozione",
+    "collana",
+    "orecchini",
+    "bracciali",
+    "cintura"
+   ],
+   "mercante_stoffe": [
+    "armatura",
+    "elmo",
+    "stivali"
+   ],
+   "maestro_armi": [
+    "arma",
+    "mano2"
+   ],
+   "pescatore": [
+    "esca"
+   ]
+  }
+ },
+ "corredoIniziale": {
+  "pozioni": {
+   "vita": 20,
+   "mana": 10
+  }
+ },
+ "insieme": [
+  {
+   "pezzi": 3,
+   "bonus": "vita %",
+   "valore": 3
+  },
+  {
+   "pezzi": 5,
+   "bonus": "attacco %",
+   "valore": 3
+  }
+ ]
 }

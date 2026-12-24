@@ -19,9 +19,6 @@ import { creaUso } from './usa.ts';
 /** raccolta automatica ogni tanti passi */ const OGNI = Math.round(0.2 / PASSO);
 /** cose buttate a mano che uno può avere a terra insieme: ogni pezzo pesa sul mondo di tutti */ const BUTTATI_MASSIMI = 40;
 /** docs/03.3: 3 libri qualsiasi = 1 a scelta */ const SAGGIO = DATI.regole.abilita.saggio;
-const POZIONI_INIZIALI = { vita: 20, mana: 10 };
-/** docs/06.2 "Insieme": pezzi della stessa serie -> bonus in % */
-const INSIEME: [number, string, number][] = [[3, 'vita %', 3], [5, 'attacco %', 3]];
 /** docs/06.4: "a +8 e +9 l'annuncio compare nella chat della mappa" */ const ANNUNCIO_DAL_GRADO = 8;
 /** id che nessuno ha: finché si tira il dado non raccoglie nessuno */ const NESSUNO = 0;
 /** si raccolgono da soli (docs/30): il resto con un tasto */
@@ -53,7 +50,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       const st = e.g!.stato, classe = DATI.classi.classi.find((c) => c.id === st.classe)!, arma = classe.armi[0].tipo.replace(' ', '_');
       const corazza = DATI.oggetti.armature.find((a) => a.classe === st.classe)!.nome.toLowerCase().replace(' ', '_');
       for (const id of [`${arma}_1`, `${corazza}_1`, 'stivali_1']) { const o = battezza(e, s.crea(id), m.caso); st.indossato[voceCatalogo(id).posto!] = o; }
-      st.pozioni = { ...POZIONI_INIZIALI };
+      st.pozioni = { ...DATI.oggetti.corredoIniziale.pozioni };
       m.sporca(e, 'borsa', 'indossato', 'pozioni'); vesti(e); m.s.giocatore.ricalcola(e);
     },
     bonus(e) {
@@ -67,7 +64,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
         if (v.serie) serie.set(v.serie, (serie.get(v.serie) ?? 0) + 1);
         if (posto === 'arma') r.arma = { tipo: v.tipo, livello: o.livello, piu: o.piu };
       }
-      for (const n of serie.values()) for (const [quanti, k, v] of INSIEME) if (n >= quanti) piu(k, v);
+      for (const n of serie.values()) for (const i of DATI.oggetti.insieme) if (n >= i.pezzi) piu(i.bonus, i.valore);   // docs/06.2: pezzi della stessa serie
       return r;
     },
     lascia(x, z, cosa, di) { posa(x, z, cosa.map((c) => ({ ...c, di })), RISERVA); },

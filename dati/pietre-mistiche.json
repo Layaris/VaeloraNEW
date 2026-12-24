@@ -56,6 +56,7 @@
  },
  "proprieta": "il bottino è del giocatore o del gruppo che ha fatto più danno; chi ha fatto almeno il 15% riceve esperienza e aurei in proporzione",
  "differenzaLivello": "bottino pieno fino a 10 livelli di differenza, metà fino a 15, niente oltre (in alto e in basso)",
+ "numeriSpeciali": {"aureiOro": 3, "vitaMuta": 2, "libriInPiuMuta": 2},
  "tipiSpeciali": [
   {
    "nome": "Pietra d'Oro",

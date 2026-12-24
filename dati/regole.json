@@ -259,6 +259,7 @@
   "raccoltaAutomaticaMetri": 2,
   "ricomparsaConFollaMassimo": 2.0,
   "quotaMinimaContributo": 0.15,
+  "bottiniAntico": 5,
   "zoneInFermento": {
    "perMappa": 2,
    "ogniOre": 2,

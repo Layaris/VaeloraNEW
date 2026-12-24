@@ -15,10 +15,10 @@ const resa = (g: Entita, caduto: Entita) => { const d = Math.abs(g.livello - cad
 const expPerSalire = (l: number) => curvaDi(l).expPerSalire;
 
 /** il forziere dell'Antico: quante volte si tira il bottino */
-const FORZIERE = 5;
+const FORZIERE = regole.farming.bottiniAntico;
 
 /** la Pietra d'Oro dà solo Aurei, tanti; il ladro che ne esce ha nel sacco altrettanto */
-const ORO = 3;
+const ORO = pietre.numeriSpeciali.aureiOro;
 
 export interface Squadra { membri: Entita[]; modo: 'equa' | 'livello'; gruppo: number | null }
 
