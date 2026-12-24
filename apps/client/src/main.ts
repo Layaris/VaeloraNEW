@@ -10,6 +10,7 @@ import { nuovoMoto, passoMoto, PASSO_MOTO, SCHIVATA_T, CORSA, type Voglia } from
 import { Azioni } from './gioco/azioni.ts';
 import { collegaComandi } from './comandi/tastiera.ts';
 import { Effetti } from './effetti/abilita.ts';
+import { PietraMistica } from './effetti/pietra.ts';
 import { mondoProvvisorio, PersonaggioProvvisorio } from './gioco/provvisorio.ts';
 
 const parametri = new URLSearchParams(location.search);
@@ -69,6 +70,11 @@ async function avvia() {
   const interfaccia = parametri.get('interfaccia') === '0' ? null : (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia() {}, azione, tocco: matchMedia('(pointer: coarse)').matches });
   void interfaccia; void (null as unknown as SchedaEntita);
 
+  const pietre: PietraMistica[] = [];
+  if (parametri.has('pietra')) { // scena di prova: ?pietra=branco&cadetra=2.6
+    const g = numero('dir', nascita.dir), d = numero('lontana', 11), q = new PietraMistica(scena, effetti, mappa.altezza, px + Math.sin(g) * d, pz + Math.cos(g) * d, parametri.get('pietra')!, (f) => vista.scuoti(f)); pietre.push(q); q.cade(0, numero('cadetra', 2.6));
+  }
+
   // ------------------------------------------------ un passo di gioco
   function passo(dt: number) {
     if (fermo > 0) { fermo -= dt; dt *= 0.06; } // fermo immagine: solo un respiro, mai la camera
@@ -90,7 +96,7 @@ async function avvia() {
     const v = Math.hypot(moto.vx, moto.vz); const st: Azione = moto.schiva > 0 ? 'schiva' : v > 3.2 ? 'corre' : v > 0.25 ? 'cammina' : 'fermo';
     eroe.radice.position.copy(pos); eroe.radice.rotation.y = dir; eroe.stato(st, v); eroe.aggiorna(dt, camera.position.distanceTo(pos)); eroe.radice.updateMatrixWorld(true);
     if (!m) autore.dir = dir;
-    eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.aggiorna(tempo, punta, base);
+    eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.aggiorna(tempo, punta, base); for (const q of pietre) q.aggiorna(dt, tempo);
     vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos);
   }
 

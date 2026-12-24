@@ -6,7 +6,7 @@ import { Scia } from './scia.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const COLORI = {
-  oro: C(1.9, 1.02, 0.27), oroScuro: C(0.95, 0.30, 0.05), brace: C(1.9, 0.55, 0.10), rosso: C(1.5, 0.16, 0.05), acciaio: C(0.75, 0.9, 1.15), acciaioScuro: C(0.16, 0.28, 0.55),
+  oro: C(1.55, 0.70, 0.11), oroScuro: C(1.0, 0.24, 0.02), brace: C(1.6, 0.36, 0.04), rosso: C(1.5, 0.16, 0.05), acciaio: C(0.42, 0.72, 1.15), acciaioScuro: C(0.08, 0.2, 0.6),
   terra: C(0.42, 0.29, 0.17), foglia: C(0.32, 0.36, 0.09), fogliaSecca: C(0.62, 0.33, 0.08),
 };
 const caso = (a: number, b: number) => a + Math.random() * (b - a);
@@ -30,7 +30,7 @@ export class Effetti {
     for (let i = 0; i < quanti; i++) { const a = caso(0, 6.28), v = spinta * caso(0.5, 1); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(0.2, su), vz: Math.cos(a) * v, durata: caso(0.45, 1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.18, 0.42), freno: 3 }); }
   }
   scintille(x: number, y: number, z: number, dir: number, quanti: number, colore: THREE.Color, apertura = 1.1, forza = 7) {
-    for (let i = 0; i < quanti; i++) { const a = dir + caso(-apertura, apertura), v = caso(forza * 0.35, forza); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(-0.5, forza * 0.6), vz: Math.cos(a) * v, durata: caso(0.18, 0.5), colore, tipo: SCINTILLA, grandezza: caso(0.012, 0.026), peso: 14, freno: 2 }); }
+    for (let i = 0; i < quanti; i++) { const a = dir + caso(-apertura, apertura), v = caso(forza * 0.35, forza); this.particelle.nasce({ x, y, z, vx: Math.sin(a) * v, vy: caso(-0.5, forza * 0.6), vz: Math.cos(a) * v, durata: caso(0.18, 0.5), colore, tipo: SCINTILLA, grandezza: caso(0.018, 0.036), peso: 14, freno: 2 }); }
   }
   /** il colpo è arrivato: scintille, piccola onda, fermo immagine */
   impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro) {
@@ -54,7 +54,7 @@ export class Effetti {
     for (let k = 0; k < 5; k++) this.forme.nasce('arco', { x: a.pos.x, y: a.pos.y + 0.75 + (k % 3) * 0.32, z: a.pos.z, dir: a.dir + k * 1.9, raggio: 2.6 + (k % 3) * 0.6, durata: 0.42, ritardo: durata * (0.08 + k * 0.16), colore: k % 2 ? COLORI.acciaio : COLORI.oro, colore2: k % 2 ? COLORI.acciaioScuro : COLORI.oroScuro, inclina: caso(-0.16, 0.16), rolla: caso(-0.12, 0.12), giraAl: 13, segui: () => this.tmp.set(a.pos.x, a.pos.y + 0.75 + (k % 3) * 0.32, a.pos.z) });
     for (let g = 0; g < 3; g++) this.tra(durata * (0.25 + g * 0.27), () => {
       this.regia.scuoti(0.2 + g * 0.12);
-      for (let i = 0; i < 14; i++) { const b = caso(0, 6.28), r = caso(2.4, raggio), v = caso(3, 6); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 1.4), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * v - Math.sin(b) * 1.5, vy: caso(0.6, 2.4), vz: -Math.sin(b) * v - Math.cos(b) * 1.5, durata: caso(0.7, 1.5), colore: Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.05, 0.1), peso: 1.6, freno: 1.4 }); }
+      for (let i = 0; i < 20; i++) { const b = caso(0, 6.28), r = caso(1.6, raggio), v = caso(3, 6); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 1.4), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * v - Math.sin(b) * 1.5, vy: caso(0.6, 2.4), vz: -Math.sin(b) * v - Math.cos(b) * 1.5, durata: caso(0.7, 1.5), colore: Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.07, 0.14), peso: 1.6, freno: 1.4 }); }
       for (let i = 0; i < 8; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 3.2, y: a.pos.y + 0.15, z: a.pos.z + Math.cos(b) * 3.2, vx: Math.cos(b) * 3.5, vy: 0.5, vz: -Math.sin(b) * 3.5, durata: caso(0.5, 0.9), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.25, 0.5), freno: 2.4 }); }
     });
     this.lampo(a.pos.x, a.pos.y + 1.2, a.pos.z, COLORI.oro, 16, durata); void segui;

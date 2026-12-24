@@ -15,7 +15,7 @@ const FRAG = `varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying 
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ vec2 q=vUv*2.-1.; float a; vec3 c=vCol.rgb;
  if(vTipo<.5){ a=smoothstep(1.,.0,abs(q.x))*smoothstep(1.,.2,abs(q.y)); a*=1.-vEta*vEta; }
- else if(vTipo<1.5){ float r=length(q); float m=n(q*2.2+vCol.r*9.)*.6+n(q*5.)*.4; a=smoothstep(1.,.25,r+m*.55-.2)*.42*smoothstep(0.,.12,vEta)*(1.-vEta); c*=.8+.35*(q.y*.5+.5); }
+ else if(vTipo<1.5){ float r=length(q); float m=n(q*2.2+vCol.r*9.)*.6+n(q*5.)*.4; a=smoothstep(1.,.25,r+m*.55-.2)*.62*smoothstep(0.,.03,vEta)*(1.-vEta); c*=.62+.75*(q.y*.5+.5)*(.7+.6*m); }
  else if(vTipo<2.5){ float r=abs(q.x)-(1.-q.y*q.y)*.62; a=smoothstep(.06,-.02,r)*smoothstep(1.,.8,vEta); c*=.75+.4*smoothstep(-.6,.6,q.x); }
  else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
  if(a<.01) discard; gl_FragColor=vec4(c,a);
