@@ -1,11 +1,14 @@
 // Un altro giocatore visto da noi: stesso modello del nostro, mosse col nome della simulazione.
+import type { Object3D, Vector3 } from 'three';
 import type { Azione } from '@vaelora/protocol';
 import type { Corpo } from './creatura.ts';
 import { gesto } from './azioni.ts';
 
 export class AltroGiocatore implements Corpo {
   readonly altezza = 1.85; private forte = false; private vuole = { vel: 0, dir: 0 };
-  constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean): void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }) {}
+  constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }) { p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
+  /** la lama sta tagliando: la scia nasce dalla sua lama vera, come la nostra */ taglia = false;
+  lama(punta: Vector3, base: Vector3) { if (!this.p.puntaLama || !this.p.baseLama) return false; this.p.radice.updateMatrixWorld(true); this.p.puntaLama.getWorldPosition(punta); this.p.baseLama.getWorldPosition(base); return true; }
   get radice() { return this.p.radice; }
   stato(a: Azione, v: number) {
     // le mosse arrivano già come evento: qui conta solo se sta andando da qualche parte, così parte, frena e gira come il nostro
