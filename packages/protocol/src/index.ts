@@ -246,7 +246,7 @@ export interface StatoGiocatore {
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
   /** Lacrima dell'Eco accesa: alla prossima caduta contro un mostro non si perde esperienza, e si spegne */ lacrima?: boolean;
-  /** missioni in corso */ missioni?: StatoMissione[];
+  /** missioni in corso */ missioni?: StatoMissione[]; /** la bacheca del Borgo (docs/10.4): quanti incarichi si possono ancora fare; manca finché la bacheca è spenta. giorno: a che giorno italiano sono stati contati */ bacheca?: { restano: number; giorno: number };
   /** ultima Caccia del Capitano consegnata: la prossima è questa più uno */ cacciaFatta?: number;
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;

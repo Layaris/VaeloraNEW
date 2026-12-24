@@ -5,7 +5,7 @@ import type { Comando, Entita } from '../nucleo.ts';
 import { banco, type Banco, mappaPiatta } from '../mondo/banco.ts';
 import { mente } from '../mostri/index.ts';
 import { creaSimulazione } from '../simulazione.ts';
-import { MISSIONI } from './index.ts';
+import { incaricoDi, MISSIONI } from './index.ts';
 
 let n = 0;
 const manda = (b: Banco, e: Entita, c: Record<string, unknown>, op = 'm' + ++n) => { b.sim.comando(e.id, { op, ...c } as unknown as Comando); return b.tipo('esito').filter((x) => x.op === op).at(-1)!; };
@@ -69,6 +69,15 @@ describe('il motore regge anche altri tipi (missioni finte, solo qui)', () => {
       if (con) missione(b, e, 'prova_fabbro', 'prendi'); for (let k = 0; k < 3; k++) if (!(manda(b, e, { t: 'potenzia', casella: st.borsa.findIndex((o) => o?.id === 'spada_1'), aiuti: [] }).dati as { riuscito: boolean }).riuscito) f++;
       if (con) { expect(st.missioni![0]!.pronta).toBe(true); expect(missione(b, e, 'prova_dopo', 'prendi').motivo).toBe('missione.ordine'); expect(missione(b, e, 'prova_fabbro', 'consegna').ok).toBe(true); expect(missione(b, e, 'prova_fabbro', 'prendi').motivo).toBe('missione.gia_fatta'); expect(missione(b, e, 'prova_dopo', 'prendi').ok).toBe(true); } } return f; };
     expect(falliti(true)).toBe(0); expect(falliti(false)).toBeGreaterThan(0);
+  });
+  it('la bacheca del Borgo: tre al giorno, fino a nove insieme, in tutto il 5% del livello; con l\'elenco vuoto è spenta', () => {
+    expect(DATI.regole.bacheca.incarichi).toEqual([]); const spenta = banco(); expect(spenta.giocatore(0, 0, 8).g!.stato.bacheca).toBeUndefined();
+    const q = incaricoDi({ id: 'orsi', fai: 'uccidi', cosa: 'orso_bruno', quanti: 2, da: 5, a: 10 }); MISSIONI.set(q.id, q);
+    try {
+      const b = banco(), e = b.giocatore(0, 0, 8), st = e.g!.stato; let ora = 86400 * 20000 + 43200; b.m.adesso = () => ora; delete st.bacheca; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3);
+      for (let k = 0; k < 3; k++) { expect(missione(b, e, q.id, 'prendi').ok).toBe(true); expect(st.missioni![0]).toMatchObject({ tipo: 'bacheca', livello: 8 }); for (let j = 0; j < 2; j++) b.m.s.missioni!.fatto(e, 'uccidi', 'orso_bruno'); expect(missione(b, e, q.id, 'consegna').dati).toMatchObject({ esperienza: Math.round((curvaDi(8).expPerSalire * 0.05) / 3) }); }
+      expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.domani'); ora += 86400; b.avanza(10.1); expect(st.bacheca!.restano).toBe(3); ora += 86400 * 9; b.avanza(10.1); expect(st.bacheca!.restano).toBe(9); livella(b, e, 11); expect(missione(b, e, q.id, 'prendi').motivo).toBe('missione.troppo_alto');
+    } finally { MISSIONI.delete(q.id); }
   });
   it('nessuna missione vera, oggi, rende sicuro il Fabbro', () => { expect([...MISSIONI.values()].some((q) => q.passi.some((p) => p.sicuroFino))).toBe(false); });
 });

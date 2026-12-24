@@ -106,6 +106,13 @@
    "nota": "+50% di esperienza dai mostri finché dura la scorta; si accumula quando esci dal gioco in un villaggio"
   }
  },
+ "bacheca": {
+  "_nota": "docs/10.4: 3 incarichi al giorno, si accumulano per 3 giorni, 5% del livello in tutto. Quali incarichi non è scritto (docs/35): con l'elenco vuoto la bacheca è spenta. Un incarico: { id, fai: uccidi | pietra | potenzia, cosa, quanti, da, a }",
+  "alGiorno": 3,
+  "giorniInsieme": 3,
+  "quotaLivello": 0.05,
+  "incarichi": []
+ },
  "cornoDelBranco": {
   "_nota": "docs/06.7: raggio in metri e attesa in secondi non sono decisi (docs/35, riga 13 delle proposte). Finché sono null il corno non suona e non si trova",
   "raggio": null,
