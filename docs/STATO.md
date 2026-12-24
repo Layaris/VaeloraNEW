@@ -55,6 +55,12 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Borgo (borgo-13) | 87, approvato | chiome troppo chiare, gomito del fabbro, pali davanti ai pilastri |
 | 24/12/2026 | Valle (valle-09) | 81, respinta | due stili di foglie, acqua opaca, cortecce uguali |
 | 24/12/2026 | Abitanti (paesani-14) | 83, respinti (era 77) | pelle del viandante, baffi incollati, busto del fabbro |
+| 24/12/2026 | Quattordicesimo giro: guerriero (guerriero-10) | 82, respinto (era 77) | mandibola larga, occhi senza luce, chiazze sulla pelle in ombra, drago simmetrico |
+| 24/12/2026 | Quattordicesimo giro: movimento (passo-11) | 93, approvato sui fotogrammi | colpito mentre attacca, spada nell'arresto |
+| 24/12/2026 | Quattordicesimo giro: combattimento | 88, approvato sui fotogrammi | bersaglio al bordo, nastri a bandiera, contatti |
+| 24/12/2026 | Quattordicesimo giro: Borgo (borgo-14) | 88, approvato | tronco grande, ombre a destra, foschia |
+| 24/12/2026 | Quattordicesimo giro: valle (valle-10) | 83, respinta | rocce, sassi nel ruscello, tronchi |
+| 24/12/2026 | Quattordicesimo giro: abitanti (paesani-15) | 86, approvati | baffi, sguardi fissi |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
