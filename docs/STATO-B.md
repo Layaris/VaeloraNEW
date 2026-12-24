@@ -29,6 +29,9 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video |
 | Scheletro (Ossuto Errante) | 62 | 85,3 | mandato, al quinto giro |
 | Fondo della fucina | 80 | 87 | mandato |
+| Maestro delle Vie e Saggio | 70 | 86 | approvati |
+| Nomi, grado e modalità | 76 | 81 | difetti corretti, aspettano il terzo voto |
+| Cacce e arma sul Fabbro | 81 e 78 | 80 | difetti corretti, aspettano il terzo voto |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
 Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
@@ -56,5 +59,5 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
-5. **Giocatori per canale**: il server ne tiene 100, i dati dicono 300. Proposta: 100 finché non si misura su Cloudflare.
+5. **Giocatori per canale**: deciso da Daniele, nessun limite e fino a 1.000 per canale. Il lavoro sul server è in corso; non misurato su Cloudflare vero.
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).

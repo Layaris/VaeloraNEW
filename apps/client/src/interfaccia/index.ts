@@ -48,9 +48,13 @@ export function stile() {
   document.head.append(s);
 }
 
-/** Il Fabbro si vede davanti all'incudine e non sul suo punto della mappa: finché `VistaMondo.corpiVeri` non c'è (docs/CONTRATTI.md) lo scarto in pixel si calcola qui */
-function scarto(modello: string, x: number, z: number, scala: number, v: VistaMondo): [number, number] {
-  if (modello !== 'fabbro' || v.corpiVeri) return [0, 0]; const p = postoFabbro(2.3), dx = p.x - x, dz = p.z - z, s = Math.sin(v.io.dirCamera), c = Math.cos(v.io.dirCamera); return [scala * (dz * s - dx * c), -scala * (dx * s + dz * c) * 0.35];
+/** Il Fabbro si vede davanti all'incudine e non sul suo punto della mappa: finché `VistaMondo.corpiVeri` non c'è (docs/CONTRATTI.md) nome, cerchio e pulsanti si spostano qui */
+function raddrizza(v: VistaMondo, arch: Archivio): VistaMondo {
+  if (v.corpiVeri) return v; const p = postoFabbro(2.3), dove = v.sulloSchermo.bind(v);
+  return Object.create(v, { sulloSchermo: { value: (id: number, alza: number) => {
+    const q0 = dove(id, alza), q = q0 && { ...q0 }, n = arch.enti.get(id); if (!q || n?.e.tipo !== 'png' || n.e.modello !== 'fabbro') return q;
+    const su = dove(id, alza + 1), m = su ? q.y - su.y : 0, dx = p.x - n.x, dz = p.z - n.z, s = Math.sin(v.io.dirCamera), c = Math.cos(v.io.dirCamera); return { ...q, x: q.x + m * (dz * s - dx * c), y: q.y - m * (dx * s + dz * c) * 0.35 };
+  } } }) as VistaMondo;
 }
 
 export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
@@ -61,7 +65,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
-      if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; const [vx, vy] = scarto(modello, n.x, n.z, alto / 1.9, mondo); return { x: (testa ?? piedi)!.x + vx, su: su + vy, giu: su + alto + vy, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
+      if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; return { x: (testa ?? piedi)!.x, su, giu: su + alto, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
       return null;
     },
     sicuro: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.sicure?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
@@ -70,7 +74,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(t('missioni.vado', { nome: t('png.' + modello) })); },
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
-  let stonaDa = 0, mondo: VistaMondo | null = null;
+  let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
   const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro, negozio, mappa, missioni, saggio: conRicerche(saggio), stalliere, mestieri, gruppo, impostazioni, morte, ...(opz.rete && { canali, conto, persona }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), mani = creaMani(cx), sella = creaSella(cx);
   const indietro = () => finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro });
   // un tocco fuori chiude la scheda con i pulsanti
@@ -98,8 +102,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       } else if (e.t === 'caduto' && e.chi === arch.io) { tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
       else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [formaDi(voceCatalogo(o.id))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
-    aggiorna(dt: number, vista: VistaMondo) {
-      mondo = vista; arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
+    aggiorna(dt: number, vera: VistaMondo) {
+      if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
