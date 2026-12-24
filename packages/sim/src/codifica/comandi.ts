@@ -1,0 +1,77 @@
+// Dal client al server. I comandi frequenti sono binari, gli altri JSON dentro una busta binaria.
+// Il client è ostile: 'leggiComando' non lancia mai errori, ridà un oggetto nuovo con i soli campi previsti, oppure null.
+import type { Comando } from '@vaelora/protocol';
+import { Lettore, Scrittore } from './byte.ts';
+
+/** docs/21.11: oltre questa misura si chiude il collegamento. */
+export const MASSIMO_COMANDO = 4096;
+const T = { json: 0, muovi: 1, salto: 2, attacca: 3, abilita: 4, schiva: 5, eco: 6 } as const;
+
+export function scriviComando(c: Comando): Uint8Array<ArrayBuffer> {
+  const s = new Scrittore();
+  switch (c.t) {
+    case 'muovi': s.u8(c.salto ? T.salto : T.muovi); s.var(c.n); s.i8(Math.round(c.dx * 127)); s.i8(Math.round(c.dz * 127)); s.pos(c.x, c.z); break;
+    case 'attacca': s.u8(T.attacca); s.var(c.n); s.dir(c.dir); s.var(c.bersaglio === undefined ? 0 : c.bersaglio + 1); break;
+    case 'abilita': s.u8(T.abilita); s.var(c.n); s.dir(c.dir); s.str(c.id); s.var(c.bersaglio === undefined ? 0 : c.bersaglio + 1); s.u8(c.punto ? 1 : 0); if (c.punto) s.pos(c.punto.x, c.punto.z); break;
+    case 'schiva': s.u8(T.schiva); s.var(c.n); s.dir(c.dir); break;
+    case 'eco': s.u8(T.eco); s.var(c.ms); break;
+    default: s.u8(T.json); s.str(JSON.stringify(c));
+  }
+  return s.fine();
+}
+
+// ---- controlli: ognuno ridà il valore pulito o lancia
+type Campo = (v: unknown) => unknown;
+const no = (): never => { throw new Error('campo non valido'); };
+const intero = (min: number, max: number): Campo => (v) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : no());
+const testo = (max: number, forma?: RegExp): Campo => (v) => (typeof v === 'string' && v.length > 0 && v.length <= max && (!forma || forma.test(v)) ? v : no());
+const uno = (...valori: string[]): Campo => (v) => (typeof v === 'string' && valori.includes(v) ? v : no());
+const lista = (f: Campo, max: number): Campo => (v) => (Array.isArray(v) && v.length <= max ? v.map((x) => f(x)) : no());
+const forse = (f: Campo): Campo => (v) => (v === undefined ? undefined : f(v));
+const id = intero(0, 2 ** 48), numero = intero(0, 2 ** 48), codice = testo(64, /^[\w.:-]+$/), casella = intero(0, 999), quanti = intero(1, 9999);
+const posto = uno('arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura');
+/** via i caratteri di controllo e quelli che rovesciano il testo */
+const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+/** Completo per forza: un comando nuovo nel contratto senza la sua riga qui non passa il controllo dei tipi (e verrebbe scartato). */
+const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'schiva' | 'eco'>, Record<string, Campo>> = {
+  entra: { nome: testo(16, /^\p{L}[\p{L} '-]{1,15}$/u), classe: uno('guerriero', 'ninja', 'shura', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
+  bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
+  pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: (v) => (typeof v === 'boolean' ? v : no()) }, ordina: {},
+  compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) },
+  caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice },
+  gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo'), chi: forse(id), modo: forse(uno('equa', 'livello')) },
+  rialzati: { dove: uno('qui', 'villaggio') },
+  chat: { canale: uno('vicini', 'gruppo', 'compagnia', 'commercio', 'regno'), testo: (v) => testo(200)((testo(400)(v) as string).replace(PULISCI, '').trim()) },
+};
+function pulisci(v: unknown): Comando {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return no();
+  const t = (v as { t?: unknown }).t;
+  if (typeof t !== 'string' || !Object.hasOwn(FORME, t)) return no();
+  const r: Record<string, unknown> = { t };
+  for (const [k, f] of Object.entries(FORME[t as keyof typeof FORME])) { const x = f(Object.hasOwn(v, k) ? (v as Record<string, unknown>)[k] : undefined); if (x !== undefined) r[k] = x; }
+  return r as Comando;
+}
+
+export function leggiComando(b: ArrayBuffer | Uint8Array): Comando | null {
+  const byte = b instanceof Uint8Array ? b : new Uint8Array(b);
+  if (!byte.length || byte.length > MASSIMO_COMANDO) return null;
+  try {
+    const l = new Lettore(byte), tipo = l.u8();
+    const bersaglio = () => { const n = l.var(); return n ? { bersaglio: n - 1 } : {}; };
+    let c: Comando;
+    switch (tipo) {
+      case T.muovi: case T.salto: {
+        const n = l.var(); let dx = l.i8() / 127, dz = l.i8() / 127; const lungo = Math.hypot(dx, dz);
+        if (lungo > 1) { dx /= lungo; dz /= lungo; }                            // mai più veloce del dovuto
+        c = { t: 'muovi', n, dx, dz, ...l.pos(), ...(tipo === T.salto && { salto: true }) }; break;
+      }
+      case T.attacca: c = { t: 'attacca', n: l.var(), dir: l.dir(), ...bersaglio() }; break;
+      case T.abilita: c = { t: 'abilita', n: l.var(), dir: l.dir(), id: codice(l.str(64)) as string, ...bersaglio(), ...(l.u8() === 1 && { punto: l.pos() }) }; break;
+      case T.schiva: c = { t: 'schiva', n: l.var(), dir: l.dir() }; break;
+      case T.eco: c = { t: 'eco', ms: l.var() }; break;
+      case T.json: c = pulisci(JSON.parse(l.str(MASSIMO_COMANDO))); break;
+      default: return null;
+    }
+    return l.finito ? c : null;
+  } catch { return null; }
+}

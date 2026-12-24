@@ -21,6 +21,8 @@ export interface Simulazione {
   /** eventi per quel giocatore dall'ultima volta, in ordine; li svuota */
   ritira(id: IdEntita): Evento[];
   salva(id: IdEntita): Salvataggio | null;
+  /** il client si è ricollegato: benvenuto e schede da capo, il personaggio è rimasto dov'era */
+  rientra(id: IdEntita): boolean;
 }
 
 const CELLA = 16;
@@ -108,6 +110,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number }): Simulaz
       vista.passo();
     },
     ritira: (id) => vista.ritira(id),
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) vista.entra(e); return !!e; },
     salva(id) { const e = mondo.giocatori.get(id); return e ? s.giocatore.salva(e) : null; },
   };
 }

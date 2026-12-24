@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import type { Comando, Evento, StatoGiocatore } from '@vaelora/protocol';
+import { creaCaso } from '@vaelora/shared';
+import { creaCodificatore, creaDecodificatore, creaGuardiano, creaRegolatore, leggiComando, MASSIMO_COMANDO, scriviComando } from './index.ts';
+
+const oggetto = { uid: 'u1', id: 'spada', quanti: 1, piu: 3, rarita: 'raro' as const, livello: 5, incisioni: [{ tipo: 'vita', valore: 10 }] };
+const stato: StatoGiocatore = {
+  nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar', via: null, livello: 3, esp: 10, espPerSalire: 100, vita: 50.5, vitaMax: 80, mana: 3, manaMax: 9, attacco: 1, difesa: 2, critico: 0.05, velocita: 6.2,
+  caratteristiche: { vit: 1, int: 0, for: 0, des: 2 }, puntiCaratteristica: 0, puntiAbilita: 1, aurei: 1234567, borsa: [null, oggetto, ...Array(178).fill(null)], indossato: { arma: oggetto }, pozioni: { vita: 5, mana: 5 },
+  barra: ['a', null, null, null, null, null], abilita: [{ id: 'a', livello: 1, grado: null, prontaA: 1.5, ricarica: 5, mana: 10 }], schivate: { cariche: 2, massimo: 2, prossimaA: 0 }, catena: { uccisioni: 0, bonus: 0, scadeA: 0 },
+};
+// Record completo: se il contratto aggiunge un tipo e qui manca, il controllo dei tipi si ferma.
+const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
+  entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
+  muovi: [{ t: 'muovi', n: 70000, dx: 1, dz: 0, x: -200.025, z: 12.5 }, { t: 'muovi', n: 0, dx: 0, dz: -1, x: 0, z: 0, salto: true }],
+  attacca: [{ t: 'attacca', n: 5, dir: 0 }, { t: 'attacca', n: 5, dir: Math.PI / 2, bersaglio: 300 }],
+  abilita: [{ t: 'abilita', n: 6, id: 'taglio_di_luna', dir: -Math.PI / 2 }, { t: 'abilita', n: 6, id: 'x', dir: 0, bersaglio: 0, punto: { x: 1.5, z: -2 } }],
+  schiva: [{ t: 'schiva', n: 9, dir: Math.PI }], bersaglio: [{ t: 'bersaglio', id: 4 }, { t: 'bersaglio', id: null }], raccogli: [{ t: 'raccogli', id: 4 }], interagisci: [{ t: 'interagisci', id: 4 }],
+  pozione: [{ t: 'pozione', tipo: 'mana' }], indossa: [{ t: 'indossa', casella: 179 }], togli: [{ t: 'togli', posto: 'mano2' }], sposta: [{ t: 'sposta', da: 0, a: 9 }], butta: [{ t: 'butta', casella: 1, quanti: 2 }], blocca: [{ t: 'blocca', casella: 4, si: true }], ordina: [{ t: 'ordina' }],
+  compra: [{ t: 'compra', op: 'k-1', negozio: 'fabbro', voce: 'spada', quanti: 1 }], vendi: [{ t: 'vendi', op: 'k-2', casella: 3, quanti: 1 }], potenzia: [{ t: 'potenzia', op: 'k-3', casella: 3, aiuti: ['sigillo'] }],
+  caratteristica: [{ t: 'caratteristica', quale: 'for' }], impara: [{ t: 'impara', abilita: 'x' }], via: [{ t: 'via', id: 'y' }],
+  gruppo: [{ t: 'gruppo', azione: 'invita', chi: 9 }, { t: 'gruppo', azione: 'modo', modo: 'equa' }, { t: 'gruppo', azione: 'esci' }], rialzati: [{ t: 'rialzati', dove: 'qui' }],
+  chat: [{ t: 'chat', canale: 'vicini', testo: 'ciao, è bello qui 🙂' }], eco: [{ t: 'eco', ms: 123456 }],
+};
+const eventi: { [K in Evento['t']]: Extract<Evento, { t: K }>[] } = {
+  benvenuto: [{ t: 'benvenuto', io: 1, ora: 0, mappa: 'valle_lumeria', seme: 4294967295, stato }],
+  appare: [{ t: 'appare', e: { id: 7, tipo: 'mostro', modello: 'lupo', nome: 'Lupo', livello: 2, x: 10, z: -10, dir: 0, vita: 50, vitaMax: 100, rarita: 'fine', ostile: true } }],
+  foto: [{ t: 'foto', ora: 12.35, n: 42, righe: [{ id: 7, x: 10.5, z: -10, dir: 0, azione: 'corre', vita: 0.5 }, { id: 900, x: -255.975, z: 200, dir: Math.PI / 2, azione: 'morto', vita: 0 }] }],
+  colpo: [{ t: 'colpo', da: 1, a: 7, danno: 12345, critico: true, tipo: 'abilita', vita: 38, mossa: 'taglio', spinta: 1.5 }, { t: 'colpo', da: 7, a: 1, danno: 0, critico: false, tipo: 'mancato', vita: 5 }],
+  mossa: [{ t: 'mossa', chi: 7, mossa: 'taglio', dir: 0, durata: 0.6, impatti: [0.2, 0.45], punto: { x: 1, z: 2 }, bersaglio: 1 }, { t: 'mossa', chi: 1, mossa: 'morso', dir: 0, durata: 1, impatti: [] }],
+  pericolo: ([{ tipo: 'cerchio', raggio: 3 }, { tipo: 'anello', interno: 2, raggio: 6 }, { tipo: 'cono', raggio: 5, angolo: 1.5 }, { tipo: 'linea', lunghezza: 12, larghezza: 2 }] as const).map((forma, id) => ({ t: 'pericolo' as const, id, chi: 7, forma, x: 1, z: 2, dir: Math.PI / 2, durata: 1.2 })),
+  sparisce: (['lontano', 'morto', 'raccolto', 'uscito'] as const).map((motivo) => ({ t: 'sparisce' as const, id: 7, motivo })),
+  effetto: [{ t: 'effetto', su: 7, id: 'veleno', durata: 1800, attivo: true }, { t: 'effetto', su: 7, id: 'veleno', durata: 0, attivo: false }],
+  caduto: [{ t: 'caduto', chi: 7, da: 1 }], rialzato: [{ t: 'rialzato', chi: 1, x: 0, z: 6 }], esperienza: [{ t: 'esperienza', quanta: 120, base: 100, bonusGruppo: 0.1, affiatamento: 0.05, catena: 0.02 }], livello: [{ t: 'livello', chi: 1, livello: 4 }],
+  pietra: [{ t: 'pietra', fase: 'ondata', id: 9, x: 35, z: -110, livello: 5, tra: 3, ondata: 2 }], stato: [{ t: 'stato', stato: { vita: 12, borsa: stato.borsa } }, { t: 'stato', stato: { mana: 1.25 } }],
+  gruppo: [{ t: 'gruppo', gruppo: null, invito: { da: 2, nome: 'Bruno' } }, { t: 'gruppo', gruppo: { capo: 1, modo: 'equa', bonusEsp: 0.1, affiatamento: 0.2, membri: [{ id: 1, nome: 'Aria', classe: 'ninja', livello: 3, vita: 1, mana: 1, x: 0, z: 0, vicino: true }] } }],
+  esito: [{ t: 'esito', op: 'k-3', ok: false, motivo: 'fallito', dati: { piu: 2 } }], correggi: [{ t: 'correggi', n: 5, x: 1.5, z: -3 }], chat: [{ t: 'chat', canale: 'regno', da: 'Aria', testo: 'è <b>', ora: 1.5 }],
+  annuncio: [{ t: 'annuncio', chiave: 'x.y', valori: { n: 1 } }], eco: [{ t: 'eco', ms: 99, ora: 3.05 }],
+};
+
+/** uguali a meno dell'arrotondamento dichiarato (2,5 cm, 1/256 di giro nelle foto) */
+function simili(a: unknown, b: unknown, via = '') {
+  if (typeof b === 'number') return expect(Math.abs((a as number) - b), via).toBeLessThanOrEqual(0.0131);
+  if (b && typeof b === 'object') { expect(Object.keys(a as object).sort(), via).toEqual(Object.keys(b).sort()); for (const k of Object.keys(b)) simili((a as any)[k], (b as any)[k], `${via}.${k}`); return; }
+  expect(a, via).toBe(b);
+}
+
+describe('comandi', () => {
+  for (const c of Object.values(comandi).flat()) it(`andata e ritorno: ${JSON.stringify(c).slice(0, 70)}`, () => { const r = leggiComando(scriviComando(c)); expect(r).not.toBeNull(); simili(r, c); });
+  it('i frequenti sono piccoli', () => { expect(scriviComando(comandi.muovi[0]).length).toBeLessThanOrEqual(10); expect(scriviComando(comandi.attacca[1]).length).toBeLessThanOrEqual(6); });
+  it('scarta i comandi truccati', () => {
+    const j = (o: unknown) => { const t = new TextEncoder().encode(typeof o === 'string' ? o : JSON.stringify(o)), b = [0]; let n = t.length; while (n > 127) { b.push((n % 128) | 128); n = Math.floor(n / 128); } b.push(n); return new Uint8Array([...b, ...t]); };
+    for (const o of ['', '{', 'null', '[]', '"x"', { t: 'boh' }, { t: '__proto__' }, { t: 'constructor' }, { t: 'indossa' }, { t: 'indossa', casella: -1 }, { t: 'indossa', casella: 1.5 }, { t: 'indossa', casella: '1' }, { t: 'butta', casella: 1, quanti: -5 }, { t: 'butta', casella: 1, quanti: 1e300 },
+      { t: 'vendi', op: 'x'.repeat(65), casella: 1, quanti: 1 }, { t: 'potenzia', op: 'a', casella: 1, aiuti: Array(9).fill('a') }, { t: 'potenzia', op: 'a', casella: 1, aiuti: 'a' }, { t: 'entra', nome: '<b>x</b>', classe: 'ninja', corpo: 'f', regno: 'umbrar' }, { t: 'entra', nome: 'Aria', classe: 'mago', corpo: 'f', regno: 'umbrar' },
+      { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar', gettone: 'corto' }, { t: 'chat', canale: 'vicini', testo: '\u202e\u0000 ' }, { t: 'chat', canale: 'vicini', testo: 'x'.repeat(201) }, { t: 'muovi', n: 1, dx: 50, dz: 0, x: 0, z: 0 }, { t: 'bersaglio' }]) expect(leggiComando(j(o)), JSON.stringify(o)).toBeNull();
+    expect(leggiComando(j({ t: 'raccogli', id: 3, trucco: 1 }))).toEqual({ t: 'raccogli', id: 3 });
+    expect(leggiComando(new Uint8Array(MASSIMO_COMANDO + 1))).toBeNull();
+    expect(leggiComando(new Uint8Array([...scriviComando(comandi.attacca[0]), 1]))).toBeNull();
+    const veloce = leggiComando(new Uint8Array([1, 1, 127, 127, 0, 0, 0, 0])) as Extract<Comando, { t: 'muovi' }>;
+    expect(Math.hypot(veloce.dx, veloce.dz)).toBeLessThanOrEqual(1.0001);
+  });
+  it('30.000 pacchetti a caso o rovinati: mai un errore, mai numeri non finiti', () => {
+    const c = creaCaso(7), buoni = Object.values(comandi).flat().map(scriviComando);
+    const finiti = (o: unknown): void => { if (typeof o === 'number') expect(Number.isFinite(o)).toBe(true); else if (o && typeof o === 'object') Object.values(o).forEach(finiti); };
+    for (let i = 0; i < 30000; i++) {
+      let b: Uint8Array;
+      if (i % 2) b = Uint8Array.from({ length: c.intero(0, 40) }, () => c.intero(0, 255)); else { b = c.scegli(buoni).slice(); b[c.intero(0, b.length - 1)] = c.intero(0, 255); if (c.prova(0.3)) b = b.slice(0, c.intero(0, b.length)); }
+      finiti(leggiComando(b));
+    }
+  });
+});
+
+describe('eventi', () => {
+  it('andata e ritorno di tutti i tipi, in un solo pacchetto e nell\'ordine giusto', () => {
+    const tutti = Object.values(eventi).flat(), scrivi = creaCodificatore(), leggi = creaDecodificatore();
+    for (let giro = 0; giro < 2; giro++) { const r = leggi(scrivi(tutti)); expect(r.map((e) => e.t)).toEqual(tutti.map((e) => e.t)); }
+    const s2 = creaCodificatore(), l2 = creaDecodificatore(); l2(s2(eventi.appare));
+    for (const e of tutti) { const r = l2(s2([e])); expect(r.length).toBe(1); simili(r[0], e, e.t); if (e.t === 'appare' || e.t === 'sparisce') l2(s2([{ t: 'sparisce', id: 7, motivo: 'lontano' }])); }
+  });
+  it('una fotografia con 15 presenze che corrono sta in meno di 120 byte', () => {
+    const scrivi = creaCodificatore(), leggi = creaDecodificatore();
+    const righe = (k: number) => Array.from({ length: 15 }, (_, i) => ({ id: 100 + i, x: i * 3 + k * 0.6, z: -i + k * 0.1, dir: 1.2, azione: 'corre' as const, vita: 1 }));
+    leggi(scrivi([{ t: 'foto', ora: 1, n: 1, righe: righe(0) }]));
+    for (let k = 1; k < 50; k++) { const b = scrivi([{ t: 'foto', ora: 1 + k / 10, n: 1, righe: righe(k) }]); expect(b.length).toBeLessThan(120); const f = leggi(b)[0] as Extract<Evento, { t: 'foto' }>; f.righe.forEach((r, i) => { expect(Math.abs(r.x - righe(k)[i].x)).toBeLessThan(0.0131); expect(r.azione).toBe('corre'); }); }
+  });
+  it('chi ha un filo di vita non sembra morto', () => { const r = creaDecodificatore()(creaCodificatore()([{ t: 'foto', ora: 0, n: 0, righe: [{ id: 1, x: 0, z: 0, dir: 0, azione: 'fermo', vita: 0.0001 }] }, { t: 'colpo', da: 2, a: 1, danno: 5, critico: false, tipo: 'normale', vita: 0.2 }])); expect((r[0] as any).righe[0].vita).toBeGreaterThan(0); expect((r[1] as any).vita).toBe(1); });
+  it('un pacchetto troncato lancia (il client si ricollega) invece di inventare', () => { const b = creaCodificatore()(eventi.colpo); expect(() => creaDecodificatore()(b.slice(0, b.length - 3))).toThrow(); });
+});
+
+describe('regole di risparmio', () => {
+  it('muovi: solo se cambia o ogni 500 ms, mai oltre 10 al secondo, la fermata parte sempre', async () => {
+    let ora = 0; const usciti: { ms: number; c: Comando }[] = [];
+    const veri = [globalThis.setTimeout, globalThis.clearTimeout], attese = new Map<number, { a: number; f: () => void }>(); let k = 0;
+    (globalThis as any).setTimeout = (f: () => void, ms: number) => { attese.set(++k, { a: ora + ms, f }); return k; }; (globalThis as any).clearTimeout = (i: number) => attese.delete(i);
+    try {
+      const r = creaRegolatore((c) => usciti.push({ ms: ora, c }), () => ora);
+      const passa = (n: number, d: (ms: number) => [number, number]) => { for (const fine = ora + n; ora < fine; ora += 16) { for (const [i, t] of [...attese]) if (t.a <= ora) { attese.delete(i); t.f(); } const [dx, dz] = d(ora); r.invia({ t: 'muovi', n: ora, dx, dz, x: 0, z: 0 }); } };
+      passa(1000, () => [0, 0]); expect(usciti.length).toBe(0);
+      passa(3000, () => [1, 0]); expect(usciti.length).toBeGreaterThanOrEqual(6); expect(usciti.length).toBeLessThanOrEqual(7);
+      usciti.length = 0; passa(2000, (ms) => [Math.sin(ms / 100), Math.cos(ms / 100)]); expect(usciti.length).toBeLessThanOrEqual(21); expect(usciti.length).toBeGreaterThan(15);
+      usciti.length = 0; passa(300, () => [0, 0]); expect(usciti.at(-1)!.c).toMatchObject({ dx: 0, dz: 0 }); const n = usciti.length; passa(3000, () => [0, 0]); expect(usciti.length).toBe(n);
+    } finally { [globalThis.setTimeout, globalThis.clearTimeout] = veri as [typeof setTimeout, typeof clearTimeout]; }
+  });
+  it('si salva subito per esiti, livelli e oggetti rari, non per il resto', () => {
+    const g = creaGuardiano(); expect(g(eventi.benvenuto, 1)).toBe(false); expect(g([{ t: 'stato', stato: { mana: 1 } }], 1)).toBe(false); expect(g([{ t: 'stato', stato: { borsa: [oggetto, oggetto] } }], 1)).toBe(true);
+    expect(g([{ t: 'livello', chi: 2, livello: 4 }], 1)).toBe(false); expect(g(eventi.livello, 1)).toBe(true); expect(g(eventi.esito, 1)).toBe(true); expect(g([{ t: 'esito', op: 'a', ok: false, motivo: 'pochi' }], 1)).toBe(false);
+  });
+});
