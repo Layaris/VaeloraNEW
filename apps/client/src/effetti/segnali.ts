@@ -46,11 +46,11 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
   }
   bersaglio(dove: { x: number; z: number; raggio: number; ostile: boolean } | null) {
     this.anello.visible = !!dove; if (!dove) return;
-    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile ? [1.3, 0.16, 0.06] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
+    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
   }
   bottino(id: number, x: number, z: number, r: Rarita) {
     let m = this.matFascio.get(r); const [a, b, c, alto] = RARITA[r];
-    if (!m) { m = new THREE.ShaderMaterial({ ...FUSIONE, side: THREE.DoubleSide, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(a, b, c) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vUv; uniform float tempo; uniform vec3 colore; void main(){ float a=pow(1.-vUv.y,1.6)*(.5+.2*sin(tempo*3.+vUv.y*9.)); gl_FragColor=vec4(colore,a);
+    if (!m) { m = new THREE.ShaderMaterial({ ...FUSIONE, side: THREE.DoubleSide, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(a, b, c) } }, vertexShader: 'varying vec2 vUv; varying float vPiatto; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vPiatto=abs(dot(normalize((normalMatrix*normal).xz),normalize(mv.xz))); gl_Position=projectionMatrix*mv; }', fragmentShader: `varying vec2 vUv; varying float vPiatto; uniform float tempo; uniform vec3 colore; void main(){ float a=pow(1.-vUv.y,1.6)*(.62+.2*sin(tempo*3.+vUv.y*9.))*smoothstep(.05,1.,vPiatto)*smoothstep(0.,.03,vUv.y); gl_FragColor=vec4(colore,a);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       ${copre(0.6)} }` }); this.matFascio.set(r, m); }

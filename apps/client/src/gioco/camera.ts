@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export class CameraGioco {
   giro = Math.PI; alza = 0.13; distanza = 6.4; distanzaVoluta = 6.4; altezzaSguardo = 1.62;
   private vera = 6.4; private fuoco = new THREE.Vector3(); private primo = true; private da = new THREE.Vector3(); private a = new THREE.Vector3();
-  private scossaForza = 0; private scossaT = 0; campo = 50; private campoOra = 50;
+  private scossaForza = 0; private scossaT = 0; campo = 50; private campoOra = 50; /** nemici intorno: con tanti la camera si allarga da sola, poi torna */ folla = 0; private largo = 0;
   constructor(readonly camera: THREE.PerspectiveCamera, private libera: (da: THREE.Vector3, a: THREE.Vector3) => number, private suolo: (x: number, z: number) => number) {}
 
   trascina(dx: number, dy: number) { this.giro -= dx * 0.0042; this.alza = Math.max(-0.25, Math.min(1.25, this.alza + dy * 0.0034)); }
@@ -16,7 +16,7 @@ export class CameraGioco {
     const k = (v: number) => (this.primo ? 1 : 1 - Math.exp(-v * dt));
     // di lato segue quasi rigida, in alto morbida: i dislivelli non fanno saltare l'immagine
     this.fuoco.x += (x - this.fuoco.x) * k(26); this.fuoco.z += (z - this.fuoco.z) * k(26); this.fuoco.y += (y + this.altezzaSguardo - this.fuoco.y) * k(12);
-    this.distanza += (this.distanzaVoluta - this.distanza) * k(9);
+    this.largo += (Math.min(1, Math.max(0, this.folla - 2) / 5) * 1.9 - this.largo) * k(this.folla > 2 ? 1.6 : 0.6); this.distanza += (this.distanzaVoluta + this.largo - this.distanza) * k(9);
     this.campoOra += ((corre ? this.campo + 3 : this.campo) - this.campoOra) * k(4);
     const c = Math.cos(this.alza); // giro = direzione in cui guarda la camera
     this.da.copy(this.fuoco);

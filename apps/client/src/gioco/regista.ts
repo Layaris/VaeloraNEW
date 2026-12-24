@@ -74,6 +74,8 @@ export class Regista {
     const ingombri: { x: number; z: number }[] = []; for (const b of this.attori.values()) if (b !== a && b.corpo && Math.hypot(b.x - a.x, b.z - a.z) < 5) ingombri.push(b.urto.resta ? { x: b.x + Math.sin(b.urto.dir) * b.urto.forza, z: b.z + Math.cos(b.urto.dir) * b.urto.forza } : { x: b.fx, z: b.fz }); const io = this.aiuti.io?.(); if (io) ingombri.push(io);
     let meglio = -1e9, dir = a.urto.dir, forza = 1.15; for (let k = 0; k < 15; k++) { const g = a.urto.dir + (k % 5 - 2) * 0.42, f = 1.05 + Math.floor(k / 5) * 0.5, x = a.x + Math.sin(g) * f, z = a.z + Math.cos(g) * f; let v = 9; for (const o of ingombri) v = Math.min(v, Math.hypot(o.x - x, o.z - z)); v = Math.min(v, 1.5) - Math.abs(k % 5 - 2) * 0.05 - f * 0.12; if (v > meglio) { meglio = v; dir = g; forza = f; } } a.urto.dir = dir; a.urto.forza = forza;
   }
+  /** quanti nemici vivi stanno intorno, entro otto metri */
+  intorno(x: number, z: number) { let n = 0; for (const a of this.attori.values()) if (a.scheda.tipo === 'mostro' && a.azione !== 'morto' && !a.via && Math.hypot(a.x - x, a.z - z) < 8) n++; return n; }
   /** i corpi vivi non si compenetrano: ognuno si scosta un poco, solo nel disegno */
   private vicini: Attore[] = [];
   private scosta(dt: number) {
