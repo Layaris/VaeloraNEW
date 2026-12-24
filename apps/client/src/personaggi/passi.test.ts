@@ -34,6 +34,8 @@ function scena(altezza: (x: number, z: number) => number = () => 0) {
   return { p, m, v, stato, passo };
 }
 const PIANO = () => 0, PENDIO = (_x: number, z: number) => z * 0.25, TRAVERSO = (x: number) => x * 0.25;
+/** quanto è alto il punto più basso del piede: un piede regge anche col solo tallone */
+const suolaBassa = (f: { pianta: THREE.Bone; piede: THREE.Bone; tacco: number }) => Math.min(new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld).y, new THREE.Vector3().setFromMatrixPosition(f.piede.matrixWorld).y - f.tacco - 0.007);
 describe('partenze, arresti e giri del guerriero', () => {
   for (const [nome, suolo] of [['in piano', PIANO], ['in salita', PENDIO], ['di traverso', TRAVERSO]] as const) for (const [come, mol] of [['dalla corsa', 1], ['dalla camminata', 0.25]] as const)
     it(`arresto ${come} ${nome}: in ogni istante del passo, corpo fermo = piedi a terra`, () => {
@@ -60,10 +62,10 @@ describe('partenze, arresti e giri del guerriero', () => {
   it('a terra resta disteso finché il gioco non lo rialza, poi si rimette in guardia', () => { const s = scena(), q = s.p as unknown as { corso: { nome: string; t: number } | null; ossa: Map<string, THREE.Bone> }, alto = () => new THREE.Vector3().setFromMatrixPosition(q.ossa.get('head')!.matrixWorld).y; const giu = (azione: 'a_terra' | 'fermo', t: number) => { for (let i = 0; i < t * 60; i++) { s.p.stato(azione, 0); s.p.aggiorna(PASSO_MOTO, 4); s.p.radice.updateMatrixWorld(true); } };
     s.passo(0.3); const inPiedi = alto(); giu('a_terra', 3); expect(alto()).toBeLessThan(inPiedi * 0.35); giu('fermo', 1.8); expect(q.corso).toBeNull(); expect(alto()).toBeGreaterThan(inPiedi * 0.8); });
   for (const nome of ['attacco1', 'attacco2', 'attacco3', 'colpito'] as const) it(`tasti lasciati mentre parte ${nome}: la mossa arriva in fondo, la lama fa la sua strada e i piedi si piantano`, () => {
-    for (const ritardo of [-8, -4, -2, 0, 2, 4, 8]) for (let k = 0; k < 6; k++) { const s = scena(), q = s.p as unknown as { corso: { nome: string } | null; piedi: { fermo: boolean; pianta: THREE.Bone }[]; corpo: THREE.Object3D }, dove = `ritardo ${ritardo}, istante ${k}`; let colpo = false, taglia = false, strada = 0, prima: THREE.Vector3 | null = null, t = 0, vuoto = 0, peggio = 0;
+    for (const ritardo of [-8, -4, -2, 0, 2, 4, 8]) for (let k = 0; k < 6; k++) { const s = scena(), q = s.p as unknown as { corso: { nome: string } | null; piedi: { fermo: boolean; pianta: THREE.Bone; piede: THREE.Bone; tacco: number }[]; corpo: THREE.Object3D }, dove = `ritardo ${ritardo}, istante ${k}`; let colpo = false, taglia = false, strada = 0, prima: THREE.Vector3 | null = null, t = 0, vuoto = 0, peggio = 0;
       s.p.evento = (n) => { if (n === 'colpo') colpo = true; else if (n === 'scia_inizio') taglia = true; else if (n === 'scia_fine') taglia = false; };
       s.v.dz = 1; s.passo(1.2 + k * 0.1); const lascia = () => { s.v.dz = 0; }, parte = () => s.p.mossa(nome, MOSSE[nome].durata); if (ritardo < 0) { lascia(); s.passo(-ritardo / 60); parte(); } else { parte(); s.passo(ritardo / 60); lascia(); }
-      s.passo(0.6, () => { t += PASSO_MOTO; const o = s.p.puntaLama.getWorldPosition(new THREE.Vector3()).sub(q.corpo.getWorldPosition(new THREE.Vector3())); if (taglia && prima) strada += o.distanceTo(prima); prima = o; vuoto = q.piedi.some((f) => new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld).y < 0.03) ? 0 : vuoto + PASSO_MOTO; if (t > 0.05) peggio = Math.max(peggio, vuoto); if (t < 0.3) expect(q.corso?.nome, dove).toBe(nome); });
+      s.passo(0.6, () => { t += PASSO_MOTO; const o = s.p.puntaLama.getWorldPosition(new THREE.Vector3()).sub(q.corpo.getWorldPosition(new THREE.Vector3())); if (taglia && prima) strada += o.distanceTo(prima); prima = o; vuoto = q.piedi.some((f) => suolaBassa(f) < 0.03) ? 0 : vuoto + PASSO_MOTO; if (t > 0.05) peggio = Math.max(peggio, vuoto); if (t < 0.3) expect(q.corso?.nome, dove).toBe(nome); });
       if (process.env.VEDI) console.log(nome, dove, 'strada', strada.toFixed(2), 'vuoto', peggio.toFixed(2), 'striscia', Math.max(...s.stato.striscia).toFixed(3));
       if (nome !== 'colpito') { expect(colpo, dove).toBe(true); expect(strada, dove).toBeGreaterThan(1.2); } expect(peggio, `${dove}: senza appoggio`).toBeLessThan(0.19); expect(s.stato.vista, dove).toBeLessThan(0.3); }
   });
