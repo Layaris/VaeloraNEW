@@ -75,7 +75,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
   const cx: Contesto = {
     radice: vi, arch, imp, tocco: opz.tocco, u: 1, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura, rete: opz.rete,
-    apri: (id, d) => finestre.apri(id, d), chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
+    apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
       if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; return { x: (testa ?? piedi)!.x, su, giu: su + alto, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }
@@ -90,7 +90,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     sicuro: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.sicure?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
     neutrale: () => carta(arch.mappa || 'valle_lumeria').mappa?.neutrale === true,
     dove(modello) { const p = carta(arch.mappa || 'valle_lumeria').mappa?.png?.find((k) => k.id === modello); return p ? { x: p.x, z: p.z, vicina: !!mondo && Math.hypot(p.x - mondo.io.x, p.z - mondo.io.z) < PORTATA_MANO } : null; },
-    vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(t('missioni.vado', { nome: t('png.' + modello) })); },
+    vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(haTesto('vai_da.' + modello) ? t('vai_da.' + modello) : t('missioni.vado', { nome: t('png.' + modello) }), 'strada'); },
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
@@ -135,6 +135,6 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); segnoM.aggiorna(vista, pieni, scritte.cima);
     },
     get finestraAperta() { return finestre.aperta(); }, get stato() { return arch.stato; }, get gruppo() { return arch.gruppo; },
-    apri: (id, dati) => finestre.apri(id, dati),
+    apri: (id, dati) => cx.apri(id, dati),
   };
 };

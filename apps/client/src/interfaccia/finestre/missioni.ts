@@ -21,7 +21,7 @@ function luogo(cx: Contesto, mostro: string): string {
   const z = MOSTRI.get(mostro)?.zona, qui = cx.arch.mappa || 'valle_lumeria', m = DATI.mappe.mappe.find((k) => k.zone.some((a) => a.id === z)) ?? DATI.mappe.mappe.find((k) => k.dungeon?.some((d) => d === z));
   if (!m) return ''; const zona = m.zone.find((a) => a.id === z); return tr(m.id === qui && zona ? zona.nome : m.nome);
 }
-export function portami(cx: Contesto, mostro: string) { const b = branco(cx, mostro); if (!b) { cx.apri('mappa'); const l = luogo(cx, mostro); return cx.avviso(l ? t('missioni.vive_a', { nome: tr(MOSTRI.get(mostro)?.nome ?? ''), luogo: l }) : t('missioni.non_qui')); } cx.azione({ a: 'vai', x: b.x, z: b.z }); cx.avviso(t('missioni.vado', { nome: tr(MOSTRI.get(mostro)?.nome ?? '') })); }
+export function portami(cx: Contesto, mostro: string) { const b = branco(cx, mostro); if (!b) { cx.apri('mappa'); const l = luogo(cx, mostro); return cx.avviso(l ? t('missioni.vive_a', { nome: tr(MOSTRI.get(mostro)?.nome ?? ''), luogo: l }) : t('missioni.non_qui')); } cx.azione({ a: 'vai', x: b.x, z: b.z }); cx.avviso(t('missioni.vado', { nome: tr(MOSTRI.get(mostro)?.nome ?? '') }), 'strada'); }
 /** la caccia che si può prendere adesso, o quella che aspetta il livello giusto */
 export const prossima = (s: StatoGiocatore) => CACCE.find((c) => c.livello === (s.cacciaFatta ?? 0) + 1);
 export const daPrendere = (s: StatoGiocatore) => { const c = prossima(s); return !!c && c.livello <= s.livello && !(s.missioni ?? []).some((m) => m.id === 'caccia_' + c.livello); };

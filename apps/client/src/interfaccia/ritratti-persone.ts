@@ -5,12 +5,16 @@ import { BRONZO, due, incidi, M, medaglione, type Figura } from './ritratti.ts';
 const P = (d: string) => new Path2D(d), CHIARO = M('#fff2cc', '#d8a050', '#5a3212'), CUPO = M('#b8854a', '#5e3a1a', '#1c0e06'), FERRO = M('#e8e2d4', '#8c8478', '#2a241c');
 interface Persona { smalto: [string, string, string]; figura: Figura }
 const PERSONE: Record<string, Persona> = {
-  // l'elmo della Guardia con la cresta, su due lance
+  // l'elmo della Guardia del Borgo: coppo a spicchi con il pennacchio rosso, fascia sulla fronte e paranuca di lamelle legate, su due lance
   capitano: { smalto: ['#050b1c', '#12295c', '#5a86e0'], figura: (x) => {
-    due(x, () => { volume(x, P('M8 95 L70 20 L74 23 L12 98Z'), CUPO, [8, 20, 66, 78], { bordo: 1.3 }); volume(x, P('M69 24 L74 6 L88 4 L82 17 L73 27Z'), CHIARO, [69, 4, 19, 23], { bordo: 1.5, lucido: 0.5 }); });
-    volume(x, P('M30 22 Q34 0 60 2 Q80 5 84 26 Q72 14 58 15 Q44 16 38 27Z'), M('#ffb08a', '#b8321e', '#3c0a06'), [30, 2, 54, 25], { bordo: 1.7, lucido: 0.3 }); for (const d of ['M44 8 L48 17', 'M56 4 L57 14', 'M68 7 L66 16']) incidi(x, d, 1.1);
-    volume(x, P('M24 50 Q23 17 50 17 Q77 17 76 50 L74 72 Q66 84 56 86 L56 62 H44 L44 86 Q34 84 26 72Z'), BRONZO, [23, 17, 54, 69], { bordo: 2.2, lucido: 0.4 }); volume(x, P('M50 15 L55 22 L54 62 H46 L45 22Z'), CHIARO, [45, 15, 10, 47], { bordo: 1.5, lucido: 0.6 });
-    due(x, () => { x.fillStyle = '#0a0503'; x.fill(P('M44 50 L30 44 Q29 53 34 56 L44 57Z')); incidi(x, 'M28 40 Q36 38 44 45', 1.4); incidi(x, 'M31 66 L39 68 M32 72 L40 74', 1.3); });
+    const ROSSO = M('#ff9a78', '#b8321e', '#3c0a06');
+    due(x, () => { volume(x, P('M4 97 L76 16 L79 19 L8 100Z'), CUPO, [4, 16, 75, 84], { bordo: 1.2 }); volume(x, P('M75 23 L74 14 L94 -3 L85 20 L79 25Z'), M('#f4f0e6', '#a8a298', '#3a342c'), [74, -3, 20, 28], { bordo: 1.3, lucido: 0.5 }); incidi(x, 'M78 21 L91 2', 1.1); volume(x, P('M70 22 L79 29 Q80 37 76 42 Q74 36 71 41 Q70 34 66 37 Q65 28 70 22Z'), ROSSO, [65, 22, 15, 20], { bordo: 1.1 }); });
+    x.fillStyle = '#0a0503'; x.fill(P('M29 44 H71 L69 84 Q50 94 31 84Z'));   // dentro è buio: non è il volto di nessuno
+    due(x, () => { for (let r = 3; r >= 0; r--) { const y = 47 + r * 10.5, giro = r * 3.4; for (let i = 3; i >= 0; i--) { const a = 63 + i * 5.6 + giro * (0.35 + i * 0.24), k = 1.5 + r * 0.35, y1 = y + i * 1.1; volume(x, P(`M${a} ${y1} h6.4 l${k} 11 q-3.600 3 -7.200 .4Z`), r % 2 ? CUPO : BRONZO, [a, y1, 8, 13], { bordo: 0.9, lucido: 0.25 }); x.fillStyle = '#d8402a'; x.fillRect(a + 2.6, y1 + 5.6, 2.3, 1.5); } } });
+    due(x, () => volume(x, P('M64 45 L73 45 Q74 60 67 73 L60 79 Q64 62 64 45Z'), CUPO, [60, 45, 14, 34], { bordo: 1.3 })); incidi(x, 'M38 78 Q50 90 62 78', 2);
+    volume(x, P('M46 9 Q34 3 27 13 Q22 22 25 31 Q30 22 37 20 Q33 27 36 32 Q41 20 50 17Z'), ROSSO, [22, 4, 28, 28], { bordo: 1.3, lucido: 0.3 }); for (const d of ['M43 11 Q32 11 27 24', 'M46 14 Q38 17 36 27']) incidi(x, d, 0.9);
+    volume(x, P('M24 45 Q24 20 47 15 H53 Q76 20 76 45 Q50 37 24 45Z'), BRONZO, [24, 15, 52, 30], { bordo: 2, lucido: 0.5 }); due(x, () => { incidi(x, 'M53 15.500 Q62 24 61 39', 1.5); incidi(x, 'M55 16 Q71 24 71 42', 1.3); for (const [a, b] of [[57.4, 25], [59, 33], [66.8, 28], [69, 36]] as const) { x.fillStyle = '#ffe9b0'; x.beginPath(); x.arc(a, b, 1, 0, 7); x.fill(); } });
+    volume(x, P('M46.500 16 L48 7 L50 1 L52 7 L53.500 16Z'), CHIARO, [46, 1, 8, 15], { bordo: 1.3, lucido: 0.6 }); volume(x, P('M20 47 Q50 34 80 47 L79 55 Q50 43 21 55Z'), CHIARO, [20, 37, 60, 18], { bordo: 1.8, lucido: 0.5 }); volume(x, P('M50 30 L56 38 L54 49 L50 53 L46 49 L44 38Z'), CHIARO, [44, 30, 12, 23], { bordo: 1.5, lucido: 0.6 }); volume(x, P('M50 37 A3.600 3.600 0 1 0 50.1 37Z'), ROSSO, [46, 37, 8, 8], { bordo: 0.9, lucido: 0.9 });
   } },
   // il martello sull'incudine, con il ferro rosso
   fabbro: { smalto: ['#180602', '#5a1e08', '#ff8a34'], figura: (x) => {

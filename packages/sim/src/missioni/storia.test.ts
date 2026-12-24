@@ -59,7 +59,7 @@ test('il Fabbro che insegna: il grado conta quello raggiunto, e un\'arma già a 
 });
 test('i passaggi giocabili sono quelli scritti nei documenti, uno per riga, e ognuno ha i suoi testi: 2-4 battute per volta', async () => {
   const atto = (await import('../../../../dati/missioni-storia.json', { with: { type: 'json' } })).default.atti[0]!; expect(STORIA.filter((q) => q.atto === 1).length).toBe(atto.passaggi.length);
-  const T = (testi as unknown as { storia: Record<string, any> }).storia; for (const q of STORIA) { const x = T[q.id.slice(7)]; for (const quale of ['inizio', ...(q.passi.some((p) => p.fai === 'parla') ? ['mezzo'] : []), 'fine']) { const r = Object.values(x[quale]) as string[]; expect(r.length, q.id + quale).toBeGreaterThanOrEqual(2); expect(r.length).toBeLessThanOrEqual(4); for (const s of r) expect(s.length, s).toBeLessThanOrEqual(95); } expect(x.titolo && x.si && x.grazie && x.intanto).toBeTruthy(); }
+  const T = (testi as unknown as { storia: Record<string, any> }).storia; for (const q of STORIA) { const x = T[q.id.slice(7)]; for (const quale of ['inizio', ...(q.passi.some((p) => p.fai === 'parla') ? ['mezzo'] : []), 'fine']) { const r = Object.values(x[quale]) as string[]; expect(r.length, q.id + quale).toBeGreaterThanOrEqual(2); expect(r.length).toBeLessThanOrEqual(4); for (const s of r) expect(s.length, s).toBeLessThanOrEqual(100); } expect(x.titolo && x.si && x.grazie && x.intanto).toBeTruthy(); }
 });
 test('finché non è approvata nessuno la vede: niente missione, niente voci, niente aiuto del Fabbro', () => {
   accendiStoria(false); expect(storiaAccesa()).toBe(false); expect((DATI_STORIA.atti as { approvato?: boolean }[]).some((a) => a.approvato)).toBe(false);

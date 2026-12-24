@@ -253,10 +253,10 @@ In corsivo gli élite con un nome.
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
 |---|---|---|---|---|
-| **Denti di volpe** | Saggio | portarne 5, uno per volta | 5 | vita +20 per sempre |
-| **Resina che brilla** | Saggio | portarne 5 dagli alberi vicini alle Pietre | 10 | difesa +1% per sempre |
-| **Polvere d'osso** | Saggio | portarne 8 dagli Ossuti | 14 | attacco +1% per sempre |
-| **Un occhio che ascolta** | Saggio | portarne 10 dai Lupi d'Ombra | 18 | vita +50 per sempre |
+| **Una collana per il Saggio** | Saggio | portargli 5 denti di volpe | 5 | 5% e un titolo |
+| **Resina che brilla** | Saggio | portargli 5 gocce di resina degli alberi vicini alle Pietre | 10 | 5% e un titolo |
+| **Polvere d'osso** | Saggio | portargli 8 ossa degli Ossuti | 14 | 5% e un titolo |
+| **Un occhio che ascolta** | Saggio | portargli 10 occhi dei Lupi d'Ombra | 18 | 5% e un titolo |
 
 **Le speciali (6)**
 
