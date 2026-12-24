@@ -137,7 +137,7 @@ def tubo(nome, path, r, mat, ns=8, chiuso=False, schiaccia=1.0, su=None, tappi=F
 
 def doppio(p, spess, separa=False):
     """Lamina con spessore: retro e bordo. Il retro usa le stesse UV oppure, con separa, un'isola accanto."""
-    n = len(p.v); N = normali_vertici(p.v, p.f); v = np.vstack([p.v, p.v - N * spess])
+    n = len(p.v); N = normali_vertici(p.v, p.f); v = np.vstack([p.v, p.v - N * spess]); p.extra['dritto'] = len(p.f)      # le facce del dritto: solo loro scrivono l'occlusione
     f = list(p.f) + [tuple(i + n for i in q[::-1]) for q in p.f]; e = {}
     for q in p.f:
         for i in range(len(q)):

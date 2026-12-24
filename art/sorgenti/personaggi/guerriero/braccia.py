@@ -52,7 +52,7 @@ def vene(T, A):
     for P, w in (([(.30, 28), (.46, 30), (.60, 14), (.78, 20), (.93, 8)], .0016), ([(.93, 8), (1.05, 20), (1.18, 10), (1.34, 24)], .0016), ([(.90, 6), (1.02, -14), (1.20, -10), (1.38, -26)], .0014), ([(1.06, 60), (1.18, 72), (1.32, 66)], .0013), ([(.58, 16), (.68, 0), (.80, 2)], .0011)): r = np.maximum(r, _tratto(T, A, P, w, w * .8))
     return r
 def crea(c):
-    Tf, A, D, av, fu = asse(c); T = T0 + (T1 - T0) * np.linspace(0, 1, NT); I = lambda M: np.stack([np.interp(T, Tf, M[:, k]) for k in range(3)], 1); A, av, fu = I(A), norm(I(av)), norm(I(fu)); ang = np.linspace(-math.pi, math.pi, NU + 1); K = np.array(RAGGI) * [1, 1.06, 1.06, 1.08, 1.05]
+    Tf, A, D, av, fu = asse(c); T = T0 + (T1 - T0) * np.linspace(0, 1, NT); A = A + V(0, 0, .030) * liscio(.42, .0, Tf)[:, None]; I = lambda M: np.stack([np.interp(T, Tf, M[:, k]) for k in range(3)], 1); A, av, fu = I(A), norm(I(av)), norm(I(fu)); ang = np.linspace(-math.pi, math.pi, NU + 1); K = np.array(RAGGI) * [1, 1.06, 1.06, 1.08, 1.05]; K[:, 1:] *= (1 + .09 * liscio(.55, .15, K[:, 0]))[:, None]
     ra = [np.interp(T, K[:, 0], K[:, i]) for i in range(1, 5)]; B = np.zeros((NT, NU))
     for j in range(NT):
         for i, q in enumerate(ang[:-1]): B[j, i] = min(raggio(c.t, A[j], av[j] * math.cos(q) + fu[j] * math.sin(q), maxd=.14) or .10, .10)

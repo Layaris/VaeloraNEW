@@ -57,7 +57,7 @@ def oro_su(d, r, f, alto, col='#A38A62', scava=True, metallo=1.0, ruv=.36):
     d['m'] = d['m'] * (1 - g) + metallo * g; d['r'] = d['r'] * (1 - g) + (ruv + .2 * b) * g; return d
 def oro_da(r, lu, ri, col='#A38A62', alto=.004, scuro='#1E1409'):
     """Metallo da rilievo della bozza: colore dalla luminosità (cavità scure, pieni caldi)."""
-    b = r.n(.004, 3); t = np.clip(lu * .75 + ri * .35 + (b - .5) * .16, 0, 1); x = [0, .25, .55, .8, 1]; K = np.stack([hx(scuro), hx('#3E2B19'), hx('#7A5F3E'), hx(col) * 1.08, hx('#C2A26C')]); c = np.stack([np.interp(t, x, K[:, i]) for i in range(3)], -1)
+    b = r.n(.004, 3); t = np.clip(lu * .75 + ri * .35 + (b - .5) * .16, 0, 1); x = [0, .25, .55, .8, 1]; K = np.stack([hx(scuro), hx('#3E2B19'), hx('#7A5F3E'), hx(col) * 1.08, hx('#A98548')]); c = np.stack([np.interp(t, x, K[:, i]) for i in range(3)], -1)
     return dict(c=c, h=sfoca(ri, .8) * alto + (b - .5) * .0002, r=np.clip(.70 - .30 * t + .1 * b, .2, 1), m=np.clip(.35 + t * 1.2, 0, 1))
 def cucitura(d, r, dist, a=.0045, passo=.006, col='#8C6A44'):
     """Impuntura a distanza a dal bordo; dist = distanza dal bordo in metri, passo lungo U+V."""

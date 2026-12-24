@@ -67,14 +67,14 @@ def materiale(nome, bc, nn, orm, alfa):
     m.use_backface_culling = not alfa; return m
 
 def mesh(nome, pezzi, lato, ao, mat):
-    v, f, uv, N, mi, o = [], [], [], [], [], 0; W = {}; tot = sum(len(p.v) for p in pezzi)
+    v, f, uv, N, mi, o, cot = [], [], [], [], [], 0, []; W = {}; tot = sum(len(p.v) for p in pezzi)
     for p in pezzi:
         x, y, w, h = p.rett; dim = p.dim if p.gemello is None else p.gemello.dim; u = np.stack([(p.uv[:, 0] / dim[0] * w + x) / lato, 1 - (p.uv[:, 1] / dim[1] * h + y) / lato], 1)
         nn = normali_angoli(p.v, p.f, p.angolo) if 'N' not in p.extra else np.array([p.extra['N'][i] for q in p.f for i in q])
-        v.append(p.v); f += [tuple(i + o for i in q) for q in p.f]; uv += [u[i] for q in p.f for i in q]; N.append(nn); mi += [1 if (p.alfa or p.doppia) else 0] * len(p.f)
+        v.append(p.v); f += [tuple(i + o for i in q) for q in p.f]; uv += [u[i] for q in p.f for i in q]; N.append(nn); mi += [1 if (p.alfa or p.doppia) else 0] * len(p.f); k_ = p.extra.get('dritto', len(p.f)) if p.gemello is None else 0; cot += [u[i] + (0 if j < k_ else 3) for j, q in enumerate(p.f) for i in q]      # rovesci e gemelli escono dal quadro della cottura
         for k, q in p.pesi.items(): W.setdefault(k, np.zeros(tot))[o:o + len(p.v)] = q
         o += len(p.v)
-    v = np.vstack(v); N = np.vstack(N); me = bpy.data.meshes.new(nome); me.from_pydata(v.tolist(), [], f); ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array(uv, np.float32).ravel()); me.polygons.foreach_set('material_index', mi); me.shade_smooth()
+    v = np.vstack(v); N = np.vstack(N); me = bpy.data.meshes.new(nome); me.from_pydata(v.tolist(), [], f); ul = me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv', np.array(uv, np.float32).ravel()); u2 = me.uv_layers.new(name='cottura'); u2.data.foreach_set('uv', np.array(cot, np.float32).ravel()); me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True; me.polygons.foreach_set('material_index', mi); me.shade_smooth()
     if len(me.polygons) != len(f): raise RuntimeError('facce perse')
     me.normals_split_custom_set(N.tolist()); [me.materials.append(m) for m in mat]; ob = bpy.data.objects.new(nome, me); bpy.context.scene.collection.objects.link(ob)
     # massimo 4 influenze, normalizzate
@@ -103,11 +103,12 @@ if __name__ == '__main__':
     print('geometria', round(time.time() - t0, 1), 's; triangoli', sum(map(T, pz)), 'ossa', len(ao.data.bones)); print({p.nome: T(p) for p in pz if T(p) > 500})
     k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); rasterizza(pz, lato); C, Nn, ORM, A = dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
     bc = imm('guerriero_bc', np.dstack([C, A]), lav, True); n = imm('guerriero_n', Nn * .5 + .5, lav, False); orm = imm('guerriero_orm', ORM, lav, False); mats = [materiale('guerriero', bc, n, orm, False), materiale('guerriero_stoffe', bc, n, orm, True)]; ob = mesh('guerriero', pz, lato, ao, mats)
-    na = int(opt.get('ao', 32))
+    na = int(opt.get('ao', 32)); ob.data.uv_layers.active = ob.data.uv_layers['cottura']
     if na:
         s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = na; s.render.threads_mode = 'FIXED'; s.render.threads = 2; w = bpy.data.worlds.new('ao'); s.world = w; w.light_settings.distance = .22; im = bpy.data.images.new('ao', lato // 2, lato // 2)
         for m in mats: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.nodes.active = t
         [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', margin=8); q = np.array(im.pixels[:]).reshape(lato // 2, lato // 2, 4)[::-1, :, 0]; q = disegni.sfoca(q, .8); ORM[..., 0] = np.clip(disegni.ridim(q, lato, lato), 0, 1)
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
+    ob.data.uv_layers.remove(ob.data.uv_layers['cottura'])
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))

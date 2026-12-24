@@ -4,10 +4,10 @@ import numpy as np
 from geo import *
 import disegni, scultura
 from vestiti import anello, bordo_giu
-def g_manica(z): return interp(z, [1.27, 1.300, 1.325, 1.36, 1.40, 1.45, 1.50, 1.55, 1.62], [.6, .30, .215, .190, .180, .180, .188, .201, .20])
+def g_manica(z): return interp(z, [1.27, 1.300, 1.328, 1.367, 1.412, 1.470, 1.528, 1.580, 1.65], [.6, .30, .215, .190, .180, .180, .188, .201, .20])
 def g_scollo(z): return interp(z, [1.30, 1.36, 1.42, 1.466, 1.524, 1.58, 1.60], [-.05, .008, .036, .058, .080, .094, .10])
 def campo_gilet(P):
-    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.600, np.hypot(x, y - .005) - .070, 1.0); return np.minimum.reduce([a, s, n, z - 1.10])
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.606, np.hypot(x, y - .005) - .070, 1.0); return np.minimum.reduce([a, s, n, z - 1.10])
 def busto(c, pz):
     tieni = [i for i, q in enumerate(c.f) if 1.06 < c.v[list(q)].mean(0)[2] < 1.66 and abs(c.v[list(q)].mean(0)[0]) < .30]; v2, uv2, f2, k = [], [], [], {}
     for i in tieni:
@@ -23,12 +23,12 @@ def busto(c, pz):
     def W(p): p.pesi = c.pesi(p.v); return p
     def su(P): return vicino(c.t_gilet, np.asarray(P, float))[0]
     # bavero e collo in piedi: un nastro solo, cuoio nero con filo rosso, davanti incrociato
-    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.102, -.08, 1.530), (.099, -.035, 1.562), (.091, .012, 1.584), (.076, .052, 1.596), (.045, .080, 1.606), (0, .088, 1.608)]
+    A = [(.010, -.15, 1.300), (.040, -.15, 1.360), (.068, -.14, 1.42), (.090, -.12, 1.468), (.102, -.08, 1.530), (.095, -.035, 1.572), (.086, .010, 1.593), (.072, .048, 1.604), (.043, .073, 1.614), (0, .080, 1.617)]
     A = su(curva(A, 36))
     for _ in range(3): A[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4
     piedi = liscio(1.52, 1.59, A[:, 2])[:, None]; NA = vicino(c.t_gilet, A)[1]; In = norm(np.cross(norm(np.gradient(A, axis=0)), NA)); In = -In if In[10] @ V(-1, 0, 0) < 0 else In; alto, fuori = V(0, 0, 1), norm(np.stack([A[:, 0], A[:, 1], 0 * A[:, 0]], 1)); nu = 6; Q0 = np.zeros((len(A), nu, 3))
     for j in range(nu):
-        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * (.080 * t) + fuori * (.002 - .010 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
+        t = j / (nu - 1); Cg, Ng = vicino(c.t_gilet, A + In * (.038 * t)); petto = Cg + Ng * (.0075 + .004 * max(0, t - .5)); s_ = A + alto * ((.052 + .020 * liscio(.02, -.06, A[:, 1:2])) * t) + fuori * (.001 - .012 * t + .003 * math.sin(math.pi * t)); s_ = s_ + V(0, -.014, 0) * (t * liscio(.06, -.09, A[:, 1]))[:, None]; Q0[:, j] = petto * (1 - piedi) + s_ * piedi
     tz = np.linspace(0, 1, len(A)); zz = A[:, 2]; ty = lambda z: float(np.interp(z, zz, tz))
     for lato, s in (('l', 1), ('r', -1)):
         Q = Q0.copy(); Q[:, :, 0] *= s
@@ -48,7 +48,7 @@ def busto(c, pz):
     e = griglia('emblema', np.stack([X, np.maximum(Y, Y0 - .001) + .002 + H * .020, Z], -1), 'emblema', dens=2.0, angolo=80); e.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(e, M.ravel() - .5); pz.append(W(e))
     # borchia della spallina, letta dal ritaglio del petto
     for lato, s in (('l', 1), ('r', -1)):
-        cc = su([(s * .142, -.12, 1.470)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
+        cc = su([(s * .142, -.12, 1.488)]); nn = vicino(c.t_gilet, cc)[1][0]; cc = cc[0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .013 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .004 - .02 * (rr > .99)
         b = griglia('borchia_' + lato, cc + (ux * np.cos(aa)[..., None] + uz * np.sin(aa)[..., None]) * rr[..., None] * .026 + nn * hh[..., None], 'borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=2.0)
         if s < 0: b.gemello = [p for p in pz if p.nome == 'borchia_l'][0]
         pz.append(W(b))
