@@ -15,7 +15,7 @@ import type { Entita, Salvataggio } from '../nucleo.ts';
 export type Scena = 'sparsi' | 'caccia' | 'mischia';
 export interface Misura { passoMs: number[]; codificaMs: number[]; comandiMs: number[]; pacchetti: number; byte: number; eventi: number; byteMassimi: number; colpi: number; secondi: number }
 
-const CLASSI: Classe[] = ['guerriero', 'ninja', 'shura', 'sciamana'], LIVELLO = 30, PUNTO = { x: 35, z: -118 }, CERCHIO = 12, MOSTRI_SPARSI = 600, ROBUSTI = 60;
+const CLASSI: Classe[] = ['guerriero', 'ninja', 'shura', 'sciamana'], LIVELLO = 30, PUNTO = { x: 35, z: -118 }, CERCHIO = 12, MOSTRI_SPARSI = 600, ROBUSTI = 60, IMMORTALI = 1e4;
 /** ogni quanto un finto decide (secondi) */ const DECIDE = 0.25;
 const mappaCon = (scena: Scena): MappaSim => {
   const m = caricaMappa('valle_lumeria'); if (scena === 'mischia') return { ...m, branchi: [] };
@@ -53,11 +53,17 @@ export function creaFolla(o: { quanti: number; scena: Scena; seme?: number }) {
     return meglio ?? m.vicine(e.x, e.z, 26, 'pietra')[0] ?? null;
   }
   const robusti = new Set<IdEntita>();
-  /** i mostri della prima mappa sono deboli e in mille li finirebbero subito: qui durano molto di più, così il lavoro resta quello di una caccia vera */
-  function rinforza() { for (const e of m.entita.values()) if ((e.tipo === 'mostro' || e.tipo === 'pietra') && !robusti.has(e.id)) { robusti.add(e.id); const k = e.tipo === 'pietra' ? 1e5 : ROBUSTI; e.vitaMax *= k; e.vita *= k; } }
+  /** I mostri della prima mappa sono deboli e in mille li finirebbero subito: qui durano molto di più, così il lavoro resta quello di una caccia vera. Dove sono tutti insieme, mostri e Pietra non cadono mai. */
+  function rinforza() {
+    const k = o.scena === 'caccia' ? IMMORTALI : ROBUSTI;
+    for (const e of m.entita.values()) if ((e.tipo === 'mostro' || e.tipo === 'pietra') && !e.morto) {
+      if (!robusti.has(e.id)) { robusti.add(e.id); e.vitaMax *= k; e.vita *= k; }
+      if (o.scena === 'caccia' && e.vita < e.vitaMax * 0.7) { e.vitaMax = Math.max(e.vitaMax, 1e7); e.vita = e.vitaMax; }
+    }
+  }
   /** i comandi di questo passo: quelli che manderebbe una persona con i tasti premuti */
   function comandi() {
-    if (o.scena !== 'mischia' && m.passo % 10 === 0) rinforza();
+    if (o.scena === 'caccia' || (o.scena === 'sparsi' && m.passo % 10 === 0)) rinforza();
     for (const f of finti) {
       const { e } = f; if (m.ora < f.pensa) continue; f.pensa += DECIDE; const st = e.g!.stato;
       if (e.vita < e.vitaMax * 0.6 && o.scena !== 'sparsi' && !e.morto) e.vita = e.vitaMax;    // nella folla nessuno deve cadere: chi cade non costa niente

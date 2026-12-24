@@ -14,11 +14,11 @@ export const TAU = Math.PI * 2;
 /** Differenza tra due direzioni, -PI..PI */
 export const scartoAngolo = (a: number, b: number): number => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return d; };
 export const versoDa = (da: { x: number; z: number }, a: { x: number; z: number }): number => Math.atan2(a.x - da.x, a.z - da.z);
-export const distanza = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
+export const distanza = (a: { x: number; z: number }, b: { x: number; z: number }): number => { const x = a.x - b.x, z = a.z - b.z; return Math.sqrt(x * x + z * z); };   // Math.hypot costa dieci volte tanto
 
 /** Vero se il corpo (cerchio) tocca la forma messa in x, z e girata verso dir. Gli angoli sono in radianti e interi (90° = PI/2). */
 export function toccaForma(f: FormaPericolo, x: number, z: number, dir: number, c: { x: number; z: number; raggio: number }): boolean {
-  const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz);
+  const dx = c.x - x, dz = c.z - z, d = Math.sqrt(dx * dx + dz * dz);
   if (f.tipo === 'cerchio') return d <= f.raggio + c.raggio;
   if (f.tipo === 'anello') return d <= f.raggio + c.raggio && d >= f.interno - c.raggio;
   if (f.tipo === 'cono') {

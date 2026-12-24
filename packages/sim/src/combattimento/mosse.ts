@@ -53,7 +53,7 @@ const delGrado = (L: { grado: Lancio['grado'] }) => (L.grado ? { grado: L.grado 
 
 export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   const giro = (rad: number) => (rad * Math.PI) / 180;
-  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 4).filter((b) => s.nemici(e, b) && distanza({ x, z }, b) <= r + b.raggio);
+  const nemiciVicini = (e: Entita, x: number, z: number, r: number) => m.vicine(x, z, r + 4, undefined, false, (b, d2) => Math.sqrt(d2) <= r + b.raggio && s.nemici(e, b));
   const reazioni = creaReazioni(m);
   const nascosto = (b: Entita) => s.ha(b, 'velo');
 
@@ -303,7 +303,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (gelato) intorno(REAZIONI.schegge.raggio, REAZIONI.schegge.coeff, 'reazione_schegge', (y) => y !== x);
     if (accesi && !x.morto) { const f = x.effetti.find((y) => y.id === 'bruciatura'); if (f) f.finoA = Math.max(f.finoA, m.ora + 4); }
     if (x.morto) return;
-    reazioni.prepara(e, x, a.id, Math.max(0, ...a.effetti.map((f) => ('sec' in f && f.tipo !== 'stordimento' ? f.sec : 0))));
+    let sec = 0; for (const f of a.effetti) if ('sec' in f && f.tipo !== 'stordimento' && f.sec > sec) sec = f.sec; reazioni.prepara(e, x, a.id, sec);
     if (X.bruciaMana && x.g) { const st = x.g.stato, via = Math.min(st.mana, st.manaMax * X.bruciaMana); st.mana -= via; m.sporca(x, 'mana'); if (X.beveMana) { const io = e.g!.stato; io.mana = Math.min(io.manaMax, io.mana + via); m.sporca(e, 'mana'); } }
     if (X.vitaPerColpito && ultimo && L.ripresa + EPS < X.vitaPerColpito.massimo) { L.ripresa += X.vitaPerColpito.quota; s.cura(e, e, e.vitaMax * X.vitaPerColpito.quota); }
     for (const f of a.effetti) {

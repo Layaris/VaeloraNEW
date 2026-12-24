@@ -1,5 +1,5 @@
 // COMBATTIMENTO: danno, cure, effetti, controlli, segnali a terra, chi è nemico di chi. Le mosse dei giocatori stanno in mosse.ts.
-import type { FormaPericolo } from '@vaelora/protocol';
+import type { Evento, FormaPericolo } from '@vaelora/protocol';
 import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
@@ -32,11 +32,11 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const memoria = new Map<number, { resiste: Record<string, { n: number; ultimo: number }>; fermoDa: number; fermoFino: number; equilibrio: number }>();
   const ricordo = (e: Entita) => { let r = memoria.get(e.id); if (!r) memoria.set(e.id, (r = { resiste: {}, fermoDa: -99, fermoFino: -99, equilibrio: EQUILIBRIO })); return r; };
 
-  const somma = (e: Entita, stat: string) => { let s = 0; for (const f of e.effetti) s += f.stat?.[stat] ?? 0; return s; };
+  const somma = (e: Entita, stat: string) => { let s = 0; const l = e.effetti; for (let i = 0; i < l.length; i++) { const q = l[i]!.stat; if (q) s += q[stat] ?? 0; } return s; };
   // per i giocatori ricalcola ha già messo tutto dentro attacco e difesa; per gli altri si sommano gli effetti qui
   const attaccoDi = (e: Entita) => (e.g ? e.attacco : e.attacco * Math.max(0.1, 1 + somma(e, 'attacco')));
   const difesaDi = (e: Entita) => (e.g ? e.difesa : e.difesa * Math.max(0, 1 + somma(e, 'difesa')));
-  const ha = (e: Entita, id: string) => e.effetti.some((f) => f.id === id);
+  const ha = (e: Entita, id: string) => { const l = e.effetti; for (let i = 0; i < l.length; i++) if (l[i]!.id === id) return true; return false; };
   const immune = (e: Entita) => { const t = e.m && MOSTRI.get(e.m.dato)?.tipo; return t === 'capo' || t === 'boss_dungeon'; };
   const sicuro = (e: Entita) => { for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) return true; return false; };
 
@@ -76,7 +76,10 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (!nemici(da, a) || a.vita <= 0) return 0;
     const pvp = !!(da.g && a.g), dot = c.tipo === 'dot', bd = da.g && lavoro(da).b, ba = a.g && lavoro(a).b;
     const dillo = (danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0) =>
-      m.manda({ t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita), ...(c.mossa && { mossa: c.mossa }), ...(c.spinta && tipo !== 'mancato' && { spinta: c.spinta }), ...(intero > danno && { pieno: intero }) }, { vicino: a });
+    {
+      const ev: Extract<Evento, { t: 'colpo' }> = { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita: Math.ceil(a.vita) };
+      if (c.mossa) ev.mossa = c.mossa; if (c.spinta && tipo !== 'mancato') ev.spinta = c.spinta; if (intero > danno) ev.pieno = intero; m.manda(ev, { vicino: a });
+    };
     if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(0, false, 'mancato'); return 0; }
     let critico = false, d: number;
     const affilato = !dot && da.g ? da.effetti.find((f) => f.dati?.affilato) : undefined;

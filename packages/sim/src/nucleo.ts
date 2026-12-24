@@ -6,6 +6,7 @@ import type { Caso } from '@vaelora/shared';
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
 export interface Effetto { id: string; finoA: number; da?: IdEntita; valore?: number; stat?: Record<string, number>; prossimoTick?: number; dati?: Record<string, number> }
 
+export const VISTA = Symbol('vista');
 export interface Entita {
   id: IdEntita; tipo: TipoEntita; modello: string; nome: string; livello: number;
   x: number; z: number; dir: number;
@@ -22,6 +23,7 @@ export interface Entita {
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
+  /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
 }
 
 /** Tutto ciò che è solo dei giocatori. StatoGiocatore (contratto) è la parte visibile e salvata; il resto è di lavoro. */
@@ -75,7 +77,7 @@ export interface Mondo {
   aggiungi(e: Partial<Entita> & Pick<Entita, 'tipo' | 'modello' | 'nome' | 'livello' | 'x' | 'z'>): Entita;
   togli(id: IdEntita, motivo: 'morto' | 'raccolto' | 'uscito'): void;
   /** entità vive (o tutte) il cui centro è entro raggio, in ordine di id. */
-  vicine(x: number, z: number, raggio: number, tipo?: TipoEntita, anchePerMorti?: boolean): Entita[];
+  vicine(x: number, z: number, raggio: number, tipo?: TipoEntita, anchePerMorti?: boolean, /** altra condizione, provata prima di mettere in ordine: nella folla risparmia molto */ tieni?: (e: Entita, /** distanza al quadrato */ d2: number) => boolean): Entita[];
   manda(e: Evento, a: Destinatari): void;
   /** segna un campo dello stato del giocatore da rimandare al client */
   sporca(e: Entita, ...campi: (keyof StatoGiocatore)[]): void;

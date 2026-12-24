@@ -21,7 +21,7 @@ export class Scrittore {
   u16(n: number) { this.spazio(2); this.v.setUint16(this.lungo, Math.max(0, Math.min(65535, Math.round(n))), true); this.lungo += 2; }
   i16(n: number) { this.spazio(2); this.v.setInt16(this.lungo, n, true); this.lungo += 2; }
   /** intero da 0 a 2^53, in 1-8 byte */
-  var(n: number) { n = Math.max(0, Math.round(n)) || 0; this.spazio(8); while (n > 127) { this.b[this.lungo++] = (n % 128) | 128; n = Math.floor(n / 128); } this.b[this.lungo++] = n; }
+  var(n: number) { if (n >= 0 && n < 128 && (n | 0) === n) { this.spazio(1); this.b[this.lungo++] = n; return; } n = Math.max(0, Math.round(n)) || 0; this.spazio(8); while (n > 127) { this.b[this.lungo++] = (n % 128) | 128; n = Math.floor(n / 128); } this.b[this.lungo++] = n; }
   /** intero con segno */
   sv(n: number) { this.var(n < 0 ? -n * 2 - 1 : n * 2); }
   pos(x: number, z: number) { this.i16(quantaPos(x)); this.i16(quantaPos(z)); }
@@ -31,8 +31,13 @@ export class Scrittore {
   salta(n: number) { this.spazio(n); this.lungo += n; }
   /** numero in un posto già lasciato, largo proprio così: chi legge lo capisce come un var qualunque */
   scriviIn(posto: number, n: number, largo: number) { for (let i = 0; i < largo - 1; i++) { this.b[posto + i] = (n & 127) | 128; n >>>= 7; } this.b[posto + largo - 1] = n; }
-  /** pochi byte alla volta: un ciclo costa meno di una chiamata */
-  copia(c: Uint8Array) { const n = c.length; this.spazio(n); const b = this.b, p = this.lungo; if (n > 64) b.set(c, p); else for (let i = 0; i < n; i++) b[p + i] = c[i]!; this.lungo = p + n; }
+  /** i byte da..a di un altro elenco; pochi alla volta: un ciclo costa meno di una chiamata */
+  copia(c: Uint8Array, da: number, a: number) { const n = a - da; this.spazio(n); const b = this.b, p = this.lungo; if (n > 64) b.set(c.subarray(da, a), p); else for (let i = 0; i < n; i++) b[p + i] = c[da + i]!; this.lungo = p + n; }
+  /** fino a otto byte tenuti in due numeri */
+  piccolo(basso: number, alto: number, n: number) { this.spazio(8); const b = this.b, p = this.lungo; for (let i = 0; i < n; i++) b[p + i] = i < 4 ? basso >>> (i * 8) : alto >>> (i * 8 - 32); this.lungo = p + n; }
+  leggi(i: number) { return this.b[i]!; }
+  /** versa quello che c'è in un altro elenco */
+  versa(c: Uint8Array, dove: number) { const b = this.b, n = this.lungo; if (n > 64) c.set(b.subarray(0, n), dove); else for (let i = 0; i < n; i++) c[dove + i] = b[i]!; }
   /** una riga di fotografia dopo l'id: maschera (vedi C in eventi.ts) e solo i campi cambiati */
   riga(m: number, x: number, z: number, q: { dir: number; azione: number; vita: number }) {
     this.spazio(12); const b = this.b; let p = this.lungo; b[p++] = m;

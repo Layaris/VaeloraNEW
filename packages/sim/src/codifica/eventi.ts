@@ -31,17 +31,24 @@ const conBorsa = (e: Evento, f: (b: any) => unknown): Evento => {
 /** Numeri dei nomi, uguali per tutti i collegamenti di questo programma. */
 const numeri = new Map<string, number>(), testi: string[] = [];
 const numeroDi = (t: string) => { let n = numeri.get(t); if (n === undefined) { numeri.set(t, (n = testi.length)); testi.push(t); } return n; };
-interface Pronto { b: Uint8Array; /** il nome che usa, -1 = nessuno */ nome: number }
+interface Pronto { b: Uint8Array; da: number; a: number; /** il nome che usa, -1 = nessuno */ nome: number }
 /** I byte già scritti di un evento: un campo nascosto dell'evento stesso, se ne va con lui. */
 const BYTE = Symbol('byte');
 const banco = new Scrittore(), uscita = new Scrittore();
+/** I byte degli eventi stanno uno dietro l'altro in pagine: un elenco a testa costerebbe più dei byte. La pagina se ne va con l'ultimo evento che la usa. */
+const PAGINA = 1 << 16; let pagina = new Uint8Array(PAGINA), occupato = 0;
+function inPagina(nome: number): Pronto {
+  const n = banco.lungo; if (n > PAGINA / 4) return { b: banco.fine(), da: 0, a: n, nome };
+  if (occupato + n > PAGINA) { pagina = new Uint8Array(PAGINA); occupato = 0; }
+  banco.versa(pagina, occupato); occupato += n; return { b: pagina, da: occupato - n, a: occupato, nome };
+}
 const maschera = (p: Riga, q: Riga) => (p.x !== q.x || p.z !== q.z ? (Math.abs(q.x - p.x) < 128 && Math.abs(q.z - p.z) < 128 ? C.vicino : C.lontano) : 0) | (p.dir === q.dir ? 0 : C.dir) | (p.azione === q.azione ? 0 : C.azione) | (p.vita === q.vita ? 0 : C.vita);
 const TUTTO = C.lontano | C.dir | C.azione | C.vita;
 
 /** Tutti gli eventi che non sono fotografie: gli stessi byte per chiunque. */
 function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
   const s = banco; s.lungo = 0; let usato = -1;
-  const nome = (t: string) => { usato = numeroDi(t); s.var(usato); }, facolta = (n?: number) => s.var(n === undefined ? 0 : n + 1), fine = () => ({ b: s.fine(), nome: usato });
+  const nome = (t: string) => { usato = numeroDi(t); s.var(usato); }, facolta = (n?: number) => s.var(n === undefined ? 0 : n + 1), fine = () => inPagina(usato);
   switch (e.t) {
     case 'colpo': {
       s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0) | (e.pieno !== undefined ? 64 : 0));
@@ -69,8 +76,11 @@ export function creaCodificatore() {
     const posto = s.lungo, largo = n < 128 ? 1 : 3; s.salta(largo); let quante = 0, prima = 0;
     for (let i = 0; i < n; i++) {
       const r = l[i]!, q = prontaDi(r); let p: Riga | undefined; if (note) { const v = note[i]; p = v && prontaDi(v); } else { p = righe.get(r.id); righe.set(r.id, q); }
-      const m = p ? maschera(p, q) : TUTTO; if (!m) continue;
-      s.sv(r.id - prima); prima = r.id; quante++; s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
+      if (p && q.da === p) { if (!q.byte) continue; s.sv(r.id - prima); prima = r.id; quante++; s.piccolo(q.basso!, q.alto!, q.byte); continue; }
+      const m = p ? maschera(p, q) : TUTTO; if (!m) { q.da = p; q.byte = 0; continue; }
+      s.sv(r.id - prima); prima = r.id; quante++; const qui = s.lungo;
+      s.riga(m, m & C.vicino ? q.x - p!.x : q.x, m & C.vicino ? q.z - p!.z : q.z, q);
+      const quanti = s.lungo - qui; if (p && quanti <= 8) { let basso = 0, alto = 0; for (let i = 0; i < quanti; i++) if (i < 4) basso |= s.leggi(qui + i) << (i * 8); else alto |= s.leggi(qui + i) << (i * 8 - 32); q.da = p; q.basso = basso; q.alto = alto; q.byte = quanti; }
     }
     s.scriviIn(posto, quante, largo);
   }
@@ -79,7 +89,7 @@ export function creaCodificatore() {
     if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'sparisce') righe.delete(e.id); else if (e.t === 'appare' && righe.size) righe.set(e.e.id, daScheda(e.e));
     const p = ((e as { [BYTE]?: Pronto })[BYTE] ??= cuoci(e));
     if (p.nome >= 0 && !detti[p.nome]) { detti[p.nome] = true; s.u8(T.nome); s.var(p.nome); s.str(testi[p.nome]!); }
-    s.copia(p.b);
+    s.copia(p.b, p.da, p.a);
   }
   return (eventi: Evento[]): Uint8Array<ArrayBuffer> => { s.lungo = 0; for (const e of eventi) uno(e); return s.fine(); };
 }

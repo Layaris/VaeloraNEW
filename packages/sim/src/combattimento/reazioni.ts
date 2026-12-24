@@ -14,16 +14,17 @@ export const REAZIONI = {
 const PREPARA = new Set(['pestone_sismico', 'fuoco_vuoto', 'urlo_guerra', 'alito_fuoco', 'lancia_luce']);
 
 export function creaReazioni(m: Mondo) {
-  const note = new Map<string, { da: IdEntita; finoA: number }>();
+  /** per ogni mossa che prepara: bersaglio -> chi l'ha preparato e fino a quando */
+  const note = new Map<string, Map<IdEntita, { da: IdEntita; finoA: number }>>(); let pulizia = 0;
   const compagno = (e: Entita, id: IdEntita) => id !== e.id && (m.s.gruppo.membri?.(e) ?? []).some((x) => x.id === id);
   return {
     prepara(e: Entita, x: Entita, mossa: string, sec: number) {
-      if (!e.g || !PREPARA.has(mossa) || sec <= 0) return;
-      if (note.size > 500) for (const [k, v] of note) if (v.finoA < m.ora) note.delete(k);
-      note.set(x.id + ':' + mossa, { da: e.id, finoA: m.ora + sec });
+      if (!e.g || sec <= 0 || !PREPARA.has(mossa)) return;
+      if (m.ora >= pulizia) { pulizia = m.ora + 10; for (const n of note.values()) for (const [k, v] of n) if (v.finoA < m.ora) n.delete(k); }
+      let n = note.get(mossa); if (!n) note.set(mossa, (n = new Map())); const q = n.get(x.id); if (q) { q.da = e.id; q.finoA = m.ora + sec; } else n.set(x.id, { da: e.id, finoA: m.ora + sec });
     },
     /** il bersaglio è stato preparato con questa mossa da un compagno di e? */
-    pronta(e: Entita, x: Entita, mossa: string): boolean { const q = note.get(x.id + ':' + mossa); return !!q && q.finoA > m.ora && compagno(e, q.da); },
-    consuma(x: Entita, mossa: string) { note.delete(x.id + ':' + mossa); },
+    pronta(e: Entita, x: Entita, mossa: string): boolean { const q = note.get(mossa)?.get(x.id); return !!q && q.finoA > m.ora && compagno(e, q.da); },
+    consuma(x: Entita, mossa: string) { note.get(mossa)?.delete(x.id); },
   };
 }

@@ -27,23 +27,26 @@ export interface Simulazione {
 }
 
 const CELLA = 16;
+const perId = (a: Entita, b: Entita) => a.id - b.id;
 const RIPOSO = { dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo' as const, azioneFinoA: 0, ultimoScontro: -999, morto: false };
 
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
 export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number }): Simulazione {
-  const griglia = new Map<number, Set<Entita>>();
-  const cellaDi = new Map<IdEntita, number>();
+  /** chi sta in ogni cella; il posto di ciascuno è in postoDi, così togliere uno non costa una ricerca */
+  const griglia = new Map<number, Entita[]>();
+  const postoDi = new Map<IdEntita, { k: number; i: number }>();
   const chiave = (x: number, z: number) => (Math.floor(x / CELLA) + 4096) * 8192 + Math.floor(z / CELLA) + 4096;
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
   let ultimoId = 0, ordine = 0;
-  const attese: { a: number; n: number; f: () => void }[] = [];
+  /** quello che deve succedere più avanti, diviso per il passo in cui tocca */
+  const attese = new Map<number, { a: number; n: number; f: () => void }[]>();
 
+  function dallaCella(p: { k: number; i: number }) { const l = griglia.get(p.k)!, u = l.pop()!; if (p.i < l.length) { l[p.i] = u; postoDi.get(u.id)!.i = p.i; } }
   function inGriglia(e: Entita) {
-    const k = chiave(e.x, e.z), prima = cellaDi.get(e.id);
-    if (k === prima) return;
-    if (prima !== undefined) griglia.get(prima)?.delete(e);
-    let c = griglia.get(k); if (!c) griglia.set(k, (c = new Set()));
-    c.add(e); cellaDi.set(e.id, k);
+    const k = chiave(e.x, e.z), p = postoDi.get(e.id); if (p?.k === k) return;
+    if (p) dallaCella(p);
+    let c = griglia.get(k); if (!c) griglia.set(k, (c = []));
+    c.push(e); if (p) { p.k = k; p.i = c.length - 1; } else postoDi.set(e.id, { k, i: c.length - 1 });
   }
 
   const mondo: Mondo = {
@@ -59,22 +62,28 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     togli(id, motivo) {
       const e = mondo.entita.get(id); if (!e) return;
       vista.tolta(e, motivo);
-      griglia.get(cellaDi.get(id)!)?.delete(e); cellaDi.delete(id);
+      dallaCella(postoDi.get(id)!); postoDi.delete(id);
       mondo.entita.delete(id); mondo.giocatori.delete(id);
     },
-    vicine(x, z, raggio, tipo?: TipoEntita, anche = false) {
-      const r: Entita[] = [], r2 = raggio * raggio;
-      for (let cx = Math.floor((x - raggio) / CELLA); cx <= Math.floor((x + raggio) / CELLA); cx++)
-        for (let cz = Math.floor((z - raggio) / CELLA); cz <= Math.floor((z + raggio) / CELLA); cz++)
-          for (const e of griglia.get((cx + 4096) * 8192 + cz + 4096) ?? [])
-            if ((!tipo || e.tipo === tipo) && (anche || !e.morto) && (e.x - x) ** 2 + (e.z - z) ** 2 <= r2) r.push(e);
-      return r.sort((a, b) => a.id - b.id);
+    vicine(x, z, raggio, tipo?: TipoEntita, anche = false, tieni?: (e: Entita, d2: number) => boolean) {
+      const r: Entita[] = [], r2 = raggio * raggio, x1 = Math.floor((x + raggio) / CELLA), z0 = Math.floor((z - raggio) / CELLA), z1 = Math.floor((z + raggio) / CELLA);
+      for (let cx = Math.floor((x - raggio) / CELLA); cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
+        const l = griglia.get((cx + 4096) * 8192 + cz + 4096); if (!l) continue;
+        for (let i = 0; i < l.length; i++) {
+          const e = l[i]!; if ((tipo && e.tipo !== tipo) || (!anche && e.morto)) continue;
+          const dx = e.x - x, dz = e.z - z, d2 = dx * dx + dz * dz; if (d2 <= r2 && (!tieni || tieni(e, d2))) r.push(e);
+        }
+      }
+      return r.length > 1 ? r.sort(perId) : r;
     },
     manda: (ev: Evento, a: Destinatari) => vista.manda(ev, a),
     sporca(e, ...campi) { for (const c of campi) e.g?.sporco.add(c); },
     quando(fatto, f) { ((ascolti[fatto] ??= []) as ((d: any) => void)[]).push(f); },
     annuncia(fatto, d) { for (const f of ascolti[fatto] ?? []) f(d); },
-    dopo(secondi, f) { attese.push({ a: mondo.ora + secondi, n: ordine++, f }); },
+    dopo(secondi, f) {
+      const a = mondo.ora + secondi; let k = Math.max(mondo.passo + 1, Math.ceil(a / PASSO)); while (k * PASSO < a) k++; while (k - 1 > mondo.passo && (k - 1) * PASSO >= a) k--;   // il primo passo in cui è già ora
+      const l = attese.get(k), t = { a, n: ordine++, f }; if (l) l.push(t); else attese.set(k, [t]);
+    },
   };
   const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
@@ -116,10 +125,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     },
     passo() {
       mondo.passo++; mondo.ora = mondo.passo * PASSO;
-      if (attese.length) {
-        const pronte = attese.filter((t) => t.a <= mondo.ora).sort((a, b) => a.a - b.a || a.n - b.n);
-        if (pronte.length) { for (const t of pronte) attese.splice(attese.indexOf(t), 1); for (const t of pronte) t.f(); }
-      }
+      const pronte = attese.get(mondo.passo); if (pronte) { attese.delete(mondo.passo); pronte.sort((a, b) => a.a - b.a || a.n - b.n); for (const t of pronte) t.f(); }
       for (const x of fila) x.passo?.(PASSO);
       for (const e of mondo.entita.values()) inGriglia(e);
       vista.passo();
