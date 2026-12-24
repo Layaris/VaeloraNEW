@@ -23,10 +23,13 @@ const PERSONE: Record<string, Persona> = {
     x.save(); x.translate(54, 34); x.rotate(-0.62); volume(x, P('M-4 -4 H4 L5 44 H-5Z'), CUPO, [-5, -4, 10, 48], { bordo: 1.5 }); volume(x, P('M-22 -17 H17 L24 -11 V-3 L17 2 H-22 Z'), CHIARO, [-22, -17, 46, 19], { bordo: 2, lucido: 0.5 }); incidi(x, 'M-15 -16 V1 M11 -16 V1', 1.3); x.restore();
     for (const d of ['M20 40 L12 32', 'M30 38 L26 27', 'M66 44 L74 38']) brilla(x, P(d), '#ffb040', 1.8, 0.9);
   } },
-  // la strada che si divide in due, sotto una stella
+  // il sentiero di pietra che si divide in due, e al bivio una lanterna accesa
   maestro_vie: { smalto: ['#03110f', '#0c4a44', '#5ad8c0'], figura: (x) => {
-    volume(x, P('M42 97 L44 70 Q44 58 34 50 L20 38 L13 45 L10 20 L35 23 L28 30 L43 43 Q48 48 50 54 Q52 48 57 43 L72 30 L65 23 L90 20 L87 45 L80 38 L66 50 Q56 58 56 70 L58 97Z'), BRONZO, [10, 20, 80, 77], { bordo: 2.2, lucido: 0.4 });
-    due(x, () => incidi(x, 'M48 92 L48.500 70 Q48 60 38 50 L22 34', 1.4)); volume(x, P('M50 2 L55 15 L68 16 L58 25 L61 38 L50 31 L39 38 L42 25 L32 16 L45 15Z'), CHIARO, [32, 2, 36, 36], { bordo: 1.7, lucido: 0.7 }); volume(x, P('M50 15 A6 6 0 1 0 50.1 15Z'), M('#e0fff4', '#3ad0b0', '#06443c'), [44, 15, 12, 12], { bordo: 1.1, lucido: 0.9 });
+    const GIADA = M('#8ed8b8', '#2f7a66', '#08302a'), LUME = M('#fff6c0', '#ffb43a', '#a84a0c');
+    due(x, () => { volume(x, P('M50 78 Q62 63 79 58 Q91 54 98 44 L103 53 Q97 65 85 69 Q70 75 66 100 H50Z'), CHIARO, [50, 44, 53, 56], { bordo: 1.8, lucido: 0.3 }); for (const d of ['M50 88 L67 89', 'M55 72 L69 80', 'M66 63 L76 73', 'M80 57 L88 67', 'M91 51 L98 60']) incidi(x, d, 1.3); });
+    due(x, () => { volume(x, P('M50 63 L43 71 Q50 75 57 71Z'), CUPO, [43, 63, 14, 11], { bordo: 1.2 }); }); volume(x, P('M46.500 45 H53.500 L55 70 H45Z'), CUPO, [45, 45, 10, 25], { bordo: 1.4 }); volume(x, P('M35 42 H65 L60 48 H40Z'), GIADA, [35, 42, 30, 6], { bordo: 1.4, lucido: 0.3 });
+    x.save(); x.shadowColor = '#ffb84a'; x.shadowBlur = 40; x.fillStyle = '#ffcf6ac0'; x.fill(P('M39 20 H61 V43 H39Z')); x.restore(); volume(x, P('M39 20 H61 L60 43 H40Z'), LUME, [39, 20, 22, 23], { bordo: 1.3, lucido: 0.9 }); volume(x, P('M50 24 Q56 31 53.500 36 Q50 40 46.500 36 Q44 31 50 24Z'), M('#fff8d0', '#ff9a2a', '#d8400c'), [44, 24, 12, 15], { bordo: 0.4, lucido: 0.3 });
+    due(x, () => { volume(x, P('M57 19 H63 L62 43 H58Z'), CUPO, [57, 19, 6, 24], { bordo: 1.1 }); }); volume(x, P('M50 3 Q56 14 69 15 Q77 15 80 10 Q80 21 69 23 Q50 26 31 23 Q20 21 20 10 Q23 15 31 15 Q44 14 50 3Z'), GIADA, [20, 3, 60, 22], { bordo: 1.8, lucido: 0.5 }); due(x, () => { incidi(x, 'M53 13 Q59 19 66 21', 1.1); }); volume(x, P('M50 -3 A4 4 0 1 0 50.1 -3Z'), CHIARO, [46, -3, 8, 8], { bordo: 1.1, lucido: 0.7 });
   } },
   // il libro aperto e la pietra
   saggio: { smalto: ['#0b0416', '#35176a', '#b48aff'], figura: (x) => {
@@ -34,11 +37,17 @@ const PERSONE: Record<string, Persona> = {
     volume(x, P('M50 6 L61 24 L57 50 L50 58 L43 50 L39 24Z'), M('#f4e6ff', '#9a5af0', '#2a0c5a'), [39, 6, 22, 52], { bordo: 1.7, lucido: 0.9 }); incidi(x, 'M50 8 L47 26 L50 56 M47 26 L40 24 M47 26 L60 25', 1);
     due(x, () => { volume(x, P('M50 66 Q34 54 8 58 L8 88 Q34 84 50 95Z'), CUPO, [8, 55, 42, 40], { bordo: 1.8 }); volume(x, P('M50 63 Q35 51 12 54 L12 82 Q35 79 50 90Z'), CHIARO, [12, 52, 38, 38], { bordo: 1.6, lucido: 0.25 }); for (const y of [0, 7, 14]) incidi(x, `M18 ${61 + y} Q34 ${60 + y} 44 ${67 + y}`, 1.1); }); incidi(x, 'M50 64 V90', 1.5);
   } },
-  // la testa del cavallo con la briglia
+  // la testa del cavallo con la briglia; la criniera a ciocche, il buio sotto la mascella
   stalliere: { smalto: ['#0a0d04', '#33420f', '#b8cc50'], figura: (x) => {
-    volume(x, P('M50 6 Q86 12 90 56 Q91 80 84 97 L72 97 Q78 72 68 50 Q60 30 44 22Z'), CUPO, [44, 6, 47, 91], { bordo: 1.8 }); for (const d of ['M58 14 Q78 26 80 56', 'M66 14 Q84 32 85 66']) incidi(x, d, 1.2);
-    volume(x, P('M28 96 Q26 76 44 60 L30 65 L18 61 Q9 55 14 47 L35 25 L37 6 L50 18 Q72 24 78 54 Q81 78 76 97Z'), BRONZO, [9, 6, 71, 91], { bordo: 2.2, lucido: 0.4 }); incidi(x, 'M40 16 L42 24', 1.2); x.fillStyle = '#160903'; x.fill(P('M37 34 Q42 30 47 34 Q42 40 37 34Z')); x.fillStyle = '#ffe9b8'; x.fillRect(41, 33, 1.8, 1.8); incidi(x, 'M18 53 Q20 51 22 53', 1.5);
-    x.save(); x.lineCap = 'round'; for (const [g, c] of [[5, '#2a0d06'], [3, '#a8341c'], [1, '#ff9a6a80']] as const) { x.lineWidth = g; x.strokeStyle = c; x.stroke(P('M27 34 Q34 46 33 63 M32 44 Q46 44 57 28 M33 55 Q56 62 68 88')); } x.restore(); volume(x, P('M33 50 A4.500 4.500 0 1 0 33.1 50Z'), CHIARO, [28, 50, 10, 9], { bordo: 1.1, lucido: 0.7 });
+    const CRINE = M('#a87440', '#4c2c14', '#140a04');
+    for (const [d, r] of [['M74 60 Q93 66 92 88 Q86 82 81 84 Q84 92 80 99 L66 98 Q76 80 70 60Z', [66, 58, 27, 42]], ['M70 42 Q92 44 97 68 Q90 62 83 64 Q87 72 86 80 Q79 70 72 68Z', [68, 40, 30, 41]], ['M62 26 Q86 24 95 46 Q87 42 80 45 Q86 52 87 60 Q78 51 68 50Z', [60, 24, 36, 37]], ['M50 14 Q74 6 88 26 Q79 25 74 28 Q81 34 83 42 Q72 34 58 34Z', [48, 8, 41, 35]]] as const) volume(x, P(d), CRINE, r as unknown as [number, number, number, number], { bordo: 1.6, lucido: 0.35 });
+    for (const d of ['M60 19 Q74 16 81 24', 'M68 31 Q81 31 88 41', 'M74 47 Q86 50 91 60', 'M77 66 Q86 71 88 80']) incidi(x, d, 1.2);
+    volume(x, P('M28 96 Q26 76 44 60 L30 65 L18 61 Q9 55 14 47 L35 25 L37 6 L50 18 Q72 24 78 54 Q81 78 76 97Z'), BRONZO, [9, 6, 71, 91], { bordo: 2.2, lucido: 0.4 });
+    // sotto la mascella il collo è in ombra: così la testa si stacca
+    x.save(); x.clip(P('M28 96 Q26 76 44 60 L30 65 L18 61 Q9 55 14 47 L35 25 L37 6 L50 18 Q72 24 78 54 Q81 78 76 97Z')); x.shadowColor = '#120602'; x.shadowBlur = 16; x.fillStyle = '#1e0c04b8'; x.fill(P('M30 65 L44 59 Q57 55 62 39 Q67 56 55 69 Q42 80 34 97 H24 Q24 76 30 65Z')); x.restore(); incidi(x, 'M43 60 Q58 56 62 39 Q63 32 58 27', 1.6);
+    volume(x, P('M53 17 Q43 14 41 23 Q40 27 42 31 Q45 26 48 28 Q51 24 56 25 Q58 20 53 17Z'), CRINE, [40, 14, 18, 17], { bordo: 1.3, lucido: 0.35 }); incidi(x, 'M51 19 Q45 20 43 26', 0.9);
+    incidi(x, 'M40 13 L42 21', 1.2); x.fillStyle = '#160903'; x.fill(P('M33 38 Q38 34 43 38 Q38 44 33 38Z')); x.fillStyle = '#ffe9b8'; x.fillRect(37, 37, 1.8, 1.8); incidi(x, 'M18 53 Q20 51 22 53', 1.5); incidi(x, 'M17 58 Q22 59 27 56', 1.1);
+    x.save(); x.lineCap = 'round'; for (const [g, c] of [[5, '#2a0d06'], [3, '#a8341c'], [1, '#ff9a6a80']] as const) { x.lineWidth = g; x.strokeStyle = c; x.stroke(P('M25 36 Q33 47 33 63 M32 47 Q46 47 58 28 M33 55 Q56 62 68 88')); } x.restore(); volume(x, P('M33 50 A4.500 4.500 0 1 0 33.1 50Z'), CHIARO, [28, 50, 10, 9], { bordo: 1.1, lucido: 0.7 });
   } },
 };
 const fatti = new Map<string, Tela>();

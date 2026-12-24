@@ -117,6 +117,16 @@ Nessuna si compra con soldi veri.
 **Proposta B**: come oggi, solo mappe di nessuno dal 30.
 Dettagli uguali per tutte e due: si cambia modalità in 5 secondi e mai durante uno scontro; chi ti ha attaccato resta "in vendetta" per 10 minuti.
 
+**Vendetta: pronta ma spenta** (24/12). Il documento dice solo "come Regno, più chi ti ha attaccato da poco" (docs/11.10). È costruito questo, e nel gioco non si può ancora scegliere. "Mai durante uno scontro" invece era già scritto ed è acceso, anche contro i mostri. Restano tre domande:
+
+| Che cosa manca | Proposta | Perché |
+|---|---|---|
+| quanto dura "da poco" | 10 minuti | il tempo di rialzarsi, tornare e ritrovarlo |
+| chi risponde a un attacco finisce anche lui tra quelli da punire? | no: conta solo chi ha cominciato | altrimenti chi si difende si ritrova dalla parte del torto |
+| quando finisce prima del tempo | quando lo sconfiggi una volta, o se uno dei due esce dal gioco | una vendetta sola, non una caccia senza fine |
+
+Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da un duello e finisce solo con il tempo: le ultime due righe si costruiscono dopo il sì.
+
 **Perché**: Daniele vuole "la modalità libera che ti permette di uccidere tutti". In quel gioco si può colpire un compagno di regno con la modalità Libera, perdendo grado ([Rank](https://en-wiki.metin2.gameforge.com/index.php/Rank)).
 **Che cosa cambia**: con A il pericolo comincia a metà della prima mappa, e la regola 1 si vede subito. Con B i primi livelli sono tranquilli, ma fino al 30 onore e titoli negativi quasi non esistono.
 
@@ -383,6 +393,10 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 17 | Premio delle Tre Torri | +8% esperienza a tutto il regno che vince | Aurei e aspetti al posto dell'esperienza | chi vince cresce più in fretta e vince ancora | B |
 | 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | piccolo fattore solo tra giocatori (numeri in `docs/STATO-B.md`) | nessuna classe deve essere sbagliata | B |
 | 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
+| 19a | **Cancellare un personaggio** (docs/01.1), pronto ma **spento** | quanti giorni per ripensarci | 7 giorni | una settimana copre anche chi gioca solo nel fine settimana | B |
+| 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
+| 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
+| 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
 | 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
@@ -678,6 +692,7 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 ### Duello, cavallo, segnalibri, comandi
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
+| Nomi sopra la testa | "solo i vicini" vuol dire entro **13 metri**; il tasto che li mostra tutti è **Y**, tenuto premuto; vale anche per mostri, abitanti e oggetti a terra. Chi li aveva spenti ora ha "solo il bersaglio" |
 | Duello | al meglio di tre, 3 secondi prima di ogni round, nessun limite di tempo, senza cavallo |
 | Cavallo in prestito | 24 ore d'orologio, una volta sola, senza la prova; in sella solo l'attacco base |
 | Segnalibri | 10 minuti d'attesa comuni a tutti e sei; nome di 24 lettere |

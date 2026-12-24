@@ -1,8 +1,8 @@
 // Parla con l'accesso del server (apps/server/src/accesso.ts). Il gettone resta su questo dispositivo e viaggia solo nell'intestazione, mai nell'indirizzo.
-export interface PersonaggioConto { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato e quando; i conti vecchi possono non averlo */ mappa?: string | null; x?: number; z?: number; visto?: number | null }
+export interface PersonaggioConto { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato e quando; i conti vecchi possono non averlo */ mappa?: string | null; x?: number; z?: number; visto?: number | null; /** in attesa di essere cancellato: quando se ne va (millisecondi) */ cancellato?: number }
 export interface VistaConto {
   ospite: boolean; scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number; personaggi: PersonaggioConto[];
-  dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[]; avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];
+  dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[]; avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[]; /** giorni per ripensarci; manca se cancellare un personaggio è spento */ cancellazione?: number;
 }
 export interface Canale { n: number; giocatori: number; affollato: boolean }
 export type Esito<T = Record<string, never>> = ({ ok: true } & T) | { ok: false; motivo: string; tra?: number; rimasti?: number };
@@ -33,7 +33,7 @@ export function creaServizio(rete: string) {
     /** se si è già dentro come ospite, l'indirizzo si dà a quel conto */ entra: async (email: string, codice: string, collega: boolean) => entrato(await chiama<{ gettone: string; nuovo: boolean }>('entra', { email, codice, dispositivo }, collega)),
     recupero: async (codice: string) => entrato(await chiama<{ gettone: string; recupero: string }>('recupero', { codice, dispositivo })),
     conto: async (): Promise<Esito<{ conto: VistaConto }>> => { const r = await chiama<VistaConto>('conto', {}, true); if (r.ok) return { ok: true, conto: r }; if (r.motivo === 'gettone') tieni(null); return r; },
-    nuovoRecupero: () => chiama<{ recupero: string }>('nuovo-recupero', {}, true), letti: () => chiama('letti', {}, true), scollega: (quale?: string) => chiama('scollega', quale ? { id: quale } : {}, true),
+    nuovoRecupero: () => chiama<{ recupero: string }>('nuovo-recupero', {}, true), letti: () => chiama('letti', {}, true), cancella: (nome: string, email: string, codice: string) => chiama<{ scade: number }>('cancella', { nome, email, codice }, true), tieni: (nome: string) => chiama('tieni', { nome }, true), scollega: (quale?: string) => chiama('scollega', quale ? { id: quale } : {}, true),
     async esci() { const r = await chiama('esci', {}, true); tieni(null); return r; },
     async canali(mappa: string): Promise<Canale[] | null> { try { const r = await fetch(`${radice}/canali/${mappa}`, { signal: AbortSignal.timeout(ATTESA_MS) }); return r.ok ? ((await r.json()) as { canali: Canale[] }).canali : null; } catch { return null; } },
   };

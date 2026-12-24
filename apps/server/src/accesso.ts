@@ -1,5 +1,6 @@
 // Accesso (docs/01.1, 21.11): ospite, codice via e-mail, codice di recupero, dispositivi. Nessuna password. Ogni risposta è JSON.
 // Il gettone viaggia nell'intestazione Authorization, mai nell'indirizzo; il server ne conserva solo l'impronta.
+import { DATI } from '@vaelora/shared';
 import { DOVE, type Ambiente } from './ambiente.ts';
 import type { Conto, Dispositivo } from './conto.ts';
 import { impronta, improntaCon, leggiGettone, nuovoConto, nuovoRecupero, pulisciRecupero } from './impronte.ts';
@@ -73,6 +74,11 @@ export async function accesso(r: Request, env: AmbienteAccesso, che: string): Pr
       }
       case 'conto': { await frena('conto'); const m = await mio(); return rispondi(r, env, await m.conto.vista(m.segno)); }
       case 'nuovo-recupero': { await frena('conto'); const m = await mio(); return rispondi(r, env, { recupero: await recupero(m.id, m.segno) }); }
+      case 'cancella': {                                                                                // un personaggio, dopo aver chiesto un codice all'indirizzo del conto (docs/01.1). Spenta = come se non ci fosse
+        if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u), email = pulisciEmail(c.email), codice = testo(c.codice, 6, /^\d{6}$/); await frena('entra'); const m = await mio();
+        const v = await (await posta(email)).conferma(codice, m.id); if (!v.ok) throw new Rifiuto(v.motivo, 400, v.rimasti === undefined ? {} : { rimasti: v.rimasti }); const f = await m.conto.cancella(m.segno, nome); if (!f.ok) throw new Rifiuto(f.motivo); return rispondi(r, env, f);
+      }
+      case 'tieni': { if (!DATI.regole.cancellazione.approvato) throw new Rifiuto('niente_qui', 404); const nome = testo(c.nome, 40, /^\p{L}[\p{L}\p{N} '-]*$/u); await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.tieni(m.segno, nome) }); }
       case 'letti': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.letti(m.segno) }); }
       case 'scollega': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.scollega(m.segno, c.id === undefined ? null : testo(c.id, 40, /^[\w-]+$/)) }); }
       case 'esci': { await frena('conto'); const m = await mio(); return rispondi(r, env, { ok: await m.conto.esci(m.segno) }); }

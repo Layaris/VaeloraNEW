@@ -28,6 +28,8 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Gesti | sedersi, salutare, e in due ballo, abbraccio, sfida. Il movimento del corpo manca (parte A): per ora si legge in chat | `npx vitest run packages/sim/src/sociale`, `node apps/client/prove-b/gesti.prova.mjs` |
 | Segno sopra chi ha una missione | pergamena oro, azzurra o grigia, anche su minimappa e mappa. Nella mappa manca il Capitano della Guardia | `node apps/client/prove-b/segno.prova.mjs` |
 | Pronti ma **spenti** | Bacheca del Borgo e Corno del Branco: mancano incarichi e numeri (`docs/35`, punto 27) | `npx vitest run packages/sim/src/missioni packages/sim/src/oggetti/corno.test.ts` |
+| Pronti ma **spenti**, da approvare | modalità Vendetta (10 minuti) e cancellazione del personaggio (7 giorni, codice via e-mail, si può annullare) | `npx vitest run packages/sim/src/combattimento apps/server`, `node apps/client/prove-b/cancella.prova.mjs` (46 su 46) |
+| Nomi sopra la testa | tutti, solo i vicini, solo il bersaglio; con Y premuto si vedono tutti | `node apps/client/prove-b/nomi.prova.mjs` (54 su 54) |
 | Bancarella | si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
 | Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
@@ -50,7 +52,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Ingresso e creazione del personaggio | - | 87 | mandato |
 | Amici, menu e fumetti | - | 88 | mandati |
 | Bancarella | - | 88 | mandata |
-| Storia: dialogo e finestra Missioni | - | da votare | meccanismo pronto, trama in bozza e **spenta** |
+| Storia: dialogo e finestra Missioni | 82 | 88 | meccanismo pronto; la trama è una bozza che aspetta il sì di Daniele ed è **spenta** |
 | Cerca al mercato | - | 87 | mandata |
 | Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |

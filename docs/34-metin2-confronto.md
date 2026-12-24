@@ -123,7 +123,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 |---|---|---|---|---|---|
 | **Schermata dei personaggi** | più personaggi per conto, si sceglie e si entra | 01.1 | **sì**, solo giocando in rete: elenco con luogo e ultimo accesso; da soli si entra subito | A e B | sì |
 | **Creazione del personaggio** | regno, classe, aspetto, nome | 01.1 | in parte: regno, classe, corpo e nome, solo in rete; mancano volto e capelli | A e B | sì |
-| **Cancellare un personaggio** | si cancella con un codice | OMESSA, ora 01.1 | no | B | sì |
+| **Cancellare un personaggio** | si cancella con un codice | OMESSA, ora 01.1 | in parte: pronto ma spento, mancano i giorni per ripensarci (docs/35, punto 19) | B | sì |
 | **Nome sopra la testa degli altri** | si legge da lontano | 17.5 | **sì**: nome in bianco, azzurro se è del gruppo | B | sì |
 | **Livello accanto al nome** | sempre visibile | OMESSA, ora 17.8 | **sì**: c'è sugli altri giocatori e sui mostri | B | sì |
 | **Il proprio nome sopra la testa** | si vede anche il proprio | OMESSA, ora 17.8 | **sì**, si può spegnere | B | sì |
@@ -132,7 +132,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Regno riconoscibile dal nome** | i nemici si distinguono subito | OMESSA, ora 17.8 | **sì**: simbolo del regno accanto al nome | B | sì |
 | **Nome rosso per chi si può attaccare** | colore diverso per nemici e criminali | OMESSA, ora 17.8 | **sì** | B | sì |
 | **Titoli guadagnati** | premio di eventi e imprese, si sceglie quale mostrare | 14.7 | no | B | no |
-| **Mostrare o nascondere i nomi** | tasto o opzione | 17.4 | in parte: solo tutto o niente, nelle impostazioni | B | sì |
+| **Mostrare o nascondere i nomi** | tasto o opzione | 17.4 | **sì**: tutti, solo i vicini o solo il bersaglio; tenendo premuto Y si vedono tutti | B | sì |
 | **Finestra Personaggio** | attacco, difesa, punti da spendere | 17.4 | **sì** | B | sì |
 | **Quattro caratteristiche** | vita, intelligenza, forza, destrezza | 02.3 | **sì** | B | sì |
 | **Azzerare i punti** | si ridanno i punti | 02.3 | **sì**, dal Maestro delle Vie: caratteristiche e abilità; quelle cresciute con i libri restano. La persona manca nella mappa | B | sì |
@@ -159,7 +159,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 |---|---|---|---|---|---|
 | **Modalità Pace** | non attacchi nessuno | 11.10 | **sì** | B | sì |
 | **Attaccare chi è cattivo senza perdere grado** | anche i compagni di regno, con la modalità Ostile | OMESSA, ora 11.10 | **sì**, anche in Pace | B | sì |
-| **Modalità Vendetta o ostile** | Ostile: colpisci chi ha un grado cattivo; Vendetta: chi ti ha attaccato | OMESSA, ora 11.10 | no | B | sì |
+| **Modalità Vendetta o ostile** | Ostile: colpisci chi ha un grado cattivo; Vendetta: chi ti ha attaccato | OMESSA, ora 11.10 | in parte: la regola è pronta ma spenta, mancano i minuti e il pulsante (docs/35, punto 2) | B | sì |
 | **Modalità Gilda** | colpisci chi non è della tua gilda | 11.1 (Compagnia) | no | B | no |
 | **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | **sì**, solo nelle mappe di nessuno dal 30 (docs/35, 2) | B | sì |
 | **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | **sì** | B | sì |
@@ -349,13 +349,13 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 | | Nel gioco | In parte | Non ancora | Totale |
 |---|---|---|---|---|
-| Erano già nei documenti | 59 | 28 | 32 | 119 |
-| Erano omesse, scritte il 24/12 | 18 | 8 | 13 | 39 |
-| **Totale** | **77** | **36** | **45** | **158** |
+| Erano già nei documenti | 60 | 27 | 32 | 119 |
+| Erano omesse, scritte il 24/12 | 18 | 10 | 11 | 39 |
+| **Totale** | **78** | **37** | **43** | **158** |
 
 "In parte" comprende le cose pronte ma spente, in attesa di un numero, e quelle a cui manca solo la persona o il modello nella mappa.
 
-Per la prima mappa ne servono **123**: 77 ci sono, 31 in parte, 15 mancano.
+Per la prima mappa ne servono **123**: 78 ci sono, 32 in parte, 13 mancano.
 
 ## 34.10 Che cosa non abbiamo trovato
 - Ore vere per livello, in nessuna versione del gioco.

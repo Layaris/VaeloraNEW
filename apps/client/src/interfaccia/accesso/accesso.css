@@ -25,6 +25,8 @@
 .riga-eroe>canvas{width:62u!important;height:62u!important}.riga-eroe b{display:block;font:600 19u/1.15 Cinzel,serif;color:#ffe8bd;overflow-wrap:anywhere}.riga-eroe span{font-size:16u;color:#e4d6b4}.dov-e{display:grid;text-align:right}.riga-eroe small{font-size:15u;color:#c9ba96}
 .vi .eroe.ultimo,.vi .eroe.si{border-color:#ffd977;background:linear-gradient(#4a3418,#20160c)}.eroe:disabled{opacity:.5}.eroe:hover:not(:disabled){filter:brightness(1.14)}
 .vi .eroe.nuovo{border-style:dashed;border-color:#8a6a3a}.eroe.nuovo i{display:grid;place-items:center;width:56u;height:56u;margin:0 3u;border-radius:50%;background:#0c0806;box-shadow:inset 0 0 0 2u #8a6a3a;font:600 38u/1 Cinzel,serif;color:#f0bd5c}.eroe.nuovo b{grid-column:2/4}
+/* in attesa di essere cancellato */
+.vi .in-attesa{border-color:#a8502f;background:linear-gradient(#321812,#170d0a)}.in-attesa>canvas{filter:grayscale(1) brightness(.75)}.in-attesa .dov-e{justify-items:end;gap:4u}.in-attesa .dov-e span{color:#ffb3a2}.vi .in-attesa .bt{min-height:max(44px,34u)}.pc .in-attesa .bt{min-height:34u}.tocco .in-attesa .dov-e{display:flex!important;align-items:center;justify-content:space-between;gap:8u}
 /* personaggio nuovo */
 .ingresso.ampio .foglio{width:min(100%,1080u)}.ampio .foglio>h2{display:none}.ingresso.ampio{gap:8u}.vi .ampio h1{font-size:46u}.vi .ampio h1::after{height:16u;width:260u;margin-top:0}
 .nuovo-e{display:grid;gap:12u}.regni{display:grid;grid-template-columns:1fr 1fr;gap:12u}.regni:has(>.spiega){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}

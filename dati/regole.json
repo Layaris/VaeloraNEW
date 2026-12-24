@@ -168,6 +168,11 @@
    "mana": 0.012
   }
  },
+ "cancellazione": {
+  "nota": "docs/01.1: un personaggio si cancella con un codice e per qualche giorno si può annullare. Da approvare: quanti giorni (docs/35, 19). Finché approvato è false non si può chiedere.",
+  "approvato": false,
+  "giorni": 7
+ },
  "pvp": {
   "coefficienteDanno": {
    "formula": "0,26 - 0,0011 x (livello - 15)",

@@ -38,7 +38,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 32 | Ospite dopo 30 giorni (parte B) | non si cancella: non entra più finché non collega un'e-mail. Proposta: cancellarlo dopo altri 60 giorni | prima di aprire al pubblico |
 | 33 | "Non leggere più" una persona (parte B): che cosa ferma | fatto con la vita sociale (docs/CONTRATTI.md): messaggi, sussurri, inviti in gruppo, scambi, duelli e amicizie, anche da un altro canale | da confermare con Daniele |
 | 34 | Magazzino del conto (docs/06.3): prezzo delle 3 pagine in più e "codice del magazzino" | non fatti: mancano prezzo e regola | tappa 3 |
-| 35 | Personaggi (docs/01.1): cambio nome gratis entro 7 giorni, parole offensive, nomi riservati, cancellazione con giorni per ripensarci | non fatti: servono la lista delle parole e i giorni | prima di aprire a persone sconosciute |
+| 35 | Personaggi (docs/01.1): cambio nome gratis entro 7 giorni, parole offensive, nomi riservati, cancellazione con giorni per ripensarci | i primi tre non fatti: serve la lista delle parole. La cancellazione è pronta ma spenta: servono i giorni (proposta: 7, docs/35 punto 19) | prima di aprire a persone sconosciute |
 | 36 | Accesso con passkey, Google e Apple; e-mail vere | non fatti: servono un dominio, conti presso i servizi e una scelta di Daniele. In locale l'e-mail è finta | quando si pubblica la prova |
 
 ## Idee messe da parte
