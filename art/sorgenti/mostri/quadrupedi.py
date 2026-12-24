@@ -1,0 +1,350 @@
+"""Parti comuni dei quadrupedi: dalla forma al file .glb finito (rete, pesi, pelo, texture, animazioni)."""
+import sys, os, time
+import numpy as np
+from forma import *
+
+def giunture(m): return {k: np.array(v, float) for k, v in m.G.items()}
+
+def telaio_testa(m):
+    c, T = np.array(m.G['testa'], float), m.TESTA; R = Rx(T['incl']); k = T['scala']; c = c + V(0, .012, .02) * k
+    return (lambda p: tuple(c + R @ (np.array(p, float) * k))), (lambda A: np.asarray(A, float) @ R.T)
+
+def scolpisci(m, passo=1.):
+    F = Forma(); H, D = telaio_testa(m); m.corpo(F, m.G); m.testa(F, H, D)
+    b = m.G['testa']; tz, ty = b[2] - .10, b[1] - .17; xm = getattr(m, 'LARGO', .21); f = getattr(m, 'GROSSO', 1.) * passo
+    ymax = b[1] + getattr(m, 'ALTO', .24); zmin, zmax = m.G['coda5'][2] - .14, b[2] + getattr(m, 'MUSO', .33); pz = m.G['ditaA'][2]; pp = m.G['ditaP'][2]
+    xs = asse([(0, .125, .0024 * f), (.125, xm, .006 * f)])
+    ys = asse([(-.012, .075, .0026 * f), (.075, ty, .0065 * f), (ty, ymax, .0024 * f)])
+    zs = asse([(zmin, pp - .04, .007 * f), (pp - .04, pp + .09, .0032 * f), (pp + .09, pz - .04, .008 * f), (pz - .04, pz + .10, .0032 * f), (pz + .10, tz, .005 * f), (tz, zmax, .0022 * f)])
+    DD = F.griglia(xs, ys, zs); cam = Campo(DD, xs, ys, zs); cam.rete = rete(DD, xs, ys, zs); return F, cam
+
+def argilla(P, Fa, uscita, m, colori=None):
+    """Scatti di controllo in creta con Cycles: fianco, davanti, tre quarti, muso."""
+    import bpy; from mathutils import Vector
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
+    B = lambda p: np.stack([np.asarray(p)[..., 0], -np.asarray(p)[..., 2], np.asarray(p)[..., 1]], -1)
+    me = bpy.data.meshes.new('m'); me.from_pydata(B(P).tolist(), [], np.asarray(Fa).tolist()); me.shade_smooth(); o = bpy.data.objects.new('m', me); s.collection.objects.link(o)
+    mt = bpy.data.materials.new('c'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.45, .42, .4, 1); mt.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6; me.materials.append(mt)
+    pl = bpy.data.meshes.new('t'); pl.from_pydata([(-5, -5, 0), (5, -5, 0), (5, 5, 0), (-5, 5, 0)], [], [(0, 1, 2, 3)]); po = bpy.data.objects.new('t', pl); s.collection.objects.link(po)
+    for e, r in ((3.2, (.7, .3, .6)), (1.2, (1.0, -.3, -2.2))): l = bpy.data.lights.new('l', 'SUN'); l.energy = e; l.angle = .1; lo = bpy.data.objects.new('l', l); lo.rotation_euler = r; s.collection.objects.link(lo)
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .55, .62, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7
+    s.render.engine = 'CYCLES'; s.cycles.samples = 10; s.cycles.use_denoising = False; s.cycles.max_bounces = 2; s.render.resolution_x, s.render.resolution_y = 760, 560; s.view_settings.view_transform = 'Standard'
+    h = m.G['testa']; al = h[1]; c = V(0, al * .55, h[2] - .5); t = V(0, al - .01, h[2] + .08); k = al / .905
+    viste = [(c + V(3.2, .15, .0) * k, c, 60), (V(.25, al * .8, h[2] + 2.6 * k), V(0, al * .55, 0), 60), (t + V(.62, .12, .5) * k, t, 60), (t + V(.05, .03, .85) * k, t, 60)]
+    from PIL import Image; im = []
+    for i, (p, a, f) in enumerate(viste):
+        cd = bpy.data.cameras.new('c'); cd.lens = f; co = bpy.data.objects.new('c', cd); s.collection.objects.link(co); p, a = B(p), B(a); co.location = p; co.rotation_euler = Vector(a - p).to_track_quat('-Z', 'Y').to_euler(); s.camera = co
+        s.render.filepath = uscita + f'_{i}.png'; bpy.ops.render.render(write_still=True); im.append(Image.open(s.render.filepath))
+    T = Image.new('RGB', (1520, 1120)); [T.paste(x, ((i % 2) * 760, i // 2 * 560)) for i, x in enumerate(im)]; T.save(uscita + '.png')
+
+# ---------------------------------------------------------------- pezzi piccoli: occhi, denti, lingua, unghie
+def _cono(a, b, r, piega, n=6, giri=3, schiaccia=1.):
+    """Dente o unghia: cono curvo appuntito."""
+    a, b = np.array(a, float), np.array(b, float); d = unita(b - a); u = unita(np.cross(d, V(.3, .2, 1))); v = np.cross(d, u); P, F = [], []
+    for i in range(giri):
+        t = i / giri; c = a + (b - a) * t + np.array(piega) * np.sin(t * np.pi / 2) ** 2 * -1
+        for j in range(n): w = 2 * np.pi * j / n; P.append(c + r * (1 - t) ** .7 * (u * np.cos(w) * schiaccia + v * np.sin(w)))
+    P.append(b - np.array(piega))
+    for i in range(giri - 1):
+        for j in range(n): x, y = i * n + j, i * n + (j + 1) % n; F += [(x, y, y + n), (x, y + n, x + n)]
+    F += [((giri - 1) * n + j, (giri - 1) * n + (j + 1) % n, giri * n) for j in range(n)]; return np.array(P), np.array(F)
+
+def _sfera(c, r, asse_, n=12, m=6):
+    s = unita(np.array(asse_, float)); u = unita(np.cross([0, 1, 0], s)); v = np.cross(s, u); P, F = [c + s * r * 1.06], []
+    for i in range(1, m):
+        a = np.pi * .62 * i / (m - 1)
+        for j in range(n): b = 2 * np.pi * j / n; P.append(c + r * (np.cos(a) * s * (1.06 if a < .5 else 1) + np.sin(a) * (np.cos(b) * u + np.sin(b) * v)))
+    F = [(0, 1 + j, 1 + (j + 1) % n) for j in range(n)]
+    for i in range(m - 2):
+        for j in range(n): x, y = 1 + i * n + j, 1 + i * n + (j + 1) % n; F += [(x, x + n, y + n), (x, y + n, y)]
+    return np.array(P), np.array(F)
+
+def pezzi_comuni(m, H, D):
+    """[(punti, facce, osso, tipo)] tipo: 1 occhio, 2 dente, 3 unghia, 4 lingua. Lati sinistro e destro."""
+    T = m.TESTA; R = []; sp = V(-1, 1, 1)
+    def due(P, F, osso, tipo): R.append((P, F, osso + '_s' if osso[-1] == '*' else osso, tipo)); R.append((P * sp, F[:, ::-1], osso, tipo))
+    c = np.array(H(T['occhio'])); s = D(np.array([unita(np.array(T['sguardo'], float))]))[0]; P, F = _sfera(c - s * .0012 * T['scala'], T['r_occhio'] * T['scala'], s); due(P, F, 'testa', 1)
+    for d in getattr(m, 'denti', lambda T: [])(T):
+        P, F = _cono(H(d[1]), H(d[2]), d[3] * T['scala'], D(np.array([d[4]]))[0], 5 if d[3] > .0038 else 4, 3 if d[3] > .0038 else 2); due(P, F, d[0], 2)
+    if 'lingua' in T:
+        q = [np.array(H(x)) for x in T['lingua']]; w = T['largo_lingua']; P = []; n = len(q)
+        for i, x in enumerate(q):
+            k = [.8, 1, 1, .9, .55][min(i, 4)] * w; P += [x + V(-k, .001, 0), x + V(0, -.0025, 0), x + V(k, .001, 0), x + V(0, -.007, 0)]
+        P.append(q[-1] + (q[-1] - q[-2]) * .35); F = []
+        for i in range(n - 1):
+            for j in range(4): a, b = i * 4 + j, i * 4 + (j + 1) % 4; F += [(a, a + 4, b + 4), (a, b + 4, b)]
+        F += [((n - 1) * 4 + j, (n - 1) * 4 + 4, (n - 1) * 4 + (j + 1) % 4) for j in range(4)]; R.append((np.array(P), np.array(F), 'mandibola', 4))
+    for g in getattr(m, 'unghie', lambda G: [])(m.G):
+        P, F = _cono(g[1], g[2], g[3], g[4], 5, 2, .75); R.append((P, F, g[0] + '_s', 3)); R.append((P * sp, F[:, ::-1], g[0] + '_d', 3))
+    return R
+
+def unghie_zampe(G, r=1., lung=.024):
+    R = []
+    for o, d, p in (('ditaA', G['ditaA'], G['puntaA']), ('ditaP', G['ditaP'], G['puntaP'])):
+        x, y, z = d; av = p[2] - z; k = r * (1.08 if o == 'ditaA' else 1.)
+        for dx, l in ((-.0235, .70), (-.0085, 1.), (.0085, 1.), (.0235, .70)):
+            dx *= k; a = (x + dx * 1.28, .0165 * k, z + av * .86 * l + .006 * k); R.append((o, a, (a[0] + dx * .1, .004, a[2] + lung * k), .0052 * k, (0, -.004 * k, 0)))
+    return R
+
+# ---------------------------------------------------------------- rete leggera, UV, pesi
+def ingrandisci(P, c, k, r, inverso=False):
+    """Lente attorno al punto c: la testa diventa k volte piu' grande, cosi' la riduzione le lascia piu' triangoli. Invertibile."""
+    d0 = np.linspace(0, 4, 8000); d1 = d0 * (1 + (k - 1) * gradino(r, r * .22, d0)); v = P - c; d = np.linalg.norm(v, axis=1); e = np.interp(d, d1, d0) if inverso else np.interp(d, d0, d1); return c + v * (e / np.maximum(d, 1e-9))[:, None]
+
+def semplifica(P, F, n, lenti):
+    """Riduzione simmetrica con Blender (collasso degli spigoli)."""
+    import bpy
+    for l in lenti: P = ingrandisci(P, *l)
+    bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('m'); me.from_pydata(P.tolist(), [], F.tolist()); o = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(o)
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = n / len(F); d.use_collapse_triangulate = True; x = n
+    for _ in range(3):
+        d.ratio *= n / x; bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); x = len(e.loop_triangles)
+        if abs(x / n - 1) < .06: break
+    Q = np.empty(len(e.vertices) * 3); e.vertices.foreach_get('co', Q); T = np.empty(len(e.loop_triangles) * 3, int); e.loop_triangles.foreach_get('vertices', T); Q = Q.reshape(-1, 3)
+    for l in lenti[::-1]: Q = ingrandisci(Q, *l, inverso=True)
+    return Q, T.reshape(-1, 3)
+
+def raddrizza(P, T, cam, giri=14):
+    """Le poche facce piegate dalla riduzione: i loro vertici si rilassano e tornano sulla superficie."""
+    P = P.copy(); E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    for _ in range(giri):
+        n = unita(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])); g = cam.normale(P[T].mean(1)); k = (n * g).sum(1) < .3
+        if not k.any(): break
+        S = np.zeros_like(P); c = np.zeros(len(P)); np.add.at(S, E[:, 0], P[E[:, 1]]); np.add.at(S, E[:, 1], P[E[:, 0]]); np.add.at(c, E[:, 0], 1); np.add.at(c, E[:, 1], 1)
+        v = np.unique(T[k]); q = P[v] * .4 + .6 * S[v] / c[v][:, None]; q -= np.clip(cam(q), -.01, .01)[:, None] * cam.normale(q); P[v] = q
+    return P
+
+def zone_uv(m, P, T, W, sk, HD, parte):
+    """Divide la rete in pezze stirabili: tronco e testa a meta', zampe dentro/fuori, orecchie davanti/dietro, bocca a parte."""
+    c = P[T].mean(1); n = unita(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])); w = W[T].mean(1); g = {'corpo': 0, 'testa': 1, 'mandibola': 2, 'orecchio': 3, 'davanti': 4, 'dietro': 5, 'coda': 6}
+    fam = np.array([g['coda'] if o[0].startswith('coda') else g.get(o[0].split('_')[0], g['davanti'] if o[0].split('_')[0] in ('avambraccio', 'mano', 'ditaA') else g['dietro'] if o[0].split('_')[0] in ('tibia', 'piede', 'ditaP') else 0) for o in sk.ossa])
+    G = np.stack([w[:, fam == k].sum(1) for k in range(7)], 1); f = G.argmax(1); dx = c[:, 0] > 0; ax = np.abs(c[:, 0]); lab = f * 10 + dx
+    for k, cat in ((4, ('avambraccio', 'mano', 'ditaA')), (5, ('tibia', 'piede', 'ditaP'))):
+        q = [sk.p[x + '_s'] for x in cat][::-1]; xa = np.interp(c[:, 1], [z[1] for z in q], [z[0] for z in q]); z = f == k; lab[z] += 2 * (ax[z] > xa[z])
+        s = z & (c[:, 1] < .035) & (n[:, 1] < -.6); lab[s] = 80 + dx[s] + 2 * (k == 5)
+    H, D = HD; A = np.array(H((0, 0, 0))); h = (c - A) @ D(np.eye(3)).T / m.TESTA['scala']; ape = m.TESTA['apertura']; by, bz = m.TESTA['bocca'][1:]; su = D(np.array([[0, 1, 0]]))[0]; an = np.arctan2(by - h[:, 1], np.maximum(h[:, 2] - bz, 1e-4)); den = (h[:, 2] > bz + .004) & (np.abs(h[:, 0]) < m.TESTA.get('largo_bocca', .034))
+    lab[den & (f == 1) & (n @ su < -.55) & (an > -.3) & (h[:, 2] < m.TESTA.get('naso_z', .22) - .02)] = 90; lab[den & (f == 2) & (n @ su > .45)] = 91
+    r = f == 3; nf = D(np.array([[0, 0, 1.]]))[0]; lab[r] = 30 + dx[r] + 2 * ((n[r] @ nf) > .1)
+    lab = lab + 0; lab[parte > 0] = 1000 + parte[parte > 0] * 10; t4 = parte >= 4000; lab[t4] += (n[t4, 1] > 0); E = {}
+    for i, t in enumerate(T):
+        for x, y in ((0, 1), (1, 2), (2, 0)): E.setdefault((min(t[x], t[y]), max(t[x], t[y])), []).append(i)
+    ad = np.array([v[:2] for v in E.values() if len(v) > 1]); ad = ad[(parte[ad[:, 0]] == 0)]
+    vic = [[] for _ in T]; [(vic[a].append(b), vic[b].append(a)) for a, b in ad]
+    for giro in range(40):   # bordi puliti e niente briciole
+        L = lab.copy()
+        for i in range(len(T)):
+            if vic[i]:
+                v = [L[j] for j in vic[i]]; k = max(set(v), key=v.count)
+                if v.count(k) >= 2 and v.count(L[i]) < 2 and giro < 8: lab[i] = k
+        if giro < 8: continue
+        com = np.full(len(T), -1); nc = 0; pic = []
+        for i in range(len(T)):
+            if com[i] < 0 and vic[i]:
+                st = [i]; com[i] = nc; z = []
+                while st:
+                    x = st.pop(); z.append(x)
+                    for y in vic[x]:
+                        if com[y] < 0 and lab[y] == lab[x]: com[y] = nc; st.append(y)
+                nc += 1
+                if len(z) < 26: pic.append(z)
+        cambi = 0
+        for z in pic:
+            v = [lab[j] for i in z for j in vic[i] if lab[j] != lab[i]]
+            if v: lab[z] = max(set(v), key=v.count); cambi += 1
+        if not cambi: break
+    return lab
+
+def svolgi(P, F, lab, margine=.004):
+    """UV con Blender lungo le cuciture tra le pezze. Restituisce uv per angolo (origine in alto a sinistra, come nei glb)."""
+    import bpy, bmesh
+    bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('m'); me.from_pydata(P.tolist(), [], F.tolist()); me.uv_layers.new(); bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    for e in bm.edges: f = e.link_faces; e.seam = len(f) == 2 and bool(lab[f[0].index] != lab[f[1].index])
+    ul = bm.loops.layers.uv.active   # partenza piana e piccola: resta cosi' solo dove lo stiramento non riesce
+    Fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); asse_ = {z: int(np.abs(Fn[lab == z]).sum(0).argmax()) for z in np.unique(lab)}
+    for f in bm.faces:
+        x = asse_[lab[f.index]]
+        for l in f.loops: c = [l.vert.co[j] for j in range(3) if j != x]; l[ul].uv = (c[0] * .3, c[1] * .3)
+    bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=margine); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=margine, rotate=True, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
+    u = np.empty(len(F) * 6); me.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 3, 2); u[..., 1] = 1 - u[..., 1]; return u
+
+def pesa(F, sk, P, T, sigma=.022, giri=5):
+    nomi = [o[0] for o in sk.ossa]; q = P * V(0, 1, 1) + np.abs(P) * V(1, 0, 0); d = F.per_osso(q, nomi); W = np.zeros_like(d)
+    dm = d.min(1, keepdims=True); testa = np.minimum(d[:, [sk.ix['testa'], sk.ix['mandibola'], sk.ix['orecchio_s']]].min(1), 1) - dm[:, 0] < .004; s = np.where(testa, .006, sigma)[:, None]
+    W = np.exp(-np.clip((d - dm) / s, 0, 40)); W[d > 8] = 0
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.unique(np.sort(E, 1), axis=0)
+    for _ in range(giri):
+        S = np.zeros_like(W); c = np.zeros(len(P)); np.add.at(S, E[:, 0], W[E[:, 1]]); np.add.at(S, E[:, 1], W[E[:, 0]]); np.add.at(c, E[:, 0], 1); np.add.at(c, E[:, 1], 1); k = np.where(testa, .15, .5)[:, None]; W = W * (1 - k) + k * S / np.maximum(c, 1)[:, None]
+    ds = P[:, 0] < 0   # gli indici _s e _d sono adiacenti
+    for n, i in sk.ix.items():
+        if n.endswith('_s'): j = sk.ix[n[:-2] + '_d']; W[ds, j] = W[ds, i]; W[ds, i] = 0
+    o = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o, 0, 1); return W / W.sum(1, keepdims=True)
+
+def normali(P, T):
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); N = np.zeros_like(P)
+    for j in range(3): np.add.at(N, T[:, j], n)
+    return unita(N)
+
+# ---------------------------------------------------------------- dalla rete alla texture
+def riempi(uv, lato):
+    """Per ogni punto della texture: triangolo e coordinate baricentriche."""
+    tri = np.full((lato, lato), -1, np.int32); bar = np.zeros((lato, lato, 3), np.float32); U = uv * lato - .5
+    for t, (a, b, c) in enumerate(U):
+        lo = np.maximum(np.floor(np.minimum(np.minimum(a, b), c)).astype(int), 0); hi = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1, lato)
+        if (hi <= lo).any(): continue
+        X, Y = np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1])); d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(d) < 1e-9: continue
+        w1 = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / d; w2 = ((b[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b[1] - a[1])) / d; w0 = 1 - w1 - w2
+        k = np.minimum(np.minimum(w0, w1), w2) > -.35 / max(1, np.sqrt(abs(d)) / 6); k &= (tri[Y, X] < 0) | (np.minimum(np.minimum(w0, w1), w2) >= 0)
+        tri[Y[k], X[k]] = t; bar[Y[k], X[k]] = np.stack([w0[k], w1[k], w2[k]], 1)
+    return tri, bar
+
+def allarga(I, m, giri=10):
+    """Allunga i colori oltre il bordo delle isole, contro le cuciture."""
+    I = I.copy(); m = m.copy()
+    for _ in range(giri):
+        for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            J, k = np.roll(I, s, ax), np.roll(m, s, ax); n = k & ~m; I[n] = J[n]; m |= n
+    return I
+
+RUM = Rumore(7); RUM2 = Rumore(19)
+def pelo_steso(p, d, fre, lung, passi=9):
+    """Peli stesi: rumore trascinato lungo la direzione d. fre = peli al metro (per punto), lung = metri."""
+    r = 0; w = 0
+    for i in range(passi):
+        t = (i / (passi - 1) - .5); k = 1 - abs(t) * 1.2; r = r + k * RUM((p + d * (t * lung)) * fre); w += k
+    return np.clip((r / w - .5) * 2.6 + .5, 0, 1)
+
+def direzione_pelo(m, p, n, W, sk, HD):
+    """Verso del pelo in ogni punto: all'indietro sul dorso, in giu' sui fianchi e sulle zampe, dal naso alla nuca sul muso, a ventaglio su orecchie e coda."""
+    b = lambda *a: sum(W[:, sk.ix[x]] for x in a)[:, None]; lt = np.sign(p[:, :1]) * V(1, 0, 0); fianco = 1 - np.abs(n[:, 1:2])
+    d = V(0, 0, -1) + V(0, -.75, 0) * fianco * (n[:, 1:2] < .6)
+    gz = b(*[x + s for x in ('avambraccio', 'mano', 'ditaA', 'tibia', 'piede', 'ditaP') for s in ('_s', '_d')]); gm = b('omero_s', 'omero_d', 'femore_s', 'femore_d')
+    d = d * (1 - gz) + (V(0, -1, -.12)) * gz; d = d + V(0, -.7, .1) * gm
+    cl = b('collo1', 'collo2'); d = d * (1 - cl) + cl * (V(0, -.55, -.85) + V(0, -.5, .2) * (n[:, 2:3] > .3) + lt * .15)
+    naso = np.array(HD[0]((0, .01, m.TESTA.get('naso_z', .22)))); te = b('testa', 'mandibola'); d = d * (1 - te) + te * unita(p - naso)
+    od = unita(np.array(HD[0]((.066, .122, -.04))) - np.array(HD[0]((.046, .034, -.034)))); oe = b('orecchio_s', 'orecchio_d'); d = d * (1 - oe) + oe * (np.where(p[:, :1] > 0, 1, -1) * V(od[0], 0, 0) + V(0, od[1], od[2]))
+    for i in range(1, 6): a = sk.p[f'coda{i}']; c = sk.p[f'coda{i+1}'] if i < 5 else np.array(m.G['codaF'], float); d = d + W[:, [sk.ix[f'coda{i}']]] * (unita(c - a) * 2.2 + V(0, 0, .6))
+    d = d - n * (d * n).sum(1, keepdims=True); return unita(d)
+
+def cuoci_texture(m, F, cam, sk, HD, P, T, uv, Wv, tipo, centri, lato):
+    """Colore, rilievo e (occlusione, ruvidita', metallo) dal volume fitto alla rete leggera."""
+    tri, bar = riempi(uv, lato); msk = tri >= 0; t = tri[msk]; b = bar[msk][..., None]; I = T[t]; N = normali(P, T); mix = lambda A: (A[I] * b).sum(1)
+    p, n0, W, tp = mix(P), unita(mix(N)), mix(Wv), tipo[t]; e1, e2 = P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]; u = uv[t]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]
+    Ta = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det; Bi = -(e2 * d1[:, :1] - e1 * d2[:, :1]) / det; Ta = unita(Ta - n0 * (Ta * n0).sum(1, keepdims=True)); Bi = unita(Bi - n0 * (Bi * n0).sum(1, keepdims=True))
+    corpo = tp == 0; q = p.copy()
+    for _ in range(2): q[corpo] -= (cam(q[corpo]) * 1.)[:, None] * n0[corpo]
+    n = n0.copy(); g = cam.normale(q[corpo], .0022); ok = (g * n0[corpo]).sum(1) > .25; g[~ok] = n0[corpo][~ok]; n[corpo] = g
+    ao = np.ones(len(p)); acc = 0.
+    for h, w in ((.006, .30), (.014, .28), (.03, .24), (.06, .18)): acc = acc + w * np.clip(1 - np.maximum(cam(q + n * h), 0) / h, 0, 1)
+    ao = np.clip(1 - acc * .95, .18, 1)
+    d = direzione_pelo(m, q, n, W, sk, HD); te = W[:, [sk.ix['testa'], sk.ix['mandibola'], sk.ix['orecchio_s'], sk.ix['orecchio_d']]].sum(1)
+    fre = (1 / (m.PELO['sottile'] * (1 - .62 * te)))[:, None]; L = (m.PELO['lungo'] * (1 - .72 * te))[:, None]
+    def alto(x): return .76 * pelo_steso(x, d, fre, L) + .24 * pelo_steso(x, d, fre * .40, L * 1.4, 7)
+    A = alto(q); cute = m.colora(q, n, d, W, sk, HD, A, ao); col, ruv, ril = cute   # ril: quanto pelo si vede in ogni punto
+    e = .0016; ga = (alto(q + Ta * e) - A) / e; gb = (alto(q + Bi * e) - A) / e; s = (.0011 * m.PELO.get('rilievo', 1.) * ril * (1 - .55 * te))[:, None]; n = unita(n - s * (Ta * ga[:, None] + Bi * gb[:, None]))
+    for k in (1, 2, 3, 4):
+        z = tp == k
+        if z.any(): col[z], ruv[z] = m.colora_pezzo(k, p[z], n0[z], centri[t][z]); n[z] = n0[z]; ao[z] = np.maximum(ao[z], .6) if k != 4 else ao[z]
+    ts = np.stack([(n * Ta).sum(1), (n * Bi).sum(1), (n * n0).sum(1)], 1); ts[:, 2] = np.maximum(ts[:, 2], .15); ts = unita(ts)
+    def img(v, f): X = np.empty((lato, lato, 3)); X[:] = f; X[msk] = v; return (np.clip(allarga(X, msk), 0, 1) * 255 + .5).astype(np.uint8)
+    print(f'  texture {lato}: coperta {msk.mean():.0%}')
+    return img(col * (.62 + .38 * ao[:, None]), col.mean(0)), img(ts * .5 + .5, (.5, .5, 1)), img(np.stack([ao, ruv, ao * 0], 1), (1, .85, 0))
+
+def tavola_ciuffi(lato=512, seme=3, righe=4):
+    """Texture dei ciuffi: strisce verticali affiancate, radice in alto, punte sfilate in basso. Grigio chiaro: il colore arriva dai vertici."""
+    g = np.random.default_rng(seme); S = 2; n = lato * S; al = np.zeros((n, n), np.float32); lu = np.full((n, n), .55, np.float32); w = n // righe; Y = np.arange(n)
+    for c in range(righe):
+        for i in range(120):
+            x0 = w * (c + .5 + .36 * g.uniform(-1, 1)); r = abs(x0 / w - c - .5) / .36; L = n * (.98 - .52 * r ** 1.4) * g.uniform(.50, 1.); cv = g.normal(0, .07) * w + (x0 - w * (c + .5)) * -.42; y0 = int(n * g.uniform(0, .16) * (.4 + r)); on = g.uniform(-.03, .03) * w; h = g.uniform(2.6, 5.6) * S * lato / 512; chi = g.uniform(.62, 1.05)
+            t = np.clip(Y / L, 0, 1); cx = x0 + cv * t ** 2 + on * np.sin(t * 6); hw = h * (1 - t ** 2.2) * (Y < L) * .5
+            for y in range(y0, int(L)):
+                a, b = int(max(cx[y] - hw[y], w * c + 2)), int(min(cx[y] + hw[y] + 1, w * (c + 1) - 2))
+                if b > a: k = np.abs(np.arange(a, b) - cx[y]) / (hw[y] + .5); al[y, a:b] = 1; lu[y, a:b] = chi * (1 - .35 * k ** 2) * (.72 + .28 * t[y])
+    k = lambda A: A.reshape(lato, S, lato, S).mean((1, 3)); a, l = k(al), k(lu * al) / np.maximum(k(al), .02); l = np.where(k(al) > .02, l, .6); return (np.clip(np.stack([l, l, l, a], -1), 0, 1) * 255 + .5).astype(np.uint8)
+
+def ciuffi(m, P, T, Wv, tipo, sk, HD, cam, quanti, seme=5, righe=4):
+    """Carte di pelo orientate: seguono il verso del pelo e si sollevano verso la punta. Normali del corpo, cosi' la luce resta morbida."""
+    g = np.random.default_rng(seme); k = tipo == 0; T = T[k]; a = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); N = normali(P, T)
+    M = quanti * 14; t = g.choice(len(T), M, p=a / a.sum()); r = g.random((M, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); b = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; I = T[t]
+    p, n, W = (P[I] * b).sum(1), unita((N[I] * b).sum(1)), (Wv[I] * b).sum(1); d = direzione_pelo(m, p, n, W, sk, HD); den, lun, alza = m.folto(p, n, W, sk, HD); ok = np.where(g.random(M) < den / max(den.max(), 1e-6))[0]
+    sc = []; pp = p[ok]; rm = (.013 + .16 * lun[ok]) * (m.PELO.get('rado', 1.))   # distanza minima tra radici
+    for i in range(len(ok)):
+        if len(sc) >= quanti: break
+        if not sc or (((pp[sc] - pp[i]) ** 2).sum(1) > rm[i] ** 2).all(): sc.append(i)
+    s = ok[sc]; p, n, d, W, L, al = p[s], n[s], d[s], W[s], lun[s] * g.uniform(.8, 1.2, len(s)), alza[s]; lt = np.cross(n, d); d = unita(d + lt * g.normal(0, .16, len(s))[:, None]); lt = unita(np.cross(n, d)); ro = g.normal(0, .30, len(s))[:, None]; lt = unita(lt * np.cos(ro) + n * np.sin(ro)); A = alto_basso = pelo_steso(p, d, 90, .02, 3)
+    col = sum(m.colora(p + d * (L * f)[:, None] - n * 0, n, d, W, sk, HD, np.full(len(p), .60), np.ones(len(p)))[0] for f in (-.25, 0, .25, .5, .75)) / 5; col = np.clip(col * g.uniform(.92, 1.10, (len(s), 1)), 0, 1); X, NN, U, C, WW, F = [], [], [], [], [], []; cc = g.integers(0, righe, len(s)); la = L * m.PELO.get('largo', .46); nn = len(s)
+    lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+    for j, f in enumerate((0, .45, 1.)):
+        c = p - n * .009 * (1 - f) + d * (L * f)[:, None] * (1 - .12 * f) + n * (al * L * (f ** 1.3 if m.PELO.get('dritto') else np.sin(f * 2.0)))[:, None]; e = la * (.5 + .10 * (f == .45) - .12 * f)
+        for z in (-1, 1): X.append(c + lt * (e * z)[:, None]); NN.append(unita(n + lt * .35 * z + d * .25 * f)); U.append(np.stack([(cc + .5 + .47 * z) / righe, np.full(nn, .01 + .98 * f)], 1)); C.append(lin(np.clip(col * (1.02 + .26 * f), 0, 1))); WW.append(W)
+    for j in range(2): o = j * 2 * nn; i = np.arange(nn); F += [np.stack([o + i, o + i + nn, o + i + 3 * nn], 1), np.stack([o + i, o + i + 3 * nn, o + i + 2 * nn], 1)]
+    F = np.concatenate(F); Y = np.concatenate(X); fn = np.cross(Y[F[:, 1]] - Y[F[:, 0]], Y[F[:, 2]] - Y[F[:, 0]]); g_ = (fn * np.concatenate(NN)[F[:, 0]]).sum(1) < 0; F[g_] = F[g_][:, ::-1]
+    return dict(P=np.concatenate(X), N=np.concatenate(NN), uv=np.concatenate(U), C=np.concatenate(C), W=np.concatenate(WW), F=F)
+
+# ---------------------------------------------------------------- scrittura del .glb
+def scrivi_glb(percorso, nome, sk, parti, texture, anim, extra):
+    """parti: [(nome materiale, dict P N uv W F [C], materiale)]. Le ossa a riposo non hanno rotazione."""
+    import json, struct, io; from PIL import Image
+    buf = bytearray(); viste, acc = [], []
+    def vista(b, tgt=None):
+        while len(buf) % 4: buf.append(0)
+        v = dict(buffer=0, byteOffset=len(buf), byteLength=len(b)); buf.extend(b); viste.append({**v, **({'target': tgt} if tgt else {})}); return len(viste) - 1
+    def A(a, tipo, ct, tgt=None, mm=False, norm=False):
+        v = vista(a.tobytes(), tgt); r = dict(bufferView=v, componentType=ct, count=len(a), type=tipo)
+        if mm: r['min'], r['max'] = np.atleast_1d(a.min(0)).tolist(), np.atleast_1d(a.max(0)).tolist()
+        if norm: r['normalized'] = True
+        acc.append(r); return len(acc) - 1
+    f32 = lambda a: np.ascontiguousarray(a, np.float32); prim = []; mats = []
+    for i, (_, g, mat) in enumerate(parti):
+        J = np.argsort(-g['W'], 1)[:, :4]; w = np.take_along_axis(g['W'], J, 1); w = w / w.sum(1, keepdims=True); J = np.where(w > 0, J, 0)
+        at = dict(POSITION=A(f32(g['P']), 'VEC3', 5126, 34962, True), NORMAL=A(f32(g['N']), 'VEC3', 5126, 34962), TEXCOORD_0=A(f32(g['uv']), 'VEC2', 5126, 34962), JOINTS_0=A(np.ascontiguousarray(J, np.uint8), 'VEC4', 5121, 34962), WEIGHTS_0=A(f32(w), 'VEC4', 5126, 34962))
+        if 'C' in g: at['COLOR_0'] = A(f32(g['C']), 'VEC3', 5126, 34962)
+        prim.append(dict(attributes=at, indices=A(np.ascontiguousarray(g['F'].ravel(), np.uint32), 'SCALAR', 5125, 34963), material=i)); mats.append(mat)
+    ims, txs = [], []
+    for n, im in texture: b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); ims.append(dict(name=n, mimeType='image/png', bufferView=vista(b.getvalue()))); txs.append(dict(source=len(ims) - 1, sampler=0))
+    no = len(sk.ossa); nodi = [dict(name=n, translation=(x - (sk.p[p] if p else 0)).tolist()) for n, p, x in sk.ossa]
+    for i, (n, p, _) in enumerate(sk.ossa):
+        if p: nodi[sk.ix[p]].setdefault('children', []).append(i)
+    inv = np.tile(np.eye(4), (no, 1, 1))
+    for i, o in enumerate(sk.ossa): inv[i, 3, :3] = -o[2]
+    nodi += [dict(name=nome + '_corpo', mesh=0, skin=0), dict(name=nome, children=[0, no], extras=extra)]; an = []
+    for n, (t, p, q) in (anim or {}).items():
+        ti = A(f32(t), 'SCALAR', 5126, None, True); s = [dict(input=ti, output=A(f32(p), 'VEC3', 5126), interpolation='LINEAR')]; ch = [dict(sampler=0, target=dict(node=0, path='translation'))]
+        for i in range(no): s.append(dict(input=ti, output=A(f32(q[:, i]), 'VEC4', 5126), interpolation='LINEAR')); ch.append(dict(sampler=i + 1, target=dict(node=i, path='rotation')))
+        an.append(dict(name=n, samplers=s, channels=ch))
+    j = dict(asset=dict(version='2.0', generator='Vaelora art/sorgenti/mostri'), scene=0, scenes=[dict(nodes=[no + 1])], nodes=nodi, meshes=[dict(name=nome, primitives=prim)], materials=mats, skins=[dict(joints=list(range(no)), skeleton=0, inverseBindMatrices=A(f32(inv.reshape(no, 16)), 'MAT4', 5126))],
+             samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], textures=txs, images=ims, accessors=acc, bufferViews=viste, buffers=[dict(byteLength=len(buf))])
+    if an: j['animations'] = an
+    while len(buf) % 4: buf.append(0)
+    j['buffers'][0]['byteLength'] = len(buf); js = json.dumps(j).encode(); js += b' ' * (-len(js) % 4)
+    open(percorso, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(buf)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
+
+QUI = os.path.dirname(os.path.abspath(__file__)); RADICE = os.path.abspath(QUI + '/../../..'); USCITA = RADICE + '/apps/client/public/modelli/mostri'
+LIVELLI = [('', 7000, 1100, 1024, 5), ('_l1', 3000, 330, 512, 5), ('_l2', 1150, 0, 512, 3)]   # suffisso, triangoli del corpo, ciuffi, texture, giri di pesi
+
+def crea(m, livelli=None, comprimi=True, grezzi=None):
+    if '--prova' in sys.argv: livelli, comprimi = LIVELLI[:1], False   # giro veloce: solo il livello vicino, non compresso
+    import movimento as M, subprocess, tempfile
+    t0 = time.time(); HD = telaio_testa(m); F, cam = scolpisci(m); P0, Q0 = cam.rete; sk = M.Scheletro(m, HD[0]); grezzi = grezzi or tempfile.mkdtemp(); print(m.NOME, 'rete fitta', len(Q0) * 2, f'{time.time()-t0:.0f}s')
+    T0 = np.concatenate([Q0[:, :3], Q0[:, [0, 2, 3]]]); bh = np.array(HD[0]((0, 0, .06))); pc = pezzi_comuni(m, *HD); cif = tavola_ciuffi(512)
+    for suf, nc, nf, lato, giri in (livelli or LIVELLI):
+        P, T = semplifica(P0, T0, nc, [(bh, getattr(m, 'LENTE', 1.9), .75 * m.TESTA['scala'] / 1.12)]); P = raddrizza(P, T, cam); W = pesa(F, sk, P, T, giri=giri); tipo = np.zeros(len(T), int); parte = tipo.copy(); cen = np.zeros((len(T), 6)); sf = np.ones(len(P)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; o = len(P)
+        d = np.linalg.norm(P - bh, axis=1); k = 1 + 1.15 * gradino(.34, .14, d); SC[0] = bh + (P - bh) * k[:, None]
+        for q, f, osso, tp in pc:
+            if nc < 2000 and tp > 1: continue
+            if nc < 4000 and tp == 4: continue
+            w = np.zeros((len(q), W.shape[1])); w[:, sk.ix[osso]] = 1; c = q.mean(0); PP.append(q); TT.append(f + o); WW.append(w); SC.append(c + (q - c) * {1: 3.4, 2: 2.0, 3: 1.3, 4: 1.6}[tp] + V(0, 5 + len(SC), 0)); o += len(q); tipo = np.concatenate([tipo, np.full(len(f), tp)]); parte = np.concatenate([parte, np.full(len(f), tp * 1000 + len(SC))])
+            info = np.zeros(6); info[:3] = c if tp != 1 else np.array(HD[0](m.TESTA['occhio'])) * V(np.sign(c[0]), 1, 1); s = HD[1](np.array([unita(np.array(m.TESTA['sguardo'], float))]))[0]; info[3:] = s * V(np.sign(c[0]), 1, 1); cen = np.concatenate([cen, np.tile(info, (len(f), 1))])
+        P, T, W, S = map(np.concatenate, (PP, TT, WW, SC)); uv = svolgi(S, T, zone_uv(m, P, T, W, sk, HD, parte), .004 if lato > 600 else .008); ca, no_, orm = cuoci_texture(m, F, cam, sk, HD, P, T, uv, W, tipo, cen, lato)
+        N = normali(P, T); ch = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = T.reshape(-1)[i]
+        geo = dict(P=P[vi], N=N[vi], uv=uv.reshape(-1, 2)[i], W=W[vi], F=inv.reshape(-1, 3)); parti = [('corpo', geo, dict(name='corpo', normalTexture=dict(index=1), occlusionTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=2), metallicFactor=0)))]
+        if os.environ.get('GUARDA'): from PIL import Image; Image.fromarray(ca).save(os.environ['GUARDA'] + f'/tex{suf}.png'); Image.fromarray(no_).save(os.environ['GUARDA'] + f'/nor{suf}.png')
+        tx = [('corpo_colore', ca), ('corpo_normal', no_), ('corpo_orm', orm)]
+        if nf:
+            pe = ciuffi(m, P, T, W, tipo, sk, HD, cam, nf); tx.append(('pelo_colore', cif)); parti.append(('pelo', pe, dict(name='pelo', alphaMode='MASK', alphaCutoff=.42, pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), metallicFactor=0, roughnessFactor=.82))))
+        an = M.cuoci(m, sk) if suf == '' else None; A = getattr(m, 'ANDATURE', {}); ntri = [len(x[1]['F']) for x in parti]
+        extra = dict(livello=suf[2:] or '0', triangoli=sum(ntri), velocitaPasso=A.get('passo', 1.25), velocitaCorsa=A.get('corsa', 6.2), colpo=dict(attacca1=.48, attacca2=.78))
+        gz = f'{grezzi}/{m.NOME}{suf}.glb'; scrivi_glb(gz, m.NOME, sk, parti, tx, an, extra); print(f'  livello{suf or " vicino"}: triangoli {ntri} = {sum(ntri)}, grezzo {os.path.getsize(gz)/1e6:.2f} MB, {time.time()-t0:.0f}s')
+        if comprimi: subprocess.run(['node', RADICE + '/tools/comprimi.mjs', gz, f'{USCITA}/{m.NOME}{suf}.glb'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    compresso {os.path.getsize(f"{USCITA}/{m.NOME}{suf}.glb")/1e6:.2f} MB')
+        else: import shutil; shutil.copy(gz, f'{USCITA}/{m.NOME}{suf}.glb')

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vaelora, prova dei mostri</title>
+<style>
+html,body{margin:0;height:100%;background:#2b3138;font:15px system-ui,sans-serif;color:#efe3c8;overflow:hidden}
+canvas{display:block}
+#pannello{position:fixed;left:12px;top:12px;background:#15181ddd;border:1px solid #6b5630;border-radius:8px;padding:12px;display:grid;gap:8px;width:230px}
+#pannello label{display:grid;gap:3px;font-size:13px;color:#cbb98f}
+select,input{background:#22272e;color:#efe3c8;border:1px solid #4b412d;border-radius:5px;padding:6px;font:inherit}
+#misure{font-size:13px;line-height:1.45;white-space:pre-line}
+</style>
+</head>
+<body>
+<div id="pannello">
+<label>Mostro <select id="mostro"></select></label>
+<label>Variante <select id="variante"></select></label>
+<label>Animazione <select id="anim"></select></label>
+<label>Dettaglio <select id="livello"><option value="0">vicino</option><option value="1">medio</option><option value="2">lontano</option></select></label>
+<label>Velocità <input id="velocita" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+<div id="misure"></div>
+</div>
+<script type="module" src="./mostri.ts"></script>
+</body>
+</html>
