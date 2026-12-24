@@ -15,6 +15,12 @@ if (modo === 'glb') {
   for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
     const t = p.getAttribute('TEXCOORD_0'); // le coordinate stanno in 0..32: divise per 32 entrano in 16 bit (il motore rimoltiplica)
     if (t) { const w = t.getArray(), z = new Uint16Array(w.length); let fuori = 0; for (let i = 0; i < w.length; i++) { if (w[i] > 32) fuori++; z[i] = Math.round(Math.min(1, Math.max(0, w[i] / 32)) * 65535); } t.setArray(z).setNormalized(true); if (fuori) console.log("fuori misura", m.getName(), fuori); }
+    if (/^(pinnacolo|parete)_\w+/.test(m.getName()) && !/foglie/.test(m.getName())) { // le schegge staccate dal corpo della guglia si vedrebbero sospese nel cielo: via
+      const P = p.getAttribute('POSITION').getArray(), I = p.getIndices().getArray(), chi = new Map(), su = []; const capo = (i) => { while (su[i] !== i) i = su[i] = su[su[i]]; return i; };
+      const di = Array.from({ length: P.length / 3 }, (_, i) => { const k = [0, 1, 2].map((c) => Math.round(P[i * 3 + c] * 1000)).join(); if (!chi.has(k)) { chi.set(k, su.length); su.push(su.length); } return chi.get(k); });
+      for (let i = 0; i < I.length; i += 3) { su[capo(di[I[i + 1]])] = capo(di[I[i]]); su[capo(di[I[i + 2]])] = capo(di[I[i]]); } const n = new Map(); for (let i = 0; i < I.length; i += 3) { const c = capo(di[I[i]]); n.set(c, (n.get(c) ?? 0) + 1); }
+      const minimo = I.length / 3 * 0.02, buoni = []; for (let i = 0; i < I.length; i += 3) if (n.get(capo(di[I[i]])) >= minimo) buoni.push(I[i], I[i + 1], I[i + 2]); console.log('-> schegge tolte', m.getName(), (I.length - buoni.length) / 3); p.getIndices().setArray(Uint32Array.from(buoni));
+    }
     const d = p.getAttribute('_DATI'); if (!d) continue;
     const v = d.getArray(), u = new Uint8Array(v.length); for (let i = 0; i < v.length; i++) u[i] = Math.round(Math.min(1, Math.max(0, v[i])) * 255);
     p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(u).setNormalized(true).setBuffer(doc.getRoot().listBuffers()[0])); p.setAttribute('_DATI', null); d.dispose();

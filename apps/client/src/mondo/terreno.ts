@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { altezzaTerreno, baseOggetto, DATI_LUMERIA, NATURA_LUMERIA, pesiSuolo, PIEDI_GUGLIE, POSE, quotaRuscello, RUSCELLO, TANE } from '@vaelora/mappe';
 import { materialeTerreno } from './materiali.ts';
+import { cornice, piana } from './orlo.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
 const PEZZO = 64; let GIRI = [60, 30, 12];
@@ -38,9 +39,11 @@ export function creaTerreno(q: Qualita) {
   for (let z = -lato / 2; z < lato / 2; z += PEZZO) for (let x = -lato / 2; x < lato / 2; x += PEZZO) { const g = pezzo(x, z, GIRI[2]), m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; gruppo.add(m); pezzi.push({ x: x + PEZZO / 2, z: z + PEZZO / 2, g: [null, null, g], m, ora: 2 }); }
   const lontano = q === 'bassa' ? 70 : 105;
   // i pezzi lontani stanno in una sola geometria: a ogni cambio di vista si riscrive solo l'elenco dei triangoli, e costano un disegno in tutto
-  const nv = pezzi[0].g[2]!.attributes.position.count, tr = pezzi[0].g[2]!.index!.count, gl = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = new Float32Array(nv * pezzi.length * 3); pezzi.forEach((p, i) => a.set(p.g[2]!.attributes[k].array as Float32Array, i * nv * 3)); gl.setAttribute(k, new THREE.BufferAttribute(a, 3)); }
-  const ixl = new THREE.BufferAttribute(new Uint32Array(tr * pezzi.length), 1); ixl.setUsage(THREE.DynamicDrawUsage); gl.setIndex(ixl); const ml = new THREE.Mesh(gl, mat); ml.receiveShadow = true; ml.frustumCulled = false; ml.matrixAutoUpdate = false; gruppo.add(ml); let prima = '';
-  const vedi = (fr: THREE.Frustum) => { let k = 0, chiave = ''; for (const p of pezzi) { const v = p.ora === 2 && fr.intersectsSphere(p.g[2]!.boundingSphere!); chiave += v ? 1 : 0; } if (chiave === prima) return; prima = chiave; const a = ixl.array as Uint32Array; pezzi.forEach((p, i) => { if (chiave[i] !== '1') return; const s = p.g[2]!.index!.array; for (let j = 0; j < tr; j++) a[k++] = s[j] + i * nv; }); ixl.clearUpdateRanges(); ixl.addUpdateRange(0, k); ixl.needsUpdate = true; gl.setDrawRange(0, k); ml.visible = k > 0; };
+  // (con loro anche la cornice oltre il confine)
+  const orlo = [...cornice(q), piana()], lontani = [...pezzi.map((p) => p.g[2]!), ...orlo], da: number[] = []; let nv = 0, tr = 0; for (const g of lontani) { da.push(nv); nv += g.attributes.position.count; tr += g.index!.count; }
+  const gl = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = new Float32Array(nv * 3); lontani.forEach((g, i) => a.set(g.attributes[k].array as Float32Array, da[i] * 3)); gl.setAttribute(k, new THREE.BufferAttribute(a, 3)); }
+  const ixl = new THREE.BufferAttribute(new Uint32Array(tr), 1); ixl.setUsage(THREE.DynamicDrawUsage); gl.setIndex(ixl); const ml = new THREE.Mesh(gl, mat); ml.receiveShadow = true; ml.frustumCulled = false; ml.matrixAutoUpdate = false; gruppo.add(ml); let prima = '';
+  const vedi = (fr: THREE.Frustum) => { let k = 0, chiave = ''; lontani.forEach((g, i) => { chiave += (i >= pezzi.length || pezzi[i].ora === 2) && fr.intersectsSphere(g.boundingSphere!) ? 1 : 0; }); if (chiave === prima) return; prima = chiave; const a = ixl.array as Uint32Array; lontani.forEach((g, i) => { if (chiave[i] !== '1') return; const s = g.index!.array; for (let j = 0; j < s.length; j++) a[k++] = s[j] + da[i]; }); ixl.clearUpdateRanges(); ixl.addUpdateRange(0, k); ixl.needsUpdate = true; gl.setDrawRange(0, k); ml.visible = k > 0; };
   const aggiorna = (x: number, z: number, tutti = false, fr?: THREE.Frustum) => { let fatti = 0;
     for (const p of pezzi) { const d2 = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)), v = d2 < 48 ? 0 : d2 < lontano ? 1 : 2; if (v !== p.ora && !p.g[v] && (tutti || !fatti++)) p.g[v] = pezzo(p.x - PEZZO / 2, p.z - PEZZO / 2, GIRI[v]); if (v !== p.ora && p.g[v]) { p.m.geometry = p.g[v]!; p.ora = v; } p.m.visible = p.ora !== 2; } if (fr) vedi(fr); };
   return { gruppo, pesi, altezze, aggiorna, libera: () => { for (const p of pezzi) p.g.forEach((g) => g?.dispose()); gl.dispose(); mat.dispose(); pesi.dispose(); pesi2.dispose(); pelo.dispose(); altezze.dispose(); } };
