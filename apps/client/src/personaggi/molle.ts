@@ -2,13 +2,13 @@
 // Passi fissi da 1/60, quindi il risultato non dipende dai fotogrammi al secondo. Gli urti sono capsule su cosce, polpacci e busto.
 import * as THREE from 'three';
 
-interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number }
+interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number; sbalzo: number }
 const TIPI: [RegExp, Taratura][] = [
-  [/^falda/, { molla: 0.085, freno: 0.82, peso: 0.4, vento: 0.35, raggio: 0.0001 }],
-  [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
-  [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
-  [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02 }],
-  [/./, { molla: 0.038, freno: 0.925, peso: 1.2, vento: 0.9, raggio: 0.02 }],
+  [/^falda/, { molla: 0.085, freno: 0.82, peso: 0.4, vento: 0.35, raggio: 0.0001, sbalzo: 6 }],
+  [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0, sbalzo: 0 }],
+  [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03, sbalzo: 0 }],
+  [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02, sbalzo: 1.5 }],
+  [/./, { molla: 0.038, freno: 0.925, peso: 1.2, vento: 0.9, raggio: 0.02, sbalzo: 2 }],
 ];
 interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
@@ -21,6 +21,7 @@ const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THRE
 export class Molle {
   private punti: Punto[] = []; private capsule: Capsula[] = []; private resto = 0; private t = Math.random() * 20; private fermo = true; private corsa = new THREE.Vector3(); private prima = new THREE.Vector3(); private ora = new THREE.Vector3();
   private radici = new Map<THREE.Bone, { q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }>();
+  private bacino = { y: 0, v: 0, a: 0, osso: null as THREE.Bone | null, p: new THREE.Vector3() };
   constructor(private radice: THREE.Object3D, ossa: Map<string, THREE.Bone>) {
     const indice = new Map<THREE.Object3D, number>();
     radice.traverse((o) => {
@@ -32,6 +33,7 @@ export class Molle {
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
     const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3() }); };
+    this.bacino.osso = ossa.get('pelvis') ?? null;
     for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135, 0.142); c('calf_' + l, 'foot_' + l, 0.120, 0.075); }
     // a riposo un telo può già stare dentro la capsula (le falde poggiano sulla coscia): la capsula per lui è larga al massimo quanto a riposo, così non lo gonfia mai
     radice.updateMatrixWorld(true); const scala = radice.getWorldScale(s).x || 1;
@@ -47,6 +49,8 @@ export class Molle {
     // velocità del corpo, metri per passo, lisciata: serve per l'aria
     this.ora.setFromMatrixPosition(this.radice.matrixWorld); if (this.fermo) this.corsa.set(0, 0, 0); else if (n > 0) this.corsa.lerp(d.copy(this.ora).sub(this.prima).divideScalar(n).clampLength(0, 0.2), 0.35); if (n > 0 || this.fermo) this.prima.copy(this.ora);
     if (this.fermo) { for (const [g] of this.radici) g.updateMatrixWorld(true); }
+    // il bacino che sale e scende a ogni passo scuote le lamelle: quando cade si aprono, quando si ferma tornano e battono
+    const b = this.bacino; if (b.osso && (n > 0 || this.fermo)) { b.p.setFromMatrixPosition(b.osso.matrixWorld); if (this.fermo) { b.v = b.a = 0; } else { const v = THREE.MathUtils.clamp((b.p.y - b.y) / (n * PASSO), -3, 3), a = (v - b.v) / (n * PASSO); b.a += (a - b.a) * (1 - 0.55 ** n); b.v = v; } b.y = b.p.y; }
     for (let i = 0; i < n; i++) this.passo();
     if (n === 0) this.passo(true);
   }
@@ -61,6 +65,7 @@ export class Molle {
       if (this.fermo || k.p.distanceToSquared(testa) > 4) { k.p.copy(meta); k.v.set(0, 0, 0); }
       else if (!soloMira) {
         const t = k.tar; k.v.multiplyScalar(t.freno).addScaledVector(this.corsa, (1 - t.freno) * SCIA); k.v.addScaledVector(e.copy(meta).sub(k.p), t.molla); k.v.y -= t.peso * 9.8 * PASSO * PASSO;
+        if (t.sbalzo > 0) { const a = -this.bacino.a, f = (t.sbalzo * a) / (1 + Math.abs(a) / 3) * PASSO * PASSO; e.copy(meta).sub(this.bacino.p).setY(0); const l = e.length(); if (l > 0.02) k.v.addScaledVector(e, f / l); }
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
       }

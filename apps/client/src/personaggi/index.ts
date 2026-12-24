@@ -39,7 +39,7 @@ export function caricaPersonaggio(id: 'guerriero'): Promise<ModelloPersonaggio> 
 interface Voce { sotto: THREE.AnimationAction; sopra: THREE.AnimationAction; durata: number; bacino: THREE.Interpolant | null }
 /** La mossa in corso: una sola alla volta. Quello che c'era prima si spegne per inerzia (vedi Inerzia), senza sovrapporre due animazioni. */
 interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean; k: number; libera: number }
-interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pianta: THREE.Bone; fermo: boolean; dove: THREE.Vector3; scarto: THREE.Vector3; passo: number; dura: number; alto: number; da: THREE.Vector3; pende: THREE.Quaternion; carico: number; scivola: boolean; perno: boolean; via: number; resto: THREE.Vector3 }
+interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pianta: THREE.Bone; fermo: boolean; dove: THREE.Vector3; scarto: THREE.Vector3; passo: number; dura: number; alto: number; da: THREE.Vector3; pende: THREE.Quaternion; gira: THREE.Quaternion; tacco: number; carico: number; scivola: boolean; perno: boolean; via: number; resto: THREE.Vector3 }
 const AVVIO = 0.18, PASSETTO = 0.22, RILASCIO = 0.16, SUOLA = 0.007;      // durata di un passo di assestamento, secondi; altezza a cui l'avampiede tocca terra, metri
 let sfasa = 0;
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), eul = new THREE.Euler();
@@ -119,8 +119,8 @@ export class Personaggio {
       const giro = c.sotto.tracks.find((k) => k.name === 'pelvis.quaternion') as (THREE.KeyframeTrack & { createInterpolant?: () => THREE.Interpolant }) | undefined; this.voci.set(n, { sotto: f(c.sotto), sopra: f(c.sopra), durata: c.sopra.duration, bacino: giro?.createInterpolant?.() ?? null });
     }
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
-    for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3() });
-    this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true);
+    for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3() });
+    this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y;
   }
 
   /** Stato continuo, a ogni fotogramma o quando cambia. Gli stati a colpo singolo partono da soli al cambio. */
@@ -162,7 +162,8 @@ export class Personaggio {
   private posa() {
     const w = this.pesi, c = this.corso; for (const a of this.voci.values()) { a.sotto.weight = 0; a.sopra.weight = 0; }
     const sotto = c && !c.soloSopra ? 0 : 1, sopra = c ? 0 : 1;
-    for (const n of ['fermo', 'guardia', 'cammina', 'corre'] as const) { const a = this.voci.get(n)!; const u = n === 'fermo' || n === 'guardia' ? (this.t / a.durata) % 1 : this.fase; a.sotto.time = a.sopra.time = u * a.durata; a.sotto.weight = w[n] * sotto; a.sopra.weight = w[n] * sopra; }
+    for (const n of ['fermo', 'guardia', 'cammina', 'corre'] as const) { const a = this.voci.get(n)!; const u = n === 'fermo' || n === 'guardia' ? (this.t / a.durata) % 1 : this.fase; a.sotto.time = a.sopra.time = u * a.durata; const s = n === 'cammina' || n === 'corre' ? this.salita : 0, q = w[n] * (1 - Math.abs(s)); a.sotto.weight = q * sotto; a.sopra.weight = q * sopra;
+      if (s !== 0) { const b = this.voci.get(n + (s > 0 ? '_su' : '_giu'))!; b.sotto.time = b.sopra.time = u * b.durata; b.sotto.weight = w[n] * Math.abs(s) * sotto; b.sopra.weight = w[n] * Math.abs(s) * sopra; } }
     const v = c && this.voci.get(c.nome)!; const tempo = c && v ? Math.min(c.t / c.scala, v.durata * 0.9995) : 0; if (c && v) { v.sotto.time = v.sopra.time = tempo; v.sopra.weight = 1; v.sotto.weight = 1 - sotto; }
     for (const a of this.voci.values()) { a.sotto.enabled = a.sotto.weight > 1e-4; a.sopra.enabled = a.sopra.weight > 1e-4; a.sotto.setEffectiveWeight(a.sotto.weight); a.sopra.setEffectiveWeight(a.sopra.weight); }
     this.inerzia.rimetti(); this.misto.update(0);
@@ -192,7 +193,9 @@ export class Personaggio {
     const corre = this.corsa, muove = this.muove, g = THREE.MathUtils.smoothstep(this.guardia, 0, 0.5); const w = this.pesi;
     if (parte) { this.fase = 0.07; this.avvio = AVVIO; }       // si parte sempre dalla spinta: piede sinistro piantato, il destro che va avanti
     w.corre = corre; w.cammina = muove * (1 - corre); const f = 1 - muove; w.guardia += (f * g - w.guardia) * Math.max(k(9), 1 - f); w.guardia = Math.min(w.guardia, f); w.fermo = f - w.guardia;
-    const cicli = THREE.MathUtils.lerp(Math.max(0.5, v / VEL_PASSO) / MOSSE.cammina.durata, Math.max(0.55, v / VEL_CORSA) / MOSSE.corre.durata, corre); const prima = this.fase; this.fase = (this.fase + dt * cicli) % 1;
+    // la pendenza lungo la strada sceglie il modo di andare: in salita busto al monte, passi corti e ginocchia alte; in discesa busto dritto, passi corti che frenano
+    if (this.suolo && dt > 0) { const x = this.radice.position.x, z = this.radice.position.z, a = this.radice.rotation.y, sx = Math.sin(a) * 0.55, sz = Math.cos(a) * 0.55, p = this.livello < 2 ? (this.suolo(x + sx, z + sz) - this.suolo(x - sx, z - sz)) / 1.1 : 0; this.salita += (Math.sign(p) * THREE.MathUtils.clamp((Math.abs(p) - 0.04) / 0.26, 0, 1) - this.salita) * k(7); if (Math.abs(this.salita) < 1e-3) this.salita = 0; }
+    const cicli = THREE.MathUtils.lerp(Math.max(0.5, v / VEL_PASSO) / this.misura('cammina', (m) => m.durata), Math.max(0.55, v / VEL_CORSA) / this.misura('corre', (m) => m.durata), corre); const prima = this.fase; this.fase = (this.fase + dt * cicli) % 1;
     if (muove > 0.5 && (!this.corso || this.corso.soloSopra)) for (const [u, n] of MOSSE[corre > 0.5 ? 'corre' : 'cammina'].eventi) if ((prima < u && this.fase >= u) || (this.fase < prima && (u > prima || u <= this.fase))) this.evento?.(n);
     if (this.taglio > 0) { this.posa(); this.inerzia.taglia(this.taglio); this.taglio = 0; }
     this.posa(); this.inerzia.applica(dt); this.varia(muove);
@@ -210,9 +213,13 @@ export class Personaggio {
   }
 
   /** Piedi a terra: quando il disegno dice che un piede è fermo, resta fermo nel mondo anche se il personaggio fa più o meno strada, gira sul posto o sta su un pendio. */
-  private quota = 0;
+  private quota = 0; private giuOra = 0;
+  /** pendenza lungo la strada: 1 salita piena, -1 discesa piena, 0 piano */
+  private salita = 0;
+  /** un numero della camminata o della corsa, mescolato con la versione da salita o da discesa */
+  private misura(n: 'cammina' | 'corre', f: (m: (typeof MOSSE)[string]) => number) { const a = f(MOSSE[n]), s = this.salita; return s === 0 ? a : a + (f(MOSSE[n + (s > 0 ? '_su' : '_giu')]) - a) * Math.abs(s); }
   private appoggia(dt: number) {
-    const c = this.corso, pieno = c && !c.soloSopra, sosta = !pieno && this.velMorbida < 0.08, corsa = this.pesi.corre / Math.max(1e-3, this.pesi.corre + this.pesi.cammina), ta = MOSSE.cammina.terra ?? [0, 0.5], tb = MOSSE.corre.terra ?? [0, 0.2], da = ta[0] + (tb[0] - ta[0]) * corsa + 0.02 - 0.012 * corsa, per = ta[1] + (tb[1] - ta[1]) * corsa - 0.015 + 0.010 * corsa - da, ap = pieno ? MOSSE[c.nome].appoggi : null, tempo = pieno ? c.t / c.scala : 0; const y0 = this.radice.position.y, su = this.suolo, aTerra = !su || y0 - su(this.radice.position.x, this.radice.position.z) < 0.1; let giu = 0; const sale = Math.abs(y0 - this.quota) < 0.3 ? y0 - this.quota : 0; this.quota = y0;
+    const c = this.corso, pieno = c && !c.soloSopra, sosta = !pieno && this.velMorbida < 0.08, corsa = this.pesi.corre / Math.max(1e-3, this.pesi.corre + this.pesi.cammina), ta0 = MOSSE.cammina.terra![0], tb0 = MOSSE.corre.terra![0], ta1 = this.misura('cammina', (m) => m.terra![1]), tb1 = this.misura('corre', (m) => m.terra![1]), da = ta0 + (tb0 - ta0) * corsa + 0.02 - 0.012 * corsa, per = ta1 + (tb1 - ta1) * corsa - 0.015 + 0.010 * corsa - da, ap = pieno ? MOSSE[c.nome].appoggi : null, tempo = pieno ? c.t / c.scala : 0; const y0 = this.radice.position.y, su = this.suolo, aTerra = !su || y0 - su(this.radice.position.x, this.radice.position.z) < 0.1; let giu = 0; const sale = Math.abs(y0 - this.quota) < 0.3 ? y0 - this.quota : 0; this.quota = y0;
     this.avvio = pieno ? 0 : Math.max(0, this.avvio - dt);
     if (this.arresto) { const h = this.piedi.map((p) => v0.setFromMatrixPosition(p.pianta.matrixWorld).y), alto = h[0] > h[1] ? 0 : 1; this.piedi.forEach((p, i) => { if (i === alto) this.passetto(p, 0.32); else p.passo = 0; }); }      // il piede alto arriva quando la posa si è già calmata, quello a terra non si muove
     this.piedi.forEach((p, i) => {
@@ -227,22 +234,26 @@ export class Personaggio {
       } else {      // si stacca: la distanza rimasta si recupera in aria, alzando il piede quanto serve
         if (p.fermo) { p.fermo = false; p.via = RILASCIO; p.resto.copy(p.scarto); } p.via = Math.max(0, p.via - dt); const u = 1 - p.via / RILASCIO; p.scarto.copy(p.resto).multiplyScalar(1 - u * u * (3 - 2 * u)); if (p.via <= 0) p.resto.set(0, 0, 0);
       }
+      // il peso si prepara poco prima dell'appoggio
       const alza = su && aTerra ? THREE.MathUtils.clamp(su(ora.x + p.scarto.x, ora.z + p.scarto.z) - y0, -0.35, 0.35) : 0; if (p.fermo) p.alto -= sale;      // il piede a terra resta alla sua quota nel mondo mentre il corpo sale o scende
-      p.alto += (alza - p.alto) * (1 - Math.exp(-(alza > p.alto || p.fermo ? 45 : 28) * dt)); p.carico += ((p.fermo || p.passo > 0 ? 1 : 0.15) - p.carico) * (1 - Math.exp(-(p.fermo ? 22 : 12) * dt)); this.pianta(p, ora, dt, !!su && aTerra); giu = Math.min(giu, p.alto * p.carico);      // il bacino scende solo per i piedi che portano peso: in salita la gamba in aria non lo tira giù
+      p.alto += (alza - p.alto) * (1 - Math.exp(-(alza > p.alto || p.fermo ? 45 : 28) * dt)); const arriva = !pieno && (((da - this.fase - (i ? 0.5 : 0)) % 1) + 2) % 1 < 0.13; p.carico += ((p.fermo || p.passo > 0 || arriva ? 1 : 0.15) - p.carico) * (1 - Math.exp(-(p.fermo || arriva ? 26 : 12) * dt)); this.pianta(p, ora, dt, !!su && aTerra); if (p.alto < -0.004) {      // il bacino scende solo quanto serve perché la gamba che porta peso arrivi a terra: in salita quella dietro si distende e spinge, in discesa quella davanti resta morbida
+        const a = v1.setFromMatrixPosition(p.coscia.matrixWorld), g = v2.setFromMatrixPosition(p.stinco.matrixWorld), c2 = v3.setFromMatrixPosition(p.piede.matrixWorld), L = a.distanceTo(g) + g.distanceTo(c2), lim = Math.max(Math.min(a.distanceTo(c2), L * 0.998), L * (this.salita >= 0 ? 0.985 : 0.965)), m = v4.copy(c2).sub(ora).applyQuaternion(p.gira).add(ora).add(p.scarto);
+        giu = Math.min(giu, Math.max(p.alto - 0.12, m.y + p.alto + Math.sqrt(Math.max(0.05, lim * lim - (m.x - a.x) ** 2 - (m.z - a.z) ** 2)) - a.y) * p.carico);
+      }
     });
-    giu -= Math.max(0, this.cala);
+    this.giuOra = giu < this.giuOra ? giu : this.giuOra + (giu - this.giuOra) * (1 - Math.exp(-20 * dt)); giu = this.giuOra - Math.max(0, this.cala);
     if (giu < -0.004) { const b = this.ossa.get('pelvis')!; b.parent!.getWorldQuaternion(qa); b.position.add(v0.set(0, giu, 0).applyQuaternion(qa.invert())); b.updateMatrixWorld(true); }
     for (const p of this.piedi) {
       const salto = (this.avvio > 0 && p === this.piedi[1] ? Math.sin(Math.PI * (1 - this.avvio / AVVIO)) * 0.07 : 0) + (p.passo > 0 ? Math.sin(Math.PI * (1 - p.passo / p.dura)) ** 0.7 * (0.05 + 0.10 * Math.min(0.5, p.scarto.length())) : !p.fermo && p.via > 0 ? Math.sin(Math.PI * (1 - p.via / RILASCIO)) ** 0.6 * Math.min(0.05, Math.max(pieno && tempo < 0.2 ? 0.03 : 0, p.resto.length() * 0.3)) : 0) + Math.max(0, aTerra && c?.nome !== 'morte' ? SUOLA + y0 + giu - v0.setFromMatrixPosition(p.pianta.matrixWorld).y : 0); if (p.scarto.lengthSq() < 1e-6 && Math.abs(p.alto) < 0.004 && giu > -0.004 && salto === 0 && Math.abs(p.pende.w) > 0.99996) continue;
       // la suola segue la pendenza: il piede gira attorno alla pianta, che resta dov'è
-      const meta = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), perno = v1.setFromMatrixPosition(p.pianta.matrixWorld); meta.sub(perno).applyQuaternion(p.pende).add(perno).add(p.scarto); meta.y += p.alto - giu + salto; gamba(p, meta);
-      if (Math.abs(p.pende.w) < 0.99999) { p.piede.getWorldQuaternion(qb).premultiply(p.pende); p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qb); p.piede.updateMatrixWorld(true); }
+      const meta = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), perno = v1.setFromMatrixPosition(p.pianta.matrixWorld); meta.sub(perno).applyQuaternion(p.gira).add(perno).add(p.scarto); meta.y += p.alto - giu + salto; gamba(p, meta);
+      if (Math.abs(p.pende.w) < 0.99999) { p.piede.getWorldQuaternion(qb); p.pianta.getWorldQuaternion(qd).premultiply(p.pende); qb.premultiply(p.gira); p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qb); p.pianta.quaternion.copy(qb.invert()).multiply(qd); p.piede.updateMatrixWorld(true); }
     }
   }
   /** quanto è inclinato il terreno sotto il piede, lisciato: serve a girare la suola */
   private pianta(p: Piede, dove: THREE.Vector3, dt: number, si: boolean) {
     qd.identity(); if (si && this.livello <= 0) { const su = this.suolo!, x = dove.x + p.scarto.x, z = dove.z + p.scarto.z, r = 0.11, gx = (su(x + r, z) - su(x - r, z)) / (2 * r), gz = (su(x, z + r) - su(x, z - r)) / (2 * r); v1.set(-gx, 1, -gz).normalize(); v1.y = Math.max(v1.y, 0.82); v1.normalize(); qd.setFromUnitVectors(v2.set(0, 1, 0), v1); }
-    p.pende.slerp(qd, 1 - Math.exp(-16 * dt));
+    p.pende.slerp(qd, 1 - Math.exp(-16 * dt)); p.gira.identity().slerp(p.pende, 1 - THREE.MathUtils.smoothstep(v1.setFromMatrixPosition(p.piede.matrixWorld).y - v2.setFromMatrixPosition(p.pianta.matrixWorld).y - p.tacco, 0.015, 0.075));      // quando il tallone si stacca resta inclinata solo la punta: il piede spinge
   }
   /** un passo breve: il piede lascia il punto dov'è e va dove lo vuole la posa */
   private passetto(p: Piede, dura = PASSETTO) { p.passo = p.dura = dura; p.perno = p.fermo = false; p.da.setFromMatrixPosition(p.pianta.matrixWorld).add(p.scarto); }
