@@ -88,8 +88,7 @@ def d_braccio(r):
     C, _ = foto.mescola_viste(r, 6); T = r.p.Amap['arto'][..., 0]; d = pelle(r); q = foto.stendi(r, C, .030, .80, .60); q = foto.tono_pelle(q); f = liscio(-.30, -.12, T); d['c'] = mix(d['c'], q, f * .92)
     b1, b2 = foto.dettaglio(r, C, .0012, .008), foto.dettaglio(r, C, .004, .028); d['h'] = d['h'] + f * (np.clip(b1, -.3, .3) * .0030 + np.clip(b2, -.4, .3) * .0060); d['r'] = d['r'] + .02 - .10 * f * np.clip(b2 * 2, 0, .5); return d
 def d_scollo(r):
-    d = pelle(r); x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; X, Y = 192 - np.abs(x) * 640, 173 - (z - 1.29) * 650; C = leggi_bozza('petto-e-bordi', X, Y); f = liscio(.058, .040, np.abs(x)) * liscio(1.30, 1.33, z) * liscio(1.47, 1.43, z) * (y < -.04); d = tinta_viva(d, r, C, f, .8, .0025, .035)
-    so = np.exp(-(x / .006) ** 2) * liscio(1.52, 1.48, z) * (y < -.05); d['h'] = d['h'] - so * .003; d['c'] = d['c'] * (1 - .16 * so)[..., None]; return d
+    C, w = foto.mescola_viste(r, 4); d = pelle(r); q = foto.tono_pelle(foto.stendi(r, C, .035, .80, .60)); L = lum(C); pel = np.clip((C[..., 0] - C[..., 2] - .10) * 10, 0, 1) * np.clip((L - .22) * 8, 0, 1); f = sfoca(pel, .002 * r.ppm) * liscio(.115, .085, np.abs(r.P[..., 0])) * liscio(1.60, 1.55, r.P[..., 2]) * (r.P[..., 1] < .0); d['c'] = mix(d['c'], q, f * .9); b1, b2 = foto.dettaglio(r, C, .0012, .008), foto.dettaglio(r, C, .004, .03); d['h'] = d['h'] + f * (np.clip(b1, -.2, .2) * .002 + np.clip(b2, -.35, .3) * .008); return d
 def d_mano(r):
     d = pelle(r); c = r.ctx; g = np.zeros((r.h, r.w)); from vestiti import guanto
     st = 3; Q = r.P[::st, ::st].reshape(-1, 3); g = guanto(c, Q).reshape(r.P[::st, ::st].shape[:2]); g = np.clip(sfoca(ridim(g, r.h, r.w, Image.BILINEAR), 1) * 3 - 1, 0, 1); k = cuoio(r, '#241D1A', .35, .62); bo = np.clip(1 - np.abs(g - .5) * 2, 0, 1)

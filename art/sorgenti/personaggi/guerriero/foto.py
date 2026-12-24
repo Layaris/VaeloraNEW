@@ -43,6 +43,15 @@ def grande(nome):
 def leggi(nome, X, Y):
     im = grande(nome); h, w = im.shape[:2]; X = np.clip(X * INGR + 1, 0, w - 1.01); Y = np.clip(Y * INGR + 1, 0, h - 1.01); a, b = X.astype(int), Y.astype(int); fx, fy = (X - a)[..., None], (Y - b)[..., None]
     return im[b, a] * (1 - fx) * (1 - fy) + im[b, a + 1] * fx * (1 - fy) + im[b + 1, a] * (1 - fx) * fy + im[b + 1, a + 1] * fx * fy
+SOPRA = {'petto-e-bordi': ((288, 157), (85, 75), (1.50, 1.58), (226, 217)), 'fibbia': ((352, 287), (173, 77), (1.84, 1.80), (243, 217))}      # punto sul fronte, stesso punto sul dettaglio, ingrandimento, misura
+_leggi = leggi
+def leggi(nome, X, Y):
+    """'fronte+' è il fronte con sopra i dettagli in grande (petto e fibbia) dove ci sono."""
+    if nome != 'fronte+': return _leggi(nome, X, Y)
+    C = _leggi('fronte', X, Y)
+    for n, ((fx, fy), (dx, dy), (kx, ky), (w, h)) in SOPRA.items():
+        x, y = dx + (X - fx) * kx, dy + (Y - fy) * ky; m = np.clip(np.minimum.reduce([x - 3, w - 4 - x, y - 3, h - 4 - y]) / 10, 0, 1); C = C + (_leggi(n, x, y) - C) * m[..., None]
+    return C
 def segna(p, nome, X, Y, W):
     """Aggancia al pezzo una vista: posizione sulla bozza (pixel del ritaglio) e peso per vertice."""
     n = len(p.v); p.att['bozza_' + nome] = np.stack([np.broadcast_to(a, (n,)) for a in (X, Y, W)], 1).astype(float); return p

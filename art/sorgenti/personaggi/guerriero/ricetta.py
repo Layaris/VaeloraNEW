@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
-import corpo, vestiti, gambe, capelli, trama, disegni
+import corpo, vestiti, busto, gambe, capelli, trama, disegni
 
 def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
@@ -88,7 +88,7 @@ def mesh(nome, pezzi, lato, ao, mat):
 
 def costruisci(dati):
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.y_orecchio, c.z_bocca, c.z_mento, c.z_ciglio, c.capelli_campo = -.04, 1.663, 1.618, 1.7575, capelli.campo
-    vestiti.busto(c, pz); vestiti.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); vestiti.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
+    busto.busto(c, pz); busto.cinture(c, pz); gambe.pantaloni(c, pz); vestiti.corda(c, pz); gambe.gambe(c, pz); busto.bracciali(c, pz); vestiti.falde(c, pz); vestiti.teli(c, pz); vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); capelli.crea(c, pz)
     # ossa secondarie e agganci
     H0, dm, Lm, lat, su = c.mano; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones
