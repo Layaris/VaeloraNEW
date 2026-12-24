@@ -18,6 +18,10 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 10 | Livello 100 | B | no |
 | 11 | Pesca, miniera ed erbe nella prima mappa | A e B | sì |
 | 12-20 | Cose più piccole | | |
+| 21 | Duelli: le misure che mancano | B | sì |
+| 22 | Cavalcatura: quello che manca | B, poi A | sì |
+| 23 | Le cose scritte a metà | B | in parte |
+| 24 | Misure per i punti 6, 7, 8 e 18 | B | sì |
 
 ---
 
@@ -364,3 +368,87 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | in sella si può usare | solo l'attacco base; abilità e schivata chiedono di scendere (così è adesso) | in sella ci sono le tre abilità dal 50 |
 | nei duelli accettati | niente cavalcatura, come in arena (così è adesso) | |
 | colori e bardature | tre colori gratis per regno, bardature dal Sarto | solo estetica |
+
+---
+
+## 23. Le cose scritte a metà: che cosa manca per costruirle
+**DA APPROVARE** · Chi: B
+
+I documenti le descrivono ma senza un numero o una regola che serve. Dove si poteva è costruita la parte scritta e tenuta **spenta**; il resto aspetta.
+
+### Prima mappa
+| Che cosa | Che cosa manca | Proposta | Perché |
+|---|---|---|---|
+| **Zone in fermento** (docs/30.7), pronte e spente | +15% *di che cosa* | solo esperienza | gli Aurei in più fanno salire tutti i prezzi |
+| **Oggetti delle Ricerche** (docs/10.5), nel gioco | due regole si contraddicono: "mai sotto il 10%" (docs/10) e 2% (dati). Adesso vale il 2% | tenere il 2%: 10 Occhi Lucidi sono circa 500 mostri | col limite di 3 consegne al giorno la prima Ricerca dura comunque 4 giorni |
+| **Passaggio del grado** da un'arma all'altra (docs/06.4) | quanto costa e che fine fa l'arma vecchia | metà degli Aurei scritti nei passi fino al grado d'arrivo, per il livello dell'arma nuova; niente materiali. La vecchia torna a +0 e resta tua. Stesso posto e stessa classe | conviene sempre rispetto a ricominciare, ma si sente |
+| **Cambio di Via dopo il 30** (docs/03) | la "missione breve" e il prezzo (oggi 2.000 Aurei per livello, come l'azzeramento) | 100 mostri del proprio livello e ritorno dal Maestro delle Vie; prezzo com'è | mezz'ora: non si cambia per capriccio |
+| **Patto del Maestro** (docs/01.8) | come scendono armi e forza, quanti Punti Maestro, che cosa comprano, il premio al 50 | il maestro ha vita, attacco e difesa di un giocatore tipico di due livelli sopra l'allievo; 1 punto ogni 10 mostri abbattuti insieme; al 50 un aspetto uguale per tutti e due | così l'arma del maestro non conta e nessuno viene trascinato |
+| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e il Sarto con tinture e mantelli; oggi il Sarto vende le armature | una persona in più nel Borgo per le armature; il Sarto passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
+| **Borsa a parte per missioni e materiali** (docs/06.3: "non occupano spazio") | niente: è scritta, ma oggi i materiali stanno nella borsa normale | costruirla nel prossimo giro, insieme alla finestra della borsa | con erbe, pesci e minerali la borsa si riempie subito |
+
+### Materiali che oggi non si trovano da nessuna parte
+| Oggetto | Dove dicono i documenti | Proposta |
+|---|---|---|
+| Polvere di Brace | Pietre, missioni settimanali | 5% dalle Pietre |
+| Incenso della Mente Lucida | "dal gioco" | 3% dalle Pietre dal 25 |
+| Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | 2% dalle Pietre, oppure dal Saggio per 5 libri |
+| Tonici e Infusi | niente | dalla Cucina e dalle erbe (punto 11), non dalle botteghe |
+| Sigillo del Fabbro, Cera del Sigillo | capi dei dungeon, Spira | restano là: sono premi per dopo; nella Cripta 5% |
+| Pietra del Ricordo | Pietre alte (punto 7) | 2% dalle Pietre dal 70 |
+
+### Famiglie dei mostri ed elementi (docs/04)
+Il +15% e il -15% sono scritti; manca chi è debole a che cosa. Finché manca, le Incisioni "forte contro una famiglia" e "resistenza a un elemento" non escono.
+| Famiglia | Nella prima mappa | Debole a | Resiste a |
+|---|---|---|---|
+| Bestie | volpi, lupi, cinghiali, orsi, iene | fuoco | gelo |
+| Umani | predoni e disertori | veleno | luce |
+| Non-morti | ossuti, Re Sepolto, Lupo Spettrale | luce | veleno |
+| Creature del bosco | nessuna | gelo | fulmine |
+| Creature elementali | nessuna | vuoto | fuoco |
+| Macchine antiche | nessuna | fulmine | vuoto |
+
+### Più avanti (nessuna mappa aperta le usa)
+| Che cosa | Che cosa manca | Proposta |
+|---|---|---|
+| **Pietra Corrotta** | ogni quanto cade, che cosa vuol dire "segnato" | 1 ogni 15 nelle mappe di nessuno; per 3 minuti l'altro regno vede il punto sulla mappa, aggiornato ogni 5 secondi |
+| **Pietra Primordiale** | dove cade, livello, vita, premi, quali leggi | una mappa a turno, livello dei mostri del posto, vita di 10 Pietre più 1 per giocatore; ognuno tira il bottino di 2 Pietre |
+| **Arti Supreme** (livello 70) | il danno di Danza della Luna Nuova, Pioggia dell'Equinozio, Occhio del Vuoto, Trono del Tuono e dell'esplosione di Rinascita; quanto cura Eclisse di Lame | danno totale pari a 6 volte l'attacco (le abilità più forti arrivano a circa 3); cura il 20% del danno |
+| **Risveglio** (livello 90) | quante Lacrime dell'Eclisse per grado | 1, 2 e 3 |
+| **Incisione unica dei leggendari** | l'elenco: c'è un solo esempio | otto, una per Via, da scrivere insieme |
+
+---
+
+## 24. Misure per decidere i punti 6, 7, 8 e 18
+Fatte fuori dal gioco: nessuno di questi numeri è attivo.
+
+### Equilibrio tra le Vie (punto 18)
+Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 duelli per coppia e per parte, livelli 15, 30, 50, 75 e 99.
+| | Lama | Scudo | Pugnale | Arco | Lama Oscura | Eclissi | Fenice | Fulmine |
+|---|---|---|---|---|---|---|---|---|
+| Adesso, livello 30 | 41 | 37 | 45 | 63 | **26** | 64 | 65 | 59 |
+| Adesso, livello 75 | 41 | 48 | 44 | 58 | 29 | 65 | 62 | 54 |
+| **Fattore proposto**, solo contro giocatori | +3% | +6% | +2% | -4,5% | +10% | -6% | -7% | -2% |
+| Dopo, livello 15 | 47 | 53 | 44 | 50 | 50 | 56 | 45 | 54 |
+| Dopo, livello 30 | 45 | 51 | 48 | 54 | 48 | 50 | 48 | 55 |
+| Dopo, livello 50 | 53 | 49 | 47 | 53 | 47 | 49 | 47 | 55 |
+| Dopo, livello 75 | 45 | 59 | 46 | 48 | 50 | 52 | 49 | 51 |
+| Dopo, livello 99 | 43 | 55 | **35** | 43 | 60 | **68** | 50 | 45 |
+
+- Fino al 75 quasi tutti stanno tra 44 e 56. **Al 99 non basta**: servirà un ritocco dei gradi alti, non di questo fattore.
+- Chi combatte nella misura è un programma, non una persona: la Lama Oscura vera potrebbe andare meglio.
+- Questi numeri sostituiscono quelli vecchi di `docs/STATO-B.md`, misurati prima del ritocco al Fendente.
+
+### Libri (punti 6 e 8)
+Si contano circa 8 libri l'ora (6 dalle Pietre, 2 dai mostri: STIMATO), di classe a caso. Ore di caccia per portare **tutte e 5** le abilità:
+| Scala | Saggio | Al grado B | Al grado A | Al grado A, scambiando metà dei libri |
+|---|---|---|---|---|
+| Oggi, 1 a passo | 3 = 1 | 15 | 30 | 18 |
+| **Versione B** | 3 = 1 | 30 | 90 | 53 |
+| Versione B | 5 = 1 | 42 | 126 | 58 |
+| Da 1 a 10, come là | 5 = 1 | 115 | 230 | 106 |
+
+Con la versione B il grado A completo arriva verso il livello 55. Col Saggio a 5 chi scambia fa in metà del tempo: è quello che rende vivo il mercato.
+
+### Rari dalle Pietre (punto 7)
+A 6 Pietre l'ora: oggi un raro ogni 8 ore. Con la proposta 8 ore nelle Pietre 5-20, 4 nelle 25-40, 3 nelle 45-65, 2 nelle 70-95.

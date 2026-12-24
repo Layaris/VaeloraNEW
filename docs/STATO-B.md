@@ -8,6 +8,12 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Formule e combattimento | formule uguali a `strumenti/formule.mjs`; attacco base a più colpi, schivata, 44 abilità, 80 varianti, reazioni tra classi, controlli, livelli, riposo, cambio Via dal 30 | `npx vitest run packages/shared packages/sim/src/combattimento` |
 | Mondo vivo | corpi che non si attraversano (GR4), mostri con turni e ritorno a casa, gruppo fino a 8 con ruoli e catena, 19 Pietre con la loro legge, Pietra d'Oro e Muta, Covi e mostri speciali | `npx vitest run packages/sim/src/mostri packages/sim/src/pietre packages/sim/src/gruppo packages/sim/src/prove` |
 | Oggetti | 444 voci di catalogo, borsa, bottino, Fabbro (mai oltre -1), botteghe, magazzino, dado, Rinnovo | `npx vitest run packages/sim/src/oggetti` |
+| Tra giocatori | scambio diretto, duello con scommessa in tre round, modalità di combattimento e titoli | `npx vitest run packages/sim/src/oggetti packages/sim/src/combattimento` |
+| Mestieri | pesca, vene, erbe, cucina, attrezzi e raffinazione, con la finestra. **Spenti** finché i numeri non sono approvati; servono i luoghi sulla mappa | `npx vitest run packages/sim/src/mestieri`, `node apps/client/prove-b/mestieri.prova.mjs` |
+| Cavalcatura | prestito dal 10, propria dal 25, fischio, finestra dello Stalliere (la persona manca sulla mappa) | `npx vitest run packages/sim/src/cavalcatura`, `node apps/client/prove-b/sella.prova.mjs` |
+| Ricerche del Saggio | un oggetto per consegna, tre al giorno, bonus per sempre; seconda pagina nella finestra del Saggio (la persona manca sulla mappa) | `npx vitest run packages/sim/src/ricerche`, `node apps/client/prove-b/ricerche.prova.mjs` |
+| Tempesta di Pietre | sabato e domenica alle 17 italiane, una Pietra ogni 20 secondi per 30 minuti. Se nessuno le rompe, nella Valle ne stanno circa 30 e poi si aspetta | `npx vitest run packages/sim/src/pietre` |
+| Zone in fermento | due per mappa, cambiano ogni due ore. **Spente**: manca a che cosa va il 15% | `npx vitest run packages/sim/src/mondo` |
 | Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (35 su 35 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
 | Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
@@ -25,7 +31,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Fondo della fucina | 80 | 87 | mandato |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
-Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52. Difetto nostro aperto nel gioco: i lupi camminano sopra i cadaveri.
+Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
 
 ## Misure
 - Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
@@ -39,15 +45,16 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
 
 ## Non fatto
-- Arti Supreme, elementi, scivolata, missione per il cambio Via; Pietra Corrotta, Primordiale e Tempesta di pietre; zone in fermento; Patto del Maestro.
-- Oggetti di ricerca, Risveglio, trasferimento di grado, incisione unica. Fama: nessuno la dà ancora. "Tasche in più" e altre Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
+- Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
+- Famigli: niente nel gioco, aspettano il punto 3 di `docs/35`.
+- Borsa a parte per missioni e materiali (docs/06), bancarella e mercato: da fare.
 - Server: accesso vero, nomi unici, limite per indirizzo, registro dei movimenti (docs/21.10), magazzino per conto, pulsante per cambiare canale.
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
-1. **Equilibrio tra le Vie nei duelli.** Nei duelli di `strumenti/duelli.mjs` le otto Vie stanno tra 47,1% (Fulmine) e 52,1% (Pugnale). Nella simulazione vera, in campo aperto, il divario era molto più largo (misura fatta prima del ritocco al Fendente): Fenice 64%, Eclissi 66, Arco 61, Fulmine 50, Lama 46, Pugnale 43, Scudo 42, Lama Oscura 28. Proposta: un fattore di danno solo tra giocatori (+2 Lama, +4 Scudo, +3 Pugnale, -5 Arco, +11 Lama Oscura, -5 Eclissi, -6 Fenice). Da provare insieme prima di metterlo nei dati. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
+1. **Equilibrio tra le Vie nei duelli.** Negli strumenti le otto Vie stanno tra 47 e 52%; nella simulazione vera la Lama Oscura vince solo il 26% e la Fenice il 65%. Fattore proposto e misure in `docs/35`, punto 24. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
-4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme** stanno in costanti nel codice perché nei dati mancano. Proposta: portarli in `dati/`.
+4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
 5. **Giocatori per canale**: il server ne tiene 100, i dati dicono 300. Proposta: 100 finché non si misura su Cloudflare.
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).
