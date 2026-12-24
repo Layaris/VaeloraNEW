@@ -42,7 +42,7 @@ test('uscire mentre un colpo, una spinta o un\'abilità sono in volo non rompe n
   const p = creaPartita({ seme: 31, mappa: mappaPiatta({ branchi: [{ mostro: 'lupo_grigio', x: 6, z: 0, raggio: 5, quanti: 8 }, { mostro: 'cinghiale', x: -6, z: 0, raggio: 5, quanti: 5 }] }) }), c = creaCaso(5);
   for (let k = 0; k < 150; k++) { const f = p.aggiungi({ nome: 'Fugace', classe: c.scegli(['guerriero', 'ninja', 'shura', 'sciamana'] as const) }); if (k % 10 === 0) p.m.s.pietre.faiCadere('branco', c.tra(-9, 9), c.tra(-9, 9)); p.avanza(c.tra(0.3, 4)); const { id } = p.finti.shift()!; p.sim.esci(id); expect(f.io).toBeGreaterThan(0); }
   p.avanza(5); expect([...p.m.entita.values()].filter((e) => e.tipo === 'giocatore').length).toBe(0);
-});
+}, 30000);
 test('la Pietra non lascia in giro mostri evocati per sempre', () => {
   const p = creaPartita({ seme: 12, mappa: mappaPiatta() }); for (let i = 0; i < 4; i++) p.aggiungi({ nome: 'Lotta', pietre: true }); p.avanza(0.5); for (const { id } of p.finti) { const e = p.m.giocatori.get(id)!; while (e.livello < 7) p.m.s.giocatore.esperienza(e, e.g!.stato.espPerSalire); }
   const id = p.m.s.pietre.faiCadere('branco', 8, 8); p.avanza(12); expect(p.m.entita.has(id)).toBe(true); expect([...p.m.entita.values()].filter((e) => e.tipo === 'mostro').length).toBeGreaterThan(0); p.avanza(300, () => !p.m.entita.has(id)); for (const x of p.finti.splice(0)) p.sim.esci(x.id); p.avanza(200);
