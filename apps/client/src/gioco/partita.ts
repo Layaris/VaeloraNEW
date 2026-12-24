@@ -36,8 +36,9 @@ export class Partita {
   pronta(id: string) { const a = this.stato?.abilita.find((x) => x.id === id); return !!a && a.livello > 0 && a.prontaA <= this.ora + 0.25 && a.mana <= this.stato!.mana; }
 
   mira(raggio: number, dir: number): Bersaglio | null {
-    const r = this.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || Math.hypot(b.x - this.dove.x, b.z - this.dove.z) > raggio + 3)) b = undefined;
-    const a = b ?? r.mira(this.dove.x, this.dove.z, dir, raggio); if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
+    const r = this.regista, da = this.dove, lontano = (q: { x: number; z: number }) => Math.hypot(q.x - da.x, q.z - da.z); let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (b && (b.azione === 'morto' || lontano(b) > raggio + 3)) b = undefined;
+    const a = b && lontano(b) <= raggio ? b : r.mira(da.x, da.z, dir, raggio) ?? b; // il bersaglio scelto, se ci si arriva; altrimenti chi è a tiro: mai un colpo al vuoto con un nemico accanto
+    if (!a) return null; if (r.bersaglio !== a.scheda.id) this.scegli(a.scheda.id);
     return { id: a.scheda.id, dir: Math.atan2(a.x - this.dove.x, a.z - this.dove.z), distanza: Math.hypot(a.x - this.dove.x, a.z - this.dove.z), raggio: a.scheda.tipo === 'pietra' ? 1.6 : 0.5 };
   }
   scegli(id: IdEntita | null) { this.regista.bersaglio = id; if (id !== this.mandato) { this.mandato = id; this.invia({ t: 'bersaglio', id }); } }

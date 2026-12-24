@@ -16,7 +16,7 @@ import { EnergiaCorpo } from './effetti/corpo.ts';
 import { Ritratti } from './gioco/ritratto.ts';
 import { PietraMistica } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
-import { Bersagli } from './gioco/bersagli.ts';
+import { Bersagli, PORTATA } from './gioco/bersagli.ts';
 import { creaTrasportoAPassi, Partita } from './gioco/partita.ts';
 import { AltroGiocatore } from './gioco/altri.ts';
 import mappe from '../../../dati/mappe.json';
@@ -77,7 +77,7 @@ async function avvia() {
   const azioni = new Azioni((nome, m, combo) => {
     let k = 1, dir = guardaDove(); if (parametri.has('dir') && !partita) dir = numero('dir', 0);
     if (partita) { // aiuto alla mira: ci si gira verso il nemico e, se manca poco, si fa un passo avanti (come nella simulazione)
-      const b = partita.mira(nome === 'attacco' ? 5 : 12, dir); if (b) dir = b.dir;
+      const b = partita.mira(nome === 'attacco' ? 5 : (PORTATA[nome]?.[0] ?? 12) + 0.6, dir); if (b) dir = b.dir;
       if (nome === 'attacco') { partita.attacca(dir, b); const manca = b ? b.distanza - b.raggio - 1.4 : 0; const totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; if (b && totale) k = Math.max(0, Math.min(1, manca / totale)); azioni.ora = { ...m, spinta: manca > 0.05 ? Math.min(1.4, manca) : undefined }; } else partita.abilita(nome, dir, b, carico);
     }
     if (nome === 'carica_leone') { const q = (partita?.regista ?? registaProva)?.fondo(moto.x, moto.z, dir, 9); if (q) azioni.ora = { ...m, spinta: Math.max(0.5, q - 1.15) }; } // la carica si ferma addosso all'ultimo travolto, come nella simulazione
