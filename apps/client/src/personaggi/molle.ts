@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number }
 const TIPI: [RegExp, Taratura][] = [
-  [/^falda/, { molla: 0.16, freno: 0.80, peso: 0.4, vento: 0.1, raggio: 0.0001 }],
+  [/^falda/, { molla: 0.085, freno: 0.82, peso: 0.4, vento: 0.35, raggio: 0.0001 }],
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03 }],
   [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02 }],

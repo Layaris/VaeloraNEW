@@ -90,7 +90,7 @@ class Scheletro:
             F = Z @ rx(math.radians(pal))
             if pal >= 0: dita = pal - min(pal, 36) * ter; q = suolo + V(0, 0, max(0, s.punta * math.sin(math.radians(max(dita, 0))) - suolo[2]) if dita > 0 else 0); return F, q + F @ (H(n3) - b0), dita
             h0 = H(n3) * V(1, 1, 0) - norm(av * V(1, 1, 0)) * s.tallone; return F, suolo + Z @ (h0 - b0) + F @ (H(n3) - h0), pal
-        F, an, dita = caviglia(pal); l = np.linalg.norm(an - a) / s.gamba; q0, q1 = .955, .994
+        F, an, dita = caviglia(pal); l = np.linalg.norm(an - a) / s.gamba; q0, q1 = p.get('tesa', (.955, .994))
         if l > q0:                # la gamba arriva alla distesa con dolcezza: a terra si alza il tallone e la pianta resta dov'è, in aria il piede segue l'anca
             lim = (q0 + (q1 - q0) * (1 - math.exp(-(l - q0) / (q1 - q0)))) * s.gamba; a_terra = 1 - float(liscio(.0, .05, suolo[2]))
             if a_terra > 0 and pal > -40:
