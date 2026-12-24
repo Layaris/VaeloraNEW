@@ -1,0 +1,85 @@
+// Musica originale, scritta come partitura e suonata dal vivo con i nostri strumenti.
+// Ogni brano ha 4 strati sullo stesso orologio (base, melodia, ritmo, pericolo): si aprono e si chiudono senza fermare niente.
+import { creaCaso, type Caso } from '@vaelora/shared';
+
+export type Strato = 'base' | 'melodia' | 'ritmo' | 'pericolo';
+export const STRATI: Strato[] = ['base', 'melodia', 'ritmo', 'pericolo'];
+/** t in battiti dall'inizio della battuta; semi = semitoni dal La 440; dur in battiti */
+export interface Nota { t: number; strato: Strato; con: string; semi?: number; dur: number; vol: number; lato?: number }
+export interface Brano { bpm: number; battute: number; battuta(n: number, giro: number): Nota[] }
+
+// Scala pentatonica di Re (Re Mi Fa# La Si): grado 0 = Re4. Il tema di Vaelora sono 8 note: La Re Mi Si · La Fa# Mi La.
+const SCALA = [0, 2, 4, 7, 9];
+const semi = (g: number) => -7 + SCALA[((g % 5) + 5) % 5] + 12 * Math.floor(g / 5);
+type Frase = [grado: number, durata: number][];
+const TEMA_A: Frase = [[3, 1], [5, 0.5], [6, 0.5], [4, 2], [3, 1], [2, 0.5], [1, 0.5], [3, 2]];
+const TEMA_B: Frase = [[3, 1], [5, 0.5], [6, 0.5], [7, 2], [6, 1], [5, 0.5], [4, 0.5], [5, 2]];
+const PONTE_A: Frase = [[7, 1.5], [6, 0.5], [5, 1], [4, 1], [6, 1.5], [5, 0.5], [3, 2]];
+const PONTE_B: Frase = [[4, 1], [5, 1], [3, 0.5], [2, 0.5], [1, 1], [2, 1], [3, 0.5], [1, 0.5], [0, 2]];
+const VALLE_A: Frase = [[4, 2], [5, 1], [6, 1], [4, 3], [-9, 1], [3, 1.5], [2, 0.5], [1, 2], [-1, 4]];
+const VALLE_B: Frase = [[6, 2], [7, 1], [6, 1], [5, 1.5], [4, 0.5], [3, 2], [4, 1], [2, 1], [1, 1], [2, 1], [-1, 4]];
+
+/** gradi degli accordi, dal basso */
+const ACC = { re: [0, 3, 5, 7], si: [-1, 2, 4, 5], mi: [1, 4, 6, 8], la: [-2, 1, 3, 6], fa: [2, 4, 7, 9] } as const;
+type Acc = keyof typeof ACC;
+const BASSO: Record<Acc, number> = { re: -10, si: -11, mi: -9, la: -12, fa: -8 };
+
+/** mette una frase lunga più battute dentro la battuta giusta */
+function voce(frase: Frase, dalla: number, con: string, vol: number, lato: number, strato: Strato = 'melodia', ottava = 0): Nota[] {
+  const r: Nota[] = []; let t = 0;
+  for (const [g, d] of frase) { if (g > -9 && t >= dalla * 4 && t < dalla * 4 + 4) r.push({ t: t - dalla * 4, strato, con, semi: semi(g) + ottava * 12, dur: d, vol, lato }); t += d; }
+  return r;
+}
+const caso = (n: number, giro: number, sale: number): Caso => creaCaso(giro * 7919 + n * 104729 + sale);
+
+function ritmo(n: number, c: Caso, forte: number): Nota[] {
+  const r: Nota[] = [], p = (t: number, con: string, vol: number, lato = 0) => r.push({ t, strato: 'ritmo', con, dur: 1, vol: vol * forte * c.tra(0.88, 1.08), lato });
+  p(0, 'tamburone', 0.95); p(1.5, 'tamburone', 0.55); p(2.5, 'tamburone', 0.8); if (n % 4 === 3) { p(3, 'tamburone', 0.6); p(3.5, 'tamburone', 0.75); }
+  for (const t of [0.75, 1, 1.75, 2, 3, 3.25]) p(t, 'tamburo', t % 1 ? 0.35 : 0.55, 0.25);
+  if (n % 2) for (const t of [3.5, 3.625, 3.75, 3.875]) p(t, 'tamburo', 0.3 + (t - 3.5), 0.25);
+  for (let t = 0; t < 4; t += 0.5) p(t, 'bordo', t % 1 ? 0.24 : 0.13, -0.35);
+  return r;
+}
+function pericolo(n: number, acc: Acc): Nota[] {
+  const r: Nota[] = [], b = semi(BASSO[acc]);
+  for (let t = 0; t < 4; t += 0.5) r.push({ t, strato: 'pericolo', con: 'liuto', semi: b + (t === 1.5 || t === 3.5 ? 3 : t === 2.5 ? 12 : 0), dur: 0.45, vol: t % 1 ? 0.42 : 0.62, lato: 0.1 });
+  if (n % 2 === 0) { r.push({ t: 0, strato: 'pericolo', con: 'voci', semi: b + 12, dur: 7.5, vol: 0.55 }); r.push({ t: 0, strato: 'pericolo', con: 'archi', semi: b + 19, dur: 7.5, vol: 0.3 }); }
+  if (n % 8 === 0) r.push({ t: 0, strato: 'pericolo', con: 'gong', dur: 4, vol: 0.45 });
+  return r;
+}
+
+const BORGO: Acc[] = ['re', 'si', 'mi', 'la', 're', 'si', 'mi', 're', 'si', 'mi', 'la', 're', 'mi', 'si', 'la', 're'];
+const borgo: Brano = {
+  bpm: 92, battute: 16,
+  battuta(n, giro) {
+    const c = caso(n, giro, 11), acc = BORGO[n], a = ACC[acc], r: Nota[] = [], cetra = giro % 2 === 0;
+    r.push({ t: 0, strato: 'base', con: 'liuto', semi: semi(BASSO[acc]), dur: 2.4, vol: 0.62 }, { t: 2, strato: 'base', con: 'liuto', semi: semi(BASSO[acc] + (acc === 'mi' ? 3 : 5)), dur: 1.8, vol: 0.4 });
+    const giri = [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3, 1, 2], [0, 1, 3, 2, 1, 2]], g = c.scegli(giri), dove = [0, 0.5, 1, 1.5, 2.5, 3];
+    dove.forEach((t, i) => r.push({ t: t + c.tra(0, 0.02), strato: 'base', con: 'cetra', semi: semi(a[g[i]] - 0), dur: 1.6, vol: (i ? 0.26 : 0.34) * c.tra(0.85, 1.1), lato: -0.3 }));
+    if (n % 2 === 0) for (const k of [0, 1]) r.push({ t: 0, strato: 'base', con: 'archi', semi: semi(a[k] - 5 * (k ? 0 : 1)), dur: 7.6, vol: 0.17, lato: 0.35 - k * 0.6 });
+    // tamburi leggeri del villaggio: stanno nella base, il ritmo di battaglia è un altro strato
+    if (n >= 4) { r.push({ t: 0, strato: 'base', con: 'tamburo', dur: 1, vol: 0.17, lato: 0.2 }, { t: 2.5, strato: 'base', con: 'tamburo', dur: 1, vol: 0.12, lato: 0.2 }); for (const t of [1, 3]) r.push({ t, strato: 'base', con: 'sonagli', dur: 1, vol: 0.055, lato: -0.4 }); if (c.prova(0.4)) r.push({ t: 3.5, strato: 'base', con: 'bordo', dur: 1, vol: 0.08, lato: 0.3 }); }
+    if (n === 0) r.push({ t: 0, strato: 'base', con: 'campana', semi: -7, dur: 4, vol: 0.12 });
+    const q = n >> 2, frase = [TEMA_A, TEMA_B, PONTE_A, PONTE_B][q];
+    if (n % 4 < 2) r.push(...voce(frase, n % 4, 'flauto', 0.34, 0.12)); // il flauto chiede
+    else if (cetra || q > 1) r.push(...voce(q % 2 ? TEMA_B : TEMA_A, n % 4 - 2, 'cetra', 0.4, -0.12, 'melodia', q > 1 ? 1 : 0)); // la cetra risponde
+    else r.push(...voce(TEMA_A, n % 4 - 2, 'flauto', 0.28, 0.12));
+    r.push(...ritmo(n, c, 0.7), ...pericolo(n, acc));
+    return r;
+  },
+};
+const VALLE: Acc[] = ['si', 'si', 'mi', 'si', 're', 'la', 'mi', 'si', 'si', 'fa', 'mi', 'la'];
+const valle: Brano = {
+  bpm: 76, battute: 12,
+  battuta(n, giro) {
+    const c = caso(n, giro, 23), acc = VALLE[n], a = ACC[acc], r: Nota[] = [];
+    r.push({ t: 0, strato: 'base', con: 'archi', semi: semi(BASSO[acc] + 5), dur: 4.6, vol: 0.27, lato: -0.25 }, { t: 0, strato: 'base', con: 'archi', semi: semi(a[1]), dur: 4.6, vol: 0.17, lato: 0.3 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'liuto', semi: semi(BASSO[acc]), dur: 3.5, vol: 0.42 });
+    for (let i = 0; i < 4; i++) if (c.prova(0.62)) r.push({ t: c.scegli([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]), strato: 'base', con: 'cetra', semi: semi(a[c.intero(0, 3)] + (c.prova(0.25) ? 5 : 0)), dur: 2.2, vol: c.tra(0.13, 0.26), lato: c.tra(-0.5, 0.5) });
+    if (n % 6 === 5) r.push({ t: 2, strato: 'base', con: 'campana', semi: -10, dur: 4, vol: 0.08, lato: 0.4 });
+    if (n < 4) r.push(...voce(VALLE_A, n, 'flauto', 0.33, 0.1)); else if (n >= 6 && n < 10) r.push(...voce(VALLE_B, n - 6, 'flauto', 0.33, 0.1));
+    r.push(...ritmo(n, c, 0.9), ...pericolo(n, acc));
+    return r;
+  },
+};
+export const BRANI: Record<string, Brano> = { borgo, valle };
