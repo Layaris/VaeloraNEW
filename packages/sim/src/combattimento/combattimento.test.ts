@@ -142,8 +142,8 @@ test('Carica del Leone: scatta di 9 metri, travolge chi trova e lo fa cadere', (
   b.passi(10); e.x = 20; e.z = 0; lancia(b, e, 'carica_leone'); b.passi(1); expect(e.z).toBeCloseTo(9, 1);                                          // a vuoto: tutti i 9 metri
 });
 test('Fendente del Sole: +20% contro chi è rallentato', () => {
-  const { b, e, C } = guerriero('via_lama'), f = fantoccio(b, 0, 4, { vita: 1e6 }); lancia(b, e, 'fendente_sole'); b.passi(0.6); vicino(1e6 - f.vita, atteso(e, f, 'fendente_sole'));
-  b.passi(12); C.effetto(f, { id: 'rallentamento', durata: 5, valore: 0.3, da: e }); f.vita = 1e6; lancia(b, e, 'fendente_sole'); b.passi(0.6); vicino(1e6 - f.vita, atteso(e, f, 'fendente_sole') * 1.2);
+  const { b, e, C } = guerriero('via_lama'), f = fantoccio(b, 0, 4, { vita: 1e6 }); lancia(b, e, 'fendente_sole'); b.passi(0.75); vicino(1e6 - f.vita, atteso(e, f, 'fendente_sole'));
+  b.passi(12); C.effetto(f, { id: 'rallentamento', durata: 5, valore: 0.3, da: e }); f.vita = 1e6; lancia(b, e, 'fendente_sole'); b.passi(0.75); vicino(1e6 - f.vita, atteso(e, f, 'fendente_sole') * 1.2);
 });
 test('Furia Guerriera e Lama Ardente: bonus dei dati, poi finiscono', () => {
   const { b, e } = guerriero('via_lama'), att = e.attacco, dif = e.difesa; lancia(b, e, 'furia_guerriera'); b.passi(0.6); lancia(b, e, 'lama_ardente'); b.passi(0.6);

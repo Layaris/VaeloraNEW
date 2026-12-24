@@ -9,6 +9,7 @@ const T = { json: 0, foto: 1, colpo: 2, mossa: 3, pericolo: 4, sparisce: 5, corr
 const AZIONI: Azione[] = ['fermo', 'cammina', 'corre', 'attacca', 'abilita', 'schiva', 'colpito', 'stordito', 'a_terra', 'morto'];
 const COLPI = ['normale', 'abilita', 'dot', 'cura', 'mancato'] as const;
 const MOTIVI = ['lontano', 'morto', 'raccolto', 'uscito'] as const;
+const GRADI = ['C', 'B', 'A', 'S'] as const;           // nei bit alti: 0 = nessun grado
 const FORME = ['cerchio', 'anello', 'cono', 'linea'] as const;
 const C = { vicino: 1, lontano: 2, dir: 4, azione: 8, vita: 16 } as const;
 const MASSIMO_TESTO = 1 << 20;
@@ -56,7 +57,7 @@ export function creaCodificatore() {
         s.u8(T.colpo); s.var(e.da); s.var(e.a); s.u8(COLPI.indexOf(e.tipo) | (e.critico ? 8 : 0) | (e.mossa !== undefined ? 16 : 0) | (e.spinta !== undefined ? 32 : 0));
         s.var(e.danno); s.var(Math.ceil(e.vita)); if (e.mossa !== undefined) nome(e.mossa); if (e.spinta !== undefined) s.sv(Math.round(e.spinta * 100)); return;   // negativa = attira
       }
-      case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return;
+      case 'mossa': s.u8(T.mossa); s.var(e.chi); nome(e.mossa); s.dir(e.dir); s.var(e.durata * 1000); s.var(e.impatti.length); for (const i of e.impatti) s.var(i * 1000); facolta(e.bersaglio); s.u8((e.punto ? 1 : 0) | (e.resta !== undefined ? 2 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); if (e.punto) s.pos(e.punto.x, e.punto.z); if (e.resta !== undefined) s.var(e.resta * 1000); return;
       case 'pericolo': {
         s.u8(T.pericolo); s.var(e.id); s.var(e.chi); s.pos(e.x, e.z); s.dir(e.dir); s.var(e.durata * 1000); s.u8(FORME.indexOf(e.forma.tipo)); const f = e.forma;
         if (f.tipo === 'linea') { s.u16(f.lunghezza * 100); s.u16(f.larghezza * 100); } else { s.u16(f.raggio * 100); if (f.tipo === 'anello') s.u16(f.interno * 100); if (f.tipo === 'cono') s.u16(f.angolo * 10000); } return;
@@ -64,7 +65,7 @@ export function creaCodificatore() {
       case 'sparisce': righe.delete(e.id); s.u8(T.sparisce); s.var(e.id); s.u8(MOTIVI.indexOf(e.motivo)); return;
       case 'correggi': s.u8(T.correggi); s.var(e.n); s.pos(e.x, e.z); return;
       case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return;
-      case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8(e.attivo ? 1 : 0); return;
+      case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); return;
       case 'benvenuto': righe = new Map(); break;
       case 'appare': righe.set(e.e.id, daScheda(e.e)); break;
     }
@@ -91,7 +92,7 @@ export function creaDecodificatore() {
         return { t: 'foto', ora, n, righe: r };
       }
       case T.colpo: { const chi = l.var(), a = l.var(), f = l.u8(), danno = l.var(), vita = l.var(); return { t: 'colpo', da: chi, a, danno, critico: !!(f & 8), tipo: da(COLPI, f & 7), vita, ...(f & 16 && { mossa: nome() }), ...(f & 32 && { spinta: l.sv() / 100 }) }; }
-      case T.mossa: { const chi = l.var(), mossa = nome(), dir = l.dir(), durata = l.var() / 1000, impatti: number[] = []; for (let i = l.var(); i > 0; i--) impatti.push(l.var() / 1000); const b = l.var(), f = l.u8(); return { t: 'mossa', chi, mossa, dir, durata, impatti, ...(b && { bersaglio: b - 1 }), ...(f & 1 && { punto: l.pos() }), ...(f & 2 && { resta: l.var() / 1000 }) }; }
+      case T.mossa: { const chi = l.var(), mossa = nome(), dir = l.dir(), durata = l.var() / 1000, impatti: number[] = []; for (let i = l.var(); i > 0; i--) impatti.push(l.var() / 1000); const b = l.var(), f = l.u8(); return { t: 'mossa', chi, mossa, dir, durata, impatti, ...(b && { bersaglio: b - 1 }), ...(f & 1 && { punto: l.pos() }), ...(f & 2 && { resta: l.var() / 1000 }), ...(f >> 2 && { grado: da(GRADI, (f >> 2) - 1) }) }; }
       case T.pericolo: {
         const id = l.var(), chi = l.var(), p = l.pos(), dir = l.dir(), durata = l.var() / 1000, f = da(FORME, l.u8()), a = l.u16() / 100;
         const forma: FormaPericolo = f === 'linea' ? { tipo: f, lunghezza: a, larghezza: l.u16() / 100 } : f === 'anello' ? { tipo: f, raggio: a, interno: l.u16() / 100 } : f === 'cono' ? { tipo: f, raggio: a, angolo: l.u16() / 10000 } : { tipo: 'cerchio', raggio: a };
@@ -100,7 +101,7 @@ export function creaDecodificatore() {
       case T.sparisce: { const id = l.var(); righe.delete(id); return { t: 'sparisce', id, motivo: da(MOTIVI, l.u8()) }; }
       case T.correggi: return { t: 'correggi', n: l.var(), ...l.pos() };
       case T.eco: return { t: 'eco', ms: l.var(), ora: l.var() / 1000 };
-      case T.effetto: return { t: 'effetto', su: l.var(), id: nome(), durata: l.var() / 1000, attivo: l.u8() === 1 };
+      case T.effetto: { const su = l.var(), id = nome(), durata = l.var() / 1000, f = l.u8(); return { t: 'effetto', su, id, durata, attivo: !!(f & 1), ...(f >> 2 && { grado: da(GRADI, (f >> 2) - 1) }) }; }
       case T.json: {
         const e = conBorsa(JSON.parse(l.str(MASSIMO_TESTO)) as Evento, allarga);
         if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'appare') righe.set(e.e.id, daScheda(e.e));

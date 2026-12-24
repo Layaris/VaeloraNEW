@@ -110,11 +110,11 @@
     "difesa": 36,
     "vita": 583,
     "critico": 6.5,
-    "dps": 100,
+    "dps": 101,
     "potenziamentoMedio": 2.6
    },
-   "vitaPietra": 4850,
-   "vitaBossPerGiocatore": 14200
+   "vitaPietra": 4910,
+   "vitaBossPerGiocatore": 14400
   },
   {
    "livello": 6,
@@ -133,11 +133,11 @@
     "difesa": 40,
     "vita": 641,
     "critico": 6.6,
-    "dps": 114,
+    "dps": 115,
     "potenziamentoMedio": 2.7
    },
-   "vitaPietra": 5540,
-   "vitaBossPerGiocatore": 16200
+   "vitaPietra": 5610,
+   "vitaBossPerGiocatore": 16400
   },
   {
    "livello": 7,
@@ -156,11 +156,11 @@
     "difesa": 43,
     "vita": 693,
     "critico": 7.1,
-    "dps": 128,
+    "dps": 129,
     "potenziamentoMedio": 2.8
    },
-   "vitaPietra": 6230,
-   "vitaBossPerGiocatore": 18200
+   "vitaPietra": 6310,
+   "vitaBossPerGiocatore": 18500
   },
   {
    "livello": 8,
@@ -179,11 +179,11 @@
     "difesa": 47,
     "vita": 755,
     "critico": 7.2,
-    "dps": 143,
+    "dps": 145,
     "potenziamentoMedio": 2.9
    },
-   "vitaPietra": 6960,
-   "vitaBossPerGiocatore": 20400
+   "vitaPietra": 7050,
+   "vitaBossPerGiocatore": 20600
   },
   {
    "livello": 9,
@@ -202,11 +202,11 @@
     "difesa": 51,
     "vita": 817,
     "critico": 7.5,
-    "dps": 157,
+    "dps": 159,
     "potenziamentoMedio": 2.9
    },
-   "vitaPietra": 7640,
-   "vitaBossPerGiocatore": 22300
+   "vitaPietra": 7740,
+   "vitaBossPerGiocatore": 22600
   },
   {
    "livello": 10,
@@ -225,11 +225,11 @@
     "difesa": 55,
     "vita": 882,
     "critico": 7.6,
-    "dps": 173,
+    "dps": 175,
     "potenziamentoMedio": 3
    },
-   "vitaPietra": 8420,
-   "vitaBossPerGiocatore": 24600
+   "vitaPietra": 8530,
+   "vitaBossPerGiocatore": 24900
   },
   {
    "livello": 11,
@@ -248,11 +248,11 @@
     "difesa": 59,
     "vita": 947,
     "critico": 7.9,
-    "dps": 188,
+    "dps": 190,
     "potenziamentoMedio": 3.1
    },
-   "vitaPietra": 9140,
-   "vitaBossPerGiocatore": 26700
+   "vitaPietra": 9260,
+   "vitaBossPerGiocatore": 27100
   },
   {
    "livello": 12,
@@ -271,11 +271,11 @@
     "difesa": 63,
     "vita": 1014,
     "critico": 8,
-    "dps": 204,
+    "dps": 206,
     "potenziamentoMedio": 3.1
    },
-   "vitaPietra": 9930,
-   "vitaBossPerGiocatore": 29000
+   "vitaPietra": 10100,
+   "vitaBossPerGiocatore": 29400
   },
   {
    "livello": 13,
@@ -294,11 +294,11 @@
     "difesa": 67,
     "vita": 1082,
     "critico": 8.3,
-    "dps": 219,
+    "dps": 222,
     "potenziamentoMedio": 3.2
    },
-   "vitaPietra": 10700,
-   "vitaBossPerGiocatore": 31200
+   "vitaPietra": 10800,
+   "vitaBossPerGiocatore": 31600
   },
   {
    "livello": 14,
@@ -317,11 +317,11 @@
     "difesa": 71,
     "vita": 1152,
     "critico": 8.4,
-    "dps": 236,
+    "dps": 239,
     "potenziamentoMedio": 3.3
    },
-   "vitaPietra": 11500,
-   "vitaBossPerGiocatore": 33600
+   "vitaPietra": 11600,
+   "vitaBossPerGiocatore": 34000
   },
   {
    "livello": 15,
@@ -340,11 +340,11 @@
     "difesa": 76,
     "vita": 1223,
     "critico": 8.7,
-    "dps": 251,
+    "dps": 255,
     "potenziamentoMedio": 3.3
    },
-   "vitaPietra": 12300,
-   "vitaBossPerGiocatore": 35800
+   "vitaPietra": 12400,
+   "vitaBossPerGiocatore": 36300
   },
   {
    "livello": 16,
@@ -363,11 +363,11 @@
     "difesa": 80,
     "vita": 1295,
     "critico": 8.8,
-    "dps": 269,
+    "dps": 273,
     "potenziamentoMedio": 3.4
    },
-   "vitaPietra": 13100,
-   "vitaBossPerGiocatore": 38300
+   "vitaPietra": 13300,
+   "vitaBossPerGiocatore": 38900
   },
   {
    "livello": 17,
@@ -386,11 +386,11 @@
     "difesa": 84,
     "vita": 1358,
     "critico": 9.3,
-    "dps": 287,
+    "dps": 291,
     "potenziamentoMedio": 3.5
    },
-   "vitaPietra": 14000,
-   "vitaBossPerGiocatore": 40900
+   "vitaPietra": 14200,
+   "vitaBossPerGiocatore": 41500
   },
   {
    "livello": 18,
@@ -409,11 +409,11 @@
     "difesa": 88,
     "vita": 1433,
     "critico": 9.4,
-    "dps": 306,
+    "dps": 310,
     "potenziamentoMedio": 3.5
    },
-   "vitaPietra": 14900,
-   "vitaBossPerGiocatore": 43600
+   "vitaPietra": 15100,
+   "vitaBossPerGiocatore": 44200
   },
   {
    "livello": 19,
@@ -432,11 +432,11 @@
     "difesa": 93,
     "vita": 1509,
     "critico": 9.7,
-    "dps": 323,
+    "dps": 328,
     "potenziamentoMedio": 3.6
    },
-   "vitaPietra": 15800,
-   "vitaBossPerGiocatore": 46100
+   "vitaPietra": 16000,
+   "vitaBossPerGiocatore": 46700
   },
   {
    "livello": 20,
@@ -455,11 +455,11 @@
     "difesa": 97,
     "vita": 1585,
     "critico": 9.8,
-    "dps": 343,
+    "dps": 348,
     "potenziamentoMedio": 3.6
    },
-   "vitaPietra": 16700,
-   "vitaBossPerGiocatore": 48800
+   "vitaPietra": 16900,
+   "vitaBossPerGiocatore": 49500
   },
   {
    "livello": 21,
@@ -478,11 +478,11 @@
     "difesa": 102,
     "vita": 1663,
     "critico": 10.1,
-    "dps": 361,
+    "dps": 366,
     "potenziamentoMedio": 3.7
    },
-   "vitaPietra": 17600,
-   "vitaBossPerGiocatore": 51400
+   "vitaPietra": 17900,
+   "vitaBossPerGiocatore": 52200
   },
   {
    "livello": 22,
@@ -501,11 +501,11 @@
     "difesa": 107,
     "vita": 1743,
     "critico": 10.2,
-    "dps": 381,
+    "dps": 387,
     "potenziamentoMedio": 3.7
    },
-   "vitaPietra": 18600,
-   "vitaBossPerGiocatore": 54300
+   "vitaPietra": 18900,
+   "vitaBossPerGiocatore": 55100
   },
   {
    "livello": 23,
@@ -524,11 +524,11 @@
     "difesa": 111,
     "vita": 1823,
     "critico": 10.5,
-    "dps": 401,
+    "dps": 407,
     "potenziamentoMedio": 3.8
    },
-   "vitaPietra": 19500,
-   "vitaBossPerGiocatore": 57100
+   "vitaPietra": 19800,
+   "vitaBossPerGiocatore": 57900
   },
   {
    "livello": 24,
@@ -547,11 +547,11 @@
     "difesa": 116,
     "vita": 1905,
     "critico": 10.6,
-    "dps": 422,
+    "dps": 428,
     "potenziamentoMedio": 3.9
    },
-   "vitaPietra": 20600,
-   "vitaBossPerGiocatore": 60100
+   "vitaPietra": 20900,
+   "vitaBossPerGiocatore": 61000
   },
   {
    "livello": 25,
@@ -570,11 +570,11 @@
     "difesa": 121,
     "vita": 1988,
     "critico": 10.9,
-    "dps": 442,
+    "dps": 449,
     "potenziamentoMedio": 3.9
    },
-   "vitaPietra": 21600,
-   "vitaBossPerGiocatore": 63000
+   "vitaPietra": 21900,
+   "vitaBossPerGiocatore": 64000
   },
   {
    "livello": 26,
@@ -593,11 +593,11 @@
     "difesa": 126,
     "vita": 2072,
     "critico": 11,
-    "dps": 464,
+    "dps": 471,
     "potenziamentoMedio": 4
    },
-   "vitaPietra": 22600,
-   "vitaBossPerGiocatore": 66100
+   "vitaPietra": 22900,
+   "vitaBossPerGiocatore": 67100
   },
   {
    "livello": 27,
@@ -616,11 +616,11 @@
     "difesa": 130,
     "vita": 2146,
     "critico": 11.5,
-    "dps": 486,
+    "dps": 493,
     "potenziamentoMedio": 4
    },
-   "vitaPietra": 23700,
-   "vitaBossPerGiocatore": 69300
+   "vitaPietra": 24100,
+   "vitaBossPerGiocatore": 70300
   },
   {
    "livello": 28,
@@ -639,11 +639,11 @@
     "difesa": 135,
     "vita": 2232,
     "critico": 11.6,
-    "dps": 508,
+    "dps": 516,
     "potenziamentoMedio": 4.1
    },
-   "vitaPietra": 24800,
-   "vitaBossPerGiocatore": 72400
+   "vitaPietra": 25200,
+   "vitaBossPerGiocatore": 73600
   },
   {
    "livello": 29,
@@ -662,11 +662,11 @@
     "difesa": 140,
     "vita": 2320,
     "critico": 11.9,
-    "dps": 530,
+    "dps": 538,
     "potenziamentoMedio": 4.1
    },
-   "vitaPietra": 25800,
-   "vitaBossPerGiocatore": 75500
+   "vitaPietra": 26200,
+   "vitaBossPerGiocatore": 76700
   },
   {
    "livello": 30,
@@ -685,11 +685,11 @@
     "difesa": 146,
     "vita": 2408,
     "critico": 12,
-    "dps": 553,
+    "dps": 562,
     "potenziamentoMedio": 4.2
    },
-   "vitaPietra": 27000,
-   "vitaBossPerGiocatore": 78800
+   "vitaPietra": 27400,
+   "vitaBossPerGiocatore": 80100
   },
   {
    "livello": 31,
@@ -708,11 +708,11 @@
     "difesa": 151,
     "vita": 2498,
     "critico": 12.3,
-    "dps": 576,
+    "dps": 585,
     "potenziamentoMedio": 4.2
    },
-   "vitaPietra": 28100,
-   "vitaBossPerGiocatore": 82000
+   "vitaPietra": 28500,
+   "vitaBossPerGiocatore": 83300
   },
   {
    "livello": 32,
@@ -731,11 +731,11 @@
     "difesa": 156,
     "vita": 2588,
     "critico": 12.4,
-    "dps": 600,
+    "dps": 609,
     "potenziamentoMedio": 4.3
    },
-   "vitaPietra": 29300,
-   "vitaBossPerGiocatore": 85500
+   "vitaPietra": 29700,
+   "vitaBossPerGiocatore": 86900
   },
   {
    "livello": 33,
@@ -754,11 +754,11 @@
     "difesa": 162,
     "vita": 2680,
     "critico": 12.7,
-    "dps": 624,
+    "dps": 633,
     "potenziamentoMedio": 4.3
    },
-   "vitaPietra": 30400,
-   "vitaBossPerGiocatore": 88900
+   "vitaPietra": 30900,
+   "vitaBossPerGiocatore": 90300
   },
   {
    "livello": 34,
@@ -777,11 +777,11 @@
     "difesa": 167,
     "vita": 2773,
     "critico": 12.8,
-    "dps": 649,
+    "dps": 659,
     "potenziamentoMedio": 4.4
    },
-   "vitaPietra": 31600,
-   "vitaBossPerGiocatore": 92400
+   "vitaPietra": 32100,
+   "vitaBossPerGiocatore": 93900
   },
   {
    "livello": 35,
@@ -800,11 +800,11 @@
     "difesa": 173,
     "vita": 2867,
     "critico": 13.1,
-    "dps": 673,
+    "dps": 684,
     "potenziamentoMedio": 4.4
    },
-   "vitaPietra": 32800,
-   "vitaBossPerGiocatore": 95900
+   "vitaPietra": 33300,
+   "vitaBossPerGiocatore": 97500
   },
   {
    "livello": 36,
@@ -823,11 +823,11 @@
     "difesa": 178,
     "vita": 2963,
     "critico": 13.2,
-    "dps": 700,
+    "dps": 711,
     "potenziamentoMedio": 4.5
    },
-   "vitaPietra": 34100,
-   "vitaBossPerGiocatore": 99700
+   "vitaPietra": 34600,
+   "vitaBossPerGiocatore": 101000
   },
   {
    "livello": 37,
@@ -846,11 +846,11 @@
     "difesa": 183,
     "vita": 3047,
     "critico": 13.7,
-    "dps": 727,
+    "dps": 739,
     "potenziamentoMedio": 4.5
    },
-   "vitaPietra": 35500,
-   "vitaBossPerGiocatore": 104000
+   "vitaPietra": 36000,
+   "vitaBossPerGiocatore": 105000
   },
   {
    "livello": 38,
@@ -869,11 +869,11 @@
     "difesa": 189,
     "vita": 3144,
     "critico": 13.8,
-    "dps": 755,
+    "dps": 767,
     "potenziamentoMedio": 4.6
    },
-   "vitaPietra": 36800,
-   "vitaBossPerGiocatore": 108000
+   "vitaPietra": 37400,
+   "vitaBossPerGiocatore": 109000
   },
   {
    "livello": 39,
@@ -892,11 +892,11 @@
     "difesa": 194,
     "vita": 3242,
     "critico": 14.1,
-    "dps": 782,
+    "dps": 794,
     "potenziamentoMedio": 4.6
    },
-   "vitaPietra": 38100,
-   "vitaBossPerGiocatore": 111000
+   "vitaPietra": 38700,
+   "vitaBossPerGiocatore": 113000
   },
   {
    "livello": 40,
@@ -915,11 +915,11 @@
     "difesa": 200,
     "vita": 3342,
     "critico": 14.2,
-    "dps": 810,
+    "dps": 823,
     "potenziamentoMedio": 4.7
    },
-   "vitaPietra": 39500,
-   "vitaBossPerGiocatore": 115000
+   "vitaPietra": 40100,
+   "vitaBossPerGiocatore": 117000
   },
   {
    "livello": 41,
@@ -938,11 +938,11 @@
     "difesa": 206,
     "vita": 3442,
     "critico": 14.5,
-    "dps": 838,
+    "dps": 852,
     "potenziamentoMedio": 4.7
    },
-   "vitaPietra": 40800,
-   "vitaBossPerGiocatore": 119000
+   "vitaPietra": 41500,
+   "vitaBossPerGiocatore": 121000
   },
   {
    "livello": 42,
@@ -961,11 +961,11 @@
     "difesa": 212,
     "vita": 3544,
     "critico": 14.6,
-    "dps": 867,
+    "dps": 882,
     "potenziamentoMedio": 4.7
    },
-   "vitaPietra": 42300,
-   "vitaBossPerGiocatore": 124000
+   "vitaPietra": 43000,
+   "vitaBossPerGiocatore": 126000
   },
   {
    "livello": 43,
@@ -984,11 +984,11 @@
     "difesa": 218,
     "vita": 3647,
     "critico": 14.9,
-    "dps": 896,
+    "dps": 911,
     "potenziamentoMedio": 4.8
    },
-   "vitaPietra": 43700,
-   "vitaBossPerGiocatore": 128000
+   "vitaPietra": 44400,
+   "vitaBossPerGiocatore": 130000
   },
   {
    "livello": 44,
@@ -1007,11 +1007,11 @@
     "difesa": 224,
     "vita": 3751,
     "critico": 15,
-    "dps": 927,
+    "dps": 943,
     "potenziamentoMedio": 4.8
    },
-   "vitaPietra": 45200,
-   "vitaBossPerGiocatore": 132000
+   "vitaPietra": 46000,
+   "vitaBossPerGiocatore": 134000
   },
   {
    "livello": 45,
@@ -1030,11 +1030,11 @@
     "difesa": 230,
     "vita": 3856,
     "critico": 15.3,
-    "dps": 957,
+    "dps": 974,
     "potenziamentoMedio": 4.9
    },
-   "vitaPietra": 46700,
-   "vitaBossPerGiocatore": 136000
+   "vitaPietra": 47500,
+   "vitaBossPerGiocatore": 139000
   },
   {
    "livello": 46,
@@ -1053,11 +1053,11 @@
     "difesa": 237,
     "vita": 3962,
     "critico": 15.4,
-    "dps": 988,
+    "dps": 1005,
     "potenziamentoMedio": 4.9
    },
-   "vitaPietra": 48200,
-   "vitaBossPerGiocatore": 141000
+   "vitaPietra": 49000,
+   "vitaBossPerGiocatore": 143000
   },
   {
    "livello": 47,
@@ -1076,11 +1076,11 @@
     "difesa": 242,
     "vita": 4055,
     "critico": 15.9,
-    "dps": 1021,
+    "dps": 1038,
     "potenziamentoMedio": 5
    },
-   "vitaPietra": 49800,
-   "vitaBossPerGiocatore": 145000
+   "vitaPietra": 50600,
+   "vitaBossPerGiocatore": 148000
   },
   {
    "livello": 48,
@@ -1099,11 +1099,11 @@
     "difesa": 249,
     "vita": 4163,
     "critico": 16,
-    "dps": 1052,
+    "dps": 1070,
     "potenziamentoMedio": 5
    },
-   "vitaPietra": 51300,
-   "vitaBossPerGiocatore": 150000
+   "vitaPietra": 52200,
+   "vitaBossPerGiocatore": 153000
   },
   {
    "livello": 49,
@@ -1122,11 +1122,11 @@
     "difesa": 255,
     "vita": 4272,
     "critico": 16.3,
-    "dps": 1084,
+    "dps": 1102,
     "potenziamentoMedio": 5.1
    },
-   "vitaPietra": 52800,
-   "vitaBossPerGiocatore": 154000
+   "vitaPietra": 53700,
+   "vitaBossPerGiocatore": 157000
   },
   {
    "livello": 50,
@@ -1145,11 +1145,11 @@
     "difesa": 262,
     "vita": 4382,
     "critico": 16.5,
-    "dps": 1116,
+    "dps": 1136,
     "potenziamentoMedio": 5.1
    },
-   "vitaPietra": 54400,
-   "vitaBossPerGiocatore": 159000
+   "vitaPietra": 55400,
+   "vitaBossPerGiocatore": 162000
   },
   {
    "livello": 51,
@@ -1168,11 +1168,11 @@
     "difesa": 268,
     "vita": 4494,
     "critico": 16.8,
-    "dps": 1149,
+    "dps": 1169,
     "potenziamentoMedio": 5.1
    },
-   "vitaPietra": 56000,
-   "vitaBossPerGiocatore": 164000
+   "vitaPietra": 57000,
+   "vitaBossPerGiocatore": 167000
   },
   {
    "livello": 52,
@@ -1191,11 +1191,11 @@
     "difesa": 275,
     "vita": 4606,
     "critico": 16.9,
-    "dps": 1183,
+    "dps": 1203,
     "potenziamentoMedio": 5.2
    },
-   "vitaPietra": 57700,
-   "vitaBossPerGiocatore": 169000
+   "vitaPietra": 58700,
+   "vitaBossPerGiocatore": 171000
   },
   {
    "livello": 53,
@@ -1214,11 +1214,11 @@
     "difesa": 282,
     "vita": 4719,
     "critico": 17.2,
-    "dps": 1217,
+    "dps": 1238,
     "potenziamentoMedio": 5.2
    },
-   "vitaPietra": 59300,
-   "vitaBossPerGiocatore": 173000
+   "vitaPietra": 60300,
+   "vitaBossPerGiocatore": 176000
   },
   {
    "livello": 54,
@@ -1237,11 +1237,11 @@
     "difesa": 289,
     "vita": 4833,
     "critico": 17.3,
-    "dps": 1252,
+    "dps": 1273,
     "potenziamentoMedio": 5.3
    },
-   "vitaPietra": 61000,
-   "vitaBossPerGiocatore": 178000
+   "vitaPietra": 62100,
+   "vitaBossPerGiocatore": 181000
   },
   {
    "livello": 55,
@@ -1260,11 +1260,11 @@
     "difesa": 296,
     "vita": 4949,
     "critico": 17.6,
-    "dps": 1287,
+    "dps": 1309,
     "potenziamentoMedio": 5.3
    },
-   "vitaPietra": 62700,
-   "vitaBossPerGiocatore": 183000
+   "vitaPietra": 63800,
+   "vitaBossPerGiocatore": 187000
   },
   {
    "livello": 56,
@@ -1283,11 +1283,11 @@
     "difesa": 303,
     "vita": 5065,
     "critico": 17.7,
-    "dps": 1323,
+    "dps": 1346,
     "potenziamentoMedio": 5.4
    },
-   "vitaPietra": 64500,
-   "vitaBossPerGiocatore": 188000
+   "vitaPietra": 65600,
+   "vitaBossPerGiocatore": 192000
   },
   {
    "livello": 57,
@@ -1306,11 +1306,11 @@
     "difesa": 309,
     "vita": 5168,
     "critico": 18.2,
-    "dps": 1362,
+    "dps": 1386,
     "potenziamentoMedio": 5.4
    },
-   "vitaPietra": 66400,
-   "vitaBossPerGiocatore": 194000
+   "vitaPietra": 67600,
+   "vitaBossPerGiocatore": 198000
   },
   {
    "livello": 58,
@@ -1329,11 +1329,11 @@
     "difesa": 316,
     "vita": 5286,
     "critico": 18.7,
-    "dps": 1399,
+    "dps": 1423,
     "potenziamentoMedio": 5.4
    },
-   "vitaPietra": 68200,
-   "vitaBossPerGiocatore": 199000
+   "vitaPietra": 69400,
+   "vitaBossPerGiocatore": 203000
   },
   {
    "livello": 59,
@@ -1352,11 +1352,11 @@
     "difesa": 323,
     "vita": 5406,
     "critico": 19.2,
-    "dps": 1436,
+    "dps": 1461,
     "potenziamentoMedio": 5.5
    },
-   "vitaPietra": 70000,
-   "vitaBossPerGiocatore": 205000
+   "vitaPietra": 71200,
+   "vitaBossPerGiocatore": 208000
   },
   {
    "livello": 60,
@@ -1375,11 +1375,11 @@
     "difesa": 331,
     "vita": 5526,
     "critico": 19.7,
-    "dps": 1474,
+    "dps": 1500,
     "potenziamentoMedio": 5.5
    },
-   "vitaPietra": 71800,
-   "vitaBossPerGiocatore": 210000
+   "vitaPietra": 73100,
+   "vitaBossPerGiocatore": 214000
   },
   {
    "livello": 61,
@@ -1398,11 +1398,11 @@
     "difesa": 338,
     "vita": 5648,
     "critico": 20.2,
-    "dps": 1512,
+    "dps": 1539,
     "potenziamentoMedio": 5.6
    },
-   "vitaPietra": 73700,
-   "vitaBossPerGiocatore": 215000
+   "vitaPietra": 75000,
+   "vitaBossPerGiocatore": 219000
   },
   {
    "livello": 62,
@@ -1421,11 +1421,11 @@
     "difesa": 345,
     "vita": 5770,
     "critico": 20.7,
-    "dps": 1551,
+    "dps": 1579,
     "potenziamentoMedio": 5.6
    },
-   "vitaPietra": 75600,
-   "vitaBossPerGiocatore": 221000
+   "vitaPietra": 77000,
+   "vitaBossPerGiocatore": 225000
   },
   {
    "livello": 63,
@@ -1444,11 +1444,11 @@
     "difesa": 353,
     "vita": 5894,
     "critico": 21.2,
-    "dps": 1591,
+    "dps": 1620,
     "potenziamentoMedio": 5.6
    },
-   "vitaPietra": 77600,
-   "vitaBossPerGiocatore": 227000
+   "vitaPietra": 79000,
+   "vitaBossPerGiocatore": 231000
   },
   {
    "livello": 64,
@@ -1467,11 +1467,11 @@
     "difesa": 361,
     "vita": 6019,
     "critico": 21.7,
-    "dps": 1632,
+    "dps": 1662,
     "potenziamentoMedio": 5.7
    },
-   "vitaPietra": 79600,
-   "vitaBossPerGiocatore": 233000
+   "vitaPietra": 81000,
+   "vitaBossPerGiocatore": 237000
   },
   {
    "livello": 65,
@@ -1490,11 +1490,11 @@
     "difesa": 368,
     "vita": 6144,
     "critico": 22.2,
-    "dps": 1674,
+    "dps": 1704,
     "potenziamentoMedio": 5.7
    },
-   "vitaPietra": 81600,
-   "vitaBossPerGiocatore": 239000
+   "vitaPietra": 83100,
+   "vitaBossPerGiocatore": 243000
   },
   {
    "livello": 66,
@@ -1513,11 +1513,11 @@
     "difesa": 376,
     "vita": 6271,
     "critico": 22.7,
-    "dps": 1717,
+    "dps": 1748,
     "potenziamentoMedio": 5.8
    },
-   "vitaPietra": 83700,
-   "vitaBossPerGiocatore": 245000
+   "vitaPietra": 85200,
+   "vitaBossPerGiocatore": 249000
   },
   {
    "livello": 67,
@@ -1536,11 +1536,11 @@
     "difesa": 383,
     "vita": 6382,
     "critico": 23.4,
-    "dps": 1764,
+    "dps": 1796,
     "potenziamentoMedio": 5.8
    },
-   "vitaPietra": 86000,
-   "vitaBossPerGiocatore": 251000
+   "vitaPietra": 87500,
+   "vitaBossPerGiocatore": 256000
   },
   {
    "livello": 68,
@@ -1559,11 +1559,11 @@
     "difesa": 391,
     "vita": 6511,
     "critico": 23.9,
-    "dps": 1808,
+    "dps": 1841,
     "potenziamentoMedio": 5.8
    },
-   "vitaPietra": 88100,
-   "vitaBossPerGiocatore": 258000
+   "vitaPietra": 89700,
+   "vitaBossPerGiocatore": 262000
   },
   {
    "livello": 69,
@@ -1582,11 +1582,11 @@
     "difesa": 399,
     "vita": 6641,
     "critico": 24.4,
-    "dps": 1853,
+    "dps": 1887,
     "potenziamentoMedio": 5.9
    },
-   "vitaPietra": 90300,
-   "vitaBossPerGiocatore": 264000
+   "vitaPietra": 92000,
+   "vitaBossPerGiocatore": 269000
   },
   {
    "livello": 70,
@@ -1605,11 +1605,11 @@
     "difesa": 407,
     "vita": 6771,
     "critico": 24.9,
-    "dps": 1899,
+    "dps": 1934,
     "potenziamentoMedio": 5.9
    },
-   "vitaPietra": 92600,
-   "vitaBossPerGiocatore": 271000
+   "vitaPietra": 94300,
+   "vitaBossPerGiocatore": 276000
   },
   {
    "livello": 71,
@@ -1628,11 +1628,11 @@
     "difesa": 415,
     "vita": 6903,
     "critico": 25.4,
-    "dps": 1946,
+    "dps": 1982,
     "potenziamentoMedio": 6
    },
-   "vitaPietra": 94900,
-   "vitaBossPerGiocatore": 277000
+   "vitaPietra": 96600,
+   "vitaBossPerGiocatore": 282000
   },
   {
    "livello": 72,
@@ -1651,11 +1651,11 @@
     "difesa": 424,
     "vita": 7036,
     "critico": 25.9,
-    "dps": 1994,
+    "dps": 2030,
     "potenziamentoMedio": 6
    },
-   "vitaPietra": 97200,
-   "vitaBossPerGiocatore": 284000
+   "vitaPietra": 99000,
+   "vitaBossPerGiocatore": 289000
   },
   {
    "livello": 73,
@@ -1674,11 +1674,11 @@
     "difesa": 432,
     "vita": 7169,
     "critico": 26.4,
-    "dps": 2043,
+    "dps": 2081,
     "potenziamentoMedio": 6
    },
-   "vitaPietra": 99600,
-   "vitaBossPerGiocatore": 291000
+   "vitaPietra": 101000,
+   "vitaBossPerGiocatore": 297000
   },
   {
    "livello": 74,
@@ -1697,11 +1697,11 @@
     "difesa": 441,
     "vita": 7304,
     "critico": 26.9,
-    "dps": 2094,
+    "dps": 2133,
     "potenziamentoMedio": 6.1
    },
-   "vitaPietra": 102000,
-   "vitaBossPerGiocatore": 298000
+   "vitaPietra": 104000,
+   "vitaBossPerGiocatore": 304000
   },
   {
    "livello": 75,
@@ -1720,11 +1720,11 @@
     "difesa": 450,
     "vita": 7440,
     "critico": 27.4,
-    "dps": 2145,
+    "dps": 2185,
     "potenziamentoMedio": 6.1
    },
-   "vitaPietra": 105000,
-   "vitaBossPerGiocatore": 306000
+   "vitaPietra": 107000,
+   "vitaBossPerGiocatore": 311000
   },
   {
    "livello": 76,
@@ -1743,11 +1743,11 @@
     "difesa": 459,
     "vita": 7576,
     "critico": 27.9,
-    "dps": 2196,
+    "dps": 2237,
     "potenziamentoMedio": 6.2
    },
-   "vitaPietra": 107000,
-   "vitaBossPerGiocatore": 313000
+   "vitaPietra": 109000,
+   "vitaBossPerGiocatore": 319000
   },
   {
    "livello": 77,
@@ -1766,11 +1766,11 @@
     "difesa": 467,
     "vita": 7697,
     "critico": 28.6,
-    "dps": 2253,
+    "dps": 2295,
     "potenziamentoMedio": 6.2
    },
-   "vitaPietra": 110000,
-   "vitaBossPerGiocatore": 321000
+   "vitaPietra": 112000,
+   "vitaBossPerGiocatore": 327000
   },
   {
    "livello": 78,
@@ -1789,11 +1789,11 @@
     "difesa": 476,
     "vita": 7835,
     "critico": 29.1,
-    "dps": 2306,
+    "dps": 2349,
     "potenziamentoMedio": 6.2
    },
-   "vitaPietra": 112000,
-   "vitaBossPerGiocatore": 329000
+   "vitaPietra": 115000,
+   "vitaBossPerGiocatore": 335000
   },
   {
    "livello": 79,
@@ -1812,11 +1812,11 @@
     "difesa": 485,
     "vita": 7975,
     "critico": 29.6,
-    "dps": 2360,
+    "dps": 2404,
     "potenziamentoMedio": 6.3
    },
-   "vitaPietra": 115000,
-   "vitaBossPerGiocatore": 336000
+   "vitaPietra": 117000,
+   "vitaBossPerGiocatore": 343000
   },
   {
    "livello": 80,
@@ -1835,11 +1835,11 @@
     "difesa": 494,
     "vita": 8116,
     "critico": 30.1,
-    "dps": 2415,
+    "dps": 2460,
     "potenziamentoMedio": 6.3
    },
-   "vitaPietra": 118000,
-   "vitaBossPerGiocatore": 344000
+   "vitaPietra": 120000,
+   "vitaBossPerGiocatore": 351000
   },
   {
    "livello": 81,
@@ -1858,11 +1858,11 @@
     "difesa": 503,
     "vita": 8257,
     "critico": 30.6,
-    "dps": 2471,
+    "dps": 2517,
     "potenziamentoMedio": 6.3
    },
-   "vitaPietra": 120000,
-   "vitaBossPerGiocatore": 352000
+   "vitaPietra": 123000,
+   "vitaBossPerGiocatore": 359000
   },
   {
    "livello": 82,
@@ -1881,11 +1881,11 @@
     "difesa": 513,
     "vita": 8400,
     "critico": 31.1,
-    "dps": 2528,
+    "dps": 2576,
     "potenziamentoMedio": 6.4
    },
-   "vitaPietra": 123000,
-   "vitaBossPerGiocatore": 360000
+   "vitaPietra": 126000,
+   "vitaBossPerGiocatore": 367000
   },
   {
    "livello": 83,
@@ -1904,11 +1904,11 @@
     "difesa": 523,
     "vita": 8562,
     "critico": 31.4,
-    "dps": 2581,
+    "dps": 2630,
     "potenziamentoMedio": 6.4
    },
-   "vitaPietra": 126000,
-   "vitaBossPerGiocatore": 368000
+   "vitaPietra": 128000,
+   "vitaBossPerGiocatore": 375000
   },
   {
    "livello": 84,
@@ -1927,11 +1927,11 @@
     "difesa": 535,
     "vita": 8743,
     "critico": 31.5,
-    "dps": 2629,
+    "dps": 2679,
     "potenziamentoMedio": 6.5
    },
-   "vitaPietra": 128000,
-   "vitaBossPerGiocatore": 375000
+   "vitaPietra": 131000,
+   "vitaBossPerGiocatore": 382000
   },
   {
    "livello": 85,
@@ -1950,11 +1950,11 @@
     "difesa": 546,
     "vita": 8926,
     "critico": 31.6,
-    "dps": 2678,
+    "dps": 2729,
     "potenziamentoMedio": 6.5
    },
-   "vitaPietra": 131000,
-   "vitaBossPerGiocatore": 382000
+   "vitaPietra": 133000,
+   "vitaBossPerGiocatore": 389000
   },
   {
    "livello": 86,
@@ -1973,11 +1973,11 @@
     "difesa": 558,
     "vita": 9111,
     "critico": 31.7,
-    "dps": 2728,
+    "dps": 2781,
     "potenziamentoMedio": 6.5
    },
-   "vitaPietra": 133000,
-   "vitaBossPerGiocatore": 389000
+   "vitaPietra": 136000,
+   "vitaBossPerGiocatore": 396000
   },
   {
    "livello": 87,
@@ -1996,11 +1996,11 @@
     "difesa": 567,
     "vita": 9240,
     "critico": 31.8,
-    "dps": 2779,
+    "dps": 2832,
     "potenziamentoMedio": 6.6
    },
-   "vitaPietra": 135000,
-   "vitaBossPerGiocatore": 396000
+   "vitaPietra": 138000,
+   "vitaBossPerGiocatore": 404000
   },
   {
    "livello": 88,
@@ -2019,11 +2019,11 @@
     "difesa": 576,
     "vita": 9371,
     "critico": 31.9,
-    "dps": 2831,
+    "dps": 2885,
     "potenziamentoMedio": 6.6
    },
-   "vitaPietra": 138000,
-   "vitaBossPerGiocatore": 403000
+   "vitaPietra": 141000,
+   "vitaBossPerGiocatore": 411000
   },
   {
    "livello": 89,
@@ -2042,11 +2042,11 @@
     "difesa": 585,
     "vita": 9502,
     "critico": 32,
-    "dps": 2883,
+    "dps": 2939,
     "potenziamentoMedio": 6.6
    },
-   "vitaPietra": 141000,
-   "vitaBossPerGiocatore": 411000
+   "vitaPietra": 143000,
+   "vitaBossPerGiocatore": 419000
   },
   {
    "livello": 90,
@@ -2065,11 +2065,11 @@
     "difesa": 594,
     "vita": 9634,
     "critico": 32.1,
-    "dps": 2936,
+    "dps": 2993,
     "potenziamentoMedio": 6.7
    },
-   "vitaPietra": 143000,
-   "vitaBossPerGiocatore": 418000
+   "vitaPietra": 146000,
+   "vitaBossPerGiocatore": 426000
   },
   {
    "livello": 91,
@@ -2088,11 +2088,11 @@
     "difesa": 604,
     "vita": 9767,
     "critico": 32.2,
-    "dps": 2990,
+    "dps": 3048,
     "potenziamentoMedio": 6.7
    },
-   "vitaPietra": 146000,
-   "vitaBossPerGiocatore": 426000
+   "vitaPietra": 149000,
+   "vitaBossPerGiocatore": 434000
   },
   {
    "livello": 92,
@@ -2111,11 +2111,11 @@
     "difesa": 613,
     "vita": 9900,
     "critico": 32.3,
-    "dps": 3045,
+    "dps": 3104,
     "potenziamentoMedio": 6.7
    },
-   "vitaPietra": 148000,
-   "vitaBossPerGiocatore": 434000
+   "vitaPietra": 151000,
+   "vitaBossPerGiocatore": 442000
   },
   {
    "livello": 93,
@@ -2134,11 +2134,11 @@
     "difesa": 623,
     "vita": 10034,
     "critico": 32.4,
-    "dps": 3101,
+    "dps": 3161,
     "potenziamentoMedio": 6.8
    },
-   "vitaPietra": 151000,
-   "vitaBossPerGiocatore": 442000
+   "vitaPietra": 154000,
+   "vitaBossPerGiocatore": 450000
   },
   {
    "livello": 94,
@@ -2157,11 +2157,11 @@
     "difesa": 633,
     "vita": 10169,
     "critico": 32.5,
-    "dps": 3157,
+    "dps": 3219,
     "potenziamentoMedio": 6.8
    },
-   "vitaPietra": 154000,
-   "vitaBossPerGiocatore": 450000
+   "vitaPietra": 157000,
+   "vitaBossPerGiocatore": 459000
   },
   {
    "livello": 95,
@@ -2180,11 +2180,11 @@
     "difesa": 643,
     "vita": 10305,
     "critico": 32.6,
-    "dps": 3215,
+    "dps": 3277,
     "potenziamentoMedio": 6.9
    },
-   "vitaPietra": 157000,
-   "vitaBossPerGiocatore": 458000
+   "vitaPietra": 160000,
+   "vitaBossPerGiocatore": 467000
   },
   {
    "livello": 96,
@@ -2203,11 +2203,11 @@
     "difesa": 652,
     "vita": 10441,
     "critico": 32.7,
-    "dps": 3273,
+    "dps": 3337,
     "potenziamentoMedio": 6.9
    },
-   "vitaPietra": 160000,
-   "vitaBossPerGiocatore": 466000
+   "vitaPietra": 163000,
+   "vitaBossPerGiocatore": 476000
   },
   {
    "livello": 97,
@@ -2226,11 +2226,11 @@
     "difesa": 662,
     "vita": 10578,
     "critico": 32.8,
-    "dps": 3332,
+    "dps": 3397,
     "potenziamentoMedio": 6.9
    },
-   "vitaPietra": 162000,
-   "vitaBossPerGiocatore": 475000
+   "vitaPietra": 166000,
+   "vitaBossPerGiocatore": 484000
   },
   {
    "livello": 98,
@@ -2249,11 +2249,11 @@
     "difesa": 673,
     "vita": 10716,
     "critico": 32.9,
-    "dps": 3392,
+    "dps": 3459,
     "potenziamentoMedio": 7
    },
-   "vitaPietra": 165000,
-   "vitaBossPerGiocatore": 483000
+   "vitaPietra": 169000,
+   "vitaBossPerGiocatore": 493000
   },
   {
    "livello": 99,
@@ -2272,11 +2272,11 @@
     "difesa": 683,
     "vita": 10854,
     "critico": 33,
-    "dps": 3453,
+    "dps": 3521,
     "potenziamentoMedio": 7
    },
-   "vitaPietra": 168000,
-   "vitaBossPerGiocatore": 492000
+   "vitaPietra": 172000,
+   "vitaBossPerGiocatore": 502000
   }
  ]
 }

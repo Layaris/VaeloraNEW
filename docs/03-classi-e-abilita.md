@@ -62,7 +62,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 |---|---|---|---|---|---|---|---|
 | **Ruota della Tempesta** | cerchio attorno a sé, raggio 4 | x1,9 | 3 | 8 s | 7% | Gira con la lama e colpisce tutti attorno; all'ultimo giro attira i nemici di un metro. Ci si può muovere piano. | Occhio della Tempesta: raggio 5,5 e danno -12%<br>Tempesta Lunga: due giri in più, ricarica +2 s |
 | **Carica del Leone** | linea 9 m, larga 2 | x1,8 | 1 | 10 s | 6% | Scatta in avanti e travolge chi trova: i mostri normali cadono, gli altri barcollano. | Balzo del Leone: due cariche con danno -30% l'una<br>Zanne del Leone: i nemici colpiti perdono il 10% di difesa per 5 s |
-| **Fendente del Sole** | cono 100°, 5 m | x2,8 | 1 | 12 s | 9% | Alza la lama e la abbatte: una colonna di luce apre il terreno davanti. +20% contro chi è a terra, stordito o rallentato. | Sole Alto: colpisce anche una seconda fila fino a 8 m, danno -15%<br>Sole Rosso: lascia a terra una striscia di fuoco per 4 s |
+| **Fendente del Sole** | cono 100°, 5 m | x3,1 | 1 | 12 s | 9% | Alza la lama e la abbatte: una colonna di luce apre il terreno davanti. +20% contro chi è a terra, stordito o rallentato. | Sole Alto: colpisce anche una seconda fila fino a 8 m, danno -15%<br>Sole Rosso: lascia a terra una striscia di fuoco per 4 s |
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|

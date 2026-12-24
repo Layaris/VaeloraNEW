@@ -16,7 +16,7 @@ export const CHIUSURA = {
  * Cresce di uno ogni volta che cambia il formato dei messaggi binari (la prova "il formato" in codifica.test.ts lo ricorda).
  * Client e server con numeri diversi non si parlano: chi ha la pagina vecchia riceve 'versione' e deve ricaricare.
  */
-export const VERSIONE_CODIFICA = 2;
+export const VERSIONE_CODIFICA = 3;
 /** Quello che il client scrive nell'indirizzo (?v=) e che il server pretende uguale. */
 export const VERSIONE_RETE = `${VERSIONE_PROTOCOLLO}.${VERSIONE_CODIFICA}`;
 /** Domanda e risposta automatica: il Durable Object non si sveglia e non si paga. */

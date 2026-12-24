@@ -46,7 +46,7 @@ const STILE = {
 };
 // tempi e particolarità che nei dati sono scritti a parole. t = preparazione, dura = durata dei colpi, fermo = chi lancia resta impegnato
 const MOSSE = {
-  ruota_tempesta: { t: .3, dura: .9, fermo: true, n: 4.5 }, carica_leone: { t: .25, salto: true, n: 2.5 }, fendente_sole: { t: .45, n: 3.4 },
+  ruota_tempesta: { t: .3, dura: .9, fermo: true, n: 4.5 }, carica_leone: { t: .25, salto: true, n: 2.5 }, fendente_sole: { t: .6, n: 3.4 },
   urlo_guerra: { t: .3, n: 4.7 }, pestone_sismico: { t: .4, n: 4.5 }, affondo_ruggente: { t: .35, n: 3.2, passo: 3 },
   lame_gemelle: { t: .25, dura: .5, fermo: true, n: 2.9 }, passo_ombra: { t: .2, salto: true, schiva: .20, crit: .30, n: 1 }, pioggia_lame: { t: .3, dura: .8, fermo: true, n: 4.6 },
   dardo_perforante: { t: .35, ignora: .20, n: 2.6 }, raffica: { t: .3, singolo: .85, n: 3.6, perBersaglio: .62 }, cielo_dardi: { t: .45, dura: 3, area: true, n: 4.4 },
@@ -239,7 +239,7 @@ export function caccia(classi, idVia, lv, minuti = 60, seme = 11) {
 
 // ------------------------------------------------------------------ rapporto
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const classi = leggi('classi.json').classi, prove = process.argv.includes('--veloce') ? 120 : 600, r1 = (x) => Math.round(x * 1000) / 10;
+  const classi = leggi('classi.json').classi, prove = process.argv.includes('--veloce') ? 120 : 2400, r1 = (x) => Math.round(x * 1000) / 10;
   const T = Object.fromEntries(LIVELLI_DUELLO.map((l) => [l, torneo(classi, l, prove)])), vie = T[99].vie;
   const nomi = Object.fromEntries(classi.flatMap((c) => c.dottrine.map((d) => [d.id, [d.nome, c.nome]])));
   const cac = Object.fromEntries(vie.map((v) => [v, Object.fromEntries(LIVELLI_CACCIA.map((l) => [l, Math.round(caccia(classi, v, l).alMinuto * 10) / 10]))]));

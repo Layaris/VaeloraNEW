@@ -14,7 +14,7 @@ const VIE = DATI.classi.classi.flatMap((c) => c.dottrine.map((d) => ({ classe: c
 const PUNTI: Record<string, Record<string, number>> = { via_lama: { for: .5, vit: .3, des: .2 }, via_scudo: { for: .42, vit: .43, des: .15 }, via_pugnale: { des: .5, vit: .3, for: .2 }, via_balestra: { des: .5, vit: .3, for: .2 }, via_lama_oscura: { for: .38, int: .32, vit: .3 }, via_eclissi: { int: .45, for: .25, vit: .3 }, via_fenice: { int: .5, vit: .4, des: .1 }, via_fulmine: { int: .5, vit: .4, des: .1 } };
 const ARMA: Record<string, string> = { via_lama: 'spadone', via_scudo: 'spada', via_pugnale: 'pugnali', via_balestra: 'balestra', via_lama_oscura: 'lama_oscura', via_eclissi: 'lama_oscura', via_fenice: 'bastone', via_fulmine: 'bacchetta' };
 
-const SCHIVA: Record<string, number> = { passo_ombra: 0.2, spiriti_vendicativi: 0.22, saetta_errante: 0.22, fendente_sole: 0.45, pestone_sismico: 0.45, cielo_dardi: 0.45, tempesta: 0.45, fenice_nascente: 0.45 };
+const SCHIVA: Record<string, number> = { passo_ombra: 0.2, spiriti_vendicativi: 0.22, saetta_errante: 0.22, fendente_sole: 0.6, pestone_sismico: 0.45, cielo_dardi: 0.45, tempesta: 0.45, fenice_nascente: 0.45 };
 /** ultima abilità lanciata e schivata già decisa, per giocatore */ const ultima = new Map<number, string>(), decisa = new Map<number, { gettone: number; si: boolean }>();
 
 function duellante(b: Banco, i: number, regno: 'solenne' | 'umbrar', livello: number, z: number): Entita {

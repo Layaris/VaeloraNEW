@@ -149,7 +149,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (!ha(su, f.id)) m.manda({ t: 'effetto', su: su.id, id: f.id, durata: 0, attivo: false }, { vicino: su });
     if (f.stat && su.g) m.s.giocatore.ricalcola?.(su);
   }
-  function effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number> }): boolean {
+  function effetto(su: Entita, ef: { id: string; durata: number; valore?: number; stat?: Record<string, number>; da?: Entita; dati?: Record<string, number>; grado?: 'C' | 'B' | 'A' | 'S' }): boolean {
     if (su.morto || ef.durata <= 0) return false;
     let { id, durata } = ef;
     if (CONTROLLI.has(id)) {
@@ -189,7 +189,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (ef.valore !== undefined) gia.valore = Math.max(gia.valore ?? 0, ef.valore);
       gia.stat = ef.stat; gia.dati = ef.dati;
     } else su.effetti.push({ id, finoA, da: ef.da?.id, valore: ef.valore, stat: ef.stat, dati: ef.dati, ...(id === 'veleno' || id === 'bruciatura' ? { prossimoTick: m.ora + TICK } : {}) });
-    m.manda({ t: 'effetto', su: su.id, id, durata, attivo: true }, { vicino: su });
+    m.manda({ t: 'effetto', su: su.id, id, durata, attivo: true, ...(ef.grado && { grado: ef.grado }) }, { vicino: su });
     if (ef.stat && su.g) m.s.giocatore.ricalcola?.(su);
     return true;
   }

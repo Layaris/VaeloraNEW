@@ -109,10 +109,10 @@ export type Evento =
   | { t: 'appare'; e: SchedaEntita }
   | { t: 'sparisce'; id: IdEntita; motivo: 'lontano' | 'morto' | 'raccolto' | 'uscito' }
   /** Parte una mossa. impatti: secondi dall'inizio in cui il colpo arriva. */
-  | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita; /** secondi in cui l'area resta a terra e ferisce, dopo l'ultimo impatto (varianti) */ resta?: number }
+  | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita; /** secondi in cui l'area resta a terra e ferisce, dopo l'ultimo impatto (varianti) */ resta?: number; /** grado dell'abilità, per il bagliore giusto anche sugli altri giocatori */ grado?: 'C' | 'B' | 'A' | 'S' }
   | { t: 'pericolo'; id: number; chi: IdEntita; forma: FormaPericolo; x: number; z: number; dir: number; durata: number }
   | { t: 'colpo'; da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number }
-  | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean }
+  | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean; /** grado dell'abilità che lo ha dato, se viene da un'abilità */ grado?: 'C' | 'B' | 'A' | 'S' }
   | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
   | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }

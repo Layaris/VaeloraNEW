@@ -92,7 +92,7 @@
        "nome": "Fendente del Sole",
        "tipo": "attacco",
        "forma": "cono 100°, 5 m",
-       "coefficiente": 2.8,
+       "coefficiente": 3.1,
        "colpi": 1,
        "ricarica": 12,
        "mana": 9,
