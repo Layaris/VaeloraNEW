@@ -26,7 +26,9 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   await d.transform(dedup(), weld());
   if (rapporto < 1) semplifica(d, rapporto, errore, a.endsWith('_l0.glb'));
   await d.transform(prune({ keepLeaves: true, keepExtras: true })); const t = tri(d);
-  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato) }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14 }));
+  // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
+  const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 200, compressionLevel: 2, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14 }));
   await io.write(a, d); console.log('FATTO', a.slice(R.length), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }
 await modello(lav + '/guerriero.glb', P + 'guerriero_l0.glb', 2048, .50, .5, .0022); await modello(lav + '/guerriero.glb', P + 'guerriero_l1.glb', 1024, .22, .45, .008); await modello(lav + '/guerriero.glb', P + 'guerriero_l2.glb', 512, .075, .4, .03); await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
