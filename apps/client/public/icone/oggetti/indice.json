@@ -123,6 +123,34 @@
    }
   ]
  },
+ "catalizzatore": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "catalizzatore-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "catalizzatore-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "catalizzatore-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "catalizzatore-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "catalizzatore-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
  "cintura": {
   "caselle": [
    1,
@@ -260,6 +288,18 @@
    {
     "file": "faretra-10.webp",
     "daLivello": 10
+   },
+   {
+    "file": "faretra-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "faretra-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "faretra-52.webp",
+    "daLivello": 52
    }
   ]
  },

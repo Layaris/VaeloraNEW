@@ -127,7 +127,7 @@ def manica(v, P, r, mat, M, polso=None, mpolso=None, seme=1, ell=.8, amp=2.2, or
 def sciarpa(mat, M, z, y=44, w=36, code=(1,), l=70, seme=3):
     """sciarpa avvolta al collo, tre giri di stoffa, con le code che pendono"""
     for k, (dy, r, k2) in enumerate(((0, 8, 1), (8, 8.5, 1.06), (15, 7, .92))):
-        a = np.linspace(math.pi, 3 * math.pi, 49); A = np.stack([100 + np.sin(a) * w * k2, y + dy + np.cos(a) * 9 + (np.cos(a) > 0) * np.cos(a) * (3 + k * 3), np.cos(a) * 26 + 14 + k * 2], 1); tubo(A, r * .8, mat, M, chiuso=True, rilievo=lambda F, t: F.__setattr__('h', F.h + F.rumore(4, ott=2, sx=1, sy=7) * 2.6), passo=.45, seme=f'sc{k}')
+        a = np.linspace(math.pi, 3 * math.pi, 49); A = np.stack([100 + np.sin(a) * w * k2, y + dy + np.cos(a) * 9 + (np.cos(a) > 0) * np.cos(a) * (3 + k * 3), np.cos(a) * 26 + 14 + k * 2], 1); tubo(A, r * .8, mat, M, chiuso=True, rilievo=lambda F, t: F.__setattr__('h', F.h + F.rumore(4, ott=2, sx=1, sy=7) * 2.6 * np.clip(np.minimum(t, 1 - t) / .07, 0, 1)), passo=.45, seme=f'sc{k}')
     for c in code:
         x = 100 + c * 20; pezza(f'M{x-8} {y+22} L{x+7} {y+20} L{x+12*c+9} {y+l} L{x+12*c} {y+l+10} L{x+12*c-10} {y+l+2} Z', mat, sopra(z, 9), M, opera=lambda F: pieghe(F, (F.X - x) / 14, seme, 6, 3), strappi=4, seme=f'coda{c}')
 def nodo(x, y, mat, M, z, l=44, w=8, seme=1):
@@ -196,9 +196,9 @@ def giaco(n):
         gr_ = v > 0 or n >= 32; pi = ['M134 62 L164 62 L190 90 L166 92 L140 82 Z', 'M130 44 L160 42 L188 66 L170 78 L136 68 Z', 'M126 34 L146 24 L172 34 L184 50 L166 62 L132 52 Z'] if gr_ else ['M134 54 Q156 50 176 76 L160 86 L136 72 Z']
         if n == 52: pi = ['M134 62 L166 60 L196 80 L172 94 L140 84 Z', 'M130 46 L164 40 L204 50 L186 72 L168 78 L136 68 Z', 'M124 36 L138 14 L150 -10 L160 18 L184 14 L196 40 L168 62 L132 52 Z']
         pu = [((166, 40), (190, 8), 5, 22), ((152, 34), (166, 4), 4.4, 24), ((180, 58), (204, 40), 4.4, 20)] if gr_ and n < 52 else None
-        spalla(s, v, pi if n > 1 else pi[1:], M, s.piastra if n > 1 else CUOIO_NERO, mb=o if n > 1 else FERRO, base=(148, 54), rag=(36, 38), prof=26, off=4, bordo=2.3, punte=pu if n > 1 else [((166, 44), (184, 20), 4, 20), ((178, 60), (196, 48), 3.4, 18)], orn=[None, None, [spirale(154, 44, 5, 1.4, 0, 1)]] if n in (20, 32) and gr_ else None)
+        spalla(s, v, pi if n > 1 else pi[1:], M, s.piastra if n > 1 else CUOIO_NERO, mb=o if n > 1 else FERRO, base=(148, 54) if n < 52 else (150, 44), rag=(36, 38) if n < 52 else (56, 58), prof=26, off=4, bordo=2.3, punte=pu if n > 1 else [((166, 44), (184, 20), 4, 20), ((178, 60), (196, 48), 3.4, 18)], orn=[None, None, [spirale(154, 44, 5, 1.4, 0, 1)]] if n in (20, 32) and gr_ else None)
         if n == 52:   # schegge d'ametista che crescono dallo spallaccio
-            for x, y, q, z_ in ((158, 34, 8.5, 34), (176, 52, 6, 30), (143, 30, 5, 34)): rombo(100 + v * (x - 100), y, q, s.gem, M, z=z_, a=1.9, forza=.8)
+            for x, y, q, z_ in ((156, 40, 9, 42), (178, 50, 6, 40), (150, 12, 5, 38)): rombo(100 + v * (x - 100), y, q, s.gem, M, z=z_, a=1.9, forza=.8)
     cinta(124, 44, s, M, corpo([(100, 47), (140, 49)], .66), mat=CUOIO_NERO, h=12, orlo=o, borchie=True)
     if n < 10: anello(100, 126, 9, 2, FERRO, M, z=42); cabochon(100, 126, 6, V, M, z=40)
     else: muso(100, 125, {10: 17, 20: 19, 32: 22, 52: 23}[n], {10: BRUNITO, 20: OSSO}.get(n, s.orn), M, z=38, occhi=V, forza=1.8, corna=n > 10)
