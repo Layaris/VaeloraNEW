@@ -49,12 +49,16 @@ const FILATO = `#include <normal_fragment_maps>
 normal = normalize(normal + tbn * vec3((filo.gb - .5) * .55 * stoffa, 0.));
 #endif
 }`;
+/** Luce che rimbalza: la terra calda da sotto e il cielo azzurro da sopra facevano macchie arancio e viola sulla pelle in ombra. Qui la tinta si spegne (il chiaro e lo scuro restano) e il viso in ombra si legge un poco di più. */
+const RIMBALZO = `#include <lights_fragment_maps>
+{ float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
+irradiance = mix(irradiance, li * mix(vec3(1.05, .995, .93), vec3(1.13, .975, .84), pelle), spegni) * mix(1.10, 1.24, pelle); radiance = mix(radiance, lr * vec3(1.03, 1., .95), spegni * (1. - metalnessFactor)); }`;
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tintaAbiti, step(.5, vMapUv.x));').replace('#include <lights_physical_fragment>', OPACO); };
-  m.customProgramCacheKey = () => 'paesani-due'; return m;
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tintaAbiti, step(.5, vMapUv.x));').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-tre'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -76,7 +80,8 @@ class Scintille {
   punti: THREE.Points; private N = 54; private p = new Float32Array(this.N * 3); private c = new Float32Array(this.N * 3); private v = new Float32Array(this.N * 3); private eta = new Float32Array(this.N).fill(9); private vita = new Float32Array(this.N).fill(1); private k = 0;
   constructor() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.c, 3)); this.p.fill(-999);
-    this.punti = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.034, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); this.punti.frustumCulled = false; this.punti.visible = false; this.punti.name = 'paesani_scintille';
+    const L = 16, d = new Uint8Array(L * L * 4); for (let i = 0; i < L * L; i++) d.fill(Math.round(255 * Math.max(0, 1 - Math.hypot((i % L) - 7.5, Math.floor(i / L) - 7.5) / 7.5) ** 1.5), i * 4, i * 4 + 4); const tondo = new THREE.DataTexture(d, L, L); tondo.magFilter = THREE.LinearFilter; tondo.needsUpdate = true;
+    this.punti = new THREE.Points(g, new THREE.PointsMaterial({ map: tondo, size: 0.04, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); this.punti.frustumCulled = false; this.punti.visible = false; this.punti.name = 'paesani_scintille';
   }
   colpo(o: THREE.Vector3, dir: number) {
     for (let i = 0; i < 18; i++) { const j = this.k++ % this.N, a = dir + (Math.random() - 0.5) * 5.4, f = 0.9 + Math.random() * 2.3; this.p.set([o.x, o.y, o.z], j * 3); this.v.set([Math.sin(a) * f, 0.7 + Math.random() * 2.1, Math.cos(a) * f], j * 3); this.eta[j] = 0; this.vita[j] = 0.25 + Math.random() * 0.45; } this.terra = o.y - 0.9;
@@ -88,36 +93,68 @@ class Scintille {
   }
 }
 
+/** Chi passa vicino viene guardato: fin dove gira la testa (radianti), da che distanza (metri dall'eroe) comincia e smette. Gli occhi partono prima della testa. */
+const SGUARDO = { entra: 5.2, esce: 6.6, lato: 1.05, alto: 0.32, occhiLato: 0.36, occhiAlto: 0.17, dietro: 2.0 };
+const versoZero = (v: number, m: number) => Math.max(-m, Math.min(m, v)), giraVerso = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Testa, collo e occhi che seguono l'eroe con morbidezza, sopra il gesto che la persona sta facendo. */
+class Sguardo {
+  private collo?: THREE.Object3D; private occhi: THREE.Object3D[]; private puro: THREE.Quaternion[] = []; private guarda = false; private w = 0; private lato = 0; private alto = 0; private oLato = 0; private oAlto = 0; private svago = 0; private sLato = 0; private sAlto = 0;
+  private static D = new THREE.Vector3(); private static Q = new THREE.Quaternion(); private static P = new THREE.Quaternion(); private static E = new THREE.Euler(0, 0, 0, 'YXZ'); private static B = new THREE.Quaternion();
+  constructor(private radice: THREE.Object3D, private capo: THREE.Object3D) { this.collo = radice.getObjectByName('neck_01'); this.occhi = ['occhio_l', 'occhio_r'].map((n) => radice.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o); }
+  private get giunti() { return this.collo ? [this.collo, this.capo] : [this.capo]; }
+  /** Prima del movimento: si toglie quello che lo sguardo aveva aggiunto. */
+  rimetti() { this.giunti.forEach((o, i) => { if (this.puro[i]) o.quaternion.copy(this.puro[i]); }); }
+  /** Gira l'osso di 'lato' e 'alto' nel sistema del corpo, qualunque sia la posa dei suoi genitori. */
+  private gira(o: THREE.Object3D, lato: number, alto: number, avanti: number) {
+    const S = Sguardo; S.Q.setFromEuler(S.E.set(0, avanti + lato, 0)).multiply(S.P.setFromEuler(S.E.set(-alto, 0, 0))).multiply(S.P.setFromEuler(S.E.set(0, -avanti, 0)));
+    this.radice.getWorldQuaternion(S.B); S.Q.premultiply(S.B).multiply(S.P.copy(S.B).invert()); o.parent!.getWorldQuaternion(S.P); S.Q.multiply(S.P); S.Q.premultiply(S.P.invert()); o.quaternion.premultiply(S.Q); o.updateMatrixWorld(true);
+  }
+  /** occupato: 0 = libero di guardare, 1 = ha gli occhi sul lavoro. */
+  aggiorna(dt: number, eroe: { x: number; z: number }, dEroe: number, vicino: boolean, occupato: number) {
+    this.giunti.forEach((o, i) => { (this.puro[i] ??= new THREE.Quaternion()).copy(o.quaternion); }); const S = Sguardo, G = SGUARDO, k = (t: number) => 1 - Math.exp(-dt / t);
+    this.capo.getWorldPosition(S.D); const p = this.radice.position, giro = this.radice.rotation.y, versoEroe = giraVerso(Math.atan2(eroe.x - S.D.x, eroe.z - S.D.z) - giro), su = Math.atan2(p.y + 1.62 - S.D.y - 0.06, Math.max(0.8, dEroe));
+    this.guarda = dEroe < (this.guarda ? G.esce : G.entra) && dEroe > 0.35 && Math.abs(versoEroe) < G.dietro; const vuole = this.guarda ? 1 - occupato : 0; this.w += (vuole - this.w) * k(vuole > this.w ? 0.38 : 0.6);
+    // dove guarda già da sola con il suo gesto
+    this.capo.getWorldQuaternion(S.B); S.D.set(0, 0, 1).applyQuaternion(S.B); const ora = giraVerso(Math.atan2(S.D.x, S.D.z) - giro), oraAlto = Math.asin(versoZero(S.D.y, 1)), tl = versoZero(versoEroe, G.lato) - ora, ta = versoZero(su - oraAlto, G.alto) * 0.7;
+    if (this.guarda) { this.lato += (tl - this.lato) * k(0.22); this.alto += (ta - this.alto) * k(0.22); }
+    const a = this.lato * this.w * 0.92, b = this.alto * this.w; if (this.w > 0.004) { if (this.collo) this.gira(this.collo, a * 0.38, b * 0.3, ora); this.gira(this.capo, a * (this.collo ? 0.62 : 1), b * (this.collo ? 0.7 : 1), ora + (this.collo ? a * 0.38 : 0)); }
+    if (!this.occhi.length || !vicino) return; this.svago -= dt; if (this.svago < 0) { this.svago = this.guarda ? 0.7 + Math.random() * 1.6 : 1.2 + Math.random() * 3.2; const f = this.guarda ? 0.05 : 0.2; this.sLato = (Math.random() - 0.5) * 2 * f; this.sAlto = (Math.random() - 0.6) * f; }
+    const pieno = this.guarda ? 1 - occupato : 0, vl = versoZero((versoEroe - ora - a) * pieno + this.sLato, G.occhiLato), va = versoZero((su - oraAlto - b) * pieno + this.sAlto, G.occhiAlto); this.oLato += (vl - this.oLato) * k(0.055); this.oAlto += (va - this.oAlto) * k(0.055); for (const o of this.occhi) o.quaternion.setFromEuler(S.E.set(-this.oAlto, this.oLato, 0));
+  }
+}
 class Paesano {
   radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
-  private tCiao = -1; private sospeso = 0; private capo: THREE.Object3D; private alto: number; private prima = 0; private livello = 0; private ferro?: THREE.Mesh; private colpo?: THREE.Vector3;
-  constructor(public id: string, private tipo: string, modello: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mat: THREE.Material, fase: number, private regola: Regola) {
+  private tCiao = -1; private sospeso = 0; private capo: THREE.Object3D; private alto: number; private prima = 0; private livello = 0; private ferro?: THREE.Mesh; private colpo?: THREE.Vector3; private sguardo: Sguardo;
+  constructor(public id: string, private tipo: string, modello: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mat: THREE.Material, fase: number, private regola: Regola, ritmo = 1) {
     const corpo = modello.scene; this.radice.add(corpo); this.radice.name = `paesano_${id}`; const dati = MOSSE_PAESANI[tipo];
     corpo.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) this.maglia = o as THREE.SkinnedMesh; });
     const m = this.maglia, livelli = m.userData.livelli as [number, number][]; m.material = mat; m.receiveShadow = true; m.castShadow = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.6);
     // stessi vertici, altri triangoli: il livello è solo un pezzo dell'indice, e l'ombra può usarne uno più leggero
     const usa = (g: THREE.BufferGeometry, l: number) => g.setDrawRange(livelli[l][0], livelli[l][1]);
     m.onBeforeRender = (_r, _s, _c, g) => usa(g, this.livello); m.onBeforeShadow = (_r, _o, _c, _sc, g) => usa(g, Math.max(this.livello, regola.formaOmbra));
-    this.capo = corpo.getObjectByName('head')!; this.radice.updateMatrixWorld(true);
+    this.capo = corpo.getObjectByName('head')!; this.sguardo = new Sguardo(this.radice, this.capo); this.radice.updateMatrixWorld(true);
     this.alto = dati.testa - this.capo.getWorldPosition(new THREE.Vector3()).y;
     if (dati.ferro && dati.colpo) {      // il pezzo rovente stretto nelle tenaglie
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.036, 0.016, 0.17, 1, 1, 4), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.17 + 0.5, 0, 1); c.set([0.35 + 2.6 * u, 0.05 + 0.75 * u * u, 0.02 + 0.12 * u * u], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.ferro = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); this.ferro.position.set(q[0], q[1], q[2]); this.ferro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(a[0], a[1], a[2])); corpo.getObjectByName('hand_l')?.add(this.ferro); this.colpo = new THREE.Vector3(...(dati.colpo as [number, number, number]));
     }
     this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
-    this.fermo = this.misto.clipAction(clip('fermo')); this.fermo.play(); this.fermo.time = fase * dati.mosse.fermo.durata; this.prima = this.fermo.time;
+    this.fermo = this.misto.clipAction(clip('fermo')); this.fermo.play(); this.fermo.setEffectiveTimeScale(ritmo); this.fermo.time = fase * dati.mosse.fermo.durata; this.prima = this.fermo.time;
     this.ciao = this.misto.clipAction(clip('saluto')); this.ciao.setLoop(THREE.LoopOnce, 1); this.ciao.clampWhenFinished = true; this.misto.update(0);
   }
   saluta() { if (this.tCiao >= 0) return; this.tCiao = 0; this.ciao.reset().play(); this.fermo.crossFadeTo(this.ciao, 0.35, false); }
   testa(v: THREE.Vector3) { this.capo.getWorldPosition(v); v.y += this.alto + 0.06; return v; }
-  /** d: metri dalla camera; dEroe: metri dal giocatore. */
-  aggiorna(dt: number, d: number, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento']) {
+  /** d: metri dalla camera; eroe: dove sta il giocatore; dEroe: quanto è lontano. */
+  aggiorna(dt: number, d: number, eroe: { x: number; z: number }, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento']) {
     this.radice.visible = d < VISIBILI; if (!this.radice.visible) return;
     const R = this.regola.livelli; let l = 0; while (l < 3 && d > R[l] + (this.livello <= l ? 0.8 : 0)) l++; this.livello = l; if (this.ferro) this.ferro.visible = d < 32;
     const vera = dEroe < this.regola.ombra + (this.maglia.castShadow ? 0.8 : 0); this.maglia.castShadow = vera; if (!vera && d < 60) macchie.metti(this.radice);
     if (d > VIVI) return; this.sospeso += dt; if (d > SCIOLTI && giro % (d > 45 ? 4 : 2)) return; const passo = Math.min(this.sospeso, 0.25); this.sospeso = 0; const m = MOSSE_PAESANI[this.tipo].mosse;
     if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) { this.tCiao = -1; this.fermo.reset().play(); this.fermo.time = 0; this.prima = 0; this.ciao.crossFadeTo(this.fermo, 0.4, false); } }
-    this.misto.update(passo);
+    this.sguardo.rimetti(); this.misto.update(passo);
+    if (d < SCIOLTI) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
+      const u = this.fermo.time, occupato = this.tCiao >= 0 ? 0.75 : this.colpo ? 1 - THREE.MathUtils.smoothstep(u, 4.1, 4.6) * (1 - THREE.MathUtils.smoothstep(u, 5.5, 5.95)) : 0; this.sguardo.aggiorna(passo, eroe, dEroe, d < 14, occupato);
+    }
     if (this.tCiao < 0) { const t = this.fermo.time; for (const [q, nome] of m.fermo.eventi) if (this.prima <= t ? q > this.prima && q <= t : q > this.prima || q <= t) { const o = this.radice.localToWorld((this.colpo ?? new THREE.Vector3(0, 1, 0)).clone()); if (nome === 'martello' && d < 32) scintille.colpo(o, this.radice.rotation.y); evento?.(nome, o); } this.prima = t; }
   }
 }
@@ -125,7 +162,7 @@ class Paesano {
 /** Chi riempie la piazza oltre alle cinque persone della mappa: quale modello sta in quale posto (POSTI_PERSONE). La tinta scalda o raffredda l'abito di chi compare due volte. */
 interface Presenza { id: string; modello: string; x: number; z: number; dir: number; tinta?: number }
 const IN_PIAZZA: [posto: string, modello: string, tinta?: number][] = [
-  ['vecchio', 'mercante_armi'], ['viandante', 'passante_a'], ['guardia_sinistra', 'guardia'], ['guardia_destra', 'guardia', 0xd8dcf0], ['cliente', 'passante_a', 0xf0c8a8], ['massaia', 'passante_b', 0xd0d8c0],
+  ['vecchio', 'mercante_armi'], ['viandante', 'passante_a'], ['guardia_sinistra', 'guardia'], ['guardia_destra', 'guardia', 0xd8dcf0], ['cliente', 'mercante_armi', 0xa8c0e8], ['massaia', 'passante_b', 0xd0d8c0],
 ];
 /** Chi si ferma a parlare con il viandante, tra la piazza e il portale. */
 const ACCANTO: Presenza[] = [{ id: 'comare', modello: 'passante_b', x: 2.1, z: -11.3, dir: 1.15 }];
@@ -146,7 +183,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   await Promise.all(gente.map(async (p, i) => {
     if (!MOSSE_PAESANI[p.modello]) return;
     try {
-      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), (i * 0.37) % 1, regola);
+      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a);
     } catch (e) { console.error('paesano', p.id, e); }
   }));
@@ -154,7 +191,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
     evento: opzioni.evento,
     aggiorna(dt, _tempo, camera, eroe) {
       giro++; camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } let k = 0; macchie.inizia();
-      for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
+      for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), eroe, Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
     },
     saluta(id) { tutti.get(id)?.saluta(); },
     testa(id) { const a = tutti.get(id); return a ? a.testa(new THREE.Vector3()) : new THREE.Vector3(); },
