@@ -5,7 +5,7 @@ import { GLSL_FOSCHIA, GLSL_RUMORE, GLSL_VENTO, uniformi } from './materiali.ts'
 import type { Qualita } from '../grafica/qualita.ts';
 
 /** [ciuffi nel tappeto, raggio in metri, fili per ciuffo, larghezza del filo] */
-const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [21000, 20, 6, 1.9], alta: [88000, 30, 9, 1.15], ultra: [180000, 42, 10, 0.95] };
+const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [19000, 20, 6, 2.0], alta: [88000, 30, 9, 1.15], ultra: [180000, 42, 10, 0.95] };
 const CASELLE = 16;
 
 export interface Erba { rete: THREE.Mesh; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
@@ -18,7 +18,7 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
   for (let f = 0; f < fili; f++) { const a = f * 2.4 + r(), d = 0.02 + r() * 0.15, l = 0.042 + r() * 0.058, w = (0.0042 + r() * 0.0032) * largo, pg = 0.03 + r() * 0.08, cx = Math.cos(a) * d, cz = Math.sin(a) * d, o = a + (r() - 0.5) * 1.8, dx = Math.cos(o), dz = Math.sin(o), k = p.length / 3, curvo = q !== 'media' && f % 3 === 0;
     for (const [h, b, g] of (curvo ? [[0, 1, 0], [0.62, 0.8, 0.3], [1, 0, 1]] : [[0, 1, 0], [1, 0, 0.8]]) as [number, number, number][]) for (const sg of b ? [-1, 1] : [0]) { p.push(cx + dx * pg * g - dz * w * b * sg, l * h, cz + dz * pg * g + dx * w * b * sg); t.push(h, f / fili); }
     if (curvo) ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); else ix.push(k, k + 1, k + 2); }
-  { const k = p.length / 3; for (let i = 0; i < 4; i++) { const a = i * 1.5708, l = 0.0125; p.push(0.03 + Math.cos(a) * l, 0.115 + Math.sin(a) * 0.006, Math.sin(a) * l); t.push(0.9, 2); } ix.push(k, k + 2, k + 1, k, k + 3, k + 2); } // corolla: si apre solo in qualche ciuffo
+  { const k = p.length / 3; for (let i = 0; i < 4; i++) { const a = i * 1.5708, l = 0.0125; p.push(0.03 + Math.cos(a) * l, 0.115 + Math.sin(a) * 0.006, Math.sin(a) * l); t.push(0.9, 2); } ix.push(k, k + 2, k + 1); if (q !== 'media') ix.push(k, k + 3, k + 2); } // corolla: si apre solo in qualche ciuffo
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ix);
   // ciuffi già in ordine di casella
   const C2 = CASELLE * CASELLE, per = Math.floor(n / C2), passo = raggio * 2 / CASELLE, tutti = new Float32Array(per * C2 * 4);

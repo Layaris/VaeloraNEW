@@ -228,9 +228,8 @@ def pinnacoli():
     import bpy
     o = []
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
-        ob, P = pinnacolo(n, s, H, R, sat); bpy.data.objects.remove(ob); o += pinnacolo_vicino(n, s, H, R, sat, (('_l1', 5400),) if n[-1] == 'c' else (('', 14000), ('_l1', 6000)), True)
-        ob, _ = pinnacolo(n, s, H, R, sat, 26, 18); ob.name = ob.data.name = n+'_l2'; o.append(ob)
-        ob, _ = pinnacolo(n, s, H, R, sat, 18, 11); ob.name = ob.data.name = n+'_l3'; o += [ob, chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
+        ob, P = pinnacolo(n, s, H, R, sat); bpy.data.objects.remove(ob); o += pinnacolo_vicino(n, s, H, R, sat, (('_l1', 4800), ('_l2', 2000), ('_l3', 800)) if n[-1] == 'c' else (('', 13500), ('_l1', 5000), ('_l2', 2300), ('_l3', 950)), True)
+        o += [chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
     for n, s, H, R, sat, q in (('b', 8, 104, 38, 6, 20500), ('c', 14, 72, 24, 4, 17500)): o += pinnacolo_vicino('parete_'+n, s, H, R, sat, q)
     return o
 
