@@ -251,10 +251,11 @@ export function creaStanza(opz: OpzioniStanza) {
   /** true = il comando può passare */
   function ritmo(l: Linea, p: Presenza, c: Comando, ora: number): boolean {
     const m = p.ritmo;
-    if ('op' in c && c.op) {
+    const op = c.t === 'cerca' ? 'cerca' : 'op' in c && c.op;   // l'elenco dei gruppi si compone a ogni richiesta: costa come un'operazione
+    if (op) {
       m.economia = Math.min(SCORTA_OPERAZIONI, m.economia + (ora - m.economiaA) / 1000 * OPERAZIONI_AL_SECONDO); m.economiaA = ora;
       // Ogni operazione ha sempre una risposta. Questo rifiuto non si ricorda: la stessa chiave può riprovare.
-      if (m.economia < 1) { manda(l, p.codifica([{ t: 'esito', op: c.op, ok: false, motivo: 'troppo_in_fretta' }])); return false; }
+      if (m.economia < 1) { manda(l, p.codifica([{ t: 'esito', op, ok: false, motivo: 'troppo_in_fretta' }])); return false; }
       m.economia--;
     }
     if (c.t === 'chat') { const u = CHAT_MS[c.canale] ? c.canale : 'altri'; if (ora - (m.chat[u] ?? -1e12) < (CHAT_MS[c.canale] ?? CHAT_BASE_MS)) return false; m.chat[u] = ora; }
@@ -291,12 +292,12 @@ export function creaStanza(opz: OpzioniStanza) {
         p.operazioni.set(c.op, null);
       }
       if (c.t === 'ignora' || c.t === 'segnala') return void persone(p, c);
-      if (c.t === 'chat' && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
+      if ((c.t === 'chat' || (c.t === 'cerca' && c.azione === 'annuncia')) && p.mutoFino > adesso()) return manda(l, p.codifica([{ t: 'annuncio', chiave: 'rete.muto', valori: { minuti: Math.min(99_999, Math.ceil((p.mutoFino - adesso()) / 60_000)) } }]));
       if ('op' in c && c.op) { p.inCorso.set(c.op, c.t); if (p.inCorso.size > OPERAZIONI_RICORDATE) p.inCorso.delete(p.inCorso.keys().next().value!); }
       if (c.t === 'bancarella' && c.azione === 'apri' && p.mutoFino > adesso()) return banchi.zitto(p, c.op);   // il cartello è come la chat: chi è in silenzio non scrive
       if (banchi.comando(p, c)) return;
       const io = altrove && sim.mondo.giocatori.get(p.id);
-      if (io && c.t === 'chat' && c.canale === 'privato' && c.a && !altrove.qui(c.a)) return void altrove.sussurra(io, c.a, c.testo);
+      if (io && c.t === 'chat' && c.canale === 'privato' && c.a && !altrove.qui(c.a)) return void altrove.sussurra(io, c.a, c.testo, c.mostra);
       if (io && c.t === 'amico' && c.azione === 'togli' && c.nome) void altrove.tolto(io, c.nome);
       try { sim.comando(p.id, c); if (c.t === 'bancarella' && banchi.sporche()) salvaInsieme([...presenze.values()].filter((x) => x.legato)); } catch (e) { console.error('comando', c.t, e); if ('op' in c && c.op) p.operazioni.delete(c.op); }   // senza risposta: la stessa chiave può riprovare
     },

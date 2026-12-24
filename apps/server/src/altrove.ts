@@ -1,5 +1,5 @@
 // Chi gioca negli altri canali (docs/16.1): sussurri e amici da un canale all'altro. La simulazione conosce solo chi è nel suo canale; il resto si aggiunge qui.
-import type { Evento } from '@vaelora/protocol';
+import type { Comando, CosaMostrata, Evento } from '@vaelora/protocol';
 import type { Entita, IdEntita, Simulazione } from '@vaelora/sim';
 import type { EsitoSussurro, PortaPresenze, PortaZona, RigaAltrove } from './ambiente.ts';
 
@@ -57,18 +57,19 @@ export function creaAltrove(o: OpzioniAltrove, sim: () => Simulazione | null) {
       if (!ev.amici?.some((a) => a.stato === 'scollegato' && altrove.has(chiave(a.nome)))) return ev;
       return { ...ev, amici: ev.amici.map((a) => { const r = a.stato === 'scollegato' && altrove.get(chiave(a.nome)); if (!r) return a; const [mappa, canale] = r.zona.split('/'); return { nome: r.nome, ...(a.nota && { nota: a.nota }), stato: r.assente ? 'assente' : 'collegato', livello: r.livello, classe: r.classe, mappa, canale: +canale! }; }) };
     },
-    async sussurra(e: Entita, a: string, testo: string) {
+    async sussurra(e: Entita, a: string, testo: string, cosa?: Extract<Comando, { t: 'chat' }>['mostra']) {
       const m = sim()!.mondo, solo: { solo: IdEntita } = { solo: e.id }, no = (motivo: string) => m.manda({ t: 'esito', op: 'chat', ok: false, motivo }, solo); testo = testo.slice(0, 200);
+      const m2 = cosa && cosa.cosa !== 'gruppo' ? m.s.sociale!.mostra(e, cosa).mostra : undefined, con = m2 && { mostra: m2 };   // un gruppo vale solo nel suo canale: di là il numero del capo sarebbe di un altro
       try {
-        const z = await o.presenze(e.g!.stato.regno).dove(a), r: EsitoSussurro = !z || z === o.nome ? { ok: false, motivo: 'sociale.non_qui' } : await o.zona(z).sussurro(e.nome, a, testo);
+        const z = await o.presenze(e.g!.stato.regno).dove(a), r: EsitoSussurro = !z || z === o.nome ? { ok: false, motivo: 'sociale.non_qui' } : await o.zona(z).sussurro(e.nome, a, testo, m2);
         if (m.giocatori.get(e.id) !== e) return; if (!r.ok) return no(r.motivo);
-        m.manda({ t: 'chat', canale: 'privato', da: e.nome, a: r.nome, testo, ora: m.ora }, solo); if (r.assente) m.manda({ t: 'annuncio', chiave: 'sociale.e_assente', valori: { nome: r.nome } }, solo);
+        m.manda({ t: 'chat', canale: 'privato', da: e.nome, a: r.nome, testo, ora: m.ora, ...con }, solo); if (r.assente) m.manda({ t: 'annuncio', chiave: 'sociale.e_assente', valori: { nome: r.nome } }, solo);
       } catch (x) { errore(x); if (m.giocatori.get(e.id) === e) no('riprova'); }
     },
     /** un sussurro che arriva da un altro canale: decide chi lo riceve, con le stesse regole di chi è qui */
-    sussurro(da: string, a: string, testo: string): EsitoSussurro {
+    sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): EsitoSussurro {
       const b = qui.get(chiave(a)), s = sim(); if (!b || !s) return { ok: false, motivo: 'sociale.non_qui' }; if (!s.mondo.s.sociale!.accetta(b, { nome: da } as Entita, 'sussurri')) return { ok: false, motivo: 'sociale.non_accetta' };
-      s.mondo.manda({ t: 'chat', canale: 'privato', da, a: b.nome, testo, ora: s.mondo.ora }, { solo: b.id }); return { ok: true, nome: b.nome, assente: !!b.g!.stato.assente };
+      s.mondo.manda({ t: 'chat', canale: 'privato', da, a: b.nome, testo, ora: s.mondo.ora, ...(mostra && { mostra }) }, { solo: b.id }); return { ok: true, nome: b.nome, assente: !!b.g!.stato.assente };
     },
   };
 }

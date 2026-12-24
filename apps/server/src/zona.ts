@@ -8,6 +8,7 @@
 import { DurableObject, type FiloServer, type StatoOggetto } from 'cloudflare:workers';
 import { BATTITO, CHIUSURA, VERSIONE_RETE } from '@vaelora/sim/src/codifica/index.ts';
 import { DOVE, type Ambiente, type Banco, type EsitoSussurro, type Ordine, type Perche, type RigaAltrove } from './ambiente.ts';
+import type { CosaMostrata } from '@vaelora/protocol';
 import { creaStanza, type Diario, type Filo, type Scritta, type Stanza } from './stanza.ts';
 
 /** Quello che un collegamento ricorda anche se l'oggetto dorme. */
@@ -63,7 +64,7 @@ export class Zona extends DurableObject<Ambiente> {
   // Chi arriva da un'altra zona non accende questa: se è spenta non c'è nessuno da avvisare.
   async amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]) { return this.stanza?.altrove?.amicoAltrove(r, dentro, a) ?? []; }
   async amicoTolto(a: string, da: string) { this.stanza?.altrove?.amicoTolto(a, da); }
-  async sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo) ?? { ok: false, motivo: 'sociale.non_qui' }; }
+  async sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): Promise<EsitoSussurro> { return this.stanza?.altrove?.sussurro(da, a, testo, mostra) ?? { ok: false, motivo: 'sociale.non_qui' }; }
   // La bancarella vive nel database della zona: queste rispondono anche a mondo spento, senza accenderlo.
   async banco(nome: string, id: string) { return this.apri().banchi.banco(nome, id); }
   async bancoAltrove(b: Banco) { this.stanza?.banchi.arriva(b); }

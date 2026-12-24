@@ -1,5 +1,5 @@
 // Come si parlano gli oggetti del server. Le chiamate RPC sono promesse; ognuna costa una richiesta.
-import type { Classe, Comando, Oggetto, PaginaMercato, StatoBancarella } from '@vaelora/protocol';
+import type { Classe, Comando, CosaMostrata, Oggetto, PaginaMercato, StatoBancarella } from '@vaelora/protocol';
 import type { Evento, Salvataggio } from '@vaelora/sim';
 
 export type Esito = Extract<Evento, { t: 'esito' }>;
@@ -51,7 +51,7 @@ export interface PortaZona {
   /** quante persone ci giocano adesso */ presenti(): Promise<number>;
   /** uno che gioca nella zona di `r` è entrato o uscito: lo sanno i suoi amici che sono qui; risponde con chi non lo ha più tra gli amici */ amicoAltrove(r: RigaAltrove, dentro: boolean, a: string[]): Promise<string[]>;
   /** `da`, in un'altra zona, ha tolto `a` dagli amici */ amicoTolto(a: string, da: string): Promise<void>;
-  /** un sussurro da un altro canale */ sussurro(da: string, a: string, testo: string): Promise<EsitoSussurro>;
+  /** un sussurro da un altro canale */ sussurro(da: string, a: string, testo: string, mostra?: CosaMostrata): Promise<EsitoSussurro>;
   /** la bancarella di uno che gioca altrove; null = qui non ce n'è (più) una con questo id */ banco(nome: string, id: string): Promise<Banco | null>;
   /** il padrone, che gioca qui, ha venduto o la sua bancarella ha chiuso in un'altra zona */ bancoAltrove(b: Banco): Promise<void>;
   /** la roba della bancarella chiusa è scritta nella scheda del padrone: qui si può dimenticare */ bancoPreso(nome: string, id: string): Promise<void>;
