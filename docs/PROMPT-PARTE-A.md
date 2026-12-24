@@ -78,7 +78,7 @@ Quando hai letto tutto, scrivimi in chat:
 - **Tra giocatori**: nome, livello e grado sopra la testa, modalità Pace, Regno e Libera, zone sicure, duello in tre round, scambio, bancarella, mercato con ricerca, amici, sussurri, blocchi, gruppo fino a 8, ricerca compagni, rialzare chi è caduto, gesti.
 - **Cavalcatura e Ricerche del Saggio**: regole e finestre pronte.
 - **Server**, solo in locale: accesso con e-mail finta, conto, canali, 1.000 giocatori anche in un'unica rissa (35-39 ms di media su 50; mezzo secondo di rallentamento se usano le abilità tutti insieme).
-- **Italiano e inglese**, computer e telefono.
+- **Italiano e inglese**, computer e telefono (simulato).
 
 **Pronto ma spento, aspetta un mio sì** (`docs/35`): onore dai mostri, oggetto perso alla sconfitta, Vendetta, cancellare un personaggio, storia dell'Atto 1, pesca, miniera, erbe e cucina, Corno del Branco, Bacheca, zone in fermento.
 
