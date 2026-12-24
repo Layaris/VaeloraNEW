@@ -409,8 +409,8 @@ Daniele chiede "skill come metin". I **ruoli** delle abilità sono quelli che ha
 | Stealth | invisibilità | **Velo della Notte** | mai invisibili del tutto: non agganciabili per 3 secondi. In PvP l'invisibilità lunga è frustrante |
 | Poisonous Cloud, Insidious Poison | veleno | **Veleno Lunare** | si applica con ogni colpo |
 | Ninja arco: Repetitive Shot | più frecce | **Raffica** | ventaglio o bersaglio unico, a scelta |
-| Arrow Shower | area di frecce | **Cielo di Dardi** | rallenta |
-| Fire Arrow, Poison Arrow | freccia speciale | **Dardo Perforante** | attraversa i nemici, si può caricare |
+| Arrow Shower | area di frecce | **Cielo di Frecce** | rallenta |
+| Fire Arrow, Poison Arrow | freccia speciale | **Freccia Perforante** | attraversa i nemici, si può caricare |
 | Feather Walk | più velocità | **Respiro del Vento** | metà effetto anche al gruppo |
 | Classe spada e magia, armi: Finger Strike | esplosione dal dito | **Artiglio Spettrale** | cono che brucia mana |
 | Dragon Swirl | vortice ad area | **Balzo Infernale** | si salta sul punto scelto |

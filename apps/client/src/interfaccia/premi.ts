@@ -3,7 +3,7 @@ import type { StatoAbilita } from '@vaelora/protocol';
 import type { Contesto } from './contesto.ts';
 
 const TENUTO = 180; // millisecondi: oltre è "tenuto premuto". Il tempo di carica lo mette il server
-/** abilità -> variante che si carica tenendo premuto */ const SI_CARICA: Record<string, number> = { dardo_perforante: 0 };
+/** abilità -> variante che si carica tenendo premuto */ const SI_CARICA: Record<string, number> = { freccia_perforante: 0 };
 /** abilità -> [variante, secondi in cui si può premere di nuovo anche in ricarica] */ const TORNA: Record<string, [number, number]> = { passo_ombra: [0, 3] };
 const usa = (a: StatoAbilita | undefined, v: number | undefined) => !!a && v !== undefined && a.variante === v && a.grado !== null && a.grado !== 'C';
 /** vero nei secondi in cui ripremere il tasto riporta indietro */

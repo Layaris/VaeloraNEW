@@ -37,7 +37,7 @@ Regole da sapere per chi disegna:
 - Fino all'impatto dell'attacco base e fino all'ultimo colpo di un'abilità ci si muove al 35%: il client deve prevederlo. Oltre 1,2 m di scarto (2,5 durante gli scatti) arriva `correggi`.
 - Il `giro` degli ostacoli rettangolari è la `rotation.y` di Three.js.
 - Ogni operazione ha una `op` nuova a ogni tentativo: la stessa `op` ridà lo stesso esito, anche se era un rifiuto.
-- **Tasti e comandi**: chi traduce un'azione in un comando `abilita` copia anche `carico` (serve a Dardo Perforante, che si carica tenendo premuto).
+- **Tasti e comandi**: chi traduce un'azione in un comando `abilita` copia anche `carico` (serve a Freccia Perforante, che si carica tenendo premuto).
 - **Zone a terra**: l'evento `mossa` può avere `resta` (secondi): la zona resta accesa e va disegnata per quel tempo. `StatoAbilita.cariche` dice quante volte si può ancora usare subito. Il Passo d'Ombra base si riprende entro 3 secondi.
 - **Reazioni tra classi**: arrivano come mosse `reazione_salto`, `reazione_scoppio`, `reazione_schegge`. Effetti da mostrare: `segno`, `silenzio`, `gelo`, `scudo`, `segno_branco`.
 - **Bottino**: `Entita.visibileA` dice a chi spetta; gli altri non lo ricevono finché non è libero.

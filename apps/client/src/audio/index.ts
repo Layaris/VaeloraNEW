@@ -111,7 +111,7 @@ export const creaAudio = (() => {
         const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6, ab = ABILITA.get(e.mossa);
         if (ab) { suona(ab, p, mio); break; } if (e.mossa === 'schivata') { suona('schivata', p, mio); break; }
         if (chi?.tipo === 'mostro') { if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, versi(chi.modello).tono); else { const v = versi(chi.modello); suona(v.attacco, p, 0.9, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
-        const arco = /arco|balestra|freccia/.test(e.mossa), forte = /3|4|5|forte|finale/.test(e.mossa) || e.durata > 0.7;
+        const arco = /arco|freccia/.test(e.mossa), forte = /3|4|5|forte|finale/.test(e.mossa) || e.durata > 0.7;
         for (const i of e.impatti.length ? e.impatti : [0.12]) suona(arco ? 'freccia' : forte ? 'fendente_forte' : 'fendente', p, mio, i - 0.12);
         if (forte && Math.random() < 0.4) suona('uomo_sforzo', p, mio * 0.6); break;
       }

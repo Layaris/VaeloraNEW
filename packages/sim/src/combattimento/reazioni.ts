@@ -7,8 +7,8 @@ export const REAZIONI = {
   /** Pestone Sismico + Tempesta: ogni fulmine salta su tutti gli altri rallentati dal Pestone */ salto: { coeff: 0.15, metri: 10 },
   /** Fuoco del Vuoto + Fenice Nascente: scoppio sul bersaglio che brucia, e la bruciatura finisce */ scoppio: { coeff: 0.6, raggio: 3 },
   /** Fendente del Sole su un nemico gelato: schegge su chi gli sta vicino */ schegge: { coeff: 0.5, raggio: 4 },
-  /** Cielo di Dardi + Alito di Fuoco: i dardi colpiscono più forte e riaccendono la bruciatura */ dardi: 0.2,
-  /** Lancia che Segna + Dardo Perforante */ segno: 0.15,
+  /** Cielo di Frecce + Alito di Fuoco: le frecce colpiscono più forte e riaccendono la bruciatura */ frecce: 0.2,
+  /** Lancia che Segna + Freccia Perforante */ segno: 0.15,
 };
 /** che cosa prepara, e per quanti secondi il bersaglio resta pronto (le durate degli effetti di dati/classi.json) */
 const PREPARA = new Set(['pestone_sismico', 'fuoco_vuoto', 'urlo_guerra', 'alito_fuoco', 'lancia_luce']);

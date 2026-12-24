@@ -34,12 +34,12 @@ const BRUCIATURA_LEGGERA = 0.1;                     // quota del danno che conti
 const SCUDO_SEC = 6;                                // quanto resta uno scudo dato dalle varianti
 const RESTA = 0.1, LARGA_STRISCIA = 2;              // area che resta a terra: quota del danno dell'abilità ogni secondo, larghezza della striscia di fuoco
 const CERCA = 6;                                    // metri entro cui un'area che insegue o un globo trovano un altro bersaglio
-const DARDI_AGLI_ALTRI = 0.6;                       // ventaglio: chi non è al centro prende 3 dardi su 5
+const FRECCE_AGLI_ALTRI = 0.6;                       // ventaglio: chi non è al centro prende 3 frecce su 5
 const VENTAGLIO_CENTRO = 8 * Math.PI / 180;
 /** preparazione e durata dei colpi, in secondi: gli stessi tempi di strumenti/duelli.mjs */
 const TEMPI: Record<string, { t: number; dura?: number }> = {
   ruota_tempesta: { t: .3, dura: .9 }, carica_leone: { t: .25 }, fendente_sole: { t: .6 }, urlo_guerra: { t: .3 }, pestone_sismico: { t: .4 }, affondo_ruggente: { t: .35, dura: .4 },
-  lame_gemelle: { t: .25, dura: .5 }, passo_ombra: { t: .2 }, pioggia_lame: { t: .3, dura: .8 }, dardo_perforante: { t: .35 }, raffica: { t: .3, dura: .25 }, cielo_dardi: { t: .45 },
+  lame_gemelle: { t: .25, dura: .5 }, passo_ombra: { t: .2 }, pioggia_lame: { t: .3, dura: .8 }, freccia_perforante: { t: .35 }, raffica: { t: .3, dura: .25 }, cielo_frecce: { t: .45 },
   artiglio_spettrale: { t: .3 }, balzo_infernale: { t: .3 }, esplosione_ombra: { t: .35 }, globo_vuoto: { t: .25 }, fuoco_vuoto: { t: .35 }, spiriti_vendicativi: { t: .3 },
   alito_fuoco: { t: .25, dura: .8 }, furia_brace: { t: .3 }, fenice_nascente: { t: .45 }, saetta_errante: { t: .25 }, tempesta: { t: .4 }, lancia_luce: { t: .3 },
   colpo_spaccaguardia: { t: .3 }, lama_volante: { t: .25 }, morso_ombra: { t: .3 }, scintilla_sacra: { t: .25 },
@@ -209,10 +209,10 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
       case 'cono': for (const x of inForma(f, e, f.raggio)) dai(x); break;
       case 'cerchio': for (const x of nemiciVicini(e, qui.x, qui.z, f.raggio)) dai(x); if (a.extra.curaIntorno && i === L.n - 1) for (const x of compagni(e, f.raggio)) s.cura(e, x, x.vitaMax * a.extra.curaIntorno); break;
       case 'area': for (const x of nemiciVicini(e, L.punto.x, L.punto.z, f.raggio)) dai(x); break;
-      case 'ventaglio': {                                               // il più centrale prende tutti i dardi, gli altri tre su cinque
+      case 'ventaglio': {                                               // il più centrale prende tutte le frecce, gli altri tre su cinque
         const presi = inForma({ tipo: 'cono', raggio: f.raggio, angolo: f.angolo }, e, f.raggio);
         const centro = presi.filter((x) => Math.abs(scartoAngolo(versoDa(e, x), L.dir)) <= VENTAGLIO_CENTRO).sort((p, q) => distanza(e, p) - distanza(e, q))[0];
-        for (const x of presi) if (x === centro || i < Math.round(L.n * DARDI_AGLI_ALTRI)) dai(x);
+        for (const x of presi) if (x === centro || i < Math.round(L.n * FRECCE_AGLI_ALTRI)) dai(x);
         break;
       }
       case 'linea': {
@@ -289,8 +289,8 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     if (X.critAlleSpalle) colpo.critExtra = X.critAlleSpalle;
     // reazioni tra classi: qui quelle che rendono più forte questo colpo
     if (a.id === 'passo_ombra' && s.ha(x, 'provocazione') && reazioni.pronta(e, x, 'urlo_guerra')) colpo.critico = true;
-    if (a.id === 'dardo_perforante' && s.ha(x, 'segno') && reazioni.pronta(e, x, 'lancia_luce')) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.segno;
-    const accesi = a.id === 'cielo_dardi' && s.ha(x, 'bruciatura') && reazioni.pronta(e, x, 'alito_fuoco'); if (accesi) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.dardi;
+    if (a.id === 'freccia_perforante' && s.ha(x, 'segno') && reazioni.pronta(e, x, 'lancia_luce')) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.segno;
+    const accesi = a.id === 'cielo_frecce' && s.ha(x, 'bruciatura') && reazioni.pronta(e, x, 'alito_fuoco'); if (accesi) colpo.bonus = (colpo.bonus ?? 0) + REAZIONI.frecce;
     const gelato = a.id === 'fendente_sole' && s.ha(x, 'gelo');
     const sp = a.effetti.find((f) => f.tipo === 'spinta');
     if (ultimo) { if (sp?.tipo === 'spinta') colpo.spinta = sp.metri; else if (X.respinge && a.forma?.tipo === 'cerchio') colpo.spinta = RESPINTA; else if (X.attira) colpo.spinta = -X.attira; }

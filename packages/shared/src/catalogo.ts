@@ -114,7 +114,7 @@ export function voceCatalogo(id: string): VoceCatalogo {
 
 // ------------------------------------------------------------------ rarità, statistiche, prezzi
 export const RARITA = new Map(D.rarita.map((r) => [r.id, r]));
-/** Statistiche base di un pezzo: valore del livello x grado x rarità. Gioielli, bracciali, cintura e faretra (con balestra e pugnali non si para) danno solo le Incisioni. */
+/** Statistiche base di un pezzo: valore del livello x grado x rarità. Gioielli, bracciali, cintura e faretra (con arco e pugnali non si para) danno solo le Incisioni. */
 export function statisticheOggetto(o: Oggetto): { attArma: number; difesa: number } {
   const v = voceCatalogo(o.id), k = P.moltiplicatoreStatistiche[o.piu] * RARITA.get(o.rarita)!.base;
   const quota = v.posto === 'mano2' ? (v.tipo === 'faretra' ? 0 : QUOTE_SET.scudo) : (QUOTE_SET as Record<string, number>)[v.posto ?? ''] ?? 0;

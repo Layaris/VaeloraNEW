@@ -1,7 +1,7 @@
 // Icone degli oggetti: forma dal tipo, colori dalla serie. Sfondo trasparente: la casella dietro dà il colore della rarità.
 import { accendi, regnoMio } from './aura.ts';
 import { consuma } from './consumo.ts';
-import { dardo, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
+import { freccia, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
 import { arrivata, figuraDi, inAttesa } from './immagini.ts';
 import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
@@ -62,15 +62,15 @@ const FORME: Record<string, [number, number, Disegno]> = {
   lama_oscura: [1, 3, (x, s, l) => ferro(x, { ...s, luce: mischia(s.luce, '#a044ff', 0.6), stoffa: M('#8a5ad0', '#3a1a70', '#10042a') }, Math.max(l, 0.6), 'oscura')],
   pugnali: [1, 2, (x, s, l) => { for (const v of [1, -1]) dentro(x, 50, 104, v * 21, 1, 1, () => { const p = curva('M-7 34 Q-10 -10 -9 -46 Q-6 -78 8 -98 Q9 -60 9 -20 Q9 10 7 34Z'), q = curva('M-2 28 Q-4 -20 -2 -52 L2 -66 Q3 -20 3 28Z'); x.save(); x.shadowColor = s.luce; x.shadowBlur = 14 * l * scalaDi(x); volume(x, p, s.m, [-10, -98, 20, 132], { bordo: 1.7, lucido: 0.55 }); x.restore(); x.save(); x.clip(p); x.strokeStyle = '#ffffffc8'; x.lineWidth = 2.2; x.stroke(p); x.restore(); x.fillStyle = '#14100d'; x.fill(q); x.strokeStyle = s.orlo.medio; x.lineWidth = 0.9; x.stroke(q); if (l > 0.6) brilla(x, q, s.luce, 1.1, 0.7);
     V(x, 'M-4 40 H4 L3.6 70 H-3.6Z', M('#6a4436', '#2c1712', '#0a0403'), [-4, 40, 8, 30], 1.2, 0.4); x.strokeStyle = s.stoffa.medio; x.lineWidth = 2.4; for (let k = 46; k < 68; k += 7) x.stroke(curva(`M-4 ${k + 3} L4 ${k - 1}`)); V(x, 'M0 28 L6 34 L20 28 L16 42 L4 40 L0 45 L-4 40 L-16 42 L-20 28 L-6 34Z', s.orlo, [-20, 28, 40, 17], 1.5, 0.8); V(x, 'M-4 69 H4 L7 76 L0 86 L-7 76Z', s.orlo, [-7, 69, 14, 17], 1.3, 0.8); }); }],
-  balestra: [2, 2, (x, s) => dentro(x, 100, 104, 38, 1, 1, () => {
-    brilla(x, curva('M-78 -22 L0 42 L78 -22'), s.luce, 1.4, 0.6); V(x, 'M-9 -62 L9 -62 L11 30 L18 82 Q6 92 -10 84 L-11 30Z', CUOIO, [-11, -62, 30, 152], 2);
-    V(x, 'M-84 -20 Q-54 -62 0 -58 Q54 -62 84 -20 Q48 -44 0 -40 Q-48 -44 -84 -20Z', s.m, [-84, -62, 168, 42], 2, 0.6); dentro(x, 0, -20, 0, 1.15, 1.15, () => dardo(x, ['#201008', s.luce, '#ffffff']));
-    V(x, 'M-14 -58 L14 -58 L10 -38 L-10 -38Z', s.orlo, [-14, -58, 28, 20], 1.4, 0.6); gemma(x, 0, -48, 7, s.luce); })],
+  arco: [2, 2, (x, s) => dentro(x, 94, 94, 43, 1, 1, () => {
+    brilla(x, curva('M12 -112 L16 0 L12 112'), s.luce, 1.4, 0.6);
+    specchiaGiu(x, () => V(x, 'M-22 4 Q-44 -22 -36 -56 Q-26 -84 6 -96 L8 -116 L18 -98 Q14 -82 -6 -74 Q-26 -58 -22 -34 Q-18 -14 -10 4Z', s.m, [-44, -116, 62, 120], 2, 0.6));
+    V(x, 'M-24 -17 L-9 -17 L-9 17 L-24 17Z', s.stoffa, [-24, -17, 15, 34], 1.6); dentro(x, -30, 0, -90, 1.15, 1.15, () => freccia(x, ['#201008', s.luce, '#ffffff'])); gemma(x, -16, 0, 7, s.luce); })],
   bastone: [1, 3, (x, s) => { V(x, 'M45 78 L55 78 L53 288 L47 288Z', CUOIO, [45, 78, 10, 210], 1.8); for (const y of [110, 190, 268]) V(x, `M43 ${y} H57 V${y + 9} H43Z`, s.orlo, [43, y, 14, 9], 1, 0.6); V(x, 'M50 92 Q14 78 22 36 Q26 14 48 8 Q34 24 37 42 Q40 62 50 68 Q60 62 63 42 Q66 24 52 8 Q74 14 78 36 Q86 78 50 92Z', s.m, [14, 8, 72, 84], 1.8, 0.6); x.save(); x.shadowColor = s.luce; x.shadowBlur = 22 * scalaDi(x); gemma(x, 50, 40, 17, s.luce); x.restore(); }],
   bacchetta: [1, 2, (x, s) => dentro(x, 50, 100, 14, 1, 1, () => { V(x, 'M-4 -30 L4 -30 L3 84 L-3 84Z', CUOIO, [-4, -30, 8, 114], 1.6); V(x, 'M0 -24 Q-26 -36 -18 -66 L-8 -52 L0 -86 L8 -52 L18 -66 Q26 -36 0 -24Z', s.m, [-26, -86, 52, 62], 1.6, 0.6); gemma(x, 0, -46, 10, s.luce); V(x, 'M-7 -24 H7 V-15 H-7Z', s.orlo, [-7, -24, 14, 9], 1, 0.6); V(x, 'M-6 70 H6 L0 92Z', s.orlo, [-6, 70, 12, 22], 1, 0.6); })],
   corazza: [2, 2, (x, s) => armatura(x, s, 'corazza')], tenuta: [2, 2, (x, s) => armatura(x, s, 'tenuta')], giaco: [2, 2, (x, s) => armatura(x, s, 'giaco')], veste: [2, 2, (x, s) => armatura(x, s, 'veste')],
   scudo: [2, 2, (x, s, l) => scudo(x, 100, 100, 88, s.m, ['', s.luce, '#ffffff'], l)],
-  faretra: [2, 2, (x, s) => dentro(x, 100, 106, 24, 1, 1, () => { for (let i = -2; i < 3; i++) dentro(x, i * 13, -44 - Math.abs(i) * -5, i * 5 + 180, 1, 1, () => dardo(x, ['#201008', s.luce, '#ffffff'])); V(x, 'M-38 -34 L38 -34 L30 88 Q0 98 -30 88Z', s.stoffa, [-38, -34, 76, 130], 2.4); V(x, 'M-41 -42 H41 L39 -20 H-39Z', s.orlo, [-41, -42, 82, 22], 1.8, 0.6); V(x, 'M-33 56 H33 L31 72 H-31Z', s.orlo, [-33, 56, 66, 16], 1.8, 0.6); gemma(x, 0, 18, 15, s.luce); })],
+  faretra: [2, 2, (x, s) => dentro(x, 100, 106, 24, 1, 1, () => { for (let i = -2; i < 3; i++) dentro(x, i * 13, -44 - Math.abs(i) * -5, i * 5 + 180, 1, 1, () => freccia(x, ['#201008', s.luce, '#ffffff'])); V(x, 'M-38 -34 L38 -34 L30 88 Q0 98 -30 88Z', s.stoffa, [-38, -34, 76, 130], 2.4); V(x, 'M-41 -42 H41 L39 -20 H-39Z', s.orlo, [-41, -42, 82, 22], 1.8, 0.6); V(x, 'M-33 56 H33 L31 72 H-31Z', s.orlo, [-33, 56, 66, 16], 1.8, 0.6); gemma(x, 0, 18, 15, s.luce); })],
   catalizzatore: [2, 2, (x, s) => { V(x, 'M60 178 Q100 164 140 178 L128 150 Q100 142 72 150Z', s.m, [60, 142, 80, 36], 2, 0.6); x.save(); x.shadowColor = s.luce; x.shadowBlur = 40 * scalaDi(x); volume(x, cerchio(100, 88, 50), M('#ffffff', s.luce, mischia(s.luce, '#000000', 0.8)), [50, 38, 100, 100], { lucido: 0.9, bordo: 2 }); x.restore(); specchia2(x, () => V(x, 'M74 156 Q24 120 42 60 Q50 30 74 20 Q54 58 60 92 Q66 126 88 146Z', s.m, [24, 20, 64, 136], 2, 0.6)); brilla(x, curva('M62 88 A38 14 20 0 0 138 88'), s.luce, 2, 1); gemma(x, 100, 162, 9, s.luce); }],
   elmo: [1, 1, (x, s) => {
     // coprinuca a lamelle, calotta a spicchi, tesa d'oro, pennacchio: elmo da ufficiale orientale, senza corna
@@ -100,6 +100,8 @@ const FORME: Record<string, [number, number, Disegno]> = {
   carapace: [1, 1, (x) => { for (let i = 0; i < 4; i++) V(x, `M${16 + i * 5} ${70 - i * 17} Q50 ${40 - i * 17} ${84 - i * 5} ${70 - i * 17} Q80 ${92 - i * 16} 50 ${92 - i * 16} Q20 ${92 - i * 16} ${16 + i * 5} ${70 - i * 17}Z`, M('#c8fff4', '#3a8a8c', '#0c2a34'), [16, 40 - i * 17, 68, 54], 1.8, 0.8); }],
   materiale: [1, 1, (x, s) => { V(x, 'M22 66 L36 24 L64 16 L82 44 L72 80 L42 88Z', s.m, [22, 16, 60, 72], 2, 0.6); brilla(x, curva('M36 24 L50 48 L82 44 M50 48 L42 88'), s.luce, 1.4, 0.8); }],
 };
+/** ripete il disegno capovolto: sotto è uguale a sopra */
+function specchiaGiu(x: C2, f: () => void) { f(); x.save(); x.scale(1, -1); f(); x.restore(); }
 function specchia2(x: C2, f: () => void) { f(); x.save(); x.translate(200, 0); x.scale(-1, 1); f(); x.restore(); }
 function moneta(x: C2, cx: number, cy: number, r: number, k = 1) { volume(x, cerchio(cx, cy + r * 0.2, r, k), M('#c8923c', '#8a5a1c', '#3a2006'), [cx - r, cy - r * k, r * 2, r * 2 * k], { bordo: 1.4 }); volume(x, cerchio(cx, cy, r, k), ORO, [cx - r, cy - r * k, r * 2, r * 2 * k], { bordo: 1, lucido: 0.9 }); x.strokeStyle = '#7a4a12'; x.lineWidth = 1.2; x.stroke(cerchio(cx, cy, r * 0.74, k)); x.stroke(curva(`M${cx - r * 0.3} ${cy - r * 0.3 * k} L${cx} ${cy + r * 0.4 * k} L${cx + r * 0.3} ${cy - r * 0.3 * k}`)); }
 function pozione(x: C2, c: [string, string, string]) {

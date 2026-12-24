@@ -53,7 +53,7 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 <!-- /TABELLA -->
 
 - **Insieme**: 3 pezzi della stessa serie danno un piccolo bonus (+3% vita), 5 pezzi un effetto visibile leggero (+3% attacco). Dentro il 35% del budget.
-- **Rari della Cripta** (livello 20): Lama del Re Sepolto, Spadone Ossidiano, Zanne della Cripta, Balestra dei Tumuli, Scettro del Re Sepolto, Corazza Ossidiana, Corona Spezzata. Ogni dungeon ha i suoi rari con un aspetto unico.
+- **Rari della Cripta** (livello 20): Lama del Re Sepolto, Spadone Ossidiano, Zanne della Cripta, Arco dei Tumuli, Scettro del Re Sepolto, Corazza Ossidiana, Corona Spezzata. Ogni dungeon ha i suoi rari con un aspetto unico.
 - **Leggendari**: uno per tipo di arma e armatura ogni 25 livelli circa, con un'Incisione unica (esempio: "ogni quinta schivata lascia un'ombra che colpisce"). Servono pezzi da più attività e una missione propria.
 
 ## 6.3 Inventario

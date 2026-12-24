@@ -1,4 +1,32 @@
 {
+ "arco": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "arco-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "arco-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "arco-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "arco-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "arco-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
  "artiglio": {
   "caselle": [
    1,
@@ -47,34 +75,6 @@
    },
    {
     "file": "bacchetta-52.webp",
-    "daLivello": 52
-   }
-  ]
- },
- "balestra": {
-  "caselle": [
-   2,
-   2
-  ],
-  "varianti": [
-   {
-    "file": "balestra-1.webp",
-    "daLivello": 1
-   },
-   {
-    "file": "balestra-10.webp",
-    "daLivello": 10
-   },
-   {
-    "file": "balestra-20.webp",
-    "daLivello": 20
-   },
-   {
-    "file": "balestra-32.webp",
-    "daLivello": 32
-   },
-   {
-    "file": "balestra-52.webp",
     "daLivello": 52
    }
   ]

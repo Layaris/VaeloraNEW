@@ -28,12 +28,12 @@ for (const gruppo of [true, false]) {
   test(`Passo d'Ombra su un nemico provocato: critico sicuro (${nome})`, () => {
     const { b, P, C } = coppia(['guerriero', 'via_scudo'], ['ninja', 'via_pugnale'], gruppo), f = nemico(b, 0, 4); C.critico = -1; lancia(b, P, 'urlo_guerra', 4); b.passi(0.6); expect(b.sim.mondo.s.combattimento.ha(f, 'provocazione')).toBe(true); C.critico = -1; lancia(b, C, 'passo_ombra', 4, f.id); b.passi(0.5); expect(colpi(b.eventi(C), 'passo_ombra')[0].critico).toBe(gruppo);
   });
-  test(`Cielo di Dardi + Alito di Fuoco: dardi di fuoco (${nome})`, () => {
-    const danno = (alito: boolean) => { const { b, P, C } = coppia(['sciamana', 'via_fenice'], ['ninja', 'via_balestra'], gruppo), f = nemico(b, 0, 5); if (alito) lancia(b, P, 'alito_fuoco', 5); b.passi(1.3); b.eventi(C); lancia(b, C, 'cielo_dardi', 5); b.passi(0.8); return colpi(b.eventi(C), 'cielo_dardi')[0].danno; };
-    expect(danno(true) / danno(false)).toBeCloseTo(gruppo ? 1 + REAZIONI.dardi : 1, 1);
+  test(`Cielo di Frecce + Alito di Fuoco: frecce di fuoco (${nome})`, () => {
+    const danno = (alito: boolean) => { const { b, P, C } = coppia(['sciamana', 'via_fenice'], ['ninja', 'via_arco'], gruppo), f = nemico(b, 0, 5); if (alito) lancia(b, P, 'alito_fuoco', 5); b.passi(1.3); b.eventi(C); lancia(b, C, 'cielo_frecce', 5); b.passi(0.8); return colpi(b.eventi(C), 'cielo_frecce')[0].danno; };
+    expect(danno(true) / danno(false)).toBeCloseTo(gruppo ? 1 + REAZIONI.frecce : 1, 1);
   });
-  test(`Lancia che Segna + Dardo Perforante: +15% (${nome})`, () => {
-    const danno = (segno: boolean) => { const { b, P, C } = coppia(['sciamana', 'via_fulmine'], ['ninja', 'via_balestra'], gruppo), f = nemico(b, 0, 6), v = P.g!.stato.abilita.find((a) => a.id === 'lancia_luce')!; v.grado = 'B'; b.sim.comando(P.id, { t: 'variante', op: 'x', abilita: 'lancia_luce', quale: 0 }); if (segno) lancia(b, P, 'lancia_luce', 6); b.passi(1); if (segno) expect(b.sim.mondo.s.combattimento.ha(f, 'segno')).toBe(true); lancia(b, C, 'dardo_perforante', 6); b.passi(1); return colpi(b.eventi(C), 'dardo_perforante')[0].danno; };
+  test(`Lancia che Segna + Freccia Perforante: +15% (${nome})`, () => {
+    const danno = (segno: boolean) => { const { b, P, C } = coppia(['sciamana', 'via_fulmine'], ['ninja', 'via_arco'], gruppo), f = nemico(b, 0, 6), v = P.g!.stato.abilita.find((a) => a.id === 'lancia_luce')!; v.grado = 'B'; b.sim.comando(P.id, { t: 'variante', op: 'x', abilita: 'lancia_luce', quale: 0 }); if (segno) lancia(b, P, 'lancia_luce', 6); b.passi(1); if (segno) expect(b.sim.mondo.s.combattimento.ha(f, 'segno')).toBe(true); lancia(b, C, 'freccia_perforante', 6); b.passi(1); return colpi(b.eventi(C), 'freccia_perforante')[0].danno; };
     expect(danno(true) / danno(false)).toBeCloseTo(1.08 * (gruppo ? 1.15 : 1), 1);
   });
 }

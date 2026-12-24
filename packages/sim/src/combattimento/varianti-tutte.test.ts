@@ -77,15 +77,15 @@ const PROVE: Record<string, [() => void, () => void]> = {
   veleno_lunare: [
     () => { const p = pronto('veleno_lunare', 0), f = nemico(p.b, 0, 1.5), forza = () => f.effetti.find((x) => x.id === 'veleno')!.valore! / (p.e.attacco * 0.02); p.usa(0.6); base(p); const uno = forza(); expect(uno).toBeGreaterThanOrEqual(1); for (let i = 0; i < 6; i++) base(p); expect(forza()).toBeCloseTo(3); p.b.passi(7); expect(p.C.ha(f, 'veleno')).toBe(false); },
     () => { const p = pronto('veleno_lunare', 1), r = rivale(p.b, 0, 1.6); r.vita = 300; const sana = p.C.cura(r, r, 100); p.usa(0.6); base(p); expect(p.C.ha(r, 'veleno')).toBe(true); expect(p.C.cura(r, r, 100) / sana).toBeCloseTo(0.75); }],
-  dardo_perforante: [
-    () => { const tira = (altro: object) => { const p = pronto('dardo_perforante', 0), f = nemico(p.b, 0, 6); p.lancia(altro); let t = 0; while (danno(f) === 0 && t < 3) { p.b.passi(0.05); t += 0.05; } return { d: danno(f), t }; }, veloce = tira({}), carico = tira({ carico: true }); vicino(carico.d / veloce.d, 1.4, 0.02); vicino(carico.t - veloce.t, 1, 0.06); },
-    () => { const p = pronto('dardo_perforante', 1), f = nemico(p.b, 0, 8), g = nemico(p.b, 0, 12); p.usa(1.5); expect(f.z).toBeCloseTo(4); expect(g.z).toBe(12); expect(danno(g)).toBeGreaterThan(0); }],
+  freccia_perforante: [
+    () => { const tira = (altro: object) => { const p = pronto('freccia_perforante', 0), f = nemico(p.b, 0, 6); p.lancia(altro); let t = 0; while (danno(f) === 0 && t < 3) { p.b.passi(0.05); t += 0.05; } return { d: danno(f), t }; }, veloce = tira({}), carico = tira({ carico: true }); vicino(carico.d / veloce.d, 1.4, 0.02); vicino(carico.t - veloce.t, 1, 0.06); },
+    () => { const p = pronto('freccia_perforante', 1), f = nemico(p.b, 0, 8), g = nemico(p.b, 0, 12); p.usa(1.5); expect(f.z).toBeCloseTo(4); expect(g.z).toBe(12); expect(danno(g)).toBeGreaterThan(0); }],
   raffica: [
     () => { vicino(rapporto('raffica', 0, 6), 0.9); const p = pronto('raffica', 0), f = nemico(p.b, 0, 6), g = nemico(p.b, 1, 6); expect(colpi(p.usa(1, { bersaglio: g.id })).every((x) => x.a === g.id)).toBe(true); expect(danno(f)).toBe(0); },
     () => { const p = pronto('raffica', 1), f = nemico(p.b, 0, 5); expect(colpi(p.usa(1)).length).toBe(5); expect(p.e.z).toBeCloseTo(-5, 1); expect(danno(f)).toBeGreaterThan(0); }],
-  cielo_dardi: [
-    () => { vicino(rapporto('cielo_dardi', 0, 8), 0.8); const p = pronto('cielo_dardi', 0), f = nemico(p.b, 5.8, 8); p.usa(4, { punto: { x: 0, z: 8 } }); expect(danno(f)).toBeGreaterThan(0); },
-    () => scappa('cielo_dardi', 1, 2)],
+  cielo_frecce: [
+    () => { vicino(rapporto('cielo_frecce', 0, 8), 0.8); const p = pronto('cielo_frecce', 0), f = nemico(p.b, 5.8, 8); p.usa(4, { punto: { x: 0, z: 8 } }); expect(danno(f)).toBeGreaterThan(0); },
+    () => scappa('cielo_frecce', 1, 2)],
   occhio_falco: [
     () => { const p = pronto('occhio_falco', 0), f = nemico(p.b, 0, 40); p.usa(0.6); p.b.passi(0.5); const fermo = colpo(p, p.e, f); p.corri(); p.b.passi(0.3); expect(fermo / colpo(p, p.e, f)).toBeCloseTo(1.08, 2); p.b.sim.comando(p.e.id, { t: 'muovi', n: 2, dx: 0, dz: 0, x: p.e.x, z: p.e.z }); p.b.passi(1.1); expect(colpo(p, p.e, f)).toBe(fermo); },
     () => { const p = pronto('occhio_falco', 1), c = amico(p, 3, 0), f = nemico(p.b, 0, 3), altro = nemico(p.b, 3, -3), s = senzaCaso(eroe(p.b, { livello: 28, x: -3, z: 0, nome: 'Solo' })), prima = [p.e, c, s].map((x) => colpo(p, x, f) / x.attacco ** 2 * (x.attacco + f.difesa)); p.usa(0.6, { bersaglio: f.id }); expect(p.C.ha(f, 'segno_branco')).toBe(true); expect(p.C.ha(altro, 'segno_branco')).toBe(false); senzaCaso(p.e); const dopo = [p.e, c, s].map((x) => colpo(p, x, f) / x.attacco ** 2 * (x.attacco + f.difesa)); [1.05, 1.05, 1].forEach((k, i) => expect(dopo[i] / prima[i]).toBeCloseTo(k, 2)); }],

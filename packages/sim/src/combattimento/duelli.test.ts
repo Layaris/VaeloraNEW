@@ -11,10 +11,10 @@ import { lavoro } from './lavoro.ts';
 
 const VIE = DATI.classi.classi.flatMap((c) => c.dottrine.map((d) => ({ classe: c.id as Classe, via: d.id })));
 /** punti caratteristica per Via: gli stessi di strumenti/duelli.mjs */
-const PUNTI: Record<string, Record<string, number>> = { via_lama: { for: .5, vit: .3, des: .2 }, via_scudo: { for: .42, vit: .43, des: .15 }, via_pugnale: { des: .5, vit: .3, for: .2 }, via_balestra: { des: .5, vit: .3, for: .2 }, via_lama_oscura: { for: .38, int: .32, vit: .3 }, via_eclissi: { int: .45, for: .25, vit: .3 }, via_fenice: { int: .5, vit: .4, des: .1 }, via_fulmine: { int: .5, vit: .4, des: .1 } };
-const ARMA: Record<string, string> = { via_lama: 'spadone', via_scudo: 'spada', via_pugnale: 'pugnali', via_balestra: 'balestra', via_lama_oscura: 'lama_oscura', via_eclissi: 'lama_oscura', via_fenice: 'bastone', via_fulmine: 'bacchetta' };
+const PUNTI: Record<string, Record<string, number>> = { via_lama: { for: .5, vit: .3, des: .2 }, via_scudo: { for: .42, vit: .43, des: .15 }, via_pugnale: { des: .5, vit: .3, for: .2 }, via_arco: { des: .5, vit: .3, for: .2 }, via_lama_oscura: { for: .38, int: .32, vit: .3 }, via_eclissi: { int: .45, for: .25, vit: .3 }, via_fenice: { int: .5, vit: .4, des: .1 }, via_fulmine: { int: .5, vit: .4, des: .1 } };
+const ARMA: Record<string, string> = { via_lama: 'spadone', via_scudo: 'spada', via_pugnale: 'pugnali', via_arco: 'arco', via_lama_oscura: 'lama_oscura', via_eclissi: 'lama_oscura', via_fenice: 'bastone', via_fulmine: 'bacchetta' };
 
-const SCHIVA: Record<string, number> = { passo_ombra: 0.2, spiriti_vendicativi: 0.22, saetta_errante: 0.22, fendente_sole: 0.6, pestone_sismico: 0.45, cielo_dardi: 0.45, tempesta: 0.45, fenice_nascente: 0.45 };
+const SCHIVA: Record<string, number> = { passo_ombra: 0.2, spiriti_vendicativi: 0.22, saetta_errante: 0.22, fendente_sole: 0.6, pestone_sismico: 0.45, cielo_frecce: 0.45, tempesta: 0.45, fenice_nascente: 0.45 };
 /** ultima abilità lanciata e schivata già decisa, per giocatore */ const ultima = new Map<number, string>(), decisa = new Map<number, { gettone: number; si: boolean }>();
 
 function duellante(b: Banco, i: number, regno: 'solenne' | 'umbrar', livello: number, z: number): Entita {
@@ -47,7 +47,7 @@ function pensa(b: Banco, e: Entita, n: Entita, caso: ReturnType<typeof creaCaso>
 }
 function duello(i: number, j: number, livello: number, seme: number): { vince: number; durata: number } {
   const b = banco({}, seme), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O), caso = creaCaso(seme * 7 + 1);
-  O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello, piu: 0 }, attArma: ATT(livello), difesa: DIF(livello) * (['via_lama', 'via_pugnale', 'via_balestra', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(livello) });
+  O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello, piu: 0 }, attArma: ATT(livello), difesa: DIF(livello) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(livello) });
   const A = duellante(b, i, 'solenne', livello, -6), B = duellante(b, j, 'umbrar', livello, 6), t = b.sim.mondo.ora; let k = 0; ultima.clear(); decisa.clear();
   while (!A.morto && !B.morto && b.sim.mondo.ora - t < 90) { k++; pensa(b, A, B, caso, k); pensa(b, B, A, caso, k); b.passi(PASSO); if (k % 200 === 0) { b.eventi(A); b.eventi(B); } }
   return { vince: A.morto ? 0 : B.morto ? 1 : A.vita / A.vitaMax > B.vita / B.vitaMax ? 1 : 0, durata: b.sim.mondo.ora - t };

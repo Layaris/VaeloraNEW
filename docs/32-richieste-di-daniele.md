@@ -18,3 +18,9 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 13. **Secondo video di combattimento** (08:37 UTC): "la direzione è giusta", ma camminata e corsa sono brutte da vedere e vanno rifatte per prime. Le abilità devono ricordare di più quelle del guerriero di Metin, delle due scuole (corpo: Via della Lama; mentale: Via dello Scudo). Il prossimo video di combattimento si manda **solo quando tutto è a 100 su 100**.
 14. **Studio delle abilità** (08:38 UTC): cercare video e immagini del guerriero di Metin per capire meglio, poi farle "all'ennesima potenza, grafica intendo". Quel materiale serve solo per studiare: mai nel repository, mai nel gioco.
 15. **Studio dal suo Chrome** (09:23 UTC): ha dato il permesso di guardare i video su YouTube dal Chrome del suo PC, comprese le differenze di bagliore tra i gradi M, G e P. Fatto il 24/12: i principi sono in `docs/33-studio-abilita.md`. Ha ripetuto che il guerriero e tutto il resto devono arrivare a 100 su 100.
+
+**Parte B, 24/12/2026 (16:27-16:30 UTC)**
+- "anziché le balestre direi di fare gli archi": la Via della Balestra è ora la Via dell'Arco; armi, icone, nomi e testi cambiati.
+- "inizialmente il gioco deve essere in italiano e in inglese": niente tedesco per ora.
+- "utilizza soltanto 2 agenti da adesso in poi", "solo Opus in modalità alta", finire la parte B al 100%, poi **un unico prompt per ChatGPT**.
+- "non ci deve proprio essere un limite, deve poter reggere anche 1000 giocatori per canale", "consumare poche risorse ed essere ottimizzato al massimo".

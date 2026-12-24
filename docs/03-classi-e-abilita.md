@@ -7,7 +7,7 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 | Classe | Ruolo | Armi | Vita | Mana | Caratteristiche | Vie (dottrine) |
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
-| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, balestra | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via della Balestra |
+| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
 | **Shura** | lama e magia del vuoto, ruba vita e spezza le difese | lama oscura, spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Lama Oscura / Via dell'Eclissi |
 | **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | bastone, bacchetta | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
@@ -16,7 +16,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 
 **Che cosa rende diversa ogni classe quando la giochi**
 - **Guerriero**: peso. Colpi larghi, passo deciso, il colpo si sente nel terreno. Via della Lama: velocità e aree. Via dello Scudo: tiene i nemici su di sé e protegge.
-- **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via della Balestra: distanza, precisione, terreno alto.
+- **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via dell'Arco: distanza, precisione, terreno alto.
 - **Shura**: prezzo. Usa la propria vita e il mana come arma. Via della Lama Oscura: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Eclissi: sfere e fiamme del vuoto da lontano.
 - **Sciamana**: scelta. Decide chi salvare e quando colpire. Via della Fenice: fuoco e potenziamenti al gruppo. Via del Fulmine: cure e catene di fulmini.
 
@@ -88,7 +88,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 
 ### Ninja
 
-Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,35 colpi al secondo), balestra (portata 14,0 m, danno x0,91, 1,70 colpi al secondo).
+Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,35 colpi al secondo), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo).
 
 **Abilità di base (livello 2): Lama Volante**, proiettile 9 m, danno x1,5, ricarica 5 s.
 
@@ -107,13 +107,13 @@ Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,
 
 **Arte Suprema (livello 70, ricarica 180 s):** Danza della Luna Nuova: salti fra 6 nemici, non puoi essere colpito mentre salti.
 
-#### Via della Balestra (distanza e precisione; colori: blu notte e argento)
+#### Via dell'Arco (distanza e precisione; colori: blu notte e argento)
 
 | Attacco | Forma | Danno | Colpi | Ricarica | Mana | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|---|
-| **Dardo Perforante** | linea 16 m, larga 1 | x2,6 | 1 | 7 s | 6% | Un dardo pesante che attraversa i nemici e ignora il 20% della difesa. | Dardo Caricato: tienilo premuto 1 s per +40% di danno<br>Dardo a Rampino: attira il primo colpito di 4 m |
-| **Raffica** | ventaglio 45°, 14 m | x1,75 | 5 | 8 s | 6% | Cinque dardi a ventaglio. | Raffica Stretta: tutti i dardi su un bersaglio, danno -10%<br>Raffica in Salto: salti indietro di 5 m mentre tiri |
-| **Cielo di Dardi** | area raggio 4 fino a 14 m | x2,45 | 6 | 14 s | 9% | Una nube di dardi cade per 3 secondi e rallenta del 25%. | Cielo Aperto: raggio 6, danno -20%<br>Cielo che Segue: l'area segue il bersaglio lentamente |
+| **Freccia Perforante** | linea 16 m, larga 1 | x2,6 | 1 | 7 s | 6% | Una freccia pesante che attraversa i nemici e ignora il 20% della difesa. | Freccia Caricata: tienila premuta 1 s per +40% di danno<br>Freccia a Rampino: attira il primo colpito di 4 m |
+| **Raffica** | ventaglio 45°, 14 m | x1,75 | 5 | 8 s | 6% | Cinque frecce a ventaglio. | Raffica Stretta: tutte le frecce su un bersaglio, danno -10%<br>Raffica in Salto: salti indietro di 5 m mentre tiri |
+| **Cielo di Frecce** | area raggio 4 fino a 14 m | x2,45 | 6 | 14 s | 9% | Una nube di frecce cade per 3 secondi e rallenta del 25%. | Cielo Aperto: raggio 6, danno -20%<br>Cielo che Segue: l'area segue il bersaglio lentamente |
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|

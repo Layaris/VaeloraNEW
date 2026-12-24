@@ -167,8 +167,8 @@
    "classi": "ninja"
   },
   {
-   "tipo": "balestra",
-   "nome": "Balestra",
+   "tipo": "arco",
+   "nome": "Arco",
    "classi": "ninja"
   },
   {
@@ -246,7 +246,7 @@
    1,
    2
   ],
-  "balestra": [
+  "arco": [
    2,
    2
   ],
@@ -271,7 +271,7 @@
   "Lama del Re Sepolto",
   "Spadone Ossidiano",
   "Zanne della Cripta",
-  "Balestra dei Tumuli",
+  "Arco dei Tumuli",
   "Scettro del Re Sepolto",
   "Corazza Ossidiana",
   "Corona Spezzata"

@@ -38,18 +38,18 @@ test('Veleno Lunare: i colpi base avvelenano, 2% dell\'attacco al secondo per 5 
   const { b, e, C } = pronto('ninja', 'via_pugnale'), f = bersaglio(b, 0, 1.5); lancia(b, e, 'veleno_lunare'); b.passi(0.6); e.critico = 0; e.vita = 100; b.eventi(e); b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(0.3);
   const d = colpi(b.eventi(e))[0].danno; expect(C.ha(f, 'veleno')).toBe(true); expect(e.vita).toBeGreaterThan(100 + d * 0.02); b.passi(6); const dot = colpi(b.eventi(e), 'dot'); expect(dot.length).toBe(5); expect(dot[0].danno).toBe(Math.max(1, Math.round(e.attacco * 0.02)));
 });
-test('Dardo Perforante: attraversa tutti e ignora il 20% della difesa', () => {
-  const { b, e } = pronto('ninja', 'via_balestra'), v = [3, 8, 14].map((z) => bersaglio(b, 0, z)), fuori = bersaglio(b, 3, 8); lancia(b, e, 'dardo_perforante'); b.passi(1.5);
+test('Freccia Perforante: attraversa tutti e ignora il 20% della difesa', () => {
+  const { b, e } = pronto('ninja', 'via_arco'), v = [3, 8, 14].map((z) => bersaglio(b, 0, z)), fuori = bersaglio(b, 3, 8); lancia(b, e, 'freccia_perforante'); b.passi(1.5);
   const giusto = 2.6 * e.attacco * e.attacco / (e.attacco + v[0].difesa * 0.8); for (const f of v) expect(Math.abs(1e6 - f.vita - giusto)).toBeLessThan(1); expect(fuori.vita).toBe(1e6);
 });
-test('Cielo di Dardi: sei scariche in 3 secondi dove si è scelto, e rallenta del 25%', () => {
-  const { b, e, C } = pronto('ninja', 'via_balestra'), f = bersaglio(b, 5, 9); lancia(b, e, 'cielo_dardi', 0, { punto: { x: 5, z: 9 } }); b.passi(1); expect(C.velocita(f)).toBeCloseTo(5 * 0.75); b.passi(3); expect(colpi(b.eventi(e)).length).toBe(6);
-  const g = pronto('ninja', 'via_balestra'); const h = bersaglio(g.b, 0, 40); lancia(g.b, g.e, 'cielo_dardi', 0, { punto: { x: 0, z: 40 } }); g.b.passi(4); expect(h.vita).toBe(1e6);      // oltre i 14 metri non arriva
+test('Cielo di Frecce: sei scariche in 3 secondi dove si è scelto, e rallenta del 25%', () => {
+  const { b, e, C } = pronto('ninja', 'via_arco'), f = bersaglio(b, 5, 9); lancia(b, e, 'cielo_frecce', 0, { punto: { x: 5, z: 9 } }); b.passi(1); expect(C.velocita(f)).toBeCloseTo(5 * 0.75); b.passi(3); expect(colpi(b.eventi(e)).length).toBe(6);
+  const g = pronto('ninja', 'via_arco'); const h = bersaglio(g.b, 0, 40); lancia(g.b, g.e, 'cielo_frecce', 0, { punto: { x: 0, z: 40 } }); g.b.passi(4); expect(h.vita).toBe(1e6);      // oltre i 14 metri non arriva
 });
-test('Raffica: chi sta al centro prende tutti i dardi, gli altri meno', () => { const { b, e } = pronto('ninja', 'via_balestra'), c = bersaglio(b, 0, 6), l = bersaglio(b, 2, 6); lancia(b, e, 'raffica', 0, { bersaglio: c.id }); b.passi(1); const v = colpi(b.eventi(e)); expect(v.filter((x) => x.a === c.id).length).toBe(5); expect(v.filter((x) => x.a === l.id).length).toBe(3); });
+test('Raffica: chi sta al centro prende tutte le frecce, gli altri meno', () => { const { b, e } = pronto('ninja', 'via_arco'), c = bersaglio(b, 0, 6), l = bersaglio(b, 2, 6); lancia(b, e, 'raffica', 0, { bersaglio: c.id }); b.passi(1); const v = colpi(b.eventi(e)); expect(v.filter((x) => x.a === c.id).length).toBe(5); expect(v.filter((x) => x.a === l.id).length).toBe(3); });
 test('Occhio del Falco: due metri di portata in più; Respiro del Vento: metà effetto al gruppo', () => {
-  const { b, e } = pronto('ninja', 'via_balestra'), amico = eroe(b, { livello: 12, x: 5, z: 0, nome: 'Amico' }), lontano = eroe(b, { livello: 12, x: 60, z: 0, nome: 'Lontano' }); insieme(b, e, amico);
-  const O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); O.bonus = (x) => ({ ...vero(x), arma: { tipo: 'balestra', livello: 12, piu: 0 } }); b.sim.mondo.s.giocatore.ricalcola(e);
+  const { b, e } = pronto('ninja', 'via_arco'), amico = eroe(b, { livello: 12, x: 5, z: 0, nome: 'Amico' }), lontano = eroe(b, { livello: 12, x: 60, z: 0, nome: 'Lontano' }); insieme(b, e, amico);
+  const O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); O.bonus = (x) => ({ ...vero(x), arma: { tipo: 'arco', livello: 12, piu: 0 } }); b.sim.mondo.s.giocatore.ricalcola(e);
   const p = lavoro(e).arma.portata, f = bersaglio(b, 0, p + 1.8), tira = () => { b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1.2); };
   expect(p).toBe(14); tira(); expect(f.vita).toBe(1e6); lancia(b, e, 'occhio_falco'); b.passi(0.6); tira(); expect(f.vita).toBeLessThan(1e6);
   const v = amico.velocita; lancia(b, e, 'respiro_vento'); b.passi(0.6); expect(lavoro(e).b.velocitaAttacco).toBeCloseTo(0.08); expect(amico.velocita / v).toBeCloseTo(1.04); expect(lavoro(amico).b.velocitaAttacco).toBeCloseTo(0.04); expect(lontano.effetti.length).toBe(0);

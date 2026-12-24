@@ -1,4 +1,4 @@
-"""Armi: sciabola, spadone, lama oscura, pugnali, balestra, bastone, bacchetta. Disegni in unità di 1/100 di casella, y in giù."""
+"""Armi: sciabola, spadone, lama oscura, pugnali, arco, bastone, bacchetta. Disegni in unità di 1/100 di casella, y in giù."""
 from materie import *
 
 def treccia(xc, y0, y1, amp, passo, fili=2):
@@ -153,35 +153,46 @@ def pugnali(n):
         else: fregio('M46 151 L54 151 L60 158 L50 172 L40 158 Z', None, s.orn, M, alt=4, bis=4, seme='pp'); rombo(50, 158, 2.8, s.gem, M, z=3.6)
     return 1, 2
 
-# ------------------------------------------------------------------ balestra (2 x 2): disegnata dritta, poi girata
-ARCHI = {   # mezzo arco: linea di mezzo da centro a punta, larghezza
-    1: ([(0, 0), (26, -3), (52, 6), (74, 24)], (6.5, 5, 3.2), 4), 10: ([(0, 0), (24, -8), (48, -6), (66, 10), (84, 14)], (7, 6, 3), 4.5), 20: ([(0, 0), (22, -12), (50, -10), (68, 10), (72, 28)], (7.5, 6.5, 3.4), 5),
-    32: ([(0, 0), (22, -10), (46, -14), (68, 0), (76, 18), (90, 14)], (8.5, 7, 3), 5), 52: ([(0, 0), (18, -12), (44, -20), (66, -4), (74, 22), (92, 10)], (9, 7.5, 2.6), 5)}
-def balestra(n):
-    s = FASCE[n]; A, w, sp = ARCHI[n]; G = [matrice(sposta=(0, 6, 0)), matrice((-16, -20, 40))]; M = [matrice(scala=(1.5, .86, 1.3)), *G]; L = liscia(A, passi=16)
-    # fusto: legno sagomato con calcio e grilletto
-    sag = {1: 'M-7 -64 L7 -64 L8 20 L11 62 Q12 82 4 88 L-8 86 Q-12 70 -8 20 Z', 10: 'M-8 -66 L8 -66 L9 10 L8 30 L14 64 Q18 86 8 92 L-9 88 Q-10 60 -9 10 Z', 20: 'M-9 -68 L9 -68 L11 -30 L8 16 L15 50 L12 88 L0 96 L-12 88 L-13 50 L-8 16 L-11 -30 Z', 32: 'M-8 -72 L8 -72 L12 -40 L9 -6 L10 24 L18 44 L16 78 L6 96 L-10 90 L-14 60 L-9 24 L-9 -6 L-12 -40 Z', 52: 'M-8 -74 L0 -82 L8 -74 L13 -40 L9 -10 L16 20 L10 40 L20 70 L6 98 L-4 84 L-16 92 L-14 54 L-9 20 L-9 -10 L-13 -40 Z'}[n]
-    F = fregio(sag, {1: None, 10: None}.get(n, [spirale(1, 62, 7, 1.5, -90, 1), spirale(0, 40, 4.5, 1.4, 90, -1), 'M0 30 L0 6']), s.legno, M, alt=8, bis=5, w=1.5, seme=f'fusto{n}', fondo=s.orn, bordo=0 if n < 20 else 1.8, matbordo=s.orn, passo=.2)
-    fregio('M-3 -74 L3 -74 L2.4 14 L-2.4 14 Z', None, BRUNITO, M, z=7.2, alt=1, bis=1, retro=False)
-    # arco: piastra che si assottiglia, doppio smusso, con flettente ricurvo verso chi guarda
-    d = unita(np.gradient(L, axis=0)); t = np.linspace(0, 1, len(L)); q = np.interp(t, np.linspace(0, 1, len(w)), w)[:, None] / 2 * 3; nn = np.stack([-d[:, 1], d[:, 0]], 1); mezzo = np.vstack([L + nn * q, (L - nn * q)[::-1]]); 
+# ------------------------------------------------------------------ arco (2 x 2): disegnato in piedi, pancia a sinistra, poi girato lungo la diagonale
+ARCHI = {   # mezzo arco dall'impugnatura alla punta: linea di mezzo, larghezze, spessore. Ogni livello ha la sua sagoma
+    1: ([(-26, 0), (-24, -30), (-12, -66), (12, -98)], (12, 11, 9, 6), 5),
+    10: ([(-20, 0), (-32, -22), (-26, -54), (2, -80), (6, -98), (-8, -110)], (11, 14, 13, 9, 7, 5), 6),
+    20: ([(-16, 0), (-32, -18), (-36, -46), (-12, -74), (10, -88), (12, -102), (-4, -112)], (12, 16, 15, 12, 9, 8, 5), 6.5),
+    32: ([(-14, 0), (-34, -16), (-42, -44), (-20, -72), (8, -84), (14, -98), (-2, -116)], (13, 18, 18, 14, 11, 9, 4), 7),
+    52: ([(-12, 0), (-30, -14), (-46, -40), (-26, -70), (6, -80), (16, -94), (-6, -118)], (13, 18, 19, 15, 12, 9, 3), 7)}
+def arco(n):
+    s = FASCE[n]; A, w, sp = ARCHI[n]; G = [matrice((0, 0, -43), (100 - 8, -(100 - 8), 0))]; L = liscia(A, passi=14); d = unita(np.gradient(L, axis=0)); nn = np.stack([d[:, 1], -d[:, 0]], 1); nn *= np.sign(-nn[len(L) // 3, 0]); xg = A[0][0]
+    q = np.interp(np.linspace(0, 1, len(L)), np.linspace(0, 1, len(w)), w)[:, None] / 2; fuori, dentro = L + nn * q, L - nn * q
+    if n == 52:   # schegge d'ossidiana sul dorso
+        for c, l in ((18, 12), (30, 15), (42, 11)): fuori = np.vstack([fuori[:c], [fuori[c] + nn[c] * l - d[c] * -7], fuori[c + 6:]]) if c + 6 < len(fuori) else fuori
+    if n == 32:   # due lingue di fiamma sul dorso
+        for c, l in ((20, 15), (36, 12)): k = np.exp(-((np.arange(len(fuori)) - c) / 4.) ** 2)[:, None]; fuori = fuori + nn[:len(fuori)] * k * l * .55 + d[:len(fuori)] * k * l * .7
+    if n == 10:   # nodi di corno
+        for c in (22, 40): k = np.exp(-((np.arange(len(fuori)) - c) / 2.2) ** 2)[:, None]; fuori = fuori + nn * k * 4.5
+    mezzo = np.vstack([fuori, dentro[::-1]]); mat = {1: LEGNO, 10: LEGNO, 20: s.legno, 32: s.legno, 52: OSSIDIANA}[n]
     for v in (1, -1):
-        P = mezzo * [v, 1] + [0, -43]; F = Foglio(P[:, 0].min() - 1, P[:, 1].min() - 1, P[:, 0].max() + 1, P[:, 1].max() + 1, .3, f'arco{n}{v}'); F.sagoma([P]); F.h = np.sqrt(np.clip(F.ds / 6, 0, 1)) * sp; F.strato(1, s.lama if n != 1 else LEGNO); F.strato(gr(3.2, 2.4, F.ds), s.fil if n > 1 else CUOIO)
-        if n >= 20: o = F.cordone([L[3:-6] * [v, 1] + [0, -43]] + [spirale(v * L[k][0], L[k][1] - 43, 4.4, 1.3, 0, v) for k in (14, 26)], 1.5, 1.2); F.strato(gr(.3, .7, o), s.orn)
-        for a0 in (.3, .55) if n in (1, 10) else (.28,):   # legature
-            i = int(a0 * len(L)); b = np.hypot(F.X - v * L[i][0], F.Y - L[i][1] + 43); u = np.abs((F.X - v * L[i][0]) * d[i][0] * v + (F.Y - L[i][1] + 43) * d[i][1]); k = gr(5.6, 5.2, u) * (b < 18); F.h += k * (1.4 + .5 * np.sin(u * 4.5)); F.strato(k, s.cuoio if n == 1 else s.st)
-        F.fine(lambda x, y, h: (x, -y, h + 7 + np.abs(x) ** 1.6 * .004), retro=False, trasf=G)
-        punta = L[-3] * [v, 1] + [0, -43]; zp = 11 + abs(punta[0]) ** 1.6 * .004; tubo([(punta[0], punta[1], zp), (0, 7, 13)], 1.15, tinta('#cfc0a0', .7), G); tornito([(punta[1] - 3, 3.6), (punta[1] + 4, 3.6)], s.orn, G, punta[0], z=zp - 1)
-    # staffa, blocco d'ottone, dardo, grilletto
-    if n < 20: anello(0, -70, 9, 1.9, BRUNITO, M, z=3)
-    fregio({1: 'M-13 -57 L13 -57 L13 -42 L-13 -42 Z', 10: 'M-14 -60 L14 -60 L16 -46 L0 -38 L-16 -46 Z'}.get(n, 'M0 -72 L10 -62 L22 -60 L16 -48 L12 -38 L0 -26 L-12 -38 L-16 -48 L-22 -60 L-10 -62 Z'), None, s.orn if n > 1 else BRUNITO, M, z=6, alt=4.5, bis=3, retro=False, seme='bl'); 
-    if n >= 10: (rombo if n >= 20 else cabochon)(0, -49, 5, s.gem, M, z=10)
-    tubo([(0, 6, 11.5), (0, -66, 11.5)], 1.3, LEGNO, M); fregio('M0 -92 L5.5 -72 L2 -74 L2 -66 L-2 -66 L-2 -74 L-5.5 -72 Z', None, FILO, M, z=11, alt=1.8, bis=3, retro=False)
-    for v in (1, -1): fregio(f'M{v*1} -8 L{v*5.5} -2 L{v*5.5} 8 L{v*1} 6 Z', None, s.st if n > 1 else TELA, M, z=11, alt=.8, bis=1, retro=False)
-    tubo(in3(liscia([(9, 24), (20, 30), (19, 44), (10, 46)]), 0), 1.6, s.orn, M); tubo(in3(liscia([(11, 28), (15, 34), (13, 41)]), 0), 1.4, BRUNITO, M)
-    for y in ((18, 74) if n > 1 else (74,)): fregio(f'M-13 {y-4} L13 {y-4} L13 {y+4} L-13 {y+4} Z', None, s.orn if n > 1 else CUOIO_CHIARO, M, z=1, alt=8.6, bis=4, retro=False)
-    if n == 10: nappa(-9, 80, 30, ROSSO, M, z=5, w=5)
-    if n == 52: rombo(1, 70, 6, s.gem, M, z=9)
+        P = mezzo * [1, v]; F = Foglio(P[:, 0].min() - 1, P[:, 1].min() - 1, P[:, 0].max() + 1, P[:, 1].max() + 1, .25, f'arco{n}{v}'); F.sagoma([P]); F.h = np.sqrt(np.clip(F.ds / 5, 0, 1)) * sp; F.strato(1, mat)
+        if n == 1: _legno_vivo(F, None); F.strato(gr(1.8, .8, F.ds), CUOIO_CHIARO)
+        if n == 10: F.strato(gr(-62, -70, F.Y * v), OSSO); F.strato(gr(2.6, 1.8, F.ds) * gr(-70, -62, F.Y * v), s.orn)
+        if n >= 20:   # orlo di metallo e ricami lungo il legno
+            o = gr(3.6, 2.9, F.ds); F.h += np.clip(np.sin(np.clip(F.ds / 3.6, 0, 1) * math.pi), 0, 1) ** .7 * 1.1; F.strato(o, s.orn)
+            r = F.cordone([L[8:-14] * [1, v]] + [spirale(L[k][0], L[k][1] * v, 4.6, 1.3, 0, v) for k in (16, 30)], 1.5, 1.3); F.strato(gr(.3, .7, r), s.orn)
+        for c in {1: (12, 24, 36), 10: (14, 32), 20: (24,), 32: (28,), 52: (26,)}[n]:   # legature di corda o seta
+            u = np.abs((F.X - L[c][0]) * d[c][0] + (F.Y - L[c][1] * v) * d[c][1] * v); k = gr(5.4, 5, u) * (np.hypot(F.X - L[c][0], F.Y - L[c][1] * v) < 16); F.h += k * (1.5 + .5 * np.sin(u * 4.5)); F.strato(k, s.cuoio if n == 1 else s.st)
+        F.fine(lambda x, y, h: (x, -y, h - 3 + np.abs(y) ** 1.6 * .003), retro=True, trasf=G)
+        i = -9 if n > 1 else -4; pt = L[i] * [1, v]; zp = 2 + abs(pt[1]) ** 1.6 * .003; tubo([(pt[0] + 1, pt[1], zp + sp * .5), (14 if n > 1 else 13, 0, 7)], 1.2, tinta('#e0d2b0', .7), G); anello(pt[0], pt[1], 4.2, 1.5, s.orn if n > 1 else CUOIO_CHIARO, G, z=zp + sp * .6)
+        if n >= 20: rombo(L[-14][0], L[-14][1] * v, 4.2, s.gem, G, z=zp + sp)
+    # impugnatura fasciata, ghiere, scudetto con la gemma
+    presa(s, -17, 17, 6.6, G, x=xg, stile='nastro' if n > 1 else 'spira', mat1=s.st if n > 1 else CUOIO)
+    for y in (-18, 18): ghiera(s, y - 3, y + 3, 7.4, G, x=xg, mat=s.orn if n > 1 else BRUNITO)
+    if n >= 20: fregio(f'M{xg-1} -20 L{xg+7} -9 L{xg+6} 0 L{xg+7} 9 L{xg-1} 20 L{xg-9} 11 L{xg-19} 0 L{xg-9} -11 Z', None, s.orn, G, z=6, alt=4.5, bis=3.5, retro=False, seme='scu'); rombo(xg - 3, 0, 5.4, s.gem, G, z=10)
+    # freccia incoccata: asta, punta, penne
+    zf = 13 if n >= 20 else 9; pn = {1: TELA, 10: ROSSO, 20: AVORIO, 32: ROSSO, 52: VIOLA}[n]; tubo([(18, 0, 8), (-74, 0, zf)], 1.7, LEGNO, G)
+    fregio({1: 'M-92 0 L-72 -7 L-75 0 L-72 7 Z', 10: 'M-94 0 L-72 -8 L-64 -12 L-70 -2 L-70 2 L-64 12 L-72 8 Z'}.get(n, 'M-98 0 L-82 -9 L-66 -6 L-72 0 L-66 6 L-82 9 Z'), None, FILO, G, z=zf - 1, alt=2.4, bis=4, retro=False, seme='pun')
+    for v in (1, -1): fregio([np.array([(-8, v * 1), (0, v * 8), (18, v * 8), (13, v * 1)])], [np.array([(x, v * 1.6), (x + 6, v * 7)]) for x in (-4, 1, 6)], pn, G, z=8.5, alt=1.1, bis=1, w=.5, retro=False, seme=f'pnn{v}')
+    if n == 1: nappa(xg - 2, 20, 26, TELA, G, z=5, w=4)
+    if n == 10: [penna(L[-1][0] + 2 + k * 5, -L[-1][1] - 6 - k * 3, 30, a, (AVORIO, ROSSO)[k], [*G], z=3 + k, w=4.5) for k, a in enumerate((60, 88))]
+    if n == 32: nappa(L[30][0] + 6, -L[30][1] - 2, 30, ROSSO, G, z=7, nodo=ORO, w=5)
     return 2, 2
 
 # ------------------------------------------------------------------ bastone e bacchetta
@@ -236,4 +247,4 @@ def bacchetta(n):
     return 1, 2
 
 T5 = [1, 10, 20, 32, 52]
-FORME = {'spada': (spada, T5, {}), 'spadone': (spadone, T5, {}), 'lama_oscura': (lama_oscura, T5, {'alone': .35}), 'pugnali': (pugnali, T5, {}), 'balestra': (balestra, T5, {}), 'bastone': (bastone, T5, {'alone': .3}), 'bacchetta': (bacchetta, T5, {'alone': .3})}
+FORME = {'spada': (spada, T5, {}), 'spadone': (spadone, T5, {}), 'lama_oscura': (lama_oscura, T5, {'alone': .35}), 'pugnali': (pugnali, T5, {}), 'arco': (arco, T5, {}), 'bastone': (bastone, T5, {'alone': .3}), 'bacchetta': (bacchetta, T5, {'alone': .3})}

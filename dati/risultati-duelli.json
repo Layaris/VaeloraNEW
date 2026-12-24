@@ -63,8 +63,8 @@
    }
   },
   {
-   "id": "via_balestra",
-   "nome": "Via della Balestra",
+   "id": "via_arco",
+   "nome": "Via dell'Arco",
    "classe": "Ninja",
    "vittorie": {
     "30": 51.4,
@@ -168,7 +168,7 @@
    "via_lama": null,
    "via_scudo": 39.8,
    "via_pugnale": 47.3,
-   "via_balestra": 58.8,
+   "via_arco": 58.8,
    "via_lama_oscura": 41.2,
    "via_eclissi": 48.4,
    "via_fenice": 48.6,
@@ -178,7 +178,7 @@
    "via_lama": 60.2,
    "via_scudo": null,
    "via_pugnale": 44.5,
-   "via_balestra": 46,
+   "via_arco": 46,
    "via_lama_oscura": 49.1,
    "via_eclissi": 35.3,
    "via_fenice": 43.8,
@@ -188,17 +188,17 @@
    "via_lama": 52.7,
    "via_scudo": 55.5,
    "via_pugnale": null,
-   "via_balestra": 52.8,
+   "via_arco": 52.8,
    "via_lama_oscura": 51.8,
    "via_eclissi": 46.8,
    "via_fenice": 40.9,
    "via_fulmine": 63.3
   },
-  "via_balestra": {
+  "via_arco": {
    "via_lama": 41.2,
    "via_scudo": 54,
    "via_pugnale": 47.3,
-   "via_balestra": null,
+   "via_arco": null,
    "via_lama_oscura": 46,
    "via_eclissi": 36.7,
    "via_fenice": 63,
@@ -208,7 +208,7 @@
    "via_lama": 58.8,
    "via_scudo": 50.9,
    "via_pugnale": 48.2,
-   "via_balestra": 54,
+   "via_arco": 54,
    "via_lama_oscura": null,
    "via_eclissi": 50,
    "via_fenice": 43.3,
@@ -218,7 +218,7 @@
    "via_lama": 51.6,
    "via_scudo": 64.7,
    "via_pugnale": 53.2,
-   "via_balestra": 63.3,
+   "via_arco": 63.3,
    "via_lama_oscura": 50,
    "via_eclissi": null,
    "via_fenice": 50.9,
@@ -228,7 +228,7 @@
    "via_lama": 51.4,
    "via_scudo": 56.3,
    "via_pugnale": 59.1,
-   "via_balestra": 37,
+   "via_arco": 37,
    "via_lama_oscura": 56.7,
    "via_eclissi": 49.1,
    "via_fenice": null,
@@ -238,7 +238,7 @@
    "via_lama": 48.4,
    "via_scudo": 49.2,
    "via_pugnale": 36.8,
-   "via_balestra": 45.6,
+   "via_arco": 45.6,
    "via_lama_oscura": 45.9,
    "via_eclissi": 47.3,
    "via_fenice": 49,
@@ -248,7 +248,7 @@
  "scontroPeggiore": {
   "30": {
    "v": 36.5,
-   "chi": "Via della Balestra",
+   "chi": "Via dell'Arco",
    "contro": "Via dell'Eclissi"
   },
   "50": {
