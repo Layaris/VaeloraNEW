@@ -176,7 +176,8 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
 
   // ---------------------------------------------------------------- pozioni
   function bevi(e: Entita, tipo: 'vita' | 'mana'): boolean {
-    const st = e.g!.stato, l = lavoro(e), P = POZIONI[tipo], s = l.pozione[tipo]; if (!P || e.morto) return true;
+    if (tipo !== 'vita' && tipo !== 'mana') return true;      // 'constructor' e simili passerebbero da POZIONI[tipo]
+    const st = e.g!.stato, l = lavoro(e), P = POZIONI[tipo], s = l.pozione[tipo]; if (e.morto) return true;
     if (st.pozioni[tipo] < 1) return dillo(e, 'pozione', false, 'finite'); if (s.prontaA > m.ora + EPS) return dillo(e, 'pozione', false, 'in_ricarica');
     const c = classeDi(st.classe), tipica = tipo === 'vita' ? curvaDi(st.livello).giocatoreTipico.vita : manaMassimo({ lv: st.livello, stat: c.base, moltClasse: c.mana });
     st.pozioni[tipo]--; s.prontaA = m.ora + P.ricarica; s.finoA = m.ora + P.sec; s.alSecondo = (tipica * P.quota * (1 + l.b.pozioni)) / P.sec; m.sporca(e, 'pozioni');
