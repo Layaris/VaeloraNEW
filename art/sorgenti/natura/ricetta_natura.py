@@ -112,11 +112,12 @@ def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, f
         D = dim*k; largo = P[:, 1] > tronco[-1][1]*.8; utili = np.where(largo & (dist <= D*1.15) & ((~vero) | (R < np.quantile(R, .80))))[0]
         rr = np.random.default_rng(seme+7); fz = rr.uniform(0, 6.28, 6); W = 2.1/dim if not gig else 1.35; Q = P[utili]
         buco = np.sin(Q[:, 0]*W+fz[0])*np.sin(Q[:, 1]*W*1.3+fz[1])+np.sin(Q[:, 2]*W+fz[2])*np.sin((Q[:, 0]+Q[:, 1])*W*.8+fz[3]); C = np.array([n[:3] for n in nuvole]); tutto = C.mean(0)   # vuoti: si vedono cielo e rami
-        utili = utili[buco < .5]; peso = .10+dist[utili]/D; figli = np.bincount(G[1:], minlength=len(P)); peso += .9*(figli[utili] == 0); t = rr.choice(utili, q, p=peso/peso.sum()); base = su[t]; g = np.where(G[base] >= 0, G[base], 0)
+        utili = utili[buco < (.28 if gig else .42)]; peso = .10+dist[utili]/D; figli = np.bincount(G[1:], minlength=len(P)); peso += .9*(figli[utili] == 0); t = rr.choice(utili, q, p=peso/peso.sum()); base = su[t]; g = np.where(G[base] >= 0, G[base], 0)
         verso = P[t]-P[base]; lv = np.linalg.norm(verso, axis=1); cresce = P[base]-P[g]; cresce /= np.linalg.norm(cresce, axis=1)[:, None]+1e-9; d0 = np.where((lv > .15)[:, None], verso/(lv[:, None]+1e-9), cresce); fuori = P[base]-tutto; fuori /= np.linalg.norm(fuori, axis=1)[:, None]+1e-9
         dirz = d0+.45*fuori+rr.normal(0, .42, (q, 3))+A3(0, .14, 0); L = np.clip(lv+.45*D, D*.80, D*1.55)*rr.uniform(.82, 1.12, q); rosa = rr.random(q) < .30
         L[rosa] = D*rr.uniform(.75, 1.1, rosa.sum()); dirz[rosa] = rr.normal(size=(rosa.sum(), 3)); parti = [schede(P[base[s]], dirz[s], L[s], (L[s]*.92 if c == 0 else L[s]), rr, nuvole, np.full(s.sum(), ce), c, tutto) for s, ce, c in ((~rosa, 0, 0), (rosa, 1, .5)) if s.any()]
         v, uv, nn, prof, alto = [np.concatenate(z) for z in zip(*parti)]
+        sb = rr.normal(0, .30, (q, 1, 3)); nn = nn+sb; nn /= np.linalg.norm(nn, axis=2, keepdims=True)      # ogni rametto prende la luce un po' a modo suo: niente palle lisce
         occ = np.clip(interno+.62*prof**1.4+.16*alto, .25, 1); fatti.append(foglie_blender(nome+'_foglie'+suf, v, uv, nn, occ, tinta+rr.uniform(-scarto, scarto, q)+.05*alto, .20+.16*np.clip(prof, 0, 1)))
     return fatti
 
@@ -140,7 +141,7 @@ def gigante():
     for k in range(20): x, y, z, a, b, c = N[k % len(N)]; g = r.uniform(0, 6.283); q = r.uniform(1.25, 1.55); M.append((x+np.cos(g)*a*q, y+r.uniform(-.5, .25)*b, z+np.sin(g)*c*q, .55, .28, .55))
     N = M
     T = [(0, -.3, 0), (.05, .8, 0), (-.25, 2.2, .05), (-.05, 3.6, 0), (.35, 4.9, -.05), (.55, 5.8, 0)]
-    return albero('albero_gigante', N, T, 11, .80, 1.06, 7000, 7600, .42, .012, l1=.25, taglio=.020, ucci=.50, interno=.42, scarto=.12)
+    return albero('albero_gigante', N, T, 11, .80, 1.42, 5400, 7600, .42, .012, l1=.25, taglio=.020, ucci=.50, interno=.42, scarto=.12)
 def medio_a(): return albero('albero_a', apri([(-.3, 7.7, 0, 2.0, 1.3, 1.9), (-2.4, 6.0, .5, 1.7, 1.0, 1.6), (2.3, 6.4, -.3, 1.8, 1.1, 1.7), (.8, 9.0, -.3, 1.4, .9, 1.4), (.1, 5.6, 1.6, 1.5, 1.0, 1.4), (-.2, 5.4, -1.7, 1.5, 1.0, 1.4)], 3), [(0, -.2, 0), (.1, 1.4, 0), (-.05, 2.8, .1), (.1, 3.8, 0)], 21, .25, 1.0, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
 def medio_b(): return albero('albero_b', apri([(-1.7, 6.2, .3, 2.2, 1.1, 1.9), (2.1, 6.9, .5, 2.0, 1.0, 1.8), (.2, 8.2, -.6, 2.0, 1.0, 1.8), (3.4, 5.4, -.9, 1.5, .7, 1.4), (-3.5, 5.1, .9, 1.4, .7, 1.3), (.3, 6.4, 2.3, 1.5, .8, 1.4), (-.4, 6.0, -2.5, 1.5, .8, 1.4)], 4), [(0, -.2, 0), (-.15, 1.2, .05), (.15, 2.5, 0), (.05, 3.4, -.1)], 33, .28, 1.02, 900, 1300, .34, .012, l1=.30, interno=.36, ucci=.52)
 def cespuglio():
@@ -188,8 +189,18 @@ def pinnacolo_vicino(nome, seme, H, R, sat, quanti, lontano=False):
         if presi and np.min(np.linalg.norm(np.array(presi)[:, :3]-p[:3], axis=1)) < (2.0 if lontano else 1.5): continue
         presi.append(p)
         if len(presi) >= (620 if lontano else 290): break
-    if lontano: P_ = np.array(presi); return ob+[chiome_pinnacolo(nome+'_foglie', P_, seme, .95), chiome_pinnacolo(nome+'_foglie_l1', P_[::3], seme, 1.45)]
-    return ob+[chiome_pinnacolo(nome+'_foglie', np.array(presi), seme, .66, 4)]
+    if lontano: P_ = np.array(presi); d = {o.name.split('_')[-1]: o for o in ob}; primo = ob[0]; return ob+[chiome_pinnacolo(nome+'_foglie', aggancia(P_, primo), seme, .95), chiome_pinnacolo(nome+'_foglie_l1', aggancia(P_[::3], d['l1']), seme, 1.45), chiome_pinnacolo(nome+'_foglie_l2', aggancia(P_[::6], d['l2']), seme, 2.0)]
+    return ob+[chiome_pinnacolo(nome+'_foglie', aggancia(np.array(presi), ob[0]), seme, .66, 4)]
+
+def aggancia(P, ob):
+    """Sposta ogni pianta sul punto più vicino della roccia davvero disegnata a quel dettaglio: niente ciuffi nel vuoto."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    me = ob.data; T = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); Q = np.array(P); buoni = []
+    for i, p in enumerate(Q):
+        c, n, _, d = T.find_nearest(Vector((p[0], -p[2], p[1])))
+        if c is not None and d < 3.5: Q[i, :3] = (c.x, c.z, -c.y); buoni.append(i)
+    return Q[buoni]
 
 def unit_(v): return v/(np.linalg.norm(v, axis=-1, keepdims=True)+1e-9)
 
@@ -228,7 +239,7 @@ def chiome_pinnacolo(nome, P, seme, k0=1., k=3):
     """Arbusti e pinetti aggrappati: ogni ciuffo parte dalla pietra e sale verso fuori, mai sospeso."""
     r = np.random.default_rng(seme); V, U, N, O, T = [], [], [], [], []
     for p in P:
-        n = A3(p[3], p[4], p[5]) if P.shape[1] == 6 else A3(p[6], p[3], p[7]); s = r.uniform(.62, 1.25)*k0*(1.15 if P.shape[1] > 6 and p[5] else 1); h = 3.3*s; c = p[:3]-n*.12*s; su_ = unit(n*.55+A3(0, 1, 0)); a = r.uniform(0, 6.283); t1 = unit(np.cross(su_, A3(np.cos(a), .1, np.sin(a)))); t2 = np.cross(su_, t1)
+        n = A3(p[3], p[4], p[5]) if P.shape[1] == 6 else A3(p[6], p[3], p[7]); s = r.uniform(.62, 1.25)*k0*(1.15 if P.shape[1] > 6 and p[5] else 1); h = 3.3*s; c = p[:3]-n*.22*s; su_ = unit(n*.55+A3(0, 1, 0)); a = r.uniform(0, 6.283); t1 = unit(np.cross(su_, A3(np.cos(a), .1, np.sin(a)))); t2 = np.cross(su_, t1)
         an = a+np.arange(k)/k*6.283; D = su_+(t1*np.cos(an)[:, None]+t2*np.sin(an)[:, None])*r.uniform(.25, .75, (k, 1)); nuv = [(*(c+su_*h*.45), 1.6*s, 1.7*s, 1.6*s)]
         v, u, nn, prof, alto = schede(np.repeat(c[None], k, 0), D, h*r.uniform(.8, 1.2, k), h*r.uniform(.9, 1.15, k), r, nuv, r.choice((0, 3), k), 0, c-su_*s); V.append(v); U.append(u); N.append(nn); O.append(np.clip(.66+.3*r.random(k), 0, 1)); T.append(.47+r.uniform(-.13, .13, k))
     return foglie_blender(nome, np.concatenate(V), np.concatenate(U), np.concatenate(N), np.concatenate(O), np.concatenate(T), np.zeros(sum(len(x) for x in V)))
@@ -238,7 +249,6 @@ def pinnacoli():
     o = []
     for n, s, H, R, sat in (('pinnacolo_a', 3, 100, 34, 5), ('pinnacolo_b', 8, 104, 38, 6), ('pinnacolo_c', 14, 72, 24, 4)):
         ob, P = pinnacolo(n, s, H, R, sat); bpy.data.objects.remove(ob); o += pinnacolo_vicino(n, s, H, R, sat, (('_l1', 4800), ('_l2', 2000), ('_l3', 800)) if n[-1] == 'c' else (('', 13500), ('_l1', 5000), ('_l2', 2300), ('_l3', 950)), True)
-        o += [chiome_pinnacolo(n+'_foglie_l2', P[::6], s, 2.05)]
     for n, s, H, R, sat, q in (('b', 8, 104, 38, 6, 20500), ('c', 14, 72, 24, 4, 17500)): o += pinnacolo_vicino('parete_'+n, s, H, R, sat, q)
     return o
 
@@ -317,9 +327,10 @@ def tana():
          M(203, (4.0, 1.10, 2.7), (.05, 4.15, -.4), 8, (7, -4), giu=-1.), M(204, (2.9, 1.2, 2.1), (-1.2, 5.25, -1.7), 60, (3, 7), giu=-1.),     # architrave e lastrone sopra
          M(205, (3.6, 3.6, 2.6), (.2, 1.4, -4.4), 100), M(206, (2.4, 2.1, 2.2), (-5.4, .5, -1.6), 40, (0, 10)), M(207, (2.3, 2.5, 2.1), (5.3, .4, -2.0), 130, (0, -9)),
          M(208, (1.5, 1.2, 1.4), (-6.9, .1, .7), 80), M(209, (1.35, .95, 1.2), (5.9, .1, 1.0), 10, (6, 0)), M(210, (.9, .75, .85), (3.5, .05, 2.5), 50), M(211, (.75, .5, .7), (-3.9, .05, 2.6), 30), M(212, (.45, .36, .5), (-2.2, .02, 3.1), 70, liv=4), M(213, (1.6, 1.9, 1.5), (2.3, 4.3, -3.0), 25, (0, 12), giu=-1.)]
+    p += [M(221, (2.4, 1.9, 2.1), (-3.6, 3.7, -5.6), 20, (6, -14)), M(222, (2.1, 2.3, 1.9), (3.9, 3.5, -6.2), 75, (-4, 12)), M(223, (2.8, 1.5, 2.3), (.4, 4.7, -7.6), 140, (8, 0)), M(224, (1.7, 1.6, 1.8), (-7.6, 1.9, -5.8), 210, (0, 14)), M(225, (1.9, 1.5, 1.7), (7.9, 1.7, -5.4), 300, (4, -10))]   # spuntoni che rompono il dosso
     p.append(M(230, (3.0, 2.8, .7), (0, 1.3, -2.0), liv=4))                                              # fondo nero
     buio = lambda P: 1-.985*liscio(2.9, 2.1, np.abs(P[:, 0]+.05)+.20*np.maximum(0, P[:, 1]-1.2))*liscio(3.9, 3.0, P[:, 1])*liscio(1.5, .2, P[:, 2])       # la bocca si perde nel nero
-    f = pietre_blender('tana', p, (('', 5200), ('_l1', 1300)), ao_dist=4., minimo=.10, scuri=buio); return f
+    f = pietre_blender('tana', p, (('', 6000), ('_l1', 1500)), ao_dist=4., minimo=.10, scuri=buio); return f
 
 def ossa():
     """Resti davanti alla tana: gabbia toracica di cervo, teschio con corna, ossa lunghe sparse."""

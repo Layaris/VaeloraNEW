@@ -50,5 +50,5 @@ def finisci(im):
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
 V = ['#47592a', '#536830', '#617637', '#3c4d24', '#75863f', '#4d602b']
-c = [finisci(rametto(235, 96, 36, V+['#7e8d44'])), finisci(grappolo(205, 110, 32, V+['#8a9440'], .41, .85)), finisci(felce()), finisci(grappolo(330, 104, 32, ['#656a2b', '#7a7f33', '#8f9142', '#545a26'], .42))]
+c = [finisci(rametto(128, 138, 50, V+['#7e8d44'])), finisci(grappolo(112, 146, 46, V+['#8a9440'], .41, .85)), finisci(felce()), finisci(grappolo(330, 104, 32, ['#656a2b', '#7a7f33', '#8f9142', '#545a26'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])
