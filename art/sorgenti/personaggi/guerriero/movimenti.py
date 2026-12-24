@@ -255,13 +255,13 @@ def corsa(p, u, t):
     """La sciabola viaggia bassa e indietro sul fianco destro: il braccio è disteso ma vivo, dondola meno dell'altro; la spalla e poi il polso arrivano in ritardo e la lama sussulta a ogni appoggio."""
     a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.0); s2 = math.sin(2 * a - .9)            # q 1 = braccio destro avanti (piede sinistro a terra)
     p['bacr'] = V(p['bacr'][0], -5. * math.cos(a - .75), -9. * math.cos(a - .1)); p['pet'] = p['pet'] + V(0, 1.5 * math.cos(a - .75), 0)            # il bacino gira al contrario delle spalle e scende dal lato della gamba libera
-    p['md'] = V(-.40 + .015 * q, .10 - .13 * q, -.525 + .026 * s2 - .036 * urto(u, .10, .17)); p['gor'] = V(-.70, .60, .05); p['lama'] = norm(V(-.40 - .06 * d, .90, -.18 + .10 * d + .06 * math.sin(2 * a - 1.9) - .15 * urto(u, .13, .2))) @ eul(p['pet'] * V(1, 1, .42)); p['sr'] = V(-3 + 3 * s2, 7 * q); p['sl'] = V(1, -6 * q); p['pugno'] = V(.92)
+    p['md'] = V(-.40 + .015 * q, .10 - .13 * q, -.525 + .026 * s2 - .036 * urto(u, .10, .17)); p['gor'] = V(-.70, .60, .05); p['lama'] = norm(V(-.52 - .03 * d, .90, -.18 + .10 * d + .06 * math.sin(2 * a - 1.9) - .15 * urto(u, .13, .2))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-3 + 3 * s2, 7 * q); p['sl'] = V(1, -6 * q); p['pugno'] = V(.92)
 def passo(p, u, t):
     """Camminata diritta e sciolta: il bacino gira contro le spalle e cede dal lato libero, il braccio sinistro pende e dondola quasi disteso, la sciabola pesa e arriva in ritardo."""
     a = 2 * math.pi * u; q = math.cos(a - .45); d = math.cos(a - 1.35); s2 = math.sin(2 * a - 1.1); l = math.cos(a - .30)                         # l 1 = braccio sinistro indietro
     p['bacr'] = V(p['bacr'][0], -4. * math.cos(a - .95), -6.5 * math.cos(a - .05)); p['pet'] = p['pet'] * V(1, .6, 1)
-    p['md'] = V(-.415, .02 - .13 * q, -.565 + .016 * s2); p['gor'] = V(-.62, .65, .05); p['lama'] = norm(V(-.56 - .08 * d, .80, -.36 + .11 * d + .05 * math.sin(2 * a - 1.9))) @ eul(p['pet'] * V(1, 1, .5)); p['sr'] = V(1.5 * s2, 5 * q); p['sl'] = V(0, -4 * q); p['pugno'] = V(.55)
-    p['ml'] = V(.29 + .02 * l, -.03 + .20 * l, -.625 + .035 * l * l + .012 * s2); p['gol'] = V(.55, .80, .05)
+    p['md'] = V(-.415, .02 - .13 * q, -.565 + .016 * s2); p['gor'] = V(-.62, .65, .05); p['lama'] = norm(V(-.64 - .02 * d, .80, -.30 + .11 * d + .05 * math.sin(2 * a - 1.9))) @ eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(1.5 * s2, 5 * q); p['sl'] = V(0, -4 * q); p['pugno'] = V(.55)
+    p['ml'] = V(.265 + .02 * l, -.03 + .21 * l, -.655 + .035 * l * l + .012 * s2); p['gol'] = V(.30, .95, .05)
 def giro(p, u, t):
     """Due giri e mezzo (contando la carica e l'uscita del busto) attorno al piede sinistro, che fa da perno sulla pianta; il destro spazza basso. La testa resta sul bersaglio e poi scatta."""
     a = curva([0, .13, .165, .27, .54, .81, .91, .97], [[0], [-44], [-46], [76], [360], [640], [708], [720]], u)[0, 0]; perno = V(.05, -.10, 0); Z = rz(math.radians(a)); w = float(liscio(.13, .24, u) * (1 - liscio(.82, .93, u)))
