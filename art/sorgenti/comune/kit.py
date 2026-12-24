@@ -86,30 +86,31 @@ class Maglia:
         t = np.linspace(0, 1, n+1)[None, :, None]; q = np.linspace(0, 1, m+1)[:, None, None]; P = (a*(1-t)+b*t)*(1-q)+(d*(1-t)+c*t)*q
         if cella is not None: uv = (cella[0]/4+.004, cella[1]/4+.004, (cella[0]+w)/4-.004, (cella[1]+h)/4-.004)
         if uv is None:
-            lx, ly = np.linalg.norm(b-a), np.linalg.norm(d-a); k = {'assi': .5, 'intonaco': .33, 'pietra': .5, 'lastre': .33}.get(strato, .5); o = s.r.random(2); uv = (o[0], o[1]-ly*k, o[0]+lx*k, o[1])
+            lx, ly = np.linalg.norm(b-a), np.linalg.norm(d-a); k = {'assi': .5, 'intonaco': .33, 'pietra': .5, 'lastre': .33}.get(strato, .5); o = s.r.random(2); o[1] = 1. if strato == 'intonaco' else o[1]; uv = (o[0], o[1]+(1-ly*k if ly*k < 1 else 0)*0-ly*k, o[0]+lx*k, o[1])
         U = np.stack(np.broadcast_arrays(uv[0]+(uv[2]-uv[0])*t[..., 0], uv[3]+(uv[1]-uv[3])*q[..., 0]), -1); s.rete(P, U, strato, ti, vento)
         if doppio: s.rete(P, U, strato, ti, vento, gira=True)
-    def blocco(s, x0, y0, z0, x1, y1, z1, strato='pietra', seg=1.2, tinta=None, smusso=.03):
+    def blocco(s, x0, y0, z0, x1, y1, z1, strato='pietra', seg=1.2, tinta=None, smusso=.03, cella=None):
         """Volume di muratura con spigolo smussato in alto."""
         strato = 'sasso' if strato == 'pietra' and (min(x1-x0, z1-z0) < 1.35 or y1-y0 < .5) else strato; ti = s.var(.06) if tinta is None else tinta; k = smusso; n = lambda l: max(1, int(np.ceil(abs(l)/seg)))
         kk = {'pietra': .5, 'lastre': .33, 'intonaco': .33, 'assi': .5}.get(strato, .5)
         X = [(x0, x1, z1, 0), (x1, x0, z0, 2), (z1, z0, x1, 1), (z0, z1, x0, 3)]
         for a, b, c, q in X:
             m, l = n(y1-y0), n(b-a); t = np.linspace(a, b, l+1); y = np.r_[np.linspace(y0, y1-k, m+1), y1]; T, Y = np.meshgrid(t, y); C = np.full(T.shape, c, float); seg_n = {0: 1, 2: -1, 1: 1, 3: -1}[q]; C[-1] -= seg_n*k
-            T2 = T.copy(); T2[-1] = np.clip(T[-1], min(a, b)+k, max(a, b)-k); P = np.stack([T2, Y, C], -1) if q in (0, 2) else np.stack([C, Y, T2], -1); s.rete(P, np.stack([(T-a)*np.sign(b-a)*kk+q*.31, -Y*kk], -1), strato, ti)
-        l, m = n(x1-x0), n(z1-z0); T, Z = np.meshgrid(np.linspace(x0+k, x1-k, l+1), np.linspace(z1-k, z0+k, m+1)); s.rete(np.stack([T, np.full(T.shape, y1), Z], -1), np.stack([T*kk, Z*kk], -1), strato, ti)
+            T2 = T.copy(); T2[-1] = np.clip(T[-1], min(a, b)+k, max(a, b)-k); P = np.stack([T2, Y, C], -1) if q in (0, 2) else np.stack([C, Y, T2], -1); s.rete(P, np.stack([(T-a)*np.sign(b-a)*kk+q*.31, -Y*kk], -1) if cella is None else np.stack([(cella[0]+.03+.94*(T-a)/(b-a))/4, (cella[1]+.97-.94*(Y-y0)/(y1-y0))/4], -1), strato if cella is None else 'dettagli', ti)
+        l, m = n(x1-x0), n(z1-z0); T, Z = np.meshgrid(np.linspace(x0+k, x1-k, l+1), np.linspace(z1-k, z0+k, m+1)); s.rete(np.stack([T, np.full(T.shape, y1), Z], -1), np.stack([T*kk, Z*kk], -1) if cella is None else np.stack([(cella[0]+.03+.94*(T-x0)/(x1-x0))/4, (cella[1]+.03+.94*(Z-z0)/(z1-z0))/4], -1), strato if cella is None else 'dettagli', ti)
 
 # ------------------------------------------------------------------ tetti
 class Tetto:
     """Tetto a pianta rettangolare: a = mezza lunghezza (X), b = mezza profondità (Z), misurate alla gronda; H = salita fino al colmo;
     g = rientro del padiglione (0 = a capanna, b = padiglione intero, in mezzo = misto con timpano). prof = profondità coperta (per le tettoie di giro)."""
-    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.20, corso=.30, ricco=True, kc=.72, corna=1.):
-        t.a, t.b, t.y, t.H, t.g, t.D, t.k, t.U, t.S, t.c, t.cu, t.sp, t.p, t.L, t.ricco, t.tim, t.kc, t.corna = a, b, y, H, g, (prof or b), k, alza, spinta, min(c, b), curva, sporto, passo, corso, ricco, tim, kc, corna
+    def __init__(t, a, b, y, H, g=0, prof=None, k=.62, alza=.55, spinta=.35, c=2.6, curva=1.9, sporto=1.2, tim=.62, passo=.20, corso=.30, ricco=True, kc=.72, corna=1., dritto=0):
+        t.a, t.b, t.y, t.H, t.g, t.D, t.k, t.U, t.S, t.c, t.cu, t.sp, t.p, t.L, t.ricco, t.tim, t.kc, t.corna, t.dritto = a, b, y, H, g, (prof or b), k, alza, spinta, min(c, b), curva, sporto, passo, corso, ricco, tim, kc, corna, dritto
         t.tot = b                                                            # la curva è pensata sulla profondità intera
     def quota(t, d): q = np.clip(d/t.tot, 0, 1.2); return t.y+t.H*(t.k*q+(1-t.k)*q**t.cu)
     def pt(t, lato, x, d, su=0.):
         """lato 0 = fronte (+Z), 1 = destra (+X), 2 = retro, 3 = sinistra. x lungo la gronda, d verso il colmo."""
         x, d = np.broadcast_arrays(np.asarray(x, float), np.asarray(d, float)); h = t.a if lato % 2 == 0 else t.b; e = np.clip(h-np.abs(x), 0, None)
+        if t.dritto and lato % 2 == 0: e = np.where(x*t.dritto*(1 if lato == 0 else -1) > 0, 99, e)
         f = np.clip(1-e/t.c, 0, 1)**2.2*np.clip(1-d/t.c, 0, 1)**(2.2 if t.g > 0 else 1.2); y = t.quota(d)+t.U*f+su; o = t.S*f/1.414
         X = x+np.sign(x)*o; Z = (t.b if lato % 2 == 0 else t.a)-d+o
         if lato == 0: return np.stack([X, y, Z], -1)
@@ -122,11 +123,12 @@ class Tetto:
     def costruisci(t, m, travetti=True, figure=True, lati=(0, 1, 2, 3), colmo=True, tinta=.5, sott=.14):
         p = t.p; alt = .058*p/.20
         for lato in lati:
-            if lato % 2 == 1 and t.g <= 0: continue
+            if lato % 2 == 1 and (t.g <= 0 or lato == {1: 1, -1: 3}.get(t.dritto)): continue
+            ds = t.dritto*(1 if lato == 0 else -1) if lato % 2 == 0 else 0
             h = t.a if lato % 2 == 0 else t.b; D = t.D if lato % 2 == 0 else min(t.D, t.g); n = int(round(2*h/p)); pp = 2*h/n; nr = max(1, int(round(D/t.L))); dr = D/nr
             ko = np.array([-.29, -.16, .16, .29, .71]) if t.ricco else np.array([-.29, 0, .29, .71]); ox = ko*pp; oy = np.array([.0, alt*.92, alt*.92, .0, .0]) if t.ricco else np.array([0, alt*1.1, 0, 0]); uo = .29+ko
             for i in range(n):
-                x = -h+(i+.5)*pp; e = h-abs(x); dm = D if (lato % 2 == 0 and e >= t.g) else min(D, e)
+                x = -h+(i+.5)*pp; e = 99 if ds and x*ds > 0 else h-abs(x); dm = D if (lato % 2 == 0 and e >= t.g) else min(D, e)
                 if dm < .05: continue
                 nn = max(1, int(np.ceil(dm/dr-.05))); P = []; UV = []; ti = tinta+m.r.uniform(-.05, .05)
                 for j in range(nn):
@@ -141,13 +143,13 @@ class Tetto:
                     c = t.pt(lato, x, -.055, alt*.35); an = np.linspace(0, 2*np.pi, 7)[:-1]; r = .29*pp*1.08; ax = [A3(1, 0, 0), A3(0, 0, -1), A3(-1, 0, 0), A3(0, 0, 1)][lato]
                     q = c+np.outer(np.cos(an)*r, ax)+np.outer(np.sin(an)*r, A3(0, 1, 0)); m.grezzo(q, np.stack([(.5+.48*np.cos(an))/4, (2.5-.48*np.sin(an))/4], -1), [[0, k, k+1] for k in range(1, 5)], 'dettagli', tinta)
             # sotto: tavolato, bordo e travetti
-            nd = 6 if t.ricco else 3; nx = max(4, int(h*2/(.8 if t.ricco else 2))); d = np.linspace(0, D, nd+1); q = np.linspace(-1, 1, nx+1); X = q[None]*t.lim(lato, d)[:, None]; DD = np.repeat(d[:, None], nx+1, 1)
+            nd = 6 if t.ricco else 3; nx = max(4, int(h*2/(.8 if t.ricco else 2))); d = np.linspace(0, D, nd+1); q = np.linspace(-1, 1, nx+1); X = q[None]*t.lim(lato, d)[:, None]; X = np.where((q[None]*ds > 0) & (ds != 0), q[None]*h, X); DD = np.repeat(d[:, None], nx+1, 1)
             G = t.pt(lato, X, DD, -sott); m.rete(G, np.stack([X*.5, DD*.5], -1), 'assi', .34, gira=True)
             B = np.stack([t.pt(lato, X[0], 0, -sott), t.pt(lato, X[0], 0, .02)]); m.rete(B, np.stack([np.stack([X[0]*.5, 0*X[0]], -1), np.stack([X[0]*.5, 0*X[0]+.08], -1)]), 'legno', .42)
             if travetti and t.ricco:
                 pr = min(t.sp+.25, D); nt = int(2*h/.33)
                 for i in range(nt+1):
-                    x = -h+.12+(2*h-.24)*i/nt; e = h-abs(x); dl = min(pr, max(e, .35) if t.g > 0 else pr); dd = np.linspace(.06, dl, 3 if t.ricco else 2)
+                    x = -h+.12+(2*h-.24)*i/nt; e = 99 if ds and x*ds > 0 else h-abs(x); dl = min(pr, max(e, .35) if t.g > 0 else pr); dd = np.linspace(.06, dl, 3 if t.ricco else 2)
                     V = t.pt(lato, np.full(len(dd), x), dd, -sott-.045); m.spazza(V, [(.037, -.045), (.037, .045), (-.037, .045), (-.037, -.045)], 'legno', tinta=.5, uvs=(.5, .5))
         # creste dei padiglioni (displuvi)
         sez = [(.13, -.10), (.13, .05), (.08, .09), (.075, .24), (.105, .27), (.06, .34), (-.06, .34), (-.105, .27), (-.075, .24), (-.08, .09), (-.13, .05), (-.13, -.10)] if t.ricco else [(.13, -.10), (.09, .32), (-.09, .32), (-.13, -.10)]
@@ -156,7 +158,7 @@ class Tetto:
             for sx in (1, -1):
                 for la in (0, 2):
                     destra = (sx > 0) == (la == 0)
-                    if la not in lati or (1 if destra else 3) not in lati: continue
+                    if la not in lati or (1 if destra else 3) not in lati or (t.dritto and sx*(1 if la == 0 else -1) == t.dritto): continue
                     dm = min(t.g, t.D); d = np.linspace(dm, 0, 9); V = t.pt(la, sx*(t.a-d), d, .05); out = unit((V[-1]-V[-2])*A3(1, 0, 1)); fine = V[-1]
                     ricc = [fine+out*.20+A3(0, .05, 0), fine+out*.38+A3(0, .16, 0), fine+out*.48+A3(0, .32, 0), fine+out*.45+A3(0, .47, 0), fine+out*.33+A3(0, .53, 0)]
                     V = np.vstack([V, ricc]) if t.U > .1 else V; sc = np.r_[np.ones(9), [.86, .70, .55, .42, .18]] if t.U > .1 else np.ones(9)
@@ -172,10 +174,13 @@ class Tetto:
                     m.spazza(V, sez, 'colmo', scala=np.stack([sc, sc], 1), tinta=.5, uvs=(.5, 1/1.15), uv0=(0, 0))
         if colmo and t.D >= t.b-.01:
             r = t.a-t.g; n = max(6, int(r*2)); x = np.linspace(-r-.05, r+.05, n+1); y = t.quota(t.D)+.28*np.abs(x/r)**3; V = np.stack([x, y, 0*x], -1)
+            if t.dritto: V = np.vstack([V, [[t.a, y.min(), 0]]]) if t.dritto > 0 else np.vstack([[[-t.a, y.min(), 0]], V]); V[:, 1] = np.where(V[:, 0]*t.dritto > 0, t.quota(t.D), V[:, 1])
             m.spazza(V, [(x, y*t.kc if y > 0 else y) for x, y in ((.17, -.12), (.17, .06), (.10, .11), (.10, .36), (.15, .40), (.15, .46), (.07, .53), (-.07, .53), (-.15, .46), (-.15, .40), (-.10, .36), (-.10, .11), (-.17, .06), (-.17, -.12))], 'colmo', tinta=.5, uvs=(.5, 1/1.72), uv0=(0, 0))
-            for sx in (1, -1): cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1*t.kc-.1, 0), sx, t.corna, t.ricco)
+            for sx in (1, -1):
+              if sx != t.dritto: cresta(m, V[-1 if sx > 0 else 0]+A3(0, .1*t.kc-.1, 0), sx, t.corna, t.ricco)
         if t.g < t.b and t.D >= t.b-.01 and t.g >= 0:                          # timpani
             for sx in (1, -1):
+                if sx == t.dritto: continue
                 xx = sx*(t.a-t.g-(.45 if t.g > 0 else t.tim)); d = np.linspace(max(t.g-.2, 0) if t.g > 0 else t.sp*.55, t.b, 9); zz = t.b-d; y = t.quota(d)-.12; y0 = y[0]
                 Y = np.stack([np.full(9, y0), y]); Z = np.stack([zz, zz])
                 for sgn in (1, -1):
@@ -200,9 +205,9 @@ def cresta(m, c, sx, k=1., ricco=True):
     """Terminale del colmo: un'onda che si arriccia verso l'interno, con punte come raggi."""
     m.spingi(*c, giro=0 if sx > 0 else 180, scala=(k*.78, k*.66, k*.9))
     t = np.linspace(0, 1, 12 if ricco else 6); via = np.array([(-.35, .30), (-.05, .32), (.20, .42), (.34, .62), (.36, .86), (.24, 1.06), (.04, 1.12), (-.10, 1.02), (-.10, .90), (-.02, .85)]); u = np.linspace(0, 1, len(via)); q = np.stack([np.interp(t, u, via[:, 0]), np.interp(t, u, via[:, 1]), 0*t], -1)
-    m.spazza(q, [(.13, -.17), (.13, .12), (.05, .19), (-.05, .19), (-.13, .12), (-.13, -.17)], 'colmo', su=(0, 0, 1), scala=np.stack([1.05-.75*t, 1.25-.95*t], 1), tinta=.46, uvs=(.5, .7))
+    m.spazza(q, [(.13, -.17), (.13, .12), (.05, .19), (-.05, .19), (-.13, .12), (-.13, -.17)], 'colmo', su=(0, 0, 1), scala=np.stack([1.45-1.05*t, 1.75-1.35*t], 1), tinta=.46, uvs=(.5, .7))
     if ricco:
-        for x, y, a, l in ((.42, .52, .15, .34), (.50, .80, .65, .34), (.34, 1.10, 1.25, .30), (.05, 1.22, 1.9, .24)):
+        for x, y, a, l in ((.40, .46, .05, .42), (.52, .66, .35, .42), (.52, .88, .75, .40), (.38, 1.10, 1.15, .38), (.14, 1.22, 1.65, .32), (-.08, 1.16, 2.3, .22)):
             d = A3(np.cos(a), np.sin(a), 0); p = A3(x-.08, y, 0); m.spazza([p, p+d*l*.6+A3(0, .03, 0), p+d*l+A3(-.02, .10, 0)], [(.06, -.05), (0, .06), (-.06, -.05)], 'colmo', su=(0, 0, 1), scala=[1, .7, .1], tinta=.46)
     m.togli()
 
@@ -234,7 +239,7 @@ def campata(m, p0, p1, h, tipo, y=0.):
     if tipo in ('finestra', 'finestra2', 'rombi'):
         b = h*.30; t = h*.84; telaio((.07, b, t, h-.06)); n = max(1, int(round(L/((t-b)*.66))))
         e = 0 if m.leggero else 1
-        for i in range(n): q(L*i/n+.03*e, .1*e, L*(i+1)/n-.03*e, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.5, seg=(1, 2))
+        for i in range(n): q(L*i/n+.03*e, .1*e, L*(i+1)/n-.03*e, b, -.03, cella=(1, 1) if tipo == 'finestra2' and not m.leggero else (3, 1), tinta=.74, seg=(1, 2))
         cel = {'finestra': (0, 0), 'finestra2': (2, 0), 'rombi': (3, 0)}[tipo]
         for i in range(n):
             q(L*i/n+.05*e, b+.05*e, L*(i+1)/n-.05*e, t-.05*e, -.03, cella=cel, tinta=.56, seg=(2, 2))

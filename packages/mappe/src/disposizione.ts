@@ -7,7 +7,7 @@ export interface Posa { m: string; x: number; z: number; /** gradi attorno all'a
 const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
-  rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2,
+  rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], tronco_caduto: [2.4, 0.7], tana: [4.4, 2.8],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
@@ -36,9 +36,12 @@ export const POSE: Posa[] = [
   // dietro la bozza: la piazza continua alle spalle del giocatore
   P('sud', 'casa_bassa', -13.5, 17, 125), P('sud', 'padiglione', 1.5, 31, 180), P('sud', 'casa_bassa', 17.5, 17.5, -128), P('sud', 'casa_bassa', -22, 6.5, 84), P('sud', 'casa_bassa', 24.5, 1.5, -86), P('sud', 'lanterna', -6.4, 20), P('sud', 'lanterna', 8.4, 20), P('sud', 'stendardo', -9.6, 12.8, 150), P('sud', 'carretto', 10.4, 13.6, -130), P('sud', 'botti', -10.2, 19.6), P('sud', 'casse', 13.2, 20.4, 20), P('sud', 'sacchi', 12, 11.6),
   // la valle: ponte, segnavia, rovina antica, resti di un podere
-  P('ponte', 'ponte', PONTE.x, PONTE.z, PONTE.giro, 1, 0.52), P('ponte', 'segnavia', 2.6, -57.5, -20), P('ponte', 'segnavia', -4.2, -98, 160),
+  P('ponte', 'ponte', PONTE.x, PONTE.z, PONTE.giro, 1, 0.52), P('ponte', 'segnavia', 3.2, -56.5, -20), P('ponte', 'segnavia', -4.2, -98, 160),
   P('rovina', 'rovina_arco', ROVINA.x - 3.2, ROVINA.z - 1.2, ROVINA.giro), attorno('rovina_colonna', 0.5, 5.2), attorno('rovina_moncone', 1.45, 5.4, 30), attorno('rovina_colonna', 2.5, 5.6, 80, 0.86), attorno('rovina_moncone', -0.55, 5.2, 10), attorno('rovina_colonna', -1.5, 5.5, 200, 1.1), attorno('rovina_blocchi', 1.0, 3.6, 40), attorno('rovina_blocchi', -1.1, 7.6, 160, 0.9), attorno('rovina_blocchi', 2.9, 8.2, 250, 1.15),
-  ...([[8, -79, 12], [10.4, -78.4, 16], [14, -77.6, 10], [18.4, -77.2, -6], [31, -76.5, -40], [33, -79.5, -62], [35.6, -86, -74], [36.6, -91, -80], [-12.6, -78, 100], [-13.4, -82, 96]] as const).map(([x, z, a]) => P('podere', 'staccionata_rotta', x, z, a)), P('podere', 'staccionata', 12.2, -78, 14), P('podere', 'staccionata', 34.3, -82.6, -66), P('podere', 'carretto', 30.6, -73.5, 35, 1, -0.12), P('podere', 'botti', 28.2, -74.8, 60), P('podere', 'casse', 32.4, -73.6, 10),
+  P('casa', 'rastrelliera', 8.4, -7.4, 16),
+  // un segno per ogni branco: radure in fiore, tana dei lupi, pozza dei cinghiali
+  P('campi', 'tronco_caduto', 29, -90, 30), P('campi', 'tronco_caduto', -32, -118, 200, 0.9), P('campi', 'tana', 70, -141, -35), P('campi', 'tana', -80, -150, 38, 1.15), P('campi', 'tronco_caduto', -9, -177, 70, 1.25), P('campi', 'tronco_caduto', 8, -181, 150, 1.05),
+  ...([[8, -79, 12], [10.4, -78.4, 16], [14, -77.6, 10], [18.4, -77.2, -6], [31, -76.5, -40], [33, -79.5, -62], [35.6, -86, -74], [36.6, -91, -80]] as const).map(([x, z, a]) => P('podere', 'staccionata_rotta', x, z, a)), P('podere', 'staccionata', 12.2, -78, 14), P('podere', 'staccionata', 34.3, -82.6, -66), P('podere', 'carretto', 30.6, -73.5, 35, 1, -0.12), P('podere', 'botti', 28.2, -74.8, 60), P('podere', 'casse', 32.4, -73.6, 10),
 
 ];
 
@@ -66,12 +69,14 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   // massi e cespugli a gruppi attorno ai campi di caccia e lungo il ruscello
   for (const b of branchi) for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = b.raggio + 1 + r() * 4, cx = b.x + Math.cos(a) * d, cz = b.z + Math.sin(a) * d; for (let j = 0; j < 5; j++) { const x = cx + (r() - 0.5) * 6, z = cz + (r() - 0.5) * 6, s = j ? 0.35 + r() * 0.7 : 1.3 + r() * 1.0; if (libero(x, z, s)) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s }); } for (let j = 0; j < 4; j++) { const x = cx + (r() - 0.5) * 9, z = cz + (r() - 0.5) * 9; if (libero(x, z, 0.8)) cespugli.push({ x, z, giro: r() * 360, s: 0.7 + r() * 0.8 }); } }
   for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.7 + r() * 1.5); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
+  // ghiaione e massi ai piedi dei pinnacoli vicini
+  for (const p of PINNACOLI) if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 200) for (let k = 0; k < 46; k++) { const a = r() * 6.283, d = RAGGI[p.m] * p.s * (0.92 + r() * 0.34), s = 0.5 + r() ** 2 * 2.4, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x - ROVINA.x, z - ROVINA.z) < 9 || Math.abs(z - centroRuscello(x)) < 3 + s) continue; if (k % 3) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[k % 3 ? Math.floor(r() * 3) : 0], x, z, giro: r() * 360, s }); else cespugli.push({ x, z, giro: r() * 360, s: 0.9 + r() * 0.9 }); }
   for (const [x, z, s] of [[-30.5, -86.5, 1.2], [-31, -93.5, 1.4], [-21, -95.5, 1], [-26.5, -83.8, 0.9], [28.6, -76.8, 1.1], [33.6, -75.4, 1.2]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
-  for (let i = 0; i < 16000 && alberi.length < 640; i++) {
+  for (let i = 0; i < 16000 && alberi.length < 760; i++) {
     const x = (r() - 0.5) * (lato - 12), z = (r() - 0.5) * (lato - 12), f = fitto(x, z), a = r(), b = r(); if (a > f) continue;
     if (!libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 30)) continue; alberi.push({ x, z, v: b > 0.5 ? 1 : 0, giro: r() * 360, s: 0.85 + r() * 0.75 });
   }
-  for (let i = 0; i < 4000 && massi.length < 330; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (!libero(x, z, 1.6)) continue; massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: 0.4 + r() ** 3 * 2.6 }); }
+  for (let i = 0; i < 4000 && massi.length < 420; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (!libero(x, z, 1.6)) continue; massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: 0.4 + r() ** 3 * 2.6 }); }
   for (let i = 0; i < 6000 && cespugli.length < 560; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (r() > 0.25 + fitto(x, z) || !libero(x, z, 1)) continue; cespugli.push({ x, z, giro: r() * 360, s: 0.7 + r() * 1.1 }); }
   // bosco di fondo sui pendii del bordo: si vede da lontano, non ferma nessuno
   const fondo: Pianta[] = []; for (let i = 0; i < 9000 && fondo.length < 900; i++) { const x = (r() - 0.5) * (lato - 6), z = (r() - 0.5) * (lato - 6), b = lato / 2 - Math.max(Math.abs(x), Math.abs(z)); if (b > 40 || r() > 0.45 + 0.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) || !libero(x, z, 2) || fondo.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 22)) continue; fondo.push({ x, z, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 1 + r() * 0.8 }); }

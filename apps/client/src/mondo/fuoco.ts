@@ -15,6 +15,6 @@ void main(){ vec2 p=vec2(u.x*2.-1.,u.y); float t=uTempo*1.9; float n=rum(vec2(p.
  #include <colorspace_fragment>
 }` });
   const luci: THREE.PointLight[] = [];
-  for (const p of punti) { const a = new THREE.Mesh(g, m); a.position.copy(p); a.position.y -= 0.18; a.frustumCulled = false; a.renderOrder = 20; gruppo.add(a); if (q !== 'bassa') { const l = new THREE.PointLight(new THREE.Color(1, 0.46, 0.14), 7, 9, 1.8); l.position.copy(p); l.position.y += 0.55; gruppo.add(l); luci.push(l); } }
-  return { gruppo, aggiorna(t: number, cam: THREE.Vector3) { luci.forEach((l, i) => { l.intensity = 7 * (0.84 + 0.10 * Math.sin(t * 9.1 + i) + 0.08 * Math.sin(t * 15.7) + 0.05 * Math.sin(t * 27.3)); }); gruppo.visible = cam.distanceTo(punti[0]) < 90; } };
+  for (const p of punti) { const a = new THREE.Mesh(g, m); a.position.copy(p); a.position.y -= 0.18; a.frustumCulled = false; a.renderOrder = 20; gruppo.add(a); if (q !== 'bassa') { const l = new THREE.PointLight(new THREE.Color(1, 0.46, 0.14), 4.5, 8, 1.8); l.position.copy(p); l.position.y += 0.55; gruppo.add(l); luci.push(l); } }
+  return { gruppo, aggiorna(t: number, cam: THREE.Vector3) { luci.forEach((l, i) => { l.intensity = 4.5 * (0.84 + 0.10 * Math.sin(t * 9.1 + i) + 0.08 * Math.sin(t * 15.7) + 0.05 * Math.sin(t * 27.3)); }); gruppo.visible = cam.distanceTo(punti[0]) < 90; } };
 }

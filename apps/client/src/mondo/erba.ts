@@ -5,7 +5,7 @@ import { GLSL_FOSCHIA, GLSL_RUMORE, GLSL_VENTO, uniformi } from './materiali.ts'
 import type { Qualita } from '../grafica/qualita.ts';
 
 /** [ciuffi nel tappeto, raggio in metri, fili per ciuffo, larghezza del filo] */
-const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [30000, 20, 7, 1.2], alta: [100000, 30, 9, 1], ultra: [180000, 42, 10, 0.95] };
+const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [32000, 20, 7, 1.5], alta: [110000, 30, 10, 1.05], ultra: [180000, 42, 10, 0.95] };
 const CASELLE = 16;
 
 export interface Erba { rete: THREE.Mesh; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
@@ -15,10 +15,10 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
   let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   // un ciuffo basso e fitto: ogni filo è un triangolo sottile inclinato, uno su tre è piegato
   const p: number[] = [], t: number[] = [], ix: number[] = [];
-  for (let f = 0; f < fili; f++) { const a = f * 2.4 + r(), d = 0.02 + r() * 0.15, l = 0.055 + r() * 0.085, w = (0.007 + r() * 0.005) * largo, pg = 0.03 + r() * 0.08, cx = Math.cos(a) * d, cz = Math.sin(a) * d, o = a + (r() - 0.5) * 1.8, dx = Math.cos(o), dz = Math.sin(o), k = p.length / 3, curvo = f % 3 === 0;
+  for (let f = 0; f < fili; f++) { const a = f * 2.4 + r(), d = 0.02 + r() * 0.15, l = 0.042 + r() * 0.058, w = (0.0042 + r() * 0.0032) * largo, pg = 0.03 + r() * 0.08, cx = Math.cos(a) * d, cz = Math.sin(a) * d, o = a + (r() - 0.5) * 1.8, dx = Math.cos(o), dz = Math.sin(o), k = p.length / 3, curvo = f % 3 === 0;
     for (const [h, b, g] of (curvo ? [[0, 1, 0], [0.62, 0.8, 0.3], [1, 0, 1]] : [[0, 1, 0], [1, 0, 0.8]]) as [number, number, number][]) for (const sg of b ? [-1, 1] : [0]) { p.push(cx + dx * pg * g - dz * w * b * sg, l * h, cz + dz * pg * g + dx * w * b * sg); t.push(h, f / fili); }
     if (curvo) ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4); else ix.push(k, k + 1, k + 2); }
-  { const k = p.length / 3; for (let i = 0; i < 4; i++) { const a = i * 1.5708, l = 0.019; p.push(0.03 + Math.cos(a) * l, 0.150 + Math.sin(a) * 0.006, Math.sin(a) * l); t.push(0.9, 2); } ix.push(k, k + 2, k + 1, k, k + 3, k + 2); } // corolla: si apre solo in qualche ciuffo
+  { const k = p.length / 3; for (let i = 0; i < 4; i++) { const a = i * 1.5708, l = 0.0125; p.push(0.03 + Math.cos(a) * l, 0.115 + Math.sin(a) * 0.006, Math.sin(a) * l); t.push(0.9, 2); } ix.push(k, k + 2, k + 1, k, k + 3, k + 2); } // corolla: si apre solo in qualche ciuffo
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ix);
   // ciuffi già in ordine di casella
   const C2 = CASELLE * CASELLE, per = Math.floor(n / C2), passo = raggio * 2 / CASELLE, tutti = new Float32Array(per * C2 * 4);
@@ -34,11 +34,11 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ist; uniform sampler2D uPesi,uAlt; uniform vec3 uGiocatore; uniform vec3 uCam; varying vec3 vP; varying vec4 vE; ${GLSL_VENTO}${GLSL_RUMORE}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
       .replace('#include <begin_vertex>', `float R=${raggio.toFixed(1)}; vec2 c=uGiocatore.xz; vec2 q=mod(ist.xy-c,2.*R)-R; vec2 b=c+q; vec4 w=texture2D(uPesi,b/${lato.toFixed(1)}+.5); float mac=rum(b*.55)*.6+rum(b*1.9)*.4, fine=rum(b*4.3);
-float viva=smoothstep(.36,.80,w.r+(mac-.5)*.45+(fine-.5)*.35)*step(w.g,.2); float dd=length(q)/R; float sc=(1.-smoothstep(.72,1.,dd))*(.50+.65*ist.w)*(.55+.45*viva)*(.75+.6*mac); if(ist.w>viva) sc=0.;
-float ca=cos(ist.z),sa=sin(ist.z); float fi=step(.93,fract(ist.w*41.7+ist.z))*step(.52,rum(b*.16+20.)*.7+mac*.3)*step(.8,w.r); vec3 transformed=position*vec3(1.+.8*dd,1.,1.+.8*dd)*sc; if(uv.y>1.5){ transformed=sc>0.?position*(.75+.6*ist.w)*fi:vec3(0.); transformed.xz*=1.3+1.5*dd; } transformed.xz=mat2(ca,sa,-sa,ca)*transformed.xz; transformed.xz+=b; transformed.y+=texture2D(uAlt,b/${lato.toFixed(1)}+.5).r-.012;
+float viva=smoothstep(.14,.92,w.r+(mac-.5)*.40+(fine-.5)*.40)*step(w.g,.2); float dd=length(q)/R; float sc=(1.-smoothstep(.72,1.,dd))*(.50+.65*ist.w)*(.55+.45*viva)*(.75+.6*mac); if(ist.w>viva) sc=0.;
+float ca=cos(ist.z),sa=sin(ist.z); float fi=step(1.-.42*w.a,fract(ist.w*41.7+ist.z))*step(.6,w.r); vec3 transformed=position*vec3(1.+.8*dd,1.,1.+.8*dd)*sc; if(uv.y>1.5){ transformed=sc>0.?position*(.75+.6*ist.w)*fi:vec3(0.); transformed.xz*=1.3+1.5*dd; } transformed.xz=mat2(ca,sa,-sa,ca)*transformed.xz; transformed.xz+=b; transformed.y+=texture2D(uAlt,b/${lato.toFixed(1)}+.5).r-.012;
 vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg)))*uv.x; transformed.xz+=normalize(vg+1e-4)*pie*.18; transformed.y-=pie*.10; transformed+=vento(transformed,uv.x*uv.x*.10); vP=transformed; vE=vec4(uv.y>1.5?2.+floor(fract(rum(b*.09+4.)*1.9+ist.w*.25)*3.):uv.x,fract(ist.w*7.3),mac,w.r);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec4 vE; ${GLSL_FOSCHIA}`)
-      .replace('#include <map_fragment>', 'vec3 a=mix(vec3(.108,.138,.038),vec3(.205,.235,.066),vE.y); a=mix(a,vec3(.30,.27,.13),smoothstep(.84,.98,vE.y)); diffuseColor.rgb=vE.x>1.5?(vE.x<2.5?vec3(.80,.78,.70):vE.x<3.5?vec3(.80,.50,.05):vec3(.36,.24,.62)):a*(.55+.85*vE.x)*(.80+.40*vE.z);')
+      .replace('#include <map_fragment>', 'vec3 a=mix(vec3(.108,.138,.038),vec3(.205,.235,.066),vE.y); a=mix(a,vec3(.30,.27,.13),smoothstep(.84,.98,vE.y)); diffuseColor.rgb=vE.x>1.5?(vE.x<2.5?vec3(.80,.78,.70):vE.x<3.5?vec3(.80,.50,.05):vec3(.36,.24,.62)):a*(.62+.55*vE.x)*(.80+.40*vE.z);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); };
   const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; e.matrixAutoUpdate = false; e.name = 'erba';
@@ -52,6 +52,6 @@ vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg
     if (chiave === prima) return; prima = chiave; const arr = ist.array as Float32Array;
     for (let c = 0; c < C2; c++) if (viste[c]) { // ciuffo per ciuffo: dove il suolo è terra o pietra non si manda niente
       const x0 = (c % CASELLE) * passo, z0 = Math.floor(c / CASELLE) * passo, ox = gio.x + ((x0 + passo / 2 - gio.x) % D + D) % D - raggio - passo / 2 - x0, oz = gio.z + ((z0 + passo / 2 - gio.z) % D + D) % D - raggio - passo / 2 - z0;
-      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = Math.floor((tutti[j] + ox + lato / 2) * N / lato), h = Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato); if (i < 0 || h < 0 || i >= N || h >= N) continue; const q4 = (h * N + i) * 4; if (d[q4] < 50 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
+      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = Math.floor((tutti[j] + ox + lato / 2) * N / lato), h = Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato); if (i < 0 || h < 0 || i >= N || h >= N) continue; const q4 = (h * N + i) * 4; if (d[q4] < 26 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
     ist.clearUpdateRanges(); ist.addUpdateRange(0, k * 4); ist.needsUpdate = true; g.instanceCount = k; e.visible = k > 0; } };
 }
