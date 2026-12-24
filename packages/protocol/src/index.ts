@@ -82,6 +82,8 @@ export type Comando =
   | { t: 'azzera'; op: string }
   /** come sopra, per i punti abilità (docs/02.3): tornano quelli messi nelle abilità della Via. Un'abilità già cresciuta con i libri resta com'è. esito.dati: { punti, costo } */
   | { t: 'azzera_abilita'; op: string }
+  /** un gesto (docs/16.1, dati/sociale.json). Quelli in coppia vogliono `con`: il primo chiede, parte quando l'altro risponde con lo stesso. 'seduto' una seconda volta: ci si alza */
+  | { t: 'gesto'; id: string; con?: IdEntita }
   /** mestieri (docs/14.3-14.6), di solito cominciano con 'interagisci' su una riva, una vena, un'erba o un falò. lancia: cosa = esca (facoltativa). tira: verso = direzione del dito in radianti, null = dito alzato; quando abbocca il primo 'tira' aggancia.
    *  colpo: n = numero del bagliore, x e y da -1 a 1. smetti */
   | { t: 'mestiere'; fai: 'lancia' | 'tira' | 'colpo' | 'smetti'; cosa?: string; verso?: number | null; n?: number; x?: number; y?: number }
@@ -155,6 +157,7 @@ export interface SchedaEntita {
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
   fama?: number; libera?: boolean;
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
+  /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
 }
 
 /** Azione in corso, per scegliere l'animazione. */
@@ -180,6 +183,9 @@ export type Evento =
   | { t: 'colpo'; da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number; /** solo sul colpo che uccide: quanto valeva intero, da mostrare al posto di `danno` (che è la vita tolta davvero) */ pieno?: number }
   | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean; /** grado dell'abilità che lo ha dato, se viene da un'abilità */ grado?: 'C' | 'B' | 'A' | 'S' }
   | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
+  /** qualcuno fa un gesto; `con`: lo fanno in due, rivolti l'uno all'altro */
+  | { t: 'gesto'; chi: IdEntita; id: string; con?: IdEntita }
+  | { t: 'gesto_invito'; da: IdEntita; nome: string; id: string }
   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
   | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }
   | { t: 'livello'; chi: IdEntita; livello: number }

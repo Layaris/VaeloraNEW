@@ -8,7 +8,7 @@ import { VISTA, type Destinatari, type Entita, type Mondo } from '../nucleo.ts';
 export function scheda(e: Entita): SchedaEntita {
   return {
     id: e.id, tipo: e.tipo, modello: e.modello, nome: e.nome, livello: e.livello, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), vita: e.vita, vitaMax: e.vitaMax,
-    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.sella && { sella: e.sella }),
+    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }),
   };
 }
 const OGNI = Math.round(1 / FOTO_AL_SECONDO / PASSO);
@@ -33,7 +33,7 @@ const CELLA = 32;
 
 /** Quello che serve di un'entità: si aggiorna una volta sola per passo e vale per tutti quelli che la guardano. Sta anche nell'entità stessa (e.vista), così non si cerca. */
 interface Voce {
-  e: Entita; /** posto nelle tavole */ k: number; riga: RigaFoto; nome: string; livello: number; vitaMax: number; ostile?: boolean; fama?: number; libera?: boolean; sella?: number; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
+  e: Entita; /** posto nelle tavole */ k: number; riga: RigaFoto; nome: string; livello: number; vitaMax: number; ostile?: boolean; fama?: number; libera?: boolean; sella?: number; seduto?: boolean; arma?: string; armatura?: string; piuArma: number; piuArmatura: number;
   velata: boolean; /** a chi è riservata */ per?: IdEntita[]; /** la scheda pronta: vale per un passo e finché la riga è quella */ appare: Evento | null; appareA: number; appareCon: RigaFoto | null;
   guardie: Set<Occhi>; /** chi la guarda da vicino */ attente: Set<Occhi>; /** se è un giocatore, i suoi occhi */ occhi: Occhi | null;
   /** passo dell'ultimo colpo raccontato agli estranei */ dettoA: number; /** passo dell'ultimo sguardo di uno che non è nella folla */ liberaA: number;
@@ -83,15 +83,15 @@ export function creaVista(m: Mondo, raggio: number) {
   }
   function aggiorna(v: Voce): Voce {
     const e = v.e, k = v.k, a = e.aspetto, r = rigaDi(e, v.riga); px[k] = e.x; pz[k] = e.z; if (r !== v.riga) { v.riga = r; riga[k]!++; }
-    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.fama !== e.fama || v.libera !== e.libera || v.sella !== e.sella || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
-      ver[k]!++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.fama = e.fama; v.libera = e.libera; v.sella = e.sella; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
+    if (v.nome !== e.nome || v.livello !== e.livello || v.vitaMax !== e.vitaMax || v.ostile !== e.ostile || v.fama !== e.fama || v.libera !== e.libera || v.sella !== e.sella || v.seduto !== e.seduto || v.arma !== a?.arma || v.armatura !== a?.armatura || v.piuArma !== (a?.piuArma ?? -1) || v.piuArmatura !== (a?.piuArmatura ?? -1)) {
+      ver[k]!++; v.nome = e.nome; v.livello = e.livello; v.vitaMax = e.vitaMax; v.ostile = e.ostile; v.fama = e.fama; v.libera = e.libera; v.sella = e.sella; v.seduto = e.seduto; v.arma = a?.arma; v.armatura = a?.armatura; v.piuArma = a?.piuArma ?? -1; v.piuArmatura = a?.piuArmatura ?? -1;
     }
     const velo = e.effetti.length > 0 && velata(e); if ((v.velata && !velo) || v.per !== e.visibileA) nate.push(v); v.velata = velo; v.per = e.visibileA; segreta[k] = v.velata || e.visibileA ? 1 : 0; return v;
   }
   function voce(e: Entita): Voce {
     if (e[VISTA]) return e[VISTA] as Voce;
     const k = liberi.pop() ?? posti++; if (k >= largo) allarga();
-    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, sella: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9, liberaA: -9 };
+    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, sella: undefined, seduto: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9, liberaA: -9 };
     e[VISTA] = v; aPosto[k] = v; nomi[k] = e.id; ferma[k] = e.tipo === 'pietra' ? 1 : e.tipo === 'png' ? 2 : 0; visto[k] = fisso[k] = incontrato[k] = 0; voci.set(e.id, v); nate.push(v); return aggiorna(v);
   }
   const apparizione = (v: Voce): Evento => { if (!v.appare || v.appareA !== m.passo || v.appareCon !== v.riga) { v.appare = { t: 'appare', e: scheda(v.e) }; v.appareA = m.passo; v.appareCon = v.riga; } return v.appare; };
@@ -113,7 +113,7 @@ export function creaVista(m: Mondo, raggio: number) {
     switch (ev.t) {                                                                 // di chi parla l'evento? Serve solo a chi lo vede
       case 'colpo': return colpo(ev, x, z, r2);
       case 'effetto': return aChiVede(ev, ev.su, null, true, x, z, r2);
-      case 'mossa': case 'rialzato': case 'livello': return aChiVede(ev, ev.chi, null, false, x, z, r2);
+      case 'mossa': case 'rialzato': case 'livello': case 'gesto': return aChiVede(ev, ev.chi, null, false, x, z, r2);
       case 'caduto': return aChiVede(ev, ev.chi, ev.da ?? null, false, x, z, r2);
     }
     for (const o of occhi.values()) { const dx = o.io.x - x, dz = o.io.z - z; if (dx * dx + dz * dz <= r2) o.coda.push(ev); }

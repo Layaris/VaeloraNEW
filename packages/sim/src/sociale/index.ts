@@ -18,7 +18,7 @@ export function creaSociale(m: Mondo): SistemaSociale {
   const amici = (e: Entita) => (e.g!.stato.amici ??= []), eAmico = (e: Entita, nome: string) => !!e.g!.stato.amici?.some((a) => chiave(a.nome) === chiave(nome));
   const qui = (nome: string | undefined) => (nome === undefined ? undefined : perNome.get(chiave(nome)));
   const assente = (e: Entita) => !!e.g!.stato.assente || fermi.has(e.id);
-  const accetta = (e: Entita, da: Entita, cosa: CosaChiesta) => { if (ignorati.get(e.id)?.has(chiave(da.nome))) return false; const r = e.g!.stato.richieste?.[cosa]; return !r || (r === 'amici' && eAmico(e, da.nome)); };
+  const accetta = (e: Entita, da: Entita, cosa?: CosaChiesta) => { if (ignorati.get(e.id)?.has(chiave(da.nome))) return false; const r = cosa && e.g!.stato.richieste?.[cosa]; return !r || (r === 'amici' && eAmico(e, da.nome)); };
 
   // ---------------------------------------------------------------- amici
   function riga(a: { nome: string; nota?: string }): RigaAmico {

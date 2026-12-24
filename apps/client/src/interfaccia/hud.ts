@@ -17,6 +17,7 @@ import { conMostra, mostrata, preparaMostra, scegliMostra } from './mostra.ts';
 import { coloreRarita, iconaDi, nomeOggetto } from './oggetti-ui.ts';
 import { alone, tela } from './pennello.ts';
 import { ritratto } from './ritratti.ts';
+import { rigaGesto } from './gesti.ts';
 import { missioniDi } from './segno-missione.ts';
 import { segno, type Pergamena } from './segni.ts';
 
@@ -141,6 +142,7 @@ export function creaHud(cx: Contesto) {
           if (e.fase === 'annuncio' || e.fase === 'cade') { const n = grande('pietra', nome, '', Math.max(3, (e.tra ?? 3) + 0.4)), testo = (s: number) => `${s > 0 ? t(s === 1 ? 'pietra.cade_uno' : 'pietra.cade', { s }) : t('pietra.caduta')} · ${dove}`; conto = { tra: arch.ora + (e.tra ?? 0), testo, n }; n.textContent = testo(Math.ceil(e.tra ?? 0)); if (e.fase === 'annuncio') riga('sistema', '', `${nome} (${t('nome.livello', { n: e.livello })}): ${dove}`); }
           else if (e.fase === 'ondata') avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
+        case 'gesto': { const s = rigaGesto(cx, e); if (s) riga('vicini', '', s); break; }
         case 'annuncio': { const s = t(e.chiave, e.valori && Object.fromEntries(Object.entries(e.valori).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]))); if (haTesto(e.chiave)) { if (e.chiave !== 'eco_lasciata') avviso(s); /* quello lo dice la finestra della caduta */ riga('sistema', '', s); } break; }
       }
     },

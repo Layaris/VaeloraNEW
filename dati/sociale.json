@@ -6,5 +6,16 @@
  },
  "assente": {
   "dopoSecondi": 0
+ },
+ "gesti": {
+  "_nota": "docs/16.1: 24 di base, alcuni in coppia, tra quelli di base sedersi. Qui ci sono solo quelli che i documenti nominano; gli altri li sceglie Daniele (docs/35). durata: secondi, la più lunga di docs/19 (emote da 1,5 a 3)",
+  "durata": 3,
+  "elenco": [
+   { "id": "seduto", "nome": "Siediti", "resta": true },
+   { "id": "saluto", "nome": "Saluta" },
+   { "id": "ballo", "nome": "Balla", "coppia": true },
+   { "id": "abbraccio", "nome": "Abbraccia", "coppia": true },
+   { "id": "sfida", "nome": "Sfida", "coppia": true }
+  ]
  }
 }

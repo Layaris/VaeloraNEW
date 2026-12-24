@@ -5,6 +5,7 @@ import { DATI } from '@vaelora/shared';
 import type { Contesto } from './contesto.ts';
 import { bottone, el, t, tr } from './dom.ts';
 import type { Finestre } from './finestre/telaio.ts';
+import { scegliGesto } from './gesti.ts';
 import { coloreRarita, iconaDi, nomeOggetto, schedaOggetto } from './oggetti-ui.ts';
 
 const FOGLIO = `
@@ -22,7 +23,7 @@ export const mostraOggetto = (o: Oggetto) => metti(nomeOggetto(o), { cosa: 'ogge
 /** il pulsante + accanto a dove si scrive */
 export function scegliMostra(cx: Contesto, mira: number | null) {
   const f = finestre!, s = cx.arch.stato; if (!s) return; libera(cx); const m = mira === null ? undefined : cx.arch.enti.get(mira), mostro = m?.e.tipo === 'mostro' ? m.e : null, voce = (testo: string, fai: () => void) => bottone(testo, () => { via(); fai(); });
-  const via = f.domanda(el('p', '', t('chat.che_mostri')), el('div', 'scelte-m', voce(t('chat.un_oggetto'), () => oggetti(cx)), voce(t('chat.dove_sono'), () => metti(t('chat.tag_posto'), { cosa: 'posizione' })), cx.arch.gruppo ? voce(t('chat.mio_gruppo'), () => metti(t('chat.tag_gruppo'), { cosa: 'gruppo' })) : null, mostro ? voce(t('chat.mio_mostro', { nome: tr(mostro.nome), n: mostro.livello }), () => metti(tr(mostro.nome), { cosa: 'mostro', chi: mira! })) : null), bottone(t('no'), () => via()));
+  const via = f.domanda(el('p', '', t('chat.che_mostri')), el('div', 'scelte-m', voce(t('chat.un_oggetto'), () => oggetti(cx)), voce(t('chat.dove_sono'), () => metti(t('chat.tag_posto'), { cosa: 'posizione' })), cx.arch.gruppo ? voce(t('chat.mio_gruppo'), () => metti(t('chat.tag_gruppo'), { cosa: 'gruppo' })) : null, mostro ? voce(t('chat.mio_mostro', { nome: tr(mostro.nome), n: mostro.livello }), () => metti(tr(mostro.nome), { cosa: 'mostro', chi: mira! })) : null, voce(t('gesto.fai'), () => scegliGesto(cx, f))), bottone(t('no'), () => via()));
 }
 function oggetti(cx: Contesto) {
   const s = cx.arch.stato!, tutti = [...Object.values(s.indossato), ...s.borsa].filter((o): o is Oggetto => !!o), via = finestre!.domanda(el('p', '', t(tutti.length ? 'chat.un_oggetto' : 'chat.nessun_oggetto')), el('div', 'oggetti-m', ...tutti.map((o) => { const b = el('button', '', iconaDi(o.id, o.piu, 64)); b.title = nomeOggetto(o); b.style.setProperty('--rar', coloreRarita(o)); b.addEventListener('click', () => { via(); mostraOggetto(o); }); return b; })), bottone(t('no'), () => via()));

@@ -6,6 +6,7 @@ import type { Contesto, Persona } from '../contesto.ts';
 import { bottone, classe, copia, el, num, t, tr } from '../dom.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { immaginiFerme } from '../immagini.ts';
+import { compagnoVicino, scegliGesto } from '../gesti.ts';
 import { coloreFama, titoloFama } from '../modo.ts';
 import { schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
@@ -48,6 +49,7 @@ function voci(cx: Contesto, f: Finestre, p: Persona): { testo: string; fai(): vo
     ...quando(n && s.livello >= DATI.regole.scambio.dalLivello, 'scambio.chiedi', () => cx.invia({ t: 'scambio', azione: 'chiedi', chi: id! })),
     ...quando(chi !== undefined && mioRegno && !dentro && (!g || g.capo === cx.arch.io), 'sociale.invita', () => cx.invia({ t: 'gruppo', azione: 'invita', chi: chi! })),
     ...quando(n && s.livello >= DATI.regole.pvp.livelloMinimo, 'sociale.sfida', () => sfida(cx, f, id!, nome)),
+    ...quando(id !== undefined && compagnoVicino(cx, id), 'gesto.insieme', () => scegliGesto(cx, f, compagnoVicino(cx, id), true)),
     ...quando(!a && mioRegno, 'sociale.aggiungi', () => mandaAmico(cx, { azione: 'chiedi', ...(id === undefined ? { nome } : { chi: id }) })),
     ...quando(n, 'sociale.guarda', () => cx.invia({ t: 'osserva', chi: id! })),
     ...quando(qui, 'sociale.raggiungi', () => { cx.chiudi(); cx.azione({ a: 'vai', x: a!.x!, z: a!.z! }); cx.avviso(t('missioni.vado', { nome })); }),

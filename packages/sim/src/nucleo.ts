@@ -18,7 +18,7 @@ export interface Entita {
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
-  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** in sella: stadio della cavalcatura */ sella?: number;
+  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
@@ -178,7 +178,7 @@ export interface SistemaOggetti extends Sistema {
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
 export interface SistemaSociale extends Sistema {
-  /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, cosa: CosaChiesta): boolean;
+  /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, /** manca: basta che non l'abbia bloccato */ cosa?: CosaChiesta): boolean;
   /** true = il messaggio è già stato trattato (sussurro, o canale del regno prima del livello) */ chat(e: Entita, c: Extract<Comando, { t: 'chat' }>): boolean;
   /** la cosa che accompagna un messaggio (docs/16.1), come la vede il server; niente se non c'è o non è sua */ mostra(e: Entita, q: Extract<Comando, { t: 'chat' }>['mostra']): { mostra?: CosaMostrata };
   /** dal server: i nomi che questo giocatore ha bloccato, tutti, all'ingresso e a ogni cambio */ ignora(id: IdEntita, nomi: string[]): void;
