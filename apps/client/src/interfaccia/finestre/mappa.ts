@@ -49,7 +49,7 @@ export const mappa: Costruttore = (cx) => {
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
     const messe = messi; x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const [a, b, s1, k, g0, r0 = 0] of scritte) { const r = Math.abs(r0);
-      if (a < -40 || a > L + 40 || b < -40 || b > N + 40) continue; const f = g0 * g; x.font = `700 ${f}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = f * 1.45, giu = r + h / 2 + 4, lato = r + w / 2 + 6;
+      if (a < 0 || a > L || b < 0 || b > N) continue; const f = g0 * g; x.font = `700 ${f}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = f * 1.45, giu = r + h / 2 + 4, lato = r + w / 2 + 6;
       const dove: [number, number][] = [...(r0 < 0 ? [[0, -giu] as [number, number]] : []), [0, giu * +!!r], [0, -giu], [lato, 0], [-lato, 0], [lato, giu * 0.7], [-lato, giu * 0.7], [lato, -giu * 0.7], [-lato, -giu * 0.7]]; for (let i = 1; i < 6; i++) dove.push([0, giu + i * h * 0.7], [0, -giu - i * h * 0.7]);
       const dentro = ([p, z]: [number, number]) => [Math.max(w / 2 + 8, Math.min(L - w / 2 - 8, a + p)), Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b + z))], libero = ([X, Y]: number[]) => !messe.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - Y) < (q[3] + h) / 2 + 3), [xx, y] = dove.map(dentro).find(libero) ?? dentro(dove[0]);
       messe.push([xx, y, w, h]); x.fillStyle = '#0c0806e0'; x.fillRect(xx - w / 2, y - h / 2, w, h); x.strokeStyle = '#a98f5e'; x.lineWidth = 1.5; x.strokeRect(xx - w / 2, y - h / 2, w, h); x.fillStyle = k; x.fillText(s1, xx, y + 1);

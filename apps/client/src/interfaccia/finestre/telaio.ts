@@ -40,7 +40,8 @@ export class Finestre {
   /** Affianca al centro quelle che il giocatore non ha spostato. Si misura solo qui. */
   disponi() {
     if (this.cx.tocco) { const c = this.aperte.find((a) => A_META.has(a.id)); if (c && (this.aperte.length === 2) === this.stretta) return this.apri(c.id, c.dati); this.suolo.classList.toggle('coppia', this.aperte.length === 2); for (const a of this.aperte) a.c.gira?.(); return; } // girando il telefono si passa da due a una e viceversa
-    const libere = this.aperte.filter((a) => !this.posti.has(a.id)), W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 72 * u, spazio = 20 * u;
+    const libere = this.aperte.filter((a) => !this.posti.has(a.id)).sort((a, b) => +CON_BORSA.has(b.id) - +CON_BORSA.has(a.id)), // la borsa sta sempre a destra di chi la usa
+      W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 72 * u, spazio = 20 * u;
     const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = Math.max(MARGINE, (W - tot) / 2);
     const h = Math.max(0, ...mis.map((r) => r.height)), y = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)); // affiancate hanno i titoli alla stessa altezza
     libere.forEach((a, i) => { a.n.style.left = x + 'px'; a.n.style.top = y + 'px'; x += mis[i].width + spazio; });
