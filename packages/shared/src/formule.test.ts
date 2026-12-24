@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest';
+// @ts-ignore originale in JavaScript, senza tipi
+import * as Originale from '../../../strumenti/formule.mjs';
+import * as F from './formule.ts';
+import { CURVA, DATI } from './dati.ts';
+import { creaCaso } from './caso.ts';
+
+const O = Originale as any;
+const CLASSI = ['guerriero', 'ninja', 'shura', 'sciamana'] as const;
+const caso = creaCaso(7);
+
+test('le formule in TypeScript danno gli stessi risultati di strumenti/formule.mjs', () => {
+  for (const k of ['LIVELLO_MASSIMO', 'MOLT_PIU', 'QUOTE_SET', 'PESI_ATT', 'BONUS_GRUPPO'] as const) expect(F[k]).toEqual(O[k]);
+  for (let lv = 1; lv <= 99; lv++) for (const k of ['attArma', 'difSet', 'espMostro', 'aureiMostro', 'tettoUccisione'] as const) expect(F[k](lv)).toBe(O[k](lv));
+  for (let d = -20; d <= 20; d++) expect(F.espRelativa(d)).toBe(O.espRelativa(d));
+  for (let p = 0; p <= 9; p += 0.25) expect(F.moltPiu(p)).toBe(O.moltPiu(p));
+  for (const g of [null, 'C', 'B', 'A', 'S'] as const) for (let l = 0; l <= 10; l++) expect(F.potenzaAbilita(Math.max(1, l), g, l)).toBe(O.potenzaAbilita(Math.max(1, l), g, l));
+  for (let i = 0; i < 3000; i++) {
+    const stat = { vit: caso.intero(1, 90), int: caso.intero(1, 90), for: caso.intero(1, 90), des: caso.intero(1, 90) };
+    const a = { classe: caso.scegli(CLASSI), lv: caso.intero(1, 99), stat, armaLv: caso.intero(1, 99), setLv: caso.intero(1, 99), piu: caso.tra(0, 9), bonus: caso.tra(0, 1), moltClasse: caso.tra(0.7, 1.4), fissi: caso.intero(0, 2000) };
+    expect(F.attacco(a)).toBe(O.attacco(a)); expect(F.difesa(a)).toBe(O.difesa(a));
+    expect(F.vitaMassima(a)).toBe(O.vitaMassima(a)); expect(F.manaMassimo(a)).toBe(O.manaMassimo(a));
+    const d = { att: caso.tra(1, 2000), dif: caso.tra(0, 2000), coeff: caso.tra(0.1, 4), critico: caso.prova(0.5), bonus: caso.tra(-0.2, 0.5), pvp: caso.prova(0.5), coeffPvp: caso.tra(0.1, 0.3) };
+    expect(F.danno(d)).toBe(O.danno(d));
+    const base = caso.intero(1, 79), g = { mostroLv: caso.intero(1, 99), livelli: Array.from({ length: caso.intero(1, 8) }, () => base + caso.intero(0, 20)), modo: caso.scegli(['equa', 'livello'] as const), affiatamento: caso.tra(0, 0.1), moltTipo: caso.tra(0.8, 8), expPerSalire: caso.prova(0.5) ? (l: number) => CURVA[l - 1].expPerSalire : null };
+    expect(F.espGruppo(g)).toEqual(O.espGruppo(g));
+  }
+});
+
+test('i numeri scritti nelle formule sono gli stessi dei dati', () => {
+  const r = DATI.regole;
+  expect(F.LIVELLO_MASSIMO).toBe(r.livelloMassimo);
+  expect(F.danno({ att: 100, dif: 0, critico: true })).toBeCloseTo(100 * r.combattimento.critico, 9);
+  for (const [k, v] of Object.entries(r.esperienza.differenzaLivello)) if (k !== 'oltre') expect(F.espRelativa(Number(k))).toBe(v);
+  expect(F.espRelativa(-16)).toBe(r.esperienza.differenzaLivello.oltre);
+  expect(F.tettoUccisione(29)).toBe(r.esperienza.tettoPerUccisione.finoAlLivello29); expect(F.tettoUccisione(30)).toBe(r.esperienza.tettoPerUccisione.dalLivello30);
+  for (const c of CURVA) { expect(F.espMostro(c.livello)).toBe(c.mostro.esperienza); expect(Math.round(F.aureiMostro(c.livello))).toBe(c.mostro.aurei); }
+  for (const c of DATI.classi.classi) expect(Object.keys(F.PESI_ATT)).toContain(c.id);
+  expect(F.coeffPvp(15, r.pvp.coefficienteDanno)).toBe(r.pvp.coefficienteDanno.al15);
+  expect(F.coeffPvp(99, r.pvp.coefficienteDanno)).toBeCloseTo(0.26 - 0.0011 * 84, 9);
+});

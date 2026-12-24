@@ -1,3 +1,231 @@
-// Segnaposto: chi ha questa cartella lo sostituisce tenendo il nome della funzione.
-import type { Mondo, SistemaGiocatore } from '../nucleo.ts';
-export function creaGiocatore(_m: Mondo): SistemaGiocatore { return {} as SistemaGiocatore; }
+// GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
+import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
+import { attaccoConArma, attArma, curvaDi, DATI, difesaConSet, difSet, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
+import { distanza } from '../combattimento/geometria.ts';
+import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
+import { type ArmaInUso, type Bonus, BONUS_ZERO, EPS, type Lavoro, lavoro, nuovoLavoro } from '../combattimento/lavoro.ts';
+
+const R = DATI.regole, RC = R.combattimento, RA = R.abilita, TETTI = DATI.incisioni.tettiPersonaggio;
+// Numeri di docs/02 e docs/03 che non stanno (ancora) in dati/.
+const CRITICO_BASE = 0.05, CRITICO_PER_DESTREZZA = 0.002;      // docs/02.3 e strumenti/bilanciamento.mjs
+const TETTO_POTENZIAMENTI = 0.75;                              // docs/03.4
+const DEBOLEZZA = { sec: 20, danno: -0.2 };                    // docs/02.5
+const RITORNO = { attesaQui: 5, vitaQui: 0.3, vitaVillaggio: 1, protetto: 3 };
+const LANTERNE = [0.25, 0.5, 0.75], CASELLE_BORSA = 180, CASELLE_BARRA = 6;
+const OGNI_QUANTO_RIGENERA = 0.25;
+const RAGGIO_ECO = 2.5;
+const VIA_GRATIS_FINO = 30;
+/** "22% della vita tipica del livello in 3 s": i valori delle pozioni si leggono dai dati */
+const pozione = (nome: string) => { const p = DATI.oggetti.consumabili.find((c) => c.nome === nome)!, m = p.effetto.match(/^(\d+)% .* in (\d+) s$/)!; return { quota: Number(m[1]) / 100, sec: Number(m[2]), ricarica: p.ricarica! }; };
+const POZIONI = { vita: pozione('Pozione Rossa'), mana: pozione('Pozione Blu') };
+const classeDi = (c: Classe) => DATI.classi.classi.find((x) => x.id === c)!;
+const nomeTipo = (t: string) => t.replaceAll(' ', '_');
+
+export function creaGiocatore(m: Mondo): SistemaGiocatore {
+  const dillo = (e: Entita, op: string, ok: boolean, motivo?: string) => { m.manda({ t: 'esito', op, ok, ...(motivo && { motivo }) }, { solo: e.id }); return true; };
+
+  function armaDi(st: StatoGiocatore, tipo?: string): ArmaInUso {
+    const c = classeDi(st.classe), a = c.armi.find((x) => nomeTipo(x.tipo) === tipo) ?? c.armi[0];
+    const via = c.dottrine.find((d) => d.id === st.via) as { attaccoBase?: { att: number; colpiAlSecondo: number; portata: number } } | undefined, b = via?.attaccoBase;
+    return { tipo: nomeTipo(a.tipo), att: b?.att ?? a.att, colpiAlSecondo: b?.colpiAlSecondo ?? a.colpiAlSecondo, portata: b?.portata ?? a.portata, scudo: a.scudo };
+  }
+
+  // ---------------------------------------------------------------- statistiche
+  function ricalcola(e: Entita) {
+    const st = e.g!.stato, l = lavoro(e), c = classeDi(st.classe), lv = st.livello, o = m.s.oggetti.bonus?.(e), inc = o?.incisioni ?? {};
+    const i = (k: string) => { const v = inc[k] ?? 0, t = (TETTI as Record<string, number>)[k]; return (t === undefined ? v : Math.min(v, t)) / 100; };
+    // potenziamenti: i propri si sommano, di quelli dei compagni vale il più alto, dei peggioramenti il peggiore
+    const miei: Record<string, number> = {}, altrui: Record<string, number> = {}, peggio: Record<string, number> = {};
+    for (const f of e.effetti) for (const [k, v] of Object.entries(f.stat ?? {})) {
+      if (f.da === undefined || f.da === e.id) miei[k] = (miei[k] ?? 0) + v;
+      else if (v < 0) peggio[k] = Math.min(peggio[k] ?? 0, v); else altrui[k] = Math.max(altrui[k] ?? 0, v);
+    }
+    const p = (k: string) => Math.min(TETTO_POTENZIAMENTI, (miei[k] ?? 0) + (altrui[k] ?? 0)) + (peggio[k] ?? 0);
+    l.arma = armaDi(st, o?.arma?.tipo);
+    // senza il sistema degli oggetti si combatte con l'arma e il corredo comuni del proprio livello
+    const arma = (o ? o.attArma : attArma(lv)) * l.arma.att, set = o ? o.difesa : difSet(lv) * (l.arma.scudo ? 1 : 1 - QUOTE_SET.scudo);
+    e.attacco = attaccoConArma({ classe: st.classe, lv, stat: st.caratteristiche, arma, bonus: i('attacco %') }) * (1 + p('attacco'));
+    e.difesa = difesaConSet({ lv, stat: st.caratteristiche, set, bonus: i('difesa %') }) * Math.max(0, 1 + p('difesa'));
+    e.vitaMax = Math.round(vitaMassima({ lv, stat: st.caratteristiche, moltClasse: c.vita, fissi: inc['vita'] ?? 0, bonus: i('vita %') }));
+    e.critico = Math.min(0.95, CRITICO_BASE + ((c as { bonusCritico?: number }).bonusCritico ?? 0) + CRITICO_PER_DESTREZZA * st.caratteristiche.des + i('critico %') + p('critico'));
+    e.velocita = RC.velocitaCorsa * Math.max(0.2, 1 + Math.min(TETTI['corsa %'] / 100, i('corsa %') + p('corsa')));
+    e.livello = lv;
+    const b: Bonus = {
+      velocitaAttacco: Math.min(TETTI["velocità d'attacco %"] / 100, i("velocità d'attacco %") + p('velocitaAttacco')), furtoVita: Math.min(TETTI['furto vita %'] / 100, i('furto vita %') + p('furtoVita')),
+      riflesso: i('riflesso %') + p('riflesso'), vitaAlSecondo: p('vitaAlSecondo'), perforazione: i('perforazione %'), dannoCritico: i('danno critico %'), dannoAbilita: i('danno abilità %'), velocitaAbilita: i('velocità abilità %'),
+      schivata: i('schivata %'), blocco: i('blocco %'), menoDaGiocatori: i('danni da giocatori -%'), resistenzaControlli: i('resistenza ai controlli %'), menoRallentamenti: i('durata rallentamenti -%'),
+      rigeneraVita: i('rigenerazione vita %'), rigeneraMana: i('rigenerazione mana %'), pozioni: i('effetto pozioni %'),
+    };
+    l.b = b; e.vita = Math.min(e.vita, e.vitaMax);
+    const manaMax = Math.round(manaMassimo({ lv, stat: st.caratteristiche, moltClasse: c.mana, fissi: inc['mana'] ?? 0 }));
+    const nuovo = { livello: lv, vita: Math.ceil(e.vita), vitaMax: e.vitaMax, manaMax, mana: Math.min(st.mana, manaMax), attacco: Math.round(e.attacco), difesa: Math.round(e.difesa), critico: Math.round(e.critico * 1000) / 1000, velocita: Math.round(e.velocita * 100) / 100 };
+    for (const [k, v] of Object.entries(nuovo) as [keyof typeof nuovo, number][]) if (st[k] !== v) { st[k] = v; m.sporca(e, k); }
+  }
+  const riempi = (e: Entita) => { const st = e.g!.stato; e.vita = e.vitaMax; st.vita = Math.ceil(e.vita); st.mana = st.manaMax; m.sporca(e, 'vita', 'mana'); };
+
+  // ---------------------------------------------------------------- nascita e salvataggio
+  function statoNuovo(c: Extract<Comando, { t: 'entra' }>): StatoGiocatore {
+    return {
+      nome: c.nome.trim().slice(0, 16) || 'Viandante', classe: c.classe, corpo: c.corpo, regno: c.regno, via: null, livello: 1, esp: 0, espPerSalire: curvaDi(1).expPerSalire,
+      vita: 1, vitaMax: 1, mana: 0, manaMax: 0, attacco: 0, difesa: 0, critico: 0, velocita: 0, caratteristiche: { ...classeDi(c.classe).base }, puntiCaratteristica: 0, puntiAbilita: 0, aurei: 0,
+      borsa: Array.from({ length: CASELLE_BORSA }, () => null), indossato: {}, pozioni: { vita: 0, mana: 0 }, barra: Array.from({ length: CASELLE_BARRA }, () => null), abilita: [],
+      schivate: { cariche: RC.schivata.cariche, massimo: RC.schivata.cariche, prossimaA: 0 }, catena: { uccisioni: 0, bonus: 0, scadeA: 0 },
+    };
+  }
+  function crea(c: Extract<Comando, { t: 'entra' }>, salvato?: Salvataggio): Entita {
+    const st = salvato ? structuredClone(salvato.stato) : statoNuovo(c), x = (salvato ? structuredClone(salvato.extra) : {}) as Partial<Extra>, dove = salvato ?? m.mappa.nascita, l: Lavoro = nuovoLavoro(armaDi(st));
+    if (!salvato) st.regno = c.regno;
+    st.schivate = { cariche: st.schivate.massimo, massimo: st.schivate.massimo, prossimaA: 0 };
+    // i tempi salvati sono "quanto manca": si rimettono sull'orologio di adesso
+    for (const a of st.abilita) a.prontaA = m.ora + (x.ricariche?.[a.id] ?? 0);
+    st.catena.scadeA = x.catena ? m.ora + x.catena : 0;
+    l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca };
+    if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
+    const e = m.aggiungi({
+      tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita),
+      g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
+    });
+    for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, stat: f.stat, dati: f.dati, valore: f.valore, finoA: m.ora + f.manca, da: e.id });
+    const morto = salvato && st.vita <= 0;
+    imparaBase(e); if (!salvato) m.s.oggetti.corredo?.(e);
+    ricalcola(e);
+    if (!salvato) riempi(e);
+    if (morto) { e.vita = 0; st.vita = 0; e.morto = true; e.azione = 'morto'; l.cadutoA = m.ora; }
+    return e;
+  }
+  interface Extra { oggetti: unknown; dir: number; lanterne: number; libri: Record<string, number>; ricariche: Record<string, number>; pozioni: { vita: number; mana: number }; catena: number; eco: { x: number; z: number; persa: number; manca: number } | null; effetti: { id: string; manca: number; valore?: number; stat?: Record<string, number>; dati?: Record<string, number> }[] }
+  function salva(e: Entita): Salvataggio {
+    const st = structuredClone(e.g!.stato), l = lavoro(e), manca = (t: number) => Math.max(0, t - m.ora);
+    const extra: Extra = {
+      oggetti: structuredClone(e.g!.oggetti), dir: e.dir, lanterne: l.lanterne, libri: { ...l.libri }, ricariche: Object.fromEntries(st.abilita.filter((a) => a.prontaA > m.ora).map((a) => [a.id, manca(a.prontaA)])),
+      pozioni: { vita: manca(l.pozione.vita.prontaA), mana: manca(l.pozione.mana.prontaA) }, catena: manca(st.catena.scadeA), eco: l.eco && l.eco.finoA > m.ora ? { x: l.eco.x, z: l.eco.z, persa: l.eco.persa, manca: manca(l.eco.finoA) } : null,
+      effetti: e.effetti.filter((f) => ABILITA.has(f.id) || f.id === 'debolezza').map((f) => ({ id: f.id, manca: manca(f.finoA), valore: f.valore, stat: f.stat, dati: f.dati })),
+    };
+    return { versione: 1, stato: st, x: e.x, z: e.z, extra: extra as unknown as Record<string, unknown> };
+  }
+
+  // ---------------------------------------------------------------- esperienza e livelli
+  function accendiLanterne(e: Entita, fino: number) {
+    const st = e.g!.stato, l = lavoro(e); if (fino <= l.lanterne) return;
+    st.puntiCaratteristica += fino - l.lanterne; l.lanterne = fino; m.sporca(e, 'puntiCaratteristica');
+  }
+  function esperienza(e: Entita, quanta: number, dettaglio?: { base: number; bonusGruppo: number; affiatamento: number; catena: number }) {
+    const st = e.g!.stato, l = lavoro(e); quanta = Math.round(quanta); if (!(quanta > 0) || st.livello >= R.livelloMassimo) return;
+    m.manda({ t: 'esperienza', quanta, base: dettaglio?.base ?? quanta, bonusGruppo: dettaglio?.bonusGruppo ?? 0, affiatamento: dettaglio?.affiatamento ?? 0, catena: dettaglio?.catena ?? 0 }, { solo: e.id });
+    st.esp += quanta; m.sporca(e, 'esp');
+    while (st.livello < R.livelloMassimo && st.esp >= st.espPerSalire) {
+      accendiLanterne(e, LANTERNE.length); l.lanterne = 0;
+      st.esp -= st.espPerSalire; st.livello++; st.espPerSalire = curvaDi(st.livello).expPerSalire;
+      if (st.livello === RA.livelloDottrina) st.puntiAbilita += RA.puntiAlLivello5; else if (st.livello > RA.livelloDottrina) st.puntiAbilita += RA.puntiPerLivello;
+      m.sporca(e, 'livello', 'espPerSalire', 'puntiAbilita');
+      imparaBase(e); ricalcola(e); if (!e.morto) riempi(e);
+      m.manda({ t: 'livello', chi: e.id, livello: st.livello }, { vicino: e }); m.annuncia('livello', { chi: e });
+    }
+    if (st.livello >= R.livelloMassimo) { st.esp = 0; return; }
+    accendiLanterne(e, LANTERNE.filter((q) => st.esp >= q * st.espPerSalire).length);
+  }
+
+  // ---------------------------------------------------------------- Via, abilità, caratteristiche
+  const voce = (id: string, livello: number): StatoAbilita => { const a = ABILITA.get(id)!; return { id, livello, grado: null, prontaA: 0, ricarica: a.ricarica, mana: a.mana }; };
+  function inBarra(st: StatoGiocatore, id: string) { if (!st.barra.includes(id)) { const i = st.barra.indexOf(null); if (i >= 0) st.barra[i] = id; } }
+  /** L'abilità di base arriva da sola e cresce col personaggio fino al 10, senza spendere punti. */
+  function imparaBase(e: Entita) {
+    const st = e.g!.stato, a = abilitaDi(st.classe, null)[0]; if (st.livello < a.livelloMinimo) return;
+    const lv = Math.min(RA.livelloMassimoConPunti, st.livello - a.livelloMinimo + 1), v = st.abilita.find((x) => x.id === a.id);
+    if (v) { if (v.livello !== lv) { v.livello = lv; m.sporca(e, 'abilita'); } } else { st.abilita.unshift(voce(a.id, lv)); inBarra(st, a.id); m.sporca(e, 'abilita', 'barra'); }
+    promuovi(e);
+  }
+  function promuovi(e: Entita) {
+    const st = e.g!.stato;
+    for (const v of st.abilita) if (ABILITA.get(v.id)?.via && !v.grado && v.livello >= RA.livelloMassimoConPunti && st.livello >= RA.gradi.C.livelloMinimo) { v.grado = 'C'; m.sporca(e, 'abilita'); }
+  }
+  function scegliVia(e: Entita, id: string): boolean {
+    const st = e.g!.stato, l = lavoro(e), vie = classeDi(st.classe).dottrine.map((d) => d.id);
+    if (!vie.includes(id)) return dillo(e, 'via', false, 'non_tua'); if (st.livello < RA.livelloDottrina) return dillo(e, 'via', false, 'livello');
+    if (st.via === id) return dillo(e, 'via', false, 'gia_scelta'); if (m.s.combattimento.inCombattimento(e)) return dillo(e, 'via', false, 'in_combattimento');
+    if (st.via && st.livello > VIA_GRATIS_FINO) return dillo(e, 'via', false, 'costo');        // dopo il 30 serve la missione: ancora da scrivere
+    const prima = st.abilita.filter((a) => ABILITA.get(a.id)?.via), nuove = abilitaDi(st.classe, id).filter((a) => a.via);
+    // livelli, gradi e libri passano all'abilità corrispondente dell'altra Via: la prima con la prima, la seconda con la seconda
+    const messe = nuove.map((a, i) => ({ ...voce(a.id, prima[i]?.livello ?? 0), grado: prima[i]?.grado ?? null, prontaA: prima[i]?.prontaA ?? 0 }));
+    nuove.forEach((a, i) => { const p = prima[i]; if (p && l.libri[p.id] !== undefined) { l.libri[a.id] = l.libri[p.id]; delete l.libri[p.id]; } if (p) st.barra = st.barra.map((x) => (x === p.id ? a.id : x)); });
+    for (const p of prima) m.s.combattimento.togliEffetto(e, p.id);
+    st.via = id; st.abilita = [...st.abilita.filter((a) => !ABILITA.get(a.id)?.via), ...messe]; m.sporca(e, 'via', 'abilita', 'barra'); ricalcola(e);
+    return dillo(e, 'via', true);
+  }
+  function impara(e: Entita, id: string): boolean {
+    const st = e.g!.stato, v = st.abilita.find((a) => a.id === id), a = ABILITA.get(id);
+    if (!v || !a?.via) return dillo(e, 'impara', false, 'non_tua'); if (st.puntiAbilita < 1) return dillo(e, 'impara', false, 'senza_punti'); if (v.livello >= RA.livelloMassimoConPunti) return dillo(e, 'impara', false, 'massimo');
+    st.puntiAbilita--; v.livello++; if (v.livello === 1) inBarra(st, id); promuovi(e); m.sporca(e, 'abilita', 'puntiAbilita', 'barra');
+    return dillo(e, 'impara', true);
+  }
+  function caratteristica(e: Entita, quale: 'vit' | 'int' | 'for' | 'des'): boolean {
+    const st = e.g!.stato; if (!(quale in st.caratteristiche) || !Object.hasOwn(st.caratteristiche, quale)) return dillo(e, 'caratteristica', false, 'sconosciuta');
+    if (st.puntiCaratteristica < 1) return dillo(e, 'caratteristica', false, 'senza_punti'); if (st.caratteristiche[quale] >= R.caratteristiche.massimoPerCaratteristica) return dillo(e, 'caratteristica', false, 'massimo');
+    st.puntiCaratteristica--; st.caratteristiche[quale]++; m.sporca(e, 'puntiCaratteristica', 'caratteristiche'); ricalcola(e);
+    return dillo(e, 'caratteristica', true);
+  }
+
+  // ---------------------------------------------------------------- pozioni
+  function bevi(e: Entita, tipo: 'vita' | 'mana'): boolean {
+    const st = e.g!.stato, l = lavoro(e), P = POZIONI[tipo], s = l.pozione[tipo]; if (!P || e.morto) return true;
+    if (st.pozioni[tipo] < 1) return dillo(e, 'pozione', false, 'finite'); if (s.prontaA > m.ora + EPS) return dillo(e, 'pozione', false, 'in_ricarica');
+    const c = classeDi(st.classe), tipica = tipo === 'vita' ? curvaDi(st.livello).giocatoreTipico.vita : manaMassimo({ lv: st.livello, stat: c.base, moltClasse: c.mana });
+    st.pozioni[tipo]--; s.prontaA = m.ora + P.ricarica; s.finoA = m.ora + P.sec; s.alSecondo = (tipica * P.quota * (1 + l.b.pozioni)) / P.sec; m.sporca(e, 'pozioni');
+    return dillo(e, 'pozione', true);
+  }
+
+  // ---------------------------------------------------------------- sconfitta e ritorno
+  m.quando('morte', ({ chi, da }) => {
+    if (!chi.g) return;
+    const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0; l.dx = l.dz = 0;
+    if (da?.g || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
+    const persa = Math.min(st.esp, Math.round(st.espPerSalire * M.perdita)); if (persa <= 0) return;
+    st.esp -= persa; m.sporca(chi, 'esp');
+    l.eco = { x: chi.x, z: chi.z, persa, finoA: m.ora + M.minutiPerRecuperare * 60 };
+    m.manda({ t: 'annuncio', chiave: 'eco_lasciata', valori: { persa, x: Math.round(chi.x), z: Math.round(chi.z), minuti: M.minutiPerRecuperare } }, { solo: chi.id });
+  });
+  function rialzati(e: Entita, dove: 'qui' | 'villaggio'): boolean {
+    if (!e.morto) return true; const l = lavoro(e);
+    if (dove === 'qui' && m.ora - l.cadutoA < RITORNO.attesaQui) return dillo(e, 'rialzati', false, 'attendi');
+    if (dove !== 'qui') { e.x = m.mappa.nascita.x; e.z = m.mappa.nascita.z; e.dir = m.mappa.nascita.dir; }
+    e.morto = false; e.azione = 'fermo'; e.azioneFinoA = 0; e.ultimoScontro = -999; l.ultimoPvp = -999;
+    e.vita = e.vitaMax * (dove === 'qui' ? RITORNO.vitaQui : RITORNO.vitaVillaggio); e.g!.stato.vita = Math.ceil(e.vita); m.sporca(e, 'vita');
+    e.g!.invulnerabileFinoA = m.ora + RITORNO.protetto; m.s.combattimento.effetto(e, { id: 'debolezza', durata: DEBOLEZZA.sec, stat: { dannoInflitto: DEBOLEZZA.danno }, da: e });
+    m.manda({ t: 'rialzato', chi: e.id, x: e.x, z: e.z }, { vicino: e }); m.manda({ t: 'correggi', n: e.g!.n, x: e.x, z: e.z }, { solo: e.id });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- vita che torna
+  function rigenera(e: Entita, dt: number) {
+    const st = e.g!.stato, l = lavoro(e), q = m.s.combattimento.inCombattimento(e) ? RC.rigenerazioneInCombattimento : RC.rigenerazioneFuoriCombattimento;
+    const sorso = (s: Lavoro['pozione']['vita']) => s.alSecondo * Math.max(0, Math.min(dt, s.finoA - (m.ora - dt)));
+    const vita = Math.min(e.vitaMax, e.vita + e.vitaMax * dt * (q.vita * (1 + l.b.rigeneraVita) + l.b.vitaAlSecondo) + sorso(l.pozione.vita));
+    const mana = Math.min(st.manaMax, st.mana + st.manaMax * dt * q.mana * (1 + l.b.rigeneraMana) + sorso(l.pozione.mana));
+    if (vita !== e.vita) { e.vita = vita; const v = Math.ceil(vita); if (v !== st.vita) { st.vita = v; m.sporca(e, 'vita'); } }
+    if (mana !== st.mana) { st.mana = mana; m.sporca(e, 'mana'); }
+    if (l.eco) {
+      if (m.ora > l.eco.finoA) l.eco = null;
+      else if (distanza(e, l.eco) <= RAGGIO_ECO) { const torna = Math.round(l.eco.persa * R.esperienza.morteDaMostri.recupero); l.eco = null; esperienza(e, torna); m.manda({ t: 'annuncio', chiave: 'eco_ritrovata', valori: { torna } }, { solo: e.id }); }
+    }
+  }
+
+  return {
+    crea, ricalcola, esperienza, salva,
+    aurei(e, quanti) { const st = e.g!.stato; quanti = Math.round(quanti); if (!Number.isFinite(quanti) || st.aurei + quanti < 0) return false; st.aurei += quanti; m.sporca(e, 'aurei'); return true; },
+    comando(e, c) {
+      switch (c.t) {
+        case 'caratteristica': return caratteristica(e, c.quale);
+        case 'impara': return impara(e, c.abilita);
+        case 'via': return scegliVia(e, c.id);
+        case 'pozione': return bevi(e, c.tipo);
+        case 'rialzati': return rialzati(e, c.dove);
+        default: return false;
+      }
+    },
+    passo(dt) {
+      for (const e of m.giocatori.values()) { if (e.morto) continue; const l = lavoro(e); l.rigenera += dt; if (l.rigenera + EPS >= OGNI_QUANTO_RIGENERA) { rigenera(e, l.rigenera); l.rigenera = 0; } }
+    },
+  };
+}
+export { BONUS_ZERO };
