@@ -88,7 +88,16 @@ export type Comando =
   | { t: 'saggio'; op: string; azione: 'libri'; caselle: number[]; abilita: string }
   /** vicino al Saggio: gli porta un oggetto della ricerca in corso (docs/10.5). esito.dati: { consegnati, finita } */
   | { t: 'ricerca'; op: string }
-  | { t: 'chat'; canale: CanaleChat; testo: string }
+  /** a: solo per il canale 'privato' (sussurro), il nome di chi lo legge. Il no arriva con esito 'chat' */
+  | { t: 'chat'; canale: CanaleChat; testo: string; a?: string }
+  /** guarda che cosa ha indosso un giocatore che si vede (docs/17.8): risponde l'evento 'osservato', il no arriva con esito 'osserva' */
+  | { t: 'osserva'; chi: IdEntita }
+  /** amici (docs/16.2). chiedi: chi (o nome). accetta/rifiuta: chi. togli: nome. nota: nome e nota (vuota = la toglie). elenco: manda di nuovo l'evento 'amici'. Il no arriva con esito 'amico' */
+  | { t: 'amico'; azione: 'chiedi' | 'accetta' | 'rifiuta' | 'togli' | 'nota' | 'elenco'; chi?: IdEntita; nome?: string; nota?: string }
+  /** da chi si accettano le richieste (docs/17.8). 'osserva' ammette solo 'tutti' e 'nessuno' */
+  | { t: 'richieste'; cosa: CosaChiesta; da: 'tutti' | 'amici' | 'nessuno' }
+  /** stato assente scelto da me (docs/16.2) */
+  | { t: 'assente'; si: boolean }
   /** solo in rete (docs/16.4): non leggere più uno, o tornare a leggerlo */
   | { t: 'ignora'; op: string; nome: string; si: boolean }
   /** solo in rete: il server allega da solo gli ultimi messaggi letti */
@@ -100,7 +109,8 @@ export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'b
 export type ModoCombattimento = 'pace' | 'regno' | 'libera';
 export type SceltaDado = 'serve' | 'vorrei' | 'passo';
 export type PercheSegnala = 'insulti' | 'pubblicita' | 'imbroglio' | 'altro';
-export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno';
+export type CanaleChat = 'vicini' | 'gruppo' | 'compagnia' | 'commercio' | 'regno' | 'privato';
+export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussurri' | 'osserva';
 
 // ------------------------------------------------------------------ dal server: fatti
 export type TipoEntita = 'giocatore' | 'mostro' | 'png' | 'pietra' | 'bottino';
@@ -166,7 +176,12 @@ export type Evento =
   | { t: 'dado_esito'; id: IdEntita; oggetto: Oggetto; tiri: { chi: IdEntita; nome: string; scelta: SceltaDado; tiro: number }[]; vince: IdEntita | null }
   | { t: 'esito'; op: string; ok: boolean; motivo?: string; dati?: unknown }
   | { t: 'correggi'; n: number; x: number; z: number }
-  | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number }
+  /** a: solo sui sussurri, a chi è diretto; quello mandato da me torna anche a me */
+  | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number; a?: string }
+  /** risposta a 'osserva': solo i pezzi indossati, mai la borsa */
+  | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; livello: number; via: string | null; fama: number; indossato: StatoGiocatore['indossato'] }
+  /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */
+  | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
 
@@ -208,6 +223,9 @@ export interface StatoGiocatore {
   /** attrezzi e ricordi dei mestieri: grado di canna e piccone (0 = non ce l'ha), quanti presi, il pesce più lungo per specie in cm, ricette scoperte */ mestieri?: StatoMestieri;
   /** cavalcatura propria o in prestito (docs/14.1); manca finché non se ne ha mai avuta una */ cavalcatura?: StatoCavalcatura;
   /** ricerche del Saggio (docs/10.5); manca finché non si arriva al livello della prima */ ricerche?: StatoRicerche;
+  /** amici (docs/16.2): il nome e la nota che gli ho messo */ amici?: { nome: string; nota?: string }[];
+  /** da chi accetto le richieste; quello che manca vale 'tutti' */ richieste?: Partial<Record<CosaChiesta, 'amici' | 'nessuno'>>;
+  /** ho scelto di risultare assente */ assente?: boolean;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -222,6 +240,8 @@ export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number };
 export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: number; prova?: { stadio: number; cosa: string; fatti: number; quanti: number; finoA: number }; inSella?: boolean }
 /** fatte: quante ricerche finite (la prossima è dati/ricerche.json elenco[fatte]). consegnati: oggetti già dati per quella in corso. restano: consegne ancora possibili. giorno: a che giorno italiano sono state contate */
 export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
+/** id, livello, classe e luogo ci sono solo se è collegato in questo canale: in un altro canale li mette il server (docs/CONTRATTI.md) */
+export interface RigaAmico { nome: string; nota?: string; stato: 'collegato' | 'assente' | 'bancarella' | 'scollegato'; id?: IdEntita; livello?: number; classe?: Classe; mappa?: string; x?: number; z?: number; canale?: number }
 export interface StatoMestieri { canna: number; piccone: number; pescati: number; scavati: number; record: Record<string, number>; ricette: string[] }
 /** da, a: ore della simulazione. lotta: il pesce gira secondo guizzi (posizione con dovePesce di @vaelora/shared, tempo da `da`), la lenza parte da `lenza` */
 export interface StatoPesca { fase: 'attesa' | 'abbocca' | 'lotta'; da: number; a: number; lenza?: number; guizzi?: [number, number, number][] }

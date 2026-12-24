@@ -60,6 +60,7 @@ export function creaGruppo(m: Mondo): SistemaGruppo {
     if (!b || b === e) return no(e, 'gruppo.nessuno');
     if (gr && gr.capo !== e.id) return no(e, 'gruppo.non_capo');
     if (b.regno !== e.regno) return no(e, 'gruppo.altro_regno');
+    if (m.s.sociale?.accetta(b, e, 'gruppo') === false) return no(e, 'sociale.non_accetta');
     if (di.has(b.id)) return no(e, 'gruppo.gia_in_gruppo');
     if (gr && pieno(gr)) return no(e, 'gruppo.pieno');
     if (inviti.get(b.id)?.some((i) => i.da === e.id && i.scade > m.ora)) return no(e, 'gruppo.gia_invitato');

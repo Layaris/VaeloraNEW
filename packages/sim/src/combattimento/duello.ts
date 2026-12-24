@@ -47,7 +47,7 @@ export function creaDuelli(m: Mondo, sicuro: (e: Entita) => boolean, spegniDi: (
   }
   function comando(e: Entita, c: C): { ok: boolean; motivo?: string } {
     if (c.azione === 'proponi') {
-      const b = c.chi === undefined ? undefined : m.giocatori.get(c.chi), s = c.scommessa ?? 0; if (!b || b === e) return no('duello.nessuno'); const x = impedimento(e, b); if (x) return no(x);
+      const b = c.chi === undefined ? undefined : m.giocatori.get(c.chi), s = c.scommessa ?? 0; if (!b || b === e) return no('duello.nessuno'); if (m.s.sociale?.accetta(b, e, 'duello') === false) return no('sociale.non_accetta'); const x = impedimento(e, b); if (x) return no(x);
       if (!Number.isInteger(s) || s < 0 || s > D.scommessaMassima) return no('duello.scommessa'); if (e.g!.stato.aurei < s) return no('aurei');
       if (inviti.get(b.id)?.some((i) => i.da === e.id && i.scade > m.ora)) return no('duello.gia_proposto'); if ((rifiuti.get(e.id + '>' + b.id) ?? 0) > m.ora) return no('duello.rifiutato_da_poco');
       inviti.set(b.id, [...(inviti.get(b.id) ?? []).filter((i) => i.scade > m.ora), { da: e.id, scommessa: s, scade: m.ora + INVITO_VALIDO }]);

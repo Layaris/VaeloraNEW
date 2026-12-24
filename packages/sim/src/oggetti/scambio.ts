@@ -92,7 +92,7 @@ export function creaScambio(m: Mondo) {
     if (di.has(e.id)) return no('scambio.gia'); if (di.has(b.id)) return no('scambio.occupato');
     if (e.livello < dalLivello) return no('livello'); if (b.livello < dalLivello) return no('scambio.livello_altro');
     if (b.regno !== e.regno && m.mappa.id !== PORTO_FRANCO) return no('scambio.altro_regno');
-    const x = impedimento(e, b); if (x) return no(x);
+    if (m.s.sociale?.accetta(b, e, 'scambio') === false) return no('sociale.non_accetta'); const x = impedimento(e, b); if (x) return no(x);
     if (inviti.get(e.id)?.some((i) => i.da === b.id && i.scade > m.ora)) return accetta(e, b.id);           // si erano cercati tutti e due
     if (inviti.get(b.id)?.some((i) => i.da === e.id && i.scade > m.ora)) return no('scambio.gia_chiesto'); if ((rifiuti.get(e.id + '>' + b.id) ?? 0) > m.ora) return no('scambio.rifiutato_da_poco');
     inviti.set(b.id, [...(inviti.get(b.id) ?? []).filter((i) => i.scade > m.ora), { da: e.id, scade: m.ora + INVITO_VALIDO }]);

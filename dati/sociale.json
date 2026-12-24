@@ -1,0 +1,10 @@
+{
+ "_nota": "Vita sociale. regno: docs/16.1 (dal livello 15, uno ogni 15 secondi). assente: dopo quanti secondi senza toccare niente lo stato diventa da solo assente; il numero manca nei documenti (docs/35 punto 25), 0 = spento.",
+ "regno": {
+  "dalLivello": 15,
+  "ogniSecondi": 15
+ },
+ "assente": {
+  "dopoSecondi": 0
+ }
+}

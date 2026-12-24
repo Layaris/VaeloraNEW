@@ -9,6 +9,7 @@ import { creaMostri } from './mostri/index.ts';
 import { creaPietre } from './pietre/index.ts';
 import { creaCavalcatura } from './cavalcatura/index.ts';
 import { creaRicerche } from './ricerche/index.ts';
+import { creaSociale } from './sociale/index.ts';
 import { creaMestieri } from './mestieri/index.ts';
 import { creaMissioni } from './missioni/index.ts';
 import { creaGruppo } from './gruppo/index.ts';
@@ -29,6 +30,8 @@ export interface Simulazione {
   rientra(id: IdEntita): boolean;
   /** Chi ospita la simulazione non sta dietro al tempo: fotografie tante volte più rade (1 = normali). Il gioco non cambia. */
   affanno(volte: number): void;
+  /** i nomi che questo giocatore ha bloccato (li conosce il server): niente sussurri né richieste da loro */
+  ignora(id: IdEntita, nomi: string[]): void;
 }
 
 const CELLA = 16;
@@ -93,10 +96,10 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
   s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
-  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche];
+  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
   const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) r.extra.rientro = k; return r; };
@@ -114,6 +117,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       e.g!.ultimaAzione = mondo.ora;
       if (c.t === 'chat') {
         if (typeof c.testo !== 'string' || !c.testo.trim()) return;
+        if (s.sociale!.chat(e, c)) return;
         const ids = (l: Iterable<Entita>) => ({ a: [...l].map((g) => g.id) });
         const a: Destinatari = c.canale === 'gruppo' ? ids(s.gruppo.membri(e))
           : c.canale === 'regno' ? ids([...mondo.giocatori.values()].filter((g) => g.regno === e.regno))
@@ -136,7 +140,8 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       vista.passo();
     },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    ignora: (id, nomi) => s.sociale!.ignora(id, nomi),
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };
 }

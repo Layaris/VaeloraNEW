@@ -1,6 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
-import type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { Azione, Classe, Comando, CosaChiesta, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
@@ -168,9 +168,15 @@ export interface SistemaOggetti extends Sistema {
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
 }
+export interface SistemaSociale extends Sistema {
+  /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, cosa: CosaChiesta): boolean;
+  /** true = il messaggio è già stato trattato (sussurro, o canale del regno prima del livello) */ chat(e: Entita, c: Extract<Comando, { t: 'chat' }>): boolean;
+  /** dal server: i nomi che questo giocatore ha bloccato, tutti, all'ingresso e a ogni cambio */ ignora(id: IdEntita, nomi: string[]): void;
+  rientra(e: Entita): void;
+}
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
 export interface SistemaMondo extends Sistema { fermento(e: Entita, cosa: 'esperienza' | 'aurei'): number }
-export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema }
+export interface Sistemi { combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };
