@@ -109,7 +109,7 @@ def cuoci(ob, mats, lato, camp):
     for g in 'va': R[g] = bpy.data.images.new('ao_' + g, lato, lato); R[g].generated_color = (1, 1, 1, 1)
     nodi = []
     for k, m in mats.items(): t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = R[k[0]]; m.node_tree.nodes.active = t; nodi.append((m, t))
-    [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=True); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']; out = {g: np.array(R[g].pixels[:]).reshape(lato, lato, 4)[::-1, :, 0] for g in 'va'}
+    [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=False); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']; out = {g: np.array(R[g].pixels[:]).reshape(lato, lato, 4)[::-1, :, 0] for g in 'va'}
     [m.node_tree.nodes.remove(t) for m, t in nodi]; [bpy.data.images.remove(i) for i in R.values()]; return out
 VISTE = {'sl': (50, 1.35, .9, None), 'f': (0, .95, 2.05, None), 't': (35, .95, 2.05, None), 'l': (90, .95, 2.05, None), 'd': (180, .95, 2.05, None), 'r': (-40, .95, 2.05, None), 'b': (12, 1.28, .85, None), 'bd': (180, 1.3, .9, None), 'viso': (0, .055, .34, 'head'), 'viso3': (42, .055, .34, 'head'), 'visol': (90, .055, .36, 'head'), 'nuca': (160, .055, .40, 'head'), 'p': (30, .2, .7, None), 'v': (0, 1.0, .6, None)}
 def anteprima(gente, obs, viste, lav, w=560, h=780):
