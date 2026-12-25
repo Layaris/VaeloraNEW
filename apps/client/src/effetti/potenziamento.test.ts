@@ -58,7 +58,14 @@ describe('bagliore del potenziamento', () => {
   });
   it('cambiando arma il bagliore passa sulla lama nuova', () => {
     const { s, p } = scena(), f = Object.assign(finto(), { armaCambiata: undefined as (() => void) | undefined }), c = camera(4); s.add(f.radice); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 0 }); passa(p, 60, 0.1, c); const altra = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 0.02, 1, 8, 1).translate(0, 1, 0), new THREE.MeshStandardMaterial()), nudo = altra.material;
-    f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lama!.m).toBe(altra);
+    f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lame[0].m).toBe(altra);
+  });
+  it('chi combatte con due pugnali li ha accesi tutti e due, ognuno con le sue stelle e il suo alone', () => {
+    const { s, p } = scena(), f = Object.assign(finto(), { coppia: null as null | { punta: THREE.Object3D; base: THREE.Object3D }, armaCambiata: undefined as (() => void) | undefined }), c = camera(4), sinistra = f.lama.clone(), nudo = f.lama.material; s.add(f.radice); f.radice.position.set(3, 0, 0); f.lama.position.x = 0.6; sinistra.position.x = -0.6; const b = p.per(f); expect(b.lame).toHaveLength(1);
+    f.radice.add(sinistra); f.coppia = { punta: sinistra.children[0], base: sinistra.children[1] }; f.armaCambiata!(); b.imposta({ arma: 'x', piuArma: 8, piuArmatura: 0 }); passa(p, 70, 2, c); expect(b.lame.map((q) => q.m)).toEqual([f.lama, sinistra]); expect(sinistra.material).not.toBe(nudo); expect(f.lama.material).toBe(sinistra.material); expect(conta(p, 1).n).toBe(2);
+    const lati = new Set<boolean>(); for (let i = 0; i < b.puntiLama; i++) lati.add(b.punto(true, i, new THREE.Vector3())!.x > 3); expect(lati.size).toBe(2);
+    sinistra.visible = false; passa(p, 72, 0.1, c); expect(conta(p, 1).n).toBe(1); // riposta: niente alone dove il ferro non si vede
+    f.coppia = null; sinistra.removeFromParent(); f.armaCambiata!(); expect(b.lame).toHaveLength(1);
   });
   it('cento giocatori a +9 vicini restano dentro i posti, e a luci spente spariscono', () => {
     const { s, p, quante } = scena(), c = camera(6); const tutti = Array.from({ length: 100 }, (_, i) => { const f = finto(); f.radice.position.set((i % 10) - 5, 0, -Math.floor(i / 10)); s.add(f.radice); f.radice.updateMatrixWorld(true); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 }); return b; });
@@ -74,7 +81,7 @@ describe('bagliore del potenziamento', () => {
   });
   it('più la lama corre, più l’alone si fa sottile', () => {
     const { s, p } = scena(), f = finto(), c = camera(5), b = p.per(f); s.add(f.radice); b.imposta({ arma: 'x', piuArma: 8, piuArmatura: 0 }); passa(p, 90, 2, c); const ferma = conta(p, 1).alfa; expect(ferma).toBeGreaterThan(0.3);
-    for (let i = 0; i < 30; i++) { f.lama.rotation.z += 0.2; f.radice.updateMatrixWorld(true); p.aggiorna(1 / 60, 92 + i / 60, c); } expect(b.corsa).toBeGreaterThan(6); expect(conta(p, 1).alfa).toBeLessThan(ferma * 0.45);
+    for (let i = 0; i < 30; i++) { f.lama.rotation.z += 0.2; f.radice.updateMatrixWorld(true); p.aggiorna(1 / 60, 92 + i / 60, c); } expect(b.lame[0].corsa).toBeGreaterThan(6); expect(conta(p, 1).alfa).toBeLessThan(ferma * 0.45);
   });
   it('l’orlo di un telo si trova anche con quattro vertici, i capelli no', () => {
     const pezzo = { arma: false, da: new THREE.Vector3(), per: new THREE.Vector3(1, 1, 1) }, telo = new THREE.PlaneGeometry(0.2, 0.6).translate(0, 0.8, 0.2), capelli = new THREE.PlaneGeometry(0.2, 0.2).translate(0, 1.7, 0.1); studiaTeli(telo, pezzo); studiaTeli(capelli, pezzo);
