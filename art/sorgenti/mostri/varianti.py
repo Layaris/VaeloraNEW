@@ -222,7 +222,7 @@ def foglia(Z, p, d, n, L, w, c, ancora, punte=3):
     d, n = unita(np.array(d, float)), unita(np.array(n, float)); l = unita(np.cross(d, n)); n = np.cross(l, d); P = [p, p + d * L * .45 + l * w - n * w * .35, p + d * L + n * L * -.12, p + d * L * .45 - l * w - n * w * .35, p + d * L * .5 + n * w * .1]; c = lin(c); Z.metti('piano', P, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], [c * .6, c, c * 1.15, c, c * .8], None, None, ancora)
 def felce(Z, p, d, n, L, c, g, ancora, piega=.55):
     """Fronda di felce: nervo ad arco e foglioline a coppie che si accorciano verso la punta."""
-    d, n = unita(np.array(d, float)), unita(np.array(n, float)); m = q(7, 5, 3); k = q(1., 1.6, 2.4)
+    d, n = unita(np.array(d, float)), unita(np.array(n, float)); m = q(9, 5, 3); k = q(.72, 1.6, 2.4)
     if LIV < 2: tubo(Z, 'opaco', [p - n * .02] + [p + d * L * f * .92 + n * L * (piega * f - piega * 1.15 * f * f) for f in (.2, .5, .8, 1)], [.0055, .0048, .0038, .0026, .001], q(4, 3, 3), 'legno', (.42, .46, .24), 4, ancora)
     for i in range(m):
         f = (i + .6) / m; b = p + d * L * f * .92 + n * L * (piega * f - piega * 1.15 * f * f); t = unita(d + n * piega * (1 - 2.3 * f)); l = unita(np.cross(t, n)); a = L * .30 * np.sin(np.pi * (.18 + .80 * f)) * g.uniform(.85, 1.1)
@@ -268,27 +268,20 @@ def _(Z, c):   # il cappio da cui e' scappata: stretto al collo, con il capo str
 
 @pezzo('lupo', 'acc_magro')
 def _(Z, c):   # costole larghe e morbide sul fianco: la sua stessa pelle, con il rilievo sotto; vertebre a dossi
-    nz, nf = q(33, 18, 9), q(9, 6, 4); z0, z1 = .20, -.215
-    def onda(z, t): x = (z - z0) / (z1 - z0); v = x * 7.2 + .9 * t - .55 * t * t; return (.5 + .5 * np.cos(v * 6.2832)) ** 1.3
+    nz, nf = q(41, 19, 9), q(11, 6, 4); z0, z1, fa, fb = .21, -.25, .85, 2.45
+    def onda(z, t): x = (z - z0) / (z1 - z0); v = x * 6.4 - .75 * t + .85 * t * t; return .5 + .5 * np.cos(v * 6.2832)
+    def dove(z, t): x = (z - z0) / (z1 - z0); return gradino(0, .16, x) * gradino(1, .80, x) * gradino(0, .25, t) * gradino(1, .66 - .15 * x, t)
     for s_ in (-1, 1):
-        zz, tt = np.linspace(z0 + .02, z1 - .02, nz), np.linspace(0, 1, nf); G_ = []
-        for z in zz:
-            r_ = []
-            for t in tt: f = s_ * (.70 + 1.45 * t); ce = np.array([0, np.interp(z, c.zz, c.asse[:, 1]), z]); r_.append((ce, V(np.sin(f), np.cos(f), 0), .6))
-            G_.append(r_)
-        def alto(i, j, p): x, t = i / (nz - 1), tt[j]; m = gradino(0, .12, x) * gradino(1, .86, x) * gradino(0, .22, t) * gradino(1, .74, t); return -.007 + m * (.010 + .027 * onda(zz[i], t))
-        rilievo(Z, c, G_, alto, tinta=lambda p, h: np.full(3, .22 + 1.05 * gradino(.002, .030, h) if h > -.003 else .8))
-        g = caso(3 + s_)
-        for i in range(q(44, 20, 8)):   # pelo raso: chiaro sul dosso, scuro nella fossa
-            z, t = g.uniform(z1 + .02, z0 - .02), g.uniform(.12, .88); o = onda(z, t); f = s_ * (.70 + 1.45 * t); p, no = c.giro(z, f); m = c.manto(p); m_ = gradino(0, .12, (z - z0) / (z1 - z0)); d = V(0, -.85, -.55); ciocca(Z, p + no * (.004 + .016 * o * m_), no, unita(d - no * (d @ no)) + no * .05, .050 * g.uniform(.7, 1.3), .22 * q(1, 1.6, 2.6), m * (.25 + .8 * o), m * (.35 + 1.15 * o), g, .0)
-    g = caso(9)
-    for i in range(q(16, 9, 5)): z = -.36 + .66 * i / q(15, 8, 4); p, no = c.giro(z, 0); [ciocca(Z, p + no * .012, no, V(s_ * .55, .10, -1) + g.normal(0, .1, 3), .060 * q(1, 1.4, 2.2), .42, c.manto(p) * .5, c.manto(p) * 1.8, g, .1) for s_ in (-1, 0, 1)]
+        zz, tt = np.linspace(z0, z1, nz), np.linspace(0, 1, nf); G_ = [[(np.array([0, np.interp(z, c.zz, c.asse[:, 1]), z]), V(np.sin(s_ * (fa + (fb - fa) * t)), np.cos(fa + (fb - fa) * t), 0), .6) for t in tt] for z in zz]
+        def tinta(p, h): f = np.arctan2(abs(p[0]), p[1] - np.interp(p[2], c.zz, c.asse[:, 1])); t = np.clip((f - fa) / (fb - fa), 0, 1); m = dove(p[2], t); return np.full(3, 1 + m * (.50 + .85 * onda(p[2], t) - 1))
+        rilievo(Z, c, G_, lambda i, j, p: -.006 + dove(zz[i], tt[j]) * (.008 + .024 * onda(zz[i], tt[j])), tinta=tinta)
+    cresta(Z, c, -.44, .34, q(60, 26, 10), .060, None, None, 9, .22, .10, 1.0, muta=(.35, 1.3))
 @pezzo('lupo', 'acc_criniera')
 def _(Z, c):
     collare(Z, c, .15, .50, q(330, 104, 30), .150, 2.1, 5, 3.0, .15, .22, .42); cresta(Z, c, -.10, .47, q(56, 26, 10), .120, None, None, 6, .17, .30, 1.25, lambda t: .45 + .75 * t, muta=(.30, 1.7))
 @pezzo('lupo', 'acc_cresta')
 def _(Z, c):   # la criniera rossa: radici del colore del pelo che si accendono verso la punta
-    k = dict(mat='pelo', meta=V(.16, .018, .007)); nero = V(.020, .013, .010); cresta(Z, c, -.22, .53, q(170, 66, 24), .235, nero, V(.86, .085, .012), 7, .135, .15, .66, lambda t: .30 + .85 * np.sin(np.pi * min(t * .82 + .08, 1)) ** 1.1, **k); cresta(Z, c, -.10, .48, q(36, 14, 5), .285, nero, V(1., .26, .035), 27, .10, .10, .62, lambda t: .45 + .75 * np.sin(np.pi * min(t * .80 + .12, 1)), **k)
+    k = dict(mat='pelo', meta=V(.16, .018, .007)); nero = V(.020, .013, .010); cresta(Z, c, -.22, .53, q(170, 66, 24), .235, nero, V(.86, .085, .012), 7, .105, .15, .66, lambda t: .30 + .85 * np.sin(np.pi * min(t * .82 + .08, 1)) ** 1.1, **k); cresta(Z, c, -.10, .48, q(36, 14, 5), .285, nero, V(1., .26, .035), 27, .10, .10, .62, lambda t: .45 + .75 * np.sin(np.pi * min(t * .80 + .12, 1)), **k)
     g = caso(2); b = c.osso['testa']
     for i in range(q(110, 34, 8)):   # verso il collo il rosso si spegne
         f = g.normal(0, .75); z = g.uniform(-.02, .48); p, no = c.giro(z, f); e = gradino(1.5, .15, abs(f)) * g.uniform(.4, 1); d = V(np.sin(f) * .3, -.35 * abs(f), -.9); m = V(.022, .015, .012); ciocca(Z, p, no, unita(d - no * (d @ no)) + no * .22, .12 * g.uniform(.6, 1.2), .17 * q(1, 1.8, 2.8), m, m * (1 - e) + V(.55, .055, .010) * e, g, .12, 'pelo', meta=m * (1 - e) + V(.13, .018, .008) * e)
@@ -311,34 +304,38 @@ def _(Z, c):   # collare da caccia spezzato: fascia, chiodi, tre anelli di caten
     g = caso(4); bordo(Z, c, [(x - nn * .002, nn, V(0, .1, -1) if i % 2 else V(0, -.1, 1)) for i in range(q(60, 18, 0)) for x, nn in (c.giro(.395 + .02 * np.cos(i * 6.2832 / q(60, 18, 1)) + (.034 if i % 2 else -.034), i * 6.2832 / q(60, 18, 1)),)], .058, g, .30, verso=(0, 0, -.1))
 @pezzo('lupo', 'acc_sfregio')
 def _(Z, c):   # l'orecchio mozzato: il suo stesso orecchio, tagliato storto a meta'; il bordo e' una cicatrice chiara
-    j = c.ix['orecchio_s']; w = np.where(c.J == j, c.W, 0).sum(1); F = c.F[(w[c.F] > .35).all(1)]; o = c.osso['orecchio_s']; P = c.P; alto = P[np.unique(F)][:, 1].max(); base = o[1]; giu = c.fisso('testa')
-    taglio = lambda p: p[1] - (base + (alto - base) * (.44 + .30 * np.sin((p[2] - o[2]) * 46 + 1.1) * .5 + .10 * np.sin((p[2] - o[2]) * 170 + p[0] * 60) - (p[2] - o[2]) * 1.6))
-    V_, N_, U_, T_, orlo = [], [], [], [], []
-    for f in F:
-        h = np.array([taglio(P[i]) for i in f]); s_ = h > 0
-        if s_.all(): continue
-        poli = []
-        for a in range(3):
-            i, k = f[a], f[(a + 1) % 3]
-            if h[a] <= 0: poli.append((P[i], c.N[i], c.U[i]))
-            if (h[a] > 0) != (h[(a + 1) % 3] > 0): t = h[a] / (h[a] - h[(a + 1) % 3]); poli.append(tuple(x[i] * (1 - t) + x[k] * t for x in (P, c.N, c.U))); orlo.append(poli[-1])
-        n0 = len(V_); [(V_.append(x[0]), N_.append(x[1]), U_.append(x[2])) for x in poli]; T_ += [(n0, n0 + i, n0 + i + 1) for i in range(1, len(poli) - 1)]
-    Z.metti('corpo', V_, T_, (1, 1, 1), U_, unita(np.array(N_)), 'testa'); E = np.array([x[0] for x in orlo]); NE = np.array([x[1] for x in orlo])
-    if len(E):   # bordo strappato
-        ce = E.mean(0); ang = np.arctan2(E[:, 2] - ce[2], E[:, 0] - ce[0]); k = np.argsort(ang); E, NE = E[k], NE[k]; passo = max(1, len(E) // q(18, 10, 5)); R = E[::passo] + V(0, .002, 0); tubo(Z, 'nudo', R, q(.0056, .0062, .008), q(5, 4, 3), 'stoffa', (.80, .56, .47), 8, 'testa', True, seme=5)
+    j = c.ix['orecchio_s']; w = np.where(c.J == j, c.W, 0).sum(1); F = c.F[(w[c.F] > .04).any(1)]; o = c.osso['orecchio_s']; P = c.P; alto = P[np.where(w > .35)[0]][:, 1].max(); base = o[1]; giu = c.fisso('testa')
+    taglio = lambda p: p[1] - (base + (alto - base) * np.clip(.52 + (p[2] - o[2]) * 5.5 + .07 * np.sin((p[2] - o[2]) * 150 + p[0] * 60) - .30 * np.exp(-((p[2] - o[2] + .012) / .012) ** 2), .22, .80))
+    def taglia(sotto, sopra):   # tiene la pelle con sotto < altezza < sopra il taglio
+        V_, N_, U_, T_, orlo, H_ = [], [], [], [], [], []
+        for f in F:
+            poli = [(P[i], c.N[i], c.U[i], (lambda e: taglio(P[i]) * e - .03 * (1 - e))(gradino(.20, .50, w[i]))) for i in f]
+            for lim, segno in ((sopra, 1), (sotto, -1)):
+                n_ = []
+                for a, b_ in zip(poli, poli[1:] + poli[:1]):
+                    ha, hb = (a[3] - lim) * segno, (b_[3] - lim) * segno
+                    if ha <= 0: n_.append(a)
+                    if (ha > 0) != (hb > 0): t = ha / (ha - hb); n_.append(tuple(x * (1 - t) + y * t for x, y in zip(a, b_))); (orlo.append(n_[-1]) if segno == 1 else 0)
+                poli = n_
+                if len(poli) < 3: break
+            if len(poli) < 3: continue
+            n0 = len(V_); [(V_.append(x[0]), N_.append(x[1]), U_.append(x[2]), H_.append(x[3])) for x in poli]; T_ += [(n0, n0 + i, n0 + i + 1) for i in range(1, len(poli) - 1)]
+        return np.array(V_), unita(np.array(N_)), U_, T_, orlo, np.array(H_)
+    V_, N_, U_, T_, orlo, _ = taglia(-9, 0); Z.metti('corpo', V_, T_, (1, 1, 1), U_, N_, 'testa'); E = np.array([x[0] for x in orlo]); NE = np.array([x[1] for x in orlo])
+    V_, N_, U_, T_, _, H_ = taglia(-.011, .001); k_ = gradino(-.012, -.002, H_)[:, None]; Z.metti('nudo', V_ + N_ * .0016, T_, V(.10, .055, .04) * (1 - k_) + V(.86, .56, .45) * k_, np.tile(uv('stoffa', .30, .30), (len(V_), 1)), N_, 'testa')   # la cicatrice chiara lungo lo strappo
     g = caso(3)
     for i in range(q(20, 8, 0)): k = g.integers(len(E)); ciocca(Z, E[k] - V(0, .012, 0), NE[k], NE[k] * .5 + V(g.normal(0, .5), .75, g.normal(0, .5)), .034, .34, c.manto(E[k]) * .5, c.manto(E[k]) * 1.4, g, .05, ancora='testa')
     b = c.osso['testa']   # tre unghiate sulla spalla, con il pelo che ci cresce sopra
     for k in range(3):
         L_ = []
         for y, z in curva([(b[1] - .36 + .02 * k, .30 - .040 * k), (b[1] - .25, .235 - .040 * k), (b[1] - .13 - .02 * k, .215 - .040 * k)], q(8, 5, 3)): p, no = c.raggio(V(0, y, z), V(1, 0, 0), .35); L_.append((p, no))
-        tubo(Z, 'nudo', [p - no * .003 for p, no in L_], .0095 * np.sin(np.pi * np.linspace(.10, .90, len(L_))) ** .7, q(6, 4, 3), 'stoffa', (.72, .49, .41), 6, None, ovale=1.3, ombra=.30)
+        tubo(Z, 'nudo', [p - no * .004 for p, no in L_], .0060 * np.sin(np.pi * np.linspace(.10, .90, len(L_))) ** .7, q(6, 4, 3), 'stoffa', (.60, .39, .33), .3, None, ovale=1.3, ombra=.30)
         for p, no in L_[::1] if LIV == 0 else []: [ciocca(Z, p + V(0, 0, s_ * .010), no, V(0, -.7, -.6 * s_) + no * .15, .034, .30, c.manto(p) * .30, c.manto(p) * .9, g, .0) for s_ in (-1, 1)]
 @pezzo('lupo', 'acc_felci')
 def _(Z, c):   # muschio che nasce dal pelo del dorso e felci basse, pettinate all'indietro dalla corsa
     g = caso(12)
-    for i in range(q(250, 80, 26)): z = g.uniform(-.44, .46); f = np.clip(g.normal(0, .55), -1.5, 1.5); p, no = c.giro(z, f); e = gradino(1.45, .5, abs(f)) * gradino(.48, .30, z) * gradino(-.46, -.3, z); m = c.manto(p); ve = V(.075, .130, .020) * g.uniform(.6, 1.4); d = V(np.sin(f) * .3, 0, -.85); ciocca(Z, p, no, unita(d - no * (d @ no)) + no * .30 + g.normal(0, .22, 3), .068 * g.uniform(.5, 1.25), .30 * q(1, 1.7, 2.6), m * .35 * (1 - e) + ve * .25 * e, m * (1 - e) + ve * 2.2 * e, g, .1, 'pelo', meta=m * .7 * (1 - e) + ve * e)
-    for z, f, L, x in ((.34, .30, .26, .30), (.33, -.32, .27, -.32), (.20, .02, .27, .04), (.15, .50, .23, .42), (.13, -.48, .23, -.40), (.0, .22, .24, .20), (-.02, -.24, .23, -.22), (-.16, .06, .22, .02), (-.20, .44, .17, .36), (-.21, -.40, .17, -.36)): p, no = c.giro(z, f); felce(Z, p - no * .006, unita(V(x, .10, -1)), unita(no + V(0, .5, 0)), L, (.27, .37, .13), g, p, piega=.42)
+    for i in range(q(190, 80, 26)): z = g.uniform(-.42, .40); f = np.clip(g.normal(0, .62), -1.6, 1.6); p, no = c.giro(z, f); e = gradino(1.7, .7, abs(f) + g.normal(0, .2)); m = c.manto(p); ve = V(.105, .175, .030) * g.uniform(.5, 1.5); d = V(np.sin(f) * .4, -.2 * abs(f), -.8); ciocca(Z, p, no, unita(d - no * (d @ no)) + no * .34 + g.normal(0, .25, 3), .075 * g.uniform(.5, 1.25), .40 * q(1, 1.7, 2.6), m * .35 * (1 - e) + ve * .22 * e, m * (1 - e) + ve * 1.9 * e, g, .1, 'pelo', meta=m * .7 * (1 - e) + ve * .9 * e)
+    for z, f, L, x in ((.32, .55, .25, .40), (.30, -.50, .25, -.40), (.18, .10, .25, .08), (.12, .95, .20, .45), (.08, -.90, .20, -.45), (-.02, .42, .24, .26), (-.08, -.35, .22, -.24), (-.20, .75, .16, .36)): p, no = c.giro(z, f); felce(Z, p - no * .008, unita(V(x, -.30 * abs(f), -1)), unita(no + V(0, .35, 0)), L, (.170, .235, .095), g, p, piega=.40)
 @pezzo('cinghiale', 'acc_fango')
 def _(Z, c):   # e' appena uscito dalla pozza: fango scuro e bagnato in groppa, colature sui fianchi, stivali di fango, muso schizzato
     buio = lambda t: np.array((.50, .42, .36)) * (.30 + .70 * gradino(-.004, .022, t)); righe = [(-.36, 1.75, .030), (-.24, 2.15, .034), (-.13, 1.65, .026), (-.02, 2.25, .036), (.10, 1.85, .028), (.21, 2.1, .034), (.31, 1.6, .026)]
@@ -354,13 +351,11 @@ def _(Z, c):   # e' appena uscito dalla pozza: fango scuro e bagnato in groppa, 
     while k < q(26, 10, 0):   # schizzi: gocce schiacciate sulla pelle
         o = V(0, b[1] - .03 - .10 * (z_ := g.uniform(0, 1)), b[2] - .05 + .30 * z_); f = g.uniform(-2.4, 2.4); p, no = c.raggio(o, V(np.sin(f), np.cos(f), 0), .4); k += 1; u = unita(np.cross(no, V(.1, .2, 1))); v = np.cross(no, u); r_ = g.uniform(.007, .021); m = q(6, 5, 3); X = [p + no * .007] + [p - no * .003 + (u * np.cos(x) + v * np.sin(x)) * r_ * g.uniform(.7, 1.25) for x in np.arange(m) * 6.2832 / m]; Z.metti('umido', X, [(0, 1 + i, 1 + (i + 1) % m) for i in range(m)], np.array((.50, .41, .34)), uv('fango', *(np.array(X)[:, 1:] * 3).T), None, p, 'fango')
     for i in range(q(90, 26, 0)): z = g.uniform(-.46, .42); f = g.choice([-1, 1]) * g.uniform(1.0, 2.3); h = s_(z, f); p, no = c.giro(z, f); d = V(0, -.9, -.4); ciocca(Z, p, no, unita(d - no * (d @ no)) + no * (.05 if h < 0 else .3), .055 * g.uniform(.6, 1.3), .26, c.manto(p) * .2, c.manto(p) * .55, g, .1)   # pelo incollato attorno
-    for i in range(q(12, 5, 0)):
-        z, f = g.uniform(-.34, .28), g.normal(0, .7); p, no = c.giro(z, f); h = max(s_(z, f), 0); d = unita(no * .35 + V(g.normal(0, .5), 0, -1)); L = g.uniform(.05, .09); l = unita(np.cross(d, no)) * .0045; p = p + no * h; k = lin((.40, .42, .16)); Z.metti('piano', [p - l, p + l, p + d * L * .6 + l * .8, p + d * L * .6 - l * .8, p + d * L - V(0, .012, 0)], [(0, 1, 2), (0, 2, 3), (3, 2, 4)], [k * .5, k * .5, k, k, k * 1.2], None, None, p)
 @pezzo('cinghiale', 'acc_paglia')
 def _(Z, c):   # la scrofa esce dal nido: fili di paglia e foglie secche addosso
     g = caso(9)
-    for i in range(q(70, 34, 14)): z, f = g.uniform(-.42, .34), g.normal(0, .75); p, no = c.giro(z, f); d = unita(np.cross(no, g.normal(size=3)) + no * .10); L = g.uniform(.10, .22); a = np.arctan2(d[0], d[2]); A = [c.giro(z + np.cos(a) * L * t, f + np.sin(a) * L * t / .24) for t in (-.5, 0, .5)]; h = (g.uniform(.010, .05), .014, g.uniform(.010, .05)); tubo(Z, 'opaco', [x + y * k for (x, y), k in zip(A, h)], .0042 * q(1, 1.3, 2.), 3, 'corda', (1, .92, .62), 5, p, ombra=.4)
-    for i in range(q(20, 9, 5)): z, f = g.uniform(-.38, .40), g.normal(0, .7); p, no = c.giro(z, f); foglia(Z, p + no * .022, np.cross(no, g.normal(size=3)), no, g.uniform(.05, .085), .020 * q(1, 1.2, 1.6), [(.56, .27, .09), (.62, .42, .14), (.38, .20, .08)][i % 3], p)
+    for i in range(q(78, 34, 14)): z, f = g.uniform(-.42, .34), g.normal(0, .75); p, no = c.giro(z, f); d = unita(np.cross(no, g.normal(size=3)) + no * .10); L = g.uniform(.12, .30); a = np.arctan2(d[0], d[2]); A = [c.giro(z + np.cos(a) * L * t, f + np.sin(a) * L * t / .24) for t in (-.5, 0, .5)]; h = (g.uniform(.010, .05), .014, g.uniform(.010, .05)); tubo(Z, 'opaco', [x + y * k for (x, y), k in zip(A, h)], .0027 * q(1, 1.6, 2.8), 3, 'corda', (1, .90, .58), 5, p, ombra=.4)
+    for i in range(q(10, 7, 4)): z, f = g.uniform(-.38, .40), g.normal(0, .7); p, no = c.giro(z, f); foglia(Z, p + no * .022, np.cross(no, g.normal(size=3)), no, g.uniform(.05, .08), .013 * q(1, 1.2, 1.6), [(.56, .27, .09), (.62, .42, .14), (.38, .20, .08)][i % 3], p)
 @pezzo('cinghiale', 'acc_strisce')
 def _(Z, c):   # il piccolo: righe chiare dalla spalla alla groppa
     g = caso(4)
@@ -382,8 +377,8 @@ def _(Z, c):   # quello che gli hanno piantato addosso negli anni
 def _(Z, c):   # il vecchio: setole bianche sotto il muso e lungo la cresta, una zanna a mezzaluna e una spezzata
     g = caso(13); b = c.osso['testa']; bianco, grigio = V(.86, .82, .74), V(.10, .088, .075); cresta(Z, c, -.10, .50, q(110, 40, 14), .185, grigio * .5, bianco, 14, .13, .12, .62, lambda t: .50 + .65 * np.sin(np.pi * t), meta=grigio * 3.2, mat='pelo')
     c.limita(('testa', 'mandibola', 'labbro', 'grugno', 'piega'))
-    for i in range(q(170, 56, 18)): t = g.uniform(0, 1); z = b[2] - .06 + .20 * t; f = np.pi + np.clip(g.normal(0, .60), -1.2, 1.2); p, no = c.raggio(V(0, b[1] - .05 - .10 * gradino(b[2], b[2] + .2, z), z), V(np.sin(f), np.cos(f), 0), .4); ciocca(Z, p, no, V(0, -.8, -.75) + no * .22 + g.normal(0, .12, 3), .105 * g.uniform(.45, 1.2) * (1 - .4 * t), .15 * q(1, 1.8, 2.8), grigio * .4, bianco * g.uniform(.6, 1), g, .12, 'pelo', meta=grigio * 3.6)
-    o = c.osso['zanna_s']; T = curva([o + V(-.012, -.030, -.006), o + V(.012, .012, .014), o + V(.038, .056, .022), o + V(.056, .098, .004), o + V(.055, .128, -.034)], q(12, 7, 4)); tubo(Z, 'umido', T, np.interp(np.linspace(0, 1, len(T)), (0, .25, .7, 1), (.0180, .0170, .0105, .0012)), q(9, 6, 4), 'stoffa', (.92, .80, .58), 3, 'mandibola', ombra=.35)
+    for i in range(q(170, 56, 18)): t = g.uniform(0, 1); z = b[2] - .06 + .20 * t; f = np.pi + np.clip(g.normal(0, .60), -1.2, 1.2); p, no = c.raggio(V(0, b[1] - .05 - .10 * gradino(b[2], b[2] + .2, z), z), V(np.sin(f), np.cos(f), 0), .4); ciocca(Z, p, no, V(0, -.8, -.75) + no * .22 + g.normal(0, .12, 3), .120 * g.uniform(.45, 1.2) * (1 - .4 * t), .27 * q(1, 1.6, 2.2), grigio * 1.2, bianco * g.uniform(.6, 1), g, .12, 'pelo', meta=bianco * .35)
+    o = c.osso['zanna_s']; T = curva([o + V(-.012, -.030, -.006), o + V(.012, .012, .014), o + V(.038, .056, .022), o + V(.056, .098, .004), o + V(.055, .128, -.034)], q(12, 7, 4)); tubo(Z, 'umido', T, np.interp(np.linspace(0, 1, len(T)), (0, .25, .7, 1), (.0180, .0170, .0105, .0012)), q(9, 6, 4), 'stoffa', (.86, .72, .50), .35, 'mandibola', ombra=.35)
     bordo(Z, c, anello(c, o + V(.02, 0, 0), V(1, 0, 0), .026, q(8, 4, 0)), .026, g, .4)
 @pezzo('orso', 'acc_favo')
 def _(Z, c):   # un favo selvatico strappato all'albero e rimasto incastrato tra le scapole; il miele cola in fili e incolla il pelo
@@ -398,7 +393,7 @@ def _(Z, c):   # un favo selvatico strappato all'albero e rimasto incastrato tra
         for hh in (-.5, .5): P.append(ce + n * t * hh); U.append((.5, .5)); C.append((.95, .80, .56))
         F = [f for i in range(q_ - 1) for j in range(m) for f in ((i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m), (i * m + j, (i + 1) * m + (j + 1) % m, (i + 1) * m + j))] + [((q_ - 1) * m + j, (q_ - 1) * m + (j + 1) % m, q_ * m + 1) for j in range(m)] + [((j + 1) % m, j, q_ * m) for j in range(m)]; P = np.array(P); F = np.array(F); nn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F = F if (nn * (P[F].mean(1) - ce)).sum() > 0 else F[:, ::-1]; Z.metti('opaco', P, F, C, uv('favo', *np.array(U).T), None, basi[0][0], 'favo', piatto=LIV == 0)
         if LIV < 2: bordo(Z, c, [(x, y, v) for i in range(q(26, 9, 1)) for s2 in (-1, 1) for x, y in (c.giro(z + (i / q(25, 8, 1) - .5) * 1.7 * w, dx * 3.2 + s2 * (t * .5 + .008) * 4.2),) for v in (V(-s2, .2, 0),)], .075, g, .22, verso=(0, .05, -.25))
-    scuro = V(.115, .026, .0015); rivoli = [(z0, f0, fa) for z0, f0, fa in ((.24, .15, 1.15), (.19, .30, 1.62), (.13, .25, 1.35), (.075, .35, 1.75), (.27, -.2, -1.0), (.17, -.3, -1.5), (.09, -.2, -1.2), (.03, .3, .95))]
+    scuro = V(.120, .030, .0015); rivoli = [(z0, f0, fa) for z0, f0, fa in ((.24, .15, 1.15), (.19, .30, 1.62), (.13, .25, 1.35), (.075, .35, 1.75), (.27, -.2, -1.0), (.17, -.3, -1.5), (.09, -.2, -1.2), (.03, .3, .95))]
     def cola(z, f):
         l = 0
         for z0, f0, fa in rivoli: u = (f - f0) / (fa - f0); zc = z0 - .03 * max(u, 0) + .012 * np.sin(f * 9 + z0 * 60); w = .040 * (1 - .62 * min(max(u, 0), 1)); l = max(l, gradino(w, w * .15, abs(z - zc)) * (1 if -.4 < u < 1 else 0) * gradino(1.0, .93, u))
@@ -440,11 +435,11 @@ def _(Z, c):   # l'orsa sacra: fune di paglia intrecciata, nastri rossi e tavole
 def _(Z, c):   # rovi secchi pettinati verso la coda, intrecciati tra loro e con il pelo ritto: da fermo sembra un cespuglio
     g = caso(23)
     for i in range(q(17, 12, 8)):
-        z0 = .34 - .52 * i / q(17, 12, 8) + g.normal(0, .02); f0 = (1 if i % 2 else -1) * g.uniform(.10, 1.25); L = g.uniform(.34, .60); on = g.uniform(-.9, .9); m = q(7, 5, 4); h0 = g.uniform(.06, .115); pt = []; anc = c.giro(z0, f0)[0]; Wt = []
-        for t in np.linspace(0, 1, m): p, no = c.giro(max(z0 - L * t, -.66), f0 + on * np.sin(t * 2.6)); pt.append(p + no * (-.025 + h0 * np.sin(np.pi * min(t * .62 + .02, 1)) * 1.1 + .02 * np.sin(t * 9 + i)) + V(0, .05 * t * t, 0)); Wt.append(p)
-        r = .0155 * g.uniform(.7, 1.15); rag = np.linspace(r, r * .18, m); pt = np.array(pt); Wt = np.array(Wt); lega = lambda P: c.pesi(Wt[cKDTree(pt).query(P)[1]]); tubo(Z, 'opaco', pt, rag, q(5, 4, 3), 'legno', (.40, .34, .36), 4, lega, seme=i + 1)
-        for k in range(q(2, 1, 1)): j = g.integers(1, m - 1); b = pt[j]; x = unita((pt[j + 1] - pt[j]) / np.linalg.norm(pt[j + 1] - pt[j]) + g.normal(0, .55, 3) + V(0, .25, 0)); l = L * g.uniform(.18, .32); tubo(Z, 'opaco', [b, b + x * l * .5 + V(0, .012, 0), b + x * l - V(0, .01, 0)], [rag[j] * .65, rag[j] * .4, .001], q(4, 3, 3), 'legno', (.40, .33, .35), 4, Wt[j])
-        for k in range(q(4, 0, 0)): j = g.integers(1, m - 1); b = pt[j] + (pt[j + 1] - pt[j]) * g.uniform(0, 1); x = unita(np.cross(pt[j + 1] - pt[j], g.normal(size=3))); tubo(Z, 'opaco', [b, b + x * .026], [.0052, .0006], 3, 'legno', (.55, .44, .42), 4, Wt[j])
+        z0 = .34 - .52 * i / q(17, 12, 8) + g.normal(0, .02); f0 = (1 if i % 2 else -1) * g.uniform(.10, 1.25); L = g.uniform(.34, .60); on = g.uniform(-.45, .45); m = q(7, 5, 4); h0 = g.uniform(.06, .115); pt = []; anc = c.giro(z0, f0)[0]; Wt = []
+        for t in np.linspace(0, 1, m): p, no = c.giro(max(z0 - L * t, -.66), f0 + on * np.sin(t * 2.6)); pt.append(p + no * (-.045 + h0 * np.sin(np.pi * min(t * .62 + .02, 1)) * 1.1 + .02 * np.sin(t * 9 + i)) + V(0, .05 * t * t, 0)); Wt.append(p)
+        r = .0155 * g.uniform(.7, 1.15); rag = np.linspace(r, r * .18, m); pt = np.array(pt); Wt = np.array(Wt); lega = lambda P: c.pesi(Wt[cKDTree(pt).query(P)[1]]); tubo(Z, 'opaco', pt, rag, q(5, 4, 3), 'legno', (.27, .27, .31), 4, lega, seme=i + 1)
+        for k in range(q(2, 1, 1)): j = g.integers(1, m - 1); b = pt[j]; x = unita((pt[j + 1] - pt[j]) / np.linalg.norm(pt[j + 1] - pt[j]) + g.normal(0, .55, 3) + V(0, .25, 0)); l = L * g.uniform(.18, .32); tubo(Z, 'opaco', [b, b + x * l * .5 + V(0, .012, 0), b + x * l - V(0, .01, 0)], [rag[j] * .65, rag[j] * .4, .001], q(4, 3, 3), 'legno', (.27, .26, .30), 4, Wt[j])
+        for k in range(q(4, 0, 0)): j = g.integers(1, m - 1); b = pt[j] + (pt[j + 1] - pt[j]) * g.uniform(0, 1); x = unita(np.cross(pt[j + 1] - pt[j], g.normal(size=3))); tubo(Z, 'opaco', [b, b + x * .026], [.0052, .0006], 3, 'legno', (.40, .36, .36), 4, Wt[j])
         if LIV < 2: bordo(Z, c, anello(c, anc, c.giro(z0, f0)[1], .020, q(6, 3, 0)), .095, g, .35)
     cresta(Z, c, -.45, .44, q(150, 50, 14), .125, None, None, 5, .16, .55, 1.1, lambda t: 1, muta=(.4, 2.6))
 # scheletro: la mano destra tiene lungo questa linea

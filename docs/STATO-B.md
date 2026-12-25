@@ -59,7 +59,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
-**33 mostri nuovi della prima mappa (25/12)**: dati, nomi, comportamenti e prove fatti (`packages/sim/src/mostri/specie.test.ts`). Corpi: pronti 20 (lupo, volpe, cinghiale, orso, scheletro con pezzi propri, tre livelli di dettaglio; si rifanno con `art/sorgenti/mostri/varianti.mjs` e `varianti.py`), in attesa del voto del revisore. Mancano iena, predoni e bruti (13 specie). Sulla mappa non c'è ancora nessun branco: tabella in `docs/PROMPT-PARTE-A.md`, 3 B.
+**33 mostri nuovi della prima mappa (25/12)**: dati, nomi, comportamenti e prove fatti (`packages/sim/src/mostri/specie.test.ts`). Corpi: pronti 20 (lupo, volpe, cinghiale, orso, scheletro con pezzi propri, tre livelli di dettaglio; si rifanno con `art/sorgenti/mostri/varianti.mjs` e `varianti.py`), primo giro 78 (caduta 6,5/10, pulizia 3/5), rifatti il 25/12: ogni pezzo cade o dondola con ossa sue, è attaccato al pelo e ha il bordo sporco; in attesa del secondo voto. Oltre il tetto di 25.000 triangoli da vicino: Cinghiale di Fango 25.957, Vecchio Grugno 25.845, Lupo Smagrito 25.643, Orecchio Mozzo 25.633, Lupo dalla Criniera Rossa 25.523, Volpe Nerofumo 25.640. Mancano iena, predoni e bruti (13 specie). Sulla mappa non c'è ancora nessun branco: tabella in `docs/PROMPT-PARTE-A.md`, 3 B.
 
 Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
 

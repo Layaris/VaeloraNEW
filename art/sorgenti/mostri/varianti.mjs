@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const QUI = fileURLToPath(new URL('../../../apps/client/public/modelli/mostri/', import.meta.url)), [cosa, cartella, ...scelti] = process.argv.slice(2);
+const ARCO = process.env.ARCO ? process.env.ARCO.split(',').map(Number) : [32, 30];   // gradi: inclinazione, apertura in fuori
 const corpi = scelti.length ? scelti : ['lupo', 'volpe', 'cinghiale', 'orso', 'scheletro'];
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const per = (a, b) => { const r = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) for (let k = 0; k < 4; k++) r[c * 4 + q] += a[k * 4 + q] * b[c * 4 + k]; return r; };
@@ -43,7 +44,7 @@ if (cosa === 'estrai') for (const nome of corpi) {
   }
   writeFileSync(`${cartella}/${nome}_pose.json`, JSON.stringify(pose(doc, ossa)));
   writeFileSync(`${cartella}/${nome}.json`, JSON.stringify({ ossa: ossa.map((o) => o.getName()), dove: ossa.map((o) => o.getWorldMatrix()), parti })); console.log(nome, Object.entries(parti).map(([k, v]) => k + ' ' + v.P.length).join(', '));
-} else { const nomi = {}; for (const nome of corpi) for (const [liv, coda] of ['', '_l1', '_l2'].entries()) {
+} else { for (const nome of corpi) for (const [liv, coda] of ['', '_l1', '_l2'].entries()) {
   const file = QUI + nome + coda + '.glb', prima = statSync(file).size, doc = await io.read(file), R = doc.getRoot(), buf = R.listBuffers()[0], pezzi = JSON.parse(readFileSync(`${cartella}/${nome}_pezzi${liv}.json`, 'utf8'));
   // via quelli di un giro precedente
   for (const a of R.listAnimations()) for (const c of a.listChannels()) if (c.getTargetNode()?.getExtras().variante) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); }
@@ -65,21 +66,29 @@ if (cosa === 'estrai') for (const nome of corpi) {
     const m = doc.createMaterial('occhi').setExtras({ variante: 1 }).setMetallicFactor(k === 'metallo' ? .75 : 0).setRoughnessFactor({ metallo: .48, lucido: .12, umido: .34, opaco: .9, pelo: .85, luce: 1, piano: .8, nudo: .62 }[k]);
     if (k === 'pelo') { if (pelo?.getBaseColorTexture()) m.setBaseColorTexture(pelo.getBaseColorTexture()).setAlphaMode('MASK').setAlphaCutoff(.32); return m; }
     if (k === 'luce') { m.setName('bagliore').setEmissiveFactor([1, .42, .08]); return m; }
-    if (k === 'piano') return m.setDoubleSided(true); if (col) { if (k !== 'lucido') m.setBaseColorTexture(col); else m.setAlphaMode('BLEND').setBaseColorFactor([1, 1, 1, .86]); m.setNormalTexture(ril).setNormalScale(k === 'lucido' ? .35 : k === 'umido' ? .7 : 1); } m.setDoubleSided(k === 'opaco'); return m; })();
+    if (k === 'piano') return m.setDoubleSided(true); if (col) { if (k !== 'lucido') m.setBaseColorTexture(col); else m.setAlphaMode('BLEND').setBaseColorFactor([1, 1, 1, .88]); m.setNormalTexture(ril).setNormalScale(k === 'lucido' ? .35 : k === 'umido' ? .7 : 1); } m.setDoubleSided(k === 'opaco'); return m; })();
   const conto = {};
   for (const [nomeP, prim] of Object.entries(pezzi)) {
     conto[nomeP] = 0; let quale = 0;   // un nodo per materiale: il gioco nasconde i pezzi guardando il nome di ogni forma
     for (const [k, g] of Object.entries(prim)) { conto[nomeP] += g.F.length / 3; const p = doc.createPrimitive().setMaterial(materia(k)).setIndices(acc('SCALAR', g.P.length / 3 > 65535 ? new Uint32Array(g.F) : new Uint16Array(g.F)));
       p.setAttribute('POSITION', acc('VEC3', new Float32Array(g.P))).setAttribute('NORMAL', acc('VEC3', n8(g.N, 127, Int8Array), true)).setAttribute('COLOR_0', acc('VEC3', n8(g.C, 255, Uint8Array), true)).setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(g.J))).setAttribute('WEIGHTS_0', acc('VEC4', new Uint8Array(g.W), true)); if (liv < 2) p.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(g.U))); const nome1 = nomeP + (quale++ ? '__' + k : ''); radice.addChild(doc.createNode(nome1).setMesh(doc.createMesh(nome1 + '_forma').addPrimitive(p)).setSkin(pelle).setExtras({ accessorio: true, variante: 1 })); }
   }
+  // l'arco dell'arciere: quando non tira lo tiene di fianco, inclinato e fuori dalla coscia; la corda e' piu' grossa
+  const arco = R.listNodes().find((n) => n.getName() === 'acc_arco'); if (arco) {
+    for (const x of R.listAnimations()) { for (const c of x.listChannels()) if (c.getTargetNode() === arco) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); }
+      if (liv || x.getName() === 'tiro') continue; const [px, py] = ARCO.map((g) => g * Math.PI / 360), q = [Math.sin(px) * Math.cos(py), Math.cos(px) * Math.sin(py), -Math.sin(px) * Math.sin(py), Math.cos(px) * Math.cos(py)], g = [0, -.125, .014];
+      const [i, j, k, w] = q, t0 = [2 * (j * g[2] - k * g[1]), 2 * (k * g[0] - i * g[2]), 2 * (i * g[1] - j * g[0])], g1 = [g[0] + w * t0[0] + j * t0[2] - k * t0[1], g[1] + w * t0[1] + k * t0[0] - i * t0[2], g[2] + w * t0[2] + i * t0[1] - j * t0[0]], T = acc('SCALAR', new Float32Array([0]), false, 'varianti_t');
+      for (const [via, tipo, v] of [['rotation', 'VEC4', q], ['translation', 'VEC3', g.map((e, n) => e - g1[n] + (n ? 0 : .02))]]) { const c = doc.createAnimationSampler().setInput(T).setOutput(acc(tipo, new Float32Array(v), false, 'varianti_q')).setInterpolation('LINEAR'); x.addSampler(c).addChannel(doc.createAnimationChannel().setTargetNode(arco).setTargetPath(via).setSampler(c)); } }
+    const corda = R.listNodes().find((n) => n.getName().endsWith('arco_corda')); if (corda) { const k = 4.4 / (corda.getExtras().grossa ?? 1); corda.setExtras({ ...corda.getExtras(), grossa: 4.4 }); const A = corda.getMesh().listPrimitives()[0].getAttribute('POSITION'), n = A.getCount(); let m = 0; for (let e = 0; e < n; e++) m += A.getElement(e, [])[0] / n; for (let e = 0; e < n; e++) { const v = A.getElement(e, []); v[0] = m + (v[0] - m) * k; A.setElement(e, v); } }
+  }
   // i pezzi che c'erano gia': ogni forma prende il nome del suo accessorio, cosi' si spegne con lui
   for (const n of R.listNodes()) { const m = n.getMesh(); if (!m || n.getExtras().variante || n === corpo) continue; let a = n; while (a && !(a.getName?.() ?? '').startsWith('acc_')) a = a.getParentNode(); if (!a) continue; const base = a.getName().split('__')[0]; if (a !== n) n.setName(base + '__' + (n.getName() || 'forma'));
     const pr = m.listPrimitives(); for (const p of pr.slice(1)) { m.removePrimitive(p); const x = doc.createNode(base + '__' + p.getMaterial().getName()).setMesh(doc.createMesh(base + '__' + p.getMaterial().getName()).addPrimitive(p)).setTranslation(n.getTranslation()).setRotation(n.getRotation()).setScale(n.getScale()).setExtras({ ...n.getExtras() }); if (n.getSkin()) x.setSkin(n.getSkin()); n.getParentNode().addChild(x); } }
-  nomi[nome] = [...new Set([...(nomi[nome] ?? []), ...R.listNodes().filter((n) => n.getMesh() && n.getName().includes('__')).map((n) => n.getName())])];
   if (col) { const dec = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; }; doc.createExtension(KHRTextureBasisu).setRequired(true);
     await doc.transform(ktx2({ isUASTC: false, qualityLevel: 190, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder: dec, pattern: /varianti_colore/ }), ktx2({ isUASTC: false, qualityLevel: 230, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder: dec, pattern: /varianti_rilievo/ })); }
   await io.write(file, doc); console.log(nome + coda, (prima / 1e6).toFixed(2), '->', (statSync(file).size / 1e6).toFixed(2), 'MB', JSON.stringify(conto));
 }
-// tinte.json elenca per intero le forme accese: 'acc_x' porta con se' ogni 'acc_x__...'
-const T = JSON.parse(readFileSync(QUI + 'tinte.json', 'utf8')); for (const t of Object.values(T)) if (t.accessori && nomi[t.modello]) { const b = t.accessori.filter((a) => !a.includes('__')); t.accessori = [...b, ...nomi[t.modello].filter((n) => b.includes(n.split('__')[0]))]; }
+// tinte.json elenca per intero le forme accese: 'acc_x' porta con se' ogni 'acc_x__...' (letti dai file di tutti i corpi)
+const nomi = {}, T = JSON.parse(readFileSync(QUI + 'tinte.json', 'utf8')); const forme = (f) => { if (!existsSync(f)) return []; const b = readFileSync(f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); return j.nodes.filter((n) => n.mesh !== undefined && /^acc_.*__/.test(n.name ?? '')).map((n) => n.name); };
+for (const t of Object.values(T)) if (t.accessori) { nomi[t.modello] ??= [...new Set(['', '_l1', '_l2'].flatMap((l) => forme(QUI + t.modello + l + '.glb')))]; const b = t.accessori.filter((a) => !a.includes('__')); t.accessori = [...b, ...nomi[t.modello].filter((n) => b.includes(n.split('__')[0]))]; }
 writeFileSync(QUI + 'tinte.json', '{\n' + Object.entries(T).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n'); }
