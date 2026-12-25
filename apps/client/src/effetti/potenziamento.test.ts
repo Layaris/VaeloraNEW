@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AltroGiocatore } from '../gioco/altri.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
-import { firma, GRADI, Potenziamenti, QUANTE, senzaBagliore, SPENTO, studiaTeli, vicinanza } from './potenziamento.ts';
+import { firma, GRADI, Potenziamenti, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
 
 /** un personaggio ridotto all'osso: un corpo con due ossa e una lama */
 function finto() {
@@ -39,9 +39,9 @@ describe('bagliore del potenziamento', () => {
     const { s, p } = scena(), f = Object.assign(finto(), { armaCambiata: undefined as (() => void) | undefined }), c = camera(4); s.add(f.radice); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 0 }); passa(p, 60, 0.1, c); const altra = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 0.02, 1, 8, 1).translate(0, 1, 0), new THREE.MeshStandardMaterial()), nudo = altra.material;
     f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lama!.m).toBe(altra);
   });
-  it('cento giocatori a +9 vicini restano dentro i posti, e un’abilità accesa vince', () => {
+  it('cento giocatori a +9 vicini restano dentro i posti, e a luci spente spariscono', () => {
     const { s, p, quante } = scena(), c = camera(6); const tutti = Array.from({ length: 100 }, (_, i) => { const f = finto(); f.radice.position.set((i % 10) - 5, 0, -Math.floor(i / 10)); s.add(f.radice); f.radice.updateMatrixWorld(true); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 }); return b; });
-    passa(p, 40, 2, c); expect(quante()).toBeGreaterThan(100); expect(quante()).toBeLessThanOrEqual(QUANTE.media.posti + QUANTE.media.fermi); for (const b of tutti) b.velo = 0; passa(p, 42, 2, c); expect(quante()).toBe(0);
+    passa(p, 40, 2, c); expect(quante()).toBeGreaterThan(100); expect(quante()).toBeLessThanOrEqual(QUANTE.media.posti + QUANTE.media.fermi); for (const b of tutti) b.velo = b.veloCorpo = 0; passa(p, 42, 2, c); expect(quante()).toBe(0);
   });
   it('la parte fissa dice il grado: cesello solo da +8, nero, orli che bruciano, punte e fiammelle solo a +9', () => {
     const g = GRADI; for (const k of ['arma', 'armatura'] as const) { expect(g[7][k].filo).toBeGreaterThan(0); expect(g[7][k].cesello).toBe(0); expect(g[8][k].cesello).toBeGreaterThan(0); expect(g[8][k].scuro + g[8][k].fiamme + g[8][k].salgono).toBe(0); expect(g[9][k].scuro).toBe(1); expect(g[9][k].fiamme).toBeGreaterThan(0); }
@@ -58,5 +58,14 @@ describe('bagliore del potenziamento', () => {
   it('l’orlo di un telo si trova anche con quattro vertici, i capelli no', () => {
     const pezzo = { arma: false, da: new THREE.Vector3(), per: new THREE.Vector3(1, 1, 1) }, telo = new THREE.PlaneGeometry(0.2, 0.6).translate(0, 0.8, 0.2), capelli = new THREE.PlaneGeometry(0.2, 0.2).translate(0, 1.7, 0.1); studiaTeli(telo, pezzo); studiaTeli(capelli, pezzo);
     for (let i = 0; i < 4; i++) { if (telo.attributes.position.getY(i) < 0.6) expect(telo.attributes.aFilo.getX(i)).toBeCloseTo(1); else expect(telo.attributes.aFilo.getX(i)).toBeLessThan(-1); expect(capelli.attributes.aFilo.getX(i)).toBe(-9); }
+  });
+  it('un’abilità accesa abbassa la lama, mai l’armatura sotto il 70%', () => {
+    const { s, p } = scena(), f = finto(), c = camera(5), b = p.per(f, 'solenne', true); s.add(f.radice); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 }); b.cala(0); passa(p, 100, 1, c); expect([b.velo, b.veloCorpo]).toEqual([1, 1]); expect(conta(p, 1).n).toBeGreaterThan(0);
+    b.cala(1); passa(p, 101, 1, c); expect(b.velo).toBeCloseTo(SOTTO_ABILITA.lama); expect(b.veloCorpo).toBeGreaterThanOrEqual(0.7); expect(b.vive.corpo.value).toBeGreaterThanOrEqual(0.7); expect(b.vive.forza.value).toBeLessThan(0.1); expect(conta(p, 4).alfa).toBeGreaterThan(0.3); expect(conta(p, 1).alfa).toBeLessThan(0.1);
+  });
+  it('le punte sulle spalle si accendono da sole quando il modello ha gli spallacci', () => {
+    const corpo = (nomi: string[]) => { const g = new THREE.BoxGeometry(1, 1.8, 0.3, 4, 6, 2).translate(0, 0.9, 0), p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), w = new Float32Array(n * 4), ossa = nomi.map((o) => Object.assign(new THREE.Bone(), { name: o })); ossa.forEach((o) => { o.position.set(o.name.endsWith('_l') ? 0.3 : -0.3, 1.5, 0); o.updateMatrixWorld(true); }); for (let i = 0; i < n; i++) { w[i * 4] = 1; si[i * 4] = p.getX(i) > 0 ? 0 : 1; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()); m.bind(new THREE.Skeleton(ossa)); return m; };
+    expect(studiaPunte(corpo(['upperarm_l', 'upperarm_r']), null)).toHaveLength(0); const si = studiaPunte(corpo(['spallaccio_l', 'spallaccio_r']), null); expect(si).toHaveLength(6); expect(new Set(si.map((x) => x.osso))).toEqual(new Set(['spallaccio_l', 'spallaccio_r'])); for (const x of si) expect(x.q.y).toBeGreaterThan(x.p.y);
+    expect(studiaPunte(corpo(['upperarm_l', 'upperarm_r']), null, { arma: false, da: new THREE.Vector3(), per: new THREE.Vector3(1, 1, 1) })).toHaveLength(6);
   });
 });
