@@ -6,7 +6,7 @@ import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
 import type { Tela } from './pennello.ts';
 
-const DIRETTE = new Set(['spada', 'spadone', 'lama_oscura', 'pugnali', 'arco', 'bastone', 'bacchetta', 'corazza', 'tenuta', 'veste', 'scudo', 'faretra', 'catalizzatore', 'elmo', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'pozione_vita', 'pozione_mana', 'libro']);
+const DIRETTE = new Set(['spada', 'spadone', 'lama_oscura', 'pugnali', 'arco', 'bastone', 'bacchetta', 'corazza', 'tenuta', 'veste', 'scudo', 'faretra', 'catalizzatore', 'elmo', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'pozione_vita', 'pozione_mana', 'libro', 'anello_del_giuramento', 'sale_dell_espiazione', 'mantello_del_viandante_senza_nome']);
 /** Gli altri si riconoscono dalla prima parola del nome (corno_intagliato = corno), la stessa delle immagini in indice.json: un'immagine nuova si aggancia da sola. Le tre pergamene e gli Echi hanno ciascuno il suo aspetto: lì conta il nome intero (gli Echi senza il grado). */
 const ALTRE: Record<string, string> = { piatti: 'infuso' };
 export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (v.tipo === 'ricerca' || v.tipo === 'uovo') return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
