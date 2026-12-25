@@ -31,3 +31,4 @@ export function vestiRegno(radice: THREE.Object3D, regno: Stendardo, nemico = fa
 
 /** il corpo ha maglie nuove (un'altra armatura): riprendono i colori che aveva */
 export function rivesti(radice: THREE.Object3D) { const s = stati.get(radice); if (s) vestiRegno(radice, ...s); }
+export const regnoDi = (radice: THREE.Object3D): Stendardo => stati.get(radice)?.[0] ?? 'solenne';

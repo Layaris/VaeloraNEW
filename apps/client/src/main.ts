@@ -11,6 +11,7 @@ import { coloriRegno } from './effetti/grado.ts';
 import { nuovoMoto, passoMoto, PASSO_MOTO, SCHIVATA_T, CORSA, type Voglia } from './gioco/movimento.ts';
 import { Azioni } from './gioco/azioni.ts';
 import { sfidabile } from './gioco/ostili.ts';
+import { daScaldare } from './personaggi/passaggio.ts';
 import { annotaSuoni } from './audio/annota.ts';
 import { SuoniLuoghi } from './gioco/suoni-luoghi.ts';
 import { ToccoScena } from './gioco/tocco-scena.ts';
@@ -112,7 +113,7 @@ async function avvia() {
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito)$/.test(nome)) effetti.resta(nome, true, autore);
   }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
-  ritratti.crea = () => { const p = crea(mio.classe, mio.corpo), a = partita?.aspettoMio; p.impugna?.(armaDiProva ? armaDiProva + '_10' : a?.arma); p.indossa?.(armaturaDiProva ?? a?.armatura); return p; }; // la figura della finestra Personaggio porta quello che porto io
+  ritratti.crea = () => { const p = crea(mio.classe, mio.corpo), a = partita?.aspettoMio; p.impugna?.(armaDiProva ? armaDiProva + '_10' : a ? a.arma ?? 'mano' : undefined); p.indossa?.(armaturaDiProva ?? a?.armatura); return p; }; // la figura della finestra Personaggio porta quello che porto io
   let suoniLuoghi: SuoniLuoghi | null = null;
   let scena3d: ToccoScena | null = null; // il clic e il tocco sul mondo
   const casella = ['ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia_guerriera', 'lama_ardente']; let carico: boolean | undefined;
@@ -151,7 +152,7 @@ async function avvia() {
       creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno).luccica(potenziamenti), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
-      intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, aspetto(s) { if (!armaDiProva) eroe.impugna(s.aspetto?.arma); if (!armaturaDiProva) eroe.indossa?.(s.aspetto?.armatura); eroe.cavalca?.(s.sella ?? 0); if (!s.seduto) eroe.alzati?.(); ritratti.veste(armaDiProva ? undefined : s.aspetto?.arma, armaturaDiProva ?? s.aspetto?.armatura); if (!diProva) bagliore.imposta(s.aspetto, s.regno); }, monta(id, durata) { eroe.mossa(id, durata); }, lavora(fa, dati) { if (fa && dati.dove) moto.dir = Math.atan2(dati.dove.x - moto.x, dati.dove.z - moto.z); eroe.lavora?.(fa, dati); }, gesto(id, con) { eroe.gesto?.(id, con); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
+      intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, aspetto(s) { if (!armaDiProva) eroe.impugna(s.aspetto ? s.aspetto.arma ?? 'mano' : undefined); if (!armaturaDiProva) eroe.indossa?.(s.aspetto?.armatura); eroe.cavalca?.(s.sella ?? 0); if (!s.seduto) eroe.alzati?.(); ritratti.veste(armaDiProva ? undefined : s.aspetto?.arma, armaturaDiProva ?? s.aspetto?.armatura); if (!diProva) bagliore.imposta(s.aspetto, s.regno); }, monta(id, durata) { eroe.mossa(id, durata); }, lavora(fa, dati) { if (fa && dati.dove) moto.dir = Math.atan2(dati.dove.x - moto.x, dati.dove.z - moto.z); eroe.lavora?.(fa, dati); }, gesto(id, con) { eroe.gesto?.(id, con); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
     try { partita.audio = aPassi ? annotaSuoni() : (await parte<any>('audio'))?.creaAudio() ?? null; if (partita.audio) suoniLuoghi = new SuoniLuoghi(partita.audio, mappa); } catch (e) { console.error('audio', e); }
     try { if (parametri.get('interfaccia') !== '0') partita.interfaccia = (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia: (c: any) => { if (!scena3d?.accosta(c)) filo!.invia(c); }, azione, tocco, rete: inRete ?? undefined, figura: (quadro: HTMLElement) => ritratti.apri(quadro), volumi: (v: object) => partita?.audio && Object.assign(partita.audio.volumi, v) }) ?? null; } catch (e) { console.error('interfaccia', e); }
     filo.invia({ t: 'entra', ...(scelto?.personaggio ?? { nome: parametri.get('nome') ?? 'Aldric', classe: (parametri.get('classe') ?? 'guerriero') as Classe, corpo: mio.corpo as 'm' | 'f', regno }) });
@@ -224,6 +225,9 @@ async function avvia() {
     const d = Math.min(0.1, t - t2), y = t > 0.5 && t < 6 ? 1 : 0; t2 = t; if (y !== corsa) a({ a: 'muovi', x: 0, y: corsa = y });
     const giro = t > 1.3 && t < 3.2 ? Math.PI / 1.9 : t > 6.4 && t < 8.8 ? Math.PI / 2.4 : 0; svolta += (giro - svolta) * (1 - Math.exp(-6 * d)); v.giro += svolta * d; if (t > 6.4) { const k = 1 - Math.exp(-1.2 * d); v.distanzaVoluta += (4 - v.distanzaVoluta) * k; v.altezzaSguardo += (1.25 - v.altezzaSguardo) * k; }
   };
+  // ?copione=veste: si mettono e si tolgono arma e armatura, da fermi e di corsa; la camera gira piano
+  const CAMBI: [number, 'arma' | 'veste', string | undefined][] = [[0.8, 'veste', 'pesante'], [2.4, 'arma', 'mano'], [3.7, 'arma', 'spadone_10'], [5.3, 'veste', undefined], [6.9, 'arma', 'spada_10'], [8.2, 'veste', 'pesante'], [8.7, 'arma', 'spadone_10']]; let cambio = 0;
+  const veste: Copione = (t, a, v) => { v.giro += 0.0045; if (cambio === 0) { eroe.impugna('spada_10'); eroe.indossa?.(undefined); } while (cambio < CAMBI.length && t > CAMBI[cambio][0]) { const [, che, id] = CAMBI[cambio++]; if (che === 'arma') { eroe.impugna(id); partita?.audio?.suona(id === 'mano' ? 'arma_riposta' : 'arma_presa'); } else { eroe.indossa?.(id); partita?.audio?.suona(id ? 'armatura_messa' : 'armatura_tolta'); } } const y = t > 7.6 && t < 10 ? 1 : 0; if (y !== corsa) a({ a: 'muovi', x: 0, y: corsa = y }); };
   // ?copione=duello: uno sfidante vero nella stessa simulazione, che si avvicina, colpisce e usa le sue abilità
   let rivale = -1, passoR = 0, nR = 0, abR = 2.2; const duello: Copione = (t, a, v) => {
     const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return;
@@ -240,12 +244,12 @@ async function avvia() {
     }
     if (t > 3.4) caccia(t, a, v);
   };
-  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
+  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : parametri.get('copione') === 'veste' ? veste : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');
   if (manuale) await (mondo as { pronto?: () => Promise<void> }).pronto?.(); // gli scatti aspettano che la valle sia tutta al suo posto
-  bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); passo(1 / 60); potenziamenti.mostra(true); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista, pos, mappa.altezza, DATI_LUMERIA.branchi, () => [new AltroGiocatore(crea(), 'solenne'), new AltroGiocatore(crea(), 'umbrar'), new AltroGiocatore(crea(), 'umbrar').luccica(potenziamenti, true)]); } catch (e) { console.error('provini', e); } await motore.prepara(); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
+  bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); passo(1 / 60); potenziamenti.mostra(true); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista, pos, mappa.altezza, DATI_LUMERIA.branchi, () => [new AltroGiocatore(crea(), 'solenne'), new AltroGiocatore(crea(), 'umbrar'), new AltroGiocatore(crea(), 'umbrar').luccica(potenziamenti, true)]); } catch (e) { console.error('provini', e); } await motore.prepara(); await motore.prepara(daScaldare()); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
   bagliore.scorda(diProva ?? partita?.aspettoMio);
   if (manuale) await apriFila(); // gli scatti aspettano tutto
   if (parametri.has('azione')) azioni.chiedi(parametri.get('azione')!, tempo);

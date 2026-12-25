@@ -90,7 +90,7 @@ export function caricaPesante(vicino = true): Promise<Capo> {
 }
 
 /** Quello che il guardaroba deve sapere di un corpo. Gli elenchi delle maglie sono quelli veri: cambiando armatura cambia il loro contenuto. */
-export interface Manichino { radice: THREE.Object3D; ossa: Map<string, THREE.Bone>; livelli: THREE.SkinnedMesh[][]; ombra: THREE.SkinnedMesh[]; /** i materiali del corpo, livello per livello */ corpo: () => THREE.Object3D[]; vicino: () => boolean; /** maglie nuove in scena: visibilità, bagliore, energia */ cambiato: () => void }
+export interface Manichino { radice: THREE.Object3D; ossa: Map<string, THREE.Bone>; livelli: THREE.SkinnedMesh[][]; ombra: THREE.SkinnedMesh[]; /** i materiali del corpo, livello per livello */ corpo: () => THREE.Object3D[]; vicino: () => boolean; /** lo scambio delle maglie passa di qui: subito, o sotto la luce del passaggio */ passa: (scambia: () => void) => void; /** maglie nuove in scena: visibilità, bagliore, energia */ cambiato: () => void }
 interface Muta { livelli: THREE.SkinnedMesh[][]; ombra: THREE.SkinnedMesh[] }
 export class Guardaroba {
   private serie: number | null = null; private base: Muta; private pesante: Muta | null = null; private capo: Capo | null = null; private addosso: Muta; private dove: THREE.Object3D;
@@ -98,8 +98,8 @@ export class Guardaroba {
   /** le maglie del corpo di sempre, anche quando sono nell'armadio */ get nude() { return this.base.livelli; }
   /** Si può chiamare quando si vuole: scarica se serve, poi cambia a caldo. */
   indossa(id: string | undefined) {
-    const s = aspettoDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.metti(this.base);
-    caricaPesante(this.m.vicino()).then((c) => { if (this.serie !== s) return; this.capo = c; this.pesante ??= this.cuci(c); this.tingi(s); this.metti(this.pesante, true); }).catch((e) => { this.serie = null; console.error('armatura', e); });
+    const s = aspettoDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.m.passa(() => { if (this.serie === null) this.metti(this.base); });
+    caricaPesante(this.m.vicino()).then((c) => { if (this.serie !== s) return; this.capo = c; this.pesante ??= this.cuci(c); this.m.passa(() => { if (this.serie !== s) return; this.tingi(s); this.metti(this.pesante!, true); }); }).catch((e) => { this.serie = null; console.error('armatura', e); });
   }
   private lega(s: THREE.SkinnedMesh, n: THREE.SkinnedMesh) { n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => this.m.ossa.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); n.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4); n.frustumCulled = true; return n; }
   private cuci(c: Capo): Muta {

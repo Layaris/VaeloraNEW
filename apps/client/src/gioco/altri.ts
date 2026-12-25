@@ -16,7 +16,7 @@ export class AltroGiocatore implements Corpo {
   get radice() { return this.p.radice; }
   /** il bagliore di arma e armatura da +7 a +9 */ private bagliore: Bagliore | null = null; private officina: Potenziamenti | null = null;
   luccica(o: Potenziamenti, prova = false) { this.officina = o; this.bagliore = o.per(this.p, this.regno); if (prova) { this.bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); this.bagliore.vesti(true); } return this; }
-  aspetto(a: SchedaEntita['aspetto']) { this.p.impugna?.(a?.arma); this.p.indossa?.(a?.armatura); this.bagliore?.imposta(a); }
+  aspetto(a: SchedaEntita['aspetto']) { this.p.impugna?.(a ? a.arma ?? 'mano' : undefined); this.p.indossa?.(a?.armatura); this.bagliore?.imposta(a); }
   stato(a: Azione, v: number) {
     // le mosse arrivano già come evento: qui conta solo se sta andando da qualche parte, così parte, frena e gira come il nostro
     const inMossa = a === 'attacca' || a === 'abilita' || a === 'schiva' || a === 'colpito'; this.vuole.vel = v > 0.3 && a !== 'schiva' ? v : 0; this.vuole.dir = this.p.radice.rotation.y; this.p.intento = a === 'morto' || a === 'a_terra' || a === 'schiva' ? null : this.vuole;
