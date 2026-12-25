@@ -788,9 +788,9 @@
     },
     {
      "id": "via_eclissi",
-     "nome": "Via dell'Alba Bianca",
+     "nome": "Via dell'Alba",
      "stile": "magia a distanza",
-     "colore": "luce bianca su blu notte, bordo azzurro",
+     "colore": "luce chiara su blu notte, bordo azzurro",
      "attaccoBase": {
       "nome": "Schegge di luce",
       "att": 0.81,
@@ -808,7 +808,7 @@
        "colpi": 1,
        "ricarica": 6,
        "mana": 8,
-       "descrizione": "Una sfera di luce bianca che scoppia sul primo nemico.",
+       "descrizione": "Una sfera di magia bianca che scoppia sul primo nemico.",
        "varianti": [
         "Astro Lento: attraversa tutti e scoppia in fondo",
         "Tre Astri: tre sfere piccole che cercano il bersaglio"

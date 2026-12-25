@@ -104,7 +104,7 @@
   },
   {
    "id": "via_eclissi",
-   "nome": "Via dell'Alba Bianca",
+   "nome": "Via dell'Alba",
    "classe": "Eclissario",
    "vittorie": {
     "30": 50.9,
@@ -249,7 +249,7 @@
   "30": {
    "v": 36.5,
    "chi": "Via dell'Arco",
-   "contro": "Via dell'Alba Bianca"
+   "contro": "Via dell'Alba"
   },
   "50": {
    "v": 36.3,
@@ -264,7 +264,7 @@
   "99": {
    "v": 35.3,
    "chi": "Via dello Scudo",
-   "contro": "Via dell'Alba Bianca"
+   "contro": "Via dell'Alba"
   }
  },
  "durataMediaSecondi": {

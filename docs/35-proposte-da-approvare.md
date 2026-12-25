@@ -509,7 +509,7 @@ Fatte fuori dal gioco: nessuno di questi numeri è attivo.
 
 ### Equilibrio tra le Vie (punto 18)
 Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 duelli per coppia e per parte, livelli 15, 30, 50, 75 e 99.
-| | Lama | Scudo | Pugnale | Arco | Notte | Alba Bianca | Fenice | Fulmine |
+| | Lama | Scudo | Pugnale | Arco | Notte | Alba | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
 | Adesso, livello 30 | 41 | 37 | 45 | 63 | **26** | 64 | 65 | 59 |
 | Adesso, livello 75 | 41 | 48 | 44 | 58 | 29 | 65 | 62 | 54 |
