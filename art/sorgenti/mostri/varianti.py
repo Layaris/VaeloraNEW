@@ -492,14 +492,24 @@ def ferro(Z, linea, spesso, riq, osso, o, tinta=(1, 1, 1), piano=AV, mat='metall
     for l, x0, h in linea:
         for x, s_ in ((-1, 0), (0, 1), (1, 0), (0, -1)): P.append(o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012)); U.append((.5 + (x0 + h * x) * 2.2, l * 1.7) if riq != 'stoffa' else (.503, .503)); C.append(np.array(tinta) * (filo if s_ == 0 else .78))
     m = len(linea); F = [f for i in range(m - 1) for j in range(4) for f in ((i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4), (i * 4 + j, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j))] + [(0, 1, 2), (0, 2, 3), (m * 4 - 4, m * 4 - 2, m * 4 - 3), (m * 4 - 4, m * 4 - 1, m * 4 - 2)]; P, F = np.array(P), np.array(F); ce = np.array([P[i * 4:i * 4 + 4].mean(0) for i in range(m)]); nn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); g = (nn * (P[F].mean(1) - ce[np.minimum(F // 4, m - 1)].mean(1))).sum(1) < 0; F[g] = F[g][:, ::-1]; Z.metti(mat, P, F, C, uv(riq, *np.array(U).T), None, osso, riq, piatto=True)
-def lama_(Z, linea, spesso, osso, o, piano=AV, taglio=.25):
+def lama_(Z, linea, spesso, osso, o, piano=AV, taglio=.25, tono=1., segni=()):
     """Lama d'acciaio pulita a un taglio: dorso spesso, faccia più scura e la fascia arrotata chiara, tutta nello stesso pezzo."""
     n = np.cross(SU, piano); linea = [linea[i] for i in sorted({*range(0, len(linea), q(1, 2, 3)), len(linea) - 1})]; R_ = [np.array([o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012) for x, s_ in ((-1, .55), (-1, -.55), (taglio, -1), (1, 0), (taglio, 1))]) for l, x0, h in linea]
     for lati in (((0, (.34, .36, .40)), (1, (.44, .47, .52)), (4, (.44, .47, .52))), ((2, (1.12, 1.16, 1.22)), (3, (1.12, 1.16, 1.22)))):
         P, F, C = [], [], []
         for j, t in lati:
-            for A, B in zip(R_[:-1], R_[1:]): k = len(P); P += [A[j], A[(j + 1) % 5], B[(j + 1) % 5], B[j]]; C += [t] * 4; ce = (A.mean(0) + B.mean(0)) / 2; g = np.cross(P[k + 1] - P[k], P[k + 2] - P[k]) @ (np.mean(P[k:], 0) - ce) > 0; F += [(k, k + 1, k + 2), (k, k + 2, k + 3)] if g else [(k, k + 2, k + 1), (k, k + 3, k + 2)]
+            for A, B in zip(R_[:-1], R_[1:]): k = len(P); P += [A[j], A[(j + 1) % 5], B[(j + 1) % 5], B[j]]; C += [np.array(t) * tono] * 4; ce = (A.mean(0) + B.mean(0)) / 2; g = np.cross(P[k + 1] - P[k], P[k + 2] - P[k]) @ (np.mean(P[k:], 0) - ce) > 0; F += [(k, k + 1, k + 2), (k, k + 2, k + 3)] if g else [(k, k + 2, k + 1), (k, k + 3, k + 2)]
         Z.metti('metallo', P, F, np.array(C), uv('stoffa', .500 + .004 * (np.array(P) - o) @ (SU + n), .500 + .004 * (np.array(P) - o) @ piano), None, osso, 'stoffa', piatto=True)
+    if not segni: return      # righe e graffi: striscioline sottili posate sulle due facce. (da, a, dove su un lato, dove alla fine, larghezza, tinta)
+    X0 = lambda l: np.array([np.interp(l, [r[0] for r in linea], [r[k] for r in linea]) for k in (1, 2)]); P, F, C = [], [], []
+    for l0, l1, x0, x1, la, t in segni:
+        for s_ in (-1, 1):
+            k = len(P)
+            for l, x in ((l0, x0), ((l0 + l1) / 2, (x0 + x1) / 2), (l1, x1)):
+                (m, h), e = X0(l), la if l0 < l < l1 else la * .35
+                for dx in (-e, e): y = x + dx / h; P.append(o + SU * l + piano * (m + h * y) + n * s_ * (spesso * (.55 + .45 * (y + 1) / (taglio + 1)) + .0007)); C.append(np.array(t) * tono)
+            for i in (0, 2): F += [(k + i, k + i + 1, k + i + 3), (k + i, k + i + 3, k + i + 2)] if s_ < 0 else [(k + i, k + i + 3, k + i + 1), (k + i, k + i + 2, k + i + 3)]
+    P = np.array(P); a, b, c_ = (P[np.array(F)[:, i]] for i in range(3)); v = (np.cross(b - a, c_ - a) @ n) * ((a - o) @ n); F = [f if w > 0 else (f[0], f[2], f[1]) for f, w in zip(F, v)]; Z.metti('metallo', P, F, np.array(C), uv('stoffa', .500 + .004 * (P - o) @ (SU + n), .500 + .004 * (P - o) @ piano), None, osso, 'stoffa', piatto=True)
 def manico(Z, o, a, b, r, osso, tinta=(.8, .65, .52), riq='legno', seme=3, storto=.0):
     n = q(8, 5, 3); t = np.linspace(a, b, n); tubo(Z, 'opaco', [o + SU * x + (LA * np.sin(x * 9) + AV * np.cos(x * 7)) * storto for x in t], r, q(8, 6, 4), riq, tinta, 3, osso, seme=seme)
 def fascia_(Z, o, a, b, r, osso, tinta=(.42, .30, .22), giri=20): tubo(Z, 'opaco', [o + SU * x for x in np.linspace(a, b, q(5, 3, 2))], [r * k for k in q((.95, 1.04, 1, 1.04, .95), (1, 1.04, 1), (1, 1))], q(8, 6, 4), 'corda', tinta, giri, osso)
@@ -616,7 +626,7 @@ def _(Z, c):   # Ramiro Cenere: un mantello grigio cenere, mangiato dal fuoco in
     telo(Z, pt, nu_, q(14, 9, 6), tin, None, lega, fitto=.02, pulita=True)
 @pezzo('predone', 'acc_spadone')
 def _(Z, c):   # lo spadone di Varro: largo, sbeccato, con l'anello
-    o = impugna(c, 'arma', 'arma_v', 1.16); elsa(Z, o, 'arma_v', .095, 'ferro', sotto=-.20, sopra=.085); L_ = [(.090, 0, .036), (.13, 0, .050), (.38, .003, .054), (.63, .006, .058), (.88, .009, .062), (1.02, .011, .064), (1.10, .024, .046), (1.16, .046, .003)]; lama_(Z, L_, .0165, 'arma_v', o, taglio=.62)      # acciaio pieno: dorso spesso, faccia scura, fascia arrotata chiara e dritta
+    o = impugna(c, 'arma', 'arma_v', 1.16); elsa(Z, o, 'arma_v', .095, 'ferro', sotto=-.20, sopra=.085); L_ = [(.090, 0, .036), (.13, 0, .050), (.38, .003, .054), (.63, .006, .058), (.88, .009, .062), (1.02, .011, .064), (1.10, .024, .046), (1.16, .046, .003)]; lama_(Z, L_, .0165, 'arma_v', o, taglio=.62, tono=.80, segni=[(.14, .92, -.16, -.16, .0050, (.13, .14, .16))] + ([(.24, .33, .10, .38, .0011, (.95, 1., 1.06)), (.42, .47, -.62, -.40, .0010, (.85, .90, .96)), (.55, .68, .30, .08, .0012, (.95, 1., 1.06)), (.74, .78, -.70, -.44, .0010, (.85, .90, .96)), (.80, .90, .42, .20, .0010, (.90, .95, 1.))] if LIV == 0 else []) if LIV < 2 else ())      # acciaio pieno: dorso spesso, faccia scura, fascia arrotata chiara e dritta
     tubo(Z, 'metallo', [o - SU * .245 + V(0, np.cos(a), np.sin(a)) * .030 for a in np.linspace(0, 6.28, q(12, 8, 6), endpoint=False)], .006, q(5, 4, 3), 'ferro', (.9, .9, .9), 5, 'arma_v', True)
 @pezzo('predone', 'acc_sciabola')
 def _(Z, c): o = impugna(c, 'arma', 'arma_s', .86); elsa(Z, o, 'arma_s', .058, 'bronzo'); x = np.linspace(0, 1, 11); ferro(Z, [(.085 + .77 * t, -.055 * np.sin(np.pi * t * .5) ** 2 * 1.6 + .02 * t, .0165 + .013 * np.sin(np.pi * min(t * 1.15, 1)) if t < .97 else .001) for t in x], .0060, 'ferro', 'arma_s', o, (1.1, 1.08, 1.05)); telo(Z, lambda u, v: o - SU * (.125 + .17 * v) + AV * (u - .5) * .045 * (1 - .4 * v) + LA * .012 * np.sin(v * 5), 3, q(5, 3, 2), lambda u, v: lin((.62, .14, .11)) * 1.3, None, 'arma_s')
@@ -656,9 +666,9 @@ def _(Z, c):   # Spaccaossa si veste di quello che spezza: zanne e costole sulle
     os_ = (.74, .62, .44); g = caso(12)
     for s_, l in ((1, '_s'), (-1, '_d')):
         om = c.osso['omero' + l]; ij = [c.ix['clavicola' + l], c.ix['omero' + l], 0, 0]; an = lambda P: (np.tile(ij, (len(P), 1)), np.tile([.45, .55, 0., 0.], (len(P), 1)))      # si muovono con lo spallaccio
-        for i, (x, h, z) in enumerate(((.020, .150, -.062), (.040, .195, .0), (.026, .140, .060))):      # nascono sotto la lastra e si piegano in fuori, ognuna storta a modo suo
+        for i, (x, h, z) in enumerate(((.020, .112, -.062), (.040, .140, .0), (.026, .105, .060))):      # nascono sotto la lastra e si piegano in fuori, ognuna storta a modo suo
             d = unita(V(s_ * (.70 + .10 * i), .74, z * 5.5)); b = om + V(s_ * x, .035, z * .85); k = unita(V(-s_ * .5, 1, -z * 3))
-            tubo(Z, 'opaco', [b, b + d * h * .42, b + d * h * .74 + k * .010, b + d * h * .94 + k * .040, b + d * h + k * .070], [.026, .0225, .0165, .0090, .0010], q(8, 6, 4), 'pietra', (1.10, .92, .66), 2.2, an, gira=1., seme=3 + i)
+            tubo(Z, 'opaco', [b, b + d * h * .42, b + d * h * .74 + k * .006, b + d * h * .94 + k * .022, b + d * h + k * .038], [.037, .032, .0235, .0125, .0010], q(8, 6, 4), 'pietra', (1.10, .92, .66), 2.2, an, gira=1., seme=3 + i)
     y = c.osso['bacino'][1] + .055; z0 = c.osso['bacino'][2]; no = V(0, 0, 1); p, no = su_pelle(c, (.0, y, z0), (.42, 0, 1)); o = p + no * .020 - SU * .055; w = unita(np.cross(SU, no))
     X, F = ico(q(2, 1, 1)); v = X * V(.056, .050, .040); mu = np.clip(-X[:, 1], 0, 1); T = o + w * v[:, :1] * (1 - .42 * mu[:, None]) + SU * (v[:, 1:2] - .055 * mu[:, None] ** 1.4) + no * v[:, 2:]; Z.metti('opaco', T, F, macchia(X, os_), uv('stoffa', X[:, 0] * .006 + .5, X[:, 1] * .006 + .5), None, 'bacino', 'stoffa')
     for s_ in (-1, 1):
