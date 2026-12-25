@@ -1,0 +1,117 @@
+// L'armatura che si indossa si vede. Fino alla serie dei Predoni il corpo è quello di sempre; dai Tumuli in su arriva la corazza pesante (art/sorgenti/personaggi/guerriero/pesante).
+// Un modello solo, scaricato la prima volta che qualcuno la porta: testa, mani, calzoni e stivali usano i materiali del Guerriero, i pezzi nuovi i loro. Ogni serie cambia soltanto la tinta, nello shader.
+import * as THREE from 'three';
+import { CATALOGO } from '@vaelora/shared';
+import { arricchisci, caricaModello, prestaImmagini } from '../grafica/carica.ts';
+import { legaOssa, unisciScheletri } from '../grafica/pigro.ts';
+import { soloOmbra } from '../grafica/ombra.ts';
+import { rifinisci } from './corredi.ts';
+import { rivesti } from './regno.ts';
+
+const DOVE = '/modelli/personaggi/', PRIMA_PESANTE = 20;
+/** Tinta di una serie. Colori moltiplicati per il chiaro e scuro dipinto; quello che manca resta com'è. Il secondo colore, se c'è, vale per Umbrar. */
+interface Tinta {
+  oro?: [string, string?]; /** lamiere smaltate */ piastra?: [string, string?]; /** panni; senza, seguono i colori del regno */ stoffa?: [string, string?];
+  /** quanto le lamiere sono metallo nudo, 0..1 */ metallo?: number; /** 1 = ruvidità dipinta */ ruvido?: number;
+  /** verderame o brina che cresce nelle cavità dell'oro */ patina?: [string, number]; /** crepe che brillano sulle lamiere */ crepe?: [string, number];
+}
+const TINTE: Record<number, Tinta> = {
+  20: { oro: ['#a8763f'], piastra: ['#5b4a34'], metallo: 0.75, ruvido: 1.12, patina: ['#4f9c82', 0.75] },                                          // bronzo antico con verderame
+  26: { oro: ['#6a5a50'], piastra: ['#2b2727'], stoffa: ['#33211d'], metallo: 0.8, ruvido: 1.05, crepe: ['#ff5a14', 1.8] },                          // ferro scuro, crepe di brace
+  32: { oro: ['#c9984a', '#aeb4c2'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#741420', '#41206a'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
+  38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
+  45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4] },
+  52: { oro: ['#d9a84a'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.42 },
+  60: { oro: ['#a7b6c4'], piastra: ['#6483a0'], stoffa: ['#b9c4ce'], metallo: 0.7, ruvido: 0.85, patina: ['#cfe4f2', 0.45] },
+  68: { oro: ['#c46a3c'], piastra: ['#2c2a2b'], stoffa: ['#3a2622'], metallo: 0.35, ruvido: 1.1, crepe: ['#ff7a26', 2.0] },
+  75: { oro: ['#7c5f38'], piastra: ['#4a3b28'], stoffa: ['#3f5230'], metallo: 0.1, ruvido: 1.15, patina: ['#5f7f34', 0.6], crepe: ['#5cff7a', 0.9] },
+  82: { oro: ['#c08a4a'], piastra: ['#8e1a1c'], stoffa: ['#5a1518'], metallo: 0.1, ruvido: 0.7 },
+  90: { oro: ['#cf9a45'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95 },
+  95: { oro: ['#e0ac4e'], piastra: ['#4b2a80'], stoffa: ['#3a2166'], metallo: 0.5, ruvido: 0.8 },
+};
+const SERIE = Object.keys(TINTE).map(Number).sort((a, b) => a - b);
+
+/** dalla scheda (id del catalogo: armatura_20, corazza_…) all'aspetto: null = il corpo di sempre. In prova va bene anche la parola `pesante` */
+export function aspettoDi(id: string | undefined): number | null {
+  if (!id) return null; if (id === 'pesante') return 38; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura' || v.livello < PRIMA_PESANTE) return null;
+  let s = SERIE[0]; for (const l of SERIE) if (l <= v.livello) s = l; return s;
+}
+
+// ------------------------------------------------------------------ tinte
+const colori = (c?: [string, string?]) => { const a = new THREE.Color(c?.[0] ?? '#fff'), b = new THREE.Color(c?.[1] ?? c?.[0] ?? '#fff'); return [new THREE.Vector4(a.r, a.g, a.b, c ? 1 : 0), new THREE.Vector4(b.r, b.g, b.b, c ? 1 : 0)]; };
+/** Il regno (regno.ts) mette al posto di questa parola la sua variabile: così la Capitale è bianca per Solenne e ardesia per Umbrar. */
+export const POSTO_REGNO = '/*REGNO*/0.0';
+const TINGI = `#include <map_fragment>
+float tOro = 0., tLam = 0.; { vec3 q = diffuseColor.rgb; float m = texture2D(metalnessMap, vMetalnessMapUv).b, l = dot(q, vec3(.2126, .7152, .0722)), caldo = smoothstep(1.05, 1.5, q.r / max(q.b, 1e-4)), freddo = 1. - smoothstep(.85, 1.05, q.r / max(q.b, 1e-4)); float dove = ${POSTO_REGNO};
+  tOro = caldo * smoothstep(.22, .38, m); tLam = freddo * smoothstep(.03, .09, m); float tSto = freddo * (1. - smoothstep(.03, .09, m)); vec4 o = mix(vOro[0], vOro[1], dove), p = mix(vPia[0], vPia[1], dove), s = mix(vSto[0], vSto[1], dove);
+  q = mix(q, o.rgb * min(l / .26, 1.45), tOro * o.a); q = mix(q, p.rgb * min(l / .050, 1.35), tLam * p.a); q = mix(q, s.rgb * min(l / .046, 1.35), tSto * s.a);
+  float fondo = smoothstep(.20, .05, l) * tOro + .35 * smoothstep(.05, .02, l) * tLam; q = mix(q, vPat.rgb * (.35 + 2.2 * l), clamp(fondo * vPat.a, 0., 1.)); tOro *= 1. - fondo * vPat.a; diffuseColor.rgb = q; }`;
+const CREPA = `vec2 gira2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+float crepa(vec2 x) { vec2 n = floor(x), f = fract(x), g, r, mr; float md = 8.; vec2 mg; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { g = vec2(i, j); r = g + gira2(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } } md = 8.;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { g = mg + vec2(i, j); r = g + gira2(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(.5 * (mr + r), normalize(r - mr))); } return md; }
+`;
+const tinti = new Map<string, THREE.MeshStandardMaterial>();
+/** lo stesso programma per tutte le serie: cambiano solo i numeri. Le crepe, che costano, stanno in un programma loro */
+export function tinge(m: THREE.MeshStandardMaterial, serie: number): THREE.MeshStandardMaterial {
+  const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = m.uuid + serie; let n = tinti.get(k); if (n) return n;
+  n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), pat = new THREE.Color(t.patina?.[0] ?? '#000'), cre = new THREE.Color(t.crepe?.[0] ?? '#000');
+  const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(t.metallo ?? -1, t.ruvido ?? 1) } };
+  n.onBeforeCompile = (s, r) => {
+    prima.call(m, s, r); Object.assign(s.uniforms, u);
+    s.fragmentShader = `uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * mix(1., vMat.y, max(tLam, tOro)), .08, 1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vMat.x >= 0.) metalnessFactor = mix(metalnessFactor, vMat.x, tLam);')
+      .replace('#include <emissivemap_fragment>', t.crepe ? `#include <emissivemap_fragment>
+{ vec2 x = vMapUv * 46.; float d = crepa(x + .35 * sin(x.yx * 2.3)), z = smoothstep(.15, .75, gira2(floor(x * .22)).x); diffuseColor.rgb *= 1. - .7 * smoothstep(.14, .03, d) * tLam * z; totalEmissiveRadiance += vCre.rgb * vCre.a * z * tLam * (smoothstep(.045, .008, d) + .16 * smoothstep(.20, .02, d)); }` : '#include <emissivemap_fragment>');
+  };
+  n.customProgramCacheKey = () => chiave + 'tinta' + (t.crepe ? 1 : 0); tinti.set(k, n); return n;
+}
+
+// ------------------------------------------------------------------ il modello, una volta sola per tutti
+interface Capo { livelli: THREE.Object3D[]; /** materiali dei pezzi nuovi, per nome */ propri: Map<string, THREE.MeshStandardMaterial>; attende: Set<() => void> }
+let capo: Promise<Capo> | null = null;
+const maglieDi = (o: THREE.Object3D) => { const m: THREE.SkinnedMesh[] = []; o.traverse((q) => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) m.push(q as THREE.SkinnedMesh); }); return m; };
+/** Prima il medio e il lontano, che pesano poco; quello da vicino arriva subito dopo e prende il suo posto. */
+export function caricaPesante(vicino = true): Promise<Capo> {
+  if (!capo) {
+    capo = Promise.all([1, 2].map((l) => caricaModello(`${DOVE}pesante_l${l}.glb`))).then(([l1, l2]) => {
+      prestaImmagini(l1.scene, l2.scene); rifinisci(l1.scene); rifinisci(l2.scene); const propri = new Map<string, THREE.MeshStandardMaterial>(); for (const m of maglieDi(l1.scene)) if (m.name.startsWith('pesante')) propri.set(m.name, m.material as THREE.MeshStandardMaterial);
+      const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set() };
+      if (vicino) caricaModello(`${DOVE}pesante_l0.glb`).then(async (l0) => { await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => console.error('armatura', e));
+      return c;
+    });
+    capo.catch(() => { capo = null; });
+  }
+  return capo;
+}
+
+/** Quello che il guardaroba deve sapere di un corpo. Gli elenchi delle maglie sono quelli veri: cambiando armatura cambia il loro contenuto. */
+export interface Manichino { radice: THREE.Object3D; ossa: Map<string, THREE.Bone>; livelli: THREE.SkinnedMesh[][]; ombra: THREE.SkinnedMesh[]; /** i materiali del corpo, livello per livello */ corpo: () => THREE.Object3D[]; vicino: () => boolean; /** maglie nuove in scena: visibilità, bagliore, energia */ cambiato: () => void }
+interface Muta { livelli: THREE.SkinnedMesh[][]; ombra: THREE.SkinnedMesh[] }
+export class Guardaroba {
+  private serie: number | null = null; private base: Muta; private pesante: Muta | null = null; private capo: Capo | null = null; private addosso: Muta; private dove: THREE.Object3D;
+  constructor(private m: Manichino) { this.base = this.addosso = { livelli: m.livelli.map((l) => [...l]), ombra: [...m.ombra] }; this.dove = m.livelli[0][0].parent!; }
+  /** le maglie del corpo di sempre, anche quando sono nell'armadio */ get nude() { return this.base.livelli; }
+  /** Si può chiamare quando si vuole: scarica se serve, poi cambia a caldo. */
+  indossa(id: string | undefined) {
+    const s = aspettoDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.metti(this.base);
+    caricaPesante(this.m.vicino()).then((c) => { if (this.serie !== s) return; this.capo = c; this.pesante ??= this.cuci(c); this.tingi(s); this.metti(this.pesante, true); }).catch((e) => { this.serie = null; console.error('armatura', e); });
+  }
+  private lega(s: THREE.SkinnedMesh, n: THREE.SkinnedMesh) { n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => this.m.ossa.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); n.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4); n.frustumCulled = true; return n; }
+  private cuci(c: Capo): Muta {
+    const livelli = c.livelli.map((l, i) => maglieDi(l).map((s) => { const n = new THREE.SkinnedMesh(s.geometry, s.material); n.name = s.name; n.castShadow = false; n.receiveShadow = i < 2; return this.lega(s, n); }));
+    const ombra = maglieDi(c.livelli[2]).map((s) => { const o = s.material as THREE.MeshStandardMaterial, nudo = this.nudo(2, o.name) ?? o, n = new THREE.SkinnedMesh(s.geometry, new THREE.MeshBasicMaterial({ map: (o.map ? o : nudo).map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide })); soloOmbra(n); n.name = s.name; return this.lega(s, n); });
+    if (c.livelli[0] === c.livelli[1]) c.attende.add(this.daVicino); return { livelli, ombra };
+  }
+  /** materiale del Guerriero per i pezzi che restano */
+  private nudo(l: number, nome: string) { return maglieDi(this.m.corpo()[l]).map((q) => q.material as THREE.MeshStandardMaterial).find((q) => q.name === nome); }
+  private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); n.material = p ? tinge(p, s) : this.nudo(i, (n.material as THREE.Material).name) ?? n.material; } }); }
+  /** è arrivato il livello da vicino: stesse maglie, forma più fine */
+  private daVicino = () => { if (!this.pesante || !this.capo) return; for (const s of maglieDi(this.capo.livelli[0])) { const n = this.pesante.livelli[0].find((q) => q.name === s.name); if (n) { n.geometry = s.geometry; this.lega(s, n); } } if (this.addosso === this.pesante) { this.sistema(); this.m.cambiato(); } };
+  private metti(v: Muta, tinta = false) {
+    if (v === this.addosso && !tinta) return; for (const q of [...this.addosso.livelli.flat(), ...this.addosso.ombra]) q.removeFromParent(); this.addosso = v;
+    for (const q of [...v.livelli.flat(), ...v.ombra]) this.dove.add(q); v.livelli.forEach((l, i) => this.m.livelli[i].splice(0, 99, ...l)); this.m.ombra.splice(0, 99, ...v.ombra); this.sistema(); this.m.cambiato();
+  }
+  private sistema() { unisciScheletri(this.m.radice); legaOssa(this.m.radice); rivesti(this.m.radice); }
+  libera() { this.capo?.attende.delete(this.daVicino); for (const v of [this.base, this.pesante]) if (v && v !== this.addosso) for (const q of v.livelli.flat()) q.skeleton.dispose(); }
+}
