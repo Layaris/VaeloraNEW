@@ -141,4 +141,11 @@ describe('le regole di ogni missione', () => {
     const esp = e.g!.stato.esp, soldi = e.g!.stato.aurei; b.m.s.combattimento.infliggi(e, lupo, { coeff: 0, tipo: 'normale', fisso: 1e9 }); expect(passo().fatti).toBe(1); expect([e.g!.stato.esp, e.g!.stato.aurei]).toEqual([esp, soldi]); expect([...b.m.entita.values()].some((x) => x.b)).toBe(false);
     b.avanza(90); expect(lupi().length).toBe(0); // finita la missione non ne tornano altri
   });
+  test('nella valle il Lupo Alfa lascia il suo bottino quando torna con i suoi tempi; richiamato prima per una missione, no; e anche quello della mappa', () => {
+    const { b, e } = (() => { const b = banco({ ...mappaFinta(), branchi: [], apparizioni: [{ mostro: 'lupo_alfa', x: 250, z: -150, raggio: 4, quanti: 1, ricompare: 60 }] }, 3); return { b, e: b.giocatore(0, 0, 13) }; })(), st = e.g!.stato, lupi = () => b.mostri().filter((x) => x.m!.dato === 'lupo_alfa' && !x.morto);
+    const batti = () => { st.storia = 5; st.missioni = [{ id: 'storia_1_6', tipo: 'storia', livello: 13, pronta: false, passi: [{ cosa: 'lupo_alfa', quanti: 1, fatti: 0 }] }]; va(b, e, { x: 280, z: -150 }); b.avanza(1); const l = lupi()[0]!, prima = st.esp + st.livello * 1e9; expect(l).toBeTruthy(); b.m.s.combattimento.infliggi(e, l, { coeff: 0, tipo: 'normale', fisso: 1e9 }); expect(st.missioni![0]!.passi[0]!.fatti).toBe(1); return st.esp + st.livello * 1e9 > prima; };
+    expect(batti()).toBe(true); expect([...b.m.entita.values()].some((x) => x.b)).toBe(true); b.avanza(90); expect(batti()).toBe(false); // un minuto dopo: conta, ma non lascia niente
+    for (let k = 0; k < 11; k++) { st.missioni = []; e.x = -400; b.avanza(1000); } expect(batti()).toBe(true); // dopo le sue tre ore torna intero
+    const { b: c, e: g } = pronto('storia_1_6', 13), tana = c.m.mappa.branchi.find((x) => x.mostro === 'lupo_alfa')!; va(c, g, { x: tana.x + 30, z: tana.z }); const l = c.mostri().find((x) => x.m!.dato === 'lupo_alfa')!, esp = g.g!.stato.esp; expect(mente(l).soloMissione).toBeUndefined(); c.m.s.combattimento.infliggi(g, l, { coeff: 0, tipo: 'normale', fisso: 1e9 }); expect(g.g!.stato.esp + (g.g!.stato.livello - 13) * 1e9).toBeGreaterThan(esp);
+  }, 60_000);
 });
