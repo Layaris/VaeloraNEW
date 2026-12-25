@@ -130,7 +130,7 @@ if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBefo
 - Targhe del duello sfalsate, riquadro più piccolo in alto, "Ripresa" al posto di "Round": le fa la B adesso, non toccarle.
 - Persone come ostacoli in `packages/mappe`: va bene. La B rifà le sue prove di percorso quando arrivano.
 
-Contraddizioni ancora aperte, da guardare con me: la chat del regno sotto il livello 15; il nome "Shura", troppo vicino a quello di altri giochi.
+Contraddizioni ancora aperte, da guardare con me: la chat del regno sotto il livello 15.
 
 ## 6. Che cosa ti chiedo di rispondermi
 Quando hai letto tutto, scrivimi in chat:

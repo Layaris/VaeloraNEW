@@ -12,7 +12,7 @@ const alLivello = (p: ReturnType<typeof creaPartita>, id: number, lv: number) =>
 function pietraInOtto(seme: number) {
   const eventi: { id: number; e: Evento; ora: number }[] = [], impronta = creaImpronta();
   const p = creaPartita({ seme, mappa: mappaPiatta({ nascita: { x: 0, z: 0, dir: 0 } }), perEvento: (id, e, ora) => { eventi.push({ id, e, ora }); impronta.metti(id + JSON.stringify(e)); } });
-  const otto = Array.from({ length: 8 }, (_, i) => p.aggiungi({ nome: 'Finto' + i, classe: (['guerriero', 'ninja', 'shura', 'sciamana'] as const)[i % 4], pietre: true, meta: { x: 25, z: 0, raggio: 40 }, via: undefined }));
+  const otto = Array.from({ length: 8 }, (_, i) => p.aggiungi({ nome: 'Finto' + i, classe: (['guerriero', 'ninja', 'eclissario', 'sciamana'] as const)[i % 4], pietre: true, meta: { x: 25, z: 0, raggio: 40 }, via: undefined }));
   p.avanza(0.5); for (const { id } of p.finti) alLivello(p, id, 5);
   for (const f of otto.slice(1)) { p.sim.comando(otto[0].io, { t: 'gruppo', azione: 'invita', chi: f.io }); p.avanza(0.3); }
   const pietra = p.m.s.pietre.faiCadere('branco', 25, 0);

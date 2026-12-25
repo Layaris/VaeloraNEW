@@ -85,8 +85,8 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit√
 | **Via dello Scudo** | Guerriero | 50,9% | 48,7% | 50,4% | 47,1% | **49,3%** |
 | **Via del Pugnale** | Ninja | 52,8% | 51,9% | 51,5% | 52,0% | **52,1%** |
 | **Via dell'Arco** | Ninja | 51,4% | 51,6% | 50,3% | 49,0% | **50,6%** |
-| **Via della Lama Oscura** | Shura | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
-| **Via dell'Eclissi** | Shura | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
+| **Via della Lama Oscura** | Eclissario | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
+| **Via dell'Eclissi** | Eclissario | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
 | **Via della Fenice** | Sciamana | 50,6% | 51,5% | 51,3% | 51,5% | **51,2%** |
 | **Via del Fulmine** | Sciamana | 47,9% | 47,3% | 47,1% | 46,0% | **47,1%** |
 | Durata media di un duello |  | 19 s | 19 s | 20 s | 20 s |  |

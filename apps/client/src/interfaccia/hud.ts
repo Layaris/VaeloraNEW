@@ -178,7 +178,7 @@ export function creaHud(cx: Contesto) {
     },
   };
 }
-/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
+/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'lama_oscura', sciamana: 'bacchetta' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
 /** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);

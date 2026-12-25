@@ -121,7 +121,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 ### D. Classi e abilità
 | Codice | Funzione | In breve | Cap. | Tappa |
 |---|---|---|---|---|
-| D1 | Quattro classi | Guerriero, Ninja, Shura, Sciamana, due corpi l'una | 3 | 1-3 |
+| D1 | Quattro classi | Guerriero, Ninja, Eclissario, Sciamana, due corpi l'una | 3 | 1-3 |
 | D2 | Otto Vie | scelta al livello 5 con prova, cambio possibile | 3 | 3 |
 | D3 | 40 abilità | 3 attacchi e 2 potenziamenti per Via, più base | 3 | 1-3 |
 | D4 | Gradi C, B, A, S | 10 letture riuscite per grado (7 su 10 verso B, 5 su 10 verso A); Pietre del Ricordo | 3 | 3 |

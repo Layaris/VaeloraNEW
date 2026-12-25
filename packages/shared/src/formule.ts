@@ -17,7 +17,7 @@ export const QUOTE_SET = { armatura: 0.45, scudo: 0.22, elmo: 0.19, stivali: 0.1
 export const PESI_ATT: Record<Classe, { for: number; des: number; int: number }> = {
   guerriero: { for: 1.6, des: 0.6, int: 0 },
   ninja: { for: 1.1, des: 1.1, int: 0 },
-  shura: { for: 1.1, des: 0, int: 1.1 },
+  eclissario: { for: 1.1, des: 0, int: 1.1 },
   sciamana: { for: 0.4, des: 0, int: 1.8 },
 };
 

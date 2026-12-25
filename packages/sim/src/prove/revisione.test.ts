@@ -40,7 +40,7 @@ test('chi ha lo stesso nome non prende il posto nel gruppo di chi è caduto dall
 });
 test('uscire mentre un colpo, una spinta o un\'abilità sono in volo non rompe niente', () => {
   const p = creaPartita({ seme: 31, mappa: mappaPiatta({ branchi: [{ mostro: 'lupo_grigio', x: 6, z: 0, raggio: 5, quanti: 8 }, { mostro: 'cinghiale', x: -6, z: 0, raggio: 5, quanti: 5 }] }) }), c = creaCaso(5);
-  for (let k = 0; k < 150; k++) { const f = p.aggiungi({ nome: 'Fugace', classe: c.scegli(['guerriero', 'ninja', 'shura', 'sciamana'] as const) }); if (k % 10 === 0) p.m.s.pietre.faiCadere('branco', c.tra(-9, 9), c.tra(-9, 9)); p.avanza(c.tra(0.3, 4)); const { id } = p.finti.shift()!; p.sim.esci(id); expect(f.io).toBeGreaterThan(0); }
+  for (let k = 0; k < 150; k++) { const f = p.aggiungi({ nome: 'Fugace', classe: c.scegli(['guerriero', 'ninja', 'eclissario', 'sciamana'] as const) }); if (k % 10 === 0) p.m.s.pietre.faiCadere('branco', c.tra(-9, 9), c.tra(-9, 9)); p.avanza(c.tra(0.3, 4)); const { id } = p.finti.shift()!; p.sim.esci(id); expect(f.io).toBeGreaterThan(0); }
   p.avanza(5); expect([...p.m.entita.values()].filter((e) => e.tipo === 'giocatore').length).toBe(0);
 }, 30000);
 test('la Pietra non lascia in giro mostri evocati per sempre', () => {
@@ -51,7 +51,7 @@ test('la Pietra non lascia in giro mostri evocati per sempre', () => {
 test('ogni Pietra, con la sua legge: si rompe, non lascia niente in giro e regge chi se ne va a metà', () => {
   const guasti: string[] = [];
   for (const [k, dato] of [...PIETRE.values()].entries()) {
-    const p = creaPartita({ seme: 40 + k, mappa: mappaPiatta() }); for (let i = 0; i < 4; i++) p.aggiungi({ nome: 'Lotta', pietre: true, classe: (['guerriero', 'ninja', 'shura', 'sciamana'] as const)[i] });
+    const p = creaPartita({ seme: 40 + k, mappa: mappaPiatta() }); for (let i = 0; i < 4; i++) p.aggiungi({ nome: 'Lotta', pietre: true, classe: (['guerriero', 'ninja', 'eclissario', 'sciamana'] as const)[i] });
     p.avanza(0.5); const e = p.finti.map(({ id }) => p.m.giocatori.get(id)!); for (const g of e) while (g.livello < dato.livello) { const prima = g.livello; p.m.s.giocatore.esperienza(g, g.g!.stato.espPerSalire); if (g.livello === prima) break; }
     const id = p.m.s.pietre.faiCadere(dato.id, 8, 8); p.avanza(5.2); let passo = 0;
     const rotta = p.avanza(400, () => {

@@ -55,7 +55,7 @@ Fantasy orientale **realistico ed eroico**: corpi veri e potenti, materiali che 
 **Variante pesante**: stesse basi con spalle a cresta dorate, petto e fianchi in piastre blu e oro, tabarro più lungo.
 **Variante incandescente (+9)**: metallo nero e cremisi, spuntoni di luce rossa sulle spalle, orli che bruciano, scintille, filo dell'arma rovente. È il traguardo che ogni giocatore vuole.
 
-**Le altre classi** seguono lo stesso linguaggio: strati di stoffa e cuoio, metallo inciso, un animale simbolo, una fascia che si muove. *Ninja*: asciutto, cappuccio o maschera a mezzo volto, foderi, verde acqua e argento. *Shura*: spalla asimmetrica, tatuaggi che si accendono, viola scuro e cremisi. *Sciamana*: veste lunga a strati, ornamenti tra i capelli, amuleti, oro e giada o azzurro e bianco. Prima di modellarle si disegna una scheda a più viste e Daniele la approva.
+**Le altre classi** seguono lo stesso linguaggio: strati di stoffa e cuoio, metallo inciso, un animale simbolo, una fascia che si muove. *Ninja*: asciutto, cappuccio o maschera a mezzo volto, foderi, verde acqua e argento. *Eclissario*: spalla asimmetrica, tatuaggi che si accendono, viola scuro e cremisi. *Sciamana*: veste lunga a strati, ornamenti tra i capelli, amuleti, oro e giada o azzurro e bianco. Prima di modellarle si disegna una scheda a più viste e Daniele la approva.
 
 ## 18.5 Il Borgo (immagine del villaggio)
 **Composizione**: camera dietro al personaggio, al centro in basso (occupa il 29% dell'altezza, misure in `riferimenti/LEGGIMI-riferimenti.md`), strada larga che porta l'occhio al portale, edifici alti ai lati che chiudono, montagne che danno la scala. Tre piani: caldo vicino, neutro in mezzo, blu lontano.
