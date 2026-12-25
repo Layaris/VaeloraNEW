@@ -154,11 +154,20 @@ def muschio():
     parte('pianta'); _roccia(34, T(matrice(scala=(1.3, .5, 1.1)), sposta(0, 2, 0)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 14); _roccia(15, T(matrice(scala=(1.2, .6, 1)), sposta(38, 0, 16)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 15); r = np.random.default_rng(9); chi, me1, scu = lin('#d8ecff'), lin('#7290c8'), lin('#2c3f74')
     F = base.foglio_tondo(36, 0, 60, .3, 'cus'); q = F.Y / 60; bz = F.rumore(11, ott=2) * 3.6; F.h = bz + np.abs(F.rumore(2.2, ott=2)) * 3. + F.rumore(1., ott=1) * .5; orlo = 1 - gr(.86, 1, q + F.rumore(9, ott=2) * .1)
     F.sagoma((orlo > .02).astype(np.float32)); F.strato(1, lambda s: (lambda k: (misto(misto(np.broadcast_to(me1, s.h.shape + (3,)), scu, gr(.5, .1, k)), chi, gr(.62, 1., k) * .8), 0., .8, chi * (gr(.8, 1.1, k) * .06)[..., None]))(np.clip((s.h - bz) / 3.6 + s.rumore(8, ott=2) * .22, 0, 1.2)))
-    alt = lambda q: 14 + np.sqrt(np.clip(1 - (q * .98) ** 2, 0, 1)) * 13; F.fine(lambda x, y, h: (np.sin(F.A) * (q * 40 + h * q), alt(q) + h * (1 - q * .4) - q ** 4 * 9, np.cos(F.A) * (q * 34 + h * q)))
-    for k in range(19):
-        a, d = k * 2.4, 4 + (k * 7 % 11) * 2.6; x, z = math.cos(a) * d, math.sin(a) * d * .85; y = float(alt(d / 40)); h = 12 + (k * 5) % 13; dx, dz = math.cos(a) * 3, math.sin(a) * 3; tubo(liscia([(x, -y + 3, z), (x + dx * .2, -y - h * .6, z + dz * .2), (x + dx, -y - h, z + dz)], passi=6), (.9, .75, .7), cuoio('#d8e4ff', '#8a9ad0', '#2c3868', .5), IO, seme=f'c{k}')
-        e = 2.5 + (k % 3) * .5; tornito([(-e * 1.5, .2), (-e, e * .75), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#8cc8ff', 3., '#6aa8e8'), T(ruota(math.sin(a) * 18, 0, -math.cos(a) * 18), sposta(x + dx, y + h + e, z + dz)), 0, seme=f'p{k}')
-    return dict(tri=5200, px=1024, scala=.0082, luce=2.)
+    alt = lambda q: 14 + np.sqrt(np.clip(1 - (q * .98) ** 2, 0, 1)) * 13; F.fine(lambda x, y, h: (np.sin(F.A) * (q * 40 + h * q), alt(q) + h * (1 - q * .4) - q ** 4 * 9, np.cos(F.A) * (q * 34 + h * q))); base._ogg[-1][0]['peso'] = 4.      # il cuscino è grande: vuole più facce dei fili
+    def ciuffo(F, t):                                                          # un filo di muschio: scuro alla radice, luna in punta
+        k = np.clip(t + F.rumore(2, ott=2) * .1, 0, 1); F.strato(1, lambda s: (misto(misto(np.broadcast_to(scu, s.h.shape + (3,)), me1, gr(.05, .55, k)), chi, gr(.6, 1., k) * .9), 0., .75, chi * (gr(.7, 1., k) * .12)[..., None]))
+    n = 76                                                                     # ciuffi fitti e spettinati su tutto il cuscino, anche sull'orlo
+    for k in range(n):
+        q_ = ((k + .5) / n) ** .5 * .97; a = k * 2.39996; x, z = math.sin(a) * q_ * 42, math.cos(a) * q_ * 36; y = float(alt(q_)) - q_ ** 4 * 9 - 1; fuori = .25 + q_ * .9
+        for v in range(3):
+            b = a + (v - 1) * .9 + r.uniform(-.3, .3); l = r.uniform(5.5, 9); vx, vz = math.sin(b) * l * fuori, math.cos(b) * l * fuori
+            tubo([(x, -y, z), (x + vx * .35, -y - l * .62, z + vz * .35), (x + vx, -y - l * (.92 - q_ * .5), z + vz)], (1.5, 1.25, .25), None, IO, passo=.7, rilievo=ciuffo, seme=f'm{k}{v}'); base._ogg[-1][0]['peso'] = .4
+    for k in range(24):                                                        # steli corti che si piegano sotto il peso della capsula
+        a, d = k * 2.4, 4 + (k * 7 % 12) * 2.7; x, z = math.cos(a) * d, math.sin(a) * d * .85; y = float(alt(d / 40)); h = 9 + (k * 5) % 7; p = 5 + (k * 3) % 4; dx, dz = math.cos(a + .5), math.sin(a + .5)
+        S_ = liscia([(x, -y + 3, z), (x + dx * p * .15, -y - h * .7, z + dz * p * .15), (x + dx * p * .6, -y - h, z + dz * p * .6), (x + dx * p, -y - h * .82, z + dz * p)], passi=7); tubo(S_, (1., .8, .6), cuoio('#d8e4ff', '#8a9ad0', '#2c3868', .5), IO, seme=f'c{k}')
+        e = 2.5 + (k % 3) * .45; tornito([(-e * 1.4, .2), (-e, e * .8), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#8cc8ff', 3., '#6aa8e8'), T(sposta(x + dx * p, y + h * .82 - e * .7, z + dz * p)), 0, seme=f'p{k}')
+    return dict(tri=7600, px=1024, scala=.0082, luce=2.)
 
 # ------------------------------------------------------------------ falò
 def falo():
@@ -188,7 +197,7 @@ def cuoci(nome, us, tri, px, scala, luce=1., punta=None, prova=False):
     s = bpy.context.scene; alti = [o for o, *_ in base._ogg]; aree = []
     for o in alti:
         b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=2e-4); b.to_mesh(o.data); aree.append(sum(f.calc_area() for f in b.faces)); b.free()
-    A = np.sqrt(np.array(aree) + 1e-6); quote = A / A.sum() * tri; bassi, lato = [], int(math.ceil(len(alti) ** .5)); passo = 1.15 * max(max(o.dimensions) for o in alti) + .1; posti = [((i % lato) * passo, 0, (i // lato) * passo) for i in range(len(alti))]
+    A = np.sqrt(np.array(aree) + 1e-6) * [o.get('peso', 1.) for o in alti]; quote = A / A.sum() * tri; bassi, lato = [], int(math.ceil(len(alti) ** .5)); passo = 1.15 * max(max(o.dimensions) for o in alti) + .1; posti = [((i % lato) * passo, 0, (i // lato) * passo) for i in range(len(alti))]
     for i, o in enumerate(alti):
         c = o.copy(); c.data = o.data.copy(); s.collection.objects.link(c); _attiva(c); n = sum(len(p.vertices) - 2 for p in c.data.polygons); d = c.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, max(14, quote[i]) / n); d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d'); b = bmesh.new(); b.from_mesh(c.data); bmesh.ops.triangulate(b, faces=b.faces); bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS'); b.to_mesh(c.data); b.free()
         for at in list(c.data.color_attributes): c.data.color_attributes.remove(at)

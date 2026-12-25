@@ -121,6 +121,7 @@ def ferro_nero():   # cubi neri lucidi, come nascono davvero, con un riflesso bl
     for x, y, z, l, g_ in ((-15, -4, 12, 17, 14), (9, -11, 6, 22, -18), (22, 12, 16, 13, 30), (-2, 16, 25, 13, -8), (-28, 16, 10, 11, 40), (30, -8, 6, 9, 10)):
         V = [(a * l * .62, b * l * .62, c * l * .62) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]; sfaccetta(V, '#4c5272', .22, met=.6, trasf=[matrice((r.uniform(10, 40), 30 + r.uniform(-12, 12), g_)), matrice(sposta=(x, -y, z)), M], var=.55, seme=int(l + x + 60))
     return 1, 1
+IO_ = np.eye(4)
 def _lingotto(sag, m, M, marchio, z=0, alt=16, bis=9, seme='li'):
     fregio(sag, None, m, M, z=z, alt=alt, bis=bis, retro=False, passo=.24, seme=seme); fregio(marchio[0], marchio[1], m, M, z=z + alt - .8, alt=1.8, bis=1.6, w=2., retro=False, fondo=marchio[2], seme=seme + 'm')
 def rame_lavorato():   # tre barre di rame legate con lo spago
@@ -129,14 +130,18 @@ def rame_lavorato():   # tre barre di rame legate con lo spago
     for x in (-27, 27): tubo(liscia([(x, 30, 2), (x, 24, 15), (x, 14, 28), (x, 5, 31.5), (x, -6, 31.5), (x, -13, 28), (x, -22, 15), (x, -26, 2)], passi=6), 2.4, CORDA, M, rilievo=rilievo(lambda F, t: np.sin(F.Y * 1.6 + F.A * 2) * .5))
     return 1, 1
 CORDA = stoffa('#f0dcae', '#b08c54', '#4c3418', .85, 0, .3)
-def argento_lavorato():   # pane tondo d'argento a petali, con il loto e due dischi piccoli
-    M = matrice((-24, -20, 6)); a = np.linspace(0, 2 * math.pi, 241)
-    def disco(R, T, z, seme, orn): R_ = R * (1 + .045 * np.cos(a * 8)); fregio([np.stack([np.sin(a) * R_, -np.cos(a) * R_], 1)], orn, ARGENTO_VIVO, T, z=z, alt=9, bis=6, w=2.2, retro=False, fondo=metallo('#ffffff', '#8a94a4', '#2c323e', .25), seme=seme)
-    disco(17, [matrice((8, 14, 0), (-27, -26, -4)), M], 0, 'd2', [spirale(0, 0, 9, 1.6, 0, 1)]); disco(15, [matrice((8, -10, 0), (30, -30, 2)), M], 0, 'd3', [spirale(0, 0, 8, 1.6, 120, 1)])
-    disco(36, [matrice(sposta=(0, 6, 8)), M], 0, 'd1', [np.stack([np.sin(a) * 28, -np.cos(a) * 28], 1)] + [l for k in range(8) for l in gira2([spirale(0, -21, 5, 1.2, 90, 1)], k * 45)]); loto(0, -5, .62, metallo('#ffffff', '#dfe6ee', '#6a7484', .14), [matrice(sposta=(0, 0, 8)), M], z=8.4); return 1, 1
-def ferro_nero_lavorato():   # due lingotti neri incrociati, con il filo azzurro della tempra
-    M = [matrice((-36, 0, 0)), matrice((0, -24, 6))]; t = metallo('#7484b0', '#0e111c', '#040509', .28, .5, .3, met=.45); az = acceso('#4a90ff', 1.1)
-    for k, T in enumerate(([matrice((0, 0, 24), (0, 0, -10)), *M], [matrice((0, 0, -16), (0, 0, 9)), *M])): _lingotto('M-41 -15 L41 -15 L46 16 L-46 16 Z', t, T, ('M-26 -7 L26 -7 L28 7 L-28 7 Z', ['M-20 0 L-8 0 M8 0 L20 0', spirale(0, 0, 4.6, 1.4, 0, 1)], az), alt=19, bis=10, seme=f'fn{k}')
+def argento_lavorato():   # tre lingotti d'argento a punte smussate, con il loto stampato
+    M = [matrice((-38, 0, 0)), matrice((0, -26, 8))]; fondo = metallo('#ffffff', '#8a94a4', '#2c323e', .25); ag = metallo('#ffffff', '#a9c2f0', '#4c608c', .32, .5, .6, met=.4); sag = 'M-38 -13 L38 -13 L43 -7 L43 8 L38 14 L-38 14 L-43 8 L-43 -7 Z'
+    for k, (x, y, z, a) in enumerate(((-3, 17, -8, 3), (3, -15, -8, -2), (0, 0, 12, -7))):
+        G = [matrice((0, 0, a), (x, -y, z)), *M]; _lingotto(sag, ag, G, ('M-22 -6 L22 -6 L25 0 L22 7 L-22 7 L-25 0 Z', ['M-19 0 L-9 0 M9 0 L19 0'], fondo), seme=f'ar{k}', alt=17, bis=10)
+        if k == 2: loto(0, 4, .32, ag, G, z=17.4)
+    return 1, 1
+def ferro_nero_lavorato():   # due lingotti neri incrociati: un filo di luce fredda corre su ogni spigolo, così si leggono anche sul fondo scuro
+    M = [matrice((-36, 0, 0)), matrice((0, -24, 6))]; t = metallo('#8a9ac4', '#12162a', '#05060c', .28, .5, .3, met=.45); az = acceso('#4a90ff', 1.1); filo = acceso('#5a9cff', .85)
+    for k, T in enumerate(([matrice((0, 0, 24), (0, 0, -10)), *M], [matrice((0, 0, -16), (0, 0, 9)), *M])):
+        _lingotto('M-41 -15 L41 -15 L46 16 L-46 16 Z', t, T, ('M-26 -7 L26 -7 L28 7 L-28 7 Z', ['M-20 0 L-8 0 M8 0 L20 0', spirale(0, 0, 4.6, 1.4, 0, 1)], az), alt=19, bis=10, seme=f'fn{k}')
+        P = [(-34, -8.6, 18), (34, -8.6, 18), (38, 9.4, 18), (-38, 9.4, 18)]
+        for a, b in zip(P, P[1:] + P[:1]): tubo([a, tuple((u + v) / 2 for u, v in zip(a, b)), b], .6, filo, T, passo=.4, seme=f'fi{k}')
     return 1, 1
 
 # ------------------------------------------------------------------ erbe
@@ -177,14 +182,16 @@ def radice_di_giada():   # radice contorta color giada, lucida dove la terra è 
 def petalo(l, w, T, seme):   # petalo di fuoco: brace alla base, orlo nero
     ro, gi = lin('#ff3c0a'), lin('#ffc848'); t = np.linspace(0, 1, 50); p = np.sin(math.pi * np.clip(t, 0, 1) ** .9) ** .7 * w * (.55 + .6 * t); p[-1] = 0; q = np.c_[p, -t * l]; F = Foglio(-w * 1.3, -l - 1, w * 1.3, 1, .2, f'pt{seme}'); F.sagoma([np.vstack([q, (q * [-1, 1])[::-1]])]); u = -F.Y / l; fi = np.sin(F.X * (2.2 - u * .8) + F.rumore(6) * 1.5); F.h = tondo_(F.ds, 1.4) * 1. + fi * .35
     F.strato(1, lambda s: ((lambda k: (misto(misto(np.broadcast_to(ro, s.h.shape + (3,)), gi, gr(.55, .05, u)), lin('#2c0806'), np.clip(gr(.62, 1.02, u + fi * .06) + gr(1.4, .2, s.ds) * .55 * gr(.3, .7, u), 0, 1)), 0., .5, (ro * (gr(1., .25, u) * .9)[..., None] + gi * (gr(.5, 0, u) * 1.)[..., None]) * (.75 + .25 * fi[..., None])))(0))); F.fine(lambda x, y, h: (x, -y, h + np.abs(x) * .2 + np.sin(np.clip(-y / l, 0, 1) * 2.4) * l * .22), trasf=T)
-def fior_di_brace():   # fiore che arde: petali neri al bordo e brace al centro, faville
-    M = matrice((16, -18, 0)); _gambo([(8, 50, -6), (4, 32, -2), (0, 14, 0), (0, -2, 0)], (2.4, 2.4, 3), ('#a87858', '#5a3426', '#1e0c08'), M); c = ('#c89a68', '#5a4628', '#1c140a')
-    for k, (x, y, a, l) in enumerate(((5, 36, 66, 30), (3, 30, -68, 32), (6, 42, -40, 20))): foglia(l, 7.4, _posa(x, y, -4, a, M, -10), c, 80 + k, denti=.1, nerv=5)
-    for giro_, n, l, w, su, z in ((0, 7, 34, 10.5, 12, 0), (26, 7, 26, 8.6, 30, 3), (8, 5, 17, 6.4, 52, 6)):
-        for k in range(n): petalo(l, w, [matrice((su, 0, 0)), matrice((0, 0, -(giro_ + k * 360 / n))), matrice(sposta=(0, 6, z)), M], k + n)
+def fior_di_brace():   # lo stesso fiore che cresce nella valle: gambo bruno, foglie secche e la coppa di petali con la brace in gola, vista un po' dall'alto
+    M = [matrice(scala=.92), matrice((40, 0, 0)), matrice((0, 0, -9), (-3, -27, 0))]; sp = lambda x=0, y=0, z=0: matrice(sposta=(x, y, z)); ru = lambda x=0, y=0, z=0: matrice((x, y, z))
+    tubo(liscia([(0, 6, 0), (2, -16, 1), (-1, -34, -1), (0, -52, 0)], passi=10), (2.8, 2.5, 3.4), cuoio('#a87858', '#5a3426', '#1e0c08', .5), M, rilievo=rilievo(lambda F, t: F.rumore(2, ott=2, sy=8) * .4)); c = ('#d8ac78', '#6a5432', '#221a0c')
+    for k, (a, y, su, l) in enumerate(((58, 6, 24, 38), (-58, 9, 26, 37), (180, 5, 22, 30), (112, 18, 38, 28), (-114, 20, 38, 26), (8, 3, 14, 30))): foglia(l, 8.8, [ru(0, 180, 0), ru(90 - su, 0, 0), sp(0, y, 1.6), ru(0, a, 0), *M], c, 80 + k, denti=.1, nerv=5, curva=.013)
+    k = 0
+    for giro_, n, l, w, su, y in ((0, 7, 38, 11.6, 34, 52), (26, 7, 31, 9.6, 54, 53), (8, 5, 22, 7.4, 72, 54)):
+        for i in range(n): petalo(l, w, [ru(0, 180, 0), ru(90 - su, 0, 0), ru(0, giro_ + i * 360 / n, 0), sp(0, y, 0), *M], k); k += 1
     r = np.random.default_rng(5)
-    for k in range(16): a, d = r.uniform(0, 6.28), r.uniform(1, 6.4); cabochon(math.cos(a) * d, -6 + math.sin(a) * d, 1.5, '#ffd860', M, z=15 - d * .4, forza=2.4)
-    for k in range(9): x, y = r.uniform(-30, 30), r.uniform(-49, -30); tubo([(x, y, 14), (x + 1, y - 2, 14), (x + 1.4, y - 4, 14)], (.2, 1.1, .2), acceso('#ff9a3c', 5), M, passo=.4)
+    for q in range(16): a, d = r.uniform(0, 6.28), r.uniform(.6, 6); tubo([(math.cos(a) * d * .5, -52, math.sin(a) * d * .5), (math.cos(a) * d, -66 + d * .6, math.sin(a) * d)], (.6, .8, 1.6), acceso('#ffc040', 3), M, seme=f's{q}')
+    for q in range(7): x, y = r.uniform(-24, 24), r.uniform(-49, -36); tubo([(x, y, 30), (x + 1, y - 2, 30), (x + 1.4, y - 4, 30)], (.2, 1.1, .2), acceso('#ff9a3c', 5), IO_, passo=.4)
     return 1, 1
 def muschio_lunare():   # cuscino di muschio su un sasso, con le capsule che fanno luce di luna
     M = matrice((20, -16, 0)); _roccia(31, [matrice(scala=(1.3, .62, 1.05), sposta=(0, -20, 0)), M], sasso('#8a90a4', '#3e4456', '#141824', .9), None, 14); r = np.random.default_rng(9); n = 5200; a = r.uniform(0, 6.283, n); q = r.uniform(0, 1, n) ** .5; P = np.stack([np.cos(a) * q * 36, 12 - np.sqrt(np.clip(1 - q * q, 0, 1)) * 22 + 6 * q * q + np.sin(np.cos(a) * q * 9) * 3.4 + np.cos(np.sin(a) * q * 8) * 2, np.sin(a) * q * 30], 1); D = np.stack([np.cos(a) * q * .9, -1 + q * .5 + r.normal(0, .25, n), np.sin(a) * q * .9 + .25], 1) + r.normal(0, .22, (n, 3))

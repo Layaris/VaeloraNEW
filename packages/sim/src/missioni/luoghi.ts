@@ -20,7 +20,7 @@ interface Cosa { e: Entita; punto: Punto; chi: IdEntita[]; tx: number; tz: numbe
 interface Carro { e: Entita; di: Aperto; via: readonly Punto[]; k: number; lunga: number; fatta: number; agguati: number; nemici: Entita[]; soloDa: number; fineA: number }
 
 export function creaLuoghi(m: Mondo, a: Agganci) {
-  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>(); const finita = (id: IdEntita) => { ombre.delete(id); const e = m.giocatori.get(id); if (e) delete e.sfida; };
+  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>(); const finita = (id: IdEntita) => { ombre.delete(id); const e = m.giocatori.get(id); if (e) e.sfida = undefined; };
   const diRiserva = m.mappa.branchi.filter((b) => CERCATI.has(b.mostro)).map((b): Apparizione => ({ mostro: b.mostro, x: b.x, z: b.z, raggio: Math.min(b.raggio, 8), quanti: 1, ricompare: COMPARE.ricompare }));
   const comparse = [...apparizioniDi(m.mappa), ...diRiserva].map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0 }));
   const uguali = (p: IdEntita[], q: IdEntita[] | undefined) => !!q && p.length === q.length && p.every((x, i) => x === q[i]);
@@ -98,7 +98,7 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
   // ---------------------------------------------------------------- l'ombra di un maestro
   function sfida(o: Aperto, p: Punto) {
     const { e } = o; if (ombre.has(e.id) || !o.p.ombre) return;
-    // dentro una zona sicura si combatte solo in questo cerchio, e solo tra loro due (docs/29 n. 47): l'Ombra nasce sul lato opposto a chi la sfida
+    // dentro una zona sicura si combatte solo in questo cerchio, e solo tra loro due (docs/29 n. 49): l'Ombra nasce sul lato opposto a chi la sfida
     const dentro = sicura(m, p.x, p.z, 2), r = dentro ? Math.atan2(p.x - e.x, p.z - e.z) : 0, q = dentro ? { x: p.x + Math.sin(r) * 4, z: p.z + Math.cos(r) * 4 } : puntoLibero(m, p.x, p.z, 6, 4), x = m.s.mostri.crea(o.p.ombre[e.g!.stato.classe], q.x, q.z, { livello: e.livello, moltVita: O.vita, bersaglio: e.id });
     x.nome = O.nome; x.visibileA = [e.id]; const difende = x.difende; x.difende = (da) => (da !== e ? 0 : difende?.(da) ?? 1); Object.assign(mente(x), { premiato: true, evocato: true, rialzato: true }); ombre.set(e.id, { x, di: o });
     if (dentro) { const c = { x: p.x, z: p.z, raggio: (p as { raggio?: number }).raggio || O.cerchio }; e.sfida = { con: x.id, ...c }; x.sfida = { con: e.id, ...c }; }

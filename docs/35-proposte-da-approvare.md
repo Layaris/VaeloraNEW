@@ -384,22 +384,22 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 
 **Protezioni** (25/12, nel gioco): dalla pesca escono Sale dell'Espiazione (1 pesce su 200), Mantello del Viandante Senza Nome (1 su 1.000) e Anello del Giuramento (1 su 2.000); il Gioielliere fabbrica l'Anello con 10 Rame, 10 Argento e 5 Ferro Nero lavorati e gli Aurei che mancano per arrivare a 30 minuti di caccia. Scelte da confermare: docs/29 n. 46.
 
-**Finestre e figure** (25/12, nel gioco): lenza, piccone, erbe, falò, attrezzi e Gioielliere, in italiano e inglese, computer e telefono; 25 icone nostre e 12 modelli fatti in Blender (`apps/client/public/modelli/mestieri`), che nel mondo compaiono quando la parte A li mette.
+**Finestre e figure** (25/12, nel gioco): lenza, piccone, erbe, falò, attrezzi e Gioielliere, in italiano e inglese, computer e telefono; 25 icone nostre e 12 modelli fatti in Blender. Vene ed erbe si vedono nella valle vera (`modelli/cose`) e le vene sono segnate sulla carta con il colore del loro minerale; canna, piccone e galleggiante aspettano il gesto del personaggio (parte A). Durante la prova di mano restano solo vita, cerchio e "Smetti".
 
 **Restano fuori** perché il documento non dice abbastanza: ora e tempo preferiti dei pesci (nel gioco non c'è ancora un orologio del giorno), conchiglie e perle, oggetti strani pescati, se i mestieri danno esperienza (`docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come).
 
-**Quanto rendono** (misurato il 25/12 con una mano media che lavora un'ora vera nella Valle con i luoghi proposti, `MISURE=1 npx vitest run packages/sim/src/mestieri/resa.test.ts`). Caccia = Aurei all'ora dello stesso livello in `docs/13.1`:
+**Quanto rendono** (misurato il 25/12 con una mano media che lavora un'ora vera nella valle grande da 1.024 m, `MISURE=1 npx vitest run packages/sim/src/mestieri/resa.test.ts`). Caccia = Aurei all'ora dello stesso livello in `docs/13.1`:
 
 | Mestiere | Livello | Venduto al mercante | A prezzo pieno, tra giocatori |
 |---|---|---|---|
-| Pesca, canna 1 senza esca | 10 | 22% della caccia | 110% |
-| Pesca, canna 2 | 15 | 12% | 72% |
-| Pesca, canna 3 | 20 | 14% | 89% |
-| Pesca, canna 4 | 26 | 10% | 59% |
-| Erbe | 15 | 22% | 108% |
-| Miniera, piccone 1 / 2 / 3 | 20 / 22 / 26 | 14 / 22 / 26% | 68 / 112 / 132% |
+| Pesca, canna 1 senza esca | 10 | 22% della caccia | 111% |
+| Pesca, canna 2 | 15 | 12% | 71% |
+| Pesca, canna 3 | 20 | 12% | 75% |
+| Pesca, canna 4 | 26 | 9% | 57% |
+| Erbe | 15 | 12% | 58% |
+| Miniera, piccone 1 / 2 / 3 | 20 / 22 / 26 | 13 / 16 / 16% | 64 / 80 / 80% |
 
-È l'idea di `docs/30.5`: chi vende agli altri guadagna circa come a caccia, chi vende al mercante molto meno. **Prezzi corretti dopo la misura** (nella tabella approvata non c'erano): i pesci delle canne alte rendevano sempre meno (al 26 il 27% della caccia) e il ferro nero troppo (149%). Persico 300 → 400, Anguilla 600 → 1.500, Luccio 1.500 → 5.000, Pesce Lanterna 6.000 → 40.000, Rame 60 → 100, Argento 140 → 120, Ferro Nero 300 → 180.
+È l'idea di `docs/30.5`: chi vende agli altri guadagna un po' meno che a caccia, chi vende al mercante molto meno. Nella valle grande si cammina di più: con i luoghi proposti all'inizio miniera ed erbe rendevano di più (68, 112, 132% e 108%). **Prezzi corretti dopo la misura** (nella tabella approvata non c'erano): i pesci delle canne alte rendevano sempre meno (al 26 il 27% della caccia) e il ferro nero troppo (149%). Persico 300 → 400, Anguilla 600 → 1.500, Luccio 1.500 → 5.000, Pesce Lanterna 6.000 → 40.000, Rame 60 → 100, Argento 140 → 120, Ferro Nero 300 → 180 → **280** (docs/29 n. 50).
 
 ---
 
