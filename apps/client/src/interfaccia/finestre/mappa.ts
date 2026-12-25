@@ -85,12 +85,12 @@ export const mappa: Costruttore = (cx, f) => {
     if (mia) { const [a, b] = mia as [number, number]; x.fillStyle = alone(x, a, b, IO * 1.9 * g, '#ffffffc0', '#fff6d060', '#fff6d000'); x.fillRect(a - IO * 2 * g, b - IO * 2 * g, IO * 4 * g, IO * 4 * g); x.shadowColor = '#000'; x.shadowBlur = 8; segno(x, 'tu', a, b, IO * g, Math.PI - io!.dir); x.shadowBlur = 0; }
     Object.assign(q, { disegnata: { targhe, segni: posti.filter(([, a, b]) => nelFoglio(a, b)).map(([p, a, b]) => ({ tipo: p.tipo, nome: p.nome, x: a, y: b })), io: mia, zoom } satisfies Disegnata });
   }
-  const vai = (m: Meta) => { meta = { x: m.x, z: m.z }; cx.azione({ a: 'vai', ...meta }); if (cx.tocco) mira(null, m.nome ?? ''); else cx.avviso(t('mappa.vai')); disegna(); };
+  const vai = (m: Meta) => { meta = { x: m.x, z: m.z }; cx.azione({ a: 'vai', ...meta }); /* di lungo lo dice sotto la carta, altrimenti l'avviso */ if (cx.tocco) mira(null, m.nome ?? ''); if (!cx.tocco || disteso || !m.nome) cx.avviso(t('mappa.vai')); disegna(); };
   /** col dito: quello che si è scelto. Sotto la carta, al posto dell'aiuto, compare il pulsante che ci porta; poi dice che si è in cammino */
   const aiuto = el('p', 'spiega', t(cx.tocco ? 'mappa.aiuto_tocco' : 'mappa.aiuto')), porta = el('button', 'bt forte vai-qui', t('mappa.vai')), sotto = el('div', 'sotto-carta', aiuto, cx.tocco && porta); let dove: Meta | null = null; porta.addEventListener('click', () => { if (dove) vai(dove); });
   function mira(m: Meta | null, verso?: string) { dove = m; classe(porta, 'si', !!m); classe(aiuto, 'via', !!m); const s = verso ? t('missioni.vado', { nome: verso }) : t('mappa.aiuto_tocco'); if (aiuto.textContent !== s) aiuto.textContent = s; }
-  /** una riga dell'elenco: col mouse ci si va subito, col dito prima si vede dov'è */
-  const scegli = (nome: string, m: Meta) => { const gia = scelto === nome && dove; scelto = nome; sopra = null; if (cx.tocco && !gia) { mira(m); /* se è fuori dal foglio, la carta ci va */ if (!nelFoglio(ax(m.x), az(m.z))) { ox = m.x; oz = m.z; fermo(); } disegna(); } else vai(m); };
+  /** una riga dell'elenco ci porta subito; se è fuori dal foglio, la carta ci va */
+  const scegli = (nome: string, m: Meta) => { scelto = nome; sopra = null; if (cx.tocco && !nelFoglio(ax(m.x), az(m.z))) { ox = m.x; oz = m.z; fermo(); } vai(m); };
   /** segni della carta e branchi con il livello: si tocca una riga e ci si va */
   function legenda() {
     const io = cx.arch.enti.get(cx.arch.io), mio = cx.arch.stato?.livello ?? 1, visti = new Set<string>();
