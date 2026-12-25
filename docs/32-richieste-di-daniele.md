@@ -46,3 +46,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 63 mostri nella prima mappa: "Sì, aggiungili" (docs/35, 4).
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
 - Libri per grado: "10 e 10 ma che possono fallire e" (frase interrotta: mancano la probabilità e che cosa succede al libro).
+- Risposta alle sei scelte (02:36 UTC, chat del progetto): "Per i libri fai come hai detto, pezzi rari delle pietre, non ho ben capito, ma fai tu, commercio fallo partire dal livello 1 anche la bancarella. Il 4 duali tra vie vedi tu. 5 sì, va bene. Sei per ora va bene, poi dopo vediamo se cambiarlo. Parti a sviluppare tutto con 6 agenti e intanto lasciami il prompt aggiornato". Libri: 7 su 10 verso B, 5 su 10 verso A, il libro si consuma, il grado non scende. Pietre: 2/4/6/8%. Fendente del Sole 3,1. Punto 5: mestieri in versione piccola. Punto 6: storia e circa 60 missioni.
