@@ -75,15 +75,15 @@ const ASPETTI: Record<string, Aspetto> = {
     pelo(x, '#9cb4f070', 1.5, 'M36 22 Q30 32 32 44', 'M43 16 Q36 28 38 46', 'M34 54 Q38 62 46 64', 'M50 63 Q58 63 64 60'); V(x, 'M74 27 Q92 28 106 40 Q92 41 75 39Z', A, [74, 27, 32, 14], 1.4, 0.9); V(x, 'M75 40 Q88 41 98 43 Q87 47 74 46Z', A, [74, 40, 24, 7], 1.2, 0.6); incidi(x, 'M76 39.500 Q90 41 101 40.500', 1);
     V(x, 'M90 42 A11 11 0 1 0 90.1 42Z', M('#fff0b0', '#e0a030', '#6a3c06'), [79, 42, 22, 22], 1.5, 0.9); incidi(x, 'M90 45 A8 8 0 1 0 90.1 45Z', 0.9); V(x, 'M90 49 L94 53 L90 57 L86 53Z', M('#c88820', '#7a4808', '#3a2002'), [86, 49, 8, 8], 0.7); occhio(x, 58, 33, 7.6, '#c89048');
   }, luci: (x) => brilla(x, P('M97 41 V49 M93 45 H101'), '#ffe9b0', 0.9, 0.9) },
-  // muso largo di salamandra, scaglie scure e brace nelle fenditure, cresta di fiamme
+  // salamandra di lato: muso lungo che guarda a destra, un occhio grande, cresta di fiamme dalla fronte alla schiena, brace tra le scaglie
   lucertola: { smalto: ['#140302', '#541008', '#ff7a2a'], tinta: '#ff6a22', figura: (x) => {
-    const R = M('#ff9a6a', '#a83218', '#320804'), S = M('#8a4438', '#421410', '#120404'), F = M('#fff0a0', '#ff8a1e', '#a82404');
-    for (const [a, h, k] of [[50, 0, 1.25], [36, 4, 1], [64, 4, 1], [23, 14, 0.85], [77, 14, 0.85]] as const) V(x, `M${a} ${h} Q${a + 9 * k} ${h + 14} ${a + 6 * k} ${h + 30} H${a - 6 * k} Q${a - 10 * k} ${h + 15} ${a} ${h}Z`, F, [a - 9, h, 18, 30], 1.2, 0.7);
-    due(x, () => { V(x, 'M24 48 Q8 40 -1 45 Q5 53 3 61 Q14 60 22 66Z', R, [-1, 41, 25, 25], 1.4); incidi(x, 'M20 52 Q11 47 5 48 M20 59 Q12 55 7 58', 1.1); }); V(x, 'M50 21 Q74 21 84 44 Q93 60 84 73 Q70 90 50 91 Q30 90 16 73 Q7 60 16 44 Q26 21 50 21Z', R, [8, 21, 84, 70], 2.1, 0.4);
-    V(x, 'M50 23 L59 33 L55 46 H45 L41 33Z', S, [41, 23, 18, 23], 1.1); due(x, () => { V(x, 'M40 28 Q30 28 24 38 L32 42 L41 38Z', S, [24, 28, 17, 14], 1); for (const [a, b] of [[25, 72], [33, 78], [19, 64]] as const) V(x, `M${a - 4} ${b} L${a} ${b - 4} L${a + 5} ${b} L${a} ${b + 4}Z`, S, [a - 4, b - 4, 9, 8], 0.8); });
-    V(x, 'M50 58 Q78 56 85 69 Q70 88 50 89 Q30 88 15 69 Q22 56 50 58Z', M('#ffd8a0', '#e08a4a', '#7a2c0e'), [15, 57, 70, 32], 1.4, 0.4); incidi(x, 'M17 69 Q32 77 50 77 Q68 77 83 69', 2); x.fillStyle = '#3a0a04'; due(x, () => { x.beginPath(); x.ellipse(44, 63, 1.7, 1.1, -0.4, 0, 7); x.fill(); });
-    occhio(x, 29, 50, 8.4, '#ffc020', 'stretta'); occhio(x, 71, 50, 8.4, '#ffc020', 'stretta');
-  }, luci: (x) => { for (const d of ['M50 46 V55', 'M42 46 L40 53', 'M58 46 L60 53', 'M50 27 V40', 'M17 58 L21 61', 'M83 58 L79 61']) brilla(x, P(d), '#ff7a12', 1.5, 1, '#ffe08a'); } },
+    const R = M('#ff9a6a', '#a83218', '#320804'), S = M('#8a4438', '#421410', '#120404'), F = M('#fff0a0', '#ff8a1e', '#a82404'), G = M('#ffd8a0', '#e08a4a', '#7a2c0e');
+    for (const d of ['M12 66 Q-4 58 -6 42 Q6 50 20 50Z', 'M16 52 Q2 40 4 20 Q14 34 30 37Z', 'M26 39 Q18 22 27 3 Q32 20 44 28Z', 'M40 30 Q40 14 53 1 Q51 18 57 28Z']) V(x, d, F, [-6, 1, 64, 66], 1.4, 0.7);
+    V(x, 'M10 112 Q4 82 12 60 Q22 34 46 27 Q60 25 68 35 Q74 43 86 48 Q99 53 98 62 Q97 70 84 73 Q66 77 58 84 Q56 98 62 112Z', R, [4, 25, 95, 87], 2.1, 0.4);
+    V(x, 'M97 64 Q95 71 84 74 Q66 78 58 85 Q56 98 62 112 H40 Q36 92 44 80 Q56 70 78 68Z', G, [38, 63, 60, 49], 1.3, 0.35); incidi(x, 'M97 62 Q78 71 60 66 Q53 64 50 58', 2.2); for (const d of ['M43 90 Q50 93 57 90', 'M41 100 Q50 104 58 100']) incidi(x, d, 1.1);
+    V(x, 'M44 34 Q56 27 66 37 Q58 36 50 42Z', S, [44, 29, 22, 13], 1); for (const [a, b, k] of [[24, 58, 1.2], [20, 72, 1.1], [32, 68, 1], [26, 86, 1.2], [36, 80, 0.9], [18, 98, 1.1]] as const) V(x, `M${a - 5 * k} ${b} L${a} ${b - 5 * k} L${a + 6 * k} ${b} L${a} ${b + 5 * k}Z`, S, [a - 5, b - 5, 11, 10], 0.9);
+    x.fillStyle = '#3a0a04'; x.beginPath(); x.ellipse(89, 55, 2.2, 1.4, 0.5, 0, 7); x.fill(); occhio(x, 57, 47, 9, '#ffc020', 'stretta');
+  }, luci: (x) => { for (const d of ['M30 60 L38 58', 'M27 65 L25 79', 'M33 74 L31 82', 'M23 90 L31 94', 'M74 50 L80 54', 'M44 66 L41 73']) brilla(x, P(d), '#ff7a12', 1.6, 1, '#ffe08a'); } },
   // il muso viola scuro della lince, basette larghe e pennacchi sulle orecchie
   lince: { smalto: ['#07030f', '#291348', '#9a6af0'], tinta: '#7a52c8', figura: (x) => {
     const D = M('#a08cc8', '#4a386e', '#140c26'), S = M('#5c4a84', '#231838', '#08040f'), C = M('#efe6ff', '#b8a4dc', '#54407c');
