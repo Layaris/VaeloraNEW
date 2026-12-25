@@ -29,7 +29,10 @@ def persona(c, pz, R, lav):
     for i, (gr, l) in enumerate(R.items()):
         Pv, Nv, Uv, Jv, Wv, I, o = [], [], [], [], [], [], 0
         for p, u, N in l:
-            kn = [k for k in p.pesi if k in ix]; W = np.stack([p.pesi[k] for k in kn], 1); M = min(4, W.shape[1]); s = np.argsort(-W, 1)[:, :M]; w = np.take_along_axis(W, s, 1); w = np.where(w < .01, 0, w); assert (w.sum(1) > .2).all(), (c.nome, p.nome); w = w / w.sum(1, keepdims=True); jn = np.array([ix[k] for k in kn])[s]; jn = np.where(w > 0, jn, 0); w = np.pad(w, ((0, 0), (0, 4 - M))); jn = np.pad(jn, ((0, 0), (0, 4 - M)))
+            kn = [k for k in p.pesi if k in ix]; W = np.stack([p.pesi[k] for k in kn], 1); buchi = W.sum(1) < .2
+            if buchi.any():      # punti lontani da ogni osso ammesso: prendono le ossa del punto vicino della stessa stoffa
+                buoni = np.where(~buchi)[0]; di = [((p.v[buoni] - q) ** 2).sum(1) for q in p.v[buchi]]; W[buchi] = W[buoni[[int(x.argmin()) for x in di]]]; print('  punti senza osso', c.nome, p.nome, int(buchi.sum()), 'su', len(buchi), 'lontani al massimo', round(float(np.sqrt(max(x.min() for x in di))), 3), 'tra', p.v[buchi].min(0).round(2), p.v[buchi].max(0).round(2))
+            M = min(4, W.shape[1]); s = np.argsort(-W, 1)[:, :M]; w = np.take_along_axis(W, s, 1); w = np.where(w < .01, 0, w); assert (w.sum(1) > .2).all(), (c.nome, p.nome); w = w / w.sum(1, keepdims=True); jn = np.array([ix[k] for k in kn])[s]; jn = np.where(w > 0, jn, 0); w = np.pad(w, ((0, 0), (0, 4 - M))); jn = np.pad(jn, ((0, 0), (0, 4 - M)))
             ang = [a for q in p.f for a in q]; T, k = [], 0
             for q in p.f: T += [(k, k + 1, k + 2)] + ([(k, k + 2, k + 3)] if len(q) == 4 else []); k += len(q)
             Pv.append(p.v[ang]); Nv.append(N); Uv.append(u[ang]); Jv.append(jn[ang]); Wv.append(w[ang]); I.append(np.array(T) + o); o += len(ang)
