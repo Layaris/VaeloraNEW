@@ -72,6 +72,7 @@ class Scheletro:
         s.indice = 0.         # gesti: indice destro teso, per indicare
         s.libera = False       # gesti a mani vuote: anche la destra è una mano aperta, che si gira con por e si chiude con pugnor
         s.coppia = None        # due armi corte: verso della mano sinistra lungo la sua lama (-1 = presa rovesciata, la lama esce dal mignolo)
+        s.vuota = False        # coppia: la sinistra non porta niente: mano aperta, si gira con pol e si chiude con pugno
         s.lama = 0.            # arma lunga: distanza della punta dal pugno destro. Con questa misura la punta non entra a terra e tutte e due le mani arrivano all'elsa
     def risolvi(s, p):
         """Ritorna D (rotazione globale rispetto al riposo) per osso e lo spostamento del bacino. In s.P restano le posizioni."""
@@ -102,7 +103,8 @@ class Scheletro:
             g = O + Rt @ np.array(p[q], float); sp = P['spine_03'] + Rt @ (H('upperarm_' + k) - H('spine_03') + V(0, -.03, .01)); a = g - sp; n = np.linalg.norm(a)
             if n > .86 * R: g = sp + a / n * (R - .14 * R * math.exp(-(n - .86 * R) / (.14 * R)))
             s.voglia['g_' + k], s.voglia['b_' + k] = g, norm(Rt @ np.array(p[l], float)) * v
-            if 'e_r' in p: s._deciso(p, k, Rt, g, s.voglia['b_' + k], testa)
+            if s.vuota and k == 'l': s._braccio(p, k, Rt, sp + a if n <= .86 * R else g, testa)
+            elif 'e_r' in p: s._deciso(p, k, Rt, g, s.voglia['b_' + k], testa)
             else: s._braccio(p, k, Rt, g, testa)
         s._resto(D, P, testa); return D, bac
     def _resto(s, D, P, testa):
