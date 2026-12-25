@@ -58,7 +58,7 @@ class Corpo:
         z = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0) & (t < m); 
         if not z.any(): return o + d * .05, d
         k = np.where(z)[0][t[z].argmin() if s.primo else t[z].argmax()]; n = s.N[s.F[k]]; return o + d * t[k], unita(n[0] * (1 - u[k] - v[k]) + n[1] * u[k] + n[2] * v[k])
-    primo, tronco = True, False
+    primo, tronco, capo = True, False, False      # capo: triangoli della testa da saltare (nastri della fascia, nuca)
     def limita(s, inizi):
         """Da qui in poi i pezzi si attaccano solo a queste ossa."""
         f = np.array(s.ossa)[s.J[np.arange(len(s.P)), s.W.argmax(1)]]; s.busto = np.where([o.startswith(inizi) for o in f])[0]; s.albero2 = cKDTree(s.P[s.busto]); s.tronco = True
@@ -78,9 +78,9 @@ class Corpo:
         return lega
     def pelle(s, o, d, m=.8):
         """Come raggio, ma con trama e ossa esatte: serve a rifare un pezzo di pelle con rilievo."""
-        o, d = np.array(o, float), unita(np.array(d, float)); A, e1, e2 = s.T[:, 0], s.T[:, 1] - s.T[:, 0], s.T[:, 2] - s.T[:, 0]; h = np.cross(d, e2); a = (e1 * h).sum(1); a = np.where(np.abs(a) < 1e-12, 1e-12, a); q = o - A; u = (q * h).sum(1) / a; w = np.cross(q, e1); v = (w @ d) / a; t = (w * e2).sum(1) / a; z = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0) & (t < m)
+        o, d = np.array(o, float), unita(np.array(d, float)); A, e1, e2 = s.T[:, 0], s.T[:, 1] - s.T[:, 0], s.T[:, 2] - s.T[:, 0]; h = np.cross(d, e2); a = (e1 * h).sum(1); a = np.where(np.abs(a) < 1e-12, 1e-12, a); q = o - A; u = (q * h).sum(1) / a; w = np.cross(q, e1); v = (w @ d) / a; t = (w * e2).sum(1) / a; z = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 0) & (t < m) & ~s.capo
         if not z.any(): return None
-        k = np.where(z)[0][t[z].argmin()]; f = s.F[k]; b = np.array([1 - u[k] - v[k], u[k], v[k]]); pe = {}
+        k = np.where(z)[0][t[z].argmin() if s.primo else t[z].argmax()]; f = s.F[k]; b = np.array([1 - u[k] - v[k], u[k], v[k]]); pe = {}
         for i, bi in zip(f, b):
             for j, w_ in zip(s.J[i], s.W[i]): pe[j] = pe.get(j, 0) + bi * w_
         g = sorted(pe.items(), key=lambda x: -x[1])[:4] + [(0, 0)] * 4; return o + d * t[k], unita(b @ s.N[f]), b @ s.U[f], np.array([x[0] for x in g[:4]]), np.array([x[1] for x in g[:4]]) / sum(x[1] for x in g[:4])
@@ -488,7 +488,7 @@ def ferro(Z, linea, spesso, riq, osso, o, tinta=(1, 1, 1), piano=AV, mat='metall
     """Lama storta: linea = [(lungo, spostata, mezza larghezza)...] nel piano SU-piano; costola in mezzo, filo chiaro ai bordi."""
     n = np.cross(SU, piano); P, U, C = [], [], []; linea = [linea[i] for i in sorted({*range(0, len(linea), q(1, 1, 2)), len(linea) - 1})]
     for l, x0, h in linea:
-        for x, s_ in ((-1, 0), (0, 1), (1, 0), (0, -1)): P.append(o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012)); U.append((.5 + (x0 + h * x) * 2.2, l * 1.7)); C.append(np.array(tinta) * (filo if s_ == 0 else .78))
+        for x, s_ in ((-1, 0), (0, 1), (1, 0), (0, -1)): P.append(o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012)); U.append((.5 + (x0 + h * x) * 2.2, l * 1.7) if riq != 'stoffa' else (.503, .503)); C.append(np.array(tinta) * (filo if s_ == 0 else .78))
     m = len(linea); F = [f for i in range(m - 1) for j in range(4) for f in ((i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4), (i * 4 + j, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j))] + [(0, 1, 2), (0, 2, 3), (m * 4 - 4, m * 4 - 2, m * 4 - 3), (m * 4 - 4, m * 4 - 1, m * 4 - 2)]; P, F = np.array(P), np.array(F); ce = np.array([P[i * 4:i * 4 + 4].mean(0) for i in range(m)]); nn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); g = (nn * (P[F].mean(1) - ce[np.minimum(F // 4, m - 1)].mean(1))).sum(1) < 0; F[g] = F[g][:, ::-1]; Z.metti(mat, P, F, C, uv(riq, *np.array(U).T), None, osso, riq, piatto=True)
 def manico(Z, o, a, b, r, osso, tinta=(.8, .65, .52), riq='legno', seme=3, storto=.0):
     n = q(8, 5, 3); t = np.linspace(a, b, n); tubo(Z, 'opaco', [o + SU * x + (LA * np.sin(x * 9) + AV * np.cos(x * 7)) * storto for x in t], r, q(8, 6, 4), riq, tinta, 3, osso, seme=seme)
@@ -521,7 +521,7 @@ def _(Z, c):   # la rete raccolta nel pugno sinistro, con i piombi in fondo
     for k in range(1, len(H), 2): tubo(Z, 'opaco', [X(a, k) for a in np.linspace(0, 2 * np.pi, m, endpoint=False)], q(.0042, .006, .010), 3, 'corda', (.75, .66, .48), 14, lega, True)
     for i in range(q(m, m, 0)): a = 2 * np.pi * i / m; x = X(a, len(H) - 1); Z.metti('metallo', x + ico(0)[0] * V(.013, .020, .013), ico(0)[1], (.5, .5, .52), uv('ferro', ico(0)[0][:, 0], ico(0)[0][:, 1]), None, lega, 'ferro')
     tubo(Z, 'opaco', [p + SU * .05, p + SU * .01, p - SU * .03], [.030, .021, .030], q(8, 6, 4), 'corda', (.86, .76, .56), 14, 'arco')
-def pugnale(Z, c, osso, nome): o = impugna(c, osso, nome, .36); elsa(Z, o, nome, .042, 'ferro', sotto=-.062, sopra=.055); ferro(Z, [(.065, 0, .015), (.12, .001, .0165), (.20, .003, .0160), (.28, .009, .0120), (.355, .020, .001)], .0045, 'ferro', nome, o, (1.15, 1.15, 1.15))
+def pugnale(Z, c, osso, nome): o = impugna(c, osso, nome, .36); elsa(Z, o, nome, .042, 'ferro', sotto=-.062, sopra=.055); ferro(Z, [(.065, 0, .015), (.12, .001, .0165), (.20, .003, .0160), (.28, .009, .0120), (.355, .020, .001)], .0045, 'ferro', nome, o, (.95, .95, .97)); ferro(Z, [(.066, 0, .0185), (.12, .001, .0208), (.20, .003, .0203), (.28, .009, .0163), (.366, .021, .001)], .0009, 'stoffa', nome, o, (.72, .76, .82), filo=1.25, mat='opaco')      # il filo arrotato, più chiaro
 @pezzo('predone', 'acc_pugnali')
 def _(Z, c): pugnale(Z, c, 'arma', 'pug_d'); pugnale(Z, c, 'arco', 'pug_s')
 @pezzo('predona', 'acc_pugnali')
@@ -556,12 +556,18 @@ def _(Z, c):   # il corno della vedetta: chiama il branco
     tubo(Z, 'opaco', [P[0], p + SU * .02, P[-1]], .0045, 4, 'corda', (.6, .45, .32), 12, lega)
 @pezzo('predone', 'acc_zaino')
 def _(Z, c):   # l'esploratore vive sulla strada: coperta arrotolata piu' larga delle spalle, sacca e pentolino
-    p, no = su_pelle(c, (0, c.osso['torace'][1] + .02, c.osso['torace'][2]), (0, 0, -1)); L = V(1, 0, 0); r = c.osso['torace'][1]; k = lin((.66, .50, .30)); o = p + no * .075 + SU * .13
-    x = np.linspace(-1, 1, q(9, 7, 5)); tubo(Z, 'opaco', [o + L * .33 * t + SU * (-.018 * t * t) for t in x], [.050 + .012 * np.cos(t * 1.4) for t in x], q(11, 8, 6), 'stoffa', (1.05, .84, .56), 5, 'torace', seme=6)
-    for t in (-.17, .17): tubo(Z, 'opaco', [o + L * (t - .012), o + L * (t + .012)], .066, q(11, 8, 6), 'corda', (.42, .26, .16), 6, 'torace')
-    b = p + no * .070 - SU * .07; X, F = ico(q(2, 1, 1)); g = X * V(.150, .165, .080) * (1 + .10 * (RUM.nuvole(X * 2.3, 2) - .5)[:, None]); Z.metti('opaco', b + g, F, (.60, .44, .30), uv('stoffa', X[:, 0] * 1.5, X[:, 1] * 1.5), None, 'torace', 'stoffa')
-    for t in (-.07, .07): tubo(Z, 'opaco', [b + L * t + V(0, .150, -.030), b + L * t + V(0, .07, -.082), b + L * t + V(0, -.06, -.084), b + L * t + V(0, -.150, -.030)], .010, q(6, 4, 3), 'corda', (.36, .22, .14), 7, 'torace')
-    if LIV < 2: m = b + L * .165 - SU * .05; tubo(Z, 'metallo', [m + SU * .035, m + SU * .03, m - SU * .02, m - SU * .035], [.048, .044, .046, .020], q(10, 7, 5), 'ferro', (.7, .7, .72), 5, 'torace')
+    c.primo = False; c.capo = np.isin(np.array(c.ossa)[c.J[np.arange(len(c.P)), c.W.argmax(1)]], ['testa'])[c.F].any(1); T = c.osso['omero_s'] * V(0, 1, 1) + c.osso['torace'] * V(0, 0, 0) - SU * .10; T[2] = c.osso['torace'][2]; p, no = su_pelle(c, (0, T[1] - .07, T[2]), (0, 0, -1), .20); L = V(1, 0, 0); o = p + no * .058 + SU * .12; H = [c.pelle((x, T[1] + y, T[2]), (0, 0, -1), .20) for x in (-.05, .05) for y in (0, -.12)]; ps = {}; [ps.__setitem__(j, ps.get(j, 0) + w) for h in H for j, w in zip(h[3], h[4])]; g = sorted(ps.items(), key=lambda x: -x[1])[:4] + [(0, 0)] * 4; con = lambda P, g=g: (np.tile([x[0] for x in g[:4]], (len(P), 1)), np.tile(np.array([x[1] for x in g[:4]]) / sum(x[1] for x in g[:4]), (len(P), 1))); LIV or print('  zaino', p.round(3), T.round(3), [(c.ossa[j], round(w / 4, 2)) for j, w in g if w])      # tutto lo zaino segue la schiena nel punto dove poggia: con il solo torace si staccava
+    x = np.linspace(-1, 1, q(9, 7, 5)); tubo(Z, 'opaco', [o + L * .29 * t + SU * (-.018 * t * t) + V(0, 0, .030 * t * t) for t in x], [.050 + .012 * np.cos(t * 1.4) for t in x], q(9, 8, 6), 'stoffa', (.95, .76, .52), 5, con, seme=6)
+    for t in (-.15, .15): tubo(Z, 'opaco', [o + L * (t - .012), o + L * (t + .012)], .066, q(9, 8, 6), 'corda', (.42, .26, .16), 6, con)
+    b = p + no * .050 - SU * .075; X, F = ico(q(2, 1, 1)); g = X * V(.140, .160, .078) * (1 + .16 * (RUM.nuvole(X * 2.3 + 4, 2) - .5)[:, None]); Z.metti('opaco', b + g, F, (.56, .41, .28), uv('stoffa', .5 + X[:, 0] * .44 + X[:, 1] * .05, .5 + X[:, 1] * .44), None, con, 'stoffa')
+    fa = b + V(0, .02, 0); X, F = ico(q(2, 1, 1)); X = np.where(X[:, 1:2] > -.25, X, X * V(1, .2, 1) - V(0, .2, 0)); Z.metti('opaco', fa + X * V(.146, .148, .086), F, (.34, .22, .14), uv('stoffa', .30 + X[:, 0] * .28, .62 + X[:, 1] * .30), None, con, 'stoffa')      # la patta di cuoio
+    for t in (-.062, .070): tubo(Z, 'opaco', [b + L * t + V(0, .150, -.030), b + L * t + V(0, .07, -.088), b + L * t + V(0, -.06, -.090), b + L * t + V(0, -.150, -.030)], .008, q(4, 4, 3), 'corda', (.36, .22, .14), 7, con)
+    if LIV < 2: m = b + L * .150 - SU * .05; tubo(Z, 'metallo', [m + SU * .035, m + SU * .03, m - SU * .02, m - SU * .035], [.046, .042, .044, .020], q(8, 7, 5), 'ferro', (.7, .7, .72), 5, con)
+    for s in (-1, 1):      # gli spallacci di cuoio: dallo zaino sopra la spalla, davanti al petto e indietro sotto l'ascella, sempre appoggiati alla stoffa
+        n = q(18, 12, 8); u = np.linspace(0, 1, n); chi = lambda y: np.interp(u, [0, .16, .30, .42, .56, .72, .84, 1], y); O = np.stack([s * chi([.110, .115, .120, .120, .118, .06, .05, .05]), T[1] + chi([.06, .08, .08, .06, .02, -.11, -.14, -.14]), T[2] + 0 * u], 1); d = np.stack([s * chi([0, 0, 0, 0, 0, .8, 1, .6]), chi([.25, .8, 1, .7, 0, 0, 0, 0]), chi([-1, -.6, 0, .7, 1, .7, 0, -1])], 1); H = [c.pelle(x, y, .21) for x, y in zip(O, d)]; H = [h or min((x for x in H if x), key=lambda x: np.linalg.norm(x[0] - O[i])) for i, h in enumerate(H)]; JW = tuple(np.repeat(np.array([x[k] for x in H]), 4, 0) for k in (3, 4)); P = np.array([x[0] for x in H]); N = np.array([x[1] for x in H])
+        for _ in range(q(3, 1, 0)): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; N[1:-1] = unita(N[:-2] + 2 * N[1:-1] + N[2:])
+        w = unita(np.cross(np.gradient(P, axis=0), N)); su = lambda e: np.array([(lambda h, x: h[0] if h else x)(c.pelle(x - y * .045, y, .10), x) for x, y in zip(P + w * e, N)]); a_, b_ = su(-.014), su(.014); al = np.maximum(((su(0) - (a_ + b_) / 2) * N).sum(1), 0)[:, None] * N; a_, b_ = a_ + al, b_ + al; G = np.stack([a_ - w * .003 - N * .004, a_ + N * .008, b_ + N * .008, b_ + w * .003 - N * .004], 1); L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; F = np.array([f for i in range(n - 1) for j in range(3) for f in ((i * 4 + j, i * 4 + j + 1, i * 4 + j + 5), (i * 4 + j, i * 4 + j + 5, i * 4 + j + 4))]); X = G.reshape(-1, 3); g = np.cross(X[F[0, 1]] - X[F[0, 0]], X[F[0, 2]] - X[F[0, 0]]); F = F if g @ (N[0] - w[0]) > 0 else F[:, ::-1]; Z.metti('opaco', X, F, (.33, .21, .14), uv('stoffa', np.tile([.40, .46, .54, .60], n), np.repeat(L_ * 1.6, 4)), None, JW, 'stoffa')
+    c.primo, c.capo = True, False
 @pezzo('predona', 'acc_sciarpa')
 def _(Z, c):   # Nerina: una sciarpa color prugna annodata dietro la nuca, due code lunghe che volano
     k = c.osso['collo']; A = [su_pelle(c, (0, k[1] + .015, k[2]), (np.sin(a), 0, np.cos(a)), .3) for a in np.linspace(0, 2 * np.pi, q(16, 11, 7), endpoint=False)]; tubo(Z, 'opaco', [x + no * .016 + SU * (.012 * np.sin(i * 1.9) - .02 * no[2]) for i, (x, no) in enumerate(A)], .030, q(8, 6, 4), 'stoffa', (.62, .12, .34), 8, None, True)
@@ -609,9 +615,9 @@ def _(Z, c):   # pignatta di brace appesa a una catena: la fa girare e la lancia
     fiamma(Z, b + SU * .14, .17, .045, lega, 8)
 @pezzo('bruto', 'acc_mazza')
 def _(Z, c):   # mazza ricavata da un tronco, cerchiata di ferro, chiodi grossi
-    o = impugna(c, 'arma', 'arma_m', 1.10); tubo(Z, 'opaco', [o + SU * x for x in (-.22, -.18, .20, .50, .78, .98, 1.08, 1.11)], [.018, .026, .025, .050, .082, .100, .092, .040], q(11, 7, 5), 'legno', (.72, .56, .44), 2, 'arma_m', seme=7); fascia_(Z, o, -.12, .14, .031, 'arma_m', giri=12); g = caso(3)
+    o = impugna(c, 'arma', 'arma_m', 1.10); tubo(Z, 'opaco', [o + SU * x for x in (-.22, -.16, .17, .50, .78, .98, 1.08, 1.11)], [.018, .0225, .0215, .050, .082, .100, .092, .040], q(11, 7, 5), 'legno', (.72, .56, .44), 2, 'arma_m', seme=7); fascia_(Z, o, -.12, .14, .0288, 'arma_m', giri=12); g = caso(3)
     for x, r in ((.62, .072), (.84, .094), (1.00, .104)): tubo(Z, 'metallo', [o + SU * (x - .022), o + SU * (x + .022)], r, q(12, 8, 5), 'ferro', (.85, .82, .80), 3, 'arma_m')
-    for i in range(q(12, 8, 4)): a = i * 2.4; x = (.72, .92)[i % 2]; r = V(np.cos(a), 0, np.sin(a)); b = o + SU * x + r * (.080 if x < .8 else .094); tubo(Z, 'metallo', [b, b + r * .018, b + r * .062], [.016, .014, .001], q(5, 4, 3), 'ferro', (1, 1, 1), 5, 'arma_m')
+    for i in range(q(12, 8, 4)): a = i * 2.4; x = (.72, .92)[i % 2]; r = V(np.cos(a), 0, np.sin(a)); b = o + SU * x + r * (.056 if x < .8 else .070); tubo(Z, 'metallo', [b, b + r * .042, b + r * .084], [.018, .015, .001], q(5, 4, 3), 'ferro', (1, 1, 1), 5, 'arma_m')
 @pezzo('bruto', 'acc_martello')
 def _(Z, c):   # il martello del Gobbo: un'incudine su un palo
     o = impugna(c, 'arma', 'arma_g', 1.08); manico(Z, o, -.36, 1.02, .0245, 'arma_g', seme=4, storto=.003); fascia_(Z, o, -.14, .14, .0285, 'arma_g'); h = o + SU * .96

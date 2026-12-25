@@ -95,6 +95,8 @@ def mosse(u, nome, lav):
         X = cinematica(J['bacino'] + rel); M = np.stack([D[o] for o in CATENA], 1); off = np.stack([X[o] - np.einsum('nij,j->ni', D[o], J[o]) for o in CATENA], 1); y = np.einsum('kb,nbj,kj->nk', cw, M[:, :, 1], cp) + off[:, :, 1] @ cw.T
         pie = np.stack([P[mp[o]][:, 1] - F.P0[mp[o]][1] for o in ('punta_s', 'punta_d')], 1); alto = np.clip((pie.min(1) - pie.min()) * kk - .012, 0, None) if m == 'corre' or clip in ('pestone_sismico', 'affondo_ruggente') else np.zeros(n); su = alto - y.min(1); 
         for _ in range(2): su = np.convolve(np.pad(su, 1, 'edge'), [.25, .5, .25], 'valid')
+        if hasattr(u, 'presa') and m.startswith('attacca'):      # nessun fotogramma affonda: la media tra vicini lasciava il piede nel terreno
+            q_ = np.maximum(su, alto - y.min(1)); print('  piedi', m, 'affondavano al massimo', round(100 * float((q_ - su).max()), 1), 'cm'); q_ = np.pad(q_, 2, 'edge'); q_ = np.maximum.reduce([q_[:-2], q_[1:-1], q_[2:]]); su = np.convolve(q_, [.25, .5, .25], 'valid')
         rel[:, 1] += su; col[m] = float(np.abs(su).max())
         # colpo: quando la punta dell'arma corre di piu'
         pu = X['arma'] + np.einsum('nij,j->ni', D['arma'], lama_g) * .7; ve = np.linalg.norm(np.diff(pu, axis=0), axis=1); R[m] = (T / vel, D, rel, float(T[ve[2:-2].argmax() + 2] / T[-1]) if len(ve) > 6 else .5)
@@ -115,6 +117,40 @@ def mosse(u, nome, lav):
             for i in range(n):
                 v = unita(V(0, 1, 0) + fuori[i] * .45 + unita((X['omero_s'][i] - X['omero_d'][i]) * V(1, 0, 1)) * .45); c = np.clip(asse_[i] @ v, -1, 1); ang = np.arccos(c); quanto = min(1., np.radians(55) / max(ang, 1e-6)); v = unita(asse_[i] * np.sin((1 - quanto) * ang) + v * np.sin(quanto * ang)) if ang > 1e-3 else v
                 D['mano_s'][i] = minima(asse_[i], v) @ D['mano_s'][i]; mi = unita(fuori[i] - v * (v @ fuori[i])); D['arco'][i] = np.stack([np.cross(v, mi), v, mi], -1)
+            D['corda'] = D['arco']
+        if nome == 'bruto' and m.startswith('attacca') and hasattr(u, 'presa'):      # nei colpi a due mani il pugno sinistro va a chiudersi sul manico, sotto il destro
+            X = {'bacino': tr['bacino']}
+            for o in CATENA[1:-3]: p = PADRE[o]; X[o] = X[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
+            pd, ps = (X[ma] + np.einsum('nij,j->ni', D[ma], J[a_] - J[ma]) for ma, a_ in (('mano_d', 'arma'), ('mano_s', 'arco'))); ax = D['arma'][:, :, 1]; r_ = ps - pd; w = gradino(.42, .22, np.linalg.norm(r_, axis=1)); vero = float((r_ * ax).sum(1)[w > .5].mean()) if (w > .5).any() else -1.; me = pd + ax * (.125 if vero > 0 else -.125)
+            for _ in range(3): w = np.convolve(np.pad(w, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
+            print('  due mani', m, 'fotogrammi', int((w > .9).sum()), 'su', n, 'lato', round(vero, 2)); la = np.einsum('nij,j->ni', D['mano_s'], u.presa['_s'][0]); D = {o: d.copy() for o, d in D.items()}
+            attivi = np.where(w > .01)[0] if (w > .01).any() else np.array([0]); segno = np.sign((np.einsum('nij,j->ni', D['mano_d'], u.presa['_d'][0]) * ax).sum(1)[w > .5].mean()) if (w > .5).any() else 1.; giri = np.radians(np.arange(-180, 180, 5))
+            def attorno(v, a): K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+            def braccio(i, H, k_):      # la mano sta li': spalla ferma, il gomito si adatta
+                S = X['omero_s'][i]; Wd = ps[i] * (1 - k_) + me[i] * k_ - H @ (J['arco'] - J['mano_s']); E = X['avambraccio_s'][i]; l1, l2 = np.linalg.norm(J['avambraccio_s'] - J['omero_s']), np.linalg.norm(J['mano_s'] - J['avambraccio_s']); d = Wd - S; lu = np.linalg.norm(d); L = min(lu, .996 * (l1 + l2)); d = unita(d); Wd = S + d * L; ca = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L); g_ = unita((E - S) - d * ((E - S) @ d)); En = S + d * l1 * ca + g_ * l1 * np.sqrt(max(0, 1 - ca * ca)); return minima(E - S, En - S) @ D['omero_s'][i], minima(X['mano_s'][i] - E, Wd - En) @ D['avambraccio_s'][i], unita(Wd - En), lu - L
+            asta_ = unita(J['mano_s'] - J['avambraccio_s']); C = np.zeros((len(attivi), len(giri))); Hb = []
+            for a_, i in enumerate(attivi):      # la mano puo' girare attorno al manico: si prende il giro che piega meno il polso, piu' dolce da un fotogramma all'altro
+                H0 = minima(la[i], ax[i] * segno) @ D['mano_s'][i]; Hb.append(H0)
+                for g_i, g in enumerate(giri): H = attorno(ax[i], g) @ H0; _, Av, fd, manca = braccio(i, H, 1.); piega = np.arccos(np.clip((H @ asta_) @ fd, -1, 1)); torsione = np.arccos(np.clip((np.trace(Av.T @ H) - 1) / 2, -1, 1)); C[a_, g_i] = piega ** 2 + .25 * torsione ** 2 + 40 * max(0, manca)
+            tot, da = C[0].copy(), []; passo = np.minimum(np.abs(giri[:, None] - giri), 2 * np.pi - np.abs(giri[:, None] - giri)) ** 2 * 12
+            for a_ in range(1, len(attivi)): q = tot[None] + passo; da.append(q.argmin(1)); tot = q.min(1) + C[a_]
+            via = [int(tot.argmin())]
+            for q in da[::-1]: via.append(int(q[via[-1]]))
+            via = via[::-1]; pieghe = []
+            for a_, i in enumerate(attivi):
+                H = attorno(ax[i], giri[via[a_]]) @ Hb[a_]; q = quat(np.stack([D['mano_s'][i], H])); q = q * np.sign((q[0] * q[1]).sum() * np.array([[0.], [1.]]) + np.array([[1.], [0.]])); q = q[0] * (1 - w[i]) + q[1] * w[i]; H = R_(q / np.linalg.norm(q)); Om, Av, fd, _ = braccio(i, H, w[i]); t_ = Av.T @ H; q = quat(np.stack([np.eye(3), t_]))[1]; an_ = 2 * np.arctan2(q[:3] @ asta_, q[3]); an_ = (an_ + np.pi) % (2 * np.pi) - np.pi; Av = Av @ attorno(asta_, an_ * .5 * w[i]); D['omero_s'][i], D['avambraccio_s'][i], D['mano_s'][i] = Om, Av, H; w[i] > .9 and pieghe.append(np.degrees(np.arccos(np.clip((H @ asta_) @ fd, -1, 1))))
+            pieghe and print('  polso sinistro piegato al massimo', round(max(pieghe)), 'gradi')
+            D['arco'] = D['mano_s'] @ arco; D['corda'] = D['arco']
+        if nome == 'bruto' and m in ('caduto', 'morte') and hasattr(u, 'presa'):      # le braccia restano sotto le spalle: con il braccio in alto la pelliccia bucava il petto
+            k_ = gradino(.15, .60, T / T[-1]) if m == 'morte' else np.ones(n); D = {o: d.copy() for o, d in D.items()}
+            def verso_riposo(A, B, f): q = quat(np.stack([np.eye(3), A.T @ B]))[1]; q = q if q[3] > 0 else -q; q = V(0, 0, 0, 1) * (1 - f) + q * f; return A @ R_(q / np.linalg.norm(q)) @ B.T
+            for l, f in (('_s', .38), ('_d', .70)):
+                a_ = 'arma' if l == '_d' else 'arco'; giu = ('omero', 'avambraccio', 'mano')
+                for i in range(n):
+                    t_ = 1 - (1 - f) * k_[i]; Q = verso_riposo(D['torace'][i], D['clavicola' + l][i], t_); D['clavicola' + l][i] = Q @ D['clavicola' + l][i]
+                    Q = verso_riposo(D['clavicola' + l][i], Q @ D['omero' + l][i], t_) @ Q
+                    for o in giu: D[o + l][i] = Q @ D[o + l][i]
+                    D[a_][i] = Q @ D[a_][i]
             D['corda'] = D['arco']
         if m in ('caduto', 'morte') and hasattr(u, 'presa'):      # chi muore si posa davvero: schiena, gomiti, mani, ginocchia e talloni scendono a terra, e l'arma si corica col pugno che la tiene
             gr = dict(bruto=1.3).get(nome, 1.); k = gradino(.50, .96, T / T[-1]) if m == 'morte' else np.zeros(n); an_max = {}
