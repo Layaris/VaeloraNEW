@@ -140,10 +140,11 @@ export class Personaggio {
   /** il livello da vicino è arrivato a gioco avviato: stessa posa, forma più fine */
   private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); legaOssa(this.radice); this.armaCambiata?.(); };
 
-  private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); private voluto: NomeCorredo = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null;
+  private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); private voluto: NomeCorredo = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null; private ferroS: THREE.Object3D | null = null; private magliaS: THREE.Mesh | null = null;
+  /** con due armi: punta e base della lama sinistra, e quale delle due sta tagliando adesso. La scia ne disegna una per lama */ coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null;
   /** chiamata quando il ferro in mano è cambiato davvero: chi ci ha acceso sopra un bagliore lo rifà */
   armaCambiata?: () => void;
-  /** L'arma della scheda (id del catalogo: spada_…, spadone_…). Si può chiamare quando si vuole, anche a metà di una mossa: se serve un altro corredo lo scarica e poi cambia ferro e movenze. */
+  /** L'arma della scheda (id del catalogo: spada_…, spadone_…, pugnali_…). Si può chiamare quando si vuole, anche a metà di una mossa: se serve un altro corredo lo scarica e poi cambia ferro e movenze. */
   impugna(id: string | undefined) {
     const nome = corredoDi(id); if (nome === this.voluto) return; this.voluto = nome; if (nome === 'sciabola') { if (this.base0) this.cambia(this.base0); }
     else caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
@@ -158,7 +159,7 @@ export class Personaggio {
   cambia(c: Corredo) {
     if (c.nome === this.corredo.nome) return; this.voluto = c.nome; const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
     this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
-    if (this.corso) { this.corso.scala = this.corso.durata / c.mosse[this.corso.nome].durata; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
+    if (this.corso) { if (c.mosse[this.corso.nome]) this.corso.scala = this.corso.durata / c.mosse[this.corso.nome].durata; else this.corso = null; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
   }
   /** i movimenti del corredo sul nostro scheletro; si preparano una volta sola */
   private prepara() {
@@ -174,8 +175,15 @@ export class Personaggio {
   private metti() {
     this.ferroVero?.removeFromParent(); this.ferro.removeFromParent(); this.ferro.clear(); const arma = this.ferroVero = this.corredo.arma.clone(); this.ossa.get('presa_r')?.add(arma); arma.position.set(0, -(this.corredo.scorre ?? 0), -FUORI);
     for (const [n, o] of [['base_lama', this.baseLama], ['punta_lama', this.puntaLama]] as const) { const p = arma.getObjectByName(n); (p ?? arma).add(o); }
-    { const s = arma.getObjectByName('base_lama')?.parent; if (s) { this.ferro.add(...s.children.filter((o) => o.name !== 'base_lama' && o.name !== 'punta_lama')); s.add(this.ferro); } }
-    this.maglia = null; if (this.corredo.forme) arma.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.maglia ??= o as THREE.Mesh; }); this.presa = this.corredo.piatto[0];
+    { const s = arma.getObjectByName('base_lama')?.parent; if (s) { for (const o of s.children.filter((o) => o.name !== 'base_lama' && o.name !== 'punta_lama')) this.ferro.add(o); s.add(this.ferro); } }
+    this.maglia = null; if (this.corredo.forme) arma.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.maglia ??= o as THREE.Mesh; }); this.presa = this.corredo.piatto[0]; this.mettiSinistra();
+  }
+
+  /** il secondo pugnale nella mano sinistra, a presa rovesciata; i manici nei foderi spariscono finché i pugnali sono in mano */
+  private mettiSinistra() {
+    this.ferroS?.removeFromParent(); this.ferroS = this.magliaS = null; this.coppia = null; const due = !!this.corredo.coppia; for (const p of ['pugnale_l', 'pugnale_r']) if (due) this.nascosti.add(p); else this.nascosti.delete(p); if (!due) return;
+    const s = this.ferroS = this.corredo.arma.clone(); s.position.set(0, -(this.corredo.scorre ?? 0), FUORI); s.rotation.x = Math.PI; this.ossa.get('presa_l')?.add(s); s.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.magliaS ??= o as THREE.Mesh; });
+    this.coppia = { punta: s.getObjectByName('punta_lama') ?? s, base: s.getObjectByName('base_lama') ?? s, taglia: (k) => { const c = this.corso, q = c && this.corredo.mosse[c.nome]?.lame; if (!c || !q) return k === 'r'; const u = c.t / c.durata; return !!q[k]?.some(([a, b]) => u >= a && u <= b); } };
   }
 
   /** Stato continuo, a ogni fotogramma o quando cambia. Gli stati a colpo singolo partono da soli al cambio. */
@@ -252,8 +260,8 @@ export class Personaggio {
     for (const n of ['neck_01', 'head']) { const o = this.ossa.get(n); if (o) this.ruota(o, asse, (f.t - f.a) * 0.6); }
   }
   /** Il ferro pesa: quando il corpo si butta avanti la lama non sale con lui, e scendendo la punta resta bassa. */
-  private pesoLama() { if (this.corredo.elsa) return; const a = this.radice.rotation.y + this.giroResto, g = this.corso ? 0 : this.muove * (Math.max(0, this.spinta) + 0.10 * Math.max(0, -this.salita)); if (g > 0.004) this.ruota(this.ossa.get('hand_r'), v2.set(Math.cos(a), 0, -Math.sin(a)), -g); }
-  private arcoLama(dt: number) { if (this.corredo.elsa) this.arco = 0; if (this.arco <= 0) return; this.arco = Math.max(0, this.arco - dt); const u = 1 - this.arco / this.arcoDura, a = this.radice.rotation.y + this.giroResto, mano = this.ossa.get('hand_r'); if (!mano) return;
+  private pesoLama() { if (this.corredo.elsa || this.corredo.coppia) return; const a = this.radice.rotation.y + this.giroResto, g = this.corso ? 0 : this.muove * (Math.max(0, this.spinta) + 0.10 * Math.max(0, -this.salita)); if (g > 0.004) this.ruota(this.ossa.get('hand_r'), v2.set(Math.cos(a), 0, -Math.sin(a)), -g); }
+  private arcoLama(dt: number) { if (this.corredo.elsa || this.corredo.coppia) this.arco = 0; if (this.arco <= 0) return; this.arco = Math.max(0, this.arco - dt); const u = 1 - this.arco / this.arcoDura, a = this.radice.rotation.y + this.giroResto, mano = this.ossa.get('hand_r'); if (!mano) return;
     const l = this.puntaLama.getWorldPosition(v1).sub(v2.setFromMatrixPosition(mano.matrixWorld)).normalize(), fuori = v3.set(-Math.cos(a), -0.55, Math.sin(a)).normalize();
     if (this.arcoDura > ARCO) {      // dalla guardia la lama è alta davanti: scende passando dal fianco, mai fra le gambe
       const s = u * u * (3 - 2 * u), g = this.arcoDa[0] + (this.arcoA[0] - this.arcoDa[0]) * s, e = this.arcoDa[1] + (this.arcoA[1] - this.arcoDa[1]) * s, f = Math.cos(e) * Math.cos(g), o = Math.cos(e) * Math.sin(g);
@@ -297,7 +305,7 @@ export class Personaggio {
   private nascosti = new Set<string>();
   /** Toglie o rimette un pezzo del corpo (i pugnali dal fodero, la faretra) in tutti i livelli di dettaglio e nell'ombra. Chi non ha quel pezzo non se ne accorge. */
   mostraPezzo(nome: Pezzo, si: boolean) { if (this.nascosti.has(nome) === !si) return; if (si) this.nascosti.delete(nome); else this.nascosti.add(nome); this.mostra(this.livello); }
-  private mostra(n: number) { this.livello = n; const via = this.nascosti; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name)))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name); const f = this.corredo.forme; if (f && this.maglia) this.maglia.geometry = f[Math.max(0, n)] ?? f[0]; }
+  private mostra(n: number) { this.livello = n; const via = this.nascosti; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name)))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name); const f = this.corredo.forme; if (f) for (const q of [this.maglia, this.magliaS]) if (q) q.geometry = f[Math.max(0, n)] ?? f[0]; }
 
   /** Il corpo ha peso: la simulazione parte e si ferma in un decimo di secondo, il disegno ci mette un poco di più. Lo scarto è solo visivo e rientra da solo. */
   private peso(dt: number) {

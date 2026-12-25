@@ -6,6 +6,8 @@ const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE =
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 /** larghezza massima del nastro, parte della sua lunghezza */
 const LARGO = 0.34;
+/** due armi corte: nastri larghi la metà di una lama sola */
+const SOTTILE = 0.55;
 /** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
 const falce = (q: number) => { return Math.max(0, Math.sin(Math.PI * q ** 0.9)) ** 1.8; };
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -46,7 +48,16 @@ export class Scia {
     const passate = Math.min(9, 3 + (n >> 3)); for (let k = 0; k < passate; k++) for (let i = 1; i < n - 1; i++) for (const q of ['a', 'b'] as const) { const l = q === 'b' ? L[i].b.distanceTo(L[i].a) : 0; L[i][q].multiplyScalar(0.5).addScaledVector(L[i - 1][q], 0.25).addScaledVector(L[i + 1][q], 0.25); if (l) L[i].b.sub(L[i].a).normalize().multiplyScalar(l).add(L[i].a); }
     return L.slice(0, n);
   }
+  /** due armi corte: la seconda lama ha la sua scia, uguale di colore; tutte e due corte e sottili */
+  coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null; private gemella: Scia | null = null; private pa = new THREE.Vector3(); private pb = new THREE.Vector3(); private fine2 = 1;
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
+    const L = this.coppia, g = this.gemella ??= L ? new Scia(this.mesh.parent!) : null; if (!L) { this.fine2 = 1; if (g?.mesh.visible) g.spegni(); this.passo(t, punta, base); return; }
+    const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE; this.durata = g!.durata = Math.min(durata, 0.15); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.min(lunga, 1.08);
+    this.attiva = si && L.taglia('r'); this.passo(t, punta, base); this.attiva = si; this.durata = durata; this.lunga = lunga;
+    for (const k of ['forza', 'fuoco'] as const) g![k].value = this[k].value; g!.colore.value.copy(this.colore.value); g!.coda.value.copy(this.coda.value); for (const k of Object.keys(this.veste) as (keyof typeof this.veste)[]) (g!.veste[k] as { value: unknown }).value = this.veste[k].value;
+    g!.attiva = si && L.taglia('l'); g!.passo(t, L.punta.getWorldPosition(this.pa), L.base.getWorldPosition(this.pb));
+  }
+  private passo(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     this.tempo.value = t; this.perno.value.copy(base);
     if (this.attiva && !this.prima) this.punti.length = 0; if (this.prima && !this.attiva) this.fine = t; if (this.attiva !== this.prima) { this.chiusa = false; if (this.attiva) this.svelta = 0; } this.prima = this.attiva; // un taglio nuovo non si attacca al precedente
     // la lama inverte il verso. All'inizio è la rincorsa: il taglio vero comincia qui. Dopo un taglio lungo è finita: il nastro si spegne dov'è, senza gomito
@@ -58,7 +69,7 @@ export class Scia {
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
-    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada * (LARGO - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))); // largo solo quanto è lungo: un arco appena nato è una falce piccola
+    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada * (LARGO - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2; // largo solo quanto è lungo: un arco appena nato è una falce piccola
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
