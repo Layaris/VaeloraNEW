@@ -12,6 +12,7 @@ const stato: StatoGiocatore = {
 };
 // Record completo: se il contratto aggiunge un tipo e qui manca, il controllo dei tipi si ferma.
 const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
+  titolo: [{ t: 'titolo', op: 'k-t', id: 'segugio' }, { t: 'titolo', op: 'k-u', id: null }],
   ignora: [{ t: 'ignora', op: 'k-i', nome: 'Brutto Ceffo', si: true }], segnala: [{ t: 'segnala', op: 'k-s', nome: 'Brutto Ceffo', perche: 'pubblicita' }],
   entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
   muovi: [{ t: 'muovi', n: 70000, dx: 1, dz: 0, x: -200.025, z: 12.5 }, { t: 'muovi', n: 0, dx: 0, dz: -1, x: 0, z: 0, salto: true }],

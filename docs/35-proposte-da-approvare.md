@@ -246,18 +246,18 @@ In corsivo gli élite con un nome.
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
 |---|---|---|---|---|
-| **La gallina nera** | Bottegaia | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
-| **Filo buono** | Sarto | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
+| **La gallina nera** | Mercante Generale | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
+| **Filo buono** | Mercante di Stoffe | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
 | **Un manico nuovo** | Maestro d'Armi | rompere 10 manichini del cortile | 4 | 5% |
-| **La cassa sbagliata** | Custode del magazzino | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
+| **La cassa sbagliata** | Magazziniere | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
 | **Carbone di quercia** | Fabbro | raccogliere 6 ceppi bruciati vicino alle Pietre cadute | 6 | 5% e 1 Scheggia Mistica |
-| **Campi sicuri** | Bottegaia | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
+| **Campi sicuri** | Mercante Generale | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
 | **La lettera** | Capitano | consegnare una lettera al posto di guardia più lontano | 9 | 5% |
 | **Il pastore scomparso** | Capitano | seguire tre tracce e trovare il suo bastone (continua il passaggio 4) | 11 | 5% e un titolo |
 | **Ossa fuori posto** | Saggio | abbattere 10 Ossuti e portare 3 frammenti | 13 | 5% |
 | **La strada per Cedrombra** | Capitano | scortare un carro fino al bosco | 15 | 8% |
 | **Frecce contate** | Maestro d'Armi | riprendere 8 faretre agli Arcieri dei predoni | 17 | 5% e 1 Polvere di Brace |
-| **Una bara vuota** | Custode del magazzino | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
+| **Una bara vuota** | Magazziniere | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
 
 **Le raccolte del Saggio (4)**
 
@@ -445,12 +445,12 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | prova di equitazione del livello 10 | otto lanterne in fila attorno al Borgo in 60 secondi; adesso il cavallo si presta senza prova | si impara a guidare divertendosi |
 | "un giorno intero di gioco" | 24 ore d'orologio da quando lo si prende (così è adesso) | chi gioca un'ora al giorno lo prova con calma lo stesso giorno |
 | la prova del 25 | mostri della Gola al posto degli Arcieri Disertori, che stanno nella seconda mappa (vedi punto 14) | si contraddice con la storia |
-| cibo e fame | una razione dalla Bottegaia ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
+| cibo e fame | una razione dal Mercante Generale ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
 | crescita | la prova del giorno più un Ferro Lunare = un livello; i Ferri arrivano con le Miniere Cieche | già scritta così, mancano le mappe |
 | colpi pesanti che fanno cadere tra giocatori | ogni colpo di un'abilità; tre entro 10 secondi | oggi nessun colpo è chiamato "pesante" |
 | in sella si può usare | solo l'attacco base; abilità e schivata chiedono di scendere (così è adesso) | in sella ci sono le tre abilità dal 50 |
 | nei duelli accettati | niente cavalcatura, come in arena (così è adesso) | |
-| colori e bardature | tre colori gratis per regno, bardature dal Sarto | solo estetica |
+| colori e bardature | tre colori gratis per regno, bardature dalla Mercante di Stoffe | solo estetica |
 
 ---
 
@@ -467,7 +467,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 | **Passaggio del grado** da un'arma all'altra (docs/06.4) | quanto costa e che fine fa l'arma vecchia | metà degli Aurei scritti nei passi fino al grado d'arrivo, per il livello dell'arma nuova; niente materiali. La vecchia torna a +0 e resta tua. Stesso posto e stessa classe | conviene sempre rispetto a ricominciare, ma si sente |
 | **Cambio di Via dopo il 30** (docs/03) | la "missione breve" e il prezzo (oggi 2.000 Aurei per livello, come l'azzeramento) | 100 mostri del proprio livello e ritorno dal Maestro delle Vie; prezzo com'è | mezz'ora: non si cambia per capriccio |
 | **Patto del Maestro** (docs/01.8) | come scendono armi e forza, quanti Punti Maestro, che cosa comprano, il premio al 50 | il maestro ha vita, attacco e difesa di un giocatore tipico di due livelli sopra l'allievo; 1 punto ogni 10 mostri abbattuti insieme; al 50 un aspetto uguale per tutti e due | così l'arma del maestro non conta e nessuno viene trascinato |
-| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e il Sarto con tinture e mantelli; oggi il Sarto vende le armature | una persona in più nel Borgo per le armature; il Sarto passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
+| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e la Mercante di Stoffe con tinture e mantelli; oggi la Mercante di Stoffe vende le armature | una persona in più nel Borgo per le armature; la Mercante di Stoffe passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
 | **Borsa a parte per missioni e materiali** (docs/06.3), nel gioco | "materiali" comprende anche gli aiuti del Fabbro (Sigillo, Polvere di Brace), gli Echi e i libri? Adesso no: solo i materiali veri e le cose da consegnare | sì per Sigillo e Polvere, no per Echi e libri | i primi si usano solo dal Fabbro insieme ai materiali; Echi e libri si scambiano e si scelgono |
 
 ### Materiali che oggi non si trovano da nessuna parte

@@ -47,7 +47,7 @@ export interface Simulazione {
     Per lo stesso motivo un campo facoltativo si svuota con `= undefined`, mai con `delete`. */
 const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
   id: 0, tipo: undefined, modello: '', nome: '', livello: 0, x: 0, z: 0, dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo', azioneFinoA: 0, effetti: undefined, ultimoScontro: -999, morto: false,
-  regno: undefined, corpo: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, g: undefined, m: undefined, p: undefined, b: undefined, difende: undefined,
+  regno: undefined, corpo: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, alleato: undefined, titolo: undefined, g: undefined, m: undefined, p: undefined, b: undefined, difende: undefined,
   [VISTA]: undefined, [POSTO]: undefined, [APPUNTI]: undefined,
 };
 

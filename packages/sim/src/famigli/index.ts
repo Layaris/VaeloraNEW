@@ -9,8 +9,8 @@ import type { Comando, Entita, Mondo, SistemaFamigli } from '../nucleo.ts';
 import { battezza, type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 import { azzera, uovaDi } from './uova.ts';
 
-const D = DATI.famigli, S = D.scelti, METRI = D.utilita.raccolta.metri, RICCIO = 'riccio';
-const SAGGIO = ['saggio'], ALLEVATRICE = ['allevatrice'];
+const D = DATI.famigli, S = D.scelti, METRI = D.utilita.raccolta.metri;
+const ALLEVATRICE = ['allevatrice'];
 /** ogni quanti passi si guarda se è cambiato qualcosa (duello, caduta, scontro con un giocatore) */ const CONTROLLO = 5;
 /** la rete può far arrivare 'fondi' un filo prima dei due secondi pieni */ const RETE = 0.25;
 /** s senza colpire: il danno raccolto e non ancora usato si perde */ const DIMENTICA = 6;
@@ -57,8 +57,8 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     const s = SPECIE.get(specie); if (!s) return no('non_valida'); if (s.legato && di(e).lista.some((f) => f.specie === specie)) return no('famiglio.gia_riccio');
     if (pieno(e)) return no('famiglio.pieno'); return { ok: true, dati: { uid: nuovo(e, specie).uid, specie } };
   }
-  /** Il primo, dal Saggio: serve finché la missione "Il primo famiglio" non c'è. Quando lo darà lei (con `dai`) questo comando si toglie */
-  const riccio = (e: Entita): Esito => (e.g!.stato.livello < D.dalLivello ? no('livello') : lontano(e, SAGGIO) ? no('lontano') : dai(e, RICCIO));
+  /** Il primo lo dà la missione "Il primo famiglio" (dati/missioni-borgo.json, con `dai`): il comando resta nel contratto ma non regala più niente */
+  const riccio = (e: Entita): Esito => (e.g!.stato.livello < D.dalLivello ? no('livello') : no('famiglio.dal_saggio'));
   function preventivo(e: Entita, c: C) { const st = e.g!.stato, a = trova(e, c.uid), b = trova(e, c.altro); return { a, b, p: preventivoFusione(a, b, st.livello, st.famigli?.falliti, st.famiglio?.uid) }; }
   function impedito(e: Entita, c: C): string | undefined {
     const { p } = preventivo(e, c); if (p.motivo) return p.motivo; if (c.aspetto !== c.uid && c.aspetto !== c.altro) return 'famiglio.due';

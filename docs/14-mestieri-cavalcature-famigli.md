@@ -28,7 +28,7 @@ Struttura nostra, decisa da Daniele il 24/12/2026; sostituisce quella di prima (
 - **Gradi diversi di rarità e di fatica**: dal comune che si ha giocando, al rarissimo dei capi e dei dungeon. Averne uno raro deve essere difficile, e chi lo ha si deve riconoscere da lontano.
 - **Fusione**: due famigli diventano uno solo con le utilità di tutti e due. **Se fallisce si perdono i famigli messi dentro** (regola di Daniele: è l'eccezione alla regola "niente si perde" di questo capitolo). Prima di confermare si leggono riuscita, costo e che cosa si perde; il famiglio attivo e quelli bloccati non si possono mettere dentro per sbaglio.
 - **Crescono** con una parte dell'esperienza dei mostri che uccidi, in aggiunta alla tua, in tre stadi: Cucciolo, Giovane, Adulto.
-- **Si nutrono** (pesci, erbe, bocconi della Bottegaia): se hanno fame smettono di aiutare, ma non muoiono e non scadono. Si chiamano, si congedano e si rinominano.
+- **Si nutrono** (pesci, erbe, bocconi del Mercante Generale): se hanno fame smettono di aiutare, ma non muoiono e non scadono. Si chiamano, si congedano e si rinominano.
 - **Uova**: dalle Pietre, dai mostri con un nome, dai dungeon e dagli eventi. Covano nel nido.
 - Hanno carattere: ogni famiglio sviluppa due abitudini (insegue farfalle, ha paura dei tuoni), dorme vicino al fuoco, reagisce a quello che fai.
 - **Dopo, nel negozio**: famigli a tempo (Daniele, 24/12/2026: "poi faremo"). Non si costruisce adesso. Prima va sciolto il nodo con la regola "nessuna forza in vendita" (docs/00): le strade sono in `docs/35`.

@@ -51,7 +51,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
-    if (a === b || a.morto || b.morto) return false;
+    if (a === b || a.morto || b.morto) return false; if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
     if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
     if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere

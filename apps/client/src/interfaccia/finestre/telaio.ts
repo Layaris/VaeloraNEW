@@ -44,7 +44,7 @@ export class Finestre {
       W = this.suolo.clientWidth, H = this.suolo.clientHeight, u = this.cx.u, alto = 116 * u, basso = 80 * u, spazio = 20 * u;
     const mis = libere.map((a) => ({ width: a.n.offsetWidth, height: a.n.offsetHeight })), tot = mis.reduce((s, r) => s + r.width + spazio, -spazio); let x = libere.length === 1 && this.aperte.length === 1 && libere[0].id === 'borsa' ? W - tot - 110 * u : Math.max(MARGINE, (W - tot) / 2); // la borsa da sola sta a destra: in mezzo si vedono il personaggio e chi gli sta davanti
    
-    // la borsa già aperta non si sposta sotto le dita: chi arriva (il Fabbro, la Bottegaia) le si mette accanto, a sinistra
+    // la borsa già aperta non si sposta sotto le dita: chi arriva (il Fabbro, il Mercante Generale) le si mette accanto, a sinistra
     const bo = libere.length === 2 && libere.find((a) => a.id === 'borsa'), xb = bo ? parseFloat(bo.n.style.left) : NaN, altra = libere.find((a) => a.id !== 'borsa');
     if (bo && altra && xb - spazio - altra.n.offsetWidth >= MARGINE && xb + bo.n.offsetWidth <= W - MARGINE) { altra.n.style.left = xb - spazio - altra.n.offsetWidth + 'px'; altra.n.style.top = Math.max(MARGINE, Math.min(parseFloat(bo.n.style.top), H - basso - altra.n.offsetHeight)) + 'px'; }
     else { const h = Math.max(0, ...mis.map((r) => r.height)), y = Math.max(MARGINE, Math.min(alto + Math.max(0, H - alto - basso - h) / 2, H - basso - h)); // affiancate hanno i titoli alla stessa altezza

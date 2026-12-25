@@ -1,0 +1,15 @@
+{
+ "_nota": "Quello che le missioni mettono nel mondo (docs/35, punto 5). I luoghi stanno nella mappa (MappaSim.luoghi, docs/CONTRATTI.md): finché uno manca la sua missione non si mostra. cose: gira = scappa da chi si avvicina, metri dal suo punto; resta = non sparisce quando si è usata; torna = prese tutte, si rimettono in piedi. pronti: le parti del gioco che ci sono già; una missione con 'serve' si mostra solo quando ci sono tutte. apparizioni: mostri con un modello che la mappa non ha ancora e che arrivano solo quando si avvicina chi ha la missione; valgono solo per la mappa di quel lato, e smettono appena c'è un branco di quel mostro. ricompare: secondi.",
+ "pronti": ["famigli"],
+ "cose": {
+  "gallina_nera": { "gira": 8 }, "manichino": { "torna": true }, "cassa": {}, "ceppo": {}, "resina": {}, "traccia": {}, "bastone": {}, "cerchio_ombra": { "resta": true }, "biglietto": {}, "indizio": {}, "porta_antica": { "resta": true }
+ },
+ "apparizioni": { "valle_lumeria": { "lato": 512, "mostri": [
+  {"mostro": "lupo_alfa", "x": -125, "z": -200, "raggio": 6, "quanti": 1, "ricompare": 60},
+  {"mostro": "ossuto_errante", "x": 137, "z": -199.5, "raggio": 14, "quanti": 6, "ricompare": 15},
+  {"mostro": "arciere_osso", "x": 150, "z": -190, "raggio": 12, "quanti": 3, "ricompare": 20},
+  {"mostro": "lupo_ombra", "x": 190, "z": -60, "raggio": 16, "quanti": 7, "ricompare": 15},
+  {"mostro": "ossuto_tumuli", "x": -190, "z": -90, "raggio": 16, "quanti": 7, "ricompare": 15},
+  {"mostro": "lupo_spettrale", "x": -185, "z": -60, "raggio": 14, "quanti": 4, "ricompare": 20}
+ ] } }
+}
