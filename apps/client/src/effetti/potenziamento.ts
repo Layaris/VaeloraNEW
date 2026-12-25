@@ -1,13 +1,14 @@
-// Il bagliore degli oggetti potenziati dal Fabbro: da +7 a +9 arma e armatura luccicano, ognuno con la sua firma (docs/33).
-//   +4..+6 metallo appena più lucido · +7 una lama di luce chiara corre dall'elsa alla punta · +8 filo del taglio acceso e stelle a quattro punte
-//   +9 onde continue nel colore del regno, scintille che si staccano e salgono, alone e piccola scia
-// Due strati soli: il riflesso sta nello shader del materiale che c'è già (nessun disegno in più, solo sul metallo: volto e stoffe restano com'erano);
-// stelle, scintille e aloni di TUTTI i personaggi sono un disegno solo a istanze. Niente luci vere, niente oggetti creati durante il gioco.
-// Non è un'abilità: niente fiamme (quelle sono di LamaViva). Se un'abilità accende la lama o il corpo, questo bagliore si abbassa.
+// Il bagliore degli oggetti potenziati dal Fabbro (docs/33, docs/06.3). Ogni grado ha una parte FISSA, che si riconosce in uno scatto qualunque, e una che si muove.
+//   +4..+6 metallo appena più lucido · +7 filo della lama d'acciaio chiaro sempre acceso · +8 energia argento e azzurra che scorre nel cesello, alone, profili dell'armatura accesi
+//   +9 la variante incandescente della bozza di Daniele (riferimenti/daniele/dettagli/variante-incandescente-*.png): metallo quasi nero e oro, profili di brace, filo rovente,
+//      orli dei teli che bruciano, punte di luce su spalle, gomiti e ginocchia, cerchio di rune da fermi. Solenne brace e oro, Umbrar viola e ghiaccio
+// Sopra, a ogni grado, il luccichio: un riflesso che corre sul metallo e le stelle.
+// Il riflesso e il fuoco stanno nello shader del materiale che c'è già (nessun disegno in più); stelle, scintille, aloni, punte e rune di TUTTI i personaggi sono un disegno solo a istanze.
+// Niente luci vere, niente oggetti creati durante il gioco. Volto e pelle non si toccano. Se un'abilità accende la lama o il corpo, le luci del bagliore si abbassano; il nero e l'oro del +9 restano.
 import * as THREE from 'three';
 import type { SchedaEntita } from '@vaelora/protocol';
 import type { Qualita } from '../grafica/qualita.ts';
-import { copre, FUSIONE } from './fusione.ts';
+import { FUSIONE } from './fusione.ts';
 
 // ------------------------------------------------ LA TABELLA: qui si ritocca tutto
 export interface Strato {
@@ -15,37 +16,44 @@ export interface Strato {
   /** secondi fra un riflesso e il successivo */ ogni: number;
   /** secondi che il riflesso impiega a percorrere il pezzo */ corsa: number;
   /** larghezza del riflesso: parte della lama, oppure metri sull'armatura */ largo: number;
-  /** luce del riflesso */ luce: number;
-  /** luce ferma sul filo del taglio (arma) o sui profili del metallo (armatura) */ filo: number;
-  /** onde continue di colore */ onde: number;
-  /** quanto il metallo stesso prende il colore del regno, 0..1 */ tinge: number;
+  /** luce del riflesso che corre */ luce: number;
+  /** FISSO: filo del taglio (arma), contorno del metallo (armatura) */ filo: number;
+  /** FISSO: luce nel cesello della lama, nei profili e nei ricami dell'armatura */ cesello: number;
+  /** FISSO: quanto metallo e panni diventano neri e oro, 0..1 */ scuro: number;
+  /** FISSO: gli orli dei teli si consumano, 0..1 */ brucia: number;
   /** alone attorno alla lama, 0..1 */ alone: number;
   /** stelle nate al secondo, addosso al metallo */ stelle: number;
   /** metri dal centro alla punta della stella */ grande: number;
   /** 0 = puntino, 1 = quattro punte nette */ punte: number;
   /** scintille al secondo che si staccano e salgono */ salgono: number;
+  /** fiammelle al secondo: dal filo della lama, dagli orli dei teli */ fiamme: number;
+  /** punte di luce su spalle, gomiti e ginocchia, 0..1 della loro misura */ corna: number;
   /** copie dell'alone lasciate indietro dalla lama che si muove */ scia: number;
 }
 type Grado = 6 | 7 | 8 | 9;
 export const GRADI: Record<Grado, { arma: Strato; armatura: Strato }> = {
-  6: { arma: { lucido: 0.45, ogni: 9, corsa: 1, largo: 0.1, luce: 0, filo: 0, onde: 0, tinge: 0, alone: 0, stelle: 0, grande: 0, punte: 0, salgono: 0, scia: 0 },
-    armatura: { lucido: 0.4, ogni: 9, corsa: 1, largo: 0.1, luce: 0, filo: 0, onde: 0, tinge: 0, alone: 0, stelle: 0, grande: 0, punte: 0, salgono: 0, scia: 0 } },
-  7: { arma: { lucido: 0.7, ogni: 2.4, corsa: 0.7, largo: 0.095, luce: 3.2, filo: 0.15, onde: 0, tinge: 0, alone: 0, stelle: 2.4, grande: 0.06, punte: 0.6, salgono: 0, scia: 0 },
-    armatura: { lucido: 0.6, ogni: 3.4, corsa: 1.1, largo: 0.085, luce: 3, filo: 0.15, onde: 0, tinge: 0, alone: 0, stelle: 1.7, grande: 0.046, punte: 0.6, salgono: 0, scia: 0 } },
-  8: { arma: { lucido: 0.85, ogni: 1.5, corsa: 0.7, largo: 0.105, luce: 3.3, filo: 1.7, onde: 0, tinge: 0.3, alone: 0.6, stelle: 5, grande: 0.085, punte: 1, salgono: 0, scia: 0 },
-    armatura: { lucido: 0.75, ogni: 2.2, corsa: 1.1, largo: 0.08, luce: 3, filo: 0.9, onde: 0, tinge: 0.05, alone: 0, stelle: 3.6, grande: 0.062, punte: 1, salgono: 0, scia: 0 } },
-  9: { arma: { lucido: 1, ogni: 1.1, corsa: 0.8, largo: 0.15, luce: 2.6, filo: 2.2, onde: 1.5, tinge: 0.75, alone: 1, stelle: 8, grande: 0.11, punte: 1, salgono: 12, scia: 2 },
-    armatura: { lucido: 0.9, ogni: 1.7, corsa: 1.15, largo: 0.1, luce: 3, filo: 1.6, onde: 1.35, tinge: 0.52, alone: 0, stelle: 9, grande: 0.075, punte: 1, salgono: 2.5, scia: 0 } },
+  6: { arma: { lucido: 0.45, ogni: 9, corsa: 1, largo: 0.1, luce: 0, filo: 0, cesello: 0, scuro: 0, brucia: 0, alone: 0, stelle: 0, grande: 0, punte: 0, salgono: 0, fiamme: 0, corna: 0, scia: 0 },
+    armatura: { lucido: 0.45, ogni: 9, corsa: 1, largo: 0.1, luce: 0, filo: 0, cesello: 0, scuro: 0, brucia: 0, alone: 0, stelle: 0, grande: 0, punte: 0, salgono: 0, fiamme: 0, corna: 0, scia: 0 } },
+  7: { arma: { lucido: 0.7, ogni: 2.4, corsa: 0.7, largo: 0.095, luce: 1.9, filo: 1.35, cesello: 0, scuro: 0, brucia: 0, alone: 0, stelle: 2.4, grande: 0.06, punte: 0.6, salgono: 0, fiamme: 0, corna: 0, scia: 0 },
+    armatura: { lucido: 0.7, ogni: 3, corsa: 1.1, largo: 0.085, luce: 1.7, filo: 0.48, cesello: 0, scuro: 0, brucia: 0, alone: 0, stelle: 1.8, grande: 0.046, punte: 0.6, salgono: 0, fiamme: 0, corna: 0, scia: 0 } },
+  8: { arma: { lucido: 0.85, ogni: 1.6, corsa: 0.7, largo: 0.1, luce: 2, filo: 0.95, cesello: 1.25, scuro: 0, brucia: 0, alone: 0.6, stelle: 4.5, grande: 0.08, punte: 1, salgono: 0, fiamme: 0, corna: 0, scia: 0 },
+    armatura: { lucido: 0.8, ogni: 2.2, corsa: 1.1, largo: 0.08, luce: 1.8, filo: 0.45, cesello: 0.8, scuro: 0, brucia: 0, alone: 0, stelle: 3.4, grande: 0.06, punte: 1, salgono: 0, fiamme: 0, corna: 0, scia: 0 } },
+  9: { arma: { lucido: 0.6, ogni: 1.5, corsa: 0.8, largo: 0.1, luce: 1.5, filo: 1.3, cesello: 1.5, scuro: 1, brucia: 0, alone: 0.7, stelle: 5, grande: 0.085, punte: 1, salgono: 7, fiamme: 7, corna: 0, scia: 2 },
+    armatura: { lucido: 0.6, ogni: 2, corsa: 1.15, largo: 0.09, luce: 1.5, filo: 0.55, cesello: 1.15, scuro: 1, brucia: 1, alone: 0, stelle: 4, grande: 0.062, punte: 1, salgono: 3, fiamme: 9, corna: 1, scia: 0 } },
 };
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
-/** cuore = il riflesso, vivo = filo, onde e aloni. Fino a +8 la luce è chiara; a +9 prende il colore del regno */
-export const TINTE: Record<'solenne' | 'umbrar', Record<Grado, { cuore: THREE.Color; vivo: THREE.Color }>> = {
-  solenne: { 6: { cuore: C(1, 1, 1), vivo: C(1, 1, 1) }, 7: { cuore: C(1, 0.96, 0.86), vivo: C(0.8, 0.86, 1) }, 8: { cuore: C(0.92, 0.97, 1), vivo: C(0.5, 0.76, 1.1) }, 9: { cuore: C(1.3, 0.74, 0.2), vivo: C(0.12, 0.52, 1.3) } },
-  umbrar: { 6: { cuore: C(1, 1, 1), vivo: C(1, 1, 1) }, 7: { cuore: C(0.9, 0.95, 1), vivo: C(0.85, 0.85, 1) }, 8: { cuore: C(0.94, 0.92, 1), vivo: C(0.62, 0.42, 1.2) }, 9: { cuore: C(0.72, 0.28, 1.4), vivo: C(0.3, 0.85, 1.15) } },
+interface Tinta { /** il più caldo: riflesso, cuore del filo, stelle */ cuore: THREE.Color; /** profili, filo, aloni */ vivo: THREE.Color; /** di che cosa sono i fregi quando il resto è nero */ fregio: THREE.Color }
+const F = C(1.9, 1.12, 0.4), BIANCA = { cuore: C(1, 1, 1), vivo: C(1, 1, 1), fregio: F };
+/** Fino a +8 la luce è d'acciaio; a +9 è quella del regno */
+export const TINTE: Record<'solenne' | 'umbrar', Record<Grado, Tinta>> = {
+  solenne: { 6: BIANCA, 7: { cuore: C(1, 0.96, 0.88), vivo: C(0.86, 0.9, 1), fregio: F }, 8: { cuore: C(0.74, 0.9, 1.05), vivo: C(0.2, 0.5, 1.0), fregio: F }, 9: { cuore: C(1.3, 0.38, 0.07), vivo: C(1.0, 0.06, 0.01), fregio: F } },
+  umbrar: { 6: BIANCA, 7: { cuore: C(0.9, 0.95, 1), vivo: C(0.85, 0.85, 1), fregio: F }, 8: { cuore: C(0.92, 0.92, 1.05), vivo: C(0.42, 0.5, 1.1), fregio: F }, 9: { cuore: C(0.42, 0.85, 1.3), vivo: C(0.5, 0.09, 1.25), fregio: C(1.15, 1.3, 1.65) } },
 };
+/** cerchio di rune a terra a +9: oro o ghiaccio, mai rosso, che a terra vuol dire pericolo. Raggio in metri, luce, secondi da fermi prima che compaia */
+export const RUNE = { raggio: 0.82, luce: 0.5, dopo: 0.7, solenne: C(1.0, 0.62, 0.2), umbrar: C(0.45, 0.72, 1.15) };
 /** metri: da dove comincia a calare e dove è spento */ export const CALA = 15, SPENTO = 25;
 /** quante stelle, scintille e aloni in tutta la scena, e quanto fitti */
-export const QUANTE: Record<Qualita, { posti: number; fitto: number; aloni: boolean }> = { bassa: { posti: 48, fitto: 0.3, aloni: false }, media: { posti: 220, fitto: 1, aloni: true }, alta: { posti: 360, fitto: 1, aloni: true }, ultra: { posti: 480, fitto: 1.15, aloni: true } };
+export const QUANTE: Record<Qualita, { posti: number; fitto: number; /** aloni, punte e rune; 0 = niente di tutto questo */ fermi: number }> = { bassa: { posti: 48, fitto: 0.3, fermi: 0 }, media: { posti: 220, fitto: 1, fermi: 220 }, alta: { posti: 360, fitto: 1, fermi: 320 }, ultra: { posti: 480, fitto: 1.15, fermi: 400 } };
 /** quando il grado sale: quanto dura il lampo e quante stelle lancia */ const LAMPO = 0.9, LAMPO_STELLE = 12;
 
 // ------------------------------------------------ logica pura (provata in potenziamento.test.ts)
@@ -60,24 +68,45 @@ interface Vive { forza: THREE.IUniform<number>; lampo: THREE.IUniform<number> }
 const COMUNI: Vive = { forza: PIENO, lampo: NULLO };
 const V_TESTA = 'uniform vec3 bDa; uniform vec3 bPer; attribute float aFilo; varying vec3 vBp; varying float vBf; varying float vBfase;\n';
 const V_CORPO = '#include <begin_vertex>\nvBp = (position - bDa) * bPer; vBf = aFilo; vBfase = dot(modelMatrix[3].xz, vec2(.043, .071));'; // la fase viene dal posto: due vicini non luccicano insieme e camminando il riflesso scorre
-const F_TESTA = 'uniform float bTempo; uniform float bForza; uniform float bLampo; uniform vec4 bA; uniform vec4 bB; uniform vec3 bCuore; uniform vec3 bVivo; varying vec3 vBp; varying float vBf; varying float vBfase;\n';
-// bA: lucido, ogni, corsa, largo. bB: luce, filo, onde, tinge.
+const F_TESTA = `uniform float bTempo; uniform float bForza; uniform float bLampo; uniform vec4 bA; uniform vec4 bB; uniform vec4 bD; uniform vec3 bCuore; uniform vec3 bVivo; uniform vec3 bFregio; varying vec3 vBp; varying float vBf; varying float vBfase;
+float bh(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float bn(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(bh(i),bh(i+vec2(1,0)),f.x),mix(bh(i+vec2(0,1)),bh(i+vec2(1,1)),f.x),f.y); }
+float bl(vec3 c){ return dot(c,vec3(.3,.6,.1)); }
+`;
+// bA: lucido, ogni, corsa, largo. bB: luce, filo, cesello, scuro. bD: brucia, misura di un punto della texture.
+/** in qualità bassa i contorni si trovano dai punti vicini sullo schermo, senza leggere altre quattro volte la pittura */
+let leggero = false;
 const F_CORPO = (arma: boolean) => `#include <emissivemap_fragment>
-{ float metallo = smoothstep(.42, .88, metalnessFactor), presso = bForza * (1. - smoothstep(${CALA.toFixed(1)}, ${SPENTO.toFixed(1)}, vViewPosition.z));
-  vec3 bv = normalize(vViewPosition); float taglio = 1. - abs(dot(normal, bv)); vec3 br = reflect(-bv, normal);
-  roughnessFactor *= 1. - .5 * bA.x * metallo; ${arma ? 'metallo = max(metallo, .55);' : ''}
-  ${arma ? 'float s = vBp.y + vBp.x * .55, dentro = smoothstep(-.03, .02, vBp.y);' : 'float s = length((vBp - vec3(0., 1.18, 0.)) * vec3(1., .85, 1.)), dentro = 1. - .85 * smoothstep(.9, 1.1, s); s += .06 * br.x;'}
-  float giro = fract(bTempo / bA.y + vBfase) * bA.y / bA.z, dove = giro * ${arma ? '1.35 - .18' : '1.35 - .12'};
-  float d = (s - dove) / bA.w, passa = exp(-d * d) + .45 * exp(-pow((s - dove + bA.w * 2.1) / (bA.w * .32), 2.)); // un riflesso pieno e, subito dietro, una riga sottile: come il cielo su un ferro molato
-  passa *= .55 + .45 * smoothstep(-.2, .7, br.y);
-  float fil = ${arma ? 'smoothstep(.62, .97, vBf) * (.62 + .38 * sin(vBp.y * 9. - bTempo * 3.1))' : 'pow(taglio, 2.2)'};
-  float onda = .5 + .5 * sin(s * ${arma ? '10.' : '7.'} - bTempo * 2.7 + 1.5 * sin(s * 4.3 + bTempo * 1.1) + br.x * 2.4 + br.y * 1.6); onda *= onda * onda; float cambia = .5 + .5 * sin(s * 5.2 - bTempo * 1.9 + br.y * 2.);
-  vec3 luce = mix(bCuore, vec3(1.), .25) * passa * bB.x + mix(bCuore, bVivo, ${arma ? '(bB.z > 0. ? .3 : .6)' : '.35'}) * fil * bB.y + mix(bVivo, bCuore, smoothstep(${arma ? '.12, .45' : '.05, .35'}, cambia)) * onda * bB.z * (.6 + .4 * taglio);
-  { float chiaro = dot(diffuseColor.rgb, vec3(.3, .6, .1)); vec3 regno = mix(bVivo, bCuore, smoothstep(${arma ? '.08, .36' : '.02, .22'}, cambia)); diffuseColor.rgb = mix(diffuseColor.rgb, regno * chiaro * ${arma ? '1.25' : '1.5'}, bB.w * metallo * presso * ${arma ? 'dentro' : '1.'}); } // il ferro stesso riflette il colore del regno
-  luce += (bCuore + .35) * bLampo * (.35 + 1.3 * taglio);
-  vec3 pasta = sqrt(clamp(diffuseColor.rgb, 0., 1.)); float rilievo = .35 + .95 * pow(clamp(normal.y * .55 + normal.z * .5 + normal.x * .2 + .12, 0., 1.), 1.6); /* la luce segue il cesello: i solchi restano scuri, mai una macchia piatta */
-  luce *= ${arma ? 'mix(pasta * 1.25, vec3(1.), .35) * rilievo' : 'mix(pasta, diffuseColor.rgb * 1.6, .45) * (.2 + 1.35 * rilievo * rilievo)'};
-  totalEmissiveRadiance += luce * metallo * dentro * presso; }`;
+{ float qui = 1. - smoothstep(${CALA.toFixed(1)}, ${SPENTO.toFixed(1)}, vViewPosition.z), presso = bForza * qui, scuro = bB.w * qui; /* un'abilità accesa spegne le luci, non cambia vestito: il nero resta */ vec3 q = diffuseColor.rgb; float lum = bl(q), metallo = smoothstep(.42, .88, metalnessFactor), caldo = smoothstep(.22, .50, (q.r - q.b) / max(q.r, 1e-4));
+  vec3 bv = normalize(vViewPosition); float taglio = 1. - abs(dot(normal, bv)); vec3 br = reflect(-bv, normal); vec3 luce = vec3(0.);
+  float solco = 1., segno = 0.; /* dove la pittura cambia di colpo: contorni dei fregi, ricami, cuciture, intreccio della lama */
+  #ifdef USE_MAP
+  if (bB.z > 0.) { ${leggero ? 'segno = smoothstep(.22, .75, fwidth(lum) / (lum + .02)); solco = mix(1., .7, bB.w); }' : `vec2 p = max(vec2(bD.y * 1.4), fwidth(vMapUv) * .9); vec3 a = texture2D(map, vMapUv + vec2(p.x, 0.)).rgb, b = texture2D(map, vMapUv - vec2(p.x, 0.)).rgb, c = texture2D(map, vMapUv + vec2(0., p.y)).rgb, d = texture2D(map, vMapUv - vec2(0., p.y)).rgb; float la = bl(a), lb = bl(b), lc = bl(c), ld = bl(d); float me = .25 * (la + lb + lc + ld); segno = smoothstep(.40, 1.1, (abs(la - lb) + abs(lc - ld)) / (me + .022)); solco = mix(1., .10 + 1.1 * smoothstep(-.05, .40, (me - lum) / (me + .02)), bB.w); } /* a +9 arde il fondo dei solchi e le creste restano oro */`}
+  #endif
+${arma ? `
+  float lama = smoothstep(-.03, .02, vBp.y), bordo = smoothstep(.45, .98, abs(vBf)), piatto = 1. - smoothstep(.50, .66, abs(vBf)); metallo = max(metallo, .55); float s = vBp.y + vBp.x * .55;
+  float corre = .62 + .38 * sin(vBp.y * 13. - bTempo * 3.4 + 2.2 * bn(vec2(vBp.y * 6. - bTempo * .8, vBp.x * 9.))); /* l'energia sale sempre dall'elsa alla punta, non si spegne mai */
+  float incisa = max(segno, .55 * caldo * smoothstep(.10, .26, lum)) * piatto * lama;
+  diffuseColor.rgb = mix(q, mix(q * .10 + bFregio * lum * .22 * caldo, mix(vec3(lum * .3), bVivo * lum * .45, .75), smoothstep(.50, .66, abs(vBf))), scuro * lama); diffuseColor.rgb = mix(diffuseColor.rgb, bFregio * lum * .8, scuro * (1. - lama) * caldo);
+  luce += mix(bVivo, bCuore, bB.w * incisa * .45) * incisa * corre * bB.z;
+  float sul = smoothstep(.62, .97, vBf) + .55 * smoothstep(.70, .98, -vBf) * bB.w; luce += mix(bVivo, bCuore * (1. + .25 * bB.w), bB.w > 0. ? smoothstep(.84, 1., abs(vBf)) : .45) * mix(sul, .30 * bordo + 1.0 * smoothstep(.80, 1., abs(vBf)), bB.w) * lama * bB.y * (.82 + .18 * sin(vBp.y * 7. - bTempo * 2.1));
+` : `
+  float somma = q.r + q.g + q.b, pelle = (1. - smoothstep(.060, .115, distance(q / max(somma, 1e-4), vec3(.539, .284, .177)) - .05 * smoothstep(.2, .4, somma))) * smoothstep(.05, .14, somma) * (1. - metalnessFactor) * (1. - smoothstep(.72, .86, roughnessFactor)) * step(.45, vBp.y);
+  float veste = (1. - pelle) * (1. - smoothstep(1.57, 1.62, vBp.y)); /* volto, capelli e pelle restano com'erano */
+  float s = length((vBp - vec3(0., 1.18, 0.)) * vec3(1., .85, 1.)) + .06 * br.x, regno = smoothstep(.86, .97, dot(normalize(q + 1e-4), normalize(bVivo + .02))), oro = caldo * max(metallo, .7) * smoothstep(.055, .15, lum) * (1. - regno);
+  vec3 nero = lum * vec3(.52, .43, .41) + .003; nero = mix(nero, bVivo * (lum * 2.2 + .01), regno * .85); nero = mix(nero, bFregio * lum * 1.55, oro); diffuseColor.rgb = mix(q, nero, scuro * veste);
+  float corre = .70 + .30 * sin(vBp.y * 9. - bTempo * 2.2 + 2. * bn(vBp.xy * 7. - bTempo * .5)); luce += mix(bVivo, bCuore, .28 * bB.w * oro) * segno * veste * mix(metallo, max(metallo, .42 + .3 * caldo), bB.w) * corre * bB.z * solco * mix(1., .35 + 1.1 * smoothstep(.3, .75, bn(vBp.xy * vec2(6., 5.) + vec2(vBp.z * 5., -bTempo * .22))), bB.w); /* la brace non è uguale dappertutto: respira a chiazze */
+  luce += bVivo * pow(taglio, 2.4) * bB.y * max(metallo, bB.w * .32 * veste) * mix(1., .72 + .28 * sin(bTempo * 1.9), bB.w); /* contorno del metallo; a +9 un'aura che respira, solo sui bordi */
+  if (bD.x > 0. && vBf > 0.) { /* gli orli dei teli si consumano: brace che sale, buchi, bordo rovente */
+    float r = bn(vBp.xy * vec2(26., 17.) + vec2(vBp.z * 21., -bTempo * .10)) * .62 + bn(vBp.xy * 61. + vec2(0., -bTempo * .35)) * .38, f = vBf - r * .85 - .47, k = bD.x * qui, arde = bD.x * (.35 + .65 * bForza);
+    if (f > .02 && k > .3) discard; diffuseColor.rgb *= 1. - .8 * k * smoothstep(-.34, -.05, f); luce += (bVivo * smoothstep(-.20, -.02, f) * 1.1 + bCuore * smoothstep(-.055, .0, f) * 1.3) * arde * (.75 + .25 * sin(bTempo * 5. + r * 20.)); }
+  float lama = veste;
+`}
+  roughnessFactor *= 1. - .5 * bA.x * metallo;
+  float giro = fract(bTempo / bA.y + vBfase) * bA.y / bA.z, dove = giro * ${arma ? '1.35 - .18' : '1.35 - .12'}, d = (s - dove) / bA.w, passa = (exp(-d * d) + .45 * exp(-pow((s - dove + bA.w * 2.1) / (bA.w * .32), 2.))) * (.55 + .45 * smoothstep(-.2, .7, br.y)); // un riflesso pieno e, subito dietro, una riga sottile: come il cielo su un ferro molato
+  vec3 pasta = sqrt(clamp(mix(q, diffuseColor.rgb, .5), 0., 1.)); float rilievo = .35 + .95 * pow(clamp(normal.y * .55 + normal.z * .5 + normal.x * .2 + .12, 0., 1.), 1.6); // la luce segue il cesello: i solchi restano scuri
+  luce += (mix(bCuore, vec3(1.), .2 * (1. - bB.w)) * passa * bB.x${arma ? '' : ' * (1. - .85 * smoothstep(.9, 1.1, s))'} + (bCuore + .2) * bLampo * (.3 + 1.1 * taglio)) * metallo * lama * ${arma ? 'mix(pasta * 1.2, vec3(1.), .3) * rilievo' : '(.2 + .9 * rilievo) * pasta'};
+  float m = max(luce.r, max(luce.g, luce.b)); luce /= 1. + .30 * m; /* mai bianco: chi è molto acceso si ferma, e tiene la sua tinta */
+  totalEmissiveRadiance += luce * presso; }`;
 
 const variante = new WeakMap<THREE.Material, Map<string, THREE.MeshStandardMaterial>>(), sotto = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
 /** il materiale com'era prima del bagliore: chi cambia i colori del regno parte da questo */
@@ -86,12 +115,12 @@ interface Pezzo { arma: boolean; da: THREE.Vector3; per: THREE.Vector3 }
 function lucida(m: THREE.MeshStandardMaterial, g: Grado, regno: 'solenne' | 'umbrar', p: Pezzo, vive: Vive, chiave: string) {
   let voci = variante.get(m); if (!voci) variante.set(m, (voci = new Map())); const k = `${g}${regno}${chiave}`; let n = voci.get(k); if (n) return n;
   n = m.clone(); const prima = m.onBeforeCompile, nome = m.customProgramCacheKey(), t = GRADI[g][p.arma ? 'arma' : 'armatura'], c = TINTE[regno][g];
-  const u = { bTempo: TEMPO, bForza: vive.forza, bLampo: vive.lampo, bA: { value: new THREE.Vector4(t.lucido, t.ogni, t.corsa, t.largo) }, bB: { value: new THREE.Vector4(t.luce, t.filo, t.onde, t.tinge) }, bCuore: { value: c.cuore }, bVivo: { value: c.vivo }, bDa: { value: p.da }, bPer: { value: p.per } };
+  const u = { bTempo: TEMPO, bForza: vive.forza, bLampo: vive.lampo, bA: { value: new THREE.Vector4(t.lucido, t.ogni, t.corsa, t.largo) }, bB: { value: new THREE.Vector4(t.luce, t.filo, t.cesello, t.scuro) }, bD: { value: new THREE.Vector4(t.brucia, 1 / ((m.map?.image as { width?: number } | undefined)?.width ?? 1024), 0, 0) }, bFregio: { value: c.fregio }, bCuore: { value: c.cuore }, bVivo: { value: c.vivo }, bDa: { value: p.da }, bPer: { value: p.per } };
   n.onBeforeCompile = (s, r) => {
     prima.call(m, s, r); Object.assign(s.uniforms, u); s.vertexShader = V_TESTA + s.vertexShader.replace('#include <begin_vertex>', V_CORPO);
     s.fragmentShader = F_TESTA + s.fragmentShader.replace('#include <emissivemap_fragment>', F_CORPO(p.arma));
   };
-  n.customProgramCacheKey = () => nome + (p.arma ? 'bagliore-arma' : 'bagliore'); sotto.set(n, m); voci.set(k, n); return n;
+  n.customProgramCacheKey = () => nome + (p.arma ? 'bagliore-arma' : 'bagliore') + (leggero ? '-l' : ''); sotto.set(n, m); voci.set(k, n); return n;
 }
 
 // ------------------------------------------------ dove nascono le stelle: punti veri del modello, trovati una volta per geometria
@@ -138,24 +167,71 @@ export function puntiCorpo(m: THREE.SkinnedMesh, r: THREE.WebGLRenderer | null, 
   corpi.set(g, punti); return punti;
 }
 
-// ------------------------------------------------ stelle, scintille e aloni: un disegno solo
+/** l'orlo dei teli: su ogni vertice quanto è vicino al fondo del suo pezzo di stoffa (aFilo, 1 = sull'orlo). Vale per qualunque telo che pende */
+const ORLO = 0.2, FETTE = 72;
+export function studiaTeli(g: THREE.BufferGeometry, { da, per }: Pezzo) {
+  if (g.attributes.aFilo || !g.index) return; const p = g.attributes.position, idx = g.index, di = new Int32Array(p.count), uno = new Map<string, number>(), capo = (i: number) => { while (di[i] !== i) i = di[i] = di[di[i]]; return i; };
+  for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, j = uno.get(k); di[i] = j ?? i; if (j === undefined) uno.set(k, i); }
+  for (let i = 0; i < idx.count; i += 3) { const a = capo(idx.getX(i)); di[capo(idx.getX(i + 1))] = a; di[capo(idx.getX(i + 2))] = a; }
+  // il fondo di ogni telo, fetta per fetta attorno al corpo: si cammina sui lati dei triangoli, perché da lontano un telo ha pochissimi vertici
+  const fondo = new Map<number, Float32Array>(), a = new THREE.Vector3(), b = new THREE.Vector3(), alto = (y: number) => (y - da.y) * per.y, fetta = (x: number, z: number) => Math.floor(((Math.atan2(x - da.x, z - da.z) / Math.PI + 1) / 2) * FETTE) % FETTE;
+  for (let i = 0; i < idx.count; i += 3) { const c = capo(idx.getX(i)); let f = fondo.get(c); if (!f) fondo.set(c, (f = new Float32Array(FETTE).fill(1e9))); for (let e = 0; e < 3; e++) { a.fromBufferAttribute(p, idx.getX(i + e)); b.fromBufferAttribute(p, idx.getX(i + ((e + 1) % 3))).sub(a); for (let k = 0; k <= 12; k++) { const u = k / 12, h = fetta(a.x + b.x * u, a.z + b.z * u), y = alto(a.y + b.y * u); if (y < f[h]) f[h] = y; } } }
+  const filo = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const y = alto(p.getY(i)), f = fondo.get(capo(i)), m = f ? f[fetta(p.getX(i), p.getZ(i))] : 1e9; filo[i] = m > 0.95 ? -9 : 1 - (y - m) / ORLO; } // niente limiti: fra un vertice e l'altro la distanza resta giusta
+  g.setAttribute('aFilo', new THREE.BufferAttribute(filo, 1));
+}
+const osseo = (m: THREE.SkinnedMesh, i: number) => { const oi = m.geometry.attributes.skinIndex, ow = m.geometry.attributes.skinWeight; let o = 0, w = -1; for (let j = 0; j < 4; j++) { const x = ow.getComponent(i, j); if (x > w) { w = x; o = oi.getComponent(i, j); } } return o; };
+/** punti dell'orlo da cui salgono le fiammelle */
+export function puntiOrlo(m: THREE.SkinnedMesh, quanti = 28): Punto[] {
+  const gia = corpi.get(m.geometry); if (gia) return gia; const f = m.geometry.attributes.aFilo, p = m.geometry.attributes.position, punti: Punto[] = [], buoni: number[] = []; if (f) for (let i = 0; i < p.count; i++) if (f.getX(i) > 0.62 && f.getX(i) < 0.95) buoni.push(i);
+  for (let n = 0; n < Math.min(quanti, buoni.length); n++) { const i = buoni[Math.floor(((n + 0.5) / Math.min(quanti, buoni.length)) * buoni.length)], o = osseo(m, i); punti.push({ osso: m.skeleton.bones[o].name, p: new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[o]) }); }
+  corpi.set(m.geometry, punti); return punti;
+}
+/** Le punte di luce: dove nascono e verso dove guardano. fuori = lontano dal corpo, su = verso la testa, avanti = verso le dita dei piedi */
+interface Punta { osso: string; p: THREE.Vector3; q: THREE.Vector3; largo: number }
+const PUNTE: { osso: string; /** altre ossa su cui cercare */ anche?: string; metallo: boolean; /** dove si cerca il punto più sporgente */ cerca: [number, number, number]; /** verso dove guarda */ verso: [number, number, number]; lunga: number; larga: number }[] = [
+  { osso: 'upperarm', anche: 'clavicle', metallo: false, cerca: [0.55, 1, 0.15], verso: [0.42, 1, 0.05], lunga: 0.2, larga: 0.026 }, { osso: 'upperarm', anche: 'clavicle', metallo: false, cerca: [1, 0.75, -0.35], verso: [0.85, 0.75, -0.2], lunga: 0.14, larga: 0.02 }, { osso: 'upperarm', anche: 'clavicle', metallo: false, cerca: [0.35, 1, 0.8], verso: [0.3, 1, 0.45], lunga: 0.11, larga: 0.017 },
+  { osso: 'lowerarm', metallo: true, cerca: [0.5, 1.4, -0.2], verso: [0.55, 1, -0.1], lunga: 0.13, larga: 0.017 }, { osso: 'lowerarm', metallo: true, cerca: [1, 0.5, 0.4], verso: [0.9, 0.8, 0.2], lunga: 0.08, larga: 0.013 },
+  { osso: 'calf', metallo: true, cerca: [0.25, 1, 0.8], verso: [0.25, 1, 0.3], lunga: 0.105, larga: 0.017 }, { osso: 'calf', metallo: true, cerca: [1, 0.9, 0.25], verso: [0.75, 0.9, 0.15], lunga: 0.075, larga: 0.013 },
+];
+const pelle = (r: number, g: number, b: number) => { const s = r + g + b; return s > 24 && Math.hypot(r / s - 0.539, g / s - 0.284, b / s - 0.177) < 0.1; }; // la stoffa sì, la pelle nuda no
+const punte = new WeakMap<THREE.BufferGeometry, Punta[]>();
+export function studiaPunte(m: THREE.SkinnedMesh, r: THREE.WebGLRenderer | null): Punta[] {
+  const gia = punte.get(m.geometry); if (gia) return gia; const g = m.geometry, p = g.attributes.position, uv = g.attributes.uv, { da, per } = misuraCorpo(g), ossa = m.skeleton.bones, esce: Punta[] = [], mt = (m.material as THREE.MeshStandardMaterial).metalnessMap, q = r && mt && uv ? metallo(r, mt) : null, mp = (m.material as THREE.MeshStandardMaterial).map, col = r && mp && uv ? metallo(r, mp) : null, v = new THREE.Vector3(), u = new THREE.Vector2(), inv = new THREE.Matrix4();
+  const dove = (n: string) => { const i = ossa.findIndex((o) => o.name === n); return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(inv.copy(m.skeleton.boneInverses[i]).invert()).applyMatrix4(m.bindMatrix); }, piede = dove('foot_l'), dita = dove('ball_l'), davanti = piede && dita && dita.z < piede.z ? -1 : 1;
+  const di = new Int16Array(p.count); for (let i = 0; i < p.count; i++) di[i] = osseo(m, i);
+  for (const lato of ['l', 'r']) for (const w of PUNTE) {
+    const o1 = ossa.findIndex((b) => b.name === `${w.osso}_${lato}`), o2 = ossa.findIndex((b) => b.name === `${w.anche}_${lato}`), J = dove(`${w.osso}_${lato}`); if (o1 < 0 || !J) continue; const segno = J.x >= da.x ? 1 : -1; let meglio = -1e9, chi = -1;
+    for (let i = 0; i < p.count; i++) { if (di[i] !== o1 && di[i] !== o2) continue; if (q && col) { u.fromBufferAttribute(uv as THREE.BufferAttribute, i).applyMatrix3(mt!.matrix); const k = (Math.floor((u.y - Math.floor(u.y)) * LATO) * LATO + Math.floor((u.x - Math.floor(u.x)) * LATO)) * 4; if (w.metallo ? q[k + 2] < 120 : pelle(col[k], col[k + 1], col[k + 2])) continue; } v.fromBufferAttribute(p, i); const e = (v.x - J.x) * segno * w.cerca[0] + (v.y - J.y) * w.cerca[1] + (v.z - J.z) * davanti * w.cerca[2]; if (e > meglio) { meglio = e; chi = i; } }
+    if (chi < 0) continue; const o = di[chi]; v.set(w.verso[0] * segno, w.verso[1], w.verso[2] * davanti).normalize(); const b = new THREE.Vector3().fromBufferAttribute(p, chi).addScaledVector(v, -0.012 / per.y), a = m.skeleton.boneInverses[o]; esce.push({ osso: ossa[o].name, q: b.clone().addScaledVector(v, w.lunga / per.y).applyMatrix4(m.bindMatrix).applyMatrix4(a), p: b.applyMatrix4(m.bindMatrix).applyMatrix4(a), largo: w.larga });
+  }
+  punte.set(g, esce); return esce;
+}
+
+// ------------------------------------------------ stelle, scintille, aloni, punte, fiammelle e rune: un disegno solo
 const VERT = `attribute vec4 iPos; attribute vec4 iCol; attribute vec4 iAsse; attribute vec4 iAltro; varying vec2 vQ; varying vec4 vCol; varying float vTipo; varying vec2 vDati; uniform float tempo;
 void main(){ vCol=iCol; vTipo=iAsse.w; vQ=position.xy*2.; vDati=vec2(iAltro.w,0.); vec3 p;
- if(iAsse.w>.5){ /* alone: un nastro lungo la lama, girato verso chi guarda, un dito dietro al ferro */ float u=position.y+.5, w=u*1.07-.03; vec3 an=normalize(iAsse.xyz); p=iPos.xyz+iAsse.xyz*w+iAltro.xyz*4.*w*(1.-w); vec3 occhio=normalize(cameraPosition-p); vec3 f=cross(an,occhio); float l=length(f); p+=f/max(l,.05)*position.x*2.*iPos.w*(.55+.45*sin(3.1416*min(1.,u*.9+.08)))-occhio*.035; vDati.y=smoothstep(.0,.35,l); }
+ if(iAsse.w>3.5){ /* rune: un disco steso a terra, inclinato come il suolo */ vec3 N=iAsse.xyz, X=normalize(vec3(N.y,-N.x,0.)), Z=cross(X,N); p=iPos.xyz+(X*vQ.x+Z*vQ.y)*iPos.w+N*.03; p+=normalize(cameraPosition-p)*.05; }
+ else if(iAsse.w>1.5){ /* punta o fiammella: base larga, cima sottile, un poco ricurva */ float u=position.y+.5; vec3 occhio=normalize(cameraPosition-iPos.xyz), f=cross(normalize(iAsse.xyz),occhio); f/=max(length(f),.12); p=iPos.xyz+iAsse.xyz*u+f*(position.x*2.*iPos.w)+iAltro.xyz*u*u; vDati.y=u; }
+ else if(iAsse.w>.5){ /* alone: un nastro lungo la lama, girato verso chi guarda, un dito dietro al ferro */ float u=position.y+.5, w=u*1.07-.03; vec3 an=normalize(iAsse.xyz); p=iPos.xyz+iAsse.xyz*w+iAltro.xyz*4.*w*(1.-w); vec3 occhio=normalize(cameraPosition-p); vec3 f=cross(an,occhio); float l=length(f); p+=f/max(l,.05)*position.x*2.*iPos.w*(.55+.45*sin(3.1416*min(1.,u*.9+.08)))-occhio*.035; vDati.y=smoothstep(.0,.35,l); }
  else { float c=cos(iAltro.x), s=sin(iAltro.x); vec4 mv=viewMatrix*vec4(iPos.xyz,1.); vec2 q=vec2(vQ.x*c-vQ.y*s,vQ.x*s+vQ.y*c); mv.xyz*=1.-.05/max(.3,length(mv.xyz)); mv.xy+=q*iPos.w; gl_Position=projectionMatrix*mv; return; }
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const FRAG = `varying vec2 vQ; varying vec4 vCol; varying float vTipo; varying vec2 vDati; uniform float tempo;
-void main(){ float a; vec3 c=vCol.rgb; vec2 q=abs(vQ);
- if(vTipo>.5){ float d=q.x, u=vQ.y*.5+.5; a=(exp(-d*3.2)-.04)*(1.-d)*smoothstep(0.,.12,u)*smoothstep(1.,.90,u)*vDati.y*(.78+.22*sin(u*11.-tempo*3.4+vDati.x)); }
+float h1(float x){ return fract(sin(x*78.23)*43758.5); } float tratto(vec2 p, vec2 a, vec2 b){ vec2 u=p-a, v=b-a; return length(u-v*clamp(dot(u,v)/dot(v,v),0.,1.)); }
+void main(){ float a, copre=.5; vec3 c=vCol.rgb; vec2 q=abs(vQ);
+ if(vTipo>3.5){ /* due cerchi sottili e dodici segni nostri: un'asta e due rami tirati a sorte */ float r=length(vQ), g=atan(vQ.y,vQ.x)/6.2832+tempo*.012, k=g*12., n=mod(floor(k),12.); vec2 z=vec2((fract(k)-.5)*r*.52,r-.80); float s=step(.5,h1(n+3.))*2.-1., t=min(tratto(z,vec2(0.,-.07),vec2(0.,.07)),min(tratto(z,vec2(0.,h1(n)*.1-.03),vec2(.05*s,h1(n+7.)*.12-.06)),tratto(z,vec2(0.,-.05+h1(n+11.)*.05),vec2(-.045*s,h1(n+5.)*.12-.05))));
+  float px=fwidth(r)*.8; a=smoothstep(.011+px,.003,t)+.75*smoothstep(.009+px,.0,abs(r-.94))+.6*smoothstep(.007+px,.0,abs(r-.665))+.10*smoothstep(.45,.85,r)*smoothstep(1.,.93,r); a*=.8+.2*sin(tempo*1.6+n); copre=.35; }
+ else if(vTipo>1.5){ float u=vDati.y, x=q.x, fi=step(2.5,vTipo), w=mix(pow(1.-u,.75),pow(1.-u,.8)*smoothstep(-.12,.28,u)*(1.+.25*sin(u*9.-tempo*13.+vDati.x*20.)),fi), d=x/max(w,.02), px=fwidth(x)/max(w,.02);
+  float dentro=1.-smoothstep(1.-min(px*1.5,.6),1.,d); /* cristallo: pieno e trasparente dentro, acceso sul bordo e in cima */ float bordo=smoothstep(.35,1.,d); a=dentro*mix(.62+.38*bordo,1.-.55*d,fi)*smoothstep(0.,mix(.10,.25,fi),u); c=mix(c*mix(.34,1.,fi),c*vec3(1.15,2.9,2.2),mix(bordo*(.35+.5*u)+.4*u*u,.55*(1.-u)*(1.-d),fi)); copre=mix(.85,.4,fi); }
+ else if(vTipo>.5){ float d=q.x, u=vQ.y*.5+.5; copre=.78; a=(exp(-d*3.2)-.04)*(1.-d)*smoothstep(0.,.12,u)*smoothstep(1.,.90,u)*vDati.y*(.78+.22*sin(u*11.-tempo*3.4+vDati.x)); }
  else { float r=length(vQ), cuore=exp(-r*r*46.), polvere=exp(-r*r*9.)*.30, lunga=exp(-q.x*(30.+34.*q.y))*pow(max(0.,1.-q.y),1.7), corta=exp(-q.y*(30.+34.*q.x*1.6))*pow(max(0.,1.-q.x*1.55),1.7);
-  a=cuore+polvere+(lunga+corta)*.95*vDati.x; c=mix(c,vec3(1.15,1.12,1.05),clamp(cuore*1.3+(lunga+corta)*.35*vDati.x,0.,.92))*1.35; }
- a*=vCol.a; if(a<.006) discard; gl_FragColor=vec4(c,min(a,1.));
+  a=cuore+polvere+(lunga+corta)*.95*vDati.x; c=mix(c,c*.6+.42,clamp(cuore*1.2+(lunga+corta)*.3*vDati.x,0.,.85))*1.12; }
+ a*=vCol.a; if(a<.006) discard; gl_FragColor=vec4(c,1.); a=min(a,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- ${copre(0.55)} }`;
+ gl_FragColor=vec4(gl_FragColor.rgb*a,a*copre); }`;
 
-interface Stella { di: Bagliore | null; arma: boolean; punto: number; da: number; vita: number; grande: number; giro: number; punte: number; vivo: number; /** staccata: vive nel mondo e sale */ sola: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number }
-const m0 = new THREE.Vector3(), m1 = new THREE.Vector3(), m2 = new THREE.Vector3(), occhio = new THREE.Vector3(), avanti = new THREE.Vector3(), tinta = new THREE.Color();
+interface Stella { di: Bagliore | null; arma: boolean; punto: number; da: number; vita: number; grande: number; giro: number; punte: number; vivo: number; /** staccata: vive nel mondo e sale */ sola: boolean; /** fiammella: resta attaccata e si allunga in su */ fiamma: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number }
+const m3 = new THREE.Vector3(), m0 = new THREE.Vector3(), m1 = new THREE.Vector3(), m2 = new THREE.Vector3(), occhio = new THREE.Vector3(), avanti = new THREE.Vector3(), tinta = new THREE.Color();
 const caso = (a: number, b: number) => a + Math.random() * (b - a);
 type Aspetto = SchedaEntita['aspetto'];
 /** quello che serve di un personaggio: la radice, le ossa per nome, base e punta della lama */
@@ -165,8 +241,9 @@ export interface Portatore { radice: THREE.Object3D; ossa?: Map<string, THREE.Ob
 export class Bagliore {
   arma: Grado | null = null; armatura: Grado | null = null; private detto = false;
   /** 1 = pieno; chi ha un'abilità accesa addosso lo abbassa */ velo = 1;
-  /** quando è salito l'ultimo grado: 1 = arma, 2 = armatura, 3 = tutte e due */ private salita = 0; lampoDa = -9; resto = [0, 0, 0, 0]; lanci = 0;
-  readonly vive: Vive; private maglie: { m: THREE.Mesh; pezzo: Pezzo }[] = []; lama: { m: THREE.Mesh; studio: Lama } | null = null; corpo: Punto[] = []; acceso = false;
+  /** quando è salito l'ultimo grado: 1 = arma, 2 = armatura, 3 = tutte e due */ private salita = 0; lampoDa = -9; resto = [0, 0, 0, 0, 0, 0]; lanci = 0;
+  readonly vive: Vive; private maglie: { m: THREE.Mesh; pezzo: Pezzo }[] = []; lama: { m: THREE.Mesh; studio: Lama } | null = null; corpo: Punto[] = []; orli: Punto[] = []; punte: Punta[] = []; acceso = false;
+  /** velocità della punta della lama, metri al secondo, ammorbidita */ corsa = 0; /** da quando sta fermo, e dove */ fermoDa = 0; fermoX = 1e9; fermoZ = 1e9;
   /** base e punta nel mondo, adesso e poco fa: per la piccola scia */ readonly storia = Array.from({ length: 3 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3() })); storiaDa = -9;
   constructor(readonly chi: Portatore, public regno: 'solenne' | 'umbrar', private proprio: string | null, private renderer: THREE.WebGLRenderer | null = null) {
     this.vive = proprio === null ? COMUNI : { forza: { value: 1 }, lampo: { value: 0 } }; this.raccogli();
@@ -174,13 +251,13 @@ export class Bagliore {
   }
   /** trova le maglie e la lama; si rifà quando in mano arriva un'altra arma */
   raccogli() {
-    this.maglie = []; this.lama = null; const { radice, puntaLama, baseLama } = this.chi; radice.updateMatrixWorld(true); let prima: (Pezzo & { alto: number }) | null = null, leggera: THREE.SkinnedMesh | null = null;
+    this.maglie = []; this.lama = null; const { radice, puntaLama, baseLama } = this.chi; radice.updateMatrixWorld(true); let prima: (Pezzo & { alto: number }) | null = null, leggera: THREE.SkinnedMesh | null = null, telo: THREE.SkinnedMesh | null = null;
     radice.traverse((o) => {
       const m = o as THREE.SkinnedMesh; if (!m.isMesh || !(m.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) return;
-      if (m.isSkinnedMesh) { const c = misuraCorpo(m.geometry); if (!prima || c.alto > prima.alto * 0.9) { prima = c; leggera = m; } this.maglie.push({ m, pezzo: prima }); } // le stoffe sono più corte del corpo: si misurano con lui
+      if (m.isSkinnedMesh) { const c = misuraCorpo(m.geometry); if (!prima || c.alto > prima.alto * 0.9) { prima = c; leggera = m; } this.maglie.push({ m, pezzo: prima }); if ((m.material as THREE.MeshStandardMaterial).alphaTest > 0) { studiaTeli(m.geometry, prima); telo = m; } } // le stoffe sono più corte del corpo: si misurano con lui
       else if (puntaLama && baseLama && !this.lama) { const s = studiaLama(m.geometry, m.worldToLocal(baseLama.getWorldPosition(new THREE.Vector3())), m.worldToLocal(puntaLama.getWorldPosition(new THREE.Vector3()))); this.lama = { m, studio: s }; this.maglie.push({ m, pezzo: s.pezzo }); }
     });
-    if (leggera) this.corpo = puntiCorpo(leggera, this.renderer);
+    if (leggera) { this.corpo = puntiCorpo(leggera, this.renderer); this.punte = studiaPunte(leggera, this.renderer); } if (telo) this.orli = puntiOrlo(telo);
   }
   /** l'aspetto detto dalla simulazione; si può richiamare quando vuole: se un grado sale parte un breve lampo */
   imposta(a: Aspetto, regno = this.regno, adesso = TEMPO.value) {
@@ -197,29 +274,37 @@ export class Bagliore {
     this.acceso = si;
   }
   /** dove sta adesso un punto della lama o dell'armatura */
-  punto(arma: boolean, i: number, su: THREE.Vector3) { if (arma) return this.lama ? su.copy(this.lama.studio.punti[i % this.lama.studio.punti.length]).applyMatrix4(this.lama.m.matrixWorld) : null; const p = this.corpo[i % Math.max(1, this.corpo.length)], o = p && this.chi.ossa?.get(p.osso); return o ? su.copy(p.p).applyMatrix4(o.matrixWorld) : null; }
+  punto(arma: boolean, i: number, su: THREE.Vector3, orlo = false) { if (arma) return this.lama ? su.copy(this.lama.studio.punti[i % this.lama.studio.punti.length]).applyMatrix4(this.lama.m.matrixWorld) : null; const l = orlo ? this.orli : this.corpo, p = l[i % Math.max(1, l.length)], o = p && this.chi.ossa?.get(p.osso); return o ? su.copy(p.p).applyMatrix4(o.matrixWorld) : null; }
 }
 
 export class Potenziamenti {
+  /** altezza del suolo, per stendere le rune */ altezza: ((x: number, z: number) => number) | null = null;
   readonly mesh: THREE.Mesh; readonly tutti = new Set<Bagliore>(); private stelle: Stella[]; private a: THREE.InstancedBufferAttribute[]; private g = new THREE.InstancedBufferGeometry(); private n = 0; private q; private stretta = 1; private prossima = 0; private u = { tempo: TEMPO };
   constructor(private scena: THREE.Object3D, qualita: Qualita, private renderer: THREE.WebGLRenderer | null = null) {
-    const q = (this.q = QUANTE[qualita]), piano = new THREE.PlaneGeometry(1, 1, 1, 6), posti = q.posti + (q.aloni ? 90 : 0); this.g.index = piano.index; this.g.setAttribute('position', piano.attributes.position);
+    leggero = qualita === 'bassa'; const q = (this.q = QUANTE[qualita]), piano = new THREE.PlaneGeometry(1, 1, 1, 6), posti = q.posti + q.fermi; this.g.index = piano.index; this.g.setAttribute('position', piano.attributes.position);
     this.a = ['iPos', 'iCol', 'iAsse', 'iAltro'].map((n) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(posti * 4), 4); b.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(n, b); return b; }); this.g.instanceCount = 0;
-    this.stelle = Array.from({ length: q.posti }, () => ({ di: null, arma: false, punto: 0, da: 0, vita: 1, grande: 0, giro: 0, punte: 0, vivo: 0, sola: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+    this.stelle = Array.from({ length: q.posti }, () => ({ di: null, arma: false, punto: 0, da: 0, vita: 1, grande: 0, giro: 0, punte: 0, vivo: 0, sola: false, fiamma: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
     this.mesh = new THREE.Mesh(this.g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.u, ...FUSIONE, side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = 10; this.mesh.visible = false; scena.add(this.mesh);
   }
   /** mio = il proprio personaggio: il suo riflesso si abbassa e lampeggia in modo morbido; gli altri dividono i materiali */
   per(chi: Portatore, regno: 'solenne' | 'umbrar' = 'solenne', mio = false) { const b = new Bagliore(chi, regno, mio ? 'mio' : null, this.renderer); this.tutti.add(b); return b; }
   togli(b: Bagliore) { this.tutti.delete(b); for (const s of this.stelle) if (s.di === b) s.di = null; }
 
-  private nasce(b: Bagliore, arma: boolean, s: Strato, t: number, sola: boolean, spinta = 0) {
+  private nasce(b: Bagliore, arma: boolean, s: Strato, t: number, sola: boolean, spinta = 0, fiamma = false) {
     let q: Stella | null = null; for (let k = 0; k < 8; k++) { const c = this.stelle[(this.prossima = (this.prossima + 1) % this.stelle.length)]; if (!c.di) { q = c; break; } } if (!q) return; // tutto occupato: una stella in meno, mai uno scatto
-    const quanti = arma ? b.lama?.studio.punti.length ?? 0 : b.corpo.length; if (!quanti) return; q.punto = Math.floor(Math.random() * quanti); if (!b.punto(arma, q.punto, m0)) return;
-    q.di = b; q.arma = arma; q.da = t; q.sola = sola; q.giro = caso(-0.22, 0.22); q.punte = sola ? 0.25 : s.punte; q.vivo = Math.random(); q.vita = sola ? caso(0.7, 1.3) : caso(0.34, 0.6); q.grande = sola ? s.grande * caso(0.34, 0.6) : s.grande * caso(0.6, 1.1) * (1 + spinta * 0.35);
+    const quanti = arma ? b.lama?.studio.punti.length ?? 0 : fiamma || (sola && s.brucia) ? b.orli.length : b.corpo.length; if (!quanti) return; q.punto = Math.floor(Math.random() * quanti); if (!b.punto(arma, q.punto, m0, fiamma || (sola && s.brucia > 0))) return; q.fiamma = fiamma;
+    q.di = b; q.arma = arma; q.da = t; q.sola = sola; q.giro = caso(-0.22, 0.22); q.punte = sola ? 0.25 : s.punte; q.vivo = Math.random(); q.vita = sola ? caso(0.7, 1.3) : caso(0.34, 0.6); if (fiamma) q.vita = caso(0.3, 0.55); q.grande = fiamma ? caso(0.05, 0.1) * (arma ? 0.8 : 1) : sola ? s.grande * caso(0.26, 0.48) : s.grande * caso(0.6, 1.1) * (1 + spinta * 0.35);
     q.x = m0.x + caso(-0.02, 0.02); q.y = m0.y; q.z = m0.z + caso(-0.02, 0.02); q.vx = caso(-0.12, 0.12); q.vy = caso(0.3, 0.7); q.vz = caso(-0.12, 0.12);
   }
   private scrivi(x: number, y: number, z: number, w: number, c: THREE.Color, alfa: number, ax: number, ay: number, az: number, tipo: number, bx: number, by: number, bz: number, bw: number) {
     if (this.n >= this.a[0].count) return; const k = this.n++; this.a[0].setXYZW(k, x, y, z, w); this.a[1].setXYZW(k, c.r, c.g, c.b, alfa); this.a[2].setXYZW(k, ax, ay, az, tipo); this.a[3].setXYZW(k, bx, by, bz, bw);
+  }
+  /** le punte di luce sulle ossa e, da fermi, le rune a terra */
+  private fissi(b: Bagliore, quanto: number, k: number, t: number, c: Tinta) {
+    for (let i = 0; i < b.punte.length; i++) { const p = b.punte[i], o = b.chi.ossa?.get(p.osso); if (!o) continue; m1.copy(p.p).applyMatrix4(o.matrixWorld); m2.copy(p.q).applyMatrix4(o.matrixWorld).sub(m1); const l = m2.length() || 1, vivo = 0.93 + 0.07 * Math.sin(t * 2.6 + i * 1.7); m2.multiplyScalar(quanto * vivo); this.scrivi(m1.x, m1.y, m1.z, p.largo * quanto, c.vivo, (0.8 + 0.12 * Math.sin(t * 1.9 + i)) * k, m2.x, m2.y, m2.z, 2, -m2.x * 0.3, l * 0.12, -m2.z * 0.3, i / 14); }
+    m1.setFromMatrixPosition(b.chi.radice.matrixWorld); if (Math.abs(m1.x - b.fermoX) + Math.abs(m1.z - b.fermoZ) > 0.03) { b.fermoX = m1.x; b.fermoZ = m1.z; b.fermoDa = t; } const e = Math.min(1, (t - b.fermoDa - RUNE.dopo) / 0.8); if (e <= 0) return;
+    const h = this.altezza; if (h) { const d = 0.5; m2.set(h(m1.x - d, m1.z) - h(m1.x + d, m1.z), 2 * d, h(m1.x, m1.z - d) - h(m1.x, m1.z + d)).normalize(); } else m2.set(0, 1, 0); if (m2.y < 0.8) return;
+    this.scrivi(m1.x, m1.y, m1.z, RUNE.raggio * (0.85 + 0.15 * e), RUNE[b.regno], RUNE.luce * e * k, m2.x, m2.y, m2.z, 4, 0, 0, 0, 0);
   }
   /** a ogni fotogramma, quando i corpi sono al loro posto */
   aggiorna(dt: number, t: number, camera: THREE.Camera) {
@@ -229,23 +314,27 @@ export class Potenziamenti {
       if (!dentro || !forte || d > SPENTO + (b.acceso ? 2 : 0)) { if (b.acceso || (dentro && d <= SPENTO)) b.vesti(false); continue; }
       b.vesti(true); b.vive !== COMUNI && ((b.vive.forza.value = b.velo), (b.vive.lampo.value = Math.max(b.lampo(t, true), b.lampo(t, false)))); if (forte < 7 || !davanti) continue; const k = vicinanza(d) * b.velo; if (k < 0.02) continue;
       for (const arma of [true, false]) {
-        const g = arma ? b.arma : b.armatura; if (!g || g < 7) continue; const s = GRADI[g][arma ? 'arma' : 'armatura'], c = TINTE[b.regno][g], i = arma ? 0 : 2, f = this.q.fitto * k * this.stretta; chiede += (s.stelle * 0.47 + s.salgono) * this.q.fitto * k;
-        for (b.resto[i] += dt * s.stelle * f; b.resto[i] >= 1; b.resto[i]--) this.nasce(b, arma, s, t, false); if (this.q.aloni) for (b.resto[i + 1] += dt * s.salgono * f; b.resto[i + 1] >= 1; b.resto[i + 1]--) this.nasce(b, arma, s, t, true);
+        const g = arma ? b.arma : b.armatura; if (!g || g < 7) continue; const s = GRADI[g][arma ? 'arma' : 'armatura'], c = TINTE[b.regno][g], i = arma ? 0 : 2, f = this.q.fitto * k * this.stretta; chiede += (s.stelle * 0.47 + s.salgono + s.fiamme * 0.42) * this.q.fitto * k;
+        for (b.resto[i] += dt * s.stelle * f; b.resto[i] >= 1; b.resto[i]--) this.nasce(b, arma, s, t, false); if (this.q.fermi) { for (b.resto[i + 1] += dt * s.salgono * f; b.resto[i + 1] >= 1; b.resto[i + 1]--) this.nasce(b, arma, s, t, true); const j = arma ? 4 : 5; for (b.resto[j] += dt * s.fiamme * f; b.resto[j] >= 1; b.resto[j]--) this.nasce(b, arma, s, t, false, 0, true); }
         const l = b.lampo(t, arma); if (l > 0) while (b.lanci < LAMPO_STELLE * Math.min(1, (t - b.lampoDa) / (LAMPO * 0.45))) { b.lanci++; this.nasce(b, arma, s, t, b.lanci % 3 === 0, 1); }
-        if (!arma || !b.lama || !this.q.aloni || (!s.alone && l <= 0)) continue;
+        if (!arma && s.corna && this.q.fermi) this.fissi(b, s.corna, k, t, c);
+        if (!arma || !b.lama || !this.q.fermi || (!s.alone && l <= 0)) continue;
         // alone: dalla guardia alla punta, segue la curva della lama
         const { pezzo, punta, curva } = b.lama.studio, M = b.lama.m.matrixWorld; m0.copy(pezzo.da).applyMatrix4(M); m1.copy(punta).applyMatrix4(M).sub(m0); m2.copy(curva).transformDirection(M).multiplyScalar(curva.length() * M.getMaxScaleOnAxis());
-        const respiro = 0.86 + 0.14 * Math.sin(t * 2.3 + b.resto[0]), largo = 0.13 + 0.07 * s.alone + 0.07 * l, forza = (s.alone * respiro + l * 0.6) * k, nastro = (w: number, f: number) => this.scrivi(m0.x, m0.y, m0.z, w, tinta, f, m1.x, m1.y, m1.z, 1, m2.x, m2.y, m2.z, b.resto[0]);
-        tinta.copy(c.vivo).lerp(c.cuore, g === 9 ? 0 : 0.2); nastro(largo, forza * (g === 9 ? 0.6 : 1)); if (g === 9) { tinta.copy(c.cuore); nastro(largo * 0.7, forza); } // a +9 due aloni, il freddo fuori e il caldo dentro: si legge sulla terra chiara e contro il cielo
-        if (!s.scia) continue; const h = b.storia; // piccola scia: l'alone di un attimo fa, solo se la lama si muove davvero ma non durante i tagli, che hanno la loro
-        for (let j = 0; j < s.scia; j++) { const v = h[j], passo = v.b.distanceTo(m2.copy(m0).add(m1)); if (passo < 0.03 || passo > 0.6) continue; tinta.copy(c.vivo); this.scrivi(v.a.x, v.a.y, v.a.z, 0.09, tinta, 0.34 * k * Math.min(1, passo * 7) * (1 - passo / 0.6) / (j + 1), v.b.x - v.a.x, v.b.y - v.a.y, v.b.z - v.a.z, 1, 0, 0, 0, 0); }
+        const h = b.storia, passato = t - b.storiaDa; if (passato > 0.005 && passato < 0.3) b.corsa += (Math.min(30, h[0].b.distanceTo(m3.copy(m0).add(m1)) / passato) - b.corsa) * Math.min(1, dt * 14);
+        const calmo = 1 / (1 + b.corsa / 4); // più la lama corre, più l'alone si fa sottile: niente nastri di luce nei colpi
+        const respiro = 0.86 + 0.14 * Math.sin(t * 2.3 + b.resto[0]), largo = 0.13 + 0.07 * s.alone + 0.07 * l, forza = (s.alone * respiro + l * 0.45) * k * calmo, nastro = (w: number, f: number) => this.scrivi(m0.x, m0.y, m0.z, w, tinta, f, m1.x, m1.y, m1.z, 1, m2.x, m2.y, m2.z, b.resto[0]);
+        tinta.copy(c.vivo).lerp(c.cuore, g === 9 ? 0 : 0.2); nastro(largo, forza); if (g === 9) { tinta.copy(c.cuore); nastro(largo * 0.5, forza * 0.5); } // a +9 due aloni, la brace fuori e il caldo dentro: si legge sulla terra chiara e contro il cielo
+        // piccola scia: l'alone di un attimo fa, solo se la lama si muove davvero ma non durante i tagli, che hanno la loro
+        for (let j = 0; j < s.scia; j++) { const v = h[j], passo = v.b.distanceTo(m2.copy(m0).add(m1)); if (passo < 0.03 || passo > 0.6) continue; tinta.copy(c.vivo); this.scrivi(v.a.x, v.a.y, v.a.z, 0.09, tinta, 0.28 * k * calmo * Math.min(1, passo * 7) * (1 - passo / 0.6) / (j + 1), v.b.x - v.a.x, v.b.y - v.a.y, v.b.z - v.a.z, 1, 0, 0, 0, 0); }
         if (t - b.storiaDa > 0.04) { b.storiaDa = t; const u = h.pop()!; u.a.copy(m0); u.b.copy(m0).add(m1); h.unshift(u); }
       }
     }
     this.stretta = chiede > this.q.posti * 0.8 ? (this.q.posti * 0.8) / chiede : 1; // folla: ne hanno tutti un po' meno
     for (const s of this.stelle) {
       const b = s.di; if (!b) continue; const e = (t - s.da) / s.vita, g = s.arma ? b.arma : b.armatura; if (e >= 1 || e < 0 || !g || g < 7 || !b.acceso) { s.di = null; continue; }
-      if (s.sola) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; m0.set(s.x, s.y, s.z); } else if (!b.punto(s.arma, s.punto, m0)) { s.di = null; continue; }
+      if (s.sola) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; m0.set(s.x, s.y, s.z); } else if (!b.punto(s.arma, s.punto, m0, s.fiamma)) { s.di = null; continue; }
+      if (s.fiamma) { const k = vicinanza(m0.distanceTo(occhio)) * b.velo, c = TINTE[b.regno][g], su = Math.sin(Math.PI * Math.min(1, e * 1.05)) ** 0.7, l = s.grande * (0.5 + 0.9 * e); tinta.copy(c.vivo).lerp(c.cuore, 0.12 + 0.3 * s.vivo); this.scrivi(m0.x, m0.y - 0.012, m0.z, 0.011 + s.grande * 0.13, tinta, su * k * 0.9, s.vx * 0.12, l, s.vz * 0.12, 3, s.vz * 0.25, 0, s.vx * 0.25, s.vivo); continue; }
       const d = m0.distanceTo(occhio), k = vicinanza(d) * b.velo, c = TINTE[b.regno][g], apre = s.sola ? Math.min(1, e * 6) * (1 - e) : Math.sin(Math.PI * Math.min(1, e * 1.05)) ** 1.6, lontana = Math.min(2.1, Math.max(1, d / 5)); // da lontano la stella non rimpicciolisce del tutto: la firma si legge a colpo d'occhio
       tinta.copy(c.cuore).lerp(c.vivo, g === 9 ? (s.vivo > 0.62 ? 0.9 : 0.05) : s.vivo * 0.6); this.scrivi(m0.x, m0.y, m0.z, s.grande * lontana * (0.45 + 0.55 * apre), tinta, apre * k, 0, 0, 0, 0, s.giro + e * 0.35, 0, 0, s.punte);
     }
