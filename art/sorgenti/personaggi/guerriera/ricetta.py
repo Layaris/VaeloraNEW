@@ -15,6 +15,9 @@ def asse_(c):
     """La spalla rientra di tre centimetri come il corpo: l'osso resta dov'è, la carne gli gira appena all'interno."""
     T, A, D, av, fu = _asse(c); A = A.copy(); A[:, 0] -= .030 * liscio(.95, .25, T); A[:, 2] -= .008 * liscio(.8, .1, T); return T, A, D, av, fu
 braccia.asse = asse_
+def rientra(p):
+    """La pelle della spalla che sta sotto quella del braccio si ritira di qualche millimetro: con il braccio girato non deve bucarlo."""
+    for s in (-1, 1): k = liscio(.205, .245, p.v[:, 0] * s)[:, None]; m = (p.v * k).sum(0) / max(k.sum(), 1e-6); p.v = p.v + (m - p.v) * k * V(0, .16, .16)
 def tappo(c):
     """Le labbra si toccano: una lista scura appena dietro la piega chiude lo spiraglio rimasto tra i due orli."""
     X = np.linspace(-.021, .021, 9); y = [max(raggio(c.t, V(x, -.3, z), (0, 1, 0), maxd=.3) or 0 for z in (1.6750, 1.6825)) - .3 for x in X]
@@ -25,7 +28,7 @@ def costruisci(dati):
     for o in (obm, aom): bpy.data.objects.remove(o)
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); c.capelli_campo, c.testa0, c.avamb, c.mano = capelli.campo, np.array(ao.data.bones['head'].head_local), m.avamb, m.mano
     campo = adatta.Campo(m.v, c.v, c.f, adatta.Campo.zone(m.w)); c.campo = campo; torna = adatta.Campo(c.v, m.v, c.f, campo.zona); g_ = busto.campo_gilet; busto.campo_gilet = lambda P: g_(P + torna.sposta(P))      # la pelle chiede dove passa il gilet: si risponde nelle misure del Guerriero
-    pelle = []; pelle += [p for p in pz if p.nome == 'fibb_a_l'][:0]; vestiti.pelle(c, pelle); vestiti.occhi(c, pelle, parti); capelli.crea(c, pelle); pelle.append(tappo(c))
+    pelle = []; pelle += [p for p in pz if p.nome == 'fibb_a_l'][:0]; vestiti.pelle(c, pelle); [rientra(p) for p in pelle if p.nome == 'scollo']; vestiti.occhi(c, pelle, parti); capelli.crea(c, pelle); pelle.append(tappo(c))
     fisse = json.load(open(os.path.join(comune.G, 'ossa-teli.json'))); extra = {n: (pa, np.array(h), np.array(t)) for n, (pa, h, t) in fisse.items()}
     H0, dm, Lm, lat, su = c.mano; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     T = {**extra, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}; bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones
