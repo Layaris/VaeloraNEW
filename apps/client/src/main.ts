@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Trasporto } from '@vaelora/protocol';
-import { caricaMappa, DATI_LUMERIA } from '@vaelora/mappe';
+import { caricaMappa, DATI_LUMERIA, dalLago, LAGO } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { Motore } from './grafica/motore.ts';
@@ -129,7 +129,7 @@ async function avvia() {
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
       ostile: (s, x, z, miHaColpito) => sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
-      creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno) });
+      creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
       intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });

@@ -2,6 +2,7 @@
 import { type Oggetto, type PostoEquip, PASSO } from '@vaelora/protocol';
 import { CASELLE, CASELLE_MAGAZZINO, CATALOGO, DATI, frammentoDi, listino, negozioEsiste, PILA, preventivo, prezzoVendita, primaLibera, statisticheOggetto, voceCatalogo } from '@vaelora/shared';
 import type { BonusOggetti, Comando, Entita, IdEntita, Mondo, SistemaOggetti } from '../nucleo.ts';
+import { vicini } from '../mondo/vicini.ts';
 import { type Borsa, borsaVuota, conta, copia, leva, metti, ordina, origine, sposta } from './borsa.ts';
 import { cadute, personale } from './bottino.ts';
 import { creaDado, SECONDI } from './dado.ts';
@@ -126,7 +127,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
   }
   function libero(x: number, z: number) {
     const mezzo = m.mappa.lato / 2; if (Math.abs(x) > mezzo || Math.abs(z) > mezzo) return false;
-    return !m.mappa.ostacoli.some((o) => {
+    return !vicini(m.mappa.ostacoli, x, z).some((o) => {
       const dx = x - o.x, dz = z - o.z; if (o.f === 'cerchio') return dx * dx + dz * dz < o.r * o.r;
       const c = Math.cos(o.giro), n = Math.sin(o.giro);
       return Math.abs(dx * c - dz * n) < o.mx && Math.abs(dx * n + dz * c) < o.mz;

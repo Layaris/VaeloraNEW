@@ -3,6 +3,7 @@
 import type { Evento, StatoMestieri } from '@vaelora/protocol';
 import { dovePesce, type Guizzo, MESTIERI, muoviLenza, nellaZona, percorsoPesce, type DatoPesce } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, SistemaMestieri } from '../nucleo.ts';
+import { vicini } from '../mondo/vicini.ts';
 import { conta, leva } from '../oggetti/borsa.ts';
 import { type Esito, no, unaVolta, vicinoA, VICINO_AL_PNG } from '../oggetti/privato.ts';
 
@@ -34,7 +35,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
     const alt = m.mappa.altezza, altre = risorse.flatMap((r) => (r.e ? [r.e] : [])); let meglio = { x, z }, voto = -Infinity;
     for (let k = 0; k < 24; k++) {
       const a = m.caso.tra(-Math.PI, Math.PI), l = raggio * Math.sqrt(m.caso.numero()), px = x + Math.sin(a) * l, pz = z + Math.cos(a) * l;
-      if (m.mappa.ostacoli.some((o) => Math.hypot(px - o.x, pz - o.z) < (o.f === 'cerchio' ? o.r : Math.hypot(o.mx, o.mz)) + 1) || Math.hypot(alt(px + 1, pz) - alt(px - 1, pz), alt(px, pz + 1) - alt(px, pz - 1)) / 2 > PENDIO) continue;
+      if (vicini(m.mappa.ostacoli, px, pz).some((o) => Math.hypot(px - o.x, pz - o.z) < (o.f === 'cerchio' ? o.r : Math.hypot(o.mx, o.mz)) + 1) || Math.hypot(alt(px + 1, pz) - alt(px - 1, pz), alt(px, pz + 1) - alt(px, pz - 1)) / 2 > PENDIO) continue;
       const d = altre.reduce((q, e) => Math.min(q, Math.hypot(e.x - px, e.z - pz)), Infinity); if (d >= DISTANTI) return { x: px, z: pz }; if (d > voto) { voto = d; meglio = { x: px, z: pz }; }
     }
     return meglio;

@@ -9,7 +9,7 @@ import type { Entita, Evento } from '../nucleo.ts';
 import { banco } from '../mondo/banco.ts';
 
 type Ev = Extract<Evento, { t: 'mestiere' }>;
-const vera = caricaMappa('valle_lumeria'), mappa = { ...vera, branchi: [], pietre: [], png: [...vera.png, ...proposti.png.filter((p) => !vera.png.some((q) => q.id === p.id))], acque: vera.acque ?? proposti.acque, vene: vera.vene ?? proposti.vene, erbe: vera.erbe ?? proposti.erbe, falo: vera.falo ?? proposti.falo };
+const vera = caricaMappa('valle_lumeria'), mappa = { ...vera, branchi: [], pietre: [], covi: [], png: [...vera.png, ...proposti.png.filter((p) => !vera.png.some((q) => q.id === p.id))], acque: vera.acque ?? proposti.acque, vene: vera.vene ?? proposti.vene, erbe: vera.erbe ?? proposti.erbe, falo: vera.falo ?? proposti.falo };
 /** m al secondo a piedi, strada vera più lunga della linea retta, secondi per capire e toccare */
 const PASSO_MS = 6, GIRI = 1.25, REAZIONE = 0.45;
 const caccia = (l: number) => { const p = economia.perLivello, i = Math.max(1, p.findIndex((x) => x.livello >= l)), a = p[i - 1]!, b = p[i]!; return a.aureiOra + (b.aureiOra - a.aureiOra) * (l - a.livello) / (b.livello - a.livello); };
