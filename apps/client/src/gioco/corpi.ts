@@ -2,7 +2,7 @@
 import type { Fattezze } from '@vaelora/protocol';
 
 interface Modulo { CORPI: readonly string[]; caricaPersonaggio(id: string, vicino: boolean): Promise<unknown>; Personaggio: new (modello: never) => unknown; conFattezze?(modello: never, f?: Fattezze): unknown }
-const DONNA: Record<string, string> = { guerriero: 'guerriera', ninja: 'ninja_f' };
+const DONNA: Record<string, string> = { guerriero: 'guerriera', ninja: 'ninja_f', eclissario: 'eclissario_f', sciamana: 'sciamana_f' };
 
 /** quale modello porta questa persona: il suo se c'è, poi quello della classe, poi il Guerriero */
 export function corpoDi(classe: string | undefined, corpo: string | undefined, pronti: readonly string[]): string {

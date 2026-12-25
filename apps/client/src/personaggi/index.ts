@@ -25,9 +25,12 @@ const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5; 
 export interface ModelloPersonaggio { id: string; /** le fattezze scelte, se non sono le prime */ viso?: Fattezze; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void>; /** scarica subito il livello da vicino */ subito?(): Promise<void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
-/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
-export const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f'] as const; export type Corpo = (typeof CORPI)[number];
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', guerriera: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali', ninja_f: 'guerriero_mosse_pugnali' };
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). L'Eclissario nasce con la sua spada, la Sciamana con il ventaglio (arma in NASCE). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
+export const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f', 'eclissario', 'eclissario_f', 'sciamana', 'sciamana_f'] as const; export type Corpo = (typeof CORPI)[number];
+/** chi non nasce con la sciabola: ferro, file e tabella delle mosse */
+const PUGNALI = { ferro: 'pugnali', corredo: 'pugnali', mosse: 'guerriero_mosse_pugnali', dati: () => import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) } as const,
+  LUNA = { ferro: 'spada_luna', corredo: 'spada_luna', mosse: 'guerriero_mosse_eclissario', dati: () => import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) } as const, VENTAGLIO = { ferro: 'ventaglio', corredo: 'ventaglio', mosse: 'guerriero_mosse_ventaglio', dati: () => import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) } as const;
+const NASCE: Partial<Record<Corpo, typeof PUGNALI | typeof LUNA | typeof VENTAGLIO>> = { ninja: PUGNALI, ninja_f: PUGNALI, eclissario: LUNA, eclissario_f: LUNA, sciamana: VENTAGLIO, sciamana_f: VENTAGLIO };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
@@ -35,8 +38,8 @@ export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    const due = id === 'ninja' || id === 'ninja_f' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
-    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due, caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
+    const n = NASCE[id];
+    p = Promise.all([arrivaCorpo(DOVE, id, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', vicino, rifinisci), n?.dati(), caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, n!.corredo) : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;

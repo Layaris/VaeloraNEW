@@ -9,7 +9,7 @@ import { bottone, el, haTesto, LINGUA, t, tr } from '../dom.ts';
 import { stile } from '../index.ts';
 import { ritratto } from '../ritratti.ts';
 import { creaServizio, type Esito, type Servizio, type VistaConto } from './servizio.ts';
-import { ASPETTI, tagliDi } from './aspetti.ts';
+import { ASPETTI, PRIMA_TINTA, tagliDi } from './aspetti.ts';
 import foglio from './accesso.css?raw';
 
 export interface Scelto { servizio: Servizio; gettone: string; personaggio: { nome: string; classe: Classe; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar'; fattezze?: Fattezze } }
@@ -104,7 +104,7 @@ export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: bo
       const campione = (colore: string, nome: string) => { const b = bottone('', () => {}, 'campione'); b.style.setProperty('--c', colore); b.title = nome; b.setAttribute('aria-label', nome); return b; };
       const lente = bottone(t('accesso.aspetto.intero'), () => { vicino = !vicino; lente.textContent = t(vicino ? 'accesso.aspetto.intero' : 'accesso.aspetto.vicino'); void specchio?.then((q) => q?.viso(vicino)); }, 'piccolo lente'), caso = bottone(t('accesso.aspetto.altro'), () => { const d = (k: number) => Math.floor(Math.random() * k); f.volto = d(ASPETTI.volti.length); f.capelli = d(tagli.length); f.tinta = d(ASPETTI.tinte.length); f.pelle = d(ASPETTI.pelli.length); cambia(); }, 'piccolo');
       const scelte = el('div', 'scelte-a', el('b', 'classe-a', t('classe.' + scelto.classe)), riga(t('accesso.aspetto.corpo'), 2, (i) => bottone(t('accesso.corpo_' + 'mf'[i]), () => {}, 'piccolo'), () => (scelto.corpo === 'f' ? 1 : 0), (i) => { scelto.corpo = i ? 'f' : 'm'; }, 'due-a'),
-        riga(t('accesso.aspetto.taglio'), tagli.length, (i) => tagli[i]!, () => f.capelli, (i) => { f.capelli = i; }, 'tagli-a'), riga(t('accesso.aspetto.volto'), ASPETTI.volti.length, (i) => bottone(t('accesso.aspetto.volti.' + ASPETTI.volti[i]), () => {}, 'piccolo'), () => f.volto, (i) => { f.volto = i; }, 'volti-a'), riga(t('accesso.aspetto.tinta'), ASPETTI.tinte.length, (i) => campione(ASPETTI.tinte[i]!, t('accesso.aspetto.tinte.' + i)), () => f.tinta, (i) => { f.tinta = i; }, 'colori'),
+        riga(t('accesso.aspetto.taglio'), tagli.length, (i) => tagli[i]!, () => f.capelli, (i) => { f.capelli = i; }, 'tagli-a'), riga(t('accesso.aspetto.volto'), ASPETTI.volti.length, (i) => bottone(t('accesso.aspetto.volti.' + ASPETTI.volti[i]), () => {}, 'piccolo'), () => f.volto, (i) => { f.volto = i; }, 'volti-a'), riga(t('accesso.aspetto.tinta'), ASPETTI.tinte.length, (i) => { const p = i ? undefined : PRIMA_TINTA[scelto.classe]; return campione(p?.colore ?? ASPETTI.tinte[i]!, t('accesso.aspetto.tinte.' + (p?.nome ?? i))); }, () => f.tinta, (i) => { f.tinta = i; }, 'colori'),
         riga(t('accesso.aspetto.pelle'), ASPETTI.pelli.length, (i) => campione(ASPETTI.pelli[i]!, t('accesso.aspetto.pelli.' + i)), () => f.pelle, (i) => { f.pelle = i; }, 'colori'), presto, n.n, comincia, el('div', 'due', caso, bottone(t('accesso.indietro'), () => crea(scelto), 'piccolo')));
       pagina(t('accesso.aspetto.titolo'), el('div', 'aspetto-e', el('div', 'davanti-a', quadro, lente), scelte)); nodo.classList.add('ampio', 'specchi'); specchio = opz.specchio!(quadro).catch((e) => { console.error('specchio', e); return null; }); void specchio.then((q) => q?.viso(true)); cambia();
     }

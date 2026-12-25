@@ -79,7 +79,7 @@ class Mosse {
   get usate() { return this.libera; }
 }
 
-/** con che arma nasce chi non ha la sciabola (come `base` in personaggi/index.ts) */ const NASCE_CON: Record<string, NomeCorredo> = { ninja: 'pugnali', ninja_f: 'pugnali' };
+/** con che arma nasce chi non ha la sciabola (come `base` in personaggi/index.ts) */ const NASCE_CON: Record<string, NomeCorredo> = { ninja: 'pugnali', ninja_f: 'pugnali', eclissario: 'spada_luna', eclissario_f: 'spada_luna', sciamana: 'ventaglio', sciamana_f: 'ventaglio' };
 // ------------------------------------------------ una figura: che cosa sta facendo
 export interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean }
 /** Stato di un giocatore visto da lontano: le stesse regole del corpo vero (personaggi/index.ts), senza passi, molle e inerzia. Gira sempre, anche quando in scena c'è il corpo vero: così il cambio trova la posa giusta. */
@@ -188,7 +188,7 @@ export class Folla {
       if (s.name.endsWith('_0')) this.maglie.set(s.name.slice(0, -2), s); const [, nome, l] = /^(.*)_(\d)$/.exec(s.name)!, arma = /presa/.test(ossa[o[0]]), dove = (arma ? this.armi : this.forme) as Map<string, Forma>; let q = dove.get(nome); if (!q) { dove.set(nome, (q = { id: [], costo: [], ombra: [] })); if (arma) Object.assign(q, this.lama(g0, ossa.indexOf('presa_r'), s.skeleton.boneInverses)); }
       q.id[+l] = this.corpi.addGeometry(g); q.ombra[+l] = this.ombre.addGeometry(g); q.costo[+l] = g0.index!.count / 3;
     }
-    for (const m of [this.armi, this.maglie] as Map<string, unknown>[]) if (m.has('sciabola')) m.set('spada_ninja', m.get('sciabola')); // stesso ferro, movenze del Ninja
+    for (const m of [this.armi, this.maglie] as Map<string, unknown>[]) if (m.has('sciabola')) for (const s of ['spada_ninja', 'spada_luna']) m.set(s, m.get('sciabola')); // da lontano è lo stesso ferro, con le movenze del Ninja e dell'Eclissario
     this.nomi = [...this.forme.keys()].filter((n) => n.startsWith('pesante') || !this.veri || this.veri.includes(n)); const primo = [...this.forme.values()][0].id[3]; for (const b of [this.corpi, this.ombre]) { b.sortObjects = false; b.frustumCulled = false; b.matrixAutoUpdate = false; for (let i = 0; i < POSTI * 2; i++) { b.addInstance(primo); b.setVisibleAt(i, false); } }
     this.corpi.castShadow = false; this.corpi.receiveShadow = true; this.ombre.castShadow = true; this.ombre.receiveShadow = false; this.ombre.customDepthMaterial = buio;
     this.ombre.onBeforeRender = () => { (this.ombre as unknown as { _multiDrawCount: number })._multiDrawCount = 0; }; // solo ombra: nel quadro non disegna niente

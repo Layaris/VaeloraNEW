@@ -25,7 +25,7 @@ describe('fattezze', () => {
   it('il modello di sempre resta il suo, e chi sceglie uguale divide lo stesso', () => { const { r } = testa(), m = { livelli: [r] } as never; expect(conFattezze(m, { volto: 0 })).toBe(m); const a = conFattezze(m, { volto: 2, tinta: 3 }).livelli[0], b = conFattezze(m, { volto: 2, tinta: 3 }).livelli[0]; expect(a).toBe(b); expect(a).not.toBe(r); });
   it('la pagina offre proprio i tagli che esistono, con un nome in ogni lingua', () => {
     for (const [corpo, nomi] of Object.entries(ASPETTI.tagli)) { expect(nomi.length, corpo).toBe(TAGLI); expect(new Set(nomi).size).toBe(TAGLI); for (const l of [it_, en_]) for (const n of nomi) expect((l.accesso.aspetto.tagli as Record<string, string>)[n], n).toBeTruthy(); }
-    expect(tagliDi('ninja', 'f')).toBe(ASPETTI.tagli.ninja_f); expect(tagliDi('sciamana', 'f')).toBe(ASPETTI.tagli.guerriera); expect(tagliDi('eclissario', 'm')).toBe(ASPETTI.tagli.guerriero);
+    expect(tagliDi('ninja', 'f')).toBe(ASPETTI.tagli.ninja_f); for (const c of ['eclissario', 'sciamana'] as const) { expect(tagliDi(c, 'm')).toBe(ASPETTI.tagli[c]); expect(tagliDi(c, 'f')).toBe(ASPETTI.tagli[`${c}_f`]); expect(ASPETTI.tagli[c]).not.toEqual(ASPETTI.tagli[`${c}_f`]); }
   });
   it('un taglio toglie i capelli di base e cuce i suoi nella stessa maglia, una volta sola', () => {
     // i capelli di base stanno nella metà alta dell'immagine
