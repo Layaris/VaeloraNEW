@@ -101,6 +101,18 @@ Il ritmo tiene conto del tempo perso a spostarsi e dei colpi sprecati (resa stim
 | 75 | 20,7 | 17,3% |
 | 99 | 22,0 | 16,7% |
 
+## Famigli (docs/14.2)
+
+| Famiglio dal livello 30 al massimo | Ore totali | In meno |
+|---|---|---|
+| nessuno | 1181 | - |
+| Volpe di Luce: esperienza +5% | 1126 | 4,7% |
+| Leoncino: esperienza +8% | 1095 | 7,3% |
+| fuso: esperienza e attacco, +6,4% ognuno | 1046 | 11,5% |
+| il massimo possibile, al tetto di +15% | 1025 | 13,2% |
+
+Fusione, in media con la mano tesa: 2 utilità 1,4 tentativi e 2,8 famigli; 3 utilità 2,0 tentativi e 7,7 famigli.
+
 ## Controlli
 
 - Nessun errore.

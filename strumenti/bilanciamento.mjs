@@ -165,6 +165,17 @@ const PIETRE_ORA = 6, RP = pietre.ricompense, bottino = RP.scaglioni.map((s, i) 
 for (let i = 1; i < RP.scaglioni.length; i++) for (const k of ['raro', 'cuoreDiPietra', 'frammento', 'pietraDelRicordo']) if (RP.scaglioni[i][k] < RP.scaglioni[i - 1][k]) errori.push(`Pietre dal ${RP.scaglioni[i].dal}: ${k} peggiore dello scaglione prima`);
 if (RP.libroAbilita !== 1) errori.push('ogni Pietra deve lasciare sempre un libro');
 
+// ------------------------------------------------------------------ famigli (docs/14.2): quanto accorciano la strada, e i tetti
+const fam = leggi('famigli.json'), ore30 = curva[fam.fusione.dalLivello - 1].oreTotali, dopo30 = oreTot - ore30;
+const conFamiglio = (esperienza, danno = 0) => ore30 + dopo30 / ((1 + esperienza) * (1 + danno)), F80 = fam.fusione.forza, piuEsp = Math.max(...fam.specie.map((x) => x.utilita.esperienza ?? 0));
+const attaccoMax = Math.max(...fam.specie.flatMap((x) => ['bersaglio', 'area', 'danno', 'grossa'].map((u) => x.utilita[u] ?? 0))), tetto = fam.tetti.velocita;
+const righeFamigli = [['nessuno', 0, 0], ['Volpe di Luce: esperienza +5%', 0.05, 0], [`Leoncino: esperienza +${it(piuEsp * 100)}%`, piuEsp, 0], [`fuso: esperienza e attacco, +${it(piuEsp * F80 * 100, 1)}% ognuno`, piuEsp * F80, attaccoMax * F80], [`il massimo possibile, al tetto di +${it(tetto * 100)}%`, piuEsp * F80, tetto - piuEsp * F80]].map(([nome, e, a]) => ({ nome, ore: conFamiglio(e, a), meno: 1 - conFamiglio(e, a) / oreTot }));
+for (const x of fam.specie) for (const [u, v] of Object.entries(x.utilita)) if (!(u in fam.utilita)) errori.push(`famiglio ${x.nome}: utilità ${u} sconosciuta`); else if (v > (u === 'aurei' ? fam.tetti.aurei : fam.tetti.utilita) + 1e-9) errori.push(`famiglio ${x.nome}: ${u} oltre il tetto`);
+if (righeFamigli.at(-1).ore < oreTot * 0.85) errori.push('i famigli accorciano la strada di oltre il 15%');
+// prove e famigli consumati per averne uno con 2 e con 3 utilità, con la mano tesa dopo tanti fallimenti di fila
+const tentativiFusione = (p) => { let t = 0, resta = 1; for (let k = 1; k <= fam.fusione.fallimentiDiFila; k++) { t += k * resta * p; resta *= 1 - p; } return t + (fam.fusione.fallimentiDiFila + 1) * resta; };
+const fus2 = tentativiFusione(fam.fusione.riuscita['2']), fus3 = tentativiFusione(fam.fusione.riuscita['3']);
+
 // ------------------------------------------------------------------ rapporto
 const R = [];
 R.push('# Rapporto di bilanciamento', '', 'Generato da `node strumenti/bilanciamento.mjs`. Non modificare a mano.', '');
@@ -184,6 +195,9 @@ R.push('', '## Mostro normale e giocatore tipico', '', '| Livello | Vita mostro 
 for (const l of [1, 10, 20, 30, 50, 75, 100]) { const c = curva[l - 1], g = c.giocatoreTipico; R.push(`| ${l} | ${it(c.mostro.vita)} | ${it(quotaDanno(l) * 100, 1)}% | ${it(colpiPerMostro(l), 1)} | ${it(g.attacco)} / ${it(g.difesa)} / ${it(g.vita)} | ${it(c.vitaPietra)} |`); }
 R.push('', '## PvP (stesso livello, stesso equipaggiamento, nessuna cura, nessuna schivata)', '', '| Livello | Secondi per abbattere l\'altro | Colpo più forte (critico) in % della vita |', '|---|---|---|');
 for (const p of pvp) R.push(`| ${p.l} | ${it(p.secondi, 1)} | ${it(p.colponePerc, 1)}% |`);
+R.push('', '## Famigli (docs/14.2)', '', '| Famiglio dal livello 30 al massimo | Ore totali | In meno |', '|---|---|---|');
+for (const x of righeFamigli) R.push(`| ${x.nome} | ${it(x.ore)} | ${x.meno ? it(x.meno * 100, 1) + '%' : '-'} |`);
+R.push('', `Fusione, in media con la mano tesa: 2 utilità ${it(fus2, 1)} tentativi e ${it(fus2 * 2, 1)} famigli; 3 utilità ${it(fus3, 1)} tentativi e ${it(fus3 * (fus2 * 2 + 1), 1)} famigli.`);
 R.push('', '## Controlli', '', errori.length ? errori.map((e) => '- ERRORE: ' + e).join('\n') : '- Nessun errore.', avvisi.length ? avvisi.map((e) => '- Avviso: ' + e).join('\n') : '- Nessun avviso.', '', `Mostri ${mostri.filter((m) => !m.compagno).length}, Pietre ${pietre.pietre.length}, mappe ${mappe.length}, dungeon ${dungeon.length}, abilità ${classi.reduce((s, c) => s + c.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)}, cacce ${cacce.length}.`, '');
 scrivi('RAPPORTO-BILANCIAMENTO.md', R.join('\n'));
 console.log(R.join('\n'));
