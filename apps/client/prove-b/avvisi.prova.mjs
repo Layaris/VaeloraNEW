@@ -13,4 +13,4 @@ await banco('avvisi', 5215, async ({ p, va, apri, passo, scatta, evento, dritto 
     for (let i = 0; i < 6 && await p.evaluate(() => window.UI.finestraAperta); i++) await p.keyboard.press('Escape'); await passo();
   }
   va('si provano almeno quindici finestre', viste >= 15, String(viste)); va('l\'avviso non copre mai titolo, X, linguette o contenuto', !male.length, male.join(' | ')); void dritto;
-}, { domanda: '&storia=0&liv=26&capitano=1&persone=tutte&missioni=nuova&chat=0' });
+}, { domanda: '&carta=0&storia=0&liv=26&capitano=1&persone=tutte&missioni=nuova&chat=0' });
