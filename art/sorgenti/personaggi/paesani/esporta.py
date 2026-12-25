@@ -15,10 +15,48 @@ class Glb:
         a = np.ascontiguousarray(a); o = len(s.b); s.b += a.tobytes(); s.b += b'\0' * (-len(s.b) % 4); v = dict(buffer=0, byteOffset=o, byteLength=a.nbytes); v.update({'target': bersaglio} if bersaglio else {}); s.j['bufferViews'].append(v); q = a.reshape(len(a), -1); s.j['accessors'].append(dict(bufferView=len(s.j['bufferViews']) - 1, componentType=comp, count=len(a), type=tipo, min=[float(x) for x in q.min(0)], max=[float(x) for x in q.max(0)])); return len(s.j['accessors']) - 1
     def scrivi(s, f):
         s.j['buffers'] = [dict(byteLength=len(s.b))]; s.j = {k: v for k, v in s.j.items() if v != []}; t = json.dumps(s.j).encode(); t += b' ' * (-len(t) % 4); open(f, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(t) + len(s.b)) + struct.pack('<II', len(t), 0x4E4F534A) + t + struct.pack('<II', len(s.b), 0x004E4942) + bytes(s.b))
-def persona(c, pz, R, lav):
-    g = Glb(); j = g.j; nomi = [n for n in c.ossa] + list(vesti.OSSA_GONNA); pa = {n: c.ossa[n][0] for n in c.ossa}; Pb = {n: c.P0[n] for n in c.ossa}; zv = sartoria_vita(c); C0 = c.centro(zv)
+def riposo(c):
+    """Dove sta ogni osso a riposo e chi è il suo genitore, compresi gonna, occhi e palpebre."""
+    pa = {n: c.ossa[n][0] for n in c.ossa}; Pb = {n: c.P0[n] for n in c.ossa}; zv = sartoria_vita(c); C0 = c.centro(zv)
     for n, (dx, dy) in vesti.OSSA_GONNA.items(): pa[n] = 'pelvis'; Pb[n] = V(C0[0] + dx, C0[1] + dy, zv)
-    for k in 'lr': n = 'occhio_' + k; nomi.append(n); pa[n] = 'head'; Pb[n] = np.array(getattr(c, n)[0]); n = 'palpebra_' + k; nomi.append(n); pa[n] = 'head'; Pb[n] = np.array(getattr(c, 'occhio_' + k)[0])      # gli occhi hanno un osso loro: nel gioco seguono chi passa
+    for k in 'lr': n = 'occhio_' + k; pa[n] = 'head'; Pb[n] = np.array(getattr(c, n)[0]); n = 'palpebra_' + k; pa[n] = 'head'; Pb[n] = np.array(getattr(c, 'occhio_' + k)[0])      # gli occhi hanno un osso loro: nel gioco seguono chi passa
+    return Pb, pa
+def fotogramma(c, m, t):
+    """Rotazione (dalla posa di riposo) e posizione nel mondo di ogni osso all'istante t del movimento m. Un movimento può portarsi la gonna da solo: allora 'f' restituisce anche i quattro lembi."""
+    r = m['f'](t % m['durata'] if m['ciclo'] else t); D, P = r[0], dict(r[1]); G = {k: D[k] @ c.D0[k].T for k in c.ossa}; gx = m['gonna'](t) if 'gonna' in m else {}; Pb, pa = riposo(c)
+    if len(r) > 2: gx = {k: np.asarray(gx.get(k, (0, 0, 0)), float) + r[2].get(k, 0) for k in vesti.OSSA_GONNA}
+    for k in vesti.OSSA_GONNA: G[k] = G['pelvis'] @ mosse.eul(gx.get(k, (0, 0, 0)))
+    for k in ('occhio_l', 'occhio_r', 'palpebra_l', 'palpebra_r'): G[k] = G['head']
+    for k in Pb:
+        if k not in P: P[k] = P[pa[k]] + G[pa[k]] @ (Pb[k] - Pb[pa[k]])
+    return G, P
+def vive(c, usati, f, mosse_):
+    """Solo mosse, senza maglia: stesse ossa del modello (usati = nomi delle ossa che il modello ha davvero)."""
+    g = Glb(); j = g.j; Pb, pa = riposo(c); nomi = [n for n in Pb if n in usati]; ix = {n: i for i, n in enumerate(nomi)}; ev = {}
+    for n in nomi: j['nodes'].append(dict(name=n, translation=[float(x) for x in C @ (Pb[n] - (Pb[pa[n]] if pa[n] else 0))], children=[ix[m] for m in nomi if pa[m] == n]))
+    for q in j['nodes']:
+        if not q['children']: q.pop('children')
+    j['scenes'][0]['nodes'] = [ix[n] for n in nomi if pa[n] is None or pa[n] not in ix]
+    for nome, m in mosse_.items():
+        fps = m.get('fps', 24); n = int(round(m['durata'] * fps)); tt = np.arange(n + 1) * m['durata'] / n; Q = {k: [] for k in nomi}; Pp = []
+        for t in tt:
+            G, P = fotogramma(c, m, t); Pp.append(C @ (P['pelvis'] - c.P0['Root']))
+            for k in nomi: L = G[k] if pa[k] is None or pa[k] not in ix else G[pa[k]].T @ G[k]; Q[k].append(quat(C @ L @ C.T))
+        T = g.acc(tt.astype(np.float32), 'SCALAR', 5126); an = dict(name=nome, samplers=[], channels=[])
+        def canale(k, dove, a, tipo): an['samplers'].append(dict(input=T, output=g.acc(a.astype(np.float32), tipo, 5126), interpolation='LINEAR')); an['channels'].append(dict(sampler=len(an['samplers']) - 1, target=dict(node=ix[k], path=dove)))
+        for k in nomi:
+            if k.startswith(('occhio', 'palpebra')): continue
+            q = np.array(Q[k])
+            for i in range(1, len(q)):
+                if q[i] @ q[i-1] < 0: q[i] *= -1
+            if m['ciclo']: q[-1] = q[0] * (1 if q[-1] @ q[0] > 0 else -1)
+            canale(k, 'rotation', q if np.abs(q - q[0]).max() > 1e-4 else q, 'VEC4')
+        Pp = np.array(Pp); Pp = Pp if not m['ciclo'] else np.vstack([Pp[:-1], Pp[:1]]); canale('pelvis', 'translation', Pp, 'VEC3'); j['animations'].append(an); ev[nome] = dict(durata=round(m['durata'], 4), eventi=m.get('eventi', []), **({'passo': round(m['passo'], 4)} if 'passo' in m else {}))
+    g.scrivi(f); return ev
+def scrivi_vive(c, lav, mosse_):
+    b = open(os.path.join(lav, f'g_{c.nome}.glb'), 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; usati = {q['name'] for q in json.loads(b[20:20 + n])['nodes']}; ev = vive(c, usati, os.path.join(lav, f'v_{c.nome}.glb'), mosse_); json.dump(ev, open(os.path.join(lav, f'v_{c.nome}.json'), 'w')); print('vive', c.nome, {k: v['durata'] for k, v in ev.items()}, flush=True)
+def persona(c, pz, R, lav):
+    g = Glb(); j = g.j; Pb, pa = riposo(c); nomi = [n for n in c.ossa] + list(vesti.OSSA_GONNA) + ['occhio_l', 'palpebra_l', 'occhio_r', 'palpebra_r']
     usate = set(k for p in pz for k, w in p.pesi.items() if w.max() > .004)
     def serve(n): return n in usate or any(pa[m] == n and serve(m) for m in nomi)
     nomi = [n for n in nomi if serve(n)]; ix = {n: i for i, n in enumerate(nomi)}

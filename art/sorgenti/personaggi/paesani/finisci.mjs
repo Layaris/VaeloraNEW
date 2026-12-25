@@ -69,16 +69,18 @@ async function trame(suff, fine, lati) {
   const f = P + `paesani_trame${fine}.glb`; await io.write(f, d); console.log(`paesani_trame${fine}.glb`, (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
 /** Il soldato del Borgo ha il corpo e i colori della guardia: di suo ha solo le mosse, in un file leggero senza maglia. */
-async function soloMosse(id, nome) {
-  const d = await io.read(`${lav}/g_${id}.glb`), r = d.getRoot(); for (const n of r.listNodes()) { n.setMesh(null); n.setSkin(null); } for (const l of [r.listSkins(), r.listMeshes(), r.listMaterials(), r.listTextures()]) for (const x of l) x.dispose();
-  await d.transform(resample({ tolerance: 3e-4 }), dedup({ keepUniqueNames: true }), prune({ keepLeaves: true })); d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+async function soloMosse(id, nome, da = 'g', tol = 3e-4) {
+  const d = await io.read(`${lav}/${da}_${id}.glb`), r = d.getRoot(); for (const n of r.listNodes()) { n.setMesh(null); n.setSkin(null); } for (const l of [r.listSkins(), r.listMeshes(), r.listMaterials(), r.listTextures()]) for (const x of l) x.dispose();
+  await d.transform(resample({ tolerance: tol }), dedup({ keepUniqueNames: true }), prune({ keepLeaves: true })); d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const f = `${P}paesani_${nome}.glb`; await io.write(f, d); console.log(`paesani_${nome}.glb`, r.listAnimations().map((a) => a.getName()).join(' '), (statSync(f).size / 1e3).toFixed(0), 'KB');
 }
 /** Chi si veste come un altro: stesso modello, abiti di un altro colore. */
 const COME = { guardia_lontana: { come: 'guardia', tinta: '#c9b48e' } };
 if (cosa === 'soldato') { await soloMosse('soldato_borgo', 'soldato_mosse'); process.exit(0); }
-const chi = cosa === 'tutto' ? NOMI : DOPO[cosa] ? DOPO[cosa][1] : cosa.split(',').filter((n) => TUTTI.includes(n)); for (const id of chi) await persona(id); if (cosa === 'tutto' || cosa === 'trame') await trame('', '', [2048, 1024, 512]);
+/** Le attività ampie e le camminate: file a parte, si scaricano a gioco avviato. 'vive' le rifà tutte, 'vive:nome,nome' solo quelle. */
+if (cosa.startsWith('vive')) for (const id of TUTTI) if (existsSync(`${lav}/v_${id}.glb`) && (cosa === 'vive' || cosa.slice(5).split(',').includes(id))) await soloMosse(id, 'vive_' + id, 'v', 1e-3);
+const chi = cosa.startsWith('vive') ? [] : cosa === 'tutto' ? NOMI : DOPO[cosa] ? DOPO[cosa][1] : cosa.split(',').filter((n) => TUTTI.includes(n)); for (const id of chi) await persona(id); if (cosa === 'tutto' || cosa === 'trame') await trame('', '', [2048, 1024, 512]);
 for (const [n, [l, g]] of Object.entries(DOPO)) if (cosa === n || cosa === 'trame_' + l) await trame('_' + g[0], '_' + l, [1536, 768, 384]);
-const j = {}; for (const id of TUTTI) if (existsSync(`${lav}/g_${id}.json`)) j[id] = { ...(serie(id) > 1 ? { serie: serie(id) } : {}), ...JSON.parse(readFileSync(`${lav}/g_${id}.json`)) };
+const j = {}; for (const id of TUTTI) if (existsSync(`${lav}/g_${id}.json`)) j[id] = { ...(serie(id) > 1 ? { serie: serie(id) } : {}), ...JSON.parse(readFileSync(`${lav}/g_${id}.json`)), ...(existsSync(`${lav}/v_${id}.json`) ? { vive: JSON.parse(readFileSync(`${lav}/v_${id}.json`)) } : {}) };
 for (const [id, c] of Object.entries(COME)) if (j[c.come]) j[id] = { ...c, ...j[c.come] };
-writeFileSync(R + 'apps/client/src/personaggi/mosse-paesani.ts', '// Generato da art/sorgenti/personaggi/paesani/finisci.mjs: durate ed eventi in secondi, testa = altezza in metri, serie 2 e 3 = quadri di colori che arrivano dopo.\nexport const MOSSE_PAESANI: Record<string, { serie?: number; come?: string; tinta?: string; testa: number; palpebra?: number; ferro?: number[][]; colpo?: number[]; mosse: Record<string, { durata: number; eventi: [number, string][] }> }> = {\n' + Object.entries(j).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n};\n');
+writeFileSync(R + 'apps/client/src/personaggi/mosse-paesani.ts', '// Generato da art/sorgenti/personaggi/paesani/finisci.mjs: durate ed eventi in secondi, testa = altezza in metri, serie 2 e 3 = quadri di colori che arrivano dopo, vive = attività ampie e camminate (paesani_vive_<nome>.glb; passo = metri al secondo).\nexport const MOSSE_PAESANI: Record<string, { serie?: number; come?: string; tinta?: string; testa: number; palpebra?: number; ferro?: number[][]; colpo?: number[]; mosse: Record<string, { durata: number; eventi: [number, string][] }>; vive?: Record<string, { durata: number; eventi: [number, string][]; passo?: number }> }> = {\n' + Object.entries(j).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n};\n');
