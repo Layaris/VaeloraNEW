@@ -16,6 +16,7 @@ export class Partita {
   constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; /** sale o scende dalla sella */ monta?(id: 'sale' | 'scende', durata: number): void; /** pesca, scavo, raccolta: null = ha smesso */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
+  /** solo per le prove: un fatto come se arrivasse dalla simulazione */ riceve(e: Evento) { this.evento(e); }
   private evento(e: Evento) {
     if (e.t === 'benvenuto') { this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
     else if (e.t === 'appare' && e.e.id === this.io) { this.aspettoMio = e.e.aspetto; this.aiuti.aspetto?.(e.e); if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
