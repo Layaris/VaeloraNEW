@@ -104,3 +104,6 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
 5. **Quanti se ne vedono nella folla**: proposta 120 (docs/29, n. 29, con le misure a più valori).
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).
+
+## Giro giocato nel browser (25/12, 12:10 UTC)
+Computer e telefono: dal villaggio alla Pietra Mistica tutto riuscito. La sola parte della Pietra è stata ripetuta: 16 su 16 su tutti e due. Prima falliva perché la Pietra era caduta a 700 metri e il giocatore automatico aveva solo 120 secondi per arrivarci a piedi; ora il tempo segue la distanza. Interfaccia 192, zone 107, sfere 36, carta 72, mestieri 195: tutte riuscite. Nota di gioco: un Guerriero di livello 17 da solo può morire contro i guardiani di una Pietra di livello 15.
