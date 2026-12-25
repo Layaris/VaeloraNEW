@@ -6,7 +6,7 @@ import { ABILITA, type Abilita, type Particolari } from './interprete.ts';
 
 /** metri di "attira" quando la frase non li dice (gli stessi di chi respinge) e larghezza della Faglia: non sono nei dati */
 const ATTIRA = 2, LARGHEZZA_FAGLIA = 2;
-/** altri numeri che le frasi non dicono: quanto pesa in più un critico, quanto fa ognuna delle due lance, a che velocità un'area insegue, quanto va piano il Globo Lento */
+/** altri numeri che le frasi non dicono: quanto pesa in più un critico, quanto fa ognuna delle due lance, a che velocità un'area insegue, quanto va piano il Astro Lento */
 const CRITICO_FITTO = 0.2, LANCIA_DOPPIA = 0.6, SEGUE_PIANO = 2, SEGUE = 4, GLOBO_LENTO = 14, SECONDO_ARTIGLIO = 0.3, TRE_GLOBI = 0.3;
 const PAROLE: Record<string, number> = { un: 1, due: 2, tre: 3, cinque: 5, otto: 8 };
 const N = '(\\d+(?:,\\d+)?)', n = (s: string) => Number(s.replace(',', '.')), q = (s: string) => n(s) / 100;

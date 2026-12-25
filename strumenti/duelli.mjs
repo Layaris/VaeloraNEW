@@ -75,9 +75,10 @@ function portata(forma) {
   if ((m = forma.match(/(\d+(?:,\d+)?) m/))) return numero(m[1]);
   throw new Error('forma non capita: ' + forma);
 }
-export function scheda(classi, idVia, lv) {
+/** tipoArma: un'altra arma della stessa classe, per i confronti (il Ninja con la spada) */
+export function scheda(classi, idVia, lv, tipoArma) {
   const c = classi.find((x) => x.dottrine.some((d) => d.id === idVia)), via = c.dottrine.find((d) => d.id === idVia), st = STILE[idVia];
-  const arma = { ...c.armi[st.arma], ...(via.attaccoBase || {}) }, q = lv / 99;
+  const arma = { ...(tipoArma ? c.armi.find((a) => a.tipo === tipoArma) : c.armi[st.arma]), ...(via.attaccoBase || {}) }, q = lv / 99, conArma = arma.abilita && (!arma.abilitaDi || arma.abilitaDi === idVia) ? arma.abilita : 1, base = tipoArma === 'spada' ? STILE.via_scudo.base : st.base;
   let p = 3 * (lv - 1); const stat = { ...c.base }, tot = p;
   const dai = (k, n) => { const v = Math.max(0, Math.min(n, 90 - stat[k], p)); stat[k] += v; p -= v; };
   const ordine = Object.keys(st.punti); for (const k of ordine) dai(k, Math.round(tot * st.punti[k])); for (const k of [...ordine, 'vit', 'des', 'for', 'int']) dai(k, p);
@@ -87,10 +88,10 @@ export function scheda(classi, idVia, lv) {
   const dif = F.difesa({ lv, stat, setLv: lv, piu, bonus: 0.15 * Math.pow(q, 1.1) }) - senzaScudo;
   const vita = F.vitaMassima({ lv, stat, moltClasse: c.vita, fissi: 2600 * Math.pow(q, 1.6) });
   const crit = 0.05 + (c.bonusCritico || 0) + 0.002 * stat.des + 0.10 * q, g = GRADO[lv], pot = interp(POTENZA, lv);
-  const S = { via: idVia, nome: via.nome, classe: c.nome, lv, att, dif, vita, crit, lontano: !!st.lontano, portataBase: arma.portata, intervallo: 1 / arma.colpiAlSecondo, combo: COMBO(lv), bersagliBase: st.base, abilita: [], cura: null, urgenza: null, perSecondo: 0,
+  const S = { via: idVia, nome: via.nome, classe: c.nome, lv, att, dif, vita, crit, lontano: !!st.lontano, portataBase: arma.portata, intervallo: 1 / arma.colpiAlSecondo, combo: COMBO(lv).map((x) => x * (via.attaccoBase ? 1 : arma.colpo ?? 1)), bersagliBase: base, abilita: [], cura: null, urgenza: null, perSecondo: 0,
     b: { attacco: 0, difesa: 0, critico: 0, corsa: 0, velocitaAttacco: 0, furtoVita: 0, vitaAlSecondo: 0, riflesso: 0 }, veleno: false, fermezza: false, costoBuff: 0 };
   const mossa = (a, potenza) => {
-    const m = MOSSE[a.id], x = { id: a.id, coeff: a.coefficiente * potenza, cd: a.ricarica, mana: a.mana / 100, portata: portata(a.forma) + (m.passo || 0), passo: m.passo || 0, t: m.t, dura: m.dura || 0, fermo: !!m.fermo, salto: !!m.salto, area: !!m.area, dot: m.dot || 0, schiva: m.schiva ?? (m.t >= .4 ? .45 : .38), crit: m.crit || 0, ignora: m.ignora || 0, singolo: m.singolo || 1, spinta: m.spinta || 0, bruciaMana: m.bruciaMana || 0, n: m.n, catena: m.catena || 0, perBersaglio: m.perBersaglio || 1, stun: 0, pStun: 0, rall: 0, tRall: 0, menoDif: 0, tDif: 0, menoAtt: 0, tAtt: 0, togli: 0, bonusFermi: a.id === 'fendente_sole' ? .20 : 0 };
+    const m = MOSSE[a.id], x = { id: a.id, coeff: a.coefficiente * potenza * conArma, cd: a.ricarica, mana: a.mana / 100, portata: portata(a.forma) + (m.passo || 0), passo: m.passo || 0, t: m.t, dura: m.dura || 0, fermo: !!m.fermo, salto: !!m.salto, area: !!m.area, dot: m.dot || 0, schiva: m.schiva ?? (m.t >= .4 ? .45 : .38), crit: m.crit || 0, ignora: m.ignora || 0, singolo: m.singolo || 1, spinta: m.spinta || 0, bruciaMana: m.bruciaMana || 0, n: m.n, catena: m.catena || 0, perBersaglio: m.perBersaglio || 1, stun: 0, pStun: 0, rall: 0, tRall: 0, menoDif: 0, tDif: 0, menoAtt: 0, tAtt: 0, togli: 0, bonusFermi: a.id === 'fendente_sole' ? .20 : 0 };
     for (const e of a.effetti || []) {
       if (e.tipo === 'stordimento') { x.stun = Math.min(.8, e.sec); x.pStun = e.prob ?? 1; } else if (e.tipo === 'caduta') { x.stun = .5; x.pStun = 1; x.cade = true; }
       else if (e.tipo.startsWith('rallentamento')) { x.rall = parseInt(e.tipo.split(' ')[1], 10) / 100; x.tRall = e.sec; }
@@ -208,8 +209,8 @@ export function colpoPiuForte(classi, lv) {
 }
 
 // ------------------------------------------------------------------ caccia: branchi da 5 mostri normali del proprio livello, 45 m tra un branco e l'altro
-export function caccia(classi, idVia, lv, minuti = 60, seme = 11) {
-  const S = scheda(classi, idVia, lv), m = leggi('curva-livelli.json').livelli[lv - 1].mostro, caso = creaCaso(seme * 100 + lv);
+export function caccia(classi, idVia, lv, minuti = 60, seme = 11, tipoArma) {
+  const S = scheda(classi, idVia, lv, tipoArma), m = leggi('curva-livelli.json').livelli[lv - 1].mostro, caso = creaCaso(seme * 100 + lv);
   const cd = S.abilita.map(() => 0); let t = 0, vita = S.vita, mana = 1, uccisi = 0, fermo = 0, cdCura = 0; const fine = minuti * 60, ric = regole.combattimento;
   const dm = (coeff, critX = 0, ign = 0) => S.attB * coeff * S.attB / (S.attB + m.difesa * (1 - ign)) * (caso() < Math.min(.95, S.critB + critX) ? 1.8 : 1) * (.95 + .1 * caso());
   const colpoMostro = m.attacco * m.attacco / (m.attacco + S.difB);

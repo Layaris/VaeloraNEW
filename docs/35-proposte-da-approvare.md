@@ -420,7 +420,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
 | 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
 | 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
-| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)**; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)** con le due arti **Via dell'Ombra e Via della Luce, approvate** (scheda del 25/12, 08:30 UTC: nomi, colori e icone nel gioco); "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
 
@@ -502,7 +502,7 @@ Il +15% e il -15% sono scritti; manca chi è debole a che cosa. Finché manca, l
 |---|---|---|
 | **Pietra Corrotta** | ogni quanto cade, che cosa vuol dire "segnato" | 1 ogni 15 nelle mappe di nessuno; per 3 minuti l'altro regno vede il punto sulla mappa, aggiornato ogni 5 secondi |
 | **Pietra Primordiale** | dove cade, livello, vita, premi, quali leggi | una mappa a turno, livello dei mostri del posto, vita di 10 Pietre più 1 per giocatore; ognuno tira il bottino di 2 Pietre |
-| **Arti Supreme** (livello 70) | il danno di Danza della Luna Nuova, Pioggia dell'Equinozio, Occhio del Vuoto, Trono del Tuono e dell'esplosione di Rinascita; quanto cura Eclisse di Lame | danno totale pari a 6 volte l'attacco (le abilità più forti arrivano a circa 3); cura il 20% del danno |
+| **Arti Supreme** (livello 70) | il danno di Danza della Luna Nuova, Pioggia dell'Equinozio, Cuore di Stella, Trono del Tuono e dell'esplosione di Rinascita; quanto cura Eclisse di Lame | danno totale pari a 6 volte l'attacco (le abilità più forti arrivano a circa 3); cura il 20% del danno |
 | **Risveglio** (livello 90) | quante Lacrime dell'Eclisse per grado | 1, 2 e 3 |
 | **Incisione unica dei leggendari** | l'elenco: c'è un solo esempio | otto, una per Via, da scrivere insieme |
 
@@ -519,16 +519,16 @@ Vittorie su 100 duelli alla pari, **prima → dopo**. L'ultima colonna è la cor
 |---|---|---|---|---|---|---|
 | Lama | 42 → **52** | 46 → **50** | 46 → **49** | 38 → **49** | 39 → **52** | +3,5 / +4 / +2 / +5 / +7,5 |
 | Scudo | 39 → **49** | 36 → **53** | 37 → **48** | 50 → **50** | 49 → **50** | +5 / +6 / +6 / +1,5 / +1,5 |
-| Pugnale | 45 → **49** | 48 → **50** | 47 → **52** | 46 → **51** | 45 → **49** | +2 / +1,5 / +2 / +2,5 / +1,5 |
+| Pugnale (rifatta il 25/12 con le armi nuove, punto 29) | 45 → **51** | 48 → **51** | 47 → **52** | 46 → **51** | 45 → **52** | +2,5 / 0 / 0 / -0,5 / -1 |
 | Arco | 54 → **49** | 59 → **49** | 64 → **51** | 59 → **51** | 59 → **51** | -3,5 / -4,5 / -5,5 / -4,5 / -5 |
-| Lama Oscura | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
-| Eclissi | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
+| Ombra | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
+| Luce | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
 | Fenice | 69 → **51** | 71 → **50** | 65 → **51** | 64 → **51** | 66 → **51** | -6,5 / -8 / -7 / -7 / -7,5 |
 | Fulmine | 58 → **53** | 57 → **49** | 55 → **49** | 52 → **50** | 45 → **48** | -2 / -3 / -2,5 / -0,5 / +1 |
 
 - Obiettivo 45-55: tutte le Vie ci stanno, a tutti i livelli (da 47,6 a 53,2). Prima andavano da 21 a 71.
 - Misura: simulazione vera, campo aperto, 100 duelli per coppia e per parte (50 per "prima"), con numeri casuali **mai usati per scegliere le correzioni**: `node tools/b/duelli.mjs --prove=100 --seme=700000000`. Ogni numero può sbagliare di 1-2 punti. Un duello dura in media 21-23 secondi, come prima.
-- **Resta la carta, sasso, forbice tra coppie**: Eclissi batte Scudo circa 78 volte su 100, Fulmine batte Fenice 72, Scudo batte Fulmine 75 al livello 30 e 70 al 99, Scudo batte Lama 75 al livello 75. Un numero per Via non può toglierla: servirebbe toccare le abilità.
+- **Resta la carta, sasso, forbice tra coppie**: Luce batte Scudo circa 78 volte su 100, Fulmine batte Fenice 72, Scudo batte Fulmine 75 al livello 30 e 70 al 99, Scudo batte Lama 75 al livello 75. Un numero per Via non può toglierla: servirebbe toccare le abilità.
 - Chi combatte nella misura è un programma, non una persona: si ricontrolla quando ci saranno duelli veri.
 
 ### Libri (punti 6 e 8)
@@ -669,7 +669,7 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 | Fendente del Sole | colpisce x3,1. **Era scritto x2,8: è un numero cambiato** |
 | Parata | toglie metà del danno |
 | Capi e barra d'equilibrio | a zero restano fermi 6 secondi; il terzo colpo fa barcollare 0,3 secondi |
-| Varianti delle abilità, dove la frase non dà il numero | attira o respinge di 2 m; Faglia e aree più larghe di 2 m; critico +0,2; Lancia Doppia 60% a colpo; Globo Lento 14 m al secondo; secondo artiglio e tre globi 30%; aree che inseguono a 2-4 m al secondo; scudi 6 secondi; bruciatura leggera 10%; area che resta 10% al secondo; nuovo bersaglio entro 6 m |
+| Varianti delle abilità, dove la frase non dà il numero | attira o respinge di 2 m; Faglia e aree più larghe di 2 m; critico +0,2; Lancia Doppia 60% a colpo; Astro Lento 14 m al secondo; secondo artiglio e tre globi 30%; aree che inseguono a 2-4 m al secondo; scudi 6 secondi; bruciatura leggera 10%; area che resta 10% al secondo; nuovo bersaglio entro 6 m |
 | Frecce | 28 m al secondo, colpiscono anche chi è a 1,2 m dal bersaglio; nel ventaglio chi non sta al centro ne prende 3 su 5 |
 
 ### Mostri
@@ -737,17 +737,29 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 |---|---|
 | Quanti se ne vedono | 120 presenze, 20 in dettaglio, i lontani 5 volte al secondo; canale consigliato fino a 1.000 (`docs/29`, righe 29-31) |
 
-## 29. Il Ninja con la spada
-Daniele, 25/12/2026: "Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci)". È tutto pronto ma **spento** (`dati/classi.json`, `armiDaApprovare`, `approvato: false`): servono i suoi numeri. Accenderla non cambia che cosa cade: le spade ci sono già.
+## 29. Pugnali e spada del Ninja
+**NEL GIOCO dal 25/12/2026**, regola di Daniele delle 08:32 UTC: i pugnali si muovono più veloci e fanno più danni con le abilità, il loro colpo normale è più leggero di quello della spada. La spada è accesa. Numeri in `dati/classi.json` (`colpiAlSecondo`, `colpo`, `abilita`).
 
-| Arma del Ninja | Danno | Colpi al secondo | Portata | Duelli vinti su 100 (livelli 15, 30, 50, 75, 99) | Mostri al minuto (dal 10 al 99) |
+| Arma del Ninja | Colpi al secondo | Colpo normale | Abilità | Portata |
+|---|---|---|---|---|
+| **Pugnali** | **2,5** (erano 2,35) | x0,80 | **x1,15** | 2,2 m |
+| **Spada** (senza scudo) | 1,8 (la proposta era 2,0) | **x1,25** | x1 | 2,6 m |
+| Arco | 1,7 | x1 | x1 | 14 m |
+
+Con la spada un colpo normale pesa il 56% in più; con i pugnali se ne danno il 39% in più e le abilità fanno il 15% in più. Stesso Ninja, Via del Pugnale, stesso livello ed equipaggiamento:
+
+| Livello | Danno di un colpo, pugnali / spada | Lame Gemelle, pugnali / spada | Mostri al minuto, pugnali / spada | Duelli vinti su 100 contro le altre Vie, pugnali / spada | Pugnali contro spada, vinti dai pugnali |
 |---|---|---|---|---|---|
-| Pugnali, oggi | x0,75 | 2,35 | 2,2 m | 46, 47, 47, 45, 47 | 26,8 - 30,2 |
-| **Spada, proposta** (come il Guerriero, senza scudo) | x0,80 | 2,00 | 2,6 m | 48, 51, 49, 49, 51 | 26,6 - 29,5 |
-| Arco, oggi | x0,91 | 1,70 | 14 m | 51, 58, 60, 56, 57 | 28,1 - 33,2 |
+| 15 | 67 / 104 | 365 / 318 | 27,4 / 28,4 | 51 / 55 | 50 |
+| 30 | 132 / 207 | 871 / 758 | 26,9 / 27,9 | 51 / 52 | 52 |
+| 50 | 238 / 372 | 1.857 / 1.615 | 27,2 / 28,3 | 52 / 51 | 49 |
+| 75 | 392 / 613 | 3.551 / 3.087 | 27,3 / 28,3 | 51 / 48 | 54 |
+| 99 | 592 / 925 | 6.002 / 5.220 | 29,3 / 29,9 | 52 / 55 | 57 |
 
-- **Consiglio: così com'è.** La spada colpisce un po' più forte e da più lontano, i pugnali restano il 17% più veloci e cacciano appena meglio. Nei duelli la spada vince 3 volte in più su 100: dentro il margine voluto.
-- Provate anche x0,85 (troppo forte: 58) e x0,75 (troppo debole: 40). Se un domani serve un ritocco si sta tra 0,78 e 0,80.
-- Spada e pugnali sono misurati con la Via del Pugnale, l'arco con la sua Via, prima delle correzioni tra le Vie. Duelli: simulazione vera, 60-100 per coppia e per parte (`node tools/b/duelli.mjs --via=via_pugnale --arma=via_pugnale:spada`). Caccia: `strumenti/duelli.mjs`.
-- "Più veloci" oggi vale per i colpi normali; le abilità durano uguale con tutte le armi. Se deve valere anche per le abilità serve un altro numero.
-- Serve alla parte A quando si accende: le mosse del Ninja con una spada in mano.
+- **Caccia**: la spada rende dal 2 al 4% in più, dentro il 5% voluto. È una stima di `strumenti/duelli.mjs`: conta 2,6 nemici presi in media da un colpo di spada e 2,2 da uno di pugnali.
+- **Duelli**: simulazione vera, 100 per coppia e per parte (200 la spada al 75). I pugnali contro la spada sono 200 duelli per livello (400 al 75): il numero può sbagliare di 3-4 punti.
+- **Correzione tra giocatori** (`pvp.vie`, ai livelli 15, 30, 50, 75, 99): Via del Pugnale +2,5 / 0 / 0 / -0,5 / -1 (%); con la spada in mano (`fattoriArma`) +6,5 / +3,5 / +4 / +4,5 / +5,5. Per questo tra giocatori le abilità dei pugnali fanno dall'8 all'11% in più invece del 15.
+- **La Via dell'Arco non cambia**: con l'arco i numeri sono quelli di prima, e le frecce non prendono il +15% nemmeno con i pugnali in mano. Lama Volante sì, è di tutti i Ninja.
+- Le cadute non cambiano: le spade cadevano già nella stessa quantità. Adesso però servono anche al Ninja.
+- Le abilità **durano** uguale con tutte e due le armi: più veloci sono solo i colpi normali. Se devono essere più rapide anche loro serve un altro numero.
+- **Manca la parte A**: finché non fa le mosse, il Ninja con la spada si vede ancora con i pugnali in mano, ma colpisce con il ritmo e il danno della spada.

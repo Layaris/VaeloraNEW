@@ -143,3 +143,9 @@ Suoni piccoli e fisici, mai elettronici: carta, legno, metallo, seta. Aprire la 
 - 40 mostri e 20 giocatori insieme: il mescolamento resta leggibile e il limitatore interviene meno del 5% del tempo.
 - Ogni file ha origine e licenza scritte in `CREDITS.md`.
 - Daniele, ascoltando la pagina di prova, sceglie senza dire "sembra un giochino".
+
+## Come sono fatti i suoni (dal 25/12/2026)
+- **Registrazioni montate a strati** con `node tools/suoni/cuoci.mjs`: fonti CC0 in `tools/suoni/fonti.json` (crediti in `CREDITS.md`), ricette in `tools/suoni/ricette.mjs`, risultato in `apps/client/public/suoni` (quattro file, circa 2,8 MB, scaricati dopo il primo tocco). Studio e misure in docs/38.
+- La **musica** e i nomi non registrati li calcola ancora `apps/client/src/audio/ricette.ts`; se un file non arriva, il calcolo copre anche i nomi registrati.
+- **Volume, priorità e portata** di ogni nome stanno in `ricette.ts`; un nome solo registrato indica un parente in `COME`.
+- **Video con l'audio**: `node tools/scatta.mjs "?copione=caccia&..." uscita.mp4 --secondi=12 --audio`. I suoni si annotano durante il video e si rifanno con il motore vero fuori tempo reale.

@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: zone nuove, spadone, bagliore e Ninja al revisore (traguardo 90), poi cavallo, famigli, mestieri, prova con 1.000 giocatori e video finali. Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32, punto 29). La pull request 1 è unita.
+**Prossimo passo**: zone nuove, spadone, bagliore e Ninja al revisore (traguardo 90), poi cavallo, famigli, mestieri, prova con 1.000 giocatori e video finali. I suoni sono della parte A dal 25/12 (docs/38). Mettere e togliere arma e armatura passa per la luce (`personaggi/passaggio.ts`, `?copione=veste`). Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32, punto 29). La pull request 1 è unita.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -84,6 +84,10 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Falò (falo-02) | 86, approvato | alone più piccolo di giorno |
 | 25/12/2026 | Cavallo (cavallo-01) | 75, respinto | bardatura piatta, manto arancione, criniera; manca la vista da dietro con il cavaliere |
 | 25/12/2026 | Vene ed erbe scolpite | 82 e 84, provvisori | da rivedere da vicino, senza eroe davanti |
+| 25/12/2026 | Ninja (ninja-03) | 88, approvato | |
+| 25/12/2026 | Valle grande (valle-16) | 87, approvata | lago 87, Cedrombra 88, predoni 85, Tumuli 87, Cripta 89, Gola 86, Prati 87; carta dipinta 87 |
+| 25/12/2026 | Armatura pesante (pesante-02) | 84, respinta | davanti 87, di spalle 80: schiena in rifacimento |
+| 25/12/2026 | Suoni (92, da registrazioni CC0) | li giudica Daniele a orecchio | Claude misura forza, durata e toni, non sente |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

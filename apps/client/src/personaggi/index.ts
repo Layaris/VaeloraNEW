@@ -8,7 +8,9 @@ import type { Azione } from '@vaelora/protocol';
 import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { Molle } from './molle';
-import { Guardaroba } from './vesti.ts';
+import { Passaggio } from './passaggio.ts';
+import { regnoDi } from './regno.ts';
+import { aspettoDi, Guardaroba } from './vesti.ts';
 import { caricaLavori, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
 import { caricaCorredo, corredoDi, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
@@ -103,6 +105,9 @@ function gamba(p: Piede, meta: THREE.Vector3) {
   p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qc); p.piede.updateMatrixWorld(true);
 }
 
+/** da dare a impugna() quando in mano non c'è niente */
+export const MANO = 'mano';
+
 export class Personaggio {
   readonly radice = new THREE.Group(); readonly puntaLama = new THREE.Object3D(); readonly baseLama = new THREE.Object3D();
   evento?: (nome: NomeEvento) => void;
@@ -152,13 +157,28 @@ export class Personaggio {
   armaCambiata?: () => void;
   /** L'arma della scheda (id del catalogo: spada_…, spadone_…, pugnali_…). Si può chiamare quando si vuole, anche a metà di una mossa: se serve un altro corredo lo scarica e poi cambia ferro e movenze. */
   impugna(id: string | undefined) {
-    const mio = (this.base0 ?? this.corredo).nome, chiesto = corredoDi(id), nome = chiesto === 'sciabola' ? mio : chiesto; if (nome === this.voluto) return; this.voluto = nome; if (nome === mio) { if (this.base0) this.cambia(this.base0); }
-    else if (nome !== 'sciabola') caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
+    if (this.armaId === id) return; const era = this.armaId, detto = this.armaDetta; this.armaId = id; this.armaDetta = true; const via = id === MANO, prima = era !== MANO;
+    // lo scambio passa per la luce solo se si vede e non è la prima volta che si sa che arma ha
+    const passa = (f: () => void) => { const g = () => { f(); this.disarma(via); }; if (detto && (prima || !via) && this.inVista()) this.passaggio.arma(prima, !via, g); else g(); };
+    const mio = (this.base0 ?? this.corredo).nome, chiesto = corredoDi(id), nome = chiesto === 'sciabola' ? mio : chiesto; if (nome === this.voluto) return passa(() => {}); this.voluto = nome; if (nome === mio) passa(() => { if (this.voluto === nome && this.base0) this.cambia(this.base0); });
+    else if (nome !== 'sciabola') caricaCorredo(nome).then((c) => { if (this.voluto === nome) passa(() => { if (this.voluto === nome) this.cambia(c); }); }).catch((e) => { this.voluto = this.corredo.nome; this.armaDetta = false; this.armaId = undefined; console.error('arma', e); });
   }
+  private armaId: string | undefined; private armaDetta = false; private vesteId: string | undefined; private vesteDetta = false; private luceVeste = false; private eta = 0; private disarmato = false;
+  private inVista() { return this.eta > 0.5 && this.livello >= 0 && this.livello < 2 && !!this.radice.parent; }
+  /** questo corpo adesso è di un altro: il prossimo aspetto si mette senza luce */ daCapo() { this.pass?.chiudi(); this.armaDetta = this.vesteDetta = false; }
+  /** la luce con cui arma e armatura si mettono e si tolgono */
+  private pass: Passaggio | null = null;
+  private get passaggio() { return (this.pass ??= new Passaggio({ radice: this.radice, maglie: () => this.livelli[this.livello].filter((m) => m.visible), regno: () => regnoDi(this.radice), mostra: (si) => this.mostraFerro(si && !this.disarmato),
+    ferri: () => [...(this.ferroVero ? [{ o: this.ferroVero, base: this.baseLama, punta: this.puntaLama }] : []), ...(this.ferroS && this.coppia ? [{ o: this.ferroS, base: this.coppia.base, punta: this.coppia.punta }] : [])] })); }
+  private mostraFerro(si: boolean) { for (const f of [this.ferroVero, this.ferroS]) if (f) f.visible = si; }
+  /** niente in mano: il ferro non si vede e la scia non parte da una lama che non c'è */
+  private disarma(si: boolean) { if (si === this.disarmato) return; this.disarmato = si; if (si) { const m = this.ossa.get('presa_r'); m?.add(this.baseLama, this.puntaLama); this.puntaLama.position.set(0, -0.12, 0); } else { this.puntaLama.position.set(0, 0, 0); for (const [n, o] of [['base_lama', this.baseLama], ['punta_lama', this.puntaLama]] as const) (this.ferroVero?.getObjectByName(n) ?? this.ferroVero)?.add(o); } this.mostraFerro(!si); this.armaCambiata?.(); }
   private armadio: Guardaroba | null = null; /** le maglie del corpo sono cambiate: chi ci ha disegnato sopra un effetto lo rifà */ vestito?: () => void;
   /** L'armatura della scheda (id del catalogo: corazza_…; in prova anche `pesante`). Come impugna: si chiama quando si vuole, scarica se serve e cambia a caldo. */
   indossa(id: string | undefined) {
-    if (this.modello.id !== 'guerriero' || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, cambiato: () => { this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
+    if (this.vesteDetta && this.vesteId === id) return; const luce = this.vesteDetta && this.inVista(), uguale = aspettoDi(this.vesteId) === aspettoDi(id); this.vesteId = id; this.vesteDetta = true; this.luceVeste = luce;
+    if (luce && (uguale || this.modello.id !== 'guerriero')) this.passaggio.armatura(() => {}); // la forma non cambia: resta il gesto di luce
+    if (this.modello.id !== 'guerriero' || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, passa: (f) => { if (this.luceVeste && this.inVista()) this.passaggio.armatura(f); else f(); }, cambiato: () => { this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
   }
   private base0: Corredo | null = null;
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
@@ -242,6 +262,7 @@ export class Personaggio {
   get mossaInCorso() { const c = this.corso; return c && c.t < c.durata ? c.nome : null; }
 
   aggiorna(dt: number, distanzaCamera: number) {
+    this.eta += dt; this.pass?.aggiorna(dt);
     this.lavori?.sfumature(dt, distanzaCamera);
     // livello di dettaglio con un margine, così non balla sul confine
     const l = this.livello, m = distanzaCamera; const nuovo = Math.max(this.vicino, m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2); if (nuovo !== l) this.mostra(nuovo);
@@ -250,7 +271,7 @@ export class Personaggio {
     const h = this.accumulo; this.accumulo = 0; posaNuova(this.radice); if (this.lavori?.inSella) this.componiInSella(h, m); else this.componi(h); this.giraFerro(h); const mani = !this.lavori?.inSella && !this.corso?.lavoro;
     if (!mani) this.tiene = 0;      // finito il lavoro la sinistra raggiunge l'elsa, non ci salta
     if (m < 25 && !mani) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); if (this.lavori?.inSella) this.staffe(); else this.appoggia(h); } this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
-    if (this.lavori) this.maniDelLavoro(h);
+    if (this.lavori) this.maniDelLavoro(h); if (this.disarmato) this.mostraFerro(false);
   }
   /** gira un osso attorno a un asse del mondo */
   private ruota(o: THREE.Bone | undefined, asse: THREE.Vector3, angolo: number) { if (!o || Math.abs(angolo) < 1e-4) return; o.parent!.getWorldQuaternion(qa); o.getWorldQuaternion(qb).premultiply(qc.setFromAxisAngle(asse, angolo)); o.quaternion.copy(qa.invert()).multiply(qb); o.updateMatrixWorld(true); }
@@ -571,5 +592,5 @@ export class Personaggio {
   }
   /** un passo breve: il piede lascia il punto dov'è e va dove lo vuole la posa */
   private passetto(p: Piede, dura = PASSETTO) { p.passo = p.dura = dura; p.perno = p.fermo = false; p.da.setFromMatrixPosition(p.pianta.matrixWorld).add(p.scarto); }
-  libera() { this.modello.attende?.delete(this.daVicino); this.lavori?.libera(); this.armadio?.libera(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
+  libera() { this.modello.attende?.delete(this.daVicino); this.lavori?.libera(); this.pass?.libera(); this.armadio?.libera(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
 }

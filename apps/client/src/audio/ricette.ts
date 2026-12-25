@@ -198,6 +198,16 @@ export const PERCUSSIONI: Record<string, (c: Caso) => Suono> = {
 for (const [nome, s] of Object.entries(STRUMENTI)) s.note.forEach((n) => r(`mu_${nome}_${n}`, 1, 1, 1, (c) => s.fai(no(n), c)));
 for (const [nome, f] of Object.entries(PERCUSSIONI)) r(`mu_${nome}`, 2, 1, 1, f);
 
+/** Suoni che esistono solo registrati (tools/suoni/ricette.mjs): prendono volume e priorità da un parente calcolato, che si usa se il file non arriva. */
+export const COME: Record<string, string> = {
+  voce_m_colpo: 'uomo_sforzo', voce_m_lungo: 'uomo_sforzo', voce_m_dolore: 'uomo_dolore', voce_m_morte: 'uomo_morte', voce_f_colpo: 'uomo_sforzo', voce_f_lungo: 'uomo_sforzo', voce_f_dolore: 'uomo_dolore', voce_f_morte: 'uomo_morte',
+  colpo_ferro: 'colpo', ui_pagina: 'ui_apri', arma_presa: 'ui_indossa', arma_riposta: 'ui_indossa', armatura_messa: 'ui_indossa', armatura_tolta: 'ui_indossa',
+  ab_lama_volante: 'ab_lama_attacco', ab_lame_gemelle: 'ab_lama_attacco', ab_passo_ombra: 'ab_ombra_attacco', ab_pioggia_lame: 'ab_lama_area', ab_velo_notte: 'ab_ombra_potenzia', ab_veleno_lunare: 'ab_ombra_potenzia',
+  ab_freccia_perforante: 'ab_vento_attacco', ab_raffica: 'ab_vento_attacco', ab_cielo_frecce: 'ab_vento_area', ab_occhio_falco: 'ab_vento_potenzia', ab_respiro_vento: 'ab_vento_potenzia',
+  zoccolo: 'passo_terra', cavallo_nitrito: 'lupo_ringhio', cavallo_sbuffo: 'lupo_ringhio', piccone: 'colpo_pietra', tuffo: 'raccolta', erba_colta: 'raccolta',
+};
+for (const [id, parente] of Object.entries(COME)) R[id] = { ...R[parente], varianti: 0 };
+
 export const RICETTE: Readonly<Record<string, Ricetta>> = R;
 /** cuoce una variante: stesso id e stessa variante = stesso suono, sempre */
 export function cuoci(id: string, variante: number): Suono {
