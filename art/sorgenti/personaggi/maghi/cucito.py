@@ -31,13 +31,14 @@ def corona(p, coscia, polpaccio=lambda z: 0 * z, fermo=1.105, largo=.085):
     p.pesi = {k: w for k, w in W.items() if w.max() > .004}; return p
 def gonna(c, nome, mat, z0, z1, apre, onde, amp, urto, marg=.012, nu=73, nv=16, a0=-math.pi, a1=math.pi, contorno=None, dens=1.1, base=(.142, .118), cresce=1.25, fase=0., spess=None, coscia=lambda z: interp(z, [.2, .55, .9, 1.05], [.55, .62, .60, .40]), polpaccio=lambda z: 0 * z, alfa=False, fermo=1.105, largo=.085):
     """Un telo che gira intorno alla vita da a0 ad a1 (0 davanti, pi dietro, negativo a destra) e scende allargandosi da z0 a z1; onde = quante pieghe in un giro. Non entra mai nei calzoni."""
-    TH = np.linspace(a0, a1, nu); T = np.linspace(0, 1, nv); G = np.zeros((nv, nu, 3)); R0 = None
+    TH = np.linspace(a0, a1, nu); T = np.linspace(0, 1, nv); G = np.zeros((nv, nu, 3)); R0 = None; PIE = []
     for j, t in enumerate(T):
         z = z0 + (z1 - z0) * t; ell = 1 / np.sqrt((np.sin(TH) / base[0]) ** 2 + (np.cos(TH) / base[1]) ** 2); R = ell + apre * t ** cresce; h = np.array([raggio(urto, (0, .0, max(z, .30)), (math.sin(a), -math.cos(a), 0), maxd=.6, ultimo=True) or 0 for a in TH]); R = np.maximum(R, h + marg)
         for _ in range(5): R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
         R = np.maximum(R, h + marg * .7); R0 = R if R0 is None else np.maximum(R, R0 - .004); R = R0
-        pie = np.sin(TH * onde + fase + .5 * np.sin(TH * 3 + t * 1.4)) * .7 + .3 * np.sin(TH * round(onde * 1.7) + 1 + fase - t); G[j] = np.stack([np.sin(TH) * (R + amp * pie * t ** .7), -np.cos(TH) * (R + amp * pie * t ** .7), z + 0 * TH], 1)
+        pie = np.sin(TH * onde + fase + .5 * np.sin(TH * 3 + t * 1.4)) * .7 + .3 * np.sin(TH * round(onde * 1.7) + 1 + fase - t); PIE.append(pie * liscio(.0, .22, t)); G[j] = np.stack([np.sin(TH) * (R + amp * pie * t ** .7), -np.cos(TH) * (R + amp * pie * t ** .7), z + 0 * TH], 1)
     G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4; p = griglia(nome, G, mat, dens=dens, angolo=80, alfa=alfa); orienta(p, p.v * V(1, 1, 0)); U, W = np.meshgrid(np.linspace(0, 1, nu), T); p.att['uv'] = np.stack([U.ravel(), W.ravel()], 1)
+    if comune.CHI == 'sciamana_f': p.att['piega'] = np.stack([np.concatenate(PIE)] * 2, 1)      # creste e valli: la pittura ci mette l'ombra
     if contorno is not None: ritaglia(p, contorno(U.ravel(), W.ravel(), np.tile(TH, nv)))
     k = liscio(1.100, 1.128, p.v[:, 2])[:, None]; p.v = p.v - norm(p.v * V(1, 1, 0)) * .012 * k; corona(p, coscia, polpaccio, fermo, largo); return p
 # ------------------------------------------------------------------ maniche

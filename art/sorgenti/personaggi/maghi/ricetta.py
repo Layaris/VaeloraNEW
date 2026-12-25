@@ -29,7 +29,7 @@ def pelle_(c, parti):
     q = []; vestiti.pelle(c, q); vestiti.occhi(c, q, parti); abiti.rientra(c, q)
     for p in q:
         if p.nome.startswith('braccio'): k = p.att['arto'][:, 0]; p.f = [f for f in p.f if k[list(f)].max() > (1.10 if comune.CLASSE == 'eclissario' else .95)]; pulisci(p)
-        elif p.nome == 'scollo' and comune.CLASSE == 'eclissario': x = np.abs(p.v[:, 0]); p.f = [f for f in p.f if x[list(f)].min() < .135]; pulisci(p)      # la spalla nuda sotto la manica usciva a toppe nere sull'ascella e sulla spalla
+        elif p.nome == 'scollo' and (comune.CLASSE == 'eclissario' or comune.CHI == 'sciamana_f'): x = np.abs(p.v[:, 0]); p.f = [f for f in p.f if x[list(f)].min() < (.135 if comune.CLASSE == 'eclissario' else .105)]; pulisci(p)      # la spalla nuda sotto la manica usciva a toppe nere sull'ascella e sulla spalla
     return [p for p in q if p.f]
 def costruisci(dati):
     obm, aom, parti = (uomo if DONNA else corpo).crea_corpo(dati); m = vestiti.Corpo(obm, aom); pz = []; braccia_di(*LUI); g0 = busto.campo_gilet
@@ -54,7 +54,15 @@ def affina(p, c):
     """Mani affusolate: dita e palmo più sottili, un poco più piccole attorno alla presa (l'arma resta nel pugno), polso stretto."""
     if not DONNA: mani.PIEGA = {k: (0, 0) for k in mani.PIEGA}
     di, pa, mi, po = MANI; mani.mano(p, c, di, pa); s = V(1 if p.nome.endswith('_l') else -1, 1, 1); H0, dm, Lm, lat, su = c.mano; H0, dm, pr = H0 * s, dm * s, c.presa * s; q = (p.v - H0) @ dm; o = H0 + q[:, None] * dm; k = liscio(.050, -.005, q); p.v = o + (p.v - o) * (1 - (1 - po) * k)[:, None]; p.v = p.v + (pr + (p.v - pr) * mi - p.v) * (1 - liscio(.040, .0, q))[:, None]
-FIANCHI = {'eclissario': .055, 'eclissario_f': .02, 'sciamana': .07, 'sciamana_f': .13}[comune.CHI]
+FIANCHI = {'eclissario': .055, 'eclissario_f': .02, 'sciamana': .07, 'sciamana_f': .04}[comune.CHI]
+def figura(pz):
+    """La Sciamana: vita sottile sotto la fascia, bacino morbido, petto appena in avanti, spalle più strette. Tutti i panni si muovono insieme, così nessuno buca l'altro."""
+    G = lambda z, c, l: np.exp(-((z - c) / l) ** 2)
+    for p in pz:
+        x, y, z = p.v.T; T = p.att['arto'][:, 0] if 'arto' in p.att else None
+        spalla = .014 * liscio(.09, .16, np.abs(x)) * liscio(1.36, 1.46, z) * (1 if T is None else liscio(.45, .0, T))
+        if T is None: w, b = G(z, 1.180, .085), G(z, 1.000, .085); x = x * (1 - .13 * w + .075 * b); y = .012 + (y - .012) * (1 - .08 * w + b * np.where(y > .012, .10, .0) + np.where(y < .012, .07, 0) * G(z, 1.345, .055))
+        p.v = np.stack([x - np.sign(x) * spalla, y, z], 1)
 def fianchi(pz):
     """Il fianco resta stretto: gonne, falde e calzoni rientrano un poco tra la vita e il ginocchio, così la figura scende dritta e si apre solo in basso."""
     for p in pz:
@@ -94,6 +102,7 @@ if __name__ == '__main__':
     k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); 0 if PES else tagli.rettangoli(pz, lato, lav); rg.rasterizza(pz, lato); C, Nn, ORM, A = rg.dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
     if DONNA: indossa(c, ao, vestito, pelle)
     fianchi(vestito)
+    if comune.CHI == 'sciamana_f': figura(vestito)
     if not PES and abiti.VAR == 'a':      # che cosa resta addosso sotto la veste ricca: lo legge guerriero/pesante/finisci.mjs
         P, K = [], []
         for p in pz: P.append(np.array([p.v[list(q)].mean(0) for q in p.f])); K.append(np.full(len(p.f), p in pelle or STACCA(p.nome) != 'guerriero'))

@@ -13,8 +13,8 @@ def torace(c, pz):
         pz.append(W_(c, b))
 def braccia_(c, pz):
     """Manica larga: stretta sulla spalla, dal gomito si apre a campana verso il basso e la mano esce dal bordo ricamato. Il lato lungo sta dietro: quando il braccio va avanti, pende giù."""
-    A_ = 1.0 if LEI else .86; R = RICCA()
-    def giro(T, a, B): k = np.clip((T - .42) / 1.50, 0, 1) ** 1.65; g = np.exp(-((np.abs(a) - math.pi) / 1.15) ** 2); pie = np.sin(a * 7 + 2.2 * np.sin(T * 2)) * .007 * k + np.sin(T * 34 + 2 * np.sin(a * 2)) * .0022 * liscio(1.2, .8, T); return B * (1 - .25 * k) * (1 - .10 * liscio(.50, .05, T)) + .0055 + A_ * k * (.055 + .150 * g * (1.12 if R else 1)) + pie
+    A_ = 1.0 if LEI else .86; R = RICCA(); P7, P34 = (.013, .0050) if LEI else (.007, .0022)      # pieghe: lungo la campana, e di traverso dalla spalla al gomito
+    def giro(T, a, B): k = np.clip((T - .42) / 1.50, 0, 1) ** 1.65; g = np.exp(-((np.abs(a) - math.pi) / 1.15) ** 2); pie = np.sin(a * 7 + 2.2 * np.sin(T * 2)) * P7 * k + np.sin(T * 34 + 2 * np.sin(a * 2)) * P34 * liscio(1.2, .8, T); return B * (1 - .25 * k) * (1 - .10 * liscio(.50, .05, T)) + .0055 + A_ * k * (.055 + .150 * g * (1.12 if R else 1)) + pie
     m = manica(c, 'manica_l', 'manica', 1.93, giro, nt=30, na=37, dens=1.0, dietro=.022); f = fodera_manica(m, .011, 'manica_dentro_l', 'fodera_corallo', 1.40)
     s = manica(c, 'sottomanica_l', 'sottomanica', 2.03, lambda T, a, B: B * (.96 - POLSO * liscio(1.30, 1.95, T)) + .0045 + .0016 * np.sin(T * 60), T0=1.35, nt=11, na=19, dens=1.0); coppia(pz, m, f, s)
 def gambe_(c, pz):
@@ -31,10 +31,10 @@ def gonne(c, pz):
     s = gonna(c, 'sottana', 'falda_sotto', 1.130, lun, ap, 9, .013, tc, marg=.012, nu=73, nv=19, coscia=co, polpaccio=po, base=(.132, .108)); pz.append(s); t2 = bvh_pezzi(s, *[p for p in pz if p.nome.startswith('calzone')])
     # sopra: due teli che si aprono davanti in diagonale e dietro si toccano
     cn = lambda s: lambda u, v, th: np.minimum(interp(u if s > 0 else 1 - u, [0, .25, .7, 1], [.70, .86, 1.0, .98]) - v + .003, ((u if s > 0 else 1 - u) - (.20 if s > 0 else .12) * v ** 1.3 + .004) * 2)
-    T = [gonna(c, n, 'falda_seta', 1.138, lun + .055, ap + .026, 10, .015, t2, marg=.016, a0=a, a1=b, nu=43, nv=19, contorno=cn(q), coscia=co, polpaccio=po, fase=.8) for n, a, b, q in (('gonna_sx', -.16, 3.16, 1), ('gonna_dx', -3.16, .10, -1))]
+    T = [gonna(c, n, 'falda_seta', 1.138, lun + .055, ap + (.036 if L else .026), 10, .034 if L else .015, t2, marg=.030 if L else .016, a0=a, a1=b, nu=43, nv=19, contorno=cn(q), coscia=co, polpaccio=po, fase=.8) for n, a, b, q in (('gonna_sx', -.16, 3.16, 1), ('gonna_dx', -3.16, .10, -1))]
     for p in T: intero(p); f = fodera(p, .006, p.nome + '_dentro', 'fodera_corallo', .5); stira(f, 3); pz += [p, f]
     t3 = bvh_pezzi(s, *T)
-    g = gonna(c, 'grembiule', 'falda_gru', 1.142, .520 if L else .560, ap * .70, 7, .004, t3, marg=.021, a0=-.42, a1=.42, nu=17, nv=16, contorno=lambda u, v, th: interp(u, [0, .5, 1], [.90, 1.0, .90]) - v + .003, coscia=co); f = fodera(g, .005, 'grembiule_dentro', 'fodera_corallo', .5); pz += [g, f]
+    g = gonna(c, 'grembiule', 'falda_gru', 1.142, .520 if L else .560, ap * .70, 7, .008 if L else .004, t3, marg=.021, a0=-.42, a1=.42, nu=17, nv=16, contorno=lambda u, v, th: interp(u, [0, .5, 1], [.90, 1.0, .90]) - v + .003, coscia=co); f = fodera(g, .005, 'grembiule_dentro', 'fodera_corallo', .5); pz += [g, f]
     if R:      # terzo strato corto a petali, corallo
         for i, (a, b) in enumerate(((.42, 1.42), (1.36, 2.36), (2.30, 3.14))):
             q = gonna(c, f'petalo{i}_l', 'falda_petalo', 1.146, .800, .105, 5, .006, t3, marg=.022, a0=a, a1=b, nu=15, nv=11, contorno=lambda u, v, th: 1.02 - np.abs(2 * u - 1) ** 2.4 * .42 - v, coscia=co); coppia(pz, q)
