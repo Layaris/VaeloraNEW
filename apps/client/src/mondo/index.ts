@@ -5,6 +5,7 @@ import { ALBERO_GIGANTE, altezzaTerreno, appoggio, baseOggetto, type Posato, FOR
 import { FINESTRA, PEZZO, svolgi, TIPI } from './calcoli.ts';
 import { creaCantiere } from './cantiere.ts';
 import { blocchi } from './blocchi.ts';
+import { creaAria, creaTerre, DOPO, type Vesti } from './terre.ts';
 import { caricaModello, caricaTexture } from '../grafica/carica.ts';
 import { OMBRA_COPIE } from '../grafica/ombra.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
@@ -27,7 +28,7 @@ export interface Mondo {
 }
 
 /** I pezzi di un modello per nome. Se il codice ne chiede uno che nel file non c'è, lo dice con nome e file invece di rompersi più avanti. */
-class Pezzi extends Map<string, THREE.BufferGeometry> {
+export class Pezzi extends Map<string, THREE.BufferGeometry> {
   constructor(readonly file: string) { super(); }
   prendi(nome: string): THREE.BufferGeometry {
     const g = this.get(nome); if (g) return g; const radice = nome.replace(/_l\d$/, '');
@@ -36,14 +37,21 @@ class Pezzi extends Map<string, THREE.BufferGeometry> {
 }
 /** Toglie le trasformazioni di compressione: ogni pezzo diventa una geometria in metri, pronta da unire. */
 function scomponi(radice: THREE.Object3D, file: string): Pezzi {
-  const p = new Pezzi(file); radice.updateMatrixWorld(true);
-  radice.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const s = m.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), v = new THREE.Vector3(), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4);
+  const p = new Pezzi(file); for (const f of smonta(radice, p)) f(); return p;
+}
+/** Come `scomponi`, ma un pezzo per volta lasciando passare i fotogrammi: serve ai file scaricati mentre si gioca. */
+async function scomponiPiano(radice: THREE.Object3D, file: string): Promise<Pezzi> {
+  const p = new Pezzi(file); for (const f of smonta(radice, p)) { f(); await new Promise((r) => setTimeout(r, 6)); } return p;
+}
+function smonta(radice: THREE.Object3D, p: Pezzi): (() => void)[] {
+  const fare: (() => void)[] = []; radice.updateMatrixWorld(true);
+  radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) fare.push(() => { const s = m.geometry, n = s.attributes.position.count, g = new THREE.BufferGeometry(), v = new THREE.Vector3(), pos = new Float32Array(n * 3), nor = new Int8Array(n * 4);
     const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(s.attributes.position, i).applyMatrix4(m.matrixWorld).toArray(pos, i * 3); if (s.attributes.normal) { v.fromBufferAttribute(s.attributes.normal, i).applyMatrix3(nm).normalize(); nor[i * 4] = v.x * 127; nor[i * 4 + 1] = v.y * 127; nor[i * 4 + 2] = v.z * 127; } }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); const u = new Uint16Array(n * 2), c = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { u[i * 2] = s.attributes.uv.getX(i) * 65535; u[i * 2 + 1] = s.attributes.uv.getY(i) * 65535; const q = s.attributes.color; c[i * 4] = q.getX(i) * 255 + 0.5; c[i * 4 + 1] = q.getY(i) * 255 + 0.5; c[i * 4 + 2] = q.getZ(i) * 255 + 0.5; c[i * 4 + 3] = q.getW(i) * 255 + 0.5; }
-    g.setAttribute('uv', new THREE.BufferAttribute(u, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setIndex(s.index); g.computeBoundingSphere(); g.computeBoundingBox(); p.set(m.name || o.parent!.name, g); });
-  return p;
+    g.setAttribute('uv', new THREE.BufferAttribute(u, 2, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); g.setIndex(s.index); g.computeBoundingSphere(); g.computeBoundingBox(); p.set(m.name || o.parent!.name, g); }); });
+  return fare;
 }
 /** Versione leggera di un pezzo, fatta mentre si carica: niente file in più da scaricare. Toglie i pezzetti e tiene la sagoma. */
 function snella(g: THREE.BufferGeometry, quanto: number, errore: number): THREE.BufferGeometry {
@@ -66,12 +74,12 @@ const matrice = (x: number, y: number, z: number, giro: number, s = 1, sy = s) =
 /** Posa sul terreno: la base segue il pendio e non resta mai sospesa (prova in packages/mappe). */
 const posa = (a: Posato, giro: number, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(a.x, a.y, a.z), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(a.nx, a.ny, a.nz)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro * Math.PI / 180)), new THREE.Vector3(s, sy, s));
 
-type Vesti = [THREE.BufferGeometry, THREE.Material, THREE.Material?][];
 interface Quadro { x: number; z: number; r: number; m: Float32Array; c: Float32Array; sf: THREE.Sphere }
 /** Tutte le copie di una pianta o di un sasso, a quadrati di 64 m che arrivano e se ne vanno. A ogni fotogramma si scelgono i dettagli e si manda alla scheda video solo quello che si vede. */
 class Bosco {
-  private pieni: THREE.InstancedMesh[]; private radi: THREE.InstancedMesh[]; private minimi: THREE.InstancedMesh[] = []; private remoti: THREE.InstancedMesh[] = []; private ombre: THREE.InstancedMesh[]; private quadri = new Map<number, Quadro>(); private sfera = new THREE.Sphere(); private g = new THREE.Sphere(); private cc = new THREE.Vector3();
-  constructor(gruppo: THREE.Group, pieno: Vesti, rado: Vesti, minimo: Vesti | null, private vicino: number, private medio: number, readonly lontano: number, private ombraFino: number, maxVicini: number, nome: string, quanti: number, remoto: Vesti | null = null) {
+  private pieni: THREE.InstancedMesh[]; private radi: THREE.InstancedMesh[]; private minimi: THREE.InstancedMesh[] = []; private remoti: THREE.InstancedMesh[] = []; private ombre: THREE.InstancedMesh[]; private quadri = new Map<number, Quadro>(); private sfera = new THREE.Sphere(); private g = new THREE.Sphere(); private cc = new THREE.Vector3(); private intero: boolean; private stretta = 1; private pesi: number[];
+  constructor(gruppo: THREE.Group, pieno: Vesti, rado: Vesti, minimo: Vesti | null, private vicino: number, private medio: number, readonly lontano: number, private ombraFino: number, maxVicini: number, nome: string, quanti: number, remoto: Vesti | null = null, /** triangoli che la specie può costare in tutto: se si passa, i dettagli si avvicinano all'eroe */ private tetto = Infinity) {
+    const peso = (l: Vesti | null) => (l ?? []).reduce((a, [ge]) => a + ge.index!.count / 3, 0); this.pesi = [pieno, rado, minimo, remoto].map(peso); this.intero = nome.startsWith('balza');
     for (const [q] of pieno) if (!this.g.radius) this.g.copy(q.boundingSphere!); else this.g.union(q.boundingSphere!);
     const fai = (l: Vesti, n: number, ombra: boolean) => l.map(([ge, ma, om]) => { const i = new THREE.InstancedMesh(ge, ma, n); i.frustumCulled = false; i.castShadow = ombra; i.receiveShadow = true; if (om) i.customDepthMaterial = om; i.count = 0; i.visible = false; i.matrixAutoUpdate = false; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); i.name = nome + (ombra ? '_o' : l === pieno ? '_0' : l === rado ? '_1' : l === minimo ? '_2' : '_3'); gruppo.add(i); return i; });
     this.pieni = fai(pieno, vicino ? maxVicini : 1, false); this.radi = fai(rado, quanti, false); if (minimo) this.minimi = fai(minimo, quanti, false); if (remoto) this.remoti = fai(remoto, quanti, false);
@@ -84,19 +92,22 @@ class Bosco {
   }
   togli(k: number) { this.quadri.delete(k); }
   aggiorna(fr: THREE.Frustum, cam: THREE.Vector3, proietta: (c: THREE.Vector3, r: number) => boolean) {
-    let a = 0, b = 0, w = 0, e = 0, l = 0; const max = this.vicino ? this.pieni[0].instanceMatrix.count : 0, mo = this.ombraFino ? 48 : 0, tetto = this.radi[0].instanceMatrix.count, S = this.sfera;
+    let a = 0, b = 0, w = 0, e = 0, l = 0, costo = 0; const max = this.vicino ? this.pieni[0].instanceMatrix.count : 0, mo = this.ombraFino ? 48 : 0, tetto = this.radi[0].instanceMatrix.count, S = this.sfera;
     const copia = (su: THREE.InstancedMesh[], i: number, m: Float32Array, da: number) => { for (const p of su) { const o = p.instanceMatrix.array, t = i * 16; for (let k = 0; k < 16; k++) o[t + k] = m[da + k]; } };
+    for (let prova = 0; prova < 6; prova++) { a = b = w = e = l = 0; const vicino = this.vicino * this.stretta, medio = this.medio * this.stretta;
     for (const q of this.quadri.values()) {
       const dq = Math.hypot(q.x - cam.x, q.z - cam.z) - q.r; if (dq > this.lontano) continue; const visto = fr.intersectsSphere(q.sf), ombra = dq < this.ombraFino; if (!visto && !ombra) continue; const { m, c } = q;
       for (let i = 0, n = m.length / 16; i < n; i++) {
         const j = i * 4, k = i * 16, r = c[j + 3], dx = c[j] - cam.x, dz = c[j + 2] - cam.z, d = Math.sqrt(dx * dx + dz * dz) - r; if (d > this.lontano) continue;
-        const bx = m[k + 12] - cam.x, bz = m[k + 14] - cam.z; if (bx * bx + bz * bz < 12.25) continue; // lezione VE4: mai tronchi addosso alla camera
+        const bx = m[k + 12] - cam.x, bz = m[k + 14] - cam.z; if (bx * bx + bz * bz < 12.25 && !this.intero) continue; // lezione VE4: mai tronchi addosso alla camera
         S.center.set(c[j], c[j + 1], c[j + 2]); S.radius = r;
         if (ombra && d < this.ombraFino && w < mo && proietta(S.center, r)) { copia(this.ombre, w, m, k); w++; }
         if (!visto || !fr.intersectsSphere(S)) continue;
-        if (d < this.vicino && a < max) copia(this.pieni, a++, m, k); else if (d > this.medio * 3.4 && this.remoti.length) { if (l < tetto) copia(this.remoti, l++, m, k); } else if (d > this.medio && this.minimi.length) { if (e < tetto) copia(this.minimi, e++, m, k); } else if (b < tetto) copia(this.radi, b++, m, k);
+        if (d < vicino && a < max) copia(this.pieni, a++, m, k); else if (d > medio * 3.4 && this.remoti.length) { if (l < tetto) copia(this.remoti, l++, m, k); } else if (d > medio && this.minimi.length) { if (e < tetto) copia(this.minimi, e++, m, k); } else if (b < tetto) copia(this.radi, b++, m, k);
       }
     }
+    costo = a * this.pesi[0] + b * this.pesi[1] + e * this.pesi[2] + l * this.pesi[3]; if (costo <= this.tetto || this.stretta < 0.3) break; this.stretta *= 0.88; }
+    if (this.stretta < 1 && costo < this.tetto * 0.6) this.stretta = Math.min(1, this.stretta * 1.02);
     const chiudi = (su: THREE.InstancedMesh[], n: number) => { for (const p of su) { p.count = n; p.visible = n > 0; if (n) { p.instanceMatrix.clearUpdateRanges(); p.instanceMatrix.addUpdateRange(0, n * 16); p.instanceMatrix.needsUpdate = true; } } };
     chiudi(this.pieni, a); chiudi(this.radi, b); chiudi(this.minimi, e); chiudi(this.remoti, l); chiudi(this.ombre, w); for (const o of this.ombre) o.userData.n = w;
   }
@@ -113,7 +124,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const { qualita: q, renderer } = opz, livello = LIVELLI[q]; let fatti = 0; const avanza = <T>(p: Promise<T>) => p.then((v) => { opz.avanzamento?.(++fatti / 7); return v; });
   const filtro = Math.min(livello.anisotropia, renderer.capabilities.getMaxAnisotropy());
   // il terreno si prepara in disparte mentre arrivano i modelli
-  const terreno = creaTerreno(q, cantiere, renderer); terreno.servi(nasce.x, nasce.z); await MeshoptSimplifier.ready;
+  const terreno = creaTerreno(q, cantiere, renderer); terreno.servi(nasce.x, nasce.z); await MeshoptSimplifier.ready; const aria = creaAria(); aria.scatta(nasce.x, nasce.z);
   const [, l0, l1, nat, foglie, nuvole] = await Promise.all([avanza(caricaStrati(filtro)), avanza(caricaModello('/modelli/edifici/borgo_l0.glb')), avanza(caricaModello('/modelli/edifici/borgo_l1.glb')), avanza(caricaModello('/modelli/natura/natura.glb')), avanza(caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)), avanza(caricaTexture(q === 'bassa' || q === 'media' ? '/texture/mondo/nuvole_piccole.webp' : '/texture/mondo/nuvole.webp', false, true))]);
   const E0 = scomponi(l0.scene, 'borgo_l0.glb'), E1 = scomponi(l1.scene, 'borgo_l1.glb'), N = scomponi(nat.scene, 'natura.glb'), B = blocchi(); const radice = new THREE.Group(); radice.name = 'mondo'; radice.matrixAutoUpdate = false; scena.add(radice); radice.add(terreno.gruppo); uniformi.uAlt.value = terreno.altezze;
   const lievi = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), ombreE = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), una = (m: typeof lievi, g: THREE.BufferGeometry, k: number, e: number) => { let o = m.get(g); if (!o) m.set(g, o = snella(g, k, e)); return o; };
@@ -135,37 +146,42 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
 
   // --- edifici: un disegno per gruppo, due dettagli
   const statici: { m: THREE.Mesh; c: THREE.Sphere; pieno: [number, number]; rado: [number, number]; lieve: [number, number]; /** luogo nuovo: fin dove si vede, in parti di `vista` */ terre: number; piccolo: boolean; ombra: boolean }[] = []; const senzaOmbra = { bassa: /lontane|oltre|sottili|campi|podere|sud|arredi|banco/, media: /lontane|campi/, alta: null, ultra: null }[q]; const vista = { bassa: 70, media: 110, alta: 170, ultra: 260 }[q]; const gruppi = new Map<string, typeof POSE>(); const SOTTILI = /lanterna|stendardo|tettoia|bancarella|staccionata|paletto|cavalletto|rastrelliera|pozzo|carretto|tavolo/;
-  const TERRE = new Set(POSE_TERRE.map((p) => 'terre_' + p.g)); for (const p of POSE_TERRE) { const g = 'terre_' + p.g; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(p); }
+  const TERRE = new Set(POSE_TERRE.map((p) => 'terre_' + p.g)); for (const p of POSE_TERRE) { if (p.m === 'cedro_nero') continue; const g = 'terre_' + p.g; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(p); }
   for (const [i, p] of POSE.entries()) { const g = p.g === 'sud' && /casa|padiglione/.test(p.m) || p.m === 'casa_bassa' || p.g === 'lontane' || p.g === 'campi' ? p.g + '_' + i : SOTTILI.test(p.m) ? (p.z > 9 ? 'sottili_sud' : p.z > -16 ? 'sottili' : p.z > -55 ? 'sottili_nord' : 'sottili_' + p.g) : p.g; if (!gruppi.has(g)) gruppi.set(g, []); gruppi.get(g)!.push(p); }
   const ostacoliCamera: THREE.Box3[] = []; const giri: { inv: THREE.Matrix4; b: THREE.Box3 }[] = [];
   const fermo = (g: THREE.BufferGeometry, mat: THREE.Material, ombra = true) => { const m = new THREE.Mesh(g, mat); m.castShadow = ombra; m.receiveShadow = true; m.matrixAutoUpdate = false; radice.add(m); return m; };
-  for (const [nome, pp] of gruppi) {
+  let T: Pezzi | null = null; const componi = (nome: string, pp: typeof POSE) => {
     const v0: { g: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [], vp: typeof v0 = [], v1: typeof v0 = [], vl: typeof v0 = [], vo: typeof v0 = [];
-    for (const p of pp) { const ba = baseOggetto(p), m = ba ? posa(appoggio(p.x, p.z, ...ba), p.giro, p.s) : matrice(p.x, altezzaTerreno(p.x, p.z) + (p.y ?? 0) - 0.03, p.z, p.giro, p.s), g = E0.get(p.m) ?? N.get(p.m) ?? B.get(p.m); if (!g) { console.warn('manca il modello', p.m); continue; } const k = E1.get(p.m) ?? N.get(p.m + '_l1'); if (k) { v1.push({ g: k, m }); vl.push({ g: lieve(k), m }); vo.push({ g: perOmbra(k), m }); if ((q !== 'bassa' || p.m === 'forgia') && (q === 'ultra' || p.g !== 'lontane' || p.m === 'casa_bassa')) v0.push({ g, m }); } else if (q !== 'bassa' || g.index!.count < 9000) { vp.push({ g, m }); const e = g.index!.count > 900 ? lieve(g) : g; vl.push({ g: e, m }); vo.push({ g: e, m }); }
+    for (const p of pp) { const ba = baseOggetto(p), m = ba ? posa(appoggio(p.x, p.z, ...ba), p.giro, p.s) : matrice(p.x, altezzaTerreno(p.x, p.z) + (p.y ?? 0) - 0.03, p.z, p.giro, p.s), g = E0.get(p.m) ?? N.get(p.m) ?? T?.get(p.m) ?? B.get(p.m); if (!g) { console.warn('manca il modello', p.m); continue; } const k = E1.get(p.m) ?? N.get(p.m + '_l1') ?? T?.get(p.m + '_l1'); if (k) { v1.push({ g: k, m }); vl.push({ g: lieve(k), m }); vo.push({ g: perOmbra(k), m }); if ((q !== 'bassa' || p.m === 'forgia') && (q === 'ultra' || p.g !== 'lontane' || p.m === 'casa_bassa')) v0.push({ g, m }); } else if (q !== 'bassa' || g.index!.count < 9000) { vp.push({ g, m }); const e = g.index!.count > 900 ? lieve(g) : g; vl.push({ g: e, m }); vo.push({ g: e, m }); }
       if (/casa|padiglione/.test(p.m)) { const b = g.boundingBox!.clone(); b.min.x += 1.2; b.max.x -= 1.2; b.min.z += 1.2; b.max.z -= 1.2; giri.push({ inv: m.clone().invert(), b }); } }
     // indici in fila: [case intere][arredi][case leggere][tutto snello][tutto per l'ombra]. Vicino i primi due tratti, a media distanza il secondo e il terzo, lontano il quarto, nelle ombre il quinto.
     const conta = (v: typeof v0) => v.reduce((a, b) => a + b.g.index!.count, 0), a = conta(v0), b = conta(vp), c = conta(v1), l = conta(vl), om = conta(vo), m = fermo(unisci([...v0, ...vp, ...v1, ...vl, ...vo]), nome.startsWith('sottili') || TERRE.has(nome) ? sottile : solido), gg = m.geometry; m.name = nome;
     const s = { m, c: gg.boundingSphere!, pieno: (a && !(q === 'media' && /sottili/.test(nome)) ? [0, a + b] : [a, b + c]) as [number, number], rado: [a, b + c] as [number, number], lieve: [a + b + c, l] as [number, number], terre: TERRE.has(nome) ? (/cedro|cerchio|cripta|bocca/.test(nome) ? 2.6 : 1.1) : 0, piccolo: /sottili|arredi|banco|rovina|ponte|podere|campi|oltre/.test(nome), ombra: TERRE.has(nome) ? q !== 'bassa' : !senzaOmbra?.test(nome) }; statici.push(s);
     m.onBeforeShadow = () => { gg.setDrawRange(a + b + c + l, om); }; m.onAfterShadow = () => { gg.setDrawRange(...(m.userData.ora as [number, number])); }; m.userData.ora = s.pieno;
-  }
+  };
+  for (const [nome, pp] of gruppi) if (!pp.some((p) => DOPO.test(p.m))) componi(nome, pp);
 
   // --- natura
   const coppia = (n: string, l = ''): Vesti => [[N.prendi(n + '_legno' + l), solidoC, ombraC], [N.prendi(n + '_foglie' + l), verdeC, ombraVC]];
   const boschi = new Map<number, Bosco>(), vicino = { bassa: 0, media: 16, alta: 40, ultra: 80 }[q], medio = { bassa: 9, media: 22, alta: 62, ultra: 130 }[q], lontano = { bassa: 150, media: 240, alta: 420, ultra: 600 }[q], per = <T>(v: Record<Qualita, T>) => v[q];
-  for (const v of [0, 1] as const) { const n = TIPI[v]; boschi.set(v, new Bosco(radice as THREE.Group, coppia(n), coppia(n, '_l1'), coppia(n, '_l2'), vicino, medio, lontano, per({ bassa: 12, media: 24, alta: 32, ultra: 50 }), q === 'media' ? 5 : 60, n, per({ bassa: 400, media: 900, alta: 1800, ultra: 2600 }), coppia(n, '_l3'))); }
+  for (const v of [0, 1] as const) { const n = TIPI[v]; boschi.set(v, new Bosco(radice as THREE.Group, coppia(n), coppia(n, '_l1'), coppia(n, '_l2'), vicino, medio, lontano, per({ bassa: 12, media: 24, alta: 32, ultra: 50 }), q === 'media' ? 5 : 60, n, per({ bassa: 400, media: 900, alta: 1800, ultra: 2600 }), coppia(n, '_l3'), per({ bassa: 30e3, media: 68e3, alta: 30e4, ultra: 9e5 }))); }
   for (const [k, f] of ['a', 'b', 'c'].entries()) { const ces = (l = ''): Vesti => [[N.prendi(`cespuglio_${f}_foglie${l}`), verdeC, ombraVC]]; boschi.set(2 + k, new Bosco(radice as THREE.Group, ces(), ces('_l1'), null, vicino * 0.9, 0, per({ bassa: 50, media: 90, alta: 170, ultra: 260 }), per({ bassa: 0, media: 0, alta: 32, ultra: 50 }), 24, 'cespuglio', 500)); }
   for (const [k, t] of ['roccia_a', 'roccia_b', 'roccia_c'].entries()) boschi.set(5 + k, new Bosco(radice as THREE.Group, [[N.prendi(t), solidoC, ombraC]], [[N.prendi(t + '_l1'), solidoC, ombraC]], null, vicino * 0.8, 0, per({ bassa: 70, media: 130, alta: 210, ultra: 300 }), per({ bassa: 9, media: 24, alta: 34, ultra: 50 }), 30, t, 700));
   const minuti = (t: number, g: THREE.BufferGeometry, m: THREE.Material, fino: number, quanti: number) => { if (fino) boschi.set(t, new Bosco(radice as THREE.Group, [[g, m]], [[g, m]], null, 0, 0, fino, 0, 1, TIPI[t], quanti)); };
   minuti(8, N.prendi('sassolino'), solidoC, per({ bassa: 16, media: 30, alta: 48, ultra: 80 }), 900); minuti(9, N.prendi('canna'), fronda, per({ bassa: 0, media: 45, alta: 90, ultra: 140 }), 400); minuti(10, N.prendi('felce'), verdeC, per({ bassa: 0, media: 34, alta: 70, ultra: 110 }), 1200); minuti(11, q === 'media' ? mezza(N.prendi('ciuffo')) : N.prendi('ciuffo'), fronda, per({ bassa: 0, media: 38, alta: 62, ultra: 100 }), 4000);
   // piante e sassi arrivano a quadrati di 64 m, un po' prima di vedersi, e se ne vanno quando restano indietro
-  const qui = new Map<number, 'arriva' | 'c\'è'>(), quanto = Math.max(...[...boschi.values()].map((b) => b.lontano)) + 60, meta = 8; let seminato = '';
+  const qui = new Map<number, 'arriva' | 'c\'è'>(), arrivati = new Map<number, [number, number, Float32Array[]]>(), quanto = Math.max(...[...boschi.values()].map((b) => b.lontano)) + 60, meta = 8; let seminato = '';
   const semina = (x: number, z: number, subito = false) => {
     const cx = Math.floor(x / PEZZO), cz = Math.floor(z / PEZZO), ora = `${cx},${cz}`; if (ora === seminato && !subito) return; seminato = ora; const l = Math.ceil(quanto / PEZZO) + 1;
-    for (let i = cx - l; i <= cx + l; i++) for (let j = cz - l; j <= cz + l; j++) { if (i < -meta || j < -meta || i >= meta || j >= meta) continue; const d = Math.hypot((i + 0.5) * PEZZO - x, (j + 0.5) * PEZZO - z) - PEZZO * 0.71, k = (i + 64) * 128 + j + 64; if (d > quanto) continue; const s = qui.get(k), posa = (v: Float32Array[]) => { if (qui.get(k) !== 'arriva') return; qui.set(k, 'c\'è'); for (const [t, b] of boschi) b.metti(k, i, j, v[t]); };
+    for (let i = cx - l; i <= cx + l; i++) for (let j = cz - l; j <= cz + l; j++) { if (i < -meta || j < -meta || i >= meta || j >= meta) continue; const d = Math.hypot((i + 0.5) * PEZZO - x, (j + 0.5) * PEZZO - z) - PEZZO * 0.71, k = (i + 64) * 128 + j + 64; if (d > quanto) continue; const s = qui.get(k), posa = (v: Float32Array[]) => { if (qui.get(k) !== 'arriva') return; qui.set(k, 'c\'è'); arrivati.set(k, [i, j, v]); for (const [t, b] of boschi) b.metti(k, i, j, v[t]); };
       if (subito && d < 30 && s !== 'c\'è') { qui.set(k, 'arriva'); posa(svolgi({ t: 'natura', tx: i, tz: j })); } else if (!s) { qui.set(k, 'arriva'); cantiere.chiedi({ t: 'natura', tx: i, tz: j }, 10, posa); } }
-    for (const [k, s] of qui) { const i = Math.floor(k / 128) - 64, j = (k % 128) - 64; if (s === 'c\'è' && Math.hypot((i + 0.5) * PEZZO - x, (j + 0.5) * PEZZO - z) > quanto + 160) { qui.delete(k); for (const b of boschi.values()) b.togli(k); } }
+    for (const [k, s] of qui) { const i = Math.floor(k / 128) - 64, j = (k % 128) - 64; if (s === 'c\'è' && Math.hypot((i + 0.5) * PEZZO - x, (j + 0.5) * PEZZO - z) > quanto + 160) { qui.delete(k); arrivati.delete(k); for (const b of boschi.values()) b.togli(k); } }
   };
   semina(nasce.x, nasce.z);
+  const terre = creaTerre({ q, radice, vicino, lontano, solido: solidoC, unico: solido, ombra: ombraC, altezza: altezzaTerreno,
+    apri: async (file) => scomponiPiano((await caricaModello('/modelli/' + file)).scene, file),
+    bosco: (t, ...a) => { const b = new Bosco(radice, ...a); for (const [k, [i, j, v]] of arrivati) b.metti(k, i, j, v[t]); boschi.set(t, b); },
+    luoghi: (p) => { T = p; return [...gruppi].filter(([, pp]) => pp.some((o) => DOPO.test(o.m))).map(([nome, pp]) => () => componi(nome, pp)); } });
   const acqua = creaAcqua(q); radice.add(acqua);
   const gig = q === 'bassa' ? '_l2' : q === 'media' ? '_l1' : '', mg = matrice(ALBERO_GIGANTE.x, altezzaTerreno(ALBERO_GIGANTE.x, ALBERO_GIGANTE.z) - 0.05, ALBERO_GIGANTE.z, ALBERO_GIGANTE.giro);
   // [si vede][fa ombra]: due tratti della stessa geometria, l'ombra usa sempre un albero più leggero
@@ -188,13 +204,14 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const su = new THREE.Vector3(0, 1, 0), dx = new THREE.Vector3().crossVectors(su, DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), cen = new THREE.Vector3();
   // un oggetto fa ombra solo se l'ombra cade dove si guarda: si segue la sua sfera lungo la luce
   const sfO = new THREE.Sphere(), proietta = (c: THREE.Vector3, r: number) => { sfO.radius = r; for (let k = 0; k < 4; k++) { sfO.center.copy(c).addScaledVector(DIR_SOLE, -r * 0.55 * k); if (fr.intersectsSphere(sfO)) return true; } return false; };
-  await cantiere.vuoto(230); terreno.avvia(); let ultimo = { x: nasce.x, z: nasce.z };
+  await Promise.all([cantiere.vuoto(230), avanza(terre.serve(nasce.x, nasce.z, true))]); terreno.avvia(); let ultimo = { x: nasce.x, z: nasce.z };
   return {
-    sole, puntiFuoco: [fuoco], pronto: () => cantiere.vuoto(),
+    sole, puntiFuoco: [fuoco], pronto: async () => { await cantiere.vuoto(); await terre.serve(ultimo.x, ultimo.z, true); },
     aggiorna(_dt, tempo, camera, g) {
-      if (Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 12) { const salto = Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 90; ultimo = { x: g.x, z: g.z }; cantiere.centro(g.x, g.z); terreno.servi(g.x, g.z, salto); semina(g.x, g.z, salto); }
+      if (Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 12) { const salto = Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 90; ultimo = { x: g.x, z: g.z }; cantiere.centro(g.x, g.z); terreno.servi(g.x, g.z, salto); semina(g.x, g.z, salto); if (salto) aria.scatta(g.x, g.z); void terre.serve(g.x, g.z); }
+      terre.aggiorna(cam, tempo); aria.aggiorna(_dt, g.x, g.z);
       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
-      const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = 0.22 + 0.73 * val; sole.intensity = 4.9 * (1 - 0.09 * val); sole.color.setRGB(1, 0.85 + 0.015 * val, 0.62 + 0.07 * val);
+      const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = (0.22 + 0.73 * val) * (1 - 0.18 * aria.bosco); sole.intensity = 4.9 * (1 - 0.09 * val) * (1 - 0.22 * aria.bosco) * (1 - 0.10 * aria.brace) * (1 - 0.14 * aria.tumuli); sole.color.setRGB(1, 0.85 + 0.015 * val - 0.07 * aria.brace, 0.62 + 0.07 * val - 0.12 * aria.brace + 0.10 * aria.tumuli);
       // sole agganciato ai texel dell'ombra: niente tremolio mentre si cammina
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
@@ -209,7 +226,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       for (let i = 1; i <= 6; i++) { const k = i / 6, x = da.x + (a.x - da.x) * k, z = da.z + (a.z - da.z) * k; if (da.y + (a.y - da.y) * k < altezzaTerreno(x, z) + 0.35) { libera = Math.min(libera, tot * (i - 1) / 6 + 0.1); break; } }
       return Math.max(1.2, libera);
     },
-    libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terreno.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
+    libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terre.libera(); terreno.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
   };
 }
 /** Solo la prima metà dei fili: a media qualità il ciuffo resta un ciuffo e costa la metà. */

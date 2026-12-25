@@ -26,6 +26,12 @@ export function creaTerreno(q: Qualita, cantiere: Cantiere, renderer: THREE.WebG
     if (vive) for (const [n, grande, l] of [['pesi', pesi, n1], ['altezze', altezze, m1], ['pesi2', pesi2, m1]] as const) { const p = piastre[n]; (p.image.data as Uint8Array).set(s[n] as Uint8Array); renderer.copyTextureToTexture(p, grande, null, dove.set(i * l, j * l)); }
     for (const f of sente) f(i, j);
   };
+  // dopo un salto la carta di un quadrato può tardare: finché non arriva ci sta una versione grossa (un punto ogni 8 m), sfumata. Senza, quel quadrato resta terra nuda con i bordi dritti
+  const GR = 8, abbozza = (tx: number, tz: number) => {
+    const s = svolgi({ t: 'suolo', tx, tz, N: GR, M: GR }), i = posto(tx), j = posto(tz);
+    const spalma = (da: ArrayLike<number>, in_: Uint8Array | Uint16Array, l: number, lato: number, canali: number) => { for (let r = 0; r < l; r++) { const v = Math.min(GR - 1, Math.max(0, ((r + 0.5) / l) * GR - 0.5)), v0 = Math.floor(v), v1 = Math.min(GR - 1, v0 + 1), fv = v - v0; for (let c = 0; c < l; c++) { const u = Math.min(GR - 1, Math.max(0, ((c + 0.5) / l) * GR - 0.5)), u0 = Math.floor(u), u1 = Math.min(GR - 1, u0 + 1), fu = u - u0, o = ((j * l + r) * lato + i * l + c) * canali; for (let k = 0; k < canali; k++) in_[o + k] = (da[(v0 * GR + u0) * canali + k] * (1 - fu) + da[(v0 * GR + u1) * canali + k] * fu) * (1 - fv) + (da[(v1 * GR + u0) * canali + k] * (1 - fu) + da[(v1 * GR + u1) * canali + k] * fu) * fv; } } };
+    spalma(s.pesi, d, n1, N, 4); spalma(s.pesi2, d2, m1, M, 4); for (let r = 0; r < m1; r++) for (let c = 0; c < m1; c++) h[(j * m1 + r) * M + i * m1 + c] = s.altezze[Math.floor((r / m1) * GR) * GR + Math.floor((c / m1) * GR)]; // le altezze sono mezze virgole: non si possono mescolare
+  };
   // pelo dell'acqua lungo il ruscello, da ovest a est: serve alla riva bagnata
   const la = new Uint16Array(256); for (let i = 0; i < 256; i++) la[i] = THREE.DataUtils.toHalfFloat(quotaRuscello(RUSCELLO.da + ((i + 0.5) / 256) * (RUSCELLO.a - RUSCELLO.da)) - 0.13); const pelo = new THREE.DataTexture(la, 256, 1, THREE.RedFormat, THREE.HalfFloatType); pelo.minFilter = pelo.magFilter = THREE.LinearFilter; pelo.needsUpdate = true;
   const mat = materialeTerreno(q, pesi, FINESTRA, pesi2, pelo), gruppo = new THREE.Group(); gruppo.name = 'terreno'; const pezzi: Pezzo[] = [], T = lato / PEZZO / 2, vl = (GIRI[2] + 3) ** 2, tl = (GIRI[2] + 2) ** 2 * 6;
@@ -44,8 +50,9 @@ export function creaTerreno(q: Qualita, cantiere: Cantiere, renderer: THREE.WebG
     if (chiave === prima) return; prima = chiave; const a = ixl.array as Uint32Array; for (const [s, da] of visti) for (let j = 0; j < s.length; j++) a[k++] = s[j] + da; ixl.clearUpdateRanges(); ixl.addUpdateRange(0, k); ixl.needsUpdate = true; gl.setDrawRange(0, k); ml.visible = k > 0; };
   /** Chiede quello che serve attorno a un punto. Con `subito` i quadrati sotto i piedi si fanno qui e ora (dopo un salto da un capo all'altro della mappa). */
   const servi = (x: number, z: number, subito = false) => {
-    const cx = Math.round(x / PEZZO), cz = Math.round(z / PEZZO); for (let i = cx - LATI / 2; i < cx + LATI / 2; i++) for (let j = cz - LATI / 2; j < cz + LATI / 2; j++) { const k = posto(j) * LATI + posto(i), c = chiave(i, j); if (atteso[k] === c && !(subito && chi[k] !== c)) continue; atteso[k] = c; if (chi[k] === c) continue;
-      if (subito && Math.max(Math.abs((i + 0.5) * PEZZO - x), Math.abs((j + 0.5) * PEZZO - z)) < 70) stendi(i, j, svolgi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 })); else cantiere.chiedi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 }, 0, (s) => stendi(i, j, s)); }
+    const cx = Math.round(x / PEZZO), cz = Math.round(z / PEZZO); let abbozzi = 0; for (let i = cx - LATI / 2; i < cx + LATI / 2; i++) for (let j = cz - LATI / 2; j < cz + LATI / 2; j++) { const k = posto(j) * LATI + posto(i), c = chiave(i, j); if (atteso[k] === c && !(subito && chi[k] !== c)) continue; atteso[k] = c; if (chi[k] === c) continue;
+      if (subito && Math.max(Math.abs((i + 0.5) * PEZZO - x), Math.abs((j + 0.5) * PEZZO - z)) < 70) stendi(i, j, svolgi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 })); else { if (subito) { abbozza(i, j); abbozzi++; } cantiere.chiedi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 }, 0, (s) => stendi(i, j, s)); } }
+    if (abbozzi) pesi.needsUpdate = altezze.needsUpdate = pesi2.needsUpdate = true;
     for (const p of pezzi) { const dd = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)); chiedi(p, 2, dd < 190 ? -60 : 40); if (dd < 48 + 30) chiedi(p, 0, -40); else if (dd > 124 && p.chiesto[0]) { p.chiesto[0] = false; p.g[0]?.dispose(); p.g[0] = null; } if (dd < lontano + 34) chiedi(p, 1, -50); else if (dd > lontano + 96 && p.chiesto[1]) { p.chiesto[1] = false; p.g[1]?.dispose(); p.g[1] = null; }
       if (subito && dd < 48) for (const v of [2, 1, 0]) if (v === 2 ? !p.sf : !p.g[v]) arriva(p, v, svolgi({ t: 'forma', tx: p.tx, tz: p.tz, n: GIRI[v], lontano: v > 0 })); }
   };

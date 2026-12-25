@@ -9,7 +9,7 @@ const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
   rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], catasta: [1.0, 0.5], ceppo: 0.42, cesti: 0.6, mola: 0.5, tronco_caduto: [2.4, 0.7], tana: [6.2, 3.4], albero_secco: 0.5,
-  manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, porta_cripta: [3.4, 1.4],
+  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, porta_cripta: [3.4, 1.4],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
@@ -37,7 +37,7 @@ const attorno = (m: string, a: number, d: number, giro = 0, s = 1): Posa => P('r
 export const POSE: Posa[] = [
   P('portale', 'portale', PORTALE.x, PORTALE.z, PORTALE.giro, 0.93),
   P('forgia', 'forgia', FORGIA.x, FORGIA.z, FORGIA.giro, FORGIA.s), P('forgia', 'tettoia', -8.9, -6.6, 14, 0.86), P('forgia', 'stendardo', -6.95, -2.7, 4), P('forgia', 'cavalletto', -7.6, -4.4, 60), P('forgia', 'paletto', -6.2, -1.9), P('forgia', 'casse', -9.6, -10.0, 30), P('forgia', 'botti', -11.6, -10.6, 0),
-  P('casa', 'casa_alta', 17.7, -12.2, -100, 1.1), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.0, -3.2, 12), P('casa', 'casse', 10.3, -5.4, -20), P('casa', 'giare', 8.0, -9.4), P('casa', 'lanterna', 8.1, -16.8, 0, 0.7),
+  P('casa', 'casa_alta', 17.7, -12.2, -100, 1.1), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.0, -3.2, 12), P('casa', 'casse', 10.3, -5.4, -20), P('casa', 'giare', 8.0, -9.4), P('casa', 'lanterna', 10.1, -21.7, 0, 0.7),
   P('banco', 'bancarella', 9.2, 3.3, -48), P('banco', 'paletto', 7.1, -0.5, 0, 1.25), P('banco', 'casse', 9.2, -1.0, 24), P('banco', 'botti', 13.4, 1.2),
   P('arredi', 'lanterna', -1.7, -19.6, 0, 0.95), P('arredi', 'lanterna', 15.2, -21.4, 0, 0.8), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('forgia', 'giare', -8.9, -11.0),
   ...fila('arredi', -12.6, -11.6, -4.6, -13.6), ...fila('arredi', -5.6, -24.6, -1.6, -24.0), ...fila('arredi', 12.6, -23.6, 16.6, -24.2), ...fila('arredi', 0.6, -28, 0.2, -40), ...fila('arredi', 10.6, -28, 10.2, -38), P('arredi', 'sacchi', 14.6, -26.4),
@@ -49,7 +49,7 @@ export const POSE: Posa[] = [
   P('rovina', 'rovina_arco', ROVINA.x - 3.2, ROVINA.z - 1.2, ROVINA.giro), attorno('rovina_colonna', 0.5, 5.2), attorno('rovina_moncone', 1.45, 5.4, 30), attorno('rovina_colonna', 2.5, 5.6, 80, 0.86), attorno('rovina_moncone', -0.55, 5.2, 10), attorno('rovina_colonna', -1.5, 5.5, 200, 1.1), attorno('rovina_blocchi', 1.0, 3.6, 40), attorno('rovina_blocchi', -1.1, 7.6, 160, 0.9), attorno('rovina_blocchi', 2.9, 8.2, 250, 1.15),
   P('casa', 'rastrelliera', 8.6, -7.4, 16),
   // mestieri: carbone, legna, mola, secchi vicino alla forgia; ceste e giare vicino al banco
-  P('forgia', 'cesti', -11.6, 3.7, -30), P('forgia', 'catasta', -7.9, -8.0, 14), P('forgia', 'ceppo', -6.6, -6.2, 40), P('forgia', 'mola', -6.1, -0.5, 60), P('forgia', 'secchi', -7.7, -3.5, 10),
+  P('forgia', 'cesti', -11.6, 3.7, -30), P('forgia', 'catasta', -7.9, -8.0, 14), P('forgia', 'ceppo', -6.6, -6.2, 40), P('forgia', 'mola', -5.75, -3.3, 60), P('forgia', 'secchi', -7.7, -3.5, 10),
   P('banco', 'cesti', 6.9, 0.4, 100, 0.95), P('banco', 'secchi', 11.6, -2.2, 0), P('casa', 'cesti', 9.9, -1.6, 200, 0.9), P('casa', 'botti', 11.8, -4.2, 60),
   // vita oltre il portale: siepi di oggetti davanti alle case e lungo la strada
   P('oltre', 'botti', -7.4, -39.8, 40), P('oltre', 'casse', -10.2, -41.2, 15), P('oltre', 'giare', -16.4, -41.6, 0), P('oltre', 'lanterna', -0.6, -44.5, 0, 0.85), P('oltre', 'lanterna', 11, -40.5, 0, 0.85), P('oltre', 'tavolo', -11.8, -40.6, 8), P('oltre', 'carretto', 13.6, -36.6, 120), P('oltre', 'stendardo', -6.6, -38.6, 6), P('oltre', 'stendardo', 15.6, -39.5, -10), P('oltre', 'sacchi', -8.9, -40.2), P('oltre', 'casse', 14.8, -31.6, -30), P('oltre', 'bancarella', -7.6, -33.4, 58, 0.9), P('oltre', 'giare', -5.6, -31.2, 40), ...fila('oltre', -17.4, -29.5, -10.2, -31), ...fila('oltre', 11, -42.5, 17.6, -45), ...fila('oltre', -1, -46, -1.6, -55),
@@ -136,7 +136,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   for (const t of alberi) for (let k = 0; k < 2; k++) { const a = r() * 6.283, d = 0.6 + r() * 1.2; ciuffo(t.x + Math.cos(a) * d, t.z + Math.sin(a) * d); }
   for (const b of branchi) for (let i = 0; i < 520; i++) { const a = r() * 6.283, d = b.raggio * (0.72 + 0.62 * Math.sqrt(r())); if (Math.sin(a * 3 + b.x) + Math.sin(a * 7 + b.z) * 0.6 < -0.5) continue; ciuffo(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d); }
   // Borgo: ciuffi ai piedi di steccati, muri e lanterne, sassi al bordo del prato
-  const SEMINA: Record<string, [number, number]> = { '8.1,-16.8': [9.1, -16.6], '15.2,-21.4': [13.6, -21.4] }, sparsi = POSE.map((p) => { const q = p.m === 'lanterna' ? SEMINA[`${p.x},${p.z}`] : undefined; return q ? { ...p, x: q[0], z: q[1] } : p; }); // due lanterne spostate dopo la semina: il caso le conta dov'erano, così il resto della valle non si rimescola
+  const SEMINA: Record<string, [number, number]> = { '10.1,-21.7': [9.1, -16.6], '15.2,-21.4': [13.6, -21.4] }, sparsi = POSE.map((p) => { const q = p.m === 'lanterna' ? SEMINA[`${p.x},${p.z}`] : undefined; return q ? { ...p, x: q[0], z: q[1] } : p; }); // due lanterne spostate dopo la semina: il caso le conta dov'erano, così il resto della valle non si rimescola
   const larghi = sparsi.map((p) => (/casa|padiglione/.test(p.m) ? 6.4 : /bancarella/.test(p.m) ? 2.6 : 0.5));
   const ingombro = (x: number, z: number) => { let m = lungo(FORGIA.x - x, FORGIA.z - z) - 5; for (let k = 0; k < sparsi.length; k++) m = Math.min(m, lungo(sparsi[k].x - x, sparsi[k].z - z) - larghi[k]); return m; };
   for (let i = 0; i < 1500; i++) { const x = -20 + r() * 40, z = -24 + r() * 42, d = ingombro(x, z), prato = suoloBorgo(x, z), q = r(), s = r(), g = r() * 360; if (d < 0.1) continue;

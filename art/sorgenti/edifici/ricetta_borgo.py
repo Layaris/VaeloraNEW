@@ -132,6 +132,7 @@ def forgia():
     tetto(A, B, y, B*.9, g=B, prof=gi+.25, k=.85, alza=.36, spinta=.24, c=1.6, sporto=gi).costruisci(m, tinta=.5)
     q = (gi+.25)/B; y2 = y+B*.9*(.85*q+.15*q**1.9); lx2, lz2 = lx-.25, lz-.25
     m.blocco(-lx2, y+.5, -lz2, lx2, y2+.62, lz2, 'assi', tinta=.42, smusso=0, seg=1.0)
+    m.riquadro((-lx2, y+.5, -lz2), (lx2, y+.5, -lz2), (lx2, y+.5, lz2), (-lx2, y+.5, lz2), strato='assi', seg=(6, 4), tinta=.36)      # soffitto: da sotto non si vede il cielo dentro il tetto
     for z in (-lz2, lz2): m.trave((-lx2-.5, y2+.12, z), (lx2+.5, y2+.12, z), .2, .22, tinta=.46); m.trave((-lx2-.7, y2+.52, z), (lx2+.7, y2+.52, z), .24, .28, tinta=.46)
     for x in (-lx2, lx2): m.trave((x, y2+.12, -lz2-.5), (x, y2+.12, lz2+.5), .2, .22, tinta=.46); m.trave((x, y2+.52, -lz2-.7), (x, y2+.52, lz2+.7), .24, .28, tinta=.46)
     for i in range(7): x = -lx2+2*lx2*i/6; m.trave((x, y2, lz2+.03), (x, y2+.6, lz2+.03), .13, .13, tinta=.48, testa=False)

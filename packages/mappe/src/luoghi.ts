@@ -1,7 +1,7 @@
 // Gli oggetti dei luoghi nuovi della valle: segni che si vedono da lontano, accampamenti, orti, cortile dei manichini. Il client li disegna, la simulazione ne ricava gli ingombri.
 import type { Posa } from './disposizione.ts';
 import dati from './valle_lumeria.json' with { type: 'json' };
-import { CRIPTA } from './terre.ts';
+import { CRIPTA, LAGO } from './terre.ts';
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
 const giro = (x: number, z: number, r: number, quanti: number, fai: (x: number, z: number, verso: number, k: number) => Posa, da = 0): Posa[] => Array.from({ length: quanti }, (_, k) => { const a = da + k * 2 * Math.PI / quanti; return fai(x + Math.sin(a) * r, z + Math.cos(a) * r, a * 180 / Math.PI, k); });
@@ -9,6 +9,8 @@ const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[]
 const nel = (x: number, z: number, g: number, u: number, v: number): [number, number] => { const a = g * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x + c * u + s * v, z - s * u + c * v]; };
 
 export const POSE_TERRE: Posa[] = [
+  // il nido dell'Allevatrice, fuori dal portale dietro il recinto dei cavalli
+  P('nido', 'nido', -10.8, -28.6, 20), P('nido', 'cesti', -12.2, -27.6, 70, 0.8),
   // orti: il lato verso i cinghiali è rotto
   ...fila('orti', 50, 50, 60, 50), ...fila('orti', 64, 50, 74, 50), ...fila('orti', 74, 50, 74, 56), P('orti', 'staccionata_rotta', 74.6, 59, 70), P('orti', 'staccionata_rotta', 75, 65, 110), ...fila('orti', 74, 70, 50, 70), ...fila('orti', 50, 70, 50, 62), ...[53, 57, 65, 69].map((x) => P('orti', 'solco', x + 1, 61, 0)), P('orti', 'cesti', 60.4, 52.2, 30), P('orti', 'carretto', 47.4, 56, 70),
   // la cassa sbagliata: il carretto con le botti
@@ -22,9 +24,11 @@ export const POSE_TERRE: Posa[] = [
   P('predoni', 'tettoia', -440.4, -313.4, 80, 1.2), P('predoni', 'mola', -438, -318, 30), P('predoni', 'catasta', -434, -319.4, 5), P('predoni', 'rastrelliera', -438.6, -307.4, 60),
   P('predoni', 'tettoia', -403.4, -348.6, 10, 1.3), P('predoni', 'casse', -397, -347, 40), P('predoni', 'botti', -408.6, -346.6, 0),
   P('predoni', 'tenda', -374.4, -290.6, 290), P('predoni', 'tenda', -381.6, -278.6, 330), P('predoni', 'tenda', -376.6, -322.4, 230), P('predoni', 'casse', -372.4, -299, 70), P('predoni', 'sacchi', -399.6, -278.4, 10),
+  // il Pino Solo sull'isola del lago
+  P('isola', 'cedro_nero', LAGO.isola.x, LAGO.isola.z, 60, 0.4),
   // Tumuli: il cerchio di pietre alte, il tumulo aperto, il cerchio della Campana, la porta della Cripta
-  ...giro(384, -376, 22, 9, (x, z, a, k) => P('cerchio', 'monolite', x, z, a, 1 + (k * 7 % 4) * 0.16), 0.24).filter((_, k) => k !== 2), P('cerchio', 'rovina_blocchi', 394, -350, 30, 1.2),
-  P('tumulo', 'lastra', 409, -392.8, 40), P('tumulo', 'lastra', 415.6, -391.4, -30), P('tumulo', 'casse', 407.4, -384.4, 10), ...giro(318, -448, 8.6, 7, (x, z, a, k) => P('campana', 'monolite', x, z, a, 0.62 + (k * 5 % 3) * 0.1), 0.6),
+  ...giro(384, -376, 22, 9, (x, z, a, k) => P('cerchio', k % 3 === 1 ? 'monolite_b' : 'monolite', x, z, a, 1 + (k * 7 % 4) * 0.16), 0.24).filter((_, k) => k !== 2), P('cerchio', 'rovina_blocchi', 394, -350, 30, 1.2),
+  P('tumulo', 'lastra', 409, -392.8, 40), P('tumulo', 'lastra', 415.6, -391.4, -30), P('tumulo', 'casse', 407.4, -384.4, 10), ...giro(318, -448, 8.6, 7, (x, z, a, k) => P('campana', k % 2 ? 'monolite_b' : 'monolite', x, z, a, 0.62 + (k * 5 % 3) * 0.1), 0.6),
   P('cripta', 'porta_cripta', CRIPTA.x, CRIPTA.z, CRIPTA.giro), ...([[-6, 7], [6, 7], [-7, 13], [7, 13]] as const).map(([u, v]) => P('cripta', 'rovina_colonna', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, u, v), v * 20, v > 10 ? 0.8 : 1)),
   // Gola delle Braci: guglie di pietra nera attorno alla Bocca, il campo di Ramiro
   ...giro(438, -112, 24, 7, (x, z, a, k) => P('bocca', 'guglia_nera', x, z, a, 1 + (k * 5 % 3) * 0.35), 1.1).filter((_, k) => k < 4 && k !== 0), P('bocca2', 'guglia_nera', 416, 116, 30, 1.3), P('bocca2', 'guglia_nera', 366, 24, 80, 1.1), P('bocca3', 'guglia_nera', 414, -226, 10, 1.5), P('bocca3', 'guglia_nera', 376, -222, 200, 1.3),
