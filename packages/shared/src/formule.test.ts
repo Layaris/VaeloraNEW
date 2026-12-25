@@ -47,5 +47,10 @@ test('fattore delle Vie nei duelli: un numero per ogni Via, in linea retta tra d
     v.livelli.forEach((lv, i) => expect(F.fattoreVia(via, lv)).toBeCloseTo(l[i]!, 9));
     expect(F.fattoreVia(via, 1)).toBeCloseTo(l[0]!, 9); expect(F.fattoreVia(via, 120)).toBeCloseTo(l.at(-1)!, 9); expect(F.fattoreVia(via, 40)).toBeCloseTo((l[1]! + l[2]!) / 2, 9);
   }
+  for (const [via, armi] of Object.entries(v.fattoriArma as Record<string, Record<string, number[]>>)) for (const [arma, l] of Object.entries(armi)) {
+    expect(DATI.classi.classi.find((c) => c.dottrine.some((d) => d.id === via))!.armi.map((a) => a.tipo)).toContain(arma); expect(l.length).toBe(v.livelli.length);
+    for (const x of l) { expect(x).toBeGreaterThan(0.85); expect(x).toBeLessThan(1.15); }
+    v.livelli.forEach((lv, i) => { expect(F.fattoreVia(via, lv, arma)).toBeCloseTo(l[i]!, 9); expect(F.fattoreVia(via, lv, 'arco')).toBeCloseTo(f[via]![i]!, 9); });
+  }
   expect(F.fattoreVia(null, 50)).toBe(1); expect(F.fattoreVia('altro', 50)).toBe(1);
 });

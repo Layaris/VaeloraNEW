@@ -81,14 +81,14 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 <!-- TABELLA:duelli -->
 | Via | Classe | Livello 30 | Livello 50 | Livello 75 | Livello 99 | Media |
 |---|---|---|---|---|---|---|
-| **Via della Lama** | Guerriero | 46,2% | 51,3% | 48,1% | 48,0% | **48,4%** |
-| **Via dello Scudo** | Guerriero | 50,9% | 48,7% | 50,4% | 47,1% | **49,3%** |
-| **Via del Pugnale** | Ninja | 52,8% | 51,9% | 51,5% | 52,0% | **52,1%** |
-| **Via dell'Arco** | Ninja | 51,4% | 51,6% | 50,3% | 49,0% | **50,6%** |
-| **Via dell'Ombra** | Eclissario | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
-| **Via della Luce** | Eclissario | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
-| **Via della Fenice** | Sciamana | 50,6% | 51,5% | 51,3% | 51,5% | **51,2%** |
-| **Via del Fulmine** | Sciamana | 47,9% | 47,3% | 47,1% | 46,0% | **47,1%** |
+| **Via della Lama** | Guerriero | 46,3% | 51,8% | 48,3% | 47,7% | **48,5%** |
+| **Via dello Scudo** | Guerriero | 51,9% | 48,9% | 50,6% | 47,6% | **49,8%** |
+| **Via del Pugnale** | Ninja | 48,7% | 49,5% | 51,6% | 52,8% | **50,7%** |
+| **Via dell'Arco** | Ninja | 51,4% | 51,5% | 49,7% | 48,3% | **50,2%** |
+| **Via dell'Ombra** | Eclissario | 50,3% | 49,2% | 51,0% | 51,5% | **50,5%** |
+| **Via della Luce** | Eclissario | 51,9% | 49,4% | 50,1% | 55,0% | **51,6%** |
+| **Via della Fenice** | Sciamana | 50,7% | 51,6% | 51,1% | 50,7% | **51,0%** |
+| **Via del Fulmine** | Sciamana | 48,9% | 48,3% | 47,5% | 46,4% | **47,8%** |
 | Durata media di un duello |  | 19 s | 19 s | 20 s | 20 s |  |
 | Lo scontro più sbilanciato |  | Via della Luce batte Via dell'Arco 64 a 36 | Via dello Scudo batte Via della Lama 64 a 36 | Via dello Scudo batte Via della Lama 63 a 37 | Via della Luce batte Via dello Scudo 65 a 35 |  |
 <!-- /TABELLA -->
@@ -97,14 +97,14 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 <!-- TABELLA:matrice-duelli -->
 | Livello 99 | Lama | Scudo | Pugnale | Arco | Ombra | Luce | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
-| **Lama** | - | 40% | 47% | 59% | 41% | 48% | 49% | 52% |
-| **Scudo** | 60% | - | 45% | 46% | 49% | 35% | 44% | 51% |
-| **Pugnale** | 53% | 56% | - | 53% | 52% | 47% | 41% | 63% |
-| **Arco** | 41% | 54% | 47% | - | 46% | 37% | 63% | 54% |
-| **Ombra** | 59% | 51% | 48% | 54% | - | 50% | 43% | 54% |
-| **Luce** | 52% | 65% | 53% | 63% | 50% | - | 51% | 53% |
-| **Fenice** | 51% | 56% | 59% | 37% | 57% | 49% | - | 51% |
-| **Fulmine** | 48% | 49% | 37% | 46% | 46% | 47% | 49% | - |
+| **Lama** | - | 40% | 46% | 58% | 42% | 48% | 49% | 52% |
+| **Scudo** | 60% | - | 48% | 46% | 49% | 35% | 44% | 51% |
+| **Pugnale** | 54% | 52% | - | 57% | 50% | 49% | 45% | 62% |
+| **Arco** | 42% | 54% | 43% | - | 46% | 36% | 63% | 54% |
+| **Ombra** | 58% | 51% | 50% | 54% | - | 50% | 43% | 54% |
+| **Luce** | 52% | 65% | 51% | 64% | 50% | - | 51% | 52% |
+| **Fenice** | 51% | 56% | 55% | 37% | 57% | 49% | - | 50% |
+| **Fulmine** | 48% | 49% | 38% | 46% | 46% | 48% | 50% | - |
 <!-- /TABELLA -->
 
 **Velocità di farming, mostri al minuto da soli**
@@ -113,13 +113,13 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 |---|---|---|---|---|---|---|
 | **Via della Lama** | 29,1 | 29,9 | 29,7 | 30,3 | 31,2 | 32,5 |
 | **Via dello Scudo** | 29,1 | 28,3 | 28,2 | 27,9 | 28,7 | 29,3 |
-| **Via del Pugnale** | 26,9 | 27,8 | 27,3 | 28,3 | 27,8 | 30,3 |
+| **Via del Pugnale** | 26,8 | 27,5 | 27,0 | 27,3 | 27,2 | 29,2 |
 | **Via dell'Arco** | 28,1 | 30,0 | 29,5 | 30,9 | 31,2 | 33,2 |
 | **Via dell'Ombra** | 29,3 | 29,3 | 29,2 | 29,1 | 29,3 | 30,0 |
 | **Via della Luce** | 29,1 | 29,1 | 28,8 | 28,5 | 28,9 | 29,6 |
 | **Via della Fenice** | 30,1 | 30,3 | 30,2 | 30,5 | 30,9 | 31,4 |
 | **Via del Fulmine** | 28,0 | 27,9 | 26,8 | 27,0 | 27,9 | 29,7 |
-| Scarto tra la più veloce e la più lenta | 11% | 8% | 11% | 13% | 11% | 12% |
+| Scarto tra la più veloce e la più lenta | 11% | 9% | 11% | 13% | 13% | 12% |
 
 È il ritmo ideale contro branchi da 5, senza pause né altri giocatori. La curva dei livelli ne conta di meno (da 16 a 22 al minuto), per prudenza.
 <!-- /TABELLA -->

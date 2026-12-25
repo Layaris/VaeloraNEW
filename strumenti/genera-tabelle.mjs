@@ -28,7 +28,7 @@ T['abilita'] = () => {
   const { classi, arteSuprema } = leggi('classi.json');
   const out = [];
   for (const c of classi) {
-    out.push(`### ${c.nome}`, '', `${maiu(c.ruolo)}. Armi: ${c.armi.map((a) => `${a.tipo} (portata ${it(a.portata, 1)} m, danno x${it(a.att, 2)}, ${it(a.colpiAlSecondo, 2)} colpi al secondo)`).join(', ')}.`, '',
+    out.push(`### ${c.nome}`, '', `${maiu(c.ruolo)}. Armi: ${c.armi.map((a) => `${a.tipo} (portata ${it(a.portata, 1)} m, danno x${it(a.att, 2)}, ${it(a.colpiAlSecondo, 2)} colpi al secondo${a.colpo ? `, colpo normale x${it(a.colpo, 2)}` : ''}${a.abilita ? `, abilità ${a.abilitaDi ? 'della ' + c.dottrine.find((d) => d.id === a.abilitaDi).nome + ' ' : ''}x${it(a.abilita, 2)}` : ''})`).join(', ')}.`, '',
       `**Abilità di base (livello 2): ${c.arteBase.nome}**, ${c.arteBase.forma}, danno x${it(c.arteBase.coefficiente, 1)}, ricarica ${c.arteBase.ricarica} s.`, '');
     for (const d of c.dottrine) {
       out.push(`#### ${d.nome} (${d.stile}; colori: ${d.colore})`, '');

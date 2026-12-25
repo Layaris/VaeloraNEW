@@ -43,6 +43,7 @@ export function pratiDi(mappa: string, branchi: readonly { mostro: string; x: nu
 }
 export const PIETRE = new Map((pietre.pietre as DatoPietra[]).map((p) => [p.id, p]));
 
-export interface DatoArma { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean }
-/** Le armi di una classe, con quelle in attesa solo se approvate (classi.json, armiDaApprovare). La prima è quella con cui si comincia. */
-export const armiDi = (classe: string): DatoArma[] => { const nuove = classi.armiDaApprovare; return [...classi.classi.find((c) => c.id === classe)!.armi, ...(nuove.approvato ? nuove.armi.filter((a) => a.classe === classe) : [])]; };
+/** colpo: quanto pesa il colpo normale; abilita: quanto pesano le abilità con quest'arma in mano (1 = niente). La seconda vale per l'abilità di base della classe e per quelle della Via abilitaDi */
+export interface DatoArma { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean; colpo?: number; abilita?: number; abilitaDi?: string }
+/** Le armi di una classe. La prima è quella con cui si comincia. */
+export const armiDi = (classe: string): DatoArma[] => classi.classi.find((c) => c.id === classe)!.armi;

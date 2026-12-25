@@ -107,7 +107,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {
-      d *= (1 - ba!.menoDaGiocatori) * fattoreVia(da.g!.stato.via, da.livello);
+      d *= (1 - ba!.menoDaGiocatori) * fattoreVia(da.g!.stato.via, da.livello, lavoro(da).arma.tipo);
       const K = DATI.regole.regni;
       if (da.regno === 'umbrar') d *= K.umbrar.bonusControSolenne.danniInflittiPer;
       if (a.regno === 'solenne') d /= K.solenne.bonusControUmbrar.danniSubitiDivisiPer;

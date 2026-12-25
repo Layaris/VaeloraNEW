@@ -332,7 +332,10 @@
     {
      "tipo": "pugnali",
      "att": 0.75,
-     "colpiAlSecondo": 2.35,
+     "colpiAlSecondo": 2.5,
+     "colpo": 0.8,
+     "abilita": 1.15,
+     "abilitaDi": "via_pugnale",
      "portata": 2.2,
      "scudo": false
     },
@@ -341,6 +344,14 @@
      "att": 0.91,
      "colpiAlSecondo": 1.7,
      "portata": 14,
+     "scudo": false
+    },
+    {
+     "tipo": "spada",
+     "att": 0.75,
+     "colpiAlSecondo": 1.8,
+     "colpo": 1.25,
+     "portata": 2.6,
      "scudo": false
     }
    ],
@@ -1209,20 +1220,6 @@
    ]
   }
  ],
- "armiDaApprovare": {
-  "nota": "Il Ninja con la spada (Daniele, 25/12/2026: \"Ninja spade, archi e pugnali\"). I numeri sono una proposta: quelli della spada del Guerriero, senza scudo. Finché approvato è false il gioco è identico a prima: nessun Ninja può impugnarla, e le cadute non cambiano in nessun caso. Misure in docs/35, punto 29.",
-  "approvato": false,
-  "armi": [
-   {
-    "classe": "ninja",
-    "tipo": "spada",
-    "att": 0.8,
-    "colpiAlSecondo": 2,
-    "portata": 2.6,
-    "scudo": false
-   }
-  ]
- },
  "arteSuprema": {
   "livello": 70,
   "missione": "La Prova della Via",

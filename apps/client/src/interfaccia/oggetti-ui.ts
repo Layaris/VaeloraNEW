@@ -1,6 +1,6 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { caselleEco, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { armiDi, caselleEco, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
@@ -36,6 +36,10 @@ export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indo
   const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
   const d = el('div', 'scheda', testa); d.style.setProperty('--rar', coloreRarita(o));
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
+  // chi può scegliere tra due armi da vicino legge in una riga che cosa cambia (dati/classi.json)
+  const chiave = `ogg.arma_${st?.classe}_${v.tipo}`; if (st && v.posto === 'arma' && haTesto(chiave)) {
+    const mie = armiDi(st.classe), a = mie.find((k) => k.tipo === v.tipo)!; d.append(el('p', 'mano', t(chiave, { v: decimali(a.colpiAlSecondo), a: Math.round(((a.abilita ?? 1) - 1) * 100), c: Math.round(((a.colpo ?? 1) / (mie[0]!.colpo ?? 1) - 1) * 100) })));
+  }
   if (s.difesa) d.append(riga(t('stat.difesa'), s.difesa, c && c.difesa));
   for (const i of o.incisioni ?? []) d.append(el('div', 'incisione', nomeIncisione(i.tipo, i.valore)));
   for (const k of caselleEco(o)) d.append(el('div', frammentoDi(k) ? 'incisione' : 'nota' + (k === INCRINATA ? ' no' : ''), frammentoDi(k) ? `◆ ${effettoOggetto(voceCatalogo(k))}` : `◇ ${t(k ? 'eco.scheda_incrinata' : 'eco.scheda_vuota')}`));

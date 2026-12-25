@@ -7,7 +7,7 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 | Classe | Ruolo | Armi | Vita | Mana | Caratteristiche | Vie (dottrine) |
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
-| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
+| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco, spada | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
 | **Eclissario** | ombra e magia bianca, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via dell'Ombra / Via della Luce |
 | **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | campana, ventaglio | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
@@ -97,7 +97,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 
 ### Ninja
 
-Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,35 colpi al secondo), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo).
+Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,50 colpi al secondo, colpo normale x0,80, abilità della Via del Pugnale x1,15), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo), spada (portata 2,6 m, danno x0,75, 1,80 colpi al secondo, colpo normale x1,25).
 
 **Abilità di base (livello 2): Lama Volante**, proiettile 9 m, danno x1,5, ricarica 5 s.
 
