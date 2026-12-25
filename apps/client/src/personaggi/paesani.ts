@@ -138,13 +138,15 @@ class Sguardo {
   }
 }
 /** Il fabbro in piazza si vede da lontano: quando il martello è in alto il braccio si apre e sale, così ferro e pugno si staccano dalla testa. Con il martello sul ferro non cambia nulla. */
+/** Quanto corre il suo gesto a martello basso e a martello alto: la posa che resta negli occhi è quella sull'incudine, col volto libero. */
+const RITMO_FABBRO = { basso: 0.62, alto: 1.75 };
 const APRE = { spalla: [-0.62, 0.10], gomito: [-0.80, 0], polso: [0.45, 0] } as const;
 class Paesano {
   private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
   private apriBraccio() {
     if (!this.braccio.length) return; const [spalla, gomito, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
-    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); if (k < 0.01) return;
+    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); this.fermo.setEffectiveTimeScale(THREE.MathUtils.lerp(RITMO_FABBRO.basso, RITMO_FABBRO.alto, THREE.MathUtils.smoothstep(alto, 1.12, 1.5))); if (k < 0.01) return;
     for (const [o, [x, z]] of [[spalla, APRE.spalla], [gomito, APRE.gomito], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
   }
   radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
@@ -207,7 +209,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   await Promise.all(gente.map(async (p, i) => {
     if (!MOSSE_PAESANI[p.modello]) return;
     try {
-      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
+      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a);
     } catch (e) { console.error('paesano', p.id, e); }
   }));
