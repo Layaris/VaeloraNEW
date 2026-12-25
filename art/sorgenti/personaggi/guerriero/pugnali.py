@@ -9,7 +9,7 @@ ELSA, LAMA, COPPIA = .0, 0., -1      # niente presa a due mani; -1: a sinistra l
 # ritmi in un posto solo, secondi: durata dei cinque colpi base (docs/19) e frazione dell'istante forte (packages/sim: 0,40 dell'intervallo). In gioco si allungano o stringono sull'intervallo vero, 1 / 2,35 = 0,43 s
 RITMI = dict(attacco1=(.38, .40), attacco2=(.38, .40), attacco3=(.50, .40), attacco4=(.45, .40), attacco5=(.70, .40))
 CODA = .42
-FERMO = dict(bac=(.045, .012, -.045), bacr=(-2, -5, 6), pet=(4, 4, 3), tes=(4, -1.5, -5), md=(-.300, -.06, -.555), lama=(-.16, -.62, -.77), ml=(.215, -.255, -.360), lamas=(.62, .66, -.42), gor=(-.45, .9, -.2), gol=(.70, .65, -.3), pugno=.9)
+FERMO = dict(bac=(.045, .012, -.045), bacr=(-2, -5, 6), pet=(4, 4, 3), tes=(4, -1.5, -5), md=(-.262, -.07, -.560), lama=(-.12, -.64, -.76), ml=(.175, -.270, -.365), lamas=(.58, .70, -.42), gor=(-.18, .98, -.1), gol=(.38, .90, -.25), pugno=.9)
 PF = dict(l=(.125, .035, 26), r=(-.190, -.150, -22))
 GUARDIA = dict(bac=(-.01, .02, -.205), bacr=(9, 0, -34), pet=(20, 0, -44), tes=(2, 0, -2), md=(-.30, -.20, -.32), lama=(-.26, -.92, .30), ml=(.10, -.45, -.18), lamas=(.86, .02, -.50), gor=(-.75, .6, -.45), gol=(.75, .1, -.75), pugno=.9, tr=16)
 PG = dict(l=(.13, -.31, -6), r=(-.16, .25, -60))
@@ -61,7 +61,7 @@ def colpi(M):
     # 2: il busto si svolge al contrario: gancio di sinistro con la lama rovesciata, il piede sinistro esce dall'incrocio
     m('attacco2', [T(.13, bac=(.04, -.03, -0.28), pet=(22, 7, 64), ml=(.46, -.04, .0), lamas=(.55, .72, -.42), gol=(.85, .5, .1), gor=(-.7, .3, -.7)), T(.28, bac=(.02, -.06, -0.27), bacr=(11, 0, 14), pet=(19, 2, 26), md=(.06, -.34, -.31), lama=(.50, -.80, -.32), ml=(.42, -.34, .02), lamas=(.90, -.06, -.42)),
         T(.40, bac=(-.01, -.11, -0.27), bacr=(10, -2, -10), pet=(18, -5, -14), tes=(4, 0, -4), md=(-.14, -.26, -.33), lama=(.10, -.96, .24), gor=(-.5, .8, -.4), ml=(.08, -.57, -.03), lamas=(.62, -.66, -.42), sl=(2, 10)), T(.49, bacr=(10, -2, -24), pet=(19, -7, -38), ml=(-.18, -.49, -.07), lamas=(.06, -.92, -.38), md=(-.31, -.16, -.32), lama=(-.26, -.76, .60)),
-        T(.64, bac=(-.03, -.09, -0.28), bacr=(10, -2, -36), pet=(20, -7, -56), tes=(2, 0, -4), md=(-.40, -.09, -.31), lama=(-.50, -.42, .75), gor=(-.4, .9, -.2), ml=(-.28, -.35, -.12), lamas=(-.34, -.86, -.38)), T(1, bac=(-.02, -.06, -0.27), bacr=(9, -2, -48), pet=(18, -5, -74), tes=(3, 0, -10), md=(-.44, -.03, -.26), lama=(-.62, -.22, .75), gor=(-.5, .85, -.2), ml=(-.24, -.30, -.16), lamas=(-.30, -.80, -.52), sr=(0, -6), sl=(0, 4))],
+        T(.64, bac=(-.03, -.09, -0.28), bacr=(10, -2, -36), pet=(20, -7, -56), tes=(2, 0, -4), md=(-.40, -.09, -.31), lama=(-.50, -.42, .75), gor=(-.4, .9, -.2), ml=(-.28, -.35, -.12), lamas=(-.34, -.86, -.38)), T(.80, bac=(-.045, -.075, -0.31), bacr=(11, -3, -47), pet=(23, -8, -73), tes=(3, 0, -10), md=(-.45, -.03, -.24), lama=(-.62, -.18, .76), gor=(-.5, .85, -.2), ml=(-.29, -.28, -.19), lamas=(-.46, -.74, -.50), sr=(3, -8), sl=(-2, 6)), T(1, bac=(-.03, -.045, -0.275), bacr=(10, -1, -42), pet=(20, -3, -60), tes=(3, 0, -9), md=(-.49, -.04, -.16), lama=(-.72, -.08, .69), gor=(-.65, .7, -.25), ml=(-.10, -.38, -.13), lamas=(.10, -.80, -.56), sr=(1, -4), sl=(2, 2))],
         [Passo(.05, .37, .14, -.74, -24, .08, .8)], [], (.26, .56), dict(l=[(.26, .56)]), destro=False)
     # 3: affondo basso: il braccio sinistro si riapre, poi le due lame partono insieme dai fianchi e si incrociano davanti al petto del nemico
     m('attacco3', [T(.13, bac=(-.02, -.05, -.26), bacr=(12, 0, -34), pet=(24, 0, -44), tes=(2, 0, -8), md=(-.50, -.06, -.12), lama=(-.76, .02, .65), ml=(.18, -.46, -.10), lamas=(.60, -.62, -.50), gor=(-.8, .5, -.3), gol=(.9, .2, -.4)),
@@ -104,7 +104,7 @@ def braccia(m, pose, **resto):
 def tutte():
     passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata
     def registrata(nome, *a, **k):      # a terra la lama rovesciata si stende lungo il suolo, o la punta ci finirebbe dentro
-        if nome == 'caduta': k['mondo'] = {**k['mondo'], 'lamas': [(.14, None), (.24, (.80, .30, .52)), (.34, (.86, .46, .20)), (.52, (.86, .46, .22)), (.60, (.66, .30, .74)), (.66, (.66, .10, .78)), (.74, (.80, -.10, .58)), (.84, (.90, -.10, .20)), (.97, None)]}
+        if nome == 'caduta': k['mondo'] = {**k['mondo'], 'lamas': [(.14, None), (.24, (.80, .30, .54)), (.34, (.86, .42, .36)), (.52, (.86, .42, .36)), (.56, (.78, .36, .52)), (.60, (.66, .30, .74)), (.63, (.66, .20, .76)), (.66, (.66, .10, .78)), (.69, (.72, .0, .72)), (.74, (.80, -.10, .58)), (.84, (.86, -.10, .42)), (.97, None)]}
         if nome == 'morte': k['mondo'] = {**k['mondo'], 'lamas': [(.40, None), (.58, (.70, .40, .55)), (.72, (.80, .55, .16)), (1, (.80, .55, .16))]}
         return R0(nome, *a, **k)
     mv.Registrata = registrata

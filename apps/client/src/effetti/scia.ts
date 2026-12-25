@@ -6,8 +6,8 @@ const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE =
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 /** larghezza massima del nastro, parte della sua lunghezza */
 const LARGO = 0.34;
-/** due armi corte: nastri più stretti di una lama sola; un filo di luce esce oltre la punta, o da dietro non si vedrebbero */
-const SOTTILE = 0.8, OLTRE = 1.55;
+/** due armi corte: nastri corti e pieni; un filo di luce esce oltre la punta, o da dietro non si vedrebbero */
+const SOTTILE = 1.05, OLTRE = 1.55;
 /** colore dei colpi normali con due lame: verde acqua chiaro, coda blu notte (docs/37) */
 const ACQUA = new THREE.Color(0.5, 1.5, 1.28), NOTTE = new THREE.Color(0.03, 0.30, 0.42);
 /** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
@@ -29,7 +29,7 @@ export class Scia {
        ${GLSL_VESTE}       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
        void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
         float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
-        float velo=pow(y,1.15)*mix(.40,.50,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza;
+        filo=mix(filo,smoothstep(.62,.90,y)*smoothstep(1.,.965,y)*1.25,fuoco); float velo=pow(y,1.15)*mix(.40,.22,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza;
         vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,vec3(.085,.055,.24),smoothstep(.30,.92,e)*.82*(1.-filo*.7)); { float d=distance(cameraPosition,perno)-distance(cameraPosition,vP); a*=mix(1.,.10+.50*filo,smoothstep(.35,1.35,d)*davanti); } a*=viva*(.34+.66*smoothstep(.05,.32,abs(dot(normalize(cross(dFdx(vP),dFdy(vP))+vec3(1e-9)),normalize(cameraPosition-vP))))); /* di taglio diventa un filo, non una riga piena */ c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -54,7 +54,7 @@ export class Scia {
   coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null; private gemella: Scia | null = null; private pa = new THREE.Vector3(); private pb = new THREE.Vector3(); private fine2 = 1;
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     const L = this.coppia, g = this.gemella ??= L ? new Scia(this.mesh.parent!) : null; if (!L) { this.fine2 = this.davanti.value = 1; if (g?.mesh.visible) g.spegni(); this.passo(t, punta, base); return; }
-    const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE; this.durata = g!.durata = Math.min(durata, 0.17); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.max(lunga, OLTRE); this.davanti.value = g!.davanti.value = 0.35; if (!this.fuoco.value) { this.colore.value.copy(ACQUA); this.coda.value.copy(NOTTE); }
+    const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE; this.durata = g!.durata = Math.min(durata, 0.2); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.max(lunga, OLTRE); this.davanti.value = g!.davanti.value = 0.35; if (!this.fuoco.value) { this.colore.value.copy(ACQUA); this.coda.value.copy(NOTTE); }
     this.attiva = si && L.taglia('r'); this.passo(t, punta, base); this.attiva = si; this.durata = durata; this.lunga = lunga;
     for (const k of ['forza', 'fuoco'] as const) g![k].value = this[k].value; g!.colore.value.copy(this.colore.value); g!.coda.value.copy(this.coda.value); for (const k of Object.keys(this.veste) as (keyof typeof this.veste)[]) (g!.veste[k] as { value: unknown }).value = this.veste[k].value;
     g!.attiva = si && L.taglia('l'); g!.passo(t, L.punta.getWorldPosition(this.pa), L.base.getWorldPosition(this.pb));
@@ -71,7 +71,7 @@ export class Scia {
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
-    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada * (LARGO - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2; // largo solo quanto è lungo: un arco appena nato è una falce piccola
+    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada * (LARGO - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))) * this.fine2 * (1 - 0.42 * this.fuoco.value); // infuocata: più stretta, ma piena sul bordo che taglia // largo solo quanto è lungo: un arco appena nato è una falce piccola
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
