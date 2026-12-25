@@ -27,7 +27,8 @@ def simula(dove, pose, ossa, gruppi):
     for g in gruppi:
         pt = [np.array(p, float) for p in g['punti']]; pa = g['padre']
         for i, n in enumerate(g['ossa']): M = np.linalg.inv(dove[pa]) @ np.block([[np.eye(3), pt[i][:, None]], [np.zeros((1, 3)), 1]]); lista.append(dict(nome=n, padre=pa, t=M[:3, 3].tolist(), q=quat(M[:3, :3]).tolist())); dove[n] = np.block([[np.eye(3), pt[i][:, None]], [np.zeros((1, 3)), 1]]); pa = n
-    for clip, d in pose.items():
+    for intera, d in pose.items():      # '~b' = la stessa mossa nella seconda coreografia
+        clip = intera.split('~')[0]
         Q = np.array(d['quadri']).reshape(len(d['quadri']), len(ossa), 4, 4).transpose(0, 1, 3, 2); F = len(Q); mondo = {o: Q[:, i] for i, o in enumerate(ossa)}; T = np.linspace(0, d['fine'], F); fuori = {}
         ciclo = clip in CICLI; seq = list(range(F - 1)) * 5 + [F - 1] if ciclo and F > 2 else [0] * 60 + list(range(F)); primo = len(seq) - F
         if ciclo and F < 40: seq = list(range(F - 1)) * 12 + [F - 1]; primo = len(seq) - F
@@ -40,7 +41,7 @@ def simula(dove, pose, ossa, gruppi):
                     u = (s + 1) / SOTTO; M = A[f0] * (1 - u) + A[f] * u; te = pt @ M[:3, :3].T + M[:3, 3]; lam = molle(clip, (f0 * (1 - u) + f * u) / (F - 1)); dt = 1 / HZ / SOTTO
                     if x is None: x = te.copy(); xp = te.copy()
                     v = (x - xp) * att ** (1 / SOTTO * 6 / 6); terra = x[:, 1] <= rr + .002; v[terra] *= .80; xp = x.copy(); tt = (k + u) / HZ; w = aria * np.array([np.sin(tt * 2 * np.pi * (round(d['fine'] * .5) or 1) / d['fine']), 0, .6 * np.sin(tt * 2 * np.pi * (round(d['fine'] * .75) or 1) / d['fine'] + 1)]) if clip.startswith('fermo') else np.array([0, 0, -aria * {'cammina': 1.2, 'corre': 3.5}.get(clip, 0)])
-                    x = x + v + (np.array([0, G, 0]) + w) * dt * dt; x[0] = te[0]
+                    x = x + v + (np.array([0, G * g.get('peso', 1.), 0]) + w) * dt * dt; x[0] = te[0]
                     for _ in range(8 if n > 1 else 3):
                         for i in range(n):
                             e = x[i + 1] - x[i]; h = np.linalg.norm(e) or 1e-6; q = e * (1 - L[i] / h)
@@ -48,7 +49,20 @@ def simula(dove, pose, ossa, gruppi):
                             else: x[i] += q / 2; x[i + 1] -= q / 2
                         for o, r in sfere:
                             c = mondo[o][f][:3, 3]; e = x[1:] - c; h = np.linalg.norm(e, axis=1); z = h < r + rr[1:]; x[1:][z] = c + e[z] / h[z, None] * (r + rr[1:][z, None])
+                        if g.get('cono'):      # roba pesante: non si alza mai oltre tanti radianti dalla verticale (vicino a terra invece si stende)
+                            co_ = g['cono'] + (1.5 - g['cono']) * (1 - liscio(.45, .70, x[0, 1]))
+                            for i in range(n):
+                                b_ = unita(x[i + 1] - x[i]); an_ = np.arccos(np.clip(-b_[1], -1, 1))
+                                if an_ > co_: pe_ = unita(b_ * np.array([1., 0, 1])); x[i + 1] = x[i] + (np.array([0, -np.cos(co_), 0]) + pe_ * np.sin(co_)) * L[i]
+                        for o, o2, r in g.get('capsule', []):      # gambe, busto e braccia per tutta la loro lunghezza, non solo alle giunture
+                            c, c2 = mondo[o][f][:3, 3], mondo[o2][f][:3, 3]; d_ = c2 - c; t_ = np.clip((x[1:] - c) @ d_ / max(d_ @ d_, 1e-9), 0, 1)[:, None]; e = x[1:] - c - t_ * d_; h = np.maximum(np.linalg.norm(e, axis=1), 1e-6); z = h < r + rr[1:]; x[1:][z] = (c + t_ * d_)[z] + e[z] / h[z, None] * (r + rr[1:][z, None])
+                        if g.get('dietro'):      # resta dalla parte della schiena: (osso, z a riposo del piano)
+                            o, z0 = g['dietro']; B = mondo[o][f] @ np.linalg.inv(dove[o]); av_ = B[:3, :3] @ np.array([0, 0, 1.]); c = (B @ np.array([0, pt[0][1], z0, 1.]))[:3]; h = (x[1:] - c) @ av_; x[1:] -= np.maximum(h, 0)[:, None] * av_
                         x[1:, 1] = np.maximum(x[1:, 1], rr[1:])
+                    if g.get('piega'):      # due tratti vicini non si chiudono mai a forbice
+                        for i in range(1, n):
+                            a_, b_ = unita(x[i] - x[i - 1]), unita(x[i + 1] - x[i]); an_ = np.arccos(np.clip(a_ @ b_, -1, 1))
+                            if an_ > g['piega']: pe_ = unita(b_ - a_ * (a_ @ b_)); x[i + 1] = x[i] + (a_ * np.cos(g['piega']) + pe_ * np.sin(g['piega'])) * L[i]
                     # tenuta: 1 = segue il corpo, 0 = pende e basta
                     ten = rig * (1 - lam) if g.get('cede') else rig
                     if ten > 0:
@@ -73,6 +87,6 @@ def simula(dove, pose, ossa, gruppi):
                 for j in range(F): q = quat(pw[j].T @ fuoriR[j, i]); q = -q if loc and q @ loc[-1] < 0 else q; loc.append(q)
                 W = np.tile(np.eye(4), (F, 1, 1)); W[:, :3, :3] = fuoriR[:, i]; W[:, :3, 3] = pos; mondo[nome] = W; pos = [pos[j] + fuoriR[j, i] @ (pt[i + 1] - pt[i]) for j in range(F)]; pw = [fuoriR[j, i] for j in range(F)]
                 fuori[nome] = loc
-        passo = 2 if F > 40 else 1; ix = sorted(set(list(range(0, F, passo)) + [F - 1])); mosse[clip] = dict(t=T[ix].round(4).tolist(), ossa={n: np.array(q)[ix].round(5).ravel().tolist() for n, q in fuori.items()})
+        passo = 2 if F > 40 else 1; ix = sorted(set(list(range(0, F, passo)) + [F - 1])); mosse[intera] = dict(t=T[ix].round(4).tolist(), ossa={n: np.array(q)[ix].round(5).ravel().tolist() for n, q in fuori.items()})
     return dict(ossa=lista, mosse=mosse)
 def rmat(q): x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
