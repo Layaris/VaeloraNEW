@@ -38,10 +38,14 @@ def orlo_mago(d, r, b, l, largo=.026, fascia_=None, segno=True, passo=.030):
     f = liscio(largo, largo - .0008, b); k = tela(r, fascia_ or (VIOLA2 if ECL else CORALLO), .0014, usura=.25, col2='#1D1836' if ECL else CORALLO2, nuvole=.4); k['h'] = k['h'] + .0012; d = su(d, k, f); om = np.clip(1 - np.abs(b - largo - .001) / .0024, 0, 1); d['c'] = d['c'] * (1 - .35 * om)[..., None]; g = np.maximum(np.clip(1.4 - np.abs(b - .0034) / .0014, 0, 1), np.clip(1.4 - np.abs(b - largo + .0012) / .0013, 0, 1)); d = filo_(d, r, g)
     if segno: d = filo_(d, r, lune_(l, b - largo * .52, passo, largo * .27) if ECL else onde_(l, largo * .80 - b, passo * .72, largo * .50), alto=.0012)
     return d
+def ombra_pieghe(d, f, forza=.34):
+    """L'ombra dentro le pieghe vere della stoffa: f va da -1 (valle) a 1 (cresta)."""
+    k = liscio(.25, -.75, f) * forza; d['c'] = d['c'] * (1 - k[..., None] * np.array([.82, 1., 1.12])); return d
 def telo_(col, col2, orlo_=.026, ricamo=None, passo=.075, forza=.8, fascia_=None, segno=True, pie=.0045, trama_=.0016):
     """Stoffa che pende, con l'orlo ricamato."""
     def f(r):
         d = drappo(tela(r, col, trama_, usura=.30 if ECL else .06, col2=col2, nuvole=.35 if ECL else .08, filo=.08 if ECL else .04), r, forza if ECL else forza * .8, passo, pie)
+        if 'piega' in r.p.Amap and col != CORALLO: d = ombra_pieghe(d, r.p.Amap['piega'][..., 0])
         if ricamo: d = ricamo(d, r)
         if orlo_: d = orlo_mago(d, r, r.g_b, r.g_l, orlo_, fascia_, segno)
         g = np.clip(r.n(.02, 4) * 2.2 - 1.0, 0, 1) * liscio(r.H * .75, r.H, r.V); d['c'] = mix(d['c'], hx('#4A4B50' if ECL else '#C4B08E'), g * (.22 if ECL else .10)); return finitura(d, r, '#08080B', .4) if ECL else finitura(lucida(d), r, '#B08A5E', .06)
@@ -80,6 +84,7 @@ def d_manica(r):
     if ECL:
         d = grinze(d, r, T * 7.5 + .5 * np.sin(A * 2), np.exp(-((T - 1.0) / .22) ** 2) * .35, .0014, .020); d = grinze(d, r, T * 5 + A * .3, liscio(.35, .1, T) * .4, .0022, .030); f = np.clip(1.4 - np.abs(np.abs(A - 1.5) - .16) / .035, 0, 1) * liscio(-.05, .05, T); d = filo_(d, r, f * .9)
     else:
+        if comune.CHI == 'sciamana_f': d = ombra_pieghe(d, np.sin(A * 7 + 2.2 * np.sin(T * 2)) * liscio(.8, 1.5, T), .30); d = ombra_pieghe(d, np.sin(T * 34 + 2 * np.sin(A * 2)) * liscio(1.25, .95, T) * liscio(.0, .25, T) * liscio(-.5, .7, np.sin(A + T * 9)), .13)      # a tratti, non ad anelli: se no sembrano bende
         d = drappo(d, r, .30, .070, .0040); w = tondi(r, l, v * r.H, .072, .028) * .5; d['c'] = mix(d['c'], hx('#F8F2E4'), w * .55); d['r'] = d['r'] - .08 * w; k = tela(r, CORALLO, .0014, usura=.2, col2=CORALLO2); fa = liscio(.115, .055, b) * .55; d['c'] = mix(d['c'], d['c'] * hx('#E2A084') / hx(VERDE) * .95, fa); d = orlo_mago(d, r, b, l, .046, passo=.050)      # la seta si scalda verso il bordo
     return finitura(d, r, '#08080B', .4) if ECL else finitura(lucida(d), r, '#B08A5E', .06)
 def semplice(col, col2, passo=0, forza=.5, sporco=None, seta=True):
