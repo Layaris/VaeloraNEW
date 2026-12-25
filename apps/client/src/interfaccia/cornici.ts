@@ -155,14 +155,19 @@ function fregioTitolo(): Tela {
   const [c, x] = tela(640, 40); x.scale(2, 2); for (const v of [1, -1]) { x.save(); x.translate(160, 10); x.scale(v, 1); x.fillStyle = sfuma(x, 0, 0, 158, 0, '#e8cf94', '#b08a4a', '#b08a4a00'); x.fillRect(16, -0.8, 140, 1.6); x.fillStyle = sfuma(x, 0, 0, 110, 0, '#8a6a36', '#8a6a3600'); x.fillRect(20, 2.6, 90, 0.8); const q = new Path2D('M12 0 Q18 -7 28 -5 Q34 0 27 2 Q24 0 27 -1 M12 0 Q18 7 28 5'); x.strokeStyle = '#d6b877'; x.lineWidth = 1.2; x.stroke(q); x.restore(); } rombo(x, 160, 10, 5, '#c8321e'); return c;
 }
 /** Lanterna dell'esperienza, spenta o accesa. */
-export function lanterna(accesa: boolean): Tela {
-  const [c, x] = tela(64, 80); x.scale(2, 2);
-  if (accesa) { x.fillStyle = alone(x, 16, 22, 18, '#ffd27acc', '#ff9a2a55', '#ff8a1a00'); x.fillRect(0, 0, 32, 40); }
-  const vetro = new Path2D('M9 14 Q6 22 10 30 H22 Q26 22 23 14Z'); volume(x, vetro, accesa ? { chiaro: '#fffbe0', medio: '#ffb63a', scuro: '#b04a08' } : { chiaro: '#5a4c3c', medio: '#2a221a', scuro: '#0e0a07' }, [7, 14, 18, 16], { bordo: 1, lucido: accesa ? 0.6 : 0.1 });
-  for (const d of ['M16 14 V30 M11.5 14 Q9 22 12 30 M20.5 14 Q23 22 20 30']) { x.strokeStyle = '#2a1a0acc'; x.lineWidth = 0.9; x.stroke(new Path2D(d)); }
-  volume(x, new Path2D('M5 14 Q12 11 13 5 H19 Q20 11 27 14Z'), ORO, [5, 5, 22, 9], { bordo: 0.9, lucido: 0.4 }); volume(x, new Path2D('M9 30 H23 L20 34 H12Z'), ORO, [9, 30, 14, 4], { bordo: 0.8 }); x.strokeStyle = ORO.medio; x.lineWidth = 1.2; x.stroke(new Path2D('M16 5 V1 M16 34 V39')); return c;
+/** Le quattro sfere dell'esperienza, 64 unità, disegnate al triplo: vetro vuoto, ambra che sale, e sopra il lustro con il cerchio di ferro e oro. */
+export function sfera(strato: 'vuota' | 'piena' | 'sopra'): Tela {
+  const [c, x] = tela(192, 192); x.scale(3, 3); const dentro = () => { x.beginPath(); x.arc(32, 32, 24.5, 0, 7); };
+  if (strato === 'vuota') { x.fillStyle = alone(x, 27, 24, 34, '#3b3128', '#1c1611', '#080605'); dentro(); x.fill(); x.save(); x.clip(); granaSu(x, 64, 64, 0.16); x.fillStyle = alone(x, 32, 56, 22, '#c98a3a38', '#c98a3a00'); x.fillRect(0, 0, 64, 64); x.restore(); return c; }
+  if (strato === 'piena') {
+    x.fillStyle = alone(x, 32, 42, 32, '#fff0b4', '#ffbe45', '#d9781a', '#7a3308'); dentro(); x.fill(); x.save(); x.clip(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.6; x.drawImage(telaNuvole(), 4, 4, 58, 58); x.restore();
+    const r = semina('ambra'); x.save(); dentro(); x.clip(); for (let i = 0; i < 16; i++) { const a = 12 + r() * 40, b = 14 + r() * 40, q = 0.5 + r() * 1.3; x.fillStyle = alone(x, a, b, q * 2, '#fffbe0e0', '#ffe08a50', '#ffe08a00'); x.fillRect(a - 4, b - 4, 8, 8); } x.restore(); return c;
+  }
+  // ombra del bordo sul vetro, lustro in alto a sinistra, luce di rimbalzo in basso
+  x.save(); dentro(); x.clip(); x.fillStyle = (() => { const g = x.createRadialGradient(32, 32, 15, 32, 32, 25); g.addColorStop(0, '#0000'); g.addColorStop(1, '#070302b8'); return g; })(); x.fillRect(0, 0, 64, 64);
+  x.save(); x.translate(25, 19); x.rotate(-0.5); x.scale(1, 0.55); x.fillStyle = alone(x, 0, 0, 11, '#ffffffb0', '#ffffff40', '#ffffff00'); x.fillRect(-12, -12, 24, 24); x.restore(); x.strokeStyle = '#ffe9b83c'; x.lineWidth = 1.6; x.beginPath(); x.arc(32, 32, 21.5, 0.5, 1.9); x.stroke(); x.restore();
+  anello(x, 32, 32, 26.4, 5); for (const a of [45, 135, 225, 315]) { x.save(); x.translate(32, 32); x.rotate(a * g); volume(x, new Path2D('M-3.4 -24 L0 -20.6 L3.4 -24 L2.4 -30 H-2.4Z'), ORO, [-4, -30, 8, 10], { bordo: 0.8, lucido: 0.4 }); x.restore(); } return consuma(c, 'sfera', 1.05, { bordo: true, densita: 1.4 });
 }
-
 export const url = (c: Tela) => `url(${c.toDataURL()})`;
 let fatte: Record<string, string>;
 /** Variabili CSS con tutte le cornici. */
@@ -170,6 +175,6 @@ export function cornici(): Record<string, string> {
   return (fatte ??= {
     '--t-cuoio': url(cuoio()), '--t-pannello': url(pannello()), '--t-targhetta': url(targhetta()), '--t-bottone': url(bottone(false)), '--t-bottone-acceso': url(bottone(true)),
     '--t-casella': url(casella()), '--t-casella-accesa': url(casella('#ffd27a', true)), '--t-vano': url(vano()), '--t-tondo': url(tondo()), '--t-fascia': url(fascia()), '--t-angolo': url(angoloFascia()), '--t-fregio': url(fregioTitolo()),
-    '--t-ritratto': url(corniceRitratto()), '--t-mappa': url(corniceMappa()), '--t-ruota': url(ruota()), '--t-lanterna': url(lanterna(false)), '--t-lanterna-accesa': url(lanterna(true)),
+    '--t-ritratto': url(corniceRitratto()), '--t-mappa': url(corniceMappa()), '--t-ruota': url(ruota()), '--t-sfera': url(sfera('vuota')), '--t-sfera-piena': url(sfera('piena')), '--t-sfera-sopra': url(sfera('sopra')),
   });
 }

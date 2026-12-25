@@ -67,3 +67,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 
 **Scelta di Daniele, 25/12/2026 (chat del progetto, scheda "Scegli il vestito del Ninja")**
 - Il Ninja è la versione **A, sobria**: maschera di stoffa, codino corto con il cordone rosso, cappuccio verde acqua abbassato, argento brunito. La versione B (ricca) resta nelle sorgenti (`art/sorgenti/personaggi/ninja/`, `--variante b`): potrà diventare un'armatura di livello alto.
+
+**25/12/2026, 08:33 UTC (chat del progetto)**
+- "In basso a sinistra dell'interfaccia grafica mancano le 4 sfere di riempimento dell'esperienza come su Metin 2." → quattro sfere d'ambra con disegno nostro, al posto della riga con le quattro lanterne (docs/02, docs/17).
+- "man mano che finiscono gli agenti di completare qualcosa, riducili a 3".
+- 08:35: sul Guerriero in guardia, "mantiene la spada come un handicap e tiene il braccio destro enormemente sproporzionato" → della parte A, scritto in docs/CONTRATTI.md.

@@ -106,12 +106,19 @@
 .pozione{width:54u;height:54u}.pozione .arte{inset:4u}.pozione .velo{inset:5u}.pozione .tasto{left:9u;top:8u;bottom:auto;font-size:12u;color:#d8c59a}.pozione .liv{right:7u;bottom:7u;font-size:16u}
 .pozione.finita .arte{filter:grayscale(1) brightness(.6)}
 .gruppo-ruota+.ab0{margin-left:0}.ab5{margin-right:4u}
-.esp{position:absolute;left:50%;bottom:4u;width:648u;margin-left:-324u;height:8u;background:#070504;border:1u solid #6d5b3e;outline:1u solid #000;box-shadow:0 0 5u #000}
-.esp .pieno{position:absolute;inset:0;transform-origin:0 0;transform:scaleX(var(--v,0));background:linear-gradient(#fff3bd,#f2b23a 40%,#9a5510);box-shadow:0 0 9u #ffb03a99;transition:transform .4s ease-out}
-.esp{--v:0}.esp .pieno{transform:scaleX(var(--v))}
-.lanterna{position:absolute;bottom:-5u;width:18u;height:22.5u;margin-left:-9u;background:var(--t-lanterna) 0 0/100% 100%}
-.lanterna.accesa{background-image:var(--t-lanterna-accesa);filter:drop-shadow(0 0 5u #ffb03a)}
-.lanterna:nth-of-type(2){left:25%}.lanterna:nth-of-type(3){left:50%}.lanterna:nth-of-type(4){left:75%}.lanterna:nth-of-type(5){left:100%}
+/* le quattro sfere dell'esperienza, in basso a sinistra: ambra che sale, un quarto di livello ciascuna */
+.esp{position:absolute;left:58u;bottom:1u;display:flex;align-items:center;gap:1u;--s:56u;pointer-events:auto}
+.sfera{position:relative;width:var(--s);height:var(--s);--h:0;--c:0;background:var(--t-sfera) 0 0/100% 100%}
+.sfera i{position:absolute;inset:0;background:0 0/100% 100%}
+/* l'ambra occupa solo il vetro: il 77% della sfera, con l'11,5% di cerchio sopra e sotto */
+.sfera .ambra{background-image:var(--t-sfera-piena);clip-path:inset(calc(88.5% - var(--h)*77%) 0 0);transition:clip-path .5s ease-out}
+.sfera .pelo{inset:auto;left:11.5%;width:77%;height:9%;top:calc(88.5% - var(--h)*77% - 4.5%);transform:scaleX(var(--c));border-radius:50%;background:radial-gradient(closest-side,#ffeeb0,#ffc956 60%,#d98322);opacity:.95;transition:top .5s ease-out,transform .5s ease-out}
+.sfera .sopra{background-image:var(--t-sfera-sopra)}
+.sfera.piena .pelo,.sfera:not(.piena):not(.ora) .pelo{opacity:0}
+.sfera.piena{filter:drop-shadow(0 0 5u #ffab3a)}
+.sfera.nuova .sopra::after{content:'';position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,#ffd06a90 55%,#ffb03a00);animation:quarto .9s ease-out both}
+@keyframes quarto{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
+.esp-n{margin-left:7u;font-size:15u;font-weight:600;color:#ffe2a0;text-shadow:0 1u 2u #000,0 0 4u #000}
 .pulsanti{position:absolute;right:12u;bottom:3u;display:flex;gap:8u}
 .segno{position:absolute;right:2u;top:1u;width:10u;height:10u;transform:rotate(45deg);background:linear-gradient(135deg,#fff0b8,#ff9a1a 45%,#a03004);border:1u solid #ffe3a0;outline:1.5u solid #1a0d04;box-shadow:0 0 7u #ff9a1a;display:none}
 .nuovo .segno{display:block;animation:battito .8s infinite alternate}
@@ -333,7 +340,7 @@
 .levetta{position:absolute;left:calc(92u + var(--sl));top:calc(100% - 92u - var(--sb));width:122u;height:122u;margin:-61u;border-radius:50%;opacity:.55;background:radial-gradient(#0000 40%,#0d0a0888 66%,#0d0a0899);border:2.5u solid #a98f5e99;outline:2u solid #0008}
 .levetta.viva{opacity:1}
 .pomo{position:absolute;left:50%;top:50%;width:54u;height:54u;margin:-27u;background:var(--t-tondo) 0 0/100% 100%;border-radius:50%;box-shadow:0 4u 10u #000a}
-.tocco .fascia,.tocco .angolo,.tocco .mini .tondo,.tocco .mini .coord,.tocco .lanterna{display:none}
+.tocco .fascia,.tocco .angolo,.tocco .mini .tondo,.tocco .mini .coord{display:none}
 .tocco{font-size:14u}
 .tocco .io{transform:scale(.63);transform-origin:0 0;left:calc(5u + var(--sl))}.tocco .io .barra{overflow:visible}.tocco .io .vita{font-size:23u}.tocco .io .mana b{display:none}.tocco .io .livello{font-size:22u}.tocco .eff{width:34u;height:34u}.tocco .eff b{font-size:15u}
 .tocco .mini{width:112u;height:112u;right:calc(4u + var(--sr));top:calc(3u + var(--st))}.tocco .mini .mm{left:8.6u;top:8.6u;width:94.8u;height:94.8u}
@@ -356,7 +363,7 @@
 .tasto-schiva{--dx:-168;--dy:-9}.tocco .azioni .ab3{--dx:-138;--dy:60}.tocco .azioni .ab4{--dx:-110;--dy:130}.tocco .azioni .ab5{--dx:-36;--dy:150}
 .tocco .azioni .pozione{--l:48}.tocco .azioni .poz-vita{--dx:-178;--dy:116}.tocco .azioni .poz-mana{--dx:-160;--dy:178}
 .tasto-salta{--l:44!important;--dx:39;--dy:137}.tasto-salta i{position:absolute;inset:27%;border:4u solid #fff3cf;border-right:0;border-bottom:0;transform:translateY(22%) rotate(45deg);filter:drop-shadow(0 1u 2u #000)}
-.tocco .esp{left:0;width:100%;margin:0;bottom:0;height:4u;border:0}
+/* telefono: di lato le sfere stanno nell'angolo e la chat comincia dopo; dritto stanno sotto la levetta. Il dito le attraversa */.tocco .esp{--s:26u;left:calc(8u + var(--sl));bottom:calc(4u + var(--sb));gap:0;pointer-events:none}.tocco .esp-n{display:none}.tocco:not(.verticale):not(.mancino) .chat:not(.aperta){left:calc(122u + var(--sl))}.mancino:not(.verticale) .chat:not(.aperta){right:calc(122u + var(--sr))}.tocco.mancino .esp{left:auto;right:calc(8u + var(--sr))}.verticale .esp{--s:29u;bottom:calc(12u + var(--sb))}
 .tocco .chat{left:calc(10u + var(--sl));bottom:calc(10u + var(--sb));width:236u;height:26u;background:#0d0a08c0}.tocco .chat::before{content:'';position:absolute;inset:-9u 0}.tocco .chat.aperta::before{display:none}.tocco .chat:not(.aperta) .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tocco .chat .schede,.tocco .chat .scrivi{display:none}.tocco .chat .righe{overflow:hidden;font-size:14.5u;line-height:24u;padding:0 8u}
 /* telefono, nessuno parla: resta solo l'invito a scrivere, appena accennato */.tocco .chat.quieta:not(.aperta){background:#0d0a0838;border-color:#57493530;outline-color:#0000}.tocco .chat.quieta:not(.aperta) .righe{opacity:0;touch-action:auto}.tocco .chat.quieta:not(.aperta)::after{content:attr(data-invito);position:absolute;left:8u;top:0;font-size:14.5u;line-height:24u;opacity:.6;text-shadow:0 1u 2u #000;pointer-events:none}
 .tocco .chat.aperta{height:min(250u,60vh);width:min(420u,calc(100vw - 16px));left:calc(8px + var(--sl));bottom:auto;top:calc(8px + var(--st));z-index:30;background:#120d0a}.tocco .chat.aperta .schede,.tocco .chat.aperta .scrivi{display:flex;height:max(44px,44u)}.tocco .chat.aperta .righe{overflow-y:auto}.tocco .campo{font-size:16px}
