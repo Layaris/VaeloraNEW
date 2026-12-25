@@ -18,10 +18,10 @@ def cammina(f):
     def g(p, u, t): g0(p, u, t); d = math.cos(2 * math.pi * u - 1.0); p['lama'] = norm(V(-.34, -.62 + .10 * d, -.56 - .05 * d)); p['pugno'] = V(.5)
     return g
 def corre(f):
-    """Corsa bassa: la spada resta indietro, distesa lungo il fianco come una coda; la sinistra taglia l'aria."""
+    """Corsa bassa: la spada pende dietro, punta in basso vicino alla gamba, polso dritto; il braccio la porta avanti e indietro di poco e la lama arriva tardi. La sinistra taglia l'aria."""
     g0 = pu_corre(f)
     def g(p, u, t):
-        g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - .75); p['md'] = V(-.61, .06 - .05 * q, -.36 + .015 * d); p['gor'] = V(-.60, .50, -.60); p['lama'] = norm(V(-.44, .80, .22 + .07 * d)); p['sr'] = V(-2, 5 * q); p['pugno'] = V(.35)
+        g0(p, u, t); a = 2 * math.pi * u; q = math.cos(a - .15); d = math.cos(a - 1.2); p['md'] = V(-.385 + .010 * q, .035 - .100 * q, -.475 + .018 * abs(q)); p['gor'] = V(-.85, .60, .05); p['lama'] = mv.punta(11 - 4 * d, -40 - 4 * d) @ mv.eul(p['pet'] * V(1, 1, .15)); p['sr'] = V(-2, 8 * q); p['pugno'] = V(.62)
     return g
 def braccio(M, n, pose, taglia=(.24, .58)):
     """Riscrive braccia e lama di un colpo: parte da dove finiva quello prima, torna in guardia nella coda."""
@@ -58,7 +58,7 @@ def ritocca(M):
     for n, m in M.items():      # frenando la spada va in fuori e torna: non passa mai sotto i piedi
         if n.startswith(('arresto', 'ferma_')):
             F = GUARDIA if n.endswith('g') else FERMO; q = 1. if n.startswith('arresto') else .5; V_ = lambda k, *d: tuple(V(*F[k]) + V(*d) * q)
-            pu.braccia(m, [T(0, md=(-.60, .06, -.34), lama=(-.42, .70, .58), ml=(.34, .0, -.36)), T(.30, md=V_('md', -.14, .04, .12), lama=(-.66, .62, .36) if n.endswith('g') else (-.92, .10, -.20), ml=V_('ml', .14, .06, .10)), T(.58, md=V_('md', -.05, -.02, .04), ml=V_('ml', .05, -.04, .03)), T(.80, md=V_('md', .01, .0, -.02), lama=F['lama'], ml=V_('ml', .0, .0, -.02)), T(1., md=F['md'], lama=F['lama'], ml=F['ml'])], gor=F['gor'], gol=F['gol'])
+            pu.braccia(m, [T(0, md=(-.45, .05, -.42), lama=(-.80, .42, -.42), ml=(.34, .0, -.36)), T(.30, md=V_('md', -.14, .04, .12), lama=(-.66, .62, .36) if n.endswith('g') else (-.92, .10, -.20), ml=V_('ml', .14, .06, .10)), T(.58, md=V_('md', -.05, -.02, .04), ml=V_('ml', .05, -.04, .03)), T(.80, md=V_('md', .01, .0, -.02), lama=F['lama'], ml=V_('ml', .0, .0, -.02)), T(1., md=F['md'], lama=F['lama'], ml=F['ml'])], gor=F['gor'], gol=F['gol'])
         if hasattr(m, 'can'): m.can['pugno'] = ([0.], [V(.45 if n in ('fermo', 'saluto', 'cammina', 'cammina_su', 'cammina_giu') else .32)])
 def tutte():
     for k in ('FERMO', 'GUARDIA', 'cammina', 'corre', 'colpi', 'ritocca'): setattr(pu, k, globals()[k])      # restano al loro posto: i passi si calcolano dopo, quando si campiona
