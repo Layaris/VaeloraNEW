@@ -56,10 +56,11 @@ const MOSSE = {
   saetta_errante: { t: .25, schiva: .22, catena: .90, n: 5 }, tempesta: { t: .4, dura: 3, area: true, n: 4.5 }, lancia_luce: { t: .3, n: 1 },
   colpo_spaccaguardia: { t: .3, n: 2.6 }, lama_volante: { t: .25, n: 1.3 }, morso_ombra: { t: .3, n: 2.8 }, scintilla_sacra: { t: .25, n: 1.4 },
 };
+// pvp.vie non si usa qui: è la correzione misurata nella simulazione vera (tools/b/duelli.mjs).
 // firma dei numeri usati qui: se cambiano i dati e non si rilancia questo programma, le prove se ne accorgono
 export function impronta() {
   const mostri = leggi('curva-livelli.json').livelli.filter((x) => LIVELLI_CACCIA.includes(x.livello)).map((x) => x.mostro);
-  return createHash('sha256').update(JSON.stringify([leggi('classi.json').classi, regole.combattimento, regole.pvp, mostri])).digest('hex').slice(0, 12);
+  return createHash('sha256').update(JSON.stringify([leggi('classi.json').classi, regole.combattimento, { ...regole.pvp, vie: undefined }, mostri])).digest('hex').slice(0, 12);
 }
 const interp = (p, x) => { if (x <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const [a, b] = p[i - 1], [c, d] = p[i]; return b + (d - b) * (x - a) / (c - a); } return p.at(-1)[1]; };
 export function creaCaso(seme = 20261224) { let s = seme >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

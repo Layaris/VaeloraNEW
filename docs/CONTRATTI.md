@@ -253,3 +253,4 @@ File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un s
 - **Comando nuovo**: `{ t: 'lavoro', fai: 'gioiello', cosa: 'anello_del_giuramento' }` dal Gioielliere. **Campo nuovo**: `mestiere.fine.preso.tesoro`, l'oggetto raro salito con il pesce.
 - **Immagini**: `icone/mestieri/*.webp` sono gli sfondi delle prove di mano; `icone/oggetti/*.webp` hanno le figure di pesci, esche, minerali, erbe, piatti e attrezzi.
 
+- **Danno tra le Vie nei duelli** (parte B, 25/12/2026): `dati/regole.json`, `pvp.vie`, corregge il danno tra due giocatori secondo la Via di chi colpisce; `fattoreVia` in `packages/shared`. Il client non deve fare niente: il danno arriva già corretto.

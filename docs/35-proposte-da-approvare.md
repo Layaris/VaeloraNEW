@@ -414,7 +414,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 15 | I primi 5 minuti | una volpe può battere un principiante | al livello 1 e 2 i mostri non ti portano sotto il 20% della vita | nessuno deve smettere dopo un minuto | B |
 | 16 | Quale regno si apre per primo | due regni, ma la prima mappa di Umbrar non esiste | si prova con **Solenne**; Umbrar si apre quando la sua mappa è bella uguale | una mappa ottima vale più di due a metà | A e B |
 | 17 | Premio delle Tre Torri | +8% esperienza a tutto il regno che vince | Aurei e aspetti al posto dell'esperienza | chi vince cresce più in fretta e vince ancora | B |
-| 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | piccolo fattore solo tra giocatori (numeri in `docs/STATO-B.md`) | nessuna classe deve essere sbagliata | B |
+| 18 | Equilibrio tra le Vie | alcune vincono troppo nei duelli simulati | **nel gioco dal 25/12**: piccolo fattore solo tra giocatori (punto 24) | nessuna classe deve essere sbagliata | B |
 | 19 | Dettagli | nessun numero scritto | personaggio cancellato recuperabile per 7 giorni; Libri d'Incarico 1 mostro su 400, al massimo 3 al giorno; affinità 1 punto ogni 10 minuti insieme | servono per poterli costruire | B |
 | 19a | **Cancellare un personaggio** (docs/01.1), pronto ma **spento** | quanti giorni per ripensarci | 7 giorni | una settimana copre anche chi gioca solo nel fine settimana | B |
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
@@ -509,24 +509,27 @@ Il +15% e il -15% sono scritti; manca chi è debole a che cosa. Finché manca, l
 ---
 
 ## 24. Misure per decidere i punti 6, 7, 8 e 18
-Fatte fuori dal gioco: nessuno di questi numeri è attivo.
+Fatte fuori dal gioco. Attivi: l'equilibrio tra le Vie e i libri scelti il 25/12.
 
 ### Equilibrio tra le Vie (punto 18)
-Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 duelli per coppia e per parte, livelli 15, 30, 50, 75 e 99.
-| | Lama | Scudo | Pugnale | Arco | Lama Oscura | Eclissi | Fenice | Fulmine |
-|---|---|---|---|---|---|---|---|---|
-| Adesso, livello 30 | 41 | 37 | 45 | 63 | **26** | 64 | 65 | 59 |
-| Adesso, livello 75 | 41 | 48 | 44 | 58 | 29 | 65 | 62 | 54 |
-| **Fattore proposto**, solo contro giocatori | +3% | +6% | +2% | -4,5% | +10% | -6% | -7% | -2% |
-| Dopo, livello 15 | 47 | 53 | 44 | 50 | 50 | 56 | 45 | 54 |
-| Dopo, livello 30 | 45 | 51 | 48 | 54 | 48 | 50 | 48 | 55 |
-| Dopo, livello 50 | 53 | 49 | 47 | 53 | 47 | 49 | 47 | 55 |
-| Dopo, livello 75 | 45 | 59 | 46 | 48 | 50 | 52 | 49 | 51 |
-| Dopo, livello 99 | 43 | 55 | **35** | 43 | 60 | **68** | 50 | 45 |
+**NEL GIOCO dal 25/12/2026** (Daniele: "Il 4 duali tra vie vedi tu"). Una correzione del danno per ogni Via, **solo tra giocatori**, con un numero ai livelli 15, 30, 50, 75 e 99 e in linea retta in mezzo: `dati/regole.json`, `pvp.vie`. Contro i mostri non cambia niente: la velocità di caccia è quella di prima.
 
-- Fino al 75 quasi tutti stanno tra 44 e 56. **Al 99 non basta**: servirà un ritocco dei gradi alti, non di questo fattore.
-- Chi combatte nella misura è un programma, non una persona: la Lama Oscura vera potrebbe andare meglio.
-- Questi numeri sostituiscono quelli vecchi di `docs/STATO-B.md`, misurati prima del ritocco al Fendente.
+Vittorie su 100 duelli alla pari, **prima → dopo**. L'ultima colonna è la correzione del danno in percentuale ai cinque livelli.
+| Via | Livello 15 | 30 | 50 | 75 | 99 | Correzione |
+|---|---|---|---|---|---|---|
+| Lama | 42 → **52** | 46 → **50** | 46 → **49** | 38 → **49** | 39 → **52** | +3,5 / +4 / +2 / +5 / +7,5 |
+| Scudo | 39 → **49** | 36 → **53** | 37 → **48** | 50 → **50** | 49 → **50** | +5 / +6 / +6 / +1,5 / +1,5 |
+| Pugnale | 45 → **49** | 48 → **50** | 47 → **52** | 46 → **51** | 45 → **49** | +2 / +1,5 / +2 / +2,5 / +1,5 |
+| Arco | 54 → **49** | 59 → **49** | 64 → **51** | 59 → **51** | 59 → **51** | -3,5 / -4,5 / -5,5 / -4,5 / -5 |
+| Lama Oscura | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
+| Eclissi | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
+| Fenice | 69 → **51** | 71 → **50** | 65 → **51** | 64 → **51** | 66 → **51** | -6,5 / -8 / -7 / -7 / -7,5 |
+| Fulmine | 58 → **53** | 57 → **49** | 55 → **49** | 52 → **50** | 45 → **48** | -2 / -3 / -2,5 / -0,5 / +1 |
+
+- Obiettivo 45-55: tutte le Vie ci stanno, a tutti i livelli (da 47,6 a 53,2). Prima andavano da 21 a 71.
+- Misura: simulazione vera, campo aperto, 100 duelli per coppia e per parte (50 per "prima"), con numeri casuali **mai usati per scegliere le correzioni**: `node tools/b/duelli.mjs --prove=100 --seme=700000000`. Ogni numero può sbagliare di 1-2 punti. Un duello dura in media 21-23 secondi, come prima.
+- **Resta la carta, sasso, forbice tra coppie**: Eclissi batte Scudo circa 78 volte su 100, Fulmine batte Fenice 72, Scudo batte Fulmine 75 al livello 30 e 70 al 99, Scudo batte Lama 75 al livello 75. Un numero per Via non può toglierla: servirebbe toccare le abilità.
+- Chi combatte nella misura è un programma, non una persona: si ricontrolla quando ci saranno duelli veri.
 
 ### Libri (punti 6 e 8)
 Si contano circa 8 libri l'ora (6 dalle Pietre, 2 dai mostri: STIMATO), di classe a caso. Ore di caccia per portare **tutte e 5** le abilità:
