@@ -63,7 +63,7 @@ export class ArteSciamana extends Arte {
       }
       // arriva: un colpo asciutto, piume o onde secondo l'arma
       this.k.tra(t, () => { if (!m) return; const { x, y, z } = q; this.luce(x, y, z, campana ? T.oroChiaro : T.arancio, 0.7 * k, 0.14); if (campana) for (let i = 0; i < 3; i++) this.cerchio(x, y, z, (0.35 + i * 0.28) * k, 0.26, i ? T.oro : T.oroChiaro, i, i * 0.04);
-        for (let i = this.quanti(forte ? 14 : 8); i > 0; i--) { const b = caso(0, 6.28), v = caso(2.5, 6) * k; if (campana || i % 2) this.filo(x, y, z, Math.sin(b) * v, caso(-1.5, 3), Math.cos(b) * v, caso(0.14, 0.26), i % 3 ? (campana ? T.oro : T.arancio) : DEL_GRADO, 0.034 * k, 0.6); else this.k.particelle.nasce({ x, y, z, vx: Math.sin(b) * v * 0.6 + s * 2, vy: caso(0.5, 3), vz: Math.cos(b) * v * 0.6 + c * 2, durata: caso(0.4, 0.8), colore: i % 4 ? T.arancio : T.oro, tipo: FOGLIA, grandezza: caso(0.07, 0.13), freno: 3, giro: caso(0, 6.28) }); }
+        for (let i = this.quanti(forte ? 14 : 8); i > 0; i--) { const b = caso(0, 6.28), v = caso(2.5, 6) * k; if (campana || i % 2) this.filo(x, y, z, Math.sin(b) * v, caso(-1.5, 3), Math.cos(b) * v, caso(0.14, 0.26), i % 3 ? (campana ? T.oro : T.arancio) : DEL_GRADO, 0.034 * k, 0.6); else this.lingua(x + Math.sin(b) * 0.15, y - 0.2, z + Math.cos(b) * 0.15, Math.sin(b) * v * 0.45 + s * 1.6, caso(0.4, 2), Math.cos(b) * v * 0.45 + c * 1.6, i % 4 ? T.arancio : T.oro, caso(0.07, 0.12) * k, caso(0.28, 0.5), 0, 3, true); }
         this.k.lampo(x, y + 0.4, z, campana ? T.oroChiaro : T.arancio, 2.2 * k, 0.12); if (forte && a.mio) this.k.scuoti(0.18); });
     });
   }
