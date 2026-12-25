@@ -120,7 +120,7 @@ async function avvia() {
     voglia.guarda = dir; autore.dir = dir; const q = MOSSE[m.id] as { durata: number; strada?: number[] } | undefined; strada = q && q.strada ? { curva: q.strada, da: tempo - 2 * PASSO_MOTO, scala: m.durata / q.durata, k } : null; if (strada && azioni.ora && m.id !== 'carica_leone' && !(partita && (azioni.ora.spinta ?? 0) > strada.k * strada.curva.at(-1)! + 0.05)) azioni.ora = { ...azioni.ora, spinta: undefined }; else strada = null;
     if (eroe.aCavallo) { const d = dir - moto.dir; eroe.lato = Math.atan2(Math.sin(d), Math.cos(d)); strada = null; if (azioni.ora) azioni.ora = { ...azioni.ora, spinta: undefined, velocita: 1 }; if (Math.hypot(voglia.dx, voglia.dz) > 0.1) voglia.guarda = null; } // in sella si colpisce dalla parte del nemico, senza fermarsi né girarsi
     if (eroe.conArco) { strada = null; if (azioni.ora) azioni.ora = { ...azioni.ora, spinta: undefined }; const b = autore.mira?.(16, 0.5); eroe.bersaglio = !b ? null : { x: b.x, y: b.y + b.alto * 0.62, z: b.z }; } // con l'arco non si avanza: la freccia va al petto del nemico, a vuoto vola dritta
-    eroe.mossa(eroe.conArco && eroe.sa(nome) ? nome : m.id, m.durata, k);
+    eroe.mossa(eroe.sa(nome) ? nome : m.id, m.durata, k);
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito|velo_notte|veleno_lunare|occhio_falco|respiro_vento)$/.test(nome)) effetti.resta(nome, true, autore);
   }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
@@ -225,6 +225,7 @@ async function avvia() {
   type Copione = (t: number, a: (x: AzioneGioco) => void, v: CameraGioco) => void;
   const righe: Record<string, [number, AzioneGioco][]> = {
     corsa: [[0.4, { a: 'muovi', x: 0, y: 1 }], [2.6, { a: 'muovi', x: 0.7, y: 0.7 }], [3.6, { a: 'muovi', x: -0.6, y: 0.8 }], [4.6, { a: 'schiva' }], [5.2, { a: 'muovi', x: 0, y: 1 }], [6.6, { a: 'muovi', x: 0, y: 0 }]],
+    /* verso chi guarda: fermo, camminata, corsa, serie e abilità una dopo l'altra */ mosse: [[0.8, { a: 'muovi', x: 0, y: -0.25 }], [3, { a: 'muovi', x: 0, y: -1 }], [4.6, { a: 'muovi', x: 0, y: 0 }], [5.1, { a: 'attacca', premuto: true }], [7.8, { a: 'attacca', premuto: false }], [8.2, { a: 'abilita', casella: 0 }], [9.7, { a: 'abilita', casella: 1 }], [11, { a: 'abilita', casella: 2 }], [12.6, { a: 'abilita', casella: 3 }]],
     combattimento: [[0.5, { a: 'attacca', premuto: true }], [2.2, { a: 'attacca', premuto: false }], [2.5, { a: 'abilita', casella: 0 }], [4.2, { a: 'abilita', casella: 1 }], [5.6, { a: 'abilita', casella: 2 }], [8, { a: 'abilita', casella: 3 }]],
   };
   // chi gioca da solo nei video: va dal mostro più vicino, lo attacca, usa le abilità pronte (?copione=caccia)

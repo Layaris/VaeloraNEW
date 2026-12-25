@@ -10,7 +10,7 @@ beforeAll(caricaProva);
 const dove = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
 const con = (c: typeof spadaNinja) => { const s = scena(); s.p.cambia(c); s.p.allerta = true; s.passo(0.8); return s; };
 /** metri che fa la punta della destra in un colpo */
-const strada = (c: typeof spadaNinja, nome: string, sec: number) => { const s = con(c); let tot = 0, prima = dove(s.p.puntaLama); s.p.mossa(nome, sec); s.passo(sec, () => { const p = dove(s.p.puntaLama); tot += p.distanceTo(prima); prima = p; }); return tot; };
+const arriva = (c: typeof spadaNinja, nome: string, sec: number) => { const s = con(c); let max = 0; s.p.mossa(nome, sec); s.passo(sec, () => { const p = dove(s.p.puntaLama), b = dove(s.p.ossa.get('pelvis')!); max = Math.max(max, Math.hypot(p.x - b.x, p.z - b.z)); }); return max; };
 
 describe('il Ninja con la spada', () => {
   it('chi nasce coi pugnali prende la spada con le movenze sue; il Guerriero no; a mani vuote ognuno tiene le proprie', () => {
@@ -21,5 +21,5 @@ describe('il Ninja con la spada', () => {
     for (let i = 1; i <= 5; i++) { const m = MOSSE_SPADA_NINJA['attacco' + i]; expect(m.eventi.find((e) => e[1] === 'colpo')![0]).toBeCloseTo(0.4, 3); expect(m.gira!.length).toBeGreaterThan(20); expect(m.lame).toBeUndefined(); }
   });
   it('una lama sola: a sinistra niente, e i pugnali restano nei foderi', () => { const s = con(spadaNinja); expect(s.p.coppia).toBeNull(); expect(dove(s.p.puntaLama).distanceTo(dove(s.p.ossa.get('presa_r')!))).toBeGreaterThan(0.7); });
-  it('la spada taglia più largo dei pugnali', () => { for (let i = 1; i <= 5; i++) expect(strada(spadaNinja, 'attacco' + i, 0.556), 'colpo ' + i).toBeGreaterThan(1.25 * strada(pugnali, 'attacco' + i, 0.425)); });
+  it('la spada arriva più lontano dei pugnali: quanto la punta si allontana dal corpo', () => { for (let i = 1; i <= 5; i++) expect(arriva(spadaNinja, 'attacco' + i, 0.556), 'colpo ' + i).toBeGreaterThan(1.1 * arriva(pugnali, 'attacco' + i, 0.425)); });
 });

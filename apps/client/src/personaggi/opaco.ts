@@ -10,7 +10,7 @@ material.specularColor *= 1. - .95 * opaco; material.specularColorBlended = mix(
 const AMBIENTE = `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
 irradiance = mix(dot(irradiance, vec3(.2126, .7152, .0722)) * vec3(1.05, .99, .94), irradiance, .35);
-{ float scuro = smoothstep(.045, .010, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))); irradiance *= mix(vec3(1.), vec3(1.55, 1.38, 1.25), scuro); } // capelli e panni neri: in ombra restano bruni e leggibili, non un buco nero
+{ float scuro = smoothstep(.13, .015, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), orlo = 1. - saturate(dot(geometryNormal, geometryViewDir)); irradiance *= mix(vec3(1.12), vec3(2.35, 2.2, 2.1), scuro) * (1. + .9 * orlo * orlo); } // panni neri e scuri: in ombra e da dietro restano leggibili, con un filo di luce sul contorno, non un buco nero
 #endif`;
 export function opaco(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <lights_physical_fragment>', LUCI).replace('#include <lights_fragment_maps>', AMBIENTE); };

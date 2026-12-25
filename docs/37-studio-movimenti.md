@@ -41,6 +41,14 @@ Daniele: «i pugnali si muovono male», «cammina in modo strano, mette i pugnal
 | nube | passo indietro, braccio che spazza in avanti, nuvola che resta un secondo | Veleno Lunare |
 | sparizione | fiamma chiara che sale da terra e chiude il corpo in un uovo di luce, poi il corpo sbiadisce | Velo della Notte |
 
+**Come è fatto adesso (25/12, 18:10)**
+- Le due lame sono a presa rovesciata, uguali a destra e a sinistra: escono dal mignolo. Col braccio lungo il fianco guardano indietro e in basso, da sole, senza storcere il polso.
+- I gomiti sempre piegati nascevano da un limite: il pugno non poteva allontanarsi abbastanza dalla spalla. Ora il braccio si distende (`ARRIVA` in `pugnali.py`).
+- Camminata, corsa e fermo si scrivono con tre numeri per braccio: quanto va avanti dalla spalla, quanto piega il gomito, quanto sta in fuori. La lama segue l'avambraccio.
+- Serie: 1 alto che cade, 2 braccia aperte ad ali in piedi, 3 salto e doppio taglio fino a terra, 4 giro in volo col ginocchio al petto, 5 tuffo su una gamba sola e taglio largo tornando su.
+- Ogni abilità ha la sua mossa con lo stesso nome (`lame_gemelle`, `passo_ombra`, `pioggia_lame`, `velo_notte`, `veleno_lunare`, `lama_volante`). `acrobazia()` fa girare il corpo intero: ruota e capriola.
+- Per guardarle: `?classe=ninja&livello=50&copione=mosse`.
+
 | Abilità nostra | Corpo | Luce |
 |---|---|---|
 | **Lame Gemelle** | si abbassa, cinque tagli alternati, chiude con un giro su un piede | due archi sottili verde acqua per taglio, l'ultimo è un anello pieno inclinato |

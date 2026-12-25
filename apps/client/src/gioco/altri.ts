@@ -33,7 +33,7 @@ export class AltroGiocatore implements Corpo {
     this.p.stato(inMossa ? (v > 3 ? 'corre' : v > 0.3 ? 'cammina' : 'fermo') : a, v);
   }
   /** la caduta è una sua mossa: nessuno deve rovesciarlo da fuori */ readonly sa = (clip: string) => clip === 'caduto';
-  /** con l'arco le abilità hanno pose loro */ mossa(id: string, durata: number) { this.p.mossa(this.p.conArco && this.p.sa?.(id) ? id : nomeMossa(id), durata); }
+  /** con l'arco e coi pugnali le abilità hanno pose loro */ mossa(id: string, durata: number) { this.p.mossa(this.p.sa?.(id) ? id : nomeMossa(id), durata); }
   colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
   frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
@@ -56,7 +56,7 @@ export class Presenza implements Corpo {
   nemico(si: boolean) { this.ostile = si; this.figura.nemico = si ? 1 : 0; this.vero?.nemico(si); }
   stato(a: Azione, v: number) { this.figura.stato(a, v); this.vero?.stato(a, v); }
   readonly sa = (clip: string) => clip === 'caduto';
-  mossa(id: string, durata: number) { this.figura.mossa(this.figura.corredo === 'arco' && this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
+  mossa(id: string, durata: number) { this.figura.mossa(this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
   colpito(forte = false, cade?: boolean, pesante = false) { this.forte = forte; if (this.vero) this.vero.colpito(forte, cade, pesante); else this.figura.colpito(forte); }
   frusta(dir: number) { if (this.vero) this.vero.frusta(dir); }
   get taglia() { return !!this.vero?.taglia; } lama(punta: Vector3, base: Vector3) { return !!this.vero && !this.cede && this.vero.lama(punta, base); }
@@ -133,8 +133,8 @@ export class Comparse {
       if (!addosso && (pochi || conta > 0 || (d < (suo ? VICINI + 1.5 : VICINI) && spesa + costo <= perCorpi && (suo || this.tronco.intersectsSphere(this.radiceDi(p)))))) { this.voluti.add(p); n++; spesa += costo; } }
     const spazio = folla ? Math.max(l.minimo, Math.min(l.triangoli, l.scena - this.altro - spesa)) : l.triangoli;
     this.seguenti = fila.filter(({ p }) => this.voluti.has(p) !== (!!p.vero && !p.cede)).map((q) => q.p).sort((a, b) => +this.voluti.has(a) - +this.voluti.has(b));
-    { const e = this.o.eroe?.(); if (e && this.folla.qualita === 'media') { const n = this.tutti.size; if (n > l.pochi + 4) e.vicino = 1; else if (pochi) e.vicino = 0; }
-      if (e && this.folla.qualita === 'bassa' && this.folla.pronta) this.snellisci(e.radice, !pochi); /* tanta gente: in media anche il proprio corpo usa la copia di mezzo, e con quello che avanza cinque vicini hanno il loro */ if (e?.ossa && this.folla.pronta) this.folla.ombraLeggera(e.radice, e.ossa, pochi ? null : (e['armadio']?.['serie'] != null && PESANTE[e['modello'].id]) || e['modello'].id, e['corredo'].nome); }
+    { const e = this.o.eroe?.(); if (e && (this.folla.qualita === 'media' || this.folla.qualita === 'alta')) { const n = this.tutti.size, avanza = l.tetto - this.altro - l.minimo; if (n > l.pochi + 4 && (this.folla.qualita === 'media' || avanza < 2 * CORPO)) e.vicino = 1; else if (pochi || (this.folla.qualita === 'alta' && avanza > 12 * CORPO)) e.vicino = 0; }
+      if (e && this.folla.qualita === 'bassa' && this.folla.pronta) this.snellisci(e.radice, !pochi); /* tanta gente: in media, e in alta solo se il quadro è già pieno, anche il proprio corpo usa la copia di mezzo, e con quello che avanza cinque vicini hanno il loro */ if (e?.ossa && this.folla.pronta) this.folla.ombraLeggera(e.radice, e.ossa, pochi ? null : (e['armadio']?.['serie'] != null && PESANTE[e['modello'].id]) || e['modello'].id, e['corredo'].nome); }
     // il bilancio: prima i corpi veri, poi le figure che la camera vede
     let resta = spazio, corpi = 0; for (const { p, conta } of fila) if (p.vero) { this.misura(p, conta); corpi += this.triangoli(p.vero, !pochi); }
     let ombre = pochi ? 0 : l.ombre; const viste: Presenza[] = []; for (const { p } of [...fila].sort((a, b) => a.d - b.d)) { const f = p.figura, e = this.radiceDi(p); f.ombra = (p.vero ? folla && !p.speciale : ombre-- > 0 && f.distanza < 34) && this.folla.pronta; if (this.tronco.intersectsSphere(e)) { if (!p.vero || p.cede) viste.push(p); } else { f.livello = f.distanza < 14 ? 2 : 3; /* girandosi di colpo chi è vicino ha già una forma */ if (!p.vero && l.ombre) resta -= this.folla.costo(f)[f.livello] / 2; /* fuori dal quadro conta solo la sua ombra */ if (f.ombra && !p.vero && f.distanza > 14) f.ombra = false; } }

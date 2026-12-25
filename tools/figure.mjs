@@ -12,7 +12,7 @@ export const CORPI = { guerriero: 'guerriero_l2', pesante: 'pesante_l2', ninja: 
 const IMMAGINI = { pesante_f: ['guerriera_l1', 'pesante_l1'], pesante_n: ['ninja_l1'], pesante_nf: ['ninja_f_l1', 'pesante_n_l1'] };
 export const ARMI = { sciabola: { file: 'sciabola', mano: 'presa_r' }, spadone: { file: 'spadone', nodo: /_l1$/, mano: 'presa_r', scorre: 0.004 }, pugnali: { file: 'pugnali', nodo: /_l1$/, mano: 'presa_r', coppia: 'presa_l' }, arco: { file: 'arco', nodo: /^arco_l1$/, mano: 'presa_l', traverso: true } }; // l'arco sta nella sinistra, girato di un quarto; corda e freccia da lontano non si vedono
 /** triangoli dei quattro livelli */
-export const TRIANGOLI = { corpo: [2600, 760, 230, 80], arma: [300, 110, 34, 12] };
+export const TRIANGOLI = { corpo: [2600, 1060, 230, 80], arma: [300, 110, 34, 12] };
 /** Le ossa che restano: le dita vanno con la mano, le stoffe e i capelli con l'osso che li porta. */
 const OSSA = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', ...['l', 'r'].flatMap((k) => ['clavicle', 'upperarm', 'lowerarm', 'hand', 'presa', 'thigh', 'calf', 'foot', 'ball'].map((o) => `${o}_${k}`))];
 const ANCA = 0.95, FUORI = 0.007, LATO = 512;                                         // il manico sta un dito fuori dal palmo (personaggi/index.ts); lato dell'immagine di ogni figura
@@ -51,7 +51,7 @@ function sfoltisci(maglie) {
 }
 /** tutte le maglie di un corpo ridotte con lo stesso errore, così i triangoli vanno dove servono */
 function riduci(maglie, quanti) {
-  const prova = (err) => maglie.map((m) => { const n = m.pos.length / 3; m.attr ??= (() => { const a = new Float32Array(n * 3); a.set(m.nor); return a; })(); m.pesata ??= m.pos.map((x, i) => { const q = m.gio[((i / 3) | 0) * 2]; return x * (OSSA[q] === 'head' ? 3.6 : /^(lowerarm|hand)/.test(OSSA[q]) ? 1.5 : 1); }); return MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pesata, 3, m.attr, 3, [0.02, 0.02, 0.02], null, 3, err, ['Permissive', 'Prune', 'ErrorAbsolute'])[0]; });
+  const prova = (err) => maglie.map((m) => { const n = m.pos.length / 3; m.attr ??= (() => { const a = new Float32Array(n * 3); a.set(m.nor); return a; })(); m.pesata ??= m.pos.map((x, i) => { const q = m.gio[((i / 3) | 0) * 2]; return x * (OSSA[q] === 'head' ? 3.6 : /^(lowerarm|hand|calf|foot)/.test(OSSA[q]) ? 1.7 : 1); }); return MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pesata, 3, m.attr, 3, [0.02, 0.02, 0.02], null, 3, err, ['Permissive', 'Prune', 'ErrorAbsolute'])[0]; });
 let meglio = null, n0 = 0, poco = null, n1 = 1e9, sopra = null, n2 = 1e9; for (let err = 0.0008; err < 0.5; err *= 1.07) { const r = prova(err), n = r.reduce((s, x) => s + x.length / 3, 0); if (n <= quanti && n > n0) { meglio = r; n0 = n; } if (n > quanti && n < n2) { sopra = r; n2 = n; } if (n && n < n1) { poco = r; n1 = n; } if (meglio && n < quanti * 0.6) break; } return (n0 < quanti * 0.7 && n2 < quanti * 1.5 ? sopra : null) ?? meglio ?? poco;
 }
 /** primo punto toccato arrivando da fuori: distanza e coordinate, o null */
@@ -141,7 +141,7 @@ export async function creaFigure(pubblica, uscita) {
   await MeshoptDecoder.ready; await MeshoptSimplifier.ready; await MeshoptEncoder.ready; const B = await decodifica(join(pubblica, 'decodificatori')), dove = join(pubblica, 'modelli/personaggi'), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
   const doc = new Document(), buf = doc.createBuffer(), scena = doc.createScene('folla'), voci = [], fogli = []; doc.createExtension(EXTTextureWebP).setRequired(true); let skin = null, riposi = null;
   const figura = async (nome, maglie, quanti, corpo, intere) => {
-    const livelli = quanti.map((n, i) => (corpo && i > 1 ? [tornio(maglie, riposi, TORNIO[i - 2])] : riduci(i && intere ? intere : maglie, i && intere ? n * 1.4 : n).map((idx, k) => ({ m: (i && intere ? intere : maglie)[k], idx, da: [(i && intere ? intere : maglie)[k]] })))), foglio = { col: new Uint8Array(LATO * LATO * 4), orm: new Uint8Array(LATO * LATO * 4) }, strato = fogli.push(foglio) - 1;
+    const livelli = quanti.map((n, i) => (corpo && i > 1 ? [tornio(maglie, riposi, TORNIO[i - 2])] : riduci(i && intere ? intere : maglie, n).map((idx, k) => ({ m: (i && intere ? intere : maglie)[k], idx, da: [(i && intere ? intere : maglie)[k]] })))), foglio = { col: new Uint8Array(LATO * LATO * 4), orm: new Uint8Array(LATO * LATO * 4) }, strato = fogli.push(foglio) - 1;
     dipingi(livelli, foglio).forEach((quadri, liv) => {
       const pos = [], uv = [], gio = [], pes = [], idx = [], somma = new Map(), quale = []; const chiave = (m, i) => `${m.pos[i * 3].toFixed(3)},${m.pos[i * 3 + 1].toFixed(3)},${m.pos[i * 3 + 2].toFixed(3)}`;
       const metti = (q, quali) => { const o = pos.length / 3; for (const k of quali) { const i = q.v[k]; pos.push(...q.m.pos.subarray(i * 3, i * 3 + 3)); uv.push(...q.uv[k]); gio.push(q.m.gio[i * 2], q.m.gio[i * 2 + 1], 0, 0); pes.push(q.m.pes[i], 1 - q.m.pes[i], 0, 0); quale.push([chiave(q.m, i), q.m.nor.subarray(i * 3, i * 3 + 3)]); } return o; };
