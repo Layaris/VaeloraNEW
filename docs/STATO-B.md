@@ -74,6 +74,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
 - Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
+- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 perché serve a due classi). Il Ninja con la spada è pronto ma spento (`docs/35`, punto 29).
 
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).

@@ -727,3 +727,18 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
 | Quanti se ne vedono | 120 presenze, 20 in dettaglio, i lontani 5 volte al secondo; canale consigliato fino a 1.000 (`docs/29`, righe 29-31) |
+
+## 29. Il Ninja con la spada
+Daniele, 25/12/2026: "Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci)". È tutto pronto ma **spento** (`dati/classi.json`, `armiDaApprovare`, `approvato: false`): servono i suoi numeri. Accenderla non cambia che cosa cade: le spade ci sono già.
+
+| Arma del Ninja | Danno | Colpi al secondo | Portata | Duelli vinti su 100 (livelli 15, 30, 50, 75, 99) | Mostri al minuto (dal 10 al 99) |
+|---|---|---|---|---|---|
+| Pugnali, oggi | x0,75 | 2,35 | 2,2 m | 46, 47, 47, 45, 47 | 26,8 - 30,2 |
+| **Spada, proposta** (come il Guerriero, senza scudo) | x0,80 | 2,00 | 2,6 m | 48, 51, 49, 49, 51 | 26,6 - 29,5 |
+| Arco, oggi | x0,91 | 1,70 | 14 m | 51, 58, 60, 56, 57 | 28,1 - 33,2 |
+
+- **Consiglio: così com'è.** La spada colpisce un po' più forte e da più lontano, i pugnali restano il 17% più veloci e cacciano appena meglio. Nei duelli la spada vince 3 volte in più su 100: dentro il margine voluto.
+- Provate anche x0,85 (troppo forte: 58) e x0,75 (troppo debole: 40). Se un domani serve un ritocco si sta tra 0,78 e 0,80.
+- Spada e pugnali sono misurati con la Via del Pugnale, l'arco con la sua Via, prima delle correzioni tra le Vie. Duelli: simulazione vera, 60-100 per coppia e per parte (`node tools/b/duelli.mjs --via=via_pugnale --arma=via_pugnale:spada`). Caccia: `strumenti/duelli.mjs`.
+- "Più veloci" oggi vale per i colpi normali; le abilità durano uguale con tutte le armi. Se deve valere anche per le abilità serve un altro numero.
+- Serve alla parte A quando si accende: le mosse del Ninja con una spada in mano.

@@ -20,7 +20,7 @@ export const colpiInSequenza = (livello: number): number => R.combo.length + LIV
 // ---- costanti tecniche (sensazione dei comandi, non equilibrio)
 /** quota dell'intervallo dopo cui il colpo arriva */ const IMPATTO = 0.4;
 /** pausa oltre l'intervallo dopo cui la sequenza riparte */ const PAUSA_COMBO = 0.7;
-const CONO_ARMA: Record<string, number> = { spada: 100, spadone: 120, pugnali: 90, lama_oscura: 100 };
+const CONO_ARMA: Record<string, number> = { spada: 100, spadone: 120, pugnali: 90 };
 /** il terzo colpo fa barcollare i mostri */ const BARCOLLA = 0.3, CADE = 0.8;
 const PIENI = 5, OLTRE = 0.5;                       // docs/04.2: fino a 5 bersagli a danno pieno, oltre metà
 const LONTANO = 5;                                  // un'arma con portata maggiore tira, non fende

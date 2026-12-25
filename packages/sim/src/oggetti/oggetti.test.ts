@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PEZZI, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
@@ -46,6 +46,10 @@ function senzaSovrapposizioni(e: Entita, b = e.g!.stato.borsa, caselle = CASELLE
 beforeEach(() => mondo());
 
 describe('catalogo', () => {
+  it('un pezzo a caso: venti possibilità per serie, e ogni classe trova le sue armi (la spada vale due perché serve a due classi)', () => {
+    for (const s of DATI.oggetti.serie) { const p = PEZZI.get(s.livello)!, di = (c: string) => p.filter((v) => v.posto === 'arma' && v.classi.includes(c as Classe)).length;
+      expect(p.length).toBe(20); expect([di('guerriero'), di('ninja'), di('eclissario'), di('sciamana')]).toEqual([3, 2, 2, 2]); }
+  });
   it('ha un oggetto per ogni tipo e serie, con prezzo e nome', () => {
     const { armi, armature, altri, serie } = DATI.oggetti;
     expect([...CATALOGO.values()].filter((v) => v.serie).length).toBe((armi.length + armature.length + altri.length) * serie.length);
