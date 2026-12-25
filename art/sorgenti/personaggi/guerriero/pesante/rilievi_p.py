@@ -53,7 +53,7 @@ def guardia(n=900):
 @functools.lru_cache(None)
 def ginocchio(n=640):
     """Scudo del ginocchio: rombo a facce al centro, cornice a fiamma con la punta alta, riccioli ai lati."""
-    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); q = np.maximum(np.abs(X) / .46 + np.abs(Y + .02) / .74 * .55, np.abs(Y + .02) / .74 + np.abs(X) * .22); c.h = .10 + .46 * np.clip(1 - q, 0, 1) + .08 * np.clip((1 - q) / .05, 0, 1); c.m[:] = 1
+    c = Creta(n, .86, 1.0); X, Y = np.meshgrid(c.x, c.y); q = np.maximum(np.abs(X) / .37 + np.abs(Y + .02) / .62 * .55, np.abs(Y + .02) / .62 + np.abs(X) * .22); c.h = .10 + .46 * np.clip(1 - q, 0, 1) + .08 * np.clip((1 - q) / .05, 0, 1); c.m[:] = 1
     c.corda([(0, -.97), (.16, -.72), (.36, -.44), (.60, -.30), (.72, -.02), (.56, .30), (.34, .56), (.14, .80), (0, .96)], .075, .075, .42, base=.05, rm=.085, spig=.6)
     for P, r in (([(.62, -.16), (.74, -.40), (.80, -.70)], .060), ([(.60, .20), (.78, .10), (.84, -.12)], .050), ([(.40, .54), (.62, .50), (.74, .32)], .046)): c.corda(P, r, .008, .34, .16, base=.05, spig=.6)
     for P in ([(0, -.66), (0, -.94)], [(0, .62), (0, .92)]): c.corda(P, .060, .050, .40, .46, spig=.7, spec=False)

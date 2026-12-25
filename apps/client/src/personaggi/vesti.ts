@@ -18,16 +18,16 @@ interface Tinta {
 const TINTE: Record<number, Tinta> = {
   20: { oro: ['#a8763f'], piastra: ['#5b4a34'], metallo: 0.75, ruvido: 1.12, patina: ['#4f9c82', 0.75] },                                          // bronzo antico con verderame
   26: { oro: ['#6a5a50'], piastra: ['#2b2727'], stoffa: ['#33211d'], metallo: 0.8, ruvido: 1.05, crepe: ['#ff5a14', 1.8] },                          // ferro scuro, crepe di brace
-  32: { oro: ['#c9984a', '#aeb4c2'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#741420', '#41206a'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
+  32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
   45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4] },
-  52: { oro: ['#d9a84a'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.42 },
+  52: { oro: ['#b88b4b'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.42 },
   60: { oro: ['#a7b6c4'], piastra: ['#6483a0'], stoffa: ['#b9c4ce'], metallo: 0.7, ruvido: 0.85, patina: ['#cfe4f2', 0.45] },
   68: { oro: ['#c46a3c'], piastra: ['#2c2a2b'], stoffa: ['#3a2622'], metallo: 0.35, ruvido: 1.1, crepe: ['#ff7a26', 2.0] },
   75: { oro: ['#7c5f38'], piastra: ['#4a3b28'], stoffa: ['#3f5230'], metallo: 0.1, ruvido: 1.15, patina: ['#5f7f34', 0.6], crepe: ['#5cff7a', 0.9] },
-  82: { oro: ['#c08a4a'], piastra: ['#8e1a1c'], stoffa: ['#5a1518'], metallo: 0.1, ruvido: 0.7 },
-  90: { oro: ['#cf9a45'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95 },
-  95: { oro: ['#e0ac4e'], piastra: ['#4b2a80'], stoffa: ['#3a2166'], metallo: 0.5, ruvido: 0.8 },
+  82: { oro: ['#b08550'], piastra: ['#7a1618'], stoffa: ['#5a1518'], metallo: 0.1, ruvido: 0.7 },
+  90: { oro: ['#b88c4c'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95 },
+  95: { oro: ['#c29550'], piastra: ['#4b2a80'], stoffa: ['#3a2166'], metallo: 0.5, ruvido: 0.8 },
 };
 const SERIE = Object.keys(TINTE).map(Number).sort((a, b) => a - b);
 
@@ -43,9 +43,13 @@ const colori = (c?: [string, string?]) => { const a = new THREE.Color(c?.[0] ?? 
 export const POSTO_REGNO = '/*REGNO*/0.0';
 const TINGI = `#include <map_fragment>
 float tOro = 0., tLam = 0.; { vec3 q = diffuseColor.rgb; float m = texture2D(metalnessMap, vMetalnessMapUv).b, l = dot(q, vec3(.2126, .7152, .0722)), caldo = smoothstep(1.05, 1.5, q.r / max(q.b, 1e-4)), freddo = 1. - smoothstep(.85, 1.05, q.r / max(q.b, 1e-4)); float dove = ${POSTO_REGNO};
-  tOro = caldo * smoothstep(.22, .38, m); tLam = freddo * smoothstep(.03, .09, m); float tSto = freddo * (1. - smoothstep(.03, .09, m)); vec4 o = mix(vOro[0], vOro[1], dove), p = mix(vPia[0], vPia[1], dove), s = mix(vSto[0], vSto[1], dove);
-  q = mix(q, o.rgb * min(l / .26, 1.45), tOro * o.a); q = mix(q, p.rgb * min(l / .050, 1.35), tLam * p.a); q = mix(q, s.rgb * min(l / .046, 1.35), tSto * s.a);
-  float fondo = smoothstep(.20, .05, l) * tOro + .35 * smoothstep(.05, .02, l) * tLam; q = mix(q, vPat.rgb * (.35 + 2.2 * l), clamp(fondo * vPat.a, 0., 1.)); tOro *= 1. - fondo * vPat.a; diffuseColor.rgb = q; }`;
+  tOro = caldo * smoothstep(.22, .38, m); tLam = freddo * smoothstep(.03, .09, m);
+#ifdef USE_ALPHATEST
+  tLam = 0.; // sui panni niente lamiere: vicino ai ricami d'oro restavano macchie
+#endif
+  float tSto = freddo - tLam; vec4 o = mix(vOro[0], vOro[1], dove), p = mix(vPia[0], vPia[1], dove), s = mix(vSto[0], vSto[1], dove);
+  q = mix(q, o.rgb * min(l / .26, 1.45), tOro * o.a); q = mix(q, p.rgb * min(pow(l / .050, .75), 1.3), tLam * p.a); q = mix(q, s.rgb * min(pow(l / .046, .70), 1.3), tSto * s.a);
+  float fondo = smoothstep(.20, .05, l) * tOro + .12 * smoothstep(.05, .02, l) * tLam; q = mix(q, vPat.rgb * (.35 + 2.2 * l), clamp(fondo * vPat.a, 0., 1.)); tOro *= 1. - fondo * vPat.a; diffuseColor.rgb = q; }`;
 const CREPA = `vec2 gira2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float crepa(vec2 x) { vec2 n = floor(x), f = fract(x), g, r, mr; float md = 8.; vec2 mg; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { g = vec2(i, j); r = g + gira2(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } } md = 8.;
   for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { g = mg + vec2(i, j); r = g + gira2(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(.5 * (mr + r), normalize(r - mr))); } return md; }
