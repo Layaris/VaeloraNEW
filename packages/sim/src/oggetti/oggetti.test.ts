@@ -4,7 +4,7 @@ import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, i
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
-import { tiraIncisioni } from './bottino.ts';
+import { scaglioneDi, tiraIncisioni } from './bottino.ts';
 
 const MAPPA: MappaSim = { id: 'prova', lato: 512, altezza: () => 0, ostacoli: [], sicure: [], branchi: [], pietre: [], nascita: { x: 0, z: 0, dir: 0 },
   png: ['fabbro', 'mercante_generale', 'mercante_stoffe', 'maestro_armi', 'custode'].map((id, i) => ({ id, x: i, z: 0, dir: 0 })) };
@@ -259,10 +259,19 @@ describe('bottino', () => {
     expect(r.materiale).toBe(N); vicino(r.pozione, C.pozione * 10 * N, 'pozione'); vicino(r.comune, C.equipaggiamentoComune * 10 * N, 'comune'); expect(r.libro).toBeUndefined();
     vicino(misura('vecchio_squarcio', 10, N, [eroe('ninja', 23)]).materiale, N / 2, 'metà'); expect(misura('vecchio_squarcio', 10, 1000, [eroe('ninja', 40)])).toEqual({});
   });
+  it('più la Pietra è alta, migliore è il bottino: 3.000 Pietre per scaglione', () => {
+    const N = 3000, attesi = [[5, 0.02, 0.04, 2, 0, 0], [20, 0.02, 0.04, 2, 0, 0], [25, 0.04, 0.06, 3, 1, 0], [40, 0.04, 0.06, 3, 1, 0], [45, 0.06, 0.09, 4, 2, 0], [65, 0.06, 0.09, 4, 2, 0], [70, 0.08, 0.12, 5.5, 3, 0.02], [95, 0.08, 0.12, 5.5, 3, 0.02]] as const;
+    for (const [L, raro, cuore, schegge, grado, ricordo] of attesi) {
+      const c = { tipo: 'pietra', modello: 'brace', livello: L, x: 50, z: 50 } as unknown as Entita, di = [eroe('guerriero', L)], r = { raro: 0, cuore: 0, schegge: 0, ricordo: 0, libri: 0, frammenti: 0 };
+      for (let i = 0; i < N; i++) { m.s.oggetti.bottinoDi(c, di); for (const { oggetto } of raccolta()) { const o = oggetto!, v = voceCatalogo(o.id);
+        if (o.rarita === 'raro') r.raro++; if (o.id === 'cuore_di_pietra') r.cuore++; if (o.id === 'scheggia_mistica') r.schegge += o.quanti; if (o.id === 'pietra_del_ricordo') r.ricordo++; if (v.abilita) r.libri++; if (v.categoria === 'frammento') { r.frammenti++; expect(o.id.endsWith('_' + grado)).toBe(true); } } }
+      expect(r.libri).toBe(N); vicino(r.raro, raro * N, L + ' rari'); vicino(r.cuore, cuore * N, L + ' cuori'); vicino(r.schegge, schegge * N, L + ' schegge'); if (ricordo) vicino(r.ricordo, ricordo * N, L + ' ricordi'); else expect(r.ricordo).toBe(0); if (grado) vicino(r.frammenti, 0.3 * N, L + ' frammenti'); else expect(r.frammenti).toBe(0);
+    }
+  }, 60000);
   it('1.000 Pietre di livello 25', () => {
-    const N = 1000, r = misura('brace', 25, N, [eroe('guerriero', 25)], 'pietra');
-    vicino(r.scheggia_mistica, (R.schegge[0] + R.schegge[1]) / 2 * N, 'schegge'); vicino(r.comune + r.fine, (R.equipaggiamento[0] + R.equipaggiamento[1]) / 2 * N, 'equipaggiamento');
-    vicino(r.libro, R.libroAbilita * N, 'libri'); vicino(r.frammento, R.frammentoEcoDalLivello25 * N, 'frammenti'); vicino(r.cuore_di_pietra, R.cuoreDiPietra * N, 'cuori'); vicino(r.raro, R.raro * N, 'raro'); vicino(r.trattato, R.trattatoComando * N, 'trattati');
+    const N = 1000, Q = scaglioneDi(25), r = misura('brace', 25, N, [eroe('guerriero', 25)], 'pietra');
+    vicino(r.scheggia_mistica, (Q.schegge[0]! + Q.schegge[1]!) / 2 * N, 'schegge'); vicino(r.comune + r.fine, (R.equipaggiamento[0] + R.equipaggiamento[1]) / 2 * N, 'equipaggiamento');
+    vicino(r.libro, R.libroAbilita * N, 'libri'); vicino(r.frammento, R.frammentoEcoDalLivello25 * N, 'frammenti'); vicino(r.cuore_di_pietra, Q.cuoreDiPietra * N, 'cuori'); vicino(r.raro, Q.raro * N, 'raro'); vicino(r.trattato, R.trattatoComando * N, 'trattati');
   });
   it('1.000 Pietre di ogni livello: mai una senza il suo libro, di una classe a caso tra tutte e quattro, non legato', () => {
     for (const p of DATI.pietre.pietre) for (const distanza of [0, 13]) {

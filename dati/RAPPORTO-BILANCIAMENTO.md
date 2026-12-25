@@ -70,6 +70,15 @@ Il ritmo tiene conto del tempo perso a spostarsi e dei colpi sprecati (resa stim
 | 90 | 1.070.000 | 128.000 | 937.000 | 0,3 | 1,7 | 13,7 |
 | 100 | 1.240.000 | 148.000 | 1.090.000 | 0,4 | 1,8 | 14,6 |
 
+## Bottino delle Pietre Mistiche (6 Pietre all'ora, un libro di classe a caso da ognuna)
+
+| Pietre di livello | Un oggetto raro ogni | Un Cuore di Pietra ogni | Schegge all'ora | Frammenti d'Eco all'ora | Una Pietra del Ricordo ogni | Ore di Pietre per i Cuori e le Schegge di un +9 |
+|---|---|---|---|---|---|---|
+| 5-20 | 8,3 ore | 4,2 ore | 12 | nessuno | - | 16 |
+| 25-40 | 4,2 ore | 2,8 ore | 18 | 1,8 di grado 1 | - | 11 |
+| 45-65 | 2,8 ore | 1,9 ore | 24 | 1,8 di grado 2 | - | 7 |
+| 70-95 | 2,1 ore | 1,4 ore | 33 | 1,8 di grado 3 | 8,3 ore | 5 |
+
 ## Mostro normale e giocatore tipico
 
 | Livello | Vita mostro | Danno di un suo colpo (% della tua vita) | Colpi per ucciderlo | Attacco / Difesa / Vita del giocatore | Vita di una Pietra Mistica |

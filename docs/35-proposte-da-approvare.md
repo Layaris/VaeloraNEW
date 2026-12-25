@@ -12,7 +12,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
 | 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
-| 7 | Bottino delle Pietre sempre migliore | B | sì |
+| 7 | Bottino delle Pietre sempre migliore. **Nel gioco** | B | sì |
 | 8 | Vendere e scambiare fin dall'inizio | B, poi A | sì |
 | 9 | Il limite del 20% per uccisione | B | sì |
 | 10 | Livello 100 | B | no |
@@ -304,19 +304,17 @@ In tutte i libri **riescono sempre**. Nell'altro gioco le letture riuscite sono 
 ---
 
 ## 7. Bottino delle Pietre sempre migliore
-**DA APPROVARE** · Chi: B
+**APPROVATA il 25/12/2026 e NEL GIOCO** · Chi: B
 
-**Com'è adesso**: una Pietra del 5 e una del 95 hanno le stesse probabilità; cambia solo il livello dell'oggetto.
-| Pietra di livello | Oggetto raro | Cuore di Pietra | Schegge | In più |
-|---|---|---|---|---|
-| 5-20 | 2% | 4% | 1-3 | libro sempre |
-| 25-40 | 4% | 6% | 2-4 | + Frammento d'Eco di 1° grado |
-| 45-65 | 6% | 9% | 3-5 | + Frammento di 2° grado |
-| 70-95 | 8% | 12% | 4-7 | + Frammento di 3° grado, Pietra del Ricordo 2% |
+La tabella è in `docs/05.3`, i numeri in `dati/pietre-mistiche.json` (`ricompense.scaglioni`). Il libro di una classe a caso resta garantito da ogni Pietra. Misure con gli strumenti, a 6 Pietre l'ora (prima, per tutte: un raro ogni 8,3 ore, un Cuore ogni 2,8, 12 schegge l'ora, 11 ore di Pietre per i Cuori di un +9):
+| Pietre | Un raro ogni | Un Cuore ogni | Schegge l'ora | Ore di Pietre per i materiali rari di un +9 | Aurei in più rivendendo tutto a una bottega |
+|---|---|---|---|---|---|
+| 5-20 | 8,3 ore | 4,2 ore | 12 | 16 | da -0,6 a -0,2% |
+| 25-40 | 4,2 ore | 2,8 ore | 18 | 11 | da +0,5 a +0,8% |
+| 45-65 | 2,8 ore | 1,9 ore | 24 | 7 | da +1,1 a +1,7% |
+| 70-95 | 2,1 ore | 1,4 ore | 33 | 5 | da +2,0 a +3,2% |
 
-Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Frammento non cambia, cresce il suo grado). Nelle prime Pietre i Cuori scendono dal 6% al 4%.
-**Perché**: richiesta sua: dalle Pietre "oggetti e cose rare sempre migliori". Prima di metterlo si prova con lo strumento di bilanciamento.
-**Che cosa cambia**: una Pietra alta diventa un appuntamento.
+L'economia regge: il guadagno resta dentro il +50% previsto per oggetti e Pietre. Pietra del Ricordo: una ogni 8,3 ore di Pietre dal 70, cioè circa 146 ore di Pietre per portare da soli un'abilità al grado S (ne servono 17-18, contando i fallimenti).
 
 ---
 
@@ -467,7 +465,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 | Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | 2% dalle Pietre, oppure dal Saggio per 5 libri |
 | Tonici e Infusi | niente | dalla Cucina e dalle erbe (punto 11), non dalle botteghe |
 | Sigillo del Fabbro, Cera del Sigillo | capi dei dungeon, Spira | restano là: sono premi per dopo; nella Cripta 5% |
-| Pietra del Ricordo | Pietre alte (punto 7) | 2% dalle Pietre dal 70 |
+| Pietra del Ricordo | Pietre alte (punto 7) | **nel gioco**: 2% dalle Pietre dal 70 |
 
 ### Famiglie dei mostri ed elementi (docs/04)
 Il +15% e il -15% sono scritti; manca chi è debole a che cosa. Finché manca, le Incisioni "forte contro una famiglia" e "resistenza a un elemento" non escono.
