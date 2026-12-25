@@ -24,7 +24,7 @@ export class Partita {
     else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
     else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); else if (e.mossa === 'sale' || e.mossa === 'scende') this.aiuti.monta?.(e.mossa, e.durata); }
     else if (e.t === 'mestiere' && e.chi === this.io) { const a = e.dove === undefined ? undefined : this.regista.attori.get(e.dove); this.aiuti.lavora?.(e.fa, { fase: e.pesca?.fase, dove: a && { x: a.x, y: a.y, z: a.z }, preso: !!e.fine?.preso }); }
-    else if (e.t === 'gesto' && e.chi === this.io) { const a = e.con === undefined ? undefined : this.regista.attori.get(e.con); this.aiuti.gesto?.(e.id, a && { x: a.x, z: a.z }); }
+    else if (e.t === 'gesto' && (e.chi === this.io || e.con === this.io)) { const altro = e.chi === this.io ? e.con : e.chi, a = altro === undefined ? undefined : this.regista.attori.get(altro); this.aiuti.gesto?.(e.id, a && { x: a.x, z: a.z }); }
     else if (e.t === 'colpo' && (e.a === this.io || e.da === this.io)) { this.combattimentoFino = this.t + 5; if (e.a === this.io && this.stato) this.stato.vita = e.vita; }
     else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }

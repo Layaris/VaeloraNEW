@@ -40,10 +40,10 @@ export class Cose {
     if (LEGGERE.test(s.modello)) { c.forme = {}; this.segna(c); void this.leggera(c); return; }
     this.segna(c); void this.vesti(c, banco ? commercio.bancarella.colori[+banco[1]] : undefined);
   }
-  via(id: IdEntita) { const c = this.vive.get(id); if (!c) return; c.via = true; this.scena.remove(c.nodo); this.vive.delete(id); }
-  svuota() { for (const id of [...this.vive.keys()]) this.via(id); }
+  via(id: IdEntita) { const c = this.vive.get(id); if (!c) return; c.via = true; this.vive.delete(id); if (LEGGERE.test(c.s.modello)) this.svanite.push({ n: c.nodo, da: this.t }); else this.scena.remove(c.nodo); } /** pianta colta o vena finita: si ritira in mezzo secondo invece di sparire di colpo */ private svanite: { n: THREE.Object3D; da: number }[] = [];
+  svuota() { for (const id of [...this.vive.keys()]) this.via(id); for (const q of this.svanite) this.scena.remove(q.n); this.svanite = []; }
   aggiorna(t: number, occhio: THREE.Vector3) {
-    this.t = t; this.tempo.value = t; for (const c of this.vive.values()) {
+    this.t = t; this.tempo.value = t; if (this.svanite.length) this.svanite = this.svanite.filter((q) => { const k = 1 - (t - q.da) / 0.5; if (k <= 0) { this.scena.remove(q.n); return false; } q.n.scale.set(k, k * k, k); return true; }); for (const c of this.vive.values()) {
       const n = c.nodo, d = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z); n.visible = d < LONTANO; if (c.forme && n.visible) this.scegli(c, d); if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
       if (c.da) { const k = (t - c.nata) / VOLO, q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z); n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? (1 - q) * 5 : 0; if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
       if (c.segno) { c.segno.rotation.y = t * 1.6 + c.s.id; c.segno.position.y = 1.15 + Math.sin(t * 2.1 + c.s.id) * 0.06; }
