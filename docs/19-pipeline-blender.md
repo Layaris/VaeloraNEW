@@ -147,8 +147,8 @@ Strisce curve con texture di ciocche (6-8 tipi generati da noi: si disegnano fil
 | **Guerriero**, spadone | 0,55 / 0,55 / 0,75 / 0,65 / 0,95 | corsa con arma sulla spalla |
 | **Ninja**, pugnali | 0,38 / 0,38 / 0,50 / 0,45 / 0,70 | corsa bassa, salto all'indietro, 5 abilità 0,4-0,9 |
 | **Ninja**, arco | tende e scocca 0,55, tiro in corsa, nuova freccia 0,35 | mira in alto e in basso, 5 abilità 0,6-1,2 |
-| **Eclissario**, Via della Notte | 0,45 / 0,45 / 0,60 / 0,55 / 0,80 | 5 abilità 0,6-1,3 |
-| **Eclissario**, Via dell'Alba | le stesse, ma ogni fendente lancia una scheggia di luce fino a 11 m; versione in corsa | mano sinistra che lancia, 5 abilità 0,6-1,3 |
+| **Eclissario**, Via dell'Ombra | 0,45 / 0,45 / 0,60 / 0,55 / 0,80 | 5 abilità 0,6-1,3 |
+| **Eclissario**, Via della Luce | le stesse, ma ogni fendente lancia una scheggia di luce fino a 11 m; versione in corsa | mano sinistra che lancia, 5 abilità 0,6-1,3 |
 | **Sciamana** | 0,55 / 0,55 / 0,70 / 0,60 / 0,85 | passo leggero, canti da 0,8 con gesto delle mani, 10 abilità 0,7-1,3 |
 
 - 30 fotogrammi al secondo, poi riduzione delle chiavi. Attacchi sul posto: lo spostamento lo decide il gioco.

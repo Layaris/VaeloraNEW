@@ -223,7 +223,21 @@ Regole da sapere per chi disegna:
 - **Segni sulle cose**: l'interfaccia ne mostra uno finché il modello manca. Quando arriva, si aggiunge l'identificativo a `DISEGNATI` in `apps/client/src/interfaccia/segni-cose.ts` (lo fa la B, basta scriverlo qui).
 - **Mantello di viaggio** (premio dell'Atto 1): non si dà finché non c'è il modello. Quando arriva, scrivetelo qui.
 - **Nomi**: "Mercante Generale", "Mercante di Stoffe" e "Il Magazziniere" (`custode`). "Custode" resta solo per `custode_cripta`.
-- **Magia bianca dell'Eclissario** (parte B, 25/12/2026): `via_eclissi` si chiama "Via dell'Alba", `via_lama_oscura` "Via della Notte". Identificativi e numeri non cambiano. **Serve alla A**: gli effetti di `globo_vuoto`, `fuoco_vuoto`, `spiriti_vendicativi`, `velo_cinereo`, `patto_sangue` e del colpo base diventano di luce: bianca #ffffff, ombre blu notte #060b26, bordo azzurro #6fbcf5, oro #eec472 solo nei dettagli, al posto di nero e viola. `velo_cinereo` è una conchiglia di madreperla semiaperta attorno a una piccola luce (riflessi #7fd0ff e #ff8fc0): **mai cappucci, vesti bianche o figure**. `patto_sangue` è un sole color crema che sorge, attraversato da una crepa rossa #d4123c: **niente gocce di sangue e niente raggi rossi a ventaglio**. In inglese non si usa mai "White" accanto a "Dawn".
+- **Magia bianca dell'Eclissario: APPROVATA da Daniele** (scheda del 25/12/2026, 08:30 UTC; parte B). `via_lama_oscura` si chiama **"Via dell'Ombra" / "Way of Shadow"**, `via_eclissi` **"Via della Luce" / "Way of Light"**. Identificativi, tempi, raggi e numeri non cambiano: cambia solo come si vede. **Serve alla A**, solo per `via_eclissi`, al posto di nero e viola:
+  - **Colori**: luce `#ffffff`; azzurro chiaro `#eef8ff`; bordo azzurro `#6fbcf5`; ombre blu notte `#060b26` (fondo `#0b1238`); oro `#eec472` solo nei dettagli. Il centro deve restare leggibile, non un lampo bianco che copre il nemico: il bordo azzurro e il blu notte servono a questo.
+
+  | Abilità | Nome nuovo | Effetto da disegnare |
+  |---|---|---|
+  | colpo base (nome in `classi.json`) | Schegge di luce / Light Shards | schegge `#ffffff` con scia `#6fbcf5`, al posto di quelle d'ombra |
+  | `globo_vuoto` | Astro Bianco / Daystar | una sfera di luce con un anello `#6fbcf5` attorno e una piccola perla `#eec472` in orbita; allo scoppio l'anello si allarga |
+  | `fuoco_vuoto` | Fiamma Pallida / Pale Flame | fiamma chiara `#d3e2f6`, bordo `#6fbcf5`, cuore `#eec472`; la bruciatura che resta addosso ha gli stessi colori |
+  | `spiriti_vendicativi` | Riflessi Taglienti / Cutting Reflections | schegge di cristallo che rimbalzano da un nemico all'altro, unite da un filo `#6fbcf5`; ogni salto un po' più sottile (il danno cala del 15%) |
+  | `velo_cinereo` | Velo di Perla / Pearl Veil | conchiglia di madreperla semiaperta attorno al corpo, con una piccola luce; riflessi `#7fd0ff` e `#ff8fc0`. **Mai cappucci, vesti bianche o figure** |
+  | `patto_sangue` | Patto dell'Alba / Daybreak Pact | un sole crema (`#ffeccb`, bordo `#f3c98a`) che sorge, con una crepa rossa (`#d0183c`, fondo `#8c0a24`). **Niente gocce di sangue, niente raggi rossi a ventaglio** |
+  | Arte Suprema (dal 70) | Cuore di Stella / Starheart | una stella `#ffffff` che si accende e poi si apre; niente occhi |
+  | reazione `fuoco_vuoto` + `fenice_nascente` | Fiamma Pallida + Fenice Nascente | lo scoppio di prima, con la parte dell'Eclissario in `#d3e2f6` e quella della Sciamana arancio |
+
+  La Via dell'Ombra (`via_lama_oscura`) **non cambia**: viola scuro e cremisi. Le icone sono già nel gioco (`icone-abilita.ts`, tinta `perla`): sono il riferimento per la forma. In inglese non si usa mai "White" accanto a "Dawn".
 
 **Onore, oggetto perso, protezioni, Libera e un regno solo (B ad A, 25/12/2026).** Solo aggiunte; regole in docs/11.1 e 11.6.
 - **Oggetto caduto**: la scheda del `bottino` ha `perso: { di, finoA, poi?, tuttiDa? }`. `di` = chi può raccoglierlo fino a `finoA` (stesso orologio di `ora`); `poi` = il suo gruppo, fino a `tuttiDa`; dopo, tutti. Se `perso` manca è bottino normale. Chi prova prima riceve l'esito `riservato`.

@@ -8,7 +8,7 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
 | **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
-| **Eclissario** | ombra e magia bianca, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Notte / Via dell'Alba |
+| **Eclissario** | ombra e magia bianca, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via dell'Ombra / Via della Luce |
 | **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | campana, ventaglio | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
 
@@ -17,7 +17,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 **Che cosa rende diversa ogni classe quando la giochi**
 - **Guerriero**: peso. Colpi larghi, passo deciso, il colpo si sente nel terreno. Via della Lama: velocità e aree. Via dello Scudo: tiene i nemici su di sé e protegge.
 - **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via dell'Arco: distanza, precisione, terreno alto.
-- **Eclissario**: prezzo. Usa la propria vita e il mana come arma. Via della Notte: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Alba: astri, fiamme pallide e raggi di luce che feriscono da lontano (non curano: quello è della Sciamana).
+- **Eclissario**: prezzo. Usa la propria vita e il mana come arma. Via dell'Ombra: mischia che beve vita e spegne i potenziamenti altrui. Via della Luce: astri, fiamme pallide e raggi di luce che feriscono da lontano (non curano: quello è della Sciamana).
 - **Sciamana**: scelta. Decide chi salvare e quando colpire. Via della Fenice: fuoco e potenziamenti al gruppo. Via del Fulmine: cure e catene di fulmini.
 
 **Per chi viene dai classici**: ogni ruolo di abilità amato nel genere ha la sua erede (la rotazione con la spada, la carica, l'aura d'attacco, l'agguato, la pioggia di frecce, la lama che beve vita, la cura, la benedizione). La tabella delle corrispondenze, con che cosa cambia, è in docs/27.35. Quattro classi al lancio; altre Vie o classi solo dopo, e solo se non rompono l'equilibrio (docs/30).
@@ -137,7 +137,7 @@ Ombra e magia bianca, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, 
 
 **Abilità di base (livello 2): Morso d'Ombra**, cono 80°, 4 m, danno x1,6, ricarica 5 s.
 
-#### Via della Notte (mischia che consuma; colori: viola scuro e cremisi)
+#### Via dell'Ombra (mischia che consuma; colori: viola scuro e cremisi)
 
 | Attacco | Forma | Danno | Colpi | Ricarica | Mana | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|---|
@@ -152,7 +152,7 @@ Ombra e magia bianca, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, 
 
 **Arte Suprema (livello 70, ricarica 180 s):** Eclisse di Lame: per 8 secondi il danno che fai cura anche i compagni vicini.
 
-#### Via dell'Alba (magia a distanza; colori: luce chiara su blu notte, bordo azzurro)
+#### Via della Luce (magia a distanza; colori: luce chiara su blu notte, bordo azzurro)
 
 **Colpo base di questa Via: Schegge di luce**, portata 11 m, danno x0,81, 1,60 colpi al secondo. Dalla lama partono schegge di luce fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base.
 
@@ -164,7 +164,7 @@ Ombra e magia bianca, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, 
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|
-| **Velo di Perla** | sé | 60 s | 75 s | difesa +8% / +17% / +18% / +19,5% / +21%<br>vita al secondo +0,3% / +0,6% / +0,7% / +0,8% / +0,9% | Un velo di luce ti gira attorno: difesa e un filo di vita. | Velo di Mana: un quinto del danno lo paga il mana<br>Velo Leggero: puoi lanciare le magie camminando a passo pieno |
+| **Velo di Perla** | sé | 60 s | 75 s | difesa +8% / +17% / +18% / +19,5% / +21%<br>vita al secondo +0,3% / +0,6% / +0,7% / +0,8% / +0,9% | Una luce di perla ti avvolge: difesa e un filo di vita. | Velo di Mana: un quinto del danno lo paga il mana<br>Velo Leggero: puoi lanciare le magie camminando a passo pieno |
 | **Patto dell'Alba** | sé | 45 s | 60 s | attacco +10% / +20% / +21,5% / +23% / +24,5%<br>furto vita +2% / +5% / +5,5% / +6,5% / +7% | Paga il 5% della vita: la luce rende le tue magie molto più forti. | Patto Antico: costa il 10% e dura il doppio<br>Patto Lieve: non costa vita, bonus ridotto di un terzo |
 
 **Arte Suprema (livello 70, ricarica 180 s):** Cuore di Stella: una sfera di luce attira tutti i nemici in 7 m e poi collassa.

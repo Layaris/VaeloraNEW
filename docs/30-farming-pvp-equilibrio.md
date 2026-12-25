@@ -85,24 +85,24 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 | **Via dello Scudo** | Guerriero | 50,9% | 48,7% | 50,4% | 47,1% | **49,3%** |
 | **Via del Pugnale** | Ninja | 52,8% | 51,9% | 51,5% | 52,0% | **52,1%** |
 | **Via dell'Arco** | Ninja | 51,4% | 51,6% | 50,3% | 49,0% | **50,6%** |
-| **Via della Notte** | Eclissario | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
-| **Via dell'Alba** | Eclissario | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
+| **Via dell'Ombra** | Eclissario | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
+| **Via della Luce** | Eclissario | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
 | **Via della Fenice** | Sciamana | 50,6% | 51,5% | 51,3% | 51,5% | **51,2%** |
 | **Via del Fulmine** | Sciamana | 47,9% | 47,3% | 47,1% | 46,0% | **47,1%** |
 | Durata media di un duello |  | 19 s | 19 s | 20 s | 20 s |  |
-| Lo scontro più sbilanciato |  | Via dell'Alba batte Via dell'Arco 64 a 36 | Via dello Scudo batte Via della Lama 64 a 36 | Via dello Scudo batte Via della Lama 63 a 37 | Via dell'Alba batte Via dello Scudo 65 a 35 |  |
+| Lo scontro più sbilanciato |  | Via della Luce batte Via dell'Arco 64 a 36 | Via dello Scudo batte Via della Lama 64 a 36 | Via dello Scudo batte Via della Lama 63 a 37 | Via della Luce batte Via dello Scudo 65 a 35 |  |
 <!-- /TABELLA -->
 
 **Chi batte chi al livello 99** (percentuale di vittorie della riga contro la colonna)
 <!-- TABELLA:matrice-duelli -->
-| Livello 99 | Lama | Scudo | Pugnale | Arco | Notte | Alba | Fenice | Fulmine |
+| Livello 99 | Lama | Scudo | Pugnale | Arco | Ombra | Luce | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
 | **Lama** | - | 40% | 47% | 59% | 41% | 48% | 49% | 52% |
 | **Scudo** | 60% | - | 45% | 46% | 49% | 35% | 44% | 51% |
 | **Pugnale** | 53% | 56% | - | 53% | 52% | 47% | 41% | 63% |
 | **Arco** | 41% | 54% | 47% | - | 46% | 37% | 63% | 54% |
-| **Notte** | 59% | 51% | 48% | 54% | - | 50% | 43% | 54% |
-| **Alba** | 52% | 65% | 53% | 63% | 50% | - | 51% | 53% |
+| **Ombra** | 59% | 51% | 48% | 54% | - | 50% | 43% | 54% |
+| **Luce** | 52% | 65% | 53% | 63% | 50% | - | 51% | 53% |
 | **Fenice** | 51% | 56% | 59% | 37% | 57% | 49% | - | 51% |
 | **Fulmine** | 48% | 49% | 37% | 46% | 46% | 47% | 49% | - |
 <!-- /TABELLA -->
@@ -115,8 +115,8 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 | **Via dello Scudo** | 29,1 | 28,3 | 28,2 | 27,9 | 28,7 | 29,3 |
 | **Via del Pugnale** | 26,9 | 27,8 | 27,3 | 28,3 | 27,8 | 30,3 |
 | **Via dell'Arco** | 28,1 | 30,0 | 29,5 | 30,9 | 31,2 | 33,2 |
-| **Via della Notte** | 29,3 | 29,3 | 29,2 | 29,1 | 29,3 | 30,0 |
-| **Via dell'Alba** | 29,1 | 29,1 | 28,8 | 28,5 | 28,9 | 29,6 |
+| **Via dell'Ombra** | 29,3 | 29,3 | 29,2 | 29,1 | 29,3 | 30,0 |
+| **Via della Luce** | 29,1 | 29,1 | 28,8 | 28,5 | 28,9 | 29,6 |
 | **Via della Fenice** | 30,1 | 30,3 | 30,2 | 30,5 | 30,9 | 31,4 |
 | **Via del Fulmine** | 28,0 | 27,9 | 26,8 | 27,0 | 27,9 | 29,7 |
 | Scarto tra la più veloce e la più lenta | 11% | 8% | 11% | 13% | 11% | 12% |

@@ -420,7 +420,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
 | 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
 | 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
-| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)**; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)** con le due arti **Via dell'Ombra e Via della Luce, approvate** (scheda del 25/12, 08:30 UTC: nomi, colori e icone nel gioco); "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
 
@@ -521,14 +521,14 @@ Vittorie su 100 duelli alla pari, **prima → dopo**. L'ultima colonna è la cor
 | Scudo | 39 → **49** | 36 → **53** | 37 → **48** | 50 → **50** | 49 → **50** | +5 / +6 / +6 / +1,5 / +1,5 |
 | Pugnale | 45 → **49** | 48 → **50** | 47 → **52** | 46 → **51** | 45 → **49** | +2 / +1,5 / +2 / +2,5 / +1,5 |
 | Arco | 54 → **49** | 59 → **49** | 64 → **51** | 59 → **51** | 59 → **51** | -3,5 / -4,5 / -5,5 / -4,5 / -5 |
-| Notte | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
-| Alba | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
+| Ombra | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
+| Luce | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
 | Fenice | 69 → **51** | 71 → **50** | 65 → **51** | 64 → **51** | 66 → **51** | -6,5 / -8 / -7 / -7 / -7,5 |
 | Fulmine | 58 → **53** | 57 → **49** | 55 → **49** | 52 → **50** | 45 → **48** | -2 / -3 / -2,5 / -0,5 / +1 |
 
 - Obiettivo 45-55: tutte le Vie ci stanno, a tutti i livelli (da 47,6 a 53,2). Prima andavano da 21 a 71.
 - Misura: simulazione vera, campo aperto, 100 duelli per coppia e per parte (50 per "prima"), con numeri casuali **mai usati per scegliere le correzioni**: `node tools/b/duelli.mjs --prove=100 --seme=700000000`. Ogni numero può sbagliare di 1-2 punti. Un duello dura in media 21-23 secondi, come prima.
-- **Resta la carta, sasso, forbice tra coppie**: Alba batte Scudo circa 78 volte su 100, Fulmine batte Fenice 72, Scudo batte Fulmine 75 al livello 30 e 70 al 99, Scudo batte Lama 75 al livello 75. Un numero per Via non può toglierla: servirebbe toccare le abilità.
+- **Resta la carta, sasso, forbice tra coppie**: Luce batte Scudo circa 78 volte su 100, Fulmine batte Fenice 72, Scudo batte Fulmine 75 al livello 30 e 70 al 99, Scudo batte Lama 75 al livello 75. Un numero per Via non può toglierla: servirebbe toccare le abilità.
 - Chi combatte nella misura è un programma, non una persona: si ricontrolla quando ci saranno duelli veri.
 
 ### Libri (punti 6 e 8)

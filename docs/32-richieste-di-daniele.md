@@ -67,3 +67,6 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 
 **Scelta di Daniele, 25/12/2026 (chat del progetto, scheda "Scegli il vestito del Ninja")**
 - Il Ninja è la versione **A, sobria**: maschera di stoffa, codino corto con il cordone rosso, cappuccio verde acqua abbassato, argento brunito. La versione B (ricca) resta nelle sorgenti (`art/sorgenti/personaggi/ninja/`, `--variante b`): potrà diventare un'armatura di livello alto.
+
+**Scelta di Daniele, 25/12/2026, 08:30 UTC (scheda "Approvi nomi, colori e icone della magia bianca dell'Eclissario?")**
+- "**Sì, ma Via dell'Ombra e Via della Luce**": icone, colori e nomi delle abilità come nella tavola; cambiano solo i nomi delle due arti. Prima aveva scelto "Stesse forze, aspetto e nomi nuovi": i numeri restano quelli. **Nel gioco dal 25/12**; mancano gli effetti di luce della parte A (`docs/CONTRATTI.md`).

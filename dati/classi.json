@@ -650,7 +650,7 @@
    "dottrine": [
     {
      "id": "via_lama_oscura",
-     "nome": "Via della Notte",
+     "nome": "Via dell'Ombra",
      "stile": "mischia che consuma",
      "colore": "viola scuro e cremisi",
      "abilita": [
@@ -788,7 +788,7 @@
     },
     {
      "id": "via_eclissi",
-     "nome": "Via dell'Alba",
+     "nome": "Via della Luce",
      "stile": "magia a distanza",
      "colore": "luce chiara su blu notte, bordo azzurro",
      "attaccoBase": {
@@ -886,7 +886,7 @@
          }
         }
        ],
-       "descrizione": "Un velo di luce ti gira attorno: difesa e un filo di vita.",
+       "descrizione": "Una luce di perla ti avvolge: difesa e un filo di vita.",
        "varianti": [
         "Velo di Mana: un quinto del danno lo paga il mana",
         "Velo Leggero: puoi lanciare le magie camminando a passo pieno"

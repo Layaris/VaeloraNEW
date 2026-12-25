@@ -1,6 +1,6 @@
 {
  "_nota": "GENERATO da strumenti/duelli.mjs (2400 duelli per coppia e livello, seme fisso). Percentuali di vittoria a parità di livello ed equipaggiamento; farming = mostri al minuto da soli contro branchi da 5, ritmo ideale senza pause: la curva dei livelli ne conta di meno (16-22), per prudenza.",
- "impronta": "ec77e2e9b647",
+ "impronta": "a6baf6107002",
  "vie": [
   {
    "id": "via_lama",
@@ -84,7 +84,7 @@
   },
   {
    "id": "via_lama_oscura",
-   "nome": "Via della Notte",
+   "nome": "Via dell'Ombra",
    "classe": "Eclissario",
    "vittorie": {
     "30": 49.3,
@@ -104,7 +104,7 @@
   },
   {
    "id": "via_eclissi",
-   "nome": "Via dell'Alba",
+   "nome": "Via della Luce",
    "classe": "Eclissario",
    "vittorie": {
     "30": 50.9,
@@ -249,7 +249,7 @@
   "30": {
    "v": 36.5,
    "chi": "Via dell'Arco",
-   "contro": "Via dell'Alba"
+   "contro": "Via della Luce"
   },
   "50": {
    "v": 36.3,
@@ -264,7 +264,7 @@
   "99": {
    "v": 35.3,
    "chi": "Via dello Scudo",
-   "contro": "Via dell'Alba"
+   "contro": "Via della Luce"
   }
  },
  "durataMediaSecondi": {
