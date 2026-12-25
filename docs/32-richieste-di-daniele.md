@@ -32,6 +32,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 27. **Armature più brillanti a ogni potenziamento** (25/12, 05:12 UTC): "guarda anche su youtube come le armature di metin diventano piu brillanti di colore oltre che con gli effetti speciali intorno up dopo up". Quindi il metallo si accende a ogni grado da +1 a +9, non solo da +7 (docs/33, docs/37).
 28. **Altri video quando serve** (25/12, 05:13 UTC): "vediti anche altri video se devi vedere qualche altra cosa su cosa sei incerto cosi aggiorni i documenti ecc". Fatto: docs/37-studio-movimenti.md.
 29. **Testo per l'altro Claude** (25/12, 05:14 UTC): alla fine lasciare in chat, pronto da copiare, il testo con quello che serve alla parte B: "non ti dimenticare".
+30. **Quattro agenti** (25/12, 08:29 UTC): "man mano che finiscono gli agenti di completare qualcosa, riducili a 4". Chi lavora finisce, nessuno viene sostituito finché non si è a 4.
 
 **Parte B, 24/12/2026 (16:27-16:30 UTC)**
 - "anziché le balestre direi di fare gli archi": la Via della Balestra è ora la Via dell'Arco; armi, icone, nomi e testi cambiati.
