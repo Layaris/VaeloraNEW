@@ -368,3 +368,9 @@ File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un s
   | 95 | dell'Eclisse | `#ffe6a0` `#8a5ad0` `#200a44` | `#8a5ad0` `#3a1a70` `#10042a` | oro | `#c890ff` |
 
   Dove vanno: **spada** lama nel metallo, elsa e pomo nell'orlo, fascia dell'impugnatura nella stoffa, gemma e incisione nella luce. **Ventaglio** (nove stecche, manico corto) stecche alternate metallo e stoffa, perno e puntale nell'orlo, gemma nella luce, manico di cuoio. **Campana** (asta lunga, giogo aperto, campana appesa) giogo nel metallo, campana e anelli dell'asta nell'orlo, gemma nella luce, asta e batacchio di cuoio. Cuoio: `#c08a58` `#6e4326` `#24120a`. Oro: `#ffe7a8` `#c8923c` `#5a3410`. In gioco si vedono le icone dipinte `apps/client/public/icone/oggetti/<tipo>-<livello>.webp`, quando ci sono (oggi 1, 10, 20, 32 e 52 per tutti e tre i tipi): tra due livelli dipinti vale quella sotto, e i colori della tabella si usano finché l'immagine non è arrivata.
+
+## Reazione dei mostri ai colpi (parte A, 25/12)
+- `apps/client/src/gioco/reazione.ts`: ogni colpo dà una spinta a bacino, schiena, collo, testa, braccia e coda, ognuno con la sua molla. Si somma all'animazione in corso, anche mentre il mostro attacca. I piedi restano a terra e fanno un passo se il corpo si sposta.
+- Vale da sola per ogni specie che usa questi nomi di ossa: `bacino lombi dorso torace collo (o collo1 collo2) testa mandibola omero_s/d avambraccio_s/d mano_s/d femore_s/d tibia_s/d piede_s/d coda1..5`; con `scapola_s` la bestia è a quattro zampe. **Predoni e bruti nuovi: tenete questi nomi.**
+- Il movimento `colpito` del modello resta utile (faccia, orecchie, braccia), ma non ricomincia più da capo a ogni colpo.
+- Per provarla: `prove-b/colpiti.html`, un foglio di fotogrammi senza caricare il mondo.

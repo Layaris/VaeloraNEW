@@ -29,12 +29,12 @@ export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti
 };
 export const POSTI = 160;
 /** corpo -> la sua figura con l'armatura pesante (tools/figure.mjs) */ export const PESANTE: Record<string, string | undefined> = { guerriero: 'pesante', guerriera: 'pesante_f', ninja: 'pesante_n', ninja_f: 'pesante_nf' };
-/** fino a quanti metri i più vicini hanno il corpo vero */ export const VICINI = 14; /** da qui in giù chi è addosso alla camera sfuma via */ export const ADDOSSO = 1.9;
+/** fino a quanti metri i più vicini hanno il corpo vero */ export const VICINI = 14; /** da qui in giù chi è addosso alla camera sfuma via */ export const ADDOSSO = 2.1;
 /** passaggio fra figura e corpo vero, secondi */ const RETINO = 0.22;
 
 // ------------------------------------------------ chi ha la figura più ricca
 export interface Voce { /** metri dalla camera */ d: number; /** triangoli dei livelli, dal più ricco */ costo: readonly number[]; /** livello di prima: chi ce l'ha già lo tiene più volentieri, così non balla */ prima: number }
-/** metri entro cui ogni livello si nota, e quanto migliora chi lo guarda rispetto a quello sotto */ const FINO = [18, 34, 60], VALE = [0.8, 2, 3];
+/** metri entro cui ogni livello si nota, e quanto migliora chi lo guarda rispetto a quello sotto */ const FINO = [18, 34, 60], VALE = [2, 2, 3];
 /** Il minimo a tutti, poi si sale da chi è più vicino finché il bilancio basta. Ritorna il livello di ognuno. */
 export function ripartisci(voci: readonly Voce[], bilancio: number): number[] {
   const l = voci.map((v) => v.costo.length - 1); let resta = bilancio; for (const v of voci) resta -= v.costo[v.costo.length - 1]; const passi: { i: number; a: number; quanto: number; voto: number }[] = [];
@@ -241,7 +241,7 @@ export class Folla {
     for (const f of this.tutte) {
       const via = (f as { via?: boolean }).via, acceso = this.sa(f); if (via) { f.velo = Math.max(0, f.velo - dt / RETINO); if (f.velo <= 0) { this.molla(f); this.tutte.delete(f); continue; } } else if (acceso) f.velo += Math.max(-dt / RETINO, Math.min(dt / RETINO, f.meta - f.velo));
       const disegna = acceso && f.vista && (f.velo > 0 || f.ombra); if (!disegna) { this.molla(f); continue; } if (f.posto < 0) { if (!this.libere.length) continue; f.posto = this.libere.pop()!; }
-      const i = f.posto, q = i * 16, forma = this.forme.get(f.forma)!, arma = f.disarmato ? undefined : this.armi.get(f.corredo), c = i * 2, vede = f.velo > 0; d[q] = f.a.r0; d[q + 1] = f.a.r1; d[q + 2] = f.livello > 1 && f.distanza > 25 ? 0 : f.a.m; d[q + 3] = f.sotto; d[q + 4] = f.b; d[q + 5] = f.sopra; d[q + 6] = f.velo; d[q + 7] = (this.serie.get(f.serie) ?? 0) * (f.forma.startsWith('pesante_n') ? -1 : 1); /* sotto zero: orli d'argento */ d[q + 8] = f.regno; d[q + 9] = f.nemico; d[q + 10] = f.piuArma; d[q + 11] = f.piuArmatura; d[q + 12] = f.lampo; d[q + 13] = f.tinta; d[q + 14] = f.pelle; d[q + 15] = f.tieni ? 1 : 0;
+      const i = f.posto, q = i * 16, forma = this.forme.get(f.forma)!, arma = f.disarmato ? undefined : this.armi.get(f.corredo), c = i * 2, vede = f.velo > 0; d[q] = f.a.r0; d[q + 1] = f.a.r1; d[q + 2] = f.livello > 1 && f.distanza > 25 ? 0 : f.a.m; d[q + 3] = f.sotto; d[q + 4] = f.b; d[q + 5] = f.sopra; d[q + 6] = f.tieni ? f.velo : f.velo * THREE.MathUtils.smoothstep(f.distanza, 1.3, 2.4); /* chi è addosso alla camera sfuma via tutto intero, lama compresa */ d[q + 7] = (this.serie.get(f.serie) ?? 0) * (f.forma.startsWith('pesante_n') ? -1 : 1); /* sotto zero: orli d'argento */ d[q + 8] = f.regno; d[q + 9] = f.nemico; d[q + 10] = f.piuArma; d[q + 11] = f.piuArmatura; d[q + 12] = f.lampo; d[q + 13] = f.tinta; d[q + 14] = f.pelle; d[q + 15] = f.tieni ? 1 : 0;
       if (vede) { this.metti(this.corpi, c, forma.id[f.livello], f.matrice); if (arma) this.metti(this.corpi, c + 1, arma.id[f.livello], f.matrice); } this.corpi.setVisibleAt(c, vede); this.corpi.setVisibleAt(c + 1, vede && !!arma);
       if (f.ombra) { ombre = true; this.metti(this.ombre, c, forma.ombra[2], f.matrice); if (arma) this.metti(this.ombre, c + 1, arma.ombra[2], f.matrice); } this.ombre.setVisibleAt(c, f.ombra); this.ombre.setVisibleAt(c + 1, f.ombra && !!arma);
       if (!vede) continue; const e = f.matrice.elements; if (!f.ombra && f.distanza < 60) { const x = e[12], z = e[14], y = this.altezza(x, z), giu = f.corso?.nome === 'morte' || f.corso?.nome === 'caduta' ? 1.5 : 1; v0.set(this.altezza(x - 0.35, z) - this.altezza(x + 0.35, z), 0.7, this.altezza(x, z - 0.35) - this.altezza(x, z + 0.35)).normalize(); const k = f.velo * Math.max(0.2, 1 - Math.max(0, e[13] - y)); m0.compose(v1.set(x, y + 0.03, z), q0.setFromUnitVectors(su, v0), s0.set(1.25 * k * giu, 1, 1.1 * k * giu)); this.macchie.setMatrixAt(macchie++, m0); }

@@ -79,6 +79,8 @@ Il Guerriero riempie l'aria, il Ninja la taglia: righe e archi affilati, e il co
 | Occhio del Falco | due palpebre di luce piccole sopra la testa, la pupilla e lo sguardo dritto | 0,35 |
 | Respiro del Vento | giri d'aria blu che salgono attorno al corpo; il colore del grado solo in qualche favilla sopra le spalle | 0,35 |
 
+- **25/12, 17:50, dopo il secondo studio chiesto da Daniele** («simili ma più belle»): tutte più grandi e luminose. Quello che è cambiato: `esplode` (l'arrivo: cuore chiaro, lingue basse e profonde, nuvola accesa, anello che corre, alone che resta), disco e anelli che salgono mentre si tende l'arco, frecce più grosse con la testa di luce, nuvole verde acqua al Passo d'Ombra e alla Pioggia di Lame, fiamme blu che chiudono il Velo della Notte, mano che spazza una nuvola nel Veleno, luce sotto i piedi e tratti d'aria finché dura il Respiro del Vento.
+- Le lingue di luce sono **scure e sature** (`linguaAcqua`, `linguaNotte`): con il colore chiaro sembravano di latte. Niente bolle di vetro attorno al Ninja: sembrano di plastica.
 - Il corpo torna quando il server lo ha davvero spostato, al massimo 0,48 s dopo la partenza, e torna sempre anche se la mossa si interrompe (`ninja.test.ts`).
 - Su terra chiara la luce che si somma diventa bianca: righe e tagli **coprono** quello che c'è dietro, così il blu resta blu.
 - **Al quarto grado** la base resta il colore della Via; il primo colore del regno sta solo sulla lama ed è profondo (niente bianco sommato, niente blu dentro il rosso: diventerebbe rosa); il secondo sta solo su pochi orli. La lama rossa è stretta e netta: sfumata sul blu darebbe il viola. I colori di `grado.ts` non cambiano.
