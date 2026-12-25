@@ -89,7 +89,7 @@ async function misuraMemoria(b, basi) {
   const durata = +opz('memoria', 120) || 120;
   for (const s of scene) for (const ql of qualita) for (const { base, nome } of basi) {
     const { c, p, cdp } = await apri(b, base, `${SCENE[s]}&qualita=${ql}`); await cdp.send('HeapProfiler.enable'); await p.evaluate(gioca, 300); // prima si scalda
-    const pesa = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
+    const pesa = async () => { await p.evaluate(() => { if (window.SUONI_VIDEO) window.SUONI_VIDEO.length = 0; }); /* il registro dei suoni c'è solo nelle prove a passi fissi (audio/annota.ts): non è memoria del gioco */ await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; };
     // quanto si crea per fotogramma, e chi lo crea
     const n = 600; await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); await p.evaluate(gioca, n); const { profile } = await cdp.send('HeapProfiler.stopSampling');
     const per = new Map(); let tot = 0; (function gira(x) { const f = x.callFrame, k = `${f.functionName || '(senza nome)'} ${f.url.split('/').pop().split('?')[0]}:${f.lineNumber + 1}`; per.set(k, (per.get(k) ?? 0) + x.selfSize); tot += x.selfSize; x.children.forEach(gira); })(profile.head);

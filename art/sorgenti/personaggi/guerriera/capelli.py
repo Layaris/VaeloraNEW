@@ -32,3 +32,12 @@ comune.eredita('capelli.py', globals(), ("VAR = 'a'", "VAR = 'g'"),
         sciolta([(x(.058), -.122, 1.806), (x(.080), -.122, 1.780), (x(.088), -.114, 1.742), (x(.086), -.116, 1.706 + k)], .008)
 '''), ("verso_=V(ux * .7, 1, .25)", "verso_=V(ux * 1.5, .5 + uy * .9, .30)"), da='../ninja')
 OSSA.update({n: (V(0, .05, 1.7), V(0, .1, 1.6)) for n in ('capelli_coda_1', *PADRE)})
+def tagli(c, vesti):
+    """I due tagli in più (guerriero/tagli.py): caschetto alla mandibola con la frangia di lato; lunghi e sciolti fino alle scapole."""
+    import sys, tagli as tg; from geo import norm; io = sys.modules[__name__]; a = tg.Testa(c, io, 5, vesti); a.cuffia(.0095, cima=.017); a.sciolti(-.018, lambda w: np.interp(w, [.9, 1.4, 2.2, math.pi], [1.640, 1.648, 1.662, 1.668]), True, .90, ((40, .022, .000, 1.), (34, .020, .003, .97), (28, .017, .006, .93)), dentro=.016, alto=.007); a.scriminatura(-.018)
+    a.frangia(12, .058, lambda x: 1.762 + .30 * (x + .018) - 9.0 * max(0, -.018 - x) * abs(x) * .6, lambda x: .020 if x > -.018 else -.012, .0165, nasce=lambda x: -.014)
+    b = tg.Testa(c, io, 9, vesti); b.cuffia(.0105, cima=.017); b.sciolti(.012, lambda w: np.interp(w, [.9, 1.25, 1.9, math.pi], [1.450, 1.440, 1.415, 1.400]), davanti=.88, file=((40, .024, .000, 1.), (34, .022, .004, .96), (26, .018, .008, .90)), n=14, alto=.005, schiude=.012); b.scriminatura(.012)
+    for l, k in ((1, 0.), (-1, .02)):
+        x = lambda q: q * l
+        b.sciolta([(.012 + x(.006), -.132, 1.822), (x(.044), -.160, 1.820), (x(.078), -.144, 1.780), (x(.090), -.124, 1.728), (x(.086), -.122, 1.670 + k)], .018); b.sciolta([(.012 + x(.004), -.133, 1.822), (x(.032), -.168, 1.820), (x(.062), -.164, 1.786), (x(.078), -.146, 1.744 + k)], .011)
+    return [a.chiudi(), b.chiudi()]

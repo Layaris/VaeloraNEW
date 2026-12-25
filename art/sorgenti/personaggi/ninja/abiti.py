@@ -83,7 +83,10 @@ def maniche(c, pz):
             G[j] = o[j] + (x[j] * np.cos(a)[:, None] + y[j] * np.sin(a)[:, None]) * R[:, None]
         G += D[np.argmin(np.abs(Tf - T1))] * (.036 * np.exp(-((a - 1.4) / .8) ** 2)[None] * q[:, None] ** 2)[..., None]      # punta in fuori
         G[:, -1] = G[:, 0]; p = griglia(nome, G, mat, dens=dens, angolo=180); orienta(p, (G - o[:, None]).reshape(-1, 3)); p.att['arto'] = np.stack([np.repeat(T, 29), np.tile(a, len(T))], 1); p.att['uv'] = np.stack([np.tile(np.linspace(0, 1, 29), len(T)), np.repeat(q, 29)], 1); p.pesi = c.pesi(I(A, T)[:, None].repeat(29, 1).reshape(-1, 3) * .35 + p.v * .65); k = liscio(-.15, .15, p.att['arto'][:, 0]); p.pesi = {n: p.pesi.get(n, 0 * k) * (1 - k) + k * (n == 'upperarm_l') for n in {*p.pesi, 'upperarm_l'}}
-        f = fodera(p, .004, nome[:-2] + '_dentro_l', 'fodera', .35); pz += [p, f, p.specchia(nome[:-2] + '_r'), f.specchia(nome[:-2] + '_dentro_r')]
+        f = fodera(p, .004, nome[:-2] + '_dentro_l', 'fodera', .35); su_ = lambda q_, t0: (setattr(q_, 'f', [k_ for k_ in q_.f if q_.att['arto'][list(k_), 0].max() > t0]), pulisci(q_))      # in alto, sotto la spalla, resta solo la manica di fuori: gli strati sotto la bucavano quando il braccio tende l'arco
+        if nome == 'manicotto_l': su_(p, .17); su_(f, .30)
+        else: su_(f, .12)
+        pz += [p, f, p.specchia(nome[:-2] + '_r'), f.specchia(nome[:-2] + '_dentro_r')]
 
 # ------------------------------------------------------------------ vita: fascia avvolta, cordone rosso, rondine d'argento
 def vita(c, pz):
@@ -302,7 +305,7 @@ def sfoltisci(cap, pz):
     """Quello che sta ben dentro il cappuccio non si vede mai: via dalla rete. Niente triangoli sprecati e niente che possa bucare la stoffa."""
     t = bvh(cap.v, cap.f); q = cap.att['uv'][:, 1]; vf = np.array([q[list(k)].mean() for k in cap.f]); fuori = {}
     for p in pz:
-        if not p.nome.startswith(('giacca', 'manica_', 'giromanica', 'scollo', 'manicotto', 'bavero', 'faretra_tracolla')): continue
+        if not p.nome.startswith(('giacca', 'giromanica', 'scollo', 'bavero', 'faretra_tracolla')): continue      # le maniche no: quando il braccio va indietro escono dallo scialle, e il buco si vedeva nero
         N = normali_unite(p.v, p.f); s = np.zeros(len(p.v), bool)
         for i, x in enumerate(p.v): h = t.find_nearest(Vector(x), .07); s[i] = h[0] is not None and .14 < vf[h[2]] < .80 and (np.array(h[0]) - x) @ N[i] > -.002
         p.f0 = p.f; fuori[p.nome] = np.array([s[list(k)].all() for k in p.f])

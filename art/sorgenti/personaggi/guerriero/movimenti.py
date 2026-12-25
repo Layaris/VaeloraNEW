@@ -142,6 +142,11 @@ class Mossa:
             b = np.array([r['b_' + k] for r in righe]) * seg; X = np.array([r['g_' + k] for r in righe]) + b * .30 - np.stack([0 * via, via, 0 * via], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(len(t))
             for a, z in tagli.get(k, ()): w = np.maximum(w, liscio(a - .06, a + .04, tu) * (1 - liscio(z - .02, z + .10, tu)))
             v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(2.5, 7, sp) * (.12 if sk.vuota else 1.))      # con una mano sola il manico rotola nel pugno (gira, in mosse.py): il polso resta comodo
+        if sk.tira:      # arco: il dorso guarda sempre il bersaglio; la destra, quando tiene la corda, ha le nocche dalla stessa parte
+            m = np.array([norm(np.ravel(p['taglio']).astype(float)) for p in P]); q = np.zeros(len(P))
+            for a, z, *_ in getattr(s, 'corda', None) or (): q = np.maximum(q, liscio(a - .05 / s.durata, a, tu) * (1 - liscio(z, z + .012 / s.durata, tu)))
+            stretto = np.array([float(np.clip(np.ravel(p['terra'])[0], 0, 1)) for p in P])
+            for k, w in (('l', stretto), ('r', q * stretto)): b = np.array([r['b_' + k] for r in righe]); v = m - b * (m * b).sum(1, keepdims=True); filo[k] = (v / np.maximum(np.linalg.norm(v, axis=1), 1e-6)[:, None], w)
         o = dm.scegli(sk, righe, s.fps, s.ciclo, filo)
         for i, p in enumerate(P):
             for k in 'lr': p['e_' + k], p['s_' + k + '_'] = o['e_' + k][i], o['s_' + k][i]; p['q_' + k] = righe[i]['p_' + k]

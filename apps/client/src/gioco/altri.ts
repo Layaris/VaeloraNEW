@@ -6,13 +6,13 @@ import type { Corpo } from './creatura.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
 import { gesto as nomeMossa } from './azioni.ts';
 import { posaNuova, posaPronta } from '../grafica/pigro.ts';
-import { Figura, FOLLA, ripartisci, type Corso, type Folla } from '../personaggi/folla.ts';
+import { Figura, FOLLA, ripartisci, type Corso, type Folla, PESANTE } from '../personaggi/folla.ts';
 import type { Personaggio } from '../personaggi/index.ts';
 
 type Lavoro = 'pesca' | 'scava' | 'coglie'; type DatiLavoro = { fase?: never; dove?: never; preso?: boolean };
 export class AltroGiocatore implements Corpo {
   readonly altezza = 1.85; private forte = false; private pesante = false; private vuole = { vel: 0, dir: 0 };
-  constructor(private p: { impugna?(id: string | undefined): unknown; daCapo?(): void; indossa?(id: string | undefined): void; intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; lavora?(fa: Lavoro | null, dati?: DatiLavoro): void; gesto?(id: string, con?: { x: number; z: number }): void; cavalca?(stadio: number): void; alzati?(): void; fatto?: (f: never, x: number, y: number, z: number, forza: number) => void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
+  constructor(private p: { readonly conArco?: boolean; sa?(nome: string): boolean; impugna?(id: string | undefined): unknown; daCapo?(): void; indossa?(id: string | undefined): void; intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; lavora?(fa: Lavoro | null, dati?: DatiLavoro): void; gesto?(id: string, con?: { x: number; z: number }): void; cavalca?(stadio: number): void; alzati?(): void; fatto?: (f: never, x: number, y: number, z: number, forza: number) => void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
   /** quello che la folla legge e scrive per passare da figura a corpo senza salti (vedi Comparse) */ get corpo() { return this.p as unknown as Personaggio; }
   /** un corpo già fatto passa a un altro giocatore */ passa(regno: 'solenne' | 'umbrar') { this.daCapo(); this.regno = regno; this.taglia = false; vestiRegno(this.p.radice, regno); if (this.bagliore) this.bagliore.regno = regno; }
   /** adesso si può colpire: un filo di luce del suo regno sul contorno */ nemico(si: boolean) { vestiRegno(this.p.radice, this.regno, si); if (this.bagliore?.acceso) this.bagliore.vesti(true); }
@@ -31,7 +31,7 @@ export class AltroGiocatore implements Corpo {
     this.p.stato(inMossa ? (v > 3 ? 'corre' : v > 0.3 ? 'cammina' : 'fermo') : a, v);
   }
   /** la caduta è una sua mossa: nessuno deve rovesciarlo da fuori */ readonly sa = (clip: string) => clip === 'caduto';
-  mossa(id: string, durata: number) { this.p.mossa(nomeMossa(id), durata); }
+  /** con l'arco le abilità hanno pose loro */ mossa(id: string, durata: number) { this.p.mossa(this.p.conArco && this.p.sa?.(id) ? id : nomeMossa(id), durata); }
   colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
   frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
@@ -54,7 +54,7 @@ export class Presenza implements Corpo {
   nemico(si: boolean) { this.ostile = si; this.figura.nemico = si ? 1 : 0; this.vero?.nemico(si); }
   stato(a: Azione, v: number) { this.figura.stato(a, v); this.vero?.stato(a, v); }
   readonly sa = (clip: string) => clip === 'caduto';
-  mossa(id: string, durata: number) { this.figura.mossa(nomeMossa(id), durata); this.vero?.mossa(id, durata); }
+  mossa(id: string, durata: number) { this.figura.mossa(this.figura.corredo === 'arco' && this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
   colpito(forte = false, cade?: boolean, pesante = false) { this.forte = forte; if (this.vero) this.vero.colpito(forte, cade, pesante); else this.figura.colpito(forte); }
   frusta(dir: number) { if (this.vero) this.vero.frusta(dir); }
   get taglia() { return !!this.vero?.taglia; } lama(punta: Vector3, base: Vector3) { return !!this.vero && !this.cede && this.vero.lama(punta, base); }
@@ -119,7 +119,7 @@ export class Comparse {
     if (folla) for (const giro of [0, 1]) for (const { p, conta } of fila) if (p.speciale && !this.voluti.has(p) && conta < 3) { const tiene = !!p.vero && !p.cede; if (giro ? s < l.speciali && (ora - p.daQuando < 1.2 || !this.tronco.intersectsSphere(this.radiceDi(p))) : tiene) { this.voluti.add(p); s++; } }
     for (const { p, conta, d } of fila) { if (this.voluti.has(p) || (folla && p.speciale && conta < 3)) continue; const quanti = folla ? l.veri + (conta >= 3 ? 1 : 0) : l.pochi; if (n < quanti && (pochi || conta > 0 || (d < 14 && !(folla && this.stretto)))) { this.voluti.add(p); n++; } }
     this.seguenti = fila.filter(({ p }) => this.voluti.has(p) !== (!!p.vero && !p.cede)).map((q) => q.p).sort((a, b) => +this.voluti.has(a) - +this.voluti.has(b));
-    { const e = this.o.eroe?.(); if (e?.ossa && this.folla.pronta) this.folla.ombraLeggera(e.radice, e.ossa, pochi ? null : e['armadio']?.['serie'] != null ? 'pesante' : e['modello'].id, e['corredo'].nome); }
+    { const e = this.o.eroe?.(); if (e?.ossa && this.folla.pronta) this.folla.ombraLeggera(e.radice, e.ossa, pochi ? null : (e['armadio']?.['serie'] != null && PESANTE[e['modello'].id]) || e['modello'].id, e['corredo'].nome); }
     // il bilancio: prima i corpi veri, poi le figure che la camera vede
     let resta = spazio; const inizio = resta; for (const { p, conta } of fila) if (p.vero) { const c = p.vero.corpo; c.vicino = pochi ? (this.folla.qualita === 'bassa' ? 1 : 0) : conta >= 3 && this.folla.qualita !== 'bassa' ? 1 : 2; this.leggera(p, folla && !p.speciale); resta -= this.triangoli(p.vero, !pochi); } const aggiunta = folla ? Math.max(0, l.triangoli * 0.35 - resta) : 0; resta += aggiunta; // le figure vicine non diventano mai scatole
     let ombre = pochi ? 0 : l.ombre; const viste: Presenza[] = []; for (const { p } of [...fila].sort((a, b) => a.d - b.d)) { const f = p.figura, e = this.radiceDi(p); f.ombra = (p.vero ? folla && !p.speciale : ombre-- > 0 && f.distanza < 34) && this.folla.pronta; if (this.tronco.intersectsSphere(e)) { if (!p.vero || p.cede) viste.push(p); } else { f.livello = f.distanza < 14 ? 2 : 3; /* girandosi di colpo chi è vicino ha già una forma */ if (!p.vero) resta -= this.folla.costo(f)[f.livello] / 2; if (f.ombra && !p.vero && f.distanza > 14) f.ombra = false; } }

@@ -35,13 +35,15 @@ export function creaTerre(b: Banco) {
   };
   // --- pareti di roccia, pietre alte, tende, torri, porta della Cripta
   const fuochi: { f: { gruppo: THREE.Group; aggiorna(t: number, cam: THREE.Vector3): void }; c: THREE.Vector3 }[] = [], bivacchi: THREE.Object3D[] = [];
+  /** cose del gioco messe qui solo per bellezza */ const arredo = (pp: typeof POSE_TERRE) => { for (const bivacco of pp) void caricaModello(`modelli/cose/${bivacco.m}.glb`).then((g) => coda.push(() => { if (chiuso) return; const o = g.scene.clone(true); o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = q !== 'bassa'; m.receiveShadow = true; } }); o.position.set(bivacco.x, b.altezza(bivacco.x, bivacco.z), bivacco.z); o.rotation.y = bivacco.giro * gradi; o.name = bivacco.m; radice.add(o); o.updateMatrixWorld(true); bivacchi.push(o); })).catch((e) => { console.warn('bivacco', e); }); };
+  let cova = false; const nido = () => { cova = true; arredo(POSE_TERRE.filter((p) => p.m === 'cova')); };
   const posa = async () => {
     const P = await b.apri('edifici/terre.glb'); if (chiuso) return; const v = (n: string): Vesti => [[P.prendi(n), b.solido, b.ombra]];
     for (const [k, n] of ['balza_a', 'balza_b'].entries()) coda.push(() => b.bosco(BALZE + k, v(n), v(n + '_l1'), v(n + '_l2'), per({ bassa: 0, media: 10, alta: 40, ultra: 90 }), per({ bassa: 16, media: 42, alta: 110, ultra: 220 }), b.lontano, per({ bassa: 0, media: 18, alta: 32, ultra: 50 }), 30, n, 400, null, per({ bassa: 14e3, media: 34e3, alta: 13e4, ultra: 4e5 })));
     coda.push(...b.luoghi(P));
     // fuochi da campo e bracieri: fiamma e faville, senza una luce vera (aggiungerne una a gioco avviato ferma il quadro)
     // i falò della valle sono cose del gioco e il modello lo mette lui; quello dei predoni è solo arredo, e il modello lo mettiamo qui
-    const bivacco = POSE_TERRE.find((p) => p.m === 'falo' && p.g === 'campo'); if (bivacco) void caricaModello('modelli/cose/falo.glb').then((g) => coda.push(() => { if (chiuso) return; const o = g.scene.clone(true); o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = q !== 'bassa'; m.receiveShadow = true; } }); o.position.set(bivacco.x, b.altezza(bivacco.x, bivacco.z), bivacco.z); o.rotation.y = bivacco.giro * gradi; o.name = 'bivacco'; radice.add(o); o.updateMatrixWorld(true); bivacchi.push(o); })).catch((e) => { console.warn('bivacco', e); });
+    arredo(POSE_TERRE.filter((p) => p.m === 'falo' && p.g === 'campo'));
     const accendi = (x: number, y: number, z: number, s: number) => coda.push(() => { const f = creaFuochi([new THREE.Vector3(0, 0, 0)], q); for (const l of f.gruppo.children.filter((o) => (o as THREE.Light).isLight)) f.gruppo.remove(l); const g = new THREE.Group(); g.add(f.gruppo); g.position.set(x, y, z); g.scale.setScalar(s); radice.add(g); g.updateMatrixWorld(true); fuochi.push({ f, c: g.position }); });
     for (const p of POSE_TERRE) if (p.m === 'falo') coda.push(() => { const f = creaFuocoCampo(q, (dx, dz) => b.altezza(p.x + dx, p.z + dz)); f.gruppo.position.set(p.x, b.altezza(p.x, p.z), p.z); radice.add(f.gruppo); f.gruppo.updateMatrixWorld(true); fuochi.push({ f, c: f.gruppo.position }); }); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 0.86, p.z - n * 3.55 * s + c * 2.6, 1.15); }
   };
@@ -50,6 +52,7 @@ export function creaTerre(b: Banco) {
     /** Comincia a scaricare quello che serve vicino a un punto; con `tutto` aspetta e mette in scena subito. */
     async serve(x: number, z: number, tutto = false): Promise<void> {
       if (!cedri && Math.hypot(x, z) > 45 && Math.min(distaZona(x, z, 'cedrombra'), Math.hypot(x + 424, z - 321) - 40) < b.lontano + 50) cedri = pianta().catch((e) => { console.warn('cedri', e); });
+      if (!cova && Math.hypot(x, z) < 90) nido(); // il nido dell'Allevatrice sta nel Borgo: non aspetta le terre
       if (!pietre && Math.hypot(x, z) > 70) pietre = posa().catch((e) => { console.warn('terre', e); });
       if (tutto) { await Promise.all([cedri, pietre]); while (coda.length) coda.shift()!(); }
     },

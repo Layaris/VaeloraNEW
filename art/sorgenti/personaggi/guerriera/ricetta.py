@@ -8,7 +8,7 @@ from PIL import Image
 from mathutils import Vector
 from geo import *
 import volto; _v = volto; sys.modules['volto'] = comune.carica('volto.py', 'volto_m'); uomo = comune.carica('corpo.py', 'corpo_m'); sys.modules['volto'] = _v
-import corpo, vestiti, busto, gambe, braccia, capelli, disegni, pittura, adatta
+import corpo, vestiti, busto, gambe, braccia, capelli, disegni, pittura, tagli, adatta
 from mani import mano
 rg = comune.carica('ricetta.py', 'ricetta_g')
 K_ = np.array(braccia.RAGGI, float); K_[:, 1:] *= .665; K_[:, 1:] *= (1 - .10 * liscio(.95, .30, K_[:, 0]))[:, None]; braccia.RAGGI = [tuple(r) for r in K_]; braccia.MUSCOLI = [(P, w * .95, h * .42) for P, w, h in braccia.MUSCOLI]; _asse = braccia.asse      # braccia di chi combatte: tese, non gonfie
@@ -31,7 +31,7 @@ def costruisci(dati):
     campo = adatta.Campo(m.v, c.v, c.f, adatta.Campo.zone(m.w)); c.campo = campo; torna = adatta.Campo(c.v, m.v, c.f, campo.zona); g_ = busto.campo_gilet; busto.campo_gilet = lambda P: g_(P + torna.sposta(P))      # la pelle chiede dove passa il gilet: si risponde nelle misure del Guerriero
     pelle = []; vestiti.pelle(c, pelle); rientra(pelle); vestiti.occhi(c, pelle, parti); capelli.crea(c, pelle); pelle.append(tappo(c))
     fisse = json.load(open(os.path.join(comune.G, 'ossa-teli.json'))); extra = {n: (pa, np.array(h), np.array(t)) for n, (pa, h, t) in fisse.items()}
-    H0, dm, Lm, lat, su = c.mano; pr = c.presa = H0 + dm * Lm * .92 - su * .036; [mano(p, c) for p in pelle if p.nome.startswith('mano')]; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
+    H0, dm, Lm, lat, su = c.mano; pr = c.presa = H0 + dm * Lm * .92 - su * .036; [mano(p, c, .93, .95) for p in pelle if p.nome.startswith('mano')]; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     T = {**extra, **{k: (capelli.PADRE.get(k, 'head'), *x) for k, x in capelli.OSSA.items()}, **ag}; bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones
     for n, (pa, h, t) in T.items(): e = E.new(n); e.head, e.tail = Vector(h), Vector(t); e.roll = 0
     for n, (pa, h, t) in T.items(): E[n].parent = E[pa]
@@ -48,7 +48,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; opt = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1, 2)}; dati, lav = a[0], a[1]; os.makedirs(lav, exist_ok=True); lato = int(opt.get('lato', 2048)); t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True); c, ao, vestito, pelle = costruisci(dati); fuori = tuple(x for x in os.environ.get('SENZA', '').split(',') if x); pz = [p for p in vestito + pelle if not (fuori and p.nome.startswith(fuori))]; T = lambda p: sum(len(q) - 2 for q in p.f)
     print('geometria', round(time.time() - t0, 1), 's; triangoli', sum(map(T, pz)), 'ossa', len(ao.data.bones)); print({p.nome: T(p) for p in pz if T(p) > 500})
-    k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); rg.rasterizza(pz, lato); C, Nn, ORM, A = rg.dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
+    k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); tagli.rettangoli(pz, lato, lav); rg.rasterizza(pz, lato); C, Nn, ORM, A = rg.dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
     veste(c, ao, vestito, pelle)
     bc = rg.imm('guerriero_bc', np.dstack([C, A]), lav, True); n = rg.imm('guerriero_n', Nn * .5 + .5, lav, False); orm = rg.imm('guerriero_orm', ORM, lav, False); mats = [rg.materiale('guerriera', bc, n, orm, False), rg.materiale('guerriera_stoffe', bc, n, orm, True)]; ob = rg.mesh('guerriero', pz, lato, ao, mats)
     na = int(opt.get('ao', 32)); ob.data.uv_layers.active = ob.data.uv_layers['cottura']
@@ -63,4 +63,4 @@ if __name__ == '__main__':
             if p.gemello is None and p.mat in ('capelli', 'massa'): ORM[z] = 1 - .16 * (1 - ORM[z])
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
-    ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))
+    ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); tagli.aggiungi(rg, capelli.tagli(c, bvh_pezzi(*[p for p in vestito if p.nome in ('gilet', 'corpetto', 'bavero_l', 'bavero_r', 'emblema', 'giromanica_l', 'giromanica_r')])), pz, lato, ao, mats); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))
