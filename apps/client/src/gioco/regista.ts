@@ -15,6 +15,12 @@ import mostri from '../../../../dati/mostri.json';
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 /** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
 const VIVI: Record<string, (id: number) => Promise<Corpo>> = { soldato_borgo: (id) => creaSoldato(id % 2), gallina_nera: () => creaGallina() };
+/** Un nemico senza modello deve vedersi lo stesso: finché il suo corpo manca prende quello che gli somiglia di più, a quattro zampe o a due. Appena il file arriva si usa quello. */
+const QUATTRO_ZAMPE = /iena|segugio|sciacallo|tigre|cervo|toro/, senzaModello = new Set<string>();
+const nasceMostro = (specie: string, base: string, vicino?: number) => {
+  const ripiego = () => Creatura.crea(specie, QUATTRO_ZAMPE.test(base + specie) ? 'lupo' : 'scheletro', vicino);
+  return senzaModello.has(base) ? ripiego() : Creatura.crea(specie, base, vicino).catch(() => { if (!senzaModello.has(base)) console.warn('manca il modello di', base); senzaModello.add(base); return ripiego(); });
+};
 const RITARDO = 0.1;
 /** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
 const CORSA_M = 7;
@@ -139,7 +145,7 @@ export class Regista {
     const vivo = VIVI[s.modello]; if (vivo) { void vivo(s.id).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return c.libera(); a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('persona', s.modello, e)); return; }
     if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
-    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
+    else if (s.tipo === 'mostro') nasceMostro(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; a.corpo?.aspetto?.(s.aspetto); if (a.corpo) this.scena.add(a.corpo.radice); }
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */

@@ -36,16 +36,18 @@ function misura(specie: string, maglie: THREE.Mesh[]) {
   misure.set(specie, r); return r;
 }
 
+/** Un accessorio con due materiali arriva come gruppo (`acc_campana`) con dentro maglie chiamate in un altro modo: il nome che conta è quello del gruppo, se no resta addosso a tutti. */
+const pezzo = (m: THREE.Object3D) => (m.parent?.name.startsWith('acc_') ? m.parent.name : m.name);
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; lungo = 0.6; morto = false; private una = 0;
   private livelli: THREE.Mesh[][] = [[], [], []]; private ombra: THREE.Mesh[] = []; private vivo = -1; private ossa: [THREE.Object3D, number][] = [];
   static async crea(specie: string, base: string, vicino = 0): Promise<Creatura> {
     const strada = `/modelli/mostri/${base}`; const [t, g, g1, g2] = await Promise.all([leggiTinte().then((x) => x[specie] as Tinta | undefined), caricaModello(`${strada}.glb`), caricaModello(`${strada}_l1.glb`).catch(() => null), caricaModello(`${strada}_l2.glb`).catch(() => null)]);
     const c = new Creatura(), corpo = clone(g.scene); const perNome = new Map<string, THREE.Bone>(); let dove: THREE.Object3D = corpo;
-    corpo.traverse((o) => { if ((o as THREE.Bone).isBone) perNome.set(o.name, o as THREE.Bone); const m = o as THREE.Mesh; if (m.isMesh) { c.livelli[0].push(m); dove = m.parent ?? corpo; } });
+    corpo.traverse((o) => { if ((o as THREE.Bone).isBone) perNome.set(o.name, o as THREE.Bone); const m = o as THREE.Mesh; if (m.isMesh) { m.name = pezzo(m); c.livelli[0].push(m); dove = m.parent ?? corpo; } });
     [g1, g2].forEach((q, i) => q?.scene.traverse((o) => {
       const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh || s.skeleton.bones.some((b) => !perNome.has(b.name))) return;
-      const n = new THREE.SkinnedMesh(s.geometry, s.material); n.name = s.name; n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => perNome.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); dove.add(n); c.livelli[i + 1].push(n);
+      const n = new THREE.SkinnedMesh(s.geometry, s.material); n.name = pezzo(s); n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => perNome.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); dove.add(n); c.livelli[i + 1].push(n);
     }));
     for (const l of c.livelli) for (const m of l) { const mt = m.material as THREE.MeshStandardMaterial; m.castShadow = mt.name !== 'pelo'; m.receiveShadow = true; if (m.name.startsWith('acc_')) m.userData.via = !t?.accessori?.includes(m.name); m.material = vesti(mt, specie, t); lucente(m.material as THREE.MeshStandardMaterial); }
     // l'ombra la fa il livello più leggero che c'è: da vicino costa un diciottesimo e a terra è uguale
