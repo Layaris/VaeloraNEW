@@ -128,6 +128,7 @@ def mosse(D, sk, car):
     """Tutte sue: cammina dondolando, vola, gira la testa quasi del tutto, e quando ha paura si fa sottile."""
     S, ar, TA, sin, cos, onda, batte = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda, moti.batte; HH = car['h']; D.clear(); moti.VELOCITA.clear(); moti.VELOCITA.update(cammina=car['passo'][0] / car['passo'][1], vola=3.0 * k_)
     def ali(P, a, b=0., rit=None): r = b if rit is None else rit; P.r('ala1', .10 * a, -.42 * a, 1.42 * a + b).r('ala2', 0, -.30 * a, .10 * a + .45 * r).r('ala3', 0, -.35 * a, .05 * a + .50 * r).c('ala1', 1 + .34 * a)
+    ali = car.get('ali', ali)      # chi tiene le ali lungo la schiena (la gazza) le apre in un altro modo
     def volo(P, s, fre=2.4, amp=.78, a=1.): f = TA * fre * s; ali(P, a, amp * a * sin(f), amp * a * sin(f - .9)); return cos(f)
     def zampe(P, x, giu=.5): P.libere |= {'ps', 'pd'}; P.r('coscia', x).r('stinco', -.5 * x).r('piede', giu)
     def respiro(P, t): a = sin(TA * t); P.c('torace', 1 + .016 * a, 1 + .012 * a, 1 + .020 * a)

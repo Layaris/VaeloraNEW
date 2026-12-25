@@ -81,7 +81,7 @@ export class Famiglio implements Corpo {
   libera() { this.mix.stopAllAction(); for (const m of this.maglie) m.skeleton.dispose(); }
 }
 /** I famigli che hanno già il modello; gli altri non si mostrano. */
-export const FAMIGLI_PRONTI = new Set(['riccio', 'gufetto', 'volpe', 'lupacchiotto']);
+export const FAMIGLI_PRONTI = new Set(['riccio', 'gufetto', 'volpe', 'lupacchiotto', 'lince', 'leoncino', 'tartaruga', 'gazza', 'lucertola', 'draghetto']);
 /** Il famiglio pronto da mettere in scena, stadio 1-3. Fronte +Z, piedi a y = 0. Il file si scarica solo la prima volta che ne serve uno. */
 export async function creaFamiglio(specie: string, stadio = 1): Promise<Famiglio> {
   const s = limita(Math.round(stadio), 1, 3), g = await caricaModello(`/modelli/famigli/${specie}_${s}.glb`); return new Famiglio(g.scene, g.animations, specie, s);
