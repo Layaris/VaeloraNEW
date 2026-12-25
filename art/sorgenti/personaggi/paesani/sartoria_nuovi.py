@@ -163,11 +163,23 @@ def secchio(c, pz):
     for i, (x, y, h, k) in enumerate(((.045, -.045, .050, .3), (-.030, -.060, .035, -.4), (-.060, .010, .060, -.8), (.010, .030, .075, .1), (.062, .035, .040, .9), (-.010, -.010, .045, .5))):
         q = top + a * x + b * y - G * .075; d = norm(a * (x * 5 + .15 * k) + b * (y * 5) + G * 1.6); l = .105 + .02 * rs.rand(); su(tubo(f'carota{i}', np.array([q + d * w for w in (-.02, .03, l * .7, l * .93, l)]), [.012, .0170, .0205, .0165, .004], 'carota', ns=8, dens=.8))
         for j in range(3): e = norm(d + a * rs.uniform(-.45, .45) + b * rs.uniform(-.45, .45)); q2 = q + d * (l - .004); w_ = norm(np.cross(e, V(.3, 1, .2))); P = np.array([q2 + e * s - G * .35 * s * s / .16 for s in (0, .04, .085, .125)]); g_ = np.array([[p + w_ * r * s for s in (-1, 0, 1)] + [] for p, r in zip(P, (.003, .013, .015, .001))]); g_[:, 1] += np.cross(w_, e) * .004; su(griglia(f'ciuffo{i}{j}', g_, 'foglia', doppia=True, angolo=180, dens=.6))
+def pesi_concordi(c, p, vicini=80, giri=3):
+    """Pesi di una stoffa cucita addosso: vale solo la pelle che guarda dalla stessa parte. Così il petto sotto una mano posata, o la manica contro l'avambraccio piegato, non prendono il braccio sbagliato."""
+    from mathutils.kdtree import KDTree
+    N = normali_vertici(c.v, c.f); n = normali_vertici(p.v, p.f); k = KDTree(len(c.v)); [k.insert(q, i) for i, q in enumerate(c.v)]; k.balance(); nomi = list(c.w); M = np.stack([c.w[q] for q in nomi], 1); R = np.zeros((len(p.v), len(nomi)))
+    if np.mean([n[i] @ N[k.find(q)[1]] for i, q in enumerate(p.v)]) < 0: n = -n
+    for i, q in enumerate(p.v):
+        h = k.find_n(q, vicini); ok = [(d, j) for _, j, d in h if N[j] @ n[i] > .25][:5] or [(h[0][2], h[0][1])]
+        for d, j in ok: R[i] += M[j] / (d + 2e-3) ** 2
+    R /= np.maximum(R.sum(1, keepdims=True), 1e-9); a = np.array([(q[i], q[(i + 1) % len(q)]) for q in p.f for i in range(len(q))]); a = np.vstack([a, a[:, ::-1]]); g = np.maximum(np.bincount(a[:, 0], minlength=len(p.v)), 1)
+    for _ in range(giri): R = .5 * R + .5 * np.stack([np.bincount(a[:, 0], R[a[:, 1], j], len(p.v)) for j in range(R.shape[1])], 1) / g[:, None]
+    p.pesi = {q: R[:, j] for j, q in enumerate(nomi) if R[:, j].max() > 1e-3}; return p
 def al_petto(f):
     """Le mani posate sul petto non devono trascinarsi dietro baveri e cinghie quando si alzano."""
     def g(c, pz):
         f(c, pz)
         for p in pz:
+            if p.nome.startswith(('busto', 'giacca')) and len(p.f) == (getattr(p, 'nf', None) or len(p.f)): pesi_concordi(c, p)
             if p.nome.startswith(('bavero', 'colletto', 'gilet', 'collare', 'spallaccio_gerla', 'cinghia_banco')): pesi_corpo(c, p, ('spine', 'neck', 'clavicle', 'pelvis'))
     return g
 ABITI = {n: al_petto(f) for n, f in dict(capitano=capitano, maestro_vie=maestro_vie, saggio=saggio, stalliere=stalliere).items()}

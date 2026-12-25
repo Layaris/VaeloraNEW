@@ -55,15 +55,15 @@ def minatore(a):
     def f(t):
         e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, salto, T)); return a.risolvi(a.con(e, .9, g, g * .12 + np.array((-1.5 * k, 0, 0)), bac=np.array(b['bac']) + e['bac'] * .9 + V(0, 0, .010 * min(k, 0)), md=M + V(0, -.004, .030) * k, res=res(t, T, 3)), (1, 1))
     def s(t):
-        k = float(chiavi(t, [(0, 0), (.7, 1), (1.5, 1), (2.5, 0)])); C = a.c.capo; m = C.posa(V(.075, C.oc['l'][1] - .055, C.ez + .015)); q = float(chiavi(t, [(0, 0), (.6, 0), (1.1, 1), (1.6, 0)]))
-        return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (10 * q, 0, 0), (7 * q, 0, 0), ml=L * (1 - k) + (np.array(m) + V(.10, -.03, -.04)) * k + math.sin(math.pi * k) * V(.08, -.06, 0), dl=mix_(b['dl'], (-.85, .10, .50), k), nl=mix_(b['nl'], (.15, .35, -.92), k), cl=np.array(b['cl']) * (1 - k) + np.array((.15, .15, .18, .22, .15)) * k, gol=np.array(b['gol'], float) * (1 - k) + V(1, -.1, -.4) * k, res=0), (1, 1))
+        k = float(chiavi(t, [(0, 0), (.7, 1), (1.5, 1), (2.5, 0)])); C = a.c.capo; m = C.posa(V(.105, C.oc['l'][1] - .030, C.ez + .030)); q = float(chiavi(t, [(0, 0), (.6, 0), (1.1, 1), (1.6, 0)]))
+        return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (10 * q, 0, 0), (7 * q, 0, 0), ml=L * (1 - k) + (np.array(m) + V(.125, -.02, -.055)) * k + math.sin(math.pi * k) * V(.08, -.06, 0), dl=mix_(b['dl'], (-.85, .10, .50), k), nl=mix_(b['nl'], (.15, .35, -.92), k), cl=np.array(b['cl']) * (1 - k) + np.array((.15, .15, .18, .22, .15)) * k, gol=np.array(b['gol'], float) * (1 - k) + V(1, -.1, -.4) * k, res=0), (1, 1))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T, 2.4)), saluto=dict(durata=2.5, ciclo=False, f=s))
 def gioielliere(a):
     """Gira la pietra tra le dita davanti alla lente, poi alza gli occhi su chi passa. Saluta offrendola."""
     T = 9.6; b = a.b; M, Dd, N = (np.array(b[k], float) for k in ('md', 'dd', 'nd')); guarda = [(0, (0, 0, 0)), (4.2, (1, 1, -1)), (5.2, (-5, -2, 16)), (7.2, (-5, -2, 20)), (8.6, (0, 0, 0))]; giu = [(0, 0), (4.4, 0), (5.4, 1), (7.4, 1), (8.8, 0)]; gira = [(0, 0), (.8, 0), (1.6, 1), (2.4, -.6), (3.4, .8), (4.4, 0)]
     def f(t):
-        e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, giu, T)); r = float(chiavi(t, gira, T)); R = asse(Dd, .50 * r); return a.risolvi(a.con(e, .6, g, g * .12, md=M + k * V(-.02, -.05, -.13) + V(0, 0, .006 * r), nd=R @ N, res=res(t, T, 2)), (1, 1))
-    def s(t): k = float(chiavi(t, [(0, 0), (.7, 1), (1.6, 1), (2.7, 0)])); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (14 * k, -3 * k, 8 * k), (13 * k, 0, 2 * k), md=M + k * V(.03, -.16, -.14), dd=mix_(Dd, (.10, -.90, .42), k), nd=mix_(N, (.25, .30, .92), k), res=0), (1, 1))
+        e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, giu, T)); r = float(chiavi(t, gira, T)); R = asse(Dd, .50 * r); return a.risolvi(a.con(e, .6, g, g * .12, md=M + k * V(-.01, -.03, -.055) + V(0, 0, .006 * r), nd=R @ N, res=res(t, T, 2)), (1, 1))
+    def s(t): k = float(chiavi(t, [(0, 0), (.7, 1), (1.6, 1), (2.7, 0)])); return a.risolvi(a.con(scarto(a.c, 0, durata=T), 0, (15 * k, -5 * k, 10 * k), (15 * k, 0, 3 * k), md=M + k * V(.015, -.065, -.025), dd=mix_(Dd, mix_(Dd, (.10, -.90, .42), .5), k), nd=mix_(N, mix_(N, (.25, .30, .92), .5), k), res=0), (1, 1))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=dict(durata=2.7, ciclo=False, f=s))
 def allevatrice(a):
     """Culla l'uovo, ci avvicina l'orecchio per sentire se si muove, sorride a chi passa."""

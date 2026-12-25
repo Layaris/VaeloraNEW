@@ -19,6 +19,7 @@
     { "id": "guardia_lontana", "x": -26.6, "z": -232, "dir": 2.2 },
     { "id": "allevatrice", "x": -9.4, "z": -27.4, "dir": 1.3 }
   ],
+  "mercato": { "x": 0.5, "z": 15.5, "raggio": 6 },
   "comparse": [
     { "id": "vecchio", "modello": "mercante_armi" },
     { "id": "viandante", "modello": "passante_a", "dir": -1.95 },
