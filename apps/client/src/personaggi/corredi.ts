@@ -50,7 +50,7 @@ export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], 
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
   rifinisci(scena); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.165, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
-/** sulla spalla la lama sta sdraiata sul piatto, col filo in fuori: chi guarda da dietro la vede larga */
-const SDRAIATO = -2.2;
+/** sulla spalla la lama sta quasi sdraiata, girata di un terzo: larga da dietro e da davanti, e mai di taglio dai fianchi */
+const SDRAIATO = -2.8;
 /** in guardia il ferro gira quanto basta perché si veda largo da davanti, da dietro e dai due fianchi: il taglio cade sulle diagonali */
 const IN_GUARDIA = -1.05;
