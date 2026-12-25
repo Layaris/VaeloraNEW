@@ -4,7 +4,7 @@ import type { Regista } from './regista.ts';
 
 const POSTI = [[0.1, 2], [-1.5, 2.9], [1.7, 4.1]] as const;
 /** metri e mezza apertura (radianti) entro cui la prova considera colpito: gli stessi di dati/classi.json */
-export const PORTATA: Record<string, [number, number]> = { ruota_tempesta: [4.4, 4], carica_leone: [9.5, 0.7], fendente_sole: [5.4, 0.87], colpo_spaccaguardia: [3.4, 0.8], urlo_guerra: [5.4, 4], pestone_sismico: [4.9, 4], affondo_ruggente: [4.9, 0.8], attacco: [2.8, 0.8] };
+export const PORTATA: Record<string, [number, number]> = { ruota_tempesta: [4.4, 4], carica_leone: [9.5, 0.7], fendente_sole: [5.4, 0.87], colpo_spaccaguardia: [3.4, 0.8], urlo_guerra: [5.4, 4], pestone_sismico: [4.9, 4], affondo_ruggente: [4.9, 0.8], lame_gemelle: [3.5, 0.74], passo_ombra: [10, 1.05], pioggia_lame: [4.5, 4], lama_volante: [9, 0.6], freccia_perforante: [16, 0.35], raffica: [14, 0.4], cielo_frecce: [14, 0.5], attacco: [2.8, 0.8] };
 
 export class Bersagli {
   private id = 9000; private vivi: number[] = []; private riposi = false;

@@ -7,6 +7,7 @@ import { Detriti } from './detriti.ts';
 import { LamaViva } from './lama.ts';
 import { tempoEnergia, type EnergiaCorpo } from './corpo.ts';
 import { REGNO } from './grado.ts';
+import { ArteNinja, TINTE_NINJA } from './ninja.ts';
 import { dalRuscello, pesiSuolo, quotaRuscello } from '@vaelora/mappe';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -20,7 +21,7 @@ const caso = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** il corpo che riceve l'effetto: posizione viva e altezza */
 export interface Mira { readonly x: number; readonly y: number; readonly z: number; readonly alto: number }
-export interface Autore { /** tutti quelli a tiro, dal più vicino */ tutti?: (raggio: number, arco: number) => Mira[]; /** chi sta davanti a chi attacca, se c'è: l'effetto cade su di lui */ mira?: (raggio: number, arco: number) => Mira | null; pos: THREE.Vector3; dir: number; petto: () => THREE.Vector3; /** la fiamma e le copie di luce addosso, se ci sono */ energia?: EnergiaCorpo; /** vero per il proprio eroe: la scia nasce dalla lama vera */ mio?: boolean; /** grado dell'abilità, 0..4 (nessuno, C, B, A, S) */ grado?: (id: string) => number }
+export interface Autore { /** tutti quelli a tiro, dal più vicino */ tutti?: (raggio: number, arco: number) => Mira[]; /** chi sta davanti a chi attacca, se c'è: l'effetto cade su di lui */ mira?: (raggio: number, arco: number) => Mira | null; pos: THREE.Vector3; dir: number; petto: () => THREE.Vector3; /** la fiamma e le copie di luce addosso, se ci sono */ energia?: EnergiaCorpo; /** mostra o nasconde il corpo: il Passo d'Ombra */ corpo?: (visibile: boolean) => void; /** vero per il proprio eroe: la scia nasce dalla lama vera */ mio?: boolean; /** grado dell'abilità, 0..4 (nessuno, C, B, A, S) */ grado?: (id: string) => number }
 export interface Regia { scuoti(f: number): void; ferma(sec: number): void; lampo(x: number, y: number, z: number, colore: THREE.Color, forza: number, durata: number): void }
 
 /** segni a terra: punte, 0 petalo..1 lama, avvitamento, metà apertura. Solo dove il disegno È l'abilità; la forma ricalca l'area vera (docs/26, lezione sugli ornamenti) */
@@ -31,8 +32,11 @@ export class Effetti {
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
     this.particelle = new Particelle(scena, massimo); this.forme = new Forme(scena, altezza); this.scia = new Scia(scena); for (let k = 0; k < 3; k++) this.riserva.push(new Scia(scena)); this.lama = new LamaViva(scena); this.detriti = new Detriti(scena, altezza, sassi);
+    this.ninja = new ArteNinja({ forme: this.forme, particelle: this.particelle, grado: () => this.g, tra: (s, f) => this.tra(s, f), altezza: (x, z) => this.altezza(x, z), sul: (a, d, r, k) => this.sul(a, d, r, k), nuvola: (x, z, n, f, g) => this.nuvola(x, z, n, f, g), scintille: (x, y, z, d, n, c, k, f) => this.scintille(x, y, z, d, n, c, k, f), tinta: (a, c, c2, f, d) => this.tinta(a, c, c2, f, d), lampo: (x, y, z, c, f, d) => this.lampo(x, y, z, c, f, d), scuoti: (f) => this.regia.scuoti(f) });
     for (let i = 0; i < luci; i++) { const luce = new THREE.PointLight(0xffffff, 0, 12, 1.8); scena.add(luce); this.luci.push({ luce, da: 0, durata: 0.1, forza: 0 }); }
   }
+  /** le undici del Ninja, con gli stessi attrezzi */
+  readonly ninja: ArteNinja;
   /** grado della mossa in corso: lo tengono anche i pezzi che arrivano dopo */
   private g = 0; private chi: Autore | null = null; private conGrado(g: number, fa: () => void, a: Autore | null = null) { const prima = this.g, chi = this.chi; this.g = this.forme.grado = g; this.chi = a; this.forme.chi = a?.pos ?? null; if (a?.energia) a.energia.grado = g; fa(); this.g = this.forme.grado = prima; this.chi = chi; this.forme.chi = chi?.pos ?? null; }
   private tra(sec: number, fa: () => void) { const g = this.g, chi = this.chi; this.coda.push({ t: this.t + sec, fa: () => this.conGrado(g, fa, chi) }); }
@@ -62,11 +66,11 @@ export class Effetti {
   impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro, mio = true, taglio = true, alto = 1.6) { this.conGrado(mio ? this.gradoMio : 0, () => this.segna(p, dir, forte, colore, mio, taglio, alto)); }
   private gradoMio = 0; private quale = 0;
   private segna(p: THREE.Vector3, dir: number, forte: boolean, colore: THREE.Color, mio: boolean, taglio: boolean, alto: number) {
-    const k = Math.max(0.6, Math.min(1.1, alto / 1.6));
+    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), coda = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte ? TINTE_NINJA.argento : COLORI.brace;
     let giro = mio ? this.giroLama() : caso(-0.7, 0.7); if (Math.abs(Math.sin(giro)) > 0.8) giro += this.quale++ % 2 ? 0.75 : -0.75; // mai una riga dritta in piedi: sembra una candela
-    this.forme.nasce('stella', { x: p.x, y: p.y, z: p.z, raggio: forte ? 0.5 : 0.34, raggioFinale: forte ? 1.0 : 0.62, durata: forte ? 0.2 : 0.15, colore, colore2: COLORI.brace });
-    if (taglio) this.forme.nasce('taglio', { x: p.x, y: p.y, z: p.z, raggio: (forte ? 1.0 : 0.7) * k, raggioFinale: (forte ? 1.6 : 1.05) * k, durata: forte ? 0.22 : 0.15, colore, colore2: COLORI.brace, giro });
-    this.scintille(p.x, p.y, p.z, dir, forte ? 26 : 13, colore, 0.8, forte ? 10 : 7); this.scintille(p.x, p.y, p.z, dir, forte ? 8 : 3, COLORI.brace, 2.2, 5);
+    this.forme.nasce('stella', { x: p.x, y: p.y, z: p.z, raggio: forte ? 0.5 : 0.34, raggioFinale: forte ? 1.0 : 0.62, durata: forte ? 0.2 : 0.15, colore, colore2: coda });
+    if (taglio) this.forme.nasce('taglio', { x: p.x, y: p.y, z: p.z, raggio: (forte ? 1.0 : 0.7) * k, raggioFinale: (forte ? 1.6 : 1.05) * k, durata: forte ? 0.22 : 0.15, colore, colore2: coda, giro });
+    this.scintille(p.x, p.y, p.z, dir, forte ? 26 : 13, colore, 0.8, forte ? 10 : 7); this.scintille(p.x, p.y, p.z, dir, forte ? 8 : 3, coda, 2.2, 5);
     for (let i = 0; i < (forte ? 5 : 2); i++) this.particelle.nasce({ x: p.x, y: p.y, z: p.z, vx: Math.sin(dir) * caso(0.6, 2.4), vy: caso(0.2, 1), vz: Math.cos(dir) * caso(0.6, 2.4), durata: caso(0.3, 0.55), colore: COLORI.fumo, tipo: POLVERE, grandezza: caso(0.14, 0.3), freno: 4 });
     this.lampo(p.x + Math.sin(dir) * 0.9, p.y + 0.9, p.z + Math.cos(dir) * 0.9, colore, forte ? 2.1 : 1.3, forte ? 0.16 : 0.1); // la luce sta dietro al corpo: accende il contorno, non il pelo
     if (!mio) return; this.regia.scuoti(forte ? 0.55 : 0.18); this.regia.ferma(forte ? 0.075 : 0.035);
@@ -315,12 +319,13 @@ export class Effetti {
       case 'affondo_ruggente': return this.affondoRuggente(a, durata);
       case 'pelle_bronzo': return this.manto(a, durata, COLORI.bronzo, COLORI.bronzoScuro, false);
       case 'spirito_indomito': return this.manto(a, durata, COLORI.vita, COLORI.vitaScura, true);
+      default: this.ninja.fai(id, a);
     }
   }
 
   aggiorna(t: number, punta?: THREE.Vector3, base?: THREE.Vector3) {
     for (const q of this.nastri.values()) if (t - q.t > 0.1) q.scia.spegni();
-    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t);
+    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.ninja.aggiorna(t, dt, punta, this.scia.coppia?.punta);
     if (punta && base) { if (dt > 0) this.lamaV.lerp(this.o.copy(punta).sub(this.lamaP).divideScalar(dt), 0.6); this.lamaP.copy(punta); this.lamaB.copy(base); }
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {
@@ -338,6 +343,6 @@ export class Effetti {
     if (attivo) this.accesi.add(id); else this.accesi.delete(id); const ha = (q: string) => this.accesi.has(q);
     if (id === 'lama_ardente') { this.lama.tieni(ha(id) ? { colore: COLORI.oro, colore2: COLORI.brace, forza: 0.85, grado: this.gradoLama = a.grado?.(id) ?? 1 } : null); this.scia.brucia(ha(id)); }
     const e = a.energia; if (!e) return; const gr = (q: string) => a.grado?.(q) ?? 1;
-    if (ha('spirito_indomito')) e.tieni({ colore: COLORI.vita, colore2: COLORI.vitaScura, forza: 0.5, gonfia: 0.035, grado: gr('spirito_indomito') }); else if (ha('furia_guerriera')) e.tieni({ colore: COLORI.rosso, colore2: COLORI.rossoScuro, forza: 0.3, gonfia: 0.03, grado: gr('furia_guerriera') }); else if (ha('pelle_bronzo')) e.tieni({ colore: COLORI.bronzo, colore2: COLORI.bronzoScuro, forza: 0.5, gonfia: 0.006, pieno: 0.16, fiamma: 0.25, grado: gr('pelle_bronzo') }); else e.tieni(null);
+    if (ha('spirito_indomito')) e.tieni({ colore: COLORI.vita, colore2: COLORI.vitaScura, forza: 0.5, gonfia: 0.035, grado: gr('spirito_indomito') }); else if (ha('furia_guerriera')) e.tieni({ colore: COLORI.rosso, colore2: COLORI.rossoScuro, forza: 0.3, gonfia: 0.03, grado: gr('furia_guerriera') }); else if (ha('pelle_bronzo')) e.tieni({ colore: COLORI.bronzo, colore2: COLORI.bronzoScuro, forza: 0.5, gonfia: 0.006, pieno: 0.16, fiamma: 0.25, grado: gr('pelle_bronzo') }); else e.tieni(this.ninja.tiene(ha, gr, a));
   }
 }

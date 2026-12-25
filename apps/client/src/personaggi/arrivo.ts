@@ -7,7 +7,7 @@ import { dopo } from '../grafica/dopo.ts';
 
 /** taglio dei bordi delle stoffe nel livello da vicino (art/sorgenti/personaggi/guerriero/finisci.mjs) */
 const BORDO = 0.5;
-export interface Arrivo { livelli: THREE.Object3D[]; arma: THREE.Object3D; mosse: THREE.AnimationClip[]; /** chi è già in scena quando arriva il livello da vicino */ attende: Set<() => void> }
+export interface Arrivo { livelli: THREE.Object3D[]; arma: THREE.Object3D; mosse: THREE.AnimationClip[]; /** chi è già in scena quando arriva il livello da vicino */ attende: Set<() => void>; /** il livello da vicino serve adesso: lo specchio della creazione */ subito(): Promise<void> }
 
 /**
  * @param vicino scarica anche il livello da vicino (mai in qualità bassa, dove non si vede)
@@ -18,12 +18,12 @@ export async function arrivaCorpo(dove: string, id: string, mosse: string, ferro
   prestaImmagini(l1.scene, l2.scene); for (const g of [l1, l2, arma]) rifinisci(g.scene);
   const primo = clonaScheletro(l1.scene), propri = new Map<string, THREE.MeshStandardMaterial>(); primo.traverse((o) => {
     const k = o as THREE.Mesh, q = k.material as THREE.MeshStandardMaterial | undefined; if (!q) return; let n = propri.get(q.name); if (!n) { n = q.clone(); n.onBeforeCompile = q.onBeforeCompile; n.customProgramCacheKey = q.customProgramCacheKey; if (n.alphaTest > 0) n.alphaTest = BORDO; propri.set(q.name, n); } k.material = n; });
-  const a: Arrivo = { livelli: [primo, l1.scene, l2.scene], arma: arma.scene, mosse: m.animations, attende: new Set() };
-  dopo(async () => {
+  const a: Arrivo = { livelli: [primo, l1.scene, l2.scene], arma: arma.scene, mosse: m.animations, attende: new Set(), subito: () => (chiesto ??= vicinissimo()) }; let chiesto: Promise<void> | null = null;
+  const vicinissimo = async () => {
     const intero = await caricaModello(`${dove}${id}_${vicino ? 'l0' : 'l1'}.glb`); await arricchisci(l1.scene, intero.scene); if (!vicino) return;
     intero.scene.traverse((o) => { const k = o as THREE.Mesh, q = k.material as THREE.MeshStandardMaterial | undefined; if (!q) return; k.castShadow = k.receiveShadow = true; k.material = propri.get(q.name) ?? q; }); a.livelli[0] = intero.scene;
     for (const f of a.attende) { f(); await new Promise((r) => setTimeout(r, 20)); } a.attende.clear();
-  });
+  }; dopo(a.subito);
   dopo(async () => arricchisci(arma.scene, (await caricaModello(`${dove}${ferro}.glb`)).scene));
   return a;
 }
