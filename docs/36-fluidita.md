@@ -59,14 +59,14 @@ Triangoli e disegni, ombre comprese. Nella caccia ci sono anche la Pietra e circ
 
 | Scena e qualità | Prima | Dopo | Traguardo |
 |---|---|---|---|
-| Piazza, bassa | 3,7 milioni / 755 | **193 mila / 79** | 200 mila |
-| Piazza, media | 4,3 milioni / 816 | **495 mila / 124** | 500 mila, 120-140 disegni |
-| Piazza, alta | 5,4 milioni / 891 | **1,49 milioni / 173** | 1,5 milioni |
-| Caccia, bassa | 4,4 milioni / 1.102 | **182 mila / 98** | 200 mila |
-| Caccia, media | 5,0 milioni / 1.135 | **496 mila / 150** | 500 mila, 120-140 disegni: **i disegni restano poco sopra** |
-| Caccia, alta | 5,8 milioni / 1.169 | **1,44 milioni / 205** | 1,5 milioni |
+| Piazza, bassa | 3,7 milioni / 755 | **220 mila / 98**, 4 corpi veri | 200 mila, 230 mila nel caso estremo |
+| Piazza, media | 4,3 milioni / 816 | **532 mila / 160**, 8 corpi veri | 500 mila, 550 mila nel caso estremo |
+| Piazza, alta | 5,4 milioni / 891 | **1,49 milioni / 195**, 5 corpi veri | 1,5 milioni |
+| Caccia, bassa | 4,4 milioni / 1.102 | **208 mila / 128**, 4 corpi veri | 200 mila, 230 mila nel caso estremo |
+| Caccia, media | 5,0 milioni / 1.135 | **500 mila / 178**, 8 corpi veri | 500 mila, 550 mila nel caso estremo |
+| Caccia, alta | 5,8 milioni / 1.169 | **1,41 milioni / 229**, 10 corpi veri | 1,5 milioni |
 
-I 125 giocatori costano una dozzina di disegni in tutto. Nella caccia media gli altri 135 o poco più sono il mondo, la Pietra (13) e le bestie.
+Le figure costano una dozzina di disegni in tutto; ogni corpo vero da tre a sei.
 
 Millisecondi di processore a fotogramma, qualità media dove non è scritto altro: mediana / 95 su 100.
 
@@ -75,27 +75,31 @@ Millisecondi di processore a fotogramma, qualità media dove non è scritto altr
 | Piazza | 39,4 / 51,6 | **8,3 / 9,9** | 5,0 / 7,0 |
 | Piazza, bassa, telefono | | **36,0 / 57,1** | 24,0 / 43,0 |
 | Caccia | 44,8 / 58,7 | **11,6 / 16,2** | |
-| Trenta che arrivano e trenta che se ne vanno ogni 4 secondi | | **6,8 / 9,1**, mai sopra 18 dopo il primo decimo di secondo | |
+| Trenta che arrivano e trenta che se ne vanno ogni 4 secondi, con gli otto corpi veri vicini | | **8,6 / 10,2**, mai sopra 15 dopo il primo fotogramma (bassa 4,3 / 5,9) | |
 
 Di quello che resta in più, da 1 a 2 millisecondi (sei sul telefono) sono i nomi sopra le teste (parte B, consiglio in `docs/CONTRATTI.md`).
 
 Memoria con trenta che arrivano e trenta che se ne vanno ogni 4 secondi: da 39,3 a 40,4 MB in 90 secondi, 660 persone nuove; texture ferme, 16 geometrie in più che poi non aumentano. Le misure di prima (circa 4 MB al minuto) contavano il registro dei suoni dei video, che nel gioco vero non c'è.
 
 ### Come funziona
-1. **Corpi veri solo a chi conta.** Bersaglio, chi ci colpisce, gruppo e poi i più vicini: 2 in media, 3 in alta, 8 in ultra, in bassa solo il bersaglio. Fino a pochi giocatori attorno (2, 4, 6, 10) sono tutti veri. Chi è in sella, seduto o al lavoro tiene il corpo vero, entro un tetto; oltre il tetto è una figura in piedi, e la sella non appare e non sparisce mai davanti agli occhi. Sceglie `Comparse` in `gioco/altri.ts`, quattro volte al secondo, un cambio per fotogramma.
-2. **Tutti gli altri sono figure leggere** (`personaggi/folla.ts`): quattro livelli, da 1.700 a 80 triangoli, disegnate tutte insieme. Nascono dai modelli veri con `tools/figure.mjs`, da sole, alla prima costruzione (3,3 MB, arrivano a gioco cominciato solo se c'è gente).
+1. **Corpi veri a chi conta e a chi è vicino.** Prima bersaglio, chi ci colpisce e gruppo; poi i più vicini **davanti alla camera, entro 14 metri**: fino a 4 in bassa, 8 in media, 10 in alta, 14 in ultra. Fino a pochi giocatori attorno (2, 4, 6, 10) sono tutti veri. Chi è in sella, seduto o al lavoro tiene il corpo vero, entro un tetto. Sceglie `Comparse` in `gioco/altri.ts`, quattro volte al secondo, un cambio ogni 0,09 secondi, con un margine perché nessuno vada e venga. Il numero scende da solo quando il quadro è già pesante (`tetto` in `FOLLA`).
+   - Sono la copia lontana del corpo (`_l2`) con **meno triangoli e gli stessi punti**: gli elenchi ridotti stanno in `snelli.bin` (0,5 MB, nasce con le figure), anche per chi porta un altro taglio di capelli. Un vicino costa circa 6.500 triangoli, arma compresa. In mezzo alla folla anche il proprio corpo usa una copia più leggera: quella di mezzo in media (in alta solo se il quadro è pieno), quella di mezzo snellita in bassa.
+   - Il corpo compare **solo già vestito, con la sua arma e con i programmi della scheda video pronti**: prima resta la figura. Così la prima armatura pesante non fa più lo scatto, senza allungare l'ingresso.
+2. **Tutti gli altri sono figure leggere** (`personaggi/folla.ts`): quattro livelli, da 2.600 a 80 triangoli, disegnate tutte insieme. Nascono dai modelli veri con `tools/figure.mjs`, da sole, alla prima costruzione (2,9 MB, arrivano a gioco cominciato solo se c'è gente). Hanno volto, capelli e carnagione scelti; il taglio resta quello di base.
+   - **Regola della distanza**: una figura si usa solo dove non si distingue dal corpo vero. Tavola `folla-04`: la figura vicina (1.060 triangoli) regge da 8-10 metri, quella di mezzo (230) da circa 20; più vicino si usano solo quando i corpi veri sono finiti.
+   - **Chi è addosso alla camera sfuma** a puntini, lama compresa, da 2,4 a 1,3 metri; mai il bersaglio o chi ci colpisce.
 3. **Le mosse sono quelle vere**, cotte una volta in un'immagine, un pezzetto per volta: fermo, passo, corsa, attacchi, abilità, colpito, caduta, saluto. Sciabola, spadone, pugnali, spada del Ninja e arco (senza corda e senza freccia).
 4. **I colori sono quelli veri**: serie dell'armatura, regno e grado usano lo stesso codice di `vesti.ts` e `regno.ts`. Da +7 il filo si accende e la lama ha un alone, un disegno solo per tutti; a +9 smalto nero e rosso, viola per Umbrar.
 5. **Il cambio non si vede**: chi prende il posto riparte dalla stessa mossa e dallo stesso istante, a puntini in 0,22 secondi.
 6. **Ombre**: vere per i più vicini (16 in media, 40 in alta), fatte dalla figura leggera; agli altri una macchia scura.
 7. **Effetti altrui**: un tetto alle abilità accese insieme (2, 4, 7, 12) e ai segni di lama, con precedenza a bersaglio, chi ci colpisce e gruppo.
-8. **Si stringe da sola**: se la scena attorno è già pesante le figure lontane si semplificano, finché tutto il quadro sta nel tetto. I corpi veri restano solo a bersaglio, gruppo e chi ci colpisce, così le figure a pochi passi tengono la forma buona.
+8. **Si stringe da sola**: se la scena attorno è già pesante diminuiscono prima i corpi veri dei vicini, poi le figure lontane, finché tutto il quadro sta nel tetto. Le figure più vicine salgono di livello per prime.
 
 I numeri stanno tutti nella tabella `FOLLA`. **Classe nuova**: una riga in `CORPI` (e in `ARMI` se l'arma ha una forma nuova) di `tools/figure.mjs`; se manca, si vede il Guerriero. Guerriero, Guerriera, Ninja e Ninja donna ci sono già, ognuno anche con la sua armatura pesante: la tinta di serie prende solo l'armatura, mai sciarpa e pelle, e sul Ninja gli orli restano d'argento.
 
 ### Che cosa resta
-- Da molto vicino (meno di 3 metri) una figura si riconosce: spigoli e volto semplice. Capita quando i corpi veri concessi sono finiti o la scena è già pesante. In bassa si nota di più, da pochi passi: il mondo da solo prende circa 170 mila dei 200 mila triangoli. Ogni alleggerimento del Borgo va dritto alle figure vicine (colonna `minimo` e `scena` in `FOLLA`).
-- La prima armatura pesante che compare crea i suoi programmi della scheda video in gioco: uno scatto solo, qui di 30 millisecondi.
+- In bassa, dopo i primi quattro, i vicini sono figure: a 5 metri il volto è semplice. Tra 12 e 18 metri la figura di mezzo ha ancora le gambe troppo chiare a +8 e le armature impastate, se si ingrandisce.
+- **In bassa, ai piedi del Maestro delle Vie, si sfora: 235 mila.** I due abitanti a meno di 4 metri sono disegnati al dettaglio pieno, 13.800 triangoli l'uno, e lì non resta posto per i corpi veri. Con molta gente attorno basterebbe in `paesani.ts` partire dal secondo livello: circa 14 mila triangoli in meno.
 - Il Borgo vuoto in media è cresciuto fino a circa 500 mila triangoli: la folla si stringe, ma non può scendere sotto il suo minimo.
 
 ## Che cosa resta
