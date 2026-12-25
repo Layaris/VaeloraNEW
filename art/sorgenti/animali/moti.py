@@ -26,7 +26,14 @@ class Posa:
         for o in ([osso] if osso in s.sk.ix else [osso + '_s', osso + '_d'] if osso + '_s' in s.sk.ix else []): s.C[o] = s.C.get(o, np.ones(3)) * [x, x if y is None else y, x if z is None else z]
         return s
     def piede(s, z, avanti=0., su=0., punta=0.): s.piedi[z] = (avanti, su, punta); return s
-    def occhi(s, chiusi): s.r('palpebra', chiusi * s.car['palpebra']); return s
+    def occhi(s, chiusi):
+        """Chiude le palpebre: ruotano attorno alla riga dell'occhio, che guarda di lato dell'angolo car['asse'] (un perno dritto lascerebbe aperti gli occhi degli animali che li hanno ai lati)."""
+        s.chiusi = getattr(s, 'chiusi', 0.) + chiusi * s.car['palpebra']; a, b = s.chiusi, s.car.get('asse', 0.); ca, sa, cb, sb = cos(a), sin(a), cos(b), sin(b); m = lambda b, k: np.array([[cb, 0, k * sb], [0, 1, 0], [-k * sb, 0, cb]]); M = m(b, 1) @ np.array([[1, 0, 0], [0, ca, -sa], [0, sa, ca]]) @ m(b, -1); e = np.array([np.arcsin(np.clip(-M[1, 2], -1, 1)), np.arctan2(M[0, 2], M[2, 2]), np.arctan2(M[1, 0], M[1, 1])])
+        for o, k in (('palpebra_s', 1), ('palpebra_d', -1)):
+            if o in s.sk.ix:
+                s.R[o] = e * [1, k, k]
+                if 'gonfia' in s.car: s.C[o] = np.ones(3) * (1 + s.car['gonfia'] * np.clip(a / s.car['palpebra'], 0, 1))      # occhi minuscoli: la palpebra chiusa si allarga un poco e copre tutto
+        return s
     def gambe(s):
         """Dal posto dei piedi agli angoli: spalla o anca, poi gomito o ginocchio, poi piede piatto."""
         p = s.sk.p; b = s.R.get('corpo', np.zeros(3))[0]; pc = p['corpo']; q2 = lambda n: np.array([p[n][2], p[n][1]]); c0 = np.array([pc[2], pc[1]]); cor = c0 + s.T.get('corpo', np.zeros(3))[[2, 1]]

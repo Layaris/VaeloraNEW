@@ -1,24 +1,26 @@
-"""Gufetto delle Nebbie: una palla di piume grigio azzurre, due piatti chiari attorno agli occhi d'ambra, ciuffi che si alzano quando ascolta. Cresce: appena nato, con mezzo guscio in testa; giovane con la sciarpa color notte; adulto con la lanternina che si accende nella nebbia."""
+"""Gufetto delle Nebbie: un piccolo gufo vero, grigio azzurro, il disco chiaro del muso con occhi scuri d'ambra della misura giusta, ciuffi che si alzano quando ascolta. Cresce: appena nato, con mezzo guscio in testa; giovane con la sciarpa color notte; adulto con la lanternina che si accende nella nebbia."""
 from famiglio import *
 import famiglio as fa
-M = sys.modules[__name__]; ST = int(sys.argv[2]); k_ = (.66, .84, 1.)[ST - 1]; TE = (1.16, 1.06, 1.)[ST - 1]
+M = sys.modules[__name__]; ST = int(sys.argv[2]); k_ = (.66, .84, 1.)[ST - 1]; TE = (1.06, .97, .90)[ST - 1]
 K = lambda x, y, z: V(x, y, z) * k_
-TC = V(0, .282, .022)
+TC = V(0, .274, .020)
 def H(x, y, z): return (TC + V(x, y, z) * TE) * k_
-OC, RO, SG = H(.0465, .006, .0700), .0345 * TE * k_, unita(V(.30, .03, .95)); SP, GO, PO = K(.098, .196, -.004), K(.120, .134, -.030), K(.108, .082, -.074)      # spalla, gomito, polso dell'ala
+RO, SG = (.0238, .0232, .0226)[ST - 1] * k_, unita(V(.30, .02, .95)); OC = H(.0420, .004, .0700); SP, GO, PO = K(.098, .196, -.004), K(.120, .134, -.030), K(.108, .082, -.074)      # spalla, gomito, polso dell'ala
 G = [('corpo', None, K(0, .130, -.005)), ('bacino', 'corpo', K(0, .110, -.020)), ('torace', 'corpo', K(0, .165, .000)), ('testa', 'torace', K(0, .232, .008)), ('mascella', 'testa', H(0, -.030, .085)), ('orecchio_s', 'testa', H(.064, .066, .000)), ('palpebra_s', 'testa', OC), ('ala1_s', 'torace', SP), ('ala2_s', 'ala1_s', GO), ('ala3_s', 'ala2_s', PO),
      ('coscia_s', 'bacino', K(.050, .088, .000)), ('stinco_s', 'coscia_s', K(.053, .054, .012)), ('piede_s', 'stinco_s', K(.053, .022, -.004)), ('coda1', 'bacino', K(0, .078, -.088)), ('cosa', 'testa', H(0, .060, -.004))] + ([('lume', 'torace', K(0, .176, .110))] if ST == 3 else [])
-SK = Ossa(G); GRIGIO, CHIARO, PANNA, NOTTE, CORNO, AMBRA = map(tinta, ('#495a70', '#7f8b99', '#aba08a', '#202a3b', '#96631f', '#c9811a')); fa.tinta = tinta
+GRIGIO, CHIARO, PANNA, NOTTE, CORNO, AMBRA = map(tinta, ('#495a70', '#7f8b99', '#aba08a', '#202a3b', '#96631f', '#c9811a')); fa.tinta = tinta
 def volume():
     F = Forma(); u = lambda o, c, r, k=.02, op=1, a=None: F.uovo(o, c, V(*r) * k_, k * k_, op, a); t = TE
     u('bacino', K(0, .112, -.012), (.096, .084, .092), .05); u('torace', K(0, .165, .000), (.103, .090, .094), .06); u('torace', K(0, .135, .040), (.076, .078, .062), .05)       # corpo a uovo, petto gonfio
     u('testa', H(0, 0, 0), (.108 * t, .088 * t, .090 * t), .035); u('testa', H(.050, .002, .040), (.056 * t, .058 * t, .046 * t), .03); u('testa', H(0, -.040, .035), (.070 * t, .040 * t, .050 * t), .03)
-    u('testa', H(.049, .004, .104), (.049 * t, .051 * t, .024 * t), .010, -1); u('testa', H(.0465, .006, .080), (.033 * t, .033 * t, .024 * t), .010, -1)                              # i due piatti del muso e le orbite
+    u('testa', H(.049, .004, .104), (.049 * t, .051 * t, .024 * t), .010, -1); u('testa', H(.0420, .004, .084), (.025 * t, .025 * t, .020 * t), .012, -1)                              # i due piatti del muso e le orbite
     F.fuso('testa', H(0, .010, .078), H(.050, .062, .060), .012 * t * k_, .012 * t * k_, .018 * k_)                                                                                 # sopracciglia a V
     F.fuso('orecchio_s', H(.060, .066, .012), H(.090, .106, -.008), (.024 * t * k_, .014 * t * k_), (.008 * t * k_, .005 * t * k_), .024 * k_)                                        # ciuffi
     F.fuso('coscia_s', K(.050, .092, .000), K(.053, .058, .010), .037 * k_, .027 * k_, .03 * k_); F.fuso('stinco_s', K(.053, .058, .010), K(.053, .026, -.002), .025 * k_, .0165 * k_, .016 * k_)       # calzoni di piume
     for d in (-1, 0, 1): F.fuso('piede_s', K(.053, .015, .000), K(.053 + d * .021, .0100, .038 - .006 * abs(d)), .0105 * k_, .0082 * k_, .006 * k_)
     F.fuso('piede_s', K(.053, .015, .000), K(.053, .0095, -.026), .0100 * k_, .0075 * k_, .006 * k_); F.fuso('coda1', K(0, .088, -.075), K(0, .052, -.150), (.040 * k_, .022 * k_), (.034 * k_, .008 * k_), .03 * k_); return F
+FORMA = volume(); OC = posa_occhio(FORMA, H(.0420, .004, .0700), SG, RO, k_, .50); SK = Ossa([(a, b, OC if a == 'palpebra_s' else c) for a, b, c in G])
+def volume(): return FORMA
 p_ = .0033 * k_; ASSI = (asse([(0, .15 * k_ * 1.08, p_)]), asse([(-.008, .42 * k_ * 1.06, p_)]), asse([(-.19 * k_, .16 * k_ * 1.08, p_)]))
 def sull_ala(s, w):
     """Punto dell'ala chiusa: s da spalla (0) a punta (1), w da davanti (-1) a dietro (1)."""
@@ -33,9 +35,9 @@ def ala(cam):
     for a, b in zip(giro, giro[1:] + giro[:1]): F += [(a, k + a, k + b), (a, k + b, b)]
     F = np.array(F); f = np.cross(P[F[0, 1]] - P[F[0, 0]], P[F[0, 2]] - P[F[0, 0]]); F = F if f[0] > 0 else F[:, ::-1]; w = np.zeros((len(P), len(SK.ossa))); s = np.tile(np.repeat(S_, m), 2); a, b = gradino(.28, .50, s), gradino(.62, .84, s); w[:, SK.ix['ala1_s']] = 1 - a; w[:, SK.ix['ala2_s']] = a * (1 - b); w[:, SK.ix['ala3_s']] = a * b; return P, F, w
 def pezzi(cam):
-    P, F, w = ala(cam); R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, PANNA * .80, 1.10) + [(P, F, w, 11, GRIGIO)]
-    a = np.arange(8) * np.pi / 4; B = [H(0, .002, .080), H(0, -.006, .101), H(0, -.020, .111), H(0, -.036, .107), H(0, -.044, .100)]; r = [(.017, .012), (.0165, .015), (.0125, .013), (.0068, .007), (.0010, .001)]      # becco a uncino
-    P, F = anelli([b + (np.outer(np.cos(a), V(1, 0, 0)) * x + np.outer(np.sin(a), unita(V(0, .75, .55))) * y) * TE * k_ for b, (x, y) in zip(B, r)]); R.append((P, F, 'testa', 3, CORNO, False)); P, F = sfera(H(0, -.034, .092), V(.0095, .0065, .0115) * TE * k_, 8, 5); R.append((P, F, 'mascella', 3, CORNO * .75, False))
+    P, F, w = ala(cam); R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, tinta('#6d6350'), .84) + [(P, F, w, 11, GRIGIO)]
+    a = np.arange(8) * np.pi / 4; B = [H(0, .000, .078), H(0, -.008, .094), H(0, -.020, .102), H(0, -.034, .099), H(0, -.043, .092)]; r = [(.0130, .010), (.0125, .012), (.0098, .0105), (.0056, .006), (.0008, .001)]      # becco a uncino
+    P, F = anelli([b + (np.outer(np.cos(a), V(1, 0, 0)) * x + np.outer(np.sin(a), unita(V(0, .75, .55))) * y) * TE * k_ for b, (x, y) in zip(B, r)]); R.append((P, F, 'testa', 3, CORNO, False)); P, F = sfera(H(0, -.033, .085), V(.0075, .0055, .0100) * TE * k_, 8, 5); R.append((P, F, 'mascella', 3, CORNO * .75, False))
     for x, z, l in ((.032, .034, .0), (.053, .040, .0), (.074, .034, .0), (.053, -.028, -1.)):                                                                                        # artigli
         d = V((x - .053) * .5, -.003, .013 if l == 0 else -.011); P, F = tubo([K(x, .0125, z), K(x, .0125, z) + d * k_ * .6, K(x, .0025, z) + d * k_ * 1.15], V(.0062, .0046, .0010) * k_, 4); R.append((P, F, 'piede_s', 3, NOTTE * .7))
     if ST == 1: guscio(R)
@@ -79,7 +81,7 @@ def colora(p, n, w, tp, ex, A, ao):
     N1, N2 = RUM.nuvole(p * 16 / k_, 3) - .5, RUM2.nuvole(p * 60 / k_, 2) - .5; q = (p / k_ - TC) / TE; b = lambda *a: sum(w[:, SK.ix[x + l]] for x in a for l in (('_s', '_d') if x + '_s' in SK.ix else ('',))); te = b('testa', 'orecchio', 'mascella'); y = p[:, 1] / k_; an = np.arctan2(p[:, 0], p[:, 2]); pe = (1 - te) * gradino(1.35, .95, np.abs(an) + .9 * np.maximum(y - .19, 0) * 5) * gradino(.05, .075, y)
     ra = np.where(te > .5, .085, .10); o, al, x, z = penne(an * ra, y - .10 * np.abs(p[:, 0]) / k_, np.where(te > .5, .021, .027), np.where(te > .5, .017, .023)); scuro = mescola(np.tile(GRIGIO, (len(p), 1)), NOTTE, np.clip(.22 + .9 * N1 + .35 * (z - .5), 0, .7)); col = mescola(scuro, CHIARO, np.clip(.10 + .55 * gradino(.9, .2, al) * z, 0, .6)); col = mescola(col, NOTTE * .8, (1 - o) * .75); col = mescola(col, CHIARO * 1.12, gradino(.13, .05, np.abs(x)) * .35 * o)
     pan = mescola(np.tile(PANNA, (len(p), 1)), CHIARO, np.clip(.30 + 1.1 * N1, 0, .8)); go = gradino(.55, .25, np.abs(x)) * gradino(.15, .35, al) * gradino(.85, .6, al); pan = mescola(pan, NOTTE * 1.35, go * (.35 + .5 * z)); pan = mescola(pan, GRIGIO, (1 - o) * .55); col = mescola(col, pan, pe * .95)                 # petto chiaro con una goccia scura per piuma
-    di, d = disco(p); ag = np.arctan2(q[:, 1] - .003, np.abs(q[:, 0]) - .047); raggi = .5 + .5 * np.sin(ag * 34 + 5 * N2); dc = mescola(np.tile(PANNA * 1.06, (len(p), 1)), CHIARO * .9, np.clip(.75 * raggi * gradino(.55, .95, d) + .6 * N1, 0, .85)); dc = mescola(dc, tinta('#8a6a48'), gradino(.86, .62, d) * .62); dc = mescola(dc, NOTTE * .7, gradino(.70, .60, d) * .75); col = mescola(col, dc, di); col = mescola(col, NOTTE * .75, te * gradino(.10, .03, np.abs(d - 1.03)) * gradino(.025, .040, q[:, 2]) * .85)
+    di, d = disco(p); ag = np.arctan2(q[:, 1] - .003, np.abs(q[:, 0]) - .047); raggi = .5 + .5 * np.sin(ag * 34 + 5 * N2); dc = mescola(np.tile(PANNA * 1.06, (len(p), 1)), CHIARO * .9, np.clip(.75 * raggi * gradino(.55, .95, d) + .6 * N1, 0, .85)); dc = mescola(dc, tinta('#8a6a48'), gradino(.80, .48, d) * .70); dc = mescola(dc, NOTTE * .6, gradino(.50, .41, np.linalg.norm((np.stack([np.abs(q[:, 0]), q[:, 1]], 1) - V(.0425, .004)) / [.052, .055], axis=1)) * .85); col = mescola(col, dc, di); col = mescola(col, NOTTE * .75, te * gradino(.10, .03, np.abs(d - 1.03)) * gradino(.025, .040, q[:, 2]) * .85)
     so = te * gradino(.013, .006, np.abs((q[:, 1] - .012) - 1.02 * np.abs(q[:, 0]))) * gradino(.040, .055, q[:, 2]) * gradino(-.004, .004, q[:, 1]); col = mescola(col, PANNA * 1.12, so * .95); oc = b('orecchio') * gradino(.080, .115, q[:, 1]); col = mescola(col, NOTTE * .8, oc * .9)                    # sopracciglia chiare, punte dei ciuffi scure
     za = gradino(.030, .020, y + .008 * N2) * b('piede', 'stinco'); col = mescola(col, tinta('#a8814a') * (.7 + .5 * np.sin(p[:, 2] / k_ * 900)[:, None] * .3 + .3 * z[:, None]), za * .92); col = mescola(col, PANNA * .9, gradino(.085, .06, y) * (1 - za) * b('coscia', 'stinco') * .6)
     k = tp == 11
@@ -87,7 +89,7 @@ def colora(p, n, w, tp, ex, A, ao):
         d_ = p[k] - SP; s = -(d_ @ unita(PO - SP)) * -1 / np.linalg.norm(PO - SP) * .78; c = d_ @ unita(np.cross(unita(PO - SP), V(1, 0, 0))) / k_; l = s * .19; oo, a2, xx, zz = penne(c + .5, .5 - l, np.where(l > .095, .0145, .020), np.where(l > .095, .046, .022), .10); cc = mescola(np.tile(GRIGIO * .92, (k.sum(), 1)), NOTTE, np.clip(.25 + .6 * (zz - .5) + .9 * N1[k] + .3 * gradino(.08, .14, l), 0, .8)); cc = mescola(cc, CHIARO, np.where(l > .095, gradino(.35, .6, np.sin(a2 * 13)) * .55, gradino(.35, .12, np.hypot(xx, (a2 - .30) * 2)) * .85)); cc = mescola(cc, NOTTE * .7, (1 - oo) * .8); cc = mescola(cc, CHIARO * 1.1, gradino(.12, .04, np.abs(xx)) * .3); col[k] = cc
     col = col * (.72 + .50 * A[:, None]) * (1 + .18 * N2[:, None]) * (.90 + .20 * RUM2.nuvole(p * 26 / k_, 2)[:, None]); ruv = .82 - .08 * A; ruv = np.where(za > .5, .55, ruv); met = 0 * ruv; quanto = np.where(tp == 11, .6, 1.) * (1 - .3 * te) * (1 - .8 * za); k = (tp >= 3) & (tp != 11) & (tp < 12); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; quanto[(tp > 0) & (tp != 11)] = 0
     k = tp == 12; col[k] = ex[k][:, :3] * (.86 + .22 * N1[k] + .1)[:, None]; col[k] = mescola(col[k], tinta('#5a6a7e'), gradino(.60, .70, RUM2.nuvole(p[k] * 95 / k_, 2)) * .75); ruv[k] = .62; k = tp == 13; ce = np.linalg.norm((p[k] / k_ - LU) * [1, .8, 1], axis=1); fi = gradino(.016, -.006, np.abs(p[k][:, 1] / k_ - LU[1])); col[k] = mescola(np.tile(tinta('#f39a2a'), (k.sum(), 1)), tinta('#fff3c8'), fi * .85); ruv[k] = .18; met[k] = .5; k = tp == 2; col[k] = ex[k][:, :3] * (.80 + .35 * A[k])[:, None]; quanto[k] = .4; k = tp == 1
-    if k.any(): col[k] = colore_occhio(p[k], OC, SG, AMBRA, tinta('#6e3408'), .54); ruv[k] = .05
+    if k.any(): col[k] = occhio_vero(p[k], OC, SG, tinta('#b87412'), tinta('#5a2c08'), .47, .12); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .05, 1), met, quanto
 def rilievo(p, n, w, tp, ex):
     """Piume che si coprono una con l'altra, scaglie sulle dita, pieghe della sciarpa."""

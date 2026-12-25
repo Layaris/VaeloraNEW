@@ -1,3 +1,3 @@
-"""Lupacchiotto di Cenere: tutto in cuccioli.py."""
-import cuccioli; from famiglio import crea
-if __name__ == '__main__': crea(cuccioli, 'lupacchiotto')
+"""Lupacchiotto di Cenere: tutto in quattrozampe.py."""
+import quattrozampe; from famiglio import crea
+if __name__ == "__main__": crea(quattrozampe, "lupacchiotto")
