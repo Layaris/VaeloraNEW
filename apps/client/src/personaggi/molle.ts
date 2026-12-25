@@ -5,6 +5,7 @@ import * as THREE from 'three';
 interface Taratura { molla: number; freno: number; peso: number; vento: number; raggio: number; sbalzo: number }
 const TIPI: [RegExp, Taratura][] = [
   [/^falda/, { molla: 0.085, freno: 0.82, peso: 0.4, vento: 0.35, raggio: 0.0001, sbalzo: 6 }],
+  [/^capelli_coda/, { molla: 0.060, freno: 0.94, peso: 1.1, vento: 0.7, raggio: 0.030, sbalzo: 0 }],      // la coda lunga delle donne: tre ossa in fila
   [/^capelli/, { molla: 0.22, freno: 0.80, peso: 0.05, vento: 0.5, raggio: 0, sbalzo: 0 }],
   [/^capo/, { molla: 0.02, freno: 0.95, peso: 1, vento: 0.5, raggio: 0.03, sbalzo: 0 }],
   [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02, sbalzo: 1.5 }],
@@ -13,6 +14,7 @@ const TIPI: [RegExp, Taratura][] = [
 /** Quanto un osso di stoffa può allontanarsi dalla direzione che ha a riposo sul corpo, radianti: poco all'attacco, di più verso la punta. Il freno è dolce, non un fermo: la stoffa rallenta avvicinandosi al limite. */
 const APRE = [0.36, 0.46, 0.55, 0.62];
 /** Ritardo verso la punta: la molla di ogni osso è più lenta di quella che lo regge, così un telo si piega ad arco invece di restare dritto come una tavola. */
+const CODA = [0.75, 1.0, 1.2, 1.2];
 const RITARDO = [1, 0.55, 0.36, 0.28];
 const STOFFA = /^(falda|tab_|str_|blu_|rosso|strac)/;
 interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
@@ -34,14 +36,15 @@ export class Molle {
       const osso = o as THREE.Bone; const figlio = osso.children.find((c) => (c as THREE.Bone).isBone);
       const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
       const lung = asse.length(); indice.set(osso, this.punti.length); let n = 0; for (let g = osso.parent; g && indice.has(g); g = g.parent) n++;
-      const t = TIPI.find(([r]) => r.test(osso.name))![1], stoffa = STOFFA.test(osso.name), k = Math.min(n, 3);
-      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: stoffa ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
+      const t = TIPI.find(([r]) => r.test(osso.name))![1], stoffa = STOFFA.test(osso.name), lunga = stoffa || /^capelli_coda/.test(osso.name), k = Math.min(n, 3);
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] : lunga ? CODA[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: lunga ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
       const su = this.punti[this.punti[this.punti.length - 1].padre], io = this.punti[this.punti.length - 1]; if (su) { io.reggi = su.reggi; io.fila.copy(su.fila); } io.fila.multiply(io.riposoQ); io.dritto.copy(io.asse).applyQuaternion(io.fila);
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
     const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3() }); };
     this.bacino.osso = ossa.get('pelvis') ?? null;
     for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135, 0.142); c('calf_' + l, 'foot_' + l, 0.120, 0.075); }
+    if (ossa.has('capelli_coda_1')) c('spine_02', 'neck_01', 0.105, 0.075);      // la coda batte sulla schiena, non ci entra
     // a riposo un telo può già stare dentro la capsula (le falde poggiano sulla coscia): la capsula per lui è larga al massimo quanto a riposo, così non lo gonfia mai
     radice.updateMatrixWorld(true); const scala = radice.getWorldScale(s).x || 1;
     for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); }
