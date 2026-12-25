@@ -145,7 +145,7 @@
 .annuncio h2::after{content:'';display:block;height:20u;margin:4u auto 0;width:320u;max-width:100%;background:var(--t-fregio) center/100% 100% no-repeat}
 .annuncio p{font-size:20u;font-weight:700}
 .annuncio.pietra h2{color:#ffb27a;text-shadow:0 2u 0 #4a1004,0 0 28u #ff5a1acc,0 3u 8u #000}
-.annuncio.livello-su h2{font-size:52u;animation:lampo .7s ease-out}
+.annuncio.zona-n{padding:6u 40u 8u;pointer-events:none}.annuncio.zona-n h2{font-size:34u}.annuncio.zona-n p{font-size:17u;color:#e8d8b4}.tocco .annuncio.zona-n h2{font-size:23u}/* dritto: tra i pulsanti e la chat */.tocco.verticale .annuncio.zona-n{left:0;transform:none;width:75%;top:auto;bottom:calc(46.8% + 33u);padding:3u 6u}.verticale .annuncio.zona-n h2::after{display:none}.annuncio.livello-su h2{font-size:52u;animation:lampo .7s ease-out}
 @keyframes lampo{0%{filter:brightness(3);letter-spacing:.3em}100%{filter:none;letter-spacing:0}}
 .diario{position:absolute;right:calc(16u + var(--sr));bottom:66u;display:grid;justify-items:end;gap:3u;font-size:15.5u;font-weight:700}
 .diario .d,.catena,.mini .coord{background:linear-gradient(90deg,#0d0a08d8,#14100ce0);border:1u solid #57482fa0;outline:1u solid #0008;border-radius:4u}.diario .d{display:flex;align-items:center;gap:6u;padding:1u 9u 1u 6u;animation:entra .2s ease-out}.diario .ic{width:22u;height:24u}
@@ -398,7 +398,7 @@
 .tocco .pezzo{touch-action:pan-y}
 .tocco:not(.verticale) .personaggio{justify-content:center;max-width:680u}
 .verticale .mini{right:calc(4u + var(--sr))}
-.verticale .pulsanti{display:grid;grid-template-columns:auto auto;right:calc(6u + var(--sr));top:calc(166u + var(--st));gap:4u}
+.verticale .pulsanti{display:grid;grid-template-columns:auto auto;right:calc(6u + var(--sr));top:calc(166u + var(--st));gap:4u}/* dispari: l'ultimo sta sul bordo, così richieste e dadi non lo coprono */.verticale .pulsanti>:last-child:nth-child(odd){grid-column:2}
 .verticale .bersaglio,.verticale .bersaglio.capo{left:calc(6u + var(--sl));top:calc(74u + var(--st));width:206u}
 .verticale .gruppo{top:calc(164u + var(--st))}
 .verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
@@ -445,7 +445,7 @@
 .tocco .zona-sicura{left:auto;right:112u;top:86u;transform:none;font-size:14u;padding:0 8u 0 5u;background:#0d1a0ae0}.verticale .zona-sicura{right:0;top:138u}.tocco .io .effetti{left:122u}.abilita .alto{column-gap:14u}
 .porta-fuori>:not(span){width:auto!important;height:auto!important;max-width:64u;max-height:72u}
 
-.modi.strette{grid-template-columns:repeat(3,minmax(0,1fr))}.vi .strette .modo-r{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2u;padding:5u 3u}.strette .modo-r b{font-size:15.5u}.strette .modo-r .ic{width:28u;height:28u}.strette p{grid-column:1/4;margin:0;font-size:15u;color:#cdbf9f}
+.modi.strette{grid-template-columns:repeat(3,minmax(0,1fr))}.modi.strette:not(:has(.regno)){grid-template-columns:1fr 1fr}.vi .strette .modo-r{grid-template-columns:1fr;justify-items:center;text-align:center;gap:2u;padding:5u 3u}.strette .modo-r b{font-size:15.5u}.strette .modo-r .ic{width:28u;height:28u}.strette p{grid-column:1/4;margin:0;font-size:15u;color:#cdbf9f}
 .tocco .abilita .alto:has(>.bt) .ab span{display:none}
 
 /* trascinando, avvisi e consigli si fanno da parte */.trascina .avvisi{visibility:hidden}.tocco.trascina .altro-sotto::before,.tocco.trascina .f-borsa .consiglio{visibility:hidden}

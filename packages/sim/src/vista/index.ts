@@ -10,7 +10,7 @@ import { VISTA, type Destinatari, type Entita, type Mondo } from '../nucleo.ts';
 export function scheda(e: Entita): SchedaEntita {
   return {
     id: e.id, tipo: e.tipo, modello: e.modello, nome: e.nome, livello: e.livello, x: giro(e.x, 100), z: giro(e.z, 100), dir: giro(e.dir, 100), vita: e.vita, vitaMax: e.vitaMax,
-    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.coperto && { coperto: true }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }), ...(e.famiglio && { famiglio: { ...e.famiglio } }),
+    ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.coperto && { coperto: true }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }), ...(e.famiglio && { famiglio: { ...e.famiglio } }), ...(e.b?.perso && { perso: { di: [...e.b.di], finoA: giro(e.b.riservatoFinoA, 100), ...(e.b.gruppo && { poi: [...e.b.gruppo], tuttiDa: giro(e.b.tuttiA!, 100) }) } }),
   };
 }
 const OGNI = Math.round(1 / FOTO_AL_SECONDO / PASSO);
