@@ -36,10 +36,10 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 
 | Grado | Arma, sempre accesa | Armatura, sempre accesa |
 |---|---|---|
-| da +1 a +6 | il metallo si schiarisce, si liscia e fa sempre più da specchio, un passo alla volta. Niente stelle né aloni | uguale |
-| +7 | filo del taglio d'acciaio chiaro, poche scintille | riflesso leggero sul contorno del metallo, qualche granello di luce nell'aria |
+| da +1 a +6 | +1 filo chiaro e piatto che da bruno diventa acciaio, +2 guardia ed elsa, +3 intreccio inciso; poi il piatto si schiarisce ancora a ogni grado. Niente stelle né aloni | un pezzo nuovo a specchio per grado: +1 spille sul petto, +2 fibbia, +3 bracciali, +4 schinieri e ginocchiere, +5 emblema sulla schiena, borchie, bordi e spallacci, +6 tutto ancora più chiaro |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | contorno netto d'oro chiaro su fibbia, bracciali e schinieri, qualche granello di luce vicino a lama e bracciali. L'argento arriva solo a +8 |
 | +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro, tanta polvere di luce attorno, dai piedi alla testa |
-| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli strappati dei teli che ardono e sfumano verso l'alto, punte di luce su gomiti e ginocchia (sulle spalle si accendono da sole quando arrivano gli spallacci), contorno che respira piano, faville che partono da tutta la figura |
+| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli strappati dei teli che ardono e sfumano verso l'alto, punte di luce su gomiti e ginocchia e sulle spalle con l'armatura pesante, contorno che respira piano, faville che partono da tutta la figura |
 | +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
 
 3. **A +9, da fermi**, un cerchio di figure nostre si stende a terra, tenue, e sparisce al primo passo: nuvole, onde e raggi di sole in oro per Solenne, spicchi di luna e fiocchi di gelo per Umbrar. Nessuna lettera di nessun alfabeto. Mai rosso: il rosso a terra vuol dire pericolo.
@@ -52,8 +52,10 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
    - Cambia solo il metallo: stoffa, cuoio, pelle e capelli restano uguali, ed è per questo che il metallo stacca.
    - I riflessi scorrono quando il personaggio si muove o gira la camera.
    - Da +7 c'è polvere luminosa anche nell'aria attorno al corpo, sempre più fitta, di una tinta sola per grado.
-   - Noi: `METALLO` ha tre numeri per grado (chiarezza, lisciatura, specchio). La nostra curva sale prima di quella dei video, perché con il nostro ottone già vivo i primi passi non si leggevano. A +8 il metallo vira all'argento azzurro. A +9 il campo resta nero e la brillantezza va tutta sull'oro.
+   - Noi: a ogni grado sale la chiarezza di tutto il metallo **e** si accende a specchio un pezzo nuovo, così un grado si distingue dal precedente senza etichetta. `METALLO` ha tre numeri per grado: chiarezza dei pezzi che aspettano, dei pezzi accesi, specchio. `PEZZI` dice quale grado accende che cosa. Il pezzo si trova dall'osso che lo muove e dall'altezza, una volta per modello: vale per ogni armatura.
+   - A +8 il metallo vira all'argento azzurro. A +9 l'oro è più chiaro dell'argento, il nero resta solo in fondo ai solchi, dove arde la brace; i panni sono scuri, con la luce solo su orli e ricami.
+   - **La brillantezza non scende mai.** Si misura: `python3 strumenti/chiarezza.py <cartella>` confronta gli stessi ritagli (lama, fibbia, bracciale, ginocchiera, schiniere, emblema) da +0 a +9 e dice SALE o CALA.
    - Vale per ogni materiale che contiene metallo: i pezzi nuovi, come gli spallacci, la prendono da soli.
 9. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
 
-Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`METALLO`, `GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
+Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`METALLO`, `PEZZI`, `GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
