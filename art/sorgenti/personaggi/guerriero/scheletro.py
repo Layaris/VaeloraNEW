@@ -69,6 +69,7 @@ class Scheletro:
         s.elsa = .108          # distanza tra i due pugni sull'impugnatura
         s.manico = .0155       # raggio dell'impugnatura: le dita ci si chiudono intorno (presa_vera.py)
         s.strette = {}
+        s.indice = 0.         # gesti: indice destro teso, per indicare
         s.libera = False       # gesti a mani vuote: anche la destra è una mano aperta, che si gira con por e si chiude con pugnor
         s.coppia = None        # due armi corte: verso della mano sinistra lungo la sua lama (-1 = presa rovesciata, la lama esce dal mignolo)
         s.lama = 0.            # arma lunga: distanza della punta dal pugno destro. Con questa misura la punta non entra a terra e tutte e due le mani arrivano all'elsa
@@ -92,6 +93,7 @@ class Scheletro:
         G['r'] = s._braccio(p, 'r', Rt, imp, testa, lama=lam, rollio=p.get('rollio', 0.))
         if due > .001: b, e, g = G['r']; dest = g - b * s.elsa; s._braccio(p, 'l', Rt, lib + (dest - lib) * due, testa, lama=b, peso=due)
         else: s._braccio(p, 'l', Rt, lib, testa)
+        s.info['asse_l'] = Rt.T @ (D['presa_l'] @ s.mano['l'][0])
         s._resto(D, P, testa); return D, bac
     def _coppia(s, p, Rt, O, testa, bac):
         """Un'arma per mano: ogni braccio porta il suo ferro (md e lama a destra, ml e lamas a sinistra) senza sapere dell'altro."""
@@ -133,14 +135,14 @@ class Scheletro:
         if stretta < 1:
             for dito, ch in DITA:
                 R = np.eye(3); a_ = norm(dm * (1 if k == 'l' else -1) * .8 + ax0 * .55) if dito == 'thumb' else ax0
-                for i in (1, 2, 3): R = R @ asse(a_, math.radians(ch[i-1] * g)); L[f'{dito}_0{i}_{k}'] = R
+                for i in (1, 2, 3): R = R @ asse(a_, math.radians(ch[i-1] * (g * (1 - s.indice) if dito == 'index' else g))); L[f'{dito}_0{i}_{k}'] = R
         if stretta > 0:
             from presa_vera import Presa
             if k not in s.strette: s.strette[k] = Presa(s.H, k, s.manico)
             F = s.strette[k].dita(Dm.T @ b); L = F if stretta >= 1 else {n: mescola(L[n], F[n], stretta) for n in F}
         for n, R in L.items(): s.D[n] = Dm @ R
     def _gamba(s, p, k, lato, Rb, testa):
-        H, D, P = s.H, s.D, s.P; pal, gir = [float(x) for x in p['p' + k + 'a']]; suolo = np.array(p['p' + k], float); n1, n2, n3, n4 = 'thigh_' + k, 'calf_' + k, 'foot_' + k, 'ball_' + k; a = testa(n1); av = H(n4) - H(n3); g0 = math.atan2(av[0], -av[1]); b0 = H(n4) * V(1, 1, 0); Z = rz(math.radians(gir) - g0); ter = 1 - liscio(.0, .07, suolo[2])
+        H, D, P = s.H, s.D, s.P; pal, gir = [float(x) for x in p['p' + k + 'a']]; suolo = np.array(p['p' + k], float); n1, n2, n3, n4 = 'thigh_' + k, 'calf_' + k, 'foot_' + k, 'ball_' + k; a = testa(n1); av = H(n4) - H(n3); g0 = math.atan2(av[0], -av[1]); b0 = H(n4) * V(1, 1, 0); Z = rz(math.radians(gir) - g0) @ ry(math.radians(lato * float(np.ravel(p.get('ri' + k, 0))[0]))); ter = 1 - liscio(.0, .07, suolo[2])
         def caviglia(pal):
             F = Z @ rx(math.radians(pal))
             if pal >= 0: dita = pal - min(pal, 36) * ter; q = suolo + V(0, 0, max(0, s.punta * math.sin(math.radians(max(dita, 0))) - suolo[2]) if dita > 0 else 0); return F, q + F @ (H(n3) - b0), dita
@@ -155,7 +157,7 @@ class Scheletro:
             d = np.linalg.norm(an - a)
             if d > lim and a_terra < 1: an = a + (an - a) / d * lim
         s.info['manca_' + k] = max(0, np.linalg.norm(an - a) - s.gamba * .9985)
-        gi = float(p.get('gi' + k, 0)); gb = float(p['bacr'][2]); rel = (gir - gb + 180) % 360 - 180; polo = rz(math.radians(gb + rel * .75 + lato * gi)) @ V(0, -1, 0) + Rb @ V(0, -1, 0) * (.35 + 4 * float(liscio(35, 75, abs(float(p['bacr'][0])))))
+        gi = float(np.ravel(p.get('gi' + k, 0))[0]); gb = float(p['bacr'][2]); rel = (gir - gb + 180) % 360 - 180; polo = rz(math.radians(gb + rel * .75 + lato * gi)) @ V(0, -1, 0) + Rb @ V(0, -1, 0) * (.35 + 4 * float(liscio(35, 75, abs(float(p['bacr'][0])))))
         D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, an, polo, V(0, -1, 0)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); D[n3] = F; testa(n4); D[n4] = Z @ rx(math.radians(dita))
     def _braccio(s, p, k, Rt, presa, testa, lama=None, rollio=0., peso=1.):
         H, D, P = s.H, s.D, s.P; seg = 1 if k == 'l' else -1; cl, n1, n2, n3 = 'clavicle_' + k, 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; c = testa(cl); sp = c + Rt @ (H(n1) - H(cl)); v = Rt.T @ (presa - sp); v = v / max(np.linalg.norm(v), .35); ex = p.get('s' + k, (0, 0))
@@ -194,7 +196,7 @@ class Scheletro:
         ax, an = angolo_asse(Dm @ D[n2].T); tw = float(ax @ av0) * an
         s.info['tira_' + k] = float(np.linalg.norm(P[n3] - polso)); s.info['polso_' + k] = (math.degrees(math.acos(np.clip((Dm @ dm) @ av0, -1, 1))), math.degrees(tw))
         s.info['gomito_' + k] = 180 - math.degrees(math.acos(np.clip(norm(P[n2] - a) @ av0, -1, 1))); D[n2] = asse(av0, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]; D[n3] = Dm; D['presa_' + k] = Dp; testa('presa_' + k)
-        s._dita(k, Dm, Dp @ lat, float(np.ravel(p['pugnor' if s.libera and k == 'r' else 'pugno'])[0]), (1. if k == 'r' else peso) if lama is not None else 0.)
+        s.indice = float(np.ravel(p.get('indice', 0))[0]) if s.libera and k == 'r' else 0.; s._dita(k, Dm, Dp @ lat, float(np.ravel(p['pugnor' if s.libera and k == 'r' else 'pugno'])[0]), (1. if k == 'r' else peso) if lama is not None else 0.)
         return (norm(Dp @ lat), norm(Dp @ dm), P['presa_' + k].copy())
     @staticmethod
     def due(h1, h2, h3, a, t, polo, pol0):

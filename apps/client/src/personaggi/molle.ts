@@ -10,7 +10,12 @@ const TIPI: [RegExp, Taratura][] = [
   [/^strac/, { molla: 0.028, freno: 0.93, peso: 1.1, vento: 1.2, raggio: 0.02, sbalzo: 1.5 }],
   [/./, { molla: 0.038, freno: 0.925, peso: 1.2, vento: 0.9, raggio: 0.02, sbalzo: 2 }],
 ];
-interface Punto { osso: THREE.Bone; padre: number; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
+/** Quanto un osso di stoffa può allontanarsi dalla direzione che ha a riposo sul corpo, radianti: poco all'attacco, di più verso la punta. Il freno è dolce, non un fermo: la stoffa rallenta avvicinandosi al limite. */
+const APRE = [0.36, 0.46, 0.55, 0.62];
+/** Ritardo verso la punta: la molla di ogni osso è più lenta di quella che lo regge, così un telo si piega ad arco invece di restare dritto come una tavola. */
+const RITARDO = [1, 0.55, 0.36, 0.28];
+const STOFFA = /^(falda|tab_|str_|blu_|rosso|strac)/;
+interface Punto { osso: THREE.Bone; padre: number; /** angolo massimo dal riposo, radianti; 0 = libero */ apre: number; /** osso del corpo che regge la catena, e direzione di riposo vista da lui */ reggi: THREE.Bone; fila: THREE.Quaternion; dritto: THREE.Vector3; tar: Taratura; asse: THREE.Vector3; lung: number; riposoQ: THREE.Quaternion; riposoP: THREE.Vector3; p: THREE.Vector3; v: THREE.Vector3; fase: number; lim: number[] }
 interface Capsula { a: THREE.Bone; b: THREE.Bone; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3 }
 const SECONDARIE = /^(falda|tab_|str_|blu_|rosso|strac|capo|capelli)/;
 const PASSO = 1 / 60;
@@ -28,8 +33,10 @@ export class Molle {
       if (!(o as THREE.Bone).isBone || !SECONDARIE.test(o.name)) return;
       const osso = o as THREE.Bone; const figlio = osso.children.find((c) => (c as THREE.Bone).isBone);
       const asse = figlio ? figlio.position.clone() : new THREE.Vector3(0, osso.position.length() > 0.02 && indice.has(osso.parent!) ? osso.position.length() : 0.1, 0);
-      const lung = asse.length(); indice.set(osso, this.punti.length);
-      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, tar: TIPI.find(([r]) => r.test(osso.name))![1], asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
+      const lung = asse.length(); indice.set(osso, this.punti.length); let n = 0; for (let g = osso.parent; g && indice.has(g); g = g.parent) n++;
+      const t = TIPI.find(([r]) => r.test(osso.name))![1], stoffa = STOFFA.test(osso.name), k = Math.min(n, 3);
+      this.punti.push({ osso, padre: indice.get(osso.parent!) ?? -1, apre: stoffa ? APRE[k] : 0, reggi: osso.parent as THREE.Bone, fila: new THREE.Quaternion(), dritto: new THREE.Vector3(), tar: stoffa ? { ...t, molla: t.molla * RITARDO[k] } : t, asse: asse.normalize(), lung, riposoQ: osso.quaternion.clone(), riposoP: osso.position.clone(), p: new THREE.Vector3(), v: new THREE.Vector3(), fase: this.punti.length * 0.7, lim: [] });
+      const su = this.punti[this.punti[this.punti.length - 1].padre], io = this.punti[this.punti.length - 1]; if (su) { io.reggi = su.reggi; io.fila.copy(su.fila); } io.fila.multiply(io.riposoQ); io.dritto.copy(io.asse).applyQuaternion(io.fila);
       const g = osso.parent as THREE.Bone; if (!indice.has(g) && !this.radici.has(g)) this.radici.set(g, { q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() });
     });
     const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3() }); };
@@ -68,6 +75,11 @@ export class Molle {
         if (t.sbalzo > 0) { const a = -this.bacino.a, f = (t.sbalzo * a) / (1 + Math.abs(a) / 3) * PASSO * PASSO; e.copy(meta).sub(this.bacino.p).setY(0); const l = e.length(); if (l > 0.02) k.v.addScaledVector(e, f / l); }
         const w = t.vento * raffica * 0.00055; k.v.x += w * (0.8 + Math.sin(this.t * 2.3 + k.fase)); k.v.z += w * Math.sin(this.t * 1.7 + k.fase * 1.3);
         const m = k.v.length(); if (m > 0.22) k.v.multiplyScalar(0.22 / m); k.p.add(k.v);
+      }
+      // oltre metà del limite l'angolo cresce sempre meno. Viene prima degli urti: se il ginocchio sale, il telo si apre quanto serve
+      if (k.apre > 0) {
+        e.copy(k.p).sub(testa).normalize(); s.copy(k.dritto).applyQuaternion(this.radici.get(k.reggi)!.q); const a = Math.acos(THREE.MathUtils.clamp(s.dot(e), -1, 1)), m = k.apre / 2;
+        if (a > m) { const b = m + m * Math.tanh((a - m) / m), sa = Math.sin(a); if (sa > 1e-4) k.p.copy(testa).addScaledVector(e, k.lung * Math.sin(b) / sa).addScaledVector(s, k.lung * Math.sin(a - b) / sa); }
       }
       if (k.tar.raggio !== 0) for (let i = 0; i < this.capsule.length; i++) {
         const c = this.capsule[i];

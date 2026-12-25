@@ -28,7 +28,7 @@ export class Finestre {
     for (const a of [...this.aperte]) if (!this.insieme(id, a.id)) this.chiudi(a.id, true);
     const c = this.tipi[id](this.cx, this, dati), x = el('button', 'tondo chiudi', copia(simbolo('chiudi'))), testa = el('header', '', el('h3', '', c.titolo ?? t('finestra.' + id)), id === 'morte' ? null : x); x.title = t('finestra.chiudi'); x.addEventListener('click', () => this.chiudi(id));
     // se sotto c'è altro da vedere il fondo sfuma e una freccia invita a scorrere: vale per la finestra e per le colonne che scorrono da sole (.scorre)
-    const corpo = el('div', 'corpo', c.nodo), altro = () => { if (!corpo.isConnected) return oss.disconnect(); const resta = (k: HTMLElement) => k.scrollHeight - k.scrollTop - k.clientHeight > 14; classe(n, 'altro-sotto', resta(corpo)); for (const k of corpo.querySelectorAll<HTMLElement>('.scorre')) classe(k, 'altro', resta(k)); }, oss = new ResizeObserver(altro), cambia = new MutationObserver(altro); corpo.addEventListener('scroll', altro, { passive: true, capture: true });
+    const corpo = el('div', 'corpo', c.nodo), altro = () => { if (!corpo.isConnected) return oss.disconnect(); const resta = (k: HTMLElement) => k.scrollHeight - k.scrollTop - k.clientHeight > 14; classe(n, 'altro-sotto', resta(corpo)); for (const k of corpo.querySelectorAll<HTMLElement>('.scorre')) classe(k, 'altro', resta(k)); this.alzaSe(n); }, oss = new ResizeObserver(altro), cambia = new MutationObserver(altro); corpo.addEventListener('scroll', altro, { passive: true, capture: true });
     const n = el('section', 'finestra f-' + id, testa, corpo); n.style.setProperty('--larga', String(c.larga)); n.addEventListener('pointerdown', () => this.davanti(n)); this.suolo.append(n); oss.observe(corpo); oss.observe(c.nodo); cambia.observe(c.nodo, { childList: true, subtree: true }); this.aperte.push({ id, dati, n, c }); this.davanti(n); this.trascina(id, n, testa);
     if (CON_BORSA.has(id) && this.insieme(id, 'borsa') && !this.aperte.some((a) => a.id === 'borsa')) return this.apri('borsa');
     this.disponi(); this.cambiata();
@@ -52,6 +52,8 @@ export class Finestre {
     for (const a of this.aperte) { const p = this.posti.get(a.id); if (p) this.posa(a.n, p[0], p[1]); }
     classe(this.cx.radice, 'copre-gruppo', this.aperte.some((a) => a.n.offsetLeft < 246 * u)); // il gruppo resta in vista finché c'è posto
   }
+  /** una finestra che cresce (una linguetta più lunga, una scheda aperta) non esce mai dal bordo basso: sale quanto basta */
+  private alzaSe(n: HTMLElement) { if (this.cx.tocco || !n.style.top) return; const max = this.suolo.clientHeight - n.offsetHeight - 80 * this.cx.u; if (n.offsetTop > max + 1) n.style.top = Math.max(MARGINE, max) + 'px'; }
   private posa(n: HTMLElement, x: number, y: number) { n.style.left = Math.max(MARGINE, Math.min(x, this.suolo.clientWidth - n.offsetWidth - MARGINE)) + 'px'; n.style.top = Math.max(MARGINE, Math.min(y, this.suolo.clientHeight - n.offsetHeight - MARGINE)) + 'px'; }
   private trascina(id: string, n: HTMLElement, m: HTMLElement) {
     if (this.cx.tocco) return;

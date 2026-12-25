@@ -6,6 +6,7 @@ import { carta } from '../carta.ts';
 import { bottone, copia, el, num, t, tr } from '../dom.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { sceltaPezzi } from './incarichi.ts';
 import type { Costruttore } from './telaio.ts';
 
 export const VERDE = { chiaro: '#eaffd4', medio: '#7fd858', scuro: '#1f5a18' };
@@ -35,7 +36,8 @@ export const missioni: Costruttore = (cx, f) => {
   });
   function consegna(id: string, m: StatoMissione, premi: Oggetto[]) {
     if (!m.scelte?.length) return manda(id, 'consegna');
-    const via = f.domanda(el('p', '', t('missioni.scegli')), el('div', 'scelte ricordi', ...m.scelte.map((k, i) => { const o = premi[i]!, b = el('button', 'ruolo', iconaDi(o.id, o.piu, 48), el('div', '', el('b', '', nomeOggetto(o)))); b.addEventListener('click', () => { via(); manda(id, 'consegna', k); }); return b; })), bottone(t('no'), () => via()));
+let scelto = -1; const posto = el('div'), ok = bottone('', () => { via(); manda(id, 'consegna', m.scelte![scelto]); }, 'forte'), via = f.domanda(el('p', '', t('missioni.scegli')), posto, el('div', 'fai', bottone(t('no'), () => via()), ok));
+    const mostra = () => { posto.replaceChildren(sceltaPezzi(cx, f, premi, scelto, (i) => { scelto = i; mostra(); })); ok.disabled = scelto < 0; ok.textContent = t(scelto < 0 ? 'missioni.scegli_pezzo' : 'missioni.prendi_questo'); }; mostra();
   }
   function disegna() {
     const s = cx.arch.stato; if (!s) return; const fatte = s.cacciaFatta ?? 0, c = prossima(s), alto = nodo.scrollTop;
