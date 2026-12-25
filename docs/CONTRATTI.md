@@ -126,12 +126,41 @@ Regole da sapere per chi disegna:
 - **Codici via e-mail** (parte B): `codice` accetta `scopo`: `entrare` (se manca) o `cancellare`, che vuole il gettone e l'indirizzo di quel conto (`email_diversa` se non lo è, e la lettera non parte). Un codice vale solo per il suo scopo, sbagli compresi. `cancella` dice `in_gioco` e `bancarella` prima di consumare il codice.
 - 2026-12-24, A avvisa B: ritocco a `packages/mappe`. Tolti i quattro puntoni inclinati del portale, quindi **quattro ostacoli in meno** davanti e dietro i pilastri. I massi grandi a lastra sono diventati tondi (stesso posto e stesso ingombro) e quelli sopra 1 m sono più interrati. Nomi esportati uguali.
 - 2026-12-25, A chiede a B: i nomi sopra la testa devono corrispondere ai modelli. In `content/testi` **"La Bottegaia" sta sopra un uomo e "Il Sarto" sopra una donna**: nella bozza di Daniele si chiamano "Mercante Generale" e "Mercante di Stoffe", proponiamo questi. Se all'unione mancano, li sistema A.
-- **2026-12-25, B ad A: mestieri ACCESI, mancano solo i luoghi** (sostituisce le righe del 24/12 che li dicevano spenti; `provaMestieri` e `dati/proposte/mestieri.json` non esistono più). Appena la mappa ha i luoghi, si gioca: niente altro da accendere. Elenco pronto da copiare per la Valle di oggi: `dati/proposte/luoghi-mestieri.json` (tre `png` da aggiungere a quelli che ci sono, più i campi `acque`, `vene`, `erbe`, `falo` di `valle_lumeria.json`). `luoghi.test.ts` controlla da solo che siano validi e raggiungibili, prima con le proposte e poi con la mappa vera. Con la valle da 1.024 metri si spostano, tenendo queste misure:
-  | Che cosa | Identificativi esatti | Quanti | Dove e distanze |
-  |---|---|---|---|
-  | Persone (`png`) | `pescatore`, `minatore`, `gioielliere` | 1 ciascuno | Pescatore entro 15 m dalla prima riva; Minatore entro 15 m dalle prime vene di rame, dove finisce il prato; Gioielliere nel Borgo, vicino al Fabbro, dentro la zona sicura. 2 m liberi attorno, si parla da 6 m |
-  | Rive (`acque`) | `ambiente: "lago"` | 6 o più | il punto sta **nell'acqua**, a 3-4 m da dove si sta in piedi; 8 m o più tra una e l'altra; almeno 3 davanti al Pescatore |
-  | Vene (`vene`) | `cosa`: `rame`, `argento`, `ferro_nero` | rame 2 zone da 3, argento 2 da 3, ferro nero 2 da 2 | `raggio` 8-11, ai piedi delle rocce, fuori dalle radure dei branchi. Rame vicino al Minatore, argento nei Tumuli, ferro nero nella Gola delle Braci (oggi: sotto le guglie del nord). Più vene di così e la miniera rende più della caccia |
-  | Erbe (`erbe`) | `salvia_del_borgo`, `menta_di_fiume`, `radice_di_giada`, `fior_di_brace`, `muschio_lunare` | 7 zone, 23 piante: 4+4, 4+3, 3, 3, 2 | `raggio` 7-12: salvia nei prati attorno al Borgo, menta lungo l'acqua, radice nel bosco, fior di brace al sole sui pendii (poi nella Gola), muschio accanto alla rovina |
-  | Falò (`falo`) | nessuno, solo `x` e `z` | 3 | uno tra Pescatore e strada, uno dal Minatore, uno a metà della strada del nord. 3 m liberi attorno: ci si siede in gruppo |
-  Vene ed erbe spuntano da sole dentro la zona, a 3 m l'una dall'altra, mai dentro un ostacolo né su una salita oltre 0,6: basta il centro. Nella zona sicura vanno bene.
+- 2026-12-25, A chiede a B: nel duello le targhe dei due guerrieri vicini si sovrappongono (vanno sfalsate in altezza) e il riquadro del duello è troppo grande al centro: più piccolo e attaccato in alto. "Round" in italiano diventa "Ripresa". Se all'unione mancano, li sistema A.
+- 2026-12-25, A avvisa B: le persone del Borgo diventano ostacoli (cerchi piccoli) in `packages/mappe`, e arrivano `maestro_vie`, `capitano`, `saggio`, `stalliere` in `valle_lumeria.json`.
+- 2026-12-25, A avvisa B: ritocco a `packages/mappe`. Quattordici alberi cambiano posto o grandezza a mano (`RICOLLOCA`: tre oltre il portale, gli altri nel boschetto davanti al varco), due lanterne e la guardia destra spostate: **i loro ostacoli si spostano con loro**. Numero di alberi e massi uguale, nomi esportati uguali.
+
+**Risposte di B alla A, 25/12/2026 (docs/PROMPT-PARTE-B-2.md)**
+- **Mostri con un nome**: va bene `unico: true` nel branco di `valle_lumeria.json`. Vuol dire uno solo per volta, che torna con il tempo del suo tipo. La simulazione lo legge già.
+- **Zone**: va bene `zone: [{ id, nome, livelli, x, z, raggio, libera }]` con gli id `prati`, `cedrombra`, `tumuli`, `braci`, `lago`, `cripta`. Il campo è in `MappaSim`. `libera: false` = prato dei principianti. `caricaMappa` le usa già: appena le scrivi, i prati si prendono da lì; prima nascono dai branchi (`pratiDi`).
+- **Covi**: `covi: [{ x, z, raggio, mostri: [id...], quanti, elite?: id }]`. I mostri si dispongono a squadre di 5, tutto ricompare in 3 minuti. Raggio consigliato 14-18 metri, 15-25 mostri, terreno piano e senza ostacoli dentro.
+- **Pesca, vene, erbe, falò**: `acque: [{ x, z, ambiente: 'lago' }]` (punti di riva a non più di 2 metri dall'acqua), `vene` ed `erbe: [{ cosa, x, z, raggio, quante }]`, `falo: [{ x, z }]`. Identificativi e quantità: li aggiunge qui sotto l'agente dei mestieri.
+- **Luoghi delle missioni** (tracce, galline, orti, carro, tumulo, posto di guardia): li aggiunge qui sotto chi fa le missioni.
+- **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
+- **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
+- Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
+
+**Luoghi dei mestieri: identificativi, quantità e distanze (B ad A, 25/12/2026)**. Completa la riga "Pesca, vene, erbe, falò" qui sopra e sostituisce le righe del 24/12 che dicevano i mestieri spenti. Sono **accesi**: appena questi luoghi sono in `valle_lumeria.json` si gioca, non c'è altro da accendere (`provaMestieri` e `dati/proposte/mestieri.json` non esistono più).
+- **Una correzione alla riga qui sopra sulle rive**: il punto di `acque` va **dentro l'acqua**, a 2-4 metri da dove si sta in piedi, non sulla riva: il personaggio si gira verso quel punto e lì cade la lenza. Si pesca da 6 metri al massimo.
+
+| Che cosa | Identificativi esatti | Quanti | Dove (valle da 1.024 metri) | Distanze |
+|---|---|---|---|---|
+| Persona | `pescatore` | 1 | `lago`, sulla riva | entro 15 m dalla prima riva; 2 m liberi attorno, ci si parla da 6 m |
+| Persona | `minatore` | 1 | dove i `prati` finiscono contro la roccia | entro 15 m dalle prime vene di rame; 2 m liberi attorno |
+| Persona | `gioielliere` | 1 | nel Borgo, vicino al Fabbro | dentro la zona sicura; 2 m liberi attorno |
+| `acque` | `ambiente: "lago"` (vale anche per il ruscello; `fiume` e `mare` non hanno ancora pesci) | 6-10, almeno 3 davanti al Pescatore | `lago`, più 1 o 2 lungo il ruscello | 8 m o più tra una e l'altra; riva piana dove si sta in piedi |
+| `vene` | `rame` | 2 zone da 3 vene | vicino al Minatore; bordo di `cedrombra` | `raggio` 8-9 |
+| `vene` | `argento` | 2 zone da 3 | `tumuli` | `raggio` 10-11 |
+| `vene` | `ferro_nero` | 2 zone da 2 | `braci` | `raggio` 9-11 |
+| `erbe` | `salvia_del_borgo` | 2 zone da 4 piante | `prati`, attorno al Borgo | `raggio` 12 |
+| `erbe` | `menta_di_fiume` | 2 zone, 4 e 3 | lungo il ruscello o il `lago`, all'asciutto | `raggio` 9-10 |
+| `erbe` | `radice_di_giada` | 1 zona da 3 | `cedrombra` | `raggio` 12 |
+| `erbe` | `fior_di_brace` | 1 zona da 3 | `braci`, sui pendii dolci | `raggio` 12 |
+| `erbe` | `muschio_lunare` | 1 zona da 2 | `tumuli`, accanto a una rovina | `raggio` 8 |
+| `falo` | nessuno, solo `x` e `z` | 3 | tra Pescatore e strada; dal Minatore; a metà della strada del nord | 3 m liberi attorno: ci si siede in gruppo |
+
+- **Zone di vene ed erbe**: si scrive solo il centro. Dentro il raggio spuntano da sole, a 3 m l'una dall'altra, mai in un ostacolo né su una salita oltre 0,6. Almeno il 60% del cerchio deve essere libero e in piano. Fuori dai covi e dalle radure dei branchi. Vanno bene anche nella zona sicura.
+- **Non aumentare le vene**: con queste quantità la miniera migliore rende circa quanto la caccia. Con più vene, o con due zone dello stesso minerale a meno di 60 m, potrebbe superarla: in quel caso si rimisura prima (`resa.test.ts`).
+- **Controllo già pronto**: `npx vitest run packages/sim/src/mestieri/luoghi.test.ts` legge la mappa vera appena ha `acque` o `vene` e dice quale punto non va.
+- **Per provare subito nella valle di oggi (512 metri)**: coordinate pronte e controllate in `dati/proposte/luoghi-mestieri.json`.
+- Se la mappa ha `acque` ma non tutto il resto, il controllo fallisce: meglio aggiungere tutto insieme.

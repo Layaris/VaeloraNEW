@@ -15,7 +15,7 @@ TIPI = 6
 QZ = [1.640, 1.678, 1.716, 1.754, 1.784, 1.818, 1.848, 1.878, 1.896, 1.910]
 AX = [.062, .069, .079, .091, .098, .100, .093, .073, .050, .004]
 YD = [-.150, -.160, -.168, -.173, -.175, -.173, -.166, -.146, -.124, -.052]
-YR = [.038, .042, .050, .063, .074, .079, .069, .046, .018, -.040]
+YR = [.036, .038, .044, .055, .067, .075, .068, .046, .018, -.040]
 YC, ZC = -.047, 1.772
 def dentro_massa(P):
     """< 1 dentro la massa, 1 sulla sagoma."""
@@ -80,6 +80,7 @@ def crea(c, pz):
         for _ in range(22): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * massa(d[None])[0])[2] > z else (a, m)
         return O + d * massa(d[None])[0]
     def una(phi, z, L, larg, alza, storta=.22, gancio=(0, 0, 0), osso=None, **k):
+        if abs((phi + math.pi) % (2 * math.pi) - math.pi) > 1.4: L = min(L, (z - 1.672) * 1.02)      # nessuna punta scende sotto l'attaccatura della nuca
         p = sulla(phi, z); d = norm(p - O); g = flusso(p); lat = np.cross(d, g); g = norm(g + lat * j(storta)); ciocca(p, g, L, larg, alza, np.asarray(gancio, float) + V(j(.003), j(.003), j(.002)), lat * j(.5), osso, **k)
     # nuca corta e aderente, poi il dietro che cade liscio: ogni fila copre la radice di quella sotto, tre misure mescolate
     for z, n, L, lg, al, q in ((1.720, 10, .034, .026, .001, .95), (1.745, 9, .058, .030, .002, .97), (1.780, 8, .086, .036, .005, .985), (1.815, 8, .112, .042, .007, 1.0), (1.850, 8, .150, .044, .010, 1.01), (1.880, 7, .150, .042, .012, 1.01)):
@@ -136,8 +137,8 @@ def crea(c, pz):
         ((440, 158), (290, 212), (232, 338), .023, .010, 0), ((444, 160), (318, 222), (256, 330), .016, .014, 0), ((448, 160), (366, 226), (298, 348), .024, .014, 0), ((452, 160), (424, 238), (358, 366), .017, .016, 0), ((458, 158), (440, 225), (398, 312), .008, .019, 0), ((470, 158), (496, 232), (504, 334), .014, .012, 0), ((466, 158), (492, 250), (456, 340), .0070, .013, 0)]
     FR = [(t_(a), t_(b), t_(c_), l_, q_, n_) for a, b, c_, l_, q_, n_ in FR]
     def frangia(r_, m_, p_, larg, al):
-        A, M, B = davanti(r_[0], r_[1], -.012), davanti(*m_, al), davanti(*p_, al * .4); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 9)[:, None]; P = A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2
-        for q in P[2:]: o = raggio(ts, V(q[0], 0, q[2]), (0, -1, 0), maxd=.3); q[1] = q[1] if o is None else min(q[1], -o - .0065)      # mai dentro la fronte
+        A, M, B = davanti(r_[0], r_[1], -.012), davanti(*m_, al + .013), davanti(*p_, al * .4 + .014); C1 = M * 2 - (A + B) / 2; t = np.linspace(0, 1, 9)[:, None]; P = A * (1 - t) ** 2 + C1 * 2 * t * (1 - t) + B * t ** 2
+        for q in P[2:]: o = raggio(ts, V(q[0], 0, q[2]), (0, -1, 0), maxd=.3); q[1] = q[1] if o is None else min(q[1], -o - .0085)      # mai dentro la fronte
         posa(P, larg, 5, 'capelli_ciuffo', costa=.20, radice=.45)
     for (r_, m_, p_, la, al, n) in FR:
         for i in range(n): s = 1 if i else -1; frangia((r_[0] + s * 18, r_[1] + j(14)), (m_[0] + s * u(20, 34), m_[1] + j(12)), (p_[0] + s * u(16, 40), r_[1] + (p_[1] - r_[1]) * u(.72, .95)), la * u(.40, .55), al - .0025 + j(.001))

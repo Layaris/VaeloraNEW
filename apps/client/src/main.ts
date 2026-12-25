@@ -191,6 +191,11 @@ async function avvia() {
     if (!b) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); return; } const dx = b.x - moto.x, dz = b.z - moto.z, d = Math.hypot(dx, dz), dg = Math.atan2(dx, dz) - v.giro; svolta += (Math.atan2(Math.sin(dg), Math.cos(dg)) * (d < 5 ? 0.25 : 1.1) - svolta) * (1 - Math.exp(-5 * passata)); v.giro += svolta * passata;
     if (d > 2.4) { if (tiene) a({ a: 'attacca', premuto: tiene = false }); partita.meta = { x: b.x, z: b.z }; } else { partita.meta = null; if (!tiene) a({ a: 'attacca', premuto: tiene = true }); if (t > prossimaAb) { const i = partita.stato.barra.findIndex((id) => id && partita!.pronta(id)); if (i >= 0) { a({ a: 'abilita', casella: i }); prossimaAb = t + 1.7; } } }
   };
+  // ?copione=passeggio: giro della piazza di corsa, fermata e volto in primo piano
+  let t2 = 0, corsa = 0; const passeggio: Copione = (t, a, v) => {
+    const d = Math.min(0.1, t - t2), y = t > 0.5 && t < 6 ? 1 : 0; t2 = t; if (y !== corsa) a({ a: 'muovi', x: 0, y: corsa = y });
+    const giro = t > 1.3 && t < 3.2 ? Math.PI / 1.9 : t > 6.4 && t < 8.8 ? Math.PI / 2.4 : 0; svolta += (giro - svolta) * (1 - Math.exp(-6 * d)); v.giro += svolta * d; if (t > 6.4) { const k = 1 - Math.exp(-1.2 * d); v.distanzaVoluta += (4 - v.distanzaVoluta) * k; v.altezzaSguardo += (1.25 - v.altezzaSguardo) * k; }
+  };
   // ?copione=duello: uno sfidante vero nella stessa simulazione, che si avvicina, colpisce e usa le sue abilità
   let rivale = -1, passoR = 0, nR = 0, abR = 2.2; const duello: Copione = (t, a, v) => {
     const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return;
@@ -207,7 +212,7 @@ async function avvia() {
     }
     if (t > 3.4) caccia(t, a, v);
   };
-  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
+  let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');

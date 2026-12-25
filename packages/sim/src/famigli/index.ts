@@ -15,7 +15,7 @@ const SAGGIO = ['saggio'], ALLEVATRICE = ['allevatrice'];
 /** la rete può far arrivare 'fondi' un filo prima dei due secondi pieni */ const RETE = 0.25;
 /** s senza colpire: il danno raccolto e non ancora usato si perde */ const DIMENTICA = 6;
 
-interface Attivo { e: Entita; f: Famiglio; resa: Partial<Record<Utilita, number>>; /** danno da fare ancora: su uno, e attorno */ uno: number; area: number; /** l'ultimo colpito dal padrone */ su: Entita | null; suA: number; attaccaA: number; raccoglieA: number; segnalaA: number; detto: string; stadio: 1 | 2 | 3 }
+interface Attivo { e: Entita; f: Famiglio; resa: Partial<Record<Utilita, number>>; /** danno da fare ancora: su uno, e attorno. Sotto zero = l'ultima volta ha arrotondato in su */ uno: number; area: number; /** l'ultimo colpito dal padrone */ su: Entita | null; suA: number; attaccaA: number; raccoglieA: number; segnalaA: number; detto: string; stadio: 1 | 2 | 3 }
 type C = Extract<Comando, { t: 'famiglio' }>;
 
 export function creaFamigli(m: Mondo): SistemaFamigli {
@@ -96,10 +96,10 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
   function morde(a: Attivo, t: Entita, quanto: number): number { suo = true; const d = m.s.combattimento.infliggi(a.e, t, { coeff: 0, tipo: 'dot', mossa: 'famiglio', fisso: quanto, esatto: true }); suo = false; return d; }
   function attacca(a: Attivo) {
     const { e } = a, vivo = (t: Entita | null | undefined): t is Entita => !!t && !t.morto && m.entita.get(t.id) === t && m.s.combattimento.nemici(e, t); if (m.ora - a.suA > DIMENTICA) { a.uno = a.area = 0; return; }
-    if (a.uno >= 1) { const b = e.g!.bersaglio === null ? undefined : m.entita.get(e.g!.bersaglio), t = vivo(b) && !b.g && (b === a.su || b.m?.minaccia.has(e.id) || b.p?.danni.has(e.id)) ? b : a.su; if (vivo(t)) a.uno = Math.max(0, a.uno - morde(a, t, a.uno)); }
+    if (a.uno >= 1) { const b = e.g!.bersaglio === null ? undefined : m.entita.get(e.g!.bersaglio), t = vivo(b) && !b.g && (b === a.su || b.m?.minaccia.has(e.id) || b.p?.danni.has(e.id)) ? b : a.su; if (vivo(t)) a.uno -= morde(a, t, a.uno); }
     if (a.area >= 1) {
       const presi = m.vicine(e.x, e.z, S.areaMetri, 'mostro', false, (t) => t.m!.minaccia.has(e.id)).filter(vivo); if (vivo(a.su) && !presi.includes(a.su)) presi.push(a.su);
-      const n = Math.min(presi.length, Math.floor(a.area)), parte = a.area / Math.max(1, n); for (let i = 0; i < n; i++) a.area = Math.max(0, a.area - morde(a, presi[i]!, parte));
+      const n = Math.min(presi.length, Math.floor(a.area)), parte = a.area / Math.max(1, n); for (let i = 0; i < n; i++) a.area -= morde(a, presi[i]!, parte);
     }
   }
   function raccogli(a: Attivo) {

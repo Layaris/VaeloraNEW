@@ -21,9 +21,9 @@ export const uniformi = {
 export const GLSL_FOSCHIA = /* glsl */`
 uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita;
 vec3 foschia(vec3 c, vec3 p){
-  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(.66,1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*vec3(.0068,.0064,.0070)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
+  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(.66,1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
   vec3 v=p-uCam; float d=length(v); float h=max(p.y,0.); vec3 r=v/max(d,.001);
-  float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.80); f=max(f,.42*(1.-exp(-max(0.,d-26.)*.020))*bor); // nel Borgo un velo azzurro oltre 26 m stacca i piani, come nella bozza
+  float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.80); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
  
   float s=max(0.,dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(uSole.x,0.,uSole.z)))); vec3 a=mix(uFoschia,uFoschiaSole,.25+.35*s*s);
   a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); a=mix(vec3(.135,.205,.300),a,smoothstep(30.,170.,d)); c=mix(c,vec3(.185,.190,.205),.05*smoothstep(70.,150.,d)); return mix(c,a,f);
@@ -64,9 +64,9 @@ void roccia(vec3 P, vec3 nw, out vec3 col, out vec4 ril, out vec3 nf){
   { // strati e blocchi stanno solo nel colore e nella luce: tagli dritti e netti da vicino, a chiazze e fusi da lontano
   float lontana=smoothstep(42.,95.,dl), on=rum(P.xz*.045+3.)*1.9+rum(P.xz*.19)*.35, y=P.y*.36+on+2.6*rum(vec2(P.y*.13,P.x*.02+P.z*.02))+.10*(rum(P.xz*.9+P.y*.4)-.5), fa=fract(y), id=floor(y), iv=floor(y+.5), so=smoothstep(.0,mix(.07,.40,lontana),fa);
   float st=mix(cas(vec2(id-1.,7.))*.6+.4*mod(id-1.,2.),cas(vec2(id,7.))*.6+.4*mod(id,2.),so), am=smoothstep(2.,9.,dl)*(1.-smoothstep(.66,.94,a.y))*mas*mix(1.,.20+.80*smoothstep(.38,.62,rum(P.xz*.055+P.y*.06+17.)),lontana);
-  float lun=(A==0?P.z:P.x)*.24+cas(vec2(id,19.))*7.+.16*(rum(vec2(P.y*.7,id+P.x*.3))-.5), ks=floor(lun+.5), blo=cas(vec2(floor(lun),id*3.+1.)), gn=rum(P.xy*2.3+P.z*1.9), vb=am*(1.-smoothstep(34.,75.,dl));
+  float lun=(A==0?P.z:P.x)*.24+cas(vec2(id,19.))*7.+.16*(rum(vec2(P.y*.7,id+P.x*.3))-.5), ks=floor(lun+.5), blo=cas(vec2(floor(lun),id*3.+1.)), gn=rum(P.xy*2.3+P.z*1.9), vb=am*(1.-smoothstep(34.,75.,dl)), tr=vb<.01?0.:smoothstep(.44,.70,rum3(P*.62+5.)*.72+rum3(P*2.1)*.28), lar=tr*(.35+1.5*gn*gn);
   col*=mix(1.,.44+1.02*st,am); col=mix(col,col*mix(vec3(1.34,.96,.56),vec3(.76,.93,1.16),mix(cas(vec2(id-1.,3.)),cas(vec2(id,3.)),so)),am); col*=mix(1.,.80+.40*blo,vb);
-  float letto=(1.-smoothstep(.0,.025+.10*gn*gn,min(fa,1.-fa)*2.8))*smoothstep(.34,.50,rum(P.xz*.21+iv*3.)), giunto=(1.-smoothstep(.0,.02+.09*gn*gn,abs(lun-ks)*4.2))*step(.42,cas(vec2(ks,id+5.))); col*=1.-.66*max(letto,giunto*.9)*vb; col*=1.+.30*vb*smoothstep(.0,.02,fa)*smoothstep(.16,.03,fa)*smoothstep(.3,.6,gn);
+  float letto=(1.-smoothstep(.0,.004+.13*lar,min(fa,1.-fa)*2.8+.10*(rum3(P*3.7)-.5)*(1.-tr*.6)))*min(tr*2.2,1.)*smoothstep(.34,.50,rum(P.xz*.21+iv*3.)), giunto=(1.-smoothstep(.0,.004+.12*lar,abs(lun-ks+.05*(rum3(P*2.3+7.)-.5))*4.2))*min(tr*2.2,1.)*step(.52,cas(vec2(ks,id+5.))); col*=1.-.66*max(letto,giunto*.9)*vb; col*=1.+.30*vb*smoothstep(.0,.02,fa)*smoothstep(.16,.03,fa)*tr*smoothstep(.3,.6,gn);
   nf+=(vec3(cas(vec2(floor(lun),id+31.)),cas(vec2(id,floor(lun)+47.)),cas(vec2(floor(lun)+7.,id)))-.5)*.62*vb; nf.y+=(smoothstep(.0,.07,fa)*smoothstep(.26,.07,fa)-smoothstep(.62,.88,fa)*smoothstep(1.,.88,fa)*1.3)*vb*smoothstep(.30,.62,rum(P.xz*.17+iv*5.))*.55; // ogni blocco è girato un poco a modo suo
   float ma=rum(P.xz*.030+P.y*.022+11.); col=mix(col,col*mix(vec3(.58,.61,.66),vec3(1.04,.94,.80),smoothstep(.30,.70,ma)),.85); } // macchie larghe: mai la stessa parete due volte
 }`;
@@ -215,7 +215,7 @@ c*=mix(vec3(1.),vec3(.47,.45,.44),bagna*(1.-.45*umr)); ril.b=mix(ril.b,.42,max(b
 diffuseColor.rgb=c; occ=ril.a*w.b;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.5,1.);')
       .replace('#include <normal_fragment_maps>', `if(nTer.w>.01){ vec3 nt=normalize((viewMatrix*vec4(normalize(vNm)+nTer.xyz,0.)).xyz); normal=normalize(mix(normal,nt,nTer.w)); } normal=piega(normal,-vViewPosition,vP.xz*.25,ril.rg,1.12); { vec2 so=solchi(vP.xz)*(1.-smoothstep(11.,24.,distance(vP,uCam))); normal=normalize(normal-(viewMatrix*vec4(so.y,0.,0.,0.)).xyz${q === 'bassa' ? '' : '-(viewMatrix*vec4(im.x*.62,0.,im.y*.62,0.)).xyz*(1.-e)+(viewMatrix*vec4(ciot.x,0.,ciot.y,0.)).xyz'}); }`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(vec3(.92,1.08,1.46),vec3(.96,1.03,.98),selv); reflectedLight.indirectSpecular*=occ*.4; reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.45)*smoothstep(.02,.16,w.b);')
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(vec3(1.04,1.24,1.40),vec3(.96,1.03,.98),selv); reflectedLight.indirectSpecular*=occ*.4; reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.45)*smoothstep(.02,.16,w.b);')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'terreno-' + q; return m;

@@ -44,6 +44,8 @@ interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pia
 const AVVIO = 0.18, PRIMO = 0.30, ARCO = 0.24, TIENE = 0.62, PASSETTO = 0.22, RILASCIO = 0.16, SUOLA = 0.007;      // durata di un passo di assestamento, secondi; altezza a cui l'avampiede tocca terra, metri
 const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 /** frenata: velocità, strada minima del corpo dopo il comando, strada e rapidità con cui è disegnata, istanti in cui si piantano i due piedi. Vedi frenata() in movimenti.py */
+/** quanto la sciabola gira nella presa a riposo e al passo, radianti (30 gradi) */
+const PIATTO = 0.52;
 /** mosse in cui la lama tocca terra apposta */
 const BASSA = 0.34;
 const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte)$/;
@@ -129,6 +131,7 @@ export class Personaggio {
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
     const arma = modello.arma.clone(); this.ossa.get('presa_r')?.add(arma);
     for (const [n, o] of [['base_lama', this.baseLama], ['punta_lama', this.puntaLama]] as const) { const p = arma.getObjectByName(n); (p ?? arma).add(o); }
+    { const s = arma.getObjectByName('base_lama')?.parent; if (s) { this.ferro.add(...s.children.filter((o) => o.name !== 'base_lama' && o.name !== 'punta_lama')); s.add(this.ferro); } }
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = new Set<string>();
     for (const [n, c] of modello.clip) {
       const f = (k: THREE.AnimationClip) => { const a = this.misto.clipAction(k); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; a.enabled = true; a.setEffectiveWeight(0); a.play(); return a; }; for (const k of [...c.sotto.tracks, ...c.sopra.tracks]) mosse.add(k.name.split('.')[0]);
@@ -188,7 +191,7 @@ export class Personaggio {
     const l = this.livello, m = distanzaCamera; const nuovo = Math.max(this.vicino, m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2); if (nuovo !== l) this.mostra(nuovo);
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
-    const h = this.accumulo; this.accumulo = 0; this.componi(h);
+    const h = this.accumulo; this.accumulo = 0; this.componi(h); this.giraFerro(h);
     if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); } this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
   }
   /** gira un osso attorno a un asse del mondo */
@@ -223,6 +226,9 @@ export class Personaggio {
     const asse = v0.crossVectors(l, fuori), n = asse.length(); if (n > 0.05) this.ruota(mano, asse.divideScalar(n), Math.min(Math.acos(THREE.MathUtils.clamp(l.dot(fuori), -1, 1)), 0.8) * Math.sin(Math.PI * u) ** 2); }
   /** Una mossa interrompe l'arco: si riparte dalla mano com'era disegnata. */
   private lasciaArco() { if (this.arco <= 0 || this.arco >= this.arcoDura) return; const m = this.ossa.get('hand_r'); if (m) this.inerzia.ricorda(m); this.arco = 0; }
+  /** Solo l'acciaio, non i punti da cui nascono scie e colpi: a riposo e al passo gira nella presa, così da dietro si vede il piatto della lama e non il filo. In ogni mossa torna dritto. */
+  private ferro = new THREE.Group(); private presa = PIATTO;
+  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.corso && !ARRESTO.test(this.corso.nome), meta = mossa ? 0 : PIATTO * (w.fermo - w.cammina); this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? 32 : 6))); this.ferro.rotation.y = this.presa; }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
   private arco = 0; private arcoDura = ARCO; private arcoDa: [number, number] = [0, 0]; /** dove finisce l'arco: di solito dietro e bassa */ private arcoA: [number, number] = [2.45, -0.52];

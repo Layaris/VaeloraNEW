@@ -44,7 +44,7 @@ import { creaGesti } from './gesti.ts';
 import { creaTastiera } from './tastiera.ts';
 import { creaVeloce } from './veloce.ts';
 import { creaTocco } from './tocco.ts';
-import { postoFabbro } from '../personaggi/paesani.ts';
+import { postoFabbro } from '@vaelora/mappe';
 import foglio from './stile.css?raw';
 import cinzel from './caratteri/cinzel-600.woff2?url';
 import alegreya5 from './caratteri/alegreya-sans-500.woff2?url';

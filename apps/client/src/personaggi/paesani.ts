@@ -1,7 +1,7 @@
 // Le persone del Borgo: modelli condivisi, movimenti propri, meno lavoro quando sono lontane.
 import * as THREE from 'three';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
-import { caricaMappa, puntoDi, FORGIA, POSTI_PERSONE } from '@vaelora/mappe';
+import { caricaMappa, PERSONE_BORGO } from '@vaelora/mappe';
 import { caricaModello } from '../grafica/carica.ts';
 import { MOSSE_PAESANI } from './mosse-paesani.ts';
 
@@ -26,8 +26,6 @@ const REGOLE = {
   alta: { livelli: [10, 20, 38], ombra: 60, formaOmbra: 2 }, ultra: { livelli: [14, 28, 50], ombra: 80, formaOmbra: 1 },
 };
 type Regola = (typeof REGOLE)['alta'];
-/** L'incudine nel sistema della forgia e quanto il fabbro ne sta lontano: il martello deve cadere sul ferro. */
-const INCUDINE = { x: 3.95, z: 3.62 }, PASSO_INCUDINE = 0.86;
 
 /** Stoffa, capelli e cuoio non brillano come plastica: più sono ruvidi, meno riflettono (di taglio, al sole, sembravano d'argento). */
 const OPACO = `#include <lights_physical_fragment>
@@ -53,14 +51,23 @@ normal = normalize(normal + tbn * vec3((filo.gb - .5) * .55 * stoffa, 0.));
 const RIMBALZO = `#include <lights_fragment_maps>
 { float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); reflectedLight.directDiffuse *= mix(1., .86 * mix(.30, 1., smoothstep(.12, .55, texture2D(aoMap, vAoMapUv).r)), pelle); totalEmissiveRadiance += vec3(.55, .53, .50) * pelle * smoothstep(.62, .85, min(diffuseColor.r, diffuseColor.b)) * (1. - smoothstep(.16, .30, roughnessFactor)); float su = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance *= mix(.80, 1.16, su * .5 + .5) * mix(1., mix(.66, 1.10, saturate(dot(geometryNormal, geometryViewDir))), pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
 irradiance = mix(irradiance, li * mix(vec3(1.05, .995, .93), vec3(1.13, .975, .84), pelle), spegni) * mix(1.12, 1.36, pelle); radiance = mix(radiance, lr * vec3(1.03, 1., .95), spegni * (1. - metalnessFactor)) * mix(1., mix(.35, 1., saturate(dot(geometryNormal, geometryViewDir) * 1.6)), pelle); }`;
+/** Chi sta tra la camera e l'eroe si apre a retino, tutto insieme: conta dove sta la persona, non il singolo punto. Corridoio stretto, in pianta; svanisce anche chi è addosso alla camera. L'ombra a terra resta (ha un altro materiale). */
+const eroeOra = { value: new THREE.Vector3(0, 0, 1e6) }, CORRIDOIO = { da: 0.15, dentro: 0.5, fuori: 0.8, camera: 1.2, cameraFuori: 1.45 };
+const VEDE = `{ vec2 e = uEroe.xz, ab = cameraPosition.xz - e, q = modelMatrix[3].xz - e; float t = dot(q, ab) / max(dot(ab, ab), .01), d = length(q - ab * clamp(t, 0., 1.));
+vVede = min(mix(1., smoothstep(${CORRIDOIO.dentro}, ${CORRIDOIO.fuori}, d), smoothstep(${CORRIDOIO.da - 0.04}, ${CORRIDOIO.da + 0.02}, t)), smoothstep(${CORRIDOIO.camera}, ${CORRIDOIO.cameraFuori}, distance(modelMatrix[3].xz, cameraPosition.xz))); }`;
+const RETINO = `if (vVede < .999) { ivec2 b = ivec2(gl_FragCoord.xy) & 3; int k = ((b.x ^ b.y) & 1) * 8 + (b.y & 1) * 4 + (((b.x ^ b.y) >> 1) & 1) * 2 + ((b.y >> 1) & 1); if (vVede < (float(k) + .5) / 16.) discard; }`;
+/** La stessa regola per gli oggetti sciolti (il ferro rovente nelle tenaglie). */
+function coperta(p: { x: number; z: number }, eroe: { x: number; z: number }, cam: { x: number; z: number }): boolean {
+  const ax = cam.x - eroe.x, az = cam.z - eroe.z, qx = p.x - eroe.x, qz = p.z - eroe.z, t = (qx * ax + qz * az) / Math.max(ax * ax + az * az, 0.01), u = Math.min(1, Math.max(0, t)); return Math.hypot(p.x - cam.x, p.z - cam.z) < CORRIDOIO.cameraFuori || (t > CORRIDOIO.da && Math.hypot(qx - ax * u, qz - az * u) < CORRIDOIO.fuori);
+}
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
 /** Cotto dal fuoco: busto, volto e mani stanno nello stesso quadro e prendono la stessa tinta; gli abiti no. */
 const PELLE_FABBRO = 0xf7ede6;
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta === PELLE_FABBRO ? 0xffffff : tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-sette'; return m;
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.uniforms.uEroe = eroeOra; x.vertexShader = 'uniform vec3 uEroe; varying float vVede;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VEDE); x.fragmentShader = 'varying float vVede; uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <clipping_planes_fragment>', RETINO).replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-otto'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -171,9 +178,9 @@ class Paesano {
   saluta() { if (this.tCiao >= 0) return; this.tCiao = 0; this.ciao.reset().play(); this.fermo.crossFadeTo(this.ciao, 0.35, false); }
   testa(v: THREE.Vector3) { this.capo.getWorldPosition(v); v.y += this.alto + 0.06; return v; }
   /** d: metri dalla camera; eroe: dove sta il giocatore; dEroe: quanto è lontano. */
-  aggiorna(dt: number, d: number, eroe: { x: number; z: number }, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento']) {
+  aggiorna(dt: number, d: number, eroe: { x: number; z: number }, cam: { x: number; z: number }, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento']) {
     this.radice.visible = d < VISIBILI; if (!this.radice.visible) return;
-    const R = this.regola.livelli; let l = 0; while (l < 3 && d > R[l] + (this.livello <= l ? 0.8 : 0)) l++; this.livello = l; if (this.ferro) { this.casa ??= this.radice.position.clone(); this.ferro.visible = d < 32 && this.casa.distanceToSquared(this.radice.position) < 0.25; }
+    const R = this.regola.livelli; let l = 0; while (l < 3 && d > R[l] + (this.livello <= l ? 0.8 : 0)) l++; this.livello = l; if (this.ferro) { this.casa ??= this.radice.position.clone(); this.ferro.visible = d < 32 && !coperta(this.casa, eroe, cam) && this.casa.distanceToSquared(this.radice.position) < 0.25; }
     const vera = dEroe < this.regola.ombra + (this.maglia.castShadow ? 0.8 : 0); this.maglia.castShadow = vera; if (!vera && d < 60) macchie.metti(this.radice);
     if (d > VIVI) return; this.sospeso += dt; if (d > SCIOLTI && giro % (d > 45 ? 4 : 2)) return; const passo = Math.min(this.sospeso, 0.25); this.sospeso = 0; const m = MOSSE_PAESANI[this.tipo].mosse;
     if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) { this.tCiao = -1; this.fermo.reset().play(); this.fermo.time = 0; this.prima = 0; this.ciao.crossFadeTo(this.fermo, 0.4, false); } }
@@ -185,39 +192,22 @@ class Paesano {
   }
 }
 
-/** Chi riempie la piazza oltre alle cinque persone della mappa: quale modello sta in quale posto (POSTI_PERSONE). La tinta scalda o raffredda l'abito di chi compare due volte. */
-interface Presenza { id: string; modello: string; x: number; z: number; dir: number; tinta?: number }
-const IN_PIAZZA: [posto: string, modello: string, tinta?: number][] = [
-  ['vecchio', 'mercante_armi'], ['viandante', 'passante_a'], ['guardia_sinistra', 'guardia'], ['guardia_destra', 'guardia', 0xd8dcf0], ['cliente', 'passante_b', 0xf0c49c], ['massaia', 'passante_b', 0xd0d8c0],
-];
-/** Chi si ferma a parlare con il viandante, tra la piazza e il portale. */
-const ACCANTO: Presenza[] = [{ id: 'comare', modello: 'passante_b', x: 2.1, z: -11.3, dir: 1.15 }];
-function presenze(png: { id: string; x: number; z: number; dir: number }[]): Presenza[] {
-  const l: Presenza[] = png.map((p) => ({ ...p, modello: p.id, ...(p.id === 'fabbro' ? { ...postoFabbro(VERSO_FABBRO), tinta: PELLE_FABBRO } : {}) }));
-  for (const [id, modello, tinta] of IN_PIAZZA) { const p = POSTI_PERSONE.find((q) => q.id === id); if (p) l.push({ id, modello, x: p.x, z: p.z, dir: id === 'viandante' ? -1.95 : Math.atan2(p.guarda[0] - p.x, p.guarda[1] - p.z), tinta }); }
-  return [...l, ...ACCANTO];
-}
-/** Di tre quarti di schiena rispetto alla piazza, come nella bozza: si vedono la schiena, il braccio e l'incudine. */
-const VERSO_FABBRO = 2.3;
-/** Dove lavora il fabbro: davanti all'incudine vera, girato verso di lei. */
-export function postoFabbro(dir: number) { const i = puntoDi(FORGIA, INCUDINE.x, INCUDINE.z); return { x: i.x - Math.sin(dir) * PASSO_INCUDINE, z: i.z - Math.cos(dir) * PASSO_INCUDINE, dir }; }
-
 export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = {}): Promise<Paesani> {
   const mappa = caricaMappa('valle_lumeria'); const trame = await caricaModello(DOVE + 'trame.glb'); const tutti = new Map<string, Paesano>(); const V = new THREE.Vector3(), Z = new THREE.Vector3(); let giro = 0;
-  const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = presenze(mappa.png), macchie = new Macchie(gente.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti);
+  const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = PERSONE_BORGO, macchie = new Macchie(gente.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti);
   const tinte = new Map<number, THREE.Material>(), materiale = (t = 0xffffff) => { let m = tinte.get(t); if (!m) { m = preparaMateriale(trame.scene, t); tinte.set(t, m); } return m; };
   await Promise.all(gente.map(async (p, i) => {
     if (!MOSSE_PAESANI[p.modello]) return;
     try {
-      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
+      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.modello === 'fabbro' ? PELLE_FABBRO : p.tinta ? parseInt(p.tinta.slice(1), 16) : undefined), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a);
     } catch (e) { console.error('paesano', p.id, e); }
   }));
   const r: Paesani = {
     evento: opzioni.evento,
     aggiorna(dt, _tempo, camera, eroe) {
-      giro++; camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } let k = 0; macchie.inizia();
-      for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), eroe, Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
+      giro++; camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } eroeOra.value.set(eroe.x, 0, eroe.z); let k = 0; macchie.inizia();
+      for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), eroe, Z, Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
     },
     saluta(id) { tutti.get(id)?.saluta(); },
     testa(id) { const a = tutti.get(id); return a ? a.testa(new THREE.Vector3()) : new THREE.Vector3(); },

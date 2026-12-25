@@ -14,7 +14,8 @@ export function creaMondoVivo(m: Mondo): SistemaMondo {
   const posti: Posto[] = [];
   let branco = 0;
   const sciami = new Map<number, number>(); let prossimoSciame = DATI.regole.farming.sorprese.sciameOgniMinuti * 60;
-  m.mappa.branchi.forEach((b, zona) => {
+  m.mappa.branchi.forEach((voce, zona) => { const b = voce.unico ? { ...voce, quanti: 1 } : voce;   // chi ha un nome proprio è uno solo
+
     const d = MOSTRI.get(b.mostro); if (!d) return;
     const squadra = indoleDi(d).squadra || b.quanti;
     for (let fatti = 0; fatti < b.quanti; ) {
