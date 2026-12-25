@@ -82,7 +82,7 @@ export class Motore {
   /** Programmi e texture di un oggetto pronti prima di disegnarlo, senza fermare il gioco. Il programma dipende da dove si disegna: si prepara per il quadro giusto, non per lo schermo. */
   async prepara(cosa: THREE.Object3D = this.scena) {
     const r = this.renderer, prima = r.getRenderTarget(); r.setRenderTarget(this.bersaglio); const pronto = r.compileAsync(cosa, this.camera, this.scena); r.setRenderTarget(prima); await pronto; if (cosa === this.scena) return;
-    const nuove = new Set<THREE.Texture>(); cosa.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap, m?.emissiveMap]) if (t && !this.spedite.has(t)) nuove.add(t); });
+    const nuove = new Set<THREE.Texture>(); cosa.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.MeshStandardMaterial & { /** trame lette da un materiale nostro (gioco/fusa.ts) */ immagini?: THREE.Texture[] }) | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap, m?.emissiveMap, ...(m?.immagini ?? [])]) if (t && !this.spedite.has(t)) nuove.add(t); });
     for (const t of nuove) { this.spedite.add(t); r.initTexture(t); await new Promise((f) => setTimeout(f, 8)); } // una alla volta: ognuna nel suo fotogramma
   }
 
