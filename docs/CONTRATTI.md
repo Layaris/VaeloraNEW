@@ -179,10 +179,19 @@ Regole da sapere per chi disegna:
 | `prova_via` | 1 | 10 | nel Borgo o appena fuori, vicino al Maestro delle Vie | spiazzo tondo e piano, senza ostacoli | La prova della Via (20) |
 | `tumulo_aperto` | 1 | 5 | `tumuli`, lontano dai covi | un tumulo con la lastra spostata | Una bara vuota (20) |
 | `porta_cripta` | 1 | 4 | `cripta` | la scala che scende | Le scale della Cripta (20) |
+| `cassa` | 1 | 2 | `prati`, 65-90 m, accanto al carretto con le botti | niente: la cassa è un'entità, modello `cassa` | La cassa sbagliata (5) |
+| `ceppi` | 6 | 2 | 8-15 m dai punti `pietre` più bassi, due per Pietra | niente: entità, modello `ceppo` (ceppo di quercia bruciato) | Carbone buono (6) |
+| `resina` | 5 | 2 | 2 m da un albero, vicino ai punti `pietre` | niente: entità, modello `resina` (goccia che brilla) | Resina antica (10) |
+| `campo_predoni` | 3, in ordine | 3 | `cedrombra`, dentro il campo dei predoni | un campo: tende, casse, fuoco; i tre biglietti sono entità, modello `biglietto` | Atto 2 (17) |
 
-- Non servono luoghi per: soldati alla prima Pietra e aiuto contro il Lupo Alfa (li fa nascere la simulazione lì vicino), ceppi bruciati (nascono attorno ai punti `pietre`), pelli, ossa, faretre e resina (li lasciano i mostri o le Pietre).
+- Non servono luoghi per: soldati alla prima Pietra e aiuto contro il Lupo Alfa (li fa nascere la simulazione lì vicino), pelli, ossa e faretre (li lasciano i mostri).
 - Serve un punto `pietre` raggiungibile al livello 5 (entro 150 m, con mostri fino al 6 attorno) e un branco di `lupo_alfa` con `unico: true` ai margini dei `prati`.
 - Persona in più: `guardia_lontana`, vicino a `posto_guardia`.
 - Disegnare: modelli nuovi `gallina_nera`, `manichino`, `carro` e due soldati (`soldato_borgo`). Finché mancano devono vedersi lo stesso con un corpo qualsiasi.
 - **Classi e nome**: "Shura" diventa **"Eclissario"** (due arti: ombra e magia bianca). Cambia anche l'identificativo, da `shura` a `eclissario`, dappertutto in una volta sola: lo fa la B e qui sotto scrive quando è nel ramo. Fino ad allora usa ancora `shura`.
 - **Solo Solenne**: per ora si creano personaggi soltanto di Solenne; il codice di Umbrar resta, spento.
+- **Aggiunte di chi fa le missioni (B, 25/12/2026)**: le ultime quattro righe della tabella (`cassa`, `ceppi`, `resina`, `campo_predoni`) sono nuove. `tumulo_aperto`: meglio 3 righe in ordine, a 2-4 metri l'una dall'altra (la lastra, la bara vuota, una lanterna ancora tiepida); con una sola gli indizi si mettono da soli attorno al centro.
+- **Le cose da toccare** arrivano come `png` con `appare`, solo a chi ha la missione, e se ne vanno con `sparisce`. Modelli: `gallina_nera`, `manichino`, `cassa`, `ceppo`, `resina`, `traccia`, `bastone`, `biglietto`, `indizio`, `porta_antica`, `cerchio_ombra`, `carro`, `soldato_borgo`. Finché un modello manca l'interfaccia mostra un segno e il nome in quel punto. L'Ombra del Maestro (`prova_via`) è un mostro con `nome` "Ombra del Maestro" e il modello di un ossuto: basta una tinta scura e trasparente.
+- **Per provare subito nella valle di oggi (512 metri)**: coordinate libere e raggiungibili per ogni id in `dati/proposte/luoghi-missioni.json` (le usano solo le prove).
+- **Mostri**: per quelli con un modello pronto che non hanno ancora un branco c'è `apparizioni: [{ mostro, x, z, raggio, quanti, ricompare }]` (campo facoltativo della mappa; `comparse` è già usato per le persone): arrivano solo quando si avvicina chi ha la missione e smettono da soli appena c'è un branco di quel mostro. Servono `lupo_alfa`, `ossuto_errante`, `arciere_osso`, `guardiano_osso`, `lupo_ombra`, `ossuto_tumuli`, `predone_bosco`, `predone_arciere` (vicino a `campo_predoni`) e `varro`.
+- **Persone delle missioni**: `capitano`, `saggio`, `maestro_vie`, `stalliere`, `pescatore`, `guardia_lontana`, oltre a quelle che ci sono già. Con lo Stalliere e il Pescatore si accendono da sole "Il primo cavallo" e "La prima lenza".

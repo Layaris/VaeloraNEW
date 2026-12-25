@@ -344,6 +344,7 @@ export interface MappaSim {
   /** prati dei principianti (docs/11.1): i mostri ci sono, ma tra giocatori solo duelli */ principianti?: { x: number; z: number; raggio: number }[];
   png: { id: string; x: number; z: number; dir: number }[];
   branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number; /** un mostro con un nome proprio: sempre uno solo, `quanti` non conta */ unico?: boolean }[];
+  /** mostri che la mappa non ha ancora come branco e che arrivano solo quando si avvicina chi ha la missione (docs/CONTRATTI.md). ricompare: secondi */ apparizioni?: { mostro: string; x: number; z: number; raggio: number; quanti: number; ricompare: number }[];
   /** parti della mappa con il loro nome (si legge entrando). libera: false = prato dei principianti, tra giocatori solo duelli */ zone?: { id: string; nome: string; livelli: [number, number]; x: number; z: number; raggio: number; libera: boolean }[];
   pietre: { x: number; z: number }[];
   /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
