@@ -38,7 +38,7 @@ describe('bottino', () => {
   it('i libri delle Pietre sono di una classe a caso tra tutte e quattro, non di chi è nel gruppo (docs/05.3)', () => {
     const b = banco(), n = eroe(b, { classe: 'ninja', livello: 20 }), s = eroe(b, { classe: 'sciamana', livello: 20 }), caso = creaCaso(3), viste = new Set<string>();
     for (let i = 0; i < 600; i++) for (const c of cadute(pietraDi(20), [n, s], caso, crea(b), () => 1)) { const v = voceCatalogo(c.oggetto.id); if (v.abilita) for (const k of v.classi) viste.add(k); }
-    expect([...viste].sort()).toEqual(['guerriero', 'ninja', 'sciamana', 'shura']);
+    expect([...viste].sort()).toEqual(['eclissario', 'guerriero', 'ninja', 'sciamana']);
   });
   it('"aurei trovati %" dà davvero più Aurei a chi la porta, e solo a lui', () => {
     const presi = (inciso: number) => { const b = banco(), l = squadra(b, 2, 8), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); const inc: Record<string, number> = { 'aurei trovati %': inciso }; if (inciso) O.bonus = (x) => ({ ...vero(x), incisioni: x === l[0] ? inc : {} }); for (let i = 0; i < 30; i++) b.sim.mondo.s.combattimento.infliggi(l[0], fantoccio(b, 0, 3, { livello: 8 }), { coeff: 0, tipo: 'normale', fisso: 1e6 }); return l.map((g) => g.g!.stato.aurei); };

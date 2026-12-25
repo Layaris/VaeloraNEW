@@ -39,14 +39,14 @@ if (processi > 1) { // solo il capo: accende, divide, somma
 /** corre in tondo attorno a dove nasce e colpisce; legge solo il benvenuto */
 function leggero(i) {
   const s = { eco: [], chiuso: 'riprovo', errori: 0, cadute: 0, byte: 0 }, ws = new WebSocket(`${indirizzo}?v=${VERSIONE_RETE}`), leggi = creaDecodificatore(), manda = (c) => ws.readyState === 1 && ws.send(scriviComando(c)); let io = 0, x = 0, z = 0, n = 0, giro = i * 2.4, prima = 0; ws.binaryType = 'arraybuffer';
-  ws.onopen = () => manda({ t: 'entra', nome: nomeFinto(da + i), classe: ['guerriero', 'ninja', 'shura', 'sciamana'][i % 4], corpo: 'm', regno: 'solenne', gettone: randomBytes(32).toString('hex') });
+  ws.onopen = () => manda({ t: 'entra', nome: nomeFinto(da + i), classe: ['guerriero', 'ninja', 'eclissario', 'sciamana'][i % 4], corpo: 'm', regno: 'solenne', gettone: randomBytes(32).toString('hex') });
   ws.onclose = (e) => { s.cadute++; s.chiuso = 'chiuso ' + e.code; }; ws.onmessage = ({ data }) => { if (typeof data === 'string') return; s.byte += data.byteLength; if (io) return; for (const e of leggi(data)) if (e.t === 'benvenuto') { io = e.io; s.chiuso = ''; const g = e.stato; x = g.x ?? 0; z = g.z ?? 0; } else if (e.t === 'appare' && e.e.id === io) { x = e.e.x; z = e.e.z; } };
   return { s, t: { invia() {}, chiudi: () => ws.close() }, f: { io, visti: { uccisi: 0, eventi: 0 }, get stato() { return io ? {} : null; }, passo(ora) { if (ora - prima < 0.35) return; const dt = prima ? ora - prima : 0; prima = ora; x += Math.sin(giro) * 6.2 * dt; z += Math.cos(giro) * 6.2 * dt; giro += 0.35; manda({ t: 'muovi', n: ++n, dx: Math.sin(giro), dz: Math.cos(giro), x, z }); } } };
 }
 const lista = [], nasce = (i) => {
   if (process.argv.includes('--leggeri') && i >= 10) return leggero(i);
   const s = { eco: [], chiuso: '', errori: 0 }, t = creaTrasportoRete(indirizzo, { gettone: randomBytes(32).toString('hex'), stato: (x, m) => { if (x === 'riprovo') s.cadute = (s.cadute ?? 0) + 1; if (x !== 'collegato') s.chiuso = `${x} ${m ?? ''}`; else s.chiuso = ''; } });
-  const f = creaFinto((c) => dopo(() => t.invia(c)), { nome: nomeFinto(da + i), classe: ['guerriero', 'ninja', 'shura', 'sciamana'][i % 4], meta: METE_VALLE[i % 3], sopra: 9 });
+  const f = creaFinto((c) => dopo(() => t.invia(c)), { nome: nomeFinto(da + i), classe: ['guerriero', 'ninja', 'eclissario', 'sciamana'][i % 4], meta: METE_VALLE[i % 3], sopra: 9 });
   t.allaRicezione((e) => dopo(() => { try { if (e.t === 'eco') s.eco.push(performance.now() - e.ms); f.evento(e); } catch (x) { s.errori++; console.error(x); } })); f.entra(); return { f, t, s };
 };
 const t0 = performance.now(), battito = setInterval(() => { for (const { f } of lista) if (f.stato) f.passo((performance.now() - t0) / 1000); }, 100), eco = setInterval(() => { for (const { t } of lista) t.invia({ t: 'eco', ms: performance.now() }); }, 2000);

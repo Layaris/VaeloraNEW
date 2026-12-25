@@ -11,7 +11,7 @@ export const FOTO_AL_SECONDO = 10;
 export const COMANDI_AL_SECONDO = 10;
 
 export type IdEntita = number;
-export type Classe = 'guerriero' | 'ninja' | 'shura' | 'sciamana';
+export type Classe = 'guerriero' | 'ninja' | 'eclissario' | 'sciamana';
 export type Regno = 'solenne' | 'umbrar';
 export type Rarita = 'comune' | 'fine' | 'raro' | 'leggendario';
 export type Vec2 = { x: number; z: number };

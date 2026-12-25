@@ -64,10 +64,10 @@ Generata da `strumenti/bilanciamento.mjs`: si cambiano i dati e si rilancia, mai
 
 | Caratteristica | Che cosa dà |
 |---|---|
-| **Forza** | attacco di Guerriero, Ninja e Shura |
+| **Forza** | attacco di Guerriero, Ninja ed Eclissario |
 | **Destrezza** | attacco di Ninja (e in parte del Guerriero), critico +0,2% a punto, precisione |
 | **Vitalità** | vita massima e difesa |
-| **Intelligenza** | attacco di Sciamana e Shura, mana |
+| **Intelligenza** | attacco di Sciamana ed Eclissario, mana |
 
 - Distribuzione consigliata con un tocco, spiegata in una riga. Azzeramento gratis fino al livello 30, poi 2.000 Aurei per livello.
 - Al massimo livello si hanno 294 punti per 360 posti: bisogna scegliere.

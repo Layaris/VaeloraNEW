@@ -13,7 +13,7 @@ const stato: StatoGiocatore = {
 // Record completo: se il contratto aggiunge un tipo e qui manca, il controllo dei tipi si ferma.
 const comandi: { [K in Comando['t']]: Extract<Comando, { t: K }>[] } = {
   ignora: [{ t: 'ignora', op: 'k-i', nome: 'Brutto Ceffo', si: true }], segnala: [{ t: 'segnala', op: 'k-s', nome: 'Brutto Ceffo', perche: 'pubblicita' }],
-  entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'shura', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
+  entra: [{ t: 'entra', nome: "D'Ombra È", classe: 'eclissario', corpo: 'm', regno: 'solenne', gettone: 'a'.repeat(32) }, { t: 'entra', nome: 'Leo99', classe: 'ninja', corpo: 'f', regno: 'umbrar' }],
   muovi: [{ t: 'muovi', n: 70000, dx: 1, dz: 0, x: -200.025, z: 12.5 }, { t: 'muovi', n: 0, dx: 0, dz: -1, x: 0, z: 0, salto: true }],
   mestiere: [{ t: 'mestiere', fai: 'lancia', cosa: 'verme' }, { t: 'mestiere', fai: 'tira', verso: -1.5 }, { t: 'mestiere', fai: 'tira', verso: null }, { t: 'mestiere', fai: 'colpo', n: 0, x: -0.25, y: 0.5 }, { t: 'mestiere', fai: 'smetti' }], lavoro: [{ t: 'lavoro', op: 'k-9', fai: 'cucina', lista: ['a', 'b'] }, { t: 'lavoro', op: 'k-8', fai: 'raffina', cosa: 'rame', n: 2 }],
   attacca: [{ t: 'attacca', n: 5, dir: 0 }, { t: 'attacca', n: 5, dir: Math.PI / 2, bersaglio: 300 }],

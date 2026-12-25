@@ -2,7 +2,7 @@
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Oggetto } from '@vaelora/protocol';
-import { DATI } from '@vaelora/shared';
+import { convertiTesto, DATI } from '@vaelora/shared';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
 import { impronta, nuovoSegreto } from './impronte.ts';
 import { avere, avereDi, differenza } from './registro.ts';
@@ -49,12 +49,12 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     crea('movimento (id INTEGER PRIMARY KEY AUTOINCREMENT, quando INTEGER NOT NULL, dove TEXT NOT NULL, sessione TEXT NOT NULL, aurei INTEGER NOT NULL, cose TEXT NOT NULL, perche TEXT NOT NULL)');
   }
   private sql<R>(testo: string, ...v: (string | number | null)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
-  private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(r.scheda) as Scheda) : null; }
+  private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(convertiTesto(r.scheda)) as Scheda) : null; }
 
   private visto(chiave: string, zona: string) { this.sql('INSERT OR REPLACE INTO visto VALUES (?, ?, ?)', chiave, zona, Date.now()); }
 
   // ---- il magazzino è del conto (docs/01.1): sta in una riga sua, e nella scheda ci va solo mentre si gioca
-  private cose(): (Oggetto | null)[] | undefined { const [r] = this.sql<{ cose: string }>('SELECT cose FROM magazzino'); return r ? (JSON.parse(r.cose) as (Oggetto | null)[]) : undefined; }
+  private cose(): (Oggetto | null)[] | undefined { const [r] = this.sql<{ cose: string }>('SELECT cose FROM magazzino'); return r ? (JSON.parse(convertiTesto(r.cose)) as (Oggetto | null)[]) : undefined; }
   private scrivi(chiave: string, scheda: Scheda) {
     const { magazzino: _, ...senza } = scheda.salvato.stato, testo = JSON.stringify({ ...scheda, salvato: { ...scheda.salvato, stato: senza } });
     if (testo.length > SCHEDA_MASSIMA) throw new Error('scheda troppo grande');

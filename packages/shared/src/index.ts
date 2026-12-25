@@ -10,3 +10,4 @@ export * from './ricerche.ts';
 export * from './echi.ts';
 export * from './famigli.ts';
 export * from './spiazzi.ts';
+export * from './conversioni.ts';
