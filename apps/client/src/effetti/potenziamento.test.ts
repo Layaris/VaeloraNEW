@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AltroGiocatore } from '../gioco/altri.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
-import { firma, GRADI, METALLO, Potenziamenti, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
+import { comeIlCorpo, firma, GRADI, METALLO, PEZZI, Potenziamenti, qualePezzo, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
 
 /** un personaggio ridotto all'osso: un corpo con due ossa e una lama */
 function finto() {
@@ -19,10 +19,19 @@ const scena = () => { const s = new THREE.Scene(), p = new Potenziamenti(s, 'med
 
 describe('bagliore del potenziamento', () => {
   it('il metallo si schiarisce a ogni passo, da +0 a +9; stelle e polvere solo da +7, sempre più ricche', () => {
-    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, 3, 4, 6, 7, 8, 9, 9, null]); expect(METALLO).toHaveLength(10); expect([METALLO[0].chiaro, METALLO[0].liscio, METALLO[0].specchio]).toEqual([0, 0, 0]);
-    for (let i = 1; i < 10; i++) for (const k of ['chiaro', 'liscio', 'specchio'] as const) expect(METALLO[i][k]).toBeGreaterThan(METALLO[i - 1][k]);
+    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, 3, 4, 6, 7, 8, 9, 9, null]); expect(METALLO).toHaveLength(10); expect([METALLO[0].spento, METALLO[0].acceso, METALLO[0].specchio]).toEqual([0, 0, 0]);
+    for (let i = 1; i < 10; i++) { for (const k of ['spento', 'acceso', 'specchio'] as const) expect(METALLO[i][k]).toBeGreaterThan(METALLO[i - 1][k]); expect(METALLO[i].acceso).toBeGreaterThanOrEqual(METALLO[i].spento); } // la brillantezza non scende mai
     for (const k of ['arma', 'armatura'] as const) { expect(GRADI[7][k].stelle).toBeLessThan(GRADI[8][k].stelle); expect(GRADI[8][k].stelle).toBeLessThan(GRADI[9][k].stelle); expect(GRADI[7][k].ogni).toBeGreaterThan(GRADI[8][k].ogni); expect(GRADI[8][k].ogni).toBeGreaterThan(GRADI[9][k].ogni); }
     expect(GRADI[7].armatura.aria).toBeGreaterThan(0); expect(GRADI[8].armatura.aria).toBeGreaterThan(GRADI[7].armatura.aria); expect(GRADI[9].armatura.aria).toBeGreaterThan(GRADI[8].armatura.aria);
+  });
+  it('a ogni grado si accende un pezzo nuovo, trovato da osso e altezza', () => {
+    expect([qualePezzo('spine_03', 0.15, 1.52, 0.1), qualePezzo('pelvis', 0.02, 1.2, 0.15), qualePezzo('lowerarm_l', 0.5, 1.1, 0), qualePezzo('calf_r', -0.12, 0.4, 0.05), qualePezzo('spine_03', 0, 1.45, -0.12)]).toEqual([1, 2, 3, 4, 5]);
+    expect(qualePezzo('head', 0, 1.7, 0)).toBe(PEZZI.capo); expect(qualePezzo('upperarm_l', 0.25, 1.55, 0)).toBe(PEZZI.resto); expect(qualePezzo('thigh_l', 0.1, 0.9, 0)).toBe(PEZZI.fianchi);
+    for (let i = 1; i <= 5; i++) expect(METALLO[i].acceso - METALLO[i].spento).toBeGreaterThan(0.3); // il pezzo appena acceso stacca da quelli che aspettano
+  });
+  it('una maglia con la sua scala interna trova gli stessi posti del corpo', () => {
+    const fai = (k: number) => { const o = new THREE.Bone(); o.name = 'pelvis'; o.position.y = k; o.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(new THREE.BoxGeometry(k, k * 2, k), new THREE.MeshStandardMaterial()); m.bind(new THREE.Skeleton([o], [new THREE.Matrix4().makeScale(1 / k, 1 / k, 1 / k).multiply(new THREE.Matrix4().makeTranslation(0, -k, 0))]), new THREE.Matrix4()); return m; };
+    const r = { arma: false, da: new THREE.Vector3(0, -1, 0), per: new THREE.Vector3(1, 1, 1) }, a = fai(1), b = fai(100), q = comeIlCorpo(b, a, r), y = (v: number, z: typeof r) => (v - z.da.y) * z.per.y; expect(y(150, q)).toBeCloseTo(y(1.5, r), 4); expect(comeIlCorpo(a, a, r)).toBe(r);
   });
   it('fino a +6 niente istanze, e i nove gradi usano lo stesso programma', () => {
     const { s, p, quante } = scena(), f = finto(), c = camera(4), b = p.per(f), nudo = f.lama.material, chiavi = new Set<string>(), visti = new Set<unknown>([nudo]); s.add(f.radice);
