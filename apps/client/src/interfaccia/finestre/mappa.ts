@@ -1,7 +1,7 @@
 // Mappa della zona: si ingrandisce, si sposta, si tocca per andarci. I nomi dei compagni compaiono solo al passaggio o al tocco (docs/17.4).
 import { DATI, MOSTRI, spiazzi } from '@vaelora/shared';
 import { CAPI, prossimi } from '../calendario.ts';
-import { borgo, carta } from '../carta.ts';
+import { borgo, carta, vicina } from '../carta.ts';
 import { classe, copia, el, t, tr } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
@@ -49,7 +49,7 @@ export const mappa: Costruttore = (cx, f) => {
   }
   function disegna() {
     const s = c.tela.width / c.lato, l = largo(), mio = cx.arch.stato?.livello ?? 1, scritte: Targa[] = [], gp = g * Math.min(1, 0.5 + zoom * 0.24), io = cx.arch.enti.get(cx.arch.io), messi: number[][] = []; tane = []; posti = scosta(punti(), gp, io); classe(attesa, 'si', !c.bozza);
-    x.fillStyle = '#2a2418'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(c.tela, (ox - l / 2 + c.lato / 2) * s, (oz - l / 2 + c.lato / 2) * s, l * s, l * s, 0, 0, N, N); x.fillStyle = '#c89a5a1c'; x.fillRect(0, 0, N, N);
+    x.fillStyle = '#2a2418'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high'; x.drawImage(c.tela, (ox - l / 2 + c.lato / 2) * s, (oz - l / 2 + c.lato / 2) * s, l * s, l * s, 0, 0, N, N); if (zoom >= VICINO_DA) { const V = c.tela instanceof ImageBitmap ? vicina(id, () => { if (q.isConnected) disegna(); }) : null; if (V) x.drawImage(V.tela, ax(V.x), az(V.z), (V.lato / l) * N, (V.lato / l) * N); } x.fillStyle = '#c89a5a1c'; x.fillRect(0, 0, N, N);
     if (zoom >= VICINO_DA) { const B = borgo(id); if (B) x.drawImage(B.tela, ax(B.x), az(B.z), (B.largo / l) * N, (B.alto / l) * N); }
     if (!spenti.has('sicura')) for (const z of M?.sicure ?? []) { const r = (z.raggio / l) * N; x.strokeStyle = '#0c140a90'; x.setLineDash([14, 10]); for (const [k, w] of [['#0c140aa0', 7], ['#a6ec90', 3.5]] as const) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.arc(ax(z.x), az(z.z), r, 0, 7); x.stroke(); } x.setLineDash([]); if (zoom >= PERSONE_DA) scritte.push({ a: ax(z.x), b: az(z.z) + r + 28 * g, testo: nomeCasa, colore: '#ffe2a0', f: 31, r: 0, prima: 2 }); }
     /* le zone: il nome su due righe e i livelli, tutto dentro il foglio e mai uno sull'altro. A mappa intera un posto piccolo dentro una zona aspetta che si ingrandisca */ const lontana = zoom < VICINO_DA, nomiZone: { a: number; b: number; w: number; h: number; f: number; righe: string[] }[] = [];
