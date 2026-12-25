@@ -1,9 +1,9 @@
 """Lucertola di Brace: una salamandra vera, muso largo, zampe divaricate, pelle nera di basalto a squame con la brace che si vede nelle crepe. Dalla schiena le cresce una cresta di fiamma: tre lingue da piccola, una fila intera da grande, e la punta della coda che arde."""
 from famiglio import *
 import famiglio as fa
-M = sys.modules[__name__]; ST = int(sys.argv[2]); k_ = (.70, .86, 1.)[ST - 1]; TE = (1.40, 1.22, 1.10)[ST - 1]; CL = (.72, .88, 1.)[ST - 1]; FI = (.55, .80, 1.)[ST - 1]; fa.tinta = tinta
-K = lambda x, y, z: V(x, y, z) * k_
-TC = V(0, .092, .132)
+M = sys.modules[__name__]; ST = int(sys.argv[2]); k_ = (.70, .86, 1.)[ST - 1]; TE = (1.64, 1.33, 1.13)[ST - 1]; CL = (.80, .90, 1.)[ST - 1]; LZ = (.78, .90, 1.)[ST - 1]; MU = (.66, .85, 1.)[ST - 1]; PA = (1.24, 1.10, 1.)[ST - 1]; FI = (.55, .80, 1.)[ST - 1]; fa.tinta = tinta
+K = lambda x, y, z: V(x, y, z * LZ) * k_; K0 = lambda x, y, z: V(x, y, z) * k_; ZM = lambda z: np.where(z > .012, .012 + (z - .012) * MU, z)      # i piccoli: testa grande, muso e corpo corti, zampe tozze
+TC = V(0, (.098, .095, .092)[ST - 1], (.126, .130, .132)[ST - 1])
 def H(x, y, z): return (TC + V(x, y, z) * TE) * k_
 def h_(p): return (p / k_ - TC) / TE
 RO, SG = (.0112, .0106, .0102)[ST - 1] * k_ * TE ** .5, unita(V(.80, .22, .56)); OC = H(.0275, .0125, .0140)
@@ -11,16 +11,16 @@ CO = [K(0, .058, -.104), K(0, .046, -.104 - .062 * CL), K(0, .034, -.104 - .122 
 NERO, BRUNO, CALDO, VENTRE, BRACE, FUOCO, ORO = map(tinta, ('#1d1816', '#3b2a24', '#6b3a24', '#96684a', '#ff5a14', '#ff8a22', '#ffd77a'))
 def volume():
     F = Forma(); t = TE; u = lambda o, c, r, k=.02, op=1: F.uovo(o, c, V(*r) * k_, k * k_, op); f = lambda o, a, b, ra, rb, k=.02: F.fuso(o, a, b, tuple(np.broadcast_to(ra, 2) * k_), tuple(np.broadcast_to(rb, 2) * k_), k * k_)
-    u('bacino', K(0, .062, -.066), (.036, .030, .050), .03); u('corpo', K(0, .061, -.010), (.043, .033, .060), .03); u('torace', K(0, .066, .046), (.040, .034, .046), .03); f('collo', K(0, .070, .076), H(0, -.004, -.018), (.032, .029), (.030 * t, .023 * t), .024)
-    u('testa', H(0, 0, 0), (.0370 * t, .0245 * t, .0390 * t), .016); f('muso', H(0, -.0040, .016), H(0, -.0085, .0440), (.0310 * t, .0180 * t), (.0205 * t, .0118 * t), .012); u('mascella', H(0, -.0180, .0170), (.0270 * t, .0070 * t, .0330 * t), .007)
-    u('testa', H(.0245, .0135, .0080), (.0125 * t, .0100 * t, .0140 * t), .008); u('testa', H(.0265, -.0065, -.0110), (.0145 * t, .0130 * t, .0170 * t), .012); u('collo', H(0, -.0200, -.0150), (.0230 * t, .0110 * t, .0200 * t), .012)      # orbite sporgenti, guance, gola
-    for o1, o2, o3, a, b, c, r in (('braccio_s', 'avambraccio_s', 'mano_s', K(.028, .066, .054), K(.063, .053, .034), K(.069, .018, .070), .0185), ('coscia_s', 'stinco_s', 'piede_s', K(.026, .062, -.068), K(.065, .054, -.040), K(.070, .018, -.072), .0215)):
-        f(o1, a, b, r, r * .78, .018); f(o2, b, c, r * .72, r * .56, .012); z = c[2] / k_ + .006; u(o3, K(c[0] / k_ + .001, .0095, z), (.0145, .0085, .0145), .008)
-        for i, an in enumerate((-.75, -.18, .40, 1.05)): d = V(np.sin(an), 0, np.cos(an)); q = K(c[0] / k_ + .001, .0068, z); f(o3, q + d * .006 * k_, q + d * (.0265 - .003 * abs(i - 1.5)) * k_, .0052, .0044, .004); u(o3, q + d * (.0265 - .003 * abs(i - 1.5)) * k_, (.0056, .0046, .0056), .003)
+    u('bacino', K(0, .062, -.066), (.036, .030, .050), .03); u('corpo', K(0, .061, -.010), (.043 * PA ** .5, .033 * PA ** .5, .060 * LZ), .03); u('torace', K(0, .066, .046), (.040, .034, .046), .03); f('collo', K(0, .070, .076), H(0, -.004, -.018), (.032, .029), (.030 * t, .023 * t), .024)
+    u('testa', H(0, 0, 0), (.0370 * t, .0245 * t, .0390 * t), .016); f('muso', H(0, -.0040, .016), H(0, -.0085, ZM(.0440)), (.0310 * t, .0180 * t), (.0205 * t, .0118 * t), .012); u('mascella', H(0, -.0180, .0170), (.0270 * t, .0070 * t, .0330 * t * MU ** .6), .007)
+    u('testa', H(.0245, .0132, .0120), (.0130 * t, .0108 * t, .0165 * t), .008); u('testa', H(.0265, -.0065, -.0110), (.0145 * t, .0130 * t, .0170 * t), .012); u('collo', H(0, -.0200, -.0150), (.0230 * t, .0110 * t, .0200 * t), .012)      # orbite sporgenti, guance, gola
+    for o1, o2, o3, a, b, c, r in (('braccio_s', 'avambraccio_s', 'mano_s', K(.028, .066, .054), K(.063, .053, .034), K(.069, .018, .070), .0185 * PA), ('coscia_s', 'stinco_s', 'piede_s', K(.026, .062, -.068), K(.065, .054, -.040), K(.070, .018, -.072), .0215 * PA)):
+        f(o1, a, b, r, r * .78, .018); f(o2, b, c, r * .72, r * .56, .012); z = c[2] / k_ + .006; u(o3, K0(c[0] / k_ + .001, .0095, z), (.0145 * PA, .0085, .0145 * PA), .008)
+        for i, an in enumerate((-.75, -.18, .40, 1.05)): d = V(np.sin(an), 0, np.cos(an)); q = K0(c[0] / k_ + .001, .0068, z); f(o3, q + d * .006 * k_, q + d * (.0265 - .003 * abs(i - 1.5)) * k_, .0052 * PA, .0044 * PA, .004); u(o3, q + d * (.0265 - .003 * abs(i - 1.5)) * k_, (.0056, .0046, .0056), .003)
     q = CO + [CF]; r = np.array((.0250, .0190, .0130, .0082, .0034)) * (1.06, 1.03, 1.)[ST - 1]
     for i in range(4): f(f'coda{i + 1}', q[i], q[i + 1], (r[i] * .92, r[i]), (r[i + 1] * .92, r[i + 1]), .020)
     return F
-FORMA = volume(); OC = posa_occhio(FORMA, OC, SG, RO, k_, .42)
+TG = dict(su=(.74, .66, .60)[ST - 1], giu=(.70, .64, .58)[ST - 1], incl=.03, largo=1.40); FORMA = volume(); OC = posa_occhio(FORMA, OC, SG, RO, k_, .70)
 def volume(): return FORMA
 G = [('corpo', None, K(0, .062, -.010)), ('bacino', 'corpo', K(0, .062, -.046)), ('torace', 'corpo', K(0, .064, .022)), ('collo', 'torace', K(0, .070, .080)), ('testa', 'collo', H(0, -.002, -.020)), ('muso', 'testa', H(0, -.004, .016)), ('mascella', 'testa', H(0, -.012, -.010)), ('lingua', 'mascella', H(0, -.0130, .010)), ('palpebra_s', 'testa', OC),
      ('braccio_s', 'torace', K(.028, .066, .054)), ('avambraccio_s', 'braccio_s', K(.063, .053, .034)), ('mano_s', 'avambraccio_s', K(.069, .018, .070)), ('coscia_s', 'bacino', K(.026, .062, -.068)), ('stinco_s', 'coscia_s', K(.065, .054, -.040)), ('piede_s', 'stinco_s', K(.070, .018, -.072)),
@@ -32,10 +32,10 @@ def lingua_fuoco(R, base, alta, larga, osso, piega_=.35, n=5, seme=0, giro=0.):
     for t in np.linspace(0, 1, n): lar = larga * (np.sin(np.pi * min(1., .30 + .72 * t)) ** .9 if t < 1 else .02) ; c = base + (V(0, alta * t, 0) - av * alta * (piega_ * t ** 1.6 + .10 * np.sin(5 * t)) + l * alta * s * np.sin(3 * t)) * k_; G_.append([c + av * z * lar * k_ + l * (1 - abs(z)) * .0022 * k_ * (1 - t) for z in (1, 0, -1)])
     P, F = lamina(G_); R.append((P, F, osso, 15, V(base[1] / k_, alta, 0), False))
 def dorso(z, x=0.):
-    w = np.linspace(.13, .02, 221) * k_; pp = np.stack([0 * w + x, w, 0 * w + z * k_], 1); return pp[np.where(FORMA_C(pp) < 0)[0][0]] if (FORMA_C(pp) < 0).any() else K(x, .06, z)
+    w = np.linspace(.13, .02, 221) * k_; pp = np.stack([0 * w + x, w, 0 * w + z * k_], 1); return pp[np.where(FORMA_C(pp) < 0)[0][0]] if (FORMA_C(pp) < 0).any() else K0(x, .06, z)
 def pezzi(cam):
     global FORMA_C
-    FORMA_C = cam; R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, BRUNO * .9, .74)
+    FORMA_C = cam; R = occhi(OC, RO, SG, 'testa', .49) + palpebre(OC, RO, SG, TG, BRUNO)
     P, F = lamina([[H(0, -.0125, .012) + (V(x * .0055 * (1 - .4 * t), .0008 * (1 - x * x), .026 * t)) * TE * k_ for x in (-1, 0, 1)] for t in (0, .5, 1)]); R.append((P, F, 'lingua', 3, tinta('#a8483c'), False))
     for i, (z, h, l) in enumerate({1: ((.052, .026, .0105), (.018, .032, .0125), (-.018, .024, .0105)), 2: ((.070, .026, .0105), (.040, .038, .0130), (.008, .044, .0140), (-.026, .038, .0130), (-.060, .028, .0110)), 3: ((.078, .028, .0105), (.054, .042, .0130), (.026, .054, .0150), (-.004, .058, .0155), (-.034, .050, .0145), (-.062, .040, .0130), (-.090, .029, .0110))}[ST]): lingua_fuoco(R, dorso(z) - V(0, .004, 0) * k_, h, l, 'fiamma1' if z > -.01 else 'fiamma2', .45, 5, i)
     if ST > 1: [lingua_fuoco(R, dorso(TC[2] + z * TE) - V(0, .003, 0) * k_, h * FI, .0085, 'fiamma4', .75, 4, 20 + i) for i, (z, h) in enumerate(((-.004, .026), (-.024, .034)))]
@@ -52,16 +52,16 @@ def colora(p, n, w, tp, ex, A, ao):
     N1, N2 = RUM.nuvole(p * 18 / k_, 3) - .5, RUM2.nuvole(p * 70 / k_, 2) - .5; q = h_(p); x = np.abs(q[:, 0]); te = np.clip(bb(w, *TESTA), 0, 1); c1, c2, z = squame(p, w); cr, _ = crepe(p, w, n)
     col = mescola(np.tile(BRUNO, (len(p), 1)), NERO, np.clip(.35 + .9 * gradino(-.1, .7, n[:, 1] + .5 * N1) * .7 + .5 * (z - .5), 0, .9)); col = mescola(col, CALDO, np.clip(gradino(.25, -.35, n[:, 1] + .5 * N1) * .75 + .25 * (z > .86), 0, .8)); ma = gradino(.60, .66, RUM2.nuvole(p * 19 / k_ + 9, 2)) * gradino(-.5, .1, n[:, 1]); col = mescola(col, tinta('#b4521c'), ma * (.55 + .3 * (z - .5)) * (1 - .4 * te))      # macchie aranciate da salamandra
     ve = gradino(-.35, -.75, n[:, 1] + .2 * N2); col = mescola(col, VENTRE, ve * .85); col = mescola(col, VENTRE * .9, te * gradino(-.012, -.018, q[:, 1]) * .8); col = mescola(col, col * 1.55 + .02, gradino(.26, .05, c1) * .35); col = mescola(col, NERO * .55, gradino(.16, .03, c2 - c1) * .85)
-    ym = -.0128 - .05 * np.maximum(q[:, 2] - .030, 0) + .16 * np.maximum(.012 - q[:, 2], 0) ** 1.2; bo = te * gradino(.0012, .0005, np.abs(q[:, 1] - ym)) * gradino(-.016, -.008, q[:, 2]); col = mescola(col, NERO * .3, bo * .95); na = te * gradino(.0017, .0009, np.hypot(x - .0085, (q[:, 1] + .0010))) * (q[:, 2] > .044); col = mescola(col, NERO * .2, na); o = np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC, axis=1) / RO; col = mescola(col, NERO * .5, te * gradino(1.35, 1.05, o) * .85); col = mescola(col, tinta('#b4521c'), te * gradino(1.38, 1.46, o) * gradino(1.66, 1.54, o) * .55)
+    ym = -.0128 - .05 * np.maximum(q[:, 2] - .030, 0) - .06 * np.maximum(.012 - q[:, 2], 0); bo = te * gradino(.0012, .0005, np.abs(q[:, 1] - ym)) * gradino(-.016, -.008, q[:, 2]); col = mescola(col, NERO * .3, bo * .95); na = te * gradino(.0017, .0009, np.hypot(x - .0085, (q[:, 1] + .0010))) * (q[:, 2] > ZM(.044)); col = mescola(col, NERO * .2, na); vo_ = np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC, axis=1) / RO; dr = vicino_rima(p, OC, RO, SG, TG); col = mescola(col, NERO * .35, te * gradino(.17, .05, dr) * (vo_ < 1.4) * 0.9)
     ruv = .56 + .12 * gradino(.16, .03, c2 - c1) - .16 * gradino(.25, .05, c1); met = 0 * ruv; quanto = 0 * ruv; un = 0 * ruv
     al = gradino(.05, .025, np.linalg.norm(p - (CF + V(0, 0, .010) * k_), axis=1) / k_) * .8; cr = np.maximum(cr, al * gradino(.30, .06, c2 - c1)); col = mescola(col, tinta('#7a1c06'), gradino(.02, .35, cr) * .9); col = mescola(col, mescola(np.tile(BRACE, (len(p), 1)), ORO, gradino(.75, 1., cr) * .75), gradino(.35, .75, cr)); met = np.where(cr > .5, .5, met)
     k = tp == 15
     if k.any(): t = np.clip((p[k][:, 1] / k_ - ex[k][:, 0]) / np.maximum(ex[k][:, 1], .01), 0, 1); r = t + .22 * (RUM2.nuvole(p[k] * V(120, 45, 120) / k_, 2) - .5); c = mescola(np.tile(ORO, (k.sum(), 1)), FUOCO, gradino(.05, .40, r)); c = mescola(c, BRACE, gradino(.40, .75, r)); col[k] = mescola(c, tinta('#c22a08'), gradino(.78, 1.05, r)); met[k] = .5; ruv[k] = .6
-    k = (tp >= 3) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; k = tp == 2; col[k] = ex[k][:, :3] * (.8 + .5 * N1[k])[:, None]; ruv[k] = .5; k = tp == 1
+    k = (tp >= 3) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; k = tp == 1
     if k.any():      # occhio d'ambra con la fessura
         c = occhio_vero(p[k], OC, SG, tinta('#e08a1c'), tinta('#7a2c08'), .10, .13); v = unita(p[k] - OC); l = unita(np.cross(V(0, 1, 0), SG)); s = np.cross(SG, l); ex_, ey_ = v @ l, v @ s; col[k] = mescola(c, V(.012, .008, .006), gradino(.17, .10, np.abs(ex_) + .20 * ey_ ** 2) * gradino(.80, .70, np.abs(ey_)) * (np.linalg.norm(c, axis=1) < 1.2)); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .04, 1), met, quanto
-def rilievo(p, n, w, tp, ex): c1, c2, z = squame(p, w); return (tp == 0) * (.0013 * gradino(.0, .26, c2 - c1) + .0006 * gradino(.35, .0, c1) - .0010 * crepe(p, w, n)[0]) * k_
+def rilievo(p, n, w, tp, ex): c1, c2, z = squame(p, w); return ((tp == 0) | (tp == 2)) * (.0013 * gradino(.0, .26, c2 - c1) + .0006 * gradino(.35, .0, c1) - .0010 * crepe(p, w, n)[0]) * k_
 PELO = (520. / k_, .020 * k_, .0008 * k_)
 def zone(c, n, o):
     b = o[:-2] if o[-2:] in ('_s', '_d') else o
@@ -78,7 +78,7 @@ def chiome(cam, P, T, W, livello):
         p, n, w = semina(cam, P, T, W, dove, m[0], seme); p, n, w = p[:m[livello]], n[:m[livello]], w[:m[livello]]
         if len(p): R.append(punte(p, n, w, d + n * .25, L * k_, l * k_ * gr, lambda a, k: np.tile((NERO, CALDO, tinta('#d8641c'))[k], (len(a), 1)) ** 2.2, .8, .06, .55, seme, .4, .10))
     return somma(R)
-CAR = dict(palpebra=1.35, h=.062 * k_, coda=1.1, orecchie=0, passo=(.105 * k_, .50), corsa=(.62 * k_, .30), dondola=.4, schiena=.2, china=.55)
+CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=.062 * k_, coda=1.1, orecchie=0, passo=(.105 * k_ * LZ, .50), corsa=(.62 * k_ * LZ, .30), dondola=.4, schiena=.2, china=.55)
 def mosse(D, sk, car):
     """Striscia a onde: il corpo va di qua e di là e la coda lo segue. Da ferma fa le flessioni e gonfia la cresta; per attaccare scatta e morde in una fiammata."""
     S, ar, TA, sin, cos, onda, batte = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda, moti.batte; HH = car['h']
