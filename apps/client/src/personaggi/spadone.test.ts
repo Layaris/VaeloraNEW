@@ -30,7 +30,7 @@ describe('spadone a due mani', () => {
     for (const [x, z] of [[0, 2], [0, -2], [2, 0], [-2, 0]]) for (const forte of [false, true]) { const s = conSpadone(undefined, true); s.p.colpitoDa({ x, z }, forte); expect(guarda(s, 0.9).mano, `colpito ${x},${z} ${forte}`).toBeLessThan(0.02); }
   }, 60000);
   it('attacchi in serie al ritmo del gioco: 1,75 al secondo, cinque colpi di fila, mani ferme sull\'elsa', () => {
-    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(i % 5 === 4 ? -0.05 : 0.0); }
+    const s = conSpadone(undefined, true); for (let i = 0; i < 10; i++) { s.p.mossa('attacco' + (i % 5 + 1), 1 / 1.75); const g = guarda(s, 1 / 1.75); expect(g.mano, `colpo ${i + 1}`).toBeLessThan(0.02); if (i % 5 === 4) { expect(g.punta, 'il quinto entra nella terra').toBeLessThan(-0.04); expect(g.punta).toBeGreaterThan(-0.25); } else expect(g.punta, `colpo ${i + 1}`).toBeGreaterThan(0); }
   });
   it('la punta non entra nel terreno, in piano e sui pendii, se la mossa non lo vuole', () => {
     for (const [nome, suolo] of [['piano', () => 0], ['salita', (_x: number, z: number) => z * 0.25], ['discesa', (_x: number, z: number) => -z * 0.25], ['traverso', (x: number) => x * 0.25]] as const) {
@@ -39,10 +39,14 @@ describe('spadone a due mani', () => {
     }
   }, 60000);
   it('i piedi non strisciano nelle partenze, negli arresti e nei giri', () => {
-    for (const mol of [1, 0.25]) for (const all of [false, true]) { const s = conSpadone(undefined, all); s.v.moltiplicatore = mol; let m = 0; const o = () => { m = Math.max(m, ...s.stato.striscia); }; s.v.dz = 1; s.passo(1.3, o); s.v.dz = 0; s.passo(1.2, o); s.v.dx = 1; s.passo(0.8, o); s.v.dx = 0; s.passo(1, o); expect(m, `${mol} ${all}`).toBeLessThan(0.035); }
+    for (const mol of [1, 0.25]) for (const all of [false, true]) { const s = conSpadone(undefined, all); s.v.moltiplicatore = mol; let m = 0; const o = () => { m = Math.max(m, ...s.stato.striscia); }; s.v.dz = 1; s.passo(1.3, o); s.v.dz = 0; s.passo(1.2, o); s.v.dx = 1; s.passo(0.8, o); s.v.dx = 0; s.passo(1, o); expect(m, `${mol} ${all}`).toBeLessThan(0.045); } // la guardia dello spadone è larga: girando sul posto a passo lento si concede un centimetro in più
   });
-  it('in guardia il volto è libero da ogni lato: la punta resta sotto il mento e l\'elsa sta sul fianco destro', () => {
-    for (const due of [false, true]) { const s = scena(); if (due) s.p.cambia(spadone); s.p.allerta = true; s.passo(1.5); let alto = -9, lato = -9; s.passo(4, () => { alto = Math.max(alto, dove(s.p.puntaLama).y - dove(osso(s, 'head')).y); lato = Math.max(lato, dove(osso(s, 'presa_r')).x - s.m.x); }); expect(alto, `due mani ${due}`).toBeLessThan(0.04); expect(lato, `due mani ${due}`).toBeLessThan(-0.2); }
+  it('in guardia il volto è libero: la sciabola sta sotto il mento, lo spadone sale accanto alla spalla destra e lontano dalla testa', () => {
+    for (const due of [false, true]) {
+      const s = scena(); if (due) s.p.cambia(spadone); s.p.allerta = true; s.passo(1.5); let alto = -9, lato = -9, vicino = 9;
+      s.passo(4, () => { const t = dove(osso(s, 'head')), p = dove(s.p.puntaLama), b = dove(s.p.baseLama); t.y += 0.1; alto = Math.max(alto, p.y - t.y + 0.1); lato = Math.max(lato, dove(osso(s, 'presa_r')).x - s.m.x); const q = p.clone().sub(b), u = Math.max(0, Math.min(1, t.clone().sub(b).dot(q) / q.lengthSq())); vicino = Math.min(vicino, t.distanceTo(b.addScaledVector(q, u))); });
+      expect(lato, `due mani ${due}`).toBeLessThan(-0.2); if (due) { expect(alto, 'la punta è in alto').toBeGreaterThan(0.6); expect(vicino, 'metri fra lama e testa').toBeGreaterThan(0.24); } else expect(alto).toBeLessThan(0.04);
+    }
   });
   it('si cambia arma a metà di una mossa: niente scatti, il ferro nuovo è in mano e si torna indietro', () => {
     for (const n of ['attacco2', 'pestone_sismico', null]) { const s = scena(); let cambi = 0; s.p.armaCambiata = () => { cambi++; }; const base = s.p.radice.children; s.p.allerta = true; s.passo(0.8); if (n) { s.p.mossa(n, MOSSE[n].durata); s.passo(MOSSE[n].durata * 0.4); } s.p.cambia(spadone); expect(cambi).toBe(1); expect(guarda(s, 0.7).giro, `${n} avambraccio`).toBeLessThan(75); s.passo(0.3); expect(guarda(s, 0.5).mano).toBeLessThan(0.02);

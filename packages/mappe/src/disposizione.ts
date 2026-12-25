@@ -9,7 +9,7 @@ const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
   rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], catasta: [1.0, 0.5], ceppo: 0.42, cesti: 0.6, mola: 0.5, tronco_caduto: [2.4, 0.7], tana: [6.2, 3.4], albero_secco: 0.5,
-  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, porta_cripta: [3.4, 1.4],
+  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, insegna: 0.3, sacco: 0.55, porta_cripta: [3.4, 1.4],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
@@ -167,12 +167,16 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
 }
 
 /** Pinnacoli: sempre visibili, tre file. I primi due sono quelli della bozza. */
-export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number; s: number; sy?: number; pagoda?: boolean }[] = [
+export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number; s: number; sy?: number; pagoda?: boolean; /** oltre il confine: fa da sfondo alle terre nuove */ oltre?: boolean }[] = [
   { m: 'a', x: 47, z: -262, giro: 20, s: 1.15, sy: 0.84, pagoda: true }, { m: 'b', x: 112, z: -250, giro: 140, s: 1.2, sy: 0.87, pagoda: true }, { m: 'c', x: 12, z: -300, giro: 60, s: 1.25, sy: 1.02 }, { m: 'a', x: 80, z: -360, giro: 300, s: 1.2, sy: 0.6 }, { m: 'c', x: 150, z: -262, giro: 200, s: 1.3 },
   { m: 'c', x: -66, z: -88, giro: 310, s: 1.05, sy: 0.44 }, { m: 'b', x: -118, z: -120, giro: 50, s: 0.8, sy: 0.42 }, { m: 'c', x: -246, z: -388, giro: 260, s: 1.45, sy: 1.62 }, { m: 'a', x: -322, z: -418, giro: 140, s: 1.2, sy: 1.62 }, { m: 'b', x: 150, z: -430, giro: 10, s: 1.5, sy: 0.8 }, { m: 'a', x: 215, z: -350, giro: 170, s: 1.5 },
   { m: 'c', x: 238, z: -140, giro: 90, s: 1.3 }, { m: 'a', x: 268, z: -20, giro: 0, s: 1.0 }, { m: 'b', x: 250, z: 110, giro: 220, s: 0.9 }, { m: 'c', x: 150, z: 262, giro: 30, s: 1.3 }, { m: 'a', x: 20, z: 275, giro: 75, s: 0.9 }, { m: 'b', x: -110, z: 262, giro: 120, s: 0.95 }, { m: 'c', x: -240, z: 180, giro: 10, s: 1.3 }, { m: 'a', x: -282, z: 40, giro: 200, s: 1.0 }, { m: 'b', x: -262, z: -120, giro: 330, s: 0.95 }, { m: 'c', x: -288, z: -205, giro: 80, s: 1.3 },
   // il varco a nord: cinque guglie lontane che si vedono intere, dalla base alla cima
   { m: 'c', x: -88, z: -500, giro: 40, s: 1.1, sy: 1.18 }, { m: 'b', x: -168, z: -575, giro: 200, s: 0.85, sy: 1.05 }, { m: 'c', x: -232, z: -520, giro: 120, s: 1.0, sy: 0.95 }, { m: 'a', x: -118, z: -680, giro: 300, s: 1.2, sy: 0.95 }, { m: 'a', x: -290, z: -610, giro: 20, s: 1.1 },
+  // attorno alle terre nuove: da ogni zona se ne vedono due o tre, mai in fila e mai alte uguali
+  ...([['c', -566, -430, 40, 1.25, 1.25], ['a', -452, -580, 200, 1.05, 0.95], ['b', -580, -262, 90, 1.0, 0.8], ['a', -572, -96, 20, 1.1, 1.2], ['c', -560, 26, 250, 1.2, 1.0], ['b', -590, 150, 130, 0.95, 1.1],
+    ['c', 286, -566, 10, 1.2, 1.3], ['a', 420, -588, 160, 1.15, 1.0], ['c', 574, -476, 300, 1.25, 1.45], ['b', 588, -330, 60, 1.05, 0.95], ['a', 572, -170, 110, 1.1, 1.35], ['c', 562, -24, 80, 1.2, 1.55], ['b', 590, 96, 210, 1.0, 1.1],
+    ['a', 578, 318, 30, 1.1, 1.0], ['c', 470, 566, 140, 1.2, 1.2], ['b', 262, 584, 270, 1.05, 0.9], ['c', 96, 566, 50, 1.2, 1.35], ['a', -92, 590, 330, 1.1, 0.9], ['c', -286, 568, 100, 1.2, 1.15], ['a', -566, 440, 220, 1.15, 1.2], ['b', -584, 300, 15, 1.0, 0.9]] as const).map(([m, x, z, giro, s, sy]) => ({ m, x, z, giro, s, sy, oltre: true })),
 ];
 /** Piede di ogni guglia (x, z, raggio), stampato da art/sorgenti/natura/ricetta_natura.py. */
 const GUGLIE: Record<'a' | 'b' | 'c', [number, number, number][]> = {

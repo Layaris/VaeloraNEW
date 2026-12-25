@@ -11,7 +11,7 @@ export interface Forma { p: Float32Array; n: Float32Array; w: Uint8Array | null;
 export interface Suolo { pesi: Uint8Array; altezze: Uint16Array; pesi2: Uint8Array }
 
 type Segno = [x: number, z: number, r: number, buio: number, terra: number]; type Macchia = [x: number, z: number, r0: number, r1: number, canale: number, forza: number];
-interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number }[][] }
+interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number; px?: number; pz?: number }[][] }
 let quadrati: Map<number, Quadrato> | null = null; const chiave = (tx: number, tz: number) => (tx + 64) * 128 + tz + 64;
 /** Che cosa cade in ogni quadrato: si prepara una volta sola. */
 function prepara() {
@@ -23,7 +23,7 @@ function prepara() {
   // seconda carta del suolo: r = ghiaia ai piedi delle rocce, g = ombra di chioma e foglie secche sotto gli alberi
   for (const [x, z, r] of PIEDI_GUGLIE) macchia(x, z, r - 0.5, r + 3.2, 0, 0.75); for (const m of A.massi) if (m.s > 0.8) macchia(m.x, m.z, m.s * 0.8, m.s * 1.7 + 0.4, 0, 0.42); for (const t of TANE) macchia(t.x, t.z, 6, 11, 0, 0.35); for (const t of [...A.alberi, ...A.fondo]) macchia(t.x, t.z, 0.9 * t.s, 3.7 * t.s, 1, 0.75);
   const metti = (n: number, o: { x: number; z: number; s: number; giro: number } | Balza) => di(Math.floor(o.x / PEZZO), Math.floor(o.z / PEZZO)).natura[n].push(o);
-  for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') metti(CEDRI + t.v, { ...t, s: t.s * 0.74 }); else metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
+  for (const t of [...A.alberi, ...A.fondo]) if (Math.max(Math.abs(t.x), Math.abs(t.z)) > 240 && zonaDi(t.x, t.z).id === 'cedrombra') { const h = Math.abs(Math.sin(t.x * 7.31 + t.z * 3.17)) * 97 % 1; metti(CEDRI + t.v, { ...t, s: t.s * 0.74 * (0.9 + 0.2 * h), sy: t.s * 0.74 * (1.24 - 0.42 * h) }); } else metti(t.v, t); for (const b of balze()) metti(BALZE + b.v, b);
   // tre forme di cespuglio, scelte dal posto: il basso e largo sta di preferenza nel prato, l'arbusto sul bordo del bosco
   for (const c of A.cespugli) metti(2 + Math.floor((Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233)) * 437.5) % 3), c);
   for (const m of A.massi) metti(m.s <= 0.2 ? 8 : m.m === 'roccia_a' ? 5 : m.m === 'roccia_b' ? 6 : 7, m); for (const c of A.canne) metti(9, c); for (const c of A.felci) metti(10, c);
@@ -66,9 +66,9 @@ const BASE: Record<string, (s: number) => readonly [number, number, number]> = {
 /** Le matrici di piante e sassi di un quadrato, un elenco per tipo: posate sul pendio vero. */
 export function natura(tx: number, tz: number): Float32Array[] {
   const l = quadrato(tx, tz); return TIPI.map((nome, t) => { const v = l?.natura[t] ?? [], o = new Float32Array(v.length * 16); v.forEach((a, i) => {
-    if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: 0, ny: 1, nz: 0 }, a.giro, a.s, a.sy!); return; }
+    if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: a.px!, ny: Math.sqrt(1 - a.px! * a.px! - a.pz! * a.pz!), nz: a.pz! }, a.giro, a.s, a.sy!); return; }
     const base = nome.startsWith('albero') || nome.startsWith('cedro') ? BASE.a : nome.startsWith('cesp') ? BASE.c : nome === 'canna' ? BASE.n : nome === 'felce' || nome === 'ciuffo' ? BASE.f : BASE.r, [r, segue, giu] = base(a.s), p = appoggio(a.x, a.z, r, segue, giu);
-    const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1), sy = t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s;
+    const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1), sy = a.sy ?? (t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s);
     scrivi(o, i * 16, p, a.giro, s, sy); }); return o; });
 }
 /** Matrice: giro attorno all'asse, poi inclinata col pendio. */

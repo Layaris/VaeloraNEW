@@ -95,8 +95,9 @@ export function altezzaTerreno(x: number, z: number): number {
   const l = pianeQui(x, z), q = quadro(x, z); if (!l.length && !q.conche.length && !q.tratti.length && Math.max(Math.abs(x), Math.abs(z)) < 190) return terrenoVicino(x, z); // la valle vicina non cambia
   let h = terrenoScavato(x, z);
   if (l.length) { let w = 0, s = 0, m = 0; for (const p of l) { const d = lungo(x - p.x, z - p.z) - p.r; if (d > 15) continue; const k = 1 - liscio(0, 15, d), e = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += e; m += e * p.h; } if (s > 0) h = mescola(h, m / s + (h - m / s) * 0.13, w); }
-  if (x > 270 && z < -280) for (const [a, b, r, a2] of TUMULI) { const e = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (e < 1) h += a2 * (1 - e) ** 1.5; }
-  if (x < -330 && Math.abs(z) < 130) { const d = dalLago(x, z); if (d < 12) { h = mescola(LAGO.quota + 0.16, h, liscio(0.5, 12, d)); if (d < 0.5) h -= 3.2 * (1 - liscio(-9, 0.5, d)); const i = lungo(x - LAGO.isola.x, z - LAGO.isola.z) / LAGO.isola.r; if (i < 1.35) h = Math.max(h, mescola(LAGO.quota + 2.6, LAGO.quota - 3, liscio(0.25, 1.35, i))); } }
+  if (x > 270 && z < -280) for (const [a, b, r, a2] of TUMULI) { const e = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (e < 1) h += a2 * (r > 15 ? (1 - e) ** 1.5 : (1 - e) * liscio(1, 0.8, e)); }
+  { const u0 = x - CRIPTA.x, v0 = z - CRIPTA.z; if (Math.abs(u0) < 9 && Math.abs(v0) < 9) { const u = (u0 + v0) * 0.7071, v = (v0 - u0) * 0.7071; h += 1.15 * Math.exp(-(((Math.abs(u) - 4.9) / 1.35) ** 2)) * liscio(4.4, 1.2, v); } } // la terra è salita contro i fianchi della porta
+  if (x < -330 && Math.abs(z) < 130) { const d = dalLago(x, z); if (d < 12) { h = mescola(LAGO.quota + 0.16, h, liscio(0.5, 12, d)); if (d < 0.5) h -= 3.2 * (1 - liscio(-9, 0.5, d)); const u = x - LAGO.isola.x, w = z - LAGO.isola.z, a = Math.atan2(w, u), i = lungo(u, w) / (LAGO.isola.r * (1 + 0.20 * Math.sin(a * 2 + 0.7) + 0.13 * Math.sin(a * 3 + 2) + 0.06 * Math.sin(a * 7))) + (rumore(x * 0.35 + 3, z * 0.35) - 0.5) * 0.16; if (i < 1.35) h = Math.max(h, mescola(LAGO.quota + 3, LAGO.quota - 3, liscio(0.2, 1.35, i))); } }
   return h;
 }
 
@@ -120,7 +121,7 @@ function appoggioSu(altezzaTerreno: (x: number, z: number) => number, x: number,
 }
 /** Raggio della base, quanto segue il pendio e quanto affonda, per ogni cosa posata nella valle. Il client e le prove usano solo queste. */
 export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s + 0.16 * Math.max(0, s - 1)] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const, canna: (s: number) => [0.14 * s, 0, 0.1] as const };
-const DRITTI = /stendardo|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto|monolite|guglia_nera|manichino|cedro_nero|tenda/;
+const DRITTI = /stendardo|insegna|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto|monolite|guglia_nera|manichino|cedro_nero|tenda/;
 export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
   if (/portale|forgia|ponte|casa|padiglione|rovina_arco|torre|solco|porta_cripta/.test(p.m)) return null; // hanno le fondamenta
   const r = ({ staccionata: 1.05, staccionata_rotta: 1.2, tronco_caduto: 2.4, tana: 4.6, albero_secco: 0.8, ossa: 1.1, monolite: 0.9, monolite_b: 0.9, lastra: 1.3, guglia_nera: 1.9, falo: 0.8, manichino: 0.3, nido: 0.8, tenda: 2, cedro_nero: 2.6, bancarella: 2.4, carretto: 1.2, pozzo: 1, muretto: 2, rovina_blocchi: 1.4 } as Record<string, number>)[p.m] ?? 0.6; return [r * (p.s ?? 1), DRITTI.test(p.m) ? 0 : 1, 0.03 - (p.y ?? 0)];
@@ -196,7 +197,7 @@ export function pesiSuolo(x: number, z: number): [number, number, number, number
 /** Vero se lì c'è un oggetto dei luoghi nuovi. */
 const cosaVicina = (x: number, z: number, r: number) => { for (const p of POSE_TERRE) { const a = p.x - x, b = p.z - z, m = (p.m === 'solco' ? 1.5 : /cedro|porta|torre|tenda|tettoia|arco/.test(p.m) ? 3.4 : 1.1) + r; if (Math.abs(b) < (p.m === 'solco' ? 7 : m) && a * a < m * m) return true; } return false; };
 /** Quello che le terre nuove tolgono alla valle vicina: piante sui sentieri, nelle radure, sulla balza e nei passi. */
-const sgombro = (o: { x: number; z: number; s: number }, r: number) => { for (const p of pianeQui(o.x, o.z)) if (lungo(o.x - p.x, o.z - p.z) < p.r * (r > 0.5 ? 1 : 0.8) + r) return false; if (dalSentiero(o.x, o.z) < 3 + r || cosaVicina(o.x, o.z, r)) return false; if (r > 0.5 && balza(o.x, o.z) > 0 && balza(o.x, o.z) < 8) return false; const d = fuoriConca(o.x, o.z); return d > (r > 0.5 ? 9 : 5) && (d > 40 && (oltreBalza(o.x, o.z) < -1 || oltreBalza(o.x, o.z) > 6) || !storto(altezzaTerreno, o.x, o.z)); };
+const sgombro = (o: { x: number; z: number; s: number }, r: number) => { for (const p of pianeQui(o.x, o.z)) if (lungo(o.x - p.x, o.z - p.z) < p.r * (r > 0.5 ? 1 : 0.8) + r) return false; if (dalSentiero(o.x, o.z) < 3 + r || cosaVicina(o.x, o.z, r)) return false; if (r > 0.5 && balza(o.x, o.z) > 0 && balza(o.x, o.z) < 8) return false; const d = fuoriConca(o.x, o.z); return d > (r > 0.5 ? 9 : 5) && (d > 40 && (oltreBalza(o.x, o.z) < -5 || oltreBalza(o.x, o.z) > 10) || !storto(altezzaTerreno, o.x, o.z)); };
 { const N = NATURA_VICINA; N.alberi = N.alberi.filter((o) => sgombro(o, 1.8 * o.s)); N.fondo = N.fondo.filter((o) => sgombro(o, 1.8 * o.s)); N.massi = N.massi.filter((o) => sgombro(o, 0.95 * o.s)); for (const k of ['cespugli', 'felci', 'ciuffi', 'canne'] as const) N[k] = N[k].filter((o) => sgombro(o, 0.4 * o.s)); }
 const NATURA_NUOVA = naturaTerre(altezzaTerreno, (x, z) => { let d = 99; for (const p of pianeQui(x, z)) d = Math.min(d, lungo(x - p.x, z - p.z) - p.r); return d; }, pesiSuolo);
 for (const k of ['alberi', 'massi', 'cespugli', 'felci', 'ciuffi'] as const) (NATURA_NUOVA[k] as { x: number; z: number; s: number }[]) = (NATURA_NUOVA[k] as { x: number; z: number; s: number }[]).filter((o) => !cosaVicina(o.x, o.z, k === 'alberi' ? 1.6 : 0.6 * o.s));
@@ -206,7 +207,7 @@ export const NATURA_LUMERIA: typeof NATURA_VICINA = { alberi: [...NATURA_VICINA.
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA, POSE_TERRE);
 { const a = POSE_TERRE.find((p) => p.m === 'rovina_arco')!; for (const sx of [-1, 1]) ostacoliLumeria.push({ f: 'rett', ...puntoDi(a, sx * 2.65, 0), mx: 1.1, mz: 0.6, giro: a.giro * Math.PI / 180 }); }
 // le balze di roccia si vedono ripide, ma di traverso si salirebbero lo stesso: una fila fitta di appoggi le chiude davvero
-for (let x = -510; x <= 510; x += 2.5) for (let z = -510; z <= 510; z += 2.5) { const o = oltreBalza(x, z); if (o < 1) continue; const d = fuoriConca(x, z); if (d > 2 && (o < 4 || d < 5)) ostacoliLumeria.push({ f: 'cerchio', x, z, r: 1.9 }); }
+for (let x = -510; x <= 510; x += 2.5) for (let z = -510; z <= 510; z += 2.5) { const o = oltreBalza(x, z); if (o < 1) continue; const d = fuoriConca(x, z); if (d > 2 && (o < 6.5 || d < 5)) ostacoliLumeria.push({ f: 'cerchio', x, z, r: 1.9 }); }
 // il lago: vicino a riva si cammina nell'acqua bassa, più in là è fondo
 for (let k = 0; k < 64; k++) { const a = k * Math.PI / 32, c = Math.cos(a), s = Math.sin(a); let r = 30; while (dalLago(LAGO.x + c * r, LAGO.z + s * r) < -3) r += 0.5; ostacoliLumeria.push({ f: 'cerchio', x: LAGO.x + c * (r - 9), z: LAGO.z + s * (r - 9), r: 9 }); }
 

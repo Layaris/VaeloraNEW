@@ -13,9 +13,9 @@ from scheletro import V, norm, liscio, rx, ry, rz, eul, asse, perp, quat, curva,
 from base import Base, Unita
 FPS = 60
 DATI, SK = '', None         # cartella delle registrazioni e scheletro: li mette chi chiama (mosse.py)
-CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,), terra=(.06,))
+CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), lamas=(.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,), terra=(.06,))
 # chi parte prima e chi segue, in secondi: il bacino guida, il busto segue, il braccio e la lama arrivano
-GUIDA = dict(bac=-.012, bacr=-.020, pet=-.008, tes=-.014, lama=.004, ml=.012, gol=.012)
+GUIDA = dict(bac=-.012, bacr=-.020, pet=-.008, tes=-.014, lama=.004, lamas=.004, ml=.012, gol=.012)
 MORBIDO = .0085           # sigma della media nel tempo, in secondi
 
 def passo_moto(d, da, a, durata, coda, fps=240):
@@ -54,9 +54,9 @@ class Mossa:
                 grezzi.setdefault(k, []).append((t * durata, np.atleast_1d(np.array(v, float))))
         for k in CANALI:          # prima il petto, poi quello che si misura rispetto al petto
             if k not in grezzi and not s.can[k][0]: grezzi[k] = [(0., np.atleast_1d(np.array(CANALI[k], float)))]
-        for k in [k for k in CANALI if k not in ('md', 'ml', 'lama')] + ['md', 'ml', 'lama']:
+        for k in [k for k in CANALI if k not in ('md', 'ml', 'lama', 'lamas')] + ['md', 'ml', 'lama', 'lamas']:
             for t, v in grezzi.get(k, []):
-                if k in ('md', 'ml', 'lama'): v = (norm(v) if k == 'lama' else v) @ eul(s._v('pet', np.array([t]))[0])       # nello spazio del petto
+                if k in ('md', 'ml', 'lama', 'lamas'): v = (norm(v) if k in ('lama', 'lamas') else v) @ eul(s._v('pet', np.array([t]))[0])       # nello spazio del petto
                 s.can[k][0].append(t); s.can[k][1].append(v)
         if ciclo:
             for k, (T, Y) in s.can.items():
@@ -100,6 +100,7 @@ class Mossa:
                 W.append({n: D[n] for n in sk.ordine}); B.append(b); tip.append((g + l * .72, l, e)); s.info.append({**sk.info, 'P': {n: v.copy() for n, v in sk.P.items()}})
         giro()
         if sk.lama and all(float(p['due'][0]) > .999 for p in P): s._due_mani(sk, P, t[::F]); giro(); s.sposta_bacino = np.array(B); s.lame = tip; return W, s.sposta_bacino
+        if sk.coppia: s._coppia(sk, P, t[::F]); giro(); s.sposta_bacino = np.array(B); s.lame = tip; return W, s.sposta_bacino
         if s.ciclo: pronto = True; giro()
         for k in 'lr':            # la correzione del gomito si liscia nel tempo
             a = np.array([[i.get('tot_' + k, 0.)] for i in s.info])
@@ -128,6 +129,21 @@ class Mossa:
         v = v - np.array(b) * (v * np.array(b)).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); w = w * liscio(3, 9, sp); v = v / np.maximum(sp, 1e-6)[:, None]; o = dm.scegli(sk, righe, s.fps, s.ciclo, (v, w))
         for i, p in enumerate(P):
             for k in 'lr': p['e_' + k], p['s_' + k + '_'] = o['e_' + k][i], o['s_' + k][i]; p['q_' + k] = righe[i]['p_' + k]
+    def _coppia(s, sk, P, t):
+        """Due armi corte: come sopra, un braccio per volta, ognuno col filo dove va la sua lama. scias: tagli della sinistra; senza, valgono per tutte e due."""
+        import due_mani as dm; righe = []
+        for p in P:
+            sk.risolvi(p); w = sk.voglia; r = {}
+            for k in 'rl': a = sk._clavicola(p, k, w['Rt'], w['g_' + k], lambda n: sk.P.__setitem__(n, sk.P[sk.o[n][0]] + sk.D[sk.o[n][0]] @ (sk.H(n) - sk.H(sk.o[n][0]))) or sk.P[n]); r['a_' + k], r['g_' + k], r['b_' + k], r['p_' + k] = a.copy(), w['g_' + k], w['b_' + k], w['Rt'] @ norm(np.array(p['go' + k], float))
+            righe.append(r)
+        via = np.interp(t, np.arange(len(s.strada)) / 240, s.strada); tu = t / s.durata; filo = {}; tagli = getattr(s, 'tagli', None) or {}
+        for k, seg in (('r', 1), ('l', sk.coppia)):
+            b = np.array([r['b_' + k] for r in righe]) * seg; X = np.array([r['g_' + k] for r in righe]) + b * .30 - np.stack([0 * via, via, 0 * via], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(len(t))
+            for a, z in tagli.get(k, ()): w = np.maximum(w, liscio(a - .06, a + .04, tu) * (1 - liscio(z - .02, z + .10, tu)))
+            v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(2.5, 7, sp))
+        o = dm.scegli(sk, righe, s.fps, s.ciclo, filo)
+        for i, p in enumerate(P):
+            for k in 'lr': p['e_' + k], p['s_' + k + '_'] = o['e_' + k][i], o['s_' + k][i]; p['q_' + k] = righe[i]['p_' + k]
 def eul_n(A): return [eul(a) for a in A]
 class Registrata(Mossa):
     """Una mossa che parte da un movimento registrato (base.py). ritmo: (frazione della mossa, istante originale) decide dove correre e dove tenere;
@@ -151,7 +167,7 @@ class Registrata(Mossa):
         for k, L in (mondo or {}).items():      # lama e mani scritte nello spazio del mondo: si portano nel petto di quell'istante. None = resta il movimento registrato
             T_ = np.array([a * durata for a, _ in L]); R = eul_n(s.valori(T_)['pet']); ultimo = [v for _, v in L if v is not None]; Y = []
             for i, (_, v) in enumerate(L):
-                pieno = v is not None; v = v if pieno else min(((abs(j - i), w) for j, (_, w) in enumerate(L) if w is not None), key=lambda x: x[0])[1]; Y.append(np.r_[(V(*v) if k in ('gor', 'gol') else (norm(v) if k == 'lama' else V(*v)) @ R[i]), float(pieno)])
+                pieno = v is not None; v = v if pieno else min(((abs(j - i), w) for j, (_, w) in enumerate(L) if w is not None), key=lambda x: x[0])[1]; Y.append(np.r_[(V(*v) if k in ('gor', 'gol') else (norm(v) if k in ('lama', 'lamas') else V(*v)) @ R[i]), float(pieno)])
             s.sopra[k] = (list(T_), Y)
         y = -s.valori(t)['bac'][:, 1]; y = np.maximum.accumulate(sfuma(np.maximum(y - y[0], 0)[:, None], 6)[:, 0]); y = np.minimum(y - y[0], arrivo); s.strada = y + (arrivo - y) * liscio(.45 * durata, .95 * durata, t); s.__dict__.pop('_passi', None); s.__dict__.pop('_f', None)
     def _tempo(s, t): return curva(*s.rit, t)[:, 0]
@@ -166,7 +182,7 @@ class Registrata(Mossa):
         for k, (T_, Y) in getattr(s, 'sopra', {}).items(): z = curva(T_, Y, t); out[k] = out[k] * (1 - z[:, 3:]) + z[:, :3] * z[:, 3:]
         if s.guardia:             # la coda finisce nella guardia
             a, b = s.guardia; w = liscio(a * s.durata, b * s.durata, t)[:, None]; R = eul(GUARDIA['pet']); G = {**CANALI, **GUARDIA}
-            for k in CANALI: v = np.atleast_1d(np.array(G[k], float)); v = norm(v) @ R if k == 'lama' else v @ R if k in ('md', 'ml') else v; v = v + V(0, -s.arrivo, 0) if k == 'bac' else v; v = v + (V(0, 0, 360 * np.round(out[k][-1, 2] / 360)) if k in ('bacr', 'pet', 'tes') else 0); out[k] = out[k] * (1 - w) + v * w
+            for k in CANALI: v = np.atleast_1d(np.array(G[k], float)); v = norm(v) @ R if k in ('lama', 'lamas') else v @ R if k in ('md', 'ml') else v; v = v + V(0, -s.arrivo, 0) if k == 'bac' else v; v = v + (V(0, 0, 360 * np.round(out[k][-1, 2] / 360)) if k in ('bacr', 'pet', 'tes') else 0); out[k] = out[k] * (1 - w) + v * w
         return out
     def pianta(s, t):
         a = s.guardia[0] * s.durata if s.guardia else 1e9; tb = np.minimum(t, a)
@@ -234,7 +250,7 @@ def con(d, **k): return {**d, **k}
 # ------------------------------------------------------------------ pose di base
 FERMO = dict(bac=(-.062, .01, -.034), bacr=(-3, 5.0, -9), pet=(1, -3.5, -5), tes=(2, .5, 6), md=(-.365, -.04, -.575), lama=(-.32, -.68, -.66), ml=(.305, -.05, -.570), gor=(-.35, 1, 0), gol=(.40, 1, 0), pugno=.55)
 PF = dict(l=(.215, -.17, 24), r=(-.155, .06, -30))
-GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(8, 0, -26), pet=(13, 0, -32), tes=(5, 0, 0), md=(-.40, -.33, -.33), lama=(-.60, -.68, .47), ml=(.20, -.36, -.22), gor=(-.6, .35, -.7), gol=(.65, .3, -.7), pugno=.75, tr=8)
+GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(8, 0, -26), pet=(13, 0, -32), tes=(5, 0, 0), md=(-.40, -.33, -.33), lama=(-.73, -.53, .47), ml=(.20, -.36, -.22), gor=(-.6, .35, -.7), gol=(.65, .3, -.7), pugno=.75, tr=8)
 PG = dict(l=(.21, -.30, -5), r=(-.30, .18, -44))
 def P2(l, r): return dict(l=[l], r=[r])
 def respiro(k=1., per=1):
