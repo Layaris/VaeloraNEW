@@ -2,7 +2,7 @@
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
 import { pratiDi } from '@vaelora/shared';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
-import { natura, ostacoliDi, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE, varco } from './disposizione.ts';
+import { natura, ostacoliDi, puntoDi, POSTI_PERSONE, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE, varco } from './disposizione.ts';
 export * from './disposizione.ts';
 
 const mescola = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -159,8 +159,25 @@ NATURA_LUMERIA.massi = NATURA_LUMERIA.massi.filter((m) => { const e = m.s * 0.9;
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 
 const PRATI = pratiDi(lumeria.id, lumeria.branchi);
+// ---- le persone del Borgo: una lista sola, il client le disegna e la simulazione ne ricava i corpi
+/** L'incudine nel sistema della forgia, quanto il fabbro ne sta lontano (il martello deve cadere sul ferro) e da che parte è girato: di tre quarti di schiena rispetto alla piazza, come nella bozza. */
+const INCUDINE = { x: 3.95, z: 3.62 }, PASSO_INCUDINE = 0.86, VERSO_FABBRO = 2.3;
+/** Dove lavora il fabbro: davanti all'incudine vera, girato verso di lei. */
+export function postoFabbro(dir = VERSO_FABBRO) { const i = puntoDi(FORGIA, INCUDINE.x, INCUDINE.z); return { x: i.x - Math.sin(dir) * PASSO_INCUDINE, z: i.z - Math.cos(dir) * PASSO_INCUDINE, dir }; }
+export interface PersonaBorgo { id: string; modello: string; x: number; z: number; dir: number; tinta?: string }
+/** Quelle con cui si parla: il fabbro sta dove sta davvero l'incudine, anche se la forgia si sposta. */
+const PNG_LUMERIA = lumeria.png.map((p) => (p.id === 'fabbro' ? { ...p, ...postoFabbro() } : p));
+/** Tutte le persone davvero presenti: quelle della mappa e le comparse, che stanno nei POSTI_PERSONE o in un posto scritto nei dati. */
+export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p, modello: p.id })), ...(lumeria.comparse as { id: string; modello: string; x?: number; z?: number; dir?: number; tinta?: string }[]).map((c): PersonaBorgo => {
+  const q = POSTI_PERSONE.find((o) => o.id === c.id), x = c.x ?? q?.x, z = c.z ?? q?.z; if (x === undefined || z === undefined) throw new Error('comparsa senza posto: ' + c.id);
+  return { id: c.id, modello: c.modello, x, z, dir: c.dir ?? (q ? Math.atan2(q.guarda[0] - x, q.guarda[1] - z) : 0), tinta: c.tinta };
+})];
+/** Il corpo di una persona: l'eroe ci gira attorno, non ci passa dentro. */
+export const CORPO_PERSONA = 0.32;
+ostacoliLumeria.push(...PERSONE_BORGO.map((p): Ostacolo => ({ f: 'cerchio', x: p.x, z: p.z, r: CORPO_PERSONA })));
+
 export function caricaMappa(id: string): MappaSim {
   if (id !== lumeria.id) throw new Error('mappa sconosciuta: ' + id);
-  return { ...lumeria, altezza: altezzaLumeria, ostacoli: ostacoliLumeria, principianti: PRATI };
+  return { ...lumeria, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliLumeria, principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;
