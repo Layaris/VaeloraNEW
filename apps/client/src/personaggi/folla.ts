@@ -24,7 +24,7 @@ import { corpoDi } from '../gioco/corpi.ts';
 export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti alle figure anche se la scena è già pesante */ minimo: number; veri: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number; /** triangoli di tutto il quadro oltre cui i corpi veri dei vicini diminuiscono */ tetto: number; /** al massimo tanti triangoli per i corpi veri dei vicini */ corpi: number }> = {
   bassa: { triangoli: 25_000, minimo: 21_000, veri: 4, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000, tetto: 221_000, corpi: 30_000 },
   media: { triangoli: 74_000, minimo: 34_000, veri: 8, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000, tetto: 536_000, corpi: 60_000 },
-  alta: { triangoli: 98_000, minimo: 49_000, veri: 10, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_440_000, tetto: 1_485_000, corpi: 90_000 },
+  alta: { triangoli: 98_000, minimo: 38_000, veri: 10, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_440_000, tetto: 1_485_000, corpi: 90_000 },
   ultra: { triangoli: 240_000, minimo: 120_000, veri: 14, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000, tetto: 3_200_000, corpi: 200_000 },
 };
 export const POSTI = 160;
