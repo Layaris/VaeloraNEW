@@ -58,3 +58,4 @@ Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta cl
 
 ## Come si aggiunge una decisione
 `numero, domanda in una riga, opzioni con conseguenze, raccomandazione, data`. Quando Daniele risponde si sposta la risposta in docs/00 come regola [D] con la data.
+- **La carta della Valle ora costa molto (B, 25/12/2026)**: quella fine si calcola punto per punto in disparte e la valle è quattro volte più grande. A macchina carica la pagina di prova, che l'aspetta, è pronta dopo 60-100 secondi invece di 11-17; sul telefono è un lungo conto in sottofondo appena si entra. Proposta: usare `mappa_valle.webp`, già dipinta dalla parte A, e tenere il conto solo per le mappe che non l'hanno. Cambia l'aspetto della minimappa, quindi prima il revisore: non fatto. Nelle prove `carta=0` chiede una carta piccola.
