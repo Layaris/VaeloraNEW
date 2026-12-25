@@ -4,6 +4,7 @@
 // CHI=guerriera, CHI=ninja_f: stessi pezzi sul corpo di lei (per_lei.py). Il file porta solo la forma: le immagini sono quelle di pesante_l*.glb e pesante_n_l*.glb.
 // CHI=eclissario, eclissario_f, sciamana, sciamana_f: la veste ricca dei maghi (maghi/ricetta.py --pesante 1), ognuna con immagini sue.
 // CHI=ninja: la sua armatura (ninja/pesante), con immagini sue, sul suo corpo; faretra, foderi e pugnali restano maglie a parte con il loro nome.
+import { ginocchi } from '../../ginocchi.mjs';
 import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, compactPrimitive, meshopt, dequantize, mergeDocuments, unpartition } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { readFileSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
@@ -52,7 +53,7 @@ async function livello(l, lato, rapporto, errore, taglio) {
   s1.dispose(); await vecchio.transform(prune({ keepLeaves: true, keepExtras: true, keepAttributes: true }), unpartition());
   const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
   if (lato) await vecchio.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 3.2, slots: /normal/i, generateMipmap: true, imageDecoder: im(Math.round(lato * .6875 / 4) * 4), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 220, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 245, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }));
-  await vecchio.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' })); const f = `${P}pesante${F}_l${l}.glb`; await io.write(f, vecchio); console.log('FATTO', `pesante${F}_l${l}.glb`, 'corpo', t0, '+ armatura', t1, '=', t0 + t1, 'triangoli', (statSync(f).size / 1e6).toFixed(2), 'MB');
+  await vecchio.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' })); if (!NINJA && !MAGHI) console.log('ginocchiere:', ginocchi(vecchio)); const f = `${P}pesante${F}_l${l}.glb`; await io.write(f, vecchio); console.log('FATTO', `pesante${F}_l${l}.glb`, 'corpo', t0, '+ armatura', t1, '=', t0 + t1, 'triangoli', (statSync(f).size / 1e6).toFixed(2), 'MB');
 }
 // lontano (l2) niente immagini: usa quelle del medio
 const QUALI = (process.env.LIVELLI ?? '0,1,2').split(',').map(Number); for (const [l, ...k] of (MAGHI ? [[0, 1536, .60, .010, .5], [1, 768, .27, .030, .45], [2, 0, .11, .08, .4]] : NINJA ? [[0, 1536, .52, .012, .5], [1, 768, .24, .035, .45], [2, 0, .13, .08, .4]] : [[0, 2048, .292, .018, .5], [1, 1024, .118, .045, .45], [2, 0, .070, .10, .4]])) if (QUALI.includes(l)) await livello(l, LEI ? 0 : k[0], ...k.slice(1));

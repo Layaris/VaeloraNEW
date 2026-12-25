@@ -8,6 +8,7 @@ const DOVE = '/modelli/personaggi/', TAU = Math.PI * 2;
 /** quante volte si infittisce il foglio per disegnarlo */ const FINE = 3, CF = (C - 1) * FINE + 1, RF = (R - 1) * FINE + 1;
 /** mantellina e cappuccio: giri e fasce */ const G = 48, F = 8, H = 10; /** olivella del fermaglio */ const OG = 8, OL = 8;
 /** quanto può stringersi una piega larga quattro punti */ const APERTO = 0.8;
+/** le pieghe del telo, da -1 (valle) a 1 (cresta) */ const piegaDi = (u: number, v: number) => (Math.sin(u * 44 + 1.2 * Math.sin(v * 3)) * 0.7 + 0.4 * Math.sin(u * 71 + 2)) / 1.1;
 const PASSO = 1 / 60, SVELTA = 0.066;
 
 // ------------------------------------------------------------------ la sagoma del corpo, a riposo
@@ -35,16 +36,16 @@ export function taglia(r: Riposo): Taglio {
   const P = punti(r), y = (o: string) => r.ossa.get(o)!.getWorldPosition(new THREE.Vector3()), spalla = y('upperarm_l'), collo = y('neck_01'), O = new THREE.Vector3(0, spalla.y - 0.09, (spalla.z + collo.z) / 2), alto = y('head').y;
   // quanto sporge il corpo in ogni direzione vista dal petto: il massimo dentro un cono stretto, poi lisciato. È la forma di un panno appoggiato sopra
   const E0 = 1.02, E1 = -0.30, righe = 14, raggio = new Float32Array(G * righe), e = (j: number) => E0 + (E1 - E0) * j / (righe - 1);
-  for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { verso(i / G * TAU, e(j), d); let m = 0.08; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3], Y = P.pos[k * 3 + 1] - O.y, z = P.pos[k * 3 + 2] - O.z, t = x * d.x + Y * d.y + z * d.z; if (t > m && t * t > 0.975 * (x * x + Y * Y + z * z)) m = t; } raggio[j * G + i] = m; }
+  for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { verso(i / G * TAU, e(j), d); let m = 0.08; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3], Y = P.pos[k * 3 + 1] - O.y, z = P.pos[k * 3 + 2] - O.z, t = x * d.x + Y * d.y + z * d.z; if (t > m && t * t > 0.984 * (x * x + Y * Y + z * z)) m = t; } raggio[j * G + i] = m; }
   for (let v = 0; v < 3; v++) { const s = raggio.slice(); for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { let t = 0, w = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const jj = Math.min(righe - 1, Math.max(0, j + a)), k = (a ? 1 : 2) * (b ? 1 : 2); t += s[jj * G + (i + b + G) % G] * k; w += k; } raggio[j * G + i] = Math.max(t / w, s[j * G + i] * 0.94); } }
   const su = (a: number, el: number, fuori: number) => { const x = ((a / TAU * G) % G + G) % G, i = Math.floor(x), j = THREE.MathUtils.clamp((el - E0) / (E1 - E0) * (righe - 1), 0, righe - 1.001), k = Math.floor(j), fx = x - i, fy = j - k, g = (b: number, c: number) => raggio[c * G + b % G]; return verso(a, el, new THREE.Vector3()).multiplyScalar((g(i, k) * (1 - fx) + g(i + 1, k) * fx) * (1 - fy) + (g(i, k + 1) * (1 - fx) + g(i + 1, k + 1) * fx) * fy + fuori).add(O); };
   const dietro = (a: number) => (1 - Math.cos(a)) / 2; // 0 davanti, 1 dietro
   // mantellina: dal collo alla spalla; davanti è corta e aperta a V, dietro copre l'attacco del telo
-  const mantellina: THREE.Vector3[] = []; for (let j = 0; j <= F; j++) for (let i = 0; i <= G; i++) { const t = j / F, apre = 0.03 + 0.62 * t ** 1.4, a = apre + i / G * (TAU - 2 * apre), b = dietro(a), giu = THREE.MathUtils.lerp(0.16, -0.17, Math.min(1, b * 2.4)) , piega = 0.006 * t * Math.sin(a * 11 + 1.3) + 0.004 * t * Math.sin(a * 19); mantellina.push(su(a, THREE.MathUtils.lerp(0.98, giu, t), 0.017 + 0.010 * t + piega)); }
+  const mantellina: THREE.Vector3[] = []; for (let j = 0; j <= F; j++) for (let i = 0; i <= G; i++) { const t = j / F, apre = 0.03 + 0.62 * t ** 1.4, a = apre + i / G * (TAU - 2 * apre), b = dietro(a), giu = THREE.MathUtils.lerp(0.16, -0.17, Math.min(1, b * 2.4)) , piega = (0.0075 * Math.sin(a * 11 + 1.3) + 0.0045 * Math.sin(a * 19)) * t * (0.35 + 0.65 * b); mantellina.push(su(a, THREE.MathUtils.lerp(0.98, giu, t), 0.007 + 0.008 * t + piega)); }
   // cappuccio abbassato: un rotolo attorno al collo, sottile davanti e gonfio dietro, che cade fra le spalle
   const cappuccio: THREE.Vector3[] = []; for (let j = 0; j <= H; j++) for (let i = 0; i <= G; i++) {
-    const a = i / G * TAU, b = dietro(a), s = j / H * TAU, g = b * b * (3 - 2 * b), c = su(a, THREE.MathUtils.lerp(0.80, 0.86, b), 0.012 + 0.030 * g), largo = THREE.MathUtils.lerp(0.017, 0.050, g), lungo = THREE.MathUtils.lerp(0.020, 0.072, g), sotto = Math.max(0, -Math.sin(s)); d.set(Math.sin(a), 0, Math.cos(a));
-    const ruga = 1 + 0.10 * Math.sin(a * 7 + s * 2) * g + 0.06 * Math.sin(a * 13 - s * 3); c.addScaledVector(d, Math.cos(s) * largo * ruga + sotto * 0.030 * g).setY(c.y + Math.sin(s) * lungo * ruga - sotto * sotto * 0.085 * g ** 3 - 0.012 * g); cappuccio.push(c); }
+    const a = i / G * TAU, b = dietro(a), s = j / H * TAU, g = b * b * (3 - 2 * b), c = new THREE.Vector3(), largo = THREE.MathUtils.lerp(0.010, 0.026, g), lungo = THREE.MathUtils.lerp(0.014, 0.046, g), sotto = Math.max(0, -Math.sin(s)); /* il giro si appoggia alla media di un bel pezzo di spalla: niente spigoli dove comincia il trapezio */ for (let k = -5; k <= 5; k++) c.addScaledVector(su(a + k * 0.13, THREE.MathUtils.lerp(0.80, 0.86, b), 0.008 + 0.012 * g), 1 / 11); { const v = su(a, THREE.MathUtils.lerp(0.80, 0.86, b), 0), r = Math.hypot(v.x - O.x, v.z - O.z), r1 = Math.hypot(c.x - O.x, c.z - O.z); if (r1 < r + 0.006) { c.x = O.x + (c.x - O.x) * (r + 0.006) / r1; c.z = O.z + (c.z - O.z) * (r + 0.006) / r1; } } d.set(Math.sin(a), 0, Math.cos(a));
+    const ruga = 1 + 0.15 * Math.sin(a * 7 + s * 2) * g + 0.07 * Math.sin(a * 13 - s * 3); c.addScaledVector(d, Math.cos(s) * largo * ruga + sotto * 0.020 * g).setY(c.y + Math.sin(s) * lungo * ruga - sotto * sotto * 0.085 * g ** 3 - 0.012 * g); cappuccio.push(c); }
   // fermaglio: un'olivella di corno, messa di traverso dove le due falde si toccano
   const fermaglio: THREE.Vector3[] = [], centro = su(0, 0.80, 0.030); for (let j = 0; j <= OL; j++) for (let i = 0; i <= OG; i++) { const t = j / OL, a = i / OG * TAU, g = 0.0095 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 4)) * (1 - 0.22 * Math.exp(-(((t - 0.5) / 0.09) ** 2))); fermaglio.push(new THREE.Vector3((t - 0.5) * 0.062, Math.sin(a) * g + (t - 0.5) * 0.012, Math.cos(a) * g).add(centro)); }
   // telo: parte sotto la mantellina e scende fin quasi alle caviglie, più largo in basso
@@ -62,19 +63,25 @@ let stoffa: THREE.MeshStandardMaterial | null = null;
 function materiale() {
   if (stoffa) return stoffa; const c = new THREE.TextureLoader(), t = (f: string, colore: boolean) => { const x = c.load(DOVE + f); x.flipY = false; x.wrapS = THREE.RepeatWrapping; x.anisotropy = 4; if (colore) x.colorSpace = THREE.SRGBColorSpace; return x; };
   stoffa = new THREE.MeshStandardMaterial({ name: 'mantello', map: t('mantello_colore.webp', true), normalMap: t('mantello_rilievo.webp', false), roughness: 0.94, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, alphaTest: 0.5, vertexColors: true }); opaco(stoffa); const prima = stoffa.onBeforeCompile;
-  // la fodera è più scura e senza toppe: si vede quando il vento lo alza
-  stoffa.onBeforeCompile = (s, r) => { prima.call(stoffa!, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.052, .046, .044) * (.6 + 2.2 * dot(diffuseColor.rgb, vec3(.33)) / .1 * .25);'); }; stoffa.customProgramCacheKey = () => 'mantello-opaco'; return stoffa;
+  // La fodera è più scura e senza toppe: si vede quando il vento lo alza. Le sue valli sono le creste di fuori, e in alto, contro la schiena, arriva poca luce.
+  // Il dritto del mantello si disegna qualche centimetro più vicino a chi guarda: una spalla, una cintura o un fodero che gli stanno appena sotto non lo bucano mai.
+  stoffa.onBeforeCompile = (s, r) => { prima.call(stoffa!, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 posto; varying vec3 vPosto;').replace('#include <project_vertex>', `#include <project_vertex>
+vPosto = posto; { float fuori = posto.x * smoothstep(.02, .30, dot(normalize(transformedNormal), normalize(-mvPosition.xyz))); vec4 qui = projectionMatrix * vec4(mvPosition.xyz * (1. - min(.5, fuori / max(.1, length(mvPosition.xyz)))), 1.); gl_Position.z = qui.z / qui.w * gl_Position.w; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPosto;').replace('#include <color_fragment>', `#include <color_fragment>
+if (gl_FrontFacing) diffuseColor.rgb *= .74 + .36 * smoothstep(-.8, .6, vPosto.y); else { float trama = dot(diffuseColor.rgb, vec3(.33)) / .1; diffuseColor.rgb = vec3(.046, .044, .052) * (.55 + .5 * trama) * mix(.30, 1.45, smoothstep(-.75, .75, -vPosto.y)) * mix(.45, 1.1, smoothstep(0., .7, vPosto.z)); }`); };
+  stoffa.customProgramCacheKey = () => 'mantello-opaco-2'; return stoffa;
 }
 /** quello che non cambia mai: facce, trama, ombre dipinte */
-let comune: { indice: THREE.BufferAttribute; uv: THREE.BufferAttribute; colore: THREE.BufferAttribute; n: number } | null = null;
+let comune: { indice: THREE.BufferAttribute; uv: THREE.BufferAttribute; colore: THREE.BufferAttribute; /** quanto sta sopra a quello che copre (metri), piega, altezza */ posto: THREE.BufferAttribute; n: number } | null = null;
 function fissi() {
-  if (comune) return comune; const I: number[] = [], uv: number[] = [], col: number[] = []; let da = 0;
-  const foglio = (cc: number, rr: number, U: (u: number, v: number) => [number, number], ombra: (u: number, v: number) => number, gira = false) => { for (let j = 0; j < rr; j++) for (let i = 0; i < cc; i++) { const u = i / (cc - 1), v = j / (rr - 1), o = ombra(u, v); uv.push(...U(u, v)); col.push(o, o, o); if (i < cc - 1 && j < rr - 1) { const a = da + j * cc + i, b = a + 1, c = a + cc, e = c + 1; if (gira) I.push(a, c, b, b, c, e); else I.push(a, b, c, b, e, c); } } da += cc * rr; };
-  foglio(CF, RF, (u, v) => [u, v * 0.7495], (u, v) => 0.62 + 0.38 * Math.min(1, v * 7), true);
-  foglio(G + 1, F + 1, (u, v) => [u * 1.0, 0.755 + v * 0.243], (_u, v) => 0.55 + 0.45 * Math.min(1, v * 2.2), true);
-  foglio(G + 1, H + 1, (u, v) => [u * 1.0, 0.76 + 0.13 * (0.5 - 0.5 * Math.cos(v * TAU))], (_u, v) => 0.50 + 0.50 * (0.5 + 0.5 * Math.sin(v * TAU + 0.6)), false);
-  foglio(OG + 1, OL + 1, (u, v) => [0.262 + u * 0.05, 0.395 + v * 0.04], (_u, v) => 1.0 + 0.9 * Math.sin(v * Math.PI), true);
-  comune = { indice: new THREE.BufferAttribute(new Uint16Array(I), 1), uv: new THREE.BufferAttribute(new Float32Array(uv), 2), colore: new THREE.BufferAttribute(new Float32Array(col), 3), n: da }; return comune;
+  if (comune) return comune; const I: number[] = [], uv: number[] = [], col: number[] = [], posto: number[] = []; let da = 0;
+  const foglio = (cc: number, rr: number, U: (u: number, v: number) => [number, number], ombra: (u: number, v: number) => number, gira: boolean, dove: (u: number, v: number) => [number, number, number]) => { for (let j = 0; j < rr; j++) for (let i = 0; i < cc; i++) { const u = i / (cc - 1), v = j / (rr - 1), o = ombra(u, v); uv.push(...U(u, v)); col.push(o, o, o); posto.push(...dove(u, v)); if (i < cc - 1 && j < rr - 1) { const a = da + j * cc + i, b = a + 1, c = a + cc, e = c + 1; if (gira) I.push(a, c, b, b, c, e); else I.push(a, b, c, b, e, c); } } da += cc * rr; };
+  foglio(CF, RF, (u, v) => [u, v * 0.7495], (u, v) => 0.62 + 0.38 * Math.min(1, v * 7), true, (u, v) => [0.06 * Math.min(1, Math.min(u, 1 - u) * 8), piegaDi(u, v) * Math.min(1, v * 4), v]);
+  foglio(G + 1, F + 1, (u, v) => [u * 1.0, 0.755 + v * 0.243], (_u, v) => 0.55 + 0.45 * Math.min(1, v * 2.2), true, (u, v) => [0.07 * (1 - 0.6 * v) * Math.min(1, Math.min(u, 1 - u) * 10), 0.5, v]);
+  foglio(G + 1, H + 1, (u, v) => [u * 1.0, 0.76 + 0.13 * (0.5 - 0.5 * Math.cos(v * TAU))], (_u, v) => 0.50 + 0.50 * (0.5 + 0.5 * Math.sin(v * TAU + 0.6)), false, () => [0.02, 0.5, 1]);
+  foglio(OG + 1, OL + 1, (u, v) => [0.262 + u * 0.05, 0.395 + v * 0.04], (_u, v) => 1.0 + 0.9 * Math.sin(v * Math.PI), true, () => [0.075, 0.5, 1]);
+  comune = { indice: new THREE.BufferAttribute(new Uint16Array(I), 1), uv: new THREE.BufferAttribute(new Float32Array(uv), 2), colore: new THREE.BufferAttribute(new Float32Array(col), 3), posto: new THREE.BufferAttribute(new Float32Array(posto), 3), n: da }; return comune;
 }
 
 // ------------------------------------------------------------------ addosso
@@ -96,9 +103,9 @@ export class Mantello {
     const fila = (a: string, b: string | null, r: number[], piatto: number) => { const x = ossa.get(a), y = b ? ossa.get(b) : x; if (x && y) this.file.push({ a: x, b: y, punta: b ? null : x.position.clone(), r, piatto }); };
     for (const l of ['l', 'r']) { fila('thigh_' + l, 'calf_' + l, [0.12 + f0, 0.125 + f0, 0.125 + f0, 0.115 + f0], 1); fila('calf_' + l, 'foot_' + l, [0.13 + f0, 0.13, 0.12, 0.10], 1); }
     for (const [k, o] of ossa) if (/^(blu|rosso)_/.test(k)) { const g = o.children.find((q) => (q as THREE.Bone).isBone && ossa.has(q.name)), largo = 0.10; fila(k, g ? g.name : null, [largo, largo, largo], 0.42 + f0 * 4); }
-    this.busto = this.file.reduce((n, l) => n + l.r.length, 0) * 5; for (const l of ['l', 'r']) fila('spine_03', 'upperarm_' + l, [0.10, 0.092, 0.076], 1); /* le spalle solo sul disegno: nella simulazione accartoccerebbero il bordo */
+    this.busto = this.file.reduce((n, l) => n + l.r.length, 0) * 5; for (const l of ['l', 'r']) { fila('spine_03', 'upperarm_' + l, [0.10, 0.092, 0.076], 1); fila('lowerarm_' + l, 'hand_' + l, [0.075, 0.075, 0.07], 1); fila('hand_' + l, 'middle_01_' + l, [0.075, 0.08], 1); } /* spalle, avambracci e mani solo sul disegno: nella simulazione accartoccerebbero il bordo */
     this.palle = new Float32Array(this.file.reduce((n, l) => n + l.r.length, 0) * 5);
-    const f = fissi(), g = new THREE.BufferGeometry(); this.pos = new Float32Array(f.n * 3); this.nor = new Float32Array(f.n * 3); g.setIndex(f.indice); g.setAttribute('uv', f.uv); g.setAttribute('color', f.colore);
+    const f = fissi(), g = new THREE.BufferGeometry(); this.pos = new Float32Array(f.n * 3); this.nor = new Float32Array(f.n * 3); g.setIndex(f.indice); g.setAttribute('uv', f.uv); g.setAttribute('color', f.colore); g.setAttribute('posto', f.posto);
     for (const [k, v] of [['position', this.pos], ['normal', this.nor]] as const) { const a = new THREE.BufferAttribute(v, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
     this.maglia = new THREE.Mesh(g, materiale()); this.maglia.name = 'mantello'; this.maglia.castShadow = this.maglia.receiveShadow = true; radice.add(this.maglia);
   }
@@ -152,7 +159,7 @@ export class Mantello {
     for (let g = 0; g < RF; g++) { const j = Math.min(R - 2, Math.floor(g / FINE)); cr(g / FINE - j); for (let f = 0; f < CF; f++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const o = (a(j + k - 1, R - 1) * CF + f) * 3; X += B[k] * S[o]; Y += B[k] * S[o + 1]; Z += B[k] * S[o + 2]; } const o = (g * CF + f) * 3; if (g > 1 && sopra) { const v = this.indietro(X, Y, Z, 0.018); if (v > 0) { X += this.dietro.x * v; Z += this.dietro.z * v; } } P[o] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; P[o + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; P[o + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; } }
     let o = CF * RF * 3; for (const l of this.seguono) { p.set(0, 0, 0); for (let k = 0; k < l.ossa.length; k++) p.addScaledVector(q.copy(l.l[k]).applyMatrix4(l.ossa[k].matrixWorld), l.w[k]); p.applyMatrix4(this.inv); P[o++] = p.x; P[o++] = p.y; P[o++] = p.z; }
     this.luci(0, CF, RF, false, -1); // le pieghe: canne che nascono sotto la mantellina e si aprono scendendo
-    const N = this.nor; for (let g = 1; g < RF; g++) for (let f = 0; f < CF; f++) { const k = (g * CF + f) * 3, v = g / (RF - 1), u = f / (CF - 1), s = (0.016 * Math.min(1, v * 4) * (0.7 + 0.5 * v)) * (Math.sin(u * 44 + 1.2 * Math.sin(v * 3)) * 0.7 + 0.4 * Math.sin(u * 71 + 2)) * Math.min(1, Math.min(u, 1 - u) * 14); P[k] += N[k] * s; P[k + 1] += N[k + 1] * s; P[k + 2] += N[k + 2] * s; }
+    const N = this.nor; for (let g = 1; g < RF; g++) for (let f = 0; f < CF; f++) { const k = (g * CF + f) * 3, v = g / (RF - 1), u = f / (CF - 1), s = (0.021 * Math.min(1, v * 4) * (0.7 + 0.5 * v)) * piegaDi(u, v) * Math.min(1, Math.min(u, 1 - u) * 14); P[k] += N[k] * s; P[k + 1] += N[k + 1] * s; P[k + 2] += N[k + 2] * s; }
     this.luci(0, CF, RF, false, -1); this.luci(CF * RF, G + 1, F + 1, false, -1); this.luci(CF * RF + (G + 1) * (F + 1), G + 1, H + 1, true, 1, true); this.luci(CF * RF + (G + 1) * (F + H + 2), OG + 1, OL + 1, true, -1); const A = this.maglia.geometry.attributes; A.position.needsUpdate = A.normal.needsUpdate = true;
   }
   private luci(da: number, cc: number, rr: number, giro: boolean, segno: number, anello = false) {
