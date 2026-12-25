@@ -231,7 +231,7 @@ async function avvia() {
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');
   if (manuale) await (mondo as { pronto?: () => Promise<void> }).pronto?.(); // gli scatti aspettano che la valle sia tutta al suo posto
-  bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); passo(1 / 60); potenziamenti.mostra(true); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista, pos, mappa.altezza, DATI_LUMERIA.branchi, () => new AltroGiocatore(crea(), regno === 'solenne' ? 'umbrar' : 'solenne').luccica(potenziamenti, true)); } catch (e) { console.error('provini', e); } await motore.prepara(); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
+  bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); passo(1 / 60); potenziamenti.mostra(true); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista, pos, mappa.altezza, DATI_LUMERIA.branchi, () => [new AltroGiocatore(crea(), 'solenne'), new AltroGiocatore(crea(), 'umbrar'), new AltroGiocatore(crea(), 'umbrar').luccica(potenziamenti, true)]); } catch (e) { console.error('provini', e); } await motore.prepara(); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
   bagliore.scorda(diProva ?? partita?.aspettoMio);
   if (parametri.has('azione')) azioni.chiedi(parametri.get('azione')!, tempo);
   if (parametri.has('ferma')) { const n = numero('ferma', 30), l = numero('lento', 1); for (let i = 0; i < n; i++) passo((1 / 60) * l); }

@@ -13,7 +13,9 @@ export function rendiPigro(radice: THREE.Object3D, spie?: string[]) {
   if (pigri.has(radice)) return;
   const stato: Pigro = { giro: 1, mosso: true }, ultima = new THREE.Matrix4(), ossa = (spie ?? []).map((n) => radice.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o), viste = new Float64Array(ossa.length * 7).fill(NaN), pieno = radice.updateMatrixWorld;
   pigri.set(radice, stato);
-  const spia = () => { let cambia = false, k = 0; for (const { quaternion: q, position: p } of ossa) for (const v of [q.x, q.y, q.z, q.w, p.x, p.y, p.z]) { if (viste[k] !== v) { viste[k] = v; cambia = true; } k++; } return cambia; };
+  const spia = () => { // niente elenchi provvisori: si passa di qui a ogni fotogramma per ogni persona
+    let cambia = false; for (let i = 0, k = 0; i < ossa.length; i++, k += 7) { const q = ossa[i].quaternion, p = ossa[i].position; if (viste[k] === q.x && viste[k + 1] === q.y && viste[k + 2] === q.z && viste[k + 3] === q.w && viste[k + 4] === p.x && viste[k + 5] === p.y && viste[k + 6] === p.z) continue;
+      cambia = true; viste[k] = q.x; viste[k + 1] = q.y; viste[k + 2] = q.z; viste[k + 3] = q.w; viste[k + 4] = p.x; viste[k + 5] = p.y; viste[k + 6] = p.z; } return cambia; };
   radice.updateMatrixWorld = function (forza?: boolean) {
     if (forza) return pieno.call(this, true); // chi lo chiede a mano vuole il risultato adesso
     if (!this.visible) return; this.updateMatrix(); const spostato = !ultima.equals(this.matrix); if (spostato) ultima.copy(this.matrix); const posa = ossa.length > 0 && spia();
