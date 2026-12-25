@@ -9,7 +9,7 @@ ELSA, LAMA, COPPIA = .0, 0., -1      # niente presa a due mani; -1: a sinistra l
 # ritmi in un posto solo, secondi: durata dei cinque colpi base (docs/19) e frazione dell'istante forte (packages/sim: 0,40 dell'intervallo). In gioco si allungano o stringono sull'intervallo vero, 1 / 2,35 = 0,43 s
 RITMI = dict(attacco1=(.38, .40), attacco2=(.38, .40), attacco3=(.50, .40), attacco4=(.45, .40), attacco5=(.70, .40))
 CODA = .42
-FERMO = dict(bac=(.045, .012, -.045), bacr=(-2, -5, 6), pet=(4, 4, 3), tes=(4, -1.5, -5), md=(-.330, -.09, -.545), lama=(-.20, -.66, -.72), ml=(.315, -.02, -.555), lamas=(.16, .84, -.52), gor=(-.55, .85, -.2), gol=(.50, .9, -.2), pugno=.9)
+FERMO = dict(bac=(.045, .012, -.045), bacr=(-2, -5, 6), pet=(4, 4, 3), tes=(4, -1.5, -5), md=(-.300, -.06, -.555), lama=(-.16, -.62, -.77), ml=(.215, -.255, -.360), lamas=(.62, .66, -.42), gor=(-.45, .9, -.2), gol=(.70, .65, -.3), pugno=.9)
 PF = dict(l=(.125, .035, 26), r=(-.190, -.150, -22))
 GUARDIA = dict(bac=(-.01, .02, -.205), bacr=(9, 0, -34), pet=(20, 0, -44), tes=(2, 0, -2), md=(-.30, -.20, -.32), lama=(-.26, -.92, .30), ml=(.10, -.45, -.18), lamas=(.86, .02, -.50), gor=(-.75, .6, -.45), gol=(.75, .1, -.75), pugno=.9, tr=16)
 PG = dict(l=(.13, -.31, -6), r=(-.16, .25, -60))
