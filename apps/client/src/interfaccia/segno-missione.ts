@@ -27,10 +27,10 @@ const FOGLIO = `
 @keyframes segno-m{50%{transform:translateY(-4u)}}@media(prefers-reduced-motion:reduce){.segno-m canvas{animation:none}}.con-finestra .segni-missione{display:none}`;
 export function creaSegnoMissione(cx: Contesto) {
   if (!document.getElementById('stile-segno-m')) { const s = document.createElement('style'); s.id = 'stile-segno-m'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
-  const suolo = el('div', 'segni-missione'), segni = new Map<string, { n: HTMLElement; tipo: string }>(); cx.radice.prepend(suolo);
+  const suolo = el('div', 'segni-missione'), segni = new Map<string, { n: HTMLElement; tipo: string }>(); cx.radice.prepend(suolo); /** chi ha che cosa si rilegge cinque volte al secondo, o subito se cambia la scheda: a ogni fotogramma creava memoria per niente */ let chi = new Map<string, Pergamena>(), stato: Archivio['stato'] | undefined, fatto = -9;
   return {
     /** cima: dove è finito il nome di qualcuno, se si legge */ aggiorna(v: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined, copreNomi: (id: number, x: number, y: number, g: number) => boolean) {
-      const chi = missioniDi(cx.arch); for (const [id, s] of segni) if (chi.get(id) !== s.tipo) { s.n.remove(); segni.delete(id); } if (!chi.size) return; const visti = new Set<string>();
+      if (cx.arch.stato !== stato || Math.abs(cx.arch.ora - fatto) > 0.2) { stato = cx.arch.stato; fatto = cx.arch.ora; chi = missioniDi(cx.arch); } for (const [id, s] of segni) if (chi.get(id) !== s.tipo) { s.n.remove(); segni.delete(id); } if (!chi.size) return; const visti = new Set<string>();
       for (const [id, e] of cx.arch.enti) {
         const tipo = e.e.tipo === 'png' && chi.get(e.e.modello); if (!tipo || visti.has(e.e.modello)) continue; const testa = v.sulloSchermo(id, sopraTesta(e.e)); if (!testa) continue; const p = { ...testa }, c = cima(id); visti.add(e.e.modello);
         let s = segni.get(e.e.modello); if (!s) { segni.set(e.e.modello, (s = { n: el('div', 'segno-m ' + tipo, iconaSegno(tipo)), tipo })); suolo.append(s.n); }
