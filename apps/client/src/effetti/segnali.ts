@@ -44,6 +44,17 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
     if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2, f.larghezza / 2, 0, f.lunghezza); else this.adagia(p.mesh, x, z, dir, -f.raggio, f.raggio, -f.raggio, f.raggio);
     p.id = id; p.da = this.tempo.value; p.durata = durata; p.libero = false; p.mesh.visible = true;
   }
+  /** il cerchio di luce di un duello: un filo a terra e una tenda bassa che sale e svanisce */
+  private recinto: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null; private recintoDi = '';
+  duello(d: { x: number; z: number; raggio: number } | null) {
+    if (!d) { if (this.recinto) this.recinto.visible = false; return; } const n = 96;
+    const m = (this.recinto ??= (() => { const g = new THREE.BufferGeometry(), idx: number[] = [], uv: number[] = []; for (let i = 0; i <= n; i++) for (const v of [0, 1]) uv.push(i / n, v); for (let i = 0; i < n; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((n + 1) * 6), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      const q = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { tempo: this.tempo }, ...FUSIONE, side: THREE.DoubleSide, vertexShader: 'varying vec2 vP; void main(){ vP=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: `varying vec2 vP; uniform float tempo; void main(){ float o=sin(vP.x*188.5+tempo*1.3)*.5+.5, s=sin(vP.x*75.4-tempo*2.1)*.5+.5; float alto=.35+.4*o*s; float a=smoothstep(.07,.0,vP.y)*.95+smoothstep(alto,0.,vP.y)*.30; if(a<.01) discard; gl_FragColor=vec4(mix(vec3(1.3,.82,.30),vec3(1.05,.95,.80),vP.y),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n${copre(0.6)} }` })); q.frustumCulled = false; q.renderOrder = 8; this.scena.add(q); return q; })());
+    m.visible = true; const chi = `${d.x},${d.z},${d.raggio}`; if (chi === this.recintoDi) return; this.recintoDi = chi; const a = m.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i <= n; i++) { const w = (i / n) * Math.PI * 2, x = d.x + Math.sin(w) * d.raggio, z = d.z + Math.cos(w) * d.raggio, y = this.altezza(x, z) + 0.04; a.setXYZ(i * 2, x, y, z); a.setXYZ(i * 2 + 1, x, y + 0.9, z); } a.needsUpdate = true;
+  }
   /** segno d'oro dove si è cliccato: si stringe e svanisce */
   private meta: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null; private metaDa = -9;
   passo(x: number, z: number) {

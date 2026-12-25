@@ -201,6 +201,18 @@ export class Effetti {
     });
   }
 
+  /** un libro letto: riuscito, le pagine diventano una colonna di luce del grado raggiunto; fallito, si accartocciano in cenere grigia che cade */
+  lettura(x: number, y: number, z: number, riuscito: boolean, grado: number) {
+    const foglio = riuscito ? COLORI.oro : COLORI.fumo; for (let i = 0; i < 14; i++) { const b = (i / 14) * 6.283, v = riuscito ? 1.5 : 0.7; this.particelle.nasce({ x: x + Math.sin(b) * 0.45, y: y + 1.25, z: z + Math.cos(b) * 0.45, vx: Math.sin(b + 1.2) * v, vy: riuscito ? caso(1.2, 2.6) : caso(0.2, 0.9), vz: Math.cos(b + 1.2) * v, durata: caso(0.9, 1.5), colore: foglio, tipo: FOGLIA, grandezza: caso(0.07, 0.11), peso: riuscito ? -0.4 : 1.6, freno: 1.2 }); }
+    if (!riuscito) { this.nuvola(x, z, 7, 1.1, 0.35); for (let i = 0; i < 12; i++) this.particelle.nasce({ x: x + caso(-0.3, 0.3), y: y + caso(1.1, 1.6), z: z + caso(-0.3, 0.3), vx: caso(-0.4, 0.4), vy: caso(0, 0.7), vz: caso(-0.4, 0.4), durata: caso(0.6, 1.2), colore: COLORI.goccia, tipo: POLVERE, grandezza: caso(0.1, 0.2), peso: 1.2, freno: 1.5 }); return; }
+    this.conGrado(grado, () => { this.forme.nasce('colonna', { x, y, z, raggio: 0.75, raggioFinale: 0.9, alto: 3.4, durata: 1.1, colore: COLORI.oro, colore2: COLORI.brace }); for (let k = 0; k < 2; k++) this.forme.nasce('orbita', { x, y: y + 0.5 + k * 0.7, z, dir: k * 2, raggio: 0.7, raggioFinale: 1.2, durata: 1, ritardo: k * 0.14, colore: COLORI.oro, colore2: COLORI.brace, giraAl: k ? 6 : -6 }); this.forme.nasce('stella', { x, y: y + 1.35, z, raggio: 0.4, raggioFinale: 0.95, durata: 0.35, colore: COLORI.oro, colore2: COLORI.brace }); }); this.lampo(x, y + 1.4, z, COLORI.oro, 9, 0.5);
+  }
+  /** l'Anello del Giuramento si spezza al posto dell'oggetto: un cerchio d'oro si apre in schegge che cadono */
+  anelloSpezzato(x: number, y: number, z: number) {
+    this.forme.nasce('orbita', { x, y: y + 1.1, z, raggio: 0.35, raggioFinale: 1.35, durata: 0.5, colore: COLORI.oro, colore2: COLORI.oroScuro, giraAl: 5 }); this.forme.nasce('stella', { x, y: y + 1.1, z, raggio: 0.5, raggioFinale: 1.1, durata: 0.3, colore: COLORI.oro, colore2: COLORI.brace });
+    this.tra(0.1, () => { for (let i = 0; i < 26; i++) { const b = (i / 26) * 6.283, v = caso(1.6, 3.2); this.particelle.nasce({ x: x + Math.sin(b) * 0.5, y: y + 1.1, z: z + Math.cos(b) * 0.5, vx: Math.sin(b) * v, vy: caso(0.6, 2.8), vz: Math.cos(b) * v, durata: caso(0.7, 1.2), colore: i % 3 ? COLORI.oro : COLORI.brace, tipo: i % 2 ? SCINTILLA : BRACE, grandezza: caso(0.03, 0.06), peso: 7, freno: 0.5 }); } }); this.lampo(x, y + 1.1, z, COLORI.oro, 10, 0.35);
+  }
+
   /** la mano corre sul piatto della lama e il metallo prende fuoco dall'elsa alla punta */
   lamaArdente(a: Autore, durata: number) {
     this.raccogli(a, 22, durata * 0.3, COLORI.oro, 2.2); this.tinta(a, COLORI.oro, COLORI.brace, 1.2, 0.2, 1.2); if (a.mio) { this.tra(durata * 0.14, () => this.accendi(COLORI.oro, COLORI.brace, durata, 1.3)); }

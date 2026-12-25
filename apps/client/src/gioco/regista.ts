@@ -6,6 +6,7 @@ import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita
 import { PietraMistica } from '../effetti/pietra.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
+import { Cose } from './cose.ts';
 import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
 
@@ -25,8 +26,9 @@ interface Foto { t: number; x: number; z: number; dir: number }
 interface Attore { /** ultimo stato detto al corpo: si può colpire? */ ostile?: boolean; scheda: SchedaEntita; foto: Foto[]; x: number; y: number; z: number; dir: number; azione: string; corpo: Corpo | null; pietra?: PietraMistica; via: number; /** spinta visiva del colpo: direzione, forza, inizio */ urto: { dir: number; forza: number; da: number; resta?: boolean; /** secondi per tornare al posto */ lungo?: number; su?: number; cede?: boolean; gira?: number; trema?: boolean; storce?: number }; /** dove il corpo è disegnato davvero e quanto si scosta per non entrare negli altri */ fx: number; fz: number; sx: number; sz: number; /** a terra: quanto è rovesciato 0..1, da che lato, e il balzo della caduta */ giu?: { k: number; lato: number; da: number }; /** colpi già mostrati (+) o arrivati prima della lama (-) */ visto?: { mossa: string; t: number; quanti: number } }
 
 export class Regista {
+  /** quello che cade a terra e le cose della mappa */ private cose: Cose;
   readonly attori = new Map<IdEntita, Attore>(); readonly segnali: Segnali; io: IdEntita = -1; bersaglio: IdEntita | null = null; private scarto: number | null = null; private t = 0; private p = new THREE.Vector3(); private asse = new THREE.Vector3(); private lamaP = new THREE.Vector3(); private lamaB = new THREE.Vector3();
-  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; /** da: null = non si sa da dove (chi ha colpito è nascosto) */ ioColpito(da: THREE.Vector3 | null, forte: boolean, pesante: boolean): void; /** secondi in cui si può rispondere a chi ci ha attaccato (dati/regole.json) */ siDifende?: number; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** un giocatore che adesso si può colpire: guerra tra regni. I duelli li sa già il regista */ ostile?: (s: SchedaEntita, x: number, z: number, miHaColpito: boolean) => boolean; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
+  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; /** da: null = non si sa da dove (chi ha colpito è nascosto) */ ioColpito(da: THREE.Vector3 | null, forte: boolean, pesante: boolean): void; /** secondi in cui si può rispondere a chi ci ha attaccato (dati/regole.json) */ siDifende?: number; /** quota dell'acqua, per i punti di pesca */ acqua?: (x: number, z: number) => number | null; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** un giocatore che adesso si può colpire: guerra tra regni. I duelli li sa già il regista */ ostile?: (s: SchedaEntita, x: number, z: number, miHaColpito: boolean) => boolean; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); this.cose = new Cose(scena, altezza, (x, _y, z) => effetti.polvere(x, z, 5, 0.9, 0.3), aiuti.acqua); }
 
   evento(e: Evento) {
     if ((e.t === 'caduto' && e.chi !== this.io) || (e.t === 'colpo' && e.da === this.io && e.mossa === 'carica_leone')) { const chi = this.attori.get(e.t === 'colpo' ? e.a : e.chi), io = this.aiuti.io?.(); if (this.effetti.allArrivo(() => this.evento(e), e.t === 'colpo' && chi && io ? () => { const q = this.aiuti.io!(); return Math.hypot(chi.x - q.x, chi.z - q.z) < 2.1; } : undefined)) return; } // il leone deve prima arrivare
@@ -34,15 +36,16 @@ export class Regista {
       case 'benvenuto': this.svuota(); this.sfida = null; this.offese.clear(); this.compagni.clear(); this.io = e.io; break;
       case 'gruppo': this.compagni = new Set(e.gruppo?.membri.map((m) => m.id)); break;
       case 'appare': this.appare(e.e); break;
-      case 'duello': { const d = e.duello; if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
-      case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
+      case 'duello': { const d = e.duello; this.segnali.duello(d && d.fase !== 'finito' && d.raggio ? { x: d.x, z: d.z, raggio: d.raggio } : null); if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
+      case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); this.cose.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
       case 'foto': {
         const s = this.t - e.ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005);
         for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) { continue; } const u = a.foto[a.foto.length - 1]; if (u && e.ora - u.t > 0.16) { const da = ripartenza(u, r, e.ora); if (da > u.t) a.foto.push({ ...u, t: da }); } else if (!u) a.foto.push({ t: e.ora - 0.1, x: a.x, z: a.z, dir: a.dir }); /* chi sta fermo non manda righe: riparte da dov'era */ a.foto.push({ t: e.ora, x: r.x, z: r.z, dir: r.dir }); if (a.foto.length > 12) a.foto.shift(); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
         break;
       }
       case 'mossa': if (e.chi !== this.io) { const a = this.attori.get(e.chi); if (a) { a.corpo?.mossa(e.mossa, e.durata); if (a.scheda.tipo === 'giocatore') { a.dir = e.dir; this.effetti.mossa(e.mossa, this.autore(a), e.durata); } } } break;
-      case 'effetto': if (e.attivo && e.id === 'caduta') { const a = this.attori.get(e.su); if (a) this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } break;
+      case 'annuncio': if (e.chiave === 'anello_spezzato') { const io = this.aiuti.io?.(); if (io) this.effetti.anelloSpezzato(io.x, this.altezza(io.x, io.z), io.z); } else if (e.chiave === 'anello_spezzato_altro') for (const a of this.attori.values()) if (a.scheda.tipo === 'giocatore' && a.scheda.nome === e.valori?.chi) this.effetti.anelloSpezzato(a.x, a.y, a.z); break;
+      case 'effetto': if (e.id === 'lettura') { const a = this.attori.get(e.su), io = e.su === this.io ? this.aiuti.io?.() : undefined, q = a ?? io; if (q) this.effetti.lettura(q.x, this.altezza(q.x, q.z), q.z, !!e.riuscito, e.grado === 'S' ? 4 : e.grado === 'A' ? 3 : 2); } else if (e.attivo && e.id === 'caduta') { const a = this.attori.get(e.su); if (a) this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } break;
       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
@@ -122,12 +125,14 @@ export class Regista {
   private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.colpiti(a, r, arco)[0] ?? null, tutti: (r, arco) => this.colpiti(a, r, arco) }; this.autori.set(a, q); } return q; }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); }
-    this.attori.clear(); this.scarto = null; this.bersaglio = null;
+    this.attori.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;
   }
+  /** chi è appena caduto lì vicino: ciò che lascia esce dal suo corpo */
+  private caduto(x: number, z: number) { let m: { x: number; z: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
   private appare(s: SchedaEntita) {
     if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; return; } // stessa entità di nuovo: è cambiato l'aspetto
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
-    if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
+    if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; if (a.corpo) this.scena.add(a.corpo.radice); }
@@ -149,6 +154,6 @@ export class Regista {
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB); } }
     }
     for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
-    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: this.nemico(b), rosso: b.scheda.tipo === 'giocatore' } : null); this.segnali.aggiorna(t);
+    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: this.nemico(b), rosso: b.scheda.tipo === 'giocatore' } : null); this.segnali.aggiorna(t); this.cose.aggiorna(t, camera);
   }
 }
