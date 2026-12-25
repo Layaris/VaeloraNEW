@@ -115,5 +115,6 @@ Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi
 - **Dalle istruzioni della parte A**: la Via della Luce manda l'evento `schegge_luce` col colpo base; il titolo della zona aspetta la fine del combattimento; Pescatore, Minatore, Gioielliere e Allevatrice aprono la loro finestra con un pulsante; carta nitida ingrandendo sul Borgo; armi di Eclissario e Sciamana in `docs/CONTRATTI.md`.
 - **Predoni e bruti: 16 specie con corpi, vestiti, volti e mani propri** (`predone`, `predone_b`, `predona`, `bruto`, `bruto_b`, `gobbo`, tre livelli di dettaglio). Passo, attacco, "colpito" e caduta nuovi, a catena. Sorgenti in `art/sorgenti/mostri/`. Voto del revisore: predoni 86, bruti 86, fluidità 86.
 - **Per la parte A**: tabella del "colpito" per specie e richiesta sui piedi in pendenza, in fondo a `docs/CONTRATTI.md`.
-- Serie completa: 1.344 su 1.345. Fallisce solo il peso di `folla.glb` (4,27 MB su 4,2), che è della parte A: limite non toccato.
+- Serie completa: 1.345 su 1.345 (25/12, 23:10 UTC), dopo gli ultimi lavori della parte A. Nel browser tutte riuscite: interfaccia 192, zone 131, incarichi 251, carta 82, accesso 100, storia 216, nomi 54.
+- Restano piccoli: spada del Predone Cremisi troppo sottile di taglio, pose da fermi uguali per tutti, bordo della mantellina dell'Arciere da vicino.
 - Mancano ancora: il corpo del Re Sepolto, il mantello di Ramiro che si muove con la stoffa.
