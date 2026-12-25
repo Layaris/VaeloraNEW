@@ -35,6 +35,6 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi === 'ninja', rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
   await io.write(a, d); console.log('FATTO', a.split('/').pop(), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }
-const [r0, r1, r2] = chi === 'ninja' ? [.40, .175, .060] : [.452, .20, .070];
+const [r0, r1, r2] = chi === 'ninja' ? [.44, .19, .070] : [.452, .20, .070];
 for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, .05]]) await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
 if (chi === 'guerriero') await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
