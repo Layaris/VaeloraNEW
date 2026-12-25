@@ -65,9 +65,14 @@ def gambe(c, pz):
     # scudo del ginocchio: piramide con spigolo centrale, bordo dorato, alto oltre lo sbuffo
     def scudo():
         g_ = np.array([-1, -.92, -.83, -.75, -.50, -.25, 0, .25, .50, .75, .83, .92, 1]); U, W = np.meshgrid(g_, g_); w_ = W * .092; m = np.interp(W, [-1, -.70, -.28, .38, .52, .78, 1], [.012, .38, .82, 1.0, .93, .47, .012]); x = U * m * .080; ab = np.abs(U); f = .124 + .058 * np.interp(W, [-1, -.1, 1], [.50, .95, .74]) - ab * m * .062 + .022 * W * (1 - ab)
-        cor = np.maximum(ab, np.abs(W)); f = f + .027 * np.clip(1 - np.maximum(ab / .70, np.abs(W + .05) / .72), 0, 1) + .0095 * liscio(.76, .82, cor)      # orlo grosso rialzato, dentro una piramide sfaccettata
+        cor = np.maximum(ab, np.abs(W)); f = f + .0125 * liscio(.70, .78, cor)      # orlo grosso rialzato; il fondo resta basso e scuro, sopra ci va il secondo strato
         cc = centro(.495); G = np.stack([cc[0] + .006 + x, cc[1] - f, .520 + w_], -1)[::-1]; p = griglia('scudo_l', G, 'piastra', dens=2.0, angolo=35, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .006), 'calf_l')
-    L.append(scudo())
+    def scudetto():
+        """Il secondo strato: uno scudo più piccolo d'acciaio che esce dalla cornice, a facce, con la costola che lo taglia dall'alto in basso."""
+        gu, gw = np.array([-1, -.70, -.35, -.12, -.085, 0, .085, .12, .35, .70, 1]), np.array([-1, -.80, -.55, -.28, -.05, .20, .40, .60, .82, 1]); U, W = np.meshgrid(gu, gw); ab = np.abs(U); m = np.interp(W, [-1, -.60, -.20, .40, .58, .82, 1], [.03, .46, .88, 1.0, .90, .44, .03]); x = U * m * .0540; z_ = W * .066; X_, W_ = x / .080, z_ / .092; M_ = np.interp(W_, [-1, -.70, -.28, .38, .52, .78, 1], [.012, .38, .82, 1.0, .93, .47, .012]); u0 = np.clip(np.abs(X_) / np.maximum(M_, .05), 0, 1)
+        f = .124 + .058 * np.interp(W_, [-1, -.1, 1], [.50, .95, .74]) - u0 * M_ * .062 + .022 * W_ * (1 - u0) + .0085 + .0230 * np.clip(1 - np.maximum(ab, np.abs(W + .05) / 1.03), 0, 1) + .0055 * liscio(.12, .085, ab) * liscio(1.0, .90, np.abs(W))
+        cc = centro(.495); G = np.stack([cc[0] + .006 + x, cc[1] - f, .520 + .001 + z_], -1)[::-1]; p = griglia('scudetto_l', G, 'piastra', dens=2.0, angolo=28, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .0075), 'calf_l')
+    L += [scudo(), scudetto()]
     # strato di mezzo: due alette appuntite che spuntano ai lati, tra lo scudo e le ali
     lo2 = lambda u: interp(np.abs(u), [0, .30, .62, 1], [1.0, .80, .60, .30]); up2 = lambda u: interp(np.abs(u), [0, .45, .75, 1], [.30, .26, .16, .0])
     L.append(piastra('aletta_l', lambda u, w: np.minimum(lo2(u) - w, w - up2(u) + .004), lambda u, w, q, t: rad(q, t) + .022 + .026 * max(0, 1 - abs(u) * 1.4) + .012 * abs(u) ** 2, 17, 11, .566, .420, 1.12, 1.6, .005))
