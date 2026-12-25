@@ -3,6 +3,7 @@ import type { Evento, FormaPericolo } from '@vaelora/protocol';
 import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
+import { inSfida } from '../mostri/comune.ts';
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
 import { ABILITA } from './interprete.ts';
 import { EPS, lavoro } from './lavoro.ts';
@@ -51,10 +52,10 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
-    if (a === b || a.morto || b.morto) return false; if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
+    if (a === b || a.morto || b.morto) return false; if (a.sfida && a.m) return inSfida(a, b); /* l'Ombra non tocca nessun altro */ if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
     if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
-    if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
+    if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && (!sicuro(a) || inSfida(a, b));      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
 
