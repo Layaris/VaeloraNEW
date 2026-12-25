@@ -418,7 +418,7 @@ Daniele chiede "skill come metin". I **ruoli** delle abilità sono quelli che ha
 | Enchanted Blade | lama potenziata | **Lama Vorace** | attacco e furto di vita |
 | Enchanted Armour, Fear | difesa, indebolimento | **Guscio d'Ombra** | difesa e riflesso |
 | Magia nera: Dark Strike, Dark Orb | sfere oscure | **Astro Bianco** | una lenta o tre che cercano |
-| Flame Strike, Flame Spirit | fuoco | **Fuoco Bianco** | metà subito, metà bruciatura |
+| Flame Strike, Flame Spirit | fuoco | **Fiamma Pallida** | metà subito, metà bruciatura |
 | Spirit Strike | spiriti contro i nemici | **Riflessi Taglienti** | saltano fino a 4 nemici |
 | Dark Protection | il danno si paga in mana | **Velo di Perla**, variante Velo di Mana | un quinto del danno |
 | Sciamano drago: Flying Talisman | proiettile singolo | **Scintilla Sacra** (di base) | sempre disponibile |

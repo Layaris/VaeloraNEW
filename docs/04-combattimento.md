@@ -69,7 +69,7 @@ Stati: riposo, giro, sospetto, inseguimento, attacco, abilità, stordito, ritorn
 
 ## 4.10 Combattere in gruppo
 - Bersaglio del gruppo marcato con simbolo, visibile a tutti.
-- **Reazioni tra classi** (6 in tutto, facili da scoprire): Pestone Sismico + Tempesta = fulmini che saltano su tutti i rallentati; Fuoco Bianco + Fenice Nascente = scoppio; Fendente del Sole su un nemico gelato = schegge; Passo d'Ombra su un nemico provocato = critico sicuro; Cielo di Frecce + Alito di Fuoco = frecce di fuoco; Lancia che Segna + Freccia Perforante = +15%. Il gruppo che gioca insieme si vede e si sente.
+- **Reazioni tra classi** (6 in tutto, facili da scoprire): Pestone Sismico + Tempesta = fulmini che saltano su tutti i rallentati; Fiamma Pallida + Fenice Nascente = scoppio; Fendente del Sole su un nemico gelato = schegge; Passo d'Ombra su un nemico provocato = critico sicuro; Cielo di Frecce + Alito di Fuoco = frecce di fuoco; Lancia che Segna + Freccia Perforante = +15%. Il gruppo che gioca insieme si vede e si sente.
 
 ## 4.11 Accessibilità
 Durata dei segnali +30% (solo contro i mostri), colori alternativi, scossa della camera 0-100%, lampi ridotti, sequenza automatica tenendo premuto, scritte più grandi, comandi per una mano sola sul telefono, sottotitoli dei suoni importanti.

@@ -650,7 +650,7 @@
    "dottrine": [
     {
      "id": "via_lama_oscura",
-     "nome": "Via dell'Ombra",
+     "nome": "Via della Notte",
      "stile": "mischia che consuma",
      "colore": "viola scuro e cremisi",
      "abilita": [
@@ -788,9 +788,9 @@
     },
     {
      "id": "via_eclissi",
-     "nome": "Via della Luce Bianca",
+     "nome": "Via dell'Alba Bianca",
      "stile": "magia a distanza",
-     "colore": "bianco perla, oro pallido e bordo azzurro",
+     "colore": "luce bianca su blu notte, bordo azzurro",
      "attaccoBase": {
       "nome": "Schegge di luce",
       "att": 0.81,
@@ -816,14 +816,14 @@
       },
       {
        "id": "fuoco_vuoto",
-       "nome": "Fuoco Bianco",
+       "nome": "Fiamma Pallida",
        "tipo": "attacco",
        "forma": "area raggio 3,5 fino a 14 m",
        "coefficiente": 3.15,
        "colpi": 7,
        "ricarica": 10,
        "mana": 9,
-       "descrizione": "Fiamme pallide che feriscono. Metà del danno subito, l'altra metà come bruciatura in 6 secondi.",
+       "descrizione": "Un fuoco chiaro che ferisce. Metà del danno subito, l'altra metà come bruciatura in 6 secondi.",
        "effetti": [
         {
          "tipo": "bruciatura",
@@ -831,8 +831,8 @@
         }
        ],
        "varianti": [
-        "Fuoco Fermo: l'area resta a terra 5 s",
-        "Fuoco Avido: ogni nemico che brucia ti ridà l'1% di mana al secondo"
+        "Fiamma Ferma: l'area resta a terra 5 s",
+        "Fiamma Avida: ogni nemico che brucia ti ridà l'1% di mana al secondo"
        ]
       },
       {

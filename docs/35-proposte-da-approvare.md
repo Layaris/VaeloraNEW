@@ -509,7 +509,7 @@ Fatte fuori dal gioco: nessuno di questi numeri è attivo.
 
 ### Equilibrio tra le Vie (punto 18)
 Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 duelli per coppia e per parte, livelli 15, 30, 50, 75 e 99.
-| | Lama | Scudo | Pugnale | Arco | Ombra | Luce Bianca | Fenice | Fulmine |
+| | Lama | Scudo | Pugnale | Arco | Notte | Alba Bianca | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
 | Adesso, livello 30 | 41 | 37 | 45 | 63 | **26** | 64 | 65 | 59 |
 | Adesso, livello 75 | 41 | 48 | 44 | 58 | 29 | 65 | 62 | 54 |
@@ -521,7 +521,7 @@ Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 du
 | Dopo, livello 99 | 43 | 55 | **35** | 43 | 60 | **68** | 50 | 45 |
 
 - Fino al 75 quasi tutti stanno tra 44 e 56. **Al 99 non basta**: servirà un ritocco dei gradi alti, non di questo fattore.
-- Chi combatte nella misura è un programma, non una persona: l'Ombra vera potrebbe andare meglio.
+- Chi combatte nella misura è un programma, non una persona: la Notte vera potrebbe andare meglio.
 - Questi numeri sostituiscono quelli vecchi di `docs/STATO-B.md`, misurati prima del ritocco al Fendente.
 
 ### Libri (punti 6 e 8)

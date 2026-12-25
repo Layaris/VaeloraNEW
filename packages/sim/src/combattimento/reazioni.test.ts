@@ -21,7 +21,7 @@ for (const gruppo of [true, false]) {
     const { b, P, C } = coppia(['guerriero', 'via_scudo'], ['sciamana', 'via_fulmine'], gruppo), f = nemico(b, 0, 4), g = nemico(b, 0, -4), lontano = nemico(b, 12, 4); lancia(b, P, 'pestone_sismico', 0); b.passi(0.6);
     lancia(b, C, 'tempesta', 6); b.passi(1.5); const v = colpi(b.eventi(C), 'reazione_salto'); expect(v.some((x) => x.a === g.id)).toBe(gruppo); expect(v.some((x) => x.a === lontano.id || x.a === f.id)).toBe(false);
   });
-  test(`Fuoco Bianco + Fenice Nascente: scoppio, una volta sola (${nome})`, () => {
+  test(`Fiamma Pallida + Fenice Nascente: scoppio, una volta sola (${nome})`, () => {
     const { b, P, C } = coppia(['eclissario', 'via_eclissi'], ['sciamana', 'via_fenice'], gruppo), f = nemico(b, 0, 8), vicino = nemico(b, 2.9, 8); lancia(b, P, 'fuoco_vuoto', 6); b.passi(1); lancia(b, C, 'fenice_nascente', 8); b.passi(1.5);
     const v = colpi(b.eventi(C), 'reazione_scoppio'); expect(v.filter((x) => x.a === f.id).length).toBe(gruppo ? v.length ? 1 : 0 : 0); expect(v.length > 0).toBe(gruppo); expect(b.sim.mondo.s.combattimento.ha(f, 'bruciatura')).toBe(!gruppo); if (gruppo) expect(vicino.vita).toBeLessThan(1e7);
   });
