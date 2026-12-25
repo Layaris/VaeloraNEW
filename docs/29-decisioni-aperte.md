@@ -43,6 +43,8 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
+| 37 | **Mestieri: danno esperienza al personaggio?** (parte B) `docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come | **spento**: per ora danno solo oggetti. Proposta: un pesce, una vena o un'erba riusciti danno il 30% dell'esperienza che si farebbe a caccia nello stesso tempo, mai sotto il livello del mestiere | con la prossima revisione dei livelli |
+| 38 | Mestieri: due rive della Valle sono sul ruscello, ma i dati dei pesci dicono solo `lago` (parte B) | finché la parte A non fa il lago, le rive del ruscello si dichiarano `lago`: stessi sei pesci. Il lago vero prenderà il loro posto | quando c'è il lago |
 
 ## Come si aggiunge una decisione
 `numero, domanda in una riga, opzioni con conseguenze, raccomandazione, data`. Quando Daniele risponde si sposta la risposta in docs/00 come regola [D] con la data.

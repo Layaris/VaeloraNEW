@@ -5,10 +5,11 @@ import { dovePesce, type Guizzo, MESTIERI, muoviLenza, nellaZona, percorsoPesce,
 import type { Comando, Entita, IdEntita, Mondo, SistemaMestieri } from '../nucleo.ts';
 import { conta, leva } from '../oggetti/borsa.ts';
 import { type Esito, no, unaVolta, vicinoA, VICINO_AL_PNG } from '../oggetti/privato.ts';
-import { puntoLibero } from '../mostri/comune.ts';
 
 /** m: chi si sposta di più smette (come la Pergamena del Ritorno) */ const FERMO = 0.5;
 /** s in più per i colpi arrivati tardi per colpa della rete */ const RETE = 0.25;
+/** m tra una vena o un'erba e l'altra */ const DISTANTI = 3;
+/** salita massima, in metri per metro, dove spunta qualcosa */ const PENDIO = 0.6;
 /** ogni quanti passi si guardano vene ed erbe */ const CONTROLLO = 10;
 type C = Extract<Comando, { t: 'mestiere' }>;
 type Ev = Omit<Extract<Evento, { t: 'mestiere' }>, 't' | 'chi'>;
@@ -28,7 +29,17 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
   for (const [che, l, noti] of [['vena', m.mappa.vene, V?.minerali], ['erba', m.mappa.erbe, H?.erbe]] as const)
     for (const z of l ?? []) if (noti?.some((q) => q.id === z.cosa)) for (let k = 0; k < z.quante; k++) { const r: Risorsa = { zona: { che, cosa: z.cosa, x: z.x, z: z.z, raggio: z.raggio }, e: null, scade: 0, rinasce: 0, gia: new Set() }; risorse.push(r); spunta(r); }
 
-  function spunta(r: Risorsa) { const { che, cosa, x, z, raggio } = r.zona, q = puntoLibero(m, x, z, raggio); r.e = luogo(`${che}_${cosa}`, che === 'erba' ? che : `${che}_${cosa}`, q.x, q.z); r.scade = 0; r.gia.clear(); diCosa.set(r.e.id, r); }
+  /** un posto della zona dove si arriva a piedi, in piano e lontano dalle altre cose da raccogliere; se dopo tanti tentativi non c'è, il migliore trovato */
+  function posto({ x, z, raggio }: Zona) {
+    const alt = m.mappa.altezza, altre = risorse.flatMap((r) => (r.e ? [r.e] : [])); let meglio = { x, z }, voto = -Infinity;
+    for (let k = 0; k < 24; k++) {
+      const a = m.caso.tra(-Math.PI, Math.PI), l = raggio * Math.sqrt(m.caso.numero()), px = x + Math.sin(a) * l, pz = z + Math.cos(a) * l;
+      if (m.mappa.ostacoli.some((o) => Math.hypot(px - o.x, pz - o.z) < (o.f === 'cerchio' ? o.r : Math.hypot(o.mx, o.mz)) + 1) || Math.hypot(alt(px + 1, pz) - alt(px - 1, pz), alt(px, pz + 1) - alt(px, pz - 1)) / 2 > PENDIO) continue;
+      const d = altre.reduce((q, e) => Math.min(q, Math.hypot(e.x - px, e.z - pz)), Infinity); if (d >= DISTANTI) return { x: px, z: pz }; if (d > voto) { voto = d; meglio = { x: px, z: pz }; }
+    }
+    return meglio;
+  }
+  function spunta(r: Risorsa) { const { che, cosa } = r.zona, q = posto(r.zona); r.e = luogo(`${che}_${cosa}`, che === 'erba' ? che : `${che}_${cosa}`, q.x, q.z); r.scade = 0; r.gia.clear(); diCosa.set(r.e.id, r); }
   const mio = (e: Entita): StatoMestieri => (e.g!.stato.mestieri ??= { canna: 0, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] });
   const solo = (e: Entita, ev: Ev) => m.manda({ t: 'mestiere', chi: e.id, ...ev }, { solo: e.id });
   /** chi è attorno vede solo che cosa sta facendo, per il gesto */
