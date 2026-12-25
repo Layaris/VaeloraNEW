@@ -242,6 +242,7 @@ export class Personaggio {
   get mossaInCorso() { const c = this.corso; return c && c.t < c.durata ? c.nome : null; }
 
   aggiorna(dt: number, distanzaCamera: number) {
+    this.lavori?.sfumature(dt, distanzaCamera);
     // livello di dettaglio con un margine, così non balla sul confine
     const l = this.livello, m = distanzaCamera; const nuovo = Math.max(this.vicino, m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2); if (nuovo !== l) this.mostra(nuovo);
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
@@ -473,7 +474,7 @@ export class Personaggio {
   }
   private scendi(mossa: boolean) { const L = this.lavori; if (!L) return; if (!L.inSella) { L.via(); return; } if (mossa) { this.lavoro('sella_scende'); this.taglio = 20; L.cavallo!.mossa('scende'); } else this.aTerra(); }
   private aTerra() {      // dal cavallo si scende di lato: quel poco che resta fra il corpo e il suo posto rientra al primo passo
-    const L = this.lavori!, x = this.corso?.nome === 'sella_scende' ? L.scarto + DI_LATO : 0; L.sbuffo('cavallo_parte'); this.trasloca(() => { L.via(); L.su = 0; const a = this.radice.rotation.y, m = this.massa, k = Math.min(x, SCARTO); m.x = Math.cos(a) * k; m.z = -Math.sin(a) * k; this.corpo.rotation.set(0, 0, 0); this.corpo.position.copy(this.base); this.corpo.position.x += k; });
+    const L = this.lavori!, x = this.corso?.nome === 'sella_scende' ? L.scarto + DI_LATO : 0; L.sbuffo('cavallo_parte'); this.trasloca(() => { L.via(true, true); L.su = 0; const a = this.radice.rotation.y, m = this.massa, k = Math.min(x, SCARTO); m.x = Math.cos(a) * k; m.z = -Math.sin(a) * k; this.corpo.rotation.set(0, 0, 0); this.corpo.position.copy(this.base); this.corpo.position.x += k; });
     { const m = this.massa, p = this.radice.position; m.px = p.x; m.pz = p.z; m.vx = m.vz = m.qx = m.qz = 0; m.pronta = true; } this.velMorbida = this.muove = this.corsa = this.corsaSu = 0; this.pesi.fermo = 1; this.pesi.guardia = this.pesi.cammina = this.pesi.corre = 0; this.corso = null; this.taglio = 11;
   }
   /** La posa a cavallo: gambe e bacino seguono l'andatura, i colpi si sporgono dalla sella, e tutto il corpo sta sul seggio. */

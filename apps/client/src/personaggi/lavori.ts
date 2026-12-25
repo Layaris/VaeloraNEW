@@ -47,6 +47,15 @@ function faiPesce() {
   }
   return pesceTipo.clone();
 }
+/** Il cavallo compare e se ne va a puntini. I suoi materiali sono copie con quel conto in più, tenute da parte e riusate: niente lavoro nuovo per la scheda video a ogni salita. */
+type Velato = THREE.Material & { velo: { value: number } }; const riposti = new Map<THREE.Material, Velato[]>();
+function vela(o: THREE.Object3D) {
+  const velo = { value: 0 }, presi: [THREE.Material, Velato][] = [];
+  o.traverse((n) => { const m = n as THREE.Mesh, q = m.material as THREE.Material | undefined; if (!m.isMesh || !q || Array.isArray(q)) return; let v = presi.find((x) => x[0] === q)?.[1];
+    if (!v) { v = riposti.get(q)?.pop(); if (!v) { const c = (v = q.clone() as Velato); c.velo = { value: 0 }; c.onBeforeCompile = (sh, rr) => { q.onBeforeCompile(sh, rr); sh.uniforms.velo = c.velo; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float velo;\nvoid main() { if (velo < 1. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= velo) discard;'); }; c.customProgramCacheKey = () => q.customProgramCacheKey() + 'velo'; } presi.push([q, v]); }
+    m.material = v; });
+  return { metti(x: number) { velo.value = x; for (const [, v] of presi) v.velo.value = x; }, get quanto() { return velo.value; }, riponi() { for (const [q, v] of presi) { const l = riposti.get(q) ?? []; l.push(v); riposti.set(q, l); } presi.length = 0; } };
+}
 const uniti = new WeakMap<Corredo, Corredo>();
 /** lo stesso corredo con in più le mosse di mestieri, gesti e sella: valgono con qualunque arma */
 export function conLavori(c: Corredo, k: Kit): Corredo { if (c.mosse.seduto) return c; let u = uniti.get(c); if (!u) { u = { ...c, mosse: { ...c.mosse, ...k.mosse } }; uniti.set(c, u); } return u; }
@@ -116,10 +125,22 @@ export class Lavori {
   /** il cavallo dello stadio chiesto, pronto o in arrivo. pronto: chiamata quando è sotto il cavaliere */
   chiama(stadio: number, pronto: () => void) {
     this.vuole = stadio; if (this.cavallo && this.stadio === stadio) { pronto(); return; }
-    void import('./cavallo.ts').then((d) => d.creaCavallo(stadio)).then((v) => { if (this.vuole !== stadio) { v.libera(); return; } this.via(false); this.cavallo = v; this.stadio = stadio; this.radice.add(v.radice); v.zoccolo = (p, f) => this.fatto('zoccolo', p.x, p.y, p.z, f); v.stato('fermo', 0); v.aggiorna(0, 0); pronto(); }).catch((e) => console.error('cavallo', e));
+    void import('./cavallo.ts').then((d) => d.creaCavallo(stadio)).then((v) => { if (this.vuole !== stadio) { v.libera(); return; } this.via(false); this.cavallo = v; this.velo = vela(v.radice); this.stadio = stadio; this.radice.add(v.radice); v.zoccolo = (p, f) => this.fatto('zoccolo', p.x, p.y, p.z, f); v.stato('fermo', 0); v.aggiorna(0, 0); pronto(); }).catch((e) => console.error('cavallo', e));
   }
   sbuffo(f: 'cavallo_arriva' | 'cavallo_parte') { if (!this.cavallo) return; this.cavallo.radice.getWorldPosition(a); this.fatto(f, a.x, a.y, a.z, 1); }
-  via(davvero = true) { if (davvero) this.vuole = 0; if (!this.cavallo) return; this.cavallo.radice.removeFromParent(); this.cavallo.libera(); this.cavallo = null; this.stadio = 0; this.scarto = 0; }
+  /** sfuma: il cavallo non sparisce, fa due passi via e si scioglie nella polvere in tre decimi */
+  via(davvero = true, sfuma = false) {
+    if (davvero) this.vuole = 0; const v = this.cavallo; if (!v) return; const mondo = this.radice.parent, velo = this.velo!; this.cavallo = this.velo = null; this.stadio = 0; this.scarto = 0;
+    if (!sfuma || !mondo) { v.radice.removeFromParent(); v.libera(); velo.riponi(); return; }
+    mondo.attach(v.radice); v.zoccolo = undefined; v.stato('cammina', 1.9); this.congeda(); this.partente = { v, velo, t: 0 };
+  }
+  private velo: ReturnType<typeof vela> | null = null; private partente: { v: Cavallo; velo: ReturnType<typeof vela>; t: number } | null = null;
+  private congeda() { const p = this.partente; if (!p) return; this.partente = null; p.v.radice.removeFromParent(); p.v.libera(); p.velo.riponi(); }
+  /** a ogni fotogramma, a piedi e in sella: chi arriva si forma a puntini, chi parte si scioglie */
+  sfumature(dt: number, distanza: number) {
+    if (this.velo && this.velo.quanto < 1) this.velo.metti(Math.min(1, this.velo.quanto + dt / 0.16)); const p = this.partente; if (!p) return; p.t += dt; const q = p.v.radice, k = Math.min(1, p.t / 0.12), g = q.rotation.y - 0.35 * k; q.position.x += Math.sin(g) * 1.7 * k * dt; q.position.z += Math.cos(g) * 1.7 * k * dt; q.rotation.y -= 0.8 * dt; p.v.aggiorna(dt, distanza);
+    p.velo.metti(1 - S(p.t, 0.06, 0.36)); if (p.t >= 0.36) this.congeda();
+  }
   /** Muove il cavallo sotto il personaggio e mette il corpo sulla sella: il busto prende metà di ogni beccheggio, l'altra metà la assorbono le gambe. gira: quanto si sta girando, radianti al secondo */
   cavalca(dt: number, v: number, gira: number, corpo: THREE.Object3D, suolo: ((x: number, z: number) => number) | undefined, distanza: number) {
     const h = this.cavallo; if (!h) return; const R = this.radice, r = h.radice, k = (l: number) => 1 - Math.exp(-l * dt); if (v > 1 && this.su >= 1) this.scarto *= Math.exp(-2.6 * dt);
@@ -127,7 +148,7 @@ export class Lavori {
     this.piega += (THREE.MathUtils.clamp(-gira * v * 0.014, -0.20, 0.20) - this.piega) * k(6); r.position.set(this.scarto, this.alto, 0); r.rotation.set(this.pende, 0, this.piega); h.stato(v < 0.2 ? 'fermo' : v < 2.2 ? 'cammina' : 'corre', v < 0.2 ? 0 : v); h.aggiorna(dt, distanza);
     r.updateMatrixWorld(true); R.updateWorldMatrix(true, false); m4.copy(R.matrixWorld).invert().multiply(h.sella.matrixWorld).decompose(a, q0, s0); const su = this.su; corpo.quaternion.identity().slerp(q0, 0.5 * su); b.set(0, SEGGIO, 0.06).applyQuaternion(corpo.quaternion); corpo.position.set(a.x - b.x, (a.y - b.y) * su, (a.z - b.z) * su);
   }
-  libera() { this.via(); this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
+  libera() { this.via(); this.congeda(); this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
 }
 /** altezza del seggio per cui sono disegnate le mosse in sella, metri */
 export const SEGGIO = 1.5;
