@@ -61,6 +61,10 @@ float tOro = 0., tLam = 0.; { vec3 q = diffuseColor.rgb; float m = texture2D(met
   tOro = smoothstep(.56, .68, m); tLam = freddo * smoothstep(.06, .16, m) * (1. - tOro); tSto = freddo - tLam; tSto *= 1. - tOro; l *= mix(1., .62, tOro);
 #endif
 #endif
+#ifdef FILI_CHIARI
+  // Eclissario: falena, lune e filetti sono fili chiari su panno nero. Si riconoscono dal chiaro del colore, che è nitido; la mappa del metallo è a quadretti e li tagliava a scalini
+  float filo = freddo * smoothstep(.09, .22, l) * (1. - smoothstep(.34, .50, m)); tLam = freddo * smoothstep(.34, .50, m) * (1. - tOro); tSto = max(freddo - tLam - filo, 0.) * (1. - tOro); tOro = max(tOro, filo);
+#endif
 #ifdef SETA_CHIARA
   // Sciamana: la seta avorio resta avorio, la serie colora il corallo (gonna, cintura, bordi) e gli ottoni
   float cor = smoothstep(.42, .30, q.g / max(q.r, 1e-4)) * smoothstep(1.8, 2.6, rb); tOro = smoothstep(.12, .20, m) * (1. - cor); tLam = 0.; tSto = cor; l *= mix(1., .34, cor);
@@ -76,13 +80,13 @@ const tinti = new Map<string, THREE.MeshStandardMaterial>();
 /** lo stesso programma per tutte le serie: cambiano solo i numeri. Le crepe, che costano, stanno in un programma loro */
 export function tinge(m: THREE.MeshStandardMaterial, serie: number): THREE.MeshStandardMaterial {
   const argento = /^(ninja|eclissario)/.test(m.name); // sul Ninja e sull'Eclissario gli orli sono d'argento: non si riconoscono dal colore caldo ma dal metallo pieno, e la lacca sta sotto
-  const seta = m.name.startsWith('sciamana');
+  const fili = m.name.startsWith('eclissario'); const seta = m.name.startsWith('sciamana');
   const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = m.uuid + serie; let n = tinti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), pat = new THREE.Color(t.patina?.[0] ?? '#000'), cre = new THREE.Color(t.crepe?.[0] ?? '#000');
   const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(t.metallo ?? -1, t.ruvido ?? 1) }, vAlza: { value: t.alza ?? 0 } };
   n.onBeforeCompile = (s, r) => {
     prima.call(m, s, r); Object.assign(s.uniforms, u);
-    s.fragmentShader = `${argento ? '#define ORLI_ARGENTO\n' : seta ? '#define SETA_CHIARA\n' : ''}uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat; uniform float vAlza;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
+    s.fragmentShader = `${argento ? '#define ORLI_ARGENTO\n' + (fili ? '#define FILI_CHIARI\n' : '') : seta ? '#define SETA_CHIARA\n' : ''}uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat; uniform float vAlza;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
       .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace(/(float ambientOcclusion = [^;]+;)/, '$1 ambientOcclusion = max(ambientOcclusion, .6 * vAlza);')) // sul pallido l'ombra dipinta non arriva al nero
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * mix(1., vMat.y, max(tLam, tOro)), .08, 1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vMat.x >= 0.) metalnessFactor = mix(metalnessFactor, vMat.x, tLam);')
@@ -90,7 +94,7 @@ export function tinge(m: THREE.MeshStandardMaterial, serie: number): THREE.MeshS
 { vec2 x = vMapUv * 17.; float d = crepa(x + .30 * sin(x.yx * 2.3) + .07 * sin(x.yx * 9.)), z = smoothstep(.05, .55, sin(x.x * .9 + 1.3) * sin(x.y * .8 + .4) + .45 * sin(x.x * .37 - x.y * .51)); // poche e grandi: una zolla è larga un palmo
   diffuseColor.rgb *= 1. - .75 * smoothstep(.10, .02, d) * tLam * z; totalEmissiveRadiance += vCre.rgb * vCre.a * z * tLam * (smoothstep(.030, .008, d) + .10 * smoothstep(.16, .02, d)); }` : '#include <emissivemap_fragment>');
   };
-  n.customProgramCacheKey = () => chiave + 'tinta' + (t.crepe ? 1 : 0) + (argento ? 'a' : seta ? 's' : ''); tinti.set(k, n); return n;
+  n.customProgramCacheKey = () => chiave + 'tinta' + (t.crepe ? 1 : 0) + (fili ? 'e' : argento ? 'a' : seta ? 's' : ''); tinti.set(k, n); return n;
 }
 
 // ------------------------------------------------------------------ il modello, una volta sola per tutti

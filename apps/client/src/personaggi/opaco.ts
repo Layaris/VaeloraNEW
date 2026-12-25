@@ -12,7 +12,13 @@ const AMBIENTE = `#include <lights_fragment_maps>
 irradiance = mix(dot(irradiance, vec3(.2126, .7152, .0722)) * vec3(1.05, .99, .94), irradiance, .35);
 { float scuro = smoothstep(.13, .015, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), orlo = 1. - saturate(dot(geometryNormal, geometryViewDir)); irradiance *= mix(vec3(1.12), vec3(2.35, 2.2, 2.1), scuro) * (1. + .9 * orlo * orlo); } // panni neri e scuri: in ombra e da dietro restano leggibili, con un filo di luce sul contorno, non un buco nero
 #endif`;
+// Sotto le falde e nel rovescio dei teli l'ombra dipinta arriva a zero: quando la stoffa si muove e quel punto si scopre, sembrava un buco nero nel vestito. L'ombra ha un fondo, più chiaro nel rovescio.
+const OMBRA = `vec3 primaOmbra = reflectedLight.indirectDiffuse;
+#include <aomap_fragment>
+reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse, primaOmbra * (gl_FrontFacing ? .34 : .70));`;
+const ROVESCIO = `if (!gl_FrontFacing) diffuseColor.rgb += vec3(.024, .020, .021) * (1. - smoothstep(0., .02, dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))));
+`;
 export function opaco(m: THREE.MeshStandardMaterial) {
-  m.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <lights_physical_fragment>', LUCI).replace('#include <lights_fragment_maps>', AMBIENTE); };
+  m.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <lights_physical_fragment>', ROVESCIO + LUCI).replace('#include <lights_fragment_maps>', AMBIENTE).replace('#include <aomap_fragment>', OMBRA); };
   m.customProgramCacheKey = () => 'guerriero-opaco';
 }

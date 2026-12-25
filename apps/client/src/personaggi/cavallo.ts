@@ -28,7 +28,7 @@ export class Cavallo implements Corpo {
   /** Punto della falcata, 0..1: 0 = tocca il posteriore sinistro. */ passo = 0; /** Quanto pesa ogni andatura (somma 1; tutte 0 da fermo). */ readonly andatura = { passo: 0, trotto: 0, galoppo: 0 };
   /** Ogni zoccolo che tocca terra: punto nel mondo e forza (0..1; 1 = galoppo, 2 = ricaduta dell'impennata). Per la polvere e i suoni. */ zoccolo?: (dove: THREE.Vector3, forza: number) => void;
   private corpo: THREE.Object3D; private o: Record<string, THREE.Bone> = {}; private base: Record<string, THREE.Vector3> = {}; private p: Record<string, THREE.Vector3> = {}; private maglie: THREE.SkinnedMesh[] = []; private livello = 0; private k: number; private zampe: Zampa[] = []; private uniti = { value: 0 };
-  private v = 0; private meta = 0; private t = Math.random() * 50; private va = 0; private resto = 0; private scatto = 0; private una = { nome: '', t: 0, durata: 1 }; private prossima = 3 + Math.random() * 5; private codata = 0; private sguardo = 0; private mira = 0; private cambia = 2; private orecchie = [0, 0]; private peso = 0; private pesoA = 1; private colpo = 9; private onda = [0, 0, 0, 0]; private vPrima = 0;
+  private v = 0; private meta = 0; private t = Math.random() * 50; private va = 0; private resto = 0; private scatto = 0; private una = { nome: '', t: 0, durata: 1 }; private prossima = 3 + Math.random() * 5; private codata = 0; private sguardo = 0; private mira = 0; private cambia = 2; private orecchie = [0, 0]; private peso = 0; private pesoA = 1; private colpo = 9; /** coda: quattro pendoli in fila, angolo e velocità in alzata e di lato */ private pendoli = [0, 1, 2, 3].map(() => ({ a: 0, va: 0, l: 0, vl: 0 })); private verso = NaN; private vPrima = 0;
   private static E = new THREE.Euler(0, 0, 0, 'YXZ'); private static W = new THREE.Vector3();
   constructor(modello: THREE.Object3D, bardatura: THREE.Object3D | null, stadio: number) {
     this.k = TAGLIA[stadio - 1] ?? 1; const c = (this.corpo = clone(modello)); c.scale.multiplyScalar(this.k); this.altezza = 2.3 * this.k; this.lungo = 1.35 * this.k; this.radice.name = 'cavallo'; this.radice.add(c);
@@ -38,12 +38,16 @@ export class Cavallo implements Corpo {
       const g = m.geometry, liv = (g.userData.livelli ?? m.userData.livelli) as [number, number][] | undefined; m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, 0), 2.4); if (!liv) continue;
       const usa = (x: THREE.BufferGeometry, l: number) => x.setDrawRange(liv[Math.min(l, liv.length - 1)][0], liv[Math.min(l, liv.length - 1)][1]); m.onBeforeRender = (_r, _s, _c, x) => usa(x, this.livello); m.onBeforeShadow = (_r, _o, _c, _q, x) => usa(x, Math.max(1, this.livello));
     }
+    for (const m of this.maglie) { const s = (m.geometry.userData.staffe ?? m.userData.staffe) as Record<'l' | 'r', { p: [number, number, number]; o: [string, number][] }> | undefined; if (s) for (const l of ['l', 'r'] as const) this.pedane[l] = s[l].o.map(([n, w]) => { const i = m.skeleton.bones.findIndex((b) => b.name === n); return { osso: m.skeleton.bones[i], w, dove: new THREE.Vector3(...s[l].p).applyMatrix4(m.skeleton.boneInverses[i]) }; }); }
     // posizioni a riposo di ogni osso, nello spazio del cavallo
     for (const [n, b] of Object.entries(this.o)) { const v = new THREE.Vector3(); for (let q: THREE.Object3D | null = b; q && this.base[q.name]; q = q.parent) v.add(this.base[q.name]); this.p[n] = v; }
     const p2 = (n: string): V2 => [this.p[n].z, this.p[n].y];
     for (const [i, davanti, lato] of [[0, false, 's'], [1, false, 'd'], [2, true, 's'], [3, true, 'd']] as const) { const ossa = (davanti ? ['spalla', 'braccio', 'avambraccio', 'canna', 'pastoia', 'unghia'] : ['coscia', 'gamba', 'stinco', 'piede', 'zoccolo']).map((n) => `${n}_${lato}`), perno = ossa.map(p2); this.zampe.push({ davanti, lato, i, ossa, perno, giu: true, riposo: perno[perno.length - 1] }); }
     this.sella = this.o.sella; this.posa(0);
   }
+  /** dove appoggia la pianta del piede: il centro della pedana della staffa, nel mondo (art/sorgenti/animali/staffe.mjs). Falso se la sella non ha staffe */
+  staffa(lato: 'l' | 'r', dove: THREE.Vector3): boolean { const o = this.pedane[lato]; if (!o) return false; dove.set(0, 0, 0); for (const q of o) dove.addScaledVector(Cavallo.W.copy(q.dove).applyMatrix4(q.osso.matrixWorld), q.w); return true; }
+  private pedane: Partial<Record<'l' | 'r', { osso: THREE.Bone; w: number; dove: THREE.Vector3 }[]>> = {};
   /** velocità in metri al secondo: decide lei l'andatura */
   stato(a: Azione, v: number) { this.meta = a === 'fermo' ? 0 : Math.max(0, v); if (a === 'corre' && v < 2) this.meta = 9.5; }
   /** 'impennata' | 'frenata' | 'scuote' (testa) | 'raspa' | 'sale' | 'scende'; un nome che non conosce non fa niente */
@@ -76,7 +80,7 @@ export class Cavallo implements Corpo {
     const dietro = Math.max(0.75 * q * va, su * 0.9, fr * 0.8); this.gira('orecchio_s', -dietro * 0.7, L(this.orecchie[0], 0.1, dietro), 0.10 * scuoti); this.gira('orecchio_d', -dietro * 0.7, L(this.orecchie[1], -0.1, dietro), 0.10 * scuoti);
     // crini: li muove l'aria della corsa, con un'onda che arriva in ritardo verso la punta
     const vento = Math.min(1, v / 10.5), on = (r: number, k: number) => Math.sin(TAU * (f * (q > 0.5 ? 1 : 2) - r)) * va * k + Math.sin(T * 1.3 - r * 5) * 0.035; for (const [i, n] of ['crine1', 'crine2', 'crine3'].entries()) this.gira(n, 0.10 * vento + 0.34 * vento * vento + on(0.1 * i, 0.12 + 0.05 * q) - 0.4 * su - beccheggio * 0.5, scuoti * 0.3, scuoti * 0.55); this.gira('ciuffo', 0.10 * on(0.2, 1) - 0.5 * vento, 0, scuoti * 0.6);
-    const col = Math.sin((1 - this.codata) * TAU * 1.0) * Math.sin(Math.PI * this.codata); this.onda = [0.10 * va + 0.92 * vento + 0.3 * su, 0.03 + 0.14 * vento, -0.16 * vento, -0.34 * vento]; for (let i = 0; i < 4; i++) this.gira(`coda${i + 1}`, this.onda[i] * (i ? 1 : 1) + on(0.15 * i + 0.2, 0.05 + 0.075 * i * q) - (i ? 0 : beccheggio * 0.8 + schiena), 0, col * (0.18 + 0.16 * i) + Math.sin(T * 0.9 - i * 0.7) * 0.05 + scuoti * 0.05);
+    const col = Math.sin((1 - this.codata) * TAU * 1.0) * Math.sin(Math.PI * this.codata); this.coda(dt, [0.06 * va + 0.30 * vento + 0.45 * su, 0.10 * va + 0.44 * vento + 0.25 * su, 0.08 * va + 0.50 * vento + 0.1 * su, 0.04 * va + 0.42 * vento], (i) => on(0.13 * i + 0.2, 0.05 + 0.035 * i + 0.03 * i * q), beccheggio * 0.8 + schiena, (i) => col * (0.20 + 0.34 * i) + Math.sin(T * 0.9 - i * 0.7) * 0.05 * (1 + i * 0.5) + va * (0.05 + 0.035 * i) * Math.sin(TAU * (f - 0.1 - 0.16 * i)) + scuoti * 0.05 * (i + 1));
     // zampe
     for (const z of this.zampe) {
       const b = z.davanti, tocca = pa * PASSO.tocca[z.i] + tr * TROTTO.tocca[z.i] + q * GALOPPO.tocca[z.i], fase = (((f - tocca) % 1) + 1) % 1, corsa = terra * falcata, alza = mix((a) => a.alza[b ? 1 : 0]) * va, a_terra = fase < terra, R = z.riposo, centro = b ? 0.02 * tr + 0.10 * q : 0.05 * tr + 0.16 * q; let pz: number, py: number, unghia: number, past: number;
@@ -87,6 +91,15 @@ export class Cavallo implements Corpo {
       if (b && su > 0) { const w = Math.sin(T * 9 + (z.lato === 's' ? 0 : 1.9)) * 0.5 + 0.5, petto = ruota([this.p.torace.z + 0.62 + 0.24 * w - P.z, 1.02 - 0.05 * w - P.y], beccheggio); H = [L(H[0], P.z + cz + petto[0], su), L(H[1], P.y + cy + petto[1] - 0.12, su)]; unghia = L(unghia, 1.1 + 0.4 * w, su); past = L(past, 0.6, su); }
       this.metti(z, H, unghia, past, corpo.position.z, corpo.position.y, beccheggio, b ? beccheggio - schiena * 0.42 : beccheggio + schiena, va * (q + 0.55 * tr + 0.25 * pa) * (b ? THREE.MathUtils.clamp(pz / 0.6, -1, 1) : 0) + (b ? 0.4 * su : 0));
       if (a_terra && !z.giu && va > 0.5 && su < 0.1 && prima !== f) this.batte(z, 0.15 * pa + 0.45 * tr + q); z.giu = a_terra;
+    }
+  }
+  /** La coda cade dalla groppa e ogni pezzo segue in ritardo quello che lo regge: la corsa la porta indietro ad arco, non dritta; nelle curve va in fuori. Angoli assoluti rispetto a come pende a riposo. */
+  private coda(dt: number, alza: number[], onda: (i: number) => number, tronco: number, lato: (i: number) => number) {
+    const m = this.radice.matrixWorld.elements, dir = Math.atan2(m[8], m[10]), gira = dt > 0 && dt < 0.09 && !Number.isNaN(this.verso) ? THREE.MathUtils.clamp(Math.atan2(Math.sin(dir - this.verso), Math.cos(dir - this.verso)) / dt, -4, 4) : 0; this.verso = dir; const n = Math.max(1, Math.ceil(dt * 60)), h = dt / n;
+    for (let i = 0; i < 4; i++) {
+      const k = this.pendoli[i], w = RIGIDA[i], A = alza[i] + onda(i), Z = lato(i) - gira * (0.05 + 0.06 * i), su = i ? this.pendoli[i - 1] : null; if (!dt) { k.a = A; k.l = Z; k.va = k.vl = 0; }
+      else for (let q = 0; q < n; q++) { const ma = su ? A * 0.75 + (su.a - alza[i - 1] + alza[i]) * 0.25 : A, ml = su ? Z * 0.75 + su.l * 0.25 : Z; k.va += ((ma - k.a) * w * w - k.va * w * 1.1) * h; k.a += k.va * h; k.vl += ((ml - k.l) * w * w - k.vl * w * 1.0) * h; k.l += k.vl * h; }
+      this.gira(`coda${i + 1}`, k.a - (su ? su.a : tronco), 0, THREE.MathUtils.clamp(k.l - (su ? su.l : 0), -0.6, 0.6));
     }
   }
   /** dal posto dello zoccolo a tutti gli angoli della zampa */
@@ -104,6 +117,7 @@ export class Cavallo implements Corpo {
   private tonfo(forza: number) { for (const z of this.zampe) if (z.davanti) this.batte(z, forza); }
   libera() { for (const m of this.maglie) m.skeleton.dispose(); }
 }
+/** prontezza di ogni pezzo della coda, dall'attacco alla punta */ const RIGIDA = [17, 13, 10.5, 9];
 const DURATE: Record<string, number> = { impennata: 1.15, frenata: 0.62, scuote: 1.25, raspa: 2.1, sale: 0.6, scende: 0.6 };
 /** Il cavallo dello stadio chiesto (1 puledro, 2 da viaggio, 3 da guerra: finché manca la sua bardatura usa quella da viaggio). Fronte +Z, zoccoli a y = 0. */
 export async function creaCavallo(stadio = 1): Promise<Cavallo> {

@@ -97,3 +97,19 @@ export class Molle {
     this.fermo = false;
   }
 }
+
+/** L'attaccatura dei teli blu sta sotto le falde di cuoio, a due centimetri: ognuno con le sue ossa, nei giri del ballo il telo bucava il cuoio e si vedeva la sua parte dipinta d'ombra. Finché è coperto il telo si muove con la falda, poi piano piano con le ossa sue. Una volta sola per forma. */
+export function cuciTeli(m: THREE.SkinnedMesh) {
+  const g = m.geometry, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), P = g.getAttribute('position'), B = m.skeleton.bones; if (g.userData.cucita || !si || !sw) return; g.userData.cucita = true; let mossi = 0;
+  for (const l of ['l', 'r']) {
+    const blu = [1, 2, 3].map((n) => B.findIndex((b) => b.name === `blu_${n}_${l}`)), f = B.findIndex((b) => b.name === `falda_1_${l}`); if (blu[0] < 0 || f < 0) continue; const M = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[blu[0]], m.bindMatrix);
+    for (let i = 0; i < P.count; i++) {
+      let k = -1, vuoto = -1, w = 0; for (let j = 0; j < 4; j++) { const p = sw.getComponent(i, j); if (p <= 0.002) { vuoto = j; continue; } const o = si.getComponent(i, j); if (o === f) vuoto = -9; if (blu.includes(o)) { w += p; if (k < 0 || p > sw.getComponent(i, k)) k = j; } } if (k < 0 || vuoto === -9) continue;
+      const q = (1 - THREE.MathUtils.smoothstep(d.fromBufferAttribute(P, i).applyMatrix4(M).y, SOTTO[0], SOTTO[1])); if (q <= 0) continue; mossi++;
+      if (q >= 0.98 || vuoto < 0) { if (q > 0.5) for (let j = 0; j < 4; j++) if (sw.getComponent(i, j) > 0.002 && blu.includes(si.getComponent(i, j))) si.setComponent(i, j, f); }
+      else { for (let j = 0; j < 4; j++) if (blu.includes(si.getComponent(i, j))) sw.setComponent(i, j, sw.getComponent(i, j) * (1 - q)); si.setComponent(i, vuoto, f); sw.setComponent(i, vuoto, w * q); }
+    }
+  }
+  if (mossi) si.needsUpdate = sw.needsUpdate = true;
+}
+/** fin dove il telo è cucito alla falda e dove è libero, metri dalla cintura */ const SOTTO = [0.10, 0.21];

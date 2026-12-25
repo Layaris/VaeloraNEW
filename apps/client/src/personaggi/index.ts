@@ -8,7 +8,7 @@ import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
 import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
-import { Molle } from './molle';
+import { cuciTeli, Molle } from './molle';
 import { Mantello, taglia, type Taglio } from './mantello.ts';
 import { Passaggio } from './passaggio.ts';
 export { conFattezze } from './fattezze.ts';
@@ -157,7 +157,7 @@ export class Personaggio {
       const o = m.material as THREE.MeshStandardMaterial, n = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ map: o.map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide }));
       n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); soloOmbra(n); n.name = m.name; n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
     }
-    for (const l of this.livelli) for (const m of l) m.castShadow = false;
+    for (const l of this.livelli) for (const m of l) { m.castShadow = false; cuciTeli(m); }
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
     this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
@@ -166,7 +166,7 @@ export class Personaggio {
     this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y; unisciScheletri(this.radice); rendiPigro(this.radice); modello.attende?.add(this.daVicino);
   }
   /** il livello da vicino è arrivato a gioco avviato: stessa posa, forma più fine */
-  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); legaOssa(this.radice); this.armaCambiata?.(); };
+  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); for (const m of this.armadio?.nude[0] ?? this.livelli[0]) cuciTeli(m); legaOssa(this.radice); this.armaCambiata?.(); };
 
   private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); private voluto: NomeCorredo = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null; private ferroS: THREE.Object3D | null = null; private magliaS: THREE.Mesh | null = null;
   /** con due armi: punta e base della lama sinistra, e quale delle due sta tagliando adesso. La scia ne disegna una per lama */ coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null;
@@ -568,7 +568,8 @@ export class Personaggio {
   /** il busto prende metà dei movimenti del cavallo, i piedi tutti: restano nelle staffe */
   private staffe() {
     const L = this.lavori!, k = THREE.MathUtils.smoothstep(L.su, 0.8, 1), sella = L.cavallo!.sella; if (k <= 0) return; sella.updateWorldMatrix(true, false);
-    for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld); gamba(p, ora.lerp(meta, k)); }
+    for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld);
+      if (L.cavallo!.staffa(p === this.piedi[0] ? 'l' : 'r', v5)) { const suola = v0.setFromMatrixPosition(p.pianta.matrixWorld); meta.copy(v5).add(ora).sub(suola); meta.y += SUOLA; } /* la pianta sta sulla pedana, il ferro attorno alla punta */ gamba(p, ora.lerp(meta, k)); }
     // la sinistra non lascia mai le redini: il pugno sta dove finiscono, al pomo della sella
     const r = (this.redini ??= { coscia: this.ossa.get('upperarm_l')!, stinco: this.ossa.get('lowerarm_l')!, piede: this.ossa.get('hand_l')! } as Piede), mano = new THREE.Vector3().setFromMatrixPosition(r.piede.matrixWorld), presa = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_l') ?? r.piede).matrixWorld), pomo = REDINI.clone().applyMatrix4(sella.matrixWorld); gamba(r, mano.add(pomo.sub(presa).multiplyScalar(k)));
   }
