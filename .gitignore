@@ -28,3 +28,6 @@ riferimenti/confronto-metin2/*.png
 riferimenti/confronto-metin2/*.webp
 riferimenti/confronto-metin2/provenienza.json
 riferimenti/confronto-metin2/
+
+# modelli leggeri per l'ingresso: nascono da soli (tools/leggeri.mjs)
+apps/client/public/modelli/leggeri/

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AltroGiocatore } from '../gioco/altri.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
-import { firma, GRADI, Potenziamenti, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
+import { firma, GRADI, METALLO, Potenziamenti, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
 
 /** un personaggio ridotto all'osso: un corpo con due ossa e una lama */
 function finto() {
@@ -18,9 +18,21 @@ const conta = (p: Potenziamenti, tipo: number) => { const g = p.mesh.geometry as
 const scena = () => { const s = new THREE.Scene(), p = new Potenziamenti(s, 'media'); return { s, p, quante: () => (p.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount }; };
 
 describe('bagliore del potenziamento', () => {
-  it('niente fino a +3, solo metallo fino a +6, poi una firma per grado, sempre più ricca', () => {
-    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, null, 6, 6, 7, 8, 9, 9, null]);
-    for (const k of ['arma', 'armatura'] as const) { expect(GRADI[6][k].stelle + GRADI[6][k].luce).toBe(0); expect(GRADI[7][k].stelle).toBeLessThan(GRADI[8][k].stelle); expect(GRADI[8][k].stelle).toBeLessThan(GRADI[9][k].stelle); expect(GRADI[7][k].ogni).toBeGreaterThan(GRADI[8][k].ogni); expect(GRADI[8][k].ogni).toBeGreaterThan(GRADI[9][k].ogni); }
+  it('il metallo si schiarisce a ogni passo, da +0 a +9; stelle e polvere solo da +7, sempre più ricche', () => {
+    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, 3, 4, 6, 7, 8, 9, 9, null]); expect(METALLO).toHaveLength(10); expect([METALLO[0].chiaro, METALLO[0].liscio, METALLO[0].specchio]).toEqual([0, 0, 0]);
+    for (let i = 1; i < 10; i++) for (const k of ['chiaro', 'liscio', 'specchio'] as const) expect(METALLO[i][k]).toBeGreaterThan(METALLO[i - 1][k]);
+    for (const k of ['arma', 'armatura'] as const) { expect(GRADI[7][k].stelle).toBeLessThan(GRADI[8][k].stelle); expect(GRADI[8][k].stelle).toBeLessThan(GRADI[9][k].stelle); expect(GRADI[7][k].ogni).toBeGreaterThan(GRADI[8][k].ogni); expect(GRADI[8][k].ogni).toBeGreaterThan(GRADI[9][k].ogni); }
+    expect(GRADI[7].armatura.aria).toBeGreaterThan(0); expect(GRADI[8].armatura.aria).toBeGreaterThan(GRADI[7].armatura.aria); expect(GRADI[9].armatura.aria).toBeGreaterThan(GRADI[8].armatura.aria);
+  });
+  it('fino a +6 niente istanze, e i nove gradi usano lo stesso programma', () => {
+    const { s, p, quante } = scena(), f = finto(), c = camera(4), b = p.per(f), nudo = f.lama.material, chiavi = new Set<string>(), visti = new Set<unknown>([nudo]); s.add(f.radice);
+    for (let g = 1; g <= 9; g++) { b.imposta({ arma: 'x', piuArma: g, piuArmatura: g }); passa(p, 200 + g * 5, 3, c); if (g <= 6) expect(quante()).toBe(0); else expect(quante()).toBeGreaterThan(0); chiavi.add((f.lama.material as THREE.Material).customProgramCacheKey()); visti.add(f.lama.material); }
+    expect(chiavi.size).toBe(1); expect(visti.size).toBe(10); b.imposta({ arma: 'x', piuArma: 0, piuArmatura: 0 }); passa(p, 260, 0.1, c); expect(f.lama.material).toBe(nudo);
+  });
+  it('la polvere sta attorno a tutto il corpo, dai piedi alla testa', () => {
+    const { s, p } = scena(), f = finto(), c = camera(5), b = p.per(f); s.add(f.radice); b.imposta({ piuArma: 0, piuArmatura: 8 }); passa(p, 300, 3, c); const g = p.mesh.geometry as THREE.InstancedBufferGeometry, q = g.attributes.iPos, lati = new Set<number>(); let basso = 9, alto = 0, n = 0;
+    for (let i = 0; i < g.instanceCount; i++) { const x = q.getX(i), z = q.getZ(i), r = Math.hypot(x, z); if (r < 0.34) continue; n++; expect(r).toBeLessThan(1.4); basso = Math.min(basso, q.getY(i)); alto = Math.max(alto, q.getY(i)); lati.add((x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)); }
+    expect(n).toBeGreaterThan(10); expect(basso).toBeLessThan(0.9); expect(alto).toBeGreaterThan(1.3); expect(lati.size).toBe(4);
   });
   it('si spegne con la distanza: stelle a zero e materiale di partenza', () => {
     expect(vicinanza(5)).toBe(1); expect(vicinanza(SPENTO)).toBe(0); expect(vicinanza(60)).toBe(0);

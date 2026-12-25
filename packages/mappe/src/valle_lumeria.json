@@ -13,8 +13,8 @@
     { "id": "capitano", "x": 10.4, "z": -20.4, "dir": -0.47 },
     { "id": "saggio", "x": -8.6, "z": -22.4, "dir": 0.44 },
     { "id": "stalliere", "x": 0.6, "z": -26.2, "dir": 1.05 },
-    { "id": "pescatore", "x": -358.6, "z": -19.3, "dir": -1.6 },
-    { "id": "minatore", "x": -85, "z": -199, "dir": 1.1 },
+    { "id": "pescatore", "x": -360, "z": -19.6, "dir": -1.6 },
+    { "id": "minatore", "x": -84.2, "z": -205.2, "dir": 2.8 },
     { "id": "gioielliere", "x": -8.4, "z": 6.8, "dir": 1.7 },
     { "id": "guardia_lontana", "x": -26.6, "z": -232, "dir": 2.2 },
     { "id": "allevatrice", "x": -9.4, "z": -27.4, "dir": 1.3 }

@@ -9,7 +9,7 @@ const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
   rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], catasta: [1.0, 0.5], ceppo: 0.42, cesti: 0.6, mola: 0.5, tronco_caduto: [2.4, 0.7], tana: [6.2, 3.4], albero_secco: 0.5,
-  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, insegna: 0.3, sacco: 0.55, porta_cripta: [3.4, 1.4],
+  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], tenda_giu: [2, 2.4], colonna_alta: 0.72, colonna_bassa: 0.72, colonna_giu: [2.9, 0.5], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, insegna: 0.3, sacco: 0.55, porta_cripta: [3.4, 1.4],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
@@ -174,7 +174,7 @@ export const PINNACOLI: { m: 'a' | 'b' | 'c'; x: number; z: number; giro: number
   // il varco a nord: cinque guglie lontane che si vedono intere, dalla base alla cima
   { m: 'c', x: -88, z: -500, giro: 40, s: 1.1, sy: 1.18 }, { m: 'b', x: -168, z: -575, giro: 200, s: 0.85, sy: 1.05 }, { m: 'c', x: -232, z: -520, giro: 120, s: 1.0, sy: 0.95 }, { m: 'a', x: -118, z: -680, giro: 300, s: 1.2, sy: 0.95 }, { m: 'a', x: -290, z: -610, giro: 20, s: 1.1 },
   // attorno alle terre nuove: da ogni zona se ne vedono due o tre, mai in fila e mai alte uguali
-  ...([['c', -566, -430, 40, 1.25, 1.25], ['a', -452, -580, 200, 1.05, 0.95], ['b', -580, -262, 90, 1.0, 0.8], ['a', -572, -96, 20, 1.1, 1.2], ['c', -560, 26, 250, 1.2, 1.0], ['b', -590, 150, 130, 0.95, 1.1],
+  ...([['c', -566, -430, 40, 1.25, 1.25], ['a', -452, -580, 200, 1.05, 0.95], ['b', -580, -262, 90, 1.0, 0.8], ['a', -572, -96, 20, 1.1, 1.2], ['c', -560, 26, 250, 1.2, 1.0], ['b', -590, 150, 130, 0.95, 1.1], ['a', -588, 58, 310, 0.8, 1.5],
     ['c', 286, -566, 10, 1.2, 1.3], ['a', 420, -588, 160, 1.15, 1.0], ['c', 574, -476, 300, 1.25, 1.45], ['b', 588, -330, 60, 1.05, 0.95], ['a', 572, -170, 110, 1.1, 1.35], ['c', 562, -24, 80, 1.2, 1.55], ['b', 590, 96, 210, 1.0, 1.1],
     ['a', 578, 318, 30, 1.1, 1.0], ['c', 470, 566, 140, 1.2, 1.2], ['b', 262, 584, 270, 1.05, 0.9], ['c', 96, 566, 50, 1.2, 1.35], ['a', -92, 590, 330, 1.1, 0.9], ['c', -286, 568, 100, 1.2, 1.15], ['a', -566, 440, 220, 1.15, 1.2], ['b', -584, 300, 15, 1.0, 0.9]] as const).map(([m, x, z, giro, s, sy]) => ({ m, x, z, giro, s, sy, oltre: true })),
 ];
