@@ -1,5 +1,6 @@
 // Dove sta ogni cosa della Valle di Lumeria. Una sola lista: il client la disegna, la simulazione ne ricava gli ostacoli.
 import type { Ostacolo } from '@vaelora/protocol';
+import { lungo } from './rumore.ts';
 
 export interface Posa { m: string; x: number; z: number; /** gradi attorno all'asse verticale, 0 = fronte verso +Z */ giro: number; s?: number; /** gruppo di disegno */ g: string; y?: number }
 
@@ -8,11 +9,12 @@ const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
   rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], catasta: [1.0, 0.5], ceppo: 0.42, cesti: 0.6, mola: 0.5, tronco_caduto: [2.4, 0.7], tana: [6.2, 3.4], albero_secco: 0.5,
+  manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], cedro_nero: 2.7, monolite: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, porta_cripta: [3.4, 1.4],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
 /** Fila di staccionate da un punto a un altro. */
-const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[] => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 2), a = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI; return Array.from({ length: n }, (_, i) => P(g, 'staccionata', x0 + (x1 - x0) * (i + 0.5) / n, z0 + (z1 - z0) * (i + 0.5) / n, a)); };
+const fila = (g: string, x0: number, z0: number, x1: number, z1: number): Posa[] => { const l = lungo(x1 - x0, z1 - z0), n = Math.round(l / 2), a = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI; return Array.from({ length: n }, (_, i) => P(g, 'staccionata', x0 + (x1 - x0) * (i + 0.5) / n, z0 + (z1 - z0) * (i + 0.5) / n, a)); };
 
 export const FORGIA = { x: -11.7, z: -0.72, giro: 22, s: 0.76 };
 export const PORTALE = { x: 5.4, z: -23.5, giro: -3 };
@@ -104,18 +106,18 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     a += 2; const u = x + Math.cos(a) * s * 1.35, v = z + Math.sin(a) * s * 1.35; if (libero(u, v, 0.8)) cespugli.push({ x: u, z: v, giro: r() * 360, s: 0.6 + r() * 0.5 });
   };
   for (const b of branchi) for (let k = 0; k < 5; k++) { const a = r() * 6.283, d = b.raggio + 1 + r() * 5, cx = b.x + Math.cos(a) * d, cz = b.z + Math.sin(a) * d; gruppo(cx, cz, 1.35 + r() * 1.05); for (let j = 0; j < 3; j++) { const x = cx + (r() - 0.5) * 22, z = cz + (r() - 0.5) * 22; if (libero(x, z, 0.8)) cespugli.push({ x, z, giro: r() * 360, s: 0.45 + r() * 0.9 }); } }
-  for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.45 + r() * 0.85); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
+  for (let x = RUSCELLO.da; x <= RUSCELLO.a; x += 1.1) { const capo = x < RUSCELLO.da + 6 || x > RUSCELLO.a - 6, lato = r() > 0.5 ? 1 : -1, z = centroRuscello(x) + lato * (capo ? r() * 2.5 : 1.45 + r() * 0.85); if (lungo(x - PONTE.x, z - PONTE.z) < 4.5 || r() < 0.25) continue; if (r() < 0.8 || capo) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(r() * 3)], x, z, giro: r() * 360, s: capo ? 1 + r() * 1.4 : 0.16 + r() ** 2 * 0.55 }); else cespugli.push({ x, z: z + lato * 1.4, giro: r() * 360, s: 0.6 + r() * 0.6 }); }
   // ghiaione e massi ai piedi dei pinnacoli vicini
-  for (const [cx, cz, raggio] of PIEDI_GUGLIE) for (let k = 0, quanti = Math.round(raggio * 1.7); k < quanti; k++) {
+  for (const [cx, cz, raggio] of PIEDI_VICINI) for (let k = 0, quanti = Math.round(raggio * 1.7); k < quanti; k++) {
     const a = r() * 6.283, d = raggio * (0.97 + r() * 0.07) + r() ** 2 * 3, s = 0.35 + r() ** 2 * 2.2, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, g = r() * 360, t = r(), v = tipo();
-    if (PIEDI_GUGLIE.some(([ox, oz, or]) => Math.hypot(ox - x, oz - z) < or * 0.95) || Math.max(Math.abs(x), Math.abs(z)) > 252 || Math.hypot(x - ROVINA.x, z - ROVINA.z) < 9 || Math.abs(z - centroRuscello(x)) < 3 + s || TANE.some((q) => Math.hypot(q.x - x, q.z - z) < 10)) continue;
+    if (PIEDI_VICINI.some(([ox, oz, or]) => lungo(ox - x, oz - z) < or * 0.95) || Math.max(Math.abs(x), Math.abs(z)) > 252 || lungo(x - ROVINA.x, z - ROVINA.z) < 9 || Math.abs(z - centroRuscello(x)) < 3 + s || TANE.some((q) => lungo(q.x - x, q.z - z) < 10)) continue;
     if (t < 0.55) massi.push({ m: v, x, z, giro: g, s }); else cespugli.push({ x, z, giro: g, s: 0.7 + s * 0.45 });
   }
   for (const [x, z, s] of [[-30.5, -86.5, 1.2], [-31, -93.5, 1.4], [-21, -95.5, 1], [-26.5, -83.8, 0.9], [28.6, -76.8, 1.1], [33.6, -75.4, 1.2]] as const) cespugli.push({ x, z, s, giro: r() * 360 });
   for (const [x, z, s, giro] of [[12.1, -16.9, 0.75, 40], [12.7, -18.0, 0.6, 200], [11.9, -15.6, 0.5, 310]] as const) cespugli.push({ x, z, s, giro }); // verde contro lo zoccolo della casa alta
   // boschetti veri: da 8 a 15 alberi con le chiome che si toccano, i giovani sul bordo. Tra un boschetto e l'altro resta radura
   const w = caso(6011); for (let i = 0, fatti = 0; i < 900 && fatti < 46; i++) {
-    const cx = (w() - 0.5) * (lato - 50), cz = (w() - 0.5) * (lato - 50), quanti = 8 + Math.floor(w() * 8), seme = [w(), w()]; if (fitto(cx, cz) < 0.42 || varco(cx, cz) > 0.1 || Math.hypot(cx, cz + 6) < 42) continue; let messi = 0;
+    const cx = (w() - 0.5) * (lato - 50), cz = (w() - 0.5) * (lato - 50), quanti = 8 + Math.floor(w() * 8), seme = [w(), w()]; if (fitto(cx, cz) < 0.42 || varco(cx, cz) > 0.1 || lungo(cx, cz + 6) < 42) continue; let messi = 0;
     for (let k = 0; k < quanti * 5 && messi < quanti; k++) { const a = k * 2.4 + seme[0] * 6.283, d = 1.9 * Math.sqrt(k) * (0.85 + 0.3 * w()), x = cx + Math.cos(a) * d * (1.25 - 0.5 * seme[1]), z = cz + Math.sin(a) * d * (0.75 + 0.5 * seme[1]), orlo = k > quanti * 1.6 && w() < 0.55, s = orlo ? 0.38 + w() * 0.3 : 0.92 + w() * 0.62, v = w() > 0.5 ? 1 : 0, giro = w() * 360; if (!libero(x, z, 2.2) || alberi.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (orlo ? 5 : 11))) continue; alberi.push({ x, z, v, giro, s }); messi++; }
     if (messi > 5) fatti++;
   }
@@ -125,39 +127,40 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     // alberi giovani attorno ai grandi, più fitti dove il bosco è fitto
     if (r() < (folto ? 0.42 : 0.12)) { const g = r() * 6.283, d = 2.2 + r() * 2.6, u = x + Math.cos(g) * d, w = z + Math.sin(g) * d; if (libero(u, w, 1.2)) alberi.push({ x: u, z: w, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 0.26 + r() * 0.26 }); }
   }
-  for (let i = 0; i < 4000 && massi.length < 720; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (Math.hypot(x, z + 20) < 48 || !libero(x, z, 1.6)) continue; if (r() < 0.55) gruppo(x, z, 0.5 + r() ** 2 * 1.9); else massi.push({ m: tipo(), x, z, giro: r() * 360, s: 0.2 + r() * 0.35 }); }
+  for (let i = 0; i < 4000 && massi.length < 720; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (lungo(x, z + 20) < 48 || !libero(x, z, 1.6)) continue; if (r() < 0.55) gruppo(x, z, 0.5 + r() ** 2 * 1.9); else massi.push({ m: tipo(), x, z, giro: r() * 360, s: 0.2 + r() * 0.35 }); }
   for (let i = 0; i < 9000 && cespugli.length < 860; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (r() > 0.25 + fitto(x, z) || !libero(x, z, 1)) continue; cespugli.push({ x, z, giro: r() * 360, s: 0.4 + r() ** 1.5 * 1.3 }); }
   // erba alta a ciuffi: ai piedi di massi e tronchi, e a macchie sui pendii
-  const felci: Cespuglio[] = []; for (const t of alberi) if (t.s > 0.7 && fitto(t.x, t.z) > 0.4 && Math.hypot(t.x, t.z + 6) > 30) for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = 0.8 + r() * 2.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (libero(x, z, 0.4)) felci.push({ x, z, giro: r() * 360, s: 0.6 + r() * 0.75 }); }
+  const felci: Cespuglio[] = []; for (const t of alberi) if (t.s > 0.7 && fitto(t.x, t.z) > 0.4 && lungo(t.x, t.z + 6) > 30) for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = 0.8 + r() * 2.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (libero(x, z, 0.4)) felci.push({ x, z, giro: r() * 360, s: 0.6 + r() * 0.75 }); }
   const ciuffi: Cespuglio[] = [], ciuffo = (x: number, z: number) => { if (libero(x, z, 0.3)) ciuffi.push({ x, z, giro: r() * 360, s: 0.7 + r() * 0.8 }); };
   for (const m of massi) if (m.s > 0.4) for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = m.s * (0.95 + r() * 0.5); ciuffo(m.x + Math.cos(a) * d, m.z + Math.sin(a) * d); }
   for (const t of alberi) for (let k = 0; k < 2; k++) { const a = r() * 6.283, d = 0.6 + r() * 1.2; ciuffo(t.x + Math.cos(a) * d, t.z + Math.sin(a) * d); }
   for (const b of branchi) for (let i = 0; i < 520; i++) { const a = r() * 6.283, d = b.raggio * (0.72 + 0.62 * Math.sqrt(r())); if (Math.sin(a * 3 + b.x) + Math.sin(a * 7 + b.z) * 0.6 < -0.5) continue; ciuffo(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d); }
   // Borgo: ciuffi ai piedi di steccati, muri e lanterne, sassi al bordo del prato
   const SEMINA: Record<string, [number, number]> = { '8.1,-16.8': [9.1, -16.6], '15.2,-21.4': [13.6, -21.4] }, sparsi = POSE.map((p) => { const q = p.m === 'lanterna' ? SEMINA[`${p.x},${p.z}`] : undefined; return q ? { ...p, x: q[0], z: q[1] } : p; }); // due lanterne spostate dopo la semina: il caso le conta dov'erano, così il resto della valle non si rimescola
-  const ingombro = (x: number, z: number) => Math.min(...sparsi.map((p) => Math.hypot(p.x - x, p.z - z) - (/casa|padiglione/.test(p.m) ? 6.4 : /bancarella/.test(p.m) ? 2.6 : 0.5)), Math.hypot(FORGIA.x - x, FORGIA.z - z) - 5);
+  const larghi = sparsi.map((p) => (/casa|padiglione/.test(p.m) ? 6.4 : /bancarella/.test(p.m) ? 2.6 : 0.5));
+  const ingombro = (x: number, z: number) => { let m = lungo(FORGIA.x - x, FORGIA.z - z) - 5; for (let k = 0; k < sparsi.length; k++) m = Math.min(m, lungo(sparsi[k].x - x, sparsi[k].z - z) - larghi[k]); return m; };
   for (let i = 0; i < 1500; i++) { const x = -20 + r() * 40, z = -24 + r() * 42, d = ingombro(x, z), prato = suoloBorgo(x, z), q = r(), s = r(), g = r() * 360; if (d < 0.1) continue;
     if (prato > 0.62 && q < (d < 0.7 ? 0.9 : 0.12)) ciuffi.push({ x, z, giro: g, s: 0.30 + s * 0.42 }); else if (prato > 0.30 && prato <= 0.62 && q < 0.80) ciuffi.push({ x, z, giro: g, s: 0.26 + s * 0.34 }); else if (prato > 0.05 && prato < 0.75 && q > 0.40 && q < 0.72) massi.push({ m: tipo(), x, z, giro: g, s: 0.035 + s * s * 0.11 }); }
-  for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (Math.hypot(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
+  for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (lungo(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
   // isole nel prato aperto: un sasso basso, un cespuglio o due e una corona di erba alta. Rompono le distese lisce tra il ponte e il varco
-  { const g = caso(9103); for (let i = 0, fatte = 0; i < 700 && fatte < 64; i++) { const cx = (g() - 0.5) * 150, cz = -78 - g() * 135, q = [g(), g(), g(), g()]; if (!libero(cx, cz, 2.5) || alberi.some((t) => Math.hypot(t.x - cx, t.z - cz) < 5) || cespugli.some((o) => Math.hypot(o.x - cx, o.z - cz) < 5) || suoloBorgo(cx, cz) < 0.6 || branchi.some((b) => Math.hypot(b.x - cx, b.z - cz) < b.raggio)) continue; fatte++;
+  { const g = caso(9103); for (let i = 0, fatte = 0; i < 700 && fatte < 64; i++) { const cx = (g() - 0.5) * 150, cz = -78 - g() * 135, q = [g(), g(), g(), g()]; if (!libero(cx, cz, 2.5) || alberi.some((t) => lungo(t.x - cx, t.z - cz) < 5) || cespugli.some((o) => lungo(o.x - cx, o.z - cz) < 5) || suoloBorgo(cx, cz) < 0.6 || branchi.some((b) => lungo(b.x - cx, b.z - cz) < b.raggio)) continue; fatte++;
     if (q[0] < 0.7) massi.push({ m: (['roccia_a', 'roccia_b', 'roccia_c'] as const)[Math.floor(q[1] * 3)], x: cx, z: cz, giro: q[2] * 360, s: 0.3 + q[3] * 0.24 });
     for (let k = 0, n = 1 + Math.floor(g() * 2.4); k < n; k++) { const a = g() * 6.283, d = 0.7 + g() * 1.3; cespugli.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, giro: g() * 360, s: 0.4 + g() * 0.55 }); }
     for (let k = 0, n = 7 + Math.floor(g() * 8); k < n; k++) { const a = g() * 6.283, d = 0.5 + g() * 2.6, x = cx + Math.cos(a) * d * 1.4, z = cz + Math.sin(a) * d; if (libero(x, z, 0.3)) ciuffi.push({ x, z, giro: g() * 360, s: 0.75 + g() * 0.7 }); } } }
   // sassi mezzi sommersi, a gruppetti: uno grande che rompe la corrente e due o tre piccoli accanto (tutti sotto 0,55: si guada senza sbattere)
-  { const g = caso(8807); for (let x0 = RUSCELLO.da + 9; x0 < RUSCELLO.a - 8; x0 += 6 + g() * 7) { const lt = g() > 0.5 ? 1 : -1; for (let k = 0, n = 2 + Math.floor(g() * 3); k < n; k++) { const x = x0 + (k ? (g() - 0.5) * 2.6 : 0), z = centroRuscello(x) + lt * (0.7 + g() * 1.1); if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.5) continue; g(); massi.push({ m: 'roccia_a', x, z, giro: g() * 360, s: k ? 0.22 + g() * 0.16 : 0.49 + g() * 0.055 }); } } }
+  { const g = caso(8807); for (let x0 = RUSCELLO.da + 9; x0 < RUSCELLO.a - 8; x0 += 6 + g() * 7) { const lt = g() > 0.5 ? 1 : -1; for (let k = 0, n = 2 + Math.floor(g() * 3); k < n; k++) { const x = x0 + (k ? (g() - 0.5) * 2.6 : 0), z = centroRuscello(x) + lt * (0.7 + g() * 1.1); if (lungo(x - PONTE.x, z - PONTE.z) < 4.5) continue; g(); massi.push({ m: 'roccia_a', x, z, giro: g() * 360, s: k ? 0.22 + g() * 0.16 : 0.49 + g() * 0.055 }); } } }
   // riva del ruscello: canne e ciuffi a gruppi, dove l'acqua è lenta
-  const canne: Cespuglio[] = [], c = caso(3301); for (let i = 0; i < 46; i++) { const x0 = RUSCELLO.da + 4 + c() * (RUSCELLO.a - RUSCELLO.da - 8), lt = c() > 0.5 ? 1 : -1, n = 4 + Math.floor(c() * 6), alte = c() < 0.6; for (let k = 0; k < n; k++) { const x = x0 + (c() - 0.5) * 3.2, z = centroRuscello(x) + lt * ((alte ? 1.75 : 2.5) + c() * 0.9), giro = c() * 360, s = 0.7 + c() * 0.6; if (Math.hypot(x - PONTE.x, z - PONTE.z) < 4.2 || massi.some((m) => m.s > 0.2 && Math.hypot(m.x - x, m.z - z) < m.s)) continue; (alte ? canne : ciuffi).push({ x, z, giro, s: alte ? s : s * 1.1 }); } }
+  const canne: Cespuglio[] = [], c = caso(3301); for (let i = 0; i < 46; i++) { const x0 = RUSCELLO.da + 4 + c() * (RUSCELLO.a - RUSCELLO.da - 8), lt = c() > 0.5 ? 1 : -1, n = 4 + Math.floor(c() * 6), alte = c() < 0.6; for (let k = 0; k < n; k++) { const x = x0 + (c() - 0.5) * 3.2, z = centroRuscello(x) + lt * ((alte ? 1.75 : 2.5) + c() * 0.9), giro = c() * 360, s = 0.7 + c() * 0.6; if (lungo(x - PONTE.x, z - PONTE.z) < 4.2 || massi.some((m) => m.s > 0.2 && lungo(m.x - x, m.z - z) < m.s)) continue; (alte ? canne : ciuffi).push({ x, z, giro, s: alte ? s : s * 1.1 }); } }
   // bosco di fondo sui pendii del bordo: si vede da lontano, non ferma nessuno
   const fondo: Pianta[] = []; for (let i = 0; i < 9000 && fondo.length < 900; i++) { const x = (r() - 0.5) * (lato - 6), z = (r() - 0.5) * (lato - 6), b = lato / 2 - Math.max(Math.abs(x), Math.abs(z)); if (b > 40 || varco(x, z) > 0.1 || r() > 0.45 + 0.4 * Math.sin(x * 0.05) * Math.cos(z * 0.06) || !libero(x, z, 2) || fondo.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 22)) continue; fondo.push({ x, z, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 1 + r() * 0.8 }); }
   // niente cespugli né erba che spuntano da dentro la pietra
-  const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => Math.hypot(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
+  const grossi = massi.filter((m) => m.s > 0.5), fuori = (o: Cespuglio, r: number) => !grossi.some((m) => lungo(m.x - o.x, m.z - o.z) < m.s * 0.95 + r * o.s);
   // sulla terra nuda delle radure un cespuglio da solo sembra un giocattolo posato lì: resta solo dove c'è erba o contro un masso
-  const nudo = (o: Cespuglio) => Math.hypot(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && Math.hypot(m.x - o.x, m.z - o.z) < m.s + 1.2);
+  const nudo = (o: Cespuglio) => lungo(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && lungo(m.x - o.x, m.z - o.z) < m.s + 1.2);
   for (const m of massi) if ((m.m === 'roccia_c' && m.s > 1.5) || (m.m === 'roccia_b' && m.s > 0.9 && m.s < 1.2)) { m.m = 'roccia_a'; m.giro = (m.giro + 130) % 360; } // la forma a lastra, ingrandita, sembra una scatola: i massi grandi sono quelli tondeggianti
   for (const [x, z, a, b, s] of RICOLLOCA) {
-    const t = alberi.find((q) => Math.hypot(q.x - x, q.z - z) < 0.4); if (!t) throw new Error(`albero da ricollocare non trovato: ${x}, ${z}`); const dx = a - t.x, dz = b - t.z;
-    if (Math.hypot(dx, dz) > 0.3) for (const l of [felci, ciuffi]) for (const o of l) if (Math.hypot(o.x - t.x, o.z - t.z) < 2.2) { o.x += dx; o.z += dz; } // felci ed erba al piede vengono con lui
+    const t = alberi.find((q) => lungo(q.x - x, q.z - z) < 0.4); if (!t) throw new Error(`albero da ricollocare non trovato: ${x}, ${z}`); const dx = a - t.x, dz = b - t.z;
+    if (lungo(dx, dz) > 0.3) for (const l of [felci, ciuffi]) for (const o of l) if (lungo(o.x - t.x, o.z - t.z) < 2.2) { o.x += dx; o.z += dz; } // felci ed erba al piede vengono con lui
     t.x = a; t.z = b; t.s = s;
   }
   return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2) && !nudo(o)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
@@ -178,11 +181,13 @@ const GUGLIE: Record<'a' | 'b' | 'c', [number, number, number][]> = {
   c: [[0, 0, 24.5], [23.3, 4.8, 10.5], [0.7, 20.8, 8.6], [-20, 2, 11], [-0.9, -24.1, 9.8]],
 };
 /** Il piede di ogni guglia che entra nella mappa: un cerchio l'una, in metri del mondo. Quelle del bordo si tengono a due metri di distanza: sono fatte per lo sfondo. */
-export const PIEDI_GUGLIE: [number, number, number][] = PINNACOLI.flatMap((p) => { const bordo = p.m === 'a' || Math.max(Math.abs(p.x), Math.abs(p.z)) > 130; return GUGLIE[p.m].map(([x, z, r]): [number, number, number] => { const q = nel(p, x * p.s, z * p.s); return [q.x, q.z, r * p.s * (bordo ? 1.06 : 1) + (bordo ? 2 : 0)]; }); }).filter(([x, z, r]) => Math.max(Math.abs(x), Math.abs(z)) - r < 256);
+export const PIEDI_GUGLIE: [number, number, number][] = PINNACOLI.flatMap((p) => { const bordo = p.m === 'a' || Math.max(Math.abs(p.x), Math.abs(p.z)) > 130; return GUGLIE[p.m].map(([x, z, r]): [number, number, number] => { const q = nel(p, x * p.s, z * p.s); return [q.x, q.z, r * p.s * (bordo ? 1.06 : 1) + (bordo ? 2 : 0)]; }); }).filter(([x, z, r]) => Math.max(Math.abs(x), Math.abs(z)) - r < 512);
+/** Solo quelle che toccano la valle vicina, nell'ordine di sempre: il suo bosco è nato contando queste. */
+export const PIEDI_VICINI = PIEDI_GUGLIE.filter(([x, z, r]) => Math.max(Math.abs(x), Math.abs(z)) - r < 256);
 
-export function ostacoliDi(n: ReturnType<typeof natura>): Ostacolo[] {
+export function ostacoliDi(n: ReturnType<typeof natura>, altre: Posa[] = []): Ostacolo[] {
   const o: Ostacolo[] = []; const rad = Math.PI / 180;
-  for (const p of POSE) { const q = INGOMBRI[p.m], s = p.s ?? 1; if (q === undefined) continue; if (typeof q === 'number') o.push({ f: 'cerchio', x: p.x, z: p.z, r: q * s }); else o.push({ f: 'rett', x: p.x, z: p.z, mx: q[0] * s, mz: q[1] * s, giro: p.giro * rad }); }
+  for (const p of altre.length ? [...POSE, ...altre] : POSE) { const q = INGOMBRI[p.m], s = p.s ?? 1; if (!q) continue; if (typeof q === 'number') o.push({ f: 'cerchio', x: p.x, z: p.z, r: q * s }); else o.push({ f: 'rett', x: p.x, z: p.z, mx: q[0] * s, mz: q[1] * s, giro: p.giro * rad }); }
   for (const [x, z, r] of PORTALE_PIEDI) o.push({ f: 'cerchio', ...nel(PORTALE, x, z), r });
   for (const [x, z, mx, mz] of FORGIA_PEZZI) o.push({ f: 'rett', ...puntoDi(FORGIA, x, z), mx: mx * FORGIA.s, mz: mz * FORGIA.s, giro: FORGIA.giro * rad });
   for (const sx of [-1, 1]) { o.push({ f: 'rett', ...nel(PONTE, sx * 1.66, 0), mx: 0.12, mz: 3.1, giro: PONTE.giro * rad }); const a = POSE.find((p) => p.m === 'rovina_arco')!; o.push({ f: 'rett', ...nel(a, sx * 2.65, 0), mx: 1.1, mz: 0.6, giro: a.giro * rad }); }

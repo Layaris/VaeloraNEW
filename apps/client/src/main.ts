@@ -53,7 +53,7 @@ async function avvia() {
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
   let mondo: ReturnType<typeof mondoProvvisorio>; let eroe: any;
-  try { mondo = mMondo ? await mMondo.creaMondo(scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6) }) : mondoProvvisorio(scena, mappa); }
+  try { mondo = mMondo ? await mMondo.creaMondo(scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
   let crea = () => new PersonaggioProvvisorio() as any;
   try { if (mPers) { const modello = await mPers.caricaPersonaggio('guerriero'); crea = () => new mPers.Personaggio(modello); } } catch (e) { console.error('personaggio', e); }
@@ -224,6 +224,7 @@ async function avvia() {
 
   // ------------------------------------------------ preparazione: ogni materiale si compila adesso, non in battaglia
   const manuale = parametri.has('manuale') || parametri.has('ferma'); motore.adattiva = !manuale && !parametri.has('qualita');
+  if (manuale) await (mondo as { pronto?: () => Promise<void> }).pronto?.(); // gli scatti aspettano che la valle sia tutta al suo posto
   passo(1 / 60); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista.segnali, pos, mappa.altezza, DATI_LUMERIA.branchi, () => new AltroGiocatore(crea(), regno === 'solenne' ? 'umbrar' : 'solenne')); } catch (e) { console.error('provini', e); } await motore.prepara(); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
   if (parametri.has('azione')) azioni.chiedi(parametri.get('azione')!, tempo);
   if (parametri.has('ferma')) { const n = numero('ferma', 30), l = numero('lento', 1); for (let i = 0; i < n; i++) passo((1 / 60) * l); }

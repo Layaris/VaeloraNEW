@@ -1,50 +1,56 @@
 // Terreno: un pezzo ogni 64 m, tre dettagli scelti per distanza, gonne ai bordi. Le altezze sono quelle di @vaelora/mappe.
+// Le carte del suolo coprono solo i 512 m attorno all'eroe e scorrono con lui: il quadrato che resta indietro lascia il posto a quello che arriva davanti.
 import * as THREE from 'three';
-import { altezzaTerreno, baseOggetto, DATI_LUMERIA, NATURA_LUMERIA, pesiSuolo, PIEDI_GUGLIE, POSE, quotaRuscello, RUSCELLO, TANE } from '@vaelora/mappe';
+import { DATI_LUMERIA, quotaRuscello, RUSCELLO } from '@vaelora/mappe';
+import { FINESTRA, PEZZO, svolgi, type Forma, type Suolo } from './calcoli.ts';
+import type { Cantiere } from './cantiere.ts';
 import { materialeTerreno } from './materiali.ts';
-import { cornice, piana } from './orlo.ts';
+import { cornice } from './orlo.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
-const PEZZO = 64; let GIRI = [60, 30, 12];
+const LATI = FINESTRA / PEZZO;
+interface Pezzo { tx: number; tz: number; x: number; z: number; g: (THREE.BufferGeometry | null)[]; chiesto: boolean[]; m: THREE.Mesh | null; ora: number; da: number; sf: THREE.Sphere | null; ix: Uint16Array | null }
 
-function pezzo(cx: number, cz: number, n: number): THREE.BufferGeometry {
-  const m = n + 3, p = new Float32Array(m * m * 3), no = new Float32Array(m * m * 3), ix: number[] = []; const passo = PEZZO / n;
-  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
-    const gi = Math.min(n, Math.max(0, i - 1)), gj = Math.min(n, Math.max(0, j - 1)), x = cx + gi * passo, z = cz + gj * passo, k = (j * m + i) * 3, gonna = i === 0 || j === 0 || i === m - 1 || j === m - 1;
-    p[k] = x; p[k + 1] = altezzaTerreno(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z; const e = 0.8; const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), l = Math.hypot(a, 2 * e, b); no[k] = -a / l; no[k + 1] = (2 * e) / l; no[k + 2] = -b / l;
-    if (i < m - 1 && j < m - 1) { const q = j * m + i; ix.push(q, q + m, q + 1, q + 1, q + m, q + m + 1); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
-}
+function geometria(f: Forma): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(f.n, 3)); if (f.w) g.setAttribute('pes', new THREE.BufferAttribute(f.w, 4, true)); g.setIndex(new THREE.BufferAttribute(f.ix, 1)); g.computeBoundingSphere(); return g; }
 
-export function creaTerreno(q: Qualita) {
-  GIRI = q === 'bassa' ? [34, 15, 8] : q === 'media' ? [46, 22, 11] : [60, 30, 12]; const lato = DATI_LUMERIA.lato, N = q === 'bassa' ? 512 : 1024, d = new Uint8Array(N * N * 4);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [e, l, o, f] = pesiSuolo(((i + 0.5) / N - 0.5) * lato, ((j + 0.5) / N - 0.5) * lato), k = (j * N + i) * 4; d[k] = e * 255; d[k + 1] = l * 255; d[k + 2] = o * 255; d[k + 3] = f * 255; }
-  // ai piedi di massi, tronchi e arredi: terra smossa e ombra di contatto, così nulla sembra appoggiato sopra il prato
-  const segna = (x: number, z: number, r: number, buio: number, terra: number) => { const k = N / lato, R = r * 1.9 + 0.5, a = Math.max(0, Math.floor((x - R + lato / 2) * k)), b = Math.min(N - 1, Math.ceil((x + R + lato / 2) * k)), c = Math.max(0, Math.floor((z - R + lato / 2) * k)), e = Math.min(N - 1, Math.ceil((z + R + lato / 2) * k));
-    for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) { const t = Math.min(1, Math.max(0, (Math.hypot((i + 0.5) / k - lato / 2 - x, (j + 0.5) / k - lato / 2 - z) - r * 0.75) / (R - r * 0.75))), q = (j * N + i) * 4, f = t * t * (3 - 2 * t); d[q] *= 1 - terra * (1 - f) * (0.7 + 0.3 * Math.sin(i * 2.1 + j * 3.7)); d[q + 2] *= 1 - buio * (1 - f); } };
-  for (const m of NATURA_LUMERIA.massi) if (m.s > 0.3) segna(m.x, m.z, m.s, 0.46, 0.55); for (const c of NATURA_LUMERIA.cespugli) segna(c.x, c.z, 0.62 * c.s, 0.6, 0.25); for (const t of NATURA_LUMERIA.alberi) segna(t.x, t.z, 0.8 * t.s, 0.45, 0.8); for (const p of POSE) { const b = baseOggetto(p); if (b && !/staccionata|bancarella/.test(p.m)) segna(p.x, p.z, Math.min(b[0], 1.6) * 0.9, 0.5, 0.3); }
-  const pesi = new THREE.DataTexture(d, N, N); pesi.minFilter = THREE.LinearMipmapLinearFilter; pesi.magFilter = THREE.LinearFilter; pesi.generateMipmaps = true; pesi.needsUpdate = true;
-  const M = 512, h = new Uint16Array(M * M); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) h[j * M + i] = THREE.DataUtils.toHalfFloat(altezzaTerreno(((i + 0.5) / M - 0.5) * lato, ((j + 0.5) / M - 0.5) * lato));
-  const altezze = new THREE.DataTexture(h, M, M, THREE.RedFormat, THREE.HalfFloatType); altezze.minFilter = altezze.magFilter = THREE.LinearFilter; altezze.needsUpdate = true;
-  // seconda carta del suolo: r = ghiaia ai piedi delle rocce, g = ombra di chioma e foglie secche sotto gli alberi
-  const d2 = new Uint8Array(M * M * 4), macchia = (x: number, z: number, r0: number, r1: number, ch: number, forza: number) => { const k = M / lato, a = Math.max(0, Math.floor((x - r1 + lato / 2) * k)), b = Math.min(M - 1, Math.ceil((x + r1 + lato / 2) * k)), c = Math.max(0, Math.floor((z - r1 + lato / 2) * k)), e = Math.min(M - 1, Math.ceil((z + r1 + lato / 2) * k));
-    for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) { const t = (Math.hypot((i + 0.5) / k - lato / 2 - x, (j + 0.5) / k - lato / 2 - z) - r0) / (r1 - r0); if (t > 1) continue; const f = t < 0 ? 1 : 1 - t * t * (3 - 2 * t), o = (j * M + i) * 4 + ch; d2[o] = 255 - (255 - d2[o]) * (1 - f * forza); } };
-  for (const [x, z, r] of PIEDI_GUGLIE) macchia(x, z, r - 0.5, r + 3.2, 0, 0.75); for (const m of NATURA_LUMERIA.massi) if (m.s > 0.8) macchia(m.x, m.z, m.s * 0.8, m.s * 1.7 + 0.4, 0, 0.42); for (const t of TANE) macchia(t.x, t.z, 6, 11, 0, 0.35);
-  for (const t of [...NATURA_LUMERIA.alberi, ...NATURA_LUMERIA.fondo]) macchia(t.x, t.z, 0.9 * t.s, 3.7 * t.s, 1, 0.75);
-  const pesi2 = new THREE.DataTexture(d2, M, M); pesi2.minFilter = THREE.LinearMipmapLinearFilter; pesi2.magFilter = THREE.LinearFilter; pesi2.generateMipmaps = true; pesi2.needsUpdate = true;
+export function creaTerreno(q: Qualita, cantiere: Cantiere, renderer: THREE.WebGLRenderer) {
+  const GIRI = q === 'bassa' ? [34, 15, 8] : q === 'media' ? [46, 22, 11] : [60, 30, 12], lato = DATI_LUMERIA.lato, N = q === 'bassa' ? 512 : 1024, M = 512, n1 = N / LATI, m1 = M / LATI;
+  const carta = <T extends Uint8Array | Uint16Array>(d: T, l: number, mezza: boolean) => { const t = new THREE.DataTexture(d as unknown as Uint8Array<ArrayBuffer>, l, l, mezza ? THREE.RedFormat : THREE.RGBAFormat, mezza ? THREE.HalfFloatType : THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = mezza ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.generateMipmaps = !mezza; t.needsUpdate = true; return t; };
+  const d = new Uint8Array(N * N * 4), h = new Uint16Array(M * M), d2 = new Uint8Array(M * M * 4), pesi = carta(d, N, false), altezze = carta(h, M, true), pesi2 = carta(d2, M, false);
+  const chi = new Int32Array(LATI * LATI).fill(-1), atteso = new Int32Array(LATI * LATI).fill(-1), chiave = (tx: number, tz: number) => (tx + 64) * 128 + tz + 64, posto = (t: number) => ((t + LATI / 2) % LATI + LATI) % LATI; let vive = false; const sente: ((i: number, j: number) => void)[] = [], dove = new THREE.Vector2();
+  const piastre = { pesi: carta(new Uint8Array(n1 * n1 * 4), n1, false), altezze: carta(new Uint16Array(m1 * m1), m1, true), pesi2: carta(new Uint8Array(m1 * m1 * 4), m1, false) }; for (const p of Object.values(piastre)) { p.generateMipmaps = false; p.minFilter = THREE.LinearFilter; }
+  const stendi = (tx: number, tz: number, s: Suolo) => {
+    const i = posto(tx), j = posto(tz), k = j * LATI + i, c = chiave(tx, tz); if (atteso[k] !== c) return; chi[k] = c; // arrivato tardi: lì ora ci va un altro quadrato
+    for (let r = 0; r < n1; r++) d.set(s.pesi.subarray(r * n1 * 4, (r + 1) * n1 * 4), ((j * n1 + r) * N + i * n1) * 4); for (let r = 0; r < m1; r++) { h.set(s.altezze.subarray(r * m1, (r + 1) * m1), (j * m1 + r) * M + i * m1); d2.set(s.pesi2.subarray(r * m1 * 4, (r + 1) * m1 * 4), ((j * m1 + r) * M + i * m1) * 4); }
+    // a gioco avviato si manda alla scheda video solo il quadrato nuovo
+    if (vive) for (const [n, grande, l] of [['pesi', pesi, n1], ['altezze', altezze, m1], ['pesi2', pesi2, m1]] as const) { const p = piastre[n]; (p.image.data as Uint8Array).set(s[n] as Uint8Array); renderer.copyTextureToTexture(p, grande, null, dove.set(i * l, j * l)); }
+    for (const f of sente) f(i, j);
+  };
   // pelo dell'acqua lungo il ruscello, da ovest a est: serve alla riva bagnata
   const la = new Uint16Array(256); for (let i = 0; i < 256; i++) la[i] = THREE.DataUtils.toHalfFloat(quotaRuscello(RUSCELLO.da + ((i + 0.5) / 256) * (RUSCELLO.a - RUSCELLO.da)) - 0.13); const pelo = new THREE.DataTexture(la, 256, 1, THREE.RedFormat, THREE.HalfFloatType); pelo.minFilter = pelo.magFilter = THREE.LinearFilter; pelo.needsUpdate = true;
-  const mat = materialeTerreno(q, pesi, lato, pesi2, pelo), gruppo = new THREE.Group(); gruppo.name = 'terreno'; const pezzi: { x: number; z: number; g: (THREE.BufferGeometry | null)[]; m: THREE.Mesh; ora: number }[] = [];
-  for (let z = -lato / 2; z < lato / 2; z += PEZZO) for (let x = -lato / 2; x < lato / 2; x += PEZZO) { const g = pezzo(x, z, GIRI[2]), m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; gruppo.add(m); pezzi.push({ x: x + PEZZO / 2, z: z + PEZZO / 2, g: [null, null, g], m, ora: 2 }); }
+  const mat = materialeTerreno(q, pesi, FINESTRA, pesi2, pelo), gruppo = new THREE.Group(); gruppo.name = 'terreno'; const pezzi: Pezzo[] = [], T = lato / PEZZO / 2, vl = (GIRI[2] + 3) ** 2, tl = (GIRI[2] + 2) ** 2 * 6;
+  for (let tz = -T; tz < T; tz++) for (let tx = -T; tx < T; tx++) pezzi.push({ tx, tz, x: (tx + 0.5) * PEZZO, z: (tz + 0.5) * PEZZO, g: [null, null, null], chiesto: [false, false, false], m: null, ora: 2, da: pezzi.length * vl, sf: null, ix: null });
   const lontano = q === 'bassa' ? 70 : 105;
-  // i pezzi lontani stanno in una sola geometria: a ogni cambio di vista si riscrive solo l'elenco dei triangoli, e costano un disegno in tutto
-  // (con loro anche la cornice oltre il confine)
-  const orlo = [...cornice(q), piana()], lontani = [...pezzi.map((p) => p.g[2]!), ...orlo], da: number[] = []; let nv = 0, tr = 0; for (const g of lontani) { da.push(nv); nv += g.attributes.position.count; tr += g.index!.count; }
-  const gl = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = new Float32Array(nv * 3); lontani.forEach((g, i) => a.set(g.attributes[k].array as Float32Array, da[i] * 3)); gl.setAttribute(k, new THREE.BufferAttribute(a, 3)); }
-  const ixl = new THREE.BufferAttribute(new Uint32Array(tr), 1); ixl.setUsage(THREE.DynamicDrawUsage); gl.setIndex(ixl); const ml = new THREE.Mesh(gl, mat); ml.receiveShadow = true; ml.frustumCulled = false; ml.matrixAutoUpdate = false; gruppo.add(ml); let prima = '';
-  const vedi = (fr: THREE.Frustum) => { let k = 0, chiave = ''; lontani.forEach((g, i) => { chiave += (i >= pezzi.length || pezzi[i].ora === 2) && fr.intersectsSphere(g.boundingSphere!) ? 1 : 0; }); if (chiave === prima) return; prima = chiave; const a = ixl.array as Uint32Array; lontani.forEach((g, i) => { if (chiave[i] !== '1') return; const s = g.index!.array; for (let j = 0; j < s.length; j++) a[k++] = s[j] + da[i]; }); ixl.clearUpdateRanges(); ixl.addUpdateRange(0, k); ixl.needsUpdate = true; gl.setDrawRange(0, k); ml.visible = k > 0; };
-  const aggiorna = (x: number, z: number, tutti = false, fr?: THREE.Frustum) => { let fatti = 0;
-    for (const p of pezzi) { const d2 = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)), v = d2 < 48 ? 0 : d2 < lontano ? 1 : 2; if (v !== p.ora && !p.g[v] && (tutti || !fatti++)) p.g[v] = pezzo(p.x - PEZZO / 2, p.z - PEZZO / 2, GIRI[v]); if (v !== p.ora && p.g[v]) { p.m.geometry = p.g[v]!; p.ora = v; } p.m.visible = p.ora !== 2; } if (fr) vedi(fr); };
-  return { gruppo, pesi, altezze, aggiorna, libera: () => { for (const p of pezzi) p.g.forEach((g) => g?.dispose()); gl.dispose(); mat.dispose(); pesi.dispose(); pesi2.dispose(); pelo.dispose(); altezze.dispose(); } };
+  // i pezzi lontani stanno in una sola geometria: a ogni cambio di vista si riscrive solo l'elenco dei triangoli, e costano un disegno in tutto (con loro anche la cornice oltre il confine)
+  const orlo = cornice(q), daO: number[] = []; let nv = pezzi.length * vl, tr = pezzi.length * tl; for (const g of orlo) { daO.push(nv); nv += g.attributes.position.count; tr += g.index!.count; }
+  const gl = new THREE.BufferGeometry(), aP = new THREE.BufferAttribute(new Float32Array(nv * 3), 3), aN = new THREE.BufferAttribute(new Float32Array(nv * 3), 3), aW = new THREE.BufferAttribute(new Uint8Array(nv * 4), 4, true); orlo.forEach((g, i) => { aP.array.set(g.attributes.position.array, daO[i] * 3); aN.array.set(g.attributes.normal.array, daO[i] * 3); for (let k = daO[i]; k < daO[i] + g.attributes.position.count; k++) aW.setXYZW(k, 0.8, 0, 0.35, 0.1); });
+  gl.setAttribute('position', aP); gl.setAttribute('normal', aN); gl.setAttribute('pes', aW); const ixl = new THREE.BufferAttribute(new Uint32Array(tr), 1); ixl.setUsage(THREE.DynamicDrawUsage); gl.setIndex(ixl); const ml = new THREE.Mesh(gl, mat); ml.receiveShadow = true; ml.frustumCulled = false; ml.matrixAutoUpdate = false; gruppo.add(ml); let prima = '';
+  const arriva = (p: Pezzo, v: number, f: Forma) => {
+    if (v === 2) { aP.array.set(f.p, p.da * 3); aN.array.set(f.n, p.da * 3); aW.array.set(f.w!, p.da * 4); if (vive) { aP.addUpdateRange(p.da * 3, vl * 3); aN.addUpdateRange(p.da * 3, vl * 3); aW.addUpdateRange(p.da * 4, vl * 4); } aP.needsUpdate = aN.needsUpdate = aW.needsUpdate = true; const g = geometria(f); p.sf = g.boundingSphere; p.ix = f.ix; prima = ''; return; }
+    p.g[v] = geometria(f);
+  };
+  const chiedi = (p: Pezzo, v: number, peso: number) => { if (p.chiesto[v]) return; p.chiesto[v] = true; cantiere.chiedi({ t: 'forma', tx: p.tx, tz: p.tz, n: GIRI[v], lontano: v > 0 }, peso, (f) => { if (p.chiesto[v]) arriva(p, v, f); }); };
+  const vedi = (fr: THREE.Frustum) => { let k = 0, chiave = ''; const visti: [ArrayLike<number>, number][] = []; for (const p of pezzi) { const si = p.ora === 2 && p.sf !== null && fr.intersectsSphere(p.sf); chiave += si ? 1 : 0; if (si) visti.push([p.ix!, p.da]); } orlo.forEach((g, i) => { const si = fr.intersectsSphere(g.boundingSphere!); chiave += si ? 1 : 0; if (si) visti.push([g.index!.array, daO[i]]); });
+    if (chiave === prima) return; prima = chiave; const a = ixl.array as Uint32Array; for (const [s, da] of visti) for (let j = 0; j < s.length; j++) a[k++] = s[j] + da; ixl.clearUpdateRanges(); ixl.addUpdateRange(0, k); ixl.needsUpdate = true; gl.setDrawRange(0, k); ml.visible = k > 0; };
+  /** Chiede quello che serve attorno a un punto. Con `subito` i quadrati sotto i piedi si fanno qui e ora (dopo un salto da un capo all'altro della mappa). */
+  const servi = (x: number, z: number, subito = false) => {
+    const cx = Math.round(x / PEZZO), cz = Math.round(z / PEZZO); for (let i = cx - LATI / 2; i < cx + LATI / 2; i++) for (let j = cz - LATI / 2; j < cz + LATI / 2; j++) { const k = posto(j) * LATI + posto(i), c = chiave(i, j); if (atteso[k] === c && !(subito && chi[k] !== c)) continue; atteso[k] = c; if (chi[k] === c) continue;
+      if (subito && Math.max(Math.abs((i + 0.5) * PEZZO - x), Math.abs((j + 0.5) * PEZZO - z)) < 70) stendi(i, j, svolgi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 })); else cantiere.chiedi({ t: 'suolo', tx: i, tz: j, N: n1, M: m1 }, 0, (s) => stendi(i, j, s)); }
+    for (const p of pezzi) { const dd = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)); chiedi(p, 2, dd < 190 ? -60 : 40); if (dd < 48 + 30) chiedi(p, 0, -40); else if (dd > 124 && p.chiesto[0]) { p.chiesto[0] = false; p.g[0]?.dispose(); p.g[0] = null; } if (dd < lontano + 34) chiedi(p, 1, -50); else if (dd > lontano + 96 && p.chiesto[1]) { p.chiesto[1] = false; p.g[1]?.dispose(); p.g[1] = null; }
+      if (subito && dd < 48) for (const v of [2, 1, 0]) if (v === 2 ? !p.sf : !p.g[v]) arriva(p, v, svolgi({ t: 'forma', tx: p.tx, tz: p.tz, n: GIRI[v], lontano: v > 0 })); }
+  };
+  const aggiorna = (x: number, z: number, fr?: THREE.Frustum) => {
+    for (const p of pezzi) { const dd = Math.max(Math.abs(p.x - x), Math.abs(p.z - z)), voglio = dd < 48 ? 0 : dd < lontano ? 1 : 2, v = voglio === 0 ? (p.g[0] ? 0 : p.g[1] ? 1 : 2) : voglio === 1 ? (p.g[1] ? 1 : p.g[0] ? 0 : 2) : 2; if (v !== 2) { if (!p.m) { p.m = new THREE.Mesh(p.g[v]!, mat); p.m.receiveShadow = true; p.m.matrixAutoUpdate = false; gruppo.add(p.m); } p.m.geometry = p.g[v]!; } p.ora = v; if (p.m) p.m.visible = v !== 2; } if (fr) vedi(fr); };
+  return { gruppo, pesi, altezze, servi, aggiorna, /** da qui in poi le carte si aggiornano a pezzetti */ avvia() { for (const t of [pesi, altezze, pesi2]) renderer.initTexture(t); vive = true; }, /** chiama quando un quadrato della carta cambia (posto nella carta) */ ascolta(f: (i: number, j: number) => void) { sente.push(f); },
+    libera: () => { for (const p of pezzi) p.g.forEach((g) => g?.dispose()); gl.dispose(); mat.dispose(); for (const t of [pesi, pesi2, pelo, altezze, ...Object.values(piastre)]) t.dispose(); } };
 }

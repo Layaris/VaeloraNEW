@@ -11,7 +11,7 @@ function geometria(q: Qualita): THREE.BufferGeometry {
   // l'acqua scende dai due colli verso il punto più basso: la corrente segue sempre la discesa
   let foce = 0, minimo = Infinity; for (let i = 0; i <= n; i++) { const y = quotaRuscello(RUSCELLO.da + (L * i) / n); if (y < minimo) { minimo = y; foce = i; } }
   const lung: number[] = []; for (let i = 0; i <= n; i++) { const x = RUSCELLO.da + (L * i) / n; lung.push(i ? lung[i - 1] + Math.hypot(L / n, centroRuscello(x) - centroRuscello(x - L / n)) : 0); }
-  const sassi = NATURA_LUMERIA.massi.filter((m) => Math.abs(m.z - centroRuscello(m.x)) < MEZZA + 0.6);
+  const sassi = NATURA_LUMERIA.massi.filter((m) => m.x > RUSCELLO.da - 4 && m.x < RUSCELLO.a + 4 && Math.abs(m.z - centroRuscello(m.x)) < MEZZA + 0.6);
   const vertice = (x: number, y: number, z: number, a: number, b: number, pend: number) => {
     p.push(x, y, z); u.push(a, b); d.push(y - altezzaTerreno(x, z), pend); let m = 3;
     for (const o of sassi) m = Math.min(m, Math.hypot(o.x - x, o.z - z) - o.s * 0.8); s.push(m);
