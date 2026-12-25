@@ -9,7 +9,7 @@ import disegni, braccia, vestiti, busto, gambe, rilievi_p
 from vestiti import telo, arco, pesi_catena, mescola, bordo_giu, anello
 
 # pezzi del Guerriero che questa armatura sostituisce: tutto il resto (corpo, testa, capelli, calzoni, stivali, corda, cinture) resta il suo
-VIA = ('gilet', 'bavero', 'fascia_petto', 'giromanica', 'raggi', 'borchia_l', 'borchia_r', 'borchia_c', 'croce', 'lombare', 'cintura_alta', 'fibbia', 'punta', 'scudo', 'scudetto', 'ala', 'aletta', 'placca', 'falda', 'tabarro', 'dietro', 'straccio', 'striscia', 'emblema', 'perno_l', 'perno_r', 'pernoi_l', 'pernoi_r', 'cavigliera')
+VIA = ('gilet', 'bavero', 'fascia_petto', 'giromanica', 'raggi', 'borchia_l', 'borchia_r', 'borchia_c', 'croce', 'lombare', 'cintura_alta', 'fibbia', 'punta', 'scudo', 'scudetto', 'ala', 'aletta', 'placca', 'falda', 'tabarro', 'dietro', 'straccio', 'striscia', 'emblema', 'schiniero', 'perno_l', 'perno_r', 'pernoi_l', 'pernoi_r', 'cavigliera')
 def resta(n): return not any(n == k or n.startswith(k + '_') for k in VIA)
 
 def su_griglia(v, nu): return np.repeat(v[:, None], nu, 1)
@@ -136,7 +136,7 @@ def bavero(c, pz):
         U, T = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); H, M = disegni.campiona(D['h'], n, n), disegni.campiona(D['m'], n, n); G = np.stack([cc[0] + U * w / 2, cc[1] - H * prof + (U * w / 2) ** 2 * gobba, cc[2] - T * h / 2], -1); p = griglia(nome, G, mat, uv=np.stack([(U + 1) * w / 2, (T + 1) * h / 2], -1), dens=2.2, angolo=60, inverti=True); p.att['tav'] = np.stack([U.ravel() * .5 + .5, T.ravel() * .5 + .5], 1); ritaglia(p, M.ravel() - .5); return bordo_giu(p, V(0, dietro, 0))
     y = -.02 - float(c.r_gus(0, 1.350)); pz.append(W(tavola('pes_fermaglio', rilievi_p.fermaglio(), (0, y - .016, 1.350), .074, .098, 25, .016, 'pes_oro', 2.0, .03)))
     # cinghie che partono dal fermaglio e vanno ai fianchi, con la punta d'oro; borchie tonde sulla spallina
-    tp = c.t_pet; k = np.array([V(math.sin(a), -math.cos(a), 0) * float(c.r_gus(a, z)) + V(0, -.02, z) for a, z in zip(np.linspace(.12, 1.62, 26), 1.338 - .062 * np.linspace(0, 1, 26) ** .8)]); q = W(nastro('pes_cinghia_l', k, .034, c.t_gus, 'pes_cinghia', alto=.0060, dentro=.004, nu=4, dens=1.15)); pz += [q, q.specchia('pes_cinghia_r')]
+    tp = c.t_pet; k = np.array([V(math.sin(a), -math.cos(a), 0) * float(c.r_gus(a, z)) + V(0, -.02, z) for a, z in zip(np.linspace(.12, 1.62, 26), 1.338 - .062 * np.linspace(0, 1, 26) ** .8)]); q = W(nastro('pes_cinghia_l', k, .025, c.t_gus, 'pes_cinghia', alto=.0060, dentro=.004, nu=4, dens=1.15)); pz += [q, q.specchia('pes_cinghia_r')]
     for lato, s in (('l', 1), ('r', -1)):
         cc = vicino(tp, V(s * .128, -.14, 1.520)[None]); nn = cc[1][0]; cc = cc[0][0]; ux = norm(np.cross(V(0, 0, 1), nn)); uz = np.cross(nn, ux); rr, aa = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 2 * np.pi, 21), indexing='ij'); hh = .012 * np.sqrt(np.maximum(0, 1 - rr ** 2 * .8)) + .006 - .02 * (rr > .99)
         b = griglia('pes_borchia_' + lato, cc + (ux * np.cos(aa)[..., None] + uz * np.sin(aa)[..., None]) * rr[..., None] * .027 + nn * hh[..., None], 'pes_borchia', uv=np.stack([.03 + .03 * rr * np.cos(aa), .03 - .03 * rr * np.sin(aa)], -1), dens=1.8); orienta(b, np.tile(nn, (len(b.v), 1)))
@@ -144,12 +144,12 @@ def bavero(c, pz):
         pz.append(W(b))
     # dietro: due cinghie larghe di cuoio chiaro che si incrociano sotto il drago, dalla spalla al fianco opposto, e un giogo di cuoio sotto il bavero
     def dorso(x, z): r_ = float(c.r_gus(math.pi - math.asin(np.clip(x / .17, -.95, .95)), z)); r_ = float(c.r_gus(math.pi - math.asin(np.clip(x / max(r_, .1), -.97, .97)), z)); return V(x, math.sqrt(max(r_ * r_ - x * x, 1e-4)) - .02, z)
-    k = np.array([dorso(x, z) for x, z in zip(np.linspace(.128, -.150, 30), np.linspace(1.545, 1.226, 30))]); q = W(nastro('pes_tracolla_l', k, .036, c.t_gus, 'pes_tracolla', alto=.0065, dentro=.005, nu=4, dens=1.15)); k2 = k + V(0, .004, 0); q2 = q.specchia('pes_tracolla_r'); q2.v = q2.v + V(0, .0035, 0); pz += [q, q2]
+    k = np.array([dorso(x, z) for x, z in zip(np.linspace(.128, -.150, 30), np.linspace(1.545, 1.226, 30))]); q = W(nastro('pes_tracolla_l', k, .026, c.t_gus, 'pes_tracolla', alto=.0065, dentro=.005, nu=4, dens=1.15)); k2 = k + V(0, .004, 0); q2 = q.specchia('pes_tracolla_r'); q2.v = q2.v + V(0, .0035, 0); pz += [q, q2]
     fi = np.linspace(-1.55, 1.55, 30); k = np.stack([.122 * np.sin(fi), -.008 + .112 * np.cos(fi), 1.585 - .052 * np.cos(fi) ** 1.0], 1); k = vicino(c.t_gus, k)[0]
     for _ in range(4): k[1:-1] = (k[:-2] + 2 * k[1:-1] + k[2:]) / 4
-    pz.append(W(nastro('pes_giogo', k, .026, c.t_gus, 'pes_giogo', alto=.0050, dentro=.006, nu=4, dens=1.0)))
+    pz.append(W(nastro('pes_giogo', k, .021, c.t_gus, 'pes_giogo', alto=.0050, dentro=.006, nu=4, dens=1.0)))
     for nome, x, z in (('pes_fibbietta_l', .108, 1.268), ('pes_fermo_l', .112, 1.527)):
-        o = dorso(x, z); du = norm(dorso(x + .010, z - .0115) - dorso(x - .010, z + .0115)); nn = vicino(c.t_gus, o[None])[1][0]; nn = norm(nn - du * (nn @ du)); la = np.cross(nn, du); D = rilievi_p.fibbietta(); m_ = 17; U, T = np.meshgrid(np.linspace(-1, 1, m_), np.linspace(-1, 1, m_)); H, M = disegni.campiona(D['h'], m_, m_), disegni.campiona(D['m'], m_, m_); w2, h2 = (.028, .024) if 'fibbietta' in nome else (.024, .034)
+        o = dorso(x, z); du = norm(dorso(x + .010, z - .0115) - dorso(x - .010, z + .0115)); nn = vicino(c.t_gus, o[None])[1][0]; nn = norm(nn - du * (nn @ du)); la = np.cross(nn, du); D = rilievi_p.fibbietta(); m_ = 17; U, T = np.meshgrid(np.linspace(-1, 1, m_), np.linspace(-1, 1, m_)); H, M = disegni.campiona(D['h'], m_, m_), disegni.campiona(D['m'], m_, m_); w2, h2 = (.023, .020) if 'fibbietta' in nome else (.019, .028)
         g = o + la * (U * w2)[..., None] + du * (T * h2)[..., None] + nn * (.0085 + .009 * H)[..., None]; p = griglia(nome, g, 'pes_fibbietta', uv=np.stack([(U + 1) * w2, (T + 1) * h2], -1), dens=1.8, angolo=60); p.att['tav'] = np.stack([U.ravel() * .5 + .5, T.ravel() * .5 + .5], 1); orienta(p, np.tile(nn, (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, -nn * .008); W(p); pz += [p, p.specchia(nome[:-2] + '_r')]
     # emblema del drago sulla schiena, sopra le scapole
     import scultura
@@ -165,8 +165,7 @@ def vita(c, pz):
     D = scultura.belva(); n = 46; w, h, zc = .198, .212, 1.186; tc = c.t_cin; L = []
     for nome, seg in (('pes_fibbia', -1), ('pes_fibbiad', 1)):
         k = 1 if seg < 0 else 1.06; cy = raggio(tc, (0, 0, zc), (0, seg, 0), ultimo=True); U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n)); X, Z = (U - .5) * w * k, zc + h * k * .53 - V_ * h * k; H = disegni.sfoca(disegni.campiona(D['h'], n, n), 1.0); M = disegni.campiona(D['m'], n, n); Y = cy + (.010 if seg < 0 else .016) - X ** 2 * 1.8 + H * .052 * k + .024 * k * np.exp(-(X / k / .036) ** 2 - ((V_ - .60) / .15) ** 2) + (.022 * liscio(.40, .72, V_) if seg > 0 else 0)
-        p = griglia(nome, np.stack([X, Y * seg, Z], -1), 'pes_belva', uv=np.stack([U * w, V_ * h], -1), dens=2.2, angolo=80); p.att['tav'] = np.stack([U.ravel(), V_.ravel()], 1); orienta(p, np.tile(V(0, seg, 0), (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, -seg * .03, 0)); p.pesi = {'pelvis': np.full(len(p.v), .5), 'spine_01': np.full(len(p.v), .5)}
-        if seg > 0: p.gemello = L[0]
+        p = griglia(nome, np.stack([X, Y * seg, Z], -1), 'pes_belva', uv=np.stack([U * w, V_ * h], -1), dens=2.2 if seg < 0 else 1.7, angolo=80); p.att['tav'] = np.stack([U.ravel(), V_.ravel()], 1); orienta(p, np.tile(V(0, seg, 0), (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, -seg * .03, 0)); p.pesi = {'pelvis': np.full(len(p.v), .5), 'spine_01': np.full(len(p.v), .5)}
         L.append(p)
     pz += L
     for nome, seg in (('pes_scudetto', -1), ('pes_scudettod', 1)):      # punta di maglia d'oro sotto la belva
@@ -239,6 +238,8 @@ def ginocchia(c, pz):
     # scudo a rombo con la punta alta, in rilievo vero
     D = rilievi_p.ginocchio(); nu, nv = 25, 31; U, W = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(-1, 1, nv)); H = disegni.sfoca(disegni.campiona(D['h'], nv, nu), .5); cc = cen(.505); w2, h2 = .083, .116; X = U * w2; G = np.stack([cc[0] + .014 + X, cc[1] - .144 + X ** 2 * 7.5 - H * .040 + .020 * np.clip(-W - .3, 0, 1) - .022 * np.clip(W, 0, 1) * -1, .532 - W * h2], -1)
     lim = interp(W.ravel(), [-1, -.70, -.42, -.24, .0, .34, .62, 1], [.03, .30, .62, .92, .98, .74, .46, .03]); p = griglia('pes_rombo_l', G, 'piastra_rombo', dens=1.9, angolo=40, inverti=True); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); ritaglia(p, lim - np.abs(U.ravel())); L.append(mescola(doppio(p, .006), {'calf_l': 1}))
+    # stinco: una lamiera scura e liscia al posto dello schiniero del Guerriero, che aveva la costa d'ottone e da lontano faceva due righe gialle
+    L.append(lamina('pes_tibia_l', .440, .186, 1.62, 21, 9, lambda u, w: .0095 + .012 * max(0, 1 - abs(u) / .30) ** 1.2, lambda u, w: interp(w, [0, .2, 1], [.88, 1.02, .94]) - np.abs(u)))
     # caviglia: polsino a punta
     L.append(lamina('pes_caviglia_l', .262, .150, 1.75, 23, 8, lambda u, w: .012 + .018 * max(0, 1 - abs(u) * 2.6) + .020 * w ** 1.6, lambda u, w: np.minimum(1.02 - w - .20 * np.exp(-((np.abs(u) - .72) / .14) ** 2), w - interp(np.abs(u), [0, .22, .5, .8, 1], [.0, .34, .52, .40, .52]) + .01), sp=.005))
     pz += L; pz += [p.specchia(p.nome[:-2] + '_r') for p in L]
