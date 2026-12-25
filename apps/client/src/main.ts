@@ -148,7 +148,7 @@ async function avvia() {
     } } const inRete = scelto && { servizio: scelto.servizio, canale: () => (filo as TrasportoRete).canale(), cambiaCanale: (n: number) => (filo as TrasportoRete).cambiaCanale(n) };
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }), prepara: (o) => motore.prepara(o),
       siDifende: regole.fama.siDifende, ioColpito: (da, forte, pesante) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte, pesante); },
-      correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
+      correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4 || !eroe.radice.visible) scartoX = scartoZ = 0; /* nel Passo d'Ombra il corpo non c'è: salta e basta */ prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
       ostile: (s, x, z, miHaColpito) => sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
       creaGiocatore: (s) => (comparse ? new Presenza(comparse, s) : new AltroGiocatore(crea(), s.regno).luccica(potenziamenti)), tetto: FOLLA[qualita], folla: (dt, t) => comparse?.aggiorna(dt, t), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });

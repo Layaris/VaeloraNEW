@@ -61,3 +61,24 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 9. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
 
 Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`METALLO`, `PEZZI`, `GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
+
+## Gli effetti del Ninja: undici sagome sottili
+Il Guerriero riempie l'aria, il Ninja la taglia: righe e tagli sottili, mai la mezzaluna larga, e il corpo si legge sempre. I colori sono due, verde acqua per il Pugnale e blu notte per l'Arco; l'argento prende la tinta del grado.
+
+| Abilità | L'idea sola | Primo colpo (s) |
+|---|---|---|
+| Lame Gemelle | cinque tagli incrociati, l'ultimo è la croce grande | 0,25, poi ogni 0,10 |
+| Passo d'Ombra | righe orizzontali e fumo, il corpo sparisce, anello raso terra all'arrivo | 0,20 |
+| Pioggia di Lame | ventagli di lame tutto attorno, fino al bordo dell'area | 0,30, poi ogni 0,10 |
+| Velo della Notte | fili che salgono in cerchio come una tenda | 0,35 |
+| Veleno Lunare | falce di luna che gocciola, poi gocce dalle lame | 0,35 |
+| Lama Volante | una lama sola con la sua riga | 0,25 |
+| Freccia Perforante | una riga lunga che attraversa tutti, anelli lungo la strada | 0,35 |
+| Raffica | cinque frecce a ventaglio | 0,30, poi ogni 0,05 |
+| Cielo di Frecce | frecce che salgono, poi pioggia dentro il cerchio | 0,45 |
+| Occhio del Falco | due palpebre di luce, la pupilla e lo sguardo dritto | 0,35 |
+| Respiro del Vento | giri d'aria che salgono attorno al corpo | 0,35 |
+
+- Il corpo torna quando il server lo ha davvero spostato, al massimo 0,48 s dopo la partenza, e torna sempre anche se la mossa si interrompe (`ninja.test.ts`).
+- Su terra chiara la luce che si somma diventa bianca: righe e tagli **coprono** quello che c'è dietro, così il blu resta blu.
+- Nessun programma nuovo: tre tipi di particella in più (riga, taglio curvo, lama) nel disegno che c'era già. Colori e tempi in cima a `apps/client/src/effetti/ninja.ts`. Per provarle: `?classe=ninja&bersagli=lupo_grigio&grado=4`.

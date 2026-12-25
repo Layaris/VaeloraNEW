@@ -72,6 +72,7 @@ describe('comandi', () => {
       { t: 'vendi', op: 'x'.repeat(65), casella: 1, quanti: 1 }, { t: 'potenzia', op: 'a', casella: 1, aiuti: Array(9).fill('a') }, { t: 'potenzia', op: 'a', casella: 1, aiuti: 'a' }, { t: 'entra', nome: '<b>x</b>', classe: 'ninja', corpo: 'f', regno: 'umbrar' }, { t: 'entra', nome: 'Aria', classe: 'mago', corpo: 'f', regno: 'umbrar' },
       { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar', gettone: 'corto' }, { t: 'chat', canale: 'vicini', testo: '\u202e\u0000 ' }, { t: 'chat', canale: 'vicini', testo: 'x'.repeat(201) }, { t: 'muovi', n: 1, dx: 50, dz: 0, x: 0, z: 0 }, { t: 'bersaglio' }]) expect(leggiComando(j(o)), JSON.stringify(o)).toBeNull();
     expect(leggiComando(j({ t: 'raccogli', id: 3, trucco: 1 }))).toEqual({ t: 'raccogli', id: 3 });
+    const nato = { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'umbrar' }; expect(leggiComando(j({ ...nato, fattezze: { volto: 4, capelli: 3, tinta: '2', pelle: -1, naso: 1 } }))).toEqual({ ...nato, fattezze: { volto: 4 } }); expect((leggiComando(j({ ...nato, fattezze: { volto: 9 } })) as any).fattezze).toBeUndefined(); expect(leggiComando(j({ ...nato, fattezze: 3 }))).toBeNull();
     expect(leggiComando(new Uint8Array(MASSIMO_COMANDO + 1))).toBeNull();
     expect(leggiComando(new Uint8Array([...scriviComando(comandi.attacca[0]), 1]))).toBeNull();
     const veloce = leggiComando(new Uint8Array([1, 1, 127, 127, 0, 0, 0, 0])) as Extract<Comando, { t: 'muovi' }>;

@@ -52,7 +52,7 @@ export class Effetti {
   private arrivo = -9; private attesi: { t: number; fa: () => void; gia?: () => boolean }[] = [];
   /** la carica è ancora in corsa: il fatto si racconta quando il leone arriva. Falso se non c'è niente da aspettare */
   allArrivo(fa: () => void, gia?: () => boolean) { if (this.arrivo <= this.t + 0.02) return false; this.attesi.push({ t: this.arrivo, fa, gia }); return true; }
-  annullaInArrivo() { this.coda.length = 0; }
+  annullaInArrivo() { this.coda.length = 0; this.ninja.mostraTutti(); }
   lampo(x: number, y: number, z: number, colore: THREE.Color, forza: number, durata: number) { const l = this.luci.shift(); if (!l) return; l.luce.position.set(x, y, z); l.luce.color.copy(colore).multiplyScalar(1 / Math.max(colore.r, colore.g, colore.b)); l.da = this.t; l.durata = durata; l.forza = forza; this.luci.push(l); }
 
   polvere(x: number, z: number, quanti: number, spinta: number, su = 0.6) {

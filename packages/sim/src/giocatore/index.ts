@@ -85,7 +85,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   // ---------------------------------------------------------------- nascita e salvataggio
   function statoNuovo(c: Extract<Comando, { t: 'entra' }>): StatoGiocatore {
     return {
-      nome: c.nome.trim().slice(0, 16) || 'Viandante', classe: c.classe, corpo: c.corpo, regno: c.regno, via: null, livello: 1, esp: 0, espPerSalire: curvaDi(1).expPerSalire,
+      nome: c.nome.trim().slice(0, 16) || 'Viandante', classe: c.classe, corpo: c.corpo, ...(c.fattezze && { fattezze: { ...c.fattezze } }), regno: c.regno, via: null, livello: 1, esp: 0, espPerSalire: curvaDi(1).expPerSalire,
       vita: 1, vitaMax: 1, mana: 0, manaMax: 0, attacco: 0, difesa: 0, critico: 0, velocita: 0, caratteristiche: { ...classeDi(c.classe).base }, puntiCaratteristica: 0, puntiAbilita: 0, aurei: 0,
       borsa: Array.from({ length: CASELLE_BORSA }, () => null), indossato: {}, pozioni: { vita: 0, mana: 0 }, barra: Array.from({ length: CASELLE_BARRA }, () => null), abilita: [],
       schivate: { cariche: RC.schivata.cariche, massimo: RC.schivata.cariche, prossimaA: 0 }, catena: { uccisioni: 0, bonus: 0, scadeA: 0 },
@@ -101,7 +101,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
     l.lanterne = x.lanterne ?? 0; l.libri = x.libri ?? {}; l.operazioni = x.operazioni ?? []; if (x.eco) l.eco = { x: x.eco.x, z: x.eco.z, persa: x.eco.persa, finoA: m.ora + x.eco.manca, ...(x.eco.adesso && { adesso: true }) };
     if (x.pozioni) { l.pozione.vita.prontaA = m.ora + x.pozioni.vita; l.pozione.mana.prontaA = m.ora + x.pozioni.mana; }
     const e = m.aggiungi({
-      tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, vita: Math.max(1, st.vita), fama: gradoFama(st.fama ?? 0), libera: st.modo === 'libera',
+      tipo: 'giocatore', modello: st.classe, nome: st.nome, livello: st.livello, x: dove.x, z: dove.z, dir: salvato ? (x.dir ?? 0) : m.mappa.nascita.dir, regno: st.regno, corpo: st.corpo, fattezze: st.fattezze, vita: Math.max(1, st.vita), fama: gradoFama(st.fama ?? 0), libera: st.modo === 'libera',
       g: { stato: st, sporco: new Set(), n: 0, bersaglio: null, invulnerabileFinoA: 0, combattimento: l, oggetti: (x.oggetti as Record<string, any>) ?? {}, gruppo: {} },
     });
     for (const f of x.effetti ?? []) e.effetti.push({ id: f.id, finoA: m.ora + f.manca, da: f.altrui ? ALTRUI : e.id, valore: f.valore, stat: f.stat, dati: f.dati && { ...f.dati, ...(f.dati.pronto && { pronto: m.ora + f.dati.pronto }) }, prossimoTick: undefined });

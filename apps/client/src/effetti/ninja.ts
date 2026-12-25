@@ -14,7 +14,7 @@ export const TINTE_NINJA = { acqua: C(0.06, 1.05, 0.85), acquaScura: C(0.01, 0.3
 const T = TINTE_NINJA, caso = (a: number, b: number) => a + Math.random() * (b - a);
 /** secondi dall'inizio della mossa: quando cade il primo colpo, e ogni quanto gli altri */
 export const TEMPI_NINJA = { lame_gemelle: [0.25, 0.1], passo_ombra: [0.2, 0], pioggia_lame: [0.3, 0.1], lama_volante: [0.25, 0], freccia_perforante: [0.35, 0], raffica: [0.3, 0.05], cielo_frecce: [0.45, 0.5], potenziamento: [0.35, 0] } as const;
-/** quando il corpo non si vede, nel Passo d'Ombra */ export const SPARISCE = 0.03, RIAPPARE = 0.28;
+/** quando il corpo non si vede, nel Passo d'Ombra */ export const SPARISCE = 0.06, RIAPPARE = 0.28; /** quanto si può aspettare in più un server lento */ const ATTESA = 0.2;
 const VELOCITA = 28; /** due giri interi in più: per una CURVA vuol dire che si apre piano e resta */ const LENTO = 4 * Math.PI;
 export const DEL_NINJA = new Set(['lame_gemelle', 'passo_ombra', 'pioggia_lame', 'velo_notte', 'veleno_lunare', 'lama_volante', 'freccia_perforante', 'raffica', 'cielo_frecce', 'occhio_falco', 'respiro_vento']);
 
@@ -36,7 +36,7 @@ export class ArteNinja {
   private filo(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, c: THREE.Color, grande: number, lunga: number, ferma = false, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: this.tinge(c), tipo: FILO, grandezza: grande, giro: ferma ? -lunga : lunga, ritardo }); }
   /** un taglio sottile e curvo, girato verso chi guarda. giro = inclinazione sullo schermo */
   private taglio(x: number, y: number, z: number, grande: number, giro: number, durata: number, c: THREE.Color, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: CURVA, grandezza: grande, giro, ritardo }); }
-  private fumo(x: number, y: number, z: number, quanti: number, largo: number, alto: number, c: THREE.Color, spinta = 0.7) { for (let i = 0; i < quanti; i++) { const b = caso(0, 6.28), v = spinta * caso(0.3, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * Math.random(), y: y + caso(0.1, alto), z: z + Math.cos(b) * largo * Math.random(), vx: Math.sin(b) * v, vy: caso(0.1, 0.7), vz: Math.cos(b) * v, durata: caso(0.45, 0.95), colore: c, tipo: POLVERE, grandezza: caso(0.22, 0.5), freno: 2.6 }); } }
+  private fumo(x: number, y: number, z: number, quanti: number, largo: number, alto: number, c: THREE.Color, spinta = 0.7, grande = 1) { for (let i = 0; i < quanti; i++) { const b = caso(0, 6.28), v = spinta * caso(0.3, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * Math.random(), y: y + caso(0.1, alto), z: z + Math.cos(b) * largo * Math.random(), vx: Math.sin(b) * v, vy: caso(0.1, 0.7), vz: Math.cos(b) * v, durata: caso(0.45, 0.95), colore: c, tipo: POLVERE, grandezza: caso(0.22, 0.5) * grande, freno: 2.6 }); } }
   /** faville d'argento attorno a un punto */
   private brilla(x: number, y: number, z: number, quanti: number, c: THREE.Color, largo = 0.5, su = 1) { for (let i = 0; i < quanti; i++) { const b = caso(0, 6.28), v = caso(0.2, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * v, y: y + caso(-0.3, 0.4), z: z + Math.cos(b) * largo * v, vx: Math.sin(b) * v, vy: caso(0.2, 1.2) * su, vz: Math.cos(b) * v, durata: caso(0.35, 0.85), colore: this.k.grado() >= 4 && i % 2 ? (i % 4 === 1 ? REGNO.uno.value : REGNO.due.value) : this.tinge(c), tipo: BRACE, grandezza: caso(0.018, 0.042), freno: 1.4 }); } }
 
@@ -72,15 +72,17 @@ export class ArteNinja {
   }
   /** il corpo si spezza in righe orizzontali e sparisce; ricompare dietro il bersaglio con uno sbuffo e un anello raso terra */
   private passoOmbra(a: Autore) {
-    const x = a.pos.x, y = a.pos.y, z = a.pos.z, s = Math.sin(a.dir), c = Math.cos(a.dir), g = this.k.grado();
+    const x = a.pos.x, y = a.pos.y, z = a.pos.z, s = Math.sin(a.dir), c = Math.cos(a.dir), g = this.k.grado(); this.k.tinta(a, T.acqua, T.acquaScura, 0, 0.32); /* senza corpo, nemmeno la scia delle lame */
     for (let i = 0; i < 9 + g; i++) { const l = caso(-0.3, 0.3), h = 0.2 + (i / (9 + g)) * 1.6; this.filo(x + c * l + s * caso(-0.2, 0.7), y + h, z - s * l + c * caso(-0.2, 0.7), s, 0, c, caso(0.2, 0.38), i % 3 ? T.acqua : T.argento, caso(0.018, 0.034), caso(0.9, 2), true, caso(0, 0.06)); }
-    this.fumo(x, y, z, 10, 0.3, 1.6, T.fumo); this.sotto = this.sotto.filter((q) => q.a !== a); if (a.corpo) this.sotto.push({ a, da: this.t + SPARISCE, a_: this.t + RIAPPARE });
-    this.k.tra(0.23, () => { // adesso il corpo è già nel posto nuovo: una riga sola unisce i due punti, bassa
+    this.fumo(x, y, z, 18, 0.32, 1.7, T.fumo, 0.8, 1.35); this.sotto = this.sotto.filter((q) => q.a !== a); const inizio = this.t, q = { a, da: inizio + SPARISCE, a_: inizio + RIAPPARE + ATTESA }; if (a.corpo) this.sotto.push(q);
+    // il posto nuovo lo dice il server, con il suo ritardo: si aspetta che il corpo abbia saltato e si sia fermato, al massimo ATTESA oltre il previsto
+    let ax = x, az = z; const guarda = () => { const passo = Math.hypot(a.pos.x - ax, a.pos.z - az), via = Math.hypot(a.pos.x - x, a.pos.z - z); ax = a.pos.x; az = a.pos.z; if (this.t - inizio < RIAPPARE + ATTESA - 0.05 && (via < 1.2 || passo > 0.2)) return this.k.tra(0.005, guarda); q.a_ = Math.max(inizio + RIAPPARE, this.t + 0.05); arriva(); };
+    const arriva = () => { // una riga sola unisce i due punti, bassa
       const px = a.pos.x, py = a.pos.y, pz = a.pos.z, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz); if (d > 1.2) this.filo(px, py + 0.9, pz, dx / d, (py - y) / d, dz / d, 0.24, T.acqua, 0.04, Math.min(d, 9), true);
-      this.fumo(px, py, pz, 9, 0.35, 1.3, T.fumo, 1.1); for (let i = 0; i < (g >= 3 ? 2 : 1); i++) this.k.forme.nasce('orbita', { x: px, y: py + 0.12 + i * 0.12, z: pz, dir: a.dir, raggio: 0.5, raggioFinale: 1.7 + i * 0.35, durata: 0.36, colore: T.acqua, colore2: T.acquaScura, giraAl: 7, ritardo: i * 0.05, seme: i / 2 });
+      this.fumo(px, py, pz, 14, 0.38, 1.3, T.fumo, 1.2, 1.2); for (let i = 0; i < (g >= 3 ? 2 : 1); i++) this.k.forme.nasce('orbita', { x: px, y: py + 0.12 + i * 0.12, z: pz, dir: a.dir, raggio: 0.5, raggioFinale: 1.7 + i * 0.35, durata: 0.36, colore: T.acqua, colore2: T.acquaScura, giraAl: 7, ritardo: i * 0.05, seme: i / 2 });
       const m = this.k.sul(a, 1.1, 2.6, 1); this.taglio(m.x, m.y + Math.min(1.2, m.alto * 0.6), m.z, 0.85, -0.55, 0.26, T.argento, 0.03); if (g >= 2) this.taglio(m.x, m.y + Math.min(1.2, m.alto * 0.6), m.z, 1.02, -0.45, 0.3, T.acqua, 0.06); this.k.scintille(m.x, m.y + 1, m.z, a.dir, 9 + g * 2, this.tinge(T.argento), 0.7, 7);
       this.brilla(px, py + 0.5, pz, 4 + g * 3, T.acqua, 0.7); if (a.mio) this.k.scuoti(0.25);
-    });
+    }; this.k.tra(0.15, guarda);
   }
   /** otto ventagli di lame: ogni giro parte dove finiva l'altro, e cadono a terra sul bordo dell'area */
   private pioggiaLame(a: Autore) {
@@ -114,7 +116,7 @@ export class ArteNinja {
   /** sedici metri dritti: una punta con la coda lunghissima, e un anello sottile ogni quattro metri */
   private perforante(a: Autore) {
     const g = this.k.grado(), s = Math.sin(a.dir), c = Math.cos(a.dir), p = a.petto(), x = p.x + s * 0.7, y = p.y + 0.16, z = p.z + c * 0.7, x1 = x + s * 16, z1 = z + c * 16, dy = Math.max(-0.12, Math.min(0.12, (this.k.altezza(x1, z1) + 1.25 - y) / 16)), v = VELOCITA; // attraversa tutti: non si ferma sul primo
-    this.scocca({ x, y, z, x1, y1: y + dy * 16, z1, s, c, d: 16, t: 16 / v, vx: s * v, vy: dy * v, vz: c * v }, 0.125 + g * 0.01, 7.5 + g * 0.5, T.notte); this.filo(x1, y + dy * 16, z1, s, dy, c, 0.62, T.notte, 0.055, 15.4, true, 0.3); /* il solco nell'aria, che si ritira */ if (g >= 2) for (const l of [-1, 1]) this.filo(x + c * 0.16 * l, y, z - s * 0.16 * l, s * v, dy * v, c * v, 16 / v, T.argento, 0.018, 3.5 + g * 0.4, false, 0.03);
+    this.scocca({ x, y, z, x1, y1: y + dy * 16, z1, s, c, d: 16, t: 16 / v, vx: s * v, vy: dy * v, vz: c * v }, 0.125 + g * 0.01, 7.5 + g * 0.5, T.notte); for (const [fin, lungo, dopo] of [[5, 4.6, 0.12], [11, 6.2, 0.24]]) this.filo(x + s * fin, y + dy * fin, z + c * fin, s, dy, c, 0.6, T.notte, 0.07, lungo, true, dopo); /* il solco nell'aria, che si ritira */ if (g >= 2) for (const l of [-1, 1]) this.filo(x + c * 0.16 * l, y, z - s * 0.16 * l, s * v, dy * v, c * v, 16 / v, T.argento, 0.018, 3.5 + g * 0.4, false, 0.03);
     for (let i = 0; i < 4; i++) { const d = 0.9 + i * 4, r = 0.34 + i * 0.07 + g * 0.03; this.k.forme.nasce('orbita', { x: x + s * d, y: y + dy * d, z: z + c * d, dir: a.dir, inclina: Math.PI / 2, raggio: r * 0.35, raggioFinale: r * 1.5, durata: 0.34, ritardo: d / v, colore: i % 2 ? T.argento : T.notte, colore2: T.notteScura, seme: i / 4 }); }
     this.k.scintille(x, y, z, a.dir, 6 + g * 2, this.tinge(T.argento), 0.35, 9); this.k.lampo(x, y, z, T.notte, 3.4, 0.14); if (a.mio) this.k.scuoti(0.22); this.k.nuvola(a.pos.x - s * 0.3, a.pos.z - c * 0.3, 5, 1.8, 0.28);
   }
@@ -129,7 +131,7 @@ export class ArteNinja {
       const m = this.k.sul(a, 8, 14, 0.5), cx = m.x, cz = m.z, cy = this.k.altezza(cx, cz), p = a.petto(), s = Math.sin(a.dir), c = Math.cos(a.dir);
       for (let i = 0; i < 3; i++) this.filo(p.x + s * 0.5, p.y + 0.4, p.z + c * 0.5, s * (3 + i), 24, c * (3 + i), 0.42, i ? T.notte : T.argento, 0.075, 4, false, i * 0.05);
       for (let i = 0; i < 6; i++) this.k.tra(0.3 + i * ogni, () => { this.k.forme.nasce('orbita', { x: cx, y: cy + 0.1, z: cz, dir: i, raggio: 3.6, raggioFinale: 4, durata: 0.62, colore: T.notte, colore2: T.notteScura, giraAl: i % 2 ? 1.4 : -1.4, seme: i / 6 }); this.k.forme.nasce('orbita', { x: cx, y: cy + 0.12, z: cz, dir: i + 3.1, raggio: 3.9, raggioFinale: 3.5, durata: 0.62, colore: T.notte, colore2: T.notteScura, giraAl: i % 2 ? -1.4 : 1.4, seme: i / 6 + 0.5 });
-        for (let j = 0; j < 12 + g * 2; j++) { const b = caso(0, 6.28), r = 3.7 * Math.sqrt(Math.random()), x = cx + Math.sin(b) * r, z = cz + Math.cos(b) * r, y = this.k.altezza(x, z), t = 0.24, ritardo = caso(0, ogni * 0.8); this.filo(x - s * 1.6, y + 6.5, z - c * 1.6, (s * 1.6) / t, -6.5 / t, (c * 1.6) / t, t + 0.09, j % 3 ? T.notte : T.argento, 0.062, 3.2, false, ritardo); this.filo(x, y, z, s * 1.6, -6.5, c * 1.6, 0.8, T.notte, 0.045, 0.95, true, ritardo + t); /* resta piantata un attimo */
+        for (let j = 0; j < 16 + g * 2; j++) { const b = caso(0, 6.28), r = 3.7 * Math.sqrt(Math.random()), x = cx + Math.sin(b) * r, z = cz + Math.cos(b) * r, y = this.k.altezza(x, z), t = 0.3, ritardo = caso(0, ogni * 0.8); this.filo(x - s * 1.6, y + 6.5, z - c * 1.6, (s * 1.6) / t, -6.5 / t, (c * 1.6) / t, t + 0.09, j % 3 ? T.notte : T.argento, 0.062, 3.2, false, ritardo); this.filo(x, y, z, s * 1.6, -6.5, c * 1.6, 0.8, T.notte, 0.045, 0.95, true, ritardo + t); /* resta piantata un attimo */
           this.k.particelle.nasce({ x, y: y + 0.05, z, vx: caso(-1, 1), vy: caso(1, 2.4), vz: caso(-1, 1), durata: caso(0.2, 0.4), colore: this.tinge(T.argento), tipo: SCINTILLA, grandezza: 0.02, peso: 9, ritardo: ritardo + t }); if (j % 3 === 0) this.k.particelle.nasce({ x, y: y + 0.08, z, vx: caso(-0.4, 0.4), vy: 0.4, vz: caso(-0.4, 0.4), durata: 0.6, colore: T.fumoNotte, tipo: POLVERE, grandezza: 0.26, freno: 2, ritardo: ritardo + t }); } });
     });
   }
