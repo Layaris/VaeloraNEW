@@ -28,7 +28,8 @@ def pelle_(c, parti):
     """Testa, mani, scollo, occhi. Il braccio sotto le maniche lunghe non si vede: resta solo quello che esce."""
     q = []; vestiti.pelle(c, q); vestiti.occhi(c, q, parti); abiti.rientra(c, q)
     for p in q:
-        if p.nome.startswith('braccio'): k = p.att['arto'][:, 0]; p.f = [f for f in p.f if k[list(f)].max() > .95]; pulisci(p)
+        if p.nome.startswith('braccio'): k = p.att['arto'][:, 0]; p.f = [f for f in p.f if k[list(f)].max() > (1.10 if comune.CLASSE == 'eclissario' else .95)]; pulisci(p)
+        elif p.nome == 'scollo' and comune.CLASSE == 'eclissario': x = np.abs(p.v[:, 0]); p.f = [f for f in p.f if x[list(f)].min() < .135]; pulisci(p)      # la spalla nuda sotto la manica usciva a toppe nere sull'ascella e sulla spalla
     return [p for p in q if p.f]
 def costruisci(dati):
     obm, aom, parti = (uomo if DONNA else corpo).crea_corpo(dati); m = vestiti.Corpo(obm, aom); pz = []; braccia_di(*LUI); g0 = busto.campo_gilet
@@ -59,7 +60,7 @@ def fianchi(pz):
     for p in pz:
         if not p.nome.startswith(('gonna_', 'sottana', 'grembiule', 'petalo', 'lembo_', 'coda_', 'calzone', 'capofascia', 'camp', 'filo')): continue
         z = p.v[:, 2]; m = liscio(.55, .88, z) * liscio(1.15, 1.05, z); p.v[:, 0] *= 1 - FIANCHI * m; p.v[:, 1] *= 1 - FIANCHI * .5 * m
-        if p.nome.startswith('calzone') and comune.CLASSE == 'eclissario': s = 1 if p.nome.endswith('l') else -1; o = np.stack([s * np.interp(z, [.50, .90, 1.05], [.150, .105, .085]), np.interp(z, [.50, 1.0], [-.012, .004])], 1); k = (.07 * liscio(1.06, .96, z) if not DONNA else .15 * liscio(1.10, 1.04, z)) * liscio(.50, .62, z); p.v[:, :2] = o + (p.v[:, :2] - o) * (1 - k)[:, None]
+        if p.nome.startswith('calzone') and comune.CLASSE == 'eclissario': s = 1 if p.nome.endswith('l') else -1; o = np.stack([s * np.interp(z, [.50, .90, 1.05], [.150, .105, .085]), np.interp(z, [.50, 1.0], [-.012, .004])], 1); k = (.07 * liscio(1.06, .96, z) if not DONNA else .15 * liscio(1.10, 1.04, z)) * liscio(.50, .62, z) + (.20 * liscio(.03, -.03, p.v[:, 1]) * liscio(1.10, 1.06, z) * liscio(.66, .90, z) if DONNA else 0); p.v[:, :2] = o + (p.v[:, :2] - o) * (1 - k)[:, None]
         if p.nome.startswith('calzone') and comune.CLASSE == 'eclissario': p.v[:, :2] *= 1 - .10 * liscio(1.05, 1.085, z)[:, None]      # l'orlo dei calzoni resta sotto la falda, non la buca alla cintura
 SOTTO_CAPELLI = ('giacca', 'colletto', 'mantello', 'bavero', 'manica_l', 'manica_r', 'gorgiera')
 def muro(pz): return bvh_pezzi(*[p for p in pz if p.nome.startswith(SOTTO_CAPELLI) and 'dentro' not in p.nome])

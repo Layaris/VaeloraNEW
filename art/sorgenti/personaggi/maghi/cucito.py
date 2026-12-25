@@ -29,7 +29,7 @@ def corona(p, coscia, polpaccio=lambda z: 0 * z, fermo=1.105, largo=.085):
             if l: dai(vestiti.nome_osso(n + '_l', j + 1), w * (lato > 0)); dai(vestiti.nome_osso(n + '_r', j + 1), w * (lato < 0))
             else: dai(vestiti.nome_osso(n, j + 1), w)
     p.pesi = {k: w for k, w in W.items() if w.max() > .004}; return p
-def gonna(c, nome, mat, z0, z1, apre, onde, amp, urto, marg=.012, nu=73, nv=16, a0=-math.pi, a1=math.pi, contorno=None, dens=1.1, base=(.142, .118), cresce=1.25, fase=0., spess=None, coscia=lambda z: interp(z, [.2, .55, .9, 1.05], [.55, .62, .60, .40]), polpaccio=lambda z: 0 * z, alfa=False):
+def gonna(c, nome, mat, z0, z1, apre, onde, amp, urto, marg=.012, nu=73, nv=16, a0=-math.pi, a1=math.pi, contorno=None, dens=1.1, base=(.142, .118), cresce=1.25, fase=0., spess=None, coscia=lambda z: interp(z, [.2, .55, .9, 1.05], [.55, .62, .60, .40]), polpaccio=lambda z: 0 * z, alfa=False, fermo=1.105, largo=.085):
     """Un telo che gira intorno alla vita da a0 ad a1 (0 davanti, pi dietro, negativo a destra) e scende allargandosi da z0 a z1; onde = quante pieghe in un giro. Non entra mai nei calzoni."""
     TH = np.linspace(a0, a1, nu); T = np.linspace(0, 1, nv); G = np.zeros((nv, nu, 3)); R0 = None
     for j, t in enumerate(T):
@@ -39,7 +39,7 @@ def gonna(c, nome, mat, z0, z1, apre, onde, amp, urto, marg=.012, nu=73, nv=16, 
         pie = np.sin(TH * onde + fase + .5 * np.sin(TH * 3 + t * 1.4)) * .7 + .3 * np.sin(TH * round(onde * 1.7) + 1 + fase - t); G[j] = np.stack([np.sin(TH) * (R + amp * pie * t ** .7), -np.cos(TH) * (R + amp * pie * t ** .7), z + 0 * TH], 1)
     G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4; p = griglia(nome, G, mat, dens=dens, angolo=80, alfa=alfa); orienta(p, p.v * V(1, 1, 0)); U, W = np.meshgrid(np.linspace(0, 1, nu), T); p.att['uv'] = np.stack([U.ravel(), W.ravel()], 1)
     if contorno is not None: ritaglia(p, contorno(U.ravel(), W.ravel(), np.tile(TH, nv)))
-    k = liscio(1.100, 1.128, p.v[:, 2])[:, None]; p.v = p.v - norm(p.v * V(1, 1, 0)) * .012 * k; corona(p, coscia, polpaccio); return p
+    k = liscio(1.100, 1.128, p.v[:, 2])[:, None]; p.v = p.v - norm(p.v * V(1, 1, 0)) * .012 * k; corona(p, coscia, polpaccio, fermo, largo); return p
 # ------------------------------------------------------------------ maniche
 def _braccio(c, T):
     Tf, A, D, av, fu = braccia.asse(c); I = lambda M, t: np.stack([np.interp(t, Tf, M[:, k]) for k in range(3)], 1); S = c.ossa['lowerarm_l'][0]; F = c.ossa['hand_l'][0]; k = T > Tf[-1]; o = I(A, np.minimum(T, Tf[-1])); o[k] = S + (F - S) * (T[k] - 1)[:, None]; L = [o, I(av, T), I(fu, T), I(D, T)]
@@ -57,8 +57,8 @@ def fodera_manica(m, spess, nome, mat, da_T, dens=.6):
     """Il rovescio di una manica: tocca il dritto solo all'orlo, non lungo la cucitura."""
     N = normali_unite(m.v, m.f); b = m.att['uv'][:, 1] > .999; r = Pezzo(nome, m.v - N * (spess * (1 - b))[:, None], [q[::-1] for q in m.f if m.att['arto'][list(q), 0].max() > da_T], m.uv.copy(), mat, {k: w.copy() for k, w in m.pesi.items()}, dens, angolo=180); r.att = {k: a.copy() for k, a in m.att.items()}; return pulisci(r)
 def giacca_chiusa(c, pz, scollo, fino=1.590, onde=.008, sotto=1.08):
-    """Il busto della veste: copia della pelle allargata, senza maniche. scollo(z) = mezza apertura davanti."""
-    def campo(P): x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; return np.minimum.reduce([abiti.g_manica(z) - x, np.where(y < 0, x - scollo(z), 1.), fino - .16 * np.maximum(-y - .02, 0) - z + .30 * np.maximum(y, 0), z - sotto])
+    """Il busto della veste: copia della pelle allargata, senza maniche. scollo(z) = mezza apertura davanti. Sotto l'ascella e dietro la stoffa entra di più nella manica: a braccio avanti non resta la fessura."""
+    def campo(P): x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; return np.minimum.reduce([abiti.g_manica(z) + .024 * liscio(-.015, .03, y) * liscio(1.31, 1.35, z) * liscio(1.50, 1.44, z) - x, np.where(y < 0, x - scollo(z), 1.), fino - .16 * np.maximum(-y - .02, 0) - z + .30 * np.maximum(y, 0), z - sotto])
     f = lambda P: onde + .0035 * np.sin(P[:, 2] * 58 + 2.2 * np.sin(P[:, 0] * 14 + 1)) * liscio(1.40, 1.22, P[:, 2]) + .005 * liscio(1.34, 1.46, P[:, 2]) * liscio(.05, .12, np.abs(P[:, 0]))
     g, vs = abiti.guscio(c, 'giacca', 'giacca', f, 16, campo, 1.15); c.t_gilet = bvh(vs, c.f); c.vs = vs; pz.append(g); return campo
 def collo(c, pz, nome, mat, dentro, zb, zt, apre, largo=lambda t, w: .008 + .014 * t, na=49, nv=8, dens=1.4, punta=0.):

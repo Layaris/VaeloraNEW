@@ -29,9 +29,9 @@ def spada():
     pz = sc.costruisci(); trama.R.u0, trama.R.v0 = float(pz[0].uv.min(0)[0]), float(pz[0].uv.min(0)[1] - .1)
     a = np.linspace(-.12 * PI, 1.12 * PI, 25); q = (a + .12 * PI) / (1.24 * PI); P = np.stack([-.084 * np.cos(a), 0 * a, sc.GUARDIA + .092 - .078 * np.sin(a)], 1)      # falce di luna: le punte salgono ai lati della lama
     pz.append(tubo('falce', P, .0165 * np.sin(np.clip(q, .03, .97) * PI) ** .75 + .0006, 'argento', ns=8, schiaccia=.62, su=(0, 1, 0), dens=1.4, angolo=40))
-    def stringi(p):      # il manico scende di un ottavo: la mano dell'Eclissario è più piccola di quella del Ninja
+    def stringi(p):      # il manico scende di un quarto: la mano dell'Eclissario è più piccola di quella del Ninja
         sn.stringi(p)
-        if p.mat == 'manico': p.v = p.v * [.86, .86, 1]
+        if p.mat == 'manico': p.v = p.v * [.77, .77, 1]
     return pz, stringi, [('base_lama', (.018, 0, sc.GUARDIA + .03)), ('punta_lama', (float(np.interp(sc.PUNTA - .02, sc.filo[:, 1], sc.filo[:, 0])) * .5 * sn.STRETTA, 0, sc.GUARDIA + sc.PUNTA - .02))]
 # ------------------------------------------------------------------ ventaglio
 def ventaglio():
