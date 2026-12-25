@@ -104,7 +104,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Ingresso del Borgo dal portale, con le persone | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,31 milioni, 389 mila, 190 mila; le persone pesano 36,5 mila (media) e 20,5 mila (bassa) |
 | 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
 | 25/12/2026 | Borgo, caccia, duello | cloud, solo processore | media; bassa rallentata 4 volte | non misurabili qui | mediana 2,3-2,5 ms in media e 14-15 ms in bassa rallentata; scatto peggiore a caccia da 250 a 81 ms; ingresso da 28,4 a 9,5 MB. Tutto in docs/36 |
-| 25/12/2026 | 125 giocatori attorno, piazza e caccia | cloud, solo processore | bassa, media, alta | non misurabili qui | piazza 186 mila, 464 mila, 1,46 milioni di triangoli e 80, 135, 188 disegni; caccia 195 mila, 497 mila, 1,40 milioni e 111, 163, 205. In media il processore passa da 39-45 a 8-12 ms (senza folla 5). `npm run folla` controlla i limiti; docs/36 |
+| 25/12/2026 | 125 giocatori attorno, piazza e caccia | cloud, solo processore | bassa, media, alta | non misurabili qui | piazza 192 mila, 495 mila, 1,49 milioni di triangoli e 79, 124, 173 disegni; caccia 188 mila, 488 mila, 1,35 milioni e 106, 149, 200. In media il processore passa da 39-45 a 8-12 ms (senza folla 5). `npm run folla` controlla i limiti; docs/36 |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.

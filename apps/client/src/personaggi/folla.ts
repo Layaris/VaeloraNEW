@@ -18,11 +18,11 @@ import { corpoDi } from '../gioco/corpi.ts';
 
 /** Quanto può costare la folla, qualità per qualità: qui si ritocca tutto.
  *  triangoli: per tutti gli altri giocatori, ombre comprese. veri: corpi veri quando c'è folla. pochi: fino a tanti giocatori attorno sono tutti veri. ombre: quante figure fanno ombra vera. effetti: abilità altrui accese insieme; colpi: segni di lama altrui al secondo. speciali: in sella, seduti, al lavoro. scena: tutto il quadro, il tetto da non passare */
-export const FOLLA: Record<Qualita, { triangoli: number; veri: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number }> = {
-  bassa: { triangoli: 23_000, veri: 0, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000 },
-  media: { triangoli: 74_000, veri: 2, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000 },
-  alta: { triangoli: 98_000, veri: 3, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_470_000 },
-  ultra: { triangoli: 240_000, veri: 8, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000 },
+export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti alle figure anche se la scena è già pesante */ minimo: number; veri: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number }> = {
+  bassa: { triangoli: 23_000, minimo: 18_000, veri: 0, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000 },
+  media: { triangoli: 74_000, minimo: 37_000, veri: 2, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000 },
+  alta: { triangoli: 98_000, minimo: 49_000, veri: 3, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_470_000 },
+  ultra: { triangoli: 240_000, minimo: 120_000, veri: 8, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000 },
 };
 export const POSTI = 160;
 /** passaggio fra figura e corpo vero, secondi */ const RETINO = 0.22;

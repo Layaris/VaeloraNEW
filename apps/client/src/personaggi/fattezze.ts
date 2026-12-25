@@ -75,11 +75,15 @@ function conColori(m: THREE.MeshStandardMaterial, tinta: number, pelle: number):
   ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); diffuseColor.rgb *= mix(vec3(1.), fPelle, pel * (1. - h));'} }`); };
   r.customProgramCacheKey = () => chiave + 'fattezze'; vestiti.set(k, r); return r;
 }
+/** lo stesso viso su un'altra maglia di quel corpo (la testa ritagliata sotto l'armatura): la forma, e le zone che servono ai colori. Il materiale lo mette chi veste. */
+export function comeIlViso(m: THREE.SkinnedMesh, f?: Fattezze): THREE.BufferGeometry {
+  const { volto, tinta, pelle } = fattezzeBuone(f); if (!volto && !tinta && !pelle) return m.geometry; segnaZone(m, (m.material as THREE.MeshStandardMaterial).alphaTest > 0); return conVolto(m, volto);
+}
 const copie = new WeakMap<THREE.Object3D, Map<string, THREE.Object3D>>();
 /** lo stesso modello con un altro viso: stesse ossa, stesse mosse, stesse immagini */
 export function conFattezze(modello: ModelloPersonaggio, f?: Fattezze): ModelloPersonaggio {
   const { volto, tinta, pelle } = fattezzeBuone(f); if (!volto && !tinta && !pelle) return modello; const chiave = `${volto}|${tinta}|${pelle}`;
   const copia = (l: THREE.Object3D) => { let v = copie.get(l); if (!v) copie.set(l, (v = new Map())); let r = v.get(chiave); if (r) return r; const maglie: THREE.SkinnedMesh[] = [], prime: THREE.SkinnedMesh[] = []; r = clone(l); l.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) prime.push(o as THREE.SkinnedMesh); }); r.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) maglie.push(o as THREE.SkinnedMesh); });
     prime.forEach((m, i) => { const mat = m.material as THREE.MeshStandardMaterial, stoffe = mat.alphaTest > 0; segnaZone(m, stoffe); maglie[i].geometry = conVolto(m, volto); if (tinta || pelle) maglie[i].material = conColori(mat, tinta, pelle); }); v.set(chiave, r); return r; };
-  return { ...modello, get livelli() { return modello.livelli.map(copia); } };
+  return { ...modello, viso: { volto, tinta, pelle }, get livelli() { return modello.livelli.map(copia); } };
 }
