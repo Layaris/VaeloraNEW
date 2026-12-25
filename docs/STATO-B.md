@@ -92,7 +92,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 ## Dubbi da decidere (con la proposta)
 1. **Equilibrio tra le Vie nei duelli: fatto il 25/12.** Correzione solo tra giocatori in `dati/regole.json`, `pvp.vie`: tutte tra 47,6 e 53,2% ai livelli 15, 30, 50, 75 e 99 (prima da 21 a 71). Tabella in `docs/35`, punto 24. Da decidere solo se toccare le coppie più sbilanciate (Eclissi batte Scudo 78 a 22).
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
-3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
+3. **Punti delle Pietre e dei covi nella Valle: fatto.** La valle da 1.024 metri della parte A ha 14 punti Pietra, 48 branchi e 12 mostri unici.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
 5. **Quanti se ne vedono nella folla**: proposta 120 (docs/29, n. 29, con le misure a più valori).
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).
