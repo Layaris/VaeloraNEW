@@ -21,7 +21,7 @@ const TINTE: Record<number, Tinta> = {
   32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
   45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4] },
-  52: { oro: ['#b88b4b'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.42 },
+  52: { oro: ['#b88b4b'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.5 },
   60: { oro: ['#a7b6c4'], piastra: ['#6483a0'], stoffa: ['#b9c4ce'], metallo: 0.7, ruvido: 0.85, patina: ['#cfe4f2', 0.45] },
   68: { oro: ['#c46a3c'], piastra: ['#2c2a2b'], stoffa: ['#3a2622'], metallo: 0.35, ruvido: 1.1, crepe: ['#ff7a26', 2.0] },
   75: { oro: ['#7c5f38'], piastra: ['#4a3b28'], stoffa: ['#3f5230'], metallo: 0.1, ruvido: 1.15, patina: ['#5f7f34', 0.6], crepe: ['#5cff7a', 0.9] },

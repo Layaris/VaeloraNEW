@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFi
 const VERSIONE = '1', TOGLI = 'togli';
 /** file vero -> quanti livelli togliere a ogni immagine (il primo nome che combacia), o TOGLI: le immagini sono le stesse del livello vicino, più piccole, e si prendono da lì */
 const RICETTE = [
-  [/^personaggi\/(guerriero|ninja)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|ninja)_l2$/, TOGLI], [/^personaggi\/sciabola$/, [[/_n$/, 1]]],
+  [/^personaggi\/(guerriero|ninja)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|ninja)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali)$/, [[/_n$/, 1]]],
   [/^personaggi\/paesani_trame$/, [[/_n$/, 2], [/_bc$/, 1]]],
 ];
 /** KTX2 senza i primi `via` livelli */

@@ -124,10 +124,10 @@ def falde(c, pz):
         f = fodera(p, .004, p.nome[:-2] + '_dentro_l', 'fodera_rossa', .4); pz += [p, f, p.specchia(p.nome[:-2] + '_r'), f.specchia(f.nome[:-2] + '_r')]
     t2 = bvh_pezzi(*[p for p in pz if p.nome.startswith(('calzone', 'lembo', 'coscia', 'astuccio', 'lama'))])
     # la coda: parte larga dalla vita, si divide in due lingue che finiscono a punta verso l'esterno
-    def coda(nome, mat, a0, a1, giu, marg, cont, osso, apre, dens, fase=0., nv=20, nu=11): return telo(c, nome, mat, arco(1.140, a0, a1, .152, 9, -.004, .132), giu, nv, nu, .020, cont, osso, 3, urto=t2, marg=marg, svasa=.10, pieghe=(1.3, .013) if ricca() else (2.0, .017), dens=dens, alfa=False, apre=apre, ossa=False, fase=fase)
+    def coda(nome, mat, a0, a1, giu, marg, cont, osso, apre, dens, fase=0., nv=20, nu=11): return telo(c, nome, mat, arco(1.140, a0, a1, .152, 9, -.004, .132), giu, nv, nu, .020, cont, osso, 3, urto=t2, marg=marg, svasa=.10, pieghe=(1.3, .013) if ricca() else (1.25, .019), dens=dens, alfa=False, apre=apre, ossa=False, fase=fase)
     lingua = lambda lar: lambda u, v: np.minimum(np.where(v < .22, 1, 0) + lar * (1 - np.clip((v - .20) / .80, 0, 1) ** 1.25) - np.abs(u - interp(v, [0, .2, 1], [.5, .46, .20])) * 2 + .02, 1.0 - v + .001)
     for l, s in (('l', 1), ('r', -1)):
-        q = coda('coda_' + l, 'falda_coda', *((1.80, 3.10) if s > 0 else (-1.80, -3.10)), .66 * lung, .018, lingua(1.02), 'blu_' + l, .24 if ricca() else .28, 1.15, .4 * s, nu=11 if ricca() else 16); _sotto_fascia(q); k = q.att['uv'][:, 1] > .975; q.v[k], q.uv[k] = q.v[k].mean(0), q.uv[k].mean(0)      # la punta finisce davvero a punta
+        q = coda('coda_' + l, 'falda_coda', *((1.80, 3.10) if s > 0 else (-1.80, -3.10)), .66 * lung, .018, lingua(1.02 if ricca() else .86), 'blu_' + l, .24 if ricca() else .28, 1.15, .4 * s, nu=11 if ricca() else 16); _sotto_fascia(q); k = q.att['uv'][:, 1] > .975; q.v[k], q.uv[k] = q.v[k].mean(0), q.uv[k].mean(0)      # la punta finisce davvero a punta
         segue(q, [da(pz, 'calzone_' + l)], interp(q.v[:, 2], [.47, .60, .72, .84], [.10, .50, .90, 1.0]))      # sopra segue il calzone, sotto vola con le molle
         f = fodera(q, .012, 'coda_dentro_' + l, 'fodera_rossa', .5); stira(f)
         if s < 0: q.gemello, f.gemello = da(pz, 'coda_l'), da(pz, 'coda_dentro_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0); f.uv = f.uv / f.uv.max(0) * f.gemello.uv.max(0)

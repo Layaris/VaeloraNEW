@@ -54,13 +54,13 @@
    "livello": 4,
    "bersagli": [
     {
-     "mostro": "cinghiale",
-     "nome": "Cinghiale",
+     "mostro": "volpe_nerofumo",
+     "nome": "Volpe Nerofumo",
      "quanti": 8
     },
     {
-     "mostro": "lupo_grigio",
-     "nome": "Lupo Grigio",
+     "mostro": "lupo_smagrito",
+     "nome": "Lupo Smagrito",
      "quanti": 5
     }
    ],
@@ -77,8 +77,8 @@
      "quanti": 9
     },
     {
-     "mostro": "cinghiale_zannuto",
-     "nome": "Cinghiale Zannuto",
+     "mostro": "cinghiale_fango",
+     "nome": "Cinghiale di Fango",
      "quanti": 5
     }
    ],
@@ -113,8 +113,8 @@
      "quanti": 10
     },
     {
-     "mostro": "cinghiale_zannuto",
-     "nome": "Cinghiale Zannuto",
+     "mostro": "scrofa",
+     "nome": "Scrofa con i Piccoli",
      "quanti": 6
     }
    ],
@@ -131,8 +131,8 @@
      "quanti": 10
     },
     {
-     "mostro": "lupo_famelico",
-     "nome": "Lupo Famelico",
+     "mostro": "volpe_argento",
+     "nome": "Volpe d'Argento",
      "quanti": 6
     }
    ],
@@ -149,8 +149,8 @@
      "quanti": 11
     },
     {
-     "mostro": "orso_bruno",
-     "nome": "Orso Bruno",
+     "mostro": "lupo_criniera_rossa",
+     "nome": "Lupo dalla Criniera Rossa",
      "quanti": 7
     }
    ],
@@ -185,8 +185,8 @@
      "quanti": 12
     },
     {
-     "mostro": "orso_famelico",
-     "nome": "Orso Famelico",
+     "mostro": "orso_rocce",
+     "nome": "Orso delle Rocce",
      "quanti": 7
     }
    ],
@@ -257,8 +257,8 @@
      "quanti": 14
     },
     {
-     "mostro": "guardiano_osso",
-     "nome": "Guardiano d'Osso",
+     "mostro": "lupo_cedrombra",
+     "nome": "Lupo di Cedrombra",
      "quanti": 8
     }
    ],
@@ -288,13 +288,13 @@
    "livello": 17,
    "bersagli": [
     {
-     "mostro": "predone_arciere",
-     "nome": "Predone Arciere",
+     "mostro": "orso_ombroso",
+     "nome": "Orso Ombroso",
      "quanti": 15
     },
     {
-     "mostro": "lupo_ombra",
-     "nome": "Lupo d'Ombra",
+     "mostro": "predone_portatorcia",
+     "nome": "Predone Portatorcia",
      "quanti": 9
     }
    ],
@@ -311,8 +311,8 @@
      "quanti": 15
     },
     {
-     "mostro": "ossuto_tumuli",
-     "nome": "Ossuto dei Tumuli",
+     "mostro": "vedetta_predoni",
+     "nome": "Vedetta dei Predoni",
      "quanti": 9
     }
    ],
@@ -324,13 +324,13 @@
    "livello": 19,
    "bersagli": [
     {
-     "mostro": "bruto_predoni",
-     "nome": "Bruto dei Predoni",
+     "mostro": "ossuto_lanciere",
+     "nome": "Ossuto Lanciere",
      "quanti": 16
     },
     {
-     "mostro": "ossuto_tumuli",
-     "nome": "Ossuto dei Tumuli",
+     "mostro": "bruto_predoni",
+     "nome": "Bruto dei Predoni",
      "quanti": 10
     }
    ],
@@ -347,8 +347,8 @@
      "quanti": 16
     },
     {
-     "mostro": "bruto_predoni",
-     "nome": "Bruto dei Predoni",
+     "mostro": "arciere_tumuli",
+     "nome": "Arciere dei Tumuli",
      "quanti": 10
     }
    ],
@@ -360,13 +360,13 @@
    "livello": 21,
    "bersagli": [
     {
-     "mostro": "lupo_spettrale",
-     "nome": "Lupo Spettrale",
+     "mostro": "ossuto_portastendardo",
+     "nome": "Ossuto Portastendardo",
      "quanti": 17
     },
     {
-     "mostro": "sentinella_tumuli",
-     "nome": "Sentinella dei Tumuli",
+     "mostro": "lupo_spettrale",
+     "nome": "Lupo Spettrale",
      "quanti": 10
     }
    ],
@@ -396,13 +396,13 @@
    "livello": 23,
    "bersagli": [
     {
-     "mostro": "sentinella_tumuli",
-     "nome": "Sentinella dei Tumuli",
+     "mostro": "predone_fuochista",
+     "nome": "Predone Fuochista",
      "quanti": 18
     },
     {
-     "mostro": "predone_cremisi",
-     "nome": "Predone Cremisi",
+     "mostro": "iena_cinerea",
+     "nome": "Iena Cinerea",
      "quanti": 11
     }
    ],
@@ -419,8 +419,8 @@
      "quanti": 18
     },
     {
-     "mostro": "sentinella_tumuli",
-     "nome": "Sentinella dei Tumuli",
+     "mostro": "bruto_cremisi",
+     "nome": "Bruto Cremisi",
      "quanti": 11
     }
    ],
@@ -432,13 +432,13 @@
    "livello": 25,
    "bersagli": [
     {
-     "mostro": "iena_braci",
-     "nome": "Iena delle Braci",
+     "mostro": "iena_ridente",
+     "nome": "Iena Ridente",
      "quanti": 19
     },
     {
-     "mostro": "spaccaossa",
-     "nome": "Spaccaossa delle Braci",
+     "mostro": "arciere_cremisi",
+     "nome": "Arciere Cremisi",
      "quanti": 11
     }
    ],
@@ -455,8 +455,8 @@
      "quanti": 19
     },
     {
-     "mostro": "iena_braci",
-     "nome": "Iena delle Braci",
+     "mostro": "iena_ridente",
+     "nome": "Iena Ridente",
      "quanti": 11
     }
    ],

@@ -1,10 +1,11 @@
 // Le terre lontane dal Borgo: due file (cedri, pietre e accampamenti) che si scaricano solo quando ci si avvicina, il Cedro Nero, i fuochi e l'aria di ogni zona.
 import * as THREE from 'three';
 import { dalSentiero, fuoriConca, POSE_TERRE, ZONE, type Zona } from '@vaelora/mappe';
-import { caricaTexture } from '../grafica/carica.ts';
+import { caricaModello, caricaTexture } from '../grafica/carica.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 import { BALZE, CEDRI } from './calcoli.ts';
 import { creaFuochi } from './fuoco.ts';
+import { creaFuocoCampo } from './fuoco-campo.ts';
 import type { Pezzi } from './index.ts';
 import { GLSL_FOSCHIA, GLSL_RUMORE, materialeFoglie, ombraFoglie, uniformi } from './materiali.ts';
 
@@ -33,14 +34,16 @@ export function creaTerre(b: Banco) {
     });
   };
   // --- pareti di roccia, pietre alte, tende, torri, porta della Cripta
-  const fuochi: { f: ReturnType<typeof creaFuochi>; c: THREE.Vector3 }[] = [];
+  const fuochi: { f: { gruppo: THREE.Group; aggiorna(t: number, cam: THREE.Vector3): void }; c: THREE.Vector3 }[] = [], bivacchi: THREE.Object3D[] = [];
   const posa = async () => {
     const P = await b.apri('edifici/terre.glb'); if (chiuso) return; const v = (n: string): Vesti => [[P.prendi(n), b.solido, b.ombra]];
     for (const [k, n] of ['balza_a', 'balza_b'].entries()) coda.push(() => b.bosco(BALZE + k, v(n), v(n + '_l1'), v(n + '_l2'), per({ bassa: 0, media: 10, alta: 40, ultra: 90 }), per({ bassa: 16, media: 42, alta: 110, ultra: 220 }), b.lontano, per({ bassa: 0, media: 18, alta: 32, ultra: 50 }), 30, n, 400, null, per({ bassa: 14e3, media: 34e3, alta: 13e4, ultra: 4e5 })));
     coda.push(...b.luoghi(P));
     // fuochi da campo e bracieri: fiamma e faville, senza una luce vera (aggiungerne una a gioco avviato ferma il quadro)
+    // i falò della valle sono cose del gioco e il modello lo mette lui; quello dei predoni è solo arredo, e il modello lo mettiamo qui
+    const bivacco = POSE_TERRE.find((p) => p.m === 'falo' && p.g === 'campo'); if (bivacco) void caricaModello('modelli/cose/falo.glb').then((g) => coda.push(() => { if (chiuso) return; const o = g.scene.clone(true); o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { m.castShadow = q !== 'bassa'; m.receiveShadow = true; } }); o.position.set(bivacco.x, b.altezza(bivacco.x, bivacco.z), bivacco.z); o.rotation.y = bivacco.giro * gradi; o.name = 'bivacco'; radice.add(o); o.updateMatrixWorld(true); bivacchi.push(o); })).catch((e) => { console.warn('bivacco', e); });
     const accendi = (x: number, y: number, z: number, s: number) => coda.push(() => { const f = creaFuochi([new THREE.Vector3(0, 0, 0)], q); for (const l of f.gruppo.children.filter((o) => (o as THREE.Light).isLight)) f.gruppo.remove(l); const g = new THREE.Group(); g.add(f.gruppo); g.position.set(x, y, z); g.scale.setScalar(s); radice.add(g); g.updateMatrixWorld(true); fuochi.push({ f, c: g.position }); });
-    for (const p of POSE_TERRE) if (p.m === 'falo') accendi(p.x, b.altezza(p.x, p.z) + 0.36, p.z, 0.95); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 0.86, p.z - n * 3.55 * s + c * 2.6, 1.15); }
+    for (const p of POSE_TERRE) if (p.m === 'falo') coda.push(() => { const f = creaFuocoCampo(q, (dx, dz) => b.altezza(p.x + dx, p.z + dz)); f.gruppo.position.set(p.x, b.altezza(p.x, p.z), p.z); radice.add(f.gruppo); f.gruppo.updateMatrixWorld(true); fuochi.push({ f, c: f.gruppo.position }); }); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 0.86, p.z - n * 3.55 * s + c * 2.6, 1.15); }
   };
   const fumi = creaFumi(q, b.altezza); radice.add(fumi);
   return {
@@ -53,7 +56,7 @@ export function creaTerre(b: Banco) {
     aggiorna(cam: THREE.Vector3, tempo: number) { fumi.visible = distaZona(cam.x, cam.z, 'braci') < 70;
       coda.shift()?.(); // una cosa per fotogramma: niente scatti
       for (const g of giganti) { const d = g.c.distanceTo(cam), l = d < 46 ? 0 : d < 130 ? 1 : 2; for (const p of g.pezzi) { p.m.geometry = p.g[l]; p.m.visible = d < b.lontano * 1.7; p.m.castShadow = q !== 'bassa' && d < 70; } }
-      for (const { f, c } of fuochi) { const d = c.distanceTo(cam); f.aggiorna(tempo, cam); f.gruppo.visible = d < 70; }
+      for (const { f, c } of fuochi) { const d = c.distanceTo(cam); f.aggiorna(tempo, cam); f.gruppo.visible = d < 90; } for (const o of bivacchi) o.visible = o.position.distanceTo(cam) < 80;
     },
     libera() { chiuso = true; (fumi.material as THREE.Material).dispose(); coda.length = 0; for (const o of butta) o.dispose(); },
   };

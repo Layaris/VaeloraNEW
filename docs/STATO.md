@@ -77,6 +77,13 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Bagliore da +1 a +9 (bagliore-04) | 85, respinto (traguardo 90) | +1..+6 poco distinti, polvere, fedeltà alla bozza di Daniele |
 | 25/12/2026 | Vene, erbe, falò (cose-01) | 78, respinti | aspetto di plastica: vene ed erbe sostituite con i modelli scolpiti della parte B alleggeriti (non ancora rivotate), falò da rifinire |
 | 25/12/2026 | Spadone (spadone-02) | 86, approvato | lama coperta dalla fiamma in Ruota e Fendente, dita in guardia, tenute più vive |
+| 25/12/2026 | Spadone (spadone-03) e guerriero (guerriero-15) | 88 e 88, approvati | dita in guardia (rifatte dopo il voto); ginocchiere e bocca in rifacimento |
+| 25/12/2026 | Ninja, corpo (ninja-02) | 84, respinto | colori meno accesi, falde senza righe, stoffe rigide nel salto |
+| 25/12/2026 | Pugnali (pugnali-02) | 86, approvati | primi due colpi più bassi, scia del quarto più stretta |
+| 25/12/2026 | Bagliore (bagliore-05) | 83, respinto | pesante: +9 da insegna al neon, da +0 a +7 non sale; leggera 87 |
+| 25/12/2026 | Falò (falo-02) | 86, approvato | alone più piccolo di giorno |
+| 25/12/2026 | Cavallo (cavallo-01) | 75, respinto | bardatura piatta, manto arancione, criniera; manca la vista da dietro con il cavaliere |
+| 25/12/2026 | Vene ed erbe scolpite | 82 e 84, provvisori | da rivedere da vicino, senza eroe davanti |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

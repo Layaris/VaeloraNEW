@@ -13,6 +13,8 @@ export function girati(e: Entita, dir: number, velocita: number, dt: number): vo
   e.dir = angolo(e.dir + Math.max(-max, Math.min(max, d)));
 }
 export const sicura = (m: Mondo, x: number, z: number, margine = 0): boolean => m.mappa.sicure.some((s) => Math.hypot(x - s.x, z - s.z) < s.raggio + margine);
+/** è nel cerchio della sua prova, contro proprio quello lì: vale anche dentro una zona sicura */
+export const inSfida = (e: Entita, con: Entita): boolean => { const p = e.sfida; return !!p && p.con === con.id && con.sfida?.con === e.id && dist(e, p) <= p.raggio && dist(con, p) <= p.raggio; };
 /** un mostro non può stare qui: zona sicura, bordo o ostacolo */
 export function vietato(m: Mondo, x: number, z: number): boolean {
   if (sicura(m, x, z, 2) || Math.max(Math.abs(x), Math.abs(z)) > m.mappa.lato / 2 - 12) return true;

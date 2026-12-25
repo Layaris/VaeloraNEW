@@ -4,7 +4,7 @@
   "_nota": "Scelti da chi ha costruito (docs/29). soldati: attacco = quota di quello di chi aiutano, ogni = secondi tra due colpi, vede e lontano in metri. carro: metri al secondo; vicino = bisogna stargli entro questi metri; agguati = a che punto della strada; perso e aspetta = metri e secondi prima che torni indietro. ombra: vita = volte quella di un mostro del livello di chi sfida.",
   "soldati": {"attacco": 0.8, "ogni": 1.4, "velocita": 5.8, "vede": 18, "lontano": 45},
   "carro": {"velocita": 2.6, "parte": 9, "vicino": 16, "nemici": 3, "agguati": [0.4, 0.72], "perso": 60, "aspetta": 30, "resta": 4, "gruppo": 40},
-  "ombra": {"nome": "Ombra del Maestro", "vita": 3, "lontano": 40}
+  "ombra": {"nome": "Ombra del Maestro", "vita": 3, "lontano": 40, "cerchio": 10, "margine": 3}
  },
  "incarichi": [
   {"id": "gallina", "gruppo": "villaggio", "livello": 2, "da": "mercante_generale", "a": "mercante_generale", "passi": [{"fai": "raccogli", "cosa": "gallina_nera", "quanti": 3, "luogo": "gallina"}], "premio": {"esperienza": 0.05, "oggetti": [{"id": "pozione_vita_1", "quanti": 5}]}},

@@ -15,6 +15,7 @@ vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public
 vi.mock('@vaelora/sim', async (vero) => { const v = await vero<typeof import('@vaelora/sim')>(); return { ...v, creaSimulazione: (o: Parameters<typeof v.creaSimulazione>[0]) => { const s = v.creaSimulazione(o); accese.push(s); canali.set(s, `${o.mappa.id}/${o.canale}`); return s; } }; });
 export const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts'), { Indice, Freno, Posta, Presenze } = await import('./indice.ts'), { Mercato } = await import('./mercato.ts'), { accesso, FRENI, maschera, rete } = await import('./accesso.ts');
 
+/** gli ostacoli della valle nascono una volta sola per processo, alla prima zona che si accende: qui prima delle prove, così il tempo non finisce nella prima */ caricaMappa('valle_lumeria');
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; vi.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 export { attesaVera, respira };

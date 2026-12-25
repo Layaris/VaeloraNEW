@@ -5,15 +5,15 @@ import { carta } from '../carta.ts';
 import { classe, copia, el, t, tr } from '../dom.ts';
 import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
-import { iconaSegno, segno, type Segno } from '../segni.ts';
+import { iconaSegno, segno, type Segno, VENE } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
 import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
 const N = 1200, ZOOM_MASSIMO = 5, PASSO = 1.5, NOMI_PNG_DA = 2.2, SOGLIA = 7;
-interface Punto { tipo: Segno; x: number; z: number; r: number; nome: string; colore: string }
+interface Punto { tipo: Segno; x: number; z: number; r: number; nome: string; colore: string; /** il minerale di una vena */ cosa?: string }
 /** quello che si può nascondere dalla carta; la scelta resta finché si gioca */
-const FILTRI = ['persone', 'mostri', 'pietra', 'gruppo', 'sicura'] as const; type Filtro = (typeof FILTRI)[number]; const spenti = new Set<Filtro>(); let pagina: 'luoghi' | 'segnalibri' | 'calendario' = 'luoghi';
+const FILTRI = ['persone', 'mostri', 'vene', 'pietra', 'gruppo', 'sicura'] as const; type Filtro = (typeof FILTRI)[number]; const spenti = new Set<Filtro>(); let pagina: 'luoghi' | 'segnalibri' | 'calendario' = 'luoghi';
 export const mappa: Costruttore = (cx, f) => {
   const id = cx.arch.mappa || 'valle_lumeria', disteso = cx.tocco && innerWidth > innerHeight, L = disteso ? Math.round((N * (Math.min(innerWidth / cx.u, 844) - 330)) / (innerHeight / cx.u - 92)) : N, FORMA = L / N, [q, x] = tela(L, N), c = carta(id), M = c.mappa, vista = c.lato * 0.94, dati = DATI.mappe.mappe.find((m) => m.id === id), g = cx.tocco ? 1.7 : 1;
   let meta: { x: number; z: number } | null = null, ultimo = -1, zoom = Math.max(1, FORMA), ox = 0, oz = 0, sopra: Punto | null = null, scelto: string | null = null, posti: [Punto, number, number][] = [];
@@ -25,6 +25,7 @@ export const mappa: Costruttore = (cx, f) => {
   function punti(): Punto[] {
     const mis = missioniDi(cx.arch), v: Punto[] = (spenti.has('persone') ? [] : (M?.png ?? [])).map((p) => { const k = mis.get(p.id); return { tipo: k ?? 'png', x: p.x, z: p.z, r: k ? 19 : 13, nome: t('png.' + p.id), colore: k === 'pronta' ? '#a8e6ff' : k === 'alta' ? '#d0cabb' : '#ffe08a' }; });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
+    if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 17, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
@@ -52,15 +53,18 @@ export const mappa: Costruttore = (cx, f) => {
       if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${tr(m.nome)} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
     }
     if (io) { x.shadowColor = '#000'; x.shadowBlur = 10; segno(x, 'tu', ax(io.x), az(io.z), 19 * g, Math.PI - io.dir); x.shadowBlur = 0; messi.push([ax(io.x), az(io.z), 32 * g, 38 * g]); }
-    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
+    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta' || p.cosa) && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.save(); x.scale(FORMA, 1); x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N); x.restore();
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
+    { const u = N / (disteso ? innerHeight / cx.u - 92 : cx.tocco ? innerWidth / cx.u - 30 : 418), lato = 44, alto = 3 * lato + 14; messi.push([L - (10 + lato / 2) * u, N - (10 + alto / 2) * u, (lato + 6) * u, (alto + 6) * u]); } // sotto i tre pulsanti in basso a destra non ci vanno nomi
     const messe = messi; x.textAlign = 'center'; x.textBaseline = 'middle';
+    // i nomi dei branchi cedono il posto: prima persone e luoghi, poi le bestie più vicine al tuo livello; chi non trova spazio resta con la sua impronta e il nome arriva ingrandendo
+    const peso = (q: (typeof scritte)[number]) => ((q[5] ?? 0) >= 0 || q[4] > 24 ? -1 : Math.abs(Number(/\d+$/.exec(q[2])?.[0] ?? 0) - mio)); scritte.sort((p, q) => peso(p) - peso(q));
     for (const [a, b, s1, k, g0, r0 = 0] of scritte) { const r = Math.abs(r0);
       if (a < 0 || a > L || b < 0 || b > N) continue; const f = g0 * g; x.font = `700 ${f}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = f * 1.45, giu = r + h / 2 + 4, lato = r + w / 2 + 6;
       const dove: [number, number][] = [...(r0 < 0 ? [[0, -giu] as [number, number]] : []), [0, giu * +!!r], [0, -giu], [lato, 0], [-lato, 0], [lato, giu * 0.7], [-lato, giu * 0.7], [lato, -giu * 0.7], [-lato, -giu * 0.7]]; for (let i = 1; i < 6; i++) dove.push([0, giu + i * h * 0.7], [0, -giu - i * h * 0.7]);
-      const dentro = ([p, z]: [number, number]) => [Math.max(w / 2 + 8, Math.min(L - w / 2 - 8, a + p)), Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b + z))], libero = ([X, Y]: number[]) => !messe.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - Y) < (q[3] + h) / 2 + 3), [xx, y] = dove.map(dentro).find(libero) ?? dentro(dove[0]);
+      const dentro = ([p, z]: [number, number]) => [Math.max(w / 2 + 8, Math.min(L - w / 2 - 8, a + p)), Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b + z))], libero = ([X, Y]: number[]) => !messe.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - Y) < (q[3] + h) / 2 + 3), posto = dove.map(dentro).find(libero); if (!posto && r0 < 0 && g0 <= 24) continue; const [xx, y] = posto ?? dentro(dove[0]);
       messe.push([xx, y, w, h]); x.fillStyle = '#0c0806e0'; x.fillRect(xx - w / 2, y - h / 2, w, h); x.strokeStyle = '#a98f5e'; x.lineWidth = 1.5; x.strokeRect(xx - w / 2, y - h / 2, w, h); x.fillStyle = k; x.fillText(s1, xx, y + 1);
     }
   }
@@ -73,9 +77,10 @@ export const mappa: Costruttore = (cx, f) => {
     const mis = missioniDi(cx.arch), png = (M?.png ?? []).map((p) => { const nome = t('png.' + p.id), b = el('button', 'voce', el('i', 'punto', copia(iconaSegno(mis.get(p.id) ?? 'png'))), el('span', '', nome)); b.addEventListener('click', () => vai(p)); evidenzia(b, nome); return b; });
     if (spiazzi(id).length) { const nome = t('bancarella.titolo_molte'), b = el('button', 'voce', el('i', 'punto spiazzo-c'), el('span', '', nome)), d = (p: { x: number; z: number }) => Math.hypot(p.x - (io?.x ?? 0), p.z - (io?.z ?? 0)); b.addEventListener('click', () => vai([...spiazzi(id)].sort((p, q) => d(p) - d(q))[0]!)); evidenzia(b, nome); png.push(b); }
     const mostri = branchi.map((b) => { const m = MOSTRI.get(b.mostro)!, dl = m.livello - mio, r = el('button', 'voce ' + (dl > 5 ? 'forte' : dl > 2 ? 'duro' : dl < -8 ? 'debole' : ''), el('span', '', tr(m.nome)), el('b', '', String(m.livello))); r.addEventListener('click', () => vai(b)); return r; });
-    const SEGNO: Record<Filtro, Segno> = { persone: 'png', mostri: 'branco', pietra: 'pietra', gruppo: 'gruppo', sicura: 'sicura' };
+    const minerali = [...new Set((M?.vene ?? []).map((q) => q.cosa))].map((cosa) => { const nome = t('png.vena_' + cosa), b = el('button', 'voce', el('i', 'punto', copia(iconaSegno('vena', cosa))), el('span', '', nome)), d = (p: { x: number; z: number }) => Math.hypot(p.x - (io?.x ?? 0), p.z - (io?.z ?? 0)); b.addEventListener('click', () => vai(M!.vene!.filter((q) => q.cosa === cosa).sort((p, q) => d(p) - d(q))[0]!)); evidenzia(b, nome); return b; });
+    const SEGNO: Record<Filtro, Segno> = { persone: 'png', mostri: 'branco', vene: 'vena', pietra: 'pietra', gruppo: 'gruppo', sicura: 'sicura' };
     const filtri = FILTRI.map((k) => { const b = el('button', 'filtro', el('i', 'punto', copia(iconaSegno(SEGNO[k]))), el('span', '', t('mappa.filtro_' + k))), segna = () => { classe(b, 'giu', spenti.has(k)); b.setAttribute('aria-pressed', String(!spenti.has(k))); }; segna(); b.addEventListener('click', () => { if (!spenti.delete(k)) spenti.add(k); segna(); sopra = null; disegna(); }); return b; });
-    return el('div', 'luoghi', el('div', 'capo', el('span', '', t('mappa.mostra'))), el('div', 'mostra', ...filtri), png.length > 0 && el('div', 'capo', el('span', '', t('mappa.persone'))), ...png, mostri.length > 0 && el('div', 'capo', el('span', '', t('mappa.mostri'))), ...mostri);
+    return el('div', 'luoghi', el('div', 'capo', el('span', '', t('mappa.mostra'))), el('div', 'mostra', ...filtri), png.length > 0 && el('div', 'capo', el('span', '', t('mappa.persone'))), ...png, minerali.length > 0 && el('div', 'capo', el('span', '', t('mappa.vene'))), ...minerali, mostri.length > 0 && el('div', 'capo', el('span', '', t('mappa.mostri'))), ...mostri);
   }
   /** gli appuntamenti del mondo, dal più vicino; i minuti si aggiornano da soli */
   const quando = (m: number) => (m < 1440 ? t('mappa.tra', { t: resta(m) }) : t('mappa.tra_giorni', { n: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60) }));
