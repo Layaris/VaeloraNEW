@@ -1,13 +1,13 @@
-// Le cose delle missioni nel mondo (docs/35, punto 5): galline, casse, tracce, il carro, i soldati. Finché la parte A non ha i loro modelli, qui c'è un segno nel punto giusto: un medaglione con la figura della cosa, che si riconosce anche da lontano.
-// Il nome lo scrive scritte.ts; appena un modello c'è, il suo id si aggiunge a DISEGNATI e il segno sparisce.
+// Le cose delle missioni nel mondo (docs/35, punto 5): galline, casse, tracce, il carro, i soldati. Il corpo lo disegna la parte A; qui c'è il segno che le fa trovare da lontano: un medaglione con la figura della cosa, sopra il suo nome.
+// Il nome lo scrive scritte.ts. Il segno non copre mai la cosa né chi gioca.
 import { COSE } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
+import { sopraTesta } from './altezze.ts';
 import type { Contesto } from './contesto.ts';
 import { copia, el } from './dom.ts';
 import { alone, sfuma, tela, volume, type C2, type Tela } from './pennello.ts';
 import { BRONZO, CHIARO, CUPO, incidi, M } from './ritratti.ts';
 
-/** quelle che il mondo disegna già da sé */ const DISEGNATI = new Set<string>();
 const P = (d: string) => new Path2D(d), NERO = M('#c4bcd8', '#5c5474', '#1c1828'), ROSSO = M('#ff9a78', '#c8341e', '#480a06'), OSSO = M('#fffaf0', '#c8bca4', '#5a4e3c'), PIETRA = M('#d8d4cc', '#7c7870', '#2c2824'), LUCE = M('#fff6c0', '#ffb43a', '#a84a0c'), VIOLA = M('#f0dcff', '#9a5af0', '#2a0c5a'), PAGLIA = M('#ffe9a8', '#c89a48', '#5e3c12');
 type Riq = [number, number, number, number]; const v = (x: C2, d: string, m: Parameters<typeof volume>[2], r: Riq, bordo = 2, lucido = 0.35) => volume(x, P(d), m, r, { bordo, lucido });
 /** disegni in un quadrato di 100 */
@@ -38,24 +38,21 @@ export function iconaCosa(id: string): Tela {
   x.save(); x.translate(50, 50); x.scale(0.68, 0.68); x.translate(-50, -50); x.lineJoin = x.lineCap = 'round'; FIGURE[id]?.(x); x.restore(); fatte.set(id, q); return q;
 }
 
-/** quanto è grande, in unità; sotto quanto non scende mai, in pixel; da che distanza rimpicciolisce; oltre quanti metri non si vede; altezza da terra */ const LATO = 58, MINIMO = 26, INTERO = 12, VISTA = 90, ALTO = 0.75, /** spazio fra il segno, che respira in su, e il suo nome */ ARIA = 9;
+/** quanto è grande, in unità; sotto quanto non scende mai, in pixel; da che distanza rimpicciolisce; oltre quanti metri non si vede */ const LATO = 46, MINIMO = 26, INTERO = 12, VISTA = 90, /** spazio fra il segno e quello che ha sotto */ ARIA = 3;
 /** quanto è grande adesso, in pixel */ const grande = (lato: number, distanza: number) => Math.max(MINIMO / lato, Math.min(1, INTERO / distanza));
-/** dove si appoggia il nome di una cosa: sopra il suo segno, mai a contatto. Niente segno, niente risposta */
-export function sopraSegno(w: VistaMondo, id: number, modello: string, u: number) {
-  if (!COSE[modello] || DISEGNATI.has(modello) || !Object.hasOwn(FIGURE, modello)) return null; const p = w.sulloSchermo(id, ALTO), lato = LATO * u; return p && { ...p, y: p.y - (lato * grande(lato, p.distanza)) / 2 - ARIA * u };
-}
 const FOGLIO = `
 .segni-cose{position:absolute;inset:0;overflow:hidden;pointer-events:none}.segno-c{position:absolute;left:0;top:0;width:${LATO}u;height:${LATO}u;transform-origin:50% 100%;visibility:hidden}.segno-c .ic{width:100%;height:100%;display:block;filter:drop-shadow(0 2u 5u #000c)}
 .segno-c.tocca .ic{animation:segno-c 1.8s ease-in-out infinite}.segno-c.presso .ic{filter:drop-shadow(0 0 6u #ffd35a) drop-shadow(0 0 14u #ffb020)}@keyframes segno-c{50%{transform:translateY(-5u)}}@media(prefers-reduced-motion:reduce){.segno-c .ic{animation:none!important}}.con-finestra .segni-cose{display:none}`;
 export function creaSegniCose(cx: Contesto) {
   if (!document.getElementById('stile-segni-cose')) { const s = document.createElement('style'); s.id = 'stile-segni-cose'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
   const suolo = el('div', 'segni-cose'), segni = new Map<number, HTMLElement>(); cx.radice.prepend(suolo);
-  return { aggiorna(w: VistaMondo, pieni: DOMRect[]) {
+  return { /** cima: dove è finito il nome, se si legge */ aggiorna(w: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined) {
+    /* chi gioca, dai piedi alla testa: un segno senza nome che gli cade addosso aspetta */ const giu = w.sulloSchermo(cx.arch.io, 0), su = w.sulloSchermo(cx.arch.io, 2), alto = giu && su ? giu.y - su.y : 0;
     for (const [id, n] of segni) if (!cx.arch.enti.has(id)) { n.remove(); segni.delete(id); }
     for (const [id, e] of cx.arch.enti) {
-      const k = e.e.modello; if (e.e.tipo !== 'png' || DISEGNATI.has(k) || !Object.hasOwn(FIGURE, k)) continue; let n = segni.get(id); if (!n) { n = el('div', 'segno-c' + (COSE[k] ? ' tocca' : ''), copia(iconaCosa(k))); segni.set(id, n); suolo.append(n); }
-      const p = w.sulloSchermo(id, ALTO), lato = LATO * cx.u; if (!p || p.distanza > VISTA) { n.style.visibility = 'hidden'; continue; } const s = grande(lato, p.distanza), g = lato * s, a = p.x - g / 2, b = p.y - g / 2;
-      const coperto = pieni.some((r) => a < r.right && a + g > r.x && b < r.bottom && b + g > r.y); n.style.visibility = coperto ? 'hidden' : 'visible'; n.style.transform = `translate(${Math.round(p.x - lato / 2)}px,${Math.round(b - (lato - g))}px) scale(${s.toFixed(2)})`; n.classList.toggle('presso', !!COSE[k] && Math.hypot(e.x - w.io.x, e.z - w.io.z) < 4);
+      const k = e.e.modello; if (e.e.tipo !== 'png' || !Object.hasOwn(FIGURE, k)) continue; let n = segni.get(id); if (!n) { n = el('div', 'segno-c' + (COSE[k] ? ' tocca' : ''), copia(iconaCosa(k))); segni.set(id, n); suolo.append(n); }
+      const p = w.sulloSchermo(id, sopraTesta(e.e)), lato = LATO * cx.u; if (!p || p.distanza > VISTA) { n.style.visibility = 'hidden'; continue; } const c = cima(id), s = grande(lato, p.distanza), g = lato * s, x = c ? c[0]! + c[2]! / 2 : p.x, a = x - g / 2, b = (c ? c[1]! : p.y) - ARIA * cx.u - g;
+      const addosso = !c && !!su && Math.abs(x - su.x) < g / 2 + alto * 0.22 && b < giu!.y && b + g > su.y - alto * 0.2, coperto = addosso || pieni.some((r) => a < r.right && a + g > r.x && b < r.bottom && b + g > r.y); n.style.visibility = coperto ? 'hidden' : 'visible'; n.style.transform = `translate(${Math.round(x - lato / 2)}px,${Math.round(b - (lato - g))}px) scale(${s.toFixed(2)})`; n.classList.toggle('presso', !!COSE[k] && Math.hypot(e.x - w.io.x, e.z - w.io.z) < 4);
     }
   } };
 }

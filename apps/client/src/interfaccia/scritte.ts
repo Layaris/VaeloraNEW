@@ -10,7 +10,6 @@ import { haTesto, num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
 import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
-import { sopraSegno } from './segni-cose.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
 /** il nome di un mostro qualunque si legge solo da vicino, metri */ const DA_VICINO = 13, /** chi è già scritto resta fino a poco più in là, così al confine non sfarfalla */ RESTA = 1.5, /** nomi uguali accesi insieme */ UGUALI = 2, /** oltre questi i numeri vecchi svaniscono prima */ TANTI = 6;
@@ -116,7 +115,7 @@ export function creaScritte(cx: Contesto) {
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
           if (id === cx.arch.io || (n.azione === 'morto' && n.e.tipo !== 'giocatore')) continue; const m = Math.hypot(n.x - io.x, n.z - io.z); if (m > DISTANZA_NOMI && id !== vista.bersaglio) continue;
-          const p = sopraSegno(vista, id, n.e.modello, cx.u) ?? vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
+          const p = vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
         }
         const ego = cx.imp.mioNome && cimaIo ? cx.arch.enti.get(cx.arch.io) : undefined;
         if (ego && cimaIo) { const s = nomeDi(ego, false), testa = vista.sulloSchermo(cx.arch.io, sopraTesta(ego.e)) ?? cimaIo, b = Math.max(4, testa.y - s.h); let a = testa.x - s.w / 2; // quando c'è un numero lì sopra il mio nome lascia il posto e poi torna piano: chi sono io lo so già
