@@ -13,7 +13,7 @@ export { conFattezze } from './fattezze.ts';
 import { regnoDi } from './regno.ts';
 import { aspettoDi, Guardaroba } from './vesti.ts';
 import { caricaLavori, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
-import { caricaCorredo, corredoDi, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
+import { caricaCorredo, corredoPer, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
 const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5;      // velocità per cui sono disegnate corsa e camminata, metri al secondo
@@ -163,7 +163,7 @@ export class Personaggio {
     if (this.armaId === id) return; const era = this.armaId, detto = this.armaDetta; this.armaId = id; this.armaDetta = true; const via = id === MANO, prima = era !== MANO;
     // lo scambio passa per la luce solo se si vede e non è la prima volta che si sa che arma ha
     const passa = (f: () => void) => { const g = () => { f(); this.disarma(via); }; if (detto && (prima || !via) && this.inVista()) this.passaggio.arma(prima, !via, g); else g(); };
-    const mio = (this.base0 ?? this.corredo).nome, chiesto = corredoDi(id), nome = chiesto === 'sciabola' ? mio : chiesto; if (nome === this.voluto) return passa(() => {}); this.voluto = nome; if (nome === mio) passa(() => { if (this.voluto === nome && this.base0) this.cambia(this.base0); });
+    const mio = (this.base0 ?? this.corredo).nome, nome = corredoPer(mio, id === MANO ? undefined : id); if (nome === this.voluto) return passa(() => {}); this.voluto = nome; if (nome === mio) passa(() => { if (this.voluto === nome && this.base0) this.cambia(this.base0); });
     else if (nome !== 'sciabola') caricaCorredo(nome).then((c) => { if (this.voluto === nome) passa(() => { if (this.voluto === nome) this.cambia(c); }); }).catch((e) => { this.voluto = this.corredo.nome; this.armaDetta = false; this.armaId = undefined; console.error('arma', e); });
   }
   private armaId: string | undefined; private armaDetta = false; private vesteId: string | undefined; private vesteDetta = false; private luceVeste = false; private eta = 0; private disarmato = false;
@@ -312,7 +312,11 @@ export class Personaggio {
   private ferro = new THREE.Group(); private presa = PIATTO;
 /** in sella anche i colpi: il polso da solo non porta il filo dove va la lama, il manico gira nel pugno quanto manca (misurato sulle mosse) */
   private piattoInSella() { if (this.corredo.coppia) return 0; const c = this.corso, u = c ? c.t / c.durata : 0, t = c && TAGLI_SELLA[c.nome]; return t && u > t[0] && u < t[1] ? t[2] : c?.nome === 'sella_sale' || c?.nome === 'sella_scende' ? 0 : 0.7; }
-  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.lavori?.inSella || (!!this.corso && !ARRESTO.test(this.corso.nome)), p = this.corredo.piatto, meta = this.lavori?.inSella ? this.piattoInSella() : mossa ? 0 : p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia; this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? (this.corredo.elsa ? 17 : 32) : 6))); this.ferro.rotation.y = this.presa; }
+  private giraFerro(dt: number) {
+    const w = this.pesi, c = this.corso, sella = !!this.lavori?.inSella, mossa = sella || (!!c && !ARRESTO.test(c.nome)), p = this.corredo.piatto, g = c && !sella && c.t < c.durata ? this.corredo.mosse[c.nome]?.gira : undefined;
+    let meta = 0, svelto = mossa ? (this.corredo.elsa ? 17 : 32) : 6; if (g) { const x = (c!.t / c!.durata) * (g.length - 1), i = Math.min(g.length - 2, Math.floor(x)); meta = g[i] + (g[i + 1] - g[i]) * (x - i); svelto = 60; } else if (sella) meta = this.piattoInSella(); else if (!mossa) meta = p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia;
+    this.presa += (meta - this.presa) * (1 - Math.exp(-dt * svelto)); this.ferro.rotation.y = this.presa;
+  }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
   private arco = 0; private arcoDura = ARCO; private arcoDa: [number, number] = [0, 0]; /** dove finisce l'arco: di solito dietro e bassa */ private arcoA: [number, number] = [2.45, -0.52];

@@ -7,10 +7,11 @@ import { CORSA, PASSO_MOTO, nuovoMoto, passoMoto, type Voglia } from '../gioco/m
 import { dividi, monta, type Corredo } from './corredi.ts';
 import { MOSSE_SPADONE } from './mosse-spadone.ts';
 import { MOSSE_PUGNALI } from './mosse-pugnali.ts';
+import { MOSSE_SPADA_NINJA } from './mosse-spada_ninja.ts';
 import { Personaggio, type ModelloPersonaggio } from './index.ts';
 
 let modello: ModelloPersonaggio;
-export let spadone: Corredo; export let pugnali: Corredo;
+export let spadone: Corredo; export let pugnali: Corredo; export let spadaNinja: Corredo;
 /** corpo, ferri e mosse veri letti dal disco: solo ossa, senza pelle né tavole di colori */
 export async function caricaProva() {
   const file = (n: string) => { const b = readFileSync(new URL(`../../public/modelli/personaggi/${n}.glb`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
@@ -23,6 +24,7 @@ export async function caricaProva() {
   const punti = (nome: string) => { const sc = new Uint8Array(file(nome).slice(0)), js = JSON.parse(new TextDecoder().decode(sc.subarray(20, 20 + new DataView(sc.buffer).getUint32(12, true)))) as { nodes: { name: string; translation?: number[] }[] }, arma = new THREE.Group(); for (const n of ['base_lama', 'punta_lama']) { const o = new THREE.Object3D(); o.name = n; o.position.fromArray(js.nodes.find((d) => d.name === n)!.translation!); arma.add(o); } return arma; };
   const arma = punti('sciabola'); spadone = monta(punti('spadone'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_spadone'), '')).animations, MOSSE_SPADONE);
   pugnali = monta(punti('pugnali'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_pugnali'), '')).animations, MOSSE_PUGNALI, 'pugnali');
+  spadaNinja = monta(punti('sciabola'), (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse_spada_ninja'), '')).animations, MOSSE_SPADA_NINJA, 'spada_ninja');
   modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], arma, clip };
   return modello;
 }
