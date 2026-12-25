@@ -5,7 +5,7 @@ interface Modello { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; 
 export class Ritratti {
   private aperti = new Set<{ tela: HTMLCanvasElement; g: CanvasRenderingContext2D; chi: Modello; giro: number; voglio: number; resto: number }>();
   private scena: THREE.Scene | null = null; private camera = new THREE.PerspectiveCamera(24, 0.6, 0.1, 30); private dove = new THREE.Vector4(); private dim = new THREE.Vector2();
-  constructor(private renderer: THREE.WebGLRenderer, private ambiente: () => THREE.Texture | null, private crea: () => Modello) {}
+  constructor(private renderer: THREE.WebGLRenderer, private ambiente: () => THREE.Texture | null, public crea: () => Modello) {}
 
   /** mette il modello nel quadro e restituisce come toglierlo */
   apri(quadro: HTMLElement): () => void {

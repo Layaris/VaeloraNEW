@@ -91,7 +91,7 @@ async function avvia() {
     const m = partita?.meta; if (m) { const dx = m.x - moto.x, dz = m.z - moto.z, d = Math.hypot(dx, dz); if (levetta.x || levetta.y || d < 1) partita!.meta = null; else { voglia.dx = dx / d; voglia.dz = dz / d; } }
     const l = Math.hypot(voglia.dx, voglia.dz); if (l > 1) { voglia.dx /= l; voglia.dz /= l; }
   };
-  const ritratti = new Ritratti(renderer, () => scena.environment, () => { const p = crea(mio.classe, mio.corpo), a = partita?.aspettoMio; p.impugna?.(armaDiProva ? armaDiProva + '_10' : a?.arma); p.indossa?.(armaturaDiProva ?? a?.armatura); return p; });
+  const ritratti = new Ritratti(renderer, () => scena.environment, () => crea());
   let partita: Partita | null = null; let registaProva: Regista | null = null, bersagli: Bersagli | null = null; let scartoX = 0, scartoZ = 0; const guardaDove = () => (Math.hypot(voglia.dx, voglia.dz) > 0.1 ? Math.atan2(voglia.dx, voglia.dz) : partita ? moto.dir : vista.giro);
   let girato = 0; /** strada disegnata nell'animazione: i piedi restano dove appoggiano */ let strada: { curva: number[]; da: number; scala: number; k: number } | null = null;
   const azioni = new Azioni((nome, m, combo) => {
@@ -107,6 +107,7 @@ async function avvia() {
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito)$/.test(nome)) effetti.resta(nome, true, autore);
   }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
+  ritratti.crea = () => { const p = crea(mio.classe, mio.corpo), a = partita?.aspettoMio; p.impugna?.(armaDiProva ? armaDiProva + '_10' : a?.arma); p.indossa?.(armaturaDiProva ?? a?.armatura); return p; }; // la figura della finestra Personaggio porta quello che porto io
   let scena3d: ToccoScena | null = null; // il clic e il tocco sul mondo
   const casella = ['ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia_guerriera', 'lama_ardente']; let carico: boolean | undefined;
   const azione = (a: AzioneGioco) => {
