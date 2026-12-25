@@ -14,19 +14,20 @@ interface Tinta {
   oro?: [string, string?]; /** lamiere smaltate */ piastra?: [string, string?]; /** panni; senza, seguono i colori del regno */ stoffa?: [string, string?];
   /** quanto le lamiere sono metallo nudo, 0..1 */ metallo?: number; /** 1 = ruvidità dipinta */ ruvido?: number;
   /** verderame o brina che cresce nelle cavità dell'oro */ patina?: [string, number]; /** crepe che brillano sulle lamiere */ crepe?: [string, number];
+  /** 0..1: quanto si schiariscono i solchi. Serve alle tinte chiare: lo scuro dipinto, sul pallido, sembrava una macchia */ alza?: number;
 }
 const TINTE: Record<number, Tinta> = {
   20: { oro: ['#a8763f'], piastra: ['#5b4a34'], metallo: 0.75, ruvido: 1.12, patina: ['#4f9c82', 0.75] },                                          // bronzo antico con verderame
-  26: { oro: ['#6a5a50'], piastra: ['#2b2727'], stoffa: ['#33211d'], metallo: 0.8, ruvido: 1.05, crepe: ['#ff5a14', 1.8] },                          // ferro scuro, crepe di brace
+  26: { oro: ['#8c4c2e'], piastra: ['#43302a'], stoffa: ['#5c2517'], metallo: 0.6, ruvido: 1.15, crepe: ['#ff5a14', 2.6] },                          // ferro arrugginito, rame e panno ruggine, poche crepe di brace
   32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
-  45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4] },
-  52: { oro: ['#b88b4b'], piastra: ['#14141c'], stoffa: ['#1b1a22'], metallo: 0.15, ruvido: 0.5 },
-  60: { oro: ['#a7b6c4'], piastra: ['#6483a0'], stoffa: ['#b9c4ce'], metallo: 0.7, ruvido: 0.85, patina: ['#cfe4f2', 0.45] },
+  45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4], alza: 0.35 },
+  52: { oro: ['#d2ab62'], piastra: ['#0f1019'], stoffa: ['#1d1833'], metallo: 0.3, ruvido: 0.34 },                                                     // vetro nero lucido e oro chiaro, panno viola notte
+  60: { oro: ['#a7b6c4'], piastra: ['#6483a0'], stoffa: ['#b9c4ce'], metallo: 0.7, ruvido: 0.85, patina: ['#cfe4f2', 0.45], alza: 0.55 },
   68: { oro: ['#c46a3c'], piastra: ['#2c2a2b'], stoffa: ['#3a2622'], metallo: 0.35, ruvido: 1.1, crepe: ['#ff7a26', 2.0] },
   75: { oro: ['#7c5f38'], piastra: ['#4a3b28'], stoffa: ['#3f5230'], metallo: 0.1, ruvido: 1.15, patina: ['#5f7f34', 0.6], crepe: ['#5cff7a', 0.9] },
   82: { oro: ['#b08550'], piastra: ['#7a1618'], stoffa: ['#5a1518'], metallo: 0.1, ruvido: 0.7 },
-  90: { oro: ['#b88c4c'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95 },
+  90: { oro: ['#b88c4c'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95, alza: 0.35 },
   95: { oro: ['#c29550'], piastra: ['#4b2a80'], stoffa: ['#3a2166'], metallo: 0.5, ruvido: 0.8 },
 };
 const SERIE = Object.keys(TINTE).map(Number).sort((a, b) => a - b);
@@ -42,13 +43,16 @@ const colori = (c?: [string, string?]) => { const a = new THREE.Color(c?.[0] ?? 
 /** Il regno (regno.ts) mette al posto di questa parola la sua variabile: così la Capitale è bianca per Solenne e ardesia per Umbrar. */
 export const POSTO_REGNO = '/*REGNO*/0.0';
 const TINGI = `#include <map_fragment>
-float tOro = 0., tLam = 0.; { vec3 q = diffuseColor.rgb; float m = texture2D(metalnessMap, vMetalnessMapUv).b, l = dot(q, vec3(.2126, .7152, .0722)), caldo = smoothstep(1.05, 1.5, q.r / max(q.b, 1e-4)), freddo = 1. - smoothstep(.85, 1.05, q.r / max(q.b, 1e-4)); float dove = ${POSTO_REGNO};
+float tOro = 0., tLam = 0.; { vec3 q = diffuseColor.rgb; float m = texture2D(metalnessMap, vMetalnessMapUv).b, l = dot(q, vec3(.2126, .7152, .0722)), rb = q.r / max(q.b, 1e-4), caldo = smoothstep(1.45, 1.85, rb), freddo = 1. - smoothstep(1.3, 1.6, rb); float dove = ${POSTO_REGNO};
   tOro = caldo * smoothstep(.22, .38, m); tLam = freddo * smoothstep(.03, .09, m);
 #ifdef USE_ALPHATEST
-  tLam = 0.; // sui panni niente lamiere: vicino ai ricami d'oro restavano macchie
+  // sui panni c'è solo oro, rosso della corda o stoffa: nessuna zona di nessuno, se no l'ombra bruna attorno al ricamo resta nera su una tinta chiara
+  tOro = caldo * smoothstep(.06, .15, m); tLam = 0.; float rosso = smoothstep(.54, .44, q.g / max(q.r, 1e-4)) * smoothstep(1.15, 1.5, rb), tSto = (1. - tOro) * (1. - rosso);
+#else
+  float tSto = freddo - tLam;
 #endif
-  float tSto = freddo - tLam; vec4 o = mix(vOro[0], vOro[1], dove), p = mix(vPia[0], vPia[1], dove), s = mix(vSto[0], vSto[1], dove);
-  q = mix(q, o.rgb * min(l / .26, 1.45), tOro * o.a); q = mix(q, p.rgb * min(pow(l / .050, .75), 1.3), tLam * p.a); q = mix(q, s.rgb * min(pow(l / .046, .70), 1.3), tSto * s.a);
+  vec4 o = mix(vOro[0], vOro[1], dove), p = mix(vPia[0], vPia[1], dove), s = mix(vSto[0], vSto[1], dove);
+  q = mix(q, o.rgb * mix(min(l / .26, 1.45), max(.62, min(l / .26, 1.45)), vAlza), tOro * o.a); q = mix(q, p.rgb * mix(min(pow(l / .050, .75), 1.3), max(.55, min(pow(l / .050, .75), 1.3)), vAlza), tLam * p.a); q = mix(q, s.rgb * mix(min(pow(l / .046, .70), 1.3), max(.66, min(pow(l / .046, .70), 1.3)), vAlza), tSto * s.a);
   float fondo = smoothstep(.20, .05, l) * tOro + .12 * smoothstep(.05, .02, l) * tLam; q = mix(q, vPat.rgb * (.35 + 2.2 * l), clamp(fondo * vPat.a, 0., 1.)); tOro *= 1. - fondo * vPat.a; diffuseColor.rgb = q; }`;
 const CREPA = `vec2 gira2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float crepa(vec2 x) { vec2 n = floor(x), f = fract(x), g, r, mr; float md = 8.; vec2 mg; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { g = vec2(i, j); r = g + gira2(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } } md = 8.;
@@ -59,14 +63,16 @@ const tinti = new Map<string, THREE.MeshStandardMaterial>();
 export function tinge(m: THREE.MeshStandardMaterial, serie: number): THREE.MeshStandardMaterial {
   const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = m.uuid + serie; let n = tinti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), pat = new THREE.Color(t.patina?.[0] ?? '#000'), cre = new THREE.Color(t.crepe?.[0] ?? '#000');
-  const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(t.metallo ?? -1, t.ruvido ?? 1) } };
+  const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(t.metallo ?? -1, t.ruvido ?? 1) }, vAlza: { value: t.alza ?? 0 } };
   n.onBeforeCompile = (s, r) => {
     prima.call(m, s, r); Object.assign(s.uniforms, u);
-    s.fragmentShader = `uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
+    s.fragmentShader = `uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat; uniform float vAlza;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
+      .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace(/(float ambientOcclusion = [^;]+;)/, '$1 ambientOcclusion = max(ambientOcclusion, .6 * vAlza);')) // sul pallido l'ombra dipinta non arriva al nero
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * mix(1., vMat.y, max(tLam, tOro)), .08, 1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vMat.x >= 0.) metalnessFactor = mix(metalnessFactor, vMat.x, tLam);')
       .replace('#include <emissivemap_fragment>', t.crepe ? `#include <emissivemap_fragment>
-{ vec2 x = vMapUv * 46.; float d = crepa(x + .35 * sin(x.yx * 2.3)), z = smoothstep(.15, .75, gira2(floor(x * .22)).x); diffuseColor.rgb *= 1. - .7 * smoothstep(.14, .03, d) * tLam * z; totalEmissiveRadiance += vCre.rgb * vCre.a * z * tLam * (smoothstep(.045, .008, d) + .16 * smoothstep(.20, .02, d)); }` : '#include <emissivemap_fragment>');
+{ vec2 x = vMapUv * 17.; float d = crepa(x + .30 * sin(x.yx * 2.3) + .07 * sin(x.yx * 9.)), z = smoothstep(.05, .55, sin(x.x * .9 + 1.3) * sin(x.y * .8 + .4) + .45 * sin(x.x * .37 - x.y * .51)); // poche e grandi: una zolla è larga un palmo
+  diffuseColor.rgb *= 1. - .75 * smoothstep(.10, .02, d) * tLam * z; totalEmissiveRadiance += vCre.rgb * vCre.a * z * tLam * (smoothstep(.030, .008, d) + .10 * smoothstep(.16, .02, d)); }` : '#include <emissivemap_fragment>');
   };
   n.customProgramCacheKey = () => chiave + 'tinta' + (t.crepe ? 1 : 0); tinti.set(k, n); return n;
 }
