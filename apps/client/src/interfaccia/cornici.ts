@@ -158,7 +158,7 @@ function fregioTitolo(): Tela {
 /** Le quattro sfere dell'esperienza, 64 unità, disegnate al triplo: vetro vuoto, ambra che sale, e sopra il lustro con il cerchio di ferro e oro. */
 export function sfera(strato: 'vuota' | 'piena' | 'sopra'): Tela {
   const [c, x] = tela(192, 192); x.scale(3, 3); const dentro = () => { x.beginPath(); x.arc(32, 32, 24.5, 0, 7); };
-  if (strato === 'vuota') { x.fillStyle = alone(x, 27, 24, 34, '#3b3128', '#1c1611', '#080605'); dentro(); x.fill(); x.save(); x.clip(); granaSu(x, 64, 64, 0.16); x.fillStyle = alone(x, 32, 56, 22, '#c98a3a38', '#c98a3a00'); x.fillRect(0, 0, 64, 64); x.restore(); return c; }
+  if (strato === 'vuota') { x.fillStyle = alone(x, 27, 24, 34, '#3b3128', '#1c1611', '#080605'); dentro(); x.fill(); x.save(); x.clip(); granaSu(x, 64, 64, 0.16); x.fillStyle = alone(x, 32, 56, 22, '#c98a3a38', '#c98a3a00'); x.fillRect(0, 0, 64, 64); x.restore(); x.strokeStyle = '#c9a56a90'; x.lineWidth = 1.4; x.beginPath(); x.arc(32, 32, 22.6, 0, 7); x.stroke(); return c; }
   if (strato === 'piena') {
     x.fillStyle = alone(x, 32, 42, 32, '#fff0b4', '#ffbe45', '#d9781a', '#7a3308'); dentro(); x.fill(); x.save(); x.clip(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = 0.6; x.drawImage(telaNuvole(), 4, 4, 58, 58); x.restore();
     const r = semina('ambra'); x.save(); dentro(); x.clip(); for (let i = 0; i < 16; i++) { const a = 12 + r() * 40, b = 14 + r() * 40, q = 0.5 + r() * 1.3; x.fillStyle = alone(x, a, b, q * 2, '#fffbe0e0', '#ffe08a50', '#ffe08a00'); x.fillRect(a - 4, b - 4, 8, 8); } x.restore(); return c;
