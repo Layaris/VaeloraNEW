@@ -40,16 +40,30 @@ I 107 mostri nascono da circa 40 modelli base. Una variante **non è mai solo un
 | 1 | **Volpe Rossa** | normale | gira in coppia, scappa per 2 s al primo colpo e poi torna | Volpe d'Argento |
 | 2 | **Volpe Famelica** | veloce | gruppi di 3, aggressiva se ti avvicini a 6 m | Volpe Cinerea |
 | 3 | **Cinghiale** | robusto | carica in linea retta dopo 0,8 s di preavviso | Cinghiale Cinereo |
+| 4 | **Volpe Nerofumo** | veloce | in coppia; al primo colpo soffia cenere che rallenta e scappa, poi torna | Volpe di Lavagna |
+| 4 | **Lupo Smagrito** | normale | solo, senza branco: quando è malconcio si allontana e poi ci riprova | Lupo Randagio |
 | 5 | **Lupo Grigio** | normale | branco di 4, ti gira attorno e attacca a turno | Lupo delle Brume |
+| 5 | **Cinghiale di Fango** | robusto | schizza fango a terra: chi non si sposta rallenta | Cinghiale di Torba |
+| 5 | **Cinghialetto** | veloce | piccolo della Scrofa: scappa, poi torna; va via se lei cade | Cinghialetto |
 | 6 | **Cinghiale Zannuto** | robusto | carica due volte di fila | Cinghiale Lunare |
+| 6 | **Codamozza** | **élite** | volpe senza coda scappata da un laccio: balza da lontano, a due terzi e a un terzo di vita si ritira e torna | Senzalaccio |
 | 7 | **Lupo Famelico** | veloce | branco di 5, ulula e chiama il branco vicino | Lupo Smunto |
+| 7 | **Scrofa con i Piccoli** | robusto | tranquilla con tre piccoli: se tocchi lei o uno di loro carica | Scrofa delle Nebbie |
 | 8 | **Orso Bruno** | robusto | si alza e abbatte le zampe: cerchio rosso di 2 m | Orso d'Ardesia |
+| 8 | **Volpe d'Argento** | normale | in coppia; morde e salta via, mai ferma davanti a te | Volpe di Perla |
+| 8 | **Capobranco Grigio** | robusto | guida tre Lupi Grigi: ulula, e finché è vivo loro colpiscono più forte | Capobranco delle Brume |
 | 9 | **Lupo Nero** | normale | branco di 4, più attivo di notte (+20% corsa) | Lupo Notturno |
+| 9 | **Vecchio Grugno** | **élite** | tre cariche di fila; sotto metà vita si infuria | Vecchia Setola |
+| 9 | **Lupo dalla Criniera Rossa** | veloce | in tre, ti girano attorno e balzano da lontano | Lupo dalla Criniera Viola |
+| 9 | **Orso del Miele** | robusto | pacifico; quando è ferito le sue api pungono chi gli sta addosso | Orso delle Resine |
 | 10 | **Vecchio Squarcio** | **élite** | orso con cicatrici, a metà vita ruggisce e spaventa | Vecchia Lama |
 | 10 | **Orso Famelico** | robusto | insegue a lungo, 40 m | Orso Lunare |
 | 11 | **Lupo Maledetto** | normale | morso che avvelena per 4 s | Lupo Maledetto |
+| 11 | **Orso delle Rocce** | robusto | lastre di pietra sulla schiena: da dietro subisce metà danno | Orso di Basalto |
 | 12 | **Ossuto Errante** | normale | se cade può rialzarsi una volta con il 25% di vita | Ossuto Errante |
+| 12 | **Orecchio Mozzo** | **élite** | vecchio lupo con il collare spezzato: balza, morde e salta via; a metà vita chiama due Lupi Neri | Mezza Zanna |
 | 13 | **Arciere d'Osso** | tiratore | tiene la distanza, 12 m | Arciere d'Osso |
+| 13 | **Madre Orsa** | **élite** | l'orsa sacra del bosco: due zampate di fila, ruggisce e non molla chi insegue | Nonna Orsa |
 | 14 | **Guardiano d'Osso** | robusto | alza lo scudo: davanti subisce metà danno | Guardiano d'Osso |
 | 15 | **Lupo Alfa** | **CAPO** | capo della valle: balzo, ululato che chiama 4 lupi al 60% e al 30% | Regina delle Linci |
 
@@ -58,9 +72,17 @@ I 107 mostri nascono da circa 40 modelli base. Una variante **non è mai solo un
 | Liv. | Mostro | Tipo | Comportamento | Gemello nella mappa di Umbrar |
 |---|---|---|---|---|
 | 15 | **Predone del Bosco** | normale | gruppi di 3 con un arciere | Bracconiere |
+| 15 | **Lupo di Cedrombra** | normale | fermo tra le felci in tre, balza tutto a un tratto quando passi | Lince delle Felci |
+| 15 | **Predone con la Rete** | normale | lancia la rete: chi non si sposta resta bloccato | Bracconiere con la Rete |
 | 16 | **Predone Arciere** | tiratore | frecce che rallentano | Bracconiere Arciere |
 | 16 | **Lupo d'Ombra** | veloce | diventa quasi invisibile finché non attacca | Lince d'Ombra |
+| 16 | **Predone Esploratore** | veloce | vede da lontano, fischia per chiamare i suoi, colpisce e salta via | Bracconiere Battitore |
+| 17 | **Orso Ombroso** | robusto | immobile come un masso finché non sei vicino, poi abbatte le zampe; più svelto di notte | Orso della Nebbia |
+| 17 | **Predone Portatorcia** | normale | colpisce con la torcia: lascia una bruciatura | Bracconiere con la Lanterna |
+| 17 | **Nerina la Lesta** | **élite** | ti passa oltre e colpisce alle spalle, poi si allontana | Livia la Lesta |
 | 18 | **Bruto dei Predoni** | robusto | mazza a terra: stordisce 0,8 s | Bruto dei Bracconieri |
+| 18 | **Vedetta dei Predoni** | tiratore | suona il corno e tira da molto lontano | Vedetta dei Bracconieri |
+| 18 | **Gobbo Martello** | **élite** | colpo a terra tutto attorno che stordisce; sotto metà vita si infuria | Gobbo Mannaia |
 | 19 | **Varro il Brigante** | **élite** | para i colpi frontali, lancia fumo e cambia posto | Ilda la Tagliagole |
 
 ### Valle di Lumeria: Piana dei Tumuli (18-22)
@@ -68,7 +90,12 @@ I 107 mostri nascono da circa 40 modelli base. Una variante **non è mai solo un
 | Liv. | Mostro | Tipo | Comportamento | Gemello nella mappa di Umbrar |
 |---|---|---|---|---|
 | 18 | **Ossuto dei Tumuli** | normale | escono dalla terra quando passi | Ossuto del Lago |
+| 18 | **Ossuto Scavatore** | normale | getta terra con la pala: chi non si sposta rallenta | Ossuto Traghettatore |
+| 19 | **Ossuto Lanciere** | normale | colpisce da più lontano; affondo dritto di 5 m | Ossuto Fiocinatore |
 | 20 | **Lupo Spettrale** | veloce | attraversa gli altri mostri, morso che brucia mana | Cervo Spettrale |
+| 20 | **Arciere dei Tumuli** | tiratore | tira in alto: la freccia cade dove eri, nel cerchio a terra | Arciere del Lago |
+| 21 | **Ossuto Portastendardo** | robusto | guida tre Ossuti dei Tumuli: finché lo stendardo è in piedi colpiscono più forte | Ossuto Portalanterna |
+| 21 | **Portatore di Campana** | **élite** | il rintocco stordisce tutto attorno per 5 m e chiama tre Ossuti dal terreno | Portatore di Gong |
 | 22 | **Sentinella dei Tumuli** | robusto | fendente a cerchio 3 m | Sentinella del Lago |
 
 ### Valle di Lumeria: Gola delle Braci (22-26)
@@ -76,8 +103,15 @@ I 107 mostri nascono da circa 40 modelli base. Una variante **non è mai solo un
 | Liv. | Mostro | Tipo | Comportamento | Gemello nella mappa di Umbrar |
 |---|---|---|---|---|
 | 22 | **Predone Cremisi** | normale | lancia bottiglie di fuoco | Eretico della Luna |
+| 23 | **Predone Fuochista** | incantatore | lancia vasi di brace: cerchio a terra che lascia una bruciatura | Eretico Fuochista |
+| 23 | **Iena Cinerea** | veloce | branco di 5, gira attorno e sceglie chi ha meno vita | Iena di Brina |
 | 24 | **Iena delle Braci** | veloce | branco di 6, attacca chi ha meno vita | Iena delle Nebbie |
+| 24 | **Bruto Cremisi** | robusto | due colpi a terra di fila, il secondo ti segue | Bruto Eretico |
+| 25 | **Iena Ridente** | veloce | ride: chi è vicino rallenta e le altre iene arrivano | Iena Piangente |
+| 25 | **Arciere Cremisi** | tiratore | frecce accese che lasciano una bruciatura | Arciere Eretico |
+| 25 | **Morso di Brace** | **élite** | iena enorme con tre Iene Cineree: balza, e il suo morso brucia | Morso di Gelo |
 | 26 | **Spaccaossa delle Braci** | robusto | tre martellate di seguito, poi resta scoperto 2 s | Spaccaossa Eretico |
+| 26 | **Ramiro Cenere** | **élite** | spada rovente: affondo di 5 m che brucia; chiama due Predoni Cremisi per volta | Tancredi Cenere |
 
 ### Valle di Lumeria: Cripta di Lumeria (dungeon) (20-25)
 

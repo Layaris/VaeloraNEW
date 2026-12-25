@@ -66,7 +66,7 @@ Quando hai un dubbio, rileggi queste. Sono sue, copiate come le ha scritte.
 | Cosa | Quanto |
 |---|---|
 | Classi / Vie / abilità | 4 / 8 / 40 (più 4 di base e 8 Arti Supreme) |
-| Mostri | 107 schede, 38 modelli base, più le versioni gemelle di Umbrar |
+| Mostri | 140 schede, 38 modelli base, più le versioni gemelle di Umbrar |
 | Pietre Mistiche | 19 livelli più 5 speciali |
 | Mappe | 10 (due hanno la gemella di Umbrar: 12 da costruire) |
 | Dungeon | 11 |

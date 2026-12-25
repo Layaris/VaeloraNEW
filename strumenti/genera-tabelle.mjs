@@ -144,7 +144,7 @@ T['eventi'] = () => { const e = leggi('eventi.json'); const r = [];
   return tab(['Evento', 'Quando', 'Durata', 'Cosa succede'], r); };
 T['aurei'] = () => tab(['Livello', 'Aurei all\'ora (lordi)', 'Netti dopo le pozioni', 'Ore per un pezzo a +5', 'a +7', 'a +9'], leggi('economia.json').perLivello.map((e) => riga(e.livello, it(e.aureiOra), it(e.nettoOra), it(e.orePerPiu5, 1), it(e.orePerPiu7, 1), it(e.orePerPiu9, 1))));
 T['conteggi'] = () => {
-  const m = leggi('mostri.json').mostri, c = leggi('classi.json').classi;
+  const m = leggi('mostri.json').mostri.filter((x) => !x.compagno), c = leggi('classi.json').classi;
   return tab(['Cosa', 'Quanto'], [riga('Classi / Vie / abilità', `${c.length} / ${c.length * 2} / ${c.reduce((s, x) => s + x.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)} (più ${c.length} di base e ${c.length * 2} Arti Supreme)`), riga('Mostri', `${m.length} schede, ${new Set(m.map((x) => x.modelloBase)).size} modelli base, più le versioni gemelle di Umbrar`), riga('Pietre Mistiche', `${leggi('pietre-mistiche.json').pietre.length} livelli più ${leggi('pietre-mistiche.json').tipiSpeciali.length} speciali`), riga('Mappe', `${leggi('mappe.json').mappe.length} (due hanno la gemella di Umbrar: 12 da costruire)`), riga('Dungeon', leggi('dungeon.json').dungeon.length), riga('Serie di equipaggiamento', leggi('oggetti.json').serie.length), riga('Cacce', leggi('missioni-caccia.json').cacce.length)]);
 };
 

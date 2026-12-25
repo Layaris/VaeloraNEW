@@ -97,4 +97,4 @@ Il ritmo tiene conto del tempo perso a spostarsi e dei colpi sprecati (resa stim
 - Nessun errore.
 - Nessun avviso.
 
-Mostri 107, Pietre 19, mappe 10, dungeon 11, abilità 40, cacce 90.
+Mostri 140, Pietre 19, mappe 10, dungeon 11, abilità 40, cacce 90.

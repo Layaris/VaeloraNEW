@@ -2,7 +2,8 @@
 // Statistiche, livelli e nomi restano nei dati; qui solo misure del corpo, vista e mosse.
 import type { DatoMostro } from '@vaelora/shared';
 
-export type Speciale = 'carica' | 'doppiaCarica' | 'zampata' | 'balzo' | 'bersaglioATerra';
+export type Speciale = 'carica' | 'doppiaCarica' | 'triplaCarica' | 'zampata' | 'doppiaZampata' | 'balzo' | 'bersaglioATerra'
+  /** fango o terra addosso: rallenta */ | 'schizzo' /** colpo dritto con un'arma lunga */ | 'affondo' /** colpo tutto attorno a sé, stordisce: vedi `rintocco` */ | 'rintocco' /** blocca chi non si sposta */ | 'rete' /** passa oltre la preda e colpisce da dietro */ | 'alleSpalle';
 export interface Indole {
   /** raggio del corpo, metri */ raggio: number;
   /** m/s in corsa */ corsa: number;
@@ -21,12 +22,22 @@ export interface Indole {
   /** secondi di veleno sul morso */ veleno?: number;
   /** non molla la preda anche se è lontana */ tenace?: boolean;
   /** quanto corre in più di notte */ notte?: number;
-  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata'; chiama?: { dato: string; quanti: number };
+  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata' /** si ritira per un momento e poi torna */ | 'fuga' /** più forte e più svelto fino alla fine */ | 'furia' /** lo sciame punge chi gli sta addosso */ | 'api'; chiama?: { dato: string; quanti: number };
+  /** al primo colpo soffia cenere: chi è a 4 m rallenta */ sbuffo?: boolean;
+  /** secondi in cui salta via dopo ogni morso */ mordiFuggi?: number;
+  /** nasce con dei compagni, che se ne vanno se lui cade */ scorta?: { dato: string; quanti: number };
+  /** quota d'attacco in più ai compagni entro 12 m finché è vivo */ aura?: number;
+  /** aspetta immobile, vede tutto attorno e attacca subito con la mossa speciale */ agguato?: boolean;
+  /** quota di danno subito da dietro */ guscio?: number;
+  /** secondi di bruciatura sul colpo */ brucia?: number;
+  /** sceglie chi ha meno vita */ debole?: boolean;
+  /** l'ululato d'inizio spaventa chi è vicino */ risata?: boolean;
+  /** misure della mossa 'rintocco' */ rintocco?: { raggio: number; stordisce: number };
 }
 
 const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata' | 'lungo'>> = {
   volpe: { raggio: 0.35, lungo: 0.3, corsa: 5.4, portata: 1.1 }, lupo: { raggio: 0.5, lungo: 0.55, corsa: 5.8, portata: 1.3 }, cinghiale: { raggio: 0.55, lungo: 0.45, corsa: 4.9, portata: 1.1 },
-  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 },
+  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 }, iena: { raggio: 0.5, lungo: 0.5, corsa: 5.9, portata: 1.3 },
 };
 const CORPO = { raggio: 0.5, corsa: 4.8, portata: 1.5 };
 
@@ -52,6 +63,41 @@ const PER_ID: Record<string, Partial<Indole>> = {
   arciere_osso: { squadra: 4 },
   guardiano_osso: { squadra: 4, scudo: 0.5 },
   lupo_alfa: { squadra: 1, soglie: [0.6, 0.3], allaSoglia: 'chiamata', chiama: { dato: 'lupo_nero', quanti: 4 } },
+  // le 33 specie approvate il 25/12/2026 (docs/35, punto 4)
+  volpe_nerofumo: { vista: 0, squadra: 2, sbuffo: true, fuga: 1.5 },
+  volpe_argento: { vista: 7, squadra: 2, mordiFuggi: 1 },
+  codamozza: { vista: 9, squadra: 1, speciale: 'balzo', ricaricaSpeciale: 6, soglie: [0.66, 0.33], allaSoglia: 'fuga' },
+  cinghiale_fango: { vista: 7, squadra: 2, speciale: 'schizzo', ricaricaSpeciale: 7 },
+  scrofa: { vista: 0, squadra: 1, speciale: 'carica', ricaricaSpeciale: 6, scorta: { dato: 'cinghialetto', quanti: 3 } },
+  cinghialetto: { vista: 0, squadra: 1, fuga: 3 },
+  vecchio_grugno: { squadra: 1, speciale: 'triplaCarica', ricaricaSpeciale: 9, soglie: [0.5], allaSoglia: 'furia' },
+  lupo_smagrito: { vista: 8, squadra: 1, soglie: [0.35], allaSoglia: 'fuga' },
+  capobranco_grigio: { squadra: 1, ululato: true, aura: 0.2, scorta: { dato: 'lupo_grigio', quanti: 3 } },
+  lupo_criniera_rossa: { squadra: 3, gira: true, speciale: 'balzo', ricaricaSpeciale: 7 },
+  orecchio_mozzo: { squadra: 1, speciale: 'balzo', ricaricaSpeciale: 7, mordiFuggi: 1, soglie: [0.5], allaSoglia: 'chiamata', chiama: { dato: 'lupo_nero', quanti: 2 } },
+  lupo_cedrombra: { vista: 6, squadra: 3, agguato: true, speciale: 'balzo', ricaricaSpeciale: 9 },
+  orso_miele: { vista: 0, squadra: 1, speciale: 'zampata', ricaricaSpeciale: 7, soglie: [0.7, 0.35], allaSoglia: 'api' },
+  orso_rocce: { vista: 7, squadra: 1, speciale: 'zampata', ricaricaSpeciale: 6, guscio: 0.5 },
+  madre_orsa: { squadra: 1, tenace: true, speciale: 'doppiaZampata', ricaricaSpeciale: 6, soglie: [0.7, 0.35], allaSoglia: 'ruggito' },
+  orso_ombroso: { vista: 6, squadra: 1, agguato: true, speciale: 'zampata', ricaricaSpeciale: 5, notte: 0.2 },
+  ossuto_scavatore: { squadra: 3, speciale: 'schizzo', ricaricaSpeciale: 7 },
+  ossuto_lanciere: { squadra: 3, portata: 2.4, speciale: 'affondo', ricaricaSpeciale: 5 },
+  arciere_tumuli: { squadra: 3, distanza: 13, speciale: 'bersaglioATerra', ricaricaSpeciale: 7 },
+  ossuto_portastendardo: { squadra: 1, aura: 0.2, scorta: { dato: 'ossuto_tumuli', quanti: 3 } },
+  portatore_campana: { squadra: 1, speciale: 'rintocco', ricaricaSpeciale: 8, rintocco: { raggio: 5, stordisce: 0.8 }, soglie: [0.6, 0.3], allaSoglia: 'chiamata', chiama: { dato: 'ossuto_tumuli', quanti: 3 } },
+  predone_rete: { squadra: 3, speciale: 'rete', ricaricaSpeciale: 8 },
+  predone_esploratore: { vista: 13, squadra: 1, ululato: true, mordiFuggi: 0.8 },
+  predone_portatorcia: { squadra: 3, brucia: 3 },
+  vedetta_predoni: { vista: 15, squadra: 1, distanza: 14, ululato: true },
+  nerina: { squadra: 1, speciale: 'alleSpalle', ricaricaSpeciale: 5, mordiFuggi: 1 },
+  gobbo_martello: { squadra: 1, speciale: 'rintocco', ricaricaSpeciale: 6, rintocco: { raggio: 3.5, stordisce: 0.8 }, soglie: [0.5], allaSoglia: 'furia' },
+  predone_fuochista: { squadra: 3, brucia: 3 },
+  iena_cinerea: { squadra: 5, gira: true, debole: true },
+  bruto_cremisi: { squadra: 1, speciale: 'doppiaZampata', ricaricaSpeciale: 7 },
+  iena_ridente: { squadra: 4, gira: true, ululato: true, risata: true },
+  arciere_cremisi: { squadra: 3, brucia: 3 },
+  morso_brace: { squadra: 1, speciale: 'balzo', ricaricaSpeciale: 6, brucia: 4, scorta: { dato: 'iena_cinerea', quanti: 3 } },
+  ramiro: { squadra: 1, speciale: 'affondo', ricaricaSpeciale: 5, brucia: 3, soglie: [0.6, 0.3], allaSoglia: 'chiamata', chiama: { dato: 'predone_cremisi', quanti: 2 } },
 };
 
 const fatte = new Map<string, Indole>();

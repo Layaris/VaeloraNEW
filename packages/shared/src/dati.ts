@@ -25,7 +25,7 @@ export interface VoceCurva {
   vitaPietra: number;
 }
 export interface TipoMostro { vita: number | string; attacco: number; esperienza: number; aurei: number; ricomparsa: number }
-export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string }
+export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string; /** approvato, ma senza branchi sulla mappa: le Cacce non lo chiedono */ daPosare?: boolean; /** nasce solo con un altro mostro */ compagno?: boolean }
 export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
 
 export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio } as const;

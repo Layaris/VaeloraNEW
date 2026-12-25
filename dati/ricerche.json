@@ -17,7 +17,15 @@
     "predone_arciere",
     "lupo_ombra",
     "bruto_predoni",
-    "varro"
+    "varro",
+    "lupo_cedrombra",
+    "predone_rete",
+    "predone_esploratore",
+    "orso_ombroso",
+    "predone_portatorcia",
+    "vedetta_predoni",
+    "nerina",
+    "gobbo_martello"
    ],
    "valori": {
     "vita": 200

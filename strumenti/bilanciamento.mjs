@@ -119,7 +119,7 @@ scrivi('economia.json', { _nota: 'GENERATO da strumenti/bilanciamento.mjs (parte
 
 // ------------------------------------------------------------------ cacce: una per livello, 1..90
 const cacce = [];
-const usabili = mostri.filter((m) => !['capo', 'boss_dungeon', 'elite'].includes(m.tipo) && m.zona !== 'cripta');
+const usabili = mostri.filter((m) => !['capo', 'boss_dungeon', 'elite'].includes(m.tipo) && m.zona !== 'cripta' && !m.daPosare && !m.compagno);
 for (let l = 1; l <= 90; l++) {
   const v = usabili.map((m) => ({ m, d: Math.abs(m.livello - l) + (m.livello > l + 1 ? 5 : 0) })).sort((a, b) => a.d - b.d || a.m.livello - b.m.livello);
   const scelti = v.slice(0, l === 1 ? 1 : 2).map((x) => x.m), n = Math.min(60, 6 + Math.round(l / 2));
@@ -173,7 +173,7 @@ R.push('', '## Mostro normale e giocatore tipico', '', '| Livello | Vita mostro 
 for (const l of [1, 10, 20, 30, 50, 75, 100]) { const c = curva[l - 1], g = c.giocatoreTipico; R.push(`| ${l} | ${it(c.mostro.vita)} | ${it(quotaDanno(l) * 100, 1)}% | ${it(colpiPerMostro(l), 1)} | ${it(g.attacco)} / ${it(g.difesa)} / ${it(g.vita)} | ${it(c.vitaPietra)} |`); }
 R.push('', '## PvP (stesso livello, stesso equipaggiamento, nessuna cura, nessuna schivata)', '', '| Livello | Secondi per abbattere l\'altro | Colpo più forte (critico) in % della vita |', '|---|---|---|');
 for (const p of pvp) R.push(`| ${p.l} | ${it(p.secondi, 1)} | ${it(p.colponePerc, 1)}% |`);
-R.push('', '## Controlli', '', errori.length ? errori.map((e) => '- ERRORE: ' + e).join('\n') : '- Nessun errore.', avvisi.length ? avvisi.map((e) => '- Avviso: ' + e).join('\n') : '- Nessun avviso.', '', `Mostri ${mostri.length}, Pietre ${pietre.pietre.length}, mappe ${mappe.length}, dungeon ${dungeon.length}, abilità ${classi.reduce((s, c) => s + c.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)}, cacce ${cacce.length}.`, '');
+R.push('', '## Controlli', '', errori.length ? errori.map((e) => '- ERRORE: ' + e).join('\n') : '- Nessun errore.', avvisi.length ? avvisi.map((e) => '- Avviso: ' + e).join('\n') : '- Nessun avviso.', '', `Mostri ${mostri.filter((m) => !m.compagno).length}, Pietre ${pietre.pietre.length}, mappe ${mappe.length}, dungeon ${dungeon.length}, abilità ${classi.reduce((s, c) => s + c.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)}, cacce ${cacce.length}.`, '');
 scrivi('RAPPORTO-BILANCIAMENTO.md', R.join('\n'));
 console.log(R.join('\n'));
 if (errori.length) process.exit(1);
