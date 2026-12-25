@@ -37,5 +37,5 @@ export const MOSSE_PUGNALI: Record<string, DatiMossa> = {
   pioggia_lame: {"durata":1.15,"ciclo":false,"eventi":[[0.2,"scia_inizio"],[0.26,"colpo"],[0.95,"scia_fine"],[0.53,"passo"],[0.92,"passo"]],"lame":{"r":[[0.22,0.52],[0.58,0.94]],"l":[[0.22,0.52],[0.58,0.94]]},"coda":0.42,"appoggi":{"l":[[0,0.117],[0.617,0.65],[1.067,1.367],[1.517,1.567]],"r":[[0,0.117],[0.617,1.233],[1.4,1.567]]}},
   velo_notte: {"durata":0.5,"ciclo":false,"eventi":[[0.8,"scia_inizio"],[0.75,"colpo"],[1,"scia_fine"]],"coda":0.42,"appoggi":{"l":[[0.15,0.717],[0.867,0.917]],"r":[[0.15,0.583],[0.75,0.917]]}},
   veleno_lunare: {"durata":0.5,"ciclo":false,"eventi":[[0.4,"scia_inizio"],[0.62,"colpo"],[1,"scia_fine"]],"lame":{"r":[[0.36,0.98]]},"coda":0.42,"appoggi":{"l":[[0,0.717],[0.867,0.917]],"r":[[0,0.583],[0.75,0.917]]}},
-  lama_volante: {"durata":0.4,"ciclo":false,"eventi":[[0.62,"scia_inizio"],[0.9,"colpo"],[1,"scia_fine"],[0.84,"passo"]],"lame":{"r":[[0.6,1]]},"coda":0.42,"appoggi":{"l":[[0,0.117],[0.333,0.617],[0.767,0.817]],"r":[[0,0.483],[0.65,0.817]]}},
+  lama_volante: {"durata":0.4,"ciclo":false,"eventi":[[0.4,"scia_inizio"],[0.62,"colpo"],[0.84,"scia_fine"],[0.6,"passo"]],"lame":{"r":[[0.38,0.84]]},"coda":0.42,"appoggi":{"l":[[0,0.083],[0.25,0.617],[0.767,0.817]],"r":[[0,0.483],[0.65,0.817]]}},
 };
