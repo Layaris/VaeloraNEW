@@ -41,7 +41,7 @@ Dati in `dati/missioni-storia.json`, `dati/missioni-caccia.json`, `dati/ricerche
 - Scopri la prima Incisione su un oggetto
 - Il Re Sepolto ripete una frase: quando il sole e la luna si toccheranno
 
-**Premio:** primo oggetto raro a scelta fra tre, Puledro al livello 25.
+**Premio:** primo oggetto raro a scelta fra tre, 1 punto abilità al 20, Puledro al livello 25.
 
 ### Atto 3. La strada per la capitale (26-35)
 

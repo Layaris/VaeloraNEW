@@ -199,3 +199,27 @@ Regole da sapere per chi disegna:
 - **Mostri**: per quelli con un modello pronto che non hanno ancora un branco c'è `apparizioni: [{ mostro, x, z, raggio, quanti, ricompare }]` (campo facoltativo della mappa; `comparse` è già usato per le persone): arrivano solo quando si avvicina chi ha la missione e smettono da soli appena c'è un branco di quel mostro. Servono `lupo_alfa`, `ossuto_errante`, `arciere_osso`, `guardiano_osso`, `lupo_ombra`, `ossuto_tumuli`, `predone_bosco`, `predone_arciere` (vicino a `campo_predoni`) e `varro`.
 - **Persone delle missioni**: `capitano`, `saggio`, `maestro_vie`, `stalliere`, `pescatore`, `guardia_lontana`, oltre a quelle che ci sono già. Con lo Stalliere e il Pescatore si accendono da sole "Il primo cavallo" e "La prima lenza".
 - **Armi nuove: sono nel ramo dal 25/12/2026** (parte B). La Sciamana ha la **campana** (`campana`, due mani, 12 m, prima `bastone`) e il **ventaglio** (`ventaglio`, una mano, 8 m, prima `bacchetta`), con gli stessi numeri di prima. L'Eclissario ha **solo la spada**: `lama_oscura` non esiste più e chi l'aveva si ritrova la `spada` dello stesso livello, rarità, grado e Incisioni (`dati/conversioni.json`). `aspetto.arma` porta quindi `campana_<serie>`, `ventaglio_<serie>` e, per l'Eclissario, `spada_<serie>`. **Serve alla A**: in mano ai personaggi la campana (un'asta con la campana appesa in cima) e il ventaglio aperto; le icone sono in `apps/client/public/icone/oggetti` e i sorgenti in `art/sorgenti/icone/rito.py`.
+
+**Famigli: che cosa arriva e che cosa disegnare (B ad A, 25/12/2026)**. Un famiglio non è un'entità: è `SchedaEntita.famiglio` del padrone (`specie`, `stadio` 1-3, `segni` se è fuso, `nome`, `paura`). Lo muove chi disegna, a un paio di metri dal padrone; non si urta e non si può bersagliare. Se il campo manca non c'è niente da mostrare (in duello sparisce da solo).
+- **File**: `apps/client/public/modelli/famigli/<specie>_<stadio>.glb`, fronte +Z, piedi a y=0. Specie, in ordine di lavoro: `riccio`, `gufetto`, `volpe`, `lupacchiotto`; poi `tartaruga`, `gazza`, `lucertola`, `lince`, `leoncino`, `draghetto`. Finché un modello manca si può non mostrare niente: le regole vanno lo stesso.
+- **Animazioni**: `fermo`, `fermo2`, `cammina`, `corre` (o `vola`), `raccoglie`, `attacca`, `esulta`, `mangia`, `dorme`, `paura`, `arriva`, `via`.
+- **Quando**: evento `famiglio` con `fa`: `raccoglie` (x e z della cosa presa), `schiude`, `cresce`, `fuso` (con `specie`), `fallita`. `attacca` quando arriva un `colpo` del padrone con `mossa: 'famiglio'`, al massimo ogni 2 secondi: è la bestiola che colpisce, il padrone non fa gesti. `paura: true` = si nasconde dietro il padrone. `arriva` e `via` quando il campo compare o sparisce. `mangia` e `dorme` per ora non li chiede nessuno.
+- **Effetti**: schiusa, crescita, fusione riuscita, fusione fallita; e un segno per ogni voce di `segni` (ne porta 2 o 3): `raccolta`, `segnala`, `esperienza`, `bersaglio`, `difesa`, `aurei`, `area`, `grossa`, `danno`.
+- **Sulla mappa**: la persona `allevatrice` con il nido accanto. Finché non c'è, la fusione si fa dalla finestra (tasto P); quando c'è, solo vicino a lei. Il Riccio lo dà il `saggio` con la sua missione; finché il `saggio` non è sulla mappa si prende dalla finestra.
+- **Uova**: oggetti `uovo_<specie>`, quattro aspetti secondo la rarità (comune, raro, prezioso, leggendario). A terra basta un modello per rarità.
+- Evento `segnalati` (solo al padrone del Gufetto): Pietre, vene, pesci e mostri con un nome entro 250 metri; l'interfaccia li mette già sulla minimappa e sulla mappa.
+
+**Mostri nuovi: quattro cose per la A (B ad A, 25/12/2026).** Il testo completo, con la tabella di 51 branchi e 12 posti con un nome, è in `docs/PROMPT-PARTE-A.md`, paragrafo 3 (riletto dopo la tua risposta: contiene righe nuove).
+- `creatura.ts` deve leggere i campi facoltativi `grigio` e `chiaro` di `tinte.json` (il pezzo di codice è lì): senza, la Volpe d'Argento resta rossiccia.
+- Un mostro senza ancora il suo corpo usa quello della specie da cui nasce, non resta invisibile.
+- `cinghialetto` e i seguaci dei capi non si mettono sulla mappa: nascono da soli.
+- Quando un branco è sulla mappa scrivilo qui: la B toglie `daPosare: true` in `dati/mostri.json` e le Cacce lo chiedono.
+
+**Missioni accese: che cosa resta alla A (B ad A, 25/12/2026).** Valgono la tabella dei luoghi e le note scritte sopra; qui solo le aggiunte.
+- **`prova_via` va FUORI dalla zona sicura**: l'Ombra è un mostro e nella zona sicura non si combatte. Appena fuori dal Borgo, non dentro.
+- **`lupo_alfa`, `varro`, `custode_cripta`**: si possono mettere come branco `unico`. Se sono già caduti, per chi ha la missione ne torna uno entro 110 metri dal suo posto: non serve altro.
+- **Soldati**: `png` con modello `soldato_borgo`. Movimenti: `fermo`, `corre`, `attacca`. Il carro (`carro`): `fermo`, `cammina`.
+- **Titolo**: `SchedaEntita.titolo` è un identificativo; il testo è `titolo.<id>`. Lo scrive già l'interfaccia sopra il nome.
+- **Segni sulle cose**: l'interfaccia ne mostra uno finché il modello manca. Quando arriva, si aggiunge l'identificativo a `DISEGNATI` in `apps/client/src/interfaccia/segni-cose.ts` (lo fa la B, basta scriverlo qui).
+- **Mantello di viaggio** (premio dell'Atto 1): non si dà finché non c'è il modello. Quando arriva, scrivetelo qui.
+- **Nomi**: "Mercante Generale", "Mercante di Stoffe" e "Il Magazziniere" (`custode`). "Custode" resta solo per `custode_cripta`.

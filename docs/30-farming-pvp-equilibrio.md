@@ -28,7 +28,7 @@ Se in una prova di un'ora manca una di queste tre righe, la zona si ridisegna.
 | **Sciame** | ogni 20 minuti per zona | per 90 secondi il branco si rigenera di continuo: chi passa si ferma |
 
 ## 30.4 Il bottino deve far battere il cuore
-- Gli Aurei e i materiali si raccolgono da soli entro 2 metri (6 con il famiglio). Il resto con un tasto solo.
+- Gli Aurei e i materiali si raccolgono da soli entro 2 metri (5 con il Riccio o il Leoncino). Il resto con un tasto solo.
 - Colonne di luce e suoni per rarità: comune discreto, fine un tintinnio, raro una colonna viola e tre note, leggendario il cielo si oscura per un istante e tutta la mappa sente.
 - **Bacheca della fortuna**: "Mira ha trovato Zanne della Cripta" nella chat della mappa.
 - **Riassunto della serata**: quando smetti vedi tempo, livelli, mostri, pietre, Aurei, oggetto migliore, catena più lunga. Si può condividere come immagine.

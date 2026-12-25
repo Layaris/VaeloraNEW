@@ -20,17 +20,18 @@ Attività calme e piene di carattere, per le sere in cui non si ha voglia di com
 - **Aspetti**: tigre di carta, cervo di ghiaccio, leone di lanterne, drago del raid. Solo estetica.
 
 ## 14.2 Famigli (i pet)
-Struttura nostra, decisa da Daniele il 24/12/2026; sostituisce quella di prima (dal 45, una sola utilità piccola, specie solo estetica). Specie, percentuali, tetti e livelli sono nella **proposta 3 di `docs/35`, da approvare**; `dati/cavalcature-famigli.json` cambia solo dopo.
+Struttura nostra, decisa da Daniele il 24/12/2026; sostituisce quella di prima (dal 45, una sola utilità piccola, specie solo estetica). Specie, percentuali, tetti e livelli **approvati il 25/12/2026** (`docs/35`, 3) e nel gioco: `dati/famigli.json`, regole in `packages/sim/src/famigli`, conti in `packages/shared/src/famigli.ts`.
 
-- **Uno alla volta.** Gli altri restano nella finestra Famiglio.
+- **Uno alla volta.** Gli altri restano nella finestra Famigli (tasto P). Si cambia solo fuori dal combattimento.
 - **Utilità diverse**, una per specie: più **esperienza**, **raccolta** degli oggetti caduti, **attacco** contro i mostri, e altre (difesa, Aurei, vene e Pietre segnalate).
-- **Il primo, semplice, presto**: tra il livello 15 e il 20, da una missione. Quelli rari ai livelli alti.
+- **Il primo, semplice, presto**: il Riccio Cercatutto, al 15, dalla missione del Saggio. Legato a te: non si vende e non si fonde. Quelli rari ai livelli alti.
 - **Gradi diversi di rarità e di fatica**: dal comune che si ha giocando, al rarissimo dei capi e dei dungeon. Averne uno raro deve essere difficile, e chi lo ha si deve riconoscere da lontano.
-- **Fusione**: due famigli diventano uno solo con le utilità di tutti e due. **Se fallisce si perdono i famigli messi dentro** (regola di Daniele: è l'eccezione alla regola "niente si perde" di questo capitolo). Prima di confermare si leggono riuscita, costo e che cosa si perde; il famiglio attivo e quelli bloccati non si possono mettere dentro per sbaglio.
-- **Crescono** con una parte dell'esperienza dei mostri che uccidi, in aggiunta alla tua, in tre stadi: Cucciolo, Giovane, Adulto.
-- **Si nutrono** (pesci, erbe, bocconi della Bottegaia): se hanno fame smettono di aiutare, ma non muoiono e non scadono. Si chiamano, si congedano e si rinominano.
-- **Uova**: dalle Pietre, dai mostri con un nome, dai dungeon e dagli eventi. Covano nel nido.
-- Hanno carattere: ogni famiglio sviluppa due abitudini (insegue farfalle, ha paura dei tuoni), dorme vicino al fuoco, reagisce a quello che fai.
+- **Fusione**: due famigli diventano uno solo con le utilità di tutti e due. **Se fallisce si perdono i famigli messi dentro** (regola di Daniele: è l'eccezione alla regola "niente si perde" di questo capitolo). Prima di confermare si leggono riuscita, costo e che cosa si perde; il famiglio attivo e quelli bloccati non si possono mettere dentro per sbaglio. Si tiene premuto 2 secondi; il server fa tutto in un colpo solo.
+- **Crescono** con una parte dell'esperienza dei mostri che uccidi, in aggiunta alla tua, in tre stadi: Cucciolo (rende metà), Giovane dopo 10 ore di caccia (tre quarti), Adulto dopo 30 (tutto).
+- **Contro i giocatori non contano**: il famiglio non li attacca, i suoi vantaggi si spengono per 10 secondi dopo ogni scontro con un giocatore, in duello sparisce.
+- **Si nutrono** (**non ancora**: mancano i numeri; pesci, erbe, bocconi del Mercante Generale): se hanno fame smettono di aiutare, ma non muoiono e non scadono. Si chiamano, si congedano e si rinominano.
+- **Uova**: dalle Pietre, dai mostri con un nome, dai covi, dai capi e dalla pesca; dal Nido, dai dungeon e dalla Compagnia quando ci saranno. Dentro si vede chi c'è, e finché l'uovo è chiuso si vende. Dopo il triplo dei tentativi medi arriva di sicuro. Il nido accanto all'Allevatrice è da vedere: l'uovo si apre subito.
+- Hanno carattere (**non ancora**): ogni famiglio sviluppa due abitudini (insegue farfalle, ha paura dei tuoni), dorme vicino al fuoco, reagisce a quello che fai.
 - **Dopo, nel negozio**: famigli a tempo (Daniele, 24/12/2026: "poi faremo"). Non si costruisce adesso. Prima va sciolto il nodo con la regola "nessuna forza in vendita" (docs/00): le strade sono in `docs/35`.
 
 ## 14.3 Pesca (dal livello 10)

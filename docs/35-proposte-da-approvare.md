@@ -8,7 +8,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 |---|---|---|---|
 | 1 | Onore, morte e protezioni | B, poi A | sì |
 | 2 | Dove vale la modalità Libera | B | sì |
-| 3 | Famigli (pet) e fusione | A e B | sì, il primo |
+| 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
 | 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
@@ -133,11 +133,9 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 ---
 
 ## 3. Famigli (pet) e fusione
-**DA APPROVARE (specie, numeri, livelli)** · Chi: B regole, dati e finestra; A modelli e animazioni
+**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e l'Allevatrice sulla mappa (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
 
 **Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
-
-**Com'è adesso**: nei dati partono dal 45, la specie è solo estetica, bonus massimo 4%. Nel gioco niente.
 
 **Il primo: al livello 15 (consigliato), non 20.** Al 15 si aprono il combattimento tra giocatori e le zone nuove, e tra il cavallo in prestito (10) e quello proprio (25) non arriva niente di vivo al tuo fianco. Al 15 ci si arriva in circa 2 ore e mezza, al 20 in quasi 5.
 
@@ -170,13 +168,14 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 - Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
 - **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
 
-**Tetti perché il gioco resti in equilibrio** (calcolati dalla curva di oggi, 813 ore in tutto)
+**Tetti perché il gioco resti in equilibrio** (ricalcolati il 25/12 con la curva fino al 100, 1.181 ore in tutto: `node strumenti/bilanciamento.mjs`)
 | Famiglio dal livello 30 al massimo | Ore totali |
 |---|---|
-| nessuno | 813 |
-| esperienza +5% | 775 |
-| esperienza +8% | 754 |
-| fuso, esperienza e attacco (6,4% + 6,4%) | 720 |
+| nessuno | 1.181 |
+| esperienza +5% | 1.126 (-4,7%) |
+| esperienza +8% | 1.095 (-7,3%) |
+| fuso, esperienza e attacco (6,4% + 6,4%) | 1.046 (-11,5%) |
+| il massimo possibile, al tetto di +15% | 1.025 (-13,2%) |
 
 - Tetto: **+8% per ogni utilità e mai più di +15% di velocità di caccia in tutto**. Per confronto, giocare in 2 vale già +18% e in 8 +69%.
 - **Contro i giocatori il famiglio non conta**: non li attacca e i suoi vantaggi si spengono. In arena sparisce. Così i duelli misurati in `docs/30` restano validi.
@@ -223,7 +222,10 @@ In corsivo gli élite con un nome.
 ## 5. Le missioni della prima mappa
 **APPROVATO da Daniele il 25/12/2026** ("per ora va bene, poi dopo vediamo se cambiarlo"), in costruzione · Chi: B testi e regole; A persone e luoghi
 
-**Com'è adesso**: 26 cacce accese. Il meccanismo della storia è pronto (motore, dialoghi, segni, riquadro, linguetta) ma **l'Atto 1 è spento**: i sei passaggi di docs/10.2 hanno testi in bozza che Daniele deve ancora leggere (`approvato: false` in `dati/missioni-storia.json`; con `true` si accende). Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
+**Stato: nel gioco dal 25/12/2026.** Daniele: "per ora va bene, poi dopo vediamo se cambiarlo". Ci sono 60 missioni: 26 cacce, 12 passaggi di storia (Atti 1 e 2) e 22 incarichi. Nella Valle di oggi si vedono l'Atto 1 intero e 8 incarichi; le altre **si aprono da sole** appena la mappa ha il luogo, la persona o il mostro che chiedono (tabella in `docs/CONTRATTI.md`). Tutti i testi stanno in `content/testi`. Le scelte fatte costruendo sono in `docs/29` ("Missioni della prima mappa").
+- **Quanto accorciano la strada**: 1,25 ore su 1.181 (0,1%); fino al livello 26 sono 1,25 ore su 14,7 (8,6%).
+- **Prova**: `npx vitest run packages/sim/src/missioni` le gioca tutte dal livello 1 al 26 con le quattro classi.
+
 **Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
 - Le raccolte del Saggio cominciano al **5** invece che al 20.
 - Le cacce 24-26 chiedono mostri della seconda mappa: si cambiano con quelli della Gola.
@@ -235,29 +237,29 @@ In corsivo gli élite con un nome.
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | esperienza e Aurei dei passaggi (docs/10.1 dice solo "8-20% del livello") | niente | 10% a passaggio, 20% l'ultimo; niente Aurei | un aiuto, non un salto |
-| mantello di viaggio | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
+| mantello di viaggio (**non ancora**) | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
 | il punto abilità | uno alla fine dell'atto; docs/03 lo regala al livello 10 | uno solo, alla fine | altrimenti sono due |
 | livello dei passaggi 2, 4 e 6 | quello del passaggio prima: 1, 5 e 10 | 1, 5 e **13** | il Lupo Alfa è di livello 15 |
 | due soldati alla prima Pietra, aiuto del villaggio contro il Lupo Alfa | non costruiti | due soldati del livello di chi gioca, fino alla fine dello scontro, senza bottino | forza, durata e comportamento non sono scritti |
 | la prova di equitazione | basta salire in sella | punto 22 | |
 
-### Le altre, una per una (nessuna costruita)
+### Le altre, una per una (nel gioco)
 **Il villaggio (12)**
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
 |---|---|---|---|---|
-| **La gallina nera** | Bottegaia | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
-| **Filo buono** | Sarto | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
+| **La gallina nera** | Mercante Generale | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
+| **Filo buono** | Mercante di Stoffe | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
 | **Un manico nuovo** | Maestro d'Armi | rompere 10 manichini del cortile | 4 | 5% |
-| **La cassa sbagliata** | Custode del magazzino | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
+| **La cassa sbagliata** | Magazziniere | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
 | **Carbone di quercia** | Fabbro | raccogliere 6 ceppi bruciati vicino alle Pietre cadute | 6 | 5% e 1 Scheggia Mistica |
-| **Campi sicuri** | Bottegaia | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
+| **Campi sicuri** | Mercante Generale | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
 | **La lettera** | Capitano | consegnare una lettera al posto di guardia più lontano | 9 | 5% |
 | **Il pastore scomparso** | Capitano | seguire tre tracce e trovare il suo bastone (continua il passaggio 4) | 11 | 5% e un titolo |
 | **Ossa fuori posto** | Saggio | abbattere 10 Ossuti e portare 3 frammenti | 13 | 5% |
 | **La strada per Cedrombra** | Capitano | scortare un carro fino al bosco | 15 | 8% |
 | **Frecce contate** | Maestro d'Armi | riprendere 8 faretre agli Arcieri dei predoni | 17 | 5% e 1 Polvere di Brace |
-| **Una bara vuota** | Custode del magazzino | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
+| **Una bara vuota** | Magazziniere | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
 
 **Le raccolte del Saggio (4)**
 
@@ -445,12 +447,12 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | prova di equitazione del livello 10 | otto lanterne in fila attorno al Borgo in 60 secondi; adesso il cavallo si presta senza prova | si impara a guidare divertendosi |
 | "un giorno intero di gioco" | 24 ore d'orologio da quando lo si prende (così è adesso) | chi gioca un'ora al giorno lo prova con calma lo stesso giorno |
 | la prova del 25 | mostri della Gola al posto degli Arcieri Disertori, che stanno nella seconda mappa (vedi punto 14) | si contraddice con la storia |
-| cibo e fame | una razione dalla Bottegaia ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
+| cibo e fame | una razione dal Mercante Generale ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
 | crescita | la prova del giorno più un Ferro Lunare = un livello; i Ferri arrivano con le Miniere Cieche | già scritta così, mancano le mappe |
 | colpi pesanti che fanno cadere tra giocatori | ogni colpo di un'abilità; tre entro 10 secondi | oggi nessun colpo è chiamato "pesante" |
 | in sella si può usare | solo l'attacco base; abilità e schivata chiedono di scendere (così è adesso) | in sella ci sono le tre abilità dal 50 |
 | nei duelli accettati | niente cavalcatura, come in arena (così è adesso) | |
-| colori e bardature | tre colori gratis per regno, bardature dal Sarto | solo estetica |
+| colori e bardature | tre colori gratis per regno, bardature dalla Mercante di Stoffe | solo estetica |
 
 ---
 
@@ -467,7 +469,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 | **Passaggio del grado** da un'arma all'altra (docs/06.4) | quanto costa e che fine fa l'arma vecchia | metà degli Aurei scritti nei passi fino al grado d'arrivo, per il livello dell'arma nuova; niente materiali. La vecchia torna a +0 e resta tua. Stesso posto e stessa classe | conviene sempre rispetto a ricominciare, ma si sente |
 | **Cambio di Via dopo il 30** (docs/03) | la "missione breve" e il prezzo (oggi 2.000 Aurei per livello, come l'azzeramento) | 100 mostri del proprio livello e ritorno dal Maestro delle Vie; prezzo com'è | mezz'ora: non si cambia per capriccio |
 | **Patto del Maestro** (docs/01.8) | come scendono armi e forza, quanti Punti Maestro, che cosa comprano, il premio al 50 | il maestro ha vita, attacco e difesa di un giocatore tipico di due livelli sopra l'allievo; 1 punto ogni 10 mostri abbattuti insieme; al 50 un aspetto uguale per tutti e due | così l'arma del maestro non conta e nessuno viene trascinato |
-| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e il Sarto con tinture e mantelli; oggi il Sarto vende le armature | una persona in più nel Borgo per le armature; il Sarto passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
+| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e la Mercante di Stoffe con tinture e mantelli; oggi la Mercante di Stoffe vende le armature | una persona in più nel Borgo per le armature; la Mercante di Stoffe passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
 | **Borsa a parte per missioni e materiali** (docs/06.3), nel gioco | "materiali" comprende anche gli aiuti del Fabbro (Sigillo, Polvere di Brace), gli Echi e i libri? Adesso no: solo i materiali veri e le cose da consegnare | sì per Sigillo e Polvere, no per Echi e libri | i primi si usano solo dal Fabbro insieme ai materiali; Echi e libri si scambiano e si scelgono |
 
 ### Materiali che oggi non si trovano da nessuna parte

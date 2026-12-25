@@ -28,7 +28,7 @@
   { "id": "gufetto", "nome": "Gufetto delle Nebbie", "rarita": "comune", "livello": 20, "utilita": { "segnala": 0 }, "fonte": { "che": "pietra", "dalLivello": 15, "uno": 60 } },
   { "id": "volpe", "nome": "Volpe di Luce", "rarita": "raro", "livello": 30, "utilita": { "esperienza": 0.05 }, "fonte": { "che": "pietra", "dalLivello": 30, "uno": 300 } },
   { "id": "lupacchiotto", "nome": "Lupacchiotto di Cenere", "rarita": "raro", "livello": 30, "utilita": { "bersaglio": 0.05 }, "fonte": { "che": "nome", "uno": 100 } },
-  { "id": "tartaruga", "nome": "Tartaruga di Giada", "rarita": "raro", "livello": 35, "utilita": { "difesa": 0.05 }, "fonte": { "che": "pesca", "uno": 200, "spenta": true } },
+  { "id": "tartaruga", "nome": "Tartaruga di Giada", "rarita": "raro", "livello": 35, "utilita": { "difesa": 0.05 }, "fonte": { "che": "pesca", "canna": 2, "uno": 200 } },
   { "id": "gazza", "nome": "Gazza d'Argento", "rarita": "raro", "livello": 40, "utilita": { "aurei": 0.1 }, "fonte": { "che": "covo", "uno": 250 } },
   { "id": "lucertola", "nome": "Lucertola di Brace", "rarita": "prezioso", "livello": 50, "utilita": { "area": 0.08 }, "fonte": { "che": "nido", "uno": 60, "spenta": true } },
   { "id": "lince", "nome": "Lince d'Ombra", "rarita": "prezioso", "livello": 60, "utilita": { "grossa": 0.08 }, "fonte": { "che": "dungeon", "dalLivello": 60, "uno": 80, "spenta": true } },

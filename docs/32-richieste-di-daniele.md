@@ -24,6 +24,10 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 19. **Più agenti** (25/12, 02:24 UTC): "Aumenta di altri 2 agenti." Da tre si passa a cinque agenti insieme.
 20. **Quando è finita la grafica della parte A** (25/12, 02:40 UTC): ha scelto "A 90, poi giudichi tu". Ogni parte deve arrivare ad almeno 90 dal revisore, poi si mostra tutto a Daniele, che decide che cosa rifare.
 21. **Il lavoro della parte A dopo il messaggio della parte B** (25/12, 02:40 UTC). Ordine: A persone nel Borgo; B mostri, Pietre e mappa da 1.024 metri fino al livello 26, con lago, vene, erbe e falò; C comandi nella scena (tocco per attaccare e per camminare, chi mi colpisce diventa bersaglio, titoli cattivi, Libera); D altre classi, corpi femminili, equipaggiamento e bagliore addosso; E quello che si vede quando succede qualcosa (oggetto caduto, cerchio del duello, sella, mestieri, anello rosso, bancarella, segni, colpo dal Velo, libri, famigli dal Riccio Cercatutto); F folla di 1.000 giocatori. **Meglio più specie e branchi che un altro giro di voto su una cosa già a 85.** Spazio libero sopra le teste. La pull request 1 si unisce solo quando lo scrive lui. Le decisioni di gioco approvate stanno in `docs/35` sul ramo della B: non si rifanno e non si cambiano i numeri.
+22. **Unire la parte B e il bagliore delle armi** (25/12, 02:42 UTC): "Direi di unirla così riusciamo ad andare meglio con lo sviluppo." Il ramo della B è unito il 25/12. Da fare: il luccichio di armi e armature da +7 a +9, studiato su molti video da più angoli, poi mostrato a lui.
+23. **Regno e classi** (25/12, 02:44 UTC): si parte solo con il regno di Solenne. Dopo il Guerriero si fa il Ninja, guardando come si combatte con i pugnali. **Armi per classe**: Ninja spade, archi e pugnali, più veloce con i pugnali; Guerriero spade e spadoni, e lo spadone ha impugnatura e animazioni sue; Sciamana solo ventaglio e campane; Eclissario solo spade.
+24. **Shura diventa Eclissario** (25/12, 02:46 UTC): "un nome che ha a che fare con le ombre o oscure magia bianca", poi "Eclissario va bene". Le sue due arti sono ombra e magia bianca. Molta ispirazione dal ritmo e dagli effetti dell'altro gioco, soprattutto per il Ninja; il disegno resta nostro.
+25. **Sei agenti insieme** (25/12, 02:52 UTC): "Aumentiamo a 6 anche qui."
 
 **Parte B, 24/12/2026 (16:27-16:30 UTC)**
 - "anziché le balestre direi di fare gli archi": la Via della Balestra è ora la Via dell'Arco; armi, icone, nomi e testi cambiati.
@@ -44,7 +48,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 **Scelte sulle schede, 25/12/2026 (02:29-02:33 UTC, chat della parte B)**
 - Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1).
 - Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2).
-- Pet: "Sì, costruiscili così" (docs/35, 3).
+- Pet: "Sì, costruiscili così" (docs/35, 3). **Costruiti dalla parte B il 25/12**; mancano i modelli (parte A) e i dettagli da confermare (docs/29, 41).
 - 63 mostri nella prima mappa: "Sì, aggiungili" (docs/35, 4).
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
 - Libri per grado: "10 e 10 ma che possono fallire e" (frase interrotta: mancano la probabilità e che cosa succede al libro).

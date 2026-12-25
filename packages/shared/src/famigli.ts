@@ -5,7 +5,7 @@ import { CURVA, DATI } from './dati.ts';
 const D = DATI.famigli, F = D.fusione;
 export type Utilita = keyof typeof D.utilita;
 export type FonteUovo = 'saggio' | 'pietra' | 'nome' | 'covo' | 'capo' | 'pesca' | 'nido' | 'dungeon' | 'raid';
-export interface SpecieFamiglio { id: string; nome: string; /** di dati/famigli.json, "rarita": non è quella degli oggetti */ rarita: string; livello: number; utilita: Partial<Record<Utilita, number>>; /** non si vende e non si fonde */ legato?: boolean; fonte: { che: FonteUovo; dalLivello?: number; uno?: number; /** quel posto del gioco non c'è ancora */ spenta?: boolean } }
+export interface SpecieFamiglio { id: string; nome: string; /** di dati/famigli.json, "rarita": non è quella degli oggetti */ rarita: string; livello: number; utilita: Partial<Record<Utilita, number>>; /** non si vende e non si fonde */ legato?: boolean; fonte: { che: FonteUovo; dalLivello?: number; /** pesca: conta come raro il pesce che vuole una canna almeno di questo grado */ canna?: number; uno?: number; /** quel posto del gioco non c'è ancora */ spenta?: boolean } }
 export const SPECIE = new Map((D.specie as unknown as SpecieFamiglio[]).map((s) => [s.id, s]));
 export const UTILITA = Object.keys(D.utilita) as Utilita[];
 export const RARITA_FAMIGLI = new Map(D.rarita.map((r) => [r.id, r]));

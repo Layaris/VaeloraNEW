@@ -6,7 +6,7 @@ import type { VistaMondo } from '../contratti.ts';
 import type { Ente } from './archivio.ts';
 import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
-import { num, t } from './dom.ts';
+import { haTesto, num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
 import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
@@ -44,7 +44,7 @@ export function creaScritte(cx: Contesto) {
     const liv = t('nome.livello', { n: e.livello }), chiave = `g|${e.nome}|${liv}|${px}|${colore}|${titolo}${tinta}|${e.regno}${e.libera ? 1 : 0}|${d}`; let s = pronte.get(chiave); if (s) return s;
     if (pronte.size > MEMORIA) for (const k of [...pronte.keys()].slice(0, MEMORIA / 2)) pronte.delete(k);
     const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width, wt = x.measureText(titolo).width;
-    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + p2 * 1.12), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
+    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p2 * 1.12 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
     const scrive = (q: string, a: number, b: number, f: string, k: string) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = '#0c0a08'; y.lineWidth = 4; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
     const figura = (nome: string, a: number, m: { chiaro: string; medio: string; scuro: string }) => { y.shadowColor = '#000'; y.shadowBlur = 2 * d; y.drawImage(simbolo(nome, Math.round(lato * d * 1.5), m), a, h - px * 1.17, lato, lato); y.shadowColor = 'transparent'; };
     scrive(titolo, (w - wt) / 2, p2 * 1.02, piccolo, tinta); let a = (w - w1) / 2; const giu = h - px * 0.34;
@@ -63,8 +63,8 @@ export function creaScritte(cx: Contesto) {
     const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#0c0907');
     if (e.tipo === 'png') return dipinta(e.nome, base * 1.05, ['#ffe9a0', '#ffd866', '#f0b83a'], '#1c1204');
-    if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && delGruppo(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama, riparo = cx.sicuro(n.x, n.z) || cx.prato(n.x, n.z); // azzurro: il mio gruppo e nessun altro; rosso: ci si può colpire; lilla: l'altro regno, ma adesso no
-      return targhetta(io ? { ...e, libera: !riparo && !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' } : e.libera && (riparo || !liberaDavvero(cx, e)) ? { ...e, libera: false } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', titoloFama(e.regno, grado), coloreFama(grado)); }
+    if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && delGruppo(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama, /** il Mantello del Viandante copre il titolo a tutti, anche a chi lo porta */ coperto = io ? !!cx.arch.stato?.indossato.mantello : e.coperto, riparo = cx.sicuro(n.x, n.z) || cx.prato(n.x, n.z); // azzurro: il mio gruppo e nessun altro; rosso: ci si può colpire; lilla: l'altro regno, ma adesso no
+      return targhetta(io ? { ...e, libera: !riparo && !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' } : e.libera && (riparo || !liberaDavvero(cx, e)) ? { ...e, libera: false } : e, base, io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff', coperto ? '' : titoloFama(e.regno, grado) + (e.titolo && haTesto('titolo.' + e.titolo) ? ' · ' + t('titolo.' + e.titolo) : ''), coloreFama(grado)); }
     const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }

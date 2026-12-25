@@ -1,22 +1,24 @@
 // Il segno sopra chi ha una missione (docs/10.8): una pergamena luminosa sopra il nome, oro se è nuova, azzurra se è da consegnare, grigia se il livello non basta.
-// Oggi le missioni sono le Cacce del Capitano e la storia (quando è accesa); chi ne aggiunge altre le mette in `missioniDi`, e segno, minimappa e mappa le mostrano da soli.
-import type { StatoGiocatore } from '@vaelora/protocol';
-import { vociStoria } from '@vaelora/shared';
+// Oggi le missioni sono le Cacce del Capitano, la storia e gli incarichi del Borgo; chi ne aggiunge altre le mette in `missioniDi`, e segno, minimappa e mappa le mostrano da soli.
+import { storiaAccesa, voci, vociStoria } from '@vaelora/shared';
+import type { Archivio } from './archivio.ts';
 import type { VistaMondo } from '../contratti.ts';
 import { sopraTesta } from './altezze.ts';
 import type { Contesto } from './contesto.ts';
 import { el } from './dom.ts';
 import { prossima } from './finestre/missioni.ts';
+import { oggi, qui } from './finestre/storia.ts';
 import { iconaSegno, type Pergamena } from './segni.ts';
 
 const URGE: Record<Pergamena, number> = { alta: 0, nuova: 1, pronta: 2 };
 /** persona della mappa -> che pergamena ha per chi gioca; manca se non ha niente, o se la missione è già in corso */
-export function missioniDi(s: StatoGiocatore | null | undefined): Map<string, Pergamena> {
-  const v = new Map<string, Pergamena>(); if (!s) return v; const c = prossima(s), m = c && (s.missioni ?? []).find((k) => k.id === 'caccia_' + c.livello), q = vociStoria(s);
+export function missioniDi(a: Pick<Archivio, 'mappa' | 'stato'>): Map<string, Pergamena> {
+  const v = new Map<string, Pergamena>(), s = a.stato; if (!s) return v; const mappa = qui(a); const c = prossima(s), m = c && (s.missioni ?? []).find((k) => k.id === 'caccia_' + c.livello), q = vociStoria(s, mappa);
   // chi ha più cose da dire mostra la più urgente: da consegnare, poi nuova, poi quella che aspetta il livello
   const metti = (chi: string, che: Pergamena) => { const prima = v.get(chi); if (!prima || URGE[che] > URGE[prima]) v.set(chi, che); };
   if (m?.pronta) metti('capitano', 'pronta'); else if (c && !m) metti('capitano', c.livello <= s.livello ? 'nuova' : 'alta');
-  if (q) metti(q.chi, q.che !== 'da' ? 'pronta' : q.q.livello <= s.livello ? 'nuova' : 'alta'); return v;
+  if (q) metti(q.chi, q.che !== 'da' ? 'pronta' : q.q.livello <= s.livello ? 'nuova' : 'alta');
+  if (mappa && storiaAccesa()) for (const k of voci(s, mappa, oggi())) if (!k.q.numero) metti(k.chi, k.che !== 'da' ? 'pronta' : 'nuova'); return v;
 }
 /** quanto è grande, in unità; sotto quanto non scende mai, in pixel; da che distanza comincia a rimpicciolire, metri; spazio che lascia per il nome quando non si legge */ const LATO = 40, MINIMO = 22, INTERO = 14, ARIA = 0.5;
 const FOGLIO = `
@@ -28,7 +30,7 @@ export function creaSegnoMissione(cx: Contesto) {
   const suolo = el('div', 'segni-missione'), segni = new Map<string, { n: HTMLElement; tipo: string }>(); cx.radice.prepend(suolo);
   return {
     /** cima: dove è finito il nome di qualcuno, se si legge */ aggiorna(v: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined) {
-      const chi = missioniDi(cx.arch.stato); for (const [id, s] of segni) if (chi.get(id) !== s.tipo) { s.n.remove(); segni.delete(id); } if (!chi.size) return; const visti = new Set<string>();
+      const chi = missioniDi(cx.arch); for (const [id, s] of segni) if (chi.get(id) !== s.tipo) { s.n.remove(); segni.delete(id); } if (!chi.size) return; const visti = new Set<string>();
       for (const [id, e] of cx.arch.enti) {
         const tipo = e.e.tipo === 'png' && chi.get(e.e.modello); if (!tipo || visti.has(e.e.modello)) continue; const testa = v.sulloSchermo(id, sopraTesta(e.e)); if (!testa) continue; const p = { ...testa }, c = cima(id); visti.add(e.e.modello);
         let s = segni.get(e.e.modello); if (!s) { segni.set(e.e.modello, (s = { n: el('div', 'segno-m ' + tipo, iconaSegno(tipo)), tipo })); suolo.append(s.n); }

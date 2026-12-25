@@ -6,6 +6,7 @@ import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
 import { nomeTasto, NOMI, TASTI_BASE, type AzioneTasto } from '../impostazioni.ts';
 import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { rigaPersa } from '../protezioni.ts';
 import { ritratto } from '../ritratti.ts';
 import { borsa } from './borsa.ts';
 import { richiama } from './cerca.ts';
@@ -86,11 +87,12 @@ export const impostazioni: Costruttore = (cx) => {
 
 /** A terra (docs/02.5): aspettare un compagno, rialzarsi, o usare la Lacrima dell'Eco se si è appena persa esperienza */
 export const morte: Costruttore = (cx) => {
-  const vai = (dove: 'qui' | 'villaggio') => () => cx.invia({ t: 'rialzati', dove }), LACRIMA = 'lacrima_dell_eco', dove = () => cx.arch.stato!.borsa.findIndex((o) => o?.id === LACRIMA && !o.bloccato), chi = el('p', 'chi-rialza'), eco = el('p', 'spiega'), posto = el('div', 'posto-lacrima'); let prima = '';
+  const vai = (dove: 'qui' | 'villaggio') => () => cx.invia({ t: 'rialzati', dove }), LACRIMA = 'lacrima_dell_eco', dove = () => cx.arch.stato!.borsa.findIndex((o) => o?.id === LACRIMA && !o.bloccato), chi = el('p', 'chi-rialza'), eco = el('p', 'spiega'), posto = el('div', 'posto-lacrima'), perso = el('div', 'perso'); let prima = '', visto: unknown = null;
   function disegna() {
+    if (cx.arch.perso !== visto) { visto = cx.arch.perso; perso.replaceChildren(...rigaPersa(cx.arch.perso)); classe(perso, 'salvo', cx.arch.perso?.chiave === 'anello_spezzato'); }
     const persa = cx.arch.ecoPersa, n = persa <= 0 ? 0 : cx.arch.stato!.borsa.reduce((s, o) => s + (o?.id === LACRIMA ? o.quanti : 0), 0), k = `${persa}|${n}`; if (k === prima) return; prima = k; scrivi(eco, persa <= 0 ? t('morte.niente_perso') : t('morte.eco', { n: num(persa) }));
     posto.replaceChildren(...(n && dove() >= 0 ? [bottone(t('morte.lacrima', { n }), () => cx.operazione((op) => ({ t: 'usa', op, casella: dove() }) as Comando, (e) => { if (!e.ok) return; cx.arch.ecoPersa = 0; cx.avviso(t('lacrima.torna', { n: num((e.dati as { torna: number }).torna) }), 'buono'); disegna(); }), 'grande')] : []));
   }
   const ogni = () => { const r = (cx.arch.effettiMiei.get('rialza')?.finoA ?? 0) - cx.arch.ora; scrivi(chi, r > 0 ? t('morte.ti_rialza', { n: Math.ceil(r) }) : t('morte.aspetta')); classe(chi, 'si', r > 0); };
-  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), eco, posto, chi, el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
+  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), perso, eco, posto, chi, el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
 };
