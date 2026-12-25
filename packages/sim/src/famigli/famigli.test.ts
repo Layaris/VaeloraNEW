@@ -32,7 +32,14 @@ describe('le uova', () => {
   test('da chi non le lascia non cadono: mostri comuni, Pietre basse, livelli lontani, posti che non ci sono ancora', () => {
     const { b, e } = mondo(30), conta = (t: Entita, chi = e) => { const v = new Set<string>(); for (let i = 0; i < 4000; i++) for (const c of b.m.s.famigli!.uova(t, [chi])) v.add(c.oggetto.id); return [...v].sort(); };
     expect(conta(caduto(b, 'normale', 30))).toEqual([]); expect(conta(caduto(b, 'pietra', 14))).toEqual([]); expect(conta(caduto(b, 'pietra', 30))).toEqual(['uovo_gufetto', 'uovo_volpe']); expect(conta(caduto(b, 'elite', 46))).toEqual([]);
-    expect(conta(caduto(b, 'covo', 30))).toEqual(['uovo_gazza']); expect(F.specie.filter((s) => (s.fonte as { spenta?: boolean }).spenta).map((s) => s.id)).toEqual(['tartaruga', 'lucertola', 'lince', 'draghetto']);
+    expect(conta(caduto(b, 'covo', 30))).toEqual(['uovo_gazza']); expect(F.specie.filter((s) => (s.fonte as { spenta?: boolean }).spenta).map((s) => s.id)).toEqual(['lucertola', 'lince', 'draghetto']);
+  });
+  test('la Tartaruga sale con la lenza: solo dai pesci rari, 1 su 200, e dopo 600 di sicuro', () => {
+    const { b, e } = mondo(35), f = b.m.s.famigli!, st = e.g!.stato, uova = () => st.borsa.filter((o) => o?.id === 'uovo_tartaruga').length; for (let i = 0; i < 3000; i++) f.pescato(e, 1); expect(uova()).toBe(0); expect(privato(e).uova?.tartaruga).toBeUndefined();
+    const giri = PROVE * 3; let viste = 0; for (let i = 0; i < giri; i++) { f.pescato(e, 2 + (i % 3)); if (uova()) { viste++; st.borsa.fill(null); } } expect(giri / viste / 200).toBeGreaterThan(0.85); expect(giri / viste / 200).toBeLessThan(1.08);
+    b.m.caso.prova = () => false; privato(e).uova = { tartaruga: 598 }; f.pescato(e, 3); expect(uova()).toBe(0); f.pescato(e, 3); expect(uova()).toBe(1); expect(privato(e).uova!.tartaruga).toBeUndefined();
+    // con la borsa piena l'uovo resta a terra, solo per chi l'ha pescato
+    st.borsa.fill(b.m.s.oggetti.crea('scheggia_mistica', { quanti: 999 })); privato(e).uova = { tartaruga: 599 }; f.pescato(e, 3); expect([...b.m.entita.values()].some((x) => x.tipo === 'bottino')).toBe(true);
   });
   test('la garanzia: al triplo dei tentativi arriva di sicuro e poi riparte da zero', () => {
     const { b, e } = mondo(20), t = caduto(b, 'pietra', 20); privato(e).uova = { gufetto: 179 }; b.m.caso.prova = () => false; expect(b.m.s.famigli!.uova(t, [e]).map((c) => c.oggetto.id)).toEqual(['uovo_gufetto']); expect(privato(e).uova!.gufetto).toBeUndefined(); expect(b.m.s.famigli!.uova(t, [e])).toEqual([]);
@@ -65,7 +72,7 @@ describe('aprire un uovo', () => {
 
 describe('il Riccio del Saggio', () => {
   test('dal 15, vicino al Saggio, una volta sola; non si fonde', () => {
-    const { b, e } = mondo(14, { png: [{ id: 'saggio', x: 2, z: 0, dir: 0 }] }); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('livello'); e.g!.stato.livello = e.livello = 15; e.x = 40; expect(di(b, e, { azione: 'riccio' }).motivo).toBe('lontano'); e.x = 0;
+    const { b, e } = mondo(14, { png: [] }); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('livello'); e.g!.stato.livello = e.livello = 15; { const s = mondo(15, { png: [{ id: 'saggio', x: 2, z: 0, dir: 0 }] }); expect(di(s.b, s.e, { azione: 'riccio' }).motivo).toBe('famiglio.dal_saggio'); }   // con il Saggio c'è la sua missione
     expect(di(b, e, { azione: 'riccio' }).ok).toBe(true); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('famiglio.gia_riccio'); expect(b.m.s.famigli!.dai(e, 'riccio').motivo).toBe('famiglio.gia_riccio'); expect(lista(e)).toHaveLength(1);
     const r = lista(e)[0]!, v = { uid: 'z', specie: 'volpe', da: ['volpe'], ore: 30 }; r.ore = 30; expect(preventivoFusione(r, v, 30).motivo).toBe('famiglio.legato');
   });
