@@ -133,7 +133,7 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 ---
 
 ## 3. Famigli (pet) e fusione
-**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e l'Allevatrice sulla mappa (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
+**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e il nido accanto all'Allevatrice (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
 
 **Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
 
