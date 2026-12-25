@@ -65,3 +65,12 @@ def fermaglio(n=300):
     c = Creta(n, 1.0, 1.0); X, Y = np.meshgrid(c.x, c.y); q = np.abs(X) / .80 + np.abs(Y) / .98; c.m = (q < 1).astype(float); c.h = np.where(q < 1, .18 + .22 * np.clip((1 - q) / .10, 0, 1), 0); k = np.abs(q - .62); c.h -= .16 * np.clip(1 - k / .08, 0, 1)
     for a in range(4): t = a * math.pi / 2; c.corda([(0, 0), (.22 * math.cos(t) - .05 * math.sin(t), .26 * math.sin(t) + .05 * math.cos(t)), (.38 * math.cos(t), .46 * math.sin(t))], .10, .02, .40, .16, base=.22, spig=.5, spec=False)
     c.massa(0, 0, .14, .14, .72, k=.02); return dict(h=sfoca(c.h, .006 * c.p), m=sfoca(c.m, .006 * c.p), p=c.p)
+
+
+@functools.lru_cache(None)
+def fibbietta(n=260):
+    """Passante d'oro delle cinghie: cornice grossa, traversa con la spina e quattro teste di chiodo."""
+    c = Creta(n, 1.0, 1.0); X, Y = np.meshgrid(c.x, c.y); q = np.maximum(np.maximum(np.abs(X), np.abs(Y)), (np.abs(X) + np.abs(Y)) * .72); c.m = (q < .97).astype(float); H = .18 + .62 * np.sqrt(np.clip(1 - ((q - .76) / .22) ** 2, 0, 1)); H = np.maximum(H, .55 * np.clip(1.4 - np.abs(X) / .16, 0, 1) * (q < .8)); H = np.maximum(H, .75 * np.sqrt(np.clip(1 - (X / .13) ** 2, 0, 1)) * (np.abs(Y) < .8))
+    for a in (-1, 1):
+        for b in (-1, 1): H = np.maximum(H, .62 + .38 * np.sqrt(np.clip(1 - ((X - a * .66) ** 2 + (Y - b * .66) ** 2) / .028, 0, 1)) * ((X - a * .66) ** 2 + (Y - b * .66) ** 2 < .028))
+    c.h = np.where(c.m > .5, H, 0); return dict(h=sfoca(c.h, .008 * c.p), m=sfoca(c.m, .006 * c.p), p=c.p)
