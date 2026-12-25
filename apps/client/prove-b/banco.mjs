@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 const R = fileURLToPath(new URL('../../../', import.meta.url)), { chromium } = createRequire(R + 'tools/scatta.mjs')('playwright'), { createServer } = await import('vite');
 export const FORMATI = [['computer', 1280, 720, false, ''], ['telefono di lato', 844, 390, true, '&tocco=1&tacca=47'], ['telefono dritto', 390, 844, true, '&tocco=1&tacca=47'], ['inglese', 390, 844, true, '&tocco=1&lingua=en']];
 /** porta: una diversa per ogni prova. f riceve gli attrezzi di una pagina già pronta */
-export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI } = {}) {
+export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI, /** cosa preparare prima di aprire la pagina */ prima = null } = {}) {
   const foto = process.argv[2], server = await createServer({ root: R + 'apps/client', server: { port: porta, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: '/tmp/vite-b' + porta }); await server.listen();
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let male = 0, fatte = 0;
   try {
     for (const [nome, w, h, dita, extra] of formati) {
       const va = (che, si, altro = '') => { fatte++; if (!si) male++; console.log(si ? 'ok  ' : 'NO  ', nome + ': ' + che, si ? '' : altro); };
-      const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va('nessun errore di pagina', false, e.message));
+      const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va('nessun errore di pagina', false, e.message)); await prima?.(p);
       await p.goto(`http://localhost:${porta}/prove-b/interfaccia.html?attesa=100&momento=quieto${domanda}${extra}`, { timeout: 400000 }); await p.waitForFunction('window.PRONTO', null, { timeout: 400000 });
       const passo = (n = 1) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.PASSO(0.05); }, n);
       const a = {
