@@ -2,6 +2,7 @@
 // Uso: node finisci.mjs <cartella di lavoro> [guerriero|guerriera|ninja|ninja_f|eclissario|eclissario_f|sciamana|sciamana_f] [cartella d'uscita]
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, compactPrimitive, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { statSync, mkdirSync, readFileSync, existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+import { ginocchi } from '../ginocchi.mjs';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const [lav, quale = 'guerriero', dove] = process.argv.slice(2), maghi = ['eclissario', 'eclissario_f', 'sciamana', 'sciamana_f'], chi = ['ninja', 'guerriera', 'ninja_f', ...maghi].includes(quale) ? quale : 'guerriero', donna = chi === 'guerriera' || chi.endsWith('_f'); const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = dove ? dove + '/' : R + 'apps/client/public/modelli/personaggi/'; mkdirSync(P, { recursive: true });
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -37,6 +38,7 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
   const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
   await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi !== 'guerriero', rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
+  if (!maghi.includes(chi) && !chi.startsWith('ninja')) console.log('ginocchiere:', ginocchi(d));
   await io.write(a, d); console.log('FATTO', a.split('/').pop(), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }
 /** I due tagli di capelli in più, a tre livelli di dettaglio in un file solo e senza immagini: usano quelle del corpo. Con loro viaggiano i rettangoli dell'immagine dove stanno i capelli di base: il gioco (personaggi/tagli.ts) li toglie da lì. */
