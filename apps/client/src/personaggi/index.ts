@@ -209,7 +209,7 @@ export class Personaggio {
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
    */
   mossa(id: string, durata: number, k = 1) {
-    if (id === 'sale' || id === 'scende') { if (id === 'sale') this.sali(this.stadio, true); else this.scendi(true); return; }
+    if (id === 'sale' || id === 'scende') { this.deciso = performance.now() + 1500; if (id === 'sale') this.sali(this.stadio, true); else this.scendi(true); return; }
     if (this.lavori?.inSella) id = inSella(id);
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = this.corredo.mosse[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06 && !c.lavoro) return;      // stesso ordine arrivato due volte
@@ -458,14 +458,14 @@ export class Personaggio {
   get seduto() { return !!this.corso && /^seduto(_giu)?$/.test(this.corso.nome); }
   alzati() { if (this.seduto) this.lavoro('seduto_su'); }
   /** Quello che dice la scheda: 0 a piedi, 1-3 lo stadio del cavallo. Chi entra in vista già in sella appare in sella; chi sale lo fa con la mossa 'sale'. */
-  cavalca(stadio: number) { if (stadio) { this.stadio = stadio; if (!this.lavori?.inSella) this.sali(stadio, false); else this.lavori.chiama(stadio, () => {}); } else if (this.lavori && !(this.corso?.nome === 'sella_scende')) this.scendi(false); }
+  cavalca(stadio: number) { if (stadio) this.stadio = stadio; if (performance.now() < this.deciso) return; if (stadio) { if (!this.lavori?.inSella) this.sali(stadio, false); else this.lavori.chiama(stadio, () => {}); } else if (this.lavori && !(this.corso?.nome === 'sella_scende')) this.scendi(false); }
   get aCavallo() { return !!this.lavori?.inSella; }
   /** quanto la testa sta più in alto che a piedi, metri: la visuale sale insieme */
   get rialzo() { return this.lavori?.inSella ? 0.72 * this.lavori.su : 0; }
   private bacinoNelMondo = new THREE.Vector3(); private girata = 0; private dirSella = 0;
   /** il corpo cambia appoggio (terra o sella): si sposta tutto, ma il bacino riparte da dov'era */
   private trasloca(fai: () => void) { const b = this.ossa.get('pelvis')!; this.radice.updateMatrixWorld(true); this.bacinoNelMondo.setFromMatrixPosition(b.matrixWorld); fai(); this.radice.updateMatrixWorld(true); this.inerzia.riparti(b.parent!.worldToLocal(this.bacinoNelMondo)); }
-  private montaDa = 0;
+  private montaDa = 0; /** appena salito o sceso la scheda può essere ancora quella di prima: per un secondo e mezzo vale la mossa */ private deciso = 0;
   private sali(stadio: number, mossa: boolean) {
     this.montaDa = performance.now(); this.conKit(() => this.lavori!.chiama(stadio, () => { const L = this.lavori!; if (L.su > 0) return; this.mestiere = null; this.dirSella = this.radice.rotation.y; const tardi = (performance.now() - this.montaDa) / 1000; legaOssa(this.radice);
       this.trasloca(() => { L.scarto = mossa ? -DI_LATO : 0; L.su = mossa ? 0.0001 : 1; L.cavalca(0, 0, 0, this.corpo, this.suolo, 0); }); this.massa.pronta = false; for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; p.passo = 0; } this.lavoro(mossa ? 'sella_sale' : 'sella_fermo'); this.taglio = 18; if (mossa) { this.corso!.t = Math.min(0.2, tardi); L.cavallo!.mossa('sale'); L.sbuffo('cavallo_arriva'); } else this.corso = null; }));
