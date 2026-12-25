@@ -235,3 +235,21 @@ Regole da sapere per chi disegna:
 - **Un regno solo**: `dati/regole.json`, `regni.aperti` (oggi `["solenne"]`); `regnoAperto()` e `unRegnoSolo()` in `packages/shared`; opzione `regni` di `creaSimulazione`. Il server rifiuta un personaggio nuovo di un regno chiuso con `regno_chiuso`. Per aprire Umbrar basta aggiungerlo all'elenco.
 - **"La visuale segue il nemico"**: nelle impostazioni, scrive `localStorage['vaelora.cameraAiuto']` (`1` o `0`) e lancia su `window` l'evento `vaelora.cameraAiuto` con `detail` vero o falso. **Da fare (A)**: `addEventListener('vaelora.cameraAiuto', (e) => { vista.aiuto = e.detail; e.preventDefault(); })`. Finché nessuno chiama `preventDefault` la finestra dice "Vale dalla prossima volta che entri nel gioco".
 - **Tra una stanza e la zona** (server): il messaggio `perduto` fa salvare insieme chi ha perso e chi ha vinto, così se il server cade l'oggetto non sparisce e non si raddoppia.
+
+### Modelli dei mestieri e comandi nuovi (B ad A, 25/12/2026)
+File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un solo materiale con le sue immagini (colore, rilievo, metallo e ruvidità, brace), geometria meshopt e immagini KTX2 come i personaggi. Si caricano con il lettore normale, non con il materiale del mondo. Sorgente: `art/sorgenti/mestieri/ricetta.py`.
+
+| File | Alto | Dove va | Note |
+|---|---|---|---|
+| `vena_rame`, `vena_argento`, `vena_ferro_nero` | 1,0-1,2 m, larga 1,5-1,9 | entità `png` con `modello` uguale al nome del file | origine a terra, le pietre scendono già sotto il suolo. Due nodi: `roccia` e `metallo` |
+| `erba_salvia_del_borgo`, `erba_menta_di_fiume`, `erba_radice_di_giada`, `erba_fior_di_brace`, `erba_muschio_lunare` | 0,5-0,65 m | entità `png` con lo stesso `modello` | origine a terra; foglie a due facce. Possono ondeggiare piano con il vento |
+| `falo` | 0,86 m, largo 1,4 | punti `falo` | la brace è già accesa nel materiale; fiamma, fumo e luce li mette la A, partendo da 0,15 m sopra il centro. Il paiolo pende a 0,45 m |
+| `canna` | 2,6 m | in mano a chi pesca | come la sciabola: origine nel pugno, si allunga verso +Y; il nodo vuoto `punta` dice da dove parte la lenza |
+| `piccone` | 0,93 m | in mano a chi scava | origine nel pugno, si allunga verso +Y, le due punte lungo X |
+| `galleggiante` | 0,25 m | sull'acqua, sull'entità `acqua_lago` indicata da `dove` | origine sul pelo dell'acqua |
+
+- **Chi sta lavorando**: arriva già a tutti i vicini il messaggio `{ t: 'mestiere', chi, fa, dove }`: `fa` vale `pesca`, `scava`, `coglie` o `null` quando smette, `dove` è l'entità su cui lavora. Con quello la A mette in mano `canna` o `piccone`, nasconde l'arma, fa partire il gesto e gira il personaggio verso `dove`.
+- **Vena vuota**: oggi l'entità sparisce e ricompare altrove. Se preferite lasciare il sasso, si nasconde solo il nodo `metallo`.
+- **Comando nuovo**: `{ t: 'lavoro', fai: 'gioiello', cosa: 'anello_del_giuramento' }` dal Gioielliere. **Campo nuovo**: `mestiere.fine.preso.tesoro`, l'oggetto raro salito con il pesce.
+- **Immagini**: `icone/mestieri/*.webp` sono gli sfondi delle prove di mano; `icone/oggetti/*.webp` hanno le figure di pesci, esche, minerali, erbe, piatti e attrezzi.
+

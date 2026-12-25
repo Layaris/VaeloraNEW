@@ -382,6 +382,10 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 | Erbe | 2 per raccolta, 1,5 secondi, tornano dopo 120 | |
 | Cucina | 4 ricette: +5% vita, +8% vita, +5% corsa, +10% esperienza dai mostri, 30 minuti | l'ultimo valore è già scritto in `docs/14.5` |
 
+**Protezioni** (25/12, nel gioco): dalla pesca escono Sale dell'Espiazione (1 pesce su 200), Mantello del Viandante Senza Nome (1 su 1.000) e Anello del Giuramento (1 su 2.000); il Gioielliere fabbrica l'Anello con 10 Rame, 10 Argento e 5 Ferro Nero lavorati e gli Aurei che mancano per arrivare a 30 minuti di caccia. Scelte da confermare: docs/29 n. 46.
+
+**Finestre e figure** (25/12, nel gioco): lenza, piccone, erbe, falò, attrezzi e Gioielliere, in italiano e inglese, computer e telefono; 25 icone nostre e 12 modelli fatti in Blender (`apps/client/public/modelli/mestieri`), che nel mondo compaiono quando la parte A li mette.
+
 **Restano fuori** perché il documento non dice abbastanza: ora e tempo preferiti dei pesci (nel gioco non c'è ancora un orologio del giorno), conchiglie e perle, oggetti strani pescati, se i mestieri danno esperienza (`docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come).
 
 **Quanto rendono** (misurato il 25/12 con una mano media che lavora un'ora vera nella Valle con i luoghi proposti, `MISURE=1 npx vitest run packages/sim/src/mestieri/resa.test.ts`). Caccia = Aurei all'ora dello stesso livello in `docs/13.1`:
