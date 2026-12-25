@@ -6,7 +6,8 @@ import { accese, cosa, dentro, linea, regno, respira, scritto, tra } from './ban
 
 type Linea = Awaited<ReturnType<typeof dentro>>;
 const P1 = 'porto_franco/1', P2 = 'porto_franco/2', P3 = 'porto_franco/3', ORA = 3_600_000;
-beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); }); afterEach(() => { vi.restoreAllMocks(); });
+/** le prove partono sempre alle 10 di mattina in Italia: dalle 18 alle 19 c'è l'Ora del Mercante, che dimezza la tassa, e i conti cambierebbero da soli */ const MATTINA = Date.UTC(2026, 11, 26, 9);
+beforeEach(() => { vi.setSystemTime(MATTINA); vi.spyOn(console, 'error').mockImplementation(() => {}); }); afterEach(() => { vi.restoreAllMocks(); });
 /** il personaggio vivo, dovunque sia: l'ultima zona accesa che lo ha */
 const eroe = (nome: string) => { for (const s of [...accese].reverse()) for (const g of s.mondo.giocatori.values()) if (g.nome === nome) return g; throw new Error('non c’è ' + nome); };
 let n = 0;
