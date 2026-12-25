@@ -1,0 +1,90 @@
+# Stato della parte B (regole, mostri, oggetti, server, interfaccia, audio)
+
+Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da `claude/project-thread-wxorxm`. Niente è pubblicato e niente è unito.
+
+## Fatto e provato
+| Pezzo | Che cosa funziona | Prova |
+|---|---|---|
+| Formule e combattimento | formule uguali a `strumenti/formule.mjs`; attacco base a più colpi, schivata, 44 abilità, 80 varianti, reazioni tra classi, controlli, livelli, riposo, cambio Via dal 30 | `npx vitest run packages/shared packages/sim/src/combattimento` |
+| Mondo vivo | corpi che non si attraversano (GR4), mostri con turni e ritorno a casa, gruppo fino a 8 con ruoli e catena, 19 Pietre con la loro legge, Pietra d'Oro e Muta, Covi e mostri speciali | `npx vitest run packages/sim/src/mostri packages/sim/src/pietre packages/sim/src/gruppo packages/sim/src/prove` |
+| Oggetti | 444 voci di catalogo, borsa, bottino, Fabbro (mai oltre -1), botteghe, magazzino, dado, Rinnovo | `npx vitest run packages/sim/src/oggetti` |
+| Tra giocatori | scambio diretto, duello con scommessa in tre round, modalità di combattimento e titoli | `npx vitest run packages/sim/src/oggetti packages/sim/src/combattimento` |
+| Mestieri | pesca, vene, erbe, cucina, attrezzi e raffinazione, con la finestra. **Accesi il 25/12.** Nella Valle si vedono appena la mappa ha i luoghi (docs/CONTRATTI.md, ultima voce) | `npx vitest run packages/sim/src/mestieri`, `node apps/client/prove-b/mestieri.prova.mjs` |
+| Cavalcatura | prestito dal 10, propria dal 25, fischio, finestra dello Stalliere (la persona manca sulla mappa) | `npx vitest run packages/sim/src/cavalcatura`, `node apps/client/prove-b/sella.prova.mjs` |
+| Ricerche del Saggio | un oggetto per consegna, tre al giorno, bonus per sempre; seconda pagina nella finestra del Saggio (la persona manca sulla mappa) | `npx vitest run packages/sim/src/ricerche`, `node apps/client/prove-b/ricerche.prova.mjs` |
+| Tempesta di Pietre | sabato e domenica alle 17 italiane, una Pietra ogni 20 secondi per 30 minuti. Se nessuno le rompe, nella Valle ne stanno circa 30 e poi si aspetta | `npx vitest run packages/sim/src/pietre` |
+| Zone in fermento | due per mappa, cambiano ogni due ore. **Spente**: manca a che cosa va il 15% | `npx vitest run packages/sim/src/mondo` |
+| Gioco da soli | la simulazione gira in un Web Worker e salva nel dispositivo ogni 5 secondi e subito dopo ogni gesto riuscito | `node tools/b/prova-insieme.mjs` (38 su 38 su computer e telefono finto), `node tools/b/prova-bottega.mjs` |
+| Server | una stanza per zona e una per conto, solo in locale con `wrangler dev`; rientro, cambio canale, gruppo che resta | `npm run prova -w @vaelora/server`, `node apps/server/prove/rientro-gruppo.mjs`, `node tools/b/prova-due.mjs` |
+| Accesso e conto | solo in locale: e-mail finta con codice, ospite 30 giorni, codice di recupero, dispositivi, nomi unici, limiti per indirizzo, registro dei movimenti, magazzino del conto, segnala e "non leggere più", pulsante dei canali con quanti ci giocano | `npm run prova:accesso -w @vaelora/server`, `node apps/client/prove-b/accesso.prova.mjs` (52 su 52, computer e telefono finto) |
+| Folla | nessun limite di giocatori per canale; chi colpisce o è colpito si vede sempre. Mille che si combattono in 12 m: 35-39 ms di media sui 50 di ogni passo, con picchi di mezzo secondo più alti (docs/21.16) | `packages/sim/src/prove/folla.test.ts`, `veloce.test.ts`, `tools/b/folla.mjs`, `tools/b/impronta-folla.mjs`, `tools/b/giocatori-finti.mjs` |
+| Amici e sussurri tra canali | chi gioca in un altro canale si vede tra gli amici, con il canale; i sussurri arrivano; bloccare e togliere valgono da tutti i canali; un'amicizia nuova si salva subito per tutti e due | `apps/server/src/accesso.test.ts`, `apps/server/prove/accesso.mjs` |
+| Server sotto assalto | rientri a raffica, lo stesso conto da due dispositivi, gli stessi Aurei e la stessa roba spesi in più posti insieme, messaggi rotti, enormi e a valanga: niente si perde e niente si raddoppia. I limiti di chat, operazioni e segnalazioni sono della persona, non del collegamento: uscire e rientrare non li azzera | `npx vitest run apps/server/src/assalto.test.ts` (`SEMI` e `GIRI` per insistere) |
+| Borsa a parte | materiali e cose da consegnare fuori dalle 180 caselle, con la loro linguetta | `npx vitest run packages/sim/src/oggetti`, `node apps/client/prove-b/materiali.prova.mjs` (24 su 24) |
+| Vita sociale | menu sugli altri giocatori, equipaggiamento da guardare, amici, sussurri, blocco, richieste degli altri, fumetti | `npx vitest run packages/sim/src/sociale`, `node apps/client/prove-b/sociale.prova.mjs` (145 su 145) |
+| Aiutarsi | rialzare un compagno, Lacrima dell'Eco, cercare compagni, il capo che chiama tutti a sé | `npx vitest run packages/sim/src/giocatore packages/sim/src/gruppo`, `node apps/client/prove-b/caduta.prova.mjs`, `cerca.prova.mjs` |
+| Frammenti d'Eco | si mettono nelle caselle, si fondono tre in uno, si ripara la casella incrinata; toglierli è spento | `npx vitest run packages/sim/src/oggetti`, `node apps/client/prove-b/echi.prova.mjs` |
+| Comodità | barra veloce su due pagine, pozioni da sole, dividere una pila, riprendere i punti abilità, mostrare in chat, sei segnalibri per mappa, camminare piano | `node apps/client/prove-b/veloce.prova.mjs`, `maestro.prova.mjs`, `mostra.prova.mjs`, `segnalibri.prova.mjs`, `gesti.prova.mjs` |
+| Libri che possono fallire | 10 passi per grado; una lettura riesce 7 volte su 10 verso B e 5 verso A, il libro va sempre, i passi non scendono. La finestra lo dice prima e mostra com'è andata | `npx vitest run packages/sim/src/oggetti/usa.test.ts`, `node apps/client/prove-b/libro.prova.mjs` (106 su 106) |
+| Bottino delle Pietre a scaglioni | rari, Cuori, schegge, grado del Frammento e Pietra del Ricordo crescono al 25, 45 e 70 | `npx vitest run packages/sim/src/oggetti`, `node strumenti/bilanciamento.mjs` |
+| Gesti | sedersi, salutare, e in due ballo, abbraccio, sfida. Il movimento del corpo manca (parte A): per ora si legge in chat | `npx vitest run packages/sim/src/sociale`, `node apps/client/prove-b/gesti.prova.mjs` |
+| Segno sopra chi ha una missione | pergamena oro, azzurra o grigia, anche su minimappa e mappa. Nella mappa manca il Capitano della Guardia | `node apps/client/prove-b/segno.prova.mjs` |
+| Pronti ma **spenti** | Bacheca del Borgo e Corno del Branco: mancano incarichi e numeri (`docs/35`, punto 27) | `npx vitest run packages/sim/src/missioni packages/sim/src/oggetti/corno.test.ts` |
+| Pronti ma **spenti**, da approvare | modalità Vendetta (10 minuti) e cancellazione del personaggio (7 giorni, codice via e-mail, si può annullare) | `npx vitest run packages/sim/src/combattimento apps/server`, `node apps/client/prove-b/cancella.prova.mjs` (46 su 46) |
+| Nomi sopra la testa | tutti, solo i vicini, solo il bersaglio; con Y premuto si vedono tutti | `node apps/client/prove-b/nomi.prova.mjs` (54 su 54) |
+| Bancarella | si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
+| Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
+| Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
+| Unione con la parte A | il ramo base della sera del 24/12 è già unito nel nostro; il gioco parte con Borgo, Guerriero e interfaccia insieme | tipi puliti; 929 prove passate e 1 saltata; controlli puliti; `npm run costruisci` riesce |
+
+## Grafica: voti del revisore
+Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 UTC: "si manda a 85 ogni cosa va e poi ti dico"); poi decide lui se correggere ancora.
+
+| Pezzo | Primo voto | Ora | Stato |
+|---|---|---|---|
+| Interfaccia | 69 | 87 | mandata, aspetta il suo parere |
+| Icone degli oggetti (142) | 82 | 88 | mandate, aspettano il suo parere |
+| Lupo, Orso, Cinghiale, Volpe | 64, 78, 70, 83,5 | 85,3 | mandati; voto su modello e pose, non sui video |
+| Scheletro (Ossuto Errante) | 62 | 85,3 | mandato, al quinto giro |
+| Fondo della fucina | 80 | 87 | mandato |
+| Maestro delle Vie e Saggio | 70 | 86 | mandati |
+| Nomi, grado e modalità (gioco 3D) | 76 | 87 | mandati, aspettano il suo parere |
+| Cacce e arma sul Fabbro (gioco 3D) | 81 e 78 | 89 | mandati, aspettano il suo parere |
+| Archi | 82 | 88 | mandati |
+| Ingresso e creazione del personaggio | - | 87 | mandato |
+| Amici, menu e fumetti | - | 88 | mandati |
+| Bancarella | - | 88 | mandata |
+| Storia: dialogo e finestra Missioni | 82 | 88 | meccanismo pronto; la trama è una bozza che aspetta il sì di Daniele ed è **spenta** |
+| Cerca al mercato | - | 87 | mandata |
+| Icone delle Ricerche | - | 87 | mandate |
+| Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
+
+Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
+
+## Misure
+- Livello 5 in 12,5–14 minuti di caccia (la curva ne prevede 14,3). Combattimento al livello 5: 1,78 s contro 1,80 previsti.
+- Simulazione con 100 giocatori: 0,66 ms medi a passo (il passo dura 50 ms). Mille giocatori: tabella in docs/21.16. Reggono sparsi, a caccia e anche a combattersi tutti insieme in 12 metri (35-39 ms di media sui 50), tranne nel mezzo secondo in cui tutti usano le abilità insieme (90-130 ms). Su Cloudflare vero non è mai stato provato. Consumo e costi stimati su Cloudflare: docs/31.
+- Rete per giocatore a caccia: 3,5–3,8 messaggi/s e 31 B/s in salita, 9,8 messaggi/s e circa 595 B/s in discesa.
+- Memoria ferma tra 8,1 e 8,8 MB in una partita simulata di 65 minuti.
+
+## Prove sul gioco unito, 24/12
+- La mappa nuova ha spostato gli abitanti: le prove ora leggono i posti dalla mappa e girano attorno alle case (`tools/b/strade.mjs`). Il giocatore finto della simulazione restava fermo contro una casa: ora la aggira.
+- Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
+- Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
+- Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
+
+## Non fatto
+- Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
+- Famigli: niente nel gioco, aspettano il punto 3 di `docs/35`.
+- Ordini d'acquisto e aste: mancano dei numeri (`docs/35`, punto 26).
+- Bancarella e mercato: manca il modello 3D. A Porto Franco e nella capitale non c'è ancora una mappa, quindi oggi nel gioco vero non si può aprire da nessuna parte; nel Borgo è una proposta (punto 8).
+- Server: passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
+- Non provato: Cloudflare vero, telefoni veri, rete mobile.
+
+## Dubbi da decidere (con la proposta)
+1. **Equilibrio tra le Vie nei duelli.** Negli strumenti le otto Vie stanno tra 47 e 52%; nella simulazione vera la Lama Oscura vince solo il 26% e la Fenice il 65%. Fattore proposto e misure in `docs/35`, punto 24. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
+2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
+3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
+4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
+5. **Quanti se ne vedono nella folla**: proposta 120 (docs/29, n. 29, con le misure a più valori).
+6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).

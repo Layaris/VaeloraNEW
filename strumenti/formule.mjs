@@ -1,7 +1,7 @@
 // Formule di gioco di Vaelora. Una sola copia: la usano il server, il client (solo per mostrare i numeri) e il simulatore.
 // Quando il progetto parte, questo file diventa packages/shared/src/formule.ts.
 
-export const LIVELLO_MASSIMO = 99;
+export const LIVELLO_MASSIMO = 100;
 
 // Moltiplicatore delle statistiche base dell'oggetto, da +0 a +9
 export const MOLT_PIU = [1, 1.05, 1.10, 1.16, 1.23, 1.31, 1.40, 1.52, 1.66, 1.85];
@@ -76,7 +76,9 @@ export function espRelativa(diff) {
 }
 
 // Massimo di esperienza che un'uccisione può dare, come quota del livello
-export const tettoUccisione = (lv) => (lv < 30 ? 0.20 : 0.10);
+/** quanta parte del livello può dare al massimo una sola uccisione (dati/regole.json, esperienza.tettoPerUccisione) */
+export const TETTI_UCCISIONE = [[5, 0.20], [10, 0.10], [20, 0.05], [30, 0.03], [50, 0.02], [100, 0.01]];
+export const tettoUccisione = (lv) => (TETTI_UCCISIONE.find(([fino]) => lv <= fino) ?? TETTI_UCCISIONE.at(-1))[1];
 
 // ---------------------------------------------------------------- esperienza condivisa (vedi docs/01)
 export const BONUS_GRUPPO = [0, 0, 0.20, 0.40, 0.55, 0.70, 0.85, 1.00, 1.15];   // indice = giocatori vicini e attivi

@@ -167,8 +167,8 @@
    "classi": "ninja"
   },
   {
-   "tipo": "balestra",
-   "nome": "Balestra",
+   "tipo": "arco",
+   "nome": "Arco",
    "classi": "ninja"
   },
   {
@@ -246,7 +246,7 @@
    1,
    2
   ],
-  "balestra": [
+  "arco": [
    2,
    2
   ],
@@ -271,7 +271,7 @@
   "Lama del Re Sepolto",
   "Spadone Ossidiano",
   "Zanne della Cripta",
-  "Balestra dei Tumuli",
+  "Arco dei Tumuli",
   "Scettro del Re Sepolto",
   "Corazza Ossidiana",
   "Corona Spezzata"
@@ -330,6 +330,26 @@
   {
    "nome": "Lacrima dell'Eco",
    "effetto": "alla prossima morte non perdi esperienza"
+  },
+  {
+   "nome": "Corno del Branco",
+   "effetto": "i mostri vicini vengono tutti verso di te"
+  },
+  {
+   "nome": "Sale dell'Espiazione",
+   "effetto": "+500 Fama, solo sotto zero, uno al giorno"
+  }
+ ],
+ "protezioni": [
+  {
+   "nome": "Anello del Giuramento",
+   "posto": "anello",
+   "effetto": "quando dovresti perdere un oggetto si spezza lui, una volta sola"
+  },
+  {
+   "nome": "Mantello del Viandante Senza Nome",
+   "posto": "mantello",
+   "effetto": "nasconde il tuo titolo agli altri, non protegge da niente"
   }
  ],
  "pergamene": [
@@ -365,6 +385,81 @@
   "pergamenaIncisioneDal15": 0.0015,
   "frammentoEcoDal25": 0.001,
   "oggettoRicerca": 0.02,
+  "_notaAnello": "anelloElite, solo dalle élite: 30 minuti di caccia (docs/35, 1) / il tempo di un'élite, 8 volte la vita di un mostro normale a 1.000 mostri l'ora = 29 secondi. Ricavato, da confermare.",
+  "anelloElite": 0.016,
   "protezioneSfortuna": "per gli oggetti rari dei boss: dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione, si azzera quando cade"
- }
+ },
+ "botteghe": {
+  "_nota": "Prezzi dei PNG e che cosa vende ogni bottega. mostriPerPezzo: quanti mostri del suo livello servono per pagare un pezzo comune, per il peso del tipo. valore: mostri uccisi per le altre voci. pozioneOltre: la pozione costa l'incasso medio di un mostro tanti livelli sopra la taglia. Numeri di partenza, da approvare.",
+  "mostriPerPezzo": 40,
+  "peso": {
+   "arma": 1.6,
+   "armatura": 1.4,
+   "mano2": 1,
+   "elmo": 1,
+   "stivali": 0.8,
+   "bracciali": 0.8,
+   "collana": 0.8,
+   "orecchini": 0.8,
+   "cintura": 0.7
+  },
+  "pozioneOltre": 5,
+  "valore": {
+   "materiale": 1.5,
+   "scheggia": 30,
+   "cuore": 200,
+   "aiuto": 100,
+   "libro": 40,
+   "pergamena": 60,
+   "consumabile": 6,
+   "frammento": 60
+  },
+  "quotaVendita": 0.2,
+  "venditaPerGrado": 0.5,
+  "pila": 200,
+  "vende": {
+   "mercante_generale": [
+    "pergamena_del_rinnovo",
+    "pergamena_del_ritorno",
+    "pozione",
+    "collana",
+    "orecchini",
+    "bracciali",
+    "cintura"
+   ],
+   "mercante_stoffe": [
+    "armatura",
+    "elmo",
+    "stivali"
+   ],
+   "maestro_armi": [
+    "arma",
+    "mano2"
+   ],
+   "pescatore": [
+    "esca"
+   ],
+   "saggio": [
+    "lacrima_dell_eco"
+   ]
+  }
+ },
+ "corredoIniziale": {
+  "pozioni": {
+   "vita": 20,
+   "mana": 10
+  }
+ },
+ "insieme": [
+  {
+   "pezzi": 3,
+   "bonus": "vita %",
+   "valore": 3
+  },
+  {
+   "pezzi": 5,
+   "bonus": "attacco %",
+   "valore": 3
+  }
+ ]
 }

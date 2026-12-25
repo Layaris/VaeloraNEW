@@ -1,0 +1,41 @@
+// Unico punto in cui il codice legge dati/*.json. Nessun numero di gioco si copia altrove.
+import classi from '../../../dati/classi.json' with { type: 'json' };
+import curva from '../../../dati/curva-livelli.json' with { type: 'json' };
+import economia from '../../../dati/economia.json' with { type: 'json' };
+import eventi from '../../../dati/eventi.json' with { type: 'json' };
+import frammenti from '../../../dati/frammenti-eco.json' with { type: 'json' };
+import cavalcature from '../../../dati/cavalcature-famigli.json' with { type: 'json' };
+import famigli from '../../../dati/famigli.json' with { type: 'json' };
+import cacce from '../../../dati/missioni-caccia.json' with { type: 'json' };
+import gruppo from '../../../dati/gruppo.json' with { type: 'json' };
+import incisioni from '../../../dati/incisioni.json' with { type: 'json' };
+import mappe from '../../../dati/mappe.json' with { type: 'json' };
+import mostri from '../../../dati/mostri.json' with { type: 'json' };
+import oggetti from '../../../dati/oggetti.json' with { type: 'json' };
+import pietre from '../../../dati/pietre-mistiche.json' with { type: 'json' };
+import potenziamento from '../../../dati/potenziamento.json' with { type: 'json' };
+import ricerche from '../../../dati/ricerche.json' with { type: 'json' };
+import regole from '../../../dati/regole.json' with { type: 'json' };
+import commercio from '../../../dati/commercio.json' with { type: 'json' };
+import sociale from '../../../dati/sociale.json' with { type: 'json' };
+
+export interface VoceCurva {
+  livello: number; expPerSalire: number; /** minuti di caccia da soli per salire da qui */ minutiDaSolo: number;
+  mostro: { vita: number; attacco: number; difesa: number; esperienza: number; aurei: number };
+  giocatoreTipico: { attacco: number; difesa: number; vita: number; critico: number; dps: number; potenziamentoMedio: number };
+  vitaPietra: number;
+}
+export interface TipoMostro { vita: number | string; attacco: number; esperienza: number; aurei: number; ricomparsa: number }
+export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string; /** approvato, ma senza branchi sulla mappa: le Cacce non lo chiedono */ daPosare?: boolean; /** nasce solo con un altro mostro */ compagno?: boolean }
+export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
+
+export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio, famigli } as const;
+export const CURVA = curva.livelli as VoceCurva[];
+export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
+export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
+export const MOSTRI = new Map((mostri.mostri as DatoMostro[]).map((m) => [m.id, m]));
+/** i prati dei principianti di una mappa (docs/11.1): le radure dove vivono i mostri della sua zona che finisce prima della modalità Libera */
+export function pratiDi(mappa: string, branchi: readonly { mostro: string; x: number; z: number; raggio: number }[]): { x: number; z: number; raggio: number }[] {
+  const zone = new Set((mappe.mappe.find((m) => m.id === mappa)?.zone ?? []).filter((z) => z.livelli[1]! <= regole.pvp.libera.livelloMinimo).map((z) => z.id)); return branchi.filter((b) => zone.has(MOSTRI.get(b.mostro)?.zona ?? '')).map(({ x, z, raggio }) => ({ x, z, raggio }));
+}
+export const PIETRE = new Map((pietre.pietre as DatoPietra[]).map((p) => [p.id, p]));

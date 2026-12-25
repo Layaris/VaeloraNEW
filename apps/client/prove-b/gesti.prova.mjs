@@ -1,0 +1,19 @@
+// Gesti e camminare piano (docs/16.1, 17.8). Uso: node apps/client/prove-b/gesti.prova.mjs [cartella per le immagini]
+import { banco } from './banco.mjs';
+await banco('gesti', 5208, async ({ p, va, dita, clic, evento, detti, scatta, passo, avvisa, grandi, en }) => {
+  const d = p.locator('.domanda'), piu = p.locator('.piu-chat'), ultima = p.locator('.righe .r').last(), carta = p.locator('.invito.si');
+  const apriScelta = async () => { if (dita) await clic(p.locator('.chat')); else await p.locator('.chat .campo').focus(); await passo(); await clic(piu); await clic(d.locator('.scelte-m .bt').last()); };
+  await apriScelta(); va('da soli: siediti e saluta', (await d.locator('.gesti-g .bt').count()) === 2, await d.innerText()); if (dita) va('si toccano bene', await grandi('.gesti-g .bt')); await scatta('1-da-soli'); await detti(); await clic(d.locator('.gesti-g .bt').nth(1)); va('saluta', (await detti('gesto'))[0]?.id === 'saluto');
+  await evento({ t: 'gesto', chi: 1, id: 'saluto' }); va('si legge in chat', /Aldric (saluta|waves)/.test(await ultima.innerText()), await ultima.innerText()); if (dita) await p.evaluate(() => document.activeElement?.blur());
+  // qualcuno accanto
+  await p.evaluate(() => window.ACCANTO(3)); await passo(2);
+  await apriScelta(); va('in due: tre gesti con il suo nome', (await d.locator('.gesti-g .bt').count()) === 5 && /Kestrel/.test(await d.innerText()), await d.innerText()); await scatta('2-in-due'); await detti(); await clic(d.locator('.gesti-g .bt').nth(2)); { const g = (await detti('gesto'))[0]; va('chiede il ballo', g?.id === 'ballo' && g.con === 3, JSON.stringify(g)); }
+  await evento({ t: 'esito', op: 'gesto', ok: true, motivo: 'gesto.chiesto', dati: { nome: 'Kestrel' } }); va('dice che aspetta', await avvisa(/Kestrel (deve rispondere|has to answer)/));
+  await evento({ t: 'gesto_invito', da: 3, nome: 'Kestrel', id: 'abbraccio' }); va('arriva la richiesta', /Kestrel/.test(await carta.innerText())); if (dita) va('i pulsanti si toccano bene', await grandi('.invito.si .bt')); await scatta('3-richiesta'); await detti(); await clic(carta.locator('.bt.forte')); { const g = (await detti('gesto'))[0]; va('risponde con lo stesso gesto', g?.id === 'abbraccio' && g.con === 3, JSON.stringify(g)); } va('la richiesta si chiude', (await carta.count()) === 0);
+  await evento({ t: 'gesto', chi: 1, id: 'abbraccio', con: 3 }); va('in chat i due nomi', /Aldric.*Kestrel/.test(await ultima.innerText()), await ultima.innerText());
+  // dal menu del giocatore
+  if (dita) await p.evaluate(() => document.activeElement?.blur()); const r = await p.evaluate(() => { const q = window.DOVE(3, 1.2); return { x: q.x, y: q.y }; });
+  if (dita) { const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [r] }); await p.waitForTimeout(600); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } else await p.mouse.click(r.x, r.y, { button: 'right' }); await passo(); const voce = p.locator('.menu-persona.si button', { hasText: en ? 'An emote together' : 'Un gesto insieme' }); va('la voce è nel suo menu', (await voce.count()) === 1); await scatta('4-menu'); await clic(voce); va('lì solo quelli in due', (await d.locator('.gesti-g .bt').count()) === 3); await clic(d.locator('.bt').last());
+  // camminare piano: X, solo con la tastiera
+  if (!dita) { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.down('KeyW'); await passo(); await detti(); await p.keyboard.press('KeyX'); await passo(); let m = (await detti('muovi'))[0]; va('X: va piano', m && Math.abs(m.y - 2.4 / 6.2) < 0.01, JSON.stringify(m)); va('lo dice', await avvisa(/Cammini piano/)); await p.keyboard.press('KeyX'); await passo(); m = (await detti('muovi'))[0]; va('X di nuovo: corre', m?.y === 1, JSON.stringify(m)); await p.keyboard.up('KeyW'); await passo(); }
+});

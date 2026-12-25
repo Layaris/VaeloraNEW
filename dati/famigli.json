@@ -1,0 +1,66 @@
+{
+ "_nota": "I famigli (docs/14.2, numeri approvati da Daniele il 25/12/2026 in docs/35 punto 3). Le percentuali sono quelle da Adulto e valgono solo contro i mostri. Quello che i documenti non dicono sta in 'scelti' o ha una sua nota: elenco in docs/29.",
+ "dalLivello": 15,
+ "stadi": [
+  { "id": "cucciolo", "nome": "Cucciolo", "forza": 0.5, "ore": 0 },
+  { "id": "giovane", "nome": "Giovane", "forza": 0.75, "ore": 10 },
+  { "id": "adulto", "nome": "Adulto", "forza": 1, "ore": 30 }
+ ],
+ "crescita": {
+  "_nota": "Il famiglio attivo cresce col 10% dell'esperienza dei mostri, in più rispetto a quella del padrone. 'ore' negli stadi: ore di caccia al livello del famiglio che servono per arrivarci (scelta mia, docs/29). Chi caccia più in alto lo fa crescere prima.",
+  "quota": 0.1,
+  "quotaMostri": 0.8
+ },
+ "tetti": { "utilita": 0.08, "aurei": 0.1, "velocita": 0.15 },
+ "utilita": {
+  "raccolta": { "nome": "Raccolta", "metri": 5 },
+  "segnala": { "nome": "Segnalazione" },
+  "esperienza": { "nome": "Esperienza", "velocita": true },
+  "bersaglio": { "nome": "Attacco", "velocita": true },
+  "difesa": { "nome": "Protezione" },
+  "aurei": { "nome": "Aurei" },
+  "area": { "nome": "Attacco ad area", "velocita": true },
+  "grossa": { "nome": "Caccia grossa", "velocita": true },
+  "danno": { "nome": "Danno", "velocita": true }
+ },
+ "specie": [
+  { "id": "riccio", "nome": "Riccio Cercatutto", "rarita": "comune", "livello": 15, "utilita": { "raccolta": 0 }, "legato": true, "fonte": { "che": "saggio" } },
+  { "id": "gufetto", "nome": "Gufetto delle Nebbie", "rarita": "comune", "livello": 20, "utilita": { "segnala": 0 }, "fonte": { "che": "pietra", "dalLivello": 15, "uno": 60 } },
+  { "id": "volpe", "nome": "Volpe di Luce", "rarita": "raro", "livello": 30, "utilita": { "esperienza": 0.05 }, "fonte": { "che": "pietra", "dalLivello": 30, "uno": 300 } },
+  { "id": "lupacchiotto", "nome": "Lupacchiotto di Cenere", "rarita": "raro", "livello": 30, "utilita": { "bersaglio": 0.05 }, "fonte": { "che": "nome", "uno": 100 } },
+  { "id": "tartaruga", "nome": "Tartaruga di Giada", "rarita": "raro", "livello": 35, "utilita": { "difesa": 0.05 }, "fonte": { "che": "pesca", "uno": 200, "spenta": true } },
+  { "id": "gazza", "nome": "Gazza d'Argento", "rarita": "raro", "livello": 40, "utilita": { "aurei": 0.1 }, "fonte": { "che": "covo", "uno": 250 } },
+  { "id": "lucertola", "nome": "Lucertola di Brace", "rarita": "prezioso", "livello": 50, "utilita": { "area": 0.08 }, "fonte": { "che": "nido", "uno": 60, "spenta": true } },
+  { "id": "lince", "nome": "Lince d'Ombra", "rarita": "prezioso", "livello": 60, "utilita": { "grossa": 0.08 }, "fonte": { "che": "dungeon", "dalLivello": 60, "uno": 80, "spenta": true } },
+  { "id": "leoncino", "nome": "Leoncino delle Lanterne", "rarita": "leggendario", "livello": 75, "utilita": { "esperienza": 0.08, "raccolta": 0 }, "fonte": { "che": "capo", "dalLivello": 70, "uno": 300 } },
+  { "id": "draghetto", "nome": "Draghetto di Carta", "rarita": "leggendario", "livello": 80, "utilita": { "danno": 0.08, "esperienza": 0.05 }, "fonte": { "che": "raid", "uno": 150, "spenta": true } }
+ ],
+ "rarita": [
+  { "id": "comune", "nome": "Comune", "colore": "#E6E6E6", "oggetto": "comune" },
+  { "id": "raro", "nome": "Raro", "colore": "#B06CFF", "oggetto": "raro" },
+  { "id": "prezioso", "nome": "Prezioso", "colore": "#FF6F91", "oggetto": "raro" },
+  { "id": "leggendario", "nome": "Leggendario", "colore": "#FF9A3C", "oggetto": "leggendario" }
+ ],
+ "uova": { "_nota": "Dopo tante volte i tentativi medi l'uovo arriva di sicuro.", "garanzia": 3 },
+ "fusione": {
+  "_nota": "riuscita e ore di caccia per il costo, secondo quante utilità avrà quello nuovo. Dopo tanti fallimenti di fila il successivo riesce. forza: quanto vale ogni utilità in un famiglio fuso. Se fallisce si perdono tutti e due (Daniele, docs/00).",
+  "dalLivello": 30,
+  "massimo": 3,
+  "forza": 0.8,
+  "stadioMinimo": 2,
+  "fallimentiDiFila": 3,
+  "tieniSecondi": 2,
+  "riuscita": { "2": 0.7, "3": 0.45 },
+  "ore": { "2": 1, "3": 3 }
+ },
+ "scelti": {
+  "_nota": "Misure che i documenti non dicono, scelte da chi ha costruito e segnate in docs/29: non cambiano quanto rende un famiglio. attaccaOgni: secondi tra due attacchi (il danno è quello promesso, raccolto nel frattempo). raccoglieOgni: secondi tra due oggetti. areaMetri: attorno al padrone. segnalaOgni e segnalaMetri: come l'icona delle Pietre sulla minimappa. pauraSecondi: dopo uno scontro con un giocatore resta spento.",
+  "attaccaOgni": 2,
+  "raccoglieOgni": 0.5,
+  "areaMetri": 8,
+  "segnalaOgni": 5,
+  "segnalaMetri": 250,
+  "pauraSecondi": 10,
+  "massimo": 200
+ }
+}

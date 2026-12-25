@@ -11,6 +11,9 @@ import mostri from '../../../../dati/mostri.json';
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 const RITARDO = 0.1;
+/** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
+const CORSA_M = 7;
+export const ripartenza = (u: { t: number; x: number; z: number }, r: { x: number; z: number }, ora: number) => Math.max(u.t, ora - Math.max(0.1, Math.hypot(r.x - u.x, r.z - u.z) / CORSA_M));
 /** quanto un'abilità sposta chi la prende (metri disegnati) e di che colore è il colpo */
 const PESO: Record<string, { urto: number; colore?: keyof typeof COLORI; /** metri di balzo */ su?: number; /** finisce a terra e si rialza */ cade?: boolean; /** le zampe cedono */ cede?: boolean; /** spinta nella direzione di corsa di chi attacca */ corsa?: boolean; /** il vento lo fa girare su se stesso, in radianti */ gira?: number; /** chi è di lato viene buttato di lato */ apre?: boolean; /** si schiaccia a terra e trema */ trema?: boolean; /** si storce: un colpo a destra, il prossimo a sinistra */ storce?: number; /** secondi per rimettersi */ lungo?: number }> = {
   carica_leone: { urto: 2.2, colore: 'brace', su: 0.55, cade: true, corsa: true }, fendente_sole: { urto: 1.45, su: 0.34, apre: true, storce: 0.3, lungo: 0.85 }, ruota_tempesta: { urto: 0.75, su: 0.2, gira: 1.7, lungo: 0.7 }, colpo_spaccaguardia: { urto: 1.6, colore: 'bronzo', su: 0.2, lungo: 0.8 },
@@ -34,7 +37,7 @@ export class Regista {
       case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
       case 'foto': {
         const s = this.t - e.ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005);
-        for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) { continue; } const u = a.foto[a.foto.length - 1]; if (u && e.ora - u.t > 0.16) a.foto.push({ ...u, t: e.ora - 0.1 }); else if (!u) a.foto.push({ t: e.ora - 0.1, x: a.x, z: a.z, dir: a.dir }); /* chi sta fermo non manda righe: riparte da dov'era */ a.foto.push({ t: e.ora, x: r.x, z: r.z, dir: r.dir }); if (a.foto.length > 12) a.foto.shift(); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
+        for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) { continue; } const u = a.foto[a.foto.length - 1]; if (u && e.ora - u.t > 0.16) { const da = ripartenza(u, r, e.ora); if (da > u.t) a.foto.push({ ...u, t: da }); } else if (!u) a.foto.push({ t: e.ora - 0.1, x: a.x, z: a.z, dir: a.dir }); /* chi sta fermo non manda righe: riparte da dov'era */ a.foto.push({ t: e.ora, x: r.x, z: r.z, dir: r.dir }); if (a.foto.length > 12) a.foto.shift(); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
         break;
       }
       case 'mossa': if (e.chi !== this.io) { const a = this.attori.get(e.chi); if (a) { a.corpo?.mossa(e.mossa, e.durata); if (a.scheda.tipo === 'giocatore') { a.dir = e.dir; this.effetti.mossa(e.mossa, this.autore(a), e.durata); } } } break;

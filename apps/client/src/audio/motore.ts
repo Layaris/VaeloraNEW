@@ -1,0 +1,143 @@
+// Motore: dispensa dei suoni cotti, voci con posizione, gruppi, riverbero, compressore e tetto. Funziona su AudioContext e OfflineAudioContext.
+import { creaCaso } from '@vaelora/shared';
+import { BRANI, STRATI, type Brano, type Nota, type Strato } from './musica.ts';
+import { PERCUSSIONI, RICETTE, STRUMENTI } from './ricette.ts';
+import { filtro, inviluppo, rumore, SR, type Suono } from './sintesi.ts';
+
+export type Punto = { x: number; y: number; z: number };
+export type Gruppo = 'effetti' | 'musica' | 'ambiente';
+/** metri entro cui un suono è pieno, e portata normale (docs/23.7) */
+const VICINO = 4, PORTATA = 45;
+const COPIE = 3, FINESTRA_COPIE = 0.1, ABBASSA_DB = 0.5, ABBASSA_SEC = 0.4;
+/** quanto prima si scrivono le note: copre un fotogramma lento */
+const ANTICIPO = 0.35;
+
+interface Voce { id: string; fonte: AudioBufferSourceNode; vol: GainNode; lato: StereoPannerNode; sordo: BiquadFilterNode; dove?: Punto; base: number; priorita: number; portata: number; continuo: boolean; quando: number }
+export interface Continuo { muovi(dove?: Punto): void; volume(v: number, sec?: number): void; tono(r: number): void; ferma(sec?: number): void }
+
+export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; caso?: () => number } = {}) {
+  const caso = opz.caso ?? Math.random, massimo = opz.vociMassime ?? 48;
+  const dispensa = new Map<string, AudioBuffer[]>(), voci = new Set<Voce>(), recenti = new Map<string, number[]>(), ultima = new Map<string, number>();
+  let orecchio = { x: 0, y: 0, z: 0, dir: 0 };
+  const nodo = (v: number, a: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(a); return g; };
+
+  // uscita: compressore dolce, poi un tetto che non può superare 1
+  const tetto = ctx.createWaveShaper(); const n = 2049, curva = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); curva[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
+  tetto.curve = curva; tetto.connect(ctx.destination);
+  const compressore = ctx.createDynamicsCompressor(); compressore.threshold.value = -16; compressore.ratio.value = 3.5; compressore.knee.value = 12; compressore.attack.value = 0.004; compressore.release.value = 0.18;
+  const uscita = nodo(0.62, tetto); compressore.connect(uscita);
+  const generale = nodo(1, compressore);
+  const abbassa = nodo(1, generale); // si abbassa quando arriva un pericolo
+  const gruppi: Record<Gruppo, GainNode> = { effetti: nodo(1, generale), musica: nodo(1, abbassa), ambiente: nodo(1, abbassa) };
+  const effettiMinori = nodo(1, gruppi.effetti);
+  // riverbero del luogo: risposta fatta da noi con rumore che si spegne
+  const eco = ctx.createConvolver(); {
+    const c = creaCaso(77), sr = ctx.sampleRate, b = ctx.createBuffer(2, Math.floor(sr * 1.68), sr); // il riverbero vuole la frequenza del contesto
+    for (const ch of [0, 1]) { const r = inviluppo(filtro(rumore(1.7, c), 'basso', (t) => 5200 * Math.exp(-t * 1.6) + 500, 0.6), [[0, 0], [0.012, 1], [1.7, 0]]), d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) { const x = (i * SR) / sr, k = Math.floor(x); d[i] = r[k] + (r[k + 1] - r[k]) * (x - k); } }
+    eco.buffer = b;
+  }
+  const riverbero = nodo(0.5, generale); eco.connect(riverbero);
+  const ecoMusica = nodo(0.3, eco);
+  const filtroMusica = ctx.createBiquadFilter(); filtroMusica.type = 'lowpass'; filtroMusica.frequency.value = 15000; filtroMusica.Q.value = 0.4; filtroMusica.connect(gruppi.musica); filtroMusica.connect(ecoMusica);
+
+  function riponi(id: string, v: number, s: Suono) {
+    const b = ctx.createBuffer(1, s.length, SR); b.copyToChannel(s as Float32Array<ArrayBuffer>, 0);
+    const l = dispensa.get(id); if (l) l[v] = b; else { const m: AudioBuffer[] = []; m[v] = b; dispensa.set(id, m); }
+  }
+  function posto(dove: Punto | undefined, portata: number) {
+    if (!dove) return { vol: 1, lato: 0, taglio: 15000 };
+    const dx = dove.x - orecchio.x, dy = dove.y - orecchio.y, dz = dove.z - orecchio.z, d = Math.hypot(dx, dy, dz);
+    const u = Math.min(1, Math.max(0, (d - VICINO) / (portata - VICINO)));
+    const destra = d > 0.01 ? (-Math.cos(orecchio.dir) * dx + Math.sin(orecchio.dir) * dz) / d : 0;
+    return { vol: (1 - u) ** 2, lato: destra * 0.75 * Math.min(1, d / 3), taglio: 15000 * (1 - u) ** 1.6 + 700 };
+  }
+  function pulisci(v: Voce) { voci.delete(v); v.fonte.disconnect(); v.sordo.disconnect(); v.vol.disconnect(); v.lato.disconnect(); }
+  /** toglie la voce meno importante e più lontana; false se quella nuova conta meno di tutte */
+  function posto1(priorita: number, vol: number): boolean {
+    if (voci.size < massimo) return true;
+    let peggio: Voce | null = null;
+    for (const v of voci) if (!v.continuo && (!peggio || v.priorita > peggio.priorita || (v.priorita === peggio.priorita && v.vol.gain.value < peggio.vol.gain.value))) peggio = v;
+    if (!peggio || peggio.priorita < priorita || (peggio.priorita === priorita && peggio.vol.gain.value > vol)) return false;
+    const p = peggio; p.vol.gain.setTargetAtTime(0, ctx.currentTime, 0.008); p.fonte.stop(ctx.currentTime + 0.05); voci.delete(p); return true;
+  }
+  function avvia(id: string, dove: Punto | undefined, volume: number, opz2: { ritardo?: number; tono?: number; gruppo?: Gruppo; continuo?: boolean } = {}): Voce | null {
+    const ric = RICETTE[id], pronti = dispensa.get(id)?.filter(Boolean); if (!ric || !pronti?.length || !(volume > 0)) return null;
+    const ora = ctx.currentTime, quando = ora + (opz2.ritardo ?? 0), portata = ric.portata ?? PORTATA, p = posto(dove, portata);
+    if (!opz2.continuo) {
+      if (p.vol < 0.004) return null;
+      const r = (recenti.get(id) ?? []).filter((t) => Math.abs(t - quando) < FINESTRA_COPIE); if (r.length >= COPIE) return null; r.push(quando); recenti.set(id, r);
+      if (!posto1(ric.priorita, p.vol * volume * ric.vol)) return null;
+    }
+    let v = Math.floor(caso() * pronti.length); if (pronti.length > 1 && v === ultima.get(id)) v = (v + 1) % pronti.length; ultima.set(id, v);
+    const fonte = ctx.createBufferSource(); fonte.buffer = pronti[v];
+    fonte.playbackRate.value = (opz2.tono ?? 1) * (opz2.continuo || pronti.length === 1 ? 1 : 0.94 + caso() * 0.12);
+    const sordo = ctx.createBiquadFilter(); sordo.type = 'lowpass'; sordo.frequency.value = p.taglio; sordo.Q.value = 0.3;
+    const vol = ctx.createGain(), lato = ctx.createStereoPanner(); lato.pan.value = p.lato;
+    const base = volume * ric.vol * (opz2.continuo ? 1 : 0.85 + caso() * 0.3); vol.gain.value = opz2.continuo ? 0 : base * p.vol;
+    fonte.connect(sordo).connect(vol).connect(lato).connect(opz2.gruppo ? gruppi[opz2.gruppo] : ric.priorita === 1 ? gruppi.effetti : effettiMinori);
+    // da lontano arriva più riverbero che suono diretto
+    const bagnato = (ric.eco ?? 0.12) + (dove ? 0.25 * (1 - p.vol) : 0); if (!opz2.continuo) { const e = nodo(bagnato, eco); lato.connect(e); }
+    const voce: Voce = { id, fonte, vol, lato, sordo, dove: dove && { ...dove }, base, priorita: ric.priorita, portata, continuo: !!opz2.continuo, quando };
+    voci.add(voce); fonte.onended = () => pulisci(voce);
+    if (opz2.continuo) { fonte.loop = true; fonte.start(quando, caso() * fonte.buffer!.duration); } else fonte.start(quando);
+    return voce;
+  }
+
+  // ---------------------------------------------------------------- musica
+  const strati = Object.fromEntries(STRATI.map((s) => [s, nodo(s === 'base' || s === 'melodia' ? 1 : 0, filtroMusica)])) as Record<Strato, GainNode>;
+  const aperto: Record<Strato, number> = { base: 1, melodia: 1, ritmo: 0, pericolo: 0 };
+  const suonando = new Set<{ f: AudioBufferSourceNode; g: GainNode; fine: number }>();
+  let brano: Brano | null = null, battuta = 0, giro = 0, prossima = 0;
+  function nota(x: Nota, t: number, secBattito: number) {
+    let id = `mu_${x.con}`, tono = 1;
+    if (x.semi !== undefined) { const note = STRUMENTI[x.con].note, vicina = note.reduce((a, b) => (Math.abs(b - x.semi!) < Math.abs(a - x.semi!) ? b : a)); id += `_${vicina}`; tono = 2 ** ((x.semi - vicina) / 12); }
+    else if (!PERCUSSIONI[x.con]) return;
+    const b = dispensa.get(id)?.filter(Boolean); if (!b?.length) return;
+    const f = ctx.createBufferSource(); f.buffer = b[Math.floor(caso() * b.length)]; f.playbackRate.value = tono;
+    const g = ctx.createGain(), l = ctx.createStereoPanner(); l.pan.value = x.lato ?? 0;
+    const dur = x.semi === undefined ? 9 : x.dur * secBattito, molle = ['flauto', 'archi', 'voci'].includes(x.con) ? 0.09 : 0.2, fine = Math.min(t + dur + molle * 5, t + f.buffer.duration / tono);
+    g.gain.setValueAtTime(x.vol, t); if (t + dur < fine) g.gain.setTargetAtTime(0, t + dur, molle);
+    f.connect(g).connect(l).connect(strati[x.strato]); f.start(t); f.stop(fine);
+    const v = { f, g, fine }; suonando.add(v); f.onended = () => { suonando.delete(v); f.disconnect(); g.disconnect(); l.disconnect(); };
+  }
+  /** scrive le battute fino a "fino" (secondi del contesto) */
+  function scrivi(fino: number) {
+    while (brano && prossima < fino) {
+      const b = 60 / brano.bpm; if (prossima >= ctx.currentTime - 0.05) for (const x of brano.battuta(battuta, giro)) if (aperto[x.strato] > 0) nota(x, prossima + x.t * b, b);
+      prossima += 4 * b; if (++battuta >= brano.battute) { battuta = 0; giro++; }
+    }
+  }
+  return {
+    ctx, voci, dispensa, gruppi, generale, riponi, filtroMusica, suonando,
+    ha: (id: string) => !!dispensa.get(id)?.some(Boolean),
+    ascolta(o: Punto & { dir: number }) {
+      orecchio = o; const t = ctx.currentTime;
+      for (const v of voci) if (v.dove && !v.continuo && v.fonte.buffer!.duration > 0.9) { const p = posto(v.dove, v.portata); v.vol.gain.setTargetAtTime(v.base * p.vol, t, 0.06); v.lato.pan.setTargetAtTime(p.lato, t, 0.06); v.sordo.frequency.setTargetAtTime(p.taglio, t, 0.06); }
+    },
+    suona(id: string, dove?: Punto, volume = 1, ritardo = 0, tono = 1) {
+      const v = avvia(id, dove, volume, { ritardo, tono }); if (!v) return false;
+      if (id === 'pericolo') { const t = ctx.currentTime + ritardo; for (const g of [abbassa.gain, effettiMinori.gain]) { g.setTargetAtTime(ABBASSA_DB, t, 0.02); g.setTargetAtTime(1, t + ABBASSA_SEC, 0.15); } }
+      return true;
+    },
+    continuo(id: string, dove?: Punto, volume = 1, gruppo: Gruppo = 'effetti'): Continuo | null {
+      const v = avvia(id, dove, 1, { continuo: true, gruppo }); if (!v) return null; let forza = volume;
+      const metti = (sec: number) => { const p = posto(v.dove, v.portata), t = ctx.currentTime; v.vol.gain.setTargetAtTime(v.base * forza * p.vol, t, sec); v.lato.pan.setTargetAtTime(p.lato, t, 0.08); v.sordo.frequency.setTargetAtTime(p.taglio, t, 0.08); };
+      metti(0.6);
+      return { muovi(d) { if (d) v.dove = { ...d }; metti(0.1); }, volume(x, sec = 0.8) { forza = x; metti(sec / 3); }, tono(r) { v.fonte.playbackRate.setTargetAtTime(r, ctx.currentTime, 0.4); }, ferma(sec = 1) { v.vol.gain.setTargetAtTime(0, ctx.currentTime, sec / 4); v.fonte.stop(ctx.currentTime + sec * 1.3); } };
+    },
+    musica: {
+      suona(nome: string | null, tra = 0.1) { // cambia brano: le note già scritte si spengono in fretta
+        const b = nome ? (BRANI[nome] ?? null) : null; if (b === brano) return;
+        for (const v of suonando) { v.g.gain.cancelScheduledValues(ctx.currentTime); v.g.gain.setTargetAtTime(0, ctx.currentTime, 0.5); v.f.stop(ctx.currentTime + 2.5); }
+        brano = b; battuta = giro = 0; prossima = ctx.currentTime + tra;
+      },
+      get attiva() { return !!brano; }, get giri() { return giro; },
+      strato(s: Strato, v: number, sec = 3) { if (aperto[s] === v) return; aperto[s] = v; strati[s].gain.setTargetAtTime(v, ctx.currentTime, sec / 3); },
+      scrivi: (fino = ctx.currentTime + ANTICIPO) => scrivi(fino),
+      /** dopo una pausa dell'app si riparte dalla battuta dopo, senza rincorrere */
+      riallinea() { if (prossima < ctx.currentTime) prossima = ctx.currentTime + 0.1; },
+    },
+  };
+}
+export type Motore = ReturnType<typeof creaMotore>;

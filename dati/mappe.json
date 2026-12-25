@@ -141,7 +141,7 @@
    "regno": "neutrale",
    "livelli": [
     1,
-    99
+    100
    ],
    "lato": 384,
    "pvp": "vietato",
@@ -336,7 +336,7 @@
    "regno": "neutrale",
    "livelli": [
     92,
-    99
+    100
    ],
    "lato": 1536,
    "pvp": "aperto tra regni; al centro la Cittadella (assedio settimanale)",
@@ -347,7 +347,7 @@
      "nome": "Quartiere del Sole, Quartiere della Luna, Cittadella",
      "livelli": [
       92,
-      99
+      100
      ]
     }
    ],

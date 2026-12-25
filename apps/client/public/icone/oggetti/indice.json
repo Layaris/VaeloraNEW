@@ -1,0 +1,1138 @@
+{
+ "arco": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "arco-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "arco-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "arco-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "arco-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "arco-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "artiglio": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "artiglio.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "aurei": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "aurei.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "bacchetta": {
+  "caselle": [
+   1,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "bacchetta-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "bacchetta-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "bacchetta-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "bacchetta-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "bacchetta-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "bastone": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "bastone-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "bastone-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "bastone-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "bastone-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "bastone-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "bracciali": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "bracciali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "bracciali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "bracciali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "bracciali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "bracciali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "carapace": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "carapace.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "catalizzatore": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "catalizzatore-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "catalizzatore-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "catalizzatore-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "catalizzatore-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "catalizzatore-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "cenere_tiepida": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cenere_tiepida.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cera": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cera.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cintura": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cintura-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "cintura-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "cintura-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "cintura-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "cintura-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "collana": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "collana-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "collana-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "collana-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "collana-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "collana-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "corazza": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "corazza-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "corazza-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "corazza-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "corazza-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "corazza-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "corazza_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "corazza_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "corno": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "corno.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "corno_fischiante": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "corno_fischiante.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cristallo_vertebrale": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cristallo_vertebrale.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cuore": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cuore.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "cuore_freddo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "cuore_freddo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "elmo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "elmo-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "elmo-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "elmo-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "elmo-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "elmo-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "elmo_umbrar": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "elmo_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "faretra": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "faretra-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "faretra-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "faretra-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "faretra-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "faretra-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "fibbia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "fibbia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "foglia_che_non_cade": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "foglia_che_non_cade.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "giaco": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "giaco-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "giaco-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "giaco-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "giaco-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "giaco-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "giaco_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "giaco_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "incenso": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "incenso.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "infuso": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "infuso.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "ingranaggio": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "ingranaggio.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "insegna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "insegna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "lacrima": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "lacrima.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "lama_oscura": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "lama_oscura-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "lama_oscura-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "lama_oscura-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "lama_oscura-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "lama_oscura-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "libro": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "libro.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "limatura_tiepida": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "limatura_tiepida.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "linfa": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "linfa.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "materiale": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "materiale.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "molla_solare": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "molla_solare.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "occhio_lucido": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "occhio_lucido.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "orecchini": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "orecchini-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "orecchini-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "orecchini-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "orecchini-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "orecchini-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "pelo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pelo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena_del_rinnovo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_del_rinnovo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena_del_ritorno": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_del_ritorno.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pergamena_dell_incisione": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pergamena_dell_incisione.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pietra": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pietra.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "polvere": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "polvere.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pozione_mana": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pozione_mana-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pozione_mana-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pozione_mana-45.webp",
+    "daLivello": 45
+   },
+   {
+    "file": "pozione_mana-70.webp",
+    "daLivello": 70
+   }
+  ]
+ },
+ "pozione_vita": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pozione_vita-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pozione_vita-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pozione_vita-45.webp",
+    "daLivello": 45
+   },
+   {
+    "file": "pozione_vita-70.webp",
+    "daLivello": 70
+   }
+  ]
+ },
+ "pugnali": {
+  "caselle": [
+   1,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "pugnali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "pugnali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "pugnali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "pugnali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "pugnali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "resina_cantante": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "resina_cantante.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "sacca_di_vetro": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sacca_di_vetro.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "scheggia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "scheggia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "scoria": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "scoria.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "scudo": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "scudo-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "scudo-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "scudo-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "scudo-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "scudo-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "scudo_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "scudo_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "sigillo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sigillo.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "spada": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "spada-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "spada-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "spada-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "spada-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "spada-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "spadone": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "spadone-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "spadone-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "spadone-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "spadone-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "spadone-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "stivali": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "stivali-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "stivali-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "stivali-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "stivali-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "stivali-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "stivali_umbrar": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "stivali_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "tenuta": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "tenuta-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "tenuta-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "tenuta-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "tenuta-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "tenuta-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "tenuta_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "tenuta_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "tonico": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "tonico.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "veste": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "veste-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "veste-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "veste-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "veste-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "veste-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "veste_umbrar": {
+  "caselle": [
+   2,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "veste_umbrar-32.webp",
+    "daLivello": 32
+   }
+  ]
+ },
+ "zanna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "zanna.webp",
+    "daLivello": 1
+   }
+  ]
+ }
+}

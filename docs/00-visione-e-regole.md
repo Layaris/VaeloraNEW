@@ -33,7 +33,7 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | R6 | **Si parte da zero.** Il vecchio prototipo non si usa, non si cerca e non si mostra: a Daniele la sua grafica non piaceva. | D | nessun file o immagine vecchia nel progetto |
 | R7 | **Three.js + modelli Blender, multipiattaforma.** | D | - |
 | R8 | **Combattimento morbido, pensato per il PvP**, con abilità belle da vedere: ogni azione si può interrompere, i tasti anticipati restano in memoria, si schiva. | D | docs/04, prove di fluidità |
-| R9 | **Quattro classi iniziali: Guerriero, Ninja, Shura, Sciamana.** Ogni Via ha 5 abilità: 3 d'attacco e 2 di potenziamento, che crescono di grado C, B, A leggendo 10 libri per grado. | D | `dati/classi.json` |
+| R9 | **Quattro classi iniziali: Guerriero, Ninja, Shura, Sciamana.** Ogni Via ha 5 abilità: 3 d'attacco e 2 di potenziamento, che crescono di grado C, B, A con 10 letture riuscite per grado. Una lettura può fallire (riesce 7 volte su 10 verso B, 5 su 10 verso A) e consuma il libro; passi e grado non scendono mai (25/12/2026). | D | `dati/classi.json` |
 | R10 | **60 fotogrammi al secondo su un telefono medio**, con qualità bassa, media, alta e ultra. | D | misure in docs/25 |
 | R11 | **Il server decide tutto** (danni, bottino, esperienza, scambi). Il gioco sul telefono chiede, non comanda. | D | docs/21 |
 | R12 | **Nel repository mai password, chiavi, token, segreti o dati finanziari personali.** Al massimo il nome di un segreto, mai il valore. | D | controllo automatico prima di ogni commit |
@@ -60,7 +60,7 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | Pietre che evocano mostri | cadono, non si muovono, fanno ondate, danno libri e pietre | cadono davvero dal cielo, ogni livello ha una sua "legge", bottino proporzionato al contributo |
 | Potenziamento a gradi fino a +9 | brivido, bagliore a +7, prestigio a +9 | mai distruzione, fallimento -1, aiuto crescente dopo i fallimenti, ore stimate e scritte |
 | Gruppo da 8 con ruoli e capogruppo | bonus che cresce con i giocatori, ruoli, abilità di comando | ricerca gruppo vera, bottino a dadi o personale, richiamo del gruppo, patto maestro e allievo |
-| Due strade per classe, libri per i gradi | scelta che pesa, libri come premio | la lettura riesce sempre, varianti che cambiano il gioco, non solo i numeri |
+| Due strade per classe, libri per i gradi | scelta che pesa, libri come premio | la probabilità si dice prima, i passi fatti non si perdono mai, varianti che cambiano il gioco, non solo i numeri |
 | Bonus casuali sugli oggetti | caccia al pezzo perfetto | si vede il risultato prima di accettarlo, si può bloccare una riga |
 | Regni nemici | mappe proprie, incursioni, orgoglio | tre torri ogni sera, assedi a orari umani, equilibrio tra regni |
 | Gilde con terreni e guerre | livelli, abilità, guerre a punti e a bandiera | sala propria per tutte le Compagnie, fortezze a rotazione |
@@ -68,6 +68,8 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | Pesca, miniere, cavallo, animali | mestieri con abilità di mano | niente percentuali assurde, niente animali che muoiono o scadono |
 | Missioni di caccia e ricerche del biologo | una caccia per livello, bonus permanenti | ogni missione dice cosa, dove e quanto; le consegne riescono sempre |
 | Grafica del 2004 | atmosfera orientale | capolavoro 3D moderno |
+
+**Eccezione voluta da Daniele (24/12/2026)**: fondendo due famigli (pet), se la fusione fallisce si perdono (docs/14.2). Vale solo per i famigli.
 
 **Fuori per sempre** (motivi e fonti in docs/27): alchimia, oggetti distrutti, forza comprata, costumi che danno statistiche, casse a sorpresa, caccia automatica a pagamento, libri con riuscita del 30% e attesa di un giorno, eventi alle tre di notte, posti di caccia che costringono a litigare per ore.
 
@@ -86,4 +88,4 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | **Comando** | l'abilità del capogruppo |
 | **Affiatamento** | bonus del gruppo che resta insieme |
 | **Patto del Maestro** | un giocatore alto accompagna uno più basso |
-| **Livelli Leggenda** | la crescita dopo il 99 |
+| **Livelli Leggenda** | la crescita dopo il livello massimo (100, deciso il 24/12/2026) |

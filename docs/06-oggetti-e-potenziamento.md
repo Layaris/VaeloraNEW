@@ -53,7 +53,7 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 <!-- /TABELLA -->
 
 - **Insieme**: 3 pezzi della stessa serie danno un piccolo bonus (+3% vita), 5 pezzi un effetto visibile leggero (+3% attacco). Dentro il 35% del budget.
-- **Rari della Cripta** (livello 20): Lama del Re Sepolto, Spadone Ossidiano, Zanne della Cripta, Balestra dei Tumuli, Scettro del Re Sepolto, Corazza Ossidiana, Corona Spezzata. Ogni dungeon ha i suoi rari con un aspetto unico.
+- **Rari della Cripta** (livello 20): Lama del Re Sepolto, Spadone Ossidiano, Zanne della Cripta, Arco dei Tumuli, Scettro del Re Sepolto, Corazza Ossidiana, Corona Spezzata. Ogni dungeon ha i suoi rari con un aspetto unico.
 - **Leggendari**: uno per tipo di arma e armatura ogni 25 livelli circa, con un'Incisione unica (esempio: "ogni quinta schivata lascia un'ombra che colpisce"). Servono pezzi da più attività e una missione propria.
 
 ## 6.3 Inventario
@@ -61,6 +61,9 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 - Scheda dell'oggetto con confronto automatico: verde meglio, rosso peggio, frase riassuntiva ("+6% attacco, -2% critico").
 - Blocco con lucchetto per non vendere o potenziare per errore. Riacquisto dai PNG degli ultimi 20 oggetti venduti. **Vendi in blocco**: un tocco vende tutti gli oggetti comuni non bloccati, dopo aver mostrato l'elenco e il totale.
 - **Livello e classe**: ogni oggetto ha un livello scritto sulla scheda e si indossa solo da quel livello in su; le armi e le armature sono della loro classe, i gioielli di tutti.
+- **Dividere una pila**: tenendo premuto (o con Maiusc) si sceglie quanti pezzi separare.
+- **Gettare a terra**: si trascina l'oggetto fuori dalla borsa e si conferma. Chiunque può raccoglierlo; gli oggetti bloccati non si gettano.
+- **Codice del magazzino**: chi vuole ne mette uno; dopo un accesso da un dispositivo nuovo viene chiesto.
 - **Magazzino**: 3 pagine gratis per account, altre 3 in Aurei. Mai a pagamento.
 - Oggetti legati: solo quelli della storia. Tutto il resto si può scambiare, è la vita del mercato.
 
@@ -85,6 +88,7 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 - **Ardore della Forgia**: dal +6 in su, ogni fallimento di fila aggiunge +3% al tentativo dopo, fino a +15%. Si azzera quando riesce. Si vede: la forgia diventa più calda, il Fabbro si entusiasma.
 - **Aiuti** (solo dal gioco): Sigillo del Fabbro (se fallisce non scende), Polvere di Brace (+10%), Fabbro della Spira (+10%, un tentativo a visita), Forgia della Compagnia (+5%). Insieme non superano mai il 90%.
 - **Quanto costa davvero** (40.000 prove simulate): +5 in 7 tentativi circa, +7 in 16, +8 in 29, +9 in 68. Metà dei giocatori fa il +9 entro 43 tentativi, uno su dieci ne ha bisogno di più di 149. In tempo di gioco al livello 99: circa 2 ore di Aurei per un pezzo a +7, 14-15 ore per un +9.
+- **Il gesto** (Daniele, 24/12/2026): si trascina l'oggetto dalla borsa e **lo si lascia sul Fabbro**, sulla persona nella scena. Si apre la finestra con riuscita e costo già scritti. Parlargli e scegliere il pezzo resta possibile, soprattutto sul telefono.
 - **Il rito**: il Fabbro prende l'oggetto, la camera si avvicina, tre martellate, un attimo di silenzio, poi luce o fumo. 3 secondi in tutto, si può accelerare. A +8 e +9 l'annuncio compare nella chat della mappa.
 
 **Aspetto**
@@ -149,6 +153,10 @@ Pietre da incastonare nelle caselle: 1 fino al livello 24, 2 dal 25, 3 dal 55 (a
 
 ## 6.7 Pozioni e consumabili
 Pozione Rossa (22% della vita tipica in 3 s) e Blu (30% del mana), attesa 8 s, quattro taglie. Tonici, infusi e piatti: uno per tipo alla volta. Nei duelli e nelle arene pozioni vietate o uguali per tutti. Portata massima 200 per tipo.
+
+**Corno del Branco**: soffiandolo, i mostri vicini vengono tutti verso di te. Serve a radunare senza girare la radura. Si trova giocando, mai con soldi veri. Raggio e attesa: proposta in `docs/35`.
+
+**Protezioni per quando si muore**: Lacrima dell'Eco (esperienza) e Anello del Giuramento (oggetti), docs/11.6.
 
 ## 6.8 Quando è fatto
 - 100.000 potenziamenti simulati dal server danno le percentuali della tabella entro lo 0,5%.

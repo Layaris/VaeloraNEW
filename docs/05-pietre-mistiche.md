@@ -24,12 +24,17 @@ Sono il simbolo del gioco. Dati in `dati/pietre-mistiche.json`, vita calcolata i
 | Esperienza | come 50 mostri normali del suo livello, divisa come nel gruppo |
 | Aurei | come 60 mostri |
 | Equipaggiamento | 1-3 pezzi della serie del livello |
-| Libro d'abilità | 35%, della classe di chi è nel gruppo |
-| Frammento d'Eco | 30%, dal livello 25 |
-| Schegge Mistiche | 1-3, servono al Fabbro dal +5 in su |
-| Cuore di Pietra | 6%, serve per il +9 |
+| Libro d'abilità | **sempre uno**, da ogni Pietra (anche Muta, d'Oro ed esplosa), di una classe a caso tra tutte e quattro: non è scelto per chi la rompe e non si lega, così si scambia (Daniele, 24/12/2026) |
 | Trattato di Comando | 3% |
-| Oggetto raro | 2% |
+
+**Più la Pietra è alta, migliore è il bottino** (Daniele, 25/12/2026):
+
+| Pietra di livello | Oggetto raro | Cuore di Pietra (per il +9) | Schegge Mistiche (dal +5 in su) | Frammento d'Eco (30%) | Pietra del Ricordo |
+|---|---|---|---|---|---|
+| 5-20 | 2% | 4% | 1-3 | nessuno | no |
+| 25-40 | 4% | 6% | 2-4 | 1° grado | no |
+| 45-65 | 6% | 9% | 3-5 | 2° grado | no |
+| 70-95 | 8% | 12% | 4-7 | 3° grado | 2% |
 
 Un giocatore attivo ne rompe 5-7 all'ora: sono circa un quarto della crescita e la fonte principale di libri e schegge.
 
@@ -39,25 +44,25 @@ Ogni livello insegna una meccanica nuova: la **legge**. È questo che le rende d
 <!-- TABELLA:pietre -->
 | Livello | Pietra | La sua legge | Chi evoca | Vita | Colore |
 |---|---|---|---|---|---|
-| 5 | **Pietra del Branco** | al 50% arriva un capobranco che dà coraggio agli altri: va ucciso per primo | Lupo Grigio, Volpe Famelica | 4.850 | verde muschio |
-| 10 | **Pietra della Zanna** | chi resta fermo più di 4 secondi viene caricato | Cinghiale Zannuto, Orso Bruno, Lupo Famelico | 8.420 | ambra |
-| 15 | **Pietra d'Osso** | gli scheletri si rialzano se la pietra non viene colpita per 5 secondi | Ossuto Errante, Arciere d'Osso, Guardiano d'Osso | 12.300 | bianco osso |
-| 20 | **Pietra del Crepuscolo** | ogni 15 secondi un anello scuro si allarga: si salta con la schivata | Lupo d'Ombra, Ossuto dei Tumuli, Lupo Spettrale | 16.700 | blu notte |
-| 25 | **Pietra di Brace** | il terreno si accende a chiazze | Predone Cremisi, Iena delle Braci | 21.600 | arancio |
-| 30 | **Pietra del Ferro** | al 70% e al 35% si chiude in un guscio: si rompe con 25 colpi in 10 secondi | Soldato Disertore, Arciere Disertore, Cinghiale Corazzato | 27.000 | acciaio |
-| 35 | **Pietra del Tuono** | fulmini annunciati sui giocatori: ci si allontana dai compagni | Grifone Giovane, Lanciafiamme Disertore, Mantide delle Messi | 32.800 | giallo elettrico |
-| 40 | **Pietra del Confine** | quando scende sotto il 50% i due regni la vedono sulla mappa | Cornuto Guerriero, Cornuto Sciamano, Cornuto Furioso | 39.500 | rosso e viola |
-| 45 | **Pietra di Sale** | il sale rallenta chi le sta vicino: si entra e si esce | Scorpione Vetroso, Vipera delle Sabbie, Sciacallo d'Ossidiana | 46.700 | bianco rosa |
-| 50 | **Pietra del Veleno** | pozze che si muovono verso chi ha più vita | Tessitrice di Sabbia, Vipera delle Sabbie, Nomade Velato | 54.400 | verde acido |
-| 55 | **Pietra di Brina** | soffia un cono gelido che gira lentamente | Lupo di Brina, Bestione di Brina, Golem di Vetro | 62.700 | azzurro ghiaccio |
-| 60 | **Pietra della Tormenta** | spinge fuori ogni 12 secondi: ci si ancora con un'abilità | Spettro Gelido, Arciere del Gelo | 71.800 | bianco azzurro |
-| 65 | **Pietra di Magma** | al 25% diventa instabile: 20 secondi per finirla, poi esplode e il bottino si dimezza | Salamandra, Orso Glaciale | 81.600 | rosso fuso |
-| 70 | **Pietra di Cenere** | una nube copre la vista: si combatte seguendo i suoni | Fante di Cenere, Scarabeo di Magma | 92.600 | grigio caldo |
-| 75 | **Pietra dei Sussurri** | ruba mana a chi usa troppe abilità di fila | Driade Spenta, Quercia Vagante, Fiamma Errante | 105.000 | verde spettrale |
-| 80 | **Pietra delle Radici** | cattura un giocatore: i compagni hanno 6 secondi per liberarlo | Strega del Muschio, Cervo Spettrale, Fungo Urlante | 118.000 | verde scuro |
-| 85 | **Pietra Cremisi** | segna un giocatore: tutti i mostri vanno su di lui per 8 secondi | Tigre Cremisi, Ronin Sanguigno, Ninfa Cremisi | 131.000 | cremisi |
-| 90 | **Pietra della Luna Rossa** | si colpisce solo quando la luna sopra di lei è piena (10 secondi sì, 5 no) | Serpe del Cielo, Monaco Corrotto, Legionario Antico | 143.000 | rosso scuro |
-| 95 | **Pietra dell'Eclisse** | alterna sole e luna: i due colori chiedono di stare vicini o lontani | Automa Solare, Automa Lunare, Inquisitore dell'Eclisse | 157.000 | oro e viola |
+| 5 | **Pietra del Branco** | al 50% arriva un capobranco che dà coraggio agli altri: va ucciso per primo | Lupo Grigio, Volpe Famelica | 4.910 | verde muschio |
+| 10 | **Pietra della Zanna** | chi resta fermo più di 4 secondi viene caricato | Cinghiale Zannuto, Orso Bruno, Lupo Famelico | 8.530 | ambra |
+| 15 | **Pietra d'Osso** | gli scheletri si rialzano se la pietra non viene colpita per 5 secondi | Ossuto Errante, Arciere d'Osso, Guardiano d'Osso | 12.400 | bianco osso |
+| 20 | **Pietra del Crepuscolo** | ogni 15 secondi un anello scuro si allarga: si salta con la schivata | Lupo d'Ombra, Ossuto dei Tumuli, Lupo Spettrale | 16.900 | blu notte |
+| 25 | **Pietra di Brace** | il terreno si accende a chiazze | Predone Cremisi, Iena delle Braci | 21.900 | arancio |
+| 30 | **Pietra del Ferro** | al 70% e al 35% si chiude in un guscio: si rompe con 25 colpi in 10 secondi | Soldato Disertore, Arciere Disertore, Cinghiale Corazzato | 27.400 | acciaio |
+| 35 | **Pietra del Tuono** | fulmini annunciati sui giocatori: ci si allontana dai compagni | Grifone Giovane, Lanciafiamme Disertore, Mantide delle Messi | 33.300 | giallo elettrico |
+| 40 | **Pietra del Confine** | quando scende sotto il 50% i due regni la vedono sulla mappa | Cornuto Guerriero, Cornuto Sciamano, Cornuto Furioso | 40.100 | rosso e viola |
+| 45 | **Pietra di Sale** | il sale rallenta chi le sta vicino: si entra e si esce | Scorpione Vetroso, Vipera delle Sabbie, Sciacallo d'Ossidiana | 47.500 | bianco rosa |
+| 50 | **Pietra del Veleno** | pozze che si muovono verso chi ha più vita | Tessitrice di Sabbia, Vipera delle Sabbie, Nomade Velato | 55.400 | verde acido |
+| 55 | **Pietra di Brina** | soffia un cono gelido che gira lentamente | Lupo di Brina, Bestione di Brina, Golem di Vetro | 63.800 | azzurro ghiaccio |
+| 60 | **Pietra della Tormenta** | spinge fuori ogni 12 secondi: ci si ancora con un'abilità | Spettro Gelido, Arciere del Gelo | 73.100 | bianco azzurro |
+| 65 | **Pietra di Magma** | al 25% diventa instabile: 20 secondi per finirla, poi esplode e il bottino si dimezza | Salamandra, Orso Glaciale | 83.100 | rosso fuso |
+| 70 | **Pietra di Cenere** | una nube copre la vista: si combatte seguendo i suoni | Fante di Cenere, Scarabeo di Magma | 94.300 | grigio caldo |
+| 75 | **Pietra dei Sussurri** | ruba mana a chi usa troppe abilità di fila | Driade Spenta, Quercia Vagante, Fiamma Errante | 107.000 | verde spettrale |
+| 80 | **Pietra delle Radici** | cattura un giocatore: i compagni hanno 6 secondi per liberarlo | Strega del Muschio, Cervo Spettrale, Fungo Urlante | 120.000 | verde scuro |
+| 85 | **Pietra Cremisi** | segna un giocatore: tutti i mostri vanno su di lui per 8 secondi | Tigre Cremisi, Ronin Sanguigno, Ninfa Cremisi | 133.000 | cremisi |
+| 90 | **Pietra della Luna Rossa** | si colpisce solo quando la luna sopra di lei è piena (10 secondi sì, 5 no) | Serpe del Cielo, Monaco Corrotto, Legionario Antico | 146.000 | rosso scuro |
+| 95 | **Pietra dell'Eclisse** | alterna sole e luna: i due colori chiedono di stare vicini o lontani | Automa Solare, Automa Lunare, Inquisitore dell'Eclisse | 160.000 | oro e viola |
 <!-- /TABELLA -->
 
 La legge si capisce da sola: un segno sopra la pietra e una frase breve la prima volta, poi mai più.
@@ -66,7 +71,7 @@ La legge si capisce da sola: un segno sopra la pietra e una frase breve la prima
 <!-- TABELLA:pietre-speciali -->
 | Pietra speciale | Quando | Cosa cambia |
 |---|---|---|
-| **Pietra d'Oro** | 1 ogni 40 | solo Aurei, molti, e un ladro che scappa con il sacco |
+| **Pietra d'Oro** | 1 ogni 40 | solo Aurei, molti, un libro d'abilità, e un ladro che scappa con il sacco |
 | **Pietra Muta** | 1 ogni 25 | niente ondate, vita doppia, più libri |
 | **Pietra Corrotta** | solo Terre di Confine e mappe neutrali | premio doppio, ma chi la rompe resta segnato 3 minuti sulla mappa dell'altro regno |
 | **Pietra Primordiale** | evento mondiale, 2 volte al giorno | da 10 a 60 giocatori, cinque leggi una dopo l'altra, bottino personale |

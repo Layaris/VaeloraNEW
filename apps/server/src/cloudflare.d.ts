@@ -1,0 +1,17 @@
+// Dichiarazioni minime di quello che usiamo della piattaforma. I tipi ufficiali (@cloudflare/workers-types) sono globali e
+// si scontrano con quelli del browser nel tsconfig comune. Fonte: developers.cloudflare.com/durable-objects/api, letta il 24/12/2026.
+declare module 'cloudflare:workers' {
+  export interface Cursore<R> { toArray(): R[]; one(): R; rowsWritten: number }
+  export interface FiloServer extends WebSocket { serializeAttachment(v: unknown): void; deserializeAttachment(): unknown }
+  export interface StatoOggetto {
+    id: { name?: string; toString(): string };
+    storage: { sql: { exec<R = Record<string, unknown>>(sql: string, ...valori: (string | number | null)[]): Cursore<R> }; transactionSync<R>(f: () => R): R };
+    acceptWebSocket(ws: WebSocket, etichette?: string[]): void;
+    getWebSockets(etichetta?: string): FiloServer[];
+    setWebSocketAutoResponse(coppia?: unknown): void;
+    waitUntil(p: Promise<unknown>): void;
+  }
+  export class DurableObject<E = unknown> { protected ctx: StatoOggetto; protected env: E; constructor(ctx: StatoOggetto, env: E); }
+}
+declare class WebSocketPair { 0: WebSocket; 1: WebSocket }
+declare class WebSocketRequestResponsePair { constructor(domanda: string, risposta: string); }

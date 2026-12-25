@@ -7,7 +7,7 @@ export type AzioneGioco =
   | { a: 'camera'; dx: number; dy: number }         // trascinamento in pixel
   | { a: 'zoom'; d: number }
   | { a: 'attacca'; premuto: boolean }
-  | { a: 'abilita'; casella: number }               // 0..5
+  | { a: 'abilita'; casella: number; /** tasto tenuto premuto: va in `carico` del comando 'abilita' */ carico?: true } // 0..5
   | { a: 'schiva' } | { a: 'salta' } | { a: 'interagisci' } | { a: 'raccogli' }
   | { a: 'pozione'; tipo: 'vita' | 'mana' }
   | { a: 'bersaglio' }
@@ -20,6 +20,7 @@ export interface VistaMondo {
   io: { x: number; z: number; dir: number; dirCamera: number };
   bersaglio: IdEntita | null;
   luogo: string; canale: string;
+  /** true = sulloSchermo segue il corpo disegnato anche per le persone (il Fabbro sta davanti all'incudine, non sul suo punto della mappa) */ corpiVeri?: boolean;
 }
 
 export interface Interfaccia {
@@ -31,8 +32,12 @@ export interface Interfaccia {
   readonly finestraAperta: boolean;
   readonly stato: StatoGiocatore | null;
   readonly gruppo: StatoGruppo | null;
+  /** apre una finestra dal mondo 3D: 'fabbro', 'negozio' (dati: id del negozio), 'borsa', 'personaggio', 'abilita', 'mappa', 'gruppo', 'impostazioni' */
+  apri?(finestra: string, dati?: string): void;
 }
-export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean }) => Interfaccia;
+/** Quello che serve quando si gioca in rete. `servizio` nasce da creaServizio (interfaccia/accesso/servizio.ts), gli altri due dal trasporto in rete. */
+export interface ReteGioco { servizio: import('./interfaccia/accesso/servizio.ts').Servizio; canale(): number | null; cambiaCanale(n: number): void }
+export type CreaInterfaccia = (radice: HTMLElement, opz: { invia(c: Comando): void; azione(a: AzioneGioco): void; tocco: boolean; /** solo in rete */ rete?: ReteGioco; /** chiamata all'avvio e quando il giocatore sposta i cursori: da copiare in audio.volumi */ volumi?(v: Audio3D['volumi']): void; /** facoltativa: mette il modello 3D vivo dentro il quadro della finestra Personaggio (una tela larga quanto il quadro). Se torna una funzione il disegno fisso non si vede; la funzione viene chiamata alla chiusura */ figura?(quadro: HTMLElement, stato: StatoGiocatore): (() => void) | void }) => Interfaccia;
 
 export interface Audio3D {
   /** da chiamare dentro il primo tocco */

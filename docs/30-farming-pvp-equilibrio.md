@@ -81,40 +81,40 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 <!-- TABELLA:duelli -->
 | Via | Classe | Livello 30 | Livello 50 | Livello 75 | Livello 99 | Media |
 |---|---|---|---|---|---|---|
-| **Via della Lama** | Guerriero | 45,4% | 51,8% | 48,0% | 47,8% | **48,3%** |
-| **Via dello Scudo** | Guerriero | 51,0% | 47,5% | 50,0% | 48,1% | **49,2%** |
-| **Via del Pugnale** | Ninja | 53,0% | 51,3% | 52,5% | 51,9% | **52,2%** |
-| **Via della Balestra** | Ninja | 50,6% | 52,1% | 49,6% | 47,9% | **50,1%** |
-| **Via della Lama Oscura** | Shura | 50,9% | 48,7% | 52,1% | 51,7% | **50,8%** |
-| **Via dell'Eclissi** | Shura | 51,2% | 48,3% | 50,2% | 53,9% | **50,9%** |
-| **Via della Fenice** | Sciamana | 50,5% | 51,6% | 51,0% | 52,3% | **51,4%** |
-| **Via del Fulmine** | Sciamana | 47,4% | 48,5% | 46,5% | 46,4% | **47,2%** |
+| **Via della Lama** | Guerriero | 46,2% | 51,3% | 48,1% | 48,0% | **48,4%** |
+| **Via dello Scudo** | Guerriero | 50,9% | 48,7% | 50,4% | 47,1% | **49,3%** |
+| **Via del Pugnale** | Ninja | 52,8% | 51,9% | 51,5% | 52,0% | **52,1%** |
+| **Via dell'Arco** | Ninja | 51,4% | 51,6% | 50,3% | 49,0% | **50,6%** |
+| **Via della Lama Oscura** | Shura | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
+| **Via dell'Eclissi** | Shura | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
+| **Via della Fenice** | Sciamana | 50,6% | 51,5% | 51,3% | 51,5% | **51,2%** |
+| **Via del Fulmine** | Sciamana | 47,9% | 47,3% | 47,1% | 46,0% | **47,1%** |
 | Durata media di un duello |  | 19 s | 19 s | 20 s | 20 s |  |
-| Lo scontro più sbilanciato |  | Via del Pugnale batte Via della Lama 64 a 36 | Via della Balestra batte Via dello Scudo 63 a 37 | Via dello Scudo batte Via della Lama 65 a 35 | Via dell'Eclissi batte Via dello Scudo 66 a 34 |  |
+| Lo scontro più sbilanciato |  | Via dell'Eclissi batte Via dell'Arco 64 a 36 | Via dello Scudo batte Via della Lama 64 a 36 | Via dello Scudo batte Via della Lama 63 a 37 | Via dell'Eclissi batte Via dello Scudo 65 a 35 |  |
 <!-- /TABELLA -->
 
 **Chi batte chi al livello 99** (percentuale di vittorie della riga contro la colonna)
 <!-- TABELLA:matrice-duelli -->
-| Livello 99 | Lama | Scudo | Pugnale | Balestra | Lama Oscura | Eclissi | Fenice | Fulmine |
+| Livello 99 | Lama | Scudo | Pugnale | Arco | Lama Oscura | Eclissi | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
-| **Lama** | - | 39% | 46% | 61% | 40% | 46% | 49% | 54% |
-| **Scudo** | 61% | - | 48% | 44% | 53% | 34% | 44% | 52% |
-| **Pugnale** | 54% | 52% | - | 57% | 51% | 47% | 43% | 61% |
-| **Balestra** | 40% | 56% | 43% | - | 44% | 39% | 62% | 53% |
-| **Lama Oscura** | 60% | 47% | 49% | 57% | - | 52% | 43% | 56% |
-| **Eclissi** | 54% | 66% | 54% | 61% | 49% | - | 45% | 49% |
-| **Fenice** | 51% | 56% | 58% | 39% | 57% | 56% | - | 51% |
-| **Fulmine** | 46% | 48% | 40% | 47% | 44% | 51% | 49% | - |
+| **Lama** | - | 40% | 47% | 59% | 41% | 48% | 49% | 52% |
+| **Scudo** | 60% | - | 45% | 46% | 49% | 35% | 44% | 51% |
+| **Pugnale** | 53% | 56% | - | 53% | 52% | 47% | 41% | 63% |
+| **Arco** | 41% | 54% | 47% | - | 46% | 37% | 63% | 54% |
+| **Lama Oscura** | 59% | 51% | 48% | 54% | - | 50% | 43% | 54% |
+| **Eclissi** | 52% | 65% | 53% | 63% | 50% | - | 51% | 53% |
+| **Fenice** | 51% | 56% | 59% | 37% | 57% | 49% | - | 51% |
+| **Fulmine** | 48% | 49% | 37% | 46% | 46% | 47% | 49% | - |
 <!-- /TABELLA -->
 
 **Velocità di farming, mostri al minuto da soli**
 <!-- TABELLA:farming-vie -->
 | Via | Livello 10 | Livello 20 | Livello 30 | Livello 50 | Livello 75 | Livello 99 |
 |---|---|---|---|---|---|---|
-| **Via della Lama** | 29,5 | 30,1 | 29,9 | 30,6 | 31,1 | 32,9 |
+| **Via della Lama** | 29,1 | 29,9 | 29,7 | 30,3 | 31,2 | 32,5 |
 | **Via dello Scudo** | 29,1 | 28,3 | 28,2 | 27,9 | 28,7 | 29,3 |
 | **Via del Pugnale** | 26,9 | 27,8 | 27,3 | 28,3 | 27,8 | 30,3 |
-| **Via della Balestra** | 28,1 | 30,0 | 29,5 | 30,9 | 31,2 | 33,2 |
+| **Via dell'Arco** | 28,1 | 30,0 | 29,5 | 30,9 | 31,2 | 33,2 |
 | **Via della Lama Oscura** | 29,3 | 29,3 | 29,2 | 29,1 | 29,3 | 30,0 |
 | **Via dell'Eclissi** | 29,1 | 29,1 | 28,8 | 28,5 | 28,9 | 29,6 |
 | **Via della Fenice** | 30,1 | 30,3 | 30,2 | 30,5 | 30,9 | 31,4 |

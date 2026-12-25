@@ -30,7 +30,7 @@ test('oltre 20 livelli di differenza non si condivide; oltre 8 giocatori non si 
 });
 test('antitraino: con un mostro altissimo il piccolo non supera il tetto', () => {
   const [, piccolo] = F.espGruppo({ mostroLv: 60, livelli: [50, 32], moltTipo: 90, expPerSalire: perSalire });
-  assert.ok(piccolo <= perSalire(32) * 0.10 + 1);
+  assert.ok(piccolo <= perSalire(32) * 0.02 + 1);
 });
 test('un mostro molto più debole non dà niente', () => assert.equal(F.espGruppo({ mostroLv: 20, livelli: [40] })[0], 0));
 test('il danno non è mai zero e il critico vale 1,8', () => {
@@ -41,7 +41,7 @@ test('la potenza delle abilità cresce sempre: 10 punti, C, B, A, S', () => {
   const v = [F.potenzaAbilita(1), F.potenzaAbilita(10), F.potenzaAbilita(10, 'C'), F.potenzaAbilita(10, 'C', 9), F.potenzaAbilita(10, 'B'), F.potenzaAbilita(10, 'B', 9), F.potenzaAbilita(10, 'A'), F.potenzaAbilita(10, 'A', 9), F.potenzaAbilita(10, 'S')];
   for (let i = 1; i < v.length; i++) assert.ok(v[i] > v[i - 1]);
 });
-test('l\'esperienza per salire cresce a ogni livello', () => { for (let l = 2; l < 99; l++) assert.ok(perSalire(l) > perSalire(l - 1)); });
+test('l\'esperienza per salire cresce a ogni livello', () => { for (let l = 2; l < F.LIVELLO_MASSIMO; l++) assert.ok(perSalire(l) > perSalire(l - 1)); });
 test('i valori di riferimento della tabella non sono cambiati per sbaglio', () => {
   assert.equal(Math.round(F.attArma(99)), 418); assert.equal(Math.round(F.difSet(99)), 278); assert.equal(F.espMostro(99), 15986);
 });

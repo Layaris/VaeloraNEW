@@ -40,27 +40,31 @@
  "ricompense": {
   "esperienza": "50 mostri normali del suo livello, divisa come nel gruppo",
   "aurei": "60 mostri normali",
-  "libroAbilita": 0.35,
+  "libroAbilita": 1,
   "frammentoEcoDalLivello25": 0.3,
-  "schegge": [
-   1,
-   3
-  ],
-  "cuoreDiPietra": 0.06,
   "equipaggiamento": [
    1,
    3
   ],
-  "raro": 0.02,
-  "trattatoComando": 0.03
+  "trattatoComando": 0.03,
+  "_scaglioni": "docs/05.3, approvato da Daniele il 25/12/2026. Vale l'ultimo scaglione con 'dal' non sopra il livello della Pietra. frammento: grado del Frammento d'Eco (la probabilità è frammentoEcoDalLivello25)",
+  "scaglioni": [
+   { "dal": 5, "raro": 0.02, "cuoreDiPietra": 0.04, "schegge": [1, 3], "frammento": 0, "pietraDelRicordo": 0 },
+   { "dal": 25, "raro": 0.04, "cuoreDiPietra": 0.06, "schegge": [2, 4], "frammento": 1, "pietraDelRicordo": 0 },
+   { "dal": 45, "raro": 0.06, "cuoreDiPietra": 0.09, "schegge": [3, 5], "frammento": 2, "pietraDelRicordo": 0 },
+   { "dal": 70, "raro": 0.08, "cuoreDiPietra": 0.12, "schegge": [4, 7], "frammento": 3, "pietraDelRicordo": 0.02 }
+  ],
+  "_notaLacrima": "15 minuti di caccia (docs/35, 1) / i 75 secondi di una Pietra. Ricavato, da confermare.",
+  "lacrimaDellEco": 0.083
  },
  "proprieta": "il bottino è del giocatore o del gruppo che ha fatto più danno; chi ha fatto almeno il 15% riceve esperienza e aurei in proporzione",
  "differenzaLivello": "bottino pieno fino a 10 livelli di differenza, metà fino a 15, niente oltre (in alto e in basso)",
+ "numeriSpeciali": {"aureiOro": 3, "vitaMuta": 2, "libriInPiuMuta": 2},
  "tipiSpeciali": [
   {
    "nome": "Pietra d'Oro",
    "quanto": "1 ogni 40",
-   "cosa": "solo Aurei, molti, e un ladro che scappa con il sacco"
+   "cosa": "solo Aurei, molti, un libro d'abilità, e un ladro che scappa con il sacco"
   },
   {
    "nome": "Pietra Muta",

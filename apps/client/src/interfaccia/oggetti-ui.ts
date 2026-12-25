@@ -1,0 +1,48 @@
+// Dal catalogo all'icona e alla scheda di un oggetto.
+import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
+import { caselleEco, frammentoDi, INCRINATA, prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
+import { TIPI_MESTIERI } from './icone-mestieri.ts';
+import { iconaOggetto } from './icone-oggetti.ts';
+import type { Tela } from './pennello.ts';
+
+const DIRETTE = new Set(['spada', 'spadone', 'lama_oscura', 'pugnali', 'arco', 'bastone', 'bacchetta', 'corazza', 'tenuta', 'veste', 'scudo', 'faretra', 'catalizzatore', 'elmo', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'pozione_vita', 'pozione_mana', 'libro']);
+/** Gli altri si riconoscono dalla prima parola del nome (corno_intagliato = corno), la stessa delle immagini in indice.json: un'immagine nuova si aggancia da sola. Le tre pergamene e gli Echi hanno ciascuno il suo aspetto: lì conta il nome intero (gli Echi senza il grado). */
+const ALTRE: Record<string, string> = { piatti: 'infuso' };
+export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo'>) => { if (DIRETTE.has(v.tipo)) return v.tipo; if (v.tipo === 'ricerca') return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
+export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
+export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
+export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');
+/** 'attacco %' + 5 = "+5% attacco"; 'danni da giocatori -%' + 3 = "-3% danni da giocatori" */
+/** "+4% attacco"; senza valore solo il nome, per gli elenchi */
+export const nomeIncisione = (tipo: string, valore?: number) => { const nome = tr(tipo.replace(/\s*-?%?$/, '')); return valore === undefined ? (/-%?$/.test(tipo) ? '- ' : '+ ') + nome : `${/-%?$/.test(tipo) ? '-' : '+'}${num(valore)}${/%/.test(tipo) ? '%' : ''} ${nome}`; };
+
+/** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
+export function effettoOggetto(v: VoceCatalogo): string {
+  for (const k of ['cosa.' + v.id, 'cosa.' + v.tipo, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
+  const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${decimali(m[4])}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : tr(m[1])}`;
+  const s = tr(v.effetto); return s[0].toUpperCase() + s.slice(1);
+}
+/** Riga "Attacco 120 (+14)" con il confronto: freccia e colore, così si legge anche senza colori. */
+function riga(nome: string, v: number, prima: number | null) {
+  const r = el('div', 'riga', el('span', '', nome), el('b', '', num(v)));
+  if (prima !== null) { const d = Math.round(v) - Math.round(prima); r.append(el('i', d > 0 ? 'su' : d < 0 ? 'giu' : 'pari', d === 0 ? '=' : (d > 0 ? '▲ ' : '▼ ') + num(Math.abs(d)))); }
+  return r;
+}
+/** Scheda completa, con confronto con quello che si indossa. */
+export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string } = {}): HTMLElement {
+  const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;
+  const testa = el('div', 'testa', el('div', 'miniatura', iconaDi(o.id, o.piu, 64)), el('div', '', el('h4', '', nomeOggetto(o)), el('small', '', `${t('rarita.' + o.rarita)} · ${t('categoria.' + v.categoria)}`)));
+  const d = el('div', 'scheda', testa); d.style.setProperty('--rar', coloreRarita(o));
+  if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
+  if (s.difesa) d.append(riga(t('stat.difesa'), s.difesa, c && c.difesa));
+  for (const i of o.incisioni ?? []) d.append(el('div', 'incisione', nomeIncisione(i.tipo, i.valore)));
+  for (const k of caselleEco(o)) d.append(el('div', frammentoDi(k) ? 'incisione' : 'nota' + (k === INCRINATA ? ' no' : ''), frammentoDi(k) ? `◆ ${effettoOggetto(voceCatalogo(k))}` : `◇ ${t(k ? 'eco.scheda_incrinata' : 'eco.scheda_vuota')}`));
+  const cosa = effettoOggetto(v); if (cosa) d.append(el('p', '', cosa)); const eco = frammentoDi(o.id); if (eco) d.append(el('div', 'nota', t('eco.dove_' + eco.dove)));
+  if (v.posto || v.livello > 1) d.append(el('div', 'nota' + (st && st.livello < v.livello ? ' no' : ''), t('ogg.livello', { n: v.livello })));
+  if (v.classi.length < 4) d.append(el('div', 'nota' + (st && !v.classi.includes(st.classe) ? ' no' : ''), v.classi.map((k) => t('classe.' + k)).join(', ')));
+  if (addosso) d.append(el('div', 'nota', t('ogg.confronto', { nome: nomeOggetto(addosso) })));
+  if (o.bloccato) d.append(el('div', 'nota', t('ogg.bloccato')));
+  if (opz.prezzo !== '') d.append(el('div', 'prezzo', copia(iconaOggetto('aurei', 1, 0, 32)), opz.prezzo ?? t('ogg.vale', { n: num(prezzoVendita(o)) })));
+  return d;
+}

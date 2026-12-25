@@ -53,6 +53,7 @@ Quando hai un dubbio, rileggi queste. Sono sue, copiate come le ha scritte.
 | `docs/18` - `docs/23` | come si fa: direzione artistica, Blender, client Three.js, server, piattaforme, audio |
 | `docs/24` - `docs/29` | come si lavora: tappe, prove, lezioni, studio del genere, fonti, decisioni aperte |
 | `docs/30` | farming spettacolare, PvP spettacolare, equilibrio con i risultati delle simulazioni |
+| `docs/31` - `docs/35` | Cloudflare, richieste di Daniele con la data, studio delle abilità, confronto con il genere, proposte da approvare |
 | `docs/STATO.md` | diario: dove siamo, prossimo passo (da aggiornare a ogni sessione) |
 | `dati/*.json` | classi, mostri, mappe, pietre, dungeon, oggetti, gruppo, eventi: pronti per il gioco |
 | `dati/RAPPORTO-BILANCIAMENTO.md` | ore per livello, potenziamento, PvP, economia, controllati |
@@ -65,7 +66,7 @@ Quando hai un dubbio, rileggi queste. Sono sue, copiate come le ha scritte.
 | Cosa | Quanto |
 |---|---|
 | Classi / Vie / abilità | 4 / 8 / 40 (più 4 di base e 8 Arti Supreme) |
-| Mostri | 107 schede, 38 modelli base, più le versioni gemelle di Umbrar |
+| Mostri | 140 schede, 38 modelli base, più le versioni gemelle di Umbrar |
 | Pietre Mistiche | 19 livelli più 5 speciali |
 | Mappe | 10 (due hanno la gemella di Umbrar: 12 da costruire) |
 | Dungeon | 11 |
@@ -82,7 +83,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | A1 | Accesso | ospite subito, poi e-mail con codice, passkey, Google, Apple | 1 | 2 |
 | A2 | Personaggi | 5 per account, stesso regno, schermata attorno al fuoco | 1 | 2 |
 | A3 | Creazione | regno, classe, due corpi, volto, capelli, colori, segni, nome | 1 | 3 |
-| A4 | Canali | 300 giocatori per mappa e canale, aperti da soli, con gli amici | 1 | 2 |
+| A4 | Canali | obiettivo 1.000 giocatori per mappa e canale, senza limite fisso, aperti da soli, con gli amici | 1 | 2 |
 | A5 | Folla | 60 m di vista, 120 giocatori nello stesso punto | 1, 20 | 4 |
 | A6 | Cambio di regno, nome, volto | con limiti e costi in Aurei | 1 | 5 |
 | A7 | Magazzino di account e posta | tra i propri personaggi | 1, 6 | 5 |
@@ -108,13 +109,13 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 ### C. Crescita e difficoltà
 | Codice | Funzione | In breve | Cap. | Tappa |
 |---|---|---|---|---|
-| C1 | 99 livelli | circa 800 ore da soli, 480-570 in gruppo, tabella completa | 2 | 2 |
+| C1 | 100 livelli | circa 1.180 ore da soli, 700-830 in gruppo, tabella completa | 2 | 2 |
 | C2 | Quattro lanterne | un punto caratteristica al 25, 50 e 75% del livello | 2 | 2 |
 | C3 | Caratteristiche | Forza, Destrezza, Vitalità, Intelligenza, massimo 90 | 2 | 2 |
 | C4 | Differenza di livello | tabella dell'esperienza relativa | 1, 2 | 2 |
 | C5 | Sconfitta ed Eco | -2% dal 15, recupero del 75% tornando sul posto | 2 | 2 |
 | C6 | Riposo e rientro | scorta di esperienza, aiuto a chi torna | 2 | 3 |
-| C7 | Livelli Leggenda | 30 livelli dopo il 99, tetto chiaro | 2 | 8 |
+| C7 | Livelli Leggenda | 30 livelli dopo il massimo, tetto chiaro | 2 | 8 |
 | C8 | Taratura automatica | simulatore e giocatori programmati | 2, 25 | 0 |
 
 ### D. Classi e abilità
@@ -123,7 +124,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | D1 | Quattro classi | Guerriero, Ninja, Shura, Sciamana, due corpi l'una | 3 | 1-3 |
 | D2 | Otto Vie | scelta al livello 5 con prova, cambio possibile | 3 | 3 |
 | D3 | 40 abilità | 3 attacchi e 2 potenziamenti per Via, più base | 3 | 1-3 |
-| D4 | Gradi C, B, A, S | 10 libri per grado, sempre riusciti; Pietre del Ricordo | 3 | 3 |
+| D4 | Gradi C, B, A, S | 10 letture riuscite per grado (7 su 10 verso B, 5 su 10 verso A); Pietre del Ricordo | 3 | 3 |
 | D5 | Varianti | due per abilità dal grado B | 3 | 3 |
 | D6 | Arte Suprema | una per Via, livello 70, missione propria | 3 | 7 |
 | D7 | Maschere | trasformazioni in mostri, solo contro i mostri | 3 | 7 |
@@ -234,7 +235,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | N3 | Duelli e arene | 1, 2, 3 contro altrettanti, stagioni, pareggiate | 11 | 4 |
 | N4 | Tre Torri | ogni sera 25 minuti, equilibrio tra regni | 11 | 4 |
 | N5 | Assedio della Cittadella | 60 contro 60 ogni due settimane | 11 | 7 |
-| N6 | Fama | 9 titoli, conseguenze per chi tradisce | 11 | 4 |
+| N6 | Fama | 9 titoli; sale uccidendo mostri, scende uccidendo giocatori; un oggetto che può cadere; protezioni | 11 | 4 |
 | N7 | Caccia all'Uomo | tutti contro tutti, nomi nascosti | 11 | 7 |
 | N8 | Spettatori e replay | con ritardo | 11 | 5 |
 | N9 | Difese dagli abusi | niente uccisioni a ripetizione, premi annullati | 11 | 4 |
@@ -303,7 +304,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | T2 | Telefono | levetta, pulsanti ad arco, zone sicure, una mano | 17 | 1 |
 | T3 | Mouse, tastiera, gamepad | tasti modificabili, clic per muoversi | 17 | 1-3 |
 | T4 | Tutte le finestre | 13 finestre con contenuto definito | 17 | 2-6 |
-| T5 | Lingue | italiano da subito, testi separati dal codice | 17 | 3-8 |
+| T5 | Lingue | italiano e inglese, testi separati dal codice | 17 | 3-8 |
 
 ### U. Grafica e suono
 | Codice | Funzione | In breve | Cap. | Tappa |

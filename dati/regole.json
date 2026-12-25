@@ -2,7 +2,7 @@
  "_nota": "Regole generali. Ogni numero del gioco sta in dati/, mai scritto nel codice. Si cambia qui e si rilancia strumenti/bilanciamento.mjs.",
  "nomeGioco": "Vaelora",
  "moneta": "Aurei",
- "livelloMassimo": 99,
+ "livelloMassimo": 100,
  "livelliLeggenda": 30,
  "moltiplicatoreTempo": 1.0,
  "caratteristiche": {
@@ -35,11 +35,11 @@
     "livelloMinimo": 11
    },
    "B": {
-    "come": "10 libri di quell'abilità",
+    "come": "10 letture riuscite di quell'abilità",
     "livelloMinimo": 25
    },
    "A": {
-    "come": "altri 10 libri di quell'abilità",
+    "come": "altre 10 letture riuscite di quell'abilità",
     "livelloMinimo": 45
    },
    "S": {
@@ -48,7 +48,8 @@
    }
   },
   "lettura": {
-   "riuscita": 1.0,
+   "_nota": "docs/03.3, approvato da Daniele il 25/12/2026. Probabilità di riuscita verso il grado indicato. Il libro si consuma sempre, i passi e il grado non scendono mai",
+   "riuscita": { "B": 0.7, "A": 0.5 },
    "attesaOrePerAbilita": 8,
    "saltaAttesa": "Incenso della Mente Lucida (solo dal gioco, mai a pagamento)"
   },
@@ -56,6 +57,11 @@
    "riuscita": 0.5,
    "costoFama": 300,
    "protezione": "dopo 2 fallimenti di fila la successiva riesce sempre"
+  },
+  "saggio": {
+   "_nota": "docs/03.3: 3 libri qualsiasi = 1 a scelta",
+   "libriDati": 3,
+   "libriRicevuti": 1
   },
   "varianti": "al grado B si sceglie una di due varianti per ogni abilità, cambiabile dal Maestro delle Vie"
  },
@@ -80,8 +86,8 @@
    "oltre": 0
   },
   "tettoPerUccisione": {
-   "finoAlLivello29": 0.2,
-   "dalLivello30": 0.1
+   "_nota": "docs/01.4, approvato da Daniele il 25/12/2026. [fino al livello, parte del livello che una sola uccisione può dare al massimo], Pietre e capi compresi",
+   "gradini": [[5, 0.2], [10, 0.1], [20, 0.05], [30, 0.03], [50, 0.02], [100, 0.01]]
   },
   "antiTraino": "l'esperienza di un mostro non vale mai più di quella di un mostro del tuo livello +10",
   "morteDaMostri": {
@@ -100,6 +106,29 @@
    "ricaricaOgni8Ore": 0.05,
    "nota": "+50% di esperienza dai mostri finché dura la scorta; si accumula quando esci dal gioco in un villaggio"
   }
+ },
+ "bacheca": {
+  "_nota": "docs/10.4: 3 incarichi al giorno, si accumulano per 3 giorni, 5% del livello in tutto. Quali incarichi non è scritto (docs/35): con l'elenco vuoto la bacheca è spenta. Un incarico: { id, fai: uccidi | pietra | potenzia, cosa, quanti, da, a }",
+  "alGiorno": 3,
+  "giorniInsieme": 3,
+  "quotaLivello": 0.05,
+  "incarichi": []
+ },
+ "segnalibri": {
+  "_nota": "docs/07.7: 6 personali per mappa, 8 secondi di canto, 10 minuti di attesa",
+  "perMappa": 6,
+  "canto": 8,
+  "attesaMinuti": 10
+ },
+ "cornoDelBranco": {
+  "_nota": "docs/06.7: raggio in metri e attesa in secondi non sono decisi (docs/35, riga 13 delle proposte). Finché sono null il corno non suona e non si trova",
+  "raggio": null,
+  "attesa": null
+ },
+ "barraVeloce": {
+  "_nota": "docs/17.8: tonici, piatti, pergamene e sella, su più pagine. Quante caselle e quante pagine non è scritto: proposta minima, docs/35",
+  "caselle": 4,
+  "pagine": 2
  },
  "combattimento": {
   "velocitaCorsa": 6.2,
@@ -140,6 +169,24 @@
    "mana": 0.012
   }
  },
+ "cancellazione": {
+  "nota": "docs/01.1: un personaggio si cancella con un codice e per qualche giorno si può annullare. Da approvare: quanti giorni (docs/35, 19). Finché approvato è false non si può chiedere.",
+  "approvato": false,
+  "giorni": 7
+ },
+ "protezioni": {
+  "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026. taschino: caselle sicure, una cosa per casella. minuti: quanto vale in minuti di caccia al proprio livello (guadagno netto all'ora in dati/economia.json). Le probabilità con cui si trovano sono in dati/oggetti.json (cadute.anelloElite) e dati/pietre-mistiche.json (ricompense.lacrimaDellEco).",
+  "taschino": 6,
+  "anello": {
+   "minuti": 30
+  },
+  "lacrima": {
+   "minuti": 15
+  },
+  "sale": {
+   "fama": 500
+  }
+ },
  "pvp": {
   "coefficienteDanno": {
    "formula": "0,26 - 0,0011 x (livello - 15)",
@@ -157,10 +204,70 @@
   ],
   "finestraResistenza": 12,
   "livelloMinimo": 15,
+  "libera": {
+   "nota": "docs/11.1, APPROVATO da Daniele il 25/12/2026: dal 15, anche nella prima mappa, fuori dalle zone sicure e dai prati dei principianti. divario: un compagno di regno con tanti livelli meno di te non si può colpire; lui può colpire te, e allora puoi rispondere.",
+   "livelloMinimo": 15,
+   "soloNeutrali": false,
+   "divario": 15
+  },
+  "vendetta": {
+   "nota": "docs/11.10: come Regno, più chi ti ha attaccato da poco. Da approvare: quanto dura 'da poco' (docs/35, 2). Finché approvato è false la modalità non si può scegliere.",
+   "approvato": false,
+   "minuti": 10
+  },
+  "oggettoPerso": {
+   "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. cattivi: secondo il titolo, da Inquieto in giù; pezzi: il massimo di una pila.",
+   "approvato": true,
+   "tutti": 0.01,
+   "livelliSopra": 5,
+   "cattivi": [0.1, 0.25, 0.45, 0.7],
+   "pezzi": 20
+  },
+  "duello": {
+   "nota": "docs/11.3. raggio null: il cerchio di luce non ha ancora una misura decisa (docs/35)",
+   "round": 3,
+   "scommessaMassima": 100000,
+   "raggio": null
+  },
   "obiettivoSecondi": [
    18,
    28
   ]
+ },
+ "fama": {
+  "nota": "docs/11.6. I titoli sono nei file di lingua: fama.<regno>.<grado>, da -4 a 4.",
+  "limite": 20000,
+  "soglie": [
+   1000,
+   5000,
+   10000,
+   15000
+  ],
+  "mostri": {
+   "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026. Punti per mostro battuto; livelliSotto: oltre questa differenza niente.",
+   "approvato": true,
+   "livelliSotto": 9,
+   "normale": { "pari": 0.25, "sotto": 0.1666667 },
+   "negativo": { "pari": 1, "sotto": 0.5 },
+   "elite": 10,
+   "capo": 50,
+   "pietra": 20
+  },
+  "uccidereCompagno": -2000,
+  "ucciderePiuDebole": {
+   "livelli": 10,
+   "fama": -3000
+  },
+  "aiutareUccisione": {
+   "nota": "a chi colpisce la vittima o cura chi la uccide, nello stesso scontro: entro = i secondi di uno scontro tra giocatori",
+   "fama": -1000,
+   "entro": 10
+  },
+  "siDifende": 10,
+  "insistere": {
+   "dopo": 3,
+   "fama": -200
+  }
  },
  "regni": {
   "quanti": 2,
@@ -209,7 +316,10 @@
   "raccoltaAutomaticaMetri": 2,
   "ricomparsaConFollaMassimo": 2.0,
   "quotaMinimaContributo": 0.15,
+  "bottiniAntico": 5,
   "zoneInFermento": {
+   "_nota": "a: che cosa cresce del 15%. I documenti non lo dicono: vuoto = spento. Valori possibili: esperienza, aurei.",
+   "a": [],
    "perMappa": 2,
    "ogniOre": 2,
    "bonus": 0.15
@@ -231,8 +341,14 @@
    ]
   }
  },
+ "scambio": {
+  "_nota": "scambio diretto: docs/13.2 e, per il livello, docs/02.7",
+  "dalLivello": 15,
+  "caselle": 20,
+  "bloccoSecondi": 3
+ },
  "gioco": {
-  "giocatoriPerCanale": 300,
+  "giocatoriPerCanale": 1000,
   "raggioVisibilita": 60,
   "tickServer": 20,
   "istantaneePerSecondo": 10

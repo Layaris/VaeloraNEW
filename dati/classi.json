@@ -92,7 +92,7 @@
        "nome": "Fendente del Sole",
        "tipo": "attacco",
        "forma": "cono 100°, 5 m",
-       "coefficiente": 2.8,
+       "coefficiente": 3.1,
        "colpi": 1,
        "ricarica": 12,
        "mana": 9,
@@ -337,7 +337,7 @@
      "scudo": false
     },
     {
-     "tipo": "balestra",
+     "tipo": "arco",
      "att": 0.91,
      "colpiAlSecondo": 1.7,
      "portata": 14,
@@ -481,24 +481,24 @@
      ]
     },
     {
-     "id": "via_balestra",
-     "nome": "Via della Balestra",
+     "id": "via_arco",
+     "nome": "Via dell'Arco",
      "stile": "distanza e precisione",
      "colore": "blu notte e argento",
      "abilita": [
       {
-       "id": "dardo_perforante",
-       "nome": "Dardo Perforante",
+       "id": "freccia_perforante",
+       "nome": "Freccia Perforante",
        "tipo": "attacco",
        "forma": "linea 16 m, larga 1",
        "coefficiente": 2.6,
        "colpi": 1,
        "ricarica": 7,
        "mana": 6,
-       "descrizione": "Un dardo pesante che attraversa i nemici e ignora il 20% della difesa.",
+       "descrizione": "Una freccia pesante che attraversa i nemici e ignora il 20% della difesa.",
        "varianti": [
-        "Dardo Caricato: tienilo premuto 1 s per +40% di danno",
-        "Dardo a Rampino: attira il primo colpito di 4 m"
+        "Freccia Caricata: tienila premuta 1 s per +40% di danno",
+        "Freccia a Rampino: attira il primo colpito di 4 m"
        ]
       },
       {
@@ -510,22 +510,22 @@
        "colpi": 5,
        "ricarica": 8,
        "mana": 6,
-       "descrizione": "Cinque dardi a ventaglio.",
+       "descrizione": "Cinque frecce a ventaglio.",
        "varianti": [
-        "Raffica Stretta: tutti i dardi su un bersaglio, danno -10%",
+        "Raffica Stretta: tutte le frecce su un bersaglio, danno -10%",
         "Raffica in Salto: salti indietro di 5 m mentre tiri"
        ]
       },
       {
-       "id": "cielo_dardi",
-       "nome": "Cielo di Dardi",
+       "id": "cielo_frecce",
+       "nome": "Cielo di Frecce",
        "tipo": "attacco",
        "forma": "area raggio 4 fino a 14 m",
        "coefficiente": 2.45,
        "colpi": 6,
        "ricarica": 14,
        "mana": 9,
-       "descrizione": "Una nube di dardi cade per 3 secondi e rallenta del 25%.",
+       "descrizione": "Una nube di frecce cade per 3 secondi e rallenta del 25%.",
        "effetti": [
         {
          "tipo": "rallentamento 25%",
@@ -1224,7 +1224,7 @@
    "via_lama": "Alba di Mille Lame: per 6 secondi ogni colpo ripete un'eco di luce al 50%",
    "via_scudo": "Muro dell'Impero: scudo gigante davanti, i compagni dietro subiscono -40% per 6 secondi",
    "via_pugnale": "Danza della Luna Nuova: salti fra 6 nemici, non puoi essere colpito mentre salti",
-   "via_balestra": "Pioggia dell'Equinozio: area di 8 m per 5 secondi, i nemici non possono curarsi",
+   "via_arco": "Pioggia dell'Equinozio: area di 8 m per 5 secondi, i nemici non possono curarsi",
    "via_lama_oscura": "Eclisse di Lame: per 8 secondi il danno che fai cura anche i compagni vicini",
    "via_eclissi": "Occhio del Vuoto: una sfera attira tutti i nemici in 7 m e poi collassa",
    "via_fenice": "Rinascita: rialza un compagno caduto con il 40% di vita, o esplode se sei tu a cadere",

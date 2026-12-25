@@ -8,13 +8,13 @@ Metin2 è famoso per una crescita che dal livello 30 sembra non finire mai, sopr
 | Fascia | Come deve sentirsi | Ore da soli (totale) | Morti attese |
 |---|---|---|---|
 | 1-10 | si impara, si vince sempre, un'emozione al minuto | 1 | 0-2, senza conseguenze |
-| 10-30 | si scelgono Via e amici, prime pietre, primo dungeon | 15 | una ogni ora circa |
-| 30-50 | si gioca in gruppo, confine, prime sconfitte vere | 70 | una ogni 40 minuti in zone del tuo livello |
-| 50-75 | dungeon seri, equipaggiamento curato, Compagnia | 270 | i boss chiedono 3-6 tentativi |
-| 75-99 | maestria: le meccaniche contano più dei numeri | 810 | i boss finali chiedono una sera di studio |
+| 10-30 | si scelgono Via e amici, prime pietre, primo dungeon | 20 | una ogni ora circa |
+| 30-50 | si gioca in gruppo, confine, prime sconfitte vere | 100 | una ogni 40 minuti in zone del tuo livello |
+| 50-75 | dungeon seri, equipaggiamento curato, Compagnia | 405 | i boss chiedono 3-6 tentativi |
+| 75-100 | maestria: le meccaniche contano più dei numeri | 1.180 | i boss finali chiedono una sera di studio |
 | Leggenda | si gioca per stagioni, prestigio, guerra | senza fine | dipende da te |
 
-Chi gioca sempre in gruppo da 4 arriva al 99 in circa 570 ore, in 8 in circa 480. Un giocatore che fa 2 ore al giorno arriva al 50 in poco più di un mese da solo e in meno di un mese con gli amici.
+Chi gioca sempre in gruppo da 4 arriva al 100 in circa 830 ore, in 8 in circa 700. Un giocatore che fa 2 ore al giorno arriva al 50 in meno di due mesi da solo e in poco più di un mese con gli amici.
 
 **Regole della difficoltà**
 1. La morte ha sempre una causa visibile: nel riquadro della sconfitta c'è scritto chi ti ha colpito, con cosa e quanto.
@@ -31,26 +31,26 @@ Generata da `strumenti/bilanciamento.mjs`: si cambiano i dati e si rilancia, mai
 |---|---|---|---|---|---|
 | 1 | 329 | 2,5 min | 0,0 | 365 / 31 / 21 | 81 / 10 / 3 |
 | 5 | 3.910 | 6,0 min | 0,2 | 583 / 60 / 36 | 180 / 37 / 11 |
-| 10 | 22.600 | 13,0 min | 0,9 | 882 / 99 / 55 | 340 / 81 / 26 |
-| 15 | 77.800 | 23 min | 2,3 | 1.223 / 139 / 76 | 529 / 141 / 44 |
-| 20 | 226.000 | 40 min | 4,7 | 1.585 / 184 / 97 | 754 / 220 / 65 |
-| 25 | 520.000 | 60 min | 8,7 | 1.988 / 229 / 121 | 1.000 / 324 / 89 |
-| 30 | 1.110.000 | 88 min | 14,5 | 2.408 / 279 / 146 | 1.281 / 460 / 115 |
-| 35 | 2.110.000 | 2,0 ore | 22,8 | 2.867 / 331 / 173 | 1.580 / 635 / 142 |
-| 40 | 3.880.000 | 2,7 ore | 34,0 | 3.342 / 387 / 200 | 1.913 / 859 / 171 |
-| 45 | 6.780.000 | 3,5 ore | 48,9 | 3.856 / 444 / 230 | 2.263 / 1.145 / 202 |
-| 50 | 11.600.000 | 4,5 ore | 68,2 | 4.382 / 507 / 262 | 2.648 / 1.508 / 235 |
-| 55 | 19.200.000 | 5,7 ore | 92,9 | 4.949 / 572 / 296 | 3.051 / 1.968 / 268 |
-| 60 | 31.500.000 | 7,2 ore | 124 | 5.526 / 637 / 331 | 3.485 / 2.546 / 303 |
-| 65 | 50.200.000 | 8,9 ore | 163 | 6.144 / 701 / 368 | 3.938 / 3.273 / 340 |
-| 70 | 79.600.000 | 11,0 ore | 212 | 6.771 / 770 / 407 | 4.436 / 4.182 / 377 |
-| 75 | 124.000.000 | 13,5 ore | 271 | 7.440 / 843 / 450 | 4.968 / 5.318 / 416 |
-| 80 | 192.000.000 | 16,5 ore | 345 | 8.116 / 922 / 494 | 5.555 / 6.732 / 456 |
-| 85 | 297.000.000 | 20,2 ore | 434 | 8.926 / 1.001 / 546 | 6.114 / 8.490 / 496 |
-| 90 | 456.000.000 | 24,7 ore | 544 | 9.634 / 1.081 / 594 | 6.646 / 10.672 / 538 |
-| 95 | 722.000.000 | 31,2 ore | 679 | 10.305 / 1.166 / 643 | 7.210 / 13.372 / 581 |
-| 98 | 949.000.000 | 35,8 ore | 777 | 10.716 / 1.219 / 673 | 7.563 / 15.290 / 607 |
-| 99 | - | - | 813 | 10.854 / 1.237 / 683 | 7.684 / 15.986 / 616 |
+| 10 | 24.300 | 14,0 min | 1,0 | 882 / 99 / 55 | 340 / 81 / 26 |
+| 15 | 101.000 | 30 min | 2,6 | 1.223 / 139 / 76 | 529 / 141 / 44 |
+| 20 | 316.000 | 56 min | 5,8 | 1.585 / 184 / 97 | 754 / 220 / 65 |
+| 25 | 780.000 | 1,5 ore | 11,5 | 1.988 / 229 / 121 | 1.000 / 324 / 89 |
+| 30 | 1.710.000 | 2,3 ore | 20,4 | 2.408 / 279 / 146 | 1.281 / 460 / 115 |
+| 35 | 3.210.000 | 3,0 ore | 33,1 | 2.867 / 331 / 173 | 1.580 / 635 / 142 |
+| 40 | 5.880.000 | 4,0 ore | 50,1 | 3.342 / 387 / 200 | 1.913 / 859 / 171 |
+| 45 | 10.200.000 | 5,2 ore | 72,5 | 3.856 / 444 / 230 | 2.263 / 1.145 / 202 |
+| 50 | 17.500.000 | 6,8 ore | 102 | 4.382 / 507 / 262 | 2.648 / 1.508 / 235 |
+| 55 | 29.000.000 | 8,6 ore | 139 | 4.949 / 572 / 296 | 3.051 / 1.968 / 268 |
+| 60 | 47.600.000 | 10,8 ore | 186 | 5.526 / 637 / 331 | 3.485 / 2.546 / 303 |
+| 65 | 75.400.000 | 13,3 ore | 245 | 6.144 / 701 / 368 | 3.938 / 3.273 / 340 |
+| 70 | 119.000.000 | 16,4 ore | 317 | 6.771 / 770 / 407 | 4.436 / 4.182 / 377 |
+| 75 | 181.000.000 | 19,6 ore | 406 | 7.440 / 843 / 450 | 4.968 / 5.318 / 416 |
+| 80 | 274.000.000 | 23,5 ore | 511 | 8.116 / 922 / 494 | 5.555 / 6.732 / 456 |
+| 85 | 410.000.000 | 27,9 ore | 637 | 8.926 / 1.001 / 546 | 6.114 / 8.490 / 496 |
+| 90 | 613.000.000 | 33,2 ore | 787 | 9.634 / 1.081 / 594 | 6.646 / 10.672 / 538 |
+| 95 | 925.000.000 | 39,9 ore | 966 | 10.305 / 1.166 / 643 | 7.210 / 13.372 / 581 |
+| 99 | 1.280.000.000 | 46,3 ore | 1.135 | 10.854 / 1.237 / 683 | 7.684 / 15.986 / 616 |
+| 100 | - | - | 1.181 | 10.994 / 1.256 / 693 | 7.808 / 16.711 / 625 |
 <!-- /TABELLA -->
 
 `moltiplicatoreTempo` in `dati/regole.json` allunga o accorcia tutto il percorso con un numero solo (1 = questa tabella, 0,5 = metà delle ore).
@@ -89,7 +89,7 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 - A terra puoi: **aspettare un compagno** (la Sciamana ti rialza, chiunque può farlo in 5 secondi fuori dal combattimento, 3 volte per scontro), **rialzarti al campo più vicino**, o usare la **Lacrima dell'Eco**.
 - **Perdita di esperienza**: solo dal livello 15 e solo contro i mostri: 2% del livello (1% nei dungeon, 0 in PvP). Non si scende mai di livello.
 - **L'Eco**: dove sei caduto resta la tua ombra per 10 minuti. Se torni e la tocchi recuperi il 75% di quello che hai perso. Trasforma la sconfitta in una piccola avventura.
-- Mai oggetti persi, tranne la regola della Fama per chi uccide i propri compagni di regno (docs/11).
+- **Oggetti**: contro i mostri non se ne perdono mai. Battuti da un giocatore può cadere **un** oggetto della borsa (Daniele, 24/12/2026): circa l'1% per tutti, di più per chi ha la Fama negativa. Regole in docs/11.6.
 - Debolezza da rientro: 20 secondi con danno -20%, per non trasformare i boss in una corsa dei morti.
 
 ## 2.6 Riposo e rientro dopo una pausa
@@ -107,11 +107,12 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 | 56-70 | Vette di Brina | Spira del Vespro | 60 Prova delle Compagnie |
 | 66-79 | Terre di Brace | Vulkarn, forge | 70 Arte Suprema, 75 grado S |
 | 75-93 | Bosco dei Sussurri, Selva Cremisi | Catacombe | 85 Forgia del Titano, 90 Risveglio |
-| 92-99 | Cuore dell'Impero | Trono dell'Eclisse | 99 Livelli Leggenda |
+| 92-99 | Cuore dell'Impero | Trono dell'Eclisse | 100 Livelli Leggenda |
 
 Ogni livello ha almeno due specie di mostri adatte e una caccia dedicata (`dati/missioni-caccia.json`), controllato dallo strumento di bilanciamento.
 
-## 2.8 Livelli Leggenda (dopo il 99)
+## 2.8 Livelli Leggenda (dopo il livello massimo)
+Il massimo è **100**, deciso da Daniele il 24/12/2026, in circa 1.180 ore da soli: 13 mesi con tre ore al giorno (scelto da lui il 25/12/2026).
 - 30 livelli Leggenda. Ognuno richiede circa 20 ore e dà **1 punto Leggenda** da mettere in 5 rami: Lama, Bastione, Passo, Mente, Fortuna. Ogni punto vale poco (0,5-1%), il totale resta entro il 5% di forza.
 - Ogni 10 livelli: un'aura, un titolo e una stella accanto al nome.
 - Non diventa mai infinito: un tetto chiaro permette a tutti di raggiungere la parità. Le stagioni portano novità, non nuovi strati di forza.

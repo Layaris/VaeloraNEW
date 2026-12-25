@@ -38,7 +38,7 @@ const STILE = {
   via_lama: { arma: 1, punti: { for: .5, vit: .3, des: .2 }, base: 3.2 },
   via_scudo: { arma: 0, punti: { for: .42, vit: .43, des: .15 }, base: 2.6 },
   via_pugnale: { arma: 0, punti: { des: .5, vit: .3, for: .2 }, base: 2.2 },
-  via_balestra: { arma: 1, punti: { des: .5, vit: .3, for: .2 }, base: 1.5, lontano: true },
+  via_arco: { arma: 1, punti: { des: .5, vit: .3, for: .2 }, base: 1.5, lontano: true },
   via_lama_oscura: { arma: 0, punti: { for: .38, int: .32, vit: .3 }, base: 2.6 },
   via_eclissi: { arma: 0, punti: { int: .45, for: .25, vit: .3 }, base: 1.6, lontano: true },
   via_fenice: { arma: 0, punti: { int: .5, vit: .4, des: .1 }, base: 1.6, lontano: true, ideale: 6 },
@@ -46,10 +46,10 @@ const STILE = {
 };
 // tempi e particolarità che nei dati sono scritti a parole. t = preparazione, dura = durata dei colpi, fermo = chi lancia resta impegnato
 const MOSSE = {
-  ruota_tempesta: { t: .3, dura: .9, fermo: true, n: 4.5 }, carica_leone: { t: .25, salto: true, n: 2.5 }, fendente_sole: { t: .45, n: 3.4 },
+  ruota_tempesta: { t: .3, dura: .9, fermo: true, n: 4.5 }, carica_leone: { t: .25, salto: true, n: 2.5 }, fendente_sole: { t: .6, n: 3.4 },
   urlo_guerra: { t: .3, n: 4.7 }, pestone_sismico: { t: .4, n: 4.5 }, affondo_ruggente: { t: .35, n: 3.2, passo: 3 },
   lame_gemelle: { t: .25, dura: .5, fermo: true, n: 2.9 }, passo_ombra: { t: .2, salto: true, schiva: .20, crit: .30, n: 1 }, pioggia_lame: { t: .3, dura: .8, fermo: true, n: 4.6 },
-  dardo_perforante: { t: .35, ignora: .20, n: 2.6 }, raffica: { t: .3, singolo: .85, n: 3.6, perBersaglio: .62 }, cielo_dardi: { t: .45, dura: 3, area: true, n: 4.4 },
+  freccia_perforante: { t: .35, ignora: .20, n: 2.6 }, raffica: { t: .3, singolo: .85, n: 3.6, perBersaglio: .62 }, cielo_frecce: { t: .45, dura: 3, area: true, n: 4.4 },
   artiglio_spettrale: { t: .3, n: 3.4, bruciaMana: .03 }, balzo_infernale: { t: .3, salto: true, n: 3.4 }, esplosione_ombra: { t: .35, n: 4.5 },
   globo_vuoto: { t: .25, n: 2.8 }, fuoco_vuoto: { t: .35, dot: .5, n: 3.8 }, spiriti_vendicativi: { t: .3, schiva: .22, catena: .85, n: 4 },
   alito_fuoco: { t: .25, dura: .8, fermo: true, n: 3.4 }, furia_brace: { t: .3, spinta: 3, n: 4.6 }, fenice_nascente: { t: .45, n: 3.5 },
@@ -239,7 +239,7 @@ export function caccia(classi, idVia, lv, minuti = 60, seme = 11) {
 
 // ------------------------------------------------------------------ rapporto
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const classi = leggi('classi.json').classi, prove = process.argv.includes('--veloce') ? 120 : 600, r1 = (x) => Math.round(x * 1000) / 10;
+  const classi = leggi('classi.json').classi, prove = process.argv.includes('--veloce') ? 120 : 2400, r1 = (x) => Math.round(x * 1000) / 10;
   const T = Object.fromEntries(LIVELLI_DUELLO.map((l) => [l, torneo(classi, l, prove)])), vie = T[99].vie;
   const nomi = Object.fromEntries(classi.flatMap((c) => c.dottrine.map((d) => [d.id, [d.nome, c.nome]])));
   const cac = Object.fromEntries(vie.map((v) => [v, Object.fromEntries(LIVELLI_CACCIA.map((l) => [l, Math.round(caccia(classi, v, l).alMinuto * 10) / 10]))]));

@@ -1,5 +1,6 @@
 // Forma delle mappe: funzioni pure, usate uguali dal client (per disegnare) e dalla simulazione (per muovere).
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
+import { pratiDi } from '@vaelora/shared';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
 import { natura, ostacoliDi, puntoDi, POSTI_PERSONE, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE, varco } from './disposizione.ts';
 export * from './disposizione.ts';
@@ -157,6 +158,8 @@ NATURA_LUMERIA.massi = NATURA_LUMERIA.massi.filter((m) => { const e = m.s * 0.9;
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 
+/** dove tra giocatori ci sono solo duelli: lo dicono le zone della mappa; finché non ci sono, i posti dove vivono i mostri dei principianti */
+const ZONE = (lumeria as { zone?: MappaSim['zone'] }).zone, PRATI = ZONE ? ZONE.filter((z) => !z.libera).map(({ x, z, raggio }) => ({ x, z, raggio })) : pratiDi(lumeria.id, lumeria.branchi);
 // ---- le persone del Borgo: una lista sola, il client le disegna e la simulazione ne ricava i corpi
 /** L'incudine nel sistema della forgia, quanto il fabbro ne sta lontano (il martello deve cadere sul ferro) e da che parte è girato: di tre quarti di schiena rispetto alla piazza, come nella bozza. */
 const INCUDINE = { x: 3.95, z: 3.62 }, PASSO_INCUDINE = 0.86, VERSO_FABBRO = 2.3;
@@ -176,6 +179,6 @@ ostacoliLumeria.push(...PERSONE_BORGO.map((p): Ostacolo => ({ f: 'cerchio', x: p
 
 export function caricaMappa(id: string): MappaSim {
   if (id !== lumeria.id) throw new Error('mappa sconosciuta: ' + id);
-  return { ...lumeria, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliLumeria };
+  return { ...lumeria, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliLumeria, principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;

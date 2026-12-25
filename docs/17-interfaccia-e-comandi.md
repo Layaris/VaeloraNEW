@@ -35,6 +35,8 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | R | sella | P | famiglio |
 | Z | segnali | H | calendario |
 | Invio | chat | Esc | chiudi, menu |
+| 7 8 9 0 | barra veloce | T | pagina della barra veloce |
+| X | cammina o corri | Ctrl e clic su un oggetto | lo mostra in chat |
 
 Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chiede chi viene dai classici.
 **Gamepad**: levette movimento e camera, A salto, B schivata, X attacco, Y interagisci, dorsali con le abilità, croce per pozioni e segnali, menu a ruota.
@@ -43,11 +45,11 @@ Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chi
 | Finestra | Contenuto essenziale |
 |---|---|
 | Personaggio | modello 3D da girare, 9+5 posti, statistiche con spiegazione al tocco, tetti raggiunti, preset |
-| Abilità | due rami, grado, libri letti e tempo alla prossima lettura, varianti, breve anteprima animata |
+| Abilità | due rami, grado, passi fatti, quante volte riesce una lettura e tempo alla prossima, varianti, breve anteprima animata |
 | Borsa | 4 pagine 5 x 9, ordina, filtra, confronta, blocca |
 | Mappa | mondo e zona, filtri, tocco per andare, compagni, calendario dei capi |
 | Missioni | storia, cacce, bacheca, settimanali, "portami lì" |
-| Fabbro | oggetto al centro, prima e dopo, probabilità scritta, costo, Ardore, aiuti |
+| Fabbro | si apre lasciando l'oggetto **sulla persona del Fabbro** (docs/06.4) o parlandogli; oggetto al centro, prima e dopo, probabilità scritta, costo, Ardore, aiuti |
 | Incisioni | prima e dopo affiancati, "Tieni" / "Cambia" |
 | Mercato, bancarella, aste | ricerca, prezzo medio, ordini |
 | Gruppo, ricerca gruppo | docs/01 |
@@ -70,9 +72,37 @@ Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chi
 11. Icone di abilità e oggetti: dipinte a partire dai modelli veri (scatto da Blender più pittura), stessa luce da sinistra, bordo comune. Mai icone prese da altri giochi.
 
 ## 17.6 Come si costruisce
-Interfaccia in HTML e CSS sopra il canvas 3D, con componenti propri e un piccolo archivio di stato (zustand). Nomi e numeri 3D disegnati nella scena in un solo gruppo. L'interfaccia si aggiorna massimo 10 volte al secondo, salvo barre e ricariche. Testi in file di lingua fin dal primo giorno: italiano, poi inglese, tedesco, spagnolo, turco, polacco, rumeno, portoghese, francese (i Paesi dove il genere è più amato).
+Interfaccia in HTML e CSS sopra il canvas 3D, con componenti propri e un piccolo archivio di stato (zustand). Nomi e numeri 3D disegnati nella scena in un solo gruppo. L'interfaccia si aggiorna massimo 10 volte al secondo, salvo barre e ricariche. Testi in file di lingua fin dal primo giorno: **italiano e inglese** al lancio (Daniele, 24/12/2026: "inizialmente"). Altre lingue solo dopo, quando lo dice lui.
 
 ## 17.7 Quando è fatto
 - Le schermate sono state confrontate con l'immagine di riferimento e approvate su telefono piccolo (6 pollici), tablet e PC.
 - Una persona nuova trova e indossa un oggetto in meno di 15 secondi.
-- Nessuna scritta tagliata, coperta o sovrapposta in 30 schermate di prova, in italiano e in tedesco (parole lunghe).
+- Nessuna scritta tagliata, coperta o sovrapposta in 30 schermate di prova, in italiano e in inglese, più una prova con testi allungati del 30%.
+
+## 17.8 Sopra la testa, menu sui giocatori, barra veloce
+Richiesta di Daniele del 24/12/2026: mancavano nei documenti. I numeri nuovi sono in `docs/35`.
+
+**La targhetta sopra la testa di un giocatore**, dall'alto in basso:
+1. Compagnia: sigla e stemma piccolo (quando le Compagnie ci sono).
+2. **Titolo della Fama** (docs/11.6), con il suo colore: chi è onorato e chi è violento si capisce prima di avvicinarsi.
+3. **Livello e nome**, sulla stessa riga. Accanto, il simbolo del regno.
+4. Simbolo piccolo quando è in modalità Libera (docs/11.10).
+
+Regole:
+- **Anche il proprio personaggio** ha la targhetta. Si può spegnere.
+- Nome rosso solo per chi in quel momento puoi attaccare o può attaccarti. Il gruppo ha il suo colore.
+- Il colore non è mai l'unico segno: c'è sempre anche la parola o il simbolo (daltonismo).
+- Restano le regole di 17.5: grandezza fissa, mai sovrapposte. Se c'è folla restano nome e livello, il resto compare sul bersaglio.
+- Impostazione: tutti i nomi, solo i vicini, solo il bersaglio. Su computer un tasto tenuto premuto li mostra tutti.
+- Un titolo d'impresa (docs/14.7) può prendere il posto della riga della Fama solo se la Fama non è negativa.
+
+**Toccando un giocatore** (tasto destro su computer, tocco lungo sul telefono) si apre un menu: sussurra, scambia, invita nel gruppo, sfida a duello, aggiungi agli amici, **guarda l'equipaggiamento**, profilo, invita nella Compagnia, blocca, segnala. Le voci non ancora pronte non si mostrano.
+- Guardare l'equipaggiamento mostra i pezzi indossati con grado e Incisioni, mai la borsa. Si può spegnere per sé.
+
+**Richieste degli altri**: nelle impostazioni una casella per ognuna (scambio, gruppo, duello, amicizia, Compagnia, sussurri): da tutti, solo da amici e Compagnia, da nessuno.
+
+**Barra veloce**: oltre alle 6 abilità e alle 2 pozioni, caselle per tonici, piatti, pergamene, famiglio e sella, su più pagine. Ci si trascina l'oggetto dalla borsa; la casella mostra quanti ne restano.
+
+**Finestra Famiglio** (docs/14.2): quello attivo, gli altri posseduti, che cosa fa ognuno, nutrire, chiamare e congedare; la fusione mostra riuscita, costo e **che cosa si perde se fallisce** prima di confermare.
+
+**Camminare piano**: un tasto passa da corsa a passo, per le scene, le feste e le foto. Sul telefono basta spostare poco la levetta.

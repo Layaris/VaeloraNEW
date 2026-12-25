@@ -290,3 +290,16 @@ Servono solo a vedere da dove parte il genere e quanto dobbiamo stare lontani da
 
 ## 28.15 Come si aggiunge una fonte
 Collegamento intero, data, stato (letta, letta in parte, non aperta), una riga su che cosa è servita. Se una fonte cambia un numero di docs/27, si corregge anche là. Un file che entra nel gioco non sta qui: va in `CREDITS.md` con la sua licenza.
+
+## 28.16 Aggiunte per il confronto del 24/12/2026
+Lette per `docs/34` e `docs/35`, dove c'è l'elenco principale. Qui le altre. Le pagine della wiki cominciano con `https://en-wiki.metin2.gameforge.com/index.php/`.
+
+| Pagina | A che cosa è servita | Stato |
+|---|---|---|
+| wiki `Rank` | soglie, punti, oggetti persi, anello che protegge, modalità Ostile e Libera | letta |
+| wiki `Horse`, `Pet_System`, `Fishing`, `Mining` | cavallo, animali da uovo, pesca, miniera | lette |
+| wiki `Pets` | animali vecchi e loro bonus | letta in parte |
+| wiki `Status_Icons`, `Linguistic`, `Storekeeper`, `Other_Items` | stati, lingue, magazzino, anelli e mantelli | lette |
+| https://gameforge.com/en-GB/games/metin2-beginner-guide.html | primi passi | letta |
+| https://gameforge.com/en-GB/games/metin2-faq-pvp.html | combattimento tra giocatori | letta, niente di utile sulle modalità |
+| wiki `PvP`, `Controls`, `General_to_talents`, `Mission_Book_Quests` | - | pagina non trovata |

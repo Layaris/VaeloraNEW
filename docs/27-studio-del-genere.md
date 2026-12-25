@@ -16,7 +16,7 @@
 | Crescita | 120 livelli più 30, dal 30 da soli quasi ferma | 99 livelli, ore scritte per ogni livello | 02 |
 | Morte | si perde il 3% e si vendono oggetti per evitarlo | si perde meno e si può tornare a riprenderlo | 02 |
 | Classi | cinque, due scuole l'una | quattro, due Vie, varianti che cambiano il gioco | 03 |
-| Libri di abilità | riescono circa 3 volte su 10, attesa di un giorno | riescono sempre, attesa breve | 03 |
+| Libri di abilità | riescono circa 3 volte su 10, attesa di un giorno | riescono 7 e poi 5 volte su 10, detto prima; attesa breve | 03 |
 | Pietre che evocano | stessa prova a ogni livello | una legge diversa per ogni pietra | 05 |
 | Fabbro | se fallisce l'oggetto si distrugge | scende di un grado, mai distrutto | 06 |
 | Bonus casuali | si spera alla cieca, l'anteprima è l'eccezione | si vede sempre prima di decidere | 06 |
@@ -124,7 +124,7 @@
 
 **Piace.** I libri come tesoro: cadono dalle pietre, si vendono, si aspettano.
 **Non piace.** Mesi di attesa e sette libri su dieci buttati. Una scelta sbagliata al livello 5 si paga per sempre.
-**In Vaelora (docs/03).** Tre gradi che si leggono sull'icona, libri che riescono sempre, attesa corta, cambio di Via possibile con i libri trasferiti, e a metà strada una variante che cambia **come** si usa l'abilità.
+**In Vaelora (docs/03).** Tre gradi che si leggono sull'icona, libri che riescono 7 volte su 10 e poi 5 su 10, detto prima di leggere, passi che non scendono mai, attesa corta, cambio di Via possibile con i libri trasferiti, e a metà strada una variante che cambia **come** si usa l'abilità.
 
 ## 27.10 Abilità secondarie
 | Che cosa | Come funziona lì | In Vaelora (docs/03) |
@@ -267,7 +267,7 @@
 
 **Piace.** Il nemico ha un volto e un regno. L'uscita a tempo della zona di combattimento è una bella idea.
 **Non piace.** Si combatte poco perché i server ufficiali sono vuoti ([mmos.com](https://mmos.com/review/metin2)). Perdere quaranta oggetti per una serata sbagliata fa smettere di giocare.
-**In Vaelora (docs/11, docs/30).** Due regni, torri e assedi a orari di sera, arene pareggiate, uscita a tempo ripresa, perdita ridotta a un solo oggetto mai indossato e solo per chi uccide i propri.
+**In Vaelora (docs/11, docs/30).** Due regni, torri e assedi a orari di sera, arene pareggiate, uscita a tempo ripresa, perdita ridotta a un solo oggetto mai indossato: circa l'1% per tutti, di più per chi ha la Fama negativa (docs/11.6). Il confronto completo, con 158 meccaniche, è in docs/34.
 
 ## 27.21 Gilde
 **Come funziona lì** ([Guilds](https://en-wiki.metin2.gameforge.com/index.php/Guilds), [Gameforge](https://gameforge.com/en-GB/games/metin2-guild-war.html), [guida](https://guildorder.com/games/metin2/wiki/guild-leveling-and-contributions)).
@@ -409,8 +409,8 @@ Daniele chiede "skill come metin". I **ruoli** delle abilità sono quelli che ha
 | Stealth | invisibilità | **Velo della Notte** | mai invisibili del tutto: non agganciabili per 3 secondi. In PvP l'invisibilità lunga è frustrante |
 | Poisonous Cloud, Insidious Poison | veleno | **Veleno Lunare** | si applica con ogni colpo |
 | Ninja arco: Repetitive Shot | più frecce | **Raffica** | ventaglio o bersaglio unico, a scelta |
-| Arrow Shower | area di frecce | **Cielo di Dardi** | rallenta |
-| Fire Arrow, Poison Arrow | freccia speciale | **Dardo Perforante** | attraversa i nemici, si può caricare |
+| Arrow Shower | area di frecce | **Cielo di Frecce** | rallenta |
+| Fire Arrow, Poison Arrow | freccia speciale | **Freccia Perforante** | attraversa i nemici, si può caricare |
 | Feather Walk | più velocità | **Respiro del Vento** | metà effetto anche al gruppo |
 | Classe spada e magia, armi: Finger Strike | esplosione dal dito | **Artiglio Spettrale** | cono che brucia mana |
 | Dragon Swirl | vortice ad area | **Balzo Infernale** | si salta sul punto scelto |

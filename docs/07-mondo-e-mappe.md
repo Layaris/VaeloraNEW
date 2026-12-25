@@ -12,13 +12,13 @@ Secoli fa l'Impero Antico provò a fermare il tempo nel giorno dell'Eclisse. Il 
 | **Valle di Lumeria**<br>solenne | 1-26 | 1024 m | valle verde con fiume e lago, pinnacoli di roccia con pini, alberi giganti, campi, rovine | Borgo di Lumeria | mai sotto il livello 15; dal 15 solo duelli | Cripta di Lumeria | 5, 10, 15, 20, 25 |
 | **Colline di Aurelia**<br>solenne | 24-36 | 1024 m | colline di grano, acquedotti, vigne, strada lastricata verso la capitale bianca e oro | Aurelia (capitale di Solenne) o Nyxhal (capitale di Umbrar) | dal livello 25: i nemici dell'altro regno possono entrare come incursori | Miniere Cieche, Rocca dei Disertori | 25, 30, 35 |
 | **Terre di Confine**<br>neutrale | 32-46 | 1280 m | guadi, brughiera, fortezze rotte, trincee, foreste bruciate a metà | due accampamenti di regno agli estremi opposti | sempre aperto tra i due regni; tre torri da conquistare | Miniere Cieche | 35, 40, 45 |
-| **Porto Franco**<br>neutrale | 1-99 | 384 m | città di mare con moli, lanterne, mercato su due livelli | mercato dei giocatori, Casa delle Aste, pescatori, viaggi | vietato | Difesa del Faro | - |
+| **Porto Franco**<br>neutrale | 1-100 | 384 m | città di mare con moli, lanterne, mercato su due livelli | mercato dei giocatori, Casa delle Aste, pescatori, viaggi | vietato | Difesa del Faro | - |
 | **Piane di Cenere**<br>neutrale | 43-58 | 1280 m | deserto di sabbia nera e sale bianco, rovine sepolte, tempeste | Oasi dei Velati | aperto tra regni | Nido della Tessitrice, Spira del Vespro | 45, 50, 55 |
 | **Vette di Brina**<br>neutrale | 56-70 | 1280 m | montagne, laghi ghiacciati, monastero abbandonato, aurora | Rifugio del Passo | aperto tra regni | Spira del Vespro | 55, 60, 65, 70 |
 | **Terre di Brace**<br>neutrale | 66-79 | 1280 m | vulcani, fiumi di lava, ponti di basalto, forge antiche | Forte Cenerino | aperto tra regni | Forgia del Titano | 65, 70, 75 |
 | **Bosco dei Sussurri**<br>neutrale | 75-86 | 1280 m | foresta altissima e buia, nebbia bassa, funghi luminosi, luce a lame | Eremo delle Lucciole | aperto tra regni | Catacombe del Re Eclissato | 75, 80, 85 |
 | **Selva Cremisi**<br>neutrale | 84-93 | 1280 m | aceri rossi, templi, foglie che cadono sempre, luna rossa di notte | Tempio delle Mille Foglie | aperto tra regni | Catacombe del Re Eclissato | 85, 90 |
-| **Cuore dell'Impero Antico**<br>neutrale | 92-99 | 1536 m | capitale sospesa fra giorno e notte: metà dorata, metà viola, macchine antiche, cielo con l'eclisse | Campo della Tregua | aperto tra regni; al centro la Cittadella (assedio settimanale) | Trono dell'Eclisse | 90, 95 |
+| **Cuore dell'Impero Antico**<br>neutrale | 92-100 | 1536 m | capitale sospesa fra giorno e notte: metà dorata, metà viola, macchine antiche, cielo con l'eclisse | Campo della Tregua | aperto tra regni; al centro la Cittadella (assedio settimanale) | Trono dell'Eclisse | 90, 95 |
 <!-- /TABELLA -->
 
 ## 7.3 I due regni, a colpo d'occhio

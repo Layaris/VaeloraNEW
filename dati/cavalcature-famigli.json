@@ -5,6 +5,9 @@
   "nomeUmbrar": "Cervo delle Brume (cervo)",
   "livelloProva": 10,
   "livelloPropria": 25,
+  "prestitoGiorni": 1,
+  "salireSecondi": 0.6,
+  "inSella": { "difesa": 0.2, "attacco": 0.15, "attaccoDalloStadio": 2 },
   "livelloMassimo": 30,
   "stadi": [
    {
@@ -16,7 +19,8 @@
     "personaggio": 25,
     "costo": 100000,
     "velocita": 9.5,
-    "prova": "20 Arcieri Disertori in 30 minuti"
+    "prova": "20 Arcieri Disertori in 30 minuti",
+    "provaUccidi": { "mostro": "disertore_arciere", "quanti": 20, "minuti": 30 }
    },
    {
     "nome": "Da viaggio",
@@ -69,46 +73,5 @@
   ],
   "pvp": "si viene disarcionati dopo 3 colpi pesanti; in arena non si usa"
  },
- "famigli": {
-  "nome": "Famigli",
-  "livello": 45,
-  "dove": "Uova di Famiglio: Nido della Tessitrice, Pietre Mistiche dal 45, eventi",
-  "cova": "24 ore in un nido nella tua casa o nella sala della Compagnia",
-  "specie": [
-   "Volpe di Luce",
-   "Gufetto delle Nebbie",
-   "Lucertola di Brace",
-   "Draghetto di Carta",
-   "Lince d'Ombra",
-   "Tartaruga di Giada"
-  ],
-  "stadi": [
-   {
-    "nome": "Cucciolo",
-    "livelli": [
-     1,
-     40
-    ]
-   },
-   {
-    "nome": "Giovane",
-    "livelli": [
-     41,
-     80
-    ]
-   },
-   {
-    "nome": "Adulto",
-    "livelli": [
-     81,
-     99
-    ]
-   }
-  ],
-  "nonMuore": true,
-  "cresce": "prende il 10% dell'esperienza dei mostri che uccidi, in più rispetto alla tua",
-  "bonus": "uno fra vita +4%, attacco contro mostri +4%, oggetti trovati +4% (massimo da Adulto 99)",
-  "utilita": "raccoglie il bottino a terra entro 6 m, ti segnala vene e pesci",
-  "aspetto": "la specie cambia solo l'aspetto, non la forza"
- }
+ "famigli": "i numeri stanno in dati/famigli.json"
 }

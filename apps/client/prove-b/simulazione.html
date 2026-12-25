@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vaelora - prova della simulazione</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #14181b; color: #e9e4d8; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #scheda, #registro, #aiuto { position: fixed; background: #0c0f11d9; padding: 10px 12px; border-radius: 6px; }
+    #scheda { left: 10px; top: 10px; width: 270px; white-space: pre-line; }
+    #registro { right: 10px; top: 10px; width: 330px; max-height: 60vh; overflow: hidden; font: 11px/1.45 ui-monospace, monospace; white-space: pre-line; }
+    #aiuto { left: 10px; bottom: 10px; max-width: 620px; color: #b9b3a5; }
+    b { color: #ffd98a; }
+  </style>
+</head>
+<body><canvas id="tela"></canvas><div id="scheda"></div><div id="registro"></div>
+<div id="aiuto"><b>WASD</b> muovi · <b>Spazio</b> o clic attacca · <b>1-6</b> abilità · <b>Maiusc</b> schiva · <b>E</b> raccogli · <b>F</b> parla · <b>Q</b> / <b>R</b> pozioni · <b>Tab</b> bersaglio · <b>V</b> torna in piedi · <b>rotella</b> zoom<br>
+Indirizzo: <b>?classe=ninja&amp;nome=Aria</b> · <b>&amp;nuovo</b> riparte da zero · <b>&amp;rete=ws://localhost:8791/zona</b> usa il server</div>
+<script type="module" src="./simulazione.ts"></script></body>
+</html>

@@ -47,8 +47,8 @@ T['abilita'] = () => {
 T['gradi'] = () => tab(['Grado', 'Come si ottiene', 'Livello minimo', 'Potenza del danno'], [
   riga('Livelli 1-10', '1 punto abilità per livello', '5', `x${it(potenzaAbilita(1), 2)} → x${it(potenzaAbilita(10), 2)}`),
   riga('**C** (bronzo)', 'automatico quando metti il decimo punto', '11', `x${it(potenzaAbilita(10, 'C', 0), 2)} → x${it(potenzaAbilita(10, 'C', 9), 2)} mentre leggi`),
-  riga('**B** (argento)', '10 libri di quell\'abilità', '25', `x${it(potenzaAbilita(10, 'B', 0), 2)} → x${it(potenzaAbilita(10, 'B', 9), 2)}; scegli la variante`),
-  riga('**A** (oro)', 'altri 10 libri', '45', `x${it(potenzaAbilita(10, 'A', 0), 2)} → x${it(potenzaAbilita(10, 'A', 9), 2)}; effetti ricchi`),
+  riga('**B** (argento)', '10 letture riuscite di quell\'abilità (7 volte su 10)', '25', `x${it(potenzaAbilita(10, 'B', 0), 2)} → x${it(potenzaAbilita(10, 'B', 9), 2)}; scegli la variante`),
+  riga('**A** (oro)', 'altre 10 letture riuscite (5 volte su 10)', '45', `x${it(potenzaAbilita(10, 'A', 0), 2)} → x${it(potenzaAbilita(10, 'A', 9), 2)}; effetti ricchi`),
   riga('**S** (luce del regno)', '10 Pietre del Ricordo', '75', `x${it(potenzaAbilita(10, 'S'), 2)}; effetto unico e bordo animato`)]);
 T['gruppo-esperienza'] = () => {
   const g = leggi('gruppo.json'), resa = [0, 1, 0.94, 0.90, 0.87, 0.84, 0.81, 0.78, 0.75];
@@ -77,7 +77,7 @@ T['ruoli'] = () => {
 };
 T['livelli'] = () => {
   const { livelli } = leggi('curva-livelli.json');
-  return tab(['Livello', 'Esperienza per salire', 'Tempo per quel livello, da soli', 'Ore totali per arrivarci', 'Vita / Attacco / Difesa tipici', 'Mostro normale: vita / esperienza / Aurei'], [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 98, 99].map((l) => {
+  return tab(['Livello', 'Esperienza per salire', 'Tempo per quel livello, da soli', 'Ore totali per arrivarci', 'Vita / Attacco / Difesa tipici', 'Mostro normale: vita / esperienza / Aurei'], [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99, 100].map((l) => {
     const c = livelli[l - 1], g = c.giocatoreTipico, m = c.mostro, min = c.minutiDaSolo;
     return riga(l, c.expPerSalire ? it(c.expPerSalire) : '-', min ? (min < 90 ? it(min, min < 15 ? 1 : 0) + ' min' : it(min / 60, 1) + ' ore') : '-', it(c.oreTotali, c.oreTotali < 100 ? 1 : 0), `${it(g.vita)} / ${it(g.attacco)} / ${it(g.difesa)}`, `${it(m.vita)} / ${it(m.esperienza)} / ${it(m.aurei)}`);
   }));
@@ -144,7 +144,7 @@ T['eventi'] = () => { const e = leggi('eventi.json'); const r = [];
   return tab(['Evento', 'Quando', 'Durata', 'Cosa succede'], r); };
 T['aurei'] = () => tab(['Livello', 'Aurei all\'ora (lordi)', 'Netti dopo le pozioni', 'Ore per un pezzo a +5', 'a +7', 'a +9'], leggi('economia.json').perLivello.map((e) => riga(e.livello, it(e.aureiOra), it(e.nettoOra), it(e.orePerPiu5, 1), it(e.orePerPiu7, 1), it(e.orePerPiu9, 1))));
 T['conteggi'] = () => {
-  const m = leggi('mostri.json').mostri, c = leggi('classi.json').classi;
+  const m = leggi('mostri.json').mostri.filter((x) => !x.compagno), c = leggi('classi.json').classi;
   return tab(['Cosa', 'Quanto'], [riga('Classi / Vie / abilità', `${c.length} / ${c.length * 2} / ${c.reduce((s, x) => s + x.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)} (più ${c.length} di base e ${c.length * 2} Arti Supreme)`), riga('Mostri', `${m.length} schede, ${new Set(m.map((x) => x.modelloBase)).size} modelli base, più le versioni gemelle di Umbrar`), riga('Pietre Mistiche', `${leggi('pietre-mistiche.json').pietre.length} livelli più ${leggi('pietre-mistiche.json').tipiSpeciali.length} speciali`), riga('Mappe', `${leggi('mappe.json').mappe.length} (due hanno la gemella di Umbrar: 12 da costruire)`), riga('Dungeon', leggi('dungeon.json').dungeon.length), riga('Serie di equipaggiamento', leggi('oggetti.json').serie.length), riga('Cacce', leggi('missioni-caccia.json').cacce.length)]);
 };
 

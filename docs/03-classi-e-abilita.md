@@ -7,7 +7,7 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 | Classe | Ruolo | Armi | Vita | Mana | Caratteristiche | Vie (dottrine) |
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
-| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, balestra | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via della Balestra |
+| **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
 | **Shura** | lama e magia del vuoto, ruba vita e spezza le difese | lama oscura, spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Lama Oscura / Via dell'Eclissi |
 | **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | bastone, bacchetta | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
@@ -16,7 +16,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 
 **Che cosa rende diversa ogni classe quando la giochi**
 - **Guerriero**: peso. Colpi larghi, passo deciso, il colpo si sente nel terreno. Via della Lama: velocità e aree. Via dello Scudo: tiene i nemici su di sé e protegge.
-- **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via della Balestra: distanza, precisione, terreno alto.
+- **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via dell'Arco: distanza, precisione, terreno alto.
 - **Shura**: prezzo. Usa la propria vita e il mana come arma. Via della Lama Oscura: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Eclissi: sfere e fiamme del vuoto da lontano.
 - **Sciamana**: scelta. Decide chi salvare e quando colpire. Via della Fenice: fuoco e potenziamenti al gruppo. Via del Fulmine: cure e catene di fulmini.
 
@@ -35,14 +35,23 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 |---|---|---|---|
 | Livelli 1-10 | 1 punto abilità per livello | 5 | x1,00 → x1,36 |
 | **C** (bronzo) | automatico quando metti il decimo punto | 11 | x1,50 → x1,73 mentre leggi |
-| **B** (argento) | 10 libri di quell'abilità | 25 | x1,75 → x2,07; scegli la variante |
-| **A** (oro) | altri 10 libri | 45 | x2,10 → x2,46; effetti ricchi |
+| **B** (argento) | 10 letture riuscite di quell'abilità (7 volte su 10) | 25 | x1,75 → x2,07; scegli la variante |
+| **A** (oro) | altre 10 letture riuscite (5 volte su 10) | 45 | x2,10 → x2,46; effetti ricchi |
 | **S** (luce del regno) | 10 Pietre del Ricordo | 75 | x2,50; effetto unico e bordo animato |
 <!-- /TABELLA -->
 
-- **I libri riescono sempre.** Un libro, un passo avanti. Nel gioco di riferimento i libri falliscono sette volte su dieci e si aspetta un giorno: è uno dei punti più odiati. Da noi l'attesa è di 8 ore per abilità e si salta con l'Incenso della Mente Lucida (solo dal gioco).
+- **Una lettura può fallire** (Daniele, 25/12/2026). Un libro a lettura; riesce **7 volte su 10** verso il grado B e **5 su 10** verso il grado A. Il libro si consuma sempre; **i passi fatti e il grado non scendono mai**. In media servono 14 libri per B e altri 20 per A. La finestra dice la probabilità prima di leggere. Il caso lo decide il server.
+- **L'attesa** tra due letture della stessa abilità è di 8 ore, anche se va male, e si salta con l'Incenso della Mente Lucida (solo dal gioco). Quanti giorni ne escono (in media, senza Incenso; le abilità si leggono in parallelo):
+
+| Letture al giorno per abilità | Fino a B | Da B ad A | In tutto |
+|---|---|---|---|
+| 1 (una sessione al giorno) | 14 giorni (1 su 10 ne aspetta più di 18) | 20 giorni (1 su 10 più di 26) | circa 5 settimane |
+| 2 (mattina e sera) | 7 giorni | 10 giorni | circa 2 settimane e mezza |
+| 3 (il massimo, ogni 8 ore) | 4-5 giorni | 6-7 giorni | circa 11 giorni |
+
+- Nel gioco di riferimento i libri falliscono sette volte su dieci e si aspetta un giorno: è uno dei punti più odiati. Qui riesce almeno una volta su due e non si torna mai indietro.
 - **Le Pietre del Ricordo** (grado S) hanno il 50% di riuscita, costano 300 punti Fama e dopo 2 fallimenti la terza riesce per forza.
-- **Dove si trovano i libri**: Pietre Mistiche (35%), mostri dal 15, dungeon, mercato. Libro generico scambiabile dal Saggio: 3 libri qualsiasi = 1 a scelta.
+- **Dove si trovano i libri**: Pietre Mistiche (sempre uno, di una classe a caso tra tutte), mostri dal 15, dungeon, mercato. Libro generico scambiabile dal Saggio: 3 libri qualsiasi = 1 a scelta.
 - **Si vede il grado**: C bronzo (più colore), B argento (scie e particelle), A oro (forme più ricche, suono più pieno), S con il bordo animato nel colore del regno. L'area colpita non cambia mai con il grado, così in PvP non ci sono sorprese.
 - **La lettera del grado** sta piccola in un angolo dell'icona, una volta sola.
 
@@ -62,7 +71,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 |---|---|---|---|---|---|---|---|
 | **Ruota della Tempesta** | cerchio attorno a sé, raggio 4 | x1,9 | 3 | 8 s | 7% | Gira con la lama e colpisce tutti attorno; all'ultimo giro attira i nemici di un metro. Ci si può muovere piano. | Occhio della Tempesta: raggio 5,5 e danno -12%<br>Tempesta Lunga: due giri in più, ricarica +2 s |
 | **Carica del Leone** | linea 9 m, larga 2 | x1,8 | 1 | 10 s | 6% | Scatta in avanti e travolge chi trova: i mostri normali cadono, gli altri barcollano. | Balzo del Leone: due cariche con danno -30% l'una<br>Zanne del Leone: i nemici colpiti perdono il 10% di difesa per 5 s |
-| **Fendente del Sole** | cono 100°, 5 m | x2,8 | 1 | 12 s | 9% | Alza la lama e la abbatte: una colonna di luce apre il terreno davanti. +20% contro chi è a terra, stordito o rallentato. | Sole Alto: colpisce anche una seconda fila fino a 8 m, danno -15%<br>Sole Rosso: lascia a terra una striscia di fuoco per 4 s |
+| **Fendente del Sole** | cono 100°, 5 m | x3,1 | 1 | 12 s | 9% | Alza la lama e la abbatte: una colonna di luce apre il terreno davanti. +20% contro chi è a terra, stordito o rallentato. | Sole Alto: colpisce anche una seconda fila fino a 8 m, danno -15%<br>Sole Rosso: lascia a terra una striscia di fuoco per 4 s |
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|
@@ -88,7 +97,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 
 ### Ninja
 
-Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,35 colpi al secondo), balestra (portata 14,0 m, danno x0,91, 1,70 colpi al secondo).
+Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,35 colpi al secondo), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo).
 
 **Abilità di base (livello 2): Lama Volante**, proiettile 9 m, danno x1,5, ricarica 5 s.
 
@@ -107,13 +116,13 @@ Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,
 
 **Arte Suprema (livello 70, ricarica 180 s):** Danza della Luna Nuova: salti fra 6 nemici, non puoi essere colpito mentre salti.
 
-#### Via della Balestra (distanza e precisione; colori: blu notte e argento)
+#### Via dell'Arco (distanza e precisione; colori: blu notte e argento)
 
 | Attacco | Forma | Danno | Colpi | Ricarica | Mana | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|---|
-| **Dardo Perforante** | linea 16 m, larga 1 | x2,6 | 1 | 7 s | 6% | Un dardo pesante che attraversa i nemici e ignora il 20% della difesa. | Dardo Caricato: tienilo premuto 1 s per +40% di danno<br>Dardo a Rampino: attira il primo colpito di 4 m |
-| **Raffica** | ventaglio 45°, 14 m | x1,75 | 5 | 8 s | 6% | Cinque dardi a ventaglio. | Raffica Stretta: tutti i dardi su un bersaglio, danno -10%<br>Raffica in Salto: salti indietro di 5 m mentre tiri |
-| **Cielo di Dardi** | area raggio 4 fino a 14 m | x2,45 | 6 | 14 s | 9% | Una nube di dardi cade per 3 secondi e rallenta del 25%. | Cielo Aperto: raggio 6, danno -20%<br>Cielo che Segue: l'area segue il bersaglio lentamente |
+| **Freccia Perforante** | linea 16 m, larga 1 | x2,6 | 1 | 7 s | 6% | Una freccia pesante che attraversa i nemici e ignora il 20% della difesa. | Freccia Caricata: tienila premuta 1 s per +40% di danno<br>Freccia a Rampino: attira il primo colpito di 4 m |
+| **Raffica** | ventaglio 45°, 14 m | x1,75 | 5 | 8 s | 6% | Cinque frecce a ventaglio. | Raffica Stretta: tutte le frecce su un bersaglio, danno -10%<br>Raffica in Salto: salti indietro di 5 m mentre tiri |
+| **Cielo di Frecce** | area raggio 4 fino a 14 m | x2,45 | 6 | 14 s | 9% | Una nube di frecce cade per 3 secondi e rallenta del 25%. | Cielo Aperto: raggio 6, danno -20%<br>Cielo che Segue: l'area segue il bersaglio lentamente |
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|

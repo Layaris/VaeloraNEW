@@ -3,6 +3,8 @@ node_modules/
 dist/
 build/
 .vite/
+.vitest/
+.wrangler/
 *.log
 __pycache__/
 *.blend1

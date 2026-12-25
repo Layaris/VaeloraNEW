@@ -39,12 +39,14 @@ Orari italiani, umani: nessun evento importante di notte o di mattina presto.
 ## 15.3 Le stagioni
 12 settimane. Ripartono solo classifiche e aspetti. **Livello, oggetti e fatica restano per sempre.** Ogni stagione ha un tema (la Stagione delle Lanterne, della Marea, del Primo Gelo), 4 capitoli di storia, un cambiamento visibile nel mondo.
 
+**Classifiche** sempre visibili dalla Maestra dei Duelli e in una finestra: livello, Compagnie, Pietre rotte, Fama, arene. Per regno e per classe. Danno solo onore. Chi vuole può non comparire.
+
 ## 15.4 Server Eco (dopo il lancio)
 Una volta all'anno un mondo nuovo di 3 mesi con crescita x4 e una regola speciale. Alla fine il personaggio può passare nel mondo principale con aspetti e titoli. Serve a chi arriva tardi e a chi ama ricominciare, senza chiudere né svuotare i mondi normali.
 
 ## 15.5 Come si evita di invecchiare male
 1. **Nessuno strato di forza nuovo.** Il contenuto nuovo si aggiunge di lato: mappe, varianti, leggi delle pietre, boss, modi di gioco.
-2. **Il livello massimo resta 99.** Si aggiungono serie e aspetti, non altri 20 livelli.
+2. **Il livello massimo non cresce negli anni.** Daniele lo vuole a **100** (24/12/2026). Si aggiungono serie e aspetti, non altri 20 livelli.
 3. **Il vecchio resta utile**: materiali di tutte le zone richiesti, dungeon a rotazione con premi pieni, maestri e allievi.
 4. **I nuovi arrivano in fretta**: aiuto di esperienza fino alla media del mondo, equipaggiamento di storia sempre decente.
 5. **Si misura**: quanti tornano dopo 1, 7, 30 giorni; dove si smette; quanto dura un posto di caccia. Dati anonimi e scritti nell'informativa.
