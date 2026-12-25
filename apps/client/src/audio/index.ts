@@ -38,6 +38,8 @@ const versi = (modello: string): Versi => FAMIGLIE[MOSTRI.get(modello)?.modelloB
 // ---- abilità: quelle curate hanno la loro ricetta, le altre prendono elemento + tipo dai dati
 const ELEMENTO: [RegExp, string][] = [[/spirit|vuoto|globo|cinere/, 'spirito'], [/lame|lama_vol|pugnal/, 'lama'], [/vento|dard|raffica|falco|seta|ali_/, 'vento'], [/fuoco|brace|fenice/, 'fuoco'], [/saetta|tempesta|lancia|fulmin/, 'fulmine'], [/fonte|giada|sacra/, 'luce'], [/ombra|notte|luna|infern|spettr|vorace|sangue/, 'ombra']];
 const DI_CLASSE: Record<string, string> = { guerriero: 'lama', ninja: 'lama', eclissario: 'ombra', sciamana: 'luce' };
+/** a che punto della registrazione cade il primo colpo: lì si allinea con quello vero */
+const CONTATTO: Record<string, number> = { ab_colpo_spaccaguardia: 0.18, ab_ruota_tempesta: 0.14, ab_carica_leone: 0.4, ab_fendente_sole: 0.42, ab_affondo_ruggente: 0.17, ab_pestone_sismico: 0, ab_lama_attacco: 0.14, ab_lama_area: 0.22, ab_vento_attacco: 0.12, ab_vento_area: 0.4, ab_lama_volante: 0.25, ab_lame_gemelle: 0.25, ab_passo_ombra: 0.2, ab_pioggia_lame: 0.3, ab_freccia_perforante: 0.35, ab_raffica: 0.3, ab_cielo_frecce: 0.45 };
 type Voce = { id: string; tipo: string; forma?: string };
 const ABILITA = new Map<string, string>();
 for (const c of DATI.classi.classi) for (const a of [{ ...c.arteBase, tipo: 'attacco' }, ...(c.dottrine as unknown as { abilita: Voce[] }[]).flatMap((d) => d.abilita)] as Voce[]) {
@@ -113,7 +115,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     switch (e.t) {
       case 'mossa': {
         const chi = note.get(e.chi), p = dov(e.chi, dove), mio = e.chi === io ? 1 : 0.6, ab = ABILITA.get(e.mossa);
-        if (ab) { suona(ab, p, mio); break; } if (e.mossa === 'schivata') { suona('schivata', p, mio); break; }
+        if (ab) { suona(ab, p, mio, CONTATTO[ab] === undefined ? 0 : (e.impatti[0] ?? 0) - CONTATTO[ab]); break; } if (e.mossa === 'schivata') { suona('schivata', p, mio); break; }
         if (chi?.tipo === 'mostro') { if (e.mossa === 'ululato') suona('lupo_ululato', p, 1, 0, versi(chi.modello).tono); else { const v = versi(chi.modello); suona(v.attacco, p, 0.9, (e.impatti[0] ?? 0) - 0.18, v.tono); if (e.mossa !== 'attacca1') verso(e.chi, 'verso', 1, 3); } break; }
         if (e.mossa === 'sale' || e.mossa === 'scende') { if (e.chi !== io) suona(e.mossa === 'sale' ? 'cavallo_nitrito' : 'cavallo_sbuffo', p, mio); break; }
         // colpi base: il peso dell'arma, e la voce con sforzi corti e uno lungo a fine serie (docs/38)
