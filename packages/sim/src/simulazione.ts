@@ -53,7 +53,7 @@ const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
 
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
 /** canale: il numero di questo canale, se ce n'è più d'uno: una bancarella aperta altrove non si tocca da qui */
-export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number }): Simulazione {
+export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number; /** i regni aperti (dati/regole.json): con uno solo non c'è nessuno da combattere e chi nasce parte in Pace. Assente = tutti */ regni?: readonly string[] }): Simulazione {
   const griglia = creaGriglia();
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
   let ultimoId = 0, ordine = 0;
@@ -101,6 +101,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     mondo,
     entra(c, salvato) {
       const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') e.g!.gruppo.rientro = salvato.extra.rientro;
+      if (!salvato && opz.regni?.length === 1) e.g!.stato.modo = 'pace';
       vista.entra(e); mondo.annuncia('entrato', { chi: e });
       return e.id;
     },

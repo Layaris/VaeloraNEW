@@ -1,0 +1,21 @@
+// Nome della zona quando si entra, avviso dove vale la Libera, voce "La visuale segue il nemico" (docs/11.1, 17). Uso: node apps/client/prove-b/zone.prova.mjs [cartella per le immagini]
+import { banco } from './banco.mjs';
+await banco('zone', 5231, async ({ p, va, en, evento, stato, apri, scatta, passo, clic, avvisa, dita }) => {
+  const vai = async (x, z, n = 4) => { await p.evaluate(([x, z]) => { window.IO.x = x; window.IO.z = z; }, [x, z]); await passo(n); }, nome = () => p.locator('.annuncio.zona-n.si').allInnerTexts().then((l) => l.join()), aspetta = async (s) => { for (let i = 0; i < s * 20; i++) await passo(); };
+  await stato({ livello: 34, modo: 'pace', fama: 0 }); await vai(0, 0); va('senza zone nella mappa non si dice niente', (await p.locator('.annuncio.zona-n').count()) === 0);
+  // le zone come le scriverà la mappa: i prati attorno al Borgo, la foresta più in là, e dentro la foresta un covo più piccolo
+  await p.evaluate(() => { const M = window.CARTA.mappa, z = (id, nome, livelli, x, z, raggio, libera) => ({ id, nome, livelli, x, z, raggio, libera }); M.zone = [z('prati', 'Prati e boschi di Lumeria', [1, 14], 0, 0, 120, false), z('cedrombra', 'Cedrombra', [15, 19], 0, -190, 60, true), z('covo', 'Tana', [18, 18], 0, -210, 10, true)]; M.principianti = [{ x: 0, z: 0, raggio: 120 }]; }); await aspetta(1);
+  va('nel Borgo non si dice', (await nome()) === '');
+  await vai(0, -100); const uno = await nome(); va('entrando si legge il nome con i livelli', (en ? /1-14/ : /Prati e boschi di Lumeria[\s\S]*Livelli 1-14/).test(uno), uno); const sotto = await p.evaluate(() => { const v = (q) => [...document.querySelectorAll(q)].filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width).map((e) => e.getBoundingClientRect()), t = v('.annuncio.zona-n h2, .annuncio.zona-n p'); return ['.chat', '.pulsanti button', '.gruppo'].filter((q) => v(q).some((r) => t.some((a) => a.left < r.right - 1 && r.left < a.right - 1 && a.top < r.bottom - 1 && r.top < a.bottom - 1))); }); va('non copre chat, gruppo e pulsanti', sotto.length === 0, sotto.join()); await scatta('1-prati'); va('e dalla zona sicura si entra nel prato', await avvisa(en ? /duels only/i : /solo duelli/));
+  await aspetta(3.2); va('dopo tre secondi se ne va', (await nome()) === '');
+  await vai(0, -122); await vai(0, -119); va('sul bordo non lampeggia', (await nome()) === '');
+  await vai(0, -150); va('fuori dai prati si dice che vale la Libera', await avvisa(en ? /Free mode applies/ : /Qui vale la Libera/)); await scatta('2-libera');
+  await vai(0, -30); await vai(0, -170); va('nella foresta il suo nome', /Cedrombra/.test(await nome()), await nome()); await scatta('3-cedrombra'); await aspetta(3.2);
+  await vai(0, -210); va('dove due zone si toccano vale la più piccola', (en ? /18-18/ : /Tana/).test(await nome()), await nome()); await aspetta(3.2);
+  await vai(0, -100); await evento({ t: 'livello', chi: 1, livello: 35 }); await aspetta(1); va('un annuncio più importante non viene coperto', await p.locator('.annuncio.livello-su').count() === 1);
+  // sotto il 15 nessuno può essere attaccato in Libera: la frase è quella di prima
+  await stato({ livello: 12 }); await vai(0, -100); await aspetta(8); await vai(0, -150); va('sotto il livello della Libera non se ne parla', !(await avvisa(en ? /Free mode applies/ : /Qui vale la Libera/)));
+  await apri('impostazioni'); const b = p.locator('.spunta.segue'), voce = () => p.evaluate(() => localStorage.getItem('vaelora.cameraAiuto')); va('la visuale segue il nemico: accesa di norma', /si/.test(await b.getAttribute('class')) && (en ? /Camera follows/ : /La visuale segue il nemico/).test(await b.innerText()));
+  await b.scrollIntoViewIfNeeded(); await clic(b); va('si spegne, e si dice da quando vale', (await voce()) === '0' && await p.locator('.spunta.segue + .spiega').isVisible()); await scatta('4-visuale'); if (dita) va('si tocca bene', (await b.boundingBox()).height >= 43.5);
+  await p.evaluate(() => addEventListener('vaelora.cameraAiuto', (e) => { window.SEGUE = e.detail; e.preventDefault(); })); await clic(b); va('se la camera ascolta cambia subito e la riga sparisce', (await voce()) === '1' && (await p.evaluate(() => window.SEGUE)) === true && !(await p.locator('.spunta.segue + .spiega').isVisible()));
+});

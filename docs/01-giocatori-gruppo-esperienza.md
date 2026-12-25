@@ -5,7 +5,7 @@ Questo è il primo sistema da progettare e il cuore del gioco: Vaelora si costru
 ## 1.1 Account e personaggi
 - **Accesso**: e-mail con codice, passkey, oppure Google e Apple. Si può provare subito come ospite: il personaggio ospite resta valido 30 giorni e si collega a un account quando si vuole.
 - **5 personaggi per account**, tutti dello stesso regno sullo stesso mondo (evita spie e furbizie). Il cambio di regno è possibile una volta ogni 60 giorni, si paga in Aurei e fa ripartire la fama da zero.
-- **Creazione**: regno, classe (due corpi, maschile e femminile, per ogni classe), volto (8 per corpo), capelli (12), colore della pelle, dei capelli e degli occhi, una cicatrice o tatuaggio, nome. Anteprima 3D che si gira con il dito, luce del regno, arma in mano, animazione della classe. Pulsante "Sorprendimi".
+- **Creazione**: regno (per ora solo Solenne, quindi non si chiede: Daniele, 25/12/2026), classe (due corpi, maschile e femminile, per ogni classe), volto (8 per corpo), capelli (12), colore della pelle, dei capelli e degli occhi, una cicatrice o tatuaggio, nome. Anteprima 3D che si gira con il dito, luce del regno, arma in mano, animazione della classe. Pulsante "Sorprendimi".
 - **Nome**: 2-16 lettere (come nel gioco, `docs/CONTRATTI.md`), controllo parole offensive e nomi riservati, un cambio gratis nei primi 7 giorni.
 - **Schermata personaggi**: i tuoi eroi in piedi attorno a un fuoco, ognuno con l'equipaggiamento vero. Si entra nel mondo in meno di 5 secondi.
 - **Cancellare un personaggio**: si chiede, si conferma con un codice e si può annullare per qualche giorno (quanti: `docs/35`). Il capo di una Compagnia deve prima passare il comando.

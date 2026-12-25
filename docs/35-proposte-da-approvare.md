@@ -6,8 +6,8 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 
 | N. | Proposta | Chi | Prima mappa |
 |---|---|---|---|
-| 1 | Onore, morte e protezioni | B, poi A | sì |
-| 2 | Dove vale la modalità Libera | B | sì |
+| 1 | Onore, morte e protezioni. **Nel gioco** | B, poi A | sì |
+| 2 | Dove vale la modalità Libera. **Nel gioco**; resta da decidere la Vendetta | B | sì |
 | 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
@@ -30,11 +30,11 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 ---
 
 ## 1. Onore, morte e protezioni
-**DA APPROVARE (solo i numeri)** · Chi: B regole, finestra e testi; A l'oggetto che cade e l'anello che si spezza
+**APPROVATO da Daniele il 25/12/2026** ("Sì, mettili nel gioco"). **Nel gioco**; mancano l'oggetto a terra e l'anello che si spezza disegnati (A), e dove trovare Sale e Mantello (docs/29, 44) · Chi: B regole, finestra e testi; A l'oggetto che cade e l'anello che si spezza
 
 **Già deciso da Daniele**: l'onore si guadagna uccidendo tantissimi mostri e si perde uccidendo gli altri personaggi. Chi è cattivo può essere attaccato anche da chi è in Pace. Battuti da un giocatore si può perdere **un** oggetto della borsa, che l'altro raccoglie: circa **1% per tutti**, solo se chi ti batte ha al massimo 5 livelli più di te; **di più per i cattivi, che rischiano sempre**. Ci sono oggetti di protezione.
 
-**Com'è adesso**: nel gioco la Fama scende di 2.000 se uccidi un compagno che non si difende, ma sale di 1 punto ogni 3 minuti, senza bisogno dei mostri. In Pace non puoi colpire nemmeno i cattivi. Non cade niente e non c'è nessuna protezione.
+**Com'era prima del 25/12**: la Fama scendeva di 2.000 se uccidi un compagno che non si difende, ma saliva di 1 punto ogni 3 minuti, senza bisogno dei mostri. In Pace non si potevano colpire nemmeno i cattivi. Non cadeva niente e non c'era nessuna protezione.
 
 ### Quanto onore danno i mostri
 | Mostro ucciso | Se sei a zero o sopra | Se sei sotto zero |
@@ -109,9 +109,9 @@ Nessuna si compra con soldi veri.
 ---
 
 ## 2. Dove vale la modalità Libera
-**DA APPROVARE** · Chi: B
+**APPROVATA la proposta A da Daniele il 25/12/2026** ("Dal 15, anche nella prima mappa"). **Nel gioco.** La **Vendetta** resta spenta, DA APPROVARE (tabella sotto) · Chi: B
 
-**Com'è adesso**: Pace, Regno e Libera sono nella simulazione. Libera solo dal livello 30 nelle mappe di nessuno. C'è una contraddizione: i documenti dicono che nella prima mappa si fanno solo duelli, ma nel codice i giocatori dei due regni possono già attaccarsi dal livello 15 anche lì.
+**Com'era prima del 25/12**: Libera solo dal livello 30 nelle mappe di nessuno.
 
 **Proposta A (consigliata)**: Libera dal **livello 15** ovunque fuori dalle zone sicure, anche nella prima mappa, dove i mostri superano il 15 (Cedrombra, Tumuli, Gola). Restano fuori i prati dei principianti. Non si può colpire chi ha 15 o più livelli in meno.
 **Proposta B**: come oggi, solo mappe di nessuno dal 30.
@@ -477,7 +477,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 |---|---|---|
 | Polvere di Brace | Pietre, missioni settimanali | 5% dalle Pietre |
 | Incenso della Mente Lucida | "dal gioco" | 3% dalle Pietre dal 25 |
-| Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | 2% dalle Pietre, oppure dal Saggio per 5 libri |
+| Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | **fatto**: 8,3% dalle Pietre e dal Saggio in Aurei, tutti e due ricavati dai 15 minuti approvati (prima qui si proponeva 2% o 5 libri) |
 | Tonici e Infusi | niente | dalla Cucina e dalle erbe (punto 11), non dalle botteghe |
 | Sigillo del Fabbro, Cera del Sigillo | capi dei dungeon, Spira | restano là: sono premi per dopo; nella Cripta 5% |
 | Pietra del Ricordo | Pietre alte (punto 7) | **nel gioco**: 2% dalle Pietre dal 70 |
@@ -596,7 +596,7 @@ La regola era già scritta e adesso è nel gioco. Qui c'è solo quello che i doc
 | ci si può anche rialzare **da soli sul posto**, dopo 5 secondi e con il 30% della vita: così il compagno non serve | tutti e due | da soli sul posto dopo 20 secondi; con un compagno subito dopo i suoi 5 | aiutarsi deve valere la pena |
 | con quanta vita ci si rialza grazie a un compagno | 30%, come da soli | 50% | premia chi si ferma ad aiutare |
 | la Lacrima si accende prima, o si usa da terra | tutte e due le cose | va bene così | chi se ne ricorda tardi non resta fregato |
-| dove si trova la Lacrima | da nessuna parte | punto 23, materiali | |
+| dove si trova la Lacrima | dalle Pietre e dal Saggio (25/12) | punto 1 | |
 
 ### Frammenti d'Eco (docs/06.6)
 | Domanda | Com'è adesso | Proposta | Perché |

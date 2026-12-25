@@ -141,7 +141,7 @@ Regole da sapere per chi disegna:
 - **Luoghi delle missioni**: tabella qui sotto, campo `luoghi` della mappa.
 - **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
 - **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
-- Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
+- Il campo del libro riuscito o fallito per i vicini, arriva con questo giro. Quello dell'oggetto caduto c'è: `SchedaEntita.perso`, in fondo.
 
 **Luoghi dei mestieri: identificativi, quantità e distanze (B ad A, 25/12/2026)**. Completa la riga "Pesca, vene, erbe, falò" qui sopra e sostituisce le righe del 24/12 che dicevano i mestieri spenti. Sono **accesi**: appena questi luoghi sono in `valle_lumeria.json` si gioca, non c'è altro da accendere (`provaMestieri` e `dati/proposte/mestieri.json` non esistono più).
 - **Una correzione alla riga qui sopra sulle rive**: il punto di `acque` va **dentro l'acqua**, a 2-4 metri da dove si sta in piedi, non sulla riva: il personaggio si gira verso quel punto e lì cade la lenza. Si pesca da 6 metri al massimo.
@@ -224,3 +224,15 @@ Regole da sapere per chi disegna:
 - **Mantello di viaggio** (premio dell'Atto 1): non si dà finché non c'è il modello. Quando arriva, scrivetelo qui.
 - **Nomi**: "Mercante Generale", "Mercante di Stoffe" e "Il Magazziniere" (`custode`). "Custode" resta solo per `custode_cripta`.
 - **Magia bianca dell'Eclissario** (parte B, 25/12/2026): `via_eclissi` si chiama "Via dell'Alba", `via_lama_oscura` "Via della Notte". Identificativi e numeri non cambiano. **Serve alla A**: gli effetti di `globo_vuoto`, `fuoco_vuoto`, `spiriti_vendicativi`, `velo_cinereo`, `patto_sangue` e del colpo base diventano di luce: bianca #ffffff, ombre blu notte #060b26, bordo azzurro #6fbcf5, oro #eec472 solo nei dettagli, al posto di nero e viola. `velo_cinereo` è una conchiglia di madreperla semiaperta attorno a una piccola luce (riflessi #7fd0ff e #ff8fc0): **mai cappucci, vesti bianche o figure**. `patto_sangue` è un sole color crema che sorge, attraversato da una crepa rossa #d4123c: **niente gocce di sangue e niente raggi rossi a ventaglio**. In inglese non si usa mai "White" accanto a "Dawn".
+
+**Onore, oggetto perso, protezioni, Libera e un regno solo (B ad A, 25/12/2026).** Solo aggiunte; regole in docs/11.1 e 11.6.
+- **Oggetto caduto**: la scheda del `bottino` ha `perso: { di, finoA, poi?, tuttiDa? }`. `di` = chi può raccoglierlo fino a `finoA` (stesso orologio di `ora`); `poi` = il suo gruppo, fino a `tuttiDa`; dopo, tutti. Se `perso` manca è bottino normale. Chi prova prima riceve l'esito `riservato`.
+- **Annunci**: `oggetto_perso` (a chi ha perso) e `oggetto_vinto` (a chi ha vinto), con `nome`, `quanti`, `id`, `piu`, `chi`; `anello_spezzato` e `anello_spezzato_altro`; `fama_persa`, `fama_aiuto`. Li scrive già l'interfaccia.
+- **Posti nuovi** in `indossato`: `anello` (Anello del Giuramento) e `mantello` (Mantello del Viandante Senza Nome). **Il Mantello sul corpo non si vede ancora: manca il modello (A).** `SchedaEntita.coperto: true` = lo porta: il titolo non si scrive, e `fama` vale -1 se chiunque lo può colpire, altrimenti manca.
+- **Taschino Cucito**: comando `taschino` (`metti`, `togli`, `sposta`), stato `taschino` (sei caselle, assente finché è vuoto).
+- **Chi si può colpire** (`apps/client/src/gioco/ostili.ts` della A): zone sicure, prati, divario, cattivi e risposta sono giusti. Manca una cosa: in Libera **il proprio gruppo non si colpisce**.
+- **Prati**: `zone` con `libera: false`; se `zone` manca nascono dai branchi (`principianti`).
+- **Nome della zona**: lo scrive l'interfaccia entrando, da `zone`. Dove due zone si toccano vale la più piccola; nelle zone sicure non compare.
+- **Un regno solo**: `dati/regole.json`, `regni.aperti` (oggi `["solenne"]`); `regnoAperto()` e `unRegnoSolo()` in `packages/shared`; opzione `regni` di `creaSimulazione`. Il server rifiuta un personaggio nuovo di un regno chiuso con `regno_chiuso`. Per aprire Umbrar basta aggiungerlo all'elenco.
+- **"La visuale segue il nemico"**: nelle impostazioni, scrive `localStorage['vaelora.cameraAiuto']` (`1` o `0`) e lancia su `window` l'evento `vaelora.cameraAiuto` con `detail` vero o falso. **Da fare (A)**: `addEventListener('vaelora.cameraAiuto', (e) => { vista.aiuto = e.detail; e.preventDefault(); })`. Finché nessuno chiama `preventDefault` la finestra dice "Vale dalla prossima volta che entri nel gioco".
+- **Tra una stanza e la zona** (server): il messaggio `perduto` fa salvare insieme chi ha perso e chi ha vinto, così se il server cade l'oggetto non sparisce e non si raddoppia.

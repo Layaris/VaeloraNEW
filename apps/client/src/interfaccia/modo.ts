@@ -1,6 +1,6 @@
 // Modalità di combattimento e Fama (docs/11.1, 11.6): la medaglia sul ritratto, il riquadro per scegliere, i titoli e i loro colori.
 import type { ModoCombattimento, Regno, StatoGiocatore } from '@vaelora/protocol';
-import { DATI, gradoFama } from '@vaelora/shared';
+import { DATI, gradoFama, unRegnoSolo } from '@vaelora/shared';
 import type { Ente } from './archivio.ts';
 import type { Contesto } from './contesto.ts';
 import { classe, copia, el, num, t } from './dom.ts';
@@ -19,8 +19,8 @@ function chiusa(cx: Contesto, s: StatoGiocatore, m: ModoCombattimento): string |
   const L = DATI.regole.pvp.libera; if (m !== 'libera') return null;
   return s.livello < L.livelloMinimo ? t('modo.dal_livello', { n: L.livelloMinimo }) : L.soloNeutrali && !cx.neutrale() ? t('modo.solo_neutrali') : null;
 }
-/** la modalità che vale davvero qui: la Libera, dove è chiusa, si comporta come Regno e torna da sola nelle terre di nessuno */
-export const modoVero = (cx: Contesto, s: StatoGiocatore): ModoCombattimento => { const m = s.modo ?? 'regno'; return m === 'libera' && chiusa(cx, s, m) ? 'regno' : m; };
+/** la modalità che vale davvero qui: la Libera, dove è chiusa, si comporta come Regno e torna da sola nelle terre di nessuno. Finché c'è un regno solo, Regno e Pace sono la stessa cosa e si dice Pace */
+export const modoVero = (cx: Contesto, s: StatoGiocatore): ModoCombattimento => { const m = s.modo ?? 'regno', v = m === 'libera' && chiusa(cx, s, m) ? 'regno' : m; return v === 'regno' && unRegnoSolo() ? 'pace' : v; };
 /** un giocatore dell'altro regno */
 export const altroRegno = (cx: Contesto, e: Ente['e']) => !!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno);
 /** ha acceso la Libera e qui vale davvero (stessa regola del server, `fama.ts`) */
@@ -37,7 +37,7 @@ const spiega = (m: ModoCombattimento) => t(`modo.${m}_spiega`, { n: DATI.regole.
 /** le tre scelte, uguali nella medaglia e nella finestra del Personaggio */
 export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con la spiegazione di quella scelta sotto */ strette = false): HTMLElement {
   const s = cx.arch.stato!, adesso = modoVero(cx, s), n = el('div', 'modi' + (strette ? ' strette' : ''));
-  for (const m of MODI) {
+  for (const m of MODI) { if (m === 'regno' && unRegnoSolo()) continue;
     const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? spiega(m))), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
     b.disabled = !!no; b.setAttribute('aria-pressed', String(m === adesso)); b.addEventListener('click', () => { if (m !== adesso) cx.invia({ t: 'modo', modo: m }); fatto?.(); }); n.append(b);
   }
