@@ -1,5 +1,6 @@
 // Parla con l'accesso del server (apps/server/src/accesso.ts). Il gettone resta su questo dispositivo e viaggia solo nell'intestazione, mai nell'indirizzo.
-export interface PersonaggioConto { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato e quando; i conti vecchi possono non averlo */ mappa?: string | null; x?: number; z?: number; visto?: number | null; /** in attesa di essere cancellato: quando se ne va (millisecondi) */ cancellato?: number }
+import type { Fattezze } from '@vaelora/protocol';
+export interface PersonaggioConto { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato e quando; i conti vecchi possono non averlo */ mappa?: string | null; x?: number; z?: number; visto?: number | null; /** in attesa di essere cancellato: quando se ne va (millisecondi) */ cancellato?: number }
 export interface VistaConto {
   ospite: boolean; scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number; personaggi: PersonaggioConto[];
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[]; avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[]; /** giorni per ripensarci; manca se cancellare un personaggio è spento */ cancellazione?: number;

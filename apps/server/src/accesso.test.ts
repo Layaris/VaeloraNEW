@@ -183,6 +183,14 @@ test("l'elenco dei personaggi dice dove si è fermato ognuno e quando", async ()
   const prima = p.visto; tra(2 * GIORNO); expect((await uno()).visto).toBe(prima); await dentro(z, 'Aria', g); expect((await uno()).visto).toBeGreaterThan(prima + GIORNO);
 }, 30_000);
 
+test('il viso scelto alla nascita resta: lo vedono gli altri, il conto e chi rientra; dopo non si cambia più', async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), viso = { volto: 3, tinta: 4, pelle: 1 }, come = { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: g } as const, b = await dentro(z, 'Bice', await r.ospite());
+  const visto = (l: ReturnType<typeof linea>) => l.eventi.flatMap((e) => (e.t === 'appare' && e.e.nome === 'Aria' ? [e.e.fattezze] : [])), a = linea(z);
+  await a.invia({ ...come, fattezze: { ...viso, capelli: 99 } }); await respira(300); expect(visto(a)[0]).toEqual(viso); expect(visto(b)[0]).toEqual(viso);
+  a.cade(CHIUSURA.esco); await respira(500); expect((await r.chiama('conto', {}, g)).personaggi[0].fattezze).toEqual(viso);
+  const c = linea(z); await c.invia({ ...come, fattezze: { volto: 1 } }); await respira(300); expect(visto(c)[0]).toEqual(viso);
+}, 30_000);
+
 // ---- cancellare un personaggio (docs/01.1). I giorni sono da approvare: qui si accende solo per provarla
 const CANCELLA = DATI.regole.cancellazione, G = CANCELLA.giorni * GIORNO;
 const accesa = (f: () => Promise<void>) => async () => { CANCELLA.approvato = true; try { await f(); } finally { CANCELLA.approvato = false; } };

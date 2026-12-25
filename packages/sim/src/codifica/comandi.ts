@@ -1,6 +1,6 @@
 // Dal client al server. I comandi frequenti sono binari, gli altri JSON dentro una busta binaria.
 // Il client è ostile: 'leggiComando' non lancia mai errori, ridà un oggetto nuovo con i soli campi previsti, oppure null.
-import type { Comando } from '@vaelora/protocol';
+import { QUANTE_FATTEZZE, type Comando } from '@vaelora/protocol';
 import { Lettore, Scrittore } from './byte.ts';
 
 /** docs/21.11: oltre questa misura si chiude il collegamento. */
@@ -28,6 +28,12 @@ const testo = (max: number, forma?: RegExp): Campo => (v) => (typeof v === 'stri
 const uno = (...valori: string[]): Campo => (v) => (typeof v === 'string' && valori.includes(v) ? v : no());
 const lista = (f: Campo, max: number): Campo => (v) => (Array.isArray(v) && v.length <= max ? v.map((x) => f(x)) : no());
 const forse = (f: Campo): Campo => (v) => (v === undefined ? undefined : f(v));
+/** il viso scelto alla nascita: un numero fuori misura vale 0, e gli zeri non si scrivono */
+const viso: Campo = (v) => {
+  if (typeof v !== 'object' || v === null) return no();
+  const r: Record<string, number> = {}; for (const [k, n] of Object.entries(QUANTE_FATTEZZE)) { const q = (v as Record<string, unknown>)[k]; if (typeof q === 'number' && Number.isInteger(q) && q > 0 && q < n) r[k] = q; }
+  return Object.keys(r).length ? r : undefined;
+};
 const id = intero(0, 2 ** 48), numero = intero(0, 2 ** 48), codice = testo(64, /^[\w.:-]+$/), casella = intero(0, 999), quanti = intero(1, 9999);
 const quanti0 = intero(0, 9999), misura = (min: number, max: number): Campo => (v) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : no());
 const vero: Campo = (v) => (typeof v === 'boolean' ? v : no());
@@ -40,7 +46,7 @@ export const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2
 const nome = testo(16, /^\p{L}[\p{L}\p{N} '-]{1,15}$/u);
 export const nomeValido = (v: unknown): boolean => { try { nome(v); return true; } catch { return false; } };
 const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'schiva' | 'eco'>, Record<string, Campo>> = {
-  entra: { nome, classe: uno('guerriero', 'ninja', 'eclissario', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
+  entra: { nome, classe: uno('guerriero', 'ninja', 'eclissario', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), fattezze: forse(viso), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
   bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
   pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: vero }, ordina: {},
   usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice), scelta: forse(testo(64)) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },

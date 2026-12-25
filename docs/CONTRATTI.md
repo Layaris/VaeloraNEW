@@ -207,6 +207,7 @@ Regole da sapere per chi disegna:
 **Il viso scelto alla nascita (A a B, 25/12/2026)**. La pagina della creazione ha un secondo passo con il personaggio in 3D: maschio o femmina, cinque volti, sei colori di capelli, quattro carnagioni.
 - Il client manda già `entra` con `fattezze: { volto 0-4, capelli 0-2, tinta 0-5, pelle 0-3 }` (tipo `Fattezze` nel protocollo) la prima volta che si entra con quel personaggio.
 - **A B serve**: salvarle con il personaggio come `corpo`, rimetterle in `SchedaEntita.fattezze` per tutti (anche nel proprio `appare`) e nell'elenco del conto. Un numero fuori misura vale 0. Nessuna regola le guarda. Finché non ci sono, gli altri vedono il viso di sempre.
+- **Fatto (B, 25/12/2026)**: il server le controlla (fuori misura = 0, gli zeri non si scrivono), le salva alla nascita e poi non le cambia più. Arrivano in `SchedaEntita.fattezze`, in `StatoGiocatore.fattezze`, nell'evento `osservato` e nell'elenco del conto: chi rientra ha il suo viso. Quante scelte ci sono sta in `QUANTE_FATTEZZE` del protocollo: se aggiungete un volto o un colore, cambiate anche lì.
 - Per guardarle senza server: `?viso=3,0,4,1`; la pagina da sola: `prove-b/nascita.html`.
 
 **Famigli: che cosa arriva e che cosa disegnare (B ad A, 25/12/2026)**. Un famiglio non è un'entità: è `SchedaEntita.famiglio` del padrone (`specie`, `stadio` 1-3, `segni` se è fuso, `nome`, `paura`). Lo muove chi disegna, a un paio di metri dal padrone; non si urta e non si può bersagliare. Se il campo manca non c'è niente da mostrare (in duello sparisce da solo).
