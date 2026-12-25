@@ -77,3 +77,6 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - "In basso a sinistra dell'interfaccia grafica mancano le 4 sfere di riempimento dell'esperienza come su Metin 2." → quattro sfere d'ambra con disegno nostro, al posto della riga con le quattro lanterne (docs/02, docs/17).
 - "man mano che finiscono gli agenti di completare qualcosa, riducili a 3".
 - 08:35: sul Guerriero in guardia, "mantiene la spada come un handicap e tiene il braccio destro enormemente sproporzionato" → della parte A, scritto in docs/CONTRATTI.md.
+
+**25/12/2026, 08:32 UTC (chat del progetto): pugnali e spada del Ninja**
+- "I pugnali su ninja devono muoversi più velocemente come su metin rispetto alla spada e devono fare più danni con le skill del ninja. Fanno meno danni attacchi fisici, ma si muovono più velocemente, quindi fanno più attacchi e fanno più danni con le skill rispetto alle spade sul ninja." → **nei numeri del gioco dal 25/12**: pugnali 2,5 colpi al secondo contro 1,8, colpo più leggero di un terzo abbondante, abilità +15%. Numeri in `docs/35`, punto 29. Mancano le mosse nuove, che fa la parte A (`docs/CONTRATTI.md`).

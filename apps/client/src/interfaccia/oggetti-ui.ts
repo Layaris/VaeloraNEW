@@ -38,7 +38,7 @@ export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indo
   if (s.attArma) d.append(riga(t('stat.attacco'), s.attArma, c && c.attArma));
   // chi può scegliere tra due armi da vicino legge in una riga che cosa cambia (dati/classi.json)
   const chiave = `ogg.arma_${st?.classe}_${v.tipo}`; if (st && v.posto === 'arma' && haTesto(chiave)) {
-    const mie = armiDi(st.classe), a = mie.find((k) => k.tipo === v.tipo)!; d.append(el('p', 'mano', t(chiave, { v: decimali(a.colpiAlSecondo), a: Math.round(((a.abilita ?? 1) - 1) * 100), c: Math.round(((a.colpo ?? 1) / (mie[0]!.colpo ?? 1) - 1) * 100) })));
+    const mie = armiDi(st.classe), a = mie.find((k) => k.tipo === v.tipo)!, altra = a.abilitaDi && st.via && st.via !== a.abilitaDi; /* le frecce non prendono la forza dei pugnali */ d.append(el('div', 'nota', t(altra ? chiave + '_solo' : chiave, { v: decimali(a.colpiAlSecondo), a: Math.round(((a.abilita ?? 1) - 1) * 100), c: Math.round(((a.colpo ?? 1) / (mie[0]!.colpo ?? 1) - 1) * 100) })));
   }
   if (s.difesa) d.append(riga(t('stat.difesa'), s.difesa, c && c.difesa));
   for (const i of o.incisioni ?? []) d.append(el('div', 'incisione', nomeIncisione(i.tipo, i.valore)));

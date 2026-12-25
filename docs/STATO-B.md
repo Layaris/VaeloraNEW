@@ -79,7 +79,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
 - Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
-- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 perché serve a due classi). Il Ninja con la spada è pronto ma spento (`docs/35`, punto 29).
+- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 e ora serve a tre classi). **Pugnali e spada del Ninja: accesi il 25/12** con la regola di Daniele delle 08:32 UTC (pugnali 2,5 colpi al secondo e abilità +15%, spada 1,8 e colpo +56%; caccia entro il 4%, duelli 48-55): `docs/35`, punto 29. Mancano le mosse della parte A: con la spada si vedono ancora i pugnali.
 - **Magia bianca dell'Eclissario (25/12, approvata 08:30 UTC)**: Via dell'Ombra e Via della Luce, abilità, frasi, titoli e icone nuovi in italiano e inglese; numeri uguali a prima. Mancano gli effetti di luce della parte A (colori in `docs/CONTRATTI.md`).
 
 ## Non fatto

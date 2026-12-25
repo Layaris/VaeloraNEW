@@ -14,7 +14,7 @@ Il combattimento è la cosa che si fa di più: deve essere bello anche con un so
 - Tenendo premuto parte la sequenza: due colpi veloci e uno più forte (x1,0 x1,0 x1,35). Dal livello 30 un quarto colpo (x1,10), dal 50 un quinto (x1,60) che fa cadere i mostri normali.
 - Colpisce tutti i nemici nel cono dell'arma. Fino a 5 bersagli a danno pieno, oltre metà.
 - **Piccolo aiuto alla mira**: il personaggio si gira verso il nemico più vicino a dove guardi, entro 60 gradi, e fa un passo in avanti se manca poco. Si regola o si spegne.
-- Ogni classe ha il suo peso: 1,6-2,35 colpi al secondo secondo l'arma.
+- Ogni classe ha il suo peso: 1,6-2,5 colpi al secondo secondo l'arma.
 
 ## 4.3 Fluidità: le regole che fanno la differenza
 1. **Memoria dei tasti**: un comando premuto fino a 0,45 s prima si esegue appena possibile.
