@@ -35,9 +35,9 @@ const attorno = (m: string, a: number, d: number, giro = 0, s = 1): Posa => P('r
 export const POSE: Posa[] = [
   P('portale', 'portale', PORTALE.x, PORTALE.z, PORTALE.giro, 0.93),
   P('forgia', 'forgia', FORGIA.x, FORGIA.z, FORGIA.giro, FORGIA.s), P('forgia', 'tettoia', -8.9, -6.6, 14, 0.86), P('forgia', 'stendardo', -6.95, -2.7, 4), P('forgia', 'cavalletto', -7.6, -4.4, 60), P('forgia', 'paletto', -6.2, -1.9), P('forgia', 'casse', -9.6, -10.0, 30), P('forgia', 'botti', -11.6, -10.6, 0),
-  P('casa', 'casa_alta', 17.7, -12.2, -100, 1.1), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.0, -3.2, 12), P('casa', 'casse', 10.3, -5.4, -20), P('casa', 'giare', 8.0, -9.4), P('casa', 'lanterna', 9.1, -16.6, 0, 0.7),
+  P('casa', 'casa_alta', 17.7, -12.2, -100, 1.1), P('casa', 'stendardo', 10.0, -10.9, -6), P('casa', 'tavolo', 9.0, -3.2, 12), P('casa', 'casse', 10.3, -5.4, -20), P('casa', 'giare', 8.0, -9.4), P('casa', 'lanterna', 8.1, -16.8, 0, 0.7),
   P('banco', 'bancarella', 9.2, 3.3, -48), P('banco', 'paletto', 7.1, -0.5, 0, 1.25), P('banco', 'casse', 9.2, -1.0, 24), P('banco', 'botti', 13.4, 1.2),
-  P('arredi', 'lanterna', -1.7, -19.6, 0, 0.95), P('arredi', 'lanterna', 13.6, -21.4, 0, 0.8), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('forgia', 'giare', -8.9, -11.0),
+  P('arredi', 'lanterna', -1.7, -19.6, 0, 0.95), P('arredi', 'lanterna', 15.2, -21.4, 0, 0.8), P('arredi', 'pozzo', -15.5, -15.2, 30), P('arredi', 'carretto', 13.6, -24.6, 160), P('arredi', 'stendardo', -1.9, -31, 0), P('arredi', 'stendardo', 13.4, -29, 0), P('forgia', 'giare', -8.9, -11.0),
   ...fila('arredi', -12.6, -11.6, -4.6, -13.6), ...fila('arredi', -5.6, -24.6, -1.6, -24.0), ...fila('arredi', 12.6, -23.6, 16.6, -24.2), ...fila('arredi', 0.6, -28, 0.2, -40), ...fila('arredi', 10.6, -28, 10.2, -38), P('arredi', 'sacchi', 14.6, -26.4),
   P('lontane', 'padiglione', -13.4, -47.5, 8), P('lontane', 'casa_bassa', -21.5, -33.5, 28), P('lontane', 'casa_bassa', -4.4, -52, -6), P('lontane', 'casa_bassa', 19.8, -34.5, -24), P('lontane', 'padiglione', 23, -51, -14), P('lontane', 'casa_bassa', -28, -44, 20),
   // dietro la bozza: la piazza continua alle spalle del giocatore
@@ -73,6 +73,14 @@ export interface Cespuglio { x: number; z: number; giro: number; s: number }
 
 const caso = (seme: number) => { let s = seme; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
+/** Alberi ricollocati a mano a lavoro finito: [da x, da z, a x, a z, grandezza]. Si fa per ultimo, così il resto della valle non cambia di un filo d'erba. */
+const RICOLLOCA: [number, number, number, number, number][] = [
+  // oltre il portale: la strada si perde tra tre alberi, uno giovane davanti e due più indietro
+  [30, -44, 9.4, -49.6, 0.62], [36, -60, 12.6, -55.2, 1.2], [-33, -34, 5.9, -60.0, 0.9],
+  // il boschetto davanti al varco era un filare: due gruppi staccati, con alberi vecchi, medi e giovani
+  [31.1, -131.4, 28.4, -132.4, 1.5], [35.1, -137.3, 32.2, -138.4, 0.6], [36.8, -141.9, 30.4, -144.2, 1.03], [26.5, -139.3, 26.5, -139.3, 0.62], [25.2, -135.7, 25.2, -135.7, 1.05], [29.3, -137.2, 28.8, -136.4, 1.35],
+  [34.6, -132.5, 42.2, -129.8, 0.62], [38.4, -137.7, 40.0, -139.6, 1.5], [40.3, -142.3, 41.0, -142.9, 1.0], [38.8, -132.6, 39.6, -133.0, 1.1], [42.4, -136.5, 43.4, -137.0, 0.7],
+];
 /** Alberi, massi e cespugli della valle, sempre gli stessi. `libero` dice se lì si può piantare. */
 export function natura(libero: (x: number, z: number, r: number) => boolean, asciutto: (x: number, z: number) => boolean, branchi: { x: number; z: number; raggio: number }[], fitto: (x: number, z: number) => number, lato: number, suoloBorgo: (x: number, z: number) => number) {
   const r = caso(4177); const alberi: Pianta[] = [], massi: Masso[] = [], cespugli: Cespuglio[] = [];
@@ -124,7 +132,8 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   for (const t of alberi) for (let k = 0; k < 2; k++) { const a = r() * 6.283, d = 0.6 + r() * 1.2; ciuffo(t.x + Math.cos(a) * d, t.z + Math.sin(a) * d); }
   for (const b of branchi) for (let i = 0; i < 520; i++) { const a = r() * 6.283, d = b.raggio * (0.72 + 0.62 * Math.sqrt(r())); if (Math.sin(a * 3 + b.x) + Math.sin(a * 7 + b.z) * 0.6 < -0.5) continue; ciuffo(b.x + Math.cos(a) * d, b.z + Math.sin(a) * d); }
   // Borgo: ciuffi ai piedi di steccati, muri e lanterne, sassi al bordo del prato
-  const ingombro = (x: number, z: number) => Math.min(...POSE.map((p) => Math.hypot(p.x - x, p.z - z) - (/casa|padiglione/.test(p.m) ? 6.4 : /bancarella/.test(p.m) ? 2.6 : 0.5)), Math.hypot(FORGIA.x - x, FORGIA.z - z) - 5);
+  const SEMINA: Record<string, [number, number]> = { '8.1,-16.8': [9.1, -16.6], '15.2,-21.4': [13.6, -21.4] }, sparsi = POSE.map((p) => { const q = p.m === 'lanterna' ? SEMINA[`${p.x},${p.z}`] : undefined; return q ? { ...p, x: q[0], z: q[1] } : p; }); // due lanterne spostate dopo la semina: il caso le conta dov'erano, così il resto della valle non si rimescola
+  const ingombro = (x: number, z: number) => Math.min(...sparsi.map((p) => Math.hypot(p.x - x, p.z - z) - (/casa|padiglione/.test(p.m) ? 6.4 : /bancarella/.test(p.m) ? 2.6 : 0.5)), Math.hypot(FORGIA.x - x, FORGIA.z - z) - 5);
   for (let i = 0; i < 1500; i++) { const x = -20 + r() * 40, z = -24 + r() * 42, d = ingombro(x, z), prato = suoloBorgo(x, z), q = r(), s = r(), g = r() * 360; if (d < 0.1) continue;
     if (prato > 0.62 && q < (d < 0.7 ? 0.9 : 0.12)) ciuffi.push({ x, z, giro: g, s: 0.30 + s * 0.42 }); else if (prato > 0.30 && prato <= 0.62 && q < 0.80) ciuffi.push({ x, z, giro: g, s: 0.26 + s * 0.34 }); else if (prato > 0.05 && prato < 0.75 && q > 0.40 && q < 0.72) massi.push({ m: tipo(), x, z, giro: g, s: 0.035 + s * s * 0.11 }); }
   for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * (lato - 60), z = (r() - 0.5) * (lato - 60); if (Math.hypot(x, z + 20) < 40) continue; for (let k = 0; k < 9; k++) ciuffo(x + (r() - 0.5) * 9, z + (r() - 0.5) * 9); }
@@ -144,6 +153,11 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   // sulla terra nuda delle radure un cespuglio da solo sembra un giocattolo posato lì: resta solo dove c'è erba o contro un masso
   const nudo = (o: Cespuglio) => Math.hypot(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && Math.hypot(m.x - o.x, m.z - o.z) < m.s + 1.2);
   for (const m of massi) if ((m.m === 'roccia_c' && m.s > 1.5) || (m.m === 'roccia_b' && m.s > 0.9 && m.s < 1.2)) { m.m = 'roccia_a'; m.giro = (m.giro + 130) % 360; } // la forma a lastra, ingrandita, sembra una scatola: i massi grandi sono quelli tondeggianti
+  for (const [x, z, a, b, s] of RICOLLOCA) {
+    const t = alberi.find((q) => Math.hypot(q.x - x, q.z - z) < 0.4); if (!t) throw new Error(`albero da ricollocare non trovato: ${x}, ${z}`); const dx = a - t.x, dz = b - t.z;
+    if (Math.hypot(dx, dz) > 0.3) for (const l of [felci, ciuffi]) for (const o of l) if (Math.hypot(o.x - t.x, o.z - t.z) < 2.2) { o.x += dx; o.z += dz; } // felci ed erba al piede vengono con lui
+    t.x = a; t.z = b; t.s = s;
+  }
   return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2) && !nudo(o)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 
@@ -186,6 +200,6 @@ export const POSTI_PERSONE: { id: string; x: number; z: number; guarda: [number,
   { id: 'vecchio', x: -4.6, z: -11.6, guarda: [0, -4], fa: 'sta alla staccionata e guarda la piazza' },
   { id: 'massaia', x: -13.4, z: -14.6, guarda: [-15.5, -15.2], fa: 'prende acqua al pozzo' },
   { id: 'guardia_sinistra', x: 0.6, z: -20.6, guarda: [0.6, -10], fa: 'di guardia al portale' },
-  { id: 'guardia_destra', x: 11.7, z: -18.3, guarda: [8, -10], fa: 'di guardia al portale' },
+  { id: 'guardia_destra', x: 12.3, z: -19.1, guarda: [8, -10], fa: 'di guardia al portale' },
   { id: 'viandante', x: 3.4, z: -10.8, guarda: [0, 4], fa: 'attraversa la piazza verso sud' },
 ];

@@ -10,6 +10,15 @@
     { "id": "maestro_armi", "x": 5.9, "z": -4.2, "dir": -0.6 },
     { "id": "mercante_stoffe", "x": 6.0, "z": 1.5, "dir": -1.2 }
   ],
+  "comparse": [
+    { "id": "vecchio", "modello": "mercante_armi" },
+    { "id": "viandante", "modello": "passante_a", "dir": -1.95 },
+    { "id": "guardia_sinistra", "modello": "guardia" },
+    { "id": "guardia_destra", "modello": "guardia", "tinta": "#d8dcf0" },
+    { "id": "cliente", "modello": "passante_b", "tinta": "#f0c49c" },
+    { "id": "massaia", "modello": "passante_b", "tinta": "#d0d8c0" },
+    { "id": "comare", "modello": "passante_b", "x": 2.1, "z": -11.3, "dir": 1.15 }
+  ],
   "branchi": [
     { "mostro": "volpe_rossa", "x": 20, "z": -85, "raggio": 16, "quanti": 6 },
     { "mostro": "volpe_famelica", "x": -22, "z": -112, "raggio": 16, "quanti": 6 },

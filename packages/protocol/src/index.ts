@@ -343,10 +343,13 @@ export interface MappaSim {
   sicure: { x: number; z: number; raggio: number }[];
   /** prati dei principianti (docs/11.1): i mostri ci sono, ma tra giocatori solo duelli */ principianti?: { x: number; z: number; raggio: number }[];
   png: { id: string; x: number; z: number; dir: number }[];
-  branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number }[];
+  branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number; /** un mostro con un nome proprio: sempre uno solo, `quanti` non conta */ unico?: boolean }[];
+  /** mostri che la mappa non ha ancora come branco e che arrivano solo quando si avvicina chi ha la missione (docs/CONTRATTI.md). ricompare: secondi */ apparizioni?: { mostro: string; x: number; z: number; raggio: number; quanti: number; ricompare: number }[];
+  /** parti della mappa con il loro nome (si legge entrando). libera: false = prato dei principianti, tra giocatori solo duelli */ zone?: { id: string; nome: string; livelli: [number, number]; x: number; z: number; raggio: number; libera: boolean }[];
   pietre: { x: number; z: number }[];
   /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
   covi?: { x: number; z: number; raggio: number; mostri: string[]; quanti: number; elite?: string }[];
+  /** posti delle missioni: chi ci arriva entro `raggio` c'è. Elenco degli id in docs/CONTRATTI.md; più punti con lo stesso id = più cose da trovare, nell'ordine scritto se è una strada */ luoghi?: { id: string; x: number; z: number; raggio: number }[];
   nascita: { x: number; z: number; dir: number };
   /** punti di riva da cui si pesca (docs/14.3); ambiente: 'lago', 'fiume', 'mare'... */ acque?: { x: number; z: number; ambiente: string }[];
   /** zone con vene o erbe: ne tengono `quante` insieme, che si consumano e ricompaiono altrove nella stessa zona. cosa: id di dati/mestieri.json */ vene?: { cosa: string; x: number; z: number; raggio: number; quante: number }[]; erbe?: { cosa: string; x: number; z: number; raggio: number; quante: number }[];

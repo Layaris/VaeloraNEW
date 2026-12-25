@@ -1,8 +1,7 @@
-// Pesca, miniera, erbe e cucina (docs/14). I numeri sono quelli PROPOSTI (dati/proposte/mestieri.json): nel gioco i mestieri restano spenti finché non sono approvati.
-import { beforeAll, describe, expect, it } from 'vitest';
-import { accesi, CATALOGO, creaCaso, dovePesce, MESTIERI, muoviLenza, nellaZona, provaMestieri, scarto } from '@vaelora/shared';
+// Pesca, miniera, erbe e cucina (docs/14), con i numeri veri del gioco (dati/mestieri.json).
+import { describe, expect, it } from 'vitest';
+import { accesi, CATALOGO, creaCaso, dovePesce, MESTIERI, muoviLenza, nellaZona, scarto, voceCatalogo } from '@vaelora/shared';
 import veri from '../../../../dati/mestieri.json' with { type: 'json' };
-import proposte from '../../../../dati/proposte/mestieri.json' with { type: 'json' };
 import type { Comando, Entita, Evento } from '../nucleo.ts';
 import { banco, type Banco } from '../mondo/banco.ts';
 
@@ -31,14 +30,15 @@ function pesca(b: Banco, e: Entita, ritardo: number, trema = 0.2): Ev['fine'] {
   throw new Error('la pesca non finisce');
 }
 
-it('nel gioco di oggi i mestieri sono spenti: i numeri non sono ancora approvati', () => {
-  expect(accesi(veri)).toEqual({}); expect(MESTIERI).toEqual({}); const b = banco(LUOGHI), e = b.giocatore(0, 0, 30); expect([...b.m.entita.values()].filter((x) => x.tipo === 'png').length).toBe(3);
-  fai(b, e, { fai: 'lancia' }); expect(miei(b, e)).toEqual([]); expect(CATALOGO.has('trota_di_lumeria')).toBe(false); expect(lavora(b, e, { fai: 'attrezzo', cosa: 'canna' }).ok).toBe(false);
+it('i mestieri sono accesi, e un numero che manca ne spegne uno solo', () => {
+  expect(Object.keys(MESTIERI).sort()).toEqual(['cucina', 'erbe', 'miniera', 'pesca']); expect(CATALOGO.has('trota_di_lumeria')).toBe(true);
+  expect(Object.keys(accesi({ ...veri, pesca: { ...veri.pesca, attesa: null }, cucina: { ...veri.cucina, ricette: [] } })).sort()).toEqual(['erbe', 'miniera']);
+  // dove la mappa non ha i luoghi non succede niente
+  const b = banco({ png: LUOGHI.png }), e = b.giocatore(0, 0, 30); expect([...b.m.entita.values()].filter((x) => x.tipo === 'png').length).toBe(3); expect(fai(b, e, { fai: 'lancia' })!.fine!.motivo).toBe('lontano');
 });
 
-describe('con i numeri proposti', () => {
-  beforeAll(() => provaMestieri(proposte));
-  it('i dati proposti stanno insieme: ingredienti, esche e gradi esistono, e valgono le regole scritte in docs/14', () => {
+describe('il giro dei mestieri', () => {
+  it('i dati stanno insieme: ingredienti, esche e gradi esistono, e valgono le regole scritte in docs/14', () => {
     const { pesca: p, miniera: v, erbe: h, cucina: k } = MESTIERI, ids = new Set([...p!.pesci, ...h!.erbe].map((x) => x.id)); expect([p!.dalLivello, v!.dalLivello, h!.dalLivello, k!.dalLivello, k!.minuti]).toEqual([10, 20, 15, 15, 30]); expect(p!.secondi).toEqual([6, 10]); expect([v!.colpi, v!.precisiPerIlDoppio]).toEqual([5, 5]);
     for (const x of p!.pesci) { expect(p!.esche.some((q) => q.id === x.esca), x.id).toBe(true); expect(x.canna).toBeLessThanOrEqual(p!.canna.length); } for (const r of k!.ricette) for (const i of r.ingredienti) expect(ids.has(i), i).toBe(true);
   });
@@ -71,7 +71,7 @@ describe('con i numeri proposti', () => {
   });
   it('chi non colpisce mai non prende niente; il Gioielliere raffina senza mai fallire', () => {
     const b = banco(LUOGHI), v = cerca(b, 'vena_rame')!, e = vuoto(b.giocatore(v.x, v.z, 25)); e.g!.stato.mestieri = { canna: 0, piccone: 1, pescati: 0, scavati: 0, record: {}, ricette: [] }; b.sim.comando(e.id, { t: 'interagisci', id: v.id }); b.avanza(12); expect(miei(b, e).at(-1)!.fine!.motivo).toBe('mestiere.fermo'); expect(quanti(e, 'rame')).toBe(0);
-    regala(b, e, 'rame', 12); e.g!.stato.aurei = 1000; vai(e, 60, 30); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 3 }).motivo).toBe('materiali'); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 2 }).ok).toBe(true); expect([quanti(e, 'rame'), quanti(e, 'rame_lavorato'), e.g!.stato.aurei]).toEqual([2, 2, 880]);
+    regala(b, e, 'rame', 12); e.g!.stato.aurei = 1000; vai(e, 60, 30); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 3 }).motivo).toBe('materiali'); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 2 }).ok).toBe(true); expect([quanti(e, 'rame'), quanti(e, 'rame_lavorato'), e.g!.stato.aurei]).toEqual([2, 2, 1000 - 2 * Math.round(voceCatalogo('rame_lavorato').prezzo * 0.2)]);
   });
   it('erbe e cucina: si raccoglie, si prova una combinazione, il piatto dura 30 minuti e si divide col gruppo seduto al fuoco', () => {
     const b = banco(LUOGHI), h = cerca(b, 'erba_salvia_del_borgo')!, e = vuoto(b.giocatore(h.x, h.z, 15, 'Cuoca')), f = b.giocatore(1, -41, 15, 'Amico'), fuori = b.giocatore(30, -40, 15, 'Lontano'); b.sim.comando(e.id, { t: 'interagisci', id: h.id }); b.avanza(1.6); expect(miei(b, e).at(-1)!.fine!.preso).toEqual({ cosa: 'salvia_del_borgo', quanti: 2 });

@@ -22,6 +22,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 17. **Colori dei quattro gradi approvati** (17:47 UTC): bronzo, argento, oro, colore del regno. Non si cambiano più. Ha anche fatto notare che l'abbonamento si consuma in fretta: pochi agenti, consegne raggruppate, niente giri di voto per mezzo punto.
 18. **Altri video di studio** (17:50 UTC): via libera a guardarne altri quando servono, anche per prendere spunto per le altre classi. Valgono sempre i limiti del punto 14: solo studio, mai nel repository né nel gioco, e nomi e grafica restano nostri.
 19. **Più agenti** (25/12, 02:24 UTC): "Aumenta di altri 2 agenti." Da tre si passa a cinque agenti insieme.
+20. **Quando è finita la grafica della parte A** (25/12, 02:40 UTC): ha scelto "A 90, poi giudichi tu". Ogni parte deve arrivare ad almeno 90 dal revisore, poi si mostra tutto a Daniele, che decide che cosa rifare.
+21. **Il lavoro della parte A dopo il messaggio della parte B** (25/12, 02:40 UTC). Ordine: A persone nel Borgo; B mostri, Pietre e mappa da 1.024 metri fino al livello 26, con lago, vene, erbe e falò; C comandi nella scena (tocco per attaccare e per camminare, chi mi colpisce diventa bersaglio, titoli cattivi, Libera); D altre classi, corpi femminili, equipaggiamento e bagliore addosso; E quello che si vede quando succede qualcosa (oggetto caduto, cerchio del duello, sella, mestieri, anello rosso, bancarella, segni, colpo dal Velo, libri, famigli dal Riccio Cercatutto); F folla di 1.000 giocatori. **Meglio più specie e branchi che un altro giro di voto su una cosa già a 85.** Spazio libero sopra le teste. La pull request 1 si unisce solo quando lo scrive lui. Le decisioni di gioco approvate stanno in `docs/35` sul ramo della B: non si rifanno e non si cambiano i numeri.
 
 **Parte B, 24/12/2026 (16:27-16:30 UTC)**
 - "anziché le balestre direi di fare gli archi": la Via della Balestra è ora la Via dell'Arco; armi, icone, nomi e testi cambiati.
@@ -47,3 +49,11 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
 - Libri per grado: "10 e 10 ma che possono fallire e" (frase interrotta: mancano la probabilità e che cosa succede al libro).
 - Risposta alle sei scelte (02:36 UTC, chat del progetto): "Per i libri fai come hai detto, pezzi rari delle pietre, non ho ben capito, ma fai tu, commercio fallo partire dal livello 1 anche la bancarella. Il 4 duali tra vie vedi tu. 5 sì, va bene. Sei per ora va bene, poi dopo vediamo se cambiarlo. Parti a sviluppare tutto con 6 agenti e intanto lasciami il prompt aggiornato". Libri: 7 su 10 verso B, 5 su 10 verso A, il libro si consuma, il grado non scende. Pietre: 2/4/6/8%. Fendente del Sole 3,1. Punto 5: mestieri in versione piccola. Punto 6: storia e circa 60 missioni.
+
+**Decisioni di Daniele, 25/12/2026 (02:51 UTC, chat del progetto)**
+- La classe "Shura" si chiama **Eclissario**, con due arti: ombra e magia bianca.
+- **Armi**: Guerriero spade e spadoni; Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci); Sciamano solo ventaglio e campana; Eclissario solo spade. I numeri nuovi si propongono a lui prima.
+- **Per ora solo il regno di Solenne.**
+- Ha dato l'ok a unire la **pull request 1**: la unisce la parte A dopo i controlli, la B no.
+- 02:53 UTC: le correzioni che ha già chiesto restano valide; se qualcosa le contraddice non si cambia, si dice a lui.
+
