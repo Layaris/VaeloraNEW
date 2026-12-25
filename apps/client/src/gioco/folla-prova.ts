@@ -1,6 +1,6 @@
 // Scena di prova della folla (docs/36): 125 giocatori finti attorno al proprio eroe, per guardarla e per misurarla. Non c'entra con il gioco vero: parla al regista con gli stessi fatti che manda il server.
 //   ?folla=piazza   gente che cammina, corre, sta ferma, saluta            ?folla=caccia   tutti addosso a una Pietra e ai suoi mostri
-//   &ninja=1        uno su cinque è un Ninja        &quanti=125     quanti giocatori            &ondate=1   ogni quattro secondi trenta se ne vanno e trenta arrivano, tutti insieme
+//   &ninja=1        uno su cinque è un Ninja, una su quattro è donna        &quanti=125     quanti giocatori            &ondate=1   ogni quattro secondi trenta se ne vanno e trenta arrivano, tutti insieme
 import { creaVicini } from '@vaelora/mappe';
 import type { Azione, Evento, MappaSim, SchedaEntita } from '@vaelora/protocol';
 
@@ -22,7 +22,7 @@ export class FollaDiProva {
   private punto(r0: number, r1: number) { for (let k = 0; k < 40; k++) { const a = this.caso(0, 6.283), r = Math.sqrt(this.caso(r0 * r0, r1 * r1)), x = this.centro.x + Math.sin(a) * r, z = this.centro.z + Math.cos(a) * r; if (this.libero(x, z)) return { x, z }; } return { x: this.centro.x, z: this.centro.z }; }
   private nuovo(): Finto {
     const i = this.n++, caccia = this.tipo === 'caccia', vicino = caccia ? i % 5 < 2 : i % 4 === 0, p = this.punto(vicino ? 2.6 : 6, vicino ? 7 : caccia ? 20 : 26), piu = [0, 3, 7, 5, 9, 0, 8, 6, 7, 4][i % 10];
-    const s: SchedaEntita = { id: PRIMO + i, tipo: 'giocatore', modello: this.ninja && i % 5 === 3 ? 'ninja' : 'guerriero', nome: NOMI[i % 12] + ' ' + i, livello: 40, x: p.x, z: p.z, dir: this.caso(-3.14, 3.14), vita: 1000, vitaMax: 1000, regno: i % 3 === 2 ? 'umbrar' : 'solenne', corpo: 'm', aspetto: { arma: (i % 5 < 2 ? 'spadone_' : 'spada_') + 38, armatura: ARMATURE[i % ARMATURE.length], piuArma: piu, piuArmatura: Math.max(0, piu - (i % 2)) } };
+    const s: SchedaEntita = { id: PRIMO + i, tipo: 'giocatore', modello: this.ninja && i % 5 === 3 ? 'ninja' : 'guerriero', nome: NOMI[i % 12] + ' ' + i, livello: 40, x: p.x, z: p.z, dir: this.caso(-3.14, 3.14), vita: 1000, vitaMax: 1000, regno: i % 3 === 2 ? 'umbrar' : 'solenne', corpo: this.ninja && i % 4 === 1 ? 'f' : 'm', aspetto: { arma: (i % 5 < 2 ? 'spadone_' : 'spada_') + 38, armatura: ARMATURE[i % ARMATURE.length], piuArma: piu, piuArmatura: Math.max(0, piu - (i % 2)) } };
     return { s, x: p.x, z: p.z, dir: s.dir, mx: p.x, mz: p.z, vel: 0, azione: 'fermo', fa: this.caso(0, 4), colpo: this.caso(0, 1.2), posto: 0, mosso: true };
   }
   private entra() { const f = this.nuovo(); this.g.push(f); this.manda({ t: 'appare', e: f.s }); }
