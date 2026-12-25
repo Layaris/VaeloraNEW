@@ -4,6 +4,7 @@ import type { Scia } from '../effetti/scia.ts';
 import * as THREE from 'three';
 import { delNinja as delSoloNinja } from '../effetti/ninja.ts';
 import { dellEclissario } from '../effetti/eclissario.ts';
+import { dellaSciamana } from '../effetti/sciamana.ts';
 import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
 import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
@@ -15,7 +16,7 @@ import { creaSoldato } from '../personaggi/soldato.ts';
 import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
 
-/** il colore della Via di chi ha colpito, per le classi che ce l'hanno */ const dellaVia = (id: string | undefined) => delSoloNinja(id) ?? dellEclissario(id);
+/** il colore della Via di chi ha colpito, per le classi che ce l'hanno */ const dellaVia = (id: string | undefined) => delSoloNinja(id) ?? dellEclissario(id) ?? dellaSciamana(id);
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 /** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
