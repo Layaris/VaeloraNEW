@@ -17,7 +17,8 @@ export function modelloDi(nome: string, elenco: readonly string[]): string | nul
 /** altezza del salto di ciò che cade: un arco e un rimbalzo piccolo */
 export const salto = (k: number) => (k >= 1 ? 0 : k < 0.72 ? 1.15 * 4 * (k / 0.72) * (1 - k / 0.72) + 0.9 * (1 - k / 0.72) : 0.16 * 4 * ((k - 0.72) / 0.28) * (1 - (k - 0.72) / 0.28));
 
-interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean; /** le due copie del modello, appena arrivano */ forme?: { intera?: THREE.Object3D; lontano?: THREE.Object3D; chiesta?: boolean } }
+const attesa = (id: IdEntita, da: { alto?: number } | null) => (da?.alto ? 0.12 + 0.45 * ((id * 0.618) % 1) : 0), durata = (da: { alto?: number }) => VOLO * (da.alto ? 1.7 : 1);
+interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number; alto?: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean; /** le due copie del modello, appena arrivano */ forme?: { intera?: THREE.Object3D; lontano?: THREE.Object3D; chiesta?: boolean } }
 
 export class Cose {
   private vive = new Map<IdEntita, Cosa>(); private elenco: Promise<string[]> | null = null; private t = 0; private tempo = { value: 0 };
@@ -30,11 +31,12 @@ export class Cose {
     // tre cerchi che si allargano, e ogni tanto il pesce rompe l'acqua
     this.onde = mat('float a=0.; for(int i=0;i<3;i++){ float k=fract(tempo*.33+vS+float(i)/3.); a+=smoothstep(.055,.0,abs(r-k))*(1.-k)*smoothstep(0.,.12,k); } a*=.8; vec3 c=vec3(.78,.90,.96);');
   }
+  /** quanto manca perché tocchi terra */ volo(id: IdEntita, da: { alto?: number }) { return attesa(id, da) + durata(da) * 0.72; }
   /** da: il corpo da cui è caduta, se c'è */
-  nasce(s: SchedaEntita, da: { x: number; z: number } | null) {
+  nasce(s: SchedaEntita, da: { x: number; z: number; /** esce da questa altezza, a pioggia: Pietra rotta */ alto?: number } | null) {
     if (this.vive.has(s.id) || (s.tipo === 'png' && PERSONE_BORGO.some((p) => p.id === s.modello && MOSSE_PAESANI[p.modello]))) return; const nodo = new THREE.Group(), pesca = s.modello.startsWith('acqua_');
     const banco = STOFFE.exec(s.modello), x = s.x + (banco ? Math.sin(s.dir) * 1.05 : 0), z = s.z + (banco ? Math.cos(s.dir) * 1.05 : 0), y = pesca ? Math.max(this.altezza(x, z), this.acqua(x, z) ?? -99) + 0.03 : this.altezza(x, z);
-    const c: Cosa = { nodo, s, y, da: s.tipo === 'bottino' ? da : null, nata: this.t }; nodo.position.set(x, y, z); nodo.rotation.y = s.tipo === 'bottino' ? s.id * 2.4 : s.dir; this.scena.add(nodo); this.vive.set(s.id, c);
+    const c: Cosa = { nodo, s, y, da: s.tipo === 'bottino' ? da : null, nata: this.t + attesa(s.id, da) }; nodo.position.set(x, y, z); nodo.rotation.y = s.tipo === 'bottino' ? s.id * 2.4 : s.dir; this.scena.add(nodo); this.vive.set(s.id, c);
     if (s.tipo === 'bottino') { nodo.add(this.fagotto(s.rarita ?? 'comune')); nodo.scale.setScalar(s.rarita === 'leggendario' ? 1.3 : s.rarita === 'raro' ? 1.15 : 1); return; }
     if (pesca) { const m = new THREE.Mesh(this.piano, this.onde); m.scale.setScalar(3); m.renderOrder = 6; nodo.add(m); return; }
     if (LEGGERE.test(s.modello)) { c.forme = {}; this.segna(c); void this.leggera(c); return; }
@@ -45,7 +47,7 @@ export class Cose {
   aggiorna(t: number, occhio: THREE.Vector3) {
     this.t = t; this.tempo.value = t; if (this.svanite.length) this.svanite = this.svanite.filter((q) => { const k = 1 - (t - q.da) / 0.5; if (k <= 0) { this.scena.remove(q.n); return false; } q.n.scale.set(k, k * k, k); return true; }); for (const c of this.vive.values()) {
       const n = c.nodo, d = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z); n.visible = d < LONTANO; if (c.forme && n.visible) this.scegli(c, d); if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
-      if (c.da) { const k = (t - c.nata) / VOLO, q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z); n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? (1 - q) * 5 : 0; if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
+      if (c.da) { const su = c.da.alto ?? 0, k = Math.max(0, (t - c.nata) / durata(c.da)), q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z) + su; n.visible = k > 0 || !su; n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k) * (su ? 2.6 : 1), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? (1 - q) * 5 : 0; if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
       if (c.segno) { c.segno.rotation.y = t * 1.6 + c.s.id; c.segno.position.y = 1.15 + Math.sin(t * 2.1 + c.s.id) * 0.06; }
     }
   }

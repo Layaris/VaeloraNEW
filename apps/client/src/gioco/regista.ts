@@ -73,7 +73,7 @@ export class Regista {
       case 'pietra': {
         const a = this.attori.get(e.id);
         if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
-        else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') a?.pietra?.rompi(); break;
+        else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') { a?.pietra?.rompi(); if (a) this.spaccata = { x: a.x, z: a.z, t: this.t }; } break;
       }
     }
   }
@@ -148,12 +148,13 @@ export class Regista {
     this.attori.clear(); for (const p of this.inAttesa.values()) p.libera(); this.inAttesa.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;
   }
   /** chi è appena caduto lì vicino: ciò che lascia esce dal suo corpo */
-  private caduto(x: number, z: number) { let m: { x: number; z: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
+  /** l'ultima Pietra rotta: il suo bottino ne esce a pioggia */ private spaccata: { x: number; z: number; t: number } | null = null;
+  private caduto(x: number, z: number) { const s = this.spaccata; if (s && this.t - s.t < 1.5 && Math.hypot(s.x - x, s.z - z) < 12) return { x: s.x, z: s.z, alto: 2.2 }; let m: { x: number; z: number; alto?: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
   private appare(s: SchedaEntita) {
     if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; gia.corpo?.aspetto?.(s.aspetto); gia.corpo?.scheda?.(s); return; } // stessa entità di nuovo: è cambiato l'aspetto
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     const vivo = VIVI[s.modello]; if (vivo) { void vivo(s.id).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return c.libera(); a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('persona', s.modello, e)); return; }
-    if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
+    if (s.tipo === 'png' || s.tipo === 'bottino') { const da = this.caduto(s.x, s.z); this.cose.nasce(s, da); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune', da ? this.cose.volo(s.id, da) : 0); }
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') nasceMostro(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; if (a.velato) c.nascondi(true); this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; a.corpo?.aspetto?.(s.aspetto); a.corpo?.scheda?.(s); if (a.corpo) this.scena.add(a.corpo.radice); }
