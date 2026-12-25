@@ -97,7 +97,7 @@ export function altezzaTerreno(x: number, z: number): number {
   if (l.length) { let w = 0, s = 0, m = 0; for (const p of l) { const d = lungo(x - p.x, z - p.z) - p.r; if (d > 15) continue; const k = 1 - liscio(0, 15, d), e = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += e; m += e * p.h; } if (s > 0) h = mescola(h, m / s + (h - m / s) * 0.13, w); }
   if (x > 270 && z < -280) for (const [a, b, r, a2] of TUMULI) { const e = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (e < 1) h += a2 * (r > 15 ? (1 - e) ** 1.5 : (1 - e) * liscio(1, 0.8, e)); }
   { const u0 = x - CRIPTA.x, v0 = z - CRIPTA.z; if (Math.abs(u0) < 9 && Math.abs(v0) < 9) { const u = (u0 + v0) * 0.7071, v = (v0 - u0) * 0.7071; h += 1.15 * Math.exp(-(((Math.abs(u) - 4.9) / 1.35) ** 2)) * liscio(4.4, 1.2, v); } } // la terra è salita contro i fianchi della porta
-  if (x < -330 && Math.abs(z) < 130) { const d = dalLago(x, z); if (d < 12) { h = mescola(LAGO.quota + 0.16, h, liscio(0.5, 12, d)); if (d < 0.5) h -= 3.2 * (1 - liscio(-9, 0.5, d)); const i = lungo(x - LAGO.isola.x, z - LAGO.isola.z) / LAGO.isola.r; if (i < 1.35) h = Math.max(h, mescola(LAGO.quota + 2.6, LAGO.quota - 3, liscio(0.25, 1.35, i))); } }
+  if (x < -330 && Math.abs(z) < 130) { const d = dalLago(x, z); if (d < 12) { h = mescola(LAGO.quota + 0.16, h, liscio(0.5, 12, d)); if (d < 0.5) h -= 3.2 * (1 - liscio(-9, 0.5, d)); const u = x - LAGO.isola.x, w = z - LAGO.isola.z, a = Math.atan2(w, u), i = lungo(u, w) / (LAGO.isola.r * (1 + 0.20 * Math.sin(a * 2 + 0.7) + 0.13 * Math.sin(a * 3 + 2) + 0.06 * Math.sin(a * 7))) + (rumore(x * 0.35 + 3, z * 0.35) - 0.5) * 0.16; if (i < 1.35) h = Math.max(h, mescola(LAGO.quota + 3, LAGO.quota - 3, liscio(0.2, 1.35, i))); } }
   return h;
 }
 
