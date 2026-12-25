@@ -59,15 +59,15 @@ def segni_volto():
     def foglio(): return Foglio(int(H * PX_V), int(W * PX_V), PX_V, 2)
     P = lambda x, z: (x + W / 2, z0 - z)
     rs = np.random.RandomState(4); f = foglio(); m = foglio(); cu = scultura.curva2
-    asse = cu([(.0092, 1.7518), (.0240, 1.7578), (.0390, 1.7640), (.0505, 1.7680), (.0615, 1.7676)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0009, .0029, .0041, .0025, .0003])
+    asse = cu([(.0129, 1.7535), (.0245, 1.7580), (.0390, 1.7640), (.0505, 1.7680), (.0615, 1.7676)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0009, .0029, .0041, .0025, .0003])
     for s in (-1, 1):
         g = np.vstack([asse + np.stack([0 * sp, sp], 1), (asse - np.stack([0 * sp, sp], 1))[::-1]]); m.area([P(s * x, z) for x, z in g])
         for _ in range(560):
             i = min(rs.randint(0, 80), rs.randint(0, 130), 79); b = asse[i] + [rs.normal(0, .0009), np.clip(rs.normal(-.12, .55), -1.25, 1.05) * sp[i]]; t = i / 79; a = np.interp(t, [0, .2, .6, 1], [.80, .62, .36, .02]) + rs.normal(0, .14) - .25 * (b[1] - asse[i][1]) / max(sp[i], 1e-4); L = rs.uniform(.0045, .0085) * np.interp(t, [0, .3, 1], [.7, 1, .8]); q = [b + np.array([math.cos(a - .22 * k), math.sin(a - .22 * k)]) * L * k for k in (0, .5, 1)]; f.affusola([P(s * x, z) for x, z in q], .00052, .00006)
     out['peli'], out['ciglio'] = f.mappa(), sfoca(m.mappa(), 13); f = foglio(); l = foglio(); bo = foglio(); ci = foglio(); ru = foglio()
     for s in (-1, 1):
-        f.affusola([P(s * x, z) for x, z in cu([(x, z + .0003) for x, z in PALP_SU[:-3]], 40)], .0020, .0028); f.affusola([P(s * x, z) for x, z in cu([(x, z + .0003) for x, z in PALP_SU[-4:]], 20)], .0028, .0005)
-        l.affusola([P(s * x, z) for x, z in cu([(x, z + .0042) for x, z in PALP_SU], 40)], .0007, .0007)
+        f.affusola([P(s * x, z) for x, z in cu([(x, z + .0010) for x, z in PALP_SU[:-3]], 40)], .0028, .0044); f.affusola([P(s * x, z) for x, z in cu([(x, z + .0010 - .0004 * k) for k, (x, z) in enumerate(PALP_SU[-4:])], 20)], .0044, .0007)
+        l.affusola([P(s * x, z) for x, z in cu([(x, z + .0052) for x, z in PALP_SU], 40)], .0007, .0007)
         ru.affusola([P(s * x, z) for x, z in cu([(.0060, 1.7490), (.0070, 1.7560), (.0055, 1.7620)], 12)], .0010, .0003); ru.affusola([P(s * x, z) for x, z in cu([(.021, 1.7345), (.031, 1.7310), (.042, 1.7325)], 12)], .0008, .0002)
     [bo.affusola([P(s * x, z) for x, z in cu([(.0120, 1.6674), (.0215, 1.6690), (.0282, 1.6694)], 40)], .0006, .0002) for s in (-1, 1)]
     ci.affusola([P(x, z) for x, z in cu([(-.0590, 1.7360), (-.0592, 1.7280), (-.0588, 1.7205)], 20)], .0007, .0004)
