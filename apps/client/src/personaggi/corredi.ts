@@ -53,7 +53,7 @@ export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<C
 }
 /** Mette insieme lo spadone, i pugnali o l'arco: una maglia sola che cambia forma con la distanza. */
 export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>, nome: Exclude<NomeCorredo, 'sciabola'> = 'spadone'): Corredo {
-  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 0.5], tocca: /^(caduta|morte)$/ }; }
+  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 1.4], tocca: /^(caduta|morte)$/ }; }
   if (nome === 'arco') { const tira = smonta(scena); rifinisci(tira.arco); return { nome, arma: tira.arco, clip: dividi(animazioni), mosse, forme: tira.formeArco, tira, piatto: [0, 0, 0, 0], tocca: /./ }; }
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();

@@ -11,6 +11,14 @@ export class CameraGioco {
   /** prova automatica: in quanti fotogrammi di combattimento il bersaglio era fuori dal 70% centrale del quadro */ readonly quadro = { visti: 0, fuori: 0 };
   constructor(readonly camera: THREE.PerspectiveCamera, private libera: (da: THREE.Vector3, a: THREE.Vector3) => number, private suolo: (x: number, z: number) => number) {}
 
+  /** si parla con qualcuno: resta nel quadro sopra la finestra. `cima`: a che altezza dello schermo comincia la finestra, 0 in alto, 1 in basso */
+  parla: { x: number; z: number; y: number; cima: number } | null = null; private conChi: object | null = null; private giroParla = 0; private quanto = 0; private meta = new THREE.Vector3(); private prova = new THREE.Vector3();
+  /** da che parte guardare chi parla: di tre quarti alle spalle dell'eroe, dove né alberi né case coprono e si gira di meno */
+  private lato(x: number, y: number, z: number, p: { x: number; z: number; y: number }) {
+    const verso = Math.atan2(p.x - x, p.z - z); let meglio = verso + 0.8, costo = 99; for (const s of [0.8, -0.8, 0.65, -0.65, 1.1, -1.1, 1.5, -1.5]) { const g = verso + s, da = this.prova.set((x + p.x) / 2, y + 1.5, (z + p.z) / 2), a = new THREE.Vector3(da.x - Math.sin(g) * 4.6, y + 2.1, da.z - Math.cos(g) * 4.6), dietro = this.libera(da, a), volto = new THREE.Vector3(p.x, p.y + 1.6, p.z), d = a.distanceTo(volto), vede = this.libera(volto, a); const gira = Math.abs(Math.atan2(Math.sin(g - this.giro), Math.cos(g - this.giro))), c = (4.6 - Math.min(4.6, dietro)) * 1.5 + (d - Math.min(d, vede)) * 2 + gira * 0.35 + Math.abs(s) * 0.4; if (c < costo) { costo = c; meglio = g; } }
+    return meglio;
+  }
+
   trascina(dx: number, dy: number) { this.mano = 0; this.giro -= dx * 0.0042; this.alza = Math.max(-0.25, Math.min(1.25, this.alza + dy * 0.0034)); }
   zoom(d: number) { this.distanzaVoluta = Math.max(4, Math.min(14, this.distanzaVoluta * (1 + d))); }
   scuoti(forza: number) { this.scossaForza = Math.max(this.scossaForza, forza); }
@@ -27,12 +35,17 @@ export class CameraGioco {
       let q = Math.atan2(b.x - x, b.z - z) - this.giro; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) > 1.4) { this.fuori = true; v = Math.sign(q) * Math.min(1, (Math.abs(q) - 1.4) * 3); } }
       this.svolta += (v - this.svolta) * k(4); this.giro += this.svolta * dt; }
     { const b = this.aiuto ? this.affronto : null; let vx = 0, vz = 0; if (b) { vx = b.x - x; vz = b.z - z; const l = Math.hypot(vx, vz), q = l > 0.01 ? Math.min(1.7, l * 0.45) / l : 0; vx *= q; vz *= q; } const m = k(b ? 5 : 1.6); this.verso.x += (vx - this.verso.x) * m; this.verso.z += (vz - this.verso.z) * m; }
+    const q = this.parla; if (q && this.conChi !== q) { this.conChi = q; this.giroParla = this.lato(x, y, z, q); } if (!q) this.conChi = null; this.quanto += ((q ? 1 : 0) - this.quanto) * k(q ? 4.5 : 6);
+    if (q && this.mano > 0.6) { const g = Math.atan2(Math.sin(this.giroParla - this.giro), Math.cos(this.giroParla - this.giro)); this.giro += g * k(4.5); }
     const c = Math.cos(this.alza); // giro = direzione in cui guarda la camera
     this.da.copy(this.fuoco).add(this.verso);
     this.a.set(this.da.x - Math.sin(this.giro) * c * this.distanza, this.da.y + Math.sin(this.alza) * this.distanza, this.da.z - Math.cos(this.giro) * c * this.distanza);
     const spazio = Math.min(this.distanza, this.libera(this.da, this.a));
     this.vera = spazio < this.vera || this.primo ? spazio : this.vera + (spazio - this.vera) * k(5); // entra subito, torna piano
     this.a.sub(this.da).multiplyScalar(this.vera / this.distanza).add(this.da);
+    if (this.quanto > 0.002) { // ci si avvicina e si guarda il punto che porta il volto di chi parla al centro di quello che la finestra lascia libero
+      if (q) this.meta.set(x + (q.x - x) * 0.6, q.y + 1.6 - (1 - q.cima) * 4.4 * Math.tan((this.camera.fov * Math.PI) / 360), z + (q.z - z) * 0.6); const w = this.quanto; this.prova.set(this.meta.x, y + 1.5, this.meta.z); const oc = this.occhio.set(this.meta.x - Math.sin(this.giro) * 4.4, y + 1.95, this.meta.z - Math.cos(this.giro) * 4.4), l = Math.min(4.42, this.libera(this.prova, oc)); oc.sub(this.prova).multiplyScalar(l / 4.42).add(this.prova); this.a.lerp(oc, w); this.da.lerp(this.meta, w);
+    }
     this.a.y = Math.max(this.a.y, this.suolo(this.a.x, this.a.z) + 0.35);
     this.camera.position.copy(this.a);
     if (this.scossaForza > 0.001) {
