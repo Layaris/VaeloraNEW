@@ -12,7 +12,7 @@ import foglio from './accesso.css?raw';
 
 export interface Scelto { servizio: Servizio; gettone: string; personaggio: { nome: string; classe: Classe; corpo: 'm' | 'f'; regno: 'solenne' | 'umbrar' } }
 /** docs/01.1 */ const PERSONAGGI_MASSIMI = 5, NOME = /^\p{L}[\p{L}\p{N} '-]{1,15}$/u;
-const CLASSI = DATI.classi.classi as unknown as { id: Classe; dottrine: { id: string; nome: string; stile: string }[] }[], REGNI = ['solenne', 'umbrar'] as const;
+const CLASSI = DATI.classi.classi as unknown as { id: Classe; dottrine: { id: string; nome: string; stile: string }[] }[], REGNI = DATI.regole.regni.aperti as ('solenne' | 'umbrar')[];
 /** Sempre l'emblema, uguale di stile per tutte le classi: il ritratto dipinto c'è solo per il Guerriero maschio e qui stonerebbe. */ const emblema = (c: Classe) => ritratto(c, 'f');
 const VEDUTA = import.meta.env.BASE_URL + 'ingresso/';
 /** il nome del posto in cui si è fermato: il borgo o la valle */
@@ -78,14 +78,14 @@ export function creaIngresso(radice: HTMLElement, opz: { rete: string; tocco: bo
     }
     const conferma = (testo: string, f: () => void) => pagina(t('accesso.sicuro'), el('p', '', testo), el('div', 'due', bottone(t('accesso.indietro'), () => personaggi()), bottone(t('accesso.esci'), f, 'forte')));
     function crea() {
-      const altri = vista!.personaggi, scelto = { classe: 'guerriero' as Classe, corpo: 'm' as 'm' | 'f', regno: (altri[0]?.regno === 'umbrar' ? 'umbrar' : 'solenne') as 'solenne' | 'umbrar' };
+      const altri = vista!.personaggi, scelto = { classe: 'guerriero' as Classe, corpo: 'm' as 'm' | 'f', regno: (altri[0]?.regno ?? REGNI[0]) as 'solenne' | 'umbrar' };
       const vai = () => { const nome = n.c.value.trim().replace(/\s+/g, ' '); if (!NOME.test(nome)) return dillo(t('rete.chiusa.nome')); if (altri.some((p) => p.nome.toLowerCase() === nome.toLowerCase())) return dillo(t('accesso.no.nome_preso')); dentro({ nome, ...scelto }); }, n = campo(t('accesso.nome'), { maxLength: 16 }, vai);
       const segna = (b: HTMLElement, si: boolean) => { b.classList.toggle('si', si); b.setAttribute('aria-pressed', String(si)); }, premi = (b: HTMLElement, f: () => void) => { b.addEventListener('click', () => { f(); scegli(); }); return b; };
       const vie = (c: (typeof CLASSI)[number]) => el('ul', 'vie-c', ...c.dottrine.map((v) => el('li', '', el('b', '', tr(v.nome)), el('small', '', tr(v.stile)))));
-      const regni = REGNI.filter((r) => !altri.length || r === scelto.regno).map((r) => premi(el('button', 'regno-r ' + r, el('i', 'segno-r'), el('div', '', el('b', '', t('regno.' + r)), el('small', '', t('accesso.motto.' + r)))), () => { scelto.regno = r; }));
+      /** con un regno solo non c'è niente da scegliere, e non se ne parla */ const regni = REGNI.length < 2 ? [] : REGNI.filter((r) => !altri.length || r === scelto.regno).map((r) => premi(el('button', 'regno-r ' + r, el('i', 'segno-r'), el('div', '', el('b', '', t('regno.' + r)), el('small', '', t('accesso.motto.' + r)))), () => { scelto.regno = r; }));
       const classi = CLASSI.map((c) => premi(el('button', 'eroe carta-c ' + c.id, emblema(c.id), el('b', '', t('classe.' + c.id)), el('p', '', t('accesso.cose.' + c.id)), vie(c)), () => { scelto.classe = c.id; })), corpi = (['m', 'f'] as const).map((v) => premi(bottone(t('accesso.corpo_' + v), () => {}), () => { scelto.corpo = v; })), dettaglio = el('div', 'dettaglio-c');
       function scegli() { regni.forEach((b) => segna(b, b.classList.contains(scelto.regno))); classi.forEach((b, i) => segna(b, CLASSI[i]!.id === scelto.classe)); corpi.forEach((b, i) => segna(b, 'mf'[i] === scelto.corpo)); const c = CLASSI.find((x) => x.id === scelto.classe)!; dettaglio.replaceChildren(el('p', '', t('accesso.cose.' + c.id)), vie(c)); }
-      scegli(); pagina(t('accesso.nuovo'), el('div', 'nuovo-e', el('div', 'regni', ...regni, altri.length ? el('p', 'spiega', t('accesso.stesso_regno', { regno: t('regno.' + scelto.regno) })) : null), el('div', 'classi', ...classi), dettaglio, el('div', 'chiudi-e', el('div', 'scelta', ...corpi), n.n, bottone(t('accesso.comincia'), vai, 'forte grande'), bottone(t('accesso.indietro'), personaggi, 'filo')))); nodo.classList.add('ampio');
+      scegli(); pagina(t('accesso.nuovo'), el('div', 'nuovo-e', regni.length ? el('div', 'regni', ...regni, altri.length ? el('p', 'spiega', t('accesso.stesso_regno', { regno: t('regno.' + scelto.regno) })) : null) : null, el('div', 'classi', ...classi), dettaglio, el('div', 'chiudi-e', el('div', 'scelta', ...corpi), n.n, bottone(t('accesso.comincia'), vai, 'forte grande'), bottone(t('accesso.indietro'), personaggi, 'filo')))); nodo.classList.add('ampio');
     }
     if (servizio.gettone) void avanti(); else { primo(); if (opz.motivo) dillo(spiega({ ok: false, motivo: opz.motivo })); }
   });

@@ -50,7 +50,7 @@ export interface DatiMostro {
   moltEsp: number; ia: Record<string, any>;
 }
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
-export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number; /** caduto a un giocatore battuto */ perso?: boolean }
 
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number }; /** per i colpi, se `vicino` è chi lo prende: chi lo dà. Così non si cercano per numero */ da?: Entita } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
@@ -181,7 +181,7 @@ export interface SistemaOggetti extends Sistema {
   /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
   bonus(e: Entita): BonusOggetti;
   /** mette a terra oggetti o Aurei ad arco attorno al punto */
-  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
+  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri (solo per quello che cade a un giocatore battuto) */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
