@@ -61,7 +61,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
     for (const [q, parte] of pagate) {
       let chi = q.s.gruppo === null ? q.s.membri : q.s.membri.filter((g) => conta(g, caduto));
       if (!chi.length) continue;
-      for (const g of chi) m.annuncia('abbattuto', { chi: g, cosa: caduto });
+      for (const g of chi) m.annuncia('abbattuto', { chi: g, cosa: caduto }); if (caduto.m?.ia.soloMissione) continue;   // venuto solo per chi ha la missione: la fa avanzare e basta, senza bottino
       const livelli = chi.map((g) => g.livello), n = chi.length;
       const lontani = n > 1 && Math.max(...livelli) - Math.min(...livelli) > gruppo.differenzaMassimaLivelli;
       if (lontani) {   // il gruppo resta, l'esperienza non si divide: ognuno per il danno che ha fatto
@@ -77,7 +77,7 @@ export function creaPremi(m: Mondo, squadraDi: (g: Entita) => Squadra, affiatame
         if (soldi > 0) m.s.giocatore.aurei(g, soldi);
       });
     }
-    if (oro || (meta < 1 && !m.caso.prova(meta))) { if (pietra && aventi.length) m.s.oggetti.bottinoDi(caduto, aventi, true); return; }
+    if (caduto.m?.ia.soloMissione) return; if (oro || (meta < 1 && !m.caso.prova(meta))) { if (pietra && aventi.length) m.s.oggetti.bottinoDi(caduto, aventi, true); return; }
     if (aventi.length) for (let k = sorpresa === 'antico' ? FORZIERE : 1; k > 0; k--) m.s.oggetti.bottinoDi(caduto, aventi);
   };
 }

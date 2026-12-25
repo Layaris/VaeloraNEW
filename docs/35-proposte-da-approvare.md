@@ -222,7 +222,10 @@ In corsivo gli élite con un nome.
 ## 5. Le missioni della prima mappa
 **APPROVATO da Daniele il 25/12/2026** ("per ora va bene, poi dopo vediamo se cambiarlo"), in costruzione · Chi: B testi e regole; A persone e luoghi
 
-**Com'è adesso**: 26 cacce accese. Il meccanismo della storia è pronto (motore, dialoghi, segni, riquadro, linguetta) ma **l'Atto 1 è spento**: i sei passaggi di docs/10.2 hanno testi in bozza che Daniele deve ancora leggere (`approvato: false` in `dati/missioni-storia.json`; con `true` si accende). Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
+**Stato: nel gioco dal 25/12/2026.** Daniele: "per ora va bene, poi dopo vediamo se cambiarlo". Ci sono 60 missioni: 26 cacce, 12 passaggi di storia (Atti 1 e 2) e 22 incarichi. Nella Valle di oggi si vedono l'Atto 1 intero e 8 incarichi; le altre **si aprono da sole** appena la mappa ha il luogo, la persona o il mostro che chiedono (tabella in `docs/CONTRATTI.md`). Tutti i testi stanno in `content/testi`. Le scelte fatte costruendo sono in `docs/29` ("Missioni della prima mappa").
+- **Quanto accorciano la strada**: 1,25 ore su 1.181 (0,1%); fino al livello 26 sono 1,25 ore su 14,7 (8,6%).
+- **Prova**: `npx vitest run packages/sim/src/missioni` le gioca tutte dal livello 1 al 26 con le quattro classi.
+
 **Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
 - Le raccolte del Saggio cominciano al **5** invece che al 20.
 - Le cacce 24-26 chiedono mostri della seconda mappa: si cambiano con quelli della Gola.
@@ -234,13 +237,13 @@ In corsivo gli élite con un nome.
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | esperienza e Aurei dei passaggi (docs/10.1 dice solo "8-20% del livello") | niente | 10% a passaggio, 20% l'ultimo; niente Aurei | un aiuto, non un salto |
-| mantello di viaggio | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
+| mantello di viaggio (**non ancora**) | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
 | il punto abilità | uno alla fine dell'atto; docs/03 lo regala al livello 10 | uno solo, alla fine | altrimenti sono due |
 | livello dei passaggi 2, 4 e 6 | quello del passaggio prima: 1, 5 e 10 | 1, 5 e **13** | il Lupo Alfa è di livello 15 |
 | due soldati alla prima Pietra, aiuto del villaggio contro il Lupo Alfa | non costruiti | due soldati del livello di chi gioca, fino alla fine dello scontro, senza bottino | forza, durata e comportamento non sono scritti |
 | la prova di equitazione | basta salire in sella | punto 22 | |
 
-### Le altre, una per una (nessuna costruita)
+### Le altre, una per una (nel gioco)
 **Il villaggio (12)**
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |

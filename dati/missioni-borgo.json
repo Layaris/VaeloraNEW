@@ -2,7 +2,7 @@
  "_nota": "Gli incarichi della prima mappa (docs/35, punto 5, approvati da Daniele il 25/12/2026): 12 del villaggio, 4 raccolte del Saggio, 6 speciali. I testi stanno in content/testi, incarico.<id>. esperienza: quota del livello della missione. fila: i passi si fanno in ordine. serve: che cosa deve esserci nel gioco perché si mostri; le persone, i mostri e i luoghi si controllano da soli. Il significato dei passi è in packages/shared/src/storia.ts, le cose da toccare in cose-missioni.json, i luoghi nella mappa (docs/CONTRATTI.md).",
  "numeri": {
   "_nota": "Scelti da chi ha costruito (docs/29). soldati: attacco = quota di quello di chi aiutano, ogni = secondi tra due colpi, vede e lontano in metri. carro: metri al secondo; vicino = bisogna stargli entro questi metri; agguati = a che punto della strada; perso e aspetta = metri e secondi prima che torni indietro. ombra: vita = volte quella di un mostro del livello di chi sfida.",
-  "soldati": {"attacco": 0.5, "ogni": 1.4, "velocita": 5.8, "vede": 18, "lontano": 45},
+  "soldati": {"attacco": 0.8, "ogni": 1.4, "velocita": 5.8, "vede": 18, "lontano": 45},
   "carro": {"velocita": 2.6, "parte": 9, "vicino": 16, "nemici": 3, "agguati": [0.4, 0.72], "perso": 60, "aspetta": 30, "resta": 4, "gruppo": 40},
   "ombra": {"nome": "Ombra del Maestro", "vita": 3, "lontano": 40}
  },

@@ -135,4 +135,10 @@ describe('le regole di ogni missione', () => {
     const { b, e, passo } = pronto('storia_1_6', 13); va(b, e, { x: 250, z: -150 }); const lupo = b.m.s.mostri.crea('lupo_alfa', e.x + 3, e.z); b.m.s.combattimento.infliggi(e, lupo, { coeff: 1, tipo: 'normale', sempre: true } as never); const soldati = () => cose(b, 'soldato_borgo', e); expect(soldati().length).toBe(2); const vita = lupo.vita; b.avanza(6); expect(lupo.vita).toBeLessThan(vita); expect(soldati().length).toBe(2);
     b.m.s.combattimento.infliggi(e, lupo, { coeff: 0, tipo: 'normale', fisso: 1e9 }); expect(passo().fatti).toBe(1); b.avanza(4); expect(soldati()).toEqual([]);
   });
+  test('se il Lupo Alfa della mappa è già caduto non si aspettano tre ore: ne torna uno per chi ha la missione, che conta e non lascia niente', () => {
+    const { b, e, passo } = pronto('storia_1_6', 13), tana = b.m.mappa.branchi.find((x) => x.mostro === 'lupo_alfa')!, lupi = () => b.mostri().filter((x) => x.m!.dato === 'lupo_alfa' && !x.morto); va(b, e, { x: tana.x + 60, z: tana.z }); expect(lupi().length).toBe(1);
+    b.m.togli(lupi()[0]!.id, 'uscito'); b.avanza(1.5); expect(lupi().length).toBe(1); const lupo = lupi()[0]!; expect(mente(lupo).soloMissione).toBe(true);
+    const esp = e.g!.stato.esp, soldi = e.g!.stato.aurei; b.m.s.combattimento.infliggi(e, lupo, { coeff: 0, tipo: 'normale', fisso: 1e9 }); expect(passo().fatti).toBe(1); expect([e.g!.stato.esp, e.g!.stato.aurei]).toEqual([esp, soldi]); expect([...b.m.entita.values()].some((x) => x.b)).toBe(false);
+    b.avanza(90); expect(lupi().length).toBe(0); // finita la missione non ne tornano altri
+  });
 });

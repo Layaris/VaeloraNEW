@@ -1,6 +1,6 @@
 // LE MISSIONI NEL MONDO (docs/35.5): le cose da raccogliere e le persone da raggiungere, i mostri che la mappa non ha ancora, il carro da scortare, l'ombra del maestro.
 // Tutto c'è solo quando è vicino chi ha la missione, e lo vede solo lui: per gli altri la piazza resta com'è. I punti stanno nella mappa (MappaSim.luoghi).
-import { apparizioniDi, COSE, type MissioneStoria, mostriDi, NUMERI_MISSIONI, type PassoStoria, puntiDi, type Punto } from '@vaelora/shared';
+import { type Apparizione, apparizioniDi, COSE, INCARICHI, type MissioneStoria, MOSTRI, mostriDi, NUMERI_MISSIONI, STORIA, type PassoStoria, puntiDi, type Punto } from '@vaelora/shared';
 import type { StatoMissione } from '@vaelora/protocol';
 import type { Entita, IdEntita, Mondo } from '../nucleo.ts';
 import { VICINO_AL_PNG } from '../oggetti/privato.ts';
@@ -12,14 +12,17 @@ export interface Agganci { /** i passi che si possono fare adesso */ aperti(e: E
 const C = NUMERI_MISSIONI.carro, O = NUMERI_MISSIONI.ombra;
 /** ogni quanti passi si guarda chi c'è; metri da cui si vede una cosa; oltre tanti giocatori insieme la vedono tutti */ const GUARDA = 10, VISTA = 140, FOLLA = 60;
 /** una gallina: metri a cui si spaventa, m/s */ const FUGA = { vede: 4.5, corre: 3.4, passeggia: 0.7 };
-/** metri e secondi di chi compare solo per la missione */ const COMPARE = { metri: 110, resta: 20 };
+/** metri e secondi di chi compare solo per la missione */ const COMPARE = { metri: 110, resta: 20, ricompare: 60, attorno: 80 };
+/** i mostri che tornano di rado: per una missione non si aspettano ore, ma quelli venuti apposta non lasciano niente */ const RARO = (id: string) => ['elite', 'capo'].includes(MOSTRI.get(id)?.tipo ?? '');
+const CERCATI = new Set([...STORIA, ...INCARICHI].flatMap((q) => q.passi.filter((p) => p.fai === 'uccidi' && mostriDi(p).every(RARO)).flatMap(mostriDi)));
 const DA_RACCOGLIERE = new Set(['raccogli', 'segui', 'ombra']);
 interface Cosa { e: Entita; punto: Punto; chi: IdEntita[]; tx: number; tz: number; giraA: number }
 interface Carro { e: Entita; di: Aperto; via: readonly Punto[]; k: number; lunga: number; fatta: number; agguati: number; nemici: Entita[]; soloDa: number; fineA: number }
 
 export function creaLuoghi(m: Mondo, a: Agganci) {
   const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>();
-  const comparse = apparizioniDi(m.mappa).map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0 }));
+  const diRiserva = m.mappa.branchi.filter((b) => CERCATI.has(b.mostro)).map((b): Apparizione => ({ mostro: b.mostro, x: b.x, z: b.z, raggio: Math.min(b.raggio, 8), quanti: 1, ricompare: COMPARE.ricompare }));
+  const comparse = [...apparizioniDi(m.mappa), ...diRiserva].map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0 }));
   const uguali = (p: IdEntita[], q: IdEntita[] | undefined) => !!q && p.length === q.length && p.every((x, i) => x === q[i]);
   const presi = (o: Aperto) => o.s.passi[o.k]!.presi ?? [];
 
@@ -61,7 +64,7 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
       const { c } = x; if (tutti.some((o) => mostriDi(o.p).includes(c.mostro) && Math.hypot(o.e.x - c.x, o.e.z - c.z) < COMPARE.metri)) x.finoA = m.ora + COMPARE.resta;
       for (const p of x.posti) {
         if (p.e && m.entita.get(p.e.id) !== p.e) { p.e = null; p.quando = m.ora + c.ricompare; }
-        if (m.ora < x.finoA) { if (!p.e && m.ora >= p.quando) { const q = puntoLibero(m, c.x, c.z, c.raggio); p.e = m.s.mostri.crea(c.mostro, q.x, q.z); } } else if (p.e && !p.e.morto && m.ora - p.e.ultimoScontro > 10) { m.togli(p.e.id, 'uscito'); p.e = null; p.quando = 0; }
+        if (m.ora < x.finoA) { if (!p.e && m.ora >= p.quando && !(diRiserva.includes(c) && m.vicine(c.x, c.z, COMPARE.attorno, 'mostro').some((k) => k.m!.dato === c.mostro))) { const q = puntoLibero(m, c.x, c.z, c.raggio); p.e = m.s.mostri.crea(c.mostro, q.x, q.z); if (RARO(c.mostro)) mente(p.e).soloMissione = true; } } else if (p.e && !p.e.morto && m.ora - p.e.ultimoScontro > 10) { m.togli(p.e.id, 'uscito'); p.e = null; p.quando = 0; }
       }
     }
   }

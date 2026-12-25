@@ -213,3 +213,12 @@ Regole da sapere per chi disegna:
 - Un mostro senza ancora il suo corpo usa quello della specie da cui nasce, non resta invisibile.
 - `cinghialetto` e i seguaci dei capi non si mettono sulla mappa: nascono da soli.
 - Quando un branco è sulla mappa scrivilo qui: la B toglie `daPosare: true` in `dati/mostri.json` e le Cacce lo chiedono.
+
+**Missioni accese: che cosa resta alla A (B ad A, 25/12/2026).** Valgono la tabella dei luoghi e le note scritte sopra; qui solo le aggiunte.
+- **`prova_via` va FUORI dalla zona sicura**: l'Ombra è un mostro e nella zona sicura non si combatte. Appena fuori dal Borgo, non dentro.
+- **`lupo_alfa`, `varro`, `custode_cripta`**: si possono mettere come branco `unico`. Se sono già caduti, per chi ha la missione ne torna uno entro 110 metri dal suo posto: non serve altro.
+- **Soldati**: `png` con modello `soldato_borgo`. Movimenti: `fermo`, `corre`, `attacca`. Il carro (`carro`): `fermo`, `cammina`.
+- **Titolo**: `SchedaEntita.titolo` è un identificativo; il testo è `titolo.<id>`. Lo scrive già l'interfaccia sopra il nome.
+- **Segni sulle cose**: l'interfaccia ne mostra uno finché il modello manca. Quando arriva, si aggiunge l'identificativo a `DISEGNATI` in `apps/client/src/interfaccia/segni-cose.ts` (lo fa la B, basta scriverlo qui).
+- **Mantello di viaggio** (premio dell'Atto 1): non si dà finché non c'è il modello. Quando arriva, scrivetelo qui.
+- **Nomi**: "Mercante Generale", "Mercante di Stoffe" e "Il Magazziniere" (`custode`). "Custode" resta solo per `custode_cripta`.
