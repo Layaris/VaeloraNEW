@@ -16,11 +16,17 @@ const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5; 
 export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja usa quelle del Guerriero finché non ha le sue. */
+export type Corpo = 'guerriero' | 'ninja';
+const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse' };
+/** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
+export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
+
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e texture. */
-export function caricaPersonaggio(id: 'guerriero'): Promise<ModelloPersonaggio> {
+export function caricaPersonaggio(id: Corpo): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${id}_l0.glb`), caricaModello(`${DOVE}${id}_l1.glb`), caricaModello(`${DOVE}${id}_l2.glb`), caricaModello(`${DOVE}${id}_mosse.glb`), caricaModello(`${DOVE}sciabola.glb`)]).then(([l0, l1, l2, m, arma]) => {
+    p = Promise.all([caricaModello(`${DOVE}${id}_l0.glb`), caricaModello(`${DOVE}${id}_l1.glb`), caricaModello(`${DOVE}${id}_l2.glb`), caricaModello(`${DOVE}${MOSSE_DI[id]}.glb`), caricaModello(`${DOVE}sciabola.glb`)]).then(([l0, l1, l2, m, arma]) => {
       for (const g of [l0, l1, l2, arma]) rifinisci(g.scene);
       return { id, livelli: [l0.scene, l1.scene, l2.scene], arma: arma.scene, clip: dividi(m.animations) };
     });
@@ -115,13 +121,13 @@ export class Personaggio {
     // gli altri livelli usano le stesse ossa: si animano una volta sola
     for (const i of [1, 2]) modello.livelli[i].traverse((o) => {
       const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh) return;
-      const n = new THREE.SkinnedMesh(s.geometry, s.material); n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.castShadow = i < 2; n.receiveShadow = i < 2;
+      const n = new THREE.SkinnedMesh(s.geometry, s.material); n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.name = s.name; n.castShadow = i < 2; n.receiveShadow = i < 2;
       n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => this.ossa.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); dove.add(n); this.livelli[i].push(n);
     });
     // l'ombra la fa sempre il livello più leggero: una copia che non si vede, con le stesse ossa
     for (const m of [...this.livelli[2]]) {
       const o = m.material as THREE.MeshStandardMaterial, n = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ map: o.map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide }));
-      n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); soloOmbra(n); n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
+      n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); soloOmbra(n); n.name = m.name; n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
     }
     for (const l of this.livelli) for (const m of l) m.castShadow = false;
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
@@ -281,7 +287,10 @@ export class Personaggio {
     this.braccio ??= { coscia: this.ossa.get('upperarm_l')!, stinco: this.ossa.get('lowerarm_l')!, piede: mano } as Piede; gamba(this.braccio, m.copy(meta));
   }
   private dettaglio = false; private arresto = false; private reggi = -1; /** dalla partenza al primo appoggio */ private primo = false; /** in partenza il corpo resta buttato avanti e si raddrizza piano */ private slancio = 0; /** tempo da un giro brusco, e quando deve arrivare il prossimo piede */ private svolta = 0; private arriva = 0; private poi = 0; private cala = 0; private calaV = 0; private spintaV = 0; private avvio = 0; private avvioDura = AVVIO; private muove = 0; private corsa = 0;
-  private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); for (const m of this.ombra) m.visible = n < 2; const f = this.corredo.forme; if (f && this.maglia) this.maglia.geometry = f[Math.max(0, n)] ?? f[0]; }
+  private nascosti = new Set<string>();
+  /** Toglie o rimette un pezzo del corpo (i pugnali dal fodero, la faretra) in tutti i livelli di dettaglio e nell'ombra. Chi non ha quel pezzo non se ne accorge. */
+  mostraPezzo(nome: Pezzo, si: boolean) { if (this.nascosti.has(nome) === !si) return; if (si) this.nascosti.delete(nome); else this.nascosti.add(nome); this.mostra(this.livello); }
+  private mostra(n: number) { this.livello = n; const via = this.nascosti; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name)))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name); const f = this.corredo.forme; if (f && this.maglia) this.maglia.geometry = f[Math.max(0, n)] ?? f[0]; }
 
   /** Il corpo ha peso: la simulazione parte e si ferma in un decimo di secondo, il disegno ci mette un poco di più. Lo scarto è solo visivo e rientra da solo. */
   private peso(dt: number) {
