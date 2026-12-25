@@ -21,9 +21,9 @@ const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5; 
 export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void>; /** scarica subito il livello da vicino */ subito?(): Promise<void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
-/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
-export const CORPI = ['guerriero', 'guerriera', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', guerriera: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali' };
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
+export const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f'] as const; export type Corpo = (typeof CORPI)[number];
+const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', guerriera: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali', ninja_f: 'guerriero_mosse_pugnali' };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
@@ -31,7 +31,7 @@ export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    const due = id === 'ninja' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
+    const due = id === 'ninja' || id === 'ninja_f' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
     p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
@@ -106,6 +106,8 @@ function gamba(p: Piede, meta: THREE.Vector3) {
   p.stinco.getWorldQuaternion(qa); p.piede.quaternion.copy(qa.invert()).multiply(qc); p.piede.updateMatrixWorld(true);
 }
 
+/** colpi in sella: da quando a quando taglia, e quanto gira il ferro nella presa */ const TAGLI_SELLA: Record<string, [number, number, number]> = { sella_colpo1: [0.12, 0.6, -0.95], sella_colpo2: [0.14, 0.52, 0.3], sella_colpo3: [0.2, 0.61, -1.2] };
+/** dove finiscono le redini, dalla sella: appena sopra il pomo */ const REDINI = new THREE.Vector3(0, 0.115, 0.25);
 /** da dare a impugna() quando in mano non c'è niente */
 export const MANO = 'mano';
 
@@ -231,7 +233,7 @@ export class Personaggio {
    */
   mossa(id: string, durata: number, k = 1) {
     if (id === 'sale' || id === 'scende') { this.deciso = performance.now() + 1500; if (id === 'sale') this.sali(this.stadio, true); else this.scendi(true); return; }
-    if (this.lavori?.inSella) id = inSella(id, this.lato);
+    if (this.lavori?.inSella) { if (id === 'impennata') return this.lavori.impenna(); id = inSella(id, this.lato); }
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = this.corredo.mosse[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
     if (c && c.nome === nome && c.t < 0.06 && !c.lavoro) return;      // stesso ordine arrivato due volte
     if (c?.nome === 'colpito_forte' && c.t < BASSA && /^(attacco|colpito)/.test(nome)) {      // dopo un colpo pesante la spada resta giù per tre decimi: l'attacco ordinato intanto parte dopo, già in pari col suo tempo
@@ -308,7 +310,9 @@ export class Personaggio {
   private lasciaArco() { if (this.arco <= 0 || this.arco >= this.arcoDura) return; const m = this.ossa.get('hand_r'); if (m) this.inerzia.ricorda(m); this.arco = 0; }
   /** Solo l'acciaio, non i punti da cui nascono scie e colpi: a riposo e al passo gira nella presa, così da dietro si vede il piatto della lama e non il filo. In ogni mossa torna dritto. */
   private ferro = new THREE.Group(); private presa = PIATTO;
-  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.lavori?.inSella || (!!this.corso && !ARRESTO.test(this.corso.nome)), p = this.corredo.piatto, meta = mossa ? 0 : p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia; this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? (this.corredo.elsa ? 17 : 32) : 6))); this.ferro.rotation.y = this.presa; }
+/** in sella anche i colpi: il polso da solo non porta il filo dove va la lama, il manico gira nel pugno quanto manca (misurato sulle mosse) */
+  private piattoInSella() { if (this.corredo.coppia) return 0; const c = this.corso, u = c ? c.t / c.durata : 0, t = c && TAGLI_SELLA[c.nome]; return t && u > t[0] && u < t[1] ? t[2] : c?.nome === 'sella_sale' || c?.nome === 'sella_scende' ? 0 : 0.7; }
+  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.lavori?.inSella || (!!this.corso && !ARRESTO.test(this.corso.nome)), p = this.corredo.piatto, meta = this.lavori?.inSella ? this.piattoInSella() : mossa ? 0 : p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia; this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? (this.corredo.elsa ? 17 : 32) : 6))); this.ferro.rotation.y = this.presa; }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
   private arco = 0; private arcoDura = ARCO; private arcoDa: [number, number] = [0, 0]; /** dove finisce l'arco: di solito dietro e bassa */ private arcoA: [number, number] = [2.45, -0.52];
@@ -508,13 +512,16 @@ export class Personaggio {
       if (c.nome === 'sella_sale') L.su = Math.max(0.0001, THREE.MathUtils.smoothstep(b, 0.35, 0.95)); else if (c.nome === 'sella_scende') { L.su = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(b, 0.25, 0.85)); L.scarto += (-0.3 - L.scarto) * (1 - Math.exp(-7 * dt)); }
       if (c.t >= c.fine) { if (c.nome === 'sella_scende') { this.aTerra(); this.componi(0); return; } this.smetti(9, [9, 8, 8, 9]); }
     } else L.su = 1;
-    this.velMorbida = 0; this.massa.pronta = false; stacca(); L.cavalca(dt, this.vel, this.girata, this.corpo, this.suolo, distanza); this.posa(); this.inerzia.applica(dt);
+    this.velMorbida = 0; this.massa.pronta = false; stacca(); L.cavalca(dt, this.vel, this.girata, this.corpo, this.suolo, distanza, !!c && !/^sella_(sale|scende)/.test(c.nome)); this.posa(); this.inerzia.applica(dt);
   }
   /** il busto prende metà dei movimenti del cavallo, i piedi tutti: restano nelle staffe */
   private staffe() {
     const L = this.lavori!, k = THREE.MathUtils.smoothstep(L.su, 0.8, 1), sella = L.cavallo!.sella; if (k <= 0) return; sella.updateWorldMatrix(true, false);
     for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld); gamba(p, ora.lerp(meta, k)); }
+    // la sinistra non lascia mai le redini: il pugno sta dove finiscono, al pomo della sella
+    const r = (this.redini ??= { coscia: this.ossa.get('upperarm_l')!, stinco: this.ossa.get('lowerarm_l')!, piede: this.ossa.get('hand_l')! } as Piede), mano = new THREE.Vector3().setFromMatrixPosition(r.piede.matrixWorld), presa = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_l') ?? r.piede).matrixWorld), pomo = REDINI.clone().applyMatrix4(sella.matrixWorld); gamba(r, mano.add(pomo.sub(presa).multiplyScalar(k)));
   }
+  private redini: Piede | null = null;
   /** attrezzo in mano, arma via; abbracciandosi ci si avvicina */
   private ferroVia = 0;
   private maniDelLavoro(dt: number) {

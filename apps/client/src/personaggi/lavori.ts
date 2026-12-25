@@ -47,14 +47,21 @@ function faiPesce() {
   }
   return pesceTipo.clone();
 }
-/** Il cavallo compare e se ne va a puntini. I suoi materiali sono copie con quel conto in più, tenute da parte e riusate: niente lavoro nuovo per la scheda video a ogni salita. */
-type Velato = THREE.Material & { velo: { value: number } }; const riposti = new Map<THREE.Material, Velato[]>();
+/** Il cavallo compare e se ne va sfumando. Finché sfuma ha materiali suoi, trasparenti: prima si disegna la sola profondità, così non si vede attraverso il suo stesso corpo. Appena è tutto lì tornano quelli veri: in viaggio non c'è niente di diverso.
+ * L'ombra sfuma con lui: la sua trama si dirada, e i bordi morbidi dell'ombra la fondono. Le copie si tengono da parte e si riusano: niente lavoro nuovo per la scheda video a ogni salita. */
+interface Sfuma { v: THREE.Material; w: THREE.Material; d: THREE.MeshDepthMaterial; velo: { value: number } } const riposti = new Map<THREE.Material, Sfuma[]>();
+function sfumato(q: THREE.Material): Sfuma {
+  const velo = { value: 0 }, copia = () => { const c = q.clone(); c.transparent = true; c.onBeforeCompile = (sh, rr) => { q.onBeforeCompile(sh, rr); sh.uniforms.velo = velo; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float velo;\nvoid main() {').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a*=velo;'); }; c.customProgramCacheKey = () => q.customProgramCacheKey() + 'velo'; return c; };
+  const v = copia(), w = copia(), m = q as THREE.MeshStandardMaterial, d = new THREE.MeshDepthMaterial({ map: m.alphaTest > 0 ? m.map : null, alphaTest: m.alphaTest, side: m.side }); w.colorWrite = false;
+  d.onBeforeCompile = (sh) => { sh.uniforms.velo = velo; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float velo;\nvoid main() { if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= velo) discard;'); }; d.customProgramCacheKey = () => 'velo'; return { v, w, d, velo };
+}
 function vela(o: THREE.Object3D) {
-  const velo = { value: 0 }, presi: [THREE.Material, Velato][] = [];
-  o.traverse((n) => { const m = n as THREE.Mesh, q = m.material as THREE.Material | undefined; if (!m.isMesh || !q || Array.isArray(q)) return; let v = presi.find((x) => x[0] === q)?.[1];
-    if (!v) { v = riposti.get(q)?.pop(); if (!v) { const c = (v = q.clone() as Velato); c.velo = { value: 0 }; c.onBeforeCompile = (sh, rr) => { q.onBeforeCompile(sh, rr); sh.uniforms.velo = c.velo; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float velo;\nvoid main() { if (velo < 1. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= velo) discard;'); }; c.customProgramCacheKey = () => q.customProgramCacheKey() + 'velo'; } presi.push([q, v]); }
-    m.material = v; });
-  return { metti(x: number) { velo.value = x; for (const [, v] of presi) v.velo.value = x; }, get quanto() { return velo.value; }, riponi() { for (const [q, v] of presi) { const l = riposti.get(q) ?? []; l.push(v); riposti.set(q, l); } presi.length = 0; } };
+  let quanto = 0; const presi: [THREE.Material, Sfuma][] = [], maglie: { m: THREE.SkinnedMesh; q: THREE.Material; s: Sfuma; fondo: THREE.SkinnedMesh }[] = [];
+  o.traverse((n) => { const m = n as THREE.SkinnedMesh, q = m.material as THREE.Material | undefined; if (!m.isSkinnedMesh || !q || Array.isArray(q)) return; let s = presi.find((x) => x[0] === q)?.[1]; if (!s) presi.push([q, (s = riposti.get(q)?.pop() ?? sfumato(q))]); maglie.push({ m, q, s, fondo: null! }); });
+  for (const x of maglie) { const { m, s } = x, f = (x.fondo = new THREE.SkinnedMesh(m.geometry, s.w)); f.bind(m.skeleton, m.bindMatrix); f.boundingSphere = m.boundingSphere; f.onBeforeRender = m.onBeforeRender; f.renderOrder = 1; f.name = 'fondo'; f.position.copy(m.position); f.quaternion.copy(m.quaternion); f.scale.copy(m.scale); }
+  const metti = (x: number) => { const via = x < 1, prima = maglie[0]?.fondo.parent != null; quanto = x; for (const [, s] of presi) s.velo.value = x; if (via === prima) return;
+    for (const { m, q, s, fondo } of maglie) { m.material = via ? s.v : q; m.renderOrder = via ? 2 : 0; if (via) { m.customDepthMaterial = s.d; m.parent!.add(fondo); } else { (m as { customDepthMaterial?: THREE.Material }).customDepthMaterial = undefined; fondo.removeFromParent(); } } };
+  metti(0); return { metti, get quanto() { return quanto; }, riponi() { metti(1); for (const [q, s] of presi) riposti.set(q, [...(riposti.get(q) ?? []), s]); presi.length = 0; } };
 }
 const uniti = new WeakMap<Corredo, Corredo>();
 /** lo stesso corredo con in più le mosse di mestieri, gesti e sella: valgono con qualunque arma */
@@ -77,13 +84,13 @@ export const mossaDi = (g: Gesto) => GESTI[g];
 /** lato: di quanto il nemico sta a sinistra (+) o a destra (-) del muso, radianti: di fianco si colpisce da quella parte, davanti si alternano */
 export const inSella = (id: string, lato = 0) => (id.startsWith('colpito') ? 'sella_colpito' : Math.abs(lato) > 0.5 && Math.abs(lato) < 2.6 && id !== 'attacco3' && id !== 'attacco5' ? (lato > 0 ? 'sella_colpo2' : 'sella_colpo1') : id === 'attacco1' || id === 'attacco4' ? 'sella_colpo1' : id === 'attacco2' ? 'sella_colpo2' : 'sella_colpo3');
 
-const S = THREE.MathUtils.smoothstep, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), TRATTI = 20;
+const S = THREE.MathUtils.smoothstep, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), LATO = new THREE.Vector3(1, 0, 0), s0 = new THREE.Vector3(), TRATTI = 20;
 
 /** Quello che sta attorno al corpo mentre lavora o cavalca. Il Personaggio lo crea la prima volta che gli serve. */
 export class Lavori {
   /** gli attrezzi veri, uno per personaggio */ private miei: Attrezzi | null = null; private chiesti = false; private lenza: THREE.Line | null = null; private pesce: THREE.Mesh | null = null;
   /** dove galleggia l'esca, nel mondo */ private acqua = new THREE.Vector3(); private esca = new THREE.Vector3(); private volo = -1; private t = 0; fase: Fase = 'attesa'; private tuffata = false; private da = new THREE.Vector3(); private giuEsca = 0;
-  cavallo: Cavallo | null = null; private stadio = 0; private vuole = 0; /** il corpo sta di lato al cavallo quando sale e quando scende, metri lungo il fianco */ scarto = 0; /** 0 a terra, 1 seduto */ su = 0; private pende = 0; private alto = 0; private piega = 0;
+  cavallo: Cavallo | null = null; private stadio = 0; private vuole = 0; /** il corpo sta di lato al cavallo quando sale e quando scende, metri lungo il fianco */ scarto = 0; /** 0 a terra, 1 seduto */ su = 0; private pende = 0; private alto = 0; private piega = 0; private china = 0;
   constructor(private radice: THREE.Object3D, private presa: THREE.Object3D, private fatto: (f: FattoLavoro, x: number, y: number, z: number, forza: number) => void) {}
   /** gli attrezzi si preparano prima che servano: la canna deve essere in mano al primo fotogramma del lancio */
   prepara() { if (this.chiesti) return; this.chiesti = true; void caricaAttrezzi().then((k) => { const u = (o: THREE.Object3D | null) => (o ? o.clone() : null); this.miei = { canna: u(k.canna), piccone: u(k.piccone), galleggiante: u(k.galleggiante) }; this.miei.galleggiante?.scale.setScalar(1.5); }); }
@@ -128,7 +135,7 @@ export class Lavori {
     void import('./cavallo.ts').then((d) => d.creaCavallo(stadio)).then((v) => { if (this.vuole !== stadio) { v.libera(); return; } this.via(false); this.cavallo = v; this.velo = vela(v.radice); this.stadio = stadio; this.radice.add(v.radice); v.zoccolo = (p, f) => this.fatto('zoccolo', p.x, p.y, p.z, f); v.stato('fermo', 0); v.aggiorna(0, 0); pronto(); }).catch((e) => console.error('cavallo', e));
   }
   sbuffo(f: 'cavallo_arriva' | 'cavallo_parte') { if (!this.cavallo) return; this.cavallo.radice.getWorldPosition(a); this.fatto(f, a.x, a.y, a.z, 1); }
-  /** sfuma: il cavallo non sparisce, fa due passi via e si scioglie nella polvere in tre decimi */
+  /** sfuma: il cavallo non sparisce, fa due passi via e si scioglie nella polvere in meno di mezzo secondo */
   via(davvero = true, sfuma = false) {
     if (davvero) this.vuole = 0; const v = this.cavallo; if (!v) return; const mondo = this.radice.parent, velo = this.velo!; this.cavallo = this.velo = null; this.stadio = 0; this.scarto = 0;
     if (!sfuma || !mondo) { v.radice.removeFromParent(); v.libera(); velo.riponi(); return; }
@@ -136,18 +143,24 @@ export class Lavori {
   }
   private velo: ReturnType<typeof vela> | null = null; private partente: { v: Cavallo; velo: ReturnType<typeof vela>; t: number } | null = null;
   private congeda() { const p = this.partente; if (!p) return; this.partente = null; p.v.radice.removeFromParent(); p.v.libera(); p.velo.riponi(); }
-  /** a ogni fotogramma, a piedi e in sella: chi arriva si forma a puntini, chi parte si scioglie */
+  /** a ogni fotogramma, a piedi e in sella: chi arriva prende corpo, chi parte si scioglie */
   sfumature(dt: number, distanza: number) {
-    if (this.velo && this.velo.quanto < 1) this.velo.metti(Math.min(1, this.velo.quanto + dt / 0.16)); const p = this.partente; if (!p) return; p.t += dt; const q = p.v.radice, k = Math.min(1, p.t / 0.12), g = q.rotation.y - 0.35 * k; q.position.x += Math.sin(g) * 1.7 * k * dt; q.position.z += Math.cos(g) * 1.7 * k * dt; q.rotation.y -= 0.8 * dt; p.v.aggiorna(dt, distanza);
-    p.velo.metti(1 - S(p.t, 0.06, 0.36)); if (p.t >= 0.36) this.congeda();
+    if (this.velo && this.velo.quanto < 1) this.velo.metti(Math.min(1, this.velo.quanto + dt / 0.22)); const p = this.partente; if (!p) return; p.t += dt; const q = p.v.radice, k = Math.min(1, p.t / 0.12), g = q.rotation.y - 0.35 * k; q.position.x += Math.sin(g) * 1.7 * k * dt; q.position.z += Math.cos(g) * 1.7 * k * dt; q.rotation.y -= 0.8 * dt; p.v.aggiorna(dt, distanza);
+    p.velo.metti(Math.min(0.999, 1 - S(p.t, 0.04, 0.45))); if (p.t >= 0.45) this.congeda();
   }
-  /** Muove il cavallo sotto il personaggio e mette il corpo sulla sella: il busto prende metà di ogni beccheggio, l'altra metà la assorbono le gambe. gira: quanto si sta girando, radianti al secondo */
-  cavalca(dt: number, v: number, gira: number, corpo: THREE.Object3D, suolo: ((x: number, z: number) => number) | undefined, distanza: number) {
+  /** Muove il cavallo sotto il personaggio e mette il corpo sulla sella: il busto prende metà di ogni beccheggio, l'altra metà la assorbono le gambe. gira: quanto si sta girando, radianti al secondo. colpisce: al galoppo anche i colpi si danno col busto buttato avanti */
+  cavalca(dt: number, v: number, gira: number, corpo: THREE.Object3D, suolo: ((x: number, z: number) => number) | undefined, distanza: number, colpisce = false) {
     const h = this.cavallo; if (!h) return; const R = this.radice, r = h.radice, k = (l: number) => 1 - Math.exp(-l * dt); if (v > 1 && this.su >= 1) this.scarto *= Math.exp(-2.6 * dt);
     if (suolo) { const s = Math.sin(R.rotation.y) * 0.62, z = Math.cos(R.rotation.y) * 0.62, p = R.position, d = suolo(p.x + s, p.z + z), e = suolo(p.x - s, p.z - z), terra = p.y - suolo(p.x, p.z) < 0.15; this.pende += ((terra ? THREE.MathUtils.clamp(-Math.atan2(d - e, 1.24), -0.5, 0.5) : 0) - this.pende) * k(9); this.alto += ((terra ? THREE.MathUtils.clamp((d + e) / 2 - p.y, -0.3, 0.3) : 0) - this.alto) * k(12); }
-    this.piega += (THREE.MathUtils.clamp(-gira * v * 0.014, -0.20, 0.20) - this.piega) * k(6); r.position.set(this.scarto, this.alto, 0); r.rotation.set(this.pende, 0, this.piega); h.stato(v < 0.2 ? 'fermo' : v < 2.2 ? 'cammina' : 'corre', v < 0.2 ? 0 : v); h.aggiorna(dt, distanza);
-    r.updateMatrixWorld(true); R.updateWorldMatrix(true, false); m4.copy(R.matrixWorld).invert().multiply(h.sella.matrixWorld).decompose(a, q0, s0); const su = this.su; corpo.quaternion.identity().slerp(q0, 0.5 * su); b.set(0, SEGGIO, 0.06).applyQuaternion(corpo.quaternion); corpo.position.set(a.x - b.x, (a.y - b.y) * su, (a.z - b.z) * su);
+    this.piega += (THREE.MathUtils.clamp(-gira * v * 0.014, -0.20, 0.20) - this.piega) * k(6); r.position.set(this.scarto, this.alto, 0); r.rotation.set(this.pende, 0, this.piega); this.arrivo(dt, v, colpisce); h.stato(v < 0.2 ? 'fermo' : v < 2.2 ? 'cammina' : 'corre', v < 0.2 ? 0 : v); h.aggiorna(this.impennato > 0 && v > 0.6 ? dt * 2.4 : dt, distanza); /* se riparte mentre è impennato, gli zoccoli tornano giù in fretta */
+    r.updateMatrixWorld(true); R.updateWorldMatrix(true, false); m4.copy(R.matrixWorld).invert().multiply(h.sella.matrixWorld).decompose(a, q0, s0); const su = this.su; const ritto = Math.max(0, -2 * q0.x - 0.12); this.china += ((colpisce ? 0.30 * h.andatura.galoppo : 0) + 0.85 * ritto - this.china) * k(9); corpo.quaternion.identity().slerp(q0, 0.5 * su).multiply(q1.setFromAxisAngle(LATO, this.china)); b.set(0, SEGGIO, 0.06).applyQuaternion(corpo.quaternion); corpo.position.set(a.x - b.x, (a.y - b.y) * su, (a.z - b.z) * su);
   }
+  private slancio = 0; private fermato = 0; private colpiva = 9; private impennato = 0;
+  /** L'arrivo di carica (docs/37): lanciato al galoppo, si ferma sul nemico e colpisce. Il cavallo si impenna e gli zoccoli cadono: l'anello a terra nasce da lì ('zoccolo' con forza 2) */
+  private arrivo(dt: number, v: number, colpisce: boolean) {
+    this.impennato = Math.max(0, this.impennato - dt); this.colpiva = colpisce ? 0 : this.colpiva + dt; if (v > 7.5) { this.slancio += dt; this.fermato = 0; } else if (v < 1.6) { this.fermato += dt; if (this.slancio > 0.7 && this.colpiva < 0.45) this.impenna(); else if (this.fermato > 0.5) this.slancio = 0; }
+  }
+  impenna() { if (!this.cavallo || this.impennato > 0) return; this.slancio = 0; this.impennato = 1.05; this.cavallo.mossa('impennata', 1.05); }
   libera() { this.via(); this.congeda(); this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
 }
 /** altezza del seggio per cui sono disegnate le mosse in sella, metri */
