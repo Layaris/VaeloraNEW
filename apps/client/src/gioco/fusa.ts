@@ -2,7 +2,7 @@
 // I pezzi hanno trame diverse: ogni vertice sa di quale materiale è, e un materiale solo legge fino a tre serie di trame. I modelli non si toccano: si leggono com'erano.
 import * as THREE from 'three';
 
-export interface Tinta { modello: string; colore: string; scala: number; /** 0-1: quanto si spegne il colore della trama prima della tinta */ grigio?: number; /** quanto si schiarisce */ chiaro?: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] }
+export interface Tinta { modello: string; colore: string; scala: number; /** 0-1: quanto si spegne il colore della trama prima della tinta */ grigio?: number; /** quanto si schiarisce */ chiaro?: number; /** quali animazioni usare per attacca1 e attacca2: gli arcieri tirano, il Morso di Brace balza */ attacchi?: string[]; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] }
 type Std = THREE.MeshStandardMaterial;
 export interface Pezzo { nome: string; maglia: THREE.Mesh; mat: Std }
 /** Un gruppo di pezzi pronto da disegnare: `vero` è il materiale di partenza quando il gruppo resta com'era (gli occhi che brillano, trasparenti). */
