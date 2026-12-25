@@ -404,7 +404,9 @@ def crea(dati, lav, nome, opt):
     for l in list(RR.values()):      # gli altri volti: stessa pittura, stesse uv, ossa diverse
         for p, w_, N_ in list(l):
             if getattr(p, 'nodo', '') != 'acc_volto_a': continue
-            for nodo, D in volti.items(): q = GU.sposta(c, T, p, D); q.nodo = nodo; l.append((q, w_, np.array([q.extra['N'][i] for f in q.f for i in f]) if 'N' in q.extra else normali_angoli(q.v, q.f, q.angolo)))
+            for nodo, D in volti.items():
+                if (nodo, p.nome) in GU.SUOI: continue
+                q = GU.sposta(c, T, p, D); q.nodo = nodo; l.append((q, w_, np.array([q.extra['N'][i] for f in q.f for i in f]) if 'N' in q.extra else normali_angoli(q.v, q.f, q.angolo)))
     for l in (RR2.values() if GUA else ()):
         for i, (p, w_, N_) in enumerate(l):
             if getattr(p, 'sposta_', None): q = GU.sposta(c, T, p, volti[p.sposta_]); l[i] = (q, w_, normali_angoli(q.v, q.f, q.angolo) if 'N' not in q.extra else N_)

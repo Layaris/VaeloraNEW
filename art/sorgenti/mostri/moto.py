@@ -49,6 +49,13 @@ def simula(dove, pose, ossa, gruppi):
                             else: x[i] += q / 2; x[i + 1] -= q / 2
                         for o, r in sfere:
                             c = mondo[o][f][:3, 3]; e = x[1:] - c; h = np.linalg.norm(e, axis=1); z = h < r + rr[1:]; x[1:][z] = c + e[z] / h[z, None] * (r + rr[1:][z, None])
+                        if g.get('cono'):      # roba pesante: non si alza mai oltre tanti radianti dalla verticale (vicino a terra invece si stende)
+                            co_ = g['cono'] + (1.5 - g['cono']) * (1 - liscio(.45, .70, x[0, 1]))
+                            for i in range(n):
+                                b_ = unita(x[i + 1] - x[i]); an_ = np.arccos(np.clip(-b_[1], -1, 1))
+                                if an_ > co_: pe_ = unita(b_ * np.array([1., 0, 1])); x[i + 1] = x[i] + (np.array([0, -np.cos(co_), 0]) + pe_ * np.sin(co_)) * L[i]
+                        for o, o2, r in g.get('capsule', []):      # gambe, busto e braccia per tutta la loro lunghezza, non solo alle giunture
+                            c, c2 = mondo[o][f][:3, 3], mondo[o2][f][:3, 3]; d_ = c2 - c; t_ = np.clip((x[1:] - c) @ d_ / max(d_ @ d_, 1e-9), 0, 1)[:, None]; e = x[1:] - c - t_ * d_; h = np.maximum(np.linalg.norm(e, axis=1), 1e-6); z = h < r + rr[1:]; x[1:][z] = (c + t_ * d_)[z] + e[z] / h[z, None] * (r + rr[1:][z, None])
                         if g.get('dietro'):      # resta dalla parte della schiena: (osso, z a riposo del piano)
                             o, z0 = g['dietro']; B = mondo[o][f] @ np.linalg.inv(dove[o]); av_ = B[:3, :3] @ np.array([0, 0, 1.]); c = (B @ np.array([0, pt[0][1], z0, 1.]))[:3]; h = (x[1:] - c) @ av_; x[1:] -= np.maximum(h, 0)[:, None] * av_
                         x[1:, 1] = np.maximum(x[1:, 1], rr[1:])

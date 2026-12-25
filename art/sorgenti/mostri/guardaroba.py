@@ -23,6 +23,16 @@ def materiali(mat, TINTI, spenta):
     mat('gua_orlo', lambda r: TR.panno(r, '#877c6b', .6, '#665c4e', sbiadito=.2), 1.)
     def lamelle_(r): d = TR.d_lamelle(r); l = d['c'].mean(-1, keepdims=True); d['c'] = d['c'] * np.minimum(1, .34 / np.maximum(l, 1e-3)); d['r'] = np.clip(d['r'] + .10, .52, 1); d['m'] = np.minimum(d['m'], .55); return d      # senza lampi: su una spalla il sole faceva una macchia bianca
     mat('gua_lamelle', lamelle_, R.DENS.get('lamelle', 1.))
+    def liscio_(r):      # senza barba: resta appena l'ombra della rasatura
+        c = r.ctx; v = c.sch['volto']; z = c.__dict__.pop('zona_barba', None); c.sch['volto'] = {**v, 'rasata': .22}
+        try: return TR.d_volto(r)
+        finally: c.sch['volto'] = v; z and setattr(c, 'zona_barba', z)
+    def chiaro_(r):      # barba dello stesso castano chiaro e grigio dei capelli
+        c = r.ctx; v = c.sch['volto']; m = c.mat_cuffia; c.sch['volto'] = {**v, 'barba': '#8c8072', 'rasata': .2}; c.mat_cuffia = 'capelli_tirati_grigi'
+        try: d = TR.d_volto(r)
+        finally: c.sch['volto'] = v; c.mat_cuffia = m
+        k = np.clip(TR.sfoca(TR.maschera_base(r, 'lips'), .002 * r.ppm) * 2.2, 0, 1); d['c'] = TR.mix(d['c'], liscio_(r)['c'], k); return d      # l'ombra sotto la barba scura anneriva le labbra
+    mat('volto_liscio', liscio_, 1.6); mat('volto_chiaro', chiaro_, 1.6); mat('testa_chiara', chiaro_, .8); mat('capelli_tirati_chiari', lambda r: TR.d_capelli_tirati(r, .55), 1.6); mat('capelli_chiari', lambda r: TR.d_capelli(r, .55), 2.4)
     mat('gua_corda', lambda r: TR.d_corda(r), .8)
     def gilet(r): d = spenta(TR.pelle_conciata(r, '#573d2a'), .74, .92); b = r.bordo(); d = TR.spigolo(d, r, b, .004, k=.55); d = TR.cucitura(d, r, np.abs(b - .012), .0045, .010, '#c0a678'); return d
     mat('gua_gilet', gilet, 1.05)
@@ -220,6 +230,11 @@ VISI = {'predone': {
   # piu' vecchio e piu' magro in viso, naso aquilino
   'acc_volto_b': {'head/head-rectangular': .34, 'head/head-square': .30, 'head/head-age-incr': .25, 'forehead/forehead-trans-backward': .20, 'chin/chin-width-incr': .34, 'chin/chin-bones-incr': .70, 'chin/chin-prominent-incr': .50, **due('cheek/*-cheek-bones-incr', .70), **due('cheek/*-cheek-volume-decr', .30), 'nose/nose-width2-incr': .20, 'nose/nose-scale-vert-incr': .24, 'nose/nose-scale-depth-incr': .36, 'nose/nose-hump-incr': .60, 'eyebrows/eyebrows-trans-forward': .80, 'eyebrows/eyebrows-trans-down': .70, 'eyebrows/eyebrows-angle-down': .60, 'mouth/mouth-scale-horiz-incr': .20, 'mouth/mouth-angles-down': .24, **due('eyes/*-eye-height2-incr', .06), **due('eyes/*-eye-corner2-up', .30), 'neck/neck-scale-horiz-incr': .95, 'neck/neck-scale-depth-incr': .75}}}
 TESTA_ = ('volto', 'testa', 'occhio_', 'ciglia_', 'cuffia', 'crocchia', 'ciocche', 'barba')
+SUOI = {('acc_volto_e', 'volto'), ('acc_volto_f', 'volto'), ('acc_volto_f', 'testa'), ('acc_volto_f', 'cuffia'), ('acc_volto_f', 'ciocche')}      # pezzi che un volto ha dipinti a modo suo: e senza barba, f con i capelli chiari
+def volti_suoi(c, pz):
+    M = dict(volto='volto_liscio', cuffia='capelli_tirati_chiari', ciocche='capelli_chiari')
+    for nodo, n in sorted(SUOI):
+        for p in [p for p in pz if p.nome == n and getattr(p, 'nodo', None) is None]: q = copy.copy(p); q.extra = dict(p.extra); q.mat = {'volto': 'volto_chiaro', 'testa': 'testa_chiara'}.get(n, M.get(n)) if nodo == 'acc_volto_f' else M[n]; q.nodo = q.sposta_ = nodo; pz.append(q)
 def di_testa(p): return getattr(p, 'nodo', None) is None and p.nome.startswith(TESTA_)
 def libera_cappuccio(c, pz, gua, volti):
     """Il cappuccio sta fuori dai capelli di tutti i volti, non solo del primo: con le teste più alte la chioma lo bucava sulla nuca."""
@@ -233,7 +248,10 @@ def spostamenti(c, dati, nome):
     for _ in range(12): d2 = dist.copy(); np.minimum.at(d2, a[:, 0], dist[a[:, 1]] + 1); dist = d2
     k = liscio(0, 7, dist) * np.isin(np.arange(n), list(dentro)); out = {}
     for nodo, viso in VISI.get(nome, {}).items():
-        s = {**c.sch, 'forme': {**{q: w for q, w in c.sch['forme'].items() if not q.startswith(PE.VISO + ('eyes/', 'ears/', 'neck/'))}, **viso}}; b = Corpo(dati, s); D = b.v - c.v0; D = D - D[giunta].mean(0); out[nodo] = D * k[:, None]; print('  volto', nodo, 'sposta al massimo', round(1000 * float(np.linalg.norm(out[nodo], axis=1).max()), 1), 'mm', flush=True)
+        s = {**c.sch, 'forme': {**{q: w for q, w in c.sch['forme'].items() if not q.startswith(PE.VISO + ('eyes/', 'ears/', 'neck/'))}, **viso}}; b = Corpo(dati, s); D = b.v - c.v0; D = D - D[giunta].mean(0); D = D * k[:, None]
+        if nodo == 'acc_volto_e':      # questo volto sta sempre sotto il cappuccio: orecchie premute contro la testa, prima la punta bucava la stoffa
+            P = c.v0 + D; o_ = c.capo.or_; m = np.isin(np.arange(n), list(dentro)) & (np.abs(P[:, 2] - o_[2]) < .048) & (np.abs(P[:, 1] - o_[1]) < .038); ax = np.abs(P[:, 0]); x0 = np.percentile(ax[m], 25); print('  orecchio', o_, np.percentile(ax[m], [0, 25, 50, 75, 100]).round(4)); s_ = m & (ax > x0); D[s_, 0] += np.sign(P[s_, 0]) * (x0 + (ax[s_] - x0) * .22 - ax[s_])
+        out[nodo] = D; print('  volto', nodo, 'sposta al massimo', round(1000 * float(np.linalg.norm(out[nodo], axis=1).max()), 1), 'mm', flush=True)
     return out
 def sposta(c, T, p, D):
     """Un pezzo della testa portato sul volto nuovo: la pelle punto per punto, occhi e capelli dietro alla pelle vicina."""
@@ -261,7 +279,7 @@ def barba_brigante(c, pz, T, nodo='acc_volto_d'):
 # ---------------------------------------------------------------- chi porta che cosa
 def predone(c, pz, B):
     zv = quote(c)['vita']; T = c.capo; b = busto_(pz); gilet(c, pz, b, zv); n1 = len(pz); cappuccio(c, pz, T, b); t = sotto_(pz, *[p for p in pz if p.nome == 'gilet' or p.nome.startswith('vello')]); fg = lambda v: SN.fuori_guscio(t, v, .023); ol = oltre(c, t, .023, .20); [saldato(p, 1, .4, fg, fg, ol) for p in pz[n1:] if p.nome == 'mantellina']; giro_spalle(c, pz, b, 'acc_mantella', 'gua_mantella', .36, largo=.02, quanti=1150); corazza(c, pz, zv); sciarpa_cenere(c, pz); spallacci(c, pz); benda_occhio(c, pz, T); cappello(c, pz, T); n0 = len(pz)
-    B.pelliccia(c, pz, sotto_(pz, *[p for p in pz if p.nome == 'corazza']), fitta=.62); [setattr(p, 'quanti', q) for p in pz[n0:] for n, q in (('ciuffi', 1120), ('pelliccia', 200), ('laccio_pelliccia', 120)) if p.nome == n]; barba_brigante(c, pz, T)
+    B.pelliccia(c, pz, sotto_(pz, *[p for p in pz if p.nome == 'corazza']), fitta=.62); [setattr(p, 'quanti', q) for p in pz[n0:] for n, q in (('ciuffi', 1120), ('pelliccia', 200), ('laccio_pelliccia', 120)) if p.nome == n]; barba_brigante(c, pz, T); volti_suoi(c, pz)
 def bruto(c, pz, B):
     zv = quote(c)['vita'] - .02; T = c.capo; corazza(c, pz, zv + .02, off=.022, su=.085, quanti=1200); d = [p for p in pz if p.nome == 'dorso']; spallacci(c, pz, strati=((.46, .78, .012, .030), (.20, .54, .024, .048), (-.16, .32, .036, .070)), apre=1.5, punta=.07, su=bvh_pezzi(*d)); maschera_ferro(c, pz, T)
 def predona(c, pz, B):

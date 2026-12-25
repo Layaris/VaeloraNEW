@@ -492,9 +492,9 @@ def ferro(Z, linea, spesso, riq, osso, o, tinta=(1, 1, 1), piano=AV, mat='metall
     for l, x0, h in linea:
         for x, s_ in ((-1, 0), (0, 1), (1, 0), (0, -1)): P.append(o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012)); U.append((.5 + (x0 + h * x) * 2.2, l * 1.7) if riq != 'stoffa' else (.503, .503)); C.append(np.array(tinta) * (filo if s_ == 0 else .78))
     m = len(linea); F = [f for i in range(m - 1) for j in range(4) for f in ((i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4), (i * 4 + j, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j))] + [(0, 1, 2), (0, 2, 3), (m * 4 - 4, m * 4 - 2, m * 4 - 3), (m * 4 - 4, m * 4 - 1, m * 4 - 2)]; P, F = np.array(P), np.array(F); ce = np.array([P[i * 4:i * 4 + 4].mean(0) for i in range(m)]); nn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); g = (nn * (P[F].mean(1) - ce[np.minimum(F // 4, m - 1)].mean(1))).sum(1) < 0; F[g] = F[g][:, ::-1]; Z.metti(mat, P, F, C, uv(riq, *np.array(U).T), None, osso, riq, piatto=True)
-def lama_(Z, linea, spesso, osso, o, piano=AV):
+def lama_(Z, linea, spesso, osso, o, piano=AV, taglio=.25):
     """Lama d'acciaio pulita a un taglio: dorso spesso, faccia più scura e la fascia arrotata chiara, tutta nello stesso pezzo."""
-    n = np.cross(SU, piano); linea = [linea[i] for i in sorted({*range(0, len(linea), q(1, 2, 3)), len(linea) - 1})]; R_ = [np.array([o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012) for x, s_ in ((-1, .55), (-1, -.55), (.25, -1), (1, 0), (.25, 1))]) for l, x0, h in linea]
+    n = np.cross(SU, piano); linea = [linea[i] for i in sorted({*range(0, len(linea), q(1, 2, 3)), len(linea) - 1})]; R_ = [np.array([o + SU * l + piano * (x0 + h * x) + n * s_ * spesso * min(1, h / .012) for x, s_ in ((-1, .55), (-1, -.55), (taglio, -1), (1, 0), (taglio, 1))]) for l, x0, h in linea]
     for lati in (((0, (.34, .36, .40)), (1, (.44, .47, .52)), (4, (.44, .47, .52))), ((2, (1.12, 1.16, 1.22)), (3, (1.12, 1.16, 1.22)))):
         P, F, C = [], [], []
         for j, t in lati:
@@ -540,7 +540,7 @@ def _(Z, c):   # fiocina a tre punte per chi e' caduto nella rete
     for x in (-1, 0, 1): tubo(Z, 'metallo', [o + SU * .84, o + SU * .90 + AV * x * .050, o + SU * 1.00 + AV * x * .062, o + SU * (1.15 + .04 * (x == 0)) + AV * x * .058], [.0085, .0080, .0070, .0008], q(6, 5, 3), 'ferro', (1, 1, 1), 5, 'arma_f'); ferro(Z, [(1.075, x * .06, .004), (1.085, x * .06, .017), (1.15 + .04 * (x == 0), x * .058, .001)], .005, 'ferro', 'arma_f', o, (1.1, 1.1, 1.1))
 @pezzo('predone', 'acc_rete')
 def _(Z, c):   # la rete raccolta nel pugno sinistro, con i piombi in fondo
-    p = c.osso['arco']; lega = c.moto('mano_s', ['rete1', 'rete2', 'rete3'], [p, p - SU * .22, p - SU * .44, p - SU * .66], raggio=.06, attrito=.94, aria=.8, sfere=[('femore_s', .10), ('tibia_s', .08), ('bacino', .16)]); g = caso(4); m = q(9, 7, 5); H = np.linspace(0, .66, q(7, 6, 4)); R = lambda h: .020 + .115 * np.sin(np.pi * min(h / .66, 1) * .62) ** 1.1
+    p = c.osso['arco']; lega = c.moto('mano_s', ['rete1', 'rete2', 'rete3'], [p, p - SU * .19, p - SU * .38, p - SU * .57], raggio=[.02, .075, .105, .11], attrito=.80, peso=1.6, piega=.40, cono=.50, capsule=[('femore_s', 'tibia_s', .090), ('femore_d', 'tibia_d', .090), ('tibia_s', 'piede_s', .070), ('tibia_d', 'piede_d', .070), ('bacino', 'torace', .170), ('torace', 'collo', .170), ('omero_d', 'avambraccio_d', .055), ('avambraccio_d', 'mano_d', .045)]); g = caso(4); m = q(9, 7, 5); H = np.linspace(0, .57, q(7, 6, 4)); R = lambda h: .020 + .088 * np.sin(np.pi * min(h / .57, 1) * .62) ** 1.1
     X = lambda i, k: p - SU * H[k] + V(np.cos(i), .55 * np.sin(i * 2) * .06 * k / 3, np.sin(i)) * R(H[k]) * (1 + .16 * np.sin(i * 3 + k))
     for i in range(m):
         for s_ in ((1, -1) if LIV < 2 else (1,)): tubo(Z, 'opaco', [X(2 * np.pi * (i + s_ * .5 * k) / m, k) for k in range(len(H))], q(.0042, .006, .010), q(4, 3, 3), 'corda', (.86, .76, .56), 14, lega)
@@ -616,7 +616,7 @@ def _(Z, c):   # Ramiro Cenere: un mantello grigio cenere, mangiato dal fuoco in
     telo(Z, pt, nu_, q(14, 9, 6), tin, None, lega, fitto=.02, pulita=True)
 @pezzo('predone', 'acc_spadone')
 def _(Z, c):   # lo spadone di Varro: largo, sbeccato, con l'anello
-    o = impugna(c, 'arma', 'arma_v', 1.16); elsa(Z, o, 'arma_v', .095, 'ferro', sotto=-.20, sopra=.085); L_ = [(.095, 0, .030), (.14, 0, .048), (.40, .004, .055), (.52, .002, .047), (.56, .006, .056), (.80, .008, .064), (.88, .004, .055), (.92, .010, .066), (1.06, .010, .061), (1.16, .034, .003)]; ferro(Z, [(a, b, max(h - .013, .002)) for a, b, h in L_[:-1]] + [(1.135, .028, .002)], .0185, 'ferro', 'arma_v', o, (.62, .60, .60), filo=1.1); ferro(Z, L_, .0075, 'stoffa', 'arma_v', o, (.98, 1.02, 1.08), filo=1.35);      # corpo spesso e scuro, e attorno il filo arrotato chiaro
+    o = impugna(c, 'arma', 'arma_v', 1.16); elsa(Z, o, 'arma_v', .095, 'ferro', sotto=-.20, sopra=.085); L_ = [(.090, 0, .036), (.13, 0, .050), (.38, .003, .054), (.63, .006, .058), (.88, .009, .062), (1.02, .011, .064), (1.10, .024, .046), (1.16, .046, .003)]; lama_(Z, L_, .0165, 'arma_v', o, taglio=.62)      # acciaio pieno: dorso spesso, faccia scura, fascia arrotata chiara e dritta
     tubo(Z, 'metallo', [o - SU * .245 + V(0, np.cos(a), np.sin(a)) * .030 for a in np.linspace(0, 6.28, q(12, 8, 6), endpoint=False)], .006, q(5, 4, 3), 'ferro', (.9, .9, .9), 5, 'arma_v', True)
 @pezzo('predone', 'acc_sciabola')
 def _(Z, c): o = impugna(c, 'arma', 'arma_s', .86); elsa(Z, o, 'arma_s', .058, 'bronzo'); x = np.linspace(0, 1, 11); ferro(Z, [(.085 + .77 * t, -.055 * np.sin(np.pi * t * .5) ** 2 * 1.6 + .02 * t, .0165 + .013 * np.sin(np.pi * min(t * 1.15, 1)) if t < .97 else .001) for t in x], .0060, 'ferro', 'arma_s', o, (1.1, 1.08, 1.05)); telo(Z, lambda u, v: o - SU * (.125 + .17 * v) + AV * (u - .5) * .045 * (1 - .4 * v) + LA * .012 * np.sin(v * 5), 3, q(5, 3, 2), lambda u, v: lin((.62, .14, .11)) * 1.3, None, 'arma_s')

@@ -63,7 +63,7 @@ MOSSE['gobbo'] = {**{k: v for k, v in MOSSE['bruto'].items() if '~' not in k}, '
 CURVO = {'predone': (7, 5, -9, .020), 'predone~b': (12, 11, -20, .030), 'predona': (5, 3, -6, .025), 'bruto': (6, 9, -12, .015), 'bruto~b': (4, 6, -6, .030), 'gobbo': (17, 24, 0, .060)}      # gradi: lombi, torace, testa che si rialza; metri: bacino piu' basso
 PRONA = {'predone~b', 'bruto~b', 'predona'}; SPECCHIO = {'predone~b', 'bruto~b', 'gobbo'}      # chi muore cadendo in avanti; chi vola dall'altra parte
 PASSO = {'predone~b': dict(bacino=1.7, torace=1.7, omero=1.35, testa=1.), 'bruto~b': dict(bacino=1.6, torace=1.5, omero=1.4, testa=.9), 'predona': dict(bacino=1.55, torace=.9, omero=.9, testa=.8), 'gobbo': dict(bacino=1.5, torace=1.4, omero=1.2, testa=1.)}      # quanto si allarga ogni osso attorno alla sua posa media: è il modo di camminare
-BRACCIA = {'predone~b': (.22, 1.15), 'gobbo': (.30, .90), 'predona': (.40, .55), 'bruto~b': 'spalla'}      # nel passo: quanto dondola il braccio armato e quanto l'altro; 'spalla' = l'arma poggiata sulla spalla
+BRACCIA = {'predone~b': (.22, .60), 'gobbo': (.30, .90), 'predona': (.40, .55), 'bruto~b': 'spalla'}      # nel passo: quanto dondola il braccio armato e quanto l'altro; 'spalla' = l'arma poggiata sulla spalla
 def telaio(u, v): u = unita(u); v = unita(v - u * (v @ u)); return np.stack([u, v, np.cross(u, v)], 1)
 def porta_braccia(D, J, lama, come):
     T_ = D['torace']; sta = lambda o, k: np.einsum('nij,njk->nik', T_, allarga(np.einsum('nji,njk->nik', T_, D[o]), k))
@@ -137,6 +137,13 @@ def mosse(u, chi, lav):
         RIT = {} if f == 's' else {'colpito': dict(dorso=.012, torace=.028, collo=.055, testa=.095, **lato('_s', .045, .075, .10), **lato('_d', .035, .060, .080)), 'morte': dict(torace=.02, collo=.05, testa=.08, **lato('_s', .04, .07, .09)), 'caduto': dict(torace=.02, collo=.05, testa=.08, **lato('_s', .04, .07, .09)), 'cammina': dict(torace=.03, collo=.05, testa=.07, **lato('_s', .04, .085, .11), **lato('_d', .04, .085, .11)), 'corre': dict(torace=.02, collo=.035, testa=.05, **lato('_s', .025, .055, .075), **lato('_d', .025, .055, .075))}.get(m, dict(lombi=-.012, dorso=-.022, torace=-.034, collo=.02, testa=.055, **(lato('_s', .035, .065, .09) if nome == 'predone' else {})) if m.startswith('attacca') else {})
         for o, r_ in RIT.items():
             q = quat(D[o]); t_ = T - r_ * (1. if ciclo else gradino(1., .78, T / T[-1])); t_ = t_ % T[-1] if ciclo else np.clip(t_, 0, T[-1]); D[o] = R_(campiona(dict(t=T, v=q, via='rotation'), t_))
+        if m == 'cammina' and ch == 'predone~b':      # secondo modo: passo largo e molleggiato, a ginocchia piegate
+            gi, ga = gira(0, -17), gira(0, 21); av = unita(D['bacino'] @ V(0, 0, 1))
+            for l in ('_s', '_d'):
+                sl = np.stack([attorno(av[i], np.radians(7.5) * np.sign(J['femore' + l][0])) for i in range(n)]); D['femore' + l] = sl @ gi @ D['femore' + l]; D['tibia' + l] = sl @ ga @ D['tibia' + l]
+        if m == 'morte' and ch not in PRONA:      # andando giù l'arma passava davanti al viso: il braccio si apre e la porta davanti a sé, di lato
+            t_ = T / T[-1]; w = gradino(.04, .20, t_) * (1 - gradino(.50, .66, t_)); f_ = np.sign(J['omero_d'][0])
+            for o in ('omero_d', 'avambraccio_d', 'mano_d'): D[o] = np.stack([attorno(V(0, 1, 0), f_ * np.radians(82) * w[i]) @ D[o][i] for i in range(n)])
         if m in ('cammina', 'corre') and ch in BRACCIA: D = porta_braccia(D, J, lama_g, BRACCIA[ch])
         if chi == 'gobbo':      # la spalla destra sta sempre più su dell'altra, e la testa pende dall'altra parte
             av = unita(D['torace'] @ V(0, 0, 1)); p_ = np.ones(n) if m not in ('morte', 'caduto') else 1 - .7 * gradino(.2, .7, T / T[-1])
