@@ -1,6 +1,6 @@
 {
  "_nota": "GENERATO da strumenti/duelli.mjs (2400 duelli per coppia e livello, seme fisso). Percentuali di vittoria a parità di livello ed equipaggiamento; farming = mostri al minuto da soli contro branchi da 5, ritmo ideale senza pause: la curva dei livelli ne conta di meno (16-22), per prudenza.",
- "impronta": "cd81c1247e7a",
+ "impronta": "ec77e2e9b647",
  "vie": [
   {
    "id": "via_lama",
