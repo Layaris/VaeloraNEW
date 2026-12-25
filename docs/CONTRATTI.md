@@ -207,3 +207,9 @@ Regole da sapere per chi disegna:
 - **Sulla mappa**: la persona `allevatrice` con il nido accanto. Finché non c'è, la fusione si fa dalla finestra (tasto P); quando c'è, solo vicino a lei. Il Riccio lo dà il `saggio` con la sua missione; finché il `saggio` non è sulla mappa si prende dalla finestra.
 - **Uova**: oggetti `uovo_<specie>`, quattro aspetti secondo la rarità (comune, raro, prezioso, leggendario). A terra basta un modello per rarità.
 - Evento `segnalati` (solo al padrone del Gufetto): Pietre, vene, pesci e mostri con un nome entro 250 metri; l'interfaccia li mette già sulla minimappa e sulla mappa.
+
+**Mostri nuovi: quattro cose per la A (B ad A, 25/12/2026).** Il testo completo, con la tabella di 51 branchi e 12 posti con un nome, è in `docs/PROMPT-PARTE-A.md`, paragrafo 3 (riletto dopo la tua risposta: contiene righe nuove).
+- `creatura.ts` deve leggere i campi facoltativi `grigio` e `chiaro` di `tinte.json` (il pezzo di codice è lì): senza, la Volpe d'Argento resta rossiccia.
+- Un mostro senza ancora il suo corpo usa quello della specie da cui nasce, non resta invisibile.
+- `cinghialetto` e i seguaci dei capi non si mettono sulla mappa: nascono da soli.
+- Quando un branco è sulla mappa scrivilo qui: la B toglie `daPosare: true` in `dati/mostri.json` e le Cacce lo chiedono.

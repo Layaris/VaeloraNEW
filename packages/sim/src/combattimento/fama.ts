@@ -66,7 +66,7 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
     if (o.quanti > C.pezzi) { o.quanti -= C.pezzi; via = m.s.oggetti.crea(o.id, { quanti: C.pezzi, rarita: o.rarita, livello: o.livello }); } else b[i] = null;
     if (via.bloccato) delete via.bloccato;                                     // il lucchetto non protegge, e chi lo raccoglie non deve ritrovarselo chiuso
     m.sporca(chi, b === st.borsa ? 'borsa' : 'taschino'); scritto(); m.s.oggetti.lascia(chi.x, chi.z, [{ oggetto: via }], [da.id], [da.id, ...(m.s.gruppo.membri?.(da) ?? []).map((g) => g.id).filter((id) => id !== da.id)]);
-    const valori = { nome: voceCatalogo(o.id).nome, quanti: via.quanti }; m.manda({ t: 'annuncio', chiave: 'oggetto_perso', valori: { ...valori, chi: da.nome } }, { solo: chi.id }); m.manda({ t: 'annuncio', chiave: 'oggetto_vinto', valori: { ...valori, chi: chi.nome } }, { solo: da.id });
+    const valori = { nome: voceCatalogo(o.id).nome, quanti: via.quanti, id: via.id, piu: via.piu }; m.manda({ t: 'annuncio', chiave: 'oggetto_perso', valori: { ...valori, chi: da.nome } }, { solo: chi.id }); m.manda({ t: 'annuncio', chiave: 'oggetto_vinto', valori: { ...valori, chi: chi.nome } }, { solo: da.id });
   }
 
   return {

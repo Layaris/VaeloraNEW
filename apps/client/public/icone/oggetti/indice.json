@@ -1,4 +1,16 @@
 {
+ "anello_del_giuramento": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "anello_del_giuramento.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "arco": {
   "caselle": [
    2,
@@ -611,6 +623,18 @@
    }
   ]
  },
+ "mantello_del_viandante_senza_nome": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "mantello_del_viandante_senza_nome.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "materiale": {
   "caselle": [
    1,
@@ -855,6 +879,18 @@
   "varianti": [
    {
     "file": "sacca_di_vetro.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "sale_dell_espiazione": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sale_dell_espiazione.webp",
     "daLivello": 1
    }
   ]

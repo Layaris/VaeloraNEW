@@ -16,6 +16,7 @@ export class Archivio {
   /** gli amici, come li ha detti il server l'ultima volta */ amici: RigaAmico[] = [];
   enti = new Map<IdEntita, Ente>();
   /** esperienza persa nella caduta di adesso (0 = niente): la dice l'annuncio dell'Eco */ ecoPersa = 0;
+  /** battuto da un giocatore: che cosa è caduto, o l'anello che si è spezzato al suo posto */ perso: { chiave: string; valori: Record<string, string | number> } | null = null;
   effettiMiei = new Map<string, { finoA: number; durata: number }>();
   /** Pietre, vene, pesci e mostri con un nome che sente il famiglio di adesso. Quello che già si vede segue l'entità vera e non si ripete */ sentite: Extract<Evento, { t: 'segnalati' }>['cose'] = [];
   segnalati() {
@@ -32,7 +33,7 @@ export class Archivio {
   private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
   evento(e: Evento) {
     switch (e.t) {
-      case 'benvenuto': this.forgia = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
+      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
       case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
@@ -43,8 +44,8 @@ export class Archivio {
       case 'colpo': { const n = this.enti.get(e.a); if (n) { n.colpitoA = this.ora; n.vita = e.vita / (n.e.vitaMax || 1); n.e.vita = e.vita; } if (e.a === this.io && this.stato) { this.stato.vita = e.vita; this.sporco.add('vita'); } break; }
       case 'effetto': { const m = e.su === this.io ? this.effettiMiei : this.enti.get(e.su)?.effetti; if (!m) break; if (e.attivo) m.set(e.id, { finoA: this.ora + e.durata, durata: e.durata }); else m.delete(e.id); if (e.su === this.io) this.sporco.add('effetti'); break; }
       case 'caduto': { const n = this.enti.get(e.chi); if (n) { n.vita = 0; n.azione = 'morto'; } if (e.chi === this.io && this.stato) { this.stato.vita = 0; this.sporco.add('vita'); } break; }
-      case 'rialzato': { if (e.chi === this.io) this.ecoPersa = 0; const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
-      case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } break;
+      case 'rialzato': { if (e.chi === this.io) { this.ecoPersa = 0; this.perso = null; } const n = this.enti.get(e.chi); if (n) { n.x = e.x; n.z = e.z; n.azione = 'fermo'; } break; }
+      case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } if (e.chiave === 'oggetto_perso' || e.chiave === 'anello_spezzato') { this.perso = { chiave: e.chiave, valori: e.valori ?? {} }; this.sporco.add('effetti'); } break;
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
       case 'amici': if (e.amici) { this.amici = e.amici; this.sporco.add('amici'); } break;
       case 'gruppo': if (e.invito) { this.invito = e.invito; this.sporco.add('invito'); } else { this.gruppo = e.gruppo; if (e.gruppo) this.invito = null; this.sporco.add('gruppo'); } break;
