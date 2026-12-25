@@ -31,6 +31,8 @@ const FOLLA_GRANDE = 300, ALLUNGA = 2;
 const RIVEDI_OGNI = 2, ANTICIPO = 2.5;
 /** Per tanti secondi chi mi ha colpito, o ho colpito, resta in vista comunque. */
 const RICORDA_SCONTRO = 3;
+/** Ogni quanti passi si riguarda un mostro che dorme (oltre i 75 metri da chiunque): la valle grande ne ha centinaia. */
+const RIGUARDA_CHI_DORME = 10, addormentato = (e: Entita) => e.tipo === 'mostro' && !e.morto && (e.m?.ia as { stato?: string } | undefined)?.stato === 'dorme';
 /** Celle in cui si cerca chi è vicino, metri. */
 const CELLA = 32;
 
@@ -40,6 +42,7 @@ interface Voce {
   velata: boolean; /** a chi è riservata */ per?: IdEntita[]; /** la scheda pronta: vale per un passo e finché la riga è quella */ appare: Evento | null; appareA: number; appareCon: RigaFoto | null; /** il testo della scheda, e di quale versione */ pezzi: PezziScheda | null; pezziA: number; base: SchedaEntita | null; /** la riga di chi appare a metà di una mossa: la scheda non dice l'azione, quindi per chi guarda è ferma */ ferma: RigaFoto | null; fermaDi: RigaFoto | null;
   guardie: Set<Occhi>; /** chi la guarda da vicino */ attente: Set<Occhi>; /** se è un giocatore, i suoi occhi */ occhi: Occhi | null;
   /** passo dell'ultimo colpo raccontato agli estranei */ dettoA: number;
+  /** la sua cella, e se all'ultimo sguardo era un mostro che dormiva: chi dorme sta lontano da tutti e non cambia */ cella: { n: number; l: number[] } | null; dorme: boolean;
 }
 /** 0 = lontana, 1 = a ritmo pieno, 2 = a ritmo pieno e con tutti i suoi colpi, 3 = nella folla grande, uno con cui ci si batte ma non tra i più vicini: a mezzo ritmo */
 type Grado = 0 | 1 | 2 | 3;
@@ -98,7 +101,7 @@ export function creaVista(m: Mondo, raggio: number) {
   function voce(e: Entita): Voce {
     if (e[VISTA]) return e[VISTA] as Voce;
     const k = liberi.pop() ?? posti++; if (k >= largo) allarga();
-    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, titolo: undefined, famiglio: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, pezzi: null, pezziA: -1, base: null, ferma: null, fermaDi: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9 };
+    const v: Voce = { e, k, riga: rigaDi(e), nome: '', livello: -1, vitaMax: -1, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, titolo: undefined, famiglio: undefined, arma: undefined, armatura: undefined, piuArma: -1, piuArmatura: -1, velata: false, per: e.visibileA, appare: null, appareA: -1, appareCon: null, pezzi: null, pezziA: -1, base: null, ferma: null, fermaDi: null, guardie: new Set(), attente: new Set(), occhi: null, dettoA: -9, cella: null, dorme: false };
     e[VISTA] = v; aPosto[k] = v; ultime[k] = v.riga; riga[k]! += 16; ver[k]!++; natoA[k] = m.passo; liberaA[k] = -9; nomi[k] = e.id; ferma[k] = e.tipo === 'pietra' ? 1 : e.tipo === 'png' ? 2 : 0; visto[k] = fisso[k] = incontrato[k] = 0; voci.set(e.id, v); nate.push(v); return aggiorna(v);
   }
   const apparizione = (v: Voce): Evento => { if (!v.appare || v.appareA !== m.passo || v.appareCon !== v.riga) {
@@ -112,7 +115,12 @@ export function creaVista(m: Mondo, raggio: number) {
   const cella = (cx: number, cz: number) => (cx + 4096) * 8192 + cz + 4096;
   function prepara() {
     for (const c of celle.values()) c.n = 0; segrete = false;
-    for (const e of m.entita.values()) { const { k } = aggiorna(voce(e)); if (segreta[k]) segrete = true; const c = cella(Math.floor(px[k]! / CELLA), Math.floor(pz[k]! / CELLA)), q = celle.get(c); if (q) q.l[q.n++] = k; else celle.set(c, { n: 1, l: [k] }); }
+    for (const e of m.entita.values()) {
+      const dorme = addormentato(e), prima = e[VISTA] as Voce | undefined;
+      if (dorme && prima?.dorme && prima.cella && e.vita === e.vitaMax && e.vitaMax === prima.vitaMax && (m.passo + prima.k) % RIGUARDA_CHI_DORME) { const q = prima.cella; if (segreta[prima.k]) segrete = true; q.l[q.n++] = prima.k; continue; }
+      const v = aggiorna(voce(e)), k = v.k; v.dorme = dorme; if (segreta[k]) segrete = true;
+      const c = cella(Math.floor(px[k]! / CELLA), Math.floor(pz[k]! / CELLA)); let q = celle.get(c); if (!q) celle.set(c, (q = { n: 0, l: [] })); q.l[q.n++] = k; v.cella = q;
+    }
   }
 
   // ---------------------------------------------------------------- mandare

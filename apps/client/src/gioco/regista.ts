@@ -1,5 +1,6 @@
 // Il regista: riceve i fatti dalla simulazione (Worker o server) e li mette in scena.
 // Gli altri si vedono 100 ms nel passato, tra due fotografie vere (docs/21.7).
+import type { Scia } from '../effetti/scia.ts';
 import * as THREE from 'three';
 import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
 import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
@@ -15,6 +16,12 @@ import mostri from '../../../../dati/mostri.json';
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 /** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
 const VIVI: Record<string, (id: number) => Promise<Corpo>> = { soldato_borgo: (id) => creaSoldato(id % 2), gallina_nera: () => creaGallina() };
+/** Un nemico senza modello deve vedersi lo stesso: finché il suo corpo manca prende quello che gli somiglia di più, a quattro zampe o a due. Appena il file arriva si usa quello. */
+const QUATTRO_ZAMPE = /iena|segugio|sciacallo|tigre|cervo|toro/, senzaModello = new Set<string>();
+const nasceMostro = (specie: string, base: string, vicino?: number) => {
+  const ripiego = () => Creatura.crea(specie, QUATTRO_ZAMPE.test(base + specie) ? 'lupo' : 'scheletro', vicino);
+  return senzaModello.has(base) ? ripiego() : Creatura.crea(specie, base, vicino).catch(() => { if (!senzaModello.has(base)) console.warn('manca il modello di', base); senzaModello.add(base); return ripiego(); });
+};
 const RITARDO = 0.1;
 /** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
 const CORSA_M = 7;
@@ -139,7 +146,7 @@ export class Regista {
     const vivo = VIVI[s.modello]; if (vivo) { void vivo(s.id).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return c.libera(); a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('persona', s.modello, e)); return; }
     if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
-    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
+    else if (s.tipo === 'mostro') nasceMostro(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; a.corpo?.aspetto?.(s.aspetto); if (a.corpo) this.scena.add(a.corpo.radice); }
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */
@@ -156,7 +163,7 @@ export class Regista {
       if (a.corpo) { const d = Math.hypot(a.x - camera.x, a.z - camera.z); a.corpo.radice.visible = d < 90; const u = (t - a.urto.da) / (a.urto.lungo ?? 0.32), sp = a.urto.resta ? a.urto.forza * (1 - (1 - Math.min(1, u * 1.15)) ** 3) : u < 1 ? a.urto.forza * (u < 0.22 ? 1 - (1 - u / 0.22) ** 3 : (1 - (u - 0.22) / 0.78) ** 2) : 0, ux = Math.sin(a.urto.dir) * sp, uz = Math.cos(a.urto.dir) * sp; const volo = Math.min(1, (t - a.urto.da) / 0.42), su = a.urto.su && volo < 1 ? a.urto.su * 4 * volo * (1 - volo) * Math.min(1, 1.2 / a.corpo.altezza) : 0; a.fx = a.x + a.sx + ux; a.fz = a.z + a.sz + uz; a.corpo.radice.position.set(a.fx, a.y + su - (a.via ? Math.max(0, 0.7 - (a.via - t)) * 0.9 : 0), a.fz); const g0 = (t - a.urto.da - 0.36) / 0.75, cede = a.urto.cede && g0 > 0 && g0 < 1 && !a.urto.resta ? Math.sin(Math.min(1, g0 * 3.2) * 1.57) * (1 - Math.max(0, (g0 - 0.45) / 0.55) ** 2) : 0; const vivo = u >= 0 && u < 1 && !a.urto.resta, onda = vivo ? (u < 0.2 ? 1 - (1 - u / 0.2) ** 2 : (1 - (u - 0.2) / 0.8) ** 1.5) : 0, paura = a.urto.trema ? Math.min(1, onda * 1.6) : 0; a.corpo.radice.scale.set(1 + cede * 0.07 + paura * 0.04, 1 - cede * 0.3 - paura * 0.17, 1 + cede * 0.07); a.corpo.radice.rotation.set(0, a.dir + (a.urto.gira && vivo ? a.urto.gira * onda : 0) + paura * Math.sin(t * 61) * 0.035, 0); if (paura) a.corpo.radice.position.x += Math.sin(t * 73) * 0.014 * paura; if (a.urto.storce && vivo) a.corpo.radice.rotateOnWorldAxis(this.asse.set(Math.sin(a.dir), 0, Math.cos(a.dir)), a.urto.storce * onda); if (sp > 0.005 && !a.urto.resta) { const k = Math.min(0.75, sp * 0.75) * (a.urto.trema ? 0.35 : a.urto.lungo! > 1 ? 0.25 : 1); a.corpo.radice.rotateOnWorldAxis(this.asse.set(Math.cos(a.urto.dir), 0, -Math.sin(a.urto.dir)), k); } if ((a.azione === 'a_terra' && !a.corpo.sa?.('caduto')) || a.giu) { // travolto: vola un attimo, rotola sul fianco, resta giù, si rialza
           const g = (a.giu ??= { k: 0, lato: Math.sin(a.urto.dir - a.dir) >= 0 ? -1 : 1, da: t }), sotto = a.azione === 'a_terra'; g.k += ((sotto ? 1 : 0) - g.k) * (1 - Math.exp(-(sotto ? 15 : 9) * dt)); const h = a.corpo.altezza, w = Math.min(1, (t - g.da) / 0.38);
           a.corpo.radice.rotateZ(g.lato * g.k * 1.42); a.corpo.radice.position.y += Math.sin(w * Math.PI) * 0.55 * Math.min(1, 1.3 / h) + g.k * h * 0.16; if (w >= 1 && !sotto && g.k < 0.02) a.giu = undefined; }
-        if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB); } }
+        if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB, (a.corpo as { p?: { coppia?: Scia['coppia'] } }).p?.coppia ?? null); } }
     }
     for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
     const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: this.nemico(b), rosso: b.scheda.tipo === 'giocatore' } : null); this.segnali.aggiorna(t); this.cose.aggiorna(t, camera);

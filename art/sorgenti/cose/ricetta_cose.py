@@ -262,12 +262,108 @@ def gallina_nera():
     def pelle(P): k = np.clip((P[:, 1] + 1.2 * P[:, 2] - .345) / .115, 0, 1); k = k * k * (3 - 2 * k); t = np.clip((P[:, 1] - .345) / .035, 0, 1) * (P[:, 2] > .08); return {'corpo': 1 - k, 'collo': k * (1 - t), 'testa': k * t}
     return m, dict(ao=.12, ossa=G, pelle=pelle, suolo=False)
 
-COSE = dict(gallina_nera=gallina_nera, bancarella_stoffe=bancarella_stoffe, cassa=cassa, ceppo=ceppo, resina=resina, traccia=traccia, bastone=bastone, biglietto=biglietto, indizio=indizio, manichino=manichino, carro=carro)
+# ------------------------------------------------------------------ mestieri: vene, erbe, pentola del falò
+def roccia_viva(m, c, r, seme, sc=(1, 1, 1), n=(12, 18), tagli=16, **k):
+    """Masso spaccato: una palla a cui si tagliano le facce, così gli spigoli sono veri e non tondi. Torna la funzione che, data una direzione, dice dov'è la superficie."""
+    q = np.random.default_rng(seme); piani = [(unit(q.normal(0, 1, 3) * A3(1, .8, 1)), q.uniform(.56, .80)) for _ in range(tagli)]; gobbe = q.uniform(0, 6, 3)
+    def dove(D):
+        D = np.asarray(D, float); D = D / np.linalg.norm(D, axis=-1, keepdims=True); P = D * (1 + .05 * np.sin(D[..., :1] * 7 + gobbe[0]) * np.sin(D[..., 1:2] * 6 + gobbe[1]))
+        for v, d in piani: P = P - np.maximum(P @ v - d, 0)[..., None] * v
+        return P * r * np.array(sc) + A3(*c)
+    b, a = np.meshgrid(np.linspace(-np.pi / 2, np.pi / 2, n[0]), np.linspace(0, 2 * np.pi, n[1] + 1), indexing='ij'); P = dove(np.stack([np.cos(b) * np.sin(a), np.sin(b), np.cos(b) * np.cos(a)], -1)); m.rete(P, np.stack([a * r * .55, -b * r * .7], -1), k.pop('strato', 'roccia'), **k); return dove
+def cristallo(m, c, verso, l, r, lati=6, punta=.35, strato='ferro', giro=0.):
+    """Prisma a punta, facce piatte."""
+    v = unit(A3(*verso)); u = unit(np.cross(v, A3(.3, .2, 1))); w = np.cross(v, u); c = A3(*c)
+    for i in range(lati):
+        a0, a1 = [giro + j * 2 * np.pi / lati for j in (i, i + 1)]; e = [u * np.cos(t) * r + w * np.sin(t) * r for t in (a0, a1)]; q = [c + e[0], c + e[1], c + e[1] * .92 + v * l * (1 - punta), c + e[0] * .92 + v * l * (1 - punta), c + v * l]
+        m.grezzo(q[:4], np.zeros((4, 2)), [[0, 1, 2, 3]], strato, .5 + .22 * np.cos(a0 * 2)); m.grezzo([q[3], q[2], q[4]], np.zeros((3, 2)), [[0, 1, 2]], strato, .62 + .22 * np.cos(a0 * 2))
+def vena(tinte, forma, seme):
+    """Roccia spaccata in due: nella spaccatura, lungo le crepe e ai piedi si vede il minerale, grande abbastanza da leggersi da lontano."""
+    m = Cosa(seme); q = m.r; m.tingi('#a9a6a4'); A = roccia_viva(m, (-.40, .30, -.05), .60, seme, (.95, 1.22, .98), tinta=.46); B = roccia_viva(m, (.44, .20, -.02), .50, seme + 1, (.98, 1.12, 1.08), tinta=.42); roccia_viva(m, (.02, .12, -.34), .42, seme + 2, (1.3, 1.25, .8), (9, 14), tinta=.30)
+    m.tingi('#8a8784'); [roccia_viva(m, (x, .03, z), r, seme + 5 + k, (1.2, .8, 1), (6, 9), 8, tinta=.38) for k, (x, z, r) in enumerate(((-.86, .32, .14), (.86, .42, .12), (.30, .64, .11), (-.38, .62, .09)))]
+    m.mat = 'luce'; k_ = 0
+    def pezzo(p, fuori, g):                                                           # un grumo di minerale che spunta da p verso 'fuori'
+        nonlocal k_; k_ += 1; m.tingi(tinte[k_ * 3 % len(tinte)]); p = A3(*p)
+        if forma == 'pepite': palla(m, p, g * .62, 'ferro', (1.1, .9, .95), (6, 9), .20, k_, tinta=.36 + .24 * q.random())
+        elif forma == 'cubi': v = unit(A3(*fuori) + q.normal(0, .35, 3)); cristallo(m, p - v * g * .6, v, g * 2.0, g * .60, 4, .14, 'ferro', k_)
+        else: [cristallo(m, p - A3(*fuori) * .05, unit(A3(*fuori) + q.normal(0, .38, 3) + A3(0, .25, 0)), g * q.uniform(2.4, 4.2), g * .40, 6, .32, 'ferro', k_ + j) for j in range(2)]
+    # la bocca della spaccatura
+    for k in range(13): t = k / 12; pezzo((-.02 + .09 * np.sin(k * 2.4) * (1.2 - t), .02 + .62 * t, .34 - .30 * t + .04 * np.cos(k * 1.7)), (np.sin(k * 2.4) * .4, .35 + .5 * t, .9 - .4 * t), q.uniform(.10, .15) * (1.15 - .35 * t))
+    # le vene che attraversano i massi: nastri incassati, con qualche grumo sopra
+    for dove, da, a_, cresta in ((A, (.95, -.1, .75), (-.75, .55, .75), .5), (A, (.8, .75, .45), (-.35, .15, 1), -.4), (B, (-.95, .1, .7), (.85, .35, .75), -.5), (B, (-.7, .7, .5), (.4, -.1, 1), .5)):
+        t = np.linspace(0, 1, 9)[:, None]; D = A3(*da) * (1 - t) + A3(*a_) * t + A3(0, 1, 0) * (cresta * .30 * np.sin(np.pi * t) + .10 * np.sin(t * 17)); L = dove(D); m.tingi(tinte[0]); m.spazza(L - .026 * D / np.linalg.norm(D, axis=1, keepdims=True), [(.5, -.2), (.16, .42), (-.2, .36), (-.5, -.2)], 'ferro', su=unit(D[4]), scala=.075 * np.array([1.2, .9, 1.25, .8, 1.1, .7, .8, .45, .1]), tinta=.42)
+        for i in (2, 5): pezzo(L[i], unit(D[i]), q.uniform(.055, .08))
+    for x, y, z in ((.06, .03, .62), (-.15, .02, .68), (.44, .02, .60)): pezzo((x, y, z), (0, 1, .3), .07)
+    return m, dict(ao=.7)
+def vena_rame(): return vena(('#a04a22', '#b8623a', '#86391a', '#ad5228', '#3a8a74'), 'pepite', 31)
+def vena_argento(): return vena(('#aeb9c6', '#c3ccd6', '#8f9cad', '#d5dbe2'), 'cubi', 32)
+def vena_ferro_nero(): return vena(('#211f29', '#2d2a37', '#19171e', '#3a2632', '#7a1f1c'), 'lame', 37)
+
+def foglia(m, p, giro, l, w, su=.6, cade=.9, c0='#2f5a28', c1='#6f9a45', righe=5, forma=.55, conca=.18, denti=0., torce=0.):
+    """Foglia sola, a tre file, con la piega in mezzo: parte da p verso 'giro' (gradi), sale di 'su' e poi ricade."""
+    t = np.linspace(0, 1, righe); g = np.radians(giro); d = A3(np.sin(g), 0, np.cos(g)); lato = A3(d[2], 0, -d[0]); ang = su - cade * t; pas = np.stack([np.cos(ang), np.sin(ang)], -1) * l / (righe - 1); pas[0] = 0; qv = np.cumsum(pas, 0); C = A3(*p) + qv[:, :1] * d + qv[:, 1:] * A3(0, 1, 0); W = w * np.sin(np.pi * np.clip(t, .0, 1) ** forma) + .12 * w * (1 - t); W = W * (1 + denti * np.where(np.arange(righe) % 2, 1, -1)); W[-1] = w * .02
+    alto = conca * W[:, None] * A3(0, 1, 0); P = np.stack([C - lato * W[:, None] * .5 + alto, C, C + lato * W[:, None] * .5 + alto + torce * alto], 1); m.rete(P, np.zeros((righe, 3, 2)), 'carta', np.repeat(.42 + .2 * t, 3).reshape(righe, 3) + np.array([.07, -.10, .07])); m.C[-1] = np.repeat(hexa(c0) + (hexa(c1) - hexa(c0)) * t[:, None], 3, 0)
+def stelo(m, via, r, col, lati=4): a = np.linspace(0, 2 * np.pi, lati + 1)[:-1]; m.tingi(col); m.spazza(via, np.stack([r * np.cos(a), r * np.sin(a)], -1), 'carta', su=(0, 0, 1), scala=np.linspace(1.2, .6, len(via)), tappi=False)
+def erba():
+    m = Cosa(41); m.mat = 'luce'; m.spingi(scala=1.28); return m, m.r
+def erba_salvia_del_borgo():
+    """Salvia: foglie ovali grigio verdi a coppie, spighe viola azzurre che escono dall'erba."""
+    m, q = erba()
+    for k in range(5):
+        a = k * 90 + 8; R = .05 if k == 0 else .15; g = np.radians(a); b = A3(R * np.sin(g), 0, R * np.cos(g)); h = q.uniform(.56, .72) if k % 2 == 0 else q.uniform(.42, .54); piega = A3(np.sin(g), 0, np.cos(g)) * .16 * (k > 0); via = [b + piega * t ** 1.6 + A3(0, h * t, 0) for t in np.linspace(0, 1, 4)]; stelo(m, via, .007, '#6b7f58')
+        for j in range(3): t = .10 + .17 * j; c = b + piega * t ** 1.6 + A3(0, h * t, 0); [foglia(m, c, a + 90 * j + s_ * 90, .19 - .035 * j, .080 - .012 * j, .75, .9, '#54704f', '#a9bf9a', 4, .7) for s_ in (-1, 1)]
+        for j in range(5):
+            t = .54 + .108 * j; c = b + piega * t ** 1.6 + A3(0, h * t, 0); m.tingi('#7a5fd6' if j < 3 else '#a99af0'); r = .038 * (1 - .13 * j); palla(m, c, r, 'carta', (1.15, .72, 1.15), (3, 6), .25, j + k, tinta=.62)
+    return m, dict(lato=256, ao=.25, piega=80)
+def erba_menta_di_fiume():
+    """Menta: cespo fitto e basso, verde freddo, foglie seghettate a croce e pompon rosa chiaro in cima."""
+    m, q = erba()
+    for k in range(8):
+        a = (k - 3) * 72 + q.uniform(-9, 9); R = .06 if k < 3 else .20; a = k * 120 if k < 3 else a; g = np.radians(a); b = A3(R * np.sin(g), 0, R * np.cos(g)); h = q.uniform(.44, .56) if k < 3 else q.uniform(.28, .42); fuori = A3(np.sin(g), 0, np.cos(g)) * .07; stelo(m, [b, b + fuori * .4 + A3(0, h * .5, 0), b + fuori + A3(0, h, 0)], .007, '#5d4a63')
+        for j in range(3): t = .28 + .34 * j; c = b + fuori * t + A3(0, h * t, 0); [foglia(m, c, a + 90 * j + s_ * 90, .165 - .028 * j, .098 - .016 * j, .45, .8, '#185a3e', '#4fb07c', 4, .6, .22, .16) for s_ in (-1, 1)]
+        if k < 6: m.tingi('#f3c3dc'); palla(m, b + fuori * 1.05 + A3(0, h + .022, 0), .030, 'carta', (1, 1.25, 1), (5, 7), .22, k, tinta=.7)
+    return m, dict(lato=256, ao=.25, piega=80)
+def erba_radice_di_giada():
+    """La radice è il tesoro: grossa, verde giada, gonfia fuori dalla terra; sopra una corona di foglie larghe e un grappolo di bacche."""
+    m, q = erba(); m.tingi('#2f9c6a'); palla(m, (0, .10, 0), .125, 'ambra', (1, 1.05, 1), (8, 12), .10, 3, tinta=.6)
+    for k in range(5):
+        a = k * 1.257 + .3; d = A3(np.sin(a), 0, np.cos(a)); m.tingi('#2a8a5e'); t = np.linspace(0, 2 * np.pi, 7)[:-1]; m.spazza([d * .07 + A3(0, .12, 0), d * .17 + A3(0, .105, 0), d * .25 + A3(0, .035, 0), d * .30 + A3(.03, -.03, 0)], np.stack([.038 * np.cos(t), .038 * np.sin(t)], -1), 'ambra', scala=[1.2, 1, .7, .35], tappi=False, tinta=.55)
+    m.tingi('#7a5f42'); palla(m, (0, .215, 0), .055, 'carta', (1, .55, 1), (5, 8), .12, 5, tinta=.4)
+    for k in range(8): foglia(m, (0, .22, 0), k * 45 + q.uniform(-8, 8), q.uniform(.34, .42) if k % 2 else .27, .150 if k % 2 else .11, 1.05 if k % 2 else 1.35, 1.5 if k % 2 else .9, '#18452f', '#4f9a5c', 6, .8, .16)
+    stelo(m, [(0, .22, 0), (.01, .42, .01), (.03, .62, .02)], .008, '#6fae7c')
+    for k in range(9): t = k / 8; m.tingi('#9ff5c8'); palla(m, (.03 + .034 * np.sin(k * 2.4) * (1 - .5 * t), .53 + .13 * t, .02 + .034 * np.cos(k * 2.4) * (1 - .5 * t)), .019, 'ambra', n=(4, 6), tinta=.75)
+    return m, dict(lato=256, ao=.25, piega=80)
+def erba_fior_di_brace():
+    """Gigli di fuoco: petali arancio che si arricciano, cuore giallo acceso, foglie quasi nere."""
+    m, q = erba()
+    for k in range(9): foglia(m, (.03 * np.sin(k), 0, .03 * np.cos(k)), k * 40, q.uniform(.26, .38), .052, 1.05, 1.5, '#20231c', '#5a4a34', 5, .5)
+    for x, z, h, a, r in ((.0, .02, .66, 20, 1.), (.13, -.06, .52, 100, .85), (-.12, -.04, .56, 250, .9), (.02, .14, .40, 10, .7)):
+        g = np.radians(a); d = A3(np.sin(g), 0, np.cos(g)); c = A3(x, h, z); stelo(m, [(x * .3, 0, z * .3), (x * .8, h * .55, z * .8), c], .008, '#4b3b2c')
+        for j in range(6): foglia(m, c, a + 60 * j, .155 * r, .066 * r, 1.25 if j % 2 else 1.0, 2.0 if j % 2 else 2.3, '#f08a18', '#c81f06', 5, .75, .20)
+        m.tingi('#ffe27a'); palla(m, c + A3(0, .035 * r, 0), .024 * r, 'brace', (1, 1.4, 1), (5, 7), .1, 1, tinta=.9); [stelo(m, [c, c + A3(.03 * np.sin(j * 1.57 + g), .11 * r, .03 * np.cos(j * 1.57 + g))], .003, '#ffb347', 3) for j in range(4)]
+    return m, dict(lato=256, ao=.25, piega=80)
+def erba_muschio_lunare():
+    """Muschio su un sasso: cuscini verde argento e steli sottili con una goccia di luce azzurra."""
+    m, q = erba(); m.tingi('#7b7f86'); roccia_viva(m, (0, .09, 0), .25, 8, (1.15, .95, 1), (8, 12), 8, tinta=.32); C = []
+    for k in range(11): a = k * 2.4; R = .055 * np.sqrt(k) * 1.15; y = .10 + .19 * np.sqrt(max(0, 1 - (R / .27) ** 2)); m.tingi(('#4a7a6c', '#64917a', '#3d6664')[k % 3]); r = q.uniform(.065, .10); palla(m, (R * np.sin(a), y, R * np.cos(a)), r, 'tela', (1.1, .62, 1.1), (5, 7), .10, k, tinta=.5); C.append((R * np.sin(a), y + r * .5, R * np.cos(a)))
+    for k in range(13): x, y, z = C[k % 11]; x += q.uniform(-.03, .03); z += q.uniform(-.03, .03); h = q.uniform(.14, .30); via = [(x, y, z), (x * 1.15, y + h * .7, z * 1.15), (x * 1.35 + .02, y + h, z * 1.35)]; stelo(m, via, .004, '#a8d8d8', 3); m.tingi('#c9f4ff'); palla(m, via[-1], q.uniform(.015, .023), 'ambra', (1, 1.3, 1), (4, 5), tinta=.95)
+    return m, dict(lato=256, ao=.25, piega=80)
+def falo():
+    """La pentola di chi cucina: sta sopra il fuoco che c'è già nella valle. Treppiede legato in cima, catena, paiolo di ferro col manico e il mestolo."""
+    m = Cosa(71); cima = A3(0, 1.62, 0)
+    for k in range(3): a = k * 2.094 + .5; d = A3(np.sin(a), 0, np.cos(a)); m.tingi('#b79a78'); m.trave(d * 1.06, cima - d * .16 + A3(0, .10, 0), .062, .062, strato='legno', smusso=.3, tinta=.42, storta=.02)
+    for k in range(3): corda(m, anello(cima - A3(0, .05 * k - .02, 0), .070 + .012 * k, n=11), .014)
+    for k in range(6): corda(m, anello(cima - A3(0, .13 + .075 * k, 0), .030, (1, 0, 0) if k % 2 else (0, 0, 1), 9, scala=(1, 1.3)), .007, '#4a4643', 4)
+    m.tingi('#4b4744'); y = .72; m.tornio([(0, y), (.13, y + .012), (.215, y + .075), (.235, y + .16), (.205, y + .245), (.225, y + .27), (.205, y + .272), (.185, y + .245), (.19, y + .215)], 18, 'ferro', tinta=.42, tappo=False); m.tingi('#b8702c'); m.tornio([(.192, y + .212), (.10, y + .220), (0, y + .216)], 14, 'fango', tinta=.55, tappo=False)
+    for k in range(7): a = k * 2.4; m.tingi(('#d98a3a', '#8fae4a', '#e8d3a0')[k % 3]); palla(m, (.11 * np.sin(a) * (k / 7) ** .5 * 1.3, y + .222, .11 * np.cos(a) * (k / 7) ** .5 * 1.3), .026, 'fango', (1.2, .6, 1), (4, 7), .2, k, tinta=.6)
+    t = np.linspace(-1.35, 1.35, 11); corda(m, np.stack([.222 * np.sin(t) / np.sin(1.35), y + .20 + .27 * (np.cos(t) - np.cos(1.35)) / (1 - np.cos(1.35)), 0 * t], -1), .009, '#4a4643', 5); m.tingi('#c9a878'); m.trave((.06, y + .20, .05), (.21, y + .55, .15), .022, .022, strato='legno', smusso=.3, tinta=.6); m.tingi(); return m, dict(ao=.5)
+
+COSE = dict(gallina_nera=gallina_nera, bancarella_stoffe=bancarella_stoffe, cassa=cassa, ceppo=ceppo, resina=resina, traccia=traccia, bastone=bastone, biglietto=biglietto, indizio=indizio, manichino=manichino, carro=carro, vena_rame=vena_rame, vena_argento=vena_argento, vena_ferro_nero=vena_ferro_nero, erba_salvia_del_borgo=erba_salvia_del_borgo, erba_menta_di_fiume=erba_menta_di_fiume, erba_radice_di_giada=erba_radice_di_giada, erba_fior_di_brace=erba_fior_di_brace, erba_muschio_lunare=erba_muschio_lunare, falo=falo)
 
 # ------------------------------------------------------------------ cottura
 def cuoci(nome, tex, lav, prova=False):
     import bpy
-    kit.pulisci(); sc = bpy.context.scene; m, opz = COSE[nome](); lato = opz.get('lato', 512); ob = kit.in_blender(m, nome, ao=False); me = ob.data; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2
+    kit.pulisci(); sc = bpy.context.scene; m, opz = COSE[nome](); lato = opz.get('lato', 512); ob = kit.in_blender(m, nome, ao=False, piega=opz.get('piega', 38)); me = ob.data; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2
     C = np.vstack(m.C); c = me.color_attributes.new('tinge', 'FLOAT_COLOR', 'POINT'); c.data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); Fi = np.vstack(m.F); strato = np.rint(np.vstack(m.Q)[Fi[:, 0], 2]).astype(int)
     # posto nel quadro: ogni faccia una volta sola, in proporzione alla sua grandezza
     uv = me.uv_layers.new(name='quadro'); me.uv_layers.active = uv; bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0, area_weight=.0, correct_aspect=False, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin_method='FRACTION', margin=2.5 / lato, rotate=True, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
