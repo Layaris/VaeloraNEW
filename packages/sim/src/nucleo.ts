@@ -194,6 +194,7 @@ export interface SistemaFamigli extends Sistema {
   /** danno in più del padrone contro `a` */ danno(e: Entita, a: Entita): number;
   /** il padrone ha avuto tanta esperienza da un mostro */ cresce(e: Entita, esperienza: number): void;
   /** le uova che lascia un mostro o una Pietra */ uova(caduto: Entita, di: Entita[]): { oggetto: Oggetto; di: Entita; dado: boolean }[];
+  /** ha preso un pesce che vuole una canna di questo grado: forse con lui sale un uovo */ pescato(e: Entita, canna: number): void;
   /** un uovo vinto al dado: la sua garanzia riparte */ avuto(e: Entita, id: string): void;
   rientra(e: Entita): void;
 }
