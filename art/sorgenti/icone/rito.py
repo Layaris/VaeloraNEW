@@ -41,42 +41,61 @@ def campana(n):
         fregio('M50 0 L58 12 L50 28 L42 12 Z', None, ORO, M, z=3, alt=5, bis=4, retro=False); rombo(50, 13, 4.6, c, M, z=8, forza=1); bronzea(50, 36, 28, 58, metallo('#ffe9b0', '#c08a34', '#4a280c', .28, .6, .8, met=.75), CUOIO_ROSSO, M, z=3, fasce=(.2, .62, .9), segni=8, luce=c); rombo(50, 118, 6, c, M, z=11, forza=1)
     if n == 52:  # mezzaluna d'ossidiana, campana nera con i segni accesi
         fregio('M50 128 C10 116 -6 66 22 4 C18 48 26 88 50 100 C74 88 82 48 78 4 C106 66 90 116 50 128 Z', ['M50 116 C22 106 8 74 16 38', 'M50 116 C78 106 92 74 84 38'], OSSIDIANA, M, alt=6, bis=5, w=1.8, fondo=ORO, bordo=2, matbordo=ORO, seme='luna')
+        for v in (1, -1): tubo(in3(specchiata(liscia([(50, 129), (76, 120), (93, 94), (97, 62), (90, 30), (78.6, 4)]), v), 1), 1.05, gemma(c, 2.2), M)   # il filo di luce
         tubo(in3(liscia([(21, 14), (34, 20), (50, 18), (66, 20), (79, 14)])), 2.4, ORO, M); bronzea(50, 32, 27, 58, OSSIDIANA, ORO, M, z=4, fasce=(.2, .62, .9), segni=8, luce=c); fregio('M50 100 L60 114 L62 126 L50 142 L38 126 L40 114 Z', None, ORO, M, z=6, alt=5, bis=4, retro=False); rombo(50, 120, 5.6, c, M, z=11, forza=1.1)
         for x, y, r in ((50, 4, 5), (37, 6, 2.6), (63, 6, 2.6)): rombo(x, y, r, c, M, forza=1.5, a=1.8)
     return 1, 3
 
 def ventaglio(n):
-    s = FASCE[n]; M = [matrice(sposta=(-50, 100, 0)), matrice((0, -10, -6))]; c = GEMME[n]; P = (50, 128)
-    def stecca(a, l, lar, mat, z, seme, orn=None, punta=0., **k):   # una stecca con la sua piega di stoffa, girata attorno al perno
-        g_ = f'M{-lar*.16} 0 L{lar*.16} 0 L{lar} {-l*.93} Q{lar*.5} {-l*(1+punta)} 0 {-l*(1+punta)} Q{-lar*.5} {-l*(1+punta)} {-lar} {-l*.93} Z'
-        return fregio(g_, orn, mat, [matrice((0, 9, -a), (P[0], -P[1], z)), *M], alt=2.6, bis=2.4, seme=seme, retro=False, **k)
-    lung = lambda a, su=118, lati=62: 1 / math.sqrt((math.cos(a * g) / su) ** 2 + (math.sin(a * g) / lati) ** 2)   # larga quanto la casella: le stecche di lato sono più corte
-    tubo(in3(liscia([(50, 122), (51 if n < 20 else 50, 150), (50, 184)])), (4.8, 4.6, 3.6), s.legno, M, rilievo=_legno_vivo if n < 20 else None); presa(s, 142, 172, 5.4, M, stile='nastro' if n > 10 else 'spira', mat1=s.st if n > 1 else CUOIO)
-    for y in (141, 173): ghiera(s, y - 2.5, y + 2.5, 5.6, M, mat=s.orn if n > 1 else BRUNITO)
-    tornito([(180, 3.4), (185, 5.8), (191, 4.2), (198, .2)], s.orn if n > 1 else BRUNITO, M)
-    if n == 1:   # stecche di legno e tela
-        A = np.linspace(-46, 46, 9)
-        for k, a in enumerate(A): stecca(a, lung(a), 9.5, TELA if k % 2 else SABBIA, k * .35, f'v{k}', [f'M0 -14 L0 {-lung(a)*.9}'], fondo=LEGNO, w=2.2)
-        presa(s, 118, 134, 6.4, M, stile='spira', mat1=CUOIO); nappa(62, 132, 34, TELA, M, z=8, nodo=CUOIO, w=4.5)
-    if n == 10:  # penne
-        for k, a in enumerate((-51, 51, -34, 34, -17, 17, 0)): stecca(a, lung(a, 122, 64), 10, (ROSSO, AVORIO)[(k // 2) % 2], k * .5, f'p{k}', [f'M0 -10 L0 {-lung(a)*.96}', *[f'M0 {-q} L{v*7.5} {-q-11}' for q in range(44, int(lung(a) * .84), 12) for v in (1, -1)]], punta=.08, fondo=OSSO, w=1.3)
-        for v in (1, -1): tubo(in3(specchiata(liscia([(50, 134), (64, 122), (72, 106)]), v), 7), (4.4, 3.4, .8), OSSO, M, rilievo=_legno_vivo)
-        rombo(50, 122, 8, c, M, z=8, forza=.95, a=1.4); presa(s, 130, 141, 6, M, stile='spira', mat1=ROSSO)
-    if n == 20:  # lamine di bronzo e seta verde, sonagli
-        A = np.linspace(-48, 48, 9)
-        for k, a in enumerate(A): stecca(a, lung(a), 9.8, BRONZO if k % 2 else VERDE, k * .3, f'b{k}', [f'M0 -20 L0 {-lung(a)*.9}'] if not k % 2 else [f'M-5 {-lung(a)*.78} L0 {-lung(a)*.9} L5 {-lung(a)*.78} L0 {-lung(a)*.66} Z'], punta=.05 if k % 2 else -.02, fondo=OTTONE, w=1.6)
-        fregio('M50 100 L60 114 L56 132 L50 138 L44 132 L40 114 Z', None, OTTONE, M, z=7, alt=4, bis=4, retro=False); cabochon(50, 118, 6.5, c, M, z=10, forza=1.1)
-        for v in (1, -1): anello(50 + 16 * v, 138, 4.6, 1, OTTONE, M, z=6); sonaglio(50 + 16 * v, 141, 5.5, OTTONE_VECCHIO, M, z=6)
-    if n == 32:  # seta rossa pieghettata, stecche d'oro
-        A = np.linspace(-50, 50, 11)
-        for k, a in enumerate(A): l = lung(a, 120, 64); stecca(a, l * (1 if k % 2 else .97), 8.8, ROSSO if k % 2 else ORO, k * .3, f'r{k}', [f'M-5.4 {-l*.8} Q0 {-l*.92} 5.4 {-l*.8}', f'M-4.6 {-l*.68} Q0 {-l*.78} 4.6 {-l*.68}', f'M0 -16 L0 {-l*.6}'] if k % 2 else [f'M0 -18 L0 {-l*.86}'], punta=.02 if k % 2 else .07, fondo=ORO if k % 2 else CUOIO_ROSSO, w=1.7)
-        fregio('M50 92 L62 112 L74 118 L62 126 L50 142 L38 126 L26 118 L38 112 Z', ['M50 100 L58 114', 'M50 100 L42 114'], ORO, M, z=8, alt=5, bis=4, retro=False, fondo=CUOIO_ROSSO); rombo(50, 118, 7, c, M, z=13, forza=1.05, a=1.4); tubo(in3(liscia([(50, 134), (62, 140), (66, 148)]), 7), 1, ROSSO, M); nappa(66, 146, 38, ROSSO, M, z=8, nodo=ORO, w=5)
-    if n == 52:  # lame d'ossidiana orlate d'oro
-        A = np.linspace(-50, 50, 9)
-        for k, a in enumerate(A):
-            l = lung(a, 116, 62); w = 9.4; d = f'M-1.6 0 L1.6 0 L{w} {-l*.8} L{w*.55} {-l*.9} L0 {-l*1.07} L{-w*.55} {-l*.9} L{-w} {-l*.8} Z'; Mk = [matrice((0, 9, -a), (P[0], -P[1], k * .35)), *M]
-            fregio(d, [f'M0 -26 L0 {-l*.62}'], OSSIDIANA if k % 2 else VIOLA, Mk, alt=3, bis=2.6, seme=f'o{k}', retro=False, fondo=ORO, w=1.5, bordo=1.5, matbordo=ORO); rombo(0, -l * .78, 3.2, c, Mk, z=2.6, forza=1.5, a=1.8)
-        fregio('M50 92 C70 98 80 116 74 134 C70 122 62 118 50 118 C38 118 30 122 26 134 C20 116 30 98 50 92 Z', None, OSSIDIANA, M, z=8, alt=5, bis=4, bordo=1.6, matbordo=ORO, retro=False); fregio('M50 108 L58 120 L50 140 L42 120 Z', None, ORO, M, z=11, alt=4, retro=False); rombo(50, 121, 5.4, c, M, z=15, forza=1.1)
+    """carta o seta tesa tra le stecche, a pieghe vere; inclinato come le altre armi. Il 32 è un'altra sagoma: seta ricamata in una cornice a cinque lobi"""
+    s = FASCE[n]; M = [matrice(sposta=(-50, 100, 0)), matrice((0, -8, 0))]; c = GEMME[n]
+    ASSE = 14; P = (26, 136) if n != 32 else (32, 136); T = [matrice((0, 0, -ASSE), (P[0], -P[1], 0)), *M]   # da qui in poi si disegna diritti: perno in (0, 0), su = y negativa
+    tubo(in3(liscia([(0, -4), (.6 if n < 20 else 0, 26), (0, 52)])), (5, 5, 4.2), s.legno, T, rilievo=_legno_vivo if n < 20 else None); presa(s, 10, 41, 5.8, T, x=0, stile='nastro' if n > 10 else 'spira', mat1=s.st if n > 1 else CUOIO)
+    for y in (9, 42): tornito([(y - 2.5, 5.2), (y - 1.6, 6.4), (y + 1.6, 6.4), (y + 2.5, 5.2)], s.orn if n > 1 else BRUNITO, T, 0, 1)
+    tornito([(48, 3.8), (53, 6.6), (58, 4.6), (66, .2)], s.orn if n > 1 else BRUNITO, T, 0, 1)
+    if n == 32:
+        CY = -66
+        def cinque(r): t = np.linspace(0, 2 * math.pi, 361)[:-1]; q = r * (.9 + .16 * np.abs(np.cos(2.5 * t)) ** .55); return np.stack([np.sin(t) * q * .92, CY - np.cos(t) * q * 1.2], 1)
+        chiudi = lambda l: np.concatenate([l, l[:2]])
+        fregio([cinque(47)], [chiudi(cinque(38))], ROSSO, T, z=1, alt=1.8, bis=6, w=1.1, seme='seta', fondo=ORO, retro=False)
+        foglia = lambda x, y, a, l, w: np.array([(x + math.cos(a * g) * u - math.sin(a * g) * v, y + math.sin(a * g) * u + math.cos(a * g) * v) for u, v in [(l * t, w * math.sin(math.pi * t ** .7)) for t in np.linspace(0, 1, 16)] + [(l * t, -w * math.sin(math.pi * t ** .7)) for t in np.linspace(1, 0, 16)[1:-1]]])
+        d_oro = dict(mat=ORO, M=T, alt=1.6, bis=1.4, w=.8, retro=False)
+        for v in (1, -1):   # la fenice: due ali di piume, tre piume di coda, corpo e testa
+            for k, (a, l) in enumerate(((-72, 40), (-54, 40), (-35, 36), (-15, 29))): a = a if v > 0 else 180 - a; fregio([foglia(5 * v, CY + 8, a, l, 4.2)], None, z=3 + k * .5, seme=f'ala{k}{v}', **d_oro)
+            a = 62 if v > 0 else 118; fregio([foglia(2 * v, CY + 16, a, 24, 3.2)], None, z=3, seme=f'coda{v}', **d_oro)
+        fregio([foglia(0, CY + 16, 90, 26, 3.4)], None, z=3.4, seme='coda', **d_oro)
+        fregio(f'M0 {CY-24} C5 {CY-24} 7 {CY-18} 4 {CY-13} C9 {CY-4} 9 {CY+10} 0 {CY+24} C-9 {CY+10} -9 {CY-4} -4 {CY-13} C-6 {CY-17} -10 {CY-18} -14 {CY-16} C-11 {CY-22} -6 {CY-24} 0 {CY-24} Z', None, z=6, seme='corpo', mat=ORO, M=T, alt=3, bis=3, retro=False); rombo(0, CY + 4, 3.6, c, T, z=9, forza=.9)
+        for v, a in ((-1, -112), (0, -90), (1, -68)): fregio([foglia(0, CY - 22, a, 12, 1.5)], None, z=5, seme=f'cr{v}', **d_oro)
+        bordo = chiudi(cinque(47.5)); tubo(in3(bordo, 3), 3, ORO, T, rilievo=lambda F, t: F.cordone([np.stack([np.sin(F.y * .45) * 2.4, F.y], 1)], .9, .8))
+        for t in range(5): a = (t * 72 + 36) * g; rombo(math.sin(a) * 47.5 * .9 * .92, CY - math.cos(a) * 47.5 * .9 * 1.2, 3.6, c, T, z=7, forza=.9, a=1.3)
+        fregio('M0 -26 L9 -10 L22 -4 L10 3 L0 14 L-10 3 L-22 -4 L-9 -10 Z', ['M0 -20 L7 -6', 'M0 -20 L-7 -6'], ORO, T, z=8, alt=5, bis=4, retro=False, fondo=CUOIO_ROSSO); rombo(0, -5, 6.4, c, T, z=13, forza=1.05, a=1.4); tubo(in3(liscia([(4, 8), (15, 9), (18, 16)]), 7), 1, ROSSO, T); nappa(P[0] + 14, P[1] + 20, 38, ROSSO, M, z=8, nodo=ORO, w=5.4)
+        return 1, 2
+    A0, A1, N = {1: (-25, 25, 9), 10: (-25, 25, 7), 20: (-25, 25, 9), 52: (-25, 25, 7)}[n]; R = {1: 122, 10: 116, 20: 122, 52: 110}[n]; r0 = R * .36
+    ang = lambda x, y: np.degrees(np.arctan2(x, -y)); piega = lambda x, y: (np.abs(((ang(x, y) - A0) / (A1 - A0) * N) % 1 - .5) * 2 - .5) * 6 * np.hypot(x, y) / R   # zig zag vero tra una stecca e l'altra
+    pol = lambda a, r: (math.sin(a * g) * r, -math.cos(a * g) * r); arco_ = lambda r, a0=A0, a1=A1, k=80: np.array([pol(a, r) for a in np.linspace(a0, a1, k)]); passo = (A1 - A0) / N
+    orlo = arco_(R) if n in (1, 20) else np.array([q for k in range(N) for q in ([pol(A0 + passo * (k + t), R * (1 + (.13 if n == 52 else .05) * (1 - abs(2 * t - 1)) ** (1 if n == 52 else .5))) for t in np.linspace(0, 1, 12, endpoint=False)])] + [pol(A1, R)])
+    foglio = np.concatenate([orlo, arco_(r0)[::-1]]); mat, filo, filo2 = {1: (TELA, LEGNO, CUOIO), 10: (AVORIO, ROSSO, ROSSO), 20: (VERDE, OTTONE, OTTONE), 52: (VIOLA, ORO, ORO)}[n]
+    segni = [arco_(R * .93), arco_(r0 + 4)]
+    if n == 1: segni += [np.array(liscia([pol(a, R * q) for a, q in ((-23, .56), (-16, .7), (-11, .62), (-3, .82), (4, .66), (10, .75), (16, .6), (23, .68))]))]   # un filo di montagne a inchiostro
+    if n == 10: segni += [np.array([pol(a, r0 + 8), pol(a, R * .88)]) for a in np.linspace(A0 + passo / 2, A1 - passo / 2, N)] + [np.array([pol(a + v * 2, R * (q + .07)), pol(a, R * q), pol(a - v * 2, R * (q + .07))]) for a in np.linspace(A0 + passo / 2, A1 - passo / 2, N) for q in (.52, .64, .76) for v in (1,)]
+    if n == 20: segni += [np.array(liscia([pol(a, R * (.8 + .035 * math.sin(a * 1.1 + f))) for a in np.linspace(A0, A1, 40)])) for f in (0, 3.14)] + [np.array([pol(a + q * 3.4 * math.sin(t), R * .59 + q * 11 * math.cos(t) * (1 if math.cos(t) > 0 else .7)) for t in np.linspace(0, 2 * math.pi, 31)]) for a in (-16, 0, 16) for q in (1, .45)]
+    if n == 52: segni += [np.array([pol(a, R * .52), pol(a + 2.2, R * .7), pol(a, R * .88), pol(a - 2.2, R * .7), pol(a, R * .52)]) for a in np.linspace(A0 + passo / 2, A1 - passo / 2, N)]
+    luce = dict(bordo=2.2, matbordo=gemma(c, 1.6)) if n == 52 else dict(bordo=2.6, matbordo=filo2)
+    fregio([foglio], segni, mat, T, alt=1, bis=1.2, w=1.5 if n > 1 else 1.1, seme='carta', fondo=filo, retro=False, mappa=lambda x, y, h: (x, -y, h * .8 + piega(x, y) + 3), **luce)
+    for k in range(N + 1):   # le stecche: sotto la carta restano in vista fino a dove comincia, le due di fuori la chiudono
+        a = A0 + passo * k; fuori_ = k in (0, N); l = R * (1.02 if fuori_ else .44); w = 3.6 if fuori_ else 1.9; Mk = [matrice((0, 0, -a), (0, 0, 0)), *T]
+        fregio(f'M{-w*.5} 6 L{w*.5} 6 L{w} {-l*.9} L0 {-l} L{-w} {-l*.9} Z', [f'M0 -8 L0 {-l*.9}'] if fuori_ else None, {1: s.legno, 10: OSSO, 20: BRONZO, 52: OSSIDIANA}[n], Mk, z=5.5 if fuori_ else 1.5 + (k % 2) * .5, alt=2.6 if fuori_ else 1.6, bis=1.6, w=1, seme=f's{k}', fondo=s.orn if n > 1 else None, retro=False, **(dict(bordo=1.1, matbordo=ORO) if fuori_ and n == 52 else {}))
+    if n == 1: presa(s, -8, 9, 6, T, x=0, stile='spira', mat1=CUOIO); tubo(in3(liscia([(4, 2), (13, 3), (16, 10)]), 8), .9, CUOIO, T); nappa(P[0] + 13, P[1] + 13, 36, TELA, M, z=9, nodo=CUOIO, w=5)
+    if n == 10:
+        for k, a in enumerate((-30, 26)): penna(P[0] + (k * 2 - 1) * 8, P[1] + 8, 40, a, (AVORIO, ROSSO)[k], M, z=9)
+        for v in (1, -1): tubo(in3(specchiata(liscia([(50, 8), (62, -2), (70, -15)]), v), 8) - np.array([50, 0, 0]), (4, 3.2, .8), OSSO, T, rilievo=_legno_vivo)
+        rombo(0, -3, 7.6, c, T, z=11, forza=.95, a=1.4)
+    if n == 20:
+        fregio('M0 -26 L9 -12 L6 6 L0 12 L-6 6 L-9 -12 Z', None, OTTONE, T, z=8, alt=4, bis=4, retro=False); cabochon(0, -7, 6.2, c, T, z=11, forza=1.1)
+        for v in (1, -1): anello(14 * v, 12, 4.4, 1, OTTONE, T, z=7); sonaglio(14 * v, 15, 5.4, OTTONE_VECCHIO, T, z=7)
+    if n == 52:
+        tubo(in3(orlo * 1.004, 4), .9, gemma(c, 2.2), T)   # il filo di luce segue l'orlo
+        fregio('M0 -30 C16 -26 24 -10 19 7 C15 -4 8 -8 0 -8 C-8 -8 -15 -4 -19 7 C-24 -10 -16 -26 0 -30 Z', None, OSSIDIANA, T, z=9, alt=5, bis=4, bordo=1.6, matbordo=ORO, retro=False); fregio('M0 -16 L8 -4 L0 15 L-8 -4 Z', None, ORO, T, z=12, alt=4, retro=False); rombo(0, -3, 5.4, c, T, z=16, forza=1.15)
     return 1, 2
 
 FORME = {'campana': (campana, T5, {'alone': .3}), 'ventaglio': (ventaglio, T5, {'alone': .3})}
