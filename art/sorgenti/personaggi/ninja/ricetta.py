@@ -17,9 +17,9 @@ braccia.asse = asse_
 busto.campo_gilet = abiti.campo_giacca
 def costruisci(dati, faretra=True):
     ob, ao, parti = corpo.crea_corpo(dati); c = vestiti.Corpo(ob, ao); pz = []; c.capelli_campo, c.testa0 = capelli.campo, np.array(ao.data.bones['head'].head_local)
-    abiti.giacca(c, pz); abiti.maniche(c, pz); abiti.vita(c, pz); abiti.pantaloni(c, pz); abiti.falde(c, pz); abiti.gamba(c, pz); abiti.bracciali(c, pz); braccia.crea(c) if False else None; vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); abiti.spallacci(c, pz); abiti.pugnali(c, pz)
+    abiti.giacca(c, pz); abiti.maniche(c, pz); abiti.vita(c, pz); abiti.pantaloni(c, pz); abiti.falde(c, pz); abiti.cosciale(c, pz); abiti.gamba(c, pz); abiti.bracciali(c, pz); braccia.crea(c) if False else None; vestiti.pelle(c, pz); vestiti.occhi(c, pz, parti); abiti.spallacci(c, pz); abiti.pugnali(c, pz)
     if faretra: abiti.faretra(c, pz)
-    abiti.cappuccio(c, pz); abiti.maschera(c, pz); capelli.crea(c, pz)
+    abiti.rientra(c, pz); abiti.cappuccio(c, pz); abiti.maschera(c, pz); capelli.crea(c, pz)
     H0, dm, Lm, lat, su = c.mano; g = json.load(open(os.path.join(comune.G, 'ossa-teli.json'))); extra = {n: (pa, np.array(h), np.array(t)) for n, (pa, h, t) in g.items()}; pr = H0 + dm * Lm * .92 - su * .036; s = V(-1, 1, 1); ag = {'presa_l': ('hand_l', pr, pr + lat * .1), 'presa_r': ('hand_r', pr * s, (pr + lat * .1) * s), 'schiena': ('spine_03', V(.10, .17, 1.45), V(-.02, .17, 1.35))}
     T = {**extra, **{k: ('head', *x) for k, x in capelli.OSSA.items()}, **ag}; bpy.context.view_layer.objects.active = ao; bpy.ops.object.mode_set(mode='EDIT'); E = ao.data.edit_bones
     for n, (pa, h, t) in T.items(): e = E.new(n); e.head, e.tail = Vector(h), Vector(t); e.roll = 0

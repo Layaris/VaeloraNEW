@@ -9,7 +9,7 @@ TIPI = 6
 def attaccatura(phi):   # linea dei capelli: 0 = fronte (con la punta al centro), pi = nuca. Misure prima della scala della testa
     return np.interp(np.abs(phi), [0, .16, .42, .72, .98, 1.18, 1.34, 1.52, 1.70, 1.92, 2.3, 3.15], [1.812, 1.820, 1.822, 1.804, 1.776, 1.750, 1.750, 1.784, 1.770, 1.716, 1.684, 1.676])
 def campo(x, y, z):
-    phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .0035 * np.sin(phi * 61 + z * 90) + .004 * np.sin(phi * 143 + z * 160)) / .011 + .5, 0, 1)
+    phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .007 * (np.abs(phi) < 1.0) + .003 * np.sin(phi * 23) + .0035 * np.sin(phi * 61 + z * 90) + .004 * np.sin(phi * 143 + z * 160)) / .011 + .5, 0, 1)
 def _ossa():      # le ossa dei capelli sono quelle del Guerriero, con la SUA scala: le mosse e le molle non cambiano
     g = comune.carica('volto.py', 'volto_g'); s = lambda *a: g.scala(np.array([a]), np.ones(1), V(0, -.0488, 1.7010))[0]
     return {'capelli_ciuffo': (s(.0, -.150, 1.845), s(.012, -.190, 1.775)), 'capelli_alto': (s(0, -.05, 1.86), s(0, -.045, 1.945)), 'capelli_nuca': (s(0, .055, 1.72), s(0, .075, 1.64))}
@@ -23,7 +23,7 @@ def crea(c, pz):
         for _ in range(18): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * pelle_(d))[2] > z else (a, m)
         return a
     # cuffia: la massa liscia sotto le ciocche, più alta in cima; l'orlo lo ritaglia la pittura a fili
-    n, m = 44, 15; PH = np.linspace(-math.pi, math.pi, n + 1); TM = np.array([th_orlo(p, .007) for p in PH]); F = np.linspace(.02, 1, m); q = np.zeros((m, n + 1, 3)); spess = lambda d, f: .0035 + .0085 * (1 - liscio(.45, 1.0, f)) + .007 * liscio(.2, .8, d @ LEGA)
+    n, m = 44, 15; PH = np.linspace(-math.pi, math.pi, n + 1); TM = np.array([th_orlo(p, .007) for p in PH]); F = np.linspace(.02, 1, m); q = np.zeros((m, n + 1, 3)); spess = lambda d, f: .0016 + .0104 * (1 - liscio(.45, 1.0, f)) + .007 * liscio(.2, .8, d @ LEGA)
     for i in range(m):
         for k in range(n + 1): d = verso(PH[k], F[i] * TM[k]); q[i, k] = O + d * (pelle_(d) + spess(d, F[i]))
     q[:, -1] = q[:, 0]; q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4; me = griglia('massa', q, 'massa', dens=1.5, angolo=180, alfa=True, doppia=True); orienta(me, q.reshape(-1, 3) - O); me.pesi = {'head': np.ones(len(me.v))}; pz.append(me); cuffia = bvh_pezzi(me)
@@ -44,9 +44,9 @@ def crea(c, pz):
     def tirata(phi, giu_, larg, alza, arriva=1.0, storta=0.):
         th = th_orlo(phi, giu_); d0 = verso(phi, th); P = []; ax = norm(np.cross(d0, LEGA) + 1e-6); an = math.acos(np.clip(d0 @ LEGA, -1, 1)); n = 9
         for t in np.linspace(0, arriva, n):
-            s = math.sin(an); d = (math.sin((1 - t) * an) * d0 + math.sin(t * an) * LEGA) / max(s, 1e-4); d = norm(d + V(0, 0, .16) * math.sin(math.pi * t) * liscio(.5, 1.4, abs(phi)) * liscio(2.9, 2.2, abs(phi)) + ax * storta * math.sin(math.pi * t)); r = raggio(cuffia, O, d, maxd=.3) or pelle_(d) + .006; P.append(O + d * (r + .0005 + alza * math.sin(math.pi * min(1, t * 1.1)) ** .7 + .010 * t ** 4))
+            s = math.sin(an); d = (math.sin((1 - t) * an) * d0 + math.sin(t * an) * LEGA) / max(s, 1e-4); d = norm(d + V(0, 0, .16) * math.sin(math.pi * t) * liscio(.5, 1.4, abs(phi)) * liscio(2.9, 2.2, abs(phi)) + ax * storta * math.sin(math.pi * t)); r = raggio(cuffia, O, d, maxd=.3) or pelle_(d) + .006; rp = pelle_(d) + .0012; r = rp + (r - rp) * liscio(.0, .16, t); P.append(O + d * (r + .0005 + alza * math.sin(math.pi * min(1, t * 1.1)) ** .7 + .010 * t ** 4))
         posa(P, larg, int(u(0, 5)), testa, costa=.26, prof_=[.10, .62, .95, 1, .80, .58, .42])
-    for giro_, (n, la, gi, al) in enumerate(((46, .024, .003, .0008), (36, .026, -.006, .0030), (26, .022, -.022, .0055))):
+    for giro_, (n, la, gi, al) in enumerate(((56, .019, .004, .0006), (36, .026, -.006, .0030), (26, .022, -.022, .0055))):
         for i in range(n): phi = -math.pi + 2 * math.pi * (i + .5 + .3 * giro_) / n + j(.05); tirata(phi, gi + j(.004), la * u(.75, 1.25), al * u(.7, 1.4), 1.0, j(.06))
     # nodo: cordone rosso, tre giri
     ax = norm(LEGA + V(0, .25, .10)); e1 = norm(np.cross(ax, V(1, 0, 0))); e2 = np.cross(ax, e1); L = []; th = np.linspace(0, 2 * math.pi, 17); R_ = .0165 if VAR == 'a' else .0190

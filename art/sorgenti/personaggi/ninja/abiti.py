@@ -21,7 +21,8 @@ def fodera(p, spess, nome, mat, dens=.5):
 def g_manica(z): return interp(z, [1.27, 1.300, 1.328, 1.367, 1.412, 1.470, 1.528, 1.580, 1.65], [.6, .30, .220, .205, .204, .210, .216, .210, .20])
 def g_scollo(z): return interp(z, [1.300, 1.36, 1.42, 1.482, 1.524, 1.58, 1.60], [-.05, .012, .032, .050, .066, .080, .084])
 def campo_giacca(P):
-    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.590, np.hypot(x, y - .005) - .074, 1.0); return np.minimum.reduce([a, s, n, z - 1.08])
+    x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; a = g_manica(z) - x; s = np.where(y < .0, x - g_scollo(z), 1.0); n = np.where(z > 1.590, np.hypot(x, y - .005) - .118, 1.0)      # sotto il cappuccio la giacca si ferma prima: niente che buca
+    return np.minimum.reduce([a, s, n, z - 1.08])
 def guscio(c, nome, mat, fuori, giri, campo, dens):
     """Copia della pelle, lisciata e spinta fuori: la base di ogni capo aderente. Usa le UV del corpo."""
     tieni = [i for i, q in enumerate(c.f) if 1.04 < c.v[list(q)].mean(0)[2] < 1.66 and abs(c.v[list(q)].mean(0)[0]) < .32]; uv2, f2, k = [], [], {}
@@ -41,9 +42,9 @@ def giacca(c, pz):
     g, vs = guscio(c, 'giacca', 'giacca', onde, 16, campo_giacca, 1.15); c.t_gilet = bvh(vs, c.f); c.vs = vs; pz.append(g); t = c.t_gilet
     su = lambda P: vicino(t, np.asarray(P, float))[0]
     # collo a scialle: due risvolti veri che si incrociano, il sinistro sopra
-    L = [(.080, .055, 1.590), (.086, .0, 1.585), (.084, -.055, 1.560), (.074, -.10, 1.510), (.056, -.13, 1.450), (.026, -.15, 1.375), (-.016, -.15, 1.300), (-.062, -.14, 1.235), (-.098, -.12, 1.180)]
+    L = [(.084, -.062, 1.545), (.074, -.10, 1.510), (.056, -.13, 1.450), (.026, -.15, 1.375), (-.016, -.15, 1.300), (-.062, -.14, 1.235), (-.098, -.12, 1.180)]
     for nome, m, n, h in (('bavero_r', V(-1, 1, 1), 28, .0065), ('bavero_l', V(1, 1, 1), 32, .0125)):
-        q = np.array(L if nome.endswith('l') else L[:7]) * m; Q = curva(q, n)
+        q = np.array(L if nome.endswith('l') else L[:5]) * m; Q = curva(q, n)
         for _ in range(2): Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
         Q = su(Q); b = nastro(nome, Q, interp(np.linspace(0, 1, n), [0, .25, .7, 1], [.040, .046, .054, .050]), t, 'bavero', alto=h, dentro=.0, nu=5, bombato=.0025, dens=1.3); pz.append(W(b))
     # giromanica: bordo spesso della giacca senza maniche sopra le maniche corte
@@ -73,12 +74,24 @@ def vita(c, pz):
     for j in range(n):
         for i in range(n): h = c.t_cin.ray_cast(Vector((X[j, i], -.5, Z[j, i])), Vector((0, 1, 0))); Y[j, i] = h[0].y if h[0] is not None else -.14
     for _ in range(12): Y[1:-1, 1:-1] = (Y[:-2, 1:-1] + Y[2:, 1:-1] + Y[1:-1, :-2] + Y[1:-1, 2:]) / 4
-    p = griglia('rondine', np.stack([X, Y - .004 - H * w * .16, Z], -1), 'rondine', uv=np.stack([U * w, T * w], -1), dens=2.4, angolo=80, inverti=True); p.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, .012, 0)); pz.append(W(p))
+    p = griglia('rondine', np.stack([X, Y - .008 - H * w * .16, Z], -1), 'rondine', uv=np.stack([U * w, T * w], -1), dens=2.4, angolo=80, inverti=True); p.att['tav'] = np.stack([U.ravel(), T.ravel()], 1); ritaglia(p, M.ravel() - .5); bordo_giu(p, V(0, .012, 0)); pz.append(W(p))
 
 # ------------------------------------------------------------------ falde: corte ai lati, dietro due punte lunghe a coda di rondine
+def intero(p):
+    """Il ritaglio a volte lascia un triangolino staccato: resta solo il pezzo più grande."""
+    from geo import pulisci
+    g = list(range(len(p.v)))
+    def r(i):
+        while g[i] != i: g[i] = g[g[i]]; i = g[i]
+        return i
+    for q in p.f:
+        for i in q[1:]: g[r(i)] = r(q[0])
+    c = {}
+    for q in p.f: c.setdefault(r(q[0]), []).append(q)
+    p.f = max(c.values(), key=len); return pulisci(p)
 def _sotto_fascia(p):
     """In vita la stoffa entra sotto la fascia: l'attacco non si vede mai."""
-    k = liscio(1.100, 1.128, p.v[:, 2])[:, None]; o = p.v * V(1, 1, 0); p.v -= norm(o) * .020 * k; return p
+    intero(p); k = liscio(1.100, 1.128, p.v[:, 2])[:, None]; o = p.v * V(1, 1, 0); p.v -= norm(o) * .020 * k; return p
 def falde(c, pz):
     lung = 1.15 if ricca() else 1.0; tc = c.t_cal
     def pann(nome, mat, a0, a1, giu, sag, cont, marg, pg, nv=10, nu=13, **k): return telo(c, nome, mat, arco(1.146, a0, a1, .150, 9, -.004, .128), giu, nv, nu, sag, cont, 'falda_l', 2, marg=marg, pieghe=pg, urto=tc, alfa=False, dens=1.2, ossa=False, apre=.30, **k)
@@ -97,7 +110,7 @@ def falde(c, pz):
         pz += [q, f]
     if ricca():      # secondo strato, più lungo e leggero, velo grigio argento
         for l, s in (('l', 1), ('r', -1)):
-            q = telo(c, 'velo_' + l, 'velo', arco(1.134, 1.55 * s, 2.75 * s, .152, 9, -.004, .132), .86, 22, 9, .030, lambda u, v: np.minimum(1.04 * (1 - np.clip((v - .1) / .92, 0, 1) ** 1.6) + .06 - np.abs(u - interp(v, [0, 1], [.5, .30])) * 2, 1 - v), 'strac_' + l, 3, urto=t2, marg=.024, svasa=.25, pieghe=(1.6, .020), dens=.8, alfa=True, apre=.40, ossa=False, fase=s)
+            q = telo(c, 'velo_' + l, 'velo', arco(1.134, 1.55 * s, 2.75 * s, .152, 9, -.004, .132), .90, 22, 11, .030, lambda u, v: np.minimum(1.06 * (1 - np.clip((v - .1) / .87, 0, 1.2) ** 1.5) + .0 - np.abs(u - interp(v, [0, 1], [.5, .30])) * 2, .99 - v - .42 * np.abs(u - .30)), 'strac_' + l, 3, urto=t2, marg=.024, svasa=.25, pieghe=(1.6, .020), dens=.8, alfa=True, apre=.40, ossa=False, fase=s)
             _sotto_fascia(q)
             if s < 0: q.gemello = da(pz, 'velo_l'); q.uv = q.uv / q.uv.max(0) * q.gemello.uv.max(0)
             pz.append(q)
@@ -115,8 +128,11 @@ def falde(c, pz):
 def pantaloni(c, pz):
     #          z     avanti dietro fuori  dentro  centro x  y
     gambe.AGIO = [(1.135, .104, .106, .098, .10, .075, .0), (1.0, .102, .112, .102, .10, .092, .005), (.90, .098, .108, .099, .098, .110, .0), (.80, .096, .102, .099, .098, .122, -.006), (.715, .094, .098, .099, .094, .132, -.012), (.65, .094, .097, .099, .092, .140, -.018), (.60, .094, .097, .099, .094, .146, -.022), (.560, .094, .097, .099, .096, .150, -.022), (.530, .090, .094, .094, .094, .153, -.022), (.503, .080, .085, .084, .086, .155, -.018), (.488, .070, .074, .074, .076, .156, -.014), (.490, .062, .064, .064, .066, .156, -.010), (.505, .058, .060, .060, .062, .156, -.010)]
-    gambe.AGIO = [(k[0], *[q * (1 if k[0] > 1.05 else .92) for q in k[1:5]], *k[5:]) for k in gambe.AGIO]; v = gambe.pieghe; gambe.pieghe = lambda z, a: .46 * v(z, a); gambe.pantaloni(c, pz); gambe.pieghe = v
+    gambe.AGIO = [(k[0], *[q * (1 if k[0] > 1.05 else .89) for q in k[1:5]], *k[5:]) for k in gambe.AGIO]; v = gambe.pieghe; gambe.pieghe = lambda z, a: .46 * v(z, a); gambe.pantaloni(c, pz); gambe.pieghe = v
+    for p in pz:
+        if p.nome in ('calzone_l', 'calzone_r'): s = 1 if p.nome[-1] == 'l' else -1; p.v[:, 0] = s * np.maximum(s * p.v[:, 0], .011 * liscio(.955, .925, p.v[:, 2]) * liscio(.60, .70, p.v[:, 2]))      # fra le cosce passa un filo d'aria, senza pezzetti che si toccano
 RG = [(.517, .062, .064, .063, .010), (.505, .064, .068, .066, .012), (.47, .065, .073, .069, .016), (.432, .064, .078, .071, .018), (.38, .061, .073, .067, .016), (.32, .054, .063, .058, .012), (.26, .048, .053, .050, .005), (.215, .046, .049, .046, .002), (.17, .047, .049, .046, .0), (.12, .048, .048, .045, .0)]
+RG = [(z, *[q * interp(z, [.12, .20, .30, .50], [1, .97, .92, .94]) for q in k], c) for z, *k, c in RG]
 def gamba(c, pz):
     K = np.array(sorted(RG)); a = np.linspace(-math.pi, math.pi, 31); z = np.linspace(.517, .11, 30); rr = [np.interp(z, K[:, 0], K[:, i]) for i in range(1, 5)]; ax = gambe.ax; L = []; nz = len(z)
     giro = .0030 * np.abs(np.sin((z[:, None] / .052 + a[None] / (2 * np.pi)) * np.pi)) ** .5      # le fasce salgono a spirale: ogni giro copre il bordo di quello sotto
@@ -133,7 +149,7 @@ def gamba(c, pz):
         A_ = np.linspace(-math.pi, math.pi, 28, endpoint=False); Pp = np.array([centro(q0) * V(1, 1, 0) + V(0, 0, q0) + V(math.sin(t), -math.cos(t), 0) * (rad(q0, t) + .003) for t in A_]); L.append(fissa(nastro(nome, Pp, la, ts, 'cuoio_n', alto=.0055, dentro=.0, nu=3, chiuso=True, dens=.9), 'calf_l'))
     # stivale morbido: la tomaia e la suola del Guerriero, più magre e senza ferro
     for q in gambe.scarpa(c):
-        if q.nome in ('tomaia_l', 'suola_l', 'sotto_l'): x0 = interp(q.v[:, 1], [-.225, -.12, .08], [.209, .214, .204]); q.v[:, 0] = x0 + (q.v[:, 0] - x0) * .86; q.v[:, 2] *= interp(q.v[:, 1], [-.20, -.10, 0], [.80, .84, 1.]); q.mat = {'tomaia_l': 'stivale', 'suola_l': 'suola', 'sotto_l': 'suola'}[q.nome]; L.append(q)
+        if q.nome in ('tomaia_l', 'suola_l', 'sotto_l'): x0 = interp(q.v[:, 1], [-.225, -.12, .08], [.209, .214, .204]); q.v[:, 0] = x0 + (q.v[:, 0] - x0) * .86; q.v[:, 2] *= interp(q.v[:, 1], [-.20, -.10, 0], [.80, .84, 1.]); q.v[:, 1] = np.where(q.v[:, 1] < -.10, -.10 + (q.v[:, 1] + .10) * .87, q.v[:, 1]); q.mat = {'tomaia_l': 'stivale', 'suola_l': 'suola', 'sotto_l': 'suola'}[q.nome]; L.append(q)
     for p in L: pz.append(p)
     for p in L: pz.append(p.specchia(p.nome[:-2] + '_r'))
 
@@ -194,6 +210,11 @@ def _anelli(TH, tab, m):
     for i, a in enumerate(w):
         j = min(np.searchsorted(k, a, 'right') - 1, len(k) - 2); t = (a - k[j]) / (k[j + 1] - k[j]); t = t * t * (3 - 2 * t); P = M[j] * (1 - t) + M[j + 1] * t; Q = curva(P, m); out[:, i] = Q
     return out
+def rientra(c, pz):
+    """Le spalle nascoste dal cappuccio rientrano di poco più di un centimetro: non bucano la stoffa nemmeno quando si muove."""
+    for p in pz:      # l'isola del volto si porta dietro due pezzetti di pelle dell'inguine: via
+        if p.nome == 'testa': p.f = [q for q in p.f if p.v[list(q), 2].min() > 1.40]; pulisci(p)
+    p = da(pz, 'scollo'); N = normali_unite(p.v, p.f); x, y, z = p.v.T; r = np.hypot(x, y - .01); p.v = p.v - N * (.014 * liscio(.060, .080, r) * liscio(1.47, 1.51, z) * liscio(1.625, 1.605, z))[:, None]
 def cappuccio(c, pz):
     """Il cappuccio sta giù: davanti è uno scialle che copre la gola, dietro cade a sacca. Pieghe vere, scolpite nella rete."""
     n, m = 65, 23; TH = np.linspace(-math.pi, math.pi, n); g = 1.0 if not ricca() else .86
@@ -206,8 +227,8 @@ def cappuccio(c, pz):
     G = np.stack([np.sin(TH)[None] * r, y0 - np.cos(TH)[None] * r, z], -1); t = bvh_pezzi(*[p for p in pz if p.nome.startswith(('giacca', 'bavero', 'manica', 'scollo', 'faretra_tracolla'))])
     for j in range(m):
         for i in range(n):
-            if j < 3: continue
-            o = V(0, .010, G[j, i, 2]); d = G[j, i] - o; L = np.linalg.norm(d); d = d / L; h = raggio(t, o, d, maxd=.35, ultimo=True); G[j, i] = o + d * max(L, (h or 0) + (.007 + .008 * (1 - v[j, 0]))) + d * .0135 * pie[j, i]
+            if j < 1: continue
+            o = V(0, .010, G[j, i, 2]); d = G[j, i] - o; L = np.linalg.norm(d); d = d / L; h = raggio(t, o, d, maxd=.35, ultimo=True); G[j, i] = o + d * max(L, (h or 0) + (.009 + .006 * (1 - v[j, 0]))) + d * .021 * pie[j, i]
     G[1:-1] = (G[:-2] + 6 * G[1:-1] + G[2:]) / 8
     G[:, -1] = G[:, 0]; p = griglia('cappuccio', G, 'cappuccio', dens=1.15, angolo=180); orienta(p, (G - V(0, .012, 1.56)).reshape(-1, 3)); p.att['uv'] = np.stack([np.tile((TH + math.pi) / (2 * math.pi), m), np.repeat(v[:, 0], n)], 1); p.att['pie'] = pie.reshape(-1, 1)
     q = p.att['uv'][:, 1]; su_ = liscio(.45, .10, q); W = c.pesi(p.v); W = {k: x * .35 for k, x in W.items()}; W['spine_03'] = W.get('spine_03', 0) + .65 * (1 - .55 * su_); W['neck_01'] = W.get('neck_01', 0) + .65 * .55 * su_; p.pesi = W; f = fodera(p, .005, 'cappuccio_dentro', 'fodera', .35); pz += [p, f]
@@ -227,7 +248,7 @@ def maschera(c, pz):
     for _ in range(3): R[:, 1:-1] = (R[:, :-2] + 2 * R[:, 1:-1] + R[:, 2:]) / 4; R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
     R = np.maximum(R, R0 + .0012)      # il naso e il mento non bucano mai la stoffa
     v = np.linspace(0, 1, m)[:, None]
-    if ricca(): sp = .0060 + .012 * np.exp(-(TH / .11) ** 2)[None] * np.exp(-((v - .42) / .34) ** 2) + .0040 * np.exp(-((np.abs(TH)[None] - .52 - .5 * v) / .10) ** 2) + .003 * (v < .06)
+    if ricca(): sp = .0060 + .015 * np.clip(1 - np.abs(TH)[None] / (.030 + .20 * np.clip(1 - v / .70, 0, 1)), 0, 1) * liscio(.80, .55, v) + .0040 * np.exp(-((np.abs(TH)[None] - .52 - .5 * v) / .10) ** 2) + .003 * (v < .06)
     else: sp = .0045 + .0032 * np.sin(v * 17 + 3.0 * np.abs(TH)[None] + 1.2 * np.sin(TH[None] * 2 + .6)) * liscio(.15, .9, np.abs(TH))[None] * np.sin(np.pi * v) + .0020 * np.sin(v * 26 + 5 * np.cos(TH[None])) * v
     for i, t in enumerate(TH):
         d = V(math.sin(t), -math.cos(t), 0)
@@ -245,3 +266,15 @@ def maschera(c, pz):
         # sotto la piastra la stoffa scura copre mento e gola
         k_ = VAR
     else: pz.append(p)
+def cosciale(c, pz):
+    """Due cinghie sulla coscia destra con un astuccio piatto e tre lame da lancio."""
+    t = c.t_cal; cx, cy = -.122, -.004; L = []
+    for i, z in enumerate((.826, .760)):
+        th = np.linspace(-math.pi, math.pi, 32, endpoint=False); P = np.array([V(cx, cy, z + .006 * math.sin(a)) + V(math.sin(a), -math.cos(a), 0) * (raggio(t, V(cx, cy, z), (math.sin(a), -math.cos(a), 0), maxd=.2) or .1) for a in th])
+        for _ in range(3): P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
+        L.append(nastro(f'coscia{i}', P, .020, t, 'cuoio_n', alto=.0060, dentro=.0, nu=3, chiuso=True, dens=.9))
+    a = -1.25; d = V(math.sin(a), -math.cos(a), 0); r0 = raggio(t, V(cx, cy, .793), d, maxd=.2) or .1; o = V(cx, cy, 0) + d * (r0 + .017); la = V(-d[1], d[0], 0)
+    q = np.linspace(0, 1, 8); L.append(_lungo('astuccio', o + V(0, 0, .848) + V(0, 0, -.135) * q[:, None], interp(q, [0, .05, .8, .95, 1], [.036, .040, .036, .028, .004]), .30, 'astuccio', la, ns=12, dens=1.2, angolo=50))
+    for i in (-1, 0, 1):
+        q = np.linspace(0, 1, 6); L.append(_lungo(f'lama{i + 1}', o + la * i * .021 + V(0, 0, .842) + V(0, 0, .050) * q[:, None], [.0045, .0045, .0052, .0045, .0090, .0085], .55, 'argento', la, ns=6, dens=.8, angolo=50))
+    for p in L: mescola(p, {'thigh_r': 1.0}); pz.append(p)

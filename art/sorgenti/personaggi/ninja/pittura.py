@@ -6,7 +6,8 @@ comune.eredita('pittura.py', globals(),
     ("asse = cu([(.0129, 1.7535), (.0245, 1.7580), (.0390, 1.7640), (.0505, 1.7680), (.0615, 1.7676)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0009, .0029, .0041, .0025, .0003])",
      "asse = cu([(.0125, 1.7545), (.0245, 1.7590), (.0390, 1.7652), (.0520, 1.7700), (.0630, 1.7712)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0007, .0020, .0028, .0018, .0003])"),
     ("ci.affusola([P(x, z) for x, z in cu([(-.0590, 1.7360), (-.0592, 1.7280), (-.0588, 1.7205)], 20)], .0007, .0004)", "pass"),
-    ("r.pieno('#24150D'), r.pieno('#7A5236')", "r.pieno('#141D1B'), r.pieno('#6C8A80')"))
+    ('S(.20, av * seg(.034, 1.7215', 'S(.10, av * seg(.034, 1.7215'),
+    ("r.pieno('#24150D'), r.pieno('#7A5236')", "r.pieno('#1B2725'), r.pieno('#86A89C')"), ("r.pieno('#5E544D'), r.pieno('#77544A')", "r.pieno('#988D83'), r.pieno('#8A6A5E')"), ('c = c * (1 - .72 * liscio(-.12, .20, Z))', 'c = c * (1 - .55 * liscio(-.02, .24, Z))'))
 import rilievi
 from trama import cadute
 VAR = 'a'
@@ -54,12 +55,14 @@ def manica_(col, col2, ricco):
 def d_braccio_n(r):
     """Sotto la manica: maglia nera aderente fino al gomito, bende chiare di polvere verso il polso; qui e là la pelle."""
     T, A = r.p.Amap['arto'][..., 0], r.p.Amap['arto'][..., 1]; d = tela(r, '#26211F', .0014, usura=.6, col2='#1A1716', filo=.16); d['h'] = d['h'] + .0011 * np.sin(A * 26) + .0022 * np.sin(T * 40 + 2 * np.sin(A * 2)) * np.exp(-((T - 1.0) / .22) ** 2); g = (T * 9.5 + A / (2 * np.pi)) ; fr = g % 1; be = liscio(1.02, 1.05, T + .02 * np.sin(A * 2)); b = tela(r, '#4F4A43', .0013, usura=.6, col2='#332E2A', filo=.14); b['h'] = b['h'] + .0020 * liscio(0, .5, fr); b['c'] = b['c'] * (.60 + .40 * liscio(0, .10, fr))[..., None]; d = su(d, b, be); e = np.abs(T - .93); d['c'] = d['c'] * (1 - .4 * np.clip(1 - np.abs(T - 1.03) / .02, 0, 1))[..., None]; return finitura(d, r, '#0B0908', .5)
-def d_sottotunica(r):
-    """Maglia nera a collo alto: sotto la giacca non si vede pelle."""
-    d = tela(r, '#231F1D', .0014, usura=.5, col2='#171413', filo=.16); d['h'] = d['h'] + .0009 * np.sin(r.P[..., 0] * 900); return finitura(d, r, '#0B0908', .4)
+def colletto(d, r):
+    """Maglia nera a collo alto: un solo orlo pulito che gira intorno al collo, uguale sui due pezzi di pelle che si toccano."""
+    y, z = r.P[..., 1], r.P[..., 2]; e = interp(y, [-.09, -.03, .03, .08], [1.612, 1.628, 1.640, 1.644]) - z; k = tela(r, '#231F1D', .0014, usura=.5, col2='#171413', filo=.16); k['h'] = k['h'] + .0009 * np.sin(np.arctan2(r.P[..., 0], -y + .01) * 90) + .0010 + .0008 * liscio(.009, .008, e); k = punti(k, r, e - .0095, .0050, '#5B6E69'); return su(d, k, liscio(-.0003, .0003, e))
+def d_sottotunica(r): return finitura(colletto(pelle(r), r), r, '#0B0908', .3)
+def d_volto_n(r): return colletto(d_volto(r), r)
 def d_obi(r):
     """Fascia avvolta: pieghe di traverso, tessitura a coste."""
-    s, S, l = (r.U, r.W, r.V) if r.W < r.H else (r.V, r.H, r.U); d = tela(r, '#2A2523', .0016, usura=.6, col2='#1A1615', filo=.12); q = s / S * 4 + .35 * np.sin(l * 21) + .2 * np.sin(l * 9 + 1); f = q % 1; d['h'] = d['h'] + .0030 * liscio(0, .8, f); d['c'] = d['c'] * (.66 + .34 * liscio(0, .14, f))[..., None]; return finitura(d, r, '#090807', .5)
+    s, S, l = (r.U, r.W, r.V) if r.W < r.H else (r.V, r.H, r.U); d = tela(r, '#2A2523', .0016, usura=.6, col2='#1A1615', filo=.12); q = s / S * 4 + .35 * np.sin(l * 21) + .2 * np.sin(l * 9 + 1); f = q % 1; g_ = sfoca(np.minimum(f / .8, (1 - f) / .2), .0016 * r.ppm); d['h'] = d['h'] + .0030 * g_; d['c'] = d['c'] * (.66 + .34 * liscio(0, .22, g_))[..., None]; return finitura(d, r, '#090807', .5)
 def d_cordone(r):
     d = tela(r, ROSSO_N, .0014, usura=.3, col2='#4F1A14'); q = (r.U * (1 if r.W < r.H else 1.2) + r.V * (1.2 if r.W < r.H else 1)) / .0060; t = np.sin(q * 2 * np.pi); d['h'] = d['h'] + t * .0008; d['c'] = d['c'] * (.80 + .28 * t[..., None]); return d
 def d_rondine(r):
@@ -115,11 +118,14 @@ def d_maschera_b(r):
     a, v = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; u = np.abs(a); f = np.zeros_like(u)
     for i in range(6):      # penne: archi che partono dal naso e corrono verso l'orecchio
         q = v - (.10 + .115 * i + .05 * np.sin(u * 2.4) - .10 * u); k = liscio(.18 + .03 * i, .30 + .03 * i, u); f = np.maximum(f, k * np.where(q > 0, np.exp(-q / .070), np.exp(q / .008)))
-    be = liscio(.150, .135, u - .05 * (1 - v)) * liscio(.72, .62, v); cr = np.exp(-(u / .016) ** 2) * be; fe = sum(np.exp(-((u - .34 - .03 * i) / .070) ** 2 - ((v - .74 - .065 * i + .10 * u) / .012) ** 2) for i in range(3)); H = .30 + .50 * f + .45 * be * (1 - .6 * u / .15) + .4 * cr - .9 * np.clip(fe, 0, 1); d = arg_(r, H, .0060, .50, contr=.8, arg=1.1); d['c'] = d['c'] * (1 - .85 * np.clip(fe, 0, 1))[..., None]; d['m'] = d['m'] * (1 - np.clip(fe, 0, 1)); return bordo_n(d, r, .0022)
+    la_ = .205 * np.clip(1 - v / .70, 0, 1) ** .75; be = liscio(.008, -.008, u - la_); cr = np.exp(-(u / .016) ** 2) * be; fe = sum(np.exp(-((u - .34 - .03 * i) / .070) ** 2 - ((v - .74 - .065 * i + .10 * u) / .012) ** 2) for i in range(3)); H = .30 + .50 * f + .45 * be * (1 - .5 * u / np.maximum(la_, .02)) + .4 * cr - .9 * np.clip(fe, 0, 1); d = arg_(r, H, .0060, .50, contr=.8, arg=1.1); d['c'] = d['c'] * (1 - .85 * np.clip(fe, 0, 1))[..., None]; d['m'] = d['m'] * (1 - np.clip(fe, 0, 1)); return bordo_n(d, r, .0022)
 def d_argento(r): return arg_(r, .5 + .4 * r.n(.005, 2), .0008, .66)
 def d_fodero(r):
     """Fodero di cuoio nero laccato, bocca e puntale d'argento, cordone rosso avvolto."""
     u, v = r.p.Amap['uv'][..., 0], r.p.Amap['uv'][..., 1]; d = cuoio(r, '#1D2526', .5, .46); g = v * r.H; k = arg_(r, .5 + .4 * np.cos(u * 4 * np.pi) + .3 * np.sin(g / .010 * np.pi), .0016, .56); d = su(d, k, np.maximum(liscio(.036, .035, g), liscio(r.H - .024, r.H - .023, g))); c = np.maximum(liscio(.016, .015, np.abs(g - r.H * .78)), liscio(.010, .009, np.abs(g - r.H * .55))); q = d_cordone(r); q['h'] = q['h'] + .0018 + .0010 * np.sin(g / .0052 * 2 * np.pi); q['c'] = q['c'] * (.8 + .2 * np.sin(g / .0052 * 2 * np.pi))[..., None]; return finitura(su(d, q, c), r, forza=.6)
+def d_astuccio(r):
+    """Astuccio di cuoio con la patta e una rondine piccola impressa."""
+    d = cuoio(r, '#2A2421', .7, .56); g = r.V; e = g - r.H * .34; d['h'] = d['h'] + liscio(.0004, -.0004, e) * .0016; d['c'] = d['c'] * (1 - .5 * np.clip(1 - np.abs(e - .001) / .002, 0, 1))[..., None]; d = punti(d, r, e + .0045); o = np.max([rondini(r, [(r.W * k, r.H * .60, .030, 0)]) for k in (.0, .25, .5, .75, 1.)], 0); return finitura(filo_argento(d, r, o, .0008), r)
 def d_manico(r):
     """Impugnatura intrecciata: nastro verde scuro a losanghe su fondo rosso."""
     u, v = r.p.Amap['uv'][..., 0], r.p.Amap['uv'][..., 1]; g = v * r.H / .021; q = np.abs(((g + u * 2) % 1) - .5) * 2; p = np.abs(((g - u * 2) % 1) - .5) * 2; m = np.maximum(liscio(.34, .42, q), liscio(.34, .42, p)); d = tela(r, ROSSO_N, .0012); d = su(d, tela(r, '#22302F', .0011, usura=.5, col2='#161F1F'), m); d['h'] = d['h'] + m * .0018 + .0006 * (q > p); return finitura(d, r, '#080909', .7)
@@ -131,6 +137,6 @@ def d_asta(r): return tela(r, '#5B4630', .003, usura=.3)
 def d_penna(r): u, v = r.p.Amap['uv'][..., 0], r.p.Amap['uv'][..., 1]; d = tela(r, '#3E5C59', .002, usura=.2); q = np.sin((v * 5 + u * 1.2) * 2 * np.pi * 2); d['c'] = d['c'] * (.86 + .14 * q)[..., None]; d['c'] = mix(d['c'], hx('#C9CDC6'), liscio(.72, .80, v) * .8); return d
 def d_nero(r): return dict(c=r.pieno('#0D0B0A'), h=0 * r.U, r=0 * r.U + .95, m=0 * r.U)
 CAP = ('#0B0A0B', '#1D1B1D', '#393638', '#77736F')
-MAT.update(giacca=d_giacca, bavero=d_bavero_n, orlo=d_orlo_n, manicotto=manica_('#2C2725', '#1B1716', False), manica=manica_(VERDE, VERDE2, True), fodera=fodera_('#1D1918', '#120F0E'), fodera_rossa=fodera_('#5A201A', '#36120E'), braccio=d_braccio_n, scollo=d_sottotunica, obi=d_obi, cordone=d_cordone, rondine=d_rondine, falda_lembo=panno('#2A2523', '#181413'), falda_grembo=panno(VERDE, VERDE2, ric_grembo), falda_coda=panno(VERDE, VERDE2, ric_coda), capofascia=d_capofascia, velo=d_velo,
-    cappuccio=d_cappuccio, maschera=d_maschera, piastra_maschera=d_maschera_b, calzoni=d_calzoni_n, fasce=d_fasce, stivale=d_stivale, suola=d_suola_n, cuoio_n=d_cuoio_n, bracciale=d_bracciale_n, piastra_ala=d_ala_n, piastra_piuma=d_ala_n, argento=d_argento, fodero=d_fodero, manico=d_manico, faretra=d_faretra, asta=d_asta, penna=d_penna, nero=d_nero)
+MAT.update(volto=d_volto_n, giacca=d_giacca, bavero=d_bavero_n, orlo=d_orlo_n, manicotto=manica_('#2C2725', '#1B1716', False), manica=manica_(VERDE, VERDE2, True), fodera=fodera_('#1D1918', '#120F0E'), fodera_rossa=fodera_('#5A201A', '#36120E'), braccio=d_braccio_n, scollo=d_sottotunica, obi=d_obi, cordone=d_cordone, rondine=d_rondine, falda_lembo=panno('#2A2523', '#181413'), falda_grembo=panno(VERDE, VERDE2, ric_grembo), falda_coda=panno(VERDE, VERDE2, ric_coda), capofascia=d_capofascia, velo=d_velo,
+    cappuccio=d_cappuccio, maschera=d_maschera, piastra_maschera=d_maschera_b, calzoni=d_calzoni_n, fasce=d_fasce, stivale=d_stivale, suola=d_suola_n, cuoio_n=d_cuoio_n, bracciale=d_bracciale_n, piastra_ala=d_ala_n, piastra_piuma=d_ala_n, argento=d_argento, fodero=d_fodero, astuccio=d_astuccio, manico=d_manico, faretra=d_faretra, asta=d_asta, penna=d_penna, nero=d_nero)
 PEZZI.clear(); PELLI = ('volto', 'mano'); LUCIDI = ('tomaia', 'fodero', 'bracciale')
