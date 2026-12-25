@@ -1,6 +1,6 @@
 // Partenza, arresto e giro si approvano come mosse a sé: quando il corpo è fermo nessun piede è in volo, e un piede appoggiato non striscia mai.
 import { readFileSync } from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -10,6 +10,8 @@ import { Personaggio, type ModelloPersonaggio } from './index.ts';
 
 const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
 let modello: ModelloPersonaggio;
+// il respiro della sosta parte da un istante a caso: qui no, così ogni prova dà sempre lo stesso risultato; i vari istanti del respiro li provano le prove che contano
+let seme = 1; const caso = Math.random; beforeEach(() => { seme = 1; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; }); afterAll(() => { Math.random = caso; });
 beforeAll(async () => {
   const file = (n: string) => { const b = readFileSync(new URL(`../../public/modelli/personaggi/${n}.glb`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
   const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse'), '');
@@ -76,7 +78,7 @@ describe('partenze, arresti e giri del guerriero', () => {
       q.piedi.forEach((f, i) => { if (!r.primo && f.fermo && !era[i] && h[i] < 0.03) r.primo = r.t; if (!f.fermo) era[i] = false; }); r.ora = Math.min(...h) < 0.035 ? 0 : r.ora + PASSO_MOTO; r.aria = Math.max(r.aria, r.ora); r.striscia = Math.max(r.striscia, ...s.stato.striscia); } }; return r; };
   it('arresto: mai più di un decimo di secondo senza un piede a terra', () => { for (const all of [false, true]) for (const mol of [1, 0.25]) for (let k = 0; k < 6; k++) { const s = scena(); s.p.allerta = all; s.v.moltiplicatore = mol; s.v.dz = 1; s.passo(1.2 + k * (mol === 1 ? 0.112 : 0.168)); s.v.dz = 0; const r = guarda(s); s.passo(1, r.passo); expect(r.aria, `${all} ${mol} ${k}`).toBeLessThan(0.11); } });
   it('giro in corsa: il piede nuovo è a terra entro il quarto riquadro e non si resta per aria più che in una falcata', () => { for (const [dx, dz] of [[0, -1], [0.7, -0.7], [1, 0]]) for (let k = 0; k < 8; k++) { const s = scena(); s.v.dz = 1; s.passo(1.2 + k * 0.04); s.v.dx = dx; s.v.dz = dz; const r = guarda(s), dove = `${dx} ${dz} ${k}`; s.passo(0.6, r.passo); expect(r.primo, dove).toBeGreaterThan(0); expect(r.primo, dove).toBeLessThan(0.16); expect(r.aria, dove).toBeLessThan(0.175); expect(r.striscia, dove).toBeLessThan(0.02); } });
-  it('giro da fermo: il primo passo tocca entro dieci riquadri a 60 al secondo', () => { for (const [dx, dz] of [[0, 1], [0, -1], [0.3, -1], [-0.3, -1], [1, 0], [-1, 0]]) { const s = scena(); s.passo(1); s.v.dx = dx; s.v.dz = dz; const r = guarda(s); s.passo(0.4, r.passo); expect(r.primo, `${dx} ${dz}`).toBeGreaterThan(0); expect(r.primo, `${dx} ${dz}`).toBeLessThan(0.175); expect(r.aria, `${dx} ${dz}`).toBeLessThan(0.12); } });
+  it('giro da fermo: il primo passo tocca entro dieci riquadri a 60 al secondo', () => { for (const [dx, dz] of [[0, 1], [0, -1], [0.3, -1], [-0.3, -1], [1, 0], [-1, 0]]) for (let k = 0; k < 6; k++) { const s = scena(); s.passo(1 + k * 0.6); s.v.dx = dx; s.v.dz = dz; const r = guarda(s); s.passo(0.4, r.passo); expect(r.primo, `${dx} ${dz}`).toBeGreaterThan(0); expect(r.primo, `${dx} ${dz}`).toBeLessThan(0.175); expect(r.aria, `${dx} ${dz}`).toBeLessThan(0.12); } });
   it('discesa, giro di fianco in pendenza e curva stretta: i piedi poggiano, non strisciano e non entrano nel terreno', () => {
     const colle = (_x: number, z: number) => z * 0.3, curva = (s: ReturnType<typeof scena>, w: number, f: () => void) => { let a = 0; for (let i = 0; i < 120; i++) { a += w / 60; s.v.dx = Math.sin(a); s.v.dz = Math.cos(a); s.passo(1 / 60, f); } };
     for (const mol of [1, 0.25]) for (const [nome, suolo, fa] of [
