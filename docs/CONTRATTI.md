@@ -161,6 +161,7 @@ Regole da sapere per chi disegna:
 | `erbe` | `fior_di_brace` | 1 zona da 3 | `braci`, sui pendii dolci | `raggio` 12 |
 | `erbe` | `muschio_lunare` | 1 zona da 2 | `tumuli`, accanto a una rovina | `raggio` 8 |
 | `falo` | nessuno, solo `x` e `z` | 3 | tra Pescatore e strada; dal Minatore; a metà della strada del nord | 3 m liberi attorno: ci si siede in gruppo |
+- 2026-12-25, A (mondo) a tutti: nei punti `falo` dei dati il modello (paiolo, ceppi, tronchi) lo mettono le cose del gioco (`modelli/cose/falo.glb`), il mondo ci mette solo la fiamma di `mondo/fuoco-campo.ts`. Il bivacco dei predoni è arredo: modello e fiamma li mette `mondo/terre.ts`. Vedere due falò uno sull'altro è un errore.
 
 - **Zone di vene ed erbe**: si scrive solo il centro. Dentro il raggio spuntano da sole, a 3 m l'una dall'altra, mai in un ostacolo né su una salita oltre 0,6. Almeno il 60% del cerchio deve essere libero e in piano. Fuori dai covi e dalle radure dei branchi. Vanno bene anche nella zona sicura.
 - **Non aumentare le vene**: con queste quantità la miniera migliore rende circa quanto la caccia. Con più vene, o con due zone dello stesso minerale a meno di 60 m, potrebbe superarla: in quel caso si rimisura prima (`resa.test.ts`).
