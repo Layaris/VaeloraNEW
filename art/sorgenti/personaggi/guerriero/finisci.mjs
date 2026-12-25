@@ -1,9 +1,9 @@
 // Dai GLB grezzi ai file del gioco: occlusione collegata, livelli di dettaglio, KTX2 e meshopt. Le mosse (guerriero_mosse.glb) nascono altrove: qui non si toccano mai.
-// Uso: node finisci.mjs <cartella di lavoro> [guerriero|ninja] [cartella d'uscita]
+// Uso: node finisci.mjs <cartella di lavoro> [guerriero|guerriera|ninja] [cartella d'uscita]
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, compactPrimitive, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { statSync, mkdirSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
-const [lav, quale = 'guerriero', dove] = process.argv.slice(2), chi = quale === 'ninja' ? 'ninja' : 'guerriero'; const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = dove ? dove + '/' : R + 'apps/client/public/modelli/personaggi/'; mkdirSync(P, { recursive: true });
+const [lav, quale = 'guerriero', dove] = process.argv.slice(2), chi = ['ninja', 'guerriera'].includes(quale) ? quale : 'guerriero'; const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = dove ? dove + '/' : R + 'apps/client/public/modelli/personaggi/'; mkdirSync(P, { recursive: true });
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
 const tri = (d) => d.getRoot().listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((a, p) => a + p.getIndices().getCount() / 3, 0), 0);
@@ -25,6 +25,8 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   for (const m of d.getRoot().listMaterials()) { m.setOcclusionTexture(m.getMetallicRoughnessTexture()); m.setName(m.getName().split('.')[0]); if (m.getAlphaMode() !== 'OPAQUE') m.setAlphaMode('MASK').setAlphaCutoff(taglio).setDoubleSided(true); else m.setDoubleSided(false); }
   // nodi vuoti al centro del palmo chiuso, dove sta l'impugnatura: lì il gioco accende la perla di luce delle abilità del Ninja (la sinistra è anche il pugno che tiene l'arco)
   if (chi === 'ninja') for (const l of ['l', 'r']) { const n = d.getRoot().listNodes(), presa = n.find((q) => q.getName() === 'presa_' + l); if (!n.some((q) => q.getName() === 'mano_luce_' + l)) presa.addChild(d.createNode('mano_luce_' + l)); }
+  // la Guerriera ha le stesse ossa del Guerriero e un corpo più piccolo: l'altezza vera la dà il nodo dello scheletro (corpo.SCALA_CORPO), così mosse e prese restano le stesse
+  if (chi === 'guerriera') d.getRoot().listNodes().find((q) => q.getName() === 'scheletro').setScale([.94, .94, .94]);
   await d.transform(dedup(), weld());
   if (rapporto < 1) semplifica(d, rapporto, errore, a.endsWith('_l0.glb'), a.endsWith('_l2.glb'));
   // il livello leggero fa anche l'ombra: la pelle del volto rientra di 4 mm, se no butta macchie di luce sul volto vero
@@ -32,9 +34,9 @@ async function modello(da, a, lato, rapporto, taglio, errore = .01) {
   await d.transform(prune({ keepLeaves: true, keepExtras: true })); const t = tri(d);
   // rilievo e ruvidità sono numeri, non colori: senza queste due voci il gioco li legge come sRGB e storce ogni normale
   const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false };
-  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi === 'ninja', rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
+  await d.transform(ktx2({ isUASTC: true, needSupercompression: true, enableRDO: chi !== 'guerriero', rdoQualityLevel: 1.5, slots: /normal/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, generateMipmap: true, imageDecoder: im(lato), ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, generateMipmap: true, imageDecoder: im(lato) }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
   await io.write(a, d); console.log('FATTO', a.split('/').pop(), t, 'triangoli', (statSync(a).size / 1e6).toFixed(2), 'MB');
 }
-const [r0, r1, r2] = chi === 'ninja' ? [.44, .19, .070] : [.452, .20, .070];
+const [r0, r1, r2] = chi === 'ninja' ? [.44, .19, .070] : chi === 'guerriera' ? [.455, .20, .070] : [.452, .20, .070];
 for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, .05]]) await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
 if (chi === 'guerriero') await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
