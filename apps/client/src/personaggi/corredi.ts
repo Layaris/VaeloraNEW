@@ -8,7 +8,9 @@ import type { DatiMossa } from './mosse-guerriero';
 const DOVE = '/modelli/personaggi/';
 const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
 /** spada_ninja: la sciabola del Ninja, stretta e d'argento brunito (art/sorgenti/armi/spada_ninja), con le sue movenze */
-export type NomeCorredo = 'sciabola' | 'spadone' | 'pugnali' | 'spada_ninja' | 'arco';
+/** ventaglio e campana della Sciamana (art/sorgenti/armi/maghi): finché non hanno mosse loro, il ventaglio usa quelle della spada leggera e la campana, a due mani, quelle dello spadone */
+export type NomeCorredo = 'sciabola' | 'spadone' | 'pugnali' | 'spada_ninja' | 'arco' | 'ventaglio' | 'campana';
+const IN_PRESTITO: Partial<Record<NomeCorredo, NomeCorredo>> = { ventaglio: 'spada_ninja', campana: 'spadone' };
 export type Coppie = Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>;
 export interface Corredo {
   nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
@@ -37,16 +39,16 @@ export function rifinisci(scena: THREE.Object3D) {
 }
 
 /** dal nome dell'arma nella scheda (spada_…, spadone_…, pugnali_…, arco_…) al corredo che la porta */
-export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : id?.startsWith('pugnal') ? 'pugnali' : id?.startsWith('arco') ? 'arco' : 'sciabola');
+export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : id?.startsWith('pugnal') ? 'pugnali' : id?.startsWith('arco') ? 'arco' : id?.startsWith('ventaglio') ? 'ventaglio' : id?.startsWith('campana') ? 'campana' : 'sciabola');
 /** lo stesso, per chi nasce con un altro corredo: il Ninja prende la spada con le movenze sue, e senza un'arma detta (o a mani vuote) tiene le proprie */
 export const corredoPer = (mio: NomeCorredo, id: string | undefined): NomeCorredo => { const c = corredoDi(id); return c !== 'sciabola' || mio === 'sciabola' ? c : id ? 'spada_ninja' : mio; };
 
 const pronti = new Map<NomeCorredo, Promise<Corredo>>();
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e movimenti. */
 export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<Corredo> {
-  let p = pronti.get(nome);
+  let p = pronti.get(nome); const passi = IN_PRESTITO[nome] ?? nome;
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), nome === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : nome === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : nome === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
+    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${passi}.glb`), passi === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : passi === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : passi === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
     pronti.set(nome, p); p.catch(() => pronti.delete(nome));
   }
   return p;
@@ -58,6 +60,8 @@ export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], 
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
   rifinisci(scena); if (nome === 'pugnali') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, coppia: true, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ };
+  if (nome === 'ventaglio') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: [0.52, 0.52, 0, 1.4], tocca: /^(caduta|morte)$/ };
+  if (nome === 'campana') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [0, 0, 0, 0], tocca: /^(attacco5|caduta|morte)$/ };
   scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
 /** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
