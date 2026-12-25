@@ -197,11 +197,11 @@
   "vie": {
    "nota": "Correzione del danno tra giocatori, una per Via e per livello di chi colpisce (Daniele, 25/12/2026: \"duelli tra vie vedi tu\"). Tra due livelli della riga si va in linea retta, fuori vale l'ultimo. fattoriArma: la stessa cosa per chi, in quella Via, combatte con un'altra arma. Contro i mostri non conta. Si misura con node tools/b/duelli.mjs: ogni Via deve vincere tra il 45 e il 55%.",
    "livelli": [15, 30, 50, 75, 99],
-   "fattoriArma": { "via_pugnale": { "spada": [1.065, 1.035, 1.04, 1.045, 1.055] } },
+   "fattoriArma": { "via_pugnale": { "spada": [1.04, 1.02, 1.035, 1.035, 1.035] } },
    "fattori": {
     "via_lama": [1.035, 1.04, 1.02, 1.05, 1.075],
     "via_scudo": [1.05, 1.06, 1.06, 1.015, 1.015],
-    "via_pugnale": [1.025, 1.0, 1.0, 0.995, 0.99],
+    "via_pugnale": [0.99, 0.985, 0.985, 0.985, 0.975],
     "via_arco": [0.965, 0.955, 0.945, 0.955, 0.95],
     "via_lama_oscura": [1.09, 1.11, 1.11, 1.1, 1.095],
     "via_eclissi": [0.935, 0.945, 0.95, 0.94, 0.93],

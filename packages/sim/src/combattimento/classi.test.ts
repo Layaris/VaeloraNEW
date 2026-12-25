@@ -118,7 +118,7 @@ test('Ninja: con i pugnali più colpi, più leggeri, e abilità più forti; con 
   const misura = (tipo: string, livello: number, contro: 'mostro' | 'giocatore') => {
     const b = banco(), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); O.bonus = (x) => ({ ...vero(x), arma: { tipo, livello, piu: 0 } });
     const e = senzaCaso(eroe(b, { classe: 'ninja', via: livello >= 5 ? 'via_pugnale' : undefined, livello, abilita: 1 })), f = contro === 'mostro' ? fantoccio(b, 0, 1.6, { vita: 1e9, livello }) : senzaCaso(eroe(b, { regno: 'umbrar', livello, x: 0, z: 1.6, nome: 'Rivale' }));
-    b.sim.mondo.s.giocatore.ricalcola(e); expect(lavoro(e).arma.tipo).toBe(tipo); f.difesa = 0; b.passi(0.1); b.eventi(e);
+    b.sim.mondo.s.giocatore.ricalcola(e); expect(lavoro(e).arma.tipo).toBe(tipo); f.difesa = 0; e.attacco *= 100; /* danni grandi: l'arrotondamento di ogni colpo non conta */ b.passi(0.1); b.eventi(e);
     const danni = (id?: string) => { f.vita = f.vitaMax = 1e9; if (id) lancia(b, e, id); else b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1.5); return colpi(b.eventi(e)).filter((x) => (id ? x.mossa === id : x.mossa === 'base1')).reduce((s, x) => s + x.danno, 0); };
     const colpo = danni(), base = danni('lama_volante'), abilita = livello >= 5 ? ['lame_gemelle', 'passo_ombra', 'pioggia_lame'].map(danni) : [];
     b.passi(2); b.eventi(e); let mosse = 0; const t0 = b.sim.mondo.ora; while (b.sim.mondo.ora - t0 < 10) { f.vita = 1e9; b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(0.05); mosse += b.eventi(e).filter((x) => x.t === 'mossa' && x.chi === e.id && /^base/.test(x.mossa)).length; }
