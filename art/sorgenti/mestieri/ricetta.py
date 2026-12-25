@@ -103,7 +103,7 @@ def vena_argento():
     _vena(23, sasso('#c4c6cc', '#6c7078', '#24262c', .85), _girati(75, (.98, 1.1, 1.12)), [(-80, 60, 70, 30), (-20, 70, 60, 80), (100, 250, 30, 66), (170, 270, 74, 40)], s); return dict(tri=7000, px=1024, scala=.0105)
 def vena_ferro_nero():
     def s(n, p, nn, f, r):
-        for j in range(1 + (r.random() < .45)): l = r.uniform(7, 15) * (.6 + .5 * f) * (1 - j * .35); V = [(a * l * .6, b * l * .6, c * l * .6) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]; sfaccetta(V, '#40435a', .2, met=.6, trasf=T(ruota(r.uniform(5, 40), r.uniform(-30, 30), r.uniform(0, 90)), _verso(nn), sposta(*(p + nn * l * .2 + r.normal(0, 1, 3) * j * 5))), var=.5, seme=n * 3 + j)
+        for j in range(1 + (r.random() < .45)): l = r.uniform(7, 15) * (.6 + .5 * f) * (1 - j * .35); V = [(a * l * .6, b * l * .6, c * l * .6) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]; sfaccetta(V, '#403e42', .52, met=.3, trasf=T(ruota(r.uniform(5, 40), r.uniform(-30, 30), r.uniform(0, 90)), _verso(nn), sposta(*(p + nn * l * .2 + r.normal(0, 1, 3) * j * 5))), var=.5, seme=n * 3 + j)
     _vena(37, sasso('#a47460', '#583a2e', '#1c100c', .9), _girati(200, (1., .9, .95)), [(-60, 70, 24, 60), (0, 60, 66, 40), (110, 240, 56, 26), (180, 280, 30, 58)], s); return dict(tri=6500, px=1024, scala=.0105)
 
 # ------------------------------------------------------------------ erbe: si vedono da ogni lato, nascono da terra
@@ -112,15 +112,18 @@ def _foglia_da(giro, su, l, w, c, k, y=0, r=0, x=0, z=0, **n):
     foglia(l, w, T(ruota(0, 180, 0), ruota(90 - su, 0, 0), sposta(0, y, r), ruota(0, giro, 0), sposta(x, 0, z)), c, k, **n)
 def _terra(r, c, seme):
     F = base.foglio_tondo(r, 0, r * 1.2, .5, f'te{seme}'); F.h = F.rumore(5, ott=3) * 1.2 + F.rumore(14) * 1.5; F.strato(1, sasso(*c, .95)); F.fine(lambda x, y, h: (np.sin(F.A) * (y / 1.2 + h * .8), (1 - (y / r / 1.2) ** 2) * r * .22 - 1.5 + h * .6, np.cos(F.A) * (y / 1.2 + h * .8)))
-def salvia():
+def salvia(lontano=False):
+    """lontano: poche foglie larghe e tre spighe grosse, perché da 25 metri si deve ancora vedere il viola"""
     parte('pianta'); r = np.random.default_rng(3); c = ('#dfead0', '#8fae86', '#3e5a3e'); g_ = ('#c0c890', '#6e8050', '#2a3418'); k = 0
-    for n, su, l, w, y in ((8, 22, 38, 9.4, 2), (7, 42, 36, 9, 7), (6, 60, 30, 8, 13), (4, 74, 22, 6.4, 18)):
+    for n, su, l, w, y in (((7, 24, 38, 12.5, 2), (5, 48, 34, 12, 8)) if lontano else ((8, 22, 38, 9.4, 2), (7, 42, 36, 9, 7), (6, 60, 30, 8, 13), (4, 74, 22, 6.4, 18))):
         for i in range(n): _foglia_da(i * 360 / n + k * 11 + r.uniform(-9, 9), su + r.uniform(-6, 6), l * r.uniform(.86, 1.1), w, c, k, y, 1.6, nerv=7, ruv=.78, curva=.012); k += 1
-    for j, (a, i, h) in enumerate(((20, 7, 74), (150, 13, 62), (265, 11, 67), (330, 20, 48))):
-        M = T(ruota(i, 0, 0), ruota(0, a, 0)); tubo(liscia([(0, 0, 0), (.6, -h * .4, 0), (0, -h * .8, .6), (0, -h, 0)], passi=8), (1.7, 1.4, .8), cuoio(*g_, .5), M, seme=f'g{j}')
-        for q in range(9):
-            y = h * .5 + q * h * .058; e = 3.6 - q * .28
-            for v in range(4): b = v * 90 + q * 45; F = base.foglio_tondo(e * .8, 0, e * 1.9, .45, f'fi{q}{v}'); t = F.Y / F.Y.max(); F.strato(1, tinta('#8a3cc4' if (q + v) % 2 else '#b684e4', .45, var=.3, luce='#8040c0', forza=.05)); F.fine(tornio(F, [(0, .3), (e * .5, e * .5), (e * 1.3, e * .8), (e * 1.9, .3)]), trasf=T(ruota(62, 0, 0), sposta(0, y, 1), ruota(0, b, 0), *M))
+    righe, giro_, grosso = (6, 3, 5.5) if lontano else (9, 4, 4.7)
+    for j, (a, i, h) in enumerate(((20, 7, 74), (150, 14, 63), (265, 13, 66))):
+        M = T(ruota(i, 0, 0), ruota(0, a, 0)); tubo(liscia([(0, 0, 0), (.6, -h * .4, 0), (0, -h * .8, .6), (0, -h * .96, 0)], passi=8), (1.7, 1.4, .8), cuoio(*g_, .5), M, seme=f'g{j}')
+        for q in range(righe + 1):                                                 # l'ultimo giro chiude la punta: mai uno stelo nudo
+            y = h * .47 + q * h * .5 / righe; e = grosso * (1 - .5 * q / righe); cima = q == righe
+            for v in range(giro_): b = v * 360 / giro_ + q * 180 / giro_; F = base.foglio_tondo(e * .8, 0, e * 1.9, .45, f'fi{q}{v}'); t = F.Y / F.Y.max(); F.strato(1, tinta('#8a3cc4' if (q + v) % 2 else '#b684e4', .45, var=.3, luce='#8040c0', forza=.05)); F.fine(tornio(F, [(0, .3), (e * .5, e * .5), (e * 1.3, e * .8), (e * 1.9, .3)]), trasf=T(ruota(22 if cima else 62, 0, 0), sposta(0, y, 1), ruota(0, b, 0), *M)); base._ogg[-1][0]['peso'] = 1.5
+    if lontano: return dict(tri=1050, px=512, scala=.0072)
     return dict(tri=5200, px=1024, scala=.0072)
 def menta():
     parte('pianta'); r = np.random.default_rng(8); c = ('#b8f49a', '#3a9c44', '#0e4a22'); k = 0
@@ -150,24 +153,26 @@ def brace():
     r = np.random.default_rng(5)
     for q in range(14): a, d = r.uniform(0, 6.28), r.uniform(.6, 5); tubo([(math.cos(a) * d * .5, -52, math.sin(a) * d * .5), (math.cos(a) * d, -63 + d * .5, math.sin(a) * d)], (.5, .7, 1.3), acceso('#ffc040', 2.4), IO, seme=f's{q}')
     return dict(tri=5200, px=1024, scala=.0082, luce=.9)
-def muschio():
+def muschio(lontano=False):
+    """lontano: meno ciuffi e meno capsule, ma più grossi: la sagoma resta tonda e spettinata"""
     parte('pianta'); _roccia(34, T(matrice(scala=(1.3, .5, 1.1)), sposta(0, 2, 0)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 14); _roccia(15, T(matrice(scala=(1.2, .6, 1)), sposta(38, 0, 16)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 15); r = np.random.default_rng(9); chi, me1, scu = lin('#d8ecff'), lin('#7290c8'), lin('#2c3f74')
     F = base.foglio_tondo(36, 0, 60, .3, 'cus'); q = F.Y / 60; bz = F.rumore(11, ott=2) * 3.6; F.h = bz + np.abs(F.rumore(2.2, ott=2)) * 3. + F.rumore(1., ott=1) * .5; orlo = 1 - gr(.86, 1, q + F.rumore(9, ott=2) * .1)
     F.sagoma((orlo > .02).astype(np.float32)); F.strato(1, lambda s: (lambda k: (misto(misto(np.broadcast_to(me1, s.h.shape + (3,)), scu, gr(.5, .1, k)), chi, gr(.62, 1., k) * .8), 0., .8, chi * (gr(.8, 1.1, k) * .06)[..., None]))(np.clip((s.h - bz) / 3.6 + s.rumore(8, ott=2) * .22, 0, 1.2)))
-    alt = lambda q: 14 + np.sqrt(np.clip(1 - (q * .98) ** 2, 0, 1)) * 13; F.fine(lambda x, y, h: (np.sin(F.A) * (q * 40 + h * q), alt(q) + h * (1 - q * .4) - q ** 4 * 9, np.cos(F.A) * (q * 34 + h * q))); base._ogg[-1][0]['peso'] = 4.      # il cuscino è grande: vuole più facce dei fili
+    alt = lambda q: 14 + np.sqrt(np.clip(1 - (q * .98) ** 2, 0, 1)) * 13; F.fine(lambda x, y, h: (np.sin(F.A) * (q * 40 + h * q), alt(q) + h * (1 - q * .4) - q ** 4 * 9, np.cos(F.A) * (q * 34 + h * q))); base._ogg[-1][0]['peso'] = 16. if lontano else 4.      # il cuscino è grande: vuole più facce dei fili
     def ciuffo(F, t):                                                          # un filo di muschio: scuro alla radice, luna in punta
         k = np.clip(t + F.rumore(2, ott=2) * .1, 0, 1); F.strato(1, lambda s: (misto(misto(np.broadcast_to(scu, s.h.shape + (3,)), me1, gr(.05, .55, k)), chi, gr(.6, 1., k) * .9), 0., .75, chi * (gr(.7, 1., k) * .12)[..., None]))
-    n = 76                                                                     # ciuffi fitti e spettinati su tutto il cuscino, anche sull'orlo
+    n, corpo = (14, 2.4) if lontano else (76, 1.)
+    #                                                                     # ciuffi fitti e spettinati su tutto il cuscino, anche sull'orlo
     for k in range(n):
         q_ = ((k + .5) / n) ** .5 * .97; a = k * 2.39996; x, z = math.sin(a) * q_ * 42, math.cos(a) * q_ * 36; y = float(alt(q_)) - q_ ** 4 * 9 - 1; fuori = .25 + q_ * .9
         for v in range(3):
-            b = a + (v - 1) * .9 + r.uniform(-.3, .3); l = r.uniform(5.5, 9); vx, vz = math.sin(b) * l * fuori, math.cos(b) * l * fuori
-            tubo([(x, -y, z), (x + vx * .35, -y - l * .62, z + vz * .35), (x + vx, -y - l * (.92 - q_ * .5), z + vz)], (1.5, 1.25, .25), None, IO, passo=.7, rilievo=ciuffo, seme=f'm{k}{v}'); base._ogg[-1][0]['peso'] = .4
-    for k in range(24):                                                        # steli corti che si piegano sotto il peso della capsula
+            b = a + (v - 1) * .9 + r.uniform(-.3, .3); l = r.uniform(5.5, 9) * (1.45 if lontano else 1); vx, vz = math.sin(b) * l * fuori, math.cos(b) * l * fuori
+            tubo([(x, -y, z), (x + vx * .35, -y - l * .62, z + vz * .35), (x + vx, -y - l * (.92 - q_ * .5), z + vz)], (1.5 * corpo, 1.25 * corpo, .25), None, IO, passo=.7, rilievo=ciuffo, seme=f'm{k}{v}'); base._ogg[-1][0]['peso'] = .4
+    for k in range(8 if lontano else 24):                                                        # steli corti che si piegano sotto il peso della capsula
         a, d = k * 2.4, 4 + (k * 7 % 12) * 2.7; x, z = math.cos(a) * d, math.sin(a) * d * .85; y = float(alt(d / 40)); h = 9 + (k * 5) % 7; p = 5 + (k * 3) % 4; dx, dz = math.cos(a + .5), math.sin(a + .5)
-        S_ = liscia([(x, -y + 3, z), (x + dx * p * .15, -y - h * .7, z + dz * p * .15), (x + dx * p * .6, -y - h, z + dz * p * .6), (x + dx * p, -y - h * .82, z + dz * p)], passi=7); tubo(S_, (1., .8, .6), cuoio('#d8e4ff', '#8a9ad0', '#2c3868', .5), IO, seme=f'c{k}')
-        e = 2.5 + (k % 3) * .45; tornito([(-e * 1.4, .2), (-e, e * .8), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#8cc8ff', 3., '#6aa8e8'), T(sposta(x + dx * p, y + h * .82 - e * .7, z + dz * p)), 0, seme=f'p{k}')
-    return dict(tri=7600, px=1024, scala=.0082, luce=2.)
+        S_ = liscia([(x, -y + 3, z), (x + dx * p * .15, -y - h * .7, z + dz * p * .15), (x + dx * p * .6, -y - h, z + dz * p * .6), (x + dx * p, -y - h * .82, z + dz * p)], passi=7); tubo(S_, (1. * corpo, .8 * corpo, .6), cuoio('#d8e4ff', '#8a9ad0', '#2c3868', .5), IO, seme=f'c{k}')
+        e = (2.5 + (k % 3) * .45) * (1.6 if lontano else 1); tornito([(-e * 1.4, .2), (-e, e * .8), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#8cc8ff', 3., '#6aa8e8'), T(sposta(x + dx * p, y + h * .82 - e * .7, z + dz * p)), 0, seme=f'p{k}')
+    return dict(tri=1050, px=512, scala=.0082, luce=2.) if lontano else dict(tri=7600, px=1024, scala=.0082, luce=2.)
 
 # ------------------------------------------------------------------ falò
 def falo():
@@ -187,7 +192,7 @@ def falo():
     an = np.linspace(0, math.pi, 26); tubo(np.stack([np.cos(an) * 15.4, -8 - np.sin(an) * 15, 0 * an], 1), 1., nero, M, seme='ma'); tubo([(0, -74, 1), (0, -76, 1)], 3.1, nero, IO, seme='gan')
     return dict(tri=9000, px=1024, scala=.0092, luce=2.2)
 
-TUTTI = dict(canna=canna_, piccone=piccone_, galleggiante=galleggiante_, vena_rame=vena_rame, vena_argento=vena_argento, vena_ferro_nero=vena_ferro_nero, erba_salvia_del_borgo=salvia, erba_menta_di_fiume=menta, erba_radice_di_giada=giada, erba_fior_di_brace=brace, erba_muschio_lunare=muschio, falo=falo)
+TUTTI = dict(canna=canna_, piccone=piccone_, galleggiante=galleggiante_, vena_rame=vena_rame, vena_argento=vena_argento, vena_ferro_nero=vena_ferro_nero, erba_salvia_del_borgo=salvia, erba_menta_di_fiume=menta, erba_radice_di_giada=giada, erba_fior_di_brace=brace, erba_muschio_lunare=muschio, falo=falo, erba_salvia_del_borgo_lontano=lambda: salvia(True), erba_muschio_lunare_lontano=lambda: muschio(True))
 
 # ------------------------------------------------------------------ dal fitto al leggero
 def _attiva(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
