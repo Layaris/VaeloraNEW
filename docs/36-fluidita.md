@@ -79,6 +79,8 @@ Millisecondi di processore a fotogramma, qualità media dove non è scritto altr
 
 Di quello che resta in più, da 1 a 2 millisecondi (sei sul telefono) sono i nomi sopra le teste (parte B, consiglio in `docs/CONTRATTI.md`).
 
+Memoria con trenta che arrivano e trenta che se ne vanno ogni 4 secondi: da 39,3 a 40,4 MB in 90 secondi, 660 persone nuove; texture ferme, 16 geometrie in più che poi non aumentano. Le misure di prima (circa 4 MB al minuto) contavano il registro dei suoni dei video, che nel gioco vero non c'è.
+
 ### Come funziona
 1. **Corpi veri solo a chi conta.** Bersaglio, chi ci colpisce, gruppo e poi i più vicini: 2 in media, 3 in alta, 8 in ultra, in bassa solo il bersaglio. Fino a pochi giocatori attorno (2, 4, 6, 10) sono tutti veri. Chi è in sella, seduto o al lavoro tiene il corpo vero, entro un tetto; oltre il tetto è una figura in piedi, e la sella non appare e non sparisce mai davanti agli occhi. Sceglie `Comparse` in `gioco/altri.ts`, quattro volte al secondo, un cambio per fotogramma.
 2. **Tutti gli altri sono figure leggere** (`personaggi/folla.ts`): quattro livelli, da 1.700 a 80 triangoli, disegnate tutte insieme. Nascono dai modelli veri con `tools/figure.mjs`, da sole, alla prima costruzione (3,3 MB, arrivano a gioco cominciato solo se c'è gente).
