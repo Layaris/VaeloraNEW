@@ -36,10 +36,10 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 
 | Grado | Arma, sempre accesa | Armatura, sempre accesa |
 |---|---|---|
-| da +1 a +6 | +1 filo chiaro e piatto che da bruno diventa acciaio, +2 guardia ed elsa, +3 intreccio inciso; poi il piatto si schiarisce ancora a ogni grado. Niente stelle né aloni | un pezzo nuovo a specchio per grado: +1 spille sul petto, +2 bracciali, +3 schinieri, +4 ginocchiere ed emblema sulla schiena, +5 spallacci e borchie della cintura, +6 petto, falde e tutto ancora più chiaro. Di spalle: +1 bavero, +2 cintura, +3 placche, +4 emblema, +5 spallacci, +6 falde. La fibbia aspetta il +7: i pezzi grandi arrivano tardi, così la salita si vede fino in fondo |
-| +7 | filo del taglio d'acciaio chiaro, poche scintille | la fibbia si accende a specchio, contorno sottile d'oro chiaro su bracciali, spallacci e schinieri, qualche granello di luce vicino a lama e bracciali. L'argento arriva solo a +8 |
+| da +1 a +6 | +1 filo chiaro e piatto che da bruno diventa acciaio, +2 guardia ed elsa, +3 intreccio inciso; poi il piatto si schiarisce ancora a ogni grado. Niente stelle né aloni | un pezzo grande nuovo a specchio per grado, e quello che aspetta resta scuro: +1 bracciali e spille, +2 gambe intere, +3 spallacci, +4 fibbia e borchie della cintura, +5 petto, +6 falde. Di spalle: +1 bavero, +2 cintura, +3 spallacci, +4 emblema, +5 punte e bordi, +6 falde. Sugli stivali si accende la piastra, mai i profili: niente righe gialle |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | contorno sottile d'oro chiaro su bracciali, spallacci e schinieri, qualche granello di luce vicino a lama e bracciali. L'argento arriva solo a +8 |
 | +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro, tanta polvere di luce attorno, dai piedi alla testa |
-| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | **nera e cremisi**: metallo nero lucido, rosso cremisi su spallacci, teli e piani bassi, oro consumato solo sulle creste di fibbia, bracciali, spallacci e gambe, bronzo scuro su schiena, bordi e falde, brace solo nel fondo dei solchi, bordi sottili e interrotti; orli strappati dei teli che ardono, corna degli spallacci arroventate in punta, con una fiamma sottile che nasce dentro il ferro e ne segue il verso, punte di luce su gomiti e ginocchia, faville da tutta la figura. La cosa più luminosa resta il filo della lama |
+| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | **nera e cremisi**: metallo nero lucido, rosso cremisi su spallacci, teli e piani bassi, oro consumato solo sulle creste di fibbia, bracciali, spallacci e gambe, bronzo scuro su bordi e falde, emblema e cintura di spalle arroventati per intero, più vivi del +8, brace solo nel fondo dei solchi, bordi sottili e interrotti; orli strappati dei teli che ardono, corna degli spallacci arroventate in punta, con una fiamma sottile che nasce dentro il ferro e ne segue il verso, punte di luce su gomiti e ginocchia, faville da tutta la figura. La cosa più luminosa resta il filo della lama |
 | +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
 
 3. **A +9, da fermi**, un cerchio di figure nostre si stende a terra, tenue, e sparisce al primo passo: nuvole, onde e raggi di sole in oro per Solenne, spicchi di luna e fiocchi di gelo per Umbrar. Nessuna lettera di nessun alfabeto. Mai rosso: il rosso a terra vuol dire pericolo.
@@ -63,19 +63,19 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`METALLO`, `PEZZI`, `GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
 
 ## Gli effetti del Ninja: undici sagome sottili
-Il Guerriero riempie l'aria, il Ninja la taglia: righe e tagli sottili, mai la mezzaluna larga, e il corpo si legge sempre. I colori sono due, verde acqua per il Pugnale e blu notte per l'Arco; l'argento prende la tinta del grado.
+Il Guerriero riempie l'aria, il Ninja la taglia: righe e archi affilati, e il corpo si legge sempre. Tre strati sempre uguali: sotto il fumo d'ombra, in mezzo la scia col colore della Via (verde acqua per il Pugnale, blu notte per l'Arco), sopra la lama di luce col colore del **grado**: bronzo, argento, oro, i due colori del regno. Ogni scia ha un filo chiaro sottile, l'orlo saturo e la coda scura sfilacciata. Col grado crescono misura e strati (`CRESCE`).
 
 | Abilità | L'idea sola | Primo colpo (s) |
 |---|---|---|
 | Lame Gemelle | cinque tagli incrociati, l'ultimo è la croce grande | 0,25, poi ogni 0,10 |
 | Passo d'Ombra | righe orizzontali e fumo, il corpo sparisce, anello raso terra all'arrivo | 0,20 |
 | Pioggia di Lame | ventagli di lame tutto attorno, fino al bordo dell'area | 0,30, poi ogni 0,10 |
-| Velo della Notte | fili che salgono in cerchio come una tenda | 0,35 |
-| Veleno Lunare | falce di luna che gocciola, poi gocce dalle lame | 0,35 |
-| Lama Volante | una lama sola con la sua riga | 0,25 |
-| Freccia Perforante | una riga lunga che attraversa tutti, anelli lungo la strada | 0,35 |
-| Raffica | cinque frecce a ventaglio | 0,30, poi ogni 0,05 |
-| Cielo di Frecce | frecce che salgono, poi pioggia dentro il cerchio | 0,45 |
+| Velo della Notte | una cascata di fili che sale in cerchio e si chiude sopra la testa | 0,35 |
+| Veleno Lunare | una falce di luna alta quanto lui, alle spalle, che gocciola; poi gocce dalle lame | 0,35 |
+| Lama Volante | una lama sola che mulina, archi pieni lungo la strada | 0,25 |
+| Freccia Perforante | un arco di luce davanti alle mani, poi una lancia che attraversa tutti, con anelli e solco nell'aria | 0,35 |
+| Raffica | cinque strisce a ventaglio, un arco di luce a ogni scocco | 0,30, poi ogni 0,05 |
+| Cielo di Frecce | cinque frecce salgono, poi pioggia fitta che si pianta nel cerchio | 0,45 |
 | Occhio del Falco | due palpebre di luce, la pupilla e lo sguardo dritto | 0,35 |
 | Respiro del Vento | giri d'aria che salgono attorno al corpo | 0,35 |
 

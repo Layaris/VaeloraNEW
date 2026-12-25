@@ -21,8 +21,8 @@ void main(){ vec2 q=vUv*2.-1.; float a; vec3 c=vCol.rgb;
  else if(vTipo<1.5){ float r=length(q*vec2(1.,1.25)); float m=n(q*2.2+vSeme)*.55+n(q*5.+vSeme*2.)*.45; a=smoothstep(1.,.15,r+m*.95-.36)*.52*smoothstep(0.,.03,vEta)*(1.-vEta); c*=.62+.75*(q.y*.5+.5)*(.7+.6*m); }
  else if(vTipo<2.5){ float r=abs(q.x)-(1.-q.y*q.y)*.62; a=smoothstep(.06,-.02,r)*smoothstep(1.,.8,vEta); c*=.75+.4*smoothstep(-.6,.6,q.x); }
  else if(vTipo>5.5){ /* lama da lancio: losanga lunga con la costola chiara */ float u=q.y*.5+.5, w=u>.30?pow((1.-u)/.70,.8):mix(.22,1.,smoothstep(.20,.30,u)), x=abs(q.x)/max(w,.02); a=smoothstep(1.,.8,x)*smoothstep(0.,.06,u)*(.55+.45*u); c=mix(c*.35,c*1.25,smoothstep(.55,.95,x)*step(.30,u)+smoothstep(.16,.0,x)); a*=1.-smoothstep(.9,1.,vEta); }
- else if(vTipo>4.5){ /* taglio curvo: due archi di cerchio, il filo fuori acceso. Si apre da un capo all'altro e si spegne dallo stesso lato */ float lento=step(50.,abs(vSeme)); float r1=length(q-vec2(0.,-.445)), r2=length(q-vec2(0.,-.85)), m=smoothstep(.0,.03,.995-r1)*smoothstep(.0,.04,r2-1.18), u=q.x*.5+.5, k=mix(3.4,2.6,lento), testa=vEta*k*1.1, coda=mix((vEta-.32)*2.,(vEta-.6)*2.6,lento); m*=smoothstep(testa,testa-.22,u)*smoothstep(coda-.12,coda+.16,u); float filo=smoothstep(.10,.0,.995-r1); a=m*(.45+.75*filo); c=mix(c*.7,c+vec3(.25)*filo,filo); }
- else if(vTipo>3.5){ /* riga: testa accesa e appuntita, coda che si assottiglia */ float u=q.y*.5+.5, w=pow(u,.7)*smoothstep(1.,.93,u), x=abs(q.x)/max(w,.03); a=smoothstep(1.,.1,x)*(.22+.3*u+.48*u*u)*(1.-smoothstep(.72,1.,vEta)); float cuore=smoothstep(.5,.0,x)*smoothstep(.55,1.,u); c=mix(c,c*.8+vec3(.7,.8,.9),cuore*.7); }
+ else if(vTipo>4.5){ /* taglio curvo: arco con le punte affilate, orlo saturo, filo chiaro sottile, dentro scuro e sfilacciato. Si apre da un capo all'altro e si spegne dallo stesso lato */ float lento=step(50.,abs(vSeme)); float g=.985-length(q-vec2(0.,-.445)), u=q.x*.5+.5, W=.36*pow(max(0.,1.-q.x*q.x),.85)+.001, h1=g/W, k=mix(3.4,2.6,lento), testa=vEta*k*1.1, coda=mix((vEta-.32)*2.,(vEta-.6)*2.6,lento); float fili=n(vec2(g*34.+vSeme,u*5.-vEta*3.)); float m=smoothstep(0.,.02,g)*smoothstep(1.,.55-.5*fili,h1)*smoothstep(-.44,-.08,q.y)*smoothstep(testa,testa-.22,u)*smoothstep(coda-.12,coda+.16,u); float dentro=smoothstep(.22,.75,h1); a=m*(.96-.5*dentro*(.4+.6*(1.-fili))); c*=mix(1.1,.14+.35*fili,dentro); float cuore=smoothstep(.10,.18,h1)*smoothstep(.34,.20,h1); c+=vec3(.42,.46,.50)*cuore; }
+ else if(vTipo>3.5){ /* riga: filo chiaro sottile, orlo pieno, coda scura sfilacciata */ float u=q.y*.5+.5, w=pow(u,.6)*smoothstep(1.,.82,u), x=abs(q.x)/max(w,.03), fili=n(vec2(q.x*4.5+vSeme,u*4.-vEta*5.)); a=smoothstep(1.,.5,x)*mix(.25+.75*fili,1.,smoothstep(.45,.9,u))*(.30+.70*smoothstep(0.,.6,u))*(1.-smoothstep(.55,1.,vEta)); c*=mix(.14,1.1,smoothstep(.08,.70,u+.25*(fili-.5))); c+=vec3(.42,.46,.50)*smoothstep(.26,.06,x)*smoothstep(.45,.92,u); }
  else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
  if(a<.01) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
@@ -50,8 +50,9 @@ class Riserva {
 }
 
 export class Particelle {
+  /** quante luci possono stare accese insieme: chi ne chiede molte si regola su questo */ readonly massimo: number;
   private luce: Riserva; private copre: Riserva;
-  constructor(scena: THREE.Object3D, massimo: number) { this.luce = new Riserva(massimo, true); this.copre = new Riserva(Math.ceil(massimo / 2), false); scena.add(this.luce.mesh, this.copre.mesh); }
+  constructor(scena: THREE.Object3D, massimo: number) { this.massimo = massimo; this.luce = new Riserva(massimo, true); this.copre = new Riserva(Math.ceil(massimo / 2), false); scena.add(this.luce.mesh, this.copre.mesh); }
   nasce(s: Spruzzo) { (s.tipo === SCINTILLA || s.tipo >= BRACE ? this.luce : this.copre).nasce(s); }
   aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }
 }
