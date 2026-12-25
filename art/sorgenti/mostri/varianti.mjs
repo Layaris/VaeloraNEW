@@ -31,7 +31,7 @@ function pose(doc, ossa) {
   return fuori;
 }
 if (cosa === 'estrai') for (const nome of corpi) {
-  const doc = await io.read(QUI + nome + '.glb'), nodo = doc.getRoot().listNodes().find((n) => n.getName() === nome + '_corpo'), pelle = nodo.getSkin(), ossa = pelle.listJoints(), ibm = pelle.getInverseBindMatrices();
+  const doc = await io.read(QUI + nome + '.glb'), nodo = doc.getRoot().listNodes().find((n) => n.getName() === nome + '_corpo'), pelle = nodo.getSkin(), ossa = pelle.listJoints().filter((o) => !o.getExtras().variante), ibm = pelle.getInverseBindMatrices();
   const M = ossa.map((o, i) => per(o.getWorldMatrix(), ibm.getElement(i, []))), parti = {};
   for (const p of nodo.getMesh().listPrimitives()) {
     const A = (s) => p.getAttribute(s), n = A('POSITION').getCount(), P = [], N = [], J = [], W = [], U = [], C = []; for (let i = 0; i < n; i++) {
@@ -54,11 +54,15 @@ if (cosa === 'estrai') for (const nome of corpi) {
   const radice = R.listNodes().find((n) => n.getName() === nome), corpo = R.listNodes().find((n) => n.getName() === nome + '_corpo'), ossa = [...corpo.getSkin().listJoints()], pelo = corpo.getMesh().listPrimitives().map((p) => p.getMaterial()).find((m) => m.getName() === 'pelo');
   const acc = (tipo, arr, norm = false, nomeA = '') => doc.createAccessor(nomeA).setType(tipo).setArray(arr).setNormalized(norm).setBuffer(buf), n8 = (a, k, T) => { const r = new T(a.length); for (let i = 0; i < a.length; i++) r[i] = Math.round(Math.max(k === 127 ? -1 : 0, Math.min(1, a[i])) * k); return r; };
   // ossa in più per quello che pende o cade, con il movimento già calcolato da varianti.py
+  const suaPelle = corpo.getSkin(), suoi = ossa.length, ibmCorpo = [...suaPelle.getInverseBindMatrices().getArray()].slice(0, suoi * 16);
   const extra = JSON.parse(readFileSync(`${cartella}/${nome}_ossa.json`, 'utf8')), nuovi = new Map();
   for (const o of extra.ossa) { const n = doc.createNode(o.nome).setTranslation(o.t).setRotation(o.q).setExtras({ variante: 1 }); ossa.find((x) => x.getName() === o.padre).addChild(n); ossa.push(n); nuovi.set(o.nome, n); }
   if (!liv) for (const a of R.listAnimations()) { const m = extra.mosse[a.getName()]; if (!m || !nuovi.size) continue; const T = doc.createAccessor('varianti_t').setType('SCALAR').setArray(new Float32Array(m.t)).setBuffer(buf);
     for (const [k, q] of Object.entries(m.ossa)) { const p = doc.createAnimationSampler().setInput(T).setOutput(doc.createAccessor('varianti_q').setType('VEC4').setArray(new Float32Array(q)).setBuffer(buf)).setInterpolation('LINEAR'); a.addSampler(p).addChannel(doc.createAnimationChannel().setTargetNode(nuovi.get(k)).setTargetPath('rotation').setSampler(p)); } }
   const pelle = doc.createSkin().setSkeleton(corpo.getSkin().getSkeleton()).setInverseBindMatrices(acc('MAT4', new Float32Array(ossa.flatMap((o) => inversa(o.getWorldMatrix()))), false, 'varianti_ibm')); for (const o of ossa) pelle.addJoint(o);
+  // il gioco fonde corpo e pezzi in una maglia sola con lo scheletro del corpo (gioco/fusa.ts): deve conoscere anche le ossa in più. D = come sono compressi i vertici del corpo
+  const D = per(ossa[0].getWorldMatrix(), ibmCorpo.slice(0, 16)), vecchia = suaPelle.getInverseBindMatrices(); for (const o of ossa.slice(suoi)) suaPelle.addJoint(o);
+  suaPelle.setInverseBindMatrices(acc('MAT4', new Float32Array([...ibmCorpo, ...ossa.slice(suoi).flatMap((o) => per(inversa(o.getWorldMatrix()), D))]), false, 'corpo_ibm')); if (!vecchia.listParents().some((x) => x.propertyType === 'Skin')) vecchia.dispose();
   const lato = [1024, 512, 0][liv]; let col = null, ril = null; if (lato && existsSync(`${cartella}/tavola.png`)) { const im = async (f) => sharp(`${cartella}/${f}.png`).resize(lato, lato / 2).png().toBuffer(); col = doc.createTexture('varianti_colore').setMimeType('image/png').setImage(await im('tavola')); ril = doc.createTexture('varianti_rilievo').setMimeType('image/png').setImage(await im('rilievo')); }
   // 'occhi' = il nome che il gioco non tinge con il colore della specie; 'pelo' = bordi morbidi e niente ombra portata
   const fatti = {}, materia = (k) => fatti[k] ??= (() => {
@@ -78,8 +82,8 @@ if (cosa === 'estrai') for (const nome of corpi) {
     for (const x of R.listAnimations()) { for (const c of x.listChannels()) if (c.getTargetNode() === arco) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); } }
     const corda = R.listNodes().find((n) => n.getName().endsWith('arco_corda')); if (corda) { const k = 4.4 / (corda.getExtras().grossa ?? 1); corda.setExtras({ ...corda.getExtras(), grossa: 4.4 }); const A = corda.getMesh().listPrimitives()[0].getAttribute('POSITION'), n = A.getCount(); let m = 0; for (let e = 0; e < n; e++) m += A.getElement(e, [])[0] / n; for (let e = 0; e < n; e++) { const v = A.getElement(e, []); v[0] = m + (v[0] - m) * k; A.setElement(e, v); } }
   }
-  // i pezzi che c'erano gia': ogni forma prende il nome del suo accessorio, cosi' si spegne con lui
-  for (const n of R.listNodes()) { const m = n.getMesh(); if (!m || n.getExtras().variante || n === corpo) continue; let a = n; while (a && !(a.getName?.() ?? '').startsWith('acc_')) a = a.getParentNode(); if (!a) continue; const base = a.getName().split('__')[0]; if (a !== n) n.setName(base + '__' + (n.getName() || 'forma'));
+  // i pezzi che c'erano gia': il gioco guarda il nome del gruppo acc_ piu' vicino, quindi la forma dentro non lo ripete
+  for (const n of R.listNodes()) { const m = n.getMesh(); if (!m || n.getExtras().variante || n === corpo) continue; let a = n; while (a && !(a.getName?.() ?? '').startsWith('acc_')) a = a.getParentNode(); if (!a) continue; const base = a.getName().split('__')[0]; if (a !== n || a.getParentNode()?.getName() === base) n.setName(n.getName().replace(base + '__', '') || 'forma');
     const pr = m.listPrimitives(); for (const p of pr.slice(1)) { m.removePrimitive(p); const x = doc.createNode(base + '__' + p.getMaterial().getName()).setMesh(doc.createMesh(base + '__' + p.getMaterial().getName()).addPrimitive(p)).setTranslation(n.getTranslation()).setRotation(n.getRotation()).setScale(n.getScale()).setExtras({ ...n.getExtras() }); if (n.getSkin()) x.setSkin(n.getSkin()); n.getParentNode().addChild(x); } }
   if (col) { const dec = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; }; doc.createExtension(KHRTextureBasisu).setRequired(true);
     await doc.transform(ktx2({ isUASTC: false, qualityLevel: 190, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder: dec, pattern: /varianti_colore/ }), ktx2({ isUASTC: false, qualityLevel: 230, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder: dec, pattern: /varianti_rilievo/ })); }

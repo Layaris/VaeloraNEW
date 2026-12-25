@@ -115,7 +115,7 @@ def crini(cam, W, P):
     passo_ = [(-1, 13, .018, .48), (-1, 9, .034, .40), (1, 7, .016, .27)]
     for lato, quante, alto, lungo in passo_:                                           # ciocche: tre strisce che si stringono in una punta, ognuna lunga a modo suo
         for i in range(quante):
-            t0 = np.clip((i + .5 + g.normal(0, .25)) / quante, .01, .99); L0 = lungo * (.55 + .60 * np.sin(np.pi * min(t0 * 1.25 + .12, 1)) ** .8) * g.uniform(.62, 1.38); on = g.uniform(0, 6); vento = g.normal(0, .10); fulcro = None
+            t0 = np.clip((i + .5 + g.normal(0, .25)) / quante, .01, .94); L0 = lungo * (1 - .50 * gradino(.74, .94, t0)) * (.55 + .60 * np.sin(np.pi * min(t0 * 1.25 + .12, 1)) ** .8) * g.uniform(.62, 1.38); on = g.uniform(0, 6); vento = g.normal(0, .10); fulcro = None
             for j, dt in enumerate((0., -.013, .013)):
                 t = np.clip(t0 + dt, .005, .995); q = su(t) + V(0, .003, 0); av = unita(su(min(t + .03, 1)) - su(max(t - .03, 0))); L = L0 * (1., .86, .74)[j] * g.uniform(.92, 1.08); via = [q]; d = unita(V(lato * 1., .10, 0))
                 for k in range(1, 6): d = unita(d * .45 + V(lato * .10, -1., -.22 + vento + .20 * np.sin(on + k * 1.1)) * (.35 + .25 * k)); c = via[-1] + d * L / 5; h_ = (alto + .004 * j) * (.8 + .22 * k); c = fuori(c, h_) if cam(c[None])[0] < h_ else c; via.append(c)
@@ -137,9 +137,9 @@ def dirada(R, ogni, largo, punti):
     """Da lontano: una striscia ogni tante, più larga, con meno pieghe."""
     return [(v[i], l[i] * largo, a, c, t, w[i]) for v, l, a, c, t, w in R[::ogni] for i in [np.unique(np.linspace(0, len(v) - 1, punti).round().astype(int))]]
 def strisce(R, cam):
-    X, NN, U, C, WW, F = [], [], [], [], [], []; o = 0; chiaro, radice, manto = tinta('#c4ad84') ** 2.2, tinta('#6d5233') ** 2.2, tinta('#5a4129') ** 2.2
+    X, NN, U, C, WW, F = [], [], [], [], [], []; o = 0; chiaro, radice, manto = tinta('#b79f77') ** 2.2, tinta('#6d5233') ** 2.2, tinta('#5a4129') ** 2.2
     for via, la, lt, col, tono, w in R:
-        n = len(via); t = np.linspace(0, 1, n); av = unita(np.gradient(via, axis=0)); l = unita(np.asarray(lt) - av * (av @ np.asarray(lt))[:, None]); no = unita(np.cross(av, l)); cn = cam.normale(via, .03); vic = np.exp(-np.maximum(cam(via), 0) / .08)[:, None]; no = np.where((no * cn).sum(1, keepdims=True) < 0, -no, no); no = unita(no * .55 + cn * vic + V(0, .25, 0))
+        n = len(via); t = np.linspace(0, 1, n); av = unita(np.gradient(via, axis=0)); l = unita(np.asarray(lt) - av * (av @ np.asarray(lt))[:, None]); no = unita(np.cross(av, l)); cn = cam.normale(via, .03); vic = np.exp(-np.maximum(cam(via), 0) / .08)[:, None]; no = np.where((no * cn).sum(1, keepdims=True) < 0, -no, no); no = unita(no * .55 + cn * vic + V(0, .06, 0))
         for z in (-1, 1): X.append(via + l * (z * la / 2)[:, None]); NN.append(unita(no + l * z * .35)); U.append(np.stack([np.full(n, (col + .5 + .46 * z) / 6), .02 + .96 * t], 1)); C.append(((radice + (chiaro - radice) * gradino(0, .55, t)[:, None]) if tono > 0 else (manto + (chiaro - manto) * gradino(.10, .62, t)[:, None])) * abs(tono) * (1 - .38 * gradino(.6, 1, t))[:, None]); WW.append(w)
         for i in range(n - 1): a, b = o + i, o + n + i; F += [(a, b, b + 1), (a, b + 1, a + 1)]
         o += 2 * n
