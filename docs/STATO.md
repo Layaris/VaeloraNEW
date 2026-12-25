@@ -72,6 +72,8 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Bagliore del Fabbro, primo e secondo giro | 79, poi 86 | il primo ignorava la bozza di Daniele; giro 4 in corso: metallo più chiaro a ogni grado |
 | 25/12/2026 | Spadone (spadone-01) | 80, respinto | mani, guardia sua, peso |
 | 25/12/2026 | Valle grande (valle-14) | 80, respinta | lago 82, Tumuli 76, Cripta 84, Cedrombra 79, Gola 78 |
+| 25/12/2026 | Valle grande (valle-15) | 85 | lago 83, Cedrombra 87, campo dei predoni 82, Tumuli 85, Cripta 88, Gola 84, Prati 86; carta dipinta 84 |
+| 25/12/2026 | Abitanti (paesani-17) | 87, approvati | sguardi fissi, Pescatore e Minatore lontani da acqua e roccia |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
