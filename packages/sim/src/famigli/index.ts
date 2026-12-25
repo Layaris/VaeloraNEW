@@ -9,8 +9,8 @@ import type { Comando, Entita, Mondo, SistemaFamigli } from '../nucleo.ts';
 import { battezza, type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
 import { azzera, uovaDi, uovoPescato } from './uova.ts';
 
-const D = DATI.famigli, S = D.scelti, METRI = D.utilita.raccolta.metri, RICCIO = 'riccio';
-const SAGGIO = ['saggio'], ALLEVATRICE = ['allevatrice'];
+const D = DATI.famigli, S = D.scelti, METRI = D.utilita.raccolta.metri;
+const ALLEVATRICE = ['allevatrice'];
 /** ogni quanti passi si guarda se è cambiato qualcosa (duello, caduta, scontro con un giocatore) */ const CONTROLLO = 5;
 /** la rete può far arrivare 'fondi' un filo prima dei due secondi pieni */ const RETE = 0.25;
 /** s senza colpire: il danno raccolto e non ancora usato si perde */ const DIMENTICA = 6;
@@ -57,8 +57,6 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     const s = SPECIE.get(specie); if (!s) return no('non_valida'); if (s.legato && di(e).lista.some((f) => f.specie === specie)) return no('famiglio.gia_riccio');
     if (pieno(e)) return no('famiglio.pieno'); return { ok: true, dati: { uid: nuovo(e, specie).uid, specie } };
   }
-  /** Il primo lo dà il Saggio con la missione "Il primo famiglio" (con `dai`). Questo comando serve solo dove il Saggio non c'è ancora: lo si prende dalla finestra, come la Via senza il Maestro */
-  const riccio = (e: Entita): Esito => (e.g!.stato.livello < D.dalLivello ? no('livello') : manca(SAGGIO) ? dai(e, RICCIO) : no('famiglio.dal_saggio'));
   function preventivo(e: Entita, c: C) { const st = e.g!.stato, a = trova(e, c.uid), b = trova(e, c.altro); return { a, b, p: preventivoFusione(a, b, st.livello, st.famigli?.falliti, st.famiglio?.uid) }; }
   function impedito(e: Entita, c: C): string | undefined {
     const { p } = preventivo(e, c); if (p.motivo) return p.motivo; if (c.aspetto !== c.uid && c.aspetto !== c.altro) return 'famiglio.due';
@@ -77,7 +75,8 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     st.lista.push(f); attorno(e, { fa: 'fuso', specie: f.specie }); return { ok: true, dati: { riuscito, uid: f.uid, persi, aurei: p.aurei } };
   }
   function comando(e: Entita, c: C): Esito {
-    if (c.azione === 'riccio') return riccio(e); if (c.azione === 'fondi') return fondi(e, c);
+    // il primo lo dà il Saggio con la sua missione (`dai`): chiederlo da soli non basta
+    if (c.azione === 'riccio') return no('famiglio.dal_saggio'); if (c.azione === 'fondi') return fondi(e, c);
     if (c.azione === 'prepara') { const motivo = impedito(e, c); if (motivo) return no(motivo); preme.set(e.id, { che: che(c), da: m.ora }); return { ok: true }; }
     const f = trova(e, c.uid); if (!f) return no('famiglio.nessuno');
     if (c.azione === 'chiama') { if (m.s.combattimento.inCombattimento(e) || m.s.combattimento.inDuello(e)) return no('in_combattimento'); if (e.g!.stato.famiglio?.uid !== f.uid) accendi(e, f); return { ok: true }; }

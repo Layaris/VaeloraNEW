@@ -205,7 +205,7 @@ Regole da sapere per chi disegna:
 - **Animazioni**: `fermo`, `fermo2`, `cammina`, `corre` (o `vola`), `raccoglie`, `attacca`, `esulta`, `mangia`, `dorme`, `paura`, `arriva`, `via`.
 - **Quando**: evento `famiglio` con `fa`: `raccoglie` (x e z della cosa presa), `schiude`, `cresce`, `fuso` (con `specie`), `fallita`. `attacca` quando arriva un `colpo` del padrone con `mossa: 'famiglio'`, al massimo ogni 2 secondi: è la bestiola che colpisce, il padrone non fa gesti. `paura: true` = si nasconde dietro il padrone. `arriva` e `via` quando il campo compare o sparisce. `mangia` e `dorme` per ora non li chiede nessuno.
 - **Effetti**: schiusa, crescita, fusione riuscita, fusione fallita; e un segno per ogni voce di `segni` (ne porta 2 o 3): `raccolta`, `segnala`, `esperienza`, `bersaglio`, `difesa`, `aurei`, `area`, `grossa`, `danno`.
-- **Sulla mappa**: la persona `allevatrice` con il nido accanto. Finché non c'è, la fusione si fa dalla finestra (tasto P); quando c'è, solo vicino a lei. Il Riccio lo dà il `saggio` con la sua missione; finché il `saggio` non è sulla mappa si prende dalla finestra.
+- **Sulla mappa**: la persona `allevatrice` c'è (grazie): la fusione si fa solo vicino a lei, da lontano la finestra ci porta. Manca il nido accanto. Il Riccio lo dà il `saggio` con la missione "Il primo famiglio", mai la finestra.
 - **Uova**: oggetti `uovo_<specie>`, quattro aspetti secondo la rarità (comune, raro, prezioso, leggendario). A terra basta un modello per rarità.
 - Evento `segnalati` (solo al padrone del Gufetto): Pietre, vene, pesci e mostri con un nome entro 250 metri; l'interfaccia li mette già sulla minimappa e sulla mappa.
 
