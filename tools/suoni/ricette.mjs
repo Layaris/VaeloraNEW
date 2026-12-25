@@ -153,5 +153,5 @@ export const PACCHI = {
   },
 };
 /** quanto alzare rispetto al suono calcolato: i colpi importanti devono staccare */
-export const FORTE = { colpo_critico: 1.7, colpo: 1.15, colpito: 1.4, fabbro_martello: 1.8, voce_m_lungo: 1.25, voce_f_lungo: 1.25 };
+export const FORTE = { colpo_critico: 2.2, colpo: 1.55, colpo_ferro: 1.3, colpo_pietra: 1.3, colpito: 1.5, freccia: 1.4, fabbro_martello: 1.8, voce_m_colpo: 1.8, voce_f_colpo: 1.8, voce_m_lungo: 2, voce_f_lungo: 2, voce_m_dolore: 1.6, voce_f_dolore: 1.6, lupo_guaito: 0.65, lupo_morte: 0.8, lupo_morso: 1.4, lupo_ululato: 0.65, ossa_verso: 1.3, cavallo_nitrito: 1.3 };
 /** secondi di incrocio per i letti continui */ export const ANELLO = 1.2;

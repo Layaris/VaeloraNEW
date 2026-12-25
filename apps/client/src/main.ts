@@ -216,7 +216,8 @@ async function avvia() {
     combattimento: [[0.5, { a: 'attacca', premuto: true }], [2.2, { a: 'attacca', premuto: false }], [2.5, { a: 'abilita', casella: 0 }], [4.2, { a: 'abilita', casella: 1 }], [5.6, { a: 'abilita', casella: 2 }], [8, { a: 'abilita', casella: 3 }]],
   };
   // chi gioca da solo nei video: va dal mostro più vicino, lo attacca, usa le abilità pronte (?copione=caccia)
-  let prossimaAb = 1.5, tiene = false, guardaFino = 0, svolta = 0, t1 = 0; const caccia: Copione = (t, a, v) => {
+  let prossimaAb = 1.5, tiene = false, guardaFino = 0, svolta = 0, t1 = 0, caduta = false; const caccia: Copione = (t, a, v) => {
+    /* ?cade=<id della Pietra>: nei video una Pietra cade davanti */ if (!caduta && t > 0.3 && aPassi && parametri.has('cade')) { caduta = true; aPassi.sim.mondo.s.pietre.faiCadere(parametri.get('cade')!, moto.x + Math.sin(v.giro) * 9, moto.z + Math.cos(v.giro) * 9); }
     const passata = Math.min(0.1, t - t1); t1 = t; if (azioni.ora && azioni.nome !== 'attacco') guardaFino = t + 0.3; if (t < guardaFino) { if (partita) partita.meta = null; svolta *= Math.exp(-10 * passata); v.giro += svolta * passata; return; } // chi gioca guarda dove è andato il colpo, poi cerca il prossimo
    
     if (!partita?.stato || partita.morto || t < 0.6) return; const r = partita.regista; let b = r.bersaglio !== null ? r.attori.get(r.bersaglio) : undefined; if (!b || b.azione === 'morto') { b = undefined; let d0 = 60; for (const q of r.attori.values()) { if (!r.nemico(q) || q.azione === 'morto') continue; const d = Math.hypot(q.x - moto.x, q.z - moto.z); if (d < d0) { d0 = d; b = q; } } if (b) partita.scegli(b.scheda.id); }

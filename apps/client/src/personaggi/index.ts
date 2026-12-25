@@ -165,6 +165,7 @@ export class Personaggio {
   }
   private armaId: string | undefined; private armaDetta = false; private vesteId: string | undefined; private vesteDetta = false; private luceVeste = false; private eta = 0; private disarmato = false;
   private inVista() { return this.eta > 0.5 && this.livello >= 0 && this.livello < 2 && !!this.radice.parent; }
+  /** questo corpo adesso è di un altro: il prossimo aspetto si mette senza luce */ daCapo() { this.pass?.chiudi(); this.armaDetta = this.vesteDetta = false; }
   /** la luce con cui arma e armatura si mettono e si tolgono */
   private pass: Passaggio | null = null;
   private get passaggio() { return (this.pass ??= new Passaggio({ radice: this.radice, maglie: () => this.livelli[this.livello].filter((m) => m.visible), regno: () => regnoDi(this.radice), mostra: (si) => this.mostraFerro(si && !this.disarmato),
@@ -270,7 +271,7 @@ export class Personaggio {
     const h = this.accumulo; this.accumulo = 0; posaNuova(this.radice); if (this.lavori?.inSella) this.componiInSella(h, m); else this.componi(h); this.giraFerro(h); const mani = !this.lavori?.inSella && !this.corso?.lavoro;
     if (!mani) this.tiene = 0;      // finito il lavoro la sinistra raggiunge l'elsa, non ci salta
     if (m < 25 && !mani) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); if (this.lavori?.inSella) this.staffe(); else this.appoggia(h); } this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
-    if (this.lavori) this.maniDelLavoro(h); if (this.disarmato || this.pass?.senzaFerro) this.mostraFerro(false);
+    if (this.lavori) this.maniDelLavoro(h); if (this.disarmato) this.mostraFerro(false);
   }
   /** gira un osso attorno a un asse del mondo */
   private ruota(o: THREE.Bone | undefined, asse: THREE.Vector3, angolo: number) { if (!o || Math.abs(angolo) < 1e-4) return; o.parent!.getWorldQuaternion(qa); o.getWorldQuaternion(qb).premultiply(qc.setFromAxisAngle(asse, angolo)); o.quaternion.copy(qa.invert()).multiply(qb); o.updateMatrixWorld(true); }
