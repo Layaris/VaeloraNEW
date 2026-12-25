@@ -30,20 +30,23 @@ L'area colpita non cambia mai con il grado (docs/03.3): in PvP non ci sono sorpr
 - Nessuna macchia bianca più grande della testa del personaggio (lezione CO2).
 
 ## Il bagliore del Fabbro: arma e armatura da +7 a +9
-Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nostro. Racconta l'oggetto, non un'abilità: quindi mai fiamme, solo riflessi e stelle.
-1. **Due strati.** Sotto, il metallo si fa più liscio con il grado e una luce lo percorre; cambia da sola e anche quando ci si muove. Sopra, poche stelle piccole, con il cuore bianco, che nascono sul metallo e lo seguono.
+Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nostro. Il +9 è la sua bozza: `riferimenti/daniele/dettagli/variante-incandescente-fronte.png` e `-retro.png` (vedi anche docs/06 "Aspetto", docs/18 e docs/19). La prima versione, tutta riflessi oro e azzurro, l'aveva dimenticata: è stata respinta e rifatta.
+1. **Una parte ferma e una che si muove.** La parte ferma dice il grado in uno scatto qualunque, anche di spalle a 6 metri. Sopra corre il luccichio: un riflesso che percorre il metallo e poche stelle.
 2. **Una firma per grado**, da riconoscere in un secondo:
 
-| Grado | Arma | Armatura |
+| Grado | Arma, sempre accesa | Armatura, sempre accesa |
 |---|---|---|
 | +4, +5, +6 | metallo appena più lucido | uguale |
-| +7 | una lama di luce chiara va dall'elsa alla punta ogni 2,4 secondi, poche stelle | un riflesso chiaro dalla fibbia verso l'esterno, ogni tanto |
-| +8 | riflesso più frequente, filo del taglio acceso, alone argento, stelle a quattro punte | riflesso più frequente, profili accesi, stelle a quattro punte |
-| +9 | onde continue nei colori del regno (Solenne oro e azzurro, Umbrar viola e ghiaccio), alone doppio, scintille che salgono, piccola scia | il metallo prende il colore del regno, onde dal petto alle spalle, stelle su fibbia, bracciali, borchie, schinieri |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | riflesso leggero sul contorno del metallo |
+| +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro |
+| +9 Solenne | cuore quasi nero, cesello rovente, i due bordi di brace con il filo arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli dei teli che si consumano, punte di luce su spalle, gomiti e ginocchia, contorno che respira piano |
+| +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
 
-3. **Solo sul metallo.** Volto, pelle e stoffe restano com'erano, e i solchi del cesello restano scuri: è luce su un rilievo, non una vernice bianca.
-4. **L'abilità vince.** Se la lama o il corpo hanno un potenziamento acceso, il bagliore del Fabbro si abbassa quasi del tutto.
-5. **Quando il grado sale** parte un lampo di meno di un secondo; quando scende il bagliore cambia e basta.
-6. **Costa poco.** Il riflesso sta nel materiale che c'è già; stelle e aloni di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il riflesso e pochissime stelle.
+3. **A +9, da fermi**, un cerchio di rune nostre si stende a terra: oro o ghiaccio, tenue, sparisce al primo passo. Mai rosso: il rosso a terra vuol dire pericolo.
+4. **Volto, capelli e pelle restano com'erano.** Arde il fondo dei solchi, le creste restano metallo. Niente bianchi bruciati: chi è molto acceso si ferma e tiene la sua tinta.
+5. **Più la lama corre, più l'alone si fa sottile**: nei colpi comanda la scia dell'abilità.
+6. **L'abilità vince.** Se la lama o il corpo hanno un potenziamento acceso, le luci del Fabbro si abbassano quasi del tutto; il nero e l'oro del +9 restano, l'eroe non cambia vestito a metà di un colpo.
+7. **Quando il grado sale** parte un lampo di meno di un secondo; quando scende il bagliore cambia e basta.
+8. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
 
-Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`GRADI`, `TINTE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
+Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
