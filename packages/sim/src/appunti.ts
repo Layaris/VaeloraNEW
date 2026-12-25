@@ -14,12 +14,12 @@ export interface Appunti {
   dannoSubito: number; dannoInflitto: number; attacco: number; difesa: number; cure: number; cureRicevute: number; furtoMana: number; corsa: number;
   velo: boolean; fermato: boolean; /** c'è qualcosa da guardare in chi colpisce (affilato, fermo, segna, fame) */ mira: boolean; /** in chi subisce, prima della vita (scudo, velo di mana, guscio) */ mezzo: boolean; /** il segno del branco */ branco: boolean; /** schivate in più che si è dato da solo */ schivate: number;
   /** prima di quest'ora nessun effetto finisce e nessun veleno morde */ sveglia: number;
-  /** dentro una zona sicura? Vale finché sta in quel punto */ px: number; pz: number; sicuro: boolean;
+  /** dentro una zona sicura? Vale finché sta in quel punto */ px: number; pz: number; sicuro: boolean; /** o in un prato dei principianti */ prato: boolean;
 }
 const conta = (f: Effetto) => { if (f.stat || PER_NOME.has(f.id)) return true; const d = f.dati; if (d) for (const k of CHIAVI) if (d[k] !== undefined) return true; return false; };
 
 export function appunti(e: Entita): Appunti {
-  return (e[APPUNTI] ??= { lista: null, n: -1, speciali: [], dannoSubito: 0, dannoInflitto: 0, attacco: 0, difesa: 0, cure: 0, cureRicevute: 0, furtoMana: 0, corsa: 0, velo: false, fermato: false, mira: false, mezzo: false, branco: false, schivate: 0, sveglia: -1, px: NaN, pz: NaN, sicuro: false } satisfies Appunti) as Appunti;
+  return (e[APPUNTI] ??= { lista: null, n: -1, speciali: [], dannoSubito: 0, dannoInflitto: 0, attacco: 0, difesa: 0, cure: 0, cureRicevute: 0, furtoMana: 0, corsa: 0, velo: false, fermato: false, mira: false, mezzo: false, branco: false, schivate: 0, sveglia: -1, px: NaN, pz: NaN, sicuro: false, prato: false } satisfies Appunti) as Appunti;
 }
 function rifai(a: Appunti, e: Entita): Appunti {
   const l = e.effetti; a.lista = l; a.n = l.length; a.speciali = []; a.velo = a.fermato = a.mira = a.mezzo = a.branco = false; a.schivate = 0; a.sveglia = Infinity;

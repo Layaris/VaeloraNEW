@@ -96,6 +96,7 @@ export function creaStanza(opz: OpzioniStanza) {
   const lega = (a: IdEntita, b: IdEntita, che: string) => { for (const [io, tu] of [[a, b], [b, a]] as const) { const p = perId.get(io); if (p) { p.legato = p.urgente = true; ragione(p, `${che}:${sim?.mondo.giocatori.get(tu)?.nome ?? '?'}`); } } };
   function segui(s: Simulazione) {
     s.mondo.quando('scambio', (f) => lega(f.da.id, f.a.id, 'scambio')); s.mondo.quando('duello', (f) => { if (f.scommessa) lega(f.vince.id, f.perde.id, 'duello'); });
+    s.mondo.quando('perduto', (f) => lega(f.chi.id, f.da.id, 'battuto'));   // quello che è caduto lo può raccogliere un altro: la scheda di chi l'ha perso non arriva mai dopo
     s.mondo.quando('bancarella', banchi.fatto);
     s.mondo.quando('abbattuto', (f) => { const p = perId.get(f.chi.id); if (p) ragione(p, 'caccia'); });
   }

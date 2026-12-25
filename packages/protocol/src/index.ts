@@ -48,6 +48,8 @@ export type Comando =
   | { t: 'riacquista'; op: string; uid: string }
   /** vicino al custode. Pile intere. a: casella d'arrivo (facoltativa per deposita e preleva) */
   | { t: 'magazzino'; op: string; azione: 'deposita' | 'preleva' | 'sposta'; da: number; a?: number }
+  /** Taschino Cucito (docs/11.6): 6 caselle, una cosa per casella, qualunque ingombro. metti: da = casella della borsa, a = casella del taschino (assente = la prima buona; se è piena le due cose si scambiano). togli: da = casella del taschino, a = casella della borsa (facoltativa). sposta: dentro il taschino */
+  | { t: 'taschino'; op: string; azione: 'metti' | 'togli' | 'sposta'; da: number; a?: number }
   | { t: 'compra'; op: string; negozio: string; voce: string; quanti: number }
   | { t: 'vendi'; op: string; casella: number; quanti: number }
   | { t: 'potenzia'; op: string; casella: number; aiuti: string[] }
@@ -128,7 +130,7 @@ export type Comando =
   | { t: 'segnala'; op: string; nome: string; perche: PercheSegnala }
   | { t: 'eco'; ms: number };
 
-export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura';
+export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura' | /** docs/11.6: Anello del Giuramento e Mantello del Viandante Senza Nome. Niente statistiche, non si potenziano */ 'anello' | 'mantello';
 /** pace: nessuno. regno: solo l'altro regno (predefinito). libera: tutti tranne il proprio gruppo */
 export type ModoCombattimento = 'pace' | 'regno' | 'libera';
 export type SceltaDado = 'serve' | 'vorrei' | 'passo';
@@ -157,7 +159,7 @@ export interface SchedaEntita {
   rarita?: Rarita;
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
-  fama?: number; libera?: boolean;
+  fama?: number; libera?: boolean; /** porta il Mantello del Viandante Senza Nome: il titolo non si scrive. `fama` dice solo se chiunque lo può colpire: -1 sì, assente no */ coperto?: boolean;
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
 }
@@ -213,7 +215,7 @@ export type Evento =
   /** a: solo sui sussurri, a chi è diretto; quello mandato da me torna anche a me */
   | { t: 'chat'; canale: CanaleChat; da: string; testo: string; ora: number; a?: string; mostra?: CosaMostrata }
   /** risposta a 'osserva': solo i pezzi indossati, mai la borsa */
-  | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; livello: number; via: string | null; fama: number; indossato: StatoGiocatore['indossato'] }
+  | { t: 'osservato'; chi: IdEntita; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; livello: number; via: string | null; fama: number; /** ha il Mantello: il titolo non si dice e `fama` è 0 */ coperto?: boolean; indossato: StatoGiocatore['indossato'] }
   /** amici: l'elenco intero, a ogni cambio. invito: qualcuno chiede l'amicizia */
   | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
   /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
@@ -252,6 +254,7 @@ export interface StatoGiocatore {
   comando?: { livello: number; leggiA: number };
   /** ultimi oggetti venduti ai PNG, il più recente per primo: aurei = quanto costa ricomprarli */ venduti?: { oggetto: Oggetto; aurei: number }[];
   /** 3 pagine da 5 x 9 presso il custode */ magazzino?: (Oggetto | null)[];
+  /** Taschino Cucito: 6 caselle che non si perdono quando ti batte un giocatore, tranne a chi ha un titolo cattivo. Manca finché non ci si mette qualcosa */ taschino?: (Oggetto | null)[];
   /** Fama (docs/11.6), da -20.000 a 20.000: titolo e Pietre del Ricordo */ fama?: number;
   /** modalità di combattimento; assente = 'regno' */ modo?: ModoCombattimento; /** Vendetta (docs/11.10): vale come Regno, più chi mi ha attaccato da poco. Allora `modo` è 'regno' */ vendetta?: boolean;
   /** corredi pronti, sempre 3 (null = mai salvato). Manca finché non se ne salva uno */ preset?: (PresetEquip | null)[];
@@ -321,6 +324,7 @@ export interface MappaSim {
   ostacoli: Ostacolo[];
   /** dentro questi cerchi niente mostri e niente PvP */
   sicure: { x: number; z: number; raggio: number }[];
+  /** prati dei principianti (docs/11.1): i mostri ci sono, ma tra giocatori solo duelli */ principianti?: { x: number; z: number; raggio: number }[];
   png: { id: string; x: number; z: number; dir: number }[];
   branchi: { mostro: string; x: number; z: number; raggio: number; quanti: number }[];
   pietre: { x: number; z: number }[];

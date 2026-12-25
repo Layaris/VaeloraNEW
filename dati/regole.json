@@ -173,6 +173,19 @@
   "approvato": false,
   "giorni": 7
  },
+ "protezioni": {
+  "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026. taschino: caselle sicure, una cosa per casella. minuti: quanto vale in minuti di caccia al proprio livello (guadagno netto all'ora in dati/economia.json). Le probabilità con cui si trovano sono in dati/oggetti.json (cadute.anelloElite) e dati/pietre-mistiche.json (ricompense.lacrimaDellEco).",
+  "taschino": 6,
+  "anello": {
+   "minuti": 30
+  },
+  "lacrima": {
+   "minuti": 15
+  },
+  "sale": {
+   "fama": 500
+  }
+ },
  "pvp": {
   "coefficienteDanno": {
    "formula": "0,26 - 0,0011 x (livello - 15)",
@@ -191,9 +204,10 @@
   "finestraResistenza": 12,
   "livelloMinimo": 15,
   "libera": {
-   "nota": "docs/11.1: contro tutti solo nelle mappe di nessuno dal livello 30. Allargarla è una proposta da approvare (docs/35).",
-   "livelloMinimo": 30,
-   "soloNeutrali": true
+   "nota": "docs/11.1, APPROVATO da Daniele il 25/12/2026: dal 15, anche nella prima mappa, fuori dalle zone sicure e dai prati dei principianti. divario: un compagno di regno con tanti livelli meno di te non si può colpire; lui può colpire te, e allora puoi rispondere.",
+   "livelloMinimo": 15,
+   "soloNeutrali": false,
+   "divario": 15
   },
   "vendetta": {
    "nota": "docs/11.10: come Regno, più chi ti ha attaccato da poco. Da approvare: quanto dura 'da poco' (docs/35, 2). Finché approvato è false la modalità non si può scegliere.",
@@ -201,8 +215,8 @@
    "minuti": 10
   },
   "oggettoPerso": {
-   "nota": "Decise da Daniele il 24/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. Da approvare: cattivi (secondo il titolo, da Inquieto in giù) e pezzi (docs/35, 1).",
-   "approvato": false,
+   "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026: 1% per tutti, livelliSopra, i cattivi rischiano sempre. cattivi: secondo il titolo, da Inquieto in giù; pezzi: il massimo di una pila.",
+   "approvato": true,
    "tutti": 0.01,
    "livelliSopra": 5,
    "cattivi": [0.1, 0.25, 0.45, 0.7],
@@ -229,8 +243,8 @@
    15000
   ],
   "mostri": {
-   "nota": "Da approvare (docs/35, 1). Punti per mostro battuto; livelliSotto: oltre questa differenza niente.",
-   "approvato": false,
+   "nota": "docs/11.6, APPROVATO da Daniele il 25/12/2026. Punti per mostro battuto; livelliSotto: oltre questa differenza niente.",
+   "approvato": true,
    "livelliSotto": 9,
    "normale": { "pari": 0.25, "sotto": 0.1666667 },
    "negativo": { "pari": 1, "sotto": 0.5 },
@@ -239,6 +253,15 @@
    "pietra": 20
   },
   "uccidereCompagno": -2000,
+  "ucciderePiuDebole": {
+   "livelli": 10,
+   "fama": -3000
+  },
+  "aiutareUccisione": {
+   "nota": "a chi colpisce la vittima o cura chi la uccide, nello stesso scontro: entro = i secondi di uno scontro tra giocatori",
+   "fama": -1000,
+   "entro": 10
+  },
   "siDifende": 10,
   "insistere": {
    "dopo": 3,

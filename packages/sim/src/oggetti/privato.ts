@@ -13,6 +13,8 @@ export interface Privato {
   /** abilità -> secondi dell'orologio vero (mondo.adesso) in cui si può leggere ancora */ letture?: Record<string, number>;
   incenso?: boolean;
   /** secondi dell'orologio vero da cui si può di nuovo soffiare nel Corno del Branco; chiamare a sé il gruppo; andare a un segnalibro */ corno?: number; richiamo?: number; segnalibro?: number;
+  /** giorno italiano dell'ultimo Sale dell'Espiazione */ sale?: number;
+  /** chi ho battuto e quando, nell'ultima ora (orologio vero): sta qui perché uscire e rientrare non lo cancelli */ battuti?: Record<string, number[]>;
   /** Aurei messi nella scommessa del duello in corso */ posta?: number;
   /** missioni consegnate che non si rifanno (le Cacce stanno in stato.cacciaFatta) */ missioni?: string[];
   /** Pietre del Ricordo fallite di fila, per abilità */ ricordi?: Record<string, number>;

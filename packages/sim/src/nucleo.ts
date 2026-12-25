@@ -19,7 +19,7 @@ export interface Entita {
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
-  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean;
+  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
@@ -61,6 +61,7 @@ export interface FattiInterni {
   morte: { chi: Entita; da?: Entita };
   entrato: { chi: Entita }; uscito: { chi: Entita };
   /** sta per uscire e non è ancora stato salvato: chi ha in sospeso Aurei o cose li sistema adesso */ esce: { chi: Entita };
+  /** battuto da un giocatore: qualcosa è caduto o l'anello si è spezzato. Chi ha perso va salvato prima che un altro raccolga */ perduto: { chi: Entita; da: Entita };
   /** duello finito: per il registro e per salvare insieme tutti e due */ duello: { vince: Entita; perde: Entita; scommessa: number };
   livello: { chi: Entita };
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
@@ -179,7 +180,7 @@ export interface SistemaOggetti extends Sistema {
   /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
   bonus(e: Entita): BonusOggetti;
   /** mette a terra oggetti o Aurei ad arco attorno al punto */
-  lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[]): void;
+  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;

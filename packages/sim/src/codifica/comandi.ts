@@ -31,7 +31,7 @@ const forse = (f: Campo): Campo => (v) => (v === undefined ? undefined : f(v));
 const id = intero(0, 2 ** 48), numero = intero(0, 2 ** 48), codice = testo(64, /^[\w.:-]+$/), casella = intero(0, 999), quanti = intero(1, 9999);
 const quanti0 = intero(0, 9999), misura = (min: number, max: number): Campo => (v) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : no());
 const vero: Campo = (v) => (typeof v === 'boolean' ? v : no());
-const posto = uno('arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura');
+const posto = uno('arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura', 'anello', 'mantello');
 /** quante lettere sul cartello di una bancarella */ const SCRITTA = 32; const prezzo = intero(1, 2 ** 40);
 /** via i caratteri di controllo e quelli che rovesciano il testo */
 export const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
@@ -44,7 +44,7 @@ const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'sch
   bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
   pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: vero }, ordina: {},
   usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice), scelta: forse(testo(64)) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },
-  riacquista: { op: codice, uid: testo(64) }, magazzino: { op: codice, azione: uno('deposita', 'preleva', 'sposta'), da: casella, a: forse(casella) }, barra: { casella, id: (v) => (v === null ? null : codice(v)) }, veloce: { casella, id: (v) => (v === null ? null : codice(v)) }, autopozioni: { vita: misura(0, 0.99), mana: misura(0, 0.99) }, dividi: { casella, quanti },
+  riacquista: { op: codice, uid: testo(64) }, magazzino: { op: codice, azione: uno('deposita', 'preleva', 'sposta'), da: casella, a: forse(casella) }, taschino: { op: codice, azione: uno('metti', 'togli', 'sposta'), da: casella, a: forse(casella) }, barra: { casella, id: (v) => (v === null ? null : codice(v)) }, veloce: { casella, id: (v) => (v === null ? null : codice(v)) }, autopozioni: { vita: misura(0, 0.99), mana: misura(0, 0.99) }, dividi: { casella, quanti },
   compra: { op: codice, negozio: codice, voce: codice, quanti }, vendi: { op: codice, casella, quanti }, potenzia: { op: codice, casella, aiuti: lista(codice, 8) }, frammento: { op: codice, azione: uno('metti', 'togli', 'ripara', 'fondi'), casella: forse(casella), quale: forse(intero(0, 9)), frammento: forse(codice) },
   caratteristica: { quale: uno('vit', 'int', 'for', 'des') }, impara: { abilita: codice }, via: { id: codice, op: forse(codice) }, variante: { op: codice, abilita: codice, quale: intero(0, 1) }, preset: { op: codice, azione: uno('salva', 'indossa'), quale: intero(0, 2) },
   gruppo: { azione: uno('invita', 'accetta', 'rifiuta', 'esci', 'espelli', 'capo', 'modo', 'ruolo', 'richiamo', 'vieni'), chi: forse(id), modo: forse(uno('equa', 'livello')), ruolo: (v) => (v === undefined || v === null ? v : codice(v)) },

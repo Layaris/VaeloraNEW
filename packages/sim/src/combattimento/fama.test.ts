@@ -1,15 +1,17 @@
-import { DATI, gradoFama } from '@vaelora/shared';
+import { DATI, gradoFama, MOSTRI, pratiDi } from '@vaelora/shared';
+import { caricaMappa } from '@vaelora/mappe';
 import { expect, test } from 'vitest';
 import type { Regno } from '@vaelora/protocol';
 import type { Entita } from '../nucleo.ts';
-import { banco, eroe, type Banco } from './banco.ts';
+import { banco, eroe, fantoccio, type Banco } from './banco.ts';
 import { lavoro } from './lavoro.ts';
 
-const due = (opz: { regno?: Regno; lv?: number; neutrale?: boolean; sicure?: any[] } = {}) => {
-  const b = banco({ neutrale: opz.neutrale ?? true, sicure: opz.sicure ?? [] }), a = eroe(b, { livello: opz.lv ?? 30, nome: 'Uno' }), c = eroe(b, { livello: opz.lv ?? 30, regno: opz.regno ?? 'solenne', nome: 'Due', x: 0, z: 2 }), n = b.sim.mondo.s.combattimento.nemici;
+const due = (opz: { regno?: Regno; lv?: number; neutrale?: boolean; sicure?: any[]; prati?: any[] } = {}) => {
+  const b = banco({ neutrale: opz.neutrale ?? true, sicure: opz.sicure ?? [], ...(opz.prati && { principianti: opz.prati }) }), a = eroe(b, { livello: opz.lv ?? 30, nome: 'Uno' }), c = eroe(b, { livello: opz.lv ?? 30, regno: opz.regno ?? 'solenne', nome: 'Due', x: 0, z: 2 }), n = b.sim.mondo.s.combattimento.nemici;
   return { b, a, c, puo: () => [n(a, c), n(c, a)], modo: (e: Entita, modo: 'pace' | 'regno' | 'libera' | 'vendetta') => { b.eventi(e); b.sim.comando(e.id, { t: 'modo', modo }); return b.eventi(e).find((x) => x.t === 'esito') as any; } };
 };
 const batti = (b: Banco, da: Entita, a: Entita) => { a.vita = 1; b.sim.mondo.s.combattimento.infliggi(da, a, { coeff: 5, tipo: 'normale' }); expect(a.morto).toBe(true); };
+const tocca = (b: Banco, da: Entita, a: Entita) => b.sim.mondo.s.combattimento.infliggi(da, a, { coeff: 0.1, tipo: 'normale' });
 const alza = (b: Banco, e: Entita) => { b.sim.comando(e.id, { t: 'rialzati', dove: 'villaggio' }); e.g!.invulnerabileFinoA = 0; };
 
 test('i nove titoli della Fama', () => {
@@ -20,11 +22,30 @@ test('tre modalità: pace nessuno, regno solo gli altri, libera tutti tranne il 
   d.b.sim.comando(d.a.id, { t: 'gruppo', azione: 'invita', chi: d.c.id }); d.b.sim.comando(d.c.id, { t: 'gruppo', azione: 'accetta' }); expect(d.b.sim.mondo.s.gruppo.stesso(d.a, d.c)).toBe(true); expect(d.puo()).toEqual([false, false]);
   d = due({ regno: 'umbrar' }); expect(d.puo()).toEqual([true, true]); d.modo(d.a, 'pace'); expect(d.puo()).toEqual([false, true]);
 });
-test('libera: non sotto il suo livello, non nelle mappe di un regno, mai nella zona sicura', () => {
-  let d = due({ neutrale: false }); expect(d.modo(d.a, 'libera')).toMatchObject({ ok: false, motivo: 'solo_neutrali' }); expect(d.puo()[0]).toBe(false);
-  d = due({ lv: DATI.regole.pvp.libera.livelloMinimo - 1 }); expect(d.modo(d.a, 'libera')).toMatchObject({ ok: false, motivo: 'livello' });
-  d = due({ sicure: [{ x: 0, z: 2, raggio: 1 }] }); d.modo(d.a, 'libera'); expect(d.puo()).toEqual([false, false]);
-  d = due({ neutrale: false }); d.a.g!.stato.modo = 'libera'; expect(d.puo()[0]).toBe(false);   // chi la aveva accesa altrove non la porta qui
+const PRATO = [{ x: 0, z: 2, raggio: 1 }];
+test('libera: dal suo livello, anche nelle mappe di un regno, mai nella zona sicura; dove la regola chiede le terre di nessuno, solo lì', () => {
+  const L = DATI.regole.pvp.libera; expect([L.livelloMinimo, L.soloNeutrali, L.divario]).toEqual([15, false, 15]);
+  let d = due({ neutrale: false, lv: 15 }); expect(d.modo(d.a, 'libera').ok).toBe(true); expect(d.puo()).toEqual([true, false]);
+  d = due({ lv: 14 }); expect(d.modo(d.a, 'libera')).toMatchObject({ ok: false, motivo: 'livello' }); d.a.g!.stato.modo = 'libera'; expect(d.puo()).toEqual([false, false]);
+  d = due({ sicure: PRATO }); d.modo(d.a, 'libera'); expect(d.puo()).toEqual([false, false]);
+  L.soloNeutrali = true as false; try { d = due({ neutrale: false }); expect(d.modo(d.a, 'libera')).toMatchObject({ ok: false, motivo: 'solo_neutrali' }); d.a.g!.stato.modo = 'libera'; expect(d.puo()[0]).toBe(false); d = due(); expect(d.modo(d.a, 'libera').ok).toBe(true); } finally { L.soloNeutrali = false; }
+});
+test('libera: un compagno di regno con 15 livelli meno non si tocca; se è lui a colpire si può rispondere; cattivi e altro regno non cambiano', () => {
+  const livelli = (d: ReturnType<typeof due>, a: number, c: number) => { d.a.livello = d.a.g!.stato.livello = a; d.c.livello = d.c.g!.stato.livello = c; };
+  let d = due(); d.modo(d.a, 'libera'); livelli(d, 34, 20); expect(d.puo()).toEqual([true, false]); livelli(d, 35, 20); expect(d.puo()).toEqual([false, false]); expect(tocca(d.b, d.a, d.c)).toBe(0);
+  d.modo(d.c, 'libera'); expect(d.puo()).toEqual([false, true]); expect(tocca(d.b, d.c, d.a)).toBeGreaterThan(0); expect(d.puo()).toEqual([true, true]); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama ?? 0).toBe(0);
+  d = due(); d.modo(d.a, 'pace'); livelli(d, 60, 20); d.c.g!.stato.fama = -1000; expect(d.puo()).toEqual([true, false]);
+  d = due({ regno: 'umbrar' }); livelli(d, 60, 20); expect(d.puo()).toEqual([true, true]);
+});
+test('prati dei principianti: tra giocatori niente, neanche i cattivi, i regni o la risposta; i mostri sì e i duelli sì', () => {
+  let d = due({ prati: PRATO }); d.modo(d.a, 'libera'); expect(d.puo()).toEqual([false, false]); d.c.g!.stato.fama = -20000; expect(d.puo()).toEqual([false, false]); d.c.z = 40; expect(d.puo()).toEqual([true, false]);
+  d = due({ regno: 'umbrar', prati: PRATO }); expect(d.puo()).toEqual([false, false]); d.c.z = 5; tocca(d.b, d.c, d.a); d.c.z = 2; expect(d.puo()).toEqual([false, false]);
+  const m = fantoccio(d.b, 1, 2); expect(d.b.sim.mondo.s.combattimento.nemici(d.c, m)).toBe(true); expect(d.b.sim.mondo.s.combattimento.nemici(m, d.c)).toBe(true);
+  d = due({ prati: PRATO }); d.b.sim.comando(d.a.id, { t: 'duello', azione: 'proponi', chi: d.c.id, scommessa: 0 }); d.b.sim.comando(d.c.id, { t: 'duello', azione: 'accetta', chi: d.a.id }); d.b.passi(4); expect(d.puo()).toEqual([true, true]);
+});
+test('nella Valle i prati sono le radure dei mostri fino alla zona da 15, e nessuna di quelle dopo', () => {
+  const v = caricaMappa('valle_lumeria'); expect(v.principianti).toEqual(v.branchi.filter((b) => MOSTRI.get(b.mostro)!.zona === 'valle').map(({ x, z, raggio }) => ({ x, z, raggio }))); expect(v.principianti!.length).toBeGreaterThan(0);
+  expect(pratiDi('valle_lumeria', [{ mostro: 'predone_bosco', x: 1, z: 1, raggio: 5 }, { mostro: 'lupo_spettrale', x: 2, z: 2, raggio: 5 }, { mostro: 'volpe_rossa', x: 3, z: 3, raggio: 5 }])).toEqual([{ x: 3, z: 3, raggio: 5 }]); expect(pratiDi('terre_confine', [{ mostro: 'volpe_rossa', x: 0, z: 0, raggio: 5 }])).toEqual([]);
 });
 test('uccidere un compagno di regno che non si difende costa Fama; se si difende no; insistere costa sempre', () => {
   let d = due(); d.modo(d.a, 'libera'); batti(d.b, d.a, d.c); expect(d.a.g!.stato.fama).toBe(-2000); expect(d.a.fama).toBe(-1); expect(d.c.g!.stato.fama ?? 0).toBe(0);
@@ -76,7 +97,7 @@ test("Vendetta accesa: come Regno, più chi mi ha attaccato da poco; non costa F
 }));
 
 // ---- dalla parte di chi viene colpito (docs/11.10): può sempre rispondere, qualunque modalità abbia scelto
-const SI_DIFENDE = DATI.regole.fama.siDifende, tocca = (b: Banco, da: Entita, a: Entita) => b.sim.mondo.s.combattimento.infliggi(da, a, { coeff: 0.1, tipo: 'normale' });
+const SI_DIFENDE = DATI.regole.fama.siDifende;
 test('chi viene colpito può rispondere, solo a chi l\'ha colpito e solo per i secondi scritti nei dati: Pace contro l\'altro regno', () => {
   const d = due({ regno: 'umbrar', neutrale: false }), altro = eroe(d.b, { livello: 30, regno: 'umbrar', nome: 'Terzo', x: 1, z: 2 }), n = d.b.sim.mondo.s.combattimento.nemici; d.modo(d.a, 'pace');
   expect(d.puo()).toEqual([false, true]); expect(tocca(d.b, d.a, d.c)).toBe(0); expect(tocca(d.b, d.c, d.a)).toBeGreaterThan(0); expect(d.puo()).toEqual([true, true]); expect(n(d.a, altro)).toBe(false);

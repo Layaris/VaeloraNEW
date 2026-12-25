@@ -88,6 +88,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       return meglio;
     },
     sicuro: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.sicure?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
+    prato: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.principianti?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
     neutrale: () => carta(arch.mappa || 'valle_lumeria').mappa?.neutrale === true,
     dove(modello) { const p = carta(arch.mappa || 'valle_lumeria').mappa?.png?.find((k) => k.id === modello); return p ? { x: p.x, z: p.z, vicina: !!mondo && Math.hypot(p.x - mondo.io.x, p.z - mondo.io.z) < PORTATA_MANO } : null; },
     vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(haTesto('vai_da.' + modello) ? t('vai_da.' + modello) : t('missioni.vado', { nome: t('png.' + modello) }), 'strada'); },
