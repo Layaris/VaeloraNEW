@@ -25,7 +25,7 @@ Una sola moneta di gioco. Numeri generati in `dati/economia.json`.
 
 ## 13.2 Vendere e comprare
 - **Scambio diretto**: finestra a due, 20 caselle più Aurei, doppia conferma, 3 secondi di blocco dopo ogni modifica (contro le truffe), oggetti rari evidenziati se vengono tolti all'ultimo.
-- **Bancarella**: la magia del genere. Si apre a Porto Franco e nelle capitali: scegli il banco, i colori, il cartello, fino a 40 oggetti (80 con un miglioramento in Aurei). **Resta aperta 24 ore anche se ti scolleghi.** Chi passeggia la guarda e compra; mille idee di arredamento.
+- **Bancarella**: la magia del genere. **Dal livello 1, come lo scambio diretto** (Daniele, 25/12). Si apre a Porto Franco, nelle capitali e nel Borgo di Lumeria: qui solo in due spiazzi segnati sulla mappa, così strade, Fabbro e portale restano liberi. Scegli il banco, i colori, il cartello, fino a 40 oggetti (80 con un miglioramento in Aurei). **Resta aperta 24 ore anche se ti scolleghi.** Chi passeggia la guarda e compra; mille idee di arredamento.
 - **Cerca al mercato**: da qualsiasi città cerchi un oggetto tra tutte le bancarelle con filtri veri (tipo, livello, grado, Incisioni con valore minimo, prezzo). Vedi il prezzo medio degli ultimi 7 giorni. Compri da lontano con +2% di commissione, o ci vai a piedi senza.
 - **Ordini d'acquisto**: "compro 20 Zanne di Lupo a 400 l'una".
 - **Casa delle Aste** a Porto Franco per i pezzi unici: 24 ore, rilancio minimo 5%, prolungamento di 5 minuti se si rilancia all'ultimo.

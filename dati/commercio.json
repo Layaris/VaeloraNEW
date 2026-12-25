@@ -1,9 +1,10 @@
 {
- "_nota": "Vendita tra giocatori (docs/13.2). bancarella.dove: Porto Franco e le capitali (solo dentro la zona sicura della città); aggiungere 'valle_lumeria' per averla nel Borgo è la proposta di docs/35 punto 8, non approvata. ampliamento.aurei: quanto costa passare da 40 a 80 oggetti; il numero manca nei documenti (docs/35 punto 26), 0 = spento. banchi: per ora esiste un modello solo (docs/19). mercato: comprare da lontano costa il 2% in più, il prezzo medio guarda gli ultimi 7 giorni; si cerca dagli stessi posti dove si apre una bancarella (docs/13.2: \"da qualsiasi città\"). tassa: 5%, metà nell'Ora del Mercante a Porto Franco (dati/eventi.json).",
+ "_nota": "Vendita tra giocatori (docs/13.2). bancarella.dove: Porto Franco e le capitali (solo dentro la zona sicura della città) e, dal 25/12, il Borgo di Lumeria (approvato da Daniele). posti: dove è scritto, il banco si apre solo lì (x, z e raggio in metri), così strade, porte e persone del villaggio restano libere; al mercato si cerca da tutto il Borgo. ampliamento.aurei: quanto costa passare da 40 a 80 oggetti; il numero manca nei documenti (docs/35 punto 26), 0 = spento. banchi: per ora esiste un modello solo (docs/19). mercato: comprare da lontano costa il 2% in più, il prezzo medio guarda gli ultimi 7 giorni; si cerca dagli stessi posti dove si apre una bancarella (docs/13.2: \"da qualsiasi città\"). tassa: 5%, metà nell'Ora del Mercante a Porto Franco (dati/eventi.json).",
  "bancarella": {
   "dove": [
    { "mappa": "porto_franco" },
-   { "mappa": "colline_aurelia", "soloSicura": true }
+   { "mappa": "colline_aurelia", "soloSicura": true },
+   { "mappa": "valle_lumeria", "soloSicura": true, "posti": [{ "x": 0.5, "z": 15.5, "raggio": 6 }, { "x": -36, "z": -10, "raggio": 10 }] }
   ],
   "ore": 24,
   "oggetti": 40,

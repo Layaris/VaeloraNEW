@@ -44,6 +44,8 @@ export function creaUso(m: Mondo) {
     const libri = lavoro(e).libri; libri[v.id] = (libri[v.id] ?? 0) + 1;
     if (libri[v.id] >= servono) { libri[v.id] = 0; v.grado = poi; m.s.giocatore.ricalcola(e); }
   }
+  /** chi è vicino vede com'è andata una lettura (docs/CONTRATTI.md, `lettura`). È un attimo: durata 0, così nessuno la tiene tra gli effetti accesi */
+  const siVede = (e: Entita, grado: 'B' | 'A' | 'S', riuscito: boolean) => m.manda({ t: 'effetto', su: e.id, id: 'lettura', durata: 0, attivo: false, grado, riuscito }, { vicino: e });
   const abilita = (e: Entita, id: string | undefined) => e.g!.stato.abilita.find((a) => a.id === id && a.livello > 0);
 
   /** una lettura può fallire: il caso lo decide qui il generatore del mondo */
@@ -54,7 +56,7 @@ export function creaUso(m: Mondo) {
     const attese = (mio.letture ??= {});
     if ((attese[v.id] ?? 0) > m.adesso()) { if (!mio.incenso) return no('attesa'); delete mio.incenso; }
     attese[v.id] = m.adesso() + ATTESA;
-    const riuscito = m.caso.prova(g.riesce); if (riuscito) avanza(e, v, g.servono, g.poi); mostraLibri(e, v);   // andata male: il libro e l'attesa vanno lo stesso, i passi restano (docs/03.3)
+    const riuscito = m.caso.prova(g.riesce); if (riuscito) avanza(e, v, g.servono, g.poi); mostraLibri(e, v); siVede(e, g.poi, riuscito);   // andata male: il libro e l'attesa vanno lo stesso, i passi restano (docs/03.3)
     return { ok: true, dati: { abilita: v.id, riuscito, libri: v.libri ?? 0, grado: v.grado } };
   }
   function ricordo(e: Entita, id: string | undefined): Esito {
@@ -64,7 +66,7 @@ export function creaUso(m: Mondo) {
     st.fama = st.fama! - P.costoFama; mostraFama(e); m.sporca(e, 'fama');
     const fallite = (mio.ricordi ??= {}), riuscito = (fallite[v.id] ?? 0) >= FALLITE_MASSIMO || m.caso.prova(P.riuscita);
     fallite[v.id] = riuscito ? 0 : (fallite[v.id] ?? 0) + 1;
-    if (riuscito) { avanza(e, v, PIETRE_S, 'S'); mostraLibri(e, v); }
+    if (riuscito) { avanza(e, v, PIETRE_S, 'S'); mostraLibri(e, v); } siVede(e, 'S', riuscito);
     return { ok: true, dati: { abilita: v.id, riuscito, libri: v.libri ?? 0, grado: v.grado } };
   }
 

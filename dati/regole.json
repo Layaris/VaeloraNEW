@@ -342,8 +342,8 @@
   }
  },
  "scambio": {
-  "_nota": "scambio diretto: docs/13.2 e, per il livello, docs/02.7",
-  "dalLivello": 15,
+  "_nota": "scambio diretto e bancarella: docs/13.2. Dal livello 1 (Daniele, 25/12: prima era 15)",
+  "dalLivello": 1,
   "caselle": 20,
   "bloccoSecondi": 3
  },

@@ -95,7 +95,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniel
 ## 34.7 Dove siamo deboli oggi, in ordine
 1. **La prima mappa è piccola e vuota.** 512 metri invece dei 1.024 scritti, 5 specie di mostri, 4 punti per le Pietre, livelli 1-7. Il resto (Cedrombra, Tumuli, Gola delle Braci, Cripta) esiste solo nei documenti.
 2. **Le missioni non sono scritte.** Il motore è in costruzione, le cacce ci sono, la storia dell'Atto 1 è una bozza spenta da approvare, gli incarichi del villaggio sono solo un elenco (docs/35, 5).
-3. **Il libro "per un'altra classe" ha senso solo se si può scambiare.** Lo scambio diretto è in lavorazione ma parte dal livello 15, mentre i libri cadono dal 5; le bancarelle sono previste solo alla tappa 5.
+3. **Il libro "per un'altra classe" ha senso solo se si può scambiare.** Dal 25/12 scambio e bancarella partono dal livello 1, anche nel Borgo: un libro sbagliato si vende subito.
 4. **Il bottino delle Pietre non migliora salendo**, contro la richiesta di Daniele.
 5. **Tre classi su quattro non hanno ancora il corpo.** Senza, metà dei libri lasciati dalle Pietre non ha a chi andare.
 6. **La scalata delle abilità è breve** rispetto a quella che lui ricorda.
@@ -238,9 +238,9 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
 | **Negozi delle persone del villaggio** | comprare, vendere, riprendere | 06.3, 07.4 | **sì** | B | sì |
-| **Scambio diretto** | finestra a due con conferma | 13.2 | **sì**: dal menu sul giocatore, dal livello 15 | B | sì |
-| **Negozio personale con insegna** | bancarella | 13.2 | in parte: la bancarella è fatta, ma si apre solo a Porto Franco e nella capitale, che non hanno ancora una mappa (docs/35, 8) | A e B | sì |
-| **Cercare tra i negozi** | - | 13.2 | in parte: fatto, si usa dagli stessi posti della bancarella | B | no |
+| **Scambio diretto** | finestra a due con conferma | 13.2 | **sì**: dal menu sul giocatore, dal livello 1 | B | sì |
+| **Negozio personale con insegna** | bancarella | 13.2 | **sì**: dal livello 1, anche nel Borgo, in due spiazzi segnati (docs/35, 8). Manca il modello del banco | A e B | sì |
+| **Cercare tra i negozi** | - | 13.2 | **sì**: anche da tutto il Borgo | B | no |
 | **Posta e aste** | - | 16.3, 13.2 | no | B | no |
 
 ### Vita sociale
