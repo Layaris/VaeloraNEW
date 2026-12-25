@@ -21,10 +21,11 @@ Sono Daniele. Lavori sul repository **Layaris/VaeloraNEW**, ramo `claude/project
 | Che cosa | La regola | Che cosa cambia per te |
 |---|---|---|
 | **Livello massimo 100**, circa 13 mesi | 1.180 ore da soli; una sola uccisione dà al massimo il 20% del livello fino al 5, poi 10, 5, 3, 2 e 1%. **Già nel ramo della B** | la prima mappa deve reggere molte ore: branchi abbondanti |
-| **Onore** | si guadagna con tanti mostri, si perde uccidendo chi non si difende; da -1.000 sei "cattivo" e ti può colpire anche chi è in Pace | nome e colori li disegna la B |
-| **Oggetto perso** quando ti batte un giocatore | 1% per tutti, solo se chi ti batte ha al massimo 5 livelli più di te; 10, 25, 45 e 70% per i cattivi, sempre. Mai ciò che indossi. 6 caselle sicure per gli onesti | l'oggetto che cade a terra, con 15 secondi per chi ha vinto |
-| **Protezioni** | Anello del Giuramento (si spezza al posto tuo), Lacrima dell'Eco, Sale dell'Espiazione, Mantello del Viandante Senza Nome | effetto dell'anello che si spezza |
-| **Modalità Libera** | dal livello 15, anche nella prima mappa; mai nelle zone sicure e nei prati dei principianti; mai contro chi ha 15 o più livelli meno di te | confini leggibili tra prati e zone pericolose |
+| **Onore** | si guadagna con tanti mostri, si perde uccidendo chi non si difende; da -1.000 sei "cattivo" e ti può colpire anche chi è in Pace. **Già nel gioco** | nome e colori li disegna la B |
+| **Oggetto perso** quando ti batte un giocatore | 1% per tutti, solo se chi ti batte ha al massimo 5 livelli più di te; 10, 25, 45 e 70% per i cattivi, sempre. Mai ciò che indossi. 6 caselle sicure per gli onesti. **Già nel gioco** | l'oggetto a terra deve dire a chi lo guarda se lo può prendere: per 15 secondi solo chi ha vinto, poi il suo gruppo, poi tutti. I tempi sono in `SchedaEntita.perso` (docs/CONTRATTI.md, in fondo) |
+| **Protezioni** | Anello del Giuramento (si spezza al posto tuo), Lacrima dell'Eco, Sale dell'Espiazione, Mantello del Viandante Senza Nome. **Già nel gioco**; Sale e Mantello non si trovano ancora | effetto dell'anello che si spezza (annuncio `anello_spezzato`); il Mantello addosso al personaggio (posto `mantello`) |
+| **Modalità Libera** | dal livello 15, anche nella prima mappa; mai nelle zone sicure e nei prati dei principianti; mai contro chi ha 15 o più livelli meno di te. **Già nel gioco** | confini leggibili tra prati e zone pericolose; i prati sono le `zone` con `libera: false` |
+| **Un regno solo, Solenne** | per ora si parte solo da lì; Umbrar resta nel codice, chiuso. **Già nel gioco** | la schermata iniziale non chiede il regno; niente modelli Umbrar da preparare adesso |
 | **10 pet ("famigli")** e fusione | uno alla volta; il Riccio Cercatutto al 15 da una missione; si fondono dal 30 (70% e 45%), se fallisce si perdono | modelli e animazioni, paragrafo 3 E bis |
 | **63 mostri nella prima mappa** | 33 nuovi, 9 con un nome proprio | posti e branchi, paragrafo 3 B. I corpi li fa la B |
 | **Libri delle abilità** | 10 passi per il grado B e 10 per l'A; ogni lettura riesce 7 volte su 10 verso B e 5 su 10 verso A; il libro si consuma, il grado non scende | gesto di lettura riuscita e fallita |
@@ -98,12 +99,13 @@ if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBefo
 
 **C. Comandi nella scena.** Toccare o cliccare un nemico per attaccarlo e seguirlo; cliccare il terreno per camminarci.
 - **Chi ti colpisce diventa un bersaglio, in qualunque modalità.** La simulazione lo permette già per 10 secondi (`DATI.regole.fama.siDifende`), ma `ostile` in `apps/client/src/main.ts` dice di no a chi è in Pace e a un compagno di regno in Libera: Tab e il bersaglio automatico lo saltano. Serve: a ogni evento `colpo` con `a` = io e un danno vero (non `mancato` né `cura`, mossa diversa da `riflesso`), fuori da un duello, ricordare `da` e trattarlo da nemico per quei secondi. Resta fuori chi è nel mio gruppo.
-- Sempre in `ostile`: chi ha un titolo cattivo (`fama` negativa) si può colpire anche in Pace; chi è in Libera, dove è aperta, può colpire i compagni di regno. Oggi mancano tutti e due.
+- Sempre in `ostile`: chi ha un titolo cattivo (`fama` negativa) si può colpire anche in Pace; chi è in Libera può colpire i compagni di regno dal livello 15, fuori da zone sicure e prati, se hanno meno di 15 livelli in meno, **tranne quelli del proprio gruppo**.
+- **"La visuale segue il nemico"** è nelle impostazioni: ascolta l'evento `vaelora.cameraAiuto` (docs/CONTRATTI.md, in fondo) per cambiare subito, senza riaprire il gioco.
 
 **D. Corpi.** Le altre tre classi e i corpi femminili, la creazione del personaggio. L'equipaggiamento che si vede addosso (oggi l'abito è sempre lo stesso) e il bagliore dell'arma dal +7: il server manda già pezzi e grado.
 
 **E. Quello che si vede quando succede qualcosa.**
-- Oggetto che cade a terra quando un giocatore è sconfitto; cerchio di luce del duello (evento `duello`: `x`, `z`, `raggio`).
+- Oggetto che cade a terra quando un giocatore è sconfitto (scheda `bottino` con `perso`) e anello che si spezza; cerchio di luce del duello (evento `duello`: `x`, `z`, `raggio`).
 - Giocatore in sella (`SchedaEntita.sella` 1, 2, 3; cavallo per Solenne, cervo per Umbrar), con le mosse `sale` e `scende` da 0,6 secondi.
 - Pesca, piccone, mano a terra (evento `mestiere`), accesi con questo giro; rive, vene, erbe e falò arrivano come entità `png` con `modello` `acqua_…`, `vena_…`, `erba_…`, `falo`.
 - L'anello ai piedi del bersaglio è verde anche quando è un giocatore nemico che ti può colpire: deve essere rosso come il suo nome.
