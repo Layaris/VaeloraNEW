@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'; import { fileURLToPath } from 'node
 const RADICE = fileURLToPath(new URL('..', import.meta.url)), arg = (n, v) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? v, lista = (n, v) => arg(n, v).split(',');
 /** Triangoli e disegni ammessi. Alla caccia i disegni sono di più: solo la valle, la Pietra e trenta bestie ne prendono circa 150 in media; i 125 giocatori ne aggiungono una decina. */
 export const LIMITI = { bassa: { triangoli: 200_000, piazza: 90, caccia: 125 }, media: { triangoli: 500_000, piazza: 140, caccia: 175 }, alta: { triangoli: 1_500_000, piazza: 200, caccia: 235 } };
-const SCENE = { piazza: 'folla=piazza', caccia: 'folla=caccia&fx=35&fz=-110&pos=35,-101&luogo=35,-101&livello=20&via=via_lama' };
+const SCENE = { piazza: 'folla=piazza&ninja=1', caccia: 'folla=caccia&fx=35&fz=-110&pos=35,-101&luogo=35,-101&livello=20&via=via_lama&ninja=1' };
 let chromium; for (const da of [RADICE, '/opt/node-tools/node_modules/', process.env.PLAYWRIGHT ?? RADICE]) try { ({ chromium } = createRequire(da)('playwright')); break; } catch { /* altrove */ } if (!chromium) { console.error('Serve playwright: indicare la cartella con PLAYWRIGHT=…'); process.exit(2); }
 const server = await createServer({ root: RADICE + 'apps/client', server: { port: 6900 + (process.pid % 90), hmr: false, watch: null }, logLevel: 'error', cacheDir: `/tmp/vite-folla-limiti-${process.pid}` }); await server.listen();
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), scatti = arg('scatti', ''); let male = 0;

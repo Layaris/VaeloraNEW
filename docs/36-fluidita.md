@@ -59,12 +59,12 @@ Triangoli e disegni, ombre comprese. Nella caccia ci sono anche la Pietra e circ
 
 | Scena e qualità | Prima | Dopo | Traguardo |
 |---|---|---|---|
-| Piazza, bassa | 3,7 milioni / 755 | **192 mila / 79** | 200 mila |
+| Piazza, bassa | 3,7 milioni / 755 | **193 mila / 79** | 200 mila |
 | Piazza, media | 4,3 milioni / 816 | **495 mila / 124** | 500 mila, 120-140 disegni |
 | Piazza, alta | 5,4 milioni / 891 | **1,49 milioni / 173** | 1,5 milioni |
-| Caccia, bassa | 4,4 milioni / 1.102 | **188 mila / 106** | 200 mila |
-| Caccia, media | 5,0 milioni / 1.135 | **488 mila / 149** | 500 mila, 120-140 disegni: **i disegni restano poco sopra** |
-| Caccia, alta | 5,8 milioni / 1.169 | **1,35 milioni / 200** | 1,5 milioni |
+| Caccia, bassa | 4,4 milioni / 1.102 | **182 mila / 98** | 200 mila |
+| Caccia, media | 5,0 milioni / 1.135 | **496 mila / 150** | 500 mila, 120-140 disegni: **i disegni restano poco sopra** |
+| Caccia, alta | 5,8 milioni / 1.169 | **1,44 milioni / 205** | 1,5 milioni |
 
 I 125 giocatori costano una dozzina di disegni in tutto. Nella caccia media gli altri 135 o poco più sono il mondo, la Pietra (13) e le bestie.
 
@@ -81,15 +81,15 @@ Di quello che resta in più, da 1 a 2 millisecondi (sei sul telefono) sono i nom
 
 ### Come funziona
 1. **Corpi veri solo a chi conta.** Bersaglio, chi ci colpisce, gruppo e poi i più vicini: 2 in media, 3 in alta, 8 in ultra, in bassa solo il bersaglio. Fino a pochi giocatori attorno (2, 4, 6, 10) sono tutti veri. Chi è in sella, seduto o al lavoro tiene il corpo vero, entro un tetto; oltre il tetto è una figura in piedi, e la sella non appare e non sparisce mai davanti agli occhi. Sceglie `Comparse` in `gioco/altri.ts`, quattro volte al secondo, un cambio per fotogramma.
-2. **Tutti gli altri sono figure leggere** (`personaggi/folla.ts`): quattro livelli, da 1.700 a 80 triangoli, disegnate tutte insieme. Nascono dai modelli veri con `tools/figure.mjs`, da sole, alla prima costruzione (1,9 MB, arrivano a gioco cominciato solo se c'è gente).
-3. **Le mosse sono quelle vere**, cotte una volta in un'immagine, un pezzetto per volta: fermo, passo, corsa, attacchi, abilità, colpito, caduta, saluto. Sciabola, spadone e pugnali.
+2. **Tutti gli altri sono figure leggere** (`personaggi/folla.ts`): quattro livelli, da 1.700 a 80 triangoli, disegnate tutte insieme. Nascono dai modelli veri con `tools/figure.mjs`, da sole, alla prima costruzione (3,3 MB, arrivano a gioco cominciato solo se c'è gente).
+3. **Le mosse sono quelle vere**, cotte una volta in un'immagine, un pezzetto per volta: fermo, passo, corsa, attacchi, abilità, colpito, caduta, saluto. Sciabola, spadone, pugnali, spada del Ninja e arco (senza corda e senza freccia).
 4. **I colori sono quelli veri**: serie dell'armatura, regno e grado usano lo stesso codice di `vesti.ts` e `regno.ts`. Da +7 il filo si accende e la lama ha un alone, un disegno solo per tutti; a +9 smalto nero e rosso, viola per Umbrar.
 5. **Il cambio non si vede**: chi prende il posto riparte dalla stessa mossa e dallo stesso istante, a puntini in 0,22 secondi.
 6. **Ombre**: vere per i più vicini (16 in media, 40 in alta), fatte dalla figura leggera; agli altri una macchia scura.
 7. **Effetti altrui**: un tetto alle abilità accese insieme (2, 4, 7, 12) e ai segni di lama, con precedenza a bersaglio, chi ci colpisce e gruppo.
 8. **Si stringe da sola**: se la scena attorno è già pesante le figure lontane si semplificano, finché tutto il quadro sta nel tetto. I corpi veri restano solo a bersaglio, gruppo e chi ci colpisce, così le figure a pochi passi tengono la forma buona.
 
-I numeri stanno tutti nella tabella `FOLLA`. **Classe nuova**: una riga in `CORPI` (e in `ARMI` se l'arma ha una forma nuova) di `tools/figure.mjs`; se manca, si vede il Guerriero. Ninja e Guerriera ci sono già.
+I numeri stanno tutti nella tabella `FOLLA`. **Classe nuova**: una riga in `CORPI` (e in `ARMI` se l'arma ha una forma nuova) di `tools/figure.mjs`; se manca, si vede il Guerriero. Guerriero, Guerriera, Ninja e Ninja donna ci sono già, ognuno anche con la sua armatura pesante: la tinta di serie prende solo l'armatura, mai sciarpa e pelle, e sul Ninja gli orli restano d'argento.
 
 ### Che cosa resta
 - Da molto vicino (meno di 3 metri) una figura si riconosce: spigoli e volto semplice. Capita quando i corpi veri concessi sono finiti o la scena è già pesante. In bassa si nota di più, da pochi passi: il mondo da solo prende circa 170 mila dei 200 mila triangoli. Ogni alleggerimento del Borgo va dritto alle figure vicine (colonna `minimo` e `scena` in `FOLLA`).
