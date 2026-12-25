@@ -1,18 +1,19 @@
 // USARE gli oggetti: libri e gradi delle abilità, Pergamene (Incisione, Rinnovo, Ritorno), Incenso, tonici e infusi.
 // Le regole stanno in dati/regole.json (abilita) e dati/oggetti.json (pergamene, consumabili).
 import type { Oggetto, StatoAbilita } from '@vaelora/protocol';
-import { DATI, incisioniDi, RARITA, RINNOVI_PROTETTI, slug, voceCatalogo } from '@vaelora/shared';
+import { DATI, incisioniDi, LACRIMA, oraItaliana, PROTEZIONI, RARITA, RINNOVI_PROTETTI, SALE, slug, voceCatalogo } from '@vaelora/shared';
 import type { Comando, Entita, Mondo } from '../nucleo.ts';
 import { lavoro } from '../combattimento/lavoro.ts';
 import { type Borsa, conta, leva, origine } from './borsa.ts';
 import { incisioneMedia, tiraIncisioni } from './bottino.ts';
 import { type Esito, no, privato } from './privato.ts';
+import { mostraFama } from './protezioni.ts';
 
 const A = DATI.regole.abilita, G = A.gradi, P = A.pietraDelRicordo;
 const ATTESA = A.lettura.attesaOrePerAbilita * 3600;
-/** "10 libri di quell'abilità", "10 Pietre del Ricordo" */
+/** "10 letture riuscite di quell'abilità", "10 Pietre del Ricordo" */
 const quanti = (come: string) => Number(/\d+/.exec(come)![0]);
-const LIBRI = { C: { poi: 'B', servono: quanti(G.B.come), livello: G.B.livelloMinimo }, B: { poi: 'A', servono: quanti(G.A.come), livello: G.A.livelloMinimo } } as const;
+const LIBRI = { C: { poi: 'B', servono: quanti(G.B.come), livello: G.B.livelloMinimo, riesce: A.lettura.riuscita.B }, B: { poi: 'A', servono: quanti(G.A.come), livello: G.A.livelloMinimo, riesce: A.lettura.riuscita.A } } as const;
 const PIETRE_S = quanti(G.S.come);
 /** "dopo 2 fallimenti di fila la successiva riesce sempre" */
 const FALLITE_MASSIMO = Number(/\d+/.exec(P.protezione)![0]);
@@ -21,7 +22,6 @@ const RIUSCITA_INCISIONE = pergamena("Pergamena dell'Incisione").riuscita;
 const RITORNO = Number(/dopo (\d+) s/.exec(DATI.oggetti.consumabili.find((c) => c.nome === 'Pergamena del Ritorno')!.effetto)![1]);
 /** cere per tenere ferme 0, 1 o 2 righe: "massimo 2, la seconda costa 3 cere" */
 const CERE = [0, 1, 1 + Number(/costa (\d+) cere/.exec(pergamena('Cera del Sigillo').effetto)![1])];
-const LACRIMA = slug("Lacrima dell'Eco");
 /** "+8% velocità d'attacco, 15 minuti" -> nomi usati dal combattimento */
 const STAT: Record<string, string> = { "velocità d'attacco": 'velocitaAttacco', corsa: 'corsa', difesa: 'difesa', attacco: 'attacco' };
 const TONICI = new Map(DATI.oggetti.consumabili.flatMap((c) => {
@@ -32,7 +32,7 @@ const TONICI = new Map(DATI.oggetti.consumabili.flatMap((c) => {
 const famiglia = (id: string) => id.split('_')[0];
 
 export function creaUso(m: Mondo) {
-  /** ricopia nello stato visibile i libri letti e l'attesa, questa sull'orologio di gioco */
+  /** ricopia nello stato visibile i passi fatti con i libri e l'attesa, questa sull'orologio di gioco */
   function mostraLibri(e: Entita, v: StatoAbilita) {
     const finoA = privato(e).letture?.[v.id] ?? 0, n = lavoro(e).libri[v.id] ?? 0;
     if (n) v.libri = n; else delete v.libri;
@@ -46,6 +46,7 @@ export function creaUso(m: Mondo) {
   }
   const abilita = (e: Entita, id: string | undefined) => e.g!.stato.abilita.find((a) => a.id === id && a.livello > 0);
 
+  /** una lettura può fallire: il caso lo decide qui il generatore del mondo */
   function libro(e: Entita, o: Oggetto): Esito {
     const v = abilita(e, voceCatalogo(o.id).abilita), mio = privato(e); if (!v) return no('non_tua');
     const g = v.grado === 'C' || v.grado === 'B' ? LIBRI[v.grado] : null; if (!g) return no(v.grado ? 'massimo' : 'grado');
@@ -53,14 +54,14 @@ export function creaUso(m: Mondo) {
     const attese = (mio.letture ??= {});
     if ((attese[v.id] ?? 0) > m.adesso()) { if (!mio.incenso) return no('attesa'); delete mio.incenso; }
     attese[v.id] = m.adesso() + ATTESA;
-    avanza(e, v, g.servono, g.poi); mostraLibri(e, v);
-    return { ok: true, dati: { abilita: v.id, libri: v.libri ?? 0, grado: v.grado } };
+    const riuscito = m.caso.prova(g.riesce); if (riuscito) avanza(e, v, g.servono, g.poi); mostraLibri(e, v);   // andata male: il libro e l'attesa vanno lo stesso, i passi restano (docs/03.3)
+    return { ok: true, dati: { abilita: v.id, riuscito, libri: v.libri ?? 0, grado: v.grado } };
   }
   function ricordo(e: Entita, id: string | undefined): Esito {
     const st = e.g!.stato, v = abilita(e, id), mio = privato(e); if (!v) return no('non_tua');
     if (v.grado !== 'A') return no(v.grado === 'S' ? 'massimo' : 'grado'); if (st.livello < G.S.livelloMinimo) return no('livello');
     if ((st.fama ?? 0) < P.costoFama) return no('fama');
-    st.fama = st.fama! - P.costoFama; m.sporca(e, 'fama');
+    st.fama = st.fama! - P.costoFama; mostraFama(e); m.sporca(e, 'fama');
     const fallite = (mio.ricordi ??= {}), riuscito = (fallite[v.id] ?? 0) >= FALLITE_MASSIMO || m.caso.prova(P.riuscita);
     fallite[v.id] = riuscito ? 0 : (fallite[v.id] ?? 0) + 1;
     if (riuscito) { avanza(e, v, PIETRE_S, 'S'); mostraLibri(e, v); }
@@ -118,6 +119,11 @@ export function creaUso(m: Mondo) {
     if (!e.morto) { st.lacrima = true; m.sporca(e, 'lacrima'); return { ok: true, dati: { lacrima: true } }; }
     if (!l.eco?.adesso) return no('lacrima.niente'); const torna = l.eco.persa; st.esp += torna; l.eco = null; m.sporca(e, 'esp'); return { ok: true, dati: { torna } };
   }
+  /** docs/11.6: riporta verso lo zero, mai oltre; uno per giorno italiano */
+  function sale(e: Entita): Esito {
+    const st = e.g!.stato, mio = privato(e), f = st.fama ?? 0, oggi = oraItaliana(m.adesso()).giorno; if (f >= 0) return no('sale.non_serve'); if (mio.sale === oggi) return no('sale.domani');
+    mio.sale = oggi; const torna = Math.min(PROTEZIONI.sale.fama, -f); st.fama = f + torna; mostraFama(e); m.sporca(e, 'fama'); return { ok: true, dati: { torna } };
+  }
   function tonico(e: Entita, id: string): Esito {
     const t = TONICI.get(id)!;
     for (const altro of TONICI.keys()) if (altro !== id && famiglia(altro) === famiglia(id)) m.s.combattimento.togliEffetto(e, altro);
@@ -145,8 +151,9 @@ export function creaUso(m: Mondo) {
       case 'pergamena_del_ritorno': return ritorno(e);               // si consuma all'arrivo
       case 'corno_del_branco': return corno(e);
       case LACRIMA: r = lacrima(e); break;
+      case SALE: r = sale(e); break;
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;
-      default: if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
+      default: if (voceCatalogo(o.id).categoria === 'uovo' && m.s.famigli) { r = m.s.famigli.apri(e, o.id); break; } if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
     }
     if (r.ok) { if (!--o.quanti) b[i] = null; m.sporca(e, 'borsa'); }
     return r;

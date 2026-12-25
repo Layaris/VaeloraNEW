@@ -25,11 +25,16 @@ Sono il simbolo del gioco. Dati in `dati/pietre-mistiche.json`, vita calcolata i
 | Aurei | come 60 mostri |
 | Equipaggiamento | 1-3 pezzi della serie del livello |
 | Libro d'abilità | **sempre uno**, da ogni Pietra (anche Muta, d'Oro ed esplosa), di una classe a caso tra tutte e quattro: non è scelto per chi la rompe e non si lega, così si scambia (Daniele, 24/12/2026) |
-| Frammento d'Eco | 30%, dal livello 25 |
-| Schegge Mistiche | 1-3, servono al Fabbro dal +5 in su |
-| Cuore di Pietra | 6%, serve per il +9 |
 | Trattato di Comando | 3% |
-| Oggetto raro | 2% |
+
+**Più la Pietra è alta, migliore è il bottino** (Daniele, 25/12/2026):
+
+| Pietra di livello | Oggetto raro | Cuore di Pietra (per il +9) | Schegge Mistiche (dal +5 in su) | Frammento d'Eco (30%) | Pietra del Ricordo |
+|---|---|---|---|---|---|
+| 5-20 | 2% | 4% | 1-3 | nessuno | no |
+| 25-40 | 4% | 6% | 2-4 | 1° grado | no |
+| 45-65 | 6% | 9% | 3-5 | 2° grado | no |
+| 70-95 | 8% | 12% | 4-7 | 3° grado | 2% |
 
 Un giocatore attivo ne rompe 5-7 all'ora: sono circa un quarto della crescita e la fonte principale di libri e schegge.
 

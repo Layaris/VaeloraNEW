@@ -5,6 +5,7 @@ import { DATI, voceCatalogo } from '@vaelora/shared';
 import { mappaPiatta } from '../combattimento/banco.ts';
 import type { Entita } from '../nucleo.ts';
 import { creaSimulazione } from '../simulazione.ts';
+import { scaglioneDi } from './bottino.ts';
 
 function gioco(seme = 3) {
   const sim = creaSimulazione({ mappa: mappaPiatta(), seme }), m = sim.mondo, tutto = new Map<number, Evento[]>();
@@ -83,7 +84,7 @@ it('una Pietra rotta davvero da un gruppo: schegge ed equipaggiamento a turno, o
     g.passa(0.1);
   }
   expect(pietra.vita).toBe(0);
-  const caduti = [...m.entita.values()].filter((e) => e.b), borse = [g.a, g.b, g.c].flatMap((e) => e.g!.stato.borsa.filter((o) => !!o)), schegge = [...caduti.map((e) => e.b!.oggetto!), ...borse].filter((o) => o.id === 'scheggia_mistica').reduce((s, o) => s + o.quanti, 0), [min, max] = DATI.pietre.ricompense.schegge;
+  const caduti = [...m.entita.values()].filter((e) => e.b), borse = [g.a, g.b, g.c].flatMap((e) => e.g!.stato.borsa.filter((o) => !!o)), schegge = [...caduti.map((e) => e.b!.oggetto!), ...borse].filter((o) => o.id === 'scheggia_mistica').reduce((s, o) => s + o.quanti, 0), [min, max] = scaglioneDi(pietra.livello).schegge as [number, number];
   expect(schegge).toBeGreaterThanOrEqual(min); expect(schegge).toBeLessThanOrEqual(max); expect([...caduti.map((e) => e.b!.oggetto!), ...borse].some((o) => voceCatalogo(o.id).posto)).toBe(true);
   for (const o of caduti) { expect(o.b!.gruppo?.length).toBe(3); expect(g.vede(g.x, o.id)).toBe(false); }
   expect(g.x.g!.stato.borsa.every((o) => !o)).toBe(true); for (const e of [g.a, g.b, g.c]) expect(e.g!.stato.aurei).toBeGreaterThan(0);

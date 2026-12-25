@@ -28,18 +28,20 @@ export const liberaDavvero = (cx: Contesto, e: Ente['e']) => { const L = DATI.re
 /** adesso posso colpirlo io, o lui può colpire me: solo così nome e barra sono rossi (docs/17.8). Conta la modalità che vale davvero in quel punto, non quella scelta. Decide comunque il server */
 export function siPuoColpire(cx: Contesto, e: Ente['e']): boolean {
   const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true;
-  if ((n && cx.sicuro(n.x, n.z)) || (mio && cx.sicuro(mio.x, mio.z)) || !s || Math.min(e.livello, s.livello) < minimo) return false;
+  const riparo = (q: Ente | undefined) => !!q && (cx.sicuro(q.x, q.z) || cx.prato(q.x, q.z)); if (riparo(n) || riparo(mio) || !s || Math.min(e.livello, s.livello) < minimo) return false;
   // dei nemici dell'altro regno non sappiamo la modalità: possono colpirmi anche se io sono in Pace, quindi sono rossi sempre
-  return altroRegno(cx, e) || (e.fama ?? 0) < 0 || modoVero(cx, s) === 'libera' || liberaDavvero(cx, e);
+  // chi ha un titolo cattivo lo colpiscono tutti: vale per lui e per me. Tra compagni di regno serve la Libera di uno dei due, e lui non deve avere troppi livelli meno di chi colpisce
+  const D = DATI.regole.pvp.libera.divario; return altroRegno(cx, e) || (e.fama ?? 0) < 0 || gradoFama(s.fama ?? 0) < 0 || (modoVero(cx, s) === 'libera' && s.livello - e.livello < D) || (liberaDavvero(cx, e) && e.livello - s.livello < D);
 }
+const spiega = (m: ModoCombattimento) => t(`modo.${m}_spiega`, { n: DATI.regole.pvp.libera.divario });
 /** le tre scelte, uguali nella medaglia e nella finestra del Personaggio */
 export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con la spiegazione di quella scelta sotto */ strette = false): HTMLElement {
   const s = cx.arch.stato!, adesso = modoVero(cx, s), n = el('div', 'modi' + (strette ? ' strette' : ''));
   for (const m of MODI) {
-    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? t(`modo.${m}_spiega`))), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
+    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? spiega(m))), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
     b.disabled = !!no; b.setAttribute('aria-pressed', String(m === adesso)); b.addEventListener('click', () => { if (m !== adesso) cx.invia({ t: 'modo', modo: m }); fatto?.(); }); n.append(b);
   }
-  if (strette) { n.append(el('p', '', t(`modo.${adesso}_spiega`))); const no = chiusa(cx, s, 'libera'); if (no) n.append(el('p', '', `${t('modo.libera')}: ${no}`)); }
+  if (strette) { n.append(el('p', '', spiega(adesso))); const no = chiusa(cx, s, 'libera'); if (no) n.append(el('p', '', `${t('modo.libera')}: ${no}`)); }
   return n;
 }
 /** titolo, punti e quanto manca al prossimo */
@@ -51,6 +53,6 @@ export function schedaFama(s: StatoGiocatore): HTMLElement {
 export function creaMedaglia(cx: Contesto) {
   const n = el('button', 'modo'), menu = el('div', 'menu-modo targa'); let modo: ModoCombattimento | null = null;
   const chiudi = () => { classe(menu, 'si', false); classe(cx.radice, 'sceglie-modo', false); removeEventListener('pointerdown', fuori, true); }, fuori = (e: Event) => { if (!menu.contains(e.target as Node) && !n.contains(e.target as Node)) chiudi(); };
-  n.addEventListener('click', () => { if (menu.classList.contains('si')) return chiudi(); if (!cx.arch.stato) return; menu.replaceChildren(el('h4', '', t('modo.titolo')), cx.radice.querySelector('.al-sicuro') || cx.radice.classList.contains('al-sicuro') ? el('p', 'al-riparo', copia(simbolo('sicura', 40, { chiaro: '#d8ffc0', medio: '#6fc850', scuro: '#1c4a18' })), t('modo.al_riparo')) : '', scelteModo(cx, chiudi)); classe(menu, 'si', true); classe(cx.radice, 'sceglie-modo', true); addEventListener('pointerdown', fuori, true); });
+  n.addEventListener('click', () => { if (menu.classList.contains('si')) return chiudi(); if (!cx.arch.stato) return; menu.replaceChildren(el('h4', '', t('modo.titolo')), cx.radice.querySelector('.al-sicuro,.in-prato') ? el('p', 'al-riparo', copia(simbolo('sicura', 40, { chiaro: '#d8ffc0', medio: '#6fc850', scuro: '#1c4a18' })), t(cx.radice.querySelector('.in-prato') ? 'modo.nel_prato' : 'modo.al_riparo')) : '', scelteModo(cx, chiudi)); classe(menu, 'si', true); classe(cx.radice, 'sceglie-modo', true); addEventListener('pointerdown', fuori, true); });
   return { n, menu, aggiorna(s: StatoGiocatore) { const m = modoVero(cx, s); if (m === modo) return; modo = m; n.replaceChildren(segnoModo(m, 72)); n.title = t('modo.adesso', { nome: t('modo.' + m) }); n.setAttribute('aria-label', n.title); n.dataset.m = m; } };
 }

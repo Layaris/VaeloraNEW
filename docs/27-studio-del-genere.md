@@ -16,7 +16,7 @@
 | Crescita | 120 livelli più 30, dal 30 da soli quasi ferma | 99 livelli, ore scritte per ogni livello | 02 |
 | Morte | si perde il 3% e si vendono oggetti per evitarlo | si perde meno e si può tornare a riprenderlo | 02 |
 | Classi | cinque, due scuole l'una | quattro, due Vie, varianti che cambiano il gioco | 03 |
-| Libri di abilità | riescono circa 3 volte su 10, attesa di un giorno | riescono sempre, attesa breve | 03 |
+| Libri di abilità | riescono circa 3 volte su 10, attesa di un giorno | riescono 7 e poi 5 volte su 10, detto prima; attesa breve | 03 |
 | Pietre che evocano | stessa prova a ogni livello | una legge diversa per ogni pietra | 05 |
 | Fabbro | se fallisce l'oggetto si distrugge | scende di un grado, mai distrutto | 06 |
 | Bonus casuali | si spera alla cieca, l'anteprima è l'eccezione | si vede sempre prima di decidere | 06 |
@@ -124,7 +124,7 @@
 
 **Piace.** I libri come tesoro: cadono dalle pietre, si vendono, si aspettano.
 **Non piace.** Mesi di attesa e sette libri su dieci buttati. Una scelta sbagliata al livello 5 si paga per sempre.
-**In Vaelora (docs/03).** Tre gradi che si leggono sull'icona, libri che riescono sempre, attesa corta, cambio di Via possibile con i libri trasferiti, e a metà strada una variante che cambia **come** si usa l'abilità.
+**In Vaelora (docs/03).** Tre gradi che si leggono sull'icona, libri che riescono 7 volte su 10 e poi 5 su 10, detto prima di leggere, passi che non scendono mai, attesa corta, cambio di Via possibile con i libri trasferiti, e a metà strada una variante che cambia **come** si usa l'abilità.
 
 ## 27.10 Abilità secondarie
 | Che cosa | Come funziona lì | In Vaelora (docs/03) |

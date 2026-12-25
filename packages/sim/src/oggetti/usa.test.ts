@@ -24,27 +24,39 @@ function gioco(seme = 3, inizio?: number) {
 const RUOTA = 'ruota_tempesta';
 
 describe('libri e gradi', () => {
-  it('C -> B -> A con 10 libri l’uno, 8 ore d’attesa vera, Incenso, livello minimo; il libro negato non si consuma', () => {
+  it('C -> B -> A con 10 letture riuscite l’uno, 8 ore d’attesa vera, Incenso, livello minimo; il libro negato non si consuma', () => {
     const g = gioco(3, 1e6), e = g.entra('Alba'), st = e.g!.stato; g.livello(e, 20); g.sim.comando(e.id, { t: 'via', id: 'via_lama' });
+    g.m.caso.prova = () => true;
     const v = () => st.abilita.find((a) => a.id === RUOTA)!; g.dai(e, 'libro_' + RUOTA, { quanti: 30 }); g.dai(e, 'incenso_della_mente_lucida', { quanti: 30 });
     const libri = () => st.borsa[g.dove(e, 'libro_' + RUOTA)]?.quanti ?? 0;
     expect(g.usa(e, 'libro_' + RUOTA).motivo).toBe('non_tua');                             // livello 0: mai imparata
     v().livello = 5; expect(g.usa(e, 'libro_' + RUOTA).motivo).toBe('grado'); v().livello = 10; v().grado = 'C';
-    expect(g.usa(e, 'libro_' + RUOTA).dati).toEqual({ abilita: RUOTA, libri: 1, grado: 'C' }); expect(lavoro(e).libri[RUOTA]).toBe(1);
+    expect(g.usa(e, 'libro_' + RUOTA).dati).toEqual({ abilita: RUOTA, riuscito: true, libri: 1, grado: 'C' }); expect(lavoro(e).libri[RUOTA]).toBe(1);
     expect(v().leggiA! - g.m.ora).toBeCloseTo(DATI.regole.abilita.lettura.attesaOrePerAbilita * 3600);
     expect(g.usa(e, 'libro_' + RUOTA).motivo).toBe('attesa'); expect(libri()).toBe(29);
     const leggi = () => { g.usa(e, 'incenso_della_mente_lucida'); return g.usa(e, 'libro_' + RUOTA); };
     for (let i = 2; i <= 9; i++) expect(leggi().dati).toMatchObject({ libri: i, grado: 'C' });
-    expect(leggi().motivo).toBe('livello'); g.livello(e, 25); expect(g.usa(e, 'libro_' + RUOTA).dati).toEqual({ abilita: RUOTA, libri: 0, grado: 'B' });
+    expect(leggi().motivo).toBe('livello'); g.livello(e, 25); expect(g.usa(e, 'libro_' + RUOTA).dati).toEqual({ abilita: RUOTA, riuscito: true, libri: 0, grado: 'B' });
     g.livello(e, 45); for (let i = 0; i < 10; i++) expect(leggi().ok).toBe(true); expect(v().grado).toBe('A'); expect(libri()).toBe(10);
     expect(leggi().motivo).toBe('massimo');
   });
+  it('una lettura può fallire: il libro e l’attesa vanno, i passi e il grado restano; riesce 7 volte su 10 verso B e 5 verso A', () => {
+    const g = gioco(3, 1e6), e = g.entra('Alba'), st = e.g!.stato; g.livello(e, 45); g.sim.comando(e.id, { t: 'via', id: 'via_lama' }); const v = st.abilita.find((a) => a.id === RUOTA)!, id = 'libro_' + RUOTA; v.livello = 10;
+    const vero = g.m.caso.prova.bind(g.m.caso), libri = () => st.borsa[g.dove(e, id)]?.quanti ?? 0, chieste: number[] = [];
+    for (const [grado, su10] of [['C', 7], ['B', 5]] as const) {
+      v.grado = grado; lavoro(e).libri[RUOTA] = 4; g.dai(e, id, { quanti: 1 }); const prima = libri(); g.m.caso.prova = (p) => { chieste.push(p); return false; }; delete e.g!.oggetti.letture;
+      expect(g.usa(e, id).dati).toEqual({ abilita: RUOTA, riuscito: false, libri: 4, grado }); expect(chieste.pop()).toBe(su10 / 10); expect(libri()).toBe(prima - 1); expect(v.leggiA! - g.m.ora).toBeCloseTo(8 * 3600); expect(v.grado).toBe(grado);
+      g.m.caso.prova = vero; let si = 0; for (let i = 0; i < 1500; i++) { delete e.g!.oggetti.letture; lavoro(e).libri[RUOTA] = 4; if (libri() < 1) g.dai(e, id, { quanti: 50 }); if ((g.usa(e, id).dati as { riuscito: boolean }).riuscito) si++; }
+      expect(Math.abs(si / 1500 - su10 / 10)).toBeLessThan(0.04);
+    }
+  });
   it('l’attesa vale anche da scollegati e regge un orologio ripartito da zero', () => {
     const a = gioco(3, 1e6), e = a.entra('Alba'); a.livello(e, 20); a.sim.comando(e.id, { t: 'via', id: 'via_lama' });
+    a.m.caso.prova = () => true;
     const v = e.g!.stato.abilita.find((x) => x.id === RUOTA)!; v.livello = 10; v.grado = 'C'; a.dai(e, 'libro_' + RUOTA, { quanti: 5 }); expect(a.usa(e, 'libro_' + RUOTA).ok).toBe(true);
     const s = JSON.parse(JSON.stringify(a.sim.esci(e.id)));
     const presto = gioco(4, 1e6 + 7 * 3600), p = presto.entra('Alba', structuredClone(s)); expect(presto.usa(p, 'libro_' + RUOTA).motivo).toBe('attesa'); expect(p.g!.stato.abilita.find((x) => x.id === RUOTA)!.leggiA!).toBeCloseTo(3600, -1);
-    const dopo = gioco(4, 1e6 + 8.1 * 3600), d = dopo.entra('Alba', structuredClone(s)); expect(dopo.usa(d, 'libro_' + RUOTA).dati).toMatchObject({ libri: 2 });
+    const dopo = gioco(4, 1e6 + 8.1 * 3600), d = dopo.entra('Alba', structuredClone(s)); dopo.m.caso.prova = () => true; expect(dopo.usa(d, 'libro_' + RUOTA).dati).toMatchObject({ libri: 2 });
     const zero = gioco(4), z = zero.entra('Alba', structuredClone(s)); expect(z.g!.stato.abilita.find((x) => x.id === RUOTA)!.leggiA!).toBeLessThanOrEqual(8 * 3600 + 1);
   });
   it('Pietra del Ricordo: Fama, mai tre fallimenti di fila, 10 riuscite = grado S', () => {

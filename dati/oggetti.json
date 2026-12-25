@@ -334,6 +334,22 @@
   {
    "nome": "Corno del Branco",
    "effetto": "i mostri vicini vengono tutti verso di te"
+  },
+  {
+   "nome": "Sale dell'Espiazione",
+   "effetto": "+500 Fama, solo sotto zero, uno al giorno"
+  }
+ ],
+ "protezioni": [
+  {
+   "nome": "Anello del Giuramento",
+   "posto": "anello",
+   "effetto": "quando dovresti perdere un oggetto si spezza lui, una volta sola"
+  },
+  {
+   "nome": "Mantello del Viandante Senza Nome",
+   "posto": "mantello",
+   "effetto": "nasconde il tuo titolo agli altri, non protegge da niente"
   }
  ],
  "pergamene": [
@@ -369,6 +385,8 @@
   "pergamenaIncisioneDal15": 0.0015,
   "frammentoEcoDal25": 0.001,
   "oggettoRicerca": 0.02,
+  "_notaAnello": "anelloElite, solo dalle élite: 30 minuti di caccia (docs/35, 1) / il tempo di un'élite, 8 volte la vita di un mostro normale a 1.000 mostri l'ora = 29 secondi. Ricavato, da confermare.",
+  "anelloElite": 0.016,
   "protezioneSfortuna": "per gli oggetti rari dei boss: dopo 10 uccisioni senza raro la probabilità sale del 10% a uccisione, si azzera quando cade"
  },
  "botteghe": {
@@ -420,6 +438,9 @@
    ],
    "pescatore": [
     "esca"
+   ],
+   "saggio": [
+    "lacrima_dell_eco"
    ]
   }
  },

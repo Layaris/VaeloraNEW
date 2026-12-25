@@ -63,7 +63,7 @@ export function scritto(r: ReturnType<typeof regno>) {
   const dove = new Map<string, string[]>(); let soldi = 0; const metti = (o: Oggetto | null | undefined, d: string) => { if (o) dove.set(o.uid, [...(dove.get(o.uid) ?? []), d]); }, conclusa = (id: string) => [...r.fogli.values()].map((f) => f.get('compera/' + id)?.testo).find(Boolean);
   for (const c of (r.env.CONTO as { m: Map<string, unknown> }).m.values()) for (const { scheda } of (c as { sql(t: string): { scheda: string }[] }).sql('SELECT scheda FROM personaggio')) {
     const s = JSON.parse(scheda) as Scheda, st = s.salvato.stato; let b = st.bancarella; if (s.banco) b = (JSON.parse(r.fogli.get(s.banco.zona)?.get('banco/' + st.nome.toLowerCase())?.testo ?? 'null') as Banco | null)?.stato;
-    soldi += st.aurei + (b?.incasso ?? 0); for (const o of st.borsa) metti(o, st.nome); for (const v of b?.merce ?? []) metti(v.oggetto, 'banco di ' + st.nome);
+    soldi += st.aurei + (b?.incasso ?? 0); for (const o of [...st.borsa, ...(st.taschino ?? [])]) metti(o, st.nome); for (const v of b?.merce ?? []) metti(v.oggetto, 'banco di ' + st.nome);
     for (const x of s.compere ?? []) { const f = x.oggetto ? null : JSON.parse(conclusa(x.id) ?? 'null'); if (x.oggetto) metti(x.oggetto, 'in arrivo a ' + st.nome); else if (f?.ok) metti(f.oggetto, 'in arrivo a ' + st.nome); else soldi += x.costo; }
   }
   const vendite = (r.MERCATO.getByName('tutto') as unknown as { sql(t: string): { tassa: number; commissione: number; uid: string; da: string; a: string; prezzo: number }[] }).sql('SELECT * FROM vendita ORDER BY quando');

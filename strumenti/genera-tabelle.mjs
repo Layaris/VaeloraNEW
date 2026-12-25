@@ -47,8 +47,8 @@ T['abilita'] = () => {
 T['gradi'] = () => tab(['Grado', 'Come si ottiene', 'Livello minimo', 'Potenza del danno'], [
   riga('Livelli 1-10', '1 punto abilità per livello', '5', `x${it(potenzaAbilita(1), 2)} → x${it(potenzaAbilita(10), 2)}`),
   riga('**C** (bronzo)', 'automatico quando metti il decimo punto', '11', `x${it(potenzaAbilita(10, 'C', 0), 2)} → x${it(potenzaAbilita(10, 'C', 9), 2)} mentre leggi`),
-  riga('**B** (argento)', '10 libri di quell\'abilità', '25', `x${it(potenzaAbilita(10, 'B', 0), 2)} → x${it(potenzaAbilita(10, 'B', 9), 2)}; scegli la variante`),
-  riga('**A** (oro)', 'altri 10 libri', '45', `x${it(potenzaAbilita(10, 'A', 0), 2)} → x${it(potenzaAbilita(10, 'A', 9), 2)}; effetti ricchi`),
+  riga('**B** (argento)', '10 letture riuscite di quell\'abilità (7 volte su 10)', '25', `x${it(potenzaAbilita(10, 'B', 0), 2)} → x${it(potenzaAbilita(10, 'B', 9), 2)}; scegli la variante`),
+  riga('**A** (oro)', 'altre 10 letture riuscite (5 volte su 10)', '45', `x${it(potenzaAbilita(10, 'A', 0), 2)} → x${it(potenzaAbilita(10, 'A', 9), 2)}; effetti ricchi`),
   riga('**S** (luce del regno)', '10 Pietre del Ricordo', '75', `x${it(potenzaAbilita(10, 'S'), 2)}; effetto unico e bordo animato`)]);
 T['gruppo-esperienza'] = () => {
   const g = leggi('gruppo.json'), resa = [0, 1, 0.94, 0.90, 0.87, 0.84, 0.81, 0.78, 0.75];

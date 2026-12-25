@@ -35,12 +35,21 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 |---|---|---|---|
 | Livelli 1-10 | 1 punto abilità per livello | 5 | x1,00 → x1,36 |
 | **C** (bronzo) | automatico quando metti il decimo punto | 11 | x1,50 → x1,73 mentre leggi |
-| **B** (argento) | 10 libri di quell'abilità | 25 | x1,75 → x2,07; scegli la variante |
-| **A** (oro) | altri 10 libri | 45 | x2,10 → x2,46; effetti ricchi |
+| **B** (argento) | 10 letture riuscite di quell'abilità (7 volte su 10) | 25 | x1,75 → x2,07; scegli la variante |
+| **A** (oro) | altre 10 letture riuscite (5 volte su 10) | 45 | x2,10 → x2,46; effetti ricchi |
 | **S** (luce del regno) | 10 Pietre del Ricordo | 75 | x2,50; effetto unico e bordo animato |
 <!-- /TABELLA -->
 
-- **I libri riescono sempre.** Un libro, un passo avanti. Nel gioco di riferimento i libri falliscono sette volte su dieci e si aspetta un giorno: è uno dei punti più odiati. Da noi l'attesa è di 8 ore per abilità e si salta con l'Incenso della Mente Lucida (solo dal gioco).
+- **Una lettura può fallire** (Daniele, 25/12/2026). Un libro a lettura; riesce **7 volte su 10** verso il grado B e **5 su 10** verso il grado A. Il libro si consuma sempre; **i passi fatti e il grado non scendono mai**. In media servono 14 libri per B e altri 20 per A. La finestra dice la probabilità prima di leggere. Il caso lo decide il server.
+- **L'attesa** tra due letture della stessa abilità è di 8 ore, anche se va male, e si salta con l'Incenso della Mente Lucida (solo dal gioco). Quanti giorni ne escono (in media, senza Incenso; le abilità si leggono in parallelo):
+
+| Letture al giorno per abilità | Fino a B | Da B ad A | In tutto |
+|---|---|---|---|
+| 1 (una sessione al giorno) | 14 giorni (1 su 10 ne aspetta più di 18) | 20 giorni (1 su 10 più di 26) | circa 5 settimane |
+| 2 (mattina e sera) | 7 giorni | 10 giorni | circa 2 settimane e mezza |
+| 3 (il massimo, ogni 8 ore) | 4-5 giorni | 6-7 giorni | circa 11 giorni |
+
+- Nel gioco di riferimento i libri falliscono sette volte su dieci e si aspetta un giorno: è uno dei punti più odiati. Qui riesce almeno una volta su due e non si torna mai indietro.
 - **Le Pietre del Ricordo** (grado S) hanno il 50% di riuscita, costano 300 punti Fama e dopo 2 fallimenti la terza riesce per forza.
 - **Dove si trovano i libri**: Pietre Mistiche (sempre uno, di una classe a caso tra tutte), mostri dal 15, dungeon, mercato. Libro generico scambiabile dal Saggio: 3 libri qualsiasi = 1 a scelta.
 - **Si vede il grado**: C bronzo (più colore), B argento (scie e particelle), A oro (forme più ricche, suono più pieno), S con il bordo animato nel colore del regno. L'area colpita non cambia mai con il grado, così in PvP non ci sono sorprese.

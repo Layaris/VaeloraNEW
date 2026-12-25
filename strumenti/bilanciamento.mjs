@@ -156,6 +156,15 @@ for (const c of classi) for (const d of c.dottrine) {
 for (const p of pvp) if (p.secondi < regole.pvp.obiettivoSecondi[0] || p.secondi > regole.pvp.obiettivoSecondi[1]) avvisi.push(`PvP livello ${p.l}: ${p.secondi.toFixed(1)} s, fuori obiettivo`);
 for (let i = 1; i < F.LIVELLO_MASSIMO - 1; i++) if (curva[i].expPerSalire <= curva[i - 1].expPerSalire) errori.push(`esperienza non crescente al livello ${i + 1}`);
 
+// ------------------------------------------------------------------ bottino delle Pietre, a scaglioni (docs/05.3)
+const PIETRE_ORA = 6, RP = pietre.ricompense, bottino = RP.scaglioni.map((s, i) => {
+  const cuori = PIETRE_ORA * s.cuoreDiPietra, schegge = PIETRE_ORA * (s.schegge[0] + s.schegge[1]) / 2;
+  return { da: s.dal, a: i + 1 < RP.scaglioni.length ? RP.scaglioni[i + 1].dal - 5 : pietre.pietre.at(-1).livello, oreRaro: 1 / (PIETRE_ORA * s.raro), oreCuore: 1 / cuori, schegge, grado: s.frammento, frammenti: s.frammento ? PIETRE_ORA * RP.frammentoEcoDalLivello25 : 0,
+    ricordo: s.pietraDelRicordo ? 1 / (PIETRE_ORA * s.pietraDelRicordo) : 0, ore9: Math.max(pot9.cuo / cuori, pot9.sch / schegge) };
+});
+for (let i = 1; i < RP.scaglioni.length; i++) for (const k of ['raro', 'cuoreDiPietra', 'frammento', 'pietraDelRicordo']) if (RP.scaglioni[i][k] < RP.scaglioni[i - 1][k]) errori.push(`Pietre dal ${RP.scaglioni[i].dal}: ${k} peggiore dello scaglione prima`);
+if (RP.libroAbilita !== 1) errori.push('ogni Pietra deve lasciare sempre un libro');
+
 // ------------------------------------------------------------------ rapporto
 const R = [];
 R.push('# Rapporto di bilanciamento', '', 'Generato da `node strumenti/bilanciamento.mjs`. Non modificare a mano.', '');
@@ -169,6 +178,8 @@ R.push('## Potenziamento (40.000 prove simulate, fallimento = -1 grado, con Ardo
 for (const [n, s] of [['+5', pot5], ['+7', pot7], ['+8', pot8], ['+9', pot9]]) R.push(`| ${n} | ${it(s.media, 1)} | ${it(s.mediana)} | ${it(s.sfortunato)} | ${it(cifre(s.aurei))} | ${it(s.mat)} | ${it(s.sch)} | ${it(s.cuo, 1)} |`);
 R.push('', '## Aurei', '', '| Livello | Aurei all\'ora | Pozioni | Netti | Ore per un pezzo +5 | +7 | +9 |', '|---|---|---|---|---|---|---|');
 for (const e of economia) R.push(`| ${e.livello} | ${it(e.aureiOra)} | ${it(e.pozioniOra)} | ${it(e.nettoOra)} | ${it(e.orePerPiu5, 1)} | ${it(e.orePerPiu7, 1)} | ${it(e.orePerPiu9, 1)} |`);
+R.push('', `## Bottino delle Pietre Mistiche (${PIETRE_ORA} Pietre all'ora, un libro di classe a caso da ognuna)`, '', '| Pietre di livello | Un oggetto raro ogni | Un Cuore di Pietra ogni | Schegge all\'ora | Frammenti d\'Eco all\'ora | Una Pietra del Ricordo ogni | Ore di Pietre per i Cuori e le Schegge di un +9 |', '|---|---|---|---|---|---|---|');
+for (const b of bottino) R.push(`| ${b.da}-${b.a} | ${it(b.oreRaro, 1)} ore | ${it(b.oreCuore, 1)} ore | ${it(b.schegge)} | ${b.grado ? `${it(b.frammenti, 1)} di grado ${b.grado}` : 'nessuno'} | ${b.ricordo ? it(b.ricordo, 1) + ' ore' : '-'} | ${it(b.ore9)} |`);
 R.push('', '## Mostro normale e giocatore tipico', '', '| Livello | Vita mostro | Danno di un suo colpo (% della tua vita) | Colpi per ucciderlo | Attacco / Difesa / Vita del giocatore | Vita di una Pietra Mistica |', '|---|---|---|---|---|---|');
 for (const l of [1, 10, 20, 30, 50, 75, 100]) { const c = curva[l - 1], g = c.giocatoreTipico; R.push(`| ${l} | ${it(c.mostro.vita)} | ${it(quotaDanno(l) * 100, 1)}% | ${it(colpiPerMostro(l), 1)} | ${it(g.attacco)} / ${it(g.difesa)} / ${it(g.vita)} | ${it(c.vitaPietra)} |`); }
 R.push('', '## PvP (stesso livello, stesso equipaggiamento, nessuna cura, nessuna schivata)', '', '| Livello | Secondi per abbattere l\'altro | Colpo più forte (critico) in % della vita |', '|---|---|---|');
