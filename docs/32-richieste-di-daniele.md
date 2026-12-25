@@ -70,3 +70,9 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 
 **Scelta di Daniele, 25/12/2026 (chat del progetto, scheda "Scegli il vestito del Ninja")**
 - Il Ninja è la versione **A, sobria**: maschera di stoffa, codino corto con il cordone rosso, cappuccio verde acqua abbassato, argento brunito. La versione B (ricca) resta nelle sorgenti (`art/sorgenti/personaggi/ninja/`, `--variante b`): potrà diventare un'armatura di livello alto.
+
+**25/12/2026, dopo le 08:00 UTC**
+- 08:29 e 13:25: al massimo **2 agenti insieme** (chi sta lavorando finisce il suo pezzo). Lo si aggiorna **solo alla fine, con tutto**.
+- 08:40-08:42: gli **effetti sonori li fa la parte A**, dallo studio dei video alla realizzazione; li giudica lui a orecchio da un video con l'audio.
+- 08:42: quando si mette o si toglie un'arma o un'armatura serve **una grafica morbida** (la luce d'oro che scorre).
+- 05:14: alla fine lasciargli in chat il **testo pronto per l'altro Claude**.

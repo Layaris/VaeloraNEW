@@ -49,7 +49,7 @@ export class Regista {
       case 'gruppo': this.compagni = new Set(e.gruppo?.membri.map((m) => m.id)); break;
       case 'appare': this.appare(e.e); break;
       case 'duello': { const d = e.duello; this.segnali.duello(d && d.fase !== 'finito' && d.raggio ? { x: d.x, z: d.z, raggio: d.raggio } : null); if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
-      case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); this.cose.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
+      case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (a.pietra && a.pietra.fase !== 'rotta') { a.pietra.libera(); this.inAttesa.delete(e.id); } this.cose.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
       case 'foto': {
         const s = this.t - e.ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005);
         for (const r of e.righe) { const a = this.attori.get(r.id); if (!a) { continue; } const u = a.foto[a.foto.length - 1]; if (u && e.ora - u.t > 0.16) { const da = ripartenza(u, r, e.ora); if (da > u.t) a.foto.push({ ...u, t: da }); } else if (!u) a.foto.push({ t: e.ora - 0.1, x: a.x, z: a.z, dir: a.dir }); /* chi sta fermo non manda righe: riparte da dov'era */ a.foto.push({ t: e.ora, x: r.x, z: r.z, dir: r.dir }); if (a.foto.length > 12) a.foto.shift(); a.azione = r.azione; a.scheda.vita = r.vita * a.scheda.vitaMax; }
@@ -145,7 +145,7 @@ export class Regista {
   private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.colpiti(a, r, arco)[0] ?? null, tutti: (r, arco) => this.colpiti(a, r, arco), corpo: (si) => { a.sparito = !si; } }; this.autori.set(a, q); } return q; }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); }
-    this.attori.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;
+    this.attori.clear(); for (const p of this.inAttesa.values()) p.libera(); this.inAttesa.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;
   }
   /** chi è appena caduto lì vicino: ciò che lascia esce dal suo corpo */
   private caduto(x: number, z: number) { let m: { x: number; z: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
@@ -174,7 +174,7 @@ export class Regista {
           a.corpo.radice.rotateZ(g.lato * g.k * 1.42); a.corpo.radice.position.y += Math.sin(w * Math.PI) * 0.55 * Math.min(1, 1.3 / h) + g.k * h * 0.16; if (w >= 1 && !sotto && g.k < 0.02) a.giu = undefined; }
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, this.ressa && a.scheda.tipo === 'mostro' && id !== this.bersaglio ? d * 2.4 : d); /* in mezzo a tanta gente le bestie prendono prima la forma leggera, e quelle dietro non fanno ombra */ if (a.scheda.tipo === 'mostro') { const via = this.ressa && d > (a.senzaOmbra ? 12 : 14); if (via !== !!a.senzaOmbra) { a.senzaOmbra = via; a.corpo.radice.traverse((o) => { if (o.name === 'fusa_ombra') o.visible = !via; }); } } if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB, (a.corpo as { p?: { coppia?: Scia['coppia'] } }).p?.coppia ?? null); } }
     }
-    this.aiuti.folla?.(dt, t); this.ressa = genti > 20; for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
+    this.aiuti.folla?.(dt, t); this.ressa = genti > 20; for (const [id, p] of this.inAttesa) { if (p.finita) { p.libera(); this.inAttesa.delete(id); } else if (!this.attori.has(id)) p.aggiorna(dt, t); }
     const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: this.nemico(b), rosso: b.scheda.tipo === 'giocatore' } : null); this.segnali.aggiorna(t); this.cose.aggiorna(t, camera);
   }
 }
