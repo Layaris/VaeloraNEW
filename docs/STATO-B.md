@@ -87,7 +87,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
-1. **Equilibrio tra le Vie nei duelli.** Negli strumenti le otto Vie stanno tra 47 e 52%; nella simulazione vera la Lama Oscura vince solo il 26% e la Fenice il 65%. Fattore proposto e misure in `docs/35`, punto 24. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
+1. **Equilibrio tra le Vie nei duelli.** Negli strumenti le otto Vie stanno tra 47 e 52%; nella simulazione vera l'Ombra vince solo il 26% e la Fenice il 65%. Fattore proposto e misure in `docs/35`, punto 24. `strumenti/duelli.mjs` conta la schivata 2 m, nel gioco sono 4,8.
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre nella Valle**: la mappa ne ha 4, i dati ne vogliono 14; servono anche i punti `covi`. Li mette la parte A.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.

@@ -8,7 +8,7 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
 | **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
-| **Eclissario** | lama e magia del vuoto, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Lama Oscura / Via dell'Eclissi |
+| **Eclissario** | ombra e magia bianca, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via dell'Ombra / Via della Luce Bianca |
 | **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | campana, ventaglio | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
 
@@ -17,7 +17,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 **Che cosa rende diversa ogni classe quando la giochi**
 - **Guerriero**: peso. Colpi larghi, passo deciso, il colpo si sente nel terreno. Via della Lama: velocità e aree. Via dello Scudo: tiene i nemici su di sé e protegge.
 - **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via dell'Arco: distanza, precisione, terreno alto.
-- **Eclissario**: prezzo. Usa la propria vita e il mana come arma. Via della Lama Oscura: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Eclissi: sfere e fiamme del vuoto da lontano.
+- **Eclissario**: prezzo. Usa la propria vita e il mana come arma. Via dell'Ombra: mischia che beve vita e spegne i potenziamenti altrui. Via della Luce Bianca: astri, fiamme pallide e raggi di luce che feriscono da lontano (non curano: quello è della Sciamana).
 - **Sciamana**: scelta. Decide chi salvare e quando colpire. Via della Fenice: fuoco e potenziamenti al gruppo. Via del Fulmine: cure e catene di fulmini.
 
 **Per chi viene dai classici**: ogni ruolo di abilità amato nel genere ha la sua erede (la rotazione con la spada, la carica, l'aura d'attacco, l'agguato, la pioggia di frecce, la lama che beve vita, la cura, la benedizione). La tabella delle corrispondenze, con che cosa cambia, è in docs/27.35. Quattro classi al lancio; altre Vie o classi solo dopo, e solo se non rompono l'equilibrio (docs/30).
@@ -133,11 +133,11 @@ Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,
 
 ### Eclissario
 
-Lama e magia del vuoto, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, danno x0,80, 2,00 colpi al secondo).
+Ombra e magia bianca, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, danno x0,80, 2,00 colpi al secondo).
 
 **Abilità di base (livello 2): Morso d'Ombra**, cono 80°, 4 m, danno x1,6, ricarica 5 s.
 
-#### Via della Lama Oscura (mischia che consuma; colori: viola scuro e cremisi)
+#### Via dell'Ombra (mischia che consuma; colori: viola scuro e cremisi)
 
 | Attacco | Forma | Danno | Colpi | Ricarica | Mana | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|---|
@@ -152,22 +152,22 @@ Lama e magia del vuoto, ruba vita e spezza le difese. Armi: spada (portata 2,6 m
 
 **Arte Suprema (livello 70, ricarica 180 s):** Eclisse di Lame: per 8 secondi il danno che fai cura anche i compagni vicini.
 
-#### Via dell'Eclissi (magia a distanza; colori: nero, viola elettrico e bordo bianco-azzurro)
+#### Via della Luce Bianca (magia a distanza; colori: bianco perla, oro pallido e bordo azzurro)
 
-**Colpo base di questa Via: Schegge d'ombra**, portata 11 m, danno x0,81, 1,60 colpi al secondo. Dalla lama partono schegge d'ombra fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base.
+**Colpo base di questa Via: Schegge di luce**, portata 11 m, danno x0,81, 1,60 colpi al secondo. Dalla lama partono schegge di luce fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base.
 
 | Attacco | Forma | Danno | Colpi | Ricarica | Mana | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|---|
-| **Globo del Vuoto** | proiettile 15 m, scoppio raggio 2,5 | x1,8 | 1 | 6 s | 8% | Una sfera che piega la luce e scoppia sul primo nemico. | Globo Lento: attraversa tutti e scoppia in fondo<br>Tre Globi: tre sfere piccole che cercano il bersaglio |
-| **Fuoco del Vuoto** | area raggio 3,5 fino a 14 m | x3,15 | 7 | 10 s | 9% | Metà del danno subito, l'altra metà come bruciatura in 6 secondi. | Fuoco Fermo: l'area resta a terra 5 s<br>Fuoco Avido: ogni nemico che brucia ti ridà l'1% di mana al secondo |
-| **Spiriti Vendicativi** | catena fino a 4 nemici, 14 m | x2,65 | 1 | 12 s | 9% | Gli spiriti saltano da un nemico all'altro (-15% a ogni salto) e tolgono il 10% di difesa per 6 secondi. | Spiriti Fedeli: tornano sul primo bersaglio<br>Spiriti Muti: impediscono le abilità per 1 s (PvP 0,6 s) |
+| **Astro Bianco** | proiettile 15 m, scoppio raggio 2,5 | x1,8 | 1 | 6 s | 8% | Una sfera di luce bianca che scoppia sul primo nemico. | Astro Lento: attraversa tutti e scoppia in fondo<br>Tre Astri: tre sfere piccole che cercano il bersaglio |
+| **Fuoco Bianco** | area raggio 3,5 fino a 14 m | x3,15 | 7 | 10 s | 9% | Fiamme pallide che feriscono. Metà del danno subito, l'altra metà come bruciatura in 6 secondi. | Fuoco Fermo: l'area resta a terra 5 s<br>Fuoco Avido: ogni nemico che brucia ti ridà l'1% di mana al secondo |
+| **Riflessi Taglienti** | catena fino a 4 nemici, 14 m | x2,65 | 1 | 12 s | 9% | Schegge di luce rimbalzano da un nemico all'altro (-15% a ogni salto) e tolgono il 10% di difesa per 6 secondi. | Riflessi Fedeli: tornano sul primo bersaglio<br>Riflessi Abbaglianti: impediscono le abilità per 1 s (PvP 0,6 s) |
 
 | Potenziamento | Su chi | Durata | Ricarica | Effetto livello 1 / C / B / A / S | Cosa fa | Varianti al grado B (se ne sceglie una) |
 |---|---|---|---|---|---|---|
-| **Velo Cinereo** | sé | 60 s | 75 s | difesa +8% / +17% / +18% / +19,5% / +21%<br>vita al secondo +0,3% / +0,6% / +0,7% / +0,8% / +0,9% | Cenere che gira attorno: difesa e un filo di vita. | Velo di Mana: un quinto del danno lo paga il mana<br>Velo Leggero: puoi lanciare le magie camminando a passo pieno |
-| **Patto di Sangue** | sé | 45 s | 60 s | attacco +10% / +20% / +21,5% / +23% / +24,5%<br>furto vita +2% / +5% / +5,5% / +6,5% / +7% | Paga il 5% della vita per magie molto più forti. | Patto Antico: costa il 10% e dura il doppio<br>Patto Lieve: non costa vita, bonus ridotto di un terzo |
+| **Velo di Perla** | sé | 60 s | 75 s | difesa +8% / +17% / +18% / +19,5% / +21%<br>vita al secondo +0,3% / +0,6% / +0,7% / +0,8% / +0,9% | Un velo di luce ti gira attorno: difesa e un filo di vita. | Velo di Mana: un quinto del danno lo paga il mana<br>Velo Leggero: puoi lanciare le magie camminando a passo pieno |
+| **Patto dell'Alba** | sé | 45 s | 60 s | attacco +10% / +20% / +21,5% / +23% / +24,5%<br>furto vita +2% / +5% / +5,5% / +6,5% / +7% | Paga il 5% della vita: la luce rende le tue magie molto più forti. | Patto Antico: costa il 10% e dura il doppio<br>Patto Lieve: non costa vita, bonus ridotto di un terzo |
 
-**Arte Suprema (livello 70, ricarica 180 s):** Occhio del Vuoto: una sfera attira tutti i nemici in 7 m e poi collassa.
+**Arte Suprema (livello 70, ricarica 180 s):** Cuore di Stella: una sfera di luce attira tutti i nemici in 7 m e poi collassa.
 
 ### Sciamana
 

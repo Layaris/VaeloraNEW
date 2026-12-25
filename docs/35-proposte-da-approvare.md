@@ -498,7 +498,7 @@ Il +15% e il -15% sono scritti; manca chi è debole a che cosa. Finché manca, l
 |---|---|---|
 | **Pietra Corrotta** | ogni quanto cade, che cosa vuol dire "segnato" | 1 ogni 15 nelle mappe di nessuno; per 3 minuti l'altro regno vede il punto sulla mappa, aggiornato ogni 5 secondi |
 | **Pietra Primordiale** | dove cade, livello, vita, premi, quali leggi | una mappa a turno, livello dei mostri del posto, vita di 10 Pietre più 1 per giocatore; ognuno tira il bottino di 2 Pietre |
-| **Arti Supreme** (livello 70) | il danno di Danza della Luna Nuova, Pioggia dell'Equinozio, Occhio del Vuoto, Trono del Tuono e dell'esplosione di Rinascita; quanto cura Eclisse di Lame | danno totale pari a 6 volte l'attacco (le abilità più forti arrivano a circa 3); cura il 20% del danno |
+| **Arti Supreme** (livello 70) | il danno di Danza della Luna Nuova, Pioggia dell'Equinozio, Cuore di Stella, Trono del Tuono e dell'esplosione di Rinascita; quanto cura Eclisse di Lame | danno totale pari a 6 volte l'attacco (le abilità più forti arrivano a circa 3); cura il 20% del danno |
 | **Risveglio** (livello 90) | quante Lacrime dell'Eclisse per grado | 1, 2 e 3 |
 | **Incisione unica dei leggendari** | l'elenco: c'è un solo esempio | otto, una per Via, da scrivere insieme |
 
@@ -509,7 +509,7 @@ Fatte fuori dal gioco: nessuno di questi numeri è attivo.
 
 ### Equilibrio tra le Vie (punto 18)
 Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 duelli per coppia e per parte, livelli 15, 30, 50, 75 e 99.
-| | Lama | Scudo | Pugnale | Arco | Lama Oscura | Eclissi | Fenice | Fulmine |
+| | Lama | Scudo | Pugnale | Arco | Ombra | Luce Bianca | Fenice | Fulmine |
 |---|---|---|---|---|---|---|---|---|
 | Adesso, livello 30 | 41 | 37 | 45 | 63 | **26** | 64 | 65 | 59 |
 | Adesso, livello 75 | 41 | 48 | 44 | 58 | 29 | 65 | 62 | 54 |
@@ -521,7 +521,7 @@ Vittorie su 100 duelli alla pari, nella simulazione vera, in campo aperto; 30 du
 | Dopo, livello 99 | 43 | 55 | **35** | 43 | 60 | **68** | 50 | 45 |
 
 - Fino al 75 quasi tutti stanno tra 44 e 56. **Al 99 non basta**: servirà un ritocco dei gradi alti, non di questo fattore.
-- Chi combatte nella misura è un programma, non una persona: la Lama Oscura vera potrebbe andare meglio.
+- Chi combatte nella misura è un programma, non una persona: l'Ombra vera potrebbe andare meglio.
 - Questi numeri sostituiscono quelli vecchi di `docs/STATO-B.md`, misurati prima del ritocco al Fendente.
 
 ### Libri (punti 6 e 8)
@@ -662,7 +662,7 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 | Fendente del Sole | colpisce x3,1. **Era scritto x2,8: è un numero cambiato** |
 | Parata | toglie metà del danno |
 | Capi e barra d'equilibrio | a zero restano fermi 6 secondi; il terzo colpo fa barcollare 0,3 secondi |
-| Varianti delle abilità, dove la frase non dà il numero | attira o respinge di 2 m; Faglia e aree più larghe di 2 m; critico +0,2; Lancia Doppia 60% a colpo; Globo Lento 14 m al secondo; secondo artiglio e tre globi 30%; aree che inseguono a 2-4 m al secondo; scudi 6 secondi; bruciatura leggera 10%; area che resta 10% al secondo; nuovo bersaglio entro 6 m |
+| Varianti delle abilità, dove la frase non dà il numero | attira o respinge di 2 m; Faglia e aree più larghe di 2 m; critico +0,2; Lancia Doppia 60% a colpo; Astro Lento 14 m al secondo; secondo artiglio e tre globi 30%; aree che inseguono a 2-4 m al secondo; scudi 6 secondi; bruciatura leggera 10%; area che resta 10% al secondo; nuovo bersaglio entro 6 m |
 | Frecce | 28 m al secondo, colpiscono anche chi è a 1,2 m dal bersaglio; nel ventaglio chi non sta al centro ne prende 3 su 5 |
 
 ### Mostri

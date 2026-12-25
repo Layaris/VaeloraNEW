@@ -5,7 +5,7 @@ import type { Entita, Mondo } from '../nucleo.ts';
 /** Forza delle reazioni, in multipli dell'attacco di chi completa. Nei documenti c'è solo il +15%: gli altri numeri sono proposte (docs/29). */
 export const REAZIONI = {
   /** Pestone Sismico + Tempesta: ogni fulmine salta su tutti gli altri rallentati dal Pestone */ salto: { coeff: 0.15, metri: 10 },
-  /** Fuoco del Vuoto + Fenice Nascente: scoppio sul bersaglio che brucia, e la bruciatura finisce */ scoppio: { coeff: 0.6, raggio: 3 },
+  /** Fuoco Bianco + Fenice Nascente: scoppio sul bersaglio che brucia, e la bruciatura finisce */ scoppio: { coeff: 0.6, raggio: 3 },
   /** Fendente del Sole su un nemico gelato: schegge su chi gli sta vicino */ schegge: { coeff: 0.5, raggio: 4 },
   /** Cielo di Frecce + Alito di Fuoco: le frecce colpiscono più forte e riaccendono la bruciatura */ frecce: 0.2,
   /** Lancia che Segna + Freccia Perforante */ segno: 0.15,

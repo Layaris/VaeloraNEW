@@ -244,7 +244,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
         break;
       }
       case 'proiettile': {
-        if (X.attraversa) {                                             // Globo Lento: tocca chi incontra e scoppia in fondo; nessuno lo prende due volte
+        if (X.attraversa) {                                             // Astro Lento: tocca chi incontra e scoppia in fondo; nessuno lo prende due volte
           const da = { x: e.x, z: e.z }, v = X.attraversa, presi = new Set<number>(), passi = Math.ceil(f.gittata / v / PASSO), fondo = { x: da.x + Math.sin(L.dir) * f.gittata, z: da.z + Math.cos(L.dir) * f.gittata };
           for (let p = 1; p <= passi; p++) m.dopo(p * PASSO, () => {
             if (e.morto || !m.entita.has(e.id)) return;
