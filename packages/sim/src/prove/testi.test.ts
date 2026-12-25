@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
+import { CATALOGO } from '@vaelora/shared';
 
 const SIM = fileURLToPath(new URL('../', import.meta.url)), TESTI = fileURLToPath(new URL('../../../../content/testi/it.json', import.meta.url));
 test('ogni motivo e ogni annuncio della simulazione ha il suo testo in italiano', () => {
@@ -26,6 +27,8 @@ test('ogni nome e ogni frase dei dati ha la traduzione inglese', () => {
   const classi = leggi('dati/classi.json').classi as { nome: string; dottrine: { nome: string; stile: string; abilita: { nome: string; descrizione?: string; forma?: string; bersaglio?: string; varianti?: string[] }[] }[] }[];
   for (const c of classi) for (const d of c.dottrine) { serve(d.nome); serve(d.stile); for (const a of d.abilita) { serve(a.nome); serve(a.descrizione); serve(a.forma); serve(a.bersaglio); a.varianti?.forEach(serve); } }
   for (const f of ['mostri', 'pietre-mistiche', 'mappe', 'eventi', 'gruppo']) { const visita = (o: unknown): void => { if (Array.isArray(o)) o.forEach(visita); else if (o && typeof o === 'object') { const r = o as Record<string, unknown>; if (r.id && r.nome) serve(r.nome); Object.values(r).forEach(visita); } }; visita(leggi(`dati/${f}.json`)); }
+  // tutto il catalogo: i nomi degli oggetti, e gli effetti scritti a parole (quelli degli Echi li compone il gioco)
+  for (const v of CATALOGO.values()) { serve(v.nome); if (v.categoria !== 'frammento') serve(v.effetto); }
   // uguali nelle due lingue: nomi propri
   expect([...manca].filter((s) => !UGUALI.has(s))).toEqual([]);
 });
