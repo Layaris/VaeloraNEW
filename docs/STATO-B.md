@@ -107,3 +107,6 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Giro giocato nel browser (25/12, 12:10 UTC)
 Computer e telefono: dal villaggio alla Pietra Mistica tutto riuscito. La sola parte della Pietra è stata ripetuta: 16 su 16 su tutti e due. Prima falliva perché la Pietra era caduta a 700 metri e il giocatore automatico aveva solo 120 secondi per arrivarci a piedi; ora il tempo segue la distanza. Interfaccia 192, zone 107, sfere 36, carta 72, mestieri 195: tutte riuscite. Nota di gioco: un Guerriero di livello 17 da solo può morire contro i guardiani di una Pietra di livello 15.
+
+## Chiusura della pull request 2 (25/12, 17:10 UTC)
+Con dentro il ramo della A fino a `08ef14f`: serie completa 1.308 su 1.308, tipi e controlli puliti, versione finale costruita, accesso 100 su 100, giro giocato al computer 56 su 56. Resta per il giro dopo: predoni e bruti con il corpo nuovo (Esploratore 88 e Bruto 87 già approvati dal revisore, sul ramo locale `lavoro-mostri`), che nel gioco per ora hanno ancora l'aspetto di prima.
