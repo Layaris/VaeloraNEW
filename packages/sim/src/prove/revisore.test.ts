@@ -149,7 +149,7 @@ it('nessuna abilità di un giocatore disegna un pericolo a terra: il Velo non si
 });
 
 it('dado aperto: chi rientra lo riceve di nuovo se non ha ancora risposto, una volta sola', () => {
-  const b = banco(), l = squadra(b, 2, 20), m = b.sim.mondo; for (let i = 0; i < 60; i++) m.s.oggetti.bottinoDi({ ...pietraDi(20), x: 0, z: 50 } as Entita, l);
+  const b = banco(), l = squadra(b, 2, 20), m = b.sim.mondo; for (let i = 0; i < 200; i++) m.s.oggetti.bottinoDi({ ...pietraDi(20), x: 0, z: 50 } as Entita, l);
   const dadi = (g: Entita) => b.sim.ritira(g.id).filter((x) => x.t === 'dado') as Extract<Evento, { t: 'dado' }>[], prima = [dadi(l[0]), dadi(l[1])]; expect(prima[0].length).toBeGreaterThan(1);
   const [primo, ...altri] = prima[0]; b.sim.comando(l[0].id, { t: 'dado', id: primo.id, scelta: 'passo' }); b.sim.ritira(l[0].id); b.sim.rientra(l[0].id); expect(dadi(l[0])).toEqual(altri); expect(dadi(l[1])).toEqual([]);
   b.passi(21); b.sim.ritira(l[0].id); b.sim.rientra(l[0].id); expect(dadi(l[0])).toEqual([]);

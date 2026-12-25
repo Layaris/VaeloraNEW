@@ -10,6 +10,7 @@ import { NOME_ABILITA } from '../hud.ts';
 import { iconaAbilita } from '../icone-abilita.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { lettura, leggiLibro } from './libro.ts';
 import { mostraOggetto } from '../mostra.ts';
 import { dividi, striscia, vaInVeloce } from '../veloce.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
@@ -41,7 +42,7 @@ const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_s
 export function usa(cx: Contesto, f: Finestre, o: Oggetto) {
   const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => {
     if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number; lacrima?: boolean }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
-    cx.avviso(d.riuscito === false ? t('ricordo.fallito', { nome }) : d.lacrima ? t('lacrima.accesa') : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
+    cx.avviso(d.riuscito === false ? t(nome ? 'ricordo.fallito' : 'incisione.fallita', { nome }) : d.lacrima ? t('lacrima.accesa') : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
   }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
   if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
     const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));
@@ -51,6 +52,7 @@ export function usa(cx: Contesto, f: Finestre, o: Oggetto) {
     const P = DATI.regole.abilita.pietraDelRicordo, pronte = st.abilita.filter((a) => a.grado === 'A'), fama = st.fama ?? 0;
     const via = f.domanda(el('h4', '', tr(v.nome)), el('p', '', t(pronte.length ? 'ricordo.quale' : 'ricordo.nessuna')), ...(pronte.length ? [el('div', 'scelte ricordi', ...pronte.map((a) => { const b = el('button', 'ruolo', copia(iconaAbilita(a.id)), el('div', '', el('b', '', NOME_ABILITA.get(a.id) ?? ''), el('small', '', `${a.libri ?? 0} / 10`))); b.disabled = fama < P.costoFama; b.addEventListener('click', () => { via(); manda({ abilita: a.id }); }); return b; }))] : []), el('p', 'spiega', t('ricordo.spiega', { p: perc(P.riuscita), n: num(P.costoFama), fama: num(fama) })), bottone(t('no'), () => via())); return;
   }
+  if (v.abilita && lettura(st.abilita.find((a) => a.id === v.abilita && a.livello > 0))) return leggiLibro(cx, f, v.abilita, () => primaCasella(cx, o.uid));
   manda({});
   function rinnova(k: Oggetto) {
     const tenute = new Set<number>(), fatti = (k as Oggetto & { rinnovi?: number }).rinnovi ?? 0, mancano = RINNOVI_PROTETTI - 1 - fatti, posto = voceCatalogo(k.id).posto; let scelta: string | null = null;

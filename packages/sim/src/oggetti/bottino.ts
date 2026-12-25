@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
 import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
-import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -23,7 +23,10 @@ const libri = [...CATALOGO.values()].filter((v) => v.abilita).map((v) => v.id);
 /** docs/05.3: dalle Pietre un libro di una classe a caso tra tutte e quattro, mai scelto per chi la rompe: si scambia (Daniele, 24/12/2026) */
 const perClasse = DATI.classi.classi.map((c) => libri.filter((id) => voceCatalogo(id).classi.includes(c.id as Classe)));
 export const libroACaso = (caso: Caso): string => caso.scegli(caso.scegli(perClasse));
-const frammenti = [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_1')).map((v) => v.id);
+/** i Frammenti d'Eco di un grado: I dai mostri, dalle Pietre quello del loro scaglione */
+const frammenti = [1, 2, 3, 4, 5].map((g) => [...CATALOGO.values()].filter((v) => v.categoria === 'frammento' && v.id.endsWith('_' + g)).map((v) => v.id));
+/** docs/05.3: più è alta la Pietra, migliore è il bottino */
+export const scaglioneDi = (livello: number) => R.scaglioni.filter((s) => s.dal <= livello).at(-1) ?? R.scaglioni[0]!;
 
 /** mostro -> l'oggetto che il Saggio cerca addosso a lui (docs/10.5) */
 const RICERCA_DI = new Map(RICERCHE.flatMap((r) => r.mostri.map((k) => [k, r.id] as const)));
@@ -76,14 +79,16 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
   if (caduto.tipo === 'pietra') {
     if (caso.prova(R.libroAbilita)) { const e = turno(vivi); fuori.push({ oggetto: crea(libroACaso(caso)), di: e, dado: false }); e.g!.oggetti.turno = ++giro; }   // anche a metà bottino: ogni Pietra lascia il suo libro
     if (soloLibro) return fuori;
-    const n = [caso.intero(R.schegge[0], R.schegge[1]), caso.intero(R.equipaggiamento[0], R.equipaggiamento[1])];
+    const Q = scaglioneDi(L), n = [caso.intero(Q.schegge[0]!, Q.schegge[1]!), caso.intero(R.equipaggiamento[0], R.equipaggiamento[1])];
     prova(vivi, 1, () => crea('scheggia_mistica', { quanti: n[0] }));
     const fine = C.equipaggiamentoFine / (C.equipaggiamentoComune + C.equipaggiamentoFine);
     for (let i = 0; i < n[1]; i++) prova(vivi, 1, () => pezzo(caso.prova(fine) ? 'fine' : 'comune'));
-    prova(vivi, R.raro, () => pezzo('raro'), true);
-    if (L >= DAL.frammento) prova(vivi, R.frammentoEcoDalLivello25, () => crea(caso.scegli(frammenti)));
-    prova(vivi, R.cuoreDiPietra, () => crea('cuore_di_pietra', { livello: L }), true);
+    prova(vivi, Q.raro, () => pezzo('raro'), true);
+    if (Q.frammento) prova(vivi, R.frammentoEcoDalLivello25, () => crea(caso.scegli(frammenti[Q.frammento - 1]!)));
+    prova(vivi, Q.cuoreDiPietra, () => crea('cuore_di_pietra', { livello: L }), true);
+    prova(vivi, R.lacrimaDellEco, () => crea(LACRIMA));
     prova(vivi, R.trattatoComando, () => crea(slug(DATI.gruppo.comando.libri)), true);
+    if (Q.pietraDelRicordo) prova(vivi, Q.pietraDelRicordo, () => crea('pietra_del_ricordo'), true);
     return fuori;
   }
   const tipo = MOSTRI.get(caduto.m?.dato ?? caduto.modello)?.tipo ?? 'normale', x = FORTI.has(tipo) ? X_ELITE : 1;
@@ -97,8 +102,9 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     if (boss && fattoreLivello(L - chi[0].livello) > 0) mio.sfortuna = raro ? 0 : (mio.sfortuna ?? 0) + 1;
     if (L >= DAL.libro) prova(chi, C.libroAbilitaDal15 * x, () => crea(caso.scegli(libri)));
     if (L >= DAL.pergamena) prova(chi, C.pergamenaIncisioneDal15 * x, () => crea('pergamena_dell_incisione'));
+    if (tipo === 'elite') prova(chi, C.anelloElite, () => crea(ANELLO));
     const cerca = RICERCA_DI.get(caduto.m?.dato ?? caduto.modello); if (cerca) prova(chi, C.oggettoRicerca * x, () => crea(cerca));
-    if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti)));
+    if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti[0]!)));
   }
   return fuori;
 }

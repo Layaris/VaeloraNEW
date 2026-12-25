@@ -5,6 +5,7 @@
 //   pozioni          pozione_vita_<taglia>, pozione_mana_<taglia>   taglia = livello da cui si usa: 1, 20, 45, 70
 //   libri            libro_<id abilità di classi.json>   libro_carica_leone; più trattato_di_comando
 //   frammenti        frammento_<nome>_<grado>   frammento_eco_della_furia_1
+//   uova             uovo_<specie di dati/famigli.json>   uovo_gufetto
 //   tutto il resto   il nome in minuscolo   zanna_di_lupo, scheggia_mistica, cuore_di_pietra, tonico_del_vento, cera_del_sigillo
 //   aiuti del Fabbro gli id dei dati   sigillo_fabbro, polvere_brace
 // L'icona e il modello si scelgono da `tipo` e `serie` (il livello della serie).
@@ -26,7 +27,7 @@ export const QUOTA_VENDITA = B.quotaVendita, VENDITA_PER_GRADO = B.venditaPerGra
 /** Ardore: i fallimenti di fila contano sempre, ma scaldano i tentativi da questo grado in su (docs/06.4). */
 export const ARDORE_DAL_GRADO = 6;
 
-export type Categoria = 'arma' | 'mano2' | 'armatura' | 'gioiello' | 'pozione' | 'consumabile' | 'pergamena' | 'materiale' | 'aiuto' | 'libro' | 'frammento';
+export type Categoria = 'arma' | 'mano2' | 'armatura' | 'gioiello' | 'pozione' | 'consumabile' | 'pergamena' | 'materiale' | 'aiuto' | 'libro' | 'frammento' | 'uovo';
 export interface VoceCatalogo {
   id: string;
   /** già in italiano, pronto da mostrare: "Spada del Borgo" */ nome: string;
@@ -49,6 +50,14 @@ export interface VoceCatalogo {
 export const TUTTE: readonly Classe[] = DATI.classi.classi.map((c) => c.id as Classe);
 export const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const mostri = (livello: number, quanti: number) => Math.max(1, Math.round(curvaDi(livello).mostro.aurei * quanti));
+/** quanto si guadagna in tanti minuti di caccia al proprio livello, tolte le pozioni (dati/economia.json), alle centinaia */
+export function aureiDiCaccia(minuti: number, livello: number): number {
+  const l = DATI.economia.perLivello, i = l.findIndex((v) => v.livello >= livello), b = l[i < 0 ? l.length - 1 : i]!, a = i > 0 ? l[i - 1]! : { livello: 0, nettoOra: 0 }, ora = a.nettoOra + (b.nettoOra - a.nettoOra) * Math.min(1, (livello - a.livello) / (b.livello - a.livello)); return Math.max(100, Math.round((ora * minuti) / 6000) * 100);
+}
+export const PROTEZIONI = DATI.regole.protezioni, LACRIMA = "lacrima_dell_eco", ANELLO = 'anello_del_giuramento', SALE = 'sale_dell_espiazione';
+/** caselle del Taschino Cucito */ export const TASCHINO = PROTEZIONI.taschino;
+/** può restare a terra quando ti batte un giocatore? Mai le pozioni e le cose di missione (docs/11.6). Quello che si indossa e gli Aurei non stanno nella borsa; di oggetti legati per adesso non ce ne sono */
+export const puoCadere = (id: string) => { const v = voceCatalogo(id); return !v.pozione && v.tipo !== 'ricerca'; };
 /** "Bottegaia 20.000 Aurei..." -> 20000 */
 const prezzoScritto = (dove: string) => { const n = /([\d.]+) Aurei/.exec(dove); return n ? Number(n[1].replaceAll('.', '')) : undefined; };
 const griglia = D.griglia as unknown as Record<string, [number, number]>;
@@ -93,9 +102,11 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
     if ('taglie' in c && c.taglie) for (const g of c.taglie) {
       const [taglia, liv] = g.split(' '), tipo = c.nome.includes('Rossa') ? 'vita' : 'mana';
       metti({ id: `pozione_${tipo}_${liv}`, nome: `${c.nome} ${taglia}`, categoria: 'pozione', tipo: `pozione_${tipo}`, livello: +liv, prezzo: mostri(+liv + B.pozioneOltre, 1), pozione: tipo, effetto: c.effetto });
-    } else metti({ id: slug(c.nome), nome: c.nome, categoria: 'consumabile', tipo: slug(c.nome), livello: 1, prezzo: mostri(15, VALORE.consumabile), effetto: c.effetto });
+    } else metti({ id: slug(c.nome), nome: c.nome, categoria: 'consumabile', tipo: slug(c.nome), livello: 1, prezzo: slug(c.nome) === LACRIMA ? aureiDiCaccia(PROTEZIONI.lacrima.minuti, 15) : mostri(15, VALORE.consumabile), effetto: c.effetto });
   }
   for (const p of D.pergamene) metti({ id: slug(p.nome), nome: p.nome, categoria: 'pergamena', tipo: slug(p.nome), livello: 1, prezzo: prezzoScritto(p.dove) ?? mostri(15, VALORE.pergamena), effetto: p.effetto });
+  // --- protezioni (docs/11.6): si indossano ma non hanno serie, quindi niente statistiche, Fabbro o Incisioni
+  for (const p of D.protezioni) metti({ id: slug(p.nome), nome: p.nome, categoria: p.posto === 'anello' ? 'gioiello' : 'armatura', tipo: slug(p.nome), posto: p.posto as PostoEquip, livello: 1, impila: 1, prezzo: p.posto === 'anello' ? aureiDiCaccia(PROTEZIONI.anello.minuti, 15) : mostri(15, VALORE.consumabile), effetto: p.effetto });
   // --- potenziamento
   for (const s of D.serie) if (!m.has(slug(s.materialePotenziamento))) metti({ id: slug(s.materialePotenziamento), nome: s.materialePotenziamento, categoria: 'materiale', tipo: slug(s.materialePotenziamento), livello: 1, prezzo: mostri(s.livello, VALORE.materiale), effetto: P.materiali });
   metti({ id: 'scheggia_mistica', nome: 'Scheggia Mistica', categoria: 'materiale', tipo: 'scheggia_mistica', livello: 1, prezzo: mostri(15, VALORE.scheggia), effetto: P.schegge });
@@ -113,6 +124,8 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
     const [, nome, che] = /^(.*?) \((.*)\)$/.exec(k)!;
     valori.forEach((v, i) => metti({ id: `frammento_${slug(nome)}_${i + 1}`, nome: `${nome} ${DATI.frammenti.gradi[i]}`, categoria: 'frammento', tipo: 'frammento_' + slug(nome), livello: 1, prezzo: mostri(25, VALORE.frammento * 3 ** i), effetto: `${che} ${v}` }));
   }
+  // --- uova di famiglio: si vede che cosa c'è dentro. Una per casella; dal Bottegaio valgono poco, tra giocatori quanto si vuole
+  for (const f of DATI.famigli.specie) if (!('legato' in f)) metti({ id: 'uovo_' + f.id, nome: 'Uovo: ' + f.nome, categoria: 'uovo', tipo: 'uovo', livello: f.livello, impila: 1, prezzo: mostri(15, VALORE.consumabile) });
   for (const v of vociMestieri(MESTIERI)) metti(v);
   return m;
 })();
@@ -199,7 +212,7 @@ export interface Preventivo {
 export function preventivo(o: Oggetto, aiuti: readonly string[] = [], ardore = o.ardore ?? 0): Preventivo {
   const v = voceCatalogo(o.id), da = o.piu, passo = P.passi[da], molt = P.moltiplicatoreStatistiche;
   const no = (motivo: Preventivo['motivo']): Preventivo => ({ si: false, motivo, da, a: da, riuscita: 0, riuscitaBase: 0, bonusAiuti: 0, bonusArdore: 0, aurei: 0, materiali: [], seFallisce: da, statistiche: [molt[da], molt[da]] });
-  if (!v.posto) return no('non_potenziabile');
+  if (!v.posto || !v.serie) return no('non_potenziabile');
   if (!passo) return no('massimo');
   if (o.bloccato) return no('bloccato');
   if (aiuti.some((a, i) => !AIUTI.has(a) || aiuti.indexOf(a) !== i)) return no('aiuto_sconosciuto');
@@ -237,7 +250,7 @@ export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio)
 export function listino(negozio: string, livello?: number): { voce: string; prezzo: number }[] {
   if (!negozioEsiste(negozio)) return [];
   return [...CATALOGO.values()].filter((v) => vende(negozio, v) && v.livello <= (v.pozione ? Infinity : LIVELLO_BOTTEGHE) && (livello === undefined || !v.pozione || v.id === pozioneDi(v.pozione, livello)))
-    .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.prezzo }));
+    .map((v) => ({ voce: v.id, prezzo: v.id === 'pergamena_del_rinnovo' ? Math.round(v.prezzo * fattoreDiLivello(livello ?? 1)) : v.id === LACRIMA ? aureiDiCaccia(PROTEZIONI.lacrima.minuti, Math.max(DATI.regole.esperienza.morteDaMostri.dalLivello, livello ?? 1)) : v.prezzo }));
 }
 
 /** categorie che vanno nella barra veloce (docs/17.8: tonici, piatti, pergamene); in più la sella */
@@ -254,6 +267,6 @@ const NON_ANCORA = new Map([
 ]);
 const POSSIBILI = new Map(Object.entries(DATI.incisioni.perSlot as Record<string, Record<string, number>>).map(([posto, l]) => [posto, Object.fromEntries(Object.entries(l).filter(([tipo]) => !NON_ANCORA.has(tipo)))]));
 /** Le Incisioni che possono uscire su un pezzo, con il valore massimo al livello 99. */
-export const incisioniDi = (posto: PostoEquip): Record<string, number> => POSSIBILI.get(NOME_SLOT[posto] ?? posto)!;
+export const incisioniDi = (posto: PostoEquip): Record<string, number> => POSSIBILI.get(NOME_SLOT[posto] ?? posto) ?? {};
 /** docs/06.5: ogni tanti Rinnovi sullo stesso oggetto una riga la sceglie chi rinnova, a valore medio. */
 export const RINNOVI_PROTETTI = 30;

@@ -43,15 +43,17 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const immune = (e: Entita) => { const t = e.m && MOSTRI.get(e.m.dato)?.tipo; return t === 'capo' || t === 'boss_dungeon'; };
   const sicuro = (e: Entita) => {
     const a = appunti(e); if (a.px === e.x && a.pz === e.z) return a.sicuro;
-    a.px = e.x; a.pz = e.z; a.sicuro = false; for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) { a.sicuro = true; break; } return a.sicuro;
+    a.px = e.x; a.pz = e.z; a.sicuro = false; for (const s of m.mappa.sicure) if (distanza(e, s) <= s.raggio) { a.sicuro = true; break; }
+    a.prato = false; if (e.g && m.mappa.principianti) for (const s of m.mappa.principianti) if (distanza(e, s) <= s.raggio) { a.prato = true; break; } return a.sicuro;
   };
+  /** nei prati dei principianti tra giocatori ci sono solo i duelli (docs/11.1) */ const inPrato = (e: Entita) => { sicuro(e); return appunti(e).prato; };
 
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
     if (a === b || a.morto || b.morto) return false;
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
-    if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && fama.possoColpire(a, b)));
+    if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
     if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
@@ -96,10 +98,13 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (critico && bd) d *= (R.critico + bd.dannoCritico + (c.critDanno ?? 0)) / R.critico;
       if (ba && ba.blocco > 0 && m.caso.prova(ba.blocco)) d *= 1 - PARATA;
     }
+    if (!c.esatto) {
     d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
     if (a.difende) d *= a.difende(da);
+    if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
+    }
     if (pvp) {
       d *= 1 - ba!.menoDaGiocatori;
       const K = DATI.regole.regni;
