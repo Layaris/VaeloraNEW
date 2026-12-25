@@ -27,6 +27,11 @@ export const ABILITA: Record<string, Mossa> = {
   raffica: { id: 'attacco2', durata: 0.65, libera: 0.9, velocita: 0.2, impatti: [0.7] },
   cielo_frecce: { id: 'attacco3', durata: 0.6, libera: 0.9, velocita: 0.1, impatti: [] },
   velo_notte: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] }, veleno_lunare: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] },
+  // Eclissario: tempi della simulazione (effetti/eclissario.ts). Colpi di spada finché non ha le mosse sue
+  morso_ombra: { id: 'attacco2', durata: 0.55, libera: 0.9, velocita: 0.2, impatti: [0.55] }, artiglio_spettrale: { id: 'attacco4', durata: 0.6, libera: 0.9, velocita: 0.2, impatti: [0.5] },
+  balzo_infernale: { id: 'attacco5', durata: 0.7, libera: 0.9, velocita: 0, impatti: [0.5] }, esplosione_ombra: { id: 'urlo_guerra', durata: 0.7, libera: 0.9, velocita: 0.1, impatti: [0.5] },
+  globo_vuoto: { id: 'attacco1', durata: 0.5, libera: 0.9, velocita: 0.2, impatti: [0.5] }, fuoco_vuoto: { id: 'urlo_guerra', durata: 0.7, libera: 0.9, velocita: 0.1, impatti: [0.5] }, spiriti_vendicativi: { id: 'attacco3', durata: 0.6, libera: 0.9, velocita: 0.2, impatti: [0.5] },
+  lama_vorace: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] }, guscio_ombra: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] }, velo_cinereo: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] }, patto_sangue: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] },
   occhio_falco: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] }, respiro_vento: { id: 'guardia', durata: 0.5, libera: 0.9, velocita: 0.4, impatti: [] },
 };
 export const MEMORIA = 0.45;
