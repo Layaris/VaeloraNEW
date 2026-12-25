@@ -7,7 +7,7 @@ import { GLSL_RUMORE, uniformi } from './materiali.ts';
 let forma: THREE.BufferGeometry | null = null, corta: THREE.BufferGeometry | null = null, tinta: THREE.ShaderMaterial | null = null;
 /** foglietti: [che cosa (0 lingua, 1 fumo, 2 favilla, 3 macchia a terra, 4 alone), x, y, z, largo, alto, fase]; chi sta dietro si disegna prima */
 function foglietti(povero: boolean) {
-  const g = new THREE.InstancedBufferGeometry(), f: number[][] = [[3, 0, 0, 0, 4.4, 4.4, 0]], caso = (k: number) => { const s = Math.sin(k * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+  const g = new THREE.InstancedBufferGeometry(), f: number[][] = [[3, 0, 0, 0, 3.3, 3.3, 0]], caso = (k: number) => { const s = Math.sin(k * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
   for (let k = 0; k < (povero ? 2 : 6); k++) f.push([1, 0, 0.75, 0, 0.42, 0.42, k / (povero ? 2 : 6)]);
   f.push([4, 0, 0.34, 0, 2.3, 1.9, 0]);
   const alte = povero ? [0.98, 0.62, 0.7, 0.5] : [0.8, 0.66, 0.92, 0.5, 0.74, 0.42, 0.56, 0.32, 0.38]; // la più alta in mezzo, le basse ai bordi
@@ -23,7 +23,7 @@ void main(){ u=vec2(position.x,position.y); vec4 c=modelMatrix*vec4(0.,0.,0.,1.)
   float w=come.z; s.y*=.78+.22*sin(t*5.3+w*3.)+.12*sin(t*11.7+w*7.); s.x*=1.+.10*sin(t*7.1+w*5.); e=w; }
  else if(dove.w<1.5){ e=fract(t*.16+come.z); float a=e*2.6; p+=vec3(.10*sin(a*2.2+t*.5)+.30*e*e,a,.08*cos(a*1.7+t*.4)); s=vec2(.16+.62*e)*vec2(1.,2.); p.y-=s.x; }
  else if(dove.w<2.5){ e=fract(t*(.32+.35*come.z)+come.z*7.); p+=vec3(sin(t*2.6+come.z*20.)*.16*e+.24*e*e,e*(1.1+1.1*come.z),cos(t*2.1+come.z*31.)*.16*e); s*=1.-.6*e; }
- else if(dove.w<3.5){ e=.86+.09*sin(t*8.3)+.06*sin(t*14.1); vec4 q=modelViewMatrix*vec4(position.x*s.x,.03,(position.y-.5)*come.y,1.); gl_Position=projectionMatrix*q; vec4 z=projectionMatrix*vec4(q.xyz*(1.-.16/length(q.xyz)),1.); gl_Position.z=z.z/z.w*gl_Position.w; v=vec4(dove.w,e,luogo,t); return; }
+ else if(dove.w<3.5){ e=.86+.09*sin(t*8.3)+.06*sin(t*14.1); vec4 q=modelViewMatrix*vec4(position.x*s.x,.03,(position.y-.5)*come.y,1.); gl_Position=projectionMatrix*q; vec4 z=projectionMatrix*vec4(q.xyz*(1.-.06/length(q.xyz)),1.); gl_Position.z=z.z/z.w*gl_Position.w; v=vec4(dove.w,e,luogo,t); return; }
  else { e=.86+.09*sin(t*8.3)+.06*sin(t*14.1); p.y-=s.y*.5; }
  if(dove.w>.5) su=normalize(cross(normalize(d),lato))*sign(cross(normalize(d),lato).y);
  vec3 m=c.xyz+(p+lato*position.x*s.x/1.+su*position.y*s.y)*k; if(dove.w>3.5) m-=normalize(d)*.15; v=vec4(dove.w,e,luogo,t); gl_Position=projectionMatrix*viewMatrix*vec4(m,1.); }`,
@@ -36,7 +36,7 @@ void main(){ float t=v.w; vec3 c=vec3(0.); float a=0.; vec2 q=vec2(u.x,u.y*2.-1.
   c=mix(vec3(.95,.10,.008),vec3(1.75,.48,.035),smoothstep(.02,.24,dentro)); c=mix(c,vec3(1.95,1.02,.19),cuore); gl_FragColor=vec4(c*a*.66,a*mix(.34,.70,cuore)); }
  else if(v.x<1.5){ float e=v.y, n=rum(q*1.6+vec2(v.z+e*3.,-t*.5))*.6+rum(q*3.7+e*5.)*.4; a=smoothstep(1.,.15,r+(n-.5)*.7)*smoothstep(.02,.22,e)*smoothstep(1.,.45,e)*.17; c=mix(vec3(.30,.20,.14),vec3(.30,.31,.33),smoothstep(0.,.35,e)); gl_FragColor=vec4(c*a,a); }
  else if(v.x<2.5){ a=smoothstep(1.,.1,r)*(1.-v.y)*smoothstep(0.,.08,v.y); gl_FragColor=vec4(vec3(2.6,.95,.16)*a,a*.4); }
- else if(v.x<3.5){ float g=exp(-r*r*5.2)*smoothstep(.95,.45,r); g*=.82+.36*(rum(q*2.4+vec2(t*.6,-t*.4))-.5); float nero=smoothstep(.74,.36,r+(rum(q*4.5+v.z)-.5)*.34)*.62; gl_FragColor=vec4(vec3(.34,.112,.022)*g*v.y,nero); }
+ else if(v.x<3.5){ float g=exp(-r*r*5.2)*smoothstep(.95,.45,r); g*=.82+.36*(rum(q*2.4+vec2(t*.6,-t*.4))-.5); float nero=smoothstep(.74,.36,r+(rum(q*4.5+v.z)-.5)*.34)*.50; gl_FragColor=vec4(vec3(.34,.112,.022)*g*v.y*.50,nero); }
  else { float g=exp(-r*r*3.6)*smoothstep(1.,.5,r); gl_FragColor=vec4(vec3(.15,.045,.007)*g*v.y,0.); }
  if(dot(gl_FragColor,vec4(1.))<.004) discard;
  #include <tonemapping_fragment>
