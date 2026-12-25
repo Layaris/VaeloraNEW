@@ -28,6 +28,14 @@ function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return 
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
   n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
 
+/** Quanto è alta e quanto sporge davanti una specie: si misura una volta sola, su un vertice ogni tanto. Misurare ogni bestia che compare fermava il gioco per decine di millisecondi. */
+const misure = new Map<string, [number, number]>();
+function misura(specie: string, maglie: THREE.Mesh[]) {
+  let r = misure.get(specie); if (r) return r; const v = new THREE.Vector3(); r = [-1e9, -1e9];
+  for (const m of maglie) { const n = m.geometry.attributes.position.count, passo = Math.max(1, Math.floor(n / 1500)); for (let i = 0; i < n; i += passo) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); if (v.y > r[0]) r[0] = v.y; if (v.z > r[1]) r[1] = v.z; } }
+  misure.set(specie, r); return r;
+}
+
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; lungo = 0.6; morto = false; private una = 0;
   private livelli: THREE.Mesh[][] = [[], [], []]; private ombra: THREE.Mesh[] = []; private vivo = -1; private ossa: [THREE.Object3D, number][] = [];
@@ -48,7 +56,7 @@ export class Creatura implements Corpo {
     for (const [n, k] of Object.entries(t?.ossa ?? {})) { const b = perNome.get(n); if (b) c.ossa.push([b, k]); }
     corpo.scale.multiplyScalar(t?.scala ?? 1); c.radice.add(corpo); c.vicino = vicino; c.mostra(vicino);
     for (const [n, k] of Object.entries(SCHIENA)) { const b = perNome.get(n); if (b) c.schiena.push({ o: b, k, prima: new THREE.Quaternion() }); }
-    corpo.updateMatrixWorld(true); const misura = new THREE.Box3().setFromObject(corpo); c.altezza = Math.max(0.5, misura.max.y); c.lungo = Math.max(0.4, misura.max.z); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
+    corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
       const r = c.altezza + c.lungo + 0.8, su = new THREE.Vector3(), g = new THREE.Vector3(); for (const m of [...c.livelli.flat(), ...c.ombra]) { m.getWorldScale(g); (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(m.worldToLocal(su.set(0, c.altezza * 0.5, 0)).clone(), r / Math.max(1e-4, Math.min(g.x, g.y, g.z))); m.frustumCulled = (m as THREE.SkinnedMesh).isSkinnedMesh === true; } }
     c.mixer = new THREE.AnimationMixer(corpo); for (const a of g.animations) c.clip.set(a.name, c.mixer.clipAction(a)); c.stato('fermo', 0); c.mixer.update(Math.random() * 3); unisciScheletri(c.radice); rendiPigro(c.radice); return c;
   }

@@ -172,12 +172,12 @@ export function puntiCorpo(m: THREE.SkinnedMesh, r: THREE.WebGLRenderer | null, 
 /** l'orlo dei teli: su ogni vertice quanto è vicino al fondo del suo pezzo di stoffa (aFilo, 1 = sull'orlo). Vale per qualunque telo che pende */
 const ORLO = 0.2, FETTE = 72;
 export function studiaTeli(g: THREE.BufferGeometry, { da, per }: Pezzo) {
-  if (g.attributes.aFilo || !g.index) return; const p = g.attributes.position, idx = g.index, di = new Int32Array(p.count), uno = new Map<string, number>(), capo = (i: number) => { while (di[i] !== i) i = di[i] = di[di[i]]; return i; };
-  for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, j = uno.get(k); di[i] = j ?? i; if (j === undefined) uno.set(k, i); }
+  if (g.attributes.aFilo || !g.index) return; const p = g.attributes.position, idx = g.index, di = new Int32Array(p.count), uno = new Map<number, number>(), capo = (i: number) => { while (di[i] !== i) i = di[i] = di[di[i]]; return i; };
+  for (let i = 0; i < p.count; i++) { const k = (Math.round(p.getX(i) * 1e4) * 131072 + Math.round(p.getY(i) * 1e4)) * 131072 + Math.round(p.getZ(i) * 1e4), j = uno.get(k); di[i] = j ?? i; if (j === undefined) uno.set(k, i); }
   for (let i = 0; i < idx.count; i += 3) { const a = capo(idx.getX(i)); di[capo(idx.getX(i + 1))] = a; di[capo(idx.getX(i + 2))] = a; }
   // il fondo di ogni telo, fetta per fetta attorno al corpo: si cammina sui lati dei triangoli, perché da lontano un telo ha pochissimi vertici
   const fondo = new Map<number, Float32Array>(), a = new THREE.Vector3(), b = new THREE.Vector3(), alto = (y: number) => (y - da.y) * per.y, fetta = (x: number, z: number) => Math.floor(((Math.atan2(x - da.x, z - da.z) / Math.PI + 1) / 2) * FETTE) % FETTE;
-  for (let i = 0; i < idx.count; i += 3) { const c = capo(idx.getX(i)); let f = fondo.get(c); if (!f) fondo.set(c, (f = new Float32Array(FETTE).fill(1e9))); for (let e = 0; e < 3; e++) { a.fromBufferAttribute(p, idx.getX(i + e)); b.fromBufferAttribute(p, idx.getX(i + ((e + 1) % 3))).sub(a); for (let k = 0; k <= 12; k++) { const u = k / 12, h = fetta(a.x + b.x * u, a.z + b.z * u), y = alto(a.y + b.y * u); if (y < f[h]) f[h] = y; } } }
+  for (let i = 0; i < idx.count; i += 3) { const c = capo(idx.getX(i)); let f = fondo.get(c); if (!f) fondo.set(c, (f = new Float32Array(FETTE).fill(1e9))); for (let e = 0; e < 3; e++) { a.fromBufferAttribute(p, idx.getX(i + e)); b.fromBufferAttribute(p, idx.getX(i + ((e + 1) % 3))); if (Math.min(alto(a.y), alto(b.y)) > 0.72) continue; /* sopra non conta */ b.sub(a); for (let k = 0; k <= 12; k++) { const u = k / 12, h = fetta(a.x + b.x * u, a.z + b.z * u), y = alto(a.y + b.y * u); if (y < f[h]) f[h] = y; } } }
   const filo = new Float32Array(p.count); for (let i = 0; i < p.count; i++) { const y = alto(p.getY(i)), f = fondo.get(capo(i)), m = f ? f[fetta(p.getX(i), p.getZ(i))] : 1e9; filo[i] = m > 0.72 ? -9 : 1 - (y - m) / ORLO; } // niente limiti: fra un vertice e l'altro la distanza resta giusta
   g.setAttribute('aFilo', new THREE.BufferAttribute(filo, 1));
 }
