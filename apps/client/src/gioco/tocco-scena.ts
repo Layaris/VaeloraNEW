@@ -9,6 +9,8 @@ import type { Partita } from './partita.ts';
 /** quanto si può sbagliare di mira, in pixel */ const MARGINE = { mouse: 12, tocco: 30 };
 /** metri dal muso: qui si comincia a colpire, qui si torna a inseguire */ const COLPISCE = 1.5, INSEGUE = 2.3;
 const LONTANO = 70, PARLA = 2.6, RACCOGLIE = 1.4, FERMO_IN = 0.7;
+/** vene ed erbe si lavorano da vicino, se no il piccone batte l'aria: metri a cui fermarsi, null per tutto il resto */
+export const daVicino = (modello: string) => (modello.startsWith('vena_') ? 1.5 : modello.startsWith('erba_') ? 0.95 : null);
 
 /** distanza tra un raggio (origine, direzione unitaria) e un'asta verticale alta h piantata in (x, y, z); `t` = quanto è lontana lungo il raggio */
 export function vicinoAllAsta(o: THREE.Vector3, d: THREE.Vector3, x: number, y: number, z: number, h: number): { dist: number; t: number } {
@@ -48,6 +50,13 @@ export class ToccoScena {
   mangia(premuto: boolean) { const si = this.mio; if (!premuto) this.mio = false; return si; }
   /** il giocatore ha preso i comandi: non si va più da soli */
   ferma() { const p = this.q.partita(); if (this.insegue !== null || this.giu?.tenuto === 'colpi') this.q.azioni.tenuto = false; if (p && (this.insegue !== null || this.va || this.giu?.tenuto === 'cammina')) p.meta = null; this.insegue = null; this.va = null; this.addosso = false; }
+  /** Il gioco sta per usare qualcosa: se è una vena o un'erba ancora lontana ci va prima a piedi, e la usa quando arriva. Vero = ci pensa lui. */
+  accosta(c: { t: string; id?: IdEntita }): boolean {
+    const p = this.q.partita(), a = c.t === 'interagisci' && p && !p.morto ? p.regista.attori.get(c.id!) : undefined, da = a && daVicino(a.scheda.modello); if (!a || !da) return false;
+    const d = Math.hypot(a.x - this.q.io.x, a.z - this.q.io.z); if (d < da + 0.15 || d > 6 || this.arreso === c.id) { this.arreso = null; return false; }
+    this.ferma(); this.riparti(); this.va = { che: 'persona', id: c.id! }; return true;
+  }
+  /** non si riesce ad arrivare più vicino di così: si usa da qui */ private arreso: IdEntita | null = null;
   /** sta inseguendo o colpendo da solo */ get attivo() { return this.insegue; }
 
   sotto(px: number, py: number, margine: number): Cosa | null {
@@ -83,8 +92,8 @@ export class ToccoScena {
     const a = p.regista.attori.get(id); if (!a || a.via || a.azione === 'morto' || (this.insegue !== null && (p.regista.bersaglio !== id || !p.regista.nemico(a)))) return this.ferma();
     const x = this.insegue !== null && a.corpo ? a.fx : a.x, z = this.insegue !== null && a.corpo ? a.fz : a.z, d = Math.hypot(x - io.x, z - io.z); if (d > LONTANO) return this.ferma();
     if (this.insegue !== null) { const manca = d - p.regista.muso(id, io.x, io.z); this.addosso = manca < (this.addosso ? INSEGUE : COLPISCE); azioni.tenuto = this.addosso; if (this.addosso) { p.meta = null; this.riparti(); return; } }
-    else if (d < (this.va!.che === 'persona' ? PARLA : RACCOGLIE)) { const v = this.va!; this.ferma(); if (v.che === 'bottino') p.invia({ t: 'raccogli', id }); else if (p.interfaccia?.interagisci) p.interfaccia.interagisci(id); else p.invia({ t: 'interagisci', id }); return; }
-    p.meta = { x, z }; if (this.bloccato(p, p.meta)) this.ferma();
+    else if (d < (this.va!.che === 'persona' ? daVicino(a.scheda.modello) ?? PARLA : RACCOGLIE)) { const v = this.va!; this.ferma(); if (v.che === 'bottino') p.invia({ t: 'raccogli', id }); else if (p.interfaccia?.interagisci) p.interfaccia.interagisci(id); else p.invia({ t: 'interagisci', id }); return; }
+    p.meta = { x, z }; if (this.bloccato(p, p.meta)) { this.ferma(); if (daVicino(a.scheda.modello) && d < 5) { this.arreso = id; p.interfaccia?.interagisci?.(id); } }
   }
   /** se non si avanza si prova a girare attorno, prima da un lato e poi dall'altro; alla quarta volta ci si ferma */
   private bloccato(p: Partita, meta: { x: number; z: number }): boolean {

@@ -14,7 +14,7 @@ Due account lavorano insieme su questo repository. **Le cartelle non si toccano 
 - **Trasporto** (`packages/protocol`): B offre `creaTrasportoLocale(idMappa)` in `packages/sim/src/locale.ts` (simulazione in un Web Worker) e `creaTrasportoRete(url)` in `packages/sim/src/rete.ts`. A li usa senza sapere che cosa c'è dietro.
 - **Mappa**: A scrive `packages/mappe` (`caricaMappa(id)`: altezze, ostacoli, branchi, persone). B la usa nella simulazione.
 - **Interfaccia**: B esporta `creaInterfaccia` da `apps/client/src/interfaccia/index.ts`, A la monta.
-- **Audio**: B esporta `creaAudio` da `apps/client/src/audio/index.ts`.
+- **Audio** (dal 25/12/2026 è della parte **A**, per scelta di Daniele: la B non tocca più `apps/client/src/audio`): si esporta `creaAudio` da `apps/client/src/audio/index.ts`.
 - **Mostri**: file `apps/client/public/modelli/mostri/<modelloBase>.glb` (nomi da `dati/mostri.json`), fronte +Z, piedi a y=0, animazioni con questi nomi: `fermo, cammina, corre, attacca1, attacca2, colpito, morte, ululato` (l'ultima se ha senso).
 
 ## Rami
