@@ -20,7 +20,7 @@ OSSA = _ossa()
 def crea(c, pz):
     rs = np.random.RandomState(31); u = rs.uniform; j = lambda a: u(-a, a); ph0 = c.testa0; giu = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = giu(V(0, -.040, 1.775))
     pelle_ = lambda d: raggio(ts, O, d, maxd=.3) or .09
-    verso = lambda phi, th: V(math.sin(th) * math.sin(phi), -math.sin(th) * math.cos(phi), math.cos(th)); LEGA = norm(V(0, .86, .52)); nodo = O + LEGA * (pelle_(LEGA) + .016)
+    verso = lambda phi, th: V(math.sin(th) * math.sin(phi), -math.sin(th) * math.cos(phi), math.cos(th)); LEGA = norm(V(0, .74, .74)); nodo = O + LEGA * (pelle_(LEGA) + .024)
     def th_orlo(phi, giu_=0.):      # angolo dallo zenit dove la testa incontra l'attaccatura
         z = giu(V(0, 0, attaccatura(phi) - giu_))[2]; a, b = .3, 2.7
         for _ in range(18): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * pelle_(d))[2] > z else (a, m)
@@ -52,15 +52,15 @@ def crea(c, pz):
     for giro_, (n, la, gi, al) in enumerate(((84, .0135, .005, .0004), (48, .021, -.005, .0028), (28, .022, -.022, .0055))):
         for i in range(n): phi = -math.pi + 2 * math.pi * (i + .5 + .3 * giro_) / n + j(.05); tirata(phi, gi + j(.0055), la * u(.70, 1.30), al * u(.7, 1.4), 1.0, j(.06))
     # nodo: cordone rosso, tre giri
-    ax = norm(LEGA + V(0, .25, .10)); e1 = norm(np.cross(ax, V(1, 0, 0))); e2 = np.cross(ax, e1); L = []; th = np.linspace(0, 2 * math.pi, 17); R_ = .0165 if VAR == 'a' else .0190
-    for k in (-1, 0, 1): L.append(tubo('legaccio', (nodo + ax * (.004 + k * .0062) + (e1 * np.cos(th)[:, None] + e2 * np.sin(th)[:, None]) * R_)[:-1], .0040, 'cordone', ns=6, chiuso=True))
-    for s in (-1, 1): L.append(tubo('legaccio', curva([nodo + ax * .004 + V(.010 * s, .012, .004), nodo + V(.022 * s, .030, -.012), nodo + V(.026 * s, .040, -.050), nodo + V((.032 if s > 0 else .020) * s, .044, -.085 - .02 * (s > 0))], 9), np.interp(np.linspace(0, 1, 9), [0, .85, 1], [.0030, .0028, .0040]), 'cordone', ns=5))
+    ax = norm(LEGA + V(0, .25, .10)); e1 = norm(np.cross(ax, V(1, 0, 0))); e2 = np.cross(ax, e1); L = []; th = np.linspace(0, 2 * math.pi, 17); R_ = .0180 if VAR == 'a' else .0190
+    for k in (-1, 0, 1, 2): L.append(tubo('legaccio', (nodo + ax * (.004 + k * .0072) + (e1 * np.cos(th)[:, None] + e2 * np.sin(th)[:, None]) * R_)[:-1], .0050, 'cordone', ns=6, chiuso=True))
+    for s in (-1, 1): L.append(tubo('legaccio', curva([nodo + ax * .004 + V(.010 * s, .012, .004), nodo + V(.030 * s, .026, -.006), nodo + V(.042 * s, .036, -.050), nodo + V((.050 if s > 0 else .040) * s, .040, -.100 - .03 * (s > 0))], 9), np.interp(np.linspace(0, 1, 9), [0, .85, 1], [.0044, .0040, .0060]), 'cordone', ns=5))
     g = unisci('legaccio', L); g.dens = .8; pz.append(g); g.pesi = {'head': np.ones(len(g.v))}
     # la coda
     if VAR == 'a':
-        for i in range(26):
-            a = i * 2.39996; r = math.sqrt((i + .5) / 26); la = (e1 * math.cos(a) + e2 * math.sin(a)) * r; Lg = u(.085, .150) * (1.15 - .35 * r); p0 = nodo + ax * .006 + la * .010; di = norm(ax * 1.0 + la * .62 + V(0, 0, .30)); P = [p0 + di * Lg * t + V(0, .16, -.62) * Lg * t ** 2.1 + la * .012 * math.sin(3 * t) for t in np.linspace(0, 1, 8)]
-            posa(P, u(.016, .030), int(u(0, TIPI)), lambda t: {'head': 1 - .75 * t, 'capelli_nuca': .75 * t}, costa=.40, chiusa=i % 2 == 0, cen=nodo + ax * .02 - V(0, 0, .02), radice=.5)
+        for i in range(26):      # sale dal cordone, si apre a ventaglio e ricade staccato dalla nuca
+            a = i * 2.39996; r = math.sqrt((i + .5) / 26); la = (e1 * math.cos(a) + e2 * math.sin(a)) * r; Lg = u(.110, .185) * (1.15 - .35 * r); p0 = nodo + ax * .018 + la * .010; di = norm(ax * 1.0 + la * .55 + V(0, 0, .22)); P = [p0 + di * Lg * t + V(0, .22, -.60) * Lg * t ** 2.3 + la * .012 * math.sin(3 * t) for t in np.linspace(0, 1, 8)]
+            posa(P, u(.016, .030), int(u(0, TIPI)), lambda t: {'head': 1 - .45 * t, 'capelli_nuca': .45 * t}, costa=.40, chiusa=i % 2 == 0, cen=nodo + ax * .02 - V(0, 0, .02), radice=.5)
     else:
         A = [nodo + ax * .004, nodo + ax * .034 + V(0, 0, .006), nodo + V(.004, .072, -.030), nodo + V(.010, .094, -.115), nodo + V(.016, .100, -.230), nodo + V(.026, .088, -.350), nodo + V(.034, .080, -.450), nodo + V(.030, .084, -.520)]
         for i in range(44):

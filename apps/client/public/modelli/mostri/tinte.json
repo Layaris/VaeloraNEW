@@ -33,10 +33,10 @@
   "lupo_criniera_rossa": {"modello":"lupo","colore":"#8a7068","grigio":0.5,"chiaro":1.15,"scala":1.12,"accessori":["acc_cresta"]},
   "orecchio_mozzo": {"modello":"lupo","colore":"#a89482","grigio":0.35,"chiaro":1.2,"scala":1.34,"ossa":{"orecchio_s":0.02,"testa":1.05,"coda3":0.5},"accessori":["acc_collare_ferro","acc_sfregio","acc_collare_ferro__mantello","acc_sfregio__nudo","acc_sfregio__mantello"]},
   "lupo_cedrombra": {"modello":"lupo","colore":"#a3a78c","grigio":0.7,"chiaro":1.25,"scala":1.08,"ossa":{"coda1":1.1},"accessori":["acc_felci","acc_felci__opaco","acc_felci__piano"]},
-  "cinghiale_fango": {"modello":"cinghiale","colore":"#d2b08c","grigio":0.2,"chiaro":1.7,"scala":1.04,"accessori":["acc_fango","acc_fango__opaco","acc_fango__mantello"]},
+  "cinghiale_fango": {"modello":"cinghiale","colore":"#d2b08c","grigio":0.2,"chiaro":1.7,"scala":1.04,"accessori":["acc_fango","acc_fango__umido","acc_fango__mantello"]},
   "scrofa": {"modello":"cinghiale","colore":"#ecb487","grigio":0.15,"chiaro":2.3,"scala":1.12,"ossa":{"zanna_s":0.4,"zanna_d":0.4,"cresta1":0.5,"cresta2":0.5,"cresta3":0.5,"cresta4":0.5,"orecchio_s":1.35,"orecchio_d":1.35},"accessori":["acc_paglia","acc_paglia__piano"]},
   "cinghialetto": {"modello":"cinghiale","colore":"#f0b27c","grigio":0.2,"chiaro":1.6,"scala":0.42,"ossa":{"testa":1.22,"zanna_s":0.05,"zanna_d":0.05,"cresta1":0.3,"cresta2":0.3,"cresta3":0.3,"cresta4":0.3},"accessori":["acc_strisce"]},
-  "vecchio_grugno": {"modello":"cinghiale","colore":"#a8a29c","grigio":0.75,"chiaro":1.25,"scala":1.42,"ossa":{"zanna_s":0.02,"zanna_d":0.5,"testa":1.06,"orecchio_s":0.7},"accessori":["acc_frecce","acc_barba","acc_frecce__mantello","acc_frecce__piano","acc_barba__umido","acc_barba__mantello"]},
+  "vecchio_grugno": {"modello":"cinghiale","colore":"#a8a29c","grigio":0.75,"chiaro":1.25,"scala":1.42,"ossa":{"zanna_s":0.02,"zanna_d":0.5,"testa":1.06,"orecchio_s":0.7},"accessori":["acc_frecce","acc_barba","acc_frecce__mantello","acc_frecce__piano","acc_barba__mantello","acc_barba__umido"]},
   "orso_miele": {"modello":"orso","colore":"#ffc978","grigio":0.45,"chiaro":2.3,"scala":0.98,"accessori":["acc_favo","acc_favo__mantello","acc_favo__lucido","acc_favo__piano"]},
   "orso_rocce": {"modello":"orso","colore":"#b5afa4","grigio":0.8,"chiaro":1.35,"scala":1.14,"accessori":["acc_rocce","acc_rocce__mantello","acc_rocce__pelo"]},
   "madre_orsa": {"modello":"orso","colore":"#a8764e","chiaro":1.2,"scala":1.32,"ossa":{"orecchio_s":1.1,"orecchio_d":1.1},"accessori":["acc_sacra","acc_sacra__piano","acc_sacra__mantello"]},
@@ -45,5 +45,9 @@
   "ossuto_lanciere": {"modello":"scheletro","colore":"#cfc4a6","scala":1.06,"accessori":["acc_elmo_alto","acc_corazza","acc_falde","acc_cintura","acc_guardie","acc_lancia","acc_scudo","acc_cintura__stoffa","acc_lancia__metallo"],"attacchi":["attacca1","attacca2","parata"]},
   "arciere_tumuli": {"modello":"scheletro","colore":"#b9a582","scala":1,"accessori":["acc_corna","acc_mantello","acc_radici","acc_cintura","acc_guardie","acc_faretra","acc_arco","acc_arco__arco_corda","acc_arco__arco_freccia_forma","acc_arco__forma","acc_cintura__stoffa","acc_mantello__armatura"],"attacchi":["tiro"]},
   "ossuto_portastendardo": {"modello":"scheletro","colore":"#c9bd9f","scala":1.08,"accessori":["acc_stendardo","acc_elmo","acc_corazza","acc_spalla_d","acc_falde","acc_cintura","acc_guardie","acc_spada","acc_cintura__stoffa","acc_stendardo__metallo"],"attacchi":["attacca1","attacca2"]},
-  "portatore_campana": {"modello":"scheletro","colore":"#9c9484","scala":1.32,"ossa":{"torace":1.05},"accessori":["acc_campana","acc_cappuccio","acc_sudario","acc_cintura","acc_cintura__stoffa","acc_campana__metallo"],"attacchi":["attacca1","attacca2"]}
+  "portatore_campana": {"modello":"scheletro","colore":"#9c9484","scala":1.32,"ossa":{"torace":1.05},"accessori":["acc_campana","acc_cappuccio","acc_sudario","acc_cintura","acc_cintura__stoffa","acc_campana__metallo"],"attacchi":["attacca1","attacca2"]},
+  "iena_braci": {"modello":"iena","colore":"#ffffff","scala":1,"accessori":["acc_giubba"]},
+  "iena_cinerea": {"modello":"iena","colore":"#c9ccd4","grigio":0.85,"chiaro":1.25,"scala":0.9,"accessori":["acc_giubba","acc_cenere"]},
+  "iena_ridente": {"modello":"iena","colore":"#ffd9a0","grigio":0.1,"chiaro":1.35,"scala":1.08,"ossa":{"orecchio_s":1.18,"orecchio_d":1.18},"accessori":["acc_giubba","acc_ossicini","acc_ossicini__umido","acc_ossicini__mantello"]},
+  "morso_brace": {"modello":"iena","colore":"#8a7f7c","grigio":0.55,"chiaro":1,"scala":1.42,"ossa":{"testa":1.08},"accessori":["acc_tizzoni","acc_tizzoni__opaco","acc_tizzoni__piano"]}
 }

@@ -97,8 +97,7 @@
    "zona": "valle",
    "modelloBase": "volpe",
    "comportamento": "in coppia; al primo colpo soffia cenere che rallenta e scappa, poi torna",
-   "gemelloUmbrar": "Volpe di Lavagna",
-   "daPosare": true
+   "gemelloUmbrar": "Volpe di Lavagna"
   },
   {
    "id": "lupo_smagrito",
@@ -108,8 +107,7 @@
    "zona": "valle",
    "modelloBase": "lupo",
    "comportamento": "solo, senza branco: quando è malconcio si allontana e poi ci riprova",
-   "gemelloUmbrar": "Lupo Randagio",
-   "daPosare": true
+   "gemelloUmbrar": "Lupo Randagio"
   },
   {
    "id": "lupo_grigio",
@@ -129,8 +127,7 @@
    "zona": "valle",
    "modelloBase": "cinghiale",
    "comportamento": "schizza fango a terra: chi non si sposta rallenta",
-   "gemelloUmbrar": "Cinghiale di Torba",
-   "daPosare": true
+   "gemelloUmbrar": "Cinghiale di Torba"
   },
   {
    "id": "cinghialetto",
@@ -161,8 +158,7 @@
    "zona": "valle",
    "modelloBase": "volpe",
    "comportamento": "volpe senza coda scappata da un laccio: balza da lontano, a due terzi e a un terzo di vita si ritira e torna",
-   "gemelloUmbrar": "Senzalaccio",
-   "daPosare": true
+   "gemelloUmbrar": "Senzalaccio"
   },
   {
    "id": "lupo_famelico",
@@ -182,8 +178,7 @@
    "zona": "valle",
    "modelloBase": "cinghiale",
    "comportamento": "tranquilla con tre piccoli: se tocchi lei o uno di loro carica",
-   "gemelloUmbrar": "Scrofa delle Nebbie",
-   "daPosare": true
+   "gemelloUmbrar": "Scrofa delle Nebbie"
   },
   {
    "id": "orso_bruno",
@@ -203,8 +198,7 @@
    "zona": "valle",
    "modelloBase": "volpe",
    "comportamento": "in coppia; morde e salta via, mai ferma davanti a te",
-   "gemelloUmbrar": "Volpe di Perla",
-   "daPosare": true
+   "gemelloUmbrar": "Volpe di Perla"
   },
   {
    "id": "capobranco_grigio",
@@ -214,8 +208,7 @@
    "zona": "valle",
    "modelloBase": "lupo",
    "comportamento": "guida tre Lupi Grigi: ulula, e finché è vivo loro colpiscono più forte",
-   "gemelloUmbrar": "Capobranco delle Brume",
-   "daPosare": true
+   "gemelloUmbrar": "Capobranco delle Brume"
   },
   {
    "id": "lupo_nero",
@@ -235,8 +228,7 @@
    "zona": "valle",
    "modelloBase": "cinghiale",
    "comportamento": "tre cariche di fila; sotto metà vita si infuria",
-   "gemelloUmbrar": "Vecchia Setola",
-   "daPosare": true
+   "gemelloUmbrar": "Vecchia Setola"
   },
   {
    "id": "lupo_criniera_rossa",
@@ -246,8 +238,7 @@
    "zona": "valle",
    "modelloBase": "lupo",
    "comportamento": "in tre, ti girano attorno e balzano da lontano",
-   "gemelloUmbrar": "Lupo dalla Criniera Viola",
-   "daPosare": true
+   "gemelloUmbrar": "Lupo dalla Criniera Viola"
   },
   {
    "id": "orso_miele",
@@ -257,8 +248,7 @@
    "zona": "valle",
    "modelloBase": "orso",
    "comportamento": "pacifico; quando è ferito le sue api pungono chi gli sta addosso",
-   "gemelloUmbrar": "Orso delle Resine",
-   "daPosare": true
+   "gemelloUmbrar": "Orso delle Resine"
   },
   {
    "id": "vecchio_squarcio",
@@ -298,8 +288,7 @@
    "zona": "valle",
    "modelloBase": "orso",
    "comportamento": "lastre di pietra sulla schiena: da dietro subisce metà danno",
-   "gemelloUmbrar": "Orso di Basalto",
-   "daPosare": true
+   "gemelloUmbrar": "Orso di Basalto"
   },
   {
    "id": "ossuto_errante",
@@ -319,8 +308,7 @@
    "zona": "valle",
    "modelloBase": "lupo",
    "comportamento": "vecchio lupo con il collare spezzato: balza, morde e salta via; a metà vita chiama due Lupi Neri",
-   "gemelloUmbrar": "Mezza Zanna",
-   "daPosare": true
+   "gemelloUmbrar": "Mezza Zanna"
   },
   {
    "id": "arciere_osso",
@@ -340,8 +328,7 @@
    "zona": "valle",
    "modelloBase": "orso",
    "comportamento": "l'orsa sacra del bosco: due zampate di fila, ruggisce e non molla chi insegue",
-   "gemelloUmbrar": "Nonna Orsa",
-   "daPosare": true
+   "gemelloUmbrar": "Nonna Orsa"
   },
   {
    "id": "guardiano_osso",
@@ -381,8 +368,7 @@
    "zona": "cedrombra",
    "modelloBase": "lupo",
    "comportamento": "fermo tra le felci in tre, balza tutto a un tratto quando passi",
-   "gemelloUmbrar": "Lince delle Felci",
-   "daPosare": true
+   "gemelloUmbrar": "Lince delle Felci"
   },
   {
    "id": "predone_rete",
@@ -392,8 +378,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "lancia la rete: chi non si sposta resta bloccato",
-   "gemelloUmbrar": "Bracconiere con la Rete",
-   "daPosare": true
+   "gemelloUmbrar": "Bracconiere con la Rete"
   },
   {
    "id": "predone_arciere",
@@ -423,8 +408,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "vede da lontano, fischia per chiamare i suoi, colpisce e salta via",
-   "gemelloUmbrar": "Bracconiere Battitore",
-   "daPosare": true
+   "gemelloUmbrar": "Bracconiere Battitore"
   },
   {
    "id": "orso_ombroso",
@@ -434,8 +418,7 @@
    "zona": "cedrombra",
    "modelloBase": "orso",
    "comportamento": "immobile come un masso finché non sei vicino, poi abbatte le zampe; più svelto di notte",
-   "gemelloUmbrar": "Orso della Nebbia",
-   "daPosare": true
+   "gemelloUmbrar": "Orso della Nebbia"
   },
   {
    "id": "predone_portatorcia",
@@ -445,8 +428,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "colpisce con la torcia: lascia una bruciatura",
-   "gemelloUmbrar": "Bracconiere con la Lanterna",
-   "daPosare": true
+   "gemelloUmbrar": "Bracconiere con la Lanterna"
   },
   {
    "id": "nerina",
@@ -456,8 +438,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "ti passa oltre e colpisce alle spalle, poi si allontana",
-   "gemelloUmbrar": "Livia la Lesta",
-   "daPosare": true
+   "gemelloUmbrar": "Livia la Lesta"
   },
   {
    "id": "bruto_predoni",
@@ -477,8 +458,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "suona il corno e tira da molto lontano",
-   "gemelloUmbrar": "Vedetta dei Bracconieri",
-   "daPosare": true
+   "gemelloUmbrar": "Vedetta dei Bracconieri"
   },
   {
    "id": "gobbo_martello",
@@ -488,8 +468,7 @@
    "zona": "cedrombra",
    "modelloBase": "umano",
    "comportamento": "colpo a terra tutto attorno che stordisce; sotto metà vita si infuria",
-   "gemelloUmbrar": "Gobbo Mannaia",
-   "daPosare": true
+   "gemelloUmbrar": "Gobbo Mannaia"
   },
   {
    "id": "varro",
@@ -519,8 +498,7 @@
    "zona": "tumuli",
    "modelloBase": "scheletro",
    "comportamento": "getta terra con la pala: chi non si sposta rallenta",
-   "gemelloUmbrar": "Ossuto Traghettatore",
-   "daPosare": true
+   "gemelloUmbrar": "Ossuto Traghettatore"
   },
   {
    "id": "ossuto_lanciere",
@@ -530,8 +508,7 @@
    "zona": "tumuli",
    "modelloBase": "scheletro",
    "comportamento": "colpisce da più lontano; affondo dritto di 5 m",
-   "gemelloUmbrar": "Ossuto Fiocinatore",
-   "daPosare": true
+   "gemelloUmbrar": "Ossuto Fiocinatore"
   },
   {
    "id": "lupo_spettrale",
@@ -551,8 +528,7 @@
    "zona": "tumuli",
    "modelloBase": "scheletro",
    "comportamento": "tira in alto: la freccia cade dove eri, nel cerchio a terra",
-   "gemelloUmbrar": "Arciere del Lago",
-   "daPosare": true
+   "gemelloUmbrar": "Arciere del Lago"
   },
   {
    "id": "ossuto_portastendardo",
@@ -562,8 +538,7 @@
    "zona": "tumuli",
    "modelloBase": "scheletro",
    "comportamento": "guida tre Ossuti dei Tumuli: finché lo stendardo è in piedi colpiscono più forte",
-   "gemelloUmbrar": "Ossuto Portalanterna",
-   "daPosare": true
+   "gemelloUmbrar": "Ossuto Portalanterna"
   },
   {
    "id": "portatore_campana",
@@ -573,8 +548,7 @@
    "zona": "tumuli",
    "modelloBase": "scheletro",
    "comportamento": "il rintocco stordisce tutto attorno per 5 m e chiama tre Ossuti dal terreno",
-   "gemelloUmbrar": "Portatore di Gong",
-   "daPosare": true
+   "gemelloUmbrar": "Portatore di Gong"
   },
   {
    "id": "sentinella_tumuli",
@@ -604,8 +578,7 @@
    "zona": "braci",
    "modelloBase": "umano",
    "comportamento": "lancia vasi di brace: cerchio a terra che lascia una bruciatura",
-   "gemelloUmbrar": "Eretico Fuochista",
-   "daPosare": true
+   "gemelloUmbrar": "Eretico Fuochista"
   },
   {
    "id": "iena_cinerea",
@@ -615,8 +588,7 @@
    "zona": "braci",
    "modelloBase": "iena",
    "comportamento": "branco di 5, gira attorno e sceglie chi ha meno vita",
-   "gemelloUmbrar": "Iena di Brina",
-   "daPosare": true
+   "gemelloUmbrar": "Iena di Brina"
   },
   {
    "id": "iena_braci",
@@ -636,8 +608,7 @@
    "zona": "braci",
    "modelloBase": "umano",
    "comportamento": "due colpi a terra di fila, il secondo ti segue",
-   "gemelloUmbrar": "Bruto Eretico",
-   "daPosare": true
+   "gemelloUmbrar": "Bruto Eretico"
   },
   {
    "id": "iena_ridente",
@@ -647,8 +618,7 @@
    "zona": "braci",
    "modelloBase": "iena",
    "comportamento": "ride: chi è vicino rallenta e le altre iene arrivano",
-   "gemelloUmbrar": "Iena Piangente",
-   "daPosare": true
+   "gemelloUmbrar": "Iena Piangente"
   },
   {
    "id": "arciere_cremisi",
@@ -658,8 +628,7 @@
    "zona": "braci",
    "modelloBase": "umano",
    "comportamento": "frecce accese che lasciano una bruciatura",
-   "gemelloUmbrar": "Arciere Eretico",
-   "daPosare": true
+   "gemelloUmbrar": "Arciere Eretico"
   },
   {
    "id": "morso_brace",
@@ -669,8 +638,7 @@
    "zona": "braci",
    "modelloBase": "iena",
    "comportamento": "iena enorme con tre Iene Cineree: balza, e il suo morso brucia",
-   "gemelloUmbrar": "Morso di Gelo",
-   "daPosare": true
+   "gemelloUmbrar": "Morso di Gelo"
   },
   {
    "id": "spaccaossa",
@@ -690,8 +658,7 @@
    "zona": "braci",
    "modelloBase": "umano",
    "comportamento": "spada rovente: affondo di 5 m che brucia; chiama due Predoni Cremisi per volta",
-   "gemelloUmbrar": "Tancredi Cenere",
-   "daPosare": true
+   "gemelloUmbrar": "Tancredi Cenere"
   },
   {
    "id": "ossuto_cripta",

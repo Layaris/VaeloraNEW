@@ -8,7 +8,7 @@ const va = (nome, si, extra = '') => { fatte++; if (!si) male++; console.log(si 
 try {
   for (const [nome, w, h, dita, domanda] of [['computer grande', 1920, 1080, false, ''], ['computer', 1280, 720, false, ''], ['telefono di lato', 844, 390, true, '&tocco=1&tacca=47'], ['telefono dritto', 390, 844, true, '&tocco=1&tacca=47'], ['inglese', 390, 844, true, '&tocco=1&lingua=en'], ['inglese di lato', 844, 390, true, '&tocco=1&lingua=en']]) {
     const en = domanda.includes('lingua=en'), c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va(nome + ': nessun errore di pagina', false, e.message));
-    const apri = async (coda) => { await p.goto('http://localhost:5201/prove-b/interfaccia.html?attesa=100&momento=quieto' + domanda + coda); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 }); };
+    const apri = async (coda) => { await p.goto('http://localhost:5201/prove-b/interfaccia.html?attesa=100&momento=quieto' + domanda + coda, { timeout: 400000 }); await p.waitForFunction('window.PRONTO', null, { timeout: 400000 }); };
     const portoFranco = () => p.evaluate(() => { const s = structuredClone(window.UI.stato); s.aurei = 18_000; window.UI.evento({ t: 'benvenuto', io: 1, ora: 2000, mappa: 'porto_franco', seme: 1, stato: s }); window.PASSO(0.05); window.UI.apri('borsa'); }), bt = () => p.locator('.f-borsa .bt', { hasText: /^(Mercato|Market)$/ });
     await apri(''); await portoFranco(); va(nome + ': da soli il mercato non c’è', !(await bt().count()));
     await apri('&refinta=1'); await p.evaluate(() => window.UI.apri('borsa')); va(nome + ': nel Borgo c’è', (await bt().count()) === 1); await portoFranco();

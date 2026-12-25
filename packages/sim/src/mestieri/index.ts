@@ -40,7 +40,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
     }
     return meglio;
   }
-  function spunta(r: Risorsa) { const { che, cosa } = r.zona, q = posto(r.zona); r.e = luogo(`${che}_${cosa}`, che === 'erba' ? che : `${che}_${cosa}`, q.x, q.z); r.scade = 0; r.gia.clear(); diCosa.set(r.e.id, r); }
+  function spunta(r: Risorsa) { const { che, cosa } = r.zona, q = posto(r.zona); r.e = luogo(`${che}_${cosa}`, `${che}_${cosa}`, q.x, q.z); r.scade = 0; r.gia.clear(); diCosa.set(r.e.id, r); }
   const mio = (e: Entita): StatoMestieri => (e.g!.stato.mestieri ??= { canna: 0, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] });
   const solo = (e: Entita, ev: Ev) => m.manda({ t: 'mestiere', chi: e.id, ...ev }, { solo: e.id });
   /** chi è attorno vede solo che cosa sta facendo, per il gesto */

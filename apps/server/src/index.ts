@@ -1,5 +1,5 @@
 // Worker d'ingresso: smista e basta. Una richiesta per collegamento, nessuna durante il gioco.
-import { caricaMappa } from '@vaelora/mappe';
+import { esisteMappa } from '@vaelora/mappe';
 import { accesso, rispondi, type AmbienteAccesso } from './accesso.ts';
 import { DOVE, type PortaZona } from './ambiente.ts';
 import { chiaveNome, SANZIONI, type Conto, type Sanzione } from './conto.ts';
@@ -10,7 +10,6 @@ export { Freno, Indice, Posta, Presenze } from './indice.ts';
 export { Mercato } from './mercato.ts';
 export { Moderazione } from './moderazione.ts';
 
-const conosciuta = (id: string) => { try { caricaMappa(id); return true; } catch { return false; } };
 /** docs/21.8: un canale nuovo si apre quando gli altri sono pieni all'80% di quanto si consiglia */ const APRE_AL = 0.8;
 /** l'elenco dei canali vale per qualche secondo: chi apre la finestra non sveglia tutte le zone ogni volta */ const ELENCO_MS = 3000;
 const elenchi = new Map<string, { quando: number; canali: { n: number; giocatori: number; affollato: boolean }[] }>();
@@ -37,7 +36,7 @@ export default {
     if (dove === 'accesso') return accesso(r, env, mappa);
     if (dove === 'stato' && mappa === 'moderazione') return env.PROVA === '1' ? moderazione(r, env) : niente();
     if (r.method !== 'GET' || (dove !== 'zona' && dove !== 'stato' && dove !== 'canali')) return niente();
-    if (!conosciuta(mappa) || (canale !== undefined && !(/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti))) return new Response('zona sconosciuta', { status: 404 });
+    if (!esisteMappa(mappa) || (canale !== undefined && !(/^\d{1,3}$/.test(canale) && +canale >= 1 && +canale <= quanti))) return new Response('zona sconosciuta', { status: 404 });
     if (dove === 'canali') return rispondi(r, env, { mappa, canali: await canali(env, mappa) });
     if (dove === 'stato') return env.PROVA === '1' ? Response.json(await env.ZONA.getByName(`${mappa}/${canale ?? 1}`, DOVE).rapporto()) : niente();
     if (r.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('serve un WebSocket', { status: 426 });

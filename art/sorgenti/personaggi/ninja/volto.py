@@ -1,6 +1,6 @@
 """Volto del Ninja: ovale stretto, zigomi alti, mento a punta, occhi lunghi e sottili con l'angolo di fuori più alto. Stesso metodo del Guerriero, mire diverse."""
 import comune
-comune.eredita('volto.py', globals(), ('.0084 * g(.053, .013, 1.717, .009)', '.0040 * g(.055, .014, 1.721, .010)'))
+comune.eredita('volto.py', globals(), ('.0066 * g(.053, .016, 1.716, .0130)', '.0040 * g(.055, .014, 1.721, .010)'))
 SCALA, ALZA = V(.850, .83, .860), V(0, -.004, .004)
 _NUOVE = {(.0342, 1.7449): (.0392, 1.7462), (.0214, 1.7446): (.0232, 1.7432), (.0457, 1.7449): (.0566, 1.7484), (.0332, 1.7485): (.0392, 1.7504), (.0332, 1.7413): (.0388, 1.7402),
           (.0138, 1.7017): (.0142, 1.6930), (.0100, 1.7200): (.0056, 1.7140), (0, 1.6946): (0, 1.6850),

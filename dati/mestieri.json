@@ -58,7 +58,7 @@
   "minerali": [
    { "id": "rame", "nome": "Rame", "piccone": 1, "prezzo": 100 },
    { "id": "argento", "nome": "Argento", "piccone": 2, "prezzo": 120 },
-   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": 3, "prezzo": 180 }
+   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": 3, "prezzo": 280 }
   ]
  },
  "erbe": {
