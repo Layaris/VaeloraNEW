@@ -6,6 +6,7 @@ import { FINESTRA, PEZZO, svolgi, TIPI } from './calcoli.ts';
 import { creaCantiere } from './cantiere.ts';
 import { blocchi } from './blocchi.ts';
 import { caricaModello, caricaTexture } from '../grafica/carica.ts';
+import { OMBRA_COPIE } from '../grafica/ombra.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
 import { caricaStrati, DIR_SOLE, materialeFoglie, materialeMondo, ombraFoglie, uniformi } from './materiali.ts';
 import { creaCielo, luceAmbiente } from './cielo.ts';
@@ -114,10 +115,12 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   // il terreno si prepara in disparte mentre arrivano i modelli
   const terreno = creaTerreno(q, cantiere, renderer); terreno.servi(nasce.x, nasce.z); await MeshoptSimplifier.ready;
   const [, l0, l1, nat, foglie, nuvole] = await Promise.all([avanza(caricaStrati(filtro)), avanza(caricaModello('/modelli/edifici/borgo_l0.glb')), avanza(caricaModello('/modelli/edifici/borgo_l1.glb')), avanza(caricaModello('/modelli/natura/natura.glb')), avanza(caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)), avanza(caricaTexture(q === 'bassa' || q === 'media' ? '/texture/mondo/nuvole_piccole.webp' : '/texture/mondo/nuvole.webp', false, true))]);
-  const E0 = scomponi(l0.scene, 'borgo_l0.glb'), E1 = scomponi(l1.scene, 'borgo_l1.glb'), N = scomponi(nat.scene, 'natura.glb'), B = blocchi(); const radice = new THREE.Group(); radice.name = 'mondo'; scena.add(radice); radice.add(terreno.gruppo); uniformi.uAlt.value = terreno.altezze;
+  const E0 = scomponi(l0.scene, 'borgo_l0.glb'), E1 = scomponi(l1.scene, 'borgo_l1.glb'), N = scomponi(nat.scene, 'natura.glb'), B = blocchi(); const radice = new THREE.Group(); radice.name = 'mondo'; radice.matrixAutoUpdate = false; scena.add(radice); radice.add(terreno.gruppo); uniformi.uAlt.value = terreno.altezze;
   const lievi = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), ombreE = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(), una = (m: typeof lievi, g: THREE.BufferGeometry, k: number, e: number) => { let o = m.get(g); if (!o) m.set(g, o = snella(g, k, e)); return o; };
   const lieve = (g: THREE.BufferGeometry) => una(lievi, g, 0.35, 0.03), perOmbra = (g: THREE.BufferGeometry) => una(ombreE, g, 0.2, 0.06);
   const solido = materialeMondo(q), sottile = materialeMondo(q, true), fronda = materialeMondo(q), verde = materialeFoglie(q, foglie), ombraV = ombraFoglie(foglie);
+  // le copie hanno materiali propri, uguali: passando lo stesso materiale da una copia a un pezzo unico three ricontrolla tutto il programma a ogni cambio
+  const solidoC = materialeMondo(q), verdeC = materialeFoglie(q, foglie), ombraVC = ombraFoglie(foglie), ombraC = OMBRA_COPIE;
 
   fronda.side = THREE.DoubleSide; // canne ed erba alta sono nastri: si vedono dai due lati, mai pannocchie senza gambo
 
@@ -147,13 +150,13 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   }
 
   // --- natura
-  const coppia = (n: string, l = ''): Vesti => [[N.prendi(n + '_legno' + l), solido], [N.prendi(n + '_foglie' + l), verde, ombraV]];
+  const coppia = (n: string, l = ''): Vesti => [[N.prendi(n + '_legno' + l), solidoC, ombraC], [N.prendi(n + '_foglie' + l), verdeC, ombraVC]];
   const boschi = new Map<number, Bosco>(), vicino = { bassa: 0, media: 16, alta: 40, ultra: 80 }[q], medio = { bassa: 9, media: 22, alta: 62, ultra: 130 }[q], lontano = { bassa: 150, media: 240, alta: 420, ultra: 600 }[q], per = <T>(v: Record<Qualita, T>) => v[q];
   for (const v of [0, 1] as const) { const n = TIPI[v]; boschi.set(v, new Bosco(radice as THREE.Group, coppia(n), coppia(n, '_l1'), coppia(n, '_l2'), vicino, medio, lontano, per({ bassa: 12, media: 24, alta: 32, ultra: 50 }), q === 'media' ? 5 : 60, n, per({ bassa: 400, media: 900, alta: 1800, ultra: 2600 }), coppia(n, '_l3'))); }
-  for (const [k, f] of ['a', 'b', 'c'].entries()) { const ces = (l = ''): Vesti => [[N.prendi(`cespuglio_${f}_foglie${l}`), verde, ombraV]]; boschi.set(2 + k, new Bosco(radice as THREE.Group, ces(), ces('_l1'), null, vicino * 0.9, 0, per({ bassa: 50, media: 90, alta: 170, ultra: 260 }), per({ bassa: 0, media: 0, alta: 32, ultra: 50 }), 24, 'cespuglio', 500)); }
-  for (const [k, t] of ['roccia_a', 'roccia_b', 'roccia_c'].entries()) boschi.set(5 + k, new Bosco(radice as THREE.Group, [[N.prendi(t), solido]], [[N.prendi(t + '_l1'), solido]], null, vicino * 0.8, 0, per({ bassa: 70, media: 130, alta: 210, ultra: 300 }), per({ bassa: 9, media: 24, alta: 34, ultra: 50 }), 30, t, 700));
+  for (const [k, f] of ['a', 'b', 'c'].entries()) { const ces = (l = ''): Vesti => [[N.prendi(`cespuglio_${f}_foglie${l}`), verdeC, ombraVC]]; boschi.set(2 + k, new Bosco(radice as THREE.Group, ces(), ces('_l1'), null, vicino * 0.9, 0, per({ bassa: 50, media: 90, alta: 170, ultra: 260 }), per({ bassa: 0, media: 0, alta: 32, ultra: 50 }), 24, 'cespuglio', 500)); }
+  for (const [k, t] of ['roccia_a', 'roccia_b', 'roccia_c'].entries()) boschi.set(5 + k, new Bosco(radice as THREE.Group, [[N.prendi(t), solidoC, ombraC]], [[N.prendi(t + '_l1'), solidoC, ombraC]], null, vicino * 0.8, 0, per({ bassa: 70, media: 130, alta: 210, ultra: 300 }), per({ bassa: 9, media: 24, alta: 34, ultra: 50 }), 30, t, 700));
   const minuti = (t: number, g: THREE.BufferGeometry, m: THREE.Material, fino: number, quanti: number) => { if (fino) boschi.set(t, new Bosco(radice as THREE.Group, [[g, m]], [[g, m]], null, 0, 0, fino, 0, 1, TIPI[t], quanti)); };
-  minuti(8, N.prendi('sassolino'), solido, per({ bassa: 16, media: 30, alta: 48, ultra: 80 }), 900); minuti(9, N.prendi('canna'), fronda, per({ bassa: 0, media: 45, alta: 90, ultra: 140 }), 400); minuti(10, N.prendi('felce'), verde, per({ bassa: 0, media: 34, alta: 70, ultra: 110 }), 1200); minuti(11, q === 'media' ? mezza(N.prendi('ciuffo')) : N.prendi('ciuffo'), fronda, per({ bassa: 0, media: 38, alta: 62, ultra: 100 }), 4000);
+  minuti(8, N.prendi('sassolino'), solidoC, per({ bassa: 16, media: 30, alta: 48, ultra: 80 }), 900); minuti(9, N.prendi('canna'), fronda, per({ bassa: 0, media: 45, alta: 90, ultra: 140 }), 400); minuti(10, N.prendi('felce'), verdeC, per({ bassa: 0, media: 34, alta: 70, ultra: 110 }), 1200); minuti(11, q === 'media' ? mezza(N.prendi('ciuffo')) : N.prendi('ciuffo'), fronda, per({ bassa: 0, media: 38, alta: 62, ultra: 100 }), 4000);
   // piante e sassi arrivano a quadrati di 64 m, un po' prima di vedersi, e se ne vanno quando restano indietro
   const qui = new Map<number, 'arriva' | 'c\'è'>(), quanto = Math.max(...[...boschi.values()].map((b) => b.lontano)) + 60, meta = 8; let seminato = '';
   const semina = (x: number, z: number, subito = false) => {
@@ -206,7 +209,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       for (let i = 1; i <= 6; i++) { const k = i / 6, x = da.x + (a.x - da.x) * k, z = da.z + (a.z - da.z) * k; if (da.y + (a.y - da.y) * k < altezzaTerreno(x, z) + 0.35) { libera = Math.min(libera, tot * (i - 1) / 6 + 0.1); break; } }
       return Math.max(1.2, libera);
     },
-    libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terreno.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
+    libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terreno.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
   };
 }
 /** Solo la prima metà dei fili: a media qualità il ciuffo resta un ciuffo e costa la metà. */

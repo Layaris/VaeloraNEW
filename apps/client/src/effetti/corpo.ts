@@ -68,6 +68,7 @@ export class EnergiaCorpo {
   }
   /** copie a ripetizione per un tempo: scatti e schivate */
   striscia(colore: THREE.Color, colore2: THREE.Color, durata: number, ogni = 0.05) { this.finoA = TEMPO.value + durata; this.prossima = TEMPO.value; this.ogni = ogni; this.cC.copy(colore); this.c2.copy(colore2); }
+  /** quanto è accesa adesso l'energia di un potenziamento, 0..1 */ get accesa() { return Math.min(1, this.dolce * 1.6); }
   aggiorna() {
     const t = TEMPO.value, e = (t - this.da) / this.durata, vivo = e >= 0 && e < 1, f = vivo ? Math.min(1, e * this.durata / 0.1) * (1 - Math.max(0, (e - 0.6) / 0.4)) * this.picco : 0; const q = vivo ? null : this.resta; this.dolce += ((q ? q.forza : 0) - this.dolce) * 0.12; const w = vivo ? f : this.dolce;
     for (const g of this.guscio) { g.mesh.visible = w > 0.01; const u = g.mat.uniforms; if (vivo && u.scaglie.value) u.fronte.value = -0.05 + Math.min(1, e * this.durata / this.sale) * 1.15; u.forza.value = vivo ? f : w * (0.86 + 0.14 * Math.sin(t * 4.1)); if (q) { tingi(q.grado, q.colore, q.colore2, u.colore.value, u.colore2.value); vestiUniformi(u, q.grado); u.gonfia.value = q.gonfia; u.pieno.value = q.pieno; u.fiamma.value = q.fiamma; u.scaglie.value = q.scaglie; u.fronte.value = 2; } }

@@ -13,7 +13,7 @@ from scheletro import V, norm, liscio, rx, ry, rz, eul, asse, perp, quat, curva,
 from base import Base, Unita
 FPS = 60
 DATI, SK = '', None         # cartella delle registrazioni e scheletro: li mette chi chiama (mosse.py)
-CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,))
+CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,), terra=(.06,))
 # chi parte prima e chi segue, in secondi: il bacino guida, il busto segue, il braccio e la lama arrivano
 GUIDA = dict(bac=-.012, bacr=-.020, pet=-.008, tes=-.014, lama=.004, ml=.012, gol=.012)
 MORBIDO = .0085           # sigma della media nel tempo, in secondi
@@ -46,7 +46,7 @@ class Mossa:
             for k in CANALI: s.can[k][0].append(0.); s.can[k][1].append(q[k][0])
             f = m.pianta(np.array([u * m.durata])); rel = float(np.interp(u * m.durata, np.arange(len(m.strada)) / 240, m.strada))
             for k in 'lr': x = f[k][0]; s.piedi.setdefault(k, [None])[0] = (x[0], x[1] + rel, x[4], x[3])
-            s.can['bac'][1][-1] = s.can['bac'][1][-1] + V(0, rel, 0)
+            s.can['bac'][1][-1] = s.can['bac'][1][-1] + V(0, 0 if getattr(m, 'insieme', False) else rel, 0)
         grezzi = {}
         for t, d in pose:
             for k, v in d.items():
@@ -99,6 +99,7 @@ class Mossa:
                 D, b = sk.risolvi(p); l = norm(D['presa_r'] @ sk.mano['r'][0]); e = norm(D['presa_r'] @ sk.mano['r'][1]); g = sk.P['presa_r'] + V(0, 0, 0); g = g - V(0, np.interp(t[i * F], np.arange(len(s.strada)) / 240, s.strada), 0)
                 W.append({n: D[n] for n in sk.ordine}); B.append(b); tip.append((g + l * .72, l, e)); s.info.append({**sk.info, 'P': {n: v.copy() for n, v in sk.P.items()}})
         giro()
+        if sk.lama and all(float(p['due'][0]) > .999 for p in P): s._due_mani(sk, P, t[::F]); giro(); s.sposta_bacino = np.array(B); s.lame = tip; return W, s.sposta_bacino
         if s.ciclo: pronto = True; giro()
         for k in 'lr':            # la correzione del gomito si liscia nel tempo
             a = np.array([[i.get('tot_' + k, 0.)] for i in s.info])
@@ -115,6 +116,18 @@ class Mossa:
             for i, p in enumerate(P): p['rollio'] = float(p['rollio'][0]) + num[i]
             giro()
         s.sposta_bacino = np.array(B); s.lame = tip; return W, s.sposta_bacino
+    def _due_mani(s, sk, P, t):
+        """Arma a due mani: gomiti e giro delle mani si scelgono guardando tutta la mossa (due_mani.py). Il filo guarda dove va la lama mentre taglia."""
+        import due_mani as dm; righe, g, b = [], [], []
+        for p in P:
+            sk.risolvi(p); w = sk.voglia; r = dict(b=w['b'])
+            for k, x in (('r', w['g']), ('l', w['g'] - w['b'] * sk.elsa)): a = sk._clavicola(p, k, w['Rt'], x, lambda n: sk.P.__setitem__(n, sk.P[sk.o[n][0]] + sk.D[sk.o[n][0]] @ (sk.H(n) - sk.H(sk.o[n][0]))) or sk.P[n]); r['a_' + k], r['g_' + k], r['p_' + k] = a.copy(), x, w['Rt'] @ norm(np.array(p['go' + k], float))
+            righe.append(r); g.append(w['g']); b.append(w['b'])
+        via = np.interp(t, np.arange(len(s.strada)) / 240, s.strada); X = np.array(g) + np.array(b) * sk.lama * .8 - np.stack([0 * via, via, 0 * via], 1); v = np.gradient(X, 1 / s.fps, axis=0); tu = t / s.durata; ev = [e for e, n in s.eventi if n.startswith('scia')]; w = np.zeros(len(t))
+        for a, z in zip(ev[::2], ev[1::2]): w = np.maximum(w, liscio(a - .06, a + .04, tu) * (1 - liscio(z - .02, z + .10, tu)))
+        v = v - np.array(b) * (v * np.array(b)).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); w = w * liscio(3, 9, sp); v = v / np.maximum(sp, 1e-6)[:, None]; o = dm.scegli(sk, righe, s.fps, s.ciclo, (v, w))
+        for i, p in enumerate(P):
+            for k in 'lr': p['e_' + k], p['s_' + k + '_'] = o['e_' + k][i], o['s_' + k][i]; p['q_' + k] = righe[i]['p_' + k]
 def eul_n(A): return [eul(a) for a in A]
 class Registrata(Mossa):
     """Una mossa che parte da un movimento registrato (base.py). ritmo: (frazione della mossa, istante originale) decide dove correre e dove tenere;
@@ -221,7 +234,7 @@ def con(d, **k): return {**d, **k}
 # ------------------------------------------------------------------ pose di base
 FERMO = dict(bac=(-.062, .01, -.034), bacr=(-3, 5.0, -9), pet=(1, -3.5, -5), tes=(2, .5, 6), md=(-.365, -.04, -.575), lama=(-.32, -.68, -.66), ml=(.305, -.05, -.570), gor=(-.35, 1, 0), gol=(.40, 1, 0), pugno=.55)
 PF = dict(l=(.215, -.17, 24), r=(-.155, .06, -30))
-GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(8, 0, -26), pet=(13, 0, -32), tes=(5, 0, 0), md=(-.20, -.37, -.33), lama=(.20, -.74, .60), ml=(.20, -.36, -.22), gor=(-.6, .35, -.7), gol=(.65, .3, -.7), pugno=.75, tr=8)
+GUARDIA = dict(bac=(-.005, .0, -.115), bacr=(8, 0, -26), pet=(13, 0, -32), tes=(5, 0, 0), md=(-.35, -.35, -.35), lama=(-.36, -.80, .48), ml=(.20, -.36, -.22), gor=(-.6, .35, -.7), gol=(.65, .3, -.7), pugno=.75, tr=8)
 PG = dict(l=(.21, -.30, -5), r=(-.30, .18, -44))
 def P2(l, r): return dict(l=[l], r=[r])
 def respiro(k=1., per=1):

@@ -3,14 +3,15 @@ Uso: python verifica.py <cartella di lavoro> [-v] [mosse...]     esce con errore
 import json, sys, math, os
 import numpy as np
 lav = os.path.abspath(sys.argv[1]); parla = '-v' in sys.argv; solo = [a for a in sys.argv[2:] if a != '-v']
-S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); LAMA = (.10, .93)     # lama lungo l'asse dell'impugnatura, metri
-LIM = dict(piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
+S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = (.10, .93) if not ARMA else (.13, 1.40)     # lama lungo l'asse dell'impugnatura, metri
+ELSA = .165; LIM = dict(mano=1.5, piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
 def qm(a, b):
     ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0); return np.stack([aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz], -1)
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
 SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
+if ARMA: LIM.update(polso=90., torce=130.); SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=6.), attacco5=dict(suolo=5.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))
 ORD = []
 def giu(p):
     for n, o in S.items():
@@ -63,6 +64,9 @@ for nome, m in J.items():
         p1, p2 = P[a], P[b]
         if sp: p1 = p2 = P[a] + qv(qm(Q[a], np.repeat([qi(r0[a][1])], n, 0)), np.broadcast_to(sp, (n, 3)))
         d = segm(A, B, p1, p2); i = int(d.argmin()); dice('corpo', max(0, r - d[i]) * 100, f'{t[i]:.2f}s', 'lama in ' + c)
+    # due mani: il pugno sinistro sta sull'elsa, sotto il destro
+    if ARMA and m.get('due'):
+        d = np.linalg.norm(P['presa_l'] - (g - l * ELSA), axis=1) * (np.array(m['due']) > .99); i = int(d.argmax()); dice('mano', float(d[i]) * 100, f'{t[i]:.2f}s', 'la sinistra lascia l\'elsa')
     # scatti: quanto cambia la velocità di un osso da un fotogramma all'altro (rapportata a 60 al secondo)
     k60 = fps / 60
     for b, q in L.items():

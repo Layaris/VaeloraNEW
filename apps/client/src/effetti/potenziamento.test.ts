@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { AltroGiocatore } from '../gioco/altri.ts';
+import { vestiRegno } from '../personaggi/regno.ts';
+import { firma, GRADI, Potenziamenti, QUANTE, senzaBagliore, SPENTO, vicinanza } from './potenziamento.ts';
+
+/** un personaggio ridotto all'osso: un corpo con due ossa e una lama */
+function finto() {
+  const radice = new THREE.Group(), osso = new THREE.Bone(), g = new THREE.BoxGeometry(0.5, 1.8, 0.3, 2, 6, 2).translate(0, 0.9, 0), n = g.attributes.position.count; osso.name = 'pelvis';
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4)); const w = new Float32Array(n * 4); for (let i = 0; i < n; i++) w[i * 4] = 1; g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
+  const corpo = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial()); corpo.add(osso); corpo.bind(new THREE.Skeleton([osso])); const lama = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.02, 1, 8, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial()), puntaLama = new THREE.Object3D(), baseLama = new THREE.Object3D(); puntaLama.position.y = 1; lama.add(puntaLama, baseLama); radice.add(corpo, lama);
+  return { radice, corpo, lama, puntaLama, baseLama, ossa: new Map<string, THREE.Object3D>([['pelvis', osso]]), stato() {}, mossa() {}, aggiorna() {} };
+}
+const camera = (z: number) => { const c = new THREE.PerspectiveCamera(); c.position.set(0, 1, z); c.updateMatrixWorld(true); return c; };
+const passa = (p: Potenziamenti, da: number, sec: number, c: THREE.Camera) => { for (let i = 0; i < sec * 60; i++) p.aggiorna(1 / 60, da + i / 60, c); };
+const scena = () => { const s = new THREE.Scene(), p = new Potenziamenti(s, 'media'); return { s, p, quante: () => (p.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount }; };
+
+describe('bagliore del potenziamento', () => {
+  it('niente fino a +3, solo metallo fino a +6, poi una firma per grado, sempre più ricca', () => {
+    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, null, 6, 6, 7, 8, 9, 9, null]);
+    for (const k of ['arma', 'armatura'] as const) { expect(GRADI[6][k].stelle + GRADI[6][k].luce).toBe(0); expect(GRADI[7][k].stelle).toBeLessThan(GRADI[8][k].stelle); expect(GRADI[8][k].stelle).toBeLessThan(GRADI[9][k].stelle); expect(GRADI[7][k].ogni).toBeGreaterThan(GRADI[8][k].ogni); expect(GRADI[8][k].ogni).toBeGreaterThan(GRADI[9][k].ogni); }
+  });
+  it('si spegne con la distanza: stelle a zero e materiale di partenza', () => {
+    expect(vicinanza(5)).toBe(1); expect(vicinanza(SPENTO)).toBe(0); expect(vicinanza(60)).toBe(0);
+    const { s, p, quante } = scena(), f = finto(), nudo = f.lama.material; s.add(f.radice); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 });
+    passa(p, 10, 1, camera(5)); expect(quante()).toBeGreaterThan(3); expect(f.lama.material).not.toBe(nudo); expect(senzaBagliore(f.lama.material)).toBe(nudo);
+    passa(p, 11, 1, camera(40)); expect(quante()).toBe(0); expect(p.mesh.visible).toBe(false); expect(f.lama.material).toBe(nudo);
+  });
+  it('la scheda che torna aggiorna subito, e lampeggia solo se il grado sale', () => {
+    const { s, p } = scena(), f = finto(), g = new AltroGiocatore(f as never, 'umbrar').luccica(p); s.add(f.radice); const b = [...p.tutti][0], c = camera(4); const di = (a: number, r: number) => g.aspetto({ arma: 'x', piuArma: a, piuArmatura: r });
+    di(7, 0); passa(p, 20, 0.1, c); expect(b.lampo(20.2, true)).toBe(0); const sette = f.lama.material; di(8, 0); passa(p, 20.1, 0.1, c); expect(f.lama.material).not.toBe(sette); expect(b.lampo(20.3, true)).toBeGreaterThan(0); expect(b.lampo(20.3, false)).toBe(0);
+    passa(p, 20.2, 2, c); di(7, 0); passa(p, 22.2, 0.1, c); expect(b.lampo(22.4, true)).toBe(0); expect(f.lama.material).toBe(sette); di(0, 0); passa(p, 22.3, 0.1, c); expect(senzaBagliore(f.lama.material)).toBe(f.lama.material);
+    di(9, 9); passa(p, 22.4, 0.1, c); vestiRegno(f.radice, 'umbrar', true); const rosso = f.lama.material; passa(p, 22.5, 0.1, c); expect(senzaBagliore(f.lama.material)).toBe(rosso); g.nemico(false); passa(p, 22.6, 0.1, c); expect(senzaBagliore(f.lama.material)).not.toBe(rosso); // diventa nemico e torna amico: il bagliore resta sopra i colori giusti
+    g.libera(); expect(p.tutti.size).toBe(0);
+  });
+  it('cambiando arma il bagliore passa sulla lama nuova', () => {
+    const { s, p } = scena(), f = Object.assign(finto(), { armaCambiata: undefined as (() => void) | undefined }), c = camera(4); s.add(f.radice); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 0 }); passa(p, 60, 0.1, c); const altra = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 0.02, 1, 8, 1).translate(0, 1, 0), new THREE.MeshStandardMaterial()), nudo = altra.material;
+    f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lama!.m).toBe(altra);
+  });
+  it('cento giocatori a +9 vicini restano dentro i posti, e un’abilità accesa vince', () => {
+    const { s, p, quante } = scena(), c = camera(6); const tutti = Array.from({ length: 100 }, (_, i) => { const f = finto(); f.radice.position.set((i % 10) - 5, 0, -Math.floor(i / 10)); s.add(f.radice); f.radice.updateMatrixWorld(true); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 }); return b; });
+    passa(p, 40, 2, c); expect(quante()).toBeGreaterThan(100); expect(quante()).toBeLessThanOrEqual(QUANTE.media.posti + 90); for (const b of tutti) b.velo = 0; passa(p, 42, 2, c); expect(quante()).toBe(0);
+  });
+});

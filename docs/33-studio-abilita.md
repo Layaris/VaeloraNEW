@@ -28,3 +28,22 @@ L'area colpita non cambia mai con il grado (docs/03.3): in PvP non ci sono sorpr
 - Il volto e la sagoma si vedono in ogni fotogramma tranne quello dell'impatto.
 - I quattro gradi, uno accanto all'altro, si distinguono in un secondo.
 - Nessuna macchia bianca più grande della testa del personaggio (lezione CO2).
+
+## Il bagliore del Fabbro: arma e armatura da +7 a +9
+Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nostro. Racconta l'oggetto, non un'abilità: quindi mai fiamme, solo riflessi e stelle.
+1. **Due strati.** Sotto, il metallo si fa più liscio con il grado e una luce lo percorre; cambia da sola e anche quando ci si muove. Sopra, poche stelle piccole, con il cuore bianco, che nascono sul metallo e lo seguono.
+2. **Una firma per grado**, da riconoscere in un secondo:
+
+| Grado | Arma | Armatura |
+|---|---|---|
+| +4, +5, +6 | metallo appena più lucido | uguale |
+| +7 | una lama di luce chiara va dall'elsa alla punta ogni 2,4 secondi, poche stelle | un riflesso chiaro dalla fibbia verso l'esterno, ogni tanto |
+| +8 | riflesso più frequente, filo del taglio acceso, alone argento, stelle a quattro punte | riflesso più frequente, profili accesi, stelle a quattro punte |
+| +9 | onde continue nei colori del regno (Solenne oro e azzurro, Umbrar viola e ghiaccio), alone doppio, scintille che salgono, piccola scia | il metallo prende il colore del regno, onde dal petto alle spalle, stelle su fibbia, bracciali, borchie, schinieri |
+
+3. **Solo sul metallo.** Volto, pelle e stoffe restano com'erano, e i solchi del cesello restano scuri: è luce su un rilievo, non una vernice bianca.
+4. **L'abilità vince.** Se la lama o il corpo hanno un potenziamento acceso, il bagliore del Fabbro si abbassa quasi del tutto.
+5. **Quando il grado sale** parte un lampo di meno di un secondo; quando scende il bagliore cambia e basta.
+6. **Costa poco.** Il riflesso sta nel materiale che c'è già; stelle e aloni di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il riflesso e pochissime stelle.
+
+Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`GRADI`, `TINTE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.

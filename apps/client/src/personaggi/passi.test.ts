@@ -1,40 +1,13 @@
 // Partenza, arresto e giro si approvano come mosse a sé: quando il corpo è fermo nessun piede è in volo, e un piede appoggiato non striscia mai.
-import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { CORSA, PASSO_MOTO, nuovoMoto, passoMoto, type Voglia } from '../gioco/movimento.ts';
+import { PASSO_MOTO } from '../gioco/movimento.ts';
 import { MOSSE } from './mosse-guerriero.ts';
-import { Personaggio, type ModelloPersonaggio } from './index.ts';
+import { caricaProva, scena } from './scena-prova.ts';
 
-const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
-let modello: ModelloPersonaggio;
 // il respiro della sosta parte da un istante a caso: qui no, così ogni prova dà sempre lo stesso risultato; i vari istanti del respiro li provano le prove che contano
 let seme = 1; const caso = Math.random; beforeEach(() => { seme = 1; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; }); afterAll(() => { Math.random = caso; });
-beforeAll(async () => {
-  const file = (n: string) => { const b = readFileSync(new URL(`../../public/modelli/personaggi/${n}.glb`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
-  const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file('guerriero_mosse'), '');
-  // lo scheletro vero, letto dal modello più leggero: solo le ossa, senza pelle né texture
-  const l2 = file('guerriero_l2'), j = JSON.parse(new TextDecoder().decode(new Uint8Array(l2, 20, new DataView(l2).getUint32(12, true)))) as { nodes: { name: string; children?: number[]; translation?: number[]; rotation?: number[]; scale?: number[] }[]; scenes: { nodes: number[] }[]; skins: { joints: number[] }[] };
-  const giunti = new Set(j.skins[0].joints), ossa: THREE.Bone[] = [], nodo = (i: number): THREE.Object3D => { const d = j.nodes[i], n = giunti.has(i) ? new THREE.Bone() : new THREE.Object3D(); n.name = d.name; if (d.translation) n.position.fromArray(d.translation); if (d.rotation) n.quaternion.fromArray(d.rotation); if (d.scale) n.scale.fromArray(d.scale); if (giunti.has(i)) ossa.push(n as THREE.Bone); for (const f of d.children ?? []) n.add(nodo(f)); return n; };
-  const s = new THREE.Group(); for (const i of j.scenes[0].nodes) s.add(nodo(i)); const pelle = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); pelle.geometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)); s.updateMatrixWorld(true); pelle.bind(new THREE.Skeleton(ossa), new THREE.Matrix4()); s.add(pelle);
-  const clip = new Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>(); for (const c of g.animations) clip.set(c.name, { sopra: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => SOPRA.test(t.name))), sotto: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !SOPRA.test(t.name))) });
-  const sc = new Uint8Array(file('sciabola').slice(0)), js = JSON.parse(new TextDecoder().decode(sc.subarray(20, 20 + new DataView(sc.buffer).getUint32(12, true)))) as { nodes: { name: string; translation?: number[] }[] }, arma = new THREE.Group(); for (const n of ['base_lama', 'punta_lama']) { const o = new THREE.Object3D(); o.name = n; o.position.fromArray(js.nodes.find((d) => d.name === n)!.translation!); arma.add(o); }
-  modello = { id: 'prova', livelli: [s, new THREE.Group(), new THREE.Group()], arma, clip };
-});
-
-/** il gioco in piccolo: stessa simulazione e stesse chiamate di main.ts */
-function scena(altezza: (x: number, z: number) => number = () => 0) {
-  const p = new Personaggio(modello), mappa = { lato: 400, altezza, ostacoli: [] } as never, m = nuovoMoto(0, 0, 0, mappa), v: Voglia = { dx: 0, dz: 0, salta: false, moltiplicatore: 1, guarda: null }; p.suolo = altezza;
-  const prima = [new THREE.Vector3(), new THREE.Vector3()], era = [false, false], stato = { striscia: [0, 0], alto: 0, scarto: 0, vista: 0 }; const q = p as unknown as { piedi: { pianta: THREE.Bone; fermo: boolean }[]; massa: { x: number; z: number }; vista: number };
-  const passo = (secondi: number, ogni?: () => void) => { for (let i = 0; i < Math.round(secondi * 60); i++) {
-    passoMoto(m, v, mappa); const l = Math.min(1, Math.hypot(v.dx, v.dz)), vel = Math.hypot(m.vx, m.vz); p.radice.position.set(m.x, m.y, m.z); p.radice.rotation.y = m.dir; p.intento = { vel: l * CORSA * v.moltiplicatore, dir: l > 0.05 ? Math.atan2(v.dx, v.dz) : m.dir };
-    p.stato(vel > 3.2 ? 'corre' : vel > 0.25 ? 'cammina' : 'fermo', vel); p.aggiorna(PASSO_MOTO, 4); p.radice.updateMatrixWorld(true); stato.alto = 0; stato.vista = q.vista; stato.scarto = Math.hypot(q.massa.x, q.massa.z);
-    q.piedi.forEach((f, j) => { const o = new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld); if (f.fermo && era[j] && o.y - altezza(o.x, o.z) < 0.03) stato.striscia[j] += Math.hypot(o.x - prima[j].x, o.z - prima[j].z); else stato.striscia[j] = 0; stato.alto = Math.max(stato.alto, o.y - altezza(o.x, o.z)); prima[j].copy(o); era[j] = f.fermo; }); ogni?.();
-  } };
-  return { p, m, v, stato, passo };
-}
+beforeAll(caricaProva);
 const PIANO = () => 0, PENDIO = (_x: number, z: number) => z * 0.25, TRAVERSO = (x: number) => x * 0.25;
 /** quanto è alto il punto più basso del piede: un piede regge anche col solo tallone */
 const suolaBassa = (f: { pianta: THREE.Bone; piede: THREE.Bone; tacco: number }) => Math.min(new THREE.Vector3().setFromMatrixPosition(f.pianta.matrixWorld).y, new THREE.Vector3().setFromMatrixPosition(f.piede.matrixWorld).y - f.tacco - 0.007);
