@@ -12,7 +12,7 @@ comune.eredita('pittura.py', globals(),
     ("O(.56, av * (.80", "O(.40, av * (.80"), ("O(.42, av * .55 * G(.0600", "O(.26, av * .55 * G(.0600"), ("O(.10, av * .95 * seg(.066", "O(.075, av * .95 * seg(.066"),
     ("O(.05, av * (.5 + .8 * (r.n(.0016, 2) - .5)) * liscio(1.680, 1.655, z) * liscio(1.605, 1.620, z)); ", ""), ("O(.14, av * .50 * seg(.0185", "O(.06, av * .50 * seg(.0185"), ("O(.36, av * (.45", "O(.24, av * (.45"), ("O(.16, av * .8 * np.exp(-((ax - .0095)", "O(.09, av * .8 * np.exp(-((ax - .0095)"), ("S(.30, av * (.9 * G(0, .0028", "S(.17, av * (.9 * G(0, .0034"),
     # labbra piene, colore vivo ma naturale
-    ("[.0056, .0080, .0064, .0034, .0005]", "[.0060, .0084, .0070, .0040, .0006]"), ("lc = np.where(sopra[..., None], hx('#7A4A39'), hx('#7F4F40'))", "lc = np.where(sopra[..., None], hx('#7C4238'), hx('#8C4E43'))"),
+    ("[.0056, .0080, .0064, .0034, .0005]", "[.0060, .0084, .0070, .0040, .0006]"), ("lc = np.where(sopra[..., None], hx('#7A4A39'), hx('#7F4F40'))", "lc = np.where(sopra[..., None], hx('#793E37'), hx('#884943'))"),
     ("return vene(d, r, braccia.vene(T, A))", "d['c'] = d['c'] * mix(np.ones(3), np.array([1.03, .97, .94]), liscio(.55, .05, T) * .5); return d"), ("np.array([.86, .76, .70]), sfoca(cav, .003 * r.ppm) * .8)", "np.array([.90, .82, .77]), sfoca(cav, .005 * r.ppm) * .6)"),
     ("r.pieno('#7A5236')", "r.pieno('#8A6038')"), ("BIANCO = .0092", "BIANCO = .0104"), ("ri = .0058 / rr", "ri = .0060 / rr"))
 _scollo = d_scollo

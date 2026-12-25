@@ -88,13 +88,13 @@ export class Effetti {
   }
   /** Mestieri e cavallo (personaggi/lavori.ts): zoccoli che battono, piccone sulla vena, esca nell'acqua, cavallo che arriva e che parte. Il punto è nel mondo. */
   lavoro(f: string, x: number, y: number, z: number, forza = 1, dir = 0) {
-    const schizzi = (n: number, su: number, largo: number, anello: number) => { for (let i = 0; i < n; i++) { const b = caso(0, 6.28), v = caso(0.2, largo); this.particelle.nasce({ x: x + Math.sin(b) * 0.05, y: y + 0.03, z: z + Math.cos(b) * 0.05, vx: Math.sin(b) * v, vy: caso(su * 0.4, su), vz: Math.cos(b) * v, durata: caso(0.3, 0.65), colore: COLORI.goccia, tipo: i % 3 ? FOGLIA : POLVERE, grandezza: i % 3 ? caso(0.010, 0.022) : caso(0.08, 0.16), peso: 8.5 }); }
-      for (let i = 0; i < 26; i++) { const b = (i / 26) * 6.283, v = anello * caso(0.9, 1.1); this.particelle.nasce({ x: x + Math.sin(b) * 0.06, y: y + 0.015, z: z + Math.cos(b) * 0.06, vx: Math.sin(b) * v, vy: 0, vz: Math.cos(b) * v, durata: caso(0.7, 1.0), colore: COLORI.goccia, tipo: POLVERE, grandezza: 0.045, freno: 1.2 }); } };
+    const schizzi = (n: number, su: number, largo: number, anello: number) => { for (let i = 0; i < n; i++) { const b = caso(0, 6.28), v = caso(0.2, largo); this.particelle.nasce({ x: x + Math.sin(b) * 0.05, y: y + 0.03, z: z + Math.cos(b) * 0.05, vx: Math.sin(b) * v, vy: caso(su * 0.4, su), vz: Math.cos(b) * v, durata: caso(0.3, 0.65), colore: COLORI.goccia, tipo: i % 3 ? FOGLIA : POLVERE, grandezza: i % 3 ? caso(0.018, 0.036) : caso(0.13, 0.26), peso: 8.5 }); }
+      for (let i = 0; i < 26; i++) { const b = (i / 26) * 6.283, v = anello * caso(0.9, 1.1); this.particelle.nasce({ x: x + Math.sin(b) * 0.06, y: y + 0.015, z: z + Math.cos(b) * 0.06, vx: Math.sin(b) * v, vy: 0, vz: Math.cos(b) * v, durata: caso(0.7, 1.0), colore: COLORI.goccia, tipo: POLVERE, grandezza: 0.075, freno: 1.2 }); } };
     if (f === 'zoccolo') { if (forza > 1.5) { this.nuvola(x, z, 14, 3.6, 0.5); this.detriti.lancia(x, z, 9, 3, 3.6, 0.06, dir, Math.PI, 0.3); this.forme.nasce('soffio', { x, y, z, raggio: 2.2, durata: 0.4, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.regia.scuoti(0.35); return; }
       if (forza < 0.3) return; this.passo(x, z, true, dir); if (forza > 0.75) { this.passo(x, z, true, dir); if (Math.random() < 0.3) this.detriti.lancia(x, z, 1, 2.2, 2.4, 0.035, dir + Math.PI, 0.6); } }
     else if (f === 'cavallo_arriva' || f === 'cavallo_parte') { this.nuvola(x, z, 16, 2.4, 0.75); this.polvere(x, z, 8, 1.4, 1.4); for (let i = 0; i < 12; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: x + Math.sin(b) * caso(0.2, 0.8), y: y + caso(0.2, 1.5), z: z + Math.cos(b) * caso(0.2, 0.8), vx: Math.sin(b) * 0.5, vy: caso(0.3, 1), vz: Math.cos(b) * 0.5, durata: caso(0.4, 0.8), colore: COLORI.oro, tipo: SCINTILLA, grandezza: caso(0.010, 0.020), freno: 1.5 }); } }
     else if (f === 'piccone') { this.scintille(x, y, z, dir + Math.PI, 12, COLORI.oro, 1.0, 4.2); this.polvereA(x, y, z, 5); this.detriti.lancia(x, z, 3, 1.8, 2.6, 0.04, dir + Math.PI, 0.8, 0.1); this.lampo(x, y + 0.1, z, COLORI.brace, 2.2, 0.12); }
-    else if (f === 'tuffo') schizzi(9, 1.7, 0.45, 0.42); else if (f === 'abbocca') schizzi(4, 1.0, 0.3, 0.30); else if (f === 'strappo') schizzi(22, 2.9, 1.0, 0.62);
+    else if (f === 'tuffo') schizzi(16, 2.0, 0.6, 0.5); else if (f === 'abbocca') schizzi(8, 1.3, 0.4, 0.36); else if (f === 'strappo') schizzi(40, 3.6, 1.3, 0.8);
     else if (f === 'raccolto') for (let i = 0; i < 5; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x, y, z, vx: Math.sin(b) * 0.6, vy: caso(0.5, 1.2), vz: Math.cos(b) * 0.6, durata: caso(0.4, 0.8), colore: i % 2 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.010, 0.020), peso: 4, freno: 1 }); }
   }
   /** polvere di pietra a mezz'aria, dove batte il ferro */
@@ -149,7 +149,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5; this.tinta(a, COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18);
+    const forte = n === 3 || n === 5; this.tinta(a, COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, COLORI.oro, COLORI.oroScuro, rolla));
     this.tra(durata * 0.4, () => {

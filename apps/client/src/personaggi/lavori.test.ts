@@ -39,6 +39,7 @@ describe('mestieri', () => {
 });
 describe('in sella', () => {
   const monta = async (s: S) => { s.p.mossa('sale', 0.6); await attendi(s, () => !!dentro(s).lavori?.cavallo); };
+  it('in sella si colpisce dalla parte del nemico', () => { expect(inSella('attacco1', 1.2)).toBe('sella_colpo2'); expect(inSella('attacco2', -1.2)).toBe('sella_colpo1'); expect(inSella('attacco3', 1.2)).toBe('sella_colpo3'); expect(inSella('attacco1', 0.1)).toBe('sella_colpo1'); expect(inSella('colpito', 1.2)).toBe('sella_colpito'); });
   it('i colpi a cavallo durano quanto dice la simulazione e colpiscono al 40%', () => { for (let i = 1; i <= 5; i++) expect(MOSSE_MESTIERI[inSella('attacco' + i)].eventi.find((e) => e[1] === 'colpo')![0]).toBeCloseTo(0.4, 3); });
   it('sale in sei decimi senza scatti, sta sul seggio, colpisce, scende e torna a camminare', async () => {
     for (const a of [null, spadone, pugnali]) {
