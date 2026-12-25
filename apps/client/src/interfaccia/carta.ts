@@ -51,10 +51,12 @@ function pixel(id: string, n: number): Promise<Uint8ClampedArray<ArrayBuffer>> {
   return new Promise<Uint8ClampedArray<ArrayBuffer>>((va, no) => { const w = new Worker(new URL('./carta-lavoro.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<{ dati: Uint8ClampedArray<ArrayBuffer> }>) => { w.terminate(); va(e.data.dati); }; w.onerror = (e) => { e.preventDefault(); w.terminate(); no(e); }; w.postMessage({ id, n }); }).catch(qui);
 }
 /** Prima una bozza piccola, che si vede subito; quella fine si prepara a parte e prende il suo posto quando è finita: mai una carta a metà. */
+/** pixel della carta al massimo: oltre peserebbe troppo sulla memoria */ const PIXEL_MASSIMI = 2560;
+/** risoluzione: pixel per una mappa di 512 metri; una più grande ne ha in proporzione, così il dettaglio resta lo stesso */
 export function carta(id: string, risoluzione = 1024): Carta {
   let c = carte.get(id); if (c) return c;
   let mappa: MappaSim | null = null; try { mappa = caricaMappa(id); } catch { /* mappa non ancora descritta: carta vuota */ }
-  const lato = mappa?.lato ?? 512, n = risoluzione, [q, x] = tela(n, n); c = { tela: q, lato, mappa, pronta: false, bozza: false }; carte.set(id, c);
+  const lato = mappa?.lato ?? 512, n = Math.min(PIXEL_MASSIMI, Math.round(risoluzione * Math.max(1, lato / 512))), [q, x] = tela(n, n); c = { tela: q, lato, mappa, pronta: false, bozza: false }; carte.set(id, c);
   x.fillStyle = '#2a2418'; x.fillRect(0, 0, n, n); if (!mappa) { c.pronta = c.bozza = true; return c; }
   const fatta = c, M = mappa, E = extraDi(id), posa = async (k: number) => { const dati = await pixel(id, k), [s, y] = tela(k, k); y.putImageData(new ImageData(dati, k, k), 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, n, n); cose(x, id, M, lato / n, E); };
   void posa(Math.round(n / 6)).then(() => { fatta.bozza = true; return posa(n); }).then(() => { fatta.pronta = true; }); return c;
