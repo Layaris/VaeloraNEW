@@ -16,7 +16,7 @@ const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const SCENE = {
   borgo: 'copione=corsa&seme=9&livello=20&via=via_lama',
   caccia: 'copione=caccia&luogo=52,-120&livello=20&seme=9&via=via_lama',
-  piazza: 'folla=piazza&seme=9&livello=20&via=via_lama', ressa: 'folla=caccia&pos=35,-101&luogo=35,-101&fx=35&fz=-110&dir=3.14&livello=20&seme=9&via=via_lama', // la folla: 125 giocatori attorno
+  piazza: 'folla=piazza&seme=9&livello=20&via=via_lama', ondata: 'folla=piazza&ondate=1&seme=9&livello=20&via=via_lama', ressa: 'folla=caccia&pos=35,-101&luogo=35,-101&fx=35&fz=-110&dir=3.14&livello=20&seme=9&via=via_lama', // la folla: 125 giocatori attorno; ondata: ogni quattro secondi trenta se ne vanno e trenta arrivano
   duello: 'copione=duello&luogo=52,-120&livello=20&seme=9&via=via_lama',
 };
 const radici = [opz('contro', ''), opz('radice', fileURLToPath(new URL('..', import.meta.url)))].filter(Boolean).map((r) => resolve(r)), client = (r) => join(r, 'apps/client'), nomeDi = (r) => (radici.length < 2 ? undefined : r === radici[0] ? 'prima' : 'dopo'), secondi = +opz('secondi', 10), giri = +opz('giri', 3);
