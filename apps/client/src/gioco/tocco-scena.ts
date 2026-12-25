@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { IdEntita } from '@vaelora/protocol';
 import type { Azioni } from './azioni.ts';
 import type { Partita } from './partita.ts';
+import { daLontano, portataArma } from './portata.ts';
 
 /** sotto questo tempo è un clic, sopra è "tenuto premuto" (secondi) */ const BREVE = 0.22;
 /** quanto si può sbagliare di mira, in pixel */ const MARGINE = { mouse: 12, tocco: 30 };
@@ -85,13 +86,13 @@ export class ToccoScena {
     this.t = t; const { io, azioni, levetta } = this.q, p = this.q.partita(); if (!p) return; const guida = !!(levetta.x || levetta.y);
     if (p.morto || p.interfaccia?.finestraAperta) { this.ferma(); this.giu = null; return; } if (guida && (this.insegue !== null || this.va)) this.ferma();
     const g = this.giu; if (g && (g.che === 'terra' || g.che === null) && t - g.da > BREVE) {
-      if (!g.tenuto) { this.ferma(); g.tenuto = guida || p.regista.mira(io.x, io.z, 0, 5, 4) ? 'colpi' : 'cammina'; this.riparti(); }
+      if (!g.tenuto) { this.ferma(); g.tenuto = guida || p.regista.mira(io.x, io.z, 0, daLontano(portataArma(p.aspettoMio?.arma)) ? 14 : 5, 4) ? 'colpi' : 'cammina'; this.riparti(); }
       if (g.tenuto === 'colpi') azioni.tenuto = true; else if (!guida) { const c = this.sotto(g.x, g.y, 0); if (c?.che === 'terra' && Math.hypot(c.x - io.x, c.z - io.z) > 1.2) p.meta = { x: c.x, z: c.z }; }
     }
     const id = this.insegue ?? this.va?.id; if (id === undefined || id === null) { if (p.meta && !g) this.bloccato(p, p.meta); return; }
     const a = p.regista.attori.get(id); if (!a || a.via || a.azione === 'morto' || (this.insegue !== null && (p.regista.bersaglio !== id || !p.regista.nemico(a)))) return this.ferma();
     const x = this.insegue !== null && a.corpo ? a.fx : a.x, z = this.insegue !== null && a.corpo ? a.fz : a.z, d = Math.hypot(x - io.x, z - io.z); if (d > LONTANO) return this.ferma();
-    if (this.insegue !== null) { const manca = d - p.regista.muso(id, io.x, io.z); this.addosso = manca < (this.addosso ? INSEGUE : COLPISCE); azioni.tenuto = this.addosso; if (this.addosso) { p.meta = null; this.riparti(); return; } }
+    if (this.insegue !== null) { const manca = d - p.regista.muso(id, io.x, io.z); const portata = portataArma(p.aspettoMio?.arma), lungo = daLontano(portata) ? portata - 1 - COLPISCE : 0; /* con l'arco ci si ferma a tiro */ this.addosso = manca < lungo + (this.addosso ? INSEGUE - (lungo ? 0.3 : 0) : COLPISCE); azioni.tenuto = this.addosso; if (this.addosso) { p.meta = null; this.riparti(); return; } }
     else if (d < (this.va!.che === 'persona' ? daVicino(a.scheda.modello) ?? PARLA : RACCOGLIE)) { const v = this.va!; this.ferma(); if (v.che === 'bottino') p.invia({ t: 'raccogli', id }); else if (p.interfaccia?.interagisci) p.interfaccia.interagisci(id); else p.invia({ t: 'interagisci', id }); return; }
     p.meta = { x, z }; if (this.bloccato(p, p.meta)) { this.ferma(); if (daVicino(a.scheda.modello) && d < 5) { this.arreso = id; p.interfaccia?.interagisci?.(id); } }
   }

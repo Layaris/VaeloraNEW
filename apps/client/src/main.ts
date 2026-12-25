@@ -10,6 +10,7 @@ import { CameraGioco } from './gioco/camera.ts';
 import { coloriRegno } from './effetti/grado.ts';
 import { nuovoMoto, passoMoto, PASSO_MOTO, SCHIVATA_T, CORSA, type Voglia } from './gioco/movimento.ts';
 import { Azioni } from './gioco/azioni.ts';
+import { daLontano, portataArma } from './gioco/portata.ts';
 import { sfidabile } from './gioco/ostili.ts';
 import { daScaldare } from './personaggi/passaggio.ts';
 import { annotaSuoni } from './audio/annota.ts';
@@ -104,14 +105,15 @@ async function avvia() {
   const azioni = new Azioni((nome, m, combo) => {
     let k = 1, dir = guardaDove(); if (parametri.has('dir') && !partita) dir = numero('dir', 0);
     if (partita) { // aiuto alla mira: ci si gira verso il nemico e, se manca poco, si fa un passo avanti (come nella simulazione)
-      const b = partita.mira(nome === 'attacco' ? 5 : (PORTATA[nome]?.[0] ?? 12) + 0.6, dir); if (b) dir = b.dir;
-      if (nome === 'attacco') { partita.attacca(dir, b); const manca = b ? b.distanza - b.raggio - 1.4 : 0; const totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; if (b && totale) k = Math.max(0, Math.min(1, manca / totale)); azioni.ora = { ...m, spinta: manca > 0.05 ? Math.min(1.4, manca) : undefined }; if (!b) k = 0.35; } else { partita.abilita(nome, dir, b, carico); const totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; k = b && totale ? Math.max(0, Math.min(1, (b.distanza - b.muso - 0.75) / totale)) : 0.6; } // il piede davanti si ferma a due spanne dal muso; a vuoto passi corti, che la simulazione accetta
+      const portata = portataArma(partita.aspettoMio?.arma), tiro = daLontano(portata), b = partita.mira(nome === 'attacco' ? (tiro ? portata : 5) : (PORTATA[nome]?.[0] ?? 12) + 0.6, dir); if (b) dir = b.dir;
+      if (nome === 'attacco') { partita.attacca(dir, b); const manca = b ? b.distanza - b.raggio - 1.4 : 0; const totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; if (b && totale) k = Math.max(0, Math.min(1, manca / totale)); azioni.ora = { ...m, spinta: manca > 0.05 && !tiro ? Math.min(1.4, manca) : undefined }; if (!b) k = 0.35; } else { partita.abilita(nome, dir, b, carico); const totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; k = b && totale ? Math.max(0, Math.min(1, (b.distanza - b.muso - 0.75) / totale)) : 0.6; } // il piede davanti si ferma a due spanne dal muso; a vuoto passi corti, che la simulazione accetta
     }
     if (nome === 'carica_leone') { const q = (partita?.regista ?? registaProva)?.fondo(moto.x, moto.z, dir, 9); if (q) azioni.ora = { ...m, spinta: Math.max(0.5, q - 1.15) }; } // la carica si ferma addosso all'ultimo travolto, come nella simulazione
     if (nome === 'affondo_ruggente') { const b = (partita?.regista ?? registaProva)?.mira(moto.x, moto.z, dir, 6, 0.9); if (b) { const metri = Math.max(0.05, Math.min(m.spinta ?? 3, Math.hypot(b.x - moto.x, b.z - moto.z) - 1.55)), totale = (MOSSE[m.id] as { strada?: number[] })?.strada?.at(-1) ?? 0; azioni.ora = { ...m, spinta: metri }; if (totale) k = Math.min(1, metri / totale); } } // un passo avanti, mai dentro il nemico
     voglia.guarda = dir; autore.dir = dir; const q = MOSSE[m.id] as { durata: number; strada?: number[] } | undefined; strada = q && q.strada ? { curva: q.strada, da: tempo - 2 * PASSO_MOTO, scala: m.durata / q.durata, k } : null; if (strada && azioni.ora && m.id !== 'carica_leone' && !(partita && (azioni.ora.spinta ?? 0) > strada.k * strada.curva.at(-1)! + 0.05)) azioni.ora = { ...azioni.ora, spinta: undefined }; else strada = null;
     if (eroe.aCavallo) { const d = dir - moto.dir; eroe.lato = Math.atan2(Math.sin(d), Math.cos(d)); strada = null; if (azioni.ora) azioni.ora = { ...azioni.ora, spinta: undefined, velocita: 1 }; if (Math.hypot(voglia.dx, voglia.dz) > 0.1) voglia.guarda = null; } // in sella si colpisce dalla parte del nemico, senza fermarsi né girarsi
-    eroe.mossa(m.id, m.durata, k);
+    if (eroe.conArco) { strada = null; if (azioni.ora) azioni.ora = { ...azioni.ora, spinta: undefined }; const b = autore.mira?.(16, 0.5); eroe.bersaglio = !b ? null : { x: b.x, y: b.y + b.alto * 0.62, z: b.z }; } // con l'arco non si avanza: la freccia va al petto del nemico, a vuoto vola dritta
+    eroe.mossa(eroe.conArco && eroe.sa(nome) ? nome : m.id, m.durata, k);
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito|velo_notte|veleno_lunare|occhio_falco|respiro_vento)$/.test(nome)) effetti.resta(nome, true, autore);
   }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
@@ -139,7 +141,7 @@ async function avvia() {
   if (!vuota) try {
     if (parametri.has('manuale') || parametri.has('ferma')) {
       const mod = await motoreDi('index')?.(); const liv = numero('livello', 1), via = parametri.get('via'), dove = parametri.get('luogo')?.split(',').map(Number);
-      if (mod) filo = aPassi = creaTrasportoAPassi(mod, mappa, numero('seme', 7), (sim, io) => { const e = sim.mondo.giocatori.get(io), g = sim.mondo.s.giocatore; while (e.g.stato.livello < liv) g.esperienza(e, e.g.stato.espPerSalire); if (via) sim.comando(io, { t: 'via', id: via }); if (liv > 5) { for (const a of e.g.stato.abilita) a.livello = Math.min(10, liv >> 1); e.g.stato.barra = [...e.g.stato.abilita.map((a: any) => a.id), null, null, null, null, null, null].slice(0, 6); } if (parametri.has('cavallo')) e.g.stato.cavalcatura = { stadio: numero('cavallo', 1) }; if (dove) { e.x = dove[0]; e.z = dove[1]; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; });
+      if (mod) filo = aPassi = creaTrasportoAPassi(mod, mappa, numero('seme', 7), (sim, io) => { const e = sim.mondo.giocatori.get(io), g = sim.mondo.s.giocatore; while (e.g.stato.livello < liv) g.esperienza(e, e.g.stato.espPerSalire); if (via) { const m = mappa.png.find((q: { id: string }) => q.id === 'maestro_vie'); if (m) { e.x = m.x; e.z = m.z; } sim.comando(io, { t: 'via', id: via }); } /* la Via si sceglie dal suo Maestro */ if (liv > 5) { for (const a of e.g.stato.abilita) a.livello = Math.min(10, liv >> 1); e.g.stato.barra = [...e.g.stato.abilita.map((a: any) => a.id), null, null, null, null, null, null].slice(0, 6); } if (parametri.has('cavallo')) e.g.stato.cavalcatura = { stadio: numero('cavallo', 1) }; if (dove) { e.x = dove[0]; e.z = dove[1]; } const mia = armaDiProva && e.g.stato.indossato.arma; if (mia) { mia.id = armaDiProva + '_10'; e.aspetto = { ...e.aspetto, arma: mia.id }; } g.ricalcola(e); e.vita = e.vitaMax; e.g.stato.mana = e.g.stato.manaMax; });
     } else if (parametri.has('rete')) filo = (await motoreDi('rete')?.())?.creaTrasportoRete(rete, ingresso ? { gettone: (await ingresso).gettone } : {}); else filo = (await motoreDi('locale')?.())?.creaTrasportoLocale(mappa.id, { daZero: parametri.has('nuovo') });
   } catch (e) { console.error('simulazione', e); }
   if (filo) {

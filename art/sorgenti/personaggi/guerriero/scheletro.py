@@ -72,6 +72,8 @@ class Scheletro:
         s.indice = 0.         # gesti: indice destro teso, per indicare
         s.libera = False       # gesti a mani vuote: anche la destra è una mano aperta, che si gira con por e si chiude con pugnor
         s.coppia = None        # due armi corte: verso della mano sinistra lungo la sua lama (-1 = presa rovesciata, la lama esce dal mignolo)
+        s.vuota = False        # coppia: la sinistra non porta niente: mano aperta, si gira con pol e si chiude con pugno
+        s.tira = False         # arco: la sinistra tiene l'arco (lamas: l'asta verso l'alto, taglio: dove si tira), la destra la corda o la freccia; due: quanto la destra stringe, pugnor: quanto è chiusa quando è aperta
         s.lama = 0.            # arma lunga: distanza della punta dal pugno destro. Con questa misura la punta non entra a terra e tutte e due le mani arrivano all'elsa
     def risolvi(s, p):
         """Ritorna D (rotazione globale rispetto al riposo) per osso e lo spostamento del bacino. In s.P restano le posizioni."""
@@ -102,7 +104,8 @@ class Scheletro:
             g = O + Rt @ np.array(p[q], float); sp = P['spine_03'] + Rt @ (H('upperarm_' + k) - H('spine_03') + V(0, -.03, .01)); a = g - sp; n = np.linalg.norm(a)
             if n > .86 * R: g = sp + a / n * (R - .14 * R * math.exp(-(n - .86 * R) / (.14 * R)))
             s.voglia['g_' + k], s.voglia['b_' + k] = g, norm(Rt @ np.array(p[l], float)) * v
-            if 'e_r' in p: s._deciso(p, k, Rt, g, s.voglia['b_' + k], testa)
+            if s.vuota and k == 'l': s._braccio(p, k, Rt, sp + a if n <= .86 * R else g, testa)
+            elif 'e_r' in p: s._deciso(p, k, Rt, g, s.voglia['b_' + k], testa)
             else: s._braccio(p, k, Rt, g, testa)
         s._resto(D, P, testa); return D, bac
     def _resto(s, D, P, testa):
@@ -128,7 +131,7 @@ class Scheletro:
         import due_mani as dm_; H, D, P = s.H, s.D, s.P; n1, n2, n3 = 'upperarm_' + k, 'lowerarm_' + k, 'hand_' + k; a = s._clavicola(p, k, Rt, presa, testa); q = lambda v: np.asarray(v, float)[None]; A, F, Dm, g, f, polso, av, piega, tw, manca = [x[0] for x in dm_.braccio(s, k, q(a), q(presa), q(b), q(p['e_' + k]), q(p['q_' + k]), np.array([p['s_' + k + '_']]))]
         D[n1], D[n2], D[n3] = A, asse(av, np.clip(float(tw), -2.6, 2.6) * .55) @ F, Dm; P[n2], P[n3] = g, f; lat, dm = s.mano[k]; D['presa_' + k] = terna(b, np.asarray(p['e_' + k], float)) @ terna(lat, dm).T; testa('presa_' + k)
         s.info['tira_' + k] = float(np.linalg.norm(f - polso)); s.info['polso_' + k] = (math.degrees(piega), math.degrees(tw)); s.info['gomito_' + k] = 0.
-        s._dita(k, Dm, b, 1., 1.)
+        s._dita(k, Dm, b, *((float(np.ravel(p['pugnor'])[0]), float(np.clip(np.ravel(p['due'])[0], 0, 1))) if s.tira and k == 'r' else (1., 1.)))
     def _dita(s, k, Dm, b, g, stretta):
         """g: quanto è chiuso il pugno vuoto; stretta: 1 = le falangi si appoggiano al manico che va nella direzione b."""
         lat, dm = s.mano[k]; ax0 = lat * (-1 if k == 'l' else 1); L = {}

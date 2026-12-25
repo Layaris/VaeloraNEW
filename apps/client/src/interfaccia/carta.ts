@@ -22,12 +22,13 @@ function* chiome(caso: () => number) {
   } } return timbri;
 }
 /** Tetto di tegole scure visto dall'alto, con il colmo e gli angoli all'insù. Misure in metri. */
-function tetto(x: C2, mx: number, mz: number, caldo = false) {
-  const g = 0.55, p = poligono(-mx - g, -mz - g, 0, -mz + 0.15, mx + g, -mz - g, mx - 0.1, 0, mx + g, mz + g, 0, mz - 0.15, -mx - g, mz + g, -mx + 0.1, 0); x.save(); x.shadowColor = '#000000b0'; x.shadowBlur = 5; x.shadowOffsetX = 3; x.shadowOffsetY = 4; x.fillStyle = '#2a2522'; x.fill(p); x.restore();
-  x.save(); x.clip(p); const [alto, basso] = caldo ? [['#b98a58', '#7a5230'], ['#6e4828', '#3c2414']] : [['#8d8a88', '#56524f'], ['#4a4644', '#262220']];
+function tetto(x: C2, mx: number, mz: number, caldo: boolean | 'borgo' = false) {
+  const dolce = caldo === 'borgo';
+  const g = 0.55, p = poligono(-mx - g, -mz - g, 0, -mz + 0.15, mx + g, -mz - g, mx - 0.1, 0, mx + g, mz + g, 0, mz - 0.15, -mx - g, mz + g, -mx + 0.1, 0); x.save(); x.shadowColor = dolce ? '#1a100870' : '#000000b0'; x.shadowBlur = dolce ? 9 : 5; x.shadowOffsetX = 3; x.shadowOffsetY = 4; x.fillStyle = dolce ? '#4a382c' : '#2a2522'; x.fill(p); x.restore();
+  x.save(); x.clip(p); const [alto, basso] = dolce ? [['#b08e74', '#7c5f4c'], ['#6e5241', '#46332a']] : caldo ? [['#b98a58', '#7a5230'], ['#6e4828', '#3c2414']] : [['#8d8a88', '#56524f'], ['#4a4644', '#262220']];
   x.fillStyle = sfuma(x, 0, -mz - g, 0, 0, alto[1], alto[0]); x.fillRect(-mx - 1, -mz - 1, mx * 2 + 2, mz + 1); x.fillStyle = sfuma(x, 0, 0, 0, mz + g, basso[0], basso[1]); x.fillRect(-mx - 1, 0, mx * 2 + 2, mz + 1);
-  x.strokeStyle = '#0000004a'; x.lineWidth = 0.13; for (let a = -mx - g; a < mx + g; a += 0.62) { x.beginPath(); x.moveTo(a, -mz - 1); x.lineTo(a, mz + 1); x.stroke(); } x.restore();
-  x.strokeStyle = '#17110d'; x.lineWidth = 0.28; x.stroke(p); x.strokeStyle = caldo ? '#d8b078' : '#b4aca4'; x.lineWidth = 0.42; x.beginPath(); x.moveTo(-mx + 0.4, 0); x.lineTo(mx - 0.4, 0); x.stroke();
+  x.strokeStyle = dolce ? '#20120a38' : '#0000004a'; x.lineWidth = 0.13; for (let a = -mx - g; a < mx + g; a += 0.62) { x.beginPath(); x.moveTo(a, -mz - 1); x.lineTo(a, mz + 1); x.stroke(); } x.restore();
+  x.lineJoin = 'round'; if (dolce) for (const [k, w] of [['#3a281c40', 0.9], ['#3a281c70', 0.5], ['#3a281cc0', 0.22]] as const) { x.strokeStyle = k; x.lineWidth = w; x.stroke(p); } else { x.strokeStyle = '#17110d'; x.lineWidth = 0.28; x.stroke(p); } x.strokeStyle = dolce ? '#dcbc98' : caldo ? '#d8b078' : '#b4aca4'; x.lineWidth = 0.42; x.beginPath(); x.moveTo(-mx + 0.4, 0); x.lineTo(mx - 0.4, 0); x.stroke();
 }
 const TETTI: Record<string, [number, number, boolean?]> = { casa_alta: [6.2, 5.4], padiglione: [5.6, 4.6], casa_bassa: [4.9, 3.7], bancarella: [2.5, 1.8, true], tettoia: [1.7, 1.3, true], portale: [7, 1.9] };
 /** quello che sta sopra il suolo, un oggetto per volta */
@@ -51,16 +52,24 @@ function* cose(x: C2, id: string, mappa: MappaSim, m: number, E: Extra) {
 }
 /** Il villaggio visto dall'alto, nitido, per quando la carta è ingrandita: sulle stesse case della carta dipinta (che lì si sgrana), più il portale, le bancarelle e gli steccati. x e z: l'angolo in alto a sinistra; largo e alto in metri */
 export interface Borgo { tela: Tela; x: number; z: number; largo: number; alto: number }
-const borghi = new Map<string, Borgo | null>(), PUNTI = 10, /** nella carta dipinta le case sono tutte uguali, mezza larghezza e mezza altezza: il tetto le deve coprire */ DIPINTA = [6.3, 4.95] as const;
+const borghi = new Map<string, Borgo | null>(), PUNTI = 10, /** nella carta dipinta le case sono tutte uguali e più grandi del vero, mezza larghezza e mezza altezza: attorno al tetto torna il colore del prato */ DIPINTA = [6.8, 5.4] as const;
 export function borgo(id: string): Borgo | null {
-  if (borghi.has(id)) return borghi.get(id)!; const E = extraDi(id), casa = carta(id).mappa?.sicure?.[0], pose = casa ? (E.POSE ?? []).filter((p) => Math.hypot(p.x - casa.x, p.z - casa.z) < casa.raggio) : []; if (!casa || !pose.length) { borghi.set(id, null); return null; }
+  if (borghi.has(id)) return borghi.get(id)!; const c = carta(id); if (!c.pronta) return null; const E = extraDi(id), casa = c.mappa?.sicure?.[0], pose = casa ? (E.POSE ?? []).filter((p) => Math.hypot(p.x - casa.x, p.z - casa.z) < casa.raggio) : []; if (!casa || !pose.length) { borghi.set(id, null); return null; }
   const R = casa.raggio, B: Borgo = { tela: tela(R * 2 * PUNTI, R * 2 * PUNTI)[0], x: casa.x - R, z: casa.z - R, largo: R * 2, alto: R * 2 }, x = B.tela.getContext('2d')!; x.scale(PUNTI, PUNTI);
   const nel = (p: { x: number; z: number; giro: number }, f: () => void) => { x.save(); x.translate(p.x - B.x, p.z - B.z); x.rotate((-p.giro * Math.PI) / 180); f(); x.restore(); };
-  for (const p of pose) if (p.m === 'staccionata') nel(p, () => { x.fillStyle = '#00000070'; x.fillRect(-0.9, 0.05, 2.2, 0.6); x.fillStyle = '#5a3a1c'; x.fillRect(-1.15, -0.3, 2.3, 0.6); x.fillStyle = '#c0915a'; x.fillRect(-1.05, -0.2, 2.1, 0.24); }); else if (p.m === 'pozzo') nel(p, () => { x.fillStyle = '#2a2420'; x.beginPath(); x.arc(0, 0, 1.5, 0, 7); x.fill(); x.fillStyle = '#a89c8a'; x.beginPath(); x.arc(0, 0, 1.2, 0, 7); x.fill(); x.fillStyle = '#2f5a68'; x.beginPath(); x.arc(0, 0, 0.75, 0, 7); x.fill(); });
+  if (c.tela instanceof ImageBitmap) { // le case dipinte: sopra, il colore di quello che hanno attorno, sfumato
+    const s = c.tela.width / c.lato, n = Math.ceil(26 * s), [, y] = tela(n, n), via = (p: { x: number; z: number; giro: number }) => {
+      y.drawImage(c.tela, (p.x + c.lato / 2) * s - n / 2, (p.z + c.lato / 2) * s - n / 2, n, n, 0, 0, n, n); const d = y.getImageData(0, 0, n, n).data, T = [0, 0, 0]; let quanti = 0; const chiari: number[][] = [];
+      for (let i = 0; i < n * n; i++) { const a = Math.hypot((i % n) - n / 2, Math.floor(i / n) - n / 2) / s; if (a < 9.5 || a > 12.5) continue; const k = [d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!]; if (k[1]! - k[2]! > 22) chiari.push(k); }
+      for (const k of chiari.sort((p, q) => p[0]! + p[1]! - q[0]! - q[1]!).slice(Math.floor(chiari.length * 0.35), Math.ceil(chiari.length * 0.8))) { k.forEach((v, i) => { T[i]! += v; }); quanti++; } if (!quanti) return; const k = `rgb(${T.map((v) => Math.round(v / quanti)).join()})`;
+      nel(p, () => { x.shadowColor = k; x.shadowBlur = 14; x.fillStyle = k; for (let i = 0; i < 2; i++) x.fillRect(-DIPINTA[0], -DIPINTA[1], DIPINTA[0] * 2, DIPINTA[1] * 2); }); };
+    for (const p of pose) if (TETTI[p.m] && !TETTI[p.m]![2]) via(p); if (E.FORGIA) via(E.FORGIA);
+  }
+  for (const p of pose) if (p.m === 'staccionata') nel(p, () => { x.fillStyle = '#1a100860'; x.fillRect(-0.9, 0.2, 2.3, 0.8); x.fillStyle = '#4a2c14'; x.fillRect(-1.2, -0.45, 2.4, 0.95); x.fillStyle = '#e0b072'; x.fillRect(-1.2, -0.28, 2.4, 0.5); x.fillStyle = '#7a4c24'; for (const a of [-1, 0, 1]) x.fillRect(a - 0.2, -0.6, 0.4, 1.2); }); else if (p.m === 'pozzo') nel(p, () => { x.fillStyle = '#2a2420'; x.beginPath(); x.arc(0, 0, 1.5, 0, 7); x.fill(); x.fillStyle = '#a89c8a'; x.beginPath(); x.arc(0, 0, 1.2, 0, 7); x.fill(); x.fillStyle = '#2f5a68'; x.beginPath(); x.arc(0, 0, 0.75, 0, 7); x.fill(); });
   for (const p of pose) { const q = TETTI[p.m], s = p.s ?? 1; if (!q) continue; nel(p, () => {
-    if (p.m === 'portale') { /* lì la carta dipinta ha una casa: sotto il portale torna la strada */ x.fillStyle = alone(x, 0, 0, 9, '#c9ae78', '#c9ae78', '#c9ae78', '#c9ae7800'); x.fillRect(-9, -9, 18, 18); for (const a of [-4.4, 4.4]) { x.fillStyle = '#3a1410'; x.fillRect(a * s - 0.8, -1.9, 1.6, 3.8); } x.save(); tetto(x, q[0] * s, q[1] * s); x.restore(); x.strokeStyle = '#d0402a'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-q[0] * s + 0.4, 0); x.lineTo(q[0] * s - 0.4, 0); x.stroke(); }
-    else if (q[2]) tetto(x, q[0] * s, q[1] * s, true); else tetto(x, Math.max(DIPINTA[0], q[0] * s), Math.max(DIPINTA[1], q[1] * s)); }); }
-  if (E.FORGIA) nel(E.FORGIA, () => { tetto(x, ...DIPINTA); x.fillStyle = alone(x, 1.4, 1.4, 2.6, '#ffd070', '#ff7a1ab0', '#ff5a0000'); x.fillRect(-1.4, -1.4, 5.6, 5.6); });
+    if (p.m === 'portale') { for (const a of [-4.4, 4.4]) { x.fillStyle = '#3a1410'; x.fillRect(a * s - 0.8, -1.9, 1.6, 3.8); } tetto(x, q[0] * s, q[1] * s, 'borgo'); x.strokeStyle = '#d0402a'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-q[0] * s + 0.4, 0); x.lineTo(q[0] * s - 0.4, 0); x.stroke(); }
+    else tetto(x, q[0] * s, q[1] * s, q[2] ?? 'borgo'); }); }
+  if (E.FORGIA) nel(E.FORGIA, () => { tetto(x, 4.2, 3.2, 'borgo'); x.fillStyle = alone(x, 1.4, 1.4, 2.4, '#ffd070', '#ff7a1ab0', '#ff5a0000'); x.fillRect(-1.2, -1.2, 5.2, 5.2); });
   borghi.set(id, B); return B;
 }
 /** i pixel del suolo: da un lavoratore in disparte; se il browser non lo permette, a fette nella pagina */

@@ -27,7 +27,7 @@ describe('bagliore del potenziamento', () => {
   it('a ogni grado si accende un pezzo nuovo, trovato da osso e altezza', () => {
     const davanti = [['spine_03', 0.15, 1.52, 0.1], ['lowerarm_l', 0.5, 1.1, 0], ['calf_r', -0.12, 0.3, 0.05], ['calf_l', 0.12, 0.52, 0.05], ['upperarm_l', 0.25, 1.55, 0], ['spine_03', 0.02, 1.45, 0.12], ['pelvis', 0.02, 1.2, 0.15]] as const;
     const spalle = [['neck_01', 0.05, 1.58, -0.1], ['pelvis', 0.02, 1.15, -0.15], ['spine_02', 0.1, 1.3, -0.12], ['spine_03', 0, 1.45, -0.12], ['clavicle_l', 0.24, 1.6, -0.02]] as const;
-    expect(davanti.map(([o, x, y, z]) => qualePezzo(o, x, y, z))).toEqual([1, 2, 3, 4, 5, 6, 7]); expect(spalle.map(([o, x, y, z]) => qualePezzo(o, x, y, z))).toEqual([1, 2, 3, 4, 5]); // i pezzi grandi, spallacci e fibbia, arrivano tardi; anche di spalle ogni grado ne accende uno
+    expect(davanti.map(([o, x, y, z]) => qualePezzo(o, x, y, z))).toEqual([1, 1, 2, 2, 3, 5, 4]); expect(spalle.map(([o, x, y, z]) => qualePezzo(o, x, y, z))).toEqual([1, 5, 2, 4, 3]); // da +1 a +5 ogni grado accende un pezzo grande, davanti e di spalle; le falde (+6) e il contorno (+7) chiudono
     expect(qualePezzo('head', 0, 1.7, 0)).toBe(PEZZI.capo); expect(qualePezzo('thigh_l', 0.1, 0.9, 0)).toBe(PEZZI.fianchi);
     for (let i = 1; i <= 6; i++) expect(METALLO[i].acceso - METALLO[i].spento).toBeGreaterThan(0.3); // il pezzo appena acceso stacca da quelli che aspettano
   });

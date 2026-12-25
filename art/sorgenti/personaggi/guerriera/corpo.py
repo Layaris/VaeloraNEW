@@ -5,7 +5,7 @@ import comune
 comune.eredita('corpo.py', globals(), ("bu.crea(dati, 'm', 1.0, .45, .6, 1.0, extra=FORME", "bu.crea(dati, 'f', .72, .42, .6, 1.0, extra=FORME"),
     ("    fisse = json.load(open(os.path.join(QUI, 'ossa-riposo.json')))['ossa']\n", "    nate = {e.name: (np.array(e.head), np.array(e.tail)) for e in ao.data.edit_bones}; fisse = json.load(open(os.path.join(QUI, 'ossa-riposo.json')))['ossa']\n"),
     ('P = volto.modella(P); P = spiana(', 'P = spalle(posa_su(P, pesi_di(ob), nate, {n: (np.array(x[1]), np.array(x[2])) for n, x in fisse.items()})); va = np.array(fisse["head"][1]) - nate["head"][0]; parti = {g: ([np.array(p) + va for p in q], f) for g, (q, f) in parti.items()}; P = volto.modella(P); P = spiana('),
-    ('x * .31 * b', 'x * .0 * b'), ('.012 * ind', '.0 * ind'), ('P[:, 2] += alza_spalle(P)', 'pass'), ('(.0022 * np.exp', '(.0007 * np.exp'), ('- .0100 * np.exp(-((s_', '- .0045 * np.exp(-((s_'), ('do * .0040 *', 'do * .0020 *'))
+    ('x * .31 * b', 'x * -.06 * b'), ('.012 * ind', '.0 * ind'), ('P[:, 2] += alza_spalle(P)', 'P = collo(P, ph)'), ('(.0022 * np.exp', '(.0018 * np.exp'), ('- .0100 * np.exp(-((s_', '- .0085 * np.exp(-((s_'), ('do * .0040 *', 'do * .0020 *'))
 from geo import V, norm, liscio
 QUI = comune.G      # le posizioni di riposo delle ossa si leggono da lì
 SCALA_CORPO = .94   # nodo 'scheletro' nel file del gioco: 1,86 -> 1,75 m
@@ -34,6 +34,11 @@ def posa_su(P, W, da, a):
         else: d0, d1 = t0 - h0, t1 - h1; l0, l1 = np.linalg.norm(d0), np.linalg.norm(d1); R = np.array(Vector(d0).rotation_difference(Vector(d1)).to_matrix()); u = d0 / l0; X = P - h0; al = (X @ u)[:, None] * u; Q = h1 + (al * (l1 / l0) + (X - al)) @ R.T
         O += w[:, None] * Q; T += w
     return O / np.maximum(T, 1e-9)[:, None]
+def collo(P, ph):
+    """Il collo sta dentro la mandibola: sotto la linea che va dall'orecchio al mento la carne rientra, così il viso ha il suo contorno e la sua ombra anche di tre quarti."""
+    x, y, z = P.T; S, A = volto.SCALA, volto.ALZA; y0 = ph[1] + (y - ph[1] - A[1]) / S[1]; riga = np.interp(y0, [-.150, -.135, -.105, -.070, -.045, -.028, -.018, .02], [1.6115, 1.6140, 1.6220, 1.6345, 1.6470, 1.6600, 1.6700, 1.700]); riga = ph[2] + (riga - ph[2]) * S[2] + A[2]
+    m = liscio(-.001, .013, riga - z) * liscio(1.555, 1.600, z) * liscio(.055, .020, y) * liscio(.10, .06, np.abs(x)); su = np.exp(-((riga - z + .004) / .007) ** 2) * liscio(.030, .040, np.abs(x)) * liscio(-.02, -.035, y) * liscio(-.13, -.10, y)
+    return np.stack([x * (1 - .17 * m) + np.sign(x) * .0015 * su, y, z], 1)
 def spalle(P):
     """Spalle da donna sulle ossa del Guerriero: il deltoide rientra verso il collo di tre centimetri e la gabbia si stringe un poco; più giù il braccio torna sul suo osso, così mani e prese non si spostano."""
     x, y, z = P.T; a = np.abs(x); m = liscio(.10, .20, a) * liscio(.375, .245, a) * liscio(1.26, 1.36, z) * liscio(1.62, 1.54, z); g = liscio(1.18, 1.30, z) * liscio(1.52, 1.42, z) * liscio(.24, .16, a); return np.stack([x * (1 - .05 * g) - np.sign(x) * .030 * m, y, z - .006 * m], 1)

@@ -10,7 +10,7 @@ import { dopo } from '../grafica/dopo.ts';
 import { soloOmbra } from '../grafica/ombra.ts';
 import { legaOssa } from '../grafica/pigro.ts';
 import type { Qualita } from '../grafica/qualita.ts';
-import { caricaCorredo, corredoDi, type Corredo, type NomeCorredo } from './corredi.ts';
+import { caricaCorredo, corredoPer, type Corredo, type NomeCorredo } from './corredi.ts';
 import { opaco } from './opaco.ts';
 import { vestiRegno } from './regno.ts';
 import { aspettoDi, tinge } from './vesti.ts';
@@ -18,13 +18,14 @@ import { corpoDi } from '../gioco/corpi.ts';
 
 /** Quanto può costare la folla, qualità per qualità: qui si ritocca tutto.
  *  triangoli: per tutti gli altri giocatori, ombre comprese. veri: corpi veri quando c'è folla. pochi: fino a tanti giocatori attorno sono tutti veri. ombre: quante figure fanno ombra vera. effetti: abilità altrui accese insieme; colpi: segni di lama altrui al secondo. speciali: in sella, seduti, al lavoro. scena: tutto il quadro, il tetto da non passare */
-export const FOLLA: Record<Qualita, { triangoli: number; veri: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number }> = {
-  bassa: { triangoli: 23_000, veri: 0, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000 },
-  media: { triangoli: 74_000, veri: 2, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000 },
-  alta: { triangoli: 98_000, veri: 3, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_470_000 },
-  ultra: { triangoli: 240_000, veri: 8, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000 },
+export const FOLLA: Record<Qualita, { triangoli: number; /** triangoli garantiti alle figure anche se la scena è già pesante */ minimo: number; veri: number; pochi: number; ombre: number; effetti: number; colpi: number; speciali: number; scena: number }> = {
+  bassa: { triangoli: 23_000, minimo: 18_000, veri: 0, pochi: 2, ombre: 0, effetti: 2, colpi: 4, speciali: 1, scena: 195_000 },
+  media: { triangoli: 74_000, minimo: 37_000, veri: 2, pochi: 4, ombre: 16, effetti: 4, colpi: 10, speciali: 2, scena: 488_000 },
+  alta: { triangoli: 98_000, minimo: 49_000, veri: 3, pochi: 6, ombre: 40, effetti: 7, colpi: 20, speciali: 4, scena: 1_470_000 },
+  ultra: { triangoli: 240_000, minimo: 120_000, veri: 8, pochi: 10, ombre: 90, effetti: 12, colpi: 40, speciali: 8, scena: 3_000_000 },
 };
 export const POSTI = 160;
+/** corpo -> la sua figura con l'armatura pesante (tools/figure.mjs) */ export const PESANTE: Record<string, string | undefined> = { guerriero: 'pesante', guerriera: 'pesante_f', ninja: 'pesante_n', ninja_f: 'pesante_nf' };
 /** passaggio fra figura e corpo vero, secondi */ const RETINO = 0.22;
 
 // ------------------------------------------------ chi ha la figura più ricca
@@ -85,7 +86,8 @@ export class Figura {
   readonly a: Posa = { r0: 0, r1: 0, m: 0 }; b = 0; sotto = 0; sopra = 0; private cala = 0; private prima = '';
   constructor(private mosse: () => Mosse | null) {}
   /** a mani vuote (MANO in index.ts) */ disarmato = false;
-  vesti(s: Pick<SchedaEntita, 'modello' | 'corpo' | 'aspetto' | 'regno'>, corpi: readonly string[]) { const serie = aspettoDi(s.aspetto?.armatura), corpo = corpoDi(s.modello, s.corpo, corpi), mano = corredoDi(s.aspetto?.arma); this.disarmato = !!s.aspetto && (s.aspetto.arma ?? 'mano') === 'mano'; this.corredo = mano === 'sciabola' ? (NASCE_CON[corpo] ?? mano) : mano; this.forma = serie !== null && corpo === 'guerriero' && (!corpi.length || corpi.includes('pesante')) ? 'pesante' : corpo; this.serie = this.forma === 'pesante' ? serie! : -1; this.regno = s.regno === 'umbrar' ? 1 : 0; const g = (n?: number) => Math.max(0, Math.min(9, Math.floor(n ?? 0))); this.piuArma = g(s.aspetto?.piuArma); this.piuArmatura = g(s.aspetto?.piuArmatura); }
+  /** il suo corredo ha questa mossa? */ sa(id: string) { return !this.disarmato && !!this.mosse()?.corredi.get(this.corredo)?.mosse[id]; }
+  vesti(s: Pick<SchedaEntita, 'modello' | 'corpo' | 'aspetto' | 'regno'>, corpi: readonly string[]) { const serie = aspettoDi(s.aspetto?.armatura), corpo = corpoDi(s.modello, s.corpo, corpi), ferro = s.aspetto?.arma ?? 'mano'; this.disarmato = !!s.aspetto && ferro === 'mano'; this.corredo = corredoPer(NASCE_CON[corpo] ?? 'sciabola', ferro === 'mano' ? undefined : ferro); const armata = serie === null ? undefined : PESANTE[corpo]; this.forma = armata && (!corpi.length || corpi.includes(armata)) ? armata : corpo; this.serie = this.forma === corpo ? -1 : serie!; this.regno = s.regno === 'umbrar' ? 1 : 0; const g = (n?: number) => Math.max(0, Math.min(9, Math.floor(n ?? 0))); this.piuArma = g(s.aspetto?.piuArma); this.piuArmatura = g(s.aspetto?.piuArmatura); }
   stato(azione: Azione, vel: number) {
     const prima = this.azione; this.azione = azione; this.vel = vel; if (azione === prima) return; const giu = this.corso?.nome === 'caduta' && this.corso.t < this.corso.durata * 0.7;
     if (azione === 'a_terra') this.mossa('caduta', 0); else if (azione === 'morto') { if (!giu) this.mossa('morte', 0); } else if ((prima === 'morto' || prima === 'a_terra') && this.corso?.nome === 'morte') this.corso = null;
@@ -118,8 +120,8 @@ const OSSA_ORA = `#include <batching_vertex>
 int fId = int(getIndirectIndex(gl_DrawID)), fF = fId / 2; vec4 fP = texelFetch(fDati, ivec2(0, fF), 0), fQ = texelFetch(fDati, ivec2(1, fF), 0); vUno = texelFetch(fDati, ivec2(2, fF), 0); vDue = vec4(fQ.zw, texelFetch(fDati, ivec2(3, fF), 0).x, (fId & 1) == 1 ? 1. : TESTA ? -1. : 0.); // volto e capelli non cambiano mai col grado
 mat3x4 fM = fOsso(aOssa.x, fP, fQ); if (aPeso < .99) fM = fM * aPeso + fOsso(aOssa.y, fP, fQ) * (1. - aPeso);`;
 const COLORE = `uniform highp sampler2D fTinte; uniform vec3 fVivo[6]; flat varying vec4 vUno; flat varying vec4 vDue;\n`;
-const INIZIO = `{ if (vDue.x < .999 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= vDue.x) discard; int s = abs(vDue.w) > .5 ? 0 : int(vDue.y + .5); /* volto, capelli e arma senza tinta */
-  vOro[0] = texelFetch(fTinte, ivec2(0, s), 0); vOro[1] = texelFetch(fTinte, ivec2(1, s), 0); vPia[0] = texelFetch(fTinte, ivec2(2, s), 0); vPia[1] = texelFetch(fTinte, ivec2(3, s), 0); vSto[0] = texelFetch(fTinte, ivec2(4, s), 0); vSto[1] = texelFetch(fTinte, ivec2(5, s), 0); vPat = texelFetch(fTinte, ivec2(6, s), 0); vMat = texelFetch(fTinte, ivec2(8, s), 0).xy; vAlza = texelFetch(fTinte, ivec2(8, s), 0).z; vPat.a *= .6 * (1. - .85 * clamp(vUno.w / 7., 0., 1.)); // la forgia lucida: il verderame se ne va
+const INIZIO = `{ if (vDue.x < .999 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= vDue.x) discard; int s = abs(vDue.w) > .5 ? 0 : int(abs(vDue.y) + .5); /* volto, capelli e arma senza tinta */
+  vOro[0] = texelFetch(fTinte, ivec2(0, s), 0); vOro[1] = texelFetch(fTinte, ivec2(1, s), 0); vPia[0] = texelFetch(fTinte, ivec2(2, s), 0); vPia[1] = texelFetch(fTinte, ivec2(3, s), 0); vSto[0] = texelFetch(fTinte, ivec2(4, s), 0); vSto[1] = texelFetch(fTinte, ivec2(5, s), 0); vPat = texelFetch(fTinte, ivec2(6, s), 0); vMat = texelFetch(fTinte, ivec2(8, s), 0).xy; vAlza = texelFetch(fTinte, ivec2(8, s), 0).z; vPat.a *= .85 * (1. - .85 * smoothstep(5.5, 7., vUno.w)); // la forgia lucida: il verderame se ne va
   cambiaRegno = vUno.x; filoRegno = mix(FILO_S, FILO_U, vUno.x); forzaRegno = vUno.y * .55; }
 `;
 const glsl = (c: THREE.Color) => `vec3(${[c.r, c.g, c.b].map((v) => v.toFixed(3)).join(', ')})`;
@@ -138,6 +140,9 @@ interface Forma { id: number[]; /** triangoli dei quattro livelli */ costo: numb
 interface Arma extends Forma { base: THREE.Vector3; punta: THREE.Vector3 }
 const m0 = new THREE.Matrix4(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), su = new THREE.Vector3(0, 1, 0), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), nero = new THREE.Color();
 
+/** dove finisce un punto dell'arma: fra la posa di adesso (ra) e quella che si spegne (rb), quanto dice k */
+const porta = (m: Float32Array, ra: number, rb: number, k: number, p: THREE.Vector3, su: THREE.Vector3) => { const q = 1 - k; return su.set((m[ra] * p.x + m[ra + 1] * p.y + m[ra + 2] * p.z + m[ra + 3]) * q + (m[rb] * p.x + m[rb + 1] * p.y + m[rb + 2] * p.z + m[rb + 3]) * k, (m[ra + 4] * p.x + m[ra + 5] * p.y + m[ra + 6] * p.z + m[ra + 7]) * q + (m[rb + 4] * p.x + m[rb + 5] * p.y + m[rb + 6] * p.z + m[rb + 7]) * k, (m[ra + 8] * p.x + m[ra + 9] * p.y + m[ra + 10] * p.z + m[ra + 11]) * q + (m[rb + 8] * p.x + m[rb + 9] * p.y + m[rb + 10] * p.z + m[rb + 11]) * k); };
+
 export class Folla {
   readonly radice = new THREE.Group(); pronta = false; mosse: Mosse | null = null; readonly tutte = new Set<Figura>(); private libere = Array.from({ length: POSTI }, (_, i) => POSTI - 1 - i);
   private corpi!: THREE.BatchedMesh; private ombre!: THREE.BatchedMesh; private macchie!: THREE.InstancedMesh; private aloni!: THREE.Mesh; private forme = new Map<string, Forma>(); private armi = new Map<string, Arma>(); private dati = new Float32Array(POSTI * 16); private tDati!: THREE.DataTexture; private serie = new Map<number, number>(); private iA!: THREE.InstancedBufferAttribute; private iB!: THREE.InstancedBufferAttribute; private iC!: THREE.InstancedBufferAttribute; private uAlone = { t: { value: 0 } }; private uSole = { value: new THREE.Vector3(0, 1, 0) }; private caricando: Promise<void> | null = null; private riprova = 0;
@@ -151,7 +156,7 @@ export class Folla {
       this.radice.visible = true; await prepara?.(this.radice); this.mosse.chiedi(man.corredo.nome); this.pronta = true;
     })().catch((e) => { this.caricando = null; this.riprova = performance.now() + 8000; console.warn('folla: figure non ancora pronte', e); }));
   }
-  /** i corpi che hanno una figura, tra quelli che il gioco sa vestire per davvero: figura e corpo vero sono sempre la stessa persona */ get nomi(): readonly string[] { return [...this.forme.keys()].filter((n) => n === 'pesante' || !this.veri || this.veri.includes(n)); }
+  /** i corpi che hanno una figura, tra quelli che il gioco sa vestire per davvero: figura e corpo vero sono sempre la stessa persona */ nomi: readonly string[] = [];
 
   private costruisci(maglie: THREE.SkinnedMesh[], ossa: string[]) {
     const vertici = maglie.reduce((s, m) => s + m.geometry.attributes.position.count, 0), indici = maglie.reduce((s, m) => s + m.geometry.index!.count, 0), veste = maglie[0].material as THREE.MeshStandardMaterial, gambe = ossa.map((o, i) => (/^(pelvis|thigh|calf|foot|ball)/.test(o) ? i : -1)).filter((i) => i >= 0).map((i) => `o == ${i}`).join(' || ');
@@ -167,7 +172,8 @@ export class Folla {
       if (s.name.endsWith('_0')) this.maglie.set(s.name.slice(0, -2), s); const [, nome, l] = /^(.*)_(\d)$/.exec(s.name)!, arma = /presa/.test(ossa[o[0]]), dove = (arma ? this.armi : this.forme) as Map<string, Forma>; let q = dove.get(nome); if (!q) { dove.set(nome, (q = { id: [], costo: [], ombra: [] })); if (arma) Object.assign(q, this.lama(g0, ossa.indexOf('presa_r'), s.skeleton.boneInverses)); }
       q.id[+l] = this.corpi.addGeometry(g); q.ombra[+l] = this.ombre.addGeometry(g); q.costo[+l] = g0.index!.count / 3;
     }
-    const primo = [...this.forme.values()][0].id[3]; for (const b of [this.corpi, this.ombre]) { b.sortObjects = false; b.frustumCulled = false; b.matrixAutoUpdate = false; for (let i = 0; i < POSTI * 2; i++) { b.addInstance(primo); b.setVisibleAt(i, false); } }
+    for (const m of [this.armi, this.maglie] as Map<string, unknown>[]) if (m.has('sciabola')) m.set('spada_ninja', m.get('sciabola')); // stesso ferro, movenze del Ninja
+    this.nomi = [...this.forme.keys()].filter((n) => n.startsWith('pesante') || !this.veri || this.veri.includes(n)); const primo = [...this.forme.values()][0].id[3]; for (const b of [this.corpi, this.ombre]) { b.sortObjects = false; b.frustumCulled = false; b.matrixAutoUpdate = false; for (let i = 0; i < POSTI * 2; i++) { b.addInstance(primo); b.setVisibleAt(i, false); } }
     this.corpi.castShadow = false; this.corpi.receiveShadow = true; this.ombre.castShadow = true; this.ombre.receiveShadow = false; this.ombre.customDepthMaterial = buio;
     this.ombre.onBeforeRender = () => { (this.ombre as unknown as { _multiDrawCount: number })._multiDrawCount = 0; }; // solo ombra: nel quadro non disegna niente
     // le macchie scure ai piedi di chi non fa ombra vera
@@ -186,7 +192,7 @@ export class Folla {
     const pieno = prova.material as THREE.MeshStandardMaterial, vivo = { value: (['solenne', 'umbrar'] as const).flatMap((r) => ([7, 8, 9] as const).map((g) => new THREE.Vector3(...TINTE[r][g].vivo.toArray()))) }, c3 = (c: THREE.Color) => `vec3(${c.toArray().map((v) => v.toFixed(3)).join(', ')})`;
     return (s: Finto) => { // qui lamiere e panni stanno nello stesso materiale: i trucchi di vesti.ts per i soli panni (quelli con i buchi) restano spenti
       const x = { uniforms: {}, vertexShader: s.vertexShader, fragmentShader: s.fragmentShader }; pieno.onBeforeCompile(x as never, null as never); Object.assign(s.uniforms, { fTinte: { value: tela }, fVivo: vivo });
-      s.fragmentShader = COLORE + x.fragmentShader.replace(/uniform (vec4|vec3|vec2|float) (vOro|vPia|vSto|vPat|vCre|vMat|vAlza|filoRegno|forzaRegno|cambiaRegno)/g, '$1 $2').replace(/USE_ALPHATEST/g, 'FOLLA_PANNI').replace('#include <map_fragment>', INIZIO.replace('FILO_S', c3(filo[0])).replace('FILO_U', c3(filo[1])) + '#include <map_fragment>').replace('#include <emissivemap_fragment>', GRADO);
+      s.fragmentShader = COLORE + x.fragmentShader.replace(/uniform (vec4|vec3|vec2|float) (vOro|vPia|vSto|vPat|vCre|vMat|vAlza|filoRegno|forzaRegno|cambiaRegno)/g, '$1 $2').replace(/#ifdef ORLI_ARGENTO\n#ifdef \w+\n[^#]*#else\n([^#]*)#endif\n#endif/, 'if (vDue.y < -.5) { $1 }').replace('vec4 o = mix(', 'float mia = smoothstep(.3, .7, texture2D(metalnessMap, vMetalnessMapUv).r); vPat.a *= mia; vec4 o = mix(').replace('tOro *= 1. - fondo * vPat.a;', 'tOro *= 1. - fondo * vPat.a; tLam *= mia;').replace(/(tOro|tLam|tSto) \* ([ops])\.a\)/g, '$1 * $2.a * mia)').replace(/USE_ALPHATEST/g, 'FOLLA_PANNI').replace('#include <map_fragment>', INIZIO.replace('FILO_S', c3(filo[0])).replace('FILO_U', c3(filo[1])) + '#include <map_fragment>').replace('#include <emissivemap_fragment>', GRADO);
     };
   }
   /** Un'immagine sola con figure diverse vicine: le versioni piccole si fermano alla terza, se no i colori si mescolano. In qualità bassa si parte dalla metà. */
@@ -218,11 +224,11 @@ export class Folla {
     for (const f of this.tutte) {
       const via = (f as { via?: boolean }).via, acceso = this.sa(f); if (via) { f.velo = Math.max(0, f.velo - dt / RETINO); if (f.velo <= 0) { this.molla(f); this.tutte.delete(f); continue; } } else if (acceso) f.velo += Math.max(-dt / RETINO, Math.min(dt / RETINO, f.meta - f.velo));
       const disegna = acceso && f.vista && (f.velo > 0 || f.ombra); if (!disegna) { this.molla(f); continue; } if (f.posto < 0) { if (!this.libere.length) continue; f.posto = this.libere.pop()!; }
-      const i = f.posto, q = i * 16, forma = this.forme.get(f.forma)!, arma = f.disarmato ? undefined : this.armi.get(f.corredo), c = i * 2, vede = f.velo > 0; d[q] = f.a.r0; d[q + 1] = f.a.r1; d[q + 2] = f.livello > 1 && f.distanza > 25 ? 0 : f.a.m; d[q + 3] = f.sotto; d[q + 4] = f.b; d[q + 5] = f.sopra; d[q + 6] = f.velo; d[q + 7] = this.serie.get(f.serie) ?? 0; d[q + 8] = f.regno; d[q + 9] = f.nemico; d[q + 10] = f.piuArma; d[q + 11] = f.piuArmatura; d[q + 12] = f.lampo;
+      const i = f.posto, q = i * 16, forma = this.forme.get(f.forma)!, arma = f.disarmato ? undefined : this.armi.get(f.corredo), c = i * 2, vede = f.velo > 0; d[q] = f.a.r0; d[q + 1] = f.a.r1; d[q + 2] = f.livello > 1 && f.distanza > 25 ? 0 : f.a.m; d[q + 3] = f.sotto; d[q + 4] = f.b; d[q + 5] = f.sopra; d[q + 6] = f.velo; d[q + 7] = (this.serie.get(f.serie) ?? 0) * (f.forma.startsWith('pesante_n') ? -1 : 1); /* sotto zero: orli d'argento */ d[q + 8] = f.regno; d[q + 9] = f.nemico; d[q + 10] = f.piuArma; d[q + 11] = f.piuArmatura; d[q + 12] = f.lampo;
       if (vede) { this.metti(this.corpi, c, forma.id[f.livello], f.matrice); if (arma) this.metti(this.corpi, c + 1, arma.id[f.livello], f.matrice); } this.corpi.setVisibleAt(c, vede); this.corpi.setVisibleAt(c + 1, vede && !!arma);
       if (f.ombra) { ombre = true; this.metti(this.ombre, c, forma.ombra[2], f.matrice); if (arma) this.metti(this.ombre, c + 1, arma.ombra[2], f.matrice); } this.ombre.setVisibleAt(c, f.ombra); this.ombre.setVisibleAt(c + 1, f.ombra && !!arma);
       if (!vede) continue; const e = f.matrice.elements; if (!f.ombra && f.distanza < 60) { const x = e[12], z = e[14], y = this.altezza(x, z), giu = f.corso?.nome === 'morte' || f.corso?.nome === 'caduta' ? 1.5 : 1; v0.set(this.altezza(x - 0.35, z) - this.altezza(x + 0.35, z), 0.7, this.altezza(x, z - 0.35) - this.altezza(x, z + 0.35)).normalize(); const k = f.velo * Math.max(0.2, 1 - Math.max(0, e[13] - y)); m0.compose(v1.set(x, y + 0.03, z), q0.setFromUnitVectors(su, v0), s0.set(1.25 * k * giu, 1, 1.1 * k * giu)); this.macchie.setMatrixAt(macchie++, m0); }
-      if (f.piuArma >= 7 && arma && f.distanza < 45) { const mani = this.mosse!.mani, ra = f.a.r0 * 12, rb = f.b * 12, k = f.sopra, da = (p: THREE.Vector3, r: number) => mani[r] * p.x + mani[r + 1] * p.y + mani[r + 2] * p.z + mani[r + 3], porta = (p: THREE.Vector3, su: THREE.Vector3) => su.set(da(p, ra) * (1 - k) + da(p, rb) * k, da(p, ra + 4) * (1 - k) + da(p, rb + 4) * k, da(p, ra + 8) * (1 - k) + da(p, rb + 8) * k).applyMatrix4(f.matrice), g = f.piuArma as 7 | 8 | 9, col = nero.copy(TINTE[f.regno ? 'umbrar' : 'solenne'][g][g === 9 ? 'cuore' : 'vivo']).multiplyScalar((g === 7 ? 0.42 : g === 8 ? 0.8 : 0.95) * f.velo * Math.min(1, (45 - f.distanza) / 12)); porta(arma.base, v0); porta(arma.punta, v1); this.iA.setXYZW(aloni, v0.x, v0.y, v0.z, g === 9 ? 0.17 : g === 8 ? 0.13 : 0.1); this.iB.setXYZW(aloni, v1.x, v1.y, v1.z, (f.posto * 0.137) % 1); this.iC.setXYZW(aloni, col.r, col.g, col.b, 1); aloni++; }
+      if (f.piuArma >= 7 && arma && f.distanza < 45 && f.corredo !== 'arco') { const mani = this.mosse!.mani, ra = f.a.r0 * 12, rb = f.b * 12, k = f.sopra, g = f.piuArma as 7 | 8 | 9, col = nero.copy(TINTE[f.regno ? 'umbrar' : 'solenne'][g][g === 9 ? 'cuore' : 'vivo']).multiplyScalar((g === 7 ? 0.42 : g === 8 ? 0.8 : 0.95) * f.velo * Math.min(1, (45 - f.distanza) / 12)); porta(mani, ra, rb, k, arma.base, v0).applyMatrix4(f.matrice); porta(mani, ra, rb, k, arma.punta, v1).applyMatrix4(f.matrice); this.iA.setXYZW(aloni, v0.x, v0.y, v0.z, g === 9 ? 0.17 : g === 8 ? 0.13 : 0.1); this.iB.setXYZW(aloni, v1.x, v1.y, v1.z, (f.posto * 0.137) % 1); this.iC.setXYZW(aloni, col.r, col.g, col.b, 1); aloni++; }
     }
     this.macchie.count = macchie; this.macchie.visible = macchie > 0; this.macchie.instanceMatrix.needsUpdate = true; (this.aloni.geometry as THREE.InstancedBufferGeometry).instanceCount = aloni; this.aloni.visible = aloni > 0; for (const a of [this.iA, this.iB, this.iC]) { a.clearUpdateRanges(); a.addUpdateRange(0, aloni * 4); a.needsUpdate = aloni > 0; }
     this.tDati.needsUpdate = true; this.ombre.visible = ombre; this.corpi.visible = this.tutte.size > 0;

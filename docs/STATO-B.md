@@ -86,7 +86,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 - **Missioni, ritocchi dopo il voto 87 (25/12)**: la scheda del pezzo in premio sta dentro il dialogo (due righe, un tocco la apre intera) e la X resta libera; titoli, segno del ceppo ed etichette dei segni più leggibili.
 - **Carta della Valle (25/12)**: minimappa e mappa grande usano la carta dipinta della parte A, scaricata dopo l'ingresso (291 KB). Il conto che teneva occupato il processore e bloccava il gioco non c'è più: aprire la carta non ferma la pagina e il primo disegno costa 1 ms. Senza immagine si disegna dai dati, pezzo più lungo 4,2 ms. Le prove dell'interfaccia non chiedono più una carta finta.
-- **Carta, ritocchi dopo il voto 81 (25/12)**: due cartellini non si coprono mai; a carta intera il Borgo è un segno solo con la missione più urgente e la propria freccia sopra a tutto; da vicino si vedono tetti, portale e steccati nitidi; sul telefono di lato la carta è intera senza scorrere e i pulsanti stanno fuori. Aspetta il nuovo voto.
+- **Carta, ritocchi dopo il voto 81 (25/12)**: due cartellini non si coprono mai; a carta intera il Borgo è un segno solo con la missione più urgente e la propria freccia sopra a tutto; da vicino si vedono tetti, portale e steccati nitidi; sul telefono di lato la carta è intera senza scorrere e i pulsanti stanno fuori. **Voto 88**; poi tetti caldi e grandi come nel mondo, "Vai qui" pulsante vero sotto la carta, ogni persona col suo segno sempre toccabile.
 - **Segni e telefono (25/12)**: i segni delle missioni e delle cose stanno accanto al nome quando sopra c'è il nome di un altro; il tasto per saltare torna a 10 punti dalla terza abilità; due numeri nati insieme non si coprono. Peso d'ingresso misurato: 9,65-9,93 MB su 12.
 
 ## Non fatto
@@ -104,3 +104,6 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.
 5. **Quanti se ne vedono nella folla**: proposta 120 (docs/29, n. 29, con le misure a più valori).
 6. **Se il server cade** si perdono fino a 60 secondi di caccia (gli oggetti rari e il Fabbro si salvano subito).
+
+## Giro giocato nel browser (25/12, 12:10 UTC)
+Computer e telefono: dal villaggio alla Pietra Mistica tutto riuscito. La sola parte della Pietra è stata ripetuta: 16 su 16 su tutti e due. Prima falliva perché la Pietra era caduta a 700 metri e il giocatore automatico aveva solo 120 secondi per arrivarci a piedi; ora il tempo segue la distanza. Interfaccia 192, zone 107, sfere 36, carta 72, mestieri 195: tutte riuscite. Nota di gioco: un Guerriero di livello 17 da solo può morire contro i guardiani di una Pietra di livello 15.

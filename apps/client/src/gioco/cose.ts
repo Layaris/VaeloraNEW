@@ -9,13 +9,15 @@ import { caricaModello } from '../grafica/carica.ts';
 import { MOSSE_PAESANI } from '../personaggi/mosse-paesani.ts';
 
 const DOVE = 'modelli/cose/', VOLO = 0.62, LONTANO = 70, STOFFE = /^bancarella_stoffe_(\d+)$/;
+/** vene ed erbe hanno una copia leggera accanto (<nome>_lontano.glb): si usa oltre VICINO metri, e quella intera si scarica solo quando ci si avvicina */
+const LEGGERE = /^(vena|erba)_/, VICINO = 25;
 const LACCIO: Record<Rarita, number> = { comune: 0x8a7a5c, fine: 0x2f7de0, raro: 0x9a4be0, leggendario: 0xf08a1c };
 /** il modello di una cosa: il suo nome intero, o la famiglia (vena_ferro_nero -> vena_ferro -> vena); null se non c'è ancora */
 export function modelloDi(nome: string, elenco: readonly string[]): string | null { for (let n = nome; n; n = n.slice(0, Math.max(0, n.lastIndexOf('_')))) if (elenco.includes(n)) return n; return null; }
 /** altezza del salto di ciò che cade: un arco e un rimbalzo piccolo */
 export const salto = (k: number) => (k >= 1 ? 0 : k < 0.72 ? 1.15 * 4 * (k / 0.72) * (1 - k / 0.72) + 0.9 * (1 - k / 0.72) : 0.16 * 4 * ((k - 0.72) / 0.28) * (1 - (k - 0.72) / 0.28));
 
-interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean }
+interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean; /** le due copie del modello, appena arrivano */ forme?: { intera?: THREE.Object3D; lontano?: THREE.Object3D; chiesta?: boolean } }
 
 export class Cose {
   private vive = new Map<IdEntita, Cosa>(); private elenco: Promise<string[]> | null = null; private t = 0; private tempo = { value: 0 };
@@ -35,19 +37,27 @@ export class Cose {
     const c: Cosa = { nodo, s, y, da: s.tipo === 'bottino' ? da : null, nata: this.t }; nodo.position.set(x, y, z); nodo.rotation.y = s.tipo === 'bottino' ? s.id * 2.4 : s.dir; this.scena.add(nodo); this.vive.set(s.id, c);
     if (s.tipo === 'bottino') { nodo.add(this.fagotto(s.rarita ?? 'comune')); nodo.scale.setScalar(s.rarita === 'leggendario' ? 1.3 : s.rarita === 'raro' ? 1.15 : 1); return; }
     if (pesca) { const m = new THREE.Mesh(this.piano, this.onde); m.scale.setScalar(3); m.renderOrder = 6; nodo.add(m); return; }
+    if (LEGGERE.test(s.modello)) { c.forme = {}; this.segna(c); void this.leggera(c); return; }
     this.segna(c); void this.vesti(c, banco ? commercio.bancarella.colori[+banco[1]] : undefined);
   }
-  via(id: IdEntita) { const c = this.vive.get(id); if (!c) return; c.via = true; this.scena.remove(c.nodo); this.vive.delete(id); }
-  svuota() { for (const id of [...this.vive.keys()]) this.via(id); }
+  via(id: IdEntita) { const c = this.vive.get(id); if (!c) return; c.via = true; this.vive.delete(id); if (LEGGERE.test(c.s.modello)) this.svanite.push({ n: c.nodo, da: this.t }); else this.scena.remove(c.nodo); } /** pianta colta o vena finita: si ritira in mezzo secondo invece di sparire di colpo */ private svanite: { n: THREE.Object3D; da: number }[] = [];
+  svuota() { for (const id of [...this.vive.keys()]) this.via(id); for (const q of this.svanite) this.scena.remove(q.n); this.svanite = []; }
   aggiorna(t: number, occhio: THREE.Vector3) {
-    this.t = t; this.tempo.value = t; for (const c of this.vive.values()) {
-      const n = c.nodo; n.visible = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z) < LONTANO; if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
+    this.t = t; this.tempo.value = t; if (this.svanite.length) this.svanite = this.svanite.filter((q) => { const k = 1 - (t - q.da) / 0.5; if (k <= 0) { this.scena.remove(q.n); return false; } q.n.scale.set(k, k * k, k); return true; }); for (const c of this.vive.values()) {
+      const n = c.nodo, d = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z); n.visible = d < LONTANO; if (c.forme && n.visible) this.scegli(c, d); if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
       if (c.da) { const k = (t - c.nata) / VOLO, q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z); n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? (1 - q) * 5 : 0; if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
       if (c.segno) { c.segno.rotation.y = t * 1.6 + c.s.id; c.segno.position.y = 1.15 + Math.sin(t * 2.1 + c.s.id) * 0.06; }
     }
   }
   /** finché il modello non c'è: una gemma d'oro sospesa sopra un cerchio di luce */
   private segna(c: Cosa) { const g = new THREE.Mesh(this.gemma, this.oro), a = new THREE.Mesh(this.piano, this.anello); a.scale.setScalar(1.3); a.position.y = 0.06; a.renderOrder = 6; c.segno = g; c.nodo.add(g, a); }
+  /** da lontano la copia leggera; se manca si carica subito quella intera */
+  private async leggera(c: Cosa) {
+    try { const g = (await caricaModello(DOVE + c.s.modello + '_lontano.glb')).scene.clone(true); if (c.via || c.forme!.intera) return; g.traverse((o) => { o.receiveShadow = true; }); c.forme!.lontano = g; c.nodo.clear(); c.segno = undefined; c.nodo.add(g); }
+    catch { this.intera(c); }
+  }
+  private intera(c: Cosa) { const f = c.forme!; if (f.chiesta) return; f.chiesta = true; void this.vesti(c).then(() => { if (!c.via && !c.segno) { f.intera = c.nodo.children[0]; if (f.lontano) { c.nodo.add(f.lontano); f.lontano.visible = false; } } }); }
+  private scegli(c: Cosa, d: number) { const f = c.forme!; if (d < VICINO) this.intera(c); if (f.intera && f.lontano) { const via = f.intera.visible ? d > VICINO + 3 : d > VICINO; f.intera.visible = !via; f.lontano.visible = via; } }
   private async vesti(c: Cosa, stoffa?: string) {
     this.elenco ??= fetch(DOVE + 'elenco.json').then((r) => (r.ok ? r.json() : [])).catch(() => []); const nome = modelloDi(c.s.modello, await this.elenco); if (!nome || c.via) return;
     try {

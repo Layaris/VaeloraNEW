@@ -9,7 +9,7 @@ const INGOMBRI: Record<string, [number, number] | number> = {
   casa_alta: [5.8, 5.1], padiglione: [5.2, 4.2], casa_bassa: [4.5, 3.3], tettoia: [1.3, 0.9], stendardo: 0.42, lanterna: 0.62, bancarella: [2.45, 1.75], tavolo: [0.95, 0.5], casse: 0.85, giare: 0.65, botti: 0.7, sacchi: 0.55, pozzo: 1.0, carretto: [1.2, 0.75],
   staccionata: [1.05, 0.14], paletto: 0.18, muretto: [2.02, 0.32], cavalletto: [0.6, 0.35], roccia_a: 1.05, roccia_b: 1.05, roccia_c: 1.05,
   rovina_colonna: 0.6, rovina_moncone: 0.6, rovina_blocchi: 1.0, segnavia: 0.2, rastrelliera: [1.05, 0.4], catasta: [1.0, 0.5], ceppo: 0.42, cesti: 0.6, mola: 0.5, tronco_caduto: [2.4, 0.7], tana: [6.2, 3.4], albero_secco: 0.5,
-  nido: 0.75, manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], tenda_giu: [2, 2.4], colonna_alta: 0.72, colonna_bassa: 0.72, colonna_giu: [2.9, 0.5], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, insegna: 0.3, sacco: 0.55, porta_cripta: [3.4, 1.4],
+  manichino: 0.32, solco: 0, torre: [1.7, 1.7], tenda: [1.9, 2.4], tenda_giu: [2, 2.4], colonna_alta: 0.72, colonna_bassa: 0.72, colonna_giu: [2.9, 0.5], cedro_nero: 2.7, monolite: [0.85, 0.5], monolite_b: [0.85, 0.5], lastra: [1.3, 0.7], guglia_nera: 1.9, falo: 0, cova: 0.5, insegna: 0.3, sacco: 0.55, porta_cripta: [3.4, 1.4],
 };
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });

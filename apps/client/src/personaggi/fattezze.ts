@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Fattezze } from '@vaelora/protocol';
+import { conTaglio, DA_QUI, TAGLI, tagliDi } from './tagli.ts';
 import type { ModelloPersonaggio } from './index.ts';
 
 /** Uno spostamento: dove (lato, altezza, davanti: metri sul Guerriero; il lato vale per tutti e due), quanto è largo, dove va. `scala` allarga o stringe attorno al punto (occhi). */
@@ -24,7 +25,7 @@ export const TINTE_CAPELLI = [null, '#2b1912', '#5a3520', '#a9834e', '#74301c', 
 export const CARNAGIONI: readonly (readonly [number, number, number] | null)[] = [null, [1.12, 1.16, 1.2], [0.74, 0.66, 0.6], [0.44, 0.36, 0.32]];
 const buono = (n: number | undefined, quanti: number) => (Number.isInteger(n) && n! >= 0 && n! < quanti ? n! : 0);
 /** quello che arriva dalla rete può essere vecchio o sbagliato: fuori misura vale il primo */
-export const fattezzeBuone = (f?: Fattezze): Required<Fattezze> => ({ volto: buono(f?.volto, VOLTI.length), capelli: buono(f?.capelli, 3), tinta: buono(f?.tinta, TINTE_CAPELLI.length), pelle: buono(f?.pelle, CARNAGIONI.length) });
+export const fattezzeBuone = (f?: Fattezze): Required<Fattezze> => ({ volto: buono(f?.volto, VOLTI.length), capelli: buono(f?.capelli, TAGLI), tinta: buono(f?.tinta, TINTE_CAPELLI.length), pelle: buono(f?.pelle, CARNAGIONI.length) });
 
 /** sui corpi di donna gli stessi spostamenti, più leggeri */ const LEI = 0.62;
 const TESTA = /^(head|capo_|capelli_)/, ALTEZZA_TESTA = 1.701, a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3(), n = new THREE.Vector3();
@@ -39,8 +40,8 @@ export function sposta(p: THREE.Vector3, mire: readonly Mira[], esce = new THREE
 function aMetri(m: THREE.SkinnedMesh, i: number) { const o = m.skeleton.bones[i]; o.updateWorldMatrix(true, false); const k = ALTEZZA_TESTA / o.matrixWorld.elements[13]; return new THREE.Matrix4().makeScale(k, k, k).multiply(o.matrixWorld).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix); }
 const forme = new WeakMap<THREE.BufferGeometry, Map<number, THREE.BufferGeometry>>();
 /** la stessa rete con un altro volto: tutto condiviso tranne posizioni e luci della testa. Si fa una volta per volto e per livello, poi la usano tutti. */
-export function conVolto(m: THREE.SkinnedMesh, volto: number): THREE.BufferGeometry {
-  const g = m.geometry, mire = VOLTI[volto]?.mire; if (!mire?.length) return g; let v = forme.get(g); if (!v) forme.set(g, (v = new Map())); let r = v.get(volto); if (r) return r;
+export function conVolto(m: THREE.SkinnedMesh, volto: number, g = m.geometry): THREE.BufferGeometry {
+  const mire = VOLTI[volto]?.mire; if (!mire?.length) return g; let v = forme.get(g); if (!v) forme.set(g, (v = new Map())); let r = v.get(volto); if (r) return r;
   const i = m.skeleton.bones.findIndex((o) => o.name === 'head'); if (i < 0) return g; r = new THREE.BufferGeometry(); r.setIndex(g.index); for (const k of Object.keys(g.attributes)) r.setAttribute(k, g.attributes[k]); r.groups = g.groups; r.userData = g.userData; r.boundingSphere = g.boundingSphere; r.boundingBox = g.boundingBox;
   const su = aMetri(m, i), forza = m.skeleton.bones[i].matrixWorld.elements[13] < 1.65 ? LEI : 1, giu = su.clone().invert(), nm = new THREE.Matrix3().getNormalMatrix(su), nmi = nm.clone().invert();
   const p = g.attributes.position.clone(), l = g.attributes.normal.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, testa = m.skeleton.bones.map((o) => TESTA.test(o.name)), h = 5e-4;
@@ -54,11 +55,12 @@ export function conVolto(m: THREE.SkinnedMesh, volto: number): THREE.BufferGeome
 }
 
 /** per ogni punto: quanto è capelli e quanto può essere pelle. Il colore dipinto decide il resto nello shader */
-function segnaZone(m: THREE.SkinnedMesh, stoffe: boolean) {
-  const g = m.geometry; if (g.attributes.aZona) return; const i = m.skeleton.bones.findIndex((o) => o.name === 'head'), p = g.attributes.position, z = new Uint8Array(p.count * 2), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, su = i < 0 ? new THREE.Matrix4() : aMetri(m, i);
+function segnaZone(m: THREE.SkinnedMesh, stoffe: boolean, g = m.geometry) {
+  if (g.attributes.aZona) return; const daQui = stoffe ? (g.userData[DA_QUI] as number | undefined) ?? Infinity : Infinity; const i = m.skeleton.bones.findIndex((o) => o.name === 'head'), p = g.attributes.position, z = new Uint8Array(p.count * 2), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, su = i < 0 ? new THREE.Matrix4() : aMetri(m, i);
   const nomi = m.skeleton.bones.map((o) => o.name), testa = nomi.map((o) => TESTA.test(o)), nuda = nomi.map((o) => /^(head|capo_|neck|clavicle|spine_03|upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)/.test(o));
   for (let j = 0; j < p.count; j++) { let t = 0, u = 0; for (let c = 0; c < 4; c++) { const o = si.getComponent(j, c), w = sw.getComponent(j, c); if (testa[o]) t += w; if (nuda[o]) u += w; }
     if (t > 0.02 && !stoffe) { a.fromBufferAttribute(p, j).applyMatrix4(su); t *= Math.max(THREE.MathUtils.smoothstep(a.y, 1.775, 1.795), (1 - THREE.MathUtils.smoothstep(a.z, 0.055, 0.085)) * THREE.MathUtils.smoothstep(a.y, 1.70, 1.74)); } // sul viso restano com'è: occhi, ciglia, sopracciglia
+    if (j >= daQui) t = 1; // i capelli lunghi sulla schiena seguono la schiena, ma sono capelli
     z[j * 2] = Math.min(1, t) * 255; z[j * 2 + 1] = stoffe ? 0 : Math.min(1, u) * 255; }
   g.setAttribute('aZona', new THREE.BufferAttribute(z, 2, true));
 }
@@ -75,11 +77,15 @@ function conColori(m: THREE.MeshStandardMaterial, tinta: number, pelle: number):
   ${stoffe ? '' : 'float rg = q.r / max(q.g, 1e-4), gb = q.g / max(q.b, 1e-4), pel = vZona.y * smoothstep(1.25, 1.5, rg) * smoothstep(3.2, 2.5, rg) * smoothstep(1.02, 1.12, gb) * smoothstep(2.1, 1.8, gb) * smoothstep(.05, .10, l); diffuseColor.rgb *= mix(vec3(1.), fPelle, pel * (1. - h));'} }`); };
   r.customProgramCacheKey = () => chiave + 'fattezze'; vestiti.set(k, r); return r;
 }
+/** lo stesso viso su un'altra maglia di quel corpo (la testa ritagliata sotto l'armatura): la forma, e le zone che servono ai colori. Il materiale lo mette chi veste. */
+export function comeIlViso(m: THREE.SkinnedMesh, f: Fattezze | undefined, corpo: string, livello: number, /** sotto l'armatura pesante */ pesante = false): THREE.BufferGeometry {
+  const { volto, capelli, tinta, pelle } = fattezzeBuone(f); if (!volto && !capelli && !tinta && !pelle) return m.geometry; const g = capelli ? conTaglio(m, capelli, livello, tagliDi(corpo), aMetri, pesante ? corpo : undefined) : m.geometry; segnaZone(m, (m.material as THREE.MeshStandardMaterial).alphaTest > 0, g); return conVolto(m, volto, g);
+}
 const copie = new WeakMap<THREE.Object3D, Map<string, THREE.Object3D>>();
 /** lo stesso modello con un altro viso: stesse ossa, stesse mosse, stesse immagini */
 export function conFattezze(modello: ModelloPersonaggio, f?: Fattezze): ModelloPersonaggio {
-  const { volto, tinta, pelle } = fattezzeBuone(f); if (!volto && !tinta && !pelle) return modello; const chiave = `${volto}|${tinta}|${pelle}`;
-  const copia = (l: THREE.Object3D) => { let v = copie.get(l); if (!v) copie.set(l, (v = new Map())); let r = v.get(chiave); if (r) return r; const maglie: THREE.SkinnedMesh[] = [], prime: THREE.SkinnedMesh[] = []; r = clone(l); l.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) prime.push(o as THREE.SkinnedMesh); }); r.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) maglie.push(o as THREE.SkinnedMesh); });
-    prime.forEach((m, i) => { const mat = m.material as THREE.MeshStandardMaterial, stoffe = mat.alphaTest > 0; segnaZone(m, stoffe); maglie[i].geometry = conVolto(m, volto); if (tinta || pelle) maglie[i].material = conColori(mat, tinta, pelle); }); v.set(chiave, r); return r; };
-  return { ...modello, get livelli() { return modello.livelli.map(copia); } };
+  const { volto, capelli, tinta, pelle } = fattezzeBuone(f), viso = { volto, capelli, tinta, pelle }; if (!volto && !capelli && !tinta && !pelle) return modello; const chiave = `${volto}|${capelli}|${tinta}|${pelle}`;
+  const copia = (l: THREE.Object3D, livello: number) => { let v = copie.get(l); if (!v) copie.set(l, (v = new Map())); const c = `${chiave}|${livello}`; let r = v.get(c); if (r) return r; const maglie: THREE.SkinnedMesh[] = [], prime: THREE.SkinnedMesh[] = []; r = clone(l); l.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) prime.push(o as THREE.SkinnedMesh); }); r.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) maglie.push(o as THREE.SkinnedMesh); });
+    prime.forEach((m, i) => { const mat = m.material as THREE.MeshStandardMaterial; maglie[i].geometry = comeIlViso(m, viso, modello.id, livello); if (tinta || pelle) maglie[i].material = conColori(mat, tinta, pelle); }); v.set(c, r); return r; };
+  return { ...modello, viso, get livelli() { return modello.livelli.map(copia); } };
 }

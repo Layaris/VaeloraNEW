@@ -382,7 +382,32 @@ def falo():
         for e in (-1, 1): p = c + u * e * l * .34 + f_ * r * .92; m.tingi('#8d8478'); palla(m, p + A3(0, .035, 0), .075, 'ferro', (1.2, .7, 1), (5, 8), .16, g_ * 2 + e + 1, tinta=.5)    # sassi che lo tengono fermo
     m.tingi(); return m, dict(ao=.5, lato=1024)
 
-COSE = dict(gallina_nera=gallina_nera, bancarella_stoffe=bancarella_stoffe, cassa=cassa, ceppo=ceppo, resina=resina, traccia=traccia, bastone=bastone, biglietto=biglietto, indizio=indizio, manichino=manichino, carro=carro, vena_rame=vena_rame, vena_argento=vena_argento, vena_ferro_nero=vena_ferro_nero, erba_salvia_del_borgo=erba_salvia_del_borgo, erba_menta_di_fiume=erba_menta_di_fiume, erba_radice_di_giada=erba_radice_di_giada, erba_fior_di_brace=erba_fior_di_brace, erba_muschio_lunare=erba_muschio_lunare, falo=falo)
+def cova():
+    """Il nido accanto all'Allevatrice: un cesto intrecciato su un ceppo basso, paglia, e un uovo per ognuna delle quattro rarità dei famigli."""
+    m = Cosa(83); q = m.r
+    m.tingi('#8d7355'); m.tornio([(0, .0), (.40, .0), (.33, .10), (.30, .30), (.315, .40)], 16, 'corteccia', tinta=.42, tappo=False); m.tingi('#c2a77e'); m.tornio([(.315, .40), (.16, .412), (0, .408)], 16, 'legno', tinta=.55, tappo=False)
+    for k in range(4): a = k * 1.6 + .5; m.tingi('#8d7355'); m.trave((.27 * np.sin(a), .10, .27 * np.cos(a)), (.52 * np.sin(a), -.03, .52 * np.cos(a)), .13, .12, strato='corteccia', smusso=.4, tinta=.4)      # le radici del ceppo
+    y0, H = .40, .23; raggio = lambda t: .27 + .15 * np.sin(t * 1.35)
+    m.tingi('#4a3622'); m.tornio([(raggio(t) - .022, y0 + H * t) for t in np.linspace(0, 1, 6)], 24, 'tela', tinta=.3, tappo=False)      # il buio dietro all'intreccio
+    n = 22
+    for j in range(8):                                                                  # giri di vimini che passano davanti e dietro alle stecche
+        t = (j + .5) / 8; a = np.linspace(0, 2 * np.pi, n * 2 + 1); r = raggio(t) + .013 * np.cos(a * n / 2 * 2 + np.pi * j) ; corda(m, np.stack([r * np.sin(a), 0 * a + y0 + H * t, r * np.cos(a)], -1), .0165, ('#a8804a', '#94703f', '#b98f56')[j % 3], 5)
+    for k in range(n // 2 * 2): a = k * 2 * np.pi / n; corda(m, np.array([[raggio(t) * np.sin(a), y0 + H * t, raggio(t) * np.cos(a)] for t in np.linspace(0, 1, 4)]), .011, '#7d5d33', 4)
+    for g in range(3): a = np.linspace(0, 2 * np.pi, 49); r = raggio(1) + .016 * np.cos(a * 9 + g * 2.094); corda(m, np.stack([r * np.sin(a), y0 + H + .012 + .016 * np.sin(a * 9 + g * 2.094), r * np.cos(a)], -1), .019, ('#b98f56', '#a8804a', '#94703f')[g], 5)      # l'orlo a treccia
+    m.tingi('#a98a4c'); palla(m, (0, y0 + H - .065, 0), .36, 'paglia', (1, .16, 1), (6, 20), .05, 3, tinta=.4)
+    for k in range(34): a = k * 2.399; r = .33 * ((k + .5) / 34) ** .5; ciuffo(m, (r * np.sin(a), y0 + H - .025, r * np.cos(a)), (np.sin(a + 1.2), .35 + .5 * (r > .27), np.cos(a + 1.2)), .17, 7, k, ('#d2b065', '#bf9a50', '#e0c27c')[k % 3], .5, .005)
+    for (x, z, g, col, mac, gi) in ((-.135, .10, .112, '#ece4d2', '#9a7a55', .20), (.145, .115, .120, '#8f5fd0', '#e6d0ff', -.25), (.115, -.135, .126, '#e0527a', '#ffd9b0', .15), (-.12, -.135, .138, '#e88a2c', '#fff0b8', -.12)):
+        c = A3(x, y0 + H + g * .72, z); su = unit(A3(gi, 1, .35 * gi + .10 * np.sign(z))); L = unit(np.cross(su, A3(0, 0, 1))); F = np.cross(L, su); b, a = np.meshgrid(np.linspace(-np.pi / 2, np.pi / 2, 13), np.linspace(0, 2 * np.pi, 21), indexing='ij')
+        def pelle(b, a, alza=0.): h = np.sin(b); r = (g + alza) * np.cos(b) * (1 - .17 * h); return c + (r * np.sin(a))[..., None] * L + ((g * 1.32 + alza) * h)[..., None] * su + (r * np.cos(a))[..., None] * F
+        m.tingi(col); m.rete(pelle(b, a), np.stack([a, b], -1) * g, 'ambra' if col != '#ece4d2' else 'carta', .62)
+        for k in range(22):                                                             # macchie: più fitte in basso, piccole in alto
+            h = q.uniform(-.7, 1.25); w = q.uniform(0, 6.28); e = q.uniform(.05, .15) * (1.25 - .5 * h); t_ = np.linspace(0, 2 * np.pi, 8)[:-1]; e_ = e * (1 + .3 * np.sin(t_ * 2 + k)); P = np.vstack([pelle(np.array([h]), np.array([w]), .0022), pelle(h + e_ * np.sin(t_), w + e_ * np.cos(t_) / max(np.cos(h), .3), .0016)])
+            m.tingi(mac); m.grezzo(P, np.zeros((8, 2)), [[0, 1 + i, 1 + (i + 1) % 7] for i in range(7)], 'carta', .6)
+        for k in range(9): w = k * .698; d = np.sin(w) * L + np.cos(w) * F; ciuffo(m, c - su * g * .62 + d * g * .95, d + A3(0, .5, 0), .10, 5, k + int(g * 1e4), '#d2b065', .4, .0045)      # sta affondato nella paglia
+    for k in range(6): a = k * 1.05 + .3; ciuffo(m, (.47 * np.sin(a), .02, .47 * np.cos(a)), (np.sin(a), .1, np.cos(a)), .16, 5, 90 + k, '#c9a558', .6, .005)
+    m.tingi(); return m, dict(ao=.4, lato=512)
+
+COSE = dict(cova=cova, gallina_nera=gallina_nera, bancarella_stoffe=bancarella_stoffe, cassa=cassa, ceppo=ceppo, resina=resina, traccia=traccia, bastone=bastone, biglietto=biglietto, indizio=indizio, manichino=manichino, carro=carro, vena_rame=vena_rame, vena_argento=vena_argento, vena_ferro_nero=vena_ferro_nero, erba_salvia_del_borgo=erba_salvia_del_borgo, erba_menta_di_fiume=erba_menta_di_fiume, erba_radice_di_giada=erba_radice_di_giada, erba_fior_di_brace=erba_fior_di_brace, erba_muschio_lunare=erba_muschio_lunare, falo=falo)
 
 # ------------------------------------------------------------------ cottura
 def cuoci(nome, tex, lav, prova=False):

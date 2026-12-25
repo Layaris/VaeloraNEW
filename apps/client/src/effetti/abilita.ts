@@ -32,7 +32,7 @@ export class Effetti {
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
     this.particelle = new Particelle(scena, massimo); this.forme = new Forme(scena, altezza); this.scia = new Scia(scena); for (let k = 0; k < 3; k++) this.riserva.push(new Scia(scena)); this.lama = new LamaViva(scena); this.detriti = new Detriti(scena, altezza, sassi);
-    this.ninja = new ArteNinja({ forme: this.forme, particelle: this.particelle, grado: () => this.g, tra: (s, f) => this.tra(s, f), altezza: (x, z) => this.altezza(x, z), sul: (a, d, r, k) => this.sul(a, d, r, k), nuvola: (x, z, n, f, g) => this.nuvola(x, z, n, f, g), scintille: (x, y, z, d, n, c, k, f) => this.scintille(x, y, z, d, n, c, k, f), tinta: (a, c, c2, f, d) => this.tinta(a, c, c2, f, d), lampo: (x, y, z, c, f, d) => this.lampo(x, y, z, c, f, d), scuoti: (f) => this.regia.scuoti(f) });
+    this.ninja = new ArteNinja({ forme: this.forme, particelle: this.particelle, grado: () => this.g, tra: (s, f) => this.tra(s, f), altezza: (x, z) => this.altezza(x, z), sul: (a, d, r, k) => this.sul(a, d, r, k), nuvola: (x, z, n, f, g) => this.nuvola(x, z, n, f, g), scintille: (x, y, z, d, n, c, k, f) => this.scintille(x, y, z, d, n, c, k, f), tinta: (a, c, c2, f, d) => this.tinta(a, c, c2, f, d), lampo: (x, y, z, c, f, d) => this.lampo(x, y, z, c, f, d), scuoti: (f) => this.regia.scuoti(f), destra: this.destra });
     for (let i = 0; i < luci; i++) { const luce = new THREE.PointLight(0xffffff, 0, 12, 1.8); scena.add(luce); this.luci.push({ luce, da: 0, durata: 0.1, forza: 0 }); }
   }
   /** le undici del Ninja, con gli stessi attrezzi */
@@ -66,7 +66,7 @@ export class Effetti {
   impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro, mio = true, taglio = true, alto = 1.6) { this.conGrado(mio ? this.gradoMio : 0, () => this.segna(p, dir, forte, colore, mio, taglio, alto)); }
   private gradoMio = 0; private quale = 0;
   private segna(p: THREE.Vector3, dir: number, forte: boolean, colore: THREE.Color, mio: boolean, taglio: boolean, alto: number) {
-    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), coda = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte ? TINTE_NINJA.argento : COLORI.brace;
+    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), delNinja = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte, coda = delNinja ? colore : COLORI.brace; if (delNinja) colore = TINTE_NINJA.argento; // l'argento prende il colore del grado, l'orlo resta della Via
     let giro = mio ? this.giroLama() : caso(-0.7, 0.7); if (Math.abs(Math.sin(giro)) > 0.8) giro += this.quale++ % 2 ? 0.75 : -0.75; // mai una riga dritta in piedi: sembra una candela
     this.forme.nasce('stella', { x: p.x, y: p.y, z: p.z, raggio: forte ? 0.5 : 0.34, raggioFinale: forte ? 1.0 : 0.62, durata: forte ? 0.2 : 0.15, colore, colore2: coda });
     if (taglio) this.forme.nasce('taglio', { x: p.x, y: p.y, z: p.z, raggio: (forte ? 1.0 : 0.7) * k, raggioFinale: (forte ? 1.6 : 1.05) * k, durata: forte ? 0.22 : 0.15, colore, colore2: coda, giro });
@@ -325,7 +325,7 @@ export class Effetti {
 
   aggiorna(t: number, punta?: THREE.Vector3, base?: THREE.Vector3) {
     for (const q of this.nastri.values()) if (t - q.t > 0.1) q.scia.spegni();
-    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.ninja.aggiorna(t, dt, punta, this.scia.coppia?.punta);
+    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.ninja.aggiorna(t, dt, punta, base, this.scia.coppia);
     if (punta && base) { if (dt > 0) this.lamaV.lerp(this.o.copy(punta).sub(this.lamaP).divideScalar(dt), 0.6); this.lamaP.copy(punta); this.lamaB.copy(base); }
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {

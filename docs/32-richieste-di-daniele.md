@@ -80,3 +80,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 
 **25/12/2026, 08:32 UTC (chat del progetto): pugnali e spada del Ninja**
 - "I pugnali su ninja devono muoversi più velocemente come su metin rispetto alla spada e devono fare più danni con le skill del ninja. Fanno meno danni attacchi fisici, ma si muovono più velocemente, quindi fanno più attacchi e fanno più danni con le skill rispetto alle spade sul ninja." → **nei numeri del gioco dal 25/12**: pugnali 2,5 colpi al secondo contro 1,8, colpo più leggero di un terzo, abilità +12%. Numeri in `docs/35`, punto 29. Mancano le mosse nuove, che fa la parte A (`docs/CONTRATTI.md`).
+**25/12/2026, dopo le 08:00 UTC**
+- 08:29 e 13:25: al massimo **2 agenti insieme** (chi sta lavorando finisce il suo pezzo). Lo si aggiorna **solo alla fine, con tutto**.
+- 08:40-08:42: gli **effetti sonori li fa la parte A**, dallo studio dei video alla realizzazione; li giudica lui a orecchio da un video con l'audio.
+- 08:42: quando si mette o si toglie un'arma o un'armatura serve **una grafica morbida** (la luce d'oro che scorre).
+- 05:14: alla fine lasciargli in chat il **testo pronto per l'altro Claude**.
