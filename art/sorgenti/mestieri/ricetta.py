@@ -15,11 +15,19 @@ from mathutils import Vector
 _init = base.Foglio.__init__; GROSSO = [1.6]                      # da vicino una vena si guarda da due metri, non da mezzo: la grana può essere più larga
 def _largo(s, x0, y0, x1, y1, passo=.25, seme='x', giro=False): _init(s, x0, y0, x1, y1, passo * GROSSO[0], seme, giro)
 base.Foglio.__init__ = _largo
-_maglia = base.maglia
+_maglia = base.maglia; _fine = base.Foglio.fine; DOPPIO = [False]
+def _fine_(s, mappa=None, retro=False, trasf=None, soglia=.5):
+    DOPPIO[0] = retro; r = _fine(s, mappa, retro, trasf, soglia); DOPPIO[0] = False; return r
+base.Foglio.fine = _fine_
 def _dritta(P, dentro, C, A, E, trasf=None, giro=False, rovescio=False, mat='pittura'):
     """i tubi che scendono nascono rivoltati: nelle icone non si vede, qui la cottura guarderebbe dal lato sbagliato"""
     if giro:
         n = np.cross(P[1:, :-1] - P[:-1, :-1], P[:-1, 1:] - P[:-1, :-1]); f = P[:-1, :-1] - P[:-1, :-1].mean(1, keepdims=True); rovescio = bool((n * f).sum() < 0)
+    if DOPPIO[0]:                                                             # fronte e retro si toccano sul bordo: niente fessure
+        from scipy import ndimage as nd
+        P = P.copy(); b = dentro & ~nd.binary_erosion(dentro); w = nd.gaussian_filter(b.astype('f4'), 1.8) + 1e-9      # e il contorno perde gli scalini della griglia
+        for k in (0, 1): P[..., k] = np.where(b, nd.gaussian_filter(np.where(b, P[..., k], 0), 1.8) / w, P[..., k])
+        P[..., 2] = np.where(b, 0, P[..., 2])
     return _maglia(P, dentro, C, A, E, trasf, giro, rovescio, mat)
 base.maglia = _dritta
 IO = np.eye(4); gruppi = []
@@ -45,8 +53,19 @@ def canna_():
     for k in (.36, .55, .7, .82, .91, .99): i = k * 39; p = np.array([np.interp(i, range(40), A[:, j]) for j in range(3)]); anello(p[0] + 1.9 - k * .6, p[1], 1.5 - k * .6, .32, OTTONE, IO, z=0, piega=80)
     return dict(tri=4600, px=1024, scala=.01, punta=(A[-1][0] * .01, 2.26, 0))
 def piccone_():
-    """95 centimetri: testa a due punte lungo X"""
-    parte('piccone'); f_ = metallo('#9c9a96', '#4a4c52', '#17191d', .42, 1.2, .3, patina='#6a4026', quanta=.02, met=.55); piccone(sposta(0, 32, 0), f_, f_); return dict(tri=3600, px=1024, scala=.0082)
+    """95 centimetri: testa forgiata a due punte lungo X, collare a fasce con la nostra spirale d'ottone, manico fasciato"""
+    parte('piccone'); M = sposta(0, 32, 0); f_ = metallo('#9c9a96', '#4a4c52', '#17191d', .42, 1.2, .3, patina='#6a4026', quanta=.02, met=.55); vivo = metallo('#f0f2f4', '#aab0b8', '#50565e', .24, .8, .6, met=.6)
+    tubo(liscia([(0, 58, 0), (1.4, 26, 0), (-1, -6, 0), (0, -24, 0)], passi=14), (4.8, 4., 3.7, 4.2), LEGNO, M, ell=1.15, rilievo=_legno_vivo, seme='man'); tubo([(0, 57, 0), (1, 40, 0), (1.3, 27, 0)], (5.6, 5.2, 5.2), CUOIO, M, rilievo=rilievo(lambda F, t: np.abs(np.sin(F.Y * .6 + F.A * .5)) ** .5 * 1.2)); tubo([(0, 63.4, 0), (0, 63, 0), (0, 60, 0), (0, 56, 0)], (.3, 4.4, 6.8, 6.2), OTTONE, M)
+    asse = liscia([(-49, -11, 0), (-38, -21.5, 0), (-24, -28.5, 0), (-8, -32, 0), (8, -32, 0), (24, -29, 0), (38, -22.5, 0), (50, -13, 0)], passi=8)
+    def forgiata(F, t):                                                        # sezione a rombo, martellate, punte affilate
+        k = np.sin(np.pi * np.clip(t, .02, .98)) ** .6; F.h -= np.abs(np.sin(F.A * 2)) ** 1.4 * 1.5 * k; F.h += F.rumore(6, ott=3) * .35 * k; F.strato(gr(.17, .08, np.minimum(t, 1 - t)) * .9, vivo)
+    tubo(asse, (.25, 2.9, 5., 6.2, 6.9, 6.9, 6.2, 5., 2.9, .25), f_, M, ell=.78, rilievo=forgiata, seme='testa', passo=.25)
+    def fasce(F, t):
+        for u in (.12, .88): q = np.exp(-((t - u) / .07) ** 2); F.h += q * 1.1; F.strato(gr(.4, .7, q), OTTONE)
+        F.h -= np.abs(np.sin(F.A * 2)) * .7
+    tubo([(-10.4, -32, 0), (-10, -32, 0), (10, -32, 0), (10.4, -32, 0)], (6.5, 9.4, 9.4, 6.5), f_, M, ell=1., rilievo=fasce, seme='coll', passo=.22); tornito([(-51, .2), (-48, 3.8), (-44, 4.4), (-40, 4.6)], OTTONE, M, 0)
+    for v in (1, -1): sp = spirale(0, -32, 4.6, 1.5, 90, 1); tubo(np.c_[sp, np.full(len(sp), v * 9.2)], (.5, 1.1, 1.1, .8), OTTONE, M, seme=f'sp{v}', passo=.2)
+    return dict(tri=3600, px=1024, scala=.0082)
 def galleggiante_():
     """il galleggiante sull'acqua: l'origine sta sul pelo dell'acqua"""
     parte('galleggiante'); tornito([(-30, .5), (-29, 1.4), (-15, 1.5), (-13, 3), (-6, 9.4), (2, 13)], tinta('#e0301c', .2, var=.1), IO, 0); tornito([(2, 13), (3, 13.5), (12, 11.4), (20, 5), (26, 1.8), (32, .5)], tinta('#fff4dc', .22, var=.08), IO, 0); tornito([(1, 12.8), (2, 14), (3.4, 13.4)], tinta('#2a1208', .3), IO, 0); tornito([(-31, .3), (-30, 2.1), (-27, 2.2), (-26, 1.4)], OTTONE, IO, 0)
@@ -208,10 +227,10 @@ def cuoci(nome, us, tri, px, scala, luce=1., punta=None, prova=False):
     for j, n in enumerate(nomi):
         o = L.copy(); o.data = me.copy(); s.collection.objects.link(o); b_ = bmesh.new(); b_.from_mesh(o.data); b_.faces.ensure_lookup_table(); bmesh.ops.delete(b_, geom=[b_.faces[i] for i in np.where(gi != j)[0]], context='FACES'); b_.to_mesh(o.data); b_.free(); o.name = o.data.name = n; fatti.append(o)
     bpy.data.objects.remove(L)
-    if punta: e = bpy.data.objects.new('punta', None); e.location = punta; s.collection.objects.link(e); fatti.append(e)
-    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in fatti]; f = os.path.join(us, nome + '.glb'); bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', use_selection=True, export_yup=False, export_animations=False, export_image_format='AUTO', export_tangents=False, export_attributes=False)
+    if punta: e = bpy.data.objects.new('punta', None); e.location = punta; e['resta'] = 1; s.collection.objects.link(e); fatti.append(e)
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in fatti]; f = os.path.join(us, nome + '.glb'); bpy.ops.export_scene.gltf(filepath=f, export_format='GLB', use_selection=True, export_yup=False, export_animations=False, export_image_format='AUTO', export_tangents=False, export_attributes=False, export_extras=True)
     print(nome, 'triangoli', len(pz), 'pezzi', len(posti), 'alto', round(float(V[:, 1].max() - V[:, 1].min()), 2), 'largo', round(float(np.ptp(V[:, 0])), 2), flush=True)
 if __name__ == '__main__':
     a = sys.argv[1:]; prova = '--prova' in a; us = os.path.abspath(a[a.index('--uscita') + 1]); os.makedirs(us, exist_ok=True)
     for n in [x for x in a if x in TUTTI] or TUTTI:
-        t = time.time(); pulisci(); gruppi.clear(); cuoci(n, us, prova=prova, **TUTTI[n]()); print(n, round(time.time() - t), 's', flush=True)
+        t = time.time(); pulisci(); gruppi.clear(); GROSSO[0] = 1.6; cuoci(n, us, prova=prova, **TUTTI[n]()); print(n, round(time.time() - t), 's', flush=True)
