@@ -77,6 +77,7 @@ async function avvia() {
   const effetti = new Effetti(scena, mappa.altezza, livello.particelle, { scuoti: (f) => vista.scuoti(f), ferma: (t) => { fermo = Math.max(fermo, t); } }, qualita === 'bassa' ? 1 : 2, qualita === 'bassa' ? 28 : qualita === 'media' ? 48 : 90);
   // bagliore di arma e armatura da +7 a +9; ?piuArma=9&piuArmatura=8 lo fa solo vedere, senza toccare le regole
   /** ?arma=spadone per guardarlo senza averlo nella borsa */ const armaDiProva = parametri.get('arma'); if (armaDiProva) void eroe.impugna(armaDiProva + '_10');
+  /** ?armatura=pesante (o un id del catalogo) per guardarla addosso */ const armaturaDiProva = parametri.get('armatura'); eroe.vestito = () => energia.cambia((eroe as any).livelli[2]); if (armaturaDiProva) eroe.indossa?.(armaturaDiProva);
   const potenziamenti = new Potenziamenti(scena, qualita, renderer), bagliore = potenziamenti.per(eroe, regno, true), diProva = parametri.has('piuArma') || parametri.has('piuArmatura') ? { arma: 'prova', piuArma: numero('piuArma', 0), piuArmatura: numero('piuArmatura', 0) } : null;
   potenziamenti.altezza = mappa.altezza; // le rune del +9 si stendono sul terreno
   let frenata = ''; // il tallone che frena alza la polvere in avanti, l'altro piede arriva piano
@@ -138,7 +139,7 @@ async function avvia() {
       creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno).luccica(potenziamenti), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
-      intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, aspetto(s) { if (!armaDiProva) eroe.impugna(s.aspetto?.arma); if (!diProva) bagliore.imposta(s.aspetto, s.regno); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
+      intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, aspetto(s) { if (!armaDiProva) eroe.impugna(s.aspetto?.arma); if (!armaturaDiProva) eroe.indossa?.(s.aspetto?.armatura); if (!diProva) bagliore.imposta(s.aspetto, s.regno); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
     try { if (!aPassi) partita.audio = (await parte<any>('audio'))?.creaAudio() ?? null; } catch (e) { console.error('audio', e); }
     try { if (parametri.get('interfaccia') !== '0') partita.interfaccia = (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia: (c: any) => filo!.invia(c), azione, tocco, rete: inRete ?? undefined, figura: (quadro: HTMLElement) => ritratti.apri(quadro), volumi: (v: object) => partita?.audio && Object.assign(partita.audio.volumi, v) }) ?? null; } catch (e) { console.error('interfaccia', e); }
     filo.invia({ t: 'entra', ...(scelto?.personaggio ?? { nome: parametri.get('nome') ?? 'Aldric', classe: (parametri.get('classe') ?? 'guerriero') as Classe, corpo: 'm', regno }) });
