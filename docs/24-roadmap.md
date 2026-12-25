@@ -31,7 +31,7 @@ Le sessioni sono una stima di lavoro con Claude, non una promessa: dopo la tappa
 3. Gruppo da 8, riquadri, segnali, divisione, Affiatamento, ruoli, bottino a turno e a dado.
 4. Chat, nomi, amici.
 5. Prime Pietre Mistiche (livelli 5, 10, 15).
-6. Bottegaia e Fabbro con +0...+9.
+6. Mercante Generale e Fabbro con +0...+9.
 7. Farming che diverte da subito (docs/30): branchi da radunare, catena di caccia, bottino con luci e suoni per rarità, riassunto della serata.
 
 **Fatto quando**: 8 personaggi di prova rompono una pietra insieme e i conti tornano; Daniele e un amico giocano mezz'ora.

@@ -42,9 +42,9 @@ export function creaCavalcatura(m: Mondo): Sistema {
   function compra(e: Entita): Esito {
     const st = e.g!.stato, c = st.cavalcatura, s = STADI[c?.stadio ?? 0]; if (!s) return no('massimo'); if (!c?.prova || c.prova.fatti < c.prova.quanti) return no('sella.senza_prova');
     if (st.aurei < s.costo || !m.s.giocatore.aurei(e, -s.costo)) return no('aurei');
-    c.stadio++; delete c.prova; m.sporca(e, 'cavalcatura'); if (e.sella) metti(e, c.stadio); return { ok: true, dati: { stadio: c.stadio, costo: s.costo } };
+    c.stadio++; delete c.prova; m.sporca(e, 'cavalcatura'); if (e.sella) metti(e, c.stadio); m.s.missioni?.fatto(e, 'stadio', String(c.stadio)); return { ok: true, dati: { stadio: c.stadio, costo: s.costo } };
   }
-  function rinomina(e: Entita, nome: string | undefined): Esito { const c = di(e); if (!c?.stadio) return no('sella.nessuna'); if (!nomeValido(nome)) return no('nome'); c.nome = nome!; m.sporca(e, 'cavalcatura'); return { ok: true }; }
+  function rinomina(e: Entita, nome: string | undefined): Esito { const c = di(e); if (!c?.stadio) return no('sella.nessuna'); if (!nomeValido(nome)) return no('nome'); c.nome = nome!; m.sporca(e, 'cavalcatura'); m.s.missioni?.fatto(e, 'nome', '*'); return { ok: true }; }
 
   m.quando('morte', ({ chi }) => { if (chi.g) { inCorso.delete(chi.id); metti(chi, 0); } });
   m.quando('uscito', ({ chi }) => { inCorso.delete(chi.id); });

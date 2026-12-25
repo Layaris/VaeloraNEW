@@ -58,7 +58,7 @@ export const PROTEZIONI = DATI.regole.protezioni, LACRIMA = "lacrima_dell_eco", 
 /** caselle del Taschino Cucito */ export const TASCHINO = PROTEZIONI.taschino;
 /** può restare a terra quando ti batte un giocatore? Mai le pozioni e le cose di missione (docs/11.6). Quello che si indossa e gli Aurei non stanno nella borsa; di oggetti legati per adesso non ce ne sono */
 export const puoCadere = (id: string) => { const v = voceCatalogo(id); return !v.pozione && v.tipo !== 'ricerca'; };
-/** "Bottegaia 20.000 Aurei..." -> 20000 */
+/** "Mercante Generale 20.000 Aurei..." -> 20000 */
 const prezzoScritto = (dove: string) => { const n = /([\d.]+) Aurei/.exec(dove); return n ? Number(n[1].replaceAll('.', '')) : undefined; };
 const griglia = D.griglia as unknown as Record<string, [number, number]>;
 
@@ -242,7 +242,7 @@ const AIUTI = new Map(P.aiuti.filter((a) => a.id === 'sigillo_fabbro' || a.id ==
 const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!.livelli[1];
 /** lo stesso fattore del Fabbro: (livello / 15) al quadrato, mai sotto 1 */
 export const fattoreDiLivello = (livello: number) => Math.max(1, (livello / 15) ** 2);
-/** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Bottegaia 20.000 Aurei x fattore di livello"). */
+/** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Mercante Generale 20.000 Aurei x fattore di livello"). */
 const NEGOZI = B.vende as Record<string, string[]>;
 const vende = (negozio: string, v: VoceCatalogo) => { const l = NEGOZI[negozio]!; return l.includes(v.id) || l.includes(v.posto ?? v.categoria) || l.includes(v.tipo); };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);

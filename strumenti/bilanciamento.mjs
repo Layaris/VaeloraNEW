@@ -120,8 +120,10 @@ scrivi('economia.json', { _nota: 'GENERATO da strumenti/bilanciamento.mjs (parte
 // ------------------------------------------------------------------ cacce: una per livello, 1..90
 const cacce = [];
 const usabili = mostri.filter((m) => !['capo', 'boss_dungeon', 'elite'].includes(m.tipo) && m.zona !== 'cripta' && !m.daPosare && !m.compagno);
+// fino al 26 si resta nella prima mappa (docs/35, punto 5): niente mostri delle zone dopo la Gola
+const PRIMA_MAPPA = new Set(['valle', 'cedrombra', 'tumuli', 'braci']);
 for (let l = 1; l <= 90; l++) {
-  const v = usabili.map((m) => ({ m, d: Math.abs(m.livello - l) + (m.livello > l + 1 ? 5 : 0) })).sort((a, b) => a.d - b.d || a.m.livello - b.m.livello);
+  const v = usabili.filter((m) => l > 26 || PRIMA_MAPPA.has(m.zona)).map((m) => ({ m, d: Math.abs(m.livello - l) + (m.livello > l + 1 ? 5 : 0) })).sort((a, b) => a.d - b.d || a.m.livello - b.m.livello);
   const scelti = v.slice(0, l === 1 ? 1 : 2).map((x) => x.m), n = Math.min(60, 6 + Math.round(l / 2));
   cacce.push({ livello: l, bersagli: scelti.map((m, i) => ({ mostro: m.id, nome: m.nome, quanti: i === 0 ? n : Math.max(4, Math.round(n * 0.6)) })), esperienza: '15% del livello', aurei: cifre(150 * Math.pow(l, 1.35), 2),
     oggetto: { 2: 'armatura del Viandante +2', 3: 'elmo del Viandante +2', 4: 'mano secondaria del Viandante +2', 5: 'arma del Borgo +3', 8: 'stivali del Borgo +3', 10: 'arma del Cacciatore +3', 12: 'bracciali del Cacciatore +2', 15: 'arma dei Predoni +3', 19: 'Sigillo della Cripta', 20: 'arma dei Tumuli +3', 22: 'Sigillo della Cripta', 26: 'arma delle Braci +4', 32: 'arma della Capitale +4' }[l] || (l % 5 === 0 ? 'scrigno del livello (arma o armatura a scelta, +3)' : 'pozioni e materiali') });

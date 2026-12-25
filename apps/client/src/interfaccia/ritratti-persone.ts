@@ -49,6 +49,39 @@ const PERSONE: Record<string, Persona> = {
     incidi(x, 'M40 13 L42 21', 1.2); x.fillStyle = '#160903'; x.fill(P('M33 38 Q38 34 43 38 Q38 44 33 38Z')); x.fillStyle = '#ffe9b8'; x.fillRect(37, 37, 1.8, 1.8); incidi(x, 'M18 53 Q20 51 22 53', 1.5); incidi(x, 'M17 58 Q22 59 27 56', 1.1);
     x.save(); x.lineCap = 'round'; for (const [g, c] of [[5, '#2a0d06'], [3, '#a8341c'], [1, '#ff9a6a80']] as const) { x.lineWidth = g; x.strokeStyle = c; x.stroke(P('M25 36 Q33 47 33 63 M32 47 Q46 47 58 28 M33 55 Q56 62 68 88')); } x.restore(); volume(x, P('M33 50 A4.500 4.500 0 1 0 33.1 50Z'), CHIARO, [28, 50, 10, 9], { bordo: 1.1, lucido: 0.7 });
   } },
+  // la bilancia del banco, con le monete su un piatto e una bottiglia sull'altro
+  mercante_generale: { smalto: ['#0a0c04', '#3c4a12', '#e0d060'], figura: (x) => {
+    volume(x, P('M46 14 H54 L56 84 H44Z'), CUPO, [44, 14, 12, 70], { bordo: 1.8 }); volume(x, P('M28 96 Q30 82 50 82 Q70 82 72 96Z'), BRONZO, [28, 82, 44, 14], { bordo: 1.8, lucido: 0.4 }); volume(x, P('M6 26 Q50 12 94 26 L94 32 Q50 20 6 32Z'), CHIARO, [6, 18, 88, 14], { bordo: 1.8, lucido: 0.5 }); volume(x, P('M50 4 A7 7 0 1 0 50.1 4Z'), CHIARO, [43, 4, 14, 14], { bordo: 1.4, lucido: 0.7 });
+    due(x, () => { incidi(x, 'M88 31 L76 60 M88 31 L100 60', 1.5); }); for (const [d, y] of [['M72 60 H104 Q102 76 88 76 Q74 76 72 60Z', 60], ['M-4 60 H28 Q26 76 12 76 Q-2 76 -4 60Z', 60]] as const) volume(x, P(d), BRONZO, [d.startsWith('M7') ? 72 : -4, y, 32, 16], { bordo: 1.7, lucido: 0.5 });
+    for (const [a, b] of [[4, 55], [14, 56], [9, 49], [20, 52]]) volume(x, P(`M${a} ${b - 5} a7 5 0 1 0 .1 0Z`), CHIARO, [a - 7, b - 5, 14, 10], { bordo: 1, lucido: 0.9 }); volume(x, P('M85 34 H91 V42 Q99 47 97 60 H79 Q77 47 85 42Z'), M('#ffb0a0', '#c0281c', '#480806'), [77, 34, 22, 26], { bordo: 1.3, lucido: 0.9 });
+  } },
+  // il rocchetto di filo rosso con l'ago, davanti a una stoffa piegata
+  mercante_stoffe: { smalto: ['#12040c', '#5a1438', '#ff9ac0'], figura: (x) => {
+    const FILO = M('#ffb8a8', '#c4302a', '#4a0a10'), STOFFA = M('#a8d8e8', '#3a7a9a', '#0c2c40'); volume(x, P('M4 60 Q30 48 60 58 Q84 66 98 56 L96 92 Q70 100 44 92 Q20 86 6 94Z'), STOFFA, [4, 50, 94, 48], { bordo: 1.8 }); for (const d of ['M14 66 Q40 58 62 68 Q82 74 94 68', 'M12 80 Q40 74 62 82 Q80 88 94 82']) incidi(x, d, 1.4);
+    volume(x, P('M28 8 H68 V18 H28Z'), CHIARO, [28, 8, 40, 10], { bordo: 1.7, lucido: 0.4 }); volume(x, P('M28 62 H68 V72 H28Z'), CHIARO, [28, 62, 40, 10], { bordo: 1.7, lucido: 0.4 }); volume(x, P('M33 18 H63 Q58 40 63 62 H33 Q38 40 33 18Z'), FILO, [33, 18, 30, 44], { bordo: 1.6, lucido: 0.5 }); for (let y = 23; y < 61; y += 5) incidi(x, `M36 ${y} Q48 ${y + 4} 61 ${y - 1}`, 1.1);
+    x.strokeStyle = '#ff8a70'; x.lineWidth = 2; x.stroke(P('M61 50 Q82 46 80 30 Q78 20 86 16')); volume(x, P('M88 6 L93 9 L72 88 L70 88Z'), FERRO, [70, 6, 23, 82], { bordo: 1.2, lucido: 0.9 });
+  } },
+  // l'elmo da allenamento davanti a due spade incrociate
+  maestro_armi: { smalto: ['#0c0606', '#4a1a1a', '#ff8a6a'], figura: (x) => {
+    due(x, () => { volume(x, P('M6 2 L18 6 L80 82 L72 88 L4 14Z'), FERRO, [4, 2, 76, 86], { bordo: 1.8, lucido: 0.8 }); incidi(x, 'M10 8 L74 82', 1.3); volume(x, P('M62 88 L86 70 L90 76 L67 95Z'), BRONZO, [62, 70, 28, 25], { bordo: 1.5, lucido: 0.5 }); volume(x, P('M80 84 L86 80 L98 95 L91 100Z'), CUPO, [80, 80, 18, 20], { bordo: 1.3 }); });
+    volume(x, P('M26 52 Q26 18 50 16 Q74 18 74 52 L72 76 Q50 90 28 76Z'), BRONZO, [26, 16, 48, 70], { bordo: 2.1, lucido: 0.5 }); x.fillStyle = '#0a0503'; x.fill(P('M32 46 H68 V54 H54 L53 72 H47 L46 54 H32Z')); volume(x, P('M46 14 H54 V44 H46Z'), CHIARO, [46, 14, 8, 30], { bordo: 1.3, lucido: 0.6 }); for (const a of [36, 41, 59, 64]) { x.fillStyle = '#0a0503'; x.fillRect(a - 1, 62, 2, 10); }
+  } },
+  // il libro dei conti con la penna, e la chiave del magazzino
+  custode: { smalto: ['#04090c', '#12384a', '#7ac8e0'], figura: (x) => {
+    volume(x, P('M14 22 L66 14 L78 78 L26 88Z'), CUPO, [14, 14, 64, 74], { bordo: 2 }); volume(x, P('M20 24 L64 17 L75 74 L31 83Z'), CHIARO, [20, 17, 55, 66], { bordo: 1.6, lucido: 0.2 }); for (let i = 0; i < 6; i++) incidi(x, `M${27 + i * 1.6} ${34 + i * 8} L${i === 5 ? 52 : 63 + i * 1.6} ${28 + i * 8}`, 1.5);
+    volume(x, P('M96 4 Q78 14 66 46 L64 58 L72 50 Q92 34 96 4Z'), M('#ffffff', '#b8c8d8', '#3a4a5a'), [64, 4, 32, 54], { bordo: 1.4, lucido: 0.5 }); incidi(x, 'M92 10 Q78 26 66 54', 1.2);
+    volume(x, P('M20 60 A15 15 0 1 0 20.1 60Z M20 68 A7 7 0 1 1 19.9 68Z'), BRONZO, [5, 60, 30, 30], { bordo: 1.7, lucido: 0.7 }); volume(x, P('M32 78 L74 92 L71 99 L64 97 L62 91 L56 89 L54 95 L48 93 L50 87 L30 82Z'), BRONZO, [30, 78, 44, 21], { bordo: 1.6, lucido: 0.6 });
+  } },
+  // il pesce che salta sull'onda, con l'amo
+  pescatore: { smalto: ['#020a14', '#0c3a5e', '#6ad0ff'], figura: (x) => {
+    volume(x, P('M14 62 Q18 26 54 20 Q80 18 88 34 Q80 46 62 48 Q36 52 30 68 L36 84 L22 76 L4 82Z'), M('#e8fbff', '#5a9ab8', '#0c2c44'), [4, 18, 84, 66], { bordo: 2.1, lucido: 0.6 }); volume(x, P('M48 22 Q56 6 70 10 L68 22Z'), BRONZO, [48, 6, 22, 16], { bordo: 1.5 }); volume(x, P('M50 48 L60 62 L64 47Z'), BRONZO, [50, 46, 14, 16], { bordo: 1.4 }); incidi(x, 'M70 22 Q62 34 70 45 M56 26 Q50 36 56 46 M44 32 Q40 40 44 50 M34 40 Q31 48 34 56', 1.4); x.fillStyle = '#0a0a10'; x.beginPath(); x.arc(78, 31, 3.2, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(78, 29, 1.6, 1.6);
+    x.strokeStyle = '#f0e0b0'; x.lineWidth = 2.4; x.stroke(P('M94 -4 V34 Q94 44 87 42 Q83 40 85 36')); for (const [d, y] of [['M-4 78 Q12 68 28 78 T60 78 T92 78 T110 78 V104 H-4Z', 72], ['M-4 88 Q14 80 32 88 T66 88 T100 88 V104 H-4Z', 82]] as const) volume(x, P(d), M('#9adcf4', '#2a78a8', '#082c4a'), [0, y, 100, 28], { bordo: 1.5, lucido: 0.4 });
+  } },
+  // la bandiera rossa del posto di guardia, la luna e un fuoco piccolo
+  guardia_lontana: { smalto: ['#04040e', '#1c2450', '#8a9aff'], figura: (x) => {
+    volume(x, P('M80 6 A16 16 0 1 0 90 32 A20 20 0 0 1 80 6Z'), M('#fffbe8', '#d8d0b0', '#6a6448'), [62, 6, 30, 32], { bordo: 1.2, lucido: 0.6 }); volume(x, P('M30 4 H36 L38 92 H29Z'), CUPO, [29, 4, 9, 88], { bordo: 1.6 }); volume(x, P('M37 10 Q56 2 70 14 Q80 20 88 44 Q72 38 60 46 Q48 52 37 46Z'), M('#ff9a78', '#c02c1c', '#480806'), [37, 6, 51, 42], { bordo: 1.7, lucido: 0.3 }); incidi(x, 'M44 16 Q56 12 66 22 M44 34 Q56 32 68 34', 1.4);
+    volume(x, P('M50 92 L92 84 L93 91 L52 98Z'), CUPO, [50, 84, 43, 14], { bordo: 1.3 }); volume(x, P('M54 84 L92 92 L90 98 L52 91Z'), CUPO, [52, 84, 40, 14], { bordo: 1.3 }); volume(x, P('M72 54 Q88 70 84 80 Q80 88 71 88 Q60 86 60 76 Q61 66 68 66 Q74 64 72 54Z'), M('#fff6b0', '#ff9a2a', '#c03408'), [60, 54, 26, 34], { bordo: 1, lucido: 0.9 }); volume(x, P('M8 92 Q32 82 48 94 V100 H8Z'), FERRO, [8, 84, 40, 16], { bordo: 1.3 });
+  } },
 };
 const fatti = new Map<string, Tela>();
 /** l'emblema di una persona; chi non ce l'ha ancora prende quello del Capitano */

@@ -36,14 +36,14 @@ Secoli fa l'Impero Antico provò a fermare il tempo nel giorno dell'Eclisse. Il 
 | Persona | Che cosa fa | Dove |
 |---|---|---|
 | **Fabbro** | potenzia, ripara caselle, trasferisce gradi | forgia aperta con fuoco, a sinistra |
-| **Bottegaia** (nell'immagine "Mercante Generale") | pozioni, pergamene, oggetti comuni | bancone sotto il grande albero |
+| **Mercante Generale** | pozioni, pergamene, oggetti comuni | bancone sotto il grande albero |
 | **Maestro delle Armi** (come nell'immagine) e **Mercante d'Armature** | serie base di ogni livello | a destra, vicino al portale |
 | **Mercante di Stoffe** | tinture, mantelli, aspetti in Aurei | bancarella a destra |
 | **Saggio** | ricerche, libri, storia delle pietre | padiglione con pergamene |
 | **Maestro delle Vie** | Via, varianti, azzeramenti, sala d'allenamento | cortile con manichini |
 | **Capitano della Guardia** | cacce, mercenari, segnalazioni | accanto al portale |
 | **Maestra dei Duelli** | arene, tornei, classifiche | pedana a sinistra del portale |
-| **Custode** del magazzino (come nell'immagine) | deposito, posta | edificio con casse |
+| **Magazziniere** (nei dati `custode`) | deposito, posta | edificio con casse |
 | **Stalliere** | cavalcatura | recinto fuori dal portale |
 | **Viaggiatrice** | spostamenti tra città | carro coperto |
 | **Oste** | piatti, voci, ricerca gruppo | locanda con lanterne |

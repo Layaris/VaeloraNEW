@@ -1,6 +1,6 @@
 // Quanto sono alti i corpi, in metri dai piedi: serve a mettere nomi, barre e numeri appena sopra la testa.
 // lupo, volpe, cinghiale, orso e scheletro sono misurati sui modelli veri, fermi in piedi; gli altri sono stime da rimisurare quando il modello arriva.
-import { MOSTRI } from '@vaelora/shared';
+import { COSE, MOSTRI } from '@vaelora/shared';
 import type { SchedaEntita } from '@vaelora/protocol';
 
 const BASI: Record<string, number> = {
@@ -14,6 +14,7 @@ export function leggiScale() { if (chieste) return; chieste = true; fetch('/mode
 
 /** dove sta la scritta di chi è in piedi */
 export function sopraTesta(e: Pick<SchedaEntita, 'tipo' | 'modello'>): number {
+  if (e.tipo === 'png' && COSE[e.modello]) return 1.15; // cose per terra: il nome sta sopra il loro segno
   if (e.tipo !== 'mostro') return (FISSI[e.tipo] ?? 1.85) + MARGINE; const base = MOSTRI.get(e.modello)?.modelloBase ?? '';
   return (BASI[base] ?? 1.6) * (scale[e.modello]?.scala ?? 1) + MARGINE;
 }
