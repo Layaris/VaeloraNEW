@@ -103,7 +103,7 @@ export const famigli: Costruttore = (cx, f, dati) => {
     if (!cx.arch.stato || preme) return; if (rinomina && document.activeElement?.closest('.nome-f')) return; const l = lista(), u = uova(), pezzi: Node[] = [];
     if (!trova(scelto) && !u.some((o) => o.uid === scelto)) scelto = segue() ?? l[0]?.uid ?? u[0]?.uid ?? '';
     const primo = st().livello >= D.dalLivello && !l.some((x) => x.specie === 'riccio');
-    if (!fonde && primo) { const s = cx.dove('saggio'), b = s ? (s.vicina ? null : bottone(t('vai_da.saggio'), () => cx.vaiDa('saggio'))) : bottone(t('famiglio.prendi'), () => manda({ azione: 'riccio' }, (d: { uid: string }) => { scelto = d.uid; esito = finale('bene', ['riccio'], t('famiglio.nato', { nome: tr(SPECIE.get('riccio')!.nome) }), poiNato(SPECIE.get('riccio')!)); }), 'forte'); pezzi.push(el('div', 'dono-f', faccia('riccio'), el('p', '', t(s ? 'famiglio.dal_saggio' : 'famiglio.saggio')), b)); }
+    if (!fonde && primo) pezzi.push(el('div', 'dono-f', faccia('riccio'), el('p', '', t('famiglio.dal_saggio')), vai('saggio') ? bottone(t('vai_da.saggio'), () => cx.vaiDa('saggio')) : null));
     if (l.length) { const inFila = fonde ? [...l].sort((a, b) => +motivoNo(a) - +motivoNo(b)) : l; pezzi.push(el('div', 'capo', el('span', '', t(fonde ? 'famiglio.quali' : 'famiglio.tuoi')), el('small', '', String(l.length))), el('div', 'griglia-f', ...inFila.map((x) => { if (!fonde) return tessera(x, x.uid === scelto, () => { scelto = x.uid; rinomina = false; esito = null; mostra(); }); const q = fonde, si = q.a === x.uid || q.b === x.uid, no = motivoNo(x); return tessera(x, si, () => { if (si) { if (q.a === x.uid) q.a = undefined; else q.b = undefined; } else if (no) return cx.avviso(t(no), 'cattivo'); else if (!q.a) q.a = x.uid; else q.b = x.uid; esito = null; mostra(); }, no); }))); }
     else if (!primo && !u.length) pezzi.push(el('div', 'vuoto-f', t(st().livello < D.dalLivello ? 'famiglio.vuoto_presto' : 'famiglio.vuoto', { n: D.dalLivello })));
     if (!fonde && u.length) pezzi.push(el('div', 'capo', el('span', '', t('famiglio.uova'))), el('div', 'griglia-f', ...u.map((o) => { const s = specieUovo(o.id)!, b = el('button', 'f-uno' + (o.uid === scelto ? ' si' : ''), iconaDi(o.id, 0, 96), el('span', '', tr(s.nome)), o.bloccato ? el('i', 'chiuso-f', copia(simbolo('lucchetto'))) : null); b.addEventListener('click', () => { scelto = o.uid; rinomina = false; esito = null; mostra(); }); return b; })));
@@ -114,8 +114,9 @@ export const famigli: Costruttore = (cx, f, dati) => {
   }
   /** perché questo non può finire in una fusione, prima ancora di scegliere l'altro */
   const motivoNo = (x: Famiglio): string => (SPECIE.get(x.specie)?.legato ? 'famiglio.legato' : segue() === x.uid ? 'famiglio.attivo' : x.bloccato ? 'famiglio.bloccato' : stadioDi(x.ore) < F.stadioMinimo ? 'famiglio.cucciolo' : '');
-  disegna();
-  return { titolo: t('finestra.famigli'), larga: 800, nodo, chiusa: smetti, aggiorna(c) {
+  disegna(); const vicini = () => (vai('saggio') ? 1 : 0) + (vai('allevatrice') ? 2 : 0); let erano = vicini();
+  // arrivando dal Saggio o dall'Allevatrice i pulsanti cambiano da soli
+  return { titolo: t('finestra.famigli'), larga: 800, nodo, chiusa: smetti, ogni() { const v = vicini(); if (v !== erano && !aspetta) { erano = v; if (!esito) disegna(); } }, aggiorna(c) {
     if (!(c.has('famigli') || c.has('famiglio') || c.has('borsa') || c.has('livello') || c.has('aurei')) || aspetta) return;
     // la borsa cambia di continuo mentre si caccia: si ridisegna solo se c'è una differenza che si vede
     const adesso = JSON.stringify([lista(), uova().map((k) => [k.uid, k.bloccato]), segue(), st().livello]); if (adesso !== prima || (c.has('famiglio') && !esito && !fonde && segue() === scelto) || (fonde && c.has('aurei'))) disegna();

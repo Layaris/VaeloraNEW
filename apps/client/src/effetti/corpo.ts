@@ -43,13 +43,15 @@ const TEMPO = { value: 0 };
 export class EnergiaCorpo {
   /** con quale grado nasce la prossima luce addosso */ grado = 0;
   private parti: THREE.SkinnedMesh[] = []; private guscio: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial }[] = []; private copie: { mesh: THREE.SkinnedMesh; mat: THREE.ShaderMaterial; da: number; durata: number; forza: number }[] = []; private da = -9; private durata = 1; private picco = 1; private prossima = 0; private finoA = -9; private ogni = 0.05; private cC = new THREE.Color(); private c2 = new THREE.Color();
-  constructor(private scena: THREE.Object3D, parti: THREE.SkinnedMesh[], quante = 5) {
-    this.parti = parti; if (parti.length) { const b = new THREE.Box3(); for (const p of parti) { p.geometry.computeBoundingBox(); b.union(p.geometry.boundingBox!); } const h = b.max.y - b.min.y; CAPO.value.set(b.min.y + h * 0.85, b.min.y + h * 0.91); } // il livello di dettaglio più leggero: per una sagoma di luce basta
+  constructor(private scena: THREE.Object3D, parti: THREE.SkinnedMesh[], private quante = 5) { this.cambia(parti); }
+  /** il corpo ha maglie nuove (un'altra armatura): la luce ne prende la forma */
+  cambia(parti: THREE.SkinnedMesh[]) {
+    const quante = this.quante; this.libera(); this.guscio = []; this.copie = []; this.parti = parti; if (parti.length) { const b = new THREE.Box3(); for (const p of parti) { p.geometry.computeBoundingBox(); b.union(p.geometry.boundingBox!); } const h = b.max.y - b.min.y; CAPO.value.set(b.min.y + h * 0.85, b.min.y + h * 0.91); } // il livello di dettaglio più leggero: per una sagoma di luce basta
     for (const p of this.parti) {
       const mat = materiale(TEMPO), m = new THREE.SkinnedMesh(p.geometry, mat); m.userData.energia = true; m.bind(p.skeleton, p.bindMatrix); m.position.copy(p.position); m.quaternion.copy(p.quaternion); m.scale.copy(p.scale); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; m.castShadow = false; p.parent!.add(m); this.guscio.push({ mesh: m, mat });
       for (let i = 0; i < quante; i++) {
         const q = materiale(TEMPO); q.uniforms.fiamma.value = 0.35; const s = new THREE.Skeleton(p.skeleton.bones, p.skeleton.boneInverses); s.computeBoneTexture(); s.update = () => {}; // posa ferma: la decide solo scatta()
-        const g = new THREE.SkinnedMesh(p.geometry, q); g.userData.energia = true; g.bind(s, p.bindMatrix); g.frustumCulled = false; g.visible = false; g.renderOrder = 5; scena.add(g); this.copie.push({ mesh: g, mat: q, da: -9, durata: 0.4, forza: 1 });
+        const g = new THREE.SkinnedMesh(p.geometry, q); g.userData.energia = true; g.bind(s, p.bindMatrix); g.frustumCulled = false; g.visible = false; g.renderOrder = 5; this.scena.add(g); this.copie.push({ mesh: g, mat: q, da: -9, durata: 0.4, forza: 1 });
       }
     }
   }

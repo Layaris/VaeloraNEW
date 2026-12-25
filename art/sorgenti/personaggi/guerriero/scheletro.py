@@ -69,6 +69,7 @@ class Scheletro:
         s.elsa = .108          # distanza tra i due pugni sull'impugnatura
         s.manico = .0155       # raggio dell'impugnatura: le dita ci si chiudono intorno (presa_vera.py)
         s.strette = {}
+        s.libera = False       # gesti a mani vuote: anche la destra è una mano aperta, che si gira con por e si chiude con pugnor
         s.coppia = None        # due armi corte: verso della mano sinistra lungo la sua lama (-1 = presa rovesciata, la lama esce dal mignolo)
         s.lama = 0.            # arma lunga: distanza della punta dal pugno destro. Con questa misura la punta non entra a terra e tutte e due le mani arrivano all'elsa
     def risolvi(s, p):
@@ -86,7 +87,9 @@ class Scheletro:
         if s.coppia: return s._coppia(p, Rt, O, testa, bac)
         if 'e_r' in p:          # presa a due mani già scelta su tutta la mossa (due_mani.py)
             s._deciso(p, 'r', Rt, imp, lam, testa); s._deciso(p, 'l', Rt, imp - lam * s.elsa, lam, testa); s._resto(D, P, testa); return D, bac
-        G['r'] = s._braccio(p, 'r', Rt, imp, testa, lama=lam, rollio=p.get('rollio', 0.)); lib = O + Rt @ np.array(p['ml'], float)
+        lib = O + Rt @ np.array(p['ml'], float)
+        if s.libera: s._braccio(p, 'r', Rt, imp, testa); s._braccio(p, 'l', Rt, lib, testa); s._resto(D, P, testa); return D, bac
+        G['r'] = s._braccio(p, 'r', Rt, imp, testa, lama=lam, rollio=p.get('rollio', 0.))
         if due > .001: b, e, g = G['r']; dest = g - b * s.elsa; s._braccio(p, 'l', Rt, lib + (dest - lib) * due, testa, lama=b, peso=due)
         else: s._braccio(p, 'l', Rt, lib, testa)
         s._resto(D, P, testa); return D, bac
@@ -166,7 +169,7 @@ class Scheletro:
             polso = base; giri = giri + 4 if lama is not None else 14
             for _ in range(giri):
                 d = polso - a; l = np.linalg.norm(d); so = .05 * L; t = polso if l < L - so else a + d / l * (L - so * math.exp(-(l - L + so) / so) * 1.0); D[n1], D[n2] = s.due(H(n1), H(n2), H(n3), a, t, polo, V(seg * .2, 1, -.15)); P[n2] = a + D[n1] @ (H(n2) - H(n1)); P[n3] = P[n2] + D[n2] @ (H(n3) - H(n2)); av0 = norm(P[n3] - P[n2]); lib = D[n2]
-                if k == 'l': f, dv, pr = np.radians(p.get('pol', (0, 0, 0))); lib = D[n2] @ asse(dm, pr) @ asse(lat, f) @ asse(np.cross(lat, dm), dv)
+                if k == 'l' or lama is None: f, dv, pr = np.radians(p.get('po' + k, (0, 0, 0))); lib = D[n2] @ asse(dm, pr) @ asse(lat, f) @ asse(np.cross(lat, dm), dv)
                 if lama is None: Dm = lib; Dp = Dm
                 else:
                     # l'avambraccio gira fin dove può per portare la lama nella direzione voluta, il resto lo fa il polso con la strada più corta; il filo si corregge con rollio
@@ -191,7 +194,7 @@ class Scheletro:
         ax, an = angolo_asse(Dm @ D[n2].T); tw = float(ax @ av0) * an
         s.info['tira_' + k] = float(np.linalg.norm(P[n3] - polso)); s.info['polso_' + k] = (math.degrees(math.acos(np.clip((Dm @ dm) @ av0, -1, 1))), math.degrees(tw))
         s.info['gomito_' + k] = 180 - math.degrees(math.acos(np.clip(norm(P[n2] - a) @ av0, -1, 1))); D[n2] = asse(av0, np.clip(tw, -2.4, 2.4) * .55) @ D[n2]; D[n3] = Dm; D['presa_' + k] = Dp; testa('presa_' + k)
-        s._dita(k, Dm, Dp @ lat, float(np.ravel(p['pugno'])[0]), (1. if k == 'r' else peso) if lama is not None else 0.)
+        s._dita(k, Dm, Dp @ lat, float(np.ravel(p['pugnor' if s.libera and k == 'r' else 'pugno'])[0]), (1. if k == 'r' else peso) if lama is not None else 0.)
         return (norm(Dp @ lat), norm(Dp @ dm), P['presa_' + k].copy())
     @staticmethod
     def due(h1, h2, h3, a, t, polo, pol0):
