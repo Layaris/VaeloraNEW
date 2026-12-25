@@ -3,12 +3,14 @@
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
 
-const VERT = `attribute vec4 aPos; attribute vec4 aVel; attribute vec4 aCol; attribute vec4 aDati; // aPos.w nascita, aVel.w durata, aCol.a tipo, aDati: grandezza, peso, freno, giro
+const VERT = `attribute vec4 aPos; attribute vec4 aVel; attribute vec4 aCol; attribute vec4 aDati; // aPos.w nascita, aVel.w durata, aCol.a tipo, aDati: grandezza, peso, freno, giro (per FILO e LAMA: metri di coda)
 uniform float tempo; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme;
 void main(){ vSeme=aDati.w*7.; float eta=(tempo-aPos.w)/aVel.w; vUv=uv; vTipo=aCol.a; vEta=eta;
  if(eta<0.||eta>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
  float t=eta*aVel.w; float f=aDati.z; float s=f>0.?(1.-exp(-f*t))/f:t; vec3 p=aPos.xyz+aVel.xyz*s; p.y-=.5*aDati.y*t*t;
  vec3 v=aVel.xyz*exp(-f*t); v.y-=aDati.y*t; vec4 mv=viewMatrix*vec4(p,1.); vec2 q=position.xy; float g=aDati.x;
+ if(aCol.a>3.5&&aCol.a<4.5||aCol.a>5.5){ /* FILO e LAMA: stesi nel mondo lungo la strada. Coda negativa = ferma, si ritira verso la testa */ vec3 d=normalize(aVel.xyz); float lama=step(5.5,aCol.a), L=lama>.5?g*8.:aDati.w<0.?-aDati.w*(1.-eta*eta):min(aDati.w,s*length(aVel.xyz)+.02); vec3 capo=aDati.w<0.?aPos.xyz:p; vec3 r=capo-d*L*(.5-.5*q.y), lato=cross(d,normalize(cameraPosition-r)); r+=lato/max(length(lato),.15)*q.x*g; vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*viewMatrix*vec4(r,1.); return; }
+ if(aCol.a>4.5){ float c=cos(aDati.w), n=sin(aDati.w); mv.xy+=vec2(q.x*c-q.y*n,q.x*n+q.y*c)*g; vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; return; }
  if(aCol.a<.5){ vec3 vv=(viewMatrix*vec4(v,0.)).xyz; float l=length(vv.xy); vec2 d=l>.001?vv.xy/l:vec2(0.,1.); g*=1.-eta*.7; mv.xy+=(d*q.y*(1.+min(l*.55,7.))+vec2(-d.y,d.x)*q.x)*g; }
  else { float a=aDati.w+t*(aCol.a>1.5&&aCol.a<2.5?6.:.7); if(aCol.a>.5&&aCol.a<1.5) g*=.35+eta*1.3; float c=cos(a),n=sin(a); vec2 r=vec2(q.x*c-q.y*n,q.x*n+q.y*c); if(aCol.a>1.5&&aCol.a<2.5) r.x*=.25+.75*abs(sin(a*1.7)); mv.xy+=r*g; }
  vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; }`;
@@ -18,14 +20,17 @@ void main(){ vec2 q=vUv*2.-1.; float a; vec3 c=vCol.rgb;
  if(vTipo<.5){ a=smoothstep(1.,.0,abs(q.x))*smoothstep(1.,.2,abs(q.y)); a*=1.-vEta*vEta; }
  else if(vTipo<1.5){ float r=length(q*vec2(1.,1.25)); float m=n(q*2.2+vSeme)*.55+n(q*5.+vSeme*2.)*.45; a=smoothstep(1.,.15,r+m*.95-.36)*.52*smoothstep(0.,.03,vEta)*(1.-vEta); c*=.62+.75*(q.y*.5+.5)*(.7+.6*m); }
  else if(vTipo<2.5){ float r=abs(q.x)-(1.-q.y*q.y)*.62; a=smoothstep(.06,-.02,r)*smoothstep(1.,.8,vEta); c*=.75+.4*smoothstep(-.6,.6,q.x); }
+ else if(vTipo>5.5){ /* lama da lancio: losanga lunga con la costola chiara */ float u=q.y*.5+.5, w=u>.30?pow((1.-u)/.70,.8):mix(.22,1.,smoothstep(.20,.30,u)), x=abs(q.x)/max(w,.02); a=smoothstep(1.,.8,x)*smoothstep(0.,.06,u)*(.55+.45*u); c=mix(c*.35,c*1.25,smoothstep(.55,.95,x)*step(.30,u)+smoothstep(.16,.0,x)); a*=1.-smoothstep(.9,1.,vEta); }
+ else if(vTipo>4.5){ /* taglio curvo: due archi di cerchio, il filo fuori acceso. Si apre da un capo all'altro e si spegne dallo stesso lato */ float lento=step(50.,abs(vSeme)); float r1=length(q-vec2(0.,-.445)), r2=length(q-vec2(0.,-.85)), m=smoothstep(.0,.03,.995-r1)*smoothstep(.0,.04,r2-1.18), u=q.x*.5+.5, k=mix(3.4,2.6,lento), testa=vEta*k*1.1, coda=mix((vEta-.32)*2.,(vEta-.6)*2.6,lento); m*=smoothstep(testa,testa-.22,u)*smoothstep(coda-.12,coda+.16,u); float filo=smoothstep(.10,.0,.995-r1); a=m*(.45+.75*filo); c=mix(c*.7,c+vec3(.25)*filo,filo); }
+ else if(vTipo>3.5){ /* riga: testa accesa e appuntita, coda che si assottiglia */ float u=q.y*.5+.5, w=pow(u,.7)*smoothstep(1.,.93,u), x=abs(q.x)/max(w,.03); a=smoothstep(1.,.1,x)*(.22+.3*u+.48*u*u)*(1.-smoothstep(.72,1.,vEta)); float cuore=smoothstep(.5,.0,x)*smoothstep(.55,1.,u); c=mix(c,c*.8+vec3(.7,.8,.9),cuore*.7); }
  else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
  if(a<.01) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
+ if(vTipo>3.5) ${copre(.95)} /* righe, tagli e lame coprono: così il blu notte resta blu anche sulla sabbia chiara */ else if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
 
-export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3;
-export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number }
+export const SCINTILLA = 0, POLVERE = 1, FOGLIA = 2, BRACE = 3, /** riga di luce lungo la velocità */ FILO = 4, /** taglio curvo e sottile, girato verso chi guarda */ CURVA = 5, /** lama da lancio */ LAMA = 6;
+export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: number; vz: number; durata: number; colore: THREE.Color; tipo: number; grandezza: number; peso?: number; freno?: number; ritardo?: number; /** FILO: metri di coda (negativi = ferma); CURVA: inclinazione sullo schermo. Se manca è a caso */ giro?: number }
 
 class Riserva {
   readonly mesh: THREE.Mesh; private i = 0; private pos; private vel; private col; private dati; private sporco = false; readonly tempo = { value: 0 };
@@ -39,7 +44,7 @@ class Riserva {
   nasce(s: Spruzzo) {
     const k = this.i = (this.i + 1) % this.n;
     this.pos.setXYZW(k, s.x, s.y, s.z, this.tempo.value + (s.ritardo ?? 0)); this.vel.setXYZW(k, s.vx, s.vy, s.vz, s.durata);
-    this.col.setXYZW(k, s.colore.r, s.colore.g, s.colore.b, s.tipo); this.dati.setXYZW(k, s.grandezza, s.peso ?? 0, s.freno ?? 0, Math.random() * 6.28); this.sporco = true;
+    this.col.setXYZW(k, s.colore.r, s.colore.g, s.colore.b, s.tipo); this.dati.setXYZW(k, s.grandezza, s.peso ?? 0, s.freno ?? 0, s.giro ?? Math.random() * 6.28); this.sporco = true;
   }
   aggiorna(t: number) { this.tempo.value = t; if (this.sporco) { for (const a of [this.pos, this.vel, this.col, this.dati]) a.needsUpdate = true; this.sporco = false; } }
 }
@@ -47,6 +52,6 @@ class Riserva {
 export class Particelle {
   private luce: Riserva; private copre: Riserva;
   constructor(scena: THREE.Object3D, massimo: number) { this.luce = new Riserva(massimo, true); this.copre = new Riserva(Math.ceil(massimo / 2), false); scena.add(this.luce.mesh, this.copre.mesh); }
-  nasce(s: Spruzzo) { (s.tipo === SCINTILLA || s.tipo === BRACE ? this.luce : this.copre).nasce(s); }
+  nasce(s: Spruzzo) { (s.tipo === SCINTILLA || s.tipo >= BRACE ? this.luce : this.copre).nasce(s); }
   aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }
 }
