@@ -22,7 +22,7 @@ def volume():
     u('guscio', CG, RG, .004); u('guscio', CG + V(0, -.006, 0), RG * [1.115, .205, 1.10], .016)
     for (c, d) in PIA: n = unita(d / RG); l = unita(np.cross(n, V(0, 0, 1) if abs(n[2]) < .9 else V(0, 1, 0))); u('guscio', c - n * .0085, (.0330, .0165, .0290), .007, 1, np.stack([l, n, np.cross(l, n)]))
     return F
-FORMA = volume(); OC = posa_occhio(FORMA, H(.026, .0065, .0165), SG, RO, k_, .50)
+TG = dict(su=(.66, .60, .55)[ST - 1], giu=(.70, .66, .62)[ST - 1], incl=.02, largo=1.08); FORMA = volume(); OC = posa_occhio(FORMA, H(.026, .0065, .0165), SG, RO, k_, .60)
 def volume(): return FORMA
 CI = sul(0, 4, 1.02)[0] * k_
 G = [('corpo', None, K(0, .080, -.010)), ('guscio', 'corpo', K(0, .100, -.012)), ('bacino', 'corpo', K(0, .080, -.070)), ('torace', 'corpo', K(0, .080, .050)), ('collo', 'torace', K(0, .092, .090)), ('testa', 'collo', K(0, .142, .152)), ('muso', 'testa', H(0, -.004, .018)), ('mascella', 'testa', H(0, -.015, .000)), ('palpebra_s', 'testa', OC),
@@ -32,7 +32,7 @@ def foglia(R, base, via, lung, larg, piega_=.25, tin='#4f8a2e'):
     """Foglia ovale con la costa: base, direzione, lunghezza e larghezza."""
     v = unita(np.array(via, float)); l = unita(np.cross(V(0, 1, .02), v)); s = np.cross(v, l); s = s * np.sign(s[1] + 1e-9); G_ = [[base + (v * t * lung + l * z * larg * np.sin(np.pi * min(1, t * .92 + .06)) ** .8 + s * (abs(z) * .22 * larg + piega_ * lung * (t - 1.35 * t * t))) * k_ for z in (-1, 0, 1)] for t in (0, .25, .55, .82, 1.)]; P, F = lamina(G_); R.append((P, F, 'cosa', 7, tinta(tin), False))
 def pezzi(cam):
-    R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, PE * .8, .78)
+    R = occhi(OC, RO, SG) + palpebre(OC, RO, SG, TG, PE)
     for o, x0, z0, zs in (('mano_s', .106, .113, .0245), ('piede_s', .096, -.106, .0255)):                       # unghie corte e tonde
         for a in (-.75, -.25, .25, .75): d = V(np.sin(a), -.25, np.cos(a)); b = K(x0, .0105, z0) + V(np.sin(a) * .0215, -.001, np.cos(a) * zs - .003) * k_; P, F = tubo([b, b + d * .0085 * k_], V(.0052, .0018) * k_, 4); R.append((P, F, o, 3, tinta('#8d835f')))
     su_ = CI + V(0, .002, 0) * k_; h = (.030, .040, .050)[ST - 1]; cima = su_ + V(.004, h, .004) * k_; P, F = tubo([su_ - V(0, .008, 0) * k_, su_ + V(-.002, h * .5, 0) * k_, cima], V(.0036, .0028, .0020) * k_, 5); R.append((P, F, 'cosa', 7, tinta('#5c7a34'), False)); L = (.040, .046, .052)[ST - 1]
@@ -56,13 +56,13 @@ def colora(p, n, w, tp, ex, A, ao):
     gi = mescola(np.tile(GI, (len(p), 1)), GI3, np.clip(.10 + 1.6 * N1 + .9 * N3 + .5 * gradino(.34, .05, d), 0, .85)); gi = mescola(gi, GI2, np.clip(gradino(.16, .02, np.abs(N3 + .4 * N1)) * .45 + .45 * gradino(.20, .42, d), 0, .75)); gi = gi * (.86 + .20 * np.sin(d * 95 + 3 * N1))[:, None]; gi = mescola(gi, GI2 * .55, gradino(.075, .012, so)); gi = mescola(gi, GI2 * .8, gradino(-.1, -.5, n[:, 1]) * .6)
     c1, c2, z = celle(p, np.where(te > .5, .0105, .0165)[:, None] * k_); pe = mescola(np.tile(PE, (len(p), 1)), PE3, np.clip(.25 + .9 * (z - .5) + .9 * N1 + .35 * gradino(.0, -.7, n[:, 1]), 0, .85)); pe = mescola(pe, PE2, gradino(.20, .04, c2 - c1) * .85); pe = mescola(pe, PE2, gradino(.6, 1., n[:, 1]) * te * .25)
     pe = mescola(pe, PE3 * 1.15, te * gradino(-.004, -.012, q[:, 1]) * .55); pe = mescola(pe, tinta('#b58a3c'), te * gradino(.0050, .0022, np.abs(q[:, 1] - .002 + .25 * (q[:, 2]))) * gradino(.024, .028, x) * gradino(.006, -.004, q[:, 2]) * .8)      # striscia dorata dietro l'occhio
-    be = te * gradino(.026, .033, q[:, 2]); pe = mescola(pe, tinta('#6f6640'), be * .7); bo = te * gradino(.0013, .0005, np.abs(q[:, 1] + .0150 + .05 * (q[:, 2] - .035) - .10 * np.maximum(x - .012, 0))) * gradino(-.002, .006, q[:, 2]); pe = mescola(pe, PE2 * .35, bo * .95); na = te * gradino(.0019, .0010, np.hypot(x - .0042, q[:, 1] + .0010)) * (q[:, 2] > .035); pe = mescola(pe, PE2 * .25, na); o = np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC, axis=1) / RO; pe = mescola(pe, PE2 * .6, te * gradino(1.35, 1.02, o) * .8)
-    col = mescola(pe * (1 + .24 * N2[:, None]), gi, gu); ruv = np.where(gu > .5, .24 + .5 * gradino(.075, .012, so) + .25 * np.clip(N3 + .3, 0, 1), .62); met = 0 * ruv; quanto = 0 * ruv
+    be = te * gradino(.026, .033, q[:, 2]); pe = mescola(pe, tinta('#6f6640'), be * .7); bo = te * gradino(.0013, .0005, np.abs(q[:, 1] + .0150 - .07 * (q[:, 2] - .035))) * gradino(-.002, .006, q[:, 2]); pe = mescola(pe, PE2 * .5, bo * .85); na = te * gradino(.0019, .0010, np.hypot(x - .0042, q[:, 1] + .0010)) * (q[:, 2] > .035); pe = mescola(pe, PE2 * .25, na); vo_ = np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC, axis=1) / RO; dr = vicino_rima(p, OC, RO, SG, TG); pe = mescola(pe, PE2 * .35, te * gradino(.17, .05, dr) * (vo_ < 1.4) * 0.9)
+    col = mescola(pe * (1 + .24 * N2[:, None]), gi, gu); ruv = np.where(gu > .5, .52 + .3 * gradino(.075, .012, so) + .25 * np.clip(N3 + .3, 0, 1), .62); met = 0 * ruv; quanto = 0 * ruv
     if ST == 3: lu = gu * gradino(.040, .012, so) * (1 - orlo) * gradino(.52, .60, RUM.nuvole(p * 9 / k_ + 2, 2)); col = mescola(col, ACC, lu * .9); met = np.where(lu > .45, .5, met)                       # da grande, la luce filtra da qualche solco
-    k = (tp >= 3) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; k = tp == 2; col[k] = ex[k][:, :3] * (.75 + .4 * N1[k])[:, None]; ruv[k] = .55; k = tp == 1
+    k = (tp >= 3) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; k = tp == 1
     if k.any(): col[k] = occhio_vero(p[k], OC, SG, tinta('#7a5a1c'), tinta('#2a1c0a'), .58, .12); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .04, 1), met, quanto
-def rilievo(p, n, w, tp, ex): gu = gradino(.45, .55, bb(w, 'guscio')); d, so, orlo = placche(p); te = np.clip(bb(w, 'testa', 'muso', 'mascella'), 0, 1); c1, c2, z = celle(p, np.where(te > .5, .0105, .0165)[:, None] * k_); return (tp == 0) * (gu * (.0018 * gradino(.0, .09, so) + .00035 * np.sin(d * 95)) + (1 - gu) * .0011 * gradino(.02, .22, c2 - c1)) * k_
+def rilievo(p, n, w, tp, ex): gu = gradino(.45, .55, bb(w, 'guscio')); d, so, orlo = placche(p); te = np.clip(bb(w, 'testa', 'muso', 'mascella', 'palpebra'), 0, 1); c1, c2, z = celle(p, np.where(te > .5, .0105, .0165)[:, None] * k_); return ((tp == 0) | (tp == 2)) * (gu * (.0018 * gradino(.0, .09, so) + .00035 * np.sin(d * 95)) + (1 - gu) * .0011 * gradino(.02, .22, c2 - c1)) * k_
 PELO = (520. / k_, .020 * k_, .0008 * k_)
 def zone(c, n, o):
     b = o[:-2] if o[-2:] in ('_s', '_d') else o
@@ -76,7 +76,7 @@ def chiome(cam, P, T, W, livello):
     """Muschio e fili d'erba attorno al germoglio, qualche ciuffo sull'orlo: più ce n'è, più è grande."""
     gr = (1., 1.5, 2.4)[livello]; m = ((40, 18, 7), (64, 28, 10), (96, 42, 14))[ST - 1][livello]; R = []; p, n, w = semina(cam, P, T, W, lambda a, b: gradino((.036, .046, .062)[ST - 1], .012, np.linalg.norm((a - CI) * [1.2, .4, 1.], axis=1) / k_ + .012 * (RUM.nuvole(a * 60 / k_, 2) - .5)) * (a[:, 1] > .12 * k_), 96 if ST == 3 else 64, 3); p, n, w = p[:m], n[:m], w[:m]; V1, V2, V3 = map(tinta, ('#22401c', '#3f6a26', '#7a9a3e'))
     r = np.random.default_rng(4).uniform(.8, 1.15, (len(p), 1)); R.append(punte(p, n, w, V(0, .75, 0) + n * .55, .0165 * k_, .0050 * k_ * gr, lambda a, k: np.tile((V1, V2, V3)[k], (len(a), 1)) ** 2.2 * r, .6, .05, .85, 5, .3, .42)); return somma(R)
-CAR = dict(palpebra=1.35, h=.080 * k_, coda=.5, orecchie=0, passo=(.085 * k_, .84), corsa=(.24 * k_, .42), dondola=1.2, schiena=.2, china=.75)
+CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=.080 * k_, coda=.5, orecchie=0, passo=(.085 * k_, .84), corsa=(.24 * k_, .42), dondola=1.2, schiena=.2, china=.75)
 def mosse(D, sk, car):
     """La paura la fa sparire nel guscio; per attaccare si chiude e gira come una trottola; corre a passetti, senza balzi."""
     S, ar, TA, sin, cos, onda = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda; HH = car['h']

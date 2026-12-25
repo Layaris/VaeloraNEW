@@ -9,7 +9,8 @@ TC = V(0, .176 + .094 * CO_, .098 + .030 * CO_)
 def H(x, y, z): return (TC + V(x, y, z) * TE) * k_
 def h_(p): return (p / k_ - TC) / TE
 CARTA, OMBRA, INDACO, ROSSO, OROC, CREMA = map(tinta, ('#c6b490', '#8f7850', '#1d2c68', '#a81f16', '#b8862a', '#dccfae'))
-RO, SG = (.0118, .0112, .0106)[ST - 1] * k_, unita(V(.80, .16, .56)); OC = H(.0268, .0050, .0150)
+RO, SG = (.0118, .0112, .0106)[ST - 1] * k_, unita(V(.80, .16, .56)); OC = H(.0250, .0050, .0138)
+TG = dict(su=(.70, .64, .58)[ST - 1], giu=(.64, .60, .56)[ST - 1], incl=.06, largo=1.40)
 def volume():
     """Solo un'anima sottile dentro la carta: serve a chi misura distanze, non si vede."""
     F = Forma(); F.fuso('corpo', K(0, .150, -.070), K(0, .152, .030), .012 * k_, .012 * k_, .01 * k_); return F
@@ -42,9 +43,9 @@ def mezza(R, cen, L, SU, GIU, ossa, spalla=.55):
     P = np.array(P); F = np.array(F); f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); m = (f * (P[F].mean(1) - np.repeat(cen[:-1], 8, 0))).sum(1) < 0; F[m] = F[m][:, ::-1]; carta(R, P, F, np.vstack(w), meta_=True)
 def prisma(R, via, r, w, tp=16, tin=None, lati=4, giro=.785):
     """Arto o corno piegato: sezione a rombo che si assottiglia. r: [(largo, fondo)]."""
-    via = np.array(via, float); t = unita(np.gradient(via, axis=0)); u = unita(np.cross(t, V(.13, .1, 1.))); v = np.cross(t, u); a = np.arange(lati) * 2 * np.pi / lati + giro; P, F = anelli([c + (np.outer(np.cos(a), uu) * x + np.outer(np.sin(a), vv) * y) * k_ for c, uu, vv, (x, y) in zip(via, u, v, r)]); w = np.vstack([w, w[-1:]]) if len(w) != len(P) else w; carta(R, P, F, w, tp, tin)
+    via = np.array(via, float); t = unita(np.gradient(via, axis=0)); u = unita(np.cross(t, V(.13, .1, 1.))); v = np.cross(t, u); a = np.arange(lati) * 2 * np.pi / lati + giro; P, F = anelli([c + (np.outer(np.cos(a), uu) * x + np.outer(np.sin(a), vv) * y) * k_ for c, uu, vv, (x, y) in zip(via, u, v, r)]); w = np.vstack([w, w[-1:]]) if len(w) != len(P) else w; F = np.vstack([F, [((j + 1) % lati, j, len(P)) if F[0][0] < F[0][1] else (j, (j + 1) % lati, len(P)) for j in range(lati)]]); P = np.vstack([P, via[0]]); w = np.vstack([w, w[:1]]); F[-lati:] = fuori(P, F[-lati:], via[1])[1]; carta(R, P, F, w, tp, tin)
 def pezzi(cam):
-    PIEGHE.clear(); R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, CARTA * .86, .74)
+    PIEGHE.clear(); R = occhi(OC, RO, SG, 'testa', .43) + palpebre(OC, RO, SG, TG, CARTA)
     # tronco, collo e coda: anelli a monte e a valle, come una fisarmonica
     mezza(R, [K(0, .150, -.120), K(0, .153, -.096), K(0, .152, -.060), K(0, .151, -.022), K(0, .154, .016), K(0, .162, .050), K(0, .166, .072), K(0, .166, .080)], (.016, .042, .055, .047, .058, .050, .034, .004), (.014, .032, .042, .037, .046, .038, .026, .003), (.012, .030, .043, .042, .056, .048, .034, .004), [[('bacino', 1)], [('bacino', 1)], [('bacino', .8), ('corpo', .2)], [('corpo', 1)], [('torace', .85), ('corpo', .15)], [('torace', 1)], [('torace', .7), ('collo', .3)], [('torace', .7), ('collo', .3)]])
     a, b = K(0, .160, .040), H(0, -.004, -.016); m = 8; tt = np.linspace(0, 1, m); mezza(R, [a + (b - a) * t + V(0, -.006, .012) * np.sin(np.pi * t) * k_ for t in tt], [(.031 - .011 * t) * (1. if i % 2 == 0 else .74) for i, t in enumerate(tt)], [(.030 - .010 * t) * (1. if i % 2 == 0 else .78) for i, t in enumerate(tt)], [(.032 - .012 * t) * (1. if i % 2 == 0 else .74) for i, t in enumerate(tt)], [[('collo', np.clip(1.5 - 2.2 * t, 0, 1)), ('collo2', 1 - np.clip(1.5 - 2.2 * t, 0, 1) - np.clip(2.6 * t - 1.6, 0, 1)), ('testa', np.clip(2.6 * t - 1.6, 0, 1))] for t in tt])
@@ -84,7 +85,7 @@ def pezzi(cam):
 def verso(p, n, w): return np.tile(V(0, 0, -1.), (len(p), 1))
 def pieghe(p, ex):
     """Quanto un punto sta su una piega: a monte, a valle, sull'orlo del foglio."""
-    mo, va, ta = np.zeros(len(p)), np.zeros(len(p)), np.zeros(len(p)); pz = ex[:, 6].astype(int)
+    mo, va, ta = np.full(len(p), 9.), np.full(len(p), 9.), np.full(len(p), 9.); pz = ex[:, 6].astype(int)
     for i in np.unique(pz):
         S_ = PIEGHE.get(i)
         if not S_: continue
@@ -100,15 +101,17 @@ def colora(p, n, w, tp, ex, A, ao):
     u, v = np.where(al > .5, an * .11, p[:, 1] / k_ + .5), np.where(al > .5, .5 - r, p[:, 2] / k_ + .5); sc = np.where(al > .5, .032, .0270); f = np.floor(v / (sc * .5)); best = np.full(len(p), 9.)
     for j in (0, 1, 2): g = f - j + 1; cu = (np.floor(u / sc - .5 * (g % 2)) + .5 + .5 * (g % 2)) * sc; di = np.hypot(u - cu, v - (g - 0.) * sc * .5 + sc * .12) / (sc * .52); best = np.where((best > 1) & (di <= 1), di, best)
     on = np.where(best <= 1, gradino(.20, .10, np.abs(best - .92)) + gradino(.15, .07, np.abs(best - .58)) * .9 + gradino(.24, .14, best), 0); dove = np.where(al > .5, gradino(.030, .055, r) * .95, tr_ * gradino(-.35, .25, n[:, 1] + .3 * N1)) * gradino(.10, .30, .5 + N1 + .3 * N2); col = mescola(col, INDACO, np.clip(on, 0, 1) * dove * .94)
+    ga = np.clip(b('coscia', 'stinco', 'braccio', 'avambraccio', 'mano', 'piede'), 0, 1); y_ = p[:, 1] / k_; col = mescola(col, OMBRA * .95, ga * (tp == 16) * (.30 + .25 * gradino(.10, .02, y_))); righe_ = np.maximum.reduce([gradino(.0052, .0040, np.abs(y_ - .096)), gradino(.0018, .0010, np.abs(y_ - .0855)), gradino(.0018, .0010, np.abs(y_ - .1065)), gradino(.0036, .0026, np.abs(y_ - .040)), gradino(.0014, .0008, np.abs(y_ - .0325)), gradino(.0225, .0205, y_)]); col = mescola(col, INDACO, ga * (tp == 16) * righe_ * np.clip(.86 + .5 * N2 + .4 * N1, .5, .95))      # zampe: carta più scura, fasce d'indaco al ginocchio e alla caviglia, piedi tinti
     if ST > 1: fa_ = al * gradino(.0045, .0030, np.abs(r / (AL * (1 - .40 * np.clip(an / 1.62, 0, 1))) - .80) * AL); col = mescola(col, ROSSO, fa_ * .8)                       # una fascia rossa vicino all'orlo
     col = mescola(col, CREMA, gradino(.0026, .0008, mo) * .85); col = mescola(col, OMBRA * .62, gradino(.0050, .0004, va) * .70); col = mescola(col, OMBRA * .80, gradino(.0022, .0006, ta) * .55); ruv = np.full(len(p), .86) - .06 * N1; met = 0 * ruv; quanto = 0 * ruv
+    bf = (tp == 16) & (ex[:, 1] < .5 * CARTA[1]); col[bf] = ex[bf][:, :3] * (.88 + .30 * (N1[bf] + .5))[:, None]      # i baffi: sottili, tutti rossi, senza pieghe
     # sigillo in fronte: quadrato rosso con un segno inventato (un occhio di sole tra due sbarre) lasciato in bianco
     sx, sz = x / .0122, (q[:, 2] - .0105) / .0140; se = (te > .5) * (q[:, 1] > .0105) * (n[:, 1] > .25) * gradino(1.04, .96, np.maximum(sx, np.abs(sz))) * gradino(-.42, -.30, N2 + .3 * N1); bi = np.maximum.reduce([gradino(.10, .05, np.abs(np.hypot(sx, sz) - .42)), gradino(.16, .10, np.hypot(sx, sz)), gradino(.09, .05, np.abs(np.abs(sz) - .72)) * (sx < .72), gradino(.08, .04, np.abs(np.maximum(sx, np.abs(sz)) - .90))]); si = se * (1 - bi * .92); col = mescola(col, ROSSO, si * .95)
     if ST == 3: met = np.where(si > .5, .5, met); col = mescola(col, tinta('#ff4a2a'), si * .55)
     k = tp == 17
     if k.any(): c = OROC if ST == 3 else CARTA * V(.93, .62, .50); col[k] = np.tile(c, (k.sum(), 1)) * (.86 + .5 * (N1[k] + .5) * .5)[:, None]; col[k] = mescola(col[k], CREMA, gradino(.0024, .0008, mo[k]) * .6); met[k] = .88 if ST == 3 else 0; ruv[k] = .38 if ST == 3 else .8
     if ST == 3: o = al * gradino(.90, .93, r / (AL * (1 - .40 * np.clip(an / 1.62, 0, 1)) * .92)) * (tp == 16); col = mescola(col, OROC * (.9 + .3 * N1)[:, None], o); met = np.where(o > .5, .88, met); ruv = np.where(o > .5, .36, ruv)
-    k = tp == 2; col[k] = ex[k][:, :3] * (.92 + .3 * N1[k])[:, None]; ruv[k] = .8; k = tp == 1
+    k = tp == 2; o_ = vicino_rima(p, OC, RO, SG, TG); col[k] = mescola(col[k], OMBRA * .45, gradino(.10, .04, o_[k]) * .85); ruv[k] = .8; k = tp == 1
     if k.any(): col[k] = occhio_vero(p[k], OC, SG, tinta('#c8861c'), tinta('#4a2408'), .50, .13); ruv[k] = .04
     return np.clip(col, 0, 1), np.clip(ruv, .04, 1), met, quanto
 def rilievo(p, n, w, tp, ex): return (tp >= 16) * (.00022 * RUM2.nuvole(p * V(220, 700, 220) / k_, 2) + .00016 * RUM.nuvole(p * 420 / k_, 2)) * k_
@@ -121,7 +124,7 @@ def chiome(cam, P, T, W, livello):
     for i in range((9, 5, 2)[livello]):
         t = i / max((9, 5, 2)[livello] - 1, 1); an = .25 + 2.5 * t; w = np.zeros(len(SK.ossa)); w[ix['testa']] = 1; X.append((H(.024 * np.sin(an) + .003, .020 * np.cos(an), -.030), unita(V(np.sin(an), np.cos(an), 0)), w, V(np.sin(an) * .55, np.cos(an) * .55, -.90), (.034 + .010 * (i % 2)) * TE))
     p, n, w, d, L = (np.array(z) for z in zip(*X)); return punte(p, n, w, unita(d), L * k_ * (.7, .88, 1.)[ST - 1], .0078 * k_ * gr, lambda a, k: np.tile(((ROSSO * .8), ROSSO, ROSSO * 1.1)[k], (len(a), 1)) ** 2.2, .12, .12, .5, 21, .3, .05)
-CAR = dict(palpebra=1.30, h=.150 * k_, coda=.8, orecchie=.6, passo=(.190 * k_, .56), corsa=(.95 * k_, .44), dondola=.5, schiena=.8)
+CAR = dict(palpebra=TG['su'] + TG['giu'] + .10, h=.150 * k_, coda=.8, orecchie=.6, passo=(.190 * k_, .56), corsa=(.95 * k_, .44), dondola=.5, schiena=.8)
 def mosse(D, sk, car):
     """Leggero come un foglio: le ali frusciano, plana più che correre, da fermo si appiattisce e si ripiega da solo; se ha paura si accartoccia."""
     S, ar, TA, sin, cos, onda, batte = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda, moti.batte; HH = car['h']
