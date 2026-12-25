@@ -166,7 +166,7 @@
 .bt{position:relative;min-height:34u;padding:2u 12u!important;border:7u solid!important;border-image:var(--t-bottone) 15 fill/7u!important;font-weight:700!important;font-size:15.5u!important;line-height:1.1!important;color:#f6e6c2!important;text-shadow:0 1u 2u #000;white-space:nowrap}
 .bt:hover:not(:disabled){filter:brightness(1.28)}.bt:active:not(:disabled){transform:translateY(1u);filter:brightness(.9)}
 .bt.forte,.bt.si{border-image-source:var(--t-bottone-acceso)!important;color:#ffeec4!important}
-.bt:disabled{filter:saturate(.3) brightness(.62)}
+.bt:disabled{filter:saturate(.3) brightness(.62)}.vi .bt.manca:disabled{filter:saturate(.45) brightness(.9);color:#fff3d2;text-shadow:0 1u 2u #000,0 0 4u #000}
 .bt.grande{font-size:19u!important;min-height:46u;width:100%}
 .bt.piccolo{min-height:28u;min-width:30u;padding:0 4u!important;font-size:15u!important}
 .due{display:flex;gap:10u;justify-content:center;flex-wrap:wrap}

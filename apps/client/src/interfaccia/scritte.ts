@@ -10,6 +10,7 @@ import { haTesto, num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
 import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
+import { sopraSegno } from './segni-cose.ts';
 
 const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46, MASSIMO_NUMERI = 40, MEMORIA = 400, VICINO = 60;
 /** il nome di un mostro qualunque si legge solo da vicino, metri */ const DA_VICINO = 13, /** chi è già scritto resta fino a poco più in là, così al confine non sfarfalla */ RESTA = 1.5, /** nomi uguali accesi insieme */ UGUALI = 2, /** oltre questi i numeri vecchi svaniscono prima */ TANTI = 6;
@@ -43,11 +44,11 @@ export function creaScritte(cx: Contesto) {
   function targhetta(e: Ente['e'], px: number, colore: string, titolo: string, tinta: string): Scritta {
     const liv = t('nome.livello', { n: e.livello }), chiave = `g|${e.nome}|${liv}|${px}|${colore}|${titolo}${tinta}|${e.regno}${e.libera ? 1 : 0}|${d}`; let s = pronte.get(chiave); if (s) return s;
     if (pronte.size > MEMORIA) for (const k of [...pronte.keys()].slice(0, MEMORIA / 2)) pronte.delete(k);
-    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width, wt = x.measureText(titolo).width;
-    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p2 * 1.12 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
-    const scrive = (q: string, a: number, b: number, f: string, k: string) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = '#0c0a08'; y.lineWidth = 4; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
+    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, /** il titolo: un punto più grande del livello, con il contorno più scuro e spesso */ p3 = px * 0.88 + 1.2, suTitolo = `700 ${p3}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width; x.font = suTitolo; const wt = x.measureText(titolo).width;
+    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p3 * 1.16 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
+    const scrive = (q: string, a: number, b: number, f: string, k: string, bordo = '#0c0a08', spesso = 4) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = bordo; y.lineWidth = spesso; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
     const figura = (nome: string, a: number, m: { chiaro: string; medio: string; scuro: string }) => { y.shadowColor = '#000'; y.shadowBlur = 2 * d; y.drawImage(simbolo(nome, Math.round(lato * d * 1.5), m), a, h - px * 1.17, lato, lato); y.shadowColor = 'transparent'; };
-    scrive(titolo, (w - wt) / 2, p2 * 1.02, piccolo, tinta); let a = (w - w1) / 2; const giu = h - px * 0.34;
+    scrive(titolo, (w - wt) / 2, p3 * 1.02, suTitolo, tinta, '#040201', 5.4); let a = (w - w1) / 2; const giu = h - px * 0.34;
     if (e.regno) { figura('regno_' + e.regno, a, e.regno === 'umbrar' ? { chiaro: '#ffffff', medio: '#c3b4ff', scuro: '#4b3a90' } : { chiaro: '#fff8d8', medio: '#ffc648', scuro: '#8a5208' }); a += lato + aria; }
     scrive(e.nome, a, giu, grande, colore); a += wn + aria * 1.2; scrive(liv, a, giu, piccolo, '#efe4c8'); a += wl + aria; if (e.libera) figura('modo_libera', a, { chiaro: '#ffe4d8', medio: '#ff6a50', scuro: '#6a1008' });
     s = { q: c, w, h }; pronte.set(chiave, s); return s;
@@ -115,7 +116,7 @@ export function creaScritte(cx: Contesto) {
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
           if (id === cx.arch.io || (n.azione === 'morto' && n.e.tipo !== 'giocatore')) continue; const m = Math.hypot(n.x - io.x, n.z - io.z); if (m > DISTANZA_NOMI && id !== vista.bersaglio) continue;
-          const p = vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
+          const p = sopraSegno(vista, id, n.e.modello, cx.u) ?? vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
         }
         const ego = cx.imp.mioNome && cimaIo ? cx.arch.enti.get(cx.arch.io) : undefined;
         if (ego && cimaIo) { const s = nomeDi(ego, false), testa = vista.sulloSchermo(cx.arch.io, sopraTesta(ego.e)) ?? cimaIo, b = Math.max(4, testa.y - s.h); let a = testa.x - s.w / 2; // quando c'è un numero lì sopra il mio nome lascia il posto e poi torna piano: chi sono io lo so già

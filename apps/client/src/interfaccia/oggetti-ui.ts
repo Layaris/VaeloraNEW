@@ -30,6 +30,11 @@ function riga(nome: string, v: number, prima: number | null) {
   if (prima !== null) { const d = Math.round(v) - Math.round(prima); r.append(el('i', d > 0 ? 'su' : d < 0 ? 'giu' : 'pari', d === 0 ? '=' : (d > 0 ? '▲ ' : '▼ ') + num(Math.abs(d)))); }
   return r;
 }
+/** Due righe: il nome e il valore che conta di più, con la freccia del confronto. Chi non ha numeri dice che cosa fa. */
+export function schedaBreve(o: Oggetto, st: StatoGiocatore | null): HTMLElement {
+  const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : { attArma: 0, difesa: 0 }, primo = s.attArma >= s.difesa ? (['attacco', s.attArma, c.attArma] as const) : (['difesa', s.difesa, c.difesa] as const);
+  const n = el('div', 'breve', el('b', 'nome-b', nomeOggetto(o)), primo[1] ? riga(t('stat.' + primo[0]), primo[1], primo[2]) : el('div', 'riga', el('span', '', effettoOggetto(v) || t('ogg.livello', { n: v.livello })))); n.style.setProperty('--rar', coloreRarita(o)); return n;
+}
 /** Scheda completa, con confronto con quello che si indossa. */
 export function schedaOggetto(o: Oggetto, st: StatoGiocatore | null, opz: { indossato?: boolean; /** vuoto: non è roba mia, quanto vale non interessa */ prezzo?: string } = {}): HTMLElement {
   const v = voceCatalogo(o.id), s = statisticheOggetto(o), addosso = !opz.indossato && v.posto && st ? st.indossato[v.posto] : undefined, c = addosso ? statisticheOggetto(addosso) : v.posto && !opz.indossato ? { attArma: 0, difesa: 0 } : null;
