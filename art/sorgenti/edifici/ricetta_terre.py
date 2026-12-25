@@ -92,7 +92,7 @@ def insegna():
 def sacco():
     """Sacchi di iuta scura dei predoni."""
     m = nuova(65)
-    for x, z, s, t in ((0, 0, 1, .20), (.55, .1, .9, .13), (.25, .45, .85, .24)): m.tornio([(.24*s, 0), (.32*s, .12*s), (.31*s, .36*s), (.18*s, .56*s), (.07*s, .62*s), (.13*s, .72*s), (0, .69*s)], 9, 'stoffe', (x, 0, z), t, cella=(2, 0), tappo=False); m.tornio([(.095*s, .585*s), (.11*s, .62*s), (.09*s, .655*s)], 7, 'legno', (x, 0, z), .2, tappo=False)
+    for x, z, s, t in ((0, 0, 1, .20), (.55, .1, .9, .13), (.25, .45, .85, .24)): m.tornio([(.24*s, 0), (.32*s, .12*s), (.31*s, .36*s), (.18*s, .56*s), (.07*s, .62*s), (.13*s, .72*s), (0, .69*s)], 9, 'terra', (x, 0, z), t*.4, (1.2, .7), tappo=False); m.tornio([(.095*s, .585*s), (.11*s, .62*s), (.09*s, .655*s)], 7, 'legno', (x, 0, z), .2, tappo=False)
     return [in_blender(m, 'sacco', ao_dist=.7, campioni=32, minimo=.12)]
 
 def tenda():

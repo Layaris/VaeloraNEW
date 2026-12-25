@@ -20,12 +20,15 @@ export const POSE_TERRE: Posa[] = [
   // la strada del pastore e quella del carro
   P('tracce', 'staccionata_rotta', -47.6, -198, 40), P('tracce', 'cesti', -20, -256, 20, 0.7), P('tracce', 'tronco_caduto', -94, -325.4, 20, 0.8), P('tracce', 'segnavia', -96.6, -333.6, 150), P('passo', 'segnavia', 178, -186, 60),
   // Cedrombra: il Cedro Nero e il campo dei predoni, attorno alla piazza del covo: tenda grande, fucina, tettoia
-  P('cedro', 'cedro_nero', -112, -404, 0), P('predoni', 'tenda', -424.6, -259.4, 34, 1.5), P('predoni', 'insegna', -416, -258.6, 20), P('predoni', 'insegna', -427.8, -268.4, 20),
+  P('cedro', 'cedro_nero', -112, -404, 0, 1.32), P('predoni', 'tenda', -424.6, -259.4, 34, 1.5), P('predoni', 'insegna', -416, -258.6, 20), P('predoni', 'insegna', -427.8, -268.4, 20),
   P('predoni', 'tettoia', -440.4, -313.4, 80, 1.2), P('predoni', 'mola', -438, -318, 30), P('predoni', 'catasta', -434, -319.4, 5), P('predoni', 'rastrelliera', -438.6, -307.4, 60),
   P('predoni', 'tettoia', -403.4, -348.6, 10, 1.3), P('predoni', 'casse', -397, -347, 40), P('predoni', 'botti', -408.6, -346.6, 0),
   P('predoni', 'tenda', -374.4, -290.6, 290), P('predoni', 'tenda', -381.6, -278.6, 330), P('predoni', 'tenda', -376.6, -322.4, 230), P('predoni', 'casse', -372.4, -299, 70), P('predoni', 'sacco', -399.6, -278.4, 10),
+  // tronchi caduti, fuori da sentieri e radure
+  ...([[-78, -372, 30, 1.25], [-138, -352, 100, 1], [-70, -444, 160, 1.1], [-168, -420, 60, 1.35], [-146, -440, 200, 0.9], [-30, -388, 340, 1.05]] as const).map(([x, z, g, s]) => P('tronchi_e', 'tronco_caduto', x, z, g, s)),
+  ...([[-352, -300, 20, 1.2], [-424, -414, 130, 1.3], [-372, -416, 70, 1], [-466, -312, 250, 1.1], [-352, -392, 310, 1.25], [-420, -226, 40, 1.05]] as const).map(([x, z, g, s]) => P('tronchi_o', 'tronco_caduto', x, z, g, s)),
   // il Pino Solo sull'isola del lago
-  P('isola', 'cedro_nero', LAGO.isola.x, LAGO.isola.z, 60, 0.4),
+  P('isola', 'cedro_nero', LAGO.isola.x, LAGO.isola.z, 60, 0.46),
   // Tumuli: il cerchio di pietre alte, il tumulo aperto, il cerchio della Campana, la porta della Cripta
   ...giro(384, -376, 22, 9, (x, z, a, k) => P('cerchio', k % 3 === 1 ? 'monolite_b' : 'monolite', x, z, a, 1 + (k * 7 % 4) * 0.16), 0.24).filter((_, k) => k !== 2), P('cerchio', 'rovina_blocchi', 394, -350, 30, 1.2),
   P('tumulo', 'lastra', 409, -392.8, 40), P('tumulo', 'lastra', 415.6, -391.4, -30), P('tumulo', 'casse', 407.4, -384.4, 10), ...giro(318, -448, 8.6, 7, (x, z, a, k) => P('campana', k % 2 ? 'monolite_b' : 'monolite', x, z, a, 0.62 + (k * 5 % 3) * 0.1), 0.6),
