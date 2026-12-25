@@ -22,3 +22,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 17. **Colori dei quattro gradi approvati** (17:47 UTC): bronzo, argento, oro, colore del regno. Non si cambiano più. Ha anche fatto notare che l'abbonamento si consuma in fretta: pochi agenti, consegne raggruppate, niente giri di voto per mezzo punto.
 18. **Altri video di studio** (17:50 UTC): via libera a guardarne altri quando servono, anche per prendere spunto per le altre classi. Valgono sempre i limiti del punto 14: solo studio, mai nel repository né nel gioco, e nomi e grafica restano nostri.
 19. **Più agenti** (25/12, 02:24 UTC): "Aumenta di altri 2 agenti." Da tre si passa a cinque agenti insieme.
+20. **Quando è finita la grafica della parte A** (25/12, 02:40 UTC): ha scelto "A 90, poi giudichi tu". Ogni parte deve arrivare ad almeno 90 dal revisore, poi si mostra tutto a Daniele, che decide che cosa rifare.
