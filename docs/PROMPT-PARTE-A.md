@@ -95,6 +95,8 @@ if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBefo
 ```
 `contorno(n)` viene dopo e si somma da solo. La stessa cosa è già nella pagina di prova `apps/client/prove-b/mostri.html`.
 
+**Pezzi dei mostri: due cose da sapere (niente da cambiare).** Un pezzo con più materiali è fatto di più forme: `acc_pala` e `acc_pala__metallo`. `creatura.ts` accende una forma solo se il suo nome è in `accessori`, quindi `tinte.json` le elenca tutte (lo scrive `varianti.mjs`, non si tocca a mano). Quello che pende o cade (corde, catene, campana, stendardo, lanterna, armi) ha ossa sue, con il movimento già dentro ogni animazione: non serve fisica nel gioco. L'arco degli arcieri ossuti (anche `arciere_osso` e `arciere_cripta`) ora si tiene inclinato di fianco quando non tira.
+
 **B bis. Mestieri: dove.** Lago con riva calma e pescatore; vene di rame, argento e ferro nero nei Tumuli e nella Gola; 5 erbe sparse nei boschi; due o tre falò. Identificativi e distanze esatti li scrive la B in fondo a `docs/CONTRATTI.md`. Livelli: pesca 10, erbe 15, miniera 20.
 
 **C. Comandi nella scena.** Toccare o cliccare un nemico per attaccarlo e seguirlo; cliccare il terreno per camminarci.
