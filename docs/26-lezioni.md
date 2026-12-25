@@ -239,6 +239,8 @@ Formato da usare:
 - 2026-12-25. [GR] Il piccone batteva dove la vena non c'era → **un attrezzo si prova contro l'oggetto vero, alla distanza vera, non nel vuoto.** Controllo: striscia del gesto con la vena o l'erba nel quadro.
 - 2026-12-25. [GR] Le scie dei pugnali andavano bene di faccia e coprivano tutto di spalle → **una scia si giudica da dietro e di lato: è da lì che si gioca.** Controllo: ogni colpo da tre viste.
 - 2026-12-25. [GR] Una lama girava attorno all'avambraccio invece di tagliare → **il percorso della lama non si avvolge mai sul braccio che la porta.** Controllo: torsione del polso misurata per ogni colpo.
+- 2026-12-25. [GR] Quattro famigli fatti con occhi da cartone, quando lo stile scritto lo boccia → **quando un lavoro nuovo esce dallo stile, si mostra un solo modello a Daniele prima di farne altri.** Controllo: la sua scelta è in `docs/32` prima del secondo modello.
+- 2026-12-25. [CO] La raccolta non aveva la pianta e il piccone batteva accanto al minerale → **un gesto si prova sempre con il suo oggetto, e al contatto mano o attrezzo lo toccano.** Controllo: ingrandimento del fotogramma del contatto.
 - 2026-12-25. [GR] In sella il corpo saltava con il cavallo → **i piedi restano nelle staffe e il busto prende metà del movimento del cavallo.** Controllo: `lavori.test.ts`.
 - 2026-12-25. [CO] La lenza e il pesce sparivano davanti al lago → **quello che sta davanti all'acqua si disegna dopo l'acqua.** Controllo: scatto della pesca con il lago dietro.
 - 2026-12-25. [CO] Una prova passava da sola e falliva in compagnia: era solo il tempo massimo → **se una prova fallisce solo insieme alle altre si legge prima il motivo, poi si tocca il codice.**
