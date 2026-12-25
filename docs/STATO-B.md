@@ -81,6 +81,9 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
 - **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 perché serve a due classi). Il Ninja con la spada è pronto ma spento (`docs/35`, punto 29).
 
+- **Missioni, ritocchi dopo il voto 87 (25/12)**: la scheda del pezzo in premio sta dentro il dialogo (due righe, un tocco la apre intera) e la X resta libera; titoli, segno del ceppo ed etichette dei segni più leggibili.
+- **Carta della Valle (25/12)**: minimappa e mappa grande usano la carta dipinta della parte A, scaricata dopo l'ingresso (291 KB). Il conto che teneva occupato il processore e bloccava il gioco non c'è più: aprire la carta non ferma la pagina e il primo disegno costa 1 ms. Senza immagine si disegna dai dati, pezzo più lungo 4,2 ms. Le prove dell'interfaccia non chiedono più una carta finta.
+
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
 - Famigli: cibo, carattere, nido da covare (mancano i numeri); uova di Lucertola, Lince e Draghetto (mancano Nido, dungeon e Compagnia); i dieci modelli e il nido accanto all'Allevatrice (parte A). Il negozio non si tocca (`docs/35`, 3 bis).
