@@ -1,5 +1,5 @@
 """I modelli dei mestieri (docs/14.3-14.6): attrezzi, galleggiante, tre vene, cinque erbe, falò. Tutti nostri, dagli stessi attrezzi delle icone.
-Uso: python3 art/sorgenti/mestieri/ricetta.py [nomi...] --uscita <cartella di lavoro> [--prova]     poi: node tools/comprimi.mjs <cartella>/<nome>.glb apps/client/public/modelli/mestieri/<nome>.glb
+Uso: python3 art/sorgenti/mestieri/ricetta.py [nomi...] --uscita <cartella di lavoro> [--prova]     poi: node tools/comprimi.mjs <cartella>/<nome>.glb apps/client/public/modelli/cose/<nome>.glb (vene, erbe) o mestieri/<nome>.glb (attrezzi)
 Spazio del motore: Y in alto, X a destra, metri. Origine a terra per vene, erbe e falò; nel pugno per canna e piccone, che si allungano verso +Y come la sciabola.
 Si costruisce fitto e dipinto, poi ogni pezzo si sfoltisce e il colore, il rilievo, il metallo e la brace si cuociono su un solo foglio. I pezzi si allontanano mentre cuociono, così non si sporcano a vicenda.
 I nodi portano il nome della parte: nelle vene `roccia` resta e `metallo` si nasconde quando la vena è vuota."""

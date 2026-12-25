@@ -57,11 +57,14 @@ export const mappa: Costruttore = (cx, f) => {
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.save(); x.scale(FORMA, 1); x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N); x.restore();
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
+    { const u = N / (disteso ? innerHeight / cx.u - 92 : cx.tocco ? innerWidth / cx.u - 30 : 418), lato = 44, alto = 3 * lato + 14; messi.push([L - (10 + lato / 2) * u, N - (10 + alto / 2) * u, (lato + 6) * u, (alto + 6) * u]); } // sotto i tre pulsanti in basso a destra non ci vanno nomi
     const messe = messi; x.textAlign = 'center'; x.textBaseline = 'middle';
+    // i nomi dei branchi cedono il posto: prima persone e luoghi, poi le bestie più vicine al tuo livello; chi non trova spazio resta con la sua impronta e il nome arriva ingrandendo
+    const peso = (q: (typeof scritte)[number]) => ((q[5] ?? 0) >= 0 || q[4] > 24 ? -1 : Math.abs(Number(/\d+$/.exec(q[2])?.[0] ?? 0) - mio)); scritte.sort((p, q) => peso(p) - peso(q));
     for (const [a, b, s1, k, g0, r0 = 0] of scritte) { const r = Math.abs(r0);
       if (a < 0 || a > L || b < 0 || b > N) continue; const f = g0 * g; x.font = `700 ${f}px 'Alegreya Sans',sans-serif`; const w = x.measureText(s1).width + 26, h = f * 1.45, giu = r + h / 2 + 4, lato = r + w / 2 + 6;
       const dove: [number, number][] = [...(r0 < 0 ? [[0, -giu] as [number, number]] : []), [0, giu * +!!r], [0, -giu], [lato, 0], [-lato, 0], [lato, giu * 0.7], [-lato, giu * 0.7], [lato, -giu * 0.7], [-lato, -giu * 0.7]]; for (let i = 1; i < 6; i++) dove.push([0, giu + i * h * 0.7], [0, -giu - i * h * 0.7]);
-      const dentro = ([p, z]: [number, number]) => [Math.max(w / 2 + 8, Math.min(L - w / 2 - 8, a + p)), Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b + z))], libero = ([X, Y]: number[]) => !messe.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - Y) < (q[3] + h) / 2 + 3), [xx, y] = dove.map(dentro).find(libero) ?? dentro(dove[0]);
+      const dentro = ([p, z]: [number, number]) => [Math.max(w / 2 + 8, Math.min(L - w / 2 - 8, a + p)), Math.max(h / 2 + 8, Math.min(N - h / 2 - 8, b + z))], libero = ([X, Y]: number[]) => !messe.some((q) => Math.abs(q[0] - X) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - Y) < (q[3] + h) / 2 + 3), posto = dove.map(dentro).find(libero); if (!posto && r0 < 0 && g0 <= 24) continue; const [xx, y] = posto ?? dentro(dove[0]);
       messe.push([xx, y, w, h]); x.fillStyle = '#0c0806e0'; x.fillRect(xx - w / 2, y - h / 2, w, h); x.strokeStyle = '#a98f5e'; x.lineWidth = 1.5; x.strokeRect(xx - w / 2, y - h / 2, w, h); x.fillStyle = k; x.fillText(s1, xx, y + 1);
     }
   }
