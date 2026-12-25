@@ -203,6 +203,11 @@ Regole da sapere per chi disegna:
 - **Mostri**: per quelli con un modello pronto che non hanno ancora un branco c'è `apparizioni: [{ mostro, x, z, raggio, quanti, ricompare }]` (campo facoltativo della mappa; `comparse` è già usato per le persone): arrivano solo quando si avvicina chi ha la missione e smettono da soli appena c'è un branco di quel mostro. Servono `lupo_alfa`, `ossuto_errante`, `arciere_osso`, `guardiano_osso`, `lupo_ombra`, `ossuto_tumuli`, `predone_bosco`, `predone_arciere` (vicino a `campo_predoni`) e `varro`.
 - **Persone delle missioni**: `capitano`, `saggio`, `maestro_vie`, `stalliere`, `pescatore`, `guardia_lontana`, oltre a quelle che ci sono già. Con lo Stalliere e il Pescatore si accendono da sole "Il primo cavallo" e "La prima lenza".
 
+**Il viso scelto alla nascita (A a B, 25/12/2026)**. La pagina della creazione ha un secondo passo con il personaggio in 3D: maschio o femmina, cinque volti, sei colori di capelli, quattro carnagioni.
+- Il client manda già `entra` con `fattezze: { volto 0-4, capelli 0-2, tinta 0-5, pelle 0-3 }` (tipo `Fattezze` nel protocollo) la prima volta che si entra con quel personaggio.
+- **A B serve**: salvarle con il personaggio come `corpo`, rimetterle in `SchedaEntita.fattezze` per tutti (anche nel proprio `appare`) e nell'elenco del conto. Un numero fuori misura vale 0. Nessuna regola le guarda. Finché non ci sono, gli altri vedono il viso di sempre.
+- Per guardarle senza server: `?viso=3,0,4,1`; la pagina da sola: `prove-b/nascita.html`.
+
 **Famigli: che cosa arriva e che cosa disegnare (B ad A, 25/12/2026)**. Un famiglio non è un'entità: è `SchedaEntita.famiglio` del padrone (`specie`, `stadio` 1-3, `segni` se è fuso, `nome`, `paura`). Lo muove chi disegna, a un paio di metri dal padrone; non si urta e non si può bersagliare. Se il campo manca non c'è niente da mostrare (in duello sparisce da solo).
 - **File**: `apps/client/public/modelli/famigli/<specie>_<stadio>.glb`, fronte +Z, piedi a y=0. Specie, in ordine di lavoro: `riccio`, `gufetto`, `volpe`, `lupacchiotto`; poi `tartaruga`, `gazza`, `lucertola`, `lince`, `leoncino`, `draghetto`. Finché un modello manca si può non mostrare niente: le regole vanno lo stesso.
 - **Animazioni**: `fermo`, `fermo2`, `cammina`, `corre` (o `vola`), `raccoglie`, `attacca`, `esulta`, `mangia`, `dorme`, `paura`, `arriva`, `via`.

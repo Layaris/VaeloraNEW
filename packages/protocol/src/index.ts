@@ -18,7 +18,7 @@ export type Vec2 = { x: number; z: number };
 
 // ------------------------------------------------------------------ dal client: intenzioni
 export type Comando =
-  | { t: 'entra'; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; gettone?: string }
+  | { t: 'entra'; nome: string; classe: Classe; corpo: 'm' | 'f'; regno: Regno; gettone?: string; /** solo la prima volta: il viso scelto */ fattezze?: Fattezze }
   /** dx, dz: direzione nel mondo, lunghezza 0..1. x, z: posizione prevista dal client (il server la verifica). */
   | { t: 'muovi'; n: number; dx: number; dz: number; x: number; z: number; salto?: boolean }
   | { t: 'attacca'; n: number; dir: number; bersaglio?: IdEntita }
@@ -147,6 +147,8 @@ export type CosaChiesta = 'scambio' | 'gruppo' | 'duello' | 'amicizia' | 'sussur
 export type TipoEntita = 'giocatore' | 'mostro' | 'png' | 'pietra' | 'bottino';
 
 /** Scheda completa: arriva una volta, quando l'entità entra nel raggio di vista. */
+/** Il viso scelto alla creazione (personaggi/fattezze.ts): volto 0-4, taglio dei capelli 0-2, colore dei capelli 0-5, carnagione 0-3. Solo aspetto, nessuna regola lo guarda. Chi riceve un numero fuori misura usa 0 */
+export interface Fattezze { volto?: number; capelli?: number; tinta?: number; pelle?: number }
 export interface SchedaEntita {
   id: IdEntita;
   tipo: TipoEntita;
@@ -156,7 +158,7 @@ export interface SchedaEntita {
   livello: number;
   x: number; z: number; dir: number;
   vita: number; vitaMax: number;
-  regno?: Regno; corpo?: 'm' | 'f';
+  regno?: Regno; corpo?: 'm' | 'f'; /** solo giocatori: il viso scelto alla nascita; assente = tutti zeri */ fattezze?: Fattezze;
   /** Aspetto visibile: serie e grado (+0..+9) di arma e armatura. */
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   rarita?: Rarita;
