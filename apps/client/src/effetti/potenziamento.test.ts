@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { AltroGiocatore } from '../gioco/altri.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
-import { firma, GRADI, METALLO, Potenziamenti, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
+import { comeIlCorpo, firma, GRADI, METALLO, PEZZI, Potenziamenti, qualePezzo, QUANTE, senzaBagliore, SOTTO_ABILITA, SPENTO, studiaPunte, studiaTeli, vicinanza } from './potenziamento.ts';
 
 /** un personaggio ridotto all'osso: un corpo con due ossa e una lama */
 function finto() {
@@ -19,10 +19,20 @@ const scena = () => { const s = new THREE.Scene(), p = new Potenziamenti(s, 'med
 
 describe('bagliore del potenziamento', () => {
   it('il metallo si schiarisce a ogni passo, da +0 a +9; stelle e polvere solo da +7, sempre più ricche', () => {
-    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, 3, 4, 6, 7, 8, 9, 9, null]); expect(METALLO).toHaveLength(10); expect([METALLO[0].chiaro, METALLO[0].liscio, METALLO[0].specchio]).toEqual([0, 0, 0]);
-    for (let i = 1; i < 10; i++) for (const k of ['chiaro', 'liscio', 'specchio'] as const) expect(METALLO[i][k]).toBeGreaterThan(METALLO[i - 1][k]);
+    expect([0, 3, 4, 6, 7, 8, 9, 12, undefined].map(firma)).toEqual([null, 3, 4, 6, 7, 8, 9, 9, null]); expect(METALLO).toHaveLength(10); expect([METALLO[0].spento, METALLO[0].acceso, METALLO[0].specchio]).toEqual([0, 0, 0]);
+    for (let i = 1; i < 10; i++) { for (const k of ['spento', 'acceso', 'specchio'] as const) expect(METALLO[i][k]).toBeGreaterThan(METALLO[i - 1][k]); expect(METALLO[i].acceso).toBeGreaterThanOrEqual(METALLO[i].spento); } // la brillantezza non scende mai
     for (const k of ['arma', 'armatura'] as const) { expect(GRADI[7][k].stelle).toBeLessThan(GRADI[8][k].stelle); expect(GRADI[8][k].stelle).toBeLessThan(GRADI[9][k].stelle); expect(GRADI[7][k].ogni).toBeGreaterThan(GRADI[8][k].ogni); expect(GRADI[8][k].ogni).toBeGreaterThan(GRADI[9][k].ogni); }
     expect(GRADI[7].armatura.aria).toBeGreaterThan(0); expect(GRADI[8].armatura.aria).toBeGreaterThan(GRADI[7].armatura.aria); expect(GRADI[9].armatura.aria).toBeGreaterThan(GRADI[8].armatura.aria);
+  });
+  it('a ogni grado si accende un pezzo nuovo, trovato da osso e altezza', () => {
+    expect([qualePezzo('spine_03', 0.15, 1.52, 0.1), qualePezzo('lowerarm_l', 0.5, 1.1, 0), qualePezzo('calf_r', -0.12, 0.3, 0.05), qualePezzo('spine_03', 0, 1.45, -0.12), qualePezzo('upperarm_l', 0.25, 1.55, 0)]).toEqual([1, 2, 3, 4, 5]); expect(qualePezzo('pelvis', 0.02, 1.2, 0.15)).toBe(7); // i pezzi grandi, spallacci e fibbia, arrivano tardi
+    expect(qualePezzo('pelvis', 0.02, 1.2, -0.15)).toBe(PEZZI.resto); expect(qualePezzo('clavicle_l', 0.24, 1.6, 0)).toBe(PEZZI.spallacci); expect(qualePezzo('calf_l', 0.12, 0.52, 0.05)).toBe(PEZZI.spallacci);
+    expect(qualePezzo('head', 0, 1.7, 0)).toBe(PEZZI.capo); expect(qualePezzo('thigh_l', 0.1, 0.9, 0)).toBe(PEZZI.fianchi);
+    for (let i = 1; i <= 6; i++) expect(METALLO[i].acceso - METALLO[i].spento).toBeGreaterThan(0.3); // il pezzo appena acceso stacca da quelli che aspettano
+  });
+  it('una maglia con la sua scala interna trova gli stessi posti del corpo', () => {
+    const fai = (k: number) => { const o = new THREE.Bone(); o.name = 'pelvis'; o.position.y = k; o.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(new THREE.BoxGeometry(k, k * 2, k), new THREE.MeshStandardMaterial()); m.bind(new THREE.Skeleton([o], [new THREE.Matrix4().makeScale(1 / k, 1 / k, 1 / k).multiply(new THREE.Matrix4().makeTranslation(0, -k, 0))]), new THREE.Matrix4()); return m; };
+    const r = { arma: false, da: new THREE.Vector3(0, -1, 0), per: new THREE.Vector3(1, 1, 1) }, a = fai(1), b = fai(100), q = comeIlCorpo(b, a, r), y = (v: number, z: typeof r) => (v - z.da.y) * z.per.y; expect(y(150, q)).toBeCloseTo(y(1.5, r), 4); expect(comeIlCorpo(a, a, r)).toBe(r);
   });
   it('fino a +6 niente istanze, e i nove gradi usano lo stesso programma', () => {
     const { s, p, quante } = scena(), f = finto(), c = camera(4), b = p.per(f), nudo = f.lama.material, chiavi = new Set<string>(), visti = new Set<unknown>([nudo]); s.add(f.radice);
@@ -49,7 +59,14 @@ describe('bagliore del potenziamento', () => {
   });
   it('cambiando arma il bagliore passa sulla lama nuova', () => {
     const { s, p } = scena(), f = Object.assign(finto(), { armaCambiata: undefined as (() => void) | undefined }), c = camera(4); s.add(f.radice); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 0 }); passa(p, 60, 0.1, c); const altra = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 0.02, 1, 8, 1).translate(0, 1, 0), new THREE.MeshStandardMaterial()), nudo = altra.material;
-    f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lama!.m).toBe(altra);
+    f.lama.removeFromParent(); altra.add(f.puntaLama, f.baseLama); f.puntaLama.position.y = 2; f.radice.add(altra); f.armaCambiata!(); passa(p, 61, 0.1, c); expect(altra.material).not.toBe(nudo); expect(b.lame[0].m).toBe(altra);
+  });
+  it('chi combatte con due pugnali li ha accesi tutti e due, ognuno con le sue stelle e il suo alone', () => {
+    const { s, p } = scena(), f = Object.assign(finto(), { coppia: null as null | { punta: THREE.Object3D; base: THREE.Object3D }, armaCambiata: undefined as (() => void) | undefined }), c = camera(4), sinistra = f.lama.clone(), nudo = f.lama.material; s.add(f.radice); f.radice.position.set(3, 0, 0); f.lama.position.x = 0.6; sinistra.position.x = -0.6; const b = p.per(f); expect(b.lame).toHaveLength(1);
+    f.radice.add(sinistra); f.coppia = { punta: sinistra.children[0], base: sinistra.children[1] }; f.armaCambiata!(); b.imposta({ arma: 'x', piuArma: 8, piuArmatura: 0 }); passa(p, 70, 2, c); expect(b.lame.map((q) => q.m)).toEqual([f.lama, sinistra]); expect(sinistra.material).not.toBe(nudo); expect(f.lama.material).toBe(sinistra.material); expect(conta(p, 1).n).toBe(2);
+    const lati = new Set<boolean>(); for (let i = 0; i < b.puntiLama; i++) lati.add(b.punto(true, i, new THREE.Vector3())!.x > 3); expect(lati.size).toBe(2);
+    sinistra.visible = false; passa(p, 72, 0.1, c); expect(conta(p, 1).n).toBe(1); // riposta: niente alone dove il ferro non si vede
+    f.coppia = null; sinistra.removeFromParent(); f.armaCambiata!(); expect(b.lame).toHaveLength(1);
   });
   it('cento giocatori a +9 vicini restano dentro i posti, e a luci spente spariscono', () => {
     const { s, p, quante } = scena(), c = camera(6); const tutti = Array.from({ length: 100 }, (_, i) => { const f = finto(); f.radice.position.set((i % 10) - 5, 0, -Math.floor(i / 10)); s.add(f.radice); f.radice.updateMatrixWorld(true); const b = p.per(f); b.imposta({ arma: 'x', piuArma: 9, piuArmatura: 9 }); return b; });
@@ -65,7 +82,7 @@ describe('bagliore del potenziamento', () => {
   });
   it('più la lama corre, più l’alone si fa sottile', () => {
     const { s, p } = scena(), f = finto(), c = camera(5), b = p.per(f); s.add(f.radice); b.imposta({ arma: 'x', piuArma: 8, piuArmatura: 0 }); passa(p, 90, 2, c); const ferma = conta(p, 1).alfa; expect(ferma).toBeGreaterThan(0.3);
-    for (let i = 0; i < 30; i++) { f.lama.rotation.z += 0.2; f.radice.updateMatrixWorld(true); p.aggiorna(1 / 60, 92 + i / 60, c); } expect(b.corsa).toBeGreaterThan(6); expect(conta(p, 1).alfa).toBeLessThan(ferma * 0.45);
+    for (let i = 0; i < 30; i++) { f.lama.rotation.z += 0.2; f.radice.updateMatrixWorld(true); p.aggiorna(1 / 60, 92 + i / 60, c); } expect(b.lame[0].corsa).toBeGreaterThan(6); expect(conta(p, 1).alfa).toBeLessThan(ferma * 0.45);
   });
   it('l’orlo di un telo si trova anche con quattro vertici, i capelli no', () => {
     const pezzo = { arma: false, da: new THREE.Vector3(), per: new THREE.Vector3(1, 1, 1) }, telo = new THREE.PlaneGeometry(0.2, 0.6).translate(0, 0.8, 0.2), capelli = new THREE.PlaneGeometry(0.2, 0.2).translate(0, 1.7, 0.1); studiaTeli(telo, pezzo); studiaTeli(capelli, pezzo);

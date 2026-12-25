@@ -9,17 +9,18 @@ import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { Molle } from './molle';
 import { Guardaroba } from './vesti.ts';
-import { caricaCorredo, corredoDi, dividi, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
+import { caricaLavori, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
+import { caricaCorredo, corredoDi, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
 const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5;      // velocità per cui sono disegnate corsa e camminata, metri al secondo
 
-export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void> }
+export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
-/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja usa quelle del Guerriero finché non ha le sue. */
-export type Corpo = 'guerriero' | 'ninja';
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse' };
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
+export const CORPI = ['guerriero', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
+const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali' };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
@@ -27,7 +28,8 @@ export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    p = arrivaCorpo(DOVE, id, MOSSE_DI[id], 'sciabola', vicino, rifinisci).then((a) => ({ id, livelli: a.livelli, arma: a.arma, clip: dividi(a.mosse), attende: a.attende }));
+    const due = id === 'ninja' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
+    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;
@@ -35,11 +37,13 @@ export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vic
 
 interface Voce { sotto: THREE.AnimationAction; sopra: THREE.AnimationAction; durata: number; bacino: THREE.Interpolant | null }
 /** La mossa in corso: una sola alla volta. Quello che c'era prima si spegne per inerzia (vedi Inerzia), senza sovrapporre due animazioni. */
-interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean; k: number; libera: number; /** colpo cominciato in corsa e finito da fermo: il corpo smaltisce la velocità mentre la lama va avanti */ frenato?: boolean }
+interface Corso { nome: string; t: number; durata: number; scala: number; fine: number; soloSopra: boolean; k: number; libera: number; /** colpo cominciato in corsa e finito da fermo: il corpo smaltisce la velocità mentre la lama va avanti */ frenato?: boolean; /** pesca, piccone, raccolta, gesti: mani vuote o con l'attrezzo, il movimento li interrompe subito */ lavoro?: boolean; ciclo?: boolean }
 interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pianta: THREE.Bone; fermo: boolean; dove: THREE.Vector3; scarto: THREE.Vector3; passo: number; dura: number; alto: number; da: THREE.Vector3; pende: THREE.Quaternion; gira: THREE.Quaternion; tacco: number; carico: number; scivola: boolean; perno: boolean; via: number; resto: THREE.Vector3; verso: number; giro: number; dritto: number; base: THREE.Vector3 }
 const AVVIO = 0.18, PRIMO = 0.30, ARCO = 0.24, TIENE = 0.62, PASSETTO = 0.22, RILASCIO = 0.16, SUOLA = 0.007;      // durata di un passo di assestamento, secondi; altezza a cui l'avampiede tocca terra, metri
 /** metri: il manico sta un dito fuori dal palmo, dove le dita si chiudono davvero (art/sorgenti/personaggi/guerriero/presa_vera.py) */
 const FUORI = 0.007;
+/** metri fra i due che si abbracciano; e quanto di lato al cavallo si sale e si scende */
+const ABBRACCIO = 0.62, DI_LATO = 0.6;
 const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 /** frenata: velocità, strada minima del corpo dopo il comando, strada e rapidità con cui è disegnata, istanti in cui si piantano i due piedi. Vedi frenata() in movimenti.py */
 /** quanto la sciabola gira nella presa a riposo e al passo, radianti (30 gradi) */
@@ -76,6 +80,8 @@ class Inerzia {
     if (!this.pronta) return; this.ritmi = [...ritmi]; this.vivo = true;
     this.ossa.forEach((o, i) => { logaritmo(qa.copy(this.uscita[i]).multiply(qb.copy(o.quaternion).invert()), this.x[i]); this.v[i].copy(this.giro[i]).clampLength(0, 14); this.q[i].copy(o.quaternion); }); this.px.copy(this.pu).sub(this.bacino.position); this.pxv.copy(this.pv).clampLength(0, 5); this.p.copy(this.bacino.position); this.primo = true;
   }
+  /** il corpo intero è stato spostato: il bacino riparte da dov'era davvero, senza scatto */
+  riparti(p: THREE.Vector3) { this.pu.copy(p); this.pv.set(0, 0, 0); }
   private primo = false;
   applica(dt: number) {
     if (this.primo && dt > 0) { this.primo = false; this.ossa.forEach((o, i) => { logaritmo(qa.copy(o.quaternion).multiply(qb.copy(this.q[i]).invert()), v0); this.v[i].addScaledVector(v0, -1 / dt).clampLength(0, 14); }); this.pxv.addScaledVector(v0.copy(this.bacino.position).sub(this.p), -1 / dt).clampLength(0, 5); }
@@ -131,7 +137,7 @@ export class Personaggio {
     }
     for (const l of this.livelli) for (const m of l) m.castShadow = false;
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
-    this.corredo = { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.metti();
+    this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });
@@ -146,8 +152,8 @@ export class Personaggio {
   armaCambiata?: () => void;
   /** L'arma della scheda (id del catalogo: spada_…, spadone_…, pugnali_…). Si può chiamare quando si vuole, anche a metà di una mossa: se serve un altro corredo lo scarica e poi cambia ferro e movenze. */
   impugna(id: string | undefined) {
-    const nome = corredoDi(id); if (nome === this.voluto) return; this.voluto = nome; if (nome === 'sciabola') { if (this.base0) this.cambia(this.base0); }
-    else caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
+    const mio = (this.base0 ?? this.corredo).nome, chiesto = corredoDi(id), nome = chiesto === 'sciabola' ? mio : chiesto; if (nome === this.voluto) return; this.voluto = nome; if (nome === mio) { if (this.base0) this.cambia(this.base0); }
+    else if (nome !== 'sciabola') caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
   }
   private armadio: Guardaroba | null = null; /** le maglie del corpo sono cambiate: chi ci ha disegnato sopra un effetto lo rifà */ vestito?: () => void;
   /** L'armatura della scheda (id del catalogo: corazza_…; in prova anche `pesante`). Come impugna: si chiama quando si vuole, scarica se serve e cambia a caldo. */
@@ -158,18 +164,20 @@ export class Personaggio {
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
   cambia(c: Corredo) {
     if (c.nome === this.corredo.nome) return; this.voluto = c.nome; const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
-    this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
+    this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.unisciLavori(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
     if (this.corso) { if (c.mosse[this.corso.nome]) this.corso.scala = this.corso.durata / c.mosse[this.corso.nome].durata; else this.corso = null; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
   }
   /** i movimenti del corredo sul nostro scheletro; si preparano una volta sola */
   private prepara() {
     const mosse = new Set<string>(), c = this.corredo; let voci = this.tutte.get(c.nome); if (voci) { for (const v of voci.values()) for (const a of [v.sotto, v.sopra]) { a.reset(); a.timeScale = 0; a.setEffectiveWeight(0); a.play(); } this.voci = voci; return mosse; }
     this.tutte.set(c.nome, (voci = this.voci = new Voci()));
-    for (const [n, k] of c.clip) {
+    this.affida(c.clip, mosse); return mosse;
+  }
+  private affida(clip: Coppie, mosse = new Set<string>()) {
+    const voci = this.voci; for (const [n, k] of clip) {
       const f = (k: THREE.AnimationClip) => { const a = this.misto.clipAction(k); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; a.enabled = true; a.setEffectiveWeight(0); a.play(); return a; }; for (const q of [...k.sotto.tracks, ...k.sopra.tracks]) mosse.add(q.name.split('.')[0]);
       voci.affida(n, [...k.sotto.tracks, ...k.sopra.tracks].map((t) => t.name), /^(fermo|guardia|cammina|corre)$/.test(n), () => { const giro = k.sotto.tracks.find((q) => q.name === 'pelvis.quaternion') as (THREE.KeyframeTrack & { createInterpolant?: () => THREE.Interpolant }) | undefined; return { sotto: f(k.sotto), sopra: f(k.sopra), durata: k.sopra.duration, bacino: giro?.createInterpolant?.() ?? null }; });
     }
-    return mosse;
   }
   /** il ferro nella presa destra; base e punta della lama seguono quello nuovo */
   private metti() {
@@ -190,6 +198,7 @@ export class Personaggio {
   stato(azione: Azione, velocita: number) {
     const prima = this.azione; this.azione = azione; this.vel = velocita; if (azione === prima) return;
     const giu = this.corso?.nome === 'caduta' && this.corso.t < this.corso.durata * 0.7;      // chi muore mentre è già a terra ci resta
+    if ((azione === 'a_terra' || azione === 'morto') && this.lavori?.inSella) this.scendi(false);
     if (azione === 'a_terra') this.mossa('caduta', this.corredo.mosse.caduta.durata); else if (azione === 'morto') { if (!giu) this.mossa('morte', this.corredo.mosse.morte.durata); }
     else if ((prima === 'morto' || prima === 'a_terra') && this.corso?.nome === 'morte') this.smetti(7);
     if (azione === 'colpito') this.mossa('colpito', this.corredo.mosse.colpito.durata); else if (azione === 'schiva') this.mossa('schivata', this.corredo.mosse.schivata.durata);
@@ -200,8 +209,10 @@ export class Personaggio {
    * o il movimento interrompono. k: quanta della strada disegnata il gioco percorre davvero (0..1); i piedi si correggono da soli.
    */
   mossa(id: string, durata: number, k = 1) {
+    if (id === 'sale' || id === 'scende') { this.deciso = performance.now() + 1500; if (id === 'sale') this.sali(this.stadio, true); else this.scendi(true); return; }
+    if (this.lavori?.inSella) id = inSella(id, this.lato);
     const nome = this.voci.has(id) ? id : id === 'schiva' ? 'schivata' : 'attacco1', dati = this.corredo.mosse[nome], d = durata > 0 ? durata : dati.durata, c = this.corso;
-    if (c && c.nome === nome && c.t < 0.06) return;      // stesso ordine arrivato due volte
+    if (c && c.nome === nome && c.t < 0.06 && !c.lavoro) return;      // stesso ordine arrivato due volte
     if (c?.nome === 'colpito_forte' && c.t < BASSA && /^(attacco|colpito)/.test(nome)) {      // dopo un colpo pesante la spada resta giù per tre decimi: l'attacco ordinato intanto parte dopo, già in pari col suo tempo
       if (nome.startsWith('attacco')) this.attesa = { id: nome, durata: d, k, t: 0 }; return;
     }
@@ -213,7 +224,7 @@ export class Personaggio {
   /** Colpito: la reazione dipende da dove arriva il colpo (da: chi ha colpito, nel mondo) e da quanto è forte. */
   colpitoDa(da: { x: number; z: number } | null, forte = false, pesante = false) { // pesante: un'abilità in pieno interrompe anche l'attacco base
     let nome = 'colpito'; if (da) { const p = this.radice.position, a = Math.atan2(da.x - p.x, da.z - p.z) - this.radice.rotation.y, d = Math.atan2(Math.sin(a), Math.cos(a)); nome = Math.abs(d) < 0.8 ? 'colpito' : Math.abs(d) > 2.3 ? 'colpito_dietro' : d > 0 ? 'colpito_sinistra' : 'colpito_destra'; }
-    const c = this.corso; if (c && /^(morte|caduta)/.test(c.nome)) return; const inMossa = !!c && !/^(colpito|saluto)/.test(c.nome) && !ARRESTO.test(c.nome) && c.t < c.durata && !(pesante && /^attacco/.test(c.nome));
+    const c = this.corso; if (c && /^(morte|caduta)/.test(c.nome)) return; const inMossa = !!c && !c.lavoro && !/^(colpito|saluto)/.test(c.nome) && !ARRESTO.test(c.nome) && c.t < c.durata && !(pesante && /^attacco/.test(c.nome));
     { const f = this.frusta, p = this.radice.position, x = da ? p.x - da.x : -Math.sin(this.radice.rotation.y), z = da ? p.z - da.z : -Math.cos(this.radice.rotation.y), l = Math.hypot(x, z); if (l > 0.01) { f.x = x / l; f.z = z / l; f.v = Math.max(f.v, (forte ? 0.42 : 0.28) * (inMossa ? 0.35 : 0.6) * 33); } }
     if (inMossa) { const b = this.botta; if (b.t > 0.14) { const a = this.radice.rotation.y, f = this.frusta, l = f.x * Math.cos(a) - f.z * Math.sin(a); b.t = 0; b.x = f.x; b.z = f.z; b.k = forte ? 1.25 : 1; b.lato = Math.abs(l) > 0.4 ? (l > 0 ? -1 : 1) : Math.random() < 0.5 ? -1 : 1; } return; }      // la mossa continua: si vede solo la scossa
     if (forte && (nome === 'colpito' || nome === 'colpito_sinistra' || nome === 'colpito_destra')) nome = 'colpito_forte'; if (c && /^colpito/.test(c.nome) && c.t < 0.16 && nome !== 'colpito_forte') return;      // colpi fitti: la reazione in corso si finisce di leggere
@@ -231,12 +242,15 @@ export class Personaggio {
   get mossaInCorso() { const c = this.corso; return c && c.t < c.durata ? c.nome : null; }
 
   aggiorna(dt: number, distanzaCamera: number) {
+    this.lavori?.sfumature(dt, distanzaCamera);
     // livello di dettaglio con un margine, così non balla sul confine
     const l = this.livello, m = distanzaCamera; const nuovo = Math.max(this.vicino, m < (l === 0 ? 13.5 : 12) ? 0 : m < (l <= 1 ? 34 : 31) ? 1 : 2); if (nuovo !== l) this.mostra(nuovo);
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
-    const h = this.accumulo; this.accumulo = 0; posaNuova(this.radice); this.componi(h); this.giraFerro(h);
-    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    const h = this.accumulo; this.accumulo = 0; posaNuova(this.radice); if (this.lavori?.inSella) this.componiInSella(h, m); else this.componi(h); this.giraFerro(h); const mani = !this.lavori?.inSella && !this.corso?.lavoro;
+    if (!mani) this.tiene = 0;      // finito il lavoro la sinistra raggiunge l'elsa, non ci salta
+    if (m < 25 && !mani) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); if (this.lavori?.inSella) this.staffe(); else this.appoggia(h); } this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    if (this.lavori) this.maniDelLavoro(h);
   }
   /** gira un osso attorno a un asse del mondo */
   private ruota(o: THREE.Bone | undefined, asse: THREE.Vector3, angolo: number) { if (!o || Math.abs(angolo) < 1e-4) return; o.parent!.getWorldQuaternion(qa); o.getWorldQuaternion(qb).premultiply(qc.setFromAxisAngle(asse, angolo)); o.quaternion.copy(qa.invert()).multiply(qb); o.updateMatrixWorld(true); }
@@ -272,7 +286,7 @@ export class Personaggio {
   private lasciaArco() { if (this.arco <= 0 || this.arco >= this.arcoDura) return; const m = this.ossa.get('hand_r'); if (m) this.inerzia.ricorda(m); this.arco = 0; }
   /** Solo l'acciaio, non i punti da cui nascono scie e colpi: a riposo e al passo gira nella presa, così da dietro si vede il piatto della lama e non il filo. In ogni mossa torna dritto. */
   private ferro = new THREE.Group(); private presa = PIATTO;
-  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.corso && !ARRESTO.test(this.corso.nome), p = this.corredo.piatto, meta = mossa ? 0 : p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia; this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? (this.corredo.elsa ? 17 : 32) : 6))); this.ferro.rotation.y = this.presa; }
+  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.lavori?.inSella || (!!this.corso && !ARRESTO.test(this.corso.nome)), p = this.corredo.piatto, meta = mossa ? 0 : p[0] * w.fermo + p[1] * w.cammina + p[2] * w.corre + p[3] * w.guardia; this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? (this.corredo.elsa ? 17 : 32) : 6))); this.ferro.rotation.y = this.presa; }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
   private arco = 0; private arcoDura = ARCO; private arcoDa: [number, number] = [0, 0]; /** dove finisce l'arco: di solito dietro e bassa */ private arcoA: [number, number] = [2.45, -0.52];
@@ -345,8 +359,8 @@ export class Personaggio {
   /** Mette sulle ossa la posa voluta in questo istante: base (fermo, guardia, camminata, corsa) e sopra la mossa in corso. */
   private posa() {
     const w = this.pesi, c = this.corso; for (const a of this.voci.values()) { a.sotto.weight = 0; a.sopra.weight = 0; }
-    const sotto = c && !c.soloSopra ? 0 : 1, sopra = c ? 0 : 1;
-    for (const n of ['fermo', 'guardia', 'cammina', 'corre'] as const) { const a = this.voci.get(n)!; const u = n === 'fermo' || n === 'guardia' ? (this.t / a.durata) % 1 : this.fase; a.sotto.time = a.sopra.time = u * a.durata; const s = n === 'cammina' || n === 'corre' ? this.salita : 0, q = 1 - Math.abs(s), su = n === 'corre' ? (w.cammina + w.corre) * this.corsaSu : n === 'cammina' ? (w.cammina + w.corre) * (1 - this.corsaSu) : w[n]; a.sotto.weight = w[n] * q * sotto; a.sopra.weight = su * q * sopra;
+    const sotto = c && !c.soloSopra ? 0 : 1, sopra = c ? 0 : 1, h = this.lavori?.cavallo;
+    if (h) { const A = h.andatura, f = Math.max(0, 1 - A.passo - A.trotto - A.galoppo); for (const [n, w] of [['fermo', f], ['passo', A.passo], ['trotto', A.trotto], ['galoppo', A.galoppo]] as const) { const a = this.voci.get('sella_' + n)!, u = n === 'fermo' ? (this.t / a.durata) % 1 : h.passo; a.sotto.time = a.sopra.time = u * a.durata * 0.9995; a.sotto.weight = a.sopra.weight = w * sopra; } } else for (const n of ['fermo', 'guardia', 'cammina', 'corre'] as const) { const a = this.voci.get(n)!; const u = n === 'fermo' || n === 'guardia' ? (this.t / a.durata) % 1 : this.fase; a.sotto.time = a.sopra.time = u * a.durata; const s = n === 'cammina' || n === 'corre' ? this.salita : 0, q = 1 - Math.abs(s), su = n === 'corre' ? (w.cammina + w.corre) * this.corsaSu : n === 'cammina' ? (w.cammina + w.corre) * (1 - this.corsaSu) : w[n]; a.sotto.weight = w[n] * q * sotto; a.sopra.weight = su * q * sopra;
       if (s !== 0) { const b = this.voci.get(n + (s > 0 ? '_su' : '_giu'))!; b.sotto.time = b.sopra.time = u * b.durata; b.sotto.weight = w[n] * Math.abs(s) * sotto; b.sopra.weight = su * Math.abs(s) * sopra; } }
     const v = c && this.voci.get(c.nome)!; const tempo = c && v ? Math.min(c.t / c.scala, v.durata * 0.9995) : 0; if (c && v) { v.sotto.time = v.sopra.time = tempo; v.sopra.weight = 1; v.sotto.weight = 1 - sotto; }
     for (const a of this.voci.values()) { a.sotto.enabled = a.sotto.weight > 1e-4; a.sopra.enabled = a.sopra.weight > 1e-4; a.sotto.setEffectiveWeight(a.sotto.weight); a.sopra.setEffectiveWeight(a.sopra.weight); }
@@ -361,12 +375,13 @@ export class Personaggio {
     const k = (v: number) => 1 - Math.exp(-v * dt); if (this.taglio > 0) { this.lasciaArco(); this.posa(); this.inerzia.taglia(this.ritmi ?? [this.taglio, this.taglio, this.taglio, this.taglio]); this.taglio = 0; this.ritmi = null; }
     this.t += dt; this.guardia = Math.max(this.allerta ? 1.5 : 0, this.guardia - dt); this.peso(dt); this.riprendi(dt); this.piantaColpo(); this.provaArresto(); const c = this.corso, chiede = !!this.intento && this.intento.vel > 0.05, ferma = !!c && ARRESTO.test(c.nome);
     if (c) {
-      const a = c.t / c.durata; c.t += dt; const b = c.t / c.durata; for (const [u, n] of this.corredo.mosse[c.nome].eventi) if (u > a && u <= b) { if (n === 'scia_inizio') this.scia = true; else if (n === 'scia_fine') this.scia = false; this.evento?.(n); }
+      const a = c.t / c.durata; c.t += dt; let b = c.t / c.durata; const giro = !!c.ciclo && b >= 1; if (giro) { c.t %= c.durata; b = c.t / c.durata; } for (const [u, n] of this.corredo.mosse[c.nome].eventi) if (giro ? u > a || u <= b : u > a && u <= b) { if (c.lavoro && n === 'colpo') { this.lavori?.colpo(c.nome); continue; } if (n === 'scia_inizio') this.scia = true; else if (n === 'scia_fine') this.scia = false; this.evento?.(n); }
       // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
       this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
       const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
-      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
-      if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
+      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0; const poi = c.lavoro && c.t >= c.fine && !via ? seguente(c.nome) : null;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
+      if (poi) this.lavoro(poi, [16, 14, 13, 13]); else if (c.lavoro) { if (via || (c.t >= c.fine && !c.ciclo)) { if (via) this.velMorbida = 0; this.smetti(via ? 14 : 8, via ? [15, 11, 10, 9] : [8, 7, 7, 7]); this.guardia = 0; this.pesi.guardia = 0; this.pesi.fermo = 1; } }
+      else if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
       else if (c.nome === 'caduta' && c.t < c.durata * 0.62 && (this.azione === 'a_terra' || this.azione === 'morto')) c.t = Math.min(c.t, c.durata * 0.55);      // resta disteso finché il gioco non lo rialza
       else if (c.nome === 'morte') { if (c.t > c.fine) c.t = c.fine; } else if (c.t >= c.fine || via) { if (c.t >= c.fine && !via) this.smetti(9); else { if (!c.soloSopra) this.velMorbida = 0; this.smetti(24, c.soloSopra ? [24, 18, 14, 11] : [24, 16, 13, 10]); } this.pesi.guardia = 1; this.pesi.fermo = 0; }
     }
@@ -408,8 +423,84 @@ export class Personaggio {
     // vicino ai 180 gradi vale il verso in cui il corpo sta già girando
     let manca = 0; if (this.intento && chiede && libero) { const a = this.intento.dir - this.radice.rotation.y - this.giroResto; manca = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(this.curva) > 0.8 ? Math.abs(manca) > 1.8 && this.curva * manca < 0 : Math.abs(manca) > 2.6 && this.testaGiro * manca < 0) manca -= Math.sign(manca) * 2 * Math.PI; } this.manca = manca; this.testaGiro += (THREE.MathUtils.clamp(manca * 0.6, -0.85, 0.85) - this.testaGiro) * k(22); this.bustoGiro += (THREE.MathUtils.clamp(manca * 0.4, -0.5, 0.5) - this.bustoGiro) * k(15);
     if (libero && (Math.abs(this.testaGiro) > 0.004 || Math.abs(this.bustoGiro) > 0.004)) for (const [n, a] of [['spine_02', this.bustoGiro], ['neck_01', this.testaGiro * 0.4], ['head', this.testaGiro * 0.6]] as const) this.ossa.get(n)?.quaternion.multiply(qa.setFromAxisAngle(v0.set(0, 1, 0), a));
-    { const m = this.massa, a = this.radice.rotation.y, x = Math.cos(a), z = Math.sin(a); this.corpo.position.set(this.base.x + m.x * x - m.z * z, this.base.y, this.base.z + m.x * z + m.z * x); }
+    { const m = this.massa, a = this.radice.rotation.y, x = Math.cos(a), z = Math.sin(a); const X = m.x + this.verso.x, Z = m.z + this.verso.z; this.corpo.position.set(this.base.x + X * x - Z * z, this.base.y, this.base.z + X * z + Z * x); }
     this.corpo.rotation.set(this.spinta, this.giroResto, banco - this.traverso);
+  }
+
+  // ------------------------------------------------------------ MESTIERI, GESTI, CAVALLO (lavori.ts)
+  private lavori: Lavori | null = null; private kit: Kit | null = null; private stadio = 1; private mestiere: { fa: Mestiere | null; fase?: Fase; preso?: boolean } | null = null;
+  /** scarto del corpo verso chi si abbraccia, metri nel mondo */ private verso = { x: 0, z: 0, ax: 0, az: 0 };
+  /** quello che succede lavorando (il piccone che batte, l'esca che cade in acqua, gli zoccoli) con il punto nel mondo: per suoni e sbuffi */
+  fatto?: (f: FattoLavoro, x: number, y: number, z: number, forza: number) => void;
+  private conKit(fai: () => void) {
+    this.lavori ??= new Lavori(this.radice, this.ossa.get('presa_r')!, (f, x, y, z, k) => this.fatto?.(f, x, y, z, k)); if (this.kit) { fai(); return; }
+    caricaLavori().then((k) => { this.kit ??= k; this.unisciLavori(); fai(); }).catch((e) => console.error('lavori', e));
+  }
+  private unisciLavori() { if (!this.kit) return; this.corredo = conLavori(this.corredo, this.kit); if (!this.voci.has('seduto')) this.affida(this.kit.clip); }
+  /** Scarica in anticipo mosse e attrezzi: da chiamare quando ci si avvicina all'acqua o a una vena, così il primo gesto parte subito. */
+  preparaLavori() { this.conKit(() => this.lavori!.prepara()); }
+  private lavoro(nome: string, ritmi: Ritmi = [15, 12, 11, 11]) {
+    const d = this.corredo.mosse[nome]; if (!d) return; this.chiudiScia(); this.attesa = null; this.spinge = 0; const ciclo = ciclico(nome); this.corso = { nome, t: 0, durata: d.durata, scala: 1, fine: ciclo ? Infinity : d.durata + (seguente(nome) ? 0 : d.coda ?? 0), soloSopra: false, k: 0, libera: 0, lavoro: true, ciclo }; this.taglio = 15; this.ritmi = ritmi;
+  }
+  /**
+   * Pescare, scavare, raccogliere. Si chiama con quello che dice la simulazione, anche più volte: la mossa giusta la sceglie lui (lancio, attesa, strappo, lotta, presa).
+   * dove: il punto dell'acqua o della cosa da raccogliere, nel mondo. preso: alla fine, se qualcosa è venuto su.
+   */
+  lavora(fa: Mestiere | null, dati: { fase?: Fase; dove?: Punto; preso?: boolean } = {}) {
+    if (!fa && !this.mestiere) return; this.mestiere = fa ? { fa, ...dati } : null; const voluto = this.mestiere;
+    this.conKit(() => { if (this.mestiere !== voluto || this.lavori!.inSella) return; const L = this.lavori!; L.prepara(); L.fase = dati.fase ?? 'attesa'; if (fa === 'pesca' && (dati.dove || !this.corso?.nome.startsWith('pesca_'))) L.bersaglio(dati.dove);
+      if (/^(morte|caduta)/.test(this.corso?.nome ?? '')) return; const ora = this.corso?.lavoro ? this.corso.nome : '', n = prossima(ora, fa, dati.fase, dati.preso); if (n) this.lavoro(n, n === 'pesca_strappo' ? [24, 22, 20, 20] : undefined); else if (n === '' && ora) { this.smetti(9, [10, 8, 8, 8]); this.pesi.fermo = 1; this.pesi.guardia = 0; } });
+  }
+  /** Un gesto fra giocatori. con: dove sta l'altro (l'abbraccio si avvicina quanto serve, solo a vedersi). 'seduto' resta finché non si chiama alzati() o ci si muove. */
+  gesto(id: string, con?: { x: number; z: number }) {
+    const n = mossaDi(id as Gesto); if (!n) return; this.conKit(() => { if (this.lavori!.inSella || /^(morte|caduta)/.test(this.corso?.nome ?? '') || (id === 'seduto' && /^seduto/.test(this.corso?.nome ?? '') && this.corso!.nome !== 'seduto_su')) return; this.verso.ax = this.verso.az = 0;
+      if (id === 'abbraccio' && con) { const p = this.radice.position, x = con.x - p.x, z = con.z - p.z, l = Math.hypot(x, z), quanto = THREE.MathUtils.clamp((l - ABBRACCIO) / 2, 0, 1); if (l > 0.05) { this.verso.ax = (x / l) * quanto; this.verso.az = (z / l) * quanto; } } this.lavoro(n); });
+  }
+  get seduto() { return !!this.corso && /^seduto(_giu)?$/.test(this.corso.nome); }
+  alzati() { if (this.seduto) this.lavoro('seduto_su'); }
+  /** Quello che dice la scheda: 0 a piedi, 1-3 lo stadio del cavallo. Chi entra in vista già in sella appare in sella; chi sale lo fa con la mossa 'sale'. */
+  cavalca(stadio: number) { if (stadio) this.stadio = stadio; if (performance.now() < this.deciso) return; if (stadio) { if (!this.lavori?.inSella) this.sali(stadio, false); else this.lavori.chiama(stadio, () => {}); } else if (this.lavori && !(this.corso?.nome === 'sella_scende')) this.scendi(false); }
+  /** in sella: angolo del bersaglio rispetto al muso del cavallo, radianti (+ sinistra). Si imposta prima di mossa() */ lato = 0;
+  get aCavallo() { return !!this.lavori?.inSella; }
+  /** quanto la testa sta più in alto che a piedi, metri: la visuale sale insieme */
+  get rialzo() { return this.lavori?.inSella ? 0.72 * this.lavori.su : 0; }
+  private bacinoNelMondo = new THREE.Vector3(); private girata = 0; private dirSella = 0;
+  /** il corpo cambia appoggio (terra o sella): si sposta tutto, ma il bacino riparte da dov'era */
+  private trasloca(fai: () => void) { const b = this.ossa.get('pelvis')!; this.radice.updateMatrixWorld(true); this.bacinoNelMondo.setFromMatrixPosition(b.matrixWorld); fai(); this.radice.updateMatrixWorld(true); this.inerzia.riparti(b.parent!.worldToLocal(this.bacinoNelMondo)); }
+  private montaDa = 0; /** appena salito o sceso la scheda può essere ancora quella di prima: per un secondo e mezzo vale la mossa */ private deciso = 0;
+  private sali(stadio: number, mossa: boolean) {
+    this.montaDa = performance.now(); this.conKit(() => this.lavori!.chiama(stadio, () => { const L = this.lavori!; if (L.su > 0) return; this.mestiere = null; this.dirSella = this.radice.rotation.y; const tardi = (performance.now() - this.montaDa) / 1000; legaOssa(this.radice);
+      this.trasloca(() => { L.scarto = mossa ? -DI_LATO : 0; L.su = mossa ? 0.0001 : 1; L.cavalca(0, 0, 0, this.corpo, this.suolo, 0); }); this.massa.pronta = false; for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; p.passo = 0; } this.lavoro(mossa ? 'sella_sale' : 'sella_fermo'); this.taglio = 18; if (mossa) { this.corso!.t = Math.min(0.2, tardi); L.cavallo!.mossa('sale'); L.sbuffo('cavallo_arriva'); } else this.corso = null; }));
+  }
+  private scendi(mossa: boolean) { const L = this.lavori; if (!L) return; if (!L.inSella) { L.via(); return; } if (mossa) { this.lavoro('sella_scende'); this.taglio = 20; L.cavallo!.mossa('scende'); } else this.aTerra(); }
+  private aTerra() {      // dal cavallo si scende di lato: quel poco che resta fra il corpo e il suo posto rientra al primo passo
+    const L = this.lavori!, x = this.corso?.nome === 'sella_scende' ? L.scarto + DI_LATO : 0; L.sbuffo('cavallo_parte'); this.trasloca(() => { L.via(true, true); L.su = 0; const a = this.radice.rotation.y, m = this.massa, k = Math.min(x, SCARTO); m.x = Math.cos(a) * k; m.z = -Math.sin(a) * k; this.corpo.rotation.set(0, 0, 0); this.corpo.position.copy(this.base); this.corpo.position.x += k; });
+    { const m = this.massa, p = this.radice.position; m.px = p.x; m.pz = p.z; m.vx = m.vz = m.qx = m.qz = 0; m.pronta = true; } this.velMorbida = this.muove = this.corsa = this.corsaSu = 0; this.pesi.fermo = 1; this.pesi.guardia = this.pesi.cammina = this.pesi.corre = 0; this.corso = null; this.taglio = 11;
+  }
+  /** La posa a cavallo: gambe e bacino seguono l'andatura, i colpi si sporgono dalla sella, e tutto il corpo sta sul seggio. */
+  private componiInSella(dt: number, distanza: number) {
+    const L = this.lavori!, stacca = () => { if (this.taglio <= 0) return; this.posa(); this.inerzia.taglia(this.ritmi ?? [this.taglio, this.taglio, this.taglio, this.taglio]); this.taglio = 0; this.ritmi = null; }; stacca(); this.t += dt; this.guardia = Math.max(0, this.guardia - dt); const c = this.corso;
+    const dir = this.radice.rotation.y, d = Math.atan2(Math.sin(dir - this.dirSella), Math.cos(dir - this.dirSella)); this.dirSella = dir; if (dt > 0) this.girata += (d / dt - this.girata) * (1 - Math.exp(-10 * dt));
+    if (c) {
+      const a = c.t / c.durata; c.t += dt; const b = c.t / c.durata; for (const [u, n] of this.corredo.mosse[c.nome].eventi) if (u > a && u <= b) { if (n === 'scia_inizio') this.scia = true; else if (n === 'scia_fine') this.scia = false; this.evento?.(n); }
+      if (c.nome === 'sella_sale') L.su = Math.max(0.0001, THREE.MathUtils.smoothstep(b, 0.35, 0.95)); else if (c.nome === 'sella_scende') { L.su = Math.max(0.0001, 1 - THREE.MathUtils.smoothstep(b, 0.25, 0.85)); L.scarto += (-0.3 - L.scarto) * (1 - Math.exp(-7 * dt)); }
+      if (c.t >= c.fine) { if (c.nome === 'sella_scende') { this.aTerra(); this.componi(0); return; } this.smetti(9, [9, 8, 8, 9]); }
+    } else L.su = 1;
+    this.velMorbida = 0; this.massa.pronta = false; stacca(); L.cavalca(dt, this.vel, this.girata, this.corpo, this.suolo, distanza); this.posa(); this.inerzia.applica(dt);
+  }
+  /** il busto prende metà dei movimenti del cavallo, i piedi tutti: restano nelle staffe */
+  private staffe() {
+    const L = this.lavori!, k = THREE.MathUtils.smoothstep(L.su, 0.8, 1), sella = L.cavallo!.sella; if (k <= 0) return; sella.updateWorldMatrix(true, false);
+    for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld); gamba(p, ora.lerp(meta, k)); }
+  }
+  /** attrezzo in mano, arma via; abbracciandosi ci si avvicina */
+  private ferroVia = 0;
+  private maniDelLavoro(dt: number) {
+    const L = this.lavori!, c = this.corso, n = c?.lavoro && !L.inSella ? c.nome : '', u = c ? c.t / c.durata : 0, via = !!n && !(c!.ciclo === undefined); this.ferroVia += ((via ? 1 : 0) - this.ferroVia) * (1 - Math.exp(-(via ? 26 : 14) * dt)); const k = via ? (this.ferroVia > 0.9 ? 0 : 1 - this.ferroVia) : this.ferroVia < 0.02 ? 1 : 1 - this.ferroVia;
+    if (this.ferroVero) { this.ferroVero.visible = k > 0.02; this.ferroVero.scale.setScalar(Math.max(k, 0.02)); } if (this.ferroS) { const s = L.inSella ? 0 : k; this.ferroS.visible = s > 0.02; this.ferroS.scale.setScalar(Math.max(s, 0.02)); }
+    if (this.corredo.coppia) for (const [p, si] of [['pugnale_r', k < 0.5], ['pugnale_l', k < 0.5 || L.inSella]] as const) this.mostraPezzo(p, si);
+    const v = this.verso, a = n === 'abbraccio' ? THREE.MathUtils.smoothstep(u, 0.02, 0.24) * (1 - THREE.MathUtils.smoothstep(u, 0.80, 1.0)) : 0; if (n === 'abbraccio') { v.x = v.ax * a; v.z = v.az * a; } else { const e = Math.exp(-8 * dt); v.x *= e; v.z *= e; }
+    L.attrezzo(n, u, dt, -FUORI);
   }
 
   /** Vivo anche nella ripetizione: respiro e piccole differenze fra un passo e l'altro, con onde lente che non tornano mai insieme. I piedi non ne risentono: si muovono solo busto e testa. */
@@ -434,7 +525,7 @@ export class Personaggio {
   /** un numero della camminata o della corsa, mescolato con la versione da salita o da discesa */
   private misura(n: 'cammina' | 'corre', f: (m: (typeof MOSSE)[string]) => number) { const a = f(this.corredo.mosse[n]), s = this.salita; return s === 0 ? a : a + (f(this.corredo.mosse[n + (s > 0 ? '_su' : '_giu')]) - a) * Math.abs(s); }
   private appoggia(dt: number) {
-    const c = this.corso, pieno = c && !c.soloSopra, sosta = !pieno && this.velMorbida < 0.08, corsa = this.pesi.corre / Math.max(1e-3, this.pesi.corre + this.pesi.cammina), ta0 = this.corredo.mosse.cammina.terra![0], tb0 = this.corredo.mosse.corre.terra![0], ta1 = this.misura('cammina', (m) => m.terra![1]), tb1 = this.misura('corre', (m) => m.terra![1]), da = ta0 + (tb0 - ta0) * corsa + 0.02 - 0.012 * corsa, per = ta1 + (tb1 - ta1) * corsa - 0.015 + 0.010 * corsa - da, ap = pieno ? this.corredo.mosse[c.nome].appoggi : null, tempo = pieno ? c.t / c.scala : 0, tipo = c && ARRESTO.exec(c.nome), piantato = tipo ? { ...FRENATA[tipo[1] as 'arresto' | 'ferma'], lato: /_r/.test(c!.nome) ? 1 : 0 } : null; const y0 = this.radice.position.y, su = this.suolo, aTerra = !su || y0 - su(this.radice.position.x, this.radice.position.z) < 0.1; let giu = 0; const sale = Math.abs(y0 - this.quota) < 0.3 ? y0 - this.quota : 0; this.quota = y0;
+    const c = this.corso, pieno = c && !c.soloSopra && !c.nome.startsWith('abbraccio'), sosta = !pieno && this.velMorbida < 0.08, corsa = this.pesi.corre / Math.max(1e-3, this.pesi.corre + this.pesi.cammina), ta0 = this.corredo.mosse.cammina.terra![0], tb0 = this.corredo.mosse.corre.terra![0], ta1 = this.misura('cammina', (m) => m.terra![1]), tb1 = this.misura('corre', (m) => m.terra![1]), da = ta0 + (tb0 - ta0) * corsa + 0.02 - 0.012 * corsa, per = ta1 + (tb1 - ta1) * corsa - 0.015 + 0.010 * corsa - da, ap = pieno ? this.corredo.mosse[c.nome].appoggi : null, tempo = pieno ? c.t / c.scala : 0, tipo = c && ARRESTO.exec(c.nome), piantato = tipo ? { ...FRENATA[tipo[1] as 'arresto' | 'ferma'], lato: /_r/.test(c!.nome) ? 1 : 0 } : null; const y0 = this.radice.position.y, su = this.suolo, aTerra = !su || y0 - su(this.radice.position.x, this.radice.position.z) < 0.1; let giu = 0; const sale = Math.abs(y0 - this.quota) < 0.3 ? y0 - this.quota : 0; this.quota = y0;
     const resta = Math.min((1 - this.fase) % 1, (1.5 - this.fase) % 1), apre = pieno && (c.frenato || /^attacco[12]$/.test(c.nome)); if (!apre) this.reggi = -1;
     this.avvio = pieno ? 0 : Math.max(0, this.avvio - dt);
     if (this.arresto) { const h = this.piedi.map((p) => v0.setFromMatrixPosition(p.pianta.matrixWorld).y), alto = h[0] > h[1] ? 0 : 1; this.piedi.forEach((p, i) => { if (i === alto) this.passetto(p, 0.32); else p.passo = 0; }); }      // il piede alto arriva quando la posa si è già calmata, quello a terra non si muove
@@ -480,5 +571,5 @@ export class Personaggio {
   }
   /** un passo breve: il piede lascia il punto dov'è e va dove lo vuole la posa */
   private passetto(p: Piede, dura = PASSETTO) { p.passo = p.dura = dura; p.perno = p.fermo = false; p.da.setFromMatrixPosition(p.pianta.matrixWorld).add(p.scarto); }
-  libera() { this.modello.attende?.delete(this.daVicino); this.armadio?.libera(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
+  libera() { this.modello.attende?.delete(this.daVicino); this.lavori?.libera(); this.armadio?.libera(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
 }

@@ -114,10 +114,11 @@ export function creaVista(m: Mondo, raggio: number) {
   const celle = new Map<number, { n: number; l: number[] }>(); let segrete = false;
   const cella = (cx: number, cz: number) => (cx + 4096) * 8192 + cz + 4096;
   function prepara() {
-    for (const c of celle.values()) c.n = 0; segrete = false;
-    for (const e of m.entita.values()) {
-      const dorme = addormentato(e), prima = e[VISTA] as Voce | undefined;
-      if (dorme && prima?.dorme && prima.cella && e.vita === e.vitaMax && e.vitaMax === prima.vitaMax && (m.passo + prima.k) % RIGUARDA_CHI_DORME) { const q = prima.cella; if (segreta[prima.k]) segrete = true; q.l[q.n++] = prima.k; continue; }
+    for (const c of celle.values()) c.n = 0; segrete = false; const tutte = m.elenco, adesso = m.passo;
+    for (let i = 0; i < tutte.length; i++) {
+      const e = tutte[i]!, prima = e[VISTA] as Voce | undefined;
+      if (prima !== undefined && prima.dorme && (adesso + prima.k) % RIGUARDA_CHI_DORME && e.vita === e.vitaMax && e.vitaMax === prima.vitaMax && prima.cella && addormentato(e)) { const q = prima.cella; if (segreta[prima.k]) segrete = true; q.l[q.n++] = prima.k; continue; }
+      const dorme = addormentato(e);
       const v = aggiorna(voce(e)), k = v.k; v.dorme = dorme; if (segreta[k]) segrete = true;
       const c = cella(Math.floor(px[k]! / CELLA), Math.floor(pz[k]! / CELLA)); let q = celle.get(c); if (!q) celle.set(c, (q = { n: 0, l: [] })); q.l[q.n++] = k; v.cella = q;
     }

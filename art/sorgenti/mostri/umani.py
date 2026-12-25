@@ -107,12 +107,12 @@ class Guardaroba:
         if orlo_y: g, og = s.gonna(orlo_y, largo); d = smin(d, g, .02); o = np.where(s.y < s.vita - .05, og, o)
         return d, o
     def capelli(s, sp=.011, nodo=True):
-        u = s.u; y, z = s.y - u.E[1], s.z - u.E[2]; r = np.zeros(len(s.y), np.float32); n = s.near & (u.capo > .3); r[n] = RUM.nuvole(u.X[n] * V(120, 26, 40), 2) - .5; d = u.m1 - sp - .010 * r + 9 * (u.capo < .3); taglio = smax((z + .088 - 1.35 * y) / 1.7, -(y + .080 + .35 * (z + .15)), .01); d = smax(d, taglio, .010)
+        u = s.u; y, z = s.y - u.E[1], s.z - u.E[2]; r = np.zeros(len(s.y), np.float32); n = s.near & (u.capo > .3); r[n] = RUM.nuvole(u.X[n] * V(120, 26, 40), 2) - .5; d = u.m1 - sp - .020 * r + 9 * (u.capo < .3); taglio = smax((z + .088 - 1.35 * y - .030 * r - .010 * np.cos(s.x * 95)) / 1.7, -(y + .080 + .35 * (z + .15)), .01); d = smax(d, taglio, .010)
         if nodo: c = V(0, u.E[1] + .098, u.E[2] - .155); e = np.sqrt((s.x / .034) ** 2 + ((s.y - c[1]) / .030) ** 2 + ((s.z - c[2]) / .036) ** 2) - 1; d = smin(d, e * .032 - .006 * r, .018)
         s.metti('capelli', d)
     # ---- predone: camicia a mezza manica stretta in vita, brache, fasce ai polpacci, stivali bassi, cinghia di traverso
     def veste_predone(s):
-        u = s.u; f = s.nome == 'predona'; s.gambe(u); s.metti('camicia', *s.busto(.98 if not f else .55, u.J['collo'][1] - .005, .013 if not f else .010, s.vita - .24, .065)); cam = s.st['camicia'].cam.D.ravel()
+        u = s.u; f = s.nome == 'predona'; s.gambe(u); s.metti('camicia', *s.busto(.80 if not f else .50, u.J['collo'][1] - .005, .013 if not f else .010, s.vita - .24, .065)); cam = s.st['camicia'].cam.D.ravel()
         cin = s.fascia(np.minimum(cam, s.st['calzoni'].cam.D.ravel()), s.y - s.vita - .004 * np.sin(s.giro() * 2), .031, .0085); s.metti('cintura', cin[0] + 9 * (u.braccio > .5), cin[1])
         n = unita(V(.62, .75, .0)); tr = []
         for seg in (1, -1): c = (s.x * seg) * n[0] - (s.y - s.y0 + .02) * n[1] * 1. + 0 * s.z; e = s.fascia(cam, c, .023, .0075); tr.append((smax(smax(e[0], s.vita - s.y), s.y - u.J['collo'][1] - .02) + 9 * (u.u > .05) * (u.braccio > .3), e[1]))
@@ -124,9 +124,9 @@ class Guardaroba:
         E = u.E; y, z, x = s.y - E[1], s.z - E[2], s.x; ck = u.J['collo']; tutto = np.minimum(base, u.d.ravel()); capo = np.minimum(u.m1, s.st['capelli'].cam.D.ravel())
         f3 = lambda a, k: gaussian_filter(np.concatenate([np.minimum(a, .2).reshape(u.f)[int(4 * k) + 2:0:-1], np.minimum(a, .2).reshape(u.f)], 0), k)[int(4 * k) + 2:].ravel()
         # cappuccio: gonfio sulla nuca, punta molle dietro, mantellina sulle spalle
-        t2 = f3(capo, 4.); cap = t2 - .020 - .016 * s.p_gro - .007 * s.p_lun + 9 * ((s.y < ck[1] + .02) & (u.capo < .2)); pu = np.sqrt((x / .050) ** 2 + ((y - .085) / .060) ** 2 + ((z + .185) / .070) ** 2) - 1; cap = smin(cap, pu * .05, .06); boc = (np.sqrt((x / .074) ** 2 + ((y + .012) / .100) ** 2) - 1) * .074; cap = smax(cap, -smax(boc, -.055 - z, .01), .012)
-        so = f3(tutto, 5.); r = np.sqrt((x / 1.15) ** 2 + (s.z - ck[2] + .01) ** 2); scia = so - .017 - .014 * s.p_gro - .012 * s.p_lun; rr = .205 + .018 * np.sin(5 * np.arctan2(x, s.z) + 6 * s.p_gro) - r; scia = smax(smax(scia, -rr), s.y - ck[1] - .06, .02); gola = smax(boc, .0 - z + -.02, .01); tot = smin(smax(cap, ck[1] - .03 - s.y), scia, .035); tot = smax(tot, -smax(boc, -.055 - z, .01), .012); s.metti('acc_cappuccio', tot, np.where(s.y < ck[1] + .03, rr, np.where(z > -.075, boc, 9)))
-        m = u.m2 - .0085 - .007 * s.p_gro - .004 * s.p_tra; lim = smax(smax(y + .022 + .10 * np.maximum(-z - .02, 0), -(y + .118 + .25 * z)), -z - .135, .01); s.metti('acc_maschera', smax(m, lim) + 9 * (u.capo < .4), -lim)
+        t2 = f3(capo, 4.); cap = t2 - .024 - .012 * gradino(.02, -.12, y) - .020 * s.p_gro - .011 * s.p_lun + 9 * ((s.y < ck[1] + .02) & (u.capo < .2)); pu = np.sqrt((x / .050) ** 2 + ((y - .085) / .060) ** 2 + ((z + .185) / .070) ** 2) - 1; cap = smin(cap, pu * .05, .06); boc = (np.sqrt((x / .074) ** 2 + ((y + .012) / .100) ** 2) - 1) * .074; cap = smax(cap, -smax(boc, -.055 - z, .01), .012)
+        so = f3(tutto, 5.); r = np.sqrt((x / 1.15) ** 2 + (s.z - ck[2] + .01) ** 2); scia = so - .017 - .014 * s.p_gro - .012 * s.p_lun; rr = .225 + .018 * np.sin(5 * np.arctan2(x, s.z) + 6 * s.p_gro) - r; scia = smax(smax(smax(scia, -rr), s.y - ck[1] - .06, .02), ck[1] - .20 - s.y); gola = smax(boc, .0 - z + -.02, .01); tot = smin(smax(cap, ck[1] - .03 - s.y), scia, .060); tot = smax(tot, -smax(boc, -.055 - z, .01), .012); s.metti('acc_cappuccio', tot, np.where(s.y < ck[1] + .03, rr, np.where(z > -.075, boc, 9)))
+        m = np.minimum(u.m2 - .0085 - .007 * s.p_gro - .004 * s.p_tra, u.d.ravel() - .0042); m = f3(m, .8); lim = smax(smax(y + .022 + .10 * np.maximum(-z - .02, 0), -(y + .118 + .25 * z)), -z - .135, .01); s.metti('acc_maschera', smax(m, lim) + 9 * (u.capo < .4), -lim)
         fa = s.fascia(f3(capo, 1.2), y - .052 + .10 * (z + .08), .019, .0055); s.metti('acc_fascia', fa[0] + 9 * (u.capo < .4), fa[1])
         # gilet di cuoio senza maniche, aperto davanti
         g = f3(cam, 1.5) - .0095 - .006 * s.p_gro; ap = np.where(s.z > ck[2], .016 + .30 * np.maximum(s.y - s.y0 - .06, 0) + .20 * np.maximum(s.vita - .02 - s.y, 0) - x, -9); sb = (u.u - .02) * .26 - 9 * (u.braccio < .25); ori = np.maximum.reduce([ap, sb, s.vita - .115 - s.y, s.y - ck[1] - .012 + 1.2 * np.maximum(s.z - ck[2], 0)]); s.metti('acc_gilet', smax(np.where(s.y < s.vita + .03, np.minimum(g, f3(np.minimum(base, .2), 2.) - .010), g), ori), -ori)
@@ -136,9 +136,8 @@ class Guardaroba:
         # corazza a lamelle: file di piastrine legate, spallacci tondi
         th = s.giro(); fi = s.y / .038; ri = fi % 1; co = (th * s.rx / .030 + .5 * (np.floor(fi) % 2)) % 1; pia = .0042 * (1 - ri) + .0016 * gradino(.02, .12, np.minimum(co, 1 - co)); l = f3(cam, 2.) - .012 - pia; o = np.maximum.reduce([(u.u - .0) * .26 - 9 * (u.braccio < .25), s.vita + .012 - s.y, s.y - ck[1] + .040 + 1.0 * np.maximum(s.z - ck[2], 0)]); s.metti('acc_corazza', smax(l, o), -o)
         us = u.u; fi = us * 5.5; ri = fi % 1; sp = f3(np.minimum(cam, u.m1), 3.) - .024 - .0060 * ri; o = np.maximum.reduce([(us - .66) * .26, (-.16 - us) * .26, -(s.x - u.J['omero_s'][0] + .040), (u.J['omero_s'][1] - .05 - .75 * (s.x - u.J['omero_s'][0]) - .10) - s.y]); s.metti('acc_spallacci', smax(sp, o) + 9 * (u.capo > .5), -o)
-        # cappello di paglia a cono, benda sull'occhio
-        r = np.sqrt(x ** 2 + (z + .085) ** 2); yc = y - .185 + .52 * r - .10 * r * r + .004 * np.sin(r * 260); o = r - .265 - .006 * s.p_gro; cono = smax(smax(yc, -(yc + .012)), o, .004); cal = smax(yc, .05 - y); s.metti('acc_cappello', cono * .85, -o)
-        b1 = s.fascia(f3(capo, 1.2), (y - .012 - .42 * (x if False else 0)) - .20 * (z + .04) * 0, .0055, .0040); oc = (np.sqrt(((x - u.xo) / .023) ** 2 + ((y + .002) / .020) ** 2) - 1) * .02; toppa = smax(u.m2 - .0060, smax(oc, -z - .03)); ba = b1[0] + 9 * (u.capo < .4); s.metti('acc_benda', np.minimum(toppa, smax(ba, z + .012 - .0)), np.maximum(-oc, b1[1]), ba)
+        # benda sull'occhio (il cappello di paglia e' in varianti.py)
+        b1, b2 = (s.fascia(f3(capo, 1.2), y - .014 - .50 * (u.xo - sx), .0060, .0042) for sx in (x, -x)); oc = (np.sqrt(((x - u.xo) / .023) ** 2 + ((y + .002) / .020) ** 2) - 1) * .02; toppa = smax(u.m2 - .0060, smax(oc, -z - .03)); ba, bb = (b[0] + 9 * (u.capo < .4) for b in (b1, b2)); s.metti('acc_benda', np.minimum(toppa, smax(ba, -oc)), np.maximum(-oc, b1[1]), bb)
     # ---- bruto: petto nudo sotto una pettorina, braccia nude, cinturone alto, brache larghe
     def veste_bruto(s):
         u = s.u; s.gambe(u, .020); s.capelli(.006, False); cal = s.st['calzoni'].cam.D.ravel(); ck = u.J['collo']; d, o = s.gonna(s.vita - .30, .06, .02, .012); s.metti('grembiule', smax(np.where(True, d, d), np.abs(s.giro()) - 9), o)
@@ -149,8 +148,8 @@ class Guardaroba:
         x, y, z = s.x, s.y - u.E[1], s.z - u.E[2]; a = u.m2 - .012; bu = (np.sqrt(((x - u.xo) / .017) ** 2 + ((y - .002) / .010) ** 2) - 1) * .010; o = np.maximum.reduce([y - .040, -(y + .125 + .2 * z), -z - .115]); s.metti('acc_maschera_ferro', smax(smax(a, o), -smax(bu, -z - .03), .003) + 9 * (u.capo < .4), np.minimum(-o, bu))
 
 TINTI = {'calzoni', 'camicia', 'grembiule', 'acc_cappuccio', 'acc_maschera', 'acc_fascia', 'acc_mantella'}      # stoffa: prende il colore della specie
-TRI = {'stoffa': (5600, 1500, 460), 'cuoio': (3600, 1100, 330), 'pelle': (4200, 1100, 330), 'capelli': (900, 300, 110), 'acc_cappuccio': (2400, 700, 190), 'acc_maschera': (700, 220, 60), 'acc_fascia': (420, 140, 0), 'acc_gilet': (1800, 560, 160), 'acc_mantella': (1800, 560, 170), 'acc_pelliccia': (2600, 800, 220), 'acc_corazza': (2400, 640, 170), 'acc_spallacci': (1500, 420, 120), 'acc_cappello': (800, 260, 90), 'acc_benda': (420, 140, 0), 'acc_maschera_ferro': (900, 280, 70)}
-VISTI = dict(predone=('acc_cappuccio', 'acc_maschera', 'acc_fascia', 'acc_gilet', 'acc_mantella', 'acc_pelliccia', 'acc_corazza', 'acc_spallacci', 'acc_cappello', 'acc_benda'), predona=('acc_maschera', 'acc_fascia', 'acc_gilet', 'acc_mantella'), bruto=('acc_cappuccio', 'acc_pelliccia', 'acc_spallacci', 'acc_corazza', 'acc_maschera_ferro', 'acc_fascia'))
+TRI = {'stoffa': (5600, 1700, 620), 'cuoio': (3600, 1000, 340), 'pelle': (4200, 1100, 330), 'capelli': (900, 300, 110), 'acc_cappuccio': (2400, 700, 190), 'acc_maschera': (700, 220, 60), 'acc_fascia': (420, 140, 0), 'acc_gilet': (1800, 560, 160), 'acc_mantella': (1800, 560, 170), 'acc_pelliccia': (2600, 800, 220), 'acc_corazza': (2400, 640, 170), 'acc_spallacci': (1500, 420, 120), 'acc_cappello': (800, 260, 90), 'acc_benda': (420, 140, 0), 'acc_maschera_ferro': (900, 280, 70)}
+VISTI = dict(predone=('acc_cappuccio', 'acc_maschera', 'acc_fascia', 'acc_gilet', 'acc_mantella', 'acc_pelliccia', 'acc_corazza', 'acc_spallacci', 'acc_benda'), predona=('acc_maschera', 'acc_fascia', 'acc_gilet', 'acc_mantella'), bruto=('acc_cappuccio', 'acc_pelliccia', 'acc_spallacci', 'acc_corazza', 'acc_maschera_ferro', 'acc_fascia'))
 
 # ---------------------------------------------------------------- reti
 def compatta(P, F): u, i = np.unique(F, return_inverse=True); return P[u], i.reshape(-1, 3)
@@ -202,8 +201,8 @@ def tinge(chi, u, p, n, o, ao, vol):
         cons = gradino(.60, .85, g2) * .35; c = mix(c, c * 1.35, cons * gradino(.4, .9, np.abs(n[:, 1]))); return c, .93 * uno, me, .00035 * fili + .0003 * g3
     if chi in ('fasce', 'bracciali'):
         f = 0 if o is None else gradino(.004, .0005, np.abs(o)); fili = RUM(p * V(500, 160, 500)); c = T((.52, .44, .33) if chi == 'fasce' else (.40, .27, .17)) * (.72 + .30 * g1 + .26 * fili)[:, None]; c = mix(c, c * .42, f * .7 * (chi == 'fasce')); c = mix(c, V(.24, .18, .12), gradino(.40, .12, y) * gradino(.3, .7, g1) * .7 * (chi == 'fasce')); return c, .88 * uno, me, .0004 * fili
-    if chi == 'capelli': f = RUM(p * V(420, 60, 160)); return T(VOLTO[u.nome]['capelli']) * (.55 + .95 * f)[:, None], .62 * uno, me, .0009 * f
-    if chi == 'acc_pelliccia': f = RUM(p * V(330, 60, 330)) * .6 + RUM2.nuvole(p * V(120, 30, 120), 2) * .6; c = mix(T((.16, .11, .075)), V(.50, .37, .24), gradino(.40, .85, f)); return c * (.75 + .5 * g1)[:, None], .92 * uno, me, .0022 * f
+    if chi == 'capelli': f = RUM(p * V(460, 46, 90)) * .55 + RUM2(p * V(130, 14, 30)) * .45; return T(V(.20, .135, .090) if u.nome != 'predona' else V(.13, .085, .070)) * (.25 + 1.5 * f)[:, None], .58 * uno, me, .0022 * f
+    if chi == 'acc_pelliccia': f = RUM(p * V(330, 60, 330)) * .6 + RUM2.nuvole(p * V(120, 30, 120), 2) * .6; c = mix(T((.235, .175, .125)), V(.44, .345, .24), gradino(.30, .90, f)); return c * (.70 + .6 * g1)[:, None], .92 * uno, me, .0022 * f
     if chi == 'acc_cappello':
         r = np.hypot(x, z - u.E[2] + .085); a = np.arctan2(x, z - u.E[2] + .085); f = RUM(np.stack([a * 90, r * 20, 0 * r], 1)); gi = (r / .017) % 1; c = T((.60, .47, .26)) * (.62 + .55 * f)[:, None]; c = mix(c, c * .50, gradino(.18, .02, np.minimum(gi, 1 - gi)) * .7); c = mix(c, V(.24, .18, .11), gradino(.55, .8, g2) * .5); return c, .86 * uno, me, .0006 * f - .0006 * gradino(.2, 0, np.minimum(gi, 1 - gi))
     if chi in ('acc_corazza', 'acc_spallacci'):
@@ -297,12 +296,16 @@ def crea(dati, lav, nome, prova=False):
     if os.path.exists(tieni): u = pickle.load(open(tieni, 'rb'))
     else: u = Umano(dati, nome); pickle.dump(u, open(tieni, 'wb'))
     u.pelle_cam = Campo(u.d, u.xs.astype(np.float32), u.ys.astype(np.float32), u.zs.astype(np.float32)); print(nome, 'corpo', f'{time.time() - t0:.0f}s'); g = Guardaroba(u, nome); print('  abiti', f'{time.time() - t0:.0f}s'); parti = costruisci(u, g); P_o = [(Parte('occhi', a, np.array(f), ['occhi'], False)) for a, f in u.occhi]; anim, moto_extra = M.mosse(u, nome, lav)
+    def riduci(P, F, n, lenti):   # i vestiti strappati bloccavano la riduzione di Blender: da lontano la camicia spariva
+        X = P
+        for l in lenti: X = Q.ingrandisci(X, *l)
+        a, b, c = (f'{lav}/{nome}_rid.{x}' for x in ('f32', 'u32', 'u32o')); X.astype('<f4').tofile(a); F.astype('<u4').tofile(b); subprocess.run(['node', os.path.dirname(os.path.abspath(__file__)) + '/riduci.mjs', a, b, str(n), c], check=True); f = np.fromfile(c, '<u4').astype(int).reshape(-1, 3); u_, inv = np.unique(f, return_inverse=True); return P[u_], inv.reshape(-1, 3)
     for suf, liv, lato in (('', 0, 2048), ('_l1', 1, 1024), ('_l2', 2, 512))[:1 if prova else 3]:
         G = []; base = 0
         for pa in parti:
             n = TRI[pa.nome][liv]
             if not n: continue
-            viso = [(u.E + V(0, -.03, .0), 1.9, .13)] if pa.nome == 'pelle' and liv < 2 else []; P, F = Q.semplifica(pa.P, pa.F, n, viso) if len(pa.F) > n else (pa.P, pa.F); G.append([pa, P, F])
+            viso = [(u.E + V(0, -.03, .0), 1.9, .13)] if pa.nome == 'pelle' and liv < 2 else []; P, F = riduci(pa.P, pa.F, n, viso) if (liv or pa.nome == 'acc_pelliccia') and len(pa.F) > n else Q.semplifica(pa.P, pa.F, n, viso) if len(pa.F) > n else (pa.P, pa.F); G.append([pa, P, F])
         if liv < 2:
             for o in P_o: G.append([o, o.P, o.F])
         PP, FF, LL, k = [], [], [], 0
@@ -313,7 +316,7 @@ def crea(dati, lav, nome, prova=False):
         for pa, P, F, w in G:
             N = Q.normali(P, F); W = pesi_strato(u, g, pa, P) if pa.nome != 'occhi' else np.eye(len(CATENA))[np.full(len(P), IX['testa'])]; ch = np.concatenate([F.reshape(-1, 1), np.round(w.reshape(-1, 2) * 1e5)], 1); _, i, inv = np.unique(ch, axis=0, return_index=True, return_inverse=True); vi = F.reshape(-1)[i]; nodo = pa.nome if pa.nome.startswith('acc_') else nome + ('_corpo' if pa.tinta else '_pelle'); a = geo.setdefault((nodo, pa.tinta), [[], [], [], [], [], 0]); a[0].append(P[vi]); a[1].append(N[vi]); a[2].append(w.reshape(-1, 2)[i]); a[3].append(W[vi]); a[4].append(inv.reshape(-1, 3) + a[5]); a[5] += len(vi)
         geo = [(n, t, *map(np.concatenate, a[:5])) for (n, t), a in geo.items()]; tri = {x[0]: len(x[6]) for x in geo}; extra = dict(livello=str(liv), triangoli=sum(v for k, v in tri.items() if not k.startswith('acc_')), **moto_extra); gz = f'{lav}/{nome}{suf}.glb'; scrivi(gz, nome, u, geo, tela, anim if liv == 0 else None, extra); print(f'  livello {liv}:', tri, f'{time.time() - t0:.0f}s')
-        subprocess.run(['node', QUI + '/comprimi.mjs', gz, f'{USCITA}/{nome}{suf}.glb'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    {os.path.getsize(f"{USCITA}/{nome}{suf}.glb") / 1e6:.2f} MB, {time.time() - t0:.0f}s')
+        subprocess.run(['node', QUI + '/comprimi.mjs', gz, f'{USCITA}/{nome}{suf}.glb', '--leggero'], check=True, cwd=RADICE, stdout=subprocess.DEVNULL); print(f'    {os.path.getsize(f"{USCITA}/{nome}{suf}.glb") / 1e6:.2f} MB, {time.time() - t0:.0f}s')
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; os.makedirs(a[1], exist_ok=True)
     for n in a[2:] or list(SCHEDE): crea(os.path.abspath(a[0]), os.path.abspath(a[1]), n, '--prova' in sys.argv)

@@ -7,7 +7,7 @@ import { dist } from './comune.ts';
 import { mente } from './index.ts';
 import { indoleDi } from './indole.ts';
 
-const nuove = [...MOSTRI.values()].filter((d) => d.daPosare);
+const nuove = 'volpe_nerofumo lupo_smagrito cinghiale_fango codamozza scrofa volpe_argento capobranco_grigio vecchio_grugno lupo_criniera_rossa orso_miele orso_rocce orecchio_mozzo madre_orsa lupo_cedrombra predone_rete predone_esploratore orso_ombroso predone_portatorcia nerina vedetta_predoni gobbo_martello ossuto_scavatore ossuto_lanciere arciere_tumuli ossuto_portastendardo portatore_campana predone_fuochista iena_cinerea bruto_cremisi iena_ridente arciere_cremisi morso_brace ramiro'.split(' ').map((id) => MOSTRI.get(id)!);
 const contro = (id: string, d = 4, livello = 20) => { const b = banco(), g = b.giocatore(0, d, livello), e = b.m.s.mostri.crea(id, 0, 0, { bersaglio: g.id }); mente(e).prossimaSpeciale = 0; return { b, g, e }; };
 const tocca = (b: Banco, g: Entita, e: Entita, quanto = 1) => b.m.s.combattimento.infliggi(g, e, { coeff: 0, tipo: 'normale', fisso: quanto });
 const ha = (b: Banco, su: Entita, id: string) => b.tipo('effetto').filter((x) => x.su === su.id && x.id === id && x.attivo);

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const QUI = fileURLToPath(new URL('../../../apps/client/public/modelli/mostri/', import.meta.url)), [cosa, cartella, ...scelti] = process.argv.slice(2);
-const corpi = scelti.length ? scelti : ['lupo', 'volpe', 'cinghiale', 'orso', 'scheletro', 'iena'];
+const corpi = scelti.length ? scelti : ['lupo', 'volpe', 'cinghiale', 'orso', 'scheletro', 'iena', 'predone', 'predona', 'bruto'];
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const per = (a, b) => { const r = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) for (let k = 0; k < 4; k++) r[c * 4 + q] += a[k * 4 + q] * b[c * 4 + k]; return r; };
 /** inversa di una matrice affine */
@@ -44,6 +44,7 @@ if (cosa === 'estrai') for (const nome of corpi) {
   writeFileSync(`${cartella}/${nome}_pose.json`, JSON.stringify(pose(doc, ossa)));
   writeFileSync(`${cartella}/${nome}.json`, JSON.stringify({ ossa: ossa.map((o) => o.getName()), dove: ossa.map((o) => o.getWorldMatrix()), parti })); console.log(nome, Object.entries(parti).map(([k, v]) => k + ' ' + v.P.length).join(', '));
 } else { for (const nome of corpi) for (const [liv, coda] of ['', '_l1', '_l2'].entries()) {
+  if (!existsSync(QUI + nome + coda + '.glb')) continue;
   const file = QUI + nome + coda + '.glb', prima = statSync(file).size, doc = await io.read(file), R = doc.getRoot(), buf = R.listBuffers()[0], pezzi = JSON.parse(readFileSync(`${cartella}/${nome}_pezzi${liv}.json`, 'utf8'));
   // via quelli di un giro precedente
   for (const a of R.listAnimations()) for (const c of a.listChannels()) if (c.getTargetNode()?.getExtras().variante) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); }

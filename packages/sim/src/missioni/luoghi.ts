@@ -1,6 +1,6 @@
 // LE MISSIONI NEL MONDO (docs/35.5): le cose da raccogliere e le persone da raggiungere, i mostri che la mappa non ha ancora, il carro da scortare, l'ombra del maestro.
 // Tutto c'è solo quando è vicino chi ha la missione, e lo vede solo lui: per gli altri la piazza resta com'è. I punti stanno nella mappa (MappaSim.luoghi).
-import { type Apparizione, apparizioniDi, COSE, INCARICHI, type MissioneStoria, MOSTRI, mostriDi, NUMERI_MISSIONI, STORIA, type PassoStoria, puntiDi, type Punto } from '@vaelora/shared';
+import { type Apparizione, apparizioniDi, COSE, INCARICHI, type MissioneStoria, MOSTRI, mostriDi, NUMERI_MISSIONI, STORIA, TIPI_MOSTRO, type PassoStoria, puntiDi, type Punto } from '@vaelora/shared';
 import type { StatoMissione } from '@vaelora/protocol';
 import type { Entita, IdEntita, Mondo } from '../nucleo.ts';
 import { VICINO_AL_PNG } from '../oggetti/privato.ts';
@@ -20,9 +20,9 @@ interface Cosa { e: Entita; punto: Punto; chi: IdEntita[]; tx: number; tz: numbe
 interface Carro { e: Entita; di: Aperto; via: readonly Punto[]; k: number; lunga: number; fatta: number; agguati: number; nemici: Entita[]; soloDa: number; fineA: number }
 
 export function creaLuoghi(m: Mondo, a: Agganci) {
-  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>();
+  const cose = new Map<string, Cosa>(), perId = new Map<IdEntita, string>(), carri = new Map<IdEntita, Carro>(), ombre = new Map<IdEntita, { x: Entita; di: Aperto }>(); const finita = (id: IdEntita) => { ombre.delete(id); const e = m.giocatori.get(id); if (e) e.sfida = undefined; };
   const diRiserva = m.mappa.branchi.filter((b) => CERCATI.has(b.mostro)).map((b): Apparizione => ({ mostro: b.mostro, x: b.x, z: b.z, raggio: Math.min(b.raggio, 8), quanti: 1, ricompare: COMPARE.ricompare }));
-  const comparse = [...apparizioniDi(m.mappa), ...diRiserva].map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0 }));
+  const comparse = [...apparizioniDi(m.mappa), ...diRiserva].map((c) => ({ c, posti: Array.from({ length: c.quanti }, () => ({ e: null as Entita | null, quando: 0 })), finoA: 0, /** da quando ha di nuovo il suo bottino: un capo ce l'ha ogni volta che tornerebbe da solo; quello richiamato prima, per una missione, no */ pienoA: diRiserva.includes(c) ? Infinity : 0 }));
   const uguali = (p: IdEntita[], q: IdEntita[] | undefined) => !!q && p.length === q.length && p.every((x, i) => x === q[i]);
   const presi = (o: Aperto) => o.s.passi[o.k]!.presi ?? [];
 
@@ -63,8 +63,8 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
     for (const x of comparse) {
       const { c } = x; if (tutti.some((o) => mostriDi(o.p).includes(c.mostro) && Math.hypot(o.e.x - c.x, o.e.z - c.z) < COMPARE.metri)) x.finoA = m.ora + COMPARE.resta;
       for (const p of x.posti) {
-        if (p.e && m.entita.get(p.e.id) !== p.e) { p.e = null; p.quando = m.ora + c.ricompare; }
-        if (m.ora < x.finoA) { if (!p.e && m.ora >= p.quando && !(diRiserva.includes(c) && m.vicine(c.x, c.z, COMPARE.attorno, 'mostro').some((k) => k.m!.dato === c.mostro))) { const q = puntoLibero(m, c.x, c.z, c.raggio); p.e = m.s.mostri.crea(c.mostro, q.x, q.z); if (RARO(c.mostro)) mente(p.e).soloMissione = true; } } else if (p.e && !p.e.morto && m.ora - p.e.ultimoScontro > 10) { m.togli(p.e.id, 'uscito'); p.e = null; p.quando = 0; }
+        if (p.e && m.entita.get(p.e.id) !== p.e) { if (p.e.morto && RARO(c.mostro) && !mente(p.e).soloMissione) x.pienoA = m.ora + TIPI_MOSTRO[MOSTRI.get(c.mostro)!.tipo]!.ricomparsa; p.e = null; p.quando = m.ora + c.ricompare; }
+        if (m.ora < x.finoA) { if (!p.e && m.ora >= p.quando && !(diRiserva.includes(c) && m.vicine(c.x, c.z, COMPARE.attorno, 'mostro').some((k) => k.m!.dato === c.mostro))) { const q = puntoLibero(m, c.x, c.z, c.raggio); p.e = m.s.mostri.crea(c.mostro, q.x, q.z); if (RARO(c.mostro) && m.ora < x.pienoA) mente(p.e).soloMissione = true; } } else if (p.e && !p.e.morto && m.ora - p.e.ultimoScontro > 10) { m.togli(p.e.id, 'uscito'); p.e = null; p.quando = 0; }
       }
     }
   }
@@ -97,19 +97,22 @@ export function creaLuoghi(m: Mondo, a: Agganci) {
 
   // ---------------------------------------------------------------- l'ombra di un maestro
   function sfida(o: Aperto, p: Punto) {
-    const { e } = o; if (ombre.has(e.id) || !o.p.ombre) return; const q = puntoLibero(m, p.x, p.z, 6, 4), x = m.s.mostri.crea(o.p.ombre[e.g!.stato.classe], q.x, q.z, { livello: e.livello, moltVita: O.vita, bersaglio: e.id });
+    const { e } = o; if (ombre.has(e.id) || !o.p.ombre) return;
+    // dentro una zona sicura si combatte solo in questo cerchio, e solo tra loro due (docs/29 n. 49): l'Ombra nasce sul lato opposto a chi la sfida
+    const dentro = sicura(m, p.x, p.z, 2), r = dentro ? Math.atan2(p.x - e.x, p.z - e.z) : 0, q = dentro ? { x: p.x + Math.sin(r) * 4, z: p.z + Math.cos(r) * 4 } : puntoLibero(m, p.x, p.z, 6, 4), x = m.s.mostri.crea(o.p.ombre[e.g!.stato.classe], q.x, q.z, { livello: e.livello, moltVita: O.vita, bersaglio: e.id });
     x.nome = O.nome; x.visibileA = [e.id]; const difende = x.difende; x.difende = (da) => (da !== e ? 0 : difende?.(da) ?? 1); Object.assign(mente(x), { premiato: true, evocato: true, rialzato: true }); ombre.set(e.id, { x, di: o });
+    if (dentro) { const c = { x: p.x, z: p.z, raggio: (p as { raggio?: number }).raggio || O.cerchio }; e.sfida = { con: x.id, ...c }; x.sfida = { con: e.id, ...c }; }
     m.manda({ t: 'annuncio', chiave: 'missione.ombra' }, { solo: e.id });
   }
-  m.quando('morte', ({ chi }) => { for (const [id, o] of ombre) if (o.x === chi) { ombre.delete(id); if (m.giocatori.get(id) === o.di.e) a.avanza(o.di); } else if (id === chi.id) { ombre.delete(id); m.togli(o.x.id, 'uscito'); m.manda({ t: 'annuncio', chiave: 'missione.ombra_persa' }, { solo: id }); } });
-  m.quando('uscito', ({ chi }) => { const o = ombre.get(chi.id); if (o) { ombre.delete(chi.id); m.togli(o.x.id, 'uscito'); } const c = carri.get(chi.id); if (c) via(c); });
+  m.quando('morte', ({ chi }) => { for (const [id, o] of ombre) if (o.x === chi) { finita(id); if (m.giocatori.get(id) === o.di.e) a.avanza(o.di); } else if (id === chi.id) { finita(id); m.togli(o.x.id, 'uscito'); m.manda({ t: 'annuncio', chiave: 'missione.ombra_persa' }, { solo: id }); } });
+  m.quando('uscito', ({ chi }) => { const o = ombre.get(chi.id); if (o) { finita(chi.id); m.togli(o.x.id, 'uscito'); } const c = carri.get(chi.id); if (c) via(c); });
 
   return {
     interagisci, /** come si legge una missione dal suo id */ leggi(f: typeof missione) { missione = f; },
     passo(dt: number) {
       if (m.passo % GUARDA === 0) {
         const tutti = [...m.giocatori.values()].flatMap((e) => (e.g!.stato.missioni?.length ? a.aperti(e) : [])); if (tutti.length || cose.size) guarda(tutti); compaiono(tutti); for (const o of tutti) if (o.p.fai === 'scorta') parte(o);
-        for (const [id, o] of ombre) if (m.entita.get(o.x.id) !== o.x) ombre.delete(id); else if (dist(o.x, o.di.e) > O.lontano || sicura(m, o.di.e.x, o.di.e.z)) { ombre.delete(id); m.togli(o.x.id, 'uscito'); m.manda({ t: 'annuncio', chiave: 'missione.ombra_persa' }, { solo: id }); }
+        for (const [id, o] of ombre) if (m.entita.get(o.x.id) !== o.x) finita(id); else if (o.x.sfida ? dist(o.x.sfida, o.di.e) > o.x.sfida.raggio + O.margine : dist(o.x, o.di.e) > O.lontano || sicura(m, o.di.e.x, o.di.e.z)) { finita(id); m.togli(o.x.id, 'uscito'); m.manda({ t: 'annuncio', chiave: 'missione.ombra_persa' }, { solo: id }); }
       }
       for (const c of cose.values()) { const r = COSE[c.e.modello]?.gira; if (r) gira(c, r, dt); } for (const c of [...carri.values()]) guida(c, dt);
     },

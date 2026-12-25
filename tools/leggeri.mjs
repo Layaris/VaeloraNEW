@@ -2,11 +2,11 @@
 // Nascono da soli quando parte o si costruisce il gioco, in apps/client/public/modelli/leggeri/ (non si salvano nel repository): non serve lanciare niente quando un modello cambia.
 //   node tools/leggeri.mjs     li rifà e dice quanto pesano
 // Non si ricomprime nulla: ogni texture KTX2 contiene già le sue versioni da metà, un quarto e così via; si toglie quella grande. Per questo, quando arriva l'intera, i colori sono gli stessi.
-import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'; import { gzipSync } from 'node:zlib'; import { basename, dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { gzipSync } from 'node:zlib'; import { basename, dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
 const VERSIONE = '1', TOGLI = 'togli';
 /** file vero -> quanti livelli togliere a ogni immagine (il primo nome che combacia), o TOGLI: le immagini sono le stesse del livello vicino, più piccole, e si prendono da lì */
 const RICETTE = [
-  [/^personaggi\/(guerriero|ninja)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|ninja)_l2$/, TOGLI], [/^personaggi\/sciabola$/, [[/_n$/, 1]]],
+  [/^personaggi\/(guerriero|ninja)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|ninja)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali)$/, [[/_n$/, 1]]],
   [/^personaggi\/paesani_trame$/, [[/_n$/, 2], [/_bc$/, 1]]],
 ];
 /** KTX2 senza i primi `via` livelli */
@@ -38,8 +38,14 @@ export function preparaLeggeri(pubblica) {
     if (prima[nome] !== ora[nome] || !existsSync(uscita)) { const n = alleggerisci(b, r[1]); scrivi(uscita, n); fatti.push([nome, b.length, n.length]); } }
   if (fatti.length || Object.keys(prima).length !== Object.keys(ora).length) scrivi(elenco, JSON.stringify(ora, null, 1)); return fatti;
 }
+/** Le figure della folla (tools/figure.mjs) si rifanno solo quando cambia un modello da cui nascono: mezzo minuto, in un processo a parte. Mentre si sviluppa il gioco parte lo stesso; quando si costruisce si aspetta. */
+export function preparaFigure(pubblica, aspetta) {
+  const qui = fileURLToPath(new URL('./figure.mjs', import.meta.url)), uscita = join(pubblica, 'modelli/leggeri/personaggi/folla.glb'), segno = uscita + '.sha1', c = join(pubblica, 'modelli/personaggi'), h = createHash('sha1').update(readFileSync(qui)); for (const f of readdirSync(c).filter((f) => /^(guerrier[oa]|pesante|ninja|ninja_f)_l[12]\.glb$|^(sciabola|spadone|pugnali)\.glb$/.test(f)).sort()) h.update(f).update(readFileSync(join(c, f)));
+  const ora = h.digest('hex'); let prima = ''; try { prima = readFileSync(segno, 'utf8'); } catch { /* prima volta */ } if (prima === ora && existsSync(uscita)) return Promise.resolve(false); mkdirSync(dirname(uscita), { recursive: true });
+  const fatto = new Promise((ok, no) => { const p = spawn(process.execPath, [qui, uscita], { stdio: ['ignore', 'ignore', 'inherit'] }); p.on('error', no); p.on('exit', (n) => { if (n) return no(new Error('figure della folla non riuscite')); writeFileSync(segno, ora); ok(true); }); }); if (!aspetta) fatto.catch((e) => console.error(e.message)); return fatto;
+}
 /** Nella versione finale ogni modello c'è anche compresso (.glz): molti server non comprimono i .glb, e la geometria scende di metà. Il gioco lo apre da sé (carica.ts). */
 export function comprimiTutti(cartella) { for (const f of readdirSync(cartella, { withFileTypes: true, recursive: true })) if (f.isFile() && f.name.endsWith('.glb')) { const p = join(f.parentPath, f.name); writeFileSync(p.slice(0, -4) + '.glz', gzipSync(readFileSync(p), { level: 9 })); } }
 /** estensione di Vite */
-export const leggeri = () => { let radice = '', uscita = ''; return { name: 'vaelora-leggeri', configResolved(c) { radice = c.publicDir; uscita = join(c.root, c.build.outDir); if (c.build.outDir.startsWith('/')) uscita = c.build.outDir; preparaLeggeri(radice); }, closeBundle() { if (existsSync(join(uscita, 'modelli'))) comprimiTutti(join(uscita, 'modelli')); } }; };
+export const leggeri = () => { let radice = '', uscita = ''; return { name: 'vaelora-leggeri', async configResolved(c) { radice = c.publicDir; uscita = join(c.root, c.build.outDir); if (c.build.outDir.startsWith('/')) uscita = c.build.outDir; preparaLeggeri(radice); const f = preparaFigure(radice, c.command === 'build'); if (c.command === 'build') await f; else f.catch(() => {}); }, closeBundle() { if (existsSync(join(uscita, 'modelli'))) comprimiTutti(join(uscita, 'modelli')); } }; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = fileURLToPath(new URL('../apps/client/public', import.meta.url)); rmSync(join(p, 'modelli/leggeri'), { recursive: true, force: true }); for (const [n, a, b] of preparaLeggeri(p)) console.log(`${n}: ${(a / 1024) | 0} KB -> ${(b / 1024) | 0} KB`); }

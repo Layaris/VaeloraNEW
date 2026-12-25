@@ -11,4 +11,4 @@ await banco('segno', 5207, async ({ p, va, apri, stato, scatta, passo, dritto })
   await stato(caccia(true)); await passo(4); va('da consegnare: azzurra', await visto() && /pronta/.test(await tipo())); await scatta('3-pronta'); { const dopo = await colori(); va('cambia anche sulla minimappa', dopo.blu > prima.blu && dopo.oro < prima.oro, JSON.stringify([prima, dopo])); }
   await stato({ cacciaFatta: liv, missioni: [] }); await passo(2); va('livello troppo basso: grigia', await visto() && /alta/.test(await tipo())); await scatta('4-grigia');
   await stato({ cacciaFatta: 90, missioni: [] }); await passo(2); va('finite tutte: niente segno', (await segno.count()) === 0); void dritto;
-}, { domanda: '&missioni=nuova&capitano=1' });
+}, { domanda: '&carta=0&missioni=nuova&capitano=1' });
