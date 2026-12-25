@@ -158,7 +158,8 @@ NATURA_LUMERIA.massi = NATURA_LUMERIA.massi.filter((m) => { const e = m.s * 0.9;
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 
-const PRATI = pratiDi(lumeria.id, lumeria.branchi);
+/** dove tra giocatori ci sono solo duelli: lo dicono le zone della mappa; finché non ci sono, i posti dove vivono i mostri dei principianti */
+const ZONE = (lumeria as { zone?: MappaSim['zone'] }).zone, PRATI = ZONE ? ZONE.filter((z) => !z.libera).map(({ x, z, raggio }) => ({ x, z, raggio })) : pratiDi(lumeria.id, lumeria.branchi);
 // ---- le persone del Borgo: una lista sola, il client le disegna e la simulazione ne ricava i corpi
 /** L'incudine nel sistema della forgia, quanto il fabbro ne sta lontano (il martello deve cadere sul ferro) e da che parte è girato: di tre quarti di schiena rispetto alla piazza, come nella bozza. */
 const INCUDINE = { x: 3.95, z: 3.62 }, PASSO_INCUDINE = 0.86, VERSO_FABBRO = 2.3;

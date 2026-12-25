@@ -12,6 +12,10 @@ describe('mondo vivo', () => {
     expect(b.mostri().length).toBe(quanti); for (const e of b.mostri()) expect(sicura(b.m, e.x, e.z)).toBe(false);
     b.avanza(110); expect([...b.m.entita.values()].some((e) => e.tipo === 'pietra')).toBe(true);
   });
+  it('chi ha un nome proprio è uno solo, anche se la mappa ne scrive di più', () => {
+    const b = banco({ branchi: [{ mostro: 'madre_orsa', x: 0, z: 0, raggio: 6, quanti: 5, unico: true }, { mostro: 'volpe_rossa', x: 60, z: 0, raggio: 6, quanti: 3 }] });
+    expect(b.mostri().filter((e) => e.modello === 'madre_orsa').length).toBe(1); expect(b.mostri().filter((e) => e.modello === 'volpe_rossa').length).toBe(3);
+  });
   it('con più gente la ricomparsa è più veloce, mai oltre il doppio', () => {
     const attesa = (gente: number) => {
       const b = banco({ branchi: [{ mostro: 'volpe_rossa', x: 0, z: 0, raggio: 3, quanti: 1 }] }), l = Array.from({ length: gente }, (_, i) => b.giocatore(10 + i, 0, 2, 'P' + i));

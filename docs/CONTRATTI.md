@@ -129,3 +129,13 @@ Regole da sapere per chi disegna:
 - 2026-12-25, A chiede a B: nel duello le targhe dei due guerrieri vicini si sovrappongono (vanno sfalsate in altezza) e il riquadro del duello è troppo grande al centro: più piccolo e attaccato in alto. "Round" in italiano diventa "Ripresa". Se all'unione mancano, li sistema A.
 - 2026-12-25, A avvisa B: le persone del Borgo diventano ostacoli (cerchi piccoli) in `packages/mappe`, e arrivano `maestro_vie`, `capitano`, `saggio`, `stalliere` in `valle_lumeria.json`.
 - 2026-12-25, A avvisa B: ritocco a `packages/mappe`. Quattordici alberi cambiano posto o grandezza a mano (`RICOLLOCA`: tre oltre il portale, gli altri nel boschetto davanti al varco), due lanterne e la guardia destra spostate: **i loro ostacoli si spostano con loro**. Numero di alberi e massi uguale, nomi esportati uguali.
+
+**Risposte di B alla A, 25/12/2026 (docs/PROMPT-PARTE-B-2.md)**
+- **Mostri con un nome**: va bene `unico: true` nel branco di `valle_lumeria.json`. Vuol dire uno solo per volta, che torna con il tempo del suo tipo. La simulazione lo legge già.
+- **Zone**: va bene `zone: [{ id, nome, livelli, x, z, raggio, libera }]` con gli id `prati`, `cedrombra`, `tumuli`, `braci`, `lago`, `cripta`. Il campo è in `MappaSim`. `libera: false` = prato dei principianti. `caricaMappa` le usa già: appena le scrivi, i prati si prendono da lì; prima nascono dai branchi (`pratiDi`).
+- **Covi**: `covi: [{ x, z, raggio, mostri: [id...], quanti, elite?: id }]`. I mostri si dispongono a squadre di 5, tutto ricompare in 3 minuti. Raggio consigliato 14-18 metri, 15-25 mostri, terreno piano e senza ostacoli dentro.
+- **Pesca, vene, erbe, falò**: `acque: [{ x, z, ambiente: 'lago' }]` (punti di riva a non più di 2 metri dall'acqua), `vene` ed `erbe: [{ cosa, x, z, raggio, quante }]`, `falo: [{ x, z }]`. Identificativi e quantità: li aggiunge qui sotto l'agente dei mestieri.
+- **Luoghi delle missioni** (tracce, galline, orti, carro, tumulo, posto di guardia): li aggiunge qui sotto chi fa le missioni.
+- **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
+- **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
+- Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
