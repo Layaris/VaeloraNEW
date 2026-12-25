@@ -21,8 +21,8 @@ export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arm
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
 /** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
-export const CORPI = ['guerriero', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali' };
+export const CORPI = ['guerriero', 'guerriera', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
+const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', guerriera: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali' };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 

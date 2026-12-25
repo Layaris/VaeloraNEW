@@ -55,9 +55,16 @@ def saggio(c, pz):
     C.chiudi(pz, mat='capelli_grigi'); return T
 def stalliere(c, pz):
     """Capelli ramati legati bassi, con ciuffi che scappano da tutte le parti, e un filo di paglia tra le labbra."""
-    T = c.capo = Testa(c); R = (0, 1, .10); l = linea(T, alta=-.012, stempia=.004); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.0045, .012)); C = Ciocche(T, 24); U = C.rs.uniform; ciuffi(T, C, l, R, 30, .050, .0060, fuori=.30)
+    T = c.capo = Testa(c); R = (0, 1, .10); l = linea(T, alta=-.012, stempia=.004); c.linea_capelli = l; cuffia(T, pz, l, R, gonfio=(.0035, .0070)); C = Ciocche(T, 24); U = C.rs.uniform; ciuffi(T, C, l, R, 54, .066, .0066, fuori=.42)
     o, a = crocchia(T, pz, (0, 1, .06), .016, .020, asse=(0, 1, -.35), fascia='fascetta')
     for k in range(18): p = (k / 18) * 2 * math.pi; d = V(math.cos(p) * .55, 1, math.sin(p) * .45 - .25); C.metti(o + a * .014 + V(math.cos(p) * .010, 0, math.sin(p) * .010), norm(d), d, .105 * U(.7, 1.15), .0130 * U(.8, 1.15), V(-math.cos(p) * .5, .1, -1.6), k % 6, .35, .9, 8, su=.001)      # la coda corta
+    vo = norm(V(-.10, .55, .83))      # la rosa in cima alla nuca: da lì le ciocche scendono in avanti e di lato, spettinate, e la testa non sembra più un casco
+    for k in range(64):
+        t = .20 + .98 * ((k + U(0, 1)) / 64) ** .75; p = k * 2.399; u_ = norm(np.cross(vo, V(1, 0, 0))); w_ = np.cross(vo, u_); d = norm(vo * math.cos(t) + (u_ * math.cos(p) + w_ * math.sin(p)) * math.sin(t))
+        if d[2] < .42 or (d[1] > .75 and d[2] < .6): continue
+        q = T.cen + d * T.raggio(d)
+        if q[2] < l(math.atan2(d[0], -d[1])) + .022: continue
+        g = norm(d * (d @ vo) - vo); C.metti(q, d, norm(g + V(U(-.35, .35), U(-.15, .15), 0)) + d * U(.06, .22), U(.056, .082), .0150 * U(.75, 1.2), g * .3 + V(U(-.5, .5), 0, -1.0) - d * .5, k % 6, .40, .55, 8, su=.0046 + .0014 * (k % 3), punta=.10)
     for k in range(150):      # il ciuffo davanti: peli fini che partono dalla riga e ricadono di lato, corti sulla fronte e più lunghi verso la tempia
         w = (k + U(0, 1)) / 150; f = -.62 + 1.30 * w; s = 1 if f > -.20 else -1; z = l(f) + U(.006, .040); d = V(math.sin(f), -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); C.metti(b, norm(b - T.cen), V(s * U(.6, 1.0), -.10, U(-.25, .15)), U(.044, .078), .0062 * U(.6, 1.2), V(s * .55, .55, -1.5 - .4 * U(0, 1)), k % 6, .35, .5, 7, su=.0030 + .0030 * U(0, 1), punta=.10, nastro=True)
         x = U(-.042, .046); f = math.atan2(x, .085); z = l(f) + U(.010, .040); d = V(math.sin(f), -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); s = 1 if x > -.012 else -1; C.metti(b, norm(b - T.cen), V(s * U(.6, 1.1), -.30, U(.00, .35)), U(.050, .080), .0105 * U(.7, 1.15), V(s * .35, .25, -2.0), k % 6, .35, .6, 8, su=.0036 + .0012 * (k % 3), punta=.08)

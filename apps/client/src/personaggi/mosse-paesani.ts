@@ -12,10 +12,10 @@ export const MOSSE_PAESANI: Record<string, { serie?: number; come?: string; tint
   maestro_vie: {"serie":2,"mosse":{"fermo":{"durata":9,"eventi":[]},"saluto":{"durata":2.7,"eventi":[]}},"testa":1.769,"palpebra":0.493},
   capitano: {"serie":2,"mosse":{"fermo":{"durata":10.4,"eventi":[]},"saluto":{"durata":2.6,"eventi":[]}},"testa":1.914,"palpebra":0.5},
   saggio: {"serie":2,"mosse":{"fermo":{"durata":11.2,"eventi":[]},"saluto":{"durata":2.7,"eventi":[]}},"testa":1.722,"palpebra":0.56},
-  stalliere: {"serie":2,"mosse":{"fermo":{"durata":8.2,"eventi":[]},"saluto":{"durata":2.5,"eventi":[]}},"testa":1.807,"palpebra":0.487},
+  stalliere: {"serie":2,"mosse":{"fermo":{"durata":8.2,"eventi":[]},"saluto":{"durata":2.5,"eventi":[]}},"testa":1.802,"palpebra":0.487},
   pescatore: {"serie":3,"mosse":{"fermo":{"durata":9.2,"eventi":[]},"saluto":{"durata":2.6,"eventi":[]}},"testa":1.725,"palpebra":0.484},
   minatore: {"serie":3,"mosse":{"fermo":{"durata":8,"eventi":[]},"saluto":{"durata":2.5,"eventi":[]}},"testa":1.7,"palpebra":0.475},
   gioielliere: {"serie":3,"mosse":{"fermo":{"durata":9.6,"eventi":[]},"saluto":{"durata":2.7,"eventi":[]}},"testa":1.822,"palpebra":0.507},
-  allevatrice: {"serie":3,"mosse":{"fermo":{"durata":9,"eventi":[]},"saluto":{"durata":2.4,"eventi":[]}},"testa":1.691,"palpebra":0.595},
+  allevatrice: {"serie":3,"mosse":{"fermo":{"durata":9,"eventi":[]},"saluto":{"durata":2.4,"eventi":[]}},"testa":1.691,"palpebra":0.625},
   guardia_lontana: {"come":"guardia","tinta":"#c9b48e","mosse":{"fermo":{"durata":9.6,"eventi":[]},"saluto":{"durata":2.3,"eventi":[]}},"testa":1.863,"palpebra":0.624},
 };

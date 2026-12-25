@@ -1,6 +1,6 @@
 // I conti pesanti del mondo, un quadrato di 64 m alla volta: forma del terreno, carta del suolo, posizione di piante e sassi.
 // Funzioni pure e senza grafica: le usa l'operaio in disparte (lavorante.ts) mentre si cammina, e il gioco stesso quando serve subito.
-import { altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, TANE, zonaDi } from '@vaelora/mappe';
+import { altezzaMaglia, altezzaTerreno, appoggio, balze, type Balza, baseOggetto, BASI, dalRuscello, NATURA_LUMERIA as A, pesiSuolo, PIEDI_GUGLIE, POSE, POSE_TERRE, TANE, zonaDi } from '@vaelora/mappe';
 
 export const PEZZO = 64, FINESTRA = 512;
 /** Le piante e i sassi, tipo per tipo, nell'ordine in cui il quadrato li manda. */
@@ -37,7 +37,7 @@ export function forma(tx: number, tz: number, n: number, lontano: boolean): Form
   const cx = tx * PEZZO, cz = tz * PEZZO, m = n + 3, p = new Float32Array(m * m * 3), no = new Float32Array(m * m * 3), ix = new Uint16Array((m - 1) * (m - 1) * 6), passo = PEZZO / n, w = lontano ? new Uint8Array(m * m * 4) : null, l = lontano ? quadrato(tx, tz) : undefined; let c = 0;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
     const gi = Math.min(n, Math.max(0, i - 1)), gj = Math.min(n, Math.max(0, j - 1)), x = cx + gi * passo, z = cz + gj * passo, k = (j * m + i) * 3, gonna = i === 0 || j === 0 || i === m - 1 || j === m - 1, e = 0.8;
-    p[k] = x; p[k + 1] = altezzaTerreno(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z; const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), q = Math.sqrt(a * a + 4 * e * e + b * b); no[k] = -a / q; no[k + 1] = (2 * e) / q; no[k + 2] = -b / q;
+    p[k] = x; p[k + 1] = altezzaMaglia(x, z) - (gonna ? 2.5 : 0); p[k + 2] = z; const a = altezzaTerreno(x + e, z) - altezzaTerreno(x - e, z), b = altezzaTerreno(x, z + e) - altezzaTerreno(x, z - e), q = Math.sqrt(a * a + 4 * e * e + b * b); no[k] = -a / q; no[k + 1] = (2 * e) / q; no[k + 2] = -b / q;
     if (w) { const s = pesiSuolo(x, z), o = (j * m + i) * 4; let ch = 0; if (l) for (const t of l.macchie) if (t[4] === 1 && (t[0] - x) ** 2 + (t[1] - z) ** 2 < t[3] ** 2) ch = Math.min(1, ch + 0.5); w[o] = s[0] * 255; w[o + 1] = s[1] * 255; w[o + 2] = ch * 200; w[o + 3] = s[3] * 255; }
     if (i < m - 1 && j < m - 1) { const q0 = j * m + i; ix[c++] = q0; ix[c++] = q0 + m; ix[c++] = q0 + 1; ix[c++] = q0 + 1; ix[c++] = q0 + m; ix[c++] = q0 + m + 1; }
   }

@@ -39,7 +39,9 @@ function misura(specie: string, maglie: THREE.Mesh[]) {
 /** Le maglie uniche di una specie: si fanno una volta e le usa tutto il branco (gioco/fusa.ts). */
 const fuse = new Map<string, Promise<Fusa & { clip: THREE.AnimationClip[]; tinta?: Tinta }>>();
 async function fusa(specie: string, base: string) {
-  const strada = `/modelli/mostri/${base}`; const [t, g, g1, g2] = await Promise.all([leggiTinte().then((x) => x[specie] as Tinta | undefined), caricaModello(`${strada}.glb`), caricaModello(`${strada}_l1.glb`).catch(() => null), caricaModello(`${strada}_l2.glb`).catch(() => null)]);
+  // il corpo lo dice `modello` delle tinte (predone, predona, bruto): `base` viene dai dati, che per tutte le persone dicono "umano"
+  const t = (await leggiTinte())[specie] as Tinta | undefined, apri = (m: string) => caricaModello(`/modelli/mostri/${m}.glb`).then((g) => [`/modelli/mostri/${m}`, g] as const), [strada, g] = await (t?.modello && t.modello !== base ? apri(t.modello).catch(() => apri(base)) : apri(base));
+  const [g1, g2] = await Promise.all([caricaModello(`${strada}_l1.glb`).catch(() => null), caricaModello(`${strada}_l2.glb`).catch(() => null)]);
   const veste = (m: THREE.MeshStandardMaterial) => { const v = vesti(m, specie, t); return [v, lucente(v)] as [THREE.Material, THREE.Material]; }, f = fondi([g.scene, g1?.scene ?? null, g2?.scene ?? null], g.animations, t, veste), sagoma = clone(g.scene), via: THREE.Object3D[] = [];
   // nella copia restano le ossa e i nodi animati; delle maglie solo quelle che si deformano da sole (la corda dell'arco), se la specie le porta
   sagoma.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = nomePezzo(m); if (!m.geometry.morphAttributes.position || (n.startsWith('acc_') && !t?.accessori?.includes(n))) via.push(m); }); for (const o of via) o.removeFromParent(); return { ...f, sagoma, clip: g.animations, tinta: t };

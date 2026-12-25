@@ -20,7 +20,7 @@ OSSA = _ossa()
 def crea(c, pz):
     rs = np.random.RandomState(31); u = rs.uniform; j = lambda a: u(-a, a); ph0 = c.testa0; giu = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = giu(V(0, -.040, 1.775))
     pelle_ = lambda d: raggio(ts, O, d, maxd=.3) or .09
-    verso = lambda phi, th: V(math.sin(th) * math.sin(phi), -math.sin(th) * math.cos(phi), math.cos(th)); LEGA = norm(V(0, .74, .74)); nodo = O + LEGA * (pelle_(LEGA) + .024)
+    verso = lambda phi, th: V(math.sin(th) * math.sin(phi), -math.sin(th) * math.cos(phi), math.cos(th)); LEGA = norm(V(0, .84, .54)); nodo = O + LEGA * (pelle_(LEGA) + .024)
     def th_orlo(phi, giu_=0.):      # angolo dallo zenit dove la testa incontra l'attaccatura
         z = giu(V(0, 0, attaccatura(phi) - giu_))[2]; a, b = .3, 2.7
         for _ in range(18): m = (a + b) / 2; d = verso(phi, m); a, b = (m, b) if (O + d * pelle_(d))[2] > z else (a, m)
@@ -59,7 +59,7 @@ def crea(c, pz):
     # la coda
     if VAR == 'a':
         for i in range(26):      # sale dal cordone, si apre a ventaglio e ricade staccato dalla nuca
-            a = i * 2.39996; r = math.sqrt((i + .5) / 26); la = (e1 * math.cos(a) + e2 * math.sin(a)) * r; Lg = u(.110, .185) * (1.15 - .35 * r); p0 = nodo + ax * .018 + la * .010; di = norm(ax * 1.0 + la * .55 + V(0, 0, .22)); P = [p0 + di * Lg * t + V(0, .22, -.60) * Lg * t ** 2.3 + la * .012 * math.sin(3 * t) for t in np.linspace(0, 1, 8)]
+            a = i * 2.39996; r = math.sqrt((i + .5) / 26); la = (e1 * math.cos(a) + e2 * math.sin(a)) * r; Lg = u(.110, .185) * (1.15 - .35 * r); p0 = nodo + ax * .018 + la * .010; di = norm(ax * 1.0 + la * .55 + V(0, .10, .10)); P = [p0 + di * Lg * t + V(0, .22, -.60) * Lg * t ** 2.3 + la * .012 * math.sin(3 * t) for t in np.linspace(0, 1, 8)]
             posa(P, u(.016, .030), int(u(0, TIPI)), lambda t: {'head': 1 - .45 * t, 'capelli_nuca': .45 * t}, costa=.40, chiusa=i % 2 == 0, cen=nodo + ax * .02 - V(0, 0, .02), radice=.5)
     else:
         A = [nodo + ax * .004, nodo + ax * .034 + V(0, 0, .006), nodo + V(.004, .072, -.030), nodo + V(.010, .094, -.115), nodo + V(.016, .100, -.230), nodo + V(.026, .088, -.350), nodo + V(.034, .080, -.450), nodo + V(.030, .084, -.520)]
