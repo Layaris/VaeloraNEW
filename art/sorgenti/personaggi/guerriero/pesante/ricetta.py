@@ -27,7 +27,7 @@ if __name__ == '__main__':
         for p in vecchi: p.rett, p.dim = (0, 0, 8, 8), np.ones(2)
         corpo = rg.mesh('corpo', [p for p in vecchi if forma.resta(p.nome) and not p.alfa], lato, ao, mats); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = na; s.render.threads_mode = 'FIXED'; s.render.threads = 2; w = bpy.data.worlds.new('ao'); s.world = w; w.light_settings.distance = .20; im = bpy.data.images.new('ao', lato // 2, lato // 2)
         for m in mats: t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.nodes.active = t
-        [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', margin=8); q = np.array(im.pixels[:]).reshape(lato // 2, lato // 2, 4)[::-1, :, 0]; ORM[..., 0] = np.clip(disegni.ridim(disegni.sfoca(q, .8), lato, lato), 0, 1)
+        [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', margin=8); q = np.array(im.pixels[:]).reshape(lato // 2, lato // 2, 4)[::-1, :, 0]; ORM[..., 0] = .34 + .66 * np.clip(disegni.ridim(disegni.sfoca(q, .8), lato, lato), 0, 1)      # mai nero: chi gioca lo vede di spalle e in ombra, e lì i panni diventavano buchi
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(lav + '/pesante_orm.png'); orm.reload(); bpy.data.objects.remove(corpo); print('occlusione', round(time.time() - t0, 1), 's')
     ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); bpy.ops.wm.save_as_mainfile(filepath=lav + '/pesante.blend')
