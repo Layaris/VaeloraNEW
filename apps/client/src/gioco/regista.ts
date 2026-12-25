@@ -89,8 +89,8 @@ export class Regista {
   private scosta(dt: number) {
     const v = this.vicini, io = this.aiuti.io?.(), k = 1 - Math.exp(-13 * dt);
     for (const a of v) { let sx = 0, sz = 0; const r = this.largo(a); for (const b of v) { if (b === a) continue; let dx = a.x + a.sx - b.x - b.sx, dz = a.z + a.sz - b.z - b.sz, d = Math.hypot(dx, dz); const m = this.ingombro(a, -dx, -dz) + this.ingombro(b, dx, dz); if (d >= m) continue; if (d < 0.02) { dx = a.scheda.id > b.scheda.id ? 1 : -1; dz = 0.3; d = 1; } const f = ((m - d) / d) * 0.5; sx += dx * f; sz += dz * f; }
-      if (io) { let dx = a.x + a.sx - io.x, dz = a.z + a.sz - io.z, d = Math.hypot(dx, dz); const m = Math.max(r + (a.scheda.tipo === 'giocatore' ? 1.15 : 0.55), this.ingombro(a, -dx, -dz) + (a.azione === 'attacca' ? 0.78 : 0.55)); if (d < m) { if (d < 0.02) { dx = Math.sin(a.dir + Math.PI); dz = Math.cos(a.dir + Math.PI); d = 1; } const f = (m - d) / d; sx += dx * f; sz += dz * f; } }
-      const l = Math.hypot(a.sx + sx, a.sz + sz), largo = a.scheda.tipo === 'giocatore' ? 2 : 1.6, q = l > largo ? largo / l : 1; const libero = sx === 0 && sz === 0; a.sx += ((libero ? a.sx * 0.9 : (a.sx + sx) * q) - a.sx) * k; a.sz += ((libero ? a.sz * 0.9 : (a.sz + sz) * q) - a.sz) * k; }
+      if (io) { let dx = a.x + a.sx - io.x, dz = a.z + a.sz - io.z, d = Math.hypot(dx, dz); const m = Math.max(r + (a.scheda.tipo === 'giocatore' ? 1.35 : 0.55), this.ingombro(a, -dx, -dz) + (a.azione === 'attacca' ? 1 : 0.6)); if (d < m) { if (d < 0.02) { dx = Math.sin(a.dir + Math.PI); dz = Math.cos(a.dir + Math.PI); d = 1; } const f = (m - d) / d; sx += dx * f; sz += dz * f; } }
+      const l = Math.hypot(a.sx + sx, a.sz + sz), largo = a.scheda.tipo === 'giocatore' ? 2.2 : 1.8, q = l > largo ? largo / l : 1; const libero = sx === 0 && sz === 0; a.sx += ((libero ? a.sx * 0.9 : (a.sx + sx) * q) - a.sx) * k; a.sz += ((libero ? a.sz * 0.9 : (a.sz + sz) * q) - a.sz) * k; }
   }
   /** quanto spazio occupa verso un punto: le bestie sono lunghe, conta il muso e non il centro */
   private ingombro(a: Attore, dx: number, dz: number) { const r = this.largo(a), l = a.corpo?.lungo ?? 0, d = Math.hypot(dx, dz) || 1, k = Math.abs((dx * Math.sin(a.dir) + dz * Math.cos(a.dir)) / d); return l > r ? r + (l - r) * k * k : r; }
@@ -128,7 +128,7 @@ export class Regista {
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
-    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch(() => {});
+    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; if (a.corpo) this.scena.add(a.corpo.radice); }
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */

@@ -102,8 +102,26 @@ def persona(nome, dati):
         p.gr = 'v' if p.mat in VOLTI else 'a'; p.dens = (DENS.get(p.mat, 1.) if p.mat in DENS else p.dens) * s.get('fitto', 1.)
         if hasattr(p, 'nf'): p.nv = len(p.v) // 2
         if p.mat == 'pelle_fabbro': muscoli(c, p); c.cap = {k: capezzolo(c, k) for k in 'lr'}
-    camicia_nascosta(c, pz); palpebre(c, pz)
+    camicia_nascosta(c, pz); palpebre(c, pz); chiudi_bocca(c, pz)
     return c, pz
+def chiudi_bocca(c, pz):
+    """Il labbro di sotto rientra dietro quello di sopra: dal taglio non si vede più né luce né vuoto. c.rima: la linea vera della bocca, per la pittura."""
+    T = c.capo; m = vesti.facce_testa(c); a = {i for q, k in zip(c.f, m) if k for i in q}; b = {i for q, k in zip(c.f, m) if not k for i in q}; B = np.array(sorted(a & b)); P = c.v0[B]; B = B[(np.abs(P[:, 2] - c.bocca) < .02) & (np.abs(P[:, 0]) < .04) & (P[:, 1] < T.ey + .02)]; P = c.v0[B]; lar = np.abs(P[:, 0]).max(); su = {i: 0. for i in B}
+    lati = [e for q, k in zip(c.f, m) if k for e in zip(q, q[1:] + q[:1])]; conta = {tuple(sorted(e)) for e in lati if e[0] in su and e[1] in su and (e[1], e[0]) not in set(lati)}; vic = {i: [] for i in B}; [(vic[x].append(y), vic[y].append(x)) for x, y in conta]
+    A, Z_ = B[c.v0[B, 0].argmax()], B[c.v0[B, 0].argmin()]; archi = []       # il giro del taglio, diviso ai due angoli
+    for via in vic[A]:
+        q = [A, via]
+        while q[-1] != Z_ and len(q) < 99: q.append([x for x in vic[q[-1]] if x != q[-2]][0])
+        largo = set(q)
+        for _ in range(4): largo |= {i for f, k in zip(c.f, m) if k and largo & set(f) for i in f if np.abs(c.v0[i, 0]) < .012 or i in largo}
+        archi.append((c.v0[[i for i in largo if abs(c.v0[i, 0]) < .012], 2].mean(), q))
+    archi.sort(key=lambda q: q[0]); s = {i: 0 for i in B}; s.update({i: -1 for i in archi[0][1][1:-1]}); s.update({i: 1 for i in archi[1][1][1:-1]}); g = lambda x: liscio(1., .80, np.abs(x) / lar); x = np.abs(P[:, 0]); o = np.argsort(x); c.rima = (x[o], np.convolve(np.pad(P[o, 2], 2, 'edge'), np.ones(5) / 5, 'valid'), lar)
+    for p in pz:
+        if p.nome != 'volto': continue
+        L = T.riposo(p.v); L0 = L.copy()
+        for i in B:
+            j = np.linalg.norm(L0 - c.v0[i], axis=1) < 1e-5; k = float(g(c.v0[i, 0])); L[j] += V(0, -.0001, -.0004) * k if s[i] > 0 else V(0, .0016, .0009) * k if s[i] else 0.
+        p.v = T.posa(L); print('  bocca', c.nome, 'sopra', sum(v > 0 for v in s.values()), 'sotto', sum(v < 0 for v in s.values()), 'mossi', int((np.abs(L - L0).max(1) > 1e-6).sum()), flush=True)
 def palpebre(c, pz):
     """La palpebra di sopra ha un osso suo, al centro dell'occhio: nel gioco si batte. Si segna di quanto deve girare per chiudersi."""
     T = c.capo; giri = []

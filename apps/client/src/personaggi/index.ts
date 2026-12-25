@@ -1,4 +1,5 @@
 // Personaggi: modello condiviso, tre livelli di dettaglio, strati di animazione, movimento secondario.
+import { soloOmbra } from '../grafica/ombra.ts';
 import * as THREE from 'three';
 import { opaco } from './opaco';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
@@ -122,7 +123,7 @@ export class Personaggio {
     // l'ombra la fa sempre il livello più leggero: una copia che non si vede, con le stesse ossa
     for (const m of [...this.livelli[2]]) {
       const o = m.material as THREE.MeshStandardMaterial, n = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ map: o.map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide }));
-      n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); n.castShadow = true; n.receiveShadow = false; n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
+      n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); soloOmbra(n); n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
     }
     for (const l of this.livelli) for (const m of l) m.castShadow = false;
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }

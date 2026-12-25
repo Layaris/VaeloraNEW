@@ -62,7 +62,7 @@ async function avvia() {
   const nascita = DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);
   const moto = nuovoMoto(px, pz, numero('dir', nascita.dir), mappa); const prima = { ...moto }; const voglia: Voglia = { dx: 0, dz: 0, salta: false, moltiplicatore: 1, guarda: null };
   const vista = new CameraGioco(camera, (a, b) => mondo.collisioniCamera(a, b), mappa.altezza);
-  vista.giro = numero('giro', nascita.dir); vista.alza = numero('alza', 0.13); vista.distanza = vista.distanzaVoluta = numero('dist', 6.4); vista.campo = numero('campo', 50); vista.altezzaSguardo = numero('sguardo', 1.62); vista.aiuto = localStorage.getItem('vaelora.cameraAiuto') !== '0';
+  vista.giro = numero('giro', nascita.dir); vista.alza = numero('alza', 0.075); vista.distanza = vista.distanzaVoluta = numero('dist', 6.6); vista.campo = numero('campo', 52); vista.altezzaSguardo = numero('sguardo', 1.95); vista.aiuto = localStorage.getItem('vaelora.cameraAiuto') !== '0';
   Object.assign(eroe, { suolo: mappa.altezza, vicino: qualita === 'bassa' ? 1 : 0 }); const ROSSO = new THREE.Color(1.5, 0.16, 0.05); const levetta = { x: 0, y: 0 }; let tempo = 0, fermo = 0, accumulo = 0, cariche = 2, ricarica = 0;
   const pos = new THREE.Vector3(moto.x, moto.y, moto.z), disegnato = new THREE.Vector3(), petto = new THREE.Vector3(), punta = new THREE.Vector3(), base = new THREE.Vector3();
   const regno = parametri.get('regno') === 'umbrar' ? 'umbrar' as const : 'solenne' as const; coloriRegno(regno);

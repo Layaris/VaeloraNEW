@@ -9,6 +9,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const im = (lato) => async (b) => { const { data, info } = await sharp(b).resize(lato, lato, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
 /** Triangoli voluti per livello e gruppo: v volti e mani, vm capelli, a abiti, am stoffe a due facce. */
 const LIVELLI = [{ v: 5300, vm: 2100, a: 4000, am: 2900 }, { v: 2100, vm: 900, a: 1750, am: 1250 }, { v: 950, vm: 400, a: 1000, am: 700 }, { v: 400, vm: 180, a: 600, am: 390 }], ERRORE = [0.06, 0.12, 0.3, 0.6];
+/** I baffi pelo per pelo di questi due si pagano con triangoli della nuca, sotto l'elmo e il berretto. */
+const MENO = { mercante_generale: 270, guardia: 400 };
 /** Toglie triangoli guardando anche le normali: la luce sulla pelle resta liscia. */
 function riduci(q, I, indici, err, fermi, mano, luce = 0.6) {
   const lock = new Uint8Array(q.n); for (const i of new Set(I)) { const x = q.pos[i * 3], y = q.pos[i * 3 + 1], z = q.pos[i * 3 + 2]; if (fermi.some((f) => Math.hypot(x - f[0], y - f[1], z - f[2]) < f[3])) lock[i] = 1; if (mano && q.w[i * 4] > 0.98 && q.j[i * 4] === mano.i && Math.hypot(x - mano.p[0], y - mano.p[1], z - mano.p[2]) > 0.17) lock[i] = 1; }
@@ -38,7 +40,7 @@ async function persona(id) {
   }
   const fermi = JSON.parse(readFileSync(`${lav}/fermi_${id}.json`)), ossa = nodo.getSkin().listJoints(), h = ossa.findIndex((q) => q.getName() === 'hand_r'), mano = { i: h, p: ossa[h].getWorldTranslation() }; const tutti = [], livelli = [];
   LIVELLI.forEach((T, l) => {
-    const I = []; for (const k in gruppi) { const t = (!l && id === 'fabbro' ? { ...T, v: 7600, a: 3700, am: 1700 } : id === 'fabbro' ? { ...T, v: T.v * 1.5 } : T)[k] * 3; if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
+    const I = []; for (const k in gruppi) { const t = (!l && id === 'fabbro' ? { ...T, v: 7600, a: 3700, am: 1700 } : id === 'fabbro' ? { ...T, v: T.v * 1.5 } : T)[k] * 3 - (!l && k === 'v' ? (MENO[id] ?? 0) * 3 : 0); if (gruppi[k].length > t) gruppi[k] = l && k[0] === 'a' ? riduciPezzi(q, gruppi[k], t, ERRORE[l], mano) : riduci(q, gruppi[k], t, ERRORE[l], l < 2 && k === 'v' ? (l ? fermi.map((f) => [f[0], f[1], f[2], f[3] * 0.6]) : fermi) : [], k === 'a' ? mano : null); I.push(...gruppi[k]); }
     livelli.push([tutti.length, I.length]); tutti.push(...inFila(Uint32Array.from(I)));
   });
   const acc = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), mat = d.createMaterial('paesani').setDoubleSided(true).setAlphaMode('MASK').setAlphaCutoff(0.5);

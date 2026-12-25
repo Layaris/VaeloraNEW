@@ -41,12 +41,13 @@ def tubi(m, P, G, r0, fine, esp=2.35, taglio=.035, lati=(12, 8, 6, 4), radici=Tr
         while figli[i]:
             c = sorted(figli[i], key=lambda k: -R[k]); pila += [(k, i) for k in c[1:]]; i = c[0]; cat.append(i)
         rr = R[cat].copy()
-        if padre is not None: rr[0] = min(rr[0], rr[1]*1.35)
+        if padre is not None: largo0, rr[0] = min(rr[0]*.92, rr[1]*1.9), min(rr[0], rr[1]*1.35)
         if rr.max() < taglio: continue
-        k = max(2, int((rr >= taglio).sum())); V = P[cat[:k]]; rr = rr[:k]; rr[-1] *= .25                    # la punta si chiude: niente rami mozzati
+        k = max(2, int((rr >= taglio).sum())); V = P[cat[:k]].copy(); rr = rr[:k].copy(); V[0] += (P[G[padre]]-P[padre])*.75 if padre is not None and G[padre] >= 0 else 0; rr[-1] *= .25                    # la punta si chiude: niente rami mozzati
         if k > 3 and rr.max() < .25: s = np.unique(np.r_[np.arange(0, k, 2), k-1]); V, rr = V[s], rr[s]; k = len(V)
         l = lati[0] if rr.max() > .35 else lati[1] if rr.max() > .15 else lati[2] if rr.max() > .07 else lati[3]
         a = np.linspace(0, 2*np.pi, l+1)[:-1]; giri = max(1, round(rr.max()*5))
+        if padre is not None: rr[0] = largo0 if k > 2 else min(rr[0], R[padre]*.45)                                                    # il ramo si allarga dove nasce: niente innesti ad angolo
         D = np.gradient(V, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]+1e-9; x = unit(np.cross(D[0], A3(.3, .2, 1) if abs(D[0][2]) < .9 else A3(1, 0, 0))); Pp = []; lu = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V, axis=0), axis=1))]
         aa = np.r_[a, 2*np.pi]
         for j in range(k):
@@ -187,9 +188,9 @@ def spacca(P, N, seme, amp, scale=((5.6, 9.5, 1.25, .55), (1.9, 2.5, .34, .16)),
     q = np.random.default_rng(seme+900); d = np.zeros(len(P))
     for (lx, ly, a, fess) in scale:
         X = (P+1.1*np.stack([onde3(P, .16/lx*5, seme+31, 2), onde3(P, .16/lx*5, seme+32, 2), onde3(P, .16/lx*5, seme+33, 2)], -1)*lx*.3)/A3(lx, ly, lx); lo = np.floor(X.min(0))-1; hi = np.ceil(X.max(0))+1; g = np.stack(np.meshgrid(*[np.arange(l, h) for l, h in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); C = g+q.uniform(.08, .92, g.shape)
-        dist, i = cKDTree(C).query(X, k=2); c = i[:, 0]; sp = q.uniform(-1, 1, len(C)); inc = q.normal(0, .55, (len(C), 3)); bordo = dist[:, 1]-dist[:, 0]
-        d += a*(sp[c]*.75+((X-C[c])*inc[c]).sum(1))-fess*liscio(.13, .0, bordo)*(.4+.6*liscio(-.25, .25, onde3(P, .11, seme+35, 2)))
-    y = P[:, 1]+1.5*onde3(P, .07, seme+37, 2); st = np.abs(((y/strato) % 1)-.5)*2; d += .13*strato*liscio(.25, .8, st)*(.3+.7*liscio(-.2, .3, onde3(P, .05, seme+38, 2)))+.10*onde3(P, 1.1, seme+39, 3)
+        dist, i = cKDTree(C).query(X, k=5); sp = q.uniform(-1, 1, len(C)); inc = q.normal(0, .42, (len(C), 3)); bordo = dist[:, 1]-dist[:, 0]; w = np.exp(-(dist-dist[:, :1])*9.); w /= w.sum(1)[:, None]   # facce fuse una nell'altra: a bordi netti la parete sembrava carta stropicciata
+        d += a*(w*(sp[i]*.75+((X[:, None]-C[i])*inc[i]).sum(2))).sum(1)-fess*.8*liscio(.16, .0, bordo)*liscio(-.02, .30, onde3(P, .11, seme+35, 2))
+    y = P[:, 1]+1.5*onde3(P, .07, seme+37, 2); st = np.abs(((y/strato) % 1)-.5)*2; d += .17*strato*liscio(.25, .8, st)*(.3+.7*liscio(-.2, .3, onde3(P, .05, seme+38, 2)))+.10*onde3(P, 1.1, seme+39, 3)
     return P+N*(d*amp)[:, None]
 
 def pinnacolo_vicino(nome, seme, H, R, sat, quanti, lontano=False):
@@ -198,6 +199,10 @@ def pinnacolo_vicino(nome, seme, H, R, sat, quanti, lontano=False):
     for t, (P, cx, cz, h, pende) in enumerate(G):
         kk, nn = P.shape[0], P.shape[1]-1; Q = P[:, :-1]; dx = np.roll(Q, -1, 1)-np.roll(Q, 1, 1); dy = np.gradient(Q, axis=0); N = np.cross(dx, dy); N /= np.linalg.norm(N, axis=-1, keepdims=True)+1e-9
         X = Q.reshape(-1, 3); Nn = N.reshape(-1, 3); X2 = spacca(X, unit_(Nn*A3(1, .35, 1)), seme*13+t, 1., ((8.5, 30, 3.0, 2.2), (3.6, 9, .9, .7)), 11.) if lontano else spacca(X, unit_(Nn*A3(1, .35, 1)), seme*13+t, .25+.75*liscio(46, 24, X[:, 1]))
+        if not lontano:                                                                 # l'acqua mangia gli orli sottili: niente labbra di roccia strappate come carta
+            Z = X2.reshape(kk, nn, 3).copy()
+            for _ in range(5): L = (np.roll(Z, 1, 1)+np.roll(Z, -1, 1)+np.concatenate([Z[:1], Z[:-1]])+np.concatenate([Z[1:], Z[-1:]]))/4; Z[1:-1] += .5*(L-Z)[1:-1]
+            X2 = Z.reshape(-1, 3)
         i, j = np.meshgrid(np.arange(kk-1), np.arange(nn), indexing='ij'); a = i*nn+j; b = i*nn+(j+1) % nn; F = np.concatenate([np.stack([a, b, b+nn], -1).reshape(-1, 3), np.stack([a, b+nn, a+nn], -1).reshape(-1, 3)])
         dentro = np.zeros(len(X), bool)                                                # le parti dentro un'altra guglia non si vedono: via
         for t2, (P2, cx2, cz2, h2, pe2) in enumerate(G):
@@ -284,7 +289,7 @@ def onde3(P, f, seme, ottave=4, resa=.5):
     for k in range(ottave): t += a*np.array([noise.noise(Vector(p)) for p in P*f*2**k+o]); s += a; a *= resa
     return t/s
 
-def sasso_vero(seme, forma, piani=9, duro=16., ruga=.10, strati=.05, giu=-.80, gonna=False, liv=5):
+def sasso_vero(seme, forma, piani=9, duro=9., ruga=.10, strati=.05, giu=-.80, gonna=False, liv=5):
     """Un masso solo: blocco spaccato da pochi piani, spigoli mangiati dal tempo, gradini di strato, scaglie saltate. Restituisce punti e facce fitti (asse y in alto)."""
     q = np.random.default_rng(seme); V, F = sfera(liv); F3 = np.array(forma, float); N = [q.normal(size=3)*A3(1, .7, 1) for _ in range(piani)]+[A3(*d)+q.normal(0, .20, 3) for d in ((1, .15, 0), (-1, .2, .1), (0, 1, .1), (.1, .2, 1), (0, .2, -1))]; N = np.array([unit(n) for n in N]); D = q.uniform(.62, .98, len(N)); D[-5:] = q.uniform(.82, 1., 5)
     c = np.clip(V@N.T, 1e-3, None)/D; t = (c**duro).sum(1)**(-1/duro)                                   # intersezione morbida dei piani
@@ -305,7 +310,7 @@ def pietre_blender(nome, pezzi, quanti, ao_dist=1., minimo=.15, suolo=True, scur
     c = np.empty(len(P)*4, 'f4'); me.color_attributes['_dati'].data.foreach_get('color', c); occ = c.reshape(-1, 4)[:, 0]; nv = np.array([v.normal for v in me.vertices]); co = np.array([v.co for v in me.vertices]); T = cKDTree(co); fuori = []
     for suf, quota in quanti:
         ob = alto.copy(); ob.data = me.copy(); ob.name = ob.data.name = nome+suf; bpy.context.scene.collection.objects.link(ob); tot = len(F); md = ob.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, quota/tot); dg = bpy.context.evaluated_depsgraph_get(); nu = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = nu; nu.name = nome+suf
-        X = np.array([v.co for v in nu.vertices]); d, i = T.query(X, k=6); w = 1/(d+.02); w /= w.sum(1)[:, None]; N = (nv[i]*w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1)[:, None]+1e-9; o = (occ[i]*w).sum(1)
+        X = np.array([v.co for v in nu.vertices]); d, i = T.query(X, k=20); w = 1/(d+.05); w /= w.sum(1)[:, None]; N = (nv[i]*w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1)[:, None]+1e-9; o = (occ[i]*w).sum(1)
         if scuri is not None: o = o*scuri(np.stack([X[:, 0], X[:, 2], -X[:, 1]], -1))
         a = nu.color_attributes.get('_dati') or nu.color_attributes.new('_dati', 'FLOAT_COLOR', 'POINT'); k = len(X); a.data.foreach_set('color', np.stack([o, np.full(k, 1.), np.full(k, 1/255 if nome == 'sassolino' else 0.), np.full(k, S['roccia']/255)], -1).astype('f4').ravel())
         nu.polygons.foreach_set('use_smooth', np.ones(len(nu.polygons), bool)); fn = np.array([p.normal for p in nu.polygons]); lp = np.empty(len(nu.loops), 'i4'); nu.loops.foreach_get('vertex_index', lp); pl = np.repeat(np.arange(len(nu.polygons)), [p.loop_total for p in nu.polygons]); nu.normals_split_custom_set_from_vertices(N.tolist()); print(ob.name, 'triangoli', len(nu.polygons), flush=True); fuori.append(ob)

@@ -183,7 +183,7 @@ def sopracciglia(r, x, z, S, ex, ez):
 V_a = lambda *a: np.array(a, float)
 def d_volto(r):
     c = r.ctx; T = c.capo; s = c.sch; V_ = s['volto']; d = pelle(r); L = T.riposo(r.P); x, y, z = L[..., 0], L[..., 1], L[..., 2]; ax = np.abs(x); ez, ex = T.ez, T.ex; zn, zm, zc = T.naso[2], T.bocca, T.mento; av = liscio(T.or_[1] - .012, T.or_[1] - .040, y); don = s['sesso'] == 'f'; eta = V_.get('eta', .3)
-    lab = np.clip(sfoca(maschera_base(r, 'lips'), .0008 * r.ppm), 0, 1); pal = np.clip(sfoca(maschera_base(r, 'eyelids'), .0010 * r.ppm), 0, 1); mol = lambda k, m: d.__setitem__('c', d['c'] * mix(np.ones(3), (np.array(m) * .55 + np.mean(m) * .45) ** .66, np.clip(k, 0, 1)))
+    rx, rz, rl = c.rima; lab = np.clip(sfoca(maschera_base(r, 'lips'), .0008 * r.ppm), 0, 1) * liscio(rl + .0008, rl - .0022, ax); zr = np.interp(ax, rx, rz); pal = np.clip(sfoca(maschera_base(r, 'eyelids'), .0010 * r.ppm), 0, 1); mol = lambda k, m: d.__setitem__('c', d['c'] * mix(np.ones(3), (np.array(m) * .55 + np.mean(m) * .45) ** .66, np.clip(k, 0, 1)))
     g = lambda cx, cz, rx, rz: np.exp(-((ax - cx) / rx) ** 2 - ((z - cz) / rz) ** 2) * av
     # sangue sotto la pelle: guance, naso, orecchie; giallo in fronte, grigio sulla mandibola
     mol(g(.036, zn + .008, .020, .016) * V_.get('guance', .5) * .5, (1.06, .78, .72)); mol(g(0, zn + .004, .013, .012) * (.05 if don else .18), (1.03, .86, .82)); mol(liscio(T.or_[1] - .02, T.or_[1] + .0, y) * liscio(T.or_[0] - .012, T.or_[0] - .002, ax) * .7, (1.05, .76, .70)); mol(g(0, ez + .06, .06, .03) * .5, (1.01, .99, .92)); mol(liscio(zn, zm - .012, z) * av * (.0 if don else .45), (.90, .91, .93))
@@ -210,7 +210,7 @@ def d_volto(r):
     if V_.get('nei'):
         for nx, nz, rr in V_['nei']: q = liscio(rr, rr * .5, np.hypot(x - nx, z - ez - nz)) * av; d['c'] = mix(d['c'], r.pieno('#3a2016'), q * .85); d['h'] = d['h'] + q * .0004
     # labbra
-    cl = V_.get('labbra', '#9c5a4a'); d['c'] = mix(d['c'], r.pieno(cl) * (.85 + .3 * r.n(.004, 2))[..., None], lab * V_.get('labbra_k', .55)); d['r'] = d['r'] * (1 - lab) + (.34 if don else .46) * lab; d['h'] = d['h'] - lab * np.clip(np.sin(x * 2 * np.pi / .0021 + r.n(.006, 2) * 5), 0, 1) * .00008; ri = np.clip(1 - np.abs(z - zm) / .0011, 0, 1) * liscio(.027, .020, ax) * av * (lab > .05); d['c'] = d['c'] * (1 - .5 * ri)[..., None]
+    cl = V_.get('labbra', '#9c5a4a'); d['c'] = mix(d['c'], r.pieno(cl) * (.85 + .3 * r.n(.004, 2))[..., None], lab * V_.get('labbra_k', .55)); d['r'] = d['r'] * (1 - lab) + (.34 if don else .46) * lab; d['h'] = d['h'] - lab * np.clip(np.sin(x * 2 * np.pi / .0021 + r.n(.006, 2) * 5), 0, 1) * .00008; q = z - zr; fi = liscio(rl + .0016, rl - .0030, ax) * av; d['c'] = d['c'] * (1 + .16 * lab * liscio(.0010, .0030, q))[..., None]; ri = np.maximum(np.exp(-(q / .0009) ** 2) * .74, np.exp(-np.maximum(-q, 0) / .0016) * (q < 0) * .42) * fi; d['c'] = d['c'] * mix(np.ones(3), V_a(.42, .26, .22), ri); d['r'] = d['r'] + (.80 - d['r']) * np.clip(ri * 1.4, 0, 1)      # bocca chiusa: una linea sola, scura, che segue il taglio vero
     # sopracciglia, pelo per pelo
     so = sopracciglia(r, x, z, V_['ciglia'], ex, ez) * av; d['c'] = mix(d['c'], r.pieno(V_['ciglia'].get('col', '#2a1e17')), so * V_['ciglia'].get('k', .92)); d['h'] = d['h'] + so * .0004; d['r'] = d['r'] + .15 * so
     # rima delle palpebre (e trucco)
@@ -270,7 +270,7 @@ def fili_testa(L, T, R, lin, ppm):
     lu = np.exp(-((lung - .98 - .16 * (K - .5) - .16 * (id_ - .5)) / .11) ** 2); k = np.clip((K * .45 + K2 * .55 - .30) * 1.25, 0, 1) * (.46 + .42 * g) * (.88 + .24 * id_) + .26 * lu * (.2 + 1.1 * K2) * g; h = (K - .5) * .0014 + (K2 - .5) * .0007 + (g ** .7 - 1) * .0022; ini = .0110 * (fili1d(psi, 3.2, 61) - .5) + .0070 * (fili1d(psi, 9, 62) - .5) + .0012 * (fili1d(psi, 34, 5) - .5); return k, h, tinta_capelli(k), e, ini
 def d_capelli_tirati(r, grigi=0.):
     """Fili che corrono tutti verso il nodo, in ciocche grandi; l'attaccatura è già dipinta sulla pelle, qui comincia solo dove è piena."""
-    T = r.p.capo; L = T.riposo(r.P); k, h, c, e, ini = fili_testa(L, T, r.ctx.raccolta, r.p.extra['lin'], r.ppm); al = (e > .0165 + .0060 * (fili1d(verso_nodo(L, T, r.ctx.raccolta)[0], 30, 8) - .5)).astype(float); k = k * (.35 + .65 * liscio(.006, .028, e)); return dict(c=tinta_capelli(k, grigi), h=h, r=.90 - .10 * np.clip(k, 0, 1), m=np.zeros(k.shape), a=al)
+    T = r.p.capo; L = T.riposo(r.P); k, h, c, e, ini = fili_testa(L, T, r.ctx.raccolta, r.p.extra['lin'], r.ppm); ps_ = verso_nodo(L, T, r.ctx.raccolta)[0]; al = (e > .0150 + .0150 * (fili1d(ps_, 46, 8) - .5) + .0060 * (fili1d(ps_, 13, 9) - .5)).astype(float); k = k * (.35 + .65 * liscio(.006, .028, e)); return dict(c=tinta_capelli(k, grigi), h=h, r=.90 - .10 * np.clip(k, 0, 1), m=np.zeros(k.shape), a=al, velo=liscio(.060, .030, e) * liscio(T.or_[1] + .02, T.or_[1] - .01, L[..., 1]))
 V_ = lambda *a: np.array(a, float)
 def d_capelli_tirati_grigi(r): return d_capelli_tirati(r, 1.)
 def d_capelli_crocchia(r, grigi=0.):

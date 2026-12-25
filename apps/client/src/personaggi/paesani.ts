@@ -59,8 +59,8 @@ const PELLE_FABBRO = 0xf7ede6;
 function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta === PELLE_FABBRO ? 0xffffff : tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x));\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-sei'; return m;
+  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.fragmentShader = 'uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-sette'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -95,17 +95,20 @@ class Scintille {
   }
 }
 
-/** Chi passa vicino viene guardato: fin dove gira la testa (radianti), da che distanza (metri dall'eroe) comincia e smette. Gli occhi partono prima della testa. */
-const SGUARDO = { entra: 5.2, esce: 6.6, lato: 1.05, alto: 0.32, occhiLato: 0.36, occhiAlto: 0.17, dietro: 2.0 };
-const versoZero = (v: number, m: number) => Math.max(-m, Math.min(m, v)), giraVerso = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Testa, collo e occhi che seguono l'eroe con morbidezza, sopra il gesto che la persona sta facendo. */
+/** Chi passa vicino viene guardato: da che distanza (metri dall'eroe) comincia e smette, fin dove gira la testa rispetto al corpo (radianti: 50 gradi), quanto ancora ci mettono gli occhi, oltre quale angolo l'eroe è alle spalle e si lascia andare. Si calcola solo per chi è entro 'costo' metri dalla camera. */
+const SGUARDO = { entra: 6, esce: 6.8, lato: 0.873, alto: 0.32, occhiLato: 0.36, occhiAlto: 0.17, occhiGiu: 0.44, dietro: 2.0, costo: 20 };
+const versoZero = (v: number, m: number) => Math.max(-m, Math.min(m, v)), giraVerso = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), dolce = (dt: number, t: number) => 1 - Math.exp(-dt / t);
+/** Testa, collo, occhi e palpebre sopra il gesto che la persona sta facendo: seguono l'eroe dopo un attimo, tornano piano al lavoro, e intanto gli occhi si muovono da soli. Nessun oggetto nuovo a ogni passo. */
 class Sguardo {
-  private collo?: THREE.Object3D; private occhi: THREE.Object3D[]; private puro: THREE.Quaternion[] = []; private guarda = false; private w = 0; private lato = 0; private alto = 0; private oLato = 0; private oAlto = 0; private svago = 0; private batte = 1 + Math.random() * 3; private chiusa = 0; private palpebre: THREE.Object3D[]; private sLato = 0; private sAlto = 0;
+  private collo?: THREE.Object3D; private occhi: THREE.Object3D[]; private palpebre: THREE.Object3D[]; private puroCapo = new THREE.Quaternion(); private puroCollo = new THREE.Quaternion(); private toccato = false;
+  private guarda = false; private attesa = 0; private w = 0; private lato = 0; private alto = 0; private lLato = 0; private lAlto = 0; private oLato = 0; private oAlto = 0; private svago = 0; private sLato = 0; private sAlto = 0; private batte = 1 + Math.random() * 3; private chiusa = 0;
   private static D = new THREE.Vector3(); private static Q = new THREE.Quaternion(); private static P = new THREE.Quaternion(); private static E = new THREE.Euler(0, 0, 0, 'YXZ'); private static B = new THREE.Quaternion();
-  constructor(private radice: THREE.Object3D, private capo: THREE.Object3D, private giro = 0, private aperta = 0.09) { this.palpebre = ['palpebra_l', 'palpebra_r'].map((n) => radice.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o); this.collo = radice.getObjectByName('neck_01'); this.occhi = ['occhio_l', 'occhio_r'].map((n) => radice.getObjectByName(n)).filter((o): o is THREE.Object3D => !!o); }
-  private get giunti() { return this.collo ? [this.collo, this.capo] : [this.capo]; }
+  /** opera: il punto del lavoro nel sistema della persona (per il fabbro il ferro sull'incudine). */
+  constructor(private radice: THREE.Object3D, private capo: THREE.Object3D, private giro = 0, private aperta = 0.09, private opera?: THREE.Vector3) {
+    const ossa = (n: string) => [n + '_l', n + '_r'].map((q) => radice.getObjectByName(q)).filter((o): o is THREE.Object3D => !!o); this.palpebre = ossa('palpebra'); this.occhi = ossa('occhio'); this.collo = radice.getObjectByName('neck_01');
+  }
   /** Prima del movimento: si toglie quello che lo sguardo aveva aggiunto. */
-  rimetti() { this.giunti.forEach((o, i) => { if (this.puro[i]) o.quaternion.copy(this.puro[i]); }); }
+  rimetti() { if (!this.toccato) return; this.toccato = false; this.capo.quaternion.copy(this.puroCapo); this.collo?.quaternion.copy(this.puroCollo); }
   /** Gira l'osso di 'lato' e 'alto' nel sistema del corpo, qualunque sia la posa dei suoi genitori. */
   private gira(o: THREE.Object3D, lato: number, alto: number, avanti: number) {
     const S = Sguardo; S.Q.setFromEuler(S.E.set(0, avanti + lato, 0)).multiply(S.P.setFromEuler(S.E.set(-alto, 0, 0))).multiply(S.P.setFromEuler(S.E.set(0, -avanti, 0)));
@@ -113,27 +116,37 @@ class Sguardo {
   }
   /** occupato: 0 = libero di guardare, 1 = ha gli occhi sul lavoro. */
   aggiorna(dt: number, eroe: { x: number; z: number }, dEroe: number, vicino: boolean, occupato: number) {
-    this.giunti.forEach((o, i) => { (this.puro[i] ??= new THREE.Quaternion()).copy(o.quaternion); }); const S = Sguardo, G = SGUARDO, k = (t: number) => 1 - Math.exp(-dt / t);
-    this.capo.getWorldPosition(S.D); const p = this.radice.position, giro = this.radice.rotation.y, versoEroe = giraVerso(Math.atan2(eroe.x - S.D.x, eroe.z - S.D.z) - giro), su = Math.atan2(p.y + 1.62 - S.D.y - 0.06, Math.max(0.8, dEroe));
-    this.guarda = dEroe < (this.guarda ? G.esce : G.entra) && dEroe > 0.35 && Math.abs(versoEroe) < G.dietro; const vuole = this.guarda ? 1 - occupato : 0; this.w += (vuole - this.w) * k(vuole > this.w ? 0.38 : 0.6);
+    this.toccato = true; this.puroCapo.copy(this.capo.quaternion); if (this.collo) this.puroCollo.copy(this.collo.quaternion); const S = Sguardo, G = SGUARDO;
+    this.capo.getWorldPosition(S.D); const p = this.radice.position, giro = this.radice.rotation.y, versoEroe = giraVerso(Math.atan2(eroe.x - S.D.x, eroe.z - S.D.z) - giro), su = Math.atan2(p.y + 1.62 - S.D.y - 0.06, Math.max(0.8, dEroe)), alta = S.D.y - p.y + 0.06, hx = S.D.x, hz = S.D.z;
+    // si accorge dell'eroe dopo un attimo: prima gli occhi, poi la testa; quando smette, torna piano al suo lavoro
+    const prima = this.guarda; this.guarda = dEroe < (prima ? G.esce : G.entra) && dEroe > 0.35 && Math.abs(versoEroe) < (prima ? G.dietro : G.dietro - 0.2); if (this.guarda && !prima) this.attesa = 0.25 + Math.random() * 0.45; else if (this.attesa > 0) this.attesa -= dt;
+    const libero = this.guarda ? 1 - occupato : 0, vuole = this.attesa > 0 ? 0 : libero; this.w += (vuole - this.w) * dolce(dt, vuole > this.w ? 0.42 : 0.85);
     // dove guarda già da sola con il suo gesto
-    this.capo.getWorldQuaternion(S.B); S.D.set(0, 0, 1).applyQuaternion(S.B); const ora = giraVerso(Math.atan2(S.D.x, S.D.z) - giro), oraAlto = Math.asin(versoZero(S.D.y, 1)), tl = versoZero(versoEroe, G.lato) - ora, ta = versoZero(su - oraAlto, G.alto) * 0.7;
-    if (this.guarda) { this.lato += (tl - this.lato) * k(0.22); this.alto += (ta - this.alto) * k(0.22); }
-    const a = this.lato * this.w * 0.92, b = this.alto * this.w; if (this.w > 0.004) { if (this.collo) this.gira(this.collo, a * 0.38, b * 0.3, ora); this.gira(this.capo, a * (this.collo ? 0.62 : 1), b * (this.collo ? 0.7 : 1), ora + (this.collo ? a * 0.38 : 0)); }
-    if (!this.occhi.length || !vicino) return; this.svago -= dt; if (this.svago < 0) { this.svago = this.guarda ? 0.7 + Math.random() * 1.6 : 1.2 + Math.random() * 3.2; const f = this.guarda ? 0.05 : 0.2; this.sLato = (Math.random() - 0.5) * 2 * f; this.sAlto = (Math.random() - 0.6) * f; }
-    const pieno = this.guarda ? 1 - occupato : 0, vl = versoZero((versoEroe - ora - a) * pieno + this.sLato, G.occhiLato), va = versoZero((su - oraAlto - b) * pieno + this.sAlto, G.occhiAlto); this.oLato += (vl - this.oLato) * k(0.055); this.oAlto += (va - this.oAlto) * k(0.055); for (const o of this.occhi) o.quaternion.setFromEuler(S.E.set(-this.oAlto, this.oLato, 0));
+    this.capo.getWorldQuaternion(S.B); S.D.set(0, 0, 1).applyQuaternion(S.B); const ora = giraVerso(Math.atan2(S.D.x, S.D.z) - giro), oraAlto = Math.asin(versoZero(S.D.y, 1));
+    if (this.w < 0.01) { this.lato = versoZero(ora, G.lato); this.alto = oraAlto; } if (this.guarda) { this.lato += (versoZero(versoEroe, G.lato) - this.lato) * dolce(dt, 0.26); this.alto += (versoZero(su, G.alto) - this.alto) * dolce(dt, 0.26); }      // direzioni nel sistema del corpo: il limite vale qualunque gesto stia facendo
+    // chi ha un lavoro preciso tiene il viso sul pezzo anche mentre il corpo si muove
+    let vOpera = 0, aOpera = 0; const fa = this.opera ? occupato : 0; if (this.opera) { const o = this.opera, c = Math.cos(giro), s = Math.sin(giro), x = p.x + o.x * c + o.z * s - hx, z = p.z - o.x * s + o.z * c - hz; vOpera = giraVerso(Math.atan2(x, z) - giro) - ora; aOpera = Math.atan2(o.y - alta, Math.hypot(x, z)) - oraAlto; this.lLato += (versoZero(vOpera, 0.4) * 0.7 * fa - this.lLato) * dolce(dt, 0.16); this.lAlto += (versoZero(aOpera, 0.4) * 0.6 * fa - this.lAlto) * dolce(dt, 0.16); }
+    const a = (this.lato - ora) * this.w + this.lLato, b = (this.alto - oraAlto) * 0.7 * this.w + this.lAlto; if (Math.abs(a) + Math.abs(b) > 0.002) { if (this.collo) this.gira(this.collo, a * 0.38, b * 0.3, ora); this.gira(this.capo, a * (this.collo ? 0.62 : 1), b * (this.collo ? 0.7 : 1), ora + (this.collo ? a * 0.38 : 0)); }
+    if (!this.occhi.length || !vicino) return;
+    // piccoli salti degli occhi: ampi quando si guarda attorno, appena accennati quando fissa l'eroe o il ferro
+    this.svago -= dt; if (this.svago < 0) { const fisso = Math.max(libero, fa) > 0.5, f = fisso ? 0.045 : 0.24; this.svago = fisso ? 0.6 + Math.random() * 1.5 : 0.7 + Math.random() * 2.6; this.sLato = (Math.random() - 0.5) * 2 * f; this.sAlto = (Math.random() - 0.62) * f; }
+    const pieno = this.attesa > 0.2 ? 0 : libero, k = dolce(dt, 0.05), vl = versoZero((versoEroe - ora - a) * pieno + (vOpera - a) * fa + this.sLato, G.occhiLato), va = Math.max(-G.occhiGiu, Math.min(G.occhiAlto, (su - oraAlto - b) * pieno + (aOpera - b) * fa + this.sAlto)); this.oLato += (vl - this.oLato) * k; this.oAlto += (va - this.oAlto) * k;
     // battito: giù in un attimo, su un poco più piano, ogni tanto due di fila; la palpebra accompagna anche lo sguardo che scende
-    this.batte -= dt; if (this.batte < -0.24) this.batte = Math.random() < 0.18 ? 0.05 : 1.8 + Math.random() * 3.6; const t = -this.batte, giu = t <= 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); this.chiusa = giu * this.giro + (1 - giu) * (Math.max(-0.10, Math.min(0.14, -this.oAlto * 0.6)) - this.aperta); for (const o of this.palpebre) { o.quaternion.setFromEuler(S.E.set(this.chiusa, 0, 0)); o.scale.setScalar(1 + 0.09 * giu); } for (const o of this.occhi) o.scale.setScalar(1 - 0.10 * giu);
+    this.batte -= dt; if (this.batte < -0.24) this.batte = Math.random() < 0.18 ? 0.05 : 1.8 + Math.random() * 3.6; const t = -this.batte, giu = t <= 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); this.chiusa = giu * this.giro + (1 - giu) * (Math.max(-0.10, Math.min(0.26, -this.oAlto * 0.6)) - this.aperta);
+    for (let i = 0; i < this.occhi.length; i++) { const o = this.occhi[i]; o.quaternion.setFromEuler(S.E.set(-this.oAlto, this.oLato, 0)); o.scale.setScalar(1 - 0.10 * giu); }
+    for (let i = 0; i < this.palpebre.length; i++) { const o = this.palpebre[i]; o.quaternion.setFromEuler(S.E.set(this.chiusa, 0, 0)); o.scale.setScalar(1 + 0.09 * giu); }
   }
 }
 /** Il fabbro in piazza si vede da lontano: quando il martello è in alto il braccio si apre e sale, così ferro e pugno si staccano dalla testa. Con il martello sul ferro non cambia nulla. */
-const APRE = { spalla: [-0.42, 0.10], gomito: [-0.52, 0], polso: [0.30, 0] } as const;
+/** Quanto corre il suo gesto a martello basso e a martello alto: la posa che resta negli occhi è quella sull'incudine, col volto libero. */
+const RITMO_FABBRO = { basso: 0.62, alto: 1.75 };
+const APRE = { spalla: [-0.62, 0.10], gomito: [-0.80, 0], polso: [0.45, 0] } as const;
 class Paesano {
   private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
   private apriBraccio() {
     if (!this.braccio.length) return; const [spalla, gomito, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
-    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); if (k < 0.01) return;
+    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); this.fermo.setEffectiveTimeScale(THREE.MathUtils.lerp(RITMO_FABBRO.basso, RITMO_FABBRO.alto, THREE.MathUtils.smoothstep(alto, 1.12, 1.5))); if (k < 0.01) return;
     for (const [o, [x, z]] of [[spalla, APRE.spalla], [gomito, APRE.gomito], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
   }
   radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
@@ -145,7 +158,7 @@ class Paesano {
     // stessi vertici, altri triangoli: il livello è solo un pezzo dell'indice, e l'ombra può usarne uno più leggero
     const usa = (g: THREE.BufferGeometry, l: number) => g.setDrawRange(livelli[l][0], livelli[l][1]);
     m.onBeforeRender = (_r, _s, _c, g) => usa(g, this.livello); m.onBeforeShadow = (_r, _o, _c, _sc, g) => usa(g, Math.max(this.livello, regola.formaOmbra));
-    this.capo = corpo.getObjectByName('head')!; this.sguardo = new Sguardo(this.radice, this.capo, dati.palpebra ?? 0, tipo === 'mercante_stoffe' || tipo === 'passante_b' ? 0.03 : tipo === 'custode' ? 0.05 : 0.09); this.radice.updateMatrixWorld(true);
+    this.capo = corpo.getObjectByName('head')!; this.sguardo = new Sguardo(this.radice, this.capo, dati.palpebra ?? 0, tipo === 'mercante_stoffe' || tipo === 'passante_b' ? 0.03 : tipo === 'custode' ? 0.05 : 0.09, dati.colpo ? new THREE.Vector3(...(dati.colpo as [number, number, number])) : undefined); this.radice.updateMatrixWorld(true);
     this.alto = dati.testa - this.capo.getWorldPosition(new THREE.Vector3()).y;
     if (dati.ferro && dati.colpo) {      // il pezzo rovente stretto nelle tenaglie
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.022, 0.012, 0.15, 1, 1, 8), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.15 + 0.5, 0, 1), k = u * u * u * u; c.set([0.028 + 1.05 * k, 0.022 + 0.26 * k * u, 0.020 + 0.03 * k], i * 3); }
@@ -165,7 +178,7 @@ class Paesano {
     if (d > VIVI) return; this.sospeso += dt; if (d > SCIOLTI && giro % (d > 45 ? 4 : 2)) return; const passo = Math.min(this.sospeso, 0.25); this.sospeso = 0; const m = MOSSE_PAESANI[this.tipo].mosse;
     if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) { this.tCiao = -1; this.fermo.reset().play(); this.fermo.time = 0; this.prima = 0; this.ciao.crossFadeTo(this.fermo, 0.4, false); } }
     this.sguardo.rimetti(); this.rimettiBraccio(); this.misto.update(passo); this.apriBraccio();
-    if (d < SCIOLTI) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
+    if (d < SGUARDO.costo) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
       const u = this.fermo.time, occupato = this.tCiao >= 0 ? 0.75 : this.colpo ? 1 - THREE.MathUtils.smoothstep(u, 4.1, 4.6) * (1 - THREE.MathUtils.smoothstep(u, 5.5, 5.95)) : 0; this.sguardo.aggiorna(passo, eroe, dEroe, d < 14, occupato);
     }
     if (this.tCiao < 0) { const t = this.fermo.time; for (const [q, nome] of m.fermo.eventi) if (this.prima <= t ? q > this.prima && q <= t : q > this.prima || q <= t) { const o = this.radice.localToWorld((this.colpo ?? new THREE.Vector3(0, 1, 0)).clone()); if (nome === 'martello' && d < 32) scintille.colpo(o, this.radice.rotation.y); evento?.(nome, o); } this.prima = t; }
@@ -196,7 +209,7 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   await Promise.all(gente.map(async (p, i) => {
     if (!MOSSE_PAESANI[p.modello]) return;
     try {
-      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
+      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.tinta), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a);
     } catch (e) { console.error('paesano', p.id, e); }
   }));

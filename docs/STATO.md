@@ -61,6 +61,11 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Quattordicesimo giro: Borgo (borgo-14) | 88, approvato | tronco grande, ombre a destra, foschia |
 | 24/12/2026 | Quattordicesimo giro: valle (valle-10) | 83, respinta | rocce, sassi nel ruscello, tronchi |
 | 24/12/2026 | Quattordicesimo giro: abitanti (paesani-15) | 86, approvati | baffi, sguardi fissi |
+| 25/12/2026 | Quindicesimo giro: schermata completa con interfaccia (schermata-01) | 84, respinta | nomi, inquadratura bassa, terra grigio-rosata |
+| 25/12/2026 | Quindicesimo giro: guerriero (guerriero-11) | 85, approvato | sotto la bocca largo, sopracciglia, nuca |
+| 25/12/2026 | Quindicesimo giro: movimento (passo-12) e combattimento | 94 e 90, approvati sui fotogrammi | nastri con lati dritti, lama scura |
+| 25/12/2026 | Quindicesimo giro: Borgo (borgo-15) e valle (valle-11) | 89 approvato, 84 respinta | terra e tegole; parete e muschio |
+| 25/12/2026 | Quindicesimo giro: abitanti (paesani-16) | 88, approvati | baffi di mercante e guardia |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

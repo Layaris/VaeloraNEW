@@ -140,7 +140,7 @@ if __name__ == '__main__':
         [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type='AO', margin=8); q = np.array(im.pixels[:]).reshape(lato // 2, lato // 2, 4)[::-1, :, 0]; q = disegni.sfoca(q, .8); ORM[..., 0] = np.clip(disegni.ridim(q, lato, lato), 0, 1)
         for p in pz:      # l'occhio sta in una conca: la cottura lo farebbe nero
             if p.gemello is None and p.nome.startswith('occhio'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = np.maximum(ORM[y:y + h, x:x + w, 0], .85)
-            if p.gemello is None and p.mat in ('capelli', 'massa'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = .46 + .54 * ORM[y:y + h, x:x + w, 0]      # fra le ciocche passa luce: senza, all'ombra i capelli sono una macchia nera
+            if p.gemello is None and p.mat in ('capelli', 'massa'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = 1 - .16 * (1 - ORM[y:y + h, x:x + w, 0])      # fra le ciocche passa luce: senza, all'ombra i capelli sono una macchia nera
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
     ob.data.uv_layers.remove(ob.data.uv_layers['cottura'])
