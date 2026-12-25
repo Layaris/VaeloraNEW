@@ -9,17 +9,17 @@ import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { Molle } from './molle';
 import { Guardaroba } from './vesti.ts';
-import { caricaCorredo, corredoDi, dividi, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
+import { caricaCorredo, corredoDi, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
 const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5;      // velocità per cui sono disegnate corsa e camminata, metri al secondo
 
-export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void> }
+export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
-/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja usa quelle del Guerriero finché non ha le sue. */
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
 export const CORPI = ['guerriero', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse' };
+const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali' };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
@@ -27,7 +27,8 @@ export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    p = arrivaCorpo(DOVE, id, MOSSE_DI[id], 'sciabola', vicino, rifinisci).then((a) => ({ id, livelli: a.livelli, arma: a.arma, clip: dividi(a.mosse), attende: a.attende }));
+    const due = id === 'ninja' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
+    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;
@@ -131,7 +132,7 @@ export class Personaggio {
     }
     for (const l of this.livelli) for (const m of l) m.castShadow = false;
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
-    this.corredo = { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.metti();
+    this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });
@@ -146,8 +147,8 @@ export class Personaggio {
   armaCambiata?: () => void;
   /** L'arma della scheda (id del catalogo: spada_…, spadone_…, pugnali_…). Si può chiamare quando si vuole, anche a metà di una mossa: se serve un altro corredo lo scarica e poi cambia ferro e movenze. */
   impugna(id: string | undefined) {
-    const nome = corredoDi(id); if (nome === this.voluto) return; this.voluto = nome; if (nome === 'sciabola') { if (this.base0) this.cambia(this.base0); }
-    else caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
+    const mio = (this.base0 ?? this.corredo).nome, chiesto = corredoDi(id), nome = chiesto === 'sciabola' ? mio : chiesto; if (nome === this.voluto) return; this.voluto = nome; if (nome === mio) { if (this.base0) this.cambia(this.base0); }
+    else if (nome !== 'sciabola') caricaCorredo(nome).then((c) => { if (this.voluto === nome) this.cambia(c); }).catch((e) => { this.voluto = this.corredo.nome; console.error('arma', e); });
   }
   private armadio: Guardaroba | null = null; /** le maglie del corpo sono cambiate: chi ci ha disegnato sopra un effetto lo rifà */ vestito?: () => void;
   /** L'armatura della scheda (id del catalogo: corazza_…; in prova anche `pesante`). Come impugna: si chiama quando si vuole, scarica se serve e cambia a caldo. */

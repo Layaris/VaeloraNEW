@@ -5,6 +5,7 @@ Come si legge una posa (metri e gradi; fronte -Y, z in alto, destra del personag
   bac  spostamento del bacino nel mondo      bacr/pet/tes  (avanti, di lato verso sinistra, gira verso sinistra) di bacino, petto, testa
   md/ml impugnatura destra e pugno sinistro, misurati dal centro delle spalle      lama  direzione della lama      due  1 = due mani
   gor/gol verso del gomito (nel busto)       sr/sl  spalla (alza, porta avanti)       tl/tr tallone alzato      yl/yr piede girato in più
+  gil/gir ginocchio aperto in fuori, gradi     ril/rir piede steso sul bordo esterno (seduti a gambe incrociate)
 Il tempo e' in frazioni della durata decisa dalla simulazione; oltre 1 c'e' la coda, il ritorno in guardia che ogni comando puo' interrompere.
 Lo spostamento lo fa il gioco: qui si conosce la sua curva (SPOSTA) e i piedi restano fermi dove appoggiano."""
 import math
@@ -13,7 +14,7 @@ from scheletro import V, norm, liscio, rx, ry, rz, eul, asse, perp, quat, curva,
 from base import Base, Unita
 FPS = 60
 DATI, SK = '', None         # cartella delle registrazioni e scheletro: li mette chi chiama (mosse.py)
-CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), lamas=(.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), por=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), pugnor=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,), terra=(.06,))
+CANALI = dict(bac=(0, 0, -.03), bacr=(0, 0, 0), pet=(0, 0, 0), tes=(0, 0, 0), md=(-.38, -.10, -.56), ml=(.36, -.08, -.56), lama=(-.4, -.3, -.86), lamas=(.4, -.3, -.86), gor=(-.55, .75, -.35), gol=(.55, .75, -.35), sr=(0, 0), sl=(0, 0), pol=(0, 0, 0), por=(0, 0, 0), taglio=(0, -.8, -.4), pugno=(.7,), pugnor=(.7,), due=(0,), rollio=(0,), tl=(0,), tr=(0,), yl=(0,), yr=(0,), zl=(0,), zr=(0,), gil=(0,), gir=(0,), ril=(0,), rir=(0,), indice=(0,), terra=(.06,))
 # chi parte prima e chi segue, in secondi: il bacino guida, il busto segue, il braccio e la lama arrivano
 GUIDA = dict(bac=-.012, bacr=-.020, pet=-.008, tes=-.014, lama=.004, lamas=.004, ml=.012, gol=.012)
 MORBIDO = .0085           # sigma della media nel tempo, in secondi
