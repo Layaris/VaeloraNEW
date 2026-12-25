@@ -149,7 +149,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5; this.tinta(a, COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18);
+    const forte = n === 3 || n === 5; this.tinta(a, COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, COLORI.oro, COLORI.oroScuro, rolla));
     this.tra(durata * 0.4, () => {
