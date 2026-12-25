@@ -270,7 +270,8 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     comando: (e, c) => fama.comando!(e, c) || duelli.comando!(e, c) || mosse.comando(e, c),
     passo(dt) {
       duelli.passo!(dt);
-      for (const e of [...m.entita.values()]) if (e.effetti.length) passoEffetti(e);
+      const l = m.elenco; let uno = false; for (let i = 0; i < l.length && !uno; i++) uno = l[i]!.effetti.length > 0;
+      if (uno) for (const e of [...l]) if (e.effetti.length) passoEffetti(e);   // una copia: un veleno può far cadere qualcuno
       for (const g of m.giocatori.values()) mosse.passo(g, dt);
       if (m.passo % 1200 === 0) for (const id of memoria.keys()) if (!m.entita.has(id)) memoria.delete(id);
     },

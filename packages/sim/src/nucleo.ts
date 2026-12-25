@@ -78,6 +78,7 @@ export interface Mondo {
   /** secondi dell'orologio vero (opz.inizio + ora), per le attese che durano anche da scollegati */ adesso(): number;
   mappa: MappaSim; caso: Caso;
   entita: Map<IdEntita, Entita>;
+  /** le stesse, nello stesso ordine: chi le guarda tutte a ogni passo le scorre in metà tempo. Si legge soltanto, e non mentre qualcuno nasce o sparisce */ elenco: readonly Entita[];
   /** solo giocatori */ giocatori: Map<IdEntita, Entita>;
   nuovoId(): IdEntita;
   /** campi facoltativi con valori di riposo; assegna id e la mette in griglia */

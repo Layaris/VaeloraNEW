@@ -36,6 +36,7 @@ export function creaGriglia() {
     const p = posto(e); if (e.x === p.x && e.z === p.z) return; const cx = Math.floor(e.x / CELLA), cz = Math.floor(e.z / CELLA); spostato(e); p.x = e.x; p.z = e.z; if (cx === p.cx && cz === p.cz) return;
     via(larghe.get(p.k)!, p.i, false); p.cx = cx; p.cz = cz; p.k = numero(cx, cz); p.i = dentro(larghe, p.k, e);
   }
+  function rifaiTutte(l: readonly Entita[]) { for (let i = 0; i < l.length; i++) { const e = l[i]!, p = e[POSTO] as Posto; if (e.x !== p.x || e.z !== p.z) rifai(e); } }
   function togli(e: Entita) { const p = posto(e); via(larghe.get(p.k)!, p.i, false); via(strette.get(p.s)!, p.j, true); e[POSTO] = undefined; }
 
   /** quelli trovati, in ordine di id */
@@ -80,5 +81,5 @@ export function creaGriglia() {
     }
     quanti = n; return raccolti();
   }
-  return { metti, togli, rifai, spostato, vicine, toccati };
+  return { metti, togli, rifai, rifaiTutte, spostato, vicine, toccati };
 }

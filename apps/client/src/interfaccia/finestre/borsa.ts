@@ -79,6 +79,7 @@ function principale(cx: Contesto, f: Finestre, o: Oggetto, fonte: Da): [string, 
   if (cx.aperta('negozio')) return [t('negozio.vendi', { n: num(prezzoVendita(o)) }), () => vendi(cx, f, o), !o.bloccato];
   if (cx.aperta('fabbro') && v.posto) return [t('fabbro.metti'), () => cx.apri('fabbro', o.uid), true];
   if (v.posto) return [t('ogg.indossa'), () => cx.invia({ t: 'indossa', casella: i() }), st.livello >= v.livello && v.classi.includes(st.classe)];
+  if (v.categoria === 'uovo') return [t('famiglio.apri'), () => cx.apri('famigli', o.uid), true];   // si apre lì, con la domanda e il nome di chi nasce
   if (USABILI.has(v.categoria)) return [t('ogg.usa'), () => usa(cx, f, o), v.classi.includes(st.classe)];
   return null;
 }
