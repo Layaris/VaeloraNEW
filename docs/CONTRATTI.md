@@ -386,6 +386,9 @@ Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo h
 | `orso` | 8 orsi | 0,50 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
 | `iena` | 4 iene | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
 | `scheletro` | 14 ossuti | 0,45 s | `bacino lombi torace` (niente `dorso`) | `collo` | `testa`, `mandibola` | rigido, e in 0,07 s la testa gira di 84 gradi: il più secco di tutti |
-| `predone`, `predona`, `bruto`, `gobbo` | 16 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena: la testa arriva 0,11 s dopo il bacino |
+| `predone`, `bruto` | 7 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena: la testa arriva 0,11 s dopo il bacino |
+| `predone_b`, `predona`, `bruto_b`, `gobbo` | 9 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena, più contenuto: la testa arriva 0,08 s dopo il bacino |
+
+`predone_b` e `bruto_b` sono il secondo modo di muoversi dello stesso corpo: stesse ossa e stessi nomi di clip, altre mosse. Si scaricano solo quando serve una loro specie.
 
 **Richiesta: i piedi sui pendii.** `regista.ts` mette ogni mostro all'altezza del terreno nel suo centro, e i piedi seguono l'animazione. Dove il terreno sale (Gola, Cedrombra) il piede a monte entra nel terreno e quello a valle resta alto: nelle foto della Gola a qualche predone non si vedono le scarpe. `reazione.ts` ha già le due ossa e il punto di appoggio (`appoggia`): basta alzare o abbassare quel punto con l'altezza del terreno sotto ogni piede, per i mostri vicini, abbassando il bacino di quanto serve al piede più in basso. Vale per tutte le specie.

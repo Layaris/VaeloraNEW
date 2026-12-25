@@ -304,3 +304,5 @@ Formato da usare:
 - 2026-12-25. [EF] Le lingue di fuoco sembravano petali → **la fiamma nasce piena e il rumore la mangia dai bordi e dalla punta.**
 - 2026-12-25. [ME] La reazione del nemico non si poteva giudicare perché coperta dall'eroe → **i colpi si riprendono anche di fianco.** Controllo: `?copione=caccia&lato=1.4`.
 - 2026-12-25. [GR] Da vicino le vene di minerale sembravano plastica: la carta del modello era piccola → **su pietra e metallo visti da vicino la grana nasce nel materiale, in metri veri.**
+- 2026-12-25. [ME] La rete del predone era giusta nelle foto ferme e attraversava il corpo in movimento → **reti, sciarpe, catene e mantelli si approvano solo con la striscia di passo, colpo e caduta.** Controllo: tre strisce di fotogrammi, di fronte e di lato.
+- 2026-12-25. [ME] Cambiando il volto di due predoni la pelle del viso non corrispondeva più alle braccia → **ogni volta che si cambia un volto si rifà lo scatto nel gioco con viso e mani insieme.** Controllo: colore medio di viso e avambraccio a confronto.
