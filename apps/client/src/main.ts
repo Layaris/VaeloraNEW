@@ -225,7 +225,7 @@ async function avvia() {
   type Copione = (t: number, a: (x: AzioneGioco) => void, v: CameraGioco) => void;
   const righe: Record<string, [number, AzioneGioco][]> = {
     corsa: [[0.4, { a: 'muovi', x: 0, y: 1 }], [2.6, { a: 'muovi', x: 0.7, y: 0.7 }], [3.6, { a: 'muovi', x: -0.6, y: 0.8 }], [4.6, { a: 'schiva' }], [5.2, { a: 'muovi', x: 0, y: 1 }], [6.6, { a: 'muovi', x: 0, y: 0 }]],
-    /* fermo, camminata, corsa, serie e abilità una dopo l'altra, senza mostri: per guardare il corpo */ mosse: [[1.2, { a: 'muovi', x: 0, y: 0.25 }], [3.6, { a: 'muovi', x: 0, y: 1 }], [5.4, { a: 'muovi', x: 0, y: 0 }], [6.2, { a: 'attacca', premuto: true }], [10.4, { a: 'attacca', premuto: false }], [11.2, { a: 'abilita', casella: 0 }], [12.8, { a: 'abilita', casella: 1 }], [14.4, { a: 'abilita', casella: 2 }], [16.2, { a: 'abilita', casella: 3 }]],
+    /* verso chi guarda: fermo, camminata, corsa, serie e abilità una dopo l'altra */ mosse: [[0.8, { a: 'muovi', x: 0, y: -0.25 }], [3, { a: 'muovi', x: 0, y: -1 }], [4.6, { a: 'muovi', x: 0, y: 0 }], [5.1, { a: 'attacca', premuto: true }], [7.8, { a: 'attacca', premuto: false }], [8.2, { a: 'abilita', casella: 0 }], [9.7, { a: 'abilita', casella: 1 }], [11, { a: 'abilita', casella: 2 }], [12.6, { a: 'abilita', casella: 3 }]],
     combattimento: [[0.5, { a: 'attacca', premuto: true }], [2.2, { a: 'attacca', premuto: false }], [2.5, { a: 'abilita', casella: 0 }], [4.2, { a: 'abilita', casella: 1 }], [5.6, { a: 'abilita', casella: 2 }], [8, { a: 'abilita', casella: 3 }]],
   };
   // chi gioca da solo nei video: va dal mostro più vicino, lo attacca, usa le abilità pronte (?copione=caccia)
