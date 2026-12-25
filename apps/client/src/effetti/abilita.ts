@@ -325,7 +325,7 @@ export class Effetti {
 
   aggiorna(t: number, punta?: THREE.Vector3, base?: THREE.Vector3) {
     for (const q of this.nastri.values()) if (t - q.t > 0.1) q.scia.spegni();
-    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.ninja.aggiorna(t, dt, punta, this.scia.coppia?.punta);
+    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.ninja.aggiorna(t, dt, punta, base, this.scia.coppia);
     if (punta && base) { if (dt > 0) this.lamaV.lerp(this.o.copy(punta).sub(this.lamaP).divideScalar(dt), 0.6); this.lamaP.copy(punta); this.lamaB.copy(base); }
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {
