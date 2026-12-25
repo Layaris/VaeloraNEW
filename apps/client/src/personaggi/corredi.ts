@@ -12,6 +12,7 @@ export interface Corredo {
   nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
   /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
   /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
+  /** metri di cui il ferro scende nella presa, così il pugno destro sta subito sotto la guardia */ scorre?: number;
   /** quanto il ferro gira nella presa: a riposo, camminando, correndo, in guardia. Radianti */ piatto: [number, number, number, number];
   /** mosse in cui la punta tocca terra apposta */ tocca: RegExp;
 }
@@ -48,9 +49,11 @@ export function caricaCorredo(nome: 'spadone'): Promise<Corredo> {
 export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>): Corredo {
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
-  rifinisci(scena); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.165, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
+  rifinisci(scena); scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.025, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
+/** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
+const SATINATO = 1.45;
 /** sulla spalla la lama sta quasi sdraiata, girata di un terzo: larga da dietro e da davanti, e mai di taglio dai fianchi */
 const SDRAIATO = -2.8;
 /** in guardia il ferro gira quanto basta perché si veda largo da davanti, da dietro e dai due fianchi: il taglio cade sulle diagonali */
-const IN_GUARDIA = -1.05;
+const IN_GUARDIA = -1.92;

@@ -124,15 +124,25 @@ export class Effetti {
   private accendi(c: THREE.Color, c2: THREE.Color, durata: number, forza = 1) { this.lama.accendi(c, c2, durata, forza, this.g); }
   private avanti(a: Autore, d: number) { return [a.pos.x + Math.sin(a.dir) * d, a.pos.z + Math.cos(a.dir) * d] as const; }
 
+  /** lama più lunga di un metro: lo spadone. Vale per la nostra e per quelle degli altri che si vedono */
+  private lunga(a: Autore) { const q = this.nastri.get(a); return a.mio ? this.lamaP.distanceTo(this.lamaB) > 1.02 : !!q && q.p.distanceTo(q.b) > 1.02; }
+  /** la punta dello spadone entra nella terra: zolle che si aprono intorno al ferro, sassi e terra che saltano, il solco che resta */
+  private conficca(a: Autore) {
+    const p = a.mio ? this.lamaP : this.nastri.get(a)!.p, x = p.x, z = p.z, s = Math.sin(a.dir), c = Math.cos(a.dir); this.spacca(x, z, a.dir, 2.3, 0.6, COLORI.oro, COLORI.brace, 3); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.5);
+    for (const [lato, av, g] of [[1, 0.05, 0.30], [-1, 0.1, 0.27], [1, -0.35, 0.22], [-1, -0.4, 0.2], [0.25, 0.4, 0.26]] as const) this.detriti.alza(x + c * lato * 0.24 + s * av, z - s * lato * 0.24 + c * av, a.dir + lato * 1.35, g, 0, 1.6);
+    this.detriti.lancia(x, z, 14, 2.6, 5.2, 0.085, a.dir, Math.PI, 0.3); this.forme.nasce('soffio', { x, y: this.altezza(x, z), z, raggio: 1.8, durata: 0.36, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.nuvola(x, z, 9, 2.6, 0.42);
+    for (let i = 0; i < 16; i++) { const b = caso(0, 6.28), v = caso(0.3, 1.5); this.particelle.nasce({ x, y: this.altezza(x, z) + 0.05, z, vx: Math.sin(b) * v, vy: caso(2.2, 5), vz: Math.cos(b) * v, durata: caso(0.45, 0.85), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.05, 0.14), peso: 9, freno: 0.6 }); }
+  }
+
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
     const forte = n === 3 || n === 5; this.tinta(a, COLORI.oro, COLORI.oroScuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18);
-    const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0;
+    const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, COLORI.oro, COLORI.oroScuro, rolla));
     this.tra(durata * 0.4, () => {
       const [x, z] = this.avanti(a, 1.2); this.polvere(x, z, forte ? 8 : 3, forte ? 2 : 1.1);
       if (forte) { this.forme.nasce('soffio', { x, y: a.pos.y, z, raggio: 1.7, durata: 0.36, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.detriti.lancia(x, z, 4, 2.6, 3, 0.05, a.dir, 0.9); }
-      if (n === 5) { this.spacca(x, z, a.dir, 2, 0.7, COLORI.oro, COLORI.brace, 2.6); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.35); }
+      if (n === 5 && !this.lunga(a)) { this.spacca(x, z, a.dir, 2, 0.7, COLORI.oro, COLORI.brace, 2.6); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.35); }
     });
   }
 

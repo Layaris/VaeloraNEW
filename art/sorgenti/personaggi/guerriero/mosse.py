@@ -11,7 +11,7 @@ def leggi(f):
     return Scheletro(o, {n: mat(v['q']) for n, v in j.items()})
 SECONDARIE = ('falda', 'tab_', 'str_', 'blu_', 'rosso', 'strac', 'capo', 'capelli', 'presa_l', 'schiena', 'Root')
 def locali(sk, m):
-    W, B = m.campiona(sk); nomi = [n for n in sk.ordine if not n.startswith(SECONDARIE)]; R = sk.r; Q = np.zeros((m.n, len(nomi), 4)); root = np.array(sk.H('Root')); pz = np.zeros((m.n, 3))
+    W, B = m.campiona(sk); nomi = [n for n in sk.ordine if not n.startswith(SECONDARIE) or (sk.coppia and n == 'presa_l')]; R = sk.r; Q = np.zeros((m.n, len(nomi), 4)); root = np.array(sk.H('Root')); pz = np.zeros((m.n, 3))
     for i, D in enumerate(W):
         G = {n: C @ D[n] @ C.T @ R[n] for n in nomi}; G['Root'] = R['Root']
         for j, n in enumerate(nomi): Q[i, j] = quat(G[sk.o[n][0]].T @ G[n]); 
@@ -36,10 +36,10 @@ def appoggi(m):
     return out
 if __name__ == '__main__':
     t0 = time.time(); sk = leggi(sys.argv[1]); mv.SK = sk; mv.DATI = os.path.dirname(os.path.abspath(sys.argv[1])) + '/'; out = {}; arma = os.environ.get('ARMA', '')
-    if arma: import importlib; q = importlib.import_module(arma); sk.elsa, sk.lama = q.ELSA, q.LAMA
+    if arma: import importlib; q = importlib.import_module(arma); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None)
     for m in (q if arma else mv).tutte():
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         nomi, Q, pz = locali(sk, m); st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
-        out[m.nome] = dict(n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel={'corre': mv.V_CORSA, 'cammina': mv.V_PASSO}.get(m.nome.split('_')[0]) if m.ciclo else None, terra=getattr(m, 'app', None), due=[round(float(np.ravel(p['due'])[0]), 3) for p in m.pose] if arma else None)
+        out[m.nome] = dict(n=m.n, fps=m.fps, durata=m.durata, coda=m.coda, ciclo=m.ciclo, eventi=m.eventi, ossa=nomi, q=np.round(Q, 5).ravel().tolist(), p=np.round(pz, 5).ravel().tolist(), radice=np.round(st, 4).tolist(), strada60=np.round(m.metri(np.arange(int(round(m.tot * 60)) + 1) / 60), 3).tolist(), appoggi=appoggi(m), da=m.viene, _torce={k: [round(i['polso_' + k][1], 1) for i in m.info] for k in 'lr'}, vel={'corre': mv.V_CORSA, 'cammina': mv.V_PASSO}.get(m.nome.split('_')[0]) if m.ciclo else None, terra=getattr(m, 'app', None), due=[round(float(np.ravel(p['due'])[0]), 3) for p in m.pose] if arma and not sk.coppia else None)
         mx = lambda k: max(i.get(k, 0) for i in m.info); print(f'{m.nome:16s} n{m.n:4d}  tira r {mx("tira_r"):.3f} l {mx("tira_l"):.3f}  gamba l {mx("manca_l"):.3f} r {mx("manca_r"):.3f}  polso {max(i["polso_r"][0] for i in m.info):.0f} torce {max(abs(i["polso_r"][1]) for i in m.info):.0f}')
     json.dump(out, open(sys.argv[2], 'w')) if len(out) else 0; print(round(time.time() - t0, 1), 's')
