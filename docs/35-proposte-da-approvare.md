@@ -319,7 +319,7 @@ L'economia regge: il guadagno resta dentro il +50% previsto per oggetti e Pietre
 ---
 
 ## 8. Vendere e scambiare fin dall'inizio
-**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), in costruzione · Chi: B; A la bancarella
+**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), nel gioco · Chi: B; A la bancarella
 
 **Com'è adesso**: lo scambio parte dal 15, le bancarelle sono previste più avanti e lontano dal Borgo. Ma i libri di altre classi cadono dal 5.
 **Proposta**: scambio dal **5**; bancarella nel Borgo dal **10**; il Saggio cambia **5** libri per 1 a scelta invece di 3, perché convenga prima cercare un altro giocatore. Contro i truffatori: tetto di 100.000 Aurei al giorno per i primi 3 giorni di un conto.
@@ -542,13 +542,13 @@ La parte scritta è nel gioco: menu sugli altri giocatori, equipaggiamento da gu
 ## 26. Bancarelle e mercato: quello che manca
 **DA APPROVARE** · Chi: B; A i banchi
 
-La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capitale, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
+La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco, la capitale e il Borgo, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
 
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | quanto costa passare da 40 a **80 oggetti** | spento | 500.000 Aurei, una volta sola | circa due ore e mezza di caccia al livello 30 (STIMATO); si paga una volta e toglie Aurei dal gioco |
-| la bancarella **nel Borgo** (punto 8) | spenta: basta una riga nei dati | sì, in uno spiazzo segnato, non in tutta la zona sicura | senza un posto segnato coprirebbero il Fabbro e il portale |
-| da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
+| la bancarella **nel Borgo** (punto 8) | **approvata, nel gioco**: due spiazzi segnati sulla mappa, la piazza a sud (raggio 6 m) e il prato a ovest (10 m) | - | senza un posto segnato coprirebbero il Fabbro e il portale. Ci stanno circa 55 banchi per canale: con mille persone sono pochi, con la mappa da 1.024 metri serve uno spiazzo più largo |
+| da che livello | **1, come lo scambio (approvato)** | - | una regola sola da ricordare |
 | i **colori** delle stoffe | sei, scelti da noi: rosso, blu, verde, ocra, viola, panna | va bene così | docs/13.2 dice "scegli i colori", non quali |
 | quanto è lungo il **cartello** | 32 lettere, scelte da noi | va bene così | di più non si legge sopra il banco, soprattutto sul telefono |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
@@ -556,7 +556,7 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 ### Cerca al mercato: costruito, cinque cose da confermare
 | Domanda | Com'è adesso | Proposta |
 |---|---|---|
-| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco e la capitale. **Nel Borgo no** | anche dal Borgo, appena si decide il punto 8 |
+| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco, la capitale e, dal 25/12, tutto il Borgo | va bene così |
 | prezzo medio di che cosa | un pezzo dello stesso oggetto e dello stesso grado; rarità e Incisioni non contano | va bene così: con le Incisioni ogni pezzo è diverso e la media non direbbe niente |
 | roba dell'altro regno | si vede e si compra solo se la bancarella è a Porto Franco e anche chi compra è lì | va bene così: "l'unico posto dove i due regni commerciano" |
 | chi è in silenzio in chat | non può aprire una bancarella, perché il cartello è un testo. Quella già aperta resta | va bene così |
@@ -707,8 +707,8 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 ### Bancarella e mercato
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
-| Bancarella | dal livello 15; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
-| Mercato | solo da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
+| Bancarella | dal livello 1, nel Borgo solo in due spiazzi; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
+| Mercato | dal Borgo, da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
 
 ### Folla e canali
 | Che cosa | Com'è adesso nel gioco |
