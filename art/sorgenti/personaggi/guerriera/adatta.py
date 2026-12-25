@@ -31,9 +31,10 @@ def forme(P, zone, lato, nome):
     x, y, z = P.T
     if zone == (1,): return P
     if zone == (2,) or nome.startswith('calzon'):
-        s = np.sign(x) if not lato else lato; t = np.clip((GAMBA[0][2] - z) / (GAMBA[0][2] - GAMBA[1][2]), -.5, 1.05); cx, cy = s * (GAMBA[0][0] + (GAMBA[1][0] - GAMBA[0][0]) * t), GAMBA[0][1] + (GAMBA[1][1] - GAMBA[0][1]) * t; k = 1 - .075 * liscio(.68, .48, z); P = np.stack([cx + (x - cx) * k, np.where(z > .12, cy + (y - cy) * k, y * (1 - .04 * liscio(.12, .10, z)) + (cy + (y - cy) * k - y) * liscio(.08, .12, z)), z], 1); x, y, z = P.T
+        s = np.sign(x) if not lato else lato; t = np.clip((GAMBA[0][2] - z) / (GAMBA[0][2] - GAMBA[1][2]), -.5, 1.05); cx, cy = s * (GAMBA[0][0] + (GAMBA[1][0] - GAMBA[0][0]) * t), GAMBA[0][1] + (GAMBA[1][1] - GAMBA[0][1]) * t; k = 1 - .09 * liscio(1.0, .60, z); P = np.stack([cx + (x - cx) * k, np.where(z > .12, cy + (y - cy) * k, y * (1 - .04 * liscio(.12, .10, z)) + (cy + (y - cy) * k - y) * liscio(.08, .12, z)), z], 1); x, y, z = P.T
         if zone == (2,): return P
-    v = 1 - .055 * liscio(1.06, 1.17, z) * liscio(1.42, 1.29, z); g = 1 - (0 if nome.startswith('calzon') else .07) * liscio(1.10, .78, z); return np.stack([x * v * g, .012 + (y - .012) * v * (1 + (g - 1) * .6), z], 1)
+    y = y - .024 * liscio(.70, .92, z) * liscio(1.14, 1.04, z) * liscio(.0, .11, y)      # dietro la falda cade dritta, senza gonfiarsi
+    v = 1 - .055 * liscio(1.06, 1.17, z) * liscio(1.42, 1.29, z); g = 1 - (0 if nome.startswith('calzon') else .105) * liscio(1.13, .88, z); return np.stack([x * v * g, .012 + (y - .012) * v * (1 + (g - 1) * .6), z], 1)
 def vesti(campo, p):
     """Sposta un pezzo del vestito del Guerriero sul corpo femminile."""
     n = p.nome; lato = {'_l': 1, '_r': -1}.get(n[-2:], 0); W = p.pesi or {}; tot = sum(float(w.sum()) for w in W.values()) or 1; q = lambda z: sum(float(w.sum()) for k, w in W.items() if k.startswith(z)) / tot

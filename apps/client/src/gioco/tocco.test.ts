@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { sfidabile, type RegolePvp } from './ostili.ts';
-import { suolo, vicinoAllAsta } from './tocco-scena.ts';
+import { daVicino, suolo, vicinoAllAsta } from './tocco-scena.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 describe('il dito sul mondo', () => {
@@ -14,6 +14,7 @@ describe('il dito sul mondo', () => {
     const p = suolo(V(0, 4, 0), V(0, -1, 1).normalize(), () => 0)!; expect(p.z).toBeCloseTo(4, 1); const s = suolo(V(0, 4, 0), V(0, 0, 1), (_, z) => z * 0.2)!; expect(s.z).toBeCloseTo(20, 1); expect(suolo(V(0, 4, 0), V(0, 0.3, 1).normalize(), () => 0)).toBeNull();
   });
 });
+it('vene ed erbe si lavorano da vicino, le persone no', () => { expect(daVicino('vena_rame')).toBeLessThan(2); expect(daVicino('erba_menta_di_fiume')).toBeLessThan(1.2); expect(daVicino('fabbro')).toBeNull(); expect(daVicino('acqua_lago')).toBeNull(); });
 describe('chi si può colpire tra i giocatori', () => {
   const regole: RegolePvp = { livelloMinimo: 15, libera: { livelloMinimo: 15, soloNeutrali: false, divario: 15 } }, mappa = { sicure: [{ x: 0, z: 0, raggio: 50 }], principianti: [{ x: 200, z: 0, raggio: 30 }] };
   const prova = (io: object, lui: object, k: object = {}) => sfidabile({ regno: 'solenne', livello: 20, ...io }, { regno: 'solenne', livello: 20, ...lui }, { io: { x: 100, z: 0 }, lui: { x: 102, z: 0 }, mappa, regole, miHaColpito: false, ...k });

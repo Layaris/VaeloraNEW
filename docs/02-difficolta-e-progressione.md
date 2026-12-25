@@ -58,7 +58,7 @@ Generata da `strumenti/bilanciamento.mjs`: si cambiano i dati e si rilancia, mai
 **Da dove viene l'esperienza** (giocatore da solo): mostri e pietre 80%, cacce del Capitano 15%, bacheca del Borgo 5%, più la storia che copre circa il 10-20% di ogni livello nei primi 35.
 
 ## 2.3 Salire di livello
-- La barra è divisa in 4 lanterne. A 25%, 50% e 75% si accende una lanterna e arriva subito **1 punto caratteristica**: la crescita si sente anche dentro il livello.
+- L'esperienza si vede in **4 sfere** d'ambra in basso a sinistra (Daniele, 25/12/2026), un quarto di livello ciascuna: si riempiono una dopo l'altra. A 25%, 50% e 75% si riempie una sfera e arriva subito **1 punto caratteristica**: la crescita si sente anche dentro il livello.
 - Al livello nuovo: colonna di luce nel colore del regno, vita e mana pieni, 1 punto abilità, suono che si riconosce tra mille, i vicini lo vedono.
 - **Quattro caratteristiche**, massimo 90 punti l'una:
 

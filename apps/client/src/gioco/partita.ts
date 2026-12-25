@@ -13,14 +13,17 @@ export class Partita {
   /** arma e armatura del proprio eroe, come le vede il server */ aspettoMio: SchedaEntita['aspetto'];
   io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
   meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private detto = { x: 1e9, z: 1e9 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
-  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
+  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; /** sale o scende dalla sella */ monta?(id: 'sale' | 'scende', durata: number): void; /** pesca, scavo, raccolta: null = ha smesso */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
+  /** solo per le prove: un fatto come se arrivasse dalla simulazione */ riceve(e: Evento) { this.evento(e); }
   private evento(e: Evento) {
     if (e.t === 'benvenuto') { this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
     else if (e.t === 'appare' && e.e.id === this.io) { this.aspettoMio = e.e.aspetto; this.aiuti.aspetto?.(e.e); if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
     else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
-    else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); }
+    else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); else if (e.mossa === 'sale' || e.mossa === 'scende') this.aiuti.monta?.(e.mossa, e.durata); }
+    else if (e.t === 'mestiere' && e.chi === this.io) { const a = e.dove === undefined ? undefined : this.regista.attori.get(e.dove); this.aiuti.lavora?.(e.fa, { fase: e.pesca?.fase, dove: a && { x: a.x, y: a.y, z: a.z }, preso: !!e.fine?.preso }); }
+    else if (e.t === 'gesto' && e.chi === this.io) { const a = e.con === undefined ? undefined : this.regista.attori.get(e.con); this.aiuti.gesto?.(e.id, a && { x: a.x, z: a.z }); }
     else if (e.t === 'colpo' && (e.a === this.io || e.da === this.io)) { this.combattimentoFino = this.t + 5; if (e.a === this.io && this.stato) this.stato.vita = e.vita; }
     else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }

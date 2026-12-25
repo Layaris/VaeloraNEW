@@ -15,6 +15,7 @@ export class Corpi {
     const id = this.id(classe, corpo); if (!this.modulo || this.modelli.has(id)) return;
     try { this.modelli.set(id, await this.modulo.caricaPersonaggio(id, this.vicino)); } catch (e) { console.error('personaggio', id, e); if (id !== 'guerriero') await this.carica(); }
   }
+  /** è già qui? */ ha(classe?: string, corpo?: string) { return this.modelli.has(this.id(classe, corpo)); }
   /** una persona nuova con quel corpo, o null se non è arrivato nessun modello */
   pronto(classe?: string, corpo?: string): unknown { const m = this.modelli.get(this.id(classe, corpo)) ?? this.modelli.get('guerriero') ?? [...this.modelli.values()][0]; return m && this.modulo ? new this.modulo.Personaggio(m as never) : null; }
 }
