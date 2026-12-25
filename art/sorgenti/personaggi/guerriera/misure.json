@@ -42,7 +42,7 @@
  "guerriera": {
   "collo": {
    "z": 1.575,
-   "mezza_larghezza": 0.1507,
+   "mezza_larghezza": 0.1508,
    "davanti": -0.0636,
    "dietro": 0.0559
   },
@@ -77,5 +77,5 @@
    "dietro": 0.1171
   }
  },
- "oltre_la_pelle": "adatta.forme: vita -5,5%, falde -10,5% in basso, gambe e stivali -9% attorno alla gamba, dietro il bacino -2,4 cm, drago della cintura x0,88"
+ "oltre_la_pelle": "adatta.forme: vita -5,5%, falde -10,5% in basso, gambe e stivali -9% attorno alla gamba, dietro il bacino -2,4 cm, drago della cintura x0,88; fianchi -2,2 cm per lato; poi adatta.accorcia: clavicle x0.9, upperarm x0.95, lowerarm x0.945"
 }

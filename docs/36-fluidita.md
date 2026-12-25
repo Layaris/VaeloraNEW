@@ -68,15 +68,16 @@ Triangoli e disegni, ombre comprese. Nella caccia ci sono anche la Pietra e circ
 
 I 125 giocatori costano una dozzina di disegni in tutto. Nella caccia media gli altri 150 sono il mondo (circa 100), la Pietra (13) e le bestie.
 
-Millisecondi di processore a fotogramma, qualità media: mediana / 95 su 100.
+Millisecondi di processore a fotogramma, qualità media dove non è scritto altro: mediana / 95 su 100.
 
 | | Prima | Dopo | Senza folla |
 |---|---|---|---|
 | Piazza | 39,4 / 51,6 | **8,3 / 9,9** | 5,0 / 7,0 |
+| Piazza, bassa, telefono | | **36,0 / 57,1** | 24,0 / 43,0 |
 | Caccia | 44,8 / 58,7 | **11,6 / 16,2** | |
 | Trenta che arrivano e trenta che se ne vanno ogni 4 secondi | | **6,8 / 9,1**, mai sopra 18 dopo il primo decimo di secondo | |
 
-Di quello che resta in più, da 1,5 a 2,8 millisecondi sono i nomi sopra le teste (parte B, consiglio in `docs/CONTRATTI.md`).
+Di quello che resta in più, da 1 a 2 millisecondi (sei sul telefono) sono i nomi sopra le teste (parte B, consiglio in `docs/CONTRATTI.md`).
 
 ### Come funziona
 1. **Corpi veri solo a chi conta.** Bersaglio, chi ci colpisce, gruppo e poi i più vicini: 2 in media, 3 in alta, 8 in ultra, in bassa solo il bersaglio. Fino a pochi giocatori attorno (2, 4, 6, 10) sono tutti veri. Chi è in sella, seduto o al lavoro tiene il corpo vero, entro un tetto; oltre il tetto è una figura in piedi, e la sella non appare e non sparisce mai davanti agli occhi. Sceglie `Comparse` in `gioco/altri.ts`, quattro volte al secondo, un cambio per fotogramma.
@@ -86,7 +87,7 @@ Di quello che resta in più, da 1,5 a 2,8 millisecondi sono i nomi sopra le test
 5. **Il cambio non si vede**: chi prende il posto riparte dalla stessa mossa e dallo stesso istante, a puntini in 0,22 secondi.
 6. **Ombre**: vere per i più vicini (16 in media, 40 in alta), fatte dalla figura leggera; agli altri una macchia scura.
 7. **Effetti altrui**: un tetto alle abilità accese insieme (2, 4, 7, 12) e ai segni di lama, con precedenza a bersaglio, chi ci colpisce e gruppo.
-8. **Si stringe da sola**: se la scena attorno è già pesante le figure lontane si semplificano, finché tutto il quadro sta nel tetto.
+8. **Si stringe da sola**: se la scena attorno è già pesante le figure lontane si semplificano, finché tutto il quadro sta nel tetto. I corpi veri restano solo a bersaglio, gruppo e chi ci colpisce, così le figure a pochi passi tengono la forma buona.
 
 I numeri stanno tutti nella tabella `FOLLA`. **Classe nuova**: una riga in `CORPI` (e in `ARMI` se l'arma ha una forma nuova) di `tools/figure.mjs`; se manca, si vede il Guerriero. Ninja e Guerriera ci sono già.
 
