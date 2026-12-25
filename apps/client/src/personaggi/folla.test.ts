@@ -12,6 +12,7 @@ const gente = (n: number): Voce[] => Array.from({ length: n }, (_, i) => ({ d: 3
 
 describe('bilancio', () => {
   it.each(Object.keys(FOLLA) as Qualita[])('%s: 125 giocatori stanno nei triangoli concessi', (q) => { const v = gente(125), l = ripartisci(v, FOLLA[q].triangoli); expect(somma(v, l)).toBeLessThanOrEqual(FOLLA[q].triangoli); });
+  it.each(Object.keys(FOLLA) as Qualita[])('%s: anche col minimo garantito nessuno a meno di dieci metri è una scatola', (q) => { const v = gente(125), l = ripartisci(v, FOLLA[q].minimo); v.forEach((x, i) => { if (x.d < 10) expect(l[i]).toBeLessThan(3); }); });
   it('i vicini stanno sempre almeno bene quanto i lontani', () => { const l = ripartisci(gente(125), 60_000); for (let i = 1; i < l.length; i++) expect(l[i]).toBeGreaterThanOrEqual(l[i - 1]); expect(l[0]).toBe(0); });
   it('anche senza bilancio tutti si vedono, con la figura minima', () => { expect(ripartisci(gente(50), 0).every((x) => x === 3)).toBe(true); });
   it('chi è sul confine non balla: rifacendo i conti con quello che ha già, resta uguale', () => { const v = gente(125), a = ripartisci(v, 40_000), b = ripartisci(v.map((q, i) => ({ ...q, prima: a[i], d: q.d + (i % 2 ? 0.15 : -0.15) })), 40_000); expect(b.filter((x, i) => x !== a[i]).length).toBeLessThan(6); });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { aspettoDi, POSTO_REGNO, tinge } from './vesti.ts';
+import { aspettoDi, haPesante, POSTO_REGNO, tinge } from './vesti.ts';
 import { rivesti, vestiRegno } from './regno.ts';
 
 describe('armatura che si vede', () => {
@@ -12,5 +12,10 @@ describe('armatura che si vede', () => {
     const m = new THREE.MeshStandardMaterial({ name: 'pesante' }), a = tinge(m, 32); expect(tinge(m, 32)).toBe(a); expect(a.name).toBe('pesante'); expect(tinge(m, 38)).toBe(m); expect(tinge(m, 26).customProgramCacheKey()).not.toBe(a.customProgramCacheKey()); expect(tinge(m, 20).customProgramCacheKey()).toBe(a.customProgramCacheKey());
     const s = { uniforms: {}, vertexShader: '', fragmentShader: '#include <map_fragment>\n#include <emissivemap_fragment>' } as any, r = new THREE.Group(), q = new THREE.Mesh(new THREE.BufferGeometry(), a); r.add(q); a.onBeforeCompile({ ...s, uniforms: {} }, null as any); vestiRegno(r, 'umbrar'); (q.material as THREE.Material).onBeforeCompile(s, null as any);
     expect(s.fragmentShader).not.toContain(POSTO_REGNO); expect(s.fragmentShader).toContain('float dove = cambiaRegno'); q.material = tinge(m, 45); rivesti(r); expect(q.material).not.toBe(tinge(m, 45));
+  });
+  it('la pesante c\'è per tutti e quattro i corpi; quella del Ninja tiene gli orli d\'argento e i panni suoi', () => {
+    for (const c of ['guerriero', 'guerriera', 'ninja', 'ninja_f']) expect(haPesante(c), c).toBe(true); expect(haPesante('altro')).toBe(false);
+    const di = (name: string) => { const s = { uniforms: {}, vertexShader: '', fragmentShader: '#include <map_fragment>\n#include <emissivemap_fragment>' } as any; tinge(new THREE.MeshStandardMaterial({ name }), 45).onBeforeCompile(s, null as any); return s.fragmentShader as string; };
+    expect(di('ninja_pesante')).toContain('ORLI_ARGENTO'); expect(di('pesante')).not.toContain('#define ORLI_ARGENTO');
   });
 });
