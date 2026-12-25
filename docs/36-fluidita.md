@@ -59,14 +59,14 @@ Triangoli e disegni, ombre comprese. Nella caccia ci sono anche la Pietra e circ
 
 | Scena e qualità | Prima | Dopo | Traguardo |
 |---|---|---|---|
-| Piazza, bassa | 3,7 milioni / 755 | **186 mila / 80** | 200 mila |
-| Piazza, media | 4,3 milioni / 816 | **464 mila / 135** | 500 mila, 120-140 disegni |
-| Piazza, alta | 5,4 milioni / 891 | **1,46 milioni / 188** | 1,5 milioni |
-| Caccia, bassa | 4,4 milioni / 1.102 | **195 mila / 111** | 200 mila |
-| Caccia, media | 5,0 milioni / 1.135 | **497 mila / 163** | 500 mila, 120-140 disegni: **i disegni restano sopra** |
-| Caccia, alta | 5,8 milioni / 1.169 | **1,40 milioni / 205** | 1,5 milioni |
+| Piazza, bassa | 3,7 milioni / 755 | **192 mila / 79** | 200 mila |
+| Piazza, media | 4,3 milioni / 816 | **495 mila / 124** | 500 mila, 120-140 disegni |
+| Piazza, alta | 5,4 milioni / 891 | **1,49 milioni / 173** | 1,5 milioni |
+| Caccia, bassa | 4,4 milioni / 1.102 | **188 mila / 106** | 200 mila |
+| Caccia, media | 5,0 milioni / 1.135 | **488 mila / 149** | 500 mila, 120-140 disegni: **i disegni restano poco sopra** |
+| Caccia, alta | 5,8 milioni / 1.169 | **1,35 milioni / 200** | 1,5 milioni |
 
-I 125 giocatori costano una dozzina di disegni in tutto. Nella caccia media gli altri 150 sono il mondo (circa 100), la Pietra (13) e le bestie.
+I 125 giocatori costano una dozzina di disegni in tutto. Nella caccia media gli altri 135 o poco più sono il mondo, la Pietra (13) e le bestie.
 
 Millisecondi di processore a fotogramma, qualità media dove non è scritto altro: mediana / 95 su 100.
 
@@ -92,7 +92,7 @@ Di quello che resta in più, da 1 a 2 millisecondi (sei sul telefono) sono i nom
 I numeri stanno tutti nella tabella `FOLLA`. **Classe nuova**: una riga in `CORPI` (e in `ARMI` se l'arma ha una forma nuova) di `tools/figure.mjs`; se manca, si vede il Guerriero. Ninja e Guerriera ci sono già.
 
 ### Che cosa resta
-- Da molto vicino (meno di 3 metri) una figura si riconosce: spigoli e volto semplice. Capita solo quando i corpi veri concessi sono finiti.
+- Da molto vicino (meno di 3 metri) una figura si riconosce: spigoli e volto semplice. Capita quando i corpi veri concessi sono finiti o la scena è già pesante. In bassa si nota di più, da pochi passi: il mondo da solo prende circa 170 mila dei 200 mila triangoli. Ogni alleggerimento del Borgo va dritto alle figure vicine (colonna `minimo` e `scena` in `FOLLA`).
 - La prima armatura pesante che compare crea i suoi programmi della scheda video in gioco: uno scatto solo, qui di 30 millisecondi.
 - Il Borgo vuoto in media è cresciuto fino a circa 500 mila triangoli: la folla si stringe, ma non può scendere sotto il suo minimo.
 
