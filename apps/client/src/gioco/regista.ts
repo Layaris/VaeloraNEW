@@ -7,10 +7,14 @@ import { PietraMistica } from '../effetti/pietra.ts';
 import { Segnali } from '../effetti/segnali.ts';
 import { Creatura, type Corpo } from './creatura.ts';
 import { Cose } from './cose.ts';
+import { creaGallina } from '../personaggi/gallina.ts';
+import { creaSoldato } from '../personaggi/soldato.ts';
 import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
+/** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
+const VIVI: Record<string, (id: number) => Promise<Corpo>> = { soldato_borgo: (id) => creaSoldato(id % 2), gallina_nera: () => creaGallina() };
 const RITARDO = 0.1;
 /** Dopo un buco tra due righe: chi era fermo è ripartito da poco, chi è lontano nella folla si era mosso per tutto il tempo (il server lo racconta 5 o 2 volte al secondo). Lo dice la strada fatta: nessuno corre più di CORSA_M metri al secondo. */
 const CORSA_M = 7;
@@ -132,6 +136,7 @@ export class Regista {
   private appare(s: SchedaEntita) {
     if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; gia.corpo?.aspetto?.(s.aspetto); return; } // stessa entità di nuovo: è cambiato l'aspetto
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
+    const vivo = VIVI[s.modello]; if (vivo) { void vivo(s.id).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return c.libera(); a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('persona', s.modello, e)); return; }
     if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
