@@ -99,7 +99,7 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 ## 2.7 Cosa fare a ogni livello
 | Livelli | Dove | Attività principali | Si sblocca |
 |---|---|---|---|
-| 1-15 | Valle di Lumeria (Radura di Selvargenta) | cacce, storia, prime pietre | 5 Via, 10 prova di equitazione, 15 duelli e scambi al mercato |
+| 1-15 | Valle di Lumeria (Radura di Selvargenta) | cacce, storia, prime pietre | 1 scambi, bancarella e mercato, 5 Via, 10 prova di equitazione, 15 duelli |
 | 15-26 | Cedrombra, Tumuli, Gola delle Braci | Cripta, primi rari, Incisioni | 20 Comando e ricerche, 25 cavallo, Frammenti, grado B |
 | 24-36 | Colline di Aurelia (Boschi di Nyxhal) | Miniere, Rocca, prime incursioni | 30 fondare una Compagnia, quarto colpo di combo |
 | 32-46 | Terre di Confine | torri, PvP, Kharzul | 35 cavallo da viaggio, 45 grado A, famigli |

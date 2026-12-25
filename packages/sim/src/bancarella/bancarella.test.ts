@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Comando, Evento, RigaAmico, StatoBancarella } from '@vaelora/protocol';
-import { DATI } from '@vaelora/shared';
+import { caricaMappa } from '@vaelora/mappe';
+import { DATI, spiazzi } from '@vaelora/shared';
 import type { Entita } from '../nucleo.ts';
 import { banco, mappaPiatta } from '../mondo/banco.ts';
 import { creaSimulazione } from '../simulazione.ts';
@@ -24,8 +25,14 @@ test('si apre a Porto Franco: la roba esce dalla borsa, il banco si vede, chi pa
   p.c.x = 4; p.b.eventi.length = 0; p.b.sim.comando(p.c.id, { t: 'interagisci', id: e.id }); const v = p.b.tipo('bancarella').at(-1) as Extract<Evento, { t: 'bancarella' }>; expect([v.di, v.merce!.length]).toEqual(['Aria', 2]);
   expect(p.apri().motivo).toBe('bancarella.gia');
 });
-test('dove non è scritto non si apre: nel Borgo no, nella capitale solo dentro la città', () => {
-  expect(porto({ id: 'valle_lumeria', sicure: [{ x: 0, z: 0, raggio: 50 }] }).apri().motivo).toBe('bancarella.non_qui'); expect(porto({ id: 'colline_aurelia' }).apri().motivo).toBe('bancarella.non_qui'); expect(porto({ id: 'colline_aurelia', sicure: [{ x: 0, z: 0, raggio: 50 }] }).apri().ok).toBe(true);
+test('nel Borgo si apre dal livello 1, ma solo negli spiazzi segnati e dentro la zona sicura', () => {
+  const borgo = { id: 'valle_lumeria', sicure: [{ x: 0, z: -6, raggio: 58 }] }, P = spiazzi('valle_lumeria'); expect(P.length).toBeGreaterThan(0); expect(spiazzi('porto_franco')).toEqual([]);
+  for (const s of P) { expect(Math.hypot(s.x, s.z + 6) + s.raggio).toBeLessThan(58); const p = porto(borgo); p.a.livello = 1; p.a.x = s.x + s.raggio + 0.5; p.a.z = s.z; expect(p.apri().motivo).toBe('bancarella.fuori_spiazzo'); p.a.x = s.x + s.raggio - 0.5; expect(p.apri().ok).toBe(true); }
+  const f = porto(borgo); f.a.x = 0; f.a.z = 200; expect(f.apri().motivo).toBe('bancarella.non_qui');
+  const io = caricaMappa('valle_lumeria'); for (const s of P) for (const q of io.png ?? []) expect(Math.hypot(q.x - s.x, q.z - s.z)).toBeGreaterThan(3);
+});
+test('dove non è scritto non si apre: nella capitale solo dentro la città', () => {
+  expect(porto({ id: 'terre_brace', sicure: [{ x: 0, z: 0, raggio: 50 }] }).apri().motivo).toBe('bancarella.non_qui'); expect(porto({ id: 'colline_aurelia' }).apri().motivo).toBe('bancarella.non_qui'); expect(porto({ id: 'colline_aurelia', sicure: [{ x: 0, z: 0, raggio: 50 }] }).apri().ok).toBe(true);
 });
 test('chi non può aprire: livello, cartello vuoto, merce sbagliata, troppo vicino a un altro banco. La borsa resta com\'era', () => {
   const p = porto(), prima = JSON.stringify(p.a.g!.stato.borsa); p.a.livello = DATI.regole.scambio.dalLivello - 1; expect(p.apri().motivo).toBe('livello'); p.a.livello = 20;

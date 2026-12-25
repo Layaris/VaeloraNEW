@@ -9,16 +9,26 @@ import type { Entita, Salvataggio } from '../nucleo.ts';
 
 /**
  * sparsi: su tutta la mappa, a caccia di 600 mostri.
+ * grande: una mappa finta di 1.024 metri con 40 branchi e 14 Pietre, tutti a caccia attorno ai branchi (docs/PROMPT-PARTE-B-2.md, punto 2).
  * caccia: tutti nello stesso punto contro mostri e una Pietra.
  * mischia: tutti nello stesso punto, metà per regno, tutti contro tutti con abilità ad area. È il caso peggiore: nessuno muore e nessuno si ferma.
  */
-export type Scena = 'sparsi' | 'caccia' | 'mischia';
+export type Scena = 'sparsi' | 'grande' | 'caccia' | 'mischia';
 export interface Misura { passoMs: number[]; codificaMs: number[]; comandiMs: number[]; pacchetti: number; byte: number; eventi: number; byteMassimi: number; colpi: number; secondi: number }
 
 const CLASSI: Classe[] = ['guerriero', 'ninja', 'shura', 'sciamana'], LIVELLO = 30, PUNTO = { x: 35, z: -118 }, CERCHIO = 12, MOSTRI_SPARSI = 600, ROBUSTI = 60, IMMORTALI = 1e4;
 /** ogni quanto un finto decide (secondi) */ const DECIDE = 0.25;
+/** la mappa grande che verrà: qui solo le misure contano */ const GRANDE = { lato: 1024, branchi: 40, quanti: 8, pietre: 14, bordo: 60 };
+/** quattro volte il terreno di oggi: stesse salite, stessa fittezza di ostacoli */
+function mappaGrande(): MappaSim {
+  const m = caricaMappa('valle_lumeria'), c = creaCaso(9), k = GRANDE.lato / m.lato, largo = GRANDE.lato / 2 - GRANDE.bordo, specie = m.branchi.map((b) => b.mostro);
+  const fuori = () => { let p; do p = { x: c.tra(-largo, largo), z: c.tra(-largo, largo) }; while (Math.hypot(p.x, p.z + 6) < 75); return p; };
+  const altri = Array.from({ length: k * k - 1 }, () => m.ostacoli.filter((o) => Math.hypot(o.x, o.z + 6) > 58).map((o) => ({ ...o, ...fuori() }))).flat();
+  return { ...m, lato: GRANDE.lato, altezza: (x, z) => m.altezza(x / k, z / k) * k, ostacoli: [...m.ostacoli, ...altri], pietre: [], branchi: Array.from({ length: GRANDE.branchi }, (_, i) => ({ mostro: specie[i % specie.length]!, ...fuori(), raggio: 14, quanti: GRANDE.quanti })) };
+}
+const sparpagliati = (s: Scena) => s === 'sparsi' || s === 'grande';
 const mappaCon = (scena: Scena): MappaSim => {
-  const m = caricaMappa('valle_lumeria'); if (scena === 'mischia') return { ...m, branchi: [] };
+  if (scena === 'grande') return mappaGrande(); const m = caricaMappa('valle_lumeria'); if (scena === 'mischia') return { ...m, branchi: [] };
   if (scena === 'caccia') return { ...m, branchi: [{ mostro: m.branchi[0]!.mostro, ...PUNTO, raggio: 24, quanti: 60 }, ...m.branchi] };
   const specie = m.branchi.map((b) => b.mostro), c = creaCaso(3), branchi = [...m.branchi]; let n = 0; for (const b of branchi) n += b.quanti;
   for (; n < MOSTRI_SPARSI; n += 5) { const a = c.tra(0, Math.PI * 2), r = c.tra(80, 235); branchi.push({ mostro: c.scegli(specie), x: Math.max(-235, Math.min(235, Math.sin(a) * r)), z: Math.max(-235, Math.min(235, Math.cos(a) * r)), raggio: 12, quanti: 5 }); }
@@ -41,11 +51,13 @@ export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** 
   const finti: { id: IdEntita; e: Entita; preda: Entita | null; n: number; pensa: number; dir: number; fermo: boolean; codifica: ReturnType<typeof creaCodificatore> }[] = [];
   for (let i = 0; i < o.quanti; i++) {
     const s = structuredClone(tipi[i % tipi.length]!); s.stato.regno = o.scena === 'mischia' && (i >> 3) % 2 ? 'umbrar' : 'solenne'; s.stato.nome = 'Finto' + i;
-    if (o.scena === 'sparsi') do { s.x = caso.tra(-240, 240); s.z = caso.tra(-240, 240); } while (Math.hypot(s.x, s.z + 6) < 60);
+    if (o.scena === 'grande') { const b = caso.scegli(m.mappa.branchi), a = caso.tra(0, Math.PI * 2), r = 24 * Math.sqrt(caso.numero()); s.x = b.x + Math.sin(a) * r; s.z = b.z + Math.cos(a) * r; }
+    else if (sparpagliati(o.scena)) { const l = m.mappa.lato / 2 - 16; do { s.x = caso.tra(-l, l); s.z = caso.tra(-l, l); } while (Math.hypot(s.x, s.z + 6) < 60); }
     else { const a = caso.tra(0, Math.PI * 2), r = (o.cerchio ?? CERCHIO) * Math.sqrt(caso.numero()); s.x = PUNTO.x + Math.sin(a) * r; s.z = PUNTO.z + Math.cos(a) * r; }
     const id = sim.entra({ t: 'entra', nome: s.stato.nome, classe: s.stato.classe, corpo: 'm', regno: s.stato.regno }, s);
     finti.push({ id, e: m.giocatori.get(id)!, preda: null, n: 0, pensa: (i % 5) * PASSO, dir: 0, fermo: true, codifica: creaCodificatore() });
   }
+  if (o.scena === 'grande') for (let k = 0; k < GRANDE.pietre; k++) { const b = m.mappa.branchi[k * 2]!; m.s.pietre.faiCadere('branco', b.x + 18, b.z); }
   if (o.scena === 'caccia') m.s.pietre.faiCadere('branco', PUNTO.x, PUNTO.z - 6);
 
   function cerca(f: (typeof finti)[number]): Entita | null {
@@ -56,21 +68,21 @@ export function creaFolla(o: { quanti: number; scena: Scena; seme?: number; /** 
   const robusti = new Set<IdEntita>();
   /** I mostri della prima mappa sono deboli e in mille li finirebbero subito: qui durano molto di più, così il lavoro resta quello di una caccia vera. Dove sono tutti insieme, mostri e Pietra non cadono mai. */
   function rinforza() {
-    const k = o.scena === 'caccia' ? IMMORTALI : ROBUSTI;
+    const forte = (e: Entita) => (o.scena === 'caccia' || (o.scena === 'grande' && e.tipo === 'pietra') ? IMMORTALI : ROBUSTI);   // le 14 Pietre della mappa grande restano in piedi per tutta la misura
     for (const e of m.entita.values()) if ((e.tipo === 'mostro' || e.tipo === 'pietra') && !e.morto) {
-      if (!robusti.has(e.id)) { robusti.add(e.id); e.vitaMax *= k; e.vita *= k; }
+      if (!robusti.has(e.id)) { robusti.add(e.id); const k = forte(e); e.vitaMax *= k; e.vita *= k; }
       if (o.scena === 'caccia' && e.vita < e.vitaMax * 0.7) { e.vitaMax = Math.max(e.vitaMax, 1e7); e.vita = e.vitaMax; }
     }
   }
   /** i comandi di questo passo: quelli che manderebbe una persona con i tasti premuti */
   function comandi() {
-    if (o.scena === 'caccia' || (o.scena === 'sparsi' && m.passo % 10 === 0)) rinforza();
+    if (o.scena === 'caccia' || (sparpagliati(o.scena) && m.passo % 10 === 0)) rinforza();
     for (const f of finti) {
       const { e } = f; if (m.ora < f.pensa) continue; f.pensa += DECIDE; const st = e.g!.stato;
-      if (e.vita < e.vitaMax * 0.6 && o.scena !== 'sparsi' && !e.morto) e.vita = e.vitaMax;    // nella folla nessuno deve cadere: chi cade non costa niente
+      if (e.vita < e.vitaMax * 0.6 && !sparpagliati(o.scena) && !e.morto) e.vita = e.vitaMax;    // nella folla nessuno deve cadere: chi cade non costa niente
       if (e.morto) { sim.comando(f.id, { t: 'rialzati', dove: 'qui' }); continue; }
       if (!f.preda || f.preda.morto || m.entita.get(f.preda.id) !== f.preda || caso.prova(0.03)) f.preda = cerca(f);
-      const b = f.preda, meta = b ?? (o.scena === 'sparsi' ? { x: e.x + Math.sin(f.id * 7 + Math.floor(m.ora / 6)) * 9, z: e.z + Math.cos(f.id * 7 + Math.floor(m.ora / 6)) * 9 } : PUNTO);
+      const b = f.preda, meta = b ?? (sparpagliati(o.scena) ? { x: e.x + Math.sin(f.id * 7 + Math.floor(m.ora / 6)) * 9, z: e.z + Math.cos(f.id * 7 + Math.floor(m.ora / 6)) * 9 } : PUNTO);
       const d = Math.hypot(meta.x - e.x, meta.z - e.z), dir = Math.atan2(meta.x - e.x, meta.z - e.z);
       if (!b || d > 2.4 + (b.raggio - 0.45)) { if (f.fermo || Math.abs(dir - f.dir) > 0.2) { sim.comando(f.id, { t: 'muovi', n: ++f.n, dx: Math.sin(dir), dz: Math.cos(dir), x: e.x, z: e.z }); f.dir = dir; f.fermo = false; } if (d > 7) continue; }
       else if (!f.fermo) { sim.comando(f.id, { t: 'muovi', n: ++f.n, dx: 0, dz: 0, x: e.x, z: e.z }); f.fermo = true; }

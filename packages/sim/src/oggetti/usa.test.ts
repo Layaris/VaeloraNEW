@@ -50,6 +50,13 @@ describe('libri e gradi', () => {
       expect(Math.abs(si / 1500 - su10 / 10)).toBeLessThan(0.04);
     }
   });
+  it('chi è vicino vede se la lettura è riuscita o fallita, e verso quale grado; non resta tra gli effetti accesi', () => {
+    const g = gioco(3, 1e6), e = g.entra('Alba'), vicino = g.entra('Brio'); g.livello(e, 45); g.sim.comando(e.id, { t: 'via', id: 'via_lama' }); const v = e.g!.stato.abilita.find((a) => a.id === RUOTA)!; v.livello = 10; vicino.x = e.x + 5; vicino.z = e.z; for (let i = 0; i < 4; i++) g.sim.passo();
+    for (const [grado, poi, riuscito] of [['C', 'B', false], ['C', 'B', true], ['B', 'A', false]] as const) {
+      v.grado = grado; delete e.g!.oggetti.letture; g.dai(e, 'libro_' + RUOTA); g.m.caso.prova = () => riuscito; g.sim.ritira(vicino.id); expect(g.usa(e, 'libro_' + RUOTA).ok).toBe(true); g.sim.passo(); g.sim.passo();
+      expect(g.sim.ritira(vicino.id).filter((x) => x.t === 'effetto' && x.id === 'lettura')).toEqual([{ t: 'effetto', su: e.id, id: 'lettura', durata: 0, attivo: false, grado: poi, riuscito }]);
+    }
+  });
   it('l’attesa vale anche da scollegati e regge un orologio ripartito da zero', () => {
     const a = gioco(3, 1e6), e = a.entra('Alba'); a.livello(e, 20); a.sim.comando(e.id, { t: 'via', id: 'via_lama' });
     a.m.caso.prova = () => true;

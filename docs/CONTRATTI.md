@@ -126,6 +126,9 @@ Regole da sapere per chi disegna:
 - **Codici via e-mail** (parte B): `codice` accetta `scopo`: `entrare` (se manca) o `cancellare`, che vuole il gettone e l'indirizzo di quel conto (`email_diversa` se non lo è, e la lettera non parte). Un codice vale solo per il suo scopo, sbagli compresi. `cancella` dice `in_gioco` e `bancarella` prima di consumare il codice.
 - 2026-12-24, A avvisa B: ritocco a `packages/mappe`. Tolti i quattro puntoni inclinati del portale, quindi **quattro ostacoli in meno** davanti e dietro i pilastri. I massi grandi a lastra sono diventati tondi (stesso posto e stesso ingombro) e quelli sopra 1 m sono più interrati. Nomi esportati uguali.
 - 2026-12-25, A chiede a B: i nomi sopra la testa devono corrispondere ai modelli. In `content/testi` **"La Bottegaia" sta sopra un uomo e "Il Sarto" sopra una donna**: nella bozza di Daniele si chiamano "Mercante Generale" e "Mercante di Stoffe", proponiamo questi. Se all'unione mancano, li sistema A.
+- 2026-12-25, B: **lettura riuscita o fallita, per chi è vicino** (docs/PROMPT-PARTE-B-2.md, punto 5; solo un'aggiunta). Evento `effetto` con `id: 'lettura'`, `su` = chi legge, `riuscito: true | false` e `grado` = il grado a cui porta (`B` e `A` un libro, `S` una Pietra del Ricordo). Arriva a chi legge e a chi lo vede. È un attimo: `durata: 0` e `attivo: false`, quindi chi tiene gli effetti accesi non deve farci niente; la durata della luce la sceglie la parte A.
+- 2026-12-25, B: **mappa da 1.024 metri** (punto 2). Simulazione, server, mappa piccola e mappa grande leggono `lato` dalla mappa; le posizioni in rete reggono fino a 1.638 metri. La carta disegnata ora ha pixel in proporzione al lato (al massimo 2.560). **Alla parte A**: un 512 fisso resta in `apps/client/src/mondo/materiali.ts` (`textureLod(uAlt, vP.xz/512.+.5`), e la tavola delle quote in `terreno.ts` ha `M = 512` punti: con 1.024 metri diventa un punto ogni 2 metri.
+- 2026-12-25, B: **bancarelle nel Borgo e commercio dal livello 1**. Gli spiazzi sono in `dati/commercio.json`, `bancarella.dove[].posti` (`x`, `z`, `raggio`): piazza a sud (0,5, 15,5, raggio 6) e prato a ovest (-36, -10, raggio 10). Si leggono con `spiazzi(mappa)` e `inSpiazzo(mappa, punto)` di `@vaelora/shared`; fuori risponde `bancarella.fuori_spiazzo`. **Alla parte A**: tenere liberi quei due cerchi (i banchi stanno a 3 metri l'uno dall'altro) e, se piace, un segno a terra. Se il Borgo cambia basta spostare i numeri nei dati; con la mappa da 1.024 metri servirebbe uno spiazzo più largo.
 - 2026-12-25, A chiede a B: nel duello le targhe dei due guerrieri vicini si sovrappongono (vanno sfalsate in altezza) e il riquadro del duello è troppo grande al centro: più piccolo e attaccato in alto. "Round" in italiano diventa "Ripresa". Se all'unione mancano, li sistema A.
 - 2026-12-25, A avvisa B: le persone del Borgo diventano ostacoli (cerchi piccoli) in `packages/mappe`, e arrivano `maestro_vie`, `capitano`, `saggio`, `stalliere` in `valle_lumeria.json`.
 - 2026-12-25, A avvisa B: ritocco a `packages/mappe`. Quattordici alberi cambiano posto o grandezza a mano (`RICOLLOCA`: tre oltre il portale, gli altri nel boschetto davanti al varco), due lanterne e la guardia destra spostate: **i loro ostacoli si spostano con loro**. Numero di alberi e massi uguale, nomi esportati uguali.
@@ -135,7 +138,63 @@ Regole da sapere per chi disegna:
 - **Zone**: va bene `zone: [{ id, nome, livelli, x, z, raggio, libera }]` con gli id `prati`, `cedrombra`, `tumuli`, `braci`, `lago`, `cripta`. Il campo è in `MappaSim`. `libera: false` = prato dei principianti. `caricaMappa` le usa già: appena le scrivi, i prati si prendono da lì; prima nascono dai branchi (`pratiDi`).
 - **Covi**: `covi: [{ x, z, raggio, mostri: [id...], quanti, elite?: id }]`. I mostri si dispongono a squadre di 5, tutto ricompare in 3 minuti. Raggio consigliato 14-18 metri, 15-25 mostri, terreno piano e senza ostacoli dentro.
 - **Pesca, vene, erbe, falò**: `acque: [{ x, z, ambiente: 'lago' }]` (punti di riva a non più di 2 metri dall'acqua), `vene` ed `erbe: [{ cosa, x, z, raggio, quante }]`, `falo: [{ x, z }]`. Identificativi e quantità: li aggiunge qui sotto l'agente dei mestieri.
-- **Luoghi delle missioni** (tracce, galline, orti, carro, tumulo, posto di guardia): li aggiunge qui sotto chi fa le missioni.
+- **Luoghi delle missioni**: tabella qui sotto, campo `luoghi` della mappa.
 - **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
 - **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
 - Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
+
+**Luoghi dei mestieri: identificativi, quantità e distanze (B ad A, 25/12/2026)**. Completa la riga "Pesca, vene, erbe, falò" qui sopra e sostituisce le righe del 24/12 che dicevano i mestieri spenti. Sono **accesi**: appena questi luoghi sono in `valle_lumeria.json` si gioca, non c'è altro da accendere (`provaMestieri` e `dati/proposte/mestieri.json` non esistono più).
+- **Una correzione alla riga qui sopra sulle rive**: il punto di `acque` va **dentro l'acqua**, a 2-4 metri da dove si sta in piedi, non sulla riva: il personaggio si gira verso quel punto e lì cade la lenza. Si pesca da 6 metri al massimo.
+
+| Che cosa | Identificativi esatti | Quanti | Dove (valle da 1.024 metri) | Distanze |
+|---|---|---|---|---|
+| Persona | `pescatore` | 1 | `lago`, sulla riva | entro 15 m dalla prima riva; 2 m liberi attorno, ci si parla da 6 m |
+| Persona | `minatore` | 1 | dove i `prati` finiscono contro la roccia | entro 15 m dalle prime vene di rame; 2 m liberi attorno |
+| Persona | `gioielliere` | 1 | nel Borgo, vicino al Fabbro | dentro la zona sicura; 2 m liberi attorno |
+| `acque` | `ambiente: "lago"` (vale anche per il ruscello; `fiume` e `mare` non hanno ancora pesci) | 6-10, almeno 3 davanti al Pescatore | `lago`, più 1 o 2 lungo il ruscello | 8 m o più tra una e l'altra; riva piana dove si sta in piedi |
+| `vene` | `rame` | 2 zone da 3 vene | vicino al Minatore; bordo di `cedrombra` | `raggio` 8-9 |
+| `vene` | `argento` | 2 zone da 3 | `tumuli` | `raggio` 10-11 |
+| `vene` | `ferro_nero` | 2 zone da 2 | `braci` | `raggio` 9-11 |
+| `erbe` | `salvia_del_borgo` | 2 zone da 4 piante | `prati`, attorno al Borgo | `raggio` 12 |
+| `erbe` | `menta_di_fiume` | 2 zone, 4 e 3 | lungo il ruscello o il `lago`, all'asciutto | `raggio` 9-10 |
+| `erbe` | `radice_di_giada` | 1 zona da 3 | `cedrombra` | `raggio` 12 |
+| `erbe` | `fior_di_brace` | 1 zona da 3 | `braci`, sui pendii dolci | `raggio` 12 |
+| `erbe` | `muschio_lunare` | 1 zona da 2 | `tumuli`, accanto a una rovina | `raggio` 8 |
+| `falo` | nessuno, solo `x` e `z` | 3 | tra Pescatore e strada; dal Minatore; a metà della strada del nord | 3 m liberi attorno: ci si siede in gruppo |
+
+- **Zone di vene ed erbe**: si scrive solo il centro. Dentro il raggio spuntano da sole, a 3 m l'una dall'altra, mai in un ostacolo né su una salita oltre 0,6. Almeno il 60% del cerchio deve essere libero e in piano. Fuori dai covi e dalle radure dei branchi. Vanno bene anche nella zona sicura.
+- **Non aumentare le vene**: con queste quantità la miniera migliore rende circa quanto la caccia. Con più vene, o con due zone dello stesso minerale a meno di 60 m, potrebbe superarla: in quel caso si rimisura prima (`resa.test.ts`).
+- **Controllo già pronto**: `npx vitest run packages/sim/src/mestieri/luoghi.test.ts` legge la mappa vera appena ha `acque` o `vene` e dice quale punto non va.
+- **Per provare subito nella valle di oggi (512 metri)**: coordinate pronte e controllate in `dati/proposte/luoghi-mestieri.json`.
+- Se la mappa ha `acque` ma non tutto il resto, il controllo fallisce: meglio aggiungere tutto insieme.
+
+**Luoghi delle missioni: identificativi, quantità e distanze (B ad A, 25/12/2026)**. In `valle_lumeria.json`: `luoghi: [{ id, x, z, raggio }]`. Più righe con lo stesso `id` = più punti della stessa missione. Il terreno al centro deve essere raggiungibile a piedi e libero per almeno 2 metri. Finché un luogo manca, la sua missione non si mostra: si possono aggiungere uno alla volta.
+
+| `id` | Punti | `raggio` | Dove, dal Borgo (0, 0) | Che cosa disegnare | Missione (livello) |
+|---|---|---|---|---|---|
+| `gallina` | 3 | 2 | `prati`, 40-90 m, lontano dai mostri | niente: le galline sono entità, modello `gallina_nera` | La gallina nera (2) |
+| `manichini` | 5 | 1,5 | nel Borgo, attorno al Maestro d'Armi | cortile con lo spazio per girarci attorno; i manichini sono entità, modello `manichino` | Un manico nuovo (4) |
+| `orti` | 1 | 18 | `prati`, 70-120 m, accanto a un branco di cinghiali | orto recintato, con un lato rotto | Campi sicuri (7) |
+| `posto_guardia` | 1 | 6 | sulla strada per `cedrombra`, 200-280 m | torretta o tenda con una bandiera; ci sta la persona `guardia_lontana` | La lettera (9) |
+| `traccia_pastore` | 3, in ordine | 3 | dal bordo dei `prati` verso `cedrombra`, 40-70 m l'una dall'altra | impronte, un cappello, un cane di pezza: una cosa diversa per punto | Il pastore scomparso (11) |
+| `bastone_pastore` | 1 | 3 | 30-60 m dopo l'ultima traccia, in un luogo riparato | un bastone piantato a terra | Il pastore scomparso (11) |
+| `strada_carro` | 6-12, in ordine | 4 | dal portale al bordo di `cedrombra`, un punto ogni 40 m al massimo | strada larga 4 m, pendenza sotto 0,3; il carro è un'entità, modello `carro` | La strada per Cedrombra (15) |
+| `prova_via` | 1 | 10 | nel Borgo o appena fuori, vicino al Maestro delle Vie | spiazzo tondo e piano, senza ostacoli | La prova della Via (20) |
+| `tumulo_aperto` | 1 | 5 | `tumuli`, lontano dai covi | un tumulo con la lastra spostata | Una bara vuota (20) |
+| `porta_cripta` | 1 | 4 | `cripta` | la scala che scende | Le scale della Cripta (20) |
+| `cassa` | 1 | 2 | `prati`, 65-90 m, accanto al carretto con le botti | niente: la cassa è un'entità, modello `cassa` | La cassa sbagliata (5) |
+| `ceppi` | 6 | 2 | 8-15 m dai punti `pietre` più bassi, due per Pietra | niente: entità, modello `ceppo` (ceppo di quercia bruciato) | Carbone buono (6) |
+| `resina` | 5 | 2 | 2 m da un albero, vicino ai punti `pietre` | niente: entità, modello `resina` (goccia che brilla) | Resina antica (10) |
+| `campo_predoni` | 3, in ordine | 3 | `cedrombra`, dentro il campo dei predoni | un campo: tende, casse, fuoco; i tre biglietti sono entità, modello `biglietto` | Atto 2 (17) |
+
+- Non servono luoghi per: soldati alla prima Pietra e aiuto contro il Lupo Alfa (li fa nascere la simulazione lì vicino), pelli, ossa e faretre (li lasciano i mostri).
+- Serve un punto `pietre` raggiungibile al livello 5 (entro 150 m, con mostri fino al 6 attorno) e un branco di `lupo_alfa` con `unico: true` ai margini dei `prati`.
+- Persona in più: `guardia_lontana`, vicino a `posto_guardia`.
+- Disegnare: modelli nuovi `gallina_nera`, `manichino`, `carro` e due soldati (`soldato_borgo`). Finché mancano devono vedersi lo stesso con un corpo qualsiasi.
+- **Classi e nome**: "Shura" diventa **"Eclissario"** (due arti: ombra e magia bianca). Cambia anche l'identificativo, da `shura` a `eclissario`, dappertutto in una volta sola: lo fa la B e qui sotto scrive quando è nel ramo. Fino ad allora usa ancora `shura`.
+- **Solo Solenne**: per ora si creano personaggi soltanto di Solenne; il codice di Umbrar resta, spento.
+- **Aggiunte di chi fa le missioni (B, 25/12/2026)**: le ultime quattro righe della tabella (`cassa`, `ceppi`, `resina`, `campo_predoni`) sono nuove. `tumulo_aperto`: meglio 3 righe in ordine, a 2-4 metri l'una dall'altra (la lastra, la bara vuota, una lanterna ancora tiepida); con una sola gli indizi si mettono da soli attorno al centro.
+- **Le cose da toccare** arrivano come `png` con `appare`, solo a chi ha la missione, e se ne vanno con `sparisce`. Modelli: `gallina_nera`, `manichino`, `cassa`, `ceppo`, `resina`, `traccia`, `bastone`, `biglietto`, `indizio`, `porta_antica`, `cerchio_ombra`, `carro`, `soldato_borgo`. Finché un modello manca l'interfaccia mostra un segno e il nome in quel punto. L'Ombra del Maestro (`prova_via`) è un mostro con `nome` "Ombra del Maestro" e il modello di un ossuto: basta una tinta scura e trasparente.
+- **Per provare subito nella valle di oggi (512 metri)**: coordinate libere e raggiungibili per ogni id in `dati/proposte/luoghi-missioni.json` (le usano solo le prove).
+- **Mostri**: per quelli con un modello pronto che non hanno ancora un branco c'è `apparizioni: [{ mostro, x, z, raggio, quanti, ricompare }]` (campo facoltativo della mappa; `comparse` è già usato per le persone): arrivano solo quando si avvicina chi ha la missione e smettono da soli appena c'è un branco di quel mostro. Servono `lupo_alfa`, `ossuto_errante`, `arciere_osso`, `guardiano_osso`, `lupo_ombra`, `ossuto_tumuli`, `predone_bosco`, `predone_arciere` (vicino a `campo_predoni`) e `varro`.
+- **Persone delle missioni**: `capitano`, `saggio`, `maestro_vie`, `stalliere`, `pescatore`, `guardia_lontana`, oltre a quelle che ci sono già. Con lo Stalliere e il Pescatore si accendono da sole "Il primo cavallo" e "La prima lenza".

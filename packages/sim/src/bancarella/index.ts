@@ -1,7 +1,7 @@
-// BANCARELLE (docs/13.2): si apre a Porto Franco e nelle capitali, resta aperta 24 ore anche se il padrone se ne va, chi passa guarda e compra.
+// BANCARELLE (docs/13.2): si apre a Porto Franco, nelle capitali e negli spiazzi del Borgo, resta aperta 24 ore anche se il padrone se ne va, chi passa guarda e compra.
 // La roba esce dalla borsa quando si apre e sta in stato.bancarella: non è mai in due posti. Ogni cambio si annuncia, perché il server lo salvi subito.
 import type { Oggetto, StatoBancarella, Vendita } from '@vaelora/protocol';
-import { DATI, oraItaliana } from '@vaelora/shared';
+import { DATI, inSpiazzo, oraItaliana } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, PezzoScambiato, SistemaBancarelle } from '../nucleo.ts';
 import { copia, metti, origine } from '../oggetti/borsa.ts';
 import { battezza, type Esito, no, privato, unaVolta, VICINO_AL_PNG } from '../oggetti/privato.ts';
@@ -66,7 +66,7 @@ export function creaBancarelle(m: Mondo, canale?: number): SistemaBancarelle {
   function apri(e: Entita, c: C): Esito {
     const st = e.g!.stato, vecchia = st.bancarella;
     if (suo(e)) return no('bancarella.gia'); if (altrove(e)) return no('bancarella.altrove'); if (vecchia?.merce.length) return no('bancarella.da_riprendere');
-    if (!inCitta(m, e)) return no('bancarella.non_qui'); if (e.livello < DAL) return no('livello'); if (m.s.combattimento.inCombattimento(e)) return no('scambio.combattimento');
+    if (!inCitta(m, e)) return no('bancarella.non_qui'); if (!inSpiazzo(m.mappa.id, e)) return no('bancarella.fuori_spiazzo'); if (e.livello < DAL) return no('livello'); if (m.s.combattimento.inCombattimento(e)) return no('scambio.combattimento');
     const scritta = typeof c.scritta === 'string' ? c.scritta.trim().slice(0, SCRITTA) : '', banco = c.banco ?? 0, colore = c.colore ?? 0; if (!scritta) return no('bancarella.scritta_vuota'); if (!B.banchi[banco] || !B.colori[colore]) return no('non_valida');
     const posti = vecchia?.posti ?? B.oggetti; if (!Array.isArray(c.merce) || !c.merce.length) return no('bancarella.vuota'); if (c.merce.length > posti) return no('bancarella.piena');
     if (m.vicine(e.x, e.z, SPAZIO, 'png').length) return no('bancarella.troppo_vicino');

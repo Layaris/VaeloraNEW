@@ -1,0 +1,38 @@
+{
+ "_nota": "Dove mettere i mestieri nella Valle di Lumeria COM'È OGGI (512 metri). Il gioco non legge questo file: lo usano le prove. La parte A copia i quattro elenchi e le tre persone in packages/mappe/src/valle_lumeria.json (docs/CONTRATTI.md): da quel momento i mestieri si fanno nel gioco. Quando la valle cresce si spostano: valgono le distanze scritte nei contratti.",
+ "png": [
+  { "id": "pescatore", "x": 12, "z": -61, "dir": 0.4 },
+  { "id": "minatore", "x": -38, "z": -58, "dir": 0.6 },
+  { "id": "gioielliere", "x": -8.4, "z": 6.8, "dir": 1.7 }
+ ],
+ "acque": [
+  { "x": 16, "z": -65.2, "ambiente": "lago" },
+  { "x": 24, "z": -65.7, "ambiente": "lago" },
+  { "x": 32, "z": -67, "ambiente": "lago" },
+  { "x": 48, "z": -71, "ambiente": "lago" },
+  { "x": -12, "z": -70.4, "ambiente": "lago" },
+  { "x": -36, "z": -78.4, "ambiente": "lago" }
+ ],
+ "vene": [
+  { "cosa": "rame", "x": -36, "z": -63, "raggio": 8, "quante": 3 },
+  { "cosa": "rame", "x": -60, "z": -120, "raggio": 9, "quante": 3 },
+  { "cosa": "argento", "x": -124, "z": -160, "raggio": 11, "quante": 3 },
+  { "cosa": "argento", "x": 86, "z": -192, "raggio": 10, "quante": 3 },
+  { "cosa": "ferro_nero", "x": 142, "z": -192, "raggio": 11, "quante": 2 },
+  { "cosa": "ferro_nero", "x": 2, "z": -210, "raggio": 9, "quante": 2 }
+ ],
+ "erbe": [
+  { "cosa": "salvia_del_borgo", "x": -30, "z": -40, "raggio": 12, "quante": 4 },
+  { "cosa": "salvia_del_borgo", "x": 40, "z": -45, "raggio": 12, "quante": 4 },
+  { "cosa": "menta_di_fiume", "x": 60, "z": -66, "raggio": 10, "quante": 4 },
+  { "cosa": "menta_di_fiume", "x": -20, "z": -66, "raggio": 9, "quante": 3 },
+  { "cosa": "radice_di_giada", "x": 60, "z": -100, "raggio": 12, "quante": 3 },
+  { "cosa": "fior_di_brace", "x": 100, "z": -130, "raggio": 12, "quante": 3 },
+  { "cosa": "muschio_lunare", "x": -34, "z": -100, "raggio": 8, "quante": 2 }
+ ],
+ "falo": [
+  { "x": 7, "z": -57 },
+  { "x": -34, "z": -55 },
+  { "x": -14, "z": -150 }
+ ]
+}

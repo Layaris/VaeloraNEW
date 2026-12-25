@@ -49,3 +49,11 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
 - Libri per grado: "10 e 10 ma che possono fallire e" (frase interrotta: mancano la probabilità e che cosa succede al libro).
 - Risposta alle sei scelte (02:36 UTC, chat del progetto): "Per i libri fai come hai detto, pezzi rari delle pietre, non ho ben capito, ma fai tu, commercio fallo partire dal livello 1 anche la bancarella. Il 4 duali tra vie vedi tu. 5 sì, va bene. Sei per ora va bene, poi dopo vediamo se cambiarlo. Parti a sviluppare tutto con 6 agenti e intanto lasciami il prompt aggiornato". Libri: 7 su 10 verso B, 5 su 10 verso A, il libro si consuma, il grado non scende. Pietre: 2/4/6/8%. Fendente del Sole 3,1. Punto 5: mestieri in versione piccola. Punto 6: storia e circa 60 missioni.
+
+**Decisioni di Daniele, 25/12/2026 (02:51 UTC, chat del progetto)**
+- La classe "Shura" si chiama **Eclissario**, con due arti: ombra e magia bianca.
+- **Armi**: Guerriero spade e spadoni; Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci); Sciamano solo ventaglio e campana; Eclissario solo spade. I numeri nuovi si propongono a lui prima.
+- **Per ora solo il regno di Solenne.**
+- Ha dato l'ok a unire la **pull request 1**: la unisce la parte A dopo i controlli, la B no.
+- 02:53 UTC: le correzioni che ha già chiesto restano valide; se qualcosa le contraddice non si cambia, si dice a lui.
+

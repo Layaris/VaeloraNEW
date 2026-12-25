@@ -16,7 +16,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 8 | Vendere e scambiare fin dall'inizio | B, poi A | sì |
 | 9 | Il limite del 20% per uccisione | B | sì |
 | 10 | Livello 100 | B | no |
-| 11 | Pesca, miniera ed erbe nella prima mappa | A e B | sì |
+| 11 | Pesca, miniera ed erbe nella prima mappa (**nel gioco**, mancano i luoghi) | A e B | sì |
 | 12-20 | Cose più piccole | | |
 | 21 | Duelli: le misure che mancano | B | sì |
 | 22 | Cavalcatura: quello che manca | B, poi A | sì |
@@ -202,7 +202,7 @@ Tre stadi per ogni famiglio (stessa figura, proporzioni e particolari che cambia
 ---
 
 ## 4. Più mostri nella prima mappa
-**DA APPROVARE** · Chi: B dati e regole; A posti e modelli
+**APPROVATO il 25/12/2026** ("Sì, aggiungili"). Fatto: dati, nomi, comportamenti e 20 corpi (in attesa del revisore). Mancano: iena, predoni, bruti, e i branchi sulla mappa (tabella in `docs/PROMPT-PARTE-A.md`, 3 B) · Chi: B dati e regole; A posti e modelli
 
 **Com'è adesso**: 30 specie nei dati (26 nella Valle e 4 nella Cripta); nella mappa vera se ne vedono 5. Nell'altro gioco 58 ([Yongan](https://en-wiki.metin2.gameforge.com/index.php/Yongan)).
 **Proposta**: arrivare a **63**, aggiungendo 33 varianti nostre che riusano i corpi già fatti con taglia, colore, armi e comportamento diversi.
@@ -319,7 +319,7 @@ L'economia regge: il guadagno resta dentro il +50% previsto per oggetti e Pietre
 ---
 
 ## 8. Vendere e scambiare fin dall'inizio
-**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), in costruzione · Chi: B; A la bancarella
+**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), nel gioco · Chi: B; A la bancarella
 
 **Com'è adesso**: lo scambio parte dal 15, le bancarelle sono previste più avanti e lontano dal Borgo. Ma i libri di altre classi cadono dal 5.
 **Proposta**: scambio dal **5**; bancarella nel Borgo dal **10**; il Saggio cambia **5** libri per 1 a scelta invece di 3, perché convenga prima cercare un altro giocatore. Contro i truffatori: tetto di 100.000 Aurei al giorno per i primi 3 giorni di un conto.
@@ -359,14 +359,14 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 ---
 
 ## 11. Pesca, miniera ed erbe nella prima mappa
-**APPROVATO da Daniele il 25/12/2026** (versione piccola), in costruzione · Chi: B regole, dati e finestre; A luoghi, modelli e gesti
+**APPROVATA (Daniele, 25/12/2026: "5 sì, va bene") · NEL GIOCO la parte B** · Chi: B regole, dati, finestre, icone e modelli; A luoghi sulla mappa, persone e gesti
 
 **Com'è adesso**: scritte in `docs/14`, nel gioco niente. Livelli scritti: pesca 10, erbe 15, miniera 20 (là pesca e miniera dal 30: [Fishing](https://en-wiki.metin2.gameforge.com/index.php/Fishing), [Mining](https://en-wiki.metin2.gameforge.com/index.php/Mining)).
 **Proposta**: subito una versione piccola nella Valle: il lago con il Pescatore, **6 pesci** e 2 esche; **3 minerali** (rame, argento, ferro nero) nei Tumuli e nella Gola; **5 erbe**; il falò. Canna e piccone hanno 5 gradi, il miglioramento riesce sempre.
 **Perché**: Daniele li ha chiesti. Lì canna e piccone migliorano con il 39% di riuscita: da noi conta il tempo dato, non la fortuna.
 **Che cosa cambia**: c'è qualcosa di bello da fare quando non si vuole combattere, e da lì vengono Anello del Giuramento e Sale dell'Espiazione.
 
-**Già costruito e spento** (24/12): regole, prova di mano, vene, erbe, cucina e finestre funzionano nelle prove. Mancano solo i numeri, che stanno tutti in `dati/proposte/mestieri.json`: con il sì si copiano in `dati/mestieri.json` e i mestieri si accendono. I principali:
+**Acceso il 25/12**: i numeri stanno in `dati/mestieri.json`. Nella Valle si vedrà appena la mappa avrà i luoghi: l'elenco pronto è in `dati/proposte/luoghi-mestieri.json` e in fondo a `docs/CONTRATTI.md`; fino ad allora si prova con quelli (`packages/sim/src/mestieri/giro.test.ts`, dal primo Aureo alla vendita). I principali:
 
 | Che cosa | Proposta | Perché |
 |---|---|---|
@@ -381,6 +381,19 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 | Cucina | 4 ricette: +5% vita, +8% vita, +5% corsa, +10% esperienza dai mostri, 30 minuti | l'ultimo valore è già scritto in `docs/14.5` |
 
 **Restano fuori** perché il documento non dice abbastanza: ora e tempo preferiti dei pesci (nel gioco non c'è ancora un orologio del giorno), conchiglie e perle, oggetti strani pescati, se i mestieri danno esperienza (`docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come).
+
+**Quanto rendono** (misurato il 25/12 con una mano media che lavora un'ora vera nella Valle con i luoghi proposti, `MISURE=1 npx vitest run packages/sim/src/mestieri/resa.test.ts`). Caccia = Aurei all'ora dello stesso livello in `docs/13.1`:
+
+| Mestiere | Livello | Venduto al mercante | A prezzo pieno, tra giocatori |
+|---|---|---|---|
+| Pesca, canna 1 senza esca | 10 | 22% della caccia | 110% |
+| Pesca, canna 2 | 15 | 12% | 72% |
+| Pesca, canna 3 | 20 | 14% | 89% |
+| Pesca, canna 4 | 26 | 10% | 59% |
+| Erbe | 15 | 22% | 108% |
+| Miniera, piccone 1 / 2 / 3 | 20 / 22 / 26 | 14 / 22 / 26% | 68 / 112 / 132% |
+
+È l'idea di `docs/30.5`: chi vende agli altri guadagna circa come a caccia, chi vende al mercante molto meno. **Prezzi corretti dopo la misura** (nella tabella approvata non c'erano): i pesci delle canne alte rendevano sempre meno (al 26 il 27% della caccia) e il ferro nero troppo (149%). Persico 300 → 400, Anguilla 600 → 1.500, Luccio 1.500 → 5.000, Pesce Lanterna 6.000 → 40.000, Rame 60 → 100, Argento 140 → 120, Ferro Nero 300 → 180.
 
 ---
 
@@ -542,13 +555,13 @@ La parte scritta è nel gioco: menu sugli altri giocatori, equipaggiamento da gu
 ## 26. Bancarelle e mercato: quello che manca
 **DA APPROVARE** · Chi: B; A i banchi
 
-La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capitale, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
+La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco, la capitale e il Borgo, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
 
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | quanto costa passare da 40 a **80 oggetti** | spento | 500.000 Aurei, una volta sola | circa due ore e mezza di caccia al livello 30 (STIMATO); si paga una volta e toglie Aurei dal gioco |
-| la bancarella **nel Borgo** (punto 8) | spenta: basta una riga nei dati | sì, in uno spiazzo segnato, non in tutta la zona sicura | senza un posto segnato coprirebbero il Fabbro e il portale |
-| da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
+| la bancarella **nel Borgo** (punto 8) | **approvata, nel gioco**: due spiazzi segnati sulla mappa, la piazza a sud (raggio 6 m) e il prato a ovest (10 m) | - | senza un posto segnato coprirebbero il Fabbro e il portale. Ci stanno circa 55 banchi per canale: con mille persone sono pochi, con la mappa da 1.024 metri serve uno spiazzo più largo |
+| da che livello | **1, come lo scambio (approvato)** | - | una regola sola da ricordare |
 | i **colori** delle stoffe | sei, scelti da noi: rosso, blu, verde, ocra, viola, panna | va bene così | docs/13.2 dice "scegli i colori", non quali |
 | quanto è lungo il **cartello** | 32 lettere, scelte da noi | va bene così | di più non si legge sopra il banco, soprattutto sul telefono |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
@@ -556,7 +569,7 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 ### Cerca al mercato: costruito, cinque cose da confermare
 | Domanda | Com'è adesso | Proposta |
 |---|---|---|
-| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco e la capitale. **Nel Borgo no** | anche dal Borgo, appena si decide il punto 8 |
+| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco, la capitale e, dal 25/12, tutto il Borgo | va bene così |
 | prezzo medio di che cosa | un pezzo dello stesso oggetto e dello stesso grado; rarità e Incisioni non contano | va bene così: con le Incisioni ogni pezzo è diverso e la media non direbbe niente |
 | roba dell'altro regno | si vede e si compra solo se la bancarella è a Porto Franco e anche chi compra è lì | va bene così: "l'unico posto dove i due regni commerciano" |
 | chi è in silenzio in chat | non può aprire una bancarella, perché il cartello è un testo. Quella già aperta resta | va bene così |
@@ -707,8 +720,8 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 ### Bancarella e mercato
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
-| Bancarella | dal livello 15; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
-| Mercato | solo da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
+| Bancarella | dal livello 1, nel Borgo solo in due spiazzi; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
+| Mercato | dal Borgo, da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
 
 ### Folla e canali
 | Che cosa | Com'è adesso nel gioco |

@@ -129,4 +129,19 @@ describe('partenze, arresti e giri del guerriero', () => {
   it('frenando la spada torna davanti girando all\'esterno della gamba, in due o tre decimi, senza passare fra le gambe', () => {
     for (const mol of [1, 0.25]) for (const all of [false, true]) for (let k = 0; k < 6; k++) { const s = scena(), dove = `${mol} ${all} ${k}`; s.p.allerta = all; s.v.moltiplicatore = mol; s.v.dz = 1; s.passo(1.2 + k * 0.11); s.v.dz = 0; let t = 0, davanti = 0, prima = 999; s.passo(0.5, () => { t += PASSO_MOTO; const l = verso(s)[2], g = (Math.atan2(-l.x, l.z) * 180) / Math.PI; if (!davanti && t < 0.2) { expect(g, `${dove}: sempre dal lato della spada a ${t.toFixed(2)}`).toBeGreaterThan(0); if (prima < 900) expect(prima - g, dove).toBeLessThan(32); } prima = g; if (!davanti && g < 40) davanti = t; }); expect(davanti, `${dove}: davanti`).toBeGreaterThan(0.17); expect(davanti, `${dove}: davanti`).toBeLessThan(0.32); }
   });
+  const ruotaOsso = (s: ReturnType<typeof scena>, n: string) => new THREE.Quaternion().setFromRotationMatrix((s.p as unknown as { ossa: Map<string, THREE.Bone> }).ossa.get(n)!.matrixWorld);
+  it('caricando un colpo, anche se intanto lo colpiscono, la lama non si ribalta: la mano gira al massimo 31 gradi per fotogramma', () => {
+    for (const nome of ['attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5']) for (const z of [0, 2, -2]) for (const quando of [0, 0.05]) {
+      const s = scena(); s.p.allerta = true; s.passo(1); let taglia = false, tagliava = false; s.p.evento = (n) => { if (n === 'scia_inizio') taglia = true; }; s.p.mossa(nome, MOSSE[nome].durata); s.passo(quando); if (z) s.p.colpitoDa({ x: 0, z }, false);
+      let prima = ruotaOsso(s, 'hand_r'); s.passo(0.25, () => { const o = ruotaOsso(s, 'hand_r'); if (!taglia && !tagliava) expect(o.angleTo(prima) * 57.3, `${nome} ${z} ${quando}`).toBeLessThan(31); tagliava = taglia; prima = o; });
+    }
+  });
+  it('dopo un colpo pesante l\'attacco riprende senza strappi: il busto non gira più in fretta che nell\'attacco intero', () => {
+    const massimo = (nome: string, ritardo: number) => { const s = scena(); s.p.allerta = true; s.passo(1); if (ritardo >= 0) { s.p.colpitoDa({ x: 0, z: 2 }, true, true); s.passo(ritardo); } s.p.mossa(nome, MOSSE[nome].durata); let prima = ruotaOsso(s, 'spine_03'), m = 0; s.passo(0.55, () => { const o = ruotaOsso(s, 'spine_03'); m = Math.max(m, o.angleTo(prima) * 57.3); prima = o; }); return m; };
+    for (const nome of ['attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5']) { const intero = massimo(nome, -1); for (const r of [0.07, 0.12, 0.15, 0.2, 0.25, 0.3]) expect(massimo(nome, r), `${nome} ordinato dopo ${r} s`).toBeLessThan(intero + 5); }
+  });
+  it('partendo di corsa il piede che arriva scende e si pianta: non sfiora terra correndo', () => {
+    for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, -0.7]]) { const s = scena(); s.passo(1); s.v.dx = dx; s.v.dz = dz; const q = s.p as unknown as { piedi: { pianta: THREE.Bone; fermo: boolean }[] }, dove = (j: number) => new THREE.Vector3().setFromMatrixPosition(q.piedi[j].pianta.matrixWorld); s.passo(0.1); let prima = [dove(0), dove(1)]; const sfiora = [0, 0];
+      s.passo(0.9, () => { const o = [dove(0), dove(1)]; for (const j of [0, 1]) sfiora[j] = !q.piedi[j].fermo && o[j].y < 0.028 ? sfiora[j] + Math.hypot(o[j].x - prima[j].x, o[j].z - prima[j].z) : 0; prima = o; expect(Math.max(...sfiora), `${dx} ${dz}`).toBeLessThan(0.05); }); }
+  });
 });

@@ -32,7 +32,7 @@ describe('folla', () => {
     expect(tanta.colpi).toBeGreaterThan(poca.colpi * 1.5); expect(tanta.kB / poca.kB).toBeLessThan(2); expect(tanta.kB).toBeLessThan(18); expect(tanta.pacchetti).toBeGreaterThan(9);
   }, 120_000);
 
-  it.each<[Scena, number]>([['sparsi', 60], ['caccia', 60], ['mischia', 100]])('%s: mille persone, passo e codifica con margine largo', (scena, limite) => {
+  it.each<[Scena, number]>([['sparsi', 60], ['grande', 60], ['caccia', 60], ['mischia', 100]])('%s: mille persone, passo e codifica con margine largo', (scena, limite) => {
     // Misurati circa 15, 15 e 40 ms (node tools/b/folla.mjs --processore); prima delle ottimizzazioni 70, 221 e oltre 300. Il limite serve a fermare un ritorno indietro, non a dare un voto alla macchina.
     const f = creaFolla({ quanti: 1000, scena, orologio: calcolo }); let ms = Infinity;
     for (let prova = 0; prova < 3 && ms > limite / 2; prova++) { const m = f.misura(1, prova ? 0 : 2); ms = Math.min(ms, mediana(m.codificaMs.map((c, i) => c + (m.passoMs[i * 2]! + m.passoMs[i * 2 + 1]!) / 2))); }
