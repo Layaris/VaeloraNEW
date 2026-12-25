@@ -12,7 +12,7 @@ import type { Costruttore } from './telaio.ts';
 const FOGLIO = `
 /* mentre si pesca, si scava o si coglie restano la propria vita, il cerchio e Smetti: tutto il resto torna alla fine, o al primo colpo preso */
 .in-mano>.hud>*:not(.io),.in-mano>*:not(.hud,.mano,.finestre,.scheda-volante,.chiuso){visibility:hidden!important;pointer-events:none!important}.in-mano>.hud>*:not(.io) *,.in-mano>*:not(.hud,.mano,.finestre,.scheda-volante,.chiuso) *{visibility:hidden!important;pointer-events:none!important}
-.mano{position:absolute;z-index:16;left:50%;top:50%;transform:translate(-50%,-46%);display:none;justify-items:center;gap:7u;pointer-events:none;text-align:center}
+/* in alto a sinistra, sotto ritratto ed effetti: al centro stanno la persona e il galleggiante, e si devono vedere (docs/37) */.mano{position:absolute;z-index:16;left:calc(16u + var(--sl));top:calc(122u + var(--st));display:none;justify-items:center;gap:7u;pointer-events:none;text-align:center}
 .mano.si{display:grid}.mano canvas{width:316u;height:316u;touch-action:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 5u 16u #000c)}
 .mano p{margin:0;padding:3u 14u;font:600 18u Cinzel,serif;color:#fff0c8;background:#120d0ad0;text-shadow:0 1u 3u #000}.mano p.allarme{color:#ffb347;font-size:26u}
 .mano .bt{pointer-events:auto;width:auto;min-width:120u}
@@ -32,7 +32,7 @@ const FOGLIO = `
 .mestiere .ingr{display:flex;flex-wrap:wrap;gap:6u}.mestiere .ingr :is(button,span){position:relative;width:max(58u,44px);height:max(58u,44px);padding:3u;background:#0f0a07;border:1.5u solid #57482f}.mestiere .ingr button{cursor:pointer}.mestiere .ingr :is(button,span) canvas{width:100%;height:100%;display:block}.mestiere .ingr :is(button,span) b{position:absolute;right:3u;bottom:1u;font-size:14u;color:#fff;text-shadow:0 1u 2u #000,0 0 3u #000}.mestiere .ingr .spento{opacity:.35}.mestiere .ingr .poco b{color:#ff9a86}.mestiere .ingr .basta b{color:#a8f08a}
 .mestiere .ingr.piccoli{gap:4u;margin-top:3u}.mestiere .ingr.piccoli span{width:36u;height:36u;padding:1u}
 .mestiere .pentola{min-height:76u;align-items:center;justify-content:center;padding:8u;border:1.5u solid #6e5a38;outline:1.5u solid #000;background:radial-gradient(ellipse at 50% 120%,#7a2c0a90,#0a0705 70%)}
-.tocco:not(.verticale) .mano{transform:translate(-50%,-51%);gap:3u}.tocco:not(.verticale) .mano canvas{width:236u;height:236u}.tocco:not(.verticale) .mano p{font-size:16u}.verticale .mano{top:43%;left:38%}.verticale .mano canvas{width:268u;height:268u}.verticale .mano p{font-size:15u;padding:3u 8u;white-space:nowrap}.verticale .album canvas{width:62u;height:62u}
+.tocco .mano{left:calc(6u + var(--sl));top:calc(76u + var(--st))}/* di lato lo schermo è basso: la barra e Smetti stanno sulla stessa riga */.tocco:not(.verticale) .mano.si{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3u 6u;width:232u}.tocco:not(.verticale) .mano canvas{width:212u;height:212u;margin:0 10u}.tocco:not(.verticale) .mano p{font-size:16u}.tocco:not(.verticale) .mano .presa{width:112u}.tocco:not(.verticale) .mano .bt{min-width:96u}/* dritto: il cerchio a sinistra, scritta e Smetti di fianco, così sotto resta libero */.verticale .mano.si{grid-template-columns:auto auto;column-gap:8u;align-content:start}.verticale .mano canvas{width:206u;height:206u;grid-row:1/6}.verticale .mano>:not(canvas){grid-column:2;align-self:center}.verticale .mano p{font-size:16u;padding:4u 6u;max-width:158u}.verticale .mano .presa{width:140u}.verticale .album canvas{width:62u;height:62u}
 .tocco:not(.verticale) .album{grid-template-columns:repeat(6,minmax(0,1fr))}`;
 const stile = () => { if (document.getElementById('stile-mestieri')) return; const s = document.createElement('style'); s.id = 'stile-mestieri'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
 const VUOTO: StatoMestieri = { canna: 0, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] };
@@ -87,7 +87,7 @@ export const mestieri: Costruttore = (cx, f, dati = 'pesca') => {
   disegna(); void f; return { titolo: t('mestiere.' + dati), larga: 460, nodo, aggiorna(c) { if (c.has('borsa') || c.has('aurei') || c.has('mestieri') || c.has('livello')) disegna(); } };
 };
 
-/** Le prove di mano: un cerchio al centro dello schermo. */
+/** Le prove di mano: un cerchio in alto a sinistra, lontano dalla persona e dal galleggiante. */
 export function creaMani(cx: Contesto) {
   stile(); const tela = el('canvas'), scritta = el('p'), riempi = el('i'), presa = el('div', 'presa', riempi), colpetti = el('div', 'battute'), n = el('div', 'mano', tela, scritta, presa, colpetti, bottone(t('mestiere.smetti'), () => cx.invia({ t: 'mestiere', fai: 'smetti' }))), carta = el('div', 'pescato targa'), x = tela.getContext('2d')!; tela.width = tela.height = L; cx.radice.append(n, carta);
   let pesca: StatoPesca | null = null, scavo: StatoScavo | null = null, pronto = 0, daPronto = 0, lenza = 0, verso: number | null = null, mandato: number | null = null, mandatoA = 0, ultima = 0, colpito = -1, cartaFino = 0, dentro = 0, colpi: Colpo[] = [], che = '', pianta: HTMLCanvasElement | null = null;
