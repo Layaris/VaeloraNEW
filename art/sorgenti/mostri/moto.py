@@ -40,7 +40,7 @@ def simula(dove, pose, ossa, gruppi):
                     u = (s + 1) / SOTTO; M = A[f0] * (1 - u) + A[f] * u; te = pt @ M[:3, :3].T + M[:3, 3]; lam = molle(clip, (f0 * (1 - u) + f * u) / (F - 1)); dt = 1 / HZ / SOTTO
                     if x is None: x = te.copy(); xp = te.copy()
                     v = (x - xp) * att ** (1 / SOTTO * 6 / 6); terra = x[:, 1] <= rr + .002; v[terra] *= .80; xp = x.copy(); tt = (k + u) / HZ; w = aria * np.array([np.sin(tt * 2 * np.pi * (round(d['fine'] * .5) or 1) / d['fine']), 0, .6 * np.sin(tt * 2 * np.pi * (round(d['fine'] * .75) or 1) / d['fine'] + 1)]) if clip.startswith('fermo') else np.array([0, 0, -aria * {'cammina': 1.2, 'corre': 3.5}.get(clip, 0)])
-                    x = x + v + (np.array([0, G, 0]) + w) * dt * dt; x[0] = te[0]
+                    x = x + v + (np.array([0, G * g.get('peso', 1.), 0]) + w) * dt * dt; x[0] = te[0]
                     for _ in range(8 if n > 1 else 3):
                         for i in range(n):
                             e = x[i + 1] - x[i]; h = np.linalg.norm(e) or 1e-6; q = e * (1 - L[i] / h)

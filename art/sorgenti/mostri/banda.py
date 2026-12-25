@@ -13,9 +13,10 @@ from posa import Solutore, asse
 from corpo import due
 from sartoria import *
 from sartoria import G_, U_
+import guardaroba as GU
 
 # ---------------------------------------------------------------- il corpo sta dritto a riposo, solo le dita sono già chiuse sull'impugnatura
-ASTA = dict(predone=.0165, bruto=.0215); DITO = dict(predone=.0085, bruto=.0115)      # presa sottile e presa grossa: raggio di ciò che si impugna e metà di un dito. Le dita si fermano quando toccano
+ASTA = dict(predone=.0165, predona=.0160, bruto=.0215, gobbo=.0215); DITO = dict(predone=.0085, predona=.0078, bruto=.0115, gobbo=.0115)      # presa sottile e presa grossa: raggio di ciò che si impugna e metà di un dito. Le dita si fermano quando toccano
 def impugnatura(o, P, k, r):
     """Centro e asse del manico nel pugno: appoggiato al palmo, sotto le nocche."""
     H, M, I, G = (np.array(o[n + k][1]) for n in ('hand_', 'middle_01_', 'index_01_', 'pinky_01_')); dm = norm(M - H); lat = norm(I - G); lat = norm(lat - dm * (lat @ dm)); n = np.cross(dm, lat) * (1 if k == 'l' else -1); sp = np.linalg.norm(M - H) * .14; return M - dm * .006 + n * (r + sp), lat, n, dm
@@ -92,6 +93,7 @@ mat('banda_mano', lambda r: (lambda d: {**d, 'r': np.clip(d['r'] + .08, .66, 1)}
 def pelo_(r):
     d = TR.d_capelli(r); k = d['c'].mean(-1, keepdims=True); v = np.clip(r.V / r.H, 0, 1)[..., None]; k = k / max(np.percentile(k, 90), 1e-3); d['c'] = np.clip(k, 0, 1.4) * TR.V_a(.43, .32, .225) * (.48 + .77 * v); d['r'] = np.full(d['r'].shape, .92); a = TR.sfoca(d['a'].astype(float), max(1., r.w / 6 * .014)) > .50; q, n_ = ndimage.label(a); g = np.bincount(q.ravel()); g[0] = 0; d['a'] = (a & (g[q] > .02 * a.sum())).astype(float); return d      # via i peli sottilissimi: da lontano erano puntini neri
 mat('banda_pelo', pelo_, 5.5); mat('banda_cuoio_pelo', lambda r: (lambda d: {**d, 'c': d['c'] * TR.V_a(.66, .57, .48)})(TR.cuoio(r, '#3a2a1e', .3, .9)), .5)
+GU.materiali(mat, TINTI, spenta)
 def tinta_unica(f, chiave):
     """Viso, collo, petto e mani escono da pitture diverse: qui il mezzo tono di ognuna torna alla stessa tinta, e alla giunta del collo coincidono."""
     def g(r):
@@ -117,6 +119,12 @@ scheda('predone', 'passante_a', {'head/head-rectangular': .26, 'head/head-diamon
     corpo={**MANI, **due('arms/*-lowerarm-muscle-incr', .7), 'torso/torso-vshape-incr': .30}, altezza=1.78, muscoli=.66, peso=.42, vecchio=.20, testa=.97, origine=dict(asian=.6, caucasian=.4), pelle='#a87b5c', sporco=.30, volto=dict(eta=.30, grana=.9, guance=.18, rasata=.62, scavo=1., labbra='#8a5648', labbra_k=.36, cicatrice=None, ciglia=dict(alto=.0088, arco=.0016, sale=.0104, largo=.0040, k=.92)), scolpito=dict(angoli=.0004, zigomo=.0016, mento=.0014))
 scheda('bruto', 'fabbro', {'head/head-square': .46, 'head/head-fat-incr': .05, 'head/head-scale-vert-decr': .06, 'forehead/forehead-scale-vert-decr': .16, 'forehead/forehead-trans-backward': .20, 'chin/chin-width-incr': .48, 'chin/chin-bones-incr': .62, 'chin/chin-prominent-incr': .34, **due('cheek/*-cheek-bones-incr', .46), 'nose/nose-width1-incr': .40, 'nose/nose-width2-incr': .55, 'nose/nose-width3-incr': .45, 'nose/nose-hump-incr': .34, 'nose/nose-flaring-incr': .30, 'nose/nose-point-down': .10, 'eyebrows/eyebrows-trans-forward': .66, 'eyebrows/eyebrows-trans-down': .60, 'eyebrows/eyebrows-angle-down': .46, 'mouth/mouth-scale-horiz-incr': .24, 'mouth/mouth-angles-down': .12, **due('eyes/*-eye-height2-incr', .06), **due('eyes/*-eye-corner2-up', .35), 'neck/neck-scale-horiz-incr': .95, 'neck/neck-scale-depth-incr': .75},
     corpo={**due('hands/*-hand-scale-incr', .45), 'stomach/stomach-pregnant-incr': .18, 'torso/torso-scale-horiz-incr': .20, 'torso/torso-scale-depth-incr': .22, 'torso/measure-shoulder-dist-incr': .55, 'torso/torso-muscle-dorsi-incr': .8}, altezza=1.96, muscoli=1., peso=.66, vecchio=.24, testa=.95, origine=dict(caucasian=.55, asian=.45), pelle='#87604a', tinta=(.88, .83, .79), sporco=.6, volto=dict(eta=.32, guance=.10, rasata=.35, scavo=1., labbra='#7a4a3e', labbra_k=.36, cicatrice=None, ciglia=dict(alto=.0080, arco=.0014, sale=.0102, largo=.0050, k=.92)), scolpito=dict(angoli=.0002))
+# Nerina: sottile e scattante, collo lungo, zigomi alti, occhi da gatta
+scheda('predona', 'passante_b', {'head/head-oval': .42, 'head/head-invertedtriangular': .30, 'head/head-scale-horiz-decr': .16, 'head/head-fat-decr': .30, 'chin/chin-width-decr': .26, 'chin/chin-prominent-incr': .16, 'chin/chin-bones-incr': .10, **due('cheek/*-cheek-bones-incr', .52), **due('cheek/*-cheek-volume-decr', .16), 'nose/nose-scale-horiz-decr': .16, 'nose/nose-scale-vert-incr': .06, 'nose/nose-point-up': .10, 'nose/nose-width3-decr': .16, **due('eyes/*-eye-height2-incr', .22), **due('eyes/*-eye-height1-incr', .06), **due('eyes/*-eye-scale-incr', .18), **due('eyes/*-eye-corner2-up', .62), 'mouth/mouth-lowerlip-volume-incr': .26, 'mouth/mouth-upperlip-volume-incr': .16, 'eyebrows/eyebrows-angle-down': .30, 'eyebrows/eyebrows-trans-forward': .10, 'neck/neck-scale-vert-incr': .15},
+    corpo={**due('arms/*-lowerarm-muscle-incr', .25), 'torso/torso-vshape-incr': .20}, togli=('torso/', 'stomach/', 'hip/', 'breast/'), altezza=1.68, muscoli=.62, peso=.36, vecchio=.05, testa=.96, origine=dict(asian=.6, caucasian=.4), pelle='#b98a6a', volto=dict(eta=.10, guance=.30, rasata=0, labbra='#9a5247', labbra_k=.60, cicatrice=None, ciglia=dict(alto=.0150, arco=.0040, sale=.0060, largo=.0030, lungo=1.4, k=.9, col='#2a1c14')), scolpito=dict(zigomo=.0014))
+# Gobbo Martello: corpo suo, perché la schiena curva deve restare curva in ogni mossa
+scheda('gobbo', 'fabbro', {'head/head-square': .20, 'head/head-rectangular': .26, 'head/head-age-incr': .40, 'forehead/forehead-scale-vert-decr': .20, 'forehead/forehead-trans-backward': .30, 'chin/chin-width-incr': .30, 'chin/chin-bones-incr': .50, 'chin/chin-prominent-incr': .74, **due('cheek/*-cheek-bones-incr', .66), **due('cheek/*-cheek-volume-decr', .46), 'nose/nose-width1-incr': .20, 'nose/nose-width3-incr': .52, 'nose/nose-scale-depth-incr': .50, 'nose/nose-scale-vert-incr': .16, 'nose/nose-hump-incr': .60, 'nose/nose-point-down': .34, 'eyebrows/eyebrows-trans-forward': .90, 'eyebrows/eyebrows-trans-down': .60, 'eyebrows/eyebrows-angle-down': .30, 'mouth/mouth-scale-horiz-incr': .30, 'mouth/mouth-angles-down': .20, **due('eyes/*-eye-height2-incr', .10), 'neck/neck-scale-horiz-incr': .95, 'neck/neck-scale-depth-incr': .75},
+    corpo={**due('hands/*-hand-scale-incr', .50), 'stomach/stomach-pregnant-incr': .10, 'torso/torso-scale-horiz-incr': .16, 'torso/torso-scale-depth-incr': .26, 'torso/measure-shoulder-dist-incr': .55, 'torso/torso-muscle-dorsi-incr': .8}, altezza=1.90, muscoli=1., peso=.60, vecchio=.34, testa=.98, origine=dict(caucasian=.7, asian=.3), pelle='#8a6650', tinta=(.88, .83, .79), sporco=.6, volto=dict(eta=.50, guance=.10, rasata=.45, scavo=1., labbra='#7a4a3e', labbra_k=.30, cicatrice=None, ciglia=dict(alto=.0080, arco=.0014, sale=.0102, largo=.0054, k=.92)), scolpito=dict(angoli=.0002))
 for n_, r_ in ASTA.items(): PE.SCHEDE[n_]['posa'] = dict(asta=r_, dito=DITO[n_])
 
 # ---------------------------------------------------------------- pezzi nuovi
@@ -149,25 +157,25 @@ class Finta:
     def __init__(s, t, cen): s.t, s.cen = t, cen
     def posa(s, P): return np.asarray(P)
     def girare(s, N): return np.asarray(N)
-def pelliccia(c, pz, t, nodo='acc_pelliccia'):
+def pelliccia(c, pz, t, nodo='acc_pelliccia', fitta=1.):
     """Pelle di bestia sulle spalle: cuoio sotto, file di ciuffi veri che cadono e si coprono, più lunghi all'orlo."""
     N = c.ossa['neck_01'][1]; nu, nv = 41, 9; th = np.linspace(.62, 2 * math.pi - .62, nu); G = np.zeros((nv, nu, 3)); sp = abs(c.ossa['upperarm_l'][1][0])
     for i, a in enumerate(th):
         la, die = abs(math.sin(a)), math.cos(a) < 0
         for j, w in enumerate(np.linspace(0, .50 + .50 * float(liscio(0, .55, min(a - .62, 2 * math.pi - .62 - a))), nv)): R_ = .085 + (sp + .035 * la - .085 + (.0 if die else -.03)) * math.sin(min(w * 1.25, 1) * math.pi / 2); z = N[2] + .050 - (.20 + .10 * die * (1 - la)) * w ** 1.4; G[j, i] = V(N[0] + math.sin(a) * R_, N[1] + .010 - math.cos(a) * R_ * (.62 if not die else .74), z)
-    C, n = vicino(t, G.reshape(-1, 3)); G = (C + n * .010).reshape(nv, nu, 3)
+    C, n = vicino(t, G.reshape(-1, 3)); G = (C + n * (.010 if fitta == 1 else .021)).reshape(nv, nu, 3)
     for _ in range(3): G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
     G2 = G[:-1, 1:-1].copy(); k_ = np.random.RandomState(5).uniform(.15, 1.9, len(G2[0])); k_[::2] *= .25; G2[-1] = G2[-1] + (G2[-3] - G2[-1]) * (1 - np.clip(k_, 0, 1))[:, None] * .9; G2[-2] = (G2[-1] + G2[-3]) / 2; q_ = np.random.RandomState(8).uniform(0, .5, (2, len(G2))); q_[:, 1::2] += .45; G2[:, 0] += (G2[:, 2] - G2[:, 0]) * q_[0][:, None]; G2[:, -1] += (G2[:, -3] - G2[:, -1]) * q_[1][:, None]; G2[:, 1], G2[:, -2] = (G2[:, 0] + G2[:, 2]) / 2, (G2[:, -1] + G2[:, -3]) / 2      # l'orlo del cuoio è sfrangiato: dritto si vedeva fra i ciuffi
     p = griglia('pelliccia', G2, 'banda_cuoio_pelo', doppia=True, angolo=180); orienta(p, p.v - (N - V(0, 0, .25))); p.nodo = nodo; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'clavicle', 'upperarm'), 4)); tp = bvh_pezzi(p, Pezzo('c', c.v, c.f, c.v[:, :2], '')); F = Finta(tp, N - V(0, 0, .16)); Cc = K.Ciocche(F, 8); rs = Cc.rs
     for j in range(nv - 1, -1, -1):
-        w = j / (nv - 1); q_ = int(40 + 34 * w)
+        w = j / (nv - 1); q_ = int((40 + 34 * w) * fitta)
         for i in range(q_):
             u = (i + rs.uniform(.1, .9)) / q_ * (nu - 1); x_ = np.interp(u, np.arange(nu), th); s_ = abs(math.sin(x_))
             if j > 5 and s_ > (.74 if math.cos(x_) > 0 else .92): continue      # niente ciuffi davanti all'ascella: a braccio mosso restavano da soli sul petto
-            a, b = int(u), min(int(u) + 1, nu - 1); P_ = G[j, a] * (1 - u % 1) + G[j, b] * (u % 1); _, n_ = vicino(tp, P_[None]); fu = norm(G[min(j + 1, nv - 1), a] - G[max(j - 1, 0), a] + 1e-6); Cc.metti(P_, n_[0], fu + n_[0] * .55 + V(*rs.normal(0, .20, 3)), (.070 + .050 * w) * rs.uniform(.7, 1.35) * (.45 + .55 * liscio(0, 7, min(u, nu - 1 - u))), .021 * rs.uniform(.7, 1.3), -n_[0] * .5, rs.randint(6), .55, 1.1, 4, su=.002 + .003 * rs.rand(), punta=.15, nastro=True)
+            a, b = int(u), min(int(u) + 1, nu - 1); P_ = G[j, a] * (1 - u % 1) + G[j, b] * (u % 1); _, n_ = vicino(tp, P_[None]); fu = norm(G[min(j + 1, nv - 1), a] - G[max(j - 1, 0), a] + 1e-6); Cc.metti(P_, n_[0], fu + n_[0] * .55 + V(*rs.normal(0, .20, 3)), (.070 + .050 * w) * rs.uniform(.7, 1.35) * (.45 + .55 * liscio(0, 7, min(u, nu - 1 - u))), .021 / fitta ** .25 * rs.uniform(.7, 1.3), -n_[0] * .5, rs.randint(6), .55, 1.1, 4, su=.002 + .003 * rs.rand(), punta=.15, nastro=True)
     q = Cc.chiudi(pz, 'ciuffi', 'banda_pelo', dens=1.); q.nodo = nodo; pesi_corpo(c, q, ('spine', 'neck', 'clavicle', 'upperarm'))
     P = []      # il cordone gira tutto attorno al collo: prima finiva nel pelo, tagliato
-    for a in np.linspace(0, 2 * math.pi, 30, endpoint=False): d = V(math.sin(a), -math.cos(a), 0); z = N[2] + .050 - .095 * ((1 + math.cos(a)) / 2) ** 1.4; P.append(V(0, N[1], z) + d * (min(raggio(c.t, (0, N[1], z), d, maxd=.2) or .08, .125) + .007))
+    for a in np.linspace(0, 2 * math.pi, 30, endpoint=False): d = V(math.sin(a), -math.cos(a), 0); z = N[2] + .050 - .095 * ((1 + math.cos(a)) / 2) ** 1.4; P.append(V(0, N[1], z) + d * (min(raggio(c.t if fitta == 1 else t, (0, N[1], z), d, ultimo=fitta != 1, maxd=.2) or .08, .125 if fitta == 1 else .15) + .007))
     P = np.array(P)
     for _ in range(2): P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
     L = tubo('laccio_pelliccia', P, .006, 'corda', ns=6, chiuso=True, dens=1.); L.nodo = nodo; pz.append(pesi_corpo(c, L, ('spine', 'neck', 'clavicle')))
@@ -242,7 +250,11 @@ def bavero_sotto(pz):
     s, d = ([p for p in pz if p.nome == 'bavero_' + k][0] for k in 'lr'); b = s.v[:, 2] < s.v[:, 2].max(); z = np.linspace(s.v[:, 2].min(), s.v[:, 2].max(), 60); X = np.array([s.v[np.abs(s.v[:, 2] - q) < .012, 0].max(initial=-9) for q in z]); fr = d.v[:, 1] < 0; m = np.interp(d.v[:, 2], z, X) - .010; i = fr & (d.v[:, 0] > m) & (d.v[:, 2] < d.v[:, 2].min() + .09); print('  bavero di sotto accorciato', int(i.sum()), round(1000 * float((d.v[:, 0] - m)[i].max(initial=0))), 'mm'); d.v[i, 0] = m[i]
 def testa_predone(c, pz):
     T = c.capo = K.Testa(c); Q = (0, .80, .75); l = K.linea(T, stempia=.014); c.linea_capelli = l; K.cuffia(T, pz, l, Q); K.crocchia(T, pz, (0, .80, .62), .022, .034, asse=(0, .9, .1)); C = K.Ciocche(T, 21); K.ciuffi(T, C, l, Q, 14, .034, .0040, fuori=.10); C.chiudi(pz); benda_fronte(c, pz, T); sciarpa_viso(c, pz, T); return T
-def bruto(c, pz):
+def gobba(c):
+    """La schiena storta è nel corpo: un dosso sopra la scapola destra, e la pelle che ci sale sopra morbida."""
+    N = c.ossa['neck_01'][1]; o = V(-.050, N[1] + .105, N[2] - .085); d = np.linalg.norm((c.v - o) / V(.165, .15, .155), axis=1); k = liscio(1., .12, d) * (c.v[:, 1] > N[1] - .035 - .05 * (c.v[:, 2] > N[2] - .02)); b = sum(c.w[n] for n in c.w if n.startswith(('spine', 'clavicle', 'neck'))); c.v = c.v + norm(V(-.12, .80, .50)) * (.122 * k * np.clip(b * 1.3, 0, 1))[:, None]; c.albero()
+def gobbo(c, pz): gobba(c); bruto(c, pz, False)
+def bruto(c, pz, pelo=True):
     """Petto nudo e segnato, cinghie incrociate, cinturone doppio, falde di cuoio grezzo sui calzoni scuri."""
     z = quote(c); zv = z['vita'] - .02; u = stivali(c, pz, 'banda_stivale', alto_z=.36); uc = calzoni(c, pz, u, zv + .02, .34, .040, 'banda_brache'); corpo_ = Pezzo('c', c.v, [q for q, n in zip(c.f, dominante(c)) if n.startswith(('spine', 'neck', 'clavicle', 'pelvis'))], c.v[:, :2], ''); t = bvh_pezzi(corpo_, *[p for p in pz if p.nome.startswith('calzone')]); D_ = []
     for q, a0, a1, lu in (('d', -.62, .62, .36), ('l', .72, np.pi - .05, .30), ('r', np.pi + .05, 2 * np.pi - .72, .30)): D_.append(gonna(c, 'falda_' + q, 'banda_pelle', zv + .025, zv - lu, .10, ultimo=t, apre=(a0, a1), base=.006, onde=((5, .5, .5), (9, .5, 1)), amp=.010, urti=uc, nu=61, nv=37, ku=2, kv=4, giu=lambda th, a0=a0, a1=a1, lu=lu: tondi(th, a0, a1, lu + .01), piega=2.5, massa=.5)); pz.append(pesi_gonna(c, D_[-1], zv, zv - lu))
@@ -254,7 +266,7 @@ def bruto(c, pz):
         pz.append(pesi_corpo(c, nastro(n, C, .052, tb2, 'cinghia', alto=.007, nu=4)))
     for k in 'lr': pz.append(gambale_tela(c, k, bvh_pezzi(*[p for p in pz if p.nome in ('stivale_gambale_' + k, 'calzone_' + k)]), .080)); pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_fabbro', 1.42, 1.84, c.t, off=.010, bordo=.002)); stringi_polso(c, k, pz[-1])
     m = centri(c); dom = dominante(c); mani = [maschera_mano(c, k, 1.80) for k in 'lr']; gamba = np.isin(dom, ['thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r']); braccia = np.isin(dom, ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'])
-    pelle_scoperta(c, pz, [('dorso', 'banda_torso', ~mani[0] & ~mani[1] & ~gamba & (braccia | (m[:, 2] > zv - .04)), 1.15)] + [('mano_' + k, 'banda_mano', q, 1.3) for k, q in zip('lr', mani)]); sotto_suola(c, pz); chiudi_scarpe(c, pz); fondo_fasce(c, pz); sotto_fascia(c, pz, zv + .102, .016); pelliccia(c, pz, bvh_pezzi(corpo_, *[p for p in pz if p.nome == 'cinghia_a']))
+    pelle_scoperta(c, pz, [('dorso', 'banda_torso', ~mani[0] & ~mani[1] & ~gamba & (braccia | (m[:, 2] > zv - .04)), 1.15)] + [('mano_' + k, 'banda_mano', q, 1.3) for k, q in zip('lr', mani)]); sotto_suola(c, pz); chiudi_scarpe(c, pz); fondo_fasce(c, pz); sotto_fascia(c, pz, zv + .102, .016); pelo and pelliccia(c, pz, bvh_pezzi(corpo_, *[p for p in pz if p.nome == 'cinghia_a']))
 def sotto_fascia(c, pz, z, dentro):
     """Pelle e cinghia rientrano sotto la fusciacca: quando il Bruto si china non la bucano più."""
     y = c.ossa['spine_01'][1][1]
@@ -262,11 +274,21 @@ def sotto_fascia(c, pz, z, dentro):
         if p.nome not in ('dorso', 'cinghia_a'): continue
         d = p.v - np.array([0, y, 0]); d[:, 2] = 0; f = liscio(z, z - .035, p.v[:, 2]) * (np.abs(p.v[:, 0]) < .30); p.v = p.v - norm(d) * (dentro * f)[:, None]
 def testa_bruto(c, pz):
-    T = c.capo = K.Testa(c); Q = (0, .45, 1); l = K.linea(T, alta=-.004, stempia=.020); c.linea_capelli = l; K.cuffia(T, pz, l, Q); K.crocchia(T, pz, (0, .45, 1), .030, .055, asse=(0, .5, 1), fascia='bronzo'); C = K.Ciocche(T, 3); K.ciuffi(T, C, l, Q, 26, .045, .0050, fuori=.20, a=.60)
+    T = c.capo = K.Testa(c); Q = (0, .45, 1); l = K.linea(T, alta=-.004, stempia=.020); c.linea_capelli = l; K.cuffia(T, pz, l, Q); K.crocchia(T, pz, (0, .45, 1), .030, .055, asse=(0, .5, 1), fascia='bronzo'); C = K.Ciocche(T, 3); K.ciuffi(T, C, l, Q, 26, .045, .0050, fuori=.20, a=.60); C.chiudi(pz); C2 = K.Ciocche(T, 3); C2.rs = C.rs; C = C2
     zb = lambda L: np.minimum.reduce([L[:, 2] * 0 + .05, K.basetta(T, L, np.interp(np.abs(L[:, 0]), [0, .018, .030, .046, .062, .08], [T.bocca + .0215, T.bocca + .0205, T.bocca + .004, T.bocca + .006, T.bocca + .034, T.ez])) - L[:, 2], L[:, 2] - np.interp(L[:, 1], [T.naso[1], T.or_[1]], [T.mento - .020, T.mento + .030]), T.or_[1] - .012 - L[:, 1]]); K.barba(T, pz, 'barba_nera', zb, alto=.006); K.barba_ciuffi(T, C, lambda L: np.minimum(zb(L), T.or_[1] - .034 - L[:, 1]), .030, .015); K.baffi(T, C, 7, .030, .022, .60)
     for k in range(27): x = (k - 13) * .0027 + C.rs.uniform(-.001, .001); q, n = K.pelle_vicino(T, x, T.mento + .010 + abs(x) * .4 + .0045 * (k % 3)); C.metti(q, n, V(x * 7, -.40, -1), (.080 - abs(x) * 1.1) * C.rs.uniform(.6, 1.1), .0108 * C.rs.uniform(.75, 1.1), V(-x * 20, .30, -.3), k % 6, .35, .4, 6, su=.001 + .001 * (k % 3))
-    p = C.chiudi(pz); p = p or pz[-1]; L = T.riposo(p.v); via = (np.abs(L[:, 0]) > .056) & (L[:, 2] < T.or_[2] + .025); n = len(p.f); p.f = [q for q in p.f if not any(via[i] for i in q)]; print('  ciocche sotto l\'orecchio tolte', p.nome, n - len(p.f)); return T      # penzolavano dal lobo come un orecchino nero
-S.ABITI.update(predone=predone, bruto=bruto); K.TESTE.update(predone=testa_predone, bruto=testa_bruto)
+    p = C.chiudi(pz, 'barba_ciuffi'); L = T.riposo(p.v); via = (np.abs(L[:, 0]) > .056) & (L[:, 2] < T.or_[2] + .025); n = len(p.f); p.f = [q for q in p.f if not any(via[i] for i in q)]; print('  ciocche sotto l\'orecchio tolte', p.nome, n - len(p.f)); return T      # penzolavano dal lobo come un orecchino nero
+def testa_predona(c, pz):
+    """Capelli tirati in una coda alta, corta e viva, con due ciocche sfuggite davanti alle orecchie."""
+    T = c.capo = K.Testa(c); Q = (0, .80, .72); l = K.linea(T, False, -.010); c.linea_capelli = l; K.cuffia(T, pz, l, Q, gonfio=(.0040, .010)); o, a = K.crocchia(T, pz, (0, .80, .66), .021, .026, asse=(0, .85, .5)); C = K.Ciocche(T, 13); K.ciuffi(T, C, l, Q, 16, .036, .0040, fuori=.10)
+    for s in (-1, 1):
+        for k, (f, L, w) in enumerate(((1.00, .075, .0055), (1.10, .095, .0060), (1.20, .060, .0045))): z = l(f) + .020; d = V(math.sin(f) * s, -math.cos(f), 0); q = V(0, T.cy, z); C.metti(q + d * raggio(T.t, q, d, maxd=.3), d, d * .2 + V(0, .25, -1), L, w, V(0, .5, 0) - d * .3, k, .15, .4, 8, su=.003)
+    C.chiudi(pz); C = K.Ciocche(T, 5); b = o + a * .024; rs = C.rs
+    for i in range(34): r = V(*rs.normal(0, 1, 3)); r = norm(r - a * (r @ a)); C.metti(b + r * .010 * rs.uniform(.2, 1), norm(a * .3 + r), a * 1.1 + r * .30, .215 * rs.uniform(.75, 1.15), .0180, V(0, .20, -2.6) + r * .3, i % 6, .30, .5, 8, su=.001)
+    p = C.chiudi(pz); p.nome = 'coda'; p.quanti = 500; benda_fronte(c, pz, T); sciarpa_viso(c, pz, T); return T
+def testa_gobbo(c, pz):
+    T = c.capo = K.Testa(c); Q = (0, .45, 1); l = K.linea(T, alta=.012, stempia=.034); c.linea_capelli = l; K.cuffia(T, pz, l, (0, .7, .5)); C = K.Ciocche(T, 3); K.ciuffi(T, C, l, Q, 20, .040, .0050, fuori=.20, a=.60); C.chiudi(pz); return T
+S.ABITI.update(predone=predone, bruto=bruto, predona=predone, gobbo=gobbo); K.TESTE.update(predone=testa_predone, bruto=testa_bruto, predona=testa_predona, gobbo=testa_gobbo)
 
 # ---------------------------------------------------------------- dal modello al gioco
 QUANTI = dict(volto=2500, testa=800, collo=450, mano_l=1100, mano_r=1100, barba=800, gambale_l=400, gambale_r=400, busto=2100, gonna=1320, colletto_l=310, colletto_r=310, bavero_l=390, bavero_r=390, falda_d=330, falda_l=300, falda_r=300, stivale=900, calzone_l=780, calzone_r=780, dorso=2900, camicia=200, ciuffi=6200, cuffia=720, fascia=420, cintura=560, maschera=1150, benda0=280, benda1=200)
@@ -301,14 +323,15 @@ def geometria(c, pz, RR, k, lav, U):
             ang = np.array([a for q in p.f for a in q]); T, o = [], 0
             for q in p.f: T += [(o, o + 1, o + 2)] + ([(o, o + 2, o + 3)] if len(q) == 4 else []); o += len(q)
             W = ossa_gioco({n: np.asarray(w) for n, w in p.pesi.items()}, p.v, U)[ang]; P = U.G2(p.v[ang]); Nn = U.G2(N); uv = u[ang]; key = np.hstack([np.round(P, 5), np.round(Nn, 1), np.round(uv, 5)]); _, a, b = np.unique(key, axis=0, return_index=True, return_inverse=True); F = b.ravel()[np.array(T)]
-            q = QUANTI.get(p.nome, QUANTI.get('stivale' if p.nome.startswith('stivale') else '', len(F))); n = max(12, min(q, len(F)) * (k if p.nome not in ('volto',) else k ** .75)); P, Nn, uv, W = P[a], Nn[a], uv[a], W[a]
-            P, Nn, uv, W, F = pulito(P, Nn, uv, W, riduci(P, F, n, lav)); mt = 'corpo' if p.mat in TINTI else 'ritaglio' if (p.alfa or p.mat in ('banda_pelo',)) else 'doppio' if p.doppia else 'occhi'; nodo = getattr(p, 'nodo', c.nome + ('_corpo' if mt == 'corpo' else '_pelle')); nodo += '__' + mt if any(q[0] == nodo and q[1] != mt for q in out) else ''; g = out.setdefault((nodo, mt), [[], [], [], [], [], 0, {}]); [x.append(y) for x, y in zip(g[:4], (P, Nn, uv, W))]; g[4].append(F + g[5]); g[5] += len(P); g[6][p.nome] = len(F)
+            q = getattr(p, 'quanti', None) or QUANTI.get(p.nome, QUANTI.get('stivale' if p.nome.startswith('stivale') else '', len(F))); n = max(12, min(q, len(F)) * (k if p.nome not in ('volto',) else k ** .75)); P, Nn, uv, W = P[a], Nn[a], uv[a], W[a]
+            P, Nn, uv, W, F = pulito(P, Nn, uv, W, riduci(P, F, n, lav)); mt = 'corpo' if p.mat in TINTI else 'ritaglio' if (p.alfa or p.mat in ('banda_pelo',)) else 'doppio' if p.doppia else 'occhi'; mt += '2' if getattr(p, 'guarda', False) else ''; nodo = getattr(p, 'nodo', c.nome + ('_corpo' if mt == 'corpo' else '_pelle')); nodo += '__' + mt if any(q[0] == nodo and q[1] != mt for q in out) else ''; g = out.setdefault((nodo, mt), [[], [], [], [], [], 0, {}]); [x.append(y) for x, y in zip(g[:4], (P, Nn, uv, W))]; g[4].append(F + g[5]); g[5] += len(P); g[6][p.nome] = len(F)
     return {q: (*map(np.concatenate, g[:5]), g[6]) for q, g in out.items()}
-def cuoci(gruppi, mats, lato, camp):
+def cuoci(gruppi, mats, lato, camp, solo=None):
     """Ombra negli incavi. Prima la persona da sola, poi ogni accessorio con la persona accanto."""
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = camp; s.cycles.use_denoising = False; s.render.threads_mode = 'FIXED'; s.render.threads = 3; w = bpy.data.worlds.new('ao'); s.world = w; w.light_settings.distance = .20; I = bpy.data.images.new('ao', lato, lato); I.generated_color = (1, 1, 1, 1); nodi = []
     for m in mats.values(): t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = I; m.node_tree.nodes.active = t; nodi.append((m, t))
     for nodo, ob in gruppi.items():
+        if solo is not None and nodo not in solo: continue
         for n, o in gruppi.items(): o.hide_render = not (n == nodo or n == '')
         [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=False); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']
     out = np.array(I.pixels[:]).reshape(lato, lato, 4)[::-1, :, 0]; [m.node_tree.nodes.remove(t) for m, t in nodi]; [setattr(o, 'hide_render', False) for o in gruppi.values()]; return out
@@ -331,7 +354,7 @@ def crea(dati, lav, nome, opt):
     for p in pz:      # falde e gonna seguono la coscia già poco sotto la cintura, e i calzoni sotto si stringono: a gamba alzata non bucano più
         if any(k.startswith('gonna_') for k in p.pesi) and not p.nome.startswith('capo_'): q = liscio(zv - .02, zv - .15, p.v[:, 2]); mescola(p, {'pelvis': 1 - q, 'gonna_f': q}); attacca_vita(p, pz, zv)
         if p.nome == 'fibbia': q = [x for x in pz if x.nome == 'cintura'][0]; i = ((q.v - p.v.mean(0)) ** 2).sum(1).argmin(); mescola(p, {k: float(w[i]) for k, w in q.pesi.items() if w[i] > .01}); p.v[:, 1] += q.v[i, 1] - p.v[:, 1].max() + .004      # la fibbia sta sul cinturone: seguiva solo il bacino e si staccava
-        if p.nome.startswith('calzone_'): k = p.nome[-1]; A, B = c.ossa['thigh_' + k][1], c.ossa['calf_' + k][1]; t = np.clip((p.v - A) @ (B - A) / ((B - A) @ (B - A)), 0, 1); a = A + t[:, None] * (B - A); dietro = liscio(-.01, .05, p.v[:, 1] - a[:, 1]) if nome == 'predone' else 0.; p.v = p.v + (a - p.v) * ((.13 + .20 * dietro) * liscio(zv - .42, zv - .28, p.v[:, 2]) * liscio(zv - .02, zv - .12, p.v[:, 2]))[:, None]
+        if p.nome.startswith('calzone_'): k = p.nome[-1]; A, B = c.ossa['thigh_' + k][1], c.ossa['calf_' + k][1]; t = np.clip((p.v - A) @ (B - A) / ((B - A) @ (B - A)), 0, 1); a = A + t[:, None] * (B - A); dietro = liscio(-.01, .05, p.v[:, 1] - a[:, 1]) if nome in ('predone', 'predona') else 0.; p.v = p.v + (a - p.v) * ((.13 + .20 * dietro) * liscio(zv - .42, zv - .28, p.v[:, 2]) * liscio(zv - .02, zv - .12, p.v[:, 2]))[:, None]
     for k in 'lr':      # sotto il bordo delle fasce il calzone resta dentro e segue solo il polpaccio: a ginocchio piegato le bucava
         p, f = ([x for x in pz if x.nome == n + k] for n in ('calzone_', 'gambale_'))
         if not (p and f): continue
@@ -340,32 +363,54 @@ def crea(dati, lav, nome, opt):
             j = ((f.v - p.v[i]) ** 2).sum(1).argsort()[:4]; d = r(p.v[i:i + 1])[0]; L = np.linalg.norm(d[:2]); m = np.median(rf[j]) - .009 + .035 * np.clip((p.v[i, 2] - su + .015) / .045, 0, 1); p.v[i, :2] -= d[:2] * max(0, 1 - m / max(L, 1e-6))
         p.f = [q for q in p.f if max(p.v[i, 2] for i in q) > su - .09]      # più sotto non si vede, e alla caviglia spuntava
         q = liscio(su - .02, su + .07, p.v[:, 2]); ca = 'calf_' + k; W = {n: np.asarray(w, float) * q for n, w in p.pesi.items()}; W[ca] = W.get(ca, 0 * q) + (1 - q); p.pesi = W
+    GUA = GU.veste(c, pz, sys.modules[__name__]) if nome in GU.CHI else []; volti = GU.spostamenti(c, dati, nome) if not opt.get('prova') or opt['viste'] else {}; dice('guardaroba', {p.nome: R.T_(p) for p in GUA if R.T_(p) > 150})
+    if volti:
+        for p in pz:
+            if GU.di_testa(p): p.nodo = 'acc_crocchia' if p.nome.startswith('crocchia') and nome == 'predone' else 'acc_barba' if p.nome == 'barba_ciuffi' and nome == 'bruto' else 'acc_volto_a'      # sotto cappucci e cappelli il nodo di capelli non c'è
     for p in pz: p.gr = 'v'
-    dice(nome, 'forma', sum(map(R.T_, pz)), {p.nome: R.T_(p) for p in pz if R.T_(p) > 250}); lato = opt['lato']; at = R.atlanti([(c, pz)], lato, lav)['v']; dice('pittura')
+    dice(nome, 'forma', sum(map(R.T_, pz)), {p.nome: R.T_(p) for p in pz if R.T_(p) > 250}); lato = opt['lato']; at = R.atlanti([(c, pz)], lato, lav)['v']; dice('pittura'); la2 = opt['lato2']; at2 = R.atlanti([(c, GUA)], la2, lav)['v'] if GUA else None; dice('pittura guardaroba')
     for p in pz:      # le pieghe della stoffa si devono leggere anche da qualche passo
         if p.gemello is None and p.mat.startswith('banda_') and p.mat not in ('banda_torso', 'banda_mano', 'banda_pelo'): x, y, w, h = p.rett; q = at[2][y:y + h, x:x + w]; q[..., :2] *= {'banda_veste': 1.6 if p.nome == 'busto' else 1.15, 'banda_calzoni': 1.25, 'banda_brache': 1.5, 'banda_pelle': .85}.get(p.mat, 1.3); q /= np.linalg.norm(q, axis=-1, keepdims=True)
-    im = lambda: [R.imm(f'{nome}_bc', np.dstack([at[0], at[1]]), lav, True), R.imm(f'{nome}_n', at[2] * .5 + .5, lav, False), R.imm(f'{nome}_orm', at[3], lav, False)]; I = im(); mats = {'v': R.materiale('v', *I, False), 'vm': R.materiale('vm', *I, True)}; RR = R.dati_maglia(pz, lato); nodi = [''] + sorted({getattr(p, 'nodo', '') for p in pz} - {''}); obs = {}
-    for n in nodi: Rn = {k: [x for x in l if getattr(x[0], 'nodo', '') == n] for k, l in RR.items()}; Rn = {k: l for k, l in Rn.items() if l}; obs[n] = R.maglia(nome + n, Rn, mats)
+    im = lambda: [R.imm(f'{nome}_bc', np.dstack([at[0], at[1]]), lav, True), R.imm(f'{nome}_n', at[2] * .5 + .5, lav, False), R.imm(f'{nome}_orm', at[3], lav, False)]; I = im(); mats = {'v': R.materiale('v', *I, False), 'vm': R.materiale('vm', *I, True)}; RR = R.dati_maglia(pz, lato); obs = {}; dove = lambda p: '' if getattr(p, 'nodo', '') in ('acc_volto_a', 'acc_crocchia', 'acc_barba') else getattr(p, 'nodo', '')
+    def oggetti(RR, mats, coda=''):
+        for n in sorted({dove(x[0]) for l in RR.values() for x in l}): Rn = {k: [x for x in l if dove(x[0]) == n] for k, l in RR.items()}; Rn = {k: l for k, l in Rn.items() if l}; obs[n + coda] = R.maglia(nome + n + coda, Rn, mats)
+    oggetti(RR, mats); base_ = list(obs)
+    if GUA: I2 = [R.imm(f'{nome}_g_bc', np.dstack([at2[0], at2[1]]), lav, True), R.imm(f'{nome}_g_n', at2[2] * .5 + .5, lav, False), R.imm(f'{nome}_g_orm', at2[3], lav, False)]; mats2 = {'v': R.materiale('v2', *I2, False), 'vm': R.materiale('vm2', *I2, True)}; RR2 = R.dati_maglia(GUA, la2); oggetti(RR2, mats2, '#')
     if opt['ao']:
-        z = np.clip(disegni.ridim(disegni.sfoca(cuoci(obs, mats, lato // 2, opt['ao']), .8), lato, lato), 0, 1); at[3][..., 0] = np.minimum(at[3][..., 0], .22 + .78 * z)
+        z = np.clip(disegni.ridim(disegni.sfoca(cuoci(obs, mats, lato // 2, opt['ao'], base_), .8), lato, lato), 0, 1); at[3][..., 0] = np.minimum(at[3][..., 0], .22 + .78 * z)
         for p in pz:
             if p.gemello is None and p.mat.startswith(('capelli', 'chioma', 'barba', 'banda_pelo')): x, y, w, h = p.rett; o = at[3][y:y + h, x:x + w, 0]; o[:] = .55 + .45 * o
             if p.gemello is None and (p.nome.startswith(('calzone', 'gonna', 'falda'))): x, y, w, h = p.rett; o = at[3][y:y + h, x:x + w, 0]; o[:] = .62 + .38 * o      # sotto la falda era nero: a gamba alzata si vedeva una macchia
             if getattr(p, 'velo', None): s, ve = p.velo; o = at[3][s + (0,)]; o[:] = o + (1 - o) * ve
         Image.fromarray((np.clip(at[3], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{lav}/{nome}_orm.png'); I[2].reload(); dice('occlusione')
+        if GUA:
+            z = np.clip(disegni.ridim(disegni.sfoca(cuoci(obs, mats2, la2 // 2, opt['ao'], [n for n in obs if n not in base_]), .8), la2, la2), 0, 1); at2[3][..., 0] = np.minimum(at2[3][..., 0], .20 + .80 * z)
+            for p in GUA:
+                if p.gemello is None and p.mat.startswith(('barba', 'capelli', 'banda_pelo')): x, y, w, h = p.rett; o = at2[3][y:y + h, x:x + w, 0]; o[:] = .55 + .45 * o
+            Image.fromarray((np.clip(at2[3], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{lav}/{nome}_g_orm.png'); I2[2].reload(); dice('occlusione guardaroba')
     if opt['viste']:
         for x in pz: # nell'anteprima la stoffa ha già il colore della specie
             pass
-        for gruppo in opt['mostra']: # quali accessori si vedono
-            for n, o in obs.items(): o.hide_render = not (n == '' or n in gruppo)
-        R.studio.allestisci(24); fs = []
-        for k in opt['viste'].split(','): a, z, am, osso = R.VISTE[k]; H = c.ossa[osso][1] if osso else V(*c.centro(1.1), 0); f = f'{lav}/a_{nome}_{k}.png'; R.studio.scatta(f, (H[0], H[1], H[2] + z), am, az=a, w=560, h=780); fs.append(f)
-        L = [Image.open(f) for f in fs]; F = Image.new('RGB', (560 * len(L), 780)); [F.paste(x, (560 * i, 0)) for i, x in enumerate(L)]; F.save(f'{lav}/A_{nome}.png'); dice('viste')
+        R.studio.allestisci(24); F_ = []
+        for gruppo in opt['mostra']: # quali accessori si vedono: una riga per ogni gruppo
+          for n, o in obs.items(): o.hide_render = not (n == '' or n.rstrip('#') in gruppo)
+          fs = []
+          for k in opt['viste'].split(','): a, z, am, osso = R.VISTE[k]; H = c.ossa[osso][1] if osso else V(*c.centro(1.1), 0); f = f'{lav}/a_{nome}_{k}.png'; R.studio.scatta(f, (H[0], H[1], H[2] + z), am, az=a, w=560, h=780); fs.append(f)
+          L = [Image.open(f).convert('RGB') for f in fs]; F = Image.new('RGB', (560 * len(L), 780)); [F.paste(x, (560 * i, 0)) for i, x in enumerate(L)]; F_.append(F)
+        F = Image.new('RGB', (F_[0].width, 780 * len(F_))); [F.paste(x, (0, 780 * i)) for i, x in enumerate(F_)]; F.save(f'{lav}/A_{nome}.png'); dice('viste')
     if opt.get('prova'): return
-    u = scheletro(c); anim, extra = M.mosse(u, nome, lav); dice('mosse'); tela = [(np.clip(x, 0, 1) * 255 + .5).astype(np.uint8) for x in (np.dstack([at[0], at[1]]), at[2] * .5 + .5, at[3])]
+    u = scheletro(c); anim, extra = M.mosse(u, nome, lav); dice('mosse'); tela_ = lambda at: [(np.clip(x, 0, 1) * 255 + .5).astype(np.uint8) for x in (np.dstack([at[0], at[1]]), at[2] * .5 + .5, at[3])]; tela, tela2 = tela_(at), tela_(at2) if GUA else []
+    for l in list(RR.values()):      # gli altri volti: stessa pittura, stesse uv, ossa diverse
+        for p, w_, N_ in list(l):
+            if getattr(p, 'nodo', '') != 'acc_volto_a': continue
+            for nodo, D in volti.items(): q = GU.sposta(c, T, p, D); q.nodo = nodo; l.append((q, w_, np.array([q.extra['N'][i] for f in q.f for i in f]) if 'N' in q.extra else normali_angoli(q.v, q.f, q.angolo)))
+    for l in (RR2.values() if GUA else ()):
+        for i, (p, w_, N_) in enumerate(l):
+            if getattr(p, 'sposta_', None): q = GU.sposta(c, T, p, volti[p.sposta_]); l[i] = (q, w_, normali_angoli(q.v, q.f, q.angolo) if 'N' not in q.extra else N_)
+    for k_, l in (RR2.items() if GUA else ()): RR.setdefault(k_, []).extend(l)
     for suf, liv, k, la in (('', 0, 1., 2048), ('_l1', 1, .34, 1024), ('_l2', 2, .11, 512)):
-        geo = geometria(c, pz, RR, k, lav, U); tri = {}; [tri.__setitem__(n, tri.get(n, 0) + len(g[4])) for (n, _), g in geo.items()]; te = [np.asarray(Image.fromarray(x).resize((la, la), Image.LANCZOS)) if la < lato else x for x in tela]
+        geo = geometria(c, pz, RR, k, lav, U); tri = {}; [tri.__setitem__(n, tri.get(n, 0) + len(g[4])) for (n, _), g in geo.items()]; te = [np.asarray(Image.fromarray(x).resize((q_, q_), Image.LANCZOS)) if q_ < len(x) else x for x, q_ in [(x, la) for x in tela] + [(x, la2 * la // 2048) for x in tela2]]
         gz = f'{lav}/{nome}{suf}.glb'; U.scrivi(gz, nome, u, [(n, m, *g[:5]) for (n, m), g in geo.items()], te, anim if not liv else None, dict(livello=str(liv), triangoli=sum(v for q, v in tri.items() if not q.startswith('acc_')), banda=1, **extra)); print(f'  livello {liv}:', tri, {q: v for g in geo.values() for q, v in g[5].items() if v > 300} if not liv else ''); subprocess.run(['node', QUI + '/comprimi.mjs', gz, f'{U.USCITA}/{nome}{suf}.glb', '--leggero'], check=True, cwd=U.RADICE, stdout=subprocess.DEVNULL); dice(f'    {os.path.getsize(f"{U.USCITA}/{nome}{suf}.glb") / 1e6:.2f} MB')
 if __name__ == '__main__':
     a = sys.argv[1:]; o = {x[2:]: (a[i + 1] if i + 1 < len(a) and not a[i + 1].startswith('--') else True) for i, x in enumerate(a) if x.startswith('--')}; pos = a[:next((i for i, x in enumerate(a) if x.startswith('--')), len(a))]; lav = os.path.abspath(pos[1]); os.makedirs(lav, exist_ok=True)
-    for n in pos[2:]: crea(os.path.abspath(pos[0]), lav, n, dict(ao=int(o.get('ao', 12)), lato=int(o.get('lato', 2048)), viste=o.get('viste', ''), mostra=[o.get('mostra', '').split(',')] if o.get('mostra') else [()], prova=o.get('prova')))
+    for n in pos[2:]: crea(os.path.abspath(pos[0]), lav, n, dict(ao=int(o.get('ao', 12)), lato=int(o.get('lato', 2048)), lato2=int(o.get('lato2', 1536)), viste=o.get('viste', ''), mostra=[g.split(',') for g in o['mostra'].split('/')] if o.get('mostra') else [()], prova=o.get('prova')))
