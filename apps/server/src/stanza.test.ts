@@ -2,6 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Comando, Evento } from '@vaelora/protocol';
+import { DATI } from '@vaelora/shared';
 import type { Simulazione } from '@vaelora/sim';
 import { CHIUSURA, creaDecodificatore, scriviComando } from '@vaelora/sim/src/codifica/index.ts';
 import type { Ambiente, PortaConto, Scheda } from './ambiente.ts';
@@ -12,8 +13,9 @@ vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public
 vi.mock('@vaelora/sim', async (vero) => { const v = await vero<typeof import('@vaelora/sim')>(); return { ...v, creaSimulazione: (o: Parameters<typeof v.creaSimulazione>[0]) => { const s = v.creaSimulazione(o); accese.push(s); return s; } }; });
 const { creaStanza } = await import('./stanza.ts'), { Conto } = await import('./conto.ts');
 type Filo = import('./stanza.ts').Filo;
+/** oggi si parte solo con Solenne: il codice dell'altro regno resta, e qui si prova con tutti e due */ const SOLO = [...DATI.regole.regni.aperti], conRegni = (l: string[]) => { DATI.regole.regni.aperti.splice(0, 9, ...l); };
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); accese.length = 0; conRegni(['solenne', 'umbrar']); });
 afterEach(() => { vi.useRealTimers(); });
 
 /** due zone e tanti conti; `prima` si mette in mezzo alle chiamate al conto, per ritardarle o farle fallire */
@@ -142,6 +144,14 @@ test('giri troppo lunghi: i pacchetti si diradano, il gioco va avanti allo stess
   let t = 0, peso = 0; const vero = vi.spyOn(performance, 'now').mockImplementation(() => (t += peso)); peso = 100;
   await respira(6000); expect(z.rapporto().carico.volte).toBe(3); const o = accese[0]!.mondo.passo; await respira(2000); expect(accese[0]!.mondo.passo - o).toBeGreaterThanOrEqual(39);
   peso = 0.1; await respira(20_000); expect(z.rapporto().carico.volte).toBe(1); vero.mockRestore();
+});
+
+test('un regno chiuso: niente personaggi nuovi, chi c\'era gioca ancora, e con un regno solo si parte in Pace', async () => {
+  expect(SOLO).toEqual(['solenne']); const r = regno(), z = r.zona(V1), v = linea(z), chi = (nome: string) => [...accese[0]!.mondo.giocatori.values()].find((g) => g.nome === nome)!.g!.stato;
+  await v.entra('Buio', 'd', 'umbrar'); await respira(200); expect(v.chiuso).toBeNull(); expect(chi('Buio').modo).toBeUndefined(); v.cade(CHIUSURA.esco); await respira(40_000); expect(z.rapporto().giocatori).toBe(0); accese.length = 0;
+  conRegni(SOLO); const no = linea(z); await no.entra('Tenebra', 'e', 'umbrar'); await respira(200); expect(no.chiuso).toEqual({ codice: CHIUSURA.rifiutato, motivo: 'regno_chiuso' }); expect(r.scheda('ninja/tenebra')).toBeNull();
+  const a = linea(z); await a.entra('Aria'); await respira(200); expect(a.chiuso).toBeNull(); expect(chi('Aria').modo).toBe('pace');
+  const t = linea(z); await t.entra('Buio', 'd', 'umbrar'); await respira(200); expect(t.chiuso).toBeNull(); expect(chi('Buio').regno).toBe('umbrar');
 });
 
 test('tutti i personaggi di un conto sono dello stesso regno (docs/01.1)', async () => {

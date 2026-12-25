@@ -46,8 +46,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - **Pet**: diverse utilità (esperienza, raccolta degli oggetti, attacco ai mostri), uno alla volta, difficili e rari da ottenere; **fusione** per avere più caratteristiche in uno, "e se fallisce perdi i pet"; uno semplice già dal livello 15 o 20; più avanti alcuni nell'item shop con una durata (docs/14.2, docs/35).
 
 **Scelte sulle schede, 25/12/2026 (02:29-02:33 UTC, chat della parte B)**
-- Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1).
-- Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2).
+- Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1). **Nel gioco dal 25/12**; manca dove trovare Sale e Mantello (docs/29, 44).
+- Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2). **Nel gioco dal 25/12**, fuori da zone sicure e prati dei principianti (docs/11.1).
 - Pet: "Sì, costruiscili così" (docs/35, 3). **Costruiti dalla parte B il 25/12**; mancano i modelli (parte A) e i dettagli da confermare (docs/29, 41).
 - 63 mostri nella prima mappa: "Sì, aggiungili" (docs/35, 4).
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
@@ -57,7 +57,7 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 **Decisioni di Daniele, 25/12/2026 (02:51 UTC, chat del progetto)**
 - La classe "Shura" si chiama **Eclissario**, con due arti: ombra e magia bianca.
 - **Armi**: Guerriero spade e spadoni; Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci); Sciamano solo ventaglio e campana; Eclissario solo spade. I numeri nuovi si propongono a lui prima.
-- **Per ora solo il regno di Solenne.**
+- **Per ora solo il regno di Solenne.** **Fatto il 25/12**: non si sceglie più, il server rifiuta gli altri (docs/11.1, `regni.aperti`).
 - Ha dato l'ok a unire la **pull request 1**: la unisce la parte A dopo i controlli, la B no.
 - 02:53 UTC: le correzioni che ha già chiesto restano valide; se qualcosa le contraddice non si cambia, si dice a lui.
 

@@ -35,6 +35,8 @@ export const CURVA = curva.livelli as VoceCurva[];
 export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
 export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
 export const MOSTRI = new Map((mostri.mostri as DatoMostro[]).map((m) => [m.id, m]));
+/** i regni in cui oggi si può creare un personaggio (dati/regole.json) */ export const regnoAperto = (r: string) => regole.regni.aperti.includes(r);
+/** ce n'è uno solo: nessun nemico dell'altro regno, si gioca tra compagni */ export const unRegnoSolo = () => regole.regni.aperti.length < 2;
 /** i prati dei principianti di una mappa (docs/11.1): le radure dove vivono i mostri della sua zona che finisce prima della modalità Libera */
 export function pratiDi(mappa: string, branchi: readonly { mostro: string; x: number; z: number; raggio: number }[]): { x: number; z: number; raggio: number }[] {
   const zone = new Set((mappe.mappe.find((m) => m.id === mappa)?.zone ?? []).filter((z) => z.livelli[1]! <= regole.pvp.libera.livelloMinimo).map((z) => z.id)); return branchi.filter((b) => zone.has(MOSTRI.get(b.mostro)?.zona ?? '')).map(({ x, z, raggio }) => ({ x, z, raggio }));

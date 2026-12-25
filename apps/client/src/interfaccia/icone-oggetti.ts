@@ -143,7 +143,7 @@ function armatura(x: C2, s: Serie, tipo: 'corazza' | 'tenuta' | 'giaco' | 'veste
 const mischiaM = (m: Materia, c: string, t: number): Materia => M(mischia(m.chiaro, c, t), mischia(m.medio, c, t), mischia(m.scuro, c, t));
 
 /** se l'immagine manca o non arriva: il nostro disegno più vicino */
-const RIPIEGO: Record<string, string> = { incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore', pergamena_del_ritorno: 'pergamena', pergamena_del_rinnovo: 'pergamena', pergamena_dell_incisione: 'pergamena' };
+const RIPIEGO: Record<string, string> = { anello_del_giuramento: 'anello', sale_dell_espiazione: 'sale', mantello_del_viandante_senza_nome: 'mantello', incenso: 'polvere', lacrima: 'infuso', artiglio: 'zanna', corno: 'zanna', ingranaggio: 'fibbia', pelo: 'zanna', linfa: 'cuore', scoria: 'polvere', cera: 'sigillo', pietra: 'cuore', pergamena_del_ritorno: 'pergamena', pergamena_del_rinnovo: 'pergamena', pergamena_dell_incisione: 'pergamena' };
 /** Gli Echi (frammenti da incastonare): un cristallo solo, del colore di quello che danno, chiuso in una ghiera di bronzo con due onde d'eco. Così non si confondono con la Scheggia Mistica, che è un grappolo azzurro. */
 const ECHI: Record<string, string> = { furia: '#f0281c', punta: '#ff8f1f', cacciatore: '#86e02c', rivale: '#ff3fa0', lampo: '#ffe93a', quercia: '#2fae5c', fiume: '#2f7dff', muro: '#c98a4e', passo: '#28e0c8', specchio: '#e4dcff' };
 function eco(x: C2, im: ImageBitmap | null, tinta: string) {
