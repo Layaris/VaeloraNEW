@@ -36,7 +36,7 @@ if (modo === 'glb') {
     const rilievo = f.endsWith('_n.png'), u = `${a}/${f.replace('.png', '.ktx2')}`;
     const k = await encodeToKTX2(new Uint8Array(fs.readFileSync(`${da}/${f}`)), rilievo
       ? { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: /^(legno|colmo|dettagli|lastre|assi|sasso|pietra|intonaco|erba|tegola|corteccia)/.test(f) ? 7 : 6.5, isNormalMap: false, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }
-      : { isUASTC: false, qualityLevel: /^(erba|terra|roccia|tegola|foglie|stoffe)/.test(f) ? 165 : 128, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
+      : { isUASTC: false, qualityLevel: /^(erba|terra|roccia|tegola|foglie|aghi|stoffe)/.test(f) ? 165 : 128, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
     fs.writeFileSync(u, k); tot += k.length; console.log(f, (k.length / 1024).toFixed(0), 'KB');
   }
   console.log('totale', (tot / 1e6).toFixed(2), 'MB');

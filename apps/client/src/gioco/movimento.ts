@@ -1,4 +1,5 @@
 // Movimento del proprio personaggio a passi fissi da 1/60 (docs/04.1). Funzione pura: la rete la potrà rifare identica.
+import { creaVicini } from '@vaelora/mappe';
 import type { MappaSim } from '@vaelora/protocol';
 
 export const PASSO_MOTO = 1 / 60;
@@ -33,7 +34,7 @@ export function passoMoto(s: StatoMoto, v: Voglia, mappa: MappaSim) {
     else if (l > 0.05) s.dir = giraVerso(s.dir, Math.atan2(v.dx, v.dz), 12.57 * dt);
   }
   let nx = s.x + s.vx * dt, nz = s.z + s.vz * dt;
-  for (const o of mappa.ostacoli) {
+  for (const o of creaVicini(mappa.ostacoli)(nx, nz)) {
     if (o.f === 'cerchio') {
       const dx = nx - o.x, dz = nz - o.z, r = o.r + RAGGIO, d = Math.hypot(dx, dz);
       if (d < r && d > 1e-5) { nx = o.x + (dx / d) * r; nz = o.z + (dz / d) * r; }

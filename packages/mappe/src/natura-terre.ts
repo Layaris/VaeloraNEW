@@ -1,0 +1,45 @@
+// Piante e sassi delle terre nuove, quadrato per quadrato: ognuno nasce da solo, quindi spostare un branco non cambia il bosco accanto.
+import type { natura, Cespuglio, Masso, Pianta } from './disposizione.ts';
+import { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, TUMULI, zonaDi } from './terre.ts';
+import { casoDi, liscio, lungo, rumore } from './rumore.ts';
+
+type Natura = ReturnType<typeof natura>;
+const LATO = 32, META = 16, BORDO = 506;
+
+/** Vero dove il terreno fa uno spigolo o una scarpata: lì una pianta resterebbe con le radici all'aria. */
+export const storto = (alt: (x: number, z: number) => number, x: number, z: number, quanto = 0.13) => { const h = alt(x, z); for (const [e, t] of [[1.3, quanto], [2.3, quanto * 2.4]]) { const a = alt(x + e, z), b = alt(x - e, z), c = alt(x, z + e), d = alt(x, z - e); if (Math.abs((a + b) / 2 - h) > t || Math.abs((c + d) / 2 - h) > t || lungo(a - b, c - d) > 1.77 * e) return true; } return false; };
+
+/** @param radura quanto manca (metri) alla radura più vicina, negativo dentro */
+export function naturaTerre(alt: (x: number, z: number) => number, radura: (x: number, z: number) => number, pesi: (x: number, z: number) => number[]): Natura {
+  const n: Natura = { alberi: [], massi: [], canne: [], cespugli: [], fondo: [], felci: [], ciuffi: [] };
+  const vicino = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < 256; // lì ci pensa la valle vicina
+  const pende = (x: number, z: number) => lungo(alt(x + 1.2, z) - alt(x - 1.2, z), alt(x, z + 1.2) - alt(x, z - 1.2)) / 2.4;
+  const TIPI = ['roccia_a', 'roccia_b', 'roccia_c'] as const;
+  for (let i = -META; i < META; i++) for (let j = -META; j < META; j++) {
+    const x0 = i * LATO, z0 = j * LATO; if (vicino(x0 + 1, z0 + 1) && vicino(x0 + LATO - 1, z0 + LATO - 1)) continue;
+    const r = casoDi(i, j, 11), posti: Pianta[] = [], M = 6, p = LATO / M;
+    for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) {
+      const x = x0 + (a + 0.18 + r() * 0.64) * p, z = z0 + (b + 0.18 + r() * 0.64) * p, tiro = r(), q = r(), giro = r() * 360, v: 0 | 1 = r() > 0.5 ? 1 : 0, t = r(); if (Math.max(Math.abs(x), Math.abs(z)) > BORDO) continue;
+      const d = fuoriConca(x, z), macchia = rumore(x * 0.034 + 5, z * 0.034 + 2);
+      if (d > 7) { // il monte: bosco di fondo, non ferma nessuno
+        if (tiro < (d < 70 ? 0.42 : 0.2) * liscio(0.22, 0.5, macchia + 0.12) && pende(x, z) < 0.95) n.fondo.push({ x, z, v, giro, s: 1 + q * 0.9 }); else if (d < 22 && t < 0.12) n.massi.push({ m: TIPI[Math.floor(q * 3)], x, z, giro, s: 1.2 + q * 1.6 }); continue; }
+      if (d > -1.5) { if (tiro < 0.3) n.massi.push({ m: TIPI[Math.floor(q * 3)], x, z, giro, s: 1.1 + t * 1.7 }); continue; } // spuntoni sulla balza
+      const zona = zonaDi(x, z).id, s0 = dalSentiero(x, z), ra = radura(x, z), la = dalLago(x, z); if (s0 < 4.4 || ra < 2.5 || la < 4 || lungo(x - CRIPTA.x, z - CRIPTA.z) < 20 || TUMULI.some(([u, w, k]) => lungo(x - u, z - w) < k + 1)) continue;
+      const orlo = liscio(-16, -5, d), corona = liscio(16, 5, ra), f = zona === 'cedrombra' ? 0.66 : zona === 'tumuli' || zona === 'cripta' ? 0.03 + 0.10 * orlo : zona === 'braci' ? 0 : zona === 'lago' ? 0.04 + 0.4 * orlo + 0.3 * liscio(0.5, 0.6, macchia) : 0.05 + 0.5 * liscio(0.46, 0.56, macchia) + 0.35 * orlo + 0.15 * corona;
+      if (tiro < f && pende(x, z) < 0.7) { posti.push({ x, z, v, giro, s: zona === 'cedrombra' ? 1.05 + q * 0.95 : 0.75 + q * 0.95 }); continue; }
+      if (tiro > 1 - (0.05 + 0.32 * orlo + 0.05 * corona)) { const s = 0.35 + q * q * (orlo > 0.5 ? 2.2 : 1.3); n.massi.push({ m: s > 1.5 ? 'roccia_a' : TIPI[Math.floor(t * 3)], x, z, giro, s }); if (t < 0.6 && zona !== 'braci') n.cespugli.push({ x: x + Math.cos(giro) * (s + 0.5), z: z + Math.sin(giro) * (s + 0.5), giro, s: 0.5 + t }); }
+      else if (t < (zona === 'braci' ? 0 : zona === 'cedrombra' ? 0.10 : 0.12 + 0.12 * orlo)) n.cespugli.push({ x, z, giro, s: 0.45 + q * 0.9 });
+    }
+    n.alberi.push(...posti);
+    // erba alta e felci, più fitte e più piccole: solo dove l'erba c'è
+    const c = casoDi(i, j, 23), K = 9, pk = LATO / K; for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) {
+      const x = x0 + (a + c()) * pk, z = z0 + (b + c()) * pk, tiro = c(), giro = c() * 360, s = c(); if (tiro > 0.42 || fuoriConca(x, z) > -2.5) continue; const zona = zonaDi(x, z).id; if (zona === 'braci' || dalSentiero(x, z) < 3 || dalLago(x, z) < 3 || radura(x, z) < -3 || pesi(x, z)[0] < 0.5) continue;
+      if (zona === 'cedrombra') { if (tiro < 0.30) n.felci.push({ x, z, giro, s: 0.6 + s * 0.8 }); } else for (let k = 0; k < 2; k++) n.ciuffi.push({ x: x + (c() - 0.5) * 2.4, z: z + (c() - 0.5) * 2.4, giro: giro + k * 140, s: 0.7 + c() * 0.8 }); }
+  }
+  // canne a gruppi sulla riva del lago
+  const c = casoDi(1, 1, 77), canne: Cespuglio[] = []; for (let g = 0; g < 34; g++) { const a = c() * 6.283; let r = 30; while (dalLago(LAGO.x + Math.cos(a) * r, LAGO.z + Math.sin(a) * r) < -0.4) r += 0.4; for (let k = 0, q = 5 + c() * 8; k < q; k++) { const x = LAGO.x + Math.cos(a) * r + (c() - 0.5) * 3.4, z = LAGO.z + Math.sin(a) * r + (c() - 0.5) * 3.4, d = dalLago(x, z); if (d > -1.6 && d < 0.6) canne.push({ x, z, giro: c() * 360, s: 0.8 + c() * 0.7 }); } }
+  for (const [u, v, s] of [[-6.4, 3.2, 1.3], [5.2, -5.4, 1], [6.6, 3.4, 0.7], [-3, -7.4, 0.8]]) { n.massi.push({ m: s > 1.2 ? 'roccia_c' : 'roccia_a', x: LAGO.isola.x + u, z: LAGO.isola.z + v, giro: u * 40, s }); n.cespugli.push({ x: LAGO.isola.x + u * 0.62 + 0.8, z: LAGO.isola.z + v * 0.62, giro: v * 50, s: 0.7 + s * 0.4 }); }
+  n.canne = canne; for (const k of ['alberi', 'fondo', 'cespugli', 'felci', 'ciuffi'] as const) (n[k] as Cespuglio[]) = (n[k] as Cespuglio[]).filter((o) => !storto(alt, o.x, o.z)); n.massi = n.massi.filter((o) => !storto(alt, o.x, o.z, 0.26)); const grossi = n.massi.filter((m: Masso) => m.s > 0.8); const perQ = new Map<number, Masso[]>(); for (const m of grossi) { const k = Math.floor(m.x / 8) * 4096 + Math.floor(m.z / 8), l = perQ.get(k); if (l) l.push(m); else perQ.set(k, [m]); }
+  const dentro = (o: { x: number; z: number }) => { const i = Math.floor(o.x / 8), j = Math.floor(o.z / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const m of perQ.get((i + a) * 4096 + j + b) ?? []) if (lungo(m.x - o.x, m.z - o.z) < m.s * 0.95) return true; return false; };
+  n.cespugli = n.cespugli.filter((o) => !dentro(o) && dalSentiero(o.x, o.z) > 3.4); n.ciuffi = n.ciuffi.filter((o) => !dentro(o)); n.felci = n.felci.filter((o) => !dentro(o)); return n;
+}

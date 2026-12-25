@@ -8,7 +8,7 @@ import type { Qualita } from '../grafica/qualita.ts';
 const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [19000, 20, 6, 2.0], alta: [88000, 30, 9, 1.15], ultra: [180000, 42, 10, 0.95] };
 const CASELLE = 16;
 
-export interface Erba { rete: THREE.Mesh; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
+export interface Erba { rete: THREE.Mesh; rileggi(qi: number, qj: number): void; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
 
 export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Texture, lato: number): Erba | null {
   const [n, raggio, fili, largo] = QUANTI[q]; if (!n) return null;
@@ -24,10 +24,13 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
   const C2 = CASELLE * CASELLE, per = Math.floor(n / C2), passo = raggio * 2 / CASELLE, tutti = new Float32Array(per * C2 * 4);
   for (let c = 0; c < C2; c++) for (let k = 0; k < per; k++) { const i = (c * per + k) * 4; tutti[i] = ((c % CASELLE) + r()) * passo; tutti[i + 1] = (Math.floor(c / CASELLE) + r()) * passo; tutti[i + 2] = r() * 6.283; tutti[i + 3] = r(); }
   const ist = new THREE.InstancedBufferAttribute(new Float32Array(tutti.length), 4); ist.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ist', ist); g.instanceCount = 0;
+  let prima = '';
   // dove può esserci erba: griglia grossa (4 m) ricavata dai pesi del suolo
   const N = pesi.image.width, G = 128, passoG = N / G, ce = new Uint8Array(G * G), d = pesi.image.data as Uint8Array;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4] > 70 && d[(j * N + i) * 4 + 1] < 60) ce[Math.floor(j / passoG) * G + Math.floor(i / passoG)] = 1;
-  const erbaIn = (x0: number, z0: number, l: number) => { const k = G / lato, a = Math.floor((x0 + lato / 2) * k), b = Math.floor((x0 + l + lato / 2) * k), c = Math.floor((z0 + lato / 2) * k), e = Math.floor((z0 + l + lato / 2) * k); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) if (i >= 0 && j >= 0 && i < G && j < G && ce[j * G + i]) return true; return false; };
+  /** Rilegge un quadrato della carta (ce ne sono 8 per lato). */
+  const rileggi = (qi: number, qj: number) => { const l = N / 8, g = G / 8; for (let j = 0; j < g; j++) ce.fill(0, (qj * g + j) * G + qi * g, (qj * g + j) * G + (qi + 1) * g); for (let j = qj * l; j < (qj + 1) * l; j++) for (let i = qi * l; i < (qi + 1) * l; i++) if (d[(j * N + i) * 4] > 70 && d[(j * N + i) * 4 + 1] < 60) ce[Math.floor(j / passoG) * G + Math.floor(i / passoG)] = 1; prima = ''; };
+  const giro = (v: number, n: number) => ((v % n) + n) % n; // la carta scorre con l'eroe: oltre il bordo si ricomincia dall'altra parte
+  const erbaIn = (x0: number, z0: number, l: number) => { const k = G / lato, a = Math.floor((x0 + lato / 2) * k), b = Math.floor((x0 + l + lato / 2) * k), c = Math.floor((z0 + lato / 2) * k), e = Math.floor((z0 + l + lato / 2) * k); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) if (ce[giro(j, G) * G + giro(i, G)]) return true; return false; };
 
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uniformi, { uPesi: { value: pesi }, uAlt: { value: altezze } });
@@ -42,8 +45,8 @@ vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); };
   const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; e.matrixAutoUpdate = false; e.name = 'erba';
-  const sf = new THREE.Sphere(), viste = new Uint8Array(C2); let prima = '';
-  return { rete: e, aggiorna(fr, gio) {
+  const sf = new THREE.Sphere(), viste = new Uint8Array(C2);
+  return { rete: e, rileggi, aggiorna(fr, gio) {
     let k = 0, chiave = ''; const D = 2 * raggio;
     for (let c = 0; c < C2; c++) { // la casella può stare a cavallo del bordo del tappeto: si guarda dove cade il suo centro
       const x0 = (c % CASELLE) * passo, z0 = Math.floor(c / CASELLE) * passo, qx = ((x0 + passo / 2 - gio.x) % D + D) % D - raggio, qz = ((z0 + passo / 2 - gio.z) % D + D) % D - raggio, cx = gio.x + qx, cz = gio.z + qz;
@@ -52,6 +55,6 @@ vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg
     if (chiave === prima) return; prima = chiave; const arr = ist.array as Float32Array;
     for (let c = 0; c < C2; c++) if (viste[c]) { // ciuffo per ciuffo: dove il suolo è terra o pietra non si manda niente
       const x0 = (c % CASELLE) * passo, z0 = Math.floor(c / CASELLE) * passo, ox = gio.x + ((x0 + passo / 2 - gio.x) % D + D) % D - raggio - passo / 2 - x0, oz = gio.z + ((z0 + passo / 2 - gio.z) % D + D) % D - raggio - passo / 2 - z0;
-      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = Math.floor((tutti[j] + ox + lato / 2) * N / lato), h = Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato); if (i < 0 || h < 0 || i >= N || h >= N) continue; const q4 = (h * N + i) * 4; if (d[q4] < 26 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
+      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = giro(Math.floor((tutti[j] + ox + lato / 2) * N / lato), N), h = giro(Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato), N); const q4 = (h * N + i) * 4; if (d[q4] < 26 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
     ist.clearUpdateRanges(); ist.addUpdateRange(0, k * 4); ist.needsUpdate = true; g.instanceCount = k; e.visible = k > 0; } };
 }

@@ -2,7 +2,7 @@
 // coda: secondi di rientro oltre la durata, che ogni comando può interrompere. strada: metri in avanti, un valore ogni 1/60 s (coda compresa).
 // appoggi: intervalli in secondi in cui il piede sinistro (l) e destro (r) sono fermi a terra. vel: velocità per cui è disegnato il ciclo, m/s. terra: appoggio del piede sinistro, in frazione del ciclo (il destro è mezzo giro più in là).
 export type NomeEvento = 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo';
-export interface DatiMossa { durata: number; ciclo: boolean; eventi: [number, NomeEvento][]; coda?: number; strada?: number[]; appoggi?: Record<'l' | 'r', [number, number][]>; vel?: number; terra?: [number, number] }
+export interface DatiMossa { durata: number; ciclo: boolean; eventi: [number, NomeEvento][]; coda?: number; strada?: number[]; appoggi?: Record<'l' | 'r', [number, number][]>; vel?: number; terra?: [number, number]; /** a due mani: secondi in cui la sinistra lascia l'elsa */ sola?: [number, number] }
 export const MOSSE: Record<string, DatiMossa> = {
   fermo: {"durata":7,"ciclo":true,"eventi":[]},
   guardia: {"durata":4,"ciclo":true,"eventi":[]},

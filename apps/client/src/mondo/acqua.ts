@@ -1,6 +1,6 @@
 // Il ruscello: un nastro che conosce la profondità vera, la pendenza e i sassi. Trasparente a riva, verde in mezzo, bianco dove corre e dove tocca qualcosa.
 import * as THREE from 'three';
-import { altezzaTerreno, centroRuscello, FANGO, NATURA_LUMERIA, quotaFango, quotaRuscello, RUSCELLO } from '@vaelora/mappe';
+import { altezzaTerreno, centroRuscello, dalLago, FANGO, LAGO, NATURA_LUMERIA, quotaFango, quotaRuscello, RUSCELLO } from '@vaelora/mappe';
 import { GLSL_FOSCHIA, GLSL_RUMORE, uniformi } from './materiali.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
@@ -11,7 +11,7 @@ function geometria(q: Qualita): THREE.BufferGeometry {
   // l'acqua scende dai due colli verso il punto più basso: la corrente segue sempre la discesa
   let foce = 0, minimo = Infinity; for (let i = 0; i <= n; i++) { const y = quotaRuscello(RUSCELLO.da + (L * i) / n); if (y < minimo) { minimo = y; foce = i; } }
   const lung: number[] = []; for (let i = 0; i <= n; i++) { const x = RUSCELLO.da + (L * i) / n; lung.push(i ? lung[i - 1] + Math.hypot(L / n, centroRuscello(x) - centroRuscello(x - L / n)) : 0); }
-  const sassi = NATURA_LUMERIA.massi.filter((m) => Math.abs(m.z - centroRuscello(m.x)) < MEZZA + 0.6);
+  const sassi = NATURA_LUMERIA.massi.filter((m) => m.x > RUSCELLO.da - 4 && m.x < RUSCELLO.a + 4 && Math.abs(m.z - centroRuscello(m.x)) < MEZZA + 0.6);
   const vertice = (x: number, y: number, z: number, a: number, b: number, pend: number) => {
     p.push(x, y, z); u.push(a, b); d.push(y - altezzaTerreno(x, z), pend); let m = 3;
     for (const o of sassi) m = Math.min(m, Math.hypot(o.x - x, o.z - z) - o.s * 0.8); s.push(m);
@@ -22,6 +22,21 @@ function geometria(q: Qualita): THREE.BufferGeometry {
   }
   const k = p.length / 3, y = quotaFango(), anelli = 5, giri = 24;
   for (let r = 0; r <= anelli; r++) for (let i = 0; i <= giri; i++) { const a = (i / giri) * Math.PI * 2, x = FANGO.x + Math.cos(a) * r, z = FANGO.z + Math.sin(a) * r; vertice(x, y, z, x, z, -1); if (r < anelli && i < giri) { const c = k + r * (giri + 1) + i, e = c + giri + 1; ix.push(c, c + 1, e, e, c + 1, e + 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('fondo', new THREE.Float32BufferAttribute(d, 2)); g.setAttribute('sasso', new THREE.Float32BufferAttribute(s, 1));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
+}
+
+/** Il lago: una tavola piana che finisce sotto la riva. Maglia fitta dove si vede il fondo, larga in mezzo. */
+function geometriaLago(q: Qualita): THREE.BufferGeometry {
+  const passo = q === 'bassa' ? 4 : 2, largo = passo * 4, p: number[] = [], u: number[] = [], d: number[] = [], s: number[] = [], ix: number[] = [], noti = new Map<number, number>();
+  const sassi = NATURA_LUMERIA.massi.filter((m) => m.s > 0.4 && dalLago(m.x, m.z) < 3);
+  const vertice = (i: number, j: number) => { const k = i * 4096 + j, v = noti.get(k); if (v !== undefined) return v; const x = LAGO.x - 80 + i * passo, z = LAGO.z - 120 + j * passo, n = p.length / 3; let m = 3; for (const o of sassi) m = Math.min(m, Math.hypot(o.x - x, o.z - z) - o.s * 0.8); p.push(x, LAGO.quota, z); u.push(x, z); d.push(LAGO.quota - altezzaTerreno(x, z), -2); s.push(m); noti.set(k, n); return n; };
+  for (let a = 0; a * largo < 160; a++) for (let b = 0; b * largo < 240; b++) {
+    const cx = LAGO.x - 80 + (a + 0.5) * largo, cz = LAGO.z - 120 + (b + 0.5) * largo, i = a * 4, j = b * 4; if (dalLago(cx, cz) > largo + 2) continue;
+    // il quadrato largo è un ventaglio con i punti del bordo fitti: così non si apre niente accanto a quelli piccoli
+    if (dalLago(cx, cz) < -largo - 8 && Math.hypot(cx - LAGO.isola.x, cz - LAGO.isola.z) > LAGO.isola.r * 1.4 + largo) { const c = vertice(i + 2, j + 2), giro: number[] = []; for (let k = 0; k < 4; k++) giro.push(vertice(i + k, j)); for (let k = 0; k < 4; k++) giro.push(vertice(i + 4, j + k)); for (let k = 4; k > 0; k--) giro.push(vertice(i + k, j + 4)); for (let k = 4; k > 0; k--) giro.push(vertice(i, j + k)); giro.forEach((v, k) => ix.push(c, giro[(k + 1) % 16], v)); continue; }
+    for (let k = 0; k < 4; k++) for (let h = 0; h < 4; h++) { const v = [vertice(i + k, j + h), vertice(i + k + 1, j + h), vertice(i + k, j + h + 1), vertice(i + k + 1, j + h + 1)]; if (v.every((n) => d[n * 2] < -0.5)) continue; ix.push(v[0], v[2], v[1], v[1], v[2], v[3]); }
+  }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('fondo', new THREE.Float32BufferAttribute(d, 2)); g.setAttribute('sasso', new THREE.Float32BufferAttribute(s, 1));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
 }
@@ -48,6 +63,7 @@ float fo=1.-exp(-max(prof-.07,0.)*3.6); vec3 fondo=mix(vec3(.030,.034,.020),vec3
       // il chiarore che schiarisce le ombre della valle non deve sbiancare l'acqua
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=max(vec3(0.),reflectedLight.indirectDiffuse-ambientLightColor*BRDF_Lambert(diffuseColor.rgb)); reflectedLight.indirectSpecular*=.42; reflectedLight.directSpecular*=mix(1.,.30,smoothstep(4.,20.,dc))*smoothstep(.02,.40,prof); // lontano e a riva il sole non fa velo bianco\n')
       // riflesso nostro: vicino all'orizzonte l'acqua specchia il bosco, solo in alto il cielo
-      .replace('#include <opaque_fragment>', `vec3 vi=normalize(vP-uCam), rf=reflect(vi,nw); float fr=.02+.90*pow(1.-max(dot(-vi,normalize(mix(nw,vec3(0.,1.,0.),.55))),0.),5.); float cielo=smoothstep(.22,.92,rf.y+(rum(vP.xz*.35+rf.xz*1.2)-.5)*.18); vec3 spec=mix(vec3(.030,.055,.024),vec3(.135,.245,.340),cielo); fr*=(1.-sch)*mix(.06,1.,smoothstep(.06,.46,prof)); fr*=mix(.35,1.,vicE); diffuseColor.a*=mix(mix(.50,.95,sch),1.,vicE); outgoingLight=mix(outgoingLight,vec3(.045,.105,.085),.45*(1.-vicE)*(1.-sch)); /* attorno alle gambe l'acqua è limpida ma sempre verde */ outgoingLight=mix(outgoingLight,spec,fr); diffuseColor.a=max(diffuseColor.a,fr*smoothstep(.0,.010,prof)*smoothstep(-.05,.40,vS)); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'acqua2'; const e = new THREE.Mesh(geometria(q), m); e.name = 'acqua'; e.receiveShadow = q !== 'bassa'; e.matrixAutoUpdate = false; e.renderOrder = 5; return e;
+      .replace('#include <opaque_fragment>', `vec3 vi=normalize(vP-uCam), rf=reflect(vi,nw); float fr=.02+.90*pow(1.-max(dot(-vi,normalize(mix(nw,vec3(0.,1.,0.),.55))),0.),5.); float cielo=smoothstep(.22,.92,rf.y+(rum(vP.xz*.35+rf.xz*1.2)-.5)*.18); vec3 spec=mix(vec3(.030,.055,.024),vec3(.135,.245,.340),cielo); if(vF.y<-1.5){ float su=rf.y+(rum(vec2(vP.x*.05+vP.z*.02,vP.z*.3+vP.x*.1))-.5)*.10; spec=mix(vec3(.060,.110,.105),mix(vec3(.20,.31,.40),vec3(.10,.22,.40),smoothstep(.25,.8,su)),smoothstep(.015,.16,su)); fr=min(1.,fr*1.25+.05); } /* il lago è aperto: specchia il cielo, e solo in fondo la riva opposta */ fr*=(1.-sch)*mix(.06,1.,smoothstep(.06,.46,prof)); fr*=mix(.35,1.,vicE); diffuseColor.a*=mix(mix(.50,.95,sch),1.,vicE); outgoingLight=mix(outgoingLight,vec3(.045,.105,.085),.45*(1.-vicE)*(1.-sch)); /* attorno alle gambe l'acqua è limpida ma sempre verde */ outgoingLight=mix(outgoingLight,spec,fr); diffuseColor.a=max(diffuseColor.a,fr*smoothstep(.0,.010,prof)*smoothstep(-.05,.40,vS)); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'acqua2'; const e = new THREE.Mesh(geometria(q), m); e.name = 'acqua'; e.receiveShadow = q !== 'bassa'; e.matrixAutoUpdate = false; e.renderOrder = 5;
+  const l = new THREE.Mesh(geometriaLago(q), m); l.name = 'lago'; l.receiveShadow = false; l.matrixAutoUpdate = false; l.renderOrder = 5; e.add(l); return e;
 }
