@@ -18,7 +18,7 @@ export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arm
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
 /** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja usa quelle del Guerriero finché non ha le sue. */
-export type Corpo = 'guerriero' | 'ninja';
+export const CORPI = ['guerriero', 'ninja'] as const; export type Corpo = (typeof CORPI)[number];
 const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: 'guerriero_mosse' };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';

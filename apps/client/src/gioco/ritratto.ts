@@ -1,7 +1,7 @@
 // Il personaggio vero dentro la finestra Personaggio: gira con il dito o con il mouse. Usa lo stesso renderer del gioco, 30 volte al secondo, e solo finché la finestra è aperta.
 import * as THREE from 'three';
 
-interface Modello { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }
+interface Modello { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; impugna?(id?: string): unknown; indossa?(id?: string): void }
 export class Ritratti {
   private aperti = new Set<{ tela: HTMLCanvasElement; g: CanvasRenderingContext2D; chi: Modello; giro: number; voglio: number; resto: number }>();
   private scena: THREE.Scene | null = null; private camera = new THREE.PerspectiveCamera(24, 0.6, 0.1, 30); private dove = new THREE.Vector4(); private dim = new THREE.Vector2();
@@ -14,6 +14,8 @@ export class Ritratti {
     tela.addEventListener('pointerdown', (e) => { x0 = e.clientX; tela.setPointerCapture(e.pointerId); }); tela.addEventListener('pointermove', (e) => { if (x0 === null) return; q.voglio += (e.clientX - x0) * 0.011; x0 = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => { x0 = null; });
     return () => { this.aperti.delete(q); this.scena?.remove(q.chi.radice); q.chi.libera?.(); tela.remove(); };
   }
+  /** si è cambiata arma o armatura con la finestra aperta */
+  veste(arma?: string, armatura?: string) { for (const q of this.aperti) { q.chi.impugna?.(arma); q.chi.indossa?.(armatura); } }
   /** da chiamare prima di disegnare il mondo: la tela del gioco viene poi ridipinta */
   aggiorna(dt: number) {
     if (!this.aperti.size) return; const r = this.renderer, s = (this.scena ??= this.palco());
