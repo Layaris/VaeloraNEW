@@ -398,7 +398,7 @@
 .tocco .pezzo{touch-action:pan-y}
 .tocco:not(.verticale) .personaggio{justify-content:center;max-width:680u}
 .verticale .mini{right:calc(4u + var(--sr))}
-.verticale .pulsanti{display:grid;grid-template-columns:auto auto;right:calc(6u + var(--sr));top:calc(166u + var(--st));gap:4u}/* dispari: l'ultimo sta sul bordo, così richieste e dadi non lo coprono */.verticale .pulsanti>:last-child:nth-child(odd){grid-column:2}
+.verticale .pulsanti{display:grid;grid-template-columns:auto auto;right:calc(6u + var(--sr));top:calc(166u + var(--st));gap:4u}/* di lato l'impronta sta dove passano gli annunci: si fa da parte finché se ne vanno */.tocco:not(.verticale) .hud:has(.annuncio.si) .p-famigli{visibility:hidden}
 .verticale .bersaglio,.verticale .bersaglio.capo{left:calc(6u + var(--sl));top:calc(74u + var(--st));width:206u}
 .verticale .gruppo{top:calc(164u + var(--st))}
 .verticale .chat{left:calc(8u + var(--sl));bottom:46.8%;width:250u}.verticale .hud:has(.dado.si,.invito.si) .chat{bottom:calc(284*var(--a) + var(--sb))}
