@@ -1,7 +1,7 @@
 """Dipinge la carta della Valle di Lumeria, senza scritte: i nomi li mette l'interfaccia. Nord in alto, 1536 punti per 1024 metri (0,6667 m a punto), il centro del mondo (0, 0) è il centro dell'immagine.
 Uso: node mappa_dati.mjs cartella && python mappa_valle.py cartella uscita.webp"""
 import sys, json, numpy as np; from PIL import Image, ImageDraw, ImageFilter
-D, USCITA = sys.argv[1:3]; S = 2; N = 1024; K = 1.5*S; L = int(N*K); r = np.random.default_rng(4)
+D, USCITA = sys.argv[1:3]; S = int(__import__("os").environ.get("SCALA", 2)); N = 1024; K = 1.5*S; L = int(N*K); r = np.random.default_rng(4)
 a = np.fromfile(f'{D}/valle.f32', 'f4').reshape(N, N, 5); J = json.load(open(f'{D}/valle.json')); X, Z = np.meshgrid(np.arange(N)-511.5, np.arange(N)-511.5)
 su = lambda x, m=3: np.asarray(Image.fromarray(x.astype('f4')).resize((L, L), m)); sm = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); P = lambda x, z: ((x+512)*K, (z+512)*K)
 def nuvole(passo, seme): q = np.random.default_rng(seme).random((L//passo+3,)*2).astype('f4'); return np.asarray(Image.fromarray(q).resize((L, L), 3))
@@ -82,24 +82,27 @@ def faccia(sx, dx, cresta, h, c, q):                                            
         for k in np.linspace(.08, .8, int(h/S/2.2)): a = np.array([np.interp(k, np.linspace(0, 1, n+1), [p[m] for p in cresta]) for m in (0, 1)]); b = np.array([np.interp(k, np.linspace(0, 1, n+1), [p[m] for p in dx]) for m in (0, 1)]); T.line([tuple(a+(b-a)*.12), tuple(a+(b-a)*q.uniform(.45, .85)+[0, h*.05])], fill=ink+(85,), width=S)
         T.line([tuple(v) for v in cresta], fill=ink+(90,), width=S)
     T.line(sx+dx[::-1], fill=ink+(220,), width=S+1, joint='curve')
-def torrione(x, z, h, c):                                                                  # monte dalla cima larga e piatta, con l'erba e i pini in testa
-    px, pz = P(x, z); h *= K*.92; q = np.random.default_rng(int(abs(x*13+z*29))+5); t = np.linspace(0, 1, 7); H = h*q.uniform(1.15, 1.45); lar = np.array([1, .80, .74, .62, .60, .50, .46])*h
-    sx = [(px-a*q.uniform(.94, 1.06)*.95, pz+h*.30*(1-b)-H*b) for a, b in zip(lar, t)]; dx = [(px+a*q.uniform(.94, 1.06), pz+h*.30*(1-b)-H*.90*b) for a, b in zip(lar, t)]; cr = [(px+h*(.22+.07*q.uniform(-1, 1)), pz+h*.46*(1-b)-H*.88*b) for b in t]; faccia(sx, dx, cr, h, c, q)
-    a, b, d = np.array(sx[-1]), np.array(dx[-1]), np.array(cr[-1]); T.polygon([tuple(a), tuple((a+b)/2+[-h*.06, -h*.13]), tuple(b), tuple(d), tuple(a*.55+d*.45+[0, h*.05])], fill=(116, 124, 66, 255), outline=ink+(200,))
-    for u in (.18, .42, .60, .85): pinetto(*(a+(b-a)*u+[0, -h*.02+q.uniform(-.03, .03)*h]), h*.21)
-def groppa(x, z, h, c):                                                                    # monte largo e basso, a più cime tonde
-    px, pz = P(x, z); q = np.random.default_rng(int(abs(x*7+z*41))+9)
-    for u, v, s, a in ((.42, -.20, .62, 1.5), (-.46, -.08, .66, 1.25), (.04, .12, .84, 1.12)): cono(x+u*h, z+v*h, h*s, c, a*q.uniform(.94, 1.08))
-def gemelle(x, z, h, c): q = np.random.default_rng(int(abs(x*3+z*11))); v = 1 if q.random() < .5 else -1; cono(x-v*h*.30, z-h*.10, h*.66, c, 2.25); cono(x+v*h*.34, z+h*.08, h*.60, c, 1.75)   # due cime affiancate, una più alta
-def monte_a_mano(x, z, h, c):                                                              # quattro disegni diversi, scelti dal posto; qualche pino ai piedi
-    if h < 18: return cono(x, z, h, c, 1.35+.8*((x*.37+z*.71) % 1))
-    k = int(abs(x*1.7+z*.9)) % 4; (cono, torrione, groppa, gemelle)[k](x, z, h, c); q = np.random.default_rng(int(abs(x+z*5))); px, pz = P(x, z); g = h*K
-    for _ in range(int(3+h/7)): u = q.uniform(-1, 1); pinetto(px+u*g*.95, pz+g*(.50-.22*abs(u))+q.uniform(-.06, .06)*g, (3.6+q.uniform(0, 2.2))*K)
+def pannello(w, h, seme, passo):                                                          # rumore morbido grande come il monte
+    g = np.random.default_rng(seme).random((h//passo+3, w//passo+3)).astype('f4'); return np.asarray(Image.fromarray(g).resize((w, h), 3))
+def monte_a_mano(x, z, h, c):                                                              # un monte dipinto: cime tonde, luce calda da sinistra, il piede che sfuma nella terra
+    M = lambda A_, B_, t: mix(A_, B_, t[..., None]); px, pz = P(x, z); q = np.random.default_rng(int(abs(x*31+z*17))+3); g = h*K; w, H = int(g*2.7), int(g*q.uniform(1.25, 1.6)); u, v = np.meshgrid(np.linspace(-1, 1, w), np.linspace(1, 0, H)); se = int(abs(x*7+z*13)); n1_, n2_ = pannello(w, H, se, max(4, H//5)), pannello(w, H, se+1, max(3, H//14))
+    cime = [(q.uniform(-.12, .12), 1., q.uniform(.62, .78))]+[(q.uniform(.28, .62)*l, q.uniform(.48, .74), q.uniform(.40, .52)) for l in ((-1, 1) if h > 24 else ((1,) if q.random() < .5 else (-1,)))]     # centro, altezza, larghezza
+    U = u+(n1_-.5)*.16*(1-v)+(n2_-.5)*.05; T_ = [a*np.clip(1-(np.abs(U-o)/l)**1.35, 0, 1)**1.12 for o, a, l in cime]; q0 = np.argmax(np.stack(T_), 0); alto = np.max(np.stack(T_), 0)*(1-.05*n2_)
+    dentro = sm(-.012, .012, alto-v); o = np.array([m[0] for m in cime])[q0]; a_ = np.array([m[1] for m in cime])[q0]; piega = o+.22*(1-v/a_)*(.4+1.2*(n1_-.5))+.05*np.sin(v*17+se); ombra = sm(-.05, .07, U-piega); costa = np.abs(((U-o)*3.1+n1_*1.3+v*.9) % 1-.5)*2
+    luce, buio, prato_ = C(184, 164, 124), C(110, 91, 72), C(116, 122, 70); col = M(M(luce, buio, ombra), C(146, 121, 91), sm(.55, .95, costa)*.42*(1-.3*ombra)); col = col*(.86+.20*n2_+.12*v)[..., None]; col = M(col, C(214, 194, 156), sm(.05, .0, np.abs(U-piega))*sm(.25, .8, v/a_)*.55); col = M(col, prato_*(.8+.3*n2_)[..., None], sm(.46, .10, v+.22*(n1_-.5))*.85)
+    orlo = sm(.030, .0, np.abs(alto-v))*sm(.20, .5, v); col = M(col, C(62, 46, 34), orlo*.72); al = dentro*sm(.0, .30, v+.10*(n2_-.5)); T2 = Image.fromarray(np.dstack([np.clip(col, 0, 255), al*255]).astype('u1'), 'RGBA')
+    I.paste(T2, (int(px-w/2), int(pz+g*.34-H)), T2)
+    for _ in range(int(2+h/9)): t = q.uniform(-1, 1); pinetto(px+t*g*.92, pz+g*(.36-.16*abs(t))+q.uniform(-.05, .05)*g, (3.4+q.uniform(0, 1.8))*K)
+def diradati(G):                                                                           # meno punte: chi sta addosso a un monte più grande non si disegna
+    su = []
+    for x, z, h in sorted(G, key=lambda m: -m[2]):
+        if h > 12 and all((x-a)**2+((z-b)*1.25)**2 > (.78*k)**2 for a, b, k in su): su.append((x, z, h))
+    return su
 def albero(x, z, s, c):
     px, pz = P(x, z); q = 2.3*s**.8*K*.8; col = [(100, 116, 54), (48, 72, 50), (120, 98, 58), (118, 116, 82)][c]; j = int(r.integers(-9, 9)); col = tuple(v+j for v in col); T.ellipse([px-q+2*S, pz-q+3*S, px+q+2*S, pz+q+3*S], fill=(30, 22, 12, 70))
     if c == 1: T.polygon([(px-q*.95, pz+q*.7), (px, pz-q*1.5), (px+q*.95, pz+q*.7)], fill=col+(255,)); T.polygon([(px-q*.95, pz+q*.7), (px, pz-q*1.5), (px-q*.1, pz+q*.6)], fill=tuple(v+20 for v in col)+(255,)); T.line([(px-q*.95, pz+q*.7), (px, pz-q*1.5), (px+q*.95, pz+q*.7)], fill=ink+(130,), width=S)
     else: T.ellipse([px-q, pz-q, px+q, pz+q], fill=col+(255,), outline=ink+(120,), width=max(1, S//2)); T.ellipse([px-q*.7, pz-q*.75, px+q*.15, pz+q*.1], fill=tuple(v+26 for v in col)+(170,))
-cose = [(t[1], albero, t) for t in J['t']]+[(z, monte_a_mano, (x, z, h, (136, 130, 108))) for x, z, h in J['g'] if h > 12]
+cose = [(t[1], albero, t) for t in J['t']]+[(z, monte_a_mano, (x, z, h, (136, 130, 108))) for x, z, h in diradati(J['g'])]
 for x, z, n, s, g in J['m']:
     if n == 'guglia_nera': cose.append((z, cono, (x, z, 2.6*s, (74, 58, 52), 2.4)))
     elif n == 'cedro_nero': cose.append((z, albero, (x, z, 1.5+3*s, 1)))
@@ -124,3 +127,5 @@ for sx in (0, 1):
         F = lambda x, z: (L-1-x if sx else x, L-1-z if sz else z); c = b*1.0; T.polygon([F(0, 0), F(c*2.1, 0), F(c*1.35, c*1.35), F(0, c*2.1)], fill=scuro); T.line([F(c*2.1, 0), F(c*1.35, c*1.35), F(0, c*2.1)], fill=oro, width=2*S)
         R = c*.42; o = F(c*.72, c*.72); T.polygon([(o[0], o[1]-R), (o[0]+R, o[1]), (o[0], o[1]+R), (o[0]-R, o[1])], outline=oro, fill=(74, 26, 24, 255), width=S)
 I.resize((L//S, L//S), Image.LANCZOS).save(USCITA, quality=int(sys.argv[3]) if len(sys.argv) > 3 else 80, method=6); import os; print(USCITA, L//S, os.path.getsize(USCITA)//1024, 'KB')
+# il Borgo più nitido, per quando si ingrandisce la carta: 256 m di lato attorno a (0,-10), al doppio della definizione
+if S > 1: a, b = int(384*K), int(374*K); m = int(256*K); I.crop((a, b, a+m, b+m)).save(USCITA.replace('valle', 'borgo'), quality=82, method=6); print('borgo', m)
