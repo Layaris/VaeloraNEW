@@ -10,6 +10,8 @@ import { CameraGioco } from './gioco/camera.ts';
 import { coloriRegno } from './effetti/grado.ts';
 import { nuovoMoto, passoMoto, PASSO_MOTO, SCHIVATA_T, CORSA, type Voglia } from './gioco/movimento.ts';
 import { Azioni } from './gioco/azioni.ts';
+import { sfidabile } from './gioco/ostili.ts';
+import { ToccoScena } from './gioco/tocco-scena.ts';
 import { collegaComandi } from './comandi/tastiera.ts';
 import { Effetti, type Autore } from './effetti/abilita.ts';
 import { MOSSE } from './personaggi/mosse-guerriero.ts';
@@ -92,9 +94,11 @@ async function avvia() {
     effetti.mossa(nome === 'attacco' ? 'base' + combo : nome, autore, m.durata);
     if (!partita && /^(lama_ardente|furia_guerriera|pelle_bronzo|spirito_indomito)$/.test(nome)) effetti.resta(nome, true, autore);
   }, (nome, m, quale) => { if (bersagli) bersagli.colpisci(nome, pos.x, pos.z, autore.dir, quale > 0); else if (partita) partita.regista.anticipa(nome, pos.x, pos.z, autore.dir, +m.id.slice(-1) || 1); });
+  let scena3d: ToccoScena | null = null; // il clic e il tocco sul mondo
   const casella = ['ruota_tempesta', 'carica_leone', 'fendente_sole', 'furia_guerriera', 'lama_ardente']; let carico: boolean | undefined;
   const azione = (a: AzioneGioco) => {
     void partita?.audio?.sblocca();
+    if (a.a === 'attacca' && scena3d?.mangia(a.premuto)) return; if (a.a === 'vai') scena3d?.ferma();
     if (a.a === 'muovi') { levetta.x = a.x; levetta.y = a.y; } else if (a.a === 'camera') vista.trascina(a.dx, a.dy); else if (a.a === 'zoom') vista.zoom(a.d);
     else if (partita && !partita.puoAgire) { if (a.a === 'attacca' && !a.premuto) azioni.tenuto = false; }
     else if (a.a === 'attacca') { azioni.tenuto = a.premuto; if (a.premuto) azioni.chiedi('attacco', tempo); }
@@ -118,10 +122,10 @@ async function avvia() {
   if (filo) {
     const scelto = await ingresso; if (scelto) coloriRegno(scelto.personaggio.regno); const inRete = scelto && { servizio: scelto.servizio, canale: () => (filo as TrasportoRete).canale(), cambiaCanale: (n: number) => (filo as TrasportoRete).cambiaCanale(n) };
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }),
-      ioColpito: (da, forte, pesante) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte, pesante); },
+      siDifende: regole.fama.siDifende, ioColpito: (da, forte, pesante) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte, pesante); },
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4) scartoX = scartoZ = 0; prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
-      // guerra tra regni: fuori dalle zone sicure, a livello sufficiente, chi porta l'altro stendardo è un bersaglio. Decide comunque la simulazione
-      ostile: (s, x, z) => { const io = partita?.stato as { regno?: string; livello: number; modo?: string } | null | undefined; return !!io && !!s.regno && s.regno !== io.regno && (io.modo ?? 'regno') !== 'pace' && Math.min(s.livello, io.livello) >= regole.pvp.livelloMinimo && !mappa.sicure.some((q) => Math.hypot(x - q.x, z - q.z) < q.raggio || Math.hypot(moto.x - q.x, moto.z - q.z) < q.raggio); },
+      // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
+      ostile: (s, x, z, miHaColpito) => sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
       creaGiocatore: (s) => new AltroGiocatore(crea(), s.regno) });
     partita = new Partita(filo, regista, moto, {
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
@@ -131,6 +135,7 @@ async function avvia() {
     filo.invia({ t: 'entra', ...(scelto?.personaggio ?? { nome: parametri.get('nome') ?? 'Aldric', classe: (parametri.get('classe') ?? 'guerriero') as Classe, corpo: 'm', regno }) });
     addEventListener('pagehide', () => filo?.chiudi());
   }
+  if (partita?.interfaccia && !parametri.has('copione')) scena3d = new ToccoScena({ camera, tela: motore.tela, altezza: mappa.altezza, partita: () => partita, io: moto, azioni, levetta, segna: (x, z) => partita?.regista.segnali.passo(x, z) });
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
   const doveSono = () => { const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
@@ -145,7 +150,7 @@ async function avvia() {
     if (fermo > 0) { fermo -= dt; dt *= 0.06; } // fermo immagine: solo un respiro, mai la camera
     tempo += dt; accumulo += dt; copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3;
     if (cariche < 2 && (ricarica += dt) > 1.1) { cariche++; ricarica = 0; }
-    versoCamera(); azioni.aggiorna(tempo);
+    scena3d?.aggiorna(tempo); versoCamera(); azioni.aggiorna(tempo);
     const m = azioni.ora; const e = azioni.avanzamento(tempo);
     const passoMio = partita ? partita.passo(CORSA) : 1, salta = voglia.salta; if (azioni.tenuto && partita?.interfaccia?.finestraAperta) azioni.tenuto = false;
     voglia.moltiplicatore = (m && (!partita || e < (m.impatti.at(-1) ?? 0.5)) ? m.velocita : 1) * passoMio; if (!m) voglia.guarda = null; else if (partita && e > m.impatti[0] && Math.hypot(voglia.dx, voglia.dz) > 0.1 && e >= (m.impatti.at(-1) ?? 0.5)) voglia.guarda = null;
@@ -222,7 +227,7 @@ async function avvia() {
   motore.disegna(); schermo.style.opacity = '0'; if (manuale) schermo.remove(); else setTimeout(() => schermo.remove(), 700);
   W.PASSO = (dt) => { const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < n; i++) passo(dt / n); ritratti.aggiorna(dt); motore.disegna(); };
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
-  W.VAELORA = { motore, vista, moto, effetti, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
+  W.VAELORA = { motore, vista, moto, azioni, scena3d, effetti, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
   if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   W.PRONTO = true;
 }

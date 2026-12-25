@@ -26,14 +26,15 @@ interface Attore { /** ultimo stato detto al corpo: si può colpire? */ ostile?:
 
 export class Regista {
   readonly attori = new Map<IdEntita, Attore>(); readonly segnali: Segnali; io: IdEntita = -1; bersaglio: IdEntita | null = null; private scarto: number | null = null; private t = 0; private p = new THREE.Vector3(); private asse = new THREE.Vector3(); private lamaP = new THREE.Vector3(); private lamaB = new THREE.Vector3();
-  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; ioColpito(da: THREE.Vector3, forte: boolean, pesante: boolean): void; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** un giocatore che adesso si può colpire: guerra tra regni. I duelli li sa già il regista */ ostile?: (s: SchedaEntita, x: number, z: number) => boolean; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
+  constructor(private scena: THREE.Object3D, private effetti: Effetti, private altezza: (x: number, z: number) => number, private aiuti: { vicino: number; scuoti(f: number): void; /** da: null = non si sa da dove (chi ha colpito è nascosto) */ ioColpito(da: THREE.Vector3 | null, forte: boolean, pesante: boolean): void; /** secondi in cui si può rispondere a chi ci ha attaccato (dati/regole.json) */ siDifende?: number; correggi(x: number, z: number, n: number): void; ioMorto(): void; ioRialzato(x: number, z: number): void; creaGiocatore?: (s: SchedaEntita) => Corpo | null; /** un giocatore che adesso si può colpire: guerra tra regni. I duelli li sa già il regista */ ostile?: (s: SchedaEntita, x: number, z: number, miHaColpito: boolean) => boolean; /** dove sta il proprio eroe */ io?: () => { x: number; z: number; dir: number } }) { this.segnali = new Segnali(scena, altezza); }
 
   evento(e: Evento) {
     if ((e.t === 'caduto' && e.chi !== this.io) || (e.t === 'colpo' && e.da === this.io && e.mossa === 'carica_leone')) { const chi = this.attori.get(e.t === 'colpo' ? e.a : e.chi), io = this.aiuti.io?.(); if (this.effetti.allArrivo(() => this.evento(e), e.t === 'colpo' && chi && io ? () => { const q = this.aiuti.io!(); return Math.hypot(chi.x - q.x, chi.z - q.z) < 2.1; } : undefined)) return; } // il leone deve prima arrivare
     switch (e.t) {
-      case 'benvenuto': this.svuota(); this.sfida = null; this.io = e.io; break;
+      case 'benvenuto': this.svuota(); this.sfida = null; this.offese.clear(); this.compagni.clear(); this.io = e.io; break;
+      case 'gruppo': this.compagni = new Set(e.gruppo?.membri.map((m) => m.id)); break;
       case 'appare': this.appare(e.e); break;
-      case 'duello' as never: { const d = (e as unknown as { duello: { a: { id: IdEntita }; b: { id: IdEntita }; fase: string } | null }).duello; if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
+      case 'duello': { const d = e.duello; if (d && (d.a.id === this.io || d.b.id === this.io)) this.sfida = d.fase === 'finito' ? null : d.a.id === this.io ? d.b.id : d.a.id; break; }
       case 'sparisce': { const a = this.attori.get(e.id); if (!a) break; if (a.scheda.tipo === 'bottino') this.segnali.via(e.id); if (this.bersaglio === e.id) this.bersaglio = null; a.via = e.motivo === 'morto' && a.corpo ? this.t + 2.2 : this.t; break; }
       case 'foto': {
         const s = this.t - e.ora; this.scarto = this.scarto === null ? s : Math.min(s, this.scarto + 0.0005);
@@ -46,7 +47,7 @@ export class Regista {
       case 'colpo': {
         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
         if (a) { a.scheda.vita = e.vita; const visto = a.visto; if (visto && e.da === this.io && e.tipo !== 'dot' && visto.mossa === base(e.mossa) && visto.quanti > 0 && this.t - visto.t < 0.4) visto.quanti--; else { if (e.da === this.io && e.tipo !== 'dot') { const m = base(e.mossa), v = a.visto; if (v && v.mossa === m && v.quanti < 0 && this.t - v.t < 0.4) { v.quanti--; v.t = this.t; } else a.visto = { mossa: m, t: this.t, quanti: -1 }; } this.botta(a, e); } }
-        else if (e.a === this.io && da) this.aiuti.ioColpito(this.p.set(da.x, da.y, da.z), e.critico || e.danno > e.vita * 0.15 || !!PESO[e.mossa ?? ''], !!PESO[e.mossa ?? '']); break;
+        else if (e.a === this.io) { if (da?.scheda.tipo === 'giocatore' && e.danno > 0 && e.mossa !== 'riflesso' && this.sfida !== e.da) this.offese.set(e.da, this.t + (this.aiuti.siDifende ?? 0)); this.aiuti.ioColpito(da ? this.p.set(da.x, da.y, da.z) : null, e.critico || e.danno > e.vita * 0.15 || !!PESO[e.mossa ?? ''], !!PESO[e.mossa ?? '']); } break;
       }
       case 'caduto': if (e.chi === this.io) this.aiuti.ioMorto(); else { const a = this.attori.get(e.chi); if (a) { a.azione = 'morto'; a.corpo?.stato('morto', 0); this.posto(a); a.urto.da = this.t - 0.03; a.urto.resta = true; this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } if (this.bersaglio === e.chi) this.bersaglio = null; } break;
       case 'rialzato': if (e.chi === this.io) this.aiuti.ioRialzato(e.x, e.z); break;
@@ -98,8 +99,8 @@ export class Regista {
   muso(id: IdEntita, x: number, z: number) { const a = this.attori.get(id); return !a ? 0.5 : a.pietra ? 1.6 : this.ingombro(a, x - a.x, z - a.z); }
   private largo(a: Attore) { return Math.min(1.1, 0.34 + (a.corpo?.altezza ?? 1) * 0.24); }
   /** chi si può colpire: mostri, Pietre, lo sfidante di un duello, un nemico dell'altro regno */
-  private sfida: IdEntita | null = null;
-  nemico(a: Attore) { return a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra' || (a.scheda.tipo === 'giocatore' && (this.sfida === a.scheda.id || !!a.scheda.ostile || !!this.aiuti.ostile?.(a.scheda, a.x, a.z))); }
+  private sfida: IdEntita | null = null; /** chi ci ha attaccato, e fino a quando possiamo rispondere */ private offese = new Map<IdEntita, number>(); private compagni = new Set<IdEntita>();
+  nemico(a: Attore) { return a.scheda.tipo === 'mostro' || a.scheda.tipo === 'pietra' || (a.scheda.tipo === 'giocatore' && (this.sfida === a.scheda.id || (!this.compagni.has(a.scheda.id) && (!!a.scheda.ostile || !!this.aiuti.ostile?.(a.scheda, a.x, a.z, (this.offese.get(a.scheda.id) ?? -1) > this.t))))); }
   /** distanza dell'ultimo nemico sulla linea della carica, larga due metri; null se la strada è libera */
   fondo(x: number, z: number, dir: number, lunga: number) { let d0: number | null = null; const s = Math.sin(dir), c = Math.cos(dir); for (const a of this.attori.values()) { if (!this.nemico(a) || a.azione === 'morto') continue; const dx = a.x - x, dz = a.z - z, av = dx * s + dz * c, la = Math.abs(dx * c - dz * s); if (av > 0 && av < lunga && la < 1.4) d0 = Math.max(d0 ?? 0, av); } return d0; }
   /** il corpo su cui cade un'abilità: posizione disegnata, altezza vera */
@@ -148,6 +149,6 @@ export class Regista {
         if (d < 90) { a.corpo.stato(a.azione as never, v); a.corpo.aggiorna(dt, d); if (a.corpo.nemico) { const si = this.nemico(a); if (si !== !!a.ostile) { a.ostile = si; a.corpo.nemico(si); } } if (d < 20 && a.corpo.lama?.(this.lamaP, this.lamaB)) this.effetti.altraLama(this.autore(a), t, !!a.corpo.taglia, this.lamaP, this.lamaB); } }
     }
     for (const [id, p] of this.inAttesa) if (!this.attori.has(id)) p.aggiorna(dt, t);
-    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: b.scheda.ostile ?? this.nemico(b) } : null); this.segnali.aggiorna(t);
+    const b = this.bersaglio !== null ? this.attori.get(this.bersaglio) : null; this.segnali.bersaglio(b ? { x: b.corpo ? b.fx : b.x, z: b.corpo ? b.fz : b.z, raggio: b.pietra ? 2.4 : 0.95, ostile: this.nemico(b), rosso: b.scheda.tipo === 'giocatore' } : null); this.segnali.aggiorna(t);
   }
 }

@@ -44,9 +44,19 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
     if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2, f.larghezza / 2, 0, f.lunghezza); else this.adagia(p.mesh, x, z, dir, -f.raggio, f.raggio, -f.raggio, f.raggio);
     p.id = id; p.da = this.tempo.value; p.durata = durata; p.libero = false; p.mesh.visible = true;
   }
-  bersaglio(dove: { x: number; z: number; raggio: number; ostile: boolean } | null) {
+  /** segno d'oro dove si è cliccato: si stringe e svanisce */
+  private meta: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null; private metaDa = -9;
+  passo(x: number, z: number) {
+    const m = (this.meta ??= (() => { const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 6, 6), new THREE.ShaderMaterial({ vertexShader: TERRA, uniforms: { p: { value: 0 } }, ...FUSIONE,
+      fragmentShader: `varying vec2 vP; uniform float p; void main(){ float r=length(vP), g=.92-.42*(1.-(1.-p)*(1.-p)); float filo=smoothstep(.07,.0,abs(r-g)); float cuore=smoothstep(.16,.0,r)*(1.-p); float al=(filo*.9+cuore)*(1.-p*p); if(al<.01) discard; gl_FragColor=vec4(1.25,.86,.34,al);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      ${copre(0.7)} }` })); q.frustumCulled = false; q.renderOrder = 7; this.scena.add(q); return q; })());
+    this.adagia(m, x, z, 0, -1, 1, -1, 1, 0.55); m.visible = true; this.metaDa = this.tempo.value;
+  }
+  bersaglio(dove: { x: number; z: number; raggio: number; ostile: boolean; /** un giocatore nemico: rosso */ rosso?: boolean } | null) {
     this.anello.visible = !!dove; if (!dove) return;
-    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
+    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile && dove.rosso ? [1.5, 0.12, 0.08] : dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
   }
   bottino(id: number, x: number, z: number, r: Rarita) {
     let m = this.matFascio.get(r); const [a, b, c, alto] = RARITA[r];
@@ -57,5 +67,5 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
     const f = new THREE.Mesh(this.geoFascio, m); f.position.set(x, this.altezza(x, z), z); f.scale.set(1 + alto * 0.15, alto, 1 + alto * 0.15); f.renderOrder = 9; this.scena.add(f); this.fasci.set(id, f);
   }
   via(id: number) { const f = this.fasci.get(id); if (f) { this.scena.remove(f); this.fasci.delete(id); } }
-  aggiorna(t: number) { this.tempo.value = t; for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; p.mesh.material.uniforms.p.value = Math.min(1, e); if (e > 1.08) { p.libero = true; p.mesh.visible = false; } } }
+  aggiorna(t: number) { this.tempo.value = t; if (this.meta?.visible) { const p = (t - this.metaDa) / 0.6; this.meta.material.uniforms.p.value = Math.min(1, Math.max(0, p)); if (p >= 1) this.meta.visible = false; } for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; p.mesh.material.uniforms.p.value = Math.min(1, e); if (e > 1.08) { p.libero = true; p.mesh.visible = false; } } }
 }
