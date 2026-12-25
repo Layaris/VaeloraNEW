@@ -70,7 +70,7 @@ const nel = (o: { x: number; z: number; giro: number }, x: number, z: number) =>
 export const puntoDi = (o: { x: number; z: number; giro: number; s?: number }, x: number, z: number) => nel(o, x * (o.s ?? 1), z * (o.s ?? 1));
 
 export interface Pianta { v: 0 | 1; x: number; z: number; giro: number; s: number }
-export interface Masso { m: 'roccia_a' | 'roccia_b' | 'roccia_c'; x: number; z: number; giro: number; s: number }
+export interface Masso { m: 'roccia_a' | 'roccia_b' | 'roccia_c'; x: number; z: number; giro: number; s: number; /** quota e altezza scelte a mano (i sassi dei salti): senza, il masso si posa da sé */ y?: number; sy?: number; px?: number; pz?: number }
 /** Il varco: a nord il bordo della valle si apre e si vedono le guglie lontane. 1 in mezzo, 0 fuori. */
 export const varco = (x: number, z: number) => { if (z > -120) return 0; const c = 4 + (z + 130) * 0.37, l = 12 + Math.max(0, -130 - z) * 0.17, d = Math.abs(x - c), k = Math.min(1, Math.max(0, (l * 2 - d) / l)); return k * k * (3 - 2 * k) * Math.min(1, (-120 - z) / 20); };
 export interface Cespuglio { x: number; z: number; giro: number; s: number }
