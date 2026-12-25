@@ -256,8 +256,10 @@ export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p,
 /** Il corpo di una persona: l'eroe ci gira attorno, non ci passa dentro. */
 export const CORPO_PERSONA = 0.32;
 
+/** Se questa mappa esiste, senza farne nascere gli ostacoli: chi smista i collegamenti chiede solo questo. */
+export const esisteMappa = (id: string) => id === lumeria.id;
 export function caricaMappa(id: string): MappaSim {
-  if (id !== lumeria.id) throw new Error('mappa sconosciuta: ' + id);
+  if (!esisteMappa(id)) throw new Error('mappa sconosciuta: ' + id);
   return { ...lumeria, zone: ZONE, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliValle(), principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;

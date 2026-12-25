@@ -6,12 +6,12 @@ comune.eredita('pittura.py', globals(),
     ("asse = cu([(.0129, 1.7535), (.0245, 1.7580), (.0390, 1.7640), (.0505, 1.7680), (.0615, 1.7676)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0009, .0029, .0041, .0025, .0003])",
      "asse = cu([(.0125, 1.7545), (.0245, 1.7590), (.0390, 1.7652), (.0520, 1.7700), (.0630, 1.7712)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0007, .0020, .0028, .0018, .0003])"),
     ("ci.affusola([P(x, z) for x, z in cu([(-.0590, 1.7360), (-.0592, 1.7280), (-.0588, 1.7205)], 20)], .0007, .0004)", "pass"),
-    ('S(.20, av * seg(.034, 1.7215', 'S(.10, av * seg(.034, 1.7215'),
+    ('S(.07, av * seg(.034, 1.7215, .064, 1.7235, .0120, .0140)', 'S(.10, av * seg(.034, 1.7215, .064, 1.7235, .0065, .0080)'),
     ("r.pieno('#24150D'), r.pieno('#7A5236')", "r.pieno('#1B2725'), r.pieno('#86A89C')"), ("r.pieno('#5E544D'), r.pieno('#77544A')", "r.pieno('#988D83'), r.pieno('#8A6A5E')"), ('c = c * (1 - .72 * liscio(-.12, .20, Z))', 'c = c * (1 - .55 * liscio(-.02, .24, Z))'))
 import rilievi
 from trama import cadute
-VAR = 'a'
-VERDE, VERDE2, VERDEL = '#31504E', '#213536', '#4A6E6A'; NERO, NERO2 = '#3C3531', '#2C2724'; ROSSO_N = '#7A2A20'
+VAR = 'a'      # i verdi sono più spenti di quelli della scheda: la luce del gioco li accende
+VERDE, VERDE2, VERDEL = '#3B4D49', '#273432', '#546A64'; NERO, NERO2 = '#3C3531', '#2C2724'; ROSSO_N = '#7A2A20'
 RAMPE['argento'] = ('#090A0A', '#23282A', '#5A6362', '#A0A5A2'); ARGENTO['argento'] = '#E2E6E2'
 RAMPE['brunito'] = ('#070808', '#171B1D', '#363D3F', '#697071'); ARGENTO['brunito'] = '#C2C8C6'
 arg_ = lambda r, H, alto, base=.5, nome='argento', **k: metallo(r, H, alto, nome, base, **{**dict(met=.74, ruv=.42, contr=.7), **k})
@@ -85,15 +85,15 @@ def d_rondine(r):
 def orla(d, r, b, largo=.013, filo_=True):
     """Orlo riportato di cuoio nero con impuntura, e il filo rosso dove finisce."""
     f = liscio(largo, largo - .0008, b); k = cuoio(r, '#2A2421', .6, .62, .5); k['h'] = k['h'] + .0014; d = su(d, k, f); d = punti(d, r, b - largo * .5, col='#8C968F'); om = np.clip(1 - np.abs(b - largo - .001) / .0022, 0, 1); d['c'] = d['c'] * (1 - .45 * om)[..., None]; return orlo_filo(d, r, b, ROSSO_N, .0020, largo + .0035) if filo_ else d
-def panno(col, col2, ricamo=None, quante=3):
+def panno(col, col2, ricamo=None, passo=.046, forza=1.0):
     def f(r):
-        d = drappo(tela(r, col, .0020, usura=.35, col2=col2, nuvole=.40, filo=.10), r, 1.0, .046)
+        d = drappo(tela(r, col, .0020, usura=.35, col2=col2, nuvole=.40, filo=.10), r, forza, passo)
         if ricamo: d = ricamo(d, r)
         d = orla(d, r, r.g_b); g = np.clip(r.n(.02, 4) * 2.2 - 1.0, 0, 1) * liscio(r.H * .55, r.H, r.V); d['c'] = mix(d['c'], hx('#5B564B'), g * .30); return finitura(d, r, '#090B0B', .4)
     return f
-def ric_grembo(d, r): return filo_argento(d, r, rondini(r, [(r.W * .34, r.H * .58, .080, -.35), (r.W * .66, r.H * .40, .056, .30)] + ([(r.W * .52, r.H * .22, .040, -.1)] if VAR == 'b' else []), .95 if VAR == 'b' else .70), .0011)
+def ric_grembo(d, r): return filo_argento(d, r, rondini(r, [(r.W * .34, r.H * .58, .080, -.35), (r.W * .66, r.H * .40, .056, .30)] + ([(r.W * .52, r.H * .22, .040, -.1)] if VAR == 'b' else []), .95), .0011)
 def ric_coda(d, r):
-    o = onda(r, r.U, r.V, .040, .0012) * liscio(r.H * (.45 if VAR == 'b' else .62), r.H * (.75 if VAR == 'b' else .95), r.V) * .8; o = np.maximum(o, rondini(r, [(r.W * .48, r.H * .30, .115, .25), (r.W * .40, r.H * .50, .070, -.3)], .9 if VAR == 'b' else .55)); return filo_argento(d, r, o, .0010)
+    o = onda(r, r.U, r.V, .040, .0012) * liscio(r.H * (.45 if VAR == 'b' else .62), r.H * (.75 if VAR == 'b' else .95), r.V) * .8; o = np.maximum(o, rondini(r, [(r.W * .48, r.H * .30, .115, .25), (r.W * .40, r.H * .52, .080, -.3)], .9 if VAR == 'b' else .80)); return filo_argento(d, r, o, .0010)
 def d_capofascia(r):
     d = drappo(tela(r, ROSSO_N if r.p.nome.endswith('1') else '#403834', .0016, usura=.45, col2='#4A1812' if r.p.nome.endswith('1') else '#2A2421', filo=.12), r, .9, .026, .0036); b = np.minimum(r.U, r.W - r.U); d = punti(d, r, b - .004); y = r.g_v; g = np.clip(1.4 - np.abs(np.abs(y - .050) - .010) / .0014, 0, 1) + np.clip(1.4 - np.abs(y - .050 - .006 * np.sign(np.sin(r.U / .012 * np.pi)) * 0) / .0010, 0, 1); d = filo_argento(d, r, g, .0009); d['a'] = strappo_(r); return finitura(d, r, '#090807', .4)
 def strappo_(r): return trama.strappo(r, .030, 5 + len(r.p.nome), .0015)
@@ -101,13 +101,13 @@ def d_velo(r):
     d = cadute(tela(r, VERDEL, .0024, usura=.5, col2='#33504E', filo=.14), r, 1.2, .026); b = r.bordo(); d = filo_argento(d, r, np.clip(1.4 - np.abs(b - .006) / .0014, 0, 1) + rondini(r, [(r.W * .5, r.H * .62, .060, .5), (r.W * .42, r.H * .36, .085, -.2)], .9), .0008); d['a'] = np.ones_like(r.U); return finitura(d, r, '#0A0E0E', .3)
 def fodera_(col, col2): return lambda r: finitura(tela(r, col, .0018, usura=.5, col2=col2), r, '#090807', .4)
 def d_cappuccio(r):
-    u, v = r.p.Amap['uv'][..., 0], r.p.Amap['uv'][..., 1]; import abiti; d = tela(r, '#2C4748' if VAR == 'a' else '#403834', .0020, usura=.30, col2='#1C2D2E' if VAR == 'a' else '#211C1A', nuvole=.35, filo=.12); b = (1 - v) * r.H; pi_ = sfoca(abiti.pieghe_cappuccio(u * 2 * np.pi - np.pi, v) / .85, .0016 * r.ppm); d['h'] = d['h'] + (r.n(.020, 3) - .5) * .0014 + (pi_ - sfoca(pi_, .014 * r.ppm)) * .0060; d['c'] = d['c'] * (.50 + .66 * liscio(.10, .80, pi_) ** .8)[..., None]; d = orlo_filo(d, r, b, ROSSO_N, .0026, .0120); d = punti(d, r, b - .0175); d = zeta(d, r, r.U, b - .0290, .75); e = np.abs(np.abs(u - .5) - .5) * r.W; d['h'] = d['h'] - np.clip(1 - e / .0016, 0, 1) * .0014
+    u, v = r.p.Amap['uv'][..., 0], r.p.Amap['uv'][..., 1]; import abiti; d = tela(r, '#364643' if VAR == 'a' else '#403834', .0020, usura=.30, col2='#212C2A' if VAR == 'a' else '#211C1A', nuvole=.35, filo=.12); b = (1 - v) * r.H; pi_ = sfoca(abiti.pieghe_cappuccio(u * 2 * np.pi - np.pi, v) / .85, .0016 * r.ppm); d['h'] = d['h'] + (r.n(.020, 3) - .5) * .0014 + (pi_ - sfoca(pi_, .014 * r.ppm)) * .0060; d['c'] = d['c'] * (.50 + .66 * liscio(.10, .80, pi_) ** .8)[..., None]; d = orlo_filo(d, r, b, ROSSO_N, .0026, .0120); d = punti(d, r, b - .0175); d = zeta(d, r, r.U, b - .0290, .75); e = np.abs(np.abs(u - .5) - .5) * r.W; d['h'] = d['h'] - np.clip(1 - e / .0016, 0, 1) * .0014
     if VAR == 'b': d = filo_argento(d, r, onda(r, r.U, b, .030) * liscio(.075, .062, b) * liscio(.020, .022, b), .0009)
     return finitura(d, r, '#090B0B', .5)
 def d_maschera(r):
     """Stoffa fine tirata sul naso: pieghe orizzontali che si aprono verso le orecchie, un orlo doppio in alto."""
     a, v = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; d = tela(r, '#2F3738', .0011, usura=.3, col2='#242A2B', nuvole=.35, filo=.10); b = v * r.H; w = liscio(.12, .8, np.abs(a)); q = np.sin(v * 24 + 3.2 * np.abs(a) + 1.3 * np.sin(a * 2 + .6)); d = grinze(d, r, (v * 24 + 3.2 * np.abs(a) + 1.3 * np.sin(a * 2 + .6)) / (2 * np.pi), w * .7, .0022); d['h'] = d['h'] + liscio(.0075, .0065, b) * .0009; d = punti(d, r, b - .0062, .0040, '#5B6E69'); return finitura(d, r, '#080909', .4)
-def d_calzoni_n(r): d = d_calzoni(r); d['c'] = d['c'] * np.array([1.18, 1.30, 1.37]); return d
+def d_calzoni_n(r): d = d_calzoni(r); l = (d['c'] @ np.array([.3, .55, .15]))[..., None]; m = np.median(l); d['c'] = np.clip(m + (l - m) * .62, 0, None) / m * hx('#38312C'); d['r'] = np.maximum(d['r'], .95); d['m'] = d['m'] * 0; return d      # lana bruna scura e opaca: le pieghe si leggono poco, niente riflessi
 def d_fasce(r):
     a, z = r.p.Amap['tav'][..., 0], r.p.Amap['tav'][..., 1]; g = (z / .052 + a / (2 * np.pi)); f = g % 1; id_ = np.random.RandomState(2).rand(40)[np.floor(g).astype(int) % 40]; d = tela(r, '#4A443D', .0015, usura=.55, col2='#322C28', filo=.15); d['h'] = d['h'] + .0024 * liscio(1, .15, f) + .0008 * np.sin((z * 1.6 + a * .05) * 420) * .3; d['c'] = d['c'] * (.84 + .28 * id_)[..., None] * (1 - .50 * np.clip(1 - (1 - f) / .10, 0, 1))[..., None]; d['c'] = mix(d['c'], hx('#5F5547'), np.clip(r.n(.03, 4) * 2 - .8, 0, 1) * liscio(.36, .14, z) * .5); return finitura(d, r, '#090807', .5)
 def d_stivale(r):
@@ -159,6 +159,6 @@ def d_massa_n(r):
     d = d_massa(r); v = r.V / r.H; q = np.random.RandomState(19); f = lambda p, n=1: trama.ridim(np.repeat(q.rand(1, max(8, int(r.W / p))), 2, 0), r.h, r.w); orlo = (1 - v) * r.H; lung = .0010 + .0050 * f(.0016) ** 1.5; d['a'] = (orlo > lung * liscio(.16, .10, orlo / r.H)).astype(float); return d
 def d_nero(r): return dict(c=r.pieno('#0D0B0A'), h=0 * r.U, r=0 * r.U + .95, m=0 * r.U)
 CAP = ('#100E0F', '#231F20', '#403C3D', '#7D7873')
-MAT.update(volto=d_volto_n, giacca=d_giacca, bavero=d_bavero_n, orlo=d_orlo_n, manicotto=manica_('#38312E', '#252020', False), manica=manica_(VERDE, VERDE2, True), fodera=fodera_('#1D1918', '#120F0E'), fodera_rossa=fodera_('#5A201A', '#36120E'), braccio=d_braccio_n, scollo=d_sottotunica, obi=d_obi, cordone=d_cordone, rondine=d_rondine, falda_lembo=panno('#3A332F', '#262120'), falda_grembo=panno(VERDE, VERDE2, ric_grembo), falda_coda=panno(VERDE, VERDE2, ric_coda), capofascia=d_capofascia, velo=d_velo,
+MAT.update(volto=d_volto_n, giacca=d_giacca, bavero=d_bavero_n, orlo=d_orlo_n, manicotto=manica_('#38312E', '#252020', False), manica=manica_(VERDE, VERDE2, True), fodera=fodera_('#1D1918', '#120F0E'), fodera_rossa=lambda r: finitura(drappo(tela(r, '#4C1C17', .0018, usura=.4, col2='#2C100D', nuvole=.5), r, .85, .070), r, '#120706', .4), braccio=d_braccio_n, scollo=d_sottotunica, obi=d_obi, cordone=d_cordone, rondine=d_rondine, falda_lembo=panno('#3A332F', '#262120'), falda_grembo=panno(VERDE, VERDE2, ric_grembo, .075, .60), falda_coda=panno(VERDE, VERDE2, ric_coda, .092, .72), capofascia=d_capofascia, velo=d_velo,
     cappuccio=d_cappuccio, maschera=d_maschera, piastra_maschera=d_maschera_b, calzoni=d_calzoni_n, fasce=d_fasce, stivale=d_stivale, suola=d_suola_n, piastra_cuoio=d_rinforzo, guardia=d_guardia_n, cuoio_n=d_cuoio_n, bracciale=d_bracciale_n, piastra_ala=d_ala_n, piastra_piuma=d_ala_n, argento=d_argento, fodero=d_fodero, astuccio=d_astuccio, manico=d_manico, faretra=d_faretra, massa=d_massa_n, asta=d_asta, penna=d_penna, nero=d_nero)
 PEZZI.clear(); PELLI = ('volto', 'mano'); LUCIDI = ('tomaia', 'fodero', 'bracciale')
