@@ -10,13 +10,13 @@ import { missioniDi } from '../segno-missione.ts';
 import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
-const N = 1200, ZOOM_MASSIMO = 5, PASSO = 1.5, NOMI_PNG_DA = 2.2, SOGLIA = 7;
+const N = 1200, ZOOM_MASSIMO = 5, PASSO = 1.5, NOMI_PNG_DA = 2.2, /** le vene sono poche: il nome arriva prima */ NOMI_VENE_DA = 1.4, SOGLIA = 7;
 interface Punto { tipo: Segno; x: number; z: number; r: number; nome: string; colore: string; /** il minerale di una vena */ cosa?: string }
 /** quello che si può nascondere dalla carta; la scelta resta finché si gioca */
 const FILTRI = ['persone', 'mostri', 'vene', 'pietra', 'gruppo', 'sicura'] as const; type Filtro = (typeof FILTRI)[number]; const spenti = new Set<Filtro>(); let pagina: 'luoghi' | 'segnalibri' | 'calendario' = 'luoghi';
 export const mappa: Costruttore = (cx, f) => {
   const id = cx.arch.mappa || 'valle_lumeria', disteso = cx.tocco && innerWidth > innerHeight, L = disteso ? Math.round((N * (Math.min(innerWidth / cx.u, 844) - 330)) / (innerHeight / cx.u - 92)) : N, FORMA = L / N, [q, x] = tela(L, N), c = carta(id), M = c.mappa, vista = c.lato * 0.94, dati = DATI.mappe.mappe.find((m) => m.id === id), g = cx.tocco ? 1.7 : 1;
-  let meta: { x: number; z: number } | null = null, ultimo = -1, zoom = Math.max(1, FORMA), ox = 0, oz = 0, sopra: Punto | null = null, scelto: string | null = null, posti: [Punto, number, number][] = [];
+  let meta: { x: number; z: number } | null = null, ultimo = -1, zoom = Math.max(1, FORMA), ox = 0, oz = 0, sopra: Punto | null = null, scelto: string | null = null, posti: [Punto, number, number][] = [], tane: typeof posti = [];
   const attesa = el('p', 'attesa-carta', t('mappa.si_disegna')), largo = () => vista / zoom, ax = (v: number) => ((v - ox) / largo()) * N + L / 2, az = (v: number) => ((v - oz) / largo() + 0.5) * N;
   const fermo = () => { const m = (vista - largo()) / 2, mx = Math.max(0, (vista - largo() * FORMA) / 2); ox = Math.max(-mx, Math.min(mx, ox)); oz = Math.max(-m, Math.min(m, oz)); };
   /** ingrandisce tenendo fermo il punto sotto il dito o il mouse (0..1 nel foglio) */
@@ -25,7 +25,7 @@ export const mappa: Costruttore = (cx, f) => {
   function punti(): Punto[] {
     const mis = missioniDi(cx.arch), v: Punto[] = (spenti.has('persone') ? [] : (M?.png ?? [])).map((p) => { const k = mis.get(p.id); return { tipo: k ?? 'png', x: p.x, z: p.z, r: k ? 19 : 13, nome: t('png.' + p.id), colore: k === 'pronta' ? '#a8e6ff' : k === 'alta' ? '#d0cabb' : '#ffe08a' }; });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
-    if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 17, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
+    if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 21, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
@@ -41,7 +41,7 @@ export const mappa: Costruttore = (cx, f) => {
     for (const o of v) [o[1], o[2]] = intero(o[1], o[2], o[0].r * k + 6); return v;
   }
   function disegna() {
-    const s = c.tela.width / c.lato, l = largo(), mio = cx.arch.stato?.livello ?? 1, scritte: [number, number, string, string, number, /** misura del segno; negativa: la scritta va sopra */ number?][] = [], gp = g * Math.min(1, 0.5 + zoom * 0.24), io = cx.arch.enti.get(cx.arch.io), messi: number[][] = []; posti = scosta(punti(), gp, io); classe(attesa, 'si', !c.bozza);
+    const s = c.tela.width / c.lato, l = largo(), mio = cx.arch.stato?.livello ?? 1, scritte: [number, number, string, string, number, /** misura del segno; negativa: la scritta va sopra */ number?][] = [], gp = g * Math.min(1, 0.5 + zoom * 0.24), io = cx.arch.enti.get(cx.arch.io), messi: number[][] = []; tane = []; posti = scosta(punti(), gp, io); classe(attesa, 'si', !c.bozza);
     x.fillStyle = '#2a2418'; x.fillRect(0, 0, L, N); x.imageSmoothingQuality = 'high'; x.drawImage(c.tela, (ox - (l * FORMA) / 2 + c.lato / 2) * s, (oz - l / 2 + c.lato / 2) * s, l * FORMA * s, l * s, 0, 0, L, N); x.fillStyle = '#c89a5a1c'; x.fillRect(0, 0, L, N);
     if (!spenti.has('sicura')) for (const z of M?.sicure ?? []) { const r = (z.raggio / l) * N; x.strokeStyle = '#0c140a90'; x.setLineDash([14, 10]); for (const [k, w] of [['#0c140aa0', 7], ['#a6ec90', 3.5]] as const) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.arc(ax(z.x), az(z.z), r, 0, 7); x.stroke(); } x.setLineDash([]); scritte.push([ax(z.x), az(z.z) + r + 28 * g, dati?.centro ? tr(dati.centro) : t('mappa.villaggio'), '#ffe2a0', 31]); }
     // dove si aprono le bancarelle (dati/commercio.json)
@@ -50,10 +50,10 @@ export const mappa: Costruttore = (cx, f) => {
       // il territorio del branco: un cerchio sottile e un'impronta, non una macchia di luce sul prato
       const m = MOSTRI.get(b.mostro); if (!m) continue; const dl = m.livello - mio, k = dl > 5 ? '#ff7a60' : dl > 2 ? '#ffb068' : dl < -8 ? '#d0cabb' : '#f0dc84', a = ax(b.x), o = az(b.z), R = Math.max(34 * g, (b.raggio / l) * N), acceso = scelto === m.nome, r = (acceso ? 19 : 15) * g;
       x.fillStyle = alone(x, a, o, R, '#120a0400', '#120a0412', acceso ? k + '50' : '#120a0466'); x.beginPath(); x.arc(a, o, R, 0, 7); x.fill(); x.setLineDash([5, 8]); x.lineCap = 'round'; for (const [c1, w] of [['#0c0804b0', 5], [k + (acceso ? 'ff' : 'b0'), acceso ? 3.6 : 2.2]] as const) { x.strokeStyle = c1; x.lineWidth = w; x.beginPath(); x.arc(a, o, R, 0, 7); x.stroke(); } x.setLineDash([]); x.lineCap = 'butt';
-      if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); scritte.push([a1, o1, `${tr(m.nome)} · ${m.livello}`, k, acceso ? 28 : 24, -r]);
+      if (!nelFoglio(a, o)) continue; const [a1, o1] = intero(a, o, r * 1.2 + 4), nome = `${tr(m.nome)} · ${m.livello}`, toccato = sopra?.tipo === 'branco' && sopra.nome === nome; tane.push([{ tipo: 'branco', x: b.x, z: b.z, r: 15, nome, colore: k }, a1, o1]); segno(x, 'branco', a1, o1, r, 0, false, k); messi.push([a1, o1, r * 2, r * 2]); /* da lontano solo l'impronta: il nome arriva ingrandendo, o toccandola */ if (acceso || toccato || zoom >= NOMI_PNG_DA) scritte.push([a1, o1, nome, k, acceso || toccato ? 28 : 24, -r]);
     }
     if (io) { x.shadowColor = '#000'; x.shadowBlur = 10; segno(x, 'tu', ax(io.x), az(io.z), 19 * g, Math.PI - io.dir); x.shadowBlur = 0; messi.push([ax(io.x), az(io.z), 32 * g, 38 * g]); }
-    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta' || p.cosa) && zoom >= NOMI_PNG_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
+    for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const io = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto; if (io || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || p.tipo === 'nuova' || p.tipo === 'pronta' || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA) || (p.cosa && zoom >= NOMI_VENE_DA)) scritte.push([a, b, p.nome, p.colore, io ? 27 : 23, p.r * gp]); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.save(); x.scale(FORMA, 1); x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N); x.restore();
     // le targhette per ultime e mai una sull'altra (IN10): sotto il segno, sopra, a destra, a sinistra, poi via via più lontano
@@ -96,7 +96,7 @@ export const mappa: Costruttore = (cx, f) => {
   fianco.append(el('div', 'linguette tre', ...schede.map((s) => s[1])), dentro); riempi();
   // --- dita e mouse: si trascina, si pizzica, si tocca
   const dita = new Map<number, [number, number]>(); let mosso = false; const frazione = (e: { clientX: number; clientY: number }) => { const r = q.getBoundingClientRect(); return [(e.clientX - r.x) / r.width, (e.clientY - r.y) / r.height, r.width] as const; };
-  const vicino = (a: number, b: number, lato: number) => { let m: Punto | null = null, d0 = ((cx.tocco ? 24 : 15) / lato) * L; for (const [p, px, pz] of posti) { const d = Math.hypot(px - a * L, pz - b * N); if (d < d0) { d0 = d; m = p; } } return m; };
+  const vicino = (a: number, b: number, lato: number) => { let m: Punto | null = null, d0 = ((cx.tocco ? 24 : 15) / lato) * L; for (const [p, px, pz] of [...posti, ...tane]) { const d = Math.hypot(px - a * L, pz - b * N); if (d < d0) { d0 = d; m = p; } } return m; };
   q.addEventListener('pointerdown', (e) => { e.preventDefault(); q.setPointerCapture(e.pointerId); if (!dita.size) mosso = false; dita.set(e.pointerId, [e.clientX, e.clientY]); });
   q.addEventListener('pointermove', (e) => {
     const p = dita.get(e.pointerId), [a, b, lato] = frazione(e); if (!p) { if (cx.tocco) return; const v = vicino(a, b, lato); if (v?.nome !== sopra?.nome) { sopra = v; q.style.cursor = v ? 'pointer' : ''; disegna(); } return; }

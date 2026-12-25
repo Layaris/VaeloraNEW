@@ -5,7 +5,7 @@ import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
 export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto' | Segnalato;
 /** quello che segnala un famiglio: un mostro con un nome, una vena, un banco di pesci */ export type Segnalato = 'nome' | 'vena' | 'pesci';
 const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#fffbe0', '#ffc63c', '#a86208', '#5a2c02'], pronta: ['#f4fdff', '#6fd0ff', '#1a6cb0', '#04304e'], alta: ['#d8d4cc', '#97928a', '#5a564f', '#2a2824'] };
-/** i colori di una vena, dal suo minerale: chiaro e scuro */ export const VENE: Record<string, [string, string] | undefined> = { rame: ['#ffd2a8', '#c8602c'], argento: ['#ffffff', '#8fa2ba'], ferro_nero: ['#a8c8ff', '#1c2440'] };
+/** i colori di una vena, dal suo minerale: chiaro e scuro */ export const VENE: Record<string, [string, string] | undefined> = { rame: ['#ffd2a8', '#c8602c'], argento: ['#ffffff', '#a9bcd2'], ferro_nero: ['#b9c4dc', '#2a3044'] };
 /** r = mezza altezza in pixel della tela; tinta: il colore di un branco, o il minerale di una vena */
 export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: number, r: number, giro = 0, aura = true, tinta = '#f0dc84') {
   x.save(); x.translate(a, b); x.lineJoin = 'round'; const orlo = (p: Path2D, k = '#120a05', g = 0.42) => { x.strokeStyle = k; x.lineWidth = r * g; x.stroke(p); };
@@ -28,6 +28,12 @@ export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: nu
   }
   else if (tipo === 'nome') { // una corona rossa: qualcuno con un nome
     const p = poligono(-r * 0.86, r * 0.72, -r, -r * 0.5, -r * 0.42, r * 0.02, 0, -r * 0.92, r * 0.42, r * 0.02, r, -r * 0.5, r * 0.86, r * 0.72); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffb09a', '#d02a1a'); x.fill(p); x.fillStyle = '#ffe9a0'; x.fillRect(-r * 0.66, r * 0.32, r * 1.32, r * 0.2);
+  }
+  else if (tipo === 'vena' && tinta === 'rame') { // una pepita tonda e bitorzoluta
+    const [chiaro, scuro] = VENE.rame!, p = new Path2D(); for (const [px, pz, k] of [[-0.4, 0.3, 0.56], [0.42, 0.34, 0.52], [0.02, -0.34, 0.6]] as const) { const q = new Path2D(); q.arc(px * r, pz * r, k * r, 0, 7); p.addPath(q); } orlo(p, '#120a05', 0.34); x.fillStyle = sfuma(x, 0, -r, 0, r, chiaro, scuro); x.fill(p); x.fillStyle = '#fff4e0'; x.beginPath(); x.ellipse(-r * 0.12, -r * 0.54, r * 0.22, r * 0.12, -0.5, 0, 7); x.fill();
+  }
+  else if (tipo === 'vena' && tinta === 'ferro_nero') { // un cubo con le tre facce
+    const p = poligono(0, -r, r * 0.88, -r * 0.5, r * 0.88, r * 0.5, 0, r, -r * 0.88, r * 0.5, -r * 0.88, -r * 0.5); orlo(p, '#120a05', 0.34); for (const [k, f] of [['#b9c4dc', [0, -r, r * 0.88, -r * 0.5, 0, 0, -r * 0.88, -r * 0.5]], ['#5a6480', [-r * 0.88, -r * 0.5, 0, 0, 0, r, -r * 0.88, r * 0.5]], ['#2a3044', [r * 0.88, -r * 0.5, 0, 0, 0, r, r * 0.88, r * 0.5]]] as const) { x.fillStyle = k; x.fill(poligono(...f)); }
   }
   else if (tipo === 'vena') { const [chiaro, scuro] = VENE[tinta] ?? ['#f0ffff', '#4aa8c8']; for (const [d, w, h] of [[-0.42, 0.34, 0.72], [0.44, 0.3, 0.6], [0.02, 0.38, 1]] as const) { const p = poligono(d * r, -h * r, (d + w) * r, -h * r * 0.4, (d + w * 0.7) * r, r * 0.86, (d - w * 0.7) * r, r * 0.86, (d - w) * r, -h * r * 0.4); orlo(p, '#120a05', 0.3); x.fillStyle = sfuma(x, 0, -r, 0, r, chiaro, scuro); x.fill(p); } }
   else if (tipo === 'pesci') { const p = new Path2D(); p.moveTo(-r, 0); p.quadraticCurveTo(-r * 0.2, -r * 0.86, r * 0.44, -r * 0.06); p.lineTo(r, -r * 0.6); p.lineTo(r * 0.86, 0); p.lineTo(r, r * 0.6); p.lineTo(r * 0.44, r * 0.06); p.quadraticCurveTo(-r * 0.2, r * 0.86, -r, 0); p.closePath(); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffffff', '#5a9ae0'); x.fill(p); x.fillStyle = '#0a1420'; x.beginPath(); x.arc(-r * 0.56, -r * 0.08, r * 0.13, 0, 7); x.fill(); }
