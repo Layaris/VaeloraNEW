@@ -46,7 +46,7 @@ export const LARGO_SENTIERO = 2.5;
 /** Il lago: acqua calma a `quota`, un'isola nel mezzo. Da riva si entra per qualche passo, poi è fondo. */
 export const LAGO = { x: -414, z: 0, rx: 54, rz: 92, quota: 2.3, isola: { x: -418, z: -14, r: 13 } };
 /** Colline tonde degli antichi: [x, z, raggio, altezza]. */
-export const TUMULI: [number, number, number, number][] = [[322, -372, 11.5, 4.6], [400, -330, 13, 5.2], [430, -471, 11, 4.2], [368, -474, 12, 4.8], [324, -475, 9, 3.4], [470, -335, 12, 4.8], [380, -304, 10, 3.8], [421, -384, 8.5, 3.4], [283, -354, 11, 4.4], [374, -425, 8.5, 4.4], [466, -450, 23, 13]];
+export const TUMULI: [number, number, number, number][] = [[322, -372, 11.5, 4.6], [400, -330, 13, 5.2], [430, -471, 11, 4.2], [368, -474, 12, 4.8], [324, -475, 9, 3.4], [470, -335, 12, 4.8], [380, -304, 10, 3.8], [421, -384, 8.5, 3.4], [291, -342, 14, 6.6], [374, -425, 8.5, 4.4], [466, -450, 23, 13]];
 /** L'ingresso della Cripta: una porta nel fianco del colle, a nord-est dei Tumuli. */
 export const CRIPTA = { x: 451, z: -435, giro: -45 };
 
@@ -84,8 +84,8 @@ export function scava(x: number, z: number, h0: number, partenza: (x: number, z:
   const l = quadro(x, z).conche; if (!l.length) return h0; const m = orloMosso(x, z); let d = 99, s = 0, w = 0, g = 0;
   for (const c of l) { const e = distanzaConca(c, x, z) + m, t = T.t; if (e > ORLO) continue; d = Math.min(d, e); const k = (1 - liscio(38, ORLO, e)) / (Math.max(0, e) + 4) ** 2, q = quotaConca(c, t, partenza); s += k; w += k * q; if (c.gola) g += k; }
   if (d >= ORLO || s <= 0) return h0;
-  const mosso = (rumore(x * 0.021 + 60, z * 0.021) - 0.5) * 3.4 + (rumore(x * 0.07, z * 0.07 + 11) - 0.5) * 1.2 + (rumore(x * 0.24, z * 0.24 + 5) - 0.5) * 0.4, fondo = w / s + mosso + 1.8 * liscio(-13, 0, d); if (d <= 0) return fondo;
-  const go = g / s, monte = h0 + go * 16, salto = monte - fondo, pareti = mescola(0.34, 0.62, go) * liscio(0, mescola(5.5, 9, go), d), p = mescola(liscio(0, 18, d), pareti + (1 - mescola(0.34, 0.62, go)) * liscio(4, 50, d), liscio(9, 17, salto)); return mescola(fondo + salto * p, h0, liscio(52, ORLO, d));
+  const go = g / s, mosso = go * ((rumore(x * 0.043 + 9, z * 0.043) - 0.5) * 3.2 + 1.15 * liscio(0.50, 0.60, rumore(x * 0.10 + 40, z * 0.10 + 7)) + 0.6 * liscio(0.58, 0.68, rumore(x * 0.19 + 2, z * 0.19 + 31))) + (rumore(x * 0.021 + 60, z * 0.021) - 0.5) * 3.4 + (rumore(x * 0.07, z * 0.07 + 11) - 0.5) * 1.2 + (rumore(x * 0.24, z * 0.24 + 5) - 0.5) * 0.4, fondo = w / s + mosso + 1.8 * liscio(-13, 0, d); if (d <= 0) return fondo;
+  const monte = h0 + go * 16, salto = monte - fondo, pareti = mescola(0.34, 0.62, go) * liscio(0, mescola(5.5, 9, go), d), p = mescola(liscio(0, 18, d), pareti + (1 - mescola(0.34, 0.62, go)) * liscio(4, 50, d), liscio(9, 17, salto)); return mescola(fondo + salto * p, h0, liscio(52, ORLO, d));
 }
 const quote = new Map<Conca, P2>();
 function quotaConca(c: Conca, t: number, partenza: (x: number, z: number) => number): number {
@@ -98,7 +98,7 @@ export const oltreBalza = (x: number, z: number) => { const a = Math.max(0, Math
 /** Quanto sono tondi gli angoli della valle vicina, oltre ai 36 metri di sempre. */
 const ANGOLO = 78;
 /** Il bordo della valle vicina entra ed esce a onde larghe; vicino a branchi, Pietre, vene e luoghi resta dov'era. */
-function rientro(x: number, z: number): number { const o = (rumore(x * 0.021 + 71, z * 0.021 + 13) - 0.34) * 34; if (o <= 0) return Math.max(-7, o); let k = 1; for (const [a, b, r] of FERMI) { const d = lungo(x - a, z - b) - r; if (d < 34) k = Math.min(k, liscio(10, 34, d)); } return Math.min(18, o) * k; }
+function rientro(x: number, z: number): number { const lato = liscio(0.75, 1.1, Math.abs(x) / Math.max(1, Math.abs(z))), o = (rumore(x * 0.021 + 71, z * 0.021 + 13) - 0.34) * 34 + lato * (rumore(z * 0.0165 + 5, x > 0 ? 40 : 9) - 0.5) * 62; if (o <= 0) return Math.max(-7 - 13 * lato, o); let k = 1; for (const [a, b, r] of FERMI) { const d = lungo(x - a, z - b) - r; if (d < 34) k = Math.min(k, liscio(10, 34, d)); } return Math.min(18 + 12 * lato, o) * k; }
 const FERMI: [number, number, number][] = [...dati.branchi.map((b): [number, number, number] => [b.x, b.z, b.raggio]), ...dati.pietre.map((p): [number, number, number] => [p.x, p.z, 8]), ...[...dati.vene, ...dati.erbe].map((v): [number, number, number] => [v.x, v.z, v.raggio]), ...[...dati.luoghi, ...dati.falo].map((l): [number, number, number] => [l.x, l.z, 4])].filter(([x, z]) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m > 120 && m < 262; });
 export const balza = (x: number, z: number) => { const o = oltreBalza(x, z); return o <= 0 ? 0 : 8 * liscio(0, 4.5, o); };
 

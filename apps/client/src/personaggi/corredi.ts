@@ -13,7 +13,7 @@ export interface Corredo {
   /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
   /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
   /** un ferro per mano: a sinistra lo stesso, con la presa rovesciata (la lama esce dal lato del mignolo) */ coppia?: boolean;
-  /** metri di cui il ferro scende nella presa, così il pugno destro sta subito sotto la guardia */ scorre?: number;
+  /** metri di cui il ferro scende nella presa, così il pugno destro sta appena sotto la guardia */ scorre?: number;
   /** quanto il ferro gira nella presa: a riposo, camminando, correndo, in guardia. Radianti */ piatto: [number, number, number, number];
   /** mosse in cui la punta tocca terra apposta */ tocca: RegExp;
 }
@@ -51,7 +51,7 @@ export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], 
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
   rifinisci(scena); if (nome === 'pugnali') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, coppia: true, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ };
-  scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.025, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
+  scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
 /** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
 const SATINATO = 1.45;
