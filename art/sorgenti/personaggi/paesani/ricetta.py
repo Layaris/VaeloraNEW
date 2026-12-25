@@ -1,5 +1,5 @@
 """Ricetta dei cinque paesani: corpo, abiti, capelli, atlanti dipinti, occlusione, anteprime e dati per il gioco.
-Uso: python ricetta.py <cartella mpfb2> <cartella di lavoro> [--solo nome,nome] [--lato 2048] [--ao 24] [--viste f,t,viso] [--esporta 1]"""
+Uso: python ricetta.py <cartella mpfb2> <cartella di lavoro> [--solo nome,nome] [--lato 2048] [--ao 24] [--viste f,t,viso] [--esporta 1] [--vive 1: solo le attività ampie e le camminate, senza dipingere; vuole i g_<nome>.glb già scritti]"""
 import os, sys, time, math, pickle
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 import bpy
@@ -174,6 +174,8 @@ if __name__ == '__main__':
     a = sys.argv[1:]; opt = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1, 2)}; dati, lav = a[0], os.path.abspath(a[1]); os.makedirs(lav, exist_ok=True); solo = opt['solo'].split(',') if 'solo' in opt else NOMI; lato = int(opt.get('lato', 2048 if 'solo' not in opt else 1024)); t0 = time.time(); trama.CARTELLA[0] = dati; vesti.MEMORIA[0] = os.path.join(lav, 'memoria'); os.makedirs(vesti.MEMORIA[0], exist_ok=True); sfx = '' if 'solo' not in opt else '_' + solo[0]
     bpy.ops.wm.read_factory_settings(use_empty=True); gente = []
     for n in solo: gente.append(persona(n, dati)); print(n, 'forma', round(time.time() - t0, 1), 's; triangoli', sum(map(T_, gente[-1][1])), {p.nome: T_(p) for p in gente[-1][1] if T_(p) > 400}, flush=True)
+    if opt.get('vive'):
+        import esporta, mosse, mosse_vive; mosse.ANIM[0] = opt.get('anim', os.path.join(lav, 'anim')); [esporta.scrivi_vive(c, lav, mosse_vive.tutte(mosse.Attore(c))) for c, _ in gente]; sys.exit(0)
     at = atlanti(gente, lato, lav, sfx); print('pittura', round(time.time() - t0, 1), 's', flush=True); mats, I = {}, {}
     salva = lambda g: [imm(f'paesani_{g}{sfx}_bc', np.dstack([at[g][0], at[g][1]]), lav, True), imm(f'paesani_{g}{sfx}_n', at[g][2] * .5 + .5, lav, False), imm(f'paesani_{g}{sfx}_orm', at[g][3], lav, False)]
     for g in 'va': I[g] = salva(g); mats[g] = materiale('paesani_' + g, *I[g], False); mats[g + 'm'] = materiale('paesani_' + g + '_ritaglio', *I[g], True)
