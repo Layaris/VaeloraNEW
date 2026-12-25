@@ -138,7 +138,7 @@ class Mossa:
             for k in 'rl': a = sk._clavicola(p, k, w['Rt'], w['g_' + k], lambda n: sk.P.__setitem__(n, sk.P[sk.o[n][0]] + sk.D[sk.o[n][0]] @ (sk.H(n) - sk.H(sk.o[n][0]))) or sk.P[n]); r['a_' + k], r['g_' + k], r['b_' + k], r['p_' + k] = a.copy(), w['g_' + k], w['b_' + k], w['Rt'] @ norm(np.array(p['go' + k], float))
             righe.append(r)
         via = np.interp(t, np.arange(len(s.strada)) / 240, s.strada); tu = t / s.durata; filo = {}; tagli = getattr(s, 'tagli', None) or {}
-        for k, seg in (('r', 1), ('l', sk.coppia)):
+        for k, seg in (('r', sk.coppia_r), ('l', sk.coppia)):
             b = np.array([r['b_' + k] for r in righe]) * seg; X = np.array([r['g_' + k] for r in righe]) + b * .30 - np.stack([0 * via, via, 0 * via], 1); v = np.gradient(X, 1 / s.fps, axis=0); w = np.zeros(len(t))
             for a, z in tagli.get(k, ()): w = np.maximum(w, liscio(a - .06, a + .04, tu) * (1 - liscio(z - .02, z + .10, tu)))
             v = v - b * (v * b).sum(1, keepdims=True); sp = np.linalg.norm(v, axis=1); filo[k] = (v / np.maximum(sp, 1e-6)[:, None], w * liscio(2.5, 7, sp) * (.12 if sk.vuota else 1.))      # con una mano sola il manico rotola nel pugno (gira, in mosse.py): il polso resta comodo

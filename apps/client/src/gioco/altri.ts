@@ -33,7 +33,7 @@ export class AltroGiocatore implements Corpo {
     this.p.stato(inMossa ? (v > 3 ? 'corre' : v > 0.3 ? 'cammina' : 'fermo') : a, v);
   }
   /** la caduta è una sua mossa: nessuno deve rovesciarlo da fuori */ readonly sa = (clip: string) => clip === 'caduto';
-  /** con l'arco le abilità hanno pose loro */ mossa(id: string, durata: number) { this.p.mossa(this.p.conArco && this.p.sa?.(id) ? id : nomeMossa(id), durata); }
+  /** con l'arco e coi pugnali le abilità hanno pose loro */ mossa(id: string, durata: number) { this.p.mossa(this.p.sa?.(id) ? id : nomeMossa(id), durata); }
   colpito(forte = false, _cade?: boolean, pesante = false) { this.forte = forte; this.pesante = pesante; if (!this.p.colpitoDa) this.p.mossa('colpito', 0.35); }
   /** da che parte arriva il colpo: chi attacca sta dalla parte opposta alla spinta */
   frusta(dir: number) { const q = this.p.radice.position; this.p.colpitoDa?.({ x: q.x - Math.sin(dir), z: q.z - Math.cos(dir) }, this.forte, this.pesante); }
@@ -56,7 +56,7 @@ export class Presenza implements Corpo {
   nemico(si: boolean) { this.ostile = si; this.figura.nemico = si ? 1 : 0; this.vero?.nemico(si); }
   stato(a: Azione, v: number) { this.figura.stato(a, v); this.vero?.stato(a, v); }
   readonly sa = (clip: string) => clip === 'caduto';
-  mossa(id: string, durata: number) { this.figura.mossa(this.figura.corredo === 'arco' && this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
+  mossa(id: string, durata: number) { this.figura.mossa(this.figura.sa(id) ? id : nomeMossa(id), durata); this.vero?.mossa(id, durata); }
   colpito(forte = false, cade?: boolean, pesante = false) { this.forte = forte; if (this.vero) this.vero.colpito(forte, cade, pesante); else this.figura.colpito(forte); }
   frusta(dir: number) { if (this.vero) this.vero.frusta(dir); }
   get taglia() { return !!this.vero?.taglia; } lama(punta: Vector3, base: Vector3) { return !!this.vero && !this.cede && this.vero.lama(punta, base); }
