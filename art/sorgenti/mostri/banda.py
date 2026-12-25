@@ -4,6 +4,7 @@ I pezzi della persona (abiti, testa, mani) vanno in <nome>_corpo e <nome>_pelle;
 import os, sys, time, math, subprocess
 QUI = os.path.dirname(os.path.abspath(__file__)); PAE = os.path.abspath(QUI + '/../personaggi/paesani'); sys.path[:0] = [PAE]; sys.path.append(QUI)
 import bpy
+from scipy import ndimage
 import numpy as np
 from PIL import Image
 import ricetta as R, sartoria as S, sartoria_mestieri as SM, capelli as K, trama as TR, vesti as VE, persone as PE, disegni
@@ -14,7 +15,7 @@ from sartoria import *
 from sartoria import G_, U_
 
 # ---------------------------------------------------------------- il corpo sta dritto a riposo, solo le dita sono già chiuse sull'impugnatura
-ASTA = dict(predone=.0165, bruto=.0295); DITO = dict(predone=.0085, bruto=.0115)      # presa sottile e presa grossa: raggio di ciò che si impugna e metà di un dito. Le dita si fermano quando toccano
+ASTA = dict(predone=.0165, bruto=.0215); DITO = dict(predone=.0085, bruto=.0115)      # presa sottile e presa grossa: raggio di ciò che si impugna e metà di un dito. Le dita si fermano quando toccano
 def impugnatura(o, P, k, r):
     """Centro e asse del manico nel pugno: appoggiato al palmo, sotto le nocche."""
     H, M, I, G = (np.array(o[n + k][1]) for n in ('hand_', 'middle_01_', 'index_01_', 'pinky_01_')); dm = norm(M - H); lat = norm(I - G); lat = norm(lat - dm * (lat @ dm)); n = np.cross(dm, lat) * (1 if k == 'l' else -1); sp = np.linalg.norm(M - H) * .14; return M - dm * .006 + n * (r + sp), lat, n, dm
@@ -36,7 +37,7 @@ class Riposo(Solutore):
                     return Gg, Q
                 def costo(a):
                     Gg, Q = posa(a); e = sum(((np.linalg.norm(fuori((Q[i] * (1 - t) + Q[i + 1] * t))) - grosso) * w) ** 2 for i, t, w in ((0, .75, .5), (1, .5, 1), (2, .5, 1.2), (2, 1., 1.)))
-                    if po and r > .022: e = sum((float(np.linalg.norm(fuori(q))) - grosso) ** 2 for q in (Q[2], (Q[2] + Q[3]) / 2, Q[3])) + 6 * max(0, grosso - float(np.linalg.norm(fuori((Q[1] + Q[2]) / 2)))) ** 2 + .5 * ((Q[3] - c) @ lat - .018) ** 2 + .6 * max(0, .9 * grosso - (Q[3] - c) @ nn) ** 2 + 4 * sum(max(0, (q - c) @ dm + .45 * grosso) ** 2 for q in (Q[1], (Q[1] + Q[2]) / 2, Q[2]))      # presa grossa: il pollice gira attorno al manico
+                    if po and r > .022: e = 1.2 * ((Q[3] - IND[k]) ** 2).sum() + 6 * sum(max(0, grosso - float(np.linalg.norm(fuori(q)))) ** 2 for q in ((Q[1] + Q[2]) / 2, Q[2], (Q[2] + Q[3]) / 2, Q[3])) + .8 * (float(np.linalg.norm(fuori(Q[2]))) - grosso) ** 2      # presa grossa: il pollice gira attorno al manico e la punta si chiude sopra quella dell'indice
                     elif po: e = .8 * ((Q[3] - IND[k]) ** 2).sum() + sum(max(0, grosso - float(np.linalg.norm(fuori(q)))) ** 2 * 6 for q in ((Q[1] + Q[2]) / 2, Q[2], (Q[2] + Q[3]) / 2, Q[3])) + .3 * (float(np.linalg.norm(fuori(Q[2]))) - grosso) ** 2      # il pollice si piega sopra l'indice
                     if dito == 'pinky': e += 4 * sum(max(0, grosso - float(np.linalg.norm(fuori(q)))) ** 2 for q in ((Q[0] + Q[1]) / 2, Q[1], (Q[1] + Q[2]) / 2, Q[2], (Q[2] + Q[3]) / 2, Q[3]))
                     return e + (2e-7 if po or dito == 'middle' else 1.2e-5) * ((np.asarray(a) - ini) ** 2).sum()
@@ -55,7 +56,7 @@ class Riposo(Solutore):
                 Gg, Q = posa(a)
                 for i, n in enumerate(N): D[n] = Gg[i]; P[n] = Q[i]
                 if dito == 'middle': COME = a.copy()
-                if dito == 'index': m_ = Q[2] * .55 + Q[3] * .45; IND[k] = m_ + norm(fuori(m_)) * mezzo * 1.9 - lat * mezzo * .3
+                if dito == 'index': g_ = .45 if r < .022 else .80; m_ = Q[2] * (1 - g_) + Q[3] * g_; IND[k] = m_ + norm(fuori(m_)) * mezzo * 1.9 - lat * mezzo * .3
                 if k == 'r': print('  dito', dito, k, np.round(np.degrees(a)), 'dal manico', [round(1000 * (float(np.linalg.norm(fuori(q))) - r), 1) for q in Q[1:]], *(['dalla meta', round(1000 * float(np.linalg.norm(Q[3] - IND[k])), 1)] if po else []), flush=True)
         return D, P
 R.Solutore = Riposo
@@ -83,10 +84,13 @@ mat('banda_fusciacca', lambda r: TR.fascia_(r, '#5b2a1e', '#3a1912') if r.p.nome
 mat('banda_stivale', lambda r: (lambda d: {**d, 'c': d['c'] * TR.V_a(1.35, 1.0, .72), 'r': np.clip(d['r'] + .12, 0, 1)})(TR.d_stivale(r)), .7)
 mat('banda_pelle', lambda r: (lambda d, e: TR.cucitura(TR.spigolo(d, r, e, .004, k=.5), r, e, .010, .008))(spenta(TR.pelle_conciata(r, '#4a3627'), .60, .86), np.minimum(TR.fondo(r), TR.lati(r))), .9)
 def spenta(d, k, l=1.): g = d['c'].mean(-1, keepdims=True); d['c'] = (g + (d['c'] - g) * k) * l; return d
-mat('banda_torso', lambda r: (lambda d: {**d, 'r': np.clip(d['r'] + .12, .70, 1)})(spenta(TR.d_pelle_fabbro(r), .92, .86)), 1.15)
+def pari_(d, r):
+    """Una tinta sola su tutto il petto: ombre dei muscoli, sudore e fuliggine davano chiazze violacee che da lontano parevano lividi."""
+    c = d['c']; l = c.mean(-1, keepdims=True); t = np.median((c / np.maximum(l, 1e-3)).reshape(-1, 3), 0); la = TR.sfoca(l[..., 0], .016 * r.ppm)[..., None]; k = np.clip(np.percentile(la, 60) / np.maximum(la, 1e-3), .6, 2.) ** .80; d['c'] = l * k * (t * .80 + c / np.maximum(l, 1e-3) * .20); return d
+mat('banda_torso', lambda r: (lambda d: {**d, 'r': np.full(d['r'].shape, .80)})(pari_(spenta(TR.d_pelle_fabbro(r), .92, .86), r)), 1.15)
 mat('banda_mano', lambda r: (lambda d: {**d, 'r': np.clip(d['r'] + .08, .66, 1)})(spenta(TR.d_mano(r), 1.02, .86)), 1.35)
 def pelo_(r):
-    d = TR.d_capelli(r); k = d['c'].mean(-1, keepdims=True); v = np.clip(r.V / r.H, 0, 1)[..., None]; k = k / max(np.percentile(k, 90), 1e-3); d['c'] = np.clip(k, 0, 1.4) * TR.V_a(.43, .32, .225) * (.48 + .77 * v); d['r'] = np.full(d['r'].shape, .92); d['a'] = (TR.sfoca(d['a'].astype(float), max(1., r.w / 6 * .014)) > .50).astype(float); return d      # via i peli sottilissimi: da lontano erano puntini neri
+    d = TR.d_capelli(r); k = d['c'].mean(-1, keepdims=True); v = np.clip(r.V / r.H, 0, 1)[..., None]; k = k / max(np.percentile(k, 90), 1e-3); d['c'] = np.clip(k, 0, 1.4) * TR.V_a(.43, .32, .225) * (.48 + .77 * v); d['r'] = np.full(d['r'].shape, .92); a = TR.sfoca(d['a'].astype(float), max(1., r.w / 6 * .014)) > .50; q, n_ = ndimage.label(a); g = np.bincount(q.ravel()); g[0] = 0; d['a'] = (a & (g[q] > .02 * a.sum())).astype(float); return d      # via i peli sottilissimi: da lontano erano puntini neri
 mat('banda_pelo', pelo_, 5.5); mat('banda_cuoio_pelo', lambda r: (lambda d: {**d, 'c': d['c'] * TR.V_a(.66, .57, .48)})(TR.cuoio(r, '#3a2a1e', .3, .9)), .5)
 def tinta_unica(f, chiave):
     """Viso, collo, petto e mani escono da pitture diverse: qui il mezzo tono di ognuna torna alla stessa tinta, e alla giunta del collo coincidono."""
@@ -97,22 +101,22 @@ def tinta_unica(f, chiave):
     return g
 TR.d_volto = tinta_unica(TR.d_volto, 'volto'); TR.d_mano = tinta_unica(TR.d_mano, 'mano'); TR.d_pelle = tinta_unica(TR.d_pelle, 'collo'); TR.d_banda_torso = tinta_unica(TR.d_banda_torso, 'torso'); TR.d_banda_mano = TR.d_mano
 def occhio_(r, f=TR.d_occhio):
-    """Riflesso dimezzato e bianco più scuro: con quello pieno lo sguardo era sbarrato."""
-    d = f(r); lu = np.minimum(np.hypot(r.U - .0105, r.V - .0108) / .0013, np.hypot(r.U - .0140, r.V - .0142) / .0008); k = np.clip(1.9 - lu, 0, 1)[..., None]; d['c'] = d['c'] * (1 - k) + (d['c'] * .28 + .05) * k; d['c'] = d['c'] * .84; d['r'] = np.full(d['r'].shape, .34); return d
+    """Riflesso piccolo, iride più chiara e bianco più scuro: con il riflesso pieno lo sguardo era sbarrato, senza era spento."""
+    d = f(r); lu = np.minimum(np.hypot(r.U - .0105, r.V - .0108) / .0013, np.hypot(r.U - .0140, r.V - .0142) / .0008); k = np.clip(1.9 - lu, 0, 1)[..., None]; d['c'] = d['c'] * (1 - k) + (d['c'] * .28 + .05) * k; q = np.hypot(r.U - .012, r.V - .012) / .0110; iri = liscio(.44, .38, q) * liscio(.17, .23, q); d['c'] = d['c'] * (.84 + .40 * iri)[..., None] + TR.V_a(.022, .014, .008) * iri[..., None]; lu = np.clip(1.4 - np.hypot(r.U - .0108, r.V - .0136) / .00062, 0, 1)[..., None]; d['c'] = d['c'] * (1 - lu) + .92 * lu; d['r'] = np.full(d['r'].shape, .30); return d
 TR.d_occhio = occhio_
 def tirati_(r, grigi=0., f=TR.d_capelli_tirati):
     """L'attaccatura si dirada a ciocche: il bordo era una riga."""
-    d = f(r, grigi); T = r.p.capo; L = T.riposo(r.P); e = TR.fili_testa(L, T, r.ctx.raccolta, r.p.extra['lin'], r.ppm)[3]; q = TR.verso_nodo(L, T, r.ctx.raccolta)[0]; d['a'] = (e > .0165 + .019 * (TR.fili1d(q, 46, 8) - .5) + .009 * (TR.fili1d(q, 13, 9) - .5)).astype(float); return d
+    d = f(r, grigi); T = r.p.capo; L = T.riposo(r.P); e = TR.fili_testa(L, T, r.ctx.raccolta, r.p.extra['lin'], r.ppm)[3]; q = TR.verso_nodo(L, T, r.ctx.raccolta)[0]; d['a'] = (e > .0150 + .005 * (TR.fili1d(q, 46, 8) - .5) + .013 * (TR.fili1d(q, 9, 9) - .5)).astype(float); return d
 TR.d_capelli_tirati = tirati_
 R.VOLTI |= {'banda_pelo', 'banda_torso', 'banda_mano'}
 
-# ---------------------------------------------------------------- schede
+# ---------------------------------------------------------------- schede. Corpo base: niente cicatrici, rughe forti o macchie. I segni personali si mettono sulla singola variante
 def scheda(n, base, viso, corpo=None, togli=(), **k): PE.nuova(n, base, viso, corpo, {}, togli, **k)
 MANI = {**due('hands/*-hand-scale-incr', .10)}
 scheda('predone', 'passante_a', {'head/head-rectangular': .26, 'head/head-diamond': .14, 'head/head-scale-horiz-decr': .20, 'head/head-fat-decr': .50, 'forehead/forehead-temple-decr': .20, 'chin/chin-bones-incr': .50, 'chin/chin-prominent-incr': .28, 'chin/chin-width-incr': .14, **due('cheek/*-cheek-bones-incr', .62), **due('cheek/*-cheek-volume-decr', .55), 'nose/nose-hump-incr': .34, 'nose/nose-scale-vert-incr': .14, 'nose/nose-scale-depth-incr': .22, 'nose/nose-width2-incr': .16, 'eyebrows/eyebrows-trans-down': .42, 'eyebrows/eyebrows-trans-forward': .42, 'eyebrows/eyebrows-angle-down': .42, 'mouth/mouth-scale-horiz-incr': .12, **due('eyes/*-eye-height2-incr', .18), **due('eyes/*-eye-corner2-up', .45), **due('eyes/*-eye-height1-incr', .08), 'neck/neck-scale-horiz-incr': .30},
-    corpo={**MANI, **due('arms/*-lowerarm-muscle-incr', .7), 'torso/torso-vshape-incr': .30}, altezza=1.78, muscoli=.66, peso=.42, vecchio=.20, testa=.97, origine=dict(asian=.6, caucasian=.4), pelle='#a87b5c', sporco=.30, volto=dict(eta=.50, grana=1.1, guance=.18, rasata=.62, scavo=1., labbra='#8a5648', labbra_k=.36, cicatrice=(.040, -.030, .020, 1.1), ciglia=dict(alto=.0088, arco=.0016, sale=.0104, largo=.0040, k=.92)), scolpito=dict(angoli=.0004, zigomo=.0016, mento=.0014))
+    corpo={**MANI, **due('arms/*-lowerarm-muscle-incr', .7), 'torso/torso-vshape-incr': .30}, altezza=1.78, muscoli=.66, peso=.42, vecchio=.20, testa=.97, origine=dict(asian=.6, caucasian=.4), pelle='#a87b5c', sporco=.30, volto=dict(eta=.30, grana=.9, guance=.18, rasata=.62, scavo=1., labbra='#8a5648', labbra_k=.36, cicatrice=None, ciglia=dict(alto=.0088, arco=.0016, sale=.0104, largo=.0040, k=.92)), scolpito=dict(angoli=.0004, zigomo=.0016, mento=.0014))
 scheda('bruto', 'fabbro', {'head/head-square': .46, 'head/head-fat-incr': .05, 'head/head-scale-vert-decr': .06, 'forehead/forehead-scale-vert-decr': .16, 'forehead/forehead-trans-backward': .20, 'chin/chin-width-incr': .48, 'chin/chin-bones-incr': .62, 'chin/chin-prominent-incr': .34, **due('cheek/*-cheek-bones-incr', .46), 'nose/nose-width1-incr': .40, 'nose/nose-width2-incr': .55, 'nose/nose-width3-incr': .45, 'nose/nose-hump-incr': .34, 'nose/nose-flaring-incr': .30, 'nose/nose-point-down': .10, 'eyebrows/eyebrows-trans-forward': .66, 'eyebrows/eyebrows-trans-down': .60, 'eyebrows/eyebrows-angle-down': .46, 'mouth/mouth-scale-horiz-incr': .24, 'mouth/mouth-angles-down': .12, **due('eyes/*-eye-height2-incr', .06), **due('eyes/*-eye-corner2-up', .35), 'neck/neck-scale-horiz-incr': .95, 'neck/neck-scale-depth-incr': .75},
-    corpo={**due('hands/*-hand-scale-incr', .45), 'stomach/stomach-pregnant-incr': .18, 'torso/torso-scale-horiz-incr': .20, 'torso/torso-scale-depth-incr': .22, 'torso/measure-shoulder-dist-incr': .55, 'torso/torso-muscle-dorsi-incr': .8}, altezza=1.96, muscoli=1., peso=.66, vecchio=.24, testa=.95, origine=dict(caucasian=.55, asian=.45), pelle='#87604a', tinta=(.88, .83, .79), sporco=.6, volto=dict(eta=.55, guance=.10, rasata=.35, scavo=1., labbra='#7a4a3e', labbra_k=.36, cicatrice=(.044, -.022, .022, 1.0), ciglia=dict(alto=.0080, arco=.0014, sale=.0102, largo=.0050, k=.92)), scolpito=dict(angoli=.0002))
+    corpo={**due('hands/*-hand-scale-incr', .45), 'stomach/stomach-pregnant-incr': .18, 'torso/torso-scale-horiz-incr': .20, 'torso/torso-scale-depth-incr': .22, 'torso/measure-shoulder-dist-incr': .55, 'torso/torso-muscle-dorsi-incr': .8}, altezza=1.96, muscoli=1., peso=.66, vecchio=.24, testa=.95, origine=dict(caucasian=.55, asian=.45), pelle='#87604a', tinta=(.88, .83, .79), sporco=.6, volto=dict(eta=.32, guance=.10, rasata=.35, scavo=1., labbra='#7a4a3e', labbra_k=.36, cicatrice=None, ciglia=dict(alto=.0080, arco=.0014, sale=.0102, largo=.0050, k=.92)), scolpito=dict(angoli=.0002))
 for n_, r_ in ASTA.items(): PE.SCHEDE[n_]['posa'] = dict(asta=r_, dito=DITO[n_])
 
 # ---------------------------------------------------------------- pezzi nuovi
@@ -153,11 +157,14 @@ def pelliccia(c, pz, t, nodo='acc_pelliccia'):
         for j, w in enumerate(np.linspace(0, .50 + .50 * float(liscio(0, .55, min(a - .62, 2 * math.pi - .62 - a))), nv)): R_ = .085 + (sp + .035 * la - .085 + (.0 if die else -.03)) * math.sin(min(w * 1.25, 1) * math.pi / 2); z = N[2] + .050 - (.20 + .10 * die * (1 - la)) * w ** 1.4; G[j, i] = V(N[0] + math.sin(a) * R_, N[1] + .010 - math.cos(a) * R_ * (.62 if not die else .74), z)
     C, n = vicino(t, G.reshape(-1, 3)); G = (C + n * .010).reshape(nv, nu, 3)
     for _ in range(3): G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
-    p = griglia('pelliccia', G, 'banda_cuoio_pelo', doppia=True, angolo=180); orienta(p, p.v - (N - V(0, 0, .25))); p.nodo = nodo; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'clavicle', 'upperarm'), 4)); tp = bvh_pezzi(p, Pezzo('c', c.v, c.f, c.v[:, :2], '')); F = Finta(tp, N - V(0, 0, .16)); Cc = K.Ciocche(F, 8); rs = Cc.rs
+    G2 = G[:-1, 3:-3].copy(); k_ = np.random.RandomState(5).uniform(.15, 1.9, len(G2[0])); k_[::2] *= .25; G2[-1] = G2[-1] + (G2[-3] - G2[-1]) * (1 - np.clip(k_, 0, 1))[:, None] * .9; G2[-2] = (G2[-1] + G2[-3]) / 2      # l'orlo del cuoio è sfrangiato: dritto si vedeva fra i ciuffi
+    p = griglia('pelliccia', G2, 'banda_cuoio_pelo', doppia=True, angolo=180); orienta(p, p.v - (N - V(0, 0, .25))); p.nodo = nodo; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'clavicle', 'upperarm'), 4)); tp = bvh_pezzi(p, Pezzo('c', c.v, c.f, c.v[:, :2], '')); F = Finta(tp, N - V(0, 0, .16)); Cc = K.Ciocche(F, 8); rs = Cc.rs
     for j in range(nv - 1, -1, -1):
         w = j / (nv - 1); q_ = int(40 + 34 * w)
         for i in range(q_):
-            u = (i + rs.uniform(.1, .9)) / q_ * (nu - 1); a, b = int(u), min(int(u) + 1, nu - 1); P_ = G[j, a] * (1 - u % 1) + G[j, b] * (u % 1); _, n_ = vicino(tp, P_[None]); fu = norm(G[min(j + 1, nv - 1), a] - G[max(j - 1, 0), a] + 1e-6); Cc.metti(P_, n_[0], fu + n_[0] * .55 + V(*rs.normal(0, .20, 3)), (.070 + .050 * w) * rs.uniform(.7, 1.35) * (.45 + .55 * liscio(0, 7, min(u, nu - 1 - u))), .021 * rs.uniform(.7, 1.3), -n_[0] * .5, rs.randint(6), .55, 1.1, 4, su=.002 + .003 * rs.rand(), punta=.15, nastro=True)
+            u = (i + rs.uniform(.1, .9)) / q_ * (nu - 1); x_ = np.interp(u, np.arange(nu), th); s_ = abs(math.sin(x_))
+            if j > 5 and s_ > (.74 if math.cos(x_) > 0 else .92): continue      # niente ciuffi davanti all'ascella: a braccio mosso restavano da soli sul petto
+            a, b = int(u), min(int(u) + 1, nu - 1); P_ = G[j, a] * (1 - u % 1) + G[j, b] * (u % 1); _, n_ = vicino(tp, P_[None]); fu = norm(G[min(j + 1, nv - 1), a] - G[max(j - 1, 0), a] + 1e-6); Cc.metti(P_, n_[0], fu + n_[0] * .55 + V(*rs.normal(0, .20, 3)), (.070 + .050 * w) * rs.uniform(.7, 1.35) * (.45 + .55 * liscio(0, 7, min(u, nu - 1 - u))), .021 * rs.uniform(.7, 1.3), -n_[0] * .5, rs.randint(6), .55, 1.1, 4, su=.002 + .003 * rs.rand(), punta=.15, nastro=True)
     q = Cc.chiudi(pz, 'ciuffi', 'banda_pelo', dens=1.); q.nodo = nodo; pesi_corpo(c, q, ('spine', 'neck', 'clavicle', 'upperarm'))
     P = []      # il cordone gira tutto attorno al collo: prima finiva nel pelo, tagliato
     for a in np.linspace(0, 2 * math.pi, 30, endpoint=False): d = V(math.sin(a), -math.cos(a), 0); z = N[2] + .050 - .095 * ((1 + math.cos(a)) / 2) ** 1.4; P.append(V(0, N[1], z) + d * (min(raggio(c.t, (0, N[1], z), d, maxd=.2) or .08, .125) + .007))
@@ -180,16 +187,19 @@ def fondo_fasce(c, pz):
     for k in 'lr':
         f = [p for p in pz if p.nome == 'gambale_' + k][0]; assert len(f.v) == 19 * 21; b = f.v[-21:]; m = b[:-1].mean(0); G = np.stack([b, m + (b - m) * .8 + V(0, 0, .012), m + (b - m) * .3 + V(0, 0, .022), np.repeat((m + V(0, 0, .024))[None], 21, 0)]); p = griglia('sotto_fascia_' + k, G, 'tela_gambale', dens=.4, angolo=70); orienta(p, np.repeat(V(0, 0, -1)[None], len(p.v), 0)); pz.append(mescola(p, {'calf_' + k: 1.}))
 def toppa_nuca(c, pz):
-    """La casacca sotto il colletto, dietro: lì la stoffa ha un buco. Un velo solo la continua da sotto fin dentro il colletto, due millimetri più in dentro."""
-    N = c.ossa['neck_01'][1]; tb, tc = bvh_pezzi(*[q for q in pz if q.nome == 'busto']), bvh_pezzi(*[q for q in pz if q.nome.startswith(('colletto', 'bavero'))]); A = np.radians(np.linspace(-58, 58, 17)); Z = np.linspace(N[2] - .105, N[2] + .035, 15); G = np.zeros((15, 17, 3))
+    """La casacca sotto il colletto, dietro: lì la stoffa ha un buco. Un velo solo la continua fin dentro il colletto: al centro sta appena sopra la stoffa, ai bordi ci entra dentro, così il contorno è tondo."""
+    N = c.ossa['neck_01'][1]; tb, tc = bvh_pezzi(*[q for q in pz if q.nome == 'busto']), bvh_pezzi(*[q for q in pz if q.nome.startswith(('colletto', 'bavero'))]); A = np.radians(np.linspace(-58, 58, 17)); Z = np.linspace(N[2] - .105, N[2] + .035, 15); ovale = lambda a, z: np.hypot(np.degrees(a) / 50, np.clip((Z[8] - z) / (Z[8] - Z[0]), 0, 2) / .92); G = np.zeros((15, 17, 3))
     for i, a in enumerate(A):
         d = V(math.sin(a), math.cos(a), 0); R_ = np.full(15, np.nan)
         for j, z in enumerate(Z):
             o = V(0, N[1] - .01, z); r = raggio(tb, o, d, ultimo=True, maxd=.25); q = raggio(tc, o, d, maxd=.25)
             if r and (j < 3 or r < np.nanmax(R_) + .004): R_[j] = r - .002      # la schiena sale sempre verso il collo: un punto più in fuori è la spalla
             if q and j > 6: R_[j] = min(q - .005, R_[j] if R_[j] == R_[j] else 9)
-        ok = np.isfinite(R_); R_ = np.interp(Z, Z[ok], R_[ok]); R_ = np.minimum.accumulate(R_) if ok.any() else R_; G[:, i] = [V(0, N[1] - .01, z) + d * r for z, r in zip(Z, R_)]
+        ok = np.isfinite(R_); R_ = np.interp(Z, Z[ok], R_[ok]); R_ = np.minimum.accumulate(R_) if ok.any() else R_; e_ = ovale(a, Z); R_ = R_ + .001 - .004 * liscio(.80, 1.04, e_) * liscio(Z[11], Z[8], Z); G[:, i] = [V(0, N[1] - .01, z) + d * r for z, r in zip(Z, R_)]
         print('  nuca', round(math.degrees(a)), ok.sum(), end='')
+    for q in pz:      # la casacca sotto il velo rientra: il contorno non dipende più dal buco
+        if q.nome != 'busto': continue
+        o = V(0, N[1] - .01, 0); d = (q.v - o) * V(1, 1, 0); e_ = ovale(np.arctan2(d[:, 0], d[:, 1]), q.v[:, 2]); k = liscio(1., .80, e_) * (d[:, 1] > 0) * (q.v[:, 2] < Z[-1] + .02); q.v = q.v - norm(d + 1e-9) * (.0050 * k)[:, None]
     p = griglia('nuca', G, 'banda_veste', angolo=180); orienta(p, p.v - (N - V(0, 0, .05))); pz.append(pesi_corpo(c, p)); print()
 def calzoni(c, pz, u, zv, giu, gonf, mat_):
     """Calzoni con le pieghe vere: a ventaglio dal cavallo, schiacciate dietro il ginocchio, a sbuffo sopra le fasce."""
@@ -202,7 +212,7 @@ def calzoni(c, pz, u, zv, giu, gonf, mat_):
     return out
 def stringi_polso(c, k, p):
     """Verso la mano il bracciale si chiude sulla misura vera del polso: era largo come un tubo."""
-    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); n = p.v - E; x = n @ d; o = E + x[:, None] * d; r = np.linalg.norm(p.v - o, axis=1); f = liscio(.35, 1, (x - x.min()) / np.ptp(x)); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); pe = np.array([raggio(c.t, q, norm(v - q), maxd=.12) or .03 for q, v in zip(o, p.v)]); p.v = o + (p.v - o) * (np.minimum(r, r * (1 - f) + (pe + .0035 - .008 * (r < pe)) * f) / np.maximum(r, 1e-6))[:, None]
+    E, W = c.ossa['lowerarm_' + k][1], c.ossa['hand_' + k][1]; d = norm(W - E); n = p.v - E; x = n @ d; o = E + x[:, None] * d; r = np.linalg.norm(p.v - o, axis=1); f = liscio(.35, 1, (x - x.min()) / np.ptp(x)); X = norm(np.cross(d, V(0, .3, 1))); Y = np.cross(d, X); pe = np.array([raggio(c.t, q, norm(v - q), maxd=.12) or .03 for q, v in zip(o, p.v)]); p.v = o + (p.v - o) * (np.minimum(r, r * (1 - f) + (pe + .0012 - .006 * (r < pe)) * f) / np.maximum(r, 1e-6))[:, None]
 def tondi(th, a0, a1, lu): e = np.minimum(th - a0, a1 - th); return lu - .055 * np.exp(-(e / .10) ** 2) + .007 * np.sin(th * 9) + .004 * np.sin(th * 23 + 1)      # orlo con gli angoli tondi e un filo storto
 
 # ---------------------------------------------------------------- abiti e teste
@@ -212,7 +222,7 @@ def punta_petto(c, k):
 def stira_petto(c, p):
     """Toglie le due pieghe a stella che la stoffa simulata lasciava sul petto."""
     v, f, uv = p.fitta; a, b = salda(v); g = [tuple(b[i] for i in x) for x in f]; g = [x for x in g if len(set(x)) == len(x)]; w = v[a]; k = np.zeros(len(w))
-    for q in 'lr': q = c.punte[q]; d = w - q; k = np.maximum(k, liscio(.10, .05, np.abs(d[:, 0])) * liscio(.09, .04, d[:, 1]) * liscio(-.11, -.06, d[:, 2]) * liscio(.11, .06, d[:, 2]))
+    for q in 'lr': q = c.punte[q]; d = w - q; k = np.maximum(k, liscio(.12, .07, np.abs(d[:, 0])) * liscio(.09, .04, d[:, 1]) * liscio(-.21, -.15, d[:, 2]) * liscio(.11, .06, d[:, 2]))
     T = np.asarray(uv, float)[a]; i = np.where(k > .001)[0]; Y = w.copy(); sc = []      # posizione morbida sul cartamodello: la stoffa lì era proprio ripiegata su se stessa
     for j in i:
         m = np.where(np.linalg.norm(w - w[j], axis=1) < .11)[0]; d = T[m] - T[j]; z = np.linalg.norm(d, axis=1) < .10; m, d = m[z], d[z]; _, u_ = np.unique(np.floor(d / .006).astype(int), axis=0, return_index=True); m, d = m[u_], d[u_]; e = np.exp(-(d ** 2).sum(1) / (2 * .024 ** 2)); A = np.stack([np.ones(len(m)), d[:, 0], d[:, 1], d[:, 0] ** 2, d[:, 1] ** 2, d[:, 0] * d[:, 1]], 1); Y[j] = np.linalg.solve(A.T @ (A * e[:, None]) + np.eye(6) * 1e-9, A.T @ (e[:, None] * w[m]))[0]; sc.append(len(m))
@@ -223,12 +233,15 @@ def predone(c, pz):
     for k in 'lr': q = c.punte[k]; w = np.exp(-(((c.v - q) ** 2).sum(1)) / .040 ** 2); c.v = c.v + (liscia(c.v, c.f, 60, .5) - c.v) * np.clip(w * 1.5, 0, 1)[:, None]      # sotto la stoffa i capezzoli facevano due pieghe a stella
     z = quote(c); zv = z['vita']; zi = zv + .20; la = .088; u = stivali(c, pz, 'banda_stivale', alto_z=.24); uc = calzoni(c, pz, u, zv, .22, .034, 'banda_calzoni'); sottoveste(c, pz, zi, la, .046, 'banda_lino')
     b = busto_stoffa(c, 'busto', 'banda_veste', zv - .03, zi, la, off=.017, agio=.02, maniche=.80, piega=.8, lisci=14, colma=60); stira_petto(c, b); pz.append(pesi_corpo(c, b)); bt = tronco(c, b)
-    g = gonna(c, 'gonna', 'banda_veste', zv - .01, zv - .30, .085, ultimo=bvh_pezzi(bt), apre=(.16, 2 * np.pi - .16), base=-.002, onde=((7, .5, .5), (12, .5, 1)), urti=uc, nu=121, nv=49, ku=2, kv=4, giu=lambda th: tondi(th, .16, 2 * np.pi - .16, .29)); pz.append(pesi_gonna(c, g, zv, zv - .30)); SM.rimbocchi(c, pz, b, .80, 'banda_veste', 'banda_bavero'); baveri(c, pz, base_collo(c, .024), zi, la, 'banda_bavero', .042, zv)
+    g = gonna(c, 'gonna', 'banda_veste', zv - .01, zv - .30, .085, ultimo=bvh_pezzi(bt), apre=(.16, 2 * np.pi - .16), base=-.002, onde=((7, .5, .5), (12, .5, 1)), urti=uc, nu=121, nv=49, ku=2, kv=4, giu=lambda th: tondi(th, .16, 2 * np.pi - .16, .29)); pz.append(pesi_gonna(c, g, zv, zv - .30)); SM.rimbocchi(c, pz, b, .80, 'banda_veste', 'banda_bavero'); baveri(c, pz, base_collo(c, .024), zi, la, 'banda_bavero', .042, zv); bavero_sotto(pz)
     s = cinta(c, bvh_pezzi(bt, g, *[p for p in pz if p.nome.startswith('bavero')]), 'fascia', 'banda_fusciacca', zv + .018, .078, nu=6, grinze=.003); pz.append(pesi_corpo(c, s, ('pelvis', 'spine'))); SM.cinta_cuoio(c, pz, bvh_pezzi(bt, g, s), zv - .006, .046); cappio(c, pz, bvh_pezzi(bt, g, s), -.42, zv - .03, 'capo_a', 'banda_fusciacca', .055, .24, osso='gonna_r'); cappio(c, pz, bvh_pezzi(bt, g, s), -.24, zv - .03, 'capo_b', 'banda_fusciacca', .045, .17, osso='gonna_r'); borsa(c, pz, bvh_pezzi(g, s), 2.05, zv - .015)
     for k in 'lr': pz.append(gambale_tela(c, k, bvh_pezzi(*[p for p in pz if p.nome in ('stivale_gambale_' + k, 'calzone_' + k)]), .080)); pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_fabbro', 1.34, 1.84, c.t, off=.005, bordo=.002)); stringi_polso(c, k, pz[-1])
     sotto_suola(c, pz); chiudi_scarpe(c, pz); fondo_fasce(c, pz); toppa_nuca(c, pz); dom = dominante(c); pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, .42) | ((dom == 'upperarm_' + k) & (braccio_t(c, centri(c), k)[0] > .42)), 1.3) for k in 'lr'])      # la pelle entra bene nella manica: a braccio piegato si vedeva il vuoto
+def bavero_sotto(pz):
+    """Il capo del bavero di sotto spuntava oltre quello di sopra, con il bordo chiaro: ora finisce coperto."""
+    s, d = ([p for p in pz if p.nome == 'bavero_' + k][0] for k in 'lr'); b = s.v[:, 2] < s.v[:, 2].max(); z = np.linspace(s.v[:, 2].min(), s.v[:, 2].max(), 60); X = np.array([s.v[np.abs(s.v[:, 2] - q) < .012, 0].max(initial=-9) for q in z]); fr = d.v[:, 1] < 0; m = np.interp(d.v[:, 2], z, X) - .010; i = fr & (d.v[:, 0] > m) & (d.v[:, 2] < d.v[:, 2].min() + .09); print('  bavero di sotto accorciato', int(i.sum()), round(1000 * float((d.v[:, 0] - m)[i].max(initial=0))), 'mm'); d.v[i, 0] = m[i]
 def testa_predone(c, pz):
-    T = c.capo = K.Testa(c); Q = (0, .80, .75); l = K.linea(T, stempia=.014); c.linea_capelli = l; K.cuffia(T, pz, l, Q); K.crocchia(T, pz, (0, .80, .62), .022, .034, asse=(0, .9, .1)); C = K.Ciocche(T, 21); K.ciuffi(T, C, l, Q, 50, .045, .0050, fuori=.22); C.chiudi(pz); benda_fronte(c, pz, T); sciarpa_viso(c, pz, T); return T
+    T = c.capo = K.Testa(c); Q = (0, .80, .75); l = K.linea(T, stempia=.014); c.linea_capelli = l; K.cuffia(T, pz, l, Q); K.crocchia(T, pz, (0, .80, .62), .022, .034, asse=(0, .9, .1)); C = K.Ciocche(T, 21); K.ciuffi(T, C, l, Q, 14, .034, .0040, fuori=.10); C.chiudi(pz); benda_fronte(c, pz, T); sciarpa_viso(c, pz, T); return T
 def bruto(c, pz):
     """Petto nudo e segnato, cinghie incrociate, cinturone doppio, falde di cuoio grezzo sui calzoni scuri."""
     z = quote(c); zv = z['vita'] - .02; u = stivali(c, pz, 'banda_stivale', alto_z=.36); uc = calzoni(c, pz, u, zv + .02, .34, .040, 'banda_brache'); corpo_ = Pezzo('c', c.v, [q for q, n in zip(c.f, dominante(c)) if n.startswith(('spine', 'neck', 'clavicle', 'pelvis'))], c.v[:, :2], ''); t = bvh_pezzi(corpo_, *[p for p in pz if p.nome.startswith('calzone')]); D_ = []
@@ -239,7 +252,7 @@ def bruto(c, pz):
         P = percorso(c, tb2, P); C = curva(P, 34); C, _ = vicino(tb2, C)
         for _ in range(2): C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
         pz.append(pesi_corpo(c, nastro(n, C, .052, tb2, 'cinghia', alto=.007, nu=4)))
-    for k in 'lr': pz.append(gambale_tela(c, k, bvh_pezzi(*[p for p in pz if p.nome in ('stivale_gambale_' + k, 'calzone_' + k)]), .080)); pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_fabbro', 1.36, 1.84, c.t, off=.010, bordo=.002)); stringi_polso(c, k, pz[-1])
+    for k in 'lr': pz.append(gambale_tela(c, k, bvh_pezzi(*[p for p in pz if p.nome in ('stivale_gambale_' + k, 'calzone_' + k)]), .080)); pz.append(bracciale(c, k, 'bracciale_' + k, 'bracciale_fabbro', 1.42, 1.84, c.t, off=.010, bordo=.002)); stringi_polso(c, k, pz[-1])
     m = centri(c); dom = dominante(c); mani = [maschera_mano(c, k, 1.80) for k in 'lr']; gamba = np.isin(dom, ['thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r']); braccia = np.isin(dom, ['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'])
     pelle_scoperta(c, pz, [('dorso', 'banda_torso', ~mani[0] & ~mani[1] & ~gamba & (braccia | (m[:, 2] > zv - .04)), 1.15)] + [('mano_' + k, 'banda_mano', q, 1.3) for k, q in zip('lr', mani)]); sotto_suola(c, pz); chiudi_scarpe(c, pz); fondo_fasce(c, pz); sotto_fascia(c, pz, zv + .102, .016); pelliccia(c, pz, bvh_pezzi(corpo_, *[p for p in pz if p.nome == 'cinghia_a']))
 def sotto_fascia(c, pz, z, dentro):
@@ -299,6 +312,11 @@ def cuoci(gruppi, mats, lato, camp):
         for n, o in gruppi.items(): o.hide_render = not (n == nodo or n == '')
         [o.select_set(False) for o in bpy.data.objects]; ob.select_set(True); bpy.context.view_layer.objects.active = ob; ob.data.uv_layers.active = ob.data.uv_layers['cottura']; bpy.ops.object.bake(type='AO', margin=6, use_clear=False); ob.data.uv_layers.active = ob.data.uv_layers['UVMap']
     out = np.array(I.pixels[:]).reshape(lato, lato, 4)[::-1, :, 0]; [m.node_tree.nodes.remove(t) for m, t in nodi]; [setattr(o, 'hide_render', False) for o in gruppi.values()]; return out
+def attacca_vita(p, pz, zv):
+    """L'orlo di sopra segue la cintura che lo stringe: seguendo solo il bacino, da caduti si apriva un vuoto."""
+    s = [x for x in pz if x.nome == 'cintura'][0]; q = liscio(zv - .10, zv - .035, p.v[:, 2]); i = np.array([((s.v - v) ** 2).sum(1).argmin() for v in p.v]); W = {n: np.asarray(w, float) * (1 - q) for n, w in p.pesi.items()}
+    for n, w in s.pesi.items(): W[n] = W.get(n, 0 * q) + np.asarray(w, float)[i] * q
+    p.pesi = W
 def crea(dati, lav, nome, opt):
     import umani as U, moto_umani as M
     t0 = time.time(); dice = lambda *a: print(*a, f'{time.time() - t0:.0f}s', flush=True); TR.CARTELLA[0] = dati; VE.MEMORIA[0] = lav + '/memoria'; os.makedirs(VE.MEMORIA[0], exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); c, pz = R.persona(nome, dati)
@@ -311,7 +329,7 @@ def crea(dati, lav, nome, opt):
             if w is None: continue
             L = T.riposo(p.v) - T.oc[k]; a = -.24 * c.palpebra * np.asarray(w); y, z = L[:, 1].copy(), L[:, 2].copy(); L[:, 1], L[:, 2] = y * np.cos(a) + z * np.sin(a), z * np.cos(a) - y * np.sin(a); p.v = T.posa(L + T.oc[k])
     for p in pz:      # falde e gonna seguono la coscia già poco sotto la cintura, e i calzoni sotto si stringono: a gamba alzata non bucano più
-        if any(k.startswith('gonna_') for k in p.pesi) and not p.nome.startswith('capo_'): q = liscio(zv - .02, zv - .15, p.v[:, 2]); mescola(p, {'pelvis': 1 - q, 'gonna_f': q})
+        if any(k.startswith('gonna_') for k in p.pesi) and not p.nome.startswith('capo_'): q = liscio(zv - .02, zv - .15, p.v[:, 2]); mescola(p, {'pelvis': 1 - q, 'gonna_f': q}); attacca_vita(p, pz, zv)
         if p.nome == 'fibbia': q = [x for x in pz if x.nome == 'cintura'][0]; i = ((q.v - p.v.mean(0)) ** 2).sum(1).argmin(); mescola(p, {k: float(w[i]) for k, w in q.pesi.items() if w[i] > .01}); p.v[:, 1] += q.v[i, 1] - p.v[:, 1].max() + .004      # la fibbia sta sul cinturone: seguiva solo il bacino e si staccava
         if p.nome.startswith('calzone_'): k = p.nome[-1]; A, B = c.ossa['thigh_' + k][1], c.ossa['calf_' + k][1]; t = np.clip((p.v - A) @ (B - A) / ((B - A) @ (B - A)), 0, 1); a = A + t[:, None] * (B - A); p.v = p.v + (a - p.v) * (.13 * liscio(zv - .42, zv - .28, p.v[:, 2]) * liscio(zv - .02, zv - .12, p.v[:, 2]))[:, None]
     for k in 'lr':      # sotto il bordo delle fasce il calzone resta dentro e segue solo il polpaccio: a ginocchio piegato le bucava
