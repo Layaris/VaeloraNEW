@@ -13,7 +13,7 @@
 // L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
 import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
 import { curvaDi, DATI } from './dati.ts';
-import { accesi, MESTIERI, type Mestieri } from './mestieri.ts';
+import { MESTIERI, type Mestieri } from './mestieri.ts';
 import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
@@ -57,10 +57,6 @@ type Bozza = Omit<VoceCatalogo, 'vendita' | 'classi' | 'ingombro' | 'impila'> & 
 function aggiungiVoce(m: Map<string, VoceCatalogo>, v: Bozza) {
   if (m.has(v.id)) throw new Error('id doppio nel catalogo: ' + v.id);
   m.set(v.id, { classi: TUTTE, ingombro: griglia.altro, impila: PILA, vendita: Math.max(1, Math.floor(v.prezzo * QUOTA_VENDITA)), ...v });
-}
-/** Accende i mestieri con altri numeri (dati/proposte): solo per le prove e per farli vedere prima che siano approvati. Va chiamata prima di creare la simulazione. */
-export function provaMestieri(d: unknown): void {
-  const nuovi = accesi(d); Object.assign(MESTIERI, nuovi); for (const v of vociMestieri(nuovi)) if (!CATALOGO.has(v.id)) aggiungiVoce(CATALOGO as Map<string, VoceCatalogo>, v);
 }
 /** Pesci, esche, minerali, erbe e piatti: ci sono solo se il loro mestiere ha tutti i numeri (dati/mestieri.json). */
 export function vociMestieri(d: Mestieri): Bozza[] {

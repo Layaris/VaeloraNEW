@@ -16,7 +16,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 8 | Vendere e scambiare fin dall'inizio | B, poi A | sì |
 | 9 | Il limite del 20% per uccisione | B | sì |
 | 10 | Livello 100 | B | no |
-| 11 | Pesca, miniera ed erbe nella prima mappa | A e B | sì |
+| 11 | Pesca, miniera ed erbe nella prima mappa (**nel gioco**, mancano i luoghi) | A e B | sì |
 | 12-20 | Cose più piccole | | |
 | 21 | Duelli: le misure che mancano | B | sì |
 | 22 | Cavalcatura: quello che manca | B, poi A | sì |
@@ -355,14 +355,14 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 ---
 
 ## 11. Pesca, miniera ed erbe nella prima mappa
-**DA APPROVARE** · Chi: B regole, dati e finestre; A luoghi, modelli e gesti
+**APPROVATA (Daniele, 25/12/2026: "5 sì, va bene") · NEL GIOCO la parte B** · Chi: B regole, dati, finestre, icone e modelli; A luoghi sulla mappa, persone e gesti
 
 **Com'è adesso**: scritte in `docs/14`, nel gioco niente. Livelli scritti: pesca 10, erbe 15, miniera 20 (là pesca e miniera dal 30: [Fishing](https://en-wiki.metin2.gameforge.com/index.php/Fishing), [Mining](https://en-wiki.metin2.gameforge.com/index.php/Mining)).
 **Proposta**: subito una versione piccola nella Valle: il lago con il Pescatore, **6 pesci** e 2 esche; **3 minerali** (rame, argento, ferro nero) nei Tumuli e nella Gola; **5 erbe**; il falò. Canna e piccone hanno 5 gradi, il miglioramento riesce sempre.
 **Perché**: Daniele li ha chiesti. Lì canna e piccone migliorano con il 39% di riuscita: da noi conta il tempo dato, non la fortuna.
 **Che cosa cambia**: c'è qualcosa di bello da fare quando non si vuole combattere, e da lì vengono Anello del Giuramento e Sale dell'Espiazione.
 
-**Già costruito e spento** (24/12): regole, prova di mano, vene, erbe, cucina e finestre funzionano nelle prove. Mancano solo i numeri, che stanno tutti in `dati/proposte/mestieri.json`: con il sì si copiano in `dati/mestieri.json` e i mestieri si accendono. I principali:
+**Acceso il 25/12**: i numeri stanno in `dati/mestieri.json`. Nella Valle si vedrà appena la mappa avrà i luoghi: l'elenco pronto è in `dati/proposte/luoghi-mestieri.json` e in fondo a `docs/CONTRATTI.md`; fino ad allora si prova con quelli (`packages/sim/src/mestieri/giro.test.ts`, dal primo Aureo alla vendita). I principali:
 
 | Che cosa | Proposta | Perché |
 |---|---|---|
@@ -377,6 +377,19 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 | Cucina | 4 ricette: +5% vita, +8% vita, +5% corsa, +10% esperienza dai mostri, 30 minuti | l'ultimo valore è già scritto in `docs/14.5` |
 
 **Restano fuori** perché il documento non dice abbastanza: ora e tempo preferiti dei pesci (nel gioco non c'è ancora un orologio del giorno), conchiglie e perle, oggetti strani pescati, se i mestieri danno esperienza (`docs/30.5` dice 30 su 100 rispetto alla caccia, ma non come).
+
+**Quanto rendono** (misurato il 25/12 con una mano media che lavora un'ora vera nella Valle con i luoghi proposti, `MISURE=1 npx vitest run packages/sim/src/mestieri/resa.test.ts`). Caccia = Aurei all'ora dello stesso livello in `docs/13.1`:
+
+| Mestiere | Livello | Venduto al mercante | A prezzo pieno, tra giocatori |
+|---|---|---|---|
+| Pesca, canna 1 senza esca | 10 | 22% della caccia | 110% |
+| Pesca, canna 2 | 15 | 12% | 72% |
+| Pesca, canna 3 | 20 | 14% | 89% |
+| Pesca, canna 4 | 26 | 10% | 59% |
+| Erbe | 15 | 22% | 108% |
+| Miniera, piccone 1 / 2 / 3 | 20 / 22 / 26 | 14 / 22 / 26% | 68 / 112 / 132% |
+
+È l'idea di `docs/30.5`: chi vende agli altri guadagna circa come a caccia, chi vende al mercante molto meno. **Prezzi corretti dopo la misura** (nella tabella approvata non c'erano): i pesci delle canne alte rendevano sempre meno (al 26 il 27% della caccia) e il ferro nero troppo (149%). Persico 300 → 400, Anguilla 600 → 1.500, Luccio 1.500 → 5.000, Pesce Lanterna 6.000 → 40.000, Rame 60 → 100, Argento 140 → 120, Ferro Nero 300 → 180.
 
 ---
 
