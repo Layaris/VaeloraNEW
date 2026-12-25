@@ -31,6 +31,8 @@ Fonti ufficiali lette il 24/12/2026: developers.cloudflare.com/durable-objects/p
 
 Come si conta: una zona accesa un'ora = 0,128 x 3.600 = 461 GB-s, con dieci giocatori o con mille: **conviene un canale pieno, non tanti mezzi vuoti**. Righe: un salvataggio al minuto a testa, fino a 3 righe l'uno (scheda, registro, magazzino), contate tutte: è il caso peggiore. Non è contata la durata dei conti, che si svegliano per pochi millesimi a ogni salvataggio.
 
+**Apertura del programma**: al massimo 1 secondo di calcolo fuori dalle funzioni, altrimenti la pubblicazione viene rifiutata (errore 10021; …/workers/platform/limits, letto il 25/12/2026). Il nostro ne usa circa 0,09, misurati in Node: niente conti lunghi quando un file si apre.
+
 **Da chiarire prima di pubblicare**: Cloudflare indica un limite morbido di **1.000 richieste al secondo per oggetto**. Mille giocatori a caccia mandano circa 3.500 messaggi al secondo a una sola zona, e non è scritto se i messaggi dei collegamenti già aperti contano tutti. Si sa solo con una prova di carico vera, che richiede l'ok di Daniele. Se contassero, due strade che non cambiano il gioco: raggruppare i comandi del client ogni 100 ms, oppure proporre un canale nuovo prima.
 
 ## Regole che nascono da qui

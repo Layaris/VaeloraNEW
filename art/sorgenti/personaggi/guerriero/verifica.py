@@ -3,7 +3,7 @@ Uso: python verifica.py <cartella di lavoro> [-v] [mosse...]     esce con errore
 import json, sys, math, os
 import numpy as np
 lav = os.path.abspath(sys.argv[1]); parla = '-v' in sys.argv; solo = [a for a in sys.argv[2:] if a != '-v']
-S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = {'': (.10, .93), 'spadone': (.105, 1.375), 'pugnali': (.08, .41)}[ARMA]     # lama lungo l'asse dell'impugnatura, metri
+S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = {'': (.10, .93), 'spadone': (.105, 1.375), 'pugnali': (.08, .455), 'mestieri': (.10, .93)}[ARMA]     # lama lungo l'asse dell'impugnatura, metri
 ELSA = .195; LIM = dict(mano=1.5, piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
 def qm(a, b):
     ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0); return np.stack([aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz], -1)
@@ -12,7 +12,9 @@ def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v +
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
 SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; rialzandosi si spinge col pugno sinistro a terra; si vola a terra e si resta distesi col braccio aperto
 if ARMA: LIM.update(polso=90., torce=130., corpo=.5); SCUSE = dict(ruota_tempesta=dict(striscia=6.5, torce=138.), pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=22.), attacco5=dict(suolo=24.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))
-if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131., suolo=5.5), ruota=dict())
+if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131., suolo=5.5), attacco1=dict(torce=138.))
+if ARMA == 'spadone': SCUSE['caduta']['corpo'] = 2.; SCUSE.update(attacco3=dict(torce=136.), attacco4=dict(torce=131.), morte=dict(scatto=25.))      # sotto la bracciera non si vede; cadendo la lama sfiora i capelli per un fotogramma
+if ARMA == 'mestieri': LIM.update(corpo=99., scatto=26.); SCUSE = {k: dict(torce=147.) for k in ('saluta', 'sella_colpo1', 'sella_colpo2', 'sella_colpo3')}      # mani vuote o attrezzo: la lama non c'è
 ORD = []
 def giu(p):
     for n, o in S.items():

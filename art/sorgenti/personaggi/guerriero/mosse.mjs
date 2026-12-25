@@ -3,6 +3,7 @@
 //   python mosse.py <cartella>/scheletro.json <cartella>/pose.json     calcola le mosse (nella cartella servono ual1.json e ual2.json, vedi estrai.mjs)
 //   node mosse.mjs scrivi <cartella>   scrive guerriero_mosse.glb e mosse-guerriero.ts
 // ARMA=pugnali: i due pugnali, guerriero_mosse_pugnali.glb e mosse-pugnali.ts, da pugnali.py
+// ARMA=mestieri: pesca, scavo, raccolta, gesti e cavaliere, guerriero_mosse_mestieri.glb e mosse-mestieri.ts, da mestieri.py
 // Con ARMA=spadone davanti (a mosse.py e a mosse.mjs) si fanno invece le mosse dello spadone: guerriero_mosse_spadone.glb e mosse-spadone.ts, da spadone.py
 import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { resample, prune, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { statSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
@@ -27,7 +28,7 @@ if (cosa === 'ossa') {
     m.ossa.forEach((n, j) => { const v = new Float32Array(m.n * 4); for (let i = 0; i < m.n; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = m.q[(i * B + j) * 4 + k]; canale(n, 'rotation', 'VEC4', v); }); canale('pelvis', 'translation', 'VEC3', Float32Array.from(m.p));
   }
   await d.transform(resample({ tolerance: 2e-4 }), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); const uscita = P + `guerriero_mosse${ARMA && '_' + ARMA}.glb`; await io.write(uscita, d);
-  const riga = (m) => JSON.stringify({ durata: m.durata, ciclo: m.ciclo, eventi: m.eventi, ...(m.lame ? { lame: m.lame } : {}), ...(m.ciclo ? { ...(m.vel ? { vel: m.vel, terra: m.terra } : {}) } : { coda: m.coda, ...(m.strada60.at(-1) > 0.01 ? { strada: m.strada60 } : {}), appoggi: m.appoggi, ...(m.due && m.due.some((x) => x < 0.5) ? { sola: [m.due.findIndex((x) => x < 0.5) / m.fps, (m.due.length - 1 - [...m.due].reverse().findIndex((x) => x < 0.5)) / m.fps].map((x) => +x.toFixed(3)) } : {}) }) });
+  const riga = (m) => JSON.stringify({ durata: m.durata, ciclo: m.ciclo, eventi: m.eventi, ...(m.lame ? { lame: m.lame } : {}), ...(m.ciclo ? { ...(m.vel ? { vel: m.vel, terra: m.terra } : ARMA === 'mestieri' ? { appoggi: m.appoggi } : {}) } : { coda: m.coda, ...(m.strada60.at(-1) > 0.01 ? { strada: m.strada60 } : {}), appoggi: m.appoggi, ...(m.due && m.due.some((x) => x < 0.5) ? { sola: [m.due.findIndex((x) => x < 0.5) / m.fps, (m.due.length - 1 - [...m.due].reverse().findIndex((x) => x < 0.5)) / m.fps].map((x) => +x.toFixed(3)) } : {}) }) });
   const righe = Object.entries(J).map(([k, m]) => `  ${k}: ${riga(m)},`).join('\n');
   if (ARMA) writeFileSync(R + `apps/client/src/personaggi/mosse-${ARMA}.ts`, `// Generato da art/sorgenti/personaggi/guerriero/mosse.mjs con ARMA=${ARMA}. Stessi nomi e stesse voci di mosse-guerriero.ts.\nimport type { DatiMossa } from './mosse-guerriero';\nexport const MOSSE_${ARMA.toUpperCase()}: Record<string, DatiMossa> = {\n${righe}\n};\n`);
   else writeFileSync(R + 'apps/client/src/personaggi/mosse-guerriero.ts', `// Generato da art/sorgenti/personaggi/guerriero/mosse.mjs. Durate in secondi, eventi in frazione della durata.
