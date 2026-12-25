@@ -33,6 +33,20 @@ function caricaAttrezzi(): Promise<Attrezzi> {      // se un modello manca si la
   const uno = (n: string) => caricaModello(`/modelli/mestieri/${n}.glb`).then((g) => { rifinisci(g.scene); return g.scene as THREE.Object3D; }).catch(() => null);
   return (attrezzi ??= Promise.all([uno('canna'), uno('piccone'), uno('galleggiante')]).then(([c, p, g]) => ({ canna: c && snello(c, 0.66, 0.14), piccone: p && punte(snello(p, 0.62, 0.36)), galleggiante: g })));
 }
+/** il pesce che esce dall'acqua appeso alla lenza: due palmi, schiena verde e pancia chiara. La testa è l'origine, il corpo pende sotto */
+let pesceTipo: THREE.Mesh | null = null;
+function faiPesce() {
+  if (!pesceTipo) {
+    const L = 0.34, giri = 10, passi = 12, p: number[] = [], c: number[] = [], ix: number[] = [], alto = (q: number) => 0.062 * Math.sin(Math.PI * Math.min(1, q * 0.92 + 0.05) ** 0.72) + 0.006, dorso = new THREE.Color(0x3f5a44), fianco = new THREE.Color(0xb9bfa8), pancia = new THREE.Color(0xf0ead6), k = new THREE.Color();
+    for (let i = 0; i <= passi; i++) { const q = i / passi, h = alto(q); for (let j = 0; j < giri; j++) { const g = (j / giri) * 2 * Math.PI, su = Math.cos(g); p.push(Math.sin(g) * h * 0.46, -q * L, su * h); k.copy(fianco).lerp(su > 0 ? dorso : pancia, Math.abs(su) ** 0.8); c.push(k.r, k.g, k.b); } }
+    for (let i = 0; i < passi; i++) for (let j = 0; j < giri; j++) { const x = i * giri + j, y = i * giri + (j + 1) % giri; ix.push(x, y, x + giri, y, y + giri, x + giri); }
+    const lama = (...v: [number, number, number][]) => { const n = p.length / 3; for (const q of v) { p.push(...q); k.copy(dorso).lerp(fianco, 0.35); c.push(k.r, k.g, k.b); } ix.push(n, n + 1, n + 2); };
+    lama([0, -L * 0.96, 0], [0, -L * 1.26, 0.075], [0, -L * 1.12, 0]); lama([0, -L * 0.96, 0], [0, -L * 1.12, 0], [0, -L * 1.26, -0.075]); lama([0, -L * 0.30, 0.055], [0, -L * 0.52, 0.098], [0, -L * 0.66, 0.045]); lama([0, -L * 0.55, -0.05], [0, -L * 0.72, -0.085], [0, -L * 0.76, -0.035]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+    pesceTipo = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.25, side: THREE.DoubleSide })); pesceTipo.castShadow = true;
+  }
+  return pesceTipo.clone();
+}
 const uniti = new WeakMap<Corredo, Corredo>();
 /** lo stesso corredo con in più le mosse di mestieri, gesti e sella: valgono con qualunque arma */
 export function conLavori(c: Corredo, k: Kit): Corredo { if (c.mosse.seduto) return c; let u = uniti.get(c); if (!u) { u = { ...c, mosse: { ...c.mosse, ...k.mosse } }; uniti.set(c, u); } return u; }
@@ -58,7 +72,7 @@ const S = THREE.MathUtils.smoothstep, a = new THREE.Vector3(), b = new THREE.Vec
 
 /** Quello che sta attorno al corpo mentre lavora o cavalca. Il Personaggio lo crea la prima volta che gli serve. */
 export class Lavori {
-  /** gli attrezzi veri, uno per personaggio */ private miei: Attrezzi | null = null; private chiesti = false; private lenza: THREE.Line | null = null;
+  /** gli attrezzi veri, uno per personaggio */ private miei: Attrezzi | null = null; private chiesti = false; private lenza: THREE.Line | null = null; private pesce: THREE.Mesh | null = null;
   /** dove galleggia l'esca, nel mondo */ private acqua = new THREE.Vector3(); private esca = new THREE.Vector3(); private volo = -1; private t = 0; fase: Fase = 'attesa'; private tuffata = false; private da = new THREE.Vector3(); private giuEsca = 0;
   cavallo: Cavallo | null = null; private stadio = 0; private vuole = 0; /** il corpo sta di lato al cavallo quando sale e quando scende, metri lungo il fianco */ scarto = 0; /** 0 a terra, 1 seduto */ su = 0; private pende = 0; private alto = 0; private piega = 0;
   constructor(private radice: THREE.Object3D, private presa: THREE.Object3D, private fatto: (f: FattoLavoro, x: number, y: number, z: number, forza: number) => void) {}
@@ -78,7 +92,7 @@ export class Lavori {
   }
   /** La lenza: dalla punta della canna all'esca, molle quando si aspetta e tesa quando il pesce tira. L'esca vola con il lancio, poi galleggia. */
   private pesca(nome: string, u: number, dt: number, canna: THREE.Object3D | null) {
-    const g = this.miei?.galleggiante ?? null; if (!canna) { this.lenza?.removeFromParent(); g?.removeFromParent(); this.volo = -1; this.tuffata = false; return; }
+    const g = this.miei?.galleggiante ?? null; if (!canna) { this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); g?.removeFromParent(); this.volo = -1; this.tuffata = false; return; }
     const mondo = this.radice.parent; if (!mondo) return; canna.updateMatrixWorld(true); const punta = (canna.getObjectByName('punta') ?? canna).getWorldPosition(a); this.t += dt; const t = this.t, w = this.acqua;
     if (!this.lenza) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRATTI + 1) * 3), 3)); this.lenza = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe9e6da, transparent: true, opacity: 0.62, depthWrite: false })); this.lenza.frustumCulled = false; this.lenza.name = 'lenza'; this.lenza.renderOrder = 6; /* dopo l'acqua, che è al 5: o la lenza sparirebbe davanti al lago */ }
     if (this.lenza.parent !== mondo) mondo.add(this.lenza); if (g && g.parent !== mondo) mondo.add(g);
@@ -93,6 +107,7 @@ export class Lavori {
       }
     }
     if (g) { g.position.copy(e); if (this.volo >= 1) g.position.y += 0.045; g.rotation.set(0.10 * Math.sin(t * 1.7), 0, 0.12 * Math.sin(t * 2.3)); g.visible = nome !== 'pesca_presa'; }
+    { const viene = nome === 'pesca_presa' && u > 0.06; if (viene && !this.pesce) this.pesce = faiPesce(); const f = this.pesce; if (f) { if (viene && f.parent !== mondo) mondo.add(f); f.visible = viene; f.position.copy(e); const forza = 1 - 0.6 * S(u, 0.4, 0.9); f.rotation.set(0.45 * Math.sin(t * 21) * forza, t * 1.3, 0.35 * Math.sin(t * 17 + 1) * forza); } }
     const p = this.lenza.geometry.attributes.position as THREE.BufferAttribute, lungo = punta.distanceTo(e); for (let i = 0; i <= TRATTI; i++) { const s = i / TRATTI; b.lerpVectors(punta, e, s); b.y -= 4 * s * (1 - s) * molle * lungo * 0.5; if (this.volo >= 1 && nome !== 'pesca_presa') b.y = Math.max(b.y, Math.min(w.y + 0.01, e.y + (1 - s) * lungo)); p.setXYZ(i, b.x, b.y, b.z); } p.needsUpdate = true;
   }
 
@@ -112,7 +127,7 @@ export class Lavori {
     this.piega += (THREE.MathUtils.clamp(-gira * v * 0.014, -0.20, 0.20) - this.piega) * k(6); r.position.set(this.scarto, this.alto, 0); r.rotation.set(this.pende, 0, this.piega); h.stato(v < 0.2 ? 'fermo' : v < 2.2 ? 'cammina' : 'corre', v < 0.2 ? 0 : v); h.aggiorna(dt, distanza);
     r.updateMatrixWorld(true); R.updateWorldMatrix(true, false); m4.copy(R.matrixWorld).invert().multiply(h.sella.matrixWorld).decompose(a, q0, s0); const su = this.su; corpo.quaternion.identity().slerp(q0, 0.5 * su); b.set(0, SEGGIO, 0.06).applyQuaternion(corpo.quaternion); corpo.position.set(a.x - b.x, (a.y - b.y) * su, (a.z - b.z) * su);
   }
-  libera() { this.via(); this.lenza?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
+  libera() { this.via(); this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
 }
 /** altezza del seggio per cui sono disegnate le mosse in sella, metri */
 export const SEGGIO = 1.5;
