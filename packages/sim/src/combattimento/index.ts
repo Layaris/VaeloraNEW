@@ -1,6 +1,6 @@
 // COMBATTIMENTO: danno, cure, effetti, controlli, segnali a terra, chi è nemico di chi. Le mosse dei giocatori stanno in mosse.ts.
 import type { Evento, FormaPericolo } from '@vaelora/protocol';
-import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
+import { coeffPvp, danno, DATI, fattoreVia, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
@@ -19,7 +19,7 @@ const LIMITE_PVP: Record<string, number> = { stordimento: 0.8, blocco: 1, silenz
 const CONTROLLI = new Set([...FERMANO, 'blocco', 'silenzio', 'rallentamento']);
 /** due controlli uguali più vicini di così contano come uno solo (colpi ad area che cadono in fila) */ const STESSO_CONTROLLO = 1;
 /** secondi di controllo che un capo assorbe prima di restare scoperto */ const EQUILIBRIO = 6;
-const SCOPERTO = { durata: 6, danno: 0.25 };
+export const SCOPERTO = { durata: 6, danno: 0.25 };
 const PREMIO_SCHIVATA = { rallenta: 0.6, sec: 0.3, critico: 0.1, durata: 3, margine: 0.1 };
 const PARATA = 0.5;             // un colpo parato toglie metà danno
 const RIFLESSO_ENTRO = 6;       // il riflesso vale solo in mischia
@@ -106,7 +106,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {
-      d *= 1 - ba!.menoDaGiocatori;
+      d *= (1 - ba!.menoDaGiocatori) * fattoreVia(da.g!.stato.via, da.livello);
       const K = DATI.regole.regni;
       if (da.regno === 'umbrar') d *= K.umbrar.bonusControSolenne.danniInflittiPer;
       if (a.regno === 'solenne') d /= K.solenne.bonusControUmbrar.danniSubitiDivisiPer;

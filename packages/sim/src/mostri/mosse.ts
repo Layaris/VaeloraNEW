@@ -3,11 +3,12 @@ import type { Entita, Mondo } from '../nucleo.ts';
 import type { Mente } from './index.ts';
 import type { Indole } from './indole.ts';
 import { angolo, dist } from './comune.ts';
+import { SCOPERTO as SBILANCIATO } from '../combattimento/index.ts';
 
 const MORSO = { durata: 0.9, impatto: 0.42 }, TIRO = { durata: 1.1, impatto: 0.6, volo: 22 }, ULULATO = 1.4;
 const PREAVVISO_CARICA = 0.8, VELOCITA_CARICA = 14, PREAVVISO_ZAMPATA = 1.1, RAGGIO_ZAMPATA = 2, PREAVVISO_BALZO = 1.2, RAGGIO_BALZO = 2.6, RAGGIO_ROGO = 2.2;
 const COEFF = { carica: 1.6, zampata: 1.8, balzo: 1.8, rogo: 1.5, schizzo: 0.9, affondo: 1.6, rintocco: 1.5, rete: 0.3, spalle: 1.7 }, VELENO = 0.25;
-const SCHIZZO = { avviso: 1, raggio: 2.2, lontano: 9, sec: 2.5, lento: 0.35 }, AFFONDO = { avviso: 0.8, lunga: 5, larga: 1.4 }, RINTOCCO = 1.4, RETE = { avviso: 0.9, raggio: 1.7, lontano: 10, sec: 1.2 }, SPALLE = { avviso: 0.9, raggio: 1.8, oltre: 1.6 };
+const SCHIZZO = { avviso: 1, raggio: 2.2, lontano: 9, sec: 2.5, lento: 0.35 }, AFFONDO = { avviso: 0.8, lunga: 5, larga: 1.4 }, RINTOCCO = 1.4, RETE = { avviso: 0.9, raggio: 1.7, lontano: 10, sec: 1.2 }, FUMO = { raggio: 4, sec: 2, oltre: 4 }, SCOPERTO = 2, FRECCIA = 0.3, SPALLE = { avviso: 0.9, raggio: 1.8, oltre: 1.6 };
 
 export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
   const s = m.s;
@@ -15,6 +16,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
   /** può ancora portare a termine il colpo: vivo e non stordito a metà */
   const libero = (e: Entita) => inPiedi(e) && s.combattimento.puoAgire(e);
   function mossa(e: Entita, nome: string, durata: number, impatti: number[], b?: Entita, punto?: { x: number; z: number }) {
+    if (indole(e).ombra) s.combattimento.togliEffetto(e, 'velo');   // chi colpisce si mostra
     e.azione = 'attacca'; e.azioneFinoA = m.ora + durata;
     m.manda({ t: 'mossa', chi: e.id, mossa: nome, dir: e.dir, durata, impatti, ...(b && { bersaglio: b.id }), ...(punto && { punto }) }, { vicino: e });
   }
@@ -30,7 +32,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
       if (!libero(e) || !inPiedi(b) || dist(e, b) > limite) return;
       if (!i.distanza && Math.abs(angolo(Math.atan2(b.x - e.x, b.z - e.z) - e.dir)) > 1.2) return;   // si è spostato di lato in tempo
       const fatto = colpisci(e, b, 1, nome);
-      if (fatto > 0) { if (i.veleno) avvelena(e, b, i.veleno); scotta(e, b); }
+      if (fatto > 0) { if (i.veleno) avvelena(e, b, i.veleno); if (i.rallenta && !b.morto) s.combattimento.effetto(b, { id: 'rallentamento', durata: i.rallenta, valore: FRECCIA, da: e }); if (i.bruciaMana && b.g) { b.g.stato.mana = Math.max(0, b.g.stato.mana - Math.round(b.g.stato.manaMax * i.bruciaMana)); m.sporca(b, 'mana'); } scotta(e, b); }
     });
   }
   function carica(e: Entita, ia: Mente, b: Entita, ancora: number) {
@@ -78,6 +80,10 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
       switch (i.speciale) {
         case 'carica': case 'doppiaCarica': case 'triplaCarica': if (d < 3.5 || d > 13) return false; carica(e, ia, b, i.speciale === 'carica' ? 0 : i.speciale === 'doppiaCarica' ? 1 : 2); break;
         case 'zampata': if (d > e.raggio + b.raggio + 2.4) return false; zampata(e, b); break;
+        case 'triplaZampata': { if (d > e.raggio + b.raggio + 2.4) return false; zampata(e, b); let n = 1;
+          const ancora = () => { if (!libero(e)) return; if (n++ < 3) { if (inPiedi(b)) e.dir = Math.atan2(b.x - e.x, b.z - e.z); zampata(e, b); m.dopo(PREAVVISO_ZAMPATA + 0.25, ancora); ia.prossimoAttacco = e.azioneFinoA + i.cadenza; return; }
+            e.azione = 'fermo'; e.azioneFinoA = m.ora + SCOPERTO; ia.prossimoAttacco = e.azioneFinoA; s.combattimento.effetto(e, { id: 'scoperto', durata: SCOPERTO, stat: { dannoSubito: SBILANCIATO.danno }, da: e }); };
+          m.dopo(PREAVVISO_ZAMPATA + 0.25, ancora); break; }
         case 'doppiaZampata': if (d > e.raggio + b.raggio + 2.4) return false; zampata(e, b);
           m.dopo(PREAVVISO_ZAMPATA + 0.25, () => { if (!libero(e) || !inPiedi(b) || dist(e, b) > e.raggio + b.raggio + 5) return; e.dir = Math.atan2(b.x - e.x, b.z - e.z); zampata(e, b); ia.prossimoAttacco = e.azioneFinoA + i.cadenza; }); break;
         case 'alleSpalle': if (d < 2 || d > 12) return false; alleSpalle(e, ia, b); break;
@@ -86,7 +92,7 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
         case 'affondo': if (d > AFFONDO.lunga) return false; e.dir = Math.atan2(b.x - e.x, b.z - e.z); mossa(e, 'attacca2', AFFONDO.avviso + 0.4, [AFFONDO.avviso], b);
           s.combattimento.pericolo(e, { tipo: 'linea', lunghezza: AFFONDO.lunga, larghezza: AFFONDO.larga }, e.x, e.z, e.dir, AFFONDO.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.affondo, 'attacca2', 1.5) > 0) scotta(e, g); }); break;
         case 'rintocco': { const r = i.rintocco!; if (d > r.raggio) return false; mossa(e, 'attacca2', RINTOCCO + 0.4, [RINTOCCO], b);
-          s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: r.raggio }, e.x, e.z, e.dir, RINTOCCO, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.rintocco, 'attacca2') > 0 && !g.morto) s.combattimento.effetto(g, { id: 'stordimento', durata: r.stordisce, da: e }); }); break; }
+          s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: r.raggio }, e.x, e.z, e.dir, RINTOCCO, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.rintocco, 'attacca2') > 0 && r.stordisce && !g.morto) s.combattimento.effetto(g, { id: 'stordimento', durata: r.stordisce, da: e }); }); break; }
         case 'rete': if (d < 2 || d > RETE.lontano) return false; mossa(e, 'attacca2', RETE.avviso + 0.4, [RETE.avviso], b, { x: b.x, z: b.z });
           s.combattimento.pericolo(e, { tipo: 'cerchio', raggio: RETE.raggio }, b.x, b.z, 0, RETE.avviso, (presi) => { for (const g of presi) if (colpisci(e, g, COEFF.rete, 'attacca2') > 0 && !g.morto) s.combattimento.effetto(g, { id: 'blocco', durata: RETE.sec, da: e }); }); break;
         case 'balzo': if (d < 3 || d > 14) return false; balzo(e, ia, b); break;
@@ -101,6 +107,8 @@ export function creaMosse(m: Mondo, indole: (e: Entita) => Indole) {
     ulula(e: Entita, f: () => void) { mossa(e, 'ululato', ULULATO, [ULULATO * 0.5]); m.dopo(ULULATO * 0.5, () => { if (inPiedi(e)) f(); }); },
     /** il ruggito del Vecchio Squarcio: chi è vicino resta rallentato dalla paura */
     spaventa(e: Entita, raggio = 8) { for (const g of m.vicine(e.x, e.z, raggio, 'giocatore')) s.combattimento.effetto(g, { id: 'rallentamento', durata: 2.5, valore: 0.4, da: e }); },
+    /** Varro: fumo ai piedi, chi è vicino rallenta, e lui è già dall'altra parte */
+    fumo(e: Entita, ia: Mente, b: Entita) { for (const g of m.vicine(e.x, e.z, FUMO.raggio, 'giocatore')) s.combattimento.effetto(g, { id: 'rallentamento', durata: FUMO.sec, valore: SCHIZZO.lento, da: e }); const d = dist(e, b) + b.raggio + e.raggio + FUMO.oltre; ia.corsa = { dir: Math.atan2(b.x - e.x, b.z - e.z), resta: d, vel: d / 0.4, presi: new Set(), innocua: true, ancora: 0 }; },
     /** le api dell'Orso del Miele */
     api(e: Entita) { for (const g of m.vicine(e.x, e.z, 5, 'giocatore')) avvelena(e, g, 4); },
     /** più forte e più svelto finché lo scontro dura */

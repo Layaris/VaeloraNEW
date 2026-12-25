@@ -13,8 +13,10 @@ AGIO = [(1.135, .110, .112, .104, .10, .075, .0), (1.0, .110, .120, .108, .10, .
 def pieghe(z, a):
     """Pieghe della lana scolpite da noi (metri): creste tonde e valli strette, lunghe dal fianco allo sbuffo, fitte dove la stoffa si raccoglie, più qualche ansa che pende."""
     z, a = np.asarray(z, float), np.asarray(a, float); c = lambda ph: np.abs(np.sin(ph / 2)) - .64; w = 1.3 * np.sin(2 * a + 1.0) + .7 * np.sin(3 * a + z * 9)
-    h = c(7 * a + 1.6 * w + (z - .5) * 7 * np.sin(a + .6)) * interp(z, [.49, .53, .60, .70, .85, 1.0], [.010, .010, .0065, .0045, .0035, .001]); h = h + c(17 * a + 1.8 * w + (z - .5) * 16 * np.sin(2 * a)) * interp(z, [.49, .52, .56, .61], [.010, .007, .003, 0])
-    m = np.clip(.5 + .8 * np.sin(2 * a + .4 + z * 5), 0, 1); return h + (np.abs(np.sin((z * 60 + 3.4 * np.cos(a * 1.5 - .8) + 1.6 * w) / 2)) ** .8 - .7) * m ** 2 * interp(z, [.54, .59, .66, .74, .82], [0, .0025, .003, .0015, 0])
+    c = lambda ph: np.sqrt(np.sin(ph / 2) ** 2 + .02) - .67; m = np.clip(.5 + .8 * np.sin(2 * a + .4 + z * 5), 0, 1); n = np.clip(.5 + .7 * np.sin(a - .9 + z * 7), 0, 1)
+    h = c(5 * a + 1.7 * w + (z - .5) * 9 * np.sin(a + .6)) * interp(z, [.49, .53, .60, .68, .78, .90, 1.0], [.009, .012, .0095, .0055, .0024, .0012, .0004]) + c(13 * a + 1.8 * w + (z - .5) * 16 * np.sin(2 * a)) * interp(z, [.49, .52, .56, .60], [.007, .0045, .0015, 0])
+    h = h + c(2 * a + (z - .5) * 40 + 1.5 * w) * (.35 + .65 * n) * interp(z, [.50, .57, .66, .80, .95], [0, .004, .0075, .0045, 0])      # pieghe lunghe di traverso, dal cavallo verso il ginocchio
+    return h + c(z * 74 + 2.8 * np.cos(a * 2 - .8) + 1.6 * w) * m ** 2 * interp(z, [.52, .555, .61, .68, .74], [0, .0055, .0065, .003, 0])      # le anse dove la stoffa ricade sullo sbuffo
 def pantaloni(c, pz):
     K = np.array(AGIO); nt = 44; s = np.r_[0, np.cumsum(np.hypot(np.diff(K[:, 0]), np.diff(K[:, 1])))]; u = np.concatenate([np.linspace(0, s[4], 9), np.linspace(s[4], s[9], 17)[1:], np.linspace(s[9], s[-1], 6)[1:]]); q = [np.interp(u, s, K[:, i]) for i in range(7)]
     for i in range(1, 7): q[i][1:-1] = (q[i][:-2] + 2 * q[i][1:-1] + q[i][2:]) / 4
@@ -63,7 +65,7 @@ def gambe(c, pz):
     # scudo del ginocchio: piramide con spigolo centrale, bordo dorato, alto oltre lo sbuffo
     def scudo():
         g_ = np.array([-1, -.92, -.83, -.75, -.50, -.25, 0, .25, .50, .75, .83, .92, 1]); U, W = np.meshgrid(g_, g_); w_ = W * .092; m = np.interp(W, [-1, -.70, -.28, .38, .52, .78, 1], [.012, .38, .82, 1.0, .93, .47, .012]); x = U * m * .080; ab = np.abs(U); f = .124 + .058 * np.interp(W, [-1, -.1, 1], [.50, .95, .74]) - ab * m * .062 + .022 * W * (1 - ab)
-        cor = np.maximum(ab, np.abs(W)); f = f + .016 * np.clip(1 - np.maximum(ab / .72, np.abs(W + .05) / .74), 0, 1) + .0065 * liscio(.76, .82, cor)      # orlo grosso rialzato, dentro una piramide sfaccettata
+        cor = np.maximum(ab, np.abs(W)); f = f + .027 * np.clip(1 - np.maximum(ab / .70, np.abs(W + .05) / .72), 0, 1) + .0095 * liscio(.76, .82, cor)      # orlo grosso rialzato, dentro una piramide sfaccettata
         cc = centro(.495); G = np.stack([cc[0] + .006 + x, cc[1] - f, .520 + w_], -1)[::-1]; p = griglia('scudo_l', G, 'piastra', dens=2.0, angolo=35, inverti=True); p.att['uw'] = np.stack([U[::-1].ravel(), .5 - .5 * W[::-1].ravel()], 1); return fissa(doppio(p, .006), 'calf_l')
     L.append(scudo())
     # strato di mezzo: due alette appuntite che spuntano ai lati, tra lo scudo e le ali

@@ -3,14 +3,16 @@ Uso: python verifica.py <cartella di lavoro> [-v] [mosse...]     esce con errore
 import json, sys, math, os
 import numpy as np
 lav = os.path.abspath(sys.argv[1]); parla = '-v' in sys.argv; solo = [a for a in sys.argv[2:] if a != '-v']
-S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); LAMA = (.10, .93)     # lama lungo l'asse dell'impugnatura, metri
-LIM = dict(piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
+S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = {'': (.10, .93), 'spadone': (.105, 1.375), 'pugnali': (.08, .41)}[ARMA]     # lama lungo l'asse dell'impugnatura, metri
+ELSA = .195; LIM = dict(mano=1.5, piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
 def qm(a, b):
     ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0); return np.stack([aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz], -1)
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
 SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
+if ARMA: LIM.update(polso=90., torce=130., corpo=.5); SCUSE = dict(ruota_tempesta=dict(striscia=6.5, torce=138.), pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=22.), attacco5=dict(suolo=24.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))
+if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131.), ruota=dict())
 ORD = []
 def giu(p):
     for n, o in S.items():
@@ -57,18 +59,23 @@ for nome, m in J.items():
                 if g.sum() < 2: continue
                 c = b[g][:, [0, 2]]; d = np.linalg.norm(c - c[0], axis=1); dice('piede', float(d.max()) * 100, f'{a:.2f}-{z:.2f}s', k); dice('vuoto', float(np.minimum(h, f)[g].max()) * 100, f'{a:.2f}-{z:.2f}s', 'sospeso ' + k)
     # lama
-    lat, dm = asse_mano('r'); ax = qv(qi(r0['presa_r'][1]), lat); g = P['presa_r']; l = qv(Q['presa_r'], np.broadcast_to(ax, (n, 3))); A, B = g + l * LAMA[0], g + l * LAMA[1]
-    y = np.minimum(A[:, 1], B[:, 1]); i = int(y.argmin()); dice('suolo', max(0, .05 - y[i]) * 100, f'{t[i]:.2f}s', 'lama')
-    for c, a, b, r, sp in CORPO:
+    for lato_, seg_ in (('r', 1), ('l', -1)) if ARMA == 'pugnali' else (('r', 1),):
+     lat, dm = asse_mano(lato_); ax = qv(qi(r0['presa_' + lato_][1]), lat); g = P['presa_' + lato_]; l = seg_ * qv(Q['presa_' + lato_], np.broadcast_to(ax, (n, 3))); A, B = g + l * LAMA[0], g + l * LAMA[1]
+     y = np.minimum(A[:, 1], B[:, 1]); i = int(y.argmin()); dice('suolo', max(0, .05 - y[i]) * 100, f'{t[i]:.2f}s', 'lama ' + lato_)
+     for c, a, b, r, sp in CORPO:
+        if lato_ == 'l' and 'braccio' in c: continue
         p1, p2 = P[a], P[b]
         if sp: p1 = p2 = P[a] + qv(qm(Q[a], np.repeat([qi(r0[a][1])], n, 0)), np.broadcast_to(sp, (n, 3)))
-        d = segm(A, B, p1, p2); i = int(d.argmin()); dice('corpo', max(0, r - d[i]) * 100, f'{t[i]:.2f}s', 'lama in ' + c)
+        d = segm(A, B, p1, p2); i = int(d.argmin()); dice('corpo', max(0, r - d[i]) * 100, f'{t[i]:.2f}s', f'lama {lato_} in ' + c)
+    # due mani: il pugno sinistro sta sull'elsa, sotto il destro
+    if ARMA == 'spadone' and m.get('due'):
+        d = np.linalg.norm(P['presa_l'] - (g - l * ELSA), axis=1) * (np.array(m['due']) > .99); i = int(d.argmax()); dice('mano', float(d[i]) * 100, f'{t[i]:.2f}s', 'la sinistra lascia l\'elsa')
     # scatti: quanto cambia la velocità di un osso da un fotogramma all'altro (rapportata a 60 al secondo)
     k60 = fps / 60
     for b, q in L.items():
         if b[-4:-1] in ('_01', '_02', '_03') and b[:5] != 'spine': continue
         if b[:-2] in tuple(f'{d}_0{i}' for d in ('index', 'middle', 'ring', 'pinky', 'thumb') for i in (1, 2, 3)): continue
-        w = rot(qm(q[1:], qi(q[:-1]))); a = np.linalg.norm(np.diff(w, axis=0), axis=1) * k60 * k60; largo = 1.7 if b in ('upperarm_r', 'lowerarm_r', 'hand_r', 'presa_r') else 1.6 if b[:4] in ('foot', 'ball') else 1.3 if b[:4] == 'calf' else 1.
+        w = rot(qm(q[1:], qi(q[:-1]))); a = np.linalg.norm(np.diff(w, axis=0), axis=1) * k60 * k60; largo = 1.7 if b in ('upperarm_r', 'lowerarm_r', 'hand_r', 'presa_r') or (ARMA == 'pugnali' and b in ('upperarm_l', 'lowerarm_l', 'hand_l', 'presa_l')) else 1.6 if b[:4] in ('foot', 'ball') else 1.3 if b[:4] == 'calf' else 1.
         if m['ciclo']: e = np.linalg.norm(rot(qm(q[1], qi(q[0]))) - rot(qm(q[-1], qi(q[-2])))) * k60 * k60; dice('scatto', float(e) / largo, 'fine giro', b); dice('chiude', float(np.linalg.norm(rot(qm(q[0], qi(q[-1]))))), '', b)
         i = int(a.argmax()); dice('scatto', float(a[i]) / largo, f'{t[i+1]:.2f}s', b)
     # polsi e avambracci

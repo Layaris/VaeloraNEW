@@ -1,0 +1,59 @@
+// Il corredo di un'arma: il suo ferro, le sue mosse e come si impugna. La sciabola viene con il personaggio; gli altri si scaricano la prima volta che servono.
+import * as THREE from 'three';
+import { caricaModello } from '../grafica/carica';
+import { opaco } from './opaco';
+import type { DatiMossa } from './mosse-guerriero';
+
+const DOVE = '/modelli/personaggi/';
+const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
+export type NomeCorredo = 'sciabola' | 'spadone';
+export type Coppie = Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>;
+export interface Corredo {
+  nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
+  /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
+  /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
+  /** metri di cui il ferro scende nella presa, così il pugno destro sta subito sotto la guardia */ scorre?: number;
+  /** quanto il ferro gira nella presa: a riposo, camminando, correndo, in guardia. Radianti */ piatto: [number, number, number, number];
+  /** mosse in cui la punta tocca terra apposta */ tocca: RegExp;
+}
+
+/** Ogni movimento diviso in due: gambe e bacino, busto e braccia. */
+export function dividi(animazioni: THREE.AnimationClip[]): Coppie {
+  const clip: Coppie = new Map();
+  for (const c of animazioni) { const alto = c.tracks.filter((t) => SOPRA.test(t.name)), basso = c.tracks.filter((t) => !SOPRA.test(t.name)); clip.set(c.name, { sopra: new THREE.AnimationClip(c.name + '_sopra', c.duration, alto), sotto: new THREE.AnimationClip(c.name + '_sotto', c.duration, basso) }); }
+  return clip;
+}
+/** materiali e ombre uguali per corpo e ferro */
+export function rifinisci(scena: THREE.Object3D) {
+  scena.traverse((o) => {
+    const k = o as THREE.Mesh; if (!k.isMesh) return; k.castShadow = k.receiveShadow = true;
+    const mt = k.material as THREE.MeshStandardMaterial; mt.envMapIntensity = 1; if (mt.normalMap) mt.normalScale.set(1, 1); if (mt.aoMap) mt.aoMapIntensity = 1; if (mt.alphaTest > 0) { mt.alphaToCoverage = false; mt.shadowSide = THREE.DoubleSide; }
+    opaco(mt);
+  });
+}
+
+/** dal nome dell'arma nella scheda (spada_…, spadone_…) al corredo che la porta */
+export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : 'sciabola');
+
+const pronti = new Map<NomeCorredo, Promise<Corredo>>();
+/** Scarica una volta sola; tutte le copie condividono geometria, materiali e movimenti. */
+export function caricaCorredo(nome: 'spadone'): Promise<Corredo> {
+  let p = pronti.get(nome);
+  if (!p) {
+    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), import('./mosse-spadone')]).then(([ferro, m, dati]) => monta(ferro.scene, m.animations, dati.MOSSE_SPADONE));
+    pronti.set(nome, p); p.catch(() => pronti.delete(nome));
+  }
+  return p;
+}
+/** Mette insieme lo spadone: una maglia sola che cambia forma con la distanza. */
+export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>): Corredo {
+  const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
+  scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
+  rifinisci(scena); scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.025, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
+}
+/** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
+const SATINATO = 1.45;
+/** sulla spalla la lama sta quasi sdraiata, girata di un terzo: larga da dietro e da davanti, e mai di taglio dai fianchi */
+const SDRAIATO = -2.8;
+/** in guardia il ferro gira quanto basta perché si veda largo da davanti, da dietro e dai due fianchi: il taglio cade sulle diagonali */
+const IN_GUARDIA = -1.92;

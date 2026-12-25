@@ -61,9 +61,10 @@ test('il padrone gioca in un altro canale: vede le vendite subito, non può tocc
   expect(await compra(b, banco(accese[0])!, o, 1000)).toMatchObject({ ok: true }); expect(sua()).toMatchObject({ incasso: 950 }); expect(sua().merce).toHaveLength(1); expect(aurei('Aria')).toBe(0);
   for (const azione of ['chiudi', 'togli', 'amplia']) expect(await di(a2, { t: 'bancarella', azione, uid: altro.uid })).toMatchObject({ ok: false, motivo: 'bancarella.altrove' });
   // le ore finiscono mentre gioca là: il canale 1 lo dice al 2, e solo allora la roba cambia posto
-  const banchetto = accese[0]!.mondo.s.bancarelle!; expect(banchetto.aperta('Aria')).toBeTruthy(); tra(24 * ORA); const passi = accese[0]!; const quando = JSON.parse(r.fogli.get(P1)!.get('banco/aria')!.testo!).stato.finoA; while (passi.mondo.adesso() < quando) passi.passo();
+  const banchetto = accese[0]!.mondo.s.bancarelle!; expect(banchetto.aperta('Aria')).toBeTruthy(); tra(24 * ORA); const passi = accese[0]!; const quando = JSON.parse(r.fogli.get(P1)!.get('banco/aria')!.testo!).stato.finoA; const vuota = () => { for (const e of [...passi.mondo.entita.values()]) if (e.tipo === 'mostro' || e.tipo === 'pietra') passi.mondo.togli(e.id, 'uscito'); };   // ventiquattro ore vere di passi: qui contano le bancarelle, non i trecento mostri della Valle
+  for (let k = 0; passi.mondo.adesso() < quando; k++) { if (k % 200 === 0) vuota(); passi.passo(); }
   await respira(1500); expect(sua().finoA).toBe(0); expect(aurei('Aria')).toBe(950); expect(await di(a2, { t: 'bancarella', azione: 'chiudi' })).toMatchObject({ ok: true }); expect(ha('Aria', altro)).toBe(1); await respira(1500); const s = scritto(r); expect(s.dove.get(altro.uid)).toEqual(['Aria']); expect(s.soldi).toBe(9950); expect(r.fogli.get(P1)!.has('banco/aria')).toBe(false);
-}, 60_000);
+}, 240_000);
 
 test('l’altro canale non risponde mentre il padrone entra: niente roba da prendere finché non risponde, e poi una volta sola', async () => {
   let muta = false; const { r, ga, a, b, cose } = await mercato({ rete: (che) => { if (muta && che === 'banco') throw new Error('rete'); } }); a.cade(CHIUSURA.esco); b.cade(CHIUSURA.esco); await respira(500); tra(25 * ORA);

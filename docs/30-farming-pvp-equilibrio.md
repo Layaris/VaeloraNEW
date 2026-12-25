@@ -75,7 +75,7 @@ Le regole sono in docs/11. Qui le cose che si raccontano il giorno dopo.
 **PvP e farming si aiutano**: un'ora alle Torri vale almeno il 70% di un'ora di farming in esperienza e Aurei, più la Fama. Chi ama combattere non deve farmare tutta la sera, chi ama farmare non è obbligato a combattere.
 
 ## 30.9 L'equilibrio tra le otto Vie
-Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parità di equipaggiamento, con distanza, ricariche, schivate, cure e controlli.
+Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parità di equipaggiamento, con distanza, ricariche, schivate, cure e controlli. Nel gioco vero si aggiunge una correzione del danno per Via, solo tra giocatori (`pvp.vie`), misurata con `node tools/b/duelli.mjs`: tutte le Vie tra 47,6 e 53,2% (`docs/35`, punto 24).
 
 **Percentuale di vittorie contro le altre Vie**
 <!-- TABELLA:duelli -->

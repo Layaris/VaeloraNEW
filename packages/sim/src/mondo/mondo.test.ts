@@ -8,8 +8,9 @@ import { mente } from '../mostri/index.ts';
 
 describe('mondo vivo', () => {
   it('la Valle di Lumeria nasce con tutti i suoi branchi, fuori dalla zona sicura, e cadono le pietre', () => {
-    const mappa = caricaMappa('valle_lumeria'), b = banco(mappa), quanti = mappa.branchi.reduce((s, x) => s + x.quanti, 0);
-    expect(b.mostri().length).toBe(quanti); for (const e of b.mostri()) expect(sicura(b.m, e.x, e.z)).toBe(false);
+    const mappa = caricaMappa('valle_lumeria'), b = banco(mappa), quanti = mappa.branchi.reduce((s, x) => s + x.quanti, 0) + (mappa.covi ?? []).reduce((s, x) => s + x.quanti + (x.elite ? 1 : 0), 0);
+    expect(b.mostri().length).toBeGreaterThanOrEqual(quanti); // in più ci sono i piccoli e le scorte di chi li ha
+    for (const x of mappa.branchi) expect(b.mostri().filter((e) => e.modello === x.mostro && Math.hypot(e.x - x.x, e.z - x.z) < x.raggio + 3).length, x.mostro).toBeGreaterThan(0); for (const e of b.mostri()) expect(sicura(b.m, e.x, e.z)).toBe(false);
     b.avanza(110); expect([...b.m.entita.values()].some((e) => e.tipo === 'pietra')).toBe(true);
   });
   it('chi ha un nome proprio è uno solo, anche se la mappa ne scrive di più', () => {

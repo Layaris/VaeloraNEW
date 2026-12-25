@@ -6,7 +6,7 @@ from vesti import *
 def quote(c): H = lambda n: c.ossa[n][1][2]; return dict(vita=H('spine_01') + .03, petto=H('spine_03'), collo=H('neck_01'), testa=H('head'), anca=H('pelvis'), ginocchio=H('calf_l'), spalla=H('upperarm_l'))
 def pelle_scoperta(c, pz, zone):
     """Testa sempre; il resto secondo l'abito. zone: (nome, materiale, maschera sulle facce, densità)."""
-    t = facce_testa(c); fr = facce_volto(c); pz.append(parte_corpo(c, 'volto', fr, 'volto', dens=5.0, angolo=180)); pz.append(parte_corpo(c, 'testa', t & ~fr, 'volto', dens=1.2, angolo=180))
+    t = facce_testa(c); fr = facce_volto(c); pz.append(parte_corpo(c, 'volto', fr, 'volto', dens=5.0, angolo=180)); pz.append(parte_corpo(c, 'testa', t & ~fr, 'volto', dens=c.sch.get('cranio', 1.2), angolo=180))
     for n, mat, q, d in zone: pz.append(parte_corpo(c, n, q & ~t & ~facce_interne(c, False), mat, dens=d, angolo=180))
     occhi(c, pz)
 def dominante(c): nomi = list(c.w); MW = np.stack([c.w[q] for q in nomi], 1).argmax(1); return np.array([nomi[MW[q[0]]] for q in c.f])
@@ -111,10 +111,10 @@ def mercante_stoffe(c, pz):
     pelle_scoperta(c, pz, [('collo', 'pelle', maschera_collo(c, zi), .9)] + [('mano_' + k, 'mano', maschera_mano(c, k, 1.35), 1.3) for k in 'lr'])
 
 # ------------------------------------------------------------------ maestro d'armi
-def guardia(c, pz):
+def guardia(c, pz, arma=None):
     z = quote(c); zv = z['vita']; u = stivali(c, pz, alto_z=.40, mat='stivale'); zi = zv + .24; la = .066
     for k in 'lr': pz.append(calzone(c, k, 'calzone_' + k, 'calzoni', zv - .02, .37, .055, urti=u))
-    sottoveste(c, pz, zi, la, .05, 'lino_bruno'); b = busto_stoffa(c, 'busto', 'giubba', zv - .03, zi, la, off=.015, agio=0, maniche=1.80, passi=0, lisci=12, colma=60); pz.append(pesi_corpo(c, b)); t = G_(b); bt = tronco(c, b); n0 = len(pz); baveri(c, pz, base_collo(c, .016), zi, la, 'bavero_armaiolo', .046, zi + .02, alto=.005)
+    sottoveste(c, pz, zi, la, .05, 'lino_bruno'); b = busto_stoffa(c, 'busto', 'giubba', zv - .03, zi, la, off=.015, agio=0, maniche=1.80, passi=0, lisci=12, colma=60); pz.append(pesi_corpo(c, b)); t = G_(b); bt = tronco(c, b); n0 = len(pz); baveri(c, pz, base_collo(c, .016), zi, la, 'bavero_armaiolo', .046, zi + .02, alto=.009 if c.nome == 'capitano' else .005)
     for p in pz[n0:]: p.f = [q for q in p.f if p.v[list(q), 2].max() > z['collo'] - .080 or p.v[list(q), 1].mean() > c.ossa['neck_01'][1][1]]      # sotto la corazza il bavero non c'è
     uc = [(p.telo.G.reshape(-1, 3), p.telo.facce(), .004) for p in pz if p.nome.startswith('calzone')]
     g = gonna(c, 'gonna', 'gonna_maestro', zv - .01, .52, .15, ultimo=bvh_pezzi(bt), apre=(.20, 2 * np.pi - .20), base=-.002, onde=((8, .5, .5), (13, .5, 1)), urti=uc, nu=121, nv=49, ku=3, kv=6); pz.append(pesi_gonna(c, g, zv, .52))
@@ -136,7 +136,7 @@ def guardia(c, pz):
     for p in pz:      # quello che la corazza copre del tutto si toglie: triangoli in più per quello che si vede
         if p.nome in ('collo', 'camicia') or p.nome.startswith(('colletto', 'bavero')): p.f = [q for q in p.f if p.v[list(q), 2].max() > z['collo'] - (.092 if p.nome.startswith('bavero') else .125)]
         if p is b: p.f = [q for q in p.f if p.v[list(q), 2].max() > z['collo'] - .15 or br[list(q)].max() > .06]
-    lancia(c, pz)
+    (arma or lancia)(c, pz)
 def maestro_armi(c, pz):
     """Chi insegna le armi: veste scura lunga, corazza di lamelle solo sul petto, spada al fianco e asta di legno da allenamento, senza punta."""
     z = quote(c); zv = z['vita']; zi = zv + .24; la = .080; u = stivali(c, pz, alto_z=.36); sottoveste(c, pz, zi, la, .050)
@@ -285,3 +285,5 @@ def cesto(c, pz):
     fuori = norm(V(.75, -.6, 0)); fuori = fuori * .060; giu = giu + fuori; G = np.array([[giu + V(0, 0, h) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * r for a in th] for h, r in pr]); p = griglia('cesto', G, 'vimini', angolo=60, dens=.8, doppia=False); orienta(p, p.v - (giu + V(0, 0, -.07))); n = len(p.f); pz.append(fissa(p, 'lowerarm_l'))
     M = np.array([giu + u * 0 + w * (math.cos(a) * .100) + V(0, 0, math.sin(a) * (.155 + .052)) - fuori * math.sin(a) for a in np.linspace(0, np.pi, 15)]); M[:, 2] = np.maximum(M[:, 2], giu[2]); pz.append(fissa(tubo('manico_cesto', M, .0085, 'vimini', ns=7, dens=.7), 'lowerarm_l')); R = np.linspace(0, 1, 7); G = np.array([[giu + V(0, 0, -.012 + .052 * math.cos(r * 1.5) + .010 * math.sin(a * 3 + r * 5) * r) + (u * math.cos(a) * 1.25 + w * math.sin(a) * .92) * .103 * r for a in th] for r in R]); p = griglia('telo_cesto', G, 'lino', dens=.8, angolo=180); orienta(p, np.repeat(V(0, 0, 1)[None], len(p.v), 0)); pz.append(fissa(p, 'lowerarm_l'))
 ABITI = dict(guardia=guardia, mercante_armi=mercante_armi, passante_a=passante_a, passante_b=passante_b, fabbro=fabbro, mercante_generale=mercante_generale, custode=custode, maestro_armi=maestro_armi, mercante_stoffe=mercante_stoffe)
+import sartoria_nuovi; ABITI.update(sartoria_nuovi.ABITI)
+import sartoria_mestieri; ABITI.update(sartoria_mestieri.ABITI, soldato_borgo=guardia)

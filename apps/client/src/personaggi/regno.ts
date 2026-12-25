@@ -1,6 +1,7 @@
 // I colori del regno addosso ai guerrieri: le stoffe rosse e blu di Solenne diventano viola e verde acqua per Umbrar.
 // Solo colore nello shader: nessuna texture in più. Chi si può colpire ha anche un filo di luce sul contorno.
 import * as THREE from 'three';
+import { senzaBagliore } from '../effetti/potenziamento.ts';
 export type Stendardo = 'solenne' | 'umbrar';
 const fatti = new Map<string, THREE.MeshStandardMaterial>(), partenza = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
 const FILO = { solenne: new THREE.Color(1.0, 0.16, 0.08), umbrar: new THREE.Color(0.55, 0.16, 1.0) };
@@ -23,6 +24,6 @@ function veste(m: THREE.MeshStandardMaterial, regno: Stendardo, nemico: boolean)
 export function vestiRegno(radice: THREE.Object3D, regno: Stendardo, nemico = false) {
   radice.traverse((o) => {
     const m = o as THREE.Mesh; if (!m.isMesh || !(m.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) return;
-    const nata = partenza.get(m.material as THREE.Material) ?? (m.material as THREE.MeshStandardMaterial); m.material = regno === 'solenne' && !nemico ? nata : veste(nata, regno, nemico);
+    const ora = senzaBagliore(m.material as THREE.MeshStandardMaterial), nata = partenza.get(ora) ?? ora; /* il bagliore del potenziamento si rimette da solo sopra i colori nuovi */ m.material = regno === 'solenne' && !nemico ? nata : veste(nata, regno, nemico);
   });
 }

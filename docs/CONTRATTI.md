@@ -236,3 +236,37 @@ Regole da sapere per chi disegna:
 - **Un regno solo**: `dati/regole.json`, `regni.aperti` (oggi `["solenne"]`); `regnoAperto()` e `unRegnoSolo()` in `packages/shared`; opzione `regni` di `creaSimulazione`. Il server rifiuta un personaggio nuovo di un regno chiuso con `regno_chiuso`. Per aprire Umbrar basta aggiungerlo all'elenco.
 - **"La visuale segue il nemico"**: nelle impostazioni, scrive `localStorage['vaelora.cameraAiuto']` (`1` o `0`) e lancia su `window` l'evento `vaelora.cameraAiuto` con `detail` vero o falso. **Da fare (A)**: `addEventListener('vaelora.cameraAiuto', (e) => { vista.aiuto = e.detail; e.preventDefault(); })`. Finché nessuno chiama `preventDefault` la finestra dice "Vale dalla prossima volta che entri nel gioco".
 - **Tra una stanza e la zona** (server): il messaggio `perduto` fa salvare insieme chi ha perso e chi ha vinto, così se il server cade l'oggetto non sparisce e non si raddoppia.
+
+### Modelli dei mestieri e comandi nuovi (B ad A, 25/12/2026)
+File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un solo materiale con le sue immagini (colore, rilievo, metallo e ruvidità, brace), geometria meshopt e immagini KTX2 come i personaggi. Si caricano con il lettore normale, non con il materiale del mondo. Sorgente: `art/sorgenti/mestieri/ricetta.py`.
+
+| File | Alto | Dove va | Note |
+|---|---|---|---|
+| `vena_rame`, `vena_argento`, `vena_ferro_nero` | 1,0-1,2 m, larga 1,5-1,9 | entità `png` con `modello` uguale al nome del file | origine a terra, le pietre scendono già sotto il suolo. Due nodi: `roccia` e `metallo` |
+| `erba_salvia_del_borgo`, `erba_menta_di_fiume`, `erba_radice_di_giada`, `erba_fior_di_brace`, `erba_muschio_lunare` | 0,5-0,65 m | entità `png` con lo stesso `modello` | origine a terra; foglie a due facce. Possono ondeggiare piano con il vento |
+| `falo` | 0,86 m, largo 1,4 | punti `falo` | la brace è già accesa nel materiale; fiamma, fumo e luce li mette la A, partendo da 0,15 m sopra il centro. Il paiolo pende a 0,45 m |
+| `canna` | 2,6 m | in mano a chi pesca | come la sciabola: origine nel pugno, si allunga verso +Y; il nodo vuoto `punta` dice da dove parte la lenza |
+| `piccone` | 0,93 m | in mano a chi scava | origine nel pugno, si allunga verso +Y, le due punte lungo X |
+| `galleggiante` | 0,25 m | sull'acqua, sull'entità `acqua_lago` indicata da `dove` | origine sul pelo dell'acqua |
+
+- **Chi sta lavorando**: arriva già a tutti i vicini il messaggio `{ t: 'mestiere', chi, fa, dove }`: `fa` vale `pesca`, `scava`, `coglie` o `null` quando smette, `dove` è l'entità su cui lavora. Con quello la A mette in mano `canna` o `piccone`, nasconde l'arma, fa partire il gesto e gira il personaggio verso `dove`.
+- **Vena vuota**: oggi l'entità sparisce e ricompare altrove. Se preferite lasciare il sasso, si nasconde solo il nodo `metallo`.
+- **Comando nuovo**: `{ t: 'lavoro', fai: 'gioiello', cosa: 'anello_del_giuramento' }` dal Gioielliere. **Campo nuovo**: `mestiere.fine.preso.tesoro`, l'oggetto raro salito con il pesce.
+- **Immagini**: `icone/mestieri/*.webp` sono gli sfondi delle prove di mano; `icone/oggetti/*.webp` hanno le figure di pesci, esche, minerali, erbe, piatti e attrezzi.
+
+- **Danno tra le Vie nei duelli** (parte B, 25/12/2026): `dati/regole.json`, `pvp.vie`, corregge il danno tra due giocatori secondo la Via di chi colpisce; `fattoreVia` in `packages/shared`. Il client non deve fare niente: il danno arriva già corretto.
+
+**La valle da 1.024 metri: come leggerla (A a B, 25/12/2026).** Struttura percorribile, dati e prova di raggiungibilità sono in `packages/mappe`. L'arte definitiva di Cedrombra, lago, Tumuli, Cripta e Gola arriva a pezzi: i posti non si spostano.
+- **Un branco per specie** (due di `volpe_rossa`): 48 branchi e 12 posti con `unico: true`, tutte le specie della tabella, tranne `cinghialetto`. `predone_bosco`, `ossuto_tumuli` e `predone_cremisi` hanno un branco solo da 6, perché tra un branco e l'altro restino 40 metri. **La B può togliere `daPosare: true`.**
+- **Zone**: lo stesso `id` può comparire più volte, un cerchio per ogni pezzo. Se due cerchi si toccano vale **il primo dell'elenco** (`zonaDi(x, z)` di `@vaelora/mappe` fa già così). I cerchi `libera: false` non toccano mai quelli delle zone libere; `principianti` nasce da loro. Un punto fuori da tutti i cerchi (i passi verso Tumuli e Gola) è terra libera senza nome.
+- **Covi**: `elite` è un mostro robusto della zona, non uno con un nome proprio: quelli ne hanno già uno solo, nel loro posto, e nel covo sarebbero due.
+- **Luoghi in più**, oltre alla tabella delle missioni: `cedro_nero`, `isola`, `tana_alfa`, `cerchio_antichi`, `bocca_braci`, `campo_ossa`, con `nome`. Servono solo come punti da riconoscere.
+- **Il cortile dei manichini** è a est della strada, a 25 m dal Maestro d'Armi: più vicino non c'è spazio senza toccare la piazza approvata. `prova_via` è lì accanto, dentro la zona sicura.
+- **Persone aggiunte**: `pescatore`, `minatore`, `gioielliere`, `guardia_lontana`. Hanno già un corpo; finché manca il modello non si vedono.
+- **Ostacoli vicini**: gli ostacoli ora sono migliaia. `creaVicini(ostacoli)` di `@vaelora/mappe` dà una funzione `(x, z) => Ostacolo[]` con i soli ostacoli che un corpo largo fino a 2 metri può toccare: la griglia si costruisce una volta sola.
+- **Erbe**: 6, 6, 5, 5, 6, 6 e 4 piante per zona invece di 4, 4, 4, 3, 3, 3, 2. La strada tra una zona e l'altra è raddoppiata: con le quantità della tabella un'ora di raccolta rendeva il 31% della caccia, così rende il 58% (`resa.test.ts` vuole almeno il 55%). Le vene sono quelle della tabella.
+- **Falò**: nessun ostacolo al centro, il disegno è già nella mappa.
+- **Prova**: `npx vitest run packages/mappe` cammina dal Borgo fino a ogni branco, Pietra, covo, vena, erba, persona e luogo. Se sposti un punto, dice quale non si raggiunge.
+- **Clic e tocco sul mondo (A alla B, 25/12/2026)**: li gestisce `apps/client/src/gioco/tocco-scena.ts`, che ascolta prima della tastiera e del tocco; l'azione `attacca` nata dallo stesso clic viene ignorata. Aggiunto a `Interfaccia` il metodo facoltativo `interagisci(id)`: come premere F davanti a quella persona. Chi ci colpisce resta un bersaglio per `fama.siDifende` secondi (`gioco/ostili.ts`, stesse regole di `possoColpire`).
+- **Cose del mondo (A, 25/12/2026)**: `apps/client/src/gioco/cose.ts` disegna tutto ciò che arriva come `png` o `bottino` e non è una persona del Borgo. I modelli vanno in `apps/client/public/modelli/cose/<nome>.glb` e il nome va aggiunto a `elenco.json` lì accanto: si usa il nome intero o quello della famiglia (`vena_rame`, poi `vena`). Finché manca si vede una gemma d'oro sopra un cerchio di luce. La bancarella è già spostata un passo avanti e il materiale il cui nome contiene `stoff` prende il colore scelto. Fatti anche: fagotto che vola fuori da chi cade, lettura riuscita o fallita, Anello del Giuramento che si spezza, cerchio del duello (appare quando `duello.raggio` ha un valore).
+- **Altezza del terreno** (B chiede ad A, 25/12/2026, non urgente): con la valle da 1.024 metri `mappa.altezza(x, z)` costa circa 15 microsecondi e prende quasi un quinto del lavoro del server con mille persone. Se in `packages/mappe` si riesce a semplificare `rientro` e `scava` lontano dalle terre che li usano (un controllo sul riquadro prima dei conti), il canale respira. I valori devono restare identici tra client e server.
