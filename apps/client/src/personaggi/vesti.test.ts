@@ -13,9 +13,9 @@ describe('armatura che si vede', () => {
     const s = { uniforms: {}, vertexShader: '', fragmentShader: '#include <map_fragment>\n#include <emissivemap_fragment>' } as any, r = new THREE.Group(), q = new THREE.Mesh(new THREE.BufferGeometry(), a); r.add(q); a.onBeforeCompile({ ...s, uniforms: {} }, null as any); vestiRegno(r, 'umbrar'); (q.material as THREE.Material).onBeforeCompile(s, null as any);
     expect(s.fragmentShader).not.toContain(POSTO_REGNO); expect(s.fragmentShader).toContain('float dove = cambiaRegno'); q.material = tinge(m, 45); rivesti(r); expect(q.material).not.toBe(tinge(m, 45));
   });
-  it('la pesante c\'è per tutti e quattro i corpi; quella del Ninja tiene gli orli d\'argento e i panni suoi', () => {
-    for (const c of ['guerriero', 'guerriera', 'ninja', 'ninja_f']) expect(haPesante(c), c).toBe(true); expect(haPesante('altro')).toBe(false);
+  it('la pesante c\'è per tutti gli otto corpi; quelle del Ninja e dell\'Eclissario tengono gli orli d\'argento e i panni suoi', () => {
+    for (const c of ['guerriero', 'guerriera', 'ninja', 'ninja_f', 'eclissario', 'eclissario_f', 'sciamana', 'sciamana_f']) expect(haPesante(c), c).toBe(true); expect(haPesante('altro')).toBe(false);
     const di = (name: string) => { const s = { uniforms: {}, vertexShader: '', fragmentShader: '#include <map_fragment>\n#include <emissivemap_fragment>' } as any; tinge(new THREE.MeshStandardMaterial({ name }), 45).onBeforeCompile(s, null as any); return s.fragmentShader as string; };
-    expect(di('ninja_pesante')).toContain('ORLI_ARGENTO'); expect(di('pesante')).not.toContain('#define ORLI_ARGENTO');
+    for (const n of ['ninja_pesante', 'eclissario_pesante']) expect(di(n)).toContain('ORLI_ARGENTO'); expect(di('sciamana_pesante')).not.toContain('#define ORLI_ARGENTO'); expect(di('sciamana_pesante')).toContain('#define SETA_CHIARA'); expect(di('pesante')).not.toContain('#define SETA_CHIARA'); expect(di('pesante')).not.toContain('#define ORLI_ARGENTO');
   });
 });

@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { Mantello, taglia } from './mantello.ts';
+
+// senza schermo le immagini non si caricano: qui conta solo la stoffa
+THREE.TextureLoader.prototype.load = () => new THREE.Texture() as never;
+/** un manichino di cilindri con le ossa che servono: due copie, una a riposo e una che si muove */
+const OSSA: [string, string | null, number, number, number][] = [['pelvis', null, 0, 1, 0], ['spine_02', 'pelvis', 0, 1.2, 0], ['spine_03', 'spine_02', 0, 1.4, 0], ['neck_01', 'spine_03', 0, 1.58, 0], ['head', 'neck_01', 0, 1.7, 0], ...(['l', 'r'] as const).flatMap((l): [string, string, number, number, number][] => { const s = l === 'l' ? 1 : -1; return [['upperarm_' + l, 'spine_03', s * 0.19, 1.5, 0], ['lowerarm_' + l, 'upperarm_' + l, s * 0.3, 1.25, 0], ['hand_' + l, 'lowerarm_' + l, s * 0.38, 1.02, 0], ['thigh_' + l, 'pelvis', s * 0.1, 0.95, 0], ['calf_' + l, 'thigh_' + l, s * 0.1, 0.5, 0], ['foot_' + l, 'calf_' + l, s * 0.1, 0.08, 0]]; })];
+function manichino() {
+  const radice = new THREE.Group(), ossa = new Map<string, THREE.Bone>(); for (const [n, p, x, y, z] of OSSA) { const b = new THREE.Bone(), su = OSSA.find((o) => o[0] === p); b.name = n; b.position.set(x - (su?.[2] ?? 0), y - (su?.[3] ?? 0), z - (su?.[4] ?? 0)); (p ? ossa.get(p)! : radice).add(b); ossa.set(n, b); } radice.updateMatrixWorld(true);
+  const lista = [...ossa.values()], pos: number[] = [], si: number[] = [], sw: number[] = []; for (const [a, b, r] of [['spine_02', 'neck_01', 0.13], ['spine_03', 'upperarm_l', 0.1], ['spine_03', 'upperarm_r', 0.1], ['upperarm_l', 'lowerarm_l', 0.06], ['upperarm_r', 'lowerarm_r', 0.06]] as const) { const A = ossa.get(a)!.getWorldPosition(new THREE.Vector3()), B = ossa.get(b)!.getWorldPosition(new THREE.Vector3()); for (let t = 0; t <= 8; t++) for (let k = 0; k < 16; k++) { const c = A.clone().lerp(B, t / 8), g = (k / 16) * Math.PI * 2; pos.push(c.x + Math.sin(g) * r, c.y, c.z + Math.cos(g) * r); si.push(lista.indexOf(ossa.get(a)!), 0, 0, 0); sw.push(1, 0, 0, 0); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); const m = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial()); radice.add(m); m.bind(new THREE.Skeleton(lista)); return { radice, ossa, m };
+}
+const veste = () => { const r = manichino(), v = manichino(); return { ...v, x: new Mantello(v.radice, v.ossa, { ossa: r.ossa, maglie: [r.m] }) }; };
+
+describe('Mantello del Viandante', () => {
+  it('la mantellina sta fuori dalle spalle e il telo arriva sotto il ginocchio, dietro', () => { const r = manichino(), t = taglia({ ossa: r.ossa, maglie: [r.m] }), basso = t.telo[t.telo.length - 7]; expect(basso.y).toBeLessThan(0.5); expect(basso.y).toBeGreaterThan(0.1); expect(basso.z).toBeLessThan(-0.1); for (const v of t.mantellina) expect(Math.hypot(v.x, v.z)).toBeGreaterThan(0.06); });
+  it('corre, gira di colpo e si ferma: la stoffa non si strappa, non si allunga e non entra nella schiena', () => {
+    const { radice, x } = veste(), X = x['x'], C = 13, R = 12; let peggio = 0; for (let k = 0; k < 420; k++) { const t = k / 60; if (t < 4) { radice.rotation.y = t > 2 ? Math.PI : 0; radice.position.z += (t > 2 ? -6 : 6) / 60; } x.suolo = 0; x.aggiorna(1 / 60); for (let i = 0; i < X.length; i++) if (!Number.isFinite(X[i])) throw new Error('punto perso'); for (let j = 1; j < R; j++) for (let i = 0; i < C; i++) { const a = (j * C + i) * 3, b = a - C * 3; peggio = Math.max(peggio, Math.hypot(X[a] - X[b], X[a + 1] - X[b + 1], X[a + 2] - X[b + 2])); } }
+    /* si gira di mezzo giro in un istante: per un attimo tira, ma tiene */ expect(peggio).toBeLessThan(0.27); let basso = 9; for (let i = 0; i < X.length; i += 3) basso = Math.min(basso, X[i + 1]); expect(basso).toBeGreaterThan(0); expect(basso).toBeLessThan(0.55); // fermo da tre secondi: pende
+    const dietro = new THREE.Vector3(-Math.sin(radice.rotation.y), 0, -Math.cos(radice.rotation.y)); for (let j = 3; j < 7; j++) { const a = (j * C + 6) * 3; expect((X[a] - radice.position.x) * dietro.x + (X[a + 2] - radice.position.z) * dietro.z).toBeGreaterThan(0.1); }
+  });
+  it('un fotogramma costa poco', () => { const { radice, x } = veste(); for (let k = 0; k < 60; k++) x.aggiorna(1 / 60); const t = performance.now(); for (let k = 0; k < 120; k++) { radice.position.z += 0.1; x.aggiorna(1 / 60); } const ms = (performance.now() - t) / 120; (globalThis as any).process.stdout.write(`mantello ${ms.toFixed(2)} ms\n`); expect(ms).toBeLessThan(5); });
+});

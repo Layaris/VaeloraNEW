@@ -17,6 +17,8 @@ export const MOSSE_MESTIERI: Record<string, DatiMossa> = {
   sfida: {"durata":2.6,"ciclo":false,"eventi":[[0.205,"colpo"],[0.335,"colpo"],[0.6,"passo"]],"coda":0.15,"appoggi":{"l":[[0,1.3],[1.567,2.233],[2.567,2.733]],"r":[[0,2.733]]},"sola":[0,2.733]},
   abbraccio: {"durata":3,"ciclo":false,"eventi":[],"coda":0.15,"appoggi":{"l":[[0,3.133]],"r":[[0,3.133]]},"sola":[0,3.133]},
   ballo: {"durata":3,"ciclo":false,"eventi":[[0.1,"passo"],[0.215,"passo"],[0.33,"passo"],[0.445,"passo"],[0.565,"passo"],[0.655,"passo"]],"coda":0.3,"appoggi":{"l":[[0,0.067],[0.3,0.767],[1,1.467],[1.667,2.2],[2.4,2.467],[2.7,3.3]],"r":[[0,0.433],[0.667,1.1],[1.333,1.8],[1.933,2.367],[2.6,2.667],[2.867,3.3]]},"sola":[0,3.3]},
+  ballo_due: {"durata":3,"ciclo":false,"eventi":[[0.245,"passo"],[0.345,"passo"],[0.445,"passo"],[0.545,"passo"],[0.775,"passo"]],"coda":0.15,"appoggi":{"l":[[0,0.5],[0.733,1.1],[1.333,1.8],[1.933,2.1],[2.333,2.533],[2.733,3.133]],"r":[[0,0.8],[1.033,1.4],[1.633,1.767],[1.933,2.167],[2.367,2.6],[2.767,3.133]]},"sola":[0,3.133]},
+  ballo_due_s: {"durata":3,"ciclo":false,"eventi":[[0.245,"passo"],[0.345,"passo"],[0.445,"passo"],[0.545,"passo"],[0.775,"passo"]],"coda":0.15,"appoggi":{"l":[[0,0.8],[1.033,1.4],[1.633,1.767],[1.933,2.167],[2.367,2.6],[2.767,3.133]],"r":[[0,0.5],[0.733,1.1],[1.333,1.8],[1.933,2.1],[2.333,2.533],[2.733,3.133]]},"sola":[0,3.133]},
   sella_fermo: {"durata":6,"ciclo":true,"eventi":[],"appoggi":{"l":[],"r":[]}},
   sella_passo: {"durata":1,"ciclo":true,"eventi":[],"appoggi":{"l":[],"r":[]}},
   sella_trotto: {"durata":1,"ciclo":true,"eventi":[],"appoggi":{"l":[],"r":[]}},
@@ -27,6 +29,4 @@ export const MOSSE_MESTIERI: Record<string, DatiMossa> = {
   sella_colpito: {"durata":0.45,"ciclo":false,"eventi":[],"coda":0.1,"appoggi":{"l":[],"r":[]},"sola":[0,0.55]},
   sella_sale: {"durata":0.6,"ciclo":false,"eventi":[],"coda":0,"appoggi":{"l":[],"r":[[0,0.117]]},"sola":[0,0.6]},
   sella_scende: {"durata":0.6,"ciclo":false,"eventi":[],"coda":0.1,"appoggi":{"l":[[0.6,0.7]],"r":[[0.483,0.7]]},"sola":[0,0.7]},
-  ballo_due: {"durata":3,"ciclo":false,"eventi":[[0.245,"passo"],[0.345,"passo"],[0.445,"passo"],[0.545,"passo"],[0.775,"passo"]],"coda":0.15,"appoggi":{"l":[[0,0.5],[0.733,1.1],[1.333,1.8],[1.933,2.1],[2.333,2.533],[2.733,3.133]],"r":[[0,0.8],[1.033,1.4],[1.633,1.767],[1.933,2.167],[2.367,2.6],[2.767,3.133]]},"sola":[0,3.133]},
-  ballo_due_s: {"durata":3,"ciclo":false,"eventi":[[0.245,"passo"],[0.345,"passo"],[0.445,"passo"],[0.545,"passo"],[0.775,"passo"]],"coda":0.15,"appoggi":{"l":[[0,0.8],[1.033,1.4],[1.633,1.767],[1.933,2.167],[2.367,2.6],[2.767,3.133]],"r":[[0,0.5],[0.733,1.1],[1.333,1.8],[1.933,2.1],[2.333,2.533],[2.733,3.133]]},"sola":[0,3.133]},
 };

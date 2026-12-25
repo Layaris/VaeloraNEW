@@ -146,7 +146,7 @@ export class Regista {
   /** ora della simulazione secondo l'ultima fotografia */
   ora(t: number) { return t - (this.scarto ?? 0); }
   private autori = new WeakMap<Attore, Autore>();
-  private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { classe: a.scheda.tipo === 'giocatore' ? a.scheda.modello : undefined, get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.colpiti(a, r, arco)[0] ?? null, tutti: (r, arco) => this.colpiti(a, r, arco), corpo: (si) => { a.sparito = !si; } }; this.autori.set(a, q); } return q; }
+  private autore(a: Attore): Autore { let q = this.autori.get(a); if (!q) { const pos = new THREE.Vector3(), petto = new THREE.Vector3(); q = { classe: a.scheda.tipo === 'giocatore' ? a.scheda.modello : undefined, get arma() { return a.scheda.aspetto?.arma; }, get pos() { return pos.set(a.x, a.y, a.z); }, get dir() { return a.dir; }, petto: () => petto.set(a.x, a.y + 1.22, a.z), mira: (r, arco) => this.colpiti(a, r, arco)[0] ?? null, tutti: (r, arco) => this.colpiti(a, r, arco), corpo: (si) => { a.sparito = !si; } }; this.autori.set(a, q); } return q; }
   svuota() {
     for (const [id, a] of this.attori) { if (a.corpo) { this.scena.remove(a.corpo.radice); a.corpo.libera(); } if (a.scheda.tipo === 'bottino') this.segnali.via(id); }
     this.attori.clear(); for (const p of this.inAttesa.values()) p.libera(); this.inAttesa.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;

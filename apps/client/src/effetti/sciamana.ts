@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Autore } from './abilita.ts';
 import { Arte, caso, DEL_GRADO } from './arte.ts';
-import { ALA, ANELLO, BRACE, CRISTALLO, DISCO, FIAMMA, FOGLIA, FULMINE, PIASTRA, POLVERE } from './particelle.ts';
+import { ALA, ANELLO, BRACE, CRISTALLO, CURVA, DISCO, FIAMMA, FOGLIA, FULMINE, PIASTRA, POLVERE } from './particelle.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 export const TINTE_SCIAMANA = {
@@ -48,6 +48,25 @@ export class ArteSciamana extends Arte {
   private luce(x: number, y: number, z: number, c: THREE.Color, grande: number, durata: number, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: c, tipo: BRACE, grandezza: grande, ritardo }); }
   /** prima di una magia: faville che salgono dai piedi alle mani */
   private sale(a: Autore, c: THREE.Color, sec: number) { for (let i = this.quanti(12 + this.k.grado() * 3); i > 0; i--) { const b = caso(0, 6.28), d = caso(0.4, 0.8), v = 1.3 / 0.3; this.filo(a.pos.x + Math.sin(b) * d, a.pos.y + 0.1, a.pos.z + Math.cos(b) * d, -Math.sin(b) * d * 2, v, -Math.cos(b) * d * 2, 0.3, i % 3 ? c : DEL_GRADO, 0.022, 0.4, false, caso(0, sec * 0.7)); } }
+
+  // ---------------------------------------------------------------- i colpi base: non toccano, arrivano da lontano
+  /** Il ventaglio manda una falce d'aria calda con le sue piume; la campana un cerchio di suono dorato che si allarga. Parte dalla mano e arriva quando la simulazione conta il danno (0,40 dell'intervallo) */
+  base(a: Autore, n: number, durata: number) {
+    const campana = !!a.arma?.startsWith('campana'), lontano = campana ? 12 : 8, forte = n === 3 || n === 5, via = 0.27, k = forte ? 1.35 : 1;
+    this.k.tra(durata * via, () => {
+      const p = this.mano(a), m = a.mira?.(lontano, 0.6) ?? null, s = Math.sin(a.dir), c = Math.cos(a.dir), q = m ? { x: m.x, y: m.y + Math.min(1.25, m.alto * 0.58), z: m.z } : { x: p.x + s * lontano, y: p.y - 0.1, z: p.z + c * lontano };
+      const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, t = Math.max(0.05, durata * (0.4 - via)), vx = dx / t, vy = dy / t, vz = dz / t, lat = { x: c, z: -s }; this.luce(p.x, p.y, p.z, campana ? T.oroChiaro : T.oro, 0.34 * k, 0.12);
+      if (campana) for (let i = 0; i < (forte ? 4 : 3); i++) { this.cerchio(p.x + dx * 0.05, p.y, p.z + dz * 0.05, (0.42 + i * 0.13) * k, t + 0.16, i ? T.oroScuro : T.oroChiaro, 0, i * 0.028); this.k.particelle.nasce({ x: p.x, y: p.y, z: p.z, vx, vy, vz, durata: t, colore: i ? T.oro : T.oroChiaro, tipo: ANELLO, grandezza: (0.30 + i * 0.11) * k, giro: 4 * Math.PI + i, ritardo: i * 0.02 }); this.filo(p.x, p.y, p.z, vx, vy, vz, t, T.oroChiaro, 0.05 * k, 2.2, false, i * 0.02); }
+      else {
+        const giro = [0.25, -0.55, 1.45, 0.05, 1.57][n - 1] ?? 0, quante = n === 3 ? 3 : 1; for (let i = 0; i < quante; i++) { const l = (i - (quante - 1) / 2) * 0.5; for (const [col, g] of [[T.rosso, 1.16], [T.arancio, 1], [T.oro, 0.8]] as const) this.k.particelle.nasce({ x: p.x + lat.x * l, y: p.y, z: p.z + lat.z * l, vx: vx - lat.x * l / t, vy, vz: vz - lat.z * l / t, durata: t * 1.1, colore: this.tinge(col), tipo: CURVA, grandezza: (n === 5 ? 1.15 : n === 4 ? 1 : 0.8) * g, giro: giro + i * 0.5 }); }
+        for (let i = this.quanti(forte ? 9 : 6); i > 0; i--) { const l = caso(-0.4, 0.4) * k, h = caso(-0.3, 0.3); this.k.particelle.nasce({ x: p.x + lat.x * l, y: p.y + h, z: p.z + lat.z * l, vx: vx * caso(0.75, 1), vy: vy + caso(-0.4, 0.8), vz: vz * caso(0.75, 1), durata: t + caso(0.12, 0.35), colore: i % 3 ? T.arancio : T.oro, tipo: FOGLIA, grandezza: caso(0.07, 0.12), freno: 5, giro: caso(0, 6.28) }); this.filo(p.x + lat.x * l, p.y + h, p.z + lat.z * l, vx, vy, vz, t, i % 2 ? T.arancio : T.oro, 0.03, 1.8, false, caso(0, 0.02)); }
+      }
+      // arriva: un colpo asciutto, piume o onde secondo l'arma
+      this.k.tra(t, () => { if (!m) return; const { x, y, z } = q; this.luce(x, y, z, campana ? T.oroChiaro : T.arancio, 0.7 * k, 0.14); if (campana) for (let i = 0; i < 3; i++) this.cerchio(x, y, z, (0.35 + i * 0.28) * k, 0.26, i ? T.oro : T.oroChiaro, i, i * 0.04);
+        for (let i = this.quanti(forte ? 14 : 8); i > 0; i--) { const b = caso(0, 6.28), v = caso(2.5, 6) * k; if (campana || i % 2) this.filo(x, y, z, Math.sin(b) * v, caso(-1.5, 3), Math.cos(b) * v, caso(0.14, 0.26), i % 3 ? (campana ? T.oro : T.arancio) : DEL_GRADO, 0.034 * k, 0.6); else this.k.particelle.nasce({ x, y, z, vx: Math.sin(b) * v * 0.6 + s * 2, vy: caso(0.5, 3), vz: Math.cos(b) * v * 0.6 + c * 2, durata: caso(0.4, 0.8), colore: i % 4 ? T.arancio : T.oro, tipo: FOGLIA, grandezza: caso(0.07, 0.13), freno: 3, giro: caso(0, 6.28) }); }
+        this.k.lampo(x, y + 0.4, z, campana ? T.oroChiaro : T.arancio, 2.2 * k, 0.12); if (forte && a.mio) this.k.scuoti(0.18); });
+    });
+  }
 
   // ---------------------------------------------------------------- Via della Fenice
   /** un soffio che dura: lingue che corrono in avanti e si allargano fino a sette metri */

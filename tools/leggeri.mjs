@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'; import { existsSync, mkdirSync, readFi
 const VERSIONE = '1', TOGLI = 'togli';
 /** file vero -> quanti livelli togliere a ogni immagine (il primo nome che combacia), o TOGLI: le immagini sono le stesse del livello vicino, più piccole, e si prendono da lì */
 const RICETTE = [
-  [/^personaggi\/(guerriero|guerriera|ninja|ninja_f)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|guerriera|ninja|ninja_f)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali)$/, [[/_n$/, 1]]],
+  [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l1$/, [[/_n$/, 1]]], [/^personaggi\/(guerriero|guerriera|(ninja|eclissario|sciamana)(_f)?)_l2$/, TOGLI], [/^personaggi\/(sciabola|pugnali|spada_luna|ventaglio)$/, [[/_n$/, 1]]],
   [/^personaggi\/paesani_trame$/, [[/_n$/, 2], [/_bc$/, 1]]],
 ];
 /** KTX2 senza i primi `via` livelli */
@@ -40,7 +40,7 @@ export function preparaLeggeri(pubblica) {
 }
 /** Le figure della folla (tools/figure.mjs) si rifanno solo quando cambia un modello da cui nascono: mezzo minuto, in un processo a parte. Mentre si sviluppa il gioco parte lo stesso; quando si costruisce si aspetta. */
 export function preparaFigure(pubblica, aspetta) {
-  const qui = fileURLToPath(new URL('./figure.mjs', import.meta.url)), uscita = join(pubblica, 'modelli/leggeri/personaggi/folla.glb'), segno = uscita + '.sha1', c = join(pubblica, 'modelli/personaggi'), h = createHash('sha1').update(readFileSync(qui)); for (const f of readdirSync(c).filter((f) => /^(guerrier[oa]|pesante(_n?f?)?|ninja|ninja_f)_l[12]\.glb$|^(tagli_\w+|sciabola|spadone|pugnali|arco|spada_ninja)\.glb$/.test(f)).sort()) h.update(f).update(readFileSync(join(c, f)));
+  const qui = fileURLToPath(new URL('./figure.mjs', import.meta.url)), uscita = join(pubblica, 'modelli/leggeri/personaggi/folla.glb'), segno = uscita + '.sha1', c = join(pubblica, 'modelli/personaggi'), h = createHash('sha1').update(readFileSync(qui)); for (const f of readdirSync(c).filter((f) => /^(guerrier[oa]|pesante(_[nes]?f?)?|(ninja|eclissario|sciamana)(_f)?)_l[12]\.glb$|^(tagli_\w+|sciabola|spadone|pugnali|arco|spada_ninja|spada_luna|ventaglio|campana)\.glb$/.test(f)).sort()) h.update(f).update(readFileSync(join(c, f)));
   const ora = h.digest('hex'); let prima = ''; try { prima = readFileSync(segno, 'utf8'); } catch { /* prima volta */ } if (prima === ora && existsSync(uscita) && existsSync(join(uscita, '../snelli.bin'))) return Promise.resolve(false); mkdirSync(dirname(uscita), { recursive: true });
   const fatto = new Promise((ok, no) => { const p = spawn(process.execPath, [qui, uscita], { stdio: ['ignore', 'ignore', 'inherit'] }); p.on('error', no); p.on('exit', (n) => { if (n) return no(new Error('figure della folla non riuscite')); writeFileSync(segno, ora); ok(true); }); }); if (!aspetta) fatto.catch((e) => console.error(e.message)); return fatto;
 }

@@ -43,6 +43,8 @@ def vesti(campo, p):
     # i tre strati della falda si spostano insieme, se no quello sotto buca quello sopra
     d = campo.sposta(p.v, zone, lato, .055 if n.startswith('falda') else .030 if zone == (0, 2) else .018); Q = forme(p.v + d, zone, lato, n); p.v = intero(p.v, Q) if n.startswith(RIGIDI) else Q
     if n.startswith(('falda_sopra', 'falda_sotto')): r = p.v * V(1, 1, 0) - V(0, .012, 0); p.v = p.v + norm(r) * ((.012 if 'sopra' in n else .005) * liscio(1.12, 1.05, p.v[:, 2]))[:, None]
+    # sui fianchi la cinghia alta sta a un dito dal corpetto nero, se no quando si alleggerisce la maglia lui la buca
+    if n in ('cintura_alta', 'corpetto'): th = np.abs(np.arctan2(p.v[:, 0], -p.v[:, 1])); p.v = p.v + norm(p.v * V(1, 1, 0) - V(0, .012, 0)) * (liscio(.5, .9, th) * (.006 if n == 'cintura_alta' else -.003 * liscio(1.215, 1.235, p.v[:, 2])))[:, None]
     if n == 'fibbia': c = V(p.v[:, 0].mean(), p.v[:, 1].max(), p.v[:, 2].mean()); p.v = c + (p.v - c) * V(.88, .92, .88)      # il drago della cintura, in proporzione alla vita
     return p
 def _raggio(t, x, y, z):

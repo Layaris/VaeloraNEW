@@ -18,7 +18,7 @@ describe('famigli in scena', () => {
     mio(undefined); await passa(); expect(nati[0].detto.at(-1)).toBe('via'); nati[0].fine(); expect(s.children.length).toBe(0); expect(f.vivi).toBe(0);
   });
   it('in mezzo alla gente si vedono il mio e i più vicini; le specie senza modello non si mostrano', async () => {
-    const { nati, attori, passa, mio, f } = scena(3); mio({ specie: 'volpe', stadio: 2 }); for (let i = 0; i < 9; i++) attori.set(10 + i, altro(20 - i * 2, { specie: 'gufetto', stadio: 1 })); attori.set(30, altro(1, { specie: 'draghetto', stadio: 1 })); await passa();
+    const { nati, attori, passa, mio, f } = scena(3); mio({ specie: 'volpe', stadio: 2 }); for (let i = 0; i < 9; i++) attori.set(10 + i, altro(20 - i * 2, { specie: 'gufetto', stadio: 1 })); attori.set(30, altro(1, { specie: 'mai_visto', stadio: 1 })); await passa();
     expect(f.vivi).toBe(3); expect(nati.map((n) => n.chi)).toEqual(['volpe2', 'gufetto1', 'gufetto1']); expect(nati.map((n) => n.radice.position.x).slice(1)).toEqual([5, 7]);
   });
   it('quando cresce il corpo cambia al suo posto, sotto una luce d\'oro, senza salutare', async () => {

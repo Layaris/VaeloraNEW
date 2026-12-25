@@ -37,6 +37,14 @@ def posa_occhio(F, da, sg, r, k, quota=.60):
     e = np.asarray(da) + np.asarray(sg) * np.linspace(.08, -.05, 521)[:, None] * k; D = np.full(len(e), .2)
     for tipo, _, dati, kk, op in F.pezzi: D = unisci(D, F._dist(e, tipo, dati), kk, op)
     return e[np.where(D < 0)[0][0]] - np.asarray(sg) * r * quota
+def celle(p, passo, seme=1):
+    """Squame e placche: distanza dal centro più vicino e dal secondo, in parti di passo, e un numero a caso per cella. Dove le due distanze si somigliano c'è il solco."""
+    q = p / passo; c = np.floor(q); D1, D2, Z = np.full(len(p), 9.), np.full(len(p), 9.), np.zeros(len(p))
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for l in (-1, 0, 1):
+                v = c + [i, j, l]; s = lambda a: np.modf(np.abs(np.sin(v @ [12.9898 + a, 78.233, 37.719 + 3 * a] + seme)) * 43758.5453)[0]; d = np.linalg.norm(q - v - .15 - .7 * np.stack([s(0), s(1.7), s(3.1)], 1), axis=1); m = d < D1; D2 = np.where(m, D1, np.minimum(D2, d)); Z = np.where(m, s(5.3), Z); D1 = np.where(m, d, D1)
+    return D1, D2, Z
 def materia(p, n, tp, tinte, ao, sc=1.):
     """Colore, ruvidità e metallo dei pezzi che non sono pelle (tipi 3-10), con le stesse materie della bardatura. sc: quanto è fitta la trama (1 = misura del cavallo)."""
     col, ruv, met = np.zeros((len(p), 3)), np.full(len(p), .7), np.zeros(len(p)); a, b = RUM.nuvole(p * 30 / sc, 3), RUM2.nuvole(p * 170 / sc, 2)
@@ -76,7 +84,7 @@ def somma(pezzi):
 
 # ------------------------------------------------------------------ dal volume al file
 def crea(M, nome):
-    """M: specie già regolata sullo stadio. Deve avere SK, volume(), ASSI, SIGMA, LENTI, pezzi(cam), colora, verso, zone, chiome(cam, P, T, W, livello), CAR, VISTE; facoltativi rilievo, mosse, TRIANGOLI, LATO."""
+    """M: specie già regolata sullo stadio. Deve avere SK, volume(), ASSI, SIGMA, LENTI, pezzi(cam), colora, verso, zone, chiome(cam, P, T, W, livello), CAR, VISTE; facoltativi rilievo, mosse, TRIANGOLI, LATO, PIATTI (tipi di pezzi a facce piane)."""
     global GEM
     lav, che = sys.argv[1], (sys.argv[3:] or ['tutto'])[0]; SK = M.SK; GEM = SK.gemella; F = M.volume(); cam = M.CAM = campo(F, M.ASSI); P0, Q0 = cam.rete; S = V(-1, 1, 1); nome = f'{nome}_{M.ST}'; pz = M.pezzi(cam)
     specchio = lambda q: abs(q[0][:, 0].mean()) > .006 if len(q) < 6 else q[5]         # i pezzi sul lato sinistro hanno il gemello a destra; quelli al centro sono interi
@@ -88,7 +96,10 @@ def crea(M, nome):
         else: w[:] = o
         k = sum(map(len, PP)); PP.append(p); TT.append(f + k); WW.append(w); c = p.mean(0); SC.append(c + (p - c) * ST_.get(tp, 1.) + V(0, 4 + i, 0)); tipo = np.r_[tipo, np.full(len(f), tp)]; parte = np.r_[parte, np.full(len(f), i + 1)]; e = np.zeros((len(f), 7)); e[:, :3] = ti; e[:, 3:6] = c; e[:, 6] = i; extra = np.r_[extra, e]; intero_.append(np.full(len(f), not specchio(q)))
     P, T, W, Sc = map(np.concatenate, (PP, TT, WW, SC)); uno = np.concatenate(intero_); lab = pezze(P, T, W, SK, M.zone, parte); uv = svolgi(Sc, T, lab, .004); lato = 256 if che == 'prova' else getattr(M, 'LATO', 512); tx = quadri(cam, P, T, uv, W, tipo, extra, lato, M.verso, M.colora, getattr(M, 'rilievo', None), M.PELO); N = normali(P, T); corpo = intero(P, T, N, uv, W, SK)
-    n1 = len(corpo['F']) // 2; tieni = np.r_[np.ones(n1, bool), ~uno]; corpo['F'] = corpo['F'][tieni]; usati, inv = np.unique(corpo['F'], return_inverse=True); corpo = {**{c: v[usati] for c, v in corpo.items() if c != 'F'}, 'F': inv.reshape(-1, 3)}
+    n1 = len(corpo['F']) // 2; tieni = np.r_[np.ones(n1, bool), ~uno]; corpo['F'] = corpo['F'][tieni]; piani = np.isin(np.r_[tipo, tipo][tieni], getattr(M, 'PIATTI', ()))
+    if piani.any():                                                                    # carta piegata: ogni faccia ha i suoi vertici e la sua luce, le pieghe restano taglienti
+        f = corpo['F'][piani].reshape(-1); q = corpo['P'][f].reshape(-1, 3, 3); nn = unita(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])).repeat(3, 0); k = len(corpo['P']); corpo = {'P': np.vstack([corpo['P'], corpo['P'][f]]), 'N': np.vstack([corpo['N'], nn]), 'uv': np.vstack([corpo['uv'], corpo['uv'][f]]), 'W': np.vstack([corpo['W'], corpo['W'][f]]), 'F': np.vstack([corpo['F'][~piani], np.arange(len(f)).reshape(-1, 3) + k])}
+    usati, inv = np.unique(corpo['F'], return_inverse=True); corpo = {**{c: v[usati] for c, v in corpo.items() if c != 'F'}, 'F': inv.reshape(-1, 3)}
     Pb, Tb, Wb = P[:nb], T[tipo == 0], W[:nb]; g_ = [M.chiome(cam, Pb, Tb, Wb, l) for l in (0, 1, 2)]; ch = somma(g_); liv = [len(x['F']) for x in g_]; print(nome, 'corpo', len(corpo['F']), 'punte', liv); mt = materiale('corpo'); mc = dict(name='punte', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=getattr(M, 'RUVIDE', .62)))
     if hasattr(M, 'SG'): M.CAR.setdefault('asse', float(np.arctan2(M.SG[0], M.SG[2])))
     mv = moti.cuoci(SK, M.CAR, getattr(M, 'mosse', None)); f = f'{lav}/{nome}.glb'; scrivi_glb(f, nome, SK, [('corpo', corpo, mt), ('punte', ch, mc)], [('corpo_colore', tx[0]), ('corpo_rilievo', tx[1]), ('corpo_orm', tx[2])], None, dict(livelli=dict(punte=liv), velocita={k: round(float(v), 3) for k, v in moti.VELOCITA.items()}, alto=round(float(corpo['P'][:, 1].max()), 3), lungo=round(float(corpo['P'][:, 2].max()), 3))); moti.aggiungi(f, SK, mv); from PIL import Image; Image.fromarray(tx[0]).save(f'{lav}/{nome}_bc.png'); print({k: round(v, 2) for k, v in moti.VELOCITA.items()})

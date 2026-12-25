@@ -18,6 +18,21 @@ export function modelloDi(nome: string, elenco: readonly string[]): string | nul
 export const salto = (k: number) => (k >= 1 ? 0 : k < 0.72 ? 1.15 * 4 * (k / 0.72) * (1 - k / 0.72) + 0.9 * (1 - k / 0.72) : 0.16 * 4 * ((k - 0.72) / 0.28) * (1 - (k - 0.72) / 0.28));
 
 const attesa = (id: IdEntita, da: { alto?: number } | null) => (da?.alto ? 0.12 + 0.45 * ((id * 0.618) % 1) : 0), durata = (da: { alto?: number }) => VOLO * (da.alto ? 1.7 : 1);
+const GRANA = /* glsl */`varying vec3 vOg; float cg(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float ng(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(cg(i),cg(i+vec3(1,0,0)),f.x),mix(cg(i+vec3(0,1,0)),cg(i+vec3(1,1,0)),f.x),f.y),mix(mix(cg(i+vec3(0,0,1)),cg(i+vec3(1,0,1)),f.x),mix(cg(i+vec3(0,1,1)),cg(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+/** Vene: la carta del modello è piccola e da vicino la pietra pareva plastica. La grana nasce qui, in metri veri: strati e crepe sulla roccia, graffi e ombra negli incavi sul metallo */
+const vestite = new WeakMap<THREE.Material, [THREE.Material, THREE.Material]>();
+function daVena(q: THREE.MeshStandardMaterial, metallo: boolean): THREE.Material {
+  let v = vestite.get(q); if (!v) { const fai = (me: boolean) => { const m = q.clone(); if (me) m.envMapIntensity = 0.62; m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOg=(modelMatrix*vec4(position,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GRANA).replace('#include <map_fragment>', `#include <map_fragment>
+float vic=1.-smoothstep(5.,16.,length(vViewPosition)), g1=ng(vOg*vec3(6.,11.,6.)), g2=ng(vOg*19.+4.), g3=mix(.5,ng(vOg*61.),vic), crepa=smoothstep(.055,.0,abs(ng(vOg*vec3(5.,3.2,5.)+g1*.6)-.5))*smoothstep(.35,.6,ng(vOg*2.3+9.)), alta=${me ? 'g2*.35+g3*.65' : 'g1*.45+g2*.33+g3*.22-crepa*.55'};
+diffuseColor.rgb*=${me ? 'mix(.40,.92,smoothstep(.15,.8,g2*.6+g3*.4))' : '(.42+1.05*(g1*.40+g2*.35+g3*.25))*(1.-.62*crepa)'};${me ? '' : ' diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.92,.62),smoothstep(.55,.78,ng(vOg*3.1+2.))*.55); /* un filo di lichene */'}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=${me ? 'clamp(roughnessFactor*.6+.20+.30*g3,.28,1.)' : 'clamp(roughnessFactor+.12,.6,1.)'};`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), rx=cross(sy,normal), ry=cross(normal,sx); float de=dot(sx,rx); vec3 gr=sign(de)*(dFdx(alta)*rx+dFdy(alta)*ry); normal=normalize(abs(de)*normal-gr*${me ? '.006' : '.020'}); }`); }; m.customProgramCacheKey = () => 'vena' + me; return m; }; vestite.set(q, (v = [fai(false), fai(true)])); }
+  return v[metallo ? 1 : 0];
+}
 interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number; alto?: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean; /** le due copie del modello, appena arrivano */ forme?: { intera?: THREE.Object3D; lontano?: THREE.Object3D; chiesta?: boolean } }
 
 export class Cose {
@@ -47,7 +62,7 @@ export class Cose {
   aggiorna(t: number, occhio: THREE.Vector3) {
     this.t = t; this.tempo.value = t; if (this.svanite.length) this.svanite = this.svanite.filter((q) => { const k = 1 - (t - q.da) / 0.5; if (k <= 0) { this.scena.remove(q.n); return false; } q.n.scale.set(k, k * k, k); return true; }); for (const c of this.vive.values()) {
       const n = c.nodo, d = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z); n.visible = d < LONTANO; if (c.forme && n.visible) this.scegli(c, d); if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
-      if (c.da) { const su = c.da.alto ?? 0, k = Math.max(0, (t - c.nata) / durata(c.da)), q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z) + su; n.visible = k > 0 || !su; n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k) * (su ? 2.6 : 1), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? (1 - q) * 5 : 0; if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
+      if (c.da) { const su = c.da.alto ?? 0, k = Math.max(0, (t - c.nata) / durata(c.da)), q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z) + su; n.visible = k > 0 || !su; n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k) * (su ? 2.6 : 1), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? Math.sin((1 - q) * 5) * 0.55 : 0; /* dondola, non si rovescia: capovolto pareva un fungo */ if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
       if (c.segno) { c.segno.rotation.y = t * 1.6 + c.s.id; c.segno.position.y = 1.15 + Math.sin(t * 2.1 + c.s.id) * 0.06; }
     }
   }
@@ -55,7 +70,7 @@ export class Cose {
   private segna(c: Cosa) { const g = new THREE.Mesh(this.gemma, this.oro), a = new THREE.Mesh(this.piano, this.anello); a.scale.setScalar(1.3); a.position.y = 0.06; a.renderOrder = 6; c.segno = g; c.nodo.add(g, a); }
   /** da lontano la copia leggera; se manca si carica subito quella intera */
   private async leggera(c: Cosa) {
-    try { const g = (await caricaModello(DOVE + c.s.modello + '_lontano.glb')).scene.clone(true); if (c.via || c.forme!.intera) return; g.traverse((o) => { o.receiveShadow = true; }); c.forme!.lontano = g; c.nodo.clear(); c.segno = undefined; c.nodo.add(g); }
+    try { const g = (await caricaModello(DOVE + c.s.modello + '_lontano.glb')).scene.clone(true); if (c.via || c.forme!.intera) return; g.traverse((o) => { o.receiveShadow = true; const m = o as THREE.Mesh; if (m.isMesh && c.s.modello.startsWith('vena_')) m.material = daVena(m.material as THREE.MeshStandardMaterial, /metallo/.test(m.name + (m.parent?.name ?? ''))); }); c.forme!.lontano = g; c.nodo.clear(); c.segno = undefined; c.nodo.add(g); }
     catch { this.intera(c); }
   }
   private intera(c: Cosa) { const f = c.forme!; if (f.chiesta) return; f.chiesta = true; void this.vesti(c).then(() => { if (!c.via && !c.segno) { f.intera = c.nodo.children[0]; if (f.lontano) { c.nodo.add(f.lontano); f.lontano.visible = false; } } }); }
@@ -63,17 +78,17 @@ export class Cose {
   private async vesti(c: Cosa, stoffa?: string) {
     this.elenco ??= fetch(DOVE + 'elenco.json').then((r) => (r.ok ? r.json() : [])).catch(() => []); const nome = modelloDi(c.s.modello, await this.elenco); if (!nome || c.via) return;
     try {
-      const g = (await caricaModello(DOVE + nome + '.glb')).scene.clone(true); if (c.via) return; g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const q = m.material as THREE.MeshStandardMaterial; if (stoffa && /stoff/i.test(q.name)) { m.material = q.clone(); (m.material as THREE.MeshStandardMaterial).color.set(stoffa); } });
+      const g = (await caricaModello(DOVE + nome + '.glb')).scene.clone(true); if (c.via) return; g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const q = m.material as THREE.MeshStandardMaterial; if (stoffa && /stoff/i.test(q.name)) { m.material = q.clone(); (m.material as THREE.MeshStandardMaterial).color.set(stoffa); } else if (nome.startsWith('vena_')) m.material = daVena(q, /metallo/.test(m.name + (m.parent?.name ?? ''))); });
       c.nodo.clear(); c.segno = undefined; c.nodo.add(g);
     } catch (e) { console.error('cosa', nome, e); }
   }
   /** il fagotto di cuoio che lascia chi cade, legato con un laccio del colore della rarità */
   private fagotto(r: Rarita) {
     if (!this.sacco) {
-      const p = [[0, 0], [0.15, 0.004], [0.215, 0.04], [0.225, 0.09], [0.19, 0.15], [0.115, 0.195], [0.05, 0.222], [0.075, 0.262], [0.135, 0.3], [0.115, 0.296], [0.03, 0.24], [0, 0.235]].map(([a, b]) => new THREE.Vector2(a, b)), g = new THREE.LatheGeometry(p, 22), a = g.attributes.position as THREE.BufferAttribute, tinte: number[] = [];
+      const p = [[0, 0], [0.13, 0.004], [0.195, 0.05], [0.208, 0.12], [0.178, 0.2], [0.112, 0.262], [0.05, 0.297], [0.066, 0.334], [0.102, 0.378], [0.086, 0.374], [0.03, 0.315], [0, 0.31]].map(([a, b]) => new THREE.Vector2(a, b)), g = new THREE.LatheGeometry(p, 22), a = g.attributes.position as THREE.BufferAttribute, tinte: number[] = [];
       // pieghe che partono dal laccio, bocca sfrangiata, pancia che si adagia da un lato
-      for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), w = Math.atan2(x, z), su = y > 0.23 ? 1 : 0, piega = Math.sin(w * 9 + Math.sin(w * 2)) * (su ? 0.2 : 0.13 * Math.min(1, y * 7)), k = 1 + piega + 0.08 * Math.sin(w * 2 + 1); a.setXYZ(i, x * k + (0.14 - y) * 0.12, y + (su ? 0.03 * Math.sin(w * 5) : 0), z * k * 0.88); const c = (0.72 + piega * 1.7) * (0.55 + Math.min(1, y * 5) * 0.45); tinte.push(c, c * 0.97, c * 0.92); }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3)); g.computeVertexNormals(); this.sacco = g; this.laccio = new THREE.TorusGeometry(0.066, 0.02, 7, 16).rotateX(Math.PI / 2).translate(0.0, 0.22, 0); this.cuoio = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide });
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), w = Math.atan2(x, z), su = y > 0.305 ? 1 : 0, piega = Math.sin(w * 9 + Math.sin(w * 2)) * (su ? 0.2 : 0.13 * Math.min(1, y * 7)), k = 1 + piega + 0.08 * Math.sin(w * 2 + 1); a.setXYZ(i, x * k + (0.14 - y) * 0.12, y + (su ? 0.03 * Math.sin(w * 5) : 0), z * k * 0.88); const c = (0.72 + piega * 1.7) * (0.55 + Math.min(1, y * 5) * 0.45); tinte.push(c, c * 0.97, c * 0.92); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3)); g.computeVertexNormals(); this.sacco = g; this.laccio = new THREE.TorusGeometry(0.066, 0.02, 7, 16).rotateX(Math.PI / 2).translate(0.0, 0.295, 0); this.cuoio = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide });
     }
     let m = this.lacci.get(r); if (!m) { m = new THREE.MeshStandardMaterial({ color: LACCIO[r], roughness: 0.55, emissive: LACCIO[r], emissiveIntensity: r === 'comune' ? 0 : 0.35 }); this.lacci.set(r, m); }
     const s = new THREE.Mesh(this.sacco, this.cuoio!), l = new THREE.Mesh(this.laccio!, m); s.castShadow = true; const g = new THREE.Group(); g.add(s, l); g.scale.setScalar(1.25); return g;

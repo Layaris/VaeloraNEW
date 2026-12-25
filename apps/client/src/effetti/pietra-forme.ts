@@ -108,7 +108,7 @@ export const LEGGI: Record<string, Legge> = {
     } },
 
   // una luna nera in piedi, lucida come vetro, con un cuore di cristallo che galleggia nel suo incavo
-  crepuscolo: { radi: 0.62, livello: 20, tinta: [0.42, 0.40, 1.75], tinta2: [0.85, 0.35, 1.5], A: [0.018, 0.021, 0.046], B: [0.055, 0.060, 0.115], sup: [0.24, 0.35, 0.14, 0.2], segni: [0.12, 0.5, 0, 1.3], posa: [0.03, 0.03, 0.05, 0.2], scia: [0.75, 0.55, 2.0], che: 'notte', asse: [2.72, 0.09],
+  crepuscolo: { radi: 0.62, livello: 20, tinta: [0.42, 0.40, 1.75], tinta2: [0.85, 0.35, 1.5], A: [0.018, 0.021, 0.046], B: [0.055, 0.060, 0.115], sup: [0.36, 0.30, 0.14, 0.2], segni: [0.12, 0.5, 0, 1.3], posa: [0.03, 0.03, 0.05, 0.2], scia: [0.75, 0.55, 2.0], che: 'notte', asse: [2.72, 0.09],
     forma: (o) => {
       o.base.metti(falce(1.72, -205, 62, 1.12, 0.98, 3.1), { p: [0.12, 2.62, 0], r: [0, 0.12, 0.05] }); o.base.metti(falce(1.06, -190, 40, 0.18, 0.30, 6.2), { p: [0.12, 2.68, 0], r: [0, 0.12, 0.05], tipo: 1, caldo: 0.55 }); // filo di luce lungo il bordo interno
       o.base.metti(masso(1.15, 4.4, 5, 0.62), { p: [0, 0.10, 0] }).metti(scheggia(1.7, 0.6, 9.1, 5), { p: [-1.15, -0.2, 0.45], r: [0.1, 1, 0.45] }); o.stacca[0].metti(scheggia(2.1, 0.55, 2.7, 6), { p: [1.35, -0.2, 0.3], r: [0.1, 2, -0.42] }); o.stacca[1].metti(scheggia(1.5, 0.5, 6.3, 5), { p: [-0.3, -0.2, -1.2], r: [-0.4, 0, 0.1] });

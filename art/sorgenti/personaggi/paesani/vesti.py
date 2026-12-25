@@ -20,6 +20,7 @@ def mescola(p, d): p.pesi = {k: np.broadcast_to(np.asarray(w, float), (len(p.v),
 def pesi_corpo(c, p, solo=None, giri=2):
     """Pesi del corpo vicino, sfumati lungo la stoffa."""
     w = c.pesi(p.v)
+    if not solo: w = {k: x for k, x in w.items() if not k.startswith(('thumb', 'index', 'middle', 'ring', 'pinky'))}; t = np.maximum(sum(w.values()), 1e-9); w = {k: x / t for k, x in w.items()}      # la stoffa non segue mai le dita: una mano appoggiata si stacca senza portarsela via
     if solo: 
         w = {k: x for k, x in w.items() if k.startswith(solo)}; t = sum(w.values()); ok = t > .05; w = {k: np.where(ok, x / np.maximum(t, 1e-9), 0) for k, x in w.items()}
         if not ok.all():      # punti vicini ad altre parti del corpo: il peso arriva dai vertici accanto

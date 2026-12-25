@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: famigli teneri ma più veri, corpi e vestiti di Eclissario e Sciamana (gli effetti ci sono già: 22 abilità), persone del Borgo e mantello, voti del revisore, prove complete, video finali. I suoni sono della parte A dal 25/12 (docs/38). Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32). La pull request 1 è unita, la 2 aspetta che lo scriva lui.
+**Prossimo passo**: finiti e nel gioco Eclissario e Sciamana (corpi, armi, mosse, 22 abilità), dieci famigli, Borgo vivo, mantello, pugnali e reazioni dei mostri. In corso il giro di rifiniture dopo il voto 29 (ginocchiere, mantello, musi dei famigli); poi nuovo voto, prove complete, video finali. I suoni sono della parte A dal 25/12 (docs/38). Le pull request 1 e 2 sono unite: un lavoro nuovo della parte B vuole una pull request nuova e un sì nuovo di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -98,6 +98,8 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Giro 28: approvati | creazione 88, pesante Guerriera 88 / Ninja 87 / Ninja donna 86, cavaliere 87, arco 89, pesca 89, sfida 85, ballo in due 86, bagliore 89, Pietre Crepuscolo 88, Zanna 87, Veleno 86, Brace 85 | bordi bianchi uguali sulla pesante del Ninja, poca armatura di spalle |
 | 25/12/2026 | Giro 28: respinti | Pietre Osso 80, Ferro 80, Tuono e Tormenta 84, rottura 84, effetti Ninja 84, mosse con la spada 82 e con l'arco 82, raccolta 81, piccone 80, abbraccio 81, folla da vicino 68 (da lontano 86) | tutti rifatti dopo il voto, da rivotare |
 | 25/12/2026 | Suoni (92, da registrazioni CC0) | li giudica Daniele a orecchio | Claude misura forza, durata e toni, non sente |
+| 25/12/2026 | Giro 29: approvati | arco del Ninja 86, Pietre 86 | falde rigide in ginocchio, triangolini sulla luna |
+| 25/12/2026 | Giro 29: respinti | maghi 78, maghi in caccia 75, pugnali e lupi 80, mantello 66, Borgo 79, famigli 78, spada del Ninja 78, Guerriera 80, guardia 83, mestieri 74, gesti 76, folla di mezzo 77 | ginocchiere staccate, stoffa bucata, effetti sopra i corpi, sorrisi disegnati ai famigli; effetti, vene e lupi caduti rifatti dopo il voto. La fascia bianca all'orizzonte erano pezzi di terra lontana non ancora arrivati: ora sotto c'è aria azzurra |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

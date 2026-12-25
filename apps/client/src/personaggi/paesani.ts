@@ -4,6 +4,9 @@ import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import { caricaMappa, PERSONE_BORGO } from '@vaelora/mappe';
 import { arricchisci, caricaModello } from '../grafica/carica.ts';
 import { dopo as poi } from '../grafica/dopo.ts';
+import { Cammino } from './giri.ts';
+import { GIRI_PAESANI } from './giri-paesani.ts';
+import { Gonna } from './gonna.ts';
 import { MOSSE_PAESANI } from './mosse-paesani.ts';
 
 export interface OpzioniPaesani { qualita?: string; evento?: (nome: string, posizione: THREE.Vector3) => void }
@@ -16,17 +19,25 @@ export interface Paesani {
   testa(id: string): THREE.Vector3;
   /** Chiamata nell'istante giusto: 'martello' quando il ferro tocca l'incudine. */
   evento?: (nome: string, posizione: THREE.Vector3) => void;
+  /** Quanti giocatori ci sono attorno: con la piazza piena la gente parte da un livello più leggero. Lo scrive main.ts. */
+  folla: number;
+  /** Chi gira per il Borgo (vuoto finché non è arrivato). */
+  readonly cammini: readonly Cammino[];
 }
 
 export const DOVE = '/modelli/personaggi/paesani_';
 /** Si muovono a ogni fotogramma, si muovono, si vedono: fin dove, in metri. */
 const SCIOLTI = 22, VIVI = 75;
-/** Per qualità: fin dove arriva ogni livello di dettaglio (metri dalla camera), fin dove dall'eroe l'ombra è vera, con quale livello si disegna l'ombra, fin dove le persone si vedono (negli ultimi tre metri svaniscono a retino). Oltre l'ombra vera c'è la macchia morbida sotto i piedi. */
+/** Per qualità: fin dove arriva ogni livello di dettaglio (metri dalla camera), fin dove dall'eroe l'ombra è vera, con quale livello si disegna l'ombra, fin dove le persone si vedono (negli ultimi tre metri svaniscono a retino), in quanti possono avere insieme il primo livello (13.800 triangoli) e in quanti quando la piazza è piena, quanti camminano per il Borgo. Oltre l'ombra vera c'è la macchia morbida sotto i piedi. */
 const REGOLE = {
-  bassa: { livelli: [4, 8, 17], ombra: 0, formaOmbra: 3, fino: 30 }, media: { livelli: [6, 12, 26], ombra: 8, formaOmbra: 3, fino: 35 },
-  alta: { livelli: [8, 17, 32], ombra: 30, formaOmbra: 3, fino: 90 }, ultra: { livelli: [14, 28, 50], ombra: 80, formaOmbra: 1, fino: 150 },
+  bassa: { livelli: [3.2, 7.5, 16], ombra: 0, formaOmbra: 3, fino: 30, pieni: 1, pieniFolla: 0, giri: 3 }, media: { livelli: [5, 10, 22], ombra: 8, formaOmbra: 3, fino: 35, pieni: 2, pieniFolla: 0, giri: 4 },
+  alta: { livelli: [8, 17, 32], ombra: 30, formaOmbra: 3, fino: 90, pieni: 4, pieniFolla: 1, giri: 4 }, ultra: { livelli: [14, 28, 50], ombra: 80, formaOmbra: 1, fino: 150, pieni: 8, pieniFolla: 4, giri: 4 },
 };
 type Regola = (typeof REGOLE)['alta'];
+/** Da quanti giocatori attorno la piazza conta come piena. */
+const PIENA = 12, STRAPIENA = 60;
+/** Quanto si riposa tra un'attività ampia e l'altra (secondi: da, a), quanto dura il passaggio, quanto spesso ne attacca subito un'altra. Così nessuno resta nello stesso gesto più di una decina di secondi e nessuno va a tempo con il vicino. */
+const VITA = { riposo: [2.2, 5.5], passaggio: 0.55, attacca: 0.35 };
 
 /** Stoffa, capelli e cuoio non brillano come plastica: più sono ruvidi, meno riflettono (di taglio, al sole, sembravano d'argento). */
 const OPACO = `#include <lights_physical_fragment>
@@ -65,6 +76,8 @@ const RETINO = `if (vVede < .999) { ivec2 b = ivec2(gl_FragCoord.xy) & 3; int k 
 function coperta(p: { x: number; z: number }, eroe: { x: number; z: number }, cam: { x: number; z: number }): boolean {
   const ax = cam.x - eroe.x, az = cam.z - eroe.z, qx = p.x - eroe.x, qz = p.z - eroe.z, t = (qx * ax + qz * az) / Math.max(ax * ax + az * az, 0.01), u = Math.min(1, Math.max(0, t)); return Math.hypot(p.x - cam.x, p.z - cam.z) < CORRIDOIO.cameraFuori || (t > CORRIDOIO.da && Math.hypot(qx - ax * u, qz - az * u) < CORRIDOIO.fuori);
 }
+/** Il buio cotto sotto falde e grembiuli vale a persona ferma: quando la falda si sposta il calzone non deve sembrare un buco nero. */
+const CHIUSO = THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity + 1.0;', '* aoMapIntensity + 1.0; ambientOcclusion = mix(ambientOcclusion, .42 + .58 * ambientOcclusion, step(.5, vMapUv.x));');
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
 /** Cotto dal fuoco: busto, volto e mani stanno nello stesso quadro e prendono la stessa tinta; gli abiti no. */
 const PELLE_FABBRO = 0xf7ede6;
@@ -73,8 +86,8 @@ export function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta === PELLE_FABBRO ? 0xffffff : tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
   const lampo = (m.userData.lampo = { value: 0 }), nasce = (m.userData.nasce = { value: 1 }); /* 0..1: chi arriva a gioco avviato si compone a retino */
-  m.onBeforeCompile = (x) => { x.uniforms.uLampo = lampo; x.uniforms.uNasce = nasce; x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.uniforms.uEroe = eroeOra; x.uniforms.uFino = finoOra; x.vertexShader = 'uniform vec3 uEroe; uniform float uFino; uniform float uNasce; varying float vVede;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VEDE); x.fragmentShader = 'varying float vVede; uniform float uLampo; uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <clipping_planes_fragment>', RETINO).replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-undici'; return m;
+  m.onBeforeCompile = (x) => { x.uniforms.uLampo = lampo; x.uniforms.uNasce = nasce; x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.uniforms.uEroe = eroeOra; x.uniforms.uFino = finoOra; x.vertexShader = 'uniform vec3 uEroe; uniform float uFino; uniform float uNasce; varying float vVede;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VEDE); x.fragmentShader = 'varying float vVede; uniform float uLampo; uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <clipping_planes_fragment>', RETINO).replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO).replace('#include <aomap_fragment>', CHIUSO); };
+  m.customProgramCacheKey = () => 'paesani-dodici'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -110,7 +123,7 @@ class Scintille {
 }
 
 /** Chi passa vicino viene guardato: da che distanza (metri dall'eroe) comincia e smette, fin dove gira la testa rispetto al corpo (radianti: 50 gradi), quanto ancora ci mettono gli occhi, oltre quale angolo l'eroe è alle spalle e si lascia andare. Si calcola solo per chi è entro 'costo' metri dalla camera. */
-const SGUARDO = { entra: 6, esce: 6.8, lato: 0.873, alto: 0.32, occhiLato: 0.36, occhiAlto: 0.17, occhiGiu: 0.44, dietro: 2.0, costo: 20 };
+const SGUARDO = { entra: 7, esce: 8, lato: 0.873, alto: 0.32, occhiLato: 0.36, occhiAlto: 0.17, occhiGiu: 0.44, dietro: 2.0, costo: 20 };
 const versoZero = (v: number, m: number) => Math.max(-m, Math.min(m, v)), giraVerso = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), dolce = (dt: number, t: number) => 1 - Math.exp(-dt / t);
 /** Testa, collo, occhi e palpebre sopra il gesto che la persona sta facendo: seguono l'eroe dopo un attimo, tornano piano al lavoro, e intanto gli occhi si muovono da soli. Nessun oggetto nuovo a ogni passo. */
 class Sguardo {
@@ -129,7 +142,7 @@ class Sguardo {
     this.radice.getWorldQuaternion(S.B); S.Q.premultiply(S.B).multiply(S.P.copy(S.B).invert()); o.parent!.getWorldQuaternion(S.P); S.Q.multiply(S.P); S.Q.premultiply(S.P.invert()); o.quaternion.premultiply(S.Q); o.updateMatrixWorld(true);
   }
   /** occupato: 0 = libero di guardare, 1 = ha gli occhi sul lavoro. */
-  aggiorna(dt: number, eroe: { x: number; z: number }, dEroe: number, vicino: boolean, occupato: number) {
+  aggiorna(dt: number, eroe: { x: number; z: number }, dEroe: number, vicino: boolean, occupato: number, alPezzo = true) {
     this.toccato = true; this.puroCapo.copy(this.capo.quaternion); if (this.collo) this.puroCollo.copy(this.collo.quaternion); const S = Sguardo, G = SGUARDO;
     this.capo.getWorldPosition(S.D); const p = this.radice.position, giro = this.radice.rotation.y, versoEroe = giraVerso(Math.atan2(eroe.x - S.D.x, eroe.z - S.D.z) - giro), su = Math.atan2(p.y + 1.62 - S.D.y - 0.06, Math.max(0.8, dEroe)), alta = S.D.y - p.y + 0.06, hx = S.D.x, hz = S.D.z;
     // si accorge dell'eroe dopo un attimo: prima gli occhi, poi la testa; quando smette, torna piano al suo lavoro
@@ -139,7 +152,7 @@ class Sguardo {
     this.capo.getWorldQuaternion(S.B); S.D.set(0, 0, 1).applyQuaternion(S.B); const ora = giraVerso(Math.atan2(S.D.x, S.D.z) - giro), oraAlto = Math.asin(versoZero(S.D.y, 1));
     if (this.w < 0.01) { this.lato = versoZero(ora, G.lato); this.alto = oraAlto; } if (this.guarda) { this.lato += (versoZero(versoEroe, G.lato) - this.lato) * dolce(dt, 0.26); this.alto += (versoZero(su, G.alto) - this.alto) * dolce(dt, 0.26); }      // direzioni nel sistema del corpo: il limite vale qualunque gesto stia facendo
     // chi ha un lavoro preciso tiene il viso sul pezzo anche mentre il corpo si muove
-    let vOpera = 0, aOpera = 0; const fa = this.opera ? occupato : 0; if (this.opera) { const o = this.opera, c = Math.cos(giro), s = Math.sin(giro), x = p.x + o.x * c + o.z * s - hx, z = p.z - o.x * s + o.z * c - hz; vOpera = giraVerso(Math.atan2(x, z) - giro) - ora; aOpera = Math.atan2(o.y - alta, Math.hypot(x, z)) - oraAlto; this.lLato += (versoZero(vOpera, 0.4) * 0.7 * fa - this.lLato) * dolce(dt, 0.16); this.lAlto += (versoZero(aOpera, 0.4) * 0.6 * fa - this.lAlto) * dolce(dt, 0.16); }
+    let vOpera = 0, aOpera = 0; const fa = this.opera && alPezzo ? occupato : 0; if (this.opera) { const o = this.opera, c = Math.cos(giro), s = Math.sin(giro), x = p.x + o.x * c + o.z * s - hx, z = p.z - o.x * s + o.z * c - hz; vOpera = giraVerso(Math.atan2(x, z) - giro) - ora; aOpera = Math.atan2(o.y - alta, Math.hypot(x, z)) - oraAlto; this.lLato += (versoZero(vOpera, 0.4) * 0.7 * fa - this.lLato) * dolce(dt, 0.16); this.lAlto += (versoZero(aOpera, 0.4) * 0.6 * fa - this.lAlto) * dolce(dt, 0.16); }
     const a = (this.lato - ora) * this.w + this.lLato, b = (this.alto - oraAlto) * 0.7 * this.w + this.lAlto; if (Math.abs(a) + Math.abs(b) > 0.002) { if (this.collo) this.gira(this.collo, a * 0.38, b * 0.3, ora); this.gira(this.capo, a * (this.collo ? 0.62 : 1), b * (this.collo ? 0.7 : 1), ora + (this.collo ? a * 0.38 : 0)); }
     if (!this.occhi.length || !vicino) return;
     // piccoli salti degli occhi: ampi quando si guarda attorno, appena accennati quando fissa l'eroe o il ferro
@@ -162,12 +175,13 @@ class Paesano {
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
   private apriBraccio() {
     if (!this.braccio.length) return; const [spalla, gomito, mano] = this.braccio, P = Paesano; this.braccio.forEach((o, i) => { (this.bPuro[i] ??= new THREE.Quaternion()).copy(o.quaternion); });
-    this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); this.fermo.setEffectiveTimeScale(THREE.MathUtils.lerp(RITMO_FABBRO.basso, RITMO_FABBRO.alto, THREE.MathUtils.smoothstep(alto, 1.12, 1.5))); if (k < 0.01) return;
+    if (this.adesso !== this.fermo) return; this.radice.updateMatrixWorld(true); const alto = mano.matrixWorld.elements[13] - this.radice.position.y, k = THREE.MathUtils.smoothstep(alto, 1.38, 1.68); this.fermo.setEffectiveTimeScale(THREE.MathUtils.lerp(RITMO_FABBRO.basso, RITMO_FABBRO.alto, THREE.MathUtils.smoothstep(alto, 1.12, 1.5))); if (k < 0.01) return;
     for (const [o, [x, z]] of [[spalla, APRE.spalla], [gomito, APRE.gomito], [mano, APRE.polso]] as const) { this.radice.getWorldQuaternion(P.A); P.B.setFromEuler(P.E.set(x * k, 0, z * k)).premultiply(P.A).multiply(P.A.invert()); o.parent!.getWorldQuaternion(P.A); P.B.multiply(P.A).premultiply(P.A.invert()); o.quaternion.premultiply(P.B); o.updateMatrixWorld(true); }
   }
-  radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh;
+  radice = new THREE.Group(); private misto: THREE.AnimationMixer; private fermo: THREE.AnimationAction; private ciao: THREE.AnimationAction; private maglia!: THREE.SkinnedMesh; private opere: THREE.AnimationAction[] = []; private passi?: THREE.AnimationAction; private gonna?: Gonna;
+  /** L'attività ampia in corso; tra una e l'altra resta 'fermo'. */ private opera?: THREE.AnimationAction; private ultima = -1; private riposo = 1 + Math.random() * 4; private primaOpera = 0; private numero = 0; /** solo per chi gira */ cammino?: Cammino; /** quanti livelli più leggero deve partire, deciso ogni passo da chi conta la gente */ sotto = 0; /** con la piazza strapiena i livelli leggeri arrivano prima */ stringe = 1;
   private tCiao = -1; private sospeso = 0; private capo: THREE.Object3D; private alto: number; private prima = 0; private livello = 0; private ferro?: THREE.Mesh; private casa?: THREE.Vector3; private colpo?: THREE.Vector3; private sguardo: Sguardo;
-  constructor(public id: string, private tipo: string, modello: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mat: THREE.Material, fase: number, private regola: Regola, ritmo = 1) {
+  constructor(public id: string, private tipo: string, modello: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, mat: THREE.Material, fase: number, private regola: Regola, private ritmo = 1) {
     const corpo = modello.scene; this.radice.add(corpo); this.radice.name = `paesano_${id}`; const dati = MOSSE_PAESANI[tipo];
     corpo.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) this.maglia = o as THREE.SkinnedMesh; });
     const m = this.maglia, livelli = m.userData.livelli as [number, number][]; m.material = mat; m.receiveShadow = true; m.castShadow = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.6);
@@ -180,31 +194,51 @@ class Paesano {
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.022, 0.012, 0.15, 1, 1, 8), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.15 + 0.5, 0, 1), k = u * u * u * u; c.set([0.028 + 1.05 * k, 0.022 + 0.26 * k * u, 0.020 + 0.03 * k], i * 3); }
       g.setAttribute('color', new THREE.BufferAttribute(c, 3)); this.ferro = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); this.ferro.position.set(q[0], q[1], q[2]); this.ferro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(a[0], a[1], a[2])); corpo.getObjectByName('hand_l')?.add(this.ferro); this.colpo = new THREE.Vector3(...(dati.colpo as [number, number, number]));
     }
+    if (tipo.startsWith('guardia')) { Gonna.sciogli(this.maglia); this.gonna = new Gonna(this.maglia); }
     if (tipo === 'fabbro') this.braccio = ['upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => corpo.getObjectByName(n)!); this.misto = new THREE.AnimationMixer(corpo); const clip = (n: string) => THREE.AnimationClip.findByName(modello.animations, n)!;
     this.fermo = this.misto.clipAction(clip('fermo')); this.fermo.play(); this.fermo.setEffectiveTimeScale(ritmo); this.fermo.time = fase * dati.mosse.fermo.durata; this.prima = this.fermo.time;
     this.ciao = this.misto.clipAction(clip('saluto')); this.ciao.setLoop(THREE.LoopOnce, 1); this.ciao.clampWhenFinished = true; this.misto.update(0);
   }
-  saluta() { if (this.tCiao >= 0) return; this.tCiao = 0; this.ciao.reset().play(); this.fermo.crossFadeTo(this.ciao, 0.35, false); }
+  /** Le attività ampie arrivano a gioco avviato: prima c'è solo il gesto di sempre. */
+  impara(clip: THREE.AnimationClip[]) {
+    for (const c of clip) { const a = this.misto.clipAction(c); if (c.name === 'cammina') { this.passi = a; a.play(); a.setEffectiveWeight(0); a.setEffectiveTimeScale(0); continue; } a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; this.opere.push(a); }
+  }
+  private get adesso() { return this.tCiao >= 0 ? this.ciao : (this.opera ?? this.fermo); }
+  private passa(a: THREE.AnimationAction, t: number) { const da = this.adesso; if (da === a) return; a.reset().play(); a.setEffectiveWeight(1); da.crossFadeTo(a, t, false); }
+  private vai(i: number, t = VITA.passaggio) { const a = this.opere[i]; if (!a) return; this.passa(a, t); this.tCiao = -1; this.opera = a; this.ultima = i; this.primaOpera = 0; a.setEffectiveTimeScale(0.94 + Math.random() * 0.12); }
+  private torna(t = VITA.passaggio) { this.passa(this.fermo, t); this.fermo.setEffectiveTimeScale(this.ritmo); this.opera = undefined; this.tCiao = -1; this.prima = this.fermo.time; this.riposo = VITA.riposo[0] + Math.random() * (VITA.riposo[1] - VITA.riposo[0]); if (this.tipo === 'fabbro') this.riposo += 9; }
+  /** Fa un gesto per nome; null = torna tranquillo. */
+  fai(nome: string | null) { if (nome === 'saluto') this.saluta(); else if (nome?.startsWith('opera')) this.vai(+nome.slice(5) - 1); else if (this.adesso !== this.fermo) this.torna(); }
+  saluta() { if (this.tCiao >= 0) return; this.passa(this.ciao, 0.35); this.opera = undefined; this.tCiao = 0; }
   testa(v: THREE.Vector3) { this.capo.getWorldPosition(v); v.y += this.alto + 0.06; return v; }
+  /** Le altre mosse prendono quello che la camminata lascia. */
+  private resto(k: number) { this.fermo.weight = this.ciao.weight = k; for (const a of this.opere) a.weight = k; }
   /** d: metri dalla camera; eroe: dove sta il giocatore; dEroe: quanto è lontano. */
-  aggiorna(dt: number, d: number, eroe: { x: number; z: number }, cam: { x: number; z: number }, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento']) {
+  aggiorna(dt: number, d: number, eroe: { x: number; z: number }, cam: { x: number; z: number }, dEroe: number, giro: number, macchie: Macchie, scintille: Scintille, evento?: Paesani['evento'], mira: { x: number; z: number } = eroe, dMira = dEroe) {
     this.radice.visible = d < this.regola.fino; if (!this.radice.visible) return;
-    const R = this.regola.livelli; let l = 0; while (l < 3 && d > R[l] + (this.livello <= l ? 0.8 : 0)) l++; this.livello = l; if (this.ferro) { this.casa ??= this.radice.position.clone(); this.ferro.visible = d < 32 && !coperta(this.casa, eroe, cam) && this.casa.distanceToSquared(this.radice.position) < 0.25; }
+    const R = this.regola.livelli; let l = 0; while (l < 3 && d > R[l] * this.stringe + (this.livello <= l ? 0.8 : 0)) l++; this.livello = Math.max(l, this.sotto); if (this.ferro) { this.casa ??= this.radice.position.clone(); this.ferro.visible = d < 32 && !coperta(this.casa, eroe, cam) && this.casa.distanceToSquared(this.radice.position) < 0.25; }
     const vera = dEroe < this.regola.ombra + (this.maglia.castShadow ? 0.8 : 0); this.maglia.castShadow = vera; if (!vera && d < 60) macchie.metti(this.radice);
     if (d > VIVI) return; this.sospeso += dt; if (d > SCIOLTI && giro % (d > 45 ? 4 : 2)) return; const passo = Math.min(this.sospeso, 0.25); this.sospeso = 0; const m = MOSSE_PAESANI[this.tipo].mosse;
-    if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) { this.tCiao = -1; this.fermo.reset().play(); this.fermo.time = 0; this.prima = 0; this.ciao.crossFadeTo(this.fermo, 0.4, false); } }
-    this.sguardo.rimetti(); this.rimettiBraccio(); this.misto.update(passo); this.apriBraccio();
-    if (d < SGUARDO.costo) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
-      const u = this.fermo.time, occupato = this.tCiao >= 0 ? 0.75 : this.colpo ? 1 - THREE.MathUtils.smoothstep(u, 4.1, 4.6) * (1 - THREE.MathUtils.smoothstep(u, 5.5, 5.95)) : 0; this.sguardo.aggiorna(passo, eroe, dEroe, d < 14, occupato);
+    const via = this.cammino;
+    if (this.tCiao >= 0) { this.tCiao += passo; if (this.tCiao > m.saluto.durata - 0.4) this.torna(0.4); }
+    else if (this.opera) { if (this.opera.time > this.opera.getClip().duration - 0.5) { if (!via && this.opere.length > 1 && this.tipo !== 'fabbro' && Math.random() < VITA.attacca) this.vai((this.ultima + 1) % this.opere.length); else this.torna(); } }
+    else if (!via && this.opere.length) { this.riposo -= passo; const pausa = this.tipo !== 'fabbro' || (this.fermo.time > 4.5 && this.fermo.time < 5.6); if (this.riposo <= 0 && pausa) this.vai(this.ultima < 0 ? Math.floor(Math.random() * this.opere.length) : (this.ultima + (Math.random() < 0.8 ? 1 : 0)) % this.opere.length); }
+    if (via && this.passi) {      // il piede e la strada vanno insieme: il peso della camminata è proprio la velocità
+      if (via.numero !== this.numero) { this.numero = via.numero; this.fai(via.gesto); } const w = via.passo; this.passi.setEffectiveWeight(w); this.passi.setEffectiveTimeScale(w > 0.01 ? 1 : 0); this.resto(1 - w);
     }
-    if (this.tCiao < 0) { const t = this.fermo.time; for (const [q, nome] of m.fermo.eventi) if (this.prima <= t ? q > this.prima && q <= t : q > this.prima || q <= t) { const o = this.radice.localToWorld((this.colpo ?? new THREE.Vector3(0, 1, 0)).clone()); if (nome === 'martello' && d < 32) scintille.colpo(o, this.radice.rotation.y); evento?.(nome, o); } this.prima = t; }
+    this.sguardo.rimetti(); this.rimettiBraccio(); this.gonna?.rimetti(); this.misto.update(passo); this.gonna?.segui(); this.apriBraccio();
+    if (d < SGUARDO.costo) {      // il fabbro alza gli occhi solo nella pausa, a martello basso; chi saluta finisce il suo cenno
+      const u = this.fermo.time, occupato = this.tCiao >= 0 ? 0.75 : this.opera ? 0.5 : via && via.passo > 0.5 ? 0.25 : this.colpo ? 1 - THREE.MathUtils.smoothstep(u, 4.1, 4.6) * (1 - THREE.MathUtils.smoothstep(u, 5.5, 5.95)) : 0; this.sguardo.aggiorna(passo, mira, dMira, d < 14, occupato, !this.opera);
+    }
+    if (this.opera) { const t = this.opera.time; for (const [q, nome] of MOSSE_PAESANI[this.tipo].vive?.[this.opera.getClip().name]?.eventi ?? []) if (q > this.primaOpera && q <= t) evento?.(nome, this.radice.localToWorld(new THREE.Vector3(0, 0.1, 0.9))); this.primaOpera = t; }
+    else if (this.tCiao < 0) { const t = this.fermo.time; for (const [q, nome] of m.fermo.eventi) if (this.prima <= t ? q > this.prima && q <= t : q > this.prima || q <= t) { const o = this.radice.localToWorld((this.colpo ?? new THREE.Vector3(0, 1, 0)).clone()); if (nome === 'martello' && d < 32) scintille.colpo(o, this.radice.rotation.y); evento?.(nome, o); } this.prima = t; }
   }
 }
 
 export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = {}): Promise<Paesani> {
   const mappa = caricaMappa('valle_lumeria'); const trame = await caricaModello(DOVE.replace('/modelli/', '/modelli/leggeri/') + 'trame.glb'); poi(async () => arricchisci(trame.scene, (await caricaModello(DOVE + 'trame.glb')).scene)); // si entra con i quadri a metà, quelli interi arrivano a gioco avviato
   const tutti = new Map<string, Paesano>(); const V = new THREE.Vector3(), Z = new THREE.Vector3(); let giro = 0;
-  const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = PERSONE_BORGO, macchie = new Macchie(gente.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti); finoOra.value = regola.fino;
+  const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = PERSONE_BORGO, macchie = new Macchie(gente.length + GIRI_PAESANI.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti); finoOra.value = regola.fino;
   /** Prima serie: chi si vede appena si entra, con il suo quadro di colori. Seconda e terza (missioni e mestieri): un quadro a testa, si caricano a gioco già partito. */
   const nascenti: { a: Paesano; nuovo: THREE.Material; vero: THREE.Material }[] = [];
   const metti = (serie: number, trame: THREE.Object3D) => { const tinte = new Map<number, THREE.Material>(), materiale = (t = 0xffffff) => { let m = tinte.get(t); if (!m) { m = preparaMateriale(trame, t); tinte.set(t, m); } return m; }; return Promise.all(gente.map(async (p, i) => {
@@ -218,13 +252,28 @@ export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = 
   await metti(1, trame.scene);
   /** I quadri che arrivano dopo, uno per volta: [serie, lettera del file]. */
   const dopo = ([[2, 'b'], [3, 'c']] as const).filter(([n]) => gente.some((p) => MOSSE_PAESANI[p.modello]?.serie === n));
+  const cammini: Cammino[] = [], girano: Paesano[] = [], arrivati = new Map<string, Promise<unknown>>();
+  /** Le attività ampie di chi c'è già: un file di sole mosse per modello, uno per volta. */
+  const vivi = async () => { for (const p of gente) { const a = tutti.get(p.id), m = MOSSE_PAESANI[p.modello]?.come ?? p.modello; if (!a || arrivati.has(p.id)) continue; const c = caricaModello(`${DOVE}vive_${m}.glb`).then((g) => a.impara(g.animations.filter((q) => q.name !== 'cammina'))).catch((e) => console.error('paesani, attività', m, e)); arrivati.set(p.id, c); await c; } };
+  /** Chi gira: gli stessi modelli con abiti di un altro colore. Senza ostacolo e senza missioni: ci si passa accanto. */
+  const inGiro = async () => { for (const [i, g] of GIRI_PAESANI.slice(0, regola.giri).entries()) try {
+    const lettera = { 1: '', 2: '_b', 3: '_c' }[MOSSE_PAESANI[g.modello].serie ?? 1], [corpo, mosse, quadro] = await Promise.all([caricaModello(`${DOVE}${g.modello}.glb`), caricaModello(`${DOVE}vive_${g.modello}.glb`), caricaModello(`${DOVE}trame${lettera}.glb`)]), colore = parseInt(g.tinta.slice(1), 16), vero = preparaMateriale(quadro.scene, colore), nuovo = preparaMateriale(quadro.scene, colore); (nuovo.userData.nasce as { value: number }).value = 0;
+    const a = new Paesano(g.id, g.modello, { scene: clonaScheletro(corpo.scene), animations: corpo.animations }, nuovo, 0.3 * i, regola), c = new Cammino(g, MOSSE_PAESANI[g.modello].vive!.cammina.passo!, (0.17 + 0.29 * i) % 1); a.impara(mosse.animations); a.cammino = c; cammini.push(c); girano.push(a); a.radice.position.set(c.x, mappa.altezza(c.x, c.z), c.z); a.radice.rotation.y = c.dir; scena.add(a.radice); tutti.set(g.id, a); nascenti.push({ a, nuovo, vero });
+  } catch (e) { console.error('paesani, giro', g.id, e); } };
+  /** Chi sta fermo guarda chi gli passa davanti; chi cammina guarda chi incontra. L'eroe vicino viene prima di tutti. */
+  const mira = (a: Paesano, eroe: { x: number; z: number }, dEroe: number): [{ x: number; z: number }, number] => { if (a.cammino?.guarda) return [a.cammino.guarda, 1.5]; if (dEroe < 4.5) return [eroe, dEroe]; let m = eroe, d = dEroe; const p = a.radice.position; for (const c of cammini) { if (c === a.cammino) continue; const q = Math.hypot(c.x - p.x, c.z - p.z); if (q < Math.min(d, 6)) { m = c; d = q; } } return [m, d]; };
+  const vicini: { a: Paesano; d: number }[] = [];
   const arriva = async () => { for (const [n, l] of dopo) await caricaModello(DOVE + `trame_${l}.glb`).then((t) => metti(n, t.scene)).catch((e) => console.error('paesani, serie', n, e)); }; if (dopo.length) poi(arriva, true);
+  poi(vivi); poi(inGiro); poi(vivi); /* la seconda volta per chi è arrivato nel frattempo */
   const r: Paesani = {
-    evento: opzioni.evento,
+    evento: opzioni.evento, folla: 0, cammini,
     aggiorna(dt, _tempo, camera, eroe) {
       giro++; for (let i = nascenti.length; i--;) { const n = nascenti[i], q = n.nuovo.userData.nasce as { value: number }; if (n.a.radice.visible) q.value = Math.min(1, q.value + dt / 0.8); if (q.value < 1) continue; n.a.radice.traverse((o) => { const m = o as THREE.Mesh; if (m.material === n.nuovo) m.material = n.vero; }); n.nuovo.dispose(); nascenti.splice(i, 1); }
       camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } eroeOra.value.set(eroe.x, 0, eroe.z); let k = 0; macchie.inizia();
-      for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), eroe, Z, Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
+      Cammino.incontri(cammini); for (const a of girano) { const c = a.cammino!, p = a.radice.position; c.aggiorna(Math.min(dt, 0.1), eroe, cammini); p.set(c.x, mappa.altezza(c.x, c.z), c.z); a.radice.rotation.y = c.dir; }
+      // il primo livello è solo per i più vicini alla camera, in pochi; con la piazza piena per nessuno (o quasi)
+      vicini.length = 0; for (const a of tutti.values()) { const d = a.radice.position.distanceTo(Z); if (d < regola.livelli[0] + 1) vicini.push({ a, d }); a.sotto = 0; a.stringe = r.folla >= STRAPIENA ? 0.72 : 1; } vicini.sort((a, b) => a.d - b.d); const pieni = r.folla >= PIENA ? regola.pieniFolla : regola.pieni; for (let i = pieni; i < vicini.length; i++) vicini[i].a.sotto = 1;
+      for (const a of tutti.values()) { const p = a.radice.position, dE = Math.hypot(p.x - eroe.x, p.z - eroe.z), [m, dM] = mira(a, eroe, dE); a.aggiorna(dt, p.distanceTo(Z), eroe, Z, dE, giro + k++, macchie, scintille, r.evento, m, dM); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
     },
     saluta(id) { tutti.get(id)?.saluta(); },
     testa(id) { const a = tutti.get(id); if (a) return a.testa(new THREE.Vector3()); const p = gente.find((q) => q.id === id); return p ? new THREE.Vector3(p.x, mappa.altezza(p.x, p.z) + (MOSSE_PAESANI[p.modello]?.testa ?? 1.75) + 0.06, p.z) : new THREE.Vector3(); },

@@ -8,7 +8,9 @@ import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
 import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
-import { Molle } from './molle';
+import { cuciTeli, Molle } from './molle';
+import { Ginocchia } from './ginocchia.ts';
+import { Mantello, taglia, type Taglio } from './mantello.ts';
 import { Passaggio } from './passaggio.ts';
 export { conFattezze } from './fattezze.ts';
 import { caricaTagli } from './tagli.ts';
@@ -24,18 +26,22 @@ const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5; 
 export interface ModelloPersonaggio { id: string; /** le fattezze scelte, se non sono le prime */ viso?: Fattezze; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** il corredo con cui nasce, se non è la sciabola */ base?: Corredo; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void>; /** scarica subito il livello da vicino */ subito?(): Promise<void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
-/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
-export const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f'] as const; export type Corpo = (typeof CORPI)[number];
-const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', guerriera: 'guerriero_mosse', ninja: 'guerriero_mosse_pugnali', ninja_f: 'guerriero_mosse_pugnali' };
+/** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti (la Guerriera ha tre ossa in più per la coda; le donne hanno clavicole e braccia più corte, le mosse sono solo rotazioni). L'Eclissario nasce con la sua spada, la Sciamana con il ventaglio (arma in NASCE). Il Ninja, uomo o donna, nasce con i due pugnali e con le loro mosse: guardia, passo e corsa bassa sono i suoi. */
+export const CORPI = ['guerriero', 'guerriera', 'ninja', 'ninja_f', 'eclissario', 'eclissario_f', 'sciamana', 'sciamana_f'] as const; export type Corpo = (typeof CORPI)[number];
+/** chi non nasce con la sciabola: ferro, file e tabella delle mosse */
+const PUGNALI = { ferro: 'pugnali', corredo: 'pugnali', mosse: 'guerriero_mosse_pugnali', dati: () => import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) } as const,
+  LUNA = { ferro: 'spada_luna', corredo: 'spada_luna', mosse: 'guerriero_mosse_eclissario', dati: () => import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) } as const, VENTAGLIO = { ferro: 'ventaglio', corredo: 'ventaglio', mosse: 'guerriero_mosse_ventaglio', dati: () => import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) } as const;
+const NASCE: Partial<Record<Corpo, typeof PUGNALI | typeof LUNA | typeof VENTAGLIO>> = { ninja: PUGNALI, ninja_f: PUGNALI, eclissario: LUNA, eclissario_f: LUNA, sciamana: VENTAGLIO, sciamana_f: VENTAGLIO };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
+/** col mantello addosso i foderi dei pugnali, di traverso sui reni, restano sotto e non si disegnano: i manici lo bucherebbero */ const SOTTO_IL_PANNO = /^(foderi|pugnale)/;
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e texture. */
 export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    const due = id === 'ninja' || id === 'ninja_f' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
-    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due, caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
+    const n = NASCE[id];
+    p = Promise.all([arrivaCorpo(DOVE, id, n?.mosse ?? 'guerriero_mosse', n?.ferro ?? 'sciabola', vicino, rifinisci), n?.dati(), caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, n!.corredo) : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;
@@ -120,6 +126,7 @@ function gamba(p: Piede, meta: THREE.Vector3) {
 /** da dare a impugna() quando in mano non c'è niente */
 export const MANO = 'mano';
 
+/** tagli del mantello già fatti, uno per corpo e per armatura */ const tagliati = new Map<string, Taglio>();
 export class Personaggio {
   readonly radice = new THREE.Group(); readonly puntaLama = new THREE.Object3D(); readonly baseLama = new THREE.Object3D();
   evento?: (nome: NomeEvento) => void;
@@ -134,13 +141,13 @@ export class Personaggio {
   allerta = false;
   /** scarto solo visivo dalla posizione del gioco: il corpo ha peso, parte e si ferma più piano della simulazione. Metri nel mondo, mai oltre SCARTO. */
   private massa = { x: 0, z: 0, vx: 0, vz: 0, px: 0, pz: 0, qx: 0, qz: 0, pronta: false }; private frena: { t: number; x: number; z: number; dx: number; dz: number; strada: number; spegni: number } | null = null; private vista = 0; private largo = false; private perno = 0; private corsaSu = 0; private corsaSuV = 0; private giroResto = 0; private giroV = 0; private testaGiro = 0; private bustoGiro = 0; private base = new THREE.Vector3(); private traverso = 0; private cicli = 1; private ritmi: Ritmi | null = null; private manca = 0;
-  private misto: THREE.AnimationMixer; private voci = new Voci<Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private ombra: THREE.SkinnedMesh[] = []; private molle: Molle; private piedi: Piede[] = [];
+  private misto: THREE.AnimationMixer; private voci = new Voci<Voce>(); private corso: Corso | null = null; private inerzia: Inerzia; private taglio = 0; private livelli: THREE.SkinnedMesh[][] = [[], [], []]; private ombra: THREE.SkinnedMesh[] = []; private molle: Molle; private ginocchia: Ginocchia; private piedi: Piede[] = [];
   private azione: Azione = 'fermo'; private vel = 0; private velMorbida = 0; private pesi = { fermo: 1, guardia: 0, cammina: 0, corre: 0 }; private fase = 0; private t = Math.random() * 4; private guardia = 0; private accumulo = 0; private conta = sfasa++; private livello = -1; private dirPrima = 0; private piega = 0; private voltato = 0; private virata = 0; /** quanto si sta girando, radianti al secondo, ammorbidito */ private curva = 0; private spinta = 0; private velPrima = 0; private corpo: THREE.Object3D;
 
   constructor(private modello: ModelloPersonaggio) {
     this.corpo = clonaScheletro(modello.livelli[0]); this.base.copy(this.corpo.position); this.corpo.rotation.order = 'YXZ'; this.radice.add(this.corpo);
     this.corpo.traverse((o) => { if ((o as THREE.Bone).isBone) this.ossa.set(o.name, o as THREE.Bone); if ((o as THREE.SkinnedMesh).isSkinnedMesh) this.livelli[0].push(o as THREE.SkinnedMesh); });
-    const dove = this.livelli[0][0].parent!;
+    this.corpo.updateMatrixWorld(true); this.ginocchia = new Ginocchia(this.ossa); const dove = this.livelli[0][0].parent!;
     // gli altri livelli usano le stesse ossa: si animano una volta sola
     for (const i of [1, 2]) modello.livelli[i].traverse((o) => {
       const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh) return;
@@ -152,7 +159,7 @@ export class Personaggio {
       const o = m.material as THREE.MeshStandardMaterial, n = new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ map: o.map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide }));
       n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); soloOmbra(n); n.name = m.name; n.bind(m.skeleton, m.bindMatrix); dove.add(n); this.ombra.push(n);
     }
-    for (const l of this.livelli) for (const m of l) m.castShadow = false;
+    for (const l of this.livelli) for (const m of l) { m.castShadow = false; cuciTeli(m); }
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
     this.corredo = modello.base ?? { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -0.94], tocca: TOCCA_TERRA }; this.voluto = this.corredo.nome; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
@@ -161,7 +168,7 @@ export class Personaggio {
     this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y; unisciScheletri(this.radice); rendiPigro(this.radice); modello.attende?.add(this.daVicino);
   }
   /** il livello da vicino è arrivato a gioco avviato: stessa posa, forma più fine */
-  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); legaOssa(this.radice); this.armaCambiata?.(); };
+  private daVicino = () => { cambiaForma(this.armadio?.nude[0] ?? this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); for (const m of this.armadio?.nude[0] ?? this.livelli[0]) cuciTeli(m); legaOssa(this.radice); this.armaCambiata?.(); };
 
   private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); private voluto: NomeCorredo = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null; private ferroS: THREE.Object3D | null = null; private magliaS: THREE.Mesh | null = null;
   /** con due armi: punta e base della lama sinistra, e quale delle due sta tagliando adesso. La scia ne disegna una per lama */ coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null;
@@ -190,9 +197,16 @@ export class Personaggio {
   indossa(id: string | undefined) {
     if (this.vesteDetta && this.vesteId === id) return; const luce = this.vesteDetta && this.inVista(), uguale = aspettoDi(this.vesteId) === aspettoDi(id); this.vesteId = id; this.vesteDetta = true; this.luceVeste = luce;
     if (luce && (uguale || !haPesante(this.modello.id))) this.passaggio.armatura(() => {}); // la forma non cambia: resta il gesto di luce
-    if (!haPesante(this.modello.id) || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ chi: this.modello.id, viso: this.modello.viso, radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, passa: (f) => { if (this.luceVeste && this.inVista()) this.passaggio.armatura(f); else f(); }, cambiato: () => { this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
+    if (!haPesante(this.modello.id) || (!id && !this.armadio)) return; this.armadio ??= new Guardaroba({ chi: this.modello.id, viso: this.modello.viso, radice: this.radice, ossa: this.ossa, livelli: this.livelli, ombra: this.ombra, corpo: () => this.modello.livelli, vicino: () => this.vicino === 0, passa: (f) => { if (this.luceVeste && this.inVista()) this.passaggio.armatura(f); else f(); }, cambiato: () => { this.ginocchia.pesante = this.livelli[0].some((m) => m.name.startsWith('pesante')); if (this.mantello) { this.mantello.libera(); this.mantello = this.cuciMantello(); } this.mostra(this.livello); posaNuova(this.radice); this.armaCambiata?.(); this.vestito?.(); } }); this.armadio.indossa(id);
   }
   private base0: Corredo | null = null;
+  /** il Mantello del Viandante Senza Nome (SchedaEntita.coperto): un panno vero sopra quello che si porta. Se cambia l'armatura si ritaglia addosso a quella nuova */
+  private mantello: Mantello | null = null;
+  coperto = false;
+  copri(si: boolean) { if (si === this.coperto) return; this.coperto = si; const f = () => { if (this.coperto === !!this.mantello) return; this.mantello?.libera(); this.mantello = this.coperto ? this.cuciMantello() : null; this.mostra(this.livello); }; if (this.inVista()) this.passaggio.armatura(f); else f(); }
+  private cuciMantello() {
+    const m = this.modello.livelli[0]; m.updateWorldMatrix(true, true); const ossa = new Map<string, THREE.Object3D>(); m.traverse((o) => { if ((o as THREE.Bone).isBone) ossa.set(o.name, o); }); const riposo = { ossa, maglie: this.livelli[1] }, k = this.livelli[1].map((q) => q.geometry.uuid).join(); let t = tagliati.get(k); if (!t) tagliati.set(k, (t = taglia(riposo))); return new Mantello(this.radice, this.ossa, riposo, t);
+  }
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
   cambia(c: Corredo) {
     if (c.nome === this.corredo.nome) return; this.voluto = c.nome; const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
@@ -283,6 +297,7 @@ export class Personaggio {
     const h = this.accumulo; this.accumulo = 0; posaNuova(this.radice); if (this.lavori?.inSella) this.componiInSella(h, m); else this.componi(h); this.giraFerro(h); const mani = !this.lavori?.inSella && !this.corso?.lavoro;
     if (!mani) this.tiene = 0;      // finito il lavoro la sinistra raggiunge l'elsa, non ci salta
     if (m < 25 && !mani) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); if (this.lavori?.inSella) this.staffe(); else { this.appoggia(h); this.maniUnite(); } } this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    this.ginocchia.aggiorna(); if (this.mantello) { this.mantello.suolo = this.suolo ? this.suolo(this.radice.position.x, this.radice.position.z) : this.radice.position.y; this.mantello.aggiorna(h, m < 25); }
     if (this.lavori) this.maniDelLavoro(h); if (this.tiro) this.tendi(h); if (this.disarmato) this.mostraFerro(false);
   }
   /** il punto del nemico a cui si tira, nel mondo (all'altezza del petto): la freccia dell'arco ci va. Senza, vola dritta davanti */
@@ -378,7 +393,7 @@ export class Personaggio {
   private nascosti = new Set<string>();
   /** Toglie o rimette un pezzo del corpo (i pugnali dal fodero, la faretra) in tutti i livelli di dettaglio e nell'ombra. Chi non ha quel pezzo non se ne accorge. */
   mostraPezzo(nome: Pezzo, si: boolean) { if (this.nascosti.has(nome) === !si) return; if (si) this.nascosti.delete(nome); else this.nascosti.add(nome); this.mostra(this.livello); }
-  private mostra(n: number) { this.livello = n; const via = this.nascosti; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name)))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name); const f = this.corredo.forme; if (f) for (const q of [this.maglia, this.magliaS]) if (q) q.geometry = f[Math.max(0, n)] ?? f[0]; this.tiro?.livello(n); }
+  private mostra(n: number) { this.livello = n; const via = this.nascosti, sotto = !!this.mantello; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name) && !(sotto && SOTTO_IL_PANNO.test(m.name))))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name) && !(sotto && SOTTO_IL_PANNO.test(m.name)); const f = this.corredo.forme; if (f) for (const q of [this.maglia, this.magliaS]) if (q) q.geometry = f[Math.max(0, n)] ?? f[0]; this.tiro?.livello(n); }
 
   /** Il corpo ha peso: la simulazione parte e si ferma in un decimo di secondo, il disegno ci mette un poco di più. Lo scarto è solo visivo e rientra da solo. */
   private peso(dt: number) {
@@ -555,7 +570,8 @@ export class Personaggio {
   /** il busto prende metà dei movimenti del cavallo, i piedi tutti: restano nelle staffe */
   private staffe() {
     const L = this.lavori!, k = THREE.MathUtils.smoothstep(L.su, 0.8, 1), sella = L.cavallo!.sella; if (k <= 0) return; sella.updateWorldMatrix(true, false);
-    for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld); gamba(p, ora.lerp(meta, k)); }
+    for (const p of this.piedi) { const ora = new THREE.Vector3().setFromMatrixPosition(p.piede.matrixWorld), meta = this.corpo.worldToLocal(ora.clone()); meta.y -= SEGGIO; meta.z -= 0.06; meta.applyMatrix4(sella.matrixWorld);
+      if (L.cavallo!.staffa(p === this.piedi[0] ? 'l' : 'r', v5)) { const suola = v0.setFromMatrixPosition(p.pianta.matrixWorld); meta.copy(v5).add(ora).sub(suola); meta.y += SUOLA; } /* la pianta sta sulla pedana, il ferro attorno alla punta */ gamba(p, ora.lerp(meta, k)); }
     // la sinistra non lascia mai le redini: il pugno sta dove finiscono, al pomo della sella
     const r = (this.redini ??= { coscia: this.ossa.get('upperarm_l')!, stinco: this.ossa.get('lowerarm_l')!, piede: this.ossa.get('hand_l')! } as Piede), mano = new THREE.Vector3().setFromMatrixPosition(r.piede.matrixWorld), presa = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_l') ?? r.piede).matrixWorld), pomo = REDINI.clone().applyMatrix4(sella.matrixWorld); gamba(r, mano.add(pomo.sub(presa).multiplyScalar(k)));
   }
@@ -663,5 +679,5 @@ export class Personaggio {
   }
   /** un passo breve: il piede lascia il punto dov'è e va dove lo vuole la posa */
   private passetto(p: Piede, dura = PASSETTO) { p.passo = p.dura = dura; p.perno = p.fermo = false; p.da.setFromMatrixPosition(p.pianta.matrixWorld).add(p.scarto); }
-  libera() { this.modello.attende?.delete(this.daVicino); this.lavori?.libera(); this.pass?.libera(); this.armadio?.libera(); this.tiro?.via(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
+  libera() { this.mantello?.libera(); this.modello.attende?.delete(this.daVicino); this.lavori?.libera(); this.pass?.libera(); this.armadio?.libera(); this.tiro?.via(); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
 }

@@ -580,7 +580,7 @@ def d_turbante(r):
     """Seta verde a pieghe fitte, avvolta: ogni giro ha un filo d'oro sul bordo."""
     d = fascia_(r, '#1f5a44', '#123a2c', 4, .0026); l, s, L, S = lungo_corto(r); return oro_tessuto(d, r, np.maximum(filo(s, .008, .0016), filo(S - s, .008, .0016)), .0006, '#c39a55')
 def d_piuma(r): d = d_nappa(r); g = d['c'].mean(-1, keepdims=True); q = (r.V / r.H)[..., None]; d['c'] = g * np.array([2.6, 1.9, 1.2]) * (1 - .6 * (q > .72)); d['a'] = np.ones(r.V.shape); return d
-def d_fazzoletto(r): d = fiorellini(panno(r, '#a8452c', .4, '#7a2f1c'), r, '#ecd9a8', .040, .008); return d
+def d_fazzoletto(r): d = fiorellini(panno(r, '#a8452c', .4, '#7a2f1c'), r, '#e2c48e', .026, .0048); return d
 def grinza(X, Z, pts, w, forza):
     """Una piega sola lungo una curva (metri sulla stoffa): cresta con il solco a fianco, che nasce piena e muore sfumando."""
     a, b, c = (np.asarray(p, float) for p in pts); u = np.linspace(0, 1, 13)[:, None]; Q = a * (1 - u) ** 2 + 2 * b * u * (1 - u) + c * u ** 2; best = np.full(X.shape, 9.); lato = np.zeros(X.shape); tt = np.zeros(X.shape)
