@@ -157,7 +157,7 @@ def pelliccia(c, pz, t, nodo='acc_pelliccia'):
         for j, w in enumerate(np.linspace(0, .50 + .50 * float(liscio(0, .55, min(a - .62, 2 * math.pi - .62 - a))), nv)): R_ = .085 + (sp + .035 * la - .085 + (.0 if die else -.03)) * math.sin(min(w * 1.25, 1) * math.pi / 2); z = N[2] + .050 - (.20 + .10 * die * (1 - la)) * w ** 1.4; G[j, i] = V(N[0] + math.sin(a) * R_, N[1] + .010 - math.cos(a) * R_ * (.62 if not die else .74), z)
     C, n = vicino(t, G.reshape(-1, 3)); G = (C + n * .010).reshape(nv, nu, 3)
     for _ in range(3): G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
-    G2 = G[:-1, 3:-3].copy(); k_ = np.random.RandomState(5).uniform(.15, 1.9, len(G2[0])); k_[::2] *= .25; G2[-1] = G2[-1] + (G2[-3] - G2[-1]) * (1 - np.clip(k_, 0, 1))[:, None] * .9; G2[-2] = (G2[-1] + G2[-3]) / 2      # l'orlo del cuoio è sfrangiato: dritto si vedeva fra i ciuffi
+    G2 = G[:-1, 1:-1].copy(); k_ = np.random.RandomState(5).uniform(.15, 1.9, len(G2[0])); k_[::2] *= .25; G2[-1] = G2[-1] + (G2[-3] - G2[-1]) * (1 - np.clip(k_, 0, 1))[:, None] * .9; G2[-2] = (G2[-1] + G2[-3]) / 2; q_ = np.random.RandomState(8).uniform(0, .5, (2, len(G2))); q_[:, 1::2] += .45; G2[:, 0] += (G2[:, 2] - G2[:, 0]) * q_[0][:, None]; G2[:, -1] += (G2[:, -3] - G2[:, -1]) * q_[1][:, None]; G2[:, 1], G2[:, -2] = (G2[:, 0] + G2[:, 2]) / 2, (G2[:, -1] + G2[:, -3]) / 2      # l'orlo del cuoio è sfrangiato: dritto si vedeva fra i ciuffi
     p = griglia('pelliccia', G2, 'banda_cuoio_pelo', doppia=True, angolo=180); orienta(p, p.v - (N - V(0, 0, .25))); p.nodo = nodo; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'clavicle', 'upperarm'), 4)); tp = bvh_pezzi(p, Pezzo('c', c.v, c.f, c.v[:, :2], '')); F = Finta(tp, N - V(0, 0, .16)); Cc = K.Ciocche(F, 8); rs = Cc.rs
     for j in range(nv - 1, -1, -1):
         w = j / (nv - 1); q_ = int(40 + 34 * w)
@@ -331,7 +331,7 @@ def crea(dati, lav, nome, opt):
     for p in pz:      # falde e gonna seguono la coscia già poco sotto la cintura, e i calzoni sotto si stringono: a gamba alzata non bucano più
         if any(k.startswith('gonna_') for k in p.pesi) and not p.nome.startswith('capo_'): q = liscio(zv - .02, zv - .15, p.v[:, 2]); mescola(p, {'pelvis': 1 - q, 'gonna_f': q}); attacca_vita(p, pz, zv)
         if p.nome == 'fibbia': q = [x for x in pz if x.nome == 'cintura'][0]; i = ((q.v - p.v.mean(0)) ** 2).sum(1).argmin(); mescola(p, {k: float(w[i]) for k, w in q.pesi.items() if w[i] > .01}); p.v[:, 1] += q.v[i, 1] - p.v[:, 1].max() + .004      # la fibbia sta sul cinturone: seguiva solo il bacino e si staccava
-        if p.nome.startswith('calzone_'): k = p.nome[-1]; A, B = c.ossa['thigh_' + k][1], c.ossa['calf_' + k][1]; t = np.clip((p.v - A) @ (B - A) / ((B - A) @ (B - A)), 0, 1); a = A + t[:, None] * (B - A); p.v = p.v + (a - p.v) * (.13 * liscio(zv - .42, zv - .28, p.v[:, 2]) * liscio(zv - .02, zv - .12, p.v[:, 2]))[:, None]
+        if p.nome.startswith('calzone_'): k = p.nome[-1]; A, B = c.ossa['thigh_' + k][1], c.ossa['calf_' + k][1]; t = np.clip((p.v - A) @ (B - A) / ((B - A) @ (B - A)), 0, 1); a = A + t[:, None] * (B - A); dietro = liscio(-.01, .05, p.v[:, 1] - a[:, 1]) if nome == 'predone' else 0.; p.v = p.v + (a - p.v) * ((.13 + .20 * dietro) * liscio(zv - .42, zv - .28, p.v[:, 2]) * liscio(zv - .02, zv - .12, p.v[:, 2]))[:, None]
     for k in 'lr':      # sotto il bordo delle fasce il calzone resta dentro e segue solo il polpaccio: a ginocchio piegato le bucava
         p, f = ([x for x in pz if x.nome == n + k] for n in ('calzone_', 'gambale_'))
         if not (p and f): continue
