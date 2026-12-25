@@ -85,6 +85,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 - **Missioni, ritocchi dopo il voto 87 (25/12)**: la scheda del pezzo in premio sta dentro il dialogo (due righe, un tocco la apre intera) e la X resta libera; titoli, segno del ceppo ed etichette dei segni più leggibili.
 - **Carta della Valle (25/12)**: minimappa e mappa grande usano la carta dipinta della parte A, scaricata dopo l'ingresso (291 KB). Il conto che teneva occupato il processore e bloccava il gioco non c'è più: aprire la carta non ferma la pagina e il primo disegno costa 1 ms. Senza immagine si disegna dai dati, pezzo più lungo 4,2 ms. Le prove dell'interfaccia non chiedono più una carta finta.
+- **Carta, ritocchi dopo il voto 81 (25/12)**: due cartellini non si coprono mai; a carta intera il Borgo è un segno solo con la missione più urgente e la propria freccia sopra a tutto; da vicino si vedono tetti, portale e steccati nitidi; sul telefono di lato la carta è intera senza scorrere e i pulsanti stanno fuori. Aspetta il nuovo voto.
 - **Segni e telefono (25/12)**: i segni delle missioni e delle cose stanno accanto al nome quando sopra c'è il nome di un altro; il tasto per saltare torna a 10 punti dalla terza abilità; due numeri nati insieme non si coprono. Peso d'ingresso misurato: 9,65-9,93 MB su 12.
 
 ## Non fatto

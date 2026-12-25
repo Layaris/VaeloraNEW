@@ -49,6 +49,20 @@ function* cose(x: C2, id: string, mappa: MappaSim, m: number, E: Extra) {
   /* dal fondo verso di noi, a strisce di pochi metri: metterli in fila tutti insieme è un pezzo troppo lungo */ const file: number[][][] = Array.from({ length: 64 }, () => []); for (const [i, a] of alberi.entries()) { file[Math.max(0, Math.min(63, Math.floor((a[1] / lato + 0.5) * 64)))]!.push(a); if (i % 400 === 0) yield; }
   for (const fila of file) for (const [wx, wz, g, t] of fila.sort((p, s) => p[1] - s[1])) { yield; x.drawImage(T[t], (wx + lato / 2 - g / 2) / m, (wz + lato / 2 - g / 2) / m, g / m, g / m); }
 }
+/** Il villaggio visto dall'alto, nitido, per quando la carta è ingrandita: sulle stesse case della carta dipinta (che lì si sgrana), più il portale, le bancarelle e gli steccati. x e z: l'angolo in alto a sinistra; largo e alto in metri */
+export interface Borgo { tela: Tela; x: number; z: number; largo: number; alto: number }
+const borghi = new Map<string, Borgo | null>(), PUNTI = 10, /** nella carta dipinta le case sono tutte uguali, mezza larghezza e mezza altezza: il tetto le deve coprire */ DIPINTA = [6.3, 4.95] as const;
+export function borgo(id: string): Borgo | null {
+  if (borghi.has(id)) return borghi.get(id)!; const E = extraDi(id), casa = carta(id).mappa?.sicure?.[0], pose = casa ? (E.POSE ?? []).filter((p) => Math.hypot(p.x - casa.x, p.z - casa.z) < casa.raggio) : []; if (!casa || !pose.length) { borghi.set(id, null); return null; }
+  const R = casa.raggio, B: Borgo = { tela: tela(R * 2 * PUNTI, R * 2 * PUNTI)[0], x: casa.x - R, z: casa.z - R, largo: R * 2, alto: R * 2 }, x = B.tela.getContext('2d')!; x.scale(PUNTI, PUNTI);
+  const nel = (p: { x: number; z: number; giro: number }, f: () => void) => { x.save(); x.translate(p.x - B.x, p.z - B.z); x.rotate((-p.giro * Math.PI) / 180); f(); x.restore(); };
+  for (const p of pose) if (p.m === 'staccionata') nel(p, () => { x.fillStyle = '#00000070'; x.fillRect(-0.9, 0.05, 2.2, 0.6); x.fillStyle = '#5a3a1c'; x.fillRect(-1.15, -0.3, 2.3, 0.6); x.fillStyle = '#c0915a'; x.fillRect(-1.05, -0.2, 2.1, 0.24); }); else if (p.m === 'pozzo') nel(p, () => { x.fillStyle = '#2a2420'; x.beginPath(); x.arc(0, 0, 1.5, 0, 7); x.fill(); x.fillStyle = '#a89c8a'; x.beginPath(); x.arc(0, 0, 1.2, 0, 7); x.fill(); x.fillStyle = '#2f5a68'; x.beginPath(); x.arc(0, 0, 0.75, 0, 7); x.fill(); });
+  for (const p of pose) { const q = TETTI[p.m], s = p.s ?? 1; if (!q) continue; nel(p, () => {
+    if (p.m === 'portale') { /* lì la carta dipinta ha una casa: sotto il portale torna la strada */ x.fillStyle = alone(x, 0, 0, 9, '#c9ae78', '#c9ae78', '#c9ae78', '#c9ae7800'); x.fillRect(-9, -9, 18, 18); for (const a of [-4.4, 4.4]) { x.fillStyle = '#3a1410'; x.fillRect(a * s - 0.8, -1.9, 1.6, 3.8); } x.save(); tetto(x, q[0] * s, q[1] * s); x.restore(); x.strokeStyle = '#d0402a'; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-q[0] * s + 0.4, 0); x.lineTo(q[0] * s - 0.4, 0); x.stroke(); }
+    else if (q[2]) tetto(x, q[0] * s, q[1] * s, true); else tetto(x, Math.max(DIPINTA[0], q[0] * s), Math.max(DIPINTA[1], q[1] * s)); }); }
+  if (E.FORGIA) nel(E.FORGIA, () => { tetto(x, ...DIPINTA); x.fillStyle = alone(x, 1.4, 1.4, 2.6, '#ffd070', '#ff7a1ab0', '#ff5a0000'); x.fillRect(-1.4, -1.4, 5.6, 5.6); });
+  borghi.set(id, B); return B;
+}
 /** i pixel del suolo: da un lavoratore in disparte; se il browser non lo permette, a fette nella pagina */
 function pixel(id: string, n: number, segna: (ms: number) => void): Promise<Uint8ClampedArray<ArrayBuffer>> {
   const qui = async () => { const dati = new Uint8ClampedArray(n * n * 4), riga = suolo(id, n); await aPezzi((function* () { for (let y = 0; y < n; y++) { riga(y, dati, y * n * 4); yield; } })(), segna); return dati; };
