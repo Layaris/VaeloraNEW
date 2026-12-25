@@ -18,9 +18,21 @@ def sposta(P):
 def modella(P):
     """P (n,3): quota e larghezza dalle mire, profondità dal profilo (naso e arcate più in fuori, mento appena più indietro)."""
     P = P.copy(); f = liscio(.035, -.045, P[:, 1]) * liscio(1.555, 1.60, P[:, 2]); d = sposta(P); P[:, 0] += d[:, 0] * f; P[:, 2] += d[:, 1] * f; x, z = np.abs(P[:, 0]), P[:, 2]; g = lambda cx, sx, cz, sz: np.exp(-((x - cx) / sx) ** 2 - ((z - cz) / sz) ** 2); fr = liscio(-.06, -.10, P[:, 1]); t = np.clip(((x - .060) * -.026 + (z - 1.703) * -.034) / (.026 ** 2 + .034 ** 2), 0, 1); piano = np.exp(-((x - .060 + .026 * t) ** 2 + (z - 1.703 + .034 * t) ** 2) / .0095 ** 2) * (1 - .45 * t)      # il piano che rientra dallo zigomo all'angolo della bocca
-    P[:, 1] += fr * (-.0058 * g(0, .0105, 1.6990, .014) - .0068 * g(0, .0064, 1.727, .024) - .0085 * g(.024, .030, 1.7585, .0080) - .0058 * g(0, .012, 1.750, .013) + .0012 * g(0, .030, 1.618, .016) - .0056 * g(.052, .013, 1.717, .010) + .0008 * piano - .0026 * g(0, .017, 1.6662, .0036) - .0016 * g(.0165, .0050, 1.6965, .0060))
+    P[:, 1] += fr * (-.0058 * g(0, .0105, 1.6990, .014) - .0068 * g(0, .0064, 1.727, .024) - .0085 * g(.024, .030, 1.7585, .0080) - .0058 * g(0, .012, 1.750, .013) + .0012 * g(0, .030, 1.618, .016) - .0072 * g(.053, .014, 1.717, .009) + .0024 * piano - .0026 * g(0, .017, 1.6662, .0036) - .0016 * g(.0165, .0050, 1.6965, .0060))
     P[:, 0] *= 1 - .12 * fr * np.exp(-(x / .012) ** 2 - ((z - 1.699) / .010) ** 2)
-    return P
+    return stringi(P)
+# parte bassa del viso, misurata nel gioco contro la tavola: bocca e mento salgono, la mandibola va dritta dallo spigolo al mento
+GIU = [0, 1.585, 1.6067, 1.6586, 1.6867, 1.7158, 1.7449], [0, 1.585, 1.6149, 1.6620, 1.6896, 1.7168, 1.7449]
+LATO = [1.600, 1.6067, 1.6140, 1.6237, 1.6334, 1.6431, 1.6528, 1.6673, 1.6819, 1.6964]
+STRETTA, LARGA = [0, .0004, .0010, .0045, .0062, .0055, .0050, .0028, .0012, 0], [.0145, .0150, .0270, .0430, .0553, .0610, .0667, .0705, .0720, .0733]
+def _entra(x, z): return np.interp(z, LATO, STRETTA) * liscio(.48, 1.0, np.abs(x) / np.interp(z, LATO, LARGA))
+def stringi(P):
+    x, y, z = P[:, 0].copy(), P[:, 1], P[:, 2].copy(); f = liscio(.02, -.03, y) * (z < 1.7449); P[:, 0] = x - np.sign(x) * _entra(x, z) * f; P[:, 2] = z + (np.interp(z, *GIU) - z) * f; return P
+def allarga(x, y, z):
+    """Il contrario di stringi: la pittura resta nelle misure di prima e segue la carne."""
+    f = liscio(.02, -.03, y) * (z < 1.7449); z0 = z + (np.interp(z, GIU[1], GIU[0]) - z) * f; x0 = x
+    for _ in range(6): x0 = x + np.sign(x) * _entra(x0, z0) * f
+    return x0, z0
 def scala(P, w, ph): return P + (ph + (P - ph) * SCALA + ALZA - P) * np.asarray(w)[:, None]
 def disfa(P, ph): return ph + (P - ph - ALZA) / SCALA
 def occhio(v):
