@@ -128,6 +128,9 @@ export type Comando =
   | { t: 'ignora'; op: string; nome: string; si: boolean }
   /** solo in rete: il server allega da solo gli ultimi messaggi letti */
   | { t: 'segnala'; op: string; nome: string; perche: PercheSegnala }
+  /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: il primo, dal 15, vicino al Saggio (o dal menu se la mappa non ce l'ha).
+   *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due */
+  | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura' | /** docs/11.6: Anello del Giuramento e Mantello del Viandante Senza Nome. Niente statistiche, non si potenziano */ 'anello' | 'mantello';
@@ -162,7 +165,11 @@ export interface SchedaEntita {
   fama?: number; libera?: boolean; /** porta il Mantello del Viandante Senza Nome: il titolo non si scrive. `fama` dice solo se chiunque lo può colpire: -1 sì, assente no */ coperto?: boolean;
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
+  /** solo giocatori: il famiglio che lo segue (non è un'entità: lo muove chi disegna) */ famiglio?: AspettoFamiglio;
 }
+/** specie: id di dati/famigli.json. stadio: 1 Cucciolo, 2 Giovane, 3 Adulto. segni: solo se è nato da una fusione, una utilità per segno da mostrargli addosso. paura: si nasconde dietro al padrone (è caduto, o si sta battendo con un giocatore) e non aiuta */
+export interface AspettoFamiglio { specie: string; stadio: 1 | 2 | 3; segni?: string[]; nome?: string; paura?: true }
+
 
 export interface Segnalibro { x: number; z: number; /** lo scrive il giocatore e lo vede solo lui; può essere vuoto */ nome: string }
 
@@ -220,6 +227,10 @@ export type Evento =
   | { t: 'amici'; amici?: RigaAmico[]; invito?: { da: IdEntita; nome: string; livello: number } }
   /** quello che c'è sulla bancarella che si sta guardando; arriva di nuovo a ogni cambio. merce assente = ha chiuso */
   | { t: 'bancarella'; id: IdEntita; di: string; scritta: string; merce?: Vendita[] }
+  /** il famiglio di `chi` fa una cosa che si vede. raccoglie: ha preso la cosa che stava in x, z. Quando attacca arriva un 'colpo' con mossa 'famiglio' */
+  | { t: 'famiglio'; chi: IdEntita; fa: 'raccoglie' | 'schiude' | 'cresce' | 'fuso' | 'fallita'; x?: number; z?: number; /** schiude e fuso: la specie */ specie?: string }
+  /** quello che il Gufetto sente attorno, tutto ogni volta che cambia; vuoto = niente, o non c'è più */
+  | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
 
@@ -270,6 +281,8 @@ export interface StatoGiocatore {
   /** da chi accetto le richieste; quello che manca vale 'tutti' */ richieste?: Partial<Record<CosaChiesta, 'amici' | 'nessuno'>>;
   /** ho scelto di risultare assente */ assente?: boolean;
   /** la mia bancarella: aperta fino a finoA, o chiusa con dentro cose da riprendere */ bancarella?: StatoBancarella;
+  /** tutti i famigli che ha. Le `ore` di quello attivo qui restano indietro: quelle buone stanno in `famiglio` */ famigli?: StatoFamigli;
+  /** quello che lo segue adesso; null = nessuno */ famiglio?: { uid: string; ore: number } | null;
   /** scorta di riposo, in quota di livello (0..0,3): finché dura i mostri danno +50% di esperienza */ riposo?: number;
 }
 
@@ -282,6 +295,10 @@ export interface MembroGruppo { id: IdEntita; nome: string; classe: Classe; live
 export interface StatoDuello { a: { id: IdEntita; nome: string; vinti: number }; b: { id: IdEntita; nome: string; vinti: number }; fase: 'pronti' | 'round' | 'finito'; round: number; scommessa: number; x: number; z: number; raggio?: number; iniziaA: number; vince?: IdEntita }
 /** stadio: 0 = non ne ha una sua. prestito: orologio vero (secondi) in cui finisce, 0 = già usato. prova: in corso fino a finoA (orologio vero); fatti = quanti: superata, si può comprare. inSella: adesso */
 export interface StatoCavalcatura { stadio: number; nome?: string; prestito?: number; prova?: { stadio: number; cosa: string; fatti: number; quanti: number; finoA: number }; inSella?: boolean }
+/** da: le specie di cui porta le utilità (una sola se non è mai stato fuso, prima la sua). ore: quanto è cresciuto, in ore di caccia al livello della sua specie (10 = Giovane, 30 = Adulto) */
+export interface Famiglio { uid: string; specie: string; da: string[]; ore: number; nome?: string; bloccato?: true }
+/** falliti: fusioni fallite di fila, per 2 e per 3 utilità */
+export interface StatoFamigli { lista: Famiglio[]; falliti: [number, number] }
 /** fatte: quante ricerche finite (la prossima è dati/ricerche.json elenco[fatte]). consegnati: oggetti già dati per quella in corso. restano: consegne ancora possibili. giorno: a che giorno italiano sono state contate */
 export interface StatoRicerche { fatte: number; consegnati: number; restano: number; giorno: number }
 /** id, livello, classe e luogo ci sono solo se è collegato in questo canale: in un altro canale li mette il server (docs/CONTRATTI.md) */

@@ -8,6 +8,7 @@ export const no = (motivo: string): Esito => ({ ok: false, motivo });
 export interface Privato {
   /** ultime operazioni con chiave unica e loro esito */ op?: [string, Esito][];
   /** posto nella fila del bottino di gruppo */ turno?: number;
+  /** tentativi senza un uovo, per specie di famiglio */ uova?: Record<string, number>;
   /** uccisioni di boss senza un raro */ sfortuna?: number;
   /** parte propria degli uid e contatore: due oggetti non hanno mai lo stesso nome, neanche con lo stesso seme */ chiave?: string; uid?: number;
   /** abilità -> secondi dell'orologio vero (mondo.adesso) in cui si può leggere ancora */ letture?: Record<string, number>;

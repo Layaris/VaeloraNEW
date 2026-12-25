@@ -152,7 +152,7 @@ export function creaUso(m: Mondo) {
       case LACRIMA: r = lacrima(e); break;
       case SALE: r = sale(e); break;
       case 'trattato_di_comando': r = m.s.gruppo.leggiTrattato(e); break;
-      default: if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
+      default: if (voceCatalogo(o.id).categoria === 'uovo' && m.s.famigli) { r = m.s.famigli.apri(e, o.id); break; } if (voceCatalogo(o.id).tipo !== 'piatto' || !m.s.mestieri) return no('non_usabile'); r = m.s.mestieri.mangia(e, o.id);
     }
     if (r.ok) { if (!--o.quanti) b[i] = null; m.sporca(e, 'borsa'); }
     return r;

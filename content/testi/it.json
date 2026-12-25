@@ -19,7 +19,7 @@
 "aurei_nome":"Aurei",
 "diario":{"esp":"+{n} esperienza","esp_breve":"+{n} esp.","gruppo":"+{p} gruppo"},
 "dado":{"serve":"Mi serve","vorrei":"Lo vorrei","passo":"Passo","vince":"{nome} vince {oggetto} con {n}","nessuno":"Nessuno ha voluto {oggetto}"},
-"annuncio":{"livello":"Livello {n}","livello_sotto":"Vita e mana tornano pieni","potenziato":"{nome} ha portato {oggetto} a +{grado}!"},
+"annuncio":{"livello":"Livello {n}","livello_sotto":"Vita e mana tornano pieni","potenziato":"{nome} ha portato {oggetto} a +{grado}!","uovo_leggendario":"{nome} ha trovato un uovo leggendario: {oggetto}!"},
 "pietra":{"nome":"Pietra Mistica","dove":"a {m} metri verso {dir}","cade":"Cade tra {s} secondi","cade_uno":"Cade tra un secondo","caduta":"È caduta","ondata":"Ondata {n}","rotta":"Pietra spezzata!","capobranco":"È uscito un capobranco: battilo!","confine":"Una Pietra del Confine è caduta: la vedono tutti e due i regni","instabile":"La Pietra sta per esplodere: finiscila entro {secondi} secondi!","ladro":"Un ladro scappa con il sacco d'oro: prendilo!"},
 "sorpresa":{"smarrito":"Una creatura si è smarrita: seguila senza attaccarla","tesoro":"La creatura ti ha portato al suo tesoro!"},
 "fermento":"{mostro} in fermento: +{n}% finché dura",
@@ -34,7 +34,7 @@
 "azione":{"pesca":"Pesca","scava":"Scava: {nome}","cogli":"Raccogli","cucina":"Cucina","parla":"Parla con {nome}","raccogli":"Raccogli {nome}","guarda":"Guarda: {nome}","rialza":"Rialza {nome}"},
 "ogg":{"livello":"Dal livello {n}","indossa":"Indossa","togli":"Togli","usa":"Usa","usato":"Hai usato {nome}","letto":"{nome}: letti {n} libri su 10","grado":"{nome} è salita al grado {g}!","comando":"Il tuo Comando è salito a {n}","butta":"Butta","butta_sicuro":"Butti via {nome}? Non torna più.","blocca":"Blocca","sblocca":"Sblocca","bloccato":"Bloccato: non si vende e non si butta. Se ti batte un giocatore può cadere lo stesso","confronto":"Al posto di {nome}","nessun_pezzo":"Nella borsa non c'è un pezzo adatto","su_quale":"Su quale pezzo usi {nome}?","vale":"Si vende a {n}","dividi":"Dividi","dividi_restano":"Restano","dividi_separi":"Separi"},
 "rarita":{"comune":"Comune","fine":"Fine","raro":"Raro","leggendario":"Leggendario"},
-"categoria":{"arma":"Arma","mano2":"Seconda mano","armatura":"Armatura","gioiello":"Gioiello","gioielli":"Gioiello","pozione":"Pozione","materiale":"Materiale","materiali":"Materiale","consumo":"Da usare","consumabile":"Da usare","libro":"Libro","pergamena":"Pergamena","aurei":"Aurei","missione":"Missione","aiuto":"Aiuto per il Fabbro","frammento":"Frammento d'Eco","altro":"Oggetto","fabbro":"Per il Fabbro","tonico":"Tonico"},
+"categoria":{"arma":"Arma","mano2":"Seconda mano","armatura":"Armatura","gioiello":"Gioiello","gioielli":"Gioiello","pozione":"Pozione","materiale":"Materiale","materiali":"Materiale","consumo":"Da usare","consumabile":"Da usare","libro":"Libro","pergamena":"Pergamena","aurei":"Aurei","missione":"Missione","aiuto":"Aiuto per il Fabbro","frammento":"Frammento d'Eco","altro":"Oggetto","fabbro":"Per il Fabbro","tonico":"Tonico","uovo":"Uovo"},
 "classe":{"guerriero":"Guerriero","ninja":"Ninja","shura":"Shura","sciamana":"Sciamana"},
 "posto":{"arma":"Arma","mano2":"Mano 2","elmo":"Elmo","armatura":"Armatura","stivali":"Stivali","bracciali":"Bracciali","collana":"Collana","orecchini":"Orecchini","cintura":"Cintura","anello":"Anello","mantello":"Mantello"},
 "aspetto":{"costume":"Costume","acconciatura":"Capelli","arma":"Aspetto arma","mantello":"Mantello","cavalcatura":"Cavalcatura","spiega":"Cambia solo come appari, mai la forza"},
@@ -93,5 +93,6 @@
 "anello_spezzato":"{chi} ti ha battuto: l'Anello del Giuramento si è spezzato al posto di un tuo oggetto",
 "anello_spezzato_altro":"L'Anello del Giuramento di {chi} si è spezzato: a terra non resta niente",
 "fama_aiuto":"Hai aiutato a uccidere {chi}, che non si difendeva: perdi {quanta} Fama",
-"sale":{"domani":"Ne hai già usato uno oggi: riprova domani","non_serve":"Il Sale serve solo a chi ha la Fama sotto zero","torna":"Il Sale si scioglie: riprendi {n} Fama"}
+"sale":{"domani":"Ne hai già usato uno oggi: riprova domani","non_serve":"Il Sale serve solo a chi ha la Fama sotto zero","torna":"Il Sale si scioglie: riprendi {n} Fama"},
+"famiglio":{"gia_riccio":"Il Riccio Cercatutto è già con te","pieno":"Hai già tutti i famigli che puoi tenere","tieni":"Tieni premuto per due secondi","nessuno":"Questo famiglio non è più con te","due":"Scegli due famigli diversi","legato":"Il Riccio Cercatutto resta con te: non si fonde","attivo":"Ti sta seguendo: prima mandalo a riposare","bloccato":"È bloccato: prima sbloccalo","cucciolo":"È ancora un Cucciolo: deve diventare almeno Giovane","doppione":"Sanno fare la stessa cosa: scegline uno diverso","troppe":"Insieme avrebbero più di 3 utilità","cresciuto":"{nome} è cresciuto: adesso è {stadio}"}
 }

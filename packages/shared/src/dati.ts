@@ -5,6 +5,7 @@ import economia from '../../../dati/economia.json' with { type: 'json' };
 import eventi from '../../../dati/eventi.json' with { type: 'json' };
 import frammenti from '../../../dati/frammenti-eco.json' with { type: 'json' };
 import cavalcature from '../../../dati/cavalcature-famigli.json' with { type: 'json' };
+import famigli from '../../../dati/famigli.json' with { type: 'json' };
 import cacce from '../../../dati/missioni-caccia.json' with { type: 'json' };
 import gruppo from '../../../dati/gruppo.json' with { type: 'json' };
 import incisioni from '../../../dati/incisioni.json' with { type: 'json' };
@@ -19,7 +20,7 @@ import commercio from '../../../dati/commercio.json' with { type: 'json' };
 import sociale from '../../../dati/sociale.json' with { type: 'json' };
 
 export interface VoceCurva {
-  livello: number; expPerSalire: number;
+  livello: number; expPerSalire: number; /** minuti di caccia da soli per salire da qui */ minutiDaSolo: number;
   mostro: { vita: number; attacco: number; difesa: number; esperienza: number; aurei: number };
   giocatoreTipico: { attacco: number; difesa: number; vita: number; critico: number; dps: number; potenziamentoMedio: number };
   vitaPietra: number;
@@ -28,7 +29,7 @@ export interface TipoMostro { vita: number | string; attacco: number; esperienza
 export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string; /** approvato, ma senza branchi sulla mappa: le Cacce non lo chiedono */ daPosare?: boolean; /** nasce solo con un altro mostro */ compagno?: boolean }
 export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
 
-export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio } as const;
+export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio, famigli } as const;
 export const CURVA = curva.livelli as VoceCurva[];
 export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
 export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;

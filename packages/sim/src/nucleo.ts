@@ -1,6 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
-import type { Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
@@ -19,7 +19,7 @@ export interface Entita {
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
-  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean;
+  /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean; /** il famiglio che lo segue, com'è adesso: quando cambia si mette un oggetto nuovo */ famiglio?: AspettoFamiglio;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
@@ -105,7 +105,7 @@ export interface Colpo {
   /** moltiplicatore dell'attacco */ coeff: number;
   tipo: 'normale' | 'abilita' | 'dot'; mossa?: string; /** metri di spinta */ spinta?: number;
   /** bonus aggiuntivo 0.2 = +20% */ bonus?: number; critico?: boolean; senzaCritico?: boolean;
-  /** danno già calcolato: salta la formula */ fisso?: number;
+  /** danno già calcolato: salta la formula */ fisso?: number; /** con `fisso`: è già quello giusto, i bonus di chi colpisce e le riduzioni di chi subisce ci sono già (famigli) */ esatto?: boolean;
   /** 0.3 = +30% di probabilità di critico, solo per questo colpo */ critExtra?: number; /** 0.2 = ignora il 20% della difesa */ perfora?: number; /** 0.2 = se è critico fa x2 invece di x1,8 */ critDanno?: number;
 }
 export interface SistemaCombattimento extends Sistema {
@@ -184,6 +184,18 @@ export interface SistemaOggetti extends Sistema {
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
+  /** il famiglio raccoglie questa cosa per il padrone, entro tanti metri: solo se è già sua e se c'è posto. Manda da sola l'esito 'raccogli' */ prendi?(e: Entita, b: Entita, metri: number): boolean;
+}
+/** famigli (docs/14.2). Contro i giocatori e in duello rispondono tutti 0 */
+export interface SistemaFamigli extends Sistema {
+  /** dà un famiglio Cucciolo senza uovo (missioni). dati = { uid, specie } */ dai(e: Entita, specie: string): { ok: boolean; motivo?: string; dati?: unknown };
+  /** apre un uovo; chi gestisce gli oggetti lo toglie dalla borsa se ok */ apri(e: Entita, id: string): { ok: boolean; motivo?: string; dati?: unknown };
+  /** quanto rende adesso questa utilità di dati/famigli.json ('esperienza', 'aurei', 'difesa'), 0 = niente */ vale(e: Entita, utilita: string): number;
+  /** danno in più del padrone contro `a` */ danno(e: Entita, a: Entita): number;
+  /** il padrone ha avuto tanta esperienza da un mostro */ cresce(e: Entita, esperienza: number): void;
+  /** le uova che lascia un mostro o una Pietra */ uova(caduto: Entita, di: Entita[]): { oggetto: Oggetto; di: Entita; dado: boolean }[];
+  /** un uovo vinto al dado: la sua garanzia riparte */ avuto(e: Entita, id: string): void;
+  rientra(e: Entita): void;
 }
 export interface SistemaSociale extends Sistema {
   /** `e` accetta questa richiesta da `da`? (docs/17.8: da tutti, solo da amici, da nessuno; mai da chi ha bloccato) */ accetta(e: Entita, da: Entita, /** manca: basta che non l'abbia bloccato */ cosa?: CosaChiesta): boolean;
@@ -201,7 +213,7 @@ export interface SistemaBancarelle extends Sistema {
 }
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
 export interface SistemaMondo extends Sistema { fermento(e: Entita, cosa: 'esperienza' | 'aurei'): number }
-export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle }
+export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

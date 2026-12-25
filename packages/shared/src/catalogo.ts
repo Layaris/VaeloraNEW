@@ -5,6 +5,7 @@
 //   pozioni          pozione_vita_<taglia>, pozione_mana_<taglia>   taglia = livello da cui si usa: 1, 20, 45, 70
 //   libri            libro_<id abilità di classi.json>   libro_carica_leone; più trattato_di_comando
 //   frammenti        frammento_<nome>_<grado>   frammento_eco_della_furia_1
+//   uova             uovo_<specie di dati/famigli.json>   uovo_gufetto
 //   tutto il resto   il nome in minuscolo   zanna_di_lupo, scheggia_mistica, cuore_di_pietra, tonico_del_vento, cera_del_sigillo
 //   aiuti del Fabbro gli id dei dati   sigillo_fabbro, polvere_brace
 // L'icona e il modello si scelgono da `tipo` e `serie` (il livello della serie).
@@ -26,7 +27,7 @@ export const QUOTA_VENDITA = B.quotaVendita, VENDITA_PER_GRADO = B.venditaPerGra
 /** Ardore: i fallimenti di fila contano sempre, ma scaldano i tentativi da questo grado in su (docs/06.4). */
 export const ARDORE_DAL_GRADO = 6;
 
-export type Categoria = 'arma' | 'mano2' | 'armatura' | 'gioiello' | 'pozione' | 'consumabile' | 'pergamena' | 'materiale' | 'aiuto' | 'libro' | 'frammento';
+export type Categoria = 'arma' | 'mano2' | 'armatura' | 'gioiello' | 'pozione' | 'consumabile' | 'pergamena' | 'materiale' | 'aiuto' | 'libro' | 'frammento' | 'uovo';
 export interface VoceCatalogo {
   id: string;
   /** già in italiano, pronto da mostrare: "Spada del Borgo" */ nome: string;
@@ -127,6 +128,8 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
     const [, nome, che] = /^(.*?) \((.*)\)$/.exec(k)!;
     valori.forEach((v, i) => metti({ id: `frammento_${slug(nome)}_${i + 1}`, nome: `${nome} ${DATI.frammenti.gradi[i]}`, categoria: 'frammento', tipo: 'frammento_' + slug(nome), livello: 1, prezzo: mostri(25, VALORE.frammento * 3 ** i), effetto: `${che} ${v}` }));
   }
+  // --- uova di famiglio: si vede che cosa c'è dentro. Una per casella; dal Bottegaio valgono poco, tra giocatori quanto si vuole
+  for (const f of DATI.famigli.specie) if (!('legato' in f)) metti({ id: 'uovo_' + f.id, nome: 'Uovo: ' + f.nome, categoria: 'uovo', tipo: 'uovo', livello: f.livello, impila: 1, prezzo: mostri(15, VALORE.consumabile) });
   for (const v of vociMestieri(MESTIERI)) metti(v);
   return m;
 })();

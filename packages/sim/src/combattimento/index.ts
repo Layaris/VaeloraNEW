@@ -98,10 +98,13 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       if (critico && bd) d *= (R.critico + bd.dannoCritico + (c.critDanno ?? 0)) / R.critico;
       if (ba && ba.blocco > 0 && m.caso.prova(ba.blocco)) d *= 1 - PARATA;
     }
+    if (!c.esatto) {
     d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
     if (a.difende) d *= a.difende(da);
+    if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
+    }
     if (pvp) {
       d *= 1 - ba!.menoDaGiocatori;
       const K = DATI.regole.regni;
