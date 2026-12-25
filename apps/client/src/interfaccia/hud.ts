@@ -188,7 +188,7 @@ export function creaHud(cx: Contesto) {
 }
 /** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['oggetto_perso', 'anello_spezzato', 'fama_persa', 'fama_aiuto']);
 /** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
-/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'lama_oscura', sciamana: 'bacchetta' } as const;
+/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'spada', sciamana: 'ventaglio' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
 /** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli' };
 /** soldati e carro delle missioni: si vedono, ma non ci si fa niente */ const SOLO_DA_VEDERE = new Set(['soldato_borgo', 'carro']);

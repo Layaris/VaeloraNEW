@@ -1,7 +1,7 @@
 """Elmo, stivali, bracciali, cintura, collana, orecchini (1 x 1); scudo, faretra, catalizzatore (2 x 2)."""
 from armature import *
 from fuoco import fiamme
-from armi import _legno_vivo, campana, in3, loto
+from armi import _legno_vivo, in3, sonaglio, loto
 G5 = {1: '#58c8a0', 10: '#f0a838', 20: '#2fc89c', 32: '#ff4a24', 52: '#8a34f0'}
 
 def tornio_f(raggi, mat, M, x=50, z=0, ell=1., seme='tf', apri=None, rilievo=None, passo=.3, off=0):
@@ -154,7 +154,7 @@ def orecchini(n):
         T = [matrice((4, -16 if i else 14, 0)), matrice((0, 0, 0), (x, -y, 0))]; tubo(in3(liscia([(-1, -26), (6, -33), (4, -43), (-5, -44), (-9, -35)], passi=12)), (1.7, 1.7, 1.2), o, T)
         if n == 1: anello(0, -10, 14, 3.4, o, T); cabochon(0, 14, 8.6, c, T, z=-2, forza=.7); tornito([(3, 2), (7, 4.4)], o, T, 0)
         if n == 10: anello(0, -14, 10, 2.2, o, T); [(tubo([(k * 7, -6 + abs(k) * -2, 2), (k * 8, 8, 3), (k * 11, 26 - abs(k) * 8, 2)], (3.6, 3.2, .4), OSSO, T), tornito([(-7 - abs(k) * 2, 2.6), (-1, 4)], RAME, T, k * 7, z=2)) for k in (-1, 0, 1)]; cabochon(0, -14, 6, c, T, z=0)
-        if n == 20: fregio('M0 -28 C16 -26 20 -8 12 2 L0 8 L-12 2 C-20 -8 -16 -26 0 -28 Z', None, BRONZO, T, alt=3.6, bis=3, bordo=2, matbordo=OTTONE); cabochon(0, -11, 7.4, c, T, z=3); [campana(k * 9, 4 - abs(k) * 4, 5.4, OTTONE, T, z=0) for k in (-1, 0, 1)]
+        if n == 20: fregio('M0 -28 C16 -26 20 -8 12 2 L0 8 L-12 2 C-20 -8 -16 -26 0 -28 Z', None, BRONZO, T, alt=3.6, bis=3, bordo=2, matbordo=OTTONE); cabochon(0, -11, 7.4, c, T, z=3); [sonaglio(k * 9, 4 - abs(k) * 4, 5.4, OTTONE, T, z=0) for k in (-1, 0, 1)]
         if n == 32: fregio('M0 -30 L8 -18 L20 -20 L14 -6 L0 4 L-14 -6 L-20 -20 L-8 -18 Z', None, ORO, T, alt=4, bis=3.4); rombo(0, -14, 5.4, c, T, z=4); rombo(0, 18, 9.5, c, T, z=0, a=1.7); tornito([(1, 2), (6, 5)], ORO, T, 0); [tubo([(k * 12, -6, 0), (k * 12, 10, 0)], .9, ORO, T) for k in (-1, 1)]; [rombo(k * 12, 14, 4, c, T) for k in (-1, 1)]
         if n == 52: fregio('M0 14 C-18 10 -22 -12 -12 -28 C-12 -14 -8 -6 0 -4 C8 -6 12 -14 12 -28 C22 -12 18 10 0 14 Z', None, OSSIDIANA, T, alt=4, bis=3.4, bordo=1.9, matbordo=ORO); rombo(0, -16, 6, c, T, z=1, a=1.6, forza=.9); tornito([(12, 2), (17, 4.6)], ORO, T, 0); rombo(0, 30, 8, c, T, a=1.8, forza=.9)
     return 1, 1

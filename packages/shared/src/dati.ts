@@ -42,3 +42,7 @@ export function pratiDi(mappa: string, branchi: readonly { mostro: string; x: nu
   const zone = new Set((mappe.mappe.find((m) => m.id === mappa)?.zone ?? []).filter((z) => z.livelli[1]! <= regole.pvp.libera.livelloMinimo).map((z) => z.id)); return branchi.filter((b) => zone.has(MOSTRI.get(b.mostro)?.zona ?? '')).map(({ x, z, raggio }) => ({ x, z, raggio }));
 }
 export const PIETRE = new Map((pietre.pietre as DatoPietra[]).map((p) => [p.id, p]));
+
+export interface DatoArma { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean }
+/** Le armi di una classe, con quelle in attesa solo se approvate (classi.json, armiDaApprovare). La prima è quella con cui si comincia. */
+export const armiDi = (classe: string): DatoArma[] => { const nuove = classi.armiDaApprovare; return [...classi.classi.find((c) => c.id === classe)!.armi, ...(nuove.approvato ? nuove.armi.filter((a) => a.classe === classe) : [])]; };

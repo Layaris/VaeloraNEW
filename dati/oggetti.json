@@ -154,7 +154,8 @@
   {
    "tipo": "spada",
    "nome": "Spada",
-   "classi": "guerriero, eclissario"
+   "classi": "guerriero, eclissario",
+   "peso": 2
   },
   {
    "tipo": "spadone",
@@ -172,18 +173,13 @@
    "classi": "ninja"
   },
   {
-   "tipo": "lama_oscura",
-   "nome": "Lama Oscura",
-   "classi": "eclissario"
-  },
-  {
-   "tipo": "bastone",
-   "nome": "Bastone",
+   "tipo": "campana",
+   "nome": "Campana",
    "classi": "sciamana"
   },
   {
-   "tipo": "bacchetta",
-   "nome": "Bacchetta",
+   "tipo": "ventaglio",
+   "nome": "Ventaglio",
    "classi": "sciamana"
   }
  ],
@@ -230,15 +226,11 @@
    1,
    3
   ],
-  "lama_oscura": [
+  "campana": [
    1,
    3
   ],
-  "bastone": [
-   1,
-   3
-  ],
-  "bacchetta": [
+  "ventaglio": [
    1,
    2
   ],

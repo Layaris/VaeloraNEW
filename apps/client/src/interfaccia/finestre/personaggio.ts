@@ -14,7 +14,7 @@ import type { Costruttore } from './telaio.ts';
 
 /** posto e forma da mostrare in ombra quando è vuoto */
 export const POSTI: [PostoEquip, string][] = [['elmo', 'elmo'], ['collana', 'collana'], ['orecchini', 'orecchini'], ['bracciali', 'bracciali'], ['arma', 'spada'], ['armatura', 'corazza'], ['mano2', 'scudo'], ['cintura', 'cintura'], ['stivali', 'stivali']];
-export const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, eclissario: { arma: 'lama_oscura', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'bastone', armatura: 'veste', mano2: 'catalizzatore' } };
+export const SUE: Record<string, Partial<Record<PostoEquip, string>>> = { ninja: { arma: 'pugnali', armatura: 'tenuta', mano2: 'faretra' }, eclissario: { arma: 'spada', armatura: 'giaco', mano2: 'catalizzatore' }, sciamana: { arma: 'campana', armatura: 'veste', mano2: 'catalizzatore' } };
 const DRAPPO: Record<string, [string, string]> = { guerriero: ['#5a1714', '#a83428'], ninja: ['#0e3a3c', '#2a7a76'], eclissario: ['#2e1450', '#6a3a9c'], sciamana: ['#7a3a12', '#c8742c'] };
 const OSSERVA = ['indossato', 'caratteristiche', 'puntiCaratteristica', 'attacco', 'difesa', 'critico', 'velocita', 'livello', 'vitaMax', 'manaMax', 'via', 'preset', 'barra', 'modo', 'fama', 'taschino', 'lacrima'] as const;
 /** quello che le Incisioni possono dare al massimo (dati/incisioni.json): oltre non conta */ const TETTI = Object.entries(DATI.incisioni.tettiPersonaggio as Record<string, number>);
