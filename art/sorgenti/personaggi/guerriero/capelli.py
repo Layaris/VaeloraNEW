@@ -5,7 +5,7 @@ import numpy as np
 from geo import *
 import volto
 def attaccatura(phi):   # altezza della linea dei capelli per angolo: 0 = fronte, pi = nuca (misure prima della scala della testa)
-    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.68, 1.90, 2.3, 3.15], [1.822, 1.818, 1.800, 1.772, 1.738, 1.738, 1.780, 1.768, 1.704, 1.660, 1.652])
+    return np.interp(np.abs(phi), [0, .45, .8, 1.02, 1.18, 1.32, 1.5, 1.68, 1.90, 2.3, 3.15], [1.822, 1.818, 1.800, 1.772, 1.738, 1.738, 1.780, 1.768, 1.708, 1.676, 1.672])
 def campo(x, y, z):
     phi = np.arctan2(x, -(y + .035)); return np.clip((z - attaccatura(phi) + .003 * np.sin(phi * 23) + .0035 * np.sin(phi * 61 + z * 90) + .004 * np.sin(phi * 143 + z * 160) + .003 * np.sin(phi * 263 - z * 120)) / .011 + .5, 0, 1)
 _s = lambda *a: volto.scala(np.array([a]), np.ones(1), V(0, -.0488, 1.7010))[0]
@@ -15,7 +15,7 @@ TIPI = 6
 QZ = [1.640, 1.678, 1.716, 1.754, 1.784, 1.818, 1.848, 1.878, 1.896, 1.910]
 AX = [.062, .069, .079, .091, .098, .100, .093, .073, .050, .004]
 YD = [-.150, -.160, -.168, -.173, -.175, -.173, -.166, -.146, -.124, -.052]
-YR = [.046, .052, .062, .075, .082, .081, .068, .043, .014, -.040]
+YR = [.038, .042, .050, .063, .074, .079, .069, .046, .018, -.040]
 YC, ZC = -.047, 1.772
 def dentro_massa(P):
     """< 1 dentro la massa, 1 sulla sagoma."""
@@ -27,7 +27,7 @@ def massa(D):
     return a
 def verso(phi, th): return np.stack(np.broadcast_arrays(np.sin(th) * np.sin(phi), -np.sin(th) * np.cos(phi), np.cos(th)), -1)
 def orlo(phi):          # fin dove scende la massa, per angolo (0 = fronte): sotto decide il ritaglio dipinto
-    return np.interp(np.abs(phi), [0, .55, .80, 1.0, 1.25, 1.42, 1.55, 1.70, 1.86, 2.1, 3.15], [1.822, 1.806, 1.764, 1.740, 1.740, 1.772, 1.780, 1.768, 1.712, 1.655, 1.646])
+    return np.interp(np.abs(phi), [0, .55, .80, 1.0, 1.25, 1.42, 1.55, 1.70, 1.86, 2.1, 3.15], [1.822, 1.806, 1.764, 1.740, 1.740, 1.772, 1.780, 1.768, 1.716, 1.676, 1.672])
 def crea(c, pz):
     """Taglio corto e folto: cresta di ciocche grosse pettinate indietro che si alzano in punta, fianchi che corrono indietro, nuca a file lunghe, frangia e basette."""
     rs = np.random.RandomState(23); u = rs.uniform; ph0 = c.testa0; giu_ = lambda P: ph0 + (np.asarray(P, float) - ph0) * volto.SCALA + volto.ALZA; ts = c.t; O = V(0, YC, ZC); cen = giu_(O)
@@ -82,7 +82,7 @@ def crea(c, pz):
     def una(phi, z, L, larg, alza, storta=.22, gancio=(0, 0, 0), osso=None, **k):
         p = sulla(phi, z); d = norm(p - O); g = flusso(p); lat = np.cross(d, g); g = norm(g + lat * j(storta)); ciocca(p, g, L, larg, alza, np.asarray(gancio, float) + V(j(.003), j(.003), j(.002)), lat * j(.5), osso, **k)
     # nuca corta e aderente, poi il dietro che cade liscio: ogni fila copre la radice di quella sotto, tre misure mescolate
-    for z, n, L, lg, al, q in ((1.716, 10, .058, .030, .001, .95), (1.745, 9, .088, .034, .002, .97), (1.780, 8, .118, .038, .004, .985), (1.815, 8, .138, .042, .007, 1.0), (1.850, 8, .150, .044, .010, 1.01), (1.880, 7, .150, .042, .012, 1.01)):
+    for z, n, L, lg, al, q in ((1.720, 10, .034, .026, .001, .95), (1.745, 9, .058, .030, .002, .97), (1.780, 8, .086, .036, .005, .985), (1.815, 8, .112, .042, .007, 1.0), (1.850, 8, .150, .044, .010, 1.01), (1.880, 7, .150, .042, .012, 1.01)):
         a0 = 1.88 if z < 1.75 else 1.80 if z < 1.78 else 1.66 if z < 1.84 else 2.05
         for i in range(n): m = (1.3, .60, .22, .85)[(i * 3 + int(z * 1000)) % 4]; una(a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.11), z + j(.011), L * u(.90, 1.55), lg * (.45 + .7 * m), al * u(.5, 1.5), .05, osso='capelli_nuca' if z < 1.75 else None, quota=q * u(.985, 1.015))
     # fianchi: scorrono indietro e un po' in giù, le punte si staccano come aculei
@@ -96,7 +96,7 @@ def crea(c, pz):
             p = O + norm(V(x0 + j(.006), y0 + j(.008), 1.90) - O) * .1; d = norm(p - O); p = O + d * massa(d[None])[0]; g = flusso(p, .4); lat = np.cross(d, g); k_ = u(.75, 1.25)
             ciocca(p, norm(g + lat * j(.08)), L * k_ * (1.25 if centro else 1.25), lg * (1.70 if centro else .85) * u(.9, 1.1), (al * .42 if centro else al * bordo * .45) * k_, (x0 * .25 + .004, (-.040 if centro else -.040) * k_, .013 if centro else .001), lat * j(.5), 'capelli_alto', n=9, curva=2.2, costa=.42, chiusa=True)
             for q in (-1, 1): ciocca(p + lat * q * lg * .35, norm(g + lat * (q * .14 + j(.08))), L * u(.8, 1.3), lg * u(.35, .55), al * u(.25, .6) * min(bordo, .5), (x0 * .06 + q * .003, -.010, .000), lat * j(.4), 'capelli_alto', curva=2.5, quota=u(.98, 1.01))
-    for y0, x0, L, lg, al, av in ((-.136, .012, .088, .046, .056, -.026), (-.098, -.010, .100, .054, .068, -.024), (-.058, .012, .106, .056, .070, -.018), (-.016, -.008, .104, .054, .062, -.012), (.026, .010, .098, .048, .050, -.006)):
+    for y0, x0, L, lg, al, av in ((-.136, .012, .088, .046, .058, -.026), (-.098, -.010, .100, .054, .066, -.024), (-.058, .012, .106, .056, .066, -.018), (-.016, -.008, .104, .054, .060, -.012), (.026, .010, .098, .048, .052, -.004)):
         p = O + norm(V(x0, y0, 1.90) - O) * .1; d = norm(p - O); p = O + d * massa(d[None])[0]; g = flusso(p, .3); lat = np.cross(d, g)
         for q, k_, b, gi in ((0, 1.05, 1, 1.25), (0, .95, .92, .15), (-.45, .50, .72, -.5), (.45, .46, .64, .5)): ciocca(p + lat * q * lg, norm(g + lat * q * .10), L * b, lg * k_, al * b, (x0 * .3, (av - .020) * b, .012 * b), lat * .2 * q, 'capelli_alto', n=9, curva=2.3, costa=.40, chiusa=q == 0, tipo=5, quota=1.0, gira=gi)
     # sopra la fronte: gruppi di tre misure che nascono lungo una riga storta, non da un punto; ognuno piega per conto suo, sempre indietro e in alto
@@ -114,7 +114,7 @@ def crea(c, pz):
     for z, n, a0 in ((1.858, 4, 1.75), (1.822, 3, 1.62)):
         for i in range(n):
             phi = a0 + (2 * math.pi - 2 * a0) * (i + .5) / n + j(.12); p = sulla(phi, z + j(.008)); d = norm(p - O); g = flusso(p, .55); lat = np.cross(d, g); k_ = u(.7, 1.25)
-            ciocca(p, norm(g + lat * j(.25)), .098 * k_, .021 * u(.8, 1.25), .022 * k_ * (1 if z > 1.80 else .8), (d[0] * .026, d[1] * .012, .018 * k_ * liscio(1.76, 1.85, z)), lat * j(.8), None, n=7, curva=2.6, costa=.40, chiusa=True)
+            ciocca(p, norm(g + lat * j(.25)), .098 * k_, .021 * u(.8, 1.25), .029 * k_ * (1 if z > 1.80 else .8), (d[0] * .026, d[1] * .012, .018 * k_ * liscio(1.76, 1.85, z)), lat * j(.8), None, n=7, curva=2.6, costa=.40, chiusa=True)
     # fili sparsi: sottili, lunghi, ognuno per conto suo
     for i in range(22): phi = (1.0 + 4.28 * (i + .5) / 22) + j(.1); una(phi, u(1.79, 1.885), u(.070, .115), u(.007, .012), u(.010, .026), .5, (j(.006), j(.006), u(0, .008)), None, curva=2.3, quota=1.01)
     # basette aderenti davanti alle orecchie
@@ -144,5 +144,6 @@ def crea(c, pz):
         frangia(r_, m_, p_, la * .62, al)
         if la > .010:
             lu_ = math.hypot(p_[0] - m_[0], p_[1] - m_[1]) + 1e-6; nx, ny = -(p_[1] - m_[1]) / lu_, (p_[0] - m_[0]) / lu_; a_ = la * 3307 * 1.12
+            if p_[0] > 700: nx, ny = -nx, -ny      # a destra la ciocca compagna sta in fuori, se no la punta finisce sul sopracciglio
             for q, b, w in ((-.40, .90, .34), (.38, .96, .30), (.72, .74, .20)): frangia((r_[0] + nx * q * a_ * .3, r_[1] + ny * q * a_ * .3), (m_[0] + nx * q * a_, m_[1] + ny * q * a_), (m_[0] + (p_[0] - m_[0]) * b + nx * q * a_ * (.16 if b > .8 else .75), m_[1] + (p_[1] - m_[1]) * b + ny * q * a_ * (.16 if b > .8 else .75)), la * w, al + .0012 * (1 - abs(q)))
     g = np.array(U_) * V(.24, .12); p = Pezzo('capelli', np.array(V_), F_, g, 'capelli', {k: np.array(w) for k, w in W_.items()}, 1.5, alfa=True, doppia=True, angolo=180); p.extra['N'] = norm(np.array(N_)); pz.append(p)

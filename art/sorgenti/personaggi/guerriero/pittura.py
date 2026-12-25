@@ -59,7 +59,7 @@ def segni_volto():
     def foglio(): return Foglio(int(H * PX_V), int(W * PX_V), PX_V, 2)
     P = lambda x, z: (x + W / 2, z0 - z)
     rs = np.random.RandomState(4); f = foglio(); m = foglio(); cu = scultura.curva2
-    asse = cu([(.0116, 1.7538), (.026, 1.7578), (.040, 1.7628), (.0500, 1.7652), (.0592, 1.7640)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .45, .72, 1], [.0021, .0038, .0045, .0035, .0009])
+    asse = cu([(.0116, 1.7538), (.026, 1.7578), (.040, 1.7628), (.0500, 1.7652), (.0592, 1.7640)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .45, .72, 1], [.0016, .0029, .0034, .0024, .0004])
     for s in (-1, 1):
         g = np.vstack([asse + np.stack([0 * sp, sp], 1), (asse - np.stack([0 * sp, sp], 1))[::-1]]); m.area([P(s * x, z) for x, z in g])
         for _ in range(560):
@@ -69,7 +69,7 @@ def segni_volto():
         f.affusola([P(s * x, z) for x, z in cu([(x, z + .0003) for x, z in PALP_SU[:-3]], 40)], .0014, .0020); f.affusola([P(s * x, z) for x, z in cu([(x, z + .0003) for x, z in PALP_SU[-4:]], 20)], .0020, .0004)
         l.affusola([P(s * x, z) for x, z in cu([(x, z + .0042) for x, z in PALP_SU], 40)], .0007, .0007)
         ru.affusola([P(s * x, z) for x, z in cu([(.0060, 1.7490), (.0070, 1.7560), (.0055, 1.7620)], 12)], .0010, .0003); ru.affusola([P(s * x, z) for x, z in cu([(.021, 1.7345), (.031, 1.7310), (.042, 1.7325)], 12)], .0008, .0002)
-    [bo.affusola([P(s * x, z) for x, z in cu([(.0120, 1.6672), (.0215, 1.6677), (.0278, 1.6671)], 40)], .0006, .0002) for s in (-1, 1)]
+    [bo.affusola([P(s * x, z) for x, z in cu([(.0120, 1.6673), (.0215, 1.6684), (.0282, 1.6684)], 40)], .0006, .0002) for s in (-1, 1)]
     ci.affusola([P(x, z) for x, z in cu([(-.0590, 1.7360), (-.0592, 1.7280), (-.0588, 1.7205)], 20)], .0007, .0004)
     out.update(ciglia=f.mappa(), piega=sfoca(l.mappa(), 2), bocca=sfoca(bo.mappa(), 1.2), cicatrice=sfoca(ci.mappa(), 1.2), rughe=sfoca(ru.mappa(), 3)); return out
 def leggi_segni(x, z):
@@ -85,19 +85,20 @@ def d_volto(r):
     seg = lambda x0, z0, x1, z1, w0, w1: (lambda t: np.exp(-(np.hypot(ax - x0 - (x1 - x0) * t, z - z0 - (z1 - z0) * t) / (w0 + (w1 - w0) * t)) ** 2))(np.clip(((ax - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1))
     O(.05, av * (.9 * G(0, .012, 1.699, .010))); O(.12, .8 * np.exp(-((ax - .094) / .010) ** 2) * liscio(1.69, 1.70, z)); O(.42, av * (.80 * G(.040, .020, 1.7555, .0042) + .75 * G(.0235, .0065, 1.7500, .0085))); O(.28, av * .85 * G(.042, .019, 1.7385, .0040)); O(.42, av * .55 * G(.0600, .0055, 1.7470, .0055))
     # zigomo in luce e guancia che rientra: dal lato dello zigomo all'angolo della bocca, poi lo spigolo della mandibola
-    S(.16, av * seg(.034, 1.7215, .064, 1.7235, .0065, .0080)); O(.12, av * .95 * seg(.066, 1.7040, .0370, 1.6760, .0100, .0060)); O(.05, av * seg(.0620, 1.7120, .0470, 1.6950, .0110, .0090)); S(.07, av * seg(.0600, 1.6520, .0300, 1.6240, .0040, .0036))
-    S(.10, av * .6 * G(0, .013, 1.640, .008)); S(.10, av * .6 * G(0, .010, 1.6595, .0022)); O(.05, av * (.5 + .8 * (r.n(.0016, 2) - .5)) * liscio(1.680, 1.655, z) * liscio(1.605, 1.620, z)); O(.24, av * .50 * seg(.0185, 1.6935, .0315, 1.6710, .0030, .0026))
+    S(.16, av * seg(.034, 1.7215, .064, 1.7235, .0065, .0080)); O(.06, av * .95 * seg(.066, 1.7040, .0370, 1.6760, .0100, .0060)); O(.025, av * seg(.0620, 1.7120, .0470, 1.6950, .0110, .0090)); S(.07, av * seg(.0600, 1.6520, .0300, 1.6240, .0040, .0036))
+    S(.10, av * .6 * G(0, .013, 1.640, .008)); S(.10, av * .6 * G(0, .010, 1.6595, .0022)); O(.05, av * (.5 + .8 * (r.n(.0016, 2) - .5)) * liscio(1.680, 1.655, z) * liscio(1.605, 1.620, z)); O(.14, av * .50 * seg(.0185, 1.6935, .0315, 1.6730, .0030, .0026))
     O(.78, av * .9 * np.exp(-((ax - .0088) / .0040) ** 2 - ((z - 1.6885) / .0021) ** 2)); O(.36, av * (.45 * np.exp(-((ax - .0212 + .35 * (z - 1.697)) / .0020) ** 2 - ((z - 1.6955) / .0065) ** 2) + .42 * np.exp(-((ax - .0125) / .0050) ** 2 - ((z - 1.725) / .016) ** 2) + .45 * G(0, .013, 1.6525, .0035))); O(.30, av * .45 * np.exp(-((np.hypot((ax - .0125) / .0072, (z - 1.6955) / .0075) - 1) / .20) ** 2) * liscio(.0125, .0150, ax) * liscio(1.6885, 1.6910, z)); S(.24, av * (.9 * G(0, .0034, 1.717, .020) + .5 * G(0, .0065, 1.7005, .006)))
     # il filo della mandibola, dall'orecchio al mento: appena sopra prende luce, subito sotto il collo va in ombra e il volto si stacca
     sm, om = sotto_mandibola(x, y, z); lm = liscio(.0, -.035, y) * liscio(.080, .068, ax)
     O(.34, om); S(.13, lm * np.exp(-((sm + .0060) / .0036) ** 2) * liscio(.018, .030, ax))
     # la piega vera della bocca, misurata sulla rete con un raggio da davanti: i due labbri si dipingono da lì
-    zc = interp(ax, [0, .004, .008, .012, .016, .023, .028], [1.6658, 1.6662, 1.6667, 1.6672, 1.6674, 1.6677, 1.6672]); hu = interp(ax, [0, .005, .012, .020, .0275], [.0068, .0082, .0068, .0038, .0006]); hl = .0108 * np.clip(1 - (ax / .0262) ** 2, 0, 1) ** 1.05; sopra = z > zc
-    S(.08, av * (.6 * np.exp(-((ax - .0052) / .0016) ** 2 - ((z - 1.6785) / .0032) ** 2) + .8 * np.exp(-((z - zc - hu - .0006) / .0009) ** 2) * liscio(.022, .012, ax))); O(.18, av * .6 * G(0, .0028, 1.6775, .0050))      # solco sopra il labbro e bordo chiaro
+    zc = interp(ax, [0, .004, .008, .012, .016, .023, .028], [1.6658, 1.6662, 1.6667, 1.6672, 1.6674, 1.6677, 1.6672]) + .0012 * np.exp(-((ax - .027) / .0085) ** 2); hu = interp(ax, [0, .0052, .012, .020, .0275], [.0060, .0086, .0068, .0036, .0005]); hl = .0108 * np.clip(1 - (ax / .0262) ** 2, 0, 1) ** 1.05; sopra = z > zc
+    S(.08, av * (.6 * np.exp(-((ax - .0052) / .0016) ** 2 - ((z - 1.6785) / .0032) ** 2) + 1.7 * np.exp(-((z - zc - hu - .0007) / .0009) ** 2) * liscio(.026, .014, ax))); O(.18, av * .6 * G(0, .0028, 1.6775, .0050))      # solco sopra il labbro e bordo chiaro
     O(.46, av * np.exp(-((z - zc) / .0009) ** 2) * liscio(.030, .022, ax)); S(.18, av * .8 * np.exp(-((z - zc + .0048) / .0018) ** 2 - ((ax - .005) / .0085) ** 2))
+    O(.30, av * G(.0285, .0030, 1.6675, .0026))      # l'angolo della bocca resta in ombra
     s = leggi_segni(x, z); f = av
-    lab = np.clip((np.where(sopra, hu, hl) - np.abs(z - zc)) / .0014, 0, 1) * f * liscio(.0285, .0265, ax); lc = np.where(sopra[..., None], hx('#70392D'), hx('#824A3E')); d['c'] = mix(d['c'], lc * (.92 + .16 * r.n(.0016, 2)[..., None]), sfoca(lab, .0010 * r.ppm) * .78); d['r'] = d['r'] - .12 * lab
-    d['h'] = d['h'] - f * s['bocca'] * .0010 - f * s['piega'] * .0009 - f * s['rughe'] * .0008 - f * s['cicatrice'] * .0014 + f * (s['ciglio'] * .0003 + s['peli'] * .0004); d['c'] = mix(d['c'], hx('#3B1A13'), f * np.clip(s['bocca'] * 1.1, 0, .80)); d['c'] = mix(d['c'], hx('#5A2E20'), f * np.clip(s['piega'] * .7 + s['rughe'] * .45, 0, 1)); d['c'] = mix(d['c'], hx('#5E2F22'), f * s['cicatrice'] * .75); d['c'] = mix(d['c'], hx('#21150E'), f * np.clip(s['ciglio'] * .50 * interp(ax, [.012, .022, .050, .064], [.45, 1, .8, .2]) + s['peli'] * .66, 0, .92)); d['c'] = mix(d['c'], hx('#120A07'), f * np.clip(s['ciglia'] * 1.1, 0, .90)); d['r'] = d['r'] + .22 * f * s['ciglio']
+    lab = np.clip((np.where(sopra, hu, hl) - np.abs(z - zc)) / .0014, 0, 1) * f * liscio(.0285, .0265, ax); lc = np.where(sopra[..., None], hx('#6F4030'), hx('#824A3E')); d['c'] = mix(d['c'], lc * (.92 + .16 * r.n(.0016, 2)[..., None]), sfoca(lab, .0006 * r.ppm) * .78); d['r'] = d['r'] - .12 * lab
+    d['h'] = d['h'] - f * s['bocca'] * .0010 - f * s['piega'] * .0009 - f * s['rughe'] * .0008 - f * s['cicatrice'] * .0014 + f * (s['ciglio'] * .0003 + s['peli'] * .0004); d['c'] = mix(d['c'], hx('#3B1A13'), f * np.clip(s['bocca'] * 1.1, 0, .80)); d['c'] = mix(d['c'], hx('#5A2E20'), f * np.clip(s['piega'] * .7 + s['rughe'] * .45, 0, 1)); d['c'] = mix(d['c'], hx('#5E2F22'), f * s['cicatrice'] * .75); d['c'] = mix(d['c'], hx('#21150E'), f * np.clip(s['ciglio'] * .50 * interp(ax, [.012, .022, .050, .064], [.45, 1, .62, .05]) + s['peli'] * .66 * interp(ax, [.044, .062], [1, .55]), 0, .92)); d['c'] = mix(d['c'], hx('#120A07'), f * np.clip(s['ciglia'] * 1.1, 0, .90)); d['r'] = d['r'] + .22 * f * s['ciglio']
     cu = c.capelli_campo(x, y, z) * (1 - .0 * f); d['c'] = mix(d['c'], hx('#17100C'), cu); d['r'] = d['r'] + .30 * cu; return d
 def d_occhio(r):
     cc, rr = r.ctx.occhio_l if r.p.nome.endswith('l') else r.ctx.occhio_r; X, Z = (r.P[..., 0] - cc[0]) / rr, (r.P[..., 2] - cc[2]) / rr; q = np.hypot(X, Z); a = np.arctan2(Z, X); ri = .46; f = rumore(r.h, r.w, 2.0, 2, 5); fib = .5 + .5 * np.sin(a * 46 + 5 * np.sin(a * 9)) * .6 + (f - .5) * .5
