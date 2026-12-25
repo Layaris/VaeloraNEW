@@ -2,7 +2,7 @@
 // Statistiche, livelli e nomi restano nei dati; qui solo misure del corpo, vista e mosse.
 import type { DatoMostro } from '@vaelora/shared';
 
-export type Speciale = 'carica' | 'doppiaCarica' | 'triplaCarica' | 'zampata' | 'doppiaZampata' | 'balzo' | 'bersaglioATerra'
+export type Speciale = 'carica' | 'doppiaCarica' | 'triplaCarica' | 'zampata' | 'doppiaZampata' /** tre di fila, poi resta scoperto */ | 'triplaZampata' | 'balzo' | 'bersaglioATerra'
   /** fango o terra addosso: rallenta */ | 'schizzo' /** colpo dritto con un'arma lunga */ | 'affondo' /** colpo tutto attorno a sé, stordisce: vedi `rintocco` */ | 'rintocco' /** blocca chi non si sposta */ | 'rete' /** passa oltre la preda e colpisce da dietro */ | 'alleSpalle';
 export interface Indole {
   /** raggio del corpo, metri */ raggio: number;
@@ -22,7 +22,7 @@ export interface Indole {
   /** secondi di veleno sul morso */ veleno?: number;
   /** non molla la preda anche se è lontana */ tenace?: boolean;
   /** quanto corre in più di notte */ notte?: number;
-  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata' /** si ritira per un momento e poi torna */ | 'fuga' /** più forte e più svelto fino alla fine */ | 'furia' /** lo sciame punge chi gli sta addosso */ | 'api'; chiama?: { dato: string; quanti: number };
+  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata' /** si ritira per un momento e poi torna */ | 'fuga' /** più forte e più svelto fino alla fine */ | 'furia' /** lo sciame punge chi gli sta addosso */ | 'api' /** nuvola che rallenta, e lui sbuca dall'altra parte */ | 'fumo'; chiama?: { dato: string; quanti: number };
   /** al primo colpo soffia cenere: chi è a 4 m rallenta */ sbuffo?: boolean;
   /** secondi in cui salta via dopo ogni morso */ mordiFuggi?: number;
   /** nasce con dei compagni, che se ne vanno se lui cade */ scorta?: { dato: string; quanti: number };
@@ -32,6 +32,11 @@ export interface Indole {
   /** secondi di bruciatura sul colpo */ brucia?: number;
   /** sceglie chi ha meno vita */ debole?: boolean;
   /** l'ululato d'inizio spaventa chi è vicino */ risata?: boolean;
+  /** secondi di rallentamento sul colpo base */ rallenta?: number;
+  /** finché non attacca è avvolto nell'ombra: non si può agganciare */ ombra?: boolean;
+  /** non urta gli altri mostri: ci passa attraverso */ attraversa?: boolean;
+  /** quota del mana massimo bruciata da ogni morso */ bruciaMana?: number;
+  /** nel suo branco, ogni due come lui c'è uno di questi */ ogniDue?: string;
   /** misure della mossa 'rintocco' */ rintocco?: { raggio: number; stordisce: number };
 }
 
@@ -98,6 +103,18 @@ const PER_ID: Record<string, Partial<Indole>> = {
   arciere_cremisi: { squadra: 3, brucia: 3 },
   morso_brace: { squadra: 1, speciale: 'balzo', ricaricaSpeciale: 6, brucia: 4, scorta: { dato: 'iena_cinerea', quanti: 3 } },
   ramiro: { squadra: 1, speciale: 'affondo', ricaricaSpeciale: 5, brucia: 3, soglie: [0.6, 0.3], allaSoglia: 'chiamata', chiama: { dato: 'predone_cremisi', quanti: 2 } },
+  // le undici specie dal 15 in su che avevano solo la descrizione
+  predone_bosco: { squadra: 3, ogniDue: 'predone_arciere' },
+  predone_arciere: { squadra: 3, rallenta: 2 },
+  lupo_ombra: { squadra: 3, ombra: true, speciale: 'balzo', ricaricaSpeciale: 8 },
+  bruto_predoni: { squadra: 1, speciale: 'rintocco', ricaricaSpeciale: 7, rintocco: { raggio: 3, stordisce: 0.8 } },
+  varro: { squadra: 1, scudo: 0.5, soglie: [0.75, 0.5, 0.25], allaSoglia: 'fumo' },
+  ossuto_tumuli: { vista: 5, squadra: 3, agguato: true, speciale: 'schizzo', ricaricaSpeciale: 9 },
+  lupo_spettrale: { squadra: 3, gira: true, attraversa: true, bruciaMana: 0.04 },
+  sentinella_tumuli: { squadra: 2, speciale: 'rintocco', ricaricaSpeciale: 6, rintocco: { raggio: 3, stordisce: 0 } },
+  predone_cremisi: { squadra: 3, speciale: 'bersaglioATerra', ricaricaSpeciale: 8, brucia: 3 },
+  iena_braci: { squadra: 6, gira: true, debole: true },
+  spaccaossa: { squadra: 1, speciale: 'triplaZampata', ricaricaSpeciale: 8 },
 };
 
 const fatte = new Map<string, Indole>();

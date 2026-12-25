@@ -95,6 +95,8 @@ if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBefo
 ```
 `contorno(n)` viene dopo e si somma da solo. La stessa cosa è già nella pagina di prova `apps/client/prove-b/mostri.html`.
 
+**Lupo d'Ombra nascosto.** Finché non attacca la simulazione gli mette l'effetto `velo` (lo stesso dei giocatori, evento `effetto`): va disegnato quasi trasparente, circa 0,2 di opacità, e non si aggancia. L'Ossuto dei Tumuli resta fermo finché non gli passi a 5 m: bene se spunta da terra con la mossa `rialza`.
+
 **Pezzi dei mostri: due cose da sapere (niente da cambiare).** Un pezzo con più materiali è fatto di più forme: `acc_pala` e `acc_pala__metallo`. `creatura.ts` accende una forma solo se il suo nome è in `accessori`, quindi `tinte.json` le elenca tutte (lo scrive `varianti.mjs`, non si tocca a mano). Quello che pende o cade (corde, catene, campana, stendardo, lanterna, armi) ha ossa sue, con il movimento già dentro ogni animazione: non serve fisica nel gioco. L'arco degli arcieri ossuti (anche `arciere_osso` e `arciere_cripta`) ora si tiene inclinato di fianco quando non tira.
 
 **B bis. Mestieri: dove.** Lago con riva calma e pescatore; vene di rame, argento e ferro nero nei Tumuli e nella Gola; 5 erbe sparse nei boschi; due o tre falò. Identificativi e distanze esatti li scrive la B in fondo a `docs/CONTRATTI.md`. Livelli: pesca 10, erbe 15, miniera 20.
