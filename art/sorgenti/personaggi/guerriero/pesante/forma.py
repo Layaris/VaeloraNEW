@@ -71,11 +71,11 @@ def spallacci(c, pz):
     p = griglia('pes_drago_l', G, 'pes_drago', uv=np.stack([(U + 1) * larg, (W + 1) * alt], -1), dens=1.9, angolo=70); p.att['tav'] = np.stack([U.ravel() * .5 + .5, W.ravel() * .5 + .5], 1); orienta(p, np.tile(ne, (len(p.v), 1))); ritaglia(p, M.ravel() - .5); bordo_giu(p, -ne * .012); L.append(mescola(p, SPALLA))
     # ---- corna e spuntoni: due grandi che partono dalla fronte e girano in su, tre piccoli
     dome = lambda u, v, h: b.punto(T0 + v * alt / .283, q0 + u * larg / (R0 + .012), cupola_f(T0 + v * alt / .283, q0) + h)
-    def corno(nome, P, r, sch=.72): P = curva(P, 11); s = np.linspace(0, 1, 11); return mescola(tubo(nome, P, r * (1 - s) ** .85 + .0007, 'pes_corno', ns=7, schiaccia=sch, su=la, dens=1.2, angolo=70), SPALLA)
+    def corno(nome, P, r, sch=.72): P = curva(P, 11); s = np.linspace(0, 1, 11); return mescola(tubo(nome, P, r * (1 - s) ** .80 * (1 + .55 * np.exp(-(s / .13) ** 2)) + .0007, 'pes_corno', ns=7, schiaccia=sch, su=la, dens=1.2, angolo=70), SPALLA)
     U_ = V(0, 0, 1); X_ = V(1, 0, 0); Y_ = V(0, 1, 0)
     for k, (u, s, r, a, z) in enumerate(((-.44, -1, .0235, .046, .088), (.46, 1, .0220, .046, .078), (.0, 0, .0185, .058, .054))):
-        o = dome(u, -.46, .018); L.append(corno(f'pes_corno{k}_l', [o, o + ne * a * .55 + U_ * z * .22 + Y_ * s * .014, o + ne * a * .95 + U_ * z * .60 + Y_ * s * .024 + X_ * .012, o + ne * a * .72 + U_ * z * 1.08 + Y_ * s * .018 + X_ * .034], r))
-    for k, (T, q, z) in enumerate(((-.10, QA + .70, .074), (-.08, QA - .84, .062))): o = b.punto(T, q, .026); d = norm(o - b.telaio(T)[0]); L.append(corno(f'pes_spina{k}_l', [o, o + d * z * .5 + U_ * z * .12, o + d * z * .8 + U_ * z * .62], .0175))
+        o = dome(u, -.46, .018); L.append(corno(f'pes_corno{k}_l', [o - ne * .012, o + ne * a * .62 + U_ * z * .04 + Y_ * s * .012, o + ne * a * 1.12 + U_ * z * .42 + Y_ * s * .028 + X_ * .010, o + ne * a * 1.02 + U_ * z * .92 + Y_ * s * .034 + X_ * .026, o + ne * a * .52 + U_ * z * 1.30 + Y_ * s * .020 + X_ * .030], r))      # escono dalla fronte, girano in fuori e tornano su: corna, non aghi
+    for k, (T, q, z) in enumerate(((-.10, QA + .70, .074), (-.08, QA - .84, .062))): o = b.punto(T, q, .026); d = norm(o - b.telaio(T)[0]); L.append(corno(f'pes_spina{k}_l', [o - d * .008, o + d * z * .55 + U_ * z * .04, o + d * z * .92 + U_ * z * .42, o + d * z * .78 + U_ * z * .92], .0175))
     # ---- borchie sulla cupola e sulla cresta, fascia di cuoio a mezzo braccio
     TT = np.array([.80] * 25); QQ = np.linspace(-math.pi, math.pi, 25)[:-1]; ta = bvh_pezzi(*[p for p in pz if p.nome == 'braccio_l']); aa, vv, ff, dd_ = b.telaio(.74); P = np.array([aa + (vv * math.cos(q) + ff * math.sin(q)) * ((raggio(ta, aa, vv * math.cos(q) + ff * math.sin(q), maxd=.13) or .06)) for q in QQ])
     p = nastro('pes_fascia_l', P, .052, ta, 'pes_cuoio', alto=.0050, dentro=.001, nu=4, chiuso=True, dens=1.0); L.append(mescola(p, {'upperarm_l': 1}))
