@@ -65,15 +65,20 @@ def mosse(u, nome, lav):
         for o in CATENA[:-3]:
             f = figlio(o) if o[-2:] in ('_s', '_d') else None; A[o] = np.eye(3)
             if f: A[o] = minima(J[f] - J[o], F.P0[mp[f]] - F.P0[mp[o]])
-        for l in ('_s', '_d'): A['mano' + l] = A['avambraccio' + l]; A['clavicola' + l] = np.eye(3); A['piede' + l] = A['punta' + l] = np.eye(3)
+        ha = hasattr(u, 'presa') and 'presa_l' in F.R0
+        if ha:      # l'asse del pugno chiuso deve coincidere con quello della loro impugnatura: l'arma passa dentro le dita. Metà del giro la fa l'avambraccio
+            pr = {}
+            for l, k in (('_s', 'l'), ('_d', 'r')):
+                la, dm = u.presa[l]; loro = F.R0['presa_' + k][:, 1]; m = 'middle_01_' + k; d_ = F.P0[m] - F.P0[mp['mano' + l]] if m in F.P0 else A['avambraccio' + l] @ dm; te = lambda x, y: np.stack([unita(x), unita(y - unita(x) * (y @ unita(x))), np.cross(unita(x), unita(y - unita(x) * (y @ unita(x))))], 1); pr[l] = te(loro, d_) @ te(la, dm).T; f = 'avambraccio' + l; asse = unita(A[f] @ (J['mano' + l] - J[f])); g_ = pr[l] @ A[f].T; w = np.array([g_[2, 1] - g_[1, 2], g_[0, 2] - g_[2, 0], g_[1, 0] - g_[0, 1]]) @ asse; an_ = 2 * np.arctan2(w / 2, 1 + np.trace(g_)) if np.trace(g_) > -.99 else 0.; e = np.clip(an_, -2.4, 2.4) * .55; K = np.array([[0, -asse[2], asse[1]], [asse[2], 0, -asse[0]], [-asse[1], asse[0], 0]]); A[f] = (np.eye(3) + np.sin(e) * K + (1 - np.cos(e)) * K @ K) @ A[f]; print('  polso', l, 'giro', round(float(np.degrees(an_))))
+        for l in ('_s', '_d'): A['mano' + l] = pr[l] if ha else A['avambraccio' + l]; A['clavicola' + l] = np.eye(3); A['piede' + l] = A['punta' + l] = np.eye(3)
         return A
     AG, AS = piega(g, GU), piega(sc, SC); lama_g = AG['mano_d'].T @ g.R0['presa_r'][:, 1]; lama_s = AG['mano_s'].T @ g.R0['presa_l'][:, 1]
     gamba = lambda P, m: np.linalg.norm(P[m['femore_s']] - P[m['tibia_s']]) + np.linalg.norm(P[m['tibia_s']] - P[m['piede_s']]); mia = np.linalg.norm(J['femore_s'] - J['tibia_s']) + np.linalg.norm(J['tibia_s'] - J['piede_s'])
     i = np.random.default_rng(5).choice(len(u.v), 2600, replace=False); cp, cw = u.v[i], u.W[i]; corte = np.isin(cw.argmax(1), [IX[x + l] for x in ('piede', 'punta') for l in ('_s', '_d')])
-    for m, (f, clip, vel) in MOSSE[nome].items():
+    for m, (f, clip, vel) in {**MOSSE[nome], **({'fermo2': ('g', 'fermo', MOSSE[nome]['fermo'][2])} if hasattr(u, 'presa') else {})}.items():
         F, mp, A = (g, GU, AG) if f == 'g' else (sc, SC, AS); T, W, P = F.mondo(clip); n = len(T); D = {}
         for o in CATENA[:-3]: D[o] = W[mp[o]] @ F.R0[mp[o]].T @ A[o]
-        cu = CURVO[nome]; k = 1. if m in ('fermo', 'cammina', 'corre') else 0.; peso = np.full(n, k) if k else (gradino(.10, 0, T / T[-1]) + (gradino(.88, 1., T / T[-1]) if m not in ('morte',) else 0)); asse = unita(D['bacino'] @ V(1, 0, 0))
+        cu = CURVO[nome]; k = .6 if m == 'fermo2' else 1. if m in ('fermo', 'cammina', 'corre') else 0.; peso = np.full(n, k) if k else (gradino(.10, 0, T / T[-1]) + (gradino(.88, 1., T / T[-1]) if m not in ('morte',) else 0)); asse = unita(D['bacino'] @ V(1, 0, 0))
         def gira(o, a):
             e = np.radians(a) * peso; K = np.zeros((n, 3, 3)); x, y, z = asse.T; K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -z, y, z, -x, -y, x; return np.eye(3) + np.sin(e)[:, None, None] * K + (1 - np.cos(e))[:, None, None] * K @ K
         a1, a2, a3 = gira(0, cu[0]), gira(0, cu[0] + cu[1]), gira(0, cu[0] + cu[1] + cu[2]); D['lombi'] = a1 @ D['lombi']; D['dorso'] = a2 @ D['dorso']; D['torace'] = a2 @ D['torace']; D['collo'] = a3 @ D['collo']; D['testa'] = a3 @ D['testa']
@@ -93,6 +98,13 @@ def mosse(u, nome, lav):
         rel[:, 1] += su; col[m] = float(np.abs(su).max())
         # colpo: quando la punta dell'arma corre di piu'
         pu = X['arma'] + np.einsum('nij,j->ni', D['arma'], lama_g) * .7; ve = np.linalg.norm(np.diff(pu, axis=0), axis=1); R[m] = (T / vel, D, rel, float(T[ve[2:-2].argmax() + 2] / T[-1]) if len(ve) > 6 else .5)
+    if hasattr(u, 'presa'):      # da fermi non stanno sempre in guardia: ogni tanto si raddrizzano e guardano in giro. Il cambio cade presto, così chi nasce insieme non si muove uguale
+        (T1, D1, r1, co), (T2, D2, r2, _) = R['fermo'], R.pop('fermo2'); dt = T1[1] - T1[0]; np_ = int(.9 / dt); k = gradino(0, 1, np.arange(1, np_) / np_); n1, t0_ = len(T1), int(1.4 / dt); C1 = np.r_[np.arange(n1 - t0_, n1), np.arange(0, 1)]
+        def lega(a, b, k, rot):
+            if not rot: return a + (b - a) * k[:, None]
+            q0, q1 = quat(np.repeat(a[None], len(k), 0)), quat(np.repeat(b[None], len(k), 0)); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * k[:, None]; return R_(q / np.linalg.norm(q, axis=1, keepdims=True))
+        def cuce(a, b, rot): return np.concatenate([a[n1 - 1 - t0_:n1], lega(a[-1], b[0], k, rot), b, lega(b[-1], a[0], k, rot), a[:n1 - t0_]])
+        D = {o: cuce(D1[o], D2[o], True) for o in D1}; rel = cuce(r1, r2, False); R['fermo'] = (np.arange(len(rel)) * dt, D, rel, co); print('  fermo in due pose', round(len(rel) * dt, 1), 's')
     an = {}
     for m, (T, D, rel, _) in R.items():
         n = len(T); tr = {'bacino': J['bacino'] + rel}; arma = minima(V(0, 1, 0), lama_g); arco = minima(V(0, 1, 0), lama_s); D['arma'] = D['arma'] @ arma; D['arco'] = D['arco'] @ arco; D['corda'] = D['arco']
@@ -104,7 +116,26 @@ def mosse(u, nome, lav):
                 v = unita(V(0, 1, 0) + fuori[i] * .45 + unita((X['omero_s'][i] - X['omero_d'][i]) * V(1, 0, 1)) * .45); c = np.clip(asse_[i] @ v, -1, 1); ang = np.arccos(c); quanto = min(1., np.radians(55) / max(ang, 1e-6)); v = unita(asse_[i] * np.sin((1 - quanto) * ang) + v * np.sin(quanto * ang)) if ang > 1e-3 else v
                 D['mano_s'][i] = minima(asse_[i], v) @ D['mano_s'][i]; mi = unita(fuori[i] - v * (v @ fuori[i])); D['arco'][i] = np.stack([np.cross(v, mi), v, mi], -1)
             D['corda'] = D['arco']
-        if m in ('caduto', 'morte'):      # chi e' a terra ha le armi sdraiate accanto, mai dritte in aria o dentro il corpo
+        if m in ('caduto', 'morte') and hasattr(u, 'presa'):      # chi muore si posa davvero: schiena, gomiti, mani, ginocchia e talloni scendono a terra, e l'arma si corica col pugno che la tiene
+            gr = dict(bruto=1.3).get(nome, 1.); k = gradino(.50, .96, T / T[-1]) if m == 'morte' else np.zeros(n); an_max = {}
+            def verso(o, v, alt, k_, con=()):      # gira l'osso o finché v arriva alla quota voluta rispetto alla sua testa
+                L = np.linalg.norm(v, axis=1); y = np.clip(alt / L, -.97, .97); piano = unita(v * V(1, 0, 1) + 1e-6); nu = piano * np.sqrt(1 - y * y)[:, None] + V(0, 1, 0) * y[:, None]
+                for i in range(n):
+                    if k_[i] <= 0: continue
+                    q = quat(np.stack([np.eye(3), minima(v[i], nu[i])]))[1]; q = q if q[3] > 0 else -q; q = V(0, 0, 0, 1) * (1 - k_[i]) + q * k_[i]; Rr = R_(q / np.linalg.norm(q))
+                    for x in (o, *con): D[x][i] = Rr @ D[x][i]
+            if m == 'morte':
+                D = {o: d.copy() for o, d in D.items()}; X = {'bacino': tr['bacino'].copy()}; X['bacino'][:, 1] += (.120 * gr - X['bacino'][:, 1]) * k; tr['bacino'] = X['bacino']
+                posto_ = lambda o: X.__setitem__(o, X[PADRE[o]] + np.einsum('nij,j->ni', D[PADRE[o]], J[o] - J[PADRE[o]]))
+                for o, fi, h, con in (('bacino', 'lombi', .115, ()), ('lombi', 'dorso', .115, ()), ('dorso', 'torace', .120, ()), ('torace', 'collo', .115, ()), ('collo', 'testa', .095, ())): verso(o, np.einsum('nij,j->ni', D[o], J[fi] - J[o]), h * gr - X[o][:, 1], k, con); posto_(fi)
+                verso('testa', D['testa'][:, :, 1].copy(), 0 * k + .05, k)
+                for l in ('_s', '_d'):
+                    posto_('clavicola' + l); verso('clavicola' + l, np.einsum('nij,j->ni', D['clavicola' + l], J['omero' + l] - J['clavicola' + l]), .105 * gr - X['clavicola' + l][:, 1], k); posto_('omero' + l); posto_('femore' + l)
+                    for o, fi, h, con in (('omero', 'avambraccio', .062, ()), ('avambraccio', 'mano', .055, ('mano',)), ('femore', 'tibia', .105, ()), ('tibia', 'piede', .075, ('piede', 'punta'))): verso(o + l, np.einsum('nij,j->ni', D[o + l], J[fi + l] - J[o + l]), h * gr - X[o + l][:, 1], k, [x + l for x in con]); posto_(fi + l)
+            giu = np.maximum(k, gradino(.80, .42, D['torace'][:, 1, 1]))
+            for a_, ma in (('arma', 'mano_d'), ('arco', 'mano_s')): asse_ = u.presa[ma[-2:]][0]; verso(ma, np.einsum('nij,j->ni', D[ma], asse_), 0 * k - .05, giu); D[a_] = D[ma] @ (arma if a_ == 'arma' else arco)
+            D['corda'] = D['arco']
+        elif m in ('caduto', 'morte'):      # chi e' a terra ha le armi sdraiate accanto, mai dritte in aria o dentro il corpo
             X = {'bacino': tr['bacino']}
             for o in CATENA[1:-3]: p = PADRE[o]; X[o] = X[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
             giu = gradino(.80, .42, D['torace'][:, 1, 1])

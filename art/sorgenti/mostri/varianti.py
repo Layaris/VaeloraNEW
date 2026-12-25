@@ -609,7 +609,7 @@ def _(Z, c):   # pignatta di brace appesa a una catena: la fa girare e la lancia
     fiamma(Z, b + SU * .14, .17, .045, lega, 8)
 @pezzo('bruto', 'acc_mazza')
 def _(Z, c):   # mazza ricavata da un tronco, cerchiata di ferro, chiodi grossi
-    o = impugna(c, 'arma', 'arma_m', 1.10); tubo(Z, 'opaco', [o + SU * x for x in (-.22, -.18, .20, .50, .78, .98, 1.08, 1.11)], [.018, .029, .028, .050, .082, .100, .092, .040], q(11, 7, 5), 'legno', (.72, .56, .44), 2, 'arma_m', seme=7); fascia_(Z, o, -.12, .14, .034, 'arma_m', giri=12); g = caso(3)
+    o = impugna(c, 'arma', 'arma_m', 1.10); tubo(Z, 'opaco', [o + SU * x for x in (-.22, -.18, .20, .50, .78, .98, 1.08, 1.11)], [.018, .026, .025, .050, .082, .100, .092, .040], q(11, 7, 5), 'legno', (.72, .56, .44), 2, 'arma_m', seme=7); fascia_(Z, o, -.12, .14, .031, 'arma_m', giri=12); g = caso(3)
     for x, r in ((.62, .072), (.84, .094), (1.00, .104)): tubo(Z, 'metallo', [o + SU * (x - .022), o + SU * (x + .022)], r, q(12, 8, 5), 'ferro', (.85, .82, .80), 3, 'arma_m')
     for i in range(q(12, 8, 4)): a = i * 2.4; x = (.72, .92)[i % 2]; r = V(np.cos(a), 0, np.sin(a)); b = o + SU * x + r * (.080 if x < .8 else .094); tubo(Z, 'metallo', [b, b + r * .018, b + r * .062], [.016, .014, .001], q(5, 4, 3), 'ferro', (1, 1, 1), 5, 'arma_m')
 @pezzo('bruto', 'acc_martello')

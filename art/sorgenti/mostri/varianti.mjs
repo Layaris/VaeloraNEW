@@ -33,13 +33,15 @@ function pose(doc, ossa) {
 if (cosa === 'estrai') for (const nome of corpi) {
   const doc = await io.read(QUI + nome + '.glb'), nodo = doc.getRoot().listNodes().find((n) => n.getName() === nome + '_corpo'), pelle = nodo.getSkin(), ossa = pelle.listJoints().filter((o) => !o.getExtras().variante), ibm = pelle.getInverseBindMatrices();
   const M = ossa.map((o, i) => per(o.getWorldMatrix(), ibm.getElement(i, []))), parti = {};
-  for (const p of nodo.getMesh().listPrimitives()) {
+  // i corpi di banda.py hanno la pelle in un nodo a parte: per posare i pezzi serve tutta la persona
+  const banda = doc.getRoot().listNodes().some((n) => n.getExtras().banda), nodi = banda ? doc.getRoot().listNodes().filter((n) => n === nodo || n.getName().split('__')[0] === nome + '_pelle') : [nodo];
+  for (const p of nodi.flatMap((n) => n.getMesh().listPrimitives())) {
     const A = (s) => p.getAttribute(s), n = A('POSITION').getCount(), P = [], N = [], J = [], W = [], U = [], C = []; for (let i = 0; i < n; i++) {
       const v = A('POSITION').getElement(i, []), q = A('NORMAL').getElement(i, []), j = A('JOINTS_0').getElement(i, []), w = A('WEIGHTS_0').getElement(i, []), a = [0, 0, 0], b = [0, 0, 0];
       for (let k = 0; k < 4; k++) if (w[k]) { const m = M[j[k]]; for (let r = 0; r < 3; r++) { a[r] += w[k] * (m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]); b[r] += w[k] * (m[r] * q[0] + m[4 + r] * q[1] + m[8 + r] * q[2]); } }
       P.push(a); N.push(b); J.push(j); W.push(w); if (A('TEXCOORD_0')) U.push(A('TEXCOORD_0').getElement(i, [])); if (A('COLOR_0')) C.push(A('COLOR_0').getElement(i, []).slice(0, 3));
     }
-    parti[p.getMaterial().getName()] = { P, N, J, W, U, C, F: [...p.getIndices().getArray()] };
+    const m = banda ? 'corpo' : p.getMaterial().getName(), gia = parti[m]; if (!gia) parti[m] = { P, N, J, W, U, C, F: [...p.getIndices().getArray()] }; else { const o = gia.P.length; for (const [k, v] of Object.entries({ P, N, J, W, U, C })) for (const x of v) gia[k].push(x); for (const i of p.getIndices().getArray()) gia.F.push(i + o); }
   }
   writeFileSync(`${cartella}/${nome}_pose.json`, JSON.stringify(pose(doc, ossa)));
   writeFileSync(`${cartella}/${nome}.json`, JSON.stringify({ ossa: ossa.map((o) => o.getName()), dove: ossa.map((o) => o.getWorldMatrix()), parti })); console.log(nome, Object.entries(parti).map(([k, v]) => k + ' ' + v.P.length).join(', '));
