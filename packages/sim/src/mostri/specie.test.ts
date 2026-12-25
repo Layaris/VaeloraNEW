@@ -82,3 +82,38 @@ describe('le 33 specie nuove', () => {
     for (const [id, amico] of [['iena_ridente', 'iena_braci'], ['predone_esploratore', 'predone_bosco'], ['vedetta_predoni', 'predone_bosco']] as const) { const { b, g } = contro(id, 5), a = b.m.s.mostri.crea(amico, 0, -20); a.dir = Math.PI; b.avanza(2.5); expect(mente(a).stato, id).toBe('insegue'); expect(ha(b, g, 'rallentamento').length).toBe(id === 'iena_ridente' ? 1 : 0); }
   });
 });
+
+describe('le undici specie che avevano solo la descrizione', () => {
+  const undici = ['predone_bosco', 'predone_arciere', 'lupo_ombra', 'bruto_predoni', 'varro', 'ossuto_tumuli', 'lupo_spettrale', 'sentinella_tumuli', 'predone_cremisi', 'iena_braci', 'spaccaossa'];
+  it.each(undici)('%s combatte per 25 secondi e fa danno', (id) => { const { b, g } = contro(id); b.avanza(25); expect(b.tipo('colpo').some((c) => c.a === g.id && c.danno > 0)).toBe(true); });
+  it('Predone del Bosco: ogni due predoni c\'è un arciere, e chi torna non ne aggiunge', () => {
+    const b = banco(), conta = (id: string) => b.mostri().filter((x) => x.modello === id && !x.morto).length; for (let k = 0; k < 4; k++) b.m.s.mostri.crea('predone_bosco', k * 2, 0, { branco: 7 }); expect([conta('predone_bosco'), conta('predone_arciere')]).toEqual([4, 2]);
+    b.m.s.mostri.crea('predone_bosco', 9, 0, { branco: 7 }); expect(conta('predone_arciere')).toBe(2); b.m.s.mostri.crea('predone_bosco', 40, 0); expect(conta('predone_arciere')).toBe(2);
+  });
+  it('Predone Arciere: la freccia rallenta', () => { const { b, g } = contro('predone_arciere', 9); b.avanza(6); expect(ha(b, g, 'rallentamento').length).toBeGreaterThan(0); });
+  it('Lupo d\'Ombra: nascosto finché non attacca o non viene colpito', () => {
+    const b = banco(), g = b.giocatore(0, 40, 16), e = b.m.s.mostri.crea('lupo_ombra', 0, 0), C = b.m.s.combattimento; g.z = 30; b.avanza(9); expect(C.ha(e, 'velo')).toBe(true); tocca(b, g, e); expect(C.ha(e, 'velo')).toBe(false);
+    const d = banco(), h = d.giocatore(0, 30, 16), f = d.m.s.mostri.crea('lupo_ombra', 0, 0); d.avanza(3); h.z = 6; f.dir = 0; d.avanza(6); expect(d.tipo('mossa').some((x) => x.chi === f.id)).toBe(true); expect(d.m.s.combattimento.ha(f, 'velo')).toBe(false);
+  });
+  it('Bruto dei Predoni stordisce attorno a sé; Sentinella dei Tumuli colpisce a cerchio di 3 m senza stordire', () => {
+    for (const [id, quanti] of [['bruto_predoni', 1], ['sentinella_tumuli', 0]] as const) { const { b, g } = contro(id, 2.2); b.avanza(2.5); expect(b.tipo('pericolo')[0]!.forma).toEqual({ tipo: 'cerchio', raggio: 3 }); expect(ha(b, g, 'stordimento').length).toBe(quanti); }
+  });
+  it('Varro: metà danno di fronte; a tre quarti di vita il fumo rallenta e lui sbuca dall\'altra parte', () => {
+    const { b, g, e } = contro('varro', 2.5), c = { coeff: 1, tipo: 'normale' as const, senzaCritico: true }; e.dir = 0; const davanti = b.m.s.combattimento.infliggi(g, e, c); e.dir = Math.PI; expect(davanti / b.m.s.combattimento.infliggi(g, e, c)).toBeCloseTo(0.5, 1);
+    e.dir = 0; b.avanza(0.2); e.vita = e.vitaMax * 0.7; let oltre = false; b.avanza(5, () => { if (e.z > g.z + 2) oltre = true; }); expect(oltre).toBe(true); expect(ha(b, g, 'rallentamento').length).toBe(1);
+  });
+  it('Ossuto dei Tumuli: sta sotto finché non gli passi accanto', () => {
+    const b = banco(), g = b.giocatore(0, 12, 18), e = b.m.s.mostri.crea('ossuto_tumuli', 0, 0); b.avanza(12); expect([e.x, e.z]).toEqual([0, 0]); expect(mente(e).stato).toBe('riposo'); g.z = -3; b.avanza(1.2); expect(b.tipo('pericolo').length).toBe(1);
+  });
+  it('Lupo Spettrale: passa attraverso gli altri mostri e il morso brucia mana', () => {
+    const { b, g } = contro('lupo_spettrale', 2); g.g!.stato.mana = g.g!.stato.manaMax; const prima = g.g!.stato.mana; let sotto = false; b.avanza(6, () => { if (g.g!.stato.mana < prima) sotto = true; }); expect(sotto).toBe(true);
+    for (const [id, dentro] of [['lupo_spettrale', true], ['lupo_nero', false]] as const) { const q = banco(); q.giocatore(0, 25, 20); const x = q.m.s.mostri.crea(id, 0, 0), y = q.m.s.mostri.crea(id, 0.1, 0); let massimo = 0; q.avanza(1, () => { for (const k of [x, y]) if (mente(k).stato !== 'dorme') { mente(k).stato = 'riposo'; mente(k).finoA = 99; } massimo = dist(x, y); }); expect(massimo < 0.3, id).toBe(dentro); }
+  });
+  it('Predone Cremisi: la bottiglia lascia una bruciatura', () => { const { b, g } = contro('predone_cremisi', 6); b.avanza(3); expect(b.tipo('pericolo').length).toBeGreaterThan(0); expect(ha(b, g, 'bruciatura').length).toBeGreaterThan(0); });
+  it('Iena delle Braci sceglie chi ha meno vita', () => {
+    const b = banco(), g = b.giocatore(2, 2, 24, 'Uno'), h = b.giocatore(-2, 2, 24, 'Due'), e = b.m.s.mostri.crea('iena_braci', 0, 0); b.immortali = false; g.vitaMax = h.vitaMax = g.vita = 1e6; h.vita = 5e5; b.avanza(0.6); tocca(b, g, e, 5); tocca(b, h, e, 1); b.avanza(1); expect(mente(e).bersaglio).toBe(h.id);
+  });
+  it('Spaccaossa: tre martellate e poi due secondi scoperto, fermo e più fragile', () => {
+    const { b, e } = contro('spaccaossa', 2); b.avanza(3.9); expect(b.tipo('pericolo').length).toBe(3); expect(b.m.s.combattimento.ha(e, 'scoperto')).toBe(false); b.avanza(0.5); expect(b.m.s.combattimento.ha(e, 'scoperto')).toBe(true); const mosse = b.tipo('mossa').length; b.avanza(1.7); expect(b.tipo('mossa').length).toBe(mosse); b.avanza(0.6); expect(b.m.s.combattimento.ha(e, 'scoperto')).toBe(false);
+  });
+});
