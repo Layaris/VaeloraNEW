@@ -48,6 +48,10 @@ const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 const PIATTO = 0.52;
 /** mosse in cui la lama tocca terra apposta */
 const BASSA = 0.34;
+/** giro massimo della mano fuori dal taglio, radianti al secondo: trenta gradi per fotogramma */
+const GIRO_MANO = 31.4;
+/** dopo un colpo pesante l'attacco ripreso può arrivare in ritardo di tanto, secondi (fino a 0,3 se così riparte dall'inizio): meglio un gesto intero che uno scatto */
+const RITARDO = 0.2;
 const TOCCA_TERRA = /^(fendente_sole|spirito_indomito|caduta|morte)$/;
 const FRENATA = { arresto: { vel: 6.2, minima: 0.37, strada: 0.66, spegni: 9.4, pianta: 0.16, secondo: 0.285 }, ferma: { vel: 1.55, minima: 0.10, strada: 0.20, spegni: 7.75, pianta: 0.15, secondo: 0.295 } };
 let sfasa = 0;
@@ -179,7 +183,7 @@ export class Personaggio {
   private attesa: { id: string; durata: number; k: number; t: number } | null = null;
   private riprendi(dt: number) {
     const a = this.attesa, c = this.corso; if (!a) return; a.t += dt; if (c?.nome === 'colpito_forte' && c.t < BASSA) return; this.attesa = null;
-    if (!c || c.nome !== 'colpito_forte' || a.t > a.durata * 0.62) return; this.mossa(a.id, a.durata, a.k); if (this.corso?.nome === a.id) { this.corso.t = a.t; this.ritmi = [20, 13, 12, 12]; let scia = false; for (const [u, n] of MOSSE[a.id].eventi) if (u <= a.t / a.durata && n !== 'colpo') scia = n === 'scia_inizio' ? true : n === 'scia_fine' ? false : scia; if (scia) { this.scia = true; this.evento?.('scia_inizio'); } }
+    if (!c || c.nome !== 'colpito_forte' || a.t > a.durata * 0.62) return; this.mossa(a.id, a.durata, a.k); if (this.corso?.nome === a.id) { let da = Math.max(0, a.t - RITARDO); if (da < 0.1) da = 0; this.corso.t = da; this.ritmi = [18, 12, 11, 11]; let scia = false; for (const [u, n] of MOSSE[a.id].eventi) if (u <= da / a.durata && n !== 'colpo') scia = n === 'scia_inizio' ? true : n === 'scia_fine' ? false : scia; if (scia) { this.scia = true; this.evento?.('scia_inizio'); } }
   }
   private spinge = 0; private velVista = 0; private scia = false;
   private chiudiScia() { if (this.scia) { this.scia = false; this.evento?.('scia_fine'); } }
@@ -192,7 +196,7 @@ export class Personaggio {
     // più è lontano, meno spesso si ricalcola (docs/20.11); il tempo saltato non va perso
     this.accumulo += dt; this.conta++; const ogni = m < 15 ? 0 : m < 30 ? 1 / 30 : m < 60 ? 1 / 15 : 1 / 6; if (this.accumulo < ogni * (0.92 + (this.conta % 3) * 0.05)) return;
     const h = this.accumulo; this.accumulo = 0; this.componi(h); this.giraFerro(h);
-    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); } this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
+    if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
   }
   /** gira un osso attorno a un asse del mondo */
   private ruota(o: THREE.Bone | undefined, asse: THREE.Vector3, angolo: number) { if (!o || Math.abs(angolo) < 1e-4) return; o.parent!.getWorldQuaternion(qa); o.getWorldQuaternion(qb).premultiply(qc.setFromAxisAngle(asse, angolo)); o.quaternion.copy(qa.invert()).multiply(qb); o.updateMatrixWorld(true); }
@@ -228,7 +232,7 @@ export class Personaggio {
   private lasciaArco() { if (this.arco <= 0 || this.arco >= this.arcoDura) return; const m = this.ossa.get('hand_r'); if (m) this.inerzia.ricorda(m); this.arco = 0; }
   /** Solo l'acciaio, non i punti da cui nascono scie e colpi: a riposo e al passo gira nella presa, così da dietro si vede il piatto della lama e non il filo. In ogni mossa torna dritto. */
   private ferro = new THREE.Group(); private presa = PIATTO;
-  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.corso && !ARRESTO.test(this.corso.nome), meta = mossa ? 0 : PIATTO * (w.fermo - w.cammina); this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? 32 : 6))); this.ferro.rotation.y = this.presa; }
+  private giraFerro(dt: number) { const w = this.pesi, mossa = !!this.corso && !ARRESTO.test(this.corso.nome), meta = mossa ? 0 : PIATTO * (w.fermo - w.cammina + 1.5 * w.guardia); this.presa += (meta - this.presa) * (1 - Math.exp(-dt * (mossa ? 32 : 6))); this.ferro.rotation.y = this.presa; }
   /** Direzione della lama vista dal corpo: giro (0 davanti, 90 fuori dal fianco della spada, 180 dietro) e alzo. */
   private versoLama(l: THREE.Vector3, a: number): [number, number] { const f = l.x * Math.sin(a) + l.z * Math.cos(a), o = -l.x * Math.cos(a) + l.z * Math.sin(a), g = Math.atan2(o, f); return [g < -Math.PI / 2 ? g + 2 * Math.PI : g, Math.asin(THREE.MathUtils.clamp(l.y, -1, 1))]; }
   private arco = 0; private arcoDura = ARCO; private arcoDa: [number, number] = [0, 0]; /** dove finisce l'arco: di solito dietro e bassa */ private arcoA: [number, number] = [2.45, -0.52];
@@ -239,6 +243,14 @@ export class Personaggio {
     const punta = this.puntaLama.getWorldPosition(v0), y = this.suolo ? this.suolo(punta.x, punta.z) : this.radice.position.y, h = punta.y - y, basso = this.guardaPunta; if (h > basso + 0.06) return;
     const m = v1.setFromMatrixPosition(mano.matrixWorld), l = punta.distanceTo(m), piano = Math.hypot(punta.x - m.x, punta.z - m.z); if (l < 0.2 || piano < 0.02) return; const su = basso + 0.06 * Math.exp((h - basso - 0.06) / 0.06) - h; if (su < 0.002) return;
     const ora = Math.asin(THREE.MathUtils.clamp((punta.y - m.y) / l, -1, 1)), poi = Math.asin(THREE.MathUtils.clamp((punta.y + su - m.y) / l, -1, 1)); v2.set(-(punta.z - m.z) / piano, 0, (punta.x - m.x) / piano); mano.parent!.getWorldQuaternion(qa); mano.getWorldQuaternion(qb); qb.premultiply(qc.setFromAxisAngle(v2, poi - ora)); mano.quaternion.copy(qa.invert()).multiply(qb); mano.updateMatrixWorld(true); }
+  }
+  /** La sciabola pesa: caricando un colpo o prendendone uno la mano non gira mai più di trenta gradi in un sessantesimo. Nel taglio il limite si apre, così la lama arriva in tempo. */
+  private manoPrima = new THREE.Quaternion(); private taglia = 0;
+  private frenaMano(dt: number) {
+    const m = this.ossa.get('hand_r'), c = this.corso; if (!m) return; qa.setFromAxisAngle(v0.set(0, 1, 0), this.radice.rotation.y); const ora = m.getWorldQuaternion(qb).premultiply(qc.copy(qa).invert());
+    this.taglia = this.scia ? this.taglia + dt : 0;
+    if (dt > 0 && c && /^(attacco|colpito)/.test(c.nome) && c.t < c.durata) { const a = this.manoPrima.angleTo(ora), cede = (GIRO_MANO + 900 * this.taglia) * dt; if (a > cede) { this.manoPrima.slerp(ora, cede / a); m.parent!.getWorldQuaternion(qc); m.quaternion.copy(qc.invert()).multiply(qa).multiply(this.manoPrima); m.updateMatrixWorld(true); return; } }
+    this.manoPrima.copy(ora);
   }
   private dettaglio = false; private arresto = false; private reggi = -1; /** dalla partenza al primo appoggio */ private primo = false; /** in partenza il corpo resta buttato avanti e si raddrizza piano */ private slancio = 0; /** tempo da un giro brusco, e quando deve arrivare il prossimo piede */ private svolta = 0; private arriva = 0; private poi = 0; private cala = 0; private calaV = 0; private spintaV = 0; private avvio = 0; private avvioDura = AVVIO; private muove = 0; private corsa = 0;
   private mostra(n: number) { this.livello = n; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n))); for (const m of this.ombra) m.visible = n < 2; }
@@ -391,7 +403,7 @@ export class Personaggio {
         const gira = !pieno && (this.svolta > 0 || this.primo) && Math.abs(this.manca) > 0.25, arco = pieno || sosta ? 0 : THREE.MathUtils.clamp((this.curva * per * 0.5) / Math.max(this.cicli, 0.5), -0.7, 0.7); p.verso += ((gira || Math.abs(arco) > 0.08 ? 1 : 0) - p.verso) * (1 - Math.exp(-22 * dt)); { const a = gira ? THREE.MathUtils.clamp(this.manca, -1.2, 1.2) : arco; p.giro = p.verso > 0.01 ? p.giro + THREE.MathUtils.clamp(a - p.giro, -18 * dt, 18 * dt) : a; } if (p.verso > 0.01) { const a = p.giro, x = ora.x - this.radice.position.x - this.massa.x, z = ora.z - this.radice.position.z - this.massa.z; p.scarto.x += p.verso * (x * (Math.cos(a) - 1) + z * Math.sin(a)); p.scarto.z += p.verso * (z * (Math.cos(a) - 1) - x * Math.sin(a)); }
       }
       // il peso si prepara poco prima dell'appoggio
-      const inclina = this.corpo.rotation.z, storto = aTerra && !pieno && Math.abs(inclina) > 0.01 ? (this.corpo.worldToLocal(v1.copy(ora)), v1.x * Math.sin(inclina) + v1.y * (Math.cos(inclina) - 1)) : 0; p.dritto += (-storto - p.dritto) * (1 - Math.exp(-40 * dt));      // il busto si piega nella curva, i piedi restano in piano
+      const inclina = this.corpo.rotation.z, china = this.corpo.rotation.x, storto = aTerra && !pieno && Math.abs(inclina) + Math.abs(china) > 0.01 ? (this.corpo.worldToLocal(v1.copy(ora)), v1.x * Math.sin(inclina) + v1.y * (Math.cos(inclina) - 1) + Math.min(0, -v1.z * Math.sin(china)) * (this.primo ? 0.4 : 0.65)) : 0; p.dritto += (-storto - p.dritto) * (1 - Math.exp(-40 * dt));      // il busto si piega nella curva e si butta avanti partendo, i piedi restano in piano: senza, il piede che arriva sfiorava terra per mezzo passo
       const alza = su && aTerra ? THREE.MathUtils.clamp(su(ora.x + p.scarto.x, ora.z + p.scarto.z) - y0, -0.35, 0.35) - ((apre && (p.fermo || (p.passo > 0 && p.passo < p.dura * 0.45))) || (!pieno && p.fermo && (this.avvio > 0 || this.svolta > 0) && !this.piedi[1 - i].fermo) ? THREE.MathUtils.clamp(ora.y - y0 - SUOLA, 0, 0.3) : (piantato ? i === piantato.lato && tempo > piantato.pianta - 0.04 : pieno && p.fermo && tempo < 0.2 && /^(attacco|colpito)/.test(c.nome)) ? THREE.MathUtils.clamp(Math.min(ora.y, v1.setFromMatrixPosition(p.piede.matrixWorld).y - p.tacco) - y0 - SUOLA, 0, 0.2) : 0) : 0; if (p.fermo) p.alto -= sale;      // il piede a terra resta alla sua quota nel mondo mentre il corpo sale o scende
       p.alto += (alza - p.alto) * (1 - Math.exp(-(alza > p.alto || p.fermo ? 45 : 28) * dt)); if (apre || (!pieno && p.fermo)) p.alto = Math.max(p.alto, alza); if (su && aTerra && !p.fermo) p.alto = Math.max(p.alto, su(ora.x + p.scarto.x, ora.z + p.scarto.z) - y0 - Math.max(0, ora.y + p.dritto - y0 - SUOLA));      // in aria la punta non entra mai nel pendio
       const arriva = !pieno && (((da - this.fase - (i ? 0.5 : 0)) % 1) + 2) % 1 < 0.13; p.carico += ((p.fermo || p.passo > 0 || arriva ? 1 : 0.15) - p.carico) * (1 - Math.exp(-(p.fermo || arriva ? 26 : 12) * dt)); this.pianta(p, ora, dt, !!su && aTerra); if (p.alto + p.dritto < -0.004) {      // il bacino scende solo quanto serve perché la gamba che porta peso arrivi a terra: in salita quella dietro si distende e spinge, in discesa quella davanti resta morbida
