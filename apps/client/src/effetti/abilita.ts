@@ -113,10 +113,13 @@ export class Effetti {
   private raccogli(a: Autore, quanti: number, tempo: number, colore: THREE.Color, raggio = 2.4) { for (let i = 0; i < quanti; i++) { const b = caso(0, 6.28), r = raggio * caso(0.6, 1), alto = caso(-0.6, 1.2), T = caso(0.6, 1) * tempo; this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 1.1 + alto, z: a.pos.z + Math.cos(b) * r, vx: (-Math.sin(b) * r) / T, vy: -alto / T, vz: (-Math.cos(b) * r) / T, durata: T, colore, tipo: SCINTILLA, grandezza: caso(0.012, 0.026), ritardo: caso(0, tempo * 0.35) }); } }
   private tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12) { (a.mio ? this.scia : this.nastri.get(a)?.scia)?.tinta(c, c2, forza, durata, lunga, this.g); }
   /** le lame degli altri giocatori vicini lasciano la stessa scia della nostra: tre nastri in tutto, a chi è più vicino */
-  private riserva: Scia[] = []; private nastri = new Map<Autore, { scia: Scia; t: number }>();
+  private o1 = new THREE.Vector3(); private o2 = new THREE.Vector3(); private o3 = new THREE.Vector3(); private q1 = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private riserva: Scia[] = []; private nastri = new Map<Autore, { scia: Scia; t: number; p: THREE.Vector3; b: THREE.Vector3 }>();
   altraLama(a: Autore, t: number, attiva: boolean, punta: THREE.Vector3, base: THREE.Vector3) {
-    let q = this.nastri.get(a); if (!q) { for (const [k, v] of this.nastri) if (t - v.t > 0.5) { v.scia.spegni(); this.riserva.push(v.scia); this.nastri.delete(k); } const s = this.riserva.pop(); if (!s) return; this.nastri.set(a, q = { scia: s, t }); }
-    q.t = t; q.scia.attiva = attiva; q.scia.aggiorna(t, punta, base);
+    let q = this.nastri.get(a); if (!q) { for (const [k, v] of this.nastri) if (t - v.t > 0.5) { v.scia.spegni(); this.riserva.push(v.scia); this.nastri.delete(k); } const s = this.riserva.pop(); if (!s) return; this.nastri.set(a, q = { scia: s, t, p: punta.clone(), b: base.clone() }); }
+    // la lama gira anche di un quarto di giro fra due fotogrammi: si percorre l'arco, non la corda
+    const dt = t - q.t, da = this.o1.copy(q.p).sub(q.b), al = this.o2.copy(punta).sub(base), l0 = da.length(), l1 = al.length(), passi = dt > 0 && dt < 0.1 ? Math.max(1, Math.min(5, Math.ceil(da.angleTo(al) / 0.22))) : 1; this.q1.setFromUnitVectors(da.normalize(), al.normalize()); q.scia.attiva = attiva;
+    for (let k = 1; k <= passi; k++) { const u = k / passi; this.o3.copy(q.b).lerp(base, u); this.o2.copy(da).applyQuaternion(this.q2.identity().slerp(this.q1, u)).multiplyScalar(l0 + (l1 - l0) * u).add(this.o3); q.scia.aggiorna(t - dt * (1 - u), this.o2, this.o3); }
+    q.t = t; q.p.copy(punta); q.b.copy(base);
   }
   private accendi(c: THREE.Color, c2: THREE.Color, durata: number, forza = 1) { this.lama.accendi(c, c2, durata, forza, this.g); }
   private avanti(a: Autore, d: number) { return [a.pos.x + Math.sin(a.dir) * d, a.pos.z + Math.cos(a.dir) * d] as const; }
