@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: zone nuove, spadone, bagliore e Ninja al revisore (traguardo 90), poi cavallo, famigli, mestieri, prova con 1.000 giocatori e video finali. I suoni sono della parte A dal 25/12 (docs/38). Mettere e togliere arma e armatura passa per la luce (`personaggi/passaggio.ts`, `?copione=veste`). Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32, punto 29). La pull request 1 è unita.
+**Prossimo passo**: famigli teneri ma più veri, corpi e vestiti di Eclissario e Sciamana (gli effetti ci sono già: 22 abilità), persone del Borgo e mantello, voti del revisore, prove complete, video finali. I suoni sono della parte A dal 25/12 (docs/38). Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32). La pull request 1 è unita, la 2 aspetta che lo scriva lui.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
