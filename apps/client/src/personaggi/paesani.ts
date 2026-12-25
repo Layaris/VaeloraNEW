@@ -156,7 +156,7 @@ class Sguardo {
 const RITMO_FABBRO = { basso: 0.62, alto: 1.75 };
 const APRE = { spalla: [-0.62, 0.10], gomito: [-0.80, 0], polso: [0.45, 0] } as const;
 /** Quanto la palpebra sta su a riposo: poco per chi ha lo sguardo quieto o severo. */
-const APERTA: Record<string, number> = { mercante_stoffe: 0.03, passante_b: 0.03, custode: 0.05, capitano: -0.01, maestro_vie: 0.04, saggio: 0.05, stalliere: 0.04 };
+const APERTA: Record<string, number> = { mercante_stoffe: -0.03, passante_b: -0.03, custode: -0.02, capitano: -0.06, maestro_vie: -0.03, saggio: -0.02, stalliere: -0.03, allevatrice: 0.01 };
 class Paesano {
   private braccio: THREE.Object3D[] = []; private bPuro: THREE.Quaternion[] = []; private static A = new THREE.Quaternion(); private static B = new THREE.Quaternion(); private static E = new THREE.Euler();
   private rimettiBraccio() { this.braccio.forEach((o, i) => { if (this.bPuro[i]) o.quaternion.copy(this.bPuro[i]); }); }
@@ -174,7 +174,7 @@ class Paesano {
     // stessi vertici, altri triangoli: il livello è solo un pezzo dell'indice, e l'ombra può usarne uno più leggero
     const usa = (g: THREE.BufferGeometry, l: number) => g.setDrawRange(livelli[l][0], livelli[l][1]);
     m.onBeforeRender = (_r, _s, _c, g) => usa(g, this.livello); m.onBeforeShadow = (_r, _o, _c, _sc, g) => usa(g, Math.max(this.livello, regola.formaOmbra));
-    this.capo = corpo.getObjectByName('head')!; this.sguardo = new Sguardo(this.radice, this.capo, dati.palpebra ?? 0, APERTA[tipo] ?? 0.09, dati.colpo ? new THREE.Vector3(...(dati.colpo as [number, number, number])) : undefined); this.radice.updateMatrixWorld(true);
+    this.capo = corpo.getObjectByName('head')!; this.sguardo = new Sguardo(this.radice, this.capo, dati.palpebra ?? 0, APERTA[tipo] ?? 0, dati.colpo ? new THREE.Vector3(...(dati.colpo as [number, number, number])) : undefined); this.radice.updateMatrixWorld(true);
     this.alto = dati.testa - this.capo.getWorldPosition(new THREE.Vector3()).y;
     if (dati.ferro && dati.colpo) {      // il pezzo rovente stretto nelle tenaglie
       const [q, a] = dati.ferro, g = new THREE.BoxGeometry(0.022, 0.012, 0.15, 1, 1, 8), c = new Float32Array(g.attributes.position.count * 3), z = g.attributes.position; for (let i = 0; i < z.count; i++) { const u = THREE.MathUtils.clamp(z.getZ(i) / 0.15 + 0.5, 0, 1), k = u * u * u * u; c.set([0.028 + 1.05 * k, 0.022 + 0.26 * k * u, 0.020 + 0.03 * k], i * 3); }
