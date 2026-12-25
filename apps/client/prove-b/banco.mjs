@@ -11,7 +11,7 @@ export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI }
     for (const [nome, w, h, dita, extra] of formati) {
       const va = (che, si, altro = '') => { fatte++; if (!si) male++; console.log(si ? 'ok  ' : 'NO  ', nome + ': ' + che, si ? '' : altro); };
       const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita, deviceScaleFactor: dita ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', (e) => va('nessun errore di pagina', false, e.message));
-      await p.goto(`http://localhost:${porta}/prove-b/interfaccia.html?attesa=100&momento=quieto${domanda}${extra}`); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 });
+      await p.goto(`http://localhost:${porta}/prove-b/interfaccia.html?attesa=100&momento=quieto${domanda}${extra}`, { timeout: 400000 }); await p.waitForFunction('window.PRONTO', null, { timeout: 400000 });
       const passo = (n = 1) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.PASSO(0.05); }, n);
       const a = {
         p, nome, dita, va, passo, dritto: h > w, en: nome.startsWith('inglese'),

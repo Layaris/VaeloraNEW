@@ -29,17 +29,17 @@ L'area colpita non cambia mai con il grado (docs/03.3): in PvP non ci sono sorpr
 - I quattro gradi, uno accanto all'altro, si distinguono in un secondo.
 - Nessuna macchia bianca più grande della testa del personaggio (lezione CO2).
 
-## Il bagliore del Fabbro: arma e armatura da +7 a +9
+## Il bagliore del Fabbro: arma e armatura da +1 a +9
 Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nostro. Il +9 è la sua bozza: `riferimenti/daniele/dettagli/variante-incandescente-fronte.png` e `-retro.png` (vedi anche docs/06 "Aspetto", docs/18 e docs/19). La prima versione, tutta riflessi oro e azzurro, l'aveva dimenticata: è stata respinta e rifatta.
 1. **Una parte ferma e una che si muove.** La parte ferma dice il grado in uno scatto qualunque, anche di spalle a 6 metri. Sopra corre il luccichio: un riflesso che percorre il metallo e poche stelle.
 2. **Una firma per grado**, da riconoscere in un secondo:
 
 | Grado | Arma, sempre accesa | Armatura, sempre accesa |
 |---|---|---|
-| +4, +5, +6 | metallo appena più lucido | uguale |
-| +7 | filo del taglio d'acciaio chiaro, poche scintille | riflesso leggero sul contorno del metallo |
-| +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro |
-| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli strappati dei teli che ardono e sfumano verso l'alto, punte di luce su gomiti e ginocchia (sulle spalle si accendono da sole quando arrivano gli spallacci), contorno che respira piano |
+| da +1 a +6 | il metallo si schiarisce, si liscia e fa sempre più da specchio, un passo alla volta. Niente stelle né aloni | uguale |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | riflesso leggero sul contorno del metallo, qualche granello di luce nell'aria |
+| +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro, tanta polvere di luce attorno, dai piedi alla testa |
+| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli strappati dei teli che ardono e sfumano verso l'alto, punte di luce su gomiti e ginocchia (sulle spalle si accendono da sole quando arrivano gli spallacci), contorno che respira piano, faville che partono da tutta la figura |
 | +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
 
 3. **A +9, da fermi**, un cerchio di figure nostre si stende a terra, tenue, e sparisce al primo passo: nuvole, onde e raggi di sole in oro per Solenne, spicchi di luna e fiocchi di gelo per Umbrar. Nessuna lettera di nessun alfabeto. Mai rosso: il rosso a terra vuol dire pericolo.
@@ -47,6 +47,13 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 5. **Più la lama corre, più l'alone si fa sottile**: nei colpi comanda la scia dell'abilità.
 6. **L'abilità vince sulla lama, non sull'armatura.** Quando un'abilità accende la lama o il corpo, il bagliore della lama le lascia il posto; quello dell'armatura resta almeno al 70%. Certe abilità possono restare accese sempre: se spegnessero anche l'armatura, il premio del Fabbro non si vedrebbe mai. I due numeri sono in `SOTTO_ABILITA`.
 7. **Quando il grado sale** parte un lampo di meno di un secondo; quando scende il bagliore cambia e basta.
-8. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
+8. **Più brillante a ogni passo** (Daniele, 25/12: "le armature diventano più brillanti di colore up dopo up"). Dallo studio dei video:
+   - Il riflesso cresce a ogni potenziamento, piano all'inizio e forte alla fine: circa 0, 5, 10, 15, 30, 40, 50, 65, 80, 100 su 100, da +0 a +9. Il metallo passa da opaco e scuro a quasi specchio chiaro. Si schiarisce il colore stesso, non solo il bordo.
+   - Cambia solo il metallo: stoffa, cuoio, pelle e capelli restano uguali, ed è per questo che il metallo stacca.
+   - I riflessi scorrono quando il personaggio si muove o gira la camera.
+   - Da +7 c'è polvere luminosa anche nell'aria attorno al corpo, sempre più fitta, di una tinta sola per grado.
+   - Noi: `METALLO` ha tre numeri per grado (chiarezza, lisciatura, specchio). La nostra curva sale prima di quella dei video, perché con il nostro ottone già vivo i primi passi non si leggevano. A +8 il metallo vira all'argento azzurro. A +9 il campo resta nero e la brillantezza va tutta sull'oro.
+   - Vale per ogni materiale che contiene metallo: i pezzi nuovi, come gli spallacci, la prendono da soli.
+9. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
 
-Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
+Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`METALLO`, `GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.

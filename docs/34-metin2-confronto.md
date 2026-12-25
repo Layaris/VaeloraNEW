@@ -85,7 +85,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniel
 | Da soli dal 30 non si avanza più | [G] [19] | la nostra curva è scritta e non si ferma | farmare al 40-60 può comunque stancare: servono missioni anche lì |
 | Il biologo che chiede sempre di più | [G] [22] | consegne sempre riuscite | tenere basse le quantità |
 | Tenere premuta la barra e basta | [G] [22] | leggi delle Pietre, catena, schivata | le cacce sono tutte "uccidi N": serve varietà |
-| Due scuole su otto giocate davvero | [G] [22] | otto Vie in equilibrio nel simulatore | nella simulazione vera il divario è ancora largo (28-66%, `docs/STATO-B.md`) |
+| Due scuole su otto giocate davvero | [G] [22] | otto Vie in equilibrio nel simulatore | anche nella simulazione vera: 48-53% dal 25/12 (`docs/35`, punto 24) |
 | Server vuoti e poi uniti: da 26 a 3 | [G] [22] | canali che si aprono e chiudono da soli | partire con **pochi canali pieni**, non tanti vuoti |
 | Truffe negli scambi | [G] [23] | doppia conferma, blocco dopo ogni modifica | nessuno, se resta così |
 | Buttare per ignoranza oggetti preziosi | [G] [23] | confronto automatico, riacquisto | avvisare se un'Incisione è rara |

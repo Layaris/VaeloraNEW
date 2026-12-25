@@ -24,6 +24,15 @@ def rondine(n=720):
     for y in (-.28, -.20, -.12, -.04, .04): c.solco([(0, y + .03), (.06, y), (.12, y - .03)], .012, .005, .05)
     h = sfoca(c.h, .0035 * c.p); return dict(h=h, m=sfoca(c.m, .005 * c.p), p=c.p)
 @functools.lru_cache(None)
+def guardia():
+    """La guardia dei pugnali, lo stesso disegno di armi/pugnali: una rondine in picchiata, testa verso la lama, ali a falce, coda forcuta sul manico."""
+    c = Creta(400, 1.0, .62); k = c.corda
+    k([(.06, -.10), (.34, -.26), (.66, -.16), (.97, .30)], .17, .014, .26, .12, spig=.35, rm=.15)
+    for i, (x, y) in enumerate([(.36, .10), (.54, .16), (.70, .26)]): k([(.12 + .12 * i, -.06 - .03 * i), (x - .06, y - .14), (x, y)], .060, .010, .24, .12, spig=.5)
+    k([(.10, -.16), (.36, -.31), (.68, -.20), (.95, .27)], .040, .010, .40, .20, spig=.6)
+    k([(.0, .16), (.10, .34), (.20, .56)], .090, .010, .26, .12, spig=.4); k([(0, -.44), (0, .0), (0, .26)], .13, .10, .34, .26, spec=False)
+    c.massa(0, -.34, .105, .125, .46, forma=1.5); k([(0, -.40), (0, -.60)], .055, .006, .44, .16, spig=.5, spec=False); c.massa(0, -.02, .060, .085, .58, k=.01); return dict(h=sfoca(c.h, .006 * c.p), m=c.m, p=c.p)
+@functools.lru_cache(None)
 def ala():
     """Ala chiusa: penne a foglia sovrapposte, tre ordini che si allungano verso la punta. h rilievo, o dove la mano ha lucidato l'argento."""
     p = 420; L, A = 1.0, 2.0; w, h = 420, 840; X, Y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h)); H = np.full((h, w), .10); O = np.zeros((h, w))

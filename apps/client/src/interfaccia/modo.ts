@@ -33,15 +33,18 @@ export function siPuoColpire(cx: Contesto, e: Ente['e']): boolean {
   // chi ha un titolo cattivo lo colpiscono tutti: vale per lui e per me. Tra compagni di regno serve la Libera di uno dei due, e lui non deve avere troppi livelli meno di chi colpisce
   const D = DATI.regole.pvp.libera.divario; return altroRegno(cx, e) || (e.fama ?? 0) < 0 || gradoFama(s.fama ?? 0) < 0 || (modoVero(cx, s) === 'libera' && s.livello - e.livello < D) || (liberaDavvero(cx, e) && e.livello - s.livello < D);
 }
+/** qui, fuori da zone sicure e prati, un altro giocatore può attaccarmi senza che io abbia fatto niente? (stessa regola del server) */
+export const attaccabile = (cx: Contesto, s: StatoGiocatore) => { const P = DATI.regole.pvp, L = P.libera; return s.livello >= P.livelloMinimo && (!unRegnoSolo() || gradoFama(s.fama ?? 0) < 0 || (s.livello >= L.livelloMinimo && (!L.soloNeutrali || cx.neutrale()))); };
 const spiega = (m: ModoCombattimento) => t(`modo.${m}_spiega`, { n: DATI.regole.pvp.libera.divario });
+/** che cosa costa la Libera */ const costo = () => t('modo.libera_costo', { n: num(-DATI.regole.fama.uccidereCompagno) });
 /** le tre scelte, uguali nella medaglia e nella finestra del Personaggio */
 export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con la spiegazione di quella scelta sotto */ strette = false): HTMLElement {
   const s = cx.arch.stato!, adesso = modoVero(cx, s), n = el('div', 'modi' + (strette ? ' strette' : ''));
   for (const m of MODI) { if (m === 'regno' && unRegnoSolo()) continue;
-    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? spiega(m))), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
+    const no = chiusa(cx, s, m), b = el('button', `modo-r ${m}` + (m === adesso ? ' si' : ''), segnoModo(m, 48), el('span', '', el('b', '', t('modo.' + m)), strette ? null : el('small', '', no ?? spiega(m)), strette || no || m !== 'libera' ? null : el('small', 'costo', costo())), no ? copia(simbolo('lucchetto', 40, { chiaro: '#e8d8b0', medio: '#a08a5c', scuro: '#3a2f1c' })) : null);
     b.disabled = !!no; b.setAttribute('aria-pressed', String(m === adesso)); b.addEventListener('click', () => { if (m !== adesso) cx.invia({ t: 'modo', modo: m }); fatto?.(); }); n.append(b);
   }
-  if (strette) { n.append(el('p', '', spiega(adesso))); const no = chiusa(cx, s, 'libera'); if (no) n.append(el('p', '', `${t('modo.libera')}: ${no}`)); }
+  if (strette) { n.append(el('p', '', spiega(adesso)), el('p', 'costo', `${t('modo.libera')}: ${costo().replace(/^./, (c) => c.toLowerCase())}`)); const no = chiusa(cx, s, 'libera'); if (no) n.append(el('p', '', `${t('modo.libera')}: ${no}`)); }
   return n;
 }
 /** titolo, punti e quanto manca al prossimo */

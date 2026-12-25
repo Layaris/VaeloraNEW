@@ -27,7 +27,7 @@ test('cade una cosa della borsa: mai quello che si ha addosso, pozioni, cose di 
   const d = scena(), st = d.c.g!.stato, soldi = st.aurei, addosso = JSON.stringify(st.indossato); st.borsa[0] = cosa('pozione_vita_20', { quanti: 5 });
   const missione = [...CATALOGO.values()].find((v) => v.tipo === 'ricerca')!; st.borsa[180] = cosa(missione.id);
   batti(d); expect(aTerra(d)).toEqual([]); alza(d); d.b.passi(1); const e = scena(), s2 = e.c.g!.stato, o = cosa(); s2.borsa[0] = cosa('pozione_vita_20'); s2.borsa[3] = o; e.b.eventi(e.a); e.b.eventi(e.c); batti(e);
-  expect(aTerra(e).map((x) => x.b!.oggetto!.uid)).toEqual([o.uid]); expect(s2.borsa.filter(Boolean).map((x) => x!.id)).toEqual(['pozione_vita_20']); expect(sentiti(e.b, e.c)).toContain('oggetto_perso'); expect(sentiti(e.b, e.a)).toContain('oggetto_vinto');
+  expect(aTerra(e).map((x) => x.b!.oggetto!.uid)).toEqual([o.uid]); expect(s2.borsa.filter(Boolean).map((x) => x!.id)).toEqual(['pozione_vita_20']); expect(sentiti(e.b, e.c)).toContain('oggetto_perso'); expect(sentiti(e.b, e.a)).toContain('oggetto_vinto'); expect(e.a.g!.stato.fama ?? 0).toBeLessThanOrEqual(0); /* battere un giocatore non dà onore: quello viene solo dai mostri */
   expect(st.aurei).toBe(soldi); expect(JSON.stringify(st.indossato)).toBe(addosso);
 });
 test('di una pila ne cadono pochi e le copie non si moltiplicano; il lucchetto non protegge', () => {
@@ -86,7 +86,7 @@ test('i furbi: battuti mentre si scambia, l\'oggetto promesso cade o resta, mai 
 test('Anello del Giuramento: si spezza lui, una volta; vale anche per i cattivi; nella borsa non serve; senza niente da perdere resta intero', () => {
   for (const fama of [0, -20000]) {
     const d = scena(), st = d.c.g!.stato, o = cosa(); st.fama = fama; st.borsa[1] = cosa(ANELLO); expect(fai(d, d.c, { t: 'indossa', casella: 1 })?.ok ?? true).toBe(true); expect(st.indossato.anello!.id).toBe(ANELLO); batti(d); expect(st.indossato.anello!.id).toBe(ANELLO); alza(d); vuota(d.c); st.borsa[0] = o;
-    d.b.eventi(d.a); d.b.eventi(d.c); const t = eroe(d.b, { livello: 30, nome: 'Terzo', x: 0, z: 0 }); batti(d, t); expect(aTerra(d)).toEqual([]); expect(st.indossato.anello).toBeUndefined(); expect(st.borsa[0]!.uid).toBe(o.uid); expect(sentiti(d.b, d.c)).toContain('anello_spezzato'); expect(sentiti(d.b, t)).toContain('anello_spezzato_altro');
+    d.b.eventi(d.a); d.b.eventi(d.c); const t = eroe(d.b, { livello: 30, nome: 'Terzo', x: 0, z: 0 }); batti(d, t); expect(aTerra(d)).toEqual([]); expect(st.indossato.anello).toBeUndefined(); expect(st.borsa[0]!.uid).toBe(o.uid); { const detto = sentiti(d.b, d.c); expect(detto).toContain('anello_spezzato'); expect(detto).not.toContain('oggetto_perso'); /* mai le due cose insieme */ } expect(sentiti(d.b, t)).toContain('anello_spezzato_altro');
     alza(d); const q = eroe(d.b, { livello: 30, nome: 'Quarto', x: 0, z: 0 }); batti(d, q); expect(aTerra(d).length).toBe(1);
   }
 });

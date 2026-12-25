@@ -10,7 +10,7 @@ import { GLSL_FOSCHIA, GLSL_RUMORE, materialeFoglie, ombraFoglie, uniformi } fro
 
 export type Vesti = [THREE.BufferGeometry, THREE.Material, THREE.Material?][];
 /** I modelli che stanno nel file delle terre nuove: i luoghi che li usano si compongono quando arriva. */
-export const DOPO = /^(tenda|torre|monolite|lastra|porta_cripta|guglia_nera|falo|insegna|sacco)/;
+export const DOPO = /^(tenda|colonna_|torre|monolite|lastra|porta_cripta|guglia_nera|falo|insegna|sacco)/;
 type DatiBosco = [pieno: Vesti, rado: Vesti, minimo: Vesti | null, vicino: number, medio: number, lontano: number, ombraFino: number, maxVicini: number, nome: string, quanti: number, remoto?: Vesti | null, tetto?: number];
 interface Banco { q: Qualita; radice: THREE.Group; vicino: number; lontano: number; solido: THREE.Material; unico: THREE.Material; ombra: THREE.Material; altezza: (x: number, z: number) => number; apri(file: string): Promise<Pezzi>; bosco(t: number, ...a: DatiBosco): void; luoghi(p: Pezzi): (() => void)[] }
 
@@ -40,7 +40,7 @@ export function creaTerre(b: Banco) {
     coda.push(...b.luoghi(P));
     // fuochi da campo e bracieri: fiamma e faville, senza una luce vera (aggiungerne una a gioco avviato ferma il quadro)
     const accendi = (x: number, y: number, z: number, s: number) => coda.push(() => { const f = creaFuochi([new THREE.Vector3(0, 0, 0)], q); for (const l of f.gruppo.children.filter((o) => (o as THREE.Light).isLight)) f.gruppo.remove(l); const g = new THREE.Group(); g.add(f.gruppo); g.position.set(x, y, z); g.scale.setScalar(s); radice.add(g); g.updateMatrixWorld(true); fuochi.push({ f, c: g.position }); });
-    for (const p of POSE_TERRE) if (p.m === 'falo') accendi(p.x, b.altezza(p.x, p.z) + 0.36, p.z, 0.95); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 1.42, p.z - n * 3.55 * s + c * 2.6, 0.62); }
+    for (const p of POSE_TERRE) if (p.m === 'falo') accendi(p.x, b.altezza(p.x, p.z) + 0.36, p.z, 0.95); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 0.86, p.z - n * 3.55 * s + c * 2.6, 1.15); }
   };
   const fumi = creaFumi(q, b.altezza); radice.add(fumi);
   return {
@@ -77,11 +77,11 @@ if(a<.004) discard; vec3 c=mix(vec3(.50,.165,.045),vec3(.125,.100,.092),smoothst
 export function creaAria() {
   const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), F = uniformi.uFoschia.value, S = uniformi.uFoschiaSole.value, base = [F.clone(), S.clone()] as const, dens = uniformi.uDensita.value, B = uniformi.uBruma.value, col = new THREE.Color();
   // [foschia lontana, verso il sole, foschia bassa, quanta bassa, quanto più densa]
-  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.55, 0.65], brace: ['braci', C(0.23, 0.125, 0.09), C(0.42, 0.24, 0.145), C(0.29, 0.16, 0.1), 0.42, 0.4], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
+  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.72, 0.65], brace: ['braci', C(0.135, 0.115, 0.125), C(0.30, 0.205, 0.165), C(0.22, 0.125, 0.085), 0.36, 0.05], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
   const dentro = (x: number, z: number, id: Zona['id']) => 1 - THREE.MathUtils.smoothstep(distaZona(x, z, id), -34, 6);
   const o = {
     bosco: 0, brace: 0, tumuli: 0, lago: 0,
-    applica() { F.copy(base[0]); S.copy(base[1]); let d = 1, a = 0; col.setRGB(0, 0, 0); for (const n of nomi) { const k = o[n], v = ARIE[n]; F.lerp(v[1], k); S.lerp(v[2], k); d += v[5] * k; a += v[4] * k; col.r += v[3].r * v[4] * k; col.g += v[3].g * v[4] * k; col.b += v[3].b * v[4] * k; } uniformi.uDensita.value = dens * d; if (a > 0) B.set(col.r / a, col.g / a, col.b / a, Math.min(0.8, a)); else B.w = 0; },
+    applica() { F.copy(base[0]); S.copy(base[1]); let d = 1, a = 0; col.setRGB(0, 0, 0); for (const n of nomi) { const k = o[n], v = ARIE[n]; F.lerp(v[1], k); S.lerp(v[2], k); d += v[5] * k; a += v[4] * k; col.r += v[3].r * v[4] * k; col.g += v[3].g * v[4] * k; col.b += v[3].b * v[4] * k; } uniformi.uDensita.value = dens * d; uniformi.uVelo.value = o.tumuli; if (a > 0) B.set(col.r / a, col.g / a, col.b / a, Math.min(0.8, a)); else B.w = 0; },
     scatta(x: number, z: number, y?: number) { for (const n of nomi) o[n] = dentro(x, z, ARIE[n][0]); if (y !== undefined) uniformi.uPiano.value = y; o.applica(); },
     aggiorna(dt: number, x: number, z: number, y: number) { const t = Math.min(0.1, dt), k = 1 - Math.exp(-t * 1.4); uniformi.uPiano.value += (y - uniformi.uPiano.value) * (1 - Math.exp(-t * 0.7)); let m = 0; for (const n of nomi) { const v = dentro(x, z, ARIE[n][0]); m += Math.abs(v - o[n]); } if (m < 1e-3) return; for (const n of nomi) o[n] += (dentro(x, z, ARIE[n][0]) - o[n]) * k; o.applica(); },
   };

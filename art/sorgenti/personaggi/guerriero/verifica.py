@@ -10,9 +10,9 @@ def qm(a, b):
 def qi(a): return a * np.array([-1, -1, -1, 1.])
 def qv(q, v): u = q[..., :3]; w = q[..., 3:]; t = 2 * np.cross(u, v); return v + w * t + np.cross(u, t)
 def rot(q): q = q * np.where(q[..., 3:] < 0, -1, 1); l = np.linalg.norm(q[..., :3], axis=-1, keepdims=True); return q[..., :3] / np.maximum(l, 1e-9) * 2 * np.degrees(np.arctan2(l, q[..., 3:]))     # vettore di rotazione, gradi
-SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; si vola a terra e si resta distesi col braccio aperto
+SCUSE = dict(pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=4.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))      # voluto: il pugno batte a terra di colpo; la lama spacca il suolo; ci si appoggia alla punta; rialzandosi si spinge col pugno sinistro a terra; si vola a terra e si resta distesi col braccio aperto
 if ARMA: LIM.update(polso=90., torce=130., corpo=.5); SCUSE = dict(ruota_tempesta=dict(striscia=6.5, torce=138.), pestone_sismico=dict(scatto=28.), fendente_sole=dict(suolo=22.), attacco5=dict(suolo=24.), spirito_indomito=dict(suolo=8.), caduta=dict(scatto=41., torce=131.))
-if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131.), ruota=dict())
+if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131., suolo=5.5), ruota=dict())
 ORD = []
 def giu(p):
     for n, o in S.items():

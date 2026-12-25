@@ -1,0 +1,9 @@
+// Quello che non serve per entrare: si mette in fila qui e parte quando il gioco è già in mano a chi gioca, una cosa per volta (docs/36-fluidita.md).
+type Lavoro = () => Promise<unknown>;
+const fila: Lavoro[] = []; let aperta = false, giro: Promise<void> | null = null;
+
+async function scorri() { while (fila.length) { try { await fila.shift()!(); } catch (e) { console.error('dopo', e); } await new Promise((r) => setTimeout(r, 50)); } giro = null; }
+/** Mette un lavoro in fila; se si sta già giocando comincia appena tocca a lui. `presto`: passa davanti (la gente che manca viene prima delle immagini più nitide). */
+export function dopo(f: Lavoro, presto = false) { if (presto) fila.unshift(f); else fila.push(f); if (aperta) giro ??= scorri(); }
+/** Si è entrati: la fila parte. Si risolve quando è finita (gli scatti la aspettano, chi gioca no). */
+export function apriFila(): Promise<void> { aperta = true; return (giro ??= scorri()); }
