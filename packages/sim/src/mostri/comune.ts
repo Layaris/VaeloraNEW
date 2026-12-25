@@ -1,4 +1,5 @@
 import type { Entita, Mondo } from '../nucleo.ts';
+import { vicini } from '../mondo/vicini.ts';
 
 /** docs/07.6: un giorno dura 96 minuti, 60 di luce, 12 di tramonto, 18 di notte, 6 di alba. */
 const GIORNO = 96 * 60, NOTTE_DA = 72 * 60, NOTTE_A = 90 * 60;
@@ -15,7 +16,7 @@ export const sicura = (m: Mondo, x: number, z: number, margine = 0): boolean => 
 /** un mostro non può stare qui: zona sicura, bordo o ostacolo */
 export function vietato(m: Mondo, x: number, z: number): boolean {
   if (sicura(m, x, z, 2) || Math.max(Math.abs(x), Math.abs(z)) > m.mappa.lato / 2 - 12) return true;
-  return m.mappa.ostacoli.some((o) => (o.f === 'cerchio' ? Math.hypot(x - o.x, z - o.z) < o.r + 1 : Math.hypot(x - o.x, z - o.z) < Math.hypot(o.mx, o.mz) + 1));
+  return vicini(m.mappa.ostacoli, x, z).some((o) => (o.f === 'cerchio' ? Math.hypot(x - o.x, z - o.z) < o.r + 1 : Math.hypot(x - o.x, z - o.z) < Math.hypot(o.mx, o.mz) + 1));
 }
 /** un punto a caso libero dentro il cerchio (dopo 12 tentativi il centro) */
 export function puntoLibero(m: Mondo, x: number, z: number, raggio: number, minimo = 0): { x: number; z: number } {

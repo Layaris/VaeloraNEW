@@ -13,8 +13,9 @@ const vera = caricaMappa('valle_lumeria'), conProposte: MappaSim = { ...vera, pn
 const dentro = (o: Ostacolo, x: number, z: number, r: number) => { if (o.f === 'cerchio') return Math.hypot(o.x - x, o.z - z) < o.r + r; const c = Math.cos(o.giro ?? 0), s = Math.sin(o.giro ?? 0), dx = x - o.x, dz = z - o.z; return Math.abs(c * dx - s * dz) < o.mx + r && Math.abs(s * dx + c * dz) < o.mz + r; };
 const giro = (x: number, z: number, raggi: number[]) => raggi.flatMap((r) => Array.from({ length: 16 }, (_, k) => [x + Math.sin(k * Math.PI / 8) * r, z + Math.cos(k * Math.PI / 8) * r] as const));
 
-for (const [nome, m] of [['proposti', conProposte], ...(vera.acque || vera.vene ? [['nella mappa', vera] as const] : [])] as const) describe('luoghi ' + nome, () => {
-  const buono = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < m.lato / 2 - 5 && !m.ostacoli.some((o) => dentro(o, x, z, 0.45)) && Math.hypot(m.altezza(x + 1, z) - m.altezza(x - 1, z), m.altezza(x, z + 1) - m.altezza(x, z - 1)) / 2 < 0.7;
+for (const [nome, m] of [(vera.acque || vera.vene ? ['nella mappa', vera] : ['proposti', conProposte]) as [string, MappaSim]]) describe('luoghi ' + nome, () => {
+  // chi è scritto nella mappa ha già il suo corpo: non è un ostacolo per sé stesso
+  const cose = m.ostacoli.filter((o) => !m.png.some((p) => p.x === o.x && p.z === o.z)), buono = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < m.lato / 2 - 5 && !cose.some((o) => dentro(o, x, z, 0.45)) && Math.hypot(m.altezza(x + 1, z) - m.altezza(x - 1, z), m.altezza(x, z + 1) - m.altezza(x, z - 1)) / 2 < 0.7;
   it('ci sono tutti: tre persone, e ogni minerale e ogni erba dei dati ha almeno una zona', () => {
     for (const id of ['pescatore', 'minatore', 'gioielliere']) expect(m.png.filter((p) => p.id === id).length, id).toBe(1);
     expect([...new Set(m.vene!.map((v) => v.cosa))].sort()).toEqual(MESTIERI.miniera!.minerali.map((x) => x.id).sort()); expect([...new Set(m.erbe!.map((v) => v.cosa))].sort()).toEqual(MESTIERI.erbe!.erbe.map((x) => x.id).sort());

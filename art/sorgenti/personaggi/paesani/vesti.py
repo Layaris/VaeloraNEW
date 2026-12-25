@@ -30,6 +30,9 @@ def pesi_corpo(c, p, solo=None, giri=2):
                 if not f_.any(): break
                 for k in w: w[k][f_] = (np.bincount(a[:, 0], w[k][a[:, 1]] * ok[a[:, 1]], len(p.v)) / np.maximum(n_, 1))[f_]
                 ok = ok | f_
+            if ok.any() and not ok.all():      # un pezzetto staccato tutto lontano da quelle ossa: prende i pesi del punto buono più vicino
+                b_, n_ = np.where(ok)[0], np.where(~ok)[0]; q = b_[((p.v[n_][:, None] - p.v[b_][None]) ** 2).sum(-1).argmin(1)]
+                for k in w: w[k][n_] = w[k][q]
     if giri:
         a = np.array([(q[i], q[(i+1) % len(q)]) for q in p.f for i in range(len(q))]); a = np.vstack([a, a[:, ::-1]]); g = np.maximum(np.bincount(a[:, 0], minlength=len(p.v)), 1)
         for k in w:
@@ -193,7 +196,7 @@ def bordi(p):
     return sorted(out, key=lambda x: -len(x))
 
 # ------------------------------------------------------------------ maniche, gonne, pannelli
-def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade=1., urti=None, passi=45, agio=.0, su=None, orlo=.012, piega=.6, massa=.22, tira=14, partenza=None, tiene=.35, stacco=.007, **kk):
+def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade=1., urti=None, passi=45, agio=.0, su=None, orlo=.012, piega=.6, massa=.22, tira=14, partenza=None, tiene=.35, stacco=.007, righe=False, **kk):
     """Manica larga: tubo che segue il braccio e poi cade per il suo peso. raggi: [(t 0..1, raggio)] dal bordo alto al polso."""
     S, E, W = (c.ossa[n + k][1] for n in ('upperarm_', 'lowerarm_', 'hand_')); a = S + (E - S) * t0; dd = norm(W - E); C = curva([a, S + (E - S) * .62, S + (E - S) * .92 + (W - E) * .04, E + (W - E) * .35, W, W + dd * max(oltre, .001)], nv); L = np.linspace(0, 1, nv); T = norm(np.gradient(C, axis=0))
     r = interp(L, *zip(*raggi)); sg = 1 if k == 'l' else -1; X = norm(np.cross(T, V(0, 0, 1)) + V(0, 1e-3, 0)); 
@@ -211,7 +214,9 @@ def manica(c, k, nome, mat, t0, raggi, nv=49, nu=49, ku=3, kv=4, oltre=.03, cade
     top = np.maximum(0, (X[:, None] * np.cos(th)[None, :, None] + Y[:, None] * np.sin(th)[None, :, None]) @ V(0, 0, 1)) ** 6; fe = np.maximum(fe, top * tiene)
     def fai(): t.simula(fe, [urto_corpo(c, .005)] + (urti or []), passi=passi, agio=agio, piega=piega, massa=massa, tira=tira); return t.G
     t.G = ricorda(('manica2', nome, G, passi, agio, piega, massa, tira, tiene, [u[0] for u in (urti or [])]), fai); t.liscia(1); inv = np.einsum('ij,ij->i', np.cross(t.G[5, 1:] - t.G[5, :-1], t.G[6, :-1] - t.G[5, :-1]), t.G[5, :-1] - t.G[5, :-1].mean(0)).mean() < 0
-    p = t.pezzo(nome, mat, ku, kv, inverti=inv, doppia=True, angolo=180, **kk); p.telo = t; rimbocca(p, orlo); q = liscio(.82, 1.18, braccio_t(c, p.v, k)[0]); return mescola(p, {'upperarm_' + k: 1 - q, 'lowerarm_' + k: q})
+    p = t.pezzo(nome, mat, ku, kv, inverti=inv, doppia=True, angolo=180, **kk); p.telo = t; n_, m_ = p.forma; rimbocca(p, orlo); q = liscio(.82, 1.18, braccio_t(c, p.v, k)[0])
+    if righe: q = liscio(.70, 1.30, np.interp(np.r_[np.repeat(np.linspace(0, 1, n_), m_), np.ones(len(p.v) - n_ * m_)], L, np.maximum.accumulate(braccio_t(c, C, k)[0])))      # braccio molto piegato: conta la riga della manica, non il punto più vicino, così le pieghe del gomito non si strappano
+    return mescola(p, {'upperarm_' + k: 1 - q, 'lowerarm_' + k: q})
 def rimbocca(p, d, su=.6):
     """L'orlo gira verso l'interno: la stoffa mostra uno spessore."""
     if not d: return p

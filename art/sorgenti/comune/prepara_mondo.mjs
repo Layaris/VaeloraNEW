@@ -1,6 +1,7 @@
 // Rende leggeri modelli e texture del mondo.
 //   node prepara_mondo.mjs glb ingresso.glb uscita.glb        dati per vertice a 8 bit (COLOR_0) + geometria compressa
-//   node prepara_mondo.mjs tex cartellaPng cartellaUscita [nomi...]   KTX2: colore in ETC1S 1024, rilievo in UASTC 512
+//   node prepara_mondo.mjs dividi tutto.glb base.glb vicino.glb nome1,nome2   i pezzi nominati vanno in un secondo file, che il gioco scarica dopo l'ingresso
+//   node prepara_mondo.mjs tex cartellaPng cartellaUscita [nomi...]   KTX2: colore in ETC1S 1024, rilievo in UASTC 512 ('piccole' al posto di 'tex': i rilievi a 256 per il primo ingresso, nome_n1.ktx2)
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, weld, reorder, quantize } from '@gltf-transform/functions'; import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { encodeToKTX2 } from 'ktx2-encoder'; import sharp from 'sharp'; import fs from 'node:fs';
@@ -29,14 +30,20 @@ if (modo === 'glb') {
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const prova = a.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); fs.renameSync(prova, a); // mai un file a metà: gli altri girano sulla stessa cartella
   console.log(a, (fs.statSync(da).size / 1e6).toFixed(2), '->', (fs.statSync(a).size / 1e6).toFixed(2), 'MB');
+} else if (modo === 'dividi') {
+  const [vicino, elenco] = nomi, scelti = new Set(elenco.split(',')), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+  const pezzi = [[a, (n) => !scelti.has(n)], [vicino, (n) => scelti.has(n)]].map(async ([file, tieni]) => {
+    const doc = await io.read(da); for (const n of doc.getRoot().listNodes()) if (n.getMesh() && !tieni(n.getName())) { n.getMesh().dispose(); n.dispose(); }
+    await doc.transform(prune({ keepAttributes: true })); const prova = file.replace(/\.glb$/, '.nuovo.glb'); await io.write(prova, doc); return [prova, file, doc.getRoot().listMeshes().length]; });
+  for (const [prova, file, quanti] of await Promise.all(pezzi)) { fs.renameSync(prova, file); console.log(file, quanti, 'pezzi', (fs.statSync(file).size / 1e6).toFixed(2), 'MB'); }
 } else {
   fs.mkdirSync(a, { recursive: true }); let tot = 0;
   const imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
   for (const f of fs.readdirSync(da).filter((x) => x.endsWith('.png') && (!nomi.length || nomi.some((n) => x.startsWith(n + '_'))))) {
-    const rilievo = f.endsWith('_n.png'), u = `${a}/${f.replace('.png', '.ktx2')}`;
-    const k = await encodeToKTX2(new Uint8Array(fs.readFileSync(`${da}/${f}`)), rilievo
+    const rilievo = f.endsWith('_n.png'), u = `${a}/${f.replace('.png', modo === 'piccole' ? '1.ktx2' : '.ktx2')}`; if (modo === 'piccole' && !rilievo) continue;
+    const k = await encodeToKTX2(new Uint8Array(modo === 'piccole' ? await sharp(`${da}/${f}`).resize(256, 256, { kernel: 'cubic' }).png().toBuffer() : fs.readFileSync(`${da}/${f}`)), rilievo
       ? { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: /^(legno|colmo|dettagli|lastre|assi|sasso|pietra|intonaco|erba|tegola|corteccia)/.test(f) ? 7 : 6.5, isNormalMap: false, isPerceptual: false, isSetKTX2SRGBTransferFunc: false, generateMipmap: true, imageDecoder }
-      : { isUASTC: false, qualityLevel: /^(erba|terra|roccia|tegola|foglie|stoffe)/.test(f) ? 165 : 128, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
+      : { isUASTC: false, qualityLevel: /^(erba|terra|roccia|tegola|foglie|aghi|stoffe)/.test(f) ? 165 : 128, compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, generateMipmap: true, imageDecoder });
     fs.writeFileSync(u, k); tot += k.length; console.log(f, (k.length / 1024).toFixed(0), 'KB');
   }
   console.log('totale', (tot / 1e6).toFixed(2), 'MB');

@@ -28,6 +28,10 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 23. **Regno e classi** (25/12, 02:44 UTC): si parte solo con il regno di Solenne. Dopo il Guerriero si fa il Ninja, guardando come si combatte con i pugnali. **Armi per classe**: Ninja spade, archi e pugnali, più veloce con i pugnali; Guerriero spade e spadoni, e lo spadone ha impugnatura e animazioni sue; Sciamana solo ventaglio e campane; Eclissario solo spade.
 24. **Shura diventa Eclissario** (25/12, 02:46 UTC): "un nome che ha a che fare con le ombre o oscure magia bianca", poi "Eclissario va bene". Le sue due arti sono ombra e magia bianca. Molta ispirazione dal ritmo e dagli effetti dell'altro gioco, soprattutto per il Ninja; il disegno resta nostro.
 25. **Sei agenti insieme** (25/12, 02:52 UTC): "Aumentiamo a 6 anche qui."
+26. **Sette agenti** (25/12, 05:11 UTC): "lancia ancora un altro agente qui in chat".
+27. **Armature più brillanti a ogni potenziamento** (25/12, 05:12 UTC): "guarda anche su youtube come le armature di metin diventano piu brillanti di colore oltre che con gli effetti speciali intorno up dopo up". Quindi il metallo si accende a ogni grado da +1 a +9, non solo da +7 (docs/33, docs/37).
+28. **Altri video quando serve** (25/12, 05:13 UTC): "vediti anche altri video se devi vedere qualche altra cosa su cosa sei incerto cosi aggiorni i documenti ecc". Fatto: docs/37-studio-movimenti.md.
+29. **Testo per l'altro Claude** (25/12, 05:14 UTC): alla fine lasciare in chat, pronto da copiare, il testo con quello che serve alla parte B: "non ti dimenticare".
 
 **Parte B, 24/12/2026 (16:27-16:30 UTC)**
 - "anziché le balestre direi di fare gli archi": la Via della Balestra è ora la Via dell'Arco; armi, icone, nomi e testi cambiati.
@@ -61,3 +65,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - Ha dato l'ok a unire la **pull request 1**: la unisce la parte A dopo i controlli, la B no.
 - 02:53 UTC: le correzioni che ha già chiesto restano valide; se qualcosa le contraddice non si cambia, si dice a lui.
 
+**Scelta di Daniele, 25/12/2026 (chat del progetto, scheda "Scegli il vestito del Ninja")**
+- Il Ninja è la versione **A, sobria**: maschera di stoffa, codino corto con il cordone rosso, cappuccio verde acqua abbassato, argento brunito. La versione B (ricca) resta nelle sorgenti (`art/sorgenti/personaggi/ninja/`, `--variante b`): potrà diventare un'armatura di livello alto.

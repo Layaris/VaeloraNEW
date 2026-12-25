@@ -35,7 +35,7 @@ export class Motore {
   private quadro = new THREE.Mesh(new THREE.BufferGeometry());
   private camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mGiu: THREE.ShaderMaterial; private mSu: THREE.ShaderMaterial; private mFine: THREE.ShaderMaterial;
-  private tempi: number[] = [];
+  private tempi: number[] = []; private pazienza = 1; private attesa = 0; private salita = false;
   /** false negli scatti: la risoluzione non deve cambiare da sola */
   adattiva = true;
 
@@ -44,7 +44,8 @@ export class Motore {
     this.renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: !this.livello.bagliore, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    r.info.autoReset = false;
+    r.info.autoReset = false; r.debug.checkShaderErrors = import.meta.env.DEV; // il controllo ferma tutto finché la scheda non ha finito: serve solo a noi
+    this.scena.matrixAutoUpdate = false; // la scena non si sposta: se si dichiara mossa, tutto quello che contiene si ricalcola
     // Senza catena finale i colori li chiude il renderer
     r.toneMapping = this.livello.bagliore ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     // un triangolo solo al posto di un quadrato: meno pixel disegnati due volte
@@ -77,6 +78,14 @@ export class Motore {
     }
   }
 
+  private spedite = new WeakSet<THREE.Texture>();
+  /** Programmi e texture di un oggetto pronti prima di disegnarlo, senza fermare il gioco. Il programma dipende da dove si disegna: si prepara per il quadro giusto, non per lo schermo. */
+  async prepara(cosa: THREE.Object3D = this.scena) {
+    const r = this.renderer, prima = r.getRenderTarget(); r.setRenderTarget(this.bersaglio); const pronto = r.compileAsync(cosa, this.camera, this.scena); r.setRenderTarget(prima); await pronto; if (cosa === this.scena) return;
+    const nuove = new Set<THREE.Texture>(); cosa.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap, m?.emissiveMap]) if (t && !this.spedite.has(t)) nuove.add(t); });
+    for (const t of nuove) { this.spedite.add(t); r.initTexture(t); await new Promise((f) => setTimeout(f, 8)); } // una alla volta: ognuna nel suo fotogramma
+  }
+
   private passo(mat: THREE.ShaderMaterial, dove: THREE.WebGLRenderTarget | null) {
     this.quadro.material = mat; this.renderer.setRenderTarget(dove); this.renderer.render(this.quadro, this.camQ);
   }
@@ -103,9 +112,10 @@ export class Motore {
     if (!this.adattiva) return;
     this.tempi.push(ms); if (this.tempi.length < 30) return;
     this.tempi.sort((a, b) => a - b); const mediana = this.tempi[15]; this.tempi.length = 0;
-    const prima = this.scala;
-    if (mediana > obiettivo * 1.12) this.scala = Math.max(this.livello.scalaMin, this.scala - 0.08);
-    else if (mediana < obiettivo * 1.03) this.scala = Math.min(1, this.scala + 0.04);
+    // ogni cambio rifà tutte le immagini di lavoro e si sente: se dopo una salita si è dovuti scendere, la prossima salita aspetta il doppio (fino a mezzo minuto)
+    const prima = this.scala; this.attesa--;
+    if (mediana > obiettivo * 1.12) { this.scala = Math.max(this.livello.scalaMin, this.scala - 0.08); if (this.salita) this.pazienza = Math.min(64, this.pazienza * 2); this.salita = false; this.attesa = this.pazienza; }
+    else if (mediana < obiettivo * 1.03 && this.scala < 1 && this.attesa <= 0) { this.scala = Math.min(1, this.scala + 0.04); this.salita = true; this.attesa = 1; }
     if (Math.abs(prima - this.scala) > 0.001) this.misura();
   }
 }

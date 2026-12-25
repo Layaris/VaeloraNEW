@@ -28,7 +28,7 @@ function mappaGrande(): MappaSim {
 }
 const sparpagliati = (s: Scena) => s === 'sparsi' || s === 'grande';
 const mappaCon = (scena: Scena): MappaSim => {
-  if (scena === 'grande') return mappaGrande(); const m = caricaMappa('valle_lumeria'); if (scena === 'mischia') return { ...m, branchi: [] };
+  if (scena === 'grande') return mappaGrande(); const m = caricaMappa('valle_lumeria'); if (scena === 'mischia') return { ...m, branchi: [], covi: [], principianti: [] }; // il punto della mischia nella valle vera è un prato dei principianti: qui si misura la folla, non chi si può colpire
   if (scena === 'caccia') return { ...m, branchi: [{ mostro: m.branchi[0]!.mostro, ...PUNTO, raggio: 24, quanti: 60 }, ...m.branchi] };
   const specie = m.branchi.map((b) => b.mostro), c = creaCaso(3), branchi = [...m.branchi]; let n = 0; for (const b of branchi) n += b.quanti;
   for (; n < MOSTRI_SPARSI; n += 5) { const a = c.tra(0, Math.PI * 2), r = c.tra(80, 235); branchi.push({ mostro: c.scegli(specie), x: Math.max(-235, Math.min(235, Math.sin(a) * r)), z: Math.max(-235, Math.min(235, Math.cos(a) * r)), raggio: 12, quanti: 5 }); }

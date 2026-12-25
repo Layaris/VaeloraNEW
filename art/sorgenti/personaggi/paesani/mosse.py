@@ -119,4 +119,5 @@ def armaiolo(a):
         e = scarto(a.c, t, durata=T); g = chiavi(t, guarda, T); k = float(chiavi(t, su, T)); l = float(chiavi(t, lis, T)); m = M * (1 - k) + (alto_ + l * V(.004, -.014, -.050)) * k + math.sin(math.pi * k) * V(-.05, -.09, 0); return a.risolvi(a.con(e, .7, g, g * .12, md=m, dd=mix_(Dd, dt, k), nd=mix_(N, nt, k), cd=np.array(b['cd']) * (1 - k) + np.array((.45, .55, .65, .75, .35)) * k, res=res(t, T, 2)), (1, 1 - k * .6))
     return dict(fermo=dict(durata=T, ciclo=True, f=f, gonna=vento(T)), saluto=mercante_generale(a)['saluto'])
 CHI = dict(guardia='guardia', mercante_armi='armaiolo', passante_a='viandante', passante_b='passante')
-def tutte(c): return globals()[CHI.get(c.nome, c.nome)](Attore(c))
+def tutte(c):
+    import mosse_nuovi; n = CHI.get(c.nome, c.nome); return (getattr(mosse_nuovi, n, None) or globals()[n])(Attore(c))
