@@ -38,3 +38,11 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - **Chi perde l'oggetto**: tutti, "tipo l'1%", solo se chi ti uccide è di livello inferiore o al massimo 5 livelli sopra. Chi ha il grado negativo di più, e "chi è cattivo rischia sempre, chiaramente".
 - Controllare che ci siano **minerali, pesca** e simili.
 - **Pet**: diverse utilità (esperienza, raccolta degli oggetti, attacco ai mostri), uno alla volta, difficili e rari da ottenere; **fusione** per avere più caratteristiche in uno, "e se fallisce perdi i pet"; uno semplice già dal livello 15 o 20; più avanti alcuni nell'item shop con una durata (docs/14.2, docs/35).
+
+**Scelte sulle schede, 25/12/2026 (02:29-02:33 UTC, chat della parte B)**
+- Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1).
+- Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2).
+- Pet: "Sì, costruiscili così" (docs/35, 3).
+- 63 mostri nella prima mappa: "Sì, aggiungili" (docs/35, 4).
+- Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
+- Libri per grado: "10 e 10 ma che possono fallire e" (frase interrotta: mancano la probabilità e che cosa succede al libro).

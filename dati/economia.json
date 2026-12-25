@@ -101,13 +101,13 @@
    "orePerPiu9": 13.7
   },
   {
-   "livello": 99,
-   "aureiOra": 1220000,
-   "pozioniOra": 146000,
-   "nettoOra": 1070000,
+   "livello": 100,
+   "aureiOra": 1240000,
+   "pozioniOra": 148000,
+   "nettoOra": 1090000,
    "orePerPiu5": 0.4,
    "orePerPiu7": 1.8,
-   "orePerPiu9": 14.5
+   "orePerPiu9": 14.6
   }
  ]
 }

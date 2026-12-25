@@ -98,7 +98,7 @@ Dati in `dati/missioni-storia.json`, `dati/missioni-caccia.json`, `dati/ricerche
 
 **Premio:** aspetto della scelta, Pietre del Ricordo.
 
-### Atto 8. Il giorno dell'Eclisse (92-99)
+### Atto 8. Il giorno dell'Eclisse (92-100)
 
 **Dove:** Cuore dell'Impero Antico. Sole e luna si sovrappongono. Solenne e Umbrar devono aprire insieme la stessa porta e poi decidere chi resta.
 

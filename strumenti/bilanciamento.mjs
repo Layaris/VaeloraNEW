@@ -37,7 +37,7 @@ function tipico(lv) {
   const stat = { ...G.base };
   const dai = (k, q) => { const v = Math.min(q, 90 - stat[k], p); stat[k] += v; p -= v; };
   const tot = p; dai('for', Math.round(tot * 0.5)); dai('vit', Math.round(tot * 0.3)); dai('des', p); dai('for', p); dai('vit', p); dai('int', p);
-  const q = lv / 99;
+  const q = lv / 99;                          // 99 è la misura su cui sono tarati duelli e mostri: il livello 100 ne è il passo dopo
   const piu = 2 + 5 * Math.pow(q, 0.7);
   const att = F.attacco({ classe: 'guerriero', lv, stat, armaLv: lv, piu, bonus: 0.20 * Math.pow(q, 1.1) });
   const dif = F.difesa({ lv, stat, setLv: lv, piu, bonus: 0.15 * Math.pow(q, 1.1) });
@@ -54,7 +54,7 @@ function dps(t, difBersaglio, uptime) {
 }
 
 // ------------------------------------------------------------------ obiettivo di difficoltà: minuti di gioco da solo per ogni livello
-const MINUTI = [[1, 2.5], [5, 6], [10, 13], [15, 23], [20, 40], [25, 60], [30, 88], [40, 160], [50, 270], [60, 430], [70, 660], [80, 990], [90, 1480], [98, 2150]];
+const MINUTI = [[1, 2.5], [5, 6], [10, 14], [15, 30], [20, 56], [25, 90], [30, 135], [40, 242], [50, 405], [60, 650], [70, 985], [80, 1410], [90, 1990], [99, 2780]];
 const ALTRE_FONTI = 0.20;                                   // cacce (15%) e bacheca giornaliera (5%)
 const uccisioniAlMinuto = (l) => 9 + 13 * (1 - Math.exp(-l / 12));
 const colpiPerMostro = (l) => 3 + 3 * (1 - Math.exp(-(l - 1) / 25));
@@ -66,13 +66,13 @@ for (let l = 1; l <= F.LIVELLO_MASSIMO; l++) {
   const difM = 0.35 * t.att, colpo = F.danno({ att: t.att, dif: difM }) * COMBO * t.fCrit;
   const D = quotaDanno(l) * t.vita, attM = (D + Math.sqrt(D * D + 4 * D * t.dif)) / 2;
   const expOra = uccisioniAlMinuto(l) * 60 * F.espMostro(l) * 1.05;
-  const expLivello = l < 99 ? cifre(expOra * minuti / 60 / (1 - ALTRE_FONTI)) : 0;
+  const expLivello = l < F.LIVELLO_MASSIMO ? cifre(expOra * minuti / 60 / (1 - ALTRE_FONTI)) : 0;
   const d = dps(t, difM, 0.65);
-  curva.push({ livello: l, expPerSalire: expLivello, minutiDaSolo: l < 99 ? Math.round(minuti * 10) / 10 : 0, oreTotali: Math.round(oreTot * 10) / 10,
+  curva.push({ livello: l, expPerSalire: expLivello, minutiDaSolo: l < F.LIVELLO_MASSIMO ? Math.round(minuti * 10) / 10 : 0, oreTotali: Math.round(oreTot * 10) / 10,
     mostro: { vita: Math.round(colpiPerMostro(l) * colpo), attacco: Math.round(attM), difesa: Math.round(difM), esperienza: F.espMostro(l), aurei: Math.round(F.aureiMostro(l)) },
     giocatoreTipico: { attacco: Math.round(t.att), difesa: Math.round(t.dif), vita: Math.round(t.vita), critico: Math.round(t.crit * 1000) / 10, dps: Math.round(d), potenziamentoMedio: Math.round(t.piu * 10) / 10 },
     vitaPietra: cifre(d * 75 * 0.65), vitaBossPerGiocatore: cifre(d * 190 * 0.75) });
-  if (l < 99) { oreTot += minuti / 60; expTot += expLivello; }
+  if (l < F.LIVELLO_MASSIMO) { oreTot += minuti / 60; expTot += expLivello; }
 }
 scrivi('curva-livelli.json', { _nota: 'GENERATO da strumenti/bilanciamento.mjs. Non modificare a mano. mostro = mostro normale di quel livello; gli altri tipi moltiplicano questi valori (dati/mostri.json).', livelli: curva });
 
@@ -105,7 +105,7 @@ const pot5 = simulaPot(5, PROVE), pot7 = simulaPot(7, PROVE), pot8 = simulaPot(8
 const fCosto = (l) => Math.max(1, Math.pow(l / 15, 2));
 
 // ------------------------------------------------------------------ economia
-const economia = [10, 20, 30, 40, 50, 60, 70, 80, 90, 99].map((l) => {
+const economia = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((l) => {
   const caccia = uccisioniAlMinuto(l) * 60 * F.aureiMostro(l), lordo = caccia * 1.5, pozioni = lordo * 0.12;
   const netto = lordo - pozioni;
   return { livello: l, aureiOra: cifre(lordo), pozioniOra: cifre(pozioni), nettoOra: cifre(netto),
@@ -142,7 +142,7 @@ for (const m of mappe) for (const z of m.zone) {
   if (!lista.length) errori.push(`zona ${z.id} senza mostri`);
   for (const x of lista) if (x.livello < z.livelli[0] - 1 || x.livello > z.livelli[1] + 1) errori.push(`${x.nome} (${x.livello}) fuori dalla fascia di ${z.nome}`);
 }
-for (let l = 1; l <= 99; l++) { const n = usabili.filter((m) => m.livello <= l + 2 && m.livello >= l - 5).length; if (n < 2) errori.push(`livello ${l}: meno di 2 mostri adatti`); }
+for (let l = 1; l <= F.LIVELLO_MASSIMO; l++) { const n = usabili.filter((m) => m.livello <= l + 2 && m.livello >= l - 5).length; if (n < 2) errori.push(`livello ${l}: meno di 2 mostri adatti`); }
 const idMostri = new Set(mostri.map((m) => m.id));
 if (idMostri.size !== mostri.length) errori.push('id di mostri doppi');
 for (const p of pietre.pietre) for (const id of p.mostri) if (!idMostri.has(id)) errori.push(`pietra ${p.nome}: mostro ${id} inesistente`);
@@ -154,15 +154,15 @@ for (const c of classi) for (const d of c.dottrine) {
   if (k < 0.58 || k > 0.85) errori.push(`${d.nome}: danno/ricarica ${k.toFixed(2)} fuori da 0,58-0,85`);
 }
 for (const p of pvp) if (p.secondi < regole.pvp.obiettivoSecondi[0] || p.secondi > regole.pvp.obiettivoSecondi[1]) avvisi.push(`PvP livello ${p.l}: ${p.secondi.toFixed(1)} s, fuori obiettivo`);
-for (let i = 1; i < 98; i++) if (curva[i].expPerSalire <= curva[i - 1].expPerSalire) errori.push(`esperienza non crescente al livello ${i + 1}`);
+for (let i = 1; i < F.LIVELLO_MASSIMO - 1; i++) if (curva[i].expPerSalire <= curva[i - 1].expPerSalire) errori.push(`esperienza non crescente al livello ${i + 1}`);
 
 // ------------------------------------------------------------------ rapporto
 const R = [];
 R.push('# Rapporto di bilanciamento', '', 'Generato da `node strumenti/bilanciamento.mjs`. Non modificare a mano.', '');
 R.push('## Ore di gioco per livello (da soli, equipaggiamento normale)', '', '| Livello | Esperienza per salire | Minuti per quel livello | Ore totali per arrivarci |', '|---|---|---|---|');
-for (const l of [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 98, 99]) { const c = curva[l - 1]; R.push(`| ${l} | ${c.expPerSalire ? it(c.expPerSalire) : '-'} | ${c.minutiDaSolo ? it(c.minutiDaSolo, c.minutiDaSolo < 20 ? 1 : 0) : '-'} | ${it(c.oreTotali, 1)} |`); }
-R.push('', `Totale 1→99 da soli: **${it(oreTot)} ore**. Esperienza totale: ${it(expTot)}.`, '');
-R.push('## In gruppo', '', '| Giocatori | Bonus di gruppo | Quota a testa (divisione equa) | Ritmo rispetto a chi gioca da solo | Ore 1→99 sempre in gruppo |', '|---|---|---|---|---|');
+for (const l of [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99, 100]) { const c = curva[l - 1]; R.push(`| ${l} | ${c.expPerSalire ? it(c.expPerSalire) : '-'} | ${c.minutiDaSolo ? it(c.minutiDaSolo, c.minutiDaSolo < 20 ? 1 : 0) : '-'} | ${it(c.oreTotali, 1)} |`); }
+R.push('', `Totale 1→100 da soli: **${it(oreTot)} ore**. Esperienza totale: ${it(expTot)}.`, '');
+R.push('## In gruppo', '', '| Giocatori | Bonus di gruppo | Quota a testa (divisione equa) | Ritmo rispetto a chi gioca da solo | Ore 1→100 sempre in gruppo |', '|---|---|---|---|---|');
 for (const g of righeGruppo) R.push(`| ${g.n} | +${it(g.bonus * 100)}% | ${it(g.quota * 100, 1)}% | x${it(g.ritmo, 2)} | ${it(g.ore)} |`);
 R.push('', 'Il ritmo tiene conto del tempo perso a spostarsi e dei colpi sprecati (resa stimata: ' + RESA.slice(1).map((x) => it(x, 2)).join(' / ') + ') e dell\'Affiatamento al 5%.', '');
 R.push('## Potenziamento (40.000 prove simulate, fallimento = -1 grado, con Ardore della Forgia)', '', '| Arrivo | Tentativi medi | Metà dei giocatori entro | Uno su dieci supera | Aurei medi (oggetto liv. 15) | Materiali | Schegge | Cuori |', '|---|---|---|---|---|---|---|---|');
@@ -170,7 +170,7 @@ for (const [n, s] of [['+5', pot5], ['+7', pot7], ['+8', pot8], ['+9', pot9]]) R
 R.push('', '## Aurei', '', '| Livello | Aurei all\'ora | Pozioni | Netti | Ore per un pezzo +5 | +7 | +9 |', '|---|---|---|---|---|---|---|');
 for (const e of economia) R.push(`| ${e.livello} | ${it(e.aureiOra)} | ${it(e.pozioniOra)} | ${it(e.nettoOra)} | ${it(e.orePerPiu5, 1)} | ${it(e.orePerPiu7, 1)} | ${it(e.orePerPiu9, 1)} |`);
 R.push('', '## Mostro normale e giocatore tipico', '', '| Livello | Vita mostro | Danno di un suo colpo (% della tua vita) | Colpi per ucciderlo | Attacco / Difesa / Vita del giocatore | Vita di una Pietra Mistica |', '|---|---|---|---|---|---|');
-for (const l of [1, 10, 20, 30, 50, 75, 99]) { const c = curva[l - 1], g = c.giocatoreTipico; R.push(`| ${l} | ${it(c.mostro.vita)} | ${it(quotaDanno(l) * 100, 1)}% | ${it(colpiPerMostro(l), 1)} | ${it(g.attacco)} / ${it(g.difesa)} / ${it(g.vita)} | ${it(c.vitaPietra)} |`); }
+for (const l of [1, 10, 20, 30, 50, 75, 100]) { const c = curva[l - 1], g = c.giocatoreTipico; R.push(`| ${l} | ${it(c.mostro.vita)} | ${it(quotaDanno(l) * 100, 1)}% | ${it(colpiPerMostro(l), 1)} | ${it(g.attacco)} / ${it(g.difesa)} / ${it(g.vita)} | ${it(c.vitaPietra)} |`); }
 R.push('', '## PvP (stesso livello, stesso equipaggiamento, nessuna cura, nessuna schivata)', '', '| Livello | Secondi per abbattere l\'altro | Colpo più forte (critico) in % della vita |', '|---|---|---|');
 for (const p of pvp) R.push(`| ${p.l} | ${it(p.secondi, 1)} | ${it(p.colponePerc, 1)}% |`);
 R.push('', '## Controlli', '', errori.length ? errori.map((e) => '- ERRORE: ' + e).join('\n') : '- Nessun errore.', avvisi.length ? avvisi.map((e) => '- Avviso: ' + e).join('\n') : '- Nessun avviso.', '', `Mostri ${mostri.length}, Pietre ${pietre.pietre.length}, mappe ${mappe.length}, dungeon ${dungeon.length}, abilità ${classi.reduce((s, c) => s + c.dottrine.reduce((q, d) => q + d.abilita.length, 0), 0)}, cacce ${cacce.length}.`, '');

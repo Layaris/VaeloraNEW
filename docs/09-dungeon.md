@@ -158,7 +158,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 
 ### Trono dell'Eclisse
 
-**Livello** 95 (consigliato 95-99) · **Giocatori** 8-16 · **Durata** 60-90 minuti (massimo 120) · **Attesa** 168 ore
+**Livello** 95 (consigliato 95-100) · **Giocatori** 8-16 · **Durata** 60-90 minuti (massimo 120) · **Attesa** 168 ore
 
 **Ingresso:** raid settimanale.
 
@@ -175,7 +175,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 
 ### Prova delle Compagnie
 
-**Livello** 60 (consigliato 60-99) · **Giocatori** 10-20 · **Durata** 30-40 minuti (massimo 45) · **Attesa** 168 ore
+**Livello** 60 (consigliato 60-100) · **Giocatori** 10-20 · **Durata** 30-40 minuti (massimo 45) · **Attesa** 168 ore
 
 **Ingresso:** Compagnia di livello 6, una volta a settimana.
 
@@ -190,7 +190,7 @@ Dati in `dati/dungeon.json`. Undici, da 1 a 20 giocatori, da 5 minuti a un'ora.
 
 ### La Fenditura
 
-**Livello** 50 (consigliato 50-99) · **Giocatori** 1-4 · **Durata** 5-30 minuti (massimo 30) · **Attesa** nessuna
+**Livello** 50 (consigliato 50-100) · **Giocatori** 1-4 · **Durata** 5-30 minuti (massimo 30) · **Attesa** nessuna
 
 **Ingresso:** libero, premi pieni 5 volte a settimana.
 

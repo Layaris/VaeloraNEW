@@ -2,7 +2,7 @@
  "_nota": "Regole generali. Ogni numero del gioco sta in dati/, mai scritto nel codice. Si cambia qui e si rilancia strumenti/bilanciamento.mjs.",
  "nomeGioco": "Vaelora",
  "moneta": "Aurei",
- "livelloMassimo": 99,
+ "livelloMassimo": 100,
  "livelliLeggenda": 30,
  "moltiplicatoreTempo": 1.0,
  "caratteristiche": {
@@ -85,8 +85,8 @@
    "oltre": 0
   },
   "tettoPerUccisione": {
-   "finoAlLivello29": 0.2,
-   "dalLivello30": 0.1
+   "_nota": "docs/01.4, approvato da Daniele il 25/12/2026. [fino al livello, parte del livello che una sola uccisione può dare al massimo], Pietre e capi compresi",
+   "gradini": [[5, 0.2], [10, 0.1], [20, 0.05], [30, 0.03], [50, 0.02], [100, 0.01]]
   },
   "antiTraino": "l'esperienza di un mostro non vale mai più di quella di un mostro del tuo livello +10",
   "morteDaMostri": {

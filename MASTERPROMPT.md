@@ -109,7 +109,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 ### C. Crescita e difficoltà
 | Codice | Funzione | In breve | Cap. | Tappa |
 |---|---|---|---|---|
-| C1 | 100 livelli (nei dati 99, docs/35) | circa 800 ore da soli, 480-570 in gruppo, tabella completa | 2 | 2 |
+| C1 | 100 livelli | circa 1.180 ore da soli, 700-830 in gruppo, tabella completa | 2 | 2 |
 | C2 | Quattro lanterne | un punto caratteristica al 25, 50 e 75% del livello | 2 | 2 |
 | C3 | Caratteristiche | Forza, Destrezza, Vitalità, Intelligenza, massimo 90 | 2 | 2 |
 | C4 | Differenza di livello | tabella dell'esperienza relativa | 1, 2 | 2 |

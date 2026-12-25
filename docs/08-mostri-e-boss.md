@@ -191,7 +191,7 @@ I 107 mostri nascono da circa 40 modelli base. Una variante **non è mai solo un
 | 92 | **Maestro della Luna Rossa** | **élite** | copia l'ultima abilità che hai usato |
 | 93 | **Akane, la Madre Cremisi** | **CAPO** | tre fasi: fiore, bosco, incendio |
 
-### Cuore dell'Impero Antico: Quartiere del Sole, Quartiere della Luna, Cittadella (92-99)
+### Cuore dell'Impero Antico: Quartiere del Sole, Quartiere della Luna, Cittadella (92-100)
 
 | Liv. | Mostro | Tipo | Comportamento |
 |---|---|---|---|

@@ -15,7 +15,7 @@ Una sola moneta di gioco. Numeri generati in `dati/economia.json`.
 | 70 | 746.000 | 656.000 | 0,3 | 1,5 | 11,9 |
 | 80 | 901.000 | 793.000 | 0,3 | 1,6 | 12,8 |
 | 90 | 1.070.000 | 937.000 | 0,3 | 1,7 | 13,7 |
-| 99 | 1.220.000 | 1.070.000 | 0,4 | 1,8 | 14,5 |
+| 100 | 1.240.000 | 1.090.000 | 0,4 | 1,8 | 14,6 |
 <!-- /TABELLA -->
 
 **Da dove entrano**: mostri, oggetti venduti ai PNG (20% del prezzo), pietre, missioni, dungeon.

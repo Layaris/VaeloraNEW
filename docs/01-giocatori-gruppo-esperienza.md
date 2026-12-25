@@ -60,7 +60,7 @@ La velocità tiene conto del tempo perso a spostarsi e dei colpi sprecati. Anche
    - **Per livello**: ognuno prende il suo livello diviso la somma dei livelli. Consigliata con livelli diversi.
 4. **Differenza di livello**: tra il più alto e il più basso al massimo 20 livelli; oltre, il gruppo resta (chat, dungeon di aiuto) ma l'esperienza non si divide e compare un avviso.
 5. **Affiatamento**: +5% dopo 15 minuti insieme, +10% dopo 45. Resta anche se cambi mappa, se qualcuno cade dalla linea per meno di 10 minuti o se entra un nuovo membro (il nuovo parte da zero, gli altri tengono il loro).
-6. **Antitraino**: un mostro non vale mai per te più di un mostro del tuo livello +10, e una singola uccisione non riempie più del 20% della barra (10% dal livello 30). Aiutare un amico va benissimo, farsi portare a peso morto no: per quello c'è il Patto del Maestro.
+6. **Antitraino**: un mostro non vale mai per te più di un mostro del tuo livello +10, e una singola uccisione, Pietre e capi compresi, non riempie più di una parte della barra: 20% fino al livello 5, 10% fino al 10, 5% fino al 20, 3% fino al 30, 2% fino al 50, poi 1%. Aiutare un amico va benissimo, farsi portare a peso morto no: per quello c'è il Patto del Maestro.
 
 **Formula** (server): `esperienza = min( base(min(livelloMostro, mioLivello + 10)) × tipo × (1 + bonusGruppo) × (1 + affiatamento) × quota × relativa(livelloMostro − mioLivello), tetto )`
 
@@ -69,13 +69,13 @@ Esempi calcolati con la formula vera:
 <!-- TABELLA:esempi-esperienza -->
 | Caso | Esperienza di ognuno | Quanto riempie la barra di ognuno |
 |---|---|---|
-| Da solo, livello 40, mostro 40 | 859 | 0,022% |
-| In 4, tutti al 40, mostro 40, divisione equa | 333 a testa | 0,009% a testa |
-| In 8, tutti al 40, mostro 40, divisione equa, Affiatamento +10% | 254 a testa | 0,007% a testa |
-| 30, 35 e 42 insieme, mostro 36, divisione per livello | liv. 30: 291<br>liv. 35: 315<br>liv. 42: 289 | liv. 30: 0,026%<br>liv. 35: 0,015%<br>liv. 42: 0,006% |
-| 30, 35 e 42 insieme, mostro 36, divisione equa | liv. 30: 346<br>liv. 35: 321<br>liv. 42: 246 | liv. 30: 0,031%<br>liv. 35: 0,015%<br>liv. 42: 0,005% |
-| Un 50 traina un 32 contro un mostro 50 | liv. 50: 905<br>liv. 32: 695 | liv. 50: 0,008%<br>liv. 32: 0,048% |
-| Un 50 traina un 32 contro un CAPO di livello 58 | liv. 50: 136.561<br>liv. 32: 62.532 | liv. 50: 1,2%<br>liv. 32: 4,3% |
+| Da solo, livello 40, mostro 40 | 859 | 0,015% |
+| In 4, tutti al 40, mostro 40, divisione equa | 333 a testa | 0,006% a testa |
+| In 8, tutti al 40, mostro 40, divisione equa, Affiatamento +10% | 254 a testa | 0,004% a testa |
+| 30, 35 e 42 insieme, mostro 36, divisione per livello | liv. 30: 291<br>liv. 35: 315<br>liv. 42: 289 | liv. 30: 0,017%<br>liv. 35: 0,010%<br>liv. 42: 0,004% |
+| 30, 35 e 42 insieme, mostro 36, divisione equa | liv. 30: 346<br>liv. 35: 321<br>liv. 42: 246 | liv. 30: 0,020%<br>liv. 35: 0,010%<br>liv. 42: 0,003% |
+| Un 50 traina un 32 contro un mostro 50 | liv. 50: 905<br>liv. 32: 695 | liv. 50: 0,005%<br>liv. 32: 0,032% |
+| Un 50 traina un 32 contro un CAPO di livello 58 | liv. 50: 136.561<br>liv. 32: 44.000 | liv. 50: 0,780%<br>liv. 32: 2,0% |
 <!-- /TABELLA -->
 
 **Cosa vede il giocatore**: sopra la barra compare "+333 (gruppo +55%)"; toccando la barra si apre la spiegazione con quota, bonus e affiatamento. Niente numeri misteriosi.
@@ -125,7 +125,7 @@ Un giocatore più alto di almeno 10 livelli firma un patto con un allievo: finch
 ## 1.9 Casi limite da gestire (tutti con prova automatica)
 - Mostro ucciso mentre un membro cambia mappa: conta se era entro 60 m meno di 3 secondi prima.
 - Due gruppi sullo stesso mostro: esperienza al gruppo che ha fatto più danno; per i boss mondiali premi per contributo a tutti.
-- Un membro al livello 99: la sua quota va ai Livelli Leggenda, non agli altri.
+- Un membro al livello 100: la sua quota va ai Livelli Leggenda, non agli altri.
 - Un compagno muore durante il combattimento: resta nella divisione per 30 secondi.
 - Gruppo pieno e invito accettato nello stesso istante: vale chi arriva primo al server, l'altro riceve un messaggio chiaro.
 - Capogruppo che esce: passaggio automatico, ruoli mantenuti se il nuovo Comando li permette.

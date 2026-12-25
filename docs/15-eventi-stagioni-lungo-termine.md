@@ -46,7 +46,7 @@ Una volta all'anno un mondo nuovo di 3 mesi con crescita x4 e una regola special
 
 ## 15.5 Come si evita di invecchiare male
 1. **Nessuno strato di forza nuovo.** Il contenuto nuovo si aggiunge di lato: mappe, varianti, leggi delle pietre, boss, modi di gioco.
-2. **Il livello massimo non cresce negli anni.** Daniele lo vuole a **100** (24/12/2026); i dati dicono ancora 99, il passaggio è in `docs/35`. Si aggiungono serie e aspetti, non altri 20 livelli.
+2. **Il livello massimo non cresce negli anni.** Daniele lo vuole a **100** (24/12/2026). Si aggiungono serie e aspetti, non altri 20 livelli.
 3. **Il vecchio resta utile**: materiali di tutte le zone richiesti, dungeon a rotazione con premi pieni, maestri e allievi.
 4. **I nuovi arrivano in fretta**: aiuto di esperienza fino alla media del mondo, equipaggiamento di storia sempre decente.
 5. **Si misura**: quanti tornano dopo 1, 7, 30 giorni; dove si smette; quanto dura un posto di caccia. Dati anonimi e scritti nell'informativa.

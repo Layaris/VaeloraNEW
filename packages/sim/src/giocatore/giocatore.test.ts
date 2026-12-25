@@ -26,7 +26,7 @@ test('lanterne: un punto al 25, 50 e 75%; al livello nuovo vita piena e punti ab
   G.esperienza(e, serve); expect(st.livello).toBe(2); expect(st.puntiCaratteristica).toBe(3 + 1);   // l'avanzo vale già un terzo del livello 2
   expect(e.vita).toBe(e.vitaMax); expect(st.esp).toBeLessThan(st.espPerSalire);
   const ev = b.eventi(e); expect(ev.filter((x) => x.t === 'esperienza').length).toBe(3); expect(ev.some((x) => x.t === 'livello' && x.livello === 2)).toBe(true);
-  const c = banco(), f = eroe(c, { livello: 99 }), sf = f.g!.stato; expect(sf.livello).toBe(99); expect(sf.puntiCaratteristica).toBe(98 * 3); expect(sf.puntiAbilita).toBe(4 + 94); S(c).giocatore.esperienza(f, 1e9); expect(sf.livello).toBe(99); expect(sf.esp).toBe(0);
+  const c = banco(), f = eroe(c, { livello: 99 }), sf = f.g!.stato; expect(sf.livello).toBe(99); expect(sf.puntiCaratteristica).toBe(98 * 3); expect(sf.puntiAbilita).toBe(4 + 94); S(c).giocatore.esperienza(f, 2e9); expect(sf.livello).toBe(100); expect(sf.puntiCaratteristica).toBe(297); S(c).giocatore.esperienza(f, 2e9); expect(sf.livello).toBe(100); expect(sf.esp).toBe(0);
 });
 test('un premio enorme fa salire più livelli insieme', () => { const b = banco(), e = eroe(b); S(b).giocatore.esperienza(e, CURVA.slice(0, 9).reduce((s, c) => s + c.expPerSalire, 0)); expect(e.livello).toBe(10); expect(e.g!.stato.puntiCaratteristica).toBe(27); });
 test('caratteristiche: servono i punti, massimo 90, la vita massima cresce', () => {

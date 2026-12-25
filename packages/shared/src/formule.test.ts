@@ -10,8 +10,8 @@ const CLASSI = ['guerriero', 'ninja', 'shura', 'sciamana'] as const;
 const caso = creaCaso(7);
 
 test('le formule in TypeScript danno gli stessi risultati di strumenti/formule.mjs', () => {
-  for (const k of ['LIVELLO_MASSIMO', 'MOLT_PIU', 'QUOTE_SET', 'PESI_ATT', 'BONUS_GRUPPO'] as const) expect(F[k]).toEqual(O[k]);
-  for (let lv = 1; lv <= 99; lv++) for (const k of ['attArma', 'difSet', 'espMostro', 'aureiMostro', 'tettoUccisione'] as const) expect(F[k](lv)).toBe(O[k](lv));
+  for (const k of ['LIVELLO_MASSIMO', 'MOLT_PIU', 'QUOTE_SET', 'TETTI_UCCISIONE', 'PESI_ATT', 'BONUS_GRUPPO'] as const) expect(F[k]).toEqual(O[k]);
+  for (let lv = 1; lv <= F.LIVELLO_MASSIMO; lv++) for (const k of ['attArma', 'difSet', 'espMostro', 'aureiMostro', 'tettoUccisione'] as const) expect(F[k](lv)).toBe(O[k](lv));
   for (let d = -20; d <= 20; d++) expect(F.espRelativa(d)).toBe(O.espRelativa(d));
   for (let p = 0; p <= 9; p += 0.25) expect(F.moltPiu(p)).toBe(O.moltPiu(p));
   for (const g of [null, 'C', 'B', 'A', 'S'] as const) for (let l = 0; l <= 10; l++) expect(F.potenzaAbilita(Math.max(1, l), g, l)).toBe(O.potenzaAbilita(Math.max(1, l), g, l));
@@ -33,7 +33,7 @@ test('i numeri scritti nelle formule sono gli stessi dei dati', () => {
   expect(F.danno({ att: 100, dif: 0, critico: true })).toBeCloseTo(100 * r.combattimento.critico, 9);
   for (const [k, v] of Object.entries(r.esperienza.differenzaLivello)) if (k !== 'oltre') expect(F.espRelativa(Number(k))).toBe(v);
   expect(F.espRelativa(-16)).toBe(r.esperienza.differenzaLivello.oltre);
-  expect(F.tettoUccisione(29)).toBe(r.esperienza.tettoPerUccisione.finoAlLivello29); expect(F.tettoUccisione(30)).toBe(r.esperienza.tettoPerUccisione.dalLivello30);
+  expect(F.TETTI_UCCISIONE).toEqual(r.esperienza.tettoPerUccisione.gradini); expect([1, 5, 6, 10, 11, 20, 21, 30, 31, 50, 51, 100].map(F.tettoUccisione)).toEqual([0.2, 0.2, 0.1, 0.1, 0.05, 0.05, 0.03, 0.03, 0.02, 0.02, 0.01, 0.01]);
   for (const c of CURVA) { expect(F.espMostro(c.livello)).toBe(c.mostro.esperienza); expect(Math.round(F.aureiMostro(c.livello))).toBe(c.mostro.aurei); }
   for (const c of DATI.classi.classi) expect(Object.keys(F.PESI_ATT)).toContain(c.id);
   expect(F.coeffPvp(15, r.pvp.coefficienteDanno)).toBe(r.pvp.coefficienteDanno.al15);

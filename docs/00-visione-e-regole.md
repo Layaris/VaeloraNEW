@@ -88,4 +88,4 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | **Comando** | l'abilità del capogruppo |
 | **Affiatamento** | bonus del gruppo che resta insieme |
 | **Patto del Maestro** | un giocatore alto accompagna uno più basso |
-| **Livelli Leggenda** | la crescita dopo il livello massimo (100, deciso il 24/12/2026; nei dati ancora 99) |
+| **Livelli Leggenda** | la crescita dopo il livello massimo (100, deciso il 24/12/2026) |

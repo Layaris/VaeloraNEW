@@ -47,7 +47,7 @@ Sì, nella forma. Abbiamo diviso l'esperienza richiesta dal livello per quella d
 | 25 | 1.200-1.700 | circa 1.600 |
 | 30 | circa 2.090 | circa 2.410 |
 
-Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 850 da noi. Quindi la curva **non è da rifare**. Va aggiunto il livello 100, chiesto da Daniele. Il nostro conto dice circa 813 ore da soli per arrivare in cima: a due ore al giorno sono circa 13 mesi.
+Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniele ha scelto il 25/12/2026 livello massimo 100 in circa 13 mesi: 1.180 ore da soli, a tre ore al giorno.
 
 ## 34.4 Sistema per sistema
 | Sistema | Da loro | Da noi oggi | Giudizio |

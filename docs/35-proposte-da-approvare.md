@@ -325,7 +325,7 @@ Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Framment
 ---
 
 ## 9. Il limite del 20% per uccisione
-**DA APPROVARE** · Chi: B
+**APPROVATO da Daniele il 25/12/2026, nel gioco** · Chi: B
 
 **Com'è adesso**: 20% fino al 29, 10% dopo. Daniele: 20% "solo ai primi livelli".
 **Proposta (già mostrata a Daniele)**: 20% fino al 5, 10% fino al 10, 5% fino al 20, 3% fino al 30, 2% fino al 50, poi 1%. Vale per tutto, **anche per le Pietre e i capi**.
@@ -335,9 +335,9 @@ Oggi per tutte: 2%, 6%, 1-3 e Frammento 30% dal 25 (la probabilità del Framment
 ---
 
 ## 10. Livello 100
-**DA APPROVARE (solo i numeri)** · Chi: B
+**APPROVATO da Daniele il 25/12/2026 ("Circa 13 mesi"), nel gioco** · Chi: B
 
-**Già deciso**: il massimo è 100. **Com'è adesso**: 99, in 813 ore.
+**Prima**: 99, in 813 ore. **Adesso**: 100, in 1.181 ore.
 **Quanto dura (STIMATO, ore da soli)**
 
 | Livello | Oggi | Proposta (già mostrata a Daniele) |

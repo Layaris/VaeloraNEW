@@ -77,7 +77,7 @@ T['ruoli'] = () => {
 };
 T['livelli'] = () => {
   const { livelli } = leggi('curva-livelli.json');
-  return tab(['Livello', 'Esperienza per salire', 'Tempo per quel livello, da soli', 'Ore totali per arrivarci', 'Vita / Attacco / Difesa tipici', 'Mostro normale: vita / esperienza / Aurei'], [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 98, 99].map((l) => {
+  return tab(['Livello', 'Esperienza per salire', 'Tempo per quel livello, da soli', 'Ore totali per arrivarci', 'Vita / Attacco / Difesa tipici', 'Mostro normale: vita / esperienza / Aurei'], [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99, 100].map((l) => {
     const c = livelli[l - 1], g = c.giocatoreTipico, m = c.mostro, min = c.minutiDaSolo;
     return riga(l, c.expPerSalire ? it(c.expPerSalire) : '-', min ? (min < 90 ? it(min, min < 15 ? 1 : 0) + ' min' : it(min / 60, 1) + ' ore') : '-', it(c.oreTotali, c.oreTotali < 100 ? 1 : 0), `${it(g.vita)} / ${it(g.attacco)} / ${it(g.difesa)}`, `${it(m.vita)} / ${it(m.esperienza)} / ${it(m.aurei)}`);
   }));
