@@ -10,7 +10,7 @@ const CELLA = 16, STRETTA = 4;
 const numero = (cx: number, cz: number) => (cx + 4096) * 8192 + cz + 4096;
 
 /** dove sta un'entità: cella larga (com'era a fine passo) e stretta, con il posto nell'elenco: così toglierla non costa una ricerca */
-export interface Posto { cx: number; cz: number; k: number; i: number; sx: number; sz: number; s: number; j: number }
+export interface Posto { /** dov'era l'ultima volta: chi non si è mosso non fa rifare nessun conto */ x: number; z: number; cx: number; cz: number; k: number; i: number; sx: number; sz: number; s: number; j: number }
 
 export function creaGriglia() {
   const larghe = new Map<number, Entita[]>(), strette = new Map<number, Entita[]>();
@@ -24,7 +24,7 @@ export function creaGriglia() {
 
   function metti(e: Entita) {
     const cx = Math.floor(e.x / CELLA), cz = Math.floor(e.z / CELLA), sx = Math.floor(e.x / STRETTA), sz = Math.floor(e.z / STRETTA), k = numero(cx, cz), s = numero(sx, sz);
-    if (e.raggio > grosso) grosso = e.raggio; e[POSTO] = { cx, cz, k, i: dentro(larghe, k, e), sx, sz, s, j: dentro(strette, s, e) };
+    if (e.raggio > grosso) grosso = e.raggio; e[POSTO] = { x: e.x, z: e.z, cx, cz, k, i: dentro(larghe, k, e), sx, sz, s, j: dentro(strette, s, e) };
   }
   /** si è mosso di parecchio adesso: chi lo cerca in questo stesso passo lo trova dov'è */
   function spostato(e: Entita) {
@@ -33,7 +33,7 @@ export function creaGriglia() {
   }
   /** a fine passo, per tutti */
   function rifai(e: Entita) {
-    const p = posto(e), cx = Math.floor(e.x / CELLA), cz = Math.floor(e.z / CELLA); spostato(e); if (cx === p.cx && cz === p.cz) return;
+    const p = posto(e); if (e.x === p.x && e.z === p.z) return; const cx = Math.floor(e.x / CELLA), cz = Math.floor(e.z / CELLA); spostato(e); p.x = e.x; p.z = e.z; if (cx === p.cx && cz === p.cz) return;
     via(larghe.get(p.k)!, p.i, false); p.cx = cx; p.cz = cz; p.k = numero(cx, cz); p.i = dentro(larghe, p.k, e);
   }
   function togli(e: Entita) { const p = posto(e); via(larghe.get(p.k)!, p.i, false); via(strette.get(p.s)!, p.j, true); e[POSTO] = undefined; }

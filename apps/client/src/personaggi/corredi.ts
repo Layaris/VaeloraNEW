@@ -6,13 +6,14 @@ import type { DatiMossa } from './mosse-guerriero';
 
 const DOVE = '/modelli/personaggi/';
 const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
-export type NomeCorredo = 'sciabola' | 'spadone';
+export type NomeCorredo = 'sciabola' | 'spadone' | 'pugnali';
 export type Coppie = Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>;
 export interface Corredo {
   nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
   /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
   /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
-  /** metri di cui il ferro scende nella presa, così il pugno destro sta subito sotto la guardia */ scorre?: number;
+  /** un ferro per mano: a sinistra lo stesso, con la presa rovesciata (la lama esce dal lato del mignolo) */ coppia?: boolean;
+  /** metri di cui il ferro scende nella presa, così il pugno destro sta appena sotto la guardia */ scorre?: number;
   /** quanto il ferro gira nella presa: a riposo, camminando, correndo, in guardia. Radianti */ piatto: [number, number, number, number];
   /** mosse in cui la punta tocca terra apposta */ tocca: RegExp;
 }
@@ -32,24 +33,25 @@ export function rifinisci(scena: THREE.Object3D) {
   });
 }
 
-/** dal nome dell'arma nella scheda (spada_…, spadone_…) al corredo che la porta */
-export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : 'sciabola');
+/** dal nome dell'arma nella scheda (spada_…, spadone_…, pugnali_…) al corredo che la porta */
+export const corredoDi = (id: string | undefined): NomeCorredo => (id?.startsWith('spadone') ? 'spadone' : id?.startsWith('pugnal') ? 'pugnali' : 'sciabola');
 
 const pronti = new Map<NomeCorredo, Promise<Corredo>>();
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e movimenti. */
-export function caricaCorredo(nome: 'spadone'): Promise<Corredo> {
+export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<Corredo> {
   let p = pronti.get(nome);
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), import('./mosse-spadone')]).then(([ferro, m, dati]) => monta(ferro.scene, m.animations, dati.MOSSE_SPADONE));
+    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), nome === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
     pronti.set(nome, p); p.catch(() => pronti.delete(nome));
   }
   return p;
 }
-/** Mette insieme lo spadone: una maglia sola che cambia forma con la distanza. */
-export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>): Corredo {
+/** Mette insieme lo spadone o i pugnali: una maglia sola che cambia forma con la distanza. */
+export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>, nome: Exclude<NomeCorredo, 'sciabola'> = 'spadone'): Corredo {
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
-  rifinisci(scena); scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.025, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
+  rifinisci(scena); if (nome === 'pugnali') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, coppia: true, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ };
+  scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
 /** acciaio satinato: un piatto così largo a specchio, in pieno sole, diventava una striscia bianca */
 const SATINATO = 1.45;

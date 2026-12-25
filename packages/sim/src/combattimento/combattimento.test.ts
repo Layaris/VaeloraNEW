@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { type Evento, PASSO } from '@vaelora/protocol';
-import { coeffPvp, danno, DATI, MOSTRI, potenzaAbilita } from '@vaelora/shared';
+import { coeffPvp, danno, DATI, fattoreVia, MOSTRI, potenzaAbilita } from '@vaelora/shared';
 import type { Entita } from '../nucleo.ts';
 import { banco, type Banco, eroe, fantoccio, senzaCaso } from './banco.ts';
 import { ABILITA } from './interprete.ts';
@@ -219,6 +219,14 @@ test('PvP: coefficiente, bonus di regno che si annulla, tetto al 25%, controlli 
   C.effetto(c, { id: 'caduta', durata: 0.8, da: a }); expect(C.ha(c, 'caduta')).toBe(false); expect(C.ha(c, 'barcollamento')).toBe(true);
   C.effetto(c, { id: 'stordimento', durata: 5, da: a }); C.effetto(c, { id: 'blocco', durata: 5, da: a }); let fermo = 0; for (let i = 0; i < 60; i++) { if (C.velocita(c) === 0) fermo += PASSO; b.passi(PASSO); } expect(fermo).toBeLessThanOrEqual(1.25);
   c.vita = c.vitaMax * 0.012; C.effetto(c, { id: 'veleno', durata: 20, valore: 50, da: a }); b.passi(3); expect(c.morto).toBe(false);
+});
+test('il fattore delle Vie conta tra giocatori e mai contro i mostri', () => {
+  const { b, a, c, C } = duellanti({ lv: 30 }), k = coeffPvp(30, DATI.regole.pvp.coefficienteDanno), lupo = fantoccio(b, 2, 0, { vita: 1e6 }), colpo = { coeff: 3, tipo: 'normale' } as const, visti = new Set<number>();
+  for (const via of Object.keys(DATI.regole.pvp.vie.fattori)) {
+    a.g!.stato.via = via; c.vita = c.vitaMax; const tra = C.infliggi(a, c, colpo);
+    expect(tra).toBe(Math.round(danno({ att: a.attacco, dif: c.difesa, coeff: 3, pvp: true, coeffPvp: k }) * fattoreVia(via, 30))); visti.add(C.infliggi(a, lupo, colpo));
+  }
+  expect(visti.size).toBe(1);
 });
 test('capi immuni ai controlli, ma finito l\'equilibrio restano scoperti: +25% di danno', () => {
   const b = banco(), e = senzaCaso(eroe(b)), C = b.sim.mondo.s.combattimento, capo = fantoccio(b, 0, 2, { vita: 1e6, dato: [...MOSTRI.values()].find((m) => m.tipo === 'capo')!.id }), prima = C.infliggi(e, capo, { coeff: 5, tipo: 'normale' });

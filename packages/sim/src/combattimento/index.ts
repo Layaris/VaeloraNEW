@@ -1,6 +1,6 @@
 // COMBATTIMENTO: danno, cure, effetti, controlli, segnali a terra, chi è nemico di chi. Le mosse dei giocatori stanno in mosse.ts.
 import type { Evento, FormaPericolo } from '@vaelora/protocol';
-import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
+import { coeffPvp, danno, DATI, fattoreVia, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
 import { inSfida } from '../mostri/comune.ts';
@@ -107,7 +107,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {
-      d *= 1 - ba!.menoDaGiocatori;
+      d *= (1 - ba!.menoDaGiocatori) * fattoreVia(da.g!.stato.via, da.livello);
       const K = DATI.regole.regni;
       if (da.regno === 'umbrar') d *= K.umbrar.bonusControSolenne.danniInflittiPer;
       if (a.regno === 'solenne') d /= K.solenne.bonusControUmbrar.danniSubitiDivisiPer;

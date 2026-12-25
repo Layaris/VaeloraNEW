@@ -72,6 +72,11 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Bagliore del Fabbro, primo e secondo giro | 79, poi 86 | il primo ignorava la bozza di Daniele; giro 4 in corso: metallo più chiaro a ogni grado |
 | 25/12/2026 | Spadone (spadone-01) | 80, respinto | mani, guardia sua, peso |
 | 25/12/2026 | Valle grande (valle-14) | 80, respinta | lago 82, Tumuli 76, Cripta 84, Cedrombra 79, Gola 78 |
+| 25/12/2026 | Valle grande (valle-15) | 85 | lago 83, Cedrombra 87, campo dei predoni 82, Tumuli 85, Cripta 88, Gola 84, Prati 86; carta dipinta 84 |
+| 25/12/2026 | Abitanti (paesani-17) | 87, approvati | sguardi fissi, Pescatore e Minatore lontani da acqua e roccia |
+| 25/12/2026 | Bagliore da +1 a +9 (bagliore-04) | 85, respinto (traguardo 90) | +1..+6 poco distinti, polvere, fedeltà alla bozza di Daniele |
+| 25/12/2026 | Vene, erbe, falò (cose-01) | 78, respinti | aspetto di plastica: vene ed erbe sostituite con i modelli scolpiti della parte B alleggeriti (non ancora rivotate), falò da rifinire |
+| 25/12/2026 | Spadone (spadone-02) | 86, approvato | lama coperta dalla fiamma in Ruota e Fendente, dita in guardia, tenute più vive |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
@@ -79,6 +84,7 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 24/12/2026 | Borgo | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,34 milioni, 519 mila, 260 mila (limiti 1,5 milioni, 500 mila, 200 mila) |
 | 24/12/2026 | Ingresso del Borgo dal portale, con le persone | cloud, senza scheda video | alta, media, bassa | non misurabili qui | triangoli con le ombre: 1,31 milioni, 389 mila, 190 mila; le persone pesano 36,5 mila (media) e 20,5 mila (bassa) |
 | 24/12/2026 | Abilità al grado S, valle | cloud | bassa, media, alta | non misurabili qui | in più: 15-28 disegni e 14-39 mila, 27-53 mila, 61-98 mila triangoli; tutto dentro i limiti. Manca la misura della sovrapposizione sul telefono |
+| 25/12/2026 | Borgo, caccia, duello | cloud, solo processore | media; bassa rallentata 4 volte | non misurabili qui | mediana 2,3-2,5 ms in media e 14-15 ms in bassa rallentata; scatto peggiore a caccia da 250 a 81 ms; ingresso da 28,4 a 9,5 MB. Tutto in docs/36 |
 
 ## Diario
 Data, che cosa è stato fatto, che cosa ha detto Daniele, che cosa viene dopo. La voce più recente in alto.
