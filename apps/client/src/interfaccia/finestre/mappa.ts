@@ -26,6 +26,7 @@ export const mappa: Costruttore = (cx, f) => {
     const mis = missioniDi(cx.arch.stato), v: Punto[] = (spenti.has('persone') ? [] : (M?.png ?? [])).map((p) => { const k = mis.get(p.id); return { tipo: k ?? 'png', x: p.x, z: p.z, r: k ? 19 : 13, nome: t('png.' + p.id), colore: k === 'pronta' ? '#a8e6ff' : k === 'alta' ? '#d0cabb' : '#ffe08a' }; });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
+    for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
   }
   const nelFoglio = (a: number, b: number) => a >= 0 && a <= L && b >= 0 && b <= N;

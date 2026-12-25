@@ -14,7 +14,7 @@ export async function banco(sigla, porta, f, { domanda = '', formati = FORMATI }
       await p.goto(`http://localhost:${porta}/prove-b/interfaccia.html?attesa=100&momento=quieto${domanda}${extra}`); await p.waitForFunction('window.PRONTO', null, { timeout: 60000 });
       const passo = (n = 1) => p.evaluate((n) => { for (let i = 0; i < n; i++) window.PASSO(0.05); }, n);
       const a = {
-        p, nome, dita, va, passo, dritto: h > w, en: nome === 'inglese',
+        p, nome, dita, va, passo, dritto: h > w, en: nome.startsWith('inglese'),
         /** i comandi mandati dall'ultima volta */ detti: (t) => p.evaluate((t) => JSON.parse(JSON.stringify(window.DETTI.splice(0))).filter((k) => !t || k.t === t || k.a === t), t),
         clic: async (q) => { await (dita ? q.tap() : q.click()); await passo(); }, evento: async (e) => { await p.evaluate((e) => window.UI.evento(e), e); await passo(); },
         apri: async (id, dati) => { await p.evaluate(([id, d]) => window.UI.apri(id, d), [id, dati]); await passo(); }, stato: (s) => a.evento({ t: 'stato', stato: s }),
