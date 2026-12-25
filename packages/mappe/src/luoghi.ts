@@ -1,7 +1,7 @@
 // Gli oggetti dei luoghi nuovi della valle: segni che si vedono da lontano, accampamenti, orti, cortile dei manichini. Il client li disegna, la simulazione ne ricava gli ingombri.
 import type { Posa } from './disposizione.ts';
 import dati from './valle_lumeria.json' with { type: 'json' };
-import { CRIPTA, LAGO } from './terre.ts';
+import { CRIPTA, LAGO, TUMULI } from './terre.ts';
 
 const P = (g: string, m: string, x: number, z: number, giro = 0, s = 1, y = 0): Posa => ({ g, m, x, z, giro, s, y });
 const giro = (x: number, z: number, r: number, quanti: number, fai: (x: number, z: number, verso: number, k: number) => Posa, da = 0): Posa[] => Array.from({ length: quanti }, (_, k) => { const a = da + k * 2 * Math.PI / quanti; return fai(x + Math.sin(a) * r, z + Math.cos(a) * r, a * 180 / Math.PI, k); });
@@ -29,7 +29,12 @@ export const POSE_TERRE: Posa[] = [
   // Tumuli: il cerchio di pietre alte, il tumulo aperto, il cerchio della Campana, la porta della Cripta
   ...giro(384, -376, 22, 9, (x, z, a, k) => P('cerchio', k % 3 === 1 ? 'monolite_b' : 'monolite', x, z, a, 1 + (k * 7 % 4) * 0.16), 0.24).filter((_, k) => k !== 2), P('cerchio', 'rovina_blocchi', 394, -350, 30, 1.2),
   P('tumulo', 'lastra', 409, -392.8, 40), P('tumulo', 'lastra', 415.6, -391.4, -30), P('tumulo', 'casse', 407.4, -384.4, 10), ...giro(318, -448, 8.6, 7, (x, z, a, k) => P('campana', k % 2 ? 'monolite_b' : 'monolite', x, z, a, 0.62 + (k * 5 % 3) * 0.1), 0.6),
-  P('cripta', 'porta_cripta', CRIPTA.x, CRIPTA.z, CRIPTA.giro), ...([[-6, 7], [6, 7], [-7, 13], [7, 13]] as const).map(([u, v]) => P('cripta', 'rovina_colonna', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, u, v), v * 20, v > 10 ? 0.8 : 1)),
+  // i tumuli: pietre in piedi sulla cima o in cerchio al piede; quello d'ingresso porta una mensola di pietra, il più grande una corona
+  ...TUMULI.flatMap(([x, z, r], k): Posa[] => { const g = x < 390 ? (z < -420 ? 'tumuli_no' : 'tumuli_o') : z < -400 ? 'tumuli_ne' : 'tumuli_e'; if (r > 15) return giro(x + 1.5, z - 1.5, 7.2, 5, (a, b, v, i) => P('corona', i % 2 ? 'monolite_b' : 'monolite', a, b, v, 1.3 + (i * 3 % 4) * 0.16), 0.9);
+    const cima = k === 0 || k === 8 ? [P(g, 'monolite_b', x - 1.15, z, 90, 0.58), P(g, 'monolite', x + 1.15, z, 90, 0.62), P(g, 'lastra', x, z, 4, 1.28, 2.05)] : k === 7 ? [] : [P(g, k % 2 ? 'monolite_b' : 'monolite', x + 0.4, z - 0.3, 40 + k * 50, 0.8 + (k % 3) * 0.16)];
+    return [...cima, ...(k % 2 === 1 || k === 0 ? giro(x, z, r + 0.4, 7, (a, b, v, i) => P(g, i % 3 ? 'monolite' : 'monolite_b', a, b, v + (i * 37 % 40) - 20, 0.34 + (i * 5 % 4) * 0.07, -0.1 * (i % 3)), k).filter((_, i) => i !== k % 7) : [])]; }),
+  P('tumuli_o', 'albero_secco', 306, -356, 30, 1.5), P('tumuli_o', 'albero_secco', 340, -330, 200, 1.2), P('tumuli_e', 'albero_secco', 452, -326, 80, 1.6), P('tumuli_ne', 'albero_secco', 436, -444, 300, 1.4), P('tumuli_no', 'albero_secco', 384, -462, 120, 1.5),
+  P('cripta', 'porta_cripta', CRIPTA.x, CRIPTA.z, CRIPTA.giro, 1, -0.42), ...([[-5.6, 6.6, -0.2], [5.8, 7, -1.25], [-6.6, 11.6, -1.7], [6.8, 12.4, -0.55], [-6.2, 17, -0.9], [7.2, 18, -1.9]] as const).map(([u, v, y]) => P('cripta', 'rovina_colonna', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, u, v), v * 20, 1.05, y)), P('cripta', 'rovina_blocchi', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, 7.6, 9.4), 70, 0.9), P('cripta', 'rovina_moncone', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, -8.6, 14), 20, 1, -0.2),
   // Gola delle Braci: guglie di pietra nera attorno alla Bocca, il campo di Ramiro
   ...giro(438, -112, 24, 7, (x, z, a, k) => P('bocca', 'guglia_nera', x, z, a, 1 + (k * 5 % 3) * 0.35), 1.1).filter((_, k) => k < 4 && k !== 0), P('bocca2', 'guglia_nera', 416, 116, 30, 1.3), P('bocca2', 'guglia_nera', 366, 24, 80, 1.1), P('bocca3', 'guglia_nera', 414, -226, 10, 1.5), P('bocca3', 'guglia_nera', 376, -222, 200, 1.3),
   P('ramiro', 'tenda', 472.6, 40.4, 300, 1.2), P('ramiro', 'stendardo', 463.6, 36.2, 20), P('ramiro', 'casse', 472, 49, 40), P('bocca', 'ossa', 470, -120, 40, 1.4), P('bocca', 'ossa', 459, -123, 160, 1.2),

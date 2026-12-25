@@ -58,15 +58,17 @@ export function creaTerre(b: Banco) {
   };
 }
 
-/** L'aria cambia con la zona: più scura e fresca tra i cedri, calda e polverosa nella Gola, pallida ai Tumuli. Passa da una all'altra in un paio di secondi. */
+/** L'aria cambia con la zona: verde e umida tra i cedri, calda e fumosa nella Gola, fredda e bassa ai Tumuli, appena velata sul lago. Passa da una all'altra in un paio di secondi. */
 export function creaAria() {
-  const F = uniformi.uFoschia.value, S = uniformi.uFoschiaSole.value, base = [F.clone(), S.clone()] as const, bosco = [new THREE.Color(0.052, 0.125, 0.235), new THREE.Color(0.12, 0.20, 0.25)] as const, tumuli = [new THREE.Color(0.150, 0.190, 0.250), new THREE.Color(0.30, 0.31, 0.34)] as const, brace = [new THREE.Color(0.23, 0.135, 0.105), new THREE.Color(0.42, 0.25, 0.16)] as const, dens = uniformi.uDensita.value;
+  const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), F = uniformi.uFoschia.value, S = uniformi.uFoschiaSole.value, base = [F.clone(), S.clone()] as const, dens = uniformi.uDensita.value, B = uniformi.uBruma.value, col = new THREE.Color();
+  // [foschia lontana, verso il sole, foschia bassa, quanta bassa, quanto più densa]
+  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.55, 0.65], brace: ['braci', C(0.23, 0.125, 0.09), C(0.42, 0.24, 0.145), C(0.36, 0.17, 0.085), 0.55, 0.6], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
   const dentro = (x: number, z: number, id: Zona['id']) => 1 - THREE.MathUtils.smoothstep(distaZona(x, z, id), -34, 6);
   const o = {
-    bosco: 0, brace: 0, tumuli: 0,
-    applica() { F.copy(base[0]).lerp(bosco[0], o.bosco).lerp(tumuli[0], o.tumuli).lerp(brace[0], o.brace); S.copy(base[1]).lerp(bosco[1], o.bosco).lerp(tumuli[1], o.tumuli).lerp(brace[1], o.brace); uniformi.uDensita.value = dens * (1 + 0.7 * o.tumuli + 0.55 * o.bosco + 0.5 * o.brace); },
-    scatta(x: number, z: number) { o.bosco = dentro(x, z, 'cedrombra'); o.brace = dentro(x, z, 'braci'); o.tumuli = dentro(x, z, 'tumuli'); o.applica(); },
-    aggiorna(dt: number, x: number, z: number) { const k = 1 - Math.exp(-Math.min(0.1, dt) * 1.4), a = dentro(x, z, 'cedrombra'), c = dentro(x, z, 'braci'), e = dentro(x, z, 'tumuli'); if (Math.abs(e - o.tumuli) + Math.abs(a - o.bosco) + Math.abs(c - o.brace) < 1e-3) return; o.bosco += (a - o.bosco) * k; o.brace += (c - o.brace) * k; o.tumuli += (e - o.tumuli) * k; o.applica(); },
+    bosco: 0, brace: 0, tumuli: 0, lago: 0,
+    applica() { F.copy(base[0]); S.copy(base[1]); let d = 1, a = 0; col.setRGB(0, 0, 0); for (const n of nomi) { const k = o[n], v = ARIE[n]; F.lerp(v[1], k); S.lerp(v[2], k); d += v[5] * k; a += v[4] * k; col.r += v[3].r * v[4] * k; col.g += v[3].g * v[4] * k; col.b += v[3].b * v[4] * k; } uniformi.uDensita.value = dens * d; if (a > 0) B.set(col.r / a, col.g / a, col.b / a, Math.min(0.8, a)); else B.w = 0; },
+    scatta(x: number, z: number, y?: number) { for (const n of nomi) o[n] = dentro(x, z, ARIE[n][0]); if (y !== undefined) uniformi.uPiano.value = y; o.applica(); },
+    aggiorna(dt: number, x: number, z: number, y: number) { const t = Math.min(0.1, dt), k = 1 - Math.exp(-t * 1.4); uniformi.uPiano.value += (y - uniformi.uPiano.value) * (1 - Math.exp(-t * 0.7)); let m = 0; for (const n of nomi) { const v = dentro(x, z, ARIE[n][0]); m += Math.abs(v - o[n]); } if (m < 1e-3) return; for (const n of nomi) o[n] += (dentro(x, z, ARIE[n][0]) - o[n]) * k; o.applica(); },
   };
   return o;
 }

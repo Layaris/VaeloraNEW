@@ -35,7 +35,7 @@ export const SENTIERI: P2[][] = [
   [[10, 38], [16, 52], [45, 80], [68, 140], [80, 200], [85, 262], [86, 312], [66, 366], [52, 384]],
   [[16, 52], [-20, 50], [-70, 30], [-130, -12], [-200, -42], [-262, -42], [-318, -36], [-340, -28]],
   [[-20, 50], [-46, 110], [-42, 190], [-42, 262], [-48, 326], [-78, 378]],
-  [[16, 52], [70, 34], [125, 0], [156, -56], [174, -120], [184, -186], [222, -236], [272, -292], [326, -346], [350, -386], [376, -406], [428, -412]],
+  [[16, 52], [70, 34], [125, 0], [156, -56], [174, -120], [184, -186], [222, -236], [272, -292], [326, -346], [350, -386], [376, -406], [428, -412], [440, -424], [446.6, -430.6]],
   [[16, -196], [-8, -222], [-36, -252], [-62, -292], [-92, -340], [-120, -372], [-150, -344], [-186, -326], [-246, -308], [-296, -302], [-352, -318], [-398, -346]],
   [[52, 384], [140, 390], [196, 380], [268, 350], [345, 336]], [[52, 384], [-20, 388], [-78, 378], [-150, 368], [-212, 352], [-312, 338]],
   [[-312, 338], [-362, 290], [-384, 250], [-396, 180], [-392, 150], [-346, 112], [-338, 40], [-340, -28]],
@@ -46,7 +46,7 @@ export const LARGO_SENTIERO = 2.5;
 /** Il lago: acqua calma a `quota`, un'isola nel mezzo. Da riva si entra per qualche passo, poi è fondo. */
 export const LAGO = { x: -414, z: 0, rx: 54, rz: 92, quota: 2.3, isola: { x: -418, z: -14, r: 13 } };
 /** Colline tonde degli antichi: [x, z, raggio, altezza]. */
-export const TUMULI: [number, number, number, number][] = [[322, -372, 10, 3.6], [400, -330, 12, 4.6], [430, -470, 11, 4], [368, -473, 11, 4.2], [324, -475, 9, 3.2], [470, -336, 11, 4], [379, -304, 9, 3], [421, -384, 8.5, 3.4], [464, -448, 21, 11]];
+export const TUMULI: [number, number, number, number][] = [[322, -372, 11.5, 4.6], [400, -330, 13, 5.2], [430, -471, 11, 4.2], [368, -474, 12, 4.8], [324, -475, 9, 3.4], [470, -335, 12, 4.8], [380, -304, 10, 3.8], [421, -384, 8.5, 3.4], [283, -354, 11, 4.4], [374, -425, 8.5, 4.4], [466, -450, 23, 13]];
 /** L'ingresso della Cripta: una porta nel fianco del colle, a nord-est dei Tumuli. */
 export const CRIPTA = { x: 451, z: -435, giro: -45 };
 
@@ -94,7 +94,12 @@ function quotaConca(c: Conca, t: number, partenza: (x: number, z: number) => num
 }
 
 /** Il confine della valle vicina: dove il colle finiva c'è ora una balza di roccia, che si apre solo ai passi. */
-export const oltreBalza = (x: number, z: number) => { const a = Math.max(0, Math.abs(x) - 196), b = Math.max(0, Math.abs(z) - 196); return Math.sqrt(a * a + b * b) - 36 + (rumore(x * 0.05 + 21, z * 0.05) - 0.5) * 7; };
+export const oltreBalza = (x: number, z: number) => { const a = Math.max(0, Math.abs(x) - 196 + ANGOLO), b = Math.max(0, Math.abs(z) - 196 + ANGOLO), d = Math.sqrt(a * a + b * b) - 36 - ANGOLO; if (d < -40 || d > 60) return d; return d + (rumore(x * 0.05 + 21, z * 0.05) - 0.5) * 7 + rientro(x, z); };
+/** Quanto sono tondi gli angoli della valle vicina, oltre ai 36 metri di sempre. */
+const ANGOLO = 78;
+/** Il bordo della valle vicina entra ed esce a onde larghe; vicino a branchi, Pietre, vene e luoghi resta dov'era. */
+function rientro(x: number, z: number): number { const o = (rumore(x * 0.021 + 71, z * 0.021 + 13) - 0.34) * 34; if (o <= 0) return Math.max(-7, o); let k = 1; for (const [a, b, r] of FERMI) { const d = lungo(x - a, z - b) - r; if (d < 34) k = Math.min(k, liscio(10, 34, d)); } return Math.min(18, o) * k; }
+const FERMI: [number, number, number][] = [...dati.branchi.map((b): [number, number, number] => [b.x, b.z, b.raggio]), ...dati.pietre.map((p): [number, number, number] => [p.x, p.z, 8]), ...[...dati.vene, ...dati.erbe].map((v): [number, number, number] => [v.x, v.z, v.raggio]), ...[...dati.luoghi, ...dati.falo].map((l): [number, number, number] => [l.x, l.z, 4])].filter(([x, z]) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m > 120 && m < 262; });
 export const balza = (x: number, z: number) => { const o = oltreBalza(x, z); return o <= 0 ? 0 : 8 * liscio(0, 4.5, o); };
 
 /** Distanza dalla riva del lago: negativa in acqua. */
