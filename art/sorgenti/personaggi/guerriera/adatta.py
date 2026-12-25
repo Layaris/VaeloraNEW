@@ -31,13 +31,16 @@ def forme(P, zone, lato, nome):
     x, y, z = P.T
     if zone == (1,): return P
     if zone == (2,) or nome.startswith('calzon'):
-        s = np.sign(x) if not lato else lato; t = np.clip((GAMBA[0][2] - z) / (GAMBA[0][2] - GAMBA[1][2]), -.5, 1.05); cx, cy = s * (GAMBA[0][0] + (GAMBA[1][0] - GAMBA[0][0]) * t), GAMBA[0][1] + (GAMBA[1][1] - GAMBA[0][1]) * t; k = 1 - .075 * liscio(.68, .48, z); P = np.stack([cx + (x - cx) * k, np.where(z > .12, cy + (y - cy) * k, y * (1 - .04 * liscio(.12, .10, z)) + (cy + (y - cy) * k - y) * liscio(.08, .12, z)), z], 1); x, y, z = P.T
+        s = np.sign(x) if not lato else lato; t = np.clip((GAMBA[0][2] - z) / (GAMBA[0][2] - GAMBA[1][2]), -.5, 1.05); cx, cy = s * (GAMBA[0][0] + (GAMBA[1][0] - GAMBA[0][0]) * t), GAMBA[0][1] + (GAMBA[1][1] - GAMBA[0][1]) * t; k = 1 - .09 * liscio(1.0, .60, z); P = np.stack([cx + (x - cx) * k, np.where(z > .12, cy + (y - cy) * k, y * (1 - .04 * liscio(.12, .10, z)) + (cy + (y - cy) * k - y) * liscio(.08, .12, z)), z], 1); x, y, z = P.T
         if zone == (2,): return P
-    v = 1 - .055 * liscio(1.06, 1.17, z) * liscio(1.42, 1.29, z); g = 1 - (0 if nome.startswith('calzon') else .07) * liscio(1.10, .78, z); return np.stack([x * v * g, .012 + (y - .012) * v * (1 + (g - 1) * .6), z], 1)
+    y = y - .024 * liscio(.70, .92, z) * liscio(1.14, 1.04, z) * liscio(-.1, .85, y / np.maximum(np.hypot(x, y), .02))      # dietro la falda cade dritta, senza gonfiarsi
+    v = 1 - .055 * liscio(1.06, 1.17, z) * liscio(1.42, 1.29, z); g = 1 - (0 if nome.startswith('calzon') else .105) * liscio(1.13, .88, z); return np.stack([x * v * g, .012 + (y - .012) * v * (1 + (g - 1) * .6), z], 1)
 def vesti(campo, p):
     """Sposta un pezzo del vestito del Guerriero sul corpo femminile."""
     n = p.nome; lato = {'_l': 1, '_r': -1}.get(n[-2:], 0); W = p.pesi or {}; tot = sum(float(w.sum()) for w in W.values()) or 1; q = lambda z: sum(float(w.sum()) for k, w in W.items() if k.startswith(z)) / tot
     zone = (1,) if q(BRACCIA) > .55 else (2,) if q(('calf', 'foot', 'ball')) > .55 else (0, 2) if p.v[:, 2].max() < 1.24 else (0,)
-    d = campo.sposta(p.v, zone, lato, .030 if zone == (0, 2) else .018); Q = forme(p.v + d, zone, lato, n); p.v = intero(p.v, Q) if n.startswith(RIGIDI) else Q
+    # i tre strati della falda si spostano insieme, se no quello sotto buca quello sopra
+    d = campo.sposta(p.v, zone, lato, .055 if n.startswith('falda') else .030 if zone == (0, 2) else .018); Q = forme(p.v + d, zone, lato, n); p.v = intero(p.v, Q) if n.startswith(RIGIDI) else Q
+    if n.startswith(('falda_sopra', 'falda_sotto')): r = p.v * V(1, 1, 0) - V(0, .012, 0); p.v = p.v + norm(r) * ((.012 if 'sopra' in n else .005) * liscio(1.12, 1.05, p.v[:, 2]))[:, None]
     if n == 'fibbia': c = V(p.v[:, 0].mean(), p.v[:, 1].max(), p.v[:, 2].mean()); p.v = c + (p.v - c) * V(.88, .92, .88)      # il drago della cintura, in proporzione alla vita
     return p

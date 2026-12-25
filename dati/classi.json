@@ -332,7 +332,10 @@
     {
      "tipo": "pugnali",
      "att": 0.75,
-     "colpiAlSecondo": 2.35,
+     "colpiAlSecondo": 2.5,
+     "colpo": 0.8,
+     "abilita": 1.15,
+     "abilitaDi": "via_pugnale",
      "portata": 2.2,
      "scudo": false
     },
@@ -341,6 +344,14 @@
      "att": 0.91,
      "colpiAlSecondo": 1.7,
      "portata": 14,
+     "scudo": false
+    },
+    {
+     "tipo": "spada",
+     "att": 0.75,
+     "colpiAlSecondo": 1.8,
+     "colpo": 1.25,
+     "portata": 2.6,
      "scudo": false
     }
    ],
@@ -616,7 +627,7 @@
   {
    "id": "eclissario",
    "nome": "Eclissario",
-   "ruolo": "lama e magia del vuoto, ruba vita e spezza le difese",
+   "ruolo": "ombra e magia bianca, ruba vita e spezza le difese",
    "vita": 0.83,
    "mana": 1.0,
    "base": {
@@ -650,7 +661,7 @@
    "dottrine": [
     {
      "id": "via_lama_oscura",
-     "nome": "Via della Lama Oscura",
+     "nome": "Via dell'Ombra",
      "stile": "mischia che consuma",
      "colore": "viola scuro e cremisi",
      "abilita": [
@@ -788,42 +799,42 @@
     },
     {
      "id": "via_eclissi",
-     "nome": "Via dell'Eclissi",
+     "nome": "Via della Luce",
      "stile": "magia a distanza",
-     "colore": "nero, viola elettrico e bordo bianco-azzurro",
+     "colore": "luce chiara su blu notte, bordo azzurro",
      "attaccoBase": {
-      "nome": "Schegge d'ombra",
+      "nome": "Schegge di luce",
       "att": 0.81,
       "colpiAlSecondo": 1.6,
       "portata": 11,
-      "descrizione": "Dalla lama partono schegge d'ombra fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base."
+      "descrizione": "Dalla lama partono schegge di luce fino a 11 metri: chi segue questa Via combatte da lontano anche con il colpo base."
      },
      "abilita": [
       {
        "id": "globo_vuoto",
-       "nome": "Globo del Vuoto",
+       "nome": "Astro Bianco",
        "tipo": "attacco",
        "forma": "proiettile 15 m, scoppio raggio 2,5",
        "coefficiente": 1.8,
        "colpi": 1,
        "ricarica": 6,
        "mana": 8,
-       "descrizione": "Una sfera che piega la luce e scoppia sul primo nemico.",
+       "descrizione": "Una sfera di magia bianca che scoppia sul primo nemico.",
        "varianti": [
-        "Globo Lento: attraversa tutti e scoppia in fondo",
-        "Tre Globi: tre sfere piccole che cercano il bersaglio"
+        "Astro Lento: attraversa tutti e scoppia in fondo",
+        "Tre Astri: tre sfere piccole che cercano il bersaglio"
        ]
       },
       {
        "id": "fuoco_vuoto",
-       "nome": "Fuoco del Vuoto",
+       "nome": "Fiamma Pallida",
        "tipo": "attacco",
        "forma": "area raggio 3,5 fino a 14 m",
        "coefficiente": 3.15,
        "colpi": 7,
        "ricarica": 10,
        "mana": 9,
-       "descrizione": "Metà del danno subito, l'altra metà come bruciatura in 6 secondi.",
+       "descrizione": "Un fuoco chiaro che ferisce. Metà del danno subito, l'altra metà come bruciatura in 6 secondi.",
        "effetti": [
         {
          "tipo": "bruciatura",
@@ -831,20 +842,20 @@
         }
        ],
        "varianti": [
-        "Fuoco Fermo: l'area resta a terra 5 s",
-        "Fuoco Avido: ogni nemico che brucia ti ridà l'1% di mana al secondo"
+        "Fiamma Ferma: l'area resta a terra 5 s",
+        "Fiamma Avida: ogni nemico che brucia ti ridà l'1% di mana al secondo"
        ]
       },
       {
        "id": "spiriti_vendicativi",
-       "nome": "Spiriti Vendicativi",
+       "nome": "Riflessi Taglienti",
        "tipo": "attacco",
        "forma": "catena fino a 4 nemici, 14 m",
        "coefficiente": 2.65,
        "colpi": 1,
        "ricarica": 12,
        "mana": 9,
-       "descrizione": "Gli spiriti saltano da un nemico all'altro (-15% a ogni salto) e tolgono il 10% di difesa per 6 secondi.",
+       "descrizione": "Schegge di luce rimbalzano da un nemico all'altro (-15% a ogni salto) e tolgono il 10% di difesa per 6 secondi.",
        "effetti": [
         {
          "tipo": "difesa -10%",
@@ -852,13 +863,13 @@
         }
        ],
        "varianti": [
-        "Spiriti Fedeli: tornano sul primo bersaglio",
-        "Spiriti Muti: impediscono le abilità per 1 s (PvP 0,6 s)"
+        "Riflessi Fedeli: tornano sul primo bersaglio",
+        "Riflessi Abbaglianti: impediscono le abilità per 1 s (PvP 0,6 s)"
        ]
       },
       {
        "id": "velo_cinereo",
-       "nome": "Velo Cinereo",
+       "nome": "Velo di Perla",
        "tipo": "potenziamento",
        "bersaglio": "sé",
        "durata": 60,
@@ -886,7 +897,7 @@
          }
         }
        ],
-       "descrizione": "Cenere che gira attorno: difesa e un filo di vita.",
+       "descrizione": "Una luce di perla ti avvolge: difesa e un filo di vita.",
        "varianti": [
         "Velo di Mana: un quinto del danno lo paga il mana",
         "Velo Leggero: puoi lanciare le magie camminando a passo pieno"
@@ -894,7 +905,7 @@
       },
       {
        "id": "patto_sangue",
-       "nome": "Patto di Sangue",
+       "nome": "Patto dell'Alba",
        "tipo": "potenziamento",
        "bersaglio": "sé",
        "durata": 45,
@@ -922,7 +933,7 @@
          }
         }
        ],
-       "descrizione": "Paga il 5% della vita per magie molto più forti.",
+       "descrizione": "Paga il 5% della vita: la luce rende le tue magie molto più forti.",
        "varianti": [
         "Patto Antico: costa il 10% e dura il doppio",
         "Patto Lieve: non costa vita, bonus ridotto di un terzo"
@@ -1209,20 +1220,6 @@
    ]
   }
  ],
- "armiDaApprovare": {
-  "nota": "Il Ninja con la spada (Daniele, 25/12/2026: \"Ninja spade, archi e pugnali\"). I numeri sono una proposta: quelli della spada del Guerriero, senza scudo. Finché approvato è false il gioco è identico a prima: nessun Ninja può impugnarla, e le cadute non cambiano in nessun caso. Misure in docs/35, punto 29.",
-  "approvato": false,
-  "armi": [
-   {
-    "classe": "ninja",
-    "tipo": "spada",
-    "att": 0.8,
-    "colpiAlSecondo": 2,
-    "portata": 2.6,
-    "scudo": false
-   }
-  ]
- },
  "arteSuprema": {
   "livello": 70,
   "missione": "La Prova della Via",
@@ -1233,7 +1230,7 @@
    "via_pugnale": "Danza della Luna Nuova: salti fra 6 nemici, non puoi essere colpito mentre salti",
    "via_arco": "Pioggia dell'Equinozio: area di 8 m per 5 secondi, i nemici non possono curarsi",
    "via_lama_oscura": "Eclisse di Lame: per 8 secondi il danno che fai cura anche i compagni vicini",
-   "via_eclissi": "Occhio del Vuoto: una sfera attira tutti i nemici in 7 m e poi collassa",
+   "via_eclissi": "Cuore di Stella: una sfera di luce attira tutti i nemici in 7 m e poi collassa",
    "via_fenice": "Rinascita: rialza un compagno caduto con il 40% di vita, o esplode se sei tu a cadere",
    "via_fulmine": "Trono del Tuono: 6 secondi di fulmini attorno a te e cura del gruppo del 3% al secondo"
   }

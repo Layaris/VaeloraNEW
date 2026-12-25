@@ -42,7 +42,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   function armaDi(st: StatoGiocatore, tipo?: string): ArmaInUso {
     const c = classeDi(st.classe), mie = armiDi(c.id), a = mie.find((x) => nomeTipo(x.tipo) === tipo) ?? mie[0]!;
     const via = c.dottrine.find((d) => d.id === st.via) as { attaccoBase?: { att: number; colpiAlSecondo: number; portata: number } } | undefined, b = via?.attaccoBase;
-    return { tipo: nomeTipo(a.tipo), att: b?.att ?? a.att, colpiAlSecondo: b?.colpiAlSecondo ?? a.colpiAlSecondo, portata: b?.portata ?? a.portata, scudo: a.scudo };
+    return { tipo: nomeTipo(a.tipo), att: b?.att ?? a.att, colpiAlSecondo: b?.colpiAlSecondo ?? a.colpiAlSecondo, portata: b?.portata ?? a.portata, scudo: a.scudo, colpo: b ? undefined : a.colpo, abilita: a.abilita, abilitaDi: a.abilitaDi };
   }
 
   // ---------------------------------------------------------------- statistiche

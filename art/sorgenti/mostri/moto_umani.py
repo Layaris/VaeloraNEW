@@ -88,7 +88,7 @@ def mosse(u, nome, lav):
             for o in CATENA[1:]: p = PADRE[o]; Q[o] = Q[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
             return Q
         X = cinematica(J['bacino'] + rel); M = np.stack([D[o] for o in CATENA], 1); off = np.stack([X[o] - np.einsum('nij,j->ni', D[o], J[o]) for o in CATENA], 1); y = np.einsum('kb,nbj,kj->nk', cw, M[:, :, 1], cp) + off[:, :, 1] @ cw.T
-        pie = np.stack([P[mp[o]][:, 1] - F.P0[mp[o]][1] for o in ('punta_s', 'punta_d')], 1); alto = np.clip(pie.min(1) * kk - .012, 0, None) if m == 'corre' or clip in ('pestone_sismico', 'affondo_ruggente') else np.zeros(n); su = alto - y.min(1); 
+        pie = np.stack([P[mp[o]][:, 1] - F.P0[mp[o]][1] for o in ('punta_s', 'punta_d')], 1); alto = np.clip((pie.min(1) - pie.min()) * kk - .012, 0, None) if m == 'corre' or clip in ('pestone_sismico', 'affondo_ruggente') else np.zeros(n); su = alto - y.min(1); 
         for _ in range(2): su = np.convolve(np.pad(su, 1, 'edge'), [.25, .5, .25], 'valid')
         rel[:, 1] += su; col[m] = float(np.abs(su).max())
         # colpo: quando la punta dell'arma corre di piu'
@@ -96,10 +96,25 @@ def mosse(u, nome, lav):
     an = {}
     for m, (T, D, rel, _) in R.items():
         n = len(T); tr = {'bacino': J['bacino'] + rel}; arma = minima(V(0, 1, 0), lama_g); arco = minima(V(0, 1, 0), lama_s); D['arma'] = D['arma'] @ arma; D['arco'] = D['arco'] @ arco; D['corda'] = D['arco']
+        if nome == 'predone' and m in ('fermo', 'cammina', 'corre'):      # a riposo l'arco sta quasi dritto davanti al pugno e la corda guarda il petto: il polso gira al massimo di 55 gradi
+            X = {'bacino': tr['bacino']}
+            for o in CATENA[1:-3]: p = PADRE[o]; X[o] = X[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
+            fuori = (X['mano_s'] - X['torace']) * V(1, 0, 1); fuori = unita(fuori); asse_ = D['arco'][:, :, 1]
+            for i in range(n):
+                v = unita(V(0, 1, 0) + fuori[i] * .45 + unita((X['omero_s'][i] - X['omero_d'][i]) * V(1, 0, 1)) * .45); c = np.clip(asse_[i] @ v, -1, 1); ang = np.arccos(c); quanto = min(1., np.radians(55) / max(ang, 1e-6)); v = unita(asse_[i] * np.sin((1 - quanto) * ang) + v * np.sin(quanto * ang)) if ang > 1e-3 else v
+                D['mano_s'][i] = minima(asse_[i], v) @ D['mano_s'][i]; mi = unita(fuori[i] - v * (v @ fuori[i])); D['arco'][i] = np.stack([np.cross(v, mi), v, mi], -1)
+            D['corda'] = D['arco']
+        if m in ('caduto', 'morte'):      # chi e' a terra ha le armi sdraiate accanto, mai dritte in aria o dentro il corpo
+            X = {'bacino': tr['bacino']}
+            for o in CATENA[1:-3]: p = PADRE[o]; X[o] = X[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
+            giu = gradino(.80, .42, D['torace'][:, 1, 1])
+            for a_, ma in (('arma', 'mano_d'), ('arco', 'mano_s')):
+                lungo = unita((X['testa'] - X['bacino']) * V(1, 0, 1)); fuori = (X[ma] - X['lombi']) * V(1, 0, 1); fuori = unita(fuori - lungo * (fuori * lungo).sum(1, keepdims=True)); via = unita(fuori * .3 - lungo) if a_ == 'arma' else unita(fuori + lungo * .5); q0 = quat(D[a_]); via = unita(via + V(0, -.11 if nome == 'bruto' else -.17, 0)) if a_ == 'arma' else via; ter = unita(np.cross(np.tile(V(0, 1, 0), (n, 1)), via)); B = np.stack([np.cross(via, ter), via, ter], -1); q1 = quat(B); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * giu[:, None]; D[a_] = R_(q / np.linalg.norm(q, axis=1, keepdims=True))
+            D['corda'] = D['arco']
         if m == 'tiro':      # l'arco sta dritto contro la mira e la corda va dove tira la mano destra
             X = {'bacino': tr['bacino']}
             for o in CATENA[1:-3]: p = PADRE[o]; X[o] = X[p] + np.einsum('nij,j->ni', D[p], J[o] - J[p])
-            hs = X['mano_s'] + np.einsum('nij,j->ni', D['mano_s'], J['arco'] - J['mano_s']); hd = X['mano_d'] + np.einsum('nij,j->ni', D['mano_d'], J['arma'] - J['mano_d']); mira = unita(hs - hd); k = gradino(.25, .45, T) * gradino(T[-1], T[-1] - .30, T); su = unita(V(0, 1, 0) - mira * mira[:, 1:2]); B = np.stack([np.cross(su, mira), su, mira], -1); E = np.array([minima(V(0, 1, 0), V(0, 1, 0))] * n); q0, q1 = quat(D['arco']), quat(B); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * k[:, None]; D['arco'] = R_(q / np.linalg.norm(q, axis=1, keepdims=True)); D['corda'] = D['arco']; tira = np.where(T < .985, gradino(.45, .80, T), 0.); tr['corda'] = np.einsum('nji,nj->ni', D['arco'], (hd - hs)) * tira[:, None] + V(0, 0, 0)
+            hs = X['mano_s'] + np.einsum('nij,j->ni', D['mano_s'], J['arco'] - J['mano_s']); hd = X['mano_d'] + np.einsum('nij,j->ni', D['mano_d'], J['arma'] - J['mano_d']); mira = unita(hs - hd); k = gradino(.25, .45, T) * gradino(T[-1], T[-1] - .30, T); su = unita(V(0, 1, 0) - mira * mira[:, 1:2]); B = np.stack([np.cross(su, mira), su, mira], -1); E = np.array([minima(V(0, 1, 0), V(0, 1, 0))] * n); q0, q1 = quat(D['arco']), quat(B); q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 + (q1 - q0) * k[:, None]; D['arco'] = R_(q / np.linalg.norm(q, axis=1, keepdims=True)); D['corda'] = D['arco']; tira = np.where(T < .985, gradino(.45, .80, T), 0.); tr['corda'] = np.einsum('nji,nj->ni', D['arco'], (hd - hs)) * tira[:, None] + V(0, 0, .16) * tira[:, None]   # la corda a riposo sta 16 cm dietro l'impugnatura
         Q = np.zeros((n, len(CATENA), 4))
         for o in CATENA: Q[:, IX[o]] = quat(D[o] if PADRE[o] is None else np.einsum('nji,njk->nik', D[PADRE[o]], D[o]))
         an[m] = (T.astype(np.float32), Q, tr)

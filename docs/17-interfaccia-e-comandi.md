@@ -10,7 +10,8 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | Alto a destra | minimappa rotonda con cornice dorata, nome del luogo, canale (CH1), coordinate, + e - |
 | Destra | missione seguita (massimo 3), si chiude |
 | Basso a sinistra | chat con schede |
-| Basso al centro | ruota delle azioni, 6 abilità con numero e grado, pozione rossa e blu con quantità; sopra, sottile, l'esperienza a 4 lanterne |
+| Basso al centro | ruota delle azioni, 6 abilità con numero e grado, pozione rossa e blu con quantità |
+| Basso a sinistra | le 4 sfere dell'esperienza, un quarto di livello ciascuna, con la percentuale (sul telefono solo le sfere) |
 | Basso a destra | personaggio, gruppo, borsa, missioni, impostazioni |
 
 ## 17.2 Telefono

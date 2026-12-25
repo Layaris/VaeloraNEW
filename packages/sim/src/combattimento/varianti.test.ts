@@ -20,7 +20,7 @@ function pronto(classe: Classe, via: string, id?: string, quale?: 0 | 1) {
 const bersaglio = (b: Banco, x: number, z: number) => fantoccio(b, x, z, { vita: 1e7, livello: 28, velocita: 5 });
 const danno = (f: Entita) => 1e7 - f.vita;
 /** rapporto tra il danno con la variante e quello senza, sullo stesso bersaglio */
-function rapporto(classe: Classe, via: string, id: string, quale: 0 | 1, z: number, sec = 5) { const prova = (v: boolean) => { const { b, e } = v ? pronto(classe, via, id, quale) : pronto(classe, via), f = bersaglio(b, 0, z); lancia(b, e, id, { bersaglio: f.id, punto: { x: 0, z } }); b.passi(sec); return danno(f); }; return prova(true) / prova(false); }
+function rapporto(classe: Classe, via: string, id: string, quale: 0 | 1, z: number, sec = 5) { const prova = (v: boolean) => { const { b, e } = v ? pronto(classe, via, id, quale) : pronto(classe, via), f = bersaglio(b, 0, z); e.attacco *= 100; /* danni grandi: l'arrotondamento di ogni colpo non conta */ lancia(b, e, id, { bersaglio: f.id, punto: { x: 0, z } }); b.passi(sec); return danno(f); }; return prova(true) / prova(false); }
 
 test('le varianti si leggono dai dati: ogni abilità di Via ne ha due, sono tutte pronte', () => {
   expect(VARIANTI.size).toBe(40); const pronte = [...VARIANTI].flatMap(([id, v]) => v.map((a, i) => [id, i, !!a] as const)); expect(pronte.length).toBe(80); expect(pronte.filter((x) => x[2]).length).toBe(80);

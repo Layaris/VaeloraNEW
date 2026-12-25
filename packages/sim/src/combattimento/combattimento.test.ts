@@ -120,7 +120,7 @@ test('schivata perfetta: chi schiva un colpo segnalato al momento giusto guadagn
 
 // ---------------------------------------------------------------- abilità del Guerriero
 const guerriero = (via: string, livello = 5, seme = 1) => { const b = banco({}, seme), e = senzaCaso(eroe(b, { livello, via, abilita: 1 })); b.eventi(e); return { b, e, C: b.sim.mondo.s.combattimento }; };
-const atteso = (e: Entita, f: Entita, id: string) => { const a = ABILITA.get(id)!, v = e.g!.stato.abilita.find((x) => x.id === id)!; return danno({ att: e.attacco, dif: f.difesa, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado) }); };
+const atteso = (e: Entita, f: Entita, id: string) => { const a = ABILITA.get(id)!, v = e.g!.stato.abilita.find((x) => x.id === id)!, arma = lavoro(e).arma, conArma = !a.via || a.via === arma.abilitaDi ? arma.abilita ?? 1 : 1; return danno({ att: e.attacco, dif: f.difesa, coeff: a.coefficiente * potenzaAbilita(v.livello, v.grado) * conArma }); };
 /** entro un punto per colpo: il danno si arrotonda a ogni colpo */
 const vicino = (vero: number, giusto: number, colpi = 1) => expect(Math.abs(vero - giusto), `${vero} invece di ${giusto}`).toBeLessThanOrEqual(0.51 * colpi);
 test('Colpo Spaccaguardia: arriva al livello 2, costa mana, va in ricarica, danno della scheda', () => {
@@ -224,7 +224,7 @@ test('il fattore delle Vie conta tra giocatori e mai contro i mostri', () => {
   const { b, a, c, C } = duellanti({ lv: 30 }), k = coeffPvp(30, DATI.regole.pvp.coefficienteDanno), lupo = fantoccio(b, 2, 0, { vita: 1e6 }), colpo = { coeff: 3, tipo: 'normale' } as const, visti = new Set<number>();
   for (const via of Object.keys(DATI.regole.pvp.vie.fattori)) {
     a.g!.stato.via = via; c.vita = c.vitaMax; const tra = C.infliggi(a, c, colpo);
-    expect(tra).toBe(Math.round(danno({ att: a.attacco, dif: c.difesa, coeff: 3, pvp: true, coeffPvp: k }) * fattoreVia(via, 30))); visti.add(C.infliggi(a, lupo, colpo));
+    expect(tra).toBe(Math.round(danno({ att: a.attacco, dif: c.difesa, coeff: 3, pvp: true, coeffPvp: k }) * fattoreVia(via, 30, lavoro(a).arma.tipo))); visti.add(C.infliggi(a, lupo, colpo));
   }
   expect(visti.size).toBe(1);
 });

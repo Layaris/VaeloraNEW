@@ -1,7 +1,7 @@
 // La Storia nella finestra Missioni (docs/10.2, 17): i passaggi dell'atto accanto agli incarichi (incarichi.ts) e alle Cacce del Capitano, che cosa fare adesso e un tocco per andarci. Con la storia spenta (dati/missioni-storia.json) restano solo le cacce.
 // Qui stanno anche le parole e la strada di ogni passo: le usano il riquadro a destra (hud.ts) e il dialogo (dialogo.ts).
 import type { MappaSim, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { apparizioniDi, missioneScritta, MOSTRI, mostriDi, oraItaliana, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce } from '@vaelora/shared';
+import { apparizioniDi, missioneScritta, MOSTRI, mostriDi, oraItaliana, puntiDi, STORIA, storiaAccesa, storiaDi, testiMissione, voci, type MissioneStoria, type PassoStoria, type Voce, voceCatalogo } from '@vaelora/shared';
 import type { Archivio } from '../archivio.ts';
 import { carta } from '../carta.ts';
 import type { Contesto } from '../contesto.ts';
@@ -62,7 +62,7 @@ export function vaiAlPasso(cx: Contesto, q: MissioneStoria, quale?: number) {
   const s = cx.arch.stato; if (!s) return; const m = inCorso(s, q); if (!m) return raggiungi(cx, q.da); if (m.pronta) return raggiungi(cx, q.a); const p = q.passi[quale ?? passoAdesso(q, m)]; if (!p) return;
   const cammina = (f: () => void) => { if (cx.tocco) cx.chiudi(); f(); }, io = cx.arch.enti.get(cx.arch.io), via = (a: { x: number; z: number }) => Math.hypot(a.x - (io?.x ?? 0), a.z - (io?.z ?? 0)), verso = (k: { x: number; z: number }, testo: string) => cammina(() => { cx.azione({ a: 'vai', x: k.x, z: k.z }); cx.avviso(testo, 'strada'); });
   switch (p.fai) {
-    case 'parla': return raggiungi(cx, p.cosa); case 'indossa': return cx.apri('borsa'); case 'grado': return daLui(cx, 'fabbro'); case 'via': return daLui(cx, 'maestro_vie'); case 'prestito': return daLui(cx, 'stalliere');
+    case 'parla': return raggiungi(cx, p.cosa); case 'indossa': return s.borsa.some((o) => { const v = o && voceCatalogo(o.id); return !!v?.posto && v.livello <= s.livello && v.classi.includes(s.classe); }) ? cx.apri('borsa') : daLui(cx, 'mercante_generale'); /* chi comincia ha già tutto addosso e la borsa vuota: il pezzo si compra */ case 'grado': return daLui(cx, 'fabbro'); case 'via': return daLui(cx, 'maestro_vie'); case 'prestito': return daLui(cx, 'stalliere');
     case 'cura': return raggiungi(cx, p.cosa); case 'incidi': return cx.apri('borsa'); case 'stadio': case 'nome': return daLui(cx, 'stalliere');
     case 'trofeo': { const c = mostriDi(p), b = c.map((k) => [k, branco(cx, k)] as const).filter((x) => x[1]).sort((x, y) => via(x[1]!) - via(y[1]!))[0]; return cammina(() => portami(cx, b?.[0] ?? c[0]!)); }
     case 'raccogli': case 'segui': case 'scorta': case 'ombra': { const M = qui(cx.arch), fatti = m.passi[quale ?? passoAdesso(q, m)], punti = M ? puntiDi(M, p) : [], k = p.fai === 'segui' ? punti[fatti?.fatti ?? 0] : p.fai === 'scorta' ? punti[0] : [...punti.filter((_, i) => !fatti?.presi?.includes(i))].sort((x, y) => via(x) - via(y))[0]; return k && verso(k, parolePasso(p)); }

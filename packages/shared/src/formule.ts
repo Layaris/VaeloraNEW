@@ -107,9 +107,9 @@ export function espGruppo({ mostroLv, livelli, modo = 'equa', affiatamento = 0, 
 /** Coefficiente dei danni tra giocatori: usa il livello di chi attacca (valori da regole.pvp.coefficienteDanno). */
 export const coeffPvp = (lv: number, c: { al15: number; perLivello: number }): number => c.al15 - c.perLivello * Math.max(0, lv - 15);
 
-/** Quanto pesa il danno di una Via contro un altro giocatore, secondo il livello di chi colpisce (regole.pvp.vie). Senza Via, o fuori elenco, 1. */
-export function fattoreVia(via: string | null | undefined, lv: number): number {
-  const { livelli, fattori } = DATI.regole.pvp.vie, f = via ? (fattori as Record<string, number[]>)[via] : undefined; if (!f) return 1;
+/** Quanto pesa il danno di una Via contro un altro giocatore, secondo il livello di chi colpisce (regole.pvp.vie). Con un'arma diversa dalla solita vale la riga di fattoriArma, se c'è. Senza Via, o fuori elenco, 1. */
+export function fattoreVia(via: string | null | undefined, lv: number, arma = ''): number {
+  const { livelli, fattori, fattoriArma } = DATI.regole.pvp.vie, f = via ? (fattoriArma as Record<string, Record<string, number[]>>)[via]?.[arma] ?? (fattori as Record<string, number[]>)[via] : undefined; if (!f) return 1;
   let i = 0; while (i < livelli.length - 1 && lv > livelli[i + 1]!) i++;
   if (i === livelli.length - 1) return f[i]!;
   const t = Math.min(1, Math.max(0, (lv - livelli[i]!) / (livelli[i + 1]! - livelli[i]!))); return f[i]! + (f[i + 1]! - f[i]!) * t;

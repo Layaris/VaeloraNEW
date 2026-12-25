@@ -1,14 +1,14 @@
 // Un mostro sullo schermo: modello GLB condiviso, tinta e taglia della specie, tre livelli di dettaglio sulle stesse ossa, animazione più rara da lontano (docs/20.11).
 import { soloOmbra } from '../grafica/ombra.ts';
-import { posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
+import { posaNuova, rendiPigro } from '../grafica/pigro.ts';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione, SchedaEntita } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
+import { fondi, nomePezzo, type Fusa, type Tinta } from './fusa.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
-export interface Corpo { /** solo giocatori: grado di arma e armatura, anche quando cambia in gioco */ aspetto?(a: SchedaEntita['aspetto']): void; /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void }
-interface Tinta { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] }
+export interface Corpo { /** solo giocatori: grado di arma e armatura, anche quando cambia in gioco */ aspetto?(a: SchedaEntita['aspetto']): void; /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void; /** solo giocatori: in sella, seduto */ scheda?(s: SchedaEntita): void; /** solo giocatori: pesca, piccone, raccolta */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati?: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void }
 let tinte: Promise<Record<string, Tinta>> | null = null;
 const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r) => r.json()).catch(() => ({})));
 const materiali = new Map<string, THREE.Material>();
@@ -36,34 +36,33 @@ function misura(specie: string, maglie: THREE.Mesh[]) {
   misure.set(specie, r); return r;
 }
 
-/** Un accessorio con due materiali arriva come gruppo (`acc_campana`) con dentro maglie chiamate in un altro modo: il nome che conta è quello del gruppo, se no resta addosso a tutti. */
-const pezzo = (m: THREE.Object3D) => (m.parent?.name.startsWith('acc_') ? m.parent.name : m.name);
+/** Le maglie uniche di una specie: si fanno una volta e le usa tutto il branco (gioco/fusa.ts). */
+const fuse = new Map<string, Promise<Fusa & { clip: THREE.AnimationClip[]; tinta?: Tinta }>>();
+async function fusa(specie: string, base: string) {
+  const strada = `/modelli/mostri/${base}`; const [t, g, g1, g2] = await Promise.all([leggiTinte().then((x) => x[specie] as Tinta | undefined), caricaModello(`${strada}.glb`), caricaModello(`${strada}_l1.glb`).catch(() => null), caricaModello(`${strada}_l2.glb`).catch(() => null)]);
+  const veste = (m: THREE.MeshStandardMaterial) => { const v = vesti(m, specie, t); return [v, lucente(v)] as [THREE.Material, THREE.Material]; }, f = fondi([g.scene, g1?.scene ?? null, g2?.scene ?? null], g.animations, t, veste), sagoma = clone(g.scene), via: THREE.Object3D[] = [];
+  // nella copia restano le ossa e i nodi animati; delle maglie solo quelle che si deformano da sole (la corda dell'arco), se la specie le porta
+  sagoma.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const n = nomePezzo(m); if (!m.geometry.morphAttributes.position || (n.startsWith('acc_') && !t?.accessori?.includes(n))) via.push(m); }); for (const o of via) o.removeFromParent(); return { ...f, sagoma, clip: g.animations, tinta: t };
+}
 export class Creatura implements Corpo {
   readonly radice = new THREE.Group(); private mixer!: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora = ''; private resto = 0; altezza = 1; lungo = 0.6; morto = false; private una = 0;
   private livelli: THREE.Mesh[][] = [[], [], []]; private ombra: THREE.Mesh[] = []; private vivo = -1; private ossa: [THREE.Object3D, number][] = [];
   static async crea(specie: string, base: string, vicino = 0): Promise<Creatura> {
-    const strada = `/modelli/mostri/${base}`; const [t, g, g1, g2] = await Promise.all([leggiTinte().then((x) => x[specie] as Tinta | undefined), caricaModello(`${strada}.glb`), caricaModello(`${strada}_l1.glb`).catch(() => null), caricaModello(`${strada}_l2.glb`).catch(() => null)]);
-    const c = new Creatura(), corpo = clone(g.scene); const perNome = new Map<string, THREE.Bone>(); let dove: THREE.Object3D = corpo;
-    corpo.traverse((o) => { if ((o as THREE.Bone).isBone) perNome.set(o.name, o as THREE.Bone); const m = o as THREE.Mesh; if (m.isMesh) { m.name = pezzo(m); c.livelli[0].push(m); dove = m.parent ?? corpo; } });
-    [g1, g2].forEach((q, i) => q?.scene.traverse((o) => {
-      const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh || s.skeleton.bones.some((b) => !perNome.has(b.name))) return;
-      const n = new THREE.SkinnedMesh(s.geometry, s.material); n.name = pezzo(s); n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => perNome.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); dove.add(n); c.livelli[i + 1].push(n);
-    }));
-    for (const l of c.livelli) for (const m of l) { const mt = m.material as THREE.MeshStandardMaterial; m.castShadow = mt.name !== 'pelo'; m.receiveShadow = true; if (m.name.startsWith('acc_')) m.userData.via = !t?.accessori?.includes(m.name); m.material = vesti(mt, specie, t); lucente(m.material as THREE.MeshStandardMaterial); }
-    // l'ombra la fa il livello più leggero che c'è: da vicino costa un diciottesimo e a terra è uguale
-    const lieve = c.livelli[2].length ? c.livelli[2] : c.livelli[1]; if (lieve.length && lieve[0] instanceof THREE.SkinnedMesh) {
-      for (const l of c.livelli) for (const m of l) m.castShadow = false;
-      for (const m of lieve as THREE.SkinnedMesh[]) { if ((m.material as THREE.Material).name === 'pelo' || m.userData.via) continue; const n = soloOmbra(new THREE.SkinnedMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); n.position.copy(m.position); n.quaternion.copy(m.quaternion); n.scale.copy(m.scale); n.bind(m.skeleton, m.bindMatrix); dove.add(n); c.ombra.push(n); }
-    }
+    const k = specie + '|' + base; let attesa = fuse.get(k); if (!attesa) { fuse.set(k, (attesa = fusa(specie, base))); attesa.catch(() => fuse.delete(k)); } const f = await attesa, t = f.tinta;
+    const c = new Creatura(), corpo = clone(f.sagoma), perNome = new Map<string, THREE.Object3D>(); corpo.traverse((o) => { if (!perNome.has(o.name)) perNome.set(o.name, o); });
+    const scheletro = (c.scheletro = new THREE.Skeleton(f.ossa.map((n) => perNome.get(n) as THREE.Bone), f.inversi)), lega = (g: THREE.BufferGeometry, m: THREE.Material) => { const n = new THREE.SkinnedMesh(g, m); n.bind(scheletro, new THREE.Matrix4()); corpo.add(n); return n; };
+    corpo.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.material = vesti(m.material as THREE.MeshStandardMaterial, specie, t); m.userData.coppia = [m.material, lucente(m.material as THREE.MeshStandardMaterial)]; m.castShadow = false; m.receiveShadow = true; c.livelli[0].push(m); });
+    f.livelli.forEach((l, i) => { for (const q of l) { const n = lega(q.geometria, q.mat); n.name = 'fusa_' + i; n.userData.coppia = [q.mat, q.acceso]; n.castShadow = !f.ombra; n.receiveShadow = true; c.livelli[i].push(n); } });
+    if (f.ombra) { const n = soloOmbra(lega(f.ombra, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); n.name = 'fusa_ombra'; c.ombra.push(n); }
     for (const [n, k] of Object.entries(t?.ossa ?? {})) { const b = perNome.get(n); if (b) c.ossa.push([b, k]); }
     corpo.scale.multiplyScalar(t?.scala ?? 1); c.radice.add(corpo); c.vicino = vicino; c.mostra(vicino);
     for (const [n, k] of Object.entries(SCHIENA)) { const b = perNome.get(n); if (b) c.schiena.push({ o: b, k, prima: new THREE.Quaternion() }); }
     corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
       const r = c.altezza + c.lungo + 0.8, su = new THREE.Vector3(), g = new THREE.Vector3(); for (const m of [...c.livelli.flat(), ...c.ombra]) { m.getWorldScale(g); (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(m.worldToLocal(su.set(0, c.altezza * 0.5, 0)).clone(), r / Math.max(1e-4, Math.min(g.x, g.y, g.z))); m.frustumCulled = (m as THREE.SkinnedMesh).isSkinnedMesh === true; } }
-    c.mixer = new THREE.AnimationMixer(corpo); for (const a of g.animations) c.clip.set(a.name, c.mixer.clipAction(a)); c.stato('fermo', 0); c.mixer.update(Math.random() * 3); unisciScheletri(c.radice); rendiPigro(c.radice); return c;
+    c.mixer = new THREE.AnimationMixer(corpo); for (const a of f.clip) c.clip.set(a.name, c.mixer.clipAction(a)); c.stato('fermo', 0); c.mixer.update(Math.random() * 3); rendiPigro(c.radice); return c;
   }
   private vicino = 0;
-  private mostra(l: number) { while (l > 0 && !this.livelli[l].length) l--; if (l === this.vivo) return; this.vivo = l; this.livelli.forEach((q, i) => { for (const m of q) m.visible = i === l && !m.userData.via; }); }
+  private mostra(l: number) { while (l > 0 && !this.livelli[l].length) l--; if (l === this.vivo) return; this.vivo = l; this.livelli.forEach((q, i) => { for (const m of q) m.visible = i === l; }); }
   private vai(nome: string, unaVolta: boolean, durata?: number, passaggio = 0.12) {
     const a = this.clip.get(nome); if (!a || (this.ora === nome && !unaVolta)) return; const prima = this.clip.get(this.ora);
     a.reset(); a.setLoop(unaVolta ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = unaVolta; a.timeScale = durata ? a.getClip().duration / durata : 1; a.play(); if (prima && prima !== a) prima.crossFadeTo(a, passaggio, false); this.ora = nome;
@@ -88,14 +87,15 @@ export class Creatura implements Corpo {
     } this.piegata = true;
   }
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
-  /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = !m.userData.via; this.accendi(acceso); }
+  /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = true; this.accendi(acceso); }
   private lampo = 0; private acceso = false; /** il corpo si blocca sulla posa più storta, poi riparte: il colpo si legge */ private fermo = 0;
-  private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) m.material = si ? lucente(m.material as THREE.MeshStandardMaterial) : ((m.material as THREE.Material).userData.spento as THREE.Material) ?? m.material; }
+  private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) m.material = (m.userData.coppia as THREE.Material[])[si ? 1 : 0]; }
   aggiorna(dt: number, distanza: number) {
     if (this.acceso && (this.lampo -= dt) <= 0) this.accendi(false);
     this.una -= dt; this.resto += dt; const v = this.vivo; this.mostra(Math.max(this.vicino, distanza < (v > 0 ? 12 : 14) ? 0 : distanza < (v > 1 ? 28 : 32) ? 1 : 2));
     if (this.resto < (distanza < 18 ? 0 : distanza < 35 ? 0.033 : 0.066)) return; const c = this.fermo > 0 && this.ora === 'colpito' ? this.clip.get('colpito') : undefined; if (c && c.time > c.getClip().duration * 0.22) this.fermo -= this.resto; else { if (this.piegata) for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.mixer.update(this.resto); this.piegata = false; }
     if (this.piegata) { for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.piegata = false; } this.piega(this.resto); this.resto = 0; for (const [o, k] of this.ossa) o.scale.setScalar(k); posaNuova(this.radice);
   }
-  libera() { this.mixer.stopAllAction(); }
+  private scheletro!: THREE.Skeleton;
+  libera() { this.mixer.stopAllAction(); this.scheletro.dispose(); }
 }

@@ -12,7 +12,8 @@ comune.eredita('pittura.py', globals(),
     ("O(.56, av * (.80", "O(.40, av * (.80"), ("O(.42, av * .55 * G(.0600", "O(.26, av * .55 * G(.0600"), ("O(.10, av * .95 * seg(.066", "O(.075, av * .95 * seg(.066"),
     ("O(.05, av * (.5 + .8 * (r.n(.0016, 2) - .5)) * liscio(1.680, 1.655, z) * liscio(1.605, 1.620, z)); ", ""), ("O(.14, av * .50 * seg(.0185", "O(.06, av * .50 * seg(.0185"), ("O(.36, av * (.45", "O(.24, av * (.45"), ("O(.16, av * .8 * np.exp(-((ax - .0095)", "O(.09, av * .8 * np.exp(-((ax - .0095)"), ("S(.30, av * (.9 * G(0, .0028", "S(.17, av * (.9 * G(0, .0034"),
     # labbra piene, colore vivo ma naturale
-    ("[.0056, .0080, .0064, .0034, .0005]", "[.0060, .0084, .0070, .0040, .0006]"), ("lc = np.where(sopra[..., None], hx('#7A4A39'), hx('#7F4F40'))", "lc = np.where(sopra[..., None], hx('#7C4238'), hx('#8C4E43'))"),
+    ("[.0056, .0080, .0064, .0034, .0005]", "[.0060, .0084, .0070, .0040, .0006]"), ("lc = np.where(sopra[..., None], hx('#7A4A39'), hx('#7F4F40'))", "lc = np.where(sopra[..., None], hx('#793E37'), hx('#7E463E'))"),
+    ("(1 + .24 * f * np.exp(-((zc - z - hl * .42)", "(1 + .08 * f * np.exp(-((zc - z - hl * .42)"), ("d['r'] = d['r'] - .12 * lab", "d['r'] = d['r'] + .10 * lab"),      # labbra opache: sotto il sole non devono sembrare lucide
     ("return vene(d, r, braccia.vene(T, A))", "d['c'] = d['c'] * mix(np.ones(3), np.array([1.03, .97, .94]), liscio(.55, .05, T) * .5); return d"), ("np.array([.86, .76, .70]), sfoca(cav, .003 * r.ppm) * .8)", "np.array([.90, .82, .77]), sfoca(cav, .005 * r.ppm) * .6)"),
     ("r.pieno('#7A5236')", "r.pieno('#8A6038')"), ("BIANCO = .0092", "BIANCO = .0104"), ("ri = .0058 / rr", "ri = .0060 / rr"))
 _scollo = d_scollo
@@ -20,7 +21,7 @@ def d_scollo(r):
     """Sotto il gilet ha una fascia di lino incrociata: il petto è coperto fino a due dita sotto le clavicole."""
     d = _scollo(r); x, y, z = r.P[..., 0], r.P[..., 1], r.P[..., 2]; f = np.zeros_like(x)
     for s in (-1, 1):      # il lembo destro sotto, il sinistro sopra
-        e = 1.488 + .34 * s * x - z; m = liscio(-.0005, .0005, e) * liscio(.02, -.02, y); k = tela(r, '#3A322D', col2='#2A2421', usura=.5); orl = np.clip(1.5 - np.abs(e - .0050) / .0030, 0, 1); k['c'] = mix(k['c'], hx('#6A2A22'), orl * .9); k['h'] = k['h'] + .0016 + orl * .0009 + .0009 * np.sin(e * 2 * math.pi / .021 + 1.5 * r.n(.03, 2)) * liscio(.008, .02, e)
+        e = 1.488 + .34 * s * x - z; m = liscio(-.0005, .0005, e) * liscio(.02, -.02, y) * liscio(.17, .15, np.abs(x)); k = tela(r, '#3A322D', col2='#2A2421', usura=.5); orl = np.clip(1.5 - np.abs(e - .0050) / .0030, 0, 1); k['c'] = mix(k['c'], hx('#6A2A22'), orl * .9); k['h'] = k['h'] + .0016 + orl * .0009 + .0009 * np.sin(e * 2 * math.pi / .021 + 1.5 * r.n(.03, 2)) * liscio(.008, .02, e)
         d['c'] = d['c'] * (1 - .55 * np.clip(1 + e / .006, 0, 1) * (e < 0))[..., None]; d = su(d, k, m); f = np.maximum(f, m)
     return d
 def d_labbra(r): z = np.zeros((r.h, r.w)); return dict(c=r.pieno('#3A1712'), h=z, r=z + .8, m=z)

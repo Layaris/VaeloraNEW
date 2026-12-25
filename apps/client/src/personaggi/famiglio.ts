@@ -1,0 +1,88 @@
+// I famigli: un modello per specie e stadio, con le dodici animazioni già dentro. Qui si suonano le mosse, si cambia il dettaglio con la distanza e si segue il padrone.
+import * as THREE from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import type { Azione } from '@vaelora/protocol';
+import type { Corpo } from '../gioco/creatura.ts';
+import { caricaModello } from '../grafica/carica.ts';
+
+/** Fin dove arriva ogni livello di dettaglio, in metri dalla camera. */
+const LIVELLI = [6, 15], CICLI = new Set(['fermo', 'cammina', 'corre', 'vola', 'mangia', 'dorme', 'paura']), limita = THREE.MathUtils.clamp;
+/** Quanto sono più grandi dei file: così si leggono dalla visuale di gioco. */
+const TAGLIA = 1.3, SFUMA = 0.18, SONNO = 45, LONTANO = 14, TROPPO_VELOCE = 7.2;
+/** I segni accesi (rombo della volpe, brace del lupo, lanternina del gufo) sono scritti nel quadro con metallo 0,5: qui diventano luce, senza un disegno in più. */
+function accendi(m: THREE.MeshStandardMaterial) {
+  if (m.userData.acceso || !m.metalnessMap) return; m.userData.acceso = true; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float acceso = smoothstep(.25, .42, metalnessFactor) * (1. - smoothstep(.6, .75, metalnessFactor)); totalEmissiveRadiance += diffuseColor.rgb * acceso * 1.5; metalnessFactor *= 1. - acceso; }'); }; m.customProgramCacheKey = () => 'famiglio';
+}
+interface Dati { velocita?: Record<string, number>; alto?: number; lungo?: number }
+
+export class Famiglio implements Corpo {
+  readonly radice = new THREE.Group(); readonly altezza: number; readonly lungo: number; /** quota del terreno: chi lo mette in scena la dà, così resta coi piedi a terra */ suolo?: (x: number, z: number) => number;
+  /** Dal momento in cui è nascosto (padrone troppo veloce o lontano) non si disegna. */ nascosto = false;
+  private mix: THREE.AnimationMixer; private clip = new Map<string, THREE.AnimationAction>(); private ora: THREE.AnimationAction | null = null; private nome = ''; private una = ''; private resta = 0; private livello = 0; private resto = 0; private ferma = 0; private prossima = 5; private velVista = 0;
+  private maglie: THREE.SkinnedMesh[] = []; private dati: Dati = {}; private veloce: string; private poi: (() => void) | null = null; private meta: { x: number; z: number; fa: string } | null = null; private lato = 1; private spavento = false; private gira = 0; private casa = Math.random() * 0.6 - 0.3;
+  constructor(modello: THREE.Object3D, moti: THREE.AnimationClip[], readonly specie: string, readonly stadio: number) {
+    const c = clone(modello); c.scale.multiplyScalar(TAGLIA); this.radice.name = 'famiglio'; this.radice.add(c); c.traverse((n) => { if (n.userData.velocita) this.dati = n.userData as Dati; const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh) this.maglie.push(m); });
+    this.altezza = (this.dati.alto ?? 0.4) * TAGLIA; this.lungo = (this.dati.lungo ?? 0.25) * TAGLIA; this.mix = new THREE.AnimationMixer(c); this.veloce = moti.some((m) => m.name === 'vola') ? 'vola' : 'corre';
+    for (const m of moti) { const a = this.mix.clipAction(m); if (!CICLI.has(m.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } this.clip.set(m.name, a); }
+    for (const m of this.maglie) {
+      accendi(m.material as THREE.MeshStandardMaterial); const g = m.geometry, liv = (g.userData.livelli ?? m.userData.livelli) as [number, number][] | undefined; m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.altezza * 0.7, 0), this.altezza * 2.2 + 0.4); if (!liv) continue;
+      const usa = (x: THREE.BufferGeometry, l: number) => { const [da, n] = liv[Math.min(l, liv.length - 1)]; x.setDrawRange(da, n); }; m.onBeforeRender = (_r, _s, _c, x) => usa(x, this.livello); m.onBeforeShadow = (_r, _o, _c, _q, x) => usa(x, Math.max(1, this.livello));
+    }
+    this.suona('fermo', 0); this.mix.update(Math.random() * 2);
+  }
+  readonly sa = (id: string) => this.clip.has(id);
+  /** passa a un'altra mossa sfumando; ritmo: 1 = come disegnata */
+  private suona(nome: string, sfuma = SFUMA) {
+    const a = this.clip.get(nome); if (!a) return; if (this.ora === a && CICLI.has(nome)) return; const prima = this.ora; a.reset(); a.timeScale = 1; a.play(); if (prima && prima !== a && sfuma > 0) a.crossFadeFrom(prima, sfuma, false); else if (prima && prima !== a) prima.stop(); this.ora = a; this.nome = nome;
+  }
+  /** Una delle dodici, una volta sola (quelle che girano in tondo durano `durata`, altrimenti due secondi). Finita, torna da sé a quello che faceva. */
+  mossa(id: string, durata = 0) { const a = this.clip.get(id); if (!a) return; this.meta = null; this.una = id; this.resta = CICLI.has(id) ? durata || 2 : a.getClip().duration; this.suona(id, id === 'arriva' ? 0 : SFUMA * 0.6); this.ferma = 0; }
+  stato(a: Azione, v: number) { this.velVista = a === 'corre' ? Math.max(v, 1) : a === 'cammina' ? Math.max(v, 0.15) : v; }
+  colpito() { this.mossa('paura', 0.7); }
+  aggiorna(dt: number, distanza: number) {
+    dt = Math.min(dt, 0.1); this.livello = distanza < LIVELLI[0] ? 0 : distanza < LIVELLI[1] ? 1 : 2; this.radice.visible = !this.nascosto && distanza < 60; if (this.nascosto) return;
+    if (this.una && (this.resta -= dt) <= 0) { const p = this.poi; this.una = ''; this.poi = null; p?.(); if (this.nascosto) return; }
+    if (!this.una) {
+      const v = this.velVista / TAGLIA, V = this.dati.velocita ?? {}, cam = V.cammina ?? 0.3, cor = V[this.veloce] ?? 1.5;
+      if (v > 0.05) { const svelto = v > cam * 2.4 || (this.nome === this.veloce && v > cam * 1.8); this.suona(svelto ? this.veloce : 'cammina'); this.ora!.timeScale = limita(v / (svelto ? cor : cam), 0.6, svelto ? 2.1 : 2.6); this.ferma = 0; }
+      else if (this.spavento) this.suona('paura');
+      else { this.ferma += dt; if (this.ferma > SONNO) this.suona('dorme', 0.5); else { this.suona('fermo', 0.25); if ((this.prossima -= dt) < 0) { this.prossima = 6 + Math.random() * 8; const f = this.ferma; this.mossa('fermo2'); this.ferma = f; } } }
+    }
+    this.resto += dt; if (this.resto < (distanza < 14 ? 0 : distanza < 28 ? 0.033 : 0.08)) return; this.mix.update(this.resto); this.resto = 0;
+  }
+
+  /** Si nasconde dietro il padrone finché dura. */
+  set paura(si: boolean) { this.spavento = si; } get paura() { return this.spavento; }
+  /** Corre fin lì, fa la sua mossa ('raccoglie' o 'attacca') e poi torna dal padrone. */
+  vai(x: number, z: number, fa: string) { if (!this.nascosto) this.meta = { x, z, fa }; }
+  /** Compare accanto al padrone. */
+  arriva(p: { x: number; z: number }, dir: number) { const [x, z] = this.posto(p, dir); this.radice.position.set(x, 0, z); this.gira = this.radice.rotation.y = dir; this.nascosto = false; this.poggia(1); this.poi = null; this.mossa('arriva'); }
+  /** Saluta e sparisce; alla fine chiama `fatto`. */
+  via(fatto?: () => void) { if (this.nascosto) { fatto?.(); return; } if (this.una === 'via') return; this.mossa('via'); this.poi = () => { this.nascosto = true; this.radice.visible = false; fatto?.(); }; }
+  private posto(p: { x: number; z: number }, dir: number): [number, number] { const d = this.spavento ? 0.75 : 1.35 + this.altezza * 0.5, a = dir + (this.spavento ? Math.PI : this.lato * (2.05 + this.casa)); return [p.x + Math.sin(a) * d, p.z + Math.cos(a) * d]; }
+  private poggia(k: number) { const p = this.radice.position; if (this.suolo) p.y += (this.suolo(p.x, p.z) - p.y) * k; }
+  /**
+   * Un passo accanto al padrone, da chiamare a ogni fotogramma al posto di `stato` e `aggiorna`. p: dov'è, dir: dove guarda, v: quanto va veloce, distanza: dalla camera.
+   * Se il padrone corre via a cavallo il famiglio sparisce da solo e ricompare quando rallenta.
+   */
+  accompagna(dt: number, p: { x: number; z: number }, dir: number, v: number, distanza: number) {
+    dt = Math.min(dt, 0.1); const r = this.radice, q = r.position;
+    if (this.nascosto) { if (v < TROPPO_VELOCE * 0.6 && !this.poi) this.arriva(p, dir); this.aggiorna(dt, distanza); return; }
+    const lontano = Math.hypot(p.x - q.x, p.z - q.z); if ((v > TROPPO_VELOCE && lontano > 5) || lontano > LONTANO) { if (lontano > LONTANO * 2) this.nascosto = true; else this.via(); }
+    const piu = this.meta, [x, z] = piu ? [piu.x, piu.z] : this.posto(p, dir), dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz), vicino = piu ? (piu.fa === 'attacca' ? this.lungo + 0.55 : this.lungo + 0.05) : this.velVista > 0 ? 0.12 : 0.75;
+    let va = 0; if ((!this.una || this.una === 'fermo2') && d > vicino) { // rincorre in fretta se resta indietro, trotterella se è vicino
+      const cam = (this.dati.velocita?.cammina ?? 0.3) * TAGLIA, cor = (this.dati.velocita?.[this.veloce] ?? 1.5) * TAGLIA; va = piu ? cor * 2 : d < 0.9 && v < 0.5 ? cam * 1.5 : limita(v * 0.9 + (d - 0.3) * 1.8, cam * 1.5, Math.max(9, v * 1.8)); va = Math.min(va, d / Math.max(dt, 1e-3)); if (this.una) this.una = '';
+      const verso = Math.atan2(dx, dz); this.volta(verso, dt, 11); const k = Math.max(0.15, Math.cos(verso - this.gira)); q.x += (dx / d) * va * k * dt; q.z += (dz / d) * va * k * dt;
+    } else if (piu && !this.una) { this.meta = null; this.gira = r.rotation.y = d > 0.02 ? Math.atan2(dx, dz) : this.gira; this.mossa(piu.fa); }
+    else if (!this.una && !this.spavento && this.ferma > 0.3 && this.ferma < 1.6) this.volta(Math.atan2(p.x - q.x, p.z - q.z) - this.lato * 0.35, dt, 4); // fermo, si gira verso chi ama
+    if (v > 1 && Math.random() < dt * 0.05) this.lato = -this.lato; this.poggia(1 - Math.exp(-dt * 18)); this.velVista = va; this.aggiorna(dt, distanza);
+  }
+  private volta(a: number, dt: number, k: number) { const d = Math.atan2(Math.sin(a - this.gira), Math.cos(a - this.gira)); this.gira += d * (1 - Math.exp(-dt * k)); this.radice.rotation.y = this.gira; }
+  libera() { this.mix.stopAllAction(); for (const m of this.maglie) m.skeleton.dispose(); }
+}
+/** I famigli che hanno già il modello; gli altri non si mostrano. */
+export const FAMIGLI_PRONTI = new Set(['riccio', 'gufetto', 'volpe', 'lupacchiotto']);
+/** Il famiglio pronto da mettere in scena, stadio 1-3. Fronte +Z, piedi a y = 0. Il file si scarica solo la prima volta che ne serve uno. */
+export async function creaFamiglio(specie: string, stadio = 1): Promise<Famiglio> {
+  const s = limita(Math.round(stadio), 1, 3), g = await caricaModello(`/modelli/famigli/${specie}_${s}.glb`); return new Famiglio(g.scene, g.animations, specie, s);
+}

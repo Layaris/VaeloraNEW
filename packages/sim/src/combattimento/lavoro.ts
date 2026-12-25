@@ -11,7 +11,7 @@ export interface Bonus {
 export const BONUS_ZERO: Bonus = { velocitaAttacco: 0, furtoVita: 0, riflesso: 0, vitaAlSecondo: 0, perforazione: 0, dannoCritico: 0, dannoAbilita: 0, velocitaAbilita: 0, schivata: 0, blocco: 0, menoDaGiocatori: 0, resistenzaControlli: 0, menoRallentamenti: 0, rigeneraVita: 0, rigeneraMana: 0, pozioni: 0, durataPotenziamenti: 0, controMostri: 0, controGiocatori: 0, menoRicarica: 0 };
 /** per quanto si moltiplica la ricarica di un'abilità */
 export const ricaricaDi = (b: Bonus) => (1 - b.menoRicarica) / (1 + b.velocitaAbilita);
-export interface ArmaInUso { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean }
+export interface ArmaInUso { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean; /** quanto pesano il colpo normale e le abilità con quest'arma (dati/classi.json) */ colpo?: number; abilita?: number; abilitaDi?: string }
 export interface Mossa { gettone: number; tipo: 'base' | 'abilita' | 'schiva'; /** da quando si può interrompere */ libera: number; /** da quando si torna a correre a passo pieno */ passoPieno: number; fine: number }
 export type Premuto = Extract<Comando, { t: 'attacca' | 'abilita' | 'schiva' }>;
 

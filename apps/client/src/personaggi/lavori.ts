@@ -23,9 +23,38 @@ export function snello(o: THREE.Object3D, k: number, fino: number) {
     for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(m.matrix); const s = THREE.MathUtils.lerp(k, 1, THREE.MathUtils.smoothstep(v.y, fino, fino + 0.12)); v.x *= s; v.z *= s; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); } });
   return o;
 }
+/** le due punte del ferro, prese dalla forma: polvere e scintille nascono da quella che batte */
+function punte(o: THREE.Object3D) {
+  const v = new THREE.Vector3(), min = new THREE.Vector3(9, 0, 0), max = new THREE.Vector3(-9, 0, 0); o.updateMatrixWorld(true); const giu = o.matrixWorld.clone().invert();
+  o.traverse((n) => { const m = n as THREE.Mesh; if (!m.isMesh) return; const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld).applyMatrix4(giu); if (v.x < min.x) min.copy(v); if (v.x > max.x) max.copy(v); } });
+  for (const [n, q] of [['punta', min], ['punta2', max]] as const) { const e = new THREE.Object3D(); e.name = n; e.position.copy(q); o.add(e); } return o;
+}
 function caricaAttrezzi(): Promise<Attrezzi> {      // se un modello manca si lavora a mani vuote, senza errori a schermo
   const uno = (n: string) => caricaModello(`/modelli/mestieri/${n}.glb`).then((g) => { rifinisci(g.scene); return g.scene as THREE.Object3D; }).catch(() => null);
-  return (attrezzi ??= Promise.all([uno('canna'), uno('piccone'), uno('galleggiante')]).then(([c, p, g]) => ({ canna: c && snello(c, 0.66, 0.14), piccone: p && snello(p, 0.62, 0.36), galleggiante: g })));
+  return (attrezzi ??= Promise.all([uno('canna'), uno('piccone'), uno('galleggiante')]).then(([c, p, g]) => ({ canna: c && snello(c, 0.66, 0.14), piccone: p && punte(snello(p, 0.62, 0.36)), galleggiante: g })));
+}
+/** il pesce che esce dall'acqua appeso alla lenza: due palmi, schiena verde e pancia chiara. La testa è l'origine, il corpo pende sotto */
+let pesceTipo: THREE.Mesh | null = null;
+function faiPesce() {
+  if (!pesceTipo) {
+    const L = 0.34, giri = 10, passi = 12, p: number[] = [], c: number[] = [], ix: number[] = [], alto = (q: number) => 0.062 * Math.sin(Math.PI * Math.min(1, q * 0.92 + 0.05) ** 0.72) + 0.006, dorso = new THREE.Color(0x3f5a44), fianco = new THREE.Color(0xb9bfa8), pancia = new THREE.Color(0xf0ead6), k = new THREE.Color();
+    for (let i = 0; i <= passi; i++) { const q = i / passi, h = alto(q); for (let j = 0; j < giri; j++) { const g = (j / giri) * 2 * Math.PI, su = Math.cos(g); p.push(Math.sin(g) * h * 0.46, -q * L, su * h); k.copy(fianco).lerp(su > 0 ? dorso : pancia, Math.abs(su) ** 0.8); c.push(k.r, k.g, k.b); } }
+    for (let i = 0; i < passi; i++) for (let j = 0; j < giri; j++) { const x = i * giri + j, y = i * giri + (j + 1) % giri; ix.push(x, y, x + giri, y, y + giri, x + giri); }
+    const lama = (...v: [number, number, number][]) => { const n = p.length / 3; for (const q of v) { p.push(...q); k.copy(dorso).lerp(fianco, 0.35); c.push(k.r, k.g, k.b); } ix.push(n, n + 1, n + 2); };
+    lama([0, -L * 0.96, 0], [0, -L * 1.26, 0.075], [0, -L * 1.12, 0]); lama([0, -L * 0.96, 0], [0, -L * 1.12, 0], [0, -L * 1.26, -0.075]); lama([0, -L * 0.30, 0.055], [0, -L * 0.52, 0.098], [0, -L * 0.66, 0.045]); lama([0, -L * 0.55, -0.05], [0, -L * 0.72, -0.085], [0, -L * 0.76, -0.035]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+    pesceTipo = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.25, side: THREE.DoubleSide })); pesceTipo.castShadow = true;
+  }
+  return pesceTipo.clone();
+}
+/** Il cavallo compare e se ne va a puntini. I suoi materiali sono copie con quel conto in più, tenute da parte e riusate: niente lavoro nuovo per la scheda video a ogni salita. */
+type Velato = THREE.Material & { velo: { value: number } }; const riposti = new Map<THREE.Material, Velato[]>();
+function vela(o: THREE.Object3D) {
+  const velo = { value: 0 }, presi: [THREE.Material, Velato][] = [];
+  o.traverse((n) => { const m = n as THREE.Mesh, q = m.material as THREE.Material | undefined; if (!m.isMesh || !q || Array.isArray(q)) return; let v = presi.find((x) => x[0] === q)?.[1];
+    if (!v) { v = riposti.get(q)?.pop(); if (!v) { const c = (v = q.clone() as Velato); c.velo = { value: 0 }; c.onBeforeCompile = (sh, rr) => { q.onBeforeCompile(sh, rr); sh.uniforms.velo = c.velo; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float velo;\nvoid main() { if (velo < 1. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= velo) discard;'); }; c.customProgramCacheKey = () => q.customProgramCacheKey() + 'velo'; } presi.push([q, v]); }
+    m.material = v; });
+  return { metti(x: number) { velo.value = x; for (const [, v] of presi) v.velo.value = x; }, get quanto() { return velo.value; }, riponi() { for (const [q, v] of presi) { const l = riposti.get(q) ?? []; l.push(v); riposti.set(q, l); } presi.length = 0; } };
 }
 const uniti = new WeakMap<Corredo, Corredo>();
 /** lo stesso corredo con in più le mosse di mestieri, gesti e sella: valgono con qualunque arma */
@@ -45,18 +74,19 @@ export function prossima(ora: string, fa: Mestiere | null, fase?: Fase, preso?: 
 }
 export const mossaDi = (g: Gesto) => GESTI[g];
 /** a cavallo: un colpo per lato, poi il giro largo; il quinto è di nuovo quello largo */
-export const inSella = (id: string) => (id.startsWith('colpito') ? 'sella_colpito' : id === 'attacco1' || id === 'attacco4' ? 'sella_colpo1' : id === 'attacco2' ? 'sella_colpo2' : 'sella_colpo3');
+/** lato: di quanto il nemico sta a sinistra (+) o a destra (-) del muso, radianti: di fianco si colpisce da quella parte, davanti si alternano */
+export const inSella = (id: string, lato = 0) => (id.startsWith('colpito') ? 'sella_colpito' : Math.abs(lato) > 0.5 && Math.abs(lato) < 2.6 && id !== 'attacco3' && id !== 'attacco5' ? (lato > 0 ? 'sella_colpo2' : 'sella_colpo1') : id === 'attacco1' || id === 'attacco4' ? 'sella_colpo1' : id === 'attacco2' ? 'sella_colpo2' : 'sella_colpo3');
 
 const S = THREE.MathUtils.smoothstep, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), TRATTI = 20;
 
 /** Quello che sta attorno al corpo mentre lavora o cavalca. Il Personaggio lo crea la prima volta che gli serve. */
 export class Lavori {
-  /** gli attrezzi veri, uno per personaggio */ private miei: Attrezzi | null = null; private chiesti = false; private lenza: THREE.Line | null = null;
+  /** gli attrezzi veri, uno per personaggio */ private miei: Attrezzi | null = null; private chiesti = false; private lenza: THREE.Line | null = null; private pesce: THREE.Mesh | null = null;
   /** dove galleggia l'esca, nel mondo */ private acqua = new THREE.Vector3(); private esca = new THREE.Vector3(); private volo = -1; private t = 0; fase: Fase = 'attesa'; private tuffata = false; private da = new THREE.Vector3(); private giuEsca = 0;
   cavallo: Cavallo | null = null; private stadio = 0; private vuole = 0; /** il corpo sta di lato al cavallo quando sale e quando scende, metri lungo il fianco */ scarto = 0; /** 0 a terra, 1 seduto */ su = 0; private pende = 0; private alto = 0; private piega = 0;
   constructor(private radice: THREE.Object3D, private presa: THREE.Object3D, private fatto: (f: FattoLavoro, x: number, y: number, z: number, forza: number) => void) {}
   /** gli attrezzi si preparano prima che servano: la canna deve essere in mano al primo fotogramma del lancio */
-  prepara() { if (this.chiesti) return; this.chiesti = true; void caricaAttrezzi().then((k) => { const u = (o: THREE.Object3D | null) => (o ? o.clone() : null); this.miei = { canna: u(k.canna), piccone: u(k.piccone), galleggiante: u(k.galleggiante) }; }); }
+  prepara() { if (this.chiesti) return; this.chiesti = true; void caricaAttrezzi().then((k) => { const u = (o: THREE.Object3D | null) => (o ? o.clone() : null); this.miei = { canna: u(k.canna), piccone: u(k.piccone), galleggiante: u(k.galleggiante) }; this.miei.galleggiante?.scale.setScalar(1.5); }); }
   bersaglio(p: Punto | undefined) { if (p) this.acqua.set(p.x, p.y, p.z); else { this.radice.getWorldDirection(a); this.acqua.copy(this.radice.position).addScaledVector(a, 4.6); this.acqua.y -= 0.25; } }
   /** a ogni fotogramma, dopo che le ossa sono al loro posto. nome: la mossa in corso se è di un lavoro, u: a che punto è */
   attrezzo(nome: string, u: number, dt: number, sfila: number) {
@@ -66,14 +96,14 @@ export class Lavori {
   }
   /** picchia, afferra, tocca: gli istanti disegnati nella mossa */
   colpo(nome: string) {
-    const k = this.miei; if (nome === 'scava') { const p = k?.piccone?.getObjectByName('punta') ?? this.presa; p.getWorldPosition(a); this.fatto('piccone', a.x, a.y, a.z, 1); } else if (nome === 'coglie') { this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 0.5); }
+    const k = this.miei; if (nome === 'scava') { (k?.piccone?.getObjectByName('punta') ?? this.presa).getWorldPosition(a); k?.piccone?.getObjectByName('punta2')?.getWorldPosition(b); if (k?.piccone && b.y < a.y) a.copy(b); this.fatto('piccone', a.x, a.y, a.z, 1); } else if (nome === 'coglie') { this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 0.5); }
     else if (nome === 'pesca_lancio') { this.volo = 0; (k?.canna?.getObjectByName('punta') ?? this.presa).getWorldPosition(this.da); this.fatto('lancio', this.da.x, this.da.y, this.da.z, 0.6); } else if (nome === 'pesca_strappo') this.fatto('strappo', this.esca.x, this.acqua.y, this.esca.z, 1); else if (nome === 'pesca_presa') { this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 1); }
   }
   /** La lenza: dalla punta della canna all'esca, molle quando si aspetta e tesa quando il pesce tira. L'esca vola con il lancio, poi galleggia. */
   private pesca(nome: string, u: number, dt: number, canna: THREE.Object3D | null) {
-    const g = this.miei?.galleggiante ?? null; if (!canna) { this.lenza?.removeFromParent(); g?.removeFromParent(); this.volo = -1; this.tuffata = false; return; }
+    const g = this.miei?.galleggiante ?? null; if (!canna) { this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); g?.removeFromParent(); this.volo = -1; this.tuffata = false; return; }
     const mondo = this.radice.parent; if (!mondo) return; canna.updateMatrixWorld(true); const punta = (canna.getObjectByName('punta') ?? canna).getWorldPosition(a); this.t += dt; const t = this.t, w = this.acqua;
-    if (!this.lenza) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRATTI + 1) * 3), 3)); this.lenza = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe9e6da, transparent: true, opacity: 0.62, depthWrite: false })); this.lenza.frustumCulled = false; this.lenza.name = 'lenza'; }
+    if (!this.lenza) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRATTI + 1) * 3), 3)); this.lenza = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe9e6da, transparent: true, opacity: 0.62, depthWrite: false })); this.lenza.frustumCulled = false; this.lenza.name = 'lenza'; this.lenza.renderOrder = 6; /* dopo l'acqua, che è al 5: o la lenza sparirebbe davanti al lago */ }
     if (this.lenza.parent !== mondo) mondo.add(this.lenza); if (g && g.parent !== mondo) mondo.add(g);
     let molle = 0.10; const e = this.esca;
     if (nome === 'pesca_lancio' && this.volo < 0) { e.copy(punta); e.y -= 0.42; e.addScaledVector(b.set(Math.sin(t * 5), 0, Math.cos(t * 4)), 0.03); molle = 0; }      // prima del lancio l'esca pende dalla punta
@@ -85,7 +115,8 @@ export class Lavori {
         e.copy(w); e.y += 0.012 * Math.sin(t * 2.1) + 0.006 * Math.sin(t * 5.3) - this.giuEsca; if (tira) { this.radice.getWorldDirection(b); const l = 0.55 * Math.sin(t * 2.3) + 0.25 * Math.sin(t * 5.1); e.x += b.z * l; e.z -= b.x * l; e.addScaledVector(b, 0.3 * Math.sin(t * 3.4)); } molle = tira ? 0.015 : 0.16;
       }
     }
-    if (g) { g.position.copy(e); g.rotation.set(0.10 * Math.sin(t * 1.7), 0, 0.12 * Math.sin(t * 2.3)); g.visible = nome !== 'pesca_presa'; }
+    if (g) { g.position.copy(e); if (this.volo >= 1) g.position.y += 0.045; g.rotation.set(0.10 * Math.sin(t * 1.7), 0, 0.12 * Math.sin(t * 2.3)); g.visible = nome !== 'pesca_presa'; }
+    { const viene = nome === 'pesca_presa' && u > 0.06; if (viene && !this.pesce) this.pesce = faiPesce(); const f = this.pesce; if (f) { if (viene && f.parent !== mondo) mondo.add(f); f.visible = viene; f.position.copy(e); const forza = 1 - 0.6 * S(u, 0.4, 0.9); f.rotation.set(0.45 * Math.sin(t * 21) * forza, t * 1.3, 0.35 * Math.sin(t * 17 + 1) * forza); } }
     const p = this.lenza.geometry.attributes.position as THREE.BufferAttribute, lungo = punta.distanceTo(e); for (let i = 0; i <= TRATTI; i++) { const s = i / TRATTI; b.lerpVectors(punta, e, s); b.y -= 4 * s * (1 - s) * molle * lungo * 0.5; if (this.volo >= 1 && nome !== 'pesca_presa') b.y = Math.max(b.y, Math.min(w.y + 0.01, e.y + (1 - s) * lungo)); p.setXYZ(i, b.x, b.y, b.z); } p.needsUpdate = true;
   }
 
@@ -94,10 +125,22 @@ export class Lavori {
   /** il cavallo dello stadio chiesto, pronto o in arrivo. pronto: chiamata quando è sotto il cavaliere */
   chiama(stadio: number, pronto: () => void) {
     this.vuole = stadio; if (this.cavallo && this.stadio === stadio) { pronto(); return; }
-    void import('./cavallo.ts').then((d) => d.creaCavallo(stadio)).then((v) => { if (this.vuole !== stadio) { v.libera(); return; } this.via(false); this.cavallo = v; this.stadio = stadio; this.radice.add(v.radice); v.zoccolo = (p, f) => this.fatto('zoccolo', p.x, p.y, p.z, f); v.stato('fermo', 0); v.aggiorna(0, 0); pronto(); }).catch((e) => console.error('cavallo', e));
+    void import('./cavallo.ts').then((d) => d.creaCavallo(stadio)).then((v) => { if (this.vuole !== stadio) { v.libera(); return; } this.via(false); this.cavallo = v; this.velo = vela(v.radice); this.stadio = stadio; this.radice.add(v.radice); v.zoccolo = (p, f) => this.fatto('zoccolo', p.x, p.y, p.z, f); v.stato('fermo', 0); v.aggiorna(0, 0); pronto(); }).catch((e) => console.error('cavallo', e));
   }
   sbuffo(f: 'cavallo_arriva' | 'cavallo_parte') { if (!this.cavallo) return; this.cavallo.radice.getWorldPosition(a); this.fatto(f, a.x, a.y, a.z, 1); }
-  via(davvero = true) { if (davvero) this.vuole = 0; if (!this.cavallo) return; this.cavallo.radice.removeFromParent(); this.cavallo.libera(); this.cavallo = null; this.stadio = 0; this.scarto = 0; }
+  /** sfuma: il cavallo non sparisce, fa due passi via e si scioglie nella polvere in tre decimi */
+  via(davvero = true, sfuma = false) {
+    if (davvero) this.vuole = 0; const v = this.cavallo; if (!v) return; const mondo = this.radice.parent, velo = this.velo!; this.cavallo = this.velo = null; this.stadio = 0; this.scarto = 0;
+    if (!sfuma || !mondo) { v.radice.removeFromParent(); v.libera(); velo.riponi(); return; }
+    mondo.attach(v.radice); v.zoccolo = undefined; v.stato('cammina', 1.9); this.congeda(); this.partente = { v, velo, t: 0 };
+  }
+  private velo: ReturnType<typeof vela> | null = null; private partente: { v: Cavallo; velo: ReturnType<typeof vela>; t: number } | null = null;
+  private congeda() { const p = this.partente; if (!p) return; this.partente = null; p.v.radice.removeFromParent(); p.v.libera(); p.velo.riponi(); }
+  /** a ogni fotogramma, a piedi e in sella: chi arriva si forma a puntini, chi parte si scioglie */
+  sfumature(dt: number, distanza: number) {
+    if (this.velo && this.velo.quanto < 1) this.velo.metti(Math.min(1, this.velo.quanto + dt / 0.16)); const p = this.partente; if (!p) return; p.t += dt; const q = p.v.radice, k = Math.min(1, p.t / 0.12), g = q.rotation.y - 0.35 * k; q.position.x += Math.sin(g) * 1.7 * k * dt; q.position.z += Math.cos(g) * 1.7 * k * dt; q.rotation.y -= 0.8 * dt; p.v.aggiorna(dt, distanza);
+    p.velo.metti(1 - S(p.t, 0.06, 0.36)); if (p.t >= 0.36) this.congeda();
+  }
   /** Muove il cavallo sotto il personaggio e mette il corpo sulla sella: il busto prende metà di ogni beccheggio, l'altra metà la assorbono le gambe. gira: quanto si sta girando, radianti al secondo */
   cavalca(dt: number, v: number, gira: number, corpo: THREE.Object3D, suolo: ((x: number, z: number) => number) | undefined, distanza: number) {
     const h = this.cavallo; if (!h) return; const R = this.radice, r = h.radice, k = (l: number) => 1 - Math.exp(-l * dt); if (v > 1 && this.su >= 1) this.scarto *= Math.exp(-2.6 * dt);
@@ -105,7 +148,7 @@ export class Lavori {
     this.piega += (THREE.MathUtils.clamp(-gira * v * 0.014, -0.20, 0.20) - this.piega) * k(6); r.position.set(this.scarto, this.alto, 0); r.rotation.set(this.pende, 0, this.piega); h.stato(v < 0.2 ? 'fermo' : v < 2.2 ? 'cammina' : 'corre', v < 0.2 ? 0 : v); h.aggiorna(dt, distanza);
     r.updateMatrixWorld(true); R.updateWorldMatrix(true, false); m4.copy(R.matrixWorld).invert().multiply(h.sella.matrixWorld).decompose(a, q0, s0); const su = this.su; corpo.quaternion.identity().slerp(q0, 0.5 * su); b.set(0, SEGGIO, 0.06).applyQuaternion(corpo.quaternion); corpo.position.set(a.x - b.x, (a.y - b.y) * su, (a.z - b.z) * su);
   }
-  libera() { this.via(); this.lenza?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
+  libera() { this.via(); this.congeda(); this.lenza?.removeFromParent(); this.pesce?.removeFromParent(); this.lenza?.geometry.dispose(); this.miei?.galleggiante?.removeFromParent(); }
 }
 /** altezza del seggio per cui sono disegnate le mosse in sella, metri */
 export const SEGGIO = 1.5;

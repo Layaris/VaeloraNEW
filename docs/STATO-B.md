@@ -64,7 +64,7 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
-**33 mostri nuovi della prima mappa (25/12)**: dati, nomi, comportamenti e prove fatti (`packages/sim/src/mostri/specie.test.ts`). Corpi: pronti 20 (lupo, volpe, cinghiale, orso, scheletro con pezzi propri, tre livelli di dettaglio; si rifanno con `art/sorgenti/mostri/varianti.mjs` e `varianti.py`), primo giro 78 (caduta 6,5/10, pulizia 3/5), rifatti il 25/12: ogni pezzo cade o dondola con ossa sue, è attaccato al pelo e ha il bordo sporco; in attesa del secondo voto. Oltre il tetto di 25.000 triangoli da vicino: Cinghiale di Fango 25.957, Vecchio Grugno 25.845, Lupo Smagrito 25.643, Orecchio Mozzo 25.633, Lupo dalla Criniera Rossa 25.523, Volpe Nerofumo 25.640. Mancano iena, predoni e bruti (13 specie). Sulla mappa non c'è ancora nessun branco: tabella in `docs/PROMPT-PARTE-A.md`, 3 B.
+**33 mostri nuovi della prima mappa (25/12)**: dati, nomi, comportamenti e prove fatti (`packages/sim/src/mostri/specie.test.ts`). Corpi: pronti 20 (lupo, volpe, cinghiale, orso, scheletro con pezzi propri, tre livelli di dettaglio; si rifanno con `art/sorgenti/mostri/varianti.mjs` e `varianti.py`), terzo voto 86,5 con 19 approvati; iene 85,5 (Cinerea e Morso di Brace approvate). Le correzioni chieste sono fatte e aspettano il voto, come predoni e bruti (corpi `predone`, `predona`, `bruto`, si rifanno con `umani.py` e `moto_umani.py`). Oltre il tetto di 25.000 triangoli da vicino: Cinghiale di Fango 25.957, Vecchio Grugno 25.845, Lupo Smagrito 25.643, Orecchio Mozzo 25.633, Lupo dalla Criniera Rossa 25.523, Volpe Nerofumo 25.640. Sulla mappa non c'è ancora nessun branco: tabella in `docs/PROMPT-PARTE-A.md`, 3 B.
 
 Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
 
@@ -79,7 +79,8 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
 - Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
-- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 perché serve a due classi). Il Ninja con la spada è pronto ma spento (`docs/35`, punto 29).
+- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 e ora serve a tre classi). **Pugnali e spada del Ninja: accesi il 25/12** con la regola di Daniele delle 08:32 UTC (pugnali 2,5 colpi al secondo e abilità +15%, spada 1,8 e colpo +56%; caccia entro il 4%, duelli 48-55): `docs/35`, punto 29. Mancano le mosse della parte A: con la spada si vedono ancora i pugnali.
+- **Magia bianca dell'Eclissario (25/12, approvata 08:30 UTC)**: Via dell'Ombra e Via della Luce, abilità, frasi, titoli e icone nuovi in italiano e inglese; numeri uguali a prima. Mancano gli effetti di luce della parte A (colori in `docs/CONTRATTI.md`).
 
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
@@ -90,7 +91,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
-1. **Equilibrio tra le Vie nei duelli: fatto il 25/12.** Correzione solo tra giocatori in `dati/regole.json`, `pvp.vie`: tutte tra 47,6 e 53,2% ai livelli 15, 30, 50, 75 e 99 (prima da 21 a 71). Tabella in `docs/35`, punto 24. Da decidere solo se toccare le coppie più sbilanciate (Eclissi batte Scudo 78 a 22).
+1. **Equilibrio tra le Vie nei duelli: fatto il 25/12.** Correzione solo tra giocatori in `dati/regole.json`, `pvp.vie`: tutte tra 47,6 e 53,2% ai livelli 15, 30, 50, 75 e 99 (prima da 21 a 71). Tabella in `docs/35`, punto 24. Da decidere solo se toccare le coppie più sbilanciate (Luce batte Scudo 78 a 22).
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre e dei covi nella Valle: fatto.** La valle da 1.024 metri della parte A ha 14 punti Pietra, 48 branchi e 12 mostri unici.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.

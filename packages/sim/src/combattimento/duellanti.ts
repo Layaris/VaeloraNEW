@@ -44,9 +44,9 @@ function pensa(b: Banco, e: Entita, n: Entita, caso: ReturnType<typeof creaCaso>
   if (d <= l.arma.portata + 0.4) cmd({ t: 'attacca', dir, bersaglio: n.id });
 }
 /** i e j sono posti in VIE. Il primo è di Solenne, il secondo di Umbrar: per una misura alla pari si gioca ogni coppia da tutte e due le parti. */
-export function duello(i: number, j: number, livello: number, seme: number): { vince: number; durata: number } {
+export function duello(i: number, j: number, livello: number, seme: number, armi: { solenne?: string; umbrar?: string } = {}): { vince: number; durata: number } {
   const b = banco({}, seme), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O), caso = creaCaso(seme * 7 + 1);
-  O.bonus = (e) => ({ ...vero(e), arma: { tipo: ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello, piu: 0 }, attArma: ATT(livello), difesa: DIF(livello) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(livello) });
+  O.bonus = (e) => ({ ...vero(e), arma: { tipo: armi[e.regno as 'solenne'] ?? ARMA[e.g!.stato.via ?? ''] ?? 'spada', livello, piu: 0 }, attArma: ATT(livello), difesa: DIF(livello) * (['via_lama', 'via_pugnale', 'via_arco', 'via_fenice'].includes(e.g!.stato.via ?? '') ? 0.78 : 1), incisioni: INC(livello) });
   const A = duellante(b, i, 'solenne', livello, -6), B = duellante(b, j, 'umbrar', livello, 6), t = b.sim.mondo.ora; let k = 0; ultima.clear(); decisa.clear();
   while (!A.morto && !B.morto && b.sim.mondo.ora - t < 90) { k++; pensa(b, A, B, caso, k); pensa(b, B, A, caso, k); b.passi(PASSO); if (k % 200 === 0) { b.eventi(A); b.eventi(B); } }
   return { vince: A.morto ? 0 : B.morto ? 1 : A.vita / A.vitaMax > B.vita / B.vitaMax ? 1 : 0, durata: b.sim.mondo.ora - t };
@@ -54,6 +54,13 @@ export function duello(i: number, j: number, livello: number, seme: number): { v
 const piu = (l: number) => 2 + 5 * (l / 99) ** 0.7, ATT = (l: number) => attArma(l) * moltPiu(piu(l)), DIF = (l: number) => difSet(l) * moltPiu(piu(l));
 /** le Incisioni del giocatore tipico di strumenti/bilanciamento.mjs */
 const INC = (l: number) => ({ vita: Math.round(2600 * (l / 99) ** 1.6), 'attacco %': 20 * (l / 99) ** 1.1, 'difesa %': 15 * (l / 99) ** 1.1, 'critico %': 10 * l / 99 });
+
+/** Stessa Via, due armi diverse: quante volte su 1 vince la prima. Ognuna gioca da tutte e due le parti. */
+export function armaControArma(via: string, a: string, b: string, livello: number, prove: number, seme = 0) {
+  const i = VIE.findIndex((v) => v.via === via); let v = 0, durata = 0;
+  for (let s = 0; s < prove; s++) { const p = duello(i, i, livello, seme + s * 2 + 1, { solenne: a, umbrar: b }), q = duello(i, i, livello, seme + s * 2 + 2, { solenne: b, umbrar: a }); v += p.vince + 1 - q.vince; durata += p.durata + q.durata; }
+  return { vince: v / (2 * prove), durata: durata / (2 * prove) };
+}
 
 /** Vittorie di ogni Via su 100 a quel livello, e la tabella uno contro uno. soloVia: soltanto gli scontri di quella Via. */
 export function torneo(livello: number, prove: number, soloVia?: string, seme = 0) {

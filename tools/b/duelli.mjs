@@ -1,16 +1,19 @@
-// Quanto vince ogni Via nella simulazione vera: node tools/b/duelli.mjs [--livelli=15,30,50,75,99] [--prove=30] [--via=via_pugnale] [--arma=via_pugnale:spada] [--senza-fattori] [--seme=0] [--fili=4] [--json]
+// Quanto vince ogni Via nella simulazione vera: node tools/b/duelli.mjs [--livelli=15,30,50,75,99] [--prove=30] [--via=via_pugnale] [--arma=via_pugnale:spada] [--contro=via_pugnale:pugnali:spada] [--senza-fattori] [--seme=0] [--fili=4] [--json]
 // Ogni coppia si batte 2 x prove volte (una per parte: Solenne e Umbrar). I fattori sono quelli di dati/regole.json, pvp.vie. --fattori=file.json li cambia solo per questa misura.
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ARMA, torneo } from '../../packages/sim/src/combattimento/duellanti.ts';
+import { ARMA, armaControArma, torneo } from '../../packages/sim/src/combattimento/duellanti.ts';
 import { DATI } from '../../packages/shared/src/index.ts';
 const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d, c = (n) => process.argv.includes('--' + n);
 const livelli = opz('livelli', '15,30,50,75,99').split(',').map(Number), prove = +opz('prove', '30'), fili = +opz('fili', '4'), via = opz('via'), arma = opz('arma');
 if (c('un-filo')) {
-  const v = DATI.regole.pvp.vie; if (v && c('senza-fattori')) v.fattori = {}; else if (v && opz('fattori')) Object.assign(v, JSON.parse(readFileSync(opz('fattori'), 'utf8')));
-  if (arma) { ARMA[arma.split(':')[0]] = arma.split(':')[1]; DATI.classi.armiDaApprovare.approvato = true; const [, , att, colpi] = arma.split(':'); if (att) Object.assign(DATI.classi.armiDaApprovare.armi[0], { att: +att, colpiAlSecondo: +colpi }); }
-  console.log(JSON.stringify(torneo(livelli[0], prove, via, +opz('seme', '0'))));
+  const v = DATI.regole.pvp.vie; if (v && c("senza-fattori")) { v.fattori = {}; v.fattoriArma = {}; } else if (v && opz('fattori')) Object.assign(v, JSON.parse(readFileSync(opz('fattori'), 'utf8')));
+  if (arma) for (const [n, x] of arma.split(',').entries()) { // la prima è quella che si impugna; dopo il tipo, se ci sono, i numeri da provare
+    const [v, tipo, ...num] = x.split(':'), sua = DATI.classi.classi.find((k) => k.dottrine.some((d) => d.id === v)).armi.find((k) => k.tipo === tipo); if (!n) ARMA[v] = tipo;
+    ['att', 'colpiAlSecondo', 'colpo', 'abilita'].forEach((k, q) => { if (num[q]) sua[k] = +num[q]; });
+  }
+  if (opz('contro')) { const [v, a, b] = opz('contro').split(':'), r = armaControArma(v, a, b, livelli[0], prove, +opz('seme', '0')); console.log(JSON.stringify({ vie: [a, b], medie: [r.vince, 1 - r.vince], quote: [[.5, r.vince], [1 - r.vince, .5]], durata: r.durata })); } else console.log(JSON.stringify(torneo(livelli[0], prove, via, +opz('seme', '0'))));
 } else {
   // a pezzi piccoli, su più processi: ogni pezzo e ogni livello hanno i loro semi; --seme li cambia tutti
   const pezzi = Math.max(1, Math.round(prove / 5)), lavori = livelli.flatMap((l) => Array.from({ length: pezzi }, (_, k) => ({ l, k }))), fuori = new Map(livelli.map((l) => [l, []]));
