@@ -46,7 +46,7 @@ export function creaMondoVivo(m: Mondo): SistemaMondo {
     const q = puntoLibero(m, p.x, p.z, p.raggio);
     const S = DATI.regole.farming.sorprese, tipo = MOSTRI.get(p.dato)!.tipo; let r = tipo === 'elite' || tipo === 'capo' ? 1 : m.caso.numero(), sorpresa: Sorpresa | undefined;
     for (const k of ['dorato', 'antico', 'portatore', 'smarrito'] as const) { if (r < S[k]) { sorpresa = k; break; } r -= S[k]; }
-    p.e = m.s.mostri.crea(p.dato, q.x, q.z, { branco: p.branco, ...(sorpresa && { sorpresa }) }); p.quando = 0; nate.set(p.e, p.zona);
+    p.e = m.s.mostri.crea(p.dato, q.x, q.z, { branco: p.branco, ...(sorpresa && { sorpresa }) }); p.quando = 0; nate.set(p.e, p.zona); if (p.zona < 0 && tipo === 'elite') p.e.m!.ia.covo = true;
   }
   for (const p of posti) nasci(p);
   return {

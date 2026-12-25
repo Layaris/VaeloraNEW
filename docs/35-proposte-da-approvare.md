@@ -221,7 +221,7 @@ In corsivo gli élite con un nome.
 ---
 
 ## 5. Le missioni della prima mappa
-**DA APPROVARE** · Chi: B testi e regole; A persone e luoghi
+**APPROVATO da Daniele il 25/12/2026** ("per ora va bene, poi dopo vediamo se cambiarlo"), in costruzione · Chi: B testi e regole; A persone e luoghi
 
 **Com'è adesso**: 26 cacce accese. Il meccanismo della storia è pronto (motore, dialoghi, segni, riquadro, linguetta) ma **l'Atto 1 è spento**: i sei passaggi di docs/10.2 hanno testi in bozza che Daniele deve ancora leggere (`approvato: false` in `dati/missioni-storia.json`; con `true` si accende). Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
 **Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
@@ -319,7 +319,7 @@ L'economia regge: il guadagno resta dentro il +50% previsto per oggetti e Pietre
 ---
 
 ## 8. Vendere e scambiare fin dall'inizio
-**DA APPROVARE** · Chi: B; A la bancarella
+**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), in costruzione · Chi: B; A la bancarella
 
 **Com'è adesso**: lo scambio parte dal 15, le bancarelle sono previste più avanti e lontano dal Borgo. Ma i libri di altre classi cadono dal 5.
 **Proposta**: scambio dal **5**; bancarella nel Borgo dal **10**; il Saggio cambia **5** libri per 1 a scelta invece di 3, perché convenga prima cercare un altro giocatore. Contro i truffatori: tetto di 100.000 Aurei al giorno per i primi 3 giorni di un conto.
@@ -359,7 +359,7 @@ I punti caratteristica diventano 297. I Livelli Leggenda cominciano dopo il 100.
 ---
 
 ## 11. Pesca, miniera ed erbe nella prima mappa
-**DA APPROVARE** · Chi: B regole, dati e finestre; A luoghi, modelli e gesti
+**APPROVATO da Daniele il 25/12/2026** (versione piccola), in costruzione · Chi: B regole, dati e finestre; A luoghi, modelli e gesti
 
 **Com'è adesso**: scritte in `docs/14`, nel gioco niente. Livelli scritti: pesca 10, erbe 15, miniera 20 (là pesca e miniera dal 30: [Fishing](https://en-wiki.metin2.gameforge.com/index.php/Fishing), [Mining](https://en-wiki.metin2.gameforge.com/index.php/Mining)).
 **Proposta**: subito una versione piccola nella Valle: il lago con il Pescatore, **6 pesci** e 2 esche; **3 minerali** (rame, argento, ferro nero) nei Tumuli e nella Gola; **5 erbe**; il falò. Canna e piccone hanno 5 gradi, il miglioramento riesce sempre.

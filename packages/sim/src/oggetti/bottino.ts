@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
 import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
-import { CATALOGO, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -86,6 +86,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     prova(vivi, Q.raro, () => pezzo('raro'), true);
     if (Q.frammento) prova(vivi, R.frammentoEcoDalLivello25, () => crea(caso.scegli(frammenti[Q.frammento - 1]!)));
     prova(vivi, Q.cuoreDiPietra, () => crea('cuore_di_pietra', { livello: L }), true);
+    prova(vivi, R.lacrimaDellEco, () => crea(LACRIMA));
     prova(vivi, R.trattatoComando, () => crea(slug(DATI.gruppo.comando.libri)), true);
     if (Q.pietraDelRicordo) prova(vivi, Q.pietraDelRicordo, () => crea('pietra_del_ricordo'), true);
     return fuori;
@@ -101,6 +102,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
     if (boss && fattoreLivello(L - chi[0].livello) > 0) mio.sfortuna = raro ? 0 : (mio.sfortuna ?? 0) + 1;
     if (L >= DAL.libro) prova(chi, C.libroAbilitaDal15 * x, () => crea(caso.scegli(libri)));
     if (L >= DAL.pergamena) prova(chi, C.pergamenaIncisioneDal15 * x, () => crea('pergamena_dell_incisione'));
+    if (tipo === 'elite') prova(chi, C.anelloElite, () => crea(ANELLO));
     const cerca = RICERCA_DI.get(caduto.m?.dato ?? caduto.modello); if (cerca) prova(chi, C.oggettoRicerca * x, () => crea(cerca));
     if (L >= DAL.frammento) prova(chi, C.frammentoEcoDal25 * x, () => crea(caso.scegli(frammenti[0]!)));
   }

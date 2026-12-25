@@ -1,5 +1,6 @@
 // Forma delle mappe: funzioni pure, usate uguali dal client (per disegnare) e dalla simulazione (per muovere).
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
+import { pratiDi } from '@vaelora/shared';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
 import { natura, ostacoliDi, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE, varco } from './disposizione.ts';
 export * from './disposizione.ts';
@@ -157,8 +158,9 @@ NATURA_LUMERIA.massi = NATURA_LUMERIA.massi.filter((m) => { const e = m.s * 0.9;
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliLumeria: Ostacolo[] = ostacoliDi(NATURA_LUMERIA);
 
+const PRATI = pratiDi(lumeria.id, lumeria.branchi);
 export function caricaMappa(id: string): MappaSim {
   if (id !== lumeria.id) throw new Error('mappa sconosciuta: ' + id);
-  return { ...lumeria, altezza: altezzaLumeria, ostacoli: ostacoliLumeria };
+  return { ...lumeria, altezza: altezzaLumeria, ostacoli: ostacoliLumeria, principianti: PRATI };
 }
 export const DATI_LUMERIA = lumeria;

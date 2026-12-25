@@ -16,6 +16,7 @@ export interface Contesto {
   /** la persona del villaggio con questo id che si vede sullo schermo: dove stanno testa e piedi, e se è a portata di mano */ persona(modello: string): { x: number; su: number; giu: number; vicina: boolean } | null;
   /** la mappa in cui si è non è di nessun regno (docs/11.1) */ neutrale(): boolean;
   /** quel punto è in una zona sicura: lì nessuno può colpire nessuno */ sicuro(x: number, z: number): boolean;
+  /** quel punto è in un prato dei principianti: lì tra giocatori solo duelli */ prato(x: number, z: number): boolean;
   /** dove sta una persona nella mappa in cui si è: null se questa mappa non ce l'ha */ dove(modello: string): { x: number; z: number; vicina: boolean } | null;
   /** cammina da solo fino a lei */ vaiDa(modello: string): void;
   /** apre in quel punto dello schermo il menu su un altro giocatore (docs/17.8) */ menu(p: Persona, x: number, y: number): void;

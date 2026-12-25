@@ -53,7 +53,9 @@
    { "dal": 25, "raro": 0.04, "cuoreDiPietra": 0.06, "schegge": [2, 4], "frammento": 1, "pietraDelRicordo": 0 },
    { "dal": 45, "raro": 0.06, "cuoreDiPietra": 0.09, "schegge": [3, 5], "frammento": 2, "pietraDelRicordo": 0 },
    { "dal": 70, "raro": 0.08, "cuoreDiPietra": 0.12, "schegge": [4, 7], "frammento": 3, "pietraDelRicordo": 0.02 }
-  ]
+  ],
+  "_notaLacrima": "15 minuti di caccia (docs/35, 1) / i 75 secondi di una Pietra. Ricavato, da confermare.",
+  "lacrimaDellEco": 0.083
  },
  "proprieta": "il bottino è del giocatore o del gruppo che ha fatto più danno; chi ha fatto almeno il 15% riceve esperienza e aurei in proporzione",
  "differenzaLivello": "bottino pieno fino a 10 livelli di differenza, metà fino a 15, niente oltre (in alto e in basso)",
