@@ -298,7 +298,13 @@ const m3 = new THREE.Vector3(), m0 = new THREE.Vector3(), m1 = new THREE.Vector3
 const caso = (a: number, b: number) => a + Math.random() * (b - a);
 type Aspetto = SchedaEntita['aspetto'];
 /** quello che serve di un personaggio: la radice, le ossa per nome, base e punta della lama */
-export interface Portatore { radice: THREE.Object3D; ossa?: Map<string, THREE.Object3D>; puntaLama?: THREE.Object3D; baseLama?: THREE.Object3D; /** chiamata quando in mano c'è un'altra arma */ armaCambiata?: () => void }
+export interface Portatore { radice: THREE.Object3D; ossa?: Map<string, THREE.Object3D>; puntaLama?: THREE.Object3D; baseLama?: THREE.Object3D; /** la lama della mano sinistra, per chi combatte con due */ coppia?: { punta: THREE.Object3D; base: THREE.Object3D } | null; /** chiamata quando in mano c'è un'altra arma */ armaCambiata?: () => void }
+
+/** una lama in mano: la sua maglia, le misure, e dov'era un attimo fa per la piccola scia */
+interface Ferro { m: THREE.Mesh; studio: Lama; /** velocità della punta, metri al secondo, ammorbidita */ corsa: number; storia: { a: THREE.Vector3; b: THREE.Vector3 }[]; storiaDa: number }
+const siVede = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+/** le maglie del ferro che porta questa base: il primo gruppo, salendo, che ne contiene */
+function maglieDi(base: THREE.Object3D) { for (let o: THREE.Object3D | null = base; o && !(o as THREE.Bone).isBone; o = o.parent) { const l: THREE.Mesh[] = []; o.traverse((q) => { const m = q as THREE.SkinnedMesh; if (m.isMesh && !m.isSkinnedMesh && (m.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) l.push(m); }); if (l.length) return l; } return []; }
 
 /** il bagliore di un personaggio */
 export class Bagliore {
@@ -306,24 +312,25 @@ export class Bagliore {
   /** 1 = pieno. Lama e armatura, ognuna per conto suo */ velo = 1; veloCorpo = 1;
   /** 0..1: quanto è accesa adesso un'abilità sulla lama o sul corpo */ cala(viva: number) { const v = Math.min(1, 1.5 * Math.max(0, viva)); this.velo = 1 - v * (1 - SOTTO_ABILITA.lama); this.veloCorpo = 1 - v * (1 - SOTTO_ABILITA.armatura); }
   /** quando è salito l'ultimo grado: 1 = arma, 2 = armatura, 3 = tutte e due */ private salita = 0; lampoDa = -9; resto = [0, 0, 0, 0, 0, 0, 0, 0]; lanci = 0;
-  readonly vive: Vive; private maglie: { m: THREE.Mesh; pezzo: Pezzo }[] = []; lama: { m: THREE.Mesh; studio: Lama } | null = null; corpo: Punto[] = []; orli: Punto[] = []; punte: Punta[] = []; acceso = false;
-  /** velocità della punta della lama, metri al secondo, ammorbidita */ corsa = 0; /** da quando sta fermo, e dove */ fermoDa = 0; fermoX = 1e9; fermoZ = 1e9;
-  /** base e punta nel mondo, adesso e poco fa: per la piccola scia */ readonly storia = Array.from({ length: 3 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3() })); storiaDa = -9;
+  readonly vive: Vive; private maglie: { m: THREE.Mesh; pezzo: Pezzo; /** punta della lama, nello spazio della maglia */ punta?: THREE.Vector3 }[] = []; /** una per mano: i pugnali sono due */ lame: Ferro[] = []; corpo: Punto[] = []; orli: Punto[] = []; punte: Punta[] = []; acceso = false;
+  /** da quando sta fermo, e dove */ fermoDa = 0; fermoX = 1e9; fermoZ = 1e9;
   constructor(readonly chi: Portatore, public regno: 'solenne' | 'umbrar', private proprio: string | null, private renderer: THREE.WebGLRenderer | null = null) {
     this.vive = proprio === null ? COMUNI : { forza: { value: 1 }, corpo: { value: 1 }, lampo: { value: 0 } }; this.raccogli();
     if ('armaCambiata' in chi || 'impugna' in chi) chi.armaCambiata = () => this.raccogli();
   }
-  /** trova le maglie e la lama; si rifà quando in mano arriva un'altra arma */
+  /** trova le maglie e le lame, tutte e due le mani; si rifà quando in mano arriva un'altra arma */
   raccogli() {
-    this.maglie = []; this.lama = null; const { radice, puntaLama, baseLama } = this.chi; radice.updateMatrixWorld(true); let prima: (Pezzo & { alto: number }) | null = null, corpo: THREE.SkinnedMesh | null = null, leggera: THREE.SkinnedMesh | null = null, telo: THREE.SkinnedMesh | null = null, spalle: THREE.SkinnedMesh | null = null;
+    this.maglie = []; this.lame = []; const { radice, puntaLama, baseLama, coppia } = this.chi; radice.updateMatrixWorld(true); let prima: (Pezzo & { alto: number }) | null = null, corpo: THREE.SkinnedMesh | null = null, leggera: THREE.SkinnedMesh | null = null, telo: THREE.SkinnedMesh | null = null, spalle: THREE.SkinnedMesh | null = null;
     radice.traverse((o) => {
       const m = o as THREE.SkinnedMesh; if (!m.isMesh || !(m.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) return;
       if (m.isSkinnedMesh) {
         const c = misuraCorpo(m.geometry), telaio = (m.material as THREE.MeshStandardMaterial).alphaTest > 0, spallacci = /spallacci/i.test(m.name); if (spallacci) spalle = m; else if (!telaio && (!prima || c.alto > prima.alto * 0.9)) { if (!prima) { prima = c; corpo = m; } leggera = m; }
         const z = prima && corpo ? comeIlCorpo(m, corpo, prima) : c, ossa = m.skeleton.bones, piede = m.skeleton.boneInverses[ossa.findIndex((o) => o.name === 'foot_l')], dita = m.skeleton.boneInverses[ossa.findIndex((o) => o.name === 'ball_l')], davanti = piede && dita && m1.setFromMatrixPosition(mm.copy(dita).invert()).z < m2.setFromMatrixPosition(mm.copy(piede).invert()).z ? -1 : 1; // tutto si misura con il corpo: le stoffe e gli spallacci hanno la loro scala
         segnaPosto(m.geometry, z, (i, x, y, zz) => qualePezzo(ossa[osseo(m, i)]?.name ?? '', x, y, zz * davanti)); this.maglie.push({ m, pezzo: z }); if (telaio) { studiaTeli(m.geometry, z); telo = m; } }
-      else if (puntaLama && baseLama && !this.lama) { const s = studiaLama(m.geometry, m.worldToLocal(baseLama.getWorldPosition(new THREE.Vector3())), m.worldToLocal(puntaLama.getWorldPosition(new THREE.Vector3()))); this.lama = { m, studio: s }; this.maglie.push({ m, pezzo: s.pezzo }); }
     });
+    for (const [base, punta] of [[baseLama, puntaLama], [coppia?.base, coppia?.punta]]) {
+      if (!base || !punta) continue; let prima = true; for (const m of maglieDi(base)) { if (this.maglie.some((q) => q.m === m)) continue; const s = studiaLama(m.geometry, m.worldToLocal(base.getWorldPosition(new THREE.Vector3())), m.worldToLocal(punta.getWorldPosition(new THREE.Vector3()))); this.maglie.push({ m, pezzo: s.pezzo, punta: s.punta }); if (prima) this.lame.push({ m, studio: s, corsa: 0, storia: Array.from({ length: 3 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3() })), storiaDa: -9 }); prima = false; }
+    }
     if (leggera) { this.corpo = puntiCorpo(leggera, this.renderer); this.punte = studiaPunte(leggera, this.renderer); if (spalle && prima && corpo) { this.punte = [...this.punte, ...studiaPunte(spalle, this.renderer, comeIlCorpo(spalle, corpo, prima))]; this.corpo = [...this.corpo, ...puntiCorpo(spalle, this.renderer)]; } } if (telo) this.orli = puntiOrlo(telo);
   }
   /** l'aspetto detto dalla simulazione; si può richiamare quando vuole: se un grado sale parte un breve lampo */
@@ -336,12 +343,13 @@ export class Bagliore {
   /** mette o toglie il riflesso dai materiali: solo sulle maglie che si vedono, e solo se è cambiato qualcosa */
   vesti(si: boolean) {
     for (const q of this.maglie) {
-      if (!q.m.visible) continue; if (this.lama && q.m === this.lama.m && !q.m.geometry.attributes.aFilo) studiaLama(q.m.geometry, this.lama.studio.pezzo.da, this.lama.studio.punta); /* l'arma ha cambiato livello di dettaglio */ const ora = q.m.material as THREE.MeshStandardMaterial, nudo = senzaBagliore(ora), g = si ? (q.pezzo.arma ? this.arma : this.armatura) : null, vuole = g ? lucida(nudo, g, this.regno, q.pezzo, this.vive, this.proprio ?? '') : nudo; if (vuole !== ora) q.m.material = vuole;
+      if (!q.m.visible) continue; if (q.punta && !q.m.geometry.attributes.aFilo) studiaLama(q.m.geometry, q.pezzo.da, q.punta); /* l'arma ha cambiato livello di dettaglio */ const ora = q.m.material as THREE.MeshStandardMaterial, nudo = senzaBagliore(ora), g = si ? (q.pezzo.arma ? this.arma : this.armatura) : null, vuole = g ? lucida(nudo, g, this.regno, q.pezzo, this.vive, this.proprio ?? '') : nudo; if (vuole !== ora) q.m.material = vuole;
     }
     this.acceso = si;
   }
+  /** quanti punti hanno le lame, tutte insieme */ get puntiLama() { let n = 0; for (const f of this.lame) n += f.studio.punti.length; return n; }
   /** dove sta adesso un punto della lama o dell'armatura */
-  punto(arma: boolean, i: number, su: THREE.Vector3, orlo = false) { if (arma) return this.lama ? su.copy(this.lama.studio.punti[i % this.lama.studio.punti.length]).applyMatrix4(this.lama.m.matrixWorld) : null; const l = orlo ? this.orli : this.corpo, p = l[i % Math.max(1, l.length)], o = p && this.chi.ossa?.get(p.osso); return o ? su.copy(p.p).applyMatrix4(o.matrixWorld) : null; }
+  punto(arma: boolean, i: number, su: THREE.Vector3, orlo = false) { if (arma) { const f = this.lame[i % Math.max(1, this.lame.length)]; return f && siVede(f.m) ? su.copy(f.studio.punti[Math.floor(i / this.lame.length) % f.studio.punti.length]).applyMatrix4(f.m.matrixWorld) : null; } const l = orlo ? this.orli : this.corpo, p = l[i % Math.max(1, l.length)], o = p && this.chi.ossa?.get(p.osso); return o ? su.copy(p.p).applyMatrix4(o.matrixWorld) : null; }
 }
 
 export class Potenziamenti {
@@ -361,7 +369,7 @@ export class Potenziamenti {
   private postoVuoto() { for (let k = 0; k < 8; k++) { const c = this.stelle[(this.prossima = (this.prossima + 1) % this.stelle.length)]; if (!c.di) return c; } return null; }
   private nasce(b: Bagliore, arma: boolean, s: Strato, t: number, sola: boolean, spinta = 0, fiamma = false) {
     const q = this.postoVuoto(); if (!q) return; // tutto occupato: una stella in meno, mai uno scatto
-    const quanti = arma ? b.lama?.studio.punti.length ?? 0 : fiamma || (sola && s.brucia) ? b.orli.length : b.corpo.length; if (!quanti) return; q.punto = Math.floor(Math.random() * quanti); if (!b.punto(arma, q.punto, m0, fiamma || (sola && s.brucia > 0))) return; q.fiamma = fiamma;
+    const quanti = arma ? b.puntiLama : fiamma || (sola && s.brucia) ? b.orli.length : b.corpo.length; if (!quanti) return; q.punto = Math.floor(Math.random() * quanti); if (!b.punto(arma, q.punto, m0, fiamma || (sola && s.brucia > 0))) return; q.fiamma = fiamma;
     q.di = b; q.arma = arma; q.da = t; q.sola = sola; q.giro = caso(-0.22, 0.22); q.punte = sola ? 0.25 : s.punte; q.vivo = Math.random(); q.vita = sola ? caso(0.7, 1.3) : caso(0.34, 0.6); if (fiamma) q.vita = caso(0.3, 0.55); q.grande = fiamma ? caso(0.05, 0.1) * (arma ? 0.8 : 1) : sola ? s.grande * caso(0.26, 0.48) : s.grande * caso(0.6, 1.1) * (1 + spinta * 0.35);
     q.x = m0.x + caso(-0.02, 0.02); q.y = m0.y; q.z = m0.z + caso(-0.02, 0.02); q.vx = caso(-0.12, 0.12); q.vy = caso(0.3, 0.7); q.vz = caso(-0.12, 0.12);
   }
@@ -370,7 +378,7 @@ export class Potenziamenti {
     const q = this.postoVuoto(); if (!q) return; m0.setFromMatrixPosition(b.chi.radice.matrixWorld); const a = Math.random() * 6.283, cx = Math.cos(a), cz = Math.sin(a), via = g === 9, misura = Math.random() ** 2.2;
     q.di = b; q.arma = arma; q.da = t; q.sola = true; q.fiamma = false; q.giro = caso(-0.3, 0.3); q.punte = Math.random() < 0.08 ? s.punte : 0.1; q.vivo = Math.random(); q.vita = caso(0.9, 2); q.grande = s.grande * (q.punte > 0.2 ? caso(0.8, 1.1) : 0.32 + 0.95 * misura);
     const f = via ? caso(0.1, 0.34) : caso(-0.04, 0.04), g1 = via ? 0.05 : caso(0.06, 0.2); q.vx = cx * f - cz * g1; q.vz = cz * f + cx * g1; q.vy = via ? caso(0.18, 0.66) : caso(0.06, 0.26);
-    const n = arma ? b.lama?.studio.punti.length ?? 0 : b.corpo.length; if (n && (arma || Math.random() < (via ? 0.62 : 0.4)) && b.punto(arma, Math.floor(Math.random() * n), m1)) { const r = caso(0.03, arma ? 0.12 : 0.18); q.x = m1.x + cx * r; q.y = m1.y + caso(-0.08, 0.1); q.z = m1.z + cz * r; return; } // dal metallo: bracciali, petto, gambe, lama
+    const n = arma ? b.puntiLama : b.corpo.length; if (n && (arma || Math.random() < (via ? 0.62 : 0.4)) && b.punto(arma, Math.floor(Math.random() * n), m1)) { const r = caso(0.03, arma ? 0.12 : 0.18); q.x = m1.x + cx * r; q.y = m1.y + caso(-0.08, 0.1); q.z = m1.z + cz * r; return; } // dal metallo: bracciali, petto, gambe, lama
     const alto = Math.random() ** 0.8 * 1.95, r = via ? caso(0.2, 0.42) : caso(0.32, 0.72), lato = alto > 1.4 && alto < 1.85 ? Math.max(r, 0.4) : r; q.x = m0.x + cx * lato; q.y = m0.y + alto + 0.03; q.z = m0.z + cz * lato;
   }
   private scrivi(x: number, y: number, z: number, w: number, c: THREE.Color, alfa: number, ax: number, ay: number, az: number, tipo: number, bx: number, by: number, bz: number, bw: number) {
@@ -382,6 +390,18 @@ export class Potenziamenti {
     m1.setFromMatrixPosition(b.chi.radice.matrixWorld); if (Math.abs(m1.x - b.fermoX) + Math.abs(m1.z - b.fermoZ) > 0.03) { b.fermoX = m1.x; b.fermoZ = m1.z; b.fermoDa = t; } const e = Math.min(1, (t - b.fermoDa - RUNE.dopo) / 0.8); if (e <= 0) return;
     const h = this.altezza; if (h) { const d = 0.5; m2.set(h(m1.x - d, m1.z) - h(m1.x + d, m1.z), 2 * d, h(m1.x, m1.z - d) - h(m1.x, m1.z + d)).normalize(); } else m2.set(0, 1, 0); if (m2.y < 0.8) return;
     this.scrivi(m1.x, m1.y, m1.z, RUNE.raggio * (0.85 + 0.15 * e), RUNE[b.regno], RUNE.luce * e * k, m2.x, m2.y, m2.z, 4, 0, 0, 0, b.regno === 'umbrar' ? 1 : 0);
+  }
+  /** l'alone di una lama e la piccola scia che lascia quando si muove */
+  private aloni(b: Bagliore, f: Ferro, s: Strato, g: Grado, c: Tinta, l: number, k: number, dt: number, t: number) {
+    // alone: dalla guardia alla punta, segue la curva della lama
+    const { pezzo, punta, curva } = f.studio, M = f.m.matrixWorld; m0.copy(pezzo.da).applyMatrix4(M); m1.copy(punta).applyMatrix4(M).sub(m0); m2.copy(curva).transformDirection(M).multiplyScalar(curva.length() * M.getMaxScaleOnAxis());
+    const st = f.storia, passato = t - f.storiaDa; if (passato > 0.005 && passato < 0.3) f.corsa += (Math.min(30, st[0].b.distanceTo(m3.copy(m0).add(m1)) / passato) - f.corsa) * Math.min(1, dt * 14);
+    const calmo = 1 / (1 + f.corsa / 4); // più la lama corre, più l'alone si fa sottile: niente nastri di luce nei colpi
+    const respiro = 0.86 + 0.14 * Math.sin(t * 2.3 + b.resto[0]), largo = (0.13 + 0.07 * s.alone + 0.07 * l) * Math.min(1, Math.max(0.42, m1.length() / 0.85)), /* un pugnale ha un alone da pugnale */ forza = (s.alone * respiro + l * 0.45) * k * calmo, nastro = (w: number, a: number) => this.scrivi(m0.x, m0.y, m0.z, w, tinta, a, m1.x, m1.y, m1.z, 1, m2.x, m2.y, m2.z, b.resto[0]);
+    tinta.copy(c.vivo).lerp(c.cuore, g === 9 ? 0 : 0.2); nastro(largo, forza); if (g === 9) { tinta.copy(c.cuore); nastro(largo * 0.5, forza * 0.5); } // a +9 due aloni, la brace fuori e il caldo dentro: si legge sulla terra chiara e contro il cielo
+    // piccola scia: l'alone di un attimo fa, solo se la lama si muove davvero ma non durante i tagli, che hanno la loro
+    for (let j = 0; j < s.scia; j++) { const v = st[j], passo = v.b.distanceTo(m2.copy(m0).add(m1)); if (passo < 0.03 || passo > 0.6) continue; tinta.copy(c.vivo); this.scrivi(v.a.x, v.a.y, v.a.z, 0.09, tinta, 0.28 * k * calmo * Math.min(1, passo * 7) * (1 - passo / 0.6) / (j + 1), v.b.x - v.a.x, v.b.y - v.a.y, v.b.z - v.a.z, 1, 0, 0, 0, 0); }
+    if (t - f.storiaDa > 0.04) { f.storiaDa = t; const u = st.pop()!; u.a.copy(m0); u.b.copy(m0).add(m1); st.unshift(u); }
   }
   /** a ogni fotogramma, quando i corpi sono al loro posto */
   aggiorna(dt: number, t: number, camera: THREE.Camera) {
@@ -396,16 +416,7 @@ export class Potenziamenti {
         const h = arma ? 7 : 6; for (b.resto[h] += dt * s.aria * this.q.aria * folta * k * this.stretta; b.resto[h] >= 1; b.resto[h]--) this.polvere(b, s, g, t, arma);
         const l = b.lampo(t, arma); if (l > 0) while (b.lanci < LAMPO_STELLE * Math.min(1, (t - b.lampoDa) / (LAMPO * 0.45))) { b.lanci++; this.nasce(b, arma, s, t, b.lanci % 3 === 0, 1); }
         if (!arma && s.corna && this.q.fermi) this.fissi(b, s.corna, k, t, c);
-        if (!arma || !b.lama || !this.q.fermi || (!s.alone && l <= 0)) continue;
-        // alone: dalla guardia alla punta, segue la curva della lama
-        const { pezzo, punta, curva } = b.lama.studio, M = b.lama.m.matrixWorld; m0.copy(pezzo.da).applyMatrix4(M); m1.copy(punta).applyMatrix4(M).sub(m0); m2.copy(curva).transformDirection(M).multiplyScalar(curva.length() * M.getMaxScaleOnAxis());
-        const st = b.storia, passato = t - b.storiaDa; if (passato > 0.005 && passato < 0.3) b.corsa += (Math.min(30, st[0].b.distanceTo(m3.copy(m0).add(m1)) / passato) - b.corsa) * Math.min(1, dt * 14);
-        const calmo = 1 / (1 + b.corsa / 4); // più la lama corre, più l'alone si fa sottile: niente nastri di luce nei colpi
-        const respiro = 0.86 + 0.14 * Math.sin(t * 2.3 + b.resto[0]), largo = 0.13 + 0.07 * s.alone + 0.07 * l, forza = (s.alone * respiro + l * 0.45) * k * calmo, nastro = (w: number, f: number) => this.scrivi(m0.x, m0.y, m0.z, w, tinta, f, m1.x, m1.y, m1.z, 1, m2.x, m2.y, m2.z, b.resto[0]);
-        tinta.copy(c.vivo).lerp(c.cuore, g === 9 ? 0 : 0.2); nastro(largo, forza); if (g === 9) { tinta.copy(c.cuore); nastro(largo * 0.5, forza * 0.5); } // a +9 due aloni, la brace fuori e il caldo dentro: si legge sulla terra chiara e contro il cielo
-        // piccola scia: l'alone di un attimo fa, solo se la lama si muove davvero ma non durante i tagli, che hanno la loro
-        for (let j = 0; j < s.scia; j++) { const v = st[j], passo = v.b.distanceTo(m2.copy(m0).add(m1)); if (passo < 0.03 || passo > 0.6) continue; tinta.copy(c.vivo); this.scrivi(v.a.x, v.a.y, v.a.z, 0.09, tinta, 0.28 * k * calmo * Math.min(1, passo * 7) * (1 - passo / 0.6) / (j + 1), v.b.x - v.a.x, v.b.y - v.a.y, v.b.z - v.a.z, 1, 0, 0, 0, 0); }
-        if (t - b.storiaDa > 0.04) { b.storiaDa = t; const u = st.pop()!; u.a.copy(m0); u.b.copy(m0).add(m1); st.unshift(u); }
+        if (!arma || !this.q.fermi || (!s.alone && l <= 0)) continue; for (const f of b.lame) if (siVede(f.m)) this.aloni(b, f, s, g, c, l, k, dt, t);
       }
     }
     this.stretta = chiede > this.q.posti * 0.8 ? (this.q.posti * 0.8) / chiede : 1; // folla: ne hanno tutti un po' meno
