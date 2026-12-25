@@ -10,6 +10,8 @@ import { bagliore, C, type Colpo, cornice, erba, ferite, galleggiante, L, lotta,
 import type { Costruttore } from './telaio.ts';
 
 const FOGLIO = `
+/* mentre si pesca, si scava o si coglie restano la propria vita, il cerchio e Smetti: tutto il resto torna alla fine, o al primo colpo preso */
+.in-mano>.hud>*:not(.io),.in-mano>*:not(.hud,.mano,.finestre,.scheda-volante,.chiuso){visibility:hidden!important;pointer-events:none!important}.in-mano>.hud>*:not(.io) *,.in-mano>*:not(.hud,.mano,.finestre,.scheda-volante,.chiuso) *{visibility:hidden!important;pointer-events:none!important}
 .mano{position:absolute;z-index:16;left:50%;top:50%;transform:translate(-50%,-46%);display:none;justify-items:center;gap:7u;pointer-events:none;text-align:center}
 .mano.si{display:grid}.mano canvas{width:316u;height:316u;touch-action:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 5u 16u #000c)}
 .mano p{margin:0;padding:3u 14u;font:600 18u Cinzel,serif;color:#fff0c8;background:#120d0ad0;text-shadow:0 1u 3u #000}.mano p.allarme{color:#ffb347;font-size:26u}
@@ -86,7 +88,7 @@ export const mestieri: Costruttore = (cx, f, dati = 'pesca') => {
 export function creaMani(cx: Contesto) {
   stile(); const tela = el('canvas'), scritta = el('p'), riempi = el('i'), presa = el('div', 'presa', riempi), colpetti = el('div', 'battute'), n = el('div', 'mano', tela, scritta, presa, colpetti, bottone(t('mestiere.smetti'), () => cx.invia({ t: 'mestiere', fai: 'smetti' }))), carta = el('div', 'pescato targa'), x = tela.getContext('2d')!; tela.width = tela.height = L; cx.radice.append(n, carta);
   let pesca: StatoPesca | null = null, scavo: StatoScavo | null = null, pronto = 0, daPronto = 0, lenza = 0, verso: number | null = null, mandato: number | null = null, mandatoA = 0, ultima = 0, colpito = -1, cartaFino = 0, dentro = 0, colpi: Colpo[] = [], che = '', pianta: HTMLCanvasElement | null = null;
-  const via = () => { pesca = scavo = null; pronto = 0; verso = null; for (const k of [n, presa, colpetti]) classe(k, 'si', false); };
+  const via = () => { pesca = scavo = null; pronto = 0; verso = null; for (const k of [n, presa, colpetti]) classe(k, 'si', false); classe(cx.radice, 'in-mano', false); };
   const dove = (e: PointerEvent) => { const r = tela.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1] as const; };
   function punta(e: PointerEvent) { const [a, b] = dove(e); if (Math.hypot(a, b) > 0.12) verso = Math.atan2(a, -b); }
   function pallini() { if (!scavo) return; colpetti.replaceChildren(...Array.from({ length: scavo.su }, (_, i) => el('i', colpi[i] ? (colpi[i]!.bene ? 'bene' : 'male') : i === scavo!.n ? 'ora' : ''))); }
@@ -125,7 +127,7 @@ export function creaMani(cx: Contesto) {
       if (e.pesca) { if (e.pesca.fase === 'lotta') { lenza = e.pesca.lenza ?? 0; verso = mandato = null; dentro = 0; } else if (e.pesca.fase === 'abbocca' && cx.tocco && cx.imp.vibra) navigator.vibrate?.(60); via(); prepara('cornice', 'acqua', 'galleggiante'); pesca = e.pesca; }
       else if (e.scavo) { const primo = !scavo; via(); scavo = e.scavo; if (primo) { colpi = []; colpito = -1; che = modello?.replace(/^vena_/, '') ?? ''; prepara('cornice', che || 'rame'); } for (let k = 0; k < scavo.n; k++) colpi[k] ??= { x: 9, y: 9, bene: false, quando: -99 }; classe(colpetti, 'si', true); pallini(); }
       else if (e.pronto) { via(); prepara('cornice'); che = modello?.replace(/^erba_/, '') ?? ''; pianta = null; pronto = e.pronto; daPronto = ora; }
-      if (e.pesca || e.scavo || e.pronto) { classe(n, 'si', true); classe(carta, 'si', false); disegna(ora, 0); return; }
+      if (e.pesca || e.scavo || e.pronto) { classe(n, 'si', true); classe(cx.radice, 'in-mano', true); classe(carta, 'si', false); disegna(ora, 0); return; }
       if (!e.fine) return; via(); colpito = -1; const { motivo, preso } = e.fine; if (motivo) cx.avviso(t(haMotivo(motivo)), 'cattivo');
       if (preso) { const raro = preso.tesoro && t('mestiere.tesoro', { nome: nomeDi(preso.tesoro) }); carta.replaceChildren(el('div', 'ico', copia(iconaDi(preso.cosa, 0, 120))), el('b', '', preso.quanti > 1 ? t('mestiere.preso', { nome: nomeDi(preso.cosa), n: preso.quanti }) : nomeDi(preso.cosa)), el('span', '', preso.cm ? t('mestiere.misura', { cm: preso.cm }) : ''), el('em', '', preso.record ? t('mestiere.record') : preso.doppio ? t('mestiere.doppio') : ''), el('em', 'raro', raro || '')); classe(carta, 'si', true); cartaFino = ora + RESTA; }
     },

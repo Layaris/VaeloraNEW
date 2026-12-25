@@ -11,11 +11,12 @@ from trama import hx, mix
 def _mod(n, f): s = importlib.util.spec_from_file_location(n, os.path.join(QUI, f)); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
 sc, sp_ = _mod('sciabola', '../sciabola/ricetta.py'), _mod('spadone', '../spadone/ricetta.py')
 pittura.RAMPE['argento'] = ('#090A0A', '#23282A', '#5A6362', '#A0A5A2'); pittura.ARGENTO['argento'] = '#E2E6E2'      # lo stesso argento brunito degli abiti (personaggi/ninja/pittura.py)
-GUARDIA, PUNTA = .064, .350
-def _c(P, n=30): q = curva([(x, z, 0) for x, z in P], n); return q[:, :2]
+GUARDIA, PUNTA = .064, .395
+K = PUNTA / .350      # la forma è disegnata su 35 cm; dalla visuale di gioco la lama si perdeva dietro il corpo: il 13% più lunga, larga uguale
+def _c(P, n=30): q = curva([(x, z * K, 0) for x, z in P], n); return q[:, :2]
 # contorno (verso il filo, lungo la lama dalla guardia): il dorso rientra e poi si slancia, il filo ha la pancia alta
-dorso = _c([(-.0165, 0), (-.0150, .060), (-.0120, .130), (-.0125, .200), (-.0205, .270), (-.0370, .325), (-.0480, PUNTA)])
-filo = _c([(.0165, 0), (.0150, .040), (.0170, .100), (.0240, .170), (.0270, .225), (.0200, .280), (-.0060, .325), (-.0480, PUNTA)])
+dorso = _c([(-.0165, 0), (-.0150, .060), (-.0120, .130), (-.0125, .200), (-.0205, .270), (-.0370, .325), (-.0480, .350)])
+filo = _c([(.0165, 0), (.0150, .040), (.0170, .100), (.0240, .170), (.0270, .225), (.0200, .280), (-.0060, .325), (-.0480, .350)])
 bordi = lambda s, L: (np.minimum(np.interp(s, [0, .2, PUNTA - .05, PUNTA], [.0060, .0075, .0080, 0]), L * .3), np.minimum(np.interp(s, [0, .1, .22, PUNTA - .05, PUNTA], [.0085, .0110, .0150, .0130, 0]), L * .42))
 def lama(n):
     s = np.concatenate([np.linspace(.006, PUNTA - .030, n), [PUNTA - .016, PUNTA - .006, PUNTA]]); a, b = np.interp(s, dorso[:, 1], dorso[:, 0]), np.interp(s, filo[:, 1], filo[:, 0]); L = b - a; bd, bf = bordi(s, L); sp = np.interp(s, [0, .22, PUNTA], [.0042, .0034, .0003])
