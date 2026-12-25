@@ -7,6 +7,12 @@ import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { statSync, readFileSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]); const [cosa, lav, modello] = process.argv.slice(2), ARMA = process.env.ARMA ?? ''; const R = fileURLToPath(new URL('../../../../', import.meta.url)), P = R + 'apps/client/public/modelli/personaggi/';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+/** le dita si muovono poco: si tengono solo gli istanti che servono, con un errore sotto il grado */
+const DITA = /^(index|middle|ring|pinky|thumb)_/;
+function pochi(v, n, tol = 0.007) {
+  const tieni = new Set([0, n - 1]); const taglia = (a, b) => { let peggio = 0, dove = -1; for (let i = a + 1; i < b; i++) { const w = (i - a) / (b - a); let e = 0; for (let k = 0; k < 4; k++) e = Math.max(e, Math.abs(v[i * 4 + k] - (v[a * 4 + k] * (1 - w) + v[b * 4 + k] * w))); if (e > peggio) { peggio = e; dove = i; } } if (peggio > tol) { tieni.add(dove); taglia(a, dove); taglia(dove, b); } };
+  taglia(0, n - 1); return [...tieni].sort((a, b) => a - b);
+}
 if (cosa === 'ossa') {
   const d = await io.read(modello ?? P + 'guerriero_l2.glb'); const o = {};
   for (const j of d.getRoot().listSkins()[0].listJoints()) { const p = j.getParentNode()?.getName(); o[j.getName()] = { p: p === 'scheletro' ? null : p, t: j.getWorldTranslation(), q: j.getWorldRotation(), lt: j.getTranslation(), lq: j.getRotation() }; }
@@ -16,7 +22,7 @@ if (cosa === 'ossa') {
   for (const n of usate) sc.addChild((nodi[n] = d.createNode(n).setTranslation(S[n].lt).setRotation(S[n].lq)));
   for (const [nome, m] of Object.entries(J)) {
     const a = d.createAnimation(nome); const T = d.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: m.n }, (_, i) => i / m.fps)).setBuffer(b); const B = m.ossa.length;
-    const canale = (n, dove, tipo, v) => { const s = d.createAnimationSampler().setInput(T).setOutput(d.createAccessor().setType(tipo).setArray(v).setBuffer(b)).setInterpolation('LINEAR'); a.addSampler(s).addChannel(d.createAnimationChannel().setTargetNode(nodi[n]).setTargetPath(dove).setSampler(s)); };
+    const canale = (n, dove, tipo, v) => { let t = T; if (DITA.test(n)) { const k = pochi(v, m.n); t = d.createAccessor().setType('SCALAR').setArray(Float32Array.from(k, (i) => i / m.fps)).setBuffer(b); v = Float32Array.from(k.flatMap((i) => [...v.subarray(i * 4, i * 4 + 4)])); } const s = d.createAnimationSampler().setInput(t).setOutput(d.createAccessor().setType(tipo).setArray(v).setBuffer(b)).setInterpolation('LINEAR'); a.addSampler(s).addChannel(d.createAnimationChannel().setTargetNode(nodi[n]).setTargetPath(dove).setSampler(s)); };
     m.ossa.forEach((n, j) => { const v = new Float32Array(m.n * 4); for (let i = 0; i < m.n; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = m.q[(i * B + j) * 4 + k]; canale(n, 'rotation', 'VEC4', v); }); canale('pelvis', 'translation', 'VEC3', Float32Array.from(m.p));
   }
   await d.transform(resample({ tolerance: 2e-4 }), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); const uscita = P + `guerriero_mosse${ARMA && '_' + ARMA}.glb`; await io.write(uscita, d);
