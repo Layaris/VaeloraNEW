@@ -45,7 +45,7 @@ Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chi
 | Finestra | Contenuto essenziale |
 |---|---|
 | Personaggio | modello 3D da girare, 9+5 posti, statistiche con spiegazione al tocco, tetti raggiunti, preset |
-| Abilità | due rami, grado, libri letti e tempo alla prossima lettura, varianti, breve anteprima animata |
+| Abilità | due rami, grado, passi fatti, quante volte riesce una lettura e tempo alla prossima, varianti, breve anteprima animata |
 | Borsa | 4 pagine 5 x 9, ordina, filtra, confronta, blocca |
 | Mappa | mondo e zona, filtri, tocco per andare, compagni, calendario dei capi |
 | Missioni | storia, cacce, bacheca, settimanali, "portami lì" |

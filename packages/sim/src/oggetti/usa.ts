@@ -10,9 +10,9 @@ import { type Esito, no, privato } from './privato.ts';
 
 const A = DATI.regole.abilita, G = A.gradi, P = A.pietraDelRicordo;
 const ATTESA = A.lettura.attesaOrePerAbilita * 3600;
-/** "10 libri di quell'abilità", "10 Pietre del Ricordo" */
+/** "10 letture riuscite di quell'abilità", "10 Pietre del Ricordo" */
 const quanti = (come: string) => Number(/\d+/.exec(come)![0]);
-const LIBRI = { C: { poi: 'B', servono: quanti(G.B.come), livello: G.B.livelloMinimo }, B: { poi: 'A', servono: quanti(G.A.come), livello: G.A.livelloMinimo } } as const;
+const LIBRI = { C: { poi: 'B', servono: quanti(G.B.come), livello: G.B.livelloMinimo, riesce: A.lettura.riuscita.B }, B: { poi: 'A', servono: quanti(G.A.come), livello: G.A.livelloMinimo, riesce: A.lettura.riuscita.A } } as const;
 const PIETRE_S = quanti(G.S.come);
 /** "dopo 2 fallimenti di fila la successiva riesce sempre" */
 const FALLITE_MASSIMO = Number(/\d+/.exec(P.protezione)![0]);
@@ -32,7 +32,7 @@ const TONICI = new Map(DATI.oggetti.consumabili.flatMap((c) => {
 const famiglia = (id: string) => id.split('_')[0];
 
 export function creaUso(m: Mondo) {
-  /** ricopia nello stato visibile i libri letti e l'attesa, questa sull'orologio di gioco */
+  /** ricopia nello stato visibile i passi fatti con i libri e l'attesa, questa sull'orologio di gioco */
   function mostraLibri(e: Entita, v: StatoAbilita) {
     const finoA = privato(e).letture?.[v.id] ?? 0, n = lavoro(e).libri[v.id] ?? 0;
     if (n) v.libri = n; else delete v.libri;
@@ -46,6 +46,7 @@ export function creaUso(m: Mondo) {
   }
   const abilita = (e: Entita, id: string | undefined) => e.g!.stato.abilita.find((a) => a.id === id && a.livello > 0);
 
+  /** una lettura può fallire: il caso lo decide qui il generatore del mondo */
   function libro(e: Entita, o: Oggetto): Esito {
     const v = abilita(e, voceCatalogo(o.id).abilita), mio = privato(e); if (!v) return no('non_tua');
     const g = v.grado === 'C' || v.grado === 'B' ? LIBRI[v.grado] : null; if (!g) return no(v.grado ? 'massimo' : 'grado');
@@ -53,8 +54,8 @@ export function creaUso(m: Mondo) {
     const attese = (mio.letture ??= {});
     if ((attese[v.id] ?? 0) > m.adesso()) { if (!mio.incenso) return no('attesa'); delete mio.incenso; }
     attese[v.id] = m.adesso() + ATTESA;
-    avanza(e, v, g.servono, g.poi); mostraLibri(e, v);
-    return { ok: true, dati: { abilita: v.id, libri: v.libri ?? 0, grado: v.grado } };
+    const riuscito = m.caso.prova(g.riesce); if (riuscito) avanza(e, v, g.servono, g.poi); mostraLibri(e, v);   // andata male: il libro e l'attesa vanno lo stesso, i passi restano (docs/03.3)
+    return { ok: true, dati: { abilita: v.id, riuscito, libri: v.libri ?? 0, grado: v.grado } };
   }
   function ricordo(e: Entita, id: string | undefined): Esito {
     const st = e.g!.stato, v = abilita(e, id), mio = privato(e); if (!v) return no('non_tua');

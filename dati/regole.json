@@ -35,11 +35,11 @@
     "livelloMinimo": 11
    },
    "B": {
-    "come": "10 libri di quell'abilità",
+    "come": "10 letture riuscite di quell'abilità",
     "livelloMinimo": 25
    },
    "A": {
-    "come": "altri 10 libri di quell'abilità",
+    "come": "altre 10 letture riuscite di quell'abilità",
     "livelloMinimo": 45
    },
    "S": {
@@ -48,7 +48,8 @@
    }
   },
   "lettura": {
-   "riuscita": 1.0,
+   "_nota": "docs/03.3, approvato da Daniele il 25/12/2026. Probabilità di riuscita verso il grado indicato. Il libro si consuma sempre, i passi e il grado non scendono mai",
+   "riuscita": { "B": 0.7, "A": 0.5 },
    "attesaOrePerAbilita": 8,
    "saltaAttesa": "Incenso della Mente Lucida (solo dal gioco, mai a pagamento)"
   },

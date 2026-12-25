@@ -11,7 +11,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 | 3 | Famigli (pet) e fusione | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
-| 6 | Libri: quanti ne servono per salire | B | sì |
+| 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
 | 7 | Bottino delle Pietre sempre migliore | B | sì |
 | 8 | Vendere e scambiare fin dall'inizio | B, poi A | sì |
 | 9 | Il limite del 20% per uccisione | B | sì |
@@ -282,11 +282,17 @@ In corsivo gli élite con un nome.
 ---
 
 ## 6. Libri: quanti ne servono per salire
-**DA APPROVARE** · Chi: B
+**APPROVATA il 25/12/2026 e NEL GIOCO** · Chi: B
 
-**Com'è adesso**: 10 libri per il grado B e 10 per il grado A, un libro a passo. Riescono sempre. Per 5 abilità circa 100 libri.
-| Versione | Libri per i 10 passi | Per grado | Per 5 abilità, B e A |
-|---|---|---|---|
+Parole di Daniele: "10 e 10 ma che possono fallire e", poi "Per i libri fai come hai detto". La regola è in `docs/03.3`, i numeri in `dati/regole.json` (`abilita.lettura.riuscita`).
+| Verso il grado | Passi | Riesce | Libri in media | 1 su 10 ne usa più di |
+|---|---|---|---|---|
+| B | 10 | 7 volte su 10 | 14,3 | 18 |
+| A | altri 10 | 5 volte su 10 | 20 | 26 |
+
+Il libro si consuma sempre, il passo e il grado non scendono mai. L'attesa di 8 ore per abilità resta e vale anche dopo un fallimento. Per 5 abilità fino ad A servono in media 171 libri (prima 100).
+
+---|---|---|---|
 | Oggi | 1 a passo | 10 | 100 |
 | **B (consigliata, già mostrata a Daniele)** | verso B: 1, 1, 1, 1, 2, 2, 2, 3, 3, 4; verso A il doppio | 20 per B, 40 per A | 300 |
 | A, come là | da 1 a 10 | 55 | 550 |
@@ -513,6 +519,8 @@ Si contano circa 8 libri l'ora (6 dalle Pietre, 2 dai mostri: STIMATO), di class
 | **Versione B** | 3 = 1 | 30 | 90 | 53 |
 | Versione B | 5 = 1 | 42 | 126 | 58 |
 | Da 1 a 10, come là | 5 = 1 | 115 | 230 | 106 |
+
+**Scelta il 25/12: 1 a passo, ma riesce 7 e poi 5 volte su 10.** Con lo stesso conto e il Saggio a 3: 21 ore di caccia per portare tutte e 5 le abilità a B, 51 ad A, circa 31 scambiando metà dei libri. Prima dei libri però comanda il calendario (`docs/03.3`).
 
 Con la versione B il grado A completo arriva verso il livello 55. Col Saggio a 5 chi scambia fa in metà del tempo: è quello che rende vivo il mercato.
 

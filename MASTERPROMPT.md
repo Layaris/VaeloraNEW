@@ -124,7 +124,7 @@ Ogni funzione ha un codice, il capitolo che la spiega e la tappa in cui si costr
 | D1 | Quattro classi | Guerriero, Ninja, Shura, Sciamana, due corpi l'una | 3 | 1-3 |
 | D2 | Otto Vie | scelta al livello 5 con prova, cambio possibile | 3 | 3 |
 | D3 | 40 abilità | 3 attacchi e 2 potenziamenti per Via, più base | 3 | 1-3 |
-| D4 | Gradi C, B, A, S | 10 libri per grado, sempre riusciti; Pietre del Ricordo | 3 | 3 |
+| D4 | Gradi C, B, A, S | 10 letture riuscite per grado (7 su 10 verso B, 5 su 10 verso A); Pietre del Ricordo | 3 | 3 |
 | D5 | Varianti | due per abilità dal grado B | 3 | 3 |
 | D6 | Arte Suprema | una per Via, livello 70, missione propria | 3 | 7 |
 | D7 | Maschere | trasformazioni in mostri, solo contro i mostri | 3 | 7 |
