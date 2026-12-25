@@ -3,11 +3,11 @@ import { soloOmbra } from '../grafica/ombra.ts';
 import { posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import type { Azione } from '@vaelora/protocol';
+import type { Azione, SchedaEntita } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
-export interface Corpo { /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void }
+export interface Corpo { /** solo giocatori: grado di arma e armatura, anche quando cambia in gioco */ aspetto?(a: SchedaEntita['aspetto']): void; /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void }
 interface Tinta { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[] }
 let tinte: Promise<Record<string, Tinta>> | null = null;
 const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r) => r.json()).catch(() => ({})));

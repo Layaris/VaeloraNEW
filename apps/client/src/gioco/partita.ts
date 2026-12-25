@@ -1,7 +1,7 @@
 // La partita vera: tiene insieme simulazione (Worker, server o a passi per i video), regista, interfaccia e suoni.
 // Il proprio personaggio si muove subito qui e manda intenzioni; la simulazione decide danni, bottino e, se serve, corregge.
 import * as THREE from 'three';
-import type { Comando, Evento, IdEntita, StatoGiocatore, Trasporto } from '@vaelora/protocol';
+import type { Comando, Evento, IdEntita, SchedaEntita, StatoGiocatore, Trasporto } from '@vaelora/protocol';
 import type { Audio3D, Interfaccia, VistaMondo } from '../contratti.ts';
 import type { Regista } from './regista.ts';
 
@@ -10,14 +10,15 @@ export interface Io { x: number; y: number; z: number; dir: number }
 export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio: number; /** dal suo centro al muso, verso di noi */ muso: number }
 
 export class Partita {
+  /** arma e armatura del proprio eroe, come le vede il server */ aspettoMio: SchedaEntita['aspetto'];
   io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
   meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private detto = { x: 1e9, z: 1e9 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
-  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
+  constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
   invia(c: Comando) { this.filo.invia(c); }
   private evento(e: Evento) {
     if (e.t === 'benvenuto') { this.io = e.io; this.stato = structuredClone(e.stato); this.morto = e.stato.vita <= 0; this.nuovo = true; this.n = 0; this.lento.clear(); this.mandato = null; }
-    else if (e.t === 'appare' && e.e.id === this.io) { if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
+    else if (e.t === 'appare' && e.e.id === this.io) { this.aspettoMio = e.e.aspetto; this.aiuti.aspetto?.(e.e); if (this.nuovo) { this.nuovo = false; this.aiuti.arriva(e.e.x, e.e.z, e.e.dir); } }
     else if (e.t === 'stato') { if (this.stato) Object.assign(this.stato, e.stato); }
     else if (e.t === 'mossa' && e.chi === this.io) { if (e.mossa.startsWith('base')) this.aiuti.intervallo(e.durata); }
     else if (e.t === 'colpo' && (e.a === this.io || e.da === this.io)) { this.combattimentoFino = this.t + 5; if (e.a === this.io && this.stato) this.stato.vita = e.vita; }

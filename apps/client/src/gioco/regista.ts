@@ -130,12 +130,12 @@ export class Regista {
   /** chi è appena caduto lì vicino: ciò che lascia esce dal suo corpo */
   private caduto(x: number, z: number) { let m: { x: number; z: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
   private appare(s: SchedaEntita) {
-    if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; return; } // stessa entità di nuovo: è cambiato l'aspetto
+    if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; gia.corpo?.aspetto?.(s.aspetto); return; } // stessa entità di nuovo: è cambiato l'aspetto
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
-    else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; if (a.corpo) this.scena.add(a.corpo.radice); }
+    else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; a.corpo?.aspetto?.(s.aspetto); if (a.corpo) this.scena.add(a.corpo.radice); }
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */
   mira(x: number, z: number, dir: number, raggio = 5, arco = 1.05): Attore | null {
