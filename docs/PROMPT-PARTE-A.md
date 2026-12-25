@@ -87,7 +87,7 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - **Quando un branco è sulla mappa, dillo alla B**: toglie `daPosare: true` in `dati/mostri.json` e le Cacce cominciano a chiederlo.
 
 **Corpi: a che punto siamo.** Ci sono tutti e 33, con tre livelli di dettaglio: ai cinque corpi di prima si aggiungono `iena`, `predone`, `predona` e `bruto` (il corpo di ogni specie è in `tinte.json`, campo `modello`, non `modelloBase` dei dati). In `apps/client/src/gioco/creatura.ts` servono quattro cose:
-- **Leggere `grigio` e `chiaro`** di `tinte.json` insieme a `colore`: oggi si perdono, e molte varianti sembrano uguali o troppo chiare. Gli scatti per il voto le hanno già.
+- **`grigio` e `chiaro`**: `fusa.ts` li legge già per il corpo e i pezzi uniti. Mancano in `vesti` di `creatura.ts`, cioè per il pelo trasparente visto da vicino, che resta del colore di prima.
 - **Leggere `attacchi`**: la simulazione manda `attacca1` e `attacca2`, l'elenco dice quale animazione usare (il Morso di Brace balza, gli arcieri tirano).
 - **Iena Ridente**: ogni tanto, da ferma, l'animazione `ululato` è la sua risata (2,8 secondi).
 
