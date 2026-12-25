@@ -1,6 +1,6 @@
 // Dal catalogo all'icona e alla scheda di un oggetto.
 import type { Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { caselleEco, frammentoDi, INCRINATA, prezzoVendita, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
+import { caselleEco, frammentoDi, INCRINATA, prezzoVendita, PROTEZIONI, RARITA, statisticheOggetto, voceCatalogo, type VoceCatalogo } from '@vaelora/shared';
 import { copia, el, decimali, haTesto, num, t, tr } from './dom.ts';
 import { TIPI_MESTIERI } from './icone-mestieri.ts';
 import { iconaOggetto } from './icone-oggetti.ts';
@@ -20,7 +20,7 @@ export const nomeIncisione = (tipo: string, valore?: number) => { const nome = t
 
 /** Che cosa fa, detto al giocatore: i testi scritti per chi progetta (materiali, frammenti) diventano frasi nostre. */
 export function effettoOggetto(v: VoceCatalogo): string {
-  for (const k of ['cosa.' + v.id, 'cosa.' + v.tipo, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k); if (!v.effetto) return '';
+  for (const k of ['cosa.' + v.id, 'cosa.' + v.tipo, 'cosa.' + v.categoria]) if (haTesto(k)) return t(k, { n: PROTEZIONI.sale.fama }); if (!v.effetto) return '';
   const m = /^(.+?)( -)?( ?%)? ([\d.]+)$/.exec(v.effetto); if (v.categoria === 'frammento' && m) return `${m[2] ? '-' : '+'}${decimali(m[4])}${m[3] ? '%' : ''} ${haTesto('cosa_su.' + m[1]) ? t('cosa_su.' + m[1]) : tr(m[1])}`;
   const s = tr(v.effetto); return s[0].toUpperCase() + s.slice(1);
 }
