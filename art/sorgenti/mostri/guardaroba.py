@@ -38,6 +38,10 @@ def saldato(p, giri, k, *spinte):
         if giri: v = liscia(v, f, giri, k)
         v = s(v)
     p.v = v[np.array(b)]; return p
+def pesi_da(p, q, k=6):
+    """Chi sta sopra una stoffa si piega come lei: i pesi si copiano da q, se no a braccio giù la stoffa di sotto bucava."""
+    from mathutils.kdtree import KDTree
+    n = len(q.v); t = KDTree(n); [t.insert(x, i) for i, x in enumerate(q.v)]; t.balance(); V_ = [t.find_n(x, k) for x in p.v]; I = np.array([[h[1] for h in v] for v in V_]); W = 1 / (np.array([[h[2] for h in v] for v in V_]) + .004); W /= W.sum(1, keepdims=True); p.pesi = {o: (np.asarray(w)[I] * W).sum(1) for o, w in q.pesi.items()}; return p
 def oltre(c, t, d, largo=.15):
     """Sul petto e sulla schiena si misura dal centro verso fuori: baveri e colletti incrociati restano tutti sotto."""
     def f(v):
@@ -100,13 +104,13 @@ def cappuccio(c, pz, T, b, nodo='acc_cappuccio', giu=.225, mat_='gua_cappuccio',
     p = te.pezzo('cappuccio', mat_, 2, 2, doppia=True, angolo=180); p.nodo = nodo; p.quanti = quanti[0]; orienta(p, p.v - T.posa(T.cen)); N = c.ossa['neck_01'][1]; k = liscio(N[2] + .015, N[2] + .085, p.v[:, 2]); mescola(p, {'head': k, 'neck_01': (1 - k) * .7, 'spine_03': (1 - k) * .3}); pz.append(p); return p
 def gilet(c, pz, b, zv, nodo='acc_gilet'):
     """Smanicato di pelle foderato di lana, aperto davanti, con due lacci."""
-    n0 = len(pz); g = busto_stoffa(c, 'gilet', 'gua_gilet', zv + .040, zv - .10, .108, off=.031, agio=.0, maniche=.10, passi=0, div=1, lisci=16, colma=60, apre=.088); t = sotto_(pz); fg = lambda v: SN.fuori_guscio(t, v, .009); saldato(g, 1, .5, fg, fg, fg)
-    doppio(g, .006); pesi_corpo(c, g); g.nodo = nodo; g.quanti = 780; pz.append(g); tg = bvh_pezzi(g)
+    n0 = len(pz); g = busto_stoffa(c, 'gilet', 'gua_gilet', zv + .040, zv - .10, .108, off=.031, agio=.0, maniche=-.22, passi=0, div=1, lisci=16, colma=60, apre=.088); t = sotto_(pz); fg = lambda v: SN.fuori_guscio(t, v, .013); ol = oltre(c, t, .014, .12); saldato(g, 1, .5, fg, lambda v: ol(fg(v)), lambda v: ol(fg(v)))
+    doppio(g, .006); pesi_da(g, b); g.nodo = nodo; g.quanti = 780; pz.append(g); tg = bvh_pezzi(g)
     B = [x for x in bordi(Pezzo('b', g.v[:len(g.v) // 2], g.f[:g.nf], g.uv[:len(g.v) // 2], '')) if len(x) > 12]
     for i, x in enumerate(B[:3]):      # la fodera di lana spunta dal bordo
         x = np.array(x); n = max(16, int(np.linalg.norm(np.diff(x, axis=0), axis=1).sum() / .022)); P = curva(x, n, True)[:-1]
         for _ in range(3): P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
-        r = .0072 * (1 + .28 * np.random.RandomState(i).uniform(-1, 1, len(P))); q = tubo(f'vello{i}', P, r, 'gua_vello', ns=5, chiuso=True, dens=1.); q.quanti = 170 if i == 0 else 90; pesi_corpo(c, q); pz.append(q)
+        r = .0072 * (1 + .28 * np.random.RandomState(i).uniform(-1, 1, len(P))); q = tubo(f'vello{i}', P, r, 'gua_vello', ns=5, chiuso=True, dens=1.); q.quanti = 170 if i == 0 else 90; pesi_da(q, b); pz.append(q)
     for z in (zv + .13, zv + .20):
         P = []
         for s in (-1, 1): o = V(*c.centro(z), z); d = norm(V(s * .098, -.11, 0)); P.append(o + d * ((raggio(tg, o, d, ultimo=True, maxd=.3) or .16) + .002))
@@ -116,7 +120,7 @@ def gilet(c, pz, b, zv, nodo='acc_gilet'):
         if p.nome.startswith('vello'): p.nodo = 'acc_gilet_orlo'
 def corazza(c, pz, zv, nodo='acc_corazza', mat_='lamelle', off=.031, su=.10, spess=.007, quanti=880):
     """Petto e schiena di lamelle di ferro ricucite, con la cinta di cuoio in fondo."""
-    n0 = len(pz); z = quote(c); k = busto_stoffa(c, 'corazza', mat_, zv + .085, z['collo'] - su, .125, off=off, agio=0, maniche=-.6, passi=0, div=0, lisci=16, dens=1.15); t = sotto_(pz); ol = oltre(c, t, .012); saldato(k, 1, .5, lambda v: ol(SN.fuori_guscio(t, v, .009)), ol, ol); doppio(k, spess); k.fitta = (k.v, k.f, k.uv); k.quanti = quanti; pz.append(pesi_corpo(c, k)); s = cinta(c, bvh_pezzi(k, *[p for p in pz if p.nome in ('busto', 'dorso')][:0]), 'bordo_corazza', 'gua_cinghia', zv + .108, .040, nu=4, alto=.006); s.quanti = 200; pz.append(pesi_corpo(c, s, ('pelvis', 'spine')))
+    n0 = len(pz); z = quote(c); k = busto_stoffa(c, 'corazza', mat_, zv + .085, z['collo'] - su, .125, off=off, agio=0, maniche=-.6, passi=0, div=0, lisci=16, dens=1.15); t = sotto_(pz); ol = oltre(c, t, .012); saldato(k, 1, .5, lambda v: ol(SN.fuori_guscio(t, v, .009)), ol, ol); doppio(k, spess); k.fitta = (k.v, k.f, k.uv); k.quanti = quanti; pz.append(pesi_da(k, [p for p in pz if p.nome in ('busto', 'dorso')][0])); s = cinta(c, bvh_pezzi(k, *[p for p in pz if p.nome in ('busto', 'dorso')][:0]), 'bordo_corazza', 'gua_cinghia', zv + .108, .040, nu=4, alto=.006); s.quanti = 200; pz.append(pesi_corpo(c, s, ('pelvis', 'spine')))
     return nuovi(pz, n0, nodo)
 def spallacci(c, pz, nodo='acc_spallacci', strati=((.50, .82, .014, .030), (.24, .58, .024, .044), (-.10, .34, .030, .058)), apre=1.45, punta=.06, su=None):
     n0 = len(pz)
