@@ -15,7 +15,7 @@ import { caricaTagli } from './tagli.ts';
 import type { Fattezze } from '@vaelora/protocol';
 import { regnoDi } from './regno.ts';
 import { aspettoDi, Guardaroba, haPesante } from './vesti.ts';
-import { caricaLavori, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
+import { caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
 import { caricaCorredo, corredoPer, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
@@ -55,6 +55,7 @@ const TRACOLLA = new THREE.Matrix4().compose(new THREE.Vector3(-0.02, 1.47, -0.2
 const ABBRACCIO = 0.46, BALLO = 0.92, SFIDA = 2.2, DI_LATO = 0.6;
 /** dove deve stare la cosa su cui si lavora, vista dal corpo: metri davanti e verso sinistra, misurati sulle mosse (dove si chiude la mano, dove batte il ferro). Il corpo ci si accosta, solo a vedersi */
 const POSTO: Record<string, [number, number]> = { coglie: [0.71, -0.07], scava: [1.76, -0.04] };
+/** dove batte la punta del piccone, vista dal corpo: metri avanti, in alto e verso sinistra */ const BATTE = [1.385, 0.63, -0.085] as const;
 const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 /** frenata: velocità, strada minima del corpo dopo il comando, strada e rapidità con cui è disegnata, istanti in cui si piantano i due piedi. Vedi frenata() in movimenti.py */
 /** quanto la sciabola gira nella presa a riposo e al passo, radianti (30 gradi) */
@@ -488,7 +489,7 @@ export class Personaggio {
   // ------------------------------------------------------------ MESTIERI, GESTI, CAVALLO (lavori.ts)
   private lavori: Lavori | null = null; private kit: Kit | null = null; private stadio = 1; private mestiere: { fa: Mestiere | null; fase?: Fase; preso?: boolean } | null = null;
   /** scarto del corpo verso chi si abbraccia o la cosa su cui si lavora: metri nel mondo e radianti. dove: il punto; avanti, lato: dove deve finire davanti al corpo; meta: 1 = ci si incontra a mezza strada */
-  private verso = { x: 0, z: 0, g: 0, mosso: false, dove: null as Punto | null, avanti: 0, lato: 0, meta: false };
+  private verso = { x: 0, z: 0, g: 0, mosso: false, dove: null as Punto | null, avanti: 0, lato: 0, meta: false, /** il piccone: ha trovato il minerale (fra quanto riprova), e di quanto alza o abbassa il colpo */ vena: 0, su: 0 };
   /** quello che succede lavorando (il piccone che batte, l'esca che cade in acqua, gli zoccoli) con il punto nel mondo: per suoni e sbuffi */
   fatto?: (f: FattoLavoro, x: number, y: number, z: number, forza: number) => void;
   private conKit(fai: () => void) {
@@ -507,7 +508,7 @@ export class Personaggio {
    */
   lavora(fa: Mestiere | null, dati: { fase?: Fase; dove?: Punto; preso?: boolean } = {}) {
     if (!fa && !this.mestiere) return; this.mestiere = fa ? { fa, ...dati } : null; const voluto = this.mestiere;
-    this.conKit(() => { if (this.mestiere !== voluto || this.lavori!.inSella) return; const L = this.lavori!; L.prepara(); L.fase = dati.fase ?? 'attesa'; if (fa) { const q = dati.dove && POSTO[fa]; Object.assign(this.verso, { dove: q ? { ...dati.dove } : null, avanti: q ? q[0] : 0, lato: q ? q[1] : 0, meta: false }); } if (fa === 'pesca' && (dati.dove || !this.corso?.nome.startsWith('pesca_'))) L.bersaglio(dati.dove);
+    this.conKit(() => { if (this.mestiere !== voluto || this.lavori!.inSella) return; const L = this.lavori!; L.prepara(); L.fase = dati.fase ?? 'attesa'; if (fa) { const q = dati.dove && POSTO[fa]; Object.assign(this.verso, { dove: q ? { ...dati.dove } : null, avanti: q ? q[0] : 0, lato: q ? q[1] : 0, meta: false, vena: 0, su: 0 }); L.segno = null; } if (fa === 'pesca' && (dati.dove || !this.corso?.nome.startsWith('pesca_'))) L.bersaglio(dati.dove);
       if (/^(morte|caduta)/.test(this.corso?.nome ?? '')) return; const ora = this.corso?.lavoro ? this.corso.nome : '', n = prossima(ora, fa, dati.fase, dati.preso); if (n) this.lavoro(n, n === 'pesca_strappo' ? [24, 22, 20, 20] : undefined); else if (n === '' && ora) { this.smetti(9, [10, 8, 8, 8]); this.pesi.fermo = 1; this.pesi.guardia = 0; } });
   }
   /** Un gesto fra giocatori. con: dove sta l'altro (l'abbraccio si avvicina quanto serve, solo a vedersi). 'seduto' resta finché non si chiama alzati() o ci si muove. */
@@ -572,6 +573,8 @@ export class Personaggio {
   private accosta(n: string, u: number, dt: number) {
     const v = this.verso, S = THREE.MathUtils.smoothstep, d = v.dove, due = n.startsWith('ballo_due'); let a = -1;
     if (d) { if (n === 'abbraccio') a = S(u, 0.02, 0.24) * (1 - S(u, 0.80, 1)); else if (n === 'sfida') a = S(u, 0.02, 0.5) * (1 - S(u, 0.86, 1)); else if (due) a = S(u, 0.01, 0.13) * (1 - S(u, 0.95, 1)); else if (n === 'coglie_giu') a = S(u, 0, 0.75); else if (n === 'coglie') a = 1; else if (n === 'coglie_su') a = 1 - S(u, 0.2, 0.95); }
+    if (d && n === 'scava' && v.vena >= 0 && (v.vena -= dt) <= 0) {      // il minerale scoperto più a portata della punta: il corpo si sposta e il colpo cambia quota perché il ferro batta lì
+      const p = this.radice.position, l = Math.hypot(d.x - p.x, d.z - p.z) || 1, q = this.radice.parent && cercaMinerale(this.radice.parent, d, (d.x - p.x) / l, (d.z - p.z) / l, p.y + BATTE[1]); v.vena = 0.4; if (q) { v.vena = -1; v.avanti = BATTE[0] - q.avanti; v.lato = BATTE[2] - q.lato; v.su = THREE.MathUtils.clamp(q.y - p.y - BATTE[1], -0.24, 0.24); this.lavori!.segno = q.punto; } }
     let x = 0, z = 0, g = 0; if (d && (a >= 0 || n === 'scava')) { const p = this.radice.position, dx = d.x - p.x, dz = d.z - p.z, l = Math.hypot(dx, dz);
       if (l > 0.05) { const b = Math.atan2(dx, dz), s = dx / l, c = dz / l, k = v.meta ? THREE.MathUtils.clamp((l - v.avanti) / 2, -0.35, n === 'sfida' ? 0 : 1.2) : THREE.MathUtils.clamp(l - v.avanti, -0.9, 0.9); x = s * k - c * v.lato; z = c * k + s * v.lato; g = THREE.MathUtils.clamp(Math.atan2(Math.sin(b - this.radice.rotation.y), Math.cos(b - this.radice.rotation.y)), -0.9, 0.9); } }
     const px = v.x, pz = v.z, pg = v.g; if (a >= 0) { v.x = x * a; v.z = z * a; v.g = g * a; } else { const e = 1 - Math.exp(-8 * dt); v.x += (x - v.x) * e; v.z += (z - v.z) * e; v.g += (g - v.g) * e; } if (!n && Math.abs(v.x) + Math.abs(v.z) < 0.002) v.dove = null;
@@ -582,13 +585,11 @@ export class Personaggio {
   private portaMano(k: 'l' | 'r', dove: THREE.Vector3, quanto: number) {
     const b = (this.braccia ??= Object.fromEntries((['l', 'r'] as const).map((q) => [q, { coscia: this.ossa.get('upperarm_' + q)!, stinco: this.ossa.get('lowerarm_' + q)!, piede: this.ossa.get('hand_' + q)! } as Piede])) as Record<'l' | 'r', Piede>)[k], mano = new THREE.Vector3().setFromMatrixPosition(b.piede.matrixWorld), pugno = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_' + k) ?? b.piede).matrixWorld), via = dove.clone().sub(pugno); if (via.length() > 0.45) return; gamba(b, mano.add(via.multiplyScalar(quanto)));
   }
-  /** raccogliendo la destra si chiude sullo stelo; abbracciandosi il braccio stringe; ballando in due le mani stanno unite, esattamente a metà strada */
+  /** raccogliendo la destra si chiude sullo stelo; ballando in due le mani stanno unite, esattamente a metà strada */
   private maniUnite() {
     const c = this.corso, d = this.verso.dove; if (!c?.lavoro || !d) return; const u = c.t / c.durata, S = THREE.MathUtils.smoothstep;
-    if (c.nome === 'coglie') { const w = S(u, 0.05, 0.11) * (1 - S(u, 0.232, 0.262)); if (w > 0) this.portaMano('r', new THREE.Vector3(d.x, d.y + 0.17, d.z), w); return; }
-    if (c.nome === 'abbraccio') {      // il braccio alto si chiude sulla schiena dell'altro, non resta per aria
-      const w = S(u, 0.20, 0.30) * (1 - S(u, 0.70, 0.78)), p = this.radice.position, x = d.x - p.x, z = d.z - p.z, l = Math.hypot(x, z); if (w > 0 && l > 0.05) { const o = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_l') ?? this.ossa.get('hand_l')!).matrixWorld); o.x -= (x / l) * 0.10; o.z -= (z / l) * 0.10; o.y -= 0.045; this.portaMano('l', o, w); } return;
-    }
+    if (c.nome === 'coglie') { const w = S(u, 0.05, 0.11) * (1 - S(u, 0.232, 0.262)); if (w > 0) this.portaMano('r', this.lavori!.stelo(d) ?? new THREE.Vector3(d.x, d.y + 0.17, d.z), w); return; }
+    if (c.nome === 'scava') { const w = this.verso.su * S(u, 0.42, 0.56) * (1 - S(u, 0.84, 1)); if (Math.abs(w) > 0.001) for (const k of ['r', 'l'] as const) { const o = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_' + k) ?? this.ossa.get('hand_' + k)!).matrixWorld); o.y += w; this.portaMano(k, o, 1); } return; }      // la punta scende o sale quanto serve per battere sul minerale
     if (!c.nome.startsWith('ballo_due')) return; const w = S(u, 0.10, 0.155) * (1 - S(u, 0.95, 0.985)); if (w <= 0) return; const libera = 1 - S(u, 0.695, 0.735) * (1 - S(u, 0.87, 0.905)), sola = c.nome === 'ballo_due' ? 'r' : 'l', p = this.radice.position, n = new THREE.Vector3(d.x - p.x, 0, d.z - p.z), l = n.length(); if (l < 0.05) return; n.divideScalar(l);
     const mx = (d.x + p.x) / 2, mz = (d.z + p.z) / 2, su = this.suolo ? (this.suolo(d.x, d.z) - this.suolo(p.x, p.z)) / 2 : 0;
     for (const k of ['l', 'r'] as const) { const q = w * (k === sola ? libera : 1); if (q <= 0) continue; const o = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_' + k) ?? this.ossa.get('hand_' + k)!).matrixWorld), via = (mx - o.x) * n.x + (mz - o.z) * n.z - 0.012; o.addScaledVector(n, via); o.y += su; this.portaMano(k, o, q); }

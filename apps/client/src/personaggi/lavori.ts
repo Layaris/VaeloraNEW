@@ -58,6 +58,41 @@ function faiCiuffo() {
   }
   return ciuffoTipo.clone();
 }
+/** il pezzo con quel nome della cosa del mondo che sta in quel punto: il minerale di una vena, la pianta di un'erba */
+function vicina(mondo: THREE.Object3D, dove: Punto, nome: string): { cosa: THREE.Object3D; m: THREE.Mesh } | null {
+  for (const o of mondo.children) { if (!o.visible || Math.abs(o.position.x - dove.x) > 0.15 || Math.abs(o.position.z - dove.z) > 0.15) continue; const m = o.getObjectByName(nome) as THREE.Mesh | undefined; if (m?.isMesh) return { cosa: o, m }; } return null;
+}
+/** Il rametto da cogliere: una cima della pianta con le sue foglie, staccata dalla stessa forma. presa: dove si chiude il pugno, misurato dal piede della pianta. senza: la pianta a cui manca. */
+interface Rametto { presa: THREE.Vector3; ramo: THREE.BufferGeometry; senza: THREE.BufferGeometry }
+interface Analisi { v: Float32Array; pezzi: { t: number[]; x: number; y: number; z: number; su: number; giu: number }[]; alta: number; fatti: Map<number, Rametto> }
+const piante = new WeakMap<THREE.BufferGeometry, Analisi>();
+function analizza(g: THREE.BufferGeometry, m: THREE.Matrix4): Analisi {
+  let q = piante.get(g); if (q) return q; const P = g.attributes.position as THREE.BufferAttribute, I = g.index!, v = new Float32Array(P.count * 3), su = Array.from({ length: P.count }, (_, i) => i), capo = (i: number) => { while (su[i] !== i) i = su[i] = su[su[i]]; return i; }, uguali = new Map<string, number>(); let alta = 0;
+  for (let i = 0; i < P.count; i++) { a.fromBufferAttribute(P, i).applyMatrix4(m).toArray(v, i * 3); alta = Math.max(alta, a.y); const k = `${Math.round(a.x * 2000)},${Math.round(a.y * 2000)},${Math.round(a.z * 2000)}`, j = uguali.get(k); if (j === undefined) uguali.set(k, i); else su[capo(i)] = capo(j); }
+  for (let t = 0; t < I.count; t += 3) { su[capo(I.getX(t))] = capo(I.getX(t + 1)); su[capo(I.getX(t + 1))] = capo(I.getX(t + 2)); }
+  const per = new Map<number, Analisi['pezzi'][number]>(); for (let t = 0; t < I.count; t += 3) { const k = capo(I.getX(t)); let e = per.get(k); if (!e) per.set(k, (e = { t: [], x: 0, y: 0, z: 0, su: -9, giu: 9 })); e.t.push(t); for (let j = 0; j < 3; j++) { const i = I.getX(t + j) * 3; e.x += v[i]; e.y += v[i + 1]; e.z += v[i + 2]; e.su = Math.max(e.su, v[i + 1]); e.giu = Math.min(e.giu, v[i + 1]); } }
+  for (const e of per.values()) { const n = e.t.length * 3; e.x /= n; e.y /= n; e.z /= n; } q = { v, pezzi: [...per.values()], alta, fatti: new Map() }; piante.set(g, q); return q;
+}
+/** la cima più vicina a (x, z), viste dal piede della pianta: si tiene al 45% dell'altezza, con il gambo fino a lì e le foglie attorno */
+export function staccaRametto(g: THREE.BufferGeometry, m: THREE.Matrix4, x: number, z: number): Rametto {
+  const q = analizza(g, m), { v, pezzi, alta } = q; let cima = 0, meglio = 9; for (const [i, e] of pezzi.entries()) { if (e.su < alta * 0.72) continue; const d = Math.hypot(e.x - x, e.z - z); if (d < meglio) { meglio = d; cima = i; } } const gia = q.fatti.get(cima); if (gia) return gia;
+  const C = pezzi[cima], y = alta * 0.45, I = g.index!, mezzo = (t: number, o: THREE.Vector3) => { o.set(0, 0, 0); for (let j = 0; j < 3; j++) { const i = I.getX(t + j) * 3; o.x += v[i] / 3; o.y += v[i + 1] / 3; o.z += v[i + 2] / 3; } return o; };
+  // il gambo: il pezzo alto che passa dalla presa e arriva più vicino alla cima; se non c'è, si scende dritti
+  const cy = (y + C.su) / 2; let bx = C.x, bz = C.z, vicino = 0.12; for (const e of pezzi) { if (e.giu > y || e.su < y + (C.su - y) * 0.5) continue; let sx = 0, sz = 0, n = 0, ux = 0, uz = 0, un = 0; for (const t of e.t) { mezzo(t, a); if (Math.abs(a.y - y) < alta * 0.1) { sx += a.x; sz += a.z; n++; } if (a.y > cy) { ux += a.x; uz += a.z; un++; } } if (!n) continue; const d = un ? Math.hypot(ux / un - C.x, uz / un - C.z) : Math.hypot(sx / n - C.x, sz / n - C.z); if (d < vicino) { vicino = d; bx = sx / n; bz = sz / n; } }
+  const largo = alta * 0.2, asse = (o: { x: number; y: number; z: number }) => { const k = Math.max(0, Math.min(1.2, (o.y - y) / Math.max(0.05, C.y - y))); return Math.hypot(o.x - bx - (C.x - bx) * k, o.z - bz - (C.z - bz) * k); }, presi: number[] = [], resto: number[] = [];
+  for (const [i, e] of pezzi.entries()) { const tutto = i === cima || (e.giu > y - 0.03 && e.y > y && asse(e) < largo); for (const t of e.t) { const si = tutto || (e.giu <= y - 0.03 && e.su - e.giu > alta * 0.35 && mezzo(t, a).y > y - 0.05 && asse(a) < 0.03); (si ? presi : resto).push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); } }
+  const senza = new THREE.BufferGeometry(); for (const [k, w] of Object.entries(g.attributes)) senza.setAttribute(k, w); senza.setIndex(resto); senza.boundingSphere = g.boundingSphere; senza.boundingBox = g.boundingBox;
+  const nuovi = new Map<number, number>(), p: number[] = [], nn: number[] = [], uv: number[] = [], N = g.attributes.normal, U = g.attributes.uv, gira = new THREE.Matrix3().getNormalMatrix(m), ix = presi.map((i) => { let k = nuovi.get(i); if (k === undefined) { nuovi.set(i, (k = p.length / 3)); p.push(v[i * 3] - bx, v[i * 3 + 1] - y, v[i * 3 + 2] - bz); b.fromBufferAttribute(N as THREE.BufferAttribute, i).applyMatrix3(gira).normalize(); nn.push(b.x, b.y, b.z); if (U) uv.push(U.getX(i), U.getY(i)); } return k; });
+  const ramo = new THREE.BufferGeometry(); ramo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); ramo.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); if (U) ramo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ramo.setIndex(ix); const f = { presa: new THREE.Vector3(bx, y, bz), ramo, senza }; q.fatti.set(cima, f); return f;
+}
+/** Dove batte il piccone: si guarda la vena lungo la strada della punta e si sceglie il minerale scoperto più vicino all'altezza e alla linea del colpo. Quanto sta davanti e a sinistra del centro della vena, e a che quota. */
+export function cercaMinerale(mondo: THREE.Object3D, dove: Punto, sx: number, sz: number, quota: number): { avanti: number; lato: number; y: number; punto: THREE.Vector3 } | null {
+  const q = vicina(mondo, dove, 'metallo'); if (!q) return null; const roccia = q.cosa.getObjectByName('roccia'), tutti = roccia ? [q.m, roccia] : [q.m]; q.cosa.updateMatrixWorld(true); let costo = 9, esce: { avanti: number; lato: number; y: number; punto: THREE.Vector3 } | null = null;
+  const giu = b.set(sx * CADE[0], CADE[1], sz * CADE[0]).normalize().clone(), l = 1.2; for (let i = -6; i <= 6; i++) for (let j = -7; j <= 4; j++) {
+    const lato = i * 0.065, av = j * 0.09; raggio.set(a.set(dove.x + sx * av + sz * lato - giu.x * l, quota - giu.y * l, dove.z + sz * av - sx * lato - giu.z * l), giu); const h = raggio.intersectObjects(tutti, false)[0]; if (!h || h.object !== q.m) continue;
+    const dx = h.point.x - dove.x, dz = h.point.z - dove.z, dy = h.point.y - quota, k = Math.abs(dy) * 2 + Math.abs(lato) * 0.4 + Math.max(0, dx * sx + dz * sz + 0.15) * 0.8; if (Math.abs(dy) < 0.24 && k < costo) { costo = k; esce = { avanti: dx * sx + dz * sz, lato: dx * sz - dz * sx, y: h.point.y, punto: h.point.clone() }; } } return esce;
+}
+/** la strada della punta nell'ultimo tratto prima di battere: avanti e in giù */ const CADE = [0.08, -1] as const, raggio = new THREE.Raycaster();
 /** le schegge di pietra che saltano dalla vena a ogni colpo di piccone: cadono, rimbalzano una volta e svaniscono */
 const QUANTE = 14, sassoForma = new THREE.TetrahedronGeometry(1), sassoTinta = new THREE.MeshStandardMaterial({ roughness: 0.9 });
 class Schegge {
@@ -126,17 +161,25 @@ export class Lavori {
   attrezzo(nome: string, u: number, dt: number, sfila: number) {
     const k = this.miei, canna = nome.startsWith('pesca_') ? k?.canna ?? null : null, picco = nome === 'scava' ? k?.piccone ?? null : null; if (!k) return;
     for (const o of [k.canna, k.piccone]) {      // né la canna né il piccone compaiono o spariscono di colpo: prendono corpo e si sciolgono in mano
-      if (!o) continue; let v = this.veli.get(o); if (o === canna || o === picco) { if (o.parent !== this.presa) { this.presa.add(o); o.position.set(0, 0, sfila); } if (!v) this.veli.set(o, (v = vela(o))); v.metti(Math.min(1, v.quanto + dt / 0.13)); }
+      if (!o) continue; let v = this.veli.get(o); if (o === canna || o === picco) { if (o.parent !== this.presa) { this.presa.add(o); o.position.set(0, 0, sfila); if (o === k.piccone) o.rotation.y = Math.PI / 2; /* il becco d'acciaio guarda in giù quando batte, non di lato */ } if (!v) this.veli.set(o, (v = vela(o))); v.metti(Math.min(1, v.quanto + dt / 0.13)); }
       else if (v) { if (v.quanto > 0.02) v.metti(Math.max(0, Math.min(0.999, v.quanto - dt / 0.3))); else { o.removeFromParent(); v.riponi(); this.veli.delete(o); } }
     }
-    this.schegge?.passo(dt); { const u1 = nome === 'coglie' && u > 0.262 && u < 0.68, u2 = nome === 'coglie_su' && u < 0.45; if (this.colto && !u1 && !u2 && nome !== 'coglie') this.colto = false; const si = this.colto && (u1 || u2); if (si && !this.ciuffo) { this.ciuffo = faiCiuffo(); this.presa.add(this.ciuffo); this.ciuffo.position.set(0, 0, sfila); this.ciuffo.scale.setScalar(1.7); } if (this.ciuffo) this.ciuffo.visible = si; }
+    if (nome === 'coglie' && u < 0.03 && this.colto) { this.colto = false; this.ciuffo?.removeFromParent(); this.ciuffo = null; this.ramo = null; } /* un altro giro: un'altra cima */
+    this.schegge?.passo(dt); { const u1 = nome === 'coglie' && u > 0.262 && u < 0.68, u2 = nome === 'coglie_su' && u < 0.45; if (this.colto && !u1 && !u2 && nome !== 'coglie') this.colto = false; const si = this.colto && (u1 || u2); if (si && !this.ciuffo) { const f = this.ramo; if (f) { this.ciuffo = new THREE.Mesh(f.taglio.ramo, f.m.material); this.ciuffo.castShadow = true; f.cosa.getWorldQuaternion(this.dritto); this.preso = 0; } else { this.ciuffo = faiCiuffo(); this.ciuffo.scale.setScalar(1.7); this.preso = 9; } this.ciuffo.name = 'rametto'; this.presa.add(this.ciuffo); this.ciuffo.position.set(0, 0, sfila); }
+      if (this.ciuffo) { this.ciuffo.visible = si; if (si && this.preso < 1) { this.preso += dt / 0.3; q0.identity().slerp(this.presa.getWorldQuaternion(q1).invert().multiply(this.dritto), 1 - S(this.preso, 0, 1)); this.ciuffo.quaternion.copy(q0); } /* strappato sta ancora dritto come nella pianta, poi segue il pugno */ if (!si && nome !== 'coglie' && nome !== 'coglie_su') { this.ciuffo.removeFromParent(); this.ciuffo = null; this.ramo = null; } } }
     this.pesca(nome, u, dt, canna, k.canna?.parent ? this.veli.get(k.canna)?.quanto ?? 0 : 0);
   }
-  private veli = new Map<THREE.Object3D, ReturnType<typeof vela>>(); private schegge: Schegge | null = null; private ciuffo: THREE.Mesh | null = null; private colto = false;
+  /** il minerale che si sta picchiando, nel mondo: le schegge saltano da lì */ segno: THREE.Vector3 | null = null;
+  private veli = new Map<THREE.Object3D, ReturnType<typeof vela>>(); private schegge: Schegge | null = null; private ciuffo: THREE.Mesh | null = null; private colto = false; private preso = 9; private dritto = new THREE.Quaternion(); private ramo: { cosa: THREE.Object3D; m: THREE.Mesh; taglio: Rametto } | null = null;
+  /** dove si chiude la mano sulla pianta: sul gambo della cima più vicina a chi raccoglie; null se la pianta non si trova */
+  stelo(dove: Punto): THREE.Vector3 | null {
+    if (!this.ramo) { const mondo = this.radice.parent, q = mondo && vicina(mondo, dove, 'pianta'); if (!q || !q.m.geometry.index) return null; q.cosa.updateMatrixWorld(true); m4.copy(q.cosa.matrixWorld).invert(); a.copy(this.radice.position).applyMatrix4(m4); const l = Math.hypot(a.x, a.z) || 1; this.ramo = { cosa: q.cosa, m: q.m, taglio: staccaRametto(q.m.geometry, new THREE.Matrix4().multiplyMatrices(m4, q.m.matrixWorld), (a.x / l) * 0.07, (a.z / l) * 0.07) }; }
+    return this.ramo.cosa.localToWorld(c.copy(this.ramo.taglio.presa));
+  }
   /** un attrezzo si vede ancora bene: l'arma aspetta */ get inMano() { for (const v of this.veli.values()) if (v.quanto > 0.4) return true; return false; }
   /** picchia, afferra, tocca: gli istanti disegnati nella mossa */
   colpo(nome: string) {
-    const k = this.miei; if (nome === 'scava') { (k?.piccone?.getObjectByName('punta') ?? this.presa).getWorldPosition(a); k?.piccone?.getObjectByName('punta2')?.getWorldPosition(b); if (k?.piccone && b.y < a.y) a.copy(b); this.fatto('piccone', a.x, a.y, a.z, 1); const o = this.radice.position, l = Math.hypot(o.x - a.x, o.z - a.z) || 1; if (this.radice.parent) (this.schegge ??= new Schegge()).salta(this.radice.parent, a.x, a.y, a.z, o.y, (o.x - a.x) / l, (o.z - a.z) / l); } else if (nome === 'coglie') { this.colto = true; this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 0.5); }
+    const k = this.miei; if (nome === 'scava') { (k?.piccone?.getObjectByName('punta') ?? this.presa).getWorldPosition(a); k?.piccone?.getObjectByName('punta2')?.getWorldPosition(b); if (k?.piccone && b.y < a.y) a.copy(b); if (this.segno && this.segno.distanceTo(a) < 0.35) a.copy(this.segno); this.fatto('piccone', a.x, a.y, a.z, 1); const o = this.radice.position, l = Math.hypot(o.x - a.x, o.z - a.z) || 1; if (this.radice.parent) (this.schegge ??= new Schegge()).salta(this.radice.parent, a.x, a.y, a.z, o.y, (o.x - a.x) / l, (o.z - a.z) / l); } else if (nome === 'coglie') { this.colto = true; if (this.ramo) this.ramo.m.geometry = this.ramo.taglio.senza; this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 0.5); }
     else if (nome === 'pesca_lancio') { this.volo = 0; (k?.canna?.getObjectByName('punta') ?? this.presa).getWorldPosition(this.da); this.fatto('lancio', this.da.x, this.da.y, this.da.z, 0.6); } else if (nome === 'pesca_strappo') this.fatto('strappo', this.esca.x, this.acqua.y, this.esca.z, 1); else if (nome === 'pesca_presa') { this.presa.getWorldPosition(a); this.fatto('raccolto', a.x, a.y, a.z, 1); }
   }
   /** La lenza: dalla punta della canna all'esca, molle quando si aspetta e tesa quando il pesce tira. L'esca vola con il lancio, poi galleggia. */

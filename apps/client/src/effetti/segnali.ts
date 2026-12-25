@@ -79,14 +79,15 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
     this.anello.visible = !!dove; if (!dove) return;
     (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile && dove.rosso ? [1.5, 0.12, 0.08] : dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); const u = this.ultimo; if (u.x === dove.x && u.z === dove.z && u.r === dove.raggio) return; u.x = dove.x; u.z = dove.z; u.r = dove.raggio; this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
   }
-  bottino(id: number, x: number, z: number, r: Rarita) {
+  /** tra: secondi prima che tocchi terra; il fascio cresce solo allora */ bottino(id: number, x: number, z: number, r: Rarita, tra = 0) {
     let m = this.matFascio.get(r); const [a, b, c, alto] = RARITA[r];
     if (!m) { m = new THREE.ShaderMaterial({ ...FUSIONE, side: THREE.DoubleSide, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(a, b, c) } }, vertexShader: 'varying vec2 vUv; varying float vPiatto; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vPiatto=abs(dot(normalize((normalMatrix*normal).xz),normalize(mv.xz))); gl_Position=projectionMatrix*mv; }', fragmentShader: `varying vec2 vUv; varying float vPiatto; uniform float tempo; uniform vec3 colore; void main(){ float a=pow(1.-vUv.y,1.6)*(.62+.2*sin(tempo*3.+vUv.y*9.))*smoothstep(.05,1.,vPiatto)*smoothstep(0.,.03,vUv.y); gl_FragColor=vec4(colore,a);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       ${copre(0.6)} }` }); this.matFascio.set(r, m); }
-    const f = new THREE.Mesh(this.geoFascio, m); f.position.set(x, this.altezza(x, z), z); f.scale.set(1 + alto * 0.15, alto, 1 + alto * 0.15); f.renderOrder = 9; this.scena.add(f); this.fasci.set(id, f);
+    const f = new THREE.Mesh(this.geoFascio, m); f.position.set(x, this.altezza(x, z), z); f.scale.set(1 + alto * 0.15, alto, 1 + alto * 0.15); f.renderOrder = 9; if (tra > 0) { f.userData.alto = f.scale.y; f.scale.y = 0.001; this.cresce.push({ f, da: this.tempo.value + tra }); } this.scena.add(f); this.fasci.set(id, f);
   }
   via(id: number) { const f = this.fasci.get(id); if (f) { this.scena.remove(f); this.fasci.delete(id); } }
-  aggiorna(t: number) { this.tempo.value = t; if (this.meta?.visible) { const p = (t - this.metaDa) / 0.6; this.meta.material.uniforms.p.value = Math.min(1, Math.max(0, p)); if (p >= 1) this.meta.visible = false; } for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; p.mesh.material.uniforms.p.value = Math.min(1, e); if (e > 1.08) { p.libero = true; p.mesh.visible = false; } } }
+  private cresce: { f: THREE.Mesh; da: number }[] = [];
+  aggiorna(t: number) { this.tempo.value = t; if (this.cresce.length) this.cresce = this.cresce.filter(({ f, da }) => { const k = Math.min(1, Math.max(0.0001, (t - da) / 0.35)); f.scale.y = f.userData.alto * k * (2 - k); return k < 1; }); if (this.meta?.visible) { const p = (t - this.metaDa) / 0.6; this.meta.material.uniforms.p.value = Math.min(1, Math.max(0, p)); if (p >= 1) this.meta.visible = false; } for (const p of this.pericoli) { if (p.libero) continue; const e = (t - p.da) / p.durata; p.mesh.material.uniforms.p.value = Math.min(1, e); if (e > 1.08) { p.libero = true; p.mesh.visible = false; } } }
 }
