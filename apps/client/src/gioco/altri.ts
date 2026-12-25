@@ -9,6 +9,7 @@ import { posaNuova, posaPronta } from '../grafica/pigro.ts';
 import { fattezzeBuone } from '../personaggi/fattezze.ts';
 import { ADDOSSO, Figura, FOLLA, PESANTE, ripartisci, VICINI, type Corso, type Folla } from '../personaggi/folla.ts';
 import type { Personaggio } from '../personaggi/index.ts';
+import { aspettoDi, haPesante } from '../personaggi/vesti.ts';
 
 type Lavoro = 'pesca' | 'scava' | 'coglie'; type DatiLavoro = { fase?: never; dove?: never; preso?: boolean };
 export class AltroGiocatore implements Corpo {
@@ -48,7 +49,7 @@ const dentro = (a: AltroGiocatore) => a.corpo as unknown as DentroCorpo;
 
 /** Quello che il regista vede di un altro giocatore: dietro c'è un corpo vero o una figura della folla, e si passa dall'uno all'altra senza che si noti. */
 export class Presenza implements Corpo {
-  readonly radice = new Group(); readonly altezza = 1.85; readonly figura: Figura; vero: AltroGiocatore | null = null; /** il corpo vero resta ancora un attimo sotto la figura che compare */ cede = 0; peso = 0; private ostile = false; private forte = false; private nomi = 0; /** quando arrivano le figure si sa finalmente quali ci sono */ rivedi() { if (this.nomi !== this.c.folla.nomi.length) { this.vesti(); this.c.folla.mosse?.chiedi(this.figura.corredo); } }
+  readonly radice = new Group(); readonly altezza = 1.85; readonly figura: Figura; vero: AltroGiocatore | null = null; /** il corpo vero resta ancora un attimo sotto la figura che compare */ cede = 0; /** il corpo vero aspetta sotto la figura finché non è vestito e i suoi materiali non sono pronti: secondi passati, -1 se si vede già */ attesa = -1; peso = 0; private ostile = false; private forte = false; private nomi = 0; /** quando arrivano le figure si sa finalmente quali ci sono */ rivedi() { if (this.nomi !== this.c.folla.nomi.length) { this.vesti(); this.c.folla.mosse?.chiedi(this.figura.corredo); } }
   constructor(private c: Comparse, public chi: SchedaEntita) { this.figura = new Figura(() => c.folla.mosse); this.vesti(); c.entra(this); }
   private vesti() { this.figura.vesti(this.chi, this.c.folla.nomi); this.nomi = this.c.folla.nomi.length; }
   aspetto(a: SchedaEntita['aspetto']) { this.chi = { ...this.chi, aspetto: a }; this.vesti(); this.vero?.aspetto(a); }
@@ -85,12 +86,12 @@ export class Presenza implements Corpo {
 /** Decide chi ha un corpo vero e quanto è ricca la figura degli altri. Ogni quarto di secondo rifà i conti; per fotogramma cambia al massimo uno. */
 export class Comparse {
   private tutti = new Set<Presenza>(); private riserva: { a: AltroGiocatore; chi: string }[] = []; private chi = new WeakMap<AltroGiocatore, string>(); private fatti = 0; private prossima = 0; private ora = 0; private visti = new Set<Presenza>(); private tronco = new Frustum(); private pv = new Matrix4(); private palla = new Sphere(new Vector3(), 1.3); private limiti; private voluti = new Set<Presenza>(); private seguenti: Presenza[] = []; private pesi = new WeakMap<AltroGiocatore, number[]>();
-  constructor(readonly folla: Folla, private o: { scena: Object3D; camera: PerspectiveCamera; /** un corpo vero per questa persona, o null se il suo modello deve ancora arrivare */ crea: (s: SchedaEntita) => AltroGiocatore | null; /** più è alto, più conta: bersaglio, chi mi colpisce, compagni */ conta: (id: number) => number; /** il proprio corpo: in mezzo alla folla anche la sua ombra è leggera */ eroe?: () => Personaggio; /** numero e triangoli dell'ultimo fotogramma: se la scena attorno è già pesante la folla si stringe */ disegnati?: () => [quadro: number, triangoli: number] }) { this.limiti = FOLLA[folla.qualita]; o.scena.add(folla.radice); }
+  constructor(readonly folla: Folla, private o: { scena: Object3D; camera: PerspectiveCamera; /** un corpo vero per questa persona, o null se il suo modello deve ancora arrivare */ crea: (s: SchedaEntita) => AltroGiocatore | null; /** più è alto, più conta: bersaglio, chi mi colpisce, compagni */ conta: (id: number) => number; /** il proprio corpo: in mezzo alla folla anche la sua ombra è leggera */ eroe?: () => Personaggio; /** prepara programmi e immagini senza fermare il gioco */ prepara?: (o: Object3D) => Promise<unknown>; /** numero e triangoli dell'ultimo fotogramma: se la scena attorno è già pesante la folla si stringe */ disegnati?: () => [quadro: number, triangoli: number] }) { this.limiti = FOLLA[folla.qualita]; o.scena.add(folla.radice); }
   entra(p: Presenza) { this.tutti.add(p); this.folla.entra(p.figura); this.prossima = 0; }
   esce(p: Presenza) { this.tutti.delete(p); this.visti.delete(p); this.voluti.delete(p); if (p.vero) { const f = p.figura; p.svanisce(); if (f.velo < 0.5) f.velo = 1; this.rende(p); } p.radice.removeFromParent(); this.folla.esce(p.figura); this.prossima = 0; }
   /** qualcosa è cambiato: i conti si rifanno subito */ presto() { this.prossima = 0; }
   vista(p: Presenza) { this.visti.add(p); }
-  private rende(p: Presenza) { const a = p.vero; if (!a) return; p.vero = null; p.cede = 0; a.radice.visible = false; if (p.usato) { p.usato = false; a.libera(); a.radice.removeFromParent(); this.fatti--; return; } a.daCapo?.(); a.aspetto(undefined); a.taglia = false; this.riserva.push({ a, chi: this.chi.get(a)! }); }
+  private rende(p: Presenza) { const a = p.vero; if (!a) return; p.vero = null; p.cede = 0; p.attesa = -1; a.radice.visible = false; if (p.usato) { p.usato = false; a.libera(); a.radice.removeFromParent(); this.fatti--; return; } a.daCapo?.(); a.aspetto(undefined); a.taglia = false; this.riserva.push({ a, chi: this.chi.get(a)! }); }
   /** Un corpo dalla riserva, della stessa classe; se non c'è se ne fa uno, mai più di quanti ne servono: al posto di uno di un'altra classe che non usa nessuno. */
   private prende(s: SchedaEntita) {
     const chi = `${s.modello}|${s.corpo ?? 'm'}|${Object.values(fattezzeBuone(s.fattezze))}`, i = this.riserva.findIndex((q) => q.chi === chi); if (i >= 0) return this.riserva.splice(i, 1)[0].a;
@@ -104,10 +105,19 @@ export class Comparse {
     if (this.tutti.size > this.limiti.pochi || this.tutti.size > 0 && t > 5) void this.serve?.();
     for (const p of this.tutti) p.rivedi(); for (const p of this.tutti) p.figura.vista = this.visti.has(p) && p.radice.visible; this.visti.clear();
     if (t >= this.prossima || t < this.prossima - 1) { this.prossima = t + 0.25; this.ora = t; this.scegli(); }
-    for (const p of this.tutti) if (p.cede && p.figura.velo >= 1) this.rende(p); else if (p.vero) p.vero.radice.visible = p.radice.visible;
+    for (const p of this.tutti) if (p.cede && p.figura.velo >= 1) this.rende(p); else if (p.vero) { if (p.attesa >= 0) this.svela(p, dt); p.vero.radice.visible = p.radice.visible && p.attesa < 0; }
     // un cambio solo ogni pochi fotogrammi
-    const p = t < this.cambio && t > this.cambio - 1 ? undefined : this.seguenti.shift(); if (p) this.cambio = t + 0.09; if (p && this.tutti.has(p)) { if (this.voluti.has(p)) { if (p.vero && p.cede) { p.cede = 0; p.figura.meta = 0; } else if (!p.vero) { const a = this.prende(p.chi); if (a) { p.incarna(a); this.misura(p, this.o.conta(p.chi.id)); this.nostri += CORPO; } } } else if (this.folla.sa(p.figura)) p.svanisce(); }
+    const p = t < this.cambio && t > this.cambio - 1 ? undefined : this.seguenti.shift(); if (p) this.cambio = t + 0.09; if (p && this.tutti.has(p)) { if (this.voluti.has(p)) { if (p.vero && p.cede) { p.cede = 0; p.figura.meta = p.attesa < 0 ? 0 : 1; } else if (!p.vero) { const a = this.prende(p.chi); if (a) { p.incarna(a); this.misura(p, this.o.conta(p.chi.id)); this.nostri += CORPO; if (this.o.prepara) { p.attesa = 0; p.figura.meta = 1; this.svela(p, 0); a.radice.visible = p.radice.visible && p.attesa < 0; } } } } else if (this.folla.sa(p.figura)) p.svanisce(); }
     this.folla.aggiorna(dt, t);
+  }
+  private preparati = new WeakSet<Material>(); private inArrivo = new WeakMap<Presenza, Promise<unknown>>();
+  /** Il corpo prende il posto della figura solo quando ha addosso la sua armatura e la sua arma e la scheda video conosce i suoi materiali: niente scatto, e nessuno che si riveste davanti agli occhi. */
+  private svela(p: Presenza, dt: number) {
+    const c = p.vero!.corpo, serie = aspettoDi(p.chi.aspetto?.armatura); p.attesa += dt; let vestito = c['corredo'].nome === c['voluto'], lamiere = false; const maglie: Mesh[] = [], nuove: Mesh[] = [];
+    for (const figlio of p.vero!.radice.children) figlio.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; maglie.push(m); if (m.name.startsWith('pesante')) lamiere = true; if (!this.preparati.has(m.material as Material)) nuove.push(m); }); if (serie !== null && haPesante(c['modello'].id) && !lamiere) vestito = false;
+    const basta = p.attesa > (this.folla.sa(p.figura) ? 6 : 1.5); if (!basta && (!vestito || this.inArrivo.has(p))) return;
+    if (!basta && nuove.length) { const w = Promise.all(nuove.map((m) => this.o.prepara!(m))).then(() => { for (const m of nuove) this.preparati.add(m.material as Material); }, () => { p.attesa = 99; }).finally(() => this.inArrivo.delete(p)); this.inArrivo.set(p, w); return; }
+    p.attesa = -1; posaNuova(p.vero!.radice); if (!p.cede) p.figura.meta = 0;
   }
   private cambio = 0; /** le figure si scaricano la prima volta che c'è qualcuno attorno */ serve?: () => void;
   private scegli() {
@@ -138,5 +148,5 @@ export class Comparse {
   /** le stesse maglie con meno triangoli, o di nuovo quelle intere */
   private snellisci(radice: Object3D, si: boolean) { radice.traverse((o) => { const m = o as Mesh & { userData: { intera?: BufferGeometry } }; if (!m.isMesh) return; const intera = m.userData.intera; if (si) { const g = this.folla.snella(m.geometry); if (g !== m.geometry) { m.userData.intera = m.geometry; m.geometry = g; } } else if (intera) { if (m.geometry === this.folla.snella(intera)) m.geometry = intera; m.userData.intera = undefined; } }); }
   /** quello che si disegna davvero, adesso: maglie visibili, più l'ombra */
-  private triangoli(a: AltroGiocatore, senzaOmbra: boolean) { let n = 0; a.radice.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; const t = (m.geometry.index?.count ?? 0) / 3; if (m.castShadow) n += t; if (!(m.material as Material).colorWrite) return; n += t; }); return n + (senzaOmbra ? 270 : 0); }
+  private triangoli(a: AltroGiocatore, senzaOmbra: boolean) { let n = 0; if (!a.radice.visible) return CORPO; /* aspetta sotto la sua figura: il posto è già suo */ a.radice.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; const t = (m.geometry.index?.count ?? 0) / 3; if (m.castShadow) n += t; if (!(m.material as Material).colorWrite) return; n += t; }); return n + (senzaOmbra ? 270 : 0); }
 }
