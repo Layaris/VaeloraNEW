@@ -12,16 +12,16 @@ import { FUSIONE } from './fusione.ts';
 
 // ------------------------------------------------ LA TABELLA: qui si ritocca tutto
 /** La brillantezza del metallo da +0 a +9, per arma e armatura. A ogni grado il metallo si schiarisce tutto un poco (`spento`) e un pezzo NUOVO si accende a specchio (`acceso`):
- *  armatura +1 spille sul petto, +2 bracciali, +3 schinieri, +4 ginocchiere ed emblema, +5 spallacci e borchie della cintura, +6 petto e falde, tutto ancora più chiaro, +7 la fibbia e il contorno: i pezzi grandi arrivano tardi. Di spalle: bavero, cintura, placche, emblema, spallacci, falde. Così la salita si vede fino in fondo.
+ *  armatura +1 bracciali e spille, +2 gambe intere, +3 spallacci, +4 fibbia e borchie della cintura, +5 petto, +6 falde, +7 il contorno. Di spalle: bavero, placche, spallacci, emblema, cintura, falde. I primi passi accendono pezzi grandi: si distinguono anche da lontano, e quello che aspetta resta scuro.
  *  arma +1 filo e piatto, +2 guardia ed elsa, +3 intreccio inciso; il piatto poi si schiarisce ancora a ogni grado. Non scende mai: a +9 il chiaro va sull'oro, e nero resta solo il fondo. */
 export const METALLO: readonly { /** chiarezza dei pezzi che aspettano il loro grado */ spento: number; /** chiarezza dei pezzi già accesi */ acceso: number; /** quanto cielo e orizzonte si specchiano, e scorrono girando */ specchio: number; /** quanto il metallo vira all'argento azzurro */ argento?: number }[] = [
   { spento: 0, acceso: 0, specchio: 0 },
-  { spento: 0.08, acceso: 0.70, specchio: 0.42 }, { spento: 0.16, acceso: 0.74, specchio: 0.48 }, { spento: 0.24, acceso: 0.78, specchio: 0.54 },
-  { spento: 0.3, acceso: 0.81, specchio: 0.6 }, { spento: 0.35, acceso: 0.84, specchio: 0.66 }, { spento: 0.4, acceso: 0.93, specchio: 0.86 },
+  { spento: 0.03, acceso: 0.80, specchio: 0.52 }, { spento: 0.06, acceso: 0.82, specchio: 0.56 }, { spento: 0.1, acceso: 0.84, specchio: 0.6 },
+  { spento: 0.15, acceso: 0.86, specchio: 0.66 }, { spento: 0.22, acceso: 0.89, specchio: 0.74 }, { spento: 0.32, acceso: 0.93, specchio: 0.86 },
   { spento: 0.945, acceso: 0.945, specchio: 0.93 }, { spento: 0.98, acceso: 0.98, specchio: 0.98, argento: 1 }, { spento: 1, acceso: 1, specchio: 1 },
 ];
 /** i pezzi, col grado che li accende. 0 = volto e capelli, che non cambiano mai; FIANCHI si accende a +6 e a +8 resta d'ottone: un pezzetto d'argento solo in mezzo ai panni sembra un errore */
-export const PEZZI = { capo: 0, spille: 1, bracciali: 2, gambe: 3, schiena: 4, spallacci: 5, petto: 6, fibbia: 7, fianchi: 8 } as const;
+export const PEZZI = { capo: 0, spille: 1, bracciali: 1, gambe: 2, placche: 2, spallacci: 3, petto: 5, schiena: 4, fibbia: 4, cintura: 5, fianchi: 8 } as const;
 export interface Strato {
   /** secondi fra un riflesso e il successivo */ ogni: number;
   /** secondi che il riflesso impiega a percorrere il pezzo */ corsa: number;
@@ -97,14 +97,16 @@ const F_CORPO = (arma: boolean) => `#include <emissivemap_fragment>
   ${leggero ? '' : `#ifdef USE_MAP
   vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); if (ferro > .01) { me = bl(textureGrad(map, vMapUv, max(abs(ux) * 10., vec2(bD.y * 14., 0.)), max(abs(uy) * 10., vec2(0., bD.y * 14.))).rgb); rel = clamp((lum + .034) / (me + .034), .0, 2.6); }
   #endif`}
-  float cresta = smoothstep(.55, 1.65, rel), fondo = smoothstep(.80, .42, rel);
+  float stivale = ${arma ? '0.' : 'smoothstep(.56, .44, vBq.y)'}, dorso = ${arma ? '0.' : 'smoothstep(.02, -.03, vBq.z) * smoothstep(1.02, 1.08, vBq.y)'}; /* sugli stivali i profili dipinti non diventano righe gialle: si accende la piastra, non il bordo */
+  float cresta = smoothstep(.55, 1.65, rel) * (1. - .62 * stivale * smoothstep(1.05, 1.5, rel)), fondo = smoothstep(.80, .42, rel);
   ${arma ? 'ferro = max(ferro, .85 * smoothstep(-.03, .02, vBp.y)); /* il piatto è dipinto scuro: salendo di grado diventa acciaio anche lui */' : ''}
   if (ferro > .01) { /* il metallo si schiarisce: prende il colore pieno dell'ottone (o dell'acciaio, o dello smalto che è) e il cesello resta scuro nei solchi */
     float mio = ${arma ? 'vBp.y < .0 ? 2. : abs(vBf) > .60 ? 1. : rel > 1.18 ? 3. : 1.' : 'mix(vBq.w, 6., smoothstep(7.2, 7.8, vBq.w))'}; livello = mix(bC.x, bC.y, step(mio - .5, bD.z)) * ferro * qui;
     float alto = max(q.r, max(q.g, q.b)) + 1e-4, ottone = smoothstep(.40, .54, q.g / alto) * smoothstep(.90, .70, q.b / alto); tinta = mix(q / alto, vec3(1., .66, .27), ottone);${arma ? ' tinta = mix(mix(tinta, vec3(.80, .88, 1.), .75), vec3(1., .95, .86), max(smoothstep(.50, .66, abs(vBf)), step(vBp.y, 0.)) * .9);' : ''}
     float argento = bA.x${arma ? '' : ' * (1. - smoothstep(7.2, 7.8, vBq.w))'}; tinta = mix(tinta, vec3(.79, .95, 1.20), argento);
-    float valore = max(mix(.045, .80, cresta) * mix(.66, 1.06, smoothstep(.01, .16, me)), min(lum * 1.35, .85) * cresta);${arma ? ' valore = mix(mix(valore, .04 + .024 * min(bD.z, 8.) + .75 * smoothstep(1.05, 1.8, rel), step(0., vBp.y)), .80 + .008 * bD.z, smoothstep(.60, .72, abs(vBf)) * step(0., vBp.y));' : ''} chiara = mix(q, tinta * valore + mix(vec3(.030, .012, .002), vec3(.004, .016, .060), argento) * fondo, livello); }
+    float valore = max(mix(.045, .80, cresta) * mix(.66, 1.06, smoothstep(.01, .16, me)), min(lum * 1.35, .85) * cresta);${arma ? '' : ' tinta = mix(tinta, vec3(.86, .80, .72) * (.7 + .3 * alto), stivale * ottone * .75);'}${arma ? ' valore = mix(mix(valore, .04 + .024 * min(bD.z, 8.) + .75 * smoothstep(1.05, 1.8, rel), step(0., vBp.y)), .80 + .008 * bD.z, smoothstep(.60, .72, abs(vBf)) * step(0., vBp.y));' : ''} chiara = mix(q, tinta * valore + mix(vec3(.030, .012, .002), vec3(.004, .016, .060), argento) * fondo, livello); }
   diffuseColor.rgb = chiara;
+  ${arma ? '' : '{ float riga = stivale * smoothstep(.40, .54, q.g / (max(q.r, max(q.g, q.b)) + 1e-4)) * smoothstep(.62, .40, q.b / (q.r + 1e-4)) * smoothstep(.05, .14, lum) * step(.5, bD.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum) * vec3(.62, .50, .40) * .55, riga * (1. - .55 * livello * step(rel, 1.1))); }'} /* anche dove il bordo è cuoio dipinto */
   if (bC.w > .5) { /* da +7: la firma del grado */
   float caldo = smoothstep(.22, .50, (q.r - q.b) / max(q.r, 1e-4)), taglio = 1. - abs(dot(normal, bv)), vicina = ${leggero ? '0.' : '1. - smoothstep(6.8, 7.8, vViewPosition.z)'};
   float solco = 1., segno = 0., fitto = 1.; /* dove la pittura cambia di colpo: contorni dei fregi, ricami, cuciture, intreccio della lama */
@@ -124,17 +126,17 @@ ${arma ? `
   float somma = q.r + q.g + q.b, pelle = (1. - smoothstep(.060, .115, distance(q / max(somma, 1e-4), vec3(.539, .284, .177)) - .05 * smoothstep(.2, .4, somma))) * smoothstep(.05, .14, somma) * (1. - metalnessFactor) * (1. - smoothstep(.72, .86, roughnessFactor)) * step(.45, vBp.y);
   float veste = (1. - pelle) * clamp(vBq.w, 0., 1.); /* volto, capelli e pelle restano com'erano */
   float s = length((vBp - vec3(0., 1.18, 0.)) * vec3(1., .85, 1.)) + .06 * br.x, regno = smoothstep(.86, .97, dot(normalize(q + 1e-4), normalize(bVivo + .02))) * (1. - metallo), fili = caldo * smoothstep(.055, .15, lum) * (1. - regno) * (1. - metallo);
-  vec3 nero = lum * vec3(.42, .35, .33) + .002; nero = mix(nero, bVivo * (lum * 1.15 + .006), regno * .85); bronzo = max(smoothstep(.02, -.03, vBp.z) * step(1.04, vBp.y) * smoothstep(.30, .26, abs(vBp.x)) * smoothstep(.2, .5, abs(vBq.w - 5.)), max(smoothstep(5.4, 5.8, vBq.w) * smoothstep(6.6, 6.2, vBq.w), smoothstep(7.2, 7.8, vBq.w))); /* schiena, bordi e falde: bronzo scuro. L'oro resta a fibbia, bracciali, spallacci e gambe */ nero = mix(nero, bFregio * (lum * mix(1., .2, bronzo)), fili); /* i panni si fanno scuri: la luce sta sugli orli e sui ricami */
+  vec3 nero = lum * vec3(.42, .35, .33) + .002; nero = mix(nero, bVivo * (lum * 1.15 + .006), regno * .85); bronzo = max(smoothstep(.02, -.03, vBp.z) * step(1.04, vBp.y) * smoothstep(.30, .26, abs(vBp.x)) * smoothstep(.2, .5, abs(vBq.w - 3.)), max(smoothstep(4.4, 4.8, vBq.w) * smoothstep(5.6, 5.2, vBq.w), smoothstep(7.2, 7.8, vBq.w))); /* schiena, bordi e falde: bronzo scuro. L'oro resta a fibbia, bracciali, spallacci e gambe */ nero = mix(nero, bFregio * (lum * mix(1., .2 + .25 * dorso, bronzo) * (1. - .7 * stivale)), fili); /* i panni si fanno scuri: la luce sta sugli orli e sui ricami */
   nero = mix(nero, bVivo * (lum * 1.15 + .014), smoothstep(.95, 2.1, q.b / (q.r + .02)) * (1. - fili) * smoothstep(1.08, .98, vBp.y) * .8); /* i teli dalla vita in giù prendono il colore del regno, il busto resta nero */
   if (scuro > .0 && ferro > .01) { /* a +9 il metallo è nero lucido: rosso scuro sui piani bassi, oro consumato solo sulle creste, bordi sottili e interrotti. Brilla perché riflette, non perché è una riga accesa */
-    float usura = .30 + .70 * smoothstep(.36, .60, bn(vBp.xy * vec2(21., 17.) + vBp.zx * 13.)), dorato = smoothstep(1.02, 1.55, rel) * mix(1., usura, smoothstep(1.15, 1.6, rel)), sangue = smoothstep(.40, .72, rel) * (1. - smoothstep(1., 1.4, rel)) * mix(.35, 1., smoothstep(1.34, 1.46, vBp.y));
-    vec3 smalto = lum * vec3(.34, .29, .27) + .004; smalto = mix(smalto, bVivo * (.10 + .9 * min(lum, .35)), sangue); nero = mix(nero, mix(smalto, bFregio * mix(.56, .10, bronzo), dorato), metallo);
+    float usura = .30 + .70 * smoothstep(.36, .60, bn(vBp.xy * vec2(21., 17.) + vBp.zx * 13.)), dorato = smoothstep(1.02, 1.55, rel) * mix(1., usura, smoothstep(1.15, 1.6, rel)) * (1. - .8 * stivale), sangue = smoothstep(.40, .72, rel) * (1. - smoothstep(1., 1.4, rel)) * mix(.35, 1., smoothstep(1.34, 1.46, vBp.y));
+    vec3 smalto = lum * vec3(.34, .29, .27) + .004; smalto = mix(smalto, bVivo * (.10 + .9 * min(lum, .35)), sangue); nero = mix(nero, mix(smalto, bFregio * mix(.56, .10 + .16 * dorso, bronzo), dorato), metallo);
     float corno = smoothstep(1.57, 1.72, vBp.y) * smoothstep(.13, .17, abs(vBp.x)) * metallo * veste; if (corno > .0) { nero = mix(nero, bVivo * (.25 + .5 * cresta), corno * .8); luce += bVivo * corno * corno * (.30 + .55 * cresta) * (.9 + .1 * sin(bTempo * 2.2 + vBp.x * 9.)); } } /* le corna degli spallacci si arroventano da sole: scure alla radice, rosse in punta */
   diffuseColor.rgb = mix(chiara, nero, scuro * veste);
   float corre = .8, chiazze = .9; if (vicina > 0.) { corre = .70 + .30 * sin(vBp.y * 9. - bTempo * 2.2 + 2. * bn(vBp.xy * 7. - bTempo * .5)); if (bB.w > 0.) chiazze = .35 + 1.1 * smoothstep(.3, .75, bn(vBp.xy * vec2(6., 5.) + vec2(vBp.z * 5., -bTempo * .22))); }
-  if (segno > .01) luce += mix(bVivo, bCuore, .28 * bB.w * fili) * segno * veste * mix(metallo * .7, .20 * caldo * (1. - metallo), bB.w) * corre * bB.z * solco * mix(1., chiazze, bB.w) * (1. - .6 * bronzo * bB.w); /* la brace non è uguale dappertutto: respira a chiazze */
-  luce += (bVivo * .62 + bCuore * .12 * chiazze) * smoothstep(.46, .22, rel) * metallo * bB.w * bB.z * (.35 + .65 * chiazze) * veste; /* a +9 crepe di brace: il fondo del cesello arde su fibbia, bracciali, ginocchiere */
-  luce += mix(mix(tinta * 1.25, bVivo + .65, .45 * bA.x), bVivo, bB.w) * mix(smoothstep(.40, .74, taglio), pow(taglio, 2.4), bB.w) * bB.y * max(metallo * mix(cresta * .7 + .3, .25, bB.w), bB.w * .30 * veste) * mix(1., .72 + .28 * sin(bTempo * 1.9), bB.w); /* contorno netto del metallo, d'oro a +7 e azzurro a +8; a +9 un'aura che respira, solo sui bordi */
+  if (segno > .01) luce += mix(bVivo, bCuore, .28 * bB.w * fili) * segno * veste * mix(metallo * .7, .20 * caldo * (1. - metallo), bB.w) * corre * bB.z * solco * mix(1., chiazze, bB.w) * (1. - .6 * bronzo * bB.w + 1.5 * dorso * bB.w) * (1. - .85 * stivale); /* la brace non è uguale dappertutto: respira a chiazze */
+  luce += (bVivo * .62 + bCuore * .12 * chiazze) * smoothstep(.46, .22, rel) * metallo * bB.w * bB.z * (.35 + .65 * chiazze) * veste * (1. + 1.6 * dorso); luce += (bCuore * .75 + bVivo * .55) * (.10 + .90 * cresta * cresta) * metallo * dorso * bB.w * veste * (.75 + .45 * chiazze); /* di spalle c'è meno metallo: emblema e cintura sono arroventati per intero */ /* a +9 crepe di brace: il fondo del cesello arde su fibbia, bracciali, ginocchiere */
+  luce += mix(mix(tinta * 1.25, bVivo + .65, .45 * bA.x), bVivo, bB.w) * mix(smoothstep(.40, .74, taglio), pow(taglio, 2.4), bB.w) * bB.y * max(metallo * mix(cresta * .7 + .3, .25, bB.w), bB.w * .30 * veste) * mix(1., .72 + .28 * sin(bTempo * 1.9), bB.w) * (1. + 1.2 * dorso * bB.w); /* contorno netto del metallo, d'oro a +7 e azzurro a +8; a +9 un'aura che respira, solo sui bordi */
   if (bD.x > 0. && vBf > 0.) { /* gli orli dei teli si consumano: brace che sale, buchi, bordo rovente */
     float giu = vBp.x * 31. + vBp.z * 27., r = bn(vec2(giu, vBp.y * 5. - bTempo * .10)) * .6 + bn(vec2(giu * 2.7, vBp.y * 9. - bTempo * .22)) * .4, f = vBf - .56 - r * .42, k = bD.x * qui, arde = bD.x * bForza; /* lingue strette che pendono: niente buchi in mezzo al telo */
     if (f > .0 && k > .3) discard; diffuseColor.rgb *= 1. - .85 * k * smoothstep(-.50, -.08, f); float su = smoothstep(-.42, 0., f); luce += (bVivo * su * su * 1.15 + bCuore * smoothstep(-.075, -.01, f) * 1.35) * arde * (.8 + .2 * sin(bTempo * 4. + giu * .6)); }
@@ -199,9 +201,9 @@ export function comeIlCorpo(m: THREE.SkinnedMesh, corpo: THREE.SkinnedMesh, r: P
 /** a quale pezzo appartiene un vertice: lo dicono l'osso che lo muove e l'altezza. Vale per qualunque armatura */
 export function qualePezzo(osso: string, x: number, y: number, avanti: number): number {
   const l = Math.abs(x); if (/head|palpebra|occhio|jaw|capelli/.test(osso)) return PEZZI.capo; if (/lowerarm|hand|thumb|index|middle|ring|pinky/.test(osso)) return PEZZI.bracciali; if (/upperarm|spallaccio/.test(osso)) return PEZZI.spallacci;
-  if (/calf|foot|ball/.test(osso) || y < 0.7) return y > 0.46 ? PEZZI.schiena : PEZZI.gambe; if (y < 1.04) return PEZZI.fianchi; // le ginocchiere vanno con l'emblema
-  if (avanti <= 0) return l > 0.2 && y > 1.4 ? PEZZI.spallacci : y > 1.55 ? PEZZI.spille : y < 1.2 ? PEZZI.bracciali : y < 1.36 || l > 0.17 ? PEZZI.gambe : PEZZI.schiena; // di spalle: bavero, cintura, placche, emblema, spallacci. Anche da dietro ogni grado accende qualcosa
-  if (y < 1.36) return l < 0.15 ? PEZZI.fibbia : PEZZI.spallacci; if (l > 0.2 && y > 1.4) return PEZZI.spallacci; return l > 0.09 && l < 0.24 && y > 1.44 && y < 1.62 ? PEZZI.spille : PEZZI.petto;
+  if (/calf|foot|ball/.test(osso) || y < 0.7) return PEZZI.gambe; if (y < 1.04) return PEZZI.fianchi;
+  if (avanti <= 0) return l > 0.2 && y > 1.4 ? PEZZI.spallacci : y > 1.55 ? PEZZI.spille : y < 1.2 ? PEZZI.cintura : y < 1.36 || l > 0.17 ? PEZZI.placche : PEZZI.schiena; // di spalle: bavero, placche, spallacci, emblema, cintura. Anche da dietro ogni grado accende qualcosa
+  if (y < 1.36) return PEZZI.fibbia; if (l > 0.2 && y > 1.4) return PEZZI.spallacci; return l > 0.09 && l < 0.24 && y > 1.44 && y < 1.62 ? PEZZI.spille : PEZZI.petto;
 }
 interface Punto { osso: string; p: THREE.Vector3 }
 const corpi = new WeakMap<THREE.BufferGeometry, Punto[]>(), misure = new WeakMap<THREE.BufferGeometry, Pezzo & { alto: number }>();
