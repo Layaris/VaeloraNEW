@@ -6,7 +6,7 @@ export interface Tinta { modello: string; colore: string; scala: number; /** 0-1
 type Std = THREE.MeshStandardMaterial;
 export interface Pezzo { nome: string; maglia: THREE.Mesh; mat: Std }
 /** Un gruppo di pezzi pronto da disegnare: `vero` è il materiale di partenza quando il gruppo resta com'era (gli occhi che brillano, trasparenti). */
-export interface Gruppo { geometria: THREE.BufferGeometry; mat: THREE.Material; acceso: THREE.Material; nomi: string[] }
+export interface Gruppo { geometria: THREE.BufferGeometry; mat: THREE.Material; acceso: THREE.Material; /** caduta: il pelo si spegne, o la pancia chiara girata al sole sembra di gesso */ spento?: THREE.Material; nomi: string[] }
 export interface Fusa { livelli: Gruppo[][]; ombra: THREE.BufferGeometry | null; /** le ossa del modello e, in coda, i nodi animati a cui sono appesi pezzi rigidi */ ossa: string[]; inversi: THREE.Matrix4[]; /** lo scheletro senza maglie, da copiare per ogni bestia */ sagoma: THREE.Object3D }
 
 const BANCHI = 3, POSTI = 10;
@@ -58,7 +58,7 @@ const punto = (r: number, g: number, b: number) => { const t = new THREE.DataTex
 const banco = (m: Std) => [m.map, m.normalMap, m.roughnessMap] as const, chiave = (m: Std) => banco(m).map((t) => t ? t.source.uuid + t.wrapS + t.wrapT : '').join('|');
 
 /** Un materiale solo per più materiali di partenza. Il colpo che fa sbiancare il corpo è lo stesso programma con un numero diverso: non se ne prepara un altro a gioco avviato. */
-function materialeUnico(tutti: Std[], banchi: Std[], t: Tinta | undefined, sgrana: boolean): [THREE.Material, THREE.Material] {
+function materialeUnico(tutti: Std[], banchi: Std[], t: Tinta | undefined, sgrana: boolean): [THREE.Material, THREE.Material, THREE.Material] {
   bianca ??= punto(255, 255, 255); piatta ??= punto(128, 128, 255); const V = () => Array.from({ length: POSTI }, () => new THREE.Vector4()), A = V(), B = V(), C = V(), D = V(), c = new THREE.Color();
   tutti.forEach((m, i) => { const suo = !t || intatto(m); c.copy(m.color); if (!suo) c.set(t.colore); A[i].set(c.r, c.g, c.b, sgrana && m.transparent ? -1 : m.alphaTest); const k = m.map || m.normalMap || m.roughnessMap ? banchi.findIndex((b) => chiave(b) === chiave(m)) : -1; B[i].set(m.roughness, m.metalness, k, m.normalScale.y);
     if (!suo && t.luce) c.set(t.luce); else c.copy(m.emissive); c.multiplyScalar(m.emissiveIntensity); C[i].set(c.r, c.g, c.b, intatto(m) ? 0 : 1); D[i].set(suo ? 0 : t.grigio ?? 0, suo ? 1 : t.chiaro ?? 1, m.name === 'pelo' ? 0.35 : 1.5, 0); });
@@ -72,7 +72,7 @@ varying float vPezzo; uniform vec4 uA[${POSTI}], uB[${POSTI}], uC[${POSTI}], uD[
 if (pB.z > 1.5) { tc = texture2D(col2, vMapUv); orm = texture2D(orm2, vMapUv).rgb; nt = texture2D(nor2, vMapUv).xyz * 2. - 1.; }
 else if (pB.z > .5) { tc = texture2D(col1, vMapUv); orm = texture2D(orm1, vMapUv).rgb; nt = texture2D(nor1, vMapUv).xyz * 2. - 1.; }
 else if (pB.z > -.5) { tc = texture2D(map, vMapUv); orm = texture2D(orm0, vMapUv).rgb; nt = texture2D(normalMap, vMapUv).xyz * 2. - 1.; }`);
-      q('#include <color_fragment>', `tc *= vColor; diffuseColor.rgb *= mix(tc.rgb, vec3(dot(tc.rgb, vec3(.35, .5, .15))), pD.x) * pD.y * pA.rgb;
+      q('#include <color_fragment>', `tc *= vColor; diffuseColor.rgb *= mix(tc.rgb, vec3(dot(tc.rgb, vec3(.35, .5, .15))), pD.x) * pD.y * pA.rgb; if (uLampo < -.5) { float lu = dot(diffuseColor.rgb, vec3(.3, .55, .15)); diffuseColor.rgb *= mix(vec3(.74, .70, .66), vec3(.40, .37, .34), smoothstep(.10, .42, lu)); }
 if (tc.a < (pA.w < 0. ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) : pA.w)) discard;`);
       q('#include <roughnessmap_fragment>', 'float roughnessFactor = pB.x * orm.g;'); q('#include <metalnessmap_fragment>', 'float metalnessFactor = pB.y * orm.b;');
       q('#include <normal_fragment_maps>', 'nt.y *= pB.w; normal = normalize(tbn * nt);');
@@ -81,7 +81,7 @@ if (tc.a < (pA.w < 0. ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.0671
 totalEmissiveRadiance = uLampo > .5 ? vec3(1., .62, .28) * pD.z * (.003 + pow(orlo, 6. + 1.7 * max(0., l - 4.)) * min(1., 25. / (l * l))) : pC.rgb + pC.w * vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)); }`);
       q('#include <aomap_fragment>', `{ reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(orm.r, material.diffuseContribution); float so = computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), orm.r, material.roughness); reflectedLight.indirectSpecular *= computeMultiBounceOcclusion(so, material.specularColorBlended); }`);
     }; m.customProgramCacheKey = () => 'fusa'; return m; };
-  return [fai(0), fai(1)];
+  return [fai(0), fai(1), fai(-1)];
 }
 
 /** `resta`: il pezzo tiene il suo materiale e il suo disegno (gli occhi trasparenti, solo da vicino). `veste` prepara i materiali di quelli. */
@@ -92,7 +92,7 @@ export function fondi(scene: (THREE.Object3D | null)[], clip: THREE.AnimationCli
     if (!s) return []; const tutti = pezziDi(s, t).filter((p) => (l ? true : !elastico(p))); ultimi = tutti; const sparsi = tutti.filter((p) => p.mat.transparent && l < 2), uniti = tutti.filter((p) => !sparsi.includes(p)), g: Gruppo[] = [];
     // di norma basta un gruppo; chi avesse più di tre serie di trame ne fa un altro
     for (let resto = uniti; resto.length;) { const banchi: Std[] = [], mat: Std[] = [], dentro: Pezzo[] = [], fuori: Pezzo[] = []; for (const p of resto) { const nudo = !p.mat.map && !p.mat.normalMap && !p.mat.roughnessMap, c = nudo || banchi.some((b) => chiave(b) === chiave(p.mat)); if (!mat.includes(p.mat)) { if (mat.length >= POSTI || (!c && banchi.length >= BANCHI)) { fuori.push(p); continue; } if (!c) banchi.push(p.mat); mat.push(p.mat); } dentro.push(p); }
-      const [m, acceso] = materialeUnico(mat, banchi, t, true); g.push({ geometria: unisci(dentro, rif, (q) => mat.indexOf(q)), mat: m, acceso, nomi: dentro.map((p) => p.nome) }); resto = fuori; }
+      const [m, acceso, spento] = materialeUnico(mat, banchi, t, true); g.push({ geometria: unisci(dentro, rif, (q) => mat.indexOf(q)), mat: m, acceso, spento, nomi: dentro.map((p) => p.nome) }); resto = fuori; }
     for (const q of new Set(sparsi.map((p) => p.mat))) { const suoi = sparsi.filter((p) => p.mat === q), [m, acceso] = veste(q); g.push({ geometria: unisci(suoi, rif, () => 0), mat: m, acceso, nomi: suoi.map((p) => p.nome) }); } return g;
   });
   // l'ombra la fa il livello più leggero che c'è: da vicino costa un diciottesimo e a terra è uguale

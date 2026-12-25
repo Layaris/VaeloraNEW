@@ -68,7 +68,7 @@ export class Creatura implements Corpo {
     const c = new Creatura(), corpo = clone(f.sagoma), perNome = new Map<string, THREE.Object3D>(); corpo.traverse((o) => { if (!perNome.has(o.name)) perNome.set(o.name, o); });
     const scheletro = (c.scheletro = new THREE.Skeleton(f.ossa.map((n) => perNome.get(n) as THREE.Bone), f.inversi)), lega = (g: THREE.BufferGeometry, m: THREE.Material) => { const n = new THREE.SkinnedMesh(g, m); n.bind(scheletro, new THREE.Matrix4()); corpo.add(n); return n; };
     corpo.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.material = vesti(m.material as THREE.MeshStandardMaterial, specie, t); m.userData.coppia = [m.material, lucente(m.material as THREE.MeshStandardMaterial)]; m.castShadow = false; m.receiveShadow = true; c.livelli[0].push(m); });
-    f.livelli.forEach((l, i) => { for (const q of l) { const n = lega(q.geometria, q.mat); n.name = 'fusa_' + i; n.userData.coppia = [q.mat, q.acceso]; n.castShadow = !f.ombra; n.receiveShadow = true; c.livelli[i].push(n); } });
+    f.livelli.forEach((l, i) => { for (const q of l) { const n = lega(q.geometria, q.mat); n.name = 'fusa_' + i; n.userData.coppia = [q.mat, q.acceso, q.spento ?? q.mat]; n.castShadow = !f.ombra; n.receiveShadow = true; c.livelli[i].push(n); } });
     if (f.ombra) { const n = soloOmbra(lega(f.ombra, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); n.name = 'fusa_ombra'; c.ombra.push(n); }
     for (const [n, k] of Object.entries(t?.ossa ?? {})) { const b = perNome.get(n); if (b) c.ossa.push([b, k]); }
     corpo.scale.multiplyScalar(t?.scala ?? 1); c.radice.add(corpo); c.vicino = vicino; c.mostra(vicino);
@@ -83,8 +83,8 @@ export class Creatura implements Corpo {
     a.reset(); a.setLoop(unaVolta ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = unaVolta; a.timeScale = durata ? a.getClip().duration / durata : 1; a.play(); if (prima && prima !== a) prima.crossFadeTo(a, passaggio, false); this.ora = nome;
   }
   stato(a: Azione, v: number) {
-    if (a === 'morto') { if (!this.morto) { this.morto = true; this.vai('morte', true); } return; }
-    this.morto = false; if (a === 'a_terra' && this.cade()) { this.una = Math.max(this.una, 0.1); return; } if (this.una > 0) return; this.vai(a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo', false, undefined, 0.2);
+    if (a === 'morto') { if (!this.morto) { this.morto = true; this.vai('morte', true); this.acceso = true; this.lampo = Math.max(this.lampo, 0.02); } return; }
+    if (this.morto) { this.morto = false; this.acceso = true; this.accendi(false); } if (a === 'a_terra' && this.cade()) { this.una = Math.max(this.una, 0.1); return; } if (this.una > 0) return; this.vai(a === 'corre' || v > 3 ? 'corre' : a === 'cammina' || v > 0.3 ? 'cammina' : 'fermo', false, undefined, 0.2);
   }
   mossa(id: string, durata: number) { if (this.morto) return; id = mossaDi(id, this.attacchi, this.colpi++); this.vai(this.clip.has(id) ? id : 'attacca1', true, durata, 0.06); this.una = durata; }
   private attacchi: string[] | undefined; private colpi = 0; /** solo la Iena Ridente: secondi alla prossima risata, da ferma */ private risata = Infinity;
@@ -100,7 +100,7 @@ export class Creatura implements Corpo {
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
   /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = true; this.accendi(acceso); }
   private lampo = 0; private acceso = false; /** il corpo si blocca sulla posa più storta, poi riparte: il colpo si legge */ private fermo = 0;
-  private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) { const q = (m.userData.coppia as THREE.Material[])[si ? 1 : 0]; m.material = this.nascosta && !si ? velato(q) : q; } }
+  private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) { const q = (m.userData.coppia as THREE.Material[])[si ? 1 : this.morto ? 2 : 0] ?? (m.userData.coppia as THREE.Material[])[0]; m.material = this.nascosta && !si ? velato(q) : q; } }
   aggiorna(dt: number, distanza: number) {
     if (this.acceso && (this.lampo -= dt) <= 0) this.accendi(false);
     if (this.ora === 'fermo' && (this.risata -= dt) <= 0) { this.risata = 14 + Math.random() * 16; if (this.clip.has('ululato')) { this.vai('ululato', true, 2.8, 0.25); this.una = 2.7; } } this.una -= dt; this.resto += dt; const v = this.vivo; this.mostra(Math.max(this.vicino, distanza < (v > 0 ? 12 : 14) ? 0 : distanza < (v > 1 ? 28 : 32) ? 1 : 2));

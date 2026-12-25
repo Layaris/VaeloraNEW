@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
-const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.09;
+const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito: poco, o resta un filo lontano dalla lama già passata oltre */ SPEGNE = 0.055;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 /** larghezza massima del nastro, parte della sua lunghezza */
 const LARGO = 0.34;
 /** due armi corte: nastri corti e pieni; un filo di luce esce oltre la punta, o da dietro non si vedrebbero */
-const SOTTILE = 1.3, OLTRE = 1.5, /** strada della punta, parte di quella di una sciabola, dopo cui il nastro è acceso */ PRESTO = 0.72;
+const SOTTILE = 0.92, OLTRE = 1.5, /** strada della punta, parte di quella di una sciabola, dopo cui il nastro è acceso */ PRESTO = 0.72;
 /** colore dei colpi normali con due lame: verde acqua chiaro, coda blu notte (docs/37) */
 const ACQUA = new THREE.Color(0.5, 1.5, 1.28), NOTTE = new THREE.Color(0.03, 0.30, 0.42);
 /** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
@@ -54,7 +54,7 @@ export class Scia {
   coppia: { punta: THREE.Object3D; base: THREE.Object3D; taglia: (k: 'l' | 'r') => boolean } | null = null; private gemella: Scia | null = null; private pa = new THREE.Vector3(); private pb = new THREE.Vector3(); private fine2 = 1; private presto = 1;
   aggiorna(t: number, punta: THREE.Vector3, base: THREE.Vector3) {
     const L = this.coppia, g = this.gemella ??= L ? new Scia(this.mesh.parent!) : null; this.ampia.value = this.sella; if (!L) { const l = this.lunga; this.fine2 = this.presto = this.davanti.value = 1; this.pieno.value = 0.35 * this.sella; this.lunga = this.uLunga.value = l + 0.22 * this.sella; if (g?.mesh.visible) g.spegni(); this.passo(t, punta, base); this.lunga = l; return; }
-    const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE * this.stretta; this.presto = g!.presto = PRESTO; this.pieno.value = g!.pieno.value = 1; this.durata = g!.durata = Math.min(durata, 0.2); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.max(lunga, OLTRE); this.davanti.value = g!.davanti.value = 0.35; if (!this.fuoco.value) { this.colore.value.copy(ACQUA); this.coda.value.copy(NOTTE); }
+    const si = this.attiva, durata = this.durata, lunga = this.lunga; this.fine2 = g!.fine2 = SOTTILE * this.stretta; this.presto = g!.presto = PRESTO; this.pieno.value = g!.pieno.value = 0.7; this.durata = g!.durata = Math.min(durata, 0.2); this.lunga = this.uLunga.value = g!.lunga = g!.uLunga.value = Math.max(lunga, OLTRE); this.davanti.value = g!.davanti.value = 0.85; /* quello che passa davanti al corpo si fa velo: il Ninja si vede sempre */ if (!this.fuoco.value) { this.colore.value.copy(ACQUA); this.coda.value.copy(NOTTE); }
     this.attiva = si && L.taglia('r'); this.passo(t, punta, base); this.attiva = si; this.durata = durata; this.lunga = lunga;
     for (const k of ['forza', 'fuoco'] as const) g![k].value = this[k].value; g!.colore.value.copy(this.colore.value); g!.coda.value.copy(this.coda.value); for (const k of Object.keys(this.veste) as (keyof typeof this.veste)[]) (g!.veste[k] as { value: unknown }).value = this.veste[k].value;
     g!.attiva = si && L.taglia('l'); g!.passo(t, L.punta.getWorldPosition(this.pa), L.base.getWorldPosition(this.pb));
