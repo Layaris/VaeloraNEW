@@ -1,0 +1,145 @@
+// Il Mantello del Viandante Senza Nome, addosso. Un foglio di stoffa vero (punti legati fra loro, peso, vento, urti con schiena, gambe e braccia), una mantellina e un cappuccio abbassato.
+// Niente modello: la forma si prende addosso al corpo che lo porta, quindi va bene per ogni classe, per tutti e due i corpi e sopra ogni armatura. Un disegno solo per persona.
+import * as THREE from 'three';
+import { opaco } from './opaco.ts';
+
+const DOVE = '/modelli/personaggi/', TAU = Math.PI * 2;
+/** punti della stoffa che si simulano: colonne da spalla a spalla, righe dall'alto in basso */ const C = 13, R = 12;
+/** quante volte si infittisce il foglio per disegnarlo */ const FINE = 3, CF = (C - 1) * FINE + 1, RF = (R - 1) * FINE + 1;
+/** mantellina e cappuccio: giri e fasce */ const G = 48, F = 8, H = 10; /** olivella del fermaglio */ const OG = 8, OL = 8;
+const PASSO = 1 / 60, SVELTA = 0.066;
+
+// ------------------------------------------------------------------ la sagoma del corpo, a riposo
+/** dove sta un punto a riposo rispetto alle ossa che lo portano */
+interface Legato { ossa: THREE.Bone[]; w: number[]; l: THREE.Vector3[] }
+export interface Riposo { /** ossa del modello mai animato */ ossa: Map<string, THREE.Object3D>; maglie: THREE.SkinnedMesh[] }
+const CONTA = /^(spine_0[123]|schiena|clavicle_|upperarm_|neck_01)/, ESCLUSE = /^(faretra|foderi|pugnale)/;
+const p = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4();
+interface Punti { pos: Float32Array; osso: string[]; n: number }
+/** i punti di busto, spalle e braccia, in metri, con l'osso che li porta */
+function punti(r: Riposo): Punti {
+  const pos: number[] = [], osso: string[] = [];
+  for (const m of r.maglie) {
+    if (ESCLUSE.test(m.name)) continue; const nomi = m.skeleton.bones.map((o) => o.name), k = nomi.findIndex((o) => r.ossa.has(o)); if (k < 0) continue; const P = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    M.copy(r.ossa.get(nomi[k])!.matrixWorld).multiply(m.skeleton.boneInverses[k]).multiply(m.bindMatrix);
+    for (let i = 0; i < P.count; i++) { let b = 0, w = 0; for (let c = 0; c < 4; c++) if (sw.getComponent(i, c) > w) { w = sw.getComponent(i, c); b = si.getComponent(i, c); } if (!CONTA.test(nomi[b])) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); pos.push(p.x, p.y, p.z); osso.push(nomi[b]); }
+  }
+  return { pos: new Float32Array(pos), osso, n: osso.length };
+}
+const verso = (a: number, e: number, v: THREE.Vector3) => v.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+
+/** Le forme di partenza, in metri, a riposo: x a sinistra, y in alto, z davanti. */
+export interface Taglio { telo: THREE.Vector3[]; mantellina: THREE.Vector3[]; cappuccio: THREE.Vector3[]; fermaglio: THREE.Vector3[]; pesi: (v: THREE.Vector3) => [string, number][]; alto: number; schiena: number; /** metri in più attorno a fianchi e gambe: le falde dell'armatura pesante */ falde: number }
+export function taglia(r: Riposo): Taglio {
+  const P = punti(r), y = (o: string) => r.ossa.get(o)!.getWorldPosition(new THREE.Vector3()), spalla = y('upperarm_l'), collo = y('neck_01'), O = new THREE.Vector3(0, spalla.y - 0.09, (spalla.z + collo.z) / 2), alto = y('head').y;
+  // quanto sporge il corpo in ogni direzione vista dal petto: il massimo dentro un cono stretto, poi lisciato. È la forma di un panno appoggiato sopra
+  const E0 = 1.02, E1 = -0.30, righe = 14, raggio = new Float32Array(G * righe), e = (j: number) => E0 + (E1 - E0) * j / (righe - 1);
+  for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { verso(i / G * TAU, e(j), d); let m = 0.08; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3], Y = P.pos[k * 3 + 1] - O.y, z = P.pos[k * 3 + 2] - O.z, t = x * d.x + Y * d.y + z * d.z; if (t > m && t * t > 0.975 * (x * x + Y * Y + z * z)) m = t; } raggio[j * G + i] = m; }
+  for (let v = 0; v < 3; v++) { const s = raggio.slice(); for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { let t = 0, w = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const jj = Math.min(righe - 1, Math.max(0, j + a)), k = (a ? 1 : 2) * (b ? 1 : 2); t += s[jj * G + (i + b + G) % G] * k; w += k; } raggio[j * G + i] = Math.max(t / w, s[j * G + i] * 0.94); } }
+  const su = (a: number, el: number, fuori: number) => { const x = ((a / TAU * G) % G + G) % G, i = Math.floor(x), j = THREE.MathUtils.clamp((el - E0) / (E1 - E0) * (righe - 1), 0, righe - 1.001), k = Math.floor(j), fx = x - i, fy = j - k, g = (b: number, c: number) => raggio[c * G + b % G]; return verso(a, el, new THREE.Vector3()).multiplyScalar((g(i, k) * (1 - fx) + g(i + 1, k) * fx) * (1 - fy) + (g(i, k + 1) * (1 - fx) + g(i + 1, k + 1) * fx) * fy + fuori).add(O); };
+  const dietro = (a: number) => (1 - Math.cos(a)) / 2; // 0 davanti, 1 dietro
+  // mantellina: dal collo alla spalla; davanti è corta e aperta a V, dietro copre l'attacco del telo
+  const mantellina: THREE.Vector3[] = []; for (let j = 0; j <= F; j++) for (let i = 0; i <= G; i++) { const t = j / F, apre = 0.03 + 0.62 * t ** 1.4, a = apre + i / G * (TAU - 2 * apre), b = dietro(a), giu = THREE.MathUtils.lerp(0.16, -0.17, Math.min(1, b * 2.4)) , piega = 0.006 * t * Math.sin(a * 11 + 1.3) + 0.004 * t * Math.sin(a * 19); mantellina.push(su(a, THREE.MathUtils.lerp(0.98, giu, t), 0.017 + 0.010 * t + piega)); }
+  // cappuccio abbassato: un rotolo attorno al collo, sottile davanti e gonfio dietro, che cade fra le spalle
+  const cappuccio: THREE.Vector3[] = []; for (let j = 0; j <= H; j++) for (let i = 0; i <= G; i++) {
+    const a = i / G * TAU, b = dietro(a), s = j / H * TAU, g = b * b * (3 - 2 * b), c = su(a, THREE.MathUtils.lerp(0.80, 0.86, b), 0.012 + 0.030 * g), largo = THREE.MathUtils.lerp(0.017, 0.050, g), lungo = THREE.MathUtils.lerp(0.020, 0.072, g), sotto = Math.max(0, -Math.sin(s)); d.set(Math.sin(a), 0, Math.cos(a));
+    const ruga = 1 + 0.10 * Math.sin(a * 7 + s * 2) * g + 0.06 * Math.sin(a * 13 - s * 3); c.addScaledVector(d, Math.cos(s) * largo * ruga + sotto * 0.030 * g).setY(c.y + Math.sin(s) * lungo * ruga - sotto * sotto * 0.085 * g ** 3 - 0.012 * g); cappuccio.push(c); }
+  // fermaglio: un'olivella di corno, messa di traverso dove le due falde si toccano
+  const fermaglio: THREE.Vector3[] = [], centro = su(0, 0.80, 0.030); for (let j = 0; j <= OL; j++) for (let i = 0; i <= OG; i++) { const t = j / OL, a = i / OG * TAU, g = 0.0095 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 4)) * (1 - 0.22 * Math.exp(-(((t - 0.5) / 0.09) ** 2))); fermaglio.push(new THREE.Vector3((t - 0.5) * 0.062, Math.sin(a) * g + (t - 0.5) * 0.012, Math.cos(a) * g).add(centro)); }
+  // telo: parte sotto la mantellina e scende fin quasi alle caviglie, più largo in basso
+  const telo: THREE.Vector3[] = [], L = alto * 0.70, A0 = 1.38, A1 = TAU - 1.38; let schiena = 0;
+  for (let i = 0; i < R; i++) for (let c = 0; c < C; c++) { const u = c / (C - 1), a = THREE.MathUtils.lerp(A0, A1, u), t = i / (R - 1), v = su(a, 0.10, 0.004); if (i === 0) schiena = Math.max(schiena, O.z - v.z);
+    v.x *= 1 + 0.42 * t; v.z = THREE.MathUtils.lerp(v.z, O.z - 0.17 - 0.10 * Math.cos((u - 0.5) * Math.PI), Math.min(1, t * 2.2)) - 0.09 * t; v.y -= L * t; telo.push(v); }
+  // ogni punto segue le ossa della pelle che ha più vicina
+  const pesi = (v: THREE.Vector3): [string, number][] => { const m = new Map<string, number>(); let tot = 0; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3] - v.x, Y = P.pos[k * 3 + 1] - v.y, z = P.pos[k * 3 + 2] - v.z, D = x * x + Y * Y + z * z; if (D > 0.02) continue; const w = Math.exp(-D / 0.0022), o = P.osso[k]; m.set(o, (m.get(o) ?? 0) + w); tot += w; }
+    const l = [...m].map(([o, w]) => [o, w / tot] as [string, number]).filter(([o, w]) => w > 0.06 && r.ossa.has(o)).sort((a, b) => b[1] - a[1]).slice(0, 3), s = l.reduce((a, b) => a + b[1], 0); return l.length && s > 0 ? l.map(([o, w]) => [o, w / s]) : [['spine_03', 1]]; };
+  return { telo, mantellina, cappuccio, fermaglio, pesi, alto, schiena, falde: r.maglie.some((m) => m.name.startsWith('pesante')) ? 0.045 : 0 };
+}
+
+// ------------------------------------------------------------------ materiale, uno per tutti
+let stoffa: THREE.MeshStandardMaterial | null = null;
+function materiale() {
+  if (stoffa) return stoffa; const c = new THREE.TextureLoader(), t = (f: string, colore: boolean) => { const x = c.load(DOVE + f); x.flipY = false; x.wrapS = THREE.RepeatWrapping; x.anisotropy = 4; if (colore) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  stoffa = new THREE.MeshStandardMaterial({ name: 'mantello', map: t('mantello_colore.webp', true), normalMap: t('mantello_rilievo.webp', false), roughness: 0.94, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, alphaTest: 0.5, vertexColors: true }); opaco(stoffa); const prima = stoffa.onBeforeCompile;
+  // la fodera è più scura e senza toppe: si vede quando il vento lo alza
+  stoffa.onBeforeCompile = (s, r) => { prima.call(stoffa!, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(.052, .046, .044) * (.6 + 2.2 * dot(diffuseColor.rgb, vec3(.33)) / .1 * .25);'); }; stoffa.customProgramCacheKey = () => 'mantello-opaco'; return stoffa;
+}
+/** quello che non cambia mai: facce, trama, ombre dipinte */
+let comune: { indice: THREE.BufferAttribute; uv: THREE.BufferAttribute; colore: THREE.BufferAttribute; n: number } | null = null;
+function fissi() {
+  if (comune) return comune; const I: number[] = [], uv: number[] = [], col: number[] = []; let da = 0;
+  const foglio = (cc: number, rr: number, U: (u: number, v: number) => [number, number], ombra: (u: number, v: number) => number, gira = false) => { for (let j = 0; j < rr; j++) for (let i = 0; i < cc; i++) { const u = i / (cc - 1), v = j / (rr - 1), o = ombra(u, v); uv.push(...U(u, v)); col.push(o, o, o); if (i < cc - 1 && j < rr - 1) { const a = da + j * cc + i, b = a + 1, c = a + cc, e = c + 1; if (gira) I.push(a, c, b, b, c, e); else I.push(a, b, c, b, e, c); } } da += cc * rr; };
+  foglio(CF, RF, (u, v) => [u, v * 0.7495], (u, v) => 0.62 + 0.38 * Math.min(1, v * 7), true);
+  foglio(G + 1, F + 1, (u, v) => [u * 1.0, 0.755 + v * 0.243], (_u, v) => 0.55 + 0.45 * Math.min(1, v * 2.2), true);
+  foglio(G + 1, H + 1, (u, v) => [u * 1.0, 0.76 + 0.13 * (0.5 - 0.5 * Math.cos(v * TAU))], (_u, v) => 0.50 + 0.50 * (0.5 + 0.5 * Math.sin(v * TAU + 0.6)), false);
+  foglio(OG + 1, OL + 1, (u, v) => [0.262 + u * 0.05, 0.395 + v * 0.04], (_u, v) => 1.0 + 0.9 * Math.sin(v * Math.PI), true);
+  comune = { indice: new THREE.BufferAttribute(new Uint16Array(I), 1), uv: new THREE.BufferAttribute(new Float32Array(uv), 2), colore: new THREE.BufferAttribute(new Float32Array(col), 3), n: da }; return comune;
+}
+
+// ------------------------------------------------------------------ addosso
+interface Capsula { a: THREE.Object3D; b: THREE.Object3D; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3; /** oltre questa distanza doppia dal mezzo, al quadrato, non si tocca di sicuro */ lontano: number }
+export class Mantello {
+  readonly maglia: THREE.Mesh; private pos: Float32Array; private nor: Float32Array; private x = new Float32Array(C * R * 3); private x0 = new Float32Array(C * R * 3); private fermo = true; private resto = 0; private t = Math.random() * 30;
+  private fissati: Legato[] = []; private seguono: Legato[] = []; private rigido: Legato[] = []; private legami: { a: number; b: number; l: number; k: number }[] = []; private lungo = new Float32Array(C * R); private capsule: Capsula[] = [];
+  private prima = new THREE.Vector3(); private ora = new THREE.Vector3(); private corsa = new THREE.Vector3(); private inv = new THREE.Matrix4(); private dietro = new THREE.Vector3(); /** sotto i piedi non ci va */ suolo = -1e9;
+  constructor(private radice: THREE.Object3D, private ossa: Map<string, THREE.Bone>, riposo: Riposo, t: Taglio = taglia(riposo)) {
+    const lega = (v: THREE.Vector3, w: [string, number][]): Legato => ({ ossa: w.map(([o]) => ossa.get(o)!), w: w.map(([, k]) => k), l: w.map(([o]) => v.clone().applyMatrix4(M.copy(riposo.ossa.get(o)!.matrixWorld).invert())) });
+    this.fissati = t.telo.slice(0, C).map((v) => lega(v, t.pesi(v))); this.seguono = [...t.mantellina, ...t.cappuccio, ...t.fermaglio].map((v, i) => lega(v, i < t.mantellina.length ? t.pesi(v) : [['spine_03', 1]])); this.rigido = t.telo.map((v) => lega(v, [['spine_03', 1]]));
+    const T = t.telo, lega2 = (a: number, b: number, k: number) => this.legami.push({ a, b, l: T[a].distanceTo(T[b]), k }); for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const a = j * C + i; if (i < C - 1) lega2(a, a + 1, 0.9); if (j < R - 1) lega2(a, a + C, 1); if (i < C - 1 && j < R - 1) { lega2(a, a + C + 1, 0.35); lega2(a + 1, a + C, 0.35); } if (j < R - 2) lega2(a, a + 2 * C, 0.16); if (i < C - 2) lega2(a, a + 2, 0.05); this.lungo[a] = j ? this.lungo[a - C] + T[a].distanceTo(T[a - C]) : 0; }
+    const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3(), lontano: (2 * Math.max(ra, rb) + riposo.ossa.get(a)!.getWorldPosition(p).distanceTo(riposo.ossa.get(b)!.getWorldPosition(q)) * 1.15) ** 2 }); }; const s = t.schiena, f0 = t.falde;
+    c('pelvis', 'spine_02', 0.165 + f0, 0.15); c('spine_02', 'spine_03', 0.15, Math.max(0.13, s)); for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135 + f0, 0.10 + f0); c('calf_' + l, 'foot_' + l, 0.105, 0.07); c('upperarm_' + l, 'lowerarm_' + l, 0.075, 0.065); c('lowerarm_' + l, 'hand_' + l, 0.07, 0.055); }
+    /* i teli del vestito, dietro e di lato: il mantello ci sta sopra e si muove con loro */ for (const [k, o] of ossa) if (/^(blu|rosso|strac|falda|str)_/.test(k)) { const g = o.children.find((q) => (q as THREE.Bone).isBone && ossa.has(q.name)); if (g) c(k, g.name, 0.06 + f0 * 0.6, 0.075 + f0 * 0.6); }
+    const f = fissi(), g = new THREE.BufferGeometry(); this.pos = new Float32Array(f.n * 3); this.nor = new Float32Array(f.n * 3); g.setIndex(f.indice); g.setAttribute('uv', f.uv); g.setAttribute('color', f.colore);
+    for (const [k, v] of [['position', this.pos], ['normal', this.nor]] as const) { const a = new THREE.BufferAttribute(v, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
+    this.maglia = new THREE.Mesh(g, materiale()); this.maglia.name = 'mantello'; this.maglia.castShadow = this.maglia.receiveShadow = true; radice.add(this.maglia);
+  }
+  /** dopo un teletrasporto, o quando torna vicino */ azzera() { this.fermo = true; }
+  /** lontano la stoffa è ferma sulla schiena */
+  aggiorna(dt: number, vicino = true) {
+    const r = this.radice; r.updateWorldMatrix(true, false); this.inv.copy(r.matrixWorld).invert(); this.ossa.get('pelvis')?.updateWorldMatrix(true, true);
+    if (!vicino) { this.rigido.forEach((l, i) => this.metti(l, i)); this.fermo = true; } else {
+      this.ora.setFromMatrixPosition(r.matrixWorld); if (this.ora.distanceToSquared(this.prima) > 4) this.fermo = true; const era = this.fermo; if (era) { this.rigido.forEach((l, i) => this.metti(l, i)); this.x0.set(this.x); this.corsa.set(0, 0, 0); this.prima.copy(this.ora); this.fermo = false; }
+      for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); } this.dietro.set(-Math.sin(r.rotation.y), 0, -Math.cos(r.rotation.y));
+      this.resto = Math.min(this.resto + dt, 4 * PASSO); let k = era ? 24 : 0; while (this.resto >= PASSO) { this.resto -= PASSO; k++; } if (k && !era) this.corsa.lerp(d.copy(this.ora).sub(this.prima).divideScalar(k).clampLength(0, 0.2), 0.3); if (k) this.prima.copy(this.ora);
+      for (let i = 0; i < Math.max(1, k); i++) this.passo(k > 0);
+    }
+    this.disegna();
+  }
+  private metti(l: Legato, i: number) { p.set(0, 0, 0); for (let k = 0; k < l.ossa.length; k++) p.addScaledVector(q.copy(l.l[k]).applyMatrix4(l.ossa[k].matrixWorld), l.w[k]); this.x[i * 3] = p.x; this.x[i * 3 + 1] = p.y; this.x[i * 3 + 2] = p.z; }
+  private passo(muovi: boolean) {
+    const x = this.x, x0 = this.x0, W = this.corsa; if (muovi) { this.t += PASSO; const raffica = 0.5 + 0.5 * Math.sin(this.t * 0.7) * Math.sin(this.t * 0.31 + 1), g = 12 * PASSO * PASSO;
+      for (let j = 1; j < R; j++) for (let i = 0; i < C; i++) { const k = (j * C + i) * 3, f = 0.94; let vx = (x[k] - x0[k]) * f + W.x * (1 - f) * 0.62, vy = (x[k + 1] - x0[k + 1]) * f, vz = (x[k + 2] - x0[k + 2]) * f + W.z * (1 - f) * 0.62; /* lana pesante: rispetto a chi la porta non va mai oltre i quattro metri al secondo, così in una giravolta non finisce sopra la testa */ { const a = vx - W.x, b = vz - W.z, m = Math.sqrt(a * a + vy * vy + b * b); if (m > SVELTA) { const s = SVELTA / m; vx = W.x + a * s; vy *= s; vz = W.z + b * s; } } x0[k] = x[k]; x0[k + 1] = x[k + 1]; x0[k + 2] = x[k + 2];
+        const w = 0.00050 * raffica * (j / R), o = Math.sin(this.t * 2.6 + i * 0.7 - j * 0.45), h = Math.hypot(W.x, W.z) * 0.012 * Math.sin(this.t * 13 - j * 1.1 + i * 0.9); x[k] += vx + w * o + this.dietro.z * h; x[k + 1] += vy - g; x[k + 2] += vz + w * Math.cos(this.t * 1.9 + i * 0.5) - this.dietro.x * h; } }
+    for (let i = 0; i < C; i++) { this.metti(this.fissati[i], i); }
+    const petto = this.capsule[1].pb;
+    for (let giro = 0; giro < 5; giro++) {
+      for (const l of this.legami) { const a = l.a * 3, b = l.b * 3, dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], D = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, wa = l.a < C ? 0 : 1, wb = l.b < C ? 0 : 1, s = wa + wb; if (!s) continue; const k = (D - l.l) / D * l.k / s; x[a] += dx * k * wa; x[a + 1] += dy * k * wa; x[a + 2] += dz * k * wa; x[b] -= dx * k * wb; x[b + 1] -= dy * k * wb; x[b + 2] -= dz * k * wb; }
+      for (let j = 1; j < R; j++) for (let i = 0; i < C; i++) { const k = (j * C + i) * 3;
+        // mai più lungo di quanto è cucito
+        { const a = i * 3, dx = x[k] - x[a], dy = x[k + 1] - x[a + 1], dz = x[k + 2] - x[a + 2], D = Math.sqrt(dx * dx + dy * dy + dz * dz), m = this.lungo[j * C + i] * 1.02; if (D > m) { const s = m / D; x[k] = x[a] + dx * s; x[k + 1] = x[a + 1] + dy * s; x[k + 2] = x[a + 2] + dz * s; } }
+        if (giro > 2) for (const c of this.capsule) { const m = c.pa.x + c.pb.x - 2 * x[k], h = c.pa.y + c.pb.y - 2 * x[k + 1], w = c.pa.z + c.pb.z - 2 * x[k + 2]; if (m * m + h * h + w * w > c.lontano) continue; p.set(x[k], x[k + 1], x[k + 2]); d.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(q.copy(p).sub(c.pa).dot(d) / d.lengthSq(), 0, 1), r = c.ra + (c.rb - c.ra) * u; q.copy(c.pa).addScaledVector(d, u); n.copy(p).sub(q); const D = n.length(); if (D >= r) continue;
+          // si esce sempre verso dietro: un panno sulla schiena non passa mai davanti attraverso il corpo
+          n.divideScalar(D || 1).addScaledVector(this.dietro, 0.9).normalize(); const bb = n.dot(p.sub(q)), t = -bb + Math.sqrt(Math.max(0, bb * bb - D * D + r * r)); x[k] += n.x * t; x[k + 1] += n.y * t * 0.4; x[k + 2] += n.z * t; }
+        { const s = (x[k] - petto.x) * this.dietro.x + (x[k + 2] - petto.z) * this.dietro.z, m = -0.13; if (s < m && x[k + 1] > petto.y - 0.9) { x[k] += this.dietro.x * (m - s) * 0.5; x[k + 2] += this.dietro.z * (m - s) * 0.5; } }
+        if (x[k + 1] < this.suolo + 0.03) { x[k + 1] = this.suolo + 0.03; x0[k] += (x[k] - x0[k]) * 0.5; x0[k + 2] += (x[k + 2] - x0[k + 2]) * 0.5; } }
+    }
+  }
+  /** infittisce il foglio con curve morbide, aggiunge le pieghe e calcola le luci */
+  private disegna() {
+    const P = this.pos, x = this.x, e = this.inv.elements, a = (i: number, m: number) => (i < 0 ? 0 : i > m ? m : i), B = [0, 1, 2, 3].map(() => 0), S = RIGA;
+    const cr = (t: number) => { const t2 = t * t, t3 = t2 * t; B[0] = -0.5 * t3 + t2 - 0.5 * t; B[1] = 1.5 * t3 - 2.5 * t2 + 1; B[2] = -1.5 * t3 + 2 * t2 + 0.5 * t; B[3] = 0.5 * t3 - 0.5 * t2; };
+    for (let j = 0; j < R; j++) for (let f = 0; f < CF; f++) { const i = Math.min(C - 2, Math.floor(f / FINE)); cr(f / FINE - i); for (let c = 0; c < 3; c++) { let v = 0; for (let k = 0; k < 4; k++) v += B[k] * x[(j * C + a(i + k - 1, C - 1)) * 3 + c]; S[(j * CF + f) * 3 + c] = v; } }
+    for (let g = 0; g < RF; g++) { const j = Math.min(R - 2, Math.floor(g / FINE)); cr(g / FINE - j); for (let f = 0; f < CF; f++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const o = (a(j + k - 1, R - 1) * CF + f) * 3; X += B[k] * S[o]; Y += B[k] * S[o + 1]; Z += B[k] * S[o + 2]; } const o = (g * CF + f) * 3; P[o] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; P[o + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; P[o + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; } }
+    let o = CF * RF * 3; for (const l of this.seguono) { p.set(0, 0, 0); for (let k = 0; k < l.ossa.length; k++) p.addScaledVector(q.copy(l.l[k]).applyMatrix4(l.ossa[k].matrixWorld), l.w[k]); p.applyMatrix4(this.inv); P[o++] = p.x; P[o++] = p.y; P[o++] = p.z; }
+    this.luci(0, CF, RF, false, -1); // le pieghe: canne che nascono sotto la mantellina e si aprono scendendo
+    const N = this.nor; for (let g = 1; g < RF; g++) for (let f = 0; f < CF; f++) { const k = (g * CF + f) * 3, v = g / (RF - 1), u = f / (CF - 1), s = (0.016 * Math.min(1, v * 4) * (0.7 + 0.5 * v)) * (Math.sin(u * 44 + 1.2 * Math.sin(v * 3)) * 0.7 + 0.4 * Math.sin(u * 71 + 2)) * Math.min(1, Math.min(u, 1 - u) * 14); P[k] += N[k] * s; P[k + 1] += N[k + 1] * s; P[k + 2] += N[k + 2] * s; }
+    this.luci(0, CF, RF, false, -1); this.luci(CF * RF, G + 1, F + 1, false, -1); this.luci(CF * RF + (G + 1) * (F + 1), G + 1, H + 1, true, 1, true); this.luci(CF * RF + (G + 1) * (F + H + 2), OG + 1, OL + 1, true, -1); const A = this.maglia.geometry.attributes; A.position.needsUpdate = A.normal.needsUpdate = true;
+  }
+  private luci(da: number, cc: number, rr: number, giro: boolean, segno: number, anello = false) {
+    const P = this.pos, N = this.nor; for (let j = 0; j < rr; j++) for (let i = 0; i < cc; i++) {
+      const l = i > 0 ? i - 1 : giro ? cc - 2 : 0, r = i < cc - 1 ? i + 1 : giro ? 1 : cc - 1, s = j > 0 ? j - 1 : anello ? rr - 2 : 0, g = j < rr - 1 ? j + 1 : anello ? 1 : rr - 1, a = (da + j * cc + l) * 3, b = (da + j * cc + r) * 3, c = (da + s * cc + i) * 3, e = (da + g * cc + i) * 3;
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[e] - P[c], vy = P[e + 1] - P[c + 1], vz = P[e + 2] - P[c + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const L = segno / (Math.sqrt(x * x + y * y + z * z) || 1); x *= L; y *= L; z *= L; const k = (da + j * cc + i) * 3; N[k] = x; N[k + 1] = y; N[k + 2] = z; }
+  }
+  libera() { this.maglia.removeFromParent(); this.maglia.geometry.dispose(); }
+}
+const RIGA = new Float32Array(R * CF * 3);
