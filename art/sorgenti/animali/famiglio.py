@@ -1,0 +1,88 @@
+"""Parti comuni dei famigli: dal volume al glb con occhi grandi, palpebre, punte (aculei, ciuffi di pelo o piume, tutte geometria vera) e dodici animazioni.
+Uso: python <specie>.py <cartella di lavoro> <stadio 1-3> [argilla | prova | tutto]     poi: node finisci.mjs <cartella di lavoro> famigli <specie>_<stadio>:<triangoli>"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from corpo import *; import moti, vernice as ve
+
+# ------------------------------------------------------------------ pezzi messi a mano. Ognuno: (punti, facce, osso, tipo, tinta (rgb))
+# tipi: 1 occhio, 2 palpebra, 3 naso o altro liscio e lucido, 4 stoffa, 5 vimini, 6 metallo dorato, 7 foglia, 8 cuoio o legno, 9 carta, 10 vetro
+def sfera(c, r, n=12, m=8, assi=None):
+    a = np.arange(n) * 2 * np.pi / n; R = [np.stack([np.sin(b) * np.cos(a), 0 * a + np.cos(b), np.sin(b) * np.sin(a)], 1) for b in np.linspace(.12, np.pi - .12, m)]; q = np.concatenate(R) * np.broadcast_to(r, 3); q = q if assi is None else q @ np.asarray(assi); P = q + c; F = [z for i in range(m - 1) for j in range(n) for x, y in [(i * n + j, i * n + (j + 1) % n)] for z in ((x, y, y + n), (x, y + n, x + n))] + [(0, j + 1, j) for j in range(1, n - 1)] + [((m - 1) * n, (m - 1) * n + j, (m - 1) * n + j + 1) for j in range(1, n - 1)]; return fuori(P, np.array(F), c)
+def fuori(P, F, c):
+    """Facce girate verso l'esterno rispetto al punto c."""
+    P = np.asarray(P, float); F = np.asarray(F); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); d = (n * (P[F].mean(1) - c)).sum(1) < 0; F = F.copy(); F[d] = F[d][:, ::-1]; return P, F
+def lamina(G):
+    """Foglio sottile visto da tutte e due le parti: G (righe, colonne, 3)."""
+    G = np.asarray(G, float); n, k = G.shape[:2]; F = np.array([z for i in range(n - 1) for j in range(k - 1) for a in [i * k + j] for z in ((a, a + 1, a + k + 1), (a, a + k + 1, a + k))]); P = G.reshape(-1, 3); return np.vstack([P, P]), np.vstack([F, F[:, ::-1] + len(P)])
+def tubo(via, r, lati=5):
+    via = np.asarray(via, float); t = unita(np.gradient(via, axis=0)); u = unita(np.cross(t, V(.13, 1, .07))); v = np.cross(t, u); r = np.broadcast_to(r, len(via)); a = np.arange(lati) * 2 * np.pi / lati; return anelli([via[i] + r[i] * (np.outer(np.cos(a), u[i]) + np.outer(np.sin(a), v[i])) for i in range(len(via))])
+def occhi(c, r, sguardo, osso='testa'):
+    P, F = palla(c, (r, r, r), sguardo, 12, 5, .60); return [(P, F, osso, 1, (0, 0, 0))]
+def palpebra(c, r, sguardo, tinta_, alza=1.02):
+    """Mezza calotta appena più grande dell'occhio, aperta e infilata sopra: l'osso della palpebra la fa scendere."""
+    s = unita(np.array(sguardo, float)); l = unita(np.cross(V(0, 1, 0), s)); su = np.cross(s, l); R = r * 1.075; P = []; na, nb = 8, 5
+    for b in np.linspace(0, 2.05, nb):                                                 # b: dal bordo verso l'alto; a: da un angolo all'altro dell'occhio
+        for a in np.linspace(-1.62, 1.62, na): d = np.cos(a) * (np.cos(b + alza) * s + np.sin(b + alza) * su) + np.sin(a) * l; P.append(np.asarray(c) + d * R)
+    F = [z for i in range(nb - 1) for j in range(na - 1) for q in [i * na + j] for z in ((q, q + 1, q + na + 1), (q, q + na + 1, q + na))]; P, F = fuori(P, F, np.asarray(c)); return [(P, F, 'palpebra_s', 2, tinta_)]
+
+def colore_occhio(p, c, sg, iride, scuro, pupilla=.60):
+    """Occhio vivo: iride che si accende in basso, pupilla grande, due riflessi, bordo scuro."""
+    v = unita(p - c); a = np.arccos(np.clip(v @ sg, -1, 1)); l = unita(np.cross(V(0, 1, 0), sg)); s = np.cross(sg, l); x, y = v @ l, v @ s; col = mescola(np.tile(np.asarray(scuro) * 1., (len(p), 1)), iride, gradino(.55, -.75, y) * .95); r = np.hypot(x, y); fili = .5 + .5 * np.sin(np.arctan2(y, x) * 26 + 3 * np.sin(np.arctan2(y, x) * 5)); col = col * (1 + .22 * (fili - .5) * gradino(pupilla - .1, pupilla + .2, r))[:, None]
+    col = mescola(col, V(.010, .007, .008), gradino(pupilla + .05, pupilla - .05, r)); col = mescola(col, V(.02, .012, .010), gradino(.86, 1.02, a)); lu = lambda dx, dy, r0, r1: gradino(r1, r0, np.arccos(np.clip(v @ unita(sg + l * dx + s * dy), -1, 1))); col = mescola(col, V(1, .99, .96), lu(.30, .40, .20, .29)); return mescola(col, V(.95, .93, .90), lu(-.30, -.36, .06, .13) * .75)
+def materia(p, n, tp, tinte, ao, sc=1.):
+    """Colore, ruvidità e metallo dei pezzi che non sono pelle (tipi 3-10), con le stesse materie della bardatura. sc: quanto è fitta la trama (1 = misura del cavallo)."""
+    col, ruv, met = np.zeros((len(p), 3)), np.full(len(p), .7), np.zeros(len(p)); a, b = RUM.nuvole(p * 30 / sc, 3), RUM2.nuvole(p * 170 / sc, 2)
+    for t in np.unique(tp):
+        k = tp == t; q = p[k]; c = tinte[k]; o = ao[k]; u, v = (q[:, 0] + q[:, 2]) , q[:, 1] + .3 * q[:, 2]
+        if t == 3: r = (c * (.66 + .50 * a[k] + .18 * b[k])[:, None], 0, .24 + .30 * b[k], 0)
+        elif t == 4: x = ve.tessuto(q / sc, u / sc, v / sc, np.array([0, 0, 0.]), .0045, .7); w = ve.tessuto(q / sc, u / sc, v / sc, np.array([1., 1, 1]), .0045, .7)[0]; r = (c * np.minimum(w, 1.3) * 1.15, 0, x[2], 0)
+        elif t == 6: r = ve.ottone(q, o, '#a67c38', sc)
+        elif t == 7: ve_ = np.abs(np.sin(u * 420 / sc)) ** 6; r = (c * (.62 + .7 * a[k])[:, None] * (1 - .25 * ve_)[:, None], 0, .55, 0)
+        elif t == 8: w = ve.cuoio(q / sc, np.array([1., 1, 1]), usura=.0); r = (c * np.minimum(w[0], 1.3) * 1.1, 0, w[2], 0)
+        elif t == 9: mc = np.clip(a[k] * 2.4 - 1.1, 0, 1); r = (mescola(c * (.86 + .22 * b[k])[:, None], c * [.66, .52, .36], mc * .6), 0, .9, 0)
+        elif t == 10: r = (c * (.45 + 1.1 * gradino(.3, .9, a[k]) * .5 + .35 * o)[:, None], 0, .12, 0)
+        else: r = (c * (.6 + .7 * a[k])[:, None], 0, .8, 0)
+        col[k], ruv[k], met[k] = r[0], r[2], np.where(np.asarray(r[3]) > .3, np.maximum(r[3], .85), 0)      # 0,5 vuol dire luce: il metallo vero ne sta lontano
+    return col, ruv, met
+
+# ------------------------------------------------------------------ punte
+def semina(cam, P, T, W, dove, quanti, seme=3):
+    """Punti sparsi con ordine sulla pelle, dove 'dove' > 0: [(punto, normale, pesi)], dal più importante. Lato intero (specchiato con un poco di disordine)."""
+    g = np.random.default_rng(seme); a = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1); M = max(quanti * 26, 4000); t = g.choice(len(T), M, p=a / a.sum()); r = g.random((M, 2)); r = np.where(r.sum(1, keepdims=True) > 1, 1 - r, r); b = np.stack([1 - r.sum(1), r[:, 0], r[:, 1]], 1)[..., None]; p = (P[T[t]] * b).sum(1); w = (W[T[t]] * b).sum(1); d = dove(p, cam.normale(p, .006)); k = g.random(M) < d; p, w = p[k], w[k]
+    dm = np.full(len(p), 9.); i = int(np.argmax(p[:, 1])) if len(p) else 0; sc = []                     # ognuno il più lontano possibile da quelli già messi: ogni parte dell'elenco copre tutto
+    for _ in range(min(quanti, len(p))): sc.append(i); dm = np.minimum(dm, np.linalg.norm(p - p[i], axis=1)); i = int(np.argmax(dm))
+    return p[sc], cam.normale(p[sc], .008), w[sc]
+def punte(p, n, w, verso, lungo, largo, colori, schiaccia=1., curva=.0, morbide=.55, seme=5, affonda=.35, caos=.10, anello=False):
+    """Coni sottili a tre facce, dalla pelle verso 'verso'; con anello=True hanno anche il colore di mezzo e la pancia piena. colori(p, k): colore alla base, a metà e in punta. Ritorna un pezzo di maglia già doppio (sinistra e destra)."""
+    g = np.random.default_rng(seme); X, NN, C, WW, F = [], [], [], [], []; m = len(p); d = unita(verso + g.normal(0, caos, (m, 3))); l = unita(np.cross(d, n)); u = np.cross(l, d); L = np.broadcast_to(lungo, m) * g.uniform(.84, 1.14, m); R = np.broadcast_to(largo, m); col = [colori(p, k) for k in (0, 1, 2)]; o = 0
+    for lato in (1, -1):
+        z = V(lato, 1, 1)
+        for i in range(m):
+            if lato < 0 and p[i, 0] < R[i] * .5: continue
+            q0 = p[i] - d[i] * L[i] * affonda * .4; base = [q0 + l[i] * R[i] * np.cos(a) + u[i] * R[i] * schiaccia * np.sin(a) for a in (np.pi / 2, np.pi * 7 / 6, np.pi * 11 / 6)]; pm = p[i] + d[i] * L[i] * .45; med = [pm + (b - q0) * .78 for b in base]; pt = p[i] + d[i] * L[i] + (V(0, -1, 0) * curva - n[i] * curva) * L[i]; Y = np.array(base + (med if anello else []) + [pt]) * z; X.append(Y); c = (q0 + pm) / 2 * z
+            nn = unita(np.array([unita(b - q0) for b in base] * (2 if anello else 1) + [n[i]]) * (1 - morbide) + n[i] * morbide) * z; NN.append(nn); C.append(np.concatenate([np.tile(col[0][i], (3, 1))] + ([np.tile(col[1][i], (3, 1))] if anello else []) + [col[2][i][None]])); WW.append(np.tile(w[i] if lato > 0 else w[i][GEM], (len(Y), 1))); f = [(0, 1, 3), (1, 2, 3), (2, 0, 3)] if not anello else [(a, b, b + 3) for a, b in ((0, 1), (1, 2), (2, 0))] + [(a, b + 3, a + 3) for a, b in ((0, 1), (1, 2), (2, 0))] + [(3, 4, 6), (4, 5, 6), (5, 3, 6)]; F.append(fuori(Y, f, Y[:3].mean(0) * .7 + Y[-1] * .3)[1] + o); o += len(Y)
+    return dict(P=np.concatenate(X), N=np.concatenate(NN), uv=np.zeros((o, 2)), C=np.clip(np.concatenate(C), 0, 1), W=np.concatenate(WW), F=np.concatenate(F))
+GEM = None
+def somma(pezzi):
+    k = np.cumsum([0] + [len(x['P']) for x in pezzi]); r = {c: np.concatenate([x[c] for x in pezzi]) for c in 'P N uv C W'.split()}; r['F'] = np.concatenate([x['F'] + a for x, a in zip(pezzi, k)]); return r
+
+# ------------------------------------------------------------------ dal volume al file
+def crea(M, nome):
+    """M: specie già regolata sullo stadio. Deve avere SK, volume(), ASSI, SIGMA, LENTI, pezzi(cam), colora, verso, zone, chiome(cam, P, T, W, livello), CAR, VISTE; facoltativi rilievo, mosse, TRIANGOLI, LATO."""
+    global GEM
+    lav, che = sys.argv[1], (sys.argv[3:] or ['tutto'])[0]; SK = M.SK; GEM = SK.gemella; F = M.volume(); cam = M.CAM = campo(F, M.ASSI); P0, Q0 = cam.rete; S = V(-1, 1, 1); nome = f'{nome}_{M.ST}'; pz = M.pezzi(cam)
+    specchio = lambda q: abs(q[0][:, 0].mean()) > .006 if len(q) < 6 else q[5]         # i pezzi sul lato sinistro hanno il gemello a destra; quelli al centro sono interi
+    if che == 'argilla': parti = [(dict(P=P0, F=np.vstack([Q0[:, :3], Q0[:, [0, 2, 3]]])), (.45, .36, .28))]; [parti.extend([(dict(P=q[0], F=q[1]), tuple(map(float, q[4])))] + ([(dict(P=q[0] * S, F=q[1][:, ::-1]), tuple(map(float, q[4])))] if specchio(q) else [])) for q in pz]; guarda(parti, f'{lav}/{nome}_argilla', M.VISTE); sys.exit()
+    P, T = meta(P0, Q0, getattr(M, 'TRIANGOLI', 1500), M.LENTI); W = pesa(F, SK, P, T, M.SIGMA); nb = len(P); tipo = np.zeros(len(T), int); parte = tipo.copy(); extra = np.zeros((len(T), 7)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; h, kh, rh = M.LENTI[0]; d = np.linalg.norm(P - h, axis=1); SC[0] = P + (P - h) * (.55 * gradino(rh, rh * .5, d))[:, None]; intero_ = [np.zeros(len(T), bool)]; ST_ = getattr(M, 'STIRA', {1: 2.4, 2: 1.2, 3: 1.4})
+    for i, q in enumerate(pz):
+        p, f, o, tp, ti = q[:5]; w = np.zeros((len(p), len(SK.ossa)))
+        if isinstance(o, str): w[:, SK.ix[o]] = 1
+        else: w[:] = o
+        k = sum(map(len, PP)); PP.append(p); TT.append(f + k); WW.append(w); c = p.mean(0); SC.append(c + (p - c) * ST_.get(tp, 1.) + V(0, 4 + i, 0)); tipo = np.r_[tipo, np.full(len(f), tp)]; parte = np.r_[parte, np.full(len(f), i + 1)]; e = np.zeros((len(f), 7)); e[:, :3] = ti; e[:, 3:6] = c; e[:, 6] = i; extra = np.r_[extra, e]; intero_.append(np.full(len(f), not specchio(q)))
+    P, T, W, Sc = map(np.concatenate, (PP, TT, WW, SC)); uno = np.concatenate(intero_); lab = pezze(P, T, W, SK, M.zone, parte); uv = svolgi(Sc, T, lab, .004); lato = 256 if che == 'prova' else getattr(M, 'LATO', 512); tx = quadri(cam, P, T, uv, W, tipo, extra, lato, M.verso, M.colora, getattr(M, 'rilievo', None), M.PELO); N = normali(P, T); corpo = intero(P, T, N, uv, W, SK)
+    n1 = len(corpo['F']) // 2; tieni = np.r_[np.ones(n1, bool), ~uno]; corpo['F'] = corpo['F'][tieni]; usati, inv = np.unique(corpo['F'], return_inverse=True); corpo = {**{c: v[usati] for c, v in corpo.items() if c != 'F'}, 'F': inv.reshape(-1, 3)}
+    Pb, Tb, Wb = P[:nb], T[tipo == 0], W[:nb]; g_ = [M.chiome(cam, Pb, Tb, Wb, l) for l in (0, 1, 2)]; ch = somma(g_); liv = [len(x['F']) for x in g_]; print(nome, 'corpo', len(corpo['F']), 'punte', liv); mt = materiale('corpo'); mc = dict(name='punte', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=getattr(M, 'RUVIDE', .62)))
+    mv = moti.cuoci(SK, M.CAR, getattr(M, 'mosse', None)); f = f'{lav}/{nome}.glb'; scrivi_glb(f, nome, SK, [('corpo', corpo, mt), ('punte', ch, mc)], [('corpo_colore', tx[0]), ('corpo_rilievo', tx[1]), ('corpo_orm', tx[2])], None, dict(livelli=dict(punte=liv), velocita={k: round(float(v), 3) for k, v in moti.VELOCITA.items()}, alto=round(float(corpo['P'][:, 1].max()), 3), lungo=round(float(corpo['P'][:, 2].max()), 3))); moti.aggiungi(f, SK, mv); from PIL import Image; Image.fromarray(tx[0]).save(f'{lav}/{nome}_bc.png'); print({k: round(v, 2) for k, v in moti.VELOCITA.items()})
+    if che != 'zitto': a = g_[0]; b = 11.; guarda([(corpo, tx)] + spezza(a), f'{lav}/{nome}_vista', M.VISTE)
+def spezza(a, gradi=16):
+    """Per la foto fuori dal gioco: le punte divise per colore medio (la foto non legge i colori dei vertici)."""
+    c = (a['C'][a['F']].mean(1) * gradi).round().astype(int); ch, inv = np.unique(c, axis=0, return_inverse=True); return [(dict(P=a['P'], F=a['F'][inv.ravel() == i]), tuple((ch[i] / gradi).tolist())) for i in range(len(ch))]
