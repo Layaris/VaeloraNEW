@@ -202,6 +202,8 @@ for (const [nome, f] of Object.entries(PERCUSSIONI)) r(`mu_${nome}`, 2, 1, 1, f)
 export const COME: Record<string, string> = {
   voce_m_colpo: 'uomo_sforzo', voce_m_lungo: 'uomo_sforzo', voce_m_dolore: 'uomo_dolore', voce_m_morte: 'uomo_morte', voce_f_colpo: 'uomo_sforzo', voce_f_lungo: 'uomo_sforzo', voce_f_dolore: 'uomo_dolore', voce_f_morte: 'uomo_morte',
   colpo_ferro: 'colpo', ui_pagina: 'ui_apri', arma_presa: 'ui_indossa', arma_riposta: 'ui_indossa', armatura_messa: 'ui_indossa', armatura_tolta: 'ui_indossa',
+  ab_lama_volante: 'ab_lama_attacco', ab_lame_gemelle: 'ab_lama_attacco', ab_passo_ombra: 'ab_ombra_attacco', ab_pioggia_lame: 'ab_lama_area', ab_velo_notte: 'ab_ombra_potenzia', ab_veleno_lunare: 'ab_ombra_potenzia',
+  ab_freccia_perforante: 'ab_vento_attacco', ab_raffica: 'ab_vento_attacco', ab_cielo_frecce: 'ab_vento_area', ab_occhio_falco: 'ab_vento_potenzia', ab_respiro_vento: 'ab_vento_potenzia',
   zoccolo: 'passo_terra', cavallo_nitrito: 'lupo_ringhio', cavallo_sbuffo: 'lupo_ringhio', piccone: 'colpo_pietra', tuffo: 'raccolta', erba_colta: 'raccolta',
 };
 for (const [id, parente] of Object.entries(COME)) R[id] = { ...R[parente], varianti: 0 };
