@@ -1,0 +1,24 @@
+// Prima di cominciare si disegna una volta, dietro la schermata di caricamento, tutto quello che può comparire: i mostri della zona (anche mentre sono colpiti),
+// un altro guerriero, una Pietra Mistica, i fasci del bottino, il segno d'oro del clic. Così nessun programma della scheda video nasce in battaglia (docs/20.20).
+import type * as THREE from 'three';
+import mostri from '../../../../dati/mostri.json';
+import type { Motore } from '../grafica/motore.ts';
+import type { Effetti } from '../effetti/abilita.ts';
+import { PietraMistica } from '../effetti/pietra.ts';
+import type { Segnali } from '../effetti/segnali.ts';
+import { Creatura, type Corpo } from './creatura.ts';
+
+const RARITA = ['comune', 'fine', 'raro', 'leggendario'] as const;
+/** entro quanti metri un branco si prepara subito; gli altri si preparano quando compaiono, senza fermare il gioco */
+export const ZONA = 130;
+
+export async function provini(motore: Motore, effetti: Effetti, segnali: Segnali | null, dove: THREE.Vector3, altezza: (x: number, z: number) => number, branchi: { x: number; z: number; mostro: string }[], altro: () => Corpo | null) {
+  const { scena } = motore, specie = new Set(branchi.filter((b) => Math.hypot(b.x - dove.x, b.z - dove.z) < ZONA).map((b) => b.mostro)), base = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
+  const bestie = (await Promise.all([...specie].map((s) => Creatura.crea(s, base.get(s) ?? s).catch(() => null)))).filter((c): c is Creatura => !!c), corpi: THREE.Object3D[] = bestie.map((c) => c.radice);
+  const guerriero = altro(); if (guerriero) { guerriero.nemico?.(true); corpi.push(guerriero.radice); }
+  const pietra = new PietraMistica(scena, effetti, altezza, dove.x, dove.z); pietra.radice.traverse((o) => { o.visible = true; }); corpi.push(pietra.radice);
+  RARITA.forEach((r, i) => segnali?.bottino(-1 - i, dove.x, dove.z, r)); segnali?.passo(dove.x, dove.z);
+  for (const c of corpi) { if (c !== pietra.radice) c.position.copy(dove); c.traverse((o) => { o.frustumCulled = false; }); scena.add(c); }
+  for (const acceso of [false, true]) { for (const b of bestie) b.provino(acceso); await motore.prepara(); motore.disegna(); }
+  for (const c of corpi) scena.remove(c); for (const b of bestie) b.libera(); guerriero?.libera(); RARITA.forEach((_, i) => segnali?.via(-1 - i)); segnali?.aggiorna(1e9); // il segno d'oro si spegne
+}

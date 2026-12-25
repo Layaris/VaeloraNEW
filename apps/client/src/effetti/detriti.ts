@@ -1,5 +1,6 @@
 // Sassi veri che saltano, rimbalzano e si posano; lastre di terreno che si alzano lungo le spaccature. Un solo disegno per tutti.
 import * as THREE from 'three';
+import { OMBRA_COPIE } from '../grafica/ombra.ts';
 import { pesiSuolo } from '@vaelora/mappe';
 /** zolla: una lastra di terreno strappata, con l'erba sopra, gli strati di terra sul taglio e i bordi rotti */
 function zolla(seme: number): THREE.BufferGeometry {
@@ -33,9 +34,9 @@ export class Detriti {
   constructor(scena: THREE.Object3D, private altezza: (x: number, z: number) => number, quanti = N) {
     const g = new THREE.IcosahedronGeometry(1, 1), a = g.attributes.position; const spinta = new Map<string, number>(); const v = new THREE.Vector3();
     for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); const c = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`; let f = spinta.get(c); if (f === undefined) spinta.set(c, (f = 0.62 + ((spinta.size * 7919) % 97) / 97 * 0.55)); v.multiplyScalar(f); a.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), quanti); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.visible = false; scena.add(this.mesh);
+    g.computeVertexNormals(); this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), quanti); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.customDepthMaterial = OMBRA_COPIE; this.mesh.receiveShadow = true; this.mesh.visible = false; scena.add(this.mesh);
     const c = new THREE.Color(); for (let i = 0; i < quanti; i++) { this.s.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), asse: new THREE.Vector3(0, 1, 0), giro: 0, s: new THREE.Vector3(1, 1, 1), da: -99, durata: 1, fermo: false }); this.mesh.setColorAt(i, c.setRGB(0.115, 0.082, 0.052).multiplyScalar(0.7 + (i % 7) * 0.09)); }
-    const mat = terraRotta(), per = quanti > 40 ? Math.ceil(quanti / 4) : 14; for (const seme of quanti > 40 ? [11, 57, 203] : [11]) { const m = new THREE.InstancedMesh(zolla(seme), mat, per); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.visible = false; scena.add(m); this.zolle.push(m); for (let i = 0; i < per; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); }
+    const mat = terraRotta(), per = quanti > 40 ? Math.ceil(quanti / 4) : 14; for (const seme of quanti > 40 ? [11, 57, 203] : [11]) { const m = new THREE.InstancedMesh(zolla(seme), mat, per); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = OMBRA_COPIE; m.visible = false; scena.add(m); this.zolle.push(m); for (let i = 0; i < per; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); }
     for (let i = 0; i < per * this.zolle.length; i++) this.z.push({ x: 0, z: 0, dir: 0, piega: 0, posa: 0, salto: 0, storta: 0, s: new THREE.Vector3(1, 1, 1), da: -99, durata: 1 });
   }
   private nuovo() { this.vivi = true; return this.s[(this.i = (this.i + 1) % this.s.length)]; }

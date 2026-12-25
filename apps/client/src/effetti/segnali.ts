@@ -65,9 +65,10 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
       ${copre(0.7)} }` })); q.frustumCulled = false; q.renderOrder = 7; this.scena.add(q); return q; })());
     this.adagia(m, x, z, 0, -1, 1, -1, 1, 0.55); m.visible = true; this.metaDa = this.tempo.value;
   }
+  private ultimo = { x: NaN, z: NaN, r: 0 };
   bersaglio(dove: { x: number; z: number; raggio: number; ostile: boolean; /** un giocatore nemico: rosso */ rosso?: boolean } | null) {
     this.anello.visible = !!dove; if (!dove) return;
-    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile && dove.rosso ? [1.5, 0.12, 0.08] : dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
+    (this.anello.material.uniforms.colore.value as THREE.Color).setRGB(...((dove.ostile && dove.rosso ? [1.5, 0.12, 0.08] : dove.ostile ? [1.05, 0.9, 0.66] : [0.2, 1.0, 0.35]) as [number, number, number])); const u = this.ultimo; if (u.x === dove.x && u.z === dove.z && u.r === dove.raggio) return; u.x = dove.x; u.z = dove.z; u.r = dove.raggio; this.adagia(this.anello, dove.x, dove.z, 0, -1, 1, -1, 1, dove.raggio);
   }
   bottino(id: number, x: number, z: number, r: Rarita) {
     let m = this.matFascio.get(r); const [a, b, c, alto] = RARITA[r];

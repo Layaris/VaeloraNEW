@@ -4,13 +4,14 @@ import type { Azione } from '@vaelora/protocol';
 import type { Corpo } from './creatura.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
 import { gesto } from './azioni.ts';
+import { posaPronta } from '../grafica/pigro.ts';
 
 export class AltroGiocatore implements Corpo {
   readonly altezza = 1.85; private forte = false; private pesante = false; private vuole = { vel: 0, dir: 0 };
   constructor(private p: { intento?: { vel: number; dir: number } | null; colpitoDa?(da: { x: number; z: number } | null, forte?: boolean, pesante?: boolean): void; puntaLama?: Object3D; baseLama?: Object3D; evento?: (n: 'passo' | 'scia_inizio' | 'scia_fine' | 'colpo') => void; radice: Corpo['radice']; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void }, private regno: 'solenne' | 'umbrar' = 'solenne') { vestiRegno(p.radice, regno); p.evento = (n) => { if (n === 'scia_inizio') this.taglia = true; else if (n === 'scia_fine') this.taglia = false; }; }
   /** adesso si può colpire: un filo di luce del suo regno sul contorno */ nemico(si: boolean) { vestiRegno(this.p.radice, this.regno, si); }
   /** la lama sta tagliando: la scia nasce dalla sua lama vera, come la nostra */ taglia = false;
-  lama(punta: Vector3, base: Vector3) { if (!this.p.puntaLama || !this.p.baseLama) return false; this.p.radice.updateMatrixWorld(true); this.p.puntaLama.getWorldPosition(punta); this.p.baseLama.getWorldPosition(base); return true; }
+  lama(punta: Vector3, base: Vector3) { if (!this.p.puntaLama || !this.p.baseLama) return false; this.p.radice.updateMatrixWorld(true); posaPronta(this.p.radice); this.p.puntaLama.getWorldPosition(punta); this.p.baseLama.getWorldPosition(base); return true; }
   get radice() { return this.p.radice; }
   stato(a: Azione, v: number) {
     // le mosse arrivano già come evento: qui conta solo se sta andando da qualche parte, così parte, frena e gira come il nostro

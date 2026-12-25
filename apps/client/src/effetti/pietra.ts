@@ -14,7 +14,9 @@ const caso = (a: number, b: number) => a + Math.random() * (b - a);
 const r3 = (x: number, y: number, z: number) => rumore(x + y * 0.71 + 40, z - y * 0.53 + 17);
 
 /** Una scheggia di roccia a piani spezzati: ottaedro allungato, tagliato e scheggiato. */
-function scheggia(alta: number, larga: number, seme: number): THREE.BufferGeometry {
+const schegge = new Map<number, THREE.BufferGeometry>(); // tutte le Pietre hanno le stesse sei schegge: si scolpiscono una volta, non mentre la Pietra cade
+function scheggia(alta: number, larga: number, seme: number): THREE.BufferGeometry { let g = schegge.get(seme); if (!g) schegge.set(seme, g = scolpisci(alta, larga, seme)); return g; }
+function scolpisci(alta: number, larga: number, seme: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, 9), p = g.attributes.position, v = new THREE.Vector3();
   const piani: THREE.Vector4[] = []; // tagli netti: danno le facce grandi della roccia vera
   for (let i = 0; i < 15; i++) { const a = i * 2.399 + seme, q = Math.sin(i * 1.7 + seme * 3) * 0.75; piani.push(new THREE.Vector4(Math.cos(a), q, Math.sin(a), 0.60 + 0.26 * r3(i * 1.3 + seme, 0, i * 2.1)).normalize()); }

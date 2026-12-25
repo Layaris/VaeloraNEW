@@ -1,5 +1,6 @@
 // Un mostro sullo schermo: modello GLB condiviso, tinta e taglia della specie, tre livelli di dettaglio sulle stesse ossa, animazione più rara da lontano (docs/20.11).
 import { soloOmbra } from '../grafica/ombra.ts';
+import { posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
@@ -49,7 +50,7 @@ export class Creatura implements Corpo {
     for (const [n, k] of Object.entries(SCHIENA)) { const b = perNome.get(n); if (b) c.schiena.push({ o: b, k, prima: new THREE.Quaternion() }); }
     corpo.updateMatrixWorld(true); const misura = new THREE.Box3().setFromObject(corpo); c.altezza = Math.max(0.5, misura.max.y); c.lungo = Math.max(0.4, misura.max.z); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
       const r = c.altezza + c.lungo + 0.8, su = new THREE.Vector3(), g = new THREE.Vector3(); for (const m of [...c.livelli.flat(), ...c.ombra]) { m.getWorldScale(g); (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(m.worldToLocal(su.set(0, c.altezza * 0.5, 0)).clone(), r / Math.max(1e-4, Math.min(g.x, g.y, g.z))); m.frustumCulled = (m as THREE.SkinnedMesh).isSkinnedMesh === true; } }
-    c.mixer = new THREE.AnimationMixer(corpo); for (const a of g.animations) c.clip.set(a.name, c.mixer.clipAction(a)); c.stato('fermo', 0); c.mixer.update(Math.random() * 3); return c;
+    c.mixer = new THREE.AnimationMixer(corpo); for (const a of g.animations) c.clip.set(a.name, c.mixer.clipAction(a)); c.stato('fermo', 0); c.mixer.update(Math.random() * 3); unisciScheletri(c.radice); rendiPigro(c.radice); return c;
   }
   private vicino = 0;
   private mostra(l: number) { while (l > 0 && !this.livelli[l].length) l--; if (l === this.vivo) return; this.vivo = l; this.livelli.forEach((q, i) => { for (const m of q) m.visible = i === l && !m.userData.via; }); }
@@ -77,13 +78,14 @@ export class Creatura implements Corpo {
     } this.piegata = true;
   }
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
+  /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = !m.userData.via; this.accendi(acceso); }
   private lampo = 0; private acceso = false; /** il corpo si blocca sulla posa più storta, poi riparte: il colpo si legge */ private fermo = 0;
   private accendi(si: boolean) { if (si === this.acceso) return; this.acceso = si; for (const l of this.livelli) for (const m of l) m.material = si ? lucente(m.material as THREE.MeshStandardMaterial) : ((m.material as THREE.Material).userData.spento as THREE.Material) ?? m.material; }
   aggiorna(dt: number, distanza: number) {
     if (this.acceso && (this.lampo -= dt) <= 0) this.accendi(false);
     this.una -= dt; this.resto += dt; const v = this.vivo; this.mostra(Math.max(this.vicino, distanza < (v > 0 ? 12 : 14) ? 0 : distanza < (v > 1 ? 28 : 32) ? 1 : 2));
     if (this.resto < (distanza < 18 ? 0 : distanza < 35 ? 0.033 : 0.066)) return; const c = this.fermo > 0 && this.ora === 'colpito' ? this.clip.get('colpito') : undefined; if (c && c.time > c.getClip().duration * 0.22) this.fermo -= this.resto; else { if (this.piegata) for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.mixer.update(this.resto); this.piegata = false; }
-    if (this.piegata) { for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.piegata = false; } this.piega(this.resto); this.resto = 0; for (const [o, k] of this.ossa) o.scale.setScalar(k);
+    if (this.piegata) { for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.piegata = false; } this.piega(this.resto); this.resto = 0; for (const [o, k] of this.ossa) o.scale.setScalar(k); posaNuova(this.radice);
   }
   libera() { this.mixer.stopAllAction(); }
 }
