@@ -9,12 +9,15 @@ Deciso da Daniele. Due regni vogliono dire storie più chiare, code più brevi e
 | Luogo | Regola |
 |---|---|
 | Villaggi, Porto Franco, zone di partenza | mai |
-| Mappe del proprio regno fino al livello 26 | solo duelli accettati, dal livello 15 |
+| Prati dei principianti (le zone di una mappa con i mostri più deboli, `libera: false`) | solo duelli accettati |
+| Il resto delle mappe del proprio regno, anche la prima | dal livello 15: duelli, e modalità **Libera** tra compagni di regno (11.10) |
 | Colline di Aurelia, Boschi di Nyxhal | i nemici dell'altro regno possono entrare come **incursori**; i difensori in casa hanno +5% difesa |
 | Terre di Confine e mappe neutrali | aperto tra regni. Vietato attaccare chi ha 15 livelli meno di te |
 | Arene, guerre, fortezze | regole proprie |
 
-**Stati del giocatore**: le modalità di combattimento (Pace, Regno, Vendetta, Compagnia, Libera) sono in 11.10. Attaccare i compagni di regno fuori dai duelli si può solo in mappe neutrali dal 30 e costa Fama; se allargarlo anche alla prima mappa lo decide Daniele (`docs/35`, proposta 2).
+**Libera, approvata da Daniele il 25/12/2026** ("Dal 15, anche nella prima mappa"): vale fuori dalle zone sicure e dai prati dei principianti. Non puoi colpire un compagno di regno che ha **15 o più livelli meno di te**; lui può colpire te, e allora puoi rispondere. Chi è cattivo resta colpibile da tutti, tranne nelle zone sicure e nei prati. Nella prima mappa i prati sono la zona fino al livello 14; Cedrombra, Tumuli e Gola sono aperte. Numeri in `dati/regole.json`, `pvp.libera`.
+
+**Un regno solo aperto** (Daniele, 25/12/2026): finché c'è solo Solenne la modalità Regno non avrebbe nessuno da colpire, quindi non si mostra e chi è nuovo parte in Pace. Onore, cattivi, Libera e oggetti persi valgono tra compagni di Solenne. I regni aperti stanno in `dati/regole.json`, `regni.aperti`.
 
 ## 11.2 Quanto dura uno scontro
 A parità di livello ed equipaggiamento un duello dura in media **20 secondi** (otto su dieci tra 14 e 28), contando schivate, cure e controlli. Un colpo solo non toglie mai più del **25% della vita**: è una regola del server, così nessuno muore senza aver potuto reagire. Il danno tra giocatori si moltiplica per `0,26 − 0,0011 × (livello − 15)`. Numeri provati con `strumenti/duelli.mjs`, risultati in docs/30.9.
@@ -53,17 +56,22 @@ Da -20.000 a +20.000, nove titoli per regno.
 | -10.000 | Rinnegato | Rinnegato |
 | -15.000 | Nemico di Tutti | Nemico di Tutti |
 
-- **Sale uccidendo tantissimi mostri** (Daniele, 24/12/2026): contano solo quelli vicini al tuo livello; élite, capi e Pietre valgono di più. In più, un poco: guerra, torri, dungeon la prima volta al giorno, rialzare e curare in guerra. **Non sale stando fermi**: il vecchio "+1 ogni 3 minuti" è tolto.
-- **Scende uccidendo gli altri personaggi**: un compagno di regno che non si difende (-2.000), insistere sullo stesso giocatore (dopo 3 uccisioni in un'ora niente premi e -200).
+- **Sale uccidendo tantissimi mostri** (Daniele, 24/12/2026): contano solo quelli vicini al tuo livello; élite, capi e Pietre valgono di più. **Un mostro del tuo livello o più alto dà 1 punto ogni 4, da 1 a 9 livelli più basso 1 ogni 6, più basso ancora niente**; chi è sotto zero sale più in fretta: 1 punto a mostro, o 1 ogni 2. Élite 10, Pietra 20, capo 50 (approvato da Daniele il 25/12/2026). In più, un poco: guerra, torri, dungeon la prima volta al giorno, rialzare e curare in guerra. **Non sale stando fermi**: il vecchio "+1 ogni 3 minuti" è tolto.
+- **Scende uccidendo gli altri personaggi**: un compagno di regno che non si difende (-2.000), o **-3.000** se ha almeno 10 livelli meno di te; **aiutare** un altro a farlo, con colpi o cure negli ultimi 10 secondi (-1.000); insistere sullo stesso giocatore (dopo 3 uccisioni in un'ora niente premi e -200).
 - **A cosa serve**: titolo, aspetti, Pietre del Ricordo, prezzi dei PNG (±5%).
 - **Chi è cattivo può essere attaccato da tutti, anche da chi è in Pace** (Daniele, 24/12/2026), e chi lo batte non perde Fama. Le guardie lo attaccano a vista con Fama sotto -5.000. Lui può sempre difendersi.
 
 **Che cosa si può perdere** (deciso da Daniele, 24/12/2026). Battuto da un altro giocatore puoi lasciare a terra **un** oggetto della borsa, uno solo: l'altro lo raccoglie. Mai quello che indossi.
-- **Tutti**: una probabilità piccolissima, circa l'1%, e **solo se chi ti batte ha un livello più basso, uguale o al massimo 5 più del tuo**. Oltre, niente.
-- **Chi ha la Fama negativa**: probabilità più alta, e rischia **sempre**: il limite dei 5 livelli non lo protegge.
+- **Tutti**: una probabilità piccolissima, l'1%, e **solo se chi ti batte ha un livello più basso, uguale o al massimo 5 più del tuo**. Oltre, niente.
+- **Chi è cattivo** (Fama da -1.000 in giù): 10% da Inquieto, 25% da Violento, 45% da Rinnegato, 70% da Nemico di Tutti. Rischia **sempre**: il limite dei 5 livelli non lo protegge.
+- **Non cadono mai**: quello che si indossa, gli oggetti legati e di missione, le pozioni, gli Aurei, il magazzino. Di una pila cadono al massimo 20 pezzi.
+- Lo stesso giocatore che ti batte di nuovo entro un'ora non fa cadere niente.
+- **Chi raccoglie**: per 15 secondi solo chi ha vinto, per altri 15 il suo gruppo, poi tutti, anche chi ha perso.
 - Battuti da un mostro, in duello, in arena o in guerra a orario: non si perdono oggetti.
-- **Protezioni**: oggetti che, se muori, si consumano al posto della cosa persa. Uno per gli oggetti (**Anello del Giuramento**, indossato: si spezza lui), uno per l'esperienza (**Lacrima dell'Eco**, docs/02.5), uno per tornare verso lo zero (**Sale dell'Espiazione**). Si trovano e si fabbricano giocando, mai con soldi veri.
-- Punti per mostro, soglie, probabilità dei cattivi e prezzi: proposta 1 di `docs/35`, da approvare.
+- **Il lucchetto non protegge** (lo dice il suo testo). Protegge il **Taschino Cucito**: 6 caselle sicure, gratis, una cosa per casella. Non vale per chi è cattivo.
+- **Protezioni**: **Anello del Giuramento** (si indossa: al posto della cosa persa si spezza lui, una volta sola, anche per i cattivi), **Lacrima dell'Eco** (contro i mostri, l'esperienza: docs/02.5), **Sale dell'Espiazione** (+500 Fama, solo sotto zero, uno al giorno, mai oltre zero). Si trovano e si fabbricano giocando, mai con soldi veri.
+- **Dove si trovano oggi**: l'Anello dagli élite (1,6%, cioè 30 minuti di caccia); la Lacrima dalle Pietre (8,3%, cioè 15 minuti) e dal Saggio, al prezzo di 15 minuti di caccia del proprio livello. Sale e Mantello del Viandante ci sono ma nessuno li lascia ancora: mancano le probabilità di pesca, raccolte ed eventi (docs/29, 44).
+- Tutti i numeri li ha approvati Daniele il 25/12/2026 (docs/35, 1). Stanno in `dati/regole.json`: `fama`, `pvp.oggettoPerso`, `protezioni`.
 
 ## 11.7 Contro le cattive abitudini
 - Premi PvP nulli tra chi è nello stesso gruppo, Compagnia, indirizzo o si uccide a ripetizione.
@@ -81,12 +89,12 @@ Mappa speciale aperta il venerdì e il sabato per un'ora: tutti contro tutti, no
 - Dieci persone vere giocano una sera alle Torri e chiedono quando si rifà.
 
 ## 11.10 Le modalità di combattimento
-Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che ti permette di uccidere tutti" e le zone sicure. Soglie, tempi e luoghi nuovi sono proposte in `docs/35`; finché non decide valgono i luoghi della tabella 11.1.
+Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che ti permette di uccidere tutti" e le zone sicure. I luoghi e il livello della Libera li ha approvati il 25/12/2026 (11.1). La Vendetta resta spenta finché non decide (`docs/35`, 2).
 
 | Modalità | Chi puoi colpire |
 |---|---|
 | **Pace** | nessun giocatore, **tranne chi è cattivo** (Fama negativa oltre la soglia), i duelli e le arene |
-| **Regno** | come Pace, più i giocatori dell'altro regno |
+| **Regno** | come Pace, più i giocatori dell'altro regno. Non si mostra finché è aperto un regno solo |
 | **Vendetta** | come Regno, più chi ti ha attaccato da poco |
 | **Compagnia** | come Regno, più la Compagnia con cui sei in guerra dichiarata |
 | **Libera** | tutti, anche del tuo regno, tranne il gruppo e la tua Compagnia. Uccidere chi non si difende costa Fama (11.6) |
@@ -95,6 +103,6 @@ Richiesta di Daniele del 24/12/2026: la modalità pacifica, quella libera "che t
 - Non si cambia durante uno scontro. Chi è in Libera lo vedono tutti (17.8).
 - **La modalità non toglie le protezioni**: zone sicure, personaggi sotto il 15, differenza di livello, chi è appena rinato.
 - **Essere in Pace non rende invulnerabili**: chi è in Libera o dell'altro regno può colpirti dove la mappa lo permette. Rispondere a chi ti attacca non costa mai Fama, e si può sempre, **in qualunque modalità**: solo contro chi ti ha colpito e per pochi secondi (`fama.siDifende` nei dati). Restano fuori il gruppo, le zone sicure e chi è sotto il livello minimo. Il danno restituito dall'armatura non conta come risposta, e i colpi di un duello finiscono con il duello.
-- **Zone sicure**: entrando e uscendo compare una scritta breve ("Zona sicura", "Qui si combatte") e la minimappa segna il confine. Dentro non si colpisce e non si è colpiti, nemmeno i cattivi.
+- **Zone sicure**: entrando e uscendo compare una scritta breve ("Zona sicura", "Qui si combatte") e la minimappa segna il confine. Lo stesso per i **prati dei principianti** e per il punto in cui comincia a valere la Libera (a chi ha almeno il livello 15). Dentro non si colpisce e non si è colpiti, nemmeno i cattivi.
 - **Guardie**: ai confini dei villaggi attaccano i cattivi e, nelle mappe di regno, gli incursori.
-- **Mantello del Viandante Senza Nome**: nasconde il titolo della Fama agli altri. Non toglie nessuna conseguenza. Si trova giocando, mai in vendita.
+- **Mantello del Viandante Senza Nome**: si indossa e nasconde il titolo della Fama agli altri. Non toglie nessuna conseguenza: chi può colpirti ti vede rosso come prima. Si trova giocando, mai in vendita.

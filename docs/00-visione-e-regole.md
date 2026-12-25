@@ -43,7 +43,7 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | R16 | **Niente forza in vendita e niente casse a sorpresa.** Con soldi veri si comprano solo aspetti e comodità che non danno vantaggio. | P | docs/13 |
 | R17 | **Nessuna spesa senza chiedere**: server, abbonamenti, crediti di generazione, account dei negozi. Si presenta il costo e si aspetta il sì. | P | - |
 | R18 | **Ogni correzione di Daniele diventa una regola scritta** in `docs/26-lezioni.md` prima di essere applicata. | D | - |
-| R19 | **I regni sono due, non tre**: Solenne e Umbrar. | D | `dati/regole.json` |
+| R19 | **I regni sono due, non tre**: Solenne e Umbrar. Per ora se ne apre **uno solo, Solenne** (25/12/2026): Umbrar resta nel progetto e nel codice, ma non si può scegliere finché Daniele non lo dice. | D | `dati/regole.json` |
 | R20 | **Farming e PvP devono essere entrambi spettacolari e bilanciati.** | D | docs/30, `strumenti/duelli.mjs`, `strumenti/bilanciamento.mjs` |
 
 ## Come si parla con Daniele
