@@ -16,6 +16,7 @@ const opz = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n
 const SCENE = {
   borgo: 'copione=corsa&seme=9&livello=20&via=via_lama',
   caccia: 'copione=caccia&luogo=52,-120&livello=20&seme=9&via=via_lama',
+  piazza: 'folla=piazza&seme=9&livello=20&via=via_lama', ressa: 'folla=caccia&pos=35,-101&luogo=35,-101&fx=35&fz=-110&dir=3.14&livello=20&seme=9&via=via_lama', // la folla: 125 giocatori attorno
   duello: 'copione=duello&luogo=52,-120&livello=20&seme=9&via=via_lama',
 };
 const radici = [opz('contro', ''), opz('radice', fileURLToPath(new URL('..', import.meta.url)))].filter(Boolean).map((r) => resolve(r)), client = (r) => join(r, 'apps/client'), nomeDi = (r) => (radici.length < 2 ? undefined : r === radici[0] ? 'prima' : 'dopo'), secondi = +opz('secondi', 10), giri = +opz('giri', 3);
@@ -37,19 +38,19 @@ function preparaPagina(spento) {
 /** gira nella pagina a gioco pronto: cronometri sulle parti */
 function preparaCronometri() {
   const F = window.FLUIDITA, V = window.VAELORA, P = V.partita, segna = (o, k, nome) => { if (!o?.[k]) return; const f = o[k]; o[k] = function (...a) { performance.mark('<' + nome); try { return f.apply(this, a); } finally { performance.mark('>' + nome); } }; };
-  for (const k of ['passo', 'ritira', 'comando']) segna(P?.filo?.sim, k, 'simulazione');
+  for (const k of ['passo', 'ritira', 'comando']) segna(P?.filo?.sim, k, 'simulazione'); segna(V.folla, 'aggiorna', 'simulazione');
   segna(V.mondo, 'aggiorna', 'mondo'); segna(V.paesani, 'aggiorna', 'abitanti'); segna(V.eroe, 'aggiorna', 'eroe'); segna(V.effetti, 'aggiorna', 'effetti'); segna(P?.regista, 'aggiorna', 'nemici'); segna(P?.interfaccia, 'aggiorna', 'interfaccia'); segna(V.motore, 'disegna', 'preparazione del disegno');
   F.gl = V.motore.renderer.getContext(); F.gl.finish(); F.noti = new Set(V.motore.renderer.info.programs.map((p) => p.cacheKey));
 }
 /** manda avanti il gioco: disegni, byte spediti e programmi nuovi di ogni fotogramma */
 async function gioca(n) {
-  const F = window.FLUIDITA, info = window.VAELORA.motore.renderer.info, disegni = [], byte = [], respiro = new MessageChannel();
+  const F = window.FLUIDITA, info = window.VAELORA.motore.renderer.info, disegni = [], byte = [], triangoli = [], respiro = new MessageChannel();
   for (let i = 0; i < n; i++) {
-    F.quadro++; F.disegni = F.byte = 0; const legati = F.programmi; performance.mark('<tutto'); window.PASSO(1 / 60); performance.mark('>tutto'); performance.clearMarks(); disegni.push(F.disegni); byte.push(F.byte);
+    F.quadro++; F.disegni = F.byte = 0; const legati = F.programmi; performance.mark('<tutto'); window.PASSO(1 / 60); performance.mark('>tutto'); performance.clearMarks(); disegni.push(info.render.calls); triangoli.push(info.render.triangles); byte.push(F.byte);
     if (F.programmi !== legati) for (const p of info.programs) if (!F.noti.has(p.cacheKey)) { F.noti.add(p.cacheKey); F.compilati.push({ quadro: F.quadro, tipo: p.name || p.type }); }
     F.gl.finish(); await new Promise((r) => { respiro.port1.onmessage = r; respiro.port2.postMessage(0); });
   }
-  return { disegni, byte, compilati: F.compilati, programmi: info.programs.length, geometrie: info.memory.geometries, texture: info.memory.textures };
+  return { disegni, triangoli, byte, compilati: F.compilati, programmi: info.programs.length, geometrie: info.memory.geometries, texture: info.memory.textures };
 }
 async function apri(b, base, domanda) {
   const c = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERRORE', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('errore', m.text().slice(0, 300)));
@@ -79,7 +80,7 @@ async function misuraFotogrammi(b, basi) {
     for (const [i, prove] of tutte.entries()) {
       // il primo secondo scalda il codice e non fa media, ma conta per lo scatto peggiore
       const meglio = (f) => prove[0].ms.map((_, k) => Math.min(...prove.map((x) => f(x, k) ?? Infinity))), tutti = meglio((x, k) => x.ms[k]), ms = tutti.slice(60), parti = {}; for (const k of new Set(prove[0].parti.flatMap((x) => Object.keys(x)))) { const v = meglio((x, j) => x.parti[j]?.[k] ?? 0).slice(60); parti[k] = cifra(v.reduce((a, z) => a + z, 0) / v.length); }
-      const comp = prove[0].compilati, r = { quale: basi[i].nome, scena: s, qualita: ql, cpu: lento, mediana: cifra(q(ms, 0.5)), p95: cifra(q(ms, 0.95)), massimo: cifra(Math.max(...tutti)), peggiori: tutti.map((v, k) => [v, k]).sort((a, z) => z[0] - a[0]).slice(0, 4).map(([v, k]) => `${cifra(v, 1)}@${k}`), parti, chiamate: q(prove[0].disegni, 0.5), kbPerFotogramma: cifra(q(prove[0].byte, 0.5) / 1024, 0), programmi: prove[0].programmi, compilatiGiocando: comp.length, compilati: comp.map((x) => `${x.tipo}@${x.quadro}`), carico: cifra(loadavg()[0], 1) };
+      const comp = prove[0].compilati, r = { quale: basi[i].nome, scena: s, qualita: ql, cpu: lento, mediana: cifra(q(ms, 0.5)), p95: cifra(q(ms, 0.95)), massimo: cifra(Math.max(...tutti)), peggiori: tutti.map((v, k) => [v, k]).sort((a, z) => z[0] - a[0]).slice(0, 4).map(([v, k]) => `${cifra(v, 1)}@${k}`), parti, disegni: q(prove[0].disegni, 0.5), disegniMassimo: Math.max(...prove[0].disegni), triangoli: q(prove[0].triangoli, 0.5), triangoliMassimo: Math.max(...prove[0].triangoli), kbPerFotogramma: cifra(q(prove[0].byte, 0.5) / 1024, 0), programmi: prove[0].programmi, compilatiGiocando: comp.length, compilati: comp.map((x) => `${x.tipo}@${x.quadro}`), carico: cifra(loadavg()[0], 1) };
       risultati.push(r); console.log(JSON.stringify(r));
     }
   }
