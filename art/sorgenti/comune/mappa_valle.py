@@ -5,6 +5,14 @@ D, USCITA = sys.argv[1:3]; S = 2; N = 1024; K = 1.5*S; L = int(N*K); r = np.rand
 a = np.fromfile(f'{D}/valle.f32', 'f4').reshape(N, N, 5); J = json.load(open(f'{D}/valle.json')); X, Z = np.meshgrid(np.arange(N)-511.5, np.arange(N)-511.5)
 su = lambda x, m=3: np.asarray(Image.fromarray(x.astype('f4')).resize((L, L), m)); sm = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); P = lambda x, z: ((x+512)*K, (z+512)*K)
 def nuvole(passo, seme): q = np.random.default_rng(seme).random((L//passo+3,)*2).astype('f4'); return np.asarray(Image.fromarray(q).resize((L, L), 3))
+def sfuma(x, q): t = np.arange(-3*q, 3*q+1); g = np.exp(-t*t/(2*q*q)); g /= g.sum(); y = np.pad(x, 3*q, mode='edge'); y = np.apply_along_axis(np.convolve, 0, y, g, 'valid'); return np.apply_along_axis(np.convolve, 1, y, g, 'valid')
+# il bordo delle terre: niente riquadri. La distanza dalla parete si ammorbidisce, ondeggia, e i sassi del bordo si spostano sul bordo nuovo
+from scipy.ndimage import distance_transform_edt as lontano
+o1 = np.asarray(Image.fromarray(np.random.default_rng(31).random((22, 22)).astype('f4')).resize((N, N), 3)); R = 24; d0 = a[..., 1]+(o1-.5)*8; cuore = lontano(d0 > 0) > R; D1 = R-lontano(~cuore)+np.where(cuore, lontano(cuore), 0); resto = (d0 > 0) & (lontano(~cuore) > R*1.7); D1 = np.where(resto, np.maximum(D1, d0), D1); D1 = sfuma(np.clip(D1, -30, 60), 3); DZ, DX = np.gradient(D1)
+vic = np.exp(-(D1/15)**2); a[..., 0] = a[..., 0]*(1-vic)+sfuma(a[..., 0], 9)*vic; a[..., 3] = np.where(D1 < 14, a[..., 3]*(1-vic)+.86*vic, a[..., 3]); a[..., 1] = D1
+for b in J['b']:
+    for _ in range(3): i, j = int(np.clip(b[0]+512, 0, N-1)), int(np.clip(b[1]+512, 0, N-1)); gx, gz = DX[j, i], DZ[j, i]; q = gx*gx+gz*gz+.02; b[0] -= np.clip(D1[j, i]*gx/q, -9, 9); b[1] -= np.clip(D1[j, i]*gz/q, -9, 9)
+    b[3] = -np.degrees(np.arctan2(-gx, gz))
 def zona(*id):
     w = np.zeros((N, N))
     for z in J['zone']:

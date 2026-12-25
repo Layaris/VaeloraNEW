@@ -26,7 +26,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x); curva[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); }
   tetto.curve = curva; tetto.connect(ctx.destination);
   const compressore = ctx.createDynamicsCompressor(); compressore.threshold.value = -16; compressore.ratio.value = 3.5; compressore.knee.value = 12; compressore.attack.value = 0.004; compressore.release.value = 0.18;
-  const uscita = nodo(0.62, tetto); compressore.connect(uscita);
+  const uscita = nodo(0.8, tetto); compressore.connect(uscita);
   const generale = nodo(1, compressore);
   const abbassa = nodo(1, generale); // si abbassa quando arriva un pericolo
   const gruppi: Record<Gruppo, GainNode> = { effetti: nodo(1, generale), musica: nodo(1, abbassa), ambiente: nodo(1, abbassa) };

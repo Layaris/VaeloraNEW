@@ -348,10 +348,26 @@ def erba_muschio_lunare():
     for k in range(11): a = k * 2.4; R = .055 * np.sqrt(k) * 1.15; y = .10 + .19 * np.sqrt(max(0, 1 - (R / .27) ** 2)); m.tingi(('#4a7a6c', '#64917a', '#3d6664')[k % 3]); r = q.uniform(.065, .10); palla(m, (R * np.sin(a), y, R * np.cos(a)), r, 'tela', (1.1, .62, 1.1), (5, 7), .10, k, tinta=.5); C.append((R * np.sin(a), y + r * .5, R * np.cos(a)))
     for k in range(13): x, y, z = C[k % 11]; x += q.uniform(-.03, .03); z += q.uniform(-.03, .03); h = q.uniform(.14, .30); via = [(x, y, z), (x * 1.15, y + h * .7, z * 1.15), (x * 1.35 + .02, y + h, z * 1.35)]; stelo(m, via, .004, '#a8d8d8', 3); m.tingi('#c9f4ff'); palla(m, via[-1], q.uniform(.015, .023), 'ambra', (1, 1.3, 1), (4, 5), tinta=.95)
     return m, dict(lato=256, ao=.25, piega=80)
+def ramo(m, a, b, r0, r1, col, tinta=.5, lati=8, n=6, storto=.02, seme=0, cima=True):
+    """Un ramo tondo con la corteccia per il lungo, appena storto e nodoso; 'cima' chiude i capi con il legno a vista."""
+    q = np.random.default_rng(seme); a, b = A3(*a), A3(*b); L = np.linalg.norm(b - a); d = (b - a) / L; u = unit(np.cross(d, A3(0, 1, 0) if abs(d[1]) < .9 else A3(1, 0, 0))); v = np.cross(d, u); an = np.linspace(0, 2 * np.pi, lati + 1); f = q.uniform(0, 6, 4); P = []
+    for t in np.linspace(0, 1, n): c = a + d * L * t + (u * np.sin(t * 7 + f[0]) + v * np.sin(t * 5 + f[1])) * storto * np.sin(np.pi * t); r = (r0 + (r1 - r0) * t) * (1 + .07 * np.sin(t * 13 + f[2])) * (1 + .07 * np.sin(2 * an + f[3]) + .04 * np.sin(3 * an + t * 5)); P.append(c + np.outer(np.cos(an) * r, u) + np.outer(np.sin(an) * r, v))
+    P = np.array(P); m.tingi(col); m.rete(P, np.stack(np.meshgrid(an * r0, np.linspace(0, L, n)), -1), 'corteccia', tinta)
+    if cima:
+        for i, e in ((0, -1), (-1, 1)): c = P[i].mean(0); m.grezzo(np.vstack([c, P[i]]), np.vstack([[0, 0], np.stack([np.cos(an) * r0, np.sin(an) * r0], -1)]), [[0, 2 + k, 1 + k] if e < 0 else [0, 1 + k, 2 + k] for k in range(lati)], 'legno', tinta)
+    return P
 def falo():
     """La pentola di chi cucina: sta sopra il fuoco che c'è già nella valle. Treppiede legato in cima, catena, paiolo di ferro col manico e il mestolo."""
     m = Cosa(71); cima = A3(0, 1.62, 0)
-    for k in range(3): a = k * 2.094 + .5; d = A3(np.sin(a), 0, np.cos(a)); m.tingi('#b79a78'); m.trave(d * 1.06, cima - d * .16 + A3(0, .10, 0), .062, .062, strato='legno', smusso=.3, tinta=.42, storta=.02)
+    for k in range(3): a = k * 2.094 + .5; d = A3(np.sin(a), 0, np.cos(a)); ramo(m, d * 1.06 - A3(0, .05, 0), cima - d * .16 + A3(0, .10 + .03 * k, 0), .036, .024, '#a8906f', .5, 6, 6, .022, k + 3)
+    for k in range(10):                                                               # il cerchio di sassi, scuriti dal lato del fuoco
+        a = k * .628 + .10 * np.sin(k * 5); r = .60 + .03 * np.sin(k * 3); g = m.r.uniform(.105, .150); m.tingi(('#b3a896', '#9c9284', '#c0b5a2')[k % 3]); palla(m, (r * np.sin(a), g * .52, r * np.cos(a)), g, 'pietra' if 'pietra' in MATERIE else 'fango', (1.18, .78, .95), (5, 7), .19, 40 + k, tinta=.42)
+    m.tingi('#2a2522'); palla(m, (0, -.012, 0), .40, 'fango', (1, .10, 1), (4, 11), .10, 9, tinta=.18)      # il letto di cenere
+    for k in range(5):                                                                 # i ceppi: corteccia bruciata e screpolata, la punta nel cuore del fuoco rossa di brace
+        a = k * 1.257 + .35; d = A3(np.sin(a), 0, np.cos(a)); g = A3(np.cos(a), 0, -np.sin(a)) * .05 * (-1) ** k; p0, p1 = d * .50 + g + A3(0, .045, 0), d * .02 - g + A3(0, .23 + .02 * (k % 2), 0); ramo(m, p0, p1, .052 - .004 * (k % 3), .040, '#6d625b', .16, 7, 4, .012, 20 + k)
+        m.mat = 'luce'; m.tingi('#ff6a1c')
+        for j in range(2): t = .60 + .22 * j; c = p0 + (p1 - p0) * t; w = a + 1.57 + (j - 1) * .5; l = A3(np.sin(w), 0, np.cos(w)) * .5 + A3(0, .8, 0); palla(m, c + unit(l) * .036, .020 + .004 * j, 'brace', (1.1, .55, 1.1), (4, 6), .2, k * 7 + j)
+        m.mat = 'cosa'
     for k in range(3): corda(m, anello(cima - A3(0, .05 * k - .02, 0), .070 + .012 * k, n=11), .014)
     for k in range(6): corda(m, anello(cima - A3(0, .13 + .075 * k, 0), .030, (1, 0, 0) if k % 2 else (0, 0, 1), 9, scala=(1, 1.3)), .007, '#4a4643', 4)
     m.tingi('#4b4744'); y = .72; m.tornio([(0, y), (.13, y + .012), (.215, y + .075), (.235, y + .16), (.205, y + .245), (.225, y + .27), (.205, y + .272), (.185, y + .245), (.19, y + .215)], 18, 'ferro', tinta=.42, tappo=False); m.tingi('#b8702c'); m.tornio([(.192, y + .212), (.10, y + .220), (0, y + .216)], 14, 'fango', tinta=.55, tappo=False)
@@ -360,8 +376,8 @@ def falo():
     m.mat = 'luce'; m.tingi('#ff7a26'); m.tornio([(0, y - .004), (.128, y + .008), (.205, y + .062)], 14, 'ferro', tinta=.5, tappo=False); m.mat = 'cosa'; m.tingi()     # il fondo del paiolo prende la luce del fuoco
     for g_, (w, l) in enumerate(((1.545, 1.30), (3.64, 1.12))):                        # due tronchi per sedersi in gruppo: corteccia sotto, seduta spianata con l'accetta
         c = A3(np.sin(w), 0, np.cos(w)) * 1.78; u = A3(np.cos(w), 0, -np.sin(w)); f_ = A3(np.sin(w), 0, np.cos(w)); r = .200 - .015 * g_; an = np.linspace(-.92, np.pi + .92, 15); tt = np.linspace(-.5, .5, 9); q = m.r
-        gonfia = 1 + .05 * np.sin(tt * 9 + g_) + .03 * np.sin(tt * 23); P = np.array([[c + u * t * l + f_ * (np.cos(a_) * r * k * (1 + .04 * np.sin(3 * a_ + t * 4))) + A3(0, r * .66 - np.sin(a_) * r * k * (1 + .03 * np.sin(5 * a_)), 0) for a_ in an] for t, k in zip(tt, gonfia)])
-        m.tingi('#c8ab88'); m.rete(P, np.stack(np.meshgrid(an * r, tt * l), -1)[..., ::1], 'corteccia', .5); m.tingi('#e2bd8c'); top = np.stack([P[:, 0], P[:, 0] * .5 + P[:, -1] * .5 + A3(0, .004, 0), P[:, -1]], 1); m.rete(top, np.stack(np.meshgrid(np.array([0, .16, .32]), tt * l), -1), 'legno', .55, gira=True)
+        gonfia = 1 + .05 * np.sin(tt * 9 + g_) + .03 * np.sin(tt * 23); P = np.array([[c + u * t * l + f_ * (np.cos(a_) * r * k * (1 + .04 * np.sin(3 * a_ + t * 4))) + A3(0, r * .46 - np.sin(a_) * r * k * (1 + .03 * np.sin(5 * a_)), 0) for a_ in an] for t, k in zip(tt, gonfia)])
+        m.tingi('#94785c'); m.rete(P, np.stack(np.meshgrid(an * r, tt * l), -1)[..., ::1], 'corteccia', .5); m.tingi('#c2ad8a'); top = np.stack([P[:, 0], P[:, 0] * .5 + P[:, -1] * .5 + A3(0, .004, 0), P[:, -1]], 1); m.rete(top, np.stack(np.meshgrid(np.array([0, .16, .32]), tt * l), -1), 'legno', .55, gira=True)
         for e, i in ((-1, 0), (1, -1)): ce = P[i].mean(0) + u * e * .012; m.grezzo(np.vstack([ce, P[i]]), np.vstack([[0, 0], np.stack([np.cos(an) * r, np.sin(an) * r], -1)]), [[0, 1 + k, 2 + k] if e > 0 else [0, 2 + k, 1 + k] for k in range(14)] + ([[0, 15, 1]] if e > 0 else [[0, 1, 15]]), 'legno', .62)
         for e in (-1, 1): p = c + u * e * l * .34 + f_ * r * .92; m.tingi('#8d8478'); palla(m, p + A3(0, .035, 0), .075, 'ferro', (1.2, .7, 1), (5, 8), .16, g_ * 2 + e + 1, tinta=.5)    # sassi che lo tengono fermo
     m.tingi(); return m, dict(ao=.5, lato=1024)

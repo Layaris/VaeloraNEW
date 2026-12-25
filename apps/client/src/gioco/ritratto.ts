@@ -1,18 +1,23 @@
 // Il personaggio vero dentro la finestra Personaggio: gira con il dito o con il mouse. Usa lo stesso renderer del gioco, 30 volte al secondo, e solo finché la finestra è aperta.
 import * as THREE from 'three';
 
-interface Modello { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; impugna?(id?: string): unknown; indossa?(id?: string): void }
+interface Modello { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, distanza: number): void; libera?(): void; impugna?(id?: string): unknown; indossa?(id?: string): void; /** a che altezza ha gli occhi, metri */ occhi?: number }
 export class Ritratti {
-  private aperti = new Set<{ tela: HTMLCanvasElement; g: CanvasRenderingContext2D; chi: Modello; giro: number; voglio: number; resto: number }>();
+  private aperti = new Set<{ tela: HTMLCanvasElement; g: CanvasRenderingContext2D; chi: Modello; giro: number; voglio: number; resto: number; /** 0 = figura intera, 1 = il viso */ viso: number; vaViso: number }>();
   private scena: THREE.Scene | null = null; private camera = new THREE.PerspectiveCamera(24, 0.6, 0.1, 30); private dove = new THREE.Vector4(); private dim = new THREE.Vector2();
   constructor(private renderer: THREE.WebGLRenderer, private ambiente: () => THREE.Texture | null, public crea: () => Modello) {}
 
   /** mette il modello nel quadro e restituisce come toglierlo */
   apri(quadro: HTMLElement): () => void {
     const tela = document.createElement('canvas'); tela.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab'; quadro.replaceChildren(tela);
-    const q = { tela, g: tela.getContext('2d')!, chi: this.crea(), giro: 0.35, voglio: 0.35, resto: 1 }; this.aperti.add(q); let x0: number | null = null;
+    const q = { tela, g: tela.getContext('2d')!, chi: this.crea(), giro: 0.35, voglio: 0.35, resto: 1, viso: 0, vaViso: 0 }; this.aperti.add(q); let x0: number | null = null;
     tela.addEventListener('pointerdown', (e) => { x0 = e.clientX; tela.setPointerCapture(e.pointerId); }); tela.addEventListener('pointermove', (e) => { if (x0 === null) return; q.voglio += (e.clientX - x0) * 0.011; x0 = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) tela.addEventListener(n, () => { x0 = null; });
     return () => { this.aperti.delete(q); this.scena?.remove(q.chi.radice); q.chi.libera?.(); tela.remove(); };
+  }
+  /** lo specchio di chi nasce: una figura che cambia mentre si sceglie, e che si guarda da vicino */
+  specchio(quadro: HTMLElement) {
+    const via = this.apri(quadro), q = [...this.aperti].at(-1)!;
+    return { via, cambia: (chi: Modello) => { this.scena?.remove(q.chi.radice); q.chi.libera?.(); q.chi = chi; q.resto = 1; }, viso: (si: boolean) => { q.vaViso = si ? 1 : 0; if (si) q.voglio = Math.round(q.voglio / 6.283) * 6.283 + 0.3; } };
   }
   /** si è cambiata arma o armatura con la finestra aperta */
   veste(arma?: string, armatura?: string) { for (const q of this.aperti) { q.chi.impugna?.(arma); q.chi.indossa?.(armatura); } }
@@ -24,7 +29,7 @@ export class Ritratti {
       const pr = Math.min(2, devicePixelRatio || 1); let w = Math.round(q.tela.clientWidth * pr), h = Math.round(q.tela.clientHeight * pr); if (w < 8 || h < 8) continue; r.getDrawingBufferSize(this.dim); const k = Math.min(1, this.dim.x / w, this.dim.y / h); w = Math.floor(w * k); h = Math.floor(h * k);
       if (q.tela.width !== w || q.tela.height !== h) { q.tela.width = w; q.tela.height = h; }
       q.giro += (q.voglio - q.giro) * (1 - Math.exp(-12 * passo)); q.chi.radice.position.set(0, 0, 0); q.chi.radice.rotation.y = q.giro; q.chi.radice.visible = true; s.add(q.chi.radice); q.chi.stato('fermo', 0); q.chi.aggiorna(passo, 4); q.chi.radice.updateMatrixWorld(true);
-      this.camera.aspect = w / h; const largo = Math.max(1, 0.56 / this.camera.aspect); this.camera.position.set(0, 1.18, 5.1 * largo); this.camera.lookAt(0, 0.98, 0); this.camera.updateProjectionMatrix();
+      this.camera.aspect = w / h; const largo = Math.max(1, 0.56 / this.camera.aspect); q.viso += (q.vaViso - q.viso) * (1 - Math.exp(-7 * passo)); const v = q.viso, occhi = (q.chi.occhi ?? 1.72); this.camera.position.set(0, 1.18 + (occhi + 0.01 - 1.18) * v, (5.1 + (1.45 - 5.1) * v) * largo); this.camera.lookAt(0, 0.98 + (occhi - 0.02 - 0.98) * v, 0); this.camera.updateProjectionMatrix();
       const tm = r.toneMapping, ombre = r.shadowMap.autoUpdate, taglio = r.getScissorTest(); r.getViewport(this.dove); const pix = r.getPixelRatio();
       r.setRenderTarget(null); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.autoUpdate = false; r.setViewport(0, 0, w / pix, h / pix); r.setScissor(0, 0, w / pix, h / pix); r.setScissorTest(true); s.environment = this.ambiente(); r.clear(); r.render(s, this.camera);
       q.g.drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, w, h);
