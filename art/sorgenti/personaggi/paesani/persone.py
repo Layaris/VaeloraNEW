@@ -35,7 +35,7 @@ VOLTI = {
  'mercante_generale': dict(pelle='#b7896a', volto=dict(eta=.50, guance=.35, rasata=.25, labbra='#9a5a4a', labbra_k=.5, nei=[(-.034, -.052, .0022)], ciglia=dict(alto=.0192, arco=.0050, sale=.0008, largo=.0032, k=.80))),
  'custode': dict(pelle='#b69076', volto=dict(eta=1., guance=.4, rasata=0, labbra='#9a6656', labbra_k=.35, capelli='#57534e', barba='#6d6660', barba_k=.75, ciglia=dict(alto=.0186, arco=.0032, sale=.0008, largo=.0038, lungo=1.50, col='#5f5852', k=.85))),
  'maestro_armi': dict(pelle='#a37656', volto=dict(eta=.48, guance=.35, rasata=.55, labbra='#8a5546', labbra_k=.4, cicatrice=(-.031, .006, .026, 1.35), ciglia=dict(alto=.0150, arco=.0020, sale=.0058, largo=.0036, k=.86))),
- 'mercante_stoffe': dict(pelle='#cea58a', volto=dict(eta=.04, guance=.38, rasata=0, labbra='#a03a32', labbra_k=.72, fiore=True, nei=[(.021, -.071, .0014)], ciglia=dict(alto=.0188, arco=.0042, sale=.0014, largo=.0027, lungo=1.42, k=.80))),
+ 'mercante_stoffe': dict(pelle='#cea58a', volto=dict(eta=.04, guance=.38, rasata=0, labbra='#a03a32', labbra_k=.72, fiore=True, ciglia=dict(alto=.0188, arco=.0042, sale=.0014, largo=.0027, lungo=1.42, k=.80))),
 }
 for k, d in VOLTI.items(): SCHEDE[k].update(d)
 
