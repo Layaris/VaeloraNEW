@@ -7,7 +7,7 @@ import type { DatiMossa } from './mosse-guerriero';
 
 const DOVE = '/modelli/personaggi/';
 const SOPRA = /^(spine|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|neck|head|presa)/;
-/** spada_ninja: la stessa sciabola, con le movenze del Ninja */
+/** spada_ninja: la sciabola del Ninja, stretta e d'argento brunito (art/sorgenti/armi/spada_ninja), con le sue movenze */
 export type NomeCorredo = 'sciabola' | 'spadone' | 'pugnali' | 'spada_ninja' | 'arco';
 export type Coppie = Map<string, { sotto: THREE.AnimationClip; sopra: THREE.AnimationClip }>;
 export interface Corredo {
@@ -46,14 +46,14 @@ const pronti = new Map<NomeCorredo, Promise<Corredo>>();
 export function caricaCorredo(nome: Exclude<NomeCorredo, 'sciabola'>): Promise<Corredo> {
   let p = pronti.get(nome);
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${nome === 'spada_ninja' ? 'sciabola' : nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), nome === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : nome === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : nome === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
+    p = Promise.all([caricaModello(`${DOVE}${nome}.glb`), caricaModello(`${DOVE}guerriero_mosse_${nome}.glb`), nome === 'spadone' ? import('./mosse-spadone').then((d) => d.MOSSE_SPADONE) : nome === 'spada_ninja' ? import('./mosse-spada_ninja').then((d) => d.MOSSE_SPADA_NINJA) : nome === 'arco' ? import('./mosse-arco').then((d) => d.MOSSE_ARCO) : import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI)]).then(([ferro, m, mosse]) => monta(ferro.scene, m.animations, mosse, nome));
     pronti.set(nome, p); p.catch(() => pronti.delete(nome));
   }
   return p;
 }
 /** Mette insieme lo spadone, i pugnali o l'arco: una maglia sola che cambia forma con la distanza. */
 export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], mosse: Record<string, DatiMossa>, nome: Exclude<NomeCorredo, 'sciabola'> = 'spadone'): Corredo {
-  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 0.5], tocca: /^(caduta|morte)$/ }; }
+  if (nome === 'spada_ninja') { rifinisci(scena); return { nome, arma: scena, clip: dividi(animazioni), mosse, piatto: [0.52, 0.52, 0, 1.4], tocca: /^(caduta|morte)$/ }; }
   if (nome === 'arco') { const tira = smonta(scena); rifinisci(tira.arco); return { nome, arma: tira.arco, clip: dividi(animazioni), mosse, forme: tira.formeArco, tira, piatto: [0, 0, 0, 0], tocca: /./ }; }
   const forme: THREE.BufferGeometry[] = [], via: THREE.Object3D[] = [];
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();

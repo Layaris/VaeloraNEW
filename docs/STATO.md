@@ -95,6 +95,8 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Gesti (gesti-01) | 83 | sedersi 88 e saluto 86 approvati; abbraccio 84, ballo 82, sfida 80, ballo in due 78 da rifare |
 | 25/12/2026 | Pugnali (pugnali-03), falò (falo-03), persone (paesani-18) | 88, 89, 89, approvati | copricapo dell'Allevatrice da cambiare, macchiolina viola del Minatore |
 | 25/12/2026 | Famigli | riccio 85, gufetto 87, volpe 84, lupacchiotto 82 | occhi troppo grandi per lo stile del gioco: scelta di Daniele |
+| 25/12/2026 | Giro 28: approvati | creazione 88, pesante Guerriera 88 / Ninja 87 / Ninja donna 86, cavaliere 87, arco 89, pesca 89, sfida 85, ballo in due 86, bagliore 89, Pietre Crepuscolo 88, Zanna 87, Veleno 86, Brace 85 | bordi bianchi uguali sulla pesante del Ninja, poca armatura di spalle |
+| 25/12/2026 | Giro 28: respinti | Pietre Osso 80, Ferro 80, Tuono e Tormenta 84, rottura 84, effetti Ninja 84, mosse con la spada 82 e con l'arco 82, raccolta 81, piccone 80, abbraccio 81, folla da vicino 68 (da lontano 86) | tutti rifatti dopo il voto, da rivotare |
 | 25/12/2026 | Suoni (92, da registrazioni CC0) | li giudica Daniele a orecchio | Claude misura forza, durata e toni, non sente |
 
 ## Misure

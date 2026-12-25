@@ -1,0 +1,11 @@
+// Dalla spada del Ninja grezza al file del gioco (nodo sciabola con base_lama e punta_lama, come la sciabola del Guerriero): KTX2 e meshopt, immagini da 1024.
+// Uso: node finisci.mjs <cartella di lavoro>
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, meshopt } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { statSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]); const [lav] = process.argv.slice(2), a = fileURLToPath(new URL('../../../../apps/client/public/modelli/personaggi/spada_ninja.glb', import.meta.url));
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }), d = await io.read(lav + '/spada_ninja.glb');
+const im = async (b) => { const { data, info } = await sharp(b).resize(1024, 1024).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+for (const m of d.getRoot().listMaterials()) { m.setOcclusionTexture(m.getMetallicRoughnessTexture()); m.setName(m.getName().split('.')[0]); m.setDoubleSided(false); }
+const numeri = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false }, comune = { generateMipmap: true, imageDecoder: im };
+await d.transform(dedup(), weld(), prune({ keepLeaves: true }), ktx2({ isUASTC: true, needSupercompression: true, slots: /normal/i, ...comune, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 230, compressionLevel: 2, slots: /metallic|occlusion/i, ...comune, ...numeri }), ktx2({ isUASTC: false, qualityLevel: 255, compressionLevel: 3, slots: /baseColor/i, ...comune }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizeNormal: 10, quantizePosition: 14, quantizeTexcoord: 14, quantizationVolume: 'scene' }));
+await io.write(a, d); console.log(d.getRoot().listNodes().map((n) => `${n.getName()} ${n.getMesh()?.listPrimitives().reduce((s, p) => s + p.getIndices().getCount() / 3, 0) ?? ''}`).join(', '), (statSync(a).size / 1e6).toFixed(2), 'MB');

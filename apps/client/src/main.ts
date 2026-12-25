@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, pesiSuolo } from '@vaelora/mappe';
+import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { Motore } from './grafica/motore.ts';
@@ -100,6 +100,13 @@ async function avvia() {
     const l = Math.hypot(voglia.dx, voglia.dz); if (l > 1) { voglia.dx /= l; voglia.dz /= l; }
   };
   const ritratti = new Ritratti(renderer, () => scena.environment, () => crea());
+  /** finestra di un dialogo aperta: la visuale tiene nel quadro chi parla, riconosciuto dal nome in testa alla finestra (dove sta la finestra si rilegge ogni mezzo secondo, non a ogni fotogramma) */
+  let chiParla: { x: number; z: number; y: number; cima: number } | null = null, riguarda = 0, testata = '', parola: ((k: string) => string) | null = null;
+  const ascolta = (dt: number) => {
+    if ((riguarda -= dt) > 0) return; riguarda = chiParla ? 0.4 : 0.12; const f = partita?.interfaccia ? document.querySelector('.f-dialogo') : null; if (!f || !partita) { chiParla = vista.parla = null; testata = ''; return; }
+    if (!parola) void import('./interfaccia/dom.ts').then((m) => { parola = m.t; }); const cima = Math.min(1, Math.max(0.3, f.getBoundingClientRect().top / innerHeight)), testa = f.querySelector('header')?.textContent ?? ''; if (chiParla && testa === testata) { chiParla.cima = cima; return; }
+    let d0 = 7; chiParla = null; testata = testa; for (const a of partita.regista.attori.values()) { const m = a.scheda.modello; if (a.scheda.tipo !== 'png' || !PERSONE_BORGO.some((p) => p.id === m)) continue; const d = Math.hypot(a.x - pos.x, a.z - pos.z) - (parola && testa.includes(parola('png.' + m)) ? 9 : 0); if (d < d0) { d0 = d; chiParla = { x: a.x, z: a.z, y: mappa.altezza(a.x, a.z), cima }; } } vista.parla = chiParla; if (!parola) testata = '';
+  };
   let partita: Partita | null = null; let comparse: Comparse | null = null; let registaProva: Regista | null = null, bersagli: Bersagli | null = null; let scartoX = 0, scartoZ = 0; const guardaDove = () => (Math.hypot(voglia.dx, voglia.dz) > 0.1 ? Math.atan2(voglia.dx, voglia.dz) : partita ? moto.dir : vista.giro);
   let girato = 0; /** strada disegnata nell'animazione: i piedi restano dove appoggiano */ let strada: { curva: number[]; da: number; scala: number; k: number } | null = null;
   const azioni = new Azioni((nome, m, combo) => {
@@ -207,7 +214,7 @@ async function avvia() {
     eroe.radice.position.copy(pos); disegnato.copy(pos); eroe.radice.rotation.y = girato = dir; eroe.aggiorna(dt / tratti, camera.position.distanceTo(pos)); eroe.radice.updateMatrixWorld(true); posaPronta(eroe.radice);
     if (!m) autore.dir = dir;
     eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.destra.setFromMatrixColumn(camera.matrixWorld, 0); effetti.occhio.copy(camera.position); effetti.aggiorna(tempo, punta, base); energia.aggiorna(); for (const q of pietre) q.aggiorna(dt, tempo);
-    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); paesani?.aggiorna(dt, tempo, camera, pos);
+    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); paesani?.aggiorna(dt, tempo, camera, pos);
     registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono());
     bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
   }
@@ -266,7 +273,7 @@ async function avvia() {
   motore.disegna(); schermo.style.opacity = '0'; if (manuale) schermo.remove(); else setTimeout(() => schermo.remove(), 700);
   W.PASSO = (dt) => { const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < n; i++) passo(dt / n); ritratti.aggiorna(dt); motore.disegna(); };
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
-  W.VAELORA = { folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
+  W.VAELORA = { folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, autore, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
   if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }

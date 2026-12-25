@@ -2,7 +2,9 @@
 // Gli altri si vedono 100 ms nel passato, tra due fotografie vere (docs/21.7).
 import type { Scia } from '../effetti/scia.ts';
 import * as THREE from 'three';
-import { delNinja } from '../effetti/ninja.ts';
+import { delNinja as delSoloNinja } from '../effetti/ninja.ts';
+import { dellEclissario } from '../effetti/eclissario.ts';
+import { dellaSciamana } from '../effetti/sciamana.ts';
 import type { Evento, IdEntita, SchedaEntita } from '@vaelora/protocol';
 import { COLORI, type Autore, type Effetti, type Mira } from '../effetti/abilita.ts';
 import { PietraMistica } from '../effetti/pietra.ts';
@@ -13,6 +15,8 @@ import { creaGallina } from '../personaggi/gallina.ts';
 import { creaSoldato } from '../personaggi/soldato.ts';
 import { PORTATA } from './bersagli.ts';
 import mostri from '../../../../dati/mostri.json';
+
+/** il colore della Via di chi ha colpito, per le classi che ce l'hanno */ const dellaVia = (id: string | undefined) => delSoloNinja(id) ?? dellEclissario(id) ?? dellaSciamana(id);
 
 const MODELLO = new Map(mostri.mostri.map((m) => [m.id, m.modelloBase]));
 /** chi si muove e agisce ma non è né un mostro né una persona ferma del Borgo: il modello dice chi è, qualunque sia il tipo */
@@ -73,7 +77,7 @@ export class Regista {
       case 'pietra': {
         const a = this.attori.get(e.id);
         if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
-        else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') a?.pietra?.rompi(); break;
+        else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') { a?.pietra?.rompi(); if (a) this.spaccata = { x: a.x, z: a.z, t: this.t }; } break;
       }
     }
   }
@@ -88,7 +92,7 @@ export class Regista {
   private botta(a: Attore, e: Parameters<Regista['tocca']>[1]) { const io = this.aiuti.io?.(), da = this.attori.get(e.da) ?? io, d = da && ONDA.test(e.mossa ?? '') && e.tipo !== 'dot' ? Math.hypot(a.x - da.x, a.z - da.z) * 0.035 : 0; if (d > 0.03) this.attese.push({ t: this.t + d, fa: () => { if (!a.via) this.tocca(a, e); } }); else this.tocca(a, e); }
   /** il corpo colpito: reazione, spinta, segno della lama */
   private tocca(a: Attore, e: Pick<Extract<Evento, { t: 'colpo' }>, 'da' | 'mossa' | 'tipo' | 'critico'>) {
-    const da = this.attori.get(e.da); const pp = PESO[e.mossa ?? '']; const chiude = /^base[3-5]/.test(e.mossa ?? ''); a.corpo?.colpito(!!pp || chiude, pp?.cade, !!pp); a.pietra?.colpita(); const io = this.aiuti.io?.(), dir = pp?.corsa && e.da === this.io && io ? io.dir : da ? Math.atan2(a.x - da.x, a.z - da.z) : e.da === this.io && io ? Math.atan2(a.x - io.x, a.z - io.z) : 0; if (e.tipo !== 'dot') { const verso = io && e.da === this.io ? io.dir : dir, lato = Math.atan2(Math.sin(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso), Math.cos(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso)); a.urto.dir = pp?.apre && Math.abs(lato) > 0.12 ? verso + Math.sign(lato) * Math.min(1.45, 0.65 + Math.abs(lato) * 1.4) : dir; const segno = lato < 0 ? -1 : 1; a.urto.gira = pp?.gira; a.urto.trema = pp?.trema; a.urto.storce = pp?.storce ? pp.storce * (pp.apre ? -segno : (a.urto.storce ?? -1) > 0 ? -1 : 1) : 0; const peso = PESO[e.mossa ?? '']; const colpoBase = e.critico || e.tipo === 'abilita' || chiude, daLama = e.da === this.io && !SENZA_TAGLIO.test(e.mossa ?? '') ? this.effetti.versoLama(verso) : 0; if (!peso) a.urto.dir -= daLama * 0.35; a.corpo?.frusta?.(a.urto.dir, daLama || (a.scheda.id % 2 ? 0.3 : -0.3), peso ? 1.5 : colpoBase ? 1.1 : 0.75); a.urto.forza = peso ? peso.urto : colpoBase ? 0.55 : 0.3; a.urto.da = this.t - 0.03; a.urto.lungo = peso ? (peso.lungo ?? (peso.cade ? 1.1 : 0.62))  : colpoBase ? 0.5 : 0.4; a.urto.su = peso?.su ?? 0; a.urto.cede = peso?.cede; if (peso) this.effetti.trascina(a.x, a.z, a.urto.dir, peso.urto); } if (e.tipo !== 'dot' && this.segna(a, e.da)) this.effetti.impatto(this.p.set(a.fx, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.fz), dir, e.critico || (e.tipo === 'abilita' && !delNinja(e.mossa)), delNinja(e.mossa) ?? COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io, !SENZA_TAGLIO.test(e.mossa ?? ''), a.corpo?.altezza);
+    const da = this.attori.get(e.da); const pp = PESO[e.mossa ?? '']; const chiude = /^base[3-5]/.test(e.mossa ?? ''); a.corpo?.colpito(!!pp || chiude, pp?.cade, !!pp); a.pietra?.colpita(); const io = this.aiuti.io?.(), dir = pp?.corsa && e.da === this.io && io ? io.dir : da ? Math.atan2(a.x - da.x, a.z - da.z) : e.da === this.io && io ? Math.atan2(a.x - io.x, a.z - io.z) : 0; if (e.tipo !== 'dot') { const verso = io && e.da === this.io ? io.dir : dir, lato = Math.atan2(Math.sin(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso), Math.cos(Math.atan2(a.x - (da ?? io ?? a).x, a.z - (da ?? io ?? a).z) - verso)); a.urto.dir = pp?.apre && Math.abs(lato) > 0.12 ? verso + Math.sign(lato) * Math.min(1.45, 0.65 + Math.abs(lato) * 1.4) : dir; const segno = lato < 0 ? -1 : 1; a.urto.gira = pp?.gira; a.urto.trema = pp?.trema; a.urto.storce = pp?.storce ? pp.storce * (pp.apre ? -segno : (a.urto.storce ?? -1) > 0 ? -1 : 1) : 0; const peso = PESO[e.mossa ?? '']; const colpoBase = e.critico || e.tipo === 'abilita' || chiude, daLama = e.da === this.io && !SENZA_TAGLIO.test(e.mossa ?? '') ? this.effetti.versoLama(verso) : 0; if (!peso) a.urto.dir -= daLama * 0.35; a.corpo?.frusta?.(a.urto.dir, daLama || (a.scheda.id % 2 ? 0.3 : -0.3), peso ? 1.5 : colpoBase ? 1.1 : 0.75); a.urto.forza = peso ? peso.urto : colpoBase ? 0.55 : 0.3; a.urto.da = this.t - 0.03; a.urto.lungo = peso ? (peso.lungo ?? (peso.cade ? 1.1 : 0.62))  : colpoBase ? 0.5 : 0.4; a.urto.su = peso?.su ?? 0; a.urto.cede = peso?.cede; if (peso) this.effetti.trascina(a.x, a.z, a.urto.dir, peso.urto); } if (e.tipo !== 'dot' && this.segna(a, e.da)) this.effetti.impatto(this.p.set(a.fx, a.y + Math.min(1.1, (a.corpo?.altezza ?? 1.6) * 0.65), a.fz), dir, e.critico || (e.tipo === 'abilita' && !dellaVia(e.mossa)), dellaVia(e.mossa) ?? COLORI[PESO[e.mossa ?? '']?.colore ?? 'oro'], e.da === this.io, !SENZA_TAGLIO.test(e.mossa ?? ''), a.corpo?.altezza);
   }
   /** la lama del proprio eroe tocca adesso: il corpo reagisce subito, il danno arriva quando lo dice la simulazione (docs/21.7) */
   anticipa(nome: string, x: number, z: number, dir: number, colpo = 1) {
@@ -148,12 +152,13 @@ export class Regista {
     this.attori.clear(); for (const p of this.inAttesa.values()) p.libera(); this.inAttesa.clear(); this.cose.svuota(); this.segnali.duello(null); this.scarto = null; this.bersaglio = null;
   }
   /** chi è appena caduto lì vicino: ciò che lascia esce dal suo corpo */
-  private caduto(x: number, z: number) { let m: { x: number; z: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
+  /** l'ultima Pietra rotta: il suo bottino ne esce a pioggia */ private spaccata: { x: number; z: number; t: number } | null = null;
+  private caduto(x: number, z: number) { const s = this.spaccata; if (s && this.t - s.t < 1.5 && Math.hypot(s.x - x, s.z - z) < 12) return { x: s.x, z: s.z, alto: 2.2 }; let m: { x: number; z: number; alto?: number } | null = null, d0 = 5; for (const a of this.attori.values()) { if (a.azione !== 'morto' || !a.corpo) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < d0) { d0 = d; m = { x: a.fx, z: a.fz }; } } return m; }
   private appare(s: SchedaEntita) {
     if (s.id === this.io) return; const gia = this.attori.get(s.id); if (gia) { gia.scheda = s; gia.via = 0; gia.corpo?.aspetto?.(s.aspetto); gia.corpo?.scheda?.(s); return; } // stessa entità di nuovo: è cambiato l'aspetto
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     const vivo = VIVI[s.modello]; if (vivo) { void vivo(s.id).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return c.libera(); a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('persona', s.modello, e)); return; }
-    if (s.tipo === 'png' || s.tipo === 'bottino') this.cose.nasce(s, this.caduto(s.x, s.z)); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
+    if (s.tipo === 'png' || s.tipo === 'bottino') { const da = this.caduto(s.x, s.z); this.cose.nasce(s, da); if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune', da ? this.cose.volo(s.id, da) : 0); }
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
     else if (s.tipo === 'mostro') nasceMostro(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then(async (c) => { await this.aiuti.prepara?.(c.radice); if (this.attori.get(s.id) !== a) return; a.corpo = c; if (a.velato) c.nascondi(true); this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; a.corpo?.aspetto?.(s.aspetto); a.corpo?.scheda?.(s); if (a.corpo) this.scena.add(a.corpo.radice); }

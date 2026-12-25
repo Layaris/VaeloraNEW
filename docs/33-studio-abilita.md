@@ -37,7 +37,7 @@ Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nos
 | Grado | Arma, sempre accesa | Armatura, sempre accesa |
 |---|---|---|
 | da +1 a +6 | +1 filo chiaro e piatto che da bruno diventa acciaio, +2 guardia ed elsa, +3 intreccio inciso; poi il piatto si schiarisce ancora a ogni grado. Niente stelle né aloni | un pezzo grande nuovo a specchio per grado, e quello che aspetta resta scuro: +1 bracciali e spille, +2 gambe intere, +3 spallacci, +4 fibbia e borchie della cintura, +5 petto, +6 falde. Di spalle: +1 bavero, +2 cintura, +3 spallacci, +4 emblema, +5 punte e bordi, +6 falde. Sugli stivali si accende la piastra, mai i profili: niente righe gialle |
-| +7 | filo del taglio d'acciaio chiaro, poche scintille | contorno sottile d'oro chiaro su bracciali, spallacci e schinieri, qualche granello di luce vicino a lama e bracciali. Anche le falde sono d'oro: l'argento arriva solo a +8 |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | contorno sottile d'oro chiaro su bracciali, spallacci e schinieri, qualche granello di luce vicino a lama e bracciali. Anche falde e stivali sono d'oro: l'argento arriva solo a +8 |
 | +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro, tanta polvere di luce attorno, dai piedi alla testa |
 | +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | **nera e cremisi**: metallo nero lucido, rosso cremisi su spallacci, teli e piani bassi, oro consumato solo sulle creste di fibbia, bracciali, spallacci e gambe, bronzo scuro su bordi e falde, emblema e cintura di spalle arroventati per intero, più vivi del +8, brace solo nel fondo dei solchi, bordi sottili e interrotti; orli strappati dei teli che ardono, corna degli spallacci arroventate in punta, con una fiamma sottile che nasce dentro il ferro e ne segue il verso, punte di luce su gomiti e ginocchia, faville da tutta la figura. La cosa più luminosa resta il filo della lama |
 | +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
@@ -70,17 +70,20 @@ Il Guerriero riempie l'aria, il Ninja la taglia: righe e archi affilati, e il co
 | Lame Gemelle | cinque tagli incrociati, l'ultimo è la croce grande | 0,25, poi ogni 0,10 |
 | Passo d'Ombra | righe orizzontali e fumo, il corpo sparisce, anello raso terra all'arrivo | 0,20 |
 | Pioggia di Lame | ventagli di pugnali d'argento con una scia sottile, tutto attorno, fino al bordo dell'area | 0,30, poi ogni 0,10 |
-| Velo della Notte | una cascata di fili che sale in cerchio e si chiude sopra la testa | 0,35 |
+| Velo della Notte | fili verticali sottili, solo blu notte, che salgono ai lati e dietro; davanti resta aperto e il Ninja si vede. Poi il corpo si spegne nel blu | 0,35 |
 | Veleno Lunare | una piccola falce di luna sopra la spalla, una goccia chiara che corre sul filo delle due lame, poi vapore verde sottile | 0,35 |
 | Lama Volante | una lama sola che mulina, archi pieni lungo la strada | 0,25 |
-| Freccia Perforante | un arco di luce davanti alle mani, poi una lancia che attraversa tutti, con anelli e solco nell'aria | 0,35 |
-| Raffica | cinque strisce a ventaglio, un arco di luce a ogni scocco | 0,30, poi ogni 0,05 |
+| Freccia Perforante | una perla di luce sul pugno che tiene l'arco, poi una freccia sottile con la coda lunghissima che attraversa tutti | 0,35 |
+| Raffica | cinque frecce sottili a ventaglio, con la coda lunga | 0,30, poi ogni 0,05 |
 | Cielo di Frecce | cinque frecce salgono, poi pioggia fitta che si pianta nel cerchio | 0,45 |
 | Occhio del Falco | due palpebre di luce piccole sopra la testa, la pupilla e lo sguardo dritto | 0,35 |
-| Respiro del Vento | giri d'aria che salgono attorno al corpo | 0,35 |
+| Respiro del Vento | giri d'aria blu che salgono attorno al corpo; il colore del grado solo in qualche favilla sopra le spalle | 0,35 |
 
 - Il corpo torna quando il server lo ha davvero spostato, al massimo 0,48 s dopo la partenza, e torna sempre anche se la mossa si interrompe (`ninja.test.ts`).
 - Su terra chiara la luce che si somma diventa bianca: righe e tagli **coprono** quello che c'è dietro, così il blu resta blu.
 - **Al quarto grado** la base resta il colore della Via; il primo colore del regno sta solo sulla lama ed è profondo (niente bianco sommato, niente blu dentro il rosso: diventerebbe rosa); il secondo sta solo su pochi orli. La lama rossa è stretta e netta: sfumata sul blu darebbe il viola. I colori di `grado.ts` non cambiano.
+- **Niente matite di plastica**: ogni riga ha due orli sottili, dentro è trasparente e scura, la punta è un ago. Il colore del grado sta su una riga ogni tre o verso la punta, mai su tutta la coda.
+- **Niente rosso a terra**: al quarto grado cerchi e soffi del Ninja restano del colore della Via (`cerchio` in `ninja.ts`). Il rosso a terra vuol dire pericolo.
+- **Niente mezzaluna davanti all'arco**: sembrava un secondo arco.
 - **Il nemico si vede sempre**: i tagli sono trasparenti dentro e sul bersaglio crescono poco col grado. I potenziamenti sono più piccoli degli attacchi.
 - Nessun programma nuovo: tre tipi di particella in più (riga, taglio curvo, lama) nel disegno che c'era già. Colori e tempi in cima a `apps/client/src/effetti/ninja.ts`. Per provarle: `?classe=ninja&bersagli=lupo_grigio&grado=4`.

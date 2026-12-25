@@ -85,3 +85,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 08:40-08:42: gli **effetti sonori li fa la parte A**, dallo studio dei video alla realizzazione; li giudica lui a orecchio da un video con l'audio.
 - 08:42: quando si mette o si toglie un'arma o un'armatura serve **una grafica morbida** (la luce d'oro che scorre).
 - 05:14: alla fine lasciargli in chat il **testo pronto per l'altro Claude**.
+- 16:03: famigli **teneri ma più veri**: occhi e proporzioni naturali, non da cartone animato. Vale per tutte le specie.
