@@ -1,16 +1,16 @@
 // Le terre lontane dal Borgo: due file (cedri, pietre e accampamenti) che si scaricano solo quando ci si avvicina, il Cedro Nero, i fuochi e l'aria di ogni zona.
 import * as THREE from 'three';
-import { POSE_TERRE, ZONE, type Zona } from '@vaelora/mappe';
+import { dalSentiero, fuoriConca, POSE_TERRE, ZONE, type Zona } from '@vaelora/mappe';
 import { caricaTexture } from '../grafica/carica.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 import { BALZE, CEDRI } from './calcoli.ts';
 import { creaFuochi } from './fuoco.ts';
 import type { Pezzi } from './index.ts';
-import { materialeFoglie, ombraFoglie, uniformi } from './materiali.ts';
+import { GLSL_FOSCHIA, GLSL_RUMORE, materialeFoglie, ombraFoglie, uniformi } from './materiali.ts';
 
 export type Vesti = [THREE.BufferGeometry, THREE.Material, THREE.Material?][];
 /** I modelli che stanno nel file delle terre nuove: i luoghi che li usano si compongono quando arriva. */
-export const DOPO = /^(tenda|torre|monolite|lastra|porta_cripta|guglia_nera|falo)/;
+export const DOPO = /^(tenda|torre|monolite|lastra|porta_cripta|guglia_nera|falo|insegna|sacco)/;
 type DatiBosco = [pieno: Vesti, rado: Vesti, minimo: Vesti | null, vicino: number, medio: number, lontano: number, ombraFino: number, maxVicini: number, nome: string, quanti: number, remoto?: Vesti | null, tetto?: number];
 interface Banco { q: Qualita; radice: THREE.Group; vicino: number; lontano: number; solido: THREE.Material; unico: THREE.Material; ombra: THREE.Material; altezza: (x: number, z: number) => number; apri(file: string): Promise<Pezzi>; bosco(t: number, ...a: DatiBosco): void; luoghi(p: Pezzi): (() => void)[] }
 
@@ -42,6 +42,7 @@ export function creaTerre(b: Banco) {
     const accendi = (x: number, y: number, z: number, s: number) => coda.push(() => { const f = creaFuochi([new THREE.Vector3(0, 0, 0)], q); for (const l of f.gruppo.children.filter((o) => (o as THREE.Light).isLight)) f.gruppo.remove(l); const g = new THREE.Group(); g.add(f.gruppo); g.position.set(x, y, z); g.scale.setScalar(s); radice.add(g); g.updateMatrixWorld(true); fuochi.push({ f, c: g.position }); });
     for (const p of POSE_TERRE) if (p.m === 'falo') accendi(p.x, b.altezza(p.x, p.z) + 0.36, p.z, 0.95); else if (p.m === 'porta_cripta') for (const s of [-1, 1]) { const c = Math.cos(p.giro * gradi), n = Math.sin(p.giro * gradi); accendi(p.x + c * 3.55 * s + n * 2.6, b.altezza(p.x, p.z) + 1.42, p.z - n * 3.55 * s + c * 2.6, 0.62); }
   };
+  const fumi = creaFumi(q, b.altezza); radice.add(fumi);
   return {
     /** Comincia a scaricare quello che serve vicino a un punto; con `tutto` aspetta e mette in scena subito. */
     async serve(x: number, z: number, tutto = false): Promise<void> {
@@ -49,20 +50,34 @@ export function creaTerre(b: Banco) {
       if (!pietre && Math.hypot(x, z) > 70) pietre = posa().catch((e) => { console.warn('terre', e); });
       if (tutto) { await Promise.all([cedri, pietre]); while (coda.length) coda.shift()!(); }
     },
-    aggiorna(cam: THREE.Vector3, tempo: number) {
+    aggiorna(cam: THREE.Vector3, tempo: number) { fumi.visible = distaZona(cam.x, cam.z, 'braci') < 70;
       coda.shift()?.(); // una cosa per fotogramma: niente scatti
       for (const g of giganti) { const d = g.c.distanceTo(cam), l = d < 46 ? 0 : d < 130 ? 1 : 2; for (const p of g.pezzi) { p.m.geometry = p.g[l]; p.m.visible = d < b.lontano * 1.7; p.m.castShadow = q !== 'bassa' && d < 70; } }
       for (const { f, c } of fuochi) { const d = c.distanceTo(cam); f.aggiorna(tempo, cam); f.gruppo.visible = d < 70; }
     },
-    libera() { chiuso = true; coda.length = 0; for (const o of butta) o.dispose(); },
+    libera() { chiuso = true; (fumi.material as THREE.Material).dispose(); coda.length = 0; for (const o of butta) o.dispose(); },
   };
+}
+
+/** Fumo dalle crepe della Gola: veli sottili sempre girati verso chi guarda, un disegno solo. Alla base prende il colore della brace. */
+function creaFumi(q: Qualita, altezza: (x: number, z: number) => number): THREE.Mesh {
+  const n = { bassa: 14, media: 26, alta: 44, ultra: 60 }[q], p: number[] = [], c: number[] = [], ix: number[] = []; let k = 0, s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let giri = 0; k < n && giri < 4000; giri++) { const x = 330 + r() * 160, z = -240 + r() * 370, d = fuoriConca(x, z); if (d > -1 || d < -26 || distaZona(x, z, 'braci') > -8 || dalSentiero(x, z) < 5) { r(); continue; } const g = 0.75 + r() * 1.1; for (const [a, b] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { p.push(x, altezza(x, z) - 0.2, z); c.push(a * g, b, g, r() * 0 + k * 0.618); } const o = k * 4; ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); k++; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('velo', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(ix);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...uniformi }, vertexShader: `attribute vec4 velo; uniform vec3 uCam; varying vec3 vP; varying vec3 vV; void main(){ vec2 d=normalize(uCam.xz-position.xz+1e-4); vec3 p=position; p.xz+=vec2(-d.y,d.x)*velo.x*(1.1+2.4*velo.y)+vec2(1.6,1.1)*velo.y*velo.y*velo.z; p.y+=velo.y*8.5*velo.z; vP=p; vV=vec3(velo.x/velo.z,velo.y,velo.w); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    fragmentShader: `uniform float uTempo; varying vec3 vP; varying vec3 vV; ${GLSL_FOSCHIA}${GLSL_RUMORE}
+void main(){ float t=uTempo*.32, h=vV.y; vec2 u=vec2(vV.x*1.1+vV.z*31.,h*3.2-t*(1.+.4*fract(vV.z))); u.x+=(rum(u*.9+vec2(0.,-t))-.5)*.9; float a=rum(u*1.3)*.55+rum(u*2.9+7.)*.30+rum(u*6.3)*.15, x=abs(vV.x+(rum(vec2(h*2.4-t,vV.z*9.))-.5)*1.1*h); a=smoothstep(.34,.86,a)*(1.-smoothstep(.35,.92,x))*smoothstep(.0,.10,h)*(1.-smoothstep(.35,1.,h))*smoothstep(2.,9.,distance(vP,uCam))*.8;
+if(a<.004) discard; vec3 c=mix(vec3(.50,.165,.045),vec3(.125,.100,.092),smoothstep(.0,.42,h)); gl_FragColor=vec4(foschia(c,vP),a); #include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`.replace('; #include <tone', ';\n#include <tone') });
+  const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.matrixAutoUpdate = false; e.renderOrder = 6; e.name = 'fumi'; return e;
 }
 
 /** L'aria cambia con la zona: verde e umida tra i cedri, calda e fumosa nella Gola, fredda e bassa ai Tumuli, appena velata sul lago. Passa da una all'altra in un paio di secondi. */
 export function creaAria() {
   const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b), F = uniformi.uFoschia.value, S = uniformi.uFoschiaSole.value, base = [F.clone(), S.clone()] as const, dens = uniformi.uDensita.value, B = uniformi.uBruma.value, col = new THREE.Color();
   // [foschia lontana, verso il sole, foschia bassa, quanta bassa, quanto più densa]
-  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.55, 0.65], brace: ['braci', C(0.23, 0.125, 0.09), C(0.42, 0.24, 0.145), C(0.36, 0.17, 0.085), 0.55, 0.6], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
+  const ARIE = { bosco: ['cedrombra', C(0.045, 0.135, 0.165), C(0.13, 0.225, 0.2), C(0.085, 0.165, 0.15), 0.5, 0.75], tumuli: ['tumuli', C(0.15, 0.19, 0.25), C(0.28, 0.31, 0.36), C(0.27, 0.315, 0.375), 0.55, 0.65], brace: ['braci', C(0.23, 0.125, 0.09), C(0.42, 0.24, 0.145), C(0.29, 0.16, 0.1), 0.42, 0.4], lago: ['lago', C(0.07, 0.17, 0.37), C(0.22, 0.31, 0.43), C(0.3, 0.4, 0.47), 0.2, 0] } as const, nomi = ['bosco', 'tumuli', 'brace', 'lago'] as const;
   const dentro = (x: number, z: number, id: Zona['id']) => 1 - THREE.MathUtils.smoothstep(distaZona(x, z, id), -34, 6);
   const o = {
     bosco: 0, brace: 0, tumuli: 0, lago: 0,

@@ -121,7 +121,7 @@ function appoggioSu(altezzaTerreno: (x: number, z: number) => number, x: number,
 }
 /** Raggio della base, quanto segue il pendio e quanto affonda, per ogni cosa posata nella valle. Il client e le prove usano solo queste. */
 export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso: (s: number) => [0.95 * s, 0.5, 0.05 + 0.19 * s + 0.16 * Math.max(0, s - 1)] as const, cespuglio: (s: number) => [0.7 * s, 0.85, 0.06 + 0.12 * s] as const, ciuffo: (s: number) => [0.18 * s, 0.4, 0.06] as const, canna: (s: number) => [0.14 * s, 0, 0.1] as const };
-const DRITTI = /stendardo|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto|monolite|guglia_nera|manichino|cedro_nero|tenda/;
+const DRITTI = /stendardo|insegna|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto|monolite|guglia_nera|manichino|cedro_nero|tenda/;
 export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
   if (/portale|forgia|ponte|casa|padiglione|rovina_arco|torre|solco|porta_cripta/.test(p.m)) return null; // hanno le fondamenta
   const r = ({ staccionata: 1.05, staccionata_rotta: 1.2, tronco_caduto: 2.4, tana: 4.6, albero_secco: 0.8, ossa: 1.1, monolite: 0.9, monolite_b: 0.9, lastra: 1.3, guglia_nera: 1.9, falo: 0.8, manichino: 0.3, nido: 0.8, tenda: 2, cedro_nero: 2.6, bancarella: 2.4, carretto: 1.2, pozzo: 1, muretto: 2, rovina_blocchi: 1.4 } as Record<string, number>)[p.m] ?? 0.6; return [r * (p.s ?? 1), DRITTI.test(p.m) ? 0 : 1, 0.03 - (p.y ?? 0)];

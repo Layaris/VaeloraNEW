@@ -20,10 +20,10 @@ export const POSE_TERRE: Posa[] = [
   // la strada del pastore e quella del carro
   P('tracce', 'staccionata_rotta', -47.6, -198, 40), P('tracce', 'cesti', -20, -256, 20, 0.7), P('tracce', 'tronco_caduto', -94, -325.4, 20, 0.8), P('tracce', 'segnavia', -96.6, -333.6, 150), P('passo', 'segnavia', 178, -186, 60),
   // Cedrombra: il Cedro Nero e il campo dei predoni, attorno alla piazza del covo: tenda grande, fucina, tettoia
-  P('cedro', 'cedro_nero', -112, -404, 0), P('predoni', 'tenda', -424.6, -259.4, 34, 1.5), P('predoni', 'stendardo', -416, -258.6, 20), P('predoni', 'stendardo', -427.8, -268.4, 20),
+  P('cedro', 'cedro_nero', -112, -404, 0), P('predoni', 'tenda', -424.6, -259.4, 34, 1.5), P('predoni', 'insegna', -416, -258.6, 20), P('predoni', 'insegna', -427.8, -268.4, 20),
   P('predoni', 'tettoia', -440.4, -313.4, 80, 1.2), P('predoni', 'mola', -438, -318, 30), P('predoni', 'catasta', -434, -319.4, 5), P('predoni', 'rastrelliera', -438.6, -307.4, 60),
   P('predoni', 'tettoia', -403.4, -348.6, 10, 1.3), P('predoni', 'casse', -397, -347, 40), P('predoni', 'botti', -408.6, -346.6, 0),
-  P('predoni', 'tenda', -374.4, -290.6, 290), P('predoni', 'tenda', -381.6, -278.6, 330), P('predoni', 'tenda', -376.6, -322.4, 230), P('predoni', 'casse', -372.4, -299, 70), P('predoni', 'sacchi', -399.6, -278.4, 10),
+  P('predoni', 'tenda', -374.4, -290.6, 290), P('predoni', 'tenda', -381.6, -278.6, 330), P('predoni', 'tenda', -376.6, -322.4, 230), P('predoni', 'casse', -372.4, -299, 70), P('predoni', 'sacco', -399.6, -278.4, 10),
   // il Pino Solo sull'isola del lago
   P('isola', 'cedro_nero', LAGO.isola.x, LAGO.isola.z, 60, 0.4),
   // Tumuli: il cerchio di pietre alte, il tumulo aperto, il cerchio della Campana, la porta della Cripta
@@ -36,8 +36,8 @@ export const POSE_TERRE: Posa[] = [
   P('tumuli_o', 'albero_secco', 306, -356, 30, 1.5), P('tumuli_o', 'albero_secco', 340, -330, 200, 1.2), P('tumuli_e', 'albero_secco', 452, -326, 80, 1.6), P('tumuli_ne', 'albero_secco', 436, -444, 300, 1.4), P('tumuli_no', 'albero_secco', 384, -462, 120, 1.5),
   P('cripta', 'porta_cripta', CRIPTA.x, CRIPTA.z, CRIPTA.giro, 1, -0.42), ...([[-5.6, 6.6, -0.2], [5.8, 7, -1.25], [-6.6, 11.6, -1.7], [6.8, 12.4, -0.55], [-6.2, 17, -0.9], [7.2, 18, -1.9]] as const).map(([u, v, y]) => P('cripta', 'rovina_colonna', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, u, v), v * 20, 1.05, y)), P('cripta', 'rovina_blocchi', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, 7.6, 9.4), 70, 0.9), P('cripta', 'rovina_moncone', ...nel(CRIPTA.x, CRIPTA.z, CRIPTA.giro, -8.6, 14), 20, 1, -0.2),
   // Gola delle Braci: guglie di pietra nera attorno alla Bocca, il campo di Ramiro
-  ...giro(438, -112, 24, 7, (x, z, a, k) => P('bocca', 'guglia_nera', x, z, a, 1 + (k * 5 % 3) * 0.35), 1.1).filter((_, k) => k < 4 && k !== 0), P('bocca2', 'guglia_nera', 416, 116, 30, 1.3), P('bocca2', 'guglia_nera', 366, 24, 80, 1.1), P('bocca3', 'guglia_nera', 414, -226, 10, 1.5), P('bocca3', 'guglia_nera', 376, -222, 200, 1.3),
-  P('ramiro', 'tenda', 472.6, 40.4, 300, 1.2), P('ramiro', 'stendardo', 463.6, 36.2, 20), P('ramiro', 'casse', 472, 49, 40), P('bocca', 'ossa', 470, -120, 40, 1.4), P('bocca', 'ossa', 459, -123, 160, 1.2),
+  ...giro(438, -112, 24, 7, (x, z, a, k) => P('bocca', 'guglia_nera', x, z, a, 1 + (k * 5 % 3) * 0.35), 1.1).filter((_, k) => k < 4 && k !== 0), P('bocca_alta', 'guglia_nera', 479, -92, 120, 4.1), P('bocca_alta', 'guglia_nera', 468, -74, 250, 2.1), P('bocca2', 'guglia_nera', 416, 116, 30, 1.3), P('bocca2', 'guglia_nera', 366, 24, 80, 1.1), P('bocca3', 'guglia_nera', 414, -226, 10, 1.5), P('bocca3', 'guglia_nera', 376, -222, 200, 1.3),
+  P('ramiro', 'tenda', 472.6, 40.4, 300, 1.2), P('ramiro', 'insegna', 463.6, 36.2, 20), P('ramiro', 'casse', 472, 49, 40), P('bocca', 'ossa', 470, -120, 40, 1.4), P('bocca', 'ossa', 459, -123, 160, 1.2),
   // i posti dei mostri con un nome: trappola, buca di fango, tana, ossa, quercia dei nastri, roccia alta
   P('codamozza', 'casse', 195.4, -24.6, 20, 0.8), P('codamozza', 'paletto', 193.6, -26.6, 0), P('grugno', 'albero_secco', 194.6, 150, 40, 1.2), P('grugno', 'albero_secco', 183, 152.4, 160, 1), P('squarcio', 'ossa', -178, 154.6, 60, 1.2), P('squarcio', 'tronco_caduto', -176.6, 164, 40, 1),
   P('mozzo', 'ossa', -22, -280.6, 30, 1.3), P('mozzo', 'ossa', -32.4, -281, 130, 1.1), P('mozzo', 'albero_secco', -20.4, -272.6, 20, 1.3), P('orsa', 'cedro_nero', -424, 321, 0, 0.55), P('orsa', 'stendardo', -418, 319.4, 20),

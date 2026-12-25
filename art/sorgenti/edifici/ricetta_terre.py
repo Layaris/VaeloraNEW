@@ -23,12 +23,12 @@ SV = lambda seme, forma, **k: sasso_vero(seme, forma, **{**dict(piani=11, duro=1
 def parete(seme, L=6.6, H=9.4, fette=7, nx=150, ny=96):
     """Bancata di roccia: colonne spaccate ad altezze diverse, ogni strato rientra o sporge di suo. Aperta dietro: lì c'è il monte."""
     r = np.random.default_rng(seme); x = np.linspace(-L, L, nx); t = np.linspace(0, 1, ny+22)
-    tagli = np.sort(np.r_[-L-1, np.linspace(-L, L, fette+1)[1:-1]+r.uniform(-.55, .55, fette-1), L+1]); fuori = r.uniform(-.9, .9, fette); fuori[1::2] += .55; alti = H*(.74+.26*np.cos(np.linspace(-1.25, 1.25, fette)))*r.uniform(.74, 1.06, fette); P = np.zeros((ny+22, nx, 3))
-    letti = np.sort(np.r_[-3, np.cumsum(r.uniform(.7, 2.1, 12))-1.6]); sporge = r.uniform(-.34, .34, (len(letti)+1, fette)); sfalsa = r.uniform(-.35, .35, fette)
+    tagli = np.sort(np.r_[-L-1, np.linspace(-L, L, fette+1)[1:-1]+r.uniform(-.55, .55, fette-1), L+1]); fuori = r.uniform(-.9, .9, fette); fuori[1::2] += .55; alti = H*r.uniform(.50, 1.10, fette); alti[r.integers(1, fette-1)] = H*1.12; pende = r.uniform(-.55, .55, fette); mezzi = .5*(tagli[1:]+tagli[:-1]); P = np.zeros((ny+22, nx, 3))
+    letti = np.sort(np.r_[-3, np.cumsum(r.uniform(.7, 2.1, 12))-1.6]); sporge = r.uniform(-.34, .34, (len(letti)+1, fette)); sfalsa = r.uniform(-.35, .35, fette); scarta = r.uniform(-.62, .62, len(letti)+1); gira = r.uniform(-.24, .24, (len(letti)+1, fette))  # ogni strato sposta i suoi giunti e gira i suoi blocchi: mai pieghe da tenda che corrono dal piede alla cima
     for i, u in enumerate(x):
         for j, q in enumerate(t):
-            y0 = -2.6+(H*1.1+2.6)*min(1, q/(ny/(ny+22))); u1 = u+.20*np.sin(y0*.7+seme+u*.6)+.13*np.sin(y0*1.9+u*1.7); k = int(np.clip(np.searchsorted(tagli, u1)-1, 0, fette-1)); h = alti[k]; y = min(y0, h); l = int(np.clip(np.searchsorted(letti, y+sfalsa[k]+.18*np.sin(u*1.1+k)), 0, len(letti)))
-            crepa = min(abs(u1-tagli[k]), abs(tagli[k+1]-u1)); z = 1.1+fuori[k]+sporge[l, k]-.20*max(y, 0)-.75*max(0, 1-crepa/.16)-(abs(u)/L)**5*3.0
+            y0 = -2.6+(H*1.1+2.6)*min(1, q/(ny/(ny+22))); u1 = u+.12*np.sin(y0*.7+seme+u*.6)+scarta[int(np.clip(np.searchsorted(letti, y0), 0, len(letti)))]; k = int(np.clip(np.searchsorted(tagli, u1)-1, 0, fette-1)); h = alti[k]+pende[k]*(u1-mezzi[k])+.35*np.sign(np.sin(u*3.7+seme+k*2.)); y = min(y0, h); l = int(np.clip(np.searchsorted(letti, y+sfalsa[k]+.18*np.sin(u*1.1+k)), 0, len(letti)))
+            crepa = min(abs(u1-tagli[k]), abs(tagli[k+1]-u1)); z = 2.0+.7*fuori[k]+sporge[l, k]+gira[l, k]*(u1-mezzi[k])-.13*max(y, 0)-.75*max(0, 1-crepa/.16)-(abs(u)/L)**5*3.0
             sopra = max(0, y0-h)+max(0, q-ny/(ny+22))*(ny+22)/22*4.; P[j, i] = (u, y+.16*sopra, z-sopra*1.15)
     V = P.reshape(-1, 3); g = 1.; V = V+np.stack([onde3(V, .55, seme+3, 4), onde3(V, .55, seme+4, 4)*.7, onde3(V, .5, seme+5, 5)*1.5], -1)*.42; n = np.arange(V.shape[0]).reshape(ny+22, nx); a, b, c, d = n[:-1, :-1].ravel(), n[:-1, 1:].ravel(), n[1:, 1:].ravel(), n[1:, :-1].ravel()
     return V, np.vstack([np.stack([a, b, c], -1), np.stack([a, c, d], -1)])
@@ -38,7 +38,7 @@ def balza_b(): return tingi(pietre_blender('balza_b', [parete(12, 5.6, 11.5, 5),
 def guglia_nera():
     """Fiamme di pietra: lame alte che si piegano dalla stessa parte."""
     G = lambda seme, f, c, g, k, pi, **o: sposta(affila(SV(seme, f, strati=.06, ruga=.13, duro=12., **o), k, pi), c, g)
-    p = [G(121, (1.7, 11.5, 1.5), (0, 0, 0), 15, .80, (1.5, .2)), G(122, (1.2, 7.6, 1.1), (1.5, 0, .7), 60, .80, (.9, .5)), G(123, (1.0, 5.4, 1.0), (-1.3, 0, .8), -30, .78, (-.3, .6)), G(124, (.8, 3.2, .8), (.4, 0, 1.7), 10, .74, (.2, .5), liv=4), G(125, (.7, 2.2, .7), (-1.0, 0, -1.3), 80, .7, (0, -.3), liv=4)]
+    p = [G(121, (1.75, 11.5, 1.35), (0, 0, 0), 15, .74, (3.6, .6)), G(122, (1.2, 6.4, 1.3), (1.5, 0, .7), 60, .58, (1.9, 1.4)), G(123, (1.15, 7.6, .9), (-1.4, 0, .6), -30, .80, (-2.2, .9)), G(124, (.95, 3.0, .8), (.4, 0, 1.8), 10, .45, (.5, 1.3), liv=4), G(125, (.8, 3.8, .7), (-.8, 0, -1.4), 80, .66, (-.6, -1.6), liv=4), G(126, (1.3, 1.5, 1.0), (2.4, 0, -.8), 40, .3, (.2, 0), liv=4)]
     return tingi(pietre_blender('guglia_nera', p, (('', 1700), ('_l1', 420)), ao_dist=2., minimo=.2), .2, 2)
 
 def monolite():
@@ -73,6 +73,28 @@ def porta_cripta():
         m.tornio([(.42, 0), (.44, .12), (.24, .24), (.20, .72), (.30, .84), (.52, 1.02), (.54, 1.14), (.44, 1.14), (.36, 1.02)], 12, 'sasso', (s*3.55, .15, 2.6), .46, (2, .5))
     return [in_blender(m, 'porta_cripta', ao_dist=2.2, campioni=48, minimo=.10)]
 
+def graffi(m, su, gira, z0=.30, z1=.80):
+    """Il segno dei predoni: tre graffi storti color osso, il terzo spezzato. Niente sole, niente cerchi: quello è lo stendardo di Solenne."""
+    for c, a0, a1 in ((-.24, 0, .86), (0, .04, 1), (.23, 0, .46), (.17, .60, .92)):
+        t = np.linspace(a0, a1, 6); w = .070*np.sin(np.pi*np.clip((t-a0)/(a1-a0)*.86+.10, 0, 1))**.7+.012; R = [[su(c+(.5-q)*.34+e*k+.02*np.sin(q*17+c*40), z0+(z1-z0)*q) for e in (-1, 1)] for q, k in zip(t, w)]
+        m.rete(np.array(R), np.stack([np.stack([.935+0*t, .62+.2*t], -1), np.stack([.965+0*t, .62+.2*t], -1)], 1), 'stoffe', .52, .02*np.repeat(t[:, None], 2, 1), gira=gira)
+
+def insegna():
+    """Insegna dei predoni: palo storto, traversa legata, drappo bruno sfrangiato con i tre graffi, un teschio di cervo in cima fatto di rami."""
+    m = nuova(64); r = np.random.default_rng(64); m.trave((0, -.5, 0), (.10, 2.4, .04), .13, .13, tinta=.34, storta=.05); m.trave((.10, 2.3, .04), (-.04, 4.75, 0), .11, .11, tinta=.34, storta=.04); m.trave((-.80, 4.02, .02), (.86, 4.16, .02), .09, .09, tinta=.30, storta=.05)
+    n, k = 12, 8; a = np.linspace(0, 1, k+1); A, B = np.meshgrid(a, np.linspace(0, 1, n+1)); orlo = np.array([1.0, .82, .97, .74, .92, .80, 1.0, .70, .90]); BB = B*orlo[None]; f = lambda A, BB, B: np.stack([-.62+1.24*A+.04*BB, 4.06+.08*A-2.35*BB, .10+.06*np.sin(A*7+BB*3)*np.minimum(BB*3, 1)], -1)
+    P = f(A, BB, B); UV = np.stack([.06+.36*A, .80+.17*BB], -1); m.rete(P[::-1], UV[::-1], 'stoffe', .16, .30*B[::-1]); m.rete(P[::-1]-A3(0, 0, .008), UV[::-1], 'stoffe', .10, .30*B[::-1], gira=True)
+    graffi(m, lambda a, b: f(a*.95+.5, b*.88, b)+A3(0, 0, .016), True, .20, .72)
+    for s in (-1, 1): m.trave((-.04, 4.62, .06), (s*.34, 4.98, .10), .05, .05, tinta=.8, smusso=.3); m.trave((s*.34, 4.98, .10), (s*.30, 5.36, .16), .035, .035, tinta=.8, smusso=.3); m.trave((s*.34, 4.98, .10), (s*.62, 5.16, .10), .03, .03, tinta=.8, smusso=.3)
+    m.tornio([(.05, 4.40), (.09, 4.52), (.13, 4.68), (.10, 4.80), (0, 4.84)], 7, 'intonaco', (-.04, 0, .10), .40, tappo=False)
+    for k in range(5): a = k*1.26; pietrone(m, np.sin(a)*.26, .02, np.cos(a)*.26, r.uniform(.13, .2), 40+k, .40, .7)
+    return [in_blender(m, 'insegna', ao_dist=1.2, campioni=32, minimo=.12)]
+def sacco():
+    """Sacchi di iuta scura dei predoni."""
+    m = nuova(65)
+    for x, z, s, t in ((0, 0, 1, .20), (.55, .1, .9, .13), (.25, .45, .85, .24)): m.tornio([(.24*s, 0), (.32*s, .12*s), (.31*s, .36*s), (.18*s, .56*s), (.07*s, .62*s), (.13*s, .72*s), (0, .69*s)], 9, 'stoffe', (x, 0, z), t, cella=(2, 0), tappo=False); m.tornio([(.095*s, .585*s), (.11*s, .62*s), (.09*s, .655*s)], 7, 'legno', (x, 0, z), .2, tappo=False)
+    return [in_blender(m, 'sacco', ao_dist=.7, campioni=32, minimo=.12)]
+
 def tenda():
     """Tenda da campo dei predoni: tela cerata tesa tra due cavalletti, un drappo rosso sul colmo, l'ingresso aperto sul buio."""
     m = nuova(61); L, W, H = 2.35, 1.95, 2.75; n, k = 14, 12; z = np.linspace(-L, L, n+1); t = np.linspace(0, 1, k+1); T, Z = np.meshgrid(t, z, indexing='ij')
@@ -81,7 +103,7 @@ def tenda():
         m.rete(P, UV, 'stoffe', .24, .03*T, gira=s < 0); m.rete(P-A3(s*.02, .03, 0), UV, 'stoffe', .14, .03*T, gira=s > 0)
         for q in np.linspace(-L+.1, L-.1, 5): a = A3(s*(W-.02), .22, q*1.04); b = A3(s*(W+.55), .02, q*1.1); m.trave(a, b, .025, .025, tinta=.6, smusso=0); m.trave(b+A3(s*.04, -.1, 0), b+A3(-s*.03, .20, 0), .05, .05, tinta=.4, smusso=0)
         for e in (-1, 1): m.trave((s*(W+.02)*e*s, -.05, e*(L-.02)), (-s*.20*e*s, H+.38, e*(L-.02)), .09, .09, tinta=.44, storta=.02)
-        d = np.linspace(0, 1, 6); D, ZZ = np.meshgrid(d, np.linspace(-.52, .52, 5), indexing='ij'); X = s*(.03+W*.58*D**.94+.05); Y = H+.03-(H-.16)*(D*.58)**1.06+.03; m.rete(np.stack([X, Y, ZZ-.3], -1), np.stack([.01+.47*(ZZ/1.04+.5), .06+.42*D], -1), 'stoffe', .50, .05*D, gira=s < 0)
+        d = np.linspace(0, 1, 6); D, ZZ = np.meshgrid(d, np.linspace(-.52, .52, 5), indexing='ij'); X = s*(.03+W*.58*D**.94+.05); Y = H+.03-(H-.16)*(D*.58)**1.06+.03; m.rete(np.stack([X, Y, ZZ-.3], -1), np.stack([.06+.36*(ZZ/1.04+.5), .82+.14*D], -1), 'stoffe', .22, .05*D, gira=s < 0); graffi(m, lambda a, b: A3(s*(.03+W*.58*b**.94+.075), H+.03-(H-.16)*(b*.58)**1.06+.05, a*.92-.3), s < 0)
     m.trave((0, H+.02, -L-.25), (0, H+.02, L+.25), .10, .10, tinta=.46, storta=-.05)
     def fianco(zz, x0, x1, su, tinta, giu=.1):                                              # tele delle due teste
         q = np.linspace(0, 1, 7); A, B = np.meshgrid(q, q, indexing='ij'); y = giu+(H-.1-giu)*A; w = W*(1-A)**1.02; X = x0(w)+(x1(w)-x0(w))*B; m.rete(np.stack([X, y, np.full(X.shape, zz)+.05*np.sin(B*9+A*2)*(1-A)], -1), np.stack([.51+.3*B, .47-.45*A], -1), 'stoffe', tinta, gira=su); m.rete(np.stack([X, y, np.full(X.shape, zz)+.05*np.sin(B*9+A*2)*(1-A)], -1), np.stack([.51+.3*B, .47-.45*A], -1), 'stoffe', tinta-.2, gira=not su)
@@ -121,6 +143,6 @@ def falo():
     return [in_blender(m, 'falo', ao_dist=.6, campioni=32, minimo=.2)]
 
 if __name__ == '__main__':
-    TUTTI = dict(balza_a=balza_a, balza_b=balza_b, guglia_nera=guglia_nera, monolite=monolite, lastra=lastra, porta_cripta=porta_cripta, tenda=tenda, torre=torre, falo=falo); pulisci(); f = []
+    TUTTI = dict(balza_a=balza_a, balza_b=balza_b, guglia_nera=guglia_nera, monolite=monolite, lastra=lastra, porta_cripta=porta_cripta, tenda=tenda, torre=torre, falo=falo, insegna=insegna, sacco=sacco); pulisci(); f = []
     for n in NOMI or TUTTI: f += TUTTI[n]()
     esporta(f, FILE)

@@ -11,7 +11,7 @@ export interface Forma { p: Float32Array; n: Float32Array; w: Uint8Array | null;
 export interface Suolo { pesi: Uint8Array; altezze: Uint16Array; pesi2: Uint8Array }
 
 type Segno = [x: number, z: number, r: number, buio: number, terra: number]; type Macchia = [x: number, z: number, r0: number, r1: number, canale: number, forza: number];
-interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number }[][] }
+interface Quadrato { segni: Segno[]; macchie: Macchia[]; natura: { x: number; z: number; s: number; giro: number; y?: number; sy?: number; px?: number; pz?: number }[][] }
 let quadrati: Map<number, Quadrato> | null = null; const chiave = (tx: number, tz: number) => (tx + 64) * 128 + tz + 64;
 /** Che cosa cade in ogni quadrato: si prepara una volta sola. */
 function prepara() {
@@ -66,7 +66,7 @@ const BASE: Record<string, (s: number) => readonly [number, number, number]> = {
 /** Le matrici di piante e sassi di un quadrato, un elenco per tipo: posate sul pendio vero. */
 export function natura(tx: number, tz: number): Float32Array[] {
   const l = quadrato(tx, tz); return TIPI.map((nome, t) => { const v = l?.natura[t] ?? [], o = new Float32Array(v.length * 16); v.forEach((a, i) => {
-    if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: 0, ny: 1, nz: 0 }, a.giro, a.s, a.sy!); return; }
+    if (a.y !== undefined) { scrivi(o, i * 16, { x: a.x, y: a.y, z: a.z, nx: a.px!, ny: Math.sqrt(1 - a.px! * a.px! - a.pz! * a.pz!), nz: a.pz! }, a.giro, a.s, a.sy!); return; }
     const base = nome.startsWith('albero') || nome.startsWith('cedro') ? BASE.a : nome.startsWith('cesp') ? BASE.c : nome === 'canna' ? BASE.n : nome === 'felce' || nome === 'ciuffo' ? BASE.f : BASE.r, [r, segue, giu] = base(a.s), p = appoggio(a.x, a.z, r, segue, giu);
     const s = a.s * (t === 2 ? 0.95 : t === 3 ? 0.9 : t === 4 ? 0.8 : t === 8 ? 1.15 : 1), sy = t >= 5 && t <= 7 ? a.s * (a.s < 0.6 && dalRuscello(a.x, a.z) < 2.4 ? 1.3 : 0.9) : s;
     scrivi(o, i * 16, p, a.giro, s, sy); }); return o; });
