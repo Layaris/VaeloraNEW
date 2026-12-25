@@ -1,7 +1,7 @@
 // Blocchi semplici dei luoghi nuovi: servono a percorrere e a misurare la valle. L'arte definitiva li sostituisce uno alla volta (stesso nome, stesso ingombro).
 import * as THREE from 'three';
 
-const STRATO = { legno: 0, assi: 1, tegola: 2, pietra: 3, stoffe: 6, corteccia: 7, roccia: 8, terra: 9, erba: 10 } as const;
+const STRATO = { legno: 0, assi: 1, tegola: 2, pietra: 3, intonaco: 4, stoffe: 6, corteccia: 7, roccia: 8, terra: 9, erba: 10 } as const;
 type Parte = [THREE.BufferGeometry, keyof typeof STRATO, tinta: number, buio?: number];
 /** Unisce forme di Three.js nel formato dei nostri modelli: disegno ogni due metri preso dalla posizione, colore di vertice = luce, tinta, vento, strato. */
 function modello(parti: Parte[]): THREE.BufferGeometry {
@@ -24,6 +24,8 @@ export function blocchi(): Map<string, THREE.BufferGeometry> {
   m.set('lastra', modello([[cassa(2.6, 0.34, 1.4, 0, 0.1, 0, 0.12, 0, 0.1), 'pietra', 0.5]]));
   m.set('guglia_nera', modello([[new THREE.CylinderGeometry(0.35, 2.2, 13, 6, 4).translate(0, 5.4, 0), 'roccia', 0.1, 0.35], [new THREE.CylinderGeometry(0.2, 1.4, 8, 5, 2).translate(1.7, 3, 0.6), 'roccia', 0.1, 0.35]]));
   m.set('porta_cripta', modello([[cassa(1.5, 6.6, 1.8, -2.7, -0.6), 'pietra', 0.45], [cassa(1.5, 6.6, 1.8, 2.7, -0.6), 'pietra', 0.45], [cassa(7.4, 1.5, 2.2, 0, 5.8), 'pietra', 0.5], [cassa(4, 6.2, 0.3, 0, -0.5, -0.5), 'pietra', 0.05, 0.1], [cassa(9, 0.4, 3.6, 0, -0.2, 1.8), 'pietra', 0.5]]));
+  // paglia intrecciata a giri, con tre uova chiare
+  m.set('nido', modello([...[0, 1, 2, 3].map((k): Parte => [new THREE.TorusGeometry(0.56 + k * 0.05, 0.13, 6, 16).rotateX(Math.PI / 2).rotateY(k * 0.7).translate(0, 0.08 + k * 0.1, 0), 'legno', 0.75 - k * 0.05]), ...Array.from({ length: 18 }, (_, k): Parte => [cassa(0.5, 0.03, 0.03, Math.sin(k * 2.4) * 0.66, 0.1 + (k % 5) * 0.08, Math.cos(k * 2.4) * 0.66, 0.3 * Math.sin(k), k * 2.4 + 0.4, 0.25 * Math.cos(k * 3)), 'legno', 0.85]), [new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2).translate(0, 0.14, 0), 'terra', 0.4, 0.6], ...[0, 1, 2].map((k): Parte => [new THREE.SphereGeometry(0.15, 10, 8).scale(1, 1.3, 1).translate(Math.sin(k * 2.1) * 0.2, 0.3, Math.cos(k * 2.1) * 0.2), 'intonaco', 0.75])]));
   m.set('falo', modello([...Array.from({ length: 9 }, (_, k): Parte => [new THREE.IcosahedronGeometry(0.2, 0).translate(Math.sin(k * 0.698) * 0.72, 0.08, Math.cos(k * 0.698) * 0.72), 'pietra', 0.4]), ...[0, 1, 2].map((k): Parte => [cassa(0.16, 1.1, 0.16, 0, 0, 0, 1.05, k * 2.1), 'legno', 0.15, 0.4])]));
   return m;
 }

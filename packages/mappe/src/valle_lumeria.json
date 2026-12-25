@@ -16,8 +16,10 @@
     { "id": "pescatore", "x": -358.6, "z": -19.3, "dir": -1.6 },
     { "id": "minatore", "x": -85, "z": -199, "dir": 1.1 },
     { "id": "gioielliere", "x": -8.4, "z": 6.8, "dir": 1.7 },
-    { "id": "guardia_lontana", "x": -26.6, "z": -232, "dir": 2.2 }
+    { "id": "guardia_lontana", "x": -26.6, "z": -232, "dir": 2.2 },
+    { "id": "allevatrice", "x": -9.4, "z": -27.4, "dir": 1.3 }
   ],
+  "mercato": { "x": 0.5, "z": 15.5, "raggio": 6 },
   "comparse": [
     { "id": "vecchio", "modello": "mercante_armi" },
     { "id": "viandante", "modello": "passante_a", "dir": -1.95 },

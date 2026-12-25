@@ -1,4 +1,4 @@
-"""Atlante delle foglie (4 caselle 512: rametto a foglie larghe per lontano, rametto a foglie fini per vicino, felce, cespuglio) con trasparenza a ritaglio."""
+"""Uso: python foglie.py <uscita.png> [cedro]. Atlante delle foglie (4 caselle 512: rametto a foglie larghe per lontano, rametto a foglie fini per vicino, felce, cespuglio) con trasparenza a ritaglio."""
 import sys, os; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'comune'))
 import numpy as np
@@ -50,5 +50,24 @@ def finisci(im):
     al = al.reshape(Q//2, 2, Q//2, 2).mean((1, 3)); rgb = rgb.reshape(Q//2, 2, Q//2, 2, 3).mean((1, 3))/np.maximum(al, 1e-4)[..., None]
     i = nd.distance_transform_edt(al < .5, return_distances=False, return_indices=True); return np.dstack([rgb[i[0], i[1]], al])
 V = ['#47592a', '#536830', '#617637', '#3c4d24', '#75863f', '#4d602b']
+def aghi(quanti, lung, larg, rami, spessi=1.):
+    """Rametto di cedro: un gambo, rami in fuori quasi paralleli e ciuffi di aghi corti a ventaglio, scuri sotto e chiari in punta."""
+    im = Image.new('RGBA', (Q, Q), (0, 0, 0, 0)); d = ImageDraw.Draw(im); C = [hexa(c) for c in ('#2c4a37', '#355741', '#3f6549', '#25402f', '#4d7556', '#31523f')]; via = lambda t: np.array([Q*(.5+.03*np.sin(t*5)), Q*(1-.88*t)]); punte = []
+    for a, b in zip(np.linspace(0, 1, 20)[:-1], np.linspace(0, 1, 20)[1:]): ramo(d, via(a), via(b), int(14-10*a))
+    for i in range(rami):
+        t = .10+.86*i/(rami-1); lato = 1 if i % 2 else -1; p = via(t); a = -np.pi/2+lato*r.uniform(.80, 1.10); l = Q*(.46*np.sin(np.pi*(.16+.80*t))**.8+.03)*r.uniform(.8, 1.08); e = p+np.array([np.cos(a), np.sin(a)])*l; ramo(d, p, e, 5); n = max(4, int(l/(Q*.034)))
+        for k in range(n+1): punte.append((p+(e-p)*(k/n), a, k/n))
+    punte += [(via(t), -np.pi/2, t) for t in np.linspace(.3, 1, 18)]; r.shuffle(punte)
+    for giro in range(quanti):
+        for (q, a, t) in punte:
+            q = np.array(q); k = .55+.30*giro/quanti+.28*t
+            for s in range(5):
+                an = a+(s-2)*.52+r.normal(0, .16); L = lung*r.uniform(.7, 1.12); f = q+r.normal(0, 5, 2); fine = f+np.array([np.cos(an), np.sin(an)])*L
+                if fine.min() < 12 or fine.max() > Q-12: continue
+                foglia(d, *f, an, L, larg*r.uniform(.8, 1.2)*spessi, C[r.integers(len(C))], k+r.uniform(-.10, .12))
+    return im
+if len(sys.argv) > 2:
+    o = [finisci(aghi(2, 92, 8, 9, 1.2)), finisci(aghi(2, 74, 6, 11)), finisci(felce()), finisci(aghi(2, 80, 7, 10))]
+    o = np.vstack([np.hstack(o[:2]), np.hstack(o[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1]); sys.exit()
 c = [finisci(rametto(84, 168, 60, V+['#7e8d44'])), finisci(rametto(300, 74, 27, V+['#7e8d44'])), finisci(felce()), finisci(grappolo(330, 92, 30, ['#5d6528', '#6d722b', '#7b7f36', '#4c5423'], .42))]
 o = np.vstack([np.hstack(c[:2]), np.hstack(c[2:])]); Image.fromarray((np.clip(o, 0, 1)*255+.5).astype('u1'), 'RGBA').save(sys.argv[1])

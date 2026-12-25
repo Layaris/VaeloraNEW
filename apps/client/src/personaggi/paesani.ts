@@ -17,7 +17,7 @@ export interface Paesani {
   evento?: (nome: string, posizione: THREE.Vector3) => void;
 }
 
-const DOVE = '/modelli/personaggi/paesani_';
+export const DOVE = '/modelli/personaggi/paesani_';
 /** Si muovono a ogni fotogramma, si muovono, si vedono: fin dove, in metri. */
 const SCIOLTI = 22, VIVI = 75;
 /** Per qualità: fin dove arriva ogni livello di dettaglio (metri dalla camera), fin dove dall'eroe l'ombra è vera, con quale livello si disegna l'ombra, fin dove le persone si vedono (negli ultimi tre metri svaniscono a retino). Oltre l'ombra vera c'è la macchia morbida sotto i piedi. */
@@ -49,7 +49,8 @@ ${ACCESO}
 #ifdef USE_NORMALMAP_TANGENTSPACE
 normal = normalize(normal + tbn * vec3((filo.gb - .5) * .55 * stoffa, 0.));
 #endif
-}`;
+}
+if (uLampo > 0.) totalEmissiveRadiance += vec3(1., .62, .28) * uLampo * (.10 + 1.4 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.));`;
 /** Luce che rimbalza: la terra calda da sotto e il cielo azzurro da sopra facevano macchie arancio e viola sulla pelle in ombra. Qui la tinta si spegne (il chiaro e lo scuro restano) e il viso in ombra si legge un poco di più. */
 const RIMBALZO = `#include <lights_fragment_maps>
 { float pelle = 1. - step(.5, vMapUv.x), spegni = mix(.55, .80, pelle); reflectedLight.directDiffuse *= mix(1., .86 * mix(.30, 1., smoothstep(.12, .55, texture2D(aoMap, vAoMapUv).r)), pelle); totalEmissiveRadiance += vec3(.55, .53, .50) * pelle * smoothstep(.62, .85, min(diffuseColor.r, diffuseColor.b)) * (1. - smoothstep(.16, .30, roughnessFactor)); float su = inverseTransformDirection(geometryNormal, viewMatrix).y; irradiance *= mix(.80, 1.16, su * .5 + .5) * mix(1., mix(.66, 1.10, saturate(dot(geometryNormal, geometryViewDir))), pelle); const vec3 OCCHIO = vec3(.2126, .7152, .0722); float li = dot(irradiance, OCCHIO), lr = dot(radiance, OCCHIO);
@@ -66,11 +67,13 @@ function coperta(p: { x: number; z: number }, eroe: { x: number; z: number }, ca
 /** Un solo materiale per tutta la persona: volto a sinistra, abiti a destra nello stesso quadro. La tinta tocca solo gli abiti. */
 /** Cotto dal fuoco: busto, volto e mani stanno nello stesso quadro e prendono la stessa tinta; gli abiti no. */
 const PELLE_FABBRO = 0xf7ede6;
-function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
+/** Il bagliore di chi è appena stato colpito (solo soldati) sta in userData.lampo: da 0 a 1. */
+export function preparaMateriale(trame: THREE.Object3D, tinta = 0xffffff): THREE.MeshStandardMaterial {
   let base!: THREE.MeshStandardMaterial; trame.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) base = m; });
   const m = base.clone(); m.name = 'paesani'; m.alphaTest = 0.5; m.transparent = false; m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.aoMapIntensity = 1; const tintaAbiti = { value: new THREE.Color(tinta === PELLE_FABBRO ? 0xffffff : tinta) }, tintaPelle = { value: new THREE.Color(tinta === PELLE_FABBRO ? tinta : 0xffffff) };
-  m.onBeforeCompile = (x) => { x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.uniforms.uEroe = eroeOra; x.uniforms.uFino = finoOra; x.vertexShader = 'uniform vec3 uEroe; uniform float uFino; varying float vVede;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VEDE); x.fragmentShader = 'varying float vVede; uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <clipping_planes_fragment>', RETINO).replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
-  m.customProgramCacheKey = () => 'paesani-nove'; return m;
+  const lampo = (m.userData.lampo = { value: 0 });
+  m.onBeforeCompile = (x) => { x.uniforms.uLampo = lampo; x.uniforms.tintaAbiti = tintaAbiti; x.uniforms.tintaPelle = tintaPelle; x.uniforms.tramaTela = { value: tramaTela() }; x.uniforms.FILI = { value: FILI }; x.uniforms.uEroe = eroeOra; x.uniforms.uFino = finoOra; x.vertexShader = 'uniform vec3 uEroe; uniform float uFino; varying float vVede;\n' + x.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VEDE); x.fragmentShader = 'varying float vVede; uniform float uLampo; uniform vec3 tintaAbiti; uniform vec3 tintaPelle; uniform sampler2D tramaTela; uniform vec2 FILI;\n' + x.fragmentShader.replace('#include <clipping_planes_fragment>', RETINO).replace('#include <normal_fragment_maps>', FILATO).replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(tintaPelle, tintaAbiti, step(.5, vMapUv.x)); if (tintaPelle.b < .99 && vMapUv.x < .5) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))), diffuseColor.rgb, .8);\n{ float M = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), m = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95, .875, .82), step(vMapUv.x, .5) * smoothstep(.10, .26, M) * smoothstep(.16, .30, (M - m) / max(M, .01))); }').replace('#include <lights_physical_fragment>', OPACO).replace('#include <lights_fragment_maps>', RIMBALZO); };
+  m.customProgramCacheKey = () => 'paesani-dieci'; return m;
 }
 
 /** Macchie d'ombra morbide sotto i piedi: una sola mesh per tutti. */
@@ -200,20 +203,22 @@ class Paesano {
 export async function creaPaesani(scena: THREE.Scene, opzioni: OpzioniPaesani = {}): Promise<Paesani> {
   const mappa = caricaMappa('valle_lumeria'); const trame = await caricaModello(DOVE + 'trame.glb'); const tutti = new Map<string, Paesano>(); const V = new THREE.Vector3(), Z = new THREE.Vector3(); let giro = 0;
   const regola: Regola = REGOLE[(opzioni.qualita ?? 'alta') as keyof typeof REGOLE] ?? REGOLE.alta, gente = PERSONE_BORGO, macchie = new Macchie(gente.length), scintille = new Scintille(); scena.add(macchie.mesh, scintille.punti); finoOra.value = regola.fino;
-  /** Prima serie: chi si vede appena si entra, con il suo quadro di colori. Seconda serie (missioni e mestieri): quadro a parte, si carica a gioco già partito. */
+  /** Prima serie: chi si vede appena si entra, con il suo quadro di colori. Seconda e terza (missioni e mestieri): un quadro a testa, si caricano a gioco già partito. */
   const metti = (serie: number, trame: THREE.Object3D) => { const tinte = new Map<number, THREE.Material>(), materiale = (t = 0xffffff) => { let m = tinte.get(t); if (!m) { m = preparaMateriale(trame, t); tinte.set(t, m); } return m; }; return Promise.all(gente.map(async (p, i) => {
     if ((MOSSE_PAESANI[p.modello]?.serie ?? (MOSSE_PAESANI[p.modello] ? 1 : 0)) !== serie) return;
     try {
-      const modello = await caricaModello(`${DOVE}${p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.modello === 'fabbro' ? PELLE_FABBRO : p.tinta ? parseInt(p.tinta.slice(1), 16) : undefined), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
+      const modello = await caricaModello(`${DOVE}${MOSSE_PAESANI[p.modello].come ?? p.modello}.glb`), a = new Paesano(p.id, p.modello, { scene: clonaScheletro(modello.scene), animations: modello.animations }, materiale(p.modello === 'fabbro' ? PELLE_FABBRO : (p.tinta ?? MOSSE_PAESANI[p.modello].tinta) ? parseInt((p.tinta ?? MOSSE_PAESANI[p.modello].tinta)!.slice(1), 16) : undefined), p.modello === 'fabbro' ? 0.66 : (i * 0.37) % 1, regola, p.modello === 'fabbro' ? 1 : 0.92 + 0.16 * ((i * 0.618) % 1));
       a.radice.position.set(p.x, mappa.altezza(p.x, p.z), p.z); a.radice.rotation.y = p.dir; scena.add(a.radice); a.radice.updateMatrixWorld(true); tutti.set(p.id, a);
     } catch (e) { console.error('paesano', p.id, e); }
   })); };
   await metti(1, trame.scene);
-  let seconda = gente.some((p) => MOSSE_PAESANI[p.modello]?.serie === 2) ? 0 : -1; const arriva = () => { seconda = -1; caricaModello(DOVE + 'trame_b.glb').then((t) => metti(2, t.scene)).catch((e) => console.error('paesani, seconda serie', e)); };
+  /** I quadri che arrivano dopo, uno per volta: [serie, lettera del file]. */
+  const dopo = ([[2, 'b'], [3, 'c']] as const).filter(([n]) => gente.some((p) => MOSSE_PAESANI[p.modello]?.serie === n)); let attesa = dopo.length ? 0 : -1;
+  const arriva = async () => { attesa = -1; for (const [n, l] of dopo) await caricaModello(DOVE + `trame_${l}.glb`).then((t) => metti(n, t.scene)).catch((e) => console.error('paesani, serie', n, e)); };
   const r: Paesani = {
     evento: opzioni.evento,
     aggiorna(dt, _tempo, camera, eroe) {
-      if (seconda >= 0 && (seconda += dt) > 0.4) arriva(); giro++; camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } eroeOra.value.set(eroe.x, 0, eroe.z); let k = 0; macchie.inizia();
+      if (attesa >= 0 && (attesa += dt) > 0.4) void arriva(); giro++; camera.getWorldPosition(Z); if (!eroe) { camera.getWorldDirection(V).setY(0).normalize().multiplyScalar(6.5).add(Z); eroe = V; } eroeOra.value.set(eroe.x, 0, eroe.z); let k = 0; macchie.inizia();
       for (const a of tutti.values()) { const p = a.radice.position; a.aggiorna(dt, p.distanceTo(Z), eroe, Z, Math.hypot(p.x - eroe.x, p.z - eroe.z), giro + k++, macchie, scintille, r.evento); } macchie.finisci(); scintille.aggiorna(Math.min(dt, 0.05));
     },
     saluta(id) { tutti.get(id)?.saluta(); },
