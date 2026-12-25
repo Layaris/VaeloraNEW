@@ -8,7 +8,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 |---|---|---|---|
 | 1 | Onore, morte e protezioni | B, poi A | sì |
 | 2 | Dove vale la modalità Libera | B | sì |
-| 3 | Famigli (pet) e fusione | A e B | sì, il primo |
+| 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
 | 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
@@ -133,11 +133,9 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 ---
 
 ## 3. Famigli (pet) e fusione
-**DA APPROVARE (specie, numeri, livelli)** · Chi: B regole, dati e finestra; A modelli e animazioni
+**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e l'Allevatrice sulla mappa (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
 
 **Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
-
-**Com'è adesso**: nei dati partono dal 45, la specie è solo estetica, bonus massimo 4%. Nel gioco niente.
 
 **Il primo: al livello 15 (consigliato), non 20.** Al 15 si aprono il combattimento tra giocatori e le zone nuove, e tra il cavallo in prestito (10) e quello proprio (25) non arriva niente di vivo al tuo fianco. Al 15 ci si arriva in circa 2 ore e mezza, al 20 in quasi 5.
 
@@ -170,13 +168,14 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 - Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
 - **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
 
-**Tetti perché il gioco resti in equilibrio** (calcolati dalla curva di oggi, 813 ore in tutto)
+**Tetti perché il gioco resti in equilibrio** (ricalcolati il 25/12 con la curva fino al 100, 1.181 ore in tutto: `node strumenti/bilanciamento.mjs`)
 | Famiglio dal livello 30 al massimo | Ore totali |
 |---|---|
-| nessuno | 813 |
-| esperienza +5% | 775 |
-| esperienza +8% | 754 |
-| fuso, esperienza e attacco (6,4% + 6,4%) | 720 |
+| nessuno | 1.181 |
+| esperienza +5% | 1.126 (-4,7%) |
+| esperienza +8% | 1.095 (-7,3%) |
+| fuso, esperienza e attacco (6,4% + 6,4%) | 1.046 (-11,5%) |
+| il massimo possibile, al tetto di +15% | 1.025 (-13,2%) |
 
 - Tetto: **+8% per ogni utilità e mai più di +15% di velocità di caccia in tutto**. Per confronto, giocare in 2 vale già +18% e in 8 +69%.
 - **Contro i giocatori il famiglio non conta**: non li attacca e i suoi vantaggi si spengono. In arena sparisce. Così i duelli misurati in `docs/30` restano validi.

@@ -32,7 +32,7 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | Q, E | pozioni | O | Compagnia |
 | F | interagisci, raccogli | K | amici |
 | TAB | bersaglio | L | bestiario |
-| R | sella | P | famiglio |
+| R | sella | P | famigli |
 | Z | segnali | H | calendario |
 | Invio | chat | Esc | chiudi, menu |
 | 7 8 9 0 | barra veloce | T | pagina della barra veloce |
@@ -103,6 +103,6 @@ Regole:
 
 **Barra veloce**: oltre alle 6 abilità e alle 2 pozioni, caselle per tonici, piatti, pergamene, famiglio e sella, su più pagine. Ci si trascina l'oggetto dalla borsa; la casella mostra quanti ne restano.
 
-**Finestra Famiglio** (docs/14.2): quello attivo, gli altri posseduti, che cosa fa ognuno, nutrire, chiamare e congedare; la fusione mostra riuscita, costo e **che cosa si perde se fallisce** prima di confermare.
+**Finestra Famigli** (docs/14.2, tasto P o l'impronta tra i pulsanti, dal livello 15): quello che segue, gli altri, che cosa fa ognuno adesso e da Adulto, quanto manca a crescere, nome, blocco, chiamare e mandare a riposare, le uova da aprire. La fusione mostra riuscita, costo e **che cosa si perde se fallisce**, e parte solo tenendo premuto due secondi. Quello che segnala il Gufetto si vede sulla minimappa e sulla mappa.
 
 **Camminare piano**: un tasto passa da corsa a passo, per le scene, le feste e le foto. Sul telefono basta spostare poco la levetta.

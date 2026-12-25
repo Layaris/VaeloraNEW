@@ -101,7 +101,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniel
 6. **La scalata delle abilità è breve** rispetto a quella che lui ricorda.
 7. **Il Saggio che cambia 3 libri in 1** può togliere il motivo di cercare un altro giocatore.
 8. **Tra giocatori ci sono le formule, ma le regole di contorno sono appena iniziate**: modalità, grado, oggetto perso, protezioni, duello, menu sul giocatore (34.9).
-9. **Niente di calmo da fare**: cavallo, famigli, pesca, miniera, erbe e cucina sono solo nei documenti.
+9. **Niente di calmo da fare**: nel codice ci sono cavallo, famigli, pesca, miniera, erbe e cucina; mancano i modelli, le persone e i luoghi sulla mappa.
 10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" era a una lettera dal nome originale: dal 25/12 si chiama **Eclissario**. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
 
 ## 34.8 Dove siamo già più forti
@@ -311,13 +311,13 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Richiamare e congedare il cavallo** | un'abilità con libri, un tasto | OMESSA, ora 14.1 | **sì**: con un fischio, tasto R | A e B | sì |
 | **Combattere in sella e abilità a cavallo** | colpi propri dal 50 | 14.1 | in parte: attacco base e difesa in più contro i mostri; niente abilità proprie | A e B | sì |
 | **Stalliere** | dà prove, cibo e cure | 07.4, 14.1 | in parte: finestra e prove pronte, la persona manca nella mappa | A e B | sì |
-| **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | no | A e B | sì |
-| **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | no | A e B | sì |
-| **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | no: da noi si vede che cosa c'è dentro e non scadono | A e B | sì |
-| **Animali che crescono a stadi** | esperienza e oggetti sacrificati | 14.2 | no | A e B | sì |
-| **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | no: da noi non muore | B | sì |
+| **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | **sì** (25/12): dieci, uno alla volta, dal 15. Mancano i modelli | A e B | sì |
+| **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | **sì**: il Riccio al 15 e il Leoncino, entro 5 metri | A e B | sì |
+| **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | **sì**: si vede che cosa c'è dentro, non scadono e si vendono finché sono chiuse | A e B | sì |
+| **Animali che crescono a stadi** | esperienza e oggetti sacrificati | 14.2 | **sì**: tre stadi, crescono cacciando insieme | A e B | sì |
+| **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | in parte: il nome sì, il cibo no (mancano i numeri). Da noi non muore | B | sì |
 | **Abilità degli animali con libri** | 23 abilità, imparate all'ultimo stadio | 14.2: al loro posto la fusione | no | B | no |
-| **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | no | A e B | no |
+| **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | **sì**: dal 30, 70% e 45%, se fallisce si perdono | A e B | no |
 | **Pesca con minigioco** | dal 30: tre tocchi sul pesce nel cerchio | 14.3 | in parte: pronta con la finestra ma spenta, numeri da approvare (docs/35, 11) e rive da mettere nella mappa | A e B | sì |
 | **Canna che migliora ed esche** | dal pescatore; 20 livelli, riuscita 39% | OMESSA, ora 14.3 | in parte: come la pesca | B | sì |
 | **Cuocere il pesce al falò, aprire conchiglie** | cure ed effetti a tempo | OMESSA, ora 14.3 | in parte: la cucina al falò è pronta ma spenta; le conchiglie no | A e B | sì |
