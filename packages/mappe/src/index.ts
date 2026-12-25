@@ -3,14 +3,16 @@ import type { MappaSim, Ostacolo } from '@vaelora/protocol';
 import lumeria from './valle_lumeria.json' with { type: 'json' };
 import { natura, ostacoliDi, puntoDi, POSTI_PERSONE, POSE, PINNACOLI, PIEDI_GUGLIE, FORGIA, PORTALE, ALBERO_GIGANTE, RUSCELLO, centroRuscello, PONTE, ROVINA, TANE, varco, PIEDI_VICINI } from './disposizione.ts';
 import { balza, oltreBalza, BRANCHI_VICINI, CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, PIETRE_VICINE, quadro, scava, sentiero, TUMULI, ZONE, zonaDi } from './terre.ts';
-import { liscio, lungo, mescola, rumore } from './rumore.ts';
+import { casoDi, liscio, lungo, mescola, rumore } from './rumore.ts';
 import { CAMPO, POSE_TERRE } from './luoghi.ts';
 import { naturaTerre, storto } from './natura-terre.ts';
+import { creaLetto, creaSalti } from './ruscello.ts';
 export * from './disposizione.ts';
 export { rumore } from './rumore.ts';
 export { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, SENTIERI, sentiero, TUMULI, ZONE, zonaDi, type IdZona, type Zona } from './terre.ts';
 export { POSE_TERRE } from './luoghi.ts';
 export { creaVicini } from './vicini.ts';
+export { QUIETO, type Salto } from './ruscello.ts';
 
 
 /** Quanto manca al bordo giocabile (metri). La usano tutti: montagne, mostri, nebbia, piante (lezione VE12). */
@@ -58,7 +60,16 @@ function terrenoPiano(x: number, z: number): number {
 /** Quota delle rive del ruscello, calcolata una volta lungo il suo corso e resa liscia. */
 const CORSO = (() => { const n = 100, da = RUSCELLO.da - 9, passo = (RUSCELLO.a - RUSCELLO.da + 18) / (n - 1), q: number[] = []; for (let i = 0; i < n; i++) { const x = da + i * passo, z = centroRuscello(x); q.push(Math.min(terrenoPiano(x, z), terrenoPiano(x, z - 4), terrenoPiano(x, z + 4))); }
   const l = q.map((_, i) => { let s = 0, w = 0; for (let k = -5; k <= 5; k++) { const v = q[Math.min(n - 1, Math.max(0, i + k))], g = Math.exp(-k * k / 9); s += v * g; w += g; } return s / w; }); return { da, passo, l }; })();
-export const quotaRuscello = (x: number) => { const u = Math.min(CORSO.l.length - 1.001, Math.max(0, (x - CORSO.da) / CORSO.passo)), i = Math.floor(u); return mescola(CORSO.l[i], CORSO.l[i + 1], u - i); };
+const riva = (x: number) => { const u = Math.min(CORSO.l.length - 1.001, Math.max(0, (x - CORSO.da) / CORSO.passo)), i = Math.floor(u); return mescola(CORSO.l[i], CORSO.l[i + 1], u - i); };
+/** I salti e le pozze del ruscello sui due colli. */
+export const SALTI = creaSalti(riva);
+const LETTO = creaLetto(SALTI, riva);
+/** Pelo dell'acqua (le sponde stanno 12 cm sopra). `a` = metri di traverso dal centro della corrente. */
+export const quotaRuscello = LETTO.pelo;
+/** Quanto l'acqua è rotta dalla caduta, 0..1. */
+export const acquaRotta = LETTO.rotta;
+/** Vero dove il ruscello scende a salti e il letto si disegna a parte. */
+export const ruscelloRipido = LETTO.ripido;
 /** Distanza dal centro del ruscello, 99 dove non scorre. */
 export function dalRuscello(x: number, z: number): number { const fuori = Math.max(RUSCELLO.da - x, x - RUSCELLO.a, 0); if (fuori > 9 || z > -55 || z < -92) return 99; const pend = 0.3 * Math.cos(x * 0.05 + 1) + 0.063 * Math.cos(x * 0.021); return lungo((z - centroRuscello(x)) / Math.sqrt(1 + pend * pend), fuori); }
 /** Pozza dove si rotolano i cinghiali. */
@@ -71,7 +82,7 @@ function terrenoVicino(x: number, z: number): number {
   let h = terrenoPiano(x, z); const r = lungo(x - ROVINA.x, z - ROVINA.z); if (r < 15) h = mescola(QUOTA_ROVINA + 0.25, h, liscio(7, 15, r));
   for (const t of TANE) { const g = t.giro * Math.PI / 180, u = x - t.x + Math.sin(g) * 13, v = z - t.z + Math.cos(g) * 13, q = (u * u + v * v) / 225; if (q < 1) h += 4.4 * (1 - q) * (1 - q) * (0.8 + 0.4 * rumore(x * 0.22, z * 0.22)); } // la tana è scavata in un dosso
   const f = lungo(x - FANGO.x, z - FANGO.z); if (f < 6) h -= 0.38 * (1 - liscio(2.6, 5.6, f + (rumore(x * 0.6, z * 0.6) - 0.5) * 1.6));
-  const d = dalRuscello(x, z); if (d < 12) { const q = quotaRuscello(x); h = mescola(q + 0.12, h, liscio(2.6, 12, d)); h -= 0.62 * (1 - liscio(0.9, 2.7, d + (rumore(x * 0.9, z * 0.9) - 0.5) * 0.5)); }
+  const d = dalRuscello(x, z); if (d < 12) h = LETTO.scavo(x, z, h, d);
   return h + (rumore(x * 0.35, z * 0.35) - 0.5) * 0.07;
 }
 
@@ -94,13 +105,15 @@ const pianeQui = (x: number, z: number) => PIANE_Q.get(Math.floor(x / 32) * 4096
 export function altezzaTerreno(x: number, z: number): number {
   const l = pianeQui(x, z), q = quadro(x, z); if (!l.length && !q.conche.length && !q.tratti.length && Math.max(Math.abs(x), Math.abs(z)) < 190) return terrenoVicino(x, z); // la valle vicina non cambia
   let h = terrenoScavato(x, z);
-  if (l.length) { let w = 0, s = 0, m = 0; for (const p of l) { const d = lungo(x - p.x, z - p.z) - p.r; if (d > 15) continue; const k = 1 - liscio(0, 15, d), e = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += e; m += e * p.h; } if (s > 0) h = mescola(h, m / s + (h - m / s) * 0.13, w); }
+  if (l.length) { let w = 0, s = 0, m = 0; for (const p of l) { const d = lungo(x - p.x, z - p.z) - p.r; if (d > 15) continue; const k = 1 - liscio(0, 15, d), e = k / (Math.max(0, d) + 0.6) ** 3; w = Math.max(w, k); s += e; m += e * p.h; } if (s > 0) h = mescola(h, m / s + (h - m / s) * 0.13, w); if (x > 45 && x < 99 && z > -92 && z < -55) h = LETTO.argine(x, dalRuscello(x, z), h); }
   if (x > 270 && z < -280) for (const [a, b, r, a2] of TUMULI) { const e = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (e < 1) h += a2 * (r > 15 ? (1 - e) ** 1.5 : (1 - e) * liscio(1, 0.8, e)); }
   { const u0 = x - CRIPTA.x, v0 = z - CRIPTA.z; if (Math.abs(u0) < 9 && Math.abs(v0) < 9) { const u = (u0 + v0) * 0.7071, v = (v0 - u0) * 0.7071; h += 1.15 * Math.exp(-(((Math.abs(u) - 4.9) / 1.35) ** 2)) * liscio(4.4, 1.2, v); } } // la terra è salita contro i fianchi della porta
   if (x < -330 && Math.abs(z) < 130) { const d = dalLago(x, z); if (d < 12) { h = mescola(LAGO.quota + 0.16, h, liscio(0.5, 12, d)); if (d < 0.5) h -= 3.2 * (1 - liscio(-9, 0.5, d)); const u = x - LAGO.isola.x, w = z - LAGO.isola.z, a = Math.atan2(w, u), i = lungo(u, w) / (LAGO.isola.r * (1 + 0.20 * Math.sin(a * 2 + 0.7) + 0.13 * Math.sin(a * 3 + 2) + 0.06 * Math.sin(a * 7))) + (rumore(x * 0.35 + 3, z * 0.35) - 0.5) * 0.16; if (i < 1.35) h = Math.max(h, mescola(LAGO.quota + 3, LAGO.quota - 3, liscio(0.2, 1.35, i))); } }
   return h;
 }
 
+/** Quota per la maglia larga del terreno: sotto i salti del ruscello scende di più, perché lì il letto vero è disegnato fitto a parte (client, mondo/letto.ts). */
+export const altezzaMaglia = (x: number, z: number) => altezzaTerreno(x, z) - LETTO.sotto(x, dalRuscello(x, z));
 /** Fuori dalla mappa il terreno continua: resta alto per una decina di metri (il colle ha uno spessore), poi scende e risale in un giro di colli azzurri. Al confine coincide con `altezzaTerreno`. */
 export function altezzaFuori(x: number, z: number): number {
   const L = lumeria.lato / 2, cx = Math.min(L, Math.max(-L, x)), cz = Math.min(L, Math.max(-L, z)), d = lungo(x - cx, z - cz), h = altezzaTerreno(cx, cz); if (d <= 0) return h;
@@ -211,14 +224,33 @@ const sgombro = (o: { x: number; z: number; s: number }, r: number) => { for (co
 /** Le terre nuove: con `solo` nascono soltanto alberi e massi, gli stessi di quando nasce tutto. */
 const nuova = (solo: boolean) => { const NATURA_NUOVA = naturaTerre(altezzaTerreno, (x, z) => { let d = 99; for (const p of pianeQui(x, z)) d = Math.min(d, lungo(x - p.x, z - p.z) - p.r); return d; }, pesiSuolo, solo);
 for (const k of ['alberi', 'massi', 'cespugli', 'felci', 'ciuffi'] as const) (NATURA_NUOVA[k] as { x: number; z: number; s: number }[]) = (NATURA_NUOVA[k] as { x: number; z: number; s: number }[]).filter((o) => !cosaVicina(o.x, o.z, k === 'alberi' ? 1.6 : 0.6 * o.s) && !(/alberi|cespugli/.test(k) && inVista(o.x, o.z, 0)));
+// prati: fiori ed erba alta crescono a gruppi, ai bordi delle radure e lungo le strade, mai sparsi a uno a uno
+{ const g = casoDi(11, 4, 63), L = NATURA_NUOVA; for (let i = 0, n = 0; i < 900 && n < 95; i++) { const x = (g() - 0.5) * 380, z = (g() - 0.5) * 380, giro = g() * 360, lungoM = 1.6 + g() * 1.6, c = Math.cos(giro), s = Math.sin(giro); if (lungo(x, z + 6) < 40 || dalRuscello(x, z) < 6 || strada(x, z) > 0 || fuoriConca(x, z) < 6 || oltreBalza(x, z) > -8 || pesiSuolo(x, z)[0] < 0.7 || pianeQui(x, z).some((p) => lungo(p.x - x, p.z - z) < p.r * 0.75)) continue; n++;
+  for (let k = 0; k < 16; k++) { const a = g() * 6.283, d = Math.sqrt(g()), u = Math.cos(a) * d * lungoM, v = Math.sin(a) * d * 0.9, px = x + u * c + v * s, pz = z - u * s + v * c; if (pesiSuolo(px, pz)[0] > 0.55 && !storto(altezzaTerreno, px, pz)) L.ciuffi.push({ x: px, z: pz, giro: g() * 360, s: 0.85 + g() * 0.5 }); } if (g() < 0.45) L.cespugli.push({ x: x + s * 1.5, z: z + c * 1.5, giro, s: 0.45 + g() * 0.35 }); } }
+// sassi e canne dove ci si ferma davanti al lago
+{ const g = casoDi(2, 9, 17), L = NATURA_NUOVA; for (const [z0, quanti] of [[-31, 26], [-14.5, 20], [-25, 9]] as const) for (let k = 0; k < quanti; k++) { const z = z0 + (g() - 0.5) * 5.5; let x = -330; while (dalLago(x, z) > 0.3 && x > -400) x -= 0.4; L.canne.push({ x: x + (g() - 0.62) * 2.2, z, giro: g() * 360, s: 0.75 + g() * 0.55 }); }
+  for (let k = 0; k < 17; k++) { const z = -23 + (g() - 0.5) * 26, r = 0.16 + g() * g() * 0.75; let x = -330; while (dalLago(x, z) > 0.2 && x > -400) x -= 0.4; L.massi.push({ m: r > 0.5 ? 'roccia_a' : g() < 0.5 ? 'roccia_b' : 'roccia_c', x: x + (g() - 0.45) * 3.4, z, giro: g() * 360, s: r }); } }
 // la roccia da cui il Minatore cava il rame: uno sperone che spunta dal dosso, dietro la vena
 NATURA_NUOVA.massi.push(...([['roccia_a', -83.6, -210, 40, 2.5], ['roccia_b', -88.4, -215.4, 200, 2.6], ['roccia_a', -79.6, -207.6, 110, 1.3], ['roccia_c', -78.8, -212.6, 300, 1.8], ['roccia_a', -86.2, -207.6, 80, 0.6], ['roccia_b', -80.6, -204.8, 15, 0.45]] as const).map(([m, x, z, giro, s]) => ({ m, x, z, giro, s })));
 return NATURA_NUOVA; };
+// i salti del ruscello: su ogni orlo una fila rotta di sassi, ai lati i massi che reggono la sponda, erba e canne solo dove l'acqua è ferma
+// Vale anche quando nascono solo alberi e massi: chi cammina deve trovare gli stessi sassi che si vedono.
+const orliDeiSalti = (NATURA_VICINA: Natura, NATURA_NUOVA: Natura) => { const g = casoDi(3, 7, 40), R = ['roccia_a', 'roccia_b', 'roccia_c'] as const, N = NATURA_VICINA, L = NATURA_NUOVA, cade = (o: { x: number; z: number }) => dalRuscello(o.x, o.z) < 3.1 && SALTI.some((s) => { const t = (o.x - s.x) * s.verso; return t > -0.9 && t < 1.5; });
+  N.canne = N.canne.filter((o) => !cade(o)); N.massi = N.massi.filter((o) => !cade(o)); N.ciuffi = N.ciuffi.filter((o) => !cade(o)); N.cespugli = N.cespugli.filter((o) => !cade(o));
+  /** `y` = quota del cuore del sasso, `su` = quanto sporge sopra di essa */
+  const metti = (x: number, a: number, s: number, y: number, su: number) => L.massi.push({ m: R[Math.floor(g() * 2.4)], x, z: centroRuscello(x) + a, giro: g() * 360, s, y: Math.min(y, altezzaTerreno(x, centroRuscello(x) + a) + 0.7 * su), sy: su / 0.8, px: (g() - 0.5) * 0.3, pz: (g() - 0.5) * 0.3 });
+  for (const s of SALTI) { const d = s.sopra - s.sotto; if (d < 0.3) continue;
+    for (const lt of [-1, 1]) { const x = s.x + s.verso * (g() * 0.6 - 0.1), m = 0.46 + d * 0.26 + g() * 0.30; metti(x, lt * (1.85 + m * 0.5 + g() * 0.3), m, Math.max(s.sotto + d * 0.35, s.sopra - m * 0.55), Math.min(m * 1.05, d * 0.65 + 0.12 + g() * 0.3)); // reggono la sponda ai lati della caduta
+      for (let k = 0, n = 1 + Math.floor(g() * 2.5); k < n; k++) { const t = s.w + 0.3 + g() * 1.3, r = 0.2 + g() * 0.32, a = lt * (1.45 + g() * 1.1); metti(s.x + s.verso * t, a, r, altezzaTerreno(s.x + s.verso * t, centroRuscello(s.x + s.verso * t) + a) + r * 0.1, r * 0.85); } }
+    for (let k = 0, n = 1 + Math.floor(g() * 2.4); k < n; k++) { const r = 0.24 + g() * 0.24; metti(s.x + s.verso * (g() * 0.3 - 0.08), (g() - 0.5) * 2.9, r, s.sopra - 0.24, 0.26 + g() * 0.22); } // spezzano il velo d'acqua
+    if (g() < 0.7) { const r = 0.2 + g() * 0.26; metti(s.x + s.verso * (s.w + 0.5 + g() * 0.6), (g() - 0.5) * 2.2, r, s.sotto - 0.25, 0.22 + g() * 0.22); }
+    for (let c = 0; c < 2; c++) { const lt = g() > 0.5 ? 1 : -1, x0 = s.x - s.verso * (0.5 + g() * 1.6), a0 = 2.7 + g() * 0.7; for (let k = 0; k < 8; k++) { const x = x0 + (g() - 0.5) * 1.6; L.ciuffi.push({ x, z: centroRuscello(x) + lt * (a0 + g() * 1.1), giro: g() * 360, s: 0.7 + g() * 0.5 }); } } if (g() < 0.4) { const x = s.x - s.verso * (1 + g()), lt = g() > 0.5 ? 1 : -1; L.cespugli.push({ x, z: centroRuscello(x) + lt * (3.6 + g() * 0.6), giro: g() * 360, s: 0.5 + g() * 0.4 }); } } };
 const intera = unaVolta(() => {
 const NATURA_VICINA = vicina(false), NATURA_NUOVA = nuova(false);
 // niente erba alta sugli spigoli del terreno: lì la griglia disegnata taglia la curva e il ciuffo resterebbe a mezz'aria
 NATURA_VICINA.ciuffi = NATURA_VICINA.ciuffi.filter((c) => { const h = terrenoVicino(c.x, c.z); return Math.max(h - (terrenoVicino(c.x + 1, c.z) + terrenoVicino(c.x - 1, c.z)) / 2, h - (terrenoVicino(c.x, c.z + 1) + terrenoVicino(c.x, c.z - 1)) / 2, (terrenoVicino(c.x + 1, c.z) + terrenoVicino(c.x - 1, c.z)) / 2 - h, (terrenoVicino(c.x, c.z + 1) + terrenoVicino(c.x, c.z - 1)) / 2 - h) < 0.13; });
 { const N = NATURA_VICINA; N.fondo = N.fondo.filter((o) => sgombro(o, 1.8 * o.s)); for (const k of ['cespugli', 'felci', 'ciuffi', 'canne'] as const) N[k] = N[k].filter((o) => sgombro(o, 0.4 * o.s)); }
+orliDeiSalti(NATURA_VICINA, NATURA_NUOVA);
 // l'erba alta non finisce di colpo: i ciuffi sul bordo di una macchia sono più bassi di quelli in mezzo
 for (const N of [NATURA_VICINA, NATURA_NUOVA]) { const q = new Map<number, { x: number; z: number }[]>(), ch = (x: number, z: number) => Math.floor(x / 2.6) * 4096 + Math.floor(z / 2.6); for (const c of N.ciuffi) { const k = ch(c.x, c.z), l = q.get(k); if (l) l.push(c); else q.set(k, [c]); }
   for (const c of N.ciuffi) { let v = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of q.get(ch(c.x + a * 2.6, c.z + b * 2.6)) ?? []) if (lungo(o.x - c.x, o.z - c.z) < 2.6) v++; c.s *= mescola(0.42, 1.05, liscio(2, 9, v)); } }
@@ -228,7 +260,7 @@ let fatta = false; const naturaIntera = (): Natura => { const n = intera(); fatt
 /** Tutte le piante e i sassi: prima la valle vicina, poi le terre nuove. Nascono la prima volta che se ne legge un elenco. */
 export const NATURA_LUMERIA = Object.defineProperties({}, Object.fromEntries((['alberi', 'massi', 'canne', 'cespugli', 'fondo', 'felci', 'ciuffi'] as const).map((k) => [k, { enumerable: true, get: () => naturaIntera()[k] }]))) as Natura;
 /** Solo quello che ferma chi cammina: alberi e massi (tranne i sassolini). Un quinto del lavoro di tutto il resto. */
-const corpi = (): Natura => { if (fatta) return intera(); const a = vicina(true), b = nuova(true); return { ...b, alberi: [...a.alberi, ...b.alberi], massi: [...a.massi, ...b.massi] }; };
+const corpi = (): Natura => { if (fatta) return intera(); const a = vicina(true), b = nuova(true); orliDeiSalti(a, b); return { ...b, alberi: [...a.alberi, ...b.alberi], massi: [...a.massi, ...b.massi] }; };
 /** Ingombri di edifici e oggetti grandi. Nascono dalla disposizione, non si scrivono a mano. */
 const ostacoliValle = unaVolta(() => { const ostacoliLumeria: Ostacolo[] = ostacoliDi(corpi(), POSE_TERRE);
 { const a = POSE_TERRE.find((p) => p.m === 'rovina_arco')!; for (const sx of [-1, 1]) ostacoliLumeria.push({ f: 'rett', ...puntoDi(a, sx * 2.65, 0), mx: 1.1, mz: 0.6, giro: a.giro * Math.PI / 180 }); }
