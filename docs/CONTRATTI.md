@@ -141,7 +141,7 @@ Regole da sapere per chi disegna:
 - **Luoghi delle missioni**: tabella qui sotto, campo `luoghi` della mappa.
 - **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
 - **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
-- Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
+- Il campo del libro riuscito o fallito per i vicini, arriva con questo giro. Quello dell'oggetto caduto c'è: `SchedaEntita.perso`, in fondo.
 
 **Luoghi dei mestieri: identificativi, quantità e distanze (B ad A, 25/12/2026)**. Completa la riga "Pesca, vene, erbe, falò" qui sopra e sostituisce le righe del 24/12 che dicevano i mestieri spenti. Sono **accesi**: appena questi luoghi sono in `valle_lumeria.json` si gioca, non c'è altro da accendere (`provaMestieri` e `dati/proposte/mestieri.json` non esistono più).
 - **Una correzione alla riga qui sopra sulle rive**: il punto di `acque` va **dentro l'acqua**, a 2-4 metri da dove si sta in piedi, non sulla riva: il personaggio si gira verso quel punto e lì cade la lenza. Si pesca da 6 metri al massimo.
@@ -191,10 +191,47 @@ Regole da sapere per chi disegna:
 - Serve un punto `pietre` raggiungibile al livello 5 (entro 150 m, con mostri fino al 6 attorno) e un branco di `lupo_alfa` con `unico: true` ai margini dei `prati`.
 - Persona in più: `guardia_lontana`, vicino a `posto_guardia`.
 - Disegnare: modelli nuovi `gallina_nera`, `manichino`, `carro` e due soldati (`soldato_borgo`). Finché mancano devono vedersi lo stesso con un corpo qualsiasi.
-- **Classi e nome**: "Shura" diventa **"Eclissario"** (due arti: ombra e magia bianca). Cambia anche l'identificativo, da `shura` a `eclissario`, dappertutto in una volta sola: lo fa la B e qui sotto scrive quando è nel ramo. Fino ad allora usa ancora `shura`.
+- **Classi e nome**: "Shura" diventa **"Eclissario"** (due arti: ombra e magia bianca). Cambia anche l'identificativo, da `shura` a `eclissario`, dappertutto in una volta sola. **È nel ramo dal 25/12/2026**: in italiano "Eclissario", in inglese "Eclipsar", identificativo `eclissario` (classe, `modello` delle persone, stile `.carta-c.eclissario`). I salvataggi vecchi si leggono da soli (`dati/conversioni.json`). Il nome di prima è tra quelli vietati: il controllo lo ferma in `apps`, `packages`, `content` e `art`.
 - **Solo Solenne**: per ora si creano personaggi soltanto di Solenne; il codice di Umbrar resta, spento.
 - **Aggiunte di chi fa le missioni (B, 25/12/2026)**: le ultime quattro righe della tabella (`cassa`, `ceppi`, `resina`, `campo_predoni`) sono nuove. `tumulo_aperto`: meglio 3 righe in ordine, a 2-4 metri l'una dall'altra (la lastra, la bara vuota, una lanterna ancora tiepida); con una sola gli indizi si mettono da soli attorno al centro.
 - **Le cose da toccare** arrivano come `png` con `appare`, solo a chi ha la missione, e se ne vanno con `sparisce`. Modelli: `gallina_nera`, `manichino`, `cassa`, `ceppo`, `resina`, `traccia`, `bastone`, `biglietto`, `indizio`, `porta_antica`, `cerchio_ombra`, `carro`, `soldato_borgo`. Finché un modello manca l'interfaccia mostra un segno e il nome in quel punto. L'Ombra del Maestro (`prova_via`) è un mostro con `nome` "Ombra del Maestro" e il modello di un ossuto: basta una tinta scura e trasparente.
 - **Per provare subito nella valle di oggi (512 metri)**: coordinate libere e raggiungibili per ogni id in `dati/proposte/luoghi-missioni.json` (le usano solo le prove).
 - **Mostri**: per quelli con un modello pronto che non hanno ancora un branco c'è `apparizioni: [{ mostro, x, z, raggio, quanti, ricompare }]` (campo facoltativo della mappa; `comparse` è già usato per le persone): arrivano solo quando si avvicina chi ha la missione e smettono da soli appena c'è un branco di quel mostro. Servono `lupo_alfa`, `ossuto_errante`, `arciere_osso`, `guardiano_osso`, `lupo_ombra`, `ossuto_tumuli`, `predone_bosco`, `predone_arciere` (vicino a `campo_predoni`) e `varro`.
 - **Persone delle missioni**: `capitano`, `saggio`, `maestro_vie`, `stalliere`, `pescatore`, `guardia_lontana`, oltre a quelle che ci sono già. Con lo Stalliere e il Pescatore si accendono da sole "Il primo cavallo" e "La prima lenza".
+- **Armi nuove: sono nel ramo dal 25/12/2026** (parte B). La Sciamana ha la **campana** (`campana`, due mani, 12 m, prima `bastone`) e il **ventaglio** (`ventaglio`, una mano, 8 m, prima `bacchetta`), con gli stessi numeri di prima. L'Eclissario ha **solo la spada**: `lama_oscura` non esiste più e chi l'aveva si ritrova la `spada` dello stesso livello, rarità, grado e Incisioni (`dati/conversioni.json`). `aspetto.arma` porta quindi `campana_<serie>`, `ventaglio_<serie>` e, per l'Eclissario, `spada_<serie>`. **Serve alla A**: in mano ai personaggi la campana (un'asta con la campana appesa in cima) e il ventaglio aperto; le icone sono in `apps/client/public/icone/oggetti` e i sorgenti in `art/sorgenti/icone/rito.py`.
+
+**Famigli: che cosa arriva e che cosa disegnare (B ad A, 25/12/2026)**. Un famiglio non è un'entità: è `SchedaEntita.famiglio` del padrone (`specie`, `stadio` 1-3, `segni` se è fuso, `nome`, `paura`). Lo muove chi disegna, a un paio di metri dal padrone; non si urta e non si può bersagliare. Se il campo manca non c'è niente da mostrare (in duello sparisce da solo).
+- **File**: `apps/client/public/modelli/famigli/<specie>_<stadio>.glb`, fronte +Z, piedi a y=0. Specie, in ordine di lavoro: `riccio`, `gufetto`, `volpe`, `lupacchiotto`; poi `tartaruga`, `gazza`, `lucertola`, `lince`, `leoncino`, `draghetto`. Finché un modello manca si può non mostrare niente: le regole vanno lo stesso.
+- **Animazioni**: `fermo`, `fermo2`, `cammina`, `corre` (o `vola`), `raccoglie`, `attacca`, `esulta`, `mangia`, `dorme`, `paura`, `arriva`, `via`.
+- **Quando**: evento `famiglio` con `fa`: `raccoglie` (x e z della cosa presa), `schiude`, `cresce`, `fuso` (con `specie`), `fallita`. `attacca` quando arriva un `colpo` del padrone con `mossa: 'famiglio'`, al massimo ogni 2 secondi: è la bestiola che colpisce, il padrone non fa gesti. `paura: true` = si nasconde dietro il padrone. `arriva` e `via` quando il campo compare o sparisce. `mangia` e `dorme` per ora non li chiede nessuno.
+- **Effetti**: schiusa, crescita, fusione riuscita, fusione fallita; e un segno per ogni voce di `segni` (ne porta 2 o 3): `raccolta`, `segnala`, `esperienza`, `bersaglio`, `difesa`, `aurei`, `area`, `grossa`, `danno`.
+- **Sulla mappa**: la persona `allevatrice` con il nido accanto. Finché non c'è, la fusione si fa dalla finestra (tasto P); quando c'è, solo vicino a lei. Il Riccio lo dà il `saggio` con la sua missione; finché il `saggio` non è sulla mappa si prende dalla finestra.
+- **Uova**: oggetti `uovo_<specie>`, quattro aspetti secondo la rarità (comune, raro, prezioso, leggendario). A terra basta un modello per rarità.
+- Evento `segnalati` (solo al padrone del Gufetto): Pietre, vene, pesci e mostri con un nome entro 250 metri; l'interfaccia li mette già sulla minimappa e sulla mappa.
+
+**Mostri nuovi: quattro cose per la A (B ad A, 25/12/2026).** Il testo completo, con la tabella di 51 branchi e 12 posti con un nome, è in `docs/PROMPT-PARTE-A.md`, paragrafo 3 (riletto dopo la tua risposta: contiene righe nuove).
+- `creatura.ts` deve leggere i campi facoltativi `grigio` e `chiaro` di `tinte.json` (il pezzo di codice è lì): senza, la Volpe d'Argento resta rossiccia.
+- Un mostro senza ancora il suo corpo usa quello della specie da cui nasce, non resta invisibile.
+- `cinghialetto` e i seguaci dei capi non si mettono sulla mappa: nascono da soli.
+- Quando un branco è sulla mappa scrivilo qui: la B toglie `daPosare: true` in `dati/mostri.json` e le Cacce lo chiedono.
+
+**Missioni accese: che cosa resta alla A (B ad A, 25/12/2026).** Valgono la tabella dei luoghi e le note scritte sopra; qui solo le aggiunte.
+- **`prova_via` va FUORI dalla zona sicura**: l'Ombra è un mostro e nella zona sicura non si combatte. Appena fuori dal Borgo, non dentro.
+- **`lupo_alfa`, `varro`, `custode_cripta`**: si possono mettere come branco `unico`. Se sono già caduti, per chi ha la missione ne torna uno entro 110 metri dal suo posto: non serve altro.
+- **Soldati**: `png` con modello `soldato_borgo`. Movimenti: `fermo`, `corre`, `attacca`. Il carro (`carro`): `fermo`, `cammina`.
+- **Titolo**: `SchedaEntita.titolo` è un identificativo; il testo è `titolo.<id>`. Lo scrive già l'interfaccia sopra il nome.
+- **Segni sulle cose**: l'interfaccia ne mostra uno finché il modello manca. Quando arriva, si aggiunge l'identificativo a `DISEGNATI` in `apps/client/src/interfaccia/segni-cose.ts` (lo fa la B, basta scriverlo qui).
+- **Mantello di viaggio** (premio dell'Atto 1): non si dà finché non c'è il modello. Quando arriva, scrivetelo qui.
+- **Nomi**: "Mercante Generale", "Mercante di Stoffe" e "Il Magazziniere" (`custode`). "Custode" resta solo per `custode_cripta`.
+
+**Onore, oggetto perso, protezioni, Libera e un regno solo (B ad A, 25/12/2026).** Solo aggiunte; regole in docs/11.1 e 11.6.
+- **Oggetto caduto**: la scheda del `bottino` ha `perso: { di, finoA, poi?, tuttiDa? }`. `di` = chi può raccoglierlo fino a `finoA` (stesso orologio di `ora`); `poi` = il suo gruppo, fino a `tuttiDa`; dopo, tutti. Se `perso` manca è bottino normale. Chi prova prima riceve l'esito `riservato`.
+- **Annunci**: `oggetto_perso` (a chi ha perso) e `oggetto_vinto` (a chi ha vinto), con `nome`, `quanti`, `id`, `piu`, `chi`; `anello_spezzato` e `anello_spezzato_altro`; `fama_persa`, `fama_aiuto`. Li scrive già l'interfaccia.
+- **Posti nuovi** in `indossato`: `anello` (Anello del Giuramento) e `mantello` (Mantello del Viandante Senza Nome). **Il Mantello sul corpo non si vede ancora: manca il modello (A).** `SchedaEntita.coperto: true` = lo porta: il titolo non si scrive, e `fama` vale -1 se chiunque lo può colpire, altrimenti manca.
+- **Taschino Cucito**: comando `taschino` (`metti`, `togli`, `sposta`), stato `taschino` (sei caselle, assente finché è vuoto).
+- **Chi si può colpire** (`apps/client/src/gioco/ostili.ts` della A): zone sicure, prati, divario, cattivi e risposta sono giusti. Manca una cosa: in Libera **il proprio gruppo non si colpisce**.
+- **Prati**: `zone` con `libera: false`; se `zone` manca nascono dai branchi (`principianti`).
+- **Nome della zona**: lo scrive l'interfaccia entrando, da `zone`. Dove due zone si toccano vale la più piccola; nelle zone sicure non compare.
+- **Un regno solo**: `dati/regole.json`, `regni.aperti` (oggi `["solenne"]`); `regnoAperto()` e `unRegnoSolo()` in `packages/shared`; opzione `regni` di `creaSimulazione`. Il server rifiuta un personaggio nuovo di un regno chiuso con `regno_chiuso`. Per aprire Umbrar basta aggiungerlo all'elenco.
+- **"La visuale segue il nemico"**: nelle impostazioni, scrive `localStorage['vaelora.cameraAiuto']` (`1` o `0`) e lancia su `window` l'evento `vaelora.cameraAiuto` con `detail` vero o falso. **Da fare (A)**: `addEventListener('vaelora.cameraAiuto', (e) => { vista.aiuto = e.detail; e.preventDefault(); })`. Finché nessuno chiama `preventDefault` la finestra dice "Vale dalla prossima volta che entri nel gioco".
+- **Tra una stanza e la zona** (server): il messaggio `perduto` fa salvare insieme chi ha perso e chi ha vinto, così se il server cade l'oggetto non sparisce e non si raddoppia.

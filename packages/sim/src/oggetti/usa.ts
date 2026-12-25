@@ -78,8 +78,8 @@ export function creaUso(m: Mondo) {
   function incisione(e: Entita, su: number | undefined): Esito {
     const o = inciso(e.g!.stato.borsa, su), mio = privato(e); if (typeof o === 'string') return no(o);
     const gia = o.incisioni ?? []; if (gia.length >= RARITA.get(o.rarita)!.incisioniMassime || !Object.keys(incisioniDi(voceCatalogo(o.id).posto!)).some((t) => !ha(gia, t))) return no('piena');
-    const [nuova] = m.caso.prova(RIUSCITA_INCISIONE) ? tiraIncisioni(o.id, o.rarita, o.livello, m.caso, 1, gia.map((i) => i.tipo)) : [];
-    if (nuova) { o.incisioni = [...gia, nuova]; if (mio.rinnovo?.uid === o.uid) delete mio.rinnovo; }   // un Rinnovo in sospeso la cancellerebbe
+    const [nuova] = m.s.missioni?.aperta(e, 'incidi') || m.caso.prova(RIUSCITA_INCISIONE) ? tiraIncisioni(o.id, o.rarita, o.livello, m.caso, 1, gia.map((i) => i.tipo)) : [];
+    if (nuova) { o.incisioni = [...gia, nuova]; if (mio.rinnovo?.uid === o.uid) delete mio.rinnovo; m.s.missioni?.fatto(e, 'incidi', '*'); }   // un Rinnovo in sospeso la cancellerebbe
     return { ok: true, dati: { uid: o.uid, riuscito: !!nuova, incisioni: o.incisioni ?? [] } };
   }
   function rinnova(e: Entita, su: number | undefined, cere: readonly number[] = [], scelta?: string): Esito {

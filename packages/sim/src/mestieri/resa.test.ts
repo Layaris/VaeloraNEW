@@ -23,7 +23,7 @@ function prova(livello: number, grado: number) {
 }
 function pesca(livello: number, grado: number, esca?: string) {
   const p = prova(livello, grado), { b, c, e } = p; let speso = 0; const riva = mappa.acque[0]!; e.x = riva.x; e.z = riva.z + 3.4;
-  while (b.m.ora < 3600) {
+  while (b.m.ora < 4 * 3600) {   // quattro ore: un'ora sola dipende troppo da un Pesce Lanterna in più o in meno
     if (esca) { b.m.s.oggetti.dai(e, b.m.s.oggetti.crea(esca, { quanti: 1 })); speso += voceCatalogo(esca).prezzo; } b.sim.comando(e.id, { t: 'mestiere', fai: 'lancia', ...(esca && { cosa: esca }) }); let v = p.ultimo()!, n = 0;
     while (v.pesca?.fase === 'attesa') { b.avanza(0.05); v = p.ultimo()!; } b.avanza(c.tra(0.3, 0.7)); b.sim.comando(e.id, { t: 'mestiere', fai: 'tira', verso: 0 }); v = p.ultimo()!;
     if (v.pesca?.fase === 'lotta') { const g = v.pesca.guizzi!, da = v.pesca.da; b.avanza(v.pesca.a - da + 0.1, () => { if (n++ % 3 === 0 && b.m.ora - da > 0.4) b.sim.comando(e.id, { t: 'mestiere', fai: 'tira', verso: dovePesce(g, b.m.ora - da - 0.4) + c.tra(-0.4, 0.4) }); }); }

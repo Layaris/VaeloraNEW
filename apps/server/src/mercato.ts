@@ -19,7 +19,10 @@ export class Mercato extends DurableObject<Ambiente> implements PortaMercato {
     // Solo aggiunte: è il registro delle vendite (docs/13.4).
     crea('TABLE IF NOT EXISTS vendita (id TEXT PRIMARY KEY, quando INTEGER NOT NULL, zona TEXT NOT NULL, da TEXT NOT NULL, a TEXT NOT NULL, uid TEXT NOT NULL, oggetto TEXT NOT NULL, piu INTEGER NOT NULL, quanti INTEGER NOT NULL, prezzo INTEGER NOT NULL, tassa INTEGER NOT NULL, commissione INTEGER NOT NULL)');
     crea('INDEX IF NOT EXISTS vendita_oggetto ON vendita (oggetto, piu, quando)');
+    this.converti();
   }
+  /** le merci esposte quando un oggetto ha cambiato nome (dati/conversioni.json); il registro delle vendite resta com'era */
+  private converti() { for (const [v, n] of Object.entries(DATI.conversioni.oggetti as Record<string, string>)) this.sql(`UPDATE merce SET oggetto = ? || substr(oggetto, ?), cosa = replace(cosa, ?, ?) WHERE oggetto GLOB ?`, n, v.length + 1, `"id":"${v}_`, `"id":"${n}_`, v + '_[0-9]*'); }
   private sql<R>(testo: string, ...v: (string | number)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
 
   /** La stessa notizia può arrivare due volte: la seconda non cambia niente. */

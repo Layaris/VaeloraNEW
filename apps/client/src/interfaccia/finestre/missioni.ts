@@ -1,6 +1,6 @@
 // Missioni: le Cacce del Capitano (docs/10.3), prese e consegnate dal menu. Dice sempre cosa, dove e quanto manca; un tocco porta sul posto.
 import type { Comando, Oggetto, StatoGiocatore, StatoMissione } from '@vaelora/protocol';
-import { curvaDi, DATI, MOSTRI, pezzoPer, premioCaccia, voceCatalogo } from '@vaelora/shared';
+import { apparizioniDi, curvaDi, DATI, MOSTRI, pezzoPer, premioCaccia, testiMissione, voceCatalogo } from '@vaelora/shared';
 import type { Contesto } from '../contesto.ts';
 import { carta } from '../carta.ts';
 import { bottone, copia, el, num, t, tr } from '../dom.ts';
@@ -14,7 +14,7 @@ const quota = (testo: string) => Number(/^\d+/.exec(testo)?.[0] ?? 0) / 100;
 /** il branco più vicino di quel mostro nella mappa in cui si è */
 export function branco(cx: Contesto, mostro: string): { x: number; z: number } | null {
   const io = cx.arch.enti.get(cx.arch.io), lontano = (b: { x: number; z: number }) => Math.hypot(b.x - (io?.x ?? 0), b.z - (io?.z ?? 0));
-  return (carta(cx.arch.mappa || 'valle_lumeria').mappa?.branchi ?? []).filter((b) => b.mostro === mostro).sort((a, b) => lontano(a) - lontano(b))[0] ?? null;
+  const M = carta(cx.arch.mappa || 'valle_lumeria').mappa; return (M ? [...M.branchi, ...apparizioniDi(M)] : []).filter((b) => b.mostro === mostro).sort((a, b) => lontano(a) - lontano(b))[0] ?? null;
 }
 /** dove vive quel mostro: la zona, se è in questa mappa, altrimenti l'altra mappa */
 function luogo(cx: Contesto, mostro: string): string {
@@ -25,7 +25,7 @@ export function portami(cx: Contesto, mostro: string) { const b = branco(cx, mos
 /** la caccia che si può prendere adesso, o quella che aspetta il livello giusto */
 export const prossima = (s: StatoGiocatore) => CACCE.find((c) => c.livello === (s.cacciaFatta ?? 0) + 1);
 export const daPrendere = (s: StatoGiocatore) => { const c = prossima(s); return !!c && c.livello <= s.livello && !(s.missioni ?? []).some((m) => m.id === 'caccia_' + c.livello); };
-export const titoloMissione = (m: Pick<StatoMissione, 'livello' | 'id'>) => (m.id.startsWith('storia_') ? t(`storia.${m.id.slice(7)}.titolo`) : t('missioni.caccia', { n: m.livello }));
+export const titoloMissione = (m: Pick<StatoMissione, 'livello' | 'id'>) => (/^(storia|borgo)_/.test(m.id) ? t(testiMissione(m.id) + '.titolo') : t('missioni.caccia', { n: m.livello }));
 
 export const missioni: Costruttore = (cx, f) => {
   const nodo = el('div', 'missioni');

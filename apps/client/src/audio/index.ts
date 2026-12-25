@@ -36,7 +36,7 @@ const versi = (modello: string): Versi => FAMIGLIE[MOSTRI.get(modello)?.modelloB
 
 // ---- abilità: quelle curate hanno la loro ricetta, le altre prendono elemento + tipo dai dati
 const ELEMENTO: [RegExp, string][] = [[/spirit|vuoto|globo|cinere/, 'spirito'], [/lame|lama_vol|pugnal/, 'lama'], [/vento|dard|raffica|falco|seta|ali_/, 'vento'], [/fuoco|brace|fenice/, 'fuoco'], [/saetta|tempesta|lancia|fulmin/, 'fulmine'], [/fonte|giada|sacra/, 'luce'], [/ombra|notte|luna|infern|spettr|vorace|sangue/, 'ombra']];
-const DI_CLASSE: Record<string, string> = { guerriero: 'lama', ninja: 'lama', shura: 'ombra', sciamana: 'luce' };
+const DI_CLASSE: Record<string, string> = { guerriero: 'lama', ninja: 'lama', eclissario: 'ombra', sciamana: 'luce' };
 type Voce = { id: string; tipo: string; forma?: string };
 const ABILITA = new Map<string, string>();
 for (const c of DATI.classi.classi) for (const a of [{ ...c.arteBase, tipo: 'attacco' }, ...(c.dottrine as unknown as { abilita: Voce[] }[]).flatMap((d) => d.abilita)] as Voce[]) {

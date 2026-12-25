@@ -419,8 +419,8 @@
      "quanti": 18
     },
     {
-     "mostro": "disertore",
-     "nome": "Soldato Disertore",
+     "mostro": "sentinella_tumuli",
+     "nome": "Sentinella dei Tumuli",
      "quanti": 11
     }
    ],
@@ -437,8 +437,8 @@
      "quanti": 19
     },
     {
-     "mostro": "disertore",
-     "nome": "Soldato Disertore",
+     "mostro": "spaccaossa",
+     "nome": "Spaccaossa delle Braci",
      "quanti": 11
     }
    ],
@@ -455,8 +455,8 @@
      "quanti": 19
     },
     {
-     "mostro": "disertore_arciere",
-     "nome": "Arciere Disertore",
+     "mostro": "iena_braci",
+     "nome": "Iena delle Braci",
      "quanti": 11
     }
    ],

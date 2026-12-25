@@ -76,7 +76,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
   function finePesca(e: Entita, f: Extract<Fare, { fa: 'pesca' }>) {
     if (f.dentro < (f.a - f.da) * P!.parteGiusta) return smette(e, { motivo: 'mestiere.scappato' });
     const io = mio(e), p = f.pesce, cm = Math.round(p.cm[0] + (p.cm[1] - p.cm[0]) * m.caso.numero() ** 2), record = cm > (io.record[p.id] ?? 0); io.pescati++; if (record) io.record[p.id] = cm; m.sporca(e, 'mestieri');
-    da(e, p.id, 1); m.s.missioni?.fatto(e, 'pesca', p.id); smette(e, { preso: { cosa: p.id, quanti: 1, cm, ...(record && { record }) } });
+    da(e, p.id, 1); m.s.famigli?.pescato(e, p.canna); m.s.missioni?.fatto(e, 'pesca', p.id); smette(e, { preso: { cosa: p.id, quanti: 1, cm, ...(record && { record }) } });
   }
 
   // ---------------------------------------------------------------- vene ed erbe

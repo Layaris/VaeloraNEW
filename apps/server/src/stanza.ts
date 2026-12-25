@@ -1,6 +1,7 @@
 // Una zona accesa: la simulazione, chi è collegato, il ritmo, i salvataggi, i limiti. Non sa niente di Cloudflare, così si prova da sola.
 import { PASSO, type Comando, type MappaSim, type SchedaEntita } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
+import { DATI } from '@vaelora/shared';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
 import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
 import { creaBancarelle, type Cliente, type Foglio } from './bancarelle.ts';
@@ -85,7 +86,7 @@ export function creaStanza(opz: OpzioniStanza) {
   });
 
   // ---- acceso e spento
-  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, canale: +(opz.nome.split('/')[1] ?? 1) }); banchi.monta(sim); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
+  function accendi() { if (sim) return sim; sim = creaSimulazione({ mappa: (opz.carica ?? caricaMappa)(opz.mappa), seme: opz.seme(), inizio: Date.now() / 1000, canale: +(opz.nome.split('/')[1] ?? 1), regni: DATI.regole.regni.aperti }); banchi.monta(sim); segui(sim); prossimo = adesso(); carico.ms = carico.tardi = carico.prima = 0; carico.volte = 1; battutoA = prossimo; opz.cambia?.(true); programma(); return sim; }
   const programma = () => { dovuto = adesso() + TIMER_MS; timer = setTimeout(giro, TIMER_MS); };
   /** Con centinaia di giocatori i messaggi in arrivo passano sempre davanti al timer, e il mondo si fermerebbe: se il giro è in ritardo lo fa partire il messaggio. */
   function puntuale(ora: number) { if (timer !== undefined && ora - dovuto >= RITARDO_TIMER_MS) { clearTimeout(timer); giro(); } }

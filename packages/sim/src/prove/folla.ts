@@ -16,7 +16,7 @@ import type { Entita, Salvataggio } from '../nucleo.ts';
 export type Scena = 'sparsi' | 'grande' | 'caccia' | 'mischia';
 export interface Misura { passoMs: number[]; codificaMs: number[]; comandiMs: number[]; pacchetti: number; byte: number; eventi: number; byteMassimi: number; colpi: number; secondi: number }
 
-const CLASSI: Classe[] = ['guerriero', 'ninja', 'shura', 'sciamana'], LIVELLO = 30, PUNTO = { x: 35, z: -118 }, CERCHIO = 12, MOSTRI_SPARSI = 600, ROBUSTI = 60, IMMORTALI = 1e4;
+const CLASSI: Classe[] = ['guerriero', 'ninja', 'eclissario', 'sciamana'], LIVELLO = 30, PUNTO = { x: 35, z: -118 }, CERCHIO = 12, MOSTRI_SPARSI = 600, ROBUSTI = 60, IMMORTALI = 1e4;
 /** ogni quanto un finto decide (secondi) */ const DECIDE = 0.25;
 /** la mappa grande che verrà: qui solo le misure contano */ const GRANDE = { lato: 1024, branchi: 40, quanti: 8, pietre: 14, bordo: 60 };
 /** quattro volte il terreno di oggi: stesse salite, stessa fittezza di ostacoli */

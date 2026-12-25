@@ -6,9 +6,9 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 
 | N. | Proposta | Chi | Prima mappa |
 |---|---|---|---|
-| 1 | Onore, morte e protezioni | B, poi A | sì |
-| 2 | Dove vale la modalità Libera | B | sì |
-| 3 | Famigli (pet) e fusione | A e B | sì, il primo |
+| 1 | Onore, morte e protezioni. **Nel gioco** | B, poi A | sì |
+| 2 | Dove vale la modalità Libera. **Nel gioco**; resta da decidere la Vendetta | B | sì |
+| 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
 | 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
@@ -30,11 +30,11 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 ---
 
 ## 1. Onore, morte e protezioni
-**DA APPROVARE (solo i numeri)** · Chi: B regole, finestra e testi; A l'oggetto che cade e l'anello che si spezza
+**APPROVATO da Daniele il 25/12/2026** ("Sì, mettili nel gioco"). **Nel gioco**; mancano l'oggetto a terra e l'anello che si spezza disegnati (A), e dove trovare Sale e Mantello (docs/29, 44) · Chi: B regole, finestra e testi; A l'oggetto che cade e l'anello che si spezza
 
 **Già deciso da Daniele**: l'onore si guadagna uccidendo tantissimi mostri e si perde uccidendo gli altri personaggi. Chi è cattivo può essere attaccato anche da chi è in Pace. Battuti da un giocatore si può perdere **un** oggetto della borsa, che l'altro raccoglie: circa **1% per tutti**, solo se chi ti batte ha al massimo 5 livelli più di te; **di più per i cattivi, che rischiano sempre**. Ci sono oggetti di protezione.
 
-**Com'è adesso**: nel gioco la Fama scende di 2.000 se uccidi un compagno che non si difende, ma sale di 1 punto ogni 3 minuti, senza bisogno dei mostri. In Pace non puoi colpire nemmeno i cattivi. Non cade niente e non c'è nessuna protezione.
+**Com'era prima del 25/12**: la Fama scendeva di 2.000 se uccidi un compagno che non si difende, ma saliva di 1 punto ogni 3 minuti, senza bisogno dei mostri. In Pace non si potevano colpire nemmeno i cattivi. Non cadeva niente e non c'era nessuna protezione.
 
 ### Quanto onore danno i mostri
 | Mostro ucciso | Se sei a zero o sopra | Se sei sotto zero |
@@ -109,9 +109,9 @@ Nessuna si compra con soldi veri.
 ---
 
 ## 2. Dove vale la modalità Libera
-**DA APPROVARE** · Chi: B
+**APPROVATA la proposta A da Daniele il 25/12/2026** ("Dal 15, anche nella prima mappa"). **Nel gioco.** La **Vendetta** resta spenta, DA APPROVARE (tabella sotto) · Chi: B
 
-**Com'è adesso**: Pace, Regno e Libera sono nella simulazione. Libera solo dal livello 30 nelle mappe di nessuno. C'è una contraddizione: i documenti dicono che nella prima mappa si fanno solo duelli, ma nel codice i giocatori dei due regni possono già attaccarsi dal livello 15 anche lì.
+**Com'era prima del 25/12**: Libera solo dal livello 30 nelle mappe di nessuno.
 
 **Proposta A (consigliata)**: Libera dal **livello 15** ovunque fuori dalle zone sicure, anche nella prima mappa, dove i mostri superano il 15 (Cedrombra, Tumuli, Gola). Restano fuori i prati dei principianti. Non si può colpire chi ha 15 o più livelli in meno.
 **Proposta B**: come oggi, solo mappe di nessuno dal 30.
@@ -133,11 +133,9 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 ---
 
 ## 3. Famigli (pet) e fusione
-**DA APPROVARE (specie, numeri, livelli)** · Chi: B regole, dati e finestra; A modelli e animazioni
+**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e l'Allevatrice sulla mappa (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
 
 **Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
-
-**Com'è adesso**: nei dati partono dal 45, la specie è solo estetica, bonus massimo 4%. Nel gioco niente.
 
 **Il primo: al livello 15 (consigliato), non 20.** Al 15 si aprono il combattimento tra giocatori e le zone nuove, e tra il cavallo in prestito (10) e quello proprio (25) non arriva niente di vivo al tuo fianco. Al 15 ci si arriva in circa 2 ore e mezza, al 20 in quasi 5.
 
@@ -170,13 +168,14 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 - Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
 - **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
 
-**Tetti perché il gioco resti in equilibrio** (calcolati dalla curva di oggi, 813 ore in tutto)
+**Tetti perché il gioco resti in equilibrio** (ricalcolati il 25/12 con la curva fino al 100, 1.181 ore in tutto: `node strumenti/bilanciamento.mjs`)
 | Famiglio dal livello 30 al massimo | Ore totali |
 |---|---|
-| nessuno | 813 |
-| esperienza +5% | 775 |
-| esperienza +8% | 754 |
-| fuso, esperienza e attacco (6,4% + 6,4%) | 720 |
+| nessuno | 1.181 |
+| esperienza +5% | 1.126 (-4,7%) |
+| esperienza +8% | 1.095 (-7,3%) |
+| fuso, esperienza e attacco (6,4% + 6,4%) | 1.046 (-11,5%) |
+| il massimo possibile, al tetto di +15% | 1.025 (-13,2%) |
 
 - Tetto: **+8% per ogni utilità e mai più di +15% di velocità di caccia in tutto**. Per confronto, giocare in 2 vale già +18% e in 8 +69%.
 - **Contro i giocatori il famiglio non conta**: non li attacca e i suoi vantaggi si spengono. In arena sparisce. Così i duelli misurati in `docs/30` restano validi.
@@ -223,7 +222,10 @@ In corsivo gli élite con un nome.
 ## 5. Le missioni della prima mappa
 **APPROVATO da Daniele il 25/12/2026** ("per ora va bene, poi dopo vediamo se cambiarlo"), in costruzione · Chi: B testi e regole; A persone e luoghi
 
-**Com'è adesso**: 26 cacce accese. Il meccanismo della storia è pronto (motore, dialoghi, segni, riquadro, linguetta) ma **l'Atto 1 è spento**: i sei passaggi di docs/10.2 hanno testi in bozza che Daniele deve ancora leggere (`approvato: false` in `dati/missioni-storia.json`; con `true` si accende). Nell'altro gioco 54 missioni dal livello 1 al 30 ([List_of_Quests](https://en-wiki.metin2.gameforge.com/index.php/List_of_Quests)).
+**Stato: nel gioco dal 25/12/2026.** Daniele: "per ora va bene, poi dopo vediamo se cambiarlo". Ci sono 60 missioni: 26 cacce, 12 passaggi di storia (Atti 1 e 2) e 22 incarichi. Nella Valle di oggi si vedono l'Atto 1 intero e 8 incarichi; le altre **si aprono da sole** appena la mappa ha il luogo, la persona o il mostro che chiedono (tabella in `docs/CONTRATTI.md`). Tutti i testi stanno in `content/testi`. Le scelte fatte costruendo sono in `docs/29` ("Missioni della prima mappa").
+- **Quanto accorciano la strada**: 1,25 ore su 1.181 (0,1%); fino al livello 26 sono 1,25 ore su 14,7 (8,6%).
+- **Prova**: `npx vitest run packages/sim/src/missioni` le gioca tutte dal livello 1 al 26 con le quattro classi.
+
 **Proposta**: **circa 60**: le 26 cacce, 12 di storia, 12 piccoli incarichi del villaggio, 4 raccolte del Saggio, 6 speciali (primo cavallo, primo famiglio, prova della Via, prima Pietra, prima pesca, Cripta).
 - Le raccolte del Saggio cominciano al **5** invece che al 20.
 - Le cacce 24-26 chiedono mostri della seconda mappa: si cambiano con quelli della Gola.
@@ -235,29 +237,29 @@ In corsivo gli élite con un nome.
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | esperienza e Aurei dei passaggi (docs/10.1 dice solo "8-20% del livello") | niente | 10% a passaggio, 20% l'ultimo; niente Aurei | un aiuto, non un salto |
-| mantello di viaggio | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
+| mantello di viaggio (**non ancora**) | non esiste | alla fine dell'atto, con il modello | è scritto nel premio |
 | il punto abilità | uno alla fine dell'atto; docs/03 lo regala al livello 10 | uno solo, alla fine | altrimenti sono due |
 | livello dei passaggi 2, 4 e 6 | quello del passaggio prima: 1, 5 e 10 | 1, 5 e **13** | il Lupo Alfa è di livello 15 |
 | due soldati alla prima Pietra, aiuto del villaggio contro il Lupo Alfa | non costruiti | due soldati del livello di chi gioca, fino alla fine dello scontro, senza bottino | forza, durata e comportamento non sono scritti |
 | la prova di equitazione | basta salire in sella | punto 22 | |
 
-### Le altre, una per una (nessuna costruita)
+### Le altre, una per una (nel gioco)
 **Il villaggio (12)**
 
 | Missione | Chi la dà | Che cosa si fa | Livello | Premio proposto |
 |---|---|---|---|---|
-| **La gallina nera** | Bottegaia | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
-| **Filo buono** | Sarto | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
+| **La gallina nera** | Mercante Generale | riportare tre galline scappate, senza combattere | 2 | 5% e 5 Pozioni Rosse |
+| **Filo buono** | Mercante di Stoffe | portare 5 pelli di volpe | 3 | 5% e una cintura comune |
 | **Un manico nuovo** | Maestro d'Armi | rompere 10 manichini del cortile | 4 | 5% |
-| **La cassa sbagliata** | Custode del magazzino | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
+| **La cassa sbagliata** | Magazziniere | portare una cassa dal magazzino al Fabbro senza essere colpiti | 5 | 5% e 1.000 Aurei |
 | **Carbone di quercia** | Fabbro | raccogliere 6 ceppi bruciati vicino alle Pietre cadute | 6 | 5% e 1 Scheggia Mistica |
-| **Campi sicuri** | Bottegaia | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
+| **Campi sicuri** | Mercante Generale | abbattere 12 cinghiali che rovinano gli orti | 7 | 5% e 5 Pozioni Rosse |
 | **La lettera** | Capitano | consegnare una lettera al posto di guardia più lontano | 9 | 5% |
 | **Il pastore scomparso** | Capitano | seguire tre tracce e trovare il suo bastone (continua il passaggio 4) | 11 | 5% e un titolo |
 | **Ossa fuori posto** | Saggio | abbattere 10 Ossuti e portare 3 frammenti | 13 | 5% |
 | **La strada per Cedrombra** | Capitano | scortare un carro fino al bosco | 15 | 8% |
 | **Frecce contate** | Maestro d'Armi | riprendere 8 faretre agli Arcieri dei predoni | 17 | 5% e 1 Polvere di Brace |
-| **Una bara vuota** | Custode del magazzino | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
+| **Una bara vuota** | Magazziniere | scoprire chi ha aperto un tumulo | 20 | 8% e un titolo |
 
 **Le raccolte del Saggio (4)**
 
@@ -414,7 +416,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
 | 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
 | 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
-| 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)**; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
 
@@ -445,12 +447,12 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | prova di equitazione del livello 10 | otto lanterne in fila attorno al Borgo in 60 secondi; adesso il cavallo si presta senza prova | si impara a guidare divertendosi |
 | "un giorno intero di gioco" | 24 ore d'orologio da quando lo si prende (così è adesso) | chi gioca un'ora al giorno lo prova con calma lo stesso giorno |
 | la prova del 25 | mostri della Gola al posto degli Arcieri Disertori, che stanno nella seconda mappa (vedi punto 14) | si contraddice con la storia |
-| cibo e fame | una razione dalla Bottegaia ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
+| cibo e fame | una razione dal Mercante Generale ogni 12 ore; con la fame 7,5 metri al secondo | cura leggera, sempre più veloce che a piedi |
 | crescita | la prova del giorno più un Ferro Lunare = un livello; i Ferri arrivano con le Miniere Cieche | già scritta così, mancano le mappe |
 | colpi pesanti che fanno cadere tra giocatori | ogni colpo di un'abilità; tre entro 10 secondi | oggi nessun colpo è chiamato "pesante" |
 | in sella si può usare | solo l'attacco base; abilità e schivata chiedono di scendere (così è adesso) | in sella ci sono le tre abilità dal 50 |
 | nei duelli accettati | niente cavalcatura, come in arena (così è adesso) | |
-| colori e bardature | tre colori gratis per regno, bardature dal Sarto | solo estetica |
+| colori e bardature | tre colori gratis per regno, bardature dalla Mercante di Stoffe | solo estetica |
 
 ---
 
@@ -467,7 +469,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 | **Passaggio del grado** da un'arma all'altra (docs/06.4) | quanto costa e che fine fa l'arma vecchia | metà degli Aurei scritti nei passi fino al grado d'arrivo, per il livello dell'arma nuova; niente materiali. La vecchia torna a +0 e resta tua. Stesso posto e stessa classe | conviene sempre rispetto a ricominciare, ma si sente |
 | **Cambio di Via dopo il 30** (docs/03) | la "missione breve" e il prezzo (oggi 2.000 Aurei per livello, come l'azzeramento) | 100 mostri del proprio livello e ritorno dal Maestro delle Vie; prezzo com'è | mezz'ora: non si cambia per capriccio |
 | **Patto del Maestro** (docs/01.8) | come scendono armi e forza, quanti Punti Maestro, che cosa comprano, il premio al 50 | il maestro ha vita, attacco e difesa di un giocatore tipico di due livelli sopra l'allievo; 1 punto ogni 10 mostri abbattuti insieme; al 50 un aspetto uguale per tutti e due | così l'arma del maestro non conta e nessuno viene trascinato |
-| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e il Sarto con tinture e mantelli; oggi il Sarto vende le armature | una persona in più nel Borgo per le armature; il Sarto passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
+| **Botteghe** | docs/07.4 vuole un Mercante d'Armature e la Mercante di Stoffe con tinture e mantelli; oggi la Mercante di Stoffe vende le armature | una persona in più nel Borgo per le armature; la Mercante di Stoffe passa a tinture e mantelli quando ci sono i modelli | la parte A deve mettere la persona |
 | **Borsa a parte per missioni e materiali** (docs/06.3), nel gioco | "materiali" comprende anche gli aiuti del Fabbro (Sigillo, Polvere di Brace), gli Echi e i libri? Adesso no: solo i materiali veri e le cose da consegnare | sì per Sigillo e Polvere, no per Echi e libri | i primi si usano solo dal Fabbro insieme ai materiali; Echi e libri si scambiano e si scelgono |
 
 ### Materiali che oggi non si trovano da nessuna parte
@@ -475,7 +477,7 @@ I documenti le descrivono ma senza un numero o una regola che serve. Dove si pot
 |---|---|---|
 | Polvere di Brace | Pietre, missioni settimanali | 5% dalle Pietre |
 | Incenso della Mente Lucida | "dal gioco" | 3% dalle Pietre dal 25 |
-| Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | 2% dalle Pietre, oppure dal Saggio per 5 libri |
+| Lacrima dell'Eco | Saggio, Pietre, dungeon (punto 1) | **fatto**: 8,3% dalle Pietre e dal Saggio in Aurei, tutti e due ricavati dai 15 minuti approvati (prima qui si proponeva 2% o 5 libri) |
 | Tonici e Infusi | niente | dalla Cucina e dalle erbe (punto 11), non dalle botteghe |
 | Sigillo del Fabbro, Cera del Sigillo | capi dei dungeon, Spira | restano là: sono premi per dopo; nella Cripta 5% |
 | Pietra del Ricordo | Pietre alte (punto 7) | **nel gioco**: 2% dalle Pietre dal 70 |
@@ -594,7 +596,7 @@ La regola era già scritta e adesso è nel gioco. Qui c'è solo quello che i doc
 | ci si può anche rialzare **da soli sul posto**, dopo 5 secondi e con il 30% della vita: così il compagno non serve | tutti e due | da soli sul posto dopo 20 secondi; con un compagno subito dopo i suoi 5 | aiutarsi deve valere la pena |
 | con quanta vita ci si rialza grazie a un compagno | 30%, come da soli | 50% | premia chi si ferma ad aiutare |
 | la Lacrima si accende prima, o si usa da terra | tutte e due le cose | va bene così | chi se ne ricorda tardi non resta fregato |
-| dove si trova la Lacrima | da nessuna parte | punto 23, materiali | |
+| dove si trova la Lacrima | dalle Pietre e dal Saggio (25/12) | punto 1 | |
 
 ### Frammenti d'Eco (docs/06.6)
 | Domanda | Com'è adesso | Proposta | Perché |
@@ -727,3 +729,18 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
 | Quanti se ne vedono | 120 presenze, 20 in dettaglio, i lontani 5 volte al secondo; canale consigliato fino a 1.000 (`docs/29`, righe 29-31) |
+
+## 29. Il Ninja con la spada
+Daniele, 25/12/2026: "Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci)". È tutto pronto ma **spento** (`dati/classi.json`, `armiDaApprovare`, `approvato: false`): servono i suoi numeri. Accenderla non cambia che cosa cade: le spade ci sono già.
+
+| Arma del Ninja | Danno | Colpi al secondo | Portata | Duelli vinti su 100 (livelli 15, 30, 50, 75, 99) | Mostri al minuto (dal 10 al 99) |
+|---|---|---|---|---|---|
+| Pugnali, oggi | x0,75 | 2,35 | 2,2 m | 46, 47, 47, 45, 47 | 26,8 - 30,2 |
+| **Spada, proposta** (come il Guerriero, senza scudo) | x0,80 | 2,00 | 2,6 m | 48, 51, 49, 49, 51 | 26,6 - 29,5 |
+| Arco, oggi | x0,91 | 1,70 | 14 m | 51, 58, 60, 56, 57 | 28,1 - 33,2 |
+
+- **Consiglio: così com'è.** La spada colpisce un po' più forte e da più lontano, i pugnali restano il 17% più veloci e cacciano appena meglio. Nei duelli la spada vince 3 volte in più su 100: dentro il margine voluto.
+- Provate anche x0,85 (troppo forte: 58) e x0,75 (troppo debole: 40). Se un domani serve un ritocco si sta tra 0,78 e 0,80.
+- Spada e pugnali sono misurati con la Via del Pugnale, l'arco con la sua Via, prima delle correzioni tra le Vie. Duelli: simulazione vera, 60-100 per coppia e per parte (`node tools/b/duelli.mjs --via=via_pugnale --arma=via_pugnale:spada`). Caccia: `strumenti/duelli.mjs`.
+- "Più veloci" oggi vale per i colpi normali; le abilità durano uguale con tutte le armi. Se deve valere anche per le abilità serve un altro numero.
+- Serve alla parte A quando si accende: le mosse del Ninja con una spada in mano.

@@ -28,7 +28,7 @@ Se in una prova di un'ora manca una di queste tre righe, la zona si ridisegna.
 | **Sciame** | ogni 20 minuti per zona | per 90 secondi il branco si rigenera di continuo: chi passa si ferma |
 
 ## 30.4 Il bottino deve far battere il cuore
-- Gli Aurei e i materiali si raccolgono da soli entro 2 metri (6 con il famiglio). Il resto con un tasto solo.
+- Gli Aurei e i materiali si raccolgono da soli entro 2 metri (5 con il Riccio o il Leoncino). Il resto con un tasto solo.
 - Colonne di luce e suoni per rarità: comune discreto, fine un tintinnio, raro una colonna viola e tre note, leggendario il cielo si oscura per un istante e tutta la mappa sente.
 - **Bacheca della fortuna**: "Mira ha trovato Zanne della Cripta" nella chat della mappa.
 - **Riassunto della serata**: quando smetti vedi tempo, livelli, mostri, pietre, Aurei, oggetto migliore, catena più lunga. Si può condividere come immagine.
@@ -85,8 +85,8 @@ Numeri ottenuti con `strumenti/duelli.mjs`: migliaia di duelli simulati a parit�
 | **Via dello Scudo** | Guerriero | 50,9% | 48,7% | 50,4% | 47,1% | **49,3%** |
 | **Via del Pugnale** | Ninja | 52,8% | 51,9% | 51,5% | 52,0% | **52,1%** |
 | **Via dell'Arco** | Ninja | 51,4% | 51,6% | 50,3% | 49,0% | **50,6%** |
-| **Via della Lama Oscura** | Shura | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
-| **Via dell'Eclissi** | Shura | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
+| **Via della Lama Oscura** | Eclissario | 49,3% | 48,8% | 51,2% | 51,3% | **50,2%** |
+| **Via dell'Eclissi** | Eclissario | 50,9% | 48,9% | 50,2% | 55,2% | **51,3%** |
 | **Via della Fenice** | Sciamana | 50,6% | 51,5% | 51,3% | 51,5% | **51,2%** |
 | **Via del Fulmine** | Sciamana | 47,9% | 47,3% | 47,1% | 46,0% | **47,1%** |
 | Durata media di un duello |  | 19 s | 19 s | 20 s | 20 s |  |

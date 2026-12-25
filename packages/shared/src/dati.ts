@@ -16,6 +16,7 @@ import pietre from '../../../dati/pietre-mistiche.json' with { type: 'json' };
 import potenziamento from '../../../dati/potenziamento.json' with { type: 'json' };
 import ricerche from '../../../dati/ricerche.json' with { type: 'json' };
 import regole from '../../../dati/regole.json' with { type: 'json' };
+import conversioni from '../../../dati/conversioni.json' with { type: 'json' };
 import commercio from '../../../dati/commercio.json' with { type: 'json' };
 import sociale from '../../../dati/sociale.json' with { type: 'json' };
 
@@ -29,13 +30,19 @@ export interface TipoMostro { vita: number | string; attacco: number; esperienza
 export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string; /** approvato, ma senza branchi sulla mappa: le Cacce non lo chiedono */ daPosare?: boolean; /** nasce solo con un altro mostro */ compagno?: boolean }
 export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
 
-export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio, famigli } as const;
+export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio, famigli, conversioni } as const;
 export const CURVA = curva.livelli as VoceCurva[];
 export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
 export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
 export const MOSTRI = new Map((mostri.mostri as DatoMostro[]).map((m) => [m.id, m]));
+/** i regni in cui oggi si può creare un personaggio (dati/regole.json) */ export const regnoAperto = (r: string) => regole.regni.aperti.includes(r);
+/** ce n'è uno solo: nessun nemico dell'altro regno, si gioca tra compagni */ export const unRegnoSolo = () => regole.regni.aperti.length < 2;
 /** i prati dei principianti di una mappa (docs/11.1): le radure dove vivono i mostri della sua zona che finisce prima della modalità Libera */
 export function pratiDi(mappa: string, branchi: readonly { mostro: string; x: number; z: number; raggio: number }[]): { x: number; z: number; raggio: number }[] {
   const zone = new Set((mappe.mappe.find((m) => m.id === mappa)?.zone ?? []).filter((z) => z.livelli[1]! <= regole.pvp.libera.livelloMinimo).map((z) => z.id)); return branchi.filter((b) => zone.has(MOSTRI.get(b.mostro)?.zona ?? '')).map(({ x, z, raggio }) => ({ x, z, raggio }));
 }
 export const PIETRE = new Map((pietre.pietre as DatoPietra[]).map((p) => [p.id, p]));
+
+export interface DatoArma { tipo: string; att: number; colpiAlSecondo: number; portata: number; scudo: boolean }
+/** Le armi di una classe, con quelle in attesa solo se approvate (classi.json, armiDaApprovare). La prima è quella con cui si comincia. */
+export const armiDi = (classe: string): DatoArma[] => { const nuove = classi.armiDaApprovare; return [...classi.classi.find((c) => c.id === classe)!.armi, ...(nuove.approvato ? nuove.armi.filter((a) => a.classe === classe) : [])]; };

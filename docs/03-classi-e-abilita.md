@@ -8,8 +8,8 @@ Dati completi in `dati/classi.json`. Quattro classi, due Vie per classe, 5 abili
 |---|---|---|---|---|---|---|
 | **Guerriero** | mischia, resiste e apre la strada | spada, spadone | x0,93 | x0,80 | Forza, Vitalità | Via della Lama / Via dello Scudo |
 | **Ninja** | veloce, critico, da vicino o da lontano | pugnali, arco | x0,86 | x0,90 | Destrezza, Forza | Via del Pugnale / Via dell'Arco |
-| **Shura** | lama e magia del vuoto, ruba vita e spezza le difese | lama oscura, spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Lama Oscura / Via dell'Eclissi |
-| **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | bastone, bacchetta | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
+| **Eclissario** | lama e magia del vuoto, ruba vita e spezza le difese | spada | x0,83 | x1,00 | Forza, Intelligenza | Via della Lama Oscura / Via dell'Eclissi |
+| **Sciamana** | cura, potenzia i compagni, colpisce con fuoco e fulmini | campana, ventaglio | x0,76 | x1,35 | Intelligenza, Vitalità | Via della Fenice / Via del Fulmine |
 <!-- /TABELLA -->
 
 Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Solenne porta oro e cremisi, uno di Umbrar ardesia e viola. Ogni classe ha due corpi, silhouette riconoscibile da 40 metri e un modo proprio di stare fermo, correre e festeggiare.
@@ -17,7 +17,7 @@ Ogni classe esiste in entrambi i regni con aspetto diverso: un Guerriero di Sole
 **Che cosa rende diversa ogni classe quando la giochi**
 - **Guerriero**: peso. Colpi larghi, passo deciso, il colpo si sente nel terreno. Via della Lama: velocità e aree. Via dello Scudo: tiene i nemici su di sé e protegge.
 - **Ninja**: ritmo. Entra, colpisce alle spalle, esce. Via del Pugnale: agguati e veleno. Via dell'Arco: distanza, precisione, terreno alto.
-- **Shura**: prezzo. Usa la propria vita e il mana come arma. Via della Lama Oscura: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Eclissi: sfere e fiamme del vuoto da lontano.
+- **Eclissario**: prezzo. Usa la propria vita e il mana come arma. Via della Lama Oscura: mischia che beve vita e spegne i potenziamenti altrui. Via dell'Eclissi: sfere e fiamme del vuoto da lontano.
 - **Sciamana**: scelta. Decide chi salvare e quando colpire. Via della Fenice: fuoco e potenziamenti al gruppo. Via del Fulmine: cure e catene di fulmini.
 
 **Per chi viene dai classici**: ogni ruolo di abilità amato nel genere ha la sua erede (la rotazione con la spada, la carica, l'aura d'attacco, l'agguato, la pioggia di frecce, la lama che beve vita, la cura, la benedizione). La tabella delle corrispondenze, con che cosa cambia, è in docs/27.35. Quattro classi al lancio; altre Vie o classi solo dopo, e solo se non rompono l'equilibrio (docs/30).
@@ -131,9 +131,9 @@ Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,
 
 **Arte Suprema (livello 70, ricarica 180 s):** Pioggia dell'Equinozio: area di 8 m per 5 secondi, i nemici non possono curarsi.
 
-### Shura
+### Eclissario
 
-Lama e magia del vuoto, ruba vita e spezza le difese. Armi: lama oscura (portata 2,6 m, danno x0,80, 2,00 colpi al secondo), spada (portata 2,6 m, danno x0,80, 2,00 colpi al secondo).
+Lama e magia del vuoto, ruba vita e spezza le difese. Armi: spada (portata 2,6 m, danno x0,80, 2,00 colpi al secondo).
 
 **Abilità di base (livello 2): Morso d'Ombra**, cono 80°, 4 m, danno x1,6, ricarica 5 s.
 
@@ -171,7 +171,7 @@ Lama e magia del vuoto, ruba vita e spezza le difese. Armi: lama oscura (portata
 
 ### Sciamana
 
-Cura, potenzia i compagni, colpisce con fuoco e fulmini. Armi: bastone (portata 12,0 m, danno x1,31, 1,75 colpi al secondo), bacchetta (portata 8,0 m, danno x0,83, 1,90 colpi al secondo).
+Cura, potenzia i compagni, colpisce con fuoco e fulmini. Armi: campana (portata 12,0 m, danno x1,31, 1,75 colpi al secondo), ventaglio (portata 8,0 m, danno x0,83, 1,90 colpi al secondo).
 
 **Abilità di base (livello 2): Scintilla Sacra**, proiettile 10 m, danno x1,5, ricarica 5 s.
 

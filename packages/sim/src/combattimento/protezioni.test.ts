@@ -3,6 +3,7 @@ import type { Comando, Oggetto, Regno } from '@vaelora/protocol';
 import { ANELLO, aureiDiCaccia, CATALOGO, DATI, LACRIMA, listino, prezzoVendita, SALE, TASCHINO, voceCatalogo } from '@vaelora/shared';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Entita } from '../nucleo.ts';
+import { scheda } from '../vista/index.ts';
 import { banco, eroe, type Banco } from './banco.ts';
 
 const C = DATI.regole.pvp.oggettoPerso, R = DATI.regole.fama, vero = { tutti: C.tutti, cattivi: [...C.cattivi] }, MANTELLO = 'mantello_del_viandante_senza_nome';
@@ -35,6 +36,7 @@ test('di una pila ne cadono pochi e le copie non si moltiplicano; il lucchetto n
 test('15 secondi a chi ha vinto, altri al suo gruppo, poi a tutti: anche a chi ha perso', () => {
   const d = scena(), amico = eroe(d.b, { livello: 30, nome: 'Amico', x: 1, z: 2 }), altro = eroe(d.b, { livello: 30, nome: 'Altro', x: 1, z: 1 }); d.b.sim.comando(d.a.id, { t: 'gruppo', azione: 'invita', chi: amico.id }); d.b.sim.comando(amico.id, { t: 'gruppo', azione: 'accetta' });
   d.c.g!.stato.borsa[0] = cosa(); batti(d); const id = aTerra(d)[0]!.id, prende = (e: Entita) => { e.x = d.c.x; e.z = d.c.z + 0.5; return fai(d, e, { t: 'raccogli', id })?.motivo; };
+  const s = scheda(aTerra(d)[0]!).perso!, ora = d.m.ora; expect([s.di, s.poi]).toEqual([[d.a.id], [d.a.id, amico.id]]); expect(s.finoA - ora).toBeCloseTo(15, 0); expect(s.tuttiDa! - s.finoA).toBeCloseTo(15, 0);   // lo legge chi disegna
   expect(prende(amico)).toBe('riservato'); expect(prende(altro)).toBe('riservato'); d.b.passi(15.2); expect(prende(altro)).toBe('riservato'); d.b.passi(15); alza(d);
   d.c.x = aTerra(d)[0]!.x; d.c.z = aTerra(d)[0]!.z; vuota(d.c); expect(fai(d, d.c, { t: 'raccogli', id })?.ok).toBe(true); expect(d.c.g!.stato.borsa.filter(Boolean).length).toBe(1);
 });
@@ -115,4 +117,10 @@ test('chi aiuta un\'uccisione ingiusta perde 1.000: colpi o cure, una volta sola
 test('Lacrima: il Saggio la vende a quanto si guadagna in 15 minuti di caccia al proprio livello, e rivenderla non conviene mai', () => {
   const p = (lv: number) => listino('saggio', lv).find((x) => x.voce === LACRIMA)!.prezzo; for (const lv of [1, 15, 20, 35, 60, 100]) { expect(p(lv)).toBe(aureiDiCaccia(15, Math.max(15, lv))); expect(prezzoVendita(cosa(LACRIMA))).toBeLessThan(p(lv)); } expect(p(60)).toBeGreaterThan(p(20));
   const PNG = DATI.oggetti.botteghe.vende as Record<string, string[]>; for (const id of [ANELLO, SALE, MANTELLO]) expect(Object.keys(PNG).some((k) => listino(k, 50).some((x) => x.voce === id)), id).toBe(false);
+});
+test('la Lacrima si compra davvero dal Saggio: solo vicino a lui, con gli Aurei che bastano, una volta per richiesta', () => {
+  const b = banco({ png: [{ id: 'saggio', x: 0, z: 0, dir: 0 }] }), e = eroe(b, { livello: 20, x: 2, z: 0 }), d = { b } as ReturnType<typeof scena>, st = e.g!.stato, prezzo = listino('saggio', 20).find((x) => x.voce === LACRIMA)!.prezzo; vuota(e);
+  const compra = (op: string) => fai(d, e, { t: 'compra', op, negozio: 'saggio', voce: LACRIMA, quanti: 1 } as Comando), quante = () => st.borsa.reduce((n, o) => n + (o?.id === LACRIMA ? o.quanti : 0), 0);
+  st.aurei = prezzo - 1; expect(compra('l1')?.ok).toBe(false); e.x = 40; st.aurei = prezzo * 3; expect(compra('l2')?.ok).toBe(false); expect(quante()).toBe(0); e.x = 2;
+  expect(compra('l3')?.ok).toBe(true); compra('l3'); expect([quante(), st.aurei]).toEqual([1, prezzo * 2]);
 });

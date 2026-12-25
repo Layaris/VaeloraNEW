@@ -2,7 +2,7 @@
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Oggetto } from '@vaelora/protocol';
-import { DATI } from '@vaelora/shared';
+import { convertiTesto, DATI, regnoAperto } from '@vaelora/shared';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
 import { impronta, nuovoSegreto } from './impronte.ts';
 import { avere, avereDi, differenza } from './registro.ts';
@@ -49,12 +49,12 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     crea('movimento (id INTEGER PRIMARY KEY AUTOINCREMENT, quando INTEGER NOT NULL, dove TEXT NOT NULL, sessione TEXT NOT NULL, aurei INTEGER NOT NULL, cose TEXT NOT NULL, perche TEXT NOT NULL)');
   }
   private sql<R>(testo: string, ...v: (string | number | null)[]) { return this.ctx.storage.sql.exec<R>(testo, ...v).toArray(); }
-  private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(r.scheda) as Scheda) : null; }
+  private scheda(chiave: string): Scheda | null { const [r] = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio WHERE chiave = ?', chiave); return r ? (JSON.parse(convertiTesto(r.scheda)) as Scheda) : null; }
 
   private visto(chiave: string, zona: string) { this.sql('INSERT OR REPLACE INTO visto VALUES (?, ?, ?)', chiave, zona, Date.now()); }
 
   // ---- il magazzino è del conto (docs/01.1): sta in una riga sua, e nella scheda ci va solo mentre si gioca
-  private cose(): (Oggetto | null)[] | undefined { const [r] = this.sql<{ cose: string }>('SELECT cose FROM magazzino'); return r ? (JSON.parse(r.cose) as (Oggetto | null)[]) : undefined; }
+  private cose(): (Oggetto | null)[] | undefined { const [r] = this.sql<{ cose: string }>('SELECT cose FROM magazzino'); return r ? (JSON.parse(convertiTesto(r.cose)) as (Oggetto | null)[]) : undefined; }
   private scrivi(chiave: string, scheda: Scheda) {
     const { magazzino: _, ...senza } = scheda.salvato.stato, testo = JSON.stringify({ ...scheda, salvato: { ...scheda.salvato, stato: senza } });
     if (testo.length > SCHEDA_MASSIMA) throw new Error('scheda troppo grande');
@@ -180,7 +180,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   private async vietato(chi: Richiesta): Promise<string | null> {
     this.togliScaduti(); if (CANCELLA.approvato && this.inAttesa(chi.chiave)) return 'cancellato'; if (this.sql('SELECT 1 FROM personaggio WHERE chiave = ?', chi.chiave).length) return null;
     const altri = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio'); if (altri.length >= PERSONAGGI_MASSIMI) return 'troppi_personaggi';
-    if (altri.length && (JSON.parse(altri[0]!.scheda) as Scheda).salvato.stato.regno !== chi.regno) return 'altro_regno';
+    if (altri.length && (JSON.parse(altri[0]!.scheda) as Scheda).salvato.stato.regno !== chi.regno) return 'altro_regno'; if (!regnoAperto(chi.regno)) return 'regno_chiuso';
     const indice = this.env.INDICE.getByName(chiaveNome(chi.chiave.split('/')[1]!), DOVE), io = this.ctx.id.name! + '/'; if (await indice.prendi(io + chi.chiave)) return null; if (!CANCELLA.approvato) return 'nome_preso';
     // il nome di un personaggio mio che ho cancellato: lo riuso anche con un'altra classe
     const di = await indice.chi(), vecchia = di?.startsWith(io) && di.slice(io.length); if (!di || !vecchia || this.sql('SELECT chiave FROM personaggio WHERE chiave = ? UNION SELECT chiave FROM proprietario WHERE chiave = ?', vecchia, vecchia).length) return 'nome_preso';
