@@ -43,7 +43,7 @@ function gioca(b: Banco, e: Entita, conPersone: boolean): string[] {
   return fatto;
 }
 
-for (const classe of ['guerriero', 'ninja', 'shura', 'sciamana'] as Classe[]) for (const persone of [true, false]) test(`Atto 1 dall'inizio alla fine: ${classe}, ${persone ? 'con tutte le persone nel Borgo' : 'quando la mappa non le ha ancora'}`, () => {
+for (const classe of ['guerriero', 'ninja', 'eclissario', 'sciamana'] as Classe[]) for (const persone of [true, false]) test(`Atto 1 dall'inizio alla fine: ${classe}, ${persone ? 'con tutte le persone nel Borgo' : 'quando la mappa non le ha ancora'}`, () => {
   const b = banco({ png: persone ? PNG : PNG.filter((p) => p.id === 'fabbro'), branchi: TANA }, 5), e = b.m.giocatori.get(b.sim.entra({ t: 'entra', nome: 'Prova', classe, corpo: 'm', regno: 'solenne' }))!;
   const fatti: string[] = []; for (const q of STORIA) { expect(storiaDi(e.g!.stato)!.id).toBe(q.id); fatti.push(...gioca(b, e, persone || q.da === 'fabbro')); }
   expect(fatti).toEqual(['caccia', 'indossa', 'grado', 'via', 'parla', 'pietra', 'prestito', 'sella', 'uccidi']); expect(storiaDi(e.g!.stato)!.id).toBe('storia_2_1'); expect(storiaDi(e.g!.stato, b.m.mappa)).toBeUndefined(); expect(e.g!.stato.storia).toBe(6); expect(missione(b, e, 'storia_2_1', 'prendi').motivo).toBe('missione.sconosciuta'); // i predoni qui non ci sono ancora: l'atto 2 aspetta

@@ -1,5 +1,5 @@
 // LE UOVA (docs/14.2, dati/famigli.json): chi le lascia, quanto sono rare, e la garanzia: dopo il triplo dei tentativi medi l'uovo arriva di sicuro.
-import type { Rarita } from '@vaelora/protocol';
+import type { Oggetto, Rarita } from '@vaelora/protocol';
 import { DATI, MOSTRI, type FonteUovo, raritaUovo, SPECIE, type SpecieFamiglio, uovoDi } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { type Caduta, fattoreLivello, personale } from '../oggetti/bottino.ts';
@@ -34,6 +34,14 @@ export function uovaDi(m: Mondo, caduto: Entita, di: Entita[]): Caduta[] {
     }
   }
   return fuori;
+}
+/** Dalla lenza: ogni pesce raro è un tentativo. Chi pesca è solo, quindi l'uovo è suo */
+export function uovoPescato(m: Mondo, e: Entita, canna: number): Oggetto | null {
+  for (const s of CADONO) {
+    if (s.fonte.che !== 'pesca' || canna < (s.fonte.canna ?? 1)) continue; const u = (privato(e).uova ??= {}), uno = s.fonte.uno!; u[s.id] = (u[s.id] ?? 0) + 1;
+    if (m.caso.prova(1 / uno) || u[s.id]! >= uno * G) { azzera(e, s.id); return m.s.oggetti.crea(uovoDi(s.id), { rarita: raritaUovo(s) }); }
+  }
+  return null;
 }
 /** ha avuto un uovo di questa specie: la sua fortuna riparte da zero */
 export function azzera(e: Entita, specie: string) { const u = privato(e).uova; if (u) delete u[specie]; }

@@ -1,5 +1,6 @@
 // Quando un personaggio va salvato SUBITO e quando può aspettare il salvataggio a gruppi (docs/31, regola 6).
 import type { Evento, Oggetto } from '@vaelora/protocol';
+import { classeInChiave } from '@vaelora/shared';
 
 const conta = (borsa: readonly (Oggetto | null)[]) => { let n = 0; for (const o of borsa) if (o && (o.rarita === 'raro' || o.rarita === 'leggendario')) n += o.quanti; return n; };
 
@@ -26,4 +27,4 @@ export function creaGuardiano() {
   };
 }
 /** Chiave con cui si conserva un personaggio dentro a un conto (o a un dispositivo). */
-export const chiavePersonaggio = (c: { nome: string; classe: string }) => `${c.classe}/${c.nome.trim().toLowerCase()}`;
+export const chiavePersonaggio = (c: { nome: string; classe: string }) => `${classeInChiave(c.classe)}/${c.nome.trim().toLowerCase()}`;

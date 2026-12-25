@@ -112,7 +112,7 @@ describe('borsa', () => {
     expect(m.s.oggetti.bonus(e).incisioni).toEqual({ vita: 30, 'vita %': 3, 'attacco %': 3 });
   });
   it('corredo per ogni classe, tutto della classe giusta', () => {
-    for (const c of ['guerriero', 'ninja', 'shura', 'sciamana'] as const) { const e = eroe(c, 1); m.s.oggetti.corredo(e); const ind = Object.values(e.g!.stato.indossato); expect(ind.length).toBe(3); for (const o of ind) expect(voceCatalogo(o.id).classi).toContain(c); expect(m.s.oggetti.bonus(e).attArma).toBeGreaterThan(0); }
+    for (const c of ['guerriero', 'ninja', 'eclissario', 'sciamana'] as const) { const e = eroe(c, 1); m.s.oggetti.corredo(e); const ind = Object.values(e.g!.stato.indossato); expect(ind.length).toBe(3); for (const o of ind) expect(voceCatalogo(o.id).classi).toContain(c); expect(m.s.oggetti.bonus(e).attArma).toBeGreaterThan(0); }
   });
 
   it('5.000 operazioni a caso: nessun oggetto creato o perso, nessuna sovrapposizione, Aurei mai negativi', () => {
@@ -281,7 +281,7 @@ describe('bottino', () => {
     }
   }, 60000);
   it('a turno nel gruppo; boss: bottino personale', () => {
-    const g = [eroe('guerriero', 10), eroe('ninja', 10), eroe('shura', 10)], presi = new Map(g.map((e) => [e.id, 0]));
+    const g = [eroe('guerriero', 10), eroe('ninja', 10), eroe('eclissario', 10)], presi = new Map(g.map((e) => [e.id, 0]));
     const c = { tipo: 'mostro', modello: 'x', livello: 10, x: 0, z: 90, m: { dato: 'vecchio_squarcio' } } as unknown as Entita;
     for (let i = 0; i < 300; i++) { m.s.oggetti.bottinoDi(c, g); for (const b of raccolta()) if (b.oggetto!.rarita !== 'raro') presi.set(b.di[0], presi.get(b.di[0])! + 1); }
     const v = [...presi.values()]; expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1);

@@ -6,7 +6,7 @@ import guerriero from './img/ritratto-guerriero.webp';
 export const M = (chiaro: string, medio: string, scuro: string): Materia => ({ chiaro, medio, scuro }); const P = (d: string) => new Path2D(d);
 export const BRONZO = M('#ffe0a0', '#b67a38', '#3f210c'), CHIARO = M('#fff2cc', '#d8a050', '#5a3212'), CUPO = M('#b8854a', '#5e3a1a', '#1c0e06');
 /** smalto: buio, colore, luce */
-const SMALTO: Record<Classe, [string, string, string]> = { guerriero: ['#1c0605', '#5e130f', '#d85a3a'], ninja: ['#03110f', '#0b423e', '#36b8a8'], shura: ['#0b0414', '#351660', '#a064ec'], sciamana: ['#140803', '#5c2408', '#f09a3a'] };
+const SMALTO: Record<Classe, [string, string, string]> = { guerriero: ['#1c0605', '#5e130f', '#d85a3a'], ninja: ['#03110f', '#0b423e', '#36b8a8'], eclissario: ['#0b0414', '#351660', '#a064ec'], sciamana: ['#140803', '#5c2408', '#f09a3a'] };
 export const due = (x: C2, f: () => void) => { f(); x.save(); x.translate(100, 0); x.scale(-1, 1); f(); x.restore(); };
 /** solco inciso: buio in alto, filo di luce sotto */
 export const incidi = (x: C2, d: string, g = 1.3) => { const p = P(d); x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff0c890'; x.lineWidth = g; x.translate(0.6, 0.8); x.stroke(p); x.translate(-0.6, -0.8); x.strokeStyle = '#2a1206'; x.lineWidth = g; x.stroke(p); x.restore(); };
@@ -24,7 +24,7 @@ const FIGURE: Record<Classe, Figura> = {
     for (const s of [1, -1]) { x.save(); x.translate(52, 47); x.rotate(s * 0.72); volume(x, P('M0 -40 Q7 -26 5.500 6 H-5.500 Q-7 -26 0 -40Z'), CHIARO, [-7, -40, 14, 46], { bordo: 1.7, lucido: 0.5 }); incidi(x, 'M0 -30 V2', 1.1); volume(x, P('M-11 5 Q0 1 11 5 L10 11 Q0 8 -10 11Z'), BRONZO, [-11, 3, 22, 8], { bordo: 1.4, lucido: 0.4 }); volume(x, P('M-3.500 10 H3.500 L3 28 H-3Z'), CUPO, [-3.5, 10, 7, 18], { bordo: 1.2 }); volume(x, P('M0 26 A5 5 0 1 0 .1 26Z M0 29 A2 2 0 1 1 -.1 29Z'), CHIARO, [-5, 26, 10, 10], { bordo: 1.1 }); x.restore(); }
   },
   // la lama tra due corna, con le ali di fiamma nera
-  shura: (x) => {
+  eclissario: (x) => {
     due(x, () => { volume(x, P('M44 62 Q15 60 10 30 Q8 16 17 7 Q16 28 30 38 Q40 44 46 46Z'), BRONZO, [8, 7, 38, 56], { bordo: 2.1, lucido: 0.35 }); incidi(x, 'M15 20 Q15 40 32 50', 1.3); for (const d of ['M22 32 L17 36', 'M28 38 L23 43', 'M35 43 L31 49']) incidi(x, d, 1.2); volume(x, P('M44 62 Q30 68 20 62 Q24 74 34 76 Q30 82 24 83 Q38 90 47 78Z'), CUPO, [20, 60, 27, 28], { bordo: 1.6, lucido: 0.2 }); });
     volume(x, P('M50 3 L59 20 L57 40 L60 46 L55 74 L50 95 L45 74 L40 46 L43 40 L41 20Z'), CHIARO, [40, 3, 20, 92], { bordo: 1.9, lucido: 0.5 }); incidi(x, 'M50 14 V84', 1.3); volume(x, P('M32 50 Q50 40 68 50 L64 58 Q50 50 36 58Z'), BRONZO, [32, 44, 36, 14], { bordo: 1.7, lucido: 0.4 }); volume(x, P('M50 43 L56 51 L50 60 L44 51Z'), M('#f0d0ff', '#9a4ae8', '#2c0a52'), [44, 43, 12, 17], { bordo: 1.4, lucido: 0.9 });
   },

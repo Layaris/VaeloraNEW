@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { preparaCaricatore, caricaModello } from '../src/grafica/carica.ts';
 
-type Tinta = { modello: string; colore: string; scala: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[]; attacchi?: string[] };
+type Tinta = { modello: string; colore: string; scala: number; /** 0-1: quanto si spegne il colore del pelo prima della tinta; chiaro: quanto si schiarisce */ grigio?: number; chiaro?: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[]; attacchi?: string[] };
 const par = new URLSearchParams(location.search); const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const nudo = par.has('nudo'); if (nudo) $('pannello').style.display = 'none';
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(nudo ? 1 : Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; document.body.append(r.domElement);
@@ -30,9 +30,13 @@ function velo(o: THREE.Object3D, acceso: boolean) {
   const vecchi: THREE.Object3D[] = [], corpi: THREE.SkinnedMesh[] = []; o.traverse((x) => { const m = x as THREE.SkinnedMesh; if (x.name === 'velo') vecchi.push(x); else if (m.isMesh && m.visible && !['pelo', 'bagliore', 'occhi'].includes((m.material as THREE.Material).name)) corpi.push(m); }); for (const x of vecchi) x.removeFromParent(); if (!acceso) return;
   for (const m of corpi) { const c = m.clone(); c.name = 'velo'; c.material = new THREE.MeshBasicMaterial({ colorWrite: false, side: (m.material as THREE.Material).side }); c.castShadow = c.receiveShadow = false; c.renderOrder = -1; m.parent!.add(c); }
 }
+/** Un pelo rosso moltiplicato per l'argento resta rosso: qui il colore della trama si spegne prima della tinta. */
+function spegni(m: THREE.MeshStandardMaterial, t?: Tinta) {
+  const g = t?.grigio ?? 0, c = t?.chiaro ?? 1; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tinta = diffuseColor; diffuseColor = vec4(1.);\n#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), ${g.toFixed(3)}) * ${c.toFixed(3)}; diffuseColor *= tinta;`); }; m.customProgramCacheKey = () => `spento${g}|${c}`; m.needsUpdate = true;
+}
 function applica(o: THREE.Object3D, t?: Tinta) {
   velo(o, false);
-  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; (m.material as THREE.Material).shadowSide = THREE.DoubleSide; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'pelo') { m.visible = (t?.opacita ?? 1) >= 1; sfuma(mt); } /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; (m.material as THREE.Material).shadowSide = THREE.DoubleSide; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'pelo') { m.visible = (t?.opacita ?? 1) >= 1; sfuma(mt); } /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); spegni(mt, t); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
   velo(o, (t?.opacita ?? 1) < 1);
 }
 /** Le ossa ingrandite cambiano la sagoma della variante: si applicano dopo ogni passo dell'animazione. */

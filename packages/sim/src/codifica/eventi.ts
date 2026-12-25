@@ -62,7 +62,7 @@ function cuoci(e: Exclude<Evento, { t: 'foto' }>): Pronto {
     case 'sparisce': s.u8(T.sparisce); s.var(e.id); s.u8(MOTIVI.indexOf(e.motivo)); return fine();
     case 'correggi': s.u8(T.correggi); s.var(e.n); s.pos(e.x, e.z); return fine();
     case 'eco': s.u8(T.eco); s.var(e.ms); s.var(e.ora * 1000); return fine();
-    case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0)); return fine();
+    case 'effetto': s.u8(T.effetto); s.var(e.su); nome(e.id); s.var(e.durata * 1000); s.u8((e.attivo ? 1 : 0) | (e.grado ? (GRADI.indexOf(e.grado) + 1) << 2 : 0) | (e.riuscito === undefined ? 0 : e.riuscito ? 64 : 32)); return fine();
   }
   const pezzi = e.t === 'appare' && pezziDi(e);
   if (pezzi) {                                                               // le stesse lettere di JSON.stringify, senza rifarle
@@ -125,7 +125,7 @@ export function creaDecodificatore() {
       case T.sparisce: { const id = l.var(); righe.delete(id); return { t: 'sparisce', id, motivo: da(MOTIVI, l.u8()) }; }
       case T.correggi: return { t: 'correggi', n: l.var(), ...l.pos() };
       case T.eco: return { t: 'eco', ms: l.var(), ora: l.var() / 1000 };
-      case T.effetto: { const su = l.var(), id = nome(), durata = l.var() / 1000, f = l.u8(); return { t: 'effetto', su, id, durata, attivo: !!(f & 1), ...(f >> 2 && { grado: da(GRADI, (f >> 2) - 1) }) }; }
+      case T.effetto: { const su = l.var(), id = nome(), durata = l.var() / 1000, f = l.u8(); return { t: 'effetto', su, id, durata, attivo: !!(f & 1), ...((f >> 2) & 7 && { grado: da(GRADI, ((f >> 2) & 7) - 1) }), ...(f >> 5 && { riuscito: f >> 5 === 2 }) }; }
       case T.json: {
         const e = conBorsa(JSON.parse(l.str(MASSIMO_TESTO)) as Evento, allarga);
         if (e.t === 'benvenuto') righe = new Map(); else if (e.t === 'appare') righe.set(e.e.id, daScheda(e.e));

@@ -33,7 +33,7 @@ Si gioca nel browser, su telefono Android e iPhone, su PC Windows, Mac e Linux, 
 | R6 | **Si parte da zero.** Il vecchio prototipo non si usa, non si cerca e non si mostra: a Daniele la sua grafica non piaceva. | D | nessun file o immagine vecchia nel progetto |
 | R7 | **Three.js + modelli Blender, multipiattaforma.** | D | - |
 | R8 | **Combattimento morbido, pensato per il PvP**, con abilità belle da vedere: ogni azione si può interrompere, i tasti anticipati restano in memoria, si schiva. | D | docs/04, prove di fluidità |
-| R9 | **Quattro classi iniziali: Guerriero, Ninja, Shura, Sciamana.** Ogni Via ha 5 abilità: 3 d'attacco e 2 di potenziamento, che crescono di grado C, B, A con 10 letture riuscite per grado. Una lettura può fallire (riesce 7 volte su 10 verso B, 5 su 10 verso A) e consuma il libro; passi e grado non scendono mai (25/12/2026). | D | `dati/classi.json` |
+| R9 | **Quattro classi iniziali: Guerriero, Ninja, Eclissario, Sciamana.** Ogni Via ha 5 abilità: 3 d'attacco e 2 di potenziamento, che crescono di grado C, B, A con 10 letture riuscite per grado. Una lettura può fallire (riesce 7 volte su 10 verso B, 5 su 10 verso A) e consuma il libro; passi e grado non scendono mai (25/12/2026). | D | `dati/classi.json` |
 | R10 | **60 fotogrammi al secondo su un telefono medio**, con qualità bassa, media, alta e ultra. | D | misure in docs/25 |
 | R11 | **Il server decide tutto** (danni, bottino, esperienza, scambi). Il gioco sul telefono chiede, non comanda. | D | docs/21 |
 | R12 | **Nel repository mai password, chiavi, token, segreti o dati finanziari personali.** Al massimo il nome di un segreto, mai il valore. | D | controllo automatico prima di ogni commit |

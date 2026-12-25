@@ -6,7 +6,7 @@ import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const v = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'dati', 'nomi-vietati.json'), 'utf8'));
 const parole = [...v.marchi, ...v.regniEcitta, ...v.personaggiEmostri, ...v.sistemi];
-const senzaCaso = new Set([...v.marchi, 'Alchimia', 'Alchimia del Dragone', 'Dragon Coin', 'Item Shop']);
+const senzaCaso = new Set([...v.marchi, 'Alchimia', 'Alchimia del Dragone', 'Shura', 'Dragon Coin', 'Item Shop']);
 const regole = parole.map((p) => [p, new RegExp(`(?<![\\p{L}\\d])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, senzaCaso.has(p) ? 'iu' : 'u')]);
 const TESTO = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.md', '.html', '.css', '.txt', '.py', '.yaml', '.yml', '.glsl', '.wgsl', '.svg']);
 const SALTA = new Set(['node_modules', '.git', 'dist', 'build', '.venv', 'nomi-vietati.json', 'controllo-nomi.mjs']);

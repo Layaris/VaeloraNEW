@@ -1,7 +1,7 @@
 // Bancarelle (docs/13.2): la mia, che si prepara e resta aperta 24 ore, e quella di un altro, da guardare per comprare.
 // Finché non si preme "Apri" la roba resta in borsa: quello che si prepara è solo un elenco qui.
 import type { Comando, Evento, Oggetto, StatoBancarella, Vendita } from '@vaelora/protocol';
-import { DATI, voceCatalogo } from '@vaelora/shared';
+import { DATI, inSpiazzo, spiazzi, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, decimali, el, haTesto, num, t } from '../dom.ts';
 import { iconaOggetto } from '../icone-oggetti.ts';
@@ -14,6 +14,7 @@ const B = DATI.commercio.bancarella, AMPLIA = DATI.commercio.ampliamento, QUOTA 
 type C = Omit<Extract<Comando, { t: 'bancarella' }>, 't' | 'op'>;
 const FOGLIO = `
 .bn{display:grid;gap:9u}.bn .capo-bn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8u 12u;align-items:center}.vi .bn input,.vi .bn-chiede input{height:38u;min-width:0;width:100%;box-sizing:border-box;padding:0 10u;font:700 17u 'Alegreya Sans',sans-serif;color:#ffe2a0;background:#17110c;border:1.5u solid #6e5a38;pointer-events:auto;user-select:text;-webkit-user-select:text}
+.spiazzo-bn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10u;align-items:center;padding:7u 10u;border:1.5u solid #8a6a34;background:#2a1c0cb0}.vi .spiazzo-bn .spiega{margin:0;color:#ffd98e}
 .bn .colori{display:flex;gap:5u}.vi .bn .colori button{width:30u;height:30u;border:2u solid #57482f;outline:1.5u solid #000}.vi .bn .colori .si{border-color:#ffe2a0;box-shadow:0 0 9u #ffcf7a}
 .bn .lista{display:grid;align-content:start;max-height:300u;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8a7450 #0000;touch-action:pan-y;border:1.5u solid #57482f;background:#0c0907a0;min-height:64u}
 .bn .riga-v{display:grid;grid-template-columns:44u minmax(0,1fr) auto auto;align-items:center;gap:2u 10u;padding:5u 8u;border-bottom:1u solid #3a2f20}.riga-v .mini-v{width:44u;height:52u;background:#0c0907;border:1.5u solid #6d5b3e;padding:2u;cursor:pointer}.riga-v .mini-v canvas{width:100%;height:100%;object-fit:contain}.riga-v .nome-v{font-weight:700;font-size:16.5u;line-height:1.12;overflow-wrap:anywhere}.riga-v small{display:block;font-weight:500;font-size:14.5u;color:#cdbf9f}
@@ -46,10 +47,21 @@ function quanto(f: Finestre, o: Oggetto, prima: { quanti: number; prezzo: number
   const via = f.domanda(titolo, el('div', 'bn-chiede', o.quanti > 1 && !soloPrezzo ? el('label', '', t('bancarella.quanti', { n: o.quanti }), q) : null, el('label', '', t('bancarella.prezzo'), p), dice), el('div', 'due', bottone(t('no'), () => via()), bottone(t(prima ? 'bancarella.cambia' : 'bancarella.metti'), ok, 'forte'))); p.focus();
 }
 
+/** m: due banchi non si montano più vicini di così (packages/sim, SPAZIO), con un poco di margine */ const LARGO = 3.6;
+/** il punto libero più vicino a me dentro uno spiazzo: ci si va col pulsante, senza cercarlo a mano */
+function postoLibero(cx: Contesto): { x: number; z: number } | null {
+  const io = cx.arch.enti.get(cx.arch.io); if (!io) return null; const png = [...cx.arch.enti.values()].filter((e) => e.e.tipo === 'png'); let m: { x: number; z: number } | null = null, d0 = Infinity;
+  for (const p of spiazzi(cx.arch.mappa)) for (let r = 0; r <= p.raggio - 1; r += 1.5) for (let k = 0; k < (r ? 12 : 1); k++) {
+    const x = p.x + Math.cos((k * Math.PI) / 6) * r, z = p.z + Math.sin((k * Math.PI) / 6) * r, d = Math.hypot(x - io.x, z - io.z); if (d < d0 && !png.some((e) => Math.hypot(e.x - x, e.z - z) < LARGO)) { d0 = d; m = { x, z }; }
+  }
+  return m;
+}
+/** quello che si sta preparando resta anche se si chiude la finestra per andare allo spiazzo */ let bozza: { uid: string; quanti: number; prezzo: number }[] = [], cartello = '';
 /** La mia bancarella */
 export const bancarella: Costruttore = (cx, f): Corpo => {
-  stile(); const nodo = el('div', 'bn mia'); let bozza: { uid: string; quanti: number; prezzo: number }[] = [], colore = cx.arch.stato?.bancarella?.colore ?? 0, minuto = 0; const scritta = el('input'), sbaglio = el('small', 'sbaglio'); scritta.maxLength = LETTERE; scritta.placeholder = t('bancarella.cartello'); scritta.value = cx.arch.stato?.bancarella?.scritta ?? '';
-  scritta.addEventListener('input', () => { if (scritta.value.trim()) { classe(scritta, 'no', false); sbaglio.textContent = ''; } });
+  stile(); const nodo = el('div', 'bn mia'); let colore = cx.arch.stato?.bancarella?.colore ?? 0, minuto = 0; const scritta = el('input'), sbaglio = el('small', 'sbaglio'); scritta.maxLength = LETTERE; scritta.placeholder = t('bancarella.cartello'); scritta.value = cartello || (cx.arch.stato?.bancarella?.scritta ?? '');
+  const fuori = () => { const io = cx.arch.enti.get(cx.arch.io); return !!io && !inSpiazzo(cx.arch.mappa, io); }; let eraFuori = fuori();
+  scritta.addEventListener('input', () => { cartello = scritta.value; if (scritta.value.trim()) { classe(scritta, 'no', false); sbaglio.textContent = ''; } });
   scritta.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') scritta.blur(); });
   /** i pezzi della borsa che si possono ancora mettere in vendita */
   function mie(tocca: (o: Oggetto) => void, messi: Set<string>) {
@@ -64,9 +76,10 @@ export const bancarella: Costruttore = (cx, f): Corpo => {
     const borsa = cx.arch.stato!.borsa, posti = cx.arch.stato!.bancarella?.posti ?? B.oggetti; bozza = bozza.filter((v) => borsa.some((o) => o?.uid === v.uid && !o.bloccato && o.quanti >= v.quanti));
     const colori = el('div', 'colori', ...B.colori.map((c, i) => { const b = el('button', i === colore ? 'si' : ''); b.style.background = `repeating-linear-gradient(90deg,${c} 0 34%,#efe4cc 34% 50%)`; b.ariaLabel = t('bancarella.colore', { n: i + 1 }); b.addEventListener('click', () => { colore = i; disegna(); }); return b; }));
     const righe = bozza.map((v) => { const o = borsa.find((x) => x?.uid === v.uid)!, vero = { ...o, quanti: v.quanti }; return riga(cx, f, { oggetto: vero, prezzo: v.prezzo }, false, bottone(t('bancarella.prezzo_corto'), () => quanto(f, o, v, false, (quanti, prezzo) => { v.quanti = quanti; v.prezzo = prezzo; disegna(); }), 'piccolo'), togli(() => { bozza = bozza.filter((x) => x !== v); disegna(); })); });
-    const apri = bottone(t('bancarella.apri', { n: B.ore }), () => { if (!scritta.value.trim()) { classe(scritta, 'no', true); sbaglio.textContent = t('bancarella.scritta_vuota'); return scritta.focus(); } chiedi(cx, { azione: 'apri', scritta: scritta.value.trim(), banco: 0, colore, merce: bozza.map((v) => ({ casella: casella(v.uid), quanti: v.quanti, prezzo: v.prezzo })) }, (e) => { if (e.ok) { bozza = []; cx.avviso(t('bancarella.aperta'), 'buono'); } }); }, 'forte'); apri.disabled = !bozza.length;
+    const apri = bottone(t('bancarella.apri', { n: B.ore }), () => { if (!scritta.value.trim()) { classe(scritta, 'no', true); sbaglio.textContent = t('bancarella.scritta_vuota'); return scritta.focus(); } chiedi(cx, { azione: 'apri', scritta: scritta.value.trim(), banco: 0, colore, merce: bozza.map((v) => ({ casella: casella(v.uid), quanti: v.quanti, prezzo: v.prezzo })) }, (e) => { if (e.ok) { bozza = []; cartello = ''; cx.avviso(t('bancarella.aperta'), 'buono'); } }); }, 'forte'); apri.disabled = !bozza.length || eraFuori;
+    const strada = eraFuori && el('div', 'spiazzo-bn', el('p', 'spiega', t('bancarella.fuori_spiazzo')), bottone(t('bancarella.vai_spiazzo'), () => { const p = postoLibero(cx); if (!p) return cx.avviso(t('bancarella.spiazzi_pieni'), 'cattivo'); cx.azione({ a: 'vai', ...p }); cx.avviso(t('mappa.vai')); }, 'piccolo'));
     nodo.replaceChildren(el('div', 'capo-bn', el('div', 'cartello-bn', scritta, sbaglio), el('div', 'tenda-bn', el('small', '', t('bancarella.colore_tenda')), colori)), el('div', 'meta-bn scorre prepara', el('div', 'scorre', el('div', 'conti-v', el('b', '', t('bancarella.in_vendita', { n: bozza.length, su: posti })), el('span', '', t('bancarella.tassa', { p: decimali(QUOTA * 100) }))), el('div', 'lista', ...(righe.length ? righe : [el('p', 'spiega', t('bancarella.scegli'))]))),
-      el('div', 'scorre', el('div', 'conti-v', el('b', '', t('finestra.borsa'))), mie((o) => { if (bozza.length >= posti) return cx.avviso(t('bancarella.piena'), 'cattivo'); quanto(f, o, null, false, (quanti, prezzo) => { bozza.push({ uid: o.uid, quanti, prezzo }); disegna(); }); }, new Set(bozza.map((v) => v.uid))))), el('div', 'fondo-v', apri));
+      el('div', 'scorre', el('div', 'conti-v', el('b', '', t('finestra.borsa'))), mie((o) => { if (bozza.length >= posti) return cx.avviso(t('bancarella.piena'), 'cattivo'); quanto(f, o, null, false, (quanti, prezzo) => { bozza.push({ uid: o.uid, quanti, prezzo }); disegna(); }); }, new Set(bozza.map((v) => v.uid))))), ...(strada ? [strada] : []), el('div', 'fondo-v', apri));
   }
   function resta(s: number) { return s >= 3600 ? t('bancarella.resta_ore', { n: Math.ceil(s / 3600) }) : t('bancarella.resta_minuti', { n: Math.max(1, Math.ceil(s / 60)) }); }
   function viva(b: StatoBancarella, aperta: boolean) {
@@ -77,7 +90,7 @@ export const bancarella: Costruttore = (cx, f): Corpo => {
       el('div', 'fondo-v', AMPLIA.aurei > 0 && b.posti < AMPLIA.oggetti && bottone(t('bancarella.amplia', { n: AMPLIA.oggetti, aurei: num(AMPLIA.aurei) }), () => chiedi(cx, { azione: 'amplia' })), aperta && bottone(t('bancarella.chiudi'), () => f.chiedi(t('bancarella.chiudi_sicuro'), t('bancarella.chiudi'), () => chiedi(cx, { azione: 'chiudi' }, (e) => { if (e.ok) { const n = (e.dati as { restano: number }).restano; cx.avviso(t(n ? 'bancarella.chiusa_restano' : 'bancarella.chiusa_tutto', { n }), n ? 'cattivo' : 'buono'); } })))));
   }
   function disegna() { const s = cx.arch.stato; if (!s) return; f.nascondiScheda(true); const giri = () => [...nodo.querySelectorAll('.lista,.mie,.scorre')], alti = giri().map((n) => n.scrollTop), b = s.bancarella, aperta = !!b && b.finoA > adesso(); minuto = Math.floor(adesso() / 60); if (b && (aperta || b.merce.length)) viva(b, aperta); else prepara(); giri().forEach((n, i) => { n.scrollTop = alti[i] ?? 0; }); const w = nodo.closest<HTMLElement>('.finestra'); if (w && !cx.tocco && w.offsetTop + w.offsetHeight > cx.radice.clientHeight - 78 * cx.u) f.disponi(); }
-  disegna(); return { titolo: t('bancarella.mia'), larga: cx.tocco ? 760 : 520, nodo, aggiorna(c) { if (c.has('borsa') || c.has('bancarella')) disegna(); }, ogni() { if (Math.floor(adesso() / 60) !== minuto && cx.arch.stato?.bancarella?.finoA) disegna(); } };
+  disegna(); return { titolo: t('bancarella.mia'), larga: cx.tocco ? 760 : 520, nodo, aggiorna(c) { if (c.has('borsa') || c.has('bancarella')) disegna(); }, ogni() { if (fuori() !== eraFuori) { eraFuori = !eraFuori; if (!cx.arch.stato?.bancarella?.finoA) disegna(); } if (Math.floor(adesso() / 60) !== minuto && cx.arch.stato?.bancarella?.finoA) disegna(); } };
 };
 
 type Vista = Extract<Evento, { t: 'bancarella' }>;

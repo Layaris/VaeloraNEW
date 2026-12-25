@@ -1,7 +1,7 @@
 // Interfaccia di gioco: ritratto, bersaglio, gruppo, minimappa, barra, chat, avvisi. Si riscrive solo quello che cambia.
 import type { CanaleChat, CosaMostrata, Evento, IdEntita } from '@vaelora/protocol';
-import { creaMedaglia } from './modo.ts';
-import { COSE, DATI, MOSTRI, PIETRE } from '@vaelora/shared';
+import { titoloFama, creaMedaglia } from './modo.ts';
+import { COSE, DATI, gradoFama, MOSTRI, PIETRE } from '@vaelora/shared';
 import type { VistaMondo } from '../contratti.ts';
 import type { Campo } from './archivio.ts';
 import { regnoMio } from './aura.ts';
@@ -20,7 +20,7 @@ import { alone, tela } from './pennello.ts';
 import { ritratto } from './ritratti.ts';
 import { rigaGesto } from './gesti.ts';
 import { missioniDi } from './segno-missione.ts';
-import { segno, type Pergamena } from './segni.ts';
+import { segno, type Pergamena, type Segnalato } from './segni.ts';
 
 const RIGHE_CHAT = 80, DURATA_AVVISO = 3, RICARICA_POZIONE = DATI.oggetti.consumabili.find((c) => 'ricarica' in c)?.ricarica ?? 8;
 export const COLORE_CANALE: Record<string, string> = { vicini: '#f1e7d3', gruppo: '#8fd8ff', compagnia: '#9fe08a', commercio: '#ffcf6a', regno: '#ff9a7a', sistema: '#d9a441', privato: '#e9a6ff' };
@@ -95,7 +95,7 @@ export function creaHud(cx: Contesto) {
   azione.addEventListener('click', () => interagisci());
   function interagisci() { if (!vicino) return cx.azione({ a: 'interagisci' }); if (vicino.tipo === 'giocatore') return cx.invia({ t: 'rialza', chi: vicino.id }); if (vicino.tipo === 'bottino') return cx.azione({ a: 'raccogli' }); if (COSE[vicino.modello]) return cx.invia({ t: 'interagisci', id: vicino.id }); cx.azione({ a: 'interagisci' }); if (parlaPer(arch, vicino.modello)) cx.apri('dialogo', vicino.modello); else if (vicino.modello === 'fabbro') cx.apri('fabbro'); else if (vicino.modello === 'custode') cx.apri('magazzino'); else if (NEGOZI.has(vicino.modello)) cx.apri('negozio', vicino.modello); else if (FINESTRE_DI[vicino.modello]) cx.apri(FINESTRE_DI[vicino.modello]!, vicino.modello); else if (vicino.modello === 'guardia_lontana') cx.apri('dialogo', vicino.modello); }
 
-  const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '';
+  const cambi = new Set<Campo>(); let borsaPrima: Map<string, number> | null = null, aureiPrima = -1, lento = 0, cartaId = '', /** la Fama già detta a chi gioca, e i punti messi da parte per la prossima riga */ famaVista: number | null = null, famaConto = 0;
   function effettiSu(nodo: HTMLElement, m: Map<string, { finoA: number; durata: number }>) {
     const vivi = [...m].filter(([, v]) => v.finoA > arch.ora).slice(0, 8); const firma = vivi.map(([k]) => k).join();
     if (nodo.dataset.f !== firma) { nodo.dataset.f = firma; nodo.replaceChildren(...vivi.map(([k]) => { const n = el('div', 'eff', copia(iconaAbilita(k, 64)), el('i', 'velo'), el('b')); n.title = NOME_ABILITA.get(k) ?? t('effetto.' + k); return n; })); }
@@ -107,9 +107,11 @@ export function creaHud(cx: Contesto) {
     const r = raggioMappa * s; mx.drawImage(c.tela, (x + c.lato / 2) * s - r, (z + c.lato / 2) * s - r, r * 2, r * 2, 0, 0, n, n);
     // cono della vista
     const a = Math.atan2(Math.cos(v.io.dirCamera), Math.sin(v.io.dirCamera)); mx.fillStyle = alone(mx, n / 2, n / 2, n * 0.36, '#fff6d088', '#fff6d000'); mx.beginPath(); mx.moveTo(n / 2, n / 2); mx.arc(n / 2, n / 2, n * 0.36, a - 0.6, a + 0.6); mx.fill();
-    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
+    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena | Segnalato = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
     const conMissione = missioniDi(arch);
     for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') { if (!conMissione.has(e.e.modello)) punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); } else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore') punto(e.x, e.z, '#e8f0ff', 4.4); }
+    // quello che segnala il famiglio: resta sul bordo anche da lontano, come le Pietre
+    for (const q of arch.segnalati()) punto(q.x, q.z, '', q.cosa === 'pietra' ? (cx.tocco ? 19 : 14) : cx.tocco ? 14 : 10, q.cosa);
     for (const g of arch.gruppo?.membri ?? []) if (g.id !== arch.io) punto(g.x, g.z, '', cx.tocco ? 13 : 9, 'gruppo');
     for (const p of c.mappa?.png ?? []) { const m = conMissione.get(p.id); if (m && (m !== 'alta' || Math.hypot(p.x - x, p.z - z) < raggioMappa)) punto(p.x, p.z, '', cx.tocco ? 19 : 14, m); } // chi ha una missione resta sul bordo anche da lontano, come un compagno
     mx.shadowColor = '#000'; mx.shadowBlur = 8; segno(mx, 'tu', n / 2, n / 2, cx.tocco ? 22 : 16, Math.PI - v.io.dir); mx.shadowBlur = 0;
@@ -124,7 +126,11 @@ export function creaHud(cx: Contesto) {
     if (uno('schivate')) { while (cariche.childElementCount < s.schivate.massimo) cariche.append(el('i')); [...cariche.children].forEach((k, i) => classe(k as HTMLElement, 'piena', i < s.schivate.cariche)); }
     if (uno('puntiCaratteristica')) classe(pulsanti.querySelector<HTMLElement>('.p-personaggio')!, 'nuovo', s.puntiCaratteristica > 0); if (uno('puntiAbilita')) classe(pulsanti.querySelector<HTMLElement>('.p-abilita')!, 'nuovo', s.puntiAbilita > 0);
     if (uno('aurei')) { if (aureiPrima >= 0 && s.aurei > aureiPrima) diarioRiga(copia(iconaOggetto('aurei', 1, 0, 32)), t('aurei', { n: num(s.aurei - aureiPrima) }), '#ffd977'); aureiPrima = s.aurei; }
-    if (uno('borsa')) { const ora = new Map<string, number>(); for (const o of s.borsa) if (o) ora.set(o.id + '|' + o.piu, (ora.get(o.id + '|' + o.piu) ?? 0) + o.quanti); if (borsaPrima && !cx.aperta('negozio') && !cx.aperta('fabbro') && !cx.aperta('personaggio') && !cx.aperta('borsa')) for (const o of s.borsa) if (o) { const k = o.id + '|' + o.piu, d = (ora.get(k) ?? 0) - (borsaPrima.get(k) ?? 0); if (d > 0) { diarioRiga(iconaDi(o.id, o.piu, 32), (d > 1 ? d + ' ' : '') + nomeOggetto(o), coloreRarita(o)); borsaPrima.set(k, ora.get(k)!); } } borsaPrima = ora; }
+    if (famaVista === null || uno('mappa')) famaVista = s.fama ?? 0;
+    if (uno('fama')) { // l'onore dai mostri si dice ogni dieci punti, il titolo nuovo sempre
+      const f = s.fama ?? 0, d = f - famaVista, prima = gradoFama(famaVista), g = gradoFama(f); famaVista = f; famaConto = d > 0 ? famaConto + d : 0; if (famaConto >= FAMA_OGNI) { diarioRiga(copia(simbolo('corona', 32)), t('diario.fama', { n: num(famaConto) }), '#cfe8a8'); famaConto = 0; }
+      if (g !== prima) avviso(t(g > prima ? 'fama.sali' : g < 0 ? 'fama.cattivo' : 'fama.scendi', { nome: titoloFama(s.regno, g) }), g > prima ? 'buono' : 'cattivo'); }
+    if (uno('borsa')) { const ora = new Map<string, number>(); for (const o of s.borsa) if (o) ora.set(o.id + '|' + o.piu, (ora.get(o.id + '|' + o.piu) ?? 0) + o.quanti); if (borsaPrima && !c.has('taschino') && !cx.aperta('negozio') && !cx.aperta('fabbro') && !cx.aperta('personaggio') && !cx.aperta('borsa')) for (const o of s.borsa) if (o) { const k = o.id + '|' + o.piu, d = (ora.get(k) ?? 0) - (borsaPrima.get(k) ?? 0); if (d > 0) { diarioRiga(iconaDi(o.id, o.piu, 32), (d > 1 ? d + ' ' : '') + nomeOggetto(o), coloreRarita(o)); borsaPrima.set(k, ora.get(k)!); } } borsaPrima = ora; }
     if (uno('missioni', 'cacciaFatta', 'livello', 'storia', 'incarichi') && arch.stato) { disegnaSeguite(); for (const x of trovato(arch.stato, trovati)) avviso(x, 'normale'); classe(pulsanti.querySelector<HTMLElement>('.p-missioni')!, 'nuovo', daPrendere(arch.stato) || daSeguire(arch).some((k) => k.storia && !k.passi.length) || (arch.stato.missioni ?? []).some((k) => k.pronta)); }
     if (uno('gruppo')) { const m = (arch.gruppo?.membri ?? []).filter((g) => g.id !== arch.io); if (righeGruppo.map((r) => r.id).join() !== m.map((g) => g.id).join()) { righeGruppo = m.map((g) => { const v = barra('vita'), q = barra('mana'), n = el('div', 'socio', el('div', 'volto', ritratto(g.classe, 'm')), el('span', 'nome'), el('b', 'lv'), v.n, q.n, el('div', 'corona', copia(simbolo('corona', 40)))); n.addEventListener('click', () => { cx.invia({ t: 'bersaglio', id: g.id }); }); return { id: g.id, n, v, m: q }; }); gruppo.replaceChildren(...righeGruppo.map((r) => r.n)); } m.forEach((g, i) => { const r = righeGruppo[i]; scrivi(r.n.children[1] as HTMLElement, g.nome); classe(r.n, 'guida', g.id === arch.gruppo!.capo); scrivi(r.n.children[2] as HTMLElement, String(g.livello)); r.v.metti(g.vita, 1, false); r.m.metti(g.mana, 1, false); classe(r.n, 'lontano', !g.vicino); }); }
     if (uno('invito')) { classe(invito, 'si', !!arch.invito); if (arch.invito) { const i = arch.invito, via = () => { arch.invito = null; classe(invito, 'si', false); }, si = el('button', 'bt forte', t('gruppo.accetta')), no = el('button', 'bt', t('gruppo.rifiuta')); si.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'accetta', chi: i.da }); via(); }); no.addEventListener('click', () => { cx.invia({ t: 'gruppo', azione: 'rifiuta', chi: i.da }); via(); }); invito.replaceChildren(el('p', '', t('gruppo.ti_invita', { nome: i.nome })), si, no); } }
@@ -145,7 +151,7 @@ export function creaHud(cx: Contesto) {
           else if (e.fase === 'ondata') avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
         case 'gesto': { const s = rigaGesto(cx, e); if (s) riga('vicini', '', s); break; }
-        case 'annuncio': { const s = t(e.chiave, e.valori && Object.fromEntries(Object.entries(e.valori).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v]))); if (haTesto(e.chiave)) { if (e.chiave !== 'eco_lasciata') avviso(s); /* quello lo dice la finestra della caduta */ riga('sistema', '', s); } break; }
+        case 'annuncio': { const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); const s = t(e.chiave, v); if (haTesto(e.chiave)) { if (e.chiave !== 'eco_lasciata') avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' ? 'buono' : undefined); /* quello lo dice la finestra della caduta */ riga('sistema', '', s); } break; }
       }
     },
     aggiorna(dt: number, v: VistaMondo) {
@@ -178,9 +184,11 @@ export function creaHud(cx: Contesto) {
     },
   };
 }
-/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
+/** le notizie che costano qualcosa a chi gioca */ const BRUTTI = new Set(['oggetto_perso', 'anello_spezzato', 'fama_persa', 'fama_aiuto']);
+/** ogni quanti punti di Fama si scrive una riga: più spesso riempirebbe lo schermo */ const FAMA_OGNI = 10;
+/** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', eclissario: 'lama_oscura', sciamana: 'bacchetta' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
-/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni' };
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli' };
 /** soldati e carro delle missioni: si vedono, ma non ci si fa niente */ const SOLO_DA_VEDERE = new Set(['soldato_borgo', 'carro']);
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si rialza un compagno, come nella simulazione */ const PORTATA_RIALZA = 3;

@@ -2,7 +2,7 @@
 // Tempo per passo (media, p95, massimo), eventi e byte al secondo per giocatore, con 1, 8, 50 giocatori finti sulla Valle vera.
 import { creaPartita, METE_VALLE } from '../../packages/sim/src/prove/partita.ts';
 import { creaCodificatore } from '../../packages/sim/src/codifica/index.ts';
-const secondi = +(process.argv[2] ?? 60), CLASSI = ['guerriero', 'ninja', 'shura', 'sciamana'];
+const secondi = +(process.argv[2] ?? 60), CLASSI = ['guerriero', 'ninja', 'eclissario', 'sciamana'];
 console.log(`Node ${process.version}, ${secondi} s simulati dopo 20 s di avvio. Un passo ogni 50 ms: sopra i 50 ms il server resta indietro.`);
 const righe = [];
 for (const n of [1, 8, 50, 100]) {

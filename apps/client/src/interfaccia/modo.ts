@@ -45,9 +45,9 @@ export function scelteModo(cx: Contesto, fatto?: () => void, /** affiancate, con
   return n;
 }
 /** titolo, punti e quanto manca al prossimo */
-export function schedaFama(s: StatoGiocatore): HTMLElement {
+export function schedaFama(s: StatoGiocatore, /** quanto si rischia */ altro: HTMLElement | null = null): HTMLElement {
   const f = s.fama ?? 0, g = gradoFama(f), S = DATI.regole.fama.soglie, manca = g < 0 ? -f - S[-g - 1] + 1 : g < S.length ? S[g] - f : 0, titolo = el('b', '', titoloFama(s.regno, g)); titolo.style.color = coloreFama(g);
-  return el('div', 'fama', titolo, el('span', '', t('fama.punti', { n: num(f) })), manca > 0 ? el('small', '', t('fama.prossimo', { nome: titoloFama(s.regno, g + 1), n: num(manca) })) : null);
+  return el('div', 'fama', titolo, el('span', '', t('fama.punti', { n: num(f) })), manca > 0 ? el('small', '', t('fama.prossimo', { nome: titoloFama(s.regno, g + 1), n: num(manca) })) : null, altro);
 }
 
 export function creaMedaglia(cx: Contesto) {

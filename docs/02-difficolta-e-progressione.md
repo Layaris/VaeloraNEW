@@ -64,10 +64,10 @@ Generata da `strumenti/bilanciamento.mjs`: si cambiano i dati e si rilancia, mai
 
 | Caratteristica | Che cosa dà |
 |---|---|
-| **Forza** | attacco di Guerriero, Ninja e Shura |
+| **Forza** | attacco di Guerriero, Ninja ed Eclissario |
 | **Destrezza** | attacco di Ninja (e in parte del Guerriero), critico +0,2% a punto, precisione |
 | **Vitalità** | vita massima e difesa |
-| **Intelligenza** | attacco di Sciamana e Shura, mana |
+| **Intelligenza** | attacco di Sciamana ed Eclissario, mana |
 
 - Distribuzione consigliata con un tocco, spiegata in una riga. Azzeramento gratis fino al livello 30, poi 2.000 Aurei per livello.
 - Al massimo livello si hanno 294 punti per 360 posti: bisogna scegliere.
@@ -99,7 +99,7 @@ Regola: nei primi 60 minuti mai più di 3 minuti senza una novità e mai più di
 ## 2.7 Cosa fare a ogni livello
 | Livelli | Dove | Attività principali | Si sblocca |
 |---|---|---|---|
-| 1-15 | Valle di Lumeria (Radura di Selvargenta) | cacce, storia, prime pietre | 5 Via, 10 prova di equitazione, 15 duelli e scambi al mercato |
+| 1-15 | Valle di Lumeria (Radura di Selvargenta) | cacce, storia, prime pietre | 1 scambi, bancarella e mercato, 5 Via, 10 prova di equitazione, 15 duelli |
 | 15-26 | Cedrombra, Tumuli, Gola delle Braci | Cripta, primi rari, Incisioni | 20 Comando e ricerche, 25 cavallo, Frammenti, grado B |
 | 24-36 | Colline di Aurelia (Boschi di Nyxhal) | Miniere, Rocca, prime incursioni | 30 fondare una Compagnia, quarto colpo di combo |
 | 32-46 | Terre di Confine | torri, PvP, Kharzul | 35 cavallo da viaggio, 45 grado A, famigli |

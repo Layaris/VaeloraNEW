@@ -11,7 +11,7 @@ export const FOTO_AL_SECONDO = 10;
 export const COMANDI_AL_SECONDO = 10;
 
 export type IdEntita = number;
-export type Classe = 'guerriero' | 'ninja' | 'shura' | 'sciamana';
+export type Classe = 'guerriero' | 'ninja' | 'eclissario' | 'sciamana';
 export type Regno = 'solenne' | 'umbrar';
 export type Rarita = 'comune' | 'fine' | 'raro' | 'leggendario';
 export type Vec2 = { x: number; z: number };
@@ -197,7 +197,7 @@ export type Evento =
   | { t: 'mossa'; chi: IdEntita; mossa: string; dir: number; durata: number; impatti: number[]; punto?: Vec2; bersaglio?: IdEntita; /** secondi in cui l'area resta a terra e ferisce, dopo l'ultimo impatto (varianti) */ resta?: number; /** grado dell'abilità, per il bagliore giusto anche sugli altri giocatori */ grado?: 'C' | 'B' | 'A' | 'S' }
   | { t: 'pericolo'; id: number; chi: IdEntita; forma: FormaPericolo; x: number; z: number; dir: number; durata: number }
   | { t: 'colpo'; /** 0 = non si sa chi: chi ha colpito è sotto il Velo della Notte */ da: IdEntita; a: IdEntita; danno: number; critico: boolean; tipo: 'normale' | 'abilita' | 'dot' | 'cura' | 'mancato'; vita: number; mossa?: string; spinta?: number; /** solo sul colpo che uccide: quanto valeva intero, da mostrare al posto di `danno` (che è la vita tolta davvero) */ pieno?: number }
-  | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean; /** grado dell'abilità che lo ha dato, se viene da un'abilità */ grado?: 'C' | 'B' | 'A' | 'S' }
+  | { t: 'effetto'; su: IdEntita; id: string; durata: number; attivo: boolean; /** grado dell'abilità che lo ha dato, se viene da un'abilità; per `lettura` il grado a cui porta */ grado?: 'C' | 'B' | 'A' | 'S'; /** solo per `lettura` (libro o Pietra del Ricordo): com'è andata, per chi è vicino */ riuscito?: boolean }
   | { t: 'caduto'; chi: IdEntita; da?: IdEntita }
   /** qualcuno fa un gesto; `con`: lo fanno in due, rivolti l'uno all'altro */
   | { t: 'gesto'; chi: IdEntita; id: string; con?: IdEntita }

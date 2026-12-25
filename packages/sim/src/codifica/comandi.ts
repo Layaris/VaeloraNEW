@@ -40,7 +40,7 @@ export const PULISCI = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2
 const nome = testo(16, /^\p{L}[\p{L}\p{N} '-]{1,15}$/u);
 export const nomeValido = (v: unknown): boolean => { try { nome(v); return true; } catch { return false; } };
 const FORME: Record<Exclude<Comando['t'], 'muovi' | 'attacca' | 'abilita' | 'schiva' | 'eco'>, Record<string, Campo>> = {
-  entra: { nome, classe: uno('guerriero', 'ninja', 'shura', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
+  entra: { nome, classe: uno('guerriero', 'ninja', 'eclissario', 'sciamana'), corpo: uno('m', 'f'), regno: uno('solenne', 'umbrar'), gettone: forse(testo(64, /^[\w-]{22,64}$/)) },
   bersaglio: { id: (v) => (v === null ? null : id(v)) }, raccogli: { id }, interagisci: { id },
   pozione: { tipo: uno('vita', 'mana') }, indossa: { casella }, togli: { posto }, sposta: { da: casella, a: casella }, butta: { casella, quanti }, blocca: { casella, si: vero }, ordina: {},
   usa: { op: codice, casella, su: forse(casella), cere: forse(lista(intero(0, 9), 4)), abilita: forse(codice), scelta: forse(testo(64)) }, rinnovo: { op: codice, nuove: vero }, dado: { id, scelta: uno('serve', 'vorrei', 'passo') },

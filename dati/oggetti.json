@@ -154,7 +154,7 @@
   {
    "tipo": "spada",
    "nome": "Spada",
-   "classi": "guerriero, shura"
+   "classi": "guerriero, eclissario"
   },
   {
    "tipo": "spadone",
@@ -174,7 +174,7 @@
   {
    "tipo": "lama_oscura",
    "nome": "Lama Oscura",
-   "classi": "shura"
+   "classi": "eclissario"
   },
   {
    "tipo": "bastone",
@@ -197,7 +197,7 @@
    "nome": "Tenuta"
   },
   {
-   "classe": "shura",
+   "classe": "eclissario",
    "nome": "Giaco Oscuro"
   },
   {

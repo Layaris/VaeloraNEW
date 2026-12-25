@@ -8,7 +8,7 @@ Come si legge: quello che è scritto "**già deciso**" lo ha detto lui e non si 
 |---|---|---|---|
 | 1 | Onore, morte e protezioni | B, poi A | sì |
 | 2 | Dove vale la modalità Libera | B | sì |
-| 3 | Famigli (pet) e fusione | A e B | sì, il primo |
+| 3 | Famigli (pet) e fusione. **Nel gioco**, mancano i modelli | A e B | sì, il primo |
 | 4 | Più mostri nella prima mappa | A e B | sì |
 | 5 | Le missioni della prima mappa | B, poi A | sì |
 | 6 | Libri: quanti ne servono per salire. **Nel gioco** | B | sì |
@@ -133,11 +133,9 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 ---
 
 ## 3. Famigli (pet) e fusione
-**DA APPROVARE (specie, numeri, livelli)** · Chi: B regole, dati e finestra; A modelli e animazioni
+**APPROVATO da Daniele il 25/12/2026** ("Sì, costruiscili così"), tranne 3 bis. **Fatto**: dati, regole, uova, fusione, finestra. Mancano: i modelli e l'Allevatrice sulla mappa (A); Nido, dungeon e Compagnia, quindi Lucertola, Lince e Draghetto ancora non si trovano; cibo e carattere, senza numeri. Dettagli scelti da chi ha costruito: `docs/29`, 41 · Chi: B regole, dati e finestra; A modelli e animazioni
 
 **Già deciso da Daniele**: uno solo alla volta; utilità diverse (esperienza, raccolta, attacco); gradi diversi, i rari difficili; fusione per averne più utilità in uno, **e se fallisce i famigli si perdono**; il primo, semplice, già dal 15 o 20; più avanti alcuni a tempo nel negozio.
-
-**Com'è adesso**: nei dati partono dal 45, la specie è solo estetica, bonus massimo 4%. Nel gioco niente.
 
 **Il primo: al livello 15 (consigliato), non 20.** Al 15 si aprono il combattimento tra giocatori e le zone nuove, e tra il cavallo in prestito (10) e quello proprio (25) non arriva niente di vivo al tuo fianco. Al 15 ci si arriva in circa 2 ore e mezza, al 20 in quasi 5.
 
@@ -170,13 +168,14 @@ Oggi, con la regola accesa nelle prove, vale chiunque ti abbia colpito fuori da 
 - Due utilità uguali non si sommano. I leggendari contano come 2 utilità.
 - **Se fallisce si perdono tutti e due.** Prima di confermare bisogna leggere i loro nomi e tenere premuto 2 secondi. Il Riccio della missione non si può fondere, così nessuno resta senza.
 
-**Tetti perché il gioco resti in equilibrio** (calcolati dalla curva di oggi, 813 ore in tutto)
+**Tetti perché il gioco resti in equilibrio** (ricalcolati il 25/12 con la curva fino al 100, 1.181 ore in tutto: `node strumenti/bilanciamento.mjs`)
 | Famiglio dal livello 30 al massimo | Ore totali |
 |---|---|
-| nessuno | 813 |
-| esperienza +5% | 775 |
-| esperienza +8% | 754 |
-| fuso, esperienza e attacco (6,4% + 6,4%) | 720 |
+| nessuno | 1.181 |
+| esperienza +5% | 1.126 (-4,7%) |
+| esperienza +8% | 1.095 (-7,3%) |
+| fuso, esperienza e attacco (6,4% + 6,4%) | 1.046 (-11,5%) |
+| il massimo possibile, al tetto di +15% | 1.025 (-13,2%) |
 
 - Tetto: **+8% per ogni utilità e mai più di +15% di velocità di caccia in tutto**. Per confronto, giocare in 2 vale già +18% e in 8 +69%.
 - **Contro i giocatori il famiglio non conta**: non li attacca e i suoi vantaggi si spengono. In arena sparisce. Così i duelli misurati in `docs/30` restano validi.
@@ -202,7 +201,7 @@ Tre stadi per ogni famiglio (stessa figura, proporzioni e particolari che cambia
 ---
 
 ## 4. Più mostri nella prima mappa
-**DA APPROVARE** · Chi: B dati e regole; A posti e modelli
+**APPROVATO il 25/12/2026** ("Sì, aggiungili"). Fatto: dati, nomi, comportamenti e 20 corpi (in attesa del revisore). Mancano: iena, predoni, bruti, e i branchi sulla mappa (tabella in `docs/PROMPT-PARTE-A.md`, 3 B) · Chi: B dati e regole; A posti e modelli
 
 **Com'è adesso**: 30 specie nei dati (26 nella Valle e 4 nella Cripta); nella mappa vera se ne vedono 5. Nell'altro gioco 58 ([Yongan](https://en-wiki.metin2.gameforge.com/index.php/Yongan)).
 **Proposta**: arrivare a **63**, aggiungendo 33 varianti nostre che riusano i corpi già fatti con taglia, colore, armi e comportamento diversi.
@@ -319,7 +318,7 @@ L'economia regge: il guadagno resta dentro il +50% previsto per oggetti e Pietre
 ---
 
 ## 8. Vendere e scambiare fin dall'inizio
-**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), in costruzione · Chi: B; A la bancarella
+**APPROVATO da Daniele il 25/12/2026** (scambio **e bancarella dal livello 1**. Il Saggio a 5 per 1 e il tetto dei conti nuovi NON sono stati approvati), nel gioco · Chi: B; A la bancarella
 
 **Com'è adesso**: lo scambio parte dal 15, le bancarelle sono previste più avanti e lontano dal Borgo. Ma i libri di altre classi cadono dal 5.
 **Proposta**: scambio dal **5**; bancarella nel Borgo dal **10**; il Saggio cambia **5** libri per 1 a scelta invece di 3, perché convenga prima cercare un altro giocatore. Contro i truffatori: tetto di 100.000 Aurei al giorno per i primi 3 giorni di un conto.
@@ -414,7 +413,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
 | 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
 | 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
-| 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)**; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
 
@@ -555,13 +554,13 @@ La parte scritta è nel gioco: menu sugli altri giocatori, equipaggiamento da gu
 ## 26. Bancarelle e mercato: quello che manca
 **DA APPROVARE** · Chi: B; A i banchi
 
-La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capitale, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
+La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco, la capitale e il Borgo, 24 ore anche da scollegati, 40 oggetti, cartello, colori, tassa del 5% (metà nell'Ora del Mercante a Porto Franco).
 
 | Che cosa manca | Com'è adesso | Proposta | Perché |
 |---|---|---|---|
 | quanto costa passare da 40 a **80 oggetti** | spento | 500.000 Aurei, una volta sola | circa due ore e mezza di caccia al livello 30 (STIMATO); si paga una volta e toglie Aurei dal gioco |
-| la bancarella **nel Borgo** (punto 8) | spenta: basta una riga nei dati | sì, in uno spiazzo segnato, non in tutta la zona sicura | senza un posto segnato coprirebbero il Fabbro e il portale |
-| da che livello | 15, come lo scambio | lo stesso livello dello scambio, qualunque sia | una regola sola da ricordare |
+| la bancarella **nel Borgo** (punto 8) | **approvata, nel gioco**: due spiazzi segnati sulla mappa, la piazza a sud (raggio 6 m) e il prato a ovest (10 m) | - | senza un posto segnato coprirebbero il Fabbro e il portale. Ci stanno circa 55 banchi per canale: con mille persone sono pochi, con la mappa da 1.024 metri serve uno spiazzo più largo |
+| da che livello | **1, come lo scambio (approvato)** | - | una regola sola da ricordare |
 | i **colori** delle stoffe | sei, scelti da noi: rosso, blu, verde, ocra, viola, panna | va bene così | docs/13.2 dice "scegli i colori", non quali |
 | quanto è lungo il **cartello** | 32 lettere, scelte da noi | va bene così | di più non si legge sopra il banco, soprattutto sul telefono |
 | quanti **banchi** diversi | uno, con sei colori delle stoffe | altri tre quando i modelli ci sono | docs/13.2 dice "scegli il banco", non quali |
@@ -569,7 +568,7 @@ La bancarella è nel gioco com'è scritta in docs/13.2: Porto Franco e la capita
 ### Cerca al mercato: costruito, cinque cose da confermare
 | Domanda | Com'è adesso | Proposta |
 |---|---|---|
-| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco e la capitale. **Nel Borgo no** | anche dal Borgo, appena si decide il punto 8 |
+| da dove si cerca ("da qualsiasi città", docs/13.2) | dagli stessi posti dove si apre una bancarella: Porto Franco, la capitale e, dal 25/12, tutto il Borgo | va bene così |
 | prezzo medio di che cosa | un pezzo dello stesso oggetto e dello stesso grado; rarità e Incisioni non contano | va bene così: con le Incisioni ogni pezzo è diverso e la media non direbbe niente |
 | roba dell'altro regno | si vede e si compra solo se la bancarella è a Porto Franco e anche chi compra è lì | va bene così: "l'unico posto dove i due regni commerciano" |
 | chi è in silenzio in chat | non può aprire una bancarella, perché il cartello è un testo. Quella già aperta resta | va bene così |
@@ -720,8 +719,8 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 ### Bancarella e mercato
 | Che cosa | Com'è adesso nel gioco |
 |---|---|
-| Bancarella | dal livello 15; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
-| Mercato | solo da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
+| Bancarella | dal livello 1, nel Borgo solo in due spiazzi; cartello di 32 lettere, 6 colori, 3 m tra i banchi, ultime 20 vendite |
+| Mercato | dal Borgo, da Porto Franco e dalla capitale; prezzo medio per oggetto e grado |
 
 ### Folla e canali
 | Che cosa | Com'è adesso nel gioco |
