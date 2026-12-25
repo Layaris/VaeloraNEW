@@ -50,7 +50,6 @@ def testiera(m, col, ricca=False):
         for _ in range(12):                                                            # la redine si tende da sola: liscia e mai dentro il collo
             pt[1:-1] = pt[1:-1] * .4 + (pt[:-2] + pt[2:]) * .3; d = PE.cam(pt); k = (d < .020) & (np.arange(21) > 1); pt[k] += PE.cam.normale(pt[k], .02) * (.020 - d[k])[:, None]; pt[0], pt[-1] = p0, fine
         m.di('cordone', col); corda(m, pt, .0075); m.nodo = 'testa'
-        if ricca: q = PE.fuori(c(.10, -.10), (s, 0, 0), .012); m.di('frangia', '#641d16'); m.tornio([(.010, 0), (.005, -.016), (.016, -.080)], 6, 'tela', q, tappo=False)
     if ricca: [borchia(m, PE.fuori(c(.045), (np.sin(a), 0, 0) + TU * np.cos(a), .007), .0095) for a in np.linspace(-1.2, 1.2, 7)]
     m.nodo = 'pelle'
 def sella(m, cuoio, scuro, ricca=False):

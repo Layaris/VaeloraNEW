@@ -14,7 +14,8 @@
     "prove": "vitest run",
     "scatta": "node tools/scatta.mjs",
     "controlli": "node --test strumenti/formule.test.mjs && node strumenti/bilanciamento.mjs && node strumenti/genera-tabelle.mjs --controlla && node strumenti/controllo-nomi.mjs apps packages content art && npm run peso",
-    "peso": "node tools/peso.mjs --controlla --qualita=bassa,media,alta"
+    "peso": "node tools/peso.mjs --controlla --qualita=bassa,media,alta",
+    "folla": "node tools/folla-limiti.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
