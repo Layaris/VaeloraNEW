@@ -9,8 +9,9 @@ from geo import *
 import vesti, sartoria, capelli, trama, disegni, studio
 from corpo import Corpo; from posa import *; from persone import SCHEDE
 NOMI = ['fabbro', 'mercante_generale', 'custode', 'maestro_armi', 'mercante_stoffe', 'guardia', 'mercante_armi', 'passante_a', 'passante_b']
-VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'barba_nera', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo', 'elmo', 'crine', 'paglia', 'pelle_fabbro'}
-DENS = dict(mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.15, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=4.2, capelli_grigi=4.2, capelli_tirati=2.9, capelli_tirati_grigi=2.9, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
+NUOVI = ['maestro_vie', 'capitano', 'saggio', 'stalliere']      # hanno un quadro loro: --solo maestro_vie,capitano,saggio,stalliere --lato 1536
+VOLTI = {'volto', 'mano', 'pelle', 'occhio', 'ciglia', 'capelli', 'capelli_grigi', 'capelli_tirati', 'capelli_tirati_grigi', 'capelli_crocchia', 'capelli_crocchia_grigi', 'chioma', 'chioma_grigia', 'barba_nera', 'barba_grigia', 'berretto', 'fascia_fronte', 'fascetta', 'fascetta_blu', 'oro_fine', 'bronzo', 'elmo', 'crine', 'paglia', 'pelle_fabbro'}
+DENS = dict(mano=1.35, pelle=1.0, barba_nera=1.9, occhio=3.4, pelle_fabbro=1.15, bavero_oro=1.35, bavero_custode=1.25, bavero_mercante=1.25, stivale=.7, scarpa=.7, suola=.45, calzoni=.55, giubba=.85, lino_bruno=.8, gonna_maestro=.9, capelli=4.2, capelli_grigi=4.2, capelli_tirati=2.9, capelli_tirati_grigi=2.9, capelli_crocchia=2.2, capelli_crocchia_grigi=2.2, fascetta=1., fascetta_blu=1., chioma=1.0, chioma_grigia=1.0, barba_grigia=1.9, pagina=1.7, lume=1.5, cristallo=1.6, mantello=.62, mantellina=.95, secchio=.9, copertina=.8, taglio=.5, foglia=.5, filo_paglia=.4, berretto=1.2, asta=.45, ferro=1., acciaio=1.2)
 
 # ------------------------------------------------------------------ dal triangolo al pixel
 def raster(X, tri, val, H, W, soglia=-.02):

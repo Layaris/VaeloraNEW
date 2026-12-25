@@ -208,3 +208,5 @@ def passante_b(c, pz):
         for k, (f, L, w) in enumerate(((1.08, .050, .0045), (1.18, .066, .0045))): z = l(f) + .022; d = V(math.sin(f) * s, -math.cos(f), 0); q = V(0, T.cy, z); b = q + d * raggio(T.t, q, d, maxd=.3); C.metti(b, d, d * .2 + V(0, .5, -1), L, w, V(0, .9, 0) - d * .3, k, .15, .4, 8, su=.003)
     C.chiudi(pz); return T
 TESTE = dict(guardia=guardia, mercante_armi=mercante_armi, passante_a=passante_a, passante_b=passante_b, fabbro=fabbro, mercante_generale=mercante_generale, custode=custode, maestro_armi=maestro_armi, mercante_stoffe=mercante_stoffe)
+import capelli_nuovi; TESTE.update(capelli_nuovi.TESTE)
+import capelli_mestieri; TESTE.update(capelli_mestieri.TESTE, soldato_borgo=guardia)

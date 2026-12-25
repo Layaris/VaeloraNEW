@@ -30,6 +30,9 @@ def pesi_corpo(c, p, solo=None, giri=2):
                 if not f_.any(): break
                 for k in w: w[k][f_] = (np.bincount(a[:, 0], w[k][a[:, 1]] * ok[a[:, 1]], len(p.v)) / np.maximum(n_, 1))[f_]
                 ok = ok | f_
+            if ok.any() and not ok.all():      # un pezzetto staccato tutto lontano da quelle ossa: prende i pesi del punto buono più vicino
+                b_, n_ = np.where(ok)[0], np.where(~ok)[0]; q = b_[((p.v[n_][:, None] - p.v[b_][None]) ** 2).sum(-1).argmin(1)]
+                for k in w: w[k][n_] = w[k][q]
     if giri:
         a = np.array([(q[i], q[(i+1) % len(q)]) for q in p.f for i in range(len(q))]); a = np.vstack([a, a[:, ::-1]]); g = np.maximum(np.bincount(a[:, 0], minlength=len(p.v)), 1)
         for k in w:
