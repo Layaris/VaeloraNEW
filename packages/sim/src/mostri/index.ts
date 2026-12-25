@@ -378,8 +378,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
     passo(dt) {
       svegli = []; turni.clear();
       for (const e of tutti) {
+        const ia = mente(e); if (ia.stato === 'dorme' && (m.passo + e.id) % CONTROLLO_SONNO) continue;   // chi dorme si guarda solo al suo turno: nella valle grande sono quasi tutti
         if (m.entita.get(e.id) !== e) { tutti.delete(e); continue; }
-        const ia = mente(e);
         if (!e.morto && (m.passo + e.id) % CONTROLLO_SONNO === 0) {
           let vicino = false;
           for (const g of m.giocatori.values()) if ((g.x - e.x) ** 2 + (g.z - e.z) ** 2 <= SONNO * SONNO) { vicino = true; break; }
