@@ -125,7 +125,7 @@ export class Personaggio {
     }
     for (const l of this.livelli) for (const m of l) m.castShadow = false;
     for (const l of [...this.livelli, this.ombra]) for (const m of l) { m.frustumCulled = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2.4); }
-    this.corredo = { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, 1.5 * PIATTO], tocca: TOCCA_TERRA }; this.metti();
+    this.corredo = { nome: 'sciabola', arma: modello.arma, clip: modello.clip, mosse: MOSSE, piatto: [PIATTO, -PIATTO, 0, -1.22], tocca: TOCCA_TERRA }; this.metti();
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });
@@ -143,7 +143,8 @@ export class Personaggio {
   private base0: Corredo | null = null;
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
   cambia(c: Corredo) {
-    if (c.nome === this.corredo.nome) return; this.voluto = c.nome; for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.arco = 0;
+    if (c.nome === this.corredo.nome) return; this.voluto = c.nome; const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
+    this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
     if (this.corso) { this.corso.scala = this.corso.durata / c.mosse[this.corso.nome].durata; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
   }
   /** i movimenti del corredo sul nostro scheletro; si preparano una volta sola */
@@ -273,7 +274,7 @@ export class Personaggio {
   /** Arma a due mani: qualunque cosa sia successa al disegno (inerzia, scosse, piani in pendenza) il pugno sinistro finisce sull'elsa, sotto il destro. Si muovono solo braccio e avambraccio; la mano gira quel poco che serve per stringerla. */
   private tiene = 1; private braccio: Piede | null = null;
   private manoSinistra(dt: number) {
-    const e = this.corredo.elsa, c = this.corso, dx = this.ossa.get('presa_r'), sx = this.ossa.get('presa_l'), mano = this.ossa.get('hand_l'); if (!e || !dx || !sx || !mano) return; const dati = c && this.corredo.mosse[c.nome], u = c && dati ? c.t / c.durata * dati.durata : 0, sola = dati?.sola && u > dati.sola[0] && u < dati.sola[1]; this.tiene += ((sola ? 0 : 1) - this.tiene) * (1 - Math.exp(-(sola ? 14 : 9) * dt)); if (!sola && this.tiene > 0.995) this.tiene = 1; if (this.tiene < 0.01) return;
+    const e = this.corredo.elsa, c = this.corso, dx = this.ossa.get('presa_r'), sx = this.ossa.get('presa_l'), mano = this.ossa.get('hand_l'); if (!e || !dx || !sx || !mano) return; const dati = c && this.corredo.mosse[c.nome], u = c && dati ? c.t / c.durata * dati.durata : 0, sola = dati?.sola && u > dati.sola[0] && u < dati.sola[1]; this.tiene += ((sola ? 0 : 1) - this.tiene) * (1 - Math.exp(-(sola ? 14 : 4) * dt)); if (!sola && this.tiene > 0.98) this.tiene = 1; if (this.tiene < 0.01) return;
     const asse = v2.set(0, 1, 0).applyQuaternion(dx.getWorldQuaternion(qa)), suo = v3.set(0, 1, 0).applyQuaternion(sx.getWorldQuaternion(qb)); qd.setFromUnitVectors(suo, asse); if (this.tiene < 1) qd.slerp(qc.identity(), 1 - this.tiene);
     mano.getWorldQuaternion(qb).premultiply(qd); mano.parent!.getWorldQuaternion(qa); mano.quaternion.copy(qa.invert()).multiply(qb); mano.updateMatrixWorld(true);
     const m = new THREE.Vector3().setFromMatrixPosition(mano.matrixWorld), pugno = v4.setFromMatrixPosition(sx.matrixWorld), meta = v5.setFromMatrixPosition(dx.matrixWorld).addScaledVector(asse, -e).sub(pugno).multiplyScalar(this.tiene).add(m);
