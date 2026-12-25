@@ -59,6 +59,41 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 
 **B. Mostri e Pietre fino al 26.** Con la mappa di oggi si finiscono solo le prime 4 Cacce su 26, perché mancano i branchi. La valle è larga 512 metri: per i livelli 1-26 i documenti ne vogliono circa 1.024, con Cedrombra, i Tumuli, la Gola, il lago e la Cripta. Servono 30-40 branchi, 14 punti per le Pietre (oggi 4) e i punti `covi`. Ho approvato **63 specie**: l'elenco con zone e livelli è in `docs/35`, punto 4, e la B lo mette in `dati/mostri.json`. Come distribuirle: prati e boschi 1-13, Cedrombra 14-18, Tumuli 17-22, Gola delle Braci 22-26, la Cripta come dungeon. I 9 con un nome proprio vogliono un posto riconoscibile e uno solo per volta. I corpi di mostri, varianti, iene, predoni e bruti li fa la B: tu metti i `branchi`.
 
+**Tabella pronta dei branchi (B, 25/12/2026).** In grassetto le specie nuove; dopo il nome il livello, poi (branchi × quanti per branco). In tutto 51 branchi e circa 226 mostri, più i 12 posti con un nome sotto. I numeri dei branchi li ha scelti la B: si possono spostare, non togliere specie.
+
+| Zona | Branchi |
+|---|---|
+| Prati e boschi (1-14) | `volpe_rossa` 1 (2×6); `volpe_famelica` 2 (1×6); `cinghiale` 3 (1×6); **`volpe_nerofumo`** 4 (1×5); **`lupo_smagrito`** 4 (1×4); `lupo_grigio` 5 (1×6); **`cinghiale_fango`** 5 (1×5); `cinghiale_zannuto` 6 (1×4); `lupo_famelico` 7 (1×7); **`scrofa`** 7 (1×3); `orso_bruno` 8 (1×3); **`volpe_argento`** 8 (1×3); **`capobranco_grigio`** 8 (1×2); `lupo_nero` 9 (1×6); **`lupo_criniera_rossa`** 9 (1×5); **`orso_miele`** 9 (1×3); `orso_famelico` 10 (1×3); `lupo_maledetto` 11 (1×5); **`orso_rocce`** 11 (1×3); `ossuto_errante` 12 (1×6); `arciere_osso` 13 (1×4); `guardiano_osso` 14 (1×4) |
+| Cedrombra (15-19) | `predone_bosco` 15 (2×5); **`lupo_cedrombra`** 15 (1×5); **`predone_rete`** 15 (1×4); `predone_arciere` 16 (1×4); `lupo_ombra` 16 (1×5); **`predone_esploratore`** 16 (1×3); **`orso_ombroso`** 17 (1×3); **`predone_portatorcia`** 17 (1×4); `bruto_predoni` 18 (1×3); **`vedetta_predoni`** 18 (1×3) |
+| Tumuli (18-22) | `ossuto_tumuli` 18 (2×6); **`ossuto_scavatore`** 18 (1×5); **`ossuto_lanciere`** 19 (1×5); `lupo_spettrale` 20 (1×5); **`arciere_tumuli`** 20 (1×4); **`ossuto_portastendardo`** 21 (1×2); `sentinella_tumuli` 22 (1×4) |
+| Gola delle Braci (22-26) | `predone_cremisi` 22 (2×5); **`predone_fuochista`** 23 (1×4); **`iena_cinerea`** 23 (1×6); `iena_braci` 24 (1×5); **`bruto_cremisi`** 24 (1×3); **`iena_ridente`** 25 (1×5); **`arciere_cremisi`** 25 (1×4); `spaccaossa` 26 (1×3) |
+
+| Con un nome (`unico: true`, `quanti: 1`) | Dove metterlo perché si riconosca |
+|---|---|
+| **`codamozza`** 6 | ai margini dei prati, accanto a una trappola vuota con un pezzo di corda |
+| **`vecchio_grugno`** 9 | una buca di fango con alberi scorticati |
+| `vecchio_squarcio` 10 | davanti alla sua tana |
+| **`orecchio_mozzo`** 12 | una radura con ossa, al confine con Cedrombra |
+| **`madre_orsa`** 13 | una quercia vecchia con nastri rossi e tavolette, come quelle che porta al collo |
+| `lupo_alfa` 15 | una roccia alta in fondo ai prati |
+| **`nerina`** 17, **`gobbo_martello`** 18, `varro` 19 | campo dei predoni: un tetto, la fucina, la tenda grande |
+| **`portatore_campana`** 21 | un cerchio di pietre in cima ai Tumuli |
+| **`morso_brace`** 25, **`ramiro`** 26 | la tana delle iene; il campo cremisi |
+
+- **Non mettere** `cinghialetto`: nasce da solo con la `scrofa` (3 piccoli per ognuna). Lo stesso per i lupi del `capobranco_grigio`, gli ossuti dell'`ossuto_portastendardo` e le iene di `morso_brace`: lascia spazio attorno.
+- Attaccano di sorpresa solo da vicino: `lupo_cedrombra` e `orso_ombroso` vanno tra gli alberi. `vedetta_predoni` su un'altura. `volpe_rossa`, `volpe_nerofumo`, `scrofa` e `orso_miele` non attaccano per primi.
+- La Cripta resta com'è: `ossuto_cripta`, `arciere_cripta`, `custode_cripta`, `re_sepolto`.
+- **Quando un branco è sulla mappa, dillo alla B**: toglie `daPosare: true` in `dati/mostri.json` e le Cacce cominciano a chiederlo.
+
+**Corpi: a che punto siamo.** Pronti i 20 che usano lupo, volpe, cinghiale, orso e scheletro, con tre livelli di dettaglio. **Mancano iena, predoni e bruti** (13 specie nuove e quelle che già c'erano con `modelloBase` `umano` o `iena`): sono il prossimo lavoro della B. Finché non ci sono, in `apps/client/src/gioco/creatura.ts` il mostro non si disegna. Rimedio di una riga, da mettere in `crea`: se `caricaModello` di `${base}.glb` fallisce, prova con `{ iena: 'lupo', umano: 'scheletro' }[base] ?? 'lupo'`.
+
+**Da aggiungere in `creatura.ts`, altrimenti la Volpe d'Argento resta rossiccia.** `tinte.json` ha due campi nuovi, facoltativi: `grigio` (0-1, quanto si spegne il colore del pelo) e `chiaro` (di quanto si schiarisce). Moltiplicare un pelo rosso per l'argento dà ancora rosso. In `interface Tinta` aggiungi `grigio?: number; chiaro?: number`, e in `vesti()`, subito dopo `n.color.set(t.colore)`:
+
+```ts
+if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tinta = diffuseColor; diffuseColor = vec4(1.);\n#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), ${g.toFixed(3)}) * ${c.toFixed(3)}; diffuseColor *= tinta;`); }; n.customProgramCacheKey = () => `spento${g}|${c}`; }
+```
+`contorno(n)` viene dopo e si somma da solo. La stessa cosa è già nella pagina di prova `apps/client/prove-b/mostri.html`.
+
 **B bis. Mestieri: dove.** Lago con riva calma e pescatore; vene di rame, argento e ferro nero nei Tumuli e nella Gola; 5 erbe sparse nei boschi; due o tre falò. Identificativi e distanze esatti li scrive la B in fondo a `docs/CONTRATTI.md`. Livelli: pesca 10, erbe 15, miniera 20.
 
 **C. Comandi nella scena.** Toccare o cliccare un nemico per attaccarlo e seguirlo; cliccare il terreno per camminarci.
