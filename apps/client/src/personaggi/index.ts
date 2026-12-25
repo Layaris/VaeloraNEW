@@ -11,6 +11,7 @@ import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { Molle } from './molle';
 import { Passaggio } from './passaggio.ts';
 export { conFattezze } from './fattezze.ts';
+import { caricaTagli } from './tagli.ts';
 import type { Fattezze } from '@vaelora/protocol';
 import { regnoDi } from './regno.ts';
 import { aspettoDi, Guardaroba, haPesante } from './vesti.ts';
@@ -34,7 +35,7 @@ export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vic
   let p = pronti.get(id);
   if (!p) {
     const due = id === 'ninja' || id === 'ninja_f' ? import('./mosse-pugnali').then((d) => d.MOSSE_PUGNALI) : null;
-    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
+    p = Promise.all([arrivaCorpo(DOVE, id, MOSSE_DI[id], due ? 'pugnali' : 'sciabola', vicino, rifinisci), due, caricaTagli(id, DOVE)]).then(([a, mosse]) => { const base = mosse ? monta(a.arma, a.mosse, mosse, 'pugnali') : undefined; return { id, livelli: a.livelli, arma: a.arma, clip: base?.clip ?? dividi(a.mosse), base, attende: a.attende, subito: a.subito }; });
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;

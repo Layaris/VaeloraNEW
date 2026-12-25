@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector
 from geo import *
-import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura
+import corpo, vestiti, busto, gambe, capelli, trama, disegni, pittura, tagli
 
 def rasterizza(pezzi, lato):
     """Per ogni pezzo: posizione 3D di ogni pixel del suo rettangolo e maschera, più un margine riempito."""
@@ -131,7 +131,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; opt = {a[i][2:]: a[i + 1] for i in range(2, len(a) - 1, 2)}; dati, lav = a[0], a[1]; os.makedirs(lav, exist_ok=True); lato = int(opt.get('lato', 2048)); t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True); c, ao, pz = costruisci(dati); T = lambda p: sum(len(q) - 2 for q in p.f)
     print('geometria', round(time.time() - t0, 1), 's; triangoli', sum(map(T, pz)), 'ossa', len(ao.data.bones)); print({p.nome: T(p) for p in pz if T(p) > 500})
-    k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); rasterizza(pz, lato); C, Nn, ORM, A = dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
+    k = impacchetta(pz, lato); print('densità', round(k / 100, 2), 'pixel/cm'); tagli.rettangoli(pz, lato, lav); rasterizza(pz, lato); C, Nn, ORM, A = dipingi(pz, c, lato); print('pittura', round(time.time() - t0, 1), 's')
     bc = imm('guerriero_bc', np.dstack([C, A]), lav, True); n = imm('guerriero_n', Nn * .5 + .5, lav, False); orm = imm('guerriero_orm', ORM, lav, False); mats = [materiale('guerriero', bc, n, orm, False), materiale('guerriero_stoffe', bc, n, orm, True)]; ob = mesh('guerriero', pz, lato, ao, mats)
     na = int(opt.get('ao', 32)); ob.data.uv_layers.active = ob.data.uv_layers['cottura']
     if na:
@@ -143,5 +143,5 @@ if __name__ == '__main__':
             if p.gemello is None and p.mat in ('capelli', 'massa'): x, y, w, h = p.rett; ORM[y:y + h, x:x + w, 0] = 1 - .16 * (1 - ORM[y:y + h, x:x + w, 0])      # fra le ciocche passa luce: senza, all'ombra i capelli sono una macchia nera
         for m in mats: m.node_tree.nodes.remove(m.node_tree.nodes.active)
         Image.fromarray((np.clip(ORM, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(lav, 'guerriero_orm.png')); orm.reload(); print('occlusione', round(time.time() - t0, 1), 's')
-    ob.data.uv_layers.remove(ob.data.uv_layers['cottura'])
+    ob.data.uv_layers.remove(ob.data.uv_layers['cottura']); tagli.aggiungi(sys.modules['__main__'], capelli.tagli(c, bvh_pezzi(*[p for p in pz if p.nome in ('gilet', 'corpetto', 'bavero_l', 'bavero_r', 'emblema', 'giromanica_l', 'giromanica_r')])), pz, lato, ao, mats, 'corda')
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(lav), 'guerriero.blend'))
