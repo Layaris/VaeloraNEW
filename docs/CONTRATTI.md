@@ -135,7 +135,7 @@ Regole da sapere per chi disegna:
 - **Zone**: va bene `zone: [{ id, nome, livelli, x, z, raggio, libera }]` con gli id `prati`, `cedrombra`, `tumuli`, `braci`, `lago`, `cripta`. Il campo è in `MappaSim`. `libera: false` = prato dei principianti. `caricaMappa` le usa già: appena le scrivi, i prati si prendono da lì; prima nascono dai branchi (`pratiDi`).
 - **Covi**: `covi: [{ x, z, raggio, mostri: [id...], quanti, elite?: id }]`. I mostri si dispongono a squadre di 5, tutto ricompare in 3 minuti. Raggio consigliato 14-18 metri, 15-25 mostri, terreno piano e senza ostacoli dentro.
 - **Pesca, vene, erbe, falò**: `acque: [{ x, z, ambiente: 'lago' }]` (punti di riva a non più di 2 metri dall'acqua), `vene` ed `erbe: [{ cosa, x, z, raggio, quante }]`, `falo: [{ x, z }]`. Identificativi e quantità: li aggiunge qui sotto l'agente dei mestieri.
-- **Luoghi delle missioni** (tracce, galline, orti, carro, tumulo, posto di guardia): li aggiunge qui sotto chi fa le missioni.
+- **Luoghi delle missioni**: tabella qui sotto, campo `luoghi` della mappa.
 - **Nido**: è una persona della mappa, `allevatrice`, con il nido come decorazione accanto: nessun dato in più.
 - **Famiglio**: c'è già in `SchedaEntita.famiglio` (specie, stadio, segni delle utilità, nome, paura). Classe in `modello`, corpo in `corpo: 'm' | 'f'`.
 - Il campo del libro riuscito o fallito per i vicini, e quello dell'oggetto caduto (chi lo raccoglie e fino a quando), arrivano con questo giro.
@@ -164,3 +164,25 @@ Regole da sapere per chi disegna:
 - **Controllo già pronto**: `npx vitest run packages/sim/src/mestieri/luoghi.test.ts` legge la mappa vera appena ha `acque` o `vene` e dice quale punto non va.
 - **Per provare subito nella valle di oggi (512 metri)**: coordinate pronte e controllate in `dati/proposte/luoghi-mestieri.json`.
 - Se la mappa ha `acque` ma non tutto il resto, il controllo fallisce: meglio aggiungere tutto insieme.
+
+**Luoghi delle missioni: identificativi, quantità e distanze (B ad A, 25/12/2026)**. In `valle_lumeria.json`: `luoghi: [{ id, x, z, raggio }]`. Più righe con lo stesso `id` = più punti della stessa missione. Il terreno al centro deve essere raggiungibile a piedi e libero per almeno 2 metri. Finché un luogo manca, la sua missione non si mostra: si possono aggiungere uno alla volta.
+
+| `id` | Punti | `raggio` | Dove, dal Borgo (0, 0) | Che cosa disegnare | Missione (livello) |
+|---|---|---|---|---|---|
+| `gallina` | 3 | 2 | `prati`, 40-90 m, lontano dai mostri | niente: le galline sono entità, modello `gallina_nera` | La gallina nera (2) |
+| `manichini` | 5 | 1,5 | nel Borgo, attorno al Maestro d'Armi | cortile con lo spazio per girarci attorno; i manichini sono entità, modello `manichino` | Un manico nuovo (4) |
+| `orti` | 1 | 18 | `prati`, 70-120 m, accanto a un branco di cinghiali | orto recintato, con un lato rotto | Campi sicuri (7) |
+| `posto_guardia` | 1 | 6 | sulla strada per `cedrombra`, 200-280 m | torretta o tenda con una bandiera; ci sta la persona `guardia_lontana` | La lettera (9) |
+| `traccia_pastore` | 3, in ordine | 3 | dal bordo dei `prati` verso `cedrombra`, 40-70 m l'una dall'altra | impronte, un cappello, un cane di pezza: una cosa diversa per punto | Il pastore scomparso (11) |
+| `bastone_pastore` | 1 | 3 | 30-60 m dopo l'ultima traccia, in un luogo riparato | un bastone piantato a terra | Il pastore scomparso (11) |
+| `strada_carro` | 6-12, in ordine | 4 | dal portale al bordo di `cedrombra`, un punto ogni 40 m al massimo | strada larga 4 m, pendenza sotto 0,3; il carro è un'entità, modello `carro` | La strada per Cedrombra (15) |
+| `prova_via` | 1 | 10 | nel Borgo o appena fuori, vicino al Maestro delle Vie | spiazzo tondo e piano, senza ostacoli | La prova della Via (20) |
+| `tumulo_aperto` | 1 | 5 | `tumuli`, lontano dai covi | un tumulo con la lastra spostata | Una bara vuota (20) |
+| `porta_cripta` | 1 | 4 | `cripta` | la scala che scende | Le scale della Cripta (20) |
+
+- Non servono luoghi per: soldati alla prima Pietra e aiuto contro il Lupo Alfa (li fa nascere la simulazione lì vicino), ceppi bruciati (nascono attorno ai punti `pietre`), pelli, ossa, faretre e resina (li lasciano i mostri o le Pietre).
+- Serve un punto `pietre` raggiungibile al livello 5 (entro 150 m, con mostri fino al 6 attorno) e un branco di `lupo_alfa` con `unico: true` ai margini dei `prati`.
+- Persona in più: `guardia_lontana`, vicino a `posto_guardia`.
+- Disegnare: modelli nuovi `gallina_nera`, `manichino`, `carro` e due soldati (`soldato_borgo`). Finché mancano devono vedersi lo stesso con un corpo qualsiasi.
+- **Classi e nome**: "Shura" diventa **"Eclissario"** (due arti: ombra e magia bianca). Cambia anche l'identificativo, da `shura` a `eclissario`, dappertutto in una volta sola: lo fa la B e qui sotto scrive quando è nel ramo. Fino ad allora usa ancora `shura`.
+- **Solo Solenne**: per ora si creano personaggi soltanto di Solenne; il codice di Umbrar resta, spento.

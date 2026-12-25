@@ -348,6 +348,7 @@ export interface MappaSim {
   pietre: { x: number; z: number }[];
   /** luoghi per i gruppi (docs/30.6): mostri fitti e un'élite, tutto ricompare in 3 minuti */
   covi?: { x: number; z: number; raggio: number; mostri: string[]; quanti: number; elite?: string }[];
+  /** posti delle missioni: chi ci arriva entro `raggio` c'è. Elenco degli id in docs/CONTRATTI.md; più punti con lo stesso id = più cose da trovare, nell'ordine scritto se è una strada */ luoghi?: { id: string; x: number; z: number; raggio: number }[];
   nascita: { x: number; z: number; dir: number };
   /** punti di riva da cui si pesca (docs/14.3); ambiente: 'lago', 'fiume', 'mare'... */ acque?: { x: number; z: number; ambiente: string }[];
   /** zone con vene o erbe: ne tengono `quante` insieme, che si consumano e ricompaiono altrove nella stessa zona. cosa: id di dati/mestieri.json */ vene?: { cosa: string; x: number; z: number; raggio: number; quante: number }[]; erbe?: { cosa: string; x: number; z: number; raggio: number; quante: number }[];
