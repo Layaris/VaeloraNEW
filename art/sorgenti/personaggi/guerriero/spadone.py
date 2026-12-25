@@ -11,7 +11,7 @@ RITMI = dict(attacco1=(.55, .40), attacco2=(.55, .40), attacco3=(.75, .40), atta
 CODA = .55
 SPALLA = dict(md=(-.250, -.279, -.190), lama=(-.36, .66, .66), gor=(-.75, .25, -.75), gol=(.55, .1, -.9))      # il dorso della lama sulla spalla destra, l'elsa davanti al petto
 FERMO = dict(ml=(.10, -.40, -.35), bac=(-.060, .012, -.036), bacr=(-3, 5.0, -8), pet=(0, -4.0, -4), tes=(3, 1.5, 8), due=1, pugno=.8, **SPALLA)
-GUARDIA = dict(ml=(-.25, -.14, -.24), bac=(-.015, .02, -.165), bacr=(7, 0, -30), pet=(6, -2, -42), tes=(5, 0, 2), md=(-.365, .010, -.060), lama=(-.29, .50, .815), gor=(-1, .15, -.35), gol=(.95, -.25, -.55), due=1, pugno=1, tr=8)      # lama alta accanto alla spalla destra, gomiti larghi, il volto davanti a lei
+GUARDIA = dict(ml=(-.25, -.14, -.24), bac=(-.015, .02, -.165), bacr=(5, 0, -16), pet=(7, -1, -20), tes=(5, 0, 2), md=(-.27, -.20, -.13), lama=(-.30, .34, .89), gor=(-.62, .35, -.70), gol=(.80, -.05, -.60), sr=(-4, -2), due=1, pugno=1, tr=8)      # lama alta accanto alla spalla destra, gomito destro giù vicino al fianco, spalle quasi in linea: da dietro le due braccia si vedono uguali
 PG = dict(l=(.24, -.375, -4), r=(-.335, .28, -52))
 def dorso(alto=0.): return V(*SPALLA['md']), norm(V(*SPALLA['lama']))
 def porta(f, giro=.55, alza=0.):
@@ -38,7 +38,7 @@ def colpi(M):
     D = {k: v[0] for k, v in mv.SPOSTA.items()}; prima = None
     def m(n, pose, l, r, scia, **k):
         nonlocal prima
-        d, c = RITMI[n]; s = D[n]; coda = k.pop('coda', CODA); tardi = k.pop('tardi', 0.); fine = T(1 + coda * .94 / d, **con(GUARDIA, sr=(0, 0), sl=(0, 0), terra=.06)); G = lambda k_: (PG[k_][0], PG[k_][1] - s, PG[k_][2]); a = 1 + (.16 + tardi) / d; b = 1 + (.50 + tardi) / d; q = (a + b) / 2
+        d, c = RITMI[n]; s = D[n]; coda = k.pop('coda', CODA); tardi = k.pop('tardi', 0.); fine = T(1 + coda * .94 / d, **con(GUARDIA, sl=(0, 0), terra=.06)); G = lambda k_: (PG[k_][0], PG[k_][1] - s, PG[k_][2]); a = 1 + (.16 + tardi) / d; b = 1 + (.50 + tardi) / d; q = (a + b) / 2
         # si rimette in guardia con due passi corti: prima il piede che ha più strada
         primo, dopo = ('r', 'l') if k.pop('destro', True) else ('l', 'r'); piedi = dict(l=[mv.PG['l'], *l], r=[mv.PG['r'], *r]); piedi[primo].append(Passo(a, q + .03 / d, *G(primo), .06, .5)); piedi[dopo].append(Passo(q, b, *G(dopo), .05, .5))
         M[n] = Mossa(n, d, [*([T(0, **GUARDIA)] if prima is None else []), *pose, fine], piedi, coda=coda, eventi=[(scia[0], 'scia_inizio'), (c, 'colpo'), (scia[1], 'scia_fine')], filo=.8, insieme=True, da=(prima, 1.) if prima else None, guida=1.6, **k); M[n].morbido = .012; prima = M[n]
@@ -97,12 +97,13 @@ def ritocca(M):
         if not n.startswith(('arresto', 'ferma')): continue
         S = {k: v for k, v in SPALLA.items()}; Rp = lambda t: eul(m._v('pet', np.array([t * m.durata]))[0]); a, b = V(*S['md']), norm(V(*S['lama']))
         def sp(t, dz=0., dl=0.): R = Rp(t); return T(t, md=tuple(R @ (a + V(0, 0, dz))), lama=tuple(R @ norm(b + V(0, 0, dl))))
-        if n.endswith('g'): G = GUARDIA; braccia(m, [sp(0), sp(.22, .02, .06), T(.46, md=(-.32, -.17, -.06), lama=(-.20, .34, .92)), T(.64, md=(-.35, -.10, -.09), lama=(-.32, .50, .80)), T(.82, md=(-.35, -.09, -.03), lama=(-.29, .34, .89)), T(1.0, md=G['md'], lama=G['lama'])], due=1, gor=G['gor'], gol=G['gol'])
+        if n.endswith('g'): G = GUARDIA; braccia(m, [sp(0), sp(.22, .02, .06), T(.46, md=(-.32, -.17, -.06), lama=(-.20, .34, .92)), T(.64, md=(-.29, -.21, -.16), lama=(-.32, .40, .86)), T(.82, md=(-.275, -.20, -.10), lama=(-.29, .27, .92)), T(1.0, md=G['md'], lama=G['lama'])], due=1, gor=G['gor'], gol=G['gol'])
         else: braccia(m, [sp(0), sp(.30, .012, .03), sp(.46, -.022, -.05), sp(.66, .008, .015), sp(.9)], due=1, gor=S['gor'], gol=S['gol'])
     for n, su in (('caduta', [(0, 1), (.10, 1), (.20, 0), (.80, 0), (.95, 1)]), ('morte', [(0, 1), (.20, 1), (.36, 0)])): m = M[n]; m.mie['due'] = ([t * m.durata for t, _ in su], [V(v) for _, v in su])      # a terra la mano sinistra lascia l'elsa per parare il suolo
+    M['caduta'].sopra['lama'][0][0] = .13 * M['caduta'].durata      # la lama lunga si scosta prima dalla testa
     # ---- abilità e reazioni: stessa mossa, ma le mani non si aprono mai. Dove il disegno di prima allargava le braccia, qui parla la lama: alta sul ruggito, dritta come una statua, col pomolo che batte la terra
     G = lambda t: T(t, md=GUARDIA['md'], lama=GUARDIA['lama'], gor=GUARDIA['gor'], gol=GUARDIA['gol']); q = lambda t, a, b, **k: T(t, md=a, lama=b, **k); SU = dict(gor=(-.95, .1, -.3), gol=(.95, .0, -.3)); GIU = dict(gor=(-.8, .35, -.6), gol=(.7, .3, -.7))
-    braccia(M['schivata'], [G(0), q(.10, (-.36, -.12, -.10), (-.40, .30, .86)), q(.26, (-.38, -.12, -.24), (-.66, .52, .54)), q(.62, (-.38, -.10, -.25), (-.66, .56, .50)), q(1.0, (-.36, -.10, -.12), (-.40, .38, .83)), G(1.75)])
+    braccia(M['schivata'], [G(0), q(.10, (-.36, -.12, -.10), (-.40, .30, .86)), q(.26, (-.38, -.12, -.24), (-.66, .52, .54)), q(.62, (-.38, -.10, -.25), (-.66, .56, .50)), q(1.0, (-.31, -.18, -.17), (-.38, .34, .86)), G(1.75)])
     braccia(M['salto'], [G(0), q(.12, (-.26, -.38, -.24), (-.30, -.44, .82)), q(.34, (-.24, -.28, .0), (-.28, .28, .90), **SU), q(.68, (-.24, -.26, .04), (-.26, .34, .88), **SU), q(.82, (-.26, -.44, -.24), (-.22, -.62, .72)), q(1.0, (-.27, -.36, -.38), (-.20, -.84, .46), **GIU), G(1.33)])
     braccia(M['carica_leone'], [G(0), q(.14, (-.38, -.14, -.30), (-.80, .46, .20)), q(.24, (-.40, -.04, -.28), (-.55, .80, .12)), q(.66, (-.40, -.02, -.26), (-.50, .84, .14)), q(.735, (-.44, -.10, -.22), (-.72, .66, .10)), q(.78, (-.46, -.36, -.14), (-.96, -.10, .12)), q(.82, (-.30, -.58, -.08), (-.62, -.76, .10)), q(.86, (-.08, -.64, -.05), (-.06, -.99, .07)), q(.93, (-.05, -.66, -.04), (.0, -.99, .05)), q(1.28, (-.05, -.65, -.05), (.0, -.99, .06)), q(1.48, (-.20, -.48, -.24), (-.12, -.84, .48)), G(1.74)])
     braccia(M['fendente_sole'], [G(0), q(.12, (-.32, -.16, -.34), (-.80, .45, .20)), q(.20, (-.32, -.12, -.10), (-.45, .72, .50)), q(.27, (-.16, -.22, .30), (-.16, .55, .82), **SU), q(.33, (-.07, -.18, .46), (-.03, .66, .75), **SU), q(.39, (-.05, -.06, .50), (.0, .93, .36), **SU), q(.43, (-.05, -.08, .50), (.0, .92, .40), **SU), q(.468, (-.05, -.36, .46), (.0, .22, .97), **SU), q(.497, (-.05, -.62, .10), (.0, -.82, .56), **GIU), q(.522, (-.04, -.56, -.28), (.02, -.90, -.43)), q(.56, (-.04, -.52, -.38), (.02, -.91, -.40)), q(.61, (-.04, -.53, -.32), (.02, -.89, -.45)), q(.68, (-.04, -.52, -.37), (.02, -.91, -.40)), q(.82, (-.04, -.52, -.37), (.02, -.91, -.40)), q(1.05, (-.18, -.42, -.38), (-.06, -.90, .32)), G(1.38), T(0, terra=.06), T(.46, terra=.06), T(.52, terra=-.12), T(.85, terra=-.13), T(1.0, terra=.06)])

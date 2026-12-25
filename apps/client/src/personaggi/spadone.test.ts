@@ -41,11 +41,11 @@ describe('spadone a due mani', () => {
   it('i piedi non strisciano nelle partenze, negli arresti e nei giri', () => {
     for (const mol of [1, 0.25]) for (const all of [false, true]) { const s = conSpadone(undefined, all); s.v.moltiplicatore = mol; let m = 0; const o = () => { m = Math.max(m, ...s.stato.striscia); }; s.v.dz = 1; s.passo(1.3, o); s.v.dz = 0; s.passo(1.2, o); s.v.dx = 1; s.passo(0.8, o); s.v.dx = 0; s.passo(1, o); expect(m, `${mol} ${all}`).toBeLessThan(0.045); } // la guardia dello spadone è larga: girando sul posto a passo lento si concede un centimetro in più
   });
-  it('in guardia il volto è libero: la sciabola sta sotto il mento, lo spadone sale accanto alla spalla destra e lontano dalla testa', () => {
+  it('in guardia il volto è libero: la sciabola sale di lato e resta lontana dalla testa, lo spadone sale accanto alla spalla destra e lontano dalla testa', () => {
     for (const due of [false, true]) {
       const s = scena(); if (due) s.p.cambia(spadone); s.p.allerta = true; s.passo(1.5); let alto = -9, lato = -9, vicino = 9;
       s.passo(4, () => { const t = dove(osso(s, 'head')), p = dove(s.p.puntaLama), b = dove(s.p.baseLama); t.y += 0.1; alto = Math.max(alto, p.y - t.y + 0.1); lato = Math.max(lato, dove(osso(s, 'presa_r')).x - s.m.x); const q = p.clone().sub(b), u = Math.max(0, Math.min(1, t.clone().sub(b).dot(q) / q.lengthSq())); vicino = Math.min(vicino, t.distanceTo(b.addScaledVector(q, u))); });
-      expect(lato, `due mani ${due}`).toBeLessThan(-0.2); if (due) { expect(alto, 'la punta è in alto').toBeGreaterThan(0.6); expect(vicino, 'metri fra lama e testa').toBeGreaterThan(0.24); } else expect(alto).toBeLessThan(0.04);
+      expect(lato, `due mani ${due}`).toBeLessThan(-0.2); if (due) { expect(alto, 'la punta è in alto').toBeGreaterThan(0.6); expect(vicino, 'metri fra lama e testa').toBeGreaterThan(0.24); } else { expect(alto, 'la punta non supera i capelli').toBeLessThan(0.25); expect(vicino, 'metri fra lama e testa').toBeGreaterThan(0.4); }
     }
   });
   it('si cambia arma a metà di una mossa: niente scatti, il ferro nuovo è in mano e si torna indietro', () => {
