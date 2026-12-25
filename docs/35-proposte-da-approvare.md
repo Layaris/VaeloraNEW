@@ -519,7 +519,7 @@ Vittorie su 100 duelli alla pari, **prima → dopo**. L'ultima colonna è la cor
 |---|---|---|---|---|---|---|
 | Lama | 42 → **52** | 46 → **50** | 46 → **49** | 38 → **49** | 39 → **52** | +3,5 / +4 / +2 / +5 / +7,5 |
 | Scudo | 39 → **49** | 36 → **53** | 37 → **48** | 50 → **50** | 49 → **50** | +5 / +6 / +6 / +1,5 / +1,5 |
-| Pugnale (rifatta il 25/12 con le armi nuove, punto 29) | 45 → **51** | 48 → **51** | 47 → **52** | 46 → **51** | 45 → **52** | +2,5 / 0 / 0 / -0,5 / -1 |
+| Pugnale (rifatta il 25/12 con le armi nuove, punto 29) | 45 → **51** | 48 → **50** | 47 → **51** | 46 → **50** | 45 → **50** | -1 / -1,5 / -1,5 / -1,5 / -2,5 |
 | Arco | 54 → **49** | 59 → **49** | 64 → **51** | 59 → **51** | 59 → **51** | -3,5 / -4,5 / -5,5 / -4,5 / -5 |
 | Ombra | 26 → **48** | 21 → **50** | 24 → **50** | 26 → **50** | 31 → **50** | +9 / +11 / +11 / +10 / +9,5 |
 | Luce | 65 → **49** | 63 → **50** | 63 → **50** | 65 → **48** | 67 → **49** | -6,5 / -5,5 / -5 / -6 / -7 |
@@ -742,24 +742,26 @@ Per far funzionare le regole scritte serviva un numero, e i documenti non lo dav
 
 | Arma del Ninja | Colpi al secondo | Colpo normale | Abilità | Portata |
 |---|---|---|---|---|
-| **Pugnali** | **2,5** (erano 2,35) | x0,80 | **x1,15** | 2,2 m |
-| **Spada** (senza scudo) | 1,8 (la proposta era 2,0) | **x1,25** | x1 | 2,6 m |
+| **Pugnali** | **2,5** (erano 2,35) | x0,85 | **x1,12** | 2,2 m |
+| **Spada** (senza scudo) | 1,8 (la proposta era 2,0) | **x1,275** | x1 | 2,6 m |
 | Arco | 1,7 | x1 | x1 | 14 m |
 
-Con la spada un colpo normale pesa il 56% in più; con i pugnali se ne danno il 39% in più e le abilità fanno il 15% in più. Stesso Ninja, Via del Pugnale, stesso livello ed equipaggiamento:
+Con la spada un colpo normale pesa il 50% in più; con i pugnali se ne danno il 39% in più e le abilità fanno il 12% in più. Stesso Ninja, Via del Pugnale, stesso livello ed equipaggiamento:
 
 | Livello | Danno di un colpo, pugnali / spada | Lame Gemelle, pugnali / spada | Mostri al minuto, pugnali / spada | Duelli vinti su 100 contro le altre Vie, pugnali / spada | Pugnali contro spada, vinti dai pugnali |
 |---|---|---|---|---|---|
-| 15 | 67 / 104 | 365 / 318 | 27,4 / 28,4 | 51 / 55 | 50 |
-| 30 | 132 / 207 | 871 / 758 | 26,9 / 27,9 | 51 / 52 | 52 |
-| 50 | 238 / 372 | 1.857 / 1.615 | 27,2 / 28,3 | 52 / 51 | 49 |
-| 75 | 392 / 613 | 3.551 / 3.087 | 27,3 / 28,3 | 51 / 48 | 54 |
-| 99 | 592 / 925 | 6.002 / 5.220 | 29,3 / 29,9 | 52 / 55 | 57 |
+| 15 | 71 / 106 | 356 / 318 | 27,8 / 28,6 | 51 / 52 | 51 |
+| 30 | 141 / 211 | 849 / 758 | 27,0 / 28,1 | 50 / 49 | 51 |
+| 50 | 253 / 380 | 1.809 / 1.615 | 27,5 / 28,5 | 51 / 52 | 51 |
+| 75 | 417 / 625 | 3.458 / 3.087 | 27,3 / 28,5 | 50 / 50 | 54 |
+| 99 | 629 / 944 | 5.846 / 5.220 | 29,7 / 29,9 | 50 / 50 | 52 |
 
-- **Caccia**: la spada rende dal 2 al 4% in più, dentro il 5% voluto. È una stima di `strumenti/duelli.mjs`: conta 2,6 nemici presi in media da un colpo di spada e 2,2 da uno di pugnali.
-- **Duelli**: simulazione vera, 100 per coppia e per parte (200 la spada al 75). I pugnali contro la spada sono 200 duelli per livello (400 al 75): il numero può sbagliare di 3-4 punti.
-- **Correzione tra giocatori** (`pvp.vie`, ai livelli 15, 30, 50, 75, 99): Via del Pugnale +2,5 / 0 / 0 / -0,5 / -1 (%); con la spada in mano (`fattoriArma`) +6,5 / +3,5 / +4 / +4,5 / +5,5. Per questo tra giocatori le abilità dei pugnali fanno dall'8 all'11% in più invece del 15.
-- **La Via dell'Arco non cambia**: con l'arco i numeri sono quelli di prima, e le frecce non prendono il +15% nemmeno con i pugnali in mano. Lama Volante sì, è di tutti i Ninja.
+- **Ritocco del 25/12, dopo le 10:15 UTC**: con colpo x0,80 e abilità x1,15 il Ninja con poche abilità, al livello 13, faceva meno danno di prima e batteva il Lupo Alfa in 302 secondi (il limite è 300; con i pugnali di una volta erano 286). Con x0,85 e x1,12 sono 295. Non si può salire fino a 286: già con x0,90 la Via del Pugnale vinceva il 61% dei duelli nel simulatore di `strumenti/duelli.mjs` (il limite è 56).
+
+- **Caccia**: la spada rende dal 3 al 4% in più fino al 75 e quasi lo stesso al 99, dentro il 5% voluto. È una stima di `strumenti/duelli.mjs`: conta 2,6 nemici presi in media da un colpo di spada e 2,2 da uno di pugnali.
+- **Duelli**: simulazione vera, 100 per coppia e per parte. I pugnali contro la spada sono 1.000 duelli per livello: il numero può sbagliare di 2 punti. Le otto Vie insieme, misurate poco prima dell'ultimo ritocco (40 per coppia e per parte): tra 45 e 56.
+- **Correzione tra giocatori** (`pvp.vie`, ai livelli 15, 30, 50, 75, 99): Via del Pugnale -1 / -1,5 / -1,5 / -1,5 / -2,5 (%); con la spada in mano (`fattoriArma`) +4 / +2 / +3,5 / +3,5 / +3,5. Per questo tra giocatori le abilità dei pugnali fanno dal 5 all'8% in più invece del 12.
+- **La Via dell'Arco non cambia**: con l'arco i numeri sono quelli di prima, e le frecce non prendono il +12% nemmeno con i pugnali in mano. Lama Volante sì, è di tutti i Ninja.
 - Le cadute non cambiano: le spade cadevano già nella stessa quantità. Adesso però servono anche al Ninja.
 - Le abilità **durano** uguale con tutte e due le armi: più veloci sono solo i colpi normali. Se devono essere più rapide anche loro serve un altro numero.
 - **Manca la parte A**: finché non fa le mosse, il Ninja con la spada si vede ancora con i pugnali in mano, ma colpisce con il ritmo e il danno della spada.
