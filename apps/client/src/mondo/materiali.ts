@@ -91,9 +91,14 @@ function pila(tt: THREE.Texture[], srgb: boolean, filtro: number): THREE.Compres
   tt.forEach((x) => x.dispose()); return t;
 }
 
+/** Per entrare bastano i colori e i rilievi piccoli; `rilieviFini` li cambia con quelli grandi quando si sta già giocando. */
 export async function caricaStrati(filtro: number) {
-  const c = Promise.all(STRATI.map((n) => caricaTexture(`/texture/mondo/${n}_bc.ktx2`, true))), r = Promise.all(STRATI.map((n) => caricaTexture(`/texture/mondo/${n}_n.ktx2`, false)));
+  const c = Promise.all(STRATI.map((n) => caricaTexture(`/texture/mondo/${n}_bc.ktx2`, true))), r = Promise.all(STRATI.map((n) => caricaTexture(`/texture/mondo/${n}_n1.ktx2`, false)));
   uniformi.uCol.value = pila(await c, true, filtro); uniformi.uRil.value = pila(await r, false, filtro);
+}
+export async function rilieviFini(filtro: number, ancora: () => boolean) {
+  const tt: THREE.Texture[] = []; for (const n of STRATI) { tt.push(await caricaTexture(`/texture/mondo/${n}_n.ktx2`, false)); if (!ancora()) { tt.forEach((t) => t.dispose()); return; } } // uno alla volta: non rubano la rete al gioco
+  const prima = uniformi.uRil.value; uniformi.uRil.value = pila(tt, false, filtro); prima?.dispose();
 }
 
 const comuni = (s: { uniforms: Record<string, THREE.IUniform> }) => { for (const [k, v] of Object.entries(uniformi)) s.uniforms[k] = v; };
