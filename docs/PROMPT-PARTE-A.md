@@ -90,7 +90,6 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - **Leggere `grigio` e `chiaro`** di `tinte.json` insieme a `colore`: oggi si perdono, e molte varianti sembrano uguali o troppo chiare. Gli scatti per il voto le hanno già.
 - **Leggere `attacchi`**: la simulazione manda `attacca1` e `attacca2`, l'elenco dice quale animazione usare (il Morso di Brace balza, gli arcieri tirano).
 - **Iena Ridente**: ogni tanto, da ferma, l'animazione `ululato` è la sua risata (2,8 secondi).
-- **Se un corpo non si carica**, non lasciare il mostro invisibile: prova con `{ iena: 'lupo', predone: 'scheletro', predona: 'scheletro', bruto: 'scheletro' }[base] ?? 'lupo'`.
 
 **Da aggiungere in `creatura.ts`, altrimenti la Volpe d'Argento resta rossiccia.** `tinte.json` ha due campi nuovi, facoltativi: `grigio` (0-1, quanto si spegne il colore del pelo) e `chiaro` (di quanto si schiarisce). Moltiplicare un pelo rosso per l'argento dà ancora rosso. In `interface Tinta` aggiungi `grigio?: number; chiaro?: number`, e in `vesti()`, subito dopo `n.color.set(t.colore)`:
 
