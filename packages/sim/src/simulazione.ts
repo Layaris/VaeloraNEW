@@ -54,7 +54,7 @@ const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
 /** canale: il numero di questo canale, se ce n'è più d'uno: una bancarella aperta altrove non si tocca da qui */
 export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number; /** i regni aperti (dati/regole.json): con uno solo non c'è nessuno da combattere e chi nasce parte in Pace. Assente = tutti */ regni?: readonly string[] }): Simulazione {
-  const griglia = creaGriglia();
+  const griglia = creaGriglia(), elenco: Entita[] = [];
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
   let ultimoId = 0, ordine = 0;
   /** quello che deve succedere più avanti, diviso per il passo in cui tocca */
@@ -62,18 +62,18 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
 
   const mondo: Mondo = {
     ora: 0, passo: 0, seme: opz.seme, mappa: opz.mappa, caso: creaCaso(opz.seme),
-    entita: new Map(), giocatori: new Map(), s: {} as Sistemi,
+    entita: new Map(), elenco, giocatori: new Map(), s: {} as Sistemi,
     adesso: () => (opz.inizio ?? 0) + mondo.ora,
     nuovoId: () => ++ultimoId,
     aggiungi(p) {
       const e = { ...FORMA } as Entita; e.effetti = []; Object.assign(e, p); e.id = p.id ?? mondo.nuovoId();
-      mondo.entita.set(e.id, e); if (e.tipo === 'giocatore') mondo.giocatori.set(e.id, e);
+      mondo.entita.set(e.id, e); elenco.push(e); if (e.tipo === 'giocatore') mondo.giocatori.set(e.id, e);
       griglia.metti(e); return e;
     },
     togli(id, motivo) {
       const e = mondo.entita.get(id); if (!e) return;
       vista.tolta(e, motivo);
-      griglia.togli(e);
+      griglia.togli(e); elenco.splice(elenco.indexOf(e), 1);
       mondo.entita.delete(id); mondo.giocatori.delete(id);
     },
     vicine: griglia.vicine, toccati: griglia.toccati, spostato: griglia.spostato,
@@ -130,7 +130,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       mondo.passo++; mondo.ora = mondo.passo * PASSO;
       const pronte = attese.get(mondo.passo); if (pronte) { attese.delete(mondo.passo); pronte.sort((a, b) => a.a - b.a || a.n - b.n); for (const t of pronte) t.f(); }
       for (const x of fila) x.passo?.(PASSO);
-      for (const e of mondo.entita.values()) griglia.rifai(e);
+      griglia.rifaiTutte(elenco);
       vista.passo();
     },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
