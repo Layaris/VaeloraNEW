@@ -4,22 +4,27 @@ import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
 const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.09;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+/** larghezza massima del nastro, parte della sua lunghezza */
+const LARGO = 0.34;
+/** profilo del nastro: 0 = testa sulla lama, 1 = coda. Zero ai due capi in ogni istante, il più largo nel mezzo */
+const falce = (q: number) => { return Math.max(0, Math.sin(Math.PI * q ** 0.9)) ** 1.8; };
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 export class Scia {
   readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
-  attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; /** il taglio è finito ma la mossa no */ private chiusa = false; /** 0 = lama lenta, niente luce; 1 = taglio pieno */ private svelta = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 };
+  attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; /** il taglio è finito ma la mossa no */ private chiusa = false; /** 0 = lama lenta, niente luce; 1 = taglio pieno */ private svelta = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 }; /** testa, mezzo, coda sul filo, e il mezzo dal lato dell'elsa */ private capi = { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }; private filo: THREE.BufferAttribute;
   constructor(scena: THREE.Object3D) {
     const g = new THREE.BufferGeometry(); this.pos = new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute; this.eta = new THREE.BufferAttribute(new Float32Array(N * 4), 2).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
     const idx: number[] = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    g.setAttribute('position', this.pos); g.setAttribute('uv', this.eta); g.setIndex(idx);
+    g.setAttribute('position', this.pos); g.setAttribute('uv', this.eta); this.filo = new THREE.BufferAttribute(new Float32Array(N * 6), 3).setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute; g.setAttribute('filo', this.filo); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { colore: this.colore, coda: this.coda, forza: this.forza, fuoco: this.fuoco, tempo: this.tempo, lunga: this.uLunga, viva: this.uViva, ...this.veste }, ...FUSIONE, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv=uv; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      uniforms: { colore: this.colore, coda: this.coda, forza: this.forza, fuoco: this.fuoco, tempo: this.tempo, lunga: this.uLunga, viva: this.uViva, capi: this.capi, ...this.veste }, ...FUSIONE, side: THREE.DoubleSide,
+      // visto di scorcio l'arco si accorcia ma la larghezza no, e la falce tornava un ventaglio: la larghezza segue la lunghezza che si vede sullo schermo
+      vertexShader: 'attribute vec3 filo; uniform vec3 capi[4]; varying vec2 vUv; varying vec3 vP; vec2 s(vec3 p){ vec4 v=viewMatrix*vec4(p,1.); return v.xy/max(.2,-v.z); } void main(){ vUv=uv; vec2 m=s(capi[1]); float k=min(1.,.3*(distance(s(capi[0]),m)+distance(m,s(capi[2])))/max(1e-4,distance(m,s(capi[3])))); vP=mix(filo,position,k); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
       fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform vec3 colore; uniform float fuoco; uniform float tempo; uniform float forza; uniform float lunga; uniform float viva; uniform vec3 coda;
        ${GLSL_VESTE}       float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
        void main(){ float e=vUv.x, y=vUv.y; float filo=smoothstep(.80,.93,y)*smoothstep(1.,.955,y); // e: 0 = lama, 1 = coda. y: 0 = elsa, 1 = punta
         float fili=smoothstep(.42,.86,n(vec2(e*2.2-tempo*3.,y*30.))*.65+n(vec2(e*5.-tempo*6.,y*62.))*.35); float r=n(vec2(e*7.-tempo*5.,y*5.)); float sfuma=pow(1.-e,1.35), strappo=smoothstep(0.,.28,1.-e-(1.-y)*.45-r*.22);
-        float velo=pow(y,1.15)*mix(.40,.50,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza*mix(1.,smoothstep(0.,.13,e-.24*n(vec2(y*17.,tempo*7.))*max(0.,y*lunga-.95)),smoothstep(.95,1.15,y*lunga));
+        float velo=pow(y,1.15)*mix(.40,.50,fuoco), testa=smoothstep(.16,.0,e)*pow(y,.8)*.55; float a=(filo*1.2+velo*(.35+.9*r)+fili*pow(y,1.1)*.8+testa)*sfuma*strappo*forza;
         vec3 c=mix(coda,colore,clamp(filo+testa*1.4+fili*.45-e*.55,0.,1.)); a+=fuoco*smoothstep(.35,.8,r+y*.45-e*.6)*(1.-e)*.8; c=mix(c,colore*vec3(1.,.42,.16),fuoco*(1.-r)*.8); float lembo=smoothstep(.02,.34,y-.30*r)*smoothstep(1.02,.90,y+.10*n(vec2(e*13.-tempo*5.,3.))); { float lin=n(vec2(e*5.5-tempo*6.,y*9.-e*3.))*.6+n(vec2(e*13.-tempo*11.,y*20.))*.4; float buchi=smoothstep(.22+.50*e,.50+.42*e,lin+.16*filo); a*=mix(1.,lembo*mix(buchi,1.,smoothstep(.10,.0,e)*.5),fuoco); } c=mix(c,vec3(.085,.055,.24),smoothstep(.30,.92,e)*.82*(1.-filo*.7)); a*=viva*(.22+.78*smoothstep(.05,.32,abs(dot(normalize(cross(dFdx(vP),dFdy(vP))+vec3(1e-9)),normalize(cameraPosition-vP))))); /* di taglio diventa un filo, non una riga piena */ c=veste(c,min(a,1.)*(.35+.65*filo+.2*testa),e*7.+y*9.-tempo*6.); gl_FragColor=vec4(c,min(a,1.));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -52,16 +57,16 @@ export class Scia {
     while (this.punti.length && t - this.punti[this.punti.length - 1].t > this.durata) this.punti.pop();
     this.mesh.visible = this.punti.length > 1; if (!this.mesh.visible) return;
     // la lama fa archi larghi tra un fotogramma e l'altro: una curva passa per tutte le posizioni, così il nastro è tondo
-    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada / (2.4 * Math.max(0.2, P[0].a.distanceTo(P[0].b)))); // largo solo quanto è lungo: un arco appena nato è un filo sulla punta
+    const P = this.liscia(), u = P.length - 1; let strada = 0; const fatta = this.fatta; fatta[0] = 0; for (let i = 1; i <= u; i++) fatta[i] = strada += P[i].b.distanceTo(P[i - 1].b); const pieno = Math.min(1, strada * (LARGO - 0.16 * Math.exp(-strada / 1.4)) / Math.max(0.2, P[0].a.distanceTo(P[0].b))); // largo solo quanto è lungo: un arco appena nato è una falce piccola
     for (let i = 0; i < N; i++) {
       const f = (i / (N - 1)) * u, k = Math.min(u - 1, Math.floor(f)), w = f - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(u, k + 2)];
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
-      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * w) / strada : i / (N - 1); { const v = Math.min(1, q / 0.3), su = v * v * (3 - 2 * v); C.copy(B).sub(A).multiplyScalar(1 / this.lunga).add(A); B.lerp(C, 1 - Math.min(1, q / 0.2)); A.lerp(B, 1 - pieno * (1 - 0.97 * q ** 1.4) * (0.1 + 0.9 * su)); } // due punte: nasce sottile dalla punta della lama, si allarga, finisce sottile // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
-      this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
-      const ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
+      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * (u === 1 ? w * (0.5 + w * (1.5 - w)) : w)) / strada : i / (N - 1); C.copy(B).sub(A).multiplyScalar(1 / this.lunga).add(A); B.lerp(C, 1 - Math.min(1, q / 0.2)); A.lerp(B, 1 - pieno * falce(q)); // due punte: nasce sottile dalla punta della lama, si allarga, finisce sottile sulla sua strada
+      this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z); this.filo.setXYZ(i * 2, B.x, B.y, B.z); this.filo.setXYZ(i * 2 + 1, B.x, B.y, B.z); { const z = this.capi.value; if (!i) z[0].copy(B); if (q <= 0.5) { z[1].copy(B); z[3].copy(A); } z[2].copy(B); }
+      const ee = Math.min(1, Math.max(e * 0.72, 1 - (1 - q) / 0.12)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // si spegne appena in fondo: la coda si vede finire a punta, non tagliata a metà della larghezza
     }
-    this.pos.needsUpdate = this.eta.needsUpdate = true;
+    this.pos.needsUpdate = this.eta.needsUpdate = this.filo.needsUpdate = true;
   }
 }
