@@ -41,10 +41,12 @@ function azione(a: AzioneGioco) {
 }
 const ui = creaInterfaccia(document.getElementById('radice')!, { invia: (c) => filo.invia(c), azione, tocco, volumi: (v) => Object.assign(audio.volumi, v) });
 window.addEventListener('pointerdown', () => void audio.sblocca(), { once: true });
+/** le Pietre annunciate a tutti e non ancora rotte */ const pietre = new Map<number, { x: number; z: number; livello: number }>();
 filo.allaRicezione((e: Evento) => {
   conteggio[e.t] = (conteggio[e.t] ?? 0) + 1;
   switch (e.t) {
     case 'benvenuto': viste.clear(); io = e.io; bersaglio = null; break;
+    case 'pietra': if (e.fase === 'rotta') pietre.delete(e.id); else pietre.set(e.id, { x: e.x, z: e.z, livello: e.livello }); break;
     case 'appare': viste.set(e.e.id, { ...e.e, dx: e.e.x, dz: e.e.z }); break;
     case 'foto': for (const r of e.righe) { const v = viste.get(r.id); if (v) Object.assign(v, r, { vita: r.vita * v.vitaMax }); } break;
     case 'colpo': if (e.a === io || e.da === io) combattoFino = adesso() + 5; break;
@@ -73,4 +75,4 @@ function quadro(t: number) {
 }
 requestAnimationFrame(quadro); setTimeout(() => void apriFila(), 700); // come nel gioco: quello che può aspettare, dopo l'ingresso
 // solo per guardare: chi prova passa da tasti e pulsanti
-Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), CHIUDI: () => filo.chiudi() });
+Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], pietre: [...pietre.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), CHIUDI: () => filo.chiudi() });

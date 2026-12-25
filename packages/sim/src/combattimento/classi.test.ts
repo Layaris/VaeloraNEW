@@ -63,16 +63,16 @@ test('Esplosione d\'Ombra: una volta su quattro toglie un potenziamento, mai un 
   for (let s = 1; s <= N; s++) { const { b, e, C } = pronto('eclissario', 'via_lama_oscura', 20, s), r = rivale(b, 3); C.effetto(r, { id: 'tonico_del_cervo', durata: 99, stat: { corsa: 0.1 }, da: r }); C.effetto(r, { id: 'lama_ardente', durata: 60, stat: { attacco: 0.1 }, da: r }); const a = r.attacco; lancia(b, e, 'esplosione_ombra'); b.passi(0.5); if (!C.ha(r, 'lama_ardente')) { tolti++; expect(r.attacco).toBeLessThan(a); } expect(C.ha(r, 'tonico_del_cervo')).toBe(true); }
   expect(tolti / N).toBeGreaterThan(0.17); expect(tolti / N).toBeLessThan(0.33);
 });
-test('Lama Vorace ruba vita, Guscio d\'Ombra restituisce il danno, Velo Cinereo ridà vita, Patto di Sangue costa il 5%', () => {
+test('Lama Vorace ruba vita, Guscio d\'Ombra restituisce il danno, Velo di Perla ridà vita, Patto dell\'Alba costa il 5%', () => {
   let p = pronto('eclissario', 'via_lama_oscura'), f = bersaglio(p.b, 0, 2); lancia(p.b, p.e, 'lama_vorace'); p.b.passi(0.6); p.e.critico = 0; p.e.vita = 100; const d = p.C.infliggi(p.e, f, { coeff: 5, tipo: 'normale' }); expect(p.e.vita - 100).toBeCloseTo(d * bonus('lama_vorace', 'furtoVita'));
   lancia(p.b, p.e, 'guscio_ombra'); p.b.passi(0.6); p.e.vita = p.e.vitaMax; const v = f.vita, subito = p.C.infliggi(f, p.e, { coeff: 3, tipo: 'normale' }); expect(v - f.vita).toBe(Math.max(1, Math.round(subito * bonus('guscio_ombra', 'riflesso'))));
   p = pronto('eclissario', 'via_eclissi'); const vita = p.e.vita, a = p.e.attacco; lancia(p.b, p.e, 'patto_sangue'); p.b.passi(0.35); expect(vita - p.e.vita).toBeGreaterThan(p.e.vitaMax * 0.045); expect(vita - p.e.vita).toBeLessThan(p.e.vitaMax * 0.055); expect(p.e.attacco / a).toBeCloseTo(1.1); p.b.passi(0.5);
   lancia(p.b, p.e, 'velo_cinereo'); p.b.passi(0.6); expect(lavoro(p.e).b.vitaAlSecondo).toBeCloseTo(0.003);
 });
-test('Schegge d\'ombra: la Via dell\'Eclissi colpisce da 11 metri anche col colpo base', () => { const { b, e } = pronto('eclissario', 'via_eclissi'), f = bersaglio(b, 0, 10.5); expect(lavoro(e).arma.portata).toBe(11); b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1); expect(f.vita).toBeLessThan(1e6); });
-test('Globo del Vuoto scoppia sul primo nemico e prende chi gli sta vicino', () => { const { b, e } = pronto('eclissario', 'via_eclissi'), a = bersaglio(b, 0, 7), v = bersaglio(b, 2, 7), dietro = bersaglio(b, 0, 13); lancia(b, e, 'globo_vuoto'); b.passi(1); expect(a.vita).toBeLessThan(1e6); expect(v.vita).toBeLessThan(1e6); expect(dietro.vita).toBe(1e6); });
-test('Fuoco del Vuoto: metà subito, metà come bruciatura in 6 secondi', () => { const { b, e } = pronto('eclissario', 'via_eclissi'); bersaglio(b, 0, 8); lancia(b, e, 'fuoco_vuoto', 0, { punto: { x: 0, z: 8 } }); b.passi(8); const ev = b.eventi(e), somma = (t: string) => colpi(ev, t).reduce((s, x) => s + x.danno, 0); expect(colpi(ev, 'dot').length).toBe(6); expect(somma('dot') / somma('abilita')).toBeGreaterThan(0.9); expect(somma('dot') / somma('abilita')).toBeLessThan(1.1); });
-test('Spiriti Vendicativi: quattro nemici, -15% a ogni salto, -10% di difesa', () => { const { b, e, C } = pronto('eclissario', 'via_eclissi'), v = [6, 9, 12, 15, 18].map((z) => bersaglio(b, 0, z)); lancia(b, e, 'spiriti_vendicativi', 0, { bersaglio: v[0].id }); b.passi(1); const d = colpi(b.eventi(e)).map((x) => x.danno); expect(d.length).toBe(4); expect(d[1] / d[0]).toBeCloseTo(0.85, 1); expect(d[3] / d[0]).toBeCloseTo(0.85 ** 3, 1); expect(C.ha(v[3], 'difesa_giu')).toBe(true); expect(v[4].vita).toBe(1e6); });
+test('Schegge di luce: la Via dell\'Alba colpisce da 11 metri anche col colpo base', () => { const { b, e } = pronto('eclissario', 'via_eclissi'), f = bersaglio(b, 0, 10.5); expect(lavoro(e).arma.portata).toBe(11); b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1); expect(f.vita).toBeLessThan(1e6); });
+test('Astro Bianco scoppia sul primo nemico e prende chi gli sta vicino', () => { const { b, e } = pronto('eclissario', 'via_eclissi'), a = bersaglio(b, 0, 7), v = bersaglio(b, 2, 7), dietro = bersaglio(b, 0, 13); lancia(b, e, 'globo_vuoto'); b.passi(1); expect(a.vita).toBeLessThan(1e6); expect(v.vita).toBeLessThan(1e6); expect(dietro.vita).toBe(1e6); });
+test('Fiamma Pallida: metà subito, metà come bruciatura in 6 secondi', () => { const { b, e } = pronto('eclissario', 'via_eclissi'); bersaglio(b, 0, 8); lancia(b, e, 'fuoco_vuoto', 0, { punto: { x: 0, z: 8 } }); b.passi(8); const ev = b.eventi(e), somma = (t: string) => colpi(ev, t).reduce((s, x) => s + x.danno, 0); expect(colpi(ev, 'dot').length).toBe(6); expect(somma('dot') / somma('abilita')).toBeGreaterThan(0.9); expect(somma('dot') / somma('abilita')).toBeLessThan(1.1); });
+test('Riflessi Taglienti: quattro nemici, -15% a ogni salto, -10% di difesa', () => { const { b, e, C } = pronto('eclissario', 'via_eclissi'), v = [6, 9, 12, 15, 18].map((z) => bersaglio(b, 0, z)); lancia(b, e, 'spiriti_vendicativi', 0, { bersaglio: v[0].id }); b.passi(1); const d = colpi(b.eventi(e)).map((x) => x.danno); expect(d.length).toBe(4); expect(d[1] / d[0]).toBeCloseTo(0.85, 1); expect(d[3] / d[0]).toBeCloseTo(0.85 ** 3, 1); expect(C.ha(v[3], 'difesa_giu')).toBe(true); expect(v[4].vita).toBe(1e6); });
 
 // ---------------------------------------------------------------- Sciamana
 test('Alito di Fuoco lascia una bruciatura di 4 secondi; Furia di Brace respinge di 3 metri', () => {
@@ -110,4 +110,29 @@ test('Incisioni nel combattimento: ognuna fa la sua parte e i tetti tengono', ()
   con({ 'schivata %': 100 }); expect(subito()).toBe(0); con({ 'blocco %': 100 }); expect(subito()).toBeLessThan(s); expect(subito()).toBeGreaterThan(0);
   con({ 'velocità abilità %': 10 }); b.passi(2); e.g!.stato.abilita[0].livello = 1; const m = b.sim.mondo.ora, id = e.g!.stato.abilita[0].id; lancia(b, e, id); expect(e.g!.stato.abilita[0].prontaA - m).toBeCloseTo(ABILITA.get(id)!.ricarica / 1.1);
   con({ 'resistenza ai controlli %': 50 }); b.passi(13); C.effetto(e, { id: 'stordimento', durata: 1, da: f }); expect(e.effetti.find((x) => x.id === 'stordimento')!.finoA - b.sim.mondo.ora).toBeCloseTo(0.5);
+});
+
+// ---------------------------------------------------------------- le armi del Ninja (Daniele, 25/12/2026, 08:32 UTC)
+test('Ninja: con i pugnali più colpi, più leggeri, e abilità più forti; con la spada ogni colpo pesa di più. A tutti i livelli, contro i mostri e tra giocatori', () => {
+  /** stesso Ninja, cambia solo l'arma: colpi al secondo contati dalle mosse, danno di un colpo normale e di un'abilità */
+  const misura = (tipo: string, livello: number, contro: 'mostro' | 'giocatore') => {
+    const b = banco(), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); O.bonus = (x) => ({ ...vero(x), arma: { tipo, livello, piu: 0 } });
+    const e = senzaCaso(eroe(b, { classe: 'ninja', via: livello >= 5 ? 'via_pugnale' : undefined, livello, abilita: 1 })), f = contro === 'mostro' ? fantoccio(b, 0, 1.6, { vita: 1e9, livello }) : senzaCaso(eroe(b, { regno: 'umbrar', livello, x: 0, z: 1.6, nome: 'Rivale' }));
+    b.sim.mondo.s.giocatore.ricalcola(e); expect(lavoro(e).arma.tipo).toBe(tipo); f.difesa = 0; b.passi(0.1); b.eventi(e);
+    const danni = (id?: string) => { f.vita = f.vitaMax = 1e9; if (id) lancia(b, e, id); else b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(1.5); return colpi(b.eventi(e)).filter((x) => (id ? x.mossa === id : x.mossa === 'base1')).reduce((s, x) => s + x.danno, 0); };
+    const colpo = danni(), base = danni('lama_volante'), abilita = livello >= 5 ? ['lame_gemelle', 'passo_ombra', 'pioggia_lame'].map(danni) : [];
+    b.passi(2); b.eventi(e); let mosse = 0; const t0 = b.sim.mondo.ora; while (b.sim.mondo.ora - t0 < 10) { f.vita = 1e9; b.sim.comando(e.id, { t: 'attacca', n: 0, dir: 0 }); b.passi(0.05); mosse += b.eventi(e).filter((x) => x.t === 'mossa' && x.chi === e.id && /^base/.test(x.mossa)).length; }
+    return { alSecondo: mosse / 10, colpo, abilita: [base, ...abilita] };
+  };
+  for (const contro of ['mostro', 'giocatore'] as const) for (const livello of contro === 'mostro' ? [2, 15, 30, 50, 75, 99] : [15, 30, 50, 75, 99]) { // sotto il 15 non ci si batte tra giocatori
+    const p = misura('pugnali', livello, contro), s = misura('spada', livello, contro), dove = `${contro}, livello ${livello}`;
+    expect(p.alSecondo / s.alSecondo, dove).toBeGreaterThan(1.3);                                    // 1. si sente
+    expect(p.colpo, dove).toBeGreaterThan(0); expect(p.colpo / s.colpo, dove).toBeLessThan(0.75);     // 2 e 4. il colpo della spada pesa di più
+    p.abilita.forEach((x, i) => { expect(x, dove).toBeGreaterThan(0); expect(x / s.abilita[i]!, dove).toBeGreaterThan(contro === 'mostro' ? 1.1 : 1.05); expect(x / s.abilita[i]!, dove).toBeLessThan(1.2); }); // 3. le abilità
+  }
+});
+test('le abilità dell\'Arco non prendono la forza dei pugnali, e con l\'arco non cambia niente', () => {
+  const armi = DATI.classi.classi.find((c) => c.id === 'ninja')!.armi, arco = armi.find((a) => a.tipo === 'arco')!; expect(arco).toEqual({ tipo: 'arco', att: 0.91, colpiAlSecondo: 1.7, portata: 14, scudo: false });
+  const danno = (tipo: string) => { const b = banco(), O = b.sim.mondo.s.oggetti, vero = O.bonus.bind(O); O.bonus = (x) => ({ ...vero(x), arma: { tipo, livello: 30, piu: 0 } }); const e = senzaCaso(eroe(b, { classe: 'ninja', via: 'via_arco', livello: 30, abilita: 1 })), f = fantoccio(b, 0, 6, { vita: 1e9, livello: 30 }); b.sim.mondo.s.giocatore.ricalcola(e); f.difesa = 0; b.eventi(e); lancia(b, e, 'freccia_perforante'); b.passi(2); return colpi(b.eventi(e))[0]!.danno; };
+  expect(danno('pugnali')).toBe(danno('spada')); expect(danno('arco')).toBeGreaterThan(danno('pugnali'));
 });

@@ -79,7 +79,8 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Ultimo giro (24/12, notte): partita intera 38 su 38 su computer e telefono finto; al primo giro il giocatore finto era caduto prima del livello 2. Due giocatori sullo stesso server 14 su 14.
 - Un giro precedente: la partita intera sul telefono finto è riuscita al secondo giro (35 su 35). Al primo (30 su 35) il giocatore finto è stato sconfitto prima del livello 2 e cinque controlli sono saltati: al livello 1 si può ancora essere sconfitti dalle volpi.
 - Partita simulata di 30 minuti da solo: 399 mostri, livello 6, una sconfitta.
-- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 perché serve a due classi). Il Ninja con la spada è pronto ma spento (`docs/35`, punto 29).
+- **Armi (25/12)**: Sciamana con campana e ventaglio, Eclissario con la sola spada, icone nuove, salvataggi convertiti da soli. Le cadute restano uguali per tutti (la spada pesa 2 su 20 e ora serve a tre classi). **Pugnali e spada del Ninja: accesi il 25/12** con la regola di Daniele delle 08:32 UTC (pugnali 2,5 colpi al secondo e abilità +15%, spada 1,8 e colpo +56%; caccia entro il 4%, duelli 48-55): `docs/35`, punto 29. Mancano le mosse della parte A: con la spada si vedono ancora i pugnali.
+- **Magia bianca dell'Eclissario (25/12, approvata 08:30 UTC)**: Via dell'Ombra e Via della Luce, abilità, frasi, titoli e icone nuovi in italiano e inglese; numeri uguali a prima. Mancano gli effetti di luce della parte A (colori in `docs/CONTRATTI.md`).
 
 - **Missioni, ritocchi dopo il voto 87 (25/12)**: la scheda del pezzo in premio sta dentro il dialogo (due righe, un tocco la apre intera) e la X resta libera; titoli, segno del ceppo ed etichette dei segni più leggibili.
 - **Carta della Valle (25/12)**: minimappa e mappa grande usano la carta dipinta della parte A, scaricata dopo l'ingresso (291 KB). Il conto che teneva occupato il processore e bloccava il gioco non c'è più: aprire la carta non ferma la pagina e il primo disegno costa 1 ms. Senza immagine si disegna dai dati, pezzo più lungo 4,2 ms. Le prove dell'interfaccia non chiedono più una carta finta.
@@ -93,7 +94,7 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
-1. **Equilibrio tra le Vie nei duelli: fatto il 25/12.** Correzione solo tra giocatori in `dati/regole.json`, `pvp.vie`: tutte tra 47,6 e 53,2% ai livelli 15, 30, 50, 75 e 99 (prima da 21 a 71). Tabella in `docs/35`, punto 24. Da decidere solo se toccare le coppie più sbilanciate (Eclissi batte Scudo 78 a 22).
+1. **Equilibrio tra le Vie nei duelli: fatto il 25/12.** Correzione solo tra giocatori in `dati/regole.json`, `pvp.vie`: tutte tra 47,6 e 53,2% ai livelli 15, 30, 50, 75 e 99 (prima da 21 a 71). Tabella in `docs/35`, punto 24. Da decidere solo se toccare le coppie più sbilanciate (Luce batte Scudo 78 a 22).
 2. **Tetto del 20% di livello per uccisione**: taglia anche le prime Pietre (782 punti invece di 1.850 al livello 5). Proposta: Pietre escluse dal tetto.
 3. **Punti delle Pietre e dei covi nella Valle: fatto.** La valle da 1.024 metri della parte A ha 14 punti Pietra, 48 branchi e 12 mostri unici.
 4. **Prezzi delle botteghe, corredo iniziale e bonus d'insieme**: ora stanno in `dati/oggetti.json`, con gli stessi numeri di prima. Restano da approvare.

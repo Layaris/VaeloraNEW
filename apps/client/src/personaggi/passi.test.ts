@@ -1,9 +1,10 @@
 // Partenza, arresto e giro si approvano come mosse a sé: quando il corpo è fermo nessun piede è in volo, e un piede appoggiato non striscia mai.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { PASSO_MOTO } from '../gioco/movimento.ts';
 import { MOSSE } from './mosse-guerriero.ts';
 import { caricaProva, scena } from './scena-prova.ts';
+vi.setConfig({ testTimeout: 60000 });      // sono conti lunghi: con la macchina occupata 5 secondi non bastano, i controlli restano gli stessi
 
 // il respiro della sosta parte da un istante a caso: qui no, così ogni prova dà sempre lo stesso risultato; i vari istanti del respiro li provano le prove che contano
 let seme = 1; const caso = Math.random; beforeEach(() => { seme = 1; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; }); afterAll(() => { Math.random = caso; });

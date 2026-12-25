@@ -44,8 +44,8 @@ Studio del 25/12/2026 su circa quindici video, chiesto da Daniele ("vediti anche
 
 ## Eclissario
 - Due arti, due sagome diverse a colpo d'occhio.
-- **Via della Lama Oscura**: la luce sta sull'arma e ai piedi. Quando accende un potenziamento, un sole nero di punte sottili gli esplode sul petto per 0,3 secondi, poi l'aura resta bassa: disco a terra, vampa scura dietro la schiena, un segno sospeso sopra le spalle. L'aura non copre l'armatura.
-- **Via dell'Eclissi**: anello scuro con il bordo chiaro, dritto dietro il corpo, sempre acceso come un'eclissi. Le magie nascono dalla mano libera: la spada resta giù. Fiamme attorno al corpo che partono da sole verso i nemici vicini.
+- **Via dell'Ombra**: la luce sta sull'arma e ai piedi. Quando accende un potenziamento, un sole nero di punte sottili gli esplode sul petto per 0,3 secondi, poi l'aura resta bassa: disco a terra, vampa scura dietro la schiena, un segno sospeso sopra le spalle. L'aura non copre l'armatura.
+- **Via della Luce** (dal 25/12, prima "dell'Eclissi"): magia bianca, con i colori scritti in `docs/CONTRATTI.md`. Anello dritto dietro il corpo, sempre acceso. Le magie nascono dalla mano libera: la spada resta giù. Fiamme attorno al corpo che partono da sole verso i nemici vicini.
 - Contro il mago della nostra Sciamana: l'Eclissario cammina in avanti mentre lancia, non sta fermo.
 
 ## Pesca

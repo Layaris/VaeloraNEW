@@ -46,9 +46,9 @@ function senzaSovrapposizioni(e: Entita, b = e.g!.stato.borsa, caselle = CASELLE
 beforeEach(() => mondo());
 
 describe('catalogo', () => {
-  it('un pezzo a caso: venti possibilità per serie, e ogni classe trova le sue armi (la spada vale due perché serve a due classi)', () => {
+  it('un pezzo a caso: venti possibilità per serie, e ogni classe trova le sue armi (la spada vale due: serve a tre classi)', () => {
     for (const s of DATI.oggetti.serie) { const p = PEZZI.get(s.livello)!, di = (c: string) => p.filter((v) => v.posto === 'arma' && v.classi.includes(c as Classe)).length;
-      expect(p.length).toBe(20); expect([di('guerriero'), di('ninja'), di('eclissario'), di('sciamana')]).toEqual([3, 2, 2, 2]); }
+      expect(p.length).toBe(20); expect([di('guerriero'), di('ninja'), di('eclissario'), di('sciamana')]).toEqual([3, 4, 2, 2]); }
   });
   it('ha un oggetto per ogni tipo e serie, con prezzo e nome', () => {
     const { armi, armature, altri, serie } = DATI.oggetti;
