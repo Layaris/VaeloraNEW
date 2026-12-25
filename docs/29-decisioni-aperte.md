@@ -40,6 +40,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 34 | Magazzino del conto (docs/06.3): prezzo delle 3 pagine in più e "codice del magazzino" | non fatti: mancano prezzo e regola | tappa 3 |
 | 35 | Personaggi (docs/01.1): cambio nome gratis entro 7 giorni, parole offensive, nomi riservati, cancellazione con giorni per ripensarci | i primi tre non fatti: serve la lista delle parole. La cancellazione è pronta ma spenta: servono i giorni (proposta: 7, docs/35 punto 19) | prima di aprire a persone sconosciute |
 | 36 | Accesso con passkey, Google e Apple; e-mail vere | non fatti: servono un dominio, conti presso i servizi e una scelta di Daniele. In locale l'e-mail è finta | quando si pubblica la prova |
+| 37 | I 33 mostri nuovi (parte B): dettagli scelti senza chiedere: comportamenti, nomi dei gemelli Umbrar, i tre cinghialetti della Scrofa, quanti branchi e quanti mostri per branco, l'aspetto di ognuno | proposta già nei dati e in `docs/PROMPT-PARTE-A.md` (3 B). "Volpe d'Argento" è anche il nome Umbrar della Volpe Rossa: proposta, cambiare quello Umbrar quando si riaccende Umbrar. Undici specie già presenti dal 15 in su (predoni, lupi ombra e spettrale, sentinella, iena, Spaccaossa e altri) hanno una descrizione ma non ancora una mossa loro | da confermare con Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

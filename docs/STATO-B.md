@@ -57,6 +57,8 @@ Soglia per mostrare un pezzo a Daniele: **85 su 100** (sua scelta, 24/12, 11:58 
 | Icone delle Ricerche | - | 87 | mandate |
 | Tutto insieme nel gioco vero | 81 | 86 | mandato un video di 10 secondi; voto sui fotogrammi |
 
+**33 mostri nuovi della prima mappa (25/12)**: dati, nomi, comportamenti e prove fatti (`packages/sim/src/mostri/specie.test.ts`). Corpi: pronti 20 (lupo, volpe, cinghiale, orso, scheletro con pezzi propri, tre livelli di dettaglio; si rifanno con `art/sorgenti/mostri/varianti.mjs` e `varianti.py`), in attesa del voto del revisore. Mancano iena, predoni e bruti (13 specie). Sulla mappa non c'è ancora nessun branco: tabella in `docs/PROMPT-PARTE-A.md`, 3 B.
+
 Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le altre) non hanno un voto. Dal livello 60 le icone riusano i disegni del 52.
 
 ## Misure

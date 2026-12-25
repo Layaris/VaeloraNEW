@@ -202,7 +202,7 @@ Tre stadi per ogni famiglio (stessa figura, proporzioni e particolari che cambia
 ---
 
 ## 4. Più mostri nella prima mappa
-**DA APPROVARE** · Chi: B dati e regole; A posti e modelli
+**APPROVATO il 25/12/2026** ("Sì, aggiungili"). Fatto: dati, nomi, comportamenti e 20 corpi (in attesa del revisore). Mancano: iena, predoni, bruti, e i branchi sulla mappa (tabella in `docs/PROMPT-PARTE-A.md`, 3 B) · Chi: B dati e regole; A posti e modelli
 
 **Com'è adesso**: 30 specie nei dati (26 nella Valle e 4 nella Cripta); nella mappa vera se ne vedono 5. Nell'altro gioco 58 ([Yongan](https://en-wiki.metin2.gameforge.com/index.php/Yongan)).
 **Proposta**: arrivare a **63**, aggiungendo 33 varianti nostre che riusano i corpi già fatti con taglia, colore, armi e comportamento diversi.

@@ -187,6 +187,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Stordimento, veleno, caduta, rallentamento** | stati negativi | 04 | **sì** | B | sì |
 | **Critico, perforazione, schivata, blocco** | probabilità dell'arma e dei bonus | 04, 06.5 | **sì** | B | sì |
 | **Mostri che attaccano per primi o no** | alcune specie sono tranquille | 04.9, 08 | **sì** | B | sì |
+| **Tanti mostri diversi nella prima mappa** | 58 | 08, 35.4 | **in parte**: 63 nei dati con comportamenti propri, 20 corpi nuovi; mancano iena, predoni, bruti e i branchi | A e B | sì |
 | **Oggetto che attira tutti i mostri vicini** | si raduna un branco con un gesto | OMESSA, ora 06.7 | in parte: il Corno del Branco è pronto ma spento, mancano raggio e attesa (docs/35) | B | sì |
 | **Mostri più forti con un nome** | boss di mappa a orario | 08 | in parte: regole pronte, nessuno è nella mappa | A e B | sì |
 | **Varianti della stessa bestia** | affamata, maledetta | 08 | in parte: poche, e quasi nessuna nella mappa | A e B | sì |
