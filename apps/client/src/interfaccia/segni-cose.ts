@@ -46,13 +46,15 @@ const FOGLIO = `
 export function creaSegniCose(cx: Contesto) {
   if (!document.getElementById('stile-segni-cose')) { const s = document.createElement('style'); s.id = 'stile-segni-cose'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
   const suolo = el('div', 'segni-cose'), segni = new Map<number, HTMLElement>(); cx.radice.prepend(suolo);
-  return { /** cima: dove è finito il nome, se si legge */ aggiorna(w: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined) {
+  return { /** cima: dove è finito il nome, se si legge */ aggiorna(w: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined, copreNomi: (id: number, x: number, y: number, g: number, margine?: number) => boolean) {
     /* chi gioca, dai piedi alla testa: un segno senza nome che gli cade addosso aspetta */ const giu = w.sulloSchermo(cx.arch.io, 0), su = w.sulloSchermo(cx.arch.io, 2), alto = giu && su ? giu.y - su.y : 0;
     for (const [id, n] of segni) if (!cx.arch.enti.has(id)) { n.remove(); segni.delete(id); }
     for (const [id, e] of cx.arch.enti) {
       const k = e.e.modello; if (e.e.tipo !== 'png' || !Object.hasOwn(FIGURE, k)) continue; let n = segni.get(id); if (!n) { n = el('div', 'segno-c' + (COSE[k] ? ' tocca' : ''), copia(iconaCosa(k))); segni.set(id, n); suolo.append(n); }
-      const p = w.sulloSchermo(id, sopraTesta(e.e)), lato = LATO * cx.u; if (!p || p.distanza > VISTA) { n.style.visibility = 'hidden'; continue; } const c = cima(id), s = grande(lato, p.distanza), g = lato * s, x = c ? c[0]! + c[2]! / 2 : p.x, a = x - g / 2, b = (c ? c[1]! : p.y) - ARIA * cx.u - g;
-      const addosso = !c && !!su && Math.abs(x - su.x) < g / 2 + alto * 0.22 && b < giu!.y && b + g > su.y - alto * 0.2, coperto = addosso || pieni.some((r) => a < r.right && a + g > r.x && b < r.bottom && b + g > r.y); n.style.visibility = coperto ? 'hidden' : 'visible'; n.style.transform = `translate(${Math.round(x - lato / 2)}px,${Math.round(b - (lato - g))}px) scale(${s.toFixed(2)})`; n.classList.toggle('presso', !!COSE[k] && Math.hypot(e.x - w.io.x, e.z - w.io.z) < 4);
+      const p = w.sulloSchermo(id, sopraTesta(e.e)), lato = LATO * cx.u; if (!p || p.distanza > VISTA) { n.style.visibility = 'hidden'; continue; } const c = cima(id), s = grande(lato, p.distanza), g = lato * s, aria = ARIA * cx.u;
+      /* sopra il nome; se lì c'è il nome di un altro, accanto al suo */ const posti: [number, number][] = c ? [[c[0]! + c[2]! / 2, c[1]! - aria - g], [c[0]! + c[2]! + aria + g / 2, c[1]! + c[3]! / 2 - g / 2], [c[0]! - aria - g / 2, c[1]! + c[3]! / 2 - g / 2]] : [[p.x, p.y - aria - g]];
+      const quale = posti.findIndex(([x, b], i) => !copreNomi(id, x - g / 2, b, g, !i && n.dataset.lato ? 6 : -2)), [x, b] = posti[Math.max(0, quale)]!, a = x - g / 2; if (quale > 0) n.dataset.lato = '1'; else delete n.dataset.lato;
+      const addosso = !c && !!su && Math.abs(x - su.x) < g / 2 + alto * 0.22 && b < giu!.y && b + g > su.y - alto * 0.2, coperto = addosso || quale < 0 || pieni.some((r) => a < r.right && a + g > r.x && b < r.bottom && b + g > r.y); n.style.visibility = coperto ? 'hidden' : 'visible'; n.style.transform = `translate(${Math.round(x - lato / 2)}px,${Math.round(b - (lato - g))}px) scale(${s.toFixed(2)})`; n.classList.toggle('presso', !!COSE[k] && Math.hypot(e.x - w.io.x, e.z - w.io.z) < 4);
     }
   } };
 }

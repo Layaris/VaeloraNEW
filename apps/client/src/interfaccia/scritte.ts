@@ -22,6 +22,7 @@ const STILI: Record<Stile, [number, string[], string]> = {
   cura: [23, ['#eaffd4', '#6ee85a', '#1f9a34'], '#06280c'], subito: [25, ['#ffd0c0', '#ff5a40', '#c01c10'], '#2c0402'], mancato: [19, ['#e8e2d4', '#c4bba8', '#a09784'], '#14110e'],
 };
 
+/** un nome scritto adesso: x, y, largo, alto, di chi */ type Scritto = [number, number, number, number, IdEntita];
 export function creaScritte(cx: Contesto) {
   const [q, x] = tela(1, 1); q.className = 'scritte'; cx.radice.append(q);
   let d = 1, sporchi: [number, number, number, number][] = [], W = 0, H = 0;
@@ -77,11 +78,13 @@ export function creaScritte(cx: Contesto) {
     const gia = uguali.get(n.e.nome) ?? 0, speciale = tipo !== 'normale', vede = speciale ? gia < 1 : !lotta && gia < UGUALI && m < DA_VICINO + (accesi.has(id) ? 1.5 : 0);
     if (vede) { uguali.set(n.e.nome, gia + 1); return speciale ? 'tutto' : 'nome'; } return lotta ? 'barra' : 'niente';
   }
+  let nomiOra: Scritto[] = [];
   return {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
     vieta(r: DOMRect[]) { vietati = r; }, fumetti(f: [IdEntita, number[]][]) { parole = f; },
     /** dove è finito il nome di qualcuno: x, y, largo, alto */ cima: (id: IdEntita) => cime.get(id),
+    /** un segno largo g messo in (a, b) copre il nome di qualcun altro? margine: quanto spazio in più si vuole attorno */ copreNomi: (id: IdEntita, a: number, b: number, g: number, margine = -2) => nomiOra.some((r) => r[4] !== id && a - margine < r[0] + r[2] && a + g + margine > r[0] && b - margine < r[1] + r[3] && b + g + margine > r[1]),
     evento(e: Evento) {
       if (e.t !== 'colpo' || !cx.imp.danni) return;
       const stile: Stile = e.tipo === 'mancato' ? 'mancato' : e.tipo === 'cura' ? 'cura' : e.tipo === 'dot' ? 'dot' : e.a === cx.arch.io ? 'subito' : e.critico ? 'critico' : 'normale';
@@ -110,7 +113,7 @@ export function creaScritte(cx: Contesto) {
       const fuori = (a: number, b: number, w: number, h: number, r: readonly number[]) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1];
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero
       const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : corpoMio!)) && occupati.every((r) => fuori(a, b, w, h, r)) && parole.every(([k, r]) => k === deiNumeri || fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
-      const nomiQui: [number, number, number, number, IdEntita][] = []; cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
+      const nomiQui: Scritto[] = (nomiOra = []); cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
       { const quali = cx.nomiTutti ? 'tutti' : cx.imp.nomi, /** docs/17.8: di chi non si legge il nome; resta la barra di chi si sta colpendo */ muto = (id: IdEntita, n: Ente) => quali !== 'tutti' && id !== vista.bersaglio && (quali === 'bersaglio' || Math.hypot(n.x - io.x, n.z - io.z) > DA_VICINO + (scritti.has(id) ? RESTA : 0));
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
