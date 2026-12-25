@@ -49,7 +49,7 @@
   "iena_braci": {"modello":"iena","colore":"#ffffff","scala":1,"accessori":["acc_giubba","acc_bruciata","acc_bruciata__mantello","acc_bruciata__piano"]},
   "iena_cinerea": {"modello":"iena","colore":"#b9bac0","grigio":0.9,"chiaro":1.06,"scala":0.9,"accessori":["acc_giubba","acc_cenere"]},
   "iena_ridente": {"modello":"iena","colore":"#ffd9a0","grigio":0.1,"chiaro":1.35,"scala":1.08,"ossa":{"orecchio_s":1.18,"orecchio_d":1.18},"accessori":["acc_giubba","acc_ossicini","acc_ghigno","acc_ossicini__umido","acc_ossicini__mantello"]},
-  "morso_brace": {"modello":"iena","colore":"#7a6f6c","grigio":0.6,"chiaro":0.56,"scala":1.42,"ossa":{"testa":1.08},"accessori":["acc_tizzoni","acc_tizzoni__pelo","acc_tizzoni__opaco","acc_tizzoni__piano"],"attacchi":["attacca2","attacca1"]},
+  "morso_brace": {"modello":"iena","colore":"#7a6f6c","grigio":0.6,"chiaro":0.44,"scala":1.42,"ossa":{"testa":1.08},"accessori":["acc_tizzoni","acc_tizzoni__pelo","acc_tizzoni__opaco","acc_tizzoni__piano"],"attacchi":["attacca2","attacca1"]},
   "predone_bosco": {"modello":"predone","colore":"#8f9a68","scala":1,"accessori":["acc_cappuccio","acc_maschera","acc_roncola","acc_roncola__metallo"],"attacchi":["attacca1","attacca2"]},
   "predone_rete": {"modello":"predone","colore":"#b89868","scala":1,"accessori":["acc_fascia","acc_gilet","acc_rete","acc_fiocina","acc_fiocina__metallo","acc_rete__metallo"],"attacchi":["attacca1","attacca2"]},
   "predone_arciere": {"modello":"predone","colore":"#6f7f5e","scala":0.99,"accessori":["acc_cappuccio","acc_gilet","acc_arco","acc_faretra","acc_arco__metallo","acc_arco__piano","acc_faretra__metallo","acc_faretra__piano"],"attacchi":["tiro"]},
