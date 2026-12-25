@@ -40,7 +40,7 @@ function ridipingi(c: Tela) {
 }
 const guardia = new ResizeObserver((v) => { for (const { target, contentRect: r } of v) { const c = target as Tela, m = madri.get(c); if (!m || !r.width || !r.height) continue; const k = Math.min(r.width / m.width, r.height / m.height) * Math.min(3, devicePixelRatio || 1), giusta = k > 0.9 ? 1 : k; if (Math.abs((misure.get(c) ?? 1) - giusta) > 0.004) { misure.set(c, giusta); ridipingi(c); } } });
 /** le proporzioni sono quelle della madre: arrotondando i pixel la misura non deve muoversi, altrimenti si ridipinge senza fine */
-export function copiata(da: Tela, a: Tela) { madri.set(a, da); forma(a, da); attese.get(da)?.push(new WeakRef(a)); guardia.observe(a); }
+export function copiata(da: Tela, a: Tela) { da = madri.get(da) ?? da; /* la copia di una copia segue l'originale, altrimenti resterebbe vuota se l'immagine arriva dopo */ madri.set(a, da); forma(a, da); attese.get(da)?.push(new WeakRef(a)); guardia.observe(a); }
 /** la tela aspetta la sua immagine: quando arriva si aggiornano tutte le copie già fatte */
 export const inAttesa = (q: Tela) => { attese.set(q, []); };
 export function arrivata(q: Tela) { for (const r of attese.get(q) ?? []) { const c = r.deref(); if (c) ridipingi(c); } attese.delete(q); for (const f of avvisi.get(q) ?? []) f(); avvisi.delete(q); }

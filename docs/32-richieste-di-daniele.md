@@ -53,8 +53,8 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - **Pet**: diverse utilità (esperienza, raccolta degli oggetti, attacco ai mostri), uno alla volta, difficili e rari da ottenere; **fusione** per avere più caratteristiche in uno, "e se fallisce perdi i pet"; uno semplice già dal livello 15 o 20; più avanti alcuni nell'item shop con una durata (docs/14.2, docs/35).
 
 **Scelte sulle schede, 25/12/2026 (02:29-02:33 UTC, chat della parte B)**
-- Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1).
-- Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2).
+- Onore, oggetti persi e protezioni: "Sì, mettili nel gioco" (docs/35, 1). **Nel gioco dal 25/12**; manca dove trovare Sale e Mantello (docs/29, 44).
+- Modalità Libera: "Dal 15, anche nella prima mappa" (docs/35, 2). **Nel gioco dal 25/12**, fuori da zone sicure e prati dei principianti (docs/11.1).
 - Pet: "Sì, costruiscili così" (docs/35, 3). **Costruiti dalla parte B il 25/12**; mancano i modelli (parte A) e i dettagli da confermare (docs/29, 41).
 - 63 mostri nella prima mappa: "Sì, aggiungili" (docs/35, 4).
 - Livello 100: "Circa 13 mesi" (docs/35, 9 e 10).
@@ -64,13 +64,22 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 **Decisioni di Daniele, 25/12/2026 (02:51 UTC, chat del progetto)**
 - La classe "Shura" si chiama **Eclissario**, con due arti: ombra e magia bianca.
 - **Armi**: Guerriero spade e spadoni; Ninja spade, archi e pugnali (con i pugnali le mosse sono più veloci); Sciamano solo ventaglio e campana; Eclissario solo spade. I numeri nuovi si propongono a lui prima.
-- **Per ora solo il regno di Solenne.**
+- **Per ora solo il regno di Solenne.** **Fatto il 25/12**: non si sceglie più, il server rifiuta gli altri (docs/11.1, `regni.aperti`).
 - Ha dato l'ok a unire la **pull request 1**: la unisce la parte A dopo i controlli, la B no.
 - 02:53 UTC: le correzioni che ha già chiesto restano valide; se qualcosa le contraddice non si cambia, si dice a lui.
 
 **Scelta di Daniele, 25/12/2026 (chat del progetto, scheda "Scegli il vestito del Ninja")**
 - Il Ninja è la versione **A, sobria**: maschera di stoffa, codino corto con il cordone rosso, cappuccio verde acqua abbassato, argento brunito. La versione B (ricca) resta nelle sorgenti (`art/sorgenti/personaggi/ninja/`, `--variante b`): potrà diventare un'armatura di livello alto.
 
+**Scelta di Daniele, 25/12/2026, 08:30 UTC (scheda "Approvi nomi, colori e icone della magia bianca dell'Eclissario?")**
+- "**Sì, ma Via dell'Ombra e Via della Luce**": icone, colori e nomi delle abilità come nella tavola; cambiano solo i nomi delle due arti. Prima aveva scelto "Stesse forze, aspetto e nomi nuovi": i numeri restano quelli. **Nel gioco dal 25/12**; mancano gli effetti di luce della parte A (`docs/CONTRATTI.md`).
+**25/12/2026, 08:33 UTC (chat del progetto)**
+- "In basso a sinistra dell'interfaccia grafica mancano le 4 sfere di riempimento dell'esperienza come su Metin 2." → quattro sfere d'ambra con disegno nostro, al posto della riga con le quattro lanterne (docs/02, docs/17).
+- "man mano che finiscono gli agenti di completare qualcosa, riducili a 3".
+- 08:35: sul Guerriero in guardia, "mantiene la spada come un handicap e tiene il braccio destro enormemente sproporzionato" → della parte A, scritto in docs/CONTRATTI.md.
+
+**25/12/2026, 08:32 UTC (chat del progetto): pugnali e spada del Ninja**
+- "I pugnali su ninja devono muoversi più velocemente come su metin rispetto alla spada e devono fare più danni con le skill del ninja. Fanno meno danni attacchi fisici, ma si muovono più velocemente, quindi fanno più attacchi e fanno più danni con le skill rispetto alle spade sul ninja." → **nei numeri del gioco dal 25/12**: pugnali 2,5 colpi al secondo contro 1,8, colpo più leggero di un terzo, abilità +12%. Numeri in `docs/35`, punto 29. Mancano le mosse nuove, che fa la parte A (`docs/CONTRATTI.md`).
 **25/12/2026, dopo le 08:00 UTC**
 - 08:29 e 13:25: al massimo **2 agenti insieme** (chi sta lavorando finisce il suo pezzo). Lo si aggiorna **solo alla fine, con tutto**.
 - 08:40-08:42: gli **effetti sonori li fa la parte A**, dallo studio dei video alla realizzazione; li giudica lui a orecchio da un video con l'audio.

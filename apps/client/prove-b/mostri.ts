@@ -1,6 +1,7 @@
 // Pagina di prova dei mostri. Parametri: ?mostro=lupo&anim=corre&t=0.3&livello=0&variante=lupo_nero&vista=fianco&nudo=1
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { preparaCaricatore, caricaModello } from '../src/grafica/carica.ts';
 
 type Tinta = { modello: string; colore: string; scala: number; /** 0-1: quanto si spegne il colore del pelo prima della tinta; chiaro: quanto si schiarisce */ grigio?: number; chiaro?: number; ossa?: Record<string, number>; luce?: string; opacita?: number; accessori?: string[]; attacchi?: string[] };
@@ -36,7 +37,7 @@ function spegni(m: THREE.MeshStandardMaterial, t?: Tinta) {
 }
 function applica(o: THREE.Object3D, t?: Tinta) {
   velo(o, false);
-  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; (m.material as THREE.Material).shadowSide = THREE.DoubleSide; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'pelo') { m.visible = (t?.opacita ?? 1) >= 1; sfuma(mt); } /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); spegni(mt, t); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
+  o.traverse((x) => { if (x.name.startsWith('acc_')) x.visible = t?.accessori?.includes(x.name) ?? false; const m = x as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = (m.material as THREE.Material).name !== 'pelo'; m.receiveShadow = true; (m.material as THREE.Material).shadowSide = THREE.DoubleSide; m.frustumCulled = false; const mt = m.material as THREE.MeshStandardMaterial; if (mt.name === 'pelo') { m.visible = (!x.name.startsWith('acc_') || x.visible) && (t?.opacita ?? 1) >= 1; sfuma(mt); } /* le strisce trasparenti si bucano a vicenda: il fantasma resta liscio */ if (mt.name === 'bagliore' || mt.name === 'occhi') return; mt.color.set(t?.colore ?? '#ffffff'); spegni(mt, t); mt.emissive.set(t?.luce ?? '#000000'); mt.transparent = (t?.opacita ?? 1) < 1; mt.opacity = t?.opacita ?? 1; });
   velo(o, (t?.opacita ?? 1) < 1);
 }
 /** Le ossa ingrandite cambiano la sagoma della variante: si applicano dopo ogni passo dell'animazione. */
@@ -69,5 +70,16 @@ function comprendi(anim: string, momenti: number[], vista: string) {
 const tempi = (n: string) => { const d = clip.find((c) => c.name === n)?.duration ?? 0; return Array.from({ length: 12 }, (_, i) => (d * i) / 11); };
 varianti(); await carica(); inquadra(par.get('vista') ?? 'tre'); suona(sA.value, fermo ? +fermo : 0);
 // per gli scatti automatici
-Object.assign(window, { scatto(anim: string, t: number, vista: string) { inquadra(vista); comprendi(anim, [t], vista); suona(anim, t); r.render(scena, cam); return r.domElement.toDataURL('image/png'); }, durata: (n: string) => clip.find((c) => c.name === n)?.duration ?? 0, pronto: true });
+/** Palco per i confronti: quanti mostri si vogliono, ognuno al suo posto e nel suo istante, con la camera ferma dove si dice. */
+type Posa = { specie: string; x?: number; z?: number; giro?: number; anim?: string; t?: number; livello?: number }; const inScena: THREE.Object3D[] = [];
+async function palco(chi: Posa[], occhio: number[], mira: number[], campo = 32) {
+  if (corpo) corpo.visible = false; for (const o of inScena.splice(0)) scena.remove(o);
+  for (const q of chi) {
+    const t = tinte[q.specie]!, base = await caricaModello(`/modelli/mostri/${t.modello}.glb`), g = q.livello ? await caricaModello(`/modelli/mostri/${t.modello}_l${q.livello}.glb`) : base, o = clone(g.scene);
+    o.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.Material).clone(); }); o.visible = true; applica(o, t); o.scale.setScalar(t.scala); o.position.set(q.x ?? 0, 0, q.z ?? 0); o.rotation.y = ((q.giro ?? 0) * Math.PI) / 180; scena.add(o); inScena.push(o);
+    const mx = new THREE.AnimationMixer(o), c = base.animations.find((x) => x.name === (q.anim ?? 'fermo')); if (c) { mx.clipAction(c).play(); mx.setTime(Math.max(0, Math.min((q.t ?? 0) < 0 ? c.duration : (q.t ?? 0), c.duration - 1e-3))); } for (const [n, k] of Object.entries(t.ossa ?? {})) o.getObjectByName(n)?.scale.setScalar(k);
+  }
+  cam.fov = campo; cam.updateProjectionMatrix(); cam.position.fromArray(occhio); giro.target.fromArray(mira); giro.update(); sole.target.position.fromArray(mira); scena.add(sole.target); sole.position.set(3.2, 5, 2.6).add(sole.target.position); const l = Math.max(2.4, cam.position.distanceTo(giro.target) * 0.55); Object.assign(sole.shadow.camera, { left: -l, right: l, top: l, bottom: -l, far: 24 }); sole.shadow.camera.updateProjectionMatrix(); r.render(scena, cam); return r.domElement.toDataURL('image/png');
+}
+Object.assign(window, { palco, durate: async (specie: string) => Object.fromEntries((await caricaModello(`/modelli/mostri/${tinte[specie]!.modello}.glb`)).animations.map((c) => [c.name, c.duration])), scatto(anim: string, t: number, vista: string) { inquadra(vista); comprendi(anim, [t], vista); suona(anim, t); r.render(scena, cam); return r.domElement.toDataURL('image/png'); }, durata: (n: string) => clip.find((c) => c.name === n)?.duration ?? 0, pronto: true });
 const orologio = new THREE.Timer(); r.setAnimationLoop((ms) => { orologio.update(ms); if (fermo === null && !nudo) { passo = orologio.getDelta(); mixer?.update(passo * +vel.value); ossa(); } if (!nudo) { giro.update(); r.render(scena, cam); } });

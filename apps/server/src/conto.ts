@@ -1,8 +1,8 @@
 // Durable Object di un conto: chi può entrarci (dispositivi collegati), i suoi personaggi, il magazzino comune, il registro di Aurei e oggetti,
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
-import type { Oggetto } from '@vaelora/protocol';
-import { convertiTesto, DATI } from '@vaelora/shared';
+import type { Fattezze, Oggetto } from '@vaelora/protocol';
+import { convertiTesto, DATI, regnoAperto } from '@vaelora/shared';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
 import { impronta, nuovoSegreto } from './impronte.ts';
 import { avere, avereDi, differenza } from './registro.ts';
@@ -24,7 +24,7 @@ interface RigaConto { ospite: number; creato: number; maschera: string }
 interface RigaSessione { id: string; impronta: string; dispositivo: string; nome: string; creata: number; scade: number; usata: number }
 export interface VistaConto {
   ospite: boolean; /** quando scade la prova (millisecondi) */ scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number;
-  personaggi: { nome: string; classe: string; corpo: string; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
+  personaggi: { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
   /** giorni per ripensarci; manca se la cancellazione è spenta */ cancellazione?: number;
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[];
   avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];
@@ -113,7 +113,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     if (this.perche(segno)) return null; this.togliScaduti(); const c = this.riga()!, [u] = this.sql<{ chiave: string }>('SELECT chiave FROM passaggio');
     return {
       ospite: !!c.ospite, scade: c.ospite ? c.creato + OSPITE_MS : null, email: c.maschera, recupero: this.sql('SELECT 1 FROM recupero').length > 0, sospeso: this.sospeso(), mutoFino: this.muto(), ...(CANCELLA.approvato && { cancellazione: CANCELLA.giorni }),
-      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
+      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: s.fattezze }), regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
       dispositivi: this.sql<RigaSessione>('SELECT * FROM sessione WHERE scade > ? ORDER BY usata DESC', Date.now()).map((s) => ({ id: s.id, nome: s.nome, creata: s.creata, usata: s.usata, questo: s.impronta === segno })),
       avvisi: this.sql<{ id: number; tipo: string; testo: string; quando: number }>('SELECT * FROM avviso ORDER BY id DESC'), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome),
     };
@@ -180,7 +180,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
   private async vietato(chi: Richiesta): Promise<string | null> {
     this.togliScaduti(); if (CANCELLA.approvato && this.inAttesa(chi.chiave)) return 'cancellato'; if (this.sql('SELECT 1 FROM personaggio WHERE chiave = ?', chi.chiave).length) return null;
     const altri = this.sql<{ scheda: string }>('SELECT scheda FROM personaggio'); if (altri.length >= PERSONAGGI_MASSIMI) return 'troppi_personaggi';
-    if (altri.length && (JSON.parse(altri[0]!.scheda) as Scheda).salvato.stato.regno !== chi.regno) return 'altro_regno';
+    if (altri.length && (JSON.parse(altri[0]!.scheda) as Scheda).salvato.stato.regno !== chi.regno) return 'altro_regno'; if (!regnoAperto(chi.regno)) return 'regno_chiuso';
     const indice = this.env.INDICE.getByName(chiaveNome(chi.chiave.split('/')[1]!), DOVE), io = this.ctx.id.name! + '/'; if (await indice.prendi(io + chi.chiave)) return null; if (!CANCELLA.approvato) return 'nome_preso';
     // il nome di un personaggio mio che ho cancellato: lo riuso anche con un'altra classe
     const di = await indice.chi(), vecchia = di?.startsWith(io) && di.slice(io.length); if (!di || !vecchia || this.sql('SELECT chiave FROM personaggio WHERE chiave = ? UNION SELECT chiave FROM proprietario WHERE chiave = ?', vecchia, vecchia).length) return 'nome_preso';

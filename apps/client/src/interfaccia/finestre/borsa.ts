@@ -1,7 +1,7 @@
 // Borsa e magazzino: pagine da 5 x 9, oggetti di più caselle, si sposta trascinando. Il server decide: qui si chiede e si aspetta lo stato.
 import type { Comando, Oggetto, StatoGiocatore } from '@vaelora/protocol';
 import { regnoMio } from '../aura.ts';
-import { CASELLE, caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, caselleCoperte, cisiSta, COLONNE, DATI, incisioniDi, PAGINE, PER_PAGINA, prezzoVendita, RIGHE, RINNOVI_PROTETTI, SALE, voceCatalogo } from '@vaelora/shared';
 import type { Contesto, Esito } from '../contesto.ts';
 import { bottone, classe, copia, el, num, perc, t, tr } from '../dom.ts';
 import { ceBancarella } from './bancarella.ts';
@@ -12,10 +12,12 @@ import { iconaOggetto } from '../icone-oggetti.ts';
 import { coloreRarita, iconaDi, nomeIncisione, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
 import { lettura, leggiLibro } from './libro.ts';
 import { mostraOggetto } from '../mostra.ts';
+import { chiedeTasca, creaTasca } from '../protezioni.ts';
 import { dividi, striscia, vaInVeloce } from '../veloce.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
 
 type Fonte = 'borsa' | 'magazzino';
+/** da dove si può prendere: anche dalle sei caselle sicure del taschino */ type Da = Fonte | 'taschino';
 const TIENI = 260; // millisecondi
 const SOGLIA = 7; // pixel prima che un tocco diventi trascinamento
 const PAGINE_MAGAZZINO = 3, CERE_MASSIME = 2;
@@ -23,8 +25,8 @@ const ROMANI = ['I', 'II', 'III', 'IV'], pagine: Record<Fonte, number> = { borsa
 /** aperta la linguetta dei materiali: la borsa a parte in coda alle pagine, che non occupa posto (docs/06.3) */ let sacca = false;
 /** Filtro della borsa: solo dell'interfaccia, gli altri oggetti si spengono e restano al loro posto. */
 const FILTRI = { tutto: () => true, indosso: (v) => !!v.posto, uso: (v) => USABILI.has(v.categoria) || !!v.pozione, resto: (v) => !v.posto && !USABILI.has(v.categoria) && !v.pozione } satisfies Record<string, (v: ReturnType<typeof voceCatalogo>) => boolean>; let filtro: keyof typeof FILTRI = 'tutto';
-const caselleDi = (st: StatoGiocatore, f: Fonte) => (f === 'borsa' ? st.borsa : st.magazzino ?? []);
-const primaCasella = (cx: Contesto, uid: string, f: Fonte = 'borsa') => caselleDi(cx.arch.stato!, f).findIndex((o) => o?.uid === uid);
+const caselleDi = (st: StatoGiocatore, f: Da) => (f === 'borsa' ? st.borsa : f === 'taschino' ? st.taschino ?? [] : st.magazzino ?? []);
+const primaCasella = (cx: Contesto, uid: string, f: Da = 'borsa') => caselleDi(cx.arch.stato!, f).findIndex((o) => o?.uid === uid);
 const conQuanti = (o: Oggetto) => (o.quanti > 1 ? o.quanti + ' ' : '') + nomeOggetto(o);
 
 /** Oggetto con cornice della rarità, grado e quantità. */
@@ -41,11 +43,11 @@ const butta = (cx: Contesto, f: Finestre, o: Oggetto) => f.chiedi(t('ogg.butta_s
 /** Libri, tonici, pergamene. Le pergamene che lavorano su un pezzo chiedono prima quale. */
 export function usa(cx: Contesto, f: Finestre, o: Oggetto) {
   const st = cx.arch.stato!, v = voceCatalogo(o.id), fatto = (e: Esito) => {
-    if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number; lacrima?: boolean }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
-    cx.avviso(d.riuscito === false ? t(nome ? 'ricordo.fallito' : 'incisione.fallita', { nome }) : d.lacrima ? t('lacrima.accesa') : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
+    if (!e.ok) return; const d = (e.dati ?? {}) as { abilita?: string; libri?: number; grado?: string; riuscito?: boolean; comando?: number; lacrima?: boolean; torna?: number }, nome = NOME_ABILITA.get(d.abilita ?? '') ?? '';
+    cx.avviso(d.riuscito === false ? t(nome ? 'ricordo.fallito' : 'incisione.fallita', { nome }) : d.lacrima ? t('lacrima.accesa') : d.torna !== undefined ? t(v.id === SALE ? 'sale.torna' : 'lacrima.torna', { n: num(d.torna) }) : d.comando ? t('ogg.comando', { n: d.comando }) : d.abilita ? t(d.libri ? 'ogg.letto' : 'ogg.grado', { nome, n: d.libri ?? 0, g: d.grado ?? '' }) : t('ogg.usato', { nome: tr(v.nome) }), d.riuscito === false ? 'cattivo' : 'buono');
   }, manda = (altro: Partial<Extract<Comando, { t: 'usa' }>>, g = fatto) => cx.operazione((op) => ({ t: 'usa', op, casella: primaCasella(cx, o.uid), ...altro }) as Comando, g);
   if (v.id === 'pergamena_dell_incisione' || v.id === 'pergamena_del_rinnovo') {
-    const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto && (!rinnovo || !!k.incisioni?.length));
+    const rinnovo = v.id.endsWith('rinnovo'), pezzi = st.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).serie && (!rinnovo || !!k.incisioni?.length));
     const via = f.domanda(el('p', '', t('ogg.su_quale', { nome: tr(v.nome) })), pezzi.length ? el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k); f.suggerisci(n, () => schedaOggetto(k, st)); n.addEventListener('click', () => { via(); if (rinnovo) rinnova(k); else manda({ su: primaCasella(cx, k.uid) }); }); return n; })) : el('p', 'spiega', t('ogg.nessun_pezzo')), bottone(t('no'), () => via())); return;
   }
   if (v.id === 'pietra_del_ricordo') {
@@ -69,21 +71,23 @@ export function usa(cx: Contesto, f: Finestre, o: Oggetto) {
 }
 const USABILI = new Set(['consumabile', 'pergamena', 'libro']);
 /** Quello che fa il doppio clic, secondo la finestra aperta accanto. */
-function principale(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): [string, () => void, boolean] | null {
+function principale(cx: Contesto, f: Finestre, o: Oggetto, fonte: Da): [string, () => void, boolean] | null {
   const st = cx.arch.stato!, v = voceCatalogo(o.id), i = () => primaCasella(cx, o.uid, fonte);
   if (fonte === 'magazzino') return [t('magazzino.preleva'), () => cx.operazione((op) => ({ t: 'magazzino', op, azione: 'preleva', da: i() }) as Comando), true];
+  if (fonte === 'taschino') return [t('taschino.togli'), () => cx.operazione(chiedeTasca('togli', i())), true];
   if (cx.aperta('magazzino')) return [t('magazzino.deposita'), () => cx.operazione((op) => ({ t: 'magazzino', op, azione: 'deposita', da: i() }) as Comando), true];
   if (cx.aperta('negozio')) return [t('negozio.vendi', { n: num(prezzoVendita(o)) }), () => vendi(cx, f, o), !o.bloccato];
   if (cx.aperta('fabbro') && v.posto) return [t('fabbro.metti'), () => cx.apri('fabbro', o.uid), true];
   if (v.posto) return [t('ogg.indossa'), () => cx.invia({ t: 'indossa', casella: i() }), st.livello >= v.livello && v.classi.includes(st.classe)];
+  if (v.categoria === 'uovo') return [t('famiglio.apri'), () => cx.apri('famigli', o.uid), true];   // si apre lì, con la domanda e il nome di chi nasce
   if (USABILI.has(v.categoria)) return [t('ogg.usa'), () => usa(cx, f, o), v.classi.includes(st.classe)];
   return null;
 }
 /** i materiali stanno nella borsa a parte, dove tornano sempre insieme */
 const siDivide = (cx: Contesto, o: Oggetto) => { const i = primaCasella(cx, o.uid); return o.quanti > 1 && !o.bloccato && i >= 0 && i < CASELLE; };
-function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Fonte): HTMLElement {
+function azioniOggetto(cx: Contesto, f: Finestre, o: Oggetto, fonte: Da): HTMLElement {
   const d = el('div', 'fai'), agg = (s: string, g: () => void, cls = '', si = true) => { const b = bottone(s, () => { f.nascondiScheda(); g(); }, cls); b.disabled = !si; d.append(b); }, p = principale(cx, f, o, fonte);
-  if (p) agg(p[0], p[1], 'forte', p[2]); if (fonte === 'magazzino') return d;
+  if (p) agg(p[0], p[1], 'forte', p[2]); if (fonte !== 'borsa') return d; agg(t('taschino.metti'), () => cx.operazione(chiedeTasca('metti', primaCasella(cx, o.uid))));
   if (siDivide(cx, o)) agg(t('ogg.dividi'), () => dividi(cx, f, o)); agg(t('chat.mostra'), () => { cx.chiudi(); mostraOggetto(o); });
   agg(t(o.bloccato ? 'ogg.sblocca' : 'ogg.blocca'), () => cx.invia({ t: 'blocca', casella: primaCasella(cx, o.uid), si: !o.bloccato })); if (!o.bloccato) agg(t('ogg.butta'), () => butta(cx, f, o)); return d;
 }
@@ -98,23 +102,26 @@ function contenitore(fonte: Fonte): Costruttore {
       if (fonte === 'borsa') { const b = el('button', 'materiali', t('borsa.materiali')); b.addEventListener('click', () => { sacca = true; f.nascondiScheda(); disegna(); }); ling.append(b); }
     }
     const filtri = fonte === 'borsa' && el('div', 'filtri', ...(Object.keys(FILTRI) as (keyof typeof FILTRI)[]).map((k) => { const b = el('button', '', t('borsa.filtro.' + k)); b.addEventListener('click', () => { filtro = k; f.nascondiScheda(); disegna(); }); b.dataset.filtro = k; return b; }));
-    const veloci = fonte === 'borsa' && striscia(cx, f), spiegaSacca = el('p', 'spiega spiega-sacca', t('borsa.materiali_spiega')), nodo = el('div', 'borsa', ling, vassoio, fonte === 'borsa' ? el('div', 'fianco', filtri, spiegaSacca, veloci && veloci.n, el('div', 'piede', soldi, ceBancarella(cx) && bottone(t('bancarella.titolo'), () => cx.apri('bancarella')), ceMercato(cx) && bottone(t('mercato.apri'), () => cx.apri('mercato')), bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t(cx.aperta('negozio') ? 'negozio.tocca_per_vendere' : 'borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
+    const veloci = fonte === 'borsa' && striscia(cx, f), tasca = fonte === 'borsa' && creaTasca(cx, f, (q, i, o) => attacca(q, i, o, 'taschino'), pezzo), spiegaSacca = el('p', 'spiega spiega-sacca', t('borsa.materiali_spiega')), nodo = el('div', 'borsa', ling, vassoio, fonte === 'borsa' ? el('div', 'fianco', filtri, tasca && tasca.n, spiegaSacca, veloci && veloci.n, el('div', 'piede', soldi, ceBancarella(cx) && bottone(t('bancarella.titolo'), () => cx.apri('bancarella')), ceMercato(cx) && bottone(t('mercato.apri'), () => cx.apri('mercato')), bottone(t('borsa.ordina'), () => cx.invia({ t: 'ordina' }))), cx.tocco && el('p', 'spiega consiglio', t(cx.aperta('negozio') ? 'negozio.tocca_per_vendere' : 'borsa.tocca'))) : el('p', 'spiega', t(cx.tocco ? 'magazzino.aiuto' : 'magazzino.aiuto_pc')), f.stretta && fonte === 'magazzino' && bottone(t('magazzino.apri_borsa'), () => cx.apri('borsa'), 'grande'), cx.tocco && fonte === 'borsa' && cx.aperta('magazzino') && el('p', 'spiega', t('magazzino.tocca_per_mettere')));
 
-    function attacca(n: HTMLElement, i: number, o: Oggetto) {
+    /** sul telefono il dito che va dalla griglia al taschino passa su un pezzo di carta vuoto: non è un'uscita verso il mondo */
+    const versoTasca = (k: PointerEvent) => { const r = tasca && tasca.n.getBoundingClientRect(); return !!r && k.clientX > r.left - 26 && k.clientX < r.right + 26 && k.clientY > r.top - 26 && k.clientY < r.bottom + 26; };
+    function attacca(n: HTMLElement, i: number, o: Oggetto, di: Da = fonte) {
       const st = () => cx.arch.stato!, v = voceCatalogo(o.id); f.suggerisci(n, () => (trascino ? null : schedaOggetto(o, st())));
-      const vai = () => { const p = principale(cx, f, o, fonte); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
-      n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
+      const vai = () => { const p = principale(cx, f, o, di); f.nascondiScheda(); if (p?.[2]) p[1](); }; n.addEventListener('dblclick', () => { if (!cx.tocco) vai(); });
+      n.addEventListener('contextmenu', (e) => { e.preventDefault(); if (cx.tocco) return; const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, di)); f.mostraScheda(s, n.getBoundingClientRect(), true); });
       n.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return; e.preventDefault(); if (e.ctrlKey && fonte === 'borsa') { f.nascondiScheda(); return mostraOggetto(o); } if (e.shiftKey && fonte === 'borsa' && siDivide(cx, o)) { f.nascondiScheda(); return dividi(cx, f, o); } n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, invito: HTMLElement | null = null, porta: HTMLElement | null = null, uscito = false, sulFabbro = false, segno: HTMLElement | null = null, a = -1, dove: Fonte = fonte, tenuto = !cx.tocco, mosso = false;
+        if (e.button !== 0) return; e.preventDefault(); if (e.ctrlKey && di === 'borsa') { f.nascondiScheda(); return mostraOggetto(o); } if (e.shiftKey && di === 'borsa' && siDivide(cx, o)) { f.nascondiScheda(); return dividi(cx, f, o); } n.setPointerCapture(e.pointerId); const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(), cella = griglie[0].getBoundingClientRect().width / COLONNE; let ombra: HTMLElement | null = null, invito: HTMLElement | null = null, porta: HTMLElement | null = null, uscito = false, sulFabbro = false, segno: HTMLElement | null = null, a = -1, dove: Da = di, /** casella del taschino sotto il dito */ sicura: HTMLElement | null = null, tenuto = !cx.tocco, mosso = false;
         // sul telefono si solleva tenendo premuto: un gesto veloce fa solo scorrere la pagina
         const molla = (k: TouchEvent) => { if (tenuto) k.preventDefault(); }, orologio = cx.tocco ? setTimeout(() => { tenuto = true; if (cx.imp.vibra) navigator.vibrate?.(14); solleva(); }, TIENI) : 0; if (cx.tocco) n.addEventListener('touchmove', molla, { passive: false });
         const solleva = () => { trascino = true; classe(cx.radice, 'trascina', true); classe(cx.radice, 'trascina-v', vaInVeloce(o.id)); f.nascondiScheda(); ombra = pezzo(o); ombra.classList.add('ombra'); ombra.style.width = r.width + 'px'; ombra.style.height = r.height + 'px'; cx.radice.append(ombra); segno = el('i', 'segno'); { const b = cx.radice.getBoundingClientRect(); ombra.style.transform = `translate(${r.x - b.x}px,${r.y - b.y}px)`; } n.classList.add('via'); };
         const muovi = (k: PointerEvent) => {
           if (!ombra) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA) return; if (!tenuto) { mosso = true; return clearTimeout(orologio); } solleva(); }
           if (!ombra) return; const b = cx.radice.getBoundingClientRect(), dito = document.elementFromPoint(k.clientX, k.clientY); ombra.style.transform = `translate(${k.clientX - b.x - (x0 - r.x)}px,${k.clientY - b.y - (y0 - r.y)}px)`;
-          const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && !ling2.classList.contains('si') && ling2.dataset.fonte === fonte && i < CASELLE) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
-          ombra.classList.remove('sul-fabbro'); const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = +g.dataset.pag! * PER_PAGINA + w * COLONNE + c; if (g.classList.contains('sacca') || (i >= CASELLE && dove === 'borsa')) { /* i materiali non hanno un posto da scegliere */ } else if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === fonte ? [i] : [])); } } }
-          segno!.hidden = a < 0; mostraFabbro(k, !!dito?.closest('.griglia'));
+          const ling2 = dito?.closest<HTMLElement>('[data-pagina]'); if (ling2 && !ling2.classList.contains('si') && ling2.dataset.fonte === fonte && (di === 'taschino' || i < CASELLE)) { pagine[fonte] = +ling2.dataset.pagina!; disegna(n); }
+          ombra.classList.remove('sul-fabbro'); const g = dito?.closest<HTMLElement>('.griglia'); a = -1; if (g) { dove = g.dataset.fonte as Fonte; const q = g.getBoundingClientRect(), c = Math.floor((k.clientX - (x0 - r.x) + cella / 2 - q.x) / (q.width / COLONNE)), w = Math.floor((k.clientY - (y0 - r.y) + cella / 2 - q.y) / (q.height / RIGHE)); if (c >= 0 && w >= 0 && c < COLONNE && w < RIGHE) { const j = +g.dataset.pag! * PER_PAGINA + w * COLONNE + c; if (g.classList.contains('sacca') || (i >= CASELLE && dove === 'borsa')) { /* i materiali non hanno un posto da scegliere */ } else if (caselleCoperte(j, v.ingombro)) { a = j; g.append(segno!); segno!.style.gridArea = `${w + 1} / ${c + 1} / span ${v.ingombro[1]} / span ${v.ingombro[0]}`; classe(segno!, 'no', !cisiSta(caselleDi(st(), dove), j, v.ingombro, dove === di ? [i] : [])); } } }
+          segno!.hidden = a < 0; const c2 = di === 'magazzino' ? null : dito?.closest<HTMLElement>('[data-tasca]') ?? null; if (c2 !== sicura) { sicura?.classList.remove('sopra'); sicura = c2; sicura?.classList.add('sopra'); }
+          if (di !== 'taschino') mostraFabbro(k, !!dito?.closest('.griglia,.taschino') || versoTasca(k));
         };
         // un'arma o un'armatura si può lasciare sul Fabbro in carne e ossa: si apre la forgia con il pezzo già sull'incudine
         const mostraFabbro = (k: PointerEvent, inBorsa: boolean) => {
@@ -132,13 +139,15 @@ function contenitore(fonte: Fonte): Costruttore {
         const fine = (k: PointerEvent) => {
           clearTimeout(orologio); n.removeEventListener('touchmove', molla);
           n.removeEventListener('pointermove', muovi); n.removeEventListener('pointerup', fine); n.removeEventListener('pointercancel', fine);
-          if (!ombra) { if (cx.tocco && !mosso && k.type === 'pointerup') { const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, fonte)); f.mostraScheda(s, n.getBoundingClientRect(), true); } return; }
+          if (!ombra) { if (cx.tocco && !mosso && k.type === 'pointerup') { const s = schedaOggetto(o, st()); s.append(azioniOggetto(cx, f, o, di)); f.mostraScheda(s, n.getBoundingClientRect(), true); } return; }
           ombra.remove(); segno?.remove(); invito?.remove(); porta?.remove(); classe(cx.radice, 'verso-mondo', false); classe(cx.radice, 'trascina', false); classe(cx.radice, 'trascina-v', false); trascino = false; n.classList.remove('via'); const su = document.elementFromPoint(k.clientX, k.clientY);
-          if (k.type === 'pointerup') {
-            const posto = su?.closest<HTMLElement>('[data-veloce]'); if (posto && fonte === 'borsa') { if (vaInVeloce(o.id)) cx.invia({ t: 'veloce', casella: +posto.dataset.veloce!, id: o.id }); else cx.avviso(t('veloce.non_va'), 'cattivo'); return disegna(); }
-            if (cx.tocco && fonte === 'borsa' && Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA && siDivide(cx, o)) { disegna(); return dividi(cx, f, o); }
-            if (sulFabbro) { if (o.bloccato) cx.avviso(t('motivo.bloccato'), 'cattivo'); else cx.apri('fabbro', o.uid); } else if (uscito) { /* lasciato altrove: il pezzo torna al suo posto */ } else if (a >= 0) { if (fonte === 'borsa' && dove === 'borsa') { if (a !== i) cx.invia({ t: 'sposta', da: i, a }); } else cx.operazione((op) => ({ t: 'magazzino', op, azione: fonte === dove ? 'sposta' : dove === 'magazzino' ? 'deposita' : 'preleva', da: i, a }) as Comando); }
-            else if (fonte === 'borsa') { if (su?.closest('.f-personaggio') && v.posto) cx.invia({ t: 'indossa', casella: i }); else if (su?.closest('.f-fabbro') && v.posto) cx.apri('fabbro', o.uid); else if (su?.closest('.f-negozio')) vendi(cx, f, o); else if (!su?.closest('.finestra,.tondo') && !o.bloccato) butta(cx, f, o); }
+          sicura?.classList.remove('sopra'); if (k.type === 'pointerup') {
+            if (sicura) { const q = +sicura.dataset.tasca!; if (di === 'borsa') cx.operazione(chiedeTasca('metti', i, q)); else if (q !== i) cx.operazione(chiedeTasca('sposta', i, q)); return disegna(); }
+            if (di === 'taschino') { if (a >= 0) cx.operazione(chiedeTasca('togli', i, a)); return disegna(); }
+            const posto = su?.closest<HTMLElement>('[data-veloce]'); if (posto && di === 'borsa') { if (vaInVeloce(o.id)) cx.invia({ t: 'veloce', casella: +posto.dataset.veloce!, id: o.id }); else cx.avviso(t('veloce.non_va'), 'cattivo'); return disegna(); }
+            if (cx.tocco && di === 'borsa' && Math.hypot(k.clientX - x0, k.clientY - y0) < SOGLIA && siDivide(cx, o)) { disegna(); return dividi(cx, f, o); }
+            if (sulFabbro) { if (o.bloccato) cx.avviso(t('motivo.bloccato'), 'cattivo'); else cx.apri('fabbro', o.uid); } else if (uscito) { /* lasciato altrove: il pezzo torna al suo posto */ } else if (a >= 0) { if (di === 'borsa' && dove === 'borsa') { if (a !== i) cx.invia({ t: 'sposta', da: i, a }); } else cx.operazione((op) => ({ t: 'magazzino', op, azione: di === dove ? 'sposta' : dove === 'magazzino' ? 'deposita' : 'preleva', da: i, a }) as Comando); }
+            else if (di === 'borsa') { if (su?.closest('.f-personaggio') && v.posto) cx.invia({ t: 'indossa', casella: i }); else if (su?.closest('.f-fabbro') && v.posto) cx.apri('fabbro', o.uid); else if (su?.closest('.f-negozio')) vendi(cx, f, o); else if (!su?.closest('.finestra,.tondo') && !o.bloccato) butta(cx, f, o); }
           }
           disegna();
         };
@@ -147,7 +156,7 @@ function contenitore(fonte: Fonte): Costruttore {
     }
     function disegna(tieni?: HTMLElement) {
       const st = cx.arch.stato; if (!st) return; if (!tieni) prepara(); const tutte = caselleDi(st, fonte), n = griglie.length, p = pagine[fonte] - (pagine[fonte] % n), inSacca = fonte === 'borsa' && sacca, mat = inSacca ? tutte.flatMap((o, i) => (o && i >= CASELLE ? [i] : [])) : [];
-      classe(nodo, 'in-sacca', inSacca); if (veloci) veloci.disegna();
+      classe(nodo, 'in-sacca', inSacca); if (veloci) veloci.disegna(); if (tasca && !tieni) tasca.disegna();
       griglie.forEach((griglia, j) => {
         const vani: HTMLElement[] = [], pezzi: HTMLElement[] = [], pag = p + j; griglia.dataset.pag = String(pag); classe(griglia, 'sacca', inSacca);
         const qui = inSacca ? mat.slice(j * PER_PAGINA, j === n - 1 ? undefined : (j + 1) * PER_PAGINA) : [];
@@ -161,7 +170,7 @@ function contenitore(fonte: Fonte): Costruttore {
       [...ling.children].forEach((b, q0) => { if ((b as HTMLElement).classList.contains('materiali')) return classe(b as HTMLElement, 'si', inSacca); const q = q0 * n; classe(b as HTMLElement, 'si', !inSacca && q === p); classe(b as HTMLElement, 'ha', fonte === 'borsa' && filtro !== 'tutto' && tutte.slice(q * PER_PAGINA, (q + n) * PER_PAGINA).some((o) => !!o && FILTRI[filtro](voceCatalogo(o.id)))); }); if (filtri) for (const b of filtri.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.filtro === filtro); soldi.replaceChildren(copia(iconaOggetto('aurei', 1, 0, 40)), el('b', '', num(st.aurei)));
     }
     disegna();
-    return { larga: cx.tocco ? 420 : 296, nodo, gira() { if (griglie.length !== quante()) disegna(); }, aggiorna(c) { if (veloci && c.has('veloce')) veloci.disegna(); if (!trascino && (c.has(fonte) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
+    return { larga: cx.tocco ? 420 : 296, nodo, gira() { if (griglie.length !== quante()) disegna(); }, aggiorna(c) { if (veloci && c.has('veloce')) veloci.disegna(); if (tasca && c.has('fama')) tasca.disegna(); if (!trascino && (c.has(fonte) || (!!tasca && c.has('taschino')) || c.has('aurei') || c.has('livello'))) { f.nascondiScheda(true); disegna(); } } };
   };
 }
 export const borsa = contenitore('borsa'), magazzino = contenitore('magazzino');

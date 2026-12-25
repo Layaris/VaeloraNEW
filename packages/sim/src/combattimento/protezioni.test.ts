@@ -3,6 +3,7 @@ import type { Comando, Oggetto, Regno } from '@vaelora/protocol';
 import { ANELLO, aureiDiCaccia, CATALOGO, DATI, LACRIMA, listino, prezzoVendita, SALE, TASCHINO, voceCatalogo } from '@vaelora/shared';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Entita } from '../nucleo.ts';
+import { scheda } from '../vista/index.ts';
 import { banco, eroe, type Banco } from './banco.ts';
 
 const C = DATI.regole.pvp.oggettoPerso, R = DATI.regole.fama, vero = { tutti: C.tutti, cattivi: [...C.cattivi] }, MANTELLO = 'mantello_del_viandante_senza_nome';
@@ -26,7 +27,7 @@ test('cade una cosa della borsa: mai quello che si ha addosso, pozioni, cose di 
   const d = scena(), st = d.c.g!.stato, soldi = st.aurei, addosso = JSON.stringify(st.indossato); st.borsa[0] = cosa('pozione_vita_20', { quanti: 5 });
   const missione = [...CATALOGO.values()].find((v) => v.tipo === 'ricerca')!; st.borsa[180] = cosa(missione.id);
   batti(d); expect(aTerra(d)).toEqual([]); alza(d); d.b.passi(1); const e = scena(), s2 = e.c.g!.stato, o = cosa(); s2.borsa[0] = cosa('pozione_vita_20'); s2.borsa[3] = o; e.b.eventi(e.a); e.b.eventi(e.c); batti(e);
-  expect(aTerra(e).map((x) => x.b!.oggetto!.uid)).toEqual([o.uid]); expect(s2.borsa.filter(Boolean).map((x) => x!.id)).toEqual(['pozione_vita_20']); expect(sentiti(e.b, e.c)).toContain('oggetto_perso'); expect(sentiti(e.b, e.a)).toContain('oggetto_vinto');
+  expect(aTerra(e).map((x) => x.b!.oggetto!.uid)).toEqual([o.uid]); expect(s2.borsa.filter(Boolean).map((x) => x!.id)).toEqual(['pozione_vita_20']); expect(sentiti(e.b, e.c)).toContain('oggetto_perso'); expect(sentiti(e.b, e.a)).toContain('oggetto_vinto'); expect(e.a.g!.stato.fama ?? 0).toBeLessThanOrEqual(0); /* battere un giocatore non dà onore: quello viene solo dai mostri */
   expect(st.aurei).toBe(soldi); expect(JSON.stringify(st.indossato)).toBe(addosso);
 });
 test('di una pila ne cadono pochi e le copie non si moltiplicano; il lucchetto non protegge', () => {
@@ -35,6 +36,7 @@ test('di una pila ne cadono pochi e le copie non si moltiplicano; il lucchetto n
 test('15 secondi a chi ha vinto, altri al suo gruppo, poi a tutti: anche a chi ha perso', () => {
   const d = scena(), amico = eroe(d.b, { livello: 30, nome: 'Amico', x: 1, z: 2 }), altro = eroe(d.b, { livello: 30, nome: 'Altro', x: 1, z: 1 }); d.b.sim.comando(d.a.id, { t: 'gruppo', azione: 'invita', chi: amico.id }); d.b.sim.comando(amico.id, { t: 'gruppo', azione: 'accetta' });
   d.c.g!.stato.borsa[0] = cosa(); batti(d); const id = aTerra(d)[0]!.id, prende = (e: Entita) => { e.x = d.c.x; e.z = d.c.z + 0.5; return fai(d, e, { t: 'raccogli', id })?.motivo; };
+  const s = scheda(aTerra(d)[0]!).perso!, ora = d.m.ora; expect([s.di, s.poi]).toEqual([[d.a.id], [d.a.id, amico.id]]); expect(s.finoA - ora).toBeCloseTo(15, 0); expect(s.tuttiDa! - s.finoA).toBeCloseTo(15, 0);   // lo legge chi disegna
   expect(prende(amico)).toBe('riservato'); expect(prende(altro)).toBe('riservato'); d.b.passi(15.2); expect(prende(altro)).toBe('riservato'); d.b.passi(15); alza(d);
   d.c.x = aTerra(d)[0]!.x; d.c.z = aTerra(d)[0]!.z; vuota(d.c); expect(fai(d, d.c, { t: 'raccogli', id })?.ok).toBe(true); expect(d.c.g!.stato.borsa.filter(Boolean).length).toBe(1);
 });
@@ -84,7 +86,7 @@ test('i furbi: battuti mentre si scambia, l\'oggetto promesso cade o resta, mai 
 test('Anello del Giuramento: si spezza lui, una volta; vale anche per i cattivi; nella borsa non serve; senza niente da perdere resta intero', () => {
   for (const fama of [0, -20000]) {
     const d = scena(), st = d.c.g!.stato, o = cosa(); st.fama = fama; st.borsa[1] = cosa(ANELLO); expect(fai(d, d.c, { t: 'indossa', casella: 1 })?.ok ?? true).toBe(true); expect(st.indossato.anello!.id).toBe(ANELLO); batti(d); expect(st.indossato.anello!.id).toBe(ANELLO); alza(d); vuota(d.c); st.borsa[0] = o;
-    d.b.eventi(d.a); d.b.eventi(d.c); const t = eroe(d.b, { livello: 30, nome: 'Terzo', x: 0, z: 0 }); batti(d, t); expect(aTerra(d)).toEqual([]); expect(st.indossato.anello).toBeUndefined(); expect(st.borsa[0]!.uid).toBe(o.uid); expect(sentiti(d.b, d.c)).toContain('anello_spezzato'); expect(sentiti(d.b, t)).toContain('anello_spezzato_altro');
+    d.b.eventi(d.a); d.b.eventi(d.c); const t = eroe(d.b, { livello: 30, nome: 'Terzo', x: 0, z: 0 }); batti(d, t); expect(aTerra(d)).toEqual([]); expect(st.indossato.anello).toBeUndefined(); expect(st.borsa[0]!.uid).toBe(o.uid); { const detto = sentiti(d.b, d.c); expect(detto).toContain('anello_spezzato'); expect(detto).not.toContain('oggetto_perso'); /* mai le due cose insieme */ } expect(sentiti(d.b, t)).toContain('anello_spezzato_altro');
     alza(d); const q = eroe(d.b, { livello: 30, nome: 'Quarto', x: 0, z: 0 }); batti(d, q); expect(aTerra(d).length).toBe(1);
   }
 });
@@ -115,4 +117,10 @@ test('chi aiuta un\'uccisione ingiusta perde 1.000: colpi o cure, una volta sola
 test('Lacrima: il Saggio la vende a quanto si guadagna in 15 minuti di caccia al proprio livello, e rivenderla non conviene mai', () => {
   const p = (lv: number) => listino('saggio', lv).find((x) => x.voce === LACRIMA)!.prezzo; for (const lv of [1, 15, 20, 35, 60, 100]) { expect(p(lv)).toBe(aureiDiCaccia(15, Math.max(15, lv))); expect(prezzoVendita(cosa(LACRIMA))).toBeLessThan(p(lv)); } expect(p(60)).toBeGreaterThan(p(20));
   const PNG = DATI.oggetti.botteghe.vende as Record<string, string[]>; for (const id of [ANELLO, SALE, MANTELLO]) expect(Object.keys(PNG).some((k) => listino(k, 50).some((x) => x.voce === id)), id).toBe(false);
+});
+test('la Lacrima si compra davvero dal Saggio: solo vicino a lui, con gli Aurei che bastano, una volta per richiesta', () => {
+  const b = banco({ png: [{ id: 'saggio', x: 0, z: 0, dir: 0 }] }), e = eroe(b, { livello: 20, x: 2, z: 0 }), d = { b } as ReturnType<typeof scena>, st = e.g!.stato, prezzo = listino('saggio', 20).find((x) => x.voce === LACRIMA)!.prezzo; vuota(e);
+  const compra = (op: string) => fai(d, e, { t: 'compra', op, negozio: 'saggio', voce: LACRIMA, quanti: 1 } as Comando), quante = () => st.borsa.reduce((n, o) => n + (o?.id === LACRIMA ? o.quanti : 0), 0);
+  st.aurei = prezzo - 1; expect(compra('l1')?.ok).toBe(false); e.x = 40; st.aurei = prezzo * 3; expect(compra('l2')?.ok).toBe(false); expect(quante()).toBe(0); e.x = 2;
+  expect(compra('l3')?.ok).toBe(true); compra('l3'); expect([quante(), st.aurei]).toEqual([1, prezzo * 2]);
 });

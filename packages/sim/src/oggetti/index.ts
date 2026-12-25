@@ -28,7 +28,7 @@ import { creaUso } from './usa.ts';
 /** si raccolgono da soli (docs/30): il resto con un tasto */
 const DA_SOLI = new Set(['materiale', 'pozione', 'aiuto']);
 
-interface Posa { oggetto?: Oggetto; aurei?: number; di: IdEntita[]; aMano?: boolean; gruppo?: IdEntita[]; dado?: boolean }
+interface Posa { oggetto?: Oggetto; aurei?: number; di: IdEntita[]; aMano?: boolean; gruppo?: IdEntita[]; dado?: boolean; perso?: boolean }
 
 export function creaOggetti(m: Mondo): SistemaOggetti {
   const aTerra = new Set<Entita>();
@@ -72,7 +72,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       for (const n of serie.values()) for (const i of DATI.oggetti.insieme) if (n >= i.pezzi) piu(i.bonus, i.valore);   // docs/06.2: pezzi della stessa serie
       return r;
     },
-    lascia(x, z, cosa, di, gruppo) { posa(x, z, cosa.map((c) => ({ ...c, di, ...(gruppo && gruppo.length > 1 && { gruppo }) })), RISERVA); },
+    lascia(x, z, cosa, di, gruppo) { posa(x, z, cosa.map((c) => ({ ...c, di, ...(gruppo && { perso: true }), ...(gruppo && gruppo.length > 1 && { gruppo }) })), RISERVA); },
     bottinoDi(caduto, di, soloLibro) {
       const c = cadute(caduto, di, m.caso, s.crea, (e) => 1 + (s.bonus(e).incisioni['oggetti trovati %'] ?? 0) / 100, soloLibro);
       if (!soloLibro) c.push(...(m.s.famigli?.uova(caduto, di) ?? []));
@@ -120,7 +120,7 @@ export function creaOggetti(m: Mondo): SistemaOggetti {
       const finoA = m.ora + (c.dado ? SECONDI + 1 : riserva), vede = c.aMano ? undefined : c.gruppo ?? (c.di.length ? c.di : undefined);
       const b = m.aggiungi({
         tipo: 'bottino', modello: o?.id ?? 'aurei', nome: v?.nome ?? DATI.regole.moneta, livello: o?.livello ?? 1, x: bx, z: bz, raggio: 0.3, ...(o && { rarita: o.rarita }), ...(vede && { visibileA: vede }),
-        b: { ...(o && { oggetto: o }), ...(c.aurei && { aurei: c.aurei }), di: c.dado ? [NESSUNO] : c.di, riservatoFinoA: finoA, sparisceA: m.ora + (raro || c.dado || riserva > RISERVA ? SPARISCE_RARO : SPARISCE), ...(c.aMano && { aMano: true }), ...(c.gruppo && { gruppo: c.gruppo, tuttiA: finoA + RISERVA_GRUPPO }) },
+        b: { ...(o && { oggetto: o }), ...(c.aurei && { aurei: c.aurei }), di: c.dado ? [NESSUNO] : c.di, riservatoFinoA: finoA, sparisceA: m.ora + (raro || c.dado || riserva > RISERVA ? SPARISCE_RARO : SPARISCE), ...(c.aMano && { aMano: true }), ...(c.perso && { perso: true }), ...(c.gruppo && { gruppo: c.gruppo, tuttiA: finoA + RISERVA_GRUPPO }) },
       });
       aTerra.add(b); if (c.dado) dado.apri(b, c.gruppo!);
     });

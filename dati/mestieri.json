@@ -28,6 +28,11 @@
    { "id": "anguilla_di_nebbia", "nome": "Anguilla di Nebbia", "ambienti": ["lago"], "peso": 20, "canna": 2, "esca": "verme_di_terra", "cm": [40, 110], "gradiAlSecondo": 70, "prezzo": 1500 },
    { "id": "luccio_vetusto", "nome": "Luccio Vetusto", "ambienti": ["lago"], "peso": 8, "canna": 3, "esca": "grillo_verde", "cm": [60, 140], "gradiAlSecondo": 80, "prezzo": 5000 },
    { "id": "pesce_lanterna", "nome": "Pesce Lanterna", "ambienti": ["lago"], "peso": 2, "canna": 4, "esca": "grillo_verde", "cm": [10, 30], "gradiAlSecondo": 90, "prezzo": 40000 }
+  ],
+  "tesori": [
+   { "id": "sale_dell_espiazione", "unoSu": 200 },
+   { "id": "mantello_del_viandante_senza_nome", "unoSu": 1000 },
+   { "id": "anello_del_giuramento", "unoSu": 2000 }
   ]
  },
  "miniera": {
@@ -47,10 +52,13 @@
    { "prezzo": 300000, "scavati": 3000 }
   ],
   "raffina": { "grezziPerUno": 5, "costoSulValore": 0.2 },
+  "gioielli": [
+   { "id": "anello_del_giuramento", "minuti": 30, "materiali": { "rame_lavorato": 10, "argento_lavorato": 10, "ferro_nero_lavorato": 5 } }
+  ],
   "minerali": [
    { "id": "rame", "nome": "Rame", "piccone": 1, "prezzo": 100 },
    { "id": "argento", "nome": "Argento", "piccone": 2, "prezzo": 120 },
-   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": 3, "prezzo": 180 }
+   { "id": "ferro_nero", "nome": "Ferro Nero", "piccone": 3, "prezzo": 280 }
   ]
  },
  "erbe": {

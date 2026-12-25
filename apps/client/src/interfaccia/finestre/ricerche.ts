@@ -4,6 +4,7 @@ import { DATI, RICERCHE, ricercaDi, voceCatalogo } from '@vaelora/shared';
 import type { Contesto } from '../contesto.ts';
 import { bottone, el, t, tr } from '../dom.ts';
 import { iconaDi } from '../oggetti-ui.ts';
+import { lacrime } from '../protezioni.ts';
 import type { Corpo, Costruttore, Finestre } from './telaio.ts';
 
 const FOGLIO = `
@@ -38,11 +39,11 @@ function ricerche(cx: Contesto): Corpo {
 
 /** La finestra del Saggio: linguette sopra, sotto la pagina scelta. `libri` è quella dello scambio dei libri. Con il dato 'ricerche' si apre sulla seconda. */
 export const conRicerche = (libri: Costruttore): Costruttore => (cx: Contesto, f: Finestre, dati?: string) => {
-  stile(); const nodo = el('div', 'dal-saggio'); let quale = dati === 'ricerche' ? 'ricerche' : 'libri', dentro: Corpo = null!;
+  stile(); const nodo = el('div', 'dal-saggio'); let quale = dati === 'ricerche' || dati === 'lacrime' ? dati : 'libri', dentro: Corpo = null!;
   function disegna() {
     const voce = (k: string, chiave: string) => { const b = el('button', (k === quale ? 'si' : '') + (k === 'ricerche' && pronta(cx) ? ' ha' : ''), t(chiave)); b.addEventListener('click', () => { if (k === quale) return; quale = k; apri(); }); return b; };
-    nodo.replaceChildren(el('div', 'linguette', voce('libri', 'ricerca.finestra_libri'), voce('ricerche', 'ricerca.titolo')), dentro.nodo);
+    nodo.replaceChildren(el('div', 'linguette', voce('libri', 'ricerca.finestra_libri'), voce('ricerche', 'ricerca.titolo'), voce('lacrime', 'lacrima.finestra')), dentro.nodo);
   }
-  const apri = () => { f.nascondiScheda(); dentro = quale === 'libri' ? libri(cx, f) : ricerche(cx); disegna(); };
+  const apri = () => { f.nascondiScheda(); dentro = quale === 'libri' ? libri(cx, f) : quale === 'lacrime' ? lacrime(cx) : ricerche(cx); disegna(); };
   apri(); return { titolo: t('png.saggio'), larga: 500, nodo, aggiorna(c) { dentro.aggiorna?.(c); if (c.has('borsa') || c.has('ricerche')) disegna(); } };
 };

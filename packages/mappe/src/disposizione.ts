@@ -85,8 +85,16 @@ const RICOLLOCA: [number, number, number, number, number][] = [
   [31.1, -131.4, 28.4, -132.4, 1.5], [35.1, -137.3, 32.2, -138.4, 0.6], [36.8, -141.9, 30.4, -144.2, 1.03], [26.5, -139.3, 26.5, -139.3, 0.62], [25.2, -135.7, 25.2, -135.7, 1.05], [29.3, -137.2, 28.8, -136.4, 1.35],
   [34.6, -132.5, 42.2, -129.8, 0.62], [38.4, -137.7, 40.0, -139.6, 1.5], [40.3, -142.3, 41.0, -142.9, 1.0], [38.8, -132.6, 39.6, -133.0, 1.1], [42.4, -136.5, 43.4, -137.0, 0.7],
 ];
-/** Alberi, massi e cespugli della valle, sempre gli stessi. `libero` dice se lì si può piantare. */
-export function natura(libero: (x: number, z: number, r: number) => boolean, asciutto: (x: number, z: number) => boolean, branchi: { x: number; z: number; raggio: number }[], fitto: (x: number, z: number) => number, lato: number, suoloBorgo: (x: number, z: number) => number) {
+/** Gli alberi spostati a mano; felci ed erba al piede (`piedi`) vengono con loro. */
+function ricolloca(alberi: Pianta[], piedi: Cespuglio[][]) {
+  for (const [x, z, a, b, s] of RICOLLOCA) {
+    const t = alberi.find((q) => lungo(q.x - x, q.z - z) < 0.4); if (!t) throw new Error(`albero da ricollocare non trovato: ${x}, ${z}`); const dx = a - t.x, dz = b - t.z;
+    if (lungo(dx, dz) > 0.3) for (const l of piedi) for (const o of l) if (lungo(o.x - t.x, o.z - t.z) < 2.2) { o.x += dx; o.z += dz; } // felci ed erba al piede vengono con lui
+    t.x = a; t.z = b; t.s = s;
+  }
+}
+/** Alberi, massi e cespugli della valle, sempre gli stessi. `libero` dice se lì si può piantare. Con `solo` si ferma dopo gli alberi e i massi che bloccano il passo (oltre 0,55): quelli che verrebbero dopo sono erba, felci e sassolini. */
+export function natura(libero: (x: number, z: number, r: number) => boolean, asciutto: (x: number, z: number) => boolean, branchi: { x: number; z: number; raggio: number }[], fitto: (x: number, z: number) => number, lato: number, suoloBorgo: (x: number, z: number) => number, solo = false) {
   const r = caso(4177); const alberi: Pianta[] = [], massi: Masso[] = [], cespugli: Cespuglio[] = [];
   // messi a mano per la bozza
   for (const [x, z, s, v] of [[8.6, -58, 1.6, 1], [21.5, -41, 1.35, 1], [27, -30, 1.3, 0], [-1, -62, 1.45, 1], [13.5, -44, 1.25, 1], [-2.5, -39, 1.1, 0], [18, -62, 1.7, 1], [2.5, -78, 1.5, 0], [-9, -70, 1.6, 0], [26, -74, 1.6, 0], [-20, -58, 1.5, 1], [36, -60, 1.6, 1], [-30, -20, 1.4, 0], [-29, -8, 1.5, 1], [-20, -23, 1.2, 0], [-25, -14, 1.35, 1], [-24.5, -1, 1.3, 0], [29, -17, 1.4, 1], [-5.5, -45.5, 1.05, 0], [30, -44, 1.5, 0], [-33, -34, 1.5, 1], [26, 12, 1.3, 0], [-27, 14, 1.3, 1], [12, 30, 1.2, 0], [-12, 29, 1.35, 1]] as const) if (asciutto(x, z)) alberi.push({ x, z, s, v: v as 0 | 1, giro: r() * 360 });
@@ -128,6 +136,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
     if (r() < (folto ? 0.42 : 0.12)) { const g = r() * 6.283, d = 2.2 + r() * 2.6, u = x + Math.cos(g) * d, w = z + Math.sin(g) * d; if (libero(u, w, 1.2)) alberi.push({ x: u, z: w, v: r() > 0.5 ? 1 : 0, giro: r() * 360, s: 0.26 + r() * 0.26 }); }
   }
   for (let i = 0; i < 4000 && massi.length < 720; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (lungo(x, z + 20) < 48 || !libero(x, z, 1.6)) continue; if (r() < 0.55) gruppo(x, z, 0.5 + r() ** 2 * 1.9); else massi.push({ m: tipo(), x, z, giro: r() * 360, s: 0.2 + r() * 0.35 }); }
+  if (solo) { ricolloca(alberi, []); return { alberi, massi, canne: [], cespugli: [], fondo: [], felci: [], ciuffi: [] }; }
   for (let i = 0; i < 9000 && cespugli.length < 860; i++) { const x = (r() - 0.5) * (lato - 10), z = (r() - 0.5) * (lato - 10); if (r() > 0.25 + fitto(x, z) || !libero(x, z, 1)) continue; cespugli.push({ x, z, giro: r() * 360, s: 0.4 + r() ** 1.5 * 1.3 }); }
   // erba alta a ciuffi: ai piedi di massi e tronchi, e a macchie sui pendii
   const felci: Cespuglio[] = []; for (const t of alberi) if (t.s > 0.7 && fitto(t.x, t.z) > 0.4 && lungo(t.x, t.z + 6) > 30) for (let k = 0; k < 4; k++) { const a = r() * 6.283, d = 0.8 + r() * 2.6, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (libero(x, z, 0.4)) felci.push({ x, z, giro: r() * 360, s: 0.6 + r() * 0.75 }); }
@@ -158,11 +167,7 @@ export function natura(libero: (x: number, z: number, r: number) => boolean, asc
   // sulla terra nuda delle radure un cespuglio da solo sembra un giocattolo posato lì: resta solo dove c'è erba o contro un masso
   const nudo = (o: Cespuglio) => lungo(o.x, o.z + 6) > 40 && suoloBorgo(o.x, o.z) < 0.45 && !massi.some((m) => m.s > 0.45 && lungo(m.x - o.x, m.z - o.z) < m.s + 1.2);
   for (const m of massi) if ((m.m === 'roccia_c' && m.s > 1.5) || (m.m === 'roccia_b' && m.s > 0.9 && m.s < 1.2)) { m.m = 'roccia_a'; m.giro = (m.giro + 130) % 360; } // la forma a lastra, ingrandita, sembra una scatola: i massi grandi sono quelli tondeggianti
-  for (const [x, z, a, b, s] of RICOLLOCA) {
-    const t = alberi.find((q) => lungo(q.x - x, q.z - z) < 0.4); if (!t) throw new Error(`albero da ricollocare non trovato: ${x}, ${z}`); const dx = a - t.x, dz = b - t.z;
-    if (lungo(dx, dz) > 0.3) for (const l of [felci, ciuffi]) for (const o of l) if (lungo(o.x - t.x, o.z - t.z) < 2.2) { o.x += dx; o.z += dz; } // felci ed erba al piede vengono con lui
-    t.x = a; t.z = b; t.s = s;
-  }
+  ricolloca(alberi, [felci, ciuffi]);
   return { alberi, massi, canne, cespugli: cespugli.filter((o) => fuori(o, 0.2) && !nudo(o)), fondo, felci: felci.filter((o) => fuori(o, 0.2)), ciuffi: ciuffi.filter((o) => fuori(o, 0)) };
 }
 

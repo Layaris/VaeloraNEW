@@ -154,7 +154,8 @@
   {
    "tipo": "spada",
    "nome": "Spada",
-   "classi": "guerriero, eclissario"
+   "classi": "guerriero, ninja, eclissario",
+   "peso": 2
   },
   {
    "tipo": "spadone",
@@ -172,18 +173,13 @@
    "classi": "ninja"
   },
   {
-   "tipo": "lama_oscura",
-   "nome": "Lama Oscura",
-   "classi": "eclissario"
-  },
-  {
-   "tipo": "bastone",
-   "nome": "Bastone",
+   "tipo": "campana",
+   "nome": "Campana",
    "classi": "sciamana"
   },
   {
-   "tipo": "bacchetta",
-   "nome": "Bacchetta",
+   "tipo": "ventaglio",
+   "nome": "Ventaglio",
    "classi": "sciamana"
   }
  ],
@@ -230,15 +226,11 @@
    1,
    3
   ],
-  "lama_oscura": [
+  "campana": [
    1,
    3
   ],
-  "bastone": [
-   1,
-   3
-  ],
-  "bacchetta": [
+  "ventaglio": [
    1,
    2
   ],
@@ -364,7 +356,7 @@
    "nome": "Pergamena del Rinnovo",
    "effetto": "rifà tutte le Incisioni, stesso numero; vedi il risultato e scegli se tenerlo",
    "riuscita": 1.0,
-   "dove": "Bottegaia 20.000 Aurei x fattore di livello, dungeon"
+   "dove": "Mercante Generale 20.000 Aurei x fattore di livello, dungeon"
   },
   {
    "nome": "Cera del Sigillo",

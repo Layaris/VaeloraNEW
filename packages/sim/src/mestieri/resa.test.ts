@@ -14,15 +14,17 @@ const vera = caricaMappa('valle_lumeria'), mappa = { ...vera, branchi: [], pietr
 const PASSO_MS = 6, GIRI = 1.25, REAZIONE = 0.45;
 const caccia = (l: number) => { const p = economia.perLivello, i = Math.max(1, p.findIndex((x) => x.livello >= l)), a = p[i - 1]!, b = p[i]!; return a.aureiOra + (b.aureiOra - a.aureiOra) * (l - a.livello) / (b.livello - a.livello); };
 
-function prova(livello: number, grado: number) {
-  const b = banco(mappa, 21), c = creaCaso(77), e = b.giocatore(16, -61.5, livello); e.g!.stato.borsa.fill(null); e.g!.stato.mestieri = { canna: grado, piccone: grado, pescati: 0, scavati: 0, record: {}, ricette: [] };
+function prova(livello: number, grado: number, seme = 21, mano = 77) {
+  const b = banco(mappa, seme), c = creaCaso(mano), e = b.giocatore(16, -61.5, livello); e.g!.stato.borsa.fill(null); e.g!.stato.mestieri = { canna: grado, piccone: grado, pescati: 0, scavati: 0, record: {}, ricette: [] };
   const ultimo = () => { const l = b.eventi.filter((k) => k.ev.t === 'mestiere' && (k.a as { solo?: number }).solo === e.id); return l.at(-1)?.ev as Ev | undefined; }, presi = new Map<string, number>();
   const segna = () => { const p = ultimo()?.fine?.preso; if (p) presi.set(p.cosa, (presi.get(p.cosa) ?? 0) + p.quanti); e.g!.stato.borsa.fill(null); b.eventi.length = 0; return p; };
   const va = (x: number, z: number) => { b.avanza(Math.hypot(x - e.x, z - e.z) * GIRI / PASSO_MS + 0.05); e.x = x; e.z = z; };
   return { b, c, e, ultimo, presi, segna, va, valore: () => [...presi].reduce((s, [id, n]) => s + voceCatalogo(id).prezzo * n, 0) };
 }
-function pesca(livello: number, grado: number, esca?: string) {
-  const p = prova(livello, grado), { b, c, e } = p; let speso = 0; const riva = mappa.acque[0]!; e.x = riva.x; e.z = riva.z + 3.4;
+/** la media di quattro persone: con una sola il Pesce Lanterna, raro e caro, sposta la resa di un quinto (misurato il 25/12/2026 su dodici) */
+const pesca = (livello: number, grado: number, esca?: string) => { const r = [1, 2, 3, 4].map((k) => pescaUno(livello, grado, k, esca)); return { valore: r.reduce((s, x) => s + x.valore, 0) / r.length, speso: r.reduce((s, x) => s + x.speso, 0) / r.length }; };
+function pescaUno(livello: number, grado: number, seme: number, esca?: string) {
+  const p = prova(livello, grado, seme, seme * 7 + 1), { b, c, e } = p; let speso = 0; const riva = mappa.acque[0]!; e.x = riva.x; e.z = riva.z + 3.4;
   while (b.m.ora < 4 * 3600) {   // quattro ore: un'ora sola dipende troppo da un Pesce Lanterna in più o in meno
     if (esca) { b.m.s.oggetti.dai(e, b.m.s.oggetti.crea(esca, { quanti: 1 })); speso += voceCatalogo(esca).prezzo; } b.sim.comando(e.id, { t: 'mestiere', fai: 'lancia', ...(esca && { cosa: esca }) }); let v = p.ultimo()!, n = 0;
     while (v.pesca?.fase === 'attesa') { b.avanza(0.05); v = p.ultimo()!; } b.avanza(c.tra(0.3, 0.7)); b.sim.comando(e.id, { t: 'mestiere', fai: 'tira', verso: 0 }); v = p.ultimo()!;
@@ -51,5 +53,5 @@ describe('un\'ora di mestiere contro un\'ora di caccia', () => {
     ];
     if (process.env.MISURE) console.table(righe);
     for (const [k, p] of prove.entries()) { const nome = Object.keys(righe)[k]!; expect(p.piena, nome).toBeGreaterThan(0.55); expect(p.piena, nome).toBeLessThan(1.35); expect(p.sicura, nome).toBeGreaterThan(0.08); expect(p.sicura, nome).toBeLessThan(0.4); }
-  }, 120000);
+  }, 240000);
 });

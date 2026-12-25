@@ -1,8 +1,9 @@
 // COMBATTIMENTO: danno, cure, effetti, controlli, segnali a terra, chi è nemico di chi. Le mosse dei giocatori stanno in mosse.ts.
 import type { Evento, FormaPericolo } from '@vaelora/protocol';
-import { coeffPvp, danno, DATI, MOSTRI } from '@vaelora/shared';
+import { coeffPvp, danno, DATI, fattoreVia, MOSTRI } from '@vaelora/shared';
 import type { Colpo, Effetto, Entita, Mondo, SistemaCombattimento } from '../nucleo.ts';
 import { appunti, cambiato, conti, FERMANO, risveglia } from '../appunti.ts';
+import { inSfida } from '../mostri/comune.ts';
 import { creaTerreno, distanza, toccaForma, versoDa } from './geometria.ts';
 import { ABILITA } from './interprete.ts';
 import { EPS, lavoro } from './lavoro.ts';
@@ -19,7 +20,7 @@ const LIMITE_PVP: Record<string, number> = { stordimento: 0.8, blocco: 1, silenz
 const CONTROLLI = new Set([...FERMANO, 'blocco', 'silenzio', 'rallentamento']);
 /** due controlli uguali più vicini di così contano come uno solo (colpi ad area che cadono in fila) */ const STESSO_CONTROLLO = 1;
 /** secondi di controllo che un capo assorbe prima di restare scoperto */ const EQUILIBRIO = 6;
-const SCOPERTO = { durata: 6, danno: 0.25 };
+export const SCOPERTO = { durata: 6, danno: 0.25 };
 const PREMIO_SCHIVATA = { rallenta: 0.6, sec: 0.3, critico: 0.1, durata: 3, margine: 0.1 };
 const PARATA = 0.5;             // un colpo parato toglie metà danno
 const RIFLESSO_ENTRO = 6;       // il riflesso vale solo in mischia
@@ -51,10 +52,10 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   const duelli = creaDuelli(m, sicuro, (su, da) => { for (const f of su.effetti.filter((x) => x.da === da.id)) spegni(su, f); });
 
   function nemici(a: Entita, b: Entita): boolean {
-    if (a === b || a.morto || b.morto) return false;
+    if (a === b || a.morto || b.morto) return false; if (a.sfida && a.m) return inSfida(a, b); /* l'Ombra non tocca nessun altro */ if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
     if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
-    if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && !sicuro(a);      // dal villaggio non si tira a chi non può rispondere
+    if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && (!sicuro(a) || inSfida(a, b));      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');
   }
 
@@ -106,7 +107,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {
-      d *= 1 - ba!.menoDaGiocatori;
+      d *= (1 - ba!.menoDaGiocatori) * fattoreVia(da.g!.stato.via, da.livello, lavoro(da).arma.tipo);
       const K = DATI.regole.regni;
       if (da.regno === 'umbrar') d *= K.umbrar.bonusControSolenne.danniInflittiPer;
       if (a.regno === 'solenne') d /= K.solenne.bonusControUmbrar.danniSubitiDivisiPer;
@@ -269,7 +270,8 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     comando: (e, c) => fama.comando!(e, c) || duelli.comando!(e, c) || mosse.comando(e, c),
     passo(dt) {
       duelli.passo!(dt);
-      for (const e of [...m.entita.values()]) if (e.effetti.length) passoEffetti(e);
+      const l = m.elenco; let uno = false; for (let i = 0; i < l.length && !uno; i++) uno = l[i]!.effetti.length > 0;
+      if (uno) for (const e of [...l]) if (e.effetti.length) passoEffetti(e);   // una copia: un veleno può far cadere qualcuno
       for (const g of m.giocatori.values()) mosse.passo(g, dt);
       if (m.passo % 1200 === 0) for (const id of memoria.keys()) if (!m.entita.has(id)) memoria.delete(id);
     },

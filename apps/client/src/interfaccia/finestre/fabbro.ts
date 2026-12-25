@@ -40,7 +40,7 @@ export const fabbro: Costruttore = (cx, f, uid) => {
     }
     if (fatto) incudine.append(el('div', 'risultato ' + (fatto.si ? 'si' : 'no'), el('h4', '', t(fatto.si ? 'fabbro.riuscito' : 'fabbro.fallito')), el('p', '', ...(fatto.si ? [el('b', 'numero', '+' + fatto.a), el('span', '', `${nomeForza(fatto.stat)} ${num(fatto.prima)} → ${num(fatto.dopo)}`)] : fatto.da !== fatto.a ? [el('span', '', t('fabbro.scende', { da: fatto.da, a: fatto.a })), ' ', el('span', '', `${nomeForza(fatto.stat)} ${num(fatto.prima)} → ${num(fatto.dopo)}`)] : [t('fabbro.resta', { n: fatto.a })]))));
     if (!o || !p) {
-      const pezzi = s.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).posto).slice(0, 12); nodo.append(el('p', 'spiega', t(pezzi.length ? 'fabbro.spiega' : 'fabbro.niente')));
+      const pezzi = s.borsa.filter((k): k is Oggetto => !!k && !!voceCatalogo(k.id).serie).slice(0, 12); nodo.append(el('p', 'spiega', t(pezzi.length ? 'fabbro.spiega' : 'fabbro.niente')));
       // quelli che la forgia non accetta restano spenti, con il motivo
       nodo.append(el('div', 'scelte', ...pezzi.map((k) => { const n = pezzo(k), q = preventivo(k); classe(n, 'spento', !q.si); if (!q.si) n.title = t('motivo.' + q.motivo); else f.suggerisci(n, () => schedaOggetto(k, s)); n.addEventListener('click', () => { if (!q.si) return cx.avviso(t('motivo.' + q.motivo), 'cattivo'); f.nascondiScheda(); id = k.uid; fatto = null; disegna(); }); return n; }))); return;
     }

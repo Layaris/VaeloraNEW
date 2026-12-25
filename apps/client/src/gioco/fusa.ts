@@ -22,7 +22,11 @@ interface Rif { ossa: string[]; inversi: THREE.Matrix4[]; animati: Set<string> }
 /** Dove sta un pezzo rispetto allo scheletro comune: la sua matrice, e a quali ossa vanno i suoi pesi. */
 function posto(p: Pezzo, rif: Rif): { q: THREE.Matrix4; osso: (k: number) => number } {
   const s = p.maglia as THREE.SkinnedMesh;
-  if (s.isSkinnedMesh) { const nomi = s.skeleton.bones.map((b) => rif.ossa.indexOf(b.name)), k = nomi[0]; if (nomi.some((n) => n < 0)) throw new Error('osso sconosciuto in ' + p.nome); return { q: rif.inversi[k].clone().invert().multiply(s.skeleton.boneInverses[0]).multiply(s.bindMatrix), osso: (i) => nomi[i] }; }
+  if (s.isSkinnedMesh) {
+    const B = s.skeleton.bones, V = s.skeleton.boneInverses, noto = B.findIndex((b) => rif.ossa.includes(b.name)); if (noto < 0) throw new Error('nessun osso in comune in ' + p.nome); const q = rif.inversi[rif.ossa.indexOf(B[noto].name)].clone().invert().multiply(V[noto]).multiply(s.bindMatrix), torna = q.clone().invert();
+    // un accessorio può avere ossa sue che il corpo non ha (le frecce piantate, la campana, il telo): si aggiungono in coda, nello stesso riposo
+    const nomi = B.map((b, i) => { const k = rif.ossa.indexOf(b.name); return k >= 0 ? k : (rif.inversi.push(V[i].clone().multiply(s.bindMatrix).multiply(torna)), rif.ossa.push(b.name) - 1); }); return { q, osso: (i) => nomi[i] };
+  }
   // un pezzo rigido segue l'osso (o il nodo animato) a cui è appeso
   let a: THREE.Object3D | null = p.maglia.parent; while (a && !(a as THREE.Bone).isBone && !rif.animati.has(a.name)) a = a.parent; const nome = a?.name ?? rif.ossa[0]; let k = rif.ossa.indexOf(nome); if (k < 0) { k = rif.ossa.push(nome) - 1; rif.inversi.push(new THREE.Matrix4()); }
   const base = a ?? p.maglia; return { q: rif.inversi[k].clone().invert().multiply(base.matrixWorld.clone().invert()).multiply(p.maglia.matrixWorld), osso: () => k };

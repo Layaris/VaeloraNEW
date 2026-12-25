@@ -9,7 +9,7 @@ Secoli fa l'Impero Antico provò a fermare il tempo nel giorno dell'Eclisse. Il 
 <!-- TABELLA:mappe -->
 | Mappa | Livelli | Lato | Ambiente | Centro | PvP | Dungeon | Pietre |
 |---|---|---|---|---|---|---|---|
-| **Valle di Lumeria**<br>solenne | 1-26 | 1024 m | valle verde con fiume e lago, pinnacoli di roccia con pini, alberi giganti, campi, rovine | Borgo di Lumeria | mai sotto il livello 15; dal 15 solo duelli | Cripta di Lumeria | 5, 10, 15, 20, 25 |
+| **Valle di Lumeria**<br>solenne | 1-26 | 1024 m | valle verde con fiume e lago, pinnacoli di roccia con pini, alberi giganti, campi, rovine | Borgo di Lumeria | mai sotto il livello 15; dal 15 duelli e modalità Libera, fuori dalle zone sicure e dai prati dei principianti | Cripta di Lumeria | 5, 10, 15, 20, 25 |
 | **Colline di Aurelia**<br>solenne | 24-36 | 1024 m | colline di grano, acquedotti, vigne, strada lastricata verso la capitale bianca e oro | Aurelia (capitale di Solenne) o Nyxhal (capitale di Umbrar) | dal livello 25: i nemici dell'altro regno possono entrare come incursori | Miniere Cieche, Rocca dei Disertori | 25, 30, 35 |
 | **Terre di Confine**<br>neutrale | 32-46 | 1280 m | guadi, brughiera, fortezze rotte, trincee, foreste bruciate a metà | due accampamenti di regno agli estremi opposti | sempre aperto tra i due regni; tre torri da conquistare | Miniere Cieche | 35, 40, 45 |
 | **Porto Franco**<br>neutrale | 1-100 | 384 m | città di mare con moli, lanterne, mercato su due livelli | mercato dei giocatori, Casa delle Aste, pescatori, viaggi | vietato | Difesa del Faro | - |
@@ -36,14 +36,14 @@ Secoli fa l'Impero Antico provò a fermare il tempo nel giorno dell'Eclisse. Il 
 | Persona | Che cosa fa | Dove |
 |---|---|---|
 | **Fabbro** | potenzia, ripara caselle, trasferisce gradi | forgia aperta con fuoco, a sinistra |
-| **Bottegaia** (nell'immagine "Mercante Generale") | pozioni, pergamene, oggetti comuni | bancone sotto il grande albero |
+| **Mercante Generale** | pozioni, pergamene, oggetti comuni | bancone sotto il grande albero |
 | **Maestro delle Armi** (come nell'immagine) e **Mercante d'Armature** | serie base di ogni livello | a destra, vicino al portale |
 | **Mercante di Stoffe** | tinture, mantelli, aspetti in Aurei | bancarella a destra |
 | **Saggio** | ricerche, libri, storia delle pietre | padiglione con pergamene |
 | **Maestro delle Vie** | Via, varianti, azzeramenti, sala d'allenamento | cortile con manichini |
 | **Capitano della Guardia** | cacce, mercenari, segnalazioni | accanto al portale |
 | **Maestra dei Duelli** | arene, tornei, classifiche | pedana a sinistra del portale |
-| **Custode** del magazzino (come nell'immagine) | deposito, posta | edificio con casse |
+| **Magazziniere** (nei dati `custode`) | deposito, posta | edificio con casse |
 | **Stalliere** | cavalcatura | recinto fuori dal portale |
 | **Viaggiatrice** | spostamenti tra città | carro coperto |
 | **Oste** | piatti, voci, ricerca gruppo | locanda con lanterne |

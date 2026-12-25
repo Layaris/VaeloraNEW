@@ -10,7 +10,8 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | Alto a destra | minimappa rotonda con cornice dorata, nome del luogo, canale (CH1), coordinate, + e - |
 | Destra | missione seguita (massimo 3), si chiude |
 | Basso a sinistra | chat con schede |
-| Basso al centro | ruota delle azioni, 6 abilità con numero e grado, pozione rossa e blu con quantità; sopra, sottile, l'esperienza a 4 lanterne |
+| Basso al centro | ruota delle azioni, 6 abilità con numero e grado, pozione rossa e blu con quantità |
+| Basso a sinistra | le 4 sfere dell'esperienza, un quarto di livello ciascuna, con la percentuale (sul telefono solo le sfere) |
 | Basso a destra | personaggio, gruppo, borsa, missioni, impostazioni |
 
 ## 17.2 Telefono
@@ -90,6 +91,8 @@ Richiesta di Daniele del 24/12/2026: mancavano nei documenti. I numeri nuovi son
 3. **Livello e nome**, sulla stessa riga. Accanto, il simbolo del regno.
 4. Simbolo piccolo quando è in modalità Libera (docs/11.10).
 
+Con il Mantello del Viandante Senza Nome la riga 2 non si vede. Il rosso di chi si può colpire resta.
+
 Regole:
 - **Anche il proprio personaggio** ha la targhetta. Si può spegnere.
 - Nome rosso solo per chi in quel momento puoi attaccare o può attaccarti. Il gruppo ha il suo colore.
@@ -106,5 +109,11 @@ Regole:
 **Barra veloce**: oltre alle 6 abilità e alle 2 pozioni, caselle per tonici, piatti, pergamene, famiglio e sella, su più pagine. Ci si trascina l'oggetto dalla borsa; la casella mostra quanti ne restano.
 
 **Finestra Famigli** (docs/14.2, tasto P o l'impronta tra i pulsanti, dal livello 15): quello che segue, gli altri, che cosa fa ognuno adesso e da Adulto, quanto manca a crescere, nome, blocco, chiamare e mandare a riposare, le uova da aprire. La fusione mostra riuscita, costo e **che cosa si perde se fallisce**, e parte solo tenendo premuto due secondi. Quello che segnala il Gufetto si vede sulla minimappa e sulla mappa.
+
+**Taschino e rischio** (25/12/2026): nella borsa sei caselle sicure in cui si trascina quello che non si vuole perdere; se si è cattivi il taschino si vede spento e dice perché. La scheda del personaggio ha un riquadro solo: la percentuale grande (rossa per i cattivi), che cosa può cadere e che cosa mai, e le protezioni divise per pericolo: se ti batte un giocatore (Taschino, Anello), se ti batte un mostro (Lacrima), il tuo titolo (Mantello, che non protegge). Chi è sotto zero legge come si torna. Dove un altro giocatore può attaccarti davvero, sotto la mappa resta un cartellino rosso "Possono attaccarti". Quando cade qualcosa lo leggono tutti e due. L'onore guadagnato con i mostri si vede sommato, ogni tanto, non a ogni mostro.
+
+**Nome della zona** (25/12/2026): entrando in una zona della mappa (`MappaSim.zone`) compare il suo nome con i livelli per circa tre secondi, sotto gli annunci importanti. Se la mappa non ha zone non compare niente.
+
+**La visuale segue il nemico**: voce delle impostazioni, accesa di norma (`localStorage['vaelora.cameraAiuto']`, `1` o `0`).
 
 **Camminare piano**: un tasto passa da corsa a passo, per le scene, le feste e le foto. Sul telefono basta spostare poco la levetta.

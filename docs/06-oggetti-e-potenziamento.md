@@ -59,7 +59,7 @@ Tutta la forza di un personaggio di livello 99 viene da qui. **La somma fa 100 e
 ## 6.3 Inventario
 - 4 pagine da 5 x 9 caselle. Gli oggetti occupano spazio vero (spada 1x3, armatura 2x2): è una firma del genere e piace, ma c'è **Ordina** con un tocco e la borsa a parte per missioni e materiali (non occupano spazio).
 - Scheda dell'oggetto con confronto automatico: verde meglio, rosso peggio, frase riassuntiva ("+6% attacco, -2% critico").
-- Blocco con lucchetto per non vendere o potenziare per errore. Riacquisto dai PNG degli ultimi 20 oggetti venduti. **Vendi in blocco**: un tocco vende tutti gli oggetti comuni non bloccati, dopo aver mostrato l'elenco e il totale.
+- Blocco con lucchetto per non vendere o potenziare per errore. **Non protegge** dall'oggetto perso quando ti batte un giocatore: per quello c'è il **Taschino Cucito**, 6 caselle sicure nella borsa (docs/11.6). Riacquisto dai PNG degli ultimi 20 oggetti venduti. **Vendi in blocco**: un tocco vende tutti gli oggetti comuni non bloccati, dopo aver mostrato l'elenco e il totale.
 - **Livello e classe**: ogni oggetto ha un livello scritto sulla scheda e si indossa solo da quel livello in su; le armi e le armature sono della loro classe, i gioielli di tutti.
 - **Dividere una pila**: tenendo premuto (o con Maiusc) si sceglie quanti pezzi separare.
 - **Gettare a terra**: si trascina l'oggetto fuori dalla borsa e si conferma. Chiunque può raccoglierlo; gli oggetti bloccati non si gettano.
@@ -156,7 +156,7 @@ Pozione Rossa (22% della vita tipica in 3 s) e Blu (30% del mana), attesa 8 s, q
 
 **Corno del Branco**: soffiandolo, i mostri vicini vengono tutti verso di te. Serve a radunare senza girare la radura. Si trova giocando, mai con soldi veri. Raggio e attesa: proposta in `docs/35`.
 
-**Protezioni per quando si muore**: Lacrima dell'Eco (esperienza) e Anello del Giuramento (oggetti), docs/11.6.
+**Protezioni per quando si muore** (approvate da Daniele il 25/12/2026, regole in docs/11.6): Lacrima dell'Eco (esperienza), Anello del Giuramento (oggetti), Sale dell'Espiazione (Fama), Mantello del Viandante Senza Nome (nasconde il titolo). L'Anello e il Mantello hanno un posto tutto loro nella finestra del personaggio, `anello` e `mantello`: non si potenziano, non portano Incisioni e non danno forza.
 
 ## 6.8 Quando è fatto
 - 100.000 potenziamenti simulati dal server danno le percentuali della tabella entro lo 0,5%.

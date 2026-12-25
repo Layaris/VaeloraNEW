@@ -6,7 +6,7 @@ import { accese, cosa, dentro, eroe, regno, respira, scritto } from './banco-pro
 const C = DATI.regole.pvp.oggettoPerso, vero = C.tutti; beforeEach(() => { C.tutti = 1; }); afterEach(() => { C.tutti = vero; });
 async function scena() {
   const r = regno(), z = r.zona(), g = [await r.ospite('primo'), await r.ospite('secondo')], l = [await dentro(z, 'Vince', g[0]!), await dentro(z, 'Perde', g[1]!)], a = eroe('Vince'), c = eroe('Perde'), s = accese.at(-1)!;
-  for (const [i, e] of [a, c].entries()) { e.livello = e.g!.stato.livello = 30; e.x = 410; e.z = -50 + i * 2; /* Gola delle Braci: terra libera */ e.g!.invulnerabileFinoA = 0; e.g!.stato.borsa = e.g!.stato.borsa.map(() => null); } c.regno = c.g!.stato.regno = 'umbrar';
+  for (const [i, e] of [a, c].entries()) { e.livello = e.g!.stato.livello = 30; e.x = 410; e.z = -50 + i * 2; /* Gola delle Braci: terra libera */ e.g!.invulnerabileFinoA = 0; e.g!.stato.borsa = e.g!.stato.borsa.map(() => null); } c.regno = c.g!.stato.regno = 'umbrar'; a.g!.stato.modo = 'regno';
   const batti = async () => { c.vita = 1; s.mondo.s.combattimento.infliggi(a, c, { coeff: 5, tipo: 'normale' }); expect(c.morto).toBe(true); await respira(200); };
   return { r, z, g, l, a, c, batti };
 }

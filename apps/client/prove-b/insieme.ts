@@ -6,6 +6,7 @@ import { creaTrasportoLocale } from '../../../packages/sim/src/locale.ts';
 import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
 import { creaAudio } from '../src/audio/index.ts';
 import type { AzioneGioco } from '../src/contratti.ts';
+import { apriFila } from '../src/grafica/dopo.ts';
 import { creaInterfaccia } from '../src/interfaccia/index.ts';
 
 const q = new URLSearchParams(location.search), mappa = caricaMappa('valle_lumeria'), rete = q.get('rete'), tocco = q.has('tocco') || matchMedia('(pointer: coarse)').matches;
@@ -40,10 +41,12 @@ function azione(a: AzioneGioco) {
 }
 const ui = creaInterfaccia(document.getElementById('radice')!, { invia: (c) => filo.invia(c), azione, tocco, volumi: (v) => Object.assign(audio.volumi, v) });
 window.addEventListener('pointerdown', () => void audio.sblocca(), { once: true });
+/** le Pietre annunciate a tutti e non ancora rotte */ const pietre = new Map<number, { x: number; z: number; livello: number }>();
 filo.allaRicezione((e: Evento) => {
   conteggio[e.t] = (conteggio[e.t] ?? 0) + 1;
   switch (e.t) {
     case 'benvenuto': viste.clear(); io = e.io; bersaglio = null; break;
+    case 'pietra': if (e.fase === 'rotta') pietre.delete(e.id); else pietre.set(e.id, { x: e.x, z: e.z, livello: e.livello }); break;
     case 'appare': viste.set(e.e.id, { ...e.e, dx: e.e.x, dz: e.e.z }); break;
     case 'foto': for (const r of e.righe) { const v = viste.get(r.id); if (v) Object.assign(v, r, { vita: r.vita * v.vitaMax }); } break;
     case 'colpo': if (e.a === io || e.da === io) combattoFino = adesso() + 5; break;
@@ -70,6 +73,6 @@ function quadro(t: number) {
   audio.ambiente(borgo ? 'borgo' : 'valle'); audio.aggiorna(dt, { x: m.dx, y: 0, z: m.dz, dir: yaw }, inLotta);
   ui.aggiorna(dt, { sulloSchermo(id, alza) { const e = viste.get(id); if (!e) return null; const [x, y] = schermo(e.dx, e.dz); return x < 0 || y < 0 || x > w || y > h ? null : { x, y: y - alza * k * 0.6, distanza: dista(e) }; }, io: { x: m.dx, z: m.dz, dir: m.dir, dirCamera: yaw }, bersaglio, luogo: borgo ? 'Borgo di Lumeria' : 'Valle di Lumeria', canale: 'Canale 1' });
 }
-requestAnimationFrame(quadro);
+requestAnimationFrame(quadro); setTimeout(() => void apriFila(), 700); // come nel gioco: quello che può aspettare, dopo l'ingresso
 // solo per guardare: chi prova passa da tasti e pulsanti
-Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), CHIUDI: () => filo.chiudi() });
+Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], pietre: [...pietre.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), CHIUDI: () => filo.chiudi() });

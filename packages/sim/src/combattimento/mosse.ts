@@ -20,7 +20,7 @@ export const colpiInSequenza = (livello: number): number => R.combo.length + LIV
 // ---- costanti tecniche (sensazione dei comandi, non equilibrio)
 /** quota dell'intervallo dopo cui il colpo arriva */ const IMPATTO = 0.4;
 /** pausa oltre l'intervallo dopo cui la sequenza riparte */ const PAUSA_COMBO = 0.7;
-const CONO_ARMA: Record<string, number> = { spada: 100, spadone: 120, pugnali: 90, lama_oscura: 100 };
+const CONO_ARMA: Record<string, number> = { spada: 100, spadone: 120, pugnali: 90 };
 /** il terzo colpo fa barcollare i mostri */ const BARCOLLA = 0.3, CADE = 0.8;
 const PIENI = 5, OLTRE = 0.5;                       // docs/04.2: fino a 5 bersagli a danno pieno, oltre metà
 const LONTANO = 5;                                  // un'arma con portata maggiore tira, non fende
@@ -113,7 +113,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     m.manda({ t: 'mossa', chi: e.id, mossa: nome, dir: e.dir, durata: intervallo, impatti: [t + volo], ...(b && { bersaglio: b.id }) }, { vicino: e });
     poi(e, l, g, t, () => {
       const colpisci = (x: Entita, k: number) => {
-        const fatto = s.infliggi(e, x, { coeff: COMBO[colpo]! * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });
+        const fatto = s.infliggi(e, x, { coeff: COMBO[colpo]! * (arma.colpo ?? 1) * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });
         if (!fatto || x.morto) return;
         if (colpo === 4 && x.m) s.effetto(x, { id: 'caduta', durata: CADE, da: e });
         else if (colpo === 2 && x.m) s.effetto(x, { id: 'barcollamento', durata: BARCOLLA, da: e });
@@ -143,6 +143,8 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
   }
 
   // ---------------------------------------------------------------- abilità
+  /** certe armi sono fatte per le abilità: con i pugnali quelle del Ninja fanno più male (non le frecce, che vogliono l'arco) */
+  const conArma = (arma: Lavoro['arma'], a: Abilita) => (arma.abilita && (!a.via || a.via === arma.abilitaDi) ? arma.abilita : 1);
   const rifiuta = (e: Entita, motivo: string) => { m.manda({ t: 'esito', op: 'abilita', ok: false, motivo }, { solo: e.id }); return true; };
   /** vero = comando consumato (lanciata o rifiutata), falso = riprova tra poco */
   function abilita(e: Entita, l: Lavoro, c: Extract<Comando, { t: 'abilita' }>): boolean {
@@ -165,7 +167,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const carico = c.carico === true ? X.carica : undefined, Q = TEMPI[a.id] ?? { t: TEMPO_POTENZIAMENTO }, T = { t: Q.t + (carico?.sec ?? 0), dura: (Q.dura ?? X.dura ?? 0) * (X.allunga ?? 1) }, colpi = a.extra.quotaBruciatura ? 1 : a.colpi, area = a.extra.secondiArea ?? 0, dura = area || T.dura;
     const volo = a.forma?.tipo === 'proiettile' ? (X.attraversa ? a.forma.gittata / X.attraversa : (b ? distanza(e, b) : a.forma.gittata) / VELOCITA_TIRO) : a.forma?.tipo === 'salto' ? DURATA_SALTO : 0;
     const impatti = Array.from({ length: colpi }, (_, i) => (X.ritardo ?? T.t) + volo + (dura * i) / colpi), ultimo = area ? T.t : T.t + (dura * (colpi - 1)) / colpi + (a.forma?.tipo === 'salto' ? DURATA_SALTO : a.spostamento?.tipo === 'scatto' && a.forma?.tipo === 'linea' ? a.forma.lunghezza / VELOCITA_SCATTO : 0);
-    const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, ripresa: 0, primo: null, scelto: c.bersaglio ?? e.g!.bersaglio ?? undefined, coeff: (1 + (carico?.danno ?? 0)) * a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) };
+    const L: Lancio = { a, dir: e.dir, da: { x: e.x, z: e.z }, punto, bersaglio: b, n: colpi, livello: v.livello, grado: v.grado, ripresa: 0, primo: null, scelto: c.bersaglio ?? e.g!.bersaglio ?? undefined, coeff: (1 + (carico?.danno ?? 0)) * a.coefficiente * potenzaAbilita(v.livello, v.grado, l.libri[a.id] ?? 0) * (1 + l.b.dannoAbilita) * conArma(l.arma, a) };
     e.g!.invulnerabileFinoA = 0;
     const g = inizia(e, l, 'abilita', 'abilita', T.t, X.corsaPiena || e.effetti.some((f) => f.dati?.passoPieno) ? 0 : ultimo, ultimo + RECUPERO);
     l.prossimaBase = Math.max(l.prossimaBase, m.ora + ultimo + RECUPERO);
@@ -244,7 +246,7 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
         break;
       }
       case 'proiettile': {
-        if (X.attraversa) {                                             // Globo Lento: tocca chi incontra e scoppia in fondo; nessuno lo prende due volte
+        if (X.attraversa) {                                             // Astro Lento: tocca chi incontra e scoppia in fondo; nessuno lo prende due volte
           const da = { x: e.x, z: e.z }, v = X.attraversa, presi = new Set<number>(), passi = Math.ceil(f.gittata / v / PASSO), fondo = { x: da.x + Math.sin(L.dir) * f.gittata, z: da.z + Math.cos(L.dir) * f.gittata };
           for (let p = 1; p <= passi; p++) m.dopo(p * PASSO, () => {
             if (e.morto || !m.entita.has(e.id)) return;

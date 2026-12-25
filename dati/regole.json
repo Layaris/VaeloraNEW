@@ -194,6 +194,21 @@
    "perLivello": 0.0011
   },
   "livelloUsato": "quello di chi attacca",
+  "vie": {
+   "nota": "Correzione del danno tra giocatori, una per Via e per livello di chi colpisce (Daniele, 25/12/2026: \"duelli tra vie vedi tu\"). Tra due livelli della riga si va in linea retta, fuori vale l'ultimo. fattoriArma: la stessa cosa per chi, in quella Via, combatte con un'altra arma. Contro i mostri non conta. Si misura con node tools/b/duelli.mjs: ogni Via deve vincere tra il 45 e il 55%.",
+   "livelli": [15, 30, 50, 75, 99],
+   "fattoriArma": { "via_pugnale": { "spada": [1.04, 1.02, 1.035, 1.035, 1.035] } },
+   "fattori": {
+    "via_lama": [1.035, 1.04, 1.02, 1.05, 1.075],
+    "via_scudo": [1.05, 1.06, 1.06, 1.015, 1.015],
+    "via_pugnale": [0.99, 0.985, 0.985, 0.985, 0.975],
+    "via_arco": [0.965, 0.955, 0.945, 0.955, 0.95],
+    "via_lama_oscura": [1.09, 1.11, 1.11, 1.1, 1.095],
+    "via_eclissi": [0.935, 0.945, 0.95, 0.94, 0.93],
+    "via_fenice": [0.935, 0.92, 0.93, 0.93, 0.925],
+    "via_fulmine": [0.98, 0.97, 0.975, 0.995, 1.01]
+   }
+  },
   "tettoColpoSingolo": 0.25,
   "durataMassimaControllo": 1.2,
   "resistenzaRipetuta": [
@@ -271,6 +286,8 @@
  },
  "regni": {
   "quanti": 2,
+  "aperti": ["solenne"],
+  "notaAperti": "Daniele, 25/12/2026: per ora si parte solo con Solenne. Qui stanno i regni in cui si può creare un personaggio. Con uno solo chi è nuovo parte in Pace e la modalità Regno non si mostra. Per aprire Umbrar basta aggiungerlo.",
   "nota": "Due regni, non tre (deciso da Daniele). Il bonus vale solo contro l'altro regno: i due si annullano esattamente.",
   "solenne": {
    "capitale": "Aurelia",

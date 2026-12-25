@@ -1,4 +1,28 @@
 {
+ "anello_del_giuramento": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "anello_del_giuramento.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "anguilla_di_nebbia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "anguilla_di_nebbia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "arco": {
   "caselle": [
    2,
@@ -27,6 +51,30 @@
    }
   ]
  },
+ "argento": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "argento.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "argento_lavorato": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "argento_lavorato.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "artiglio": {
   "caselle": [
    1,
@@ -48,62 +96,6 @@
    {
     "file": "aurei.webp",
     "daLivello": 1
-   }
-  ]
- },
- "bacchetta": {
-  "caselle": [
-   1,
-   2
-  ],
-  "varianti": [
-   {
-    "file": "bacchetta-1.webp",
-    "daLivello": 1
-   },
-   {
-    "file": "bacchetta-10.webp",
-    "daLivello": 10
-   },
-   {
-    "file": "bacchetta-20.webp",
-    "daLivello": 20
-   },
-   {
-    "file": "bacchetta-32.webp",
-    "daLivello": 32
-   },
-   {
-    "file": "bacchetta-52.webp",
-    "daLivello": 52
-   }
-  ]
- },
- "bastone": {
-  "caselle": [
-   1,
-   3
-  ],
-  "varianti": [
-   {
-    "file": "bastone-1.webp",
-    "daLivello": 1
-   },
-   {
-    "file": "bastone-10.webp",
-    "daLivello": 10
-   },
-   {
-    "file": "bastone-20.webp",
-    "daLivello": 20
-   },
-   {
-    "file": "bastone-32.webp",
-    "daLivello": 32
-   },
-   {
-    "file": "bastone-52.webp",
-    "daLivello": 52
    }
   ]
  },
@@ -135,6 +127,46 @@
    }
   ]
  },
+ "campana": {
+  "caselle": [
+   1,
+   3
+  ],
+  "varianti": [
+   {
+    "file": "campana-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "campana-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "campana-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "campana-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "campana-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "canna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "canna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "carapace": {
   "caselle": [
    1,
@@ -143,6 +175,30 @@
   "varianti": [
    {
     "file": "carapace.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "carpa_alla_salvia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "carpa_alla_salvia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "carpa_dorata": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "carpa_dorata.webp",
     "daLivello": 1
    }
   ]
@@ -423,6 +479,30 @@
    }
   ]
  },
+ "ferro_nero": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "ferro_nero.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "ferro_nero_lavorato": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "ferro_nero_lavorato.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "fibbia": {
   "caselle": [
    1,
@@ -431,6 +511,18 @@
   "varianti": [
    {
     "file": "fibbia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "fior_di_brace": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "fior_di_brace.webp",
     "daLivello": 1
    }
   ]
@@ -484,6 +576,18 @@
    {
     "file": "giaco_umbrar-32.webp",
     "daLivello": 32
+   }
+  ]
+ },
+ "grillo_verde": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "grillo_verde.webp",
+    "daLivello": 1
    }
   ]
  },
@@ -547,34 +651,6 @@
    }
   ]
  },
- "lama_oscura": {
-  "caselle": [
-   1,
-   3
-  ],
-  "varianti": [
-   {
-    "file": "lama_oscura-1.webp",
-    "daLivello": 1
-   },
-   {
-    "file": "lama_oscura-10.webp",
-    "daLivello": 10
-   },
-   {
-    "file": "lama_oscura-20.webp",
-    "daLivello": 20
-   },
-   {
-    "file": "lama_oscura-32.webp",
-    "daLivello": 32
-   },
-   {
-    "file": "lama_oscura-52.webp",
-    "daLivello": 52
-   }
-  ]
- },
  "libro": {
   "caselle": [
    1,
@@ -611,6 +687,30 @@
    }
   ]
  },
+ "luccio_vetusto": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "luccio_vetusto.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "mantello_del_viandante_senza_nome": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "mantello_del_viandante_senza_nome.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "materiale": {
   "caselle": [
    1,
@@ -623,6 +723,18 @@
    }
   ]
  },
+ "menta_di_fiume": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "menta_di_fiume.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "molla_solare": {
   "caselle": [
    1,
@@ -631,6 +743,18 @@
   "varianti": [
    {
     "file": "molla_solare.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "muschio_lunare": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "muschio_lunare.webp",
     "daLivello": 1
    }
   ]
@@ -735,6 +859,42 @@
    }
   ]
  },
+ "persico_muschiato": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "persico_muschiato.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "pesce_lanterna": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "pesce_lanterna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "piccone": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "piccone.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "pietra": {
   "caselle": [
    1,
@@ -835,6 +995,42 @@
    }
   ]
  },
+ "radice_di_giada": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "radice_di_giada.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "rame": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "rame.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "rame_lavorato": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "rame_lavorato.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "resina_cantante": {
   "caselle": [
    1,
@@ -855,6 +1051,30 @@
   "varianti": [
    {
     "file": "sacca_di_vetro.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "sale_dell_espiazione": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "sale_dell_espiazione.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "salvia_del_borgo": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "salvia_del_borgo.webp",
     "daLivello": 1
    }
   ]
@@ -1031,6 +1251,18 @@
    }
   ]
  },
+ "stufato_della_veglia": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "stufato_della_veglia.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "tenuta": {
   "caselle": [
    2,
@@ -1083,6 +1315,70 @@
    }
   ]
  },
+ "trota_alla_brace": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "trota_alla_brace.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "trota_di_lumeria": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "trota_di_lumeria.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "ventaglio": {
+  "caselle": [
+   1,
+   2
+  ],
+  "varianti": [
+   {
+    "file": "ventaglio-1.webp",
+    "daLivello": 1
+   },
+   {
+    "file": "ventaglio-10.webp",
+    "daLivello": 10
+   },
+   {
+    "file": "ventaglio-20.webp",
+    "daLivello": 20
+   },
+   {
+    "file": "ventaglio-32.webp",
+    "daLivello": 32
+   },
+   {
+    "file": "ventaglio-52.webp",
+    "daLivello": 52
+   }
+  ]
+ },
+ "verme_di_terra": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "verme_di_terra.webp",
+    "daLivello": 1
+   }
+  ]
+ },
  "veste": {
   "caselle": [
    2,
@@ -1131,6 +1427,18 @@
   "varianti": [
    {
     "file": "zanna.webp",
+    "daLivello": 1
+   }
+  ]
+ },
+ "zuppa_del_viandante": {
+  "caselle": [
+   1,
+   1
+  ],
+  "varianti": [
+   {
+    "file": "zuppa_del_viandante.webp",
     "daLivello": 1
    }
   ]

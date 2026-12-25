@@ -71,9 +71,9 @@ describe('aprire un uovo', () => {
 });
 
 describe('il Riccio del Saggio', () => {
-  test('dal 15, vicino al Saggio, una volta sola; non si fonde', () => {
-    const { b, e } = mondo(14, { png: [] }); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('livello'); e.g!.stato.livello = e.livello = 15; { const s = mondo(15, { png: [{ id: 'saggio', x: 2, z: 0, dir: 0 }] }); expect(di(s.b, s.e, { azione: 'riccio' }).motivo).toBe('famiglio.dal_saggio'); }   // con il Saggio c'è la sua missione
-    expect(di(b, e, { azione: 'riccio' }).ok).toBe(true); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('famiglio.gia_riccio'); expect(b.m.s.famigli!.dai(e, 'riccio').motivo).toBe('famiglio.gia_riccio'); expect(lista(e)).toHaveLength(1);
+  test('lo dà solo la sua missione, una volta sola; non si fonde', () => {
+    const { b, e } = mondo(15); expect(di(b, e, { azione: 'riccio' }).motivo).toBe('famiglio.dal_saggio'); expect(lista(e)).toHaveLength(0);
+    expect(b.m.s.famigli!.dai(e, 'riccio').ok).toBe(true); expect(b.m.s.famigli!.dai(e, 'riccio').motivo).toBe('famiglio.gia_riccio'); expect(lista(e)).toHaveLength(1);
     const r = lista(e)[0]!, v = { uid: 'z', specie: 'volpe', da: ['volpe'], ore: 30 }; r.ore = 30; expect(preventivoFusione(r, v, 30).motivo).toBe('famiglio.legato');
   });
 });

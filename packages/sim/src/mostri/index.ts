@@ -1,8 +1,8 @@
 // I MOSTRI: statistiche dalla curva, branchi, vista, minaccia, turni d'attacco, ritorno a casa, sonno. Mosse speciali in mosse.ts.
-import { aureiMostro, CATALOGO, curvaDi, MOSTRI, TIPI_MOSTRO } from '@vaelora/shared';
+import { aureiMostro, curvaDi, MOSTRI, PEZZI, TIPI_MOSTRO } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, Oggetto, SistemaMostri, Sorpresa } from '../nucleo.ts';
 import { tiraIncisioni } from '../oggetti/bottino.ts';
-import { angolo, vietato, dist, girati, notte, puntoLibero, sicura } from './comune.ts';
+import { angolo, vietato, dist, girati, inSfida, notte, puntoLibero, sicura } from './comune.ts';
 import { indoleDi, type Indole } from './indole.ts';
 import { creaMosse } from './mosse.ts';
 import { rialza } from './rialza.ts';
@@ -14,7 +14,7 @@ export const SONNO = 75, GUINZAGLIO = 40, UDITO = 15, ATTACCANTI = 3;
 const DORATO = { fuga: 20, vale: 30, semina: 0.5, vista: 9 };
 /** Portatore: più robusto. Smarrito: cammina piano verso un tesoro, aspetta chi lo segue, dopo un po' sparisce; il tesoro vale tanti mostri */
 const PORTATORE = { vita: 3, vale: 3 }, SMARRITO = { lontano: [30, 45], passo: 2.6, segue: 9, vede: 14, pazienza: 90, vale: 40 } as const;
-/** chi dà forza agli altri: metri, secondi di ogni rinnovo */ const AURA = { raggio: 12, sec: 3 }, /** secondi via dalla mischia quando si ritira */ RITIRATA = 2.5;
+/** chi dà forza agli altri: metri, secondi di ogni rinnovo */ const AURA = { raggio: 12, sec: 3 }, /** secondi via dalla mischia quando si ritira */ RITIRATA = 2.5, /** secondi di ogni rinnovo del manto d'ombra */ VELO = 6;
 const SALMA = 3, AIUTO = 20, PERSO = 36, SOSPETTO = 0.6, PENSIERO = 5, CONTROLLO_SONNO = 10;
 const RARITA_SORPRESA = { dorato: 'leggendario', antico: 'raro', portatore: 'fine', smarrito: 'raro', ladro: 'leggendario' } as const, FUGGONO = new Set<Sorpresa>(['dorato', 'ladro', 'smarrito']);
 const FORTI = new Set(['elite', 'capo', 'boss_dungeon']);
@@ -28,10 +28,10 @@ export type StatoIa = 'dorme' | 'riposo' | 'giro' | 'sospetto' | 'insegue' | 'fu
 export interface Mente {
   stato: StatoIa; finoA: number; tx: number; tz: number; bersaglio: IdEntita | null;
   /** giocatore di cui occupa uno dei 3 turni d'attacco */ turno: IdEntita | null; turnoFinoA: number;
-  prossimoAttacco: number; prossimaSpeciale: number; verso: 1 | -1; colpito: boolean; ululato: boolean; soglia: number; rialzato: boolean; premiato: boolean; morti: number;
+  prossimoAttacco: number; prossimaSpeciale: number; verso: 1 | -1; colpito: boolean; ululato: boolean; soglia: number; rialzato: boolean; premiato: boolean; /** un capo tornato apposta per una missione: conta, ma non lascia niente */ soloMissione?: boolean; morti: number;
   corsa: { dir: number; resta: number; vel: number; presi: Set<IdEntita>; innocua?: boolean; ancora: number } | null;
   /** la Pietra della Zanna ordina una carica */ caricaSu?: IdEntita;
-  /** creato da un ululato: sparisce se resta solo */ evocato?: boolean; /** compagno di scorta: chi segue */ capo?: IdEntita;
+  /** creato da un ululato: sparisce se resta solo */ evocato?: boolean; /** compagno di scorta: chi segue */ capo?: IdEntita; /** fino a quando dura il manto d'ombra */ velo?: number;
   sorpresa?: Sorpresa; semina?: number; /** Portatore: quello che ha sulle spalle */ carico?: Oggetto; /** Smarrito: il tesoro */ meta?: { x: number; z: number };
   /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
   /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined;
@@ -53,7 +53,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
   const mosse = creaMosse(m, indole);
   /** 'velo': il Velo della Notte del Ninja, per 3 s nessuno lo aggancia */
-  const valido = (g: Entita | undefined): g is Entita => !!g && !g.morto && !g.effetti.some((f) => f.id === 'velo') && !sicura(m, g.x, g.z);
+  const valido = (g: Entita | undefined, per?: Entita): g is Entita => !!g && !g.morto && !g.effetti.some((f) => f.id === 'velo') && (per?.sfida ? inSfida(per, g) : !sicura(m, g.x, g.z));
 
   /** entra in lotta contro g; i compagni di squadra vicini lo seguono */
   function sfida(e: Entita, g: Entita, quanta = 1, aiuto = true): void {
@@ -72,8 +72,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
 
   /** un pezzo d'equipaggiamento fine della serie del livello */
   function caricoDi(livello: number): Oggetto | undefined {
-    const pezzi = [...CATALOGO.values()].filter((v) => v.posto && v.serie && v.serie <= livello); if (!pezzi.length) return undefined;
-    const serie = Math.max(...pezzi.map((v) => v.serie!)), scelto = m.caso.scegli(pezzi.filter((v) => v.serie === serie));
+    const serie = Math.max(...[...PEZZI.keys()].filter((s) => s <= livello)); if (!(serie > 0)) return undefined;
+    const scelto = m.caso.scegli(PEZZI.get(serie)!);
     return s.oggetti.crea(scelto.id, { rarita: 'fine', incisioni: tiraIncisioni(scelto.id, 'fine', serie, m.caso) });
   }
   function crea(id: string, x: number, z: number, opz: Parameters<SistemaMostri['crea']>[3] = {}): Entita {
@@ -95,6 +95,10 @@ export function creaMostri(m: Mondo): SistemaMostri {
       const branco = (e.m!.branco ||= -e.id); let n = 0; for (const a of tutti) if (a !== e && !a.morto && a.m!.branco === branco && m.entita.get(a.id) === a) { n++; mente(a).capo = e.id; }
       for (let k = n; k < i.scorta.quanti; k++) { const a = (k / i.scorta.quanti) * Math.PI * 2, q = { x: x + Math.sin(a) * 2.6, z: z + Math.cos(a) * 2.6 }, dove = vietato(m, q.x, q.z) ? { x, z } : q; const c = mente(crea(i.scorta.dato, dove.x, dove.z, { branco })); c.evocato = true; c.capo = e.id; }
     }
+    if (i.ogniDue && opz.branco && !opz.sorpresa && opz.pietra === undefined) {
+      let uguali = 0, altri = 0; for (const a of tutti) if (!a.morto && a.m!.branco === opz.branco && m.entita.get(a.id) === a) { if (a.modello === d.id) uguali++; else if (a.modello === i.ogniDue) altri++; }
+      if (uguali >= 2 * (altri + 1)) { const c = mente(crea(i.ogniDue, x, z, { branco: opz.branco })); c.evocato = true; }
+    }
     if (opz.sorpresa === 'portatore') { ia.carico = caricoDi(livello); if (ia.carico) e.aspetto = { arma: ia.carico.id, piuArma: 0, piuArmatura: 0 }; }   // si vede prima di combattere
     if (opz.sorpresa === 'smarrito') { e.ostile = false; ia.meta = puntoLibero(m, x, z, SMARRITO.lontano[1], SMARRITO.lontano[0]); }
     const g = opz.bersaglio !== undefined ? m.giocatori.get(opz.bersaglio) : undefined;
@@ -108,6 +112,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     if (a.vita <= 0) return;
     const ia = mente(a), i = indole(a);
     sfida(a, da, danno);
+    if (i.ombra) s.combattimento.togliEffetto(a, 'velo');
     if (i.sbuffo && !ia.colpito) mosse.spaventa(a, 4);
     if (i.fuga && !ia.colpito && ia.stato === 'insegue') { ia.stato = 'fugge'; ia.finoA = m.ora + i.fuga; }
     ia.colpito = true;
@@ -139,12 +144,12 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
   function scegliBersaglio(e: Entita, ia: Mente): Entita | null {
     const provocato = e.effetti.find((f) => f.id === 'provocazione' && f.finoA > m.ora && f.da !== undefined);
-    if (provocato) { const g = m.giocatori.get(provocato.da!); if (valido(g)) return g; }
+    if (provocato) { const g = m.giocatori.get(provocato.da!); if (valido(g, e)) return g; }
     let meglio: Entita | null = null, max = 0;
     const attuale = ia.bersaglio;
     for (const [id, q] of e.m!.minaccia) {
       const g = m.giocatori.get(id);
-      if (!valido(g) || (!indole(e).tenace && dist(e, g) > PERSO)) { if (!g || g.morto || sicura(m, g.x, g.z)) e.m!.minaccia.delete(id); continue; }
+      if (!valido(g, e) || (!indole(e).tenace && dist(e, g) > PERSO)) { if (!g || g.morto || (!e.sfida && sicura(m, g.x, g.z))) e.m!.minaccia.delete(id); continue; }
       const p = indole(e).debole ? 1.01 - g.vita / g.vitaMax : q, v = id === attuale ? p * 1.15 + 0.01 : p;   // non cambia idea per un soffio
       if (v > max) { max = v; meglio = g; }
     }
@@ -158,7 +163,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   function guarda(e: Entita, i: Indole): { g: Entita; sente: boolean } | null {
     let vicino: Entita | null = null, dv = Infinity, sente = false;
     for (const g of m.giocatori.values()) {
-      const d = dist(e, g); if (d > UDITO || d >= dv || !valido(g)) continue;
+      const d = dist(e, g); if (d > UDITO || d >= dv || !valido(g, e)) continue;
       const vede = d <= i.vista && strade.aperta(e, g, 0.05) && (d < 4 || i.agguato || Math.abs(angolo(Math.atan2(g.x - e.x, g.z - e.z) - e.dir)) < 1.3);
       if (vede || m.ora - g.ultimoScontro < 3) { vicino = g; dv = d; sente = !vede; }
     }
@@ -178,11 +183,11 @@ export function creaMostri(m: Mondo): SistemaMostri {
       let punti: { x: number; z: number }[] | null = null, completa = false;
       for (const f of fatte) {
         if (f.raggio < e.raggio || Math.hypot(f.x - x, f.z - z) > RIUSO.arrivo) continue;
-        for (let k = f.punti.length - 1; k >= 0 && !punti; k--) if (dist(f.punti[k]!, e) < RIUSO.vicino && strade.aperta(e, f.punti[k]!, e.raggio, m.mappa.sicure.length > 0)) { punti = f.punti.slice(k); completa = f.completa; }
+        for (let k = f.punti.length - 1; k >= 0 && !punti; k--) if (dist(f.punti[k]!, e) < RIUSO.vicino && strade.aperta(e, f.punti[k]!, e.raggio, m.mappa.sicure.length > 0 && !e.sfida)) { punti = f.punti.slice(k); completa = f.completa; }
         if (punti) break;
       }
       if (!punti) {
-        const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 }); credito -= r.costo; punti = r.punti; completa = r.completa;
+        const r = strade.percorso(e, { x, z }, { raggio: e.raggio, evitaSicure: m.mappa.sicure.length > 0 && !e.sfida }); credito -= r.costo; punti = r.punti; completa = r.completa;
         fatte.push({ punti: [{ x: e.x, z: e.z }, ...punti], x, z, raggio: e.raggio, completa, ora: m.ora });
       }
       ia.strada = { punti, k: 0, x, z, rifai: m.ora + RIFAI * (completa ? 1 : 2) + (e.id % 5) * 0.1 }; ia.chiusoDa = completa ? undefined : (ia.chiusoDa ?? m.ora);
@@ -213,6 +218,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     const pensiero = (m.passo + e.id) % PENSIERO === 0, casa = e.m!.casa;
     switch (ia.stato) {
       case 'riposo': case 'giro': {
+        if (i.ombra && pensiero && (ia.velo ?? 0) < m.ora) { ia.velo = m.ora + VELO - 1; s.combattimento.effetto(e, { id: 'velo', durata: VELO, da: e }); }
         if (ia.sorpresa === 'smarrito') {
           if (pensiero) for (const g of m.giocatori.values()) if (valido(g) && dist(g, e) <= SMARRITO.vede) { ia.stato = 'guida'; ia.finoA = m.ora + SMARRITO.pazienza; m.manda({ t: 'annuncio', chiave: 'sorpresa.smarrito' }, { solo: g.id }); return 'fermo'; }
         } else if (pensiero && i.vista > 0) {
@@ -232,7 +238,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
       }
       case 'sospetto': {
         const g = m.giocatori.get(ia.bersaglio ?? -1);
-        if (!valido(g)) { ia.stato = 'riposo'; ia.bersaglio = null; return 'fermo'; }
+        if (!valido(g, e)) { ia.stato = 'riposo'; ia.bersaglio = null; return 'fermo'; }
         girati(e, Math.atan2(g.x - e.x, g.z - e.z), 6, dt);
         if (m.ora >= ia.finoA) { if (dist(e, g) <= i.vista) sfida(e, g); else { ia.stato = 'riposo'; ia.finoA = m.ora + 1.5; ia.bersaglio = null; } }
         return 'fermo';
@@ -275,9 +281,9 @@ export function creaMostri(m: Mondo): SistemaMostri {
 
   function insegue(e: Entita, ia: Mente, i: Indole, dt: number, pensiero: boolean): 'fermo' | 'cammina' | 'corre' {
     if (Math.hypot(e.x - e.m!.casa.x, e.z - e.m!.casa.z) > GUINZAGLIO) { aCasa(e, ia); return 'fermo'; }
-    if (ia.caricaSu !== undefined) { const g = m.giocatori.get(ia.caricaSu); delete ia.caricaSu; if (valido(g)) { ia.bersaglio = g.id; mosse.carica(e, ia, g, 0); return 'fermo'; } }
+    if (ia.caricaSu !== undefined) { const g = m.giocatori.get(ia.caricaSu); delete ia.caricaSu; if (valido(g, e)) { ia.bersaglio = g.id; mosse.carica(e, ia, g, 0); return 'fermo'; } }
     let g = m.giocatori.get(ia.bersaglio ?? -1);
-    if (pensiero || !valido(g)) {
+    if (pensiero || !valido(g, e)) {
       const nuovo = scegliBersaglio(e, ia); if (!nuovo) { aCasa(e, ia); return 'fermo'; }
       if (nuovo.id !== ia.bersaglio) { ia.bersaglio = nuovo.id; ia.turno = null; } g = nuovo;
     }
@@ -289,7 +295,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     if (i.ululato && !ia.ululato && d < 14) { ia.ululato = true; mosse.ulula(e, () => { chiama(e, b, 30); if (i.risata) mosse.spaventa(e, 6); }); return 'fermo'; }
     if (i.soglie && ia.soglia < i.soglie.length && e.vita / e.vitaMax <= i.soglie[ia.soglia]!) {
       ia.soglia++; if (i.allaSoglia === 'fuga') { ia.stato = 'fugge'; ia.finoA = m.ora + RITIRATA; ia.turno = null; return 'fermo'; }
-      mosse.ulula(e, i.allaSoglia === 'ruggito' ? () => mosse.spaventa(e) : i.allaSoglia === 'api' ? () => mosse.api(e) : i.allaSoglia === 'furia' ? () => mosse.infuria(e) : () => { for (let k = 0; k < i.chiama!.quanti; k++) { const a = (k / i.chiama!.quanti) * Math.PI * 2; crea(i.chiama!.dato, e.x + Math.sin(a) * 7, e.z + Math.cos(a) * 7, { bersaglio: b.id, livello: Math.max(1, e.livello - 4) }).m!.ia.evocato = true; } });
+      mosse.ulula(e, i.allaSoglia === 'ruggito' ? () => mosse.spaventa(e) : i.allaSoglia === 'api' ? () => mosse.api(e) : i.allaSoglia === 'furia' ? () => mosse.infuria(e) : i.allaSoglia === 'fumo' ? () => mosse.fumo(e, ia, b) : () => { for (let k = 0; k < i.chiama!.quanti; k++) { const a = (k / i.chiama!.quanti) * Math.PI * 2; crea(i.chiama!.dato, e.x + Math.sin(a) * 7, e.z + Math.cos(a) * 7, { bersaglio: b.id, livello: Math.max(1, e.livello - 4) }).m!.ia.evocato = true; } });
       return 'fermo';
     }
     // il turno: al massimo 3 per giocatore, gli altri girano attorno
@@ -345,7 +351,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     for (let i = 0; i < l.length; i++) {
       const a = l[i]!, la = lungo(a), ra = largo(a, la);
       for (let j = i + 1; j < l.length; j++) {
-        const b = l[j]!; if (b.x - a.x > 3.2) break; if (Math.abs(b.z - a.z) > 3.2) continue;
+        const b = l[j]!; if (b.x - a.x > 3.2) break; if (Math.abs(b.z - a.z) > 3.2 || indole(a).attraversa || indole(b).attraversa) continue;
         const lb = lungo(b), k = dentro(a, la, ra, b, lb, largo(b, lb)) * 0.4; if (!k) continue;
         const x = urto.x * k, z = urto.z * k; sposta(a, -x, -z); sposta(b, x, z);
       }
@@ -355,6 +361,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
   /** muove senza mai entrare in una zona sicura; se è bloccato prova a scivolare di lato */
   function sposta(e: Entita, dx: number, dz: number): boolean {
+    if (e.sfida) { const p = e.sfida, cx = e.x + dx - p.x, cz = e.z + dz - p.z, d = Math.hypot(cx, cz), r = p.raggio - e.raggio; if (d > r) { dx = p.x + (cx / d) * r - e.x; dz = p.z + (cz / d) * r - e.z; } return s.combattimento.sposta(e, dx, dz); }   // l'Ombra resta nel suo cerchio
     for (const z of m.mappa.sicure) {
       const cx = e.x + dx - z.x, cz = e.z + dz - z.z, d = Math.hypot(cx, cz), r = z.raggio + e.raggio;
       if (d < r) { const k = r / (d || 1); dx = z.x + (cx || 1) * k - e.x; dz = z.z + cz * k - e.z; const l = Math.hypot(dx, dz); if (l > 0.5) { dx *= 0.5 / l; dz *= 0.5 / l; } }
@@ -372,8 +379,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
     passo(dt) {
       svegli = []; turni.clear();
       for (const e of tutti) {
+        const ia = mente(e); if (ia.stato === 'dorme' && (m.passo + e.id) % CONTROLLO_SONNO) continue;   // chi dorme si guarda solo al suo turno: nella valle grande sono quasi tutti
         if (m.entita.get(e.id) !== e) { tutti.delete(e); continue; }
-        const ia = mente(e);
         if (!e.morto && (m.passo + e.id) % CONTROLLO_SONNO === 0) {
           let vicino = false;
           for (const g of m.giocatori.values()) if ((g.x - e.x) ** 2 + (g.z - e.z) ** 2 <= SONNO * SONNO) { vicino = true; break; }

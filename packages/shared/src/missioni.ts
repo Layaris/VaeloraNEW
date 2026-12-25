@@ -1,10 +1,10 @@
 // I PREMI DELLE CACCE (docs/10.4, dati/missioni-caccia.json): lette una volta sola qui, usate dalla simulazione per dare e dalla finestra per mostrare.
-import type { Classe, PostoEquip } from '@vaelora/protocol';
+import type { Classe, PostoEquip, Rarita } from '@vaelora/protocol';
 import { CATALOGO, voceCatalogo } from './catalogo.ts';
 import { DATI } from './dati.ts';
 
 /** un pezzo del corredo: la variante la decide la classe di chi lo riceve */
-export interface PremioPezzo { posto: PostoEquip; serie: number; piu: number }
+export interface PremioPezzo { posto: PostoEquip; serie: number; piu: number; /** assente = comune */ rarita?: Rarita }
 
 const POSTI: Record<string, PostoEquip> = { 'arma': 'arma', 'armatura': 'armatura', 'elmo': 'elmo', 'mano secondaria': 'mano2', 'stivali': 'stivali', 'bracciali': 'bracciali' };
 /** Oggetti senza quantità scritta o che non esistono ancora: la caccia dà esperienza e Aurei (docs/29, domande 23 e 24). */

@@ -1,6 +1,6 @@
 // IL NUCLEO: tipi comuni ai sistemi della simulazione. Ogni sistema sta nella sua cartella e parla con gli altri SOLO da qui.
 // Si può AGGIUNGERE (campi facoltativi, funzioni nuove), mai togliere o rinominare.
-import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
+import type { AspettoFamiglio, Azione, Classe, Comando, CosaChiesta, CosaMostrata, Evento, Fattezze, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoBancarella, StatoGiocatore, StatoGruppo, TipoEntita } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 
 /** Effetto a tempo su un'entità. id stabile (es. 'stordimento', 'rallentamento', 'veleno', 'furia_guerriera'). */
@@ -18,11 +18,13 @@ export interface Entita {
   effetti: Effetto[];
   /** ultimo danno dato o ricevuto: serve per "in combattimento" */ ultimoScontro: number;
   morto: boolean;
-  regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
+  regno?: Regno; corpo?: 'm' | 'f'; fattezze?: Fattezze; rarita?: Rarita; ostile?: boolean;
   /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean; /** il famiglio che lo segue, com'è adesso: quando cambia si mette un oggetto nuovo */ famiglio?: AspettoFamiglio;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string;
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
+  /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
   /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
   /** dove sta nella griglia (griglia.ts) */ [POSTO]?: unknown;
@@ -49,7 +51,7 @@ export interface DatiMostro {
   moltEsp: number; ia: Record<string, any>;
 }
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
-export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number; /** caduto a un giocatore battuto */ perso?: boolean }
 
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number }; /** per i colpi, se `vicino` è chi lo prende: chi lo dà. Così non si cercano per numero */ da?: Entita } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
@@ -76,6 +78,7 @@ export interface Mondo {
   /** secondi dell'orologio vero (opz.inizio + ora), per le attese che durano anche da scollegati */ adesso(): number;
   mappa: MappaSim; caso: Caso;
   entita: Map<IdEntita, Entita>;
+  /** le stesse, nello stesso ordine: chi le guarda tutte a ogni passo le scorre in metà tempo. Si legge soltanto, e non mentre qualcuno nasce o sparisce */ elenco: readonly Entita[];
   /** solo giocatori */ giocatori: Map<IdEntita, Entita>;
   nuovoId(): IdEntita;
   /** campi facoltativi con valori di riposo; assegna id e la mette in griglia */
@@ -180,7 +183,7 @@ export interface SistemaOggetti extends Sistema {
   /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
   bonus(e: Entita): BonusOggetti;
   /** mette a terra oggetti o Aurei ad arco attorno al punto */
-  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
+  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri (solo per quello che cade a un giocatore battuto) */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
