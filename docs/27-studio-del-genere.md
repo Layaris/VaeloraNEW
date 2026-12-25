@@ -426,7 +426,7 @@ Daniele chiede "skill come metin". I **ruoli** delle abilità sono quelli che ha
 | Dragon Roar | area attorno | **Furia di Brace** | respinge |
 | Blessing | difesa a un compagno | **Scudo di Giada** | a tutto il gruppo con un solo lancio |
 | Dragon's Aid | critico a un compagno | **Ardore della Fenice**, variante Ardore Preciso | a tutto il gruppo |
-| Reflect | riflette | spostato su Guerriero e Shura | |
+| Reflect | riflette | spostato su Guerriero ed Eclissario | |
 | Sciamano cura: Lightning Throw | fulmini | **Saetta Errante** | salta fra 5 nemici |
 | Summon Lightning | fulmini ad area | **Tempesta** | cinque colpi in 3 secondi |
 | Lightning Claw | colpo singolo | **Lancia di Luce** | può segnare il bersaglio |

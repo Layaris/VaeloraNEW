@@ -95,7 +95,7 @@ export const osservato: Costruttore = (cx, f) => {
     const q = o.indossato[p], n = el('div', 'posto p-' + p + (q ? '' : ' vuoto')); n.title = t('posto.' + p); manichino.append(n); if (!q) { n.append(copia(iconaOggetto(SUE[o.classe]?.[p] ?? forma, 1, 0, 64)), el('small', '', t('posto.' + p))); continue; }
     const k = pezzo(q), scheda = () => schedaOggetto(q, null, { indossato: true, prezzo: '' }); n.append(k); f.suggerisci(k, scheda); if (cx.tocco) k.addEventListener('click', () => f.mostraScheda(scheda(), k.getBoundingClientRect(), true));
   }
-  const fama = el('small', 'fama-o', titoloFama(o.regno, grado)); fama.style.color = coloreFama(grado);
+  const fama = el('small', 'fama-o', o.coperto ? t('fama.coperta') : titoloFama(o.regno, grado)); fama.style.color = coloreFama(o.coperto ? 0 : grado);
   return { titolo: o.nome, larga: cx.tocco ? 640 : 460, nodo: el('div', 'osservato', manichino, el('div', 'chi-o', el('small', '', `${tr(cl.nome)} · ${t('nome.livello', { n: o.livello })}`), el('small', '', via ? tr(via.nome) : t('abilita.nessuna_via')), el('small', 'regno-' + o.regno, t('regno.' + o.regno)), fama), el('p', 'spiega', t(cx.tocco ? 'sociale.guarda_tocca' : 'sociale.guarda_passa'))), chiusa() { chiusa = true; } };
 };
 

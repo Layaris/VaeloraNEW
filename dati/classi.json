@@ -614,8 +614,8 @@
    ]
   },
   {
-   "id": "shura",
-   "nome": "Shura",
+   "id": "eclissario",
+   "nome": "Eclissario",
    "ruolo": "lama e magia del vuoto, ruba vita e spezza le difese",
    "vita": 0.83,
    "mana": 1.0,
@@ -630,13 +630,6 @@
     "int"
    ],
    "armi": [
-    {
-     "tipo": "lama oscura",
-     "att": 0.8,
-     "colpiAlSecondo": 2,
-     "portata": 2.6,
-     "scudo": true
-    },
     {
      "tipo": "spada",
      "att": 0.8,
@@ -957,14 +950,14 @@
    ],
    "armi": [
     {
-     "tipo": "bastone",
+     "tipo": "campana",
      "att": 1.31,
      "colpiAlSecondo": 1.75,
      "portata": 12,
      "scudo": false
     },
     {
-     "tipo": "bacchetta",
+     "tipo": "ventaglio",
      "att": 0.83,
      "colpiAlSecondo": 1.9,
      "portata": 8,
@@ -1216,6 +1209,20 @@
    ]
   }
  ],
+ "armiDaApprovare": {
+  "nota": "Il Ninja con la spada (Daniele, 25/12/2026: \"Ninja spade, archi e pugnali\"). I numeri sono una proposta: quelli della spada del Guerriero, senza scudo. Finché approvato è false il gioco è identico a prima: nessun Ninja può impugnarla, e le cadute non cambiano in nessun caso. Misure in docs/35, punto 29.",
+  "approvato": false,
+  "armi": [
+   {
+    "classe": "ninja",
+    "tipo": "spada",
+    "att": 0.8,
+    "colpiAlSecondo": 2,
+    "portata": 2.6,
+    "scudo": false
+   }
+  ]
+ },
  "arteSuprema": {
   "livello": 70,
   "missione": "La Prova della Via",

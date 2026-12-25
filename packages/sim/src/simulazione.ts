@@ -47,13 +47,13 @@ export interface Simulazione {
     Per lo stesso motivo un campo facoltativo si svuota con `= undefined`, mai con `delete`. */
 const FORMA: { [K in keyof Required<Entita>]: Entita[K] | undefined } = {
   id: 0, tipo: undefined, modello: '', nome: '', livello: 0, x: 0, z: 0, dir: 0, raggio: 0.45, vita: 1, vitaMax: 1, attacco: 0, difesa: 0, critico: 0, velocita: 0, azione: 'fermo', azioneFinoA: 0, effetti: undefined, ultimoScontro: -999, morto: false,
-  regno: undefined, corpo: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, g: undefined, m: undefined, p: undefined, b: undefined, difende: undefined,
+  regno: undefined, corpo: undefined, rarita: undefined, ostile: undefined, fama: undefined, libera: undefined, coperto: undefined, sella: undefined, seduto: undefined, famiglio: undefined, aspetto: undefined, visibileA: undefined, alleato: undefined, titolo: undefined, g: undefined, m: undefined, p: undefined, b: undefined, difende: undefined,
   [VISTA]: undefined, [POSTO]: undefined, [APPUNTI]: undefined,
 };
 
 /** inizio: secondi dell'orologio vero alla partenza (Date.now() / 1000), dato da chi la crea: qui dentro non si legge mai l'orologio */
 /** canale: il numero di questo canale, se ce n'è più d'uno: una bancarella aperta altrove non si tocca da qui */
-export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number }): Simulazione {
+export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: number; canale?: number; /** i regni aperti (dati/regole.json): con uno solo non c'è nessuno da combattere e chi nasce parte in Pace. Assente = tutti */ regni?: readonly string[] }): Simulazione {
   const griglia = creaGriglia();
   const ascolti: { [K in keyof FattiInterni]?: ((d: any) => void)[] } = {};
   let ultimoId = 0, ordine = 0;
@@ -101,6 +101,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
     mondo,
     entra(c, salvato) {
       const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') e.g!.gruppo.rientro = salvato.extra.rientro;
+      if (!salvato && opz.regni?.length === 1) e.g!.stato.modo = 'pace';
       vista.entra(e); mondo.annuncia('entrato', { chi: e });
       return e.id;
     },

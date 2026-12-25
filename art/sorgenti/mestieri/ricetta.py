@@ -126,19 +126,19 @@ def brace():
     parte('pianta'); _terra(24, ('#6a5a50', '#2c221e', '#0e0908'), 2); tubo(liscia([(0, 2, 0), (2, -16, 1), (-1, -34, -1), (0, -52, 0)], passi=10), (2.8, 2.5, 3.4), cuoio('#a87858', '#5a3426', '#1e0c08', .5), IO, rilievo=rilievo(lambda F, t: F.rumore(2, ott=2, sy=8) * .4)); c = ('#c89a68', '#5a4628', '#1c140a')
     for k, (a, y, su, l) in enumerate(((20, 6, 24, 38), (105, 9, 30, 35), (190, 5, 22, 39), (275, 10, 32, 34), (60, 20, 40, 26), (235, 24, 42, 24))): _foglia_da(a, su, l, 8.6, c, 80 + k, y, 1.6, denti=.1, nerv=5, curva=.013)
     k = 0
-    for giro_, n, l, w, su, y in ((0, 7, 34, 10.5, 20, 52), (26, 7, 28, 9, 44, 53), (8, 5, 20, 7, 68, 54)):
+    for giro_, n, l, w, su, y in ((0, 7, 34, 10.5, 34, 52), (26, 7, 29, 9, 56, 53), (8, 5, 22, 7, 76, 54)):
         for i in range(n): petalo(l, w, T(ruota(0, 180, 0), ruota(90 - su, 0, 0), ruota(0, giro_ + i * 360 / n, 0), sposta(0, y, 0)), k); k += 1
     r = np.random.default_rng(5)
     for q in range(14): a, d = r.uniform(0, 6.28), r.uniform(.6, 5); tubo([(math.cos(a) * d * .5, -52, math.sin(a) * d * .5), (math.cos(a) * d, -63 + d * .5, math.sin(a) * d)], (.5, .7, 1.3), acceso('#ffc040', 2.4), IO, seme=f's{q}')
-    return dict(tri=5200, px=1024, scala=.0082, luce=2.2)
+    return dict(tri=5200, px=1024, scala=.0082, luce=.9)
 def muschio():
-    parte('pianta'); _roccia(34, T(matrice(scala=(1.3, .5, 1.1)), sposta(0, 2, 0)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 14); _roccia(15, T(matrice(scala=(1.2, .6, 1)), sposta(38, 0, 16)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 15); r = np.random.default_rng(9); chi, me1, scu = lin('#d8ecff'), lin('#5f7cb8'), lin('#1a2850')
+    parte('pianta'); _roccia(34, T(matrice(scala=(1.3, .5, 1.1)), sposta(0, 2, 0)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 14); _roccia(15, T(matrice(scala=(1.2, .6, 1)), sposta(38, 0, 16)), sasso('#8a90a4', '#464c5e', '#181c28', .9), None, 15); r = np.random.default_rng(9); chi, me1, scu = lin('#d8ecff'), lin('#7290c8'), lin('#2c3f74')
     F = base.foglio_tondo(36, 0, 60, .3, 'cus'); q = F.Y / 60; bz = F.rumore(11, ott=2) * 3.6; F.h = bz + np.abs(F.rumore(2.2, ott=2)) * 3. + F.rumore(1., ott=1) * .5; orlo = 1 - gr(.86, 1, q + F.rumore(9, ott=2) * .1)
     F.sagoma((orlo > .02).astype(np.float32)); F.strato(1, lambda s: (lambda k: (misto(misto(np.broadcast_to(me1, s.h.shape + (3,)), scu, gr(.5, .1, k)), chi, gr(.62, 1., k) * .8), 0., .8, chi * (gr(.8, 1.1, k) * .06)[..., None]))(np.clip((s.h - bz) / 3.6 + s.rumore(8, ott=2) * .22, 0, 1.2)))
     alt = lambda q: 14 + np.sqrt(np.clip(1 - (q * .98) ** 2, 0, 1)) * 13; F.fine(lambda x, y, h: (np.sin(F.A) * (q * 40 + h * q), alt(q) + h * (1 - q * .4) - q ** 4 * 9, np.cos(F.A) * (q * 34 + h * q)))
     for k in range(19):
         a, d = k * 2.4, 4 + (k * 7 % 11) * 2.6; x, z = math.cos(a) * d, math.sin(a) * d * .85; y = float(alt(d / 40)); h = 12 + (k * 5) % 13; dx, dz = math.cos(a) * 3, math.sin(a) * 3; tubo(liscia([(x, -y + 3, z), (x + dx * .2, -y - h * .6, z + dz * .2), (x + dx, -y - h, z + dz)], passi=6), (.9, .75, .7), cuoio('#d8e4ff', '#8a9ad0', '#2c3868', .5), IO, seme=f'c{k}')
-        e = 2.5 + (k % 3) * .5; tornito([(-e * 1.5, .2), (-e, e * .75), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#b8d8ff', 1.6), T(ruota(math.sin(a) * 18, 0, -math.cos(a) * 18), sposta(x + dx, y + h + e, z + dz)), 0, seme=f'p{k}')
+        e = 2.5 + (k % 3) * .5; tornito([(-e * 1.5, .2), (-e, e * .75), (0, e), (e * .8, e * .6), (e * 1.1, .3)], gemma('#8cc8ff', 3., '#6aa8e8'), T(ruota(math.sin(a) * 18, 0, -math.cos(a) * 18), sposta(x + dx, y + h + e, z + dz)), 0, seme=f'p{k}')
     return dict(tri=5200, px=1024, scala=.0082, luce=2.)
 
 # ------------------------------------------------------------------ falò

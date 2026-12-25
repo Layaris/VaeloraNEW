@@ -1,4 +1,5 @@
 // Lo scambio diretto (docs/13.2): regole, conferme, e soprattutto niente duplicati e niente perdite, qualunque cosa succeda.
+import { DATI } from '@vaelora/shared';
 import { describe, expect, it } from 'vitest';
 import type { Oggetto, StatoScambio } from '@vaelora/protocol';
 import { creaCaso } from '@vaelora/shared';
@@ -49,8 +50,8 @@ describe('scambio diretto', () => {
       come(b, a); b.avanza(0.1); expect(b.tipo('scambio').at(-1), motivo).toMatchObject({ scambio: null, fine: 'annullato', motivo }); expect(ids(a)).toEqual(['spada_5 1']); expect(ids(c)).toEqual([]); expect([a.g!.stato.aurei, c.g!.stato.aurei]).toEqual([1000, 1000]); expect(fai(b, c, { azione: 'conferma', versione: 3 }).motivo).toBe('scambio.nessuno');
     }
   });
-  it('prima del 15 no, tra regni diversi solo a Porto Franco, lucchetto e doppioni no', () => {
-    const x = due(14); expect(fai(x.b, x.a, { azione: 'chiedi', chi: x.c.id }).motivo).toBe('livello'); const { b, a, c } = due(); c.regno = 'umbrar'; expect(fai(b, a, { azione: 'chiedi', chi: c.id }).motivo).toBe('scambio.altro_regno'); (b.m.mappa as { id: string }).id = 'porto_franco'; apri(b, a, c);
+  it('dal livello 1 sì, sotto il livello dei dati no, tra regni diversi solo a Porto Franco, lucchetto e doppioni no', () => {
+    const x = due(DATI.regole.scambio.dalLivello - 1); expect(fai(x.b, x.a, { azione: 'chiedi', chi: x.c.id }).motivo).toBe('livello'); const uno = due(1); expect(fai(uno.b, uno.a, { azione: 'chiedi', chi: uno.c.id }).ok).toBe(true); const { b, a, c } = due(); c.regno = 'umbrar'; expect(fai(b, a, { azione: 'chiedi', chi: c.id }).motivo).toBe('scambio.altro_regno'); (b.m.mappa as { id: string }).id = 'porto_franco'; apri(b, a, c);
     const i = da(b, a, 'spada_5'); a.g!.stato.borsa[i]!.bloccato = true; expect(fai(b, a, { azione: 'metti', casella: i }).motivo).toBe('bloccato'); delete a.g!.stato.borsa[i]!.bloccato; fai(b, a, { azione: 'metti', casella: i }); expect(fai(b, a, { azione: 'metti', casella: i }).motivo).toBe('scambio.gia_messo'); expect(fai(b, a, { azione: 'aurei', aurei: 1001 }).motivo).toBe('aurei');
     const d = b.giocatore(1, 1, 15, 'Terzo'); expect(fai(b, d, { azione: 'chiedi', chi: a.id }).motivo).toBe('scambio.occupato'); fai(b, a, { azione: 'annulla' }); fai(b, d, { azione: 'chiedi', chi: a.id }); fai(b, a, { azione: 'rifiuta' }); expect(fai(b, d, { azione: 'chiedi', chi: a.id }).motivo).toBe('scambio.rifiutato_da_poco');
   });

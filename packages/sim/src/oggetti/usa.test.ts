@@ -50,6 +50,13 @@ describe('libri e gradi', () => {
       expect(Math.abs(si / 1500 - su10 / 10)).toBeLessThan(0.04);
     }
   });
+  it('chi è vicino vede se la lettura è riuscita o fallita, e verso quale grado; non resta tra gli effetti accesi', () => {
+    const g = gioco(3, 1e6), e = g.entra('Alba'), vicino = g.entra('Brio'); g.livello(e, 45); g.sim.comando(e.id, { t: 'via', id: 'via_lama' }); const v = e.g!.stato.abilita.find((a) => a.id === RUOTA)!; v.livello = 10; vicino.x = e.x + 5; vicino.z = e.z; for (let i = 0; i < 4; i++) g.sim.passo();
+    for (const [grado, poi, riuscito] of [['C', 'B', false], ['C', 'B', true], ['B', 'A', false]] as const) {
+      v.grado = grado; delete e.g!.oggetti.letture; g.dai(e, 'libro_' + RUOTA); g.m.caso.prova = () => riuscito; g.sim.ritira(vicino.id); expect(g.usa(e, 'libro_' + RUOTA).ok).toBe(true); g.sim.passo(); g.sim.passo();
+      expect(g.sim.ritira(vicino.id).filter((x) => x.t === 'effetto' && x.id === 'lettura')).toEqual([{ t: 'effetto', su: e.id, id: 'lettura', durata: 0, attivo: false, grado: poi, riuscito }]);
+    }
+  });
   it('l’attesa vale anche da scollegati e regge un orologio ripartito da zero', () => {
     const a = gioco(3, 1e6), e = a.entra('Alba'); a.livello(e, 20); a.sim.comando(e.id, { t: 'via', id: 'via_lama' });
     a.m.caso.prova = () => true;
@@ -122,7 +129,7 @@ it('riacquisto e magazzino: stesso oggetto, stesso prezzo, resta dopo l’uscita
   e.x = 60; expect(g.fai(e, { t: 'magazzino', op: 'm2', azione: 'preleva', da: 47 }).motivo).toBe('lontano');
   const g2 = gioco(6), e2 = g2.entra('Alba', JSON.parse(JSON.stringify(g.sim.esci(e.id)))); e2.x = 20; e2.z = 0; expect(g2.fai(e2, { t: 'magazzino', op: 'm3', azione: 'preleva', da: 47 }).ok).toBe(true); expect(e2.g!.stato.borsa[g2.dove(e2, 'spada_5')]).toEqual(foto);
   for (let i = 0; i < 25; i++) { g2.dai(e2, 'elmo_1'); g2.fai(e2, { t: 'vendi', op: 'q' + i, casella: g2.dove(e2, 'elmo_1'), quanti: 1 }); } expect(e2.g!.stato.venduti).toHaveLength(20);
-  // le Pergamene della Bottegaia: il Rinnovo costa 20.000 x fattore di livello
+  // le Pergamene del Mercante Generale: il Rinnovo costa 20.000 x fattore di livello
   e2.g!.stato.aurei = 1e6; g2.livello(e2, 30); expect((g2.fai(e2, { t: 'compra', op: 'p', negozio: 'mercante_generale', voce: 'pergamena_del_rinnovo', quanti: 2 }).dati as any).aurei).toBe(-160000);
   expect((g2.fai(e2, { t: 'compra', op: 'p2', negozio: 'mercante_generale', voce: 'pergamena_del_ritorno', quanti: 1 }).dati as any).aurei).toBe(-voceCatalogo('pergamena_del_ritorno').prezzo);
 });

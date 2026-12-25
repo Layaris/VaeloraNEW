@@ -21,10 +21,11 @@ Sono Daniele. Lavori sul repository **Layaris/VaeloraNEW**, ramo `claude/project
 | Che cosa | La regola | Che cosa cambia per te |
 |---|---|---|
 | **Livello massimo 100**, circa 13 mesi | 1.180 ore da soli; una sola uccisione dà al massimo il 20% del livello fino al 5, poi 10, 5, 3, 2 e 1%. **Già nel ramo della B** | la prima mappa deve reggere molte ore: branchi abbondanti |
-| **Onore** | si guadagna con tanti mostri, si perde uccidendo chi non si difende; da -1.000 sei "cattivo" e ti può colpire anche chi è in Pace | nome e colori li disegna la B |
-| **Oggetto perso** quando ti batte un giocatore | 1% per tutti, solo se chi ti batte ha al massimo 5 livelli più di te; 10, 25, 45 e 70% per i cattivi, sempre. Mai ciò che indossi. 6 caselle sicure per gli onesti | l'oggetto che cade a terra, con 15 secondi per chi ha vinto |
-| **Protezioni** | Anello del Giuramento (si spezza al posto tuo), Lacrima dell'Eco, Sale dell'Espiazione, Mantello del Viandante Senza Nome | effetto dell'anello che si spezza |
-| **Modalità Libera** | dal livello 15, anche nella prima mappa; mai nelle zone sicure e nei prati dei principianti; mai contro chi ha 15 o più livelli meno di te | confini leggibili tra prati e zone pericolose |
+| **Onore** | si guadagna con tanti mostri, si perde uccidendo chi non si difende; da -1.000 sei "cattivo" e ti può colpire anche chi è in Pace. **Già nel gioco** | nome e colori li disegna la B |
+| **Oggetto perso** quando ti batte un giocatore | 1% per tutti, solo se chi ti batte ha al massimo 5 livelli più di te; 10, 25, 45 e 70% per i cattivi, sempre. Mai ciò che indossi. 6 caselle sicure per gli onesti. **Già nel gioco** | l'oggetto a terra deve dire a chi lo guarda se lo può prendere: per 15 secondi solo chi ha vinto, poi il suo gruppo, poi tutti. I tempi sono in `SchedaEntita.perso` (docs/CONTRATTI.md, in fondo) |
+| **Protezioni** | Anello del Giuramento (si spezza al posto tuo), Lacrima dell'Eco, Sale dell'Espiazione, Mantello del Viandante Senza Nome. **Già nel gioco**; Sale e Mantello non si trovano ancora | effetto dell'anello che si spezza (annuncio `anello_spezzato`); il Mantello addosso al personaggio (posto `mantello`) |
+| **Modalità Libera** | dal livello 15, anche nella prima mappa; mai nelle zone sicure e nei prati dei principianti; mai contro chi ha 15 o più livelli meno di te. **Già nel gioco** | confini leggibili tra prati e zone pericolose; i prati sono le `zone` con `libera: false` |
+| **Un regno solo, Solenne** | per ora si parte solo da lì; Umbrar resta nel codice, chiuso. **Già nel gioco** | la schermata iniziale non chiede il regno; niente modelli Umbrar da preparare adesso |
 | **10 pet ("famigli")** e fusione | uno alla volta; il Riccio Cercatutto al 15 da una missione; si fondono dal 30 (70% e 45%), se fallisce si perdono | modelli e animazioni, paragrafo 3 E bis |
 | **63 mostri nella prima mappa** | 33 nuovi, 9 con un nome proprio | posti e branchi, paragrafo 3 B. I corpi li fa la B |
 | **Libri delle abilità** | 10 passi per il grado B e 10 per l'A; ogni lettura riesce 7 volte su 10 verso B e 5 su 10 verso A; il libro si consuma, il grado non scende | gesto di lettura riuscita e fallita |
@@ -59,16 +60,54 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 
 **B. Mostri e Pietre fino al 26.** Con la mappa di oggi si finiscono solo le prime 4 Cacce su 26, perché mancano i branchi. La valle è larga 512 metri: per i livelli 1-26 i documenti ne vogliono circa 1.024, con Cedrombra, i Tumuli, la Gola, il lago e la Cripta. Servono 30-40 branchi, 14 punti per le Pietre (oggi 4) e i punti `covi`. Ho approvato **63 specie**: l'elenco con zone e livelli è in `docs/35`, punto 4, e la B lo mette in `dati/mostri.json`. Come distribuirle: prati e boschi 1-13, Cedrombra 14-18, Tumuli 17-22, Gola delle Braci 22-26, la Cripta come dungeon. I 9 con un nome proprio vogliono un posto riconoscibile e uno solo per volta. I corpi di mostri, varianti, iene, predoni e bruti li fa la B: tu metti i `branchi`.
 
+**Tabella pronta dei branchi (B, 25/12/2026).** In grassetto le specie nuove; dopo il nome il livello, poi (branchi × quanti per branco). In tutto 51 branchi e circa 226 mostri, più i 12 posti con un nome sotto. I numeri dei branchi li ha scelti la B: si possono spostare, non togliere specie.
+
+| Zona | Branchi |
+|---|---|
+| Prati e boschi (1-14) | `volpe_rossa` 1 (2×6); `volpe_famelica` 2 (1×6); `cinghiale` 3 (1×6); **`volpe_nerofumo`** 4 (1×5); **`lupo_smagrito`** 4 (1×4); `lupo_grigio` 5 (1×6); **`cinghiale_fango`** 5 (1×5); `cinghiale_zannuto` 6 (1×4); `lupo_famelico` 7 (1×7); **`scrofa`** 7 (1×3); `orso_bruno` 8 (1×3); **`volpe_argento`** 8 (1×3); **`capobranco_grigio`** 8 (1×2); `lupo_nero` 9 (1×6); **`lupo_criniera_rossa`** 9 (1×5); **`orso_miele`** 9 (1×3); `orso_famelico` 10 (1×3); `lupo_maledetto` 11 (1×5); **`orso_rocce`** 11 (1×3); `ossuto_errante` 12 (1×6); `arciere_osso` 13 (1×4); `guardiano_osso` 14 (1×4) |
+| Cedrombra (15-19) | `predone_bosco` 15 (2×5); **`lupo_cedrombra`** 15 (1×5); **`predone_rete`** 15 (1×4); `predone_arciere` 16 (1×4); `lupo_ombra` 16 (1×5); **`predone_esploratore`** 16 (1×3); **`orso_ombroso`** 17 (1×3); **`predone_portatorcia`** 17 (1×4); `bruto_predoni` 18 (1×3); **`vedetta_predoni`** 18 (1×3) |
+| Tumuli (18-22) | `ossuto_tumuli` 18 (2×6); **`ossuto_scavatore`** 18 (1×5); **`ossuto_lanciere`** 19 (1×5); `lupo_spettrale` 20 (1×5); **`arciere_tumuli`** 20 (1×4); **`ossuto_portastendardo`** 21 (1×2); `sentinella_tumuli` 22 (1×4) |
+| Gola delle Braci (22-26) | `predone_cremisi` 22 (2×5); **`predone_fuochista`** 23 (1×4); **`iena_cinerea`** 23 (1×6); `iena_braci` 24 (1×5); **`bruto_cremisi`** 24 (1×3); **`iena_ridente`** 25 (1×5); **`arciere_cremisi`** 25 (1×4); `spaccaossa` 26 (1×3) |
+
+| Con un nome (`unico: true`, `quanti: 1`) | Dove metterlo perché si riconosca |
+|---|---|
+| **`codamozza`** 6 | ai margini dei prati, accanto a una trappola vuota con un pezzo di corda |
+| **`vecchio_grugno`** 9 | una buca di fango con alberi scorticati |
+| `vecchio_squarcio` 10 | davanti alla sua tana |
+| **`orecchio_mozzo`** 12 | una radura con ossa, al confine con Cedrombra |
+| **`madre_orsa`** 13 | una quercia vecchia con nastri rossi e tavolette, come quelle che porta al collo |
+| `lupo_alfa` 15 | una roccia alta in fondo ai prati |
+| **`nerina`** 17, **`gobbo_martello`** 18, `varro` 19 | campo dei predoni: un tetto, la fucina, la tenda grande |
+| **`portatore_campana`** 21 | un cerchio di pietre in cima ai Tumuli |
+| **`morso_brace`** 25, **`ramiro`** 26 | la tana delle iene; il campo cremisi |
+
+- **Non mettere** `cinghialetto`: nasce da solo con la `scrofa` (3 piccoli per ognuna). Lo stesso per i lupi del `capobranco_grigio`, gli ossuti dell'`ossuto_portastendardo` e le iene di `morso_brace`: lascia spazio attorno.
+- Attaccano di sorpresa solo da vicino: `lupo_cedrombra` e `orso_ombroso` vanno tra gli alberi. `vedetta_predoni` su un'altura. `volpe_rossa`, `volpe_nerofumo`, `scrofa` e `orso_miele` non attaccano per primi.
+- La Cripta resta com'è: `ossuto_cripta`, `arciere_cripta`, `custode_cripta`, `re_sepolto`.
+- **Quando un branco è sulla mappa, dillo alla B**: toglie `daPosare: true` in `dati/mostri.json` e le Cacce cominciano a chiederlo.
+
+**Corpi: a che punto siamo.** Pronti i 20 che usano lupo, volpe, cinghiale, orso e scheletro, con tre livelli di dettaglio. **Mancano iena, predoni e bruti** (13 specie nuove e quelle che già c'erano con `modelloBase` `umano` o `iena`): sono il prossimo lavoro della B. Finché non ci sono, in `apps/client/src/gioco/creatura.ts` il mostro non si disegna. Rimedio di una riga, da mettere in `crea`: se `caricaModello` di `${base}.glb` fallisce, prova con `{ iena: 'lupo', umano: 'scheletro' }[base] ?? 'lupo'`.
+
+**Da aggiungere in `creatura.ts`, altrimenti la Volpe d'Argento resta rossiccia.** `tinte.json` ha due campi nuovi, facoltativi: `grigio` (0-1, quanto si spegne il colore del pelo) e `chiaro` (di quanto si schiarisce). Moltiplicare un pelo rosso per l'argento dà ancora rosso. In `interface Tinta` aggiungi `grigio?: number; chiaro?: number`, e in `vesti()`, subito dopo `n.color.set(t.colore)`:
+
+```ts
+if (t.grigio || t.chiaro) { const g = t.grigio ?? 0, c = t.chiaro ?? 1; n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tinta = diffuseColor; diffuseColor = vec4(1.);\n#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), ${g.toFixed(3)}) * ${c.toFixed(3)}; diffuseColor *= tinta;`); }; n.customProgramCacheKey = () => `spento${g}|${c}`; }
+```
+`contorno(n)` viene dopo e si somma da solo. La stessa cosa è già nella pagina di prova `apps/client/prove-b/mostri.html`.
+
+**Pezzi dei mostri: due cose da sapere (niente da cambiare).** Un pezzo con più materiali è fatto di più forme: `acc_pala` e `acc_pala__metallo`. `creatura.ts` accende una forma solo se il suo nome è in `accessori`, quindi `tinte.json` le elenca tutte (lo scrive `varianti.mjs`, non si tocca a mano). Quello che pende o cade (corde, catene, campana, stendardo, lanterna, armi) ha ossa sue, con il movimento già dentro ogni animazione: non serve fisica nel gioco. L'arco degli arcieri ossuti (anche `arciere_osso` e `arciere_cripta`) ora si tiene inclinato di fianco quando non tira.
+
 **B bis. Mestieri: dove.** Lago con riva calma e pescatore; vene di rame, argento e ferro nero nei Tumuli e nella Gola; 5 erbe sparse nei boschi; due o tre falò. Identificativi e distanze esatti li scrive la B in fondo a `docs/CONTRATTI.md`. Livelli: pesca 10, erbe 15, miniera 20.
 
 **C. Comandi nella scena.** Toccare o cliccare un nemico per attaccarlo e seguirlo; cliccare il terreno per camminarci.
 - **Chi ti colpisce diventa un bersaglio, in qualunque modalità.** La simulazione lo permette già per 10 secondi (`DATI.regole.fama.siDifende`), ma `ostile` in `apps/client/src/main.ts` dice di no a chi è in Pace e a un compagno di regno in Libera: Tab e il bersaglio automatico lo saltano. Serve: a ogni evento `colpo` con `a` = io e un danno vero (non `mancato` né `cura`, mossa diversa da `riflesso`), fuori da un duello, ricordare `da` e trattarlo da nemico per quei secondi. Resta fuori chi è nel mio gruppo.
-- Sempre in `ostile`: chi ha un titolo cattivo (`fama` negativa) si può colpire anche in Pace; chi è in Libera, dove è aperta, può colpire i compagni di regno. Oggi mancano tutti e due.
+- Sempre in `ostile`: chi ha un titolo cattivo (`fama` negativa) si può colpire anche in Pace; chi è in Libera può colpire i compagni di regno dal livello 15, fuori da zone sicure e prati, se hanno meno di 15 livelli in meno, **tranne quelli del proprio gruppo**.
+- **"La visuale segue il nemico"** è nelle impostazioni: ascolta l'evento `vaelora.cameraAiuto` (docs/CONTRATTI.md, in fondo) per cambiare subito, senza riaprire il gioco.
 
 **D. Corpi.** Le altre tre classi e i corpi femminili, la creazione del personaggio. L'equipaggiamento che si vede addosso (oggi l'abito è sempre lo stesso) e il bagliore dell'arma dal +7: il server manda già pezzi e grado.
 
 **E. Quello che si vede quando succede qualcosa.**
-- Oggetto che cade a terra quando un giocatore è sconfitto; cerchio di luce del duello (evento `duello`: `x`, `z`, `raggio`).
+- Oggetto che cade a terra quando un giocatore è sconfitto (scheda `bottino` con `perso`) e anello che si spezza; cerchio di luce del duello (evento `duello`: `x`, `z`, `raggio`).
 - Giocatore in sella (`SchedaEntita.sella` 1, 2, 3; cavallo per Solenne, cervo per Umbrar), con le mosse `sale` e `scende` da 0,6 secondi.
 - Pesca, piccone, mano a terra (evento `mestiere`), accesi con questo giro; rive, vene, erbe e falò arrivano come entità `png` con `modello` `acqua_…`, `vena_…`, `erba_…`, `falo`.
 - L'anello ai piedi del bersaglio è verde anche quando è un giocatore nemico che ti può colpire: deve essere rosso come il suo nome.
@@ -77,7 +116,7 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - Zone sicure con le guardie nelle mappe nuove (`MappaSim.sicure`) e `neutrale: true` nelle terre di nessuno.
 - Colpo dal Velo: `da` vale **0** e nessuna entità ha quel numero; in `caduto` il campo `da` manca. In `regista.ts` chi viene colpito così oggi non sente la scossa (`ioColpito` parte solo se l'autore si vede): deve sentirla, senza direzione.
 - Lettura di un libro: riuscita e fallimento si devono distinguere da lontano.
-- **E bis. Pet**: comincia dal **Riccio Cercatutto**, poi Gufetto delle Nebbie, Volpe di Luce e Lupacchiotto di Cenere. Tre stadi (cucciolo, giovane, adulto), stessa figura. Animazioni: fermo due volte, passo, corsa o volo, raccoglie, attacca, esulta, mangia, dorme, ha paura, arriva, se ne va. Un uovo per rarità, il nido, gli effetti di schiusa, crescita, fusione riuscita e fallita. Gli altri sei dopo.
+- **E bis. Pet**: comincia dal **Riccio Cercatutto**, poi Gufetto delle Nebbie, Volpe di Luce e Lupacchiotto di Cenere. Tre stadi (cucciolo, giovane, adulto), stessa figura. Animazioni: fermo due volte, passo, corsa o volo, raccoglie, attacca, esulta, mangia, dorme, ha paura, arriva, se ne va. Un uovo per rarità, il nido, gli effetti di schiusa, crescita, fusione riuscita e fallita. Gli altri sei dopo. Le regole e la finestra sono già nel gioco: nomi dei file, mosse ed eventi sono nell'ultima voce "Famigli" di `docs/CONTRATTI.md`; i dieci ritratti della finestra (`apps/client/src/interfaccia/ritratti-famigli.ts`) dicono colori e tratti di ognuno.
 
 **F. Prestazioni.** Un canale deve reggere **1.000 giocatori**. La B manda solo i più vicini e chi conta, e i lontani 5 volte al secondo: chi disegna deve sopportare una riga ogni 0,2 secondi e avere corpi semplici per la folla.
 
@@ -95,7 +134,7 @@ Il **Fabbro** oggi si vede circa mezzo metro più in là di dove dice la mappa. 
 - Targhe del duello sfalsate, riquadro più piccolo in alto, "Ripresa" al posto di "Round": le fa la B adesso, non toccarle.
 - Persone come ostacoli in `packages/mappe`: va bene. La B rifà le sue prove di percorso quando arrivano.
 
-Contraddizioni ancora aperte, da guardare con me: la chat del regno sotto il livello 15; il nome "Shura", troppo vicino a quello di altri giochi.
+Contraddizioni ancora aperte, da guardare con me: la chat del regno sotto il livello 15.
 
 ## 6. Che cosa ti chiedo di rispondermi
 Quando hai letto tutto, scrivimi in chat:

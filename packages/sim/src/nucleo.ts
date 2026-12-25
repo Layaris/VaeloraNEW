@@ -21,6 +21,7 @@ export interface Entita {
   regno?: Regno; corpo?: 'm' | 'f'; rarita?: Rarita; ostile?: boolean;
   /** titolo della Fama, da -4 a 4 (docs/11.6), e se è in modalità libera: si vedono sopra la testa */ fama?: number; libera?: boolean; /** porta il Mantello: il titolo non si vede */ coperto?: boolean; /** in sella: stadio della cavalcatura */ sella?: number; /** sta seduto a terra */ seduto?: boolean; /** il famiglio che lo segue, com'è adesso: quando cambia si mette un oggetto nuovo */ famiglio?: AspettoFamiglio;
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
+  /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string;
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
@@ -49,7 +50,7 @@ export interface DatiMostro {
   moltEsp: number; ia: Record<string, any>;
 }
 export interface DatiPietra { dato: string; danni: Map<IdEntita, number>; ondata: number; lavoro: Record<string, any> }
-export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number }
+export interface DatiBottino { oggetto?: Oggetto; aurei?: number; /** chi può raccogliere (vuoto = tutti) */ di: IdEntita[]; riservatoFinoA: number; sparisceA: number; /** niente raccolta automatica (buttato a terra) */ aMano?: boolean; /** dopo riservatoFinoA lo prende chiunque di questi, fino a tuttiA; poi tutti */ gruppo?: IdEntita[]; tuttiA?: number; /** caduto a un giocatore battuto */ perso?: boolean }
 
 export type Destinatari = { vicino: { x: number; z: number; raggio?: number }; /** per i colpi, se `vicino` è chi lo prende: chi lo dà. Così non si cercano per numero */ da?: Entita } | { solo: IdEntita } | { a: IdEntita[] } | 'tutti';
 
@@ -180,7 +181,7 @@ export interface SistemaOggetti extends Sistema {
   /** corredo iniziale della classe: indossa e mette in borsa */ corredo(e: Entita): void;
   bonus(e: Entita): BonusOggetti;
   /** mette a terra oggetti o Aurei ad arco attorno al punto */
-  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
+  /** di: chi ha il turno; gruppo: chi può prenderlo dopo, prima di tutti gli altri (solo per quello che cade a un giocatore battuto) */ lascia(x: number, z: number, cosa: { oggetto?: Oggetto; aurei?: number }[], di: IdEntita[], gruppo?: IdEntita[]): void;
   /** bottino di un mostro o di una Pietra secondo dati/oggetti.json e pietre-mistiche.json */
   bottinoDi(caduto: Entita, di: Entita[], /** solo Pietre: resta soltanto il libro d'abilità */ soloLibro?: boolean): void;
   /** il client è ripartito da capo: gli si ridice quello che aspetta una risposta (dadi aperti) */ rientra?(e: Entita): void;
@@ -194,6 +195,7 @@ export interface SistemaFamigli extends Sistema {
   /** danno in più del padrone contro `a` */ danno(e: Entita, a: Entita): number;
   /** il padrone ha avuto tanta esperienza da un mostro */ cresce(e: Entita, esperienza: number): void;
   /** le uova che lascia un mostro o una Pietra */ uova(caduto: Entita, di: Entita[]): { oggetto: Oggetto; di: Entita; dado: boolean }[];
+  /** ha preso un pesce che vuole una canna di questo grado: forse con lui sale un uovo */ pescato(e: Entita, canna: number): void;
   /** un uovo vinto al dado: la sua garanzia riparte */ avuto(e: Entita, id: string): void;
   rientra(e: Entita): void;
 }

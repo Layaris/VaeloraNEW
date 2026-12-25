@@ -1,7 +1,7 @@
 // CATALOGO: tutti gli oggetti nascono da dati/oggetti.json (tipo x serie). Lo usano simulazione, interfaccia e client.
 //
 // REGOLA DEGLI ID (stabili: finiscono nei salvataggi, non si cambiano mai)
-//   equipaggiamento  <tipo>_<livello della serie>   spada_5, lama_oscura_20, corazza_10, giaco_oscuro_10, elmo_1, collana_15
+//   equipaggiamento  <tipo>_<livello della serie>   spada_5, campana_20, corazza_10, giaco_oscuro_10, elmo_1, collana_15
 //   pozioni          pozione_vita_<taglia>, pozione_mana_<taglia>   taglia = livello da cui si usa: 1, 20, 45, 70
 //   libri            libro_<id abilità di classi.json>   libro_carica_leone; più trattato_di_comando
 //   frammenti        frammento_<nome>_<grado>   frammento_eco_della_furia_1
@@ -13,7 +13,7 @@
 // GRIGLIA: 4 pagine da 5 colonne x 9 righe in un solo vettore. casella = pagina * 45 + riga * 5 + colonna.
 // L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
 import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
-import { curvaDi, DATI } from './dati.ts';
+import { armiDi, curvaDi, DATI } from './dati.ts';
 import { type DatoGioiello, MESTIERI, type Mestieri } from './mestieri.ts';
 import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
@@ -43,7 +43,8 @@ export interface VoceCatalogo {
   /** Aurei per un pezzo comune a +0 venduto a un PNG */ vendita: number;
   /** solo pozioni: finisce nel contatore stato.pozioni, non in borsa */ pozione?: 'vita' | 'mana';
   /** solo libri */ abilita?: string;
-  /** arma a due mani: toglie la mano secondaria (spadone, bastone) */ dueMani?: boolean;
+  /** quante volte vale quando si tira a caso un pezzo della serie (oggetti.json armi, peso) */ peso?: number;
+  /** arma a due mani: toglie la mano secondaria (spadone, campana) */ dueMani?: boolean;
   /** frase dei dati su che cosa fa */ effetto?: string;
 }
 
@@ -60,7 +61,7 @@ export const PROTEZIONI = DATI.regole.protezioni, LACRIMA = "lacrima_dell_eco", 
 /** caselle del Taschino Cucito */ export const TASCHINO = PROTEZIONI.taschino;
 /** può restare a terra quando ti batte un giocatore? Mai le pozioni e le cose di missione (docs/11.6). Quello che si indossa e gli Aurei non stanno nella borsa; di oggetti legati per adesso non ce ne sono */
 export const puoCadere = (id: string) => { const v = voceCatalogo(id); return !v.pozione && v.tipo !== 'ricerca'; };
-/** "Bottegaia 20.000 Aurei..." -> 20000 */
+/** "Mercante Generale 20.000 Aurei..." -> 20000 */
 const prezzoScritto = (dove: string) => { const n = /([\d.]+) Aurei/.exec(dove); return n ? Number(n[1].replaceAll('.', '')) : undefined; };
 const griglia = D.griglia as unknown as Record<string, [number, number]>;
 
@@ -88,8 +89,8 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
   // il Ninja non ha armi da scudo ma porta la faretra con tutte: per lui niente "due mani"
   const dueMani = (t: string) => DATI.classi.classi.some((c) => c.id !== 'ninja' && c.armi.some((a) => slug(a.tipo) === t && !a.scudo));
   const MANO2: Record<string, Classe[]> = { Scudo: ['guerriero'], Faretra: ['ninja'], Catalizzatore: TUTTE.filter((c) => c !== 'guerriero' && conScudo(c)) };
-  const tipi: { nome: string; posto: PostoEquip; classi: readonly Classe[]; ingombro: [number, number]; categoria: Categoria; dueMani?: boolean }[] = [
-    ...D.armi.map((a) => ({ nome: a.nome, posto: 'arma' as const, classi: a.classi.split(', ') as Classe[], ingombro: griglia[a.tipo], categoria: 'arma' as const, dueMani: dueMani(a.tipo) })),
+  const tipi: { nome: string; posto: PostoEquip; classi: readonly Classe[]; ingombro: [number, number]; categoria: Categoria; dueMani?: boolean; peso?: number }[] = [
+    ...D.armi.map((a) => ({ nome: a.nome, posto: 'arma' as const, classi: TUTTE.filter((c) => a.classi.split(', ').includes(c) || armiDi(c).some((x) => slug(x.tipo) === a.tipo)), ingombro: griglia[a.tipo], categoria: 'arma' as const, dueMani: dueMani(a.tipo), peso: (a as { peso?: number }).peso })),
     ...D.armature.map((a) => ({ nome: a.nome, posto: 'armatura' as const, classi: [a.classe as Classe], ingombro: griglia.armatura, categoria: 'armatura' as const })),
     ...D.altri.map((nome) => MANO2[nome]
       ? { nome, posto: 'mano2' as const, classi: MANO2[nome], ingombro: griglia[slug(nome)] ?? griglia.altro, categoria: 'mano2' as const }
@@ -97,7 +98,7 @@ export const CATALOGO: ReadonlyMap<string, VoceCatalogo> = (() => {
   ];
   for (const t of tipi) for (const s of D.serie) metti({
     id: `${slug(t.nome)}_${s.livello}`, nome: `${t.nome} ${s.nome}`, categoria: t.categoria, tipo: slug(t.nome), serie: s.livello, posto: t.posto, classi: t.classi,
-    livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, B.mostriPerPezzo * (B.peso as Record<string, number>)[t.posto]), ...(t.dueMani && { dueMani: true }),
+    livello: s.livello, ingombro: t.ingombro, impila: 1, prezzo: mostri(s.livello, B.mostriPerPezzo * (B.peso as Record<string, number>)[t.posto]), ...(t.dueMani && { dueMani: true }), ...(t.peso && { peso: t.peso }),
   });
   // --- pozioni e consumabili
   for (const c of D.consumabili) {
@@ -139,6 +140,8 @@ export function voceCatalogo(id: string): VoceCatalogo {
 }
 
 // ------------------------------------------------------------------ rarità, statistiche, prezzi
+/** serie -> i suoi pezzi, ognuno tante volte quanto pesa: si tira a caso qui. La spada vale 2 perché serve a due classi, come la lama oscura prima di lei. */
+export const PEZZI: ReadonlyMap<number, VoceCatalogo[]> = new Map(D.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello).flatMap((v) => Array<VoceCatalogo>(v.peso ?? 1).fill(v))]));
 export const RARITA = new Map(D.rarita.map((r) => [r.id, r]));
 /** Statistiche base di un pezzo: valore del livello x grado x rarità. Gioielli, bracciali, cintura e faretra (con arco e pugnali non si para) danno solo le Incisioni. */
 export function statisticheOggetto(o: Oggetto): { attArma: number; difesa: number } {
@@ -244,7 +247,7 @@ const AIUTI = new Map(P.aiuti.filter((a) => a.id === 'sigillo_fabbro' || a.id ==
 const LIVELLO_BOTTEGHE = DATI.mappe.mappe.find((m) => m.id === 'valle_lumeria')!.livelli[1];
 /** lo stesso fattore del Fabbro: (livello / 15) al quadrato, mai sotto 1 */
 export const fattoreDiLivello = (livello: number) => Math.max(1, (livello / 15) ** 2);
-/** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Bottegaia 20.000 Aurei x fattore di livello"). */
+/** ogni bottega vende voci (id), posti dell'equipaggiamento, tipi o categorie. Il Rinnovo costa quanto dicono i dati ("Mercante Generale 20.000 Aurei x fattore di livello"). */
 const NEGOZI = B.vende as Record<string, string[]>;
 const vende = (negozio: string, v: VoceCatalogo) => { const l = NEGOZI[negozio]!; return l.includes(v.id) || l.includes(v.posto ?? v.categoria) || l.includes(v.tipo); };
 export const negozioEsiste = (negozio: string) => Object.hasOwn(NEGOZI, negozio);

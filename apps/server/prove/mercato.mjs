@@ -1,6 +1,6 @@
 // Prova vera delle bancarelle e del mercato (docs/13.2): accende wrangler dev in locale e gioca da fuori con due persone su due canali.
 //   node apps/server/prove/mercato.mjs      Non tocca nessun account Cloudflare.
-// Porto Franco non ha ancora una mappa: qui, e solo qui, la Valle conta come città, si vende dal livello 1 e si parte con 5.000 Aurei.
+// Si gioca nel Borgo con le regole vere (bancarella dal livello 1, negli spiazzi); qui, e solo qui, si parte con 5.000 Aurei.
 import { spawn } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
@@ -9,9 +9,7 @@ const PORTA = 8795, BASE = `http://127.0.0.1:${PORTA}`, qui = fileURLToPath(new 
 const attesa = (ms) => new Promise((s) => setTimeout(s, ms)); let sbagliate = 0, w, log = '';
 const prova = (nome, ok, nota = '') => { if (!ok) sbagliate++; console.log(`${ok ? 'sì ' : 'NO '} ${nome}${nota ? '  (' + nota + ')' : ''}`); };
 const finche = async (f, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms; await attesa(50)) { const r = await f(); if (r) return r; } return null; };
-const cambia = (che, da, a) => { if (!che.includes(da)) throw new Error('non trovo ' + da); return che.replace(da, a); }, finta = { name: 'citta', setup(b) {
-  b.onLoad({ filter: /dati[\\/]commercio\.json$/ }, (f) => { const j = JSON.parse(readFileSync(f.path, 'utf8')); j.bancarella.dove.push({ mappa: 'valle_lumeria' }); return { contents: JSON.stringify(j), loader: 'json' }; });
-  b.onLoad({ filter: /dati[\\/]regole\.json$/ }, (f) => { const j = JSON.parse(readFileSync(f.path, 'utf8')); j.scambio.dalLivello = 1; return { contents: JSON.stringify(j), loader: 'json' }; });
+const cambia = (che, da, a) => { if (!che.includes(da)) throw new Error('non trovo ' + da); return che.replace(da, a); }, finta = { name: 'aurei', setup(b) {
   b.onLoad({ filter: /giocatore[\\/]index\.ts$/ }, (f) => ({ contents: cambia(readFileSync(f.path, 'utf8'), 'puntiAbilita: 0, aurei: 0,', 'puntiAbilita: 0, aurei: 5000,'), loader: 'ts' }));
 } };
 await build({ plugins: [finta], entryPoints: [qui + 'src/index.ts'], outfile: stato + '/codice/server.mjs', bundle: true, format: 'esm', target: 'es2022', external: ['cloudflare:workers'], logLevel: 'error' });
@@ -28,7 +26,7 @@ const d = (n) => ({ id: n.padEnd(16, '0'), nome: n });
 function cliente(nome, gettone, zona = '/zona/valle_lumeria/1', classe = 'guerriero') {
   const c = { nome, io: 0, stato: null, viste: new Map(), esiti: [], chat: [], legame: [], note: [] };
   c.filo = creaTrasportoRete(`ws://127.0.0.1:${PORTA}${zona}`, { gettone, stato: (s, m) => c.legame.push(m ? s + ':' + m : s) });
-  c.filo.allaRicezione((e) => { if (e.t === 'benvenuto') { c.io = e.io; c.stato = e.stato; c.viste.clear(); } else if (e.t === 'stato') Object.assign(c.stato, e.stato); else if (e.t === 'appare') c.viste.set(e.e.id, e.e); else if (e.t === 'sparisce') c.viste.delete(e.id); else if (e.t === 'esito') c.esiti.push(e); else if (e.t === 'chat') c.chat.push(e); else if (e.t === 'annuncio') c.note.push(e.chiave); });
+  c.filo.allaRicezione((e) => { if (e.t === 'benvenuto') { c.io = e.io; c.stato = e.stato; c.viste.clear(); } else if (e.t === 'foto') { for (const r of e.righe) if (r.id === c.io) c.qui = { x: r.x, z: r.z }; } else if (e.t === 'stato') Object.assign(c.stato, e.stato); else if (e.t === 'appare') c.viste.set(e.e.id, e.e); else if (e.t === 'sparisce') c.viste.delete(e.id); else if (e.t === 'esito') c.esiti.push(e); else if (e.t === 'chat') c.chat.push(e); else if (e.t === 'annuncio') c.note.push(e.chiave); });
   c.filo.invia({ t: 'entra', nome, classe, corpo: 'f', regno: 'solenne' }); return c;
 }
 const op = async (c, x) => { const o = 'm' + ++giro; c.filo.invia({ op: o, ...x }); return finche(() => c.esiti.find((e) => e.op === o)); }; let giro = 0;
@@ -37,7 +35,9 @@ try {
   await accendi();
   const ga = (await chiama('ospite', { dispositivo: d('uno') })).gettone, gb = (await chiama('ospite', { dispositivo: d('due') })).gettone, a = cliente('Aria', ga), b = cliente('Boro', gb, '/zona/valle_lumeria/2', 'ninja'); await finche(() => a.stato && b.stato);
   a.filo.invia({ t: 'togli', posto: 'arma' }); await finche(() => !a.stato.indossato.arma); const arma = a.stato.borsa.find((o) => o && !o.id.startsWith('pozione')), casella = a.stato.borsa.indexOf(arma); prova('Aria ha un’arma in borsa', !!arma, arma?.id);
-  const ap = await op(a, { t: 'bancarella', azione: 'apri', scritta: 'Armi di Aria', banco: 0, colore: 2, merce: [{ casella, quanti: 1, prezzo: 1000 }] }); prova('la bancarella si apre', ap?.ok, ap?.motivo); await finche(() => !quanti(a, arma.uid)); prova('la roba non è più in borsa', !quanti(a, arma.uid) && a.stato.bancarella?.merce.length === 1);
+  const banco = { t: 'bancarella', azione: 'apri', scritta: 'Armi di Aria', banco: 0, colore: 2, merce: [{ casella, quanti: 1, prezzo: 1000 }] }, presto = await op(a, banco); prova('dove si nasce non è uno spiazzo: non si apre', presto?.motivo === 'bancarella.fuori_spiazzo', presto?.motivo);
+  { let n = 0; const da = a.viste.get(a.io); a.qui ??= { x: da?.x ?? 0, z: da?.z ?? 6 }; for (const t = Date.now(); a.qui.z < 13 && Date.now() - t < 6000; await attesa(16)) a.filo.invia({ t: 'muovi', n: ++n, dx: 0, dz: 1, x: a.qui.x, z: a.qui.z }); a.filo.invia({ t: 'muovi', n: ++n, dx: 0, dz: 0, x: a.qui.x, z: a.qui.z }); await attesa(400); }
+  const ap = await op(a, { t: 'bancarella', azione: 'apri', scritta: 'Armi di Aria', banco: 0, colore: 2, merce: [{ casella, quanti: 1, prezzo: 1000 }] }); prova('nello spiazzo la bancarella si apre, dal livello 1', ap?.ok && a.stato.livello === 1, `${ap?.motivo ?? ''} z ${a.qui.z}`); await finche(() => !quanti(a, arma.uid)); prova('la roba non è più in borsa', !quanti(a, arma.uid) && a.stato.bancarella?.merce.length === 1);
   const righe = await finche(async () => { const l = await cerca(b); return l.length && l; }); prova('dal canale 2 si trova', righe?.[0]?.oggetto.uid === arma.uid && righe[0].di === 'Aria' && righe[0].canale === 1 && righe[0].prezzo === 1000, JSON.stringify(righe)?.slice(0, 200));
   const vuota = await op(b, { t: 'mercato', azione: 'cerca', tipo: 'libro', incisioni: [{ tipo: 'critico %', valore: 1 }] }); prova('i filtri funzionano', vuota?.ok && vuota.dati.righe.length === 0);
   // il padrone esce, poi il server muore di colpo: la bancarella c'è ancora

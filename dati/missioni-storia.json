@@ -24,16 +24,16 @@
     "Il Lupo Alfa: primo capo, in gruppo o con l'aiuto del villaggio"
    ],
    "premio": "mantello di viaggio, 1 punto abilità, prima cavalcata",
-   "approvato": false,
-   "_approvato": "false: motore pronto, ma trama, dialoghi e premi sono una bozza da leggere e nessuno li vede giocando. Con true l'atto si accende, senza altri cambi.",
-   "_missioni": "I passaggi in una forma che il gioco sa leggere, uno per riga di 'passaggi' e nello stesso ordine: si fanno in fila. da: chi la dà; a: a chi si torna. livello: scritto nel passaggio, altrimenti quello del passaggio prima. passi: fai e cosa ('*' = qualunque), quanti. I testi stanno in content/testi (storia.<id>). premio: solo quello che i documenti dicono con un numero; esperienza e Aurei sono spenti finché non sono approvati (docs/35, punto 5).",
+   "approvato": true,
+   "_approvato": "Daniele, 25/12/2026: per ora va bene, poi vediamo se cambiarlo. I testi si cambiano solo in content/testi (storia.<id>).",
+   "_missioni": "I passaggi in una forma che il gioco sa leggere, uno per riga di 'passaggi' e nello stesso ordine: si fanno in fila. da: chi la dà; a: a chi si torna. livello: scritto nel passaggio, altrimenti quello del passaggio prima. passi: fai e cosa ('*' = qualunque), quanti. I testi stanno in content/testi (storia.<id>). premio: esperienza = quota del livello della missione (10% a passaggio, 20% l'ultimo; niente Aurei: docs/35, punto 5). aiuto: soldati del Borgo che arrivano nello scontro.",
    "missioni": [
-    {"id": "1_1", "livello": 1, "da": "capitano", "a": "capitano", "passi": [{"fai": "caccia", "cosa": "1", "quanti": 1}, {"fai": "indossa", "cosa": "*", "quanti": 1}]},
-    {"id": "1_2", "livello": 1, "da": "fabbro", "a": "fabbro", "passi": [{"fai": "grado", "cosa": "arma", "quanti": 3, "sicuroFino": 3}]},
-    {"id": "1_3", "livello": 5, "da": "maestro_vie", "a": "maestro_vie", "passi": [{"fai": "via", "cosa": "*", "quanti": 1}]},
-    {"id": "1_4", "livello": 5, "da": "capitano", "a": "saggio", "passi": [{"fai": "parla", "cosa": "saggio", "quanti": 1}, {"fai": "pietra", "cosa": "*", "quanti": 1}]},
-    {"id": "1_5", "livello": 10, "da": "stalliere", "a": "stalliere", "passi": [{"fai": "prestito", "cosa": "*", "quanti": 1}, {"fai": "sella", "cosa": "*", "quanti": 1}]},
-    {"id": "1_6", "livello": 10, "da": "capitano", "a": "capitano", "passi": [{"fai": "uccidi", "cosa": "lupo_alfa", "quanti": 1}], "premio": {"puntiAbilita": 1}}
+    {"id": "1_1", "livello": 1, "da": "capitano", "a": "capitano", "passi": [{"fai": "caccia", "cosa": "1", "quanti": 1}, {"fai": "indossa", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
+    {"id": "1_2", "livello": 1, "da": "fabbro", "a": "fabbro", "passi": [{"fai": "grado", "cosa": "arma", "quanti": 3, "sicuroFino": 3}], "premio": {"esperienza": 0.1}},
+    {"id": "1_3", "livello": 5, "da": "maestro_vie", "a": "maestro_vie", "passi": [{"fai": "via", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
+    {"id": "1_4", "livello": 5, "da": "capitano", "a": "saggio", "passi": [{"fai": "parla", "cosa": "saggio", "quanti": 1}, {"fai": "pietra", "cosa": "*", "quanti": 1, "aiuto": 2}], "premio": {"esperienza": 0.1}},
+    {"id": "1_5", "livello": 10, "da": "stalliere", "a": "stalliere", "passi": [{"fai": "prestito", "cosa": "*", "quanti": 1}, {"fai": "sella", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1}},
+    {"id": "1_6", "livello": 13, "da": "capitano", "a": "capitano", "passi": [{"fai": "uccidi", "cosa": "lupo_alfa", "quanti": 1, "aiuto": 2}], "premio": {"esperienza": 0.2, "puntiAbilita": 1}}
    ]
   },
   {
@@ -51,7 +51,17 @@
     "Scopri la prima Incisione su un oggetto",
     "Il Re Sepolto ripete una frase: quando il sole e la luna si toccheranno"
    ],
-   "premio": "primo oggetto raro a scelta fra tre, Puledro al livello 25"
+   "premio": "primo oggetto raro a scelta fra tre, 1 punto abilità al 20, Puledro al livello 25",
+   "approvato": true,
+   "_approvato": "Daniele, 25/12/2026: sì alle circa 60 missioni, 12 di storia. I sei passaggi vengono dalle righe di 'passaggi'; ordine, livelli e testi sono una proposta della parte B (docs/29). Il dungeon vero è a parte (missioni-borgo.json, cripta): qui si arriva alla sua porta, così la storia non resta ferma. Un passaggio che la mappa non può ancora ospitare aspetta e non si vede.",
+   "missioni": [
+    {"id": "2_1", "livello": 16, "da": "capitano", "a": "saggio", "passi": [{"fai": "trofeo", "cosa": "scheggia_rubata", "quanti": 8, "mostri": ["predone_bosco", "predone_arciere", "predone_rete", "predone_esploratore"], "prob": 0.5}], "premio": {"esperienza": 0.1}},
+    {"id": "2_2", "livello": 17, "da": "saggio", "a": "capitano", "passi": [{"fai": "segui", "cosa": "biglietto", "quanti": 3, "luogo": "campo_predoni"}], "premio": {"esperienza": 0.1}},
+    {"id": "2_3", "livello": 19, "da": "capitano", "a": "capitano", "passi": [{"fai": "uccidi", "cosa": "varro", "quanti": 1, "aiuto": 2}], "premio": {"esperienza": 0.1}},
+    {"id": "2_4", "livello": 20, "da": "fabbro", "a": "fabbro", "subito": {"oggetti": [{"id": "pergamena_dell_incisione", "quanti": 1}]}, "passi": [{"fai": "incidi", "cosa": "*", "quanti": 1}], "premio": {"esperienza": 0.1, "puntiAbilita": 1}},
+    {"id": "2_5", "livello": 22, "da": "saggio", "a": "saggio", "fila": true, "passi": [{"fai": "uccidi", "cosa": "ossuto_tumuli", "quanti": 16, "mostri": ["ossuto_tumuli", "ossuto_scavatore", "ossuto_lanciere", "sentinella_tumuli"]}, {"fai": "parla", "cosa": "custode", "quanti": 1}], "premio": {"esperienza": 0.1}},
+    {"id": "2_6", "livello": 24, "da": "saggio", "a": "saggio", "fila": true, "passi": [{"fai": "raccogli", "cosa": "porta_antica", "quanti": 1, "luogo": "porta_cripta"}, {"fai": "parla", "cosa": "capitano", "quanti": 1}], "premio": {"esperienza": 0.2, "pezzi": [{"posto": "arma", "serie": 20, "piu": 0, "rarita": "raro"}, {"posto": "armatura", "serie": 20, "piu": 0, "rarita": "raro"}, {"posto": "elmo", "serie": 20, "piu": 0, "rarita": "raro"}]}}
+   ]
   },
   {
    "n": 3,

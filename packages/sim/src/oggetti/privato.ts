@@ -18,6 +18,7 @@ export interface Privato {
   /** chi ho battuto e quando, nell'ultima ora (orologio vero): sta qui perché uscire e rientrare non lo cancelli */ battuti?: Record<string, number[]>;
   /** Aurei messi nella scommessa del duello in corso */ posta?: number;
   /** missioni consegnate che non si rifanno (le Cacce stanno in stato.cacciaFatta) */ missioni?: string[];
+  /** missioni che hanno già messo in mano la loro cosa: non la ridanno */ avute?: string[];
   /** Pietre del Ricordo fallite di fila, per abilità */ ricordi?: Record<string, number>;
   /** Rinnovo in attesa della scelta */ rinnovo?: { uid: string; nuove: NonNullable<Oggetto['incisioni']> };
 }

@@ -10,7 +10,7 @@ import { conQuanti } from './bancarella.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
 
 type Ricerca = Omit<Extract<Comando, { t: 'mercato' }>, 't' | 'op' | 'azione'>;
-const M = DATI.commercio.mercato, TIPI: Categoria[] = ['arma', 'mano2', 'armatura', 'gioiello', 'libro', 'frammento', 'materiale', 'pergamena', 'consumabile', 'aiuto'];
+const M = DATI.commercio.mercato, TIPI: Categoria[] = ['arma', 'mano2', 'armatura', 'gioiello', 'libro', 'frammento', 'materiale', 'pergamena', 'consumabile', 'aiuto', 'uovo'];
 /** quanti nomi si mandano al server e quante Incisioni insieme: i limiti del protocollo */ const NOMI = 50, INCISIONI = 5;
 const LISTA_INCISIONI = [...new Set(['arma', 'mano2', 'elmo', 'armatura', 'stivali', 'bracciali', 'collana', 'orecchini', 'cintura'].flatMap((p) => Object.keys(incisioniDi(p as PostoEquip) ?? {})))];
 const FOGLIO = `

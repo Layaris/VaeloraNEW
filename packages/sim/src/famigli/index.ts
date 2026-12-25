@@ -7,7 +7,7 @@ import { nomeValido } from '../codifica/comandi.ts';
 import { lavoro } from '../combattimento/lavoro.ts';
 import type { Comando, Entita, Mondo, SistemaFamigli } from '../nucleo.ts';
 import { battezza, type Esito, no, unaVolta, vicinoA } from '../oggetti/privato.ts';
-import { azzera, uovaDi } from './uova.ts';
+import { azzera, uovaDi, uovoPescato } from './uova.ts';
 
 const D = DATI.famigli, S = D.scelti, METRI = D.utilita.raccolta.metri, RICCIO = 'riccio';
 const SAGGIO = ['saggio'], ALLEVATRICE = ['allevatrice'];
@@ -57,8 +57,8 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     const s = SPECIE.get(specie); if (!s) return no('non_valida'); if (s.legato && di(e).lista.some((f) => f.specie === specie)) return no('famiglio.gia_riccio');
     if (pieno(e)) return no('famiglio.pieno'); return { ok: true, dati: { uid: nuovo(e, specie).uid, specie } };
   }
-  /** Il primo, dal Saggio: serve finché la missione "Il primo famiglio" non c'è. Quando lo darà lei (con `dai`) questo comando si toglie */
-  const riccio = (e: Entita): Esito => (e.g!.stato.livello < D.dalLivello ? no('livello') : lontano(e, SAGGIO) ? no('lontano') : dai(e, RICCIO));
+  /** Il primo lo dà il Saggio con la missione "Il primo famiglio" (con `dai`). Questo comando serve solo dove il Saggio non c'è ancora: lo si prende dalla finestra, come la Via senza il Maestro */
+  const riccio = (e: Entita): Esito => (e.g!.stato.livello < D.dalLivello ? no('livello') : manca(SAGGIO) ? dai(e, RICCIO) : no('famiglio.dal_saggio'));
   function preventivo(e: Entita, c: C) { const st = e.g!.stato, a = trova(e, c.uid), b = trova(e, c.altro); return { a, b, p: preventivoFusione(a, b, st.livello, st.famigli?.falliti, st.famiglio?.uid) }; }
   function impedito(e: Entita, c: C): string | undefined {
     const { p } = preventivo(e, c); if (p.motivo) return p.motivo; if (c.aspetto !== c.uid && c.aspetto !== c.altro) return 'famiglio.due';
@@ -72,7 +72,7 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     const st = di(e), { a, b, p } = preventivo(e, c), k = p.utilita - 2; if (!m.s.giocatore.aurei(e, -p.aurei)) return no('aurei');
     const riuscito = p.sicura || m.caso.prova(p.riuscita), resta = c.aspetto === a!.uid ? a! : b!, altro = resta === a ? b! : a!, persi = [a!, b!].map((f) => ({ uid: f.uid, specie: f.specie, ...(f.nome && { nome: f.nome }) }));
     st.lista = st.lista.filter((f) => f !== a && f !== b); st.falliti[k] = riuscito ? 0 : st.falliti[k]! + 1; m.sporca(e, 'famigli');
-    if (!riuscito) { attorno(e, { fa: 'fallita' }); return { ok: true, dati: { riuscito, persi, aurei: p.aurei } }; }
+    if (!riuscito) { attorno(e, { fa: 'fallita' }); return { ok: true, dati: { riuscito, persi, aurei: p.aurei, falliti: st.falliti[k] } }; }
     const f: Famiglio = { uid: battezza(e, m.s.oggetti.crea('scheggia_mistica'), m.caso).uid, specie: resta.specie, da: [...resta.da, ...altro.da], ore: Math.min(a!.ore, b!.ore), ...(resta.nome && { nome: resta.nome }) };
     st.lista.push(f); attorno(e, { fa: 'fuso', specie: f.specie }); return { ok: true, dati: { riuscito, uid: f.uid, persi, aurei: p.aurei } };
   }
@@ -137,6 +137,7 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
       m.manda({ t: 'annuncio', chiave: 'famiglio.cresciuto', valori: { nome: a.f.nome ?? SPECIE.get(a.f.specie)!.nome, stadio: D.stadi[s - 1]!.nome } }, { solo: e.id });
     },
     uova: (caduto, chi) => uovaDi(m, caduto, chi),
+    pescato(e, canna) { const o = uovoPescato(m, e, canna); if (o && !m.s.oggetti.dai(e, o)) m.s.oggetti.lascia(e.x, e.z, [{ oggetto: o }], [e.id]); },
     avuto(e, id) { const s = specieUovo(id); if (s) azzera(e, s.id); },
     rientra(e) { const a = attivi.get(e.id); if (a) { a.detto = ''; a.segnalaA = 0; } },
     passo() {

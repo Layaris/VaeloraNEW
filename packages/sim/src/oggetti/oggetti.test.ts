@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Classe, Comando, Evento, MappaSim, Oggetto, StatoGiocatore } from '@vaelora/protocol';
-import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
+import { CASELLE, CASELLE_MAGAZZINO, caselleCoperte, CATALOGO, creaCaso, DATI, incisioniDi, listino, MOSTRI, nellaSacca, PEZZI, PILE_SACCA, preventivo, prezzoVendita, voceCatalogo } from '@vaelora/shared';
 import type { Entita, Mondo } from '../nucleo.ts';
 import { creaOggetti } from './index.ts';
 import { borsaVuota, origine } from './borsa.ts';
@@ -46,6 +46,10 @@ function senzaSovrapposizioni(e: Entita, b = e.g!.stato.borsa, caselle = CASELLE
 beforeEach(() => mondo());
 
 describe('catalogo', () => {
+  it('un pezzo a caso: venti possibilità per serie, e ogni classe trova le sue armi (la spada vale due perché serve a due classi)', () => {
+    for (const s of DATI.oggetti.serie) { const p = PEZZI.get(s.livello)!, di = (c: string) => p.filter((v) => v.posto === 'arma' && v.classi.includes(c as Classe)).length;
+      expect(p.length).toBe(20); expect([di('guerriero'), di('ninja'), di('eclissario'), di('sciamana')]).toEqual([3, 2, 2, 2]); }
+  });
   it('ha un oggetto per ogni tipo e serie, con prezzo e nome', () => {
     const { armi, armature, altri, serie } = DATI.oggetti;
     expect([...CATALOGO.values()].filter((v) => v.serie).length).toBe((armi.length + armature.length + altri.length) * serie.length);
@@ -112,7 +116,7 @@ describe('borsa', () => {
     expect(m.s.oggetti.bonus(e).incisioni).toEqual({ vita: 30, 'vita %': 3, 'attacco %': 3 });
   });
   it('corredo per ogni classe, tutto della classe giusta', () => {
-    for (const c of ['guerriero', 'ninja', 'shura', 'sciamana'] as const) { const e = eroe(c, 1); m.s.oggetti.corredo(e); const ind = Object.values(e.g!.stato.indossato); expect(ind.length).toBe(3); for (const o of ind) expect(voceCatalogo(o.id).classi).toContain(c); expect(m.s.oggetti.bonus(e).attArma).toBeGreaterThan(0); }
+    for (const c of ['guerriero', 'ninja', 'eclissario', 'sciamana'] as const) { const e = eroe(c, 1); m.s.oggetti.corredo(e); const ind = Object.values(e.g!.stato.indossato); expect(ind.length).toBe(3); for (const o of ind) expect(voceCatalogo(o.id).classi).toContain(c); expect(m.s.oggetti.bonus(e).attArma).toBeGreaterThan(0); }
   });
 
   it('5.000 operazioni a caso: nessun oggetto creato o perso, nessuna sovrapposizione, Aurei mai negativi', () => {
@@ -281,7 +285,7 @@ describe('bottino', () => {
     }
   }, 60000);
   it('a turno nel gruppo; boss: bottino personale', () => {
-    const g = [eroe('guerriero', 10), eroe('ninja', 10), eroe('shura', 10)], presi = new Map(g.map((e) => [e.id, 0]));
+    const g = [eroe('guerriero', 10), eroe('ninja', 10), eroe('eclissario', 10)], presi = new Map(g.map((e) => [e.id, 0]));
     const c = { tipo: 'mostro', modello: 'x', livello: 10, x: 0, z: 90, m: { dato: 'vecchio_squarcio' } } as unknown as Entita;
     for (let i = 0; i < 300; i++) { m.s.oggetti.bottinoDi(c, g); for (const b of raccolta()) if (b.oggetto!.rarita !== 'raro') presi.set(b.di[0], presi.get(b.di[0])! + 1); }
     const v = [...presi.values()]; expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1);

@@ -1,6 +1,6 @@
 // GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
 import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
-import { attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import { armiDi, attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
@@ -40,7 +40,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   const dillo = (e: Entita, op: string, ok: boolean, motivo?: string) => { m.manda({ t: 'esito', op, ok, ...(motivo && { motivo }) }, { solo: e.id }); return true; };
 
   function armaDi(st: StatoGiocatore, tipo?: string): ArmaInUso {
-    const c = classeDi(st.classe), a = c.armi.find((x) => nomeTipo(x.tipo) === tipo) ?? c.armi[0];
+    const c = classeDi(st.classe), mie = armiDi(c.id), a = mie.find((x) => nomeTipo(x.tipo) === tipo) ?? mie[0]!;
     const via = c.dottrine.find((d) => d.id === st.via) as { attaccoBase?: { att: number; colpiAlSecondo: number; portata: number } } | undefined, b = via?.attaccoBase;
     return { tipo: nomeTipo(a.tipo), att: b?.att ?? a.att, colpiAlSecondo: b?.colpiAlSecondo ?? a.colpiAlSecondo, portata: b?.portata ?? a.portata, scudo: a.scudo };
   }

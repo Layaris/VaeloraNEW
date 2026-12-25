@@ -14,7 +14,7 @@ export function leggiForma(forma = '', bersaglio = ''): Forma {
   const lontano = cifra(forma, /(\d+(?:,\d+)?) m/, 10); return { ...f, che: raggio ? 'area' : 'punto', r: raggio, lontano, salto: forma.startsWith('salto') || forma.startsWith('bersaglio'), vola: forma.startsWith('proiettile') };
 }
 const GIRO = 2.6, PIATTO = 0.5;
-/** l'arma in mano, una per classe */ const ARMI: Record<string, string> = { guerriero: 'M6.4 -12.6 Q14 -18 18.6 -27.6 L16.4 -20 Q13 -13.6 7.4 -10.6Z', ninja: 'M6.6 -12.4 L15.4 -18.6 L8 -10.2Z M-8.4 -12.4 L-16.4 -7 L-7.8 -9.8Z', shura: 'M5.6 -11.6 L14 -30 L20 -27.4 L15.6 -23.6 L17 -20 L12.4 -18 L8.4 -9.8Z', sciamana: 'M7.2 -1 L9.4 -24 Q5.4 -28 9.8 -32.6 Q14.8 -28 11 -24 L8.8 -1Z' };
+/** l'arma in mano, una per classe */ const ARMI: Record<string, string> = { guerriero: 'M6.4 -12.6 Q14 -18 18.6 -27.6 L16.4 -20 Q13 -13.6 7.4 -10.6Z', ninja: 'M6.6 -12.4 L15.4 -18.6 L8 -10.2Z M-8.4 -12.4 L-16.4 -7 L-7.8 -9.8Z', eclissario: 'M5.6 -11.6 L14 -30 L20 -27.4 L15.6 -23.6 L17 -20 L12.4 -18 L8.4 -9.8Z', sciamana: 'M7.2 -1 L9.4 -24 Q5.4 -28 9.8 -32.6 Q14.8 -28 11 -24 L8.8 -1Z' };
 const morbido = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 /** colore: [scuro, vivo, chiaro] dell'abilità */

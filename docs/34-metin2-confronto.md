@@ -95,14 +95,14 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniel
 ## 34.7 Dove siamo deboli oggi, in ordine
 1. **La prima mappa è piccola e vuota.** 512 metri invece dei 1.024 scritti, 5 specie di mostri, 4 punti per le Pietre, livelli 1-7. Il resto (Cedrombra, Tumuli, Gola delle Braci, Cripta) esiste solo nei documenti.
 2. **Le missioni non sono scritte.** Il motore è in costruzione, le cacce ci sono, la storia dell'Atto 1 è una bozza spenta da approvare, gli incarichi del villaggio sono solo un elenco (docs/35, 5).
-3. **Il libro "per un'altra classe" ha senso solo se si può scambiare.** Lo scambio diretto è in lavorazione ma parte dal livello 15, mentre i libri cadono dal 5; le bancarelle sono previste solo alla tappa 5.
+3. **Il libro "per un'altra classe" ha senso solo se si può scambiare.** Dal 25/12 scambio e bancarella partono dal livello 1, anche nel Borgo: un libro sbagliato si vende subito.
 4. **Il bottino delle Pietre non migliora salendo**, contro la richiesta di Daniele.
 5. **Tre classi su quattro non hanno ancora il corpo.** Senza, metà dei libri lasciati dalle Pietre non ha a chi andare.
 6. **La scalata delle abilità è breve** rispetto a quella che lui ricorda.
 7. **Il Saggio che cambia 3 libri in 1** può togliere il motivo di cercare un altro giocatore.
 8. **Tra giocatori ci sono le formule, ma le regole di contorno sono appena iniziate**: modalità, grado, oggetto perso, protezioni, duello, menu sul giocatore (34.9).
-9. **Niente di calmo da fare**: cavallo, famigli, pesca, miniera, erbe e cucina sono solo nei documenti.
-10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" è a una lettera dal nome originale. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
+9. **Niente di calmo da fare**: nel codice ci sono cavallo, famigli, pesca, miniera, erbe e cucina; mancano i modelli, le persone e i luoghi sulla mappa.
+10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" era a una lettera dal nome originale: dal 25/12 si chiama **Eclissario**. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
 
 ## 34.8 Dove siamo già più forti
 Pietre con una legge propria, Fabbro che non distrugge, niente forza in vendita, telefono e computer insieme, attesa della Pietra visibile da tutta la mappa, cambio di Via senza perdere i libri, esperienza divisa con regole scritte, mercato con ricerca vera, orari umani.
@@ -148,10 +148,10 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Rinascere sul posto o in città** | due scelte dopo pochi secondi | 02.5 | **sì** | B | sì |
 | **Farsi rialzare da un compagno** | lo sciamano o un oggetto | 02.5 | **sì**: 5 secondi, tre volte per scontro | B | sì |
 | **Protezione appena rinati** | qualche istante senza danni | 02.5, 11.7 | **sì**: 3 secondi | B | sì |
-| **Oggetto perso da chi è cattivo** | dal livello 50 e con grado negativo: 20-80% di lasciare da 1 a 40 oggetti della borsa, 5-40% di perderne di indossati | 11.6, deciso il 24/12 | in parte: pronto ma spento, i numeri sono da approvare (docs/35, 1) | B | sì |
-| **Oggetto perso da tutti, raramente** | lì solo chi ha il grado negativo | 11.6, deciso il 24/12 (idea di Daniele) | in parte: pronto ma spento, insieme alla riga sopra | B | sì |
-| **Protezione degli oggetti quando si muore** | un anello che cade al posto degli oggetti | OMESSA, ora 11.6 (Anello del Giuramento) | no | B | sì |
-| **Protezione dell'esperienza quando si muore** | una collana che dimezza la perdita, una medaglia che la annulla | 02.5, 06.7 (Lacrima dell'Eco) | in parte: la Lacrima dell'Eco si usa, ma nessuno la lascia ancora cadere (docs/35, 23) | B | sì |
+| **Oggetto perso da chi è cattivo** | dal livello 50 e con grado negativo: 20-80% di lasciare da 1 a 40 oggetti della borsa, 5-40% di perderne di indossati | 11.6, deciso il 24/12 | **sì**: 10, 25, 45 e 70% secondo il titolo, un oggetto solo, mai indossato (11.6) | B | sì |
+| **Oggetto perso da tutti, raramente** | lì solo chi ha il grado negativo | 11.6, deciso il 24/12 (idea di Daniele) | **sì**: 1%, dal livello 15 | B | sì |
+| **Protezione degli oggetti quando si muore** | un anello che cade al posto degli oggetti | OMESSA, ora 11.6 (Anello del Giuramento) | **sì**: Anello del Giuramento e sei caselle sicure | B | sì |
+| **Protezione dell'esperienza quando si muore** | una collana che dimezza la perdita, una medaglia che la annulla | 02.5, 06.7 (Lacrima dell'Eco) | **sì**: Lacrima dell'Eco, dalle Pietre e dal Saggio | B | sì |
 
 ### Combattimento tra giocatori
 
@@ -161,15 +161,15 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Attaccare chi è cattivo senza perdere grado** | anche i compagni di regno, con la modalità Ostile | OMESSA, ora 11.10 | **sì**, anche in Pace | B | sì |
 | **Modalità Vendetta o ostile** | Ostile: colpisci chi ha un grado cattivo; Vendetta: chi ti ha attaccato | OMESSA, ora 11.10 | in parte: la regola è pronta ma spenta, mancano i minuti e il pulsante (docs/35, punto 2) | B | sì |
 | **Modalità Gilda** | colpisci chi non è della tua gilda | 11.1 (Compagnia) | no | B | no |
-| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | **sì**, solo nelle mappe di nessuno dal 30 (docs/35, 2) | B | sì |
+| **Modalità Libera** | colpisci tutti | OMESSA, ora 11.10 (prima solo una riga, limitata) | **sì**: dal 15, anche nella prima mappa, fuori da zone sicure e prati dei principianti | B | sì |
 | **Pulsante per cambiare modalità** | sempre a portata di mano | OMESSA, ora 11.10 | **sì** | B | sì |
 | **Protezione sotto il livello 15** | nessuno può attaccarti | 11.1 | **sì** | B | sì |
 | **Zone sicure nei villaggi** | niente combattimento | 11.1 | **sì**: anche i mostri restano fuori | B | sì |
 | **Avviso quando entri o esci dalla zona sicura** | si sa sempre dove si è | OMESSA, ora 11.10 | **sì** | B | sì |
-| **Combattimento tra regni** | i nemici si attaccano sulla mappa | 11.1 | in parte: funziona ovunque dal 15 anche nella prima mappa, dove docs/11.1 dice solo duelli | B | sì |
-| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | in parte: scende con le uccisioni ingiuste; salire uccidendo mostri è pronto ma spento (docs/35, 1) | B | sì |
+| **Combattimento tra regni** | i nemici si attaccano sulla mappa | 11.1 | in parte: la regola è pronta, ma per ora è aperto solo il regno di Solenne | B | sì |
+| **Grado morale che sale e scende** | mostri, tempo, uccisioni ingiuste | 11.6 | **sì**: sale con i mostri, scende con le uccisioni ingiuste | B | sì |
 | **Guardie che attaccano i criminali e i nemici** | proteggono il villaggio | 11.6 (criminali), OMESSA, ora 11.10 (nemici) | no: la guardia è solo una persona ferma | A e B | no |
-| **Nascondere il proprio grado** | un mantello che lo copre | OMESSA, ora 11.10 | no | B | no |
+| **Nascondere il proprio grado** | un mantello che lo copre | OMESSA, ora 11.10 | in parte: il Mantello del Viandante funziona, ma nessuno lo lascia ancora | B | no |
 | **Duello a richiesta** | sfida, accetta, si combatte | 11.3 | **sì**: tre round, scommessa; manca la misura del cerchio (docs/35, 21) | B | sì |
 | **Arena e tornei** | round, spettatori | 11.3 | no | A e B | no |
 | **Zona tutti contro tutti** | nomi nascosti | 11.8 | no | A e B | no |
@@ -187,6 +187,7 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Stordimento, veleno, caduta, rallentamento** | stati negativi | 04 | **sì** | B | sì |
 | **Critico, perforazione, schivata, blocco** | probabilità dell'arma e dei bonus | 04, 06.5 | **sì** | B | sì |
 | **Mostri che attaccano per primi o no** | alcune specie sono tranquille | 04.9, 08 | **sì** | B | sì |
+| **Tanti mostri diversi nella prima mappa** | 58 | 08, 35.4 | **in parte**: 63 nei dati con comportamenti propri, 20 corpi nuovi; mancano iena, predoni, bruti e i branchi | A e B | sì |
 | **Oggetto che attira tutti i mostri vicini** | si raduna un branco con un gesto | OMESSA, ora 06.7 | in parte: il Corno del Branco è pronto ma spento, mancano raggio e attesa (docs/35) | B | sì |
 | **Mostri più forti con un nome** | boss di mappa a orario | 08 | in parte: regole pronte, nessuno è nella mappa | A e B | sì |
 | **Varianti della stessa bestia** | affamata, maledetta | 08 | in parte: poche, e quasi nessuna nella mappa | A e B | sì |
@@ -237,9 +238,9 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | Meccanica | Da loro | Nei documenti | Nel gioco | Chi | 1-26 |
 |---|---|---|---|---|---|
 | **Negozi delle persone del villaggio** | comprare, vendere, riprendere | 06.3, 07.4 | **sì** | B | sì |
-| **Scambio diretto** | finestra a due con conferma | 13.2 | **sì**: dal menu sul giocatore, dal livello 15 | B | sì |
-| **Negozio personale con insegna** | bancarella | 13.2 | in parte: la bancarella è fatta, ma si apre solo a Porto Franco e nella capitale, che non hanno ancora una mappa (docs/35, 8) | A e B | sì |
-| **Cercare tra i negozi** | - | 13.2 | in parte: fatto, si usa dagli stessi posti della bancarella | B | no |
+| **Scambio diretto** | finestra a due con conferma | 13.2 | **sì**: dal menu sul giocatore, dal livello 1 | B | sì |
+| **Negozio personale con insegna** | bancarella | 13.2 | **sì**: dal livello 1, anche nel Borgo, in due spiazzi segnati (docs/35, 8). Manca il modello del banco | A e B | sì |
+| **Cercare tra i negozi** | - | 13.2 | **sì**: anche da tutto il Borgo | B | no |
 | **Posta e aste** | - | 16.3, 13.2 | no | B | no |
 
 ### Vita sociale
@@ -310,13 +311,13 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 | **Richiamare e congedare il cavallo** | un'abilità con libri, un tasto | OMESSA, ora 14.1 | **sì**: con un fischio, tasto R | A e B | sì |
 | **Combattere in sella e abilità a cavallo** | colpi propri dal 50 | 14.1 | in parte: attacco base e difesa in più contro i mostri; niente abilità proprie | A e B | sì |
 | **Stalliere** | dà prove, cibo e cure | 07.4, 14.1 | in parte: finestra e prove pronte, la persona manca nella mappa | A e B | sì |
-| **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | no | A e B | sì |
-| **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | no | A e B | sì |
-| **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | no: da noi si vede che cosa c'è dentro e non scadono | A e B | sì |
-| **Animali che crescono a stadi** | esperienza e oggetti sacrificati | 14.2 | no | A e B | sì |
-| **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | no: da noi non muore | B | sì |
+| **Animali che seguono e danno un vantaggio** | esperienza +20%, attacco +15%, vita; molti dal negozio | 14.2 (rifatto il 24/12) | **sì** (25/12): dieci, uno alla volta, dal 15. Mancano i modelli | A e B | sì |
+| **Animali che raccolgono gli oggetti** | versioni che raccolgono da sole | 14.2 | **sì**: il Riccio al 15 e il Leoncino, entro 5 metri | A e B | sì |
+| **Uova da covare** | cadono, durano 7 giorni, tipo e bonus a caso | 14.2 | **sì**: si vede che cosa c'è dentro, non scadono e si vendono finché sono chiuse | A e B | sì |
+| **Animali che crescono a stadi** | esperienza e oggetti sacrificati | 14.2 | **sì**: tre stadi, crescono cacciando insieme | A e B | sì |
+| **Nutrire e rinominare l'animale** | lì dura 14-45 giorni veri e poi muore | OMESSA, ora 14.2 | in parte: il nome sì, il cibo no (mancano i numeri). Da noi non muore | B | sì |
 | **Abilità degli animali con libri** | 23 abilità, imparate all'ultimo stadio | 14.2: al loro posto la fusione | no | B | no |
-| **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | no | A e B | no |
+| **Fondere due animali** | non trovato in quel gioco | 14.2 (idea di Daniele) | **sì**: dal 30, 70% e 45%, se fallisce si perdono | A e B | no |
 | **Pesca con minigioco** | dal 30: tre tocchi sul pesce nel cerchio | 14.3 | in parte: pronta con la finestra ma spenta, numeri da approvare (docs/35, 11) e rive da mettere nella mappa | A e B | sì |
 | **Canna che migliora ed esche** | dal pescatore; 20 livelli, riuscita 39% | OMESSA, ora 14.3 | in parte: come la pesca | B | sì |
 | **Cuocere il pesce al falò, aprire conchiglie** | cure ed effetti a tempo | OMESSA, ora 14.3 | in parte: la cucina al falò è pronta ma spenta; le conchiglie no | A e B | sì |
@@ -345,17 +346,17 @@ Chiesto da Daniele il 24/12/2026: "tutte le meccaniche le dobbiamo avere", con u
 
 ### Il conteggio
 
-**158 meccaniche** da avere, più 8 rifiutate per scelta.
+**159 meccaniche** da avere, più 8 rifiutate per scelta.
 
 | | Nel gioco | In parte | Non ancora | Totale |
 |---|---|---|---|---|
-| Erano già nei documenti | 60 | 27 | 32 | 119 |
-| Erano omesse, scritte il 24/12 | 18 | 10 | 11 | 39 |
-| **Totale** | **78** | **37** | **43** | **158** |
+| Erano già nei documenti | 71 | 22 | 27 | 120 |
+| Erano omesse, scritte il 24/12 | 19 | 12 | 8 | 39 |
+| **Totale** | **90** | **34** | **35** | **159** |
 
 "In parte" comprende le cose pronte ma spente, in attesa di un numero, e quelle a cui manca solo la persona o il modello nella mappa.
 
-Per la prima mappa ne servono **123**: 78 ci sono, 32 in parte, 13 mancano.
+Per la prima mappa ne servono **124**: 88 ci sono, 29 in parte, 7 mancano.
 
 ## 34.10 Che cosa non abbiamo trovato
 - Ore vere per livello, in nessuna versione del gioco.
