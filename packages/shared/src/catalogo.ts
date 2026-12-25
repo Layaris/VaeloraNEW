@@ -14,7 +14,7 @@
 // L'oggetto sta nella casella in alto a sinistra; le altre che copre restano null.
 import type { Classe, Oggetto, PostoEquip } from '@vaelora/protocol';
 import { armiDi, curvaDi, DATI } from './dati.ts';
-import { MESTIERI, type Mestieri } from './mestieri.ts';
+import { type DatoGioiello, MESTIERI, type Mestieri } from './mestieri.ts';
 import { attArma, difSet, QUOTE_SET } from './formule.ts';
 
 const D = DATI.oggetti, P = DATI.potenziamento;
@@ -55,6 +55,8 @@ const mostri = (livello: number, quanti: number) => Math.max(1, Math.round(curva
 export function aureiDiCaccia(minuti: number, livello: number): number {
   const l = DATI.economia.perLivello, i = l.findIndex((v) => v.livello >= livello), b = l[i < 0 ? l.length - 1 : i]!, a = i > 0 ? l[i - 1]! : { livello: 0, nettoOra: 0 }, ora = a.nettoOra + (b.nettoOra - a.nettoOra) * Math.min(1, (livello - a.livello) / (b.livello - a.livello)); return Math.max(100, Math.round((ora * minuti) / 6000) * 100);
 }
+/** Aurei che chiede il Gioielliere: il valore del gioiello (tanti minuti di caccia al livello di chi lo vuole, mai sotto il livello della miniera) meno quello dei minerali che si portano */
+export const costoGioiello = (g: DatoGioiello, livello: number) => Math.max(0, aureiDiCaccia(g.minuti, Math.max(livello, MESTIERI.miniera!.dalLivello)) - Object.entries(g.materiali).reduce((s, [id, n]) => s + voceCatalogo(id).prezzo * n, 0));
 export const PROTEZIONI = DATI.regole.protezioni, LACRIMA = "lacrima_dell_eco", ANELLO = 'anello_del_giuramento', SALE = 'sale_dell_espiazione';
 /** caselle del Taschino Cucito */ export const TASCHINO = PROTEZIONI.taschino;
 /** può restare a terra quando ti batte un giocatore? Mai le pozioni e le cose di missione (docs/11.6). Quello che si indossa e gli Aurei non stanno nella borsa; di oggetti legati per adesso non ce ne sono */

@@ -93,8 +93,8 @@ export type Comando =
   /** mestieri (docs/14.3-14.6), di solito cominciano con 'interagisci' su una riva, una vena, un'erba o un falò. lancia: cosa = esca (facoltativa). tira: verso = direzione del dito in radianti, null = dito alzato; quando abbocca il primo 'tira' aggancia.
    *  colpo: n = numero del bagliore, x e y da -1 a 1. smetti */
   | { t: 'mestiere'; fai: 'lancia' | 'tira' | 'colpo' | 'smetti'; cosa?: string; verso?: number | null; n?: number; x?: number; y?: number }
-  /** attrezzo: cosa 'canna' (vicino al pescatore) o 'piccone' (minatore), compra il primo o lo migliora; esito.dati { attrezzo, grado, costo }. raffina (gioielliere): cosa = minerale, n = quanti pezzi lavorati; { cosa, quanti, costo }. cucina (vicino a un falò): lista = ingredienti; { piatto, nuova } */
-  | { t: 'lavoro'; op: string; fai: 'attrezzo' | 'raffina' | 'cucina'; cosa?: string; n?: number; lista?: string[] }
+  /** attrezzo: cosa 'canna' (vicino al pescatore) o 'piccone' (minatore), compra il primo o lo migliora; esito.dati { attrezzo, grado, costo }. raffina (gioielliere): cosa = minerale, n = quanti pezzi lavorati; { cosa, quanti, costo }. gioiello (gioielliere): cosa = quello che si fabbrica; { cosa, costo }. cucina (vicino a un falò): lista = ingredienti; { piatto, nuova } */
+  | { t: 'lavoro'; op: string; fai: 'attrezzo' | 'raffina' | 'gioiello' | 'cucina'; cosa?: string; n?: number; lista?: string[] }
   /** il fischio (docs/14.1): sale in sella se è a piedi, scende se è in sella. Ci vogliono 0,6 secondi, anche in corsa. esito con op 'sella' solo se è rifiutato */
   | { t: 'sella' }
   /** vicino allo Stalliere. prestito: il cavallo per un giorno, dal 10, una volta sola. prova: comincia quella dello stadio dopo (StatoCavalcatura.prova). compra: superata la prova, paga e prende la cavalcatura. nome: la rinomina */
@@ -213,7 +213,7 @@ export type Evento =
   | { t: 'ricerca_gruppo'; annunci: AnnuncioGruppo[]; attesa?: string; insieme?: number }
   /** è caduto un raro: chi lo riceve sceglie entro finoA (ora del server). serve = false: la tua classe non può usarlo, "Mi serve" non vale */
   /** mestieri. A chi è vicino arriva solo chi e fa (null = ha smesso; dove = id della riva, vena o erba), per l'animazione. Il resto solo a chi lo fa. apri: la finestra da mostrare ('pesca', 'cucina', 'pescatore', 'minatore', 'gioielliere'). fine: motivo se è andata male, preso se è andata bene */
-  | { t: 'mestiere'; chi: IdEntita; fa: 'pesca' | 'scava' | 'coglie' | null; dove?: IdEntita; pesca?: StatoPesca; scavo?: StatoScavo; pronto?: number; apri?: string; fine?: { motivo?: string; preso?: { cosa: string; quanti: number; cm?: number; record?: boolean; doppio?: boolean } } }
+  | { t: 'mestiere'; chi: IdEntita; fa: 'pesca' | 'scava' | 'coglie' | null; dove?: IdEntita; pesca?: StatoPesca; scavo?: StatoScavo; pronto?: number; apri?: string; fine?: { motivo?: string; preso?: { cosa: string; quanti: number; cm?: number; record?: boolean; doppio?: boolean; /** una cosa rara venuta su con il pesce */ tesoro?: string } } }
   /** invito: qualcuno propone un duello. duello: lo vedono tutti quelli attorno, a ogni cambio di fase. Alla fine ai due arriva anche esito 'duello_fatto' con { vinto, aurei } */
   | { t: 'duello'; duello: StatoDuello | null; invito?: { da: IdEntita; nome: string; livello: number; scommessa: number } }
   /** scambio null con invito: qualcuno chiede; con fine: la finestra si chiude. Alla riuscita arriva anche esito 'scambio_fatto' con { dati, ricevuti, aurei } */

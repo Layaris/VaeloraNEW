@@ -1,7 +1,7 @@
 // MESTIERI (docs/14.3-14.6): pesca, miniera, erbe, cucina. Il client manda il gesto, qui si decide se è riuscito.
 // Ognuno esiste solo se dati/mestieri.json ha tutti i suoi numeri e la mappa ha i suoi luoghi.
 import type { Evento, StatoMestieri } from '@vaelora/protocol';
-import { dovePesce, type Guizzo, MESTIERI, muoviLenza, nellaZona, percorsoPesce, type DatoPesce } from '@vaelora/shared';
+import { costoGioiello, dovePesce, type Guizzo, MESTIERI, muoviLenza, nellaZona, percorsoPesce, type DatoPesce } from '@vaelora/shared';
 import type { Comando, Entita, IdEntita, Mondo, SistemaMestieri } from '../nucleo.ts';
 import { conta, leva } from '../oggetti/borsa.ts';
 import { type Esito, no, unaVolta, vicinoA, VICINO_AL_PNG } from '../oggetti/privato.ts';
@@ -76,7 +76,8 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
   function finePesca(e: Entita, f: Extract<Fare, { fa: 'pesca' }>) {
     if (f.dentro < (f.a - f.da) * P!.parteGiusta) return smette(e, { motivo: 'mestiere.scappato' });
     const io = mio(e), p = f.pesce, cm = Math.round(p.cm[0] + (p.cm[1] - p.cm[0]) * m.caso.numero() ** 2), record = cm > (io.record[p.id] ?? 0); io.pescati++; if (record) io.record[p.id] = cm; m.sporca(e, 'mestieri');
-    da(e, p.id, 1); m.s.famigli?.pescato(e, p.canna); m.s.missioni?.fatto(e, 'pesca', p.id); smette(e, { preso: { cosa: p.id, quanti: 1, cm, ...(record && { record }) } });
+    const tesoro = P!.tesori.find((t) => m.caso.numero() < 1 / t.unoSu)?.id; if (tesoro) da(e, tesoro, 1);
+    da(e, p.id, 1); m.s.famigli?.pescato(e, p.canna); m.s.missioni?.fatto(e, 'pesca', p.id); smette(e, { preso: { cosa: p.id, quanti: 1, cm, ...(record && { record }), ...(tesoro && { tesoro }) } });
   }
 
   // ---------------------------------------------------------------- vene ed erbe
@@ -118,6 +119,12 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
     if (conta(st.borsa, q.id) < n * g) return no('materiali'); if (st.aurei < costo || !m.s.giocatore.aurei(e, -costo)) return no('aurei');
     leva(st.borsa, q.id, n * g); m.sporca(e, 'borsa'); da(e, q.id + '_lavorato', n); return { ok: true, dati: { cosa: q.id + '_lavorato', quanti: n, costo } };
   }
+  /** il Gioielliere fabbrica con i minerali lavorati: gli Aurei che chiede crescono con il livello, i minerali no */
+  function gioiello(e: Entita, cosa: string | undefined): Esito {
+    const q = V?.gioielli.find((x) => x.id === cosa), st = e.g!.stato; if (!V || !q) return no('non_valida'); if (!vicinoA(m, e, ['gioielliere'])) return no('lontano'); if (st.livello < V.dalLivello) return no('livello');
+    const serve = Object.entries(q.materiali), costo = costoGioiello(q, st.livello); if (serve.some(([id, n]) => conta(st.borsa, id) < n)) return no('materiali'); if (st.aurei < costo || !m.s.giocatore.aurei(e, -costo)) return no('aurei');
+    for (const [id, n] of serve) leva(st.borsa, id, n); m.sporca(e, 'borsa'); da(e, q.id, 1); return { ok: true, dati: { cosa: q.id, costo } };
+  }
   const alFuoco = (e: Entita) => m.vicine(e.x, e.z, VICINO_AL_PNG, 'png').find((x) => fuochi.has(x.id));
   function cucina(e: Entita, lista: string[] | undefined): Esito {
     if (!K || !Array.isArray(lista) || !lista.length || lista.length > 8) return no('non_valida'); if (!alFuoco(e)) return no('mestiere.senza_fuoco'); const imp = impedito(e, K.dalLivello); if (imp) return no(imp);
@@ -150,7 +157,7 @@ export function creaMestieri(m: Mondo): SistemaMestieri {
     /** la prova di mano non si riprende a metà: si ricomincia */ rientra(e) { if (fanno.has(e.id)) smette(e, { motivo: 'mestiere.interrotto' }); },
     comando(e, c) {
       if (c.t === 'interagisci') return interagisci(e, c.id);
-      if (c.t === 'lavoro') { unaVolta(m, e, c.op, () => (c.fai === 'attrezzo' ? attrezzo(e, c.cosa) : c.fai === 'raffina' ? raffina(e, c.cosa, c.n) : c.fai === 'cucina' ? cucina(e, c.lista) : no('non_valida'))); return true; }
+      if (c.t === 'lavoro') { unaVolta(m, e, c.op, () => (c.fai === 'attrezzo' ? attrezzo(e, c.cosa) : c.fai === 'raffina' ? raffina(e, c.cosa, c.n) : c.fai === 'gioiello' ? gioiello(e, c.cosa) : c.fai === 'cucina' ? cucina(e, c.lista) : no('non_valida'))); return true; }
       if (c.t !== 'mestiere') return false; if (e.morto) return true;
       if (c.fai === 'lancia') lancia(e, c.cosa); else if (c.fai === 'tira') tira(e, c.verso ?? null); else if (c.fai === 'colpo') colpo(e, c); else if (c.fai === 'smetti' && fanno.has(e.id)) smette(e, {});
       return true;
