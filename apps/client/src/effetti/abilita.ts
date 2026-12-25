@@ -114,10 +114,10 @@ export class Effetti {
   private tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza = 1, durata = 0.24, lunga = 1.12) { (a.mio ? this.scia : this.nastri.get(a)?.scia)?.tinta(c, c2, forza, durata, lunga, this.g); }
   /** le lame degli altri giocatori vicini lasciano la stessa scia della nostra: tre nastri in tutto, a chi è più vicino */
   private o1 = new THREE.Vector3(); private o2 = new THREE.Vector3(); private o3 = new THREE.Vector3(); private q1 = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private riserva: Scia[] = []; private nastri = new Map<Autore, { scia: Scia; t: number; p: THREE.Vector3; b: THREE.Vector3 }>();
-  altraLama(a: Autore, t: number, attiva: boolean, punta: THREE.Vector3, base: THREE.Vector3) {
+  altraLama(a: Autore, t: number, attiva: boolean, punta: THREE.Vector3, base: THREE.Vector3, coppia: Scia['coppia'] = null) {
     let q = this.nastri.get(a); if (!q) { for (const [k, v] of this.nastri) if (t - v.t > 0.5) { v.scia.spegni(); this.riserva.push(v.scia); this.nastri.delete(k); } const s = this.riserva.pop(); if (!s) return; this.nastri.set(a, q = { scia: s, t, p: punta.clone(), b: base.clone() }); }
     // la lama gira anche di un quarto di giro fra due fotogrammi: si percorre l'arco, non la corda
-    const dt = t - q.t, da = this.o1.copy(q.p).sub(q.b), al = this.o2.copy(punta).sub(base), l0 = da.length(), l1 = al.length(), passi = dt > 0 && dt < 0.1 ? Math.max(1, Math.min(5, Math.ceil(da.angleTo(al) / 0.22))) : 1; this.q1.setFromUnitVectors(da.normalize(), al.normalize()); q.scia.attiva = attiva;
+    const dt = t - q.t, da = this.o1.copy(q.p).sub(q.b), al = this.o2.copy(punta).sub(base), l0 = da.length(), l1 = al.length(), passi = dt > 0 && dt < 0.1 ? Math.max(1, Math.min(5, Math.ceil(da.angleTo(al) / 0.22))) : 1; this.q1.setFromUnitVectors(da.normalize(), al.normalize()); q.scia.attiva = attiva; q.scia.coppia = coppia;
     for (let k = 1; k <= passi; k++) { const u = k / passi; this.o3.copy(q.b).lerp(base, u); this.o2.copy(da).applyQuaternion(this.q2.identity().slerp(this.q1, u)).multiplyScalar(l0 + (l1 - l0) * u).add(this.o3); q.scia.aggiorna(t - dt * (1 - u), this.o2, this.o3); }
     q.t = t; q.p.copy(punta); q.b.copy(base);
   }
@@ -142,7 +142,8 @@ export class Effetti {
     this.tra(durata * 0.4, () => {
       const [x, z] = this.avanti(a, 1.2); this.polvere(x, z, forte ? 8 : 3, forte ? 2 : 1.1);
       if (forte) { this.forme.nasce('soffio', { x, y: a.pos.y, z, raggio: 1.7, durata: 0.36, colore: COLORI.aria, colore2: COLORI.ariaScura }); this.detriti.lancia(x, z, 4, 2.6, 3, 0.05, a.dir, 0.9); }
-      if (n === 5 && !this.lunga(a)) { this.spacca(x, z, a.dir, 2, 0.7, COLORI.oro, COLORI.brace, 2.6); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.35); }
+      if (n === 5 && !this.lunga(a) && !(a.mio && this.scia.coppia)) { // i due pugnali salgono: la terra non si spacca
+         this.spacca(x, z, a.dir, 2, 0.7, COLORI.oro, COLORI.brace, 2.6); a.energia?.scatta(COLORI.oro, COLORI.oroScuro, 0.3, 0.5); this.regia.scuoti(0.35); }
     });
   }
 
@@ -157,8 +158,13 @@ export class Effetti {
       for (let i = 0; i < 24; i++) { const b = caso(0, 6.28), r = caso(1.4, raggio), v = caso(4, 8); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + caso(0.1, 1.6), z: a.pos.z + Math.cos(b) * r, vx: Math.cos(b) * v - Math.sin(b) * 2, vy: caso(0.8, 3), vz: -Math.sin(b) * v - Math.cos(b) * 2, durata: caso(0.7, 1.5), colore: Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca, tipo: FOGLIA, grandezza: caso(0.035, 0.08), peso: 1.6, freno: 1.4 }); }
       for (let i = 0; i < 12; i++) { const b = caso(0, 6.28); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * 3, y: a.pos.y + 0.15, z: a.pos.z + Math.cos(b) * 3, vx: Math.cos(b) * 5, vy: 0.6, vz: -Math.sin(b) * 5, durata: caso(0.5, 1), colore: COLORI.terra, tipo: POLVERE, grandezza: caso(0.3, 0.6), freno: 2.4 }); }
       if (this.g >= 1) for (let k = 0; k < 1; k++) this.orbita(a.pos.x, a.pos.y + 0.7 + g * 0.35 + k * 0.3, a.pos.z, 2.9 + g * 0.35, 0.42, k ? COLORI.brace : COLORI.oro, COLORI.oroScuro, caso(-0.25, 0.25), caso(-0.25, 0.25), k * 0.05, () => this.tmp.set(a.pos.x, a.pos.y + 0.8 + g * 0.35, a.pos.z));
-      if (g === 2) { for (let k = 0; k < 1 + Math.ceil(this.g / 2); k++) this.forme.nasce('orbita', { x: a.pos.x, y: a.pos.y + 0.12 + k * 0.13, z: a.pos.z, dir: k * 2.1, raggio: 4.1 - k * 0.25, raggioFinale: 0.9, durata: 0.5 + k * 0.05, colore: k % 2 ? COLORI.brace : COLORI.oro, colore2: COLORI.oroScuro, giraAl: 9, inclina: 0.05, seme: k / 5, segui: () => this.tmp.set(a.pos.x, a.pos.y + 0.12 + k * 0.13, a.pos.z) }); this.faville(a, a.pos.x, a.pos.z, 3.6, COLORI.oro); this.nuvola(a.pos.x, a.pos.z, 22, 9, 0.6); this.lampo(a.pos.x, a.pos.y + 0.3, a.pos.z, COLORI.oro, 7, 0.25); this.regia.scuoti(0.6); }
+      if (g === 2) { for (let k = 0; k < 1 + Math.ceil(this.g / 2); k++) this.forme.nasce('orbita', { x: a.pos.x, y: a.pos.y + 0.12 + k * 0.13, z: a.pos.z, dir: k * 2.1, raggio: 4.1 - k * 0.25, raggioFinale: 0.9, durata: 0.5 + k * 0.05, colore: k % 2 ? COLORI.brace : COLORI.oro, colore2: COLORI.oroScuro, giraAl: 9, inclina: 0.05, seme: k / 5, segui: () => this.tmp.set(a.pos.x, a.pos.y + 0.12 + k * 0.13, a.pos.z) }); this.faville(a, a.pos.x, a.pos.z, 3.6, COLORI.oro); this.risucchio(a, 4.6); this.lampo(a.pos.x, a.pos.y + 0.3, a.pos.z, COLORI.oro, 7, 0.25); this.regia.scuoti(0.6); }
     });
+  }
+  /** l'ultimo giro tira verso il centro: polvere bassa e foglie corrono dentro a spirale, e i nemici con loro */
+  private risucchio(a: Autore, raggio: number) {
+    const tira = (quanti: number, tipo: number, T0: number, colore: () => THREE.Color, grande: [number, number], alto: [number, number]) => { for (let i = 0; i < quanti; i++) { const b = (i / quanti) * 6.283 + caso(-0.15, 0.15), r = raggio * caso(0.72, 1.12), T = T0 * caso(0.8, 1.15), x = a.pos.x + Math.sin(b) * r, z = a.pos.z + Math.cos(b) * r, v = (r * 0.86) / T, g = v * 0.5; this.particelle.nasce({ x, y: this.altezza(x, z) + caso(...alto), z, vx: -Math.sin(b) * v + Math.cos(b) * g, vy: tipo === FOGLIA ? caso(0.5, 1.6) : caso(0.05, 0.4), vz: -Math.cos(b) * v - Math.sin(b) * g, durata: T, colore: colore(), tipo, grandezza: caso(...grande), ritardo: caso(0, 0.14) }); } };
+    tira(30, POLVERE, 0.42, () => (Math.random() < 0.6 ? COLORI.terra : COLORI.fumo), [0.22, 0.46], [0.08, 0.35]); tira(34, FOGLIA, 0.5, () => (Math.random() < 0.5 ? COLORI.foglia : COLORI.fogliaSecca), [0.045, 0.09], [0.15, 1.3]);
   }
   private tmp = new THREE.Vector3();
 
@@ -182,11 +188,11 @@ export class Effetti {
 
   // ---------------------------------------------------------------- Fendente del Sole: il sole sorge sotto i piedi, poi la terra si apre
   fendenteSole(a: Autore, durata: number) {
-    this.tinta(a, COLORI.oro, COLORI.brace, 1.4, 0.36, 1.9); if (a.mio) { this.scia.brucia(true); this.accendi(COLORI.oro, COLORI.brace, durata * 0.66, 1.25); } a.energia?.avvolgi(COLORI.oro, COLORI.brace, durata * 0.95, 0.8, 0.08, 0.03); this.raccogli(a, 34, durata * 0.36, COLORI.oro, 3);
+    this.tinta(a, COLORI.oro, COLORI.brace, 1.4, 0.36, this.lunga(a) ? 1.5 : 1.9); if (a.mio) { this.scia.brucia(true); this.accendi(COLORI.oro, COLORI.brace, durata * 0.66, 1.25); } a.energia?.avvolgi(COLORI.oro, COLORI.brace, durata * 0.95, 0.8, 0.08, 0.03); this.raccogli(a, 34, durata * 0.36, COLORI.oro, 3);
     this.forme.nasce('sole', { x: a.pos.x, y: a.pos.y, z: a.pos.z, dir: a.dir, raggio: 2.3, durata: durata * 0.66, colore: COLORI.oro, colore2: COLORI.brace });
     for (let i = 0; i < 30; i++) { const b = caso(0, 6.28), r = caso(0.7, 2.2); this.particelle.nasce({ x: a.pos.x + Math.sin(b) * r, y: a.pos.y + 0.1, z: a.pos.z + Math.cos(b) * r, vx: -Math.sin(b) * 0.8, vy: caso(1.5, 4.5), vz: -Math.cos(b) * 0.8, durata: caso(0.4, 0.9), colore: COLORI.oro, tipo: BRACE, grandezza: caso(0.03, 0.07), ritardo: caso(0, durata * 0.35) }); }
     this.lampo(a.pos.x, a.pos.y + 0.6, a.pos.z, COLORI.oro, 9, durata * 0.5); this.tra(durata * 0.15, () => this.detriti.lancia(a.pos.x, a.pos.z, 8, 0.6, 3.2, 0.06, 0, Math.PI, 1.8));
-    this.tra(durata * 0.475, () => this.mezzaluna(a, 3.4, 0.42, COLORI.oro, COLORI.brace, Math.PI / 2, 5));
+    this.tra(durata * 0.475, () => { if (!this.lunga(a)) this.mezzaluna(a, 3.4, 0.42, COLORI.oro, COLORI.brace, Math.PI / 2, 5); }); // lo spadone disegna già il suo arco
     this.tra(durata * 0.522, () => {
       const s = Math.sin(a.dir), c = Math.cos(a.dir), [px, pz] = this.avanti(a, 1.1), y = this.altezza(px, pz), m = this.sul(a, 3, 5.6, 0.87), mx = m.x, mz = m.z, md = Math.max(0.4, (mx - px) * s + (mz - pz) * c); if (a.mio && !this.accesi.has('lama_ardente')) this.scia.brucia(false);
       this.spacca(px, pz, a.dir, 6, 1.8, COLORI.oro, COLORI.brace, 6); this.forme.nasce('stella', { x: mx, y: m.y + m.alto * 0.5, z: mz, raggio: 0.8, raggioFinale: 1.7, durata: 0.2, colore: COLORI.oro, colore2: COLORI.brace });
@@ -305,7 +311,7 @@ export class Effetti {
     if (punta && base) { if (dt > 0) this.lamaV.lerp(this.o.copy(punta).sub(this.lamaP).divideScalar(dt), 0.6); this.lamaP.copy(punta); this.lamaB.copy(base); }
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {
-      this.scia.aggiorna(t, punta, base); this.lama.aggiorna(t, dt, punta, base); const tinta = this.lama.tinta;
+      this.scia.aggiorna(t, punta, base); this.lama.occhio.copy(this.occhio); this.lama.aggiorna(t, dt, punta, base); const tinta = this.lama.tinta;
       if (tinta && this.lama.viva > 0.25) for (this.braci += dt * 26 * this.lama.viva; this.braci >= 1; this.braci--) { const k = caso(0.15, 1), v = this.lamaV; this.particelle.nasce({ x: base.x + (punta.x - base.x) * k, y: base.y + (punta.y - base.y) * k, z: base.z + (punta.z - base.z) * k, vx: v.x * 0.06 * k + caso(-0.25, 0.25), vy: caso(0.2, 0.9), vz: v.z * 0.06 * k + caso(-0.25, 0.25), durata: caso(0.35, 0.8), colore: tinta, tipo: BRACE, grandezza: caso(0.012, 0.028), freno: 1 }); }
     }
     for (const l of this.luci) { const e = (t - l.da) / l.durata; l.luce.intensity = e < 1 ? l.forza * (1 - e) * (1 - e) : 0; }

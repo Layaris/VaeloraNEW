@@ -11,8 +11,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const QUI = fileURLToPath(new URL('../../../apps/client/public/modelli/mostri/', import.meta.url)), [cosa, cartella, ...scelti] = process.argv.slice(2);
-const ARCO = process.env.ARCO ? process.env.ARCO.split(',').map(Number) : [32, 30];   // gradi: inclinazione, apertura in fuori
-const corpi = scelti.length ? scelti : ['lupo', 'volpe', 'cinghiale', 'orso', 'scheletro'];
+const corpi = scelti.length ? scelti : ['lupo', 'volpe', 'cinghiale', 'orso', 'scheletro', 'iena'];
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const per = (a, b) => { const r = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) for (let k = 0; k < 4; k++) r[c * 4 + q] += a[k * 4 + q] * b[c * 4 + k]; return r; };
 /** inversa di una matrice affine */
@@ -63,7 +62,7 @@ if (cosa === 'estrai') for (const nome of corpi) {
   // 'occhi' = il nome che il gioco non tinge con il colore della specie; 'pelo' = bordi morbidi e niente ombra portata
   const fatti = {}, materia = (k) => fatti[k] ??= (() => {
     if (k === 'mantello') return pelo; if (k === 'corpo') return corpo.getMesh().listPrimitives().map((p) => p.getMaterial()).find((m) => m.getName() === 'corpo');   // stesso pelo e stessa pelle: prendono la tinta della specie
-    const m = doc.createMaterial('occhi').setExtras({ variante: 1 }).setMetallicFactor(k === 'metallo' ? .75 : 0).setRoughnessFactor({ metallo: .48, lucido: .12, umido: .34, opaco: .9, pelo: .85, luce: 1, piano: .8, nudo: .62 }[k]);
+    const m = doc.createMaterial('occhi').setExtras({ variante: 1 }).setMetallicFactor(k === 'metallo' ? .75 : 0).setRoughnessFactor({ metallo: .48, lucido: .2, umido: .34, opaco: .9, pelo: .85, luce: 1, piano: .8, nudo: .62 }[k]);
     if (k === 'pelo') { if (pelo?.getBaseColorTexture()) m.setBaseColorTexture(pelo.getBaseColorTexture()).setAlphaMode('MASK').setAlphaCutoff(.32); return m; }
     if (k === 'luce') { m.setName('bagliore').setEmissiveFactor([1, .42, .08]); return m; }
     if (k === 'piano') return m.setDoubleSided(true); if (col) { if (k !== 'lucido') m.setBaseColorTexture(col); else m.setAlphaMode('BLEND').setBaseColorFactor([1, 1, 1, .88]); m.setNormalTexture(ril).setNormalScale(k === 'lucido' ? .35 : k === 'umido' ? .7 : 1); } m.setDoubleSided(k === 'opaco'); return m; })();
@@ -73,12 +72,9 @@ if (cosa === 'estrai') for (const nome of corpi) {
     for (const [k, g] of Object.entries(prim)) { conto[nomeP] += g.F.length / 3; const p = doc.createPrimitive().setMaterial(materia(k)).setIndices(acc('SCALAR', g.P.length / 3 > 65535 ? new Uint32Array(g.F) : new Uint16Array(g.F)));
       p.setAttribute('POSITION', acc('VEC3', new Float32Array(g.P))).setAttribute('NORMAL', acc('VEC3', n8(g.N, 127, Int8Array), true)).setAttribute('COLOR_0', acc('VEC3', n8(g.C, 255, Uint8Array), true)).setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(g.J))).setAttribute('WEIGHTS_0', acc('VEC4', new Uint8Array(g.W), true)); if (liv < 2) p.setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(g.U))); const nome1 = nomeP + (quale++ ? '__' + k : ''); radice.addChild(doc.createNode(nome1).setMesh(doc.createMesh(nome1 + '_forma').addPrimitive(p)).setSkin(pelle).setExtras({ accessorio: true, variante: 1 })); }
   }
-  // l'arco dell'arciere: quando non tira lo tiene di fianco, inclinato e fuori dalla coscia; la corda e' piu' grossa
+  // l'arco resta com'era nel corpo approvato (lo usano tre arcieri); cambia solo la corda, piu' grossa
   const arco = R.listNodes().find((n) => n.getName() === 'acc_arco'); if (arco) {
-    for (const x of R.listAnimations()) { for (const c of x.listChannels()) if (c.getTargetNode() === arco) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); }
-      if (liv || x.getName() === 'tiro') continue; const [px, py] = ARCO.map((g) => g * Math.PI / 360), q = [Math.sin(px) * Math.cos(py), Math.cos(px) * Math.sin(py), -Math.sin(px) * Math.sin(py), Math.cos(px) * Math.cos(py)], g = [0, -.125, .014];
-      const [i, j, k, w] = q, t0 = [2 * (j * g[2] - k * g[1]), 2 * (k * g[0] - i * g[2]), 2 * (i * g[1] - j * g[0])], g1 = [g[0] + w * t0[0] + j * t0[2] - k * t0[1], g[1] + w * t0[1] + k * t0[0] - i * t0[2], g[2] + w * t0[2] + i * t0[1] - j * t0[0]], T = acc('SCALAR', new Float32Array([0]), false, 'varianti_t');
-      for (const [via, tipo, v] of [['rotation', 'VEC4', q], ['translation', 'VEC3', g.map((e, n) => e - g1[n] + (n ? 0 : .02))]]) { const c = doc.createAnimationSampler().setInput(T).setOutput(acc(tipo, new Float32Array(v), false, 'varianti_q')).setInterpolation('LINEAR'); x.addSampler(c).addChannel(doc.createAnimationChannel().setTargetNode(arco).setTargetPath(via).setSampler(c)); } }
+    for (const x of R.listAnimations()) { for (const c of x.listChannels()) if (c.getTargetNode() === arco) { const p = c.getSampler(); c.dispose(); p.getInput()?.dispose(); p.getOutput()?.dispose(); p.dispose(); } }
     const corda = R.listNodes().find((n) => n.getName().endsWith('arco_corda')); if (corda) { const k = 4.4 / (corda.getExtras().grossa ?? 1); corda.setExtras({ ...corda.getExtras(), grossa: 4.4 }); const A = corda.getMesh().listPrimitives()[0].getAttribute('POSITION'), n = A.getCount(); let m = 0; for (let e = 0; e < n; e++) m += A.getElement(e, [])[0] / n; for (let e = 0; e < n; e++) { const v = A.getElement(e, []); v[0] = m + (v[0] - m) * k; A.setElement(e, v); } }
   }
   // i pezzi che c'erano gia': ogni forma prende il nome del suo accessorio, cosi' si spegne con lui

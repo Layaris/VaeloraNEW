@@ -130,7 +130,7 @@ export type Comando =
   | { t: 'ignora'; op: string; nome: string; si: boolean }
   /** solo in rete: il server allega da solo gli ultimi messaggi letti */
   | { t: 'segnala'; op: string; nome: string; perche: PercheSegnala }
-  /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: il primo, dal 15, vicino al Saggio (o dal menu se la mappa non ce l'ha).
+  /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: sempre rifiutato (famiglio.dal_saggio), il primo lo dà la missione del Saggio.
    *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due */
   | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
   | { t: 'eco'; ms: number };

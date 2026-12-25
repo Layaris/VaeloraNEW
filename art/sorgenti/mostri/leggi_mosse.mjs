@@ -1,0 +1,7 @@
+// Legge le mosse di un .glb nostro: node leggi_mosse.mjs file.glb uscita.json [mosse...]
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; await MeshoptDecoder.ready;
+import { writeFileSync } from 'node:fs';
+const [,, f, fuori, ...vuole] = process.argv; const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(f);
+const N = d.getRoot().listNodes(), ix = new Map(N.map((n,i)=>[n,i])); const R = { nodi: N.map(n=>({nome:n.getName(), padre: ix.get(n.getParentNode?.()) ?? -1, t:n.getTranslation(), q:n.getRotation(), s:n.getScale()})), pelli: d.getRoot().listSkins().map(s=>({ ossa:s.listJoints().map(j=>j.getName()), inv:[...(s.getInverseBindMatrices()?.getArray()??[])] })), clip:{} };
+for (const a of d.getRoot().listAnimations()) { if (vuole.length && !vuole.includes(a.getName())) continue; const tr=[]; for (const c of a.listChannels()) { const s=c.getSampler(); const nrm = s.getOutput().getNormalized(); const out=[]; const n=s.getInput().getCount(); for(let i=0;i<n;i++) out.push(s.getOutput().getElement(i,[])); tr.push({nodo:ix.get(c.getTargetNode()), via:c.getTargetPath(), t:[...s.getInput().getArray()], v:out, i:s.getInterpolation()}); } R.clip[a.getName()]=tr; }
+writeFileSync(fuori, JSON.stringify(R)); console.log(N.length, Object.keys(R.clip).join(' '));

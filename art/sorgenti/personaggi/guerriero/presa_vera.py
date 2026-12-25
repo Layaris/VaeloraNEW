@@ -14,14 +14,14 @@ class Presa:
     def __init__(s, H, k, r):
         s.H, s.k, s.r = H, k, r; s.dm = nz(H('middle_01_' + k) - H('hand_' + k)); l = H('index_01_' + k) - H('pinky_01_' + k); s.lat = nz(l - s.dm * (l @ s.dm)); c = H('presa_' + k) - H('hand_' + k); s.n = nz(c - s.dm * (c @ s.dm) - s.lat * (c @ s.lat)); s.C = H('presa_' + k) + s.n * FUORI
         s.ax = np.cross(s.dm, s.n); s.tav = {}
-    def dita(s, h):
+    def dita(s, h, chiude=(0., 9., 15.)):
         """h: direzione del manico nello spazio di riposo della mano. Ritorna nome -> rotazione rispetto alla mano."""
         h = h * (1 if h @ s.lat > 0 else -1); out = {}; H, k = s.H, s.k
         for f, sp in SPESSO.items():
             P = [H(f'{f}_0{i}_{k}') for i in (1, 2, 3)]; c3 = s.C + h * (((P[0] - s.C) @ s.lat) / (h @ s.lat)); d2 = lambda v: np.array([v @ s.dm, v @ s.n]); c = d2(c3); p = d2(P[0]); prima = piega = 0.
             for i in range(3):
                 q = d2(P[i+1] - P[i]) if i < 2 else d2(P[2] - P[1]); L = np.linalg.norm(q) if i < 2 else CIMA[f]; ang = math.atan2(q[1], q[0]); R = s.r + sp[i]; v = c - p; d = np.linalg.norm(v); fi = math.atan2(v[1], v[0]) - (math.asin(min(1, R / d))); fi = ang + (fi - ang + math.pi / 2) % (2 * math.pi) - math.pi / 2; giro = fi - ang
-                giro = piega + float(np.clip(giro - piega, math.radians(-8), math.radians(FINE[i]))); piega = giro; out[f'{f}_0{i+1}_{k}'] = rv(s.ax * giro); fi = ang + giro; p = p + L * np.array([math.cos(fi), math.sin(fi)])
+                giro = piega + float(np.clip(giro - piega, math.radians(-8), math.radians(FINE[i]))); piega = giro; giro += math.radians(chiude[i]); out[f'{f}_0{i+1}_{k}'] = rv(s.ax * giro); fi = ang + giro; p = p + L * np.array([math.cos(fi), math.sin(fi)])
         t = math.degrees(math.atan2(h @ s.dm, h @ s.lat)); T = sorted(range(-30, 31, 10), key=lambda a: abs(a - t))[:2]; w = abs(t - T[1]) / 10 if abs(T[0] - T[1]) == 10 else 1.; w = min(max(w, 0), 1); a = s.pollice(T[0]) * w + s.pollice(T[1]) * (1 - w); G = s._pol(a)
         for i in range(3): out[f'thumb_0{i+1}_{k}'] = G[i]
         return out
