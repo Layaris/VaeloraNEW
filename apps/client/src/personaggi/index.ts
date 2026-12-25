@@ -55,7 +55,7 @@ const TRACOLLA = new THREE.Matrix4().compose(new THREE.Vector3(-0.02, 1.47, -0.2
 const ABBRACCIO = 0.46, BALLO = 0.92, SFIDA = 2.2, DI_LATO = 0.6;
 /** dove deve stare la cosa su cui si lavora, vista dal corpo: metri davanti e verso sinistra, misurati sulle mosse (dove si chiude la mano, dove batte il ferro). Il corpo ci si accosta, solo a vedersi */
 const POSTO: Record<string, [number, number]> = { coglie: [0.71, -0.07], scava: [1.76, -0.04] };
-/** dove batte la punta del piccone, vista dal corpo: metri avanti, in alto e verso sinistra */ const BATTE = [1.385, 0.63, -0.085] as const;
+/** dove batte la punta del piccone, vista dal corpo: metri avanti, in alto e verso sinistra. La quota è quattro dita sopra la punta vera: il ferro affonda due centimetri nel minerale */ const BATTE = [1.385, 0.67, -0.085] as const;
 const ARRESTO = /^(arresto|ferma)_/, SCARTO = 0.36;
 /** frenata: velocità, strada minima del corpo dopo il comando, strada e rapidità con cui è disegnata, istanti in cui si piantano i due piedi. Vedi frenata() in movimenti.py */
 /** quanto la sciabola gira nella presa a riposo e al passo, radianti (30 gradi) */
