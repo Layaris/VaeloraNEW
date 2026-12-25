@@ -72,7 +72,7 @@ export function creaFamigli(m: Mondo): SistemaFamigli {
     const st = di(e), { a, b, p } = preventivo(e, c), k = p.utilita - 2; if (!m.s.giocatore.aurei(e, -p.aurei)) return no('aurei');
     const riuscito = p.sicura || m.caso.prova(p.riuscita), resta = c.aspetto === a!.uid ? a! : b!, altro = resta === a ? b! : a!, persi = [a!, b!].map((f) => ({ uid: f.uid, specie: f.specie, ...(f.nome && { nome: f.nome }) }));
     st.lista = st.lista.filter((f) => f !== a && f !== b); st.falliti[k] = riuscito ? 0 : st.falliti[k]! + 1; m.sporca(e, 'famigli');
-    if (!riuscito) { attorno(e, { fa: 'fallita' }); return { ok: true, dati: { riuscito, persi, aurei: p.aurei } }; }
+    if (!riuscito) { attorno(e, { fa: 'fallita' }); return { ok: true, dati: { riuscito, persi, aurei: p.aurei, falliti: st.falliti[k] } }; }
     const f: Famiglio = { uid: battezza(e, m.s.oggetti.crea('scheggia_mistica'), m.caso).uid, specie: resta.specie, da: [...resta.da, ...altro.da], ore: Math.min(a!.ore, b!.ore), ...(resta.nome && { nome: resta.nome }) };
     st.lista.push(f); attorno(e, { fa: 'fuso', specie: f.specie }); return { ok: true, dati: { riuscito, uid: f.uid, persi, aurei: p.aurei } };
   }

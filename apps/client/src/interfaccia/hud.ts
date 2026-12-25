@@ -20,7 +20,7 @@ import { alone, tela } from './pennello.ts';
 import { ritratto } from './ritratti.ts';
 import { rigaGesto } from './gesti.ts';
 import { missioniDi } from './segno-missione.ts';
-import { segno, type Pergamena } from './segni.ts';
+import { segno, type Pergamena, type Segnalato } from './segni.ts';
 
 const RIGHE_CHAT = 80, DURATA_AVVISO = 3, RICARICA_POZIONE = DATI.oggetti.consumabili.find((c) => 'ricarica' in c)?.ricarica ?? 8;
 export const COLORE_CANALE: Record<string, string> = { vicini: '#f1e7d3', gruppo: '#8fd8ff', compagnia: '#9fe08a', commercio: '#ffcf6a', regno: '#ff9a7a', sistema: '#d9a441', privato: '#e9a6ff' };
@@ -107,9 +107,11 @@ export function creaHud(cx: Contesto) {
     const r = raggioMappa * s; mx.drawImage(c.tela, (x + c.lato / 2) * s - r, (z + c.lato / 2) * s - r, r * 2, r * 2, 0, 0, n, n);
     // cono della vista
     const a = Math.atan2(Math.cos(v.io.dirCamera), Math.sin(v.io.dirCamera)); mx.fillStyle = alone(mx, n / 2, n / 2, n * 0.36, '#fff6d088', '#fff6d000'); mx.beginPath(); mx.moveTo(n / 2, n / 2); mx.arc(n / 2, n / 2, n * 0.36, a - 0.6, a + 0.6); mx.fill();
-    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
+    const punto = (px: number, pz: number, f: string, g: number, forma: 'o' | 'gruppo' | 'png' | 'pietra' | Pergamena | Segnalato = 'o') => { let a = (px - x) * k, b = (pz - z) * k; const d = Math.hypot(a, b), m = n * 0.45; if (d > m) { if (forma === 'o') return; a *= m / d; b *= m / d; } mx.fillStyle = f; mx.strokeStyle = '#120c06'; mx.lineWidth = 2.5; if (forma === 'o') { mx.beginPath(); mx.arc(n / 2 + a, n / 2 + b, g, 0, 7); mx.stroke(); mx.fill(); } else segno(mx, forma, n / 2 + a, n / 2 + b, g); };
     const conMissione = missioniDi(arch.stato);
     for (const [id, e] of arch.enti) if (id !== arch.io && e.azione !== 'morto') { const T = e.e.tipo; if (T === 'mostro') punto(e.x, e.z, id === v.bersaglio ? '#ffb020' : '#e2452c', id === v.bersaglio ? 7 : 4.4); else if (T === 'png') { if (!conMissione.has(e.e.modello)) punto(e.x, e.z, '', cx.tocco ? 13 : 9, 'png'); } else if (T === 'pietra') punto(e.x, e.z, '', cx.tocco ? 19 : 14, 'pietra'); else if (T === 'bottino') punto(e.x, e.z, coloreRarita({ rarita: e.e.rarita ?? 'comune' }), 3); else if (T === 'giocatore') punto(e.x, e.z, '#e8f0ff', 4.4); }
+    // quello che segnala il famiglio: resta sul bordo anche da lontano, come le Pietre
+    for (const q of arch.segnalati()) punto(q.x, q.z, '', q.cosa === 'pietra' ? (cx.tocco ? 19 : 14) : cx.tocco ? 14 : 10, q.cosa);
     for (const g of arch.gruppo?.membri ?? []) if (g.id !== arch.io) punto(g.x, g.z, '', cx.tocco ? 13 : 9, 'gruppo');
     for (const p of c.mappa?.png ?? []) { const m = conMissione.get(p.id); if (m && (m !== 'alta' || Math.hypot(p.x - x, p.z - z) < raggioMappa)) punto(p.x, p.z, '', cx.tocco ? 19 : 14, m); } // chi ha una missione resta sul bordo anche da lontano, come un compagno
     mx.shadowColor = '#000'; mx.shadowBlur = 8; segno(mx, 'tu', n / 2, n / 2, cx.tocco ? 22 : 16, Math.PI - v.io.dir); mx.shadowBlur = 0;
@@ -180,7 +182,7 @@ export function creaHud(cx: Contesto) {
 }
 /** il segno sul pulsante d'attacco del telefono */ const ARMA_DI = { guerriero: 'spada', ninja: 'pugnali', shura: 'lama_oscura', sciamana: 'bacchetta' } as const;
 /** rive, vene, erbe e falò si usano come una persona, ma non ci si parla */ const LUOGHI: Record<string, string | undefined> = { acqua: 'pesca', vena: 'scava', erba: 'cogli', falo: 'cucina', bancarella: 'guarda' };
-/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni' };
+/** le persone che aprono una finestra propria (docs/07.4) */ const FINESTRE_DI: Record<string, string | undefined> = { maestro_vie: 'abilita', saggio: 'saggio', stalliere: 'stalliere', capitano: 'missioni', allevatrice: 'famigli' };
 export const NEGOZI = new Set(['mercante_generale', 'mercante_stoffe', 'maestro_armi']);
 /** metri entro cui si rialza un compagno, come nella simulazione */ const PORTATA_RIALZA = 3;
 /** metri entro cui si parla con una persona o le si dà un oggetto */ export const PORTATA_MANO = 4.2;

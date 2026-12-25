@@ -23,6 +23,7 @@ import { missioni } from './finestre/missioni.ts';
 import { conStoria } from './finestre/storia.ts';
 import { conRicerche } from './finestre/ricerche.ts';
 import { conEchi } from './finestre/echi.ts';
+import { creaFamigli, famigli } from './finestre/famigli.ts';
 import { saggio } from './finestre/saggio.ts';
 import { creaSella, stalliere } from './finestre/stalliere.ts';
 import { creaDuelli } from './finestre/duello.ts';
@@ -95,8 +96,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
-  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, mestieri, gruppo: conLinguette(gruppo), cerca, amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
-  const compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), gesti = creaGesti(cx); creaMostra(finestre);
+  const scritte = creaScritte(cx), hud = creaHud(cx), finestre = new Finestre(cx, { borsa, magazzino, personaggio, abilita, fabbro: conEchi(fabbro), negozio, mappa, missioni: conStoria(missioni), dialogo, saggio: conRicerche(saggio), stalliere, famigli, mestieri, gruppo: conLinguette(gruppo), cerca, amici, osservato, bancarella, banco, impostazioni, morte, ...(opz.rete && { canali, conto, persona, mercato }) }, cambiata), dado = creaDado(cx, hud.hud, finestre), scambi = creaScambi(cx, finestre), duelli = creaDuelli(cx, finestre), persone = creaPersone(cx, finestre), fumetti = creaFumetti(cx), bancarelle = creaBancarelle(cx, finestre), mani = creaMani(cx), sella = creaSella(cx), canto = creaCanto(cx), veloce = creaVeloce(cx, finestre);
+  const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), gesti = creaGesti(cx); creaMostra(finestre);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: hud.interagisci, chatta: hud.chatta, indietro, veloce });
   // un tocco fuori chiude la scheda con i pulsanti
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -130,7 +131,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
-      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); persone.ogni(); compagni.ogni(); gesti.ogni(); mani.ogni(); sella.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
+      hud.aggiorna(dt, vista); dado.aggiorna(); scambi.ogni(); duelli.ogni(); persone.ogni(); compagni.ogni(); gesti.ogni(); mani.ogni(); sella.ogni(); pulsanteF.ogni(); canto.ogni(); veloce.ogni(); finestre.ogni();
       const quanti = accesi.length + aperti.length * 1000; if (quanti !== quantiPrima) { quantiPrima = quanti; ingombriVecchi = 0; } // si è aperto o chiuso qualcosa: si misura subito
       if (arch.ora - ingombriVecchi > 0.35 || !ingombriVecchi) { ingombriVecchi = arch.ora || 1; scritte.vieta(pieni = hud.ingombri()); } // tre misure al secondo, non a ogni fotogramma
       scritte.disegna(dt, vista, finestre.aperta()); scritte.fumetti(fumetti.aggiorna(vista, pieni, scritte.cima)); segnoM.aggiorna(vista, pieni, scritte.cima);
