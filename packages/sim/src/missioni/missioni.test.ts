@@ -20,7 +20,7 @@ describe('Cacce del Capitano', () => {
     expect(leggiPremio('arma del Borgo +3', 5)).toEqual([{ posto: 'arma', serie: 5, piu: 3 }]); expect(leggiPremio('mano secondaria del Viandante +2', 4)).toEqual([{ posto: 'mano2', serie: 1, piu: 2 }]);
     expect(leggiPremio('scrigno del livello (arma o armatura a scelta, +3)', 25)).toEqual([{ posto: 'arma', serie: 20, piu: 3 }, { posto: 'armatura', serie: 20, piu: 3 }]); expect(() => leggiPremio('una cosa strana', 3)).toThrow();
   });
-  for (const classe of ['guerriero', 'ninja', 'shura', 'sciamana'] as Classe[]) it(`${classe}: tutte e novanta dall'inizio alla fine, con esperienza, Aurei e il pezzo giusto`, () => {
+  for (const classe of ['guerriero', 'ninja', 'eclissario', 'sciamana'] as Classe[]) it(`${classe}: tutte e novanta dall'inizio alla fine, con esperienza, Aurei e il pezzo giusto`, () => {
     const b = banco({}, 3), e = b.m.giocatori.get(b.sim.entra({ t: 'entra', nome: 'Prova', classe, corpo: 'm', regno: 'solenne' }))!;
     for (const c of DATI.cacce.cacce) {
       livella(b, e, c.livello); svuota(e); const id = 'caccia_' + c.livello, st = e.g!.stato; expect(missione(b, e, id, 'prendi').ok, id).toBe(true);

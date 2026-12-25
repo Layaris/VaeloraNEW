@@ -3,6 +3,7 @@ import { accendi, regnoMio } from './aura.ts';
 import { consuma } from './consumo.ts';
 import { freccia, fiamma, goccia, lama, scudo } from './icone-abilita.ts';
 import { formaMestiere } from './icone-mestieri.ts';
+import { formaUovo } from './ritratti-famigli.ts';
 import { arrivata, figuraDi, inAttesa } from './immagini.ts';
 import { alone, brilla, dipinto, mischia, poligono, scalaDi, semina, sfuma, tela, vela, volume, ORO, type C2, type Materia, type Tela } from './pennello.ts';
 
@@ -152,14 +153,14 @@ const VETRI = new Set(['pozione_vita', 'pozione_mana', 'tonico', 'tonico_vita', 
 /** forma: chiave di FORME; livello: quello della serie; piu: +0..+9 (dal 7 l'oggetto si accende, dati/potenziamento.json) */
 /** sugli schermi fitti si dipinge più grande, così le icone restano nitide */ const FITTO = (globalThis.devicePixelRatio ?? 1) > 1.4 ? 1.5 : 1;
 export function iconaOggetto(forma: string, livello = 1, piu = 0, misura = 96): Tela {
-  const casella = Math.round(misura * FITTO), f = formaMestiere(forma) ?? FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
+  const casella = Math.round(misura * FITTO), f = formaMestiere(forma) ?? formaUovo(forma) ?? FORME[forma] ?? FORME[RIPIEGO[forma]] ?? FORME.materiale, acceso = piu >= 7 ? piu : 0, chiave = `${forma}|${livello}|${acceso}|${regnoMio()}|${casella}`;
   let c = fatte.get(chiave); if (c) return c;
   const [w, h, disegna] = f, [q, x] = tela(w * casella, h * casella), s = serieDi(livello), k = casella / 100, regno = regnoMio(); fatte.set(chiave, q); inAttesa(q);
   // prima si cerca l'immagine fatta in Blender; se manca, il disegno
   const tintaEco = ECHI[/^frammento_.*_([a-z]+)$/.exec(forma)?.[1] ?? ''];
   void figuraDi(forma, livello, w, regno).then((im) => im ?? (tintaEco ? figuraDi('scheggia', 1, 1) : RIPIEGO[forma] ? figuraDi(RIPIEGO[forma], livello, w) : null)).then((im) => {
     x.imageSmoothingQuality = 'high'; if (tintaEco) { x.scale(k, k); eco(x, im, tintaEco); } else if (im) { const z = Math.min(q.width / im.width, q.height / im.height) * (acceso ? 0.9 : 1), l = im.width * z, m = im.height * z; x.drawImage(im, (q.width - l) / 2, (q.height - m) / 2, l, m); }
-    else { x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); } disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : acceso ? 0.55 : 1); }
+    else { x.scale(k, k); if (w === 1 && h === 1) { x.translate(6, 6); x.scale(0.88, 0.88); } disegna(x, s, acceso ? 1 : 0.4); dipinto(q, chiave, VETRI.has(forma) ? 0.25 : forma.startsWith('uovo_') ? 0.6 : acceso ? 0.55 : 1); }
     if (acceso) accendi(x, acceso, s.luce, k, chiave, regno);
     arrivata(q);
   });
@@ -188,6 +189,7 @@ const SIMBOLI: Record<string, string | string[]> = {
   fabbro: ['M10 34 H62 Q78 34 92 22 Q92 48 66 53 L60 64 H40 L38 53 Q18 50 10 34Z', 'M36 62 H64 L70 78 H30Z', 'M22 78 H78 V92 H22Z', 'M36 6 H70 V24 H36Z'], negozio: 'M14 16 H86 L94 44 H6Z M14 50 H86 V88 H14Z M30 58 V88 H48 V58Z M56 58 V74 H78 V58Z',
   corona: 'M10 30 L30 50 L50 16 L70 50 L90 30 L82 80 H18Z', teschio: 'M50 10 Q86 12 84 46 Q84 60 72 68 V86 H28 V68 Q16 60 16 46 Q14 12 50 10Z M35 40 A9 9 0 1 0 35.1 40Z M65 40 A9 9 0 1 0 65.1 40Z M50 58 L44 70 H56Z',
   sella: ['M28 94 Q24 72 42 58 L28 62 L18 58 Q11 52 15 45 L36 24 L38 7 L50 17 Q82 20 88 60 Q90 78 84 94Z', 'M56 24 Q74 34 76 60 Q78 80 74 94 L84 94 Q90 78 88 60 Q82 26 56 18Z', 'M42 31 L50 35 L42 38Z'],
+  /** un'impronta */ famiglio: ['M50 46 Q66 46 76 64 Q86 80 76 90 Q66 97 50 88 Q34 97 24 90 Q14 80 24 64 Q34 46 50 46Z', 'M34 8 Q45 8 46 25 Q46 40 36 40 Q25 40 24 25 Q24 9 34 8Z', 'M66 8 Q76 9 76 25 Q75 40 64 40 Q54 40 54 25 Q55 8 66 8Z', 'M13 34 Q23 33 25 48 Q26 61 17 61 Q7 60 5 47 Q5 35 13 34Z', 'M87 34 Q95 35 95 47 Q93 60 83 61 Q74 61 75 48 Q77 33 87 34Z'],
   freccia: 'M50 8 L82 88 L50 70 L18 88Z', uscita: 'M14 12 H60 V26 H28 V74 H60 V88 H14Z M44 42 H70 V28 L94 50 L70 72 V58 H44Z',
 };
 export function simbolo(nome: string, lato = 64, m: Materia = M('#fff6e0', '#c9b48c', '#6a5638')): Tela {

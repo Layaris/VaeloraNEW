@@ -5,7 +5,7 @@
 // Quando chiude: se il padrone è qui, tutto passa nella sua scheda e la riga sparisce nella stessa scrittura. Se è altrove la riga resta, chiusa,
 // finché la zona dove gioca non l'ha messa nella sua scheda e lo dice. In ogni momento c'è un posto solo che vale, anche se si ferma tutto a metà.
 import type { Oggetto, StatoBancarella } from '@vaelora/protocol';
-import { DATI } from '@vaelora/shared';
+import { convertiTesto, DATI } from '@vaelora/shared';
 import type { Entita, FattiInterni, IdEntita, Simulazione } from '@vaelora/sim';
 import { cedi, inCitta, puoComprare } from '@vaelora/sim/src/bancarella/index.ts';
 import { copia, metti } from '@vaelora/sim/src/oggetti/borsa.ts';
@@ -31,7 +31,7 @@ const NOTIZIE_INSIEME = 200, errore = (e: unknown) => { console.error('bancarell
 export function creaBancarelle<P extends Cliente>(o: OpzioniBancarelle<P>) {
   const banchi = new Map<string, Banco>(), notizie = new Map<string, string>(), sporchi = new Map<string, Foglio>(), daDire = new Set<string>();
   let spedendo = false, commissione = 0;
-  for (const f of o.fogli('banco')) banchi.set(f.chiave, JSON.parse(f.testo) as Banco); for (const f of o.fogli('notizia')) notizie.set(f.chiave, f.testo); if (notizie.size) void spedisci();
+  for (const f of o.fogli('banco')) banchi.set(f.chiave, JSON.parse(convertiTesto(f.testo)) as Banco); for (const f of o.fogli('notizia')) notizie.set(f.chiave, convertiTesto(f.testo)); if (notizie.size) void spedisci();
   const segna = (genere: Foglio['genere'], k: string, testo: string | null) => { sporchi.set(`${genere}/${k}`, { genere, chiave: k, testo }); };
   const annota = (k: string, n: Notizia) => { const t = JSON.stringify(n); notizie.set(k, t); segna('notizia', k, t); };
   /** cresce sempre, anche se la bancarella dopo si apre in un'altra zona */ const numeroDopo = (b?: Banco) => Math.max((b?.numero ?? 0) + 1, Math.floor(o.adesso()));
@@ -97,7 +97,7 @@ export function creaBancarelle<P extends Cliente>(o: OpzioniBancarelle<P>) {
   // ---- comprare da lontano (docs/13.2)
   /** La zona della bancarella: toglie la roba, mette da parte gli Aurei e ricorda com'è finita, tutto in una scrittura. Lo stesso ordine due volte ha la stessa risposta. */
   function ordine(q: Ordine): EsitoOrdine {
-    const no = (motivo: string): EsitoOrdine => ({ ok: false, motivo }), gia = sporchi.get('compera/' + q.id)?.testo ?? o.foglio('compera', q.id); if (gia) return JSON.parse(gia) as EsitoOrdine;
+    const no = (motivo: string): EsitoOrdine => ({ ok: false, motivo }), gia = sporchi.get('compera/' + q.id)?.testo ?? o.foglio('compera', q.id); if (gia) return JSON.parse(convertiTesto(gia)) as EsitoOrdine;
     const ricorda = (r: EsitoOrdine) => { segna('compera', q.id, JSON.stringify(r)); o.scrivi(); return r; }; if (q.annulla) return ricorda(no('mercato.annullata'));
     const b = banchi.get(chiave(q.di)); if (!b?.stato.finoA || (!montata(b.nome) && scaduta(b))) return no('bancarella.chiusa'); if (chiave(q.a) === chiave(b.nome)) return no('non_valida'); if (!puoComprare(b.stato, q.regno, q.qui)) return no('scambio.altro_regno');
     if (montata(b.nome)) { commissione = q.commissione; try { const r = o.sim()!.mondo.s.bancarelle!.daLontano(b.nome, q.uid, q.prezzo, q.a); return r.ok ? ricorda({ ok: true, oggetto: r.oggetto }) : r; } finally { commissione = 0; } }

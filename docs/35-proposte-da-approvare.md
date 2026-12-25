@@ -414,7 +414,7 @@ Ognuna **DA APPROVARE**. Se Daniele non ha preferenze vale il consiglio.
 | 19b | Lo stesso | che cosa succede al suo nome | resta di chi l'aveva e lo può riusare | nessuno può prendere il nome di un altro e fingersi lui | B |
 | 19c | Lo stesso | come lo cancella un ospite, che non ha un'e-mail per il codice | prima collega un'e-mail | senza codice basta un telefono lasciato aperto | B |
 | 19d | Lo stesso | il capo di una Compagnia deve prima passare il comando | si aggiunge quando ci saranno le Compagnie | oggi non esistono ancora | B |
-| 20 | Nomi troppo vicini | "Shura" è a una lettera dal nome della classe dell'altro gioco; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
+| 20 | Nomi troppo vicini | "Shura" era a una lettera dal nome della classe dell'altro gioco: **ora è "Eclissario" (Daniele, 25/12)**; "Lupo Maledetto" e "Lupo Famelico" somigliano a sue varianti | cambiare i due lupi adesso; per la classe, controllo legale prima del lancio o un nome nuovo scelto da lui | il gioco deve essere nostro al 100% | B |
 
 ---
 

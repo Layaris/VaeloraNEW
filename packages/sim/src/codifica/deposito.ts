@@ -1,4 +1,5 @@
 // Salvataggio dei personaggi sul dispositivo (IndexedDB). Funziona nella pagina e dentro al Worker.
+import { converti } from '@vaelora/shared';
 import type { Salvataggio } from '../nucleo.ts';
 
 const BASE = 'vaelora', CASSETTO = 'personaggi';
@@ -19,8 +20,8 @@ async function fai<T>(modo: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
   } finally { db.close(); }
 }
 export const deposito = {
-  leggi: (chiave: string) => fai<Salvataggio | undefined>('readonly', (s) => s.get(chiave)),
+  leggi: (chiave: string) => fai<Salvataggio | undefined>('readonly', (s) => s.get(chiave)).then(converti),
   scrivi: (chiave: string, v: Salvataggio) => fai('readwrite', (s) => s.put(v, chiave)),
   cancella: (chiave: string) => fai('readwrite', (s) => s.delete(chiave)),
-  tutti: () => fai<Salvataggio[]>('readonly', (s) => s.getAll()),
+  tutti: () => fai<Salvataggio[]>('readonly', (s) => s.getAll()).then((l) => l.map(converti)),
 };

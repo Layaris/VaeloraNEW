@@ -102,7 +102,7 @@ Dal 30 al 99 la richiesta cresce di circa 970 volte da loro e 750 da noi. Daniel
 7. **Il Saggio che cambia 3 libri in 1** può togliere il motivo di cercare un altro giocatore.
 8. **Tra giocatori ci sono le formule, ma le regole di contorno sono appena iniziate**: modalità, grado, oggetto perso, protezioni, duello, menu sul giocatore (34.9).
 9. **Niente di calmo da fare**: cavallo, famigli, pesca, miniera, erbe e cucina sono solo nei documenti.
-10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" è a una lettera dal nome originale. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
+10. **Le quattro classi hanno la stessa struttura di quel gioco** (guerriero, ninja, lama e magia, sciamano) e "Shura" era a una lettera dal nome originale: dal 25/12 si chiama **Eclissario**. Le abilità e l'aspetto sono nostri, ma prima del lancio serve un controllo legale sul nome.
 
 ## 34.8 Dove siamo già più forti
 Pietre con una legge propria, Fabbro che non distrugge, niente forza in vendita, telefono e computer insieme, attesa della Pietra visibile da tutta la mappa, cambio di Via senza perdere i libri, esperienza divisa con regole scritte, mercato con ricerca vera, orari umani.

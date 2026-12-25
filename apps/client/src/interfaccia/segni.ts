@@ -2,7 +2,8 @@
 import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
 
 /** missione nuova, da consegnare, livello troppo basso */ export type Pergamena = 'nuova' | 'pronta' | 'alta';
-export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto';
+export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto' | Segnalato;
+/** quello che segnala un famiglio: un mostro con un nome, una vena, un banco di pesci */ export type Segnalato = 'nome' | 'vena' | 'pesci';
 const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#fffbe0', '#ffc63c', '#a86208', '#5a2c02'], pronta: ['#f4fdff', '#6fd0ff', '#1a6cb0', '#04304e'], alta: ['#d8d4cc', '#97928a', '#5a564f', '#2a2824'] };
 /** r = mezza altezza in pixel della tela */
 export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: number, r: number, giro = 0, aura = true, tinta = '#f0dc84') {
@@ -24,6 +25,11 @@ export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: nu
     for (const p of [foglio, su, giu]) orlo(p, '#120a05', 0.3); x.fillStyle = sfuma(x, 0, -r, 0, r, c1, c2); x.fill(foglio); x.strokeStyle = riga; x.lineWidth = r * 0.13; x.lineCap = 'round'; x.beginPath(); for (const [z, w] of [[-0.26, 0.32], [0.02, 0.32], [0.3, 0.12]] as const) { x.moveTo(-r * 0.32, r * z); x.lineTo(r * w, r * z); } x.stroke();
     for (const [p, z] of [[su, -0.74], [giu, 0.74]] as const) { x.fillStyle = sfuma(x, 0, r * (z - 0.2), 0, r * (z + 0.2), c1, c3); x.fill(p); }
   }
+  else if (tipo === 'nome') { // una corona rossa: qualcuno con un nome
+    const p = poligono(-r * 0.86, r * 0.72, -r, -r * 0.5, -r * 0.42, r * 0.02, 0, -r * 0.92, r * 0.42, r * 0.02, r, -r * 0.5, r * 0.86, r * 0.72); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffb09a', '#d02a1a'); x.fill(p); x.fillStyle = '#ffe9a0'; x.fillRect(-r * 0.66, r * 0.32, r * 1.32, r * 0.2);
+  }
+  else if (tipo === 'vena') { for (const [d, w, h] of [[-0.42, 0.34, 0.72], [0.44, 0.3, 0.6], [0.02, 0.38, 1]] as const) { const p = poligono(d * r, -h * r, (d + w) * r, -h * r * 0.4, (d + w * 0.7) * r, r * 0.86, (d - w * 0.7) * r, r * 0.86, (d - w) * r, -h * r * 0.4); orlo(p, '#120a05', 0.3); x.fillStyle = sfuma(x, 0, -r, 0, r, '#f0ffff', '#4aa8c8'); x.fill(p); } }
+  else if (tipo === 'pesci') { const p = new Path2D(); p.moveTo(-r, 0); p.quadraticCurveTo(-r * 0.2, -r * 0.86, r * 0.44, -r * 0.06); p.lineTo(r, -r * 0.6); p.lineTo(r * 0.86, 0); p.lineTo(r, r * 0.6); p.lineTo(r * 0.44, r * 0.06); p.quadraticCurveTo(-r * 0.2, r * 0.86, -r, 0); p.closePath(); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffffff', '#5a9ae0'); x.fill(p); x.fillStyle = '#0a1420'; x.beginPath(); x.arc(-r * 0.56, -r * 0.08, r * 0.13, 0, 7); x.fill(); }
   else { x.strokeStyle = '#a6ec90'; x.lineWidth = r * 0.26; x.setLineDash([r * 0.62, r * 0.42]); x.beginPath(); x.arc(0, 0, r * 0.84, 0, 7); x.stroke(); }
   x.restore();
 }

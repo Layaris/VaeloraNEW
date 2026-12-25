@@ -6,7 +6,7 @@ import { CURVA, DATI } from './dati.ts';
 import { creaCaso } from './caso.ts';
 
 const O = Originale as any;
-const CLASSI = ['guerriero', 'ninja', 'shura', 'sciamana'] as const;
+const CLASSI = ['guerriero', 'ninja', 'eclissario', 'sciamana'] as const;
 const caso = creaCaso(7);
 
 test('le formule in TypeScript danno gli stessi risultati di strumenti/formule.mjs', () => {
