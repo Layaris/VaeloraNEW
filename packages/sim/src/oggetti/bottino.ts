@@ -1,6 +1,6 @@
 // Che cosa cade: probabilità di dati/oggetti.json (mostri) e dati/pietre-mistiche.json (Pietre). Nessun numero scritto qui.
 import type { Classe, Oggetto, Rarita } from '@vaelora/protocol';
-import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
+import { ANELLO, CATALOGO, LACRIMA, DATI, incisioniDi, MOSTRI, PEZZI, PIETRE, pozioneDi, RARITA, RICERCHE, slug, voceCatalogo, type Caso } from '@vaelora/shared';
 import type { Entita, SistemaOggetti } from '../nucleo.ts';
 
 const C = DATI.oggetti.cadute, R = DATI.pietre.ricompense, I = DATI.incisioni;
@@ -18,7 +18,6 @@ export const fattoreLivello = (diff: number) => { const d = Math.abs(diff); retu
 
 const serieDi = (livello: number) => DATI.oggetti.serie.filter((s) => s.livello <= livello).at(-1) ?? DATI.oggetti.serie[0];
 export const materialeDi = (livello: number) => slug(serieDi(livello).materialePotenziamento);
-const pezzi = new Map(DATI.oggetti.serie.map((s) => [s.livello, [...CATALOGO.values()].filter((v) => v.serie === s.livello)]));
 const libri = [...CATALOGO.values()].filter((v) => v.abilita).map((v) => v.id);
 /** docs/05.3: dalle Pietre un libro di una classe a caso tra tutte e quattro, mai scelto per chi la rompe: si scambia (Daniele, 24/12/2026) */
 const perClasse = DATI.classi.classi.map((c) => libri.filter((id) => voceCatalogo(id).classi.includes(c.id as Classe)));
@@ -68,7 +67,7 @@ export function cadute(caduto: Entita, di: Entita[], caso: Caso, crea: Crea, tro
   const fuori: Caduta[] = [];
   let giro = Math.max(...vivi.map((e) => e.g!.oggetti.turno ?? 0));
   const L = caduto.livello, S = serieDi(L).livello;
-  const pezzo = (rarita: Rarita) => { const id = caso.scegli(pezzi.get(S)!).id; return crea(id, { rarita, incisioni: tiraIncisioni(id, rarita, S, caso) }); };
+  const pezzo = (rarita: Rarita) => { const id = caso.scegli(PEZZI.get(S)!).id; return crea(id, { rarita, incisioni: tiraIncisioni(id, rarita, S, caso) }); };
   /** p: probabilità piena; il livello che conta è quello di chi ha il turno. I rari vanno a sorte tra tutti (dado). */
   const prova = (chi: Entita[], p: number, cosa: () => Oggetto, dado = false) => {
     const e = dado ? caso.scegli(chi) : turno(chi);

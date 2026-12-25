@@ -1,5 +1,5 @@
 {
  "_nota": "Nomi cambiati dopo che qualcuno aveva già salvato: si leggono i vecchi e si scrivono i nuovi (packages/shared/src/conversioni.ts). Non si toglie mai una riga: un salvataggio può restare fermo per anni. classi: identificativo vecchio e nuovo (Daniele, 25/12/2026: \"La classe Shura ora si chiama Eclissario\"). oggetti: tipo di oggetto vecchio e nuovo, stesso livello, grado, rarità e Incisioni.",
  "classi": { "shura": "eclissario" },
- "oggetti": {}
+ "oggetti": { "lama_oscura": "spada", "bastone": "campana", "bacchetta": "ventaglio" }
 }

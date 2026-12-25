@@ -271,6 +271,8 @@
  },
  "regni": {
   "quanti": 2,
+  "aperti": ["solenne"],
+  "notaAperti": "Daniele, 25/12/2026: per ora si parte solo con Solenne. Qui stanno i regni in cui si può creare un personaggio. Con uno solo chi è nuovo parte in Pace e la modalità Regno non si mostra. Per aprire Umbrar basta aggiungerlo.",
   "nota": "Due regni, non tre (deciso da Daniele). Il bonus vale solo contro l'altro regno: i due si annullano esattamente.",
   "solenne": {
    "capitale": "Aurelia",

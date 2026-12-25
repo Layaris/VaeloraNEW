@@ -1,5 +1,5 @@
 // I MOSTRI: statistiche dalla curva, branchi, vista, minaccia, turni d'attacco, ritorno a casa, sonno. Mosse speciali in mosse.ts.
-import { aureiMostro, CATALOGO, curvaDi, MOSTRI, TIPI_MOSTRO } from '@vaelora/shared';
+import { aureiMostro, curvaDi, MOSTRI, PEZZI, TIPI_MOSTRO } from '@vaelora/shared';
 import type { Entita, IdEntita, Mondo, Oggetto, SistemaMostri, Sorpresa } from '../nucleo.ts';
 import { tiraIncisioni } from '../oggetti/bottino.ts';
 import { angolo, vietato, dist, girati, notte, puntoLibero, sicura } from './comune.ts';
@@ -72,8 +72,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
 
   /** un pezzo d'equipaggiamento fine della serie del livello */
   function caricoDi(livello: number): Oggetto | undefined {
-    const pezzi = [...CATALOGO.values()].filter((v) => v.posto && v.serie && v.serie <= livello); if (!pezzi.length) return undefined;
-    const serie = Math.max(...pezzi.map((v) => v.serie!)), scelto = m.caso.scegli(pezzi.filter((v) => v.serie === serie));
+    const serie = Math.max(...[...PEZZI.keys()].filter((s) => s <= livello)); if (!(serie > 0)) return undefined;
+    const scelto = m.caso.scegli(PEZZI.get(serie)!);
     return s.oggetti.crea(scelto.id, { rarita: 'fine', incisioni: tiraIncisioni(scelto.id, 'fine', serie, m.caso) });
   }
   function crea(id: string, x: number, z: number, opz: Parameters<SistemaMostri['crea']>[3] = {}): Entita {

@@ -169,6 +169,7 @@ export interface SchedaEntita {
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
   /** solo giocatori: il titolo di una missione che ha scelto di portare (testi: titolo.<id>) */ titolo?: string;
   /** solo giocatori: il famiglio che lo segue (non è un'entità: lo muove chi disegna) */ famiglio?: AspettoFamiglio;
+  /** solo bottino caduto a un giocatore battuto (docs/11.6). di: chi può prenderlo fino a `finoA` (secondi del mondo, come `ora`). poi: il suo gruppo, fino a `tuttiDa`. Dopo, tutti, anche chi l'ha perso. Senza `poi` è di tutti da `finoA` */ perso?: { di: IdEntita[]; finoA: number; poi?: IdEntita[]; tuttiDa?: number };
 }
 /** specie: id di dati/famigli.json. stadio: 1 Cucciolo, 2 Giovane, 3 Adulto. segni: solo se è nato da una fusione, una utilità per segno da mostrargli addosso. paura: si nasconde dietro al padrone (è caduto, o si sta battendo con un giocatore) e non aiuta */
 export interface AspettoFamiglio { specie: string; stadio: 1 | 2 | 3; segni?: string[]; nome?: string; paura?: true }
