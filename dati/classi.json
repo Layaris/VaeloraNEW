@@ -333,8 +333,8 @@
      "tipo": "pugnali",
      "att": 0.75,
      "colpiAlSecondo": 2.5,
-     "colpo": 0.8,
-     "abilita": 1.15,
+     "colpo": 0.85,
+     "abilita": 1.12,
      "abilitaDi": "via_pugnale",
      "portata": 2.2,
      "scudo": false
@@ -350,7 +350,7 @@
      "tipo": "spada",
      "att": 0.75,
      "colpiAlSecondo": 1.8,
-     "colpo": 1.25,
+     "colpo": 1.275,
      "portata": 2.6,
      "scudo": false
     }

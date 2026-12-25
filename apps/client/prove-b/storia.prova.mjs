@@ -46,8 +46,8 @@ await banco('storia', 5213, async ({ p, va, dita, dritto, en, detti, clic, apri,
   await detti(); await clic(forte); va('la risposta consegna', (await detti('missione'))[0]?.azione === 'consegna' && (await storia()) === 6); va('e lo dice', await avvisa(en ? /Chapter complete/ : /Passaggio concluso/)); va('con il punto abilità', await avvisa(/\+1/));
   await passo(2); await apri('missioni'); va('finito l\'Atto 1 si apre sull\'Atto 2', /Atto 2|Act 2/i.test(await p.locator('.storia .capo').first().innerText()) && await p.locator('.storia .bt').first().isDisabled()); va('e la storia resta da rileggere', (await p.locator('.storia .tappa.fatta').count()) === 6); await scatta('09-finita');
   await chiudi(); await stato({ storia: 12 }); await apri('missioni'); va('finita tutta la storia si apre sulle cacce', await p.locator('.missioni:not(.storia)').isVisible());
-}, { domanda: '&carta=0&storia=0&liv=12&capitano=1&persone=1&missioni=nuova' });
+}, { domanda: '&storia=0&liv=12&capitano=1&persone=1&missioni=nuova' });
 // spenta, com'è nel gioco: niente di tutto questo
 await banco('storia-spenta', 5213, async ({ p, va, apri, passo }) => {
   await passo(3); va('spenta: nel riquadro niente storia', !(await p.locator('.seguita').count())); await apri('missioni'); va('spenta: solo le cacce, senza linguette', await p.locator('.missioni').isVisible() && !(await p.locator('.dal-capitano,.storia').count()));
-}, { domanda: '&carta=0&liv=12&capitano=1&missioni=nuova&chat=0', formati: [['computer', 1280, 720, false, '']] });
+}, { domanda: '&liv=12&capitano=1&missioni=nuova&chat=0', formati: [['computer', 1280, 720, false, '']] });

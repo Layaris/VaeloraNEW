@@ -22,6 +22,7 @@ const STILI: Record<Stile, [number, string[], string]> = {
   cura: [23, ['#eaffd4', '#6ee85a', '#1f9a34'], '#06280c'], subito: [25, ['#ffd0c0', '#ff5a40', '#c01c10'], '#2c0402'], mancato: [19, ['#e8e2d4', '#c4bba8', '#a09784'], '#14110e'],
 };
 
+/** un nome scritto adesso: x, y, largo, alto, di chi */ type Scritto = [number, number, number, number, IdEntita];
 export function creaScritte(cx: Contesto) {
   const [q, x] = tela(1, 1); q.className = 'scritte'; cx.radice.append(q);
   let d = 1, sporchi: [number, number, number, number][] = [], W = 0, H = 0;
@@ -43,11 +44,11 @@ export function creaScritte(cx: Contesto) {
   function targhetta(e: Ente['e'], px: number, colore: string, titolo: string, tinta: string): Scritta {
     const liv = t('nome.livello', { n: e.livello }), chiave = `g|${e.nome}|${liv}|${px}|${colore}|${titolo}${tinta}|${e.regno}${e.libera ? 1 : 0}|${d}`; let s = pronte.get(chiave); if (s) return s;
     if (pronte.size > MEMORIA) for (const k of [...pronte.keys()].slice(0, MEMORIA / 2)) pronte.delete(k);
-    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width, wt = x.measureText(titolo).width;
-    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p2 * 1.12 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
-    const scrive = (q: string, a: number, b: number, f: string, k: string) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = '#0c0a08'; y.lineWidth = 4; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
+    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, /** il titolo: un punto più grande del livello, con il contorno più scuro e spesso */ p3 = px * 0.88 + 1.2, suTitolo = `700 ${p3}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width; x.font = suTitolo; const wt = x.measureText(titolo).width;
+    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p3 * 1.16 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
+    const scrive = (q: string, a: number, b: number, f: string, k: string, bordo = '#0c0a08', spesso = 4) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = bordo; y.lineWidth = spesso; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
     const figura = (nome: string, a: number, m: { chiaro: string; medio: string; scuro: string }) => { y.shadowColor = '#000'; y.shadowBlur = 2 * d; y.drawImage(simbolo(nome, Math.round(lato * d * 1.5), m), a, h - px * 1.17, lato, lato); y.shadowColor = 'transparent'; };
-    scrive(titolo, (w - wt) / 2, p2 * 1.02, piccolo, tinta); let a = (w - w1) / 2; const giu = h - px * 0.34;
+    scrive(titolo, (w - wt) / 2, p3 * 1.02, suTitolo, tinta, '#040201', 5.4); let a = (w - w1) / 2; const giu = h - px * 0.34;
     if (e.regno) { figura('regno_' + e.regno, a, e.regno === 'umbrar' ? { chiaro: '#ffffff', medio: '#c3b4ff', scuro: '#4b3a90' } : { chiaro: '#fff8d8', medio: '#ffc648', scuro: '#8a5208' }); a += lato + aria; }
     scrive(e.nome, a, giu, grande, colore); a += wn + aria * 1.2; scrive(liv, a, giu, piccolo, '#efe4c8'); a += wl + aria; if (e.libera) figura('modo_libera', a, { chiaro: '#ffe4d8', medio: '#ff6a50', scuro: '#6a1008' });
     s = { q: c, w, h }; pronte.set(chiave, s); return s;
@@ -77,11 +78,13 @@ export function creaScritte(cx: Contesto) {
     const gia = uguali.get(n.e.nome) ?? 0, speciale = tipo !== 'normale', vede = speciale ? gia < 1 : !lotta && gia < UGUALI && m < DA_VICINO + (accesi.has(id) ? 1.5 : 0);
     if (vede) { uguali.set(n.e.nome, gia + 1); return speciale ? 'tutto' : 'nome'; } return lotta ? 'barra' : 'niente';
   }
+  let nomiOra: Scritto[] = [];
   return {
     q,
     misura(w: number, h: number, dpr: number) { d = Math.min(2, Math.max(1, dpr)); W = w; H = h; q.width = Math.round(w * d); q.height = Math.round(h * d); pronte.clear(); },
     vieta(r: DOMRect[]) { vietati = r; }, fumetti(f: [IdEntita, number[]][]) { parole = f; },
     /** dove è finito il nome di qualcuno: x, y, largo, alto */ cima: (id: IdEntita) => cime.get(id),
+    /** un segno largo g messo in (a, b) copre il nome di qualcun altro? margine: quanto spazio in più si vuole attorno */ copreNomi: (id: IdEntita, a: number, b: number, g: number, margine = -2) => nomiOra.some((r) => r[4] !== id && a - margine < r[0] + r[2] && a + g + margine > r[0] && b - margine < r[1] + r[3] && b + g + margine > r[1]),
     evento(e: Evento) {
       if (e.t !== 'colpo' || !cx.imp.danni) return;
       const stile: Stile = e.tipo === 'mancato' ? 'mancato' : e.tipo === 'cura' ? 'cura' : e.tipo === 'dot' ? 'dot' : e.a === cx.arch.io ? 'subito' : e.critico ? 'critico' : 'normale';
@@ -110,7 +113,7 @@ export function creaScritte(cx: Contesto) {
       const fuori = (a: number, b: number, w: number, h: number, r: readonly number[]) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1];
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero
       const libero = (a: number, b: number, w: number, h: number, fermo = false) => (!viso || fuori(a + 6, b, w - 12, h, deiNumeri === vista.bersaglio ? sopraMe! : corpoMio!)) && occupati.every((r) => fuori(a, b, w, h, r)) && parole.every(([k, r]) => k === deiNumeri || fuori(a, b, w, h, r)) && riservati.every((r) => fuori(a, b, w, h, r)) && (fermo || altri.every((r) => (r[0] && r[0] === deiNumeri) || fuori(a, b, w, h, r.slice(1))));
-      const nomiQui: [number, number, number, number, IdEntita][] = []; cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
+      const nomiQui: Scritto[] = (nomiOra = []); cime.clear(); if (posto.size > 300 || sgombri.size > 300) { posto.clear(); sgombri.clear(); }
       { const quali = cx.nomiTutti ? 'tutti' : cx.imp.nomi, /** docs/17.8: di chi non si legge il nome; resta la barra di chi si sta colpendo */ muto = (id: IdEntita, n: Ente) => quali !== 'tutti' && id !== vista.bersaglio && (quali === 'bersaglio' || Math.hypot(n.x - io.x, n.z - io.z) > DA_VICINO + (scritti.has(id) ? RESTA : 0));
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
@@ -184,7 +187,7 @@ export function creaScritte(cx: Contesto) {
       }
       // ultimo controllo: chi si muove o gira la visuale può portare un numero sopra un nome. Il numero gli passa di fianco o sopra; se non c'è posto, se ne va: un nome non si copre mai
       for (const n of numeri) if (n.s && (!n.crit || n.t > n.durata * 0.65) && n.t < n.durata) {   // un critico si fa da parte solo quando sta già svanendo
-        if (n.t > 0 && numeri.some((q) => q !== n && q.s && q.t < n.t && Math.abs(q.x - n.x) < (q.s.w + n.s!.w) * 0.36 && Math.abs(q.y - n.y) < (q.s.h + n.s!.h) * 0.3)) n.t = Math.max(n.t, n.durata * 0.9); // due numeri finiti uno sull'altro (chi cade li porta giù con sé): resta il più nuovo
+        if (n.t > 0 && numeri.some((q) => q !== n && q.s && (q.t < n.t || (q.t === n.t && (q.subito !== n.subito ? q.subito : numeri.indexOf(q) < numeri.indexOf(n)))) && Math.abs(q.x - n.x) < (q.s.w + n.s!.w) * 0.36 && Math.abs(q.y - n.y) < (q.s.h + n.s!.h) * 0.3)) n.t = Math.max(n.t, n.durata * 0.9); // due numeri finiti uno sull'altro (chi cade li porta giù con sé): resta il più nuovo; se sono nati insieme, quello che ho subito io
         if (n.crit) continue;
         const w = n.s.w * n.k * 0.86, h = n.s.h * n.k * 0.66, tocca = (r: readonly number[], u: number, v: number) => !fuori(u - w / 2, v - h / 2, w, h, r); const sotto = nomiQui.find((r) => tocca(r, n.x, n.y)); if (!sotto) continue;
         const [a, b, l, m] = sotto, vie = [[n.x, b - h / 2 - 1], [a + l + w / 2 + 1, n.y], [a - w / 2 - 1, n.y], [n.x, b + m + h / 2 + 1]].map(([u, v]) => [u, v, Math.hypot(u - n.x, v - n.y)]).filter(([u, v, quanto]) => quanto < 46 && !nomiQui.some((r) => tocca(r, u, v)) && !numeri.some((q) => q !== n && q.s && Math.abs(q.x - u) < (q.s.w * 0.84 + w) / 2 && Math.abs(q.y - v) < (q.s.h * 0.72 + h) / 2)).sort((p, q) => p[2] - q[2]);

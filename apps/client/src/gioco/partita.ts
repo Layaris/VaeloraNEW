@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Comando, Evento, IdEntita, SchedaEntita, StatoGiocatore, Trasporto } from '@vaelora/protocol';
 import type { Audio3D, Interfaccia, VistaMondo } from '../contratti.ts';
 import type { Regista } from './regista.ts';
+import type { Famigli } from './famigli.ts';
 
 const FERMANO = new Set(['stordimento', 'caduta', 'barcollamento', 'blocco']);
 export interface Io { x: number; y: number; z: number; dir: number }
@@ -11,7 +12,7 @@ export interface Bersaglio { id: IdEntita; dir: number; distanza: number; raggio
 
 export class Partita {
   /** arma e armatura del proprio eroe, come le vede il server */ aspettoMio: SchedaEntita['aspetto'];
-  io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null;
+  io: IdEntita = -1; stato: StatoGiocatore | null = null; morto = false; combattimentoFino = -9; interfaccia: Interfaccia | null = null; audio: Audio3D | null = null; /** le bestiole di chi si vede */ famigli: Famigli | null = null;
   meta: { x: number; z: number } | null = null; private n = 0; private ultimo = { t: -9, dx: 0, dz: 0 }; private detto = { x: 1e9, z: 1e9 }; private t = 0; private lento = new Map<string, number>(); private nuovo = false; private p = new THREE.Vector3(); private mandato: IdEntita | null = null;
   constructor(readonly filo: Trasporto, readonly regista: Regista, private dove: Io, private aiuti: { arriva(x: number, z: number, dir: number): void; intervallo(sec: number): void; effetto?(id: string, attivo: boolean): void; /** arma e armatura del proprio eroe, ogni volta che cambiano */ aspetto?(s: SchedaEntita): void; /** sale o scende dalla sella */ monta?(id: 'sale' | 'scende', durata: number): void; /** pesca, scavo, raccolta: null = ha smesso */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void; cade(): void; siRialza(): void }) { filo.allaRicezione((e) => this.evento(e)); }
 
@@ -28,7 +29,7 @@ export class Partita {
     else if (e.t === 'effetto' && e.su === this.io) { this.aiuti.effetto?.(e.id, e.attivo); if (e.attivo) this.lento.set(e.id, this.t + e.durata); else this.lento.delete(e.id); }
     else if (e.t === 'caduto' && e.chi === this.io) { this.morto = true; this.meta = null; this.aiuti.cade(); }
     else if (e.t === 'rialzato' && e.chi === this.io) { this.morto = false; this.aiuti.arriva(e.x, e.z, this.dove.dir); this.aiuti.siRialza(); }
-    this.regista.evento(e);
+    this.regista.evento(e); this.famigli?.evento(e);
     const chi = 'a' in e && typeof e.a === 'number' ? e.a : 'chi' in e && typeof e.chi === 'number' ? e.chi : 'su' in e ? e.su : undefined;
     this.audio?.evento(e, chi === undefined || chi === this.io ? undefined : this.regista.attori.get(chi)); this.interfaccia?.evento(e);
   }
@@ -63,7 +64,7 @@ export class Partita {
     if (this.stato && !this.morto && !muove.inScatto && (muove.salta || (t - u.t >= 0.1 && (cambia || (!fermo && t - u.t >= 0.4))))) { this.ultimo = { t, dx: muove.dx, dz: muove.dz }; this.invia({ t: 'muovi', n: ++this.n, dx: muove.dx, dz: muove.dz, x: this.dove.x, z: this.dove.z, ...(muove.salta && { salto: true }) }); }
     // passi avanti dei colpi: la simulazione li viene a sapere anche se i tasti di movimento sono fermi, così non corregge mai di colpo
     else if (this.stato && !this.morto && fermo && !muove.inScatto && t - u.t >= 0.25 && Math.hypot(this.dove.x - this.detto.x, this.dove.z - this.detto.z) > 0.12) { u.t = t; this.detto.x = this.dove.x; this.detto.z = this.dove.z; this.invia({ t: 'muovi', n: ++this.n, dx: 0, dz: 0, x: this.dove.x, z: this.dove.z }); }
-    this.regista.aggiorna(dt, t, camera.position); this.audio?.ambiente(luogo.suono); this.audio?.aggiorna(dt, { x: this.dove.x, y: this.dove.y + 1.6, z: this.dove.z, dir: giro }, t < this.combattimentoFino);
+    this.regista.aggiorna(dt, t, camera.position); this.famigli?.aggiorna(dt, t, camera.position); this.audio?.ambiente(luogo.suono); this.audio?.aggiorna(dt, { x: this.dove.x, y: this.dove.y + 1.6, z: this.dove.z, dir: giro }, t < this.combattimentoFino);
     this.camera = camera; if (!this.interfaccia) return; const v = this.vista; v.io.x = this.dove.x; v.io.z = this.dove.z; v.io.dir = this.dove.dir; v.io.dirCamera = giro; v.bersaglio = this.regista.bersaglio; v.luogo = luogo.nome;
     this.interfaccia.aggiorna(dt, v);
   }

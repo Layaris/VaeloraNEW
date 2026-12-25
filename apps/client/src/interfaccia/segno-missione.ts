@@ -29,7 +29,7 @@ export function creaSegnoMissione(cx: Contesto) {
   if (!document.getElementById('stile-segno-m')) { const s = document.createElement('style'); s.id = 'stile-segno-m'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
   const suolo = el('div', 'segni-missione'), segni = new Map<string, { n: HTMLElement; tipo: string }>(); cx.radice.prepend(suolo);
   return {
-    /** cima: dove è finito il nome di qualcuno, se si legge */ aggiorna(v: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined) {
+    /** cima: dove è finito il nome di qualcuno, se si legge */ aggiorna(v: VistaMondo, pieni: DOMRect[], cima: (id: number) => readonly number[] | undefined, copreNomi: (id: number, x: number, y: number, g: number) => boolean) {
       const chi = missioniDi(cx.arch); for (const [id, s] of segni) if (chi.get(id) !== s.tipo) { s.n.remove(); segni.delete(id); } if (!chi.size) return; const visti = new Set<string>();
       for (const [id, e] of cx.arch.enti) {
         const tipo = e.e.tipo === 'png' && chi.get(e.e.modello); if (!tipo || visti.has(e.e.modello)) continue; const testa = v.sulloSchermo(id, sopraTesta(e.e)); if (!testa) continue; const p = { ...testa }, c = cima(id); visti.add(e.e.modello);
@@ -37,7 +37,7 @@ export function creaSegnoMissione(cx: Contesto) {
         // si vede da lontano: rimpicciolisce poco, e mai sotto una misura che si legge. Sta sopra il nome; se il nome non si vede, sopra la testa
         const lato = LATO * cx.u, k = Math.max(MINIMO / lato, Math.min(1, INTERO / p.distanza)), g = lato * k, su = (c ? c[1]! - 2 : p.y - g * ARIA) - g, posti: [number, number][] = [[(c ? c[0]! + c[2]! / 2 : p.x) - g / 2, Math.max(2, su)]];
         if (c) posti.push([c[0]! + c[2]!, c[1]! + c[3]! / 2 - g / 2], [c[0]! - g, c[1]! + c[3]! / 2 - g / 2]); else for (const d of [0.8, -0.8, 1.6, -1.6, 2.4, -2.4]) posti.push([posti[0]![0] + d * g, posti[0]![1]]); // se sopra c'è l'interfaccia si mette accanto al nome, o si scosta quel poco che basta
-        const dove = posti.find(([x, y]) => x > 0 && x + g < cx.radice.clientWidth && y + g < cx.radice.clientHeight && pieni.every((r) => x >= r.right || x + g <= r.x || y >= r.bottom || y + g <= r.y));
+        const buoni = posti.filter(([x, y]) => x > 0 && x + g < cx.radice.clientWidth && y + g < cx.radice.clientHeight && pieni.every((r) => x >= r.right || x + g <= r.x || y >= r.bottom || y + g <= r.y)), dove = buoni.find(([x, y]) => !copreNomi(id, x, y, g)) ?? buoni[0]; // prima dove non copre il nome di un altro
         s.n.style.visibility = dove ? 'visible' : 'hidden'; if (dove) s.n.style.transform = `translate(${Math.round(dove[0] - (lato - g) / 2)}px,${Math.round(dove[1] - (lato - g))}px) scale(${k.toFixed(2)})`;
       }
       for (const [id, s] of segni) if (!visti.has(id)) s.n.style.visibility = 'hidden';

@@ -4,7 +4,11 @@ import type { FormaPericolo, Rarita } from '@vaelora/protocol';
 import { copre, FUSIONE } from './fusione.ts';
 
 const TERRA = 'varying vec2 vP; void main(){ vP=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.25/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }';
+/** il pericolo si deve leggere anche dove il terreno è mosso (Gola): passa davanti alle gobbe basse */
+const TERRA_PERICOLO = TERRA.replace('.25/length', '.60/length');
 const N = 20;
+/** Quanto la riga scura esce dalla zona di pericolo, in metri: la zona vera finisce al filo chiaro. */
+const ORLO = 0.11;
 const RARITA: Record<Rarita, [number, number, number, number]> = { comune: [0.55, 0.52, 0.45, 0.7], fine: [0.1, 0.55, 1.4, 1.5], raro: [0.62, 0.16, 1.5, 2.6], leggendario: [1.6, 0.5, 0.05, 4.2] };
 
 export class Segnali {
@@ -13,17 +17,22 @@ export class Segnali {
   private fasci = new Map<number, THREE.Mesh>(); private geoFascio = new THREE.CylinderGeometry(0.05, 0.16, 1, 12, 1, true).translate(0, 0.5, 0); private matFascio = new Map<Rarita, THREE.ShaderMaterial>();
   constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
     // vP = metri locali: x di lato, y in avanti. forma: 0 cerchio, 1 anello, 2 cono, 3 linea
-    const frag = `varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform vec3 colore;
+    const frag = `#define ORLO ${ORLO.toFixed(2)}
+varying vec2 vP; uniform vec4 forma; uniform float p; uniform float tempo; uniform vec3 colore;
 void main(){ vec2 q=vP; float r=length(q), d, pieno; 
  if(forma.x<.5){ d=forma.y-r; pieno=r/forma.y; } else if(forma.x<1.5){ d=min(forma.y-r,r-forma.z); pieno=(r-forma.z)/(forma.y-forma.z); }
- else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-1.; pieno=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); pieno=q.y/forma.y; }
- if(d<0.) discard; float filo=smoothstep(.10,.03,d); float dentro=smoothstep(p+.02,p-.02,pieno); float fronte=smoothstep(.07,.0,abs(pieno-p)); float trama=.75+.25*sin((q.x+q.y)*9.-tempo*5.);
- float a=(filo*.95+.14+dentro*.30*trama+fronte*.45)*smoothstep(0.,.08,p); gl_FragColor=vec4(colore,min(a,1.));
+ else if(forma.x<2.5){ float a=abs(atan(q.x,q.y)); d=min(forma.y-r,(forma.z*.5-a)*r); if(a>forma.z*.5) d=-min(9.,(a-forma.z*.5)*r); pieno=r/forma.y; } else { d=min(forma.z*.5-abs(q.x),min(q.y,forma.y-q.y)); pieno=q.y/forma.y; }
+ if(d<-ORLO) discard; 
+ // il bordo si legge su ogni terreno anche senza colori: un filo chiarissimo tra due righe scure. Dentro, il rosso si riempie dalla base fino all'orlo
+ float af=fwidth(d)+.004, fuori=1.-smoothstep(ORLO-af,ORLO,-d); float chiaro=smoothstep(-.012-af,-.012+af,d)*(1.-smoothstep(.085-af,.085+af,d)); float scuro=max(step(d,0.)*fuori,(1.-smoothstep(.09,.24,d))*step(0.,d))*(1.-chiaro);
+ float pieni=smoothstep(p+.015,p-.015,pieno); float fronte=smoothstep(.055,.0,abs(pieno-p))*step(0.,d); float trama=smoothstep(.36,.5,abs(fract((q.x+q.y)*1.15-tempo*.55)-.5));
+ vec3 col=mix(vec3(.42,.012,.006),colore,.25+.45*pieni+.30*trama*pieni); float a=(.20+pieni*(.30+.20*trama))*step(0.,d); col=mix(col,vec3(1.9,.62,.16),fronte); a=max(a,fronte*.85);
+ col=mix(col,vec3(.012,.004,.004),scuro*.92); a=max(a,scuro*.74); col=mix(col,vec3(1.30,1.16,.92),chiaro); a=max(a,chiaro); a*=smoothstep(0.,.08,p); gl_FragColor=vec4(col,min(a,1.));
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- ${copre(0.85)} }`;
+ ${copre(0.96)} }`;
     for (let i = 0; i < 12; i++) {
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, N, N), new THREE.ShaderMaterial({ vertexShader: TERRA_PERICOLO, fragmentShader: frag, uniforms: { forma: { value: new THREE.Vector4() }, p: { value: 0 }, tempo: this.tempo, colore: { value: new THREE.Color(1.5, 0.16, 0.03) } }, ...FUSIONE }));
       mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 20; scena.add(mesh); this.pericoli.push({ mesh, id: -1, da: 0, durata: 1, libero: true });
     }
     this.anello = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 12), new THREE.ShaderMaterial({ vertexShader: TERRA, uniforms: { tempo: this.tempo, colore: { value: new THREE.Color(1.3, 0.16, 0.06) } }, ...FUSIONE,
@@ -41,7 +50,7 @@ void main(){ vec2 q=vP; float r=length(q), d, pieno;
   pericolo(id: number, f: FormaPericolo, x: number, z: number, dir: number, durata: number) {
     const p = this.pericoli.find((q) => q.libero) ?? this.pericoli[0], v = p.mesh.material.uniforms.forma.value as THREE.Vector4;
     if (f.tipo === 'cerchio') v.set(0, f.raggio, 0, 0); else if (f.tipo === 'anello') v.set(1, f.raggio, f.interno, 0); else if (f.tipo === 'cono') v.set(2, f.raggio, f.angolo, 0); else v.set(3, f.lunghezza, f.larghezza, 0);
-    if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2, f.larghezza / 2, 0, f.lunghezza); else this.adagia(p.mesh, x, z, dir, -f.raggio, f.raggio, -f.raggio, f.raggio);
+    if (f.tipo === 'linea') this.adagia(p.mesh, x, z, dir, -f.larghezza / 2 - ORLO, f.larghezza / 2 + ORLO, -ORLO, f.lunghezza + ORLO); else this.adagia(p.mesh, x, z, dir, -f.raggio - ORLO, f.raggio + ORLO, -f.raggio - ORLO, f.raggio + ORLO);
     p.id = id; p.da = this.tempo.value; p.durata = durata; p.libero = false; p.mesh.visible = true;
   }
   /** il cerchio di luce di un duello: un filo a terra e una tenda bassa che sale e svanisce */

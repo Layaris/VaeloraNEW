@@ -12,9 +12,10 @@ const FISSI: Record<string, number> = { giocatore: 2, png: 2.05, pietra: 3.45, b
 /** quanto ogni specie è ingrandita: la stessa tabella che usa chi disegna i corpi */ let scale: Record<string, { scala?: number }> = {}, chieste = false;
 export function leggiScale() { if (chieste) return; chieste = true; fetch('/modelli/mostri/tinte.json').then((r) => r.json()).then((v) => { scale = v; }).catch(() => { chieste = false; }); }
 
+/** le cose delle missioni, misurate sui modelli; chi non c'è ha ancora la gemma d'oro sospesa della parte A */ const ALTE: Record<string, number> = { manichino: 1.86, bastone: 1.49, carro: 1.7, cassa: 0.67, ceppo: 0.62, gallina_nera: 0.6, indizio: 0.54, resina: 0.69, traccia: 0.31, biglietto: 0.63 }, GEMMA = 1.4;
 /** dove sta la scritta di chi è in piedi */
 export function sopraTesta(e: Pick<SchedaEntita, 'tipo' | 'modello'>): number {
-  if (e.tipo === 'png' && COSE[e.modello]) return 1.15; // cose per terra: il nome sta sopra il loro segno
+  if (e.tipo === 'png' && (COSE[e.modello] || ALTE[e.modello])) return (ALTE[e.modello] ?? GEMMA) + MARGINE; // il nome sta appena sopra la cosa, il suo segno sopra il nome (segni-cose.ts)
   if (e.tipo !== 'mostro') return (FISSI[e.tipo] ?? 1.85) + MARGINE; const base = MOSTRI.get(e.modello)?.modelloBase ?? '';
   return (BASI[base] ?? 1.6) * (scale[e.modello]?.scala ?? 1) + MARGINE;
 }

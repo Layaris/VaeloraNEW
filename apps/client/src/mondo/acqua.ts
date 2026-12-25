@@ -1,24 +1,25 @@
 // Il ruscello: un nastro che conosce la profondità vera, la pendenza e i sassi. Trasparente a riva, verde in mezzo, bianco dove corre e dove tocca qualcosa.
 import * as THREE from 'three';
-import { altezzaTerreno, centroRuscello, dalLago, FANGO, LAGO, NATURA_LUMERIA, quotaFango, quotaRuscello, RUSCELLO } from '@vaelora/mappe';
+import { acquaRotta, altezzaTerreno, centroRuscello, dalLago, FANGO, LAGO, NATURA_LUMERIA, quotaFango, quotaRuscello, RUSCELLO, ruscelloRipido } from '@vaelora/mappe';
+import { punto, righe } from './letto.ts';
 import { GLSL_FOSCHIA, GLSL_RUMORE, uniformi } from './materiali.ts';
 import type { Qualita } from '../grafica/qualita.ts';
 
 const MEZZA = 2.9, SOTTO = 0.13;
 
 function geometria(q: Qualita): THREE.BufferGeometry {
-  const n = q === 'bassa' ? 130 : 260, w = q === 'bassa' ? 6 : 12, p: number[] = [], u: number[] = [], d: number[] = [], s: number[] = [], ix: number[] = [], L = RUSCELLO.a - RUSCELLO.da;
-  // l'acqua scende dai due colli verso il punto più basso: la corrente segue sempre la discesa
-  let foce = 0, minimo = Infinity; for (let i = 0; i <= n; i++) { const y = quotaRuscello(RUSCELLO.da + (L * i) / n); if (y < minimo) { minimo = y; foce = i; } }
-  const lung: number[] = []; for (let i = 0; i <= n; i++) { const x = RUSCELLO.da + (L * i) / n; lung.push(i ? lung[i - 1] + Math.hypot(L / n, centroRuscello(x) - centroRuscello(x - L / n)) : 0); }
+  const w = q === 'bassa' ? 6 : 12, r = righe(q, RUSCELLO.da, RUSCELLO.a, q === 'bassa' ? 1.6 : 0.8), n = r.length - 1, p: number[] = [], u: number[] = [], d: number[] = [], s: number[] = [], ix: number[] = [];
+  // l'acqua scende dai due colli verso il punto più basso: la corrente segue sempre la discesa. La lunghezza conta anche la caduta: i fili d'acqua non si stirano
+  let foce = 0, minimo = Infinity; r.forEach((x, i) => { const y = quotaRuscello(x); if (y < minimo - 1e-4) { minimo = y; foce = i; } });
+  const lung: number[] = []; r.forEach((x, i) => { const y = r[i - 1]; lung.push(i ? lung[i - 1] + Math.hypot(x - y, centroRuscello(x) - centroRuscello(y), quotaRuscello(x) - quotaRuscello(y)) : 0); });
   const sassi = NATURA_LUMERIA.massi.filter((m) => m.x > RUSCELLO.da - 4 && m.x < RUSCELLO.a + 4 && Math.abs(m.z - centroRuscello(m.x)) < MEZZA + 0.6);
   const vertice = (x: number, y: number, z: number, a: number, b: number, pend: number) => {
     p.push(x, y, z); u.push(a, b); d.push(y - altezzaTerreno(x, z), pend); let m = 3;
     for (const o of sassi) m = Math.min(m, Math.hypot(o.x - x, o.z - z) - o.s * 0.8); s.push(m);
   };
-  for (let i = 0; i <= n; i++) {
-    const x = RUSCELLO.da + (L * i) / n, z = centroRuscello(x), dz = centroRuscello(x + 0.1) - centroRuscello(x - 0.1), l = Math.hypot(0.2, dz), pend = Math.min(1, Math.abs(quotaRuscello(x + 1) - quotaRuscello(x - 1)) / 0.8);
-    for (let j = 0; j <= w; j++) { const a = ((j / w) * 2 - 1) * MEZZA; vertice(x - (dz / l) * a, quotaRuscello(x) - SOTTO, z + (0.2 / l) * a, a, -Math.abs(lung[i] - lung[foce]), pend); if (i < n && j < w) { const k = i * (w + 1) + j, h = k + w + 1; ix.push(k, k + 1, h, h, k + 1, h + 1); } }
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= w; j++) {
+    const a = ((j / w) * 2 - 1) * MEZZA, [x, z] = punto(r[i], a), t = z - centroRuscello(x), pend = ruscelloRipido(x) ? acquaRotta(x, t) : Math.min(1, Math.abs(quotaRuscello(x + 1) - quotaRuscello(x - 1)) / 0.8);
+    vertice(x, quotaRuscello(x, t) - SOTTO, z, a, -Math.abs(lung[i] - lung[foce]), pend); if (i < n && j < w) { const k = i * (w + 1) + j, h = k + w + 1; ix.push(k, k + 1, h, h, k + 1, h + 1); }
   }
   const k = p.length / 3, y = quotaFango(), anelli = 5, giri = 24;
   for (let r = 0; r <= anelli; r++) for (let i = 0; i <= giri; i++) { const a = (i / giri) * Math.PI * 2, x = FANGO.x + Math.cos(a) * r, z = FANGO.z + Math.sin(a) * r; vertice(x, y, z, x, z, -1); if (r < anelli && i < giri) { const c = k + r * (giri + 1) + i, e = c + giri + 1; ix.push(c, c + 1, e, e, c + 1, e + 1); } }
@@ -66,7 +67,7 @@ float fo=1.-exp(-max(prof-.07,0.)*3.6); vec3 fondo=mix(vec3(.030,.034,.020),vec3
       .replace('#include <opaque_fragment>', `vec3 vi=normalize(vP-uCam), rf=reflect(vi,nw); float fr=.02+.90*pow(1.-max(dot(-vi,normalize(mix(nw,vec3(0.,1.,0.),.55))),0.),5.); float cielo=smoothstep(.22,.92,rf.y+(rum(vP.xz*.35+rf.xz*1.2)-.5)*.18); vec3 spec=mix(vec3(.030,.055,.024),vec3(.135,.245,.340),cielo); if(vF.y<-1.5){ vec2 di=normalize(rf.xz+1e-4), oo=(vP.xz-vec2(-414.,0.))/vec2(57.,95.), dd=di/vec2(57.,95.); float qa=dot(dd,dd), qb=dot(oo,dd), qc=dot(oo,oo)-1., riv=(-qb+sqrt(max(qb*qb-qa*qc,0.)))/qa; vec2 sp=vP.xz+di*riv; float al=rf.y/max(length(rf.xz),.05)*riv; /* a che quota della sponda opposta arriva il riflesso */
 float gru=smoothstep(.40,.60,rum(sp*.045+vec2(71.,3.)))*.75+.25*rum(sp*.21), hb=1.+13.*gru, bos=1.-smoothstep(hb*.72,hb*1.12,al+(rum(sp*.6+al*.35)-.5)*3.5), monte=1.-smoothstep(16.,34.,al+(rum(sp*.03)-.5)*18.);
 vec2 is=vP.xz-vec2(-418.,-14.); float ti=dot(-is,di), fi=length(is+di*max(ti,0.)), ai=rf.y/max(length(rf.xz),.05)*max(ti,0.); bos=max(bos,step(0.,ti)*(1.-smoothstep(3.4,5.4,fi+max(ai-7.,0.)*.55))*(1.-smoothstep(13.,16.,ai))); /* il Pino Solo si specchia */
-spec=mix(vec3(.20,.31,.40),vec3(.10,.22,.40),smoothstep(.10,.65,rf.y)); spec=mix(spec,vec3(.115,.150,.150),monte*.75); spec=mix(spec,vec3(.020,.040,.026),bos*.90); fr=min(1.,fr*1.25+.05); } /* il lago è aperto: specchia il cielo, i colli e il bosco della riva che ha di fronte */ fr*=(1.-sch)*mix(.06,1.,smoothstep(.06,.46,prof)); fr*=mix(.35,1.,vicE); diffuseColor.a*=mix(mix(.50,.95,sch),1.,vicE); outgoingLight=mix(outgoingLight,vec3(.045,.105,.085),.45*(1.-vicE)*(1.-sch)); /* attorno alle gambe l'acqua è limpida ma sempre verde */ outgoingLight=mix(outgoingLight,spec,fr); diffuseColor.a=max(diffuseColor.a,fr*smoothstep(.0,.010,prof)*smoothstep(-.05,.40,vS)); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>`); };
+spec=mix(vec3(.20,.31,.40),vec3(.10,.22,.40),smoothstep(.10,.65,rf.y)); spec=mix(spec,vec3(.052,.078,.080),monte*.86); spec=mix(spec,vec3(.012,.027,.018),bos*.94); fr=min(1.,fr*1.25+.05); } /* il lago è aperto: specchia il cielo, i colli e il bosco della riva che ha di fronte */ fr*=(1.-sch)*mix(.06,1.,smoothstep(.06,.46,prof)); fr*=mix(.35,1.,vicE); diffuseColor.a*=mix(mix(.50,.95,sch),1.,vicE); outgoingLight=mix(outgoingLight,vec3(.045,.105,.085),.45*(1.-vicE)*(1.-sch)); /* attorno alle gambe l'acqua è limpida ma sempre verde */ outgoingLight=mix(outgoingLight,spec,fr); diffuseColor.a=max(diffuseColor.a,fr*smoothstep(.0,.010,prof)*smoothstep(-.05,.40,vS)); outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'acqua2'; const e = new THREE.Mesh(geometria(q), m); e.name = 'acqua'; e.receiveShadow = q !== 'bassa'; e.matrixAutoUpdate = false; e.renderOrder = 5;
   const l = new THREE.Mesh(geometriaLago(q), m); l.name = 'lago'; l.receiveShadow = false; l.matrixAutoUpdate = false; l.renderOrder = 5; e.add(l); return e;
 }

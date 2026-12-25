@@ -97,7 +97,7 @@ Mischia, resiste e apre la strada. Armi: spada (portata 2,6 m, danno x0,80, 2,00
 
 ### Ninja
 
-Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,50 colpi al secondo, colpo normale x0,80, abilità della Via del Pugnale x1,15), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo), spada (portata 2,6 m, danno x0,75, 1,80 colpi al secondo, colpo normale x1,25).
+Veloce, critico, da vicino o da lontano. Armi: pugnali (portata 2,2 m, danno x0,75, 2,50 colpi al secondo, colpo normale x0,85, abilità della Via del Pugnale x1,12), arco (portata 14,0 m, danno x0,91, 1,70 colpi al secondo), spada (portata 2,6 m, danno x0,75, 1,80 colpi al secondo, colpo normale x1,28).
 
 **Abilità di base (livello 2): Lama Volante**, proiettile 9 m, danno x1,5, ricarica 5 s.
 

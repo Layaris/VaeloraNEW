@@ -87,6 +87,14 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Ninja (ninja-03) | 88, approvato | |
 | 25/12/2026 | Valle grande (valle-16) | 87, approvata | lago 87, Cedrombra 88, predoni 85, Tumuli 87, Cripta 89, Gola 86, Prati 87; carta dipinta 87 |
 | 25/12/2026 | Armatura pesante (pesante-02) | 84, respinta | davanti 87, di spalle 80: schiena in rifacimento |
+| 25/12/2026 | Armatura pesante (pesante-03) | 88, approvata | drago dietro un po' scuro da lontano, teli dietro a pieghe strette, orlo a corda |
+| 25/12/2026 | Bagliore (bagliore-07) | 87, approvato, si può mostrare | da +1 a +4 davanti poco diversi; +9 di spalle più spento del +8 |
+| 25/12/2026 | Guerriera (guerriera-01) | 82, respinta | guance larghe e mento a punta, falde gonfie, dita fuori dall'elsa |
+| 25/12/2026 | Cavallo (cavallo-02) e cavaliere | 86 approvato, 81 respinto | criniera a ciocche staccate, coda rigida; scia lontana dalla lama, busto dritto al galoppo |
+| 25/12/2026 | Mestieri (mestieri-01) | 83, respinti | pesca 87; piccone 83 non tocca il minerale; raccolta 78 senza pianta |
+| 25/12/2026 | Gesti (gesti-01) | 83 | sedersi 88 e saluto 86 approvati; abbraccio 84, ballo 82, sfida 80, ballo in due 78 da rifare |
+| 25/12/2026 | Pugnali (pugnali-03), falò (falo-03), persone (paesani-18) | 88, 89, 89, approvati | copricapo dell'Allevatrice da cambiare, macchiolina viola del Minatore |
+| 25/12/2026 | Famigli | riccio 85, gufetto 87, volpe 84, lupacchiotto 82 | occhi troppo grandi per lo stile del gioco: scelta di Daniele |
 | 25/12/2026 | Suoni (92, da registrazioni CC0) | li giudica Daniele a orecchio | Claude misura forza, durata e toni, non sente |
 
 ## Misure

@@ -77,7 +77,7 @@ export function creaSociale(m: Mondo): SistemaSociale {
   /** sotto il Velo della Notte: per chi non è dei suoi non c'è, nemmeno se ne ricorda il numero (docs/21.4) */ const velato = (b: Entita, e: Entita) => m.s.combattimento.ha(b, 'velo') && b.regno !== e.regno && !m.s.gruppo.stesso(b, e);
   function osserva(e: Entita, chi: IdEntita): Esito {
     const b = m.giocatori.get(chi); if (!b || b === e || velato(b, e) || Math.hypot(b.x - e.x, b.z - e.z) > VISTA) return no('sociale.non_si_vede'); if (!accetta(b, e, 'osserva')) return no('sociale.non_si_fa_guardare');
-    const s = b.g!.stato; m.manda({ t: 'osservato', chi: b.id, nome: b.nome, classe: s.classe, corpo: s.corpo, regno: s.regno, livello: b.livello, via: s.via, fama: b.coperto ? 0 : s.fama ?? 0, ...(b.coperto && { coperto: true }), indossato: structuredClone(s.indossato) }, { solo: e.id }); return { ok: true };
+    const s = b.g!.stato; m.manda({ t: 'osservato', chi: b.id, nome: b.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: { ...s.fattezze } }), regno: s.regno, livello: b.livello, via: s.via, fama: b.coperto ? 0 : s.fama ?? 0, ...(b.coperto && { coperto: true }), indossato: structuredClone(s.indossato) }, { solo: e.id }); return { ok: true };
   }
 
   m.quando('entrato', ({ chi }) => {
