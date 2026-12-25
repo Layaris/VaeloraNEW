@@ -44,7 +44,7 @@ test('prati dei principianti: tra giocatori niente, neanche i cattivi, i regni o
   d = due({ prati: PRATO }); d.b.sim.comando(d.a.id, { t: 'duello', azione: 'proponi', chi: d.c.id, scommessa: 0 }); d.b.sim.comando(d.c.id, { t: 'duello', azione: 'accetta', chi: d.a.id }); d.b.passi(4); expect(d.puo()).toEqual([true, true]);
 });
 test('nella Valle i prati sono le radure dei mostri fino alla zona da 15, e nessuna di quelle dopo', () => {
-  const v = caricaMappa('valle_lumeria'); expect(v.principianti).toEqual(v.zone ? v.zone.filter((z) => !z.libera).map(({ x, z, raggio }) => ({ x, z, raggio })) : v.branchi.filter((b) => MOSTRI.get(b.mostro)!.zona === 'valle').map(({ x, z, raggio }) => ({ x, z, raggio }))); expect(v.principianti!.length).toBeGreaterThan(0);
+  const v = caricaMappa('valle_lumeria'); const dentro = (b: { x: number; z: number }) => v.principianti!.some((p) => Math.hypot(p.x - b.x, p.z - b.z) <= p.raggio), storti = v.branchi.filter((b) => dentro(b) !== (MOSTRI.get(b.mostro)!.zona === 'valle')).map((b) => b.mostro); expect(storti).toEqual([]); expect(v.principianti!.length).toBeGreaterThan(0);
   expect(pratiDi('valle_lumeria', [{ mostro: 'predone_bosco', x: 1, z: 1, raggio: 5 }, { mostro: 'lupo_spettrale', x: 2, z: 2, raggio: 5 }, { mostro: 'volpe_rossa', x: 3, z: 3, raggio: 5 }])).toEqual([{ x: 3, z: 3, raggio: 5 }]); expect(pratiDi('terre_confine', [{ mostro: 'volpe_rossa', x: 0, z: 0, raggio: 5 }])).toEqual([]);
 });
 test('uccidere un compagno di regno che non si difende costa Fama; se si difende no; insistere costa sempre', () => {

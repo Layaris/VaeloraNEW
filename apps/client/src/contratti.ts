@@ -34,6 +34,8 @@ export interface Interfaccia {
   readonly gruppo: StatoGruppo | null;
   /** apre una finestra dal mondo 3D: 'fabbro', 'negozio' (dati: id del negozio), 'borsa', 'personaggio', 'abilita', 'mappa', 'gruppo', 'impostazioni' */
   apri?(finestra: string, dati?: string): void;
+  /** il giocatore ha toccato o cliccato questa persona nel mondo e il personaggio l'ha raggiunta: come premere F lì davanti */
+  interagisci?(id: IdEntita): void;
 }
 /** Quello che serve quando si gioca in rete. `servizio` nasce da creaServizio (interfaccia/accesso/servizio.ts), gli altri due dal trasporto in rete. */
 export interface ReteGioco { servizio: import('./interfaccia/accesso/servizio.ts').Servizio; canale(): number | null; cambiaCanale(n: number): void }

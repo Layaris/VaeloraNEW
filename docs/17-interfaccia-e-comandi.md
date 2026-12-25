@@ -39,6 +39,8 @@ La base è l'immagine `riferimenti/daniele/villaggio-concept.png`: cornici di me
 | X | cammina o corri | Ctrl e clic su un oggetto | lo mostra in chat |
 
 Si può giocare anche tutto con il mouse (clic sul terreno per andare), come chiede chi viene dai classici.
+
+**Clic e tocco sul mondo** (`gioco/tocco-scena.ts`): clic o tocco su un nemico = lo raggiunge e lo colpisce finché cade; si smette muovendosi. Clic a terra = ci cammina, con un segno d'oro (sul telefono si cammina solo con la levetta). Clic o tocco su una persona o un oggetto = ci va, poi parla o raccoglie. Tenendo premuto: colpisce chi è a tiro, altrimenti cammina verso il puntatore. Se trova un ostacolo prova a girarci attorno, poi si ferma. Un giocatore che si può colpire ha l'anello **rosso** ai piedi.
 **Gamepad**: levette movimento e camera, A salto, B schivata, X attacco, Y interagisci, dorsali con le abilità, croce per pozioni e segnali, menu a ruota.
 
 ## 17.4 Le finestre

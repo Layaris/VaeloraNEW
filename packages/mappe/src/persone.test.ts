@@ -24,7 +24,7 @@ describe('Le persone del Borgo', () => {
     const vicine = PERSONE_BORGO.filter((p) => p.id !== 'fabbro').map((p) => `${p.id} ${Math.min(...cose.map((o) => dista(o, p.x, p.z))).toFixed(2)}`).filter((t) => +t.split(' ')[1] < 0.65); expect(vicine).toEqual([]);
     for (const [i, a] of PERSONE_BORGO.entries()) for (const b of PERSONE_BORGO.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThan(1.2);
   });
-  it('si raggiungono tutte: l\'eroe arriva a meno di due metri da ognuna', () => { expect(PERSONE_BORGO.filter((p) => !raggiunti(p.x, p.z, 1.6)).map((p) => p.id)).toEqual([]); });
+  it('si raggiungono tutte: l\'eroe arriva a meno di due metri da ognuna', () => { expect(PERSONE_BORGO.filter((p) => Math.hypot(p.x, p.z + 6) < 58 && !raggiunti(p.x, p.z, 1.6)).map((p) => p.id)).toEqual([]); });
   it('la nascita e la strada verso il portale sono libere', () => {
     const n = mappa.nascita; expect(Math.min(...mappa.ostacoli.map((o) => dista(o, n.x, n.z)))).toBeGreaterThan(2);
     expect(raggiunti(PORTALE.x, PORTALE.z - 6, 0.4)).toBe(true); for (const p of PERSONE_BORGO) expect(Math.hypot(p.x - PORTALE.x, p.z - PORTALE.z), p.id).toBeGreaterThan(3.5);

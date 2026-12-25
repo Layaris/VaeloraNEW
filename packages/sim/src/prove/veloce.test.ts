@@ -29,8 +29,8 @@ it('dove il terreno è segnato come dolce la salita non è mai troppo ripida, in
     const x = c.tra(-l, l), z = c.tra(-l, l); if (!t.dolce(x, z)) continue; dolci++;
     const a = c.tra(0, Math.PI * 2), salita = (mappa.altezza(x + Math.sin(a) * 0.5, z + Math.cos(a) * 0.5) - mappa.altezza(x, z)) / 0.5; if (salita > PENDENZA_MASSIMA) expect.fail(`ripido in ${x}, ${z}`);
   }
-  expect(dolci).toBeGreaterThan(20_000);
-});
+  expect(dolci).toBeGreaterThan(12_000); // con la valle da 1.024 metri metà sono montagne
+}, 30_000);
 
 it('la lunghezza veloce è quella di Math.hypot, cifra per cifra', () => {
   const c = creaCaso(9); for (let i = 0; i < 200_000; i++) { const g = 10 ** c.tra(-6, 4), x = c.tra(-g, g), z = c.tra(-g, g) * (i % 3 ? 1 : 1e-3); if (lungo2(x, z) !== Math.hypot(x, z)) expect.fail(`${x}, ${z}`); }

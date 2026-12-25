@@ -2,8 +2,8 @@
 
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
-**Tappa attuale**: 0 quasi chiusa, 1 iniziata (24/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: sesto voto alle abilità contro i bersagli di prova, volto del guerriero in grigio accanto all'originale, video dei passi, persone in gioco al revisore, poi unione con la parte B (`docs/PROMPT-ALTRO-CLAUDE.md`) dopo il sì di Daniele.
+**Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
+**Prossimo passo**: zone nuove, spadone, bagliore e Ninja al revisore (traguardo 90), poi cavallo, famigli, mestieri, prova con 1.000 giocatori e video finali. Alla fine lasciare a Daniele in chat il testo per la parte B (docs/32, punto 29). La pull request 1 è unita.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -66,6 +66,12 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Quindicesimo giro: movimento (passo-12) e combattimento | 94 e 90, approvati sui fotogrammi | nastri con lati dritti, lama scura |
 | 25/12/2026 | Quindicesimo giro: Borgo (borgo-15) e valle (valle-11) | 89 approvato, 84 respinta | terra e tegole; parete e muschio |
 | 25/12/2026 | Quindicesimo giro: abitanti (paesani-16) | 88, approvati | baffi di mercante e guardia |
+| 25/12/2026 | Sedicesimo giro: guerriero (guerriero-14) | 88, approvato | occhi, bocca, ginocchiere |
+| 25/12/2026 | Sedicesimo giro: Borgo (borgo-17) | 91, chiuso | |
+| 25/12/2026 | Sedicesimo giro: soldati (guardie-15) | 88, approvati | |
+| 25/12/2026 | Bagliore del Fabbro, primo e secondo giro | 79, poi 86 | il primo ignorava la bozza di Daniele; giro 4 in corso: metallo più chiaro a ogni grado |
+| 25/12/2026 | Spadone (spadone-01) | 80, respinto | mani, guardia sua, peso |
+| 25/12/2026 | Valle grande (valle-14) | 80, respinta | lago 82, Tumuli 76, Cripta 84, Cedrombra 79, Gola 78 |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |

@@ -8,7 +8,7 @@ import type { Qualita } from '../grafica/qualita.ts';
 const QUANTI: Record<Qualita, [number, number, number, number]> = { bassa: [0, 0, 0, 0], media: [19000, 20, 6, 2.0], alta: [88000, 30, 9, 1.15], ultra: [180000, 42, 10, 0.95] };
 const CASELLE = 16;
 
-export interface Erba { rete: THREE.Mesh; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
+export interface Erba { rete: THREE.Mesh; rileggi(qi: number, qj: number): void; aggiorna(fr: THREE.Frustum, g: { x: number; y: number; z: number }): void }
 
 export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Texture, lato: number): Erba | null {
   const [n, raggio, fili, largo] = QUANTI[q]; if (!n) return null;
@@ -24,26 +24,29 @@ export function creaErba(q: Qualita, pesi: THREE.DataTexture, altezze: THREE.Tex
   const C2 = CASELLE * CASELLE, per = Math.floor(n / C2), passo = raggio * 2 / CASELLE, tutti = new Float32Array(per * C2 * 4);
   for (let c = 0; c < C2; c++) for (let k = 0; k < per; k++) { const i = (c * per + k) * 4; tutti[i] = ((c % CASELLE) + r()) * passo; tutti[i + 1] = (Math.floor(c / CASELLE) + r()) * passo; tutti[i + 2] = r() * 6.283; tutti[i + 3] = r(); }
   const ist = new THREE.InstancedBufferAttribute(new Float32Array(tutti.length), 4); ist.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ist', ist); g.instanceCount = 0;
+  let prima = '';
   // dove può esserci erba: griglia grossa (4 m) ricavata dai pesi del suolo
   const N = pesi.image.width, G = 128, passoG = N / G, ce = new Uint8Array(G * G), d = pesi.image.data as Uint8Array;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4] > 70 && d[(j * N + i) * 4 + 1] < 60) ce[Math.floor(j / passoG) * G + Math.floor(i / passoG)] = 1;
-  const erbaIn = (x0: number, z0: number, l: number) => { const k = G / lato, a = Math.floor((x0 + lato / 2) * k), b = Math.floor((x0 + l + lato / 2) * k), c = Math.floor((z0 + lato / 2) * k), e = Math.floor((z0 + l + lato / 2) * k); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) if (i >= 0 && j >= 0 && i < G && j < G && ce[j * G + i]) return true; return false; };
+  /** Rilegge un quadrato della carta (ce ne sono 8 per lato). */
+  const rileggi = (qi: number, qj: number) => { const l = N / 8, g = G / 8; for (let j = 0; j < g; j++) ce.fill(0, (qj * g + j) * G + qi * g, (qj * g + j) * G + (qi + 1) * g); for (let j = qj * l; j < (qj + 1) * l; j++) for (let i = qi * l; i < (qi + 1) * l; i++) if (d[(j * N + i) * 4] > 70 && d[(j * N + i) * 4 + 1] < 60) ce[Math.floor(j / passoG) * G + Math.floor(i / passoG)] = 1; prima = ''; };
+  const giro = (v: number, n: number) => ((v % n) + n) % n; // la carta scorre con l'eroe: oltre il bordo si ricomincia dall'altra parte
+  const erbaIn = (x0: number, z0: number, l: number) => { const k = G / lato, a = Math.floor((x0 + lato / 2) * k), b = Math.floor((x0 + l + lato / 2) * k), c = Math.floor((z0 + lato / 2) * k), e = Math.floor((z0 + l + lato / 2) * k); for (let j = c; j <= e; j++) for (let i = a; i <= b; i++) if (ce[giro(j, G) * G + giro(i, G)]) return true; return false; };
 
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, uniformi, { uPesi: { value: pesi }, uAlt: { value: altezze } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ist; uniform sampler2D uPesi,uAlt; uniform vec3 uGiocatore; uniform vec3 uCam; varying vec3 vP; varying vec4 vE; varying vec2 vL; ${GLSL_VENTO}${GLSL_RUMORE}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ist; uniform sampler2D uPesi,uAlt; uniform vec3 uGiocatore; uniform vec3 uCam; varying vec3 vP; varying vec4 vE; varying vec2 vL; varying float vAn; ${GLSL_VENTO}${GLSL_RUMORE}`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
-      .replace('#include <begin_vertex>', `float R=${raggio.toFixed(1)}; vec2 c=uGiocatore.xz; vec2 q=mod(ist.xy-c,2.*R)-R; vec2 b=c+q; vec4 w=texture2D(uPesi,b/${lato.toFixed(1)}+.5); float mac=rum(b*.55)*.6+rum(b*1.9)*.4, fine=rum(b*4.3);
+      .replace('#include <begin_vertex>', `vAn=0.; float R=${raggio.toFixed(1)}; vec2 c=uGiocatore.xz; vec2 q=mod(ist.xy-c,2.*R)-R; vec2 b=c+q; vec4 w=texture2D(uPesi,b/${lato.toFixed(1)}+.5); float mac=rum(b*.55)*.6+rum(b*1.9)*.4, fine=rum(b*4.3);
 float viva=smoothstep(.14,.92,w.r+(mac-.5)*.40+(fine-.5)*.40)*step(w.g,.2); float dd=length(q)/R; float sc=(1.-smoothstep(.72,1.,dd))*(.50+.65*ist.w)*(.55+.45*viva)*(.55+.95*mac)*(1.+.75*smoothstep(.56,.84,mac)*smoothstep(.5,.9,w.r)); if(ist.w>viva) sc=0.;
-float ca=cos(ist.z),sa=sin(ist.z); float gf=smoothstep(.60,.70,rum(b*.17+9.)*.75+rum(b*.6)*.25); float fi=step(1.-.5*gf,fract(ist.w*41.7+ist.z))*step(.6,w.r)*step(.02,w.a); vL=(position.xz-vec2(.03,0.))/.0125; float al=erbaAlta(b)*smoothstep(.55,.95,w.r)*(.45+.9*fract(ist.w*17.3)); vec3 transformed=position*vec3(1.+.8*dd+.25*al,1.+3.1*al,1.+.8*dd+.25*al)*sc; transformed.xz+=normalize(position.xz+1e-4)*uv.x*uv.x*al*.15*step(uv.y,1.5); if(uv.y>1.5){ transformed=sc>0.?position*(1.1+.6*ist.w)*fi:vec3(0.); transformed.xz*=1.7+.8*dd; } transformed.xz=mat2(ca,sa,-sa,ca)*transformed.xz; transformed.xz+=b; transformed.y+=texture2D(uAlt,b/${lato.toFixed(1)}+.5).r-.012;
+float ca=cos(ist.z),sa=sin(ist.z); float gf=smoothstep(.60,.70,rum(b*.17+9.)*.75+rum(b*.6)*.25); float fi=step(1.-.5*gf,fract(ist.w*41.7+ist.z))*step(.6,w.r)*step(.02,w.a); vL=(position.xz-vec2(.03,0.))/.0125; float al=erbaAlta(b)*smoothstep(.55,.95,w.r)*(.45+.9*fract(ist.w*17.3)); vAn=antichi(b); vec3 transformed=position*vec3(1.+.8*dd+.25*al,1.+3.1*al,1.+.8*dd+.25*al)*sc; transformed.xz+=normalize(position.xz+1e-4)*uv.x*uv.x*al*.15*step(uv.y,1.5); if(uv.y>1.5){ transformed=sc>0.?position*(1.1+.6*ist.w)*fi:vec3(0.); transformed.xz*=1.7+.8*dd; } transformed.xz=mat2(ca,sa,-sa,ca)*transformed.xz; transformed.xz+=b; transformed.y+=texture2D(uAlt,b/${lato.toFixed(1)}+.5).r-.012;
 vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg)))*uv.x; transformed.xz+=normalize(vg+1e-4)*pie*.18; transformed.y-=pie*.10*(1.+al); transformed+=vento(transformed,uv.x*uv.x*(.10+.16*al)); vP=transformed; vE=vec4(uv.y>1.5?2.+floor(fract(rum(b*.09+4.)*1.9+ist.w*.25)*3.):uv.x,min(1.,fract(ist.w*7.3)*(1.-.25*al)+.62*al*step(.45,fract(ist.w*29.1))),mac,w.r);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec4 vE; varying vec2 vL; ${GLSL_FOSCHIA}`)
-      .replace('#include <map_fragment>', 'if(vE.x>1.5&&length(vL)>.42+.36*abs(cos(atan(vL.y,vL.x)*2.5))) discard; vec3 a=mix(vec3(.108,.138,.038),vec3(.205,.235,.066),vE.y); a=mix(a,vec3(.30,.27,.13),smoothstep(.84,.98,vE.y)); diffuseColor.rgb=vE.x>1.5?(vE.x<2.5?vec3(.80,.78,.70):vE.x<3.5?vec3(.80,.50,.05):vec3(.36,.24,.62)):a*(.30+.74*vE.x)*(.92-.10*vE.z); if(vE.x>1.5&&length(vL)<.22) diffuseColor.rgb=vec3(.62,.40,.05);')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec4 vE; varying vec2 vL; varying float vAn; ${GLSL_FOSCHIA}`)
+      .replace('#include <map_fragment>', 'if(vE.x>1.5&&length(vL)>.42+.36*abs(cos(atan(vL.y,vL.x)*2.5))) discard; vec3 a=mix(vec3(.108,.138,.038),vec3(.205,.235,.066),vE.y); a=mix(a,vec3(.30,.27,.13),smoothstep(.84,.98,vE.y)); a=mix(a,mix(vec3(.150,.132,.078),vec3(.265,.235,.150),vE.y),vAn*.85); diffuseColor.rgb=vE.x>1.5?(vE.x<2.5?vec3(.80,.78,.70):vE.x<3.5?vec3(.80,.50,.05):vec3(.36,.24,.62)):a*(.30+.74*vE.x)*(.92-.10*vE.z); if(vE.x>1.5&&length(vL)<.22) diffuseColor.rgb=vec3(.62,.40,.05);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>'); };
   const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.receiveShadow = true; e.matrixAutoUpdate = false; e.name = 'erba';
-  const sf = new THREE.Sphere(), viste = new Uint8Array(C2); let prima = '';
-  return { rete: e, aggiorna(fr, gio) {
+  const sf = new THREE.Sphere(), viste = new Uint8Array(C2);
+  return { rete: e, rileggi, aggiorna(fr, gio) {
     let k = 0, chiave = ''; const D = 2 * raggio;
     for (let c = 0; c < C2; c++) { // la casella può stare a cavallo del bordo del tappeto: si guarda dove cade il suo centro
       const x0 = (c % CASELLE) * passo, z0 = Math.floor(c / CASELLE) * passo, qx = ((x0 + passo / 2 - gio.x) % D + D) % D - raggio, qz = ((z0 + passo / 2 - gio.z) % D + D) % D - raggio, cx = gio.x + qx, cz = gio.z + qz;
@@ -52,6 +55,6 @@ vec2 vg=transformed.xz-uGiocatore.xz; float pie=(1.-smoothstep(.25,.75,length(vg
     if (chiave === prima) return; prima = chiave; const arr = ist.array as Float32Array;
     for (let c = 0; c < C2; c++) if (viste[c]) { // ciuffo per ciuffo: dove il suolo è terra o pietra non si manda niente
       const x0 = (c % CASELLE) * passo, z0 = Math.floor(c / CASELLE) * passo, ox = gio.x + ((x0 + passo / 2 - gio.x) % D + D) % D - raggio - passo / 2 - x0, oz = gio.z + ((z0 + passo / 2 - gio.z) % D + D) % D - raggio - passo / 2 - z0;
-      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = Math.floor((tutti[j] + ox + lato / 2) * N / lato), h = Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato); if (i < 0 || h < 0 || i >= N || h >= N) continue; const q4 = (h * N + i) * 4; if (d[q4] < 26 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
+      for (let j = c * per * 4, f = j + per * 4; j < f; j += 4) { const i = giro(Math.floor((tutti[j] + ox + lato / 2) * N / lato), N), h = giro(Math.floor((tutti[j + 1] + oz + lato / 2) * N / lato), N); const q4 = (h * N + i) * 4; if (d[q4] < 26 || d[q4 + 1] > 60) continue; arr[k * 4] = tutti[j]; arr[k * 4 + 1] = tutti[j + 1]; arr[k * 4 + 2] = tutti[j + 2]; arr[k * 4 + 3] = tutti[j + 3]; k++; } }
     ist.clearUpdateRanges(); ist.addUpdateRange(0, k * 4); ist.needsUpdate = true; g.instanceCount = k; e.visible = k > 0; } };
 }

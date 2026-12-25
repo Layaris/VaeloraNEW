@@ -28,3 +28,25 @@ L'area colpita non cambia mai con il grado (docs/03.3): in PvP non ci sono sorpr
 - Il volto e la sagoma si vedono in ogni fotogramma tranne quello dell'impatto.
 - I quattro gradi, uno accanto all'altro, si distinguono in un secondo.
 - Nessuna macchia bianca più grande della testa del personaggio (lezione CO2).
+
+## Il bagliore del Fabbro: arma e armatura da +7 a +9
+Chiesto da Daniele il 25/12/2026: "un luccichio particolare", con un disegno nostro. Il +9 è la sua bozza: `riferimenti/daniele/dettagli/variante-incandescente-fronte.png` e `-retro.png` (vedi anche docs/06 "Aspetto", docs/18 e docs/19). La prima versione, tutta riflessi oro e azzurro, l'aveva dimenticata: è stata respinta e rifatta.
+1. **Una parte ferma e una che si muove.** La parte ferma dice il grado in uno scatto qualunque, anche di spalle a 6 metri. Sopra corre il luccichio: un riflesso che percorre il metallo e poche stelle.
+2. **Una firma per grado**, da riconoscere in un secondo:
+
+| Grado | Arma, sempre accesa | Armatura, sempre accesa |
+|---|---|---|
+| +4, +5, +6 | metallo appena più lucido | uguale |
+| +7 | filo del taglio d'acciaio chiaro, poche scintille | riflesso leggero sul contorno del metallo |
+| +8 | energia argento e azzurra che scorre nel cesello, filo acceso, alone | profili e rilievi del metallo accesi d'argento azzurro |
+| +9 Solenne | campo nero, luce solo sulle incisioni e sui due fili, dalla brace all'arancio chiaro, alone, fiammelle | metallo e panni neri, fregi d'oro, fondo dei solchi e ricami di brace, orli strappati dei teli che ardono e sfumano verso l'alto, punte di luce su gomiti e ginocchia (sulle spalle si accendono da sole quando arrivano gli spallacci), contorno che respira piano |
+| +9 Umbrar | lo stesso disegno, viola e ghiaccio | lo stesso, con i fregi d'argento |
+
+3. **A +9, da fermi**, un cerchio di figure nostre si stende a terra, tenue, e sparisce al primo passo: nuvole, onde e raggi di sole in oro per Solenne, spicchi di luna e fiocchi di gelo per Umbrar. Nessuna lettera di nessun alfabeto. Mai rosso: il rosso a terra vuol dire pericolo.
+4. **Volto, capelli e pelle restano com'erano.** Arde il fondo dei solchi, le creste restano metallo. Niente bianchi bruciati: chi è molto acceso si ferma e tiene la sua tinta.
+5. **Più la lama corre, più l'alone si fa sottile**: nei colpi comanda la scia dell'abilità.
+6. **L'abilità vince sulla lama, non sull'armatura.** Quando un'abilità accende la lama o il corpo, il bagliore della lama le lascia il posto; quello dell'armatura resta almeno al 70%. Certe abilità possono restare accese sempre: se spegnessero anche l'armatura, il premio del Fabbro non si vedrebbe mai. I due numeri sono in `SOTTO_ABILITA`.
+7. **Quando il grado sale** parte un lampo di meno di un secondo; quando scende il bagliore cambia e basta.
+8. **Costa poco.** Riflesso, brace e orli stanno nel materiale che c'è già; stelle, aloni, punte, fiammelle e rune di tutti sono un disegno solo. Da 15 metri cala, a 25 è spento. In qualità bassa restano il materiale e pochissime stelle.
+
+Tutti i numeri sono in una tabella sola in cima a `apps/client/src/effetti/potenziamento.ts` (`GRADI`, `TINTE`, `RUNE`, `QUANTE`). Per provarlo: `?piuArma=9&piuArmatura=8`, anche con `&regno=umbrar`.
