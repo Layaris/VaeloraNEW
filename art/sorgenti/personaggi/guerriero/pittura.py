@@ -59,7 +59,7 @@ def segni_volto():
     def foglio(): return Foglio(int(H * PX_V), int(W * PX_V), PX_V, 2)
     P = lambda x, z: (x + W / 2, z0 - z)
     rs = np.random.RandomState(4); f = foglio(); m = foglio(); cu = scultura.curva2
-    asse = cu([(.0116, 1.7538), (.026, 1.7578), (.040, 1.7628), (.0500, 1.7652), (.0592, 1.7640)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .45, .72, 1], [.0018, .0033, .0039, .0031, .0008])
+    asse = cu([(.0116, 1.7538), (.026, 1.7578), (.040, 1.7628), (.0500, 1.7652), (.0592, 1.7640)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .45, .72, 1], [.0021, .0038, .0045, .0035, .0009])
     for s in (-1, 1):
         g = np.vstack([asse + np.stack([0 * sp, sp], 1), (asse - np.stack([0 * sp, sp], 1))[::-1]]); m.area([P(s * x, z) for x, z in g])
         for _ in range(560):
@@ -92,7 +92,7 @@ def d_volto(r):
     sm, om = sotto_mandibola(x, y, z); lm = liscio(.0, -.035, y) * liscio(.080, .068, ax)
     O(.34, om); S(.13, lm * np.exp(-((sm + .0060) / .0036) ** 2) * liscio(.018, .030, ax))
     # la piega vera della bocca, misurata sulla rete con un raggio da davanti: i due labbri si dipingono da lì
-    zc = interp(ax, [0, .004, .008, .012, .016, .023, .028], [1.6658, 1.6662, 1.6667, 1.6672, 1.6674, 1.6677, 1.6672]); hu = interp(ax, [0, .005, .012, .020, .0275], [.0068, .0082, .0068, .0038, .0006]); hl = .0114 * np.clip(1 - (ax / .0275) ** 2, 0, 1) ** .75; sopra = z > zc
+    zc = interp(ax, [0, .004, .008, .012, .016, .023, .028], [1.6658, 1.6662, 1.6667, 1.6672, 1.6674, 1.6677, 1.6672]); hu = interp(ax, [0, .005, .012, .020, .0275], [.0068, .0082, .0068, .0038, .0006]); hl = .0108 * np.clip(1 - (ax / .0262) ** 2, 0, 1) ** 1.05; sopra = z > zc
     S(.08, av * (.6 * np.exp(-((ax - .0052) / .0016) ** 2 - ((z - 1.6785) / .0032) ** 2) + .8 * np.exp(-((z - zc - hu - .0006) / .0009) ** 2) * liscio(.022, .012, ax))); O(.18, av * .6 * G(0, .0028, 1.6775, .0050))      # solco sopra il labbro e bordo chiaro
     O(.46, av * np.exp(-((z - zc) / .0009) ** 2) * liscio(.030, .022, ax)); S(.18, av * .8 * np.exp(-((z - zc + .0048) / .0018) ** 2 - ((ax - .005) / .0085) ** 2))
     s = leggi_segni(x, z); f = av
