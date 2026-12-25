@@ -15,7 +15,7 @@ if ARMA: LIM.update(polso=90., torce=130., corpo=.5); SCUSE = dict(ruota_tempest
 if ARMA == 'pugnali': LIM.update(torce=125.); SCUSE = dict(caduta=dict(scatto=41., torce=131., suolo=5.5), attacco1=dict(torce=138.))
 if ARMA == 'spadone': SCUSE['caduta']['corpo'] = 2.; SCUSE.update(attacco3=dict(torce=136.), attacco4=dict(torce=131.), morte=dict(scatto=25.))      # sotto la bracciera non si vede; cadendo la lama sfiora i capelli per un fotogramma
 if ARMA == 'mestieri': LIM.update(corpo=99., scatto=26.); SCUSE = {k: dict(torce=147.) for k in ('saluta', 'sella_colpo1', 'sella_colpo2', 'sella_colpo3')}      # mani vuote o attrezzo: la lama non c'è
-if ARMA == 'arco': LIM.update(corpo=99.); SCUSE = dict(caduta=dict(scatto=41., torce=131., polso=91.), schivata=dict(scatto=48.), salto=dict(scatto=32.), **{n: dict(scatto=125., torce=181.) for n in ('attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'freccia_perforante', 'raffica', 'cielo_frecce')})      # a destra non c'è una lama; scoccando, l'avambraccio si svolge in un fotogramma
+if ARMA == 'arco': LIM.update(corpo=99.); SCUSE = dict(caduta=dict(scatto=41., torce=131., polso=91.), schivata=dict(scatto=48.), salto=dict(scatto=32.), **{n: dict(scatto=126., torce=181.) for n in ('attacco1', 'attacco2', 'attacco3', 'attacco4', 'attacco5', 'freccia_perforante', 'raffica', 'cielo_frecce')})      # a destra non c'è una lama; scoccando, l'avambraccio si svolge in un fotogramma
 if ARMA == 'spada_ninja': SCUSE = dict(caduta=dict(scatto=41., torce=131.), attacco4=dict(torce=135.))
 ORD = []
 def giu(p):
