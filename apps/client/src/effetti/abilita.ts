@@ -28,7 +28,7 @@ export const coloriBase = (classe?: string) => DELLA_CLASSE[classe ?? ''] ?? ([C
 
 /** il corpo che riceve l'effetto: posizione viva e altezza */
 export interface Mira { readonly x: number; readonly y: number; readonly z: number; readonly alto: number }
-export interface Autore { /** la classe: dà il colore ai colpi normali. Se manca è l'oro del Guerriero */ readonly classe?: string; /** tutti quelli a tiro, dal più vicino */ tutti?: (raggio: number, arco: number) => Mira[]; /** chi sta davanti a chi attacca, se c'è: l'effetto cade su di lui */ mira?: (raggio: number, arco: number) => Mira | null; pos: THREE.Vector3; dir: number; petto: () => THREE.Vector3; /** la fiamma e le copie di luce addosso, se ci sono */ energia?: EnergiaCorpo; /** mostra o nasconde il corpo: il Passo d'Ombra */ corpo?: (visibile: boolean) => void; /** vero per il proprio eroe: la scia nasce dalla lama vera */ mio?: boolean; /** grado dell'abilità, 0..4 (nessuno, C, B, A, S) */ grado?: (id: string) => number }
+export interface Autore { /** la classe: dà il colore ai colpi normali. Se manca è l'oro del Guerriero */ readonly classe?: string; /** l'arma in mano (id del catalogo): la Sciamana colpisce da lontano, col vento o col suono */ readonly arma?: string; /** tutti quelli a tiro, dal più vicino */ tutti?: (raggio: number, arco: number) => Mira[]; /** chi sta davanti a chi attacca, se c'è: l'effetto cade su di lui */ mira?: (raggio: number, arco: number) => Mira | null; pos: THREE.Vector3; dir: number; petto: () => THREE.Vector3; /** la fiamma e le copie di luce addosso, se ci sono */ energia?: EnergiaCorpo; /** mostra o nasconde il corpo: il Passo d'Ombra */ corpo?: (visibile: boolean) => void; /** vero per il proprio eroe: la scia nasce dalla lama vera */ mio?: boolean; /** grado dell'abilità, 0..4 (nessuno, C, B, A, S) */ grado?: (id: string) => number }
 export interface Regia { scuoti(f: number): void; ferma(sec: number): void; lampo(x: number, y: number, z: number, colore: THREE.Color, forza: number, durata: number): void }
 
 /** segni a terra: punte, 0 petalo..1 lama, avvitamento, metà apertura. Solo dove il disegno È l'abilità; la forma ricalca l'area vera (docs/26, lezione sugli ornamenti) */
@@ -161,7 +161,7 @@ export class Effetti {
 
   // ---------------------------------------------------------------- colpi di base: leggeri, poi il finale pesa
   fendente(a: Autore, n: number, durata: number) {
-    const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
+    const forte = n === 3 || n === 5, [chiaro, scuro] = coloriBase(a.classe); this.tinta(a, chiaro, scuro, forte ? 1.25 : 1, forte ? 0.34 : 0.26, forte ? 1.42 : 1.18); if (a.classe === 'sciamana') return this.sciamana.base(a, n, durata); if (n === 4) { const s = a.mio ? this.scia : this.nastri.get(a)?.scia; if (s) s.stretta = 0.42; }
     const rolla = [0.32, Math.PI - 0.28, 1.15, 0.12, Math.PI / 2][n - 1] ?? 0; if (n === 5) this.tra(durata * 0.45, () => { if (this.lunga(a)) this.conficca(a); });
     if (!a.mio && !this.nastri.has(a)) this.tra(durata * 0.28, () => this.mezzaluna(a, 2.2, 0.28, chiaro, scuro, rolla));
     this.tra(durata * 0.4, () => {

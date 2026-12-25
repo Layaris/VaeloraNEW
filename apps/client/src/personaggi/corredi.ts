@@ -61,7 +61,7 @@ export function monta(scena: THREE.Object3D, animazioni: THREE.AnimationClip[], 
   scena.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const l = /_l([12])$/.exec(m.name); forme[l ? +l[1] : 0] = m.geometry; if (l) via.push(m); }); for (const o of via) o.removeFromParent();
   rifinisci(scena); if (nome === 'pugnali') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, coppia: true, piatto: [0, 0, 0, 0], tocca: /^(caduta|morte)$/ };
   // il ventaglio aperto mostra sempre la faccia: gira nella presa a riposo e al passo quanto serve perché da dietro non si veda di taglio
-  if (nome === 'ventaglio' || nome === 'campana') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: nome === 'campana' ? [0, 0, 0, 0] : [0.4, 0.4, 0.8, 0.5], tocca: /^(caduta|morte)$/ };
+  if (nome === 'ventaglio' || nome === 'campana') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, scorre: nome === 'campana' ? 0.1 : 0, piatto: nome === 'campana' ? [0, 0, 0, 0] : [0.4, 0.4, 0.8, 0.5], tocca: /^(caduta|morte)$/ };
   if (nome === 'spada_luna') return { nome, arma: scena, clip: dividi(animazioni), mosse, forme, piatto: [0.52, 0.52, 0, 1.2], tocca: /^(balzo_infernale|attacco5|caduta|morte)$/ };
   scena.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.roughness *= SATINATO; m.envMapIntensity = 0.8; } }); return { nome: 'spadone', arma: scena, clip: dividi(animazioni), mosse, forme, elsa: 0.195, scorre: 0.004, piatto: [SDRAIATO, SDRAIATO, SDRAIATO, IN_GUARDIA], tocca: /^(attacco5|fendente_sole|spirito_indomito|caduta|morte)$/ };
 }
