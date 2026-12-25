@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import type { Autore, Mira } from './abilita.ts';
 import type { Forme, OpzForma } from './forme.ts';
 import { BRACE, CURVA, FILO, FOGLIA, LAMA, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
-import { REGNO, VESTI } from './grado.ts';
+import { Arte, caso, DEL_GRADO, ORLO } from './arte.ts';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** il verde e il blu restano loro a ogni grado: dicono la Via. L'argento prende il colore del grado (grado.ts) */
-export const TINTE_NINJA = { acqua: C(0.06, 1.05, 0.85), acquaScura: C(0.01, 0.3, 0.34), argento: C(0.85, 1, 1.1), notte: C(0.1, 0.28, 1.35), notteScura: C(0.015, 0.04, 0.4), fumo: C(0.035, 0.075, 0.095), vapore: C(0.03, 0.42, 0.36), fumoNotte: C(0.03, 0.045, 0.1) };
-const T = TINTE_NINJA, caso = (a: number, b: number) => a + Math.random() * (b - a);
+export const TINTE_NINJA = { acqua: C(0.06, 1.05, 0.85), acquaScura: C(0.01, 0.3, 0.34), argento: DEL_GRADO, notte: C(0.1, 0.28, 1.35), notteScura: C(0.015, 0.04, 0.4), fumo: C(0.035, 0.075, 0.095), vapore: C(0.03, 0.42, 0.36), fumoNotte: C(0.03, 0.045, 0.1) };
+const T = TINTE_NINJA;
 /** secondi dall'inizio della mossa: quando cade il primo colpo, e ogni quanto gli altri */
 export const TEMPI_NINJA = { lame_gemelle: [0.25, 0.1], passo_ombra: [0.2, 0], pioggia_lame: [0.3, 0.1], lama_volante: [0.25, 0], freccia_perforante: [0.35, 0], raffica: [0.3, 0.05], cielo_frecce: [0.45, 0.5], potenziamento: [0.35, 0] } as const;
 /** quando il corpo non si vede, nel Passo d'Ombra */ export const SPARISCE = 0.06, RIAPPARE = 0.28; /** quanto si può aspettare in più un server lento */ const ATTESA = 0.2;
@@ -21,47 +21,14 @@ export const DEL_NINJA = new Set(['lame_gemelle', 'passo_ombra', 'pioggia_lame',
 
 /** il colore del colpo che arriva, per le abilità del Ninja: verde acqua il pugnale, blu notte l'arco. null = non è sua */
 export const delNinja = (id: string | undefined) => (!id || !DEL_NINJA.has(id) ? null : /freccia|raffica/.test(id) || id === 'cielo_frecce' ? T.notte : T.acqua);
-/** quello che il motore degli effetti presta: le sue forme, le sue particelle, la sua coda col grado giusto */
-export interface Attrezzi {
-  forme: Forme; particelle: Particelle; grado(): number; tra(sec: number, fa: () => void): void; altezza(x: number, z: number): number; sul(a: Autore, d: number, raggio: number, arco: number): Mira;
-  nuvola(x: number, z: number, quanti: number, forza: number, grande: number): void; scintille(x: number, y: number, z: number, dir: number, quanti: number, colore: THREE.Color, apertura: number, forza: number): void;
-  tinta(a: Autore, c: THREE.Color, c2: THREE.Color, forza: number, durata: number): void; lampo(x: number, y: number, z: number, c: THREE.Color, forza: number, durata: number): void; scuoti(f: number): void; /** la destra dello schermo */ destra: THREE.Vector3;
-}
-/** quanto cresce tutto col grado: base, C, B, A, S */ const CRESCE = [0.95, 0.94, 1.05, 1.2, 1.38];
-/** segnaposto: al quarto grado è il secondo colore del regno, agli altri è come l'argento. Solo per gli orli più esterni */ const ORLO = new THREE.Color();
-const giu = new THREE.Vector3(), qui = new THREE.Vector3(), tono = new THREE.Color();
+const giu = new THREE.Vector3(), qui = new THREE.Vector3();
 
-export class ArteNinja {
+export class ArteNinja extends Arte {
   private t = 0; private sotto: { a: Autore; da: number; a_: number }[] = []; private gocce = 0; private veleno: Autore | null = null; private punta?: THREE.Vector3; private base?: THREE.Vector3; private altra: { punta: THREE.Object3D; base: THREE.Object3D } | null = null; private svapora = 0;
-  constructor(private k: Attrezzi) {}
-  /** l'argento diventa il colore del grado: bronzo, argento, oro; al quarto il primo colore del regno, col secondo solo sugli orli */
-  private tinge(c: THREE.Color) { const g = this.k.grado(); if (c !== T.argento && c !== ORLO) return c; if (!g) return T.argento; if (g >= 4) { if (c === ORLO) return tono.copy(REGNO.due.value).multiplyScalar(0.4); /* l'orlo resta sotto */ tono.copy(REGNO.uno.value).multiplyScalar(0.6); if (tono.r > tono.b * 2) { tono.g += 0.012; tono.b *= 0.3; } /* rosso profondo: sopra il blu notte e sulla sabbia non deve virare al rosa */ return tono; } return tono.copy(VESTI[g].tono).multiplyScalar(g === 1 ? 1.5 : 1); }
-  private get cresce() { return CRESCE[this.k.grado()]; } /** per quello che cade addosso al bersaglio: cresce meno, così il nemico si vede */ private get addosso() { return 1 + (this.cresce - 1) * 0.3; }
-  /** quante particelle: meno dove la qualità è bassa */ private quanti(n: number) { return Math.max(1, Math.round(n * Math.min(1, 0.35 + this.k.particelle.massimo / 1400))); }
-  /** una riga di luce. lunga = metri di coda; ferma: resta dov'è e si spegne da dietro */
-  private filo(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, c: THREE.Color, grande: number, lunga: number, ferma = false, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: this.tinge(c), tipo: FILO, grandezza: grande, giro: ferma ? -lunga : lunga, ritardo }); }
-  /** scia piena: sotto larga col colore della Via, sopra il colore del grado */
-  private fascio(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, c: THREE.Color, grande: number, lunga: number, ferma = false, ritardo = 0) { this.filo(x, y, z, vx, vy, vz, durata, c, grande, lunga, ferma, ritardo); this.filo(x, y, z, vx, vy, vz, durata, T.argento, grande * 0.5, lunga * 0.4, ferma, ritardo); /* il colore del grado sta solo verso la punta: la coda è della Via */ }
   /** una freccia: coda sottile e lunghissima della Via, una punta corta del grado, una perla di luce in cima */
   private freccia(x: number, y: number, z: number, vx: number, vy: number, vz: number, durata: number, lunga: number, ritardo = 0, grande = 1) { const r = 0.7 + this.cresce * 0.3; this.filo(x, y, z, vx, vy, vz, durata, T.notte, 0.068 * r * grande, lunga, false, ritardo); this.filo(x, y, z, vx, vy, vz, durata, T.argento, 0.036 * r * grande, Math.min(2.4, lunga * 0.32), false, ritardo); this.k.particelle.nasce({ x, y, z, vx, vy, vz, durata, colore: T.notte, tipo: BRACE, grandezza: 0.15 * r * grande, ritardo }); }
   /** cerchi e soffi: al quarto grado restano del colore della Via. Il rosso vicino a terra vuol dire pericolo, e un effetto amico non lo usa mai */
   private cerchio(f: 'orbita' | 'soffio', o: OpzForma) { const F = this.k.forme, g = F.grado; if (this.k.grado() >= 4) { F.grado = 0; if (o.colore === T.argento) o.colore = o.colore2 === T.notteScura ? T.notte : T.acqua; } F.nasce(f, o); F.grado = g; }
-  /** luce addosso col colore della Via a ogni grado */
-  private addossoVia(a: Autore, fa: (e: NonNullable<Autore['energia']>) => void) { const e = a.energia; if (!e) return; const g = e.grado; if (g >= 4) e.grado = 0; fa(e); e.grado = g; }
-  /** vero se lì, fra chi guarda e il corpo, una riga coprirebbe il Ninja */
-  private davanti(dx: number, dz: number) { const D = this.k.destra; return dz * D.x - dx * D.z > 0 && Math.abs(dx * D.x + dz * D.z) < 0.62; }
-  /** un taglio curvo, girato verso chi guarda. giro = inclinazione sullo schermo. L'orlo di sotto è della Via, quello sopra del grado */
-  private taglio(x: number, y: number, z: number, grande: number, giro: number, durata: number, c: THREE.Color, ritardo = 0) { this.k.particelle.nasce({ x, y, z, vx: 0, vy: 0, vz: 0, durata, colore: this.tinge(c), tipo: CURVA, grandezza: grande, giro, ritardo }); }
-  private tagli(x: number, y: number, z: number, grande: number, giro: number, durata: number, c: THREE.Color, ritardo = 0, orlo = true) { const g = this.k.grado(); this.taglio(x, y, z, grande * 1.14, giro + 0.07, durata * 1.15, c, ritardo); this.taglio(x, y, z, grande, giro, durata, T.argento, ritardo); if (g >= 3 && orlo) this.taglio(x, y, z, grande * 1.24, giro + 0.14, durata * 0.95, ORLO, ritardo + 0.04); }
-  private fumo(x: number, y: number, z: number, quanti: number, largo: number, alto: number, c: THREE.Color, spinta = 0.7, grande = 1, ritardo = 0) { for (let i = this.quanti(quanti); i > 0; i--) { const b = caso(0, 6.28), v = spinta * caso(0.3, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * Math.random(), y: y + caso(0.1, alto), z: z + Math.cos(b) * largo * Math.random(), vx: Math.sin(b) * v, vy: caso(0.1, 0.7), vz: Math.cos(b) * v, durata: caso(0.5, 1), colore: c, tipo: POLVERE, grandezza: caso(0.28, 0.6) * grande, freno: 2.6, ritardo }); } }
-  /** faville attorno a un punto */
-  private brilla(x: number, y: number, z: number, quanti: number, c: THREE.Color, largo = 0.5, su = 1) { for (let i = this.quanti(quanti); i > 0; i--) { const b = caso(0, 6.28), v = caso(0.2, 1); this.k.particelle.nasce({ x: x + Math.sin(b) * largo * v, y: y + caso(-0.3, 0.4), z: z + Math.cos(b) * largo * v, vx: Math.sin(b) * v, vy: caso(0.2, 1.2) * su, vz: Math.cos(b) * v, durata: caso(0.35, 0.85), colore: this.tinge(i % 2 ? T.argento : c), tipo: BRACE, grandezza: caso(0.03, 0.065), freno: 1.4 }); } }
-  /** il colpo che arriva: lampo corto, schegge a raggiera, un pugno di fumo. forza 1 = un colpo solo e grosso */
-  private scoppio(x: number, y: number, z: number, forza: number, c: THREE.Color, scura: THREE.Color, stella = true) {
-    const g = this.k.grado(), r = forza * this.cresce; if (stella) this.k.forme.nasce('stella', { x, y, z, raggio: 0.4 * r, raggioFinale: 1.15 * r, durata: 0.17, colore: T.argento, colore2: c });
-    const n = this.quanti(6 + g * 2); for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.2, 0.2), su = caso(-0.35, 0.9), v = caso(3.5, 6.5) * r; this.filo(x, y, z, Math.sin(b) * v, su * v, Math.cos(b) * v, caso(0.16, 0.3), i % 3 ? c : T.argento, 0.03 * r, 0.8 * r); }
-    this.fumo(x, y - 0.4, z, 5 * forza, 0.3, 0.8, scura, 1.3, r); this.k.lampo(x, y + 0.5, z, c, 3 * forza, 0.14);
-  }
 
   /** vero se era una mossa del Ninja */
   fai(id: string, a: Autore): boolean {
