@@ -4,7 +4,7 @@ import { copre, FUSIONE } from './fusione.ts';
 import { GLSL_VESTE, tingi, uniformiVeste, VESTI, vestiUniformi } from './grado.ts';
 const N = 72, STORIA = 60, /** secondi per spegnersi a taglio finito */ SPEGNE = 0.09;
 const cat = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-const A = new THREE.Vector3(), B = new THREE.Vector3();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 export class Scia {
   readonly mesh: THREE.Mesh; private punti: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = []; private pos: THREE.BufferAttribute; private eta: THREE.BufferAttribute;
   attiva = false; private prima = false; private fine = -9; /** quanto si vede adesso, 0..1: dopo il taglio si spegne in un decimo restando sulla lama */ viva = 0; /** il taglio è finito ma la mossa no */ private chiusa = false; /** 0 = lama lenta, niente luce; 1 = taglio pieno */ private svelta = 0; durata = 0.24; /** quanto la luce esce oltre la punta */ lunga = 1.12; readonly forza = { value: 1 }; readonly coda = { value: new THREE.Color(1.0, 0.2, 0.02) }; readonly colore = { value: new THREE.Color(1.55, 0.7, 0.11) }; private fuoco = { value: 0 }; private tempo = { value: 0 }; private veste = uniformiVeste(); private uLunga = { value: 1.12 }; private uViva = { value: 1 };
@@ -58,7 +58,7 @@ export class Scia {
       const e = Math.max(0, Math.min(1, (t - (b.t + (c.t - b.t) * w)) / this.durata));
       A.set(cat(a.a.x, b.a.x, c.a.x, d.a.x, w), cat(a.a.y, b.a.y, c.a.y, d.a.y, w), cat(a.a.z, b.a.z, c.a.z, d.a.z, w)); B.set(cat(a.b.x, b.b.x, c.b.x, d.b.x, w), cat(a.b.y, b.b.y, c.b.y, d.b.y, w), cat(a.b.z, b.b.z, c.b.z, d.b.z, w));
       const lung = b.a.distanceTo(b.b) * (1 - w) + c.a.distanceTo(c.b) * w; B.sub(A).normalize().multiplyScalar(lung).add(A); // la lama non si accorcia mai nel mezzo dell'arco
-      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * w) / strada : i / (N - 1); A.lerp(B, 1 - pieno * (1 - 0.97 * q ** 1.4) * (1 - 0.55 * (1 - q) ** 9)); // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
+      const q = strada > 1e-4 ? (fatta[k] + (fatta[k + 1] - fatta[k]) * w) / strada : i / (N - 1); { const v = Math.min(1, q / 0.3), su = v * v * (3 - 2 * v); C.copy(B).sub(A).multiplyScalar(1 / this.lunga).add(A); B.lerp(C, 1 - Math.min(1, q / 0.2)); A.lerp(B, 1 - pieno * (1 - 0.97 * q ** 1.4) * (0.1 + 0.9 * su)); } // due punte: nasce sottile dalla punta della lama, si allarga, finisce sottile // verso la coda il nastro si stringe sulla punta: una falce, mai una bandiera
       this.pos.setXYZ(i * 2, A.x, A.y, A.z); this.pos.setXYZ(i * 2 + 1, B.x, B.y, B.z);
       const ee = Math.min(1, Math.max(e, 1 - (1 - q) / 0.42)); this.eta.setXY(i * 2, ee, 0); this.eta.setXY(i * 2 + 1, ee, 1); // le due punte sfumano sempre
     }
