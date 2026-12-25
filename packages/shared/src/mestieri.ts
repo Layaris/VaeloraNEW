@@ -7,15 +7,18 @@ export interface DatoPesce { id: string; nome: string; ambienti: string[]; /** q
 export interface DatoMinerale { id: string; nome: string; piccone: number; prezzo: number }
 export interface DatoErba { id: string; nome: string; prezzo: number }
 export interface DatoRicetta { id: string; nome: string; ingredienti: string[]; stat: Record<string, number>; effetto: string }
+export interface DatoGioiello { id: string; minuti: number; materiali: Record<string, number> }
 export interface DatiMestieri {
   pesca: {
     dalLivello: number; /** quanto dura la prova di mano */ secondi: [number, number]; /** secondi prima che abbocchi */ attesa: [number, number]; /** secondi per tirare quando abbocca */ prontezza: number;
     /** larghezza della zona giusta attorno al pesce */ zonaGradi: number; lenzaGradiAlSecondo: number; cambiaVersoOgni: [number, number]; /** quota del tempo da passare nella zona */ parteGiusta: number; pesoConLaSuaEsca: number;
     /** gradi dell'attrezzo, il primo si compra */ canna: { prezzo: number; pescati: number }[]; esche: { id: string; nome: string; prezzo: number }[]; pesci: DatoPesce[];
+    /** cose rare che restano impigliate nella lenza insieme al pesce (docs/14.3): una ogni tanti pesci presi */ tesori: { id: string; unoSu: number }[];
   };
   miniera: {
     dalLivello: number; colpi: number; precisiPerIlDoppio: number; secondiPerColpo: number; /** raggio del bagliore, dove 1 è metà della roccia */ larghezzaBagliore: number; quanti: number;
     /** secondi dal primo colpo di qualcuno a quando la vena è vuota */ duraSecondi: number; ricompareSecondi: number; piccone: { prezzo: number; scavati: number }[]; raffina: { grezziPerUno: number; costoSulValore: number }; minerali: DatoMinerale[];
+    /** quello che il Gioielliere fabbrica con i minerali lavorati: in tutto vale tanti minuti di caccia al livello di chi lo chiede */ gioielli: DatoGioiello[];
   };
   erbe: { dalLivello: number; secondi: number; quante: number; duraSecondi: number; ricompareSecondi: number; erbe: DatoErba[] };
   cucina: { dalLivello: number; minuti: number; ricette: DatoRicetta[] };

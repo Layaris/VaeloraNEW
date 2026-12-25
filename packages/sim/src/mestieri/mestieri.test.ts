@@ -1,6 +1,6 @@
 // Pesca, miniera, erbe e cucina (docs/14), con i numeri veri del gioco (dati/mestieri.json).
 import { describe, expect, it } from 'vitest';
-import { accesi, CATALOGO, creaCaso, dovePesce, MESTIERI, muoviLenza, nellaZona, scarto, voceCatalogo } from '@vaelora/shared';
+import { accesi, ANELLO, aureiDiCaccia, CATALOGO, costoGioiello, creaCaso, dovePesce, MESTIERI, muoviLenza, nellaZona, SALE, scarto, voceCatalogo } from '@vaelora/shared';
 import veri from '../../../../dati/mestieri.json' with { type: 'json' };
 import type { Comando, Entita, Evento } from '../nucleo.ts';
 import { banco, type Banco } from '../mondo/banco.ts';
@@ -73,6 +73,18 @@ describe('il giro dei mestieri', () => {
     const b = banco(LUOGHI), v = cerca(b, 'vena_rame')!, e = vuoto(b.giocatore(v.x, v.z, 25)); e.g!.stato.mestieri = { canna: 0, piccone: 1, pescati: 0, scavati: 0, record: {}, ricette: [] }; b.sim.comando(e.id, { t: 'interagisci', id: v.id }); b.avanza(12); expect(miei(b, e).at(-1)!.fine!.motivo).toBe('mestiere.fermo'); expect(quanti(e, 'rame')).toBe(0);
     regala(b, e, 'rame', 12); e.g!.stato.aurei = 1000; vai(e, 60, 30); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 3 }).motivo).toBe('materiali'); expect(lavora(b, e, { fai: 'raffina', cosa: 'rame', n: 2 }).ok).toBe(true); expect([quanti(e, 'rame'), quanti(e, 'rame_lavorato'), e.g!.stato.aurei]).toEqual([2, 2, 1000 - 2 * Math.round(voceCatalogo('rame_lavorato').prezzo * 0.2)]);
   });
+  it('il Gioielliere fabbrica l\'Anello del Giuramento: minerali fissi, Aurei secondo il livello, in tutto trenta minuti di caccia', () => {
+    const g = MESTIERI.miniera!.gioielli.find((x) => x.id === ANELLO)!, valore = Object.entries(g.materiali).reduce((s, [id, n]) => s + voceCatalogo(id).prezzo * n, 0);
+    for (const lv of [20, 30, 50, 100]) { expect(costoGioiello(g, lv) + valore).toBe(aureiDiCaccia(30, lv)); expect(costoGioiello(g, lv)).toBeGreaterThan(0); } expect(costoGioiello(g, 1)).toBe(costoGioiello(g, 20));
+    const b = banco(LUOGHI), e = vuoto(b.giocatore(60, 30, 19)), st = e.g!.stato, costo = costoGioiello(g, 20), fa = (cosa = ANELLO) => lavora(b, e, { fai: 'gioiello', cosa }); st.aurei = costo; for (const [id, n] of Object.entries(g.materiali)) regala(b, e, id, n);
+    expect(fa().motivo).toBe('livello'); st.livello = 20; st.aurei = costo - 1; expect(fa().motivo).toBe('aurei'); st.aurei = costo; expect(fa('spada').motivo).toBe('non_valida'); vai(e, 0, 0); expect(fa().motivo).toBe('lontano'); vai(e, 60, 30);
+    expect(fa()).toMatchObject({ ok: true, dati: { cosa: ANELLO, costo } }); expect([st.aurei, quanti(e, ANELLO), ...Object.keys(g.materiali).map((id) => quanti(e, id))]).toEqual([0, 1, 0, 0, 0]); st.aurei = 1e6; expect(fa().motivo).toBe('materiali'); expect(st.aurei).toBe(1e6);
+    b.sim.comando(e.id, { t: 'indossa', op: 'i', casella: st.borsa.findIndex((o) => o?.id === ANELLO) } as Comando); expect(st.indossato.anello?.id).toBe(ANELLO);
+  });
+  it('dalla pesca viene su anche il Sale dell\'Espiazione, circa quante volte dicono i dati, sempre insieme a un pesce', () => {
+    const veri = MESTIERI.pesca!.tesori; expect(veri.map((x) => CATALOGO.has(x.id))).toEqual(veri.map(() => true)); MESTIERI.pesca!.tesori = [{ id: SALE, unoSu: 4 }];
+    try { const b = banco(LUOGHI, 13), e = vuoto(b.giocatore(2, 0, 20)); e.g!.stato.mestieri = { canna: 1, piccone: 0, pescati: 0, scavati: 0, record: {}, ricette: [] }; let presi = 0, sali = 0; for (let k = 0; k < 120; k++) { const f = pesca(b, e, 0.1); if (f?.preso) presi++; if (f?.preso?.tesoro) { expect(f.preso.tesoro).toBe(SALE); sali++; } } expect(quanti(e, SALE)).toBe(sali); expect(sali / presi).toBeGreaterThan(0.15); expect(sali / presi).toBeLessThan(0.35); } finally { MESTIERI.pesca!.tesori = veri; }
+  });
   it('erbe e cucina: si raccoglie, si prova una combinazione, il piatto dura 30 minuti e si divide col gruppo seduto al fuoco', () => {
     const b = banco(LUOGHI), h = cerca(b, 'erba_salvia_del_borgo')!, e = vuoto(b.giocatore(h.x, h.z, 15, 'Cuoca')), f = b.giocatore(1, -41, 15, 'Amico'), fuori = b.giocatore(30, -40, 15, 'Lontano'); b.sim.comando(e.id, { t: 'interagisci', id: h.id }); b.avanza(1.6); expect(miei(b, e).at(-1)!.fine!.preso).toEqual({ cosa: 'salvia_del_borgo', quanti: 2 });
     for (const x of [f, fuori]) { vai(x, 0, -40); vai(e, 0, -39); b.sim.comando(e.id, { t: 'gruppo', azione: 'invita', chi: x.id }); b.sim.comando(x.id, { t: 'gruppo', azione: 'accetta' }); } vai(fuori, 40, -40);
@@ -92,7 +104,7 @@ describe('il giro dei mestieri', () => {
     for (let k = 0; k < 30000; k++) {
       const e = c.scegli(g), ult = miei(b, e).at(-1); if (c.prova(0.004)) { const [x, z] = c.scegli(punti)!; vai(e, x! + c.tra(-2, 2), z! + c.tra(-2, 2)); }
       const r = c.numero(); if (r < 0.2) b.sim.comando(e.id, { t: 'interagisci', id: c.scegli(c.prova(0.2) ? [...b.m.entita.keys()] : [e.id, ...b.m.vicine(e.x, e.z, 14, 'png').map((x) => x.id)]) }); else if (r < 0.6) b.sim.comando(e.id, { t: 'mestiere', fai: ult?.pesca ? (ult.pesca.fase === 'attesa' && c.prova(0.999) ? 'colpo' : 'tira') : s([...Array(60).fill('colpo'), ...Array(10).fill('lancia'), 'smetti']), cosa: c.prova(0.1) ? 'verme_di_terra' : undefined, verso: ult?.pesca?.guizzi ? dovePesce(ult.pesca.guizzi, b.m.ora - ult.pesca.da) : s([0, 1, null]), n: ult?.scavo?.n ?? s([0]), x: ult?.scavo?.x ?? s([0]), y: ult?.scavo?.y ?? s([0]) } as Comando);
-      else if (r < 0.75) b.sim.comando(e.id, { t: 'lavoro', op: 'c' + k, fai: s(['attrezzo', 'raffina', 'cucina']), cosa: s(['canna', 'piccone', 'rame']), n: s([1, 2]), lista: s([['trota_di_lumeria'], ['salvia_del_borgo']]) } as Comando); else b.avanza(0.3);
+      else if (r < 0.75) b.sim.comando(e.id, { t: 'lavoro', op: 'c' + k, fai: s(['attrezzo', 'raffina', 'gioiello', 'cucina']), cosa: s(['canna', 'piccone', 'rame', ANELLO]), n: s([1, 2]), lista: s([['trota_di_lumeria'], ['salvia_del_borgo']]) } as Comando); else b.avanza(0.3);
       if (b.eventi.length > 2000) for (const x of b.eventi.splice(0, 1500)) if (x.ev.t === 'mestiere' && x.ev.fine) { if (x.ev.fine.preso) presi++; const q = x.ev.fine.motivo ?? 'preso'; motivi[q] = (motivi[q] ?? 0) + 1; }
       if (k % 1000 === 0) for (const e of g) { const st = e.g!.stato; expect(Number.isInteger(st.aurei) && st.aurei >= 0 && st.aurei <= 1e6).toBe(true); expect([e.x, e.z, e.dir].every(Number.isFinite)).toBe(true); for (const o of st.borsa) if (o) expect(Number.isInteger(o.quanti) && o.quanti > 0).toBe(true); }
     }
