@@ -62,7 +62,7 @@ export class Cose {
   aggiorna(t: number, occhio: THREE.Vector3) {
     this.t = t; this.tempo.value = t; if (this.svanite.length) this.svanite = this.svanite.filter((q) => { const k = 1 - (t - q.da) / 0.5; if (k <= 0) { this.scena.remove(q.n); return false; } q.n.scale.set(k, k * k, k); return true; }); for (const c of this.vive.values()) {
       const n = c.nodo, d = Math.hypot(n.position.x - occhio.x, n.position.z - occhio.z); n.visible = d < LONTANO; if (c.forme && n.visible) this.scegli(c, d); if (!n.visible) { c.da = null; if (c.s.tipo === 'bottino') n.position.set(c.s.x, c.y, c.s.z); continue; }
-      if (c.da) { const su = c.da.alto ?? 0, k = Math.max(0, (t - c.nata) / durata(c.da)), q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z) + su; n.visible = k > 0 || !su; n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k) * (su ? 2.6 : 1), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? Math.sin((1 - q) * 5) * 0.55 : 0; /* dondola, non si rovescia: capovolto pareva un fungo */ if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
+      if (c.da) { const su = c.da.alto ?? 0, k = Math.max(0, (t - c.nata) / durata(c.da)), q = Math.min(1, k / 0.72), y0 = this.altezza(c.da.x, c.da.z) + su; n.visible = k > 0 || !su; n.position.set(c.da.x + (c.s.x - c.da.x) * q, y0 + (c.y - y0) * q + salto(k) * (su ? 2.6 : 1), c.da.z + (c.s.z - c.da.z) * q); n.rotation.x = k < 1 ? Math.sin((1 - q) * 5) * 0.55 : 0; /* dondola, non si rovescia: capovolto pareva un fungo */ { /* in volo nasce piccolo e davanti alla camera non copre chi combatte */ const G = c.s.rarita === 'leggendario' ? 1.3 : c.s.rarita === 'raro' ? 1.15 : 1, vicino = Math.min(1, Math.max(0.3, (n.position.distanceTo(occhio) - 0.8) / 4.2)); n.scale.setScalar(k < 1 ? G * vicino * Math.min(1, 0.45 + k) : G); } if (k >= 1) { c.da = null; this.spruzzo?.(n.position.x, n.position.y, n.position.z); } }
       if (c.segno) { c.segno.rotation.y = t * 1.6 + c.s.id; c.segno.position.y = 1.15 + Math.sin(t * 2.1 + c.s.id) * 0.06; }
     }
   }
@@ -91,6 +91,6 @@ export class Cose {
       g.setAttribute('color', new THREE.Float32BufferAttribute(tinte, 3)); g.computeVertexNormals(); this.sacco = g; this.laccio = new THREE.TorusGeometry(0.066, 0.02, 7, 16).rotateX(Math.PI / 2).translate(0.0, 0.295, 0); this.cuoio = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9, vertexColors: true, side: THREE.DoubleSide });
     }
     let m = this.lacci.get(r); if (!m) { m = new THREE.MeshStandardMaterial({ color: LACCIO[r], roughness: 0.55, emissive: LACCIO[r], emissiveIntensity: r === 'comune' ? 0 : 0.35 }); this.lacci.set(r, m); }
-    const s = new THREE.Mesh(this.sacco, this.cuoio!), l = new THREE.Mesh(this.laccio!, m); s.castShadow = true; const g = new THREE.Group(); g.add(s, l); g.scale.setScalar(1.25); return g;
+    const s = new THREE.Mesh(this.sacco, this.cuoio!), l = new THREE.Mesh(this.laccio!, m); s.castShadow = true; const g = new THREE.Group(); g.add(s, l); g.scale.setScalar(1.05); return g;
   }
 }

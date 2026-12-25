@@ -78,8 +78,8 @@ def pezze(P, T, W, sk, zone, parte):
         if not cambi: break
     return lab
 
-def quadri(cam, P, T, uv, W, tipo, extra, lato, verso, colora, rilievo=None, pelo=(420., .030, .0010), grana=None):
-    """Colore, rilievo e (ombra, ruvidità, metallo) dal volume fitto. tipo: 0 = pelle del corpo, >0 = pezzi messi a mano (li colora lo stesso 'colora'). pelo = (peli al metro, lunghezza, quanto sporge)."""
+def quadri(cam, P, T, uv, W, tipo, extra, lato, verso, colora, rilievo=None, pelo=(420., .030, .0010), grana=None, posa=None):
+    """Colore, rilievo e (ombra, ruvidità, metallo) dal volume fitto. tipo: 0 = pelle del corpo, >0 = pezzi messi a mano (li colora lo stesso 'colora'). posa(q, n, w, tp, Ta, Bi): dove leggere colore e pelo dei pezzi che si muovono (le palpebre, come se fossero chiuse). pelo = (peli al metro, lunghezza, quanto sporge)."""
     tri, bar = riempi(uv, lato); msk = tri >= 0; t = tri[msk]; b = bar[msk][..., None]; I = T[t]; N = normali(P, T); mix = lambda A: (A[I] * b).sum(1)
     p, n0, w, tp = mix(P), unita(mix(N)), mix(W), tipo[t]; e1, e2 = P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]; u = uv[t]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]
     Ta = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det; Bi = -(e2 * d1[:, :1] - e1 * d2[:, :1]) / det; Ta = unita(Ta - n0 * (Ta * n0).sum(1, keepdims=True)); Bi = unita(Bi - n0 * (Bi * n0).sum(1, keepdims=True))
@@ -87,10 +87,12 @@ def quadri(cam, P, T, uv, W, tipo, extra, lato, verso, colora, rilievo=None, pel
     for _ in range(3): q[corpo] -= np.clip(cam(q[corpo]), -.02, .02)[:, None] * cam.normale(q[corpo])
     n = n0.copy(); g = cam.normale(q[corpo], .0035); ok = (g * n0[corpo]).sum(1) > .25; g[~ok] = n0[corpo][~ok]; n[corpo] = g; acc = 0.
     for h, k in ((.008, .24), (.02, .24), (.05, .26), (.11, .26)): acc = acc + k * np.clip(1 - np.maximum(cam(q + n * h), 0) / h, 0, 1)
-    ao = np.clip(1.06 - acc * .95, .2, 1); d = verso(q, n, w); d = unita(d - n * (d * n).sum(1, keepdims=True)); fre, lu, alto = pelo; texel = np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(det[:, 0])) / lato; f = np.minimum(fre, 1 / np.maximum(1.6 * texel, 1e-4))[:, None]
-    peli = lambda x: .72 * pelo_steso(x, d, f, lu, 13) + .28 * pelo_steso(x, d, f * .36, lu * 1.5, 9); A = peli(q); col, ruv, met, quanto = colora(q, n, w, tp, extra[t], A, ao); s = (alto * quanto)[:, None]; e = .0016
-    if alto > 0: ga, gb = (peli(q + Ta * e) - A) / e, (peli(q + Bi * e) - A) / e; n = unita(n - s * (Ta * ga[:, None] + Bi * gb[:, None]))
-    if rilievo: e = .0014; r0 = rilievo(q, n, w, tp, extra[t]); n = unita(n - Ta * ((rilievo(q + Ta * e, n, w, tp, extra[t]) - r0) / e)[:, None] - Bi * ((rilievo(q + Bi * e, n, w, tp, extra[t]) - r0) / e)[:, None])
+    ao = np.clip(1.06 - acc * .95, .2, 1); n1, t1, b1 = n, Ta, Bi
+    if posa: q, n1, w, t1, b1, ao, n = posa(q, n, w, tp, Ta, Bi, ao)
+    d = verso(q, n1, w); d = unita(d - n1 * (d * n1).sum(1, keepdims=True)); fre, lu, alto = pelo; texel = np.sqrt(np.linalg.norm(np.cross(e1, e2), axis=1) / np.abs(det[:, 0])) / lato; f = np.minimum(fre, 1 / np.maximum(1.6 * texel, 1e-4))[:, None]
+    peli = lambda x: .72 * pelo_steso(x, d, f, lu, 13) + .28 * pelo_steso(x, d, f * .36, lu * 1.5, 9); A = peli(q); col, ruv, met, quanto = colora(q, n1, w, tp, extra[t], A, ao); s = (alto * quanto)[:, None]; e = .0016
+    if alto > 0: ga, gb = (peli(q + t1 * e) - A) / e, (peli(q + b1 * e) - A) / e; n = unita(n - s * (Ta * ga[:, None] + Bi * gb[:, None]))
+    if rilievo: e = .0014; r0 = rilievo(q, n1, w, tp, extra[t]); n = unita(n - Ta * ((rilievo(q + t1 * e, n1, w, tp, extra[t]) - r0) / e)[:, None] - Bi * ((rilievo(q + b1 * e, n1, w, tp, extra[t]) - r0) / e)[:, None])
     ts = np.stack([(n * Ta).sum(1), (n * Bi).sum(1), (n * n0).sum(1)], 1); ts[:, 2] = np.maximum(ts[:, 2], .15); ts = unita(ts)
     def img(v, f): X = np.empty((lato, lato, 3)); X[:] = f; X[msk] = v; return (np.clip(allarga(X, msk), 0, 1) * 255 + .5).astype(np.uint8)
     print(f'  quadro {lato}: coperto {msk.mean():.0%}, {1000 * np.median(texel):.1f} mm a punto'); return img(col * (.60 + .40 * ao[:, None]), col.mean(0)), img(ts * .5 + .5, (.5, .5, 1)), img(np.stack([ao, ruv, met], 1), (1, .8, 0))
