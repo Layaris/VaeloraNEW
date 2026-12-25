@@ -1,0 +1,26 @@
+// Dai pezzi scolpiti ai file del gioco: un solo disegno per materiale, tre livelli di dettaglio nello stesso indice (extras.livelli = [inizio, quanti]), quadri KTX2, geometria compressa.
+// Uso: node finisci.mjs <cartella di lavoro> <cavalli | famigli> <nome>[:triangoli0,triangoli1,triangoli2] ...
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'; import { dedup, prune, weld, quantize, resample } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'; import { ktx2 } from 'ktx2-encoder/gltf-transform'; import sharp from 'sharp'; import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]); const [lav, dove, ...chi] = process.argv.slice(2), USCITA = fileURLToPath(new URL(`../../../apps/client/public/modelli/${dove}/`, import.meta.url)); mkdirSync(USCITA, { recursive: true });
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }), imageDecoder = async (b) => { const { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data: new Uint8Array(data), width: info.width, height: info.height }; };
+const riduci = async (t, k) => { const l = t.getSize()[0]; t.setImage(await sharp(t.getImage()).resize(Math.round(l * k)).png().toBuffer()).setMimeType('image/png'); };
+for (const q of chi) {
+  const [n, conti = ''] = q.split(':'), T = conti.split(',').map(Number), d = await io.read(`${lav}/${n}.glb`), r = d.getRoot(), dati = r.listNodes().map((x) => x.getExtras()).find((e) => e.livelli) ?? {};
+  if (existsSync(`${lav}/${n}_bc.png`) && !r.listTextures().length) for (const m of r.listMaterials()) { // bardature: i quadri sono a parte
+    const f = async (k, l) => { const i = sharp(readFileSync(`${lav}/${n}_${k}.png`)).removeAlpha(), w = (await i.metadata()).width; return d.createTexture(`${n}_${k}`).setMimeType('image/png').setImage(await i.resize(Math.round(w * l)).png().toBuffer()); }; const orm = await f('orm', 0.5);
+    m.setName(m.getName().replace(/\.\d+$/, '')).setBaseColorFactor([1, 1, 1, 1]).setBaseColorTexture(await f('bc', 1)).setNormalTexture(await f('n', 0.5)).setMetallicRoughnessTexture(orm).setOcclusionTexture(orm).setRoughnessFactor(1).setMetallicFactor(1).setDoubleSided(true);
+  } else for (const t of r.listTextures()) if (/orm$/.test(t.getName())) await riduci(t, 0.5);
+  await d.transform(dedup({ keepUniqueNames: true }), weld()); const conto = [];
+  for (const m of r.listMeshes()) for (const p of m.listPrimitives()) {
+    const nome = p.getMaterial().getName(), dato = dati.livelli?.[nome], idx = new Uint32Array(p.getIndices().getArray()), P = p.getAttribute('POSITION'), pos = new Float32Array(P.getArray()), N = new Float32Array(p.getAttribute('NORMAL').getArray()), U = new Float32Array(p.getAttribute('TEXCOORD_0').getArray()), pezzi = [], out = [];
+    if (dato) { let da = 0; for (const c of dato) { pezzi.push(idx.slice(da, da + c * 3)); da += c * 3; } }
+    else { const A = new Float32Array((N.length / 3) * 5); for (let i = 0; i < N.length / 3; i++) { A.set(N.subarray(i * 3, i * 3 + 3), i * 5); A.set(U.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
+      let prima = idx; for (const t of T) { if (t * 3 >= idx.length) { pezzi.push(idx); continue; } let [x] = MeshoptSimplifier.simplifyWithAttributes(prima, pos, 3, A, 5, [0.35, 0.35, 0.35, 0.6, 0.6], null, t * 3, 1, []); if (x.length > t * 3 * 1.2) { const [y] = MeshoptSimplifier.simplifySloppy(x, pos, 3, null, t * 3, 1); if (y.length > t * 3 * 0.5) x = y; } pezzi.push(x); prima = x; } }
+    const liv = []; let da = 0; for (const x of pezzi) { const y = new Uint32Array(x); liv.push([da, y.length]); da += y.length; out.push(...y); }
+    p.setIndices(d.createAccessor().setType('SCALAR').setArray(P.getCount() > 65535 ? new Uint32Array(out) : new Uint16Array(out)).setBuffer(r.listBuffers()[0])); p.setExtras({ livelli: liv }); m.setExtras({ ...m.getExtras(), livelli: liv }); conto.push(nome + ' ' + liv.map((l) => l[1] / 3).join('/'));
+  }
+  const num = { isSetKTX2SRGBTransferFunc: false, isPerceptual: false }, base = { generateMipmap: true, imageDecoder };
+  await d.transform(resample(), prune({ keepLeaves: true, keepAttributes: true, keepExtras: true }), quantize({ quantizePosition: 14, quantizeNormal: 9, quantizeTexcoord: 13 }), ktx2({ isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 3, slots: /normal/i, ...base, ...num }), ktx2({ isUASTC: false, qualityLevel: 160, compressionLevel: 2, slots: /metallic|occlusion/i, ...base, ...num }), ktx2({ isUASTC: false, qualityLevel: 235, compressionLevel: 3, isPerceptual: true, slots: /baseColor|emissive/i, ...base }));
+  d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); await io.write(`${USCITA}${n}.glb`, d); console.log(n, conto.join(', '), (statSync(`${USCITA}${n}.glb`).size / 1e3).toFixed(0), 'KB');
+}
