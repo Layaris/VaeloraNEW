@@ -1,0 +1,248 @@
+"""Volpe di Luce, Lupacchiotto di Cenere, Lince d'Ombra, Leoncino delle Lanterne: cuccioli con le misure degli animali veri, sullo stesso scheletro.
+Ogni specie è una scheda (SCHEDE): ossatura, muso, orecchie, coda, manto e ciò che porta. La specie si legge dal nome del file lanciato.
+Regola di Daniele (25/12/2026): teneri ma veri. Occhi piccoli, scuri e lucidi; la testa sta nel corpo più di due volte; il pelo copre con ciocche corte che seguono la pelle.
+I segni accesi sono scritti nel quadro con metallo 0,5: il gioco li legge come luce."""
+from famiglio import *
+import famiglio as fa
+SPECIE = os.path.basename(sys.argv[0])[:-3]; ST = int(sys.argv[2]); fa.tinta = tinta
+SCHEDE = dict(
+    volpe=dict(g=1.00, gambe=1.04, zampa=1.0, cranio=(.043, .038, .046), L=.054, r0=(.0225, .0185), r1=(.0100, .0088), guancia=((.029, -.014, .006), (.021, .020, .026)), occhio=(.0215, .0070), ro=.0088, sg=(.52, .10, .85),
+        ore=((.027, .030, -.012), (.041, .092, -.016)), orl=((.0205, .0090), (.0165, .0066), .0034), naso=(.0066, .0050, .0052), coda=[(0, .198, -.150), (0, .186, -.205), (0, .160, -.262), (0, .142, -.322)], cf=(0, .152, -.385), cr=(.015, .026, .036, .034, .008),
+        tinte=dict(manto='#8a5220', fondo='#53321a', chiaro='#b9a988', scuro='#1e1410', rosa='#7d5248', iride='#8a5418', iride2='#2a1408', luce='#ffc24a', luce2='#fff0b8')),
+    lupacchiotto=dict(g=1.24, gambe=1.02, zampa=1.42, cranio=(.049, .040, .047), L=.045, r0=(.0290, .0235), r1=(.0165, .0132), guancia=((.037, -.014, -.002), (.026, .029, .028)), occhio=(.0215, .0085), ro=.0086, sg=(.46, .12, .88),
+        ore=((.034, .028, -.014), (.048, .064, -.016)), orl=((.0190, .0090), (.0135, .0062), .0044), naso=(.0082, .0060, .0058), coda=[(0, .196, -.150), (0, .168, -.190), (0, .132, -.220), (0, .102, -.246)], cf=(0, .078, -.278), cr=(.018, .027, .033, .030, .009),
+        tinte=dict(manto='#4b4a4e', fondo='#2a2a2f', chiaro='#8b867f', scuro='#151418', rosa='#5c423d', iride='#9a5a1c', iride2='#2c1207', luce='#ff5a14', luce2='#ffc25a')),
+    lince=dict(g=1.06, gambe=1.20, zampa=1.36, cranio=(.047, .043, .045), L=.018, r0=(.0260, .0215), r1=(.0180, .0145), guancia=((.034, -.016, .004), (.023, .027, .024)), occhio=(.0220, .0080), ro=.0100, sg=(.36, .06, .93),
+        ore=((.029, .032, -.010), (.042, .078, -.012)), orl=((.0165, .0080), (.0105, .0052), .0028), naso=(.0074, .0050, .0050), coda=[(0, .214, -.146), (0, .212, -.168), (0, .206, -.188), (0, .198, -.206)], cf=(0, .190, -.226), cr=(.017, .018, .018, .017, .012),
+        tinte=dict(manto='#5a5066', fondo='#352e42', chiaro='#a59db0', scuro='#121018', rosa='#6a4a52', iride='#a89a3a', iride2='#3a3410', luce='#9a62ff', luce2='#e0ccff')),
+    leoncino=dict(g=1.18, gambe=.98, zampa=1.44, cranio=(.050, .044, .046), L=.027, r0=(.0280, .0240), r1=(.0205, .0165), guancia=((.034, -.014, .006), (.024, .025, .026)), occhio=(.0232, .0070), ro=.0094, sg=(.36, .06, .93),
+        ore=((.036, .028, -.012), (.050, .050, -.014)), orl=((.0165, .0085), (.0150, .0072), .0110), naso=(.0088, .0058, .0054), coda=[(0, .200, -.150), (0, .170, -.200), (0, .138, -.250), (0, .126, -.306)], cf=(0, .148, -.364), cr=(.0150, .0105, .0085, .0085, .0170),
+        tinte=dict(manto='#94683a', fondo='#6a4526', chiaro='#c0a47e', scuro='#22150e', rosa='#7e5246', iride='#8f6220', iride2='#2e1a08', luce='#ff9a2e', luce2='#fff0b0')))
+Q = SCHEDE[SPECIE]; VO, LU_, LI, LE = (SPECIE == x for x in ('volpe', 'lupacchiotto', 'lince', 'leoncino')); GATTO = LI or LE; g_ = Q['g']; zp = Q['zampa']
+k_ = (.68, .84, 1.)[ST - 1]; TE = (1.34, 1.22, 1.13)[ST - 1]; GA = Q['gambe'] * (.80, .91, 1.)[ST - 1]; MU = (.76, .90, 1.)[ST - 1]; OR_ = (.80, .92, 1.)[ST - 1]; B_ = .118      # taglia, testa, zampe, muso, orecchie: i piccoli hanno testa grande, zampe e muso corti
+def su(y): return y * GA if y < B_ else y + B_ * (GA - 1)
+def alt(p): y = p[:, 1] / k_; return np.where(y < B_ * GA, y / GA, y - B_ * (GA - 1))                                          # quota di un punto come nella scheda, tolta la lunghezza delle zampe
+K = lambda x, y, z: V(x, su(y), z) * k_
+TC = V(0, su(.268), .126)
+def H(x, y, z): return (TC + V(x, y, z) * TE) * k_
+def h_(p): return (p / k_ - TC) / TE
+L_ = Q['L'] * MU; ZM = .035 + L_; tr = lambda v: tuple(np.array(v) * TE * k_)
+OA, OB = np.array(Q['ore'][0]), np.array(Q['ore'][1]); OB = OA + (OB - OA) * OR_; OR = (H(*OA), H(*OB)); ON = unita(V(.34, -.06, .94)); PT = OR[0] * .48 + OR[1] * .52; CO = [K(*c) for c in Q['coda']]; CF = K(*Q['cf'])
+def volume():
+    F = Forma(); g = g_ * (1.06, 1.02, 1.)[ST - 1]; z_ = zp * (1.08, 1.04, 1.)[ST - 1]; u = lambda o, c, r, k=.02, op=1, a=None: F.uovo(o, c, V(*r) * k_, k * k_, op, a); s2 = lambda r: tuple(np.broadcast_to(r, 2) * k_); f = lambda o, a, b, ra, rb, k=.02, op=1, lato=None: F.fuso(o, a, b, s2(ra), s2(rb), k * k_, op, lato); t = TE
+    # tronco: bacino, reni, costato profondo, petto; poi collo
+    u('bacino', K(0, .178, -.094), (.045 * g, .054, .062), .04); f('corpo', K(0, .184, -.066), K(0, .183, .014), (.043 * g, .046), (.047 * g, .052), .05); u('torace', K(0, .176, .026), (.049 * g, .062, .072), .05); u('torace', K(0, .172, .066), (.040 * g, .050, .036), .04)
+    f('torace', K(0, .196, .066), K(0, .240, .100), (.043 * g, .046), (.036 * g, .038), .04); f('testa', K(0, .240, .100), H(0, -.004, -.006), (.036 * g, .038), (.036 * g, .034), .03)
+    # testa: cranio, guance, fronte, muso, labbra, mento
+    u('testa', H(0, .002, 0), np.array(Q['cranio']) * t, .02); gc, gr = Q['guancia']; u('guancia_s', H(*gc), np.array(gr) * t, .022); u('testa', H(.016, .018, .026), (.015 * t, .012 * t, .014 * t), .016)
+    r0, r1 = np.array(Q['r0']) * t, np.array(Q['r1']) * t; f('muso', H(0, -.010, .030), H(0, -.0185, ZM), r0, r1, .016); u('mascella', H(0, -.0300, .030 + L_ * .50), (r1[0] * .92, .0080 * t, (.018 + L_ * .42) * t), .010)
+    if GATTO: u('muso', H(.0100, -.0205, ZM + .001), (.0125 * t, .0112 * t, .0115 * t), .008); u('mascella', H(0, -.0350, ZM - .004), (.0105 * t, .0085 * t, .0090 * t), .008)                         # cuscinetti dei baffi e mento da gatto
+    else: u('muso', H(.0062, -.0225, ZM - .008), (.0072 * t * r1[0] / t / .0100, .0070 * t, .0150 * t), .008)
+    # orecchie a vela, scavate davanti
+    a, b = OR; w = unita(b - a); l = unita(np.cross(ON, w)); (ra, rb), (rc, rd), re = Q['orl']; f('orecchio_s', a - w * .008 * k_, PT, (ra * t, rb * t), (rc * t, rd * t), .012, 1, l); f('punta_s', PT, b, (rc * t, rd * t), (re * t, min(re, .0045) * t), .008, 1, l); n = unita(np.cross(w, l)); n = n * np.sign(n @ ON)
+    f('orecchio_s', a + w * .008 * k_ + n * .0078 * t * k_, PT + n * .0056 * t * k_, (ra * .74 * t, rb * .80 * t), (rc * .74 * t, rd * .76 * t), .004, -1, l); f('punta_s', PT + n * .0056 * t * k_, b - w * .010 * k_ + n * .0036 * k_, (rc * .74 * t, rd * .76 * t), (max(re * .55, .0016) * t, .0022 * t), .004, -1, l)
+    # zampe davanti: spalla, omero, avambraccio, polso, mano con quattro dita
+    q = .5 * (1 + z_); f('braccio_s', K(.028 * g, .196, .044), K(.036 * g, .152, .058), .021 * q, .024 * q, .03); f('braccio_s', K(.036 * g, .152, .056), K(.038 * g, .112, .040), .0235 * q, .0165 * q, .022); f('avambraccio_s', K(.038 * g, .112, .040), K(.037 * g, .040, .050), .0165 * q, .0122 * z_, .012); u('mano_s', K(.037 * g, .0165, .058), (.0140 * z_, .0135, .0180 * z_), .009)
+    # zampe dietro: coscia piena, ginocchio avanti, garretto alto
+    u('coscia_s', K(.034 * g, .166, -.098), (.0245 * g, .046, .040), .03); f('coscia_s', K(.036 * g, .160, -.092), K(.042 * g, .110, -.066), (.022 * q, .031 * q), .0180 * q, .024); f('stinco_s', K(.042 * g, .110, -.066), K(.041 * g, .054, -.122), .0175 * q, .0108 * q, .014); f('piede_s', K(.041 * g, .054, -.122), K(.041 * g, .022, -.108), .0110 * q, .0118 * z_, .010); u('piede_s', K(.041 * g, .0155, -.097), (.0135 * z_, .0130, .0185 * z_), .009)
+    for zc, o, x0 in ((.071 + .006 * (z_ - 1), 'mano_s', .037 * g), (-.083 + .006 * (z_ - 1), 'piede_s', .041 * g)):
+        for d in (-1.5, -.5, .5, 1.5): u(o, K(x0 + d * .0068 * z_, .0105, zc - .0035 * abs(d)), (.0050 * z_, .0092, .0098 * z_), .0028)
+    q = CO + [CF]; cr = np.array(Q['cr']) * ((.80, .92, 1.)[ST - 1] if VO or LU_ else 1.)
+    for i in range(4): f(f'coda{i + 1}', q[i], q[i + 1], cr[i], cr[i + 1], .030 if VO or LU_ else .014)
+    return F
+FORMA = volume(); volume_ = volume; SG = unita(V(*Q['sg'])); RO = Q['ro'] * TE * k_ * (1.20, 1.14, 1.08)[ST - 1]
+OC = posa_occhio(FORMA, H(Q['occhio'][0], Q['occhio'][1], .030), SG, RO, k_)
+def volume(): return FORMA
+FI = K(0, .196, .122)
+G = [('corpo', None, K(0, .182, -.020)), ('bacino', 'corpo', K(0, .184, -.066)), ('torace', 'corpo', K(0, .184, .020)), ('collo', 'torace', K(0, .205, .074)), ('testa', 'collo', K(0, .246, .106)), ('muso', 'testa', H(0, -.012, .036)), ('naso', 'muso', H(0, -.014, ZM)), ('mascella', 'testa', H(0, -.024, .020)), ('guancia_s', 'testa', H(*Q['guancia'][0])), ('orecchio_s', 'testa', OR[0]), ('punta_s', 'orecchio_s', PT), ('palpebra_s', 'testa', OC),
+     ('braccio_s', 'torace', K(.036 * g_, .156, .056)), ('avambraccio_s', 'braccio_s', K(.038 * g_, .112, .040)), ('mano_s', 'avambraccio_s', K(.037 * g_, .034, .051)), ('coscia_s', 'bacino', K(.036 * g_, .168, -.092)), ('stinco_s', 'coscia_s', K(.042 * g_, .110, -.066)), ('piede_s', 'stinco_s', K(.041 * g_, .050, -.121)), ('coda1', 'bacino', CO[0]), ('coda2', 'coda1', CO[1]), ('coda3', 'coda2', CO[2]), ('coda4', 'coda3', CO[3]), ('cosa', 'testa' if VO and ST == 1 else 'torace', H(-.030, .040, -.004) if VO and ST == 1 else FI)]
+SK = Ossa(G); T_ = {k: tinta(v) for k, v in Q['tinte'].items()}; MANTO, FONDO, CHIARO, SCURO, ROSA, ACCESO, ACCESO2 = (T_[k] for k in ('manto', 'fondo', 'chiaro', 'scuro', 'rosa', 'luce', 'luce2'))
+p_ = .0033 * k_; ASSI = (asse([(0, .115 * k_ * g_ * TE ** .5, p_)]), asse([(-.010, (TC[1] + OB[1] * TE + .02) * k_, p_)]), asse([(min(CF[2], CO[3][2]) - .045 * k_, (TC[2] + (ZM + .03) * TE) * k_, p_)]))
+
+# ------------------------------------------------------------------ cose che porta
+def pesi(q, o='torace'): w = np.zeros((len(q), len(SK.ossa))); w[:, SK.ix[o]] = 1; return w
+def pezzi(cam):
+    R = occhi(OC, RO, SG) + palpebra(OC, RO, SG, MANTO * .92, .72); n = np.array(Q['naso']) * TE * k_; P, F = sfera(posa_occhio(FORMA, H(0, -.0125, ZM), V(0, .12, .99), n[2], k_, .15 if GATTO else .35), n, 10, 6); P[:, 0] *= np.interp(P[:, 1], [P[:, 1].min(), P[:, 1].max()], [.62, 1.06]); R.append((P, F, 'naso', 3, tinta('#17100f') if not LE else tinta('#4a2a26')))      # naso a cuore: largo sopra, stretto sotto
+    if VO and ST == 1: fiore(R)
+    else: collare(R, cam)
+    return R
+def fiore(R):
+    """Una margherita infilata dietro l'orecchio."""
+    c = OR[0] * V(-1, 1, 1) + V(-.004, .012, .010) * k_; n = unita(V(-.42, .42, .80)); u = unita(np.cross(V(0, 1, 0), n)); v = np.cross(n, u)
+    for i in range(8): a = i * np.pi / 4; d, l = u * np.cos(a) + v * np.sin(a), -u * np.sin(a) + v * np.cos(a); g = [[c + (d * r + l * w * z + n * (.004 * np.sin(r * 110) + .0014 * (i % 2) - .0010 * abs(z))) * TE * k_ for z in (-1, 0, 1)] for r, w in ((.003, .0022), (.011, .0052), (.0185, .0046), (.022, .0018))]; P, F = lamina(g); R.append((P, F, 'cosa', 9, tinta('#d8d2c4'), False))
+    P, F = sfera(c + n * .003 * k_, .0058 * TE * k_, 8, 5); R.append((P, F, 'cosa', 7, tinta('#c98a1c'), False))
+AX, CC = unita(V(0, .66, .75)), K(0, .212, .082)
+def collare(R, cam):
+    """Volpe: nastro con un piccolo sole. Lupo: corda, cuoio borchiato, pietra di brace e imbraco. Lince: fascia viola con la luna. Leoncino: cordone rosso e lanternina."""
+    u = V(1, 0, 0); v = np.cross(AX, u); an = np.linspace(0, 2 * np.pi, 21)[:-1]; RR = []; lar, sp0, tp, co = dict(volpe=(.0085, .0050, 4, '#a89a74'), lupacchiotto=(.0060, .0075, 4, '#7a5f3c') if ST == 1 else (.0085, .0050, 8, '#44281a'), lince=(.0080, .0050, 4, '#3a2466'), leoncino=(.0052, .0062, 4, '#7c1f14'))[SPECIE]
+    for h, sp in ((-1, .0), (-.75, .75), (0, 1.), (.75, .75), (1, .0)):
+        r = []
+        for x in an: d = u * np.cos(x) + v * np.sin(x); t = np.linspace(.01, .15, 121) * k_; q = CC + AX * h * lar * k_ + d * t[:, None]; i = np.where(cam(q) > 0)[0]; i = i[0] if len(i) else 60; r.append(q[i] + d * (sp * sp0 + .0035) * k_)
+        RR.append(r)
+    P, F = anelli(RR, False); R.append((P, F, pesi(P, 'collo') * .6 + pesi(P) * .4, tp, tinta(co), False)); g = np.array(RR[2]); f = g[np.argmax(g[:, 2] - g[:, 1])]; n = unita(np.cross(u, -AX)); n = n * np.sign(n[2]); n = unita(n + V(0, -.12, .3)); m = 12; s = np.arange(m) * 2 * np.pi / m; ruota_ = lambda c, h, r: c + n * h * k_ + (np.outer(np.cos(s), u) + np.outer(np.sin(s), np.cross(n, u))) * np.reshape(r, (-1, 1)) * k_
+    def ciondolo(c, r, denti=0., gemma=True, met='#b8923c'):
+        ra = r * np.where(np.arange(m) % 2, 1 - denti, 1.); P, F = anelli([[c - n * .002 * k_] * m, ruota_(c, .0, ra * .98), ruota_(c, .0030, ra * .92), ruota_(c, .0045, np.full(m, r * .58))], False); R.append((P, F, 'cosa', 6, tinta(met), False)); P, F = anelli([ruota_(c, .0030, np.full(m, r * .58))[::2], ruota_(c, .0062, np.full(m, r * .38))[::2], [c + n * .0078 * k_] * (m // 2)], False); R.append((P, F, 'cosa', 13 if gemma else 6, ACCESO if gemma else tinta(met), False))
+    c = f + n * .005 * k_ - AX * .012 * k_
+    if VO:
+        ciondolo(c, .0165, .34, ST == 3)
+        if ST == 3:
+            b = max(g, key=lambda q: q[1] - .6 * abs(q[0] - .02)); o = unita(b - CC); P, F = sfera(b + o * .002 * k_, V(.0085, .0070, .0070) * k_, 8, 5); R.append((P, F, 'torace', 4, tinta('#968862'), False))
+            for z0, L in ((-1, .085), (1, .068)): P, F = lamina([[b + o * (.004 + .008 * np.sin(np.pi * t)) * k_ + V(z0 * .022 * t + .008 * z0, .006 * np.sin(4.2 * t + z0) - .016 * t, -L * t) * k_ + V(z * (.0058 + .003 * t), .001 * z * np.sin(6 * t), 0) * k_ for z in (-1, 0, 1)] for t in np.linspace(0, 1, 6)]); R.append((P, F, 'torace', 4, tinta('#a89a74'), False))
+    elif LU_ and ST == 1:
+        P, F = sfera(f + n * .003 * k_, V(.0095, .0085, .0080) * k_, 8, 6); R.append((P, F, 'cosa', 4, tinta('#6a5030'), False))
+        for z in (-1, 1): P, F = tubo([f + n * .003 * k_, f + V(z * .009, -.011, .005) * k_, f + V(z * .012, -.026, .005) * k_], V(.0038, .0036, .0046) * k_, 5); R.append((P, F, 'cosa', 4, tinta('#7a5f3c'), False))
+    elif LU_:
+        ciondolo(c, .0135, 0., True, '#8f8878')
+        for i in range(0, 20, 2):
+            if g[i][2] > CC[2] and abs(g[i][0]) < .012 * k_: continue
+            d = unita(g[i] - CC - AX * ((g[i] - CC) @ AX)); l = unita(np.cross(AX, d)); b = g[i]; P, F = anelli([[b + (AX * np.cos(a) + l * np.sin(a)) * .0040 * k_ for a in np.arange(5) * 2 * np.pi / 5], [b + d * .0045 * k_] * 5], False); R.append((P, F, pesi(P, 'collo') * .6 + pesi(P) * .4, 6, tinta('#8f8878'), False))
+        if ST == 3:                                                                    # una cinghia dietro le spalle e una lungo la schiena
+            RR = []
+            for z, sp in ((-.0085, .000), (-.0065, .0050), (.0065, .0050), (.0085, .000)):
+                r = []
+                for x in an: d = V(np.cos(x), np.sin(x), 0); t = np.linspace(.01, .16, 121) * k_; q = K(0, .180, -.012) + V(0, 0, z) * k_ + d * t[:, None]; i = np.where(cam(q) > 0)[0]; i = i[0] if len(i) else 60; r.append(q[i] + d * (sp + .0015) * k_)
+                RR.append(r)
+            P, F = anelli(RR, False); R.append((P, F, pesi(P, 'corpo'), 8, tinta('#44281a'), False)); w = np.linspace(.40, .16, 161) * k_; cr = []
+            for a in np.linspace(.050, -.012, 6) * k_: pp = np.stack([0 * w, w, 0 * w + a], 1); cr.append(pp[np.where(cam(pp) < .003 * k_)[0][0]])
+            P, F = lamina([[q + V(e * .0072 * k_, (.0032 if e == 0 else .0012) * k_, 0) for e in (-1, 0, 1)] for q in cr]); R.append((P, F, pesi(P, 'corpo') * .5 + pesi(P) * .5, 8, tinta('#4e3020'), False))
+    elif LI:
+        if ST > 1: ciondolo(c, (.0120, .0140)[ST - 2], 0., True, '#a4a8b4')
+        if ST == 3: b = min(g, key=lambda q: q[2] - .5 * q[0]); o = unita(b - CC); [R.append((*lamina([[b + (o * (.003 + .006 * np.sin(np.pi * t)) + V(.012 + z0 * .010 * t, -.004 - .050 * t, -.012 * t) + V(z * (.0055 + .003 * t), 0, .001 * z)) * k_ for z in (-1, 0, 1)] for t in np.linspace(0, 1, 5)]), 'torace', 4, tinta('#3a2466'), False)) for z0 in (-1, 1)]
+    elif ST == 1: P, F = sfera(f + n * .004 * k_ - AX * .006 * k_, .0085 * k_, 9, 6); R.append((P, F, 'cosa', 6, tinta('#b8923c'), False))      # sonaglio
+    else:                                                                              # lanternina di carta con i due cerchi d'ottone
+        L = f + n * .008 * k_ + V(0, -.026, .004) * k_; a = np.arange(10) * np.pi / 5; q = lambda h, r: L + (V(0, h, 0) + np.outer(np.cos(a), V(1, 0, 0)) * r + np.outer(np.sin(a), V(0, 0, 1)) * r) * k_ * (1.05 if ST == 3 else .85); P, F = anelli([q(-.0125, .0062), q(-.0080, .0110), q(0, .0128), q(.0080, .0110), q(.0125, .0062)]); R.append((P, F, 'cosa', 13, ACCESO, False))
+        for h in (-1, 1): P, F = anelli([q(h * .0120, .0072), q(h * .0150, .0066), q(h * .0155, .0010)]); R.append((P, F, 'cosa', 6, tinta('#b8923c'), False))
+        P, F = tubo([L + V(0, .015, 0) * k_, L + V(0, .028, -.004) * k_], .0014 * k_, 4); R.append((P, F, 'cosa', 8, tinta('#3a2016'), False)); P, F = tubo([L - V(0, .015, 0) * k_, L - V(0, .022, 0) * k_, L - V(0, .034, 0) * k_], V(.0016, .0030, .0036) * k_, 5); R.append((P, F, 'cosa', 4, tinta('#7c1f14'), False))
+
+# ------------------------------------------------------------------ manto
+def bb(w, *a): return sum(w[:, SK.ix[x + l]] for x in a for l in (('_s', '_d') if x + '_s' in SK.ix else ('',)))
+TESTA = ('testa', 'muso', 'naso', 'mascella', 'guancia', 'palpebra'); CODA = ('coda1', 'coda2', 'coda3', 'coda4')
+def chiazze(p, passo, r, seme=1):
+    """Macchie tonde sparse come sul pelo di un felino: distanza dal centro più vicino, in parti di r (1 = bordo)."""
+    q = p / k_ / passo; c = np.floor(q); D = np.full(len(p), 9.)
+    for i in range(-1, 2):
+        for j in range(-1, 2):
+            for l in range(-1, 2):
+                v = c + [i, j, l]; s = lambda a: np.modf(np.abs(np.sin(v @ [12.9898 + a, 78.233, 37.719 + 3 * a] + seme)) * 43758.5453)[0]; o = v + .2 + .6 * np.stack([s(0), s(1.7), s(3.1)], 1); D = np.minimum(D, np.linalg.norm(q - o, axis=1) * passo / r / (.75 + .5 * s(5.3)))
+    return D
+def manto(p, w, n):
+    """Colore di fondo punto per punto: serve al quadro e alle ciocche."""
+    N1 = RUM.nuvole(p * 15 / k_, 3) - .5; N2 = RUM2.nuvole(p * 55 / k_, 2) - .5; q = h_(p); x = np.abs(q[:, 0]); y, z = alt(p), p[:, 2] / k_; te = np.clip(bb(w, *TESTA), 0, 1); cd = bb(w, *CODA); tr_ = np.clip(1 - te - cd, 0, 1); col = np.tile(MANTO, (len(p), 1)); X = np.abs(p[:, 0]) / k_
+    za, piedi = bb(w, 'mano', 'avambraccio', 'piede', 'stinco'), bb(w, 'mano', 'piede'); sch = gradino(.10, .80, n[:, 1] + .6 * N1) * tr_; ve = gradino(-.25, -.70, n[:, 1] + .3 * N2) * tr_ * gradino(.075, .10, y); pe = tr_ * gradino(.35, .75, n[:, 2] + .3 * N2) * gradino(.035, .055, z) * gradino(.115, .135, y)
+    if VO:
+        col = mescola(col, FONDO, np.clip(.75 * sch + .7 * N1, 0, .72)); col = mescola(col, CHIARO * .80, np.clip(.45 * tr_ * gradino(.3, -.3, n[:, 1]) + .8 * N1, 0, .42)); col = mescola(col, CHIARO, np.maximum(ve, pe) * .92)
+        lab = np.where(q[:, 2] > .036, gradino(-.0105, -.0165, q[:, 1] + .004 * N2) * gradino(.0040, .0070, x), gradino(-.002, -.012, q[:, 1] + .16 * np.minimum(x - .034, 0) + .010 * N2)) * gradino(-.028, -.010, q[:, 2]); col = mescola(col, CHIARO * 1.05, te * np.maximum(lab, gradino(-.026, -.031, q[:, 1])) * .95); col = mescola(col, FONDO * 1.15, te * .55 * gradino(.008, .004, x) * gradino(.030, .045, q[:, 2]))
+        ca = gradino(.098, .062, y + .016 * N2 + .010 * n[:, 2]) * np.clip(za, 0, 1); col = mescola(col, SCURO, ca * .93)
+        d = (p - CO[3]) @ unita(CF - CO[3]) / np.linalg.norm(CF - CO[3]); col = mescola(col, FONDO, cd * np.clip(.35 + N1 * 1.4, 0, .6) * gradino(-.2, .6, n[:, 1])); col = mescola(col, CHIARO * 1.06, gradino(.0, .28, d + .45 * N2) * gradino(.2, .5, bb(w, 'coda4')) * .96)
+    elif LU_:
+        sel = np.clip(tr_ * gradino(.158, .200, y + .030 * N1) * gradino(.082, .052, z), 0, 1); col = mescola(col, FONDO, np.clip(.85 * sel + .30 * sch + .8 * N1, 0, .88)); col = mescola(col, CHIARO * .85, np.clip(tr_ * gradino(.155, .115, y) * .55 + .7 * N1, 0, .55)); col = mescola(col, CHIARO, np.maximum(ve, pe) * .80); col = mescola(col, CHIARO * .78, np.clip(za, 0, 1) * gradino(.10, .05, y) * .70); col = mescola(col, FONDO, np.clip(za, 0, 1) * gradino(.5, .9, n[:, 2]) * gradino(.02, .05, y) * .35)
+        gu = np.where(q[:, 2] > .038, gradino(-.008, -.015, q[:, 1]) * gradino(.004, .008, x), gradino(.002, -.010, q[:, 1] + .014 * N2)) * gradino(-.030, -.008, q[:, 2]); col = mescola(col, CHIARO * 1.02, te * np.maximum(gu, gradino(-.026, -.031, q[:, 1])) * .88); col = mescola(col, CHIARO * .95, te * gradino(.0075, .0045, np.hypot(x - .0165, (q[:, 1] - .0185) * 1.3)) * (q[:, 2] > .01) * .80); col = mescola(col, FONDO * .85, te * gradino(.0095, .003, x + .08 * np.abs(N2) * .1) * gradino(.004, .012, q[:, 1]) * .70); col = mescola(col, FONDO * .8, te * gradino(.014, .024, q[:, 1]) * .45)
+        d = (p - CO[2]) @ unita(CF - CO[2]) / np.linalg.norm(CF - CO[2]); col = mescola(col, FONDO, cd * gradino(-.2, .7, n[:, 1]) * .65); col = mescola(col, SCURO, gradino(.55, .80, d + .3 * N2) * gradino(.3, .7, bb(w, 'coda3', 'coda4')) * .92)
+    elif LI:
+        col = mescola(col, FONDO, np.clip(.60 * sch + .8 * N1, 0, .7)); col = mescola(col, CHIARO * .82, np.clip(.50 * (tr_ + za) * gradino(.2, -.4, n[:, 1]) + .7 * N1, 0, .5)); col = mescola(col, CHIARO * 1.05, np.maximum(ve, pe) * .92); m = chiazze(p, .026, .0078); col = mescola(col, SCURO, gradino(1.10, .70, m + .35 * N2) * np.clip(1 - te - ve - pe, 0, 1) * gradino(.016, .03, y) * (.55 + .3 * sch))
+        gu = np.where(q[:, 2] > .032, gradino(-.006, -.013, q[:, 1]) * gradino(.004, .009, x), gradino(-.004, -.014, q[:, 1] + .010 * N2)) * gradino(-.034, -.012, q[:, 2]); col = mescola(col, CHIARO * 1.12, te * np.maximum(gu, gradino(-.026, -.031, q[:, 1])) * .94); col = mescola(col, CHIARO * 1.05, te * gradino(.0085, .0045, np.hypot(x - .0200, (q[:, 1] - .0195) * 1.5)) * (q[:, 2] > .01) * .75)
+        for a in (.0062, .0165): col = mescola(col, SCURO, te * gradino(.0026, .0010, np.abs(x - a - .10 * np.maximum(q[:, 1] - .02, 0))) * gradino(.020, .026, q[:, 1]) * .75)
+        col = mescola(col, SCURO, te * gradino(.0030, .0012, np.abs(q[:, 1] - .001 + .55 * (x - .031))) * gradino(.029, .034, x) * gradino(-.03, -.01, q[:, 2]) * .85); col = mescola(col, SCURO, gradino(.45, .75, (p - CO[0]) @ unita(CF - CO[0]) / np.linalg.norm(CF - CO[0])) * np.clip(cd * 1.3, 0, 1) * .95)
+    else:
+        col = mescola(col, FONDO, np.clip(.60 * sch + .8 * N1, 0, .62)); col = mescola(col, CHIARO * .88, np.clip(.45 * (tr_ + za) * gradino(.2, -.4, n[:, 1]) + .7 * N1, 0, .5)); col = mescola(col, CHIARO * 1.05, np.maximum(ve, pe) * .85); m = chiazze(p, .030, .0095, 7); col = mescola(col, FONDO * .82, gradino(1.15, .80, m + .3 * N2) * gradino(.25, .55, m) * np.clip(1 - te - ve, 0, 1) * (.50, .36, .20)[ST - 1])
+        gu = np.where(q[:, 2] > .034, gradino(-.004, -.012, q[:, 1]) * gradino(.004, .009, x), gradino(-.008, -.018, q[:, 1] + .010 * N2)) * gradino(-.030, -.005, q[:, 2]); col = mescola(col, CHIARO * 1.10, te * np.maximum(gu, gradino(-.026, -.031, q[:, 1])) * .92); col = mescola(col, CHIARO * 1.02, te * gradino(.0090, .0045, np.hypot(x - .0200, (q[:, 1] - .0010) * 1.2)) * (q[:, 2] > .01) * .6); col = mescola(col, FONDO, te * gradino(.012, .003, x) * gradino(.010, .024, q[:, 1]) * .45)
+        d = (p - CO[3]) @ unita(CF - CO[3]) / np.linalg.norm(CF - CO[3]); col = mescola(col, SCURO * 1.3, gradino(.25, .55, d) * gradino(.2, .5, bb(w, 'coda4')) * .92)
+    oc = np.clip(bb(w, 'orecchio', 'punta'), 0, 1); den = gradino(.30, .70, n @ ON); col = mescola(col, mescola(np.tile(ROSA, (len(p), 1)), CHIARO, np.clip(.25 + N2, 0, .6)), oc * den * .85); fuo = oc * (1 - den); dp = np.linalg.norm((np.stack([X, p[:, 1] / k_, z], 1) - OR[1] / k_), axis=1) / TE; col = mescola(col, SCURO, fuo * (gradino(.062, .036, dp + .02 * N2) if VO else gradino(.030, .012, dp) * (1 if LI else .6) if not LE else gradino(.040, .024, dp)) * .90); return np.clip(col, 0, 1)
+def crepa(f, p, e=.0016):
+    """Distanza vera dalla linea dove f cambia segno: le crepe restano sottili ovunque."""
+    v = f(p); g = np.sqrt(sum(((f(p + np.eye(3)[i] * e * k_) - v) / e) ** 2 for i in range(3))); return np.abs(v) / np.maximum(g, 2.)
+def segni(p, w, n):
+    """Dove il pelo è acceso (0..1): poco e sottile, come una luce sotto il pelo. Volpe: fiamma in fronte, da grande due virgole sulla spalla. Lupo: crepe di brace sul dorso. Lince: l'orlo delle macchie. Leoncino: niente, la luce è nella lanterna."""
+    q = h_(p); x = np.abs(q[:, 0]); te = np.clip(bb(w, *TESTA), 0, 1); y, z = alt(p), p[:, 2] / k_
+    if VO:
+        r = gradino(1.10, .80, x / .0042 + np.abs(q[:, 1] - .0255) / .0110) * te * (q[:, 2] > .0)
+        if ST > 1: r = np.maximum(r, gradino(.0016, .0007, np.abs(x - .0085 - 9. * (q[:, 1] - .026) ** 2 * 6)) * gradino(.0085, .0065, np.abs(q[:, 1] - .027)) * te * (q[:, 2] > .0))
+        return r
+    if LU_:
+        so = RUM.nuvole(p * 9 / k_ + 7, 2); d1, d2 = crepa(lambda q: RUM.nuvole(q * 13 / k_ + 2.7, 2) - .5, p), crepa(lambda q: RUM2.nuvole(q * 27 / k_, 2) - .5, p); dove = gradino(.128, .165, y) * (1 - np.clip(te + bb(w, 'orecchio', 'punta', 'coda2', 'coda3', 'coda4', 'collo'), 0, 1)) * gradino((.54, .47, .40)[ST - 1], (.60, .53, .46)[ST - 1], so); return np.maximum(gradino(.0021, .0008, d1), gradino(.0013, .0005, d2) * gradino(.010, .005, d1)) * np.clip(dove, 0, 1)
+    if LI and ST > 1: m = chiazze(p, .026, .0078); return gradino(.10, .03, np.abs(m - .98)) * gradino(.50, .58, RUM2.nuvole(p * 60 / k_, 2)) * gradino((.60, .50)[ST - 2], (.66, .56)[ST - 2], RUM.nuvole(p * 10 / k_ + 3, 2)) * gradino(.150, .185, y) * (1 - np.clip(te + bb(w, 'orecchio', 'punta', 'collo'), 0, 1)) * .9
+    return 0 * x
+def verso(p, n, w):
+    te = np.clip(bb(w, *TESTA), 0, 1)[:, None]; co = bb(w, *CODA)[:, None]; za = np.clip(bb(w, 'mano', 'avambraccio', 'piede', 'stinco'), 0, 1)[:, None]; oc = np.clip(bb(w, 'orecchio', 'punta'), 0, 1)[:, None]
+    return (V(0, -.42, -1.) * (1 - te) + (unita(p - H(0, -.006, ZM + .012)) + V(0, .05, -.30)) * te) * (1 - co) * (1 - za) * (1 - oc) + unita(CF - CO[1]) * co + V(0, -1, -.12) * za + unita(OR[1] - OR[0]) * oc
+def colora(p, n, w, tp, ex, A, ao):
+    N2 = RUM2.nuvole(p * 60 / k_, 2) - .5; q = h_(p); x = np.abs(q[:, 0]); te = np.clip(bb(w, *TESTA), 0, 1); base = manto(p, w, n); col = base * (.58 + .66 * A[:, None]) * (1 + .24 * N2[:, None]) * (.86 + .28 * RUM2.nuvole(p * 26 / k_, 2)[:, None])
+    col = mescola(col, base * 1.0 + .05 * CHIARO, gradino(.72, .95, A) * .35)                                                                                 # le punte dei peli prendono più luce del fondo
+    # orlo dell'occhio: scuro e sottile, tirato verso il naso e verso fuori
+    o = (np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - OC) / RO; l = unita(np.cross(V(0, 1, 0), SG)); s = np.cross(SG, l); ex_, ey_ = o @ l, o @ s; r = np.hypot(ex_ * .84, ey_ - .16 * ex_ * (1 if not GATTO else 1.4)); col = mescola(col, SCURO * .75, te * gradino(1.04, .90, r) * .95); col = mescola(col, SCURO, te * gradino(.36, .12, np.abs(ey_ + .30 + .85 * (np.abs(ex_ + 1.5)))) * gradino(-.9, -1.1, ex_) * gradino(-2.4 if GATTO else -2.1, -1.6, ex_) * .7)
+    ym = -.0268 + .10 * np.maximum(ZM - .010 - q[:, 2], 0) - (.0030 * gradino(.006, .0, x) if not GATTO else -.0040 * gradino(.008, .0, x)); zc = .036 + .10 * L_; bo = te * gradino(.0016, .0006, np.abs(q[:, 1] - ym)) * gradino(zc - .003, zc + .002, q[:, 2]); col = mescola(col, SCURO * .6, bo * .92); col = mescola(col, SCURO * .8, te * gradino(.0011, .0004, x) * (q[:, 1] < -.016) * (q[:, 1] > ym) * (q[:, 2] > ZM - .012) * .8)      # bocca e solco sotto il naso
+    ba = te * gradino(.0011, .0005, np.min([np.hypot(q[:, 2] - (ZM - a), (q[:, 1] + b)) for a, b in ((.010, .0175), (.016, .0165), (.022, .0160), (.012, .0215), (.019, .0210))], axis=0)) * (x > .004); col = mescola(col, SCURO, ba * .7)
+    ruv = .82 - .10 * A; met = 0 * ruv; quanto = np.ones(len(p)) * (1 - .55 * te * gradino(.02, .045, q[:, 2])) * (1 - .5 * bb(w, 'orecchio', 'punta')); xp = np.where(p[:, 2] > -.01, .037 * g_, .041 * g_); z_ = zp * (1.08, 1.04, 1.)[ST - 1]; di = gradino(.026, .014, alt(p)) * gradino(.0014, .0004, np.min([np.abs(np.abs(np.abs(p[:, 0]) / k_ - xp) - a * z_) for a in (0., .0068)], axis=0)) * (n[:, 2] > .1); col = mescola(col, SCURO * .7, di * .75); un = gradino(.0068, .0050, alt(p)) * gradino(.55, .85, n[:, 2]) * bb(w, 'mano', 'piede'); col = mescola(col, SCURO * 1.2, un * .6)
+    se = segni(p, w, n) * (tp == 0); col = mescola(col, mescola(np.tile(ACCESO, (len(p), 1)), ACCESO2, gradino(.6, 1., se) * (.35 + .5 * A)), gradino(.15, .7, se)); met = np.where(se > .3, .5, met); quanto = quanto * (1 - .7 * se)
+    k = (tp >= 3) & (tp < 13); m_ = materia(p[k], n[k], tp[k], ex[k][:, :3], ao[k], .42 * k_); col[k], ruv[k], met[k] = m_; met[k] = np.where(met[k] > .3, np.maximum(met[k], .85), 0); quanto[tp > 0] = 0; k = tp == 3; nr = np.min([np.hypot((np.abs(q[k][:, 0]) - .0032 * Q['naso'][0] / .0066), (q[k][:, 1] + .0135) * 1.3)], axis=0); col[k] = mescola(col[k], SCURO * .15, gradino(.0024, .0012, nr) * .95); k = tp == 13; col[k] = mescola(np.tile(ACCESO, (k.sum(), 1)), ACCESO2, gradino(.35, .7, RUM.nuvole(p[k] * 260 / k_, 2)) * .8); met[k] = .5; ruv[k] = .25
+    k = tp == 2; col[k] = ex[k][:, :3] * (.66 + .5 * A[k])[:, None]; quanto[k] = .4; k = tp == 1
+    if k.any(): col[k] = occhio_vero(p[k], OC, SG, T_['iride'], T_['iride2'], .50 if GATTO else .58); ruv[k] = .04
+    return np.clip(col, 0, 1), np.clip(ruv, .04, 1), met, quanto
+def rilievo(p, n, w, tp, ex): return (tp == 3) * .0004 * k_ * RUM2.nuvole(p * 520 / k_, 2) + (tp == 4) * .0016 * k_ * pelo_steso(p, np.tile(V(.5, .5, .6), (len(p), 1)), 80. / k_, .05 * k_, 7)
+PELO = (640. / k_, .020 * k_, .0011 * k_)
+def zone(c, n, o):
+    b = o[:-2] if o[-2:] in ('_s', '_d') else o; y = c[1] / k_ / GA
+    if b in ('orecchio', 'punta'): return 30 + (n @ ON > .15)
+    if b in ('testa', 'muso', 'mascella', 'guancia', 'palpebra', 'naso'): return 10
+    if b in ('avambraccio', 'mano', 'braccio') and y < .100: return 20 + (c[0] > .037 * g_ * k_)
+    if b in ('stinco', 'piede', 'coscia') and y < .100: return 22 + (c[0] > .041 * g_ * k_)
+    if b.startswith('coda') and c[2] < CO[1][2]: return 26 + (n[1] < 0) * (not (VO or LU_))
+    return 0 if n[1] > -.45 else 1
+TRIANGOLI = 1560; LENTI = [(H(0, -.004, .030), 1.9, .085 * k_ * TE)]; SIGMA = {x: v * k_ for x, v in {'': .018, 'testa': .016, 'collo': .024, 'muso': .010, 'naso': .003, 'mascella': .004, 'orecchio': .004, 'punta': .010, 'guancia': .012, 'mano': .006, 'piede': .006, 'avambraccio': .009, 'stinco': .009, 'braccio': .016, 'coscia': .018, 'coda1': .014, 'coda2': .020, 'coda3': .020, 'coda4': .018, 'torace': .030, 'bacino': .030, 'corpo': .030}.items()}
+
+# ------------------------------------------------------------------ ciocche
+def chiome(cam, P, T, W, livello):
+    """Ciocche corte dove il pelo si stacca dalla sagoma: guance, collo, petto, gomiti, calzoni, coda. Seguono la pelle, col colore del manto in quel punto."""
+    gr = (1., 1.45, 2.2)[livello]; R = []; ph = lambda a: np.abs(h_(a) * [1, 1, 1]); Y, Z = alt, lambda a: a[:, 2] / k_
+    def metti(dove, quanti, verso_, lungo, largo, sch=.30, curva=.10, seme=3, aff=.5, caos=.08, morb=.90, stacco=(.88, .97, 1.08), tinte=None):
+        m = quanti[livello]
+        if not m: return
+        p, n, w = semina(cam, P, T, W, dove, quanti[0], seme); p, n, w = p[:m], n[:m], w[:m]
+        if not len(p): return
+        base = manto(p, w, n) if tinte is None else tinte(p); r = np.random.default_rng(seme).uniform(.88, 1.12, (len(p), 1)); L = np.broadcast_to(lungo(p) if callable(lungo) else lungo, len(p)); R.append(punte(p, n, w, verso_(p, n), L * k_, largo * k_ * gr, lambda a, k: np.clip((base[k] if isinstance(base, list) else base) * stacco[k] * r, 0, 1) ** 2.2, sch, curva, morb, seme + 1, aff, caos))
+    te = lambda p: bb(p, 0)
+    gc = np.array(Q['guancia'][0]); ge = dict(volpe=.024, lupacchiotto=.036, lince=.040, leoncino=.020)[SPECIE] * (.8, .92, 1.)[ST - 1]; vg = V(.35, -.95, -.35) if LI else V(.40, -.45, -.80)
+    metti(lambda a, b: gradino(.030, .012, np.linalg.norm((h_(a) - (gc + V(.012, -.006, -.010))) * [.7, .9, 1], axis=1)), (30, 14, 5), lambda p, n: vg + n * .10, ge, .0095, seme=3, curva=.12)
+    metti(lambda a, b: (Z(a) > .045) * (Z(a) < .125) * (Y(a) > .195) * gradino(.012, .024, np.abs((a - CC) @ AX) / k_) * (h_(a)[:, 1] < .020), (30, 14, 5), lambda p, n: V(0, -.62, -.70) + n * .16, .024 * (1.45 if LU_ else 1.), .0105, seme=11, curva=.14)
+    metti(lambda a, b: gradino(.030, .016, np.abs(a[:, 0]) / k_) * gradino(.075, .088, Z(a)) * gradino(.130, .145, Y(a)) * gradino(.200, .185, Y(a)), (20, 9, 3), lambda p, n: V(0, -.95, .06) + n * .16, .023 * (1.2 if LU_ else 1.), .0110, seme=8, curva=.18)
+    metti(lambda a, b: gradino(-.105, -.120, Z(a)) * gradino(.105, .120, Y(a)) * gradino(.175, .160, Y(a)), (16, 7, 0), lambda p, n: V(.05, -.85, -.50) + n * .14, .021, .0100, curva=.15, seme=17)
+    metti(lambda a, b: gradino(.118, .126, Y(a)) * gradino(.142, .134, Y(a)) * (np.abs(a[:, 0]) < .030 * k_) * (Z(a) < .05) * (Z(a) > -.07), (12, 5, 0), lambda p, n: V(0, -.55, -.80) + n * .28, .019, .0095, seme=20)
+    metti(lambda a, b: gradino(.014, .006, np.abs(a[:, 0]) / k_) * (Y(a) > .215) * (Z(a) < .055) * (Z(a) > -.10), (14, 6, 0), lambda p, n: V(0, .10, -1.) + n * .12, .022, .0095, seme=23, curva=.05)
+    if VO or LU_:
+        CA, CB = CO[1], CF; asc = lambda a: np.clip((a - CA) @ unita(CB - CA) / np.linalg.norm(CB - CA), 0, 1); z1 = CO[1][2] / k_ + (.004 if LU_ else .025)
+        metti(lambda a, b: gradino(z1, z1 - .02, Z(a)) * 1., (66, 32, 14), lambda p, n: unita(CF - CO[2]) * (.55 + .5 * asc(p))[:, None] + unita(CO[2] - CO[1]) * (.55 * (1 - asc(p)))[:, None] + n * .045, lambda p: (.038 + .018 * np.sin(np.pi * np.minimum(asc(p) * 1.05, 1))) * (1.15 if VO else 1.0) * (.85, .95, 1.)[ST - 1], .0150, sch=.22, curva=.10, seme=14, caos=.045, morb=.95, stacco=(.97, 1.0, 1.04))
+    elif LI: metti(lambda a, b: gradino(CO[2][2], CO[3][2], a[:, 2]), (12, 6, 3), lambda p, n: unita(CF - CO[2]) + n * .12, .018, .0100, seme=14)
+    else: metti(lambda a, b: gradino(CO[3][2] / k_ - .022, CO[3][2] / k_ - .035, Z(a)), (20, 9, 4), lambda p, n: unita(CF - CO[3]) + n * .20, .026, .0095, seme=14, curva=.05)
+    if LE and ST > 1:                                                                  # la criniera che spunta: corona attorno al muso, punte color fiamma
+        F1, F2 = tinta('#7a3c16'), tinta('#c0601c'); sc = (.75, 1.)[ST - 2]; q0 = lambda a: h_(a)
+        metti(lambda a, b: gradino(.018, .006, np.abs(q0(a)[:, 2] + .012 + .25 * q0(a)[:, 1])) * gradino(.030, .038, np.hypot(q0(a)[:, 0], q0(a)[:, 1])) * gradino(.028, .036, np.linalg.norm(np.stack([np.abs(q0(a)[:, 0]), q0(a)[:, 1], q0(a)[:, 2]], 1) - (OA + OB) / 2, axis=1)) + (Z(a) > .07) * (Z(a) < .11) * (Y(a) > .19) * gradino(.012, .020, np.abs((a - CC) @ AX) / k_) * .6, (46, 22, 9), lambda p, n: unita((h_(p) - V(0, -.008, 0)) * [1, 1, 0]) * .55 + V(0, -.36, -.70), lambda p: .046 * sc, .0150, seme=26, curva=.20, caos=.09, morb=.95, sch=.24, tinte=lambda p: [np.tile(FONDO * .9, (len(p), 1)), np.tile(F1, (len(p), 1)), np.tile(F2, (len(p), 1))])
+    X = []; m = (4 - 2 * LE, 2, 0)[livello]; l = unita(np.cross(ON, unita(OR[1] - OR[0])))      # pelo chiaro dentro l'orecchio; pennelli della lince
+    def sing(o, q, n, d, L): w = np.zeros(len(SK.ossa)); w[SK.ix[o]] = 1; X.append((q, n, w, unita(d), L))
+    for i in range(m): sing('orecchio_s', OR[0] + (l * (i - (m - 1) / 2) * .0075 + ON * .002 + V(0, .003, 0)) * TE * k_, ON, unita(OR[1] - OR[0]) + ON * .16 + l * (i - (m - 1) / 2) * .10, .020 + .006 * (i % 2)); 
+    def getta(col, largo, sch=.3):
+        if X: p, n, w, d, L = (np.array(z) for z in zip(*X)); R.append(punte(p, n, w, d, L * k_ * TE, largo * k_ * gr, lambda a, k: np.tile(col * (.8, .92, 1.05)[k], (len(a), 1)) ** 2.2, sch, .05, .85, 30, .4, .06)); X.clear()
+    getta(CHIARO * .92, .0055)
+    if LI:
+        for i in range((4, 2, 1)[livello]): sing('punta_s', OR[1] - unita(OR[1] - OR[0]) * .006 * k_, V(0, 0, 1), unita(OR[1] - OR[0]) + V(.18 * (i - 1.5) * .5, 0, -.12 * (i % 2)), .026 * (.7, .9, 1.)[ST - 1])
+        getta(SCURO, .0042, .8)
+    return somma(R)
+LP = .034 * GA                                                                         # quota del polso: misura la falcata
+CAR = dict(palpebra=1.18, h=su(.165) * k_, coda=.8 if not GATTO else .5, orecchie=.7, passo=(.200 * k_ * GA, .52), corsa=(1.0 * k_ * (.9 + .1 * GA), .40), dondola=.5, schiena=1.)
+def mosse(D, sk, car):
+    """Canidi: la volpe si stira e invita a giocare, il lupo si siede e ulula con un orecchio piegato. Felini: seduti si lavano la zampa; per attaccare schiacciano la pancia a terra e balzano."""
+    S, ar, TA, sin, cos, onda = moti.S, moti.arco, moti.TAU, np.sin, np.cos, moti.onda; HH = car['h']; dorm = D['dorme'][2]
+    def coda(P, t, a, su=0.):
+        for i in range(1, 5): P.r(f'coda{i}', su * .3, a * sin(TA * t - i * .8) * (.4 + .2 * i))
+    def inchino(P, x, s):
+        a = ar(x, .06, .18, .62, .76); b = ar(x, .24, .30, .32, .40) + ar(x, .44, .50, .52, .60); P.t('corpo', 0, HH * (-.24 * a + .05 * b), -.10 * HH * a).r('corpo', .40 * a).r('bacino', -.18 * a); P.r('testa', -.50 * a - .16 * b, .26 * a * onda(x, 2), .20 * a * onda(x, 2)).r('mascella', .30 * a + .1 * b); P.piede('as', .50 * HH * a, .10 * HH * b * a).piede('ad', .50 * HH * a, .10 * HH * b * a).piede('ps', -.04 * HH * a).piede('pd', -.04 * HH * a); coda(P, x * 9, .45 * a + .10, 1.3 * a); P.r('orecchio', -.25 * a + .25 * b); P.occhi(.35 * ar(x, .16, .22, .30, .36) + moti.batte(s, 2.6)); m = ar(x, .80, .84, .90, .95) * onda(x, 12); P.r('corpo', 0, 0, .10 * m).r('testa', 0, .22 * m, .25 * m).r('orecchio', 0, 0, .3 * m); moti.respiro(P, x * 3)
+    def seduto(P, a): P.t('corpo', 0, -.24 * HH * a, -.06 * HH * a).r('corpo', -.58 * a).r('bacino', -.26 * a); P.r('torace', .10 * a).r('testa', .50 * a); P.piede('ps', .42 * HH * a, 0).piede('pd', .42 * HH * a, 0).piede('as', .10 * HH * a).piede('ad', .10 * HH * a); P.r('coda1', .55 * a)
+    def ulula(P, x, s):
+        a = ar(x, .05, .18, .80, .94); u_ = ar(x, .24, .36, .62, .74); v = .03 * sin(s * 32) * u_; seduto(P, a); P.r('collo', -.25 * u_).r('testa', -1.0 * u_ + v, .12 * sin(TA * x * 2) * a * (1 - u_)).r('mascella', .40 * u_ + v); P.r('orecchio', -.75 * u_); P.occhi(1. * ar(x, .26, .36, .62, .72)); coda(P, x * 3, .20, -.2 * a); P.c('torace', 1 + .04 * u_)
+    def lava(P, x, s):
+        a = ar(x, .05, .18, .82, .95); u_ = ar(x, .22, .32, .66, .76); l = onda(x, 7) * u_; seduto(P, a); P.libere |= {'as'} if a > .02 else set(); P.r('braccio_s', (-.70 * u_ + .30) * a - .06 * l, 0, -.25 * u_).r('avambraccio_s', -1.15 * u_ - .12 * l).r('mano_s', .75 * u_ + (0 if u_ else 0)); P.r('collo', .18 * u_).r('testa', .30 * u_ + .16 * l, .30 * u_, .22 * u_).r('mascella', .16 * u_ + .10 * l); P.occhi(.85 * u_); P.r('orecchio', .1 * l); coda(P, x * 2, .35, .1)
+    D['fermo2'] = (3.4, 0, inchino) if VO else (3.8, 0, ulula) if LU_ else (3.8, 0, lava)
+    def dorme(P, x, s): dorm(P, x, s); P.t('corpo', 0, -.16 * HH, 0).r('testa', -.10); P.r('coda1', .10, -.35).r('coda2', 0, -.35).r('coda3', 0, -.30)      # acciambellati, il muso nella coda
+    D['dorme'] = (4.0, 1, dorme)
+    if LU_:
+        for n, (d, c, f) in list(D.items()): D[n] = (d, c, (lambda f: lambda P, x, s: (f(P, x, s), P.r('punta_d', 1.25, 0, .30)))(f))
+VISTE = [(tuple(K(*o)), tuple(K(*m)), 60) for o, m in (((.72, .42, 1.05), (0, .19, -.02)), ((1.35, .30, -.04), (0, .19, -.04)), ((0, .32, 1.30), (0, .20, 0)), ((-.80, .60, -1.0), (0, .18, -.04)), ((.30, .36, .62), (0, .255, .10)), ((.1, 1.3, .5), (0, .18, -.02)))]

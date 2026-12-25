@@ -16,7 +16,7 @@ def lamina(G):
 def tubo(via, r, lati=5):
     via = np.asarray(via, float); t = unita(np.gradient(via, axis=0)); u = unita(np.cross(t, V(.13, 1, .07))); v = np.cross(t, u); r = np.broadcast_to(r, len(via)); a = np.arange(lati) * 2 * np.pi / lati; return anelli([via[i] + r[i] * (np.outer(np.cos(a), u[i]) + np.outer(np.sin(a), v[i])) for i in range(len(via))])
 def occhi(c, r, sguardo, osso='testa'):
-    P, F = palla(c, (r, r, r), sguardo, 12, 5, .60); return [(P, F, osso, 1, (0, 0, 0))]
+    P, F = palla(c, (r, r, r), sguardo, 10, 5, .58); return [(P, F, osso, 1, (0, 0, 0))]
 def palpebra(c, r, sguardo, tinta_, alza=1.02):
     """Mezza calotta appena più grande dell'occhio, aperta e infilata sopra: l'osso della palpebra la fa scendere."""
     s = unita(np.array(sguardo, float)); l = unita(np.cross(V(0, 1, 0), s)); su = np.cross(s, l); R = r * 1.075; P = []; na, nb = 8, 5
@@ -28,6 +28,15 @@ def colore_occhio(p, c, sg, iride, scuro, pupilla=.60):
     """Occhio vivo: iride che si accende in basso, pupilla grande, due riflessi, bordo scuro."""
     v = unita(p - c); a = np.arccos(np.clip(v @ sg, -1, 1)); l = unita(np.cross(V(0, 1, 0), sg)); s = np.cross(sg, l); x, y = v @ l, v @ s; col = mescola(np.tile(np.asarray(scuro) * 1., (len(p), 1)), iride, gradino(.55, -.75, y) * .95); r = np.hypot(x, y); fili = .5 + .5 * np.sin(np.arctan2(y, x) * 26 + 3 * np.sin(np.arctan2(y, x) * 5)); col = col * (1 + .22 * (fili - .5) * gradino(pupilla - .1, pupilla + .2, r))[:, None]
     col = mescola(col, V(.010, .007, .008), gradino(pupilla + .05, pupilla - .05, r)); col = mescola(col, V(.02, .012, .010), gradino(.86, 1.02, a)); lu = lambda dx, dy, r0, r1: gradino(r1, r0, np.arccos(np.clip(v @ unita(sg + l * dx + s * dy), -1, 1))); col = mescola(col, V(1, .99, .96), lu(.30, .40, .20, .29)); return mescola(col, V(.95, .93, .90), lu(-.30, -.36, .06, .13) * .75)
+def occhio_vero(p, c, sg, iride, scuro, pupilla=.58, luce=.11):
+    """Occhio da animale: iride scura e umida con le fibre appena leggibili, pupilla larga dai bordi morbidi, anello nero e un solo riflesso piccolo. Niente bianco."""
+    v = unita(p - c); a = np.arccos(np.clip(v @ sg, -1, 1)); l = unita(np.cross(V(0, 1, 0), sg)); s = np.cross(sg, l); x, y = v @ l, v @ s; r = np.hypot(x, y); an = np.arctan2(y, x); fili = .5 + .5 * np.sin(an * 31 + 3 * np.sin(an * 5)); col = mescola(np.tile(np.asarray(scuro) * 1., (len(p), 1)), iride, gradino(.45, -.65, y) * .85) * (1 + .30 * (fili - .5))[:, None]
+    col = mescola(col, V(.012, .009, .009), gradino(pupilla + .10, pupilla - .06, r)); col = mescola(col, V(.014, .010, .009), gradino(.78, .95, a)); d = np.arccos(np.clip(v @ unita(sg + l * .26 + s * .36), -1, 1)); return mescola(col, V(.92, .93, .95), gradino(luce * 1.5, luce, d) * .9)
+def posa_occhio(F, da, sg, r, k, quota=.60):
+    """Centro dell'occhio: dalla retta che passa per 'da' verso lo sguardo, appoggiato alla pelle e affondato di 'quota' raggi, così ne sporge solo la parte che si vede in un animale vero."""
+    e = np.asarray(da) + np.asarray(sg) * np.linspace(.08, -.05, 521)[:, None] * k; D = np.full(len(e), .2)
+    for tipo, _, dati, kk, op in F.pezzi: D = unisci(D, F._dist(e, tipo, dati), kk, op)
+    return e[np.where(D < 0)[0][0]] - np.asarray(sg) * r * quota
 def materia(p, n, tp, tinte, ao, sc=1.):
     """Colore, ruvidità e metallo dei pezzi che non sono pelle (tipi 3-10), con le stesse materie della bardatura. sc: quanto è fitta la trama (1 = misura del cavallo)."""
     col, ruv, met = np.zeros((len(p), 3)), np.full(len(p), .7), np.zeros(len(p)); a, b = RUM.nuvole(p * 30 / sc, 3), RUM2.nuvole(p * 170 / sc, 2)
@@ -71,7 +80,7 @@ def crea(M, nome):
     global GEM
     lav, che = sys.argv[1], (sys.argv[3:] or ['tutto'])[0]; SK = M.SK; GEM = SK.gemella; F = M.volume(); cam = M.CAM = campo(F, M.ASSI); P0, Q0 = cam.rete; S = V(-1, 1, 1); nome = f'{nome}_{M.ST}'; pz = M.pezzi(cam)
     specchio = lambda q: abs(q[0][:, 0].mean()) > .006 if len(q) < 6 else q[5]         # i pezzi sul lato sinistro hanno il gemello a destra; quelli al centro sono interi
-    if che == 'argilla': parti = [(dict(P=P0, F=np.vstack([Q0[:, :3], Q0[:, [0, 2, 3]]])), (.45, .36, .28))]; [parti.extend([(dict(P=q[0], F=q[1]), tuple(map(float, q[4])))] + ([(dict(P=q[0] * S, F=q[1][:, ::-1]), tuple(map(float, q[4])))] if specchio(q) else [])) for q in pz]; guarda(parti, f'{lav}/{nome}_argilla', M.VISTE); sys.exit()
+    if che == 'argilla': parti = [(dict(P=P0, F=np.vstack([Q0[:, :3], Q0[:, [0, 2, 3]]])), (.45, .36, .28))]; [parti.extend([(dict(P=q[0], F=q[1]), tuple(map(float, q[4])))] + ([(dict(P=q[0] * S, F=q[1][:, ::-1]), tuple(map(float, q[4])))] if specchio(q) else [])) for q in pz]; guarda(parti, f'{lav}/{nome}_argilla', [M.VISTE[int(i)] for i in os.environ.get('VISTE', '0,1,2,3,4,5').split(',')], lato=(460, 420), campioni=6); sys.exit()
     P, T = meta(P0, Q0, getattr(M, 'TRIANGOLI', 1500), M.LENTI); W = pesa(F, SK, P, T, M.SIGMA); nb = len(P); tipo = np.zeros(len(T), int); parte = tipo.copy(); extra = np.zeros((len(T), 7)); PP, TT, WW, SC = [P], [T], [W], [P.copy()]; h, kh, rh = M.LENTI[0]; d = np.linalg.norm(P - h, axis=1); SC[0] = P + (P - h) * (.55 * gradino(rh, rh * .5, d))[:, None]; intero_ = [np.zeros(len(T), bool)]; ST_ = getattr(M, 'STIRA', {1: 2.4, 2: 1.2, 3: 1.4})
     for i, q in enumerate(pz):
         p, f, o, tp, ti = q[:5]; w = np.zeros((len(p), len(SK.ossa)))
@@ -81,8 +90,9 @@ def crea(M, nome):
     P, T, W, Sc = map(np.concatenate, (PP, TT, WW, SC)); uno = np.concatenate(intero_); lab = pezze(P, T, W, SK, M.zone, parte); uv = svolgi(Sc, T, lab, .004); lato = 256 if che == 'prova' else getattr(M, 'LATO', 512); tx = quadri(cam, P, T, uv, W, tipo, extra, lato, M.verso, M.colora, getattr(M, 'rilievo', None), M.PELO); N = normali(P, T); corpo = intero(P, T, N, uv, W, SK)
     n1 = len(corpo['F']) // 2; tieni = np.r_[np.ones(n1, bool), ~uno]; corpo['F'] = corpo['F'][tieni]; usati, inv = np.unique(corpo['F'], return_inverse=True); corpo = {**{c: v[usati] for c, v in corpo.items() if c != 'F'}, 'F': inv.reshape(-1, 3)}
     Pb, Tb, Wb = P[:nb], T[tipo == 0], W[:nb]; g_ = [M.chiome(cam, Pb, Tb, Wb, l) for l in (0, 1, 2)]; ch = somma(g_); liv = [len(x['F']) for x in g_]; print(nome, 'corpo', len(corpo['F']), 'punte', liv); mt = materiale('corpo'); mc = dict(name='punte', pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=getattr(M, 'RUVIDE', .62)))
+    if hasattr(M, 'SG'): M.CAR.setdefault('asse', float(np.arctan2(M.SG[0], M.SG[2])))
     mv = moti.cuoci(SK, M.CAR, getattr(M, 'mosse', None)); f = f'{lav}/{nome}.glb'; scrivi_glb(f, nome, SK, [('corpo', corpo, mt), ('punte', ch, mc)], [('corpo_colore', tx[0]), ('corpo_rilievo', tx[1]), ('corpo_orm', tx[2])], None, dict(livelli=dict(punte=liv), velocita={k: round(float(v), 3) for k, v in moti.VELOCITA.items()}, alto=round(float(corpo['P'][:, 1].max()), 3), lungo=round(float(corpo['P'][:, 2].max()), 3))); moti.aggiungi(f, SK, mv); from PIL import Image; Image.fromarray(tx[0]).save(f'{lav}/{nome}_bc.png'); print({k: round(v, 2) for k, v in moti.VELOCITA.items()})
-    if che != 'zitto': a = g_[0]; b = 11.; guarda([(corpo, tx)] + spezza(a), f'{lav}/{nome}_vista', M.VISTE)
+    if che != 'zitto': a = g_[0]; b = 11.; guarda([(corpo, tx)] + spezza(a), f'{lav}/{nome}_vista', [M.VISTE[int(i)] for i in os.environ.get('VISTE', '0,1,2,3,4,5').split(',')], lato=(560, 500), campioni=10)
 def spezza(a, gradi=16):
     """Per la foto fuori dal gioco: le punte divise per colore medio (la foto non legge i colori dei vertici)."""
     c = (a['C'][a['F']].mean(1) * gradi).round().astype(int); ch, inv = np.unique(c, axis=0, return_inverse=True); return [(dict(P=a['P'], F=a['F'][inv.ravel() == i]), tuple((ch[i] / gradi).tolist())) for i in range(len(ch))]

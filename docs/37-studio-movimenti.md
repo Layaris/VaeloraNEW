@@ -16,10 +16,38 @@ Studio del 25/12/2026 su circa quindici video, chiesto da Daniele ("vediti anche
 - **L'ultimo colpo**: mani sopra la testa, un ginocchio si alza, poi tutto cade a terra in una posa molto bassa con la lama davanti ai piedi. Il ritorno in guardia è lento: è lì che si sente il peso.
 - Tempo di ogni colpo: salita metà del tempo, taglio un sesto, tenuta e ritorno il resto.
 
-## Ninja con i pugnali
-- **Sta sotto l'altezza di tutti**: ginocchia piegate, busto avanti, un piede leggero. Gira attorno al nemico invece di spingerlo.
-- Serie: una mano e poi l'altra, poi tutte e due incrociate, un giro completo, un ultimo colpo verso l'alto che solleva il nemico. Dieci-dodici fotogrammi a colpo, senza pause fino al terzo.
-- Le scie sono corte e sottili, due per volta: mai la mezzaluna larga del Guerriero.
+## Ninja con i pugnali (rifatto il 25/12, 17:40, dopo la bocciatura di Daniele)
+Daniele: «i pugnali si muovono male», «cammina in modo strano, mette i pugnali in un modo veramente strano». Guardata una serie rallentata quattro volte, le cinque abilità e la corsa. **La regola di prima («sta sempre basso») era sbagliata: è quella che lo faceva sembrare rattrappito.**
+
+**La serie (circa 4 secondi alla velocità lenta, noi la stringiamo sui nostri tempi)**
+1. **Il corpo sale e scende a ogni colpo.** In piedi e lungo, poi profondo e chinato, poi di nuovo alto. Tra la testa più alta e la più bassa ci sono almeno 45 centimetri. Le ginocchia si raddrizzano davvero.
+2. **Il busto gira tutto**, da spalla a spalla: a tratti si vede la schiena. Le anche partono prima, le spalle dopo, le mani per ultime.
+3. **Le braccia si aprono lunghe**, quasi distese. Mentre una lama taglia, l'altra è dalla parte opposta e bilancia. Le due mani non stanno mai vicine davanti alla pancia per più di un istante.
+4. Ordine delle altezze: taglio alto che scende, tutte e due aperte di lato all'altezza delle spalle, su con le mani sopra la testa, giù profondo con la mano che arriva al ginocchio, un salto con il ginocchio al petto, tutto lungo sulla punta, giù chinato in avanti su una gamba sola, ultimo taglio largo in piedi e ritorno lento in guardia.
+5. Le gambe lavorano: si salta su un piede, l'altro resta sollevato dietro. Mai due piedi incollati a terra per tutta la serie.
+6. Le scie sono ventagli stretti e trasparenti verde acqua, uno per mano, spesso ad altezze diverse.
+
+**Fermo, camminata, corsa**
+- Fermo: quasi dritto, peso su una gamba, braccia **morbide lungo i fianchi**, lame che continuano l'avambraccio e guardano indietro e in basso. Niente gomiti larghi, niente mani davanti al petto.
+- Camminata: un camminare **normale**, sciolto. Le braccia dondolano dalla spalla al contrario delle gambe. Le lame stanno vicine alla coscia, ferme rispetto alla mano.
+- Corsa: busto poco avanti, falcata lunga, la gamba dietro si stende. Le braccia oscillano larghe e naturali, le lame seguono l'avambraccio e puntano dietro. Mai le due mani bloccate all'indietro e mai a pugno davanti.
+
+**Idee per le abilità, con mosse e disegni nostri**
+| Da vedere | Che cosa funziona | La nostra |
+|---|---|---|
+| affondo alle spalle | raccolta corta (0,3 s) con una perla di luce, affondo con tutto il corpo, anello che si apre sul bersaglio, posa finale girata con il braccio aperto | Passo d'Ombra |
+| scatto | sparisce in una nuvola chiara con strisce, ricompare dietro **bassissimo**, le lame aperte, seconda nuvola all'arrivo | Passo d'Ombra: due sbuffi più grandi |
+| giravolte | si alza con le braccia aperte, poi **ruote e capriole vere** in mezzo ai nemici, nuvola larga verde acqua a terra | Lame Gemelle: gli ultimi due tagli in ruota; Pioggia di Lame: salto con giro a testa in giù mentre le lame partono |
+| nube | passo indietro, braccio che spazza in avanti, nuvola che resta un secondo | Veleno Lunare |
+| sparizione | fiamma chiara che sale da terra e chiude il corpo in un uovo di luce, poi il corpo sbiadisce | Velo della Notte |
+
+**Come è fatto adesso (25/12, 18:10)**
+- Le due lame sono a presa rovesciata, uguali a destra e a sinistra: escono dal mignolo. Col braccio lungo il fianco guardano indietro e in basso, da sole, senza storcere il polso.
+- I gomiti sempre piegati nascevano da un limite: il pugno non poteva allontanarsi abbastanza dalla spalla. Ora il braccio si distende (`ARRIVA` in `pugnali.py`).
+- Camminata, corsa e fermo si scrivono con tre numeri per braccio: quanto va avanti dalla spalla, quanto piega il gomito, quanto sta in fuori. La lama segue l'avambraccio.
+- Serie: 1 alto che cade, 2 braccia aperte ad ali in piedi, 3 salto e doppio taglio fino a terra, 4 giro in volo col ginocchio al petto, 5 tuffo su una gamba sola e taglio largo tornando su.
+- Ogni abilità ha la sua mossa con lo stesso nome (`lame_gemelle`, `passo_ombra`, `pioggia_lame`, `velo_notte`, `veleno_lunare`, `lama_volante`). `acrobazia()` fa girare il corpo intero: ruota e capriola.
+- Per guardarle: `?classe=ninja&livello=50&copione=mosse`.
 
 | Abilità nostra | Corpo | Luce |
 |---|---|---|
@@ -35,6 +63,12 @@ Studio del 25/12/2026 su circa quindici video, chiesto da Daniele ("vediti anche
 - **Raccolta a terra**: un disco di righe curve si allarga sotto i piedi mentre l'arco si tende; allo scocco sparisce. È quello che fa capire da lontano che tipo di freccia arriva.
 - La freccia è una punta luminosa piccola con una coda lunghissima e sottile: si deve seguire con gli occhi.
 - Freccia Perforante: la perla di luce sta sul pugno che tiene l'arco. Raffica: cinque code che si aprono. Cielo di Frecce: colpo verso l'alto, mezzo secondo di vuoto, poi la caduta.
+
+**Aggiunte dopo il secondo studio (25/12, 17:40)**
+- La raccolta è uno spettacolo: disco di luce che gira sotto i piedi, anelli sottili che salgono, luce forte sul pugno dell'arco. Dura quanto serve per capire quale freccia arriva, poi si spegne di colpo allo scocco.
+- La freccia è **grossa e luminosa** e ha una testa di luce, non un ago solo. Nella raffica ogni freccia ha la sua testa e si vedono tutte in fila.
+- **L'arrivo conta quanto la partenza**: uno scoppio grande sul bersaglio, alto quanto il bersaglio, che resta 0,6 secondi e lascia a terra un alone. Il nostro era troppo piccolo.
+- Passo leggero: mentre corre resta una luce sotto i piedi e una scia di tratti dietro, per tutta la durata. Vale per il Respiro del Vento.
 
 ## A cavallo
 - Il cavaliere colpisce **di lato e in basso**, sporgendosi dalla sella: a destra, a sinistra, poi un giro della lama sopra la testa. Il cavallo non si ferma.

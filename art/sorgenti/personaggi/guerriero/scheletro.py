@@ -72,10 +72,20 @@ class Scheletro:
         s.indice = 0.         # gesti: indice destro teso, per indicare
         s.libera = False       # gesti a mani vuote: anche la destra è una mano aperta, che si gira con por e si chiude con pugnor
         s.coppia = None        # due armi corte: verso della mano sinistra lungo la sua lama (-1 = presa rovesciata, la lama esce dal mignolo)
+        s.arriva, s.molla = .040, .86      # quanto il pugno va oltre il polso a braccio teso, e da che punto il braccio rallenta prima di arrivare disteso
+        s.coppia_r = 1         # lo stesso per la destra: 1 = la lama esce dal pollice
         s.vuota = False        # coppia: la sinistra non porta niente: mano aperta, si gira con pol e si chiude con pugno
         s.tira = False         # arco: la sinistra tiene l'arco (lamas: l'asta verso l'alto, taglio: dove si tira), la destra la corda o la freccia; due: quanto la destra stringe, pugnor: quanto è chiusa quando è aperta
         s.lama = 0.            # arma lunga: distanza della punta dal pugno destro. Con questa misura la punta non entra a terra e tutte e due le mani arrivano all'elsa
     def risolvi(s, p):
+        """Come _risolvi; poi, se la posa ha un 'giro' (rotazione, perno, spostamento), tutto il corpo gira intero attorno al perno: ruote e capriole."""
+        D, b = s._risolvi(p); g = p.get('giro')
+        if g is None: return D, b
+        R, c, su = g
+        for n in D: D[n] = R @ D[n]
+        for n in s.P: s.P[n] = c + su + R @ (s.P[n] - c)
+        return D, s.P['pelvis'] - s.H('pelvis')
+    def _risolvi(s, p):
         """Ritorna D (rotazione globale rispetto al riposo) per osso e lo spostamento del bacino. In s.P restano le posizioni."""
         o, H = s.o, s.H; D, P = {'Root': np.eye(3)}, {'Root': H('Root')}; s.P, s.D, s.info = P, D, {}; bac = np.array(p['bac'], float)
         def testa(n): q = o[n][0]; P[n] = P[q] + D[q] @ (H(n) - H(q)); return P[n]
@@ -99,12 +109,12 @@ class Scheletro:
         s._resto(D, P, testa); return D, bac
     def _coppia(s, p, Rt, O, testa, bac):
         """Un'arma per mano: ogni braccio porta il suo ferro (md e lama a destra, ml e lamas a sinistra) senza sapere dell'altro."""
-        H, D, P = s.H, s.D, s.P; s.voglia = dict(Rt=Rt); L = sum(np.linalg.norm(H(a) - H(b)) for a, b in (('upperarm_l', 'lowerarm_l'), ('lowerarm_l', 'hand_l'))) + .040; R = .985 * L
-        for k, q, l, v in (('r', 'md', 'lama', 1), ('l', 'ml', 'lamas', s.coppia)):
+        H, D, P = s.H, s.D, s.P; s.voglia = dict(Rt=Rt); L = sum(np.linalg.norm(H(a) - H(b)) for a, b in (('upperarm_l', 'lowerarm_l'), ('lowerarm_l', 'hand_l'))) + s.arriva; R = .985 * L; mo = s.molla
+        for k, q, l, v in (('r', 'md', 'lama', s.coppia_r), ('l', 'ml', 'lamas', s.coppia)):
             g = O + Rt @ np.array(p[q], float); sp = P['spine_03'] + Rt @ (H('upperarm_' + k) - H('spine_03') + V(0, -.03, .01)); a = g - sp; n = np.linalg.norm(a)
-            if n > .86 * R: g = sp + a / n * (R - .14 * R * math.exp(-(n - .86 * R) / (.14 * R)))
+            if n > mo * R: g = sp + a / n * (R - (1 - mo) * R * math.exp(-(n - mo * R) / ((1 - mo) * R)))
             s.voglia['g_' + k], s.voglia['b_' + k] = g, norm(Rt @ np.array(p[l], float)) * v
-            if s.vuota and k == 'l': s._braccio(p, k, Rt, sp + a if n <= .86 * R else g, testa)
+            if s.vuota and k == 'l': s._braccio(p, k, Rt, sp + a if n <= mo * R else g, testa)
             elif 'e_r' in p: s._deciso(p, k, Rt, g, s.voglia['b_' + k], testa)
             else: s._braccio(p, k, Rt, g, testa)
         s._resto(D, P, testa); return D, bac

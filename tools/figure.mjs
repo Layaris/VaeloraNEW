@@ -2,7 +2,7 @@
 // Nascono da sole quando un modello cambia (le chiama tools/leggeri.mjs) in public/modelli/leggeri/personaggi/folla.glb: non si toccano a mano e non si salvano nel repository.
 //   node tools/figure.mjs [uscita.glb]     le rifà e dice quanto pesano
 // PER AGGIUNGERE UN CORPO O UN'ARMA basta una riga in CORPI o ARMI: il gioco li trova per nome.
-import { Document, NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { Matrix4 } from 'three';
+import { Document, NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTMeshoptCompression, EXTTextureWebP } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'; import sharp from 'sharp'; import { Matrix4 } from 'three';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url';
 
 /** nome della figura -> modello da cui nasce */
@@ -12,7 +12,7 @@ export const CORPI = { guerriero: 'guerriero_l2', pesante: 'pesante_l2', ninja: 
 const IMMAGINI = { pesante_f: ['guerriera_l1', 'pesante_l1'], pesante_n: ['ninja_l1'], pesante_nf: ['ninja_f_l1', 'pesante_n_l1'] };
 export const ARMI = { sciabola: { file: 'sciabola', mano: 'presa_r' }, spadone: { file: 'spadone', nodo: /_l1$/, mano: 'presa_r', scorre: 0.004 }, pugnali: { file: 'pugnali', nodo: /_l1$/, mano: 'presa_r', coppia: 'presa_l' }, arco: { file: 'arco', nodo: /^arco_l1$/, mano: 'presa_l', traverso: true } }; // l'arco sta nella sinistra, girato di un quarto; corda e freccia da lontano non si vedono
 /** triangoli dei quattro livelli */
-export const TRIANGOLI = { corpo: [2600, 760, 230, 80], arma: [300, 110, 34, 12] };
+export const TRIANGOLI = { corpo: [2600, 1060, 230, 80], arma: [300, 110, 34, 12] };
 /** Le ossa che restano: le dita vanno con la mano, le stoffe e i capelli con l'osso che li porta. */
 const OSSA = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', ...['l', 'r'].flatMap((k) => ['clavicle', 'upperarm', 'lowerarm', 'hand', 'presa', 'thigh', 'calf', 'foot', 'ball'].map((o) => `${o}_${k}`))];
 const ANCA = 0.95, FUORI = 0.007, LATO = 512;                                         // il manico sta un dito fuori dal palmo (personaggi/index.ts); lato dell'immagine di ogni figura
@@ -51,7 +51,7 @@ function sfoltisci(maglie) {
 }
 /** tutte le maglie di un corpo ridotte con lo stesso errore, così i triangoli vanno dove servono */
 function riduci(maglie, quanti) {
-  const prova = (err) => maglie.map((m) => { const n = m.pos.length / 3; m.attr ??= (() => { const a = new Float32Array(n * 3); a.set(m.nor); return a; })(); m.pesata ??= m.pos.map((x, i) => { const q = m.gio[((i / 3) | 0) * 2]; return x * (OSSA[q] === 'head' ? 3.6 : /^(lowerarm|hand)/.test(OSSA[q]) ? 1.5 : 1); }); return MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pesata, 3, m.attr, 3, [0.02, 0.02, 0.02], null, 3, err, ['Permissive', 'Prune', 'ErrorAbsolute'])[0]; });
+  const prova = (err) => maglie.map((m) => { const n = m.pos.length / 3; m.attr ??= (() => { const a = new Float32Array(n * 3); a.set(m.nor); return a; })(); m.pesata ??= m.pos.map((x, i) => { const q = m.gio[((i / 3) | 0) * 2]; return x * (OSSA[q] === 'head' ? 3.6 : /^(lowerarm|hand|calf|foot)/.test(OSSA[q]) ? 1.7 : 1); }); return MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pesata, 3, m.attr, 3, [0.02, 0.02, 0.02], null, 3, err, ['Permissive', 'Prune', 'ErrorAbsolute'])[0]; });
 let meglio = null, n0 = 0, poco = null, n1 = 1e9, sopra = null, n2 = 1e9; for (let err = 0.0008; err < 0.5; err *= 1.07) { const r = prova(err), n = r.reduce((s, x) => s + x.length / 3, 0); if (n <= quanti && n > n0) { meglio = r; n0 = n; } if (n > quanti && n < n2) { sopra = r; n2 = n; } if (n && n < n1) { poco = r; n1 = n; } if (meglio && n < quanti * 0.6) break; } return (n0 < quanti * 0.7 && n2 < quanti * 1.5 ? sopra : null) ?? meglio ?? poco;
 }
 /** primo punto toccato arrivando da fuori: distanza e coordinate, o null */
@@ -138,10 +138,10 @@ function dipingi(livelli, foglio) {
 }
 
 export async function creaFigure(pubblica, uscita) {
-  await MeshoptDecoder.ready; await MeshoptSimplifier.ready; await MeshoptEncoder.ready; const B = await decodifica(join(pubblica, 'decodificatori')), dove = join(pubblica, 'modelli/personaggi'), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+  await MeshoptDecoder.ready; await MeshoptSimplifier.ready; await MeshoptEncoder.ready; const B = await decodifica(join(pubblica, 'decodificatori')), dove = join(pubblica, 'modelli/personaggi'), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
   const doc = new Document(), buf = doc.createBuffer(), scena = doc.createScene('folla'), voci = [], fogli = []; doc.createExtension(EXTTextureWebP).setRequired(true); let skin = null, riposi = null;
   const figura = async (nome, maglie, quanti, corpo, intere) => {
-    const livelli = quanti.map((n, i) => (corpo && i > 1 ? [tornio(maglie, riposi, TORNIO[i - 2])] : riduci(i && intere ? intere : maglie, i && intere ? n * 1.4 : n).map((idx, k) => ({ m: (i && intere ? intere : maglie)[k], idx, da: [(i && intere ? intere : maglie)[k]] })))), foglio = { col: new Uint8Array(LATO * LATO * 4), orm: new Uint8Array(LATO * LATO * 4) }, strato = fogli.push(foglio) - 1;
+    const livelli = quanti.map((n, i) => (corpo && i > 1 ? [tornio(maglie, riposi, TORNIO[i - 2])] : riduci(i && intere ? intere : maglie, n).map((idx, k) => ({ m: (i && intere ? intere : maglie)[k], idx, da: [(i && intere ? intere : maglie)[k]] })))), foglio = { col: new Uint8Array(LATO * LATO * 4), orm: new Uint8Array(LATO * LATO * 4) }, strato = fogli.push(foglio) - 1;
     dipingi(livelli, foglio).forEach((quadri, liv) => {
       const pos = [], uv = [], gio = [], pes = [], idx = [], somma = new Map(), quale = []; const chiave = (m, i) => `${m.pos[i * 3].toFixed(3)},${m.pos[i * 3 + 1].toFixed(3)},${m.pos[i * 3 + 2].toFixed(3)}`;
       const metti = (q, quali) => { const o = pos.length / 3; for (const k of quali) { const i = q.v[k]; pos.push(...q.m.pos.subarray(i * 3, i * 3 + 3)); uv.push(...q.uv[k]); gio.push(q.m.gio[i * 2], q.m.gio[i * 2 + 1], 0, 0); pes.push(q.m.pes[i], 1 - q.m.pes[i], 0, 0); quale.push([chiave(q.m, i), q.m.nor.subarray(i * 3, i * 3 + 3)]); } return o; };
@@ -150,7 +150,7 @@ export async function creaFigure(pubblica, uscita) {
       // chiaro e scuro morbido: la normale è la media delle facce attorno a ogni punto che guardano dalla stessa parte (davanti e dietro di una lamiera sottile si toccano e si annullerebbero), più un poco di quella dipinta del modello vero
       const mia = []; for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3], x1 = pos[b] - pos[a], y1 = pos[b + 1] - pos[a + 1], z1 = pos[b + 2] - pos[a + 2], x2 = pos[c] - pos[a], y2 = pos[c + 1] - pos[a + 1], z2 = pos[c + 2] - pos[a + 2], n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2], l = Math.hypot(...n) || 1; n.push(l); for (const k of [a, b, c]) { mia[k / 3] ??= n; const s = quale[k / 3][0]; somma.has(s) ? somma.get(s).push(n) : somma.set(s, [n]); } }
       const nor = quale.flatMap(([k, vera], i) => { const io = mia[i], punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], v = [0, 0, 0]; for (const n of somma.get(k)) if (punto(n, io) > 0.5 * n[3] * io[3]) for (let j = 0; j < 3; j++) v[j] += n[j]; const l = Math.hypot(...v) || 1, verso = Math.sign(punto(vera, io)) * 0.5, r = v.map((x, j) => x / l + vera[j] * verso), m = Math.hypot(...r) || 1; return r.map((x) => x / m); });
-      const acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf), prim = doc.createPrimitive().setIndices(acc('SCALAR', new Uint16Array(idx))).setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Int8Array(nor.map((x) => Math.round(x * 127)))).setNormalized(true))
+      const acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf), prim = doc.createPrimitive().setIndices(acc('SCALAR', new Uint16Array(idx))).setAttribute('POSITION', acc('VEC3', new Float32Array(pos.map((x) => Math.round(x * 8192) / 8192)))).setAttribute('NORMAL', acc('VEC3', new Int8Array(nor.map((x) => Math.round(x * 127)))).setNormalized(true))
         .setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(uv))).setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(gio))).setAttribute('WEIGHTS_0', acc('VEC4', new Uint8Array(pes.map((x) => Math.round(x * 255)))).setNormalized(true));
       voci.push({ nome: `${nome}_${liv}`, prim, strato, triangoli: idx.length / 3 });
     });
@@ -186,7 +186,8 @@ export async function creaFigure(pubblica, uscita) {
   const righe = Math.ceil(fogli.length / 2), w = LATO * 2, h = LATO * righe, tela = (k) => { const t = new Uint8Array(w * h * 4); fogli.forEach((f, i) => { const x = (i % 2) * LATO, y = (i >> 1) * LATO; for (let r = 0; r < LATO; r++) t.set(f[k].subarray(r * LATO * 4, (r + 1) * LATO * 4), ((y + r) * w + x) * 4); }); return t; };
   const carta = async (k, q) => doc.createTexture(k).setMimeType('image/webp').setImage(new Uint8Array(await sharp(tela(k), { raw: { width: w, height: h, channels: 4 } }).webp({ quality: q, alphaQuality: 100, exact: true }).toBuffer()));
   const mat = doc.createMaterial('folla').setBaseColorTexture(await carta('col', 90)).setMetallicRoughnessTexture(await carta('orm', 80)).setAlphaMode('MASK').setAlphaCutoff(0.5).setDoubleSided(true).setRoughnessFactor(1).setMetallicFactor(1);
-  for (const v of voci) { const uv = v.prim.getAttribute('TEXCOORD_0'), e = []; for (let i = 0; i < uv.getCount(); i++) { uv.getElement(i, e); uv.setElement(i, [(e[0] + (v.strato % 2)) / 2, (e[1] + (v.strato >> 1)) / righe]); } v.prim.setMaterial(mat); scena.addChild(doc.createNode(v.nome).setMesh(doc.createMesh(v.nome).addPrimitive(v.prim)).setSkin(skin)); }
+  for (const v of voci) { const uv = v.prim.getAttribute('TEXCOORD_0'), e = [], q = []; for (let i = 0; i < uv.getCount(); i++) { uv.getElement(i, e); q.push((e[0] + (v.strato % 2)) / 2, (e[1] + (v.strato >> 1)) / righe); } uv.setArray(new Uint16Array(q.map((x) => Math.round(Math.max(0, Math.min(1, x)) * 65535)))).setNormalized(true); v.prim.setMaterial(mat); scena.addChild(doc.createNode(v.nome).setMesh(doc.createMesh(v.nome).addPrimitive(v.prim)).setSkin(skin)); }
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); // stesse forme, un terzo del peso
   const b = await io.writeBinary(doc); writeFileSync(`${uscita}.${process.pid}`, b); renameSync(`${uscita}.${process.pid}`, uscita); return { snelli: testa.map((q) => q.k + ' ' + q.n), KB: Math.round(b.length / 1024), voci: voci.map((v) => `${v.nome} ${v.triangoli}`), carta: [w, h] };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) { const p = fileURLToPath(new URL('../apps/client/public', import.meta.url)), t = Date.now(); console.log(await creaFigure(p, process.argv[2] ?? join(p, 'modelli/leggeri/personaggi/folla.glb')), (Date.now() - t) / 1000 + ' s'); }

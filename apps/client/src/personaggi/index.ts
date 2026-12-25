@@ -213,13 +213,13 @@ export class Personaggio {
   }
   /** il ferro nella presa destra; base e punta della lama seguono quello nuovo */
   private metti() {
-    this.ferroVero?.removeFromParent(); this.ferro.removeFromParent(); this.ferro.clear(); const arma = this.ferroVero = this.corredo.arma.clone(); const tira = this.corredo.tira; this.tiro?.via(); this.tiro = null; this.tesa = false; this.ossa.get(tira ? 'presa_l' : 'presa_r')?.add(arma); arma.position.set(0, -(this.corredo.scorre ?? 0), tira ? FUORI : -FUORI); if (tira) arma.rotation.y = Math.PI / 2;
+    this.ferroVero?.removeFromParent(); this.ferro.removeFromParent(); this.ferro.clear(); const arma = this.ferroVero = this.corredo.arma.clone(); const tira = this.corredo.tira; this.tiro?.via(); this.tiro = null; this.tesa = false; this.ossa.get(tira ? 'presa_l' : 'presa_r')?.add(arma); arma.position.set(0, -(this.corredo.scorre ?? 0), tira ? FUORI : -FUORI); if (tira) arma.rotation.y = Math.PI / 2; if (this.corredo.coppia) arma.rotation.x = Math.PI;
     for (const [n, o] of [['base_lama', this.baseLama], ['punta_lama', this.puntaLama]] as const) { const p = arma.getObjectByName(n); (p ?? arma).add(o); }
     { const s = arma.getObjectByName('base_lama')?.parent; if (s) { for (const o of s.children.filter((o) => o.name !== 'base_lama' && o.name !== 'punta_lama')) this.ferro.add(o); s.add(this.ferro); } }
     this.maglia = null; if (this.corredo.forme) arma.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.maglia ??= o as THREE.Mesh; }); if (tira) this.tiro = new Arco(arma, tira); this.presa = this.corredo.piatto[0]; this.mettiSinistra();
   }
 
-  /** il secondo pugnale nella mano sinistra, a presa rovesciata; i manici nei foderi spariscono finché i pugnali sono in mano */
+  /** il secondo pugnale nella mano sinistra: tutti e due a presa rovesciata, la lama esce dal mignolo; i manici nei foderi spariscono finché i pugnali sono in mano */
   private mettiSinistra() {
     this.ferroS?.removeFromParent(); this.ferroS = this.magliaS = null; this.coppia = null; const due = !!this.corredo.coppia; for (const p of ['pugnale_l', 'pugnale_r']) if (due) this.nascosti.add(p); else this.nascosti.delete(p); if (!due) return;
     const s = this.ferroS = this.corredo.arma.clone(); s.position.set(0, -(this.corredo.scorre ?? 0), FUORI); s.rotation.x = Math.PI; this.ossa.get('presa_l')?.add(s); s.traverse((o) => { if ((o as THREE.Mesh).isMesh) this.magliaS ??= o as THREE.Mesh; });

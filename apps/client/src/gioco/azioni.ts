@@ -18,7 +18,7 @@ export const ABILITA: Record<string, Mossa> = {
   pelle_bronzo: { id: 'pelle_bronzo', durata: 1, libera: 0.8, velocita: 0.1, impatti: [] },
   spirito_indomito: { id: 'spirito_indomito', durata: 1.4, libera: 0.88, velocita: 0.1, impatti: [] },
   lama_ardente: { id: 'lama_ardente', durata: 1.1, libera: 0.7, velocita: 0.1, impatti: [] },
-  // Ninja: i tempi sono quelli della simulazione (effetti/ninja.ts, TEMPI_NINJA). I gesti sono colpi dei pugnali finché non arrivano le mosse sue
+  // Ninja: i tempi sono quelli della simulazione (effetti/ninja.ts, TEMPI_NINJA). Coi pugnali e con l'arco il corpo usa la mossa che porta lo stesso nome dell'abilità (pugnali.py, arco.py); id è il ripiego per le altre armi
   lame_gemelle: { id: 'attacco5', durata: 0.8, libera: 0.9, velocita: 0.2, impatti: [0.313, 0.438, 0.563, 0.688, 0.813] },
   passo_ombra: { id: 'attacco3', durata: 0.35, libera: 1, velocita: 0, impatti: [0.66] },
   pioggia_lame: { id: 'attacco4', durata: 1.15, libera: 0.92, velocita: 0.35, impatti: [0.26, 0.35, 0.435, 0.52, 0.61, 0.695, 0.78, 0.87] },
@@ -41,7 +41,7 @@ export const ABILITA: Record<string, Mossa> = {
 export const MEMORIA = 0.45;
 
 /** la mossa del corpo per un nome della simulazione */
-export const gesto = (id: string) => ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
+export const gesto = (id: string) => id === 'schegge_luce' ? 'attacco1' : ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
 
 export class Azioni {
   ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0;

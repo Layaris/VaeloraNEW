@@ -6,9 +6,10 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione, SchedaEntita } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
 import { fondi, nomePezzo, type Fusa, type Tinta } from './fusa.ts';
+import { Reazione } from './reazione.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
-export interface Corpo { /** solo giocatori: grado di arma e armatura, anche quando cambia in gioco */ aspetto?(a: SchedaEntita['aspetto']): void; /** solo mostri: il Lupo d'Ombra prima di attaccare */ nascondi?(si: boolean): void; /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void; /** solo giocatori: in sella, seduto */ scheda?(s: SchedaEntita): void; /** solo giocatori: pesca, piccone, raccolta */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati?: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void }
+export interface Corpo { /** solo giocatori: grado di arma e armatura, anche quando cambia in gioco */ aspetto?(a: SchedaEntita['aspetto']): void; /** solo mostri: il Lupo d'Ombra prima di attaccare */ nascondi?(si: boolean): void; /** solo giocatori: è diventato, o non è più, un bersaglio */ nemico?(si: boolean): void; /** solo chi porta un'arma: la lama sta tagliando, e dove sono punta ed elsa */ taglia?: boolean; lama?(punta: THREE.Vector3, base: THREE.Vector3): boolean; readonly radice: THREE.Object3D; readonly altezza: number; stato(a: Azione, v: number): void; mossa(id: string, durata: number): void; colpito(forte?: boolean, aTerra?: boolean, pesante?: boolean): void; /** colpo di frusta su schiena e testa, sopra qualunque animazione: verso della spinta nel mondo, lato della lama (-1..1), forza */ frusta?(dir: number, lato: number, forza: number): void; /** cede da solo ai colpi (gioco/reazione.ts): non va inclinato tutto intero */ readonly molle?: boolean; /** dal centro al muso, in metri */ readonly lungo?: number; /** la specie ha la sua animazione di caduta */ readonly sa?: (clip: string) => boolean; aggiorna(dt: number, distanza: number): void; libera(): void; /** solo giocatori: in sella, seduto */ scheda?(s: SchedaEntita): void; /** solo giocatori: pesca, piccone, raccolta */ lavora?(fa: 'pesca' | 'scava' | 'coglie' | null, dati?: { fase?: string; dove?: { x: number; y: number; z: number }; preso?: boolean }): void; gesto?(id: string, con?: { x: number; z: number }): void }
 let tinte: Promise<Record<string, Tinta>> | null = null;
 const leggiTinte = () => (tinte ??= fetch('/modelli/mostri/tinte.json').then((r) => r.json()).catch(() => ({})));
 const materiali = new Map<string, THREE.Material>();
@@ -35,8 +36,7 @@ export function mossaDi(id: string, attacchi: string[] | undefined, quante: numb
   return id === 'attacca2' ? v[Math.min(1, v.length - 1)] : v.length > 2 && quante % 2 ? v[2] : v[0];
 }
 
-/** quanto si piega ogni osso quando arriva un colpo: poco il torace, molto collo e testa */
-const SCHIENA: Record<string, number> = { dorso: 0.1, torace: 0.22, collo: 0.34, collo1: 0.3, collo2: 0.26, testa: 0.3 }, SU = new THREE.Vector3(0, 1, 0), asse = new THREE.Vector3(), padre = new THREE.Quaternion(), gira = new THREE.Quaternion(), q1 = new THREE.Quaternion();
+/** in queste animazioni i piedi stanno piantati */ const FERMI = new Set(['fermo', 'fermo2', 'colpito', 'ululato', 'parata']);
 const accesi = new Map<string, THREE.MeshStandardMaterial>();
 function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.userData = {}; n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
@@ -72,8 +72,7 @@ export class Creatura implements Corpo {
     if (f.ombra) { const n = soloOmbra(lega(f.ombra, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }))); n.name = 'fusa_ombra'; c.ombra.push(n); }
     for (const [n, k] of Object.entries(t?.ossa ?? {})) { const b = perNome.get(n); if (b) c.ossa.push([b, k]); }
     corpo.scale.multiplyScalar(t?.scala ?? 1); c.radice.add(corpo); c.vicino = vicino; c.mostra(vicino);
-    for (const [n, k] of Object.entries(SCHIENA)) { const b = perNome.get(n); if (b) c.schiena.push({ o: b, k, prima: new THREE.Quaternion() }); }
-    corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
+    corpo.updateMatrixWorld(true); const [alto, lungo] = misura(specie, c.livelli[0]); c.altezza = Math.max(0.5, alto); c.lungo = Math.max(0.4, lungo); c.reazione = new Reazione(c.radice, perNome, Math.min(1.9, c.altezza)); { // fuori dal quadro non si disegna: una sfera larga che contiene anche salti e cadute
       const r = c.altezza + c.lungo + 0.8, su = new THREE.Vector3(), g = new THREE.Vector3(); for (const m of [...c.livelli.flat(), ...c.ombra]) { m.getWorldScale(g); (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(m.worldToLocal(su.set(0, c.altezza * 0.5, 0)).clone(), r / Math.max(1e-4, Math.min(g.x, g.y, g.z))); m.frustumCulled = (m as THREE.SkinnedMesh).isSkinnedMesh === true; } }
     c.mixer = new THREE.AnimationMixer(corpo); for (const a of f.clip) c.clip.set(a.name, c.mixer.clipAction(a)); c.attacchi = t?.attacchi; if (specie === 'iena_ridente') c.risata = 4 + Math.random() * 14; c.stato('fermo', 0); c.mixer.update(Math.random() * 3); rendiPigro(c.radice); return c;
   }
@@ -94,17 +93,10 @@ export class Creatura implements Corpo {
   readonly sa = (clip: string) => this.clip.has(clip);
   /** buttato a terra: vola sul fianco, scalcia, si rimette in piedi */
   cade(durata = 1.55) { const c = this.clip.get('caduto'); if (!c || this.morto) return false; if (this.ora !== 'caduto' || !c.isRunning()) { this.vai('caduto', true, durata, 0.05); this.una = durata - 0.05; } return true; }
-  colpito(forte = false, aTerra = false) { if (this.morto) return; this.lampo = forte ? 0.07 : 0.045; this.accendi(true); if (aTerra && this.cade()) return; if (this.una > 0 && (!forte || this.ora === 'caduto')) return; this.vai('colpito', true, forte ? 0.6 : 0.42, 0.04); this.una = forte ? 0.55 : 0.36; this.fermo = forte ? 0.12 : 0.05; }
-  private schiena: { o: THREE.Object3D; k: number; prima: THREE.Quaternion }[] = []; private colpo = { t: 9, dir: 0, lato: 0, forza: 0 }; private piegata = false;
-  frusta(dir: number, lato: number, forza: number) { if (!this.morto) Object.assign(this.colpo, { t: 0.03, dir, lato, forza }); } // parte già piegato: il fermo immagine mostra il corpo che ha preso il colpo
-  /** la testa scatta indietro e nel verso della lama in mezzo decimo, poi torna con un piccolo contraccolpo */
-  private piega(dt: number) {
-    const c = this.colpo; if (c.t > 0.6) return; c.t += dt; const e = c.t < 0.05 ? Math.sin((c.t / 0.05) * 1.571) : Math.exp((c.forza > 1.2 ? -4.6 : -6.5) * (c.t - 0.05)) * Math.cos((c.forza > 1.2 ? 6 : 8.5) * (c.t - 0.05)); if (c.t > 0.6) return;
-    this.radice.updateMatrixWorld(true); for (const s of this.schiena) {
-      s.prima.copy(s.o.quaternion); s.o.parent!.getWorldQuaternion(padre); const f = c.forza * e * s.k; gira.setFromAxisAngle(asse.set(Math.cos(c.dir), 0, -Math.sin(c.dir)), f * 0.95).premultiply(q1.setFromAxisAngle(SU, f * c.lato * 1.15)).multiply(q1.setFromAxisAngle(asse.set(Math.sin(c.dir), 0, Math.cos(c.dir)), f * c.lato * 0.6));
-      s.o.quaternion.premultiply(padre).premultiply(gira).premultiply(padre.invert()); s.o.updateMatrixWorld(true);
-    } this.piegata = true;
-  }
+  /** L'animazione del colpo parte solo da ferma e non ricomincia se sta già andando: il resto lo fa la reazione, che si somma a tutto (gioco/reazione.ts) */
+  colpito(forte = false, aTerra = false, pesante = false) { if (this.morto) return; this.lampo = forte ? 0.07 : 0.045; this.accendi(true); if (aTerra && this.cade()) return; if (this.una > 0 && (!pesante || this.ora === 'caduto')) return; const c = this.clip.get('colpito'); if (this.ora === 'colpito' && !pesante && c && c.isRunning() && c.time < c.getClip().duration * 0.7) return; this.vai('colpito', true, forte ? 0.62 : 0.5, 0.09); this.una = forte ? 0.4 : 0.3; this.fermo = pesante ? 0.07 : 0; }
+  private reazione!: Reazione; /** cede da sola ai colpi: chi la sposta non deve inclinarla tutta intera */ readonly molle = true;
+  frusta(dir: number, lato: number, forza: number) { if (!this.morto) this.reazione.colpo(dir, lato, forza); }
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
   /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = true; this.accendi(acceso); }
   private lampo = 0; private acceso = false; /** il corpo si blocca sulla posa più storta, poi riparte: il colpo si legge */ private fermo = 0;
@@ -112,8 +104,8 @@ export class Creatura implements Corpo {
   aggiorna(dt: number, distanza: number) {
     if (this.acceso && (this.lampo -= dt) <= 0) this.accendi(false);
     if (this.ora === 'fermo' && (this.risata -= dt) <= 0) { this.risata = 14 + Math.random() * 16; if (this.clip.has('ululato')) { this.vai('ululato', true, 2.8, 0.25); this.una = 2.7; } } this.una -= dt; this.resto += dt; const v = this.vivo; this.mostra(Math.max(this.vicino, distanza < (v > 0 ? 12 : 14) ? 0 : distanza < (v > 1 ? 28 : 32) ? 1 : 2));
-    if (this.resto < (distanza < 18 ? 0 : distanza < 35 ? 0.033 : 0.066)) return; const c = this.fermo > 0 && this.ora === 'colpito' ? this.clip.get('colpito') : undefined; if (c && c.time > c.getClip().duration * 0.22) this.fermo -= this.resto; else { if (this.piegata) for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.mixer.update(this.resto); this.piegata = false; }
-    if (this.piegata) { for (const s of this.schiena) s.o.quaternion.copy(s.prima); this.piegata = false; } this.piega(this.resto); this.resto = 0; for (const [o, k] of this.ossa) o.scale.setScalar(k); posaNuova(this.radice);
+    if (this.resto < (distanza < 18 ? 0 : distanza < 35 ? 0.033 : 0.066)) return; const c = this.fermo > 0 && this.ora === 'colpito' ? this.clip.get('colpito') : undefined; if (c && c.time > c.getClip().duration * 0.22) this.fermo -= this.resto; else { this.reazione.ripristina(); this.clip.get('fermo')?.setEffectiveTimeScale(1 + 0.55 * this.reazione.allerta); this.mixer.update(this.resto); }
+    this.reazione.ripristina(); for (const [o, k] of this.ossa) o.scale.setScalar(k); if (!this.morto && distanza < 30 && this.ora !== 'caduto') this.reazione.applica(this.resto, FERMI.has(this.ora), /^attacca|tiro/.test(this.ora) ? 0.7 : 1); this.resto = 0; posaNuova(this.radice);
   }
   private scheletro!: THREE.Skeleton;
   libera() { this.mixer.stopAllAction(); this.scheletro.dispose(); }
