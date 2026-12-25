@@ -25,7 +25,7 @@ def hexa(s): return np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 
 
 class Cosa(Maglia):
     """Maglia del kit con, in più, una tinta per vertice, il materiale in cui finisce e il pezzo che si muove da solo."""
-    def __init__(s, seme=1): super().__init__(seme); s.C, s.M, s.N = [], [], []; s.col = np.ones(3); s.mat = 'cosa'; s.nodo = ''
+    def __init__(s, seme=1): super().__init__(seme); s.C, s.M, s.N = [], [], []; s.col = np.ones(3); s.mat = 'cosa'; s.nodo = ''; s.unica = False
     def grezzo(s, P, uv, facce, strato, tinta=None, vento=0.):
         super().grezzo(P, uv, facce, strato, tinta, vento); n = len(s.P[-1]); s.C.append(np.broadcast_to(s.col, (n, 3)).copy()); s.M += [(s.mat, s.nodo)] * len(s.F[-1])
     def tingi(s, c=None): s.col = np.ones(3) if c is None else hexa(c) if isinstance(c, str) else np.asarray(c, float); return s
@@ -45,13 +45,13 @@ def ciuffo(m, c, verso, l, quanti, seme, tinta='#c9a558', apre=.45, w=.006):
         for s_ in (1, -1): m.rete(np.stack([np.stack([p - x * w, p + x * w]), np.stack([k - x * w, k + x * w]), np.stack([e - x * w * .3, e + x * w * .3])]), np.zeros((3, 2, 2)), 'paglia', q.uniform(.35, .65), gira=s_ < 0)
     m.tingi()
 def lembo(m, P, spess=.004, strato='tela', **k):
-    """Stoffa o carta sottile: due facce."""
-    P = np.asarray(P, float); dc = np.gradient(P, axis=1); dr = np.gradient(P, axis=0); n = np.cross(dc, dr); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12; uv = P[..., [0, 1]]; m.rete(P, uv, strato, **k); m.rete(P - n * spess, uv, strato, gira=True, **k)
+    """Stoffa o carta sottile: due facce; con m.unica una sola, per i materiali che si vedono da tutte e due le parti (niente rovescio che spunta)."""
+    P = np.asarray(P, float); dc = np.gradient(P, axis=1); dr = np.gradient(P, axis=0); n = np.cross(dc, dr); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12; uv = P[..., [0, 1]]; m.rete(P, uv, strato, **k); m.unica or m.rete(P - n * spess, uv, strato, gira=True, **k)
 
 # ------------------------------------------------------------------ le cose
 def bancarella_stoffe():
     """Il banco dei giocatori: chi vende sta dietro (z negativa), la gente davanti. Tutta la stoffa colorata è nel materiale 'stoffe', quasi bianca: il colore lo mette il gioco."""
-    m = Cosa(3); X, ZF, ZD = 1.22, .52, -1.42; HF, HD = 2.22, 2.62; BIANCO = '#f2ece0'; CREMA = '#d9c8a4'
+    m = Cosa(3); m.unica = True; X, ZF, ZD = 1.22, .52, -1.42; HF, HD = 2.22, 2.62; BIANCO = '#f2ece0'; CREMA = '#d9c8a4'
     for x in (-X, X):
         m.trave((x, 0, ZF), (x, HF, ZF), .085, .085, tinta=.5, smusso=.25); m.trave((x, 0, ZD), (x, HD, ZD), .085, .085, tinta=.46, smusso=.25); m.trave((x, HF - .03, ZF + .20), (x, HD - .03, ZD - .10), .055, .07, tinta=.48); m.trave((x, .30, ZF - .04), (x, .30, ZD + .04), .05, .07, tinta=.45); m.trave((x, 1.55, ZD + .03), (x, HD - .30, ZD + .42), .045, .05, tinta=.46)
         for z in (ZF, ZD): m.trave((x - .11, .03, z), (x + .11, .03, z), .15, .07, tinta=.42); corda(m, np.vstack([anello((x, (HF if z > 0 else HD) - .06 + .018 * k, z), .066, n=9) for k in range(3)]), .010)
@@ -77,10 +77,10 @@ def bancarella_stoffe():
     P = np.stack([np.broadcast_to(u * (X - .01), (9, 41)), H + .012 - orlo * v, ZF + .035 + piega * (.25 + v) + .03 * v], -1); m.mat = 'stoffe'; m.tingi(BIANCO); lembo(m, P[::-1], .008, tinta=.5)
     P2 = np.stack([u * (X + .0), H + .014 + 0 * u, ZF - .13 + .010 * np.sin(u * 13)], -1); lembo(m, np.stack([P[0] + A3(0, .004, 0), P2]), .006, tinta=.55); m.mat = 'cosa'
     for q, r in ((-1, .010), (5, .006)): corda(m, P[q] + A3(0, 0, .010), r, '#c0923f', 5)
-    m.tingi(CREMA); lembo(m, np.stack([P[7] + A3(0, 0, .006), P[6] + A3(0, 0, .006)]), .002, tinta=.5); m.tingi()
+    m.tingi(CREMA); lembo(m, np.stack([P[7] + A3(0, 0, .016), P[6] + A3(0, 0, .016)]), .002, tinta=.5); m.tingi()
     # sopra il banco: rotoli, cassetta, bilancina, giara, borsa
     def rotolo(x, y, z, r, l, giro, col, mat='cosa'):
-        m.spingi(x, y, z, giro); a = np.linspace(0, 2 * np.pi, 13); us = np.array([-.5, -.46, -.2, .2, .46, .5]); R = lambda q: r * (1 + .04 * np.sin(a * 3 + q * 6)) * (.86 if abs(q) > .49 else 1); m.mat = mat; m.tingi(col); m.rete(np.stack([np.stack([np.full(13, q * l), r + R(q) * np.sin(a), R(q) * np.cos(a)], -1) for q in us]), np.zeros((6, 13, 2)), 'tela', .5)
+        m.spingi(x, y, z, giro); a = np.linspace(0, 2 * np.pi, 13); us = np.array([-.5, -.46, -.2, .2, .46, .5]); R = lambda q: r * (1 + .04 * np.sin(a * 3 + q * 6)) * (.86 if abs(q) > .49 else 1); m.mat = mat; m.tingi(col); m.rete(np.stack([np.stack([np.full(13, q * l), r + R(q) * np.sin(a), R(q) * np.cos(a)], -1) for q in us]), np.zeros((6, 13, 2)), 'tela', .5, gira=True)
         for s_ in (-1, 1):
             t = np.linspace(0, 2 * np.pi * 2.6, 30); rr = r * .84 * (1 - t / t[-1] * .85); via = np.stack([np.full(30, s_ * l * .5), r + rr * np.sin(t), rr * np.cos(t)], -1); m.grezzo(np.vstack([[s_ * l * .495, r, 0], np.stack([np.full(12, s_ * l * .495), r + r * .86 * np.sin(a[:-1]), r * .86 * np.cos(a[:-1])], -1)]), np.zeros((13, 2)), [[0, 1 + i, 1 + (i + 1) % 12] if s_ > 0 else [0, 1 + (i + 1) % 12, 1 + i] for i in range(12)], 'tela', .32); m.spazza(via, [(.006, 0), (0, .006), (-.006, 0), (0, -.006)], 'tela', tinta=.6)
         m.mat = 'cosa'; corda(m, np.stack([np.full(13, .0), r + r * 1.04 * np.sin(a), r * 1.04 * np.cos(a)], -1), .006, '#c0923f', 5); m.togli()
@@ -197,13 +197,13 @@ def manichino():
     m.trave((0, 0, 0), (0, 1.50, 0), .105, .105, tinta=.5, smusso=.25); m.trave((-.62, 1.30, .0), (.62, 1.32, .0), .065, .075, tinta=.5, smusso=.3)
     m.tingi(SACCO); t = np.linspace(0, 2 * np.pi, 25); prof = [(.10, .74), (.17, .78), (.205, .88), (.190, 1.00), (.205, 1.10), (.245, 1.24), (.250, 1.36), (.195, 1.45), (.10, 1.50)]
     B = np.stack([np.stack([r * 1.12 * (1 + .025 * np.sin(5 * t + k) + .015 * np.sin(11 * t + 2 * k)) * np.sin(t), 0 * t + y + .006 * np.sin(4 * t + k), r * .82 * (1 + .025 * np.sin(5 * t + k) + .015 * np.sin(9 * t + k)) * np.cos(t)], -1) for k, (r, y) in enumerate(prof)]); m.rete(B, np.zeros((9, 25, 2)), 'tela', .5); palla(m, (0, 1.62, .01), .135, 'tela', (.95, 1.12, .98), (10, 18), .02, 3)
-    for s_ in (-1, 1): a = np.linspace(0, 2 * np.pi, 11); xs = (.20, .27, .36, .46, .50); rr = (.085, .098, .085, .076, .055); P = np.stack([np.stack([np.full(11, s_ * x), 1.31 + r * np.sin(a), r * np.cos(a)], -1) for x, r in zip(xs, rr)]); m.tingi(SACCO); m.rete(P, np.zeros((5, 11, 2)), 'tela', .47, gira=s_ < 0); [corda(m, anello((s_ * x, 1.31, 0), r + .004, (1, 0, 0), 11), .010) for x, r in ((.31, .092), (.49, .062))]; ciuffo(m, (s_ * .51, 1.31, 0), (s_, -.1, 0), .15, 15, 5 + s_)
+    for s_ in (-1, 1): a = np.linspace(0, 2 * np.pi, 11); xs = (.20, .27, .36, .46, .50); rr = (.085, .098, .085, .076, .055); P = np.stack([np.stack([np.full(11, s_ * x), 1.31 + r * np.sin(a), r * np.cos(a)], -1) for x, r in zip(xs, rr)]); m.tingi(SACCO); m.rete(P, np.zeros((5, 11, 2)), 'tela', .47, gira=s_ > 0); [corda(m, anello((s_ * x, 1.31, 0), r + .004, (1, 0, 0), 11), .010) for x, r in ((.31, .092), (.49, .062))]; ciuffo(m, (s_ * .51, 1.31, 0), (s_, -.1, 0), .15, 15, 5 + s_)
     ciuffo(m, (0, .75, 0), (0, -1, 0), .15, 26, 4, apre=.7); ciuffo(m, (0, 1.50, .03), (0, .1, 1), .10, 12, 6, apre=.9); ciuffo(m, (.20, 1.02, .08), (1, -.2, .6), .09, 9, 8)
     for y, r in ((1.02, .197), (.80, .186), (1.485, .125)): [corda(m, np.stack([1.12 * (r + .008) * np.sin(t), y + .018 * j + .006 * np.sin(t * 2), .84 * (r + .008) * np.cos(t)], -1), .0105) for j in range(2)]
     # piastra di cuoio imbottita con il bersaglio dipinto, consumato dai colpi
     c = np.linspace(0, 2 * np.pi, 27); disco = lambda r, z: np.stack([r * np.sin(c), 1.235 + r * 1.05 * np.cos(c), z + .205 - .55 * (r * np.sin(c)) ** 2 * 1.6 - .25 * (r * np.cos(c)) ** 2], -1)
-    for r0, r1, col, z in ((.0, .032, '#a83428', .020), (.032, .066, '#e4d6b4', .019), (.066, .100, '#a83428', .017), (.100, .128, '#e4d6b4', .014), (.128, .150, '#6b4427', .008)): m.tingi(col); m.rete(np.stack([disco(r1, z), disco(r0, z + .001)]), np.zeros((2, 27, 2)), 'cuoio', .5)
-    m.tingi('#6b4427'); m.rete(np.stack([disco(.156, -.03), disco(.150, .008)]), np.zeros((2, 27, 2)), 'cuoio', .4); m.tingi('#4a4038'); [palla(m, disco(.140, .012)[int(k * 3.25)], .008, 'ferro', n=(4, 7)) for k in range(8)]
+    for r0, r1, col, z in ((.0, .032, '#a83428', .020), (.032, .066, '#e4d6b4', .019), (.066, .100, '#a83428', .017), (.100, .128, '#e4d6b4', .014), (.128, .150, '#6b4427', .008)): m.tingi(col); m.rete(np.stack([disco(r1, z), disco(r0, z + .001)]), np.zeros((2, 27, 2)), 'cuoio', .5, gira=True)
+    m.tingi('#6b4427'); m.rete(np.stack([disco(.156, -.03), disco(.150, .008)]), np.zeros((2, 27, 2)), 'cuoio', .4, gira=True); m.tingi('#4a4038'); [palla(m, disco(.140, .012)[int(k * 3.25)], .008, 'ferro', n=(4, 7)) for k in range(8)]
     m.tingi('#3a2a20')                                                                  # tagli della lama sul cuoio
     for x0, y0, x1, y1 in ((-.10, 1.30, .02, 1.20), (.01, 1.31, .11, 1.22), (-.07, 1.17, .05, 1.14)): q = np.linspace(0, 1, 5); X, Y = x0 + (x1 - x0) * q, y0 + (y1 - y0) * q; m.spazza(np.stack([X, Y, .228 - .88 * X ** 2 - .25 * (Y - 1.235) ** 2], -1), [(.005, 0), (0, .002), (-.005, 0), (0, -.002)], 'cuoio', scala=[.1, 1, 1.2, 1, .1], su=(0, 0, 1), tinta=.2)
     # secchio di legno come elmo, un po' di traverso, con il manico
@@ -214,7 +214,7 @@ def manichino():
         for d in (-1, 1): m.spazza([f(x - .015, 1.592 - .015 * d), f(x, 1.592), f(x + .015, 1.592 + .015 * d)], [(.004, 0), (0, .002), (-.004, 0), (0, -.002)], 'cuoio', su=(0, 0, 1))
     m.spazza([f(x, 1.535 + .008 * np.sin(x * 70)) for x in np.linspace(-.045, .045, 7)], [(.0035, 0), (0, .002), (-.0035, 0), (0, -.002)], 'cuoio', su=(0, 0, 1))
     # scudo tondo sul braccio sinistro e un bastone corto sul destro
-    m.spingi(.55, 1.22, .095, 8); m.tingi(); r = np.array([.25, .24, .14, 0]); z = np.array([-.012, .012, .030, .036]); m.rete(np.stack([np.stack([q * np.sin(c), q * np.cos(c), 0 * c + w], -1) for q, w in zip(r, z)]), np.stack([np.stack([q * np.sin(c) + .5, q * np.cos(c) + .5], -1) for q in r]), 'assi', .48); m.grezzo(np.stack([.25 * np.sin(c[:-1]), .25 * np.cos(c[:-1]), 0 * c[:-1] - .012], -1), np.zeros((26, 2)), [[0, i + 1, i] for i in range(1, 25)], 'assi', .3); m.tingi('#6a625a'); m.spazza(np.stack([.247 * np.sin(c), .247 * np.cos(c), 0 * c + .004], -1), [(.014, -.012), (.014, .016), (-.012, .016), (-.012, -.012)], 'ferro', su=(0, 0, 1), tappi=False); palla(m, (0, 0, .034), .055, 'ferro', (1, 1, .55), (7, 14)); m.togli()
+    m.spingi(.55, 1.22, .095, 8); m.tingi(); r = np.array([.25, .24, .14, 0]); z = np.array([-.012, .012, .030, .036]); m.rete(np.stack([np.stack([q * np.sin(c), q * np.cos(c), 0 * c + w], -1) for q, w in zip(r, z)]), np.stack([np.stack([q * np.sin(c) + .5, q * np.cos(c) + .5], -1) for q in r]), 'assi', .48, gira=True); m.grezzo(np.stack([.25 * np.sin(c[:-1]), .25 * np.cos(c[:-1]), 0 * c[:-1] - .012], -1), np.zeros((26, 2)), [[0, i, i + 1] for i in range(1, 25)], 'assi', .3); m.tingi('#6a625a'); m.spazza(np.stack([.247 * np.sin(c), .247 * np.cos(c), 0 * c + .004], -1), [(.014, -.012), (.014, .016), (-.012, .016), (-.012, -.012)], 'ferro', su=(0, 0, 1), tappi=False); palla(m, (0, 0, .034), .055, 'ferro', (1, 1, .55), (7, 14)); m.togli()
     m.tingi('#c8a071'); m.trave((-.55, 1.06, .07), (-.57, 1.86, .10), .040, .040, tinta=.5, smusso=.3); [corda(m, anello((-.555, 1.29 + .02 * j, .045), .062, (0, 1, 0), 11), .009) for j in range(3)]; m.tingi(); return m, dict(lato=1024, ao=.7)
 
 def carro():

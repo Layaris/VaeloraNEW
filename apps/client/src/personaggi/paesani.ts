@@ -23,7 +23,7 @@ const SCIOLTI = 22, VIVI = 75;
 /** Per qualità: fin dove arriva ogni livello di dettaglio (metri dalla camera), fin dove dall'eroe l'ombra è vera, con quale livello si disegna l'ombra, fin dove le persone si vedono (negli ultimi tre metri svaniscono a retino). Oltre l'ombra vera c'è la macchia morbida sotto i piedi. */
 const REGOLE = {
   bassa: { livelli: [4, 8, 17], ombra: 0, formaOmbra: 3, fino: 30 }, media: { livelli: [6, 12, 26], ombra: 8, formaOmbra: 3, fino: 35 },
-  alta: { livelli: [10, 20, 38], ombra: 60, formaOmbra: 2, fino: 90 }, ultra: { livelli: [14, 28, 50], ombra: 80, formaOmbra: 1, fino: 150 },
+  alta: { livelli: [8, 17, 32], ombra: 30, formaOmbra: 3, fino: 90 }, ultra: { livelli: [14, 28, 50], ombra: 80, formaOmbra: 1, fino: 150 },
 };
 type Regola = (typeof REGOLE)['alta'];
 
