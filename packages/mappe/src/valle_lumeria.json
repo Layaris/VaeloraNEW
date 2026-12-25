@@ -45,7 +45,7 @@
     {"mostro": "volpe_argento", "x": -186, "z": -92, "raggio": 15, "quanti": 3},
     {"mostro": "capobranco_grigio", "x": -165, "z": 30, "raggio": 18, "quanti": 2},
     {"mostro": "lupo_nero", "x": -125, "z": 125, "raggio": 18, "quanti": 6},
-    {"mostro": "lupo_criniera_rossa", "x": -95, "z": 185, "raggio": 17, "quanti": 5},
+    {"mostro": "lupo_criniera_rossa", "x": -86, "z": 185, "raggio": 17, "quanti": 5},
     {"mostro": "orso_miele", "x": 152, "z": 338, "raggio": 17, "quanti": 3},
     {"mostro": "orso_famelico", "x": 14, "z": 345, "raggio": 18, "quanti": 3},
     {"mostro": "lupo_maledetto", "x": 30, "z": 434, "raggio": 17, "quanti": 5},
@@ -126,7 +126,7 @@
     {"x": -12, "z": -70.4, "ambiente": "lago"}
   ],
   "vene": [
-    {"cosa": "rame", "x": -95, "z": -205, "raggio": 8, "quante": 3},
+    {"cosa": "rame", "x": -86, "z": -199, "raggio": 8, "quante": 3},
     {"cosa": "rame", "x": -120, "z": -318, "raggio": 8.5, "quante": 3},
     {"cosa": "argento", "x": 300, "z": -440, "raggio": 10, "quante": 3},
     {"cosa": "argento", "x": 422, "z": -458, "raggio": 10.5, "quante": 3},
