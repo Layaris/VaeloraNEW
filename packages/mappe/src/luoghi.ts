@@ -13,7 +13,7 @@ export const CAMPO = { x: -382.5, z: -291.5 };
 
 export const POSE_TERRE: Posa[] = [
   // il nido dell'Allevatrice, fuori dal portale dietro il recinto dei cavalli
-  P('nido', 'nido', -10.8, -28.6, 20), P('nido', 'cesti', -12.2, -27.6, 70, 0.8),
+  /* il nido con le uova dei famigli, accanto all'Allevatrice */ P('cova', 'cova', -10.6, -28.7, 75), P('nido', 'cesti', -12.2, -27.6, 70, 0.8),
   // gli attrezzi del Minatore: carriola di pietre e pali, accanto alla vena
   P('miniera', 'carretto', -87.4, -201.6, 200, 0.9), P('miniera', 'casse', -81.6, -199.2, 25, 0.8),
   // orti: il lato verso i cinghiali è rotto

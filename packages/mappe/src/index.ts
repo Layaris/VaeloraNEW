@@ -137,7 +137,7 @@ export const BASI = { albero: (s: number) => [0.8 * s, 0, 0.04] as const, masso:
 const DRITTI = /stendardo|insegna|lanterna|segnavia|colonna|tettoia|bancarella|pozzo|muretto|paletto|monolite|guglia_nera|manichino|cedro_nero|tenda/;
 export function baseOggetto(p: { m: string; s?: number; y?: number }): readonly [number, number, number] | null {
   if (/portale|forgia|ponte|casa|padiglione|rovina_arco|torre|solco|porta_cripta/.test(p.m)) return null; // hanno le fondamenta
-  const r = ({ staccionata: 1.05, staccionata_rotta: 1.2, tronco_caduto: 2.4, tana: 4.6, albero_secco: 0.8, ossa: 1.1, monolite: 0.9, monolite_b: 0.9, lastra: 1.3, guglia_nera: 1.9, falo: 0.8, manichino: 0.3, nido: 0.8, tenda: 2, tenda_giu: 2, colonna_giu: 2.2, cedro_nero: 2.6, bancarella: 2.4, carretto: 1.2, pozzo: 1, muretto: 2, rovina_blocchi: 1.4 } as Record<string, number>)[p.m] ?? 0.6; return [r * (p.s ?? 1), DRITTI.test(p.m) && p.m !== 'colonna_giu' ? 0 : 1, 0.03 - (p.y ?? 0)];
+  const r = ({ staccionata: 1.05, staccionata_rotta: 1.2, tronco_caduto: 2.4, tana: 4.6, albero_secco: 0.8, ossa: 1.1, monolite: 0.9, monolite_b: 0.9, lastra: 1.3, guglia_nera: 1.9, falo: 0.8, manichino: 0.3, cova: 0.55, tenda: 2, tenda_giu: 2, colonna_giu: 2.2, cedro_nero: 2.6, bancarella: 2.4, carretto: 1.2, pozzo: 1, muretto: 2, rovina_blocchi: 1.4 } as Record<string, number>)[p.m] ?? 0.6; return [r * (p.s ?? 1), DRITTI.test(p.m) && p.m !== 'colonna_giu' ? 0 : 1, 0.03 - (p.y ?? 0)];
 }
 
 /** Distanza da un ostacolo con spigoli veri (0 dentro). Serve alle ombre di contatto sul terreno e a non piantare alberi nelle case. */
