@@ -86,3 +86,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 08:42: quando si mette o si toglie un'arma o un'armatura serve **una grafica morbida** (la luce d'oro che scorre).
 - 05:14: alla fine lasciargli in chat il **testo pronto per l'altro Claude**.
 - 16:03: famigli **teneri ma più veri**: occhi e proporzioni naturali, non da cartone animato. Vale per tutte le specie.
+- 16:07: vuole **qualche video di aggiornamento del gioco con l'audio**; insieme ha mandato i 12 punti dell'altro Claude (guardia del Guerriero, Ninja con la spada, Eclissario e Sciamana con i loro effetti, visuale quando si parla, Gola, carta). La pull request 2 è ancora in lavorazione: **non si unisce finché non lo scrive lui**.
+- 16:31: «Sti video allora?» → ogni video si manda **appena è pronto**, uno alla volta, con i difetti che si conoscono già.
