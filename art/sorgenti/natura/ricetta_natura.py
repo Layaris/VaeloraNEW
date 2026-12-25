@@ -105,12 +105,12 @@ def schede(P, D, L, W, r, nuv, celle, centro, tutto):
     m = v.mean(1); k = np.array([np.argmin((((p-C)/RR)**2).sum(1)) for p in m]); nv = (v-C[k][:, None])/RR[k][:, None]; nv /= np.maximum(np.linalg.norm(nv, axis=2, keepdims=True), .3); e = m-tutto; e /= np.linalg.norm(e, axis=1)[:, None]+1e-9
     nn = nv*.62+e[:, None]*.28+A3(0, .22, 0); nn /= np.linalg.norm(nn, axis=2, keepdims=True); d = (m-C[k])/RR[k]; return v, uv, nn, np.linalg.norm(d, axis=1), d[:, 1]
 
-def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.27, taglio=.035, tinta=.5, interno=.42, scarto=.22, ucci=.75, sopra=.8, cade=.14, lontani=(90, 30)):
+def albero(nome, nuvole, tronco, seme, r0, dim, quante, punti=1400, passo=.38, fine=.016, l1=.27, taglio=.035, tinta=.5, interno=.42, scarto=.22, ucci=.75, sopra=.8, cade=.14, lontani=(90, 30), tagli=(1, 1.7, 2.6, 6.)):
     """Ogni ciuffo nasce da un ramo disegnato: mai foglie nel vuoto, a nessuna distanza."""
     r = np.random.default_rng(seme); P, G = cresci(nuvole, tronco, r, punti, passo, ucci=ucci); fatti = []; gig = nome == 'albero_gigante'
     for liv, (q, k) in enumerate(((quante, 1.), (int(quante*l1), 1.62 if gig else 2.15), (640, 2.45) if gig else (lontani[0], 2.75), (lontani[1], 4.2))):      # vicino foglie fini, lontano poche schede più grandi
         if liv == 3 and gig: break
-        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv, not gig); tg = taglio*((1.35, 3.2, 5.5) if gig else (1, 1.7, 2.6, 6.))[liv]
+        m = Maglia(seme); radici_vere(m, tronco[0], r0, (7, 5, 3, 0)[liv] if not gig else (11, 8, 6)[liv], seme, liv, not gig); tg = taglio*((1.35, 3.2, 5.5) if gig else tagli)[liv]
         R = tubi(m, P, G, r0, fine, taglio=tg, lobi=.75 if gig else 1.75, lati=((16, 12, 6, 3), (10, 5, 3, 3) if not gig else (7, 5, 3, 3), (7, 4, 3, 3) if gig else (4, 3, 3, 3), (3, 3, 3, 3))[liv]); suf = ('', '_l1', '_l2', '_l3')[liv]
         fatti.append(in_blender(m, nome+'_legno'+suf, ao_dist=1.5, campioni=24, minimo=.3))
         vero = R >= tg; su = np.zeros(len(P), int); dist = np.zeros(len(P))                       # per ogni punto dello scheletro: il ramo disegnato da cui nasce e quanto è lontano

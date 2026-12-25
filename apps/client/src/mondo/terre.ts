@@ -24,7 +24,7 @@ export function creaTerre(b: Banco) {
     const [P, aghi] = await Promise.all([b.apri('natura/cedri.glb'), caricaTexture('/texture/mondo/aghi_bc.ktx2', true, false)]); if (chiuso) return;
     const verde = materialeFoglie(q, aghi, true), verdeU = materialeFoglie(q, aghi, true), buio = ombraFoglie(aghi); butta.push(aghi, verde, verdeU, buio);
     const veste = (n: string, l = ''): Vesti => [[P.prendi(n + '_legno' + l), b.solido, b.ombra], [P.prendi(n + '_foglie' + l), verde, buio]], medio = per({ bassa: 8, media: 20, alta: 58, ultra: 120 });
-    for (const [k, n] of ['cedro_a', 'cedro_b'].entries()) coda.push(() => b.bosco(CEDRI + k, veste(n), veste(n, '_l1'), veste(n, '_l2'), b.vicino * 0.8, medio, b.lontano, per({ bassa: 12, media: 24, alta: 32, ultra: 50 }), q === 'media' ? 4 : 50, n, per({ bassa: 400, media: 900, alta: 1800, ultra: 2600 }), veste(n, '_l3'), per({ bassa: 20e3, media: 56e3, alta: 28e4, ultra: 9e5 })));
+    for (const [k, n] of ['cedro_a', 'cedro_b'].entries()) coda.push(() => b.bosco(CEDRI + k, veste(n), veste(n, '_l1'), veste(n, '_l2'), b.vicino * 0.8, medio, b.lontano * 0.8, per({ bassa: 12, media: 24, alta: 32, ultra: 50 }), q === 'media' ? 4 : 50, n, per({ bassa: 400, media: 900, alta: 1800, ultra: 2600 }), veste(n, '_l3'), per({ bassa: 20e3, media: 56e3, alta: 200e3, ultra: 9e5 })));
     const liv = per({ bassa: ['_l2', '_l3', '_l3'], media: ['_l1', '_l2', '_l3'], alta: ['', '_l1', '_l2'], ultra: ['', '', '_l1'] });
     for (const p of POSE_TERRE) if (p.m === 'cedro_nero') coda.push(() => {
       const mt = new THREE.Matrix4().compose(new THREE.Vector3(p.x, b.altezza(p.x, p.z) - 0.25, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.giro * gradi), new THREE.Vector3().setScalar(p.s ?? 1));
@@ -45,7 +45,7 @@ export function creaTerre(b: Banco) {
   return {
     /** Comincia a scaricare quello che serve vicino a un punto; con `tutto` aspetta e mette in scena subito. */
     async serve(x: number, z: number, tutto = false): Promise<void> {
-      if (!cedri && Math.min(distaZona(x, z, 'cedrombra'), Math.hypot(x + 424, z - 321) - 40) < b.lontano + 50) cedri = pianta().catch((e) => { console.warn('cedri', e); });
+      if (!cedri && Math.hypot(x, z) > 45 && Math.min(distaZona(x, z, 'cedrombra'), Math.hypot(x + 424, z - 321) - 40) < b.lontano + 50) cedri = pianta().catch((e) => { console.warn('cedri', e); });
       if (!pietre && Math.hypot(x, z) > 70) pietre = posa().catch((e) => { console.warn('terre', e); });
       if (tutto) { await Promise.all([cedri, pietre]); while (coda.length) coda.shift()!(); }
     },

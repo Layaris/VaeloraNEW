@@ -188,7 +188,7 @@ export function pesiSuolo(x: number, z: number): [number, number, number, number
   const p = pesiVicini(x, z), l = pianeQui(x, z), q = quadro(x, z), fuori = Math.max(Math.abs(x), Math.abs(z)) > 190; if (!l.length && !q.conche.length && !q.tratti.length && !fuori) return p;
   const n = rumore(x * 0.21 + 3, z * 0.21) * 0.6 + rumore(x * 0.6, z * 0.6 + 9) * 0.4, s = q.tratti.length ? sentiero(x, z) * liscio(30, 46, lungo(x, z)) : 0; if (s > 0) { p[0] *= 1 - Math.min(1, s * (0.75 + 0.5 * n)); p[3] *= 1 - s; }
   for (const b of l) if (b.mostro) { const d = lungo(x - b.x, z - b.z); if (d < b.r) p[0] *= 1 - 0.8 * liscio(0.5, 0.72, n) * liscio(b.r, b.r * 0.5, d); if (b.mostro.startsWith('volpe')) p[3] = Math.max(p[3], liscio(b.r + 5, b.r - 5, d) * liscio(0.3, 0.62, n)); }
-  if (!q.conche.length) return p; const d = fuoriConca(x, z), z0 = zonaDi(x, z).id; if (d > -2 && d < 11) p[0] *= 1 - 0.96 * liscio(-1.5, 1, d) * liscio(11, 7, d);
+  if (!q.conche.length) return p; const d = fuoriConca(x, z), z0 = zonaDi(x, z).id; if (d > -2 && d < 11) p[0] *= 1 - 0.96 * liscio(-1.5, 1, d) * liscio(11, 7, d) * liscio(-3, 1, oltreBalza(x, z)); // la parete è roccia e terra; dentro la valle vicina lì non c'è parete
   if (z0 === 'braci') { const k = liscio(14, -2, d); p[0] *= 1 - k * (0.97 - 0.25 * liscio(0.62, 0.8, n)); p[3] *= 1 - k; } else if (z0 === 'cedrombra') { const k = liscio(20, 0, d); p[0] *= 1 - k * (0.35 + 0.5 * liscio(0.4, 0.62, rumore(x * 0.13 + 40, z * 0.13))); p[3] *= 1 - 0.9 * k; } else if (z0 === 'tumuli' || z0 === 'cripta') p[3] *= 0.2;
   const r = Math.max(dalLago(x, z), 11.5 - lungo(x - LAGO.isola.x, z - LAGO.isola.z)); if (r < 7) { p[0] *= liscio(1.6, 5.5, r + (n - 0.5) * 3); p[3] *= liscio(2, 6, r); } return p;
 }

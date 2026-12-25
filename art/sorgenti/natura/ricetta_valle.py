@@ -27,9 +27,9 @@ def scuri(fatti):
     return fatti
 
 CEDRO = dict(fine=.012, l1=.17, interno=.34, scarto=.16, ucci=.60, sopra=.20, cade=-.16)
-def cedro_a(): return albero('cedro_a', palchi(5, 15.4, 4.6, 3.9, 9), fusto(14.6, 5), 45, .40, 1.05, 1650, 1700, .42, lontani=(95, 32), **CEDRO)
-def cedro_b(): return albero('cedro_b', palchi(9, 12.6, 3.4, 4.4, 7, giu=.6), fusto(11.9, 9, .4), 47, .44, 1.10, 1650, 1700, .42, lontani=(95, 32), **CEDRO)
-def cedro_nero(): return albero('cedro_nero', palchi(21, 29.5, 8.5, 10.5, 10, .16, .30), fusto(27.5, 21, .7, 12), 49, 1.9, 1.75, 4200, 5200, .70, lontani=(620, 200), taglio=.05, **CEDRO)
+def cedro_a(): return albero('cedro_a', palchi(5, 15.4, 6.0, 3.9, 8), fusto(14.6, 5), 45, .40, 1.05, 1650, 1700, .42, lontani=(95, 32), tagli=(1.3, 2.4, 4.6, 8.), **CEDRO)
+def cedro_b(): return albero('cedro_b', palchi(9, 12.8, 5.2, 4.3, 6, giu=.5), fusto(11.9, 9, .4), 47, .44, 1.10, 1650, 1700, .42, lontani=(95, 32), tagli=(1.3, 2.4, 4.6, 8.), **CEDRO)
+def cedro_nero(): return albero('cedro_nero', palchi(21, 29.5, 8.5, 10.5, 10, .16, .30), fusto(27.5, 21, .7, 12), 49, 1.9, 1.75, 4200, 5200, .70, lontani=(620, 200), taglio=.05, tagli=(3.6, 6., 9., 16.), **CEDRO)
 
 if __name__ == '__main__':
     TUTTI = dict(cedro_a=cedro_a, cedro_b=cedro_b, cedro_nero=cedro_nero); pulisci(); f = []
