@@ -374,3 +374,18 @@ File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un s
 - Vale da sola per ogni specie che usa questi nomi di ossa: `bacino lombi dorso torace collo (o collo1 collo2) testa mandibola omero_s/d avambraccio_s/d mano_s/d femore_s/d tibia_s/d piede_s/d coda1..5`; con `scapola_s` la bestia è a quattro zampe. **Predoni e bruti nuovi: tenete questi nomi.**
 - Il movimento `colpito` del modello resta utile (faccia, orecchie, braccia), ma non ricomincia più da capo a ogni colpo.
 - Per provarla: `prove-b/colpiti.html`, un foglio di fotogrammi senza caricare il mondo.
+
+## Movimento "colpito" delle specie: elenco per la parte A (B, 25/12/2026)
+Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo hanno rigido (bacino, schiena, collo e testa arrivano tutti nello stesso istante) prendono la fluidità da `gioco/reazione.ts`, che le copre tutte perché usano i suoi nomi di ossa.
+
+| Modello | Specie | Durata | Busto | Collo | Testa | Il movimento da solo |
+|---|---|---|---|---|---|---|
+| `lupo` | 13 lupi | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `volpe` | 5 volpi | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `cinghiale` | 7 cinghiali | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `orso` | 8 orsi | 0,50 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `iena` | 4 iene | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `scheletro` | 14 ossuti | 0,45 s | `bacino lombi torace` (niente `dorso`) | `collo` | `testa`, `mandibola` | rigido, e in 0,07 s la testa gira di 84 gradi: il più secco di tutti |
+| `predone`, `predona`, `bruto`, `gobbo` | 16 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena: la testa arriva 0,11 s dopo il bacino |
+
+**Richiesta: i piedi sui pendii.** `regista.ts` mette ogni mostro all'altezza del terreno nel suo centro, e i piedi seguono l'animazione. Dove il terreno sale (Gola, Cedrombra) il piede a monte entra nel terreno e quello a valle resta alto: nelle foto della Gola a qualche predone non si vedono le scarpe. `reazione.ts` ha già le due ossa e il punto di appoggio (`appoggia`): basta alzare o abbassare quel punto con l'altezza del terreno sotto ogni piede, per i mostri vicini, abbassando il bacino di quanto serve al piede più in basso. Vale per tutte le specie.
