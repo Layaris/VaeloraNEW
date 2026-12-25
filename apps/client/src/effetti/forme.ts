@@ -41,7 +41,7 @@ const FRAG = {
      for(int i=0;i<5;i++){ float fi=float(i); float yy=.22+fi*.155; float ap=smoothstep(yy,yy+.16,cresce); float lat=mod(fi,2.)<.5?1.:-1.; vec2 o=vec2(curva(yy,s)+(f>.5?(s>.5?.34:-.34)*yy*yy:0.),yy); vec2 r=vec2(q.x,y)-o; float an=lat*.95; vec2 dr=vec2(sin(an),cos(an)); vec2 l=vec2(dot(r,dr),dot(r,vec2(dr.y,-dr.x))); a+=foglia(l,max(.001,.20*ap))*ap*.75; } }
    a*=smoothstep(0.,.03,q.y)*(1.-smoothstep(.62,1.,p+.12*q.y)); vec3 c=mix(colore2,colore,clamp(vivo+.25,0.,1.));`,
   // onda che si allarga con fiammelle di criniera
-  onda: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float filo=smoothstep(.030,.0,abs(d)); float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.17; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
+  onda: `uniform float largo; void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float R=.12+.85*(1.-pow(1.-p,3.)); float fi=fbm(vec2(an*5.,p*3.))*.13+pow(abs(sin(an*9.)),3.)*.05; float d=r-R; float la=clamp(.17/largo,.010,.030), rotto=.45+.55*smoothstep(.30,.62,fbm(vec2(an*11.,p*2.+3.))); float filo=smoothstep(la*(.55+.6*rotto),.0,abs(d))*rotto; float dentro=smoothstep(-.30-fi,0.,d)*smoothstep(.02,-.02,d)*.17; float fiamme=smoothstep(fi,.0,d)*step(0.,d)*.55;
    float a=(filo+dentro+fiamme)*pow(1.-p,1.25); vec3 c=mix(colore2,colore,filo+fiamme*.4);`,
   // sole con criniera: simbolo di Solenne, disegnato da noi
   sole: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x)+tempo*.5; float k=16.; float s=fract(an/(2.*PI)*k)-.5; float lama=abs(s+sin(r*9.)*.10)-.36*(1.-smoothstep(.55,.98,r)); float raggi=smoothstep(.05,-.02,lama)*smoothstep(.54,.60,r)*smoothstep(1.,.9,r); float orlo=smoothstep(.07,.0,abs(lama))*smoothstep(.54,.60,r)*smoothstep(1.,.9,r);
@@ -59,7 +59,7 @@ const FRAG = {
   raggi: `void main(){ float k=vUv.x*26.; float id=floor(k), x=abs(fract(k)-.5)*2.; float q=h(vec2(id,1.)); float alto=.35+.65*h(vec2(id,2.)); float sale=smoothstep(q*.35,q*.35+.22,p)*alto; float larg=.16+.32*h(vec2(id,3.)); float filo=smoothstep(larg,larg*.15,x); float corre=.6+.4*sin(vUv.y*9.-tempo*(10.+q*9.)+id);
    float a=filo*step(.35,h(vec2(id,4.)))*smoothstep(sale,sale-.35,vUv.y)*smoothstep(0.,.03,vUv.y)*corre*.7*(1.-smoothstep(.62,1.,p-q*.12)); vec3 c=mix(colore2,colore,filo*filo*(1.-vUv.y*.6));`,
   // raggiera a terra: ogni abilità ha il suo disegno. fiore = quante punte, 0 petalo..1 lama, quanto si avvita, metà apertura in radianti (4 = tutto il cerchio)
-  raggiera: `uniform vec4 fiore; void main(){ vec2 q=vUv*2.-1.; float r=length(q), dal=abs(atan(q.x,q.y)), an=atan(q.y,q.x)+fiore.z*r; float apre=1.-pow(1.-min(1.,p*1.6),3.); float a=0.; float orlo=0.; for(int i=0;i<2;i++){ float f=float(i); float k=(an/(2.*PI)+f*.5/fiore.x)*fiore.x; float x=abs(fract(k)-.5)*2.; float l=(.96-.30*f)*apre; float u=clamp(r/max(l,.01),0.,1.); float w=mix(.74*sin(3.1416*pow(u,.8)),.62*(1.-u)*smoothstep(0.,.22,u),fiore.y); float d=x-w; float dentro=smoothstep(.04,-.12,d)*step(r,l); orlo=max(orlo,smoothstep(.13,.0,abs(d))*step(r,l)*smoothstep(.02,.2,u)); a=max(a,dentro*(.05+.20*u*u)*(.5+.7*n(vec2(an*8.,r*7.-p*3.)))); }
+  raggiera: `uniform float largo; uniform vec4 fiore; void main(){ vec2 q=vUv*2.-1.; float r=length(q), dal=abs(atan(q.x,q.y)), an=atan(q.y,q.x)+fiore.z*r; float apre=1.-pow(1.-min(1.,p*1.6),3.); float a=0.; float orlo=0.; for(int i=0;i<2;i++){ float f=float(i); float k=(an/(2.*PI)+f*.5/fiore.x)*fiore.x; float x=abs(fract(k)-.5)*2.; float l=(.96-.30*f)*apre; float u=clamp(r/max(l,.01),0.,1.); float w=mix(.74*sin(3.1416*pow(u,.8)),.62*(1.-u)*smoothstep(0.,.22,u),fiore.y); float d=x-w; float dentro=smoothstep(.04,-.12,d)*step(r,l); orlo=max(orlo,smoothstep(.13*clamp(5./largo,.45,1.),.0,abs(d))*step(r,l)*smoothstep(.02,.2,u)); a=max(a,dentro*(.05+.20*u*u)*(.5+.7*n(vec2(an*8.,r*7.-p*3.)))); }
    float grana=smoothstep(.22,.62,fbm(vec2(an*6.,r*8.))+.28*(1.-p)); float cuore=exp(-r*7.)*(1.-smoothstep(.0,.5,p))*.6; a=(a+orlo*(.22+.55*grana)*smoothstep(.08,.5,r)+cuore)*(1.-smoothstep(.35,1.,p+.15*r))*(fiore.w>3.?1.:smoothstep(fiore.w+.10,fiore.w-.04,dal+.12*(1.-r))); vec3 c=mix(colore2,colore,clamp(orlo+cuore,0.,1.));`,
   // orbita: cerchi sottili come tracce di lama, orientati liberamente
   orbita: `void main(){ vec2 q=vUv*2.-1.; float r=length(q), an=atan(q.y,q.x); float giro=fract(an/(2.*PI)-p*1.7+seme); float coda=pow(giro,1.6)*smoothstep(1.,.90,giro); float testa=smoothstep(.80,.92,giro)*smoothstep(1.,.95,giro); float a=0.; for(int i=0;i<4;i++){ float f=float(i); float R=.93-f*.055-.02*sin(an*2.+f*2.+seme); a+=smoothstep((.016+.006*f)*(.35+.65*smoothstep(1.,.8,giro)),.0,abs(r-R))*(1.-f*.2)*smoothstep(.0,.08,1.-giro-f*.018); } float grana=.55+.45*n(vec2(an*30.,r*40.)); float velo=smoothstep(.62,.95,r)*step(r,.95)*.16;
@@ -97,7 +97,8 @@ export type Forma = keyof typeof FRAG;
 const VERT_PIANO = 'varying vec2 vUv; varying vec3 vM; varying float vOcchio; varying float vFronte; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vM=mv.xyz; vOcchio=-mv.z; vFronte=dot(normalize(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz),normalize((modelMatrix*vec4(0.,0.,1.,0.)).xyz)); gl_Position=projectionMatrix*mv; }';
 // superfici chiuse: visibile solo il bordo visto di taglio, il centro resta libero
 // i segni a terra si avvicinano di 45 cm alla camera solo in profondità: terreno ed erba bassa non li mangiano
-const VERT_TERRA = 'varying vec2 vUv; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.45/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }';
+/** `asciutto`: un segno a terra si ferma alla riva, non passa sopra l'acqua */
+const VERT_TERRA = 'attribute float asciutto; varying float vA; varying vec2 vUv; void main(){ vUv=uv; vA=asciutto; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.45/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }';
 // rivolta alla camera e avvicinata di mezzo metro: il corpo colpito non la nasconde
 const VERT_FACCIA = 'varying vec2 vUv; uniform float giro; void main(){ vUv=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float k=length(modelMatrix[0].xyz); vec2 q=(uv*2.-1.)*k; float s=sin(giro),o=cos(giro); c.xyz*=1.-.5/length(c.xyz); c.xy+=vec2(q.x*o-q.y*s,q.x*s+q.y*o); gl_Position=projectionMatrix*c; }';
 const VERT_BORDO = 'varying vec2 vUv; varying vec3 vM; varying float vBordo; varying float vOcchio; void main(){ vUv=uv; vec3 nn=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vM=mv.xyz; vOcchio=-mv.z; vBordo=1.-abs(dot(nn,normalize(-mv.xyz))); gl_Position=projectionMatrix*mv; }';
@@ -163,7 +164,7 @@ let LEONE: THREE.Texture | undefined;
 export class Forme {
   /** con quale grado nascono le prossime forme */ grado = 0; /** chi le fa nascere: le forme davanti al suo corpo si aprono */ chi: THREE.Vector3 | null = null;
   private riserva = new Map<Forma, Pezzo[]>(); private attivi: Pezzo[] = []; private tempo = { value: 0 };
-  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number) {
+  constructor(private scena: THREE.Object3D, private altezza: (x: number, z: number) => number, /** 1 sulla terra, 0 nell'acqua */ private riva: (x: number, z: number) => number = () => 1) {
     // tutto pronto da subito: nessun materiale nasce durante il combattimento (lezione PR4)
     for (const f of Object.keys(FRAG) as Forma[]) { const geo = geometria(f); this.riserva.set(f, Array.from({ length: QUANTE[f] ?? 3 }, () => this.crea(f, geo))); }
   }
@@ -173,11 +174,11 @@ export class Forme {
     const piano = !chiusa && f !== 'aura' && !FACCIA.has(f) && !A_TERRA.has(f); // chi guarda da vicino o di fronte deve vedere chi attacca: la forma si apre al centro e si dissolve vicino all'occhio
     const occhio = piano || f === 'colonna' ? `(smoothstep(.9,${f === 'colonna' || f === 'artigli' ? '5.5' : '4.0'},vOcchio)${f === 'artigli' || f === 'ruggito' ? '*mix(1.,.22+.78*smoothstep(.30,.95,length(vUv*2.-1.)),smoothstep(.0,.6,vFronte))' : ''})` : '1.';
     const mat = new THREE.ShaderMaterial({
-      vertexShader: f === 'lastra' ? VERT_LASTRA : f === 'testa' ? VERT_LEONE : f === 'aura' ? VERT_LINGUE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying vec3 vM; varying float vBordo; varying float vOcchio;' : piano ? 'varying vec3 vM; varying float vOcchio; varying float vFronte;' : f === 'aura' ? 'varying vec3 vM;' : '') + corpo + (APERTE[f] ? LIBERA(APERTE[f]!) : '') + (f === 'lastra' ? FINE.replace('veste(c,a,', 'veste(c,a*.62,') : FINE).replace('OCCHIO', occhio),
-      uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, eroe: { value: LONTANO }, giro: { value: 0 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
+      vertexShader: f === 'lastra' ? VERT_LASTRA : f === 'testa' ? VERT_LEONE : f === 'aura' ? VERT_LINGUE : chiusa ? VERT_BORDO : FACCIA.has(f) ? VERT_FACCIA : A_TERRA.has(f) ? VERT_TERRA : VERT_PIANO, fragmentShader: COMUNE + (chiusa ? 'varying vec3 vM; varying float vBordo; varying float vOcchio;' : piano ? 'varying vec3 vM; varying float vOcchio; varying float vFronte;' : f === 'aura' ? 'varying vec3 vM;' : A_TERRA.has(f) ? 'varying float vA;' : '') + corpo + (A_TERRA.has(f) ? 'a*=vA;' : '') + (APERTE[f] ? LIBERA(APERTE[f]!) : '') + (f === 'lastra' ? FINE.replace('veste(c,a,', 'veste(c,a*.62,') : FINE).replace('OCCHIO', occhio),
+      uniforms: { colore: { value: new THREE.Color() }, colore2: { value: new THREE.Color() }, p: { value: 0 }, tempo: this.tempo, seme: { value: 0 }, eroe: { value: LONTANO }, giro: { value: 0 }, largo: { value: 5 }, fiore: { value: new THREE.Vector4(9, 0, 0, 4) }, ...uniformiVeste(), ...(f === 'testa' ? { disegno: { value: LEONE ??= disegnaLeone() } } : {}) },
       ...FUSIONE, side: THREE.DoubleSide, ...(f === 'testa' ? { depthWrite: true } : {}),
     });
-    const mesh = new THREE.Mesh(A_TERRA.has(f) ? geo.clone() : geo, mat); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 10; this.scena.add(mesh);
+    const mia = A_TERRA.has(f) ? geo.clone() : geo; if (mia !== geo) mia.setAttribute('asciutto', new THREE.BufferAttribute(new Float32Array(mia.attributes.position.count).fill(1), 1)); const mesh = new THREE.Mesh(mia, mat); mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 10; this.scena.add(mesh);
     return { mesh, forma: f, da: 0, durata: 1, segui: null, giraAl: 0, raggioDa: 1, raggioA: 1, alto: 1, vola: new THREE.Vector3() };
   }
   /** per la preparazione iniziale: rende tutto visibile un attimo */
@@ -193,9 +194,10 @@ export class Forme {
   /** il segno segue il terreno, vertice per vertice */
   private adagia(p: Pezzo, o: OpzForma) {
     const a = p.mesh.geometry.attributes.position as THREE.BufferAttribute, uv = p.mesh.geometry.attributes.uv, c = Math.cos(o.dir ?? 0), s = Math.sin(o.dir ?? 0), R = p.raggioA;
+    const su = p.mesh.geometry.attributes.asciutto as THREE.BufferAttribute; p.mesh.material.uniforms.largo.value = R;
     const cono = p.forma === 'crepa' || p.forma === 'radice';
-    for (let i = 0; i < a.count; i++) { const lx = -(uv.getX(i) * 2 - 1) * (cono ? R * 0.8 : R), lz = cono ? uv.getY(i) * R : (uv.getY(i) * 2 - 1) * R; const wx = o.x + lx * c + lz * s, wz = o.z - lx * s + lz * c; a.setXYZ(i, lx, this.altezza(wx, wz) + 0.05 - o.y, lz); }
-    a.needsUpdate = true; p.raggioDa = p.raggioA = p.alto = 1;
+    for (let i = 0; i < a.count; i++) { const lx = -(uv.getX(i) * 2 - 1) * (cono ? R * 0.8 : R), lz = cono ? uv.getY(i) * R : (uv.getY(i) * 2 - 1) * R; const wx = o.x + lx * c + lz * s, wz = o.z - lx * s + lz * c; a.setXYZ(i, lx, this.altezza(wx, wz) + 0.05 - o.y, lz); su.setX(i, this.riva(wx, wz)); }
+    a.needsUpdate = su.needsUpdate = true; p.raggioDa = p.raggioA = p.alto = 1;
   }
   aggiorna(t: number) {
     const dt = Math.min(0.05, Math.max(0, t - this.tempo.value)); this.tempo.value = t;
