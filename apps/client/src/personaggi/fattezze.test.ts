@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ASPETTI } from '../interfaccia/accesso/aspetti.ts';
+import { ASPETTI, tagliDi } from '../interfaccia/accesso/aspetti.ts';
+import it_ from '../../../../content/testi/it.json';
+import en_ from '../../../../content/testi/en.json';
+import { conTaglio, DA_QUI, forbici, TAGLI } from './tagli.ts';
 import { CARNAGIONI, conFattezze, conVolto, fattezzeBuone, sposta, TINTE_CAPELLI, VOLTI } from './fattezze.ts';
 
 /** una testa finta: una sfera attaccata all'osso della testa, più un braccio che non si deve muovere */
@@ -20,4 +23,20 @@ describe('fattezze', () => {
   });
   it('su una donna, più bassa, lo stesso volto è più leggero', () => { const lui = testa(), lei = testa(1.599); expect(quanto(lei.m.geometry, conVolto(lei.m, 1))).toBeLessThan(quanto(lui.m.geometry, conVolto(lui.m, 1)) * 0.75); });
   it('il modello di sempre resta il suo, e chi sceglie uguale divide lo stesso', () => { const { r } = testa(), m = { livelli: [r] } as never; expect(conFattezze(m, { volto: 0 })).toBe(m); const a = conFattezze(m, { volto: 2, tinta: 3 }).livelli[0], b = conFattezze(m, { volto: 2, tinta: 3 }).livelli[0]; expect(a).toBe(b); expect(a).not.toBe(r); });
+  it('la pagina offre proprio i tagli che esistono, con un nome in ogni lingua', () => {
+    for (const [corpo, nomi] of Object.entries(ASPETTI.tagli)) { expect(nomi.length, corpo).toBe(TAGLI); expect(new Set(nomi).size).toBe(TAGLI); for (const l of [it_, en_]) for (const n of nomi) expect((l.accesso.aspetto.tagli as Record<string, string>)[n], n).toBeTruthy(); }
+    expect(tagliDi('ninja', 'f')).toBe(ASPETTI.tagli.ninja_f); expect(tagliDi('sciamana', 'f')).toBe(ASPETTI.tagli.guerriera); expect(tagliDi('eclissario', 'm')).toBe(ASPETTI.tagli.guerriero);
+  });
+  it('un taglio toglie i capelli di base e cuce i suoi nella stessa maglia, una volta sola', () => {
+    // i capelli di base stanno nella metà alta dell'immagine
+    const { m } = testa(), scena = new THREE.Group(), gruppo = new THREE.Group(), nuovi = testa().m, f0 = m.geometry; scena.userData = { via: [[0, 0.75, 1, 1]] }; gruppo.name = 'taglio_1_l0'; gruppo.add(nuovi.parent!); scena.add(gruppo);
+    const f = forbici(scena), a = () => new THREE.Matrix4(), g = conTaglio(m, 1, 0, f, a), da = g.userData[DA_QUI] as number, uv = g.attributes.uv;
+    expect(conTaglio(m, 1, 0, f, a)).toBe(g); expect(m.geometry).toBe(f0); expect(da).toBeLessThan(f0.attributes.position.count); expect(g.attributes.position.count).toBe(da + nuovi.geometry.attributes.position.count);
+    for (let i = 0; i < g.index!.count; i += 3) { const v = [0, 1, 2].map((k) => g.index!.getX(i + k)); expect(Math.max(...v)).toBeLessThan(g.attributes.position.count); if (v[0] < da) expect(v.every((k) => uv.getY(k) >= 0.75)).toBe(false); }
+    // un pettinino più alto della testa di base, che nel file è compressa: non deve finire fuori scala
+    const q = testa().m, P = q.geometry.attributes.position, corto = new Int16Array(P.count * 3); for (let i = 0; i < P.count; i++) corto.set([P.getX(i), P.getY(i), P.getZ(i)].map((x) => Math.round((x / 1.8) * 32767)), i * 3); q.geometry.setAttribute('position', new THREE.BufferAttribute(corto, 3, true));
+    const alto = conTaglio(q, 1, 0, f, (s) => (s === q ? new THREE.Matrix4().makeScale(1.8, 1.8, 1.8) : new THREE.Matrix4().makeTranslation(0, 0.4, 0))).attributes.position; let su = 0; for (let i = 0; i < alto.count; i++) su = Math.max(su, alto.getY(i)); expect(su * 1.8).toBeCloseTo(2.2, 2);
+    // senza forbici, o a un livello che non c'è, resta il taglio di base
+    expect(conTaglio(m, 1, 0, undefined, a)).toBe(f0); expect(conTaglio(m, 2, 0, f, a)).toBe(f0);
+  });
 });

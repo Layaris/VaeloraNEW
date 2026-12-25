@@ -126,17 +126,17 @@ export class Guardaroba {
   }
   private lega(s: THREE.SkinnedMesh, n: THREE.SkinnedMesh) { n.position.copy(s.position); n.quaternion.copy(s.quaternion); n.scale.copy(s.scale); n.bind(new THREE.Skeleton(s.skeleton.bones.map((b) => this.m.ossa.get(b.name)!), s.skeleton.boneInverses), s.bindMatrix); n.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2.4); n.frustumCulled = true; return n; }
   private cuci(c: Capo): Muta {
-    const livelli = c.livelli.map((l, i) => maglieDi(l).map((s) => { const n = new THREE.SkinnedMesh(this.forma(s), s.material); n.name = s.name; n.castShadow = false; n.receiveShadow = i < 2; return this.lega(s, n); }));
-    const ombra = maglieDi(c.livelli[2]).map((s) => { const o = s.material as THREE.MeshStandardMaterial, nudo = this.nudo(2, o.name) ?? this.capo?.propri.get(s.name) ?? o, n = new THREE.SkinnedMesh(s.geometry, new THREE.MeshBasicMaterial({ map: (o.map ? o : nudo).map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide })); soloOmbra(n); n.name = s.name; return this.lega(s, n); });
+    const livelli = c.livelli.map((l, i) => maglieDi(l).map((s) => { const n = new THREE.SkinnedMesh(this.forma(s, i), s.material); n.name = s.name; n.castShadow = false; n.receiveShadow = i < 2; return this.lega(s, n); }));
+    const ombra = maglieDi(c.livelli[2]).map((s) => { const o = s.material as THREE.MeshStandardMaterial, nudo = this.nudo(2, o.name) ?? this.capo?.propri.get(s.name) ?? o, n = new THREE.SkinnedMesh(this.forma(s, 2), new THREE.MeshBasicMaterial({ map: (o.map ? o : nudo).map, alphaTest: o.alphaTest, colorWrite: false, depthWrite: false, side: o.side, shadowSide: THREE.DoubleSide })); soloOmbra(n); n.name = s.name; return this.lega(s, n); });
     if (c.livelli[0] === c.livelli[1]) c.attende.add(this.daVicino); return { livelli, ombra };
   }
-  /** la testa sotto l'armatura è la stessa che si è scelta */
-  private forma(s: THREE.SkinnedMesh) { return s.name.startsWith('pesante') ? s.geometry : comeIlViso(s, this.m.viso); }
+  /** la testa sotto l'armatura è la stessa che si è scelta, capelli compresi */
+  private forma(s: THREE.SkinnedMesh, livello: number) { return s.name.startsWith('pesante') ? s.geometry : comeIlViso(s, this.m.viso, this.m.chi, livello, true); }
   /** materiale del corpo per i pezzi che restano */
   private nudo(l: number, nome: string) { return maglieDi(this.m.corpo()[l]).map((q) => q.material as THREE.MeshStandardMaterial).find((q) => q.name === nome); }
   private tingi(s: number) { this.pesante!.livelli.forEach((l, i) => { for (const n of l) { const p = this.capo!.propri.get(n.name); n.material = p ? tinge(p, s) : this.nudo(i, (n.material as THREE.Material).name) ?? n.material; } }); }
   /** è arrivato il livello da vicino: stesse maglie, forma più fine */
-  private daVicino = () => { if (!this.pesante || !this.capo) return; for (const s of maglieDi(this.capo.livelli[0])) { const n = this.pesante.livelli[0].find((q) => q.name === s.name); if (n) { n.geometry = this.forma(s); this.lega(s, n); } } if (this.addosso === this.pesante) { this.sistema(); this.m.cambiato(); } };
+  private daVicino = () => { if (!this.pesante || !this.capo) return; for (const s of maglieDi(this.capo.livelli[0])) { const n = this.pesante.livelli[0].find((q) => q.name === s.name); if (n) { n.geometry = this.forma(s, 0); this.lega(s, n); } } if (this.addosso === this.pesante) { this.sistema(); this.m.cambiato(); } };
   private metti(v: Muta, tinta = false) {
     if (v === this.addosso && !tinta) return; for (const q of [...this.addosso.livelli.flat(), ...this.addosso.ombra]) q.removeFromParent(); this.addosso = v;
     for (const q of [...v.livelli.flat(), ...v.ombra]) this.dove.add(q); v.livelli.forEach((l, i) => this.m.livelli[i].splice(0, 99, ...l)); this.m.ombra.splice(0, 99, ...v.ombra); this.sistema(); this.m.cambiato();

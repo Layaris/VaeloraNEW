@@ -148,3 +148,13 @@ def crea(c, pz):
             if p_[0] > 700: nx, ny = -nx, -ny      # a destra la ciocca compagna sta in fuori, se no la punta finisce sul sopracciglio
             for q, b, w in ((-.40, .90, .34), (.38, .96, .30), (.72, .74, .20)): frangia((r_[0] + nx * q * a_ * .3, r_[1] + ny * q * a_ * .3), (m_[0] + nx * q * a_, m_[1] + ny * q * a_), (m_[0] + (p_[0] - m_[0]) * b + nx * q * a_ * (.16 if b > .8 else .75), m_[1] + (p_[1] - m_[1]) * b + ny * q * a_ * (.16 if b > .8 else .75)), la * w, al + .0012 * (1 - abs(q)))
     g = np.array(U_) * V(.24, .12); p = Pezzo('capelli', np.array(V_), F_, g, 'capelli', {k: np.array(w) for k, w in W_.items()}, 1.5, alfa=True, doppia=True, angolo=180); p.extra['N'] = norm(np.array(N_)); pz.append(p)
+def tagli(c, vesti):
+    """I due tagli in più (tagli.py): coda alta col cordone rosso; lunghi e sciolti fino alle spalle."""
+    import sys, tagli as tg; io = sys.modules[__name__]; a = tg.Testa(c, io, 5, vesti); L = norm(V(0, .66, .75)); a.cuffia(.0125, L); a.tirati(L, .024); a.cordone(); a.basette()
+    a.coda([(.004, 0, 0, 0), (.046, 0, 0, .004), (0, .002, .082, .020), (0, .006, .118, -.040), (0, .012, .128, -.120), (0, .018, .118, -.200), (0, .022, .108, -.262), (0, .020, .106, -.300)], 46, (.020, .036), (.044, .030), (.55, 1.0), .5, .026)
+    for l, k in ((1, 0.), (-1, .016)):
+        x = lambda q: q * l
+        a.sciolta([(x(.026), -.134, 1.820), (x(.054), -.150, 1.812), (x(.080), -.132, 1.776), (x(.089), -.116, 1.730), (x(.084), -.116, 1.690 + k)], .017); a.sciolta([(x(.018), -.136, 1.820), (x(.040), -.160, 1.816), (x(.060), -.156, 1.788), (x(.070), -.144, 1.752 + k)], .010)
+    a.sciolta([(.004, -.138, 1.818), (-.014, -.168, 1.822), (-.032, -.174, 1.796), (-.040, -.166, 1.756)], .012)
+    b = tg.Testa(c, io, 8, vesti); b.cuffia(.0125, cima=.017); b.sciolti(.020, lambda w: np.interp(w, [.9, 1.25, 1.9, math.pi], [1.560, 1.545, 1.500, 1.480]), davanti=.90, schiude=.010, alto=.006); b.scriminatura(.020); b.basette()
+    return [a.chiudi(), b.chiudi()]
