@@ -71,7 +71,7 @@ export class Partita {
 /** Simulazione nello stesso filo, mandata avanti a mano: serve ai video, dove il tempo va a passi fissi. */
 export function creaTrasportoAPassi(mod: { creaSimulazione(o: { mappa: unknown; seme: number; inizio?: number }): any }, mappa: unknown, seme: number, prepara?: (sim: any, io: IdEntita) => void): Trasporto & { avanza(dt: number): void; sim: any } {
   const sim = mod.creaSimulazione({ mappa, seme, inizio: 1.8e9 }), ascolti: ((e: Evento) => void)[] = []; let io: IdEntita | null = null, resto = 0;
-  const consegna = () => { if (io !== null) for (const e of sim.ritira(io)) for (const f of ascolti) f(e); };
+  const consegna = () => { if (io !== null) for (let e of sim.ritira(io) as Evento[]) { if (e.t === 'appare' && e.e.id === io) e = { ...e, e: { ...e.e, livello: sim.mondo.giocatori.get(io).g.stato.livello } }; /* il livello di prova, anche sulla targa */ for (const f of ascolti) f(e); } };
   return {
     sim, invia(c) { if (c.t === 'entra') { io = sim.entra(c) as IdEntita; prepara?.(sim, io); sim.rientra(io); consegna(); } else if (io !== null) sim.comando(io, c); },
     allaRicezione(f) { ascolti.push(f); }, chiudi() {}, avanza(dt) { for (resto += dt; resto >= 0.05; resto -= 0.05) { sim.passo(); consegna(); } },
