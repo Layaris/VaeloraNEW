@@ -1,11 +1,11 @@
 // Personaggi: modello condiviso, tre livelli di dettaglio, strati di animazione, movimento secondario.
 import { soloOmbra } from '../grafica/ombra.ts';
 import * as THREE from 'three';
-import { posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
+import { legaOssa, posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
 import { Voci } from './voci.ts';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
-import { caricaModello } from '../grafica/carica';
+import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
 import { Molle } from './molle';
 import { caricaCorredo, corredoDi, dividi, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
@@ -13,7 +13,7 @@ import { caricaCorredo, corredoDi, dividi, rifinisci, type Coppie, type Corredo,
 const DOVE = '/modelli/personaggi/';
 const VEL_CORSA = MOSSE.corre.vel ?? 6.2, VEL_PASSO = MOSSE.cammina.vel ?? 1.5;      // velocità per cui sono disegnate corsa e camminata, metri al secondo
 
-export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie }
+export interface ModelloPersonaggio { id: string; livelli: THREE.Object3D[]; arma: THREE.Object3D; clip: Coppie; /** da chiamare quando arriva il livello da vicino (arrivo.ts) */ attende?: Set<() => void> }
 const pronti = new Map<string, Promise<ModelloPersonaggio>>();
 
 /** i corpi pronti: stesse 93 ossa e stessi riposi, quindi le mosse valgono per tutti. Il Ninja usa quelle del Guerriero finché non ha le sue. */
@@ -23,13 +23,10 @@ const MOSSE_DI: Record<Corpo, string> = { guerriero: 'guerriero_mosse', ninja: '
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e texture. */
-export function caricaPersonaggio(id: Corpo): Promise<ModelloPersonaggio> {
+export function caricaPersonaggio(id: Corpo, /** scarica anche il livello da vicino: no in qualità bassa */ vicino = true): Promise<ModelloPersonaggio> {
   let p = pronti.get(id);
   if (!p) {
-    p = Promise.all([caricaModello(`${DOVE}${id}_l0.glb`), caricaModello(`${DOVE}${id}_l1.glb`), caricaModello(`${DOVE}${id}_l2.glb`), caricaModello(`${DOVE}${MOSSE_DI[id]}.glb`), caricaModello(`${DOVE}sciabola.glb`)]).then(([l0, l1, l2, m, arma]) => {
-      for (const g of [l0, l1, l2, arma]) rifinisci(g.scene);
-      return { id, livelli: [l0.scene, l1.scene, l2.scene], arma: arma.scene, clip: dividi(m.animations) };
-    });
+    p = arrivaCorpo(DOVE, id, MOSSE_DI[id], 'sciabola', vicino, rifinisci).then((a) => ({ id, livelli: a.livelli, arma: a.arma, clip: dividi(a.mosse), attende: a.attende }));
     pronti.set(id, p); p.catch(() => pronti.delete(id));
   }
   return p;
@@ -137,8 +134,10 @@ export class Personaggio {
     this.misto = new THREE.AnimationMixer(this.corpo); const mosse = this.prepara();
     this.inerzia = new Inerzia([...mosse].map((n) => this.ossa.get(n)!).filter(Boolean), this.ossa.get('pelvis')!);
     for (const l of ['l', 'r']) this.piedi.push({ coscia: this.ossa.get('thigh_' + l)!, stinco: this.ossa.get('calf_' + l)!, piede: this.ossa.get('foot_' + l)!, pianta: this.ossa.get('ball_' + l)!, fermo: false, dove: new THREE.Vector3(), scarto: new THREE.Vector3(), passo: 0, dura: PASSETTO, alto: 0, da: new THREE.Vector3(), pende: new THREE.Quaternion(), gira: new THREE.Quaternion(), tacco: 0, carico: 1, scivola: false, perno: false, via: 0, resto: new THREE.Vector3(), verso: 0, giro: 0, dritto: 0, base: new THREE.Vector3() });
-    this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y; unisciScheletri(this.radice); rendiPigro(this.radice);
+    this.molle = new Molle(this.corpo, this.ossa); this.mostra(0); this.componi(0); this.corpo.updateMatrixWorld(true); for (const p of this.piedi) p.tacco = v0.setFromMatrixPosition(p.piede.matrixWorld).y - v1.setFromMatrixPosition(p.pianta.matrixWorld).y; unisciScheletri(this.radice); rendiPigro(this.radice); modello.attende?.add(this.daVicino);
   }
+  /** il livello da vicino è arrivato a gioco avviato: stessa posa, forma più fine */
+  private daVicino = () => { cambiaForma(this.livelli[0], this.modello.livelli[0], (n) => this.ossa.get(n)!); legaOssa(this.radice); this.armaCambiata?.(); };
 
   private corredo: Corredo; private tutte = new Map<NomeCorredo, Voci<Voce>>(); private voluto: NomeCorredo = 'sciabola'; private ferroVero: THREE.Object3D | null = null; private maglia: THREE.Mesh | null = null;
   /** chiamata quando il ferro in mano è cambiato davvero: chi ci ha acceso sopra un bagliore lo rifà */
@@ -467,5 +466,5 @@ export class Personaggio {
   }
   /** un passo breve: il piede lascia il punto dov'è e va dove lo vuole la posa */
   private passetto(p: Piede, dura = PASSETTO) { p.passo = p.dura = dura; p.perno = p.fermo = false; p.da.setFromMatrixPosition(p.pianta.matrixWorld).add(p.scarto); }
-  libera() { this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
+  libera() { this.modello.attende?.delete(this.daVicino); this.misto.stopAllAction(); this.misto.uncacheRoot(this.corpo); this.radice.removeFromParent(); for (const l of this.livelli) for (const m of l) m.skeleton.dispose(); }
 }

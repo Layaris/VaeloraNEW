@@ -21,6 +21,7 @@ import { Ritratti } from './gioco/ritratto.ts';
 import { PietraMistica } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
 import { provini } from './gioco/provini.ts';
+import { apriFila } from './grafica/dopo.ts';
 import { posaPronta, rendiPigro } from './grafica/pigro.ts';
 import { Bersagli, PORTATA } from './gioco/bersagli.ts';
 import { creaTrasportoAPassi, Partita } from './gioco/partita.ts';
@@ -57,7 +58,7 @@ async function avvia() {
   try { mondo = mMondo ? await mMondo.creaMondo(scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
   let crea = () => new PersonaggioProvvisorio() as any;
-  try { if (mPers) { const modello = await mPers.caricaPersonaggio('guerriero'); crea = () => new mPers.Personaggio(modello); } } catch (e) { console.error('personaggio', e); }
+  try { if (mPers) { const modello = await mPers.caricaPersonaggio('guerriero', qualita !== 'bassa'); crea = () => new mPers.Personaggio(modello); } } catch (e) { console.error('personaggio', e); }
   let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(scena, { qualita }); } catch (e) { console.error('paesani', e); }
   for (const o of scena.children) if (o.name.startsWith('paesano_')) rendiPigro(o, ['pelvis', 'spine_02', 'spine_03', 'head', 'upperarm_r', 'hand_l', 'palpebra_l', 'occhio_l']);
   eroe = crea(); if (parametri.get('regno') === 'umbrar') vestiRegno(eroe.radice, 'umbrar'); scena.add(eroe.radice); avanza(0.8);
@@ -233,6 +234,7 @@ async function avvia() {
   if (manuale) await (mondo as { pronto?: () => Promise<void> }).pronto?.(); // gli scatti aspettano che la valle sia tutta al suo posto
   bagliore.imposta({ arma: 'prova', piuArma: 9, piuArmatura: 9 }); passo(1 / 60); potenziamenti.mostra(true); effetti.mostraTutto(true); energia.mostra(true); try { if (partita) await provini(motore, effetti, partita.regista, pos, mappa.altezza, DATI_LUMERIA.branchi, () => [new AltroGiocatore(crea(), 'solenne'), new AltroGiocatore(crea(), 'umbrar'), new AltroGiocatore(crea(), 'umbrar').luccica(potenziamenti, true)]); } catch (e) { console.error('provini', e); } await motore.prepara(); motore.disegna(); effetti.mostraTutto(false); energia.mostra(false); avanza(1);
   bagliore.scorda(diProva ?? partita?.aspettoMio);
+  if (manuale) await apriFila(); // gli scatti aspettano tutto
   if (parametri.has('azione')) azioni.chiedi(parametri.get('azione')!, tempo);
   if (parametri.has('ferma')) { const n = numero('ferma', 30), l = numero('lento', 1); for (let i = 0; i < n; i++) passo((1 / 60) * l); }
   motore.disegna(); schermo.style.opacity = '0'; if (manuale) schermo.remove(); else setTimeout(() => schermo.remove(), 700);
@@ -240,6 +242,6 @@ async function avvia() {
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
   W.VAELORA = { potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
   if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
-  Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true;
+  Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }
 avvia().catch((e) => { console.error(e); document.querySelector('#caricamento p')!.textContent = 'Qualcosa non è partito. Ricarica la pagina.'; });

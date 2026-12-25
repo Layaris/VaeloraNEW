@@ -21,7 +21,11 @@ export function rendiPigro(radice: THREE.Object3D, spie?: string[]) {
     if (!this.visible) return; this.updateMatrix(); const spostato = !ultima.equals(this.matrix); if (spostato) ultima.copy(this.matrix); const posa = ossa.length > 0 && spia();
     if (!spostato && !posa && !stato.mosso) { this.matrixWorldNeedsUpdate = false; return; } stato.mosso = false; stato.giro++; pieno.call(this, true);
   };
-  // le ossa vanno alla scheda video una volta per posa, non una volta per fotogramma
+  legaOssa(radice);
+}
+/** Le ossa vanno alla scheda video una volta per posa, non una volta per fotogramma. Si richiama quando il corpo riceve uno scheletro nuovo. */
+export function legaOssa(radice: THREE.Object3D) {
+  const stato = pigri.get(radice); if (!stato) return; stato.mosso = true;
   radice.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.skeleton as THREE.Skeleton & { fatto?: number }; if (s.fatto !== undefined) return; s.fatto = 0; const vero = s.update; s.update = function () { if (s.fatto === stato.giro) return; s.fatto = stato.giro; vero.call(this); }; });
 }
 /** le ossa hanno una posa nuova */
