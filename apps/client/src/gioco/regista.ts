@@ -125,7 +125,7 @@ export class Regista {
     const a: Attore = { scheda: s, foto: [], x: s.x, y: this.altezza(s.x, s.z), z: s.z, dir: s.dir, azione: 'fermo', corpo: null, via: 0, fx: s.x, fz: s.z, sx: 0, sz: 0, urto: { dir: 0, forza: 0, da: -9 } }; this.attori.set(s.id, a);
     if (s.tipo === 'bottino') this.segnali.bottino(s.id, s.x, s.z, s.rarita ?? 'comune');
     else if (s.tipo === 'pietra') { const p = this.pietra(s.id, s.x, s.z, s.modello); if (p.fase === 'nascosta') p.cade(this.t - 1, 0.01); a.pietra = p; }
-    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch(() => {});
+    else if (s.tipo === 'mostro') Creatura.crea(s.modello, MODELLO.get(s.modello) ?? s.modello, this.aiuti.vicino).then((c) => { if (this.attori.get(s.id) !== a) return; a.corpo = c; this.scena.add(c.radice); }).catch((e) => console.error('mostro', s.modello, e));
     else if (s.tipo === 'giocatore') { a.corpo = this.aiuti.creaGiocatore?.(s) ?? null; if (a.corpo) this.scena.add(a.corpo.radice); }
   }
   /** il nemico più vicino davanti a chi attacca, entro l'arco: aiuto alla mira (docs/04.2) */
