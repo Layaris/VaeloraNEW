@@ -11,6 +11,105 @@ Ogni cosa che non abbiamo fatto noi ha una riga qui **prima** di entrare nel gio
 | `apps/client/src/interfaccia/caratteri/cinzel-600.woff2` | carattere Cinzel (titoli) | Natanael Gama, The Cinzel Project Authors | SIL OFL 1.1 (testo nella stessa cartella) | https://github.com/NDISCOVER/Cinzel | 24/12/2026 | no |
 | `apps/client/src/interfaccia/caratteri/alegreya-sans-500.woff2`, `alegreya-sans-700.woff2` | carattere Alegreya Sans (testi e numeri) | Juan Pablo del Peral, The Alegreya Sans Project Authors | SIL OFL 1.1 (testo nella stessa cartella) | https://github.com/huertatipografica/Alegreya-Sans | 24/12/2026 | no |
 
+## Suoni
+I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `tools/suoni/cuoci.mjs`: ogni suono unisce, taglia, intona e filtra più registrazioni di questo elenco e pezzi calcolati da noi. Tutte le registrazioni hanno licenza CC0 1.0 (pubblico dominio), vengono da freesound.org, scaricate il 25/12/2026 e **modificate**. La musica è tutta calcolata da noi.
+
+| Registrazione | Autore | Licenza | Link |
+|---|---|---|---|
+| Coin dropping.wav | Jace | CC0 1.0 | https://freesound.org/people/Jace/sounds/17502/ |
+| unsheath_sword.wav | Qat | CC0 1.0 | https://freesound.org/people/Qat/sounds/107589/ |
+| Gong.wav | cdiupe | CC0 1.0 | https://freesound.org/people/cdiupe/sounds/112507/ |
+| gong.WAV | BOSS%20MUSIC | CC0 1.0 | https://freesound.org/people/BOSS%20MUSIC/sounds/121800/ |
+| Injured Grunts | trettfilms | CC0 1.0 | https://freesound.org/people/trettfilms/sounds/128227/ |
+| Page Turn | davidbain | CC0 1.0 | https://freesound.org/people/davidbain/sounds/136778/ |
+| Dog's Yelping 7 | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/160478/ |
+| Coins | altfuture | CC0 1.0 | https://freesound.org/people/altfuture/sounds/174629/ |
+| wind in the grass small town | strangy | CC0 1.0 | https://freesound.org/people/strangy/sounds/176252/ |
+| Cinematic Impact | deleted_user_3277771 | CC0 1.0 | https://freesound.org/people/deleted_user_3277771/sounds/177242/ |
+| Horse Gallop - Loopable.mp3 | HebronTheatre | CC0 1.0 | https://freesound.org/people/HebronTheatre/sounds/197212/ |
+| Rattling Bones.wav | spookymodem | CC0 1.0 | https://freesound.org/people/spookymodem/sounds/202102/ |
+| Melee Weapon Swings | deleted_user_3656686 | CC0 1.0 | https://freesound.org/people/deleted_user_3656686/sounds/215160/ |
+| human grunts 3 | Halgrimm | CC0 1.0 | https://freesound.org/people/Halgrimm/sounds/218895/ |
+| female grunts breaths | martian | CC0 1.0 | https://freesound.org/people/martian/sounds/218908/ |
+| Dramatic Hit | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/222517/ |
+| Cracking Earthquake (cracking soil, cracking stone) | uagadugu | CC0 1.0 | https://freesound.org/people/uagadugu/sounds/222521/ |
+| Pig - Grunt and Squeal 3 - 96kHz.wav | JarredGibb | CC0 1.0 | https://freesound.org/people/JarredGibb/sounds/233176/ |
+| Pig - Grunt and Squeal 4 - 96kHz.wav | JarredGibb | CC0 1.0 | https://freesound.org/people/JarredGibb/sounds/233177/ |
+| Pickaxe #1.wav | abstraktgeneriert | CC0 1.0 | https://freesound.org/people/abstraktgeneriert/sounds/233633/ |
+| grunt2.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242622/ |
+| grunt.wav | Reitanna | CC0 1.0 | https://freesound.org/people/Reitanna/sounds/242623/ |
+| Realistic Punch | JewTwinz | CC0 1.0 | https://freesound.org/people/JewTwinz/sounds/244513/ |
+| Dynamite explosion in the mountain | felix.blume | CC0 1.0 | https://freesound.org/people/felix.blume/sounds/251401/ |
+| Huge Explosion | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/259300/ |
+| stabs.wav | nicktermer | CC0 1.0 | https://freesound.org/people/nicktermer/sounds/259542/ |
+| swoosh.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263595/ |
+| Bow_release.wav | PorkMuncher | CC0 1.0 | https://freesound.org/people/PorkMuncher/sounds/263675/ |
+| Footsteps Dirt 01 | aglinder | CC0 1.0 | https://freesound.org/people/aglinder/sounds/264469/ |
+| Short-Fireball-Woosh.flac | wjl | CC0 1.0 | https://freesound.org/people/wjl/sounds/267887/ |
+| Woosh 2.mp3 | XxChr0nosxX | CC0 1.0 | https://freesound.org/people/XxChr0nosxX/sounds/268226/ |
+| horse neigh shortened.wav | shadoWisp | CC0 1.0 | https://freesound.org/people/shadoWisp/sounds/269571/ |
+| Anvil Hit 2 | michorvath | CC0 1.0 | https://freesound.org/people/michorvath/sounds/270588/ |
+| Anvil Hit 1 | michorvath | CC0 1.0 | https://freesound.org/people/michorvath/sounds/270589/ |
+| Grunts.wav | AbuNijmeh | CC0 1.0 | https://freesound.org/people/AbuNijmeh/sounds/319104/ |
+| Grass_Footsteps.wav | Adielees9 | CC0 1.0 | https://freesound.org/people/Adielees9/sounds/331167/ |
+| Village ambience rooster and light birds with wind .wav | The_Sound_Side | CC0 1.0 | https://freesound.org/people/The_Sound_Side/sounds/331442/ |
+| Dog_Bark_Agressive.wav | ivolipa | CC0 1.0 | https://freesound.org/people/ivolipa/sounds/332176/ |
+| Sword Clash | loudernoises | CC0 1.0 | https://freesound.org/people/loudernoises/sounds/334169/ |
+| Money Bag | PhilSavlem | CC0 1.0 | https://freesound.org/people/PhilSavlem/sounds/338260/ |
+| PUNCH-BOXING-02.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/348243/ |
+| Slow Motion Glass Shatter | bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/349905/ |
+| GLEAM-GLOW-SFX-CHIME.wav | newagesoup | CC0 1.0 | https://freesound.org/people/newagesoup/sounds/351408/ |
+| Angry Pig Oinking | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/352698/ |
+| Bag of chainmail chunks | kermite607 | CC0 1.0 | https://freesound.org/people/kermite607/sounds/361798/ |
+| Hammering on Anvil | SamsterBirdies | CC0 1.0 | https://freesound.org/people/SamsterBirdies/sounds/363169/ |
+| Huge Explosion Part 3 - Long Crash | bevibeldesign | CC0 1.0 | https://freesound.org/people/bevibeldesign/sounds/366086/ |
+| swing.mp3 | GaussTheWizard | CC0 1.0 | https://freesound.org/people/GaussTheWizard/sounds/367182/ |
+| Howling wolves | Kingcornz | CC0 1.0 | https://freesound.org/people/Kingcornz/sounds/378334/ |
+| Sword Swipes | deleted_user_6479820 | CC0 1.0 | https://freesound.org/people/deleted_user_6479820/sounds/380488/ |
+| Knight Left Footstep Forest/Grass 5 (With Chainmail) | Ali_6868 | CC0 1.0 | https://freesound.org/people/Ali_6868/sounds/384901/ |
+| Swing Woosh | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/389590/ |
+| Horse Snort.wav | black_trillium | CC0 1.0 | https://freesound.org/people/black_trillium/sounds/397236/ |
+| Montbell (Bonshō) von Japan | Vurca | CC0 1.0 | https://freesound.org/people/Vurca/sounds/397352/ |
+| Page Turn 01 | LilMati | CC0 1.0 | https://freesound.org/people/LilMati/sounds/397548/ |
+| Splash | swordofkings128 | CC0 1.0 | https://freesound.org/people/swordofkings128/sounds/398032/ |
+| Electricity | FlashTrauma | CC0 1.0 | https://freesound.org/people/FlashTrauma/sounds/398274/ |
+| Wolf howl | NaturesTemper | CC0 1.0 | https://freesound.org/people/NaturesTemper/sounds/398430/ |
+| sfx_thunder blast.wav | bajko | CC0 1.0 | https://freesound.org/people/bajko/sounds/399656/ |
+| dog_growling_mono_4824.wav | Mystikuum | CC0 1.0 | https://freesound.org/people/Mystikuum/sounds/401820/ |
+| Hooded crow.wav | straget | CC0 1.0 | https://freesound.org/people/straget/sounds/404687/ |
+| Cinematic Low Pitch Impact | Jofae | CC0 1.0 | https://freesound.org/people/Jofae/sounds/408141/ |
+| Sword hits the body.wav | vdovitsky | CC0 1.0 | https://freesound.org/people/vdovitsky/sounds/411122/ |
+| Basic Melee Swing / Miss / Whoosh | SypherZent | CC0 1.0 | https://freesound.org/people/SypherZent/sounds/420668/ |
+| Strong Melee Swing | SypherZent | CC0 1.0 | https://freesound.org/people/SypherZent/sounds/420670/ |
+| Sword Impact | TheBuilder15 | CC0 1.0 | https://freesound.org/people/TheBuilder15/sounds/434896/ |
+| bear_mad.wav | Asteroiderer | CC0 1.0 | https://freesound.org/people/Asteroiderer/sounds/439441/ |
+| Sword Hit | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/442769/ |
+| Fire Magic | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/442872/ |
+| MONEY_001.wav | rolandseer | CC0 1.0 | https://freesound.org/people/rolandseer/sounds/443334/ |
+| Gentle Stream Natural Stream Sound | BurghRecords | CC0 1.0 | https://freesound.org/people/BurghRecords/sounds/446019/ |
+| Mining with Pick Axe in a group | MiraclesHappen | CC0 1.0 | https://freesound.org/people/MiraclesHappen/sounds/457585/ |
+| Male Attack Grunt | elynch0901 | CC0 1.0 | https://freesound.org/people/elynch0901/sounds/464485/ |
+| Sword Unsheathed.wav | XfiXy8 | CC0 1.0 | https://freesound.org/people/XfiXy8/sounds/467291/ |
+| Sword slide.wav | AuDRoger | CC0 1.0 | https://freesound.org/people/AuDRoger/sounds/471147/ |
+| Voice_Male_Attack_Mono.wav | Nox_Sound | CC0 1.0 | https://freesound.org/people/Nox_Sound/sounds/474651/ |
+| Horse(snort)_3.wav | o_ciz | CC0 1.0 | https://freesound.org/people/o_ciz/sounds/475483/ |
+| R19-13-Bear Roaring.wav | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/479825/ |
+| R28-04-Sword Hits ans Slides.wav | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/481962/ |
+| Leather Bag Zipper.wav | 190099 | CC0 1.0 | https://freesound.org/people/190099/sounds/492343/ |
+| Leather Stress 1 (Short) | Crinkem | CC0 1.0 | https://freesound.org/people/Crinkem/sounds/501015/ |
+| Rock Smash | NeoSpica | CC0 1.0 | https://freesound.org/people/NeoSpica/sounds/512243/ |
+| Horse | poodaddy69 | CC0 1.0 | https://freesound.org/people/poodaddy69/sounds/521246/ |
+| Hiking Boot Footsteps on Stone | Fission9 | CC0 1.0 | https://freesound.org/people/Fission9/sounds/521590/ |
+| Middle Ages War Cry 2.wav | joelcarrsound | CC0 1.0 | https://freesound.org/people/joelcarrsound/sounds/521832/ |
+| Crickets At Night - Clean sound | Defelozedd94 | CC0 1.0 | https://freesound.org/people/Defelozedd94/sounds/522298/ |
+| Potion - drink - swallow.wav | ValentinPetiteau | CC0 1.0 | https://freesound.org/people/ValentinPetiteau/sounds/574077/ |
+| Medium Male Pain Grunts | unfa | CC0 1.0 | https://freesound.org/people/unfa/sounds/610998/ |
+| fire small campfire crackling short +air tone.flac | kyles | CC0 1.0 | https://freesound.org/people/kyles/sounds/637523/ |
+| Pickaxe | CaptainYulef | CC0 1.0 | https://freesound.org/people/CaptainYulef/sounds/638696/ |
+| Crystal Twinkle | LaurenPonder | CC0 1.0 | https://freesound.org/people/LaurenPonder/sounds/639429/ |
+| S27-05 Five arrows whoosh by.wav | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/675821/ |
+| Big falling debris (crash) | xkeril | CC0 1.0 | https://freesound.org/people/xkeril/sounds/703247/ |
+
 ## Librerie di codice
 L'elenco con versioni e licenze è in docs/20.2, docs/21.1 e docs/22.1. Quando il codice esiste, questa parte si genera in automatico dai pacchetti installati.
 
