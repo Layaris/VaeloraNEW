@@ -8,14 +8,15 @@ export function creaCielo(nuvole: THREE.Texture) {
   nuvole.wrapS = THREE.RepeatWrapping; nuvole.wrapT = THREE.ClampToEdgeWrapping; nuvole.generateMipmaps = false; nuvole.minFilter = THREE.LinearFilter;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true, toneMapped: true,
-    uniforms: { n: { value: nuvole }, sole: { value: DIR_SOLE }, alto: { value: COL_CIELO.alto }, mezzo: { value: COL_CIELO.mezzo }, basso: { value: COL_CIELO.basso }, uTempo: uniformi.uTempo },
+    uniforms: { n: { value: nuvole }, sole: { value: DIR_SOLE }, alto: { value: COL_CIELO.alto }, mezzo: { value: COL_CIELO.mezzo }, basso: { value: COL_CIELO.basso }, uTempo: uniformi.uTempo, uVelo: uniformi.uVelo },
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-    fragmentShader: /* glsl */`varying vec3 d; uniform sampler2D n; uniform vec3 sole,alto,mezzo,basso; uniform float uTempo;
+    fragmentShader: /* glsl */`varying vec3 d; uniform sampler2D n; uniform vec3 sole,alto,mezzo,basso; uniform float uTempo, uVelo;
 void main(){ vec3 r=normalize(d); float el=max(r.y,0.); vec3 c=mix(basso,mezzo,smoothstep(0.,.20,el)); c=mix(c,alto,smoothstep(.16,.62,el));
  float s=max(0.,dot(r,sole)); c+=vec3(1.,.82,.55)*(pow(s,9.)*.10+pow(s,90.)*.35)+vec3(30.,26.,20.)*smoothstep(.99985,.99995,s);
  float a=atan(r.x,-r.z)/6.2831853+uTempo*.00006, v=1.-asin(clamp(r.y,0.,1.))/1.0821; vec3 q=textureGrad(n,vec2(a,1.-v),vec2(0.),vec2(0.)).rgb; vec3 q2=textureGrad(n,vec2(a+.292,1.-v-.012),vec2(0.),vec2(0.)).rgb; q2.g*=.62; q=mix(q2,q,smoothstep(.1,.7,q.g)); // seconda mano di nubi, piu sottili
  float k=smoothstep(.02,.95,q.g)*smoothstep(.0,.05,el); vec3 luce=mix(vec3(.17,.28,.52),vec3(.50,.60,.86),smoothstep(.12,.90,q.r)); luce=mix(luce,vec3(.20,.31,.55),q.b*q.b*.45); luce=mix(luce,basso*1.1,.40*exp(-el*5.));
  c=mix(c,luce,k*.80); if(r.y<0.) c=mix(basso,vec3(.16,.14,.09),smoothstep(0.,-.12,r.y));
+ c=mix(c,mix(vec3(.36,.42,.50),vec3(.23,.29,.38),smoothstep(.0,.55,el))*(.86+.30*k),uVelo*.62*(1.-.35*el)); // sopra i Tumuli il cielo è velato
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
