@@ -25,9 +25,10 @@ describe('bagliore del potenziamento', () => {
     expect(GRADI[7].armatura.aria).toBeGreaterThan(0); expect(GRADI[8].armatura.aria).toBeGreaterThan(GRADI[7].armatura.aria); expect(GRADI[9].armatura.aria).toBeGreaterThan(GRADI[8].armatura.aria);
   });
   it('a ogni grado si accende un pezzo nuovo, trovato da osso e altezza', () => {
-    expect([qualePezzo('spine_03', 0.15, 1.52, 0.1), qualePezzo('pelvis', 0.02, 1.2, 0.15), qualePezzo('lowerarm_l', 0.5, 1.1, 0), qualePezzo('calf_r', -0.12, 0.4, 0.05), qualePezzo('spine_03', 0, 1.45, -0.12)]).toEqual([1, 2, 3, 4, 5]);
-    expect(qualePezzo('head', 0, 1.7, 0)).toBe(PEZZI.capo); expect(qualePezzo('upperarm_l', 0.25, 1.55, 0)).toBe(PEZZI.resto); expect(qualePezzo('thigh_l', 0.1, 0.9, 0)).toBe(PEZZI.fianchi);
-    for (let i = 1; i <= 5; i++) expect(METALLO[i].acceso - METALLO[i].spento).toBeGreaterThan(0.3); // il pezzo appena acceso stacca da quelli che aspettano
+    expect([qualePezzo('spine_03', 0.15, 1.52, 0.1), qualePezzo('lowerarm_l', 0.5, 1.1, 0), qualePezzo('calf_r', -0.12, 0.3, 0.05), qualePezzo('spine_03', 0, 1.45, -0.12), qualePezzo('upperarm_l', 0.25, 1.55, 0)]).toEqual([1, 2, 3, 4, 5]); expect(qualePezzo('pelvis', 0.02, 1.2, 0.15)).toBe(7); // i pezzi grandi, spallacci e fibbia, arrivano tardi
+    expect(qualePezzo('pelvis', 0.02, 1.2, -0.15)).toBe(PEZZI.resto); expect(qualePezzo('clavicle_l', 0.24, 1.6, 0)).toBe(PEZZI.spallacci); expect(qualePezzo('calf_l', 0.12, 0.52, 0.05)).toBe(PEZZI.spallacci);
+    expect(qualePezzo('head', 0, 1.7, 0)).toBe(PEZZI.capo); expect(qualePezzo('thigh_l', 0.1, 0.9, 0)).toBe(PEZZI.fianchi);
+    for (let i = 1; i <= 6; i++) expect(METALLO[i].acceso - METALLO[i].spento).toBeGreaterThan(0.3); // il pezzo appena acceso stacca da quelli che aspettano
   });
   it('una maglia con la sua scala interna trova gli stessi posti del corpo', () => {
     const fai = (k: number) => { const o = new THREE.Bone(); o.name = 'pelvis'; o.position.y = k; o.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(new THREE.BoxGeometry(k, k * 2, k), new THREE.MeshStandardMaterial()); m.bind(new THREE.Skeleton([o], [new THREE.Matrix4().makeScale(1 / k, 1 / k, 1 / k).multiply(new THREE.Matrix4().makeTranslation(0, -k, 0))]), new THREE.Matrix4()); return m; };
