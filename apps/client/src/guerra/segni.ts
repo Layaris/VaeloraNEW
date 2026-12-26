@@ -23,14 +23,14 @@ void main(){ float io=step(1.5,q), s=q-2.*io, d=s<.5?tri(u):qua(u), w=fwidth(d);
 
 /** il cerchio di una torre, steso sul terreno: si riempie in giro con il colore di chi la sta prendendo */
 export function cerchioTorre(x: number, z: number, raggio: number, altezza: (x: number, z: number) => number) {
-  const N = 144, p: number[] = [], u: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) for (const [k, r] of [raggio - 0.85, raggio].entries()) { const a = (i / N) * Math.PI * 2, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; p.push(X, altezza(X, Z) + 0.09, Z); u.push(i / N, k); if (i < N && !k) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } }
+  const N = 144, p: number[] = [], u: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) for (const [k, r] of [raggio - 1.15, raggio].entries()) { const a = (i / N) * Math.PI * 2, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; p.push(X, altezza(X, Z) + 0.09, Z); u.push(i / N, k); if (i < N && !k) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { uTempo: uniformi.uTempo, c: { value: NESSUNO.clone() }, pieno: { value: 0 }, lite: { value: 0 }, forma: { value: 0 } },
     vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
     // la parte non ancora presa è una riga sottile; dove si litiga pulsa. La trama dice la squadra anche senza colore: punte per i Falchi, tacche dritte per gli Orsi
-    fragmentShader: `varying vec2 u; uniform vec3 c; uniform float pieno,lite,forma,uTempo; void main(){ float si=step(u.x,pieno+.0005), orlo=smoothstep(.72,.80,u.y), t=fract(u.x*72.), tr=forma<.5?1.:forma<1.5?step(abs(t-.5)*1.7,1.-u.y+.05):step(.22,t); float a=max(orlo*.8,si*max(tr*.85,.30)); a*=1.-lite*.35*(.5+.5*sin(uTempo*7.)); vec3 k=mix(vec3(.62,.58,.50),c,si); gl_FragColor=vec4(k,a);${FINE}}` });
+    fragmentShader: `varying vec2 u; uniform vec3 c; uniform float pieno,lite,forma,uTempo; void main(){ float si=step(u.x,pieno+.0005), orlo=smoothstep(.70,.76,u.y), t=fract(u.x*72.), tr=forma<.5?1.:forma<1.5?step(abs(t-.5)*1.7,1.-u.y+.05):step(.22,t); float a=max(orlo*.8,si*max(tr*.85,.30)); a*=1.-lite*.35*(.5+.5*sin(uTempo*7.)); vec3 k=mix(vec3(.62,.58,.50),c,si); gl_FragColor=vec4(k,a);${FINE}}` });
   const rete = new THREE.Mesh(g, m); rete.renderOrder = 5; rete.name = 'cerchio_torre';
-  return { rete, mostra(v: number, contesa: boolean) { const s = v < 0 ? 0 : 1, U = m.uniforms; U.pieno!.value = Math.min(1, Math.abs(v)); U.forma!.value = v ? s + 1 : 0; U.lite!.value = contesa ? 1 : 0; (U.c!.value as THREE.Color).copy(v ? COL[s]! : NESSUNO); } };
+  return { rete, mostra(v: number, contesa: boolean) { const s = v < 0 ? 1 : 0, U = m.uniforms; U.pieno!.value = Math.min(1, Math.abs(v)); U.forma!.value = v ? s + 1 : 0; U.lite!.value = contesa ? 1 : 0; (U.c!.value as THREE.Color).copy(v ? COL[s]! : NESSUNO); } };
 }
 
 /** fiamme a foglietto, girate verso chi guarda: bracieri e fiaccole. misura 0 = spenta */
