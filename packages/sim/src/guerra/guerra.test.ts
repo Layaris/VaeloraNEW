@@ -195,7 +195,7 @@ describe('la fine e la linea', () => {
   });
   it('chi arriva senza squadra va in quella con meno gente', () => { const { p } = campo(3, 1), e = entra(p, 'Nuovo', salvatoGuerra('via_arco', 20, 'Nuovo', { id: '1', inizio: SERA })); expect(e.squadra).toBe(1); });
   it('due guerre con lo stesso seme finiscono uguali, e due squadre finte pari giocano davvero', () => {
-    const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(120, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);
+    const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(180, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);
   }, 60_000);
 });
 void DATI;

@@ -24,6 +24,8 @@ const gemelli = <T extends Posto>(l: readonly T[]): T[] => l.flatMap((p) => [p, 
 export const MASSI = gemelli([{ x: -52, z: -14, r: 2.2 }, { x: -58, z: 9, r: 1.8 }, { x: -20, z: 21, r: 1.9 }, { x: -44, z: 50, r: 2.3 }, { x: -14, z: -30, r: 2.1 }, { x: -36, z: -44, r: 2.6 }, { x: -70, z: -34, r: 2.5 }, { x: -68, z: 44, r: 2.4 }, { x: -12, z: -9, r: 1.5 }]);
 /** muretti in rovina: metà lunghezza m, giro in gradi */
 export const MURETTI = gemelli([{ x: -40, z: 2, m: 3.6, giro: 90 }, { x: -26, z: -18, m: 3.2, giro: 25 }, { x: -46, z: 28, m: 2.8, giro: 60 }, { x: -24, z: 45, m: 2.8, giro: -35 }, { x: -14, z: 7, m: 2.6, giro: 75 }]);
+/** carri rovesciati accanto ai massi: i primi due sono di qua, gli altri i gemelli. Giri in guerra/scena.ts */
+export const CARRI = [...[{ x: -57, z: 12.6 }, { x: -33, z: -47.5 }], ...[{ x: 57, z: -12.6 }, { x: 33, z: 47.5 }]].map((c) => ({ ...c, r: 1.15 }));
 /** alberi: fanno ombra e riparo */
 export const ALBERI = gemelli([{ x: -62, z: -20, s: 1 }, { x: -48, z: -52, s: 1.15 }, { x: -56, z: 34, s: 0.9 }, { x: -8, z: 56, s: 1.1 }, { x: -28, z: -56, s: 0.95 }, { x: -86, z: 26, s: 1.1 }, { x: -84, z: -28, s: 1 }, { x: -34, z: 16, s: 0.9 }]);
 /** palizzata attorno al campo base: pezzi in cerchio, giro in radianti. `porta`: il pezzo che si apre quando comincia */
@@ -49,7 +51,7 @@ export function ostacoliCampo(chiuso: boolean): Ostacolo[] {
   const { mx, mz } = CAMPO, bordo = (x: number, z: number, a: number, b: number): Ostacolo => ({ f: 'rett', x, z, mx: a, mz: b, giro: 0 });
   return [
     bordo(0, -mz - 1, mx + 2, 1), bordo(0, mz + 1, mx + 2, 1), bordo(-mx - 1, 0, 1, mz + 2), bordo(mx + 1, 0, 1, mz + 2),
-    ...TORRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: RAGGIO_TORRE })), ...MASSI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...ALBERI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: 0.6 * t.s })),
+    ...TORRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: RAGGIO_TORRE })), ...MASSI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...CARRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...ALBERI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: 0.6 * t.s })),
     ...MURETTI.map((t): Ostacolo => ({ f: 'rett', x: t.x, z: t.z, mx: t.m, mz: 0.45, giro: (t.giro * Math.PI) / 180 })), ...BASI.map((b): Ostacolo => ({ f: 'cerchio', x: b.fiaccola.x, z: b.fiaccola.z, r: 0.5 })),
     ...PALI.filter((p) => chiuso || !p.porta).map((p): Ostacolo => ({ f: 'rett', x: p.x, z: p.z, mx: 1.72, mz: 0.3, giro: p.giro })),
   ];
