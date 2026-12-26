@@ -43,7 +43,7 @@ export class Reazione {
   }
   /** un colpo: verso della spinta nel mondo, lato della lama (-1..1), forza (0,75 un colpo base, 1,5 una mossa pesante) */
   colpo(dir: number, lato: number, forza: number) {
-    const mio = this.verso(), d = dir - mio, avanti = Math.cos(d), fianco = Math.sin(d), f = Math.min(1.7, forza) * (this.quattro ? 1.6 : 1.2) * this.peso, alterna = this.ultimo++ % 2 ? 1 : -1;
+    const mio = this.verso(), d = dir - mio, avanti = Math.cos(d), fianco = Math.sin(d), f = Math.min(1.7, forza) * (this.quattro ? 1.6 + 0.7 * THREE.MathUtils.clamp((1.35 - this.alto) / 0.35, 0, 1) /* le bestie leggere volano via di più */ : 1.2) * this.peso, alterna = this.ultimo++ % 2 ? 1 : -1;
     for (const p of Object.keys(PARTI) as Parte[]) { const c = PARTI[p], m = this.piega[p]; m.a.spingi(avanti * c.a * f, c.a * 2.6); m.l.spingi((fianco + lato * 0.45) * c.l * f, c.l * 2.8); m.g.spingi((fianco * (this.quattro ? 1 : 0.5) + lato * 0.8 + alterna * 0.3) * c.g * f, c.g * 2.6); }
     const s = this.alto * 0.075 * f; this.sposta.x.spingi(Math.sin(dir) * s, s * 2.2); this.sposta.z.spingi(Math.cos(dir) * s, s * 2.2); this.sposta.y.spingi(-this.alto * 0.055 * f * (alterna > 0 ? 1.25 : 0.8), this.alto * 0.13); this.bocca = Math.min(1, this.bocca + 0.7 * f);
     this.vivo = 1.1; this.allerta = 1; if (!this.piantato) { for (const g of this.gambe) { posto(g.giu, g.p); g.t = 1; } this.piantato = true; }

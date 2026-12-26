@@ -16,6 +16,9 @@ I suoni in `apps/client/public/suoni/*.mp3` sono montati da noi, a strati, con `
 
 | Registrazione | Autore | Licenza | Link |
 |---|---|---|---|
+| Glass Shattering and Falling | 221Beimesche | CC0 1.0 | https://freesound.org/people/221Beimesche/sounds/336425/ |
+| Basic Fire Whoosh 2 | LookIMadeAThing | CC0 1.0 | https://freesound.org/people/LookIMadeAThing/sounds/260555/ |
+| clank.wav | Empiremonkey | CC0 1.0 | https://freesound.org/people/Empiremonkey/sounds/616492/ |
 | Coin dropping.wav | Jace | CC0 1.0 | https://freesound.org/people/Jace/sounds/17502/ |
 | unsheath_sword.wav | Qat | CC0 1.0 | https://freesound.org/people/Qat/sounds/107589/ |
 | Gong.wav | cdiupe | CC0 1.0 | https://freesound.org/people/cdiupe/sounds/112507/ |
