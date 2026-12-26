@@ -327,3 +327,10 @@ Formato da usare:
 - La clip "colpito" si somma alle molle di `reazione.ts`: va tenuta corta e piccola e provata in `prove-b/colpiti.html`.
 - Dopo aver rifatto un modello si lancia `fusa.test`: i nomi dei pezzi possono cambiare.
 - La riduzione dei triangoli in Blender ha un minimo per ogni pezzo: sotto quello non cala più e deforma. Si chiede un numero appena sopra.
+
+## Prima ora giocata, 26/12 (parte B, terzo giro)
+- Dopo ogni passaggio il riquadro dice sempre che cosa fare adesso e che cosa manca.
+- Chi cade deve leggere chi l'ha battuto.
+- Le strade automatiche si provano camminando con il corpo vero dell'eroe, anche dagli angoli.
+- Gli spallacci del Re erano belli a riposo e si aprivano con le braccia alzate: ogni armatura si fotografa anche nella posa più estrema delle sue mosse, prima di rifinire i materiali.
+- Un movimento rifatto si guarda in piccolo accanto al vecchio: se non si vede la differenza, non è rifatto.

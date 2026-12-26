@@ -410,3 +410,8 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 3. Tenere più a lungo il corpo dei capi: la morte del Re Sepolto dura 4,6 s.
 4. Usare la clip `furia` (1,6 s) quando un capo si infuria.
 5. Un fattore di peso per i capi in `reazione.ts`: adesso le abilità forti li sbalzano troppo.
+
+## Dal terzo giro della parte B (26/12): prima ora
+- `interfaccia/strada.ts` (B) riceve ogni "vai" dell'interfaccia e dà al gioco una svolta alla volta; `percorso.ts` ha l'opzione `pendii`, usata solo da lì: i mostri non cambiano.
+- Aiuti ai comandi in `primi-passi.ts`, memoria locale `vaelora.primi-passi`.
+- **Richieste alla parte A**: (1) `grafica/dopo.ts`: se `apriFila()` parte con la fila vuota, la fila non riparte più; basta un `await` all'inizio di `scorri()`. (2) Gradino di circa 19 cm nel terreno a z = -55 (x da 6 a 21, 24-28; anche -27,53): è un muro invisibile. (3) Il branco `orso_rocce` in (-255, 395) non si raggiunge.
