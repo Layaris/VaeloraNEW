@@ -32,7 +32,7 @@ interface Eroe { chi: Seduto; corpo: Corpo; posto: number; inPiedi: boolean; bag
 
 const MASSIMI = 5, GRADO = Math.PI / 180;
 /** gradi attorno al fuoco (0 = in fondo, davanti a chi guarda) e metri dal centro; i primi posti sono quelli di mezzo */
-const POSTI = { largo: { gradi: [0, -40, 40, -82, 82], raggio: [2.85, 2.5, 2.5, 2.8, 2.8] }, stretto: { gradi: [0, -46, 46, -92, 92], raggio: [2.3, 2.0, 2.0, 1.72, 1.72] } } as const;
+const POSTI = { largo: { gradi: [-7, -41, 37, -74, 73], raggio: [2.45, 2.6, 2.6, 2.72, 2.72] }, stretto: { gradi: [0, -46, 46, -92, 92], raggio: [2.3, 2.0, 2.0, 1.72, 1.72] } } as const;
 const molla = (x: number, v: number, meta: number, l: number, dt: number): [number, number] => { const d = x - meta, e = Math.exp(-l * dt), q = (v + d * l) * dt; return [meta + (d + q) * e, (v - q * l) * e]; };
 
 /** le trame le carica la valle, che intanto si prepara: si aspettano, e se non arrivano si rinuncia al fuoco */
@@ -50,7 +50,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   /** metri dal corpo al centro del suo ceppo */ const SEDILE = 0.24, /** metri di cui chi si alza viene avanti: il piede che nella mossa arretra resta dov'è, e il tallone non finisce nel legno */ STACCO = 0.24;
   const avanti = (e: Eroe) => { if (e.sveglio) return 0; const u = Math.min(1, Math.max(0, (e.mosso - 0.15) / 0.4)), k = u * u * (3 - 2 * u); return STACCO * (e.inPiedi ? k : 1 - k); };
   const metti = (e: Eroe) => { const p = posto(e.posto), q = avanti(e); e.corpo.radice.position.set(p.x + Math.sin(p.giro) * q, 0, p.z + Math.cos(p.giro) * q); e.corpo.radice.rotation.y = p.giro; };
-  const disponi = () => { eroi.forEach(metti); /* il ceppo di chi c'è sta un poco dietro il corpo: la posa 'ceppo' siede lì */ campo.posti([...liberi.map((i) => { const p = posto(i); return { ...p, giro: p.giro + i }; }), ...Array.from({ length: eroi.length }, (_, i) => { const p = posto(i), dietro = i > 2 ? 0.62 : SEDILE; return { x: p.x - Math.sin(p.giro) * dietro, z: p.z - Math.cos(p.giro) * dietro, giro: p.giro + i * 1.7 }; })]); };
+  const disponi = () => { eroi.forEach(metti); /* il ceppo di chi c'è sta un poco dietro il corpo: la posa 'ceppo' siede lì */ campo.posti([...liberi.map((i) => { const p = posto(i); return { ...p, giro: p.giro + i }; }), ...Array.from({ length: eroi.length }, (_, i) => { const p = posto(i), dietro = SEDILE; return { x: p.x - Math.sin(p.giro) * dietro, z: p.z - Math.cos(p.giro) * dietro, giro: p.giro + i * 1.7 }; })]); };
 
   /** la meta della camera: tutti attorno al fuoco, oppure uno solo */
   const meta = (): number[] => {
@@ -58,7 +58,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
     if (e) { // di tre quarti, dalla parte del centro: il fuoco resta di lato e gli illumina il viso
       const q = e.corpo.radice.position, a = Math.atan2(-q.x, -q.z), lato = q.x > 0.3 ? 1 : -1, b = a + lato * (Math.abs(q.x) < 0.3 ? 0.3 : Math.abs(q.x) > 1.6 ? 0.5 : 0.34), alto = 2.0, d = 3.3; m = new THREE.Vector3(q.x, 0.98, q.z); p = new THREE.Vector3(q.x + Math.sin(b) * d, 1.42, q.z + Math.cos(b) * d); tan = Math.max(alto / 2, 0.62 / as) / d;
     } else {
-      const pochi = eroi.length + liberi.length < 3, w = (stretto() ? 4.35 : pochi ? 4.6 : 7.3) / 2, basso = as > 1.9, h = stretto() ? 1.75 : basso ? 1.5 : 1.28; tan = Math.tan(17 * GRADO); const d = Math.max(h, w / as) / tan; m = new THREE.Vector3(0, stretto() ? 0.75 : basso ? 0.8 : 0.98, -1.1); const su = stretto() ? 15 * GRADO : 8.5 * GRADO; p = new THREE.Vector3(0, m.y + Math.sin(su) * d, m.z + Math.cos(su) * d);
+      const pochi = eroi.length + liberi.length < 3, w = (stretto() ? 4.35 : pochi ? 4.6 : 7.0) / 2, basso = as > 1.9, h = stretto() ? 1.75 : basso ? 1.5 : 1.28; tan = Math.tan(17 * GRADO); const d = Math.max(h, w / as) / tan; m = new THREE.Vector3(0, stretto() ? 0.75 : basso ? 0.8 : 0.98, -1.1); const su = stretto() ? 15 * GRADO : 10.5 * GRADO; p = new THREE.Vector3(0, m.y + Math.sin(su) * d, m.z + Math.cos(su) * d);
     }
     return [p.x, p.y, p.z, m.x, m.y, m.z, tan, area.x + area.w / 2, area.y + area.h / 2];
   };
@@ -79,7 +79,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
       metti(e);
       if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('ceppo'); // cambiando arma o armatura il corpo si rialza: si risiede
       if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
-      e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
+      { /* chi sta a sinistra posa l'arma dalla parte di dentro, se no il bordo la taglia */ const a = e.posto === 3 ? e.corpo.radice.getObjectByName('arma_accanto') : null; if (a && a.position.x < 0) a.position.x *= -1; } e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
     });
     const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.scelto(scelto !== null ? eroi[scelto]?.corpo.radice.position ?? null : null, !!g); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); disegnati++; segna();
   }
@@ -108,7 +108,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
         if (solo) { await scorta([...bagaglio(c.classe, c.corpo, c.aspetto?.arma, c.aspetto?.armatura), LAVORI], via).catch((e) => { if (!via.aborted) console.warn('fuoco', e); }); if (!qui()) return; }
         const fini = solo && motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
         if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
-        const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = i > 2, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
+        const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = false, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
         if (!su) corpo.gesto?.('ceppo'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
         const e: Eroe = { chi: c, corpo, posto: i, inPiedi: su, bagliore, saluta: 0, sveglio, fini, mosso: 9 }; eroi[i] = e; if (solo) rimanda(e); disponi(); await motore.prepara(corpo.radice, scena, camera).catch((q) => console.error('fuoco', q)); if (!qui()) return; scena.add(corpo.radice); fine(); tempi.length = 0;
       };

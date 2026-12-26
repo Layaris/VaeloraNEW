@@ -44,7 +44,10 @@ export function altezzaCampo(x: number, z: number): number {
   let piano = 1; for (const b of BASI) piano = Math.min(piano, liscio(b.raggio, b.raggio + 14, Math.hypot(x - b.x, z - b.z)));
   let h = n * piano; for (const t of TORRI) { const d = Math.hypot(x - t.x, z - t.z), k = 1 - liscio(9, 20, d); h += ((t.id === 'guado' ? 0.25 : 0.7) - h) * k; }
   const a = Math.abs(x - centroAcqua(z)), letto = 1 - liscio(2.2, 7.5, a), isola = liscio(5, 9, Math.hypot(x, z)); h += (-0.85 - h) * letto * isola;
-  const f = oltreCampo(x, z); return f > 0 ? h + liscio(0, 26, f) * 15 + f * 0.12 : h;
+  // fuori dal prato: colline mai uguali, con valloni e gobbe. |n(p) - n(-p)| cambia molto ed è lo stesso visto dalle due parti
+  const f = oltreCampo(x, z); if (f <= 0) return h; const diverso = (k: number, o: number) => Math.min(1, 1.75 * (Math.hypot(rumore(x * k + o, z * k + o) - rumore(-x * k + o, -z * k + o), 0.09) - 0.09)); /* smussato: niente pieghe a spigolo */
+  /* il ruscello esce da una gola */ const gola = 1 - (1 - liscio(5, 26, a)) * (1 - liscio(38, 80, f));
+  return h + gola * (liscio(0, 14 + 22 * diverso(0.024, 60), f) * (6.5 + 19 * diverso(0.031, 90)) + f * 0.13 + liscio(3, 15, f) * (diverso(0.10, 120) - 0.3) * 4.2);
 }
 /** Quello che ferma chi cammina. chiuso: le porte dei campi non si sono ancora aperte */
 export function ostacoliCampo(chiuso: boolean): Ostacolo[] {
