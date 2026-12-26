@@ -378,3 +378,5 @@ Formato da usare:
 - Il peso si misura dal conto all'ingresso e con almeno una classe diversa dal Guerriero: il controllo che apriva il gioco senza conto diceva 11 MB quando erano 13 (26/12/2026).
 - In mischia gli effetti degli altri coprivano tutto: in guerra gli effetti altrui sono più leggeri, e bersaglio e giocatore si devono sempre vedere (26/12/2026).
 - Una serie di oggetti mostrata con un pezzo solo non si può giudicare: ogni raro si fotografa addosso alla sua classe, davanti e dietro, prima del voto (26/12/2026).
+- 2026-12-26. [INT] Il triangolo della squadra restava sospeso sull'erba nelle conche asciutte, perché seguiva la quota del ruscello → **ogni segno a terra si prova su prato, pendio, riva e acqua, e si inclina con il terreno.**
+- 2026-12-26. [PG] La gonna della Sciamana seduta si bucava perché ogni strato seguiva ossa diverse → **una stoffa che cambia forma del tutto (seduti, a cavallo) si piega intera con una funzione sola, poi si lega al bacino: vedi `personaggi/grembo.ts`.**
