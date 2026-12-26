@@ -38,7 +38,15 @@ export function smonta(scena: THREE.Object3D): PezziArco {
 }
 
 let filo: THREE.BufferGeometry | null = null, coda: THREE.BufferGeometry | null = null, matFilo: THREE.Material | null = null, matCoda: THREE.Material | null = null;
-interface Volo { o: THREE.Group; v: THREE.Vector3; resta: number; t: number }
+interface Volo { o: THREE.Group; v: THREE.Vector3; resta: number; t: number; /** secondi da quando è arrivata: la scia si ritira verso il bersaglio */ fine: number }
+/** quanto resta la scia dopo l'arrivo */ const RESTA = 0.2;
+/** la scia: un filo bianco stretto dentro un alone verde acqua largo, pieni vicino alla freccia e spenti in fondo */
+function scia(): THREE.BufferGeometry {
+  const pos: number[] = [], col: number[] = [], ind: number[] = []; const L = 4.6, N = 6;
+  for (const [r, c] of [[0.013, [1.5, 1.9, 1.8]], [0.052, [0.10, 0.42, 0.38]]] as const) for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    for (const [da, qa, qb] of [[-1, 0, 1], [0, 1, 0]] as const) { const b = pos.length / 3; for (let i = 0; i <= N; i++) { const u = i / N, f = (1 - u) ** 1.6, l = 1 - 0.75 * u; for (const [s, q] of [[da, qa], [da + 1, qb]] as const) { pos.push(x * s * l, y * s * l, -u * L + 0.3); col.push(c[0] * f * q, c[1] * f * q, c[2] * f * q); } if (i < N) ind.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ind); return g;
+}
 
 /** L'arco di un personaggio: ogni fotogramma gli si dice dov'è la mano destra e se tiene la corda. */
 export class Arco {
@@ -65,11 +73,17 @@ export class Arco {
   private disegna() { for (const [i, t] of this.tratti.entries()) { const a = punta(this.teso, i === 0, p2), d = p3.copy(this.n).sub(a), l = d.length(); t.position.copy(a); t.quaternion.setFromUnitVectors(Y, d.divideScalar(l)); t.scale.set(1, l, 1); } }
   /** La freccia parte da dov'è, verso il bersaglio se c'è, e sparisce quando arriva. dove: chi la porta nel mondo (di solito la scena). */
   scocca(mondo: THREE.Object3D, meta: { x: number; y: number; z: number } | null, avanti: THREE.Vector3) {
-    let o = this.libere.pop(); if (!o) { o = new THREE.Group(); const a = new THREE.Mesh(this.pezzi.formeFreccia[1] ?? this.pezzi.formeFreccia[0], this.pezzi.materiale); a.castShadow = true; coda ??= new THREE.CylinderGeometry(0.007, 0.0008, 3.4, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, -1.6); matCoda ??= new THREE.MeshBasicMaterial({ color: 0x9fe8dc, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }); const s = new THREE.Mesh(coda, matCoda); s.name = 'coda_freccia'; o.add(a, s); o.name = 'freccia_in_volo'; }
+    let o = this.libere.pop(); if (!o) { o = new THREE.Group(); const a = new THREE.Mesh(this.pezzi.formeFreccia[1] ?? this.pezzi.formeFreccia[0], this.pezzi.materiale); a.castShadow = true; coda ??= scia(); matCoda ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); const s = new THREE.Mesh(coda, matCoda); s.name = 'coda_freccia'; o.add(a, s); o.name = 'freccia_in_volo'; }
     this.arco.updateWorldMatrix(true, false); const da = o.position.copy(this.n).lerp(FINESTRA, 0.35).applyMatrix4(this.arco.matrixWorld), v = new THREE.Vector3(); let resta = STRADA; if (meta) { v.set(meta.x, meta.y, meta.z).sub(da); resta = Math.max(0.3, v.length() - FRECCIA * 0.7); v.normalize(); } else v.copy(avanti).normalize();
-    o.quaternion.setFromUnitVectors(Z, v); o.scale.setScalar(1); o.children[1].scale.z = 0.01; mondo.worldToLocal(o.position); mondo.add(o); this.voli.push({ o, v: v.multiplyScalar(SVELTA), resta, t: 0 });
+    o.quaternion.setFromUnitVectors(Z, v); o.scale.setScalar(1); o.children[1].scale.z = 0.01; mondo.worldToLocal(o.position); mondo.add(o); o.children[0].visible = true; this.voli.push({ o, v: v.multiplyScalar(SVELTA), resta, t: 0, fine: 0 });
   }
   /** le frecce in aria */
-  vola(dt: number) { for (let i = this.voli.length - 1; i >= 0; i--) { const f = this.voli[i], l = SVELTA * dt; f.t += dt; f.o.position.addScaledVector(f.v, dt); f.resta -= l; f.o.children[1].scale.z = Math.min(1, (SVELTA * f.t) / 3.3); if (f.resta < 1.5) f.o.scale.setScalar(Math.max(0.01, Math.min(1, f.resta / 1.5 + 0.35))); if (f.resta <= 0) { f.o.removeFromParent(); this.libere.push(f.o); this.voli.splice(i, 1); } } }
+  vola(dt: number) {
+    for (let i = this.voli.length - 1; i >= 0; i--) {
+      const f = this.voli[i], l = Math.min(SVELTA * dt, Math.max(0, f.resta)); f.t += dt; f.o.position.addScaledVector(f.v, l / SVELTA); f.resta -= l; const lunga = Math.min(1, (SVELTA * f.t) / 4.3);
+      if (f.resta > 1e-4) { f.o.children[1].scale.z = lunga; continue; } f.fine += dt; f.o.children[0].visible = false; const u = f.fine / RESTA; f.o.children[1].scale.set(1 - u * 0.6, 1 - u * 0.6, Math.max(0.01, lunga * (1 - u) ** 0.7));
+      if (u >= 1) { f.o.removeFromParent(); f.o.children[1].scale.set(1, 1, 1); this.libere.push(f.o); this.voli.splice(i, 1); }
+    }
+  }
   get inVolo() { return this.voli.length; }
 }
