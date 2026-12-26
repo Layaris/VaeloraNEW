@@ -9,6 +9,7 @@ import { naturaTerre, storto } from './natura-terre.ts';
 import { creaLetto, creaSalti } from './ruscello.ts';
 export * from './disposizione.ts';
 export { rumore } from './rumore.ts';
+export * from './ora.ts';
 export { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, SENTIERI, sentiero, TUMULI, ZONE, zonaDi, type IdZona, type Zona } from './terre.ts';
 export { POSE_TERRE } from './luoghi.ts';
 export { creaVicini } from './vicini.ts';

@@ -17,19 +17,23 @@ export const uniformi = {
   uFoschia: { value: new THREE.Color(0.064, 0.158, 0.385) }, uFoschiaSole: { value: new THREE.Color(0.20, 0.29, 0.44) }, uDensita: { value: 0.0066 },
   /** foschia che sta bassa sul terreno: colore, forza, e la quota da cui sale (quella dell'eroe). La muove l'aria di ogni zona. */
   uBruma: { value: new THREE.Vector4(0.3, 0.34, 0.4, 0) }, uPiano: { value: 0 }, /** cielo velato (Tumuli) */ uVelo: { value: 0 },
+  // ora e tempo (atmosfera.ts). uLuce moltiplica le luci scritte a mano nei materiali: 1 di giorno, blu e basso di notte
+  uLuce: { value: new THREE.Color(1, 1, 1) }, uNotte: { value: 0 }, uCrep: { value: 0 }, uCoperto: { value: 0 }, uPioggia: { value: 0 }, uBagnato: { value: 0 }, /** nebbia: colore e fittezza */ uNebbia: { value: new THREE.Vector4(0.5, 0.55, 0.6, 0) },
 };
 
 /** Foschia nostra: aria pulita vicino, azzurra lontano, più densa in basso. I pinnacoli restano più scuri del cielo. */
 export const GLSL_FOSCHIA = /* glsl */`
-uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita; uniform vec4 uBruma; uniform float uPiano;
+#define MONDO
+uniform vec3 uCam; uniform vec3 uFoschia; uniform vec3 uFoschiaSole; uniform vec3 uSole; uniform float uDensita; uniform vec4 uBruma; uniform float uPiano; uniform vec3 uLuce; uniform vec4 uNebbia; uniform float uBagnato; uniform float uPioggia; uniform float uNotte; uniform float uCrep;
 vec3 foschia(vec3 c, vec3 p){
-  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(.66,1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
+  float bor=1.-smoothstep(34.,58.,length(uCam.xz+vec2(0.,6.))), lu=dot(c,vec3(.2126,.7152,.0722)); c*=mix(mix(.66,1.,bor),1.,smoothstep(.0,.13,lu)); c+=bor*uLuce*vec3(.0108,.0088,.0074)*(1.-smoothstep(.0,.12,lu)); // valle: neri pieni; Borgo: ombre aperte come nella bozza. I mezzi toni restano dove sono
   vec3 v=p-uCam; float d=length(v); float h=max(p.y,0.); vec3 r=v/max(d,.001);
   float q=max(0.,d-78.); float f=1.-exp(-pow(q*uDensita*(.46+.58*exp(-h*.024)),1.2)); f=min(f,.80); f=max(f,.46*(1.-exp(-max(0.,d-24.)*.028))*bor); // nel Borgo un velo azzurro che comincia prima del portale stacca i piani, come nella bozza
  
   float s=max(0.,dot(normalize(vec3(r.x,0.,r.z)),normalize(vec3(uSole.x,0.,uSole.z)))); vec3 a=mix(uFoschia,uFoschiaSole,.25+.35*s*s);
-  a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); a=mix(vec3(.135,.205,.300),a,smoothstep(30.,170.,d)); c=mix(c,vec3(.185,.190,.205),.05*smoothstep(70.,150.,d)); c=mix(c,a,f);
+  a=mix(a,a*vec3(1.28,1.18,1.06),exp(-h*.03)); a=mix(vec3(.135,.205,.300)*uLuce,a,smoothstep(30.,170.,d)); c=mix(c,vec3(.185,.190,.205)*uLuce,.05*smoothstep(70.,150.,d)); c=mix(c,a,f);
   if(uBruma.a>.01){ float on=.5+.28*sin(p.x*.061+sin(p.z*.043)*1.7)+.22*sin(p.z*.083-p.x*.031+2.); float al=max(p.y-uPiano+1.7-2.2*on,0.); c=mix(c,uBruma.rgb,min(.97,uBruma.a*smoothstep(6.,46.,d)*(.72*exp(-al*.42)+.46*exp(-al*.17))*(.60+.40*on)*1.12)); } // banchi bassi: velano i piedi delle cose, le cime restano nette
+  if(uNebbia.a>.0001){ float n=d*uNebbia.a; c=mix(c,uNebbia.rgb,1.-exp(-n*n)); }
   return c;
 }`;
 export const GLSL_RUMORE = /* glsl */`
@@ -106,7 +110,7 @@ const comuni = (s: { uniforms: Record<string, THREE.IUniform> }) => { for (const
 /** Legno, tegole, pietra, stoffe, roccia: tutto ciò che è solido e fermo. */
 /** `sfuma`: per gli oggetti sottili, che si aprono a retino quando stanno tra la camera e l'eroe. */
 export function materialeMondo(q: Qualita, sfuma = false): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 1 });
+  const m = new THREE.MeshStandardMaterial({ fog: false, roughness: 1, metalness: 0, envMapIntensity: 1 });
   m.onBeforeCompile = (s) => {
     comuni(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -136,10 +140,10 @@ else { cc*=(.42+1.16*vD.g)*(.86+.28*gr); if(vS<2) cc*=vec3(.98,.88,.78); else if
 if(vD.b>.002&&vD.b<.006) cc=mix(cc,vec3(.235,.165,.095)*(.55+3.*dot(cc,vec3(.333))),.72); if(vS==8){ cc*=mix(.10,1.,smoothstep(.02,.12,vD.r)); float br=vD.b>.006&&vD.b<.010?1.:braci(vP.xz); cc=mix(cc,dot(cc,vec3(.36))*vec3(.60,.52,.50)+vec3(.004),br*.86);
  if(br>.01){ float ht=vP.y-mix(textureLod(uAlt,vP.xz/512.+.5,0.).r,uPiano,step(185.,distance(vP.xz,uCam.xz))), zo=smoothstep(.34,.60,rum(vP.xz*.055+13.)*.75+rum(vP.xz*.4)*.25); caldo=br*exp(-max(max(ht,vP.y-uPiano-2.5),0.)*(vI.y<8.5?3.4:.50))*(.10+.90*zo)*(.25+4.*dot(cc,vec3(.333)))*(vI.y<8.5?.32:.8)*(.6+.8*rum(vP.xz*.8+vP.y*1.1)); // il calore delle crepe tinge il piede delle pareti
   if(vD.b>.006&&vD.b<.010){ float ve=abs(rum3(vP*vec3(.55,.20,.55)+vec3(0.,rum(vP.xz*.8),0.))-.5), al=exp(-max(ht,0.)*.075); caldo+=((1.-smoothstep(.0,.030,ve))*4.2+exp(-ve*26.)*.55)*al*smoothstep(.38,.62,rum(vP.xz*.35+vP.y*.16+5.)); } } } diffuseColor.rgb=cc; occ=ril.a*(.25+.75*pow(vD.r,.75));`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.25,1.); { float ba=uBagnato*(.35+.65*smoothstep(.1,.8,(vec4(normalize(vNormal),0.)*viewMatrix).y)); diffuseColor.rgb*=1.-.34*ba; roughnessFactor=mix(roughnessFactor,.30,ba*.75); }')
       .replace('#include <normal_fragment_maps>', `if(vS==8) normal=normalize((viewMatrix*vec4(nRoc,0.)).xyz); else normal=piega(normal,-vViewPosition,k.xy,ril.rg,(vS==7?.55:1.)*${q === 'bassa' ? '.8' : '1.15'});`)
-      .replace('#include <emissivemap_fragment>', `if(vD.b>.5){ float e=(vD.b-.5)*2.; float p=.86+.14*sin(uTempo*7.+vP.x*3.)*sin(uTempo*11.3+vP.z*5.); float g=dot(cc,vec3(.33)); totalEmissiveRadiance+=vec3(2.0,.80,.20)*e*p*smoothstep(.0,.14,g+.02); } if(caldo>.002) totalEmissiveRadiance+=mix(vec3(.60,.11,.018),vec3(1.35,.33,.045),smoothstep(.8,3.,caldo))*caldo*(.84+.16*sin(uTempo*1.3+vP.x*.4+vP.z*.3));`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*occ+diffuseColor.rgb*vec3(.17,.23,.33)*(1.-vD.r)*smoothstep(.03,.30,vD.r)*ril.a; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); if(vS==8) reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.333)))*vec3(.98,1.,.98),.6)*.80; reflectedLight.directSpecular*=(vS==2||vS==12)?occ*.07:occ; if(vS==2||vS==12){ reflectedLight.indirectSpecular*=.15; reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vec3(.98,.98,.94)+diffuseColor.rgb*vec3(.62,.62,.66)*(.35+.65*occ); }')
+      .replace('#include <emissivemap_fragment>', `if(vD.b>.5){ float e=(vD.b-.5)*2.; float p=.86+.14*sin(uTempo*7.+vP.x*3.)*sin(uTempo*11.3+vP.z*5.); float g=dot(cc,vec3(.33)); totalEmissiveRadiance+=vec3(2.0,.80,.20)*(1.+uNotte*.6)*e*p*smoothstep(.0,.14,g+.02); } if(uNotte>.01&&vS==5&&k.x<.25&&k.y<.25){ float ca=smoothstep(.16,.34,dot(texture(uCol,k).rgb,vec3(.333))), st=smoothstep(.36,.60,rum(vP.xz*.17+floor(vP.y/2.9)*7.3+3.)); totalEmissiveRadiance+=vec3(1.30,.56,.16)*ca*uNotte*mix(.05,.80,st)*(.75+.5*rum(vP.xz*.9+vP.y*.7)); } /* carta delle finestre: dietro qualcuno ha acceso il lume */ if(caldo>.002) totalEmissiveRadiance+=mix(vec3(.60,.11,.018),vec3(1.35,.33,.045),smoothstep(.8,3.,caldo))*caldo*(.84+.16*sin(uTempo*1.3+vP.x*.4+vP.z*.3));`)
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*occ+diffuseColor.rgb*uLuce*vec3(.17,.23,.33)*(1.-vD.r)*smoothstep(.03,.30,vD.r)*ril.a; reflectedLight.indirectSpecular*=occ*occ; reflectedLight.directDiffuse*=mix(1.,occ,.35); if(vS==8) reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(dot(reflectedLight.indirectDiffuse,vec3(.333)))*vec3(.98,1.,.98),.6)*.80; reflectedLight.directSpecular*=(vS==2||vS==12)?occ*.07:occ; if(vS==2||vS==12){ reflectedLight.indirectSpecular*=.15; reflectedLight.indirectDiffuse=reflectedLight.indirectDiffuse*vec3(.98,.98,.94)+diffuseColor.rgb*uLuce*vec3(.62,.62,.66)*(.35+.65*occ); }')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'mondo-' + q + sfuma; return m;
@@ -148,7 +152,7 @@ if(vD.b>.002&&vD.b<.006) cc=mix(cc,vec3(.235,.165,.095)*(.55+3.*dot(cc,vec3(.333
 /** Foglie (addosso alla camera spariscono una per una, i cespugli si ritirano interi; alfa del vertice 1 = cespuglio, verde oliva): ritaglio netto, luce morbida dalle normali a guscio, sole che attraversa. */
 /** `scura`: aghi di cedro, verde cupo e freddo. Stesso programma delle altre chiome, cambia solo un numero. */
 export function materialeFoglie(q: Qualita, tex: THREE.Texture, scura = false): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, map: tex, alphaTest: 0.42 }); m.shadowSide = THREE.DoubleSide;
+  const m = new THREE.MeshStandardMaterial({ fog: false, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, map: tex, alphaTest: 0.42 }); m.shadowSide = THREE.DoubleSide;
   m.onBeforeCompile = (s) => {
     comuni(s); s.uniforms.uScura = { value: scura ? 1 : 0 };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; varying vec4 vD; varying vec3 vP; varying vec3 vT; uniform vec3 uCam; ${GLSL_VENTO}`)
@@ -168,7 +172,7 @@ if(vD.a>.5) tx.rgb=(1.+1.2*smoothstep(1.15,1.45,tx.r/max(tx.g,.001)))*mix(vec3(d
       // le due facce si illuminano come il guscio: niente schede piatte
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal; float faceDirection=1.;')
       .replace('#include <aomap_fragment>', `float o=vD.r; reflectedLight.indirectDiffuse*=mix(o,1.,.12)*1.32; reflectedLight.indirectSpecular*=o*o*.35; reflectedLight.directSpecular*=o*.16;
-{ vec3 L=normalize((viewMatrix*vec4(uSole,0.)).xyz); float w=max(0.,-dot(normal,L)*.6+.25); reflectedLight.directDiffuse=reflectedLight.directDiffuse*mix(.55,1.,o)+diffuseColor.rgb*vec3(.98,1.,.70)*w*o*.46; }`)
+{ vec3 L=normalize((viewMatrix*vec4(uSole,0.)).xyz); float w=max(0.,-dot(normal,L)*.6+.25); reflectedLight.directDiffuse=reflectedLight.directDiffuse*mix(.55,1.,o)+diffuseColor.rgb*uLuce*vec3(.98,1.,.70)*w*o*.46; }`)
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'foglie-' + q; return m;
@@ -189,12 +193,12 @@ transformed+=vento((modelMatrix*pm).xyz,color.b*.42);`); };
 
 /** Terreno: terra, erba, roccia e lastre mescolate con l'altezza della grana. */
 export function materialeTerreno(q: Qualita, pesi: THREE.Texture, lato: number, pesi2: THREE.Texture, pelo: THREE.Texture): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ fog: false, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (s) => {
     comuni(s); s.uniforms.uPesi = { value: pesi }; s.uniforms.uPesi2 = { value: pesi2 }; s.uniforms.uPelo = { value: pelo };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pes; varying vec3 vP; varying vec3 vNm; varying vec4 vPes;').replace('#include <begin_vertex>', 'vec3 transformed=position; vP=(modelMatrix*vec4(position,1.)).xyz; vNm=normal; vPes=pes;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform sampler2D uPesi; uniform sampler2D uPesi2; uniform sampler2D uPelo; uniform vec3 uGiocatore; uniform float uTempo; varying vec3 vP; varying vec3 vNm; varying vec4 vPes; float occ; vec4 ril; vec4 nTer=vec4(0.); ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}${roccia(q)}
+precision highp sampler2DArray; uniform sampler2DArray uCol; uniform sampler2DArray uRil; uniform sampler2D uPesi; uniform sampler2D uPesi2; uniform sampler2D uPelo; uniform vec3 uGiocatore; uniform float uTempo; varying vec3 vP; varying vec3 vNm; varying vec4 vPes; float occ, pozza=0.; vec4 ril; vec4 nTer=vec4(0.); ${GLSL_FOSCHIA}${GLSL_RUMORE}${GLSL_NORMALE}${roccia(q)}
 float pistaX(float z){ return z>-40.?5.4*smoothstep(2.,-20.,z):5.4+sin((z+40.)*.025)*14.; }
 // solchi di carro: x = -1 in fondo al solco, + sul bordo di terra smossa; y = pendenza di lato. Larghi e stretti a tratti, spariscono dove la terra è dura
 vec2 solchi(vec2 u){ float w=(rum(u*.21)-.5)*1.1, g=0., p=0.; for(int k=0;k<2;k++){ float c=pistaX(u.y)+(k==1?-4.2*smoothstep(-22.,4.,u.y):.35*smoothstep(-14.,6.,u.y)*4.)+w, fk=float(k)*9.; float s=u.x-c, la=s>0.?1.:-1.; vec2 v=u+la*17.;
@@ -242,9 +246,9 @@ if(br>.01){ vec2 ud=u+vec2(rum(u*.9),rum(u*.9+31.))*.65; float vi=1.-smoothstep(
 ce1*=(1.-.80*max(f1,f2*.55))*mix(1.,.55,z1)*(.74+.55*cas(floor(ud*.30)+3.)*.3+.30*rum(u*.21+9.))*(1.+vi*(rum(u*13.)-.5)*.30); ce1=mix(ce1,vec3(.110,.100,.094)*(.62+.5*rum(u*.9+3.)+.35*(rum(u*11.)-.5)),cen*.50); /* letti di cenere tra una zona di crepe e la seguente */ c=mix(c,mix(ce1,vec3(dot(c,vec3(.36)))*vec3(.62,.53,.50)*(.75+.5*rum(vec2(u.x+u.y,vP.y*2.6)*.35)),pz),br*.94); float lc=la1*.45, pc=.30*max(orma.x,orma.y)*.9, cuore=(1.-smoothstep(.0,lc+pc,k1))*mix(1.,lc/(lc+pc),.75), alone=exp(-k1*9.); brace=br*z1*(1.-pz)*smoothstep(.25,.62,rum(u*.55+7.))*(cuore*1.1+alone*.10)*mix(.30,1.,vi); } }
 diffuseColor.rgb=c; occ=ril.a*w.b;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=mix(vec3(.95,.11,.012),vec3(1.75,.37,.045),smoothstep(.25,.95,brace))*brace*(.80+.20*sin(uTempo*1.7+vP.x*.6+vP.z*.4));')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.5,1.);')
-      .replace('#include <normal_fragment_maps>', `if(nTer.w>.01){ vec3 nt=normalize((viewMatrix*vec4(normalize(vNm)+nTer.xyz,0.)).xyz); normal=normalize(mix(normal,nt,nTer.w)); } normal=piega(normal,-vViewPosition,vP.xz*.25,ril.rg,1.12); { vec2 so=solchi(vP.xz)*(1.-smoothstep(11.,24.,distance(vP,uCam))); normal=normalize(normal-(viewMatrix*vec4(so.y,0.,0.,0.)).xyz${q === 'bassa' ? '' : '-(viewMatrix*vec4(im.x*.62,0.,im.y*.62,0.)).xyz*(1.-e)+(viewMatrix*vec4(ciot.x,0.,ciot.y,0.)).xyz'}); }`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(vec3(1.04,1.24,1.40),vec3(.96,1.03,.98),selv); reflectedLight.indirectSpecular*=occ*.4; reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.45)*smoothstep(.02,.16,w.b);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ril.b,.5,1.); if(uBagnato>.01){ float pi=smoothstep(.90,.985,normalize(vNm).y); pozza=uBagnato*pi*(1.-.7*e)*smoothstep(.55,.69,rum(vP.xz*.31+19.)*.62+rum(vP.xz*1.13)*.28+rum(vP.xz*4.7)*.10+.10*(uBagnato-1.))*(1.-.6*pz); diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.53,.56),uBagnato*(1.-.45*e))*(1.-.35*pozza); roughnessFactor=mix(mix(roughnessFactor,.46,uBagnato*.7*(1.-.5*e)),.13,pozza); }')
+      .replace('#include <normal_fragment_maps>', `if(nTer.w>.01){ vec3 nt=normalize((viewMatrix*vec4(normalize(vNm)+nTer.xyz,0.)).xyz); normal=normalize(mix(normal,nt,nTer.w)); } normal=piega(normal,-vViewPosition,vP.xz*.25,ril.rg,1.12); { vec2 so=solchi(vP.xz)*(1.-smoothstep(11.,24.,distance(vP,uCam))); normal=normalize(normal-(viewMatrix*vec4(so.y,0.,0.,0.)).xyz${q === 'bassa' ? '' : '-(viewMatrix*vec4(im.x*.62,0.,im.y*.62,0.)).xyz*(1.-e)+(viewMatrix*vec4(ciot.x,0.,ciot.y,0.)).xyz'}); } if(pozza>.01){ vec2 go=vP.xz*5.; float gt=uTempo*1.7; vec2 ce=floor(go), fr=fract(go)-.5; float hh=cas(ce+floor(gt+cas(ce)*7.)), ra=fract(gt+cas(ce)*7.)*.55, dd=length(fr); vec2 cerchi=normalize(fr+1e-4)*exp(-pow((dd-ra)/.05,2.))*(1.-ra/.55)*step(.45,hh)*uPioggia; normal=normalize(mix(normal,normalize((viewMatrix*vec4(cerchi.x*.7,1.,cerchi.y*.7,0.)).xyz),pozza)); }`)
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=occ*mix(vec3(1.04,1.24,1.40),vec3(.96,1.03,.98),selv); reflectedLight.indirectSpecular*=occ*mix(.4,.24,pozza); reflectedLight.directSpecular*=.4; reflectedLight.directDiffuse*=mix(1.,occ,.45)*smoothstep(.02,.16,w.b);')
       .replace('#include <opaque_fragment>', 'outgoingLight=foschia(outgoingLight,vP);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'terreno-' + q; return m;

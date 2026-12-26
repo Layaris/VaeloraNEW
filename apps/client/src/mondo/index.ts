@@ -11,6 +11,9 @@ import { OMBRA_COPIE } from '../grafica/ombra.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
 import { caricaStrati, rilieviFini, DIR_SOLE, materialeFoglie, materialeMondo, ombraFoglie, uniformi } from './materiali.ts';
 import { creaCielo, luceAmbiente } from './cielo.ts';
+import { creaLanterne } from './lanterne.ts';
+import { creaPioggia } from './pioggia.ts';
+import { creaAtmosfera, type Atmosfera } from './atmosfera.ts';
 import { creaTerreno } from './terreno.ts';
 import { creaErba } from './erba.ts';
 import { creaFuochi } from './fuoco.ts';
@@ -22,6 +25,7 @@ export interface Mondo {
   /** metri liberi tra il personaggio e la camera */
   collisioniCamera(da: THREE.Vector3, a: THREE.Vector3): number;
   puntiFuoco: THREE.Vector3[];
+  /** che ora è e che tempo fa, adesso */ atmosfera: Atmosfera;
   /** si risolve quando il mondo attorno all'eroe è tutto al suo posto (per scatti e prove) */
   pronto(): Promise<void>;
   libera(): void;
@@ -136,13 +140,14 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   fronda.side = THREE.DoubleSide; // canne ed erba alta sono nastri: si vedono dai due lati, mai pannocchie senza gambo
 
   // --- cielo e luce
-  const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 1.45; scena.fog = null; scena.background = null;
+  const cielo = creaCielo(nuvole); radice.add(cielo); const amb = luceAmbiente(renderer, cielo); scena.environment = amb; scena.environmentIntensity = 1.45; scena.background = null; const atmosfera = creaAtmosfera(cielo, scena), cChiaro = new THREE.Color(0.79, 0.81, 0.78);
   const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.865, 0.69), 4.9); sole.castShadow = true; radice.add(sole, sole.target);
   // sotto gli alberi della valle il cielo schiarisce l'ombra (lupi e guerriero si devono leggere); nel Borgo ne resta un filo per aprire le ombre, e il sole è un poco più dorato. Il sole cala di quanto basta perché i prati in luce non cambino
   const chiarore = new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0); radice.add(chiarore);
 
   // --- terreno ed erba
   const erba = creaErba(q, terreno.pesi, terreno.altezze, FINESTRA); if (erba) { radice.add(erba.rete); terreno.ascolta(erba.rileggi); }
+  const lanterne = creaLanterne(q, altezzaTerreno), acquaAria = creaPioggia(q, terreno.altezze, FINESTRA, terreno.pesi); radice.add(lanterne.gruppo, acquaAria.gruppo);
 
   // --- edifici: un disegno per gruppo, due dettagli
   const statici: { m: THREE.Mesh; c: THREE.Sphere; pieno: [number, number]; rado: [number, number]; lieve: [number, number]; /** luogo nuovo: fin dove si vede, in parti di `vista` */ terre: number; piccolo: boolean; ombra: boolean }[] = []; const senzaOmbra = { bassa: /lontane|oltre|sottili|campi|podere|sud|arredi|banco/, media: /lontane|campi/, alta: null, ultra: null }[q]; const vista = { bassa: 70, media: 110, alta: 170, ultra: 260 }[q]; const gruppi = new Map<string, typeof POSE>(); const SOTTILI = /lanterna|stendardo|tettoia|bancarella|staccionata|paletto|cavalletto|rastrelliera|pozzo|carretto|tavolo/;
@@ -204,7 +209,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
   const focolare = puntoDi(FORGIA, 1.25, 1.75), fuoco = new THREE.Vector3(focolare.x, altezzaTerreno(focolare.x, focolare.z) + 1.28 * FORGIA.s, focolare.z), fuochi = creaFuochi([fuoco], q); radice.add(fuochi.gruppo);
 
   const fr = new THREE.Frustum(), pv = new THREE.Matrix4(), cam = new THREE.Vector3(), soglia = { bassa: -2, media: -2, alta: 26, ultra: 60 }[q], soglia2 = { bassa: 21, media: 34, alta: 80, ultra: 300 }[q]; const daL = new THREE.Vector3(), aL = new THREE.Vector3(), raggio = new THREE.Ray(), urto = new THREE.Vector3();
-  const su = new THREE.Vector3(0, 1, 0), dx = new THREE.Vector3().crossVectors(su, DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), cen = new THREE.Vector3();
+  const su = new THREE.Vector3(0, 1, 0), dx = new THREE.Vector3().crossVectors(su, DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), assi = () => { dx.crossVectors(su, DIR_SOLE).normalize(); dy.crossVectors(DIR_SOLE, dx).normalize(); }, cen = new THREE.Vector3();
   // un oggetto fa ombra solo se l'ombra cade dove si guarda: si segue la sua sfera lungo la luce
   const sfO = new THREE.Sphere(), proietta = (c: THREE.Vector3, r: number) => { sfO.radius = r; for (let k = 0; k < 4; k++) { sfO.center.copy(c).addScaledVector(DIR_SOLE, -r * 0.55 * k); if (fr.intersectsSphere(sfO)) return true; } return false; };
   await Promise.all([cantiere.vuoto(230), avanza(terre.serve(nasce.x, nasce.z, true))]); terreno.avvia(); let ultimo = { x: nasce.x, z: nasce.z };
@@ -220,13 +225,14 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
     await rilieviFini(filtro, () => vivo);
   })().catch((e) => { console.warn('dettagli del mondo', e); }));
   return {
-    sole, puntiFuoco: [fuoco], pronto: async () => { await cantiere.vuoto(); await terre.serve(ultimo.x, ultimo.z, true); await rifinisci(); while (rifiniture.length) rifiniture.shift()!(); },
+    sole, atmosfera, puntiFuoco: [fuoco], pronto: async () => { await cantiere.vuoto(); await terre.serve(ultimo.x, ultimo.z, true); await rifinisci(); while (rifiniture.length) rifiniture.shift()!(); },
     aggiorna(_dt, tempo, camera, g) {
       if (Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 12) { const salto = Math.hypot(g.x - ultimo.x, g.z - ultimo.z) > 90; ultimo = { x: g.x, z: g.z }; cantiere.centro(g.x, g.z); terreno.servi(g.x, g.z, salto); semina(g.x, g.z, salto); if (salto) aria.scatta(g.x, g.z, g.y); void terre.serve(g.x, g.z); }
       if (primi < 90) { if (++primi === 90) void rifinisci(); } else if (primi++ % 3 === 0) rifiniture.shift()?.();
-      terre.aggiorna(cam, tempo); aria.aggiorna(_dt, g.x, g.z, g.y);
+      terre.aggiorna(cam, tempo); aria.aggiorna(_dt, g.x, g.z, g.y); if (atmosfera.aggiorna(_dt, aria)) assi();
       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
       const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = (0.22 + 0.73 * val) * (1 - 0.18 * aria.bosco); sole.intensity = 4.9 * (1 - 0.09 * val) * (1 - 0.22 * aria.bosco) * (1 - 0.10 * aria.brace) * (1 - 0.30 * aria.tumuli); sole.color.setRGB(1 - 0.12 * aria.tumuli, 0.85 + 0.015 * val - 0.07 * aria.brace + 0.01 * aria.tumuli, 0.62 + 0.07 * val - 0.12 * aria.brace + 0.20 * aria.tumuli);
+      { const L = atmosfera.luci; sole.intensity *= L.sole; sole.color.lerp(L.coloreSole, L.quantoSole); scena.environmentIntensity = 1.45 * L.ambiente; chiarore.intensity *= L.chiarore; if (atmosfera.notte > 0) chiarore.intensity = Math.max(chiarore.intensity, (0.42 + 0.22 * val) * atmosfera.notte); chiarore.color.copy(cChiaro).lerp(L.coloreChiarore, L.quantoChiarore); lanterne.aggiorna(_dt, tempo, atmosfera.notte, g.x, g.z); acquaAria.aggiorna(atmosfera.cielo.pioggia, atmosfera.notte); } // ora e tempo
       // sole agganciato ai texel dell'ombra: niente tremolio mentre si cammina
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
@@ -243,7 +249,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       for (let i = 1; i <= 6; i++) { const k = i / 6, x = da.x + (a.x - da.x) * k, z = da.z + (a.z - da.z) * k; if (da.y + (a.y - da.y) * k < altezzaTerreno(x, z) + 0.35) { libera = Math.min(libera, tot * (i - 1) / 6 + 0.1); break; } }
       return Math.max(1.2, libera);
     },
-    libera() { vivo = false; rifiniture.length = 0; radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terre.libera(); terreno.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
+    libera() { vivo = false; rifiniture.length = 0; radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); for (const m of [solidoC, verdeC, ombraVC]) m.dispose(); solido.dispose(); sottile.dispose(); fronda.dispose(); verde.dispose(); ombraV.dispose(); terre.libera(); terreno.libera(); lanterne.libera(); acquaAria.libera(); cantiere.libera(); amb.dispose(); foglie.dispose(); nuvole.dispose(); uniformi.uCol.value?.dispose(); uniformi.uRil.value?.dispose(); scena.environment = null; scena.remove(radice); },
   };
 }
 /** Solo la prima metà dei fili: a media qualità il ciuffo resta un ciuffo e costa la metà. */
