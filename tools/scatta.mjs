@@ -1,6 +1,7 @@
 // Scatti e video del gioco senza schermo.
 //   node tools/scatta.mjs "?scena=villaggio&cam=bozza-villaggio&interfaccia=0" uscita.png [larghezza altezza]
 //   node tools/scatta.mjs "?scena=villaggio&copione=corsa" uscita.mp4 1280 720 --secondi=8
+//   --lato=1.45: la camera resta di fianco all'eroe, per giudicare i movimenti
 //   --audio: il video esce con i suoni del gioco, ricalcolati fuori tempo reale (serve una partita vera, cioè un copione)
 // Con un .mp4 il tempo del gioco avanza a passi fissi: il video è fluido anche se il computer è lento.
 import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { execFileSync, spawn } from 'node:child_process'; import { renameSync, rmSync, writeFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
@@ -20,7 +21,7 @@ try {
   else {
     const fps = +opz('fps', 30), n = Math.round(+opz('secondi', 6) * fps);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', uscita], { stdio: ['pipe', 'inherit', 'inherit'] });
-    for (let i = 0; i < n; i++) { await p.evaluate(([dt, t]) => { window.ORA_VIDEO = t; window.PASSO(dt); }, [1 / fps, i / fps]); const f = await p.screenshot({ type: 'jpeg', quality: 92, timeout: 120000 }); if (!ff.stdin.write(f)) await new Promise((r) => ff.stdin.once('drain', r)); }
+    for (let i = 0; i < n; i++) { await p.evaluate(([dt, t, lato]) => { window.ORA_VIDEO = t; const V = window.VAELORA; if (lato && V && t > 2) { const d = V.moto.dir + lato - V.vista.giro; V.vista.giro += Math.atan2(Math.sin(d), Math.cos(d)) * 0.055; } window.PASSO(dt); }, [1 / fps, i / fps, +opz('lato', 0)]); const f = await p.screenshot({ type: 'jpeg', quality: 92, timeout: 120000 }); if (!ff.stdin.write(f)) await new Promise((r) => ff.stdin.once('drain', r)); }
     ff.stdin.end(); await new Promise((r) => ff.on('close', r)); if (process.argv.includes('--audio')) await sonoro(p, n / fps); console.log(uscita, n, 'fotogrammi', JSON.stringify(await p.evaluate('window.MISURE?.() ?? {}')));
   }
 } finally { await b.close(); await server.close(); }
