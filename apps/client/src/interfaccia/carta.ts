@@ -8,6 +8,13 @@ import { extraDi, suolo, type Extra } from './carta-suolo.ts';
 import { alone, poligono, sfuma, tela, type C2, type Tela } from './pennello.ts';
 
 /** carte dipinte: coprono tutta la mappa, nord in alto. Vale solo finché la mappa ha quel lato */ const DIPINTE: Record<string, { file: string; lato: number }> = { valle_lumeria: { file: '/texture/mondo/mappa_valle.webp', lato: 1024 } };
+/** un quadrato della stessa carta con più punti, da mettere sopra quando si ingrandisce. x e z: l'angolo in alto a sinistra */ export interface Vicina { tela: ImageBitmap; x: number; z: number; lato: number }
+const VICINE: Record<string, { file: string } & Omit<Vicina, 'tela'>> = { valle_lumeria: { file: '/texture/mondo/mappa_borgo.webp', x: -128, z: -138, lato: 256 } }, vicine = new Map<string, Vicina | null>();
+/** null finché non è arrivata, o se non c'è: la carta grande basta. `poi` quando arriva */
+export function vicina(id: string, poi?: () => void): Vicina | null {
+  const V = VICINE[id]; if (!V || vicine.has(id)) return vicine.get(id) ?? null; vicine.set(id, null);
+  void (async () => { const { file, ...q } = V, r = await fetch(file); if (!r.ok) throw new Error(`${file}: ${r.status}`); vicine.set(id, { ...q, tela: await createImageBitmap(await r.blob()) }); poi?.(); })().catch((e) => console.warn('carta vicina', e)); return null;
+}
 export interface Carta { tela: Tela | ImageBitmap; lato: number; mappa: MappaSim | null; /** la versione fine */ pronta: boolean; /** c'è almeno la bozza: si può mostrare */ bozza: boolean; /** serve adesso: chi apre la mappa non aspetta la fila del dopo */ subito(): Promise<void>; /** il pezzo di lavoro più lungo sulla pagina, in millesimi (docs/36: nessuno sopra 8) */ pezzo: number }
 const carte = new Map<string, Carta>();
 

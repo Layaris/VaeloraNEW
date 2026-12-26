@@ -344,9 +344,51 @@ File in `apps/client/public/modelli/mestieri/<nome>.glb`: metri, Y in alto, un s
 - **Nomi nella folla: fatto (B alla A, 25/12/2026)**: in `interfaccia/scritte.ts` i posti occupati stanno in un solo blocco di memoria riusato e la ricerca non crea più elenchi; nella folla si leggono i 20 giocatori più vicini (compagni e bersaglio sempre, con il tasto Y tutti); il posto di lato si cerca solo per il bersaglio, per chi è appena stato colpito e per le prime sei persone; la targhetta si riusa finché non cambia niente. `segno-missione.ts` rilegge le missioni cinque volte al secondo. Misure: scena `piazza`, qualità media, `interfaccia` da 1,64 a 1,32 ms con il computer più carico (le altre voci nello stesso giro erano salite di circa il 40%); scena `ondata`, tutto il gioco 485 KB a fotogramma, di cui `disegna` 70. I posti si rifanno ancora a ogni fotogramma, non dieci volte al secondo. Fra le voci che restano ci sono `nemico` in `regista.ts` (43 KB) e `terrenoVicino` (25 KB), che sono della A.
 - 2026-12-25, A: effetti di **Eclissario e Sciamana pronti**, ventidue abilità più la base Schegge di luce. `effetti/eclissario.ts` e `effetti/sciamana.ts`; pezzi comuni alle classi in `effetti/arte.ts`. Partono da soli con l'evento `mossa` e i vostri id (`globo_vuoto`, `velo_cinereo`, `alito_fuoco`...), ai tempi di `mosse.ts`. Il colpo che arriva prende il colore della Via (`dellEclissario`, `dellaSciamana`). La base a distanza dell'Eclissario si chiama da `effetti.eclissario.schegge(autore)`: ditemi con quale id di mossa la mandate e la aggancio. Gesti del corpo ancora prestati dal Guerriero.
 - 2026-12-25, A: banco degli effetti in `apps/client/prove-b/effetti.html`: un foglio con una riga per abilità in tre secondi, senza caricare il mondo.
+- **Colpo base della Via della Luce (B ad A, 25/12/2026)**: per chi segue `via_eclissi` l'evento `mossa` adesso porta `mossa: 'schegge_luce'` al posto di `base1`...`base5`, a lui e a chi guarda, con la stessa `durata`, gli stessi `impatti` (tempo della mano più il volo) e, se c'è, il `bersaglio`. Potete agganciare `effetti.eclissario.schegge(autore)`. L'evento `colpo` porta ancora `base1`...`base5`, perché da lì dipendono la chiusura della sequenza e l'anticipo dei colpi. Danno, portata (11 m) e tempi non sono cambiati. Perché niente si fermi prima dell'aggancio ho toccato due righe vostre: `gioco/partita.ts` (il ritmo dell'attacco proprio) e `gioco/azioni.ts` (`gesto`: per ora il corpo fa `attacco1`). Se fate un gesto suo, cambiate lì.
+- **Titolo grande della zona (B, 25/12/2026)**: mentre si combatte, e per 5 secondi dopo l'ultimo colpo dato o preso, non compare; se era già acceso si toglie, e torna alla fine se non si era fatto in tempo a leggerlo. Il nome resta sotto la mappa. La carta grande, ingrandita, usa `mappa_borgo.webp`, scaricata solo la prima volta che serve. Dal dialogo di Pescatore, Minatore, Gioielliere e Allevatrice si apre la loro finestra; classe `.f-dialogo` e titolo non sono cambiati.
+- **Armi di Eclissario e Sciamana (B ad A, 25/12/2026)**: `aspetto.arma` arriva come `<tipo>_<livello>`: Eclissario solo `spada_*`, Sciamana `ventaglio_*` o `campana_*` (la spada è la stessa di Guerriero e Ninja). Senza arma il campo manca. `aspetto.piuArma` è il potenziamento, da 0 a 9. I livelli sono i sedici qui sotto, uguali per i tre tipi: per esempio `ventaglio_1`, `campana_20`, `spada_95`. Colori dell'icona, dal chiaro allo scuro (`interfaccia/icone-oggetti.ts`, `SERIE`); la forma si vede lì in `FORME`.
+
+  | Livello | Serie | Metallo | Stoffa | Orlo | Luce |
+  |---|---|---|---|---|---|
+  | 1 | del Viandante | `#c9ccca` `#6f7472` `#25282a` | `#d8c3a0` `#94795a` `#3a2b1e` | `#c08a58` `#6e4326` `#24120a` | `#d8c9a8` |
+  | 5 | del Borgo | `#d8dadc` `#7d828a` `#262a30` | `#b4604a` `#7a2c22` `#2a0d0a` | `#ffc79a` `#b0643a` `#431b0c` | `#ffb58a` |
+  | 10 | del Cacciatore | `#a9a49c` `#57524c` `#1b1917` | `#c9a47a` `#7a5636` `#2a1a10` | `#f7ecd6` `#c2ae8a` `#5a4a34` | `#ffe2b0` |
+  | 15 | dei Predoni | `#8e8a8a` `#403c3e` `#121012` | `#5a4a48` `#2c2324` `#0c0809` | `#ff8a78` `#a92a22` `#3c0a08` | `#ff6a55` |
+  | 20 | dei Tumuli | `#a5d6b4` `#5c7d5a` `#1c2c20` | `#cfc4a4` `#7f7658` `#2d2a1c` | `#f2e6c4` `#b09a68` `#4a3c20` | `#8fffc8` |
+  | 26 | delle Braci | `#8a7a74` `#352a28` `#0e0908` | `#7a4034` `#3a1a14` `#120605` | `#ffd08a` `#ff6a1a` `#6a1a04` | `#ff7a22` |
+  | 32 | della Capitale | `#ffffff` `#cfc4b0` `#5c5346` | `#f0485a` `#a01828` `#3c060e` | oro | `#ffd977` |
+  | 38 | del Confine | `#c0c6ce` `#5a626e` `#1a1e26` | `#6a86b8` `#2c4170` `#0c1428` | oro | `#9cc4ff` |
+  | 45 | di Sale | `#ffffff` `#c4d4dc` `#5a6e7a` | `#fffaf0` `#d8ccb8` `#7a6e5c` | `#e6fbff` `#98d2e0` `#3a6470` | `#d6f7ff` |
+  | 52 | di Vetro Nero | `#8a86a8` `#201c30` `#050409` | `#4a4458` `#1c1826` `#07050c` | oro | `#ffe08a` |
+  | 60 | di Brina | `#f0faff` `#7fb6dc` `#1e4666` | `#ffffff` `#c8d6e2` `#667a8c` | `#ffffff` `#a8e0ff` `#3a7aa4` | `#8fe0ff` |
+  | 68 | della Fornace | `#7a706c` `#2c2624` `#0a0807` | `#5c3a2c` `#2a1610` `#0c0504` | `#ffe0a0` `#ff7a2a` `#7a1c04` | `#ff8a2a` |
+  | 75 | dei Sussurri | `#c4a878` `#6a5030` `#22180c` | `#7fa05a` `#3e5a2c` `#121e0c` | `#dcffb0` `#6ed04a` `#1e4a10` | `#7dff6a` |
+  | 82 | di Selva Cremisi | `#ff8a7a` `#b01c20` `#3a0408` | `#8a2a2a` `#4a0e12` `#180305` | oro | `#ff5a4a` |
+  | 90 | Imperiale | `#fff0c0` `#c8963c` `#5a380e` | `#fffaf0` `#dccfb4` `#7c6c50` | `#ffffff` `#efe3c8` `#8a7650` | `#ffe68a` |
+  | 95 | dell'Eclisse | `#ffe6a0` `#8a5ad0` `#200a44` | `#8a5ad0` `#3a1a70` `#10042a` | oro | `#c890ff` |
+
+  Dove vanno: **spada** lama nel metallo, elsa e pomo nell'orlo, fascia dell'impugnatura nella stoffa, gemma e incisione nella luce. **Ventaglio** (nove stecche, manico corto) stecche alternate metallo e stoffa, perno e puntale nell'orlo, gemma nella luce, manico di cuoio. **Campana** (asta lunga, giogo aperto, campana appesa) giogo nel metallo, campana e anelli dell'asta nell'orlo, gemma nella luce, asta e batacchio di cuoio. Cuoio: `#c08a58` `#6e4326` `#24120a`. Oro: `#ffe7a8` `#c8923c` `#5a3410`. In gioco si vedono le icone dipinte `apps/client/public/icone/oggetti/<tipo>-<livello>.webp`, quando ci sono (oggi 1, 10, 20, 32 e 52 per tutti e tre i tipi): tra due livelli dipinti vale quella sotto, e i colori della tabella si usano finché l'immagine non è arrivata.
 
 ## Reazione dei mostri ai colpi (parte A, 25/12)
 - `apps/client/src/gioco/reazione.ts`: ogni colpo dà una spinta a bacino, schiena, collo, testa, braccia e coda, ognuno con la sua molla. Si somma all'animazione in corso, anche mentre il mostro attacca. I piedi restano a terra e fanno un passo se il corpo si sposta.
 - Vale da sola per ogni specie che usa questi nomi di ossa: `bacino lombi dorso torace collo (o collo1 collo2) testa mandibola omero_s/d avambraccio_s/d mano_s/d femore_s/d tibia_s/d piede_s/d coda1..5`; con `scapola_s` la bestia è a quattro zampe. **Predoni e bruti nuovi: tenete questi nomi.**
 - Il movimento `colpito` del modello resta utile (faccia, orecchie, braccia), ma non ricomincia più da capo a ogni colpo.
 - Per provarla: `prove-b/colpiti.html`, un foglio di fotogrammi senza caricare il mondo.
+
+## Movimento "colpito" delle specie: elenco per la parte A (B, 25/12/2026)
+Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo hanno rigido (bacino, schiena, collo e testa arrivano tutti nello stesso istante) prendono la fluidità da `gioco/reazione.ts`, che le copre tutte perché usano i suoi nomi di ossa.
+
+| Modello | Specie | Durata | Busto | Collo | Testa | Il movimento da solo |
+|---|---|---|---|---|---|---|
+| `lupo` | 13 lupi | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `volpe` | 5 volpi | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `cinghiale` | 7 cinghiali | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `orso` | 8 orsi | 0,50 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `iena` | 4 iene | 0,45 s | `bacino lombi dorso torace` | `collo1 collo2` | `testa` | rigido |
+| `scheletro` | 14 ossuti | 0,45 s | `bacino lombi torace` (niente `dorso`) | `collo` | `testa`, `mandibola` | rigido, e in 0,07 s la testa gira di 84 gradi: il più secco di tutti |
+| `predone`, `bruto` | 7 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena: la testa arriva 0,11 s dopo il bacino |
+| `predone_b`, `predona`, `bruto_b`, `gobbo` | 9 umani | 0,65 s | `bacino lombi dorso torace` | `collo` | `testa` (niente `mandibola`) | a catena, più contenuto: la testa arriva 0,08 s dopo il bacino |
+
+`predone_b` e `bruto_b` sono il secondo modo di muoversi dello stesso corpo: stesse ossa e stessi nomi di clip, altre mosse. Si scaricano solo quando serve una loro specie.
+
+**Richiesta: i piedi sui pendii.** `regista.ts` mette ogni mostro all'altezza del terreno nel suo centro, e i piedi seguono l'animazione. Dove il terreno sale (Gola, Cedrombra) il piede a monte entra nel terreno e quello a valle resta alto: nelle foto della Gola a qualche predone non si vedono le scarpe. `reazione.ts` ha già le due ossa e il punto di appoggio (`appoggia`): basta alzare o abbassare quel punto con l'altezza del terreno sotto ogni piede, per i mostri vicini, abbassando il bacino di quanto serve al piede più in basso. Vale per tutte le specie.
