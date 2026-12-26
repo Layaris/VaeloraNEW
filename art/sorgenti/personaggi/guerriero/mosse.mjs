@@ -2,7 +2,7 @@
 //   node mosse.mjs ossa <cartella>     legge le ossa a riposo dal modello del gioco e scrive scheletro.json
 //   python mosse.py <cartella>/scheletro.json <cartella>/pose.json     calcola le mosse (nella cartella servono ual1.json e ual2.json, vedi estrai.mjs)
 //   node mosse.mjs scrivi <cartella>   scrive guerriero_mosse.glb e mosse-guerriero.ts
-// ARMA=pugnali: i due pugnali, guerriero_mosse_pugnali.glb e mosse-pugnali.ts, da pugnali.py
+// ARMA=pugnali: i due pugnali, guerriero_mosse_pugnali.glb e mosse-pugnali.ts, da pugnali_avanti.py (pugnali.py è la presa rovesciata di prima: ne usano le funzioni arco, ventaglio ed eclissario)
 // ARMA=spada_ninja: il Ninja con la spada, guerriero_mosse_spada_ninja.glb e mosse-spada_ninja.ts, da spada_ninja.py
 // ARMA=arco: il Ninja con l'arco, guerriero_mosse_arco.glb e mosse-arco.ts, da arco.py
 // ARMA=ventaglio: la Sciamana col ventaglio o con la campana, da ventaglio.py · ARMA=eclissario: l'Eclissario con la spada, da eclissario.py
