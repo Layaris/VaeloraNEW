@@ -40,6 +40,7 @@ import { Finestre } from './finestre/telaio.ts';
 import { creaCanto } from './canto.ts';
 import { creaFumetti } from './fumetti.ts';
 import { creaHud } from './hud.ts';
+import { nomeFigura } from './icone-oggetti.ts';
 import { precarica } from './immagini.ts';
 import { leggiImpostazioni, salvaImpostazioni } from './impostazioni.ts';
 import { creaMostra } from './mostra.ts';
@@ -140,7 +141,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
         else if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
       } else if (e.t === 'caduto' && e.chi === arch.io) { strada.lascia(); tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
-      else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [formaDi(voceCatalogo(o.id))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
+      else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [nomeFigura(formaDi(voceCatalogo(o.id)))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
     aggiorna(dt: number, vera: VistaMondo) {
       if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); strada.ogni(dt, vista.io); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
