@@ -81,15 +81,15 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     const S = conti(a); if (S.branco) for (const f of S.speciali) if (f.id === 'segno_branco' && stessoGruppo(da, f.da)) { k *= 1 + (f.valore ?? 0); break; }
     return k;
   }
-  function dillo(da: Entita, a: Entita, c: Colpo, danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0) {
+  function dillo(da: Entita, a: Entita, c: Colpo, danno: number, critico: boolean, tipo: 'normale' | 'abilita' | 'dot' | 'mancato', intero = 0, parato = false) {
     const vita = Math.ceil(a.vita), ev: Extract<Evento, { t: 'colpo' }> = c.mossa ? { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita, mossa: c.mossa } : { t: 'colpo', da: da.id, a: a.id, danno, critico, tipo, vita };
-    if (c.spinta && tipo !== 'mancato') ev.spinta = c.spinta; if (intero > danno) ev.pieno = intero; m.manda(ev, { vicino: a, da });
+    if (c.spinta && tipo !== 'mancato') ev.spinta = c.spinta; if (intero > danno) ev.pieno = intero; if (parato) ev.parato = true; m.manda(ev, { vicino: a, da });
   }
   function infliggi(da: Entita, a: Entita, c: Colpo): number {
     if (!nemici(da, a) || a.vita <= 0) return 0;
     const pvp = !!(da.g && a.g), dot = c.tipo === 'dot', bd = da.g && lavoro(da).b, ba = a.g && lavoro(a).b;
     if (!dot && a.g && (a.g.invulnerabileFinoA > m.ora + EPS || (ba!.schivata > 0 && m.caso.prova(ba!.schivata)))) { dillo(da, a, c, 0, false, 'mancato'); return 0; }
-    let critico = false, d: number;
+    let critico = false, parato = false, d: number;
     let affilato: Effetto | undefined; if (!dot && da.g && conti(da).mira) for (const f of conti(da).speciali) if (f.dati?.affilato) { affilato = f; break; }
     if (c.fisso !== undefined) d = c.fisso;
     else {
@@ -103,7 +103,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
-    if (a.difende) d *= a.difende(da, c.tipo);
+    if (a.difende) { const k = a.difende(da, c.tipo); d *= k; parato = k === 0; }
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {
@@ -114,7 +114,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
       d = Math.min(d, a.vitaMax * PVP.tettoColpoSingolo);
       lavoro(da).ultimoPvp = lavoro(a).ultimoPvp = m.ora;
     }
-    if (d <= 0) { if (!dot) dillo(da, a, c, 0, false, 'mancato'); return 0; }
+    if (d <= 0) { if (!dot) dillo(da, a, c, 0, false, 'mancato', 0, parato); return 0; }
     d = Math.max(1, Math.round(d));
     if (dot && a.g) d = Math.min(d, Math.floor(a.vita - a.vitaMax * ULTIMO_PERCENTO));
     if (d <= 0) return 0;

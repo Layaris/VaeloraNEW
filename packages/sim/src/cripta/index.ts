@@ -112,7 +112,8 @@ function creaDentro(m: Mondo): SistemaCripta {
     const mescola = (l: string[]) => { const v = [...l], r: string[] = []; while (v.length) r.push(v.splice(m.caso.intero(0, v.length - 1), 1)[0]!); return r; };
     const crea = (id: string): Oggetto => battezza(e, m.s.oggetti.crea(id, { rarita: 'raro', incisioni: tiraIncisioni(id, 'raro', voceCatalogo(id).serie!, m.caso) }), m.caso);
     const scelte = [...mescola(suoi), ...mescola(altri)].slice(0, N.forziere.scelte).map(crea), extra: Oggetto[] = [];   // prima quelli che la sua classe può portare
-    if (m.caso.prova(N.forziere.secondo)) extra.push(crea(m.caso.scegli([...RARI_CRIPTA]))); if (m.caso.prova(N.forziere.cuore)) extra.push(battezza(e, m.s.oggetti.crea('cuore_di_pietra', { livello: MOSTRI.get(N.re.chi)!.livello }), m.caso));
+    if (m.caso.prova(N.forziere.secondo)) extra.push(crea(m.caso.scegli(RARI_CRIPTA.filter((id) => !scelte.some((o) => o.id === id)))));   // mai uguale a uno dei tre fra cui si sceglie
+    if (m.caso.prova(N.forziere.cuore)) extra.push(battezza(e, m.s.oggetti.crea('cuore_di_pietra', { livello: MOSTRI.get(N.re.chi)!.livello }), m.caso));
     (mio.forzieri ??= []).push({ scelte, altri: extra }); mostraForziere(m, e);
   }
   function finita() { fatta = true; cambiato = true; for (const x of mostri()) if (!x.morto && x !== capo) m.togli(x.id, 'uscito'); capo = null; furia = false; segna(); for (const g of tutti()) forziere(g); m.manda({ t: 'annuncio', chiave: 'cripta.finita' }, 'tutti'); }
