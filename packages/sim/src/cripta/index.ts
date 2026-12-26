@@ -74,7 +74,7 @@ function creaPorta(m: Mondo, canale?: number): SistemaCripta {
 interface Gruppo { x: number; z: number; ondata: number; ondate: number; vivi: Entita[]; fatto: boolean; prossimaA: number }
 function creaDentro(m: Mondo): SistemaCripta {
   const { SALE, FORZIERE, ostacoliCripta } = LUOGO;
-  let sala = 0, aperte = 0, fino = 0, fatta = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1;
+  let sala = 0, aperte = 0, fino = 0, fatta = false, accesa = false, pronta = false, gruppi: Gruppo[] = [], capo: Entita | null = null, colpi = 0, riforma = 0, furia = false, ricomincia = 0, cambiato = true, presenti = 1;
   const tutti = () => [...m.giocatori.values()], combattono = () => tutti().some((g) => !g.morto && m.s.combattimento.inCombattimento(g));
   const aOra = (vera: number) => m.ora + (vera - m.adesso());
   const stato = (): StatoCripta => ({
@@ -133,8 +133,10 @@ function creaDentro(m: Mondo): SistemaCripta {
   return {
     arriva(s: Salvataggio) {
       const r = structuredClone(s), b: Biglietto | undefined = bigliettoDi(r); if (!b) return r;
-      if (!pronta) { sala = Math.min(2, Math.max(0, b.sala)); aperte = sala; fino = b.fino; fatta = !!b.fatta; porte(); Object.assign(m.mappa.nascita, SALE[sala]!.inizio); }
-      else if (b.fatta && !fatta) { fatta = true; sala = 2; aperte = 2; porte(); Object.assign(m.mappa.nascita, SALE[2]!.inizio); popola(); }   // qualcuno il Re l'ha già battuto: non torna
+      // vale sempre il biglietto più avanti, mai indietro: chi era rimasto agli Ossari e rientra per primo non fa perdere le sale agli altri
+      const sua = b.fatta ? 2 : Math.min(2, Math.max(0, b.sala)), oltre = sua > sala || (!!b.fatta && !fatta);
+      if (!accesa || oltre) { if (!accesa) fino = b.fino; accesa = true; sala = Math.max(sala, sua); aperte = sala; fatta ||= !!b.fatta; porte(); Object.assign(m.mappa.nascita, SALE[sala]!.inizio); }
+      if (pronta && oltre) { popola(); segna(); if (!fatta) m.manda({ t: 'annuncio', chiave: sala === 1 ? 'cripta.sigillo_rotto' : 'cripta.trono' }, 'tutti'); }
       if (!b.dentro) { b.eco = r.extra.eco ?? undefined; r.extra.eco = null; } b.dentro = true; Object.assign(r, inizio(m.giocatori.size)); delete (r as { dir?: number }).dir; r.extra.dir = Math.PI; return r;
     },
     rientra(e) { m.manda({ t: 'cripta', stato: stato() }, { solo: e.id }); if (privato(e).forzieri?.length) mostraForziere(m, e); },

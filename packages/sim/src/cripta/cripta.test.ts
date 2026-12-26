@@ -98,6 +98,19 @@ describe('il forziere e i rientri', () => {
   });
   it('a 40 minuti sono tutti fuori, anche chi era a terra', () => { const p = apri(MAPPA_CRIPTA, 5, ADESSO + CRIPTA_DATI.limiteMinuti * 60 - 3), e = entra(p, 'Aldo', salvatoPer('via_lama', 20, 'Aldo')); p.vai(2); expect(p.passa.length).toBe(0); p.vai(2); expect(p.passa[0]).toMatchObject({ chi: e, verso: 'valle_lumeria/1' }); });
   it('chi rientra trova la sala a cui era arrivato il gruppo', () => { const { p, e } = dentro('Aldo'); const b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice')), s = p.sim.esci(b.id)!; fino(p, e, 1); const c = entra(p, 'Bice', s); expect(LUOGO.salaDi(c.z)).toBe(1); expect(bigliettoDi(p.sim.salva(c.id))!.sala).toBe(1); });
+  it('la zona si riaccende: vale il biglietto più avanti, chiunque rientri per primo', () => {
+    const indietro = () => salvatoPer('via_scudo', 20, 'Bice', { sala: 0 }), avanti = (o = {}) => salvatoPer('via_lama', 20, 'Aldo', { sala: 2, ...o }), re = (p: Prova) => expect(mostri(p).map((x) => x.modello)).toEqual(['re_sepolto']);
+    // prima quello rimasto agli Ossari, che ha già cominciato a combattere; poi uno che era al Re
+    const p = apri(MAPPA_CRIPTA, 5), b = entra(p, 'Bice', indietro()); p.vai(2); expect(stato(p).sala).toBe(0); expect(mostri(p).length).toBeGreaterThan(3); abbatti(p, b, mostri(p)[0]!);
+    const a = entra(p, 'Aldo', avanti()); p.vai(1); expect(stato(p)).toMatchObject({ sala: 2, aperte: 2 }); expect(stato(p).gruppi).toBeUndefined(); re(p); expect(LUOGO.salaDi(a.z)).toBe(2); expect(p.sim.mondo.mappa.ostacoli.length).toBe(LUOGO.ostacoliCripta(2).length);
+    for (const e of [a, b]) expect(bigliettoDi(p.sim.salva(e.id))!.sala).toBe(2);
+    // un terzo rimasto indietro non riporta indietro nessuno, e lo scontro continua
+    const vita = mostri(p)[0]!.id, c = entra(p, 'Ciro', salvatoPer('via_arco', 20, 'Ciro', { sala: 1 })); p.vai(1); expect(stato(p).sala).toBe(2); expect(mostri(p)[0]!.id).toBe(vita); expect(bigliettoDi(p.sim.salva(c.id))!.sala).toBe(2);
+    // all'incontrario è lo stesso
+    const q = apri(MAPPA_CRIPTA, 5); entra(q, 'Aldo', avanti()); entra(q, 'Bice', indietro()); q.vai(1); expect(stato(q).sala).toBe(2); re(q);
+    // arrivati insieme, prima ancora del primo passo; e il Re già battuto non ricompare
+    const z = apri(MAPPA_CRIPTA, 5); entra(z, 'Bice', indietro()); entra(z, 'Aldo', avanti({ extra: { fatta: true, avuto: true } })); z.vai(1); expect(stato(z)).toMatchObject({ sala: 2, fatta: true }); expect(mostri(z).length).toBe(0);
+  });
   it('una squadra finta la finisce: il Re dura quanto dice docs/09 per due e per quattro', () => {
     const due = giocaCripta({ vie: ['via_scudo', 'via_fenice'], livello: 20, seme: 1 }), quattro = giocaCripta({ vie: ['via_scudo', 'via_arco', 'via_eclissi', 'via_fulmine'], livello: 20, seme: 1 }); for (const r of [due, quattro]) { expect(r.finita).toBe(true); expect(r.re).toBeGreaterThan(110); expect(r.re).toBeLessThan(260); }
   }, 60_000);
