@@ -73,8 +73,8 @@ export const quotaRuscello = LETTO.pelo;
 export const acquaRotta = LETTO.rotta;
 /** Vero dove il ruscello scende a salti e il letto si disegna a parte. */
 export const ruscelloRipido = LETTO.ripido;
-/** Distanza dal centro del ruscello, 99 dove non scorre. */
-export function dalRuscello(x: number, z: number): number { const fuori = Math.max(RUSCELLO.da - x, x - RUSCELLO.a, 0); if (fuori > 9 || z > -55 || z < -92) return 99; const pend = 0.3 * Math.cos(x * 0.05 + 1) + 0.063 * Math.cos(x * 0.021); return lungo((z - centroRuscello(x)) / Math.sqrt(1 + pend * pend), fuori); }
+/** Distanza dal centro del ruscello, 99 dove non scorre. I limiti stanno oltre i 12 metri in cui il ruscello tocca il terreno: più stretti lasciavano un gradino invisibile che fermava chi passava. */
+export function dalRuscello(x: number, z: number): number { const fuori = Math.max(RUSCELLO.da - x, x - RUSCELLO.a, 0); if (fuori > 9 || z > -52 || z < -94) return 99; const pend = 0.3 * Math.cos(x * 0.05 + 1) + 0.063 * Math.cos(x * 0.021); return lungo((z - centroRuscello(x)) / Math.sqrt(1 + pend * pend), fuori); }
 /** Pozza dove si rotolano i cinghiali. */
 export const FANGO = { x: 2, z: -172 };
 export const quotaFango = () => terrenoPiano(FANGO.x, FANGO.z) - 0.16;

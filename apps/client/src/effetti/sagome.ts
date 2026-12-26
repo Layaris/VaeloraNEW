@@ -30,7 +30,7 @@ export const SAGOME_VERT = `
 /** nel frammento: q da -1 a 1, c il colore, a la trasparenza. h e n = rumore */
 export const SAGOME_FRAG = `
  if(vTipo>14.5){
-  float k=max(c.r,max(c.g,c.b))+.001, lampo=(1.-smoothstep(.20,.38,vT))*smoothstep(.26,.50,k) /* i colori scuri restano scuri */, u=UV.y; vec3 chiaro=c*.78+vec3(.34,.33,.30)*k*smoothstep(.10,.50,k), bianco=mix(chiaro,vec3(1.22),lampo);
+  float k=max(c.r,max(c.g,c.b))+.001, lampo=(1.-smoothstep(.20,.38,vT))*smoothstep(.26,.50,k) /* i colori scuri restano scuri */, u=UV.y; vec3 chiaro=c*.78+vec3(.34,.33,.30)*k*smoothstep(.10,.50,k), bianco=mix(chiaro,c*.70+vec3(.50)*k,lampo) /* il lampo resta nel colore della Via: più chiaro, mai bianco pieno */;
   if(vTipo<15.5){ /* colonna: base accesa, cima che si sfila in lingue sottili, righe che salgono */
    float x=abs(q.x), f=n(vec2(q.x*3.6+vSeme,u*2.2-vT*3.2)), fili=n(vec2(q.x*9.+vSeme*1.7,u*1.4-vT*4.)), cima=1.-smoothstep(.30,1.,u+(fili-.5)*.55), largo=mix(.92,.55,u);
    float corpo=smoothstep(largo,largo*.25,x), cuore=smoothstep(.46*largo,.0,x)*(1.-.75*u); a=corpo*cima*(.34+.34*f+.34*fili)+cuore*cima*.75; float piede=u*vMis.y/vMis.x; a*=smoothstep(.0,.55,piede-.95*q.x*q.x)*smoothstep(0.,.05,vT)*(1.-smoothstep(.40,1.,vEta)); c=mix(c*(.75+.5*fili),bianco,clamp(cuore*1.15+.25*lampo*corpo*(1.-u),0.,1.)); a=min(a,.96); }
