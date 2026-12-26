@@ -7,7 +7,7 @@ import type { Qualita } from '../grafica/qualita.ts';
 import type { ScenaCripta } from './scena.ts';
 
 type Mondo = { sole: THREE.DirectionalLight; puntiFuoco: THREE.Vector3[]; collisioniCamera(da: THREE.Vector3, a: THREE.Vector3): number; aggiorna(dt: number, t: number, c: THREE.Camera, g: { x: number; y: number; z: number }): void; libera(): void };
-export interface Aiuti { scena: THREE.Scene; valle: () => Mondo; /** quello che appartiene alla valle oltre al suo mondo */ altri: THREE.Object3D[]; usa(m: Mondo): void; qualita: Qualita; ombre: number; raggioOmbre: number; prepara(): Promise<void>; /** il mondo è un altro: suoni e voglie di prima non valgono più */ cambiata(dentro: boolean): void }
+export interface Aiuti { scena: THREE.Scene; valle: () => Mondo; /** quello che appartiene alla valle oltre al suo mondo */ altri: THREE.Object3D[]; usa(m: Mondo): void; qualita: Qualita; ombre: number; raggioOmbre: number; prepara(): Promise<void>; /** dove si vede adesso una creatura */ dove?(id: number): { x: number; z: number } | null; /** il mondo è un altro: suoni e voglie di prima non valgono più */ cambiata(dentro: boolean): void }
 /** la luce del cielo riempie anche le ombre: sottoterra quasi non arriva */ const CIELO_SOTTO = 0.2;
 /** il velo non lampeggia mai: resta almeno questi millisecondi */ const VELO_MS = 700;
 
@@ -28,7 +28,7 @@ export function creaPassaggio(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
     for (const o of [a.scena.getObjectByName('mondo'), ...a.altri]) if (o) o.visible = !dentro; if (sotto) sotto.radice.visible = dentro;
     if (dentro) {
       cielo = a.scena.environmentIntensity; a.scena.environmentIntensity = CIELO_SOTTO; a.usa({ ...vuoto, sole: a.valle().sole });
-      try { if (!sotto) { const nata = await (await import('./scena.ts')).creaScenaCripta(a.scena, a); if (sotto) nata.libera(); else sotto = nata; } sotto.radice.visible = dentro; if (questa !== volta) return; a.usa(sotto); aggiorna(true); } catch (e) { console.error('cripta', e); }
+      try { if (!sotto) { const nata = await (await import('./scena.ts')).creaScenaCripta(a.scena, a); if (sotto) nata.libera(); else sotto = nata; } sotto.radice.visible = dentro; sotto.capo(() => (ultimo?.capo !== undefined ? a.dove?.(ultimo.capo) ?? null : null)); if (questa !== volta) return; a.usa(sotto); aggiorna(true); } catch (e) { console.error('cripta', e); }
     } else { a.scena.environmentIntensity = cielo; a.usa(a.valle()); ultimo = undefined; forziere = 'no'; }
     await a.prepara().catch((e) => console.error('cripta', e)); await new Promise((f) => setTimeout(f, Math.max(60, VELO_MS - (performance.now() - da)))); if (questa === volta) cala(false);
   }
