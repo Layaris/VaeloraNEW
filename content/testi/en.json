@@ -12,7 +12,7 @@
 "chat":{"scrivi":"Write a message…","a":"To {nome}","a_chi":"Tap a player and choose Whisper, or type /w name message.","mostra":"Show in chat","che_mostri":"What do you want to show?","un_oggetto":"An item","dove_sono":"Where I am","mio_gruppo":"My party","mio_mostro":"{nome} (Lv. {n})","tag_posto":"here","tag_gruppo":"my party","posto":"here: {x}, {z}","gruppo":"party of {nome}, {n} of {su}","vai":"Go there","chiedi_entrare":"Ask to join","altra_mappa":"It is on another map","quel_posto":"that place","nessun_oggetto":"You have nothing to show."},
 "catena":{"titolo":"Streak","bonus":"+{p} experience"},
 "rosa":{"n":"north","ne":"north-east","e":"east","se":"south-east","s":"south","so":"south-west","o":"west","no":"north-west"},
-"danno":{"mancato":"miss"},
+"danno":{"mancato":"miss","parato":"blocked"},
 "nome":{"livello":"Lv. {n}"},
 "no":"No",
 "aurei":"+{n} Aurei",

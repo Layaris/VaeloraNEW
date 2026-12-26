@@ -455,3 +455,5 @@ Comando ed evento `guerra`; campo nuovo `SchedaEntita.squadra`; mappa `campo_tre
 Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte, palizzata); fiaccola in mano con modello e posa; aspetto proprio per la Pietra Corrotta; suoni (corno d'inizio, torre presa e persa, fiaccola, fine) e una musica per il campo.
 
 **Compagnie, aggiunta**: `StatoCompagnia.assenza?: { giorni; a?; tra? }` da 45 giorni di assenza del Capitano (`a` e `tra` solo se c'è un Vice attivo). Dati in `dati/compagnie.json`, `semplice.capoAssente`.
+
+**Cripta, aggiunta (26/12/2026)**: `colpo.parato?: true`, solo con tipo `mancato`, dice che uno scudo intero ha fermato il colpo. `ScenaCripta.capo(dove)` dà alla scena il posto del capo per la luce che lo segue: l'arte definitiva deve tenerla, e deve tenere i posti di `SARCOFAGI` e `BRACIERI` (`packages/mappe/src/cripta.ts`), che ora fermano chi cammina. Se volete, un suono suo per "parato": oggi suona come il colpo mancato.

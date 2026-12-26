@@ -29,6 +29,10 @@ export const COLONNE: readonly Posto[] = [
   ...[-6, -26].flatMap((z) => [-10, 10].map((x) => ({ x, z }))), ...[-50, -60, -70, -79].flatMap((z) => [-13, 13].map((x) => ({ x, z }))),
 ];
 export const RAGGIO_COLONNA = 0.95;
+/** i sarcofagi lungo i muri del Custode, la testa contro la parete: lunghi 2,6 metri, larghi 1,4 */
+export const SARCOFAGI: readonly (Posto & { giro: number })[] = [-1, 1].flatMap((l) => [-12, -16, -20].map((z) => ({ x: l * 14.5, z, giro: -90 * l })));
+/** i bracieri a terra: angoli del Custode, ingresso del Trono e ai lati del trono */
+export const BRACIERI: readonly Posto[] = [-1, 1].flatMap((l) => [{ x: l * 14.4, z: -30.4 }, { x: l * 7.4, z: -45.4 }, { x: l * 4.4, z: -79.6 }]), RAGGIO_BRACIERE = 0.6;
 /** le fiaccole: x, z e da che parte guardano (gradi). Guidano verso la porta */
 export const FIACCOLE: readonly (Posto & { giro: number })[] = [
   ...[-1, 1].flatMap((l) => [{ x: l * 5.4, z: 68, giro: -90 * l }, { x: l * 5.4, z: 76, giro: -90 * l }, { x: l * 19.4, z: 50, giro: -90 * l }, { x: l * 19.4, z: 24, giro: -90 * l }, { x: l * 6, z: 12.6, giro: 0 }, { x: l * 6, z: 55.4, giro: 180 },
@@ -56,7 +60,8 @@ export function ostacoliCripta(aperte = 0): Ostacolo[] {
   const rett = (o: { x: number; z: number; mx: number; mz: number }): Ostacolo => ({ f: 'rett', x: o.x, z: o.z, mx: o.mx, mz: o.mz, giro: 0 });
   return [
     ...MURI.map((o) => rett(Math.abs(o.giro) === 90 ? { ...o, mx: MURO.spesso / 2, mz: MURO.pezzo / 2 } : { ...o, mx: MURO.pezzo / 2, mz: MURO.spesso / 2 })),
-    ...COLONNE.map((c): Ostacolo => ({ f: 'cerchio', x: c.x, z: c.z, r: RAGGIO_COLONNA })), ...SALE[0].ossari.map((c): Ostacolo => ({ f: 'cerchio', x: c.x, z: c.z, r: 1 })), rett(TRONO), ...PORTE.slice(aperte).map(rett),
+    ...COLONNE.map((c): Ostacolo => ({ f: 'cerchio', x: c.x, z: c.z, r: RAGGIO_COLONNA })), ...SALE[0].ossari.map((c): Ostacolo => ({ f: 'cerchio', x: c.x, z: c.z, r: 1 })), rett(TRONO),
+    ...SARCOFAGI.map((s) => rett({ ...s, mx: 1.3, mz: 0.7 })), ...BRACIERI.map((b): Ostacolo => ({ f: 'cerchio', x: b.x, z: b.z, r: RAGGIO_BRACIERE })), ...PORTE.slice(aperte).map(rett),
   ];
 }
 /** In che sala è chi sta a questa quota: 0, 1, 2. */

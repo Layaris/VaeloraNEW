@@ -19,10 +19,10 @@ const FONT = "'Alegreya Sans',Candara,'Segoe UI',sans-serif", DISTANZA_NOMI = 46
 /** chi conta davvero ha sempre nome e livello */ const GRANDI = /elite|capo|boss/;
 interface Scritta { q: Tela; w: number; h: number }
 interface Numero { s: Scritta | null; x: number; y: number; /** dove si ferma salendo */ fine: number; vx: number; vy: number; t: number; durata: number; k: number; /** chi lo riceve: il numero lo segue */ chi: IdEntita; alto: number; tx: number; ty: number; /** i critici hanno il posto riservato */ crit: boolean; /** critici e colpi subiti restano fino in fondo */ conta: boolean; /** quello che perdo io */ subito: boolean; /** accanto al nome: segue il nome, non il corpo */ presso: boolean }
-type Stile = 'normale' | 'critico' | 'dot' | 'cura' | 'subito' | 'mancato';
+type Stile = 'normale' | 'critico' | 'dot' | 'cura' | 'subito' | 'mancato' | 'parato';
 const STILI: Record<Stile, [number, string[], string]> = {
   normale: [23, ['#ffffff', '#ffffff', '#c9d0da'], '#10131a'], critico: [38, ['#fff7c4', '#ffcf3e', '#e07a10'], '#3a1402'], dot: [20, ['#f3d8ff', '#c06aff', '#7a28c8'], '#1c0632'],
-  cura: [23, ['#eaffd4', '#6ee85a', '#1f9a34'], '#06280c'], subito: [25, ['#ffd0c0', '#ff5a40', '#c01c10'], '#2c0402'], mancato: [19, ['#e8e2d4', '#c4bba8', '#a09784'], '#14110e'],
+  cura: [23, ['#eaffd4', '#6ee85a', '#1f9a34'], '#06280c'], subito: [25, ['#ffd0c0', '#ff5a40', '#c01c10'], '#2c0402'], mancato: [19, ['#e8e2d4', '#c4bba8', '#a09784'], '#14110e'], parato: [21, ['#f2fbff', '#a6dcff', '#5aa2d8'], '#061625'],
 };
 
 /** un nome scritto adesso: x, y, largo, alto, di chi */ type Scritto = [number, number, number, number, IdEntita];
@@ -99,8 +99,8 @@ export function creaScritte(cx: Contesto) {
     /** un segno largo g messo in (a, b) copre il nome di qualcun altro? margine: quanto spazio in più si vuole attorno */ copreNomi: (id: IdEntita, a: number, b: number, g: number, margine = -2) => nomiOra.some((r) => r[4] !== id && a - margine < r[0] + r[2] && a + g + margine > r[0] && b - margine < r[1] + r[3] && b + g + margine > r[1]),
     evento(e: Evento) {
       if (e.t !== 'colpo' || !cx.imp.danni) return;
-      const stile: Stile = e.tipo === 'mancato' ? 'mancato' : e.tipo === 'cura' ? 'cura' : e.tipo === 'dot' ? 'dot' : e.a === cx.arch.io ? 'subito' : e.critico ? 'critico' : 'normale';
-      if (inArrivo.length < MASSIMO_NUMERI) inArrivo.push({ a: e.a, stile, fatale: e.vita === 0, testo: stile === 'mancato' ? t('danno.mancato') : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
+      const stile: Stile = e.tipo === 'mancato' ? (e.parato ? 'parato' : 'mancato') : e.tipo === 'cura' ? 'cura' : e.tipo === 'dot' ? 'dot' : e.a === cx.arch.io ? 'subito' : e.critico ? 'critico' : 'normale';
+      if (inArrivo.length < MASSIMO_NUMERI) inArrivo.push({ a: e.a, stile, fatale: e.vita === 0, testo: stile === 'mancato' || stile === 'parato' ? t(`danno.${stile}`) : (stile === 'cura' ? '+' : '') + num(e.pieno ?? e.danno) }); // sul colpo che uccide si mostra quanto valeva intero
       if (e.critico && e.da === cx.arch.io && cx.tocco && cx.imp.vibra) navigator.vibrate?.(18);
     },
     disegna(dt: number, vista: VistaMondo, nascosti: boolean) {

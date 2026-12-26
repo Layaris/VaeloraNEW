@@ -78,7 +78,7 @@ async function avvia() {
   Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; /* 2,6 cm: con più distacco l'ombra non toccava i piedi */
 
   const valle = mondo, viaSuoni: (() => void)[] = []; let rifaiSuoni = () => {};
-  const passaggio = creaPassaggi(viva, { scena, valle: () => valle, altri: [gente], usa: (m) => { mondo = m as typeof mondo; }, qualita, ombre: livello.ombre, raggioOmbre: livello.raggioOmbre, prepara: () => motore.prepara(), cambiata: (dentro) => { for (const f of viaSuoni.splice(0)) f(); if (!dentro) rifaiSuoni(); } });
+  const passaggio = creaPassaggi(viva, { scena, valle: () => valle, altri: [gente], usa: (m) => { mondo = m as typeof mondo; }, qualita, ombre: livello.ombre, raggioOmbre: livello.raggioOmbre, prepara: () => motore.prepara(), dove: (id) => { const c = partita?.regista.attori.get(id); return c ? { x: c.x, z: c.z } : null; }, cambiata: (dentro) => { for (const f of viaSuoni.splice(0)) f(); if (!dentro) rifaiSuoni(); } });
 
   // ------------------------------------------------ stato del proprio personaggio
   const nascita = DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);

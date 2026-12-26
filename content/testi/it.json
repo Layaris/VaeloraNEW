@@ -12,7 +12,7 @@
 "chat":{"scrivi":"Scrivi un messaggio…","a":"A {nome}","a_chi":"Tocca un giocatore e scegli Sussurra, oppure scrivi /w nome messaggio.","mostra":"Mostra in chat","che_mostri":"Che cosa vuoi mostrare?","un_oggetto":"Un oggetto","dove_sono":"Dove sono","mio_gruppo":"Il mio gruppo","mio_mostro":"{nome} (Liv. {n})","tag_posto":"qui","tag_gruppo":"il mio gruppo","posto":"qui: {x}, {z}","gruppo":"gruppo di {nome}, {n} su {su}","vai":"Vai lì","chiedi_entrare":"Chiedi di entrare","altra_mappa":"È in un'altra mappa","quel_posto":"quel posto","nessun_oggetto":"Non hai niente da mostrare."},
 "catena":{"titolo":"Catena","bonus":"+{p} esperienza"},
 "rosa":{"n":"nord","ne":"nord-est","e":"est","se":"sud-est","s":"sud","so":"sud-ovest","o":"ovest","no":"nord-ovest"},
-"danno":{"mancato":"mancato"},
+"danno":{"mancato":"mancato","parato":"parato"},
 "nome":{"livello":"Liv. {n}"},
 "no":"No",
 "aurei":"+{n} aurei",
