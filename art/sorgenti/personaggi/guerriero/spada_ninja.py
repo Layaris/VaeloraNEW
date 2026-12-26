@@ -3,7 +3,7 @@ Una mano sola: la destra porta la spada, la sinistra è vuota, aperta davanti al
 Più lenta e più larga dei pugnali: ogni colpo disegna mezzo cerchio e si porta dietro tutto il corpo. Montante dal basso, fendente che lo rovescia, spaccata dall'alto in affondo, giro intero a lama distesa, falcata che sale e solleva."""
 import math
 import movimenti as mv
-import pugnali as pu
+import pugnali_base as pu
 from movimenti import V, T, norm
 ELSA, LAMA, COPPIA, VUOTA = .0, 0., -1, True
 # secondi disegnati; in gioco si stringono o allungano sull'intervallo vero, 1 / 1,8 = 0,556 s (dati/classi.json). L'istante forte resta 0,40
