@@ -854,7 +854,7 @@ def terna(d, b): d = unita(np.asarray(d, float)); b = np.asarray(b, float); b = 
 def piega(A, T, l1, l2, polo):
     v = T - A; D = np.linalg.norm(v); d = np.clip(D, abs(l1 - l2) * 1.05, (l1 + l2) * .998); u = v / D; a = (l1 * l1 - l2 * l2 + d * d) / (2 * d); p = np.asarray(polo, float); p = unita(p - u * (p @ u)); return A + u * a + p * np.sqrt(max(l1 * l1 - a * a, 0)), A + u * d, D - (l1 + l2)
 E = lambda a: (lambda r: Rz(r[2]) @ Ry(r[1]) @ Rx(r[0]))(np.radians(np.asarray(a, float)))
-SFORO = [0.]
+SFORO = [0.]; SEGUE = [1.]; PERNO = [.109, -.062]   # dove il piede fa perno: punta e tallone
 def slerp(A, B, u):
     R = A.T @ B; c = np.clip((np.trace(R) - 1) / 2, -1, 1); a = np.arccos(c)
     if a < 1e-4: return A
@@ -871,12 +871,12 @@ def posa(q):
     for n, v in (('mantello1', (ve[0] * .45, 0, ve[1] * .5)), ('mantello2', (ve[0] * .55, 0, ve[1] * .8)), ('mantello3', (ve[0] * .40 + ve[1] * .5, 0, ve[1]))): osso(n, E(v))
     for l, s in (('s', 1), ('d', -1)):
         o = lambda n: n + '_' + l; osso(o('clavicola'), E(q.get('C' + l, z))); a, b, c = [o(n) for n in ('omero', 'avambraccio', 'mano')]; osso(a, np.eye(3)); To = W['torace']; T = P['torace'] + To @ (np.array(q['M' + l], float) - x['torace'])
-        l1, l2 = np.linalg.norm(x[b] - x[a]), np.linalg.norm(x[c] - x[b]); g, T, sf = piega(P[a], T, l1, l2, To @ np.array(q.get('K' + l, (s * .5, -.25, -1)), float)); SFORO[0] = max(SFORO[0], sf); W[a] = minima(To @ unita(x[b] - x[a]), g - P[a]) @ To; P[b] = g; av = T - g; W[o('spallaccio')], P[o('spallaccio')] = W[a], P[a]   # le righe basse dello spallaccio seguono il braccio finche' lo scheletro e' intero
+        l1, l2 = np.linalg.norm(x[b] - x[a]), np.linalg.norm(x[c] - x[b]); g, T, sf = piega(P[a], T, l1, l2, To @ np.array(q.get('K' + l, (s * .5, -.25, -1)), float)); SFORO[0] = max(SFORO[0], sf); W[a] = minima(To @ unita(x[b] - x[a]), g - P[a]) @ To; P[b] = g; av = T - g; W[o('spallaccio')], P[o('spallaccio')] = W[a] if SEGUE[0] == 1 else slerp(W[o('clavicola')], W[a], SEGUE[0]), P[a]   # le righe basse dello spallaccio seguono il braccio finche' lo scheletro e' intero
         if s < 0: osso('mantello0', slerp(np.eye(3), W['torace'].T @ W['clavicola_d'], .5))
         L = To @ np.array(q.get('L' + l, (0, 0, 1)), float)
         W[b] = terna(av, L) @ terna(x[c] - x[b], (0, 0, 1)).T; P[c] = T; lama = unita(L); f0 = x[o('dita')] - x[c]; fd = unita(av) - lama * (unita(av) @ lama) * .85; W[c] = terna(lama, fd) @ terna((0, 0, 1) if s > 0 else PRESA @ V(0, 0, 1), f0).T
         cu = q.get('D' + l, 0.); storte = Rx(np.radians(10 * gradino(0, 20, -cu))) if s < 0 else np.eye(3); osso(o('dita'), storte @ Rz(np.radians(cu * s))); osso(o('falangi'), Rz(np.radians((cu * 1.3 + min(cu + 10, 0) * 2.3) * s)))   # D sotto zero = chiude; col pugno le dita girano di traverso, dritte sull'impugnatura
-        a, b, c = [o(n) for n in ('femore', 'tibia', 'piede')]; osso(a, np.eye(3)); f = np.array(q.get('P' + l, (0,) * 5), float); R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, .109 if f[3] > 0 else -.062); perno = V(x[c][0], 0, 0); T = perno + Ry(np.radians(f[4] + s * 8)) @ zo + np.array(f[:3]) + R @ (x[c] - perno - zo)
+        a, b, c = [o(n) for n in ('femore', 'tibia', 'piede')]; osso(a, np.eye(3)); f = np.array(q.get('P' + l, (0,) * 5), float); R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, PERNO[0] if f[3] > 0 else PERNO[1]); perno = V(x[c][0], 0, 0); T = perno + Ry(np.radians(f[4] + s * 8)) @ zo + np.array(f[:3]) + R @ (x[c] - perno - zo)
         l1, l2 = np.linalg.norm(x[b] - x[a]), np.linalg.norm(x[c] - x[b]); av = Ry(np.radians(f[4] + s * 14)) @ np.array(q.get('G' + l, (0, 0, 1)), float); g, T2, sf = piega(P[a], T, l1, l2, av); SFORO[0] = max(SFORO[0], sf); W[a] = terna(g - P[a], av) @ terna(x[b] - x[a], (0, 0, 1)).T; P[b] = g; W[b] = terna(T2 - g, av) @ terna(x[c] - x[b], (0, 0, 1)).T; P[c] = T2; W[c] = R; osso(o('punta'), Rx(np.radians(-max(f[3], 0))))
         co = W['bacino'].T @ W[a]; an = np.degrees(np.arctan2(-co[2, 1] * -1, co[1, 1])); osso(o('faldaA'), E((np.clip(an * .80 - 3, -75 + 40 * np.clip(-q.get('rot', z)[0] / 80, 0, 1), 4), 0, s * 4))); osso(o('faldaP'), E((np.clip(an * .75 + 3, -4, 60), 0, s * 4))); q['_' + l] = an
     av = min(q['_s'], q['_d'], 0); di = max(q['_s'], q['_d'], 0); inc = -q.get('rot', z)[0]
@@ -903,7 +903,7 @@ def fluide(tappe, t):
 
 # ---------------------------------------------------------------- le mosse stanno in mosse_scheletro.py (tappe) e moto_ossa.py (ritardi, pesi appesi, passo zoppo)
 def caviglia(q, l):
-    s = 1 if l == 's' else -1; f = np.array(q.get('P' + l, (0,) * 5), float); a = RIP['piede_' + l]; R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, .109 if f[3] > 0 else -.062); perno = V(a[0], 0, 0); return perno + Ry(np.radians(f[4] + s * 8)) @ zo + f[:3] + R @ (a - perno - zo)
+    s = 1 if l == 's' else -1; f = np.array(q.get('P' + l, (0,) * 5), float); a = RIP['piede_' + l]; R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, PERNO[0] if f[3] > 0 else PERNO[1]); perno = V(a[0], 0, 0); return perno + Ry(np.radians(f[4] + s * 8)) @ zo + f[:3] + R @ (a - perno - zo)
 def altezza(q, piedi, teso=.992):
     """Quota del bacino che tiene la gamba d'appoggio distesa (rapporto `teso`) senza mai farle perdere il terreno."""
     R = E(q.get('rot', (0, 0, 0))); p = np.array(q.get('pos', (0, 0, 0)), float); L = sum(np.linalg.norm(RIP[b] - RIP[a]) for a, b in (('femore_s', 'tibia_s'), ('tibia_s', 'piede_s'))) * teso; y = 9.
@@ -1011,7 +1011,7 @@ CATENE = dict(  # stoffe che pendono: ossa, punta, lato bello, che cosa le sping
     stoffaP=(('stoffaP1', 'stoffaP2', 'stoffaP3', 'stoffaP4'), (0, .420, -.155), -1, [(o + l, RIP[o + l], RIP[f + l], r_, .17) for l in ('_s', '_d') for o, f, r_ in (('femore', 'tibia', .070), ('tibia', 'piede', .060))]),
     mantello=(('mantello1', 'mantello2', 'mantello3', 'mantello4'), (-.010, .850, -.162), -1, [('torace', V(-.04, 1.17, -.035), V(-.04, 1.44, -.035), .108, .16), ('bacino', V(0, .88, -.02), V(0, 1.06, -.02), .134, .18)]),
     lembo=(('lembo',), (-.114, 1.245, .118), 1, [('torace', V(-.08, 1.10, -.035), V(-.08, 1.46, -.035), .1335, .25)]))
-MAX_MANTO, MAX_TELO, PIEGA = 34., 36., np.radians(32)
+MAX_MANTO, MAX_TELO, PIEGA = 34., 36., np.radians(32); MANTI = {'mantello'}; LUCE = [.0, .85, .36]
 def limita(x, xp, Wn, R0, gradi):
     """La stoffa pesa: in piedi non si alza mai oltre l'angolo massimo dalla verticale, a corpo sdraiato resta lungo la schiena; ogni pezzo si piega poco rispetto a quello sopra."""
     n = len(x) - 1; dritto = gradino(-.1, .50, Wn[1, 1]); giu = unita(V(0, -dritto, 0) + .6 * unita(Wn @ (R0[n] - R0[1]))); lim = np.radians(48 + (gradi - 48) * dritto)
@@ -1033,9 +1033,9 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                 for k in range(passi):
                     h = (k + 1) / passi; an = a0 + (a1 - a0) * h; Wn = W0 + (W1 - W0) * h; tt = (f - 1 + h) / 30 + giro * d; v = (x - xp) / dt; va = (a1 - a0) * 30
                     vento = V(.25 * np.sin(tt * 2 * np.pi / d * (2 if ciclo else 1)) + aria[1], 0, -aria[0] - (.15 * np.sin(tt * 2 * np.pi / d * (3 if ciclo else 2) + 1)))
-                    acc = V(0, -9.8 if nome != 'mantello' else -14., 0) - 1.15 * (v - vento) - 4.2 * (v - va); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome == 'mantello' else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, (5 if nome != 'mantello' else 3.2) / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
-                    dr = unita(Wn @ (R0[1] - R0[0])); x[1] += (an + dr * L[0] - x[1]) * (.018 if nome != 'mantello' else .003)   # la cintura lo tiene un poco
-                    for i in range(2, n + 1): x[i] += (x[i - 1] + unita(x[i - 1] - x[i - 2]) * L[i - 1] - x[i]) * (.045 if nome != 'mantello' else .006)   # stoffa un poco rigida
+                    acc = V(0, -9.8 if nome not in MANTI else -14., 0) - 1.15 * (v - vento) - 4.2 * (v - va); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome in MANTI else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, (5 if nome not in MANTI else 3.2) / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
+                    dr = unita(Wn @ (R0[1] - R0[0])); x[1] += (an + dr * L[0] - x[1]) * (.018 if nome not in MANTI else .003)   # la cintura lo tiene un poco
+                    for i in range(2, n + 1): x[i] += (x[i - 1] + unita(x[i - 1] - x[i - 2]) * L[i - 1] - x[i]) * (.045 if nome not in MANTI else .006)   # stoffa un poco rigida
                     for _ in range(5):
                         x[0] = an
                         for i in range(1, n + 1):
@@ -1051,7 +1051,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                                 if -.02 < q < l + .02:
                                     co = w @ S_; lat = np.linalg.norm(w - as_ * q - S_ * co)
                                     if lat < la and co < ra: li = ra * np.sqrt(1 - (max(lat - la * .55, 0) / (la * .45)) ** 2) if ra < .2 else ra; sp = S_ * np.clip(li - co, 0, .010) * (1 if S_[1] > -.45 or x[i][1] > .14 else 0); x[i] = x[i] + sp; xp[i] = xp[i] + sp * .92   # spinge senza lanciare
-                        if nome == 'mantello': limita(x, xp, Wn, R0, MAX_MANTO)
+                        if nome in MANTI: limita(x, xp, Wn, R0, MAX_MANTO)
                         for i in range(1, n + 1):
                             if x[i][1] < .024: x[i][1] = .024; xp[i][[0, 2]] += (x[i] - xp[i])[[0, 2]] * .5   # sul terreno striscia
                 reg.append(x.copy())
@@ -1067,9 +1067,9 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                 la = unita(l2); prima[o] = la; W[o] = terna(dd, la) @ terna(R0[i + 1] - R0[i], (1, 0, 0)).T; P[o] = dove; dove = dove + W[o] @ (R0[i + 1] - R0[i])
     return stato
 ARIA = {'cammina': VP, 'corre': VC}
-def cuoci_anim(fps=30):
+def cuoci_anim(fps=30, libere=None):
     R = {}; ST = {}
-    for n, (d, f) in {**{k: (d, (lambda f: lambda t: posa(f(t)))(f)) for k, (d, f) in ANIM.items()}, 'morte': (DMORTE, morte), 'rialza': (3.15, rialza)}.items():
+    for n, (d, f) in {**{k: (d, (lambda f: lambda t: posa(f(t)))(f)) for k, (d, f) in ANIM.items()}, **({'morte': (DMORTE, morte), 'rialza': (3.15, rialza)} if libere is None else libere)}.items():
         SFORO[0] = -9; N = round(d * fps); t = np.linspace(0, d, N + 1); lib = n in ('morte', 'rialza'); PP, QQ, basso = [], [], 9.; pose = [f(0. if n in CICLI and x == d else x) for x in t]
         if n == 'caduto':   # il punto piu' basso non entra mai nel terreno
             for P, W in pose:
@@ -1127,7 +1127,7 @@ def freccia(D, base):
     F = np.array(F); P = np.array(P); k = np.repeat([0, 1, 2], [n0, n1 - n0, len(F) - n1]); p = P[F].reshape(-1, 3); f = np.arange(len(p)).reshape(-1, 3); return dict(P=p, N=Q.normali(p, f), uv=np.zeros((len(p), 2)), F=f, C=np.repeat(np.array([V(.17, .085, .035), V(.20, .20, .21), V(.40, .035, .02)])[k], 3, 0))
 
 # ---------------------------------------------------------------- file .glb (corpo con ossa + accessori come nodi separati)
-def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
+def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra, nome_='scheletro'):
     from PIL import Image
     buf = bytearray(); viste, acc = [], []; f32 = lambda a: np.ascontiguousarray(a, np.float32)
     def vista(b, tgt=None):
@@ -1146,17 +1146,18 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
         return dict(attributes=at, indices=A(np.ascontiguousarray(g['F'].ravel(), np.uint32), 'SCALAR', 5125, 34963), material=mat)
     tx = lambda i: dict(index=i); pbr = lambda b, me: dict(baseColorTexture=tx(b), metallicRoughnessTexture=tx(b + 2), metallicFactor=me, roughnessFactor=1)
     mats = [dict(name='corpo', normalTexture=tx(1), occlusionTexture=tx(2), pbrMetallicRoughness=pbr(0, 0)), dict(name='stoffa', alphaMode='MASK', alphaCutoff=.45, doubleSided=True, normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 0)),
-            dict(name='bagliore', alphaMode='BLEND', doubleSided=False, emissiveFactor=[.0, .85, .36], extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.8, 3.0, 3.2)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
-    no = len(OSSA); nodi = [dict(name=n, translation=(x - (RIP[p] if p else 0)).tolist()) for n, p, x in OSSA]; mesh = [dict(name='scheletro', primitives=[prim(parti[0], 0), prim(parti[1], 2)])]
+            dict(name='bagliore', alphaMode='BLEND', doubleSided=False, emissiveFactor=LUCE, extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=(2.8, 3.0, 3.2)[int(extra['livello'])])), pbrMetallicRoughness=dict(baseColorFactor=[0, 0, 0, 1], metallicFactor=0, roughnessFactor=1)), dict(name='armatura', normalTexture=tx(4), occlusionTexture=tx(5), pbrMetallicRoughness=pbr(3, 1)), dict(name='corda_freccia', pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=.75))]
+    no = len(OSSA); nodi = [dict(name=n, translation=(x - (RIP[p] if p else 0)).tolist()) for n, p, x in OSSA]; mesh = [dict(name=nome_, primitives=[prim(parti[0], 0), prim(parti[1], 2)])]
     for i, (n, p, _) in enumerate(OSSA):
         if p: nodi[IX[p]].setdefault('children', []).append(i)
-    nodi += [dict(name='scheletro_corpo', mesh=0, skin=0), dict(name='scheletro', children=[0, no], extras=extra)]
+    nodi += [dict(name=nome_ + '_corpo', mesh=0, skin=0), dict(name=nome_, children=[0, no], extras=extra)]
     for nome, L in vestiti.items(): mesh.append(dict(name=nome[4:] + '_forma', primitives=[prim(g, m) for g, m in L])); nodi[no + 1]['children'].append(len(nodi)); nodi.append(dict(name=nome, mesh=len(mesh) - 1, skin=0, extras=dict(accessorio=True)))   # pezzi vestiti: stesse ossa, si accendono per nome
     for nome, osso, g in accessori_: g = {**g, 'P': g['P'] - RIP[osso]}; mesh.append(dict(name=nome[4:] + '_forma', primitives=[prim(g, 3, False)])); nodi[IX[osso]].setdefault('children', []).append(len(nodi)); nodi.append(dict(name=nome, mesh=len(mesh) - 1, extras=dict(accessorio=True)))
-    base, D, tt, tesa, vista_f = tiro_arco(); padre = next(i for i, n in enumerate(nodi) if n['name'] == 'acc_arco'); co, fr = corda_arco(base), freccia(D, base)   # corda (forma 'tesa') e freccia, figli dell'arco
-    co['C'] = np.tile(V(.58, .50, .36), (len(co['P']), 1)); pc = prim({**co, 'P': co['P'] - RIP['mano_s']}, 4, False); sp = np.zeros_like(co['P']); sp[3:6] = D; pc['targets'] = [dict(POSITION=A(f32(sp), 'VEC3', 5126, 34962, True))]
-    mesh += [dict(name='arco_corda', primitives=[pc], weights=[0.], extras=dict(targetNames=['tesa'])), dict(name='arco_freccia', primitives=[prim(fr, 4, False)])]; nc = len(nodi); nodi[padre]['children'] = [nc, nc + 1]
-    nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3, children=[nc + 2]), dict(name='arco_freccia_forma', mesh=len(mesh) - 1)]   # la forma sta in un nodo suo: la compressione cambia scala a chi ha la forma e l'animazione gliela riscriverebbe
+    if any(a[0] == 'acc_arco' for a in accessori_):
+        base, D, tt, tesa, vista_f = tiro_arco(); padre = next(i for i, n in enumerate(nodi) if n['name'] == 'acc_arco'); co, fr = corda_arco(base), freccia(D, base)   # corda (forma 'tesa') e freccia, figli dell'arco
+        co['C'] = np.tile(V(.58, .50, .36), (len(co['P']), 1)); pc = prim({**co, 'P': co['P'] - RIP['mano_s']}, 4, False); sp = np.zeros_like(co['P']); sp[3:6] = D; pc['targets'] = [dict(POSITION=A(f32(sp), 'VEC3', 5126, 34962, True))]
+        mesh += [dict(name='arco_corda', primitives=[pc], weights=[0.], extras=dict(targetNames=['tesa'])), dict(name='arco_freccia', primitives=[prim(fr, 4, False)])]; nc = len(nodi); nodi[padre]['children'] = [nc, nc + 1]
+        nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3, children=[nc + 2]), dict(name='arco_freccia_forma', mesh=len(mesh) - 1)]   # la forma sta in un nodo suo: la compressione cambia scala a chi ha la forma e l'animazione gliela riscriverebbe
     ims, txs = [], []
     for n, im in texture: b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); ims.append(dict(name=n, mimeType='image/png', bufferView=vista(b.getvalue()))); txs.append(dict(source=len(ims) - 1, sampler=0))
     inv = np.tile(np.eye(4), (no, 1, 1)); inv[:, 3, :3] = [-o[2] for o in OSSA]; an = []
@@ -1168,7 +1169,7 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra):
             ti = A(tt, 'SCALAR', 5126, None, True); k = np.maximum(vista_f, .001)[:, None] * np.ones(3)
             for nodo_, via, dati, tp in ((nc, 'weights', tesa, 'SCALAR'), (nc + 1, 'translation', base - RIP['mano_s'] + D * np.maximum(tesa, 0)[:, None], 'VEC3'), (nc + 1, 'scale', k, 'VEC3')): ch.append(dict(sampler=len(s), target=dict(node=nodo_, path=via))); s.append(dict(input=ti, output=A(f32(dati), tp, 5126), interpolation='STEP' if via == 'scale' else 'LINEAR'))
         an.append(dict(name=n, samplers=s, channels=ch))
-    j = dict(extensionsUsed=['KHR_materials_emissive_strength'], asset=dict(version='2.0', generator='Vaelora art/sorgenti/mostri/scheletro.py'), scene=0, scenes=[dict(nodes=[no + 1])], nodes=nodi, meshes=mesh, materials=mats, skins=[dict(joints=list(range(no)), skeleton=0, inverseBindMatrices=A(f32(inv.reshape(no, 16)), 'MAT4', 5126))], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=txs, images=ims, accessors=acc, bufferViews=viste)
+    j = dict(extensionsUsed=['KHR_materials_emissive_strength'], asset=dict(version='2.0', generator=f'Vaelora art/sorgenti/mostri/{"scheletro" if nome_ == "scheletro" else "re_sepolto"}.py'), scene=0, scenes=[dict(nodes=[no + 1])], nodes=nodi, meshes=mesh, materials=mats, skins=[dict(joints=list(range(no)), skeleton=0, inverseBindMatrices=A(f32(inv.reshape(no, 16)), 'MAT4', 5126))], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], textures=txs, images=ims, accessors=acc, bufferViews=viste)
     if an: j['animations'] = an
     while len(buf) % 4: buf.append(0)
     j['buffers'] = [dict(byteLength=len(buf))]; js = json.dumps(j).encode(); js += b' ' * (-len(js) % 4); open(percorso, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(buf)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(buf), b'BIN\0') + buf)
