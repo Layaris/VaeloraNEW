@@ -103,7 +103,7 @@ export const compagnia: Costruttore = (cx, f, dati) => {
   /** scrivere un nome, o scegliere tra chi è qui vicino e non ha già una Compagnia */
   function chiama(azione: 'firma' | 'invita', testo: string) {
     const n = campo('', 16, t(azione === 'firma' ? 'compagnia.firma_nome' : 'compagnia.invita_nome')), va = () => { const nome = n.value.trim(); if (!nome) return n.focus(); n.value = ''; manda(cx, azione, { nome }); }; invio(n, va); const io = cx.arch.enti.get(cx.arch.io);
-    const vicini = [...cx.arch.enti.values()].filter((e) => e.e.tipo === 'giocatore' && e.e.id !== cx.arch.io && !e.e.compagnia && !cx.arch.compagnia?.carta?.firme.includes(e.e.nome) && (!e.e.regno || e.e.regno === st().regno)).sort((a, b) => (io ? Math.hypot(a.x - io.x, a.z - io.z) - Math.hypot(b.x - io.x, b.z - io.z) : 0)).slice(0, 4);
+    const vicini = [...cx.arch.enti.values()].filter((e) => e.e.tipo === 'giocatore' && e.e.id !== cx.arch.io && !e.e.compagnia && !cx.arch.compagnia?.carta?.firme.includes(e.e.nome) && /* chi è appena entrato può non avere ancora la sigla sopra il nome */ !(noi() && dett?.membri.some((x) => x.nome === e.e.nome)) && (!e.e.regno || e.e.regno === st().regno)).sort((a, b) => (io ? Math.hypot(a.x - io.x, a.z - io.z) - Math.hypot(b.x - io.x, b.z - io.z) : 0)).slice(0, 4);
     return [el('div', 'chiama', n, bottone(t(testo), va, 'forte')), vicini.length ? el('div', 'vicini-c qui-v', el('small', '', t('compagnia.firma_vicini')), ...vicini.map((e) => bottone(e.e.nome, () => manda(cx, azione, { nome: e.e.nome }), 'piccolo'))) : null];
   }
   function carta() {

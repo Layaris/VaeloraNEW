@@ -134,7 +134,7 @@ export function creaScritte(cx: Contesto) {
         const fila: [number, number, number, IdEntita, Ente][] = [];
         for (const [id, n] of cx.arch.enti) {
           if (id === cx.arch.io || (n.azione === 'morto' && n.e.tipo !== 'giocatore')) continue; const m = Math.hypot(n.x - io.x, n.z - io.z); if (m > DISTANZA_NOMI && id !== vista.bersaglio) continue;
-          const p = vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 ? p.distanza - 1000 : p.distanza - (accesi.has(id) || persone.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
+          const p = vista.sulloSchermo(id, sopraTesta(n.e)); if (p) fila.push([id === vista.bersaglio ? -2000 : /* chi può colpirmi si legge prima dei mostri */ n.e.tipo === 'giocatore' && pericoloso(n.e) ? p.distanza - 1100 : cx.arch.ora - n.colpitoA < 6 || /* in piazza il mio gruppo prende posto prima degli sconosciuti */ (piazza && n.e.tipo === 'giocatore' && delGruppo(n.e)) ? p.distanza - 1000 : p.distanza - (accesi.has(id) || persone.has(id) ? 1.5 : 0), p.x, p.y, id, n]);
         }
         { let q = 0; for (const f of fila) if (f[4].e.tipo === 'giocatore' && f[1] > 0 && f[1] < W && f[2] > 0 && f[2] < H) q++; piazza = q > (piazza ? RIGA_SOLA - 2 : RIGA_SOLA); }
         const ego = cx.imp.mioNome && cimaIo ? cx.arch.enti.get(cx.arch.io) : undefined;
