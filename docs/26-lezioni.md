@@ -356,3 +356,5 @@ Formato da usare:
 - Il peso si misura contando i byte veri: contando i nomi dei file, quelli scaricati due volte non si vedono (26/12/2026).
 - Una classe corta come `io` o `mostra` esiste già nel foglio comune: nelle finestre nuove usa nomi propri, e guarda la foto prima di fidarti (26/12/2026).
 - Il limite era controllato quando si manda l'invito, non quando si accetta: ogni limite si ricontrolla nel momento in cui la cosa succede, con una prova a inviti già aperti (26/12/2026).
+- Una luce dentro un corpo si fa con gusci deboli uno dentro l'altro: è morbida da ogni lato. I dischi piatti mostrano il bordo (26/12/2026).
+- Prima di correggere un colore visto nella scena di prova, guardarlo nel gioco: può essere colpa del faro di prova (26/12/2026).
