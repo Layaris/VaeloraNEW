@@ -25,6 +25,10 @@ describe('Pietre Mistiche', () => {
     b.avanza(1); expect(b.m.entita.has(p.id)).toBe(false);
   });
 
+  it('annuncio e caduta dicono quale Pietra è: chi guarda la vede cadere con il suo aspetto', () => {
+    for (const id of PIETRE.keys()) { const b = banco(); b.giocatore(0, 1, 5); cade(b, id); expect(b.tipo('pietra').filter((x) => x.fase === 'annuncio' || x.fase === 'cade').map((x) => x.modello)).toEqual([id, id]); }
+  });
+
   it('la vita cresce del 35% per ogni giocatore in più e la proporzione resta', () => {
     const b = banco(), l = Array.from({ length: 4 }, (_, i) => b.giocatore(8 + i, 0, 10, 'P' + i)), p = cade(b, 'zanna'), base = p.vitaMax;
     colpisci(b, l[0]!, p, base * 0.05); const q = p.vita / p.vitaMax;
