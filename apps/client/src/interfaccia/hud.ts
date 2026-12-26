@@ -15,7 +15,7 @@ import { daPrendere, portami, titoloMissione, VERDE } from './finestre/missioni.
 import { daSeguire, guidaCaccia, mancaPerIlGrado, parlaPer, passoAdesso, trovato, vaiACaccia, vaiAlPasso, vocePasso } from './finestre/storia.ts';
 import { cripta as SALE_SOTTO } from '@vaelora/mappe';
 import { capoMostrato, inCripta } from './finestre/cripta.ts';
-import { fuoriValle, segnaGuerra } from './finestre/guerra.ts';
+import { fuoriValle, inGuerra, PIETRA_GUERRA, segnaGuerra } from './finestre/guerra.ts';
 import { avversario } from '../guerra/squadra.ts';
 import { creaPremi, puoTornare } from './premi.ts';
 import { nomeTasto } from './impostazioni.ts';
@@ -167,12 +167,12 @@ export function creaHud(cx: Contesto) {
         case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t(cx.tocco ? 'diario.esp_breve' : 'diario.esp', { n: num(e.quanta) }), '#c9e8ff', e.bonusGruppo > 0 ? `(${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''); break;
         case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;
         case 'pietra': {
-          const p = [...PIETRE.values()].find((q) => q.livello === e.livello), nome = p ? tr(p.nome) : t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });
+          const p = [...PIETRE.values()].find((q) => q.livello === e.livello), campo = inGuerra(cx), /* nella guerra la Pietra è una sola, di qualunque livello: si chiama come nelle regole e sopra di lei */ nome = campo ? tr(PIETRA_GUERRA) : p ? tr(p.nome) : t('pietra.nome'), mio = arch.enti.get(arch.io), dx = e.x - (mio?.x ?? 0), dz = e.z - (mio?.z ?? 0), dove = t('pietra.dove', { m: num(Math.hypot(dx, dz)), dir: direzione(dx, dz) });
           // chi è appena arrivato non ha ancora niente da fare con una Pietra: se cade lontano non gli copre lo schermo. La prima volta una riga dice che cos'è, poi basta: sulla mappa si vede lo stesso
           if ((arch.stato?.livello ?? 99) < Math.min(PRIMA_PIETRA, e.livello) && Math.hypot(dx, dz) > PIETRA_VICINA) { if (e.fase === 'annuncio' && !pietraSpiegata) { pietraSpiegata = true; avviso(t('pietra.spiega', { n: PRIMA_PIETRA })); } break; }
           if (e.fase === 'annuncio' && e.livello - (arch.stato?.livello ?? 99) >= TROPPO_FORTE && Math.hypot(dx, dz) <= PIETRA_VICINA) avviso(t('pietra.forte', { n: e.livello }), 'cattivo'); // i suoi mostri assalgono chi è vicino anche se non l'ha toccata
           if (e.fase === 'annuncio' || e.fase === 'cade') { const n = grande('pietra', nome, '', Math.max(3, (e.tra ?? 3) + 0.4)), testo = (s: number) => `${s > 0 ? t(s === 1 ? 'pietra.cade_uno' : 'pietra.cade', { s }) : t('pietra.caduta')} · ${dove}`; conto = { tra: arch.ora + (e.tra ?? 0), testo, n }; n.textContent = testo(Math.ceil(e.tra ?? 0)); if (e.fase === 'annuncio') riga('sistema', '', `${nome} (${t('nome.livello', { n: e.livello })}): ${dove}`); }
-          else if (e.fase === 'ondata') { if (e.ondata !== 0) avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); }   /* la 0 sono i mostri arrivati con la Pietra */  else if (e.fase === 'rotta') grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
+          else if (e.fase === 'ondata') { if (e.ondata !== 0) avviso(t('pietra.ondata', { n: e.ondata ?? 1 }), 'cattivo'); }   /* la 0 sono i mostri arrivati con la Pietra */  else if (e.fase === 'rotta' && !campo /* lì lo dice l'avviso, con la squadra e i punti */) grande('pietra rotta', t('pietra.rotta'), nome, 3.5); break;
         }
         case 'gesto': { const s = rigaGesto(cx, e); if (s) riga('vicini', '', s); break; }
         case 'annuncio': { if (CAMBIA_SALA.has(e.chiave)) { coda.length = 0; avvisoFino = 0; avvisi.replaceChildren(); avvisi.dataset.s = ''; } const q = e.valori, v = q && Object.fromEntries(Object.entries(q).map(([k, v]) => [k, typeof v === 'string' ? tr(v) : v])); if (v && q.id) v.cosa = nomeOggetto({ id: String(q.id), piu: +(q.piu ?? 0) }) + (+q.quanti! > 1 ? ` (${q.quanti})` : ''); const s = t(e.chiave, v); if (haTesto(e.chiave)) { const prima = ultimaChat; if (!DELLA_CADUTA.has(e.chiave)) avviso(s, BRUTTI.has(e.chiave) ? 'cattivo' : e.chiave === 'oggetto_vinto' ? 'buono' : undefined); riga('sistema', '', s); if (cx.tocco && inCripta(cx)) { righe.lastElementChild?.classList.add('gia-detta'); ultimaChat = prima; } } break; }

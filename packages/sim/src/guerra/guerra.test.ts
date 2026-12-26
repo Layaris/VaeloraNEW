@@ -173,6 +173,26 @@ describe('la fine e la linea', () => {
     // chi un compagno ha già rialzato, e chi era in piedi, rientra in piedi
     const { p, f, o } = campo(2, 2); uccidi(p, f[0]!, o[0]!); p.sim.mondo.s.giocatore.inPiedi(o[0]!); expect(entra(p, 'Oa', p.sim.esci(o[0]!.id)!).morto).toBe(false); expect(entra(p, 'Ob', p.sim.esci(o[1]!.id)!).morto).toBe(false);
   });
+  it('campo caduto a battaglia iniziata: il primo che rientra da a terra si rialza con la sua ondata; in piedi resta com\'era, e con la fiaccola in mano non la porta per sempre', () => {
+    const riacceso = (s: Salvataggio, nome: string) => { const q = apri(MAPPA_TORRI, SERA + 100), e = entra(q, nome, s); return { q, e }; };
+    { // a terra
+      const { p, f, o } = campo(2, 2); uccidi(p, f[0]!, o[0]!); const s = p.sim.salva(o[0]!.id)!; bigliettoGuerra(s)!.rialza = SERA + 112; const { q, e } = riacceso(s, 'Oa'); expect(e.morto).toBe(true); expect(e.vita).toBe(0); q.vai(1.1); expect(stato(q).fase).toBe('battaglia'); expect(e.morto).toBe(true); expect(e.vita).toBe(0);
+      const s2 = q.sim.salva(e.id)!; expect(bigliettoGuerra(s2)!.rialza).toBeGreaterThan(q.sim.mondo.adesso()); const onda = stato(q).rientro[1]; q.vai(onda - q.sim.mondo.ora - 0.2); expect(e.morto).toBe(true); q.vai(0.4); expect(e.morto).toBe(false); expect(e.vita).toBeGreaterThan(0); expect(Math.hypot(e.x - L.BASI[1].x, e.z)).toBeLessThan(L.BASI[1].raggio); expect(bigliettoGuerra(q.sim.salva(e.id)!)!.rialza).toBeUndefined();
+    }
+    { // a terra, ma la sua ondata è già passata: in piedi
+      const { p, f, o } = campo(2, 2); uccidi(p, f[0]!, o[0]!); const s = p.sim.salva(o[0]!.id)!; bigliettoGuerra(s)!.rialza = SERA + 90; const { q, e } = riacceso(s, 'Oa'); q.vai(0.1); expect(e.morto).toBe(false); expect(e.vita).toBeGreaterThan(0);
+    }
+    { // in piedi e ferito: la battaglia è già cominciata, la vita non si riempie
+      const { p, o } = campo(2, 2), c = o[0]!; c.vita = c.g!.stato.vita = Math.round(c.vitaMax / 2); const s = p.sim.salva(c.id)!, { q, e } = riacceso(s, 'Oa'); expect(e.morto).toBe(false); expect(e.vita).toBeLessThan(e.vitaMax * 0.6); q.vai(1.1); expect(e.morto).toBe(false);
+    }
+    { // prima dell'inizio vero si è sempre in piedi e con la vita piena, anche se si era a terra
+      const { p, f, o } = campo(2, 2); uccidi(p, f[0]!, o[0]!); const s = p.sim.salva(o[0]!.id)!, q = apri(MAPPA_TORRI, SERA - 20), e = entra(q, 'Oa', s); expect(e.morto).toBe(false); expect(e.vita).toBe(e.vitaMax);
+    }
+    { // con la fiaccola in mano: torna al braciere, che è acceso, e si può riprendere
+      const { p, f } = campo(2, 2), a = f[0]!, b = L.BASI[0].fiaccola; metti(a, b.x + 1, b.z); cmd(p, a, 'fiaccola', 'k'); p.vai(0.1); expect(a.effetti.some((x) => x.id === 'fiaccola')).toBe(true); const s = p.sim.salva(a.id)!, { q, e } = riacceso(s, 'Fa'); q.vai(1.1);
+      expect(e.morto).toBe(false); expect(e.effetti.some((x) => x.id === 'fiaccola')).toBe(false); expect(stato(q).fiaccole[0]).toMatchObject({ accesa: true }); metti(e, b.x + 1, b.z); cmd(q, e, 'fiaccola', 'k2'); q.vai(0.1); expect(e.effetti.some((x) => x.id === 'fiaccola')).toBe(true); metti(e, GUADO.x, GUADO.z + 3); q.vai(0.1); expect(fatti(q, 'fiaccola')).toHaveLength(1);
+    }
+  });
   it('chi arriva senza squadra va in quella con meno gente', () => { const { p } = campo(3, 1), e = entra(p, 'Nuovo', salvatoGuerra('via_arco', 20, 'Nuovo', { id: '1', inizio: SERA })); expect(e.squadra).toBe(1); });
   it('due guerre con lo stesso seme finiscono uguali, e due squadre finte pari giocano davvero', () => {
     const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(120, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);
