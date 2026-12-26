@@ -9,6 +9,7 @@ import { caricaLavori } from '../personaggi/lavori.ts';
 import { uniformi } from '../mondo/materiali.ts';
 import { vestiRegno } from '../personaggi/regno.ts';
 import { lascia, scorta, trattieni, vuotaScorte } from '../grafica/carica.ts';
+import { dopo } from '../grafica/dopo.ts';
 import { armaturaFine, bagaglio, fineDi } from './bagaglio.ts';
 import { creaAccampamento, type Accampamento } from './accampamento.ts';
 import type { Corpi } from './corpi.ts';
@@ -106,7 +107,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
       const siede = async (i: number) => {
         const c = chi[i]!, solo = i > 0; // il primo è chi ha giocato per ultimo: serve intero, tanto di solito si entra con lui. Degli altri arriva solo la forma leggera, e la fine quando li si sceglie
         if (solo) { await scorta([...bagaglio(c.classe, c.corpo, c.aspetto?.arma, c.aspetto?.armatura), LAVORI], via).catch((e) => { if (!via.aborted) console.warn('fuoco', e); }); if (!qui()) return; }
-        const fini = solo && motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
+        const fini = motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
         if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
         const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = i > 2, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
         if (!su) corpo.gesto?.('ceppo'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
@@ -125,7 +126,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
     },
     pausa(si) { fermo = si; tempi.length = 0; },
     libera(tieni) {
-      if (!vivo) return; vivo = false; cancelAnimationFrame(volta); smetti.abort(); rifinisce?.ferma.abort(); vuotaScorte(); eroi.forEach((e) => { if (tieni?.classe === e.chi.classe && tieni.corpo === e.chi.corpo) e.fini.forEach(lascia); else rimanda(e); }); if (tieni) void corpi.carica(tieni.classe, tieni.corpo); const via = new Set<THREE.BufferGeometry | THREE.Texture>(), resta = new Set<unknown>(); motore.scala = scala; if (alleggerito) motore.misura();
+      if (!vivo) return; vivo = false; cancelAnimationFrame(volta); smetti.abort(); rifinisce?.ferma.abort(); vuotaScorte(); eroi.forEach((e) => { if (tieni?.classe === e.chi.classe && tieni.corpo === e.chi.corpo) { const { fini } = e; if (fini.length) dopo(async () => { fini.forEach(lascia); }); /* anche la sua forma da vicino arriva a gioco avviato */ } else rimanda(e); }); if (tieni) void corpi.carica(tieni.classe, tieni.corpo); const via = new Set<THREE.BufferGeometry | THREE.Texture>(), resta = new Set<unknown>(); motore.scala = scala; if (alleggerito) motore.misura();
       // i corpi di chi non gioca adesso lasciano la scheda video; se poi si incontrano nel mondo tornano da soli
       eroi.forEach((e) => { const suo = tieni?.classe === e.chi.classe && tieni.corpo === e.chi.corpo; e.corpo.radice.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; const s = suo ? resta : via; s.add(m.geometry); const w = m.material as THREE.MeshStandardMaterial; for (const x of [w.map, w.normalMap, w.roughnessMap, w.metalnessMap, w.aoMap, w.emissiveMap]) if (x) s.add(x); }); });
       eroi.forEach(togli); eroi = []; liberi = []; for (const x of via) if (!resta.has(x)) x.dispose(); potenziamenti.libera(); campo.libera(); scena.environment = null; scena.clear(); r.renderLists.dispose();
