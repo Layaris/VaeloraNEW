@@ -419,3 +419,7 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 ## Dal terzo giro della parte B (26/12): predoni e bruti
 - Il mantello di Ramiro usa 35 ossa nel modello `predone_b`, da `manto00` a `manto46`, animate nelle mosse: non spostarle dal codice. In predoni, bruti, Nerina e Gobbo `fermo` dura 18-21 secondi e contiene più gesti, diversi fra modello e gemello `_b`.
 - **Richiesta alla parte A** (`creatura.ts`, riga 78, non provata): `c.mixer.update(Math.random() * (c.clip.get('fermo')?.getClip().duration ?? 3))` al posto di `* 3`, così un gruppo appena nato non è tutto nella stessa posa.
+
+## Dal terzo giro della parte B (26/12): scelta dei personaggi attorno al fuoco
+- `Motore.prepara` e `Motore.disegna` accettano scena e camera, facoltative. In `main.ts` i `Corpi` nascono prima del mondo. L'elenco del conto manda in più `aspetto`, `coperto` e `fama`: client e server si pubblicano insieme.
+- **Richieste alla parte A**: (1) `personaggi/vesti.ts`, `caricaPesante(vicino)`: poter chiedere dopo la forma fine dell'armatura, così al fuoco si scaricano solo le forme leggere (circa 6 MB in meno). (2) `Personaggio.cambia()`: quando arriva l'arma il corpo seduto si rialza. (3) Una posa seduta su un ceppo, con l'arma appoggiata accanto.

@@ -335,3 +335,7 @@ Formato da usare:
 - Gli spallacci del Re erano belli a riposo e si aprivano con le braccia alzate: ogni armatura si fotografa anche nella posa più estrema delle sue mosse, prima di rifinire i materiali.
 - Un movimento rifatto si guarda in piccolo accanto al vecchio: se non si vede la differenza, non è rifatto.
 - Un mantello si approva solo dopo averlo visto anche in corsa, attacco e caduta. Ogni ritocco a cappucci e mantelline si guarda anche da dietro e dall'alto, sull'ultimo modello.
+
+## Schermata attorno al fuoco, 26/12 (parte B, terzo giro)
+- Il fumo e il fuoco non devono passare davanti al viso di chi si sceglie.
+- Il peso va misurato anche entrando in rete, non solo nel gioco locale.
