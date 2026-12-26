@@ -27,6 +27,10 @@ test('dalla prima alla decima caccia: si parte dal Capitano, si arriva dal branc
 test('si arriva davanti a ogni persona del Borgo, da dove si nasce', () => {
   expect(mappa.png.filter((p) => Math.hypot(p.x, p.z) < 60).map((p) => [p.id, cammina(mappa.nascita, p)] as const).filter(([, v]) => v.arriva > 4.2).map(([id]) => id)).toEqual([]);
 }, 30000);
+test('anche da un angolo stretto si trova l\'uscita: dalla fucina del Fabbro al Mercante e al Capitano', () => {
+  const fermi: string[] = []; for (const [x, z] of [[-13, -1.4], [-13.6, -1.5], [-12, -1.6], [-12.5, 1]] as const) for (const id of ['mercante_generale', 'capitano', 'fabbro']) { const p = mappa.png.find((q) => q.id === id)!, v = cammina({ x, z }, p); if (v.arriva > 4.2) fermi.push(`da (${x}, ${z}) a ${id}: mancano ${v.arriva.toFixed(0)} m`); }
+  expect(fermi).toEqual([]);
+}, 30000);
 test('chi prende i comandi interrompe la strada; un viaggio la cancella', () => {
   const detti: AzioneGioco[] = [], s = creaStrada((a) => detti.push(a), () => mappa); s.ogni(0.1, { x: 15, z: -66 }); s.va(qui.x, qui.z); expect(s.attiva).toBe(true); expect(detti.length).toBe(1); s.ferma(); expect(s.attiva).toBe(false); expect(detti.at(-1)).toEqual({ a: 'vai', x: 15, z: -66 }); s.ferma(); expect(detti.length).toBe(2);
   s.va(qui.x, qui.z); s.ogni(0.1, { x: 200, z: 200 }); expect(s.attiva).toBe(false);

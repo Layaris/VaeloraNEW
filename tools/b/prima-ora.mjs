@@ -25,7 +25,7 @@ async function gioca(classe) {
   const dorme = (ms) => p.waitForTimeout(ms), t0 = Date.now(), ora = () => (Date.now() - t0) / 1000, diario = [], conto = { morti: 0, bare: 0, vuoti: 0, attesaVuota: 0, pozioni: 0, uccisi: 0 }, salite = [], fatti = new Set();
   const segna = (tipo, testo) => { diario.push({ t: Math.round(ora()), tipo, testo }); console.log(`${classe.slice(0, 4)} ${String(Math.floor(ora() / 60)).padStart(2)}:${String(Math.floor(ora() % 60)).padStart(2, '0')} ${tipo.padEnd(9)} ${testo}`); };
   const foto = async (n) => { if (fatti.has(n)) return; fatti.add(n); await p.screenshot({ path: `${cartella}/${classe}-${tocco ? 'tocco' : 'pc'}-${String(++scatti).padStart(2, '0')}-${n}.png` }).catch(() => {}); };
-  const V = () => p.evaluate(sguardo, VEDE), premi = async (sel, opz = {}) => { const l = p.locator(sel).first(); try { if (tocco) await l.tap({ timeout: 6000 }); else await l.click({ timeout: 6000, ...opz }); return true; } catch { return false; } };
+  const V = () => p.evaluate(sguardo, VEDE), premi = async (sel, opz = {}) => { const l = p.locator(sel).first(); try { if (tocco) await l.tap({ timeout: 6000 }); else await l.click({ timeout: 6000, ...opz }); return true; } catch (e) { premi.perche = e.message.replace(/\s+/g, ' ').slice(-260); return false; } };
   const cdp = await cx.newCDPSession(p); let dita = false; const giu = new Set(), tocca = (type, pti) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pti });
   async function verso(dx, dz) {
     const l = Math.hypot(dx, dz); if (!tocco) { const v = l ? [...(dz / l < -0.38 ? ['w'] : dz / l > 0.38 ? ['s'] : []), ...(dx / l > 0.38 ? ['d'] : dx / l < -0.38 ? ['a'] : [])] : []; for (const t of [...giu]) if (!v.includes(t)) { giu.delete(t); await p.keyboard.up(t); } for (const t of v) if (!giu.has(t)) { giu.add(t); await p.keyboard.down(t); } return; }
@@ -89,7 +89,7 @@ async function gioca(classe) {
     // segue il riquadro: un tocco porta sul posto
     const mosso = fermoDa && Math.hypot(s.x - fermoDa.x, s.z - fermoDa.z) > 0.8; if (!fermoDa || mosso) fermoDa = { x: s.x, z: s.z, t: ora() }; if (ora() - vaDa > 25 || ora() - fermoDa.t > 2.5) {
       if (vaDa && ora() - fermoDa.t > 2.5 && (provati.get('strada') ?? 0) >= 2) { segna('bara', `la strada automatica si è fermata a (${s.x.toFixed(0)}, ${s.z.toFixed(0)}) andando verso "${riga?.testo ?? s.seguite[0].titolo}"`); conto.bare++; provati.set('strada', 0); await foto('strada-ferma'); await aMano(); fermoDa = null; return; }
-      provati.set('strada', (provati.get('strada') ?? 0) + 1); vaDa = ora(); fermoDa = { x: s.x, z: s.z, t: ora() }; if (!(await premi('.seguita'))) segna('bara', 'il riquadro non si preme'); await dorme(500); const d = await V(); if (d?.avviso && d.avviso !== provati.get('avv')) { provati.set('avv', d.avviso); segna('avviso', d.avviso); } return; }
+      provati.set('strada', (provati.get('strada') ?? 0) + 1); vaDa = ora(); fermoDa = { x: s.x, z: s.z, t: ora() }; if (!(await premi('.seguita'))) segna('bara', 'il riquadro non si preme: ' + premi.perche); await dorme(500); const d = await V(); if (d?.avviso && d.avviso !== provati.get('avv')) { provati.set('avv', d.avviso); segna('avviso', d.avviso); } return; }
     if (mosso) provati.set('strada', 0); return dorme(250);
   }
   /** si è incastrato: chi gioca guarda la minimappa e gira attorno all'ostacolo da solo, verso il villaggio o fuori */

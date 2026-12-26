@@ -8,13 +8,32 @@ import type { AzioneGioco } from '../contratti.ts';
 /** secondi fermo prima di cercare un'altra strada da dove si è, e quante volte provarci */ const FERMO = 1.6, VOLTE = 3;
 /** celle da guardare al massimo: basta per attraversare la valle */ const NODI = 60000;
 /** il corpo dell'eroe con un po' d'aria, così non striscia sugli spigoli */ const LARGO = 0.55;
+/** per uscire da un angolo stretto: il corpo vero dell'eroe (0,38 m; chi striscia contro un muro è proprio lì), passi di 35 cm, fino a 9 metri */ const STRETTO = 0.39, FITTO = 0.35, USCITA = 9; /** celle: da un posto chiuso se ne vedono meno di così */ const CHIUSO = 400; /** metri entro cui ci si parla, con un po' di margine (PORTATA_MANO in hud.ts è 4,2) */ const VOCE = 3.5;
 
 export function creaStrada(manda: (a: AzioneGioco) => void, mappa: () => MappaSim | null, cerca: (m: MappaSim) => Percorsi = creaPercorsi) {
   let P: Percorsi | null = null, di: MappaSim | null = null, punti: Vec2[] = [], arrivo: Vec2 | null = null, io: Vec2 = { x: 0, z: 0 }, fermo = { x: 0, z: 0, t: 0 }, volte = 0, verso: Vec2 = { x: 0, z: 0 };
   const lontano = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
   /** al prossimo punto: la meta di una svolta sta un metro oltre, così ci si passa sopra e non si taglia lo spigolo */ function vai() { const p = punti[0]!, d = lontano(io, p) || 1, k = punti.length > 1 ? OLTRE : 0; verso = { x: (p.x - io.x) / d, z: (p.z - io.z) / d }; manda({ a: 'vai', x: p.x + verso.x * k, z: p.z + verso.z * k }); }
   /** arrivato alla svolta, o già oltre */ const passata = (p: Vec2) => lontano(io, p) < SVOLTA || (lontano(io, p) < 2 && (io.x - p.x) * verso.x + (io.z - p.z) * verso.z > 0);
-  function trova(a: Vec2) { const m = mappa(); if (!m) { punti = [a]; return; } if (m !== di) { di = m; P = cerca(m); } const v = P!.percorso(io, a, { nodi: NODI, raggio: LARGO, pendii: true }).punti; punti = v.length ? v : [a]; }
+  const strada = (da: Vec2, a: Vec2, nodi = NODI) => P!.percorso(da, a, { nodi, raggio: LARGO, pendii: true });
+  /** un posto da cui, sulla griglia larga, non si esce: dietro un banco, dentro la fucina. Costa poche celle saperlo; cercare una strada fin là dentro ne costerebbe decine di migliaia */ const chiuso = (p: Vec2, altrove: Vec2) => { const v = strada(p, altrove, CHIUSO); return !v.completa && v.costo < CHIUSO; };
+  function trova(a: Vec2) {
+    const m = mappa(); if (!m) { punti = [a]; return; } if (m !== di) { di = m; P = cerca(m); } const b = davanti(a), v = chiuso(io, b) ? esci(b) ?? strada(io, b).punti : strada(io, b).punti; punti = v.length ? v : [b];
+  }
+  /** chi sta dietro un banco si raggiunge da davanti: il posto aperto più vicino, sempre a portata di voce */
+  function davanti(a: Vec2): Vec2 {
+    if (!chiuso(a, io)) return a; for (let r = 1; r <= VOCE; r += 0.5) for (let k = 0; k < 12; k++) { const g = (k / 12) * Math.PI * 2 + Math.atan2(io.x - a.x, io.z - a.z), p = { x: a.x + Math.sin(g) * r, z: a.z + Math.cos(g) * r }; if (P!.aperta(p, { x: p.x + 0.01, z: p.z }, LARGO + 0.1) && !chiuso(p, io)) return p; } return a;
+  }
+  /** da un angolo stretto la griglia larga non vede l'uscita: si cerca attorno a passi piccoli, con il corpo vero, il primo punto da cui una strada c'è */
+  function esci(a: Vec2): Vec2[] | null {
+    const n = Math.ceil(USCITA / FITTO), lato = 2 * n + 1, padre = new Int32Array(lato * lato).fill(-2), punto = (i: number): Vec2 => ({ x: io.x + ((i % lato) - n) * FITTO, z: io.z + (Math.floor(i / lato) - n) * FITTO }), fila = [n * lato + n], provate = new Set<string>(); padre[fila[0]!] = -1;
+    for (let k = 0; k < fila.length; k++) {
+      const i = fila[k]!, p = punto(i), cella = `${Math.floor(p.x)},${Math.floor(p.z)}`; // una prova per ogni metro
+      if (k && !provate.has(cella) && P!.aperta(p, { x: p.x + 0.01, z: p.z }, LARGO + 0.1)) { provate.add(cella); if (!chiuso(p, a)) { const giro: Vec2[] = [], tese: Vec2[] = []; for (let j = i; j >= 0; j = padre[j]!) giro.unshift(punto(j)); let da: Vec2 = io; for (let j = 1; j < giro.length; ) { let q = j; while (q + 1 < giro.length && P!.aperta(da, giro[q + 1]!, STRETTO + 0.04)) q++; da = giro[q]!; tese.push(da); j = q + 1; } return [...tese, ...strada(p, a).punti]; } }
+      const x = i % lato, z = Math.floor(i / lato); for (const [ax, az] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) { const nx = x + ax, nz = z + az, j = nz * lato + nx; if (nx < 0 || nz < 0 || nx >= lato || nz >= lato || padre[j] !== -2 || !P!.aperta(p, punto(j), STRETTO)) continue; padre[j] = i; fila.push(j); }
+    }
+    return null;
+  }
   const via = {
     /** sta portando qualcuno da qualche parte */ get attiva() { return arrivo !== null; },
     va(x: number, z: number) { arrivo = { x, z }; volte = 0; fermo = { ...io, t: 0 }; trova(arrivo); vai(); },
