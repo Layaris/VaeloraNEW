@@ -332,7 +332,7 @@
 .corsa input::-webkit-slider-thumb{-webkit-appearance:none;width:17u;height:17u;transform:rotate(45deg);background:radial-gradient(circle at 35% 30%,#fff4c4,#d9a441 50%,#6a3a0c);border:1.5u solid #1a1008;box-shadow:0 2u 5u #000}
 .corsa input::-moz-range-thumb{width:15u;height:15u;transform:rotate(45deg);background:radial-gradient(circle at 35% 30%,#fff4c4,#d9a441 50%,#6a3a0c);border:1.5u solid #1a1008;border-radius:0}
 .tasti{display:grid;grid-template-columns:1fr 1fr;column-gap:18u}.tasti .riga{font-size:15u;min-height:31u}.tasti .bt{min-width:58u}
-.morte{display:grid;gap:12u;text-align:center;font-size:19u;padding:4u 10u 8u}.f-morte .corpo{overflow:visible}
+.morte{display:grid;gap:12u;text-align:center;font-size:19u;padding:4u 10u 8u}.f-morte .corpo{overflow:visible}.morte .da-chi{color:#ffc27a;font-weight:700}
 .finestre:has(>.f-morte)::before{content:'';position:absolute;inset:0;background:radial-gradient(#2a040499,#0a0000dc 62%)}
 
 /* ==== TELEFONO ==== disegnato su 844 x 390 */

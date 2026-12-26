@@ -75,4 +75,4 @@ function quadro(t: number) {
 }
 requestAnimationFrame(quadro); setTimeout(() => void apriFila(), 700); // come nel gioco: quello che può aspettare, dopo l'ingresso
 // solo per guardare: chi prova passa da tasti e pulsanti
-Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], pietre: [...pietre.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), CHIUDI: () => filo.chiudi() });
+Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], pietre: [...pietre.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), META: () => meta, CHIUDI: () => filo.chiudi() });
