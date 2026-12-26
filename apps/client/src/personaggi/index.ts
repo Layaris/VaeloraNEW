@@ -17,7 +17,7 @@ import { caricaTagli } from './tagli.ts';
 import type { Fattezze } from '@vaelora/protocol';
 import { regnoDi } from './regno.ts';
 import { Guardaroba, haPesante, serieDi } from './vesti.ts';
-import { caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
+import { CANTI, caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
 import { aspettoArma, caricaCorredo, conAspetto, corredoPer, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
@@ -58,7 +58,7 @@ const FUORI = 0.007;
 const TRACOLLA = new THREE.Matrix4().compose(new THREE.Vector3(-0.02, 1.47, -0.235), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, Math.PI, 0.72, 'ZYX')), new THREE.Vector3(1, 1, 1));
 /** verso del fondo della faretra, nel corpo a riposo */ const FARETRA = new THREE.Vector3(0.32, -0.95, 0.02);
 /** metri fra i due che si abbracciano; e quanto di lato al cavallo si sale e si scende */
-const ABBRACCIO = 0.46, BALLO = 0.92, SFIDA = 2.2, DI_LATO = 0.6;
+const ABBRACCIO = 0.46, BALLO = 0.92, SFIDA = 2.2, /** dal petto di chi si rialza */ ACCANTO = 0.6, DI_LATO = 0.6;
 /** dove deve stare la cosa su cui si lavora, vista dal corpo: metri davanti e verso sinistra, misurati sulle mosse (dove si chiude la mano, dove batte il ferro). Il corpo ci si accosta, solo a vedersi */
 const POSTO: Record<string, [number, number]> = { coglie: [0.71, -0.07], scava: [1.76, -0.04] };
 /** dove batte la punta del piccone, vista dal corpo: metri avanti, in alto e verso sinistra. La quota è quattro dita sopra la punta vera: il ferro affonda due centimetri nel minerale */ const BATTE = [1.385, 0.67, -0.085] as const;
@@ -535,8 +535,11 @@ export class Personaggio {
   gesto(id: string, con?: { x: number; z: number }) {
     const g = mossaDi(id as Gesto); if (!g) return; this.conKit(() => { if (this.lavori!.inSella || /^(morte|caduta)/.test(this.corso?.nome ?? '') || (id === 'seduto' && /^seduto/.test(this.corso?.nome ?? '') && this.corso!.nome !== 'seduto_su')) return; const p = this.radice.position; let n = g;
       if (con && id === 'ballo' && Math.hypot(con.x - p.x, con.z - p.z) < 3.4) n = (Math.abs(p.x - con.x) > 0.01 ? p.x > con.x : p.z > con.z) ? 'ballo_due' : 'ballo_due_s';      // uno guida e l'altro ha le stesse pose allo specchio: chi è chi lo dice il posto, uguale per tutti
-      Object.assign(this.verso, { dove: con ? { x: con.x, y: p.y, z: con.z } : null, avanti: id === 'abbraccio' ? ABBRACCIO : id === 'sfida' ? SFIDA : BALLO, lato: 0, meta: true }); this.lavoro(n); });
+      Object.assign(this.verso, { dove: con ? { x: con.x, y: p.y, z: con.z } : null, avanti: id === 'abbraccio' ? ABBRACCIO : id === 'sfida' ? SFIDA : id === 'rialza' ? ACCANTO : BALLO, lato: 0, meta: id !== 'rialza' }); this.lavoro(n); });
   }
+  /** Stare fermi a fare una cosa: tornare al Borgo, rialzare un compagno, chiamare il gruppo (packages/sim/src/giocatore/canto.ts). acceso falso: finito o interrotto. con: chi si rialza */
+  canta(id: string, acceso: boolean, con?: { x: number; z: number }) { const g = CANTI[id]; if (!g) return; if (acceso) { this.canto = g; this.gesto(g, con); } else if (this.canto === g) { this.canto = null; if (this.corso?.nome === g || this.corso?.nome === g + '_giu') this.lavoro(g + '_su'); } }
+  private canto: string | null = null;
   get seduto() { return !!this.corso && /^seduto(_giu)?$/.test(this.corso.nome); }
   alzati() { if (this.seduto) this.lavoro('seduto_su'); }
   /** Quello che dice la scheda: 0 a piedi, 1-3 lo stadio del cavallo. Chi entra in vista già in sella appare in sella; chi sale lo fa con la mossa 'sale'. */
@@ -593,11 +596,11 @@ export class Personaggio {
   /** Il corpo va incontro a chi abbraccia o balla, o si mette davanti alla pianta e alla vena alla distanza per cui la mossa è disegnata. Solo a vedersi: il posto vero non cambia. */
   private accosta(n: string, u: number, dt: number) {
     const v = this.verso, S = THREE.MathUtils.smoothstep, d = v.dove, due = n.startsWith('ballo_due'); let a = -1;
-    if (d) { if (n === 'abbraccio') a = S(u, 0.02, 0.24) * (1 - S(u, 0.80, 1)); else if (n === 'sfida') a = S(u, 0.02, 0.5) * (1 - S(u, 0.86, 1)); else if (due) a = S(u, 0.01, 0.13) * (1 - S(u, 0.95, 1)); else if (n === 'coglie_giu') a = S(u, 0, 0.75); else if (n === 'coglie') a = 1; else if (n === 'coglie_su') a = 1 - S(u, 0.2, 0.95); }
+    if (d) { if (n === 'abbraccio') a = S(u, 0.02, 0.24) * (1 - S(u, 0.80, 1)); else if (n === 'sfida') a = S(u, 0.02, 0.5) * (1 - S(u, 0.86, 1)); else if (due) a = S(u, 0.01, 0.13) * (1 - S(u, 0.95, 1)); else if (n === 'coglie_giu' || n === 'rialza_giu') a = S(u, 0, 0.75); else if (n === 'rialza') a = 1; else if (n === 'rialza_su') a = 1 - S(u, 0.2, 0.95); else if (n === 'coglie') a = 1; else if (n === 'coglie_su') a = 1 - S(u, 0.2, 0.95); }
     if (d && n === 'scava' && v.vena >= 0 && (v.vena -= dt) <= 0) {      // il minerale scoperto più a portata della punta: il corpo si sposta e il colpo cambia quota perché il ferro batta lì
       const p = this.radice.position, l = Math.hypot(d.x - p.x, d.z - p.z) || 1, q = this.radice.parent && cercaMinerale(this.radice.parent, d, (d.x - p.x) / l, (d.z - p.z) / l, p.y + BATTE[1]); v.vena = 0.4; if (q) { v.vena = -1; v.avanti = BATTE[0] - q.avanti; v.lato = BATTE[2] - q.lato; v.su = THREE.MathUtils.clamp(q.y - p.y - BATTE[1], -0.24, 0.24); this.lavori!.segno = q.punto; } }
     let x = 0, z = 0, g = 0; if (d && (a >= 0 || n === 'scava')) { const p = this.radice.position, dx = d.x - p.x, dz = d.z - p.z, l = Math.hypot(dx, dz);
-      if (l > 0.05) { const b = Math.atan2(dx, dz), s = dx / l, c = dz / l, k = v.meta ? THREE.MathUtils.clamp((l - v.avanti) / 2, -0.35, n === 'sfida' ? 0 : 1.2) : THREE.MathUtils.clamp(l - v.avanti, -0.9, 0.9); x = s * k - c * v.lato; z = c * k + s * v.lato; g = THREE.MathUtils.clamp(Math.atan2(Math.sin(b - this.radice.rotation.y), Math.cos(b - this.radice.rotation.y)), -0.9, 0.9); } }
+      if (l > 0.05) { const b = Math.atan2(dx, dz), s = dx / l, c = dz / l, k = v.meta ? THREE.MathUtils.clamp((l - v.avanti) / 2, -0.35, n === 'sfida' ? 0 : 1.2) : THREE.MathUtils.clamp(l - v.avanti, -0.9, n.startsWith('rialza') ? 1.6 : 0.9); x = s * k - c * v.lato; z = c * k + s * v.lato; g = THREE.MathUtils.clamp(Math.atan2(Math.sin(b - this.radice.rotation.y), Math.cos(b - this.radice.rotation.y)), -(n.startsWith('rialza') ? 3.2 : 0.9), n.startsWith('rialza') ? 3.2 : 0.9); } }
     const px = v.x, pz = v.z, pg = v.g; if (a >= 0) { v.x = x * a; v.z = z * a; v.g = g * a; } else { const e = 1 - Math.exp(-8 * dt); v.x += (x - v.x) * e; v.z += (z - v.z) * e; v.g += (g - v.g) * e; } if (!n && Math.abs(v.x) + Math.abs(v.z) < 0.002) v.dove = null;
     v.mosso = dt > 0 && Math.hypot(v.x - px, v.z - pz) + 0.4 * Math.abs(v.g - pg) > 0.12 * dt;
   }

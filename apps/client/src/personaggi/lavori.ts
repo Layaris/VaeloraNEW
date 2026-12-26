@@ -8,7 +8,9 @@ import type { Cavallo } from './cavallo.ts';
 
 export type Fase = 'attesa' | 'abbocca' | 'lotta';
 export type Mestiere = 'pesca' | 'scava' | 'coglie';
-export type Gesto = 'saluto' | 'ballo' | 'abbraccio' | 'sfida' | 'seduto';
+export type Gesto = 'saluto' | 'ballo' | 'abbraccio' | 'sfida' | 'seduto' | 'rialza' | 'raccolto' | 'chiama';
+/** le cose che si fanno stando fermi cinque secondi -> che cosa fa il corpo */
+export const CANTI: Record<string, Gesto> = { ritorno: 'raccolto', segnalibro: 'raccolto', rialza: 'rialza', richiamo: 'chiama' };
 export interface Punto { x: number; y: number; z: number }
 /** cose che succedono lavorando e che meritano un suono o uno sbuffo; il punto è nel mondo */
 export type FattoLavoro = 'piccone' | 'lancio' | 'tuffo' | 'abbocca' | 'strappo' | 'raccolto' | 'cavallo_arriva' | 'cavallo_parte' | 'zoccolo';
@@ -129,10 +131,10 @@ const uniti = new WeakMap<Corredo, Corredo>();
 export function conLavori(c: Corredo, k: Kit): Corredo { if (c.mosse.seduto) return c; let u = uniti.get(c); if (!u) { u = { ...c, mosse: { ...c.mosse, ...k.mosse } }; uniti.set(c, u); } return u; }
 
 /** che cosa viene dopo ogni mossa di un lavoro, finché nessuno dice altro */
-const POI: Record<string, string> = { pesca_lancio: 'pesca_attesa', pesca_strappo: 'pesca_lotta', coglie_giu: 'coglie', seduto_giu: 'seduto' };
-const CICLI = /^(pesca_attesa|pesca_lotta|scava|coglie|seduto)$/;
+const POI: Record<string, string> = { pesca_lancio: 'pesca_attesa', pesca_strappo: 'pesca_lotta', coglie_giu: 'coglie', seduto_giu: 'seduto', rialza_giu: 'rialza', raccolto_giu: 'raccolto', chiama_giu: 'chiama' };
+const CICLI = /^(pesca_attesa|pesca_lotta|scava|coglie|seduto|rialza|raccolto|chiama)$/;
 export const ciclico = (n: string) => CICLI.test(n), seguente = (n: string): string | null => POI[n] ?? null;
-const GESTI: Record<Gesto, string> = { saluto: 'saluta', ballo: 'ballo', abbraccio: 'abbraccio', sfida: 'sfida', seduto: 'seduto_giu' };
+const GESTI: Record<Gesto, string> = { saluto: 'saluta', ballo: 'ballo', abbraccio: 'abbraccio', sfida: 'sfida', seduto: 'seduto_giu', rialza: 'rialza_giu', raccolto: 'raccolto_giu', chiama: 'chiama_giu' };
 /** Dalla mossa in corso a quella che serve adesso. null = niente da cambiare, '' = smettere. */
 export function prossima(ora: string, fa: Mestiere | null, fase?: Fase, preso?: boolean): string | null {
   const p = ora.startsWith('pesca_');
