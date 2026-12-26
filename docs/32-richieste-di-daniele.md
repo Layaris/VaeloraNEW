@@ -100,3 +100,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 04:55 UTC: gli otto punti di `docs/PROMPT-PARTE-B-3.md`, con 5 agenti insieme; per i movimenti giudica lui, il voto del revisore non basta.
 - 07:06 UTC, scheda "Con quali dungeon partiamo?": **solo la Cripta di Lumeria** (livello 18, da 1 a 4 persone, circa 15 minuti, con il Re Sepolto). Gli altri aspettano.
 - 09:13 UTC, scheda "Come facciamo le Compagnie, cioè le gilde?": **prima la parte semplice** (fondarla, invitare, gradi, chat e stendardo); guerre tra Compagnie e sala dopo.
+- 09:14 UTC, scheda "Quando facciamo le guerre tra regni?": **subito, tra due squadre di Solenne**, come guerra di prova dello stesso regno, senza aspettare la mappa di Umbrar.
