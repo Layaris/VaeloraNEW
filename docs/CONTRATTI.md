@@ -397,3 +397,9 @@ Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo h
 Le aure dei potenziamenti (Scudo di Giada, Ardore, Ali di Seta, Lama Vorace, Guscio d'Ombra, Velo, Patto) ora si vedono anche sugli altri giocatori: i sette più vicini entro 18 metri. Il client le accende e le spegne con l'evento `effetto`, che il server manda già a chi è vicino.
 **Manca un caso:** chi arriva dopo, o entra nella vista con il potenziamento già attivo, non riceve nessun evento e l'aura non si vede.
 Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi?: { id: string; grado?: 'C' | 'B' | 'A' | 'S'; durata: number }[]` con i potenziamenti in corso (`durata` = secondi che restano), mandato con `appare`. In alternativa, dopo `appare`, gli stessi eventi `effetto` con `attivo: true`: in quel caso il client non ha bisogno di nessun cambio.
+
+## Dal terzo giro della parte B (26/12): server, gruppi, parole
+- Nel salvataggio ci sono `extra.compagni` e `extra.compagniDa`; i salvataggi vecchi valgono ancora. `SistemaGruppo` ha `ricordo` e `ricorda`.
+- `Filo.sentito()` è facoltativo: chi non lo dà non viene mai chiuso per silenzio.
+- `rapporto()` della zona dà `durata.passo` e `durata.giro` (media, 95°, 99°, massimo). Su Cloudflare restano zero.
+- Per ogni testo scritto dai giocatori si usa `@vaelora/shared/src/parole.ts` (`copri`, `offende`, `nomeNo`), solo sul server.

@@ -316,3 +316,9 @@ Formato da usare:
 - 2026-12-26. [ME] In un giro il braccio con l'arma superava il corpo di mezzo giro → **quando il corpo gira, l'arma resta indietro e lo segue: se il busto va a destra, il braccio destro passa davanti.**
 - 2026-12-26. [AM] Le crepe accese della Gola, da lontano, si spezzavano in puntini gialli → **una riga luminosa si allarga e sbiadisce quanto un pixel (`fwidth`), non scompare sotto il pixel.**
 - 2026-12-26. [ME] I piedi dei mostri entravano nel terreno in salita → **i piedi vicini seguono il terreno sotto ognuno, e il bacino scende al piede più basso** (`Reazione.terra`).
+
+## Server di prova, 26/12 (parte B, terzo giro)
+- Quello che sta solo nella memoria del server sparisce quando cade: ogni cosa che un giocatore si aspetta di ritrovare va anche nel salvataggio (i gruppi sparivano tutti).
+- Una linea aperta non vuol dire che dall'altra parte c'è qualcuno: serve un tempo massimo di silenzio.
+- Una prova di carico deve dimostrare di aver fatto qualcosa: la prima versione era tutta verde, ma nessun acquisto e nessuna missione arrivavano al server.
+- Con la macchina carica si guarda il tempo di processore, non solo l'orologio.

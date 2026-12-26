@@ -37,6 +37,8 @@ Aggiornato il 24/12/2026. Il ramo è `claude/project-thread-gla908`, partito da 
 | Pronti ma **spenti** | Bacheca del Borgo e Corno del Branco: mancano incarichi e numeri (`docs/35`, punto 27) | `npx vitest run packages/sim/src/missioni packages/sim/src/oggetti/corno.test.ts` |
 | Pronti ma **spenti**, da approvare | modalità Vendetta (10 minuti) e cancellazione del personaggio (7 giorni, codice via e-mail, si può annullare) | `npx vitest run packages/sim/src/combattimento apps/server`, `node apps/client/prove-b/cancella.prova.mjs` (46 su 46) |
 | Nomi sopra la testa | tutti, solo i vicini, solo il bersaglio; con Y premuto si vedono tutti | `node apps/client/prove-b/nomi.prova.mjs` (54 su 54) |
+| Nomi e parole | un filtro solo con elenchi nostri (`dati/parole-offensive.json`, `dati/nomi-riservati.json`): rifiuta i nomi nuovi, copre con asterischi chat, cartelli e annunci; decide il server | `npx vitest run packages/shared` |
+| Prova di carico | 2, 30 e 300 giocatori finti in locale con 150 ms e 2% di perdite, linee tagliate, telefoni spenti, server ucciso: 51 controlli su 51. Corretti gruppi persi e personaggi rimasti nel mondo. Mai provati: Cloudflare vero, 24 ore di fila, combattimenti tra giocatori con rete lenta. Da scegliere: un secondo (docs/21.16) o un minuto (docs/31) di caccia persa | `node tools/b/prova-carico.mjs` |
 | Bancarella | dal livello 1, anche nel Borgo in due spiazzi segnati sulla mappa (la finestra ci porta). Si apre con cartello, colore e prezzi, resta 24 ore anche da scollegati, gli altri comprano, tassa del 5%. Sul server: venditore, compratore e banco si scrivono insieme; regge canale spento, padrone in un altro canale e zone che cadono a metà. Chi ha bloccato il padrone non legge il cartello; tra gli amici "bancarella aperta" si vede da tutti i canali | `npx vitest run packages/sim/src/bancarella apps/server/src/bancarelle.test.ts`, `npm run prova:mercato -w @vaelora/server` (14 su 14), `node apps/client/prove-b/bancarella.prova.mjs` |
 | Cerca al mercato | filtri per oggetto, tipo, livello, grado, Incisioni e prezzo, prezzo medio di 7 giorni, compera da lontano con il 2% in più. Archivio unico di tutti i canali | le stesse prove del server, `node apps/client/prove-b/mercato.prova.mjs` (214 su 214) |
 | Audio | 345 varianti e due musiche a strati, tutto sintetizzato | caricamento e avvio provati; **nessuno di noi può ascoltarlo** |
@@ -91,10 +93,10 @@ Le varianti dei mostri (Famelico, Glaciale, Zannuto, Arciere, Guardiano e le alt
 
 ## Non fatto
 - Arti Supreme, elementi e famiglie, missione per il cambio Via dopo il 30, Pietra Corrotta e Primordiale, Patto del Maestro, passaggio del grado, Risveglio, Incisione unica: a ognuno manca almeno un numero o una regola, con la proposta in `docs/35` al punto 23. Le Incisioni senza effetto non escono (`NON_ANCORA` in `packages/shared/src/catalogo.ts`).
-- Famigli: cibo, carattere, nido da covare (mancano i numeri); uova di Lucertola, Lince e Draghetto (mancano Nido, dungeon e Compagnia); i dieci modelli e il nido accanto all'Allevatrice (parte A). Il negozio non si tocca (`docs/35`, 3 bis).
+- Famigli: cibo, carattere, nido da covare (mancano i numeri); uova di Lucertola, Lince e Draghetto (mancano Nido, dungeon e Compagnia); i dieci modelli, il nido accanto all'Allevatrice e il banco della bancarella ci sono già (parte A). Il negozio non si tocca (`docs/35`, 3 bis).
 - Ordini d'acquisto e aste: mancano dei numeri (`docs/35`, punto 26).
 - Bancarella e mercato: manca il modello 3D. A Porto Franco e nella capitale non c'è ancora una mappa: per ora si apre solo nel Borgo, circa 55 banchi per canale.
-- Server: passkey, Google, Apple, e-mail vere, parole offensive e nomi riservati, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
+- Server: passkey, Google, Apple, e-mail vere, chat dei minori, banco di regia. La schermata dei personaggi è semplice, non ancora 3D attorno al fuoco.
 - Non provato: Cloudflare vero, telefoni veri, rete mobile.
 
 ## Dubbi da decidere (con la proposta)
