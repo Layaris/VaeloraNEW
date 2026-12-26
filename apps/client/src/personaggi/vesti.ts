@@ -27,27 +27,27 @@ export function aspettoDi(id: string | undefined): number | null {
 }
 
 // ------------------------------------------------------------------ il modello, una volta sola per tutti
-interface Capo { livelli: THREE.Object3D[]; /** materiali dei pezzi nuovi, per nome */ propri: Map<string, THREE.MeshStandardMaterial>; attende: Set<() => void> }
+interface Capo { livelli: THREE.Object3D[]; /** materiali dei pezzi nuovi, per nome */ propri: Map<string, THREE.MeshStandardMaterial>; attende: Set<() => void>; /** scarica la forma fine, una volta sola */ fine(): void }
 /** corpo → file; `immagini`: il corpo da cui prende le immagini, quando il suo file porta solo la forma */
 const FILE: Record<string, { file: string; immagini?: string }> = { guerriero: { file: 'pesante' }, guerriera: { file: 'pesante_f', immagini: 'guerriero' }, ninja: { file: 'pesante_n' }, ninja_f: { file: 'pesante_nf', immagini: 'ninja' }, eclissario: { file: 'pesante_e' }, eclissario_f: { file: 'pesante_ef' }, sciamana: { file: 'pesante_s' }, sciamana_f: { file: 'pesante_sf' } };
 /** questo corpo ha già la sua armatura pesante? Gli altri tengono il vestito di sempre */
 export const haPesante = (corpo: string) => corpo in FILE;
 const capi = new Map<string, Promise<Capo>>();
 const maglieDi = (o: THREE.Object3D) => { const m: THREE.SkinnedMesh[] = []; o.traverse((q) => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) m.push(q as THREE.SkinnedMesh); }); return m; };
-/** Prima il medio e il lontano, che pesano poco; quello da vicino arriva subito dopo e prende il suo posto. */
+/** Prima il medio e il lontano, che pesano poco; quello da vicino arriva subito dopo e prende il suo posto. Con `vicino` falso la forma fine non si scarica: la si chiede più tardi richiamando con `vicino` vero. */
 export function caricaPesante(vicino = true, corpo = 'guerriero'): Promise<Capo> {
   let capo = capi.get(corpo);
   if (!capo) {
     const { file, immagini } = FILE[corpo];
     capo = Promise.all([caricaModello(`${DOVE}${file}_l1.glb`), caricaModello(`${DOVE}${file}_l2.glb`), immagini ? caricaPesante(vicino, immagini) : null]).then(([l1, l2, altro]) => {
       if (!altro) prestaImmagini(l1.scene, l2.scene); rifinisci(l1.scene); rifinisci(l2.scene); const propri = altro?.propri ?? new Map<string, THREE.MeshStandardMaterial>(); if (!altro) for (const m of maglieDi(l1.scene)) if (m.name.startsWith('pesante')) propri.set(m.name, m.material as THREE.MeshStandardMaterial);
-      const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set() };
-      if (vicino) caricaModello(`${DOVE}${file}_l0.glb`).then(async (l0) => { if (!altro) await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => console.error('armatura', e));
+      let chiesta = false; const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set(), fine() { if (chiesta) return; chiesta = true; altro?.fine();
+        caricaModello(`${DOVE}${file}_l0.glb`).then(async (l0) => { if (!altro) await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => { chiesta = false; console.error('armatura', e); }); } };
       return c;
     });
     capi.set(corpo, capo); capo.catch(() => { capi.delete(corpo); });
   }
-  return capo;
+  if (vicino) void capo.then((c) => c.fine(), () => {}); return capo;
 }
 
 const kit = new Map<string, Promise<THREE.Object3D[]>>();

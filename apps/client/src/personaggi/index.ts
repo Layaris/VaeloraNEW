@@ -216,7 +216,7 @@ export class Personaggio {
     }
     this.voluto = chiaveDi(c); const posa = [...this.ossa.values()].map((o) => [o, o.quaternion.clone(), o.position.clone()] as const); for (const v of this.voci.values()) { v.sotto.stop(); v.sopra.stop(); } for (const [o, q, p] of posa) { o.quaternion.copy(q); o.position.copy(p); }      // three, fermando una mossa, rimette le ossa in posa di partenza: qui no
     this.base0 ??= this.corredo; this.corredo = c; this.metti(); this.prepara(); this.unisciLavori(); this.arco = 0; this.tiene = 0;      // la mano sinistra raggiunge l'elsa, non ci salta
-    if (this.corso) { if (c.mosse[this.corso.nome]) this.corso.scala = this.corso.durata / c.mosse[this.corso.nome].durata; else this.corso = null; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
+    /* si guarda il corredo già unito ai lavori: chi è seduto e riceve l'arma resta seduto */ if (this.corso) { const m = this.corredo.mosse[this.corso.nome]; if (m) this.corso.scala = this.corso.durata / m.durata; else this.corso = null; } this.taglio = Math.max(this.taglio, 13); this.mostra(this.livello); this.armaCambiata?.();
   }
   /** i movimenti del corredo sul nostro scheletro; si preparano una volta sola */
   private prepara() {
@@ -303,7 +303,7 @@ export class Personaggio {
     if (!mani) this.tiene = 0;      // finito il lavoro la sinistra raggiunge l'elsa, non ci salta
     if (m < 25 && !mani) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); if (this.lavori?.inSella) this.staffe(); else { this.appoggia(h); this.maniUnite(); } } this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (m < 25) { this.radice.updateMatrixWorld(true); if (h > 0) { this.scossa(h); this.schiocco(h); this.apriBraccia(); this.pesoLama(); this.appoggia(h); this.arcoLama(h); this.salvaPunta(h); this.frenaMano(h); this.salvaPunta(0); this.manoSinistra(h); } else this.frenaMano(0); this.molle.aggiorna(h); this.dettaglio = true; } else if (this.dettaglio) { this.dettaglio = false; this.molle.azzera(); for (const p of this.piedi) { p.fermo = false; p.scarto.set(0, 0, 0); p.alto = 0; } }
     this.ginocchia.aggiorna(); if (this.mantello) { this.mantello.suolo = this.suolo ? this.suolo(this.radice.position.x, this.radice.position.z) : this.radice.position.y; this.mantello.aggiorna(h, m < 25); }
-    if (this.lavori) this.maniDelLavoro(h); if (this.tiro) this.tendi(h); if (this.disarmato) this.mostraFerro(false);
+    if (this.lavori) this.maniDelLavoro(h); if (this.tiro) this.tendi(h); if (this.disarmato) this.mostraFerro(false); if (this.portaTorcia) this.reggiTorcia(h);
   }
   /** il punto del nemico a cui si tira, nel mondo (all'altezza del petto): la freccia dell'arco ci va. Senza, vola dritta davanti */
   bersaglio: { x: number; y: number; z: number } | null = null;
@@ -393,6 +393,18 @@ export class Personaggio {
     mano.getWorldQuaternion(qb).premultiply(qd); mano.parent!.getWorldQuaternion(qa); mano.quaternion.copy(qa.invert()).multiply(qb); mano.updateMatrixWorld(true);
     const m = new THREE.Vector3().setFromMatrixPosition(mano.matrixWorld), pugno = v4.set(0, 0, FUORI).applyMatrix4(sx.matrixWorld), meta = v5.set(0, 0, -FUORI).applyMatrix4(dx.matrixWorld).addScaledVector(asse, -e).sub(pugno).multiplyScalar(this.tiene).add(m);
     this.braccio ??= { coscia: this.ossa.get('upperarm_l')!, stinco: this.ossa.get('lowerarm_l')!, piede: mano } as Piede; gamba(this.braccio, m.copy(meta));
+  }
+  // ---------------------------------------------------------------- la fiaccola delle Tre Torri
+  private torcia: { o: THREE.Mesh; m: typeof import('./fiaccola.ts'); dietro: boolean | null } | null = null; private portaTorcia = false; private torciaSu = 0;
+  /** Porta o lascia la fiaccola. Il fuoco lo mette chi la accende, nel punto di `puntaFiaccola`. */
+  fiaccola(si: boolean) { if (si === this.portaTorcia) return; this.portaTorcia = si; if (si) void import('./fiaccola.ts').then((m) => { this.torcia ??= { o: m.faiFiaccola(), m, dietro: null }; }); else if (this.torcia) { this.torcia.o.removeFromParent(); this.torcia.dietro = null; } }
+  /** da dove esce la fiamma, nel mondo; false = niente fiaccola */
+  puntaFiaccola(dove: THREE.Vector3): boolean { const t = this.torcia; if (!t || !this.portaTorcia || t.dietro === null) return false; t.o.updateWorldMatrix(true, false); dove.set(0, t.m.BRACE, 0).applyMatrix4(t.o.matrixWorld); return true; }
+  private reggiTorcia(dt: number) {
+    const t = this.torcia; if (!t || !this.portaTorcia) return; const sx = this.ossa.get('presa_l'), schiena = this.ossa.get('spine_03'), dietro = !!(this.corredo.elsa || this.corredo.tira || this.corredo.coppia); if (!sx || !schiena) return;
+    if (t.dietro !== dietro) { t.dietro = dietro; t.o.scale.setScalar(1); if (!dietro) { t.o.position.set(0, 0, FUORI); t.o.quaternion.identity(); sx.add(t.o); this.torciaSu = 0; } else { const a = this.radice.rotation.y, s = Math.sin(a), c = Math.cos(a), su = v0.set(c * 0.80 - s * 0.22, 1, -s * 0.80 - c * 0.22).normalize(); this.radice.updateMatrixWorld(true); const p = v1.setFromMatrixPosition(schiena.matrixWorld); t.o.removeFromParent(); t.o.position.set(p.x - s * 0.21 + c * 0.02, p.y + 0.06, p.z - c * 0.21 - s * 0.02); t.o.quaternion.setFromUnitVectors(v2.set(0, 1, 0), su); t.o.updateMatrixWorld(true); schiena.attach(t.o); } }
+    if (dietro) return; const c = this.corso, giu = !!c && /^(colpito_forte|caduta|morte|a_terra|rialza)/.test(c.nome), mossa = !!c && !ARRESTO.test(c.nome) && !/^colpito/.test(c.nome) && c.t < c.durata; this.torciaSu += ((giu || this.lavori?.inSella ? 0 : mossa ? 0.72 : 1) - this.torciaSu) * (1 - Math.exp(-(giu ? 16 : 8) * dt)); if (this.torciaSu < 0.01) return;
+    this.radice.updateMatrixWorld(true); t.m.braccioAlto({ omero: this.ossa.get('upperarm_l')!, avambraccio: this.ossa.get('lowerarm_l')!, mano: this.ossa.get('hand_l')!, presa: sx }, this.radice.rotation.y, this.eta * 2.1 + (this.vel > 0.5 ? this.eta * 7 : 0), this.torciaSu);
   }
   private dettaglio = false; private arresto = false; private reggi = -1; /** dalla partenza al primo appoggio */ private primo = false; /** in partenza il corpo resta buttato avanti e si raddrizza piano */ private slancio = 0; /** tempo da un giro brusco, e quando deve arrivare il prossimo piede */ private svolta = 0; private arriva = 0; private poi = 0; private cala = 0; private calaV = 0; private spintaV = 0; private avvio = 0; private avvioDura = AVVIO; private muove = 0; private corsa = 0;
   private nascosti = new Set<string>();

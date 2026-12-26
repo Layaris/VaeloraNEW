@@ -178,7 +178,29 @@ const lago: Brano = {
     if (giro % 3 !== 2 ? n < 4 : n >= 4) r.push(...voce(giro % 2 ? ONDA_B : ONDA, n % 4, giro % 3 === 2 ? 'erhu' : 'flauto', giro % 3 === 2 ? 0.18 : 0.29, 0.1)); r.push(...ritmo(n, c, 0.8), ...pericolo(n, acc)); return r;
   },
 };
-export const BRANI: Record<string, Brano> = { borgo, valle, notte, cripta, cedri, tumuli, braci, lago };
+// Le Tre Torri: marcia di guerra in Re minore. Il tamburo grande cammina già nella base, il violino a due corde chiama, le voci rispondono; nella lotta si aggiungono i tamburi della battaglia.
+// Fondamentali in semitoni dal La 440: Re -19, Si bemolle -23, Do -21, Fa -16, Sol -26, La -24.
+const FRONTE = [-19, -19, -23, -21, -19, -16, -21, -19, -23, -21, -19, -24, -26, -23, -21, -19], TERZA = [3, 3, 4, 4, 3, 4, 4, 3, 4, 4, 3, 3, 3, 4, 4, 3];
+const CHIAMATA: Frase = [[-7, 1.5], [0, 0.5], [-2, 1], [-4, 1], [-5, 0.5], [-4, 0.5], [-7, 3], [-4, 1.5], [-2, 0.5], [1, 1], [0, 1], [3, 1.5], [1, 0.5], [-2, 2]], RISPOSTA: Frase = [[5, 1.5], [3, 0.5], [0, 1], [-2, 1], [-4, 1], [0, 1], [-4, 2], [-5, 1], [-2, 1], [-5, 0.5], [-4, 0.5], [-5, 1], [-7, 4]], ASSALTO: Frase = [[5, 1], [5, 0.5], [6, 0.5], [8, 2], [7, 1], [5, 0.5], [3, 0.5], [7, 2], [5, 1.5], [3, 0.5], [0, 1], [5, 1], [3, 1], [0, 1], [-2, 1], [0, 1]];
+const torri: Brano = {
+  bpm: 104, battute: 16,
+  battuta(n, giro) {
+    const c = caso(n, giro, 97), b = FRONTE[n], q = n >> 2, r: Nota[] = [], base = (t: number, con: string, vol: number, lato = 0) => r.push({ t, strato: 'base', con, dur: 1, vol: vol * c.tra(0.9, 1.08), lato });
+    base(0, 'tamburone', 0.42); base(1.5, 'tamburone', 0.20); base(2, 'tamburone', 0.32); if (n % 4 === 3) for (const t of [3, 3.25, 3.5, 3.75]) base(t, 'tamburo', 0.12 + (t - 3) * 0.2, 0.25); else base(3.5, 'tamburo', 0.16, 0.25);
+    for (const t of [1, 3]) base(t, 'bordo', 0.13, -0.35); if (n === 0) base(0, 'gong', 0.26);
+    for (let t = 0; t < 4; t += 0.5) if (t !== 3.5 || n % 2) r.push({ t, strato: 'base', con: 'liuto', semi: b + (t === 1.5 ? 7 : t === 2.5 ? 12 : t === 3.5 ? 7 : 0), dur: 0.45, vol: (t % 1 ? 0.22 : 0.36) * c.tra(0.9, 1.08), lato: 0.12 }); // il liuto trotta
+    r.push({ t: 0, strato: 'base', con: 'archi', semi: b, dur: 4.3, vol: 0.26, lato: -0.2 }, { t: 0, strato: 'base', con: 'archi', semi: b + 12 + TERZA[n], dur: 4.2, vol: 0.12, lato: 0.35 });
+    if (q !== 2) r.push({ t: 0, strato: 'base', con: 'archi', semi: b + 7, dur: 4.2, vol: 0.13, lato: 0.1 }); // nell'assalto la quinta la tengono le voci
+    if (q === 0) r.push(...canto(CHIAMATA, n, 'erhu', 0.27, 0.1)); else if (q === 1) r.push(...canto(RISPOSTA, n - 4, giro % 2 ? 'flauto' : 'cetra', giro % 2 ? 0.32 : 0.40, -0.15), ...canto(RISPOSTA, n - 4, 'arpa', 0.12, 0.35, 12));
+    else if (q === 2) r.push(...canto(ASSALTO, n - 8, 'erhu', 0.27, 0.12), ...canto(ASSALTO, n - 8, 'flauto', 0.20, -0.2)); else { r.push(...canto(CHIAMATA, n - 12, 'bambu', 0.26, 0, -12)); if (n % 2 === 0) r.push({ t: 0, strato: 'melodia', con: 'voci', semi: b + 7 > -14 ? b : b + 7, dur: 7.4, vol: 0.30, lato: 0.15 }); }
+    if (q === 2 && n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'voci', semi: b, dur: 7.4, vol: 0.34, lato: 0.1 });
+    r.push(...ritmo(n, c, 1)); for (let t = 0; t < 4; t += 0.25) r.push({ t, strato: 'pericolo', con: t % 0.5 ? 'bordo' : 'liuto', ...(t % 0.5 ? {} : { semi: b + (t === 1.5 || t === 3.5 ? 1 : t === 2.5 ? 12 : 0) }), dur: 0.3, vol: t % 0.5 ? 0.13 : t % 1 ? 0.40 : 0.6, lato: t % 0.5 ? -0.3 : 0.1 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'pericolo', con: 'voci', semi: b + 12 > -14 ? b : b + 12, dur: 7.2, vol: 0.5 }); if (n % 8 === 0) r.push({ t: 0, strato: 'pericolo', con: 'gong', dur: 4, vol: 0.45 });
+    return r;
+  },
+};
+
+export const BRANI: Record<string, Brano> = { borgo, valle, notte, cripta, cedri, tumuli, braci, lago, torri };
 
 // Le frasi dei momenti da ricordare (docs/23.2): sempre le stesse, da 2 a 5 secondi, fatte con pezzi del tema. t e dur in battiti.
 export interface FraseBreve { bpm: number; /** secondi in cui la musica sotto si fa da parte */ sec: number; note: Nota[] }
