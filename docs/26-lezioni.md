@@ -322,3 +322,5 @@ Formato da usare:
 - 2026-12-26. [ME] Nei video di caccia si vedevano solo tre abilità su undici → **per giudicare le abilità si gira con `copione=caccia&pronte=1&lato=0.9`: tutte in fila, di tre quarti, con nemici che non muoiono.**
 - 2026-12-26. [PG] Occhi più aperti nell'anteprima, ma nel gioco lo sguardo puntava al cielo: sotto l'iride restava il bianco → **quando si aprono le palpebre si abbassa e si allarga anche l'iride, e il volto si guarda nel gioco prima di dirlo finito.**
 - 2026-12-26. [ME] Sottoterra il fuoco tingeva ossa e pietra dello stesso arancio e gli scheletri sparivano → **al chiuso i mostri hanno un filo freddo sul bordo; e niente foglie dove non ci sono alberi.**
+- 2026-12-26. [ME] Una Pietra provata da sola era giusta, ma in partita cadeva sempre con la forma di un'altra → **ogni modello nuovo si prova anche dentro la partita vera, dal momento in cui compare, non solo nella scena di prova.**
+- 2026-12-26. [PG] Nel primo provino del campo il personaggio correva contro un muro e la fiamma del braciere gli stava in testa → **prima di registrare un video si guardano i provini a due fotogrammi al secondo di ogni quadro.**
