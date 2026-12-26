@@ -68,8 +68,8 @@ def prepara(S):
         (.445, dict(pos=(.000, -.080, .055), rot=(4, -8, 0), lombi=(2, -2, 0), torace=(2, -2, -2), bd=(-.10, .74, .50, .46), ld=(.05, .90, -.30), Kd=(-1, .1, .1), Ps=(.045, .035, .42, -9, 5), testa=(-20, 8, 0), collo=(6, 8, 0), Cd=(0, 8, -10))),
         (.50, dict(pos=(.018, -.130, .205), rot=(10, 18, -1), lombi=(7, 13, -1), torace=(9, 17, 2), bd=(-.12, -.10, 1., .535), ld=(.04, .40, .92), Kd=(-1, -.4, 0), Ps=(.045, 0, .47, 0, 5), Pd=(-.050, 0, -.14, 30, -20), testa=(-30, -16, 0), collo=(4, -14, 0), bs=(.75, -.45, -.30, .47), Cd=(0, 22, -2), Cs=(0, 10, -6), bocca=20., vento=(12, 0), Ds=20.)),
         (.555, dict(bd=(.16, -.46, .88, .530), ld=(.36, -.26, .89), rot=(19, 22, -2), lombi=(16, 15, -1), torace=(20, 20, 3), pos=(.024, -.185, .225))),
-        (.64, dict(bd=(.34, -.76, .56, .515), ld=(.60, -.48, .62), rot=(22, 24, -2), lombi=(19, 16, -2), torace=(25, 23, 3), pos=(.024, -.205, .225), testa=(-44, -14, 6), bs=(.70, -.40, -.60, .48), bocca=12.)),
-        (.755, dict(bd=(.32, -.80, .52, .512), ld=(.58, -.49, .63), rot=(20, 21, -1), torace=(23, 20, 4), pos=(.022, -.190, .205), testa=(-40, -10, 8), bocca=5., vento=(4, 0))),
+        (.64, dict(bd=(.34, -.76, .56, .515), ld=(.62, -.45, .64), rot=(22, 24, -2), lombi=(19, 16, -2), torace=(25, 23, 3), pos=(.024, -.205, .225), testa=(-44, -14, 6), bs=(.70, -.40, -.60, .48), bocca=12.)),
+        (.755, dict(bd=(.32, -.80, .52, .512), ld=(.60, -.46, .65), rot=(20, 21, -1), torace=(23, 20, 4), pos=(.022, -.190, .205), testa=(-40, -10, 8), bocca=5., vento=(4, 0))),
         (.92, dict(pos=(.010, -.095, .070), rot=(13, 2, 2), lombi=(14, 4, 3), torace=(18, 6, 6), collo=(12, 0, 0), testa=(-44, 4, 6), bd=(-.05, -.90, .30, .50), ld=(.15, -.50, .85), Kd=(-.6, -.25, -.9), Ps=(.045, .040, .27, 10, 8), Pd=(-.050, 0, -.14, 12, -23), bs=(.35, -.88, .05, .50), ls=(.12, .15, 1), Ks=(.55, -.2, -1), Cd=(0, 3, 6), Cs=(0, 0, -4), Ds=PU)), (1.12, F0)])
     # ---------------------------------------------------------------- attacca2: rovescio largo dalla spalla sinistra. Impatto a 0,46 s
     ROV = mondo(S, [(0, F0), (.11, dict(pos=(.025, -.090, -.045), rot=(12, 4, -3), lombi=(12, 6, -2), torace=(17, 8, -2), testa=(-44, -6, 0), bd=(-.05, -.85, .48, .47), ld=(.30, -.25, .92))),
@@ -137,4 +137,12 @@ def prepara(S):
         'attacca1': (1.12, pesi(S, fluide_ritardo(S, FEND, COLPI, 1.12), 1.12, False, .30, (.6, 0.))), 'attacca2': (1.05, pesi(S, fluide_ritardo(S, ROV, COLPI, 1.05), 1.05, False, .30, (.6, 0.))), 'attacca3': (.95, pesi(S, fluide_ritardo(S, SCUD, {**COLPI, 'Ms': 0., 'Ls': 0., 'Cs': 0., 'Md': .03, 'Ld': .04}, .95), .95, False, .26, (0., .5))),
         'attacca_lancia': (1.10, pesi(S, fluide_ritardo(S, LAN, {**COLPI, 'Ms': 0., 'Ls': 0.}, 1.10), 1.10, False, .30, (0., 0.))), 'tiro': (1.55, S.tira_con(TI, lambda f: pesi(S, f, 1.55, False, .22, (0., 0.)))), 'parata': (1., pesi(S, fluide_ritardo(S, PARA, dict(rot=.02, lombi=.03, torace=.02, collo=.05, testa=.07, Md=.05, Ld=.06), 1.), 1., False, .30, (0., .8))),
         'colpito': (DC, colpo), 'caduto': (1.95, pesi(S, fluide_ritardo(S, CAD, ceda, 1.95), 1.95, False, .16, (.4, .3)))})
+    def solleva(f, davanti, dietro):   # le armi lunghe (lancia: 1,35 m davanti al pugno, 1,26 dietro) non entrano in terra: se serve l'arma si raddrizza
+        def g(t):
+            q = dict(f(t)); P, W = S.posa(dict(q)); m = P['mano_d'] + W['mano_d'] @ (S.PALMO * S.SP - S.RIP['mano_d']); a = W['mano_d'] @ S.PRESA @ V(0, 0, 1); k = np.clip(a[1], -.9, .9); h = max(m[1] - .035, .0); k2 = min(max(k, -h / davanti), h / dietro) if dietro else max(k, -h / davanti)
+            if abs(k2 - k) > 1e-4: o = unita(a * V(1, 0, 1) + V(0, 0, 1e-6)); a2 = o * np.sqrt(1 - k2 * k2) + V(0, k2, 0); q['Ld'] = tuple(unita(np.array(q['Ld'], float)) + W['torace'].T @ (a2 - a))
+            return q
+        return g
+    for n in ('fermo', 'fermo2', 'cammina', 'attacca3', 'parata', 'colpito', 'caduto'): d, f = S.ANIM[n]; S.ANIM[n] = d, solleva(f, 1.36, 1.27 if n == 'caduto' else 0)
+    S.CEDE[0] = solleva(S.CEDE[0], 1.36, 1.27)
     S.CICLI.clear(); S.CICLI.update({'fermo', 'fermo2', 'cammina', 'corre'}); S.PASSI = dict(cammina=(VP, TP, PIEDI), corre=(VC, TC, PC))
