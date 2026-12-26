@@ -18,6 +18,7 @@ import ricerche from '../../../dati/ricerche.json' with { type: 'json' };
 import regole from '../../../dati/regole.json' with { type: 'json' };
 import conversioni from '../../../dati/conversioni.json' with { type: 'json' };
 import commercio from '../../../dati/commercio.json' with { type: 'json' };
+import compagnie from '../../../dati/compagnie.json' with { type: 'json' };
 import sociale from '../../../dati/sociale.json' with { type: 'json' };
 
 export interface VoceCurva {
@@ -30,7 +31,7 @@ export interface TipoMostro { vita: number | string; attacco: number; esperienza
 export interface DatoMostro { id: string; nome: string; livello: number; tipo: string; zona: string; modelloBase: string; comportamento: string; gemelloUmbrar?: string; /** approvato, ma senza branchi sulla mappa: le Cacce non lo chiedono */ daPosare?: boolean; /** nasce solo con un altro mostro */ compagno?: boolean }
 export interface DatoPietra { livello: number; id: string; nome: string; legge: string; mostri: string[]; colore: string }
 
-export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, commercio, famigli, conversioni } as const;
+export const DATI = { classi, economia, gruppo, incisioni, oggetti, pietre, potenziamento, regole, frammenti, mappe, cacce, cavalcature, ricerche, eventi, sociale, compagnie, commercio, famigli, conversioni } as const;
 export const CURVA = curva.livelli as VoceCurva[];
 export const curvaDi = (livello: number): VoceCurva => CURVA[Math.min(CURVA.length, Math.max(1, Math.round(livello))) - 1];
 export const TIPI_MOSTRO = mostri.tipi as Record<string, TipoMostro>;
