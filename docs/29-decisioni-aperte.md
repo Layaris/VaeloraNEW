@@ -84,6 +84,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 78 | **Tre Torri: +8% di esperienza** (parte B, 26/12) | le regole lo danno nelle mappe neutrali, che non esistono ancora: oggi **non si dà**. Proposta: lasciarlo spento finché non ci sono | Daniele |
 | 79 | **Tre Torri: chi sta fermo nel cerchio** (parte B, 26/12). Fino a 300 punti di contributo contro 3 per un nemico battuto | **non cambiato**. Proposta: contare il cerchio solo mentre si conquista o si difende da qualcuno, con un massimo. Da decidere prima di accendere i premi | Daniele |
 | 80 | **Tre Torri: livelli diversi** (parte B, 26/12). Un livello 15 può trovarsi contro uno molto più alto, perché c'è una guerra sola per tutti | **non cambiato**. Proposta: due guerre per fascia di livello quando ci sono abbastanza giocatori | Daniele |
+| 81 | **Cripta: premio a chi non ha combattuto** (parte B, 26/12). Chi è dentro o rientra a Re già battuto apre il forziere anche se era rimasto alla porta | **non cambiato**. Proposta: premio solo a chi era dentro durante lo scontro con il Re, o ci è caduto dalla linea | Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.
