@@ -16,13 +16,8 @@ export { conFattezze } from './fattezze.ts';
 import { caricaTagli } from './tagli.ts';
 import type { Fattezze } from '@vaelora/protocol';
 import { regnoDi } from './regno.ts';
-<<<<<<< HEAD
-import { aspettoDi, Guardaroba, haPesante } from './vesti.ts';
-import { CANTI, caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
-=======
 import { Guardaroba, haPesante, serieDi } from './vesti.ts';
-import { caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
->>>>>>> e8edcd06e83ed458e638e6bd20e564bb39df96c3
+import { CANTI, caricaLavori, cercaMinerale, ciclico, conLavori, inSella, Lavori, mossaDi, prossima, SEGGIO, seguente, type FattoLavoro, type Fase, type Gesto, type Kit, type Mestiere, type Punto } from './lavori.ts';
 import { aspettoArma, caricaCorredo, conAspetto, corredoPer, dividi, monta, rifinisci, type Coppie, type Corredo, type NomeCorredo } from './corredi';
 
 const DOVE = '/modelli/personaggi/';
