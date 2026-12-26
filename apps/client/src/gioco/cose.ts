@@ -23,14 +23,14 @@ float ng(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mi
 /** Vene: la carta del modello è piccola e da vicino la pietra pareva plastica. La grana nasce qui, in metri veri: strati e crepe sulla roccia, graffi e ombra negli incavi sul metallo */
 const vestite = new WeakMap<THREE.Material, [THREE.Material, THREE.Material]>();
 function daVena(q: THREE.MeshStandardMaterial, metallo: boolean): THREE.Material {
-  let v = vestite.get(q); if (!v) { const fai = (me: boolean) => { const m = q.clone(); if (me) m.envMapIntensity = 0.62; m.onBeforeCompile = (s) => {
+  let v = vestite.get(q); if (!v) { const fai = (me: boolean) => { const m = q.clone(); if (me) m.envMapIntensity = 0.5; m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOg=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GRANA).replace('#include <map_fragment>', `#include <map_fragment>
 float vic=1.-smoothstep(5.,16.,length(vViewPosition)), g1=ng(vOg*vec3(6.,11.,6.)), g2=ng(vOg*19.+4.), g3=mix(.5,ng(vOg*61.),vic), crepa=smoothstep(.055,.0,abs(ng(vOg*vec3(5.,3.2,5.)+g1*.6)-.5))*smoothstep(.35,.6,ng(vOg*2.3+9.)), alta=${me ? 'g2*.35+g3*.65' : 'g1*.45+g2*.33+g3*.22-crepa*.55'};
-diffuseColor.rgb*=${me ? 'mix(.40,.92,smoothstep(.15,.8,g2*.6+g3*.4))' : '(.42+1.05*(g1*.40+g2*.35+g3*.25))*(1.-.62*crepa)'};${me ? '' : ' diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.92,.62),smoothstep(.55,.78,ng(vOg*3.1+2.))*.55); /* un filo di lichene */'}`)
+diffuseColor.rgb*=${me ? 'mix(.22,.66,smoothstep(.15,.8,g2*.6+g3*.4))' : '(.22+1.45*(g1*.38+g2*.34+g3*.28))*(1.-.62*crepa)'};${me ? '' : ' diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.92,.62),smoothstep(.55,.78,ng(vOg*3.1+2.))*.55); /* un filo di lichene */'}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=${me ? 'clamp(roughnessFactor*.6+.20+.30*g3,.28,1.)' : 'clamp(roughnessFactor+.12,.6,1.)'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), rx=cross(sy,normal), ry=cross(normal,sx); float de=dot(sx,rx); vec3 gr=sign(de)*(dFdx(alta)*rx+dFdy(alta)*ry); normal=normalize(abs(de)*normal-gr*${me ? '.006' : '.020'}); }`); }; m.customProgramCacheKey = () => 'vena' + me; return m; }; vestite.set(q, (v = [fai(false), fai(true)])); }
+{ vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), rx=cross(sy,normal), ry=cross(normal,sx); float de=dot(sx,rx); vec3 gr=sign(de)*(dFdx(alta)*rx+dFdy(alta)*ry); normal=normalize(abs(de)*normal-gr*${me ? '.006' : '.018'}); }`); }; m.customProgramCacheKey = () => 'vena' + me; return m; }; vestite.set(q, (v = [fai(false), fai(true)])); }
   return v[metallo ? 1 : 0];
 }
 interface Cosa { nodo: THREE.Object3D; s: SchedaEntita; y: number; da: { x: number; z: number; alto?: number } | null; nata: number; segno?: THREE.Object3D; via?: boolean; /** le due copie del modello, appena arrivano */ forme?: { intera?: THREE.Object3D; lontano?: THREE.Object3D; chiesta?: boolean } }
