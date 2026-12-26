@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
+import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo, zonaDi } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
 import { Motore } from './grafica/motore.ts';
@@ -51,6 +51,7 @@ const motori = import.meta.glob(['../../../packages/sim/src/locale.ts', '../../.
 const motoreDi = (nome: string) => motori[`../../../packages/sim/src/${nome}.ts`] as (() => Promise<any>) | undefined;
 async function parte<T>(nome: string): Promise<T | null> { const f = parti[`./${nome}/index.ts`]; return f ? ((await f()) as T) : null; }
 
+const LUNARE = new THREE.Color(0.26, 0.34, 0.52);
 async function avvia() {
   const qualita = (parametri.get('qualita') as Qualita) ?? qualitaIniziale();
   const motore = new Motore(document.querySelector('#scena')!, qualita); const { scena, camera, renderer } = motore; const livello = LIVELLI[qualita];
@@ -62,7 +63,7 @@ async function avvia() {
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
   let mondo: ReturnType<typeof mondoProvvisorio>; let eroe: any;
-  try { mondo = mMondo ? await mMondo[sotto ? 'creaCripta' : 'creaMondo'](scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
+  try { mondo = mMondo ? await mMondo[sotto ? 'creaCripta' : 'creaMondo'](scena, { qualita, renderer, chiuse: parametri.get('chiuse')?.split(','), avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
   // un corpo per classe: si scarica quando serve, e chi non ha ancora il suo usa quello del Guerriero
   const corpi = new Corpi(mPers, qualita !== 'bassa'), crea = (classe?: string, corpo?: string, viso?: Fattezze) => (corpi.pronto(classe, corpo, viso) ?? new PersonaggioProvvisorio()) as any; corpiQui = corpi; ecco(corpi); /** ?viso=volto,capelli,tinta,pelle */ const visoDiProva = parametri.get('viso')?.split(',').map(Number); let mio: { classe: string; corpo: string; fattezze?: Fattezze } = { classe: parametri.get('classe') ?? 'guerriero', corpo: parametri.get('corpo') ?? 'm', ...(visoDiProva && { fattezze: { volto: visoDiProva[0], capelli: visoDiProva[1], tinta: visoDiProva[2], pelle: visoDiProva[3] } }) };
@@ -176,7 +177,8 @@ async function avvia() {
   if (partita?.interfaccia && !parametri.has('copione')) scena3d = new ToccoScena({ camera, tela: motore.tela, altezza: mappa.altezza, partita: () => partita, io: moto, azioni, levetta, segna: (x, z) => partita?.regista.segnali.passo(x, z) });
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
-  const doveSono = () => { if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
+  const TERRE_SUONO: Record<string, string> = { cedrombra: 'cedri', tumuli: 'tumuli', cripta: 'tumuli', braci: 'braci', lago: 'lago' }; let daQuando = 0;
+  const doveSono = () => { if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
 
   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
   const pietre: PietraMistica[] = [];
@@ -215,12 +217,15 @@ async function avvia() {
     eroe.radice.position.copy(pos); disegnato.copy(pos); eroe.radice.rotation.y = girato = dir; eroe.aggiorna(dt / tratti, camera.position.distanceTo(pos)); eroe.radice.updateMatrixWorld(true); posaPronta(eroe.radice);
     if (!m) autore.dir = dir;
     eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.destra.setFromMatrixColumn(camera.matrixWorld, 0); effetti.occhio.copy(camera.position); effetti.aggiorna(tempo, punta, base); energia.aggiorna(); for (const q of pietre) q.aggiorna(dt, tempo);
-    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); { const c = (mondo as { atmosfera?: import('./mondo/atmosfera.ts').Atmosfera }).atmosfera; if (c) partita?.audio?.cielo?.(c.notte, c.cielo.pioggia, c.tuono > 0 && c.tuono <= dt); } if (paesani) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
+    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); { const c = (mondo as { atmosfera?: import('./mondo/atmosfera.ts').Atmosfera }).atmosfera; effetti.particelle.aria.value.setRGB(1, 1, 1); effetti.particelle.asciutto.value = c ? 1 - 0.65 * c.cielo.pioggia : 1; if (c) effetti.particelle.aria.value.lerp(LUNARE, Math.max(c.notte, 0.35 * c.cielo.pioggia)); else if (sotto) effetti.particelle.aria.value.setRGB(0.62, 0.5, 0.4); if (c) partita?.audio?.cielo?.(c.notte, c.cielo.pioggia, c.tuono > 0 && c.tuono <= dt); } if (paesani) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
     registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono());
     bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
   }
 
   if (vuota && parametri.has('bersagli')) { registaProva = new Regista(scena, effetti, mappa.altezza, { vicino: 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, ioColpito() {}, correggi() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }) }); registaProva.io = -2; bersagli = new Bersagli(registaProva, parametri.get('bersagli') || 'lupo_grigio'); bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); }
+
+  if (sotto) (mondo as any).sigilli.avvisa = (x: number, y: number, z: number) => partita?.audio?.suona('sigillo_apre', { x, y, z }, 1);
+  /* ?chiuse=sigillo_ossari&apre=2.5: il sigillo chiuso, che si apre dopo tot secondi */ if (sotto && parametri.has('apre')) { const q = numero('apre', 2), via = parametri.get('chiuse')!.split(',')[0]; const conta = () => { if (tempo >= q) (mondo as any).sigilli.apri(via); else requestAnimationFrame(conta); }; conta(); }
 
   // copioni per i video (docs/20.22): gli stessi comandi di un giocatore, a tempi fissi
   type Copione = (t: number, a: (x: AzioneGioco) => void, v: CameraGioco) => void;
@@ -277,7 +282,7 @@ async function avvia() {
   W.PASSO = (dt) => { const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < n; i++) passo(dt / n); ritratti.aggiorna(dt); motore.disegna(); };
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
   W.VAELORA = { folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, autore, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
-  if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
+  if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = Math.max(0, ora - ultimo); ultimo = ora; /* il primo fotogramma può essere "prima" di adesso: un tempo negativo mandava la camera lontanissima (schermo nero) */ motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }
 avvia().catch((e) => { console.error(e); document.querySelector('#caricamento p')!.textContent = 'Qualcosa non è partito. Ricarica la pagina.'; });

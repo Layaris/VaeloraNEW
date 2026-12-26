@@ -124,7 +124,7 @@ function unaSuDue(g: THREE.BufferGeometry, ogni = 2): THREE.BufferGeometry {
 }
 
 /** L'interno della Cripta: si scarica solo quando ci si entra. */
-export const creaCripta = async (...a: Parameters<typeof import('./cripta.ts')['creaCripta']>): Promise<Mondo> => (await import('./cripta.ts')).creaCripta(...a);
+export const creaCripta = async (...a: Parameters<typeof import('./cripta.ts')['creaCripta']>) => (await import('./cripta.ts')).creaCripta(...a);
 
 export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; renderer: THREE.WebGLRenderer; avanzamento?: (f: number) => void; /** dove nasce l'eroe: quel pezzo di mondo è pronto prima di cominciare */ da?: { x: number; z: number } }): Promise<Mondo> {
   const cantiere = creaCantiere(), nasce = opz.da && Number.isFinite(opz.da.x + opz.da.z) ? opz.da : { x: 0, z: 0 }; cantiere.centro(nasce.x, nasce.z);

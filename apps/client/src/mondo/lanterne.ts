@@ -9,10 +9,12 @@ interface Lume { x: number; y: number; z: number; /** altezza della fiamma da te
 
 export function creaLanterne(q: Qualita, altezza: (x: number, z: number) => number) {
   const lumi: Lume[] = []; for (const p of [...POSE, ...POSE_TERRE]) { const s = p.s ?? 1; if (p.m === 'lanterna') lumi.push({ x: p.x, z: p.z, y: altezza(p.x, p.z), h: 2.18 * s, r: 5.2, fuoco: false }); else if (p.m === 'falo') lumi.push({ x: p.x, z: p.z, y: altezza(p.x, p.z), h: 0.55, r: 7, fuoco: true }); }
+  // di notte le case abitate e la fucina scaldano la terra attorno: solo la chiazza, senza alone e senza luce viva
+  const CALDE: Record<string, number> = { casa_alta: 11, padiglione: 9.5, casa_bassa: 8 }, case_: Lume[] = POSE.filter((p) => CALDE[p.m]).map((p) => ({ x: p.x, z: p.z, y: 0, h: 0, r: CALDE[p.m] * (p.s ?? 1), fuoco: false }));
   const P: number[] = [], A: number[] = [], I: number[] = [], L = 6;
-  for (const l of lumi) { let o = P.length / 3; const fase = (l.x * 3.1 + l.z * 1.7) % 6.28;
+  for (const l of [...lumi, ...case_]) { let o = P.length / 3; const fase = (l.x * 3.1 + l.z * 1.7) % 6.28;
     for (let j = 0; j <= L; j++) for (let i = 0; i <= L; i++) { const u = i / L * 2 - 1, v = j / L * 2 - 1, x = l.x + u * l.r, z = l.z + v * l.r; P.push(x, altezza(x, z) + 0.05, z); A.push(u, v, 0, fase); } for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const a = o + j * (L + 1) + i; I.push(a, a + L + 1, a + 1, a + 1, a + L + 1, a + L + 2); }
-    o = P.length / 3; const g = l.fuoco ? 2.3 : 1.25; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(l.x, l.y + l.h + (l.fuoco ? 0.35 : 0), l.z); A.push(u, v, g, fase); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
+    if (!l.h) continue; o = P.length / 3; const g = l.fuoco ? 2.3 : 1.25; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(l.x, l.y + l.h + (l.fuoco ? 0.35 : 0), l.z); A.push(u, v, g, fase); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('lume', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uTempo: uniformi.uTempo, uNotte: uniformi.uNotte, uCoperto: uniformi.uCoperto, uNebbia: uniformi.uNebbia, terra: { value: LUCI[q] ? 0.40 : 1 } },
     vertexShader: 'attribute vec4 lume; varying vec4 vL; varying vec3 vP; varying float vD; void main(){ vL=lume; vP=position; vec4 v=viewMatrix*vec4(position,1.); if(lume.z>.01){ v.xy+=lume.xy*lume.z; v.z+=.35; } vD=-v.z; gl_Position=projectionMatrix*v; }',

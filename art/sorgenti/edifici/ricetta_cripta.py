@@ -18,6 +18,7 @@ def muro(m, p0, p1, y0, y1, corso=.62, lungo=1.25, tinta=.40, buchi=(), scuro=0.
     """Parete a conci tra due punti in pianta, vista da chi ha p0 a sinistra. buchi = [(da, a, y0, y1)] lungo la parete."""
     p0, p1 = np.array(p0, float), np.array(p1, float); L = np.hypot(*(p1-p0)); e = (p1-p0)/L; ex, ey = A3(e[0], 0, e[1]), A3(0, 1, 0); n = np.cross(ex, ey); nc = max(1, int(round((y1-y0)/(corso*(1.9 if L1 and not buchi else 1))))); hh = (y1-y0)/nc
     if L1: lungo *= 2.2
+    elif not buchi: q = [A3(p0[0], y0, p0[1]), A3(p1[0], y0, p1[1]), A3(p1[0], y1, p1[1]), A3(p0[0], y1, p0[1])]; m.riquadro(*[tuple(v-n*.085) for v in q], strato='sasso', tinta=.10)   # dietro le fughe c'è malta, non il vuoto
     for c in range(nc):
         y = y0+c*hh; tagli = [0.]; x = lungo*(.5 if c % 2 else 1.)*m.r.uniform(.85, 1.15)
         while x < L-.4*lungo: tagli.append(x); x += lungo*m.r.uniform(.72, 1.3)
@@ -153,6 +154,7 @@ def varco(m, z, alto, verso, r=2.0, y=2.0, prof=.9):
     """Portale tra una sala e un passaggio: stipiti, arco e sole in chiave. verso = +1 se la sala sta a sud."""
     for s in (-1, 1):
         for k, h in enumerate((.75, .65, .72)): yy = (0, .75, 1.40)[k]; m.blocco(s*2.38-.42, yy-.02 if k else -.1, z-prof/2-.05*(k % 2), s*2.38+.42, yy+h-.02, z+prof/2+.05*(k % 2), tinta=m.var(.07), smusso=.05)
+    timpano(m, (0, z), (1, 0), r+.42, y, 4.55, 2.86, .2, .38)                                      # la pietra tra l'arco e il muro
     arco(m, (0, z), (1, 0), r, y, prof, .55, .48); sole(m, (0, y+r+.30, z+verso*prof*.56), (0, 0, verso), .42, .62)
 
 # ---------------------------------------------------------------- le sale
@@ -161,6 +163,7 @@ def cripta_scala():
     for i in range(9): y = 3-.36*i-.10*i*0; z1 = 48.6-i*1.0; h = max(.0, min(3, (z1-.6-39.2)*.36)); [m.blocco(-3+k*1.5+.01, -1, z1-1.02, -3+(k+1)*1.5-.01, h+m.r.uniform(-.015, .01), z1, 'sasso', tinta=m.var(.09), smusso=.05) for k in range(4)]
     pavimento(m, -3, 3, 38, 39.7); muro(m, (-3, 50), (-3, 38), 0, 5.2, scuro=.10)
     muro(m, (3, 38), (3, 50), 0, 5.2, scuro=.10); volta(m, -3, 3, 38, 50, 5.1, 1.6); muro(m, (3, 48.6), (-3, 48.6), 0, 6.8, tinta=.36)
+    muro(m, (-3.1, 38.12), (3.1, 38.12), 4.5, 6.9, tinta=.36); muro(m, (-3.1, 38.12), (-2.7, 38.12), 0, 4.5, tinta=.36); muro(m, (2.7, 38.12), (3.1, 38.12), 0, 4.5, tinta=.36)   # il muro del portale visto da chi scende
     for s in (-1, 1): m.blocco(s*1.55-.32, 2.6, 48.2, s*1.55+.32, 5.4, 48.7, tinta=.48, smusso=.05); m.riquadro((s*.02 if s < 0 else 1.25, 3, 48.42), (-1.25 if s < 0 else .02, 3, 48.42), (-1.25 if s < 0 else .02, 5.2, 48.42), (s*.02 if s < 0 else 1.25, 5.2, 48.42), strato='sasso', tinta=.22)
     m.blocco(-2, 5.3, 48.1, 2, 5.8, 48.75, tinta=.46, smusso=.06); sole(m, (0, 6.1, 48.5), (0, 0, -1), .5, .6)
     for s in (-1, 1):
@@ -263,7 +266,16 @@ def cripta_trono():
         drappo(m, s*4.3, 7.9, Z0+.06, 0, 1.7, 5.2, 41+s)
     radice(m, -4, 13.2, -32, 2.6, 13); radice(m, 5, 13, -40, 2.2, 14); return m
 
-TUTTE = dict(cripta_scala=cripta_scala, cripta_ossari=cripta_ossari, cripta_passaggi=cripta_passaggi, cripta_custode=cripta_custode, cripta_trono=cripta_trono)
+def cripta_sigillo():
+    """La lastra che chiude un passaggio: porta ad arco di pietra, bordata, con il sole antico nel mezzo e otto raggi incisi. Base in (0,0,0), larga come il varco; scende nel pavimento."""
+    m = nuova(206); n = 10 if L1 else 24; a = np.linspace(0, PI, n+1); bordo = [A3(-1.99, 0, 0)]+[A3(-1.99*np.cos(q), 2+1.99*np.sin(q), 0) for q in a]+[A3(1.99, 0, 0)]
+    for s in (1, -1):
+        P = np.array([A3(0, 1.9, s*.20)]+[b*A3(.99, .995, 1)+A3(0, 0, s*.20) for b in bordo]); m.grezzo(P, np.stack([P[:, 0]*.5, -P[:, 1]*.5], -1), [[0, k+1, k] if s > 0 else [0, k, k+1] for k in range(1, len(P)-1)], 'sasso', .40); sole(m, (0, 2.05, s*.20), (0, 0, s), .98, .58)
+        for k in range(8): q = k*PI/4+PI/8; d = A3(np.cos(q), np.sin(q), 0); o = A3(0, 2.05, s*.23); m.trave(o+d*1.18, o+d*(1.62 if k in (0, 3, 4, 7) else 1.72), .16, .07, su=(0, 0, 1), strato='sasso', tinta=.52, smusso=.3)
+    m.spazza(bordo, [(-.27, -.16), (.27, -.16), (.27, .02), (-.27, .02)], 'sasso', su=(0, 0, 1), tinta=.50, uvs=(.5, .5)) if False else [m.trave(bordo[i]*A3(.955, .98, 1), bordo[i+1]*A3(.955, .98, 1), .54, .22, su=unit(A3(0, 1.9, 0)-(bordo[i]+bordo[i+1])/2), strato='sasso', smusso=.2, tinta=m.var(.06), passo=9) for i in range(len(bordo)-1)]
+    return m
+
+TUTTE = dict(cripta_scala=cripta_scala, cripta_ossari=cripta_ossari, cripta_passaggi=cripta_passaggi, cripta_custode=cripta_custode, cripta_trono=cripta_trono, cripta_sigillo=cripta_sigillo)
 if __name__ == '__main__':
     import bpy; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; f = []
     for n in SOLO or TUTTE: f.append(in_blender(TUTTE[n](), n, ao_dist=1.9, campioni=8 if L1 else 24, suolo=False, minimo=.10))

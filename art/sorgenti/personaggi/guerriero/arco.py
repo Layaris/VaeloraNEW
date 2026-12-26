@@ -4,9 +4,10 @@ Di profilo al bersaglio: spalla sinistra avanti, petto girato a destra, testa ch
 import math
 import numpy as np
 import movimenti as mv
-import pugnali as pu
+import pugnali_base as pu      # il corpo di quando l'arco è nato: pugnali.py dopo è cambiato
 from movimenti import V, T, Passo, Mossa, con, norm, liscio
 ELSA, LAMA, COPPIA, TIRA = .0, 0., 1, True
+ARRIVA = (.100, .955)          # il braccio dell'arco si distende davvero
 # secondi disegnati e istante in cui la freccia parte. In gioco i colpi base si stringono sull'intervallo vero, 1 / 1,7 = 0,588 s (dati/classi.json)
 RITMI = dict(attacco1=(.52, .40), attacco2=(.52, .40), attacco3=(.56, .40), attacco4=(.56, .40), attacco5=(.72, .40))
 CODA = .42
@@ -14,7 +15,7 @@ SU, AVANTI = (-.17, .0, .985), (.06, -1., .0)
 def alto(mira, su): m = norm(V(*mira)); s = V(*su); return tuple(norm(s - m * (s @ m)))
 def tiro(u, ml, d, mira=AVANTI, su=SU, **k):
     """Arco puntato con la freccia sulla corda: d = metri fra il pugno sinistro e la cocca (a riposo 0,11; alla guancia 0,62)."""
-    m, a = norm(V(*mira)), V(*alto(mira, su)); e = max(0., min(1., (d - .50) / .12)); q = .215 if m[2] < .5 else .215; ml = tuple(V(*ml) + m * q * e); d = min(d + (q - (.080 if m[2] < .5 else .085)) * e, .838)      # tendendo, il braccio dell'arco si distende tutto
+    m, a = norm(V(*mira)), V(*alto(mira, su)); e = max(0., min(1., (d - .50) / .12)); q = .245 if m[2] < .5 else .215; ml = tuple(V(*ml) + m * q * e); d = min(d + (q - (.080 if m[2] < .5 else .085)) * e, .838)      # tendendo, il braccio dell'arco si distende tutto
     return T(u, **{**dict(ml=ml, lamas=tuple(a), taglio=tuple(m), md=tuple(V(*ml) - m * d + a * .060), lama=tuple(a), due=1, pugnor=.9, terra=1, pugno=1), **k})
 def punta(u, ml, mira=AVANTI, su=SU, **k): return T(u, ml=tuple(V(*ml) + V(0, -.205, 0) * (ml[1] < -.70)), lamas=alto(mira, su), taglio=tuple(norm(V(*mira))), terra=1, **k)      # solo la sinistra
 Rz = lambda a, *v: tuple(mv.rz(math.radians(a)) @ V(*v))
@@ -24,8 +25,8 @@ PORTA = dict(ml=(.335, -.150, -.470), lamas=PIEGATO, taglio=SOTTO, terra=.7, pug
 FERMO = dict(pu.FERMO, **PORTA, md=(-.285, -.03, -.560), lama=(.10, -.97, -.22), due=0, pugnor=.45, gol=(.40, .90, -.20), gor=(-.35, 1, 0))
 G_ = tiro(0, (.105, -.50, -.115), .20, (-.12, -.86, -.50), (-.42, -.42, .80))[1]
 BASSO = (-.90, .22, -.50)
-GUARDIA = dict(pu.GUARDIA, **G_, gor=BASSO, gol=(.45, .50, -.75), sr=(0, 0), sl=(0, 0)); GUARDIA['due'] = 1
-PG, PF = pu.PG, pu.PF
+GUARDIA = dict(pu.GUARDIA, **G_, bac=(-.01, .0, -.255), bacr=(8, 0, -26), pet=(15, 0, -32), tes=(2, 0, -3), tl=0, tr=8, gor=BASSO, gol=(.45, .50, -.75), sr=(0, 0), sl=(0, 0)); GUARDIA['due'] = 1
+PG, PF = dict(l=(.13, -.42, 0), r=(-.16, .34, -60)), pu.PF
 pu_cammina, pu_corre, pu_ritocca = pu.cammina, pu.corre, pu.ritocca
 def riposo(p, u, t):
     """Fermo: respira, sposta il peso; a metà si guarda alle spalle e l'arco lo segue di poco."""
@@ -72,32 +73,36 @@ def colpi(M):
         d, c = RITMI[n]; fine = T(1 + CODA * .92 / d, **con(GUARDIA, yl=0, yr=0, zl=0, zr=0)); G = lambda k_: PG[k_]; a, b = 1 + .08 / d, 1 + .34 / d; q = (a + b) / 2
         piedi = dict(l=[mv.PG['l'], *l, Passo(a, q + .02 / d, *G('l'), .05, .5)], r=[mv.PG['r'], *r, Passo(q, b, *G('r'), .05, .5)])
         x = Mossa(n, d, [*([T(0, **GUARDIA)] if prima is None else []), *pose, fine], piedi, coda=CODA, eventi=[(c, 'colpo'), (ritorno, 'passo')], filo=0, insieme=True, da=(prima, 1.) if prima else None, guida=0., **k); x.morbido = .0075; x.corda = [(0, c), (.97, 9, *SFILA)]; M[n] = prima = x
-    # Lo scocco è in un fotogramma: a .40 la corda è tesa e il corpo fermo, subito dopo la destra è già dietro. Il corpo di ogni colpo riparte da dove finisce quello prima, con la freccia già sulla corda
-    # 1: in piedi, dritto e pulito. Si alza sulle gambe mentre tende
-    m('attacco1', [tiro(.16, (.02, -.62, .10), .40, bac=(.0, .035, -.150), bacr=(5, 0, -50), pet=(6, 2, -66), tes=(-1, -4, 0), sl=(-4, 4), sr=(2, -4), gor=TIRA_, gol=GOMITO, tl=6, tr=6), tiro(.29, (-.045, -.70, .155), .66, bac=(.0, .045, -.120), pet=(2, 1, -74), tes=(-1, -7, 2), tl=0, tr=0), tiro(.40, (-.050, -.70, .155), .705, bac=(.0, .050, -.118), pet=(1, 1, -76), tes=(-1, -8, 2)),
-        lascia(.455), punta(.46, (-.055, -.725, .135), (.04, -1, -.10), (-.22, 0, 1), pet=(3, 1, -79), tes=(-1, -4, 0), sl=(-4, 10)), T(.56, md=(-.20, .47, .10), lama=(-.62, .20, .72), **ARR), punta(.62, (.0, -.66, .06), (.02, -.96, -.28), (-.30, 0, 1), bac=(.0, .035, -.150), pet=(6, 0, -66), tes=(0, 0, 0)),
-        punta(.80, (.06, -.58, .02), (.0, -.94, -.34), (-.35, 0, 1), pet=(9, 0, -58), bac=(.0, .030, -.170)), *prende(.67, .98), tiro(1, (.05, -.60, .03), .17, (.0, -.98, -.20), (-.30, 0, 1), bac=(.0, .02, -.185), bacr=(8, 0, -38), pet=(11, 0, -54), tes=(-1, 0, -1), gor=BASSO, sl=(0, 0), sr=(0, 0))],
-        [Passo(.04, .26, .11, -.40, 2, .05, .7)], [Passo(.58, .82, -.15, .23, -62, .03, .5)], .26)
-    # 2: di lato e basso: il piede sinistro scivola in fuori, l'arco quasi sdraiato, tira da sotto
-    m('attacco2', [tiro(.14, (.10, -.60, .02), .40, (.03, -1, .0), (-.75, 0, .66), bac=(.06, .00, -.270), bacr=(9, 3, -46), pet=(14, 6, -64), tes=(1, -6, 0), gor=TIRA_, gol=GOMITO, tl=10, tr=14), tiro(.29, (.02, -.68, .07), .63, (.05, -1, .03), (-.82, 0, .57), bac=(.09, -.01, -.310), pet=(13, 8, -72), tes=(-1, -10, 2), tl=0), tiro(.40, (.015, -.685, .07), .675, (.05, -1, .03), (-.82, 0, .57), bac=(.095, -.01, -.315), pet=(12, 8, -74), tes=(-1, -11, 2)),
-        lascia(.455, (.02, .0, -.04)), punta(.46, (.01, -.71, .05), (.04, -1, -.06), (-.85, 0, .5), pet=(14, 8, -77), sl=(0, 10)), T(.56, md=(-.20, .47, .04), lama=(-.62, .20, .72), **ARR), punta(.62, (.06, -.64, .02), (.0, -.97, -.22), (-.55, 0, .83), bac=(.07, .0, -.270), pet=(14, 4, -64), tes=(0, -2, 0)),
-        punta(.80, (.08, -.57, .02), (.0, -.95, -.30), (-.32, 0, 1), pet=(12, 0, -56), bac=(.03, .01, -.210)), *prende(.67, .98), tiro(1, (.06, -.60, .04), .17, (.0, -.98, -.18), (-.24, 0, 1), bac=(.0, .0, -.170), bacr=(7, 0, -40), pet=(9, 0, -56), tes=(-1, 0, -1), gor=BASSO, sl=(0, 0), sr=(0, 0))],
-        [Passo(.0, .24, .28, -.36, 8, .05, .7), Passo(.60, .84, .12, -.35, 0, .05, .6)], [], .24)
-    # 3: un saltello all'indietro, tira con i piedi appena staccati da terra e il busto rovesciato
-    m('attacco3', [tiro(.14, (.05, -.60, .06), .36, bac=(.0, .03, -.250), bacr=(9, 0, -44), pet=(13, 0, -62), tes=(-2, -3, 0), gor=TIRA_, gol=GOMITO, tl=14, tr=10), tiro(.29, (-.02, -.69, .11), .64, (.06, -1, -.09), (-.20, 0, 1), bac=(.0, .13, .015), bacr=(-3, 0, -52), pet=(-7, 0, -72), tes=(2, -7, 2)), tiro(.40, (-.03, -.695, .11), .695, (.06, -1, -.10), (-.20, 0, 1), bac=(.0, .20, .035), bacr=(-6, 0, -54), pet=(-11, 0, -76), tes=(3, -8, 2)),
-        lascia(.455, (.0, -.02, .02)), punta(.46, (-.035, -.72, .09), (.04, -1, -.20), (-.25, 0, 1), pet=(-10, 0, -79), bac=(.0, .215, .00), sl=(-2, 10)), T(.56, md=(-.20, .47, .12), lama=(-.62, .20, .72), **ARR), punta(.64, (.02, -.66, .04), (.02, -.96, -.28), (-.32, 0, 1), bac=(.0, .21, -.245), bacr=(12, 0, -46), pet=(15, 0, -64), tes=(-1, 0, 0), tr=16),
-        punta(.80, (.06, -.58, .02), (.0, -.94, -.32), (-.35, 0, 1), pet=(12, 0, -58), bac=(.0, .15, -.215)), *prende(.67, .98), tiro(1, (.05, -.60, .03), .17, (.0, -.98, -.20), (-.30, 0, 1), bac=(.0, .04, -.205), bacr=(9, 0, -38), pet=(12, 0, -54), tes=(-1, 0, -1), gor=BASSO, sl=(0, 0), sr=(0, 0), tr=4, tl=0)],
-        [Passo(.13, .52, .13, -.13, 0, .17, .5), Passo(.70, .94, .12, -.30, 0, .05, .6)], [Passo(.16, .55, -.15, .45, -60, .13, .6), Passo(.86, 1.08, -.15, .24, -60, .04, .6)], .54)
-    # 4: affondo lungo: il corpo segue la freccia, il braccio dell'arco si distende tutto
-    m('attacco4', [tiro(.14, (.08, -.58, .10), .42, bac=(.0, .05, -.200), bacr=(6, 0, -48), pet=(6, 0, -68), tes=(-1, -4, 0), gor=TIRA_, gol=GOMITO, tl=0, tr=0), tiro(.29, (.0, -.69, .12), .67, (.05, -1, .02), (-.30, 0, 1), bac=(.0, -.11, -.330), bacr=(12, 0, -56), pet=(15, 0, -76), tes=(0, -8, 2), tr=16), tiro(.40, (-.01, -.70, .12), .710, (.05, -1, .02), (-.30, 0, 1), bac=(.0, -.15, -.360), bacr=(13, 0, -58), pet=(15, 0, -79), tes=(0, -9, 2), tr=20),
-        lascia(.455, (.02, .02, -.02)), punta(.46, (-.02, -.72, .10), (.03, -1, -.08), (-.36, 0, 1), pet=(18, 0, -84), sl=(-2, 12)), T(.57, md=(-.20, .47, .08), lama=(-.62, .20, .72), **ARR), punta(.64, (.04, -.66, .04), (.02, -.97, -.22), (-.36, 0, 1), bac=(.0, -.13, -.320), bacr=(12, 0, -50), pet=(16, 0, -68), tes=(-1, 0, 0), tr=20),
-        punta(.81, (.06, -.58, .03), (.0, -.95, -.30), (-.35, 0, 1), pet=(12, 0, -58), bac=(.0, -.05, -.250)), *prende(.67, .98), tiro(1, (.05, -.60, .05), .17, (.0, -.99, -.12), (-.28, 0, 1), bac=(.0, .0, -.190), bacr=(7, 0, -40), pet=(8, 0, -57), tes=(-1, 0, -1), gor=BASSO, sl=(0, 0), sr=(0, 0), tr=0)],
-        [Passo(.02, .33, .13, -.74, 2, .07, .8), Passo(.64, .90, .12, -.38, 0, .06, .6)], [], .33)
-    # 5: il tiro lungo. L'arco sale sopra la testa già tendendo e scende sulla mira col corpo che si apre; scoccata, il braccio dietro resta aperto e l'arco gira nel pugno
-    m('attacco5', [tiro(.13, (.04, -.52, .36), .36, (.04, -.80, .60), (-.14, 0, 1), bac=(.0, .05, -.100), bacr=(1, 0, -50), pet=(-7, 0, -68), tes=(-7, -3, 0), gor=TIRA_, gol=GOMITO, sl=(8, 4), sr=(8, 0), tl=0, tr=0), tiro(.29, (-.04, -.69, .175), .67, (.06, -1, .02), (-.14, 0, 1), bac=(.0, .06, -.165), bacr=(4, 0, -56), pet=(1, 0, -78), tes=(-1, -8, 2), sl=(0, 4), sr=(2, -4), gor=TIRA_), tiro(.40, (-.05, -.70, .16), .725, (.06, -1, .0), (-.14, 0, 1), bac=(.0, .065, -.180), pet=(1, 0, -82), tes=(-1, -9, 2)),
-        T(.44, md=(-.17, .60, .12), lama=(-.60, -.10, .76), gor=DIETRO, **ARR), punta(.45, (-.055, -.73, .13), (.03, -1, -.16), (-.18, 0, 1), pet=(2, 0, -90), sl=(-3, 12)), T(.54, md=(-.20, .62, .08), lama=(-.62, .30, .70), **ARR), punta(.58, (-.02, -.71, .08), (.02, -.80, -.62), (-.16, -.60, .80), bac=(.0, .06, -.190), pet=(4, 0, -88), tes=(0, -4, 0)), T(.68, md=(-.22, .44, .06), pugnor=.3, due=0),
-        punta(.72, (.02, -.66, .02), (.02, -.88, -.50), (-.25, -.40, .87), bac=(.0, .045, -.205), pet=(9, 0, -70)), *prende(.80, 1.18), punta(1.0, (.07, -.57, .0), (.0, -.92, -.40), (-.36, -.2, 1), bac=(.0, .04, -.215), bacr=(11, 0, -34), pet=(18, 0, -48), tes=(-2, 0, -2)), tiro(1.20, (.09, -.54, -.06), .19, (-.06, -.92, -.38), (-.38, -.25, .90), gor=BASSO)],
-        [Passo(.04, .28, .13, -.45, 2, .08, .7)], [Passo(.12, .36, -.17, .30, -64, .05, .6)], .28)
+    # Rifatti il 26/12/2026 sullo studio al rallentatore di docs/39: fra una freccia e l'altra si raccoglie basso, con l'arco coricato vicino alle ginocchia e il petto giù; poi si apre tutto mentre tende, coi piedi distanti quanto una gamba.
+    # Di profilo il bersaglio sta dalla parte sinistra: il secondo numero di pet (di lato) piega verso di lui, negativo si getta indietro.
+    # Lo scocco è in un fotogramma: a .40 la corda è tesa e il corpo fermo, subito dopo la destra è già dietro e resta aperta fino a che va alla faretra. Il corpo di ogni colpo riparte da dove finisce quello prima, con la freccia già sulla corda
+    BASSA = lambda u, **k: tiro(u, (.055, -.55, -.12), .17, (.0, -.92, -.40), (-.78, -.20, .58), **{**dict(bac=(.0, .02, -.350), bacr=(15, 0, -36), pet=(31, 0, -44), tes=(-3, 0, -2), gor=BASSO, sl=(0, 0), sr=(0, 0), tl=0, tr=6), **k})
+    APERTA = lambda u, x=(0, 0, 0): T(u, md=(-.19 + x[0], .63 + x[1], .10 + x[2]), lama=(-.62, .22, .74), **ARR)      # il braccio dietro resta disteso
+    # 1: da raccolto si alza di quasi mezzo metro mentre tende, gambe larghissime; partita la freccia il busto va indietro
+    m('attacco1', [tiro(.14, (.04, -.59, .0), .34, (.02, -1, -.16), (-.28, 0, 1), bac=(.0, .02, -.330), bacr=(11, 0, -46), pet=(18, 0, -60), tes=(-1, -3, 0), sl=(-4, 4), sr=(2, -4), gor=TIRA_, gol=GOMITO, tl=6, tr=8), tiro(.29, (-.045, -.70, .150), .66, bac=(.0, .01, -.185), bacr=(3, 2, -54), pet=(1, 4, -74), tes=(-1, -8, 2), tl=0, tr=0), tiro(.40, (-.050, -.70, .155), .705, bac=(.0, .02, -.180), pet=(-1, 2, -77), tes=(-1, -8, 2)),
+        lascia(.455), punta(.46, (-.055, -.725, .135), (.04, -1, -.10), (-.22, 0, 1), pet=(0, -3, -80), tes=(-1, -4, 0), sl=(-4, 10)), APERTA(.56), punta(.64, (-.04, -.72, .10), (.03, -1, -.14), (-.24, 0, 1), bac=(.0, .05, -.195), bacr=(3, -2, -56), pet=(0, -7, -82), tes=(0, 0, 0)), APERTA(.645, (-.02, -.02, .02)),
+        punta(.82, (.05, -.60, .0), (.0, -.94, -.34), (-.35, 0, 1), pet=(16, 0, -60), bac=(.0, .04, -.290)), *prende(.67, .98), BASSA(1)],
+        [Passo(.03, .25, .13, -.60, 2, .06, .7)], [Passo(.10, .33, -.17, .46, -64, .05, .6)], .25)
+    # 2: scivola di lato e si siede sulla gamba sinistra, l'arco quasi sdraiato, tira da sotto
+    m('attacco2', [tiro(.14, (.08, -.59, .0), .38, (.03, -1, -.04), (-.65, 0, .76), bac=(.10, -.04, -.400), bacr=(12, 4, -44), pet=(20, 8, -62), tes=(1, -6, 0), gor=TIRA_, gol=GOMITO, tl=8, tr=14), tiro(.29, (.02, -.68, .07), .63, (.05, -1, .03), (-.82, 0, .57), bac=(.17, -.08, -.440), bacr=(10, 6, -52), pet=(12, 14, -72), tes=(-1, -12, 2), tl=0, tr=10), tiro(.40, (.015, -.685, .07), .675, (.05, -1, .03), (-.82, 0, .57), bac=(.18, -.08, -.445), pet=(11, 14, -74), tes=(-1, -13, 2)),
+        lascia(.455, (.02, .0, -.04)), punta(.46, (.01, -.71, .05), (.04, -1, -.06), (-.85, 0, .5), pet=(12, 13, -78), sl=(0, 10)), APERTA(.56, (.0, .0, -.04)), punta(.64, (.02, -.70, .05), (.03, -1, -.10), (-.80, 0, .6), bac=(.17, -.06, -.440), bacr=(10, 5, -54), pet=(12, 10, -78), tes=(0, -8, 0)), APERTA(.645, (-.02, -.02, -.02)),
+        punta(.82, (.07, -.58, .0), (.0, -.94, -.34), (-.40, 0, .9), pet=(18, 2, -58), bac=(.06, .0, -.360)), *prende(.67, .98), BASSA(1, bac=(.02, .02, -.36))],
+        [Passo(.0, .22, .36, -.54, 14, .06, .7), Passo(.70, .94, .14, -.50, 2, .06, .6)], [], .22)
+    # 3: salta indietro con le ginocchia raccolte e scocca nel punto più alto, il busto rovesciato; ricade basso e largo
+    m('attacco3', [tiro(.12, (.05, -.59, .02), .34, (.02, -1, -.16), (-.28, 0, 1), bac=(.0, .04, -.420), bacr=(13, 0, -44), pet=(22, 0, -60), tes=(-2, -3, 0), gor=TIRA_, gol=GOMITO, tl=16, tr=14), tiro(.29, (-.02, -.69, .11), .64, (.06, -1, -.13), (-.20, 0, 1), bac=(.0, .13, .110), bacr=(-3, -4, -52), pet=(-8, -8, -72), tes=(2, -3, 2), tl=30, tr=26), tiro(.40, (-.03, -.695, .11), .695, (.06, -1, -.14), (-.20, 0, 1), bac=(.0, .19, .175), bacr=(-6, -8, -54), pet=(-9, -13, -76), tes=(3, 0, 2), tl=36, tr=30),
+        lascia(.455, (.0, -.02, .02)), punta(.46, (-.035, -.72, .09), (.04, -1, -.22), (-.25, 0, 1), pet=(-8, -14, -79), bac=(.0, .21, .120), sl=(-2, 10)), APERTA(.56, (.0, -.02, .04)), punta(.63, (.0, -.69, .05), (.02, -.97, -.26), (-.28, 0, 1), bac=(.0, .22, -.340), bacr=(12, 0, -48), pet=(14, 2, -72), tes=(-1, 0, 0), tl=0, tr=18), APERTA(.635, (-.02, -.02, .02)),
+        punta(.82, (.06, -.58, .0), (.0, -.94, -.34), (-.35, 0, 1), pet=(20, 0, -58), bac=(.0, .19, -.390)), *prende(.67, .98), BASSA(1, bac=(.0, .11, -.36))],
+        [Passo(.13, .55, .14, -.36, 2, .42, .5), Passo(.80, 1.0, .13, -.50, 2, .04, .6)], [Passo(.15, .57, -.17, .66, -64, .36, .6), Passo(.92, 1.12, -.17, .50, -64, .03, .6)], .56)
+    # 4: affondo lunghissimo sotto la linea del nemico: il busto segue la freccia, dietro la gamba e il braccio si distendono dalla parte opposta
+    m('attacco4', [tiro(.13, (.07, -.58, .06), .40, (.02, -1, -.06), (-.30, 0, 1), bac=(.0, .13, -.250), bacr=(8, -2, -46), pet=(12, -3, -64), tes=(-1, -2, 0), gor=TIRA_, gol=GOMITO, tl=0, tr=0), tiro(.29, (.0, -.69, .12), .67, (.05, -1, .02), (-.42, 0, .9), bac=(.0, -.22, -.430), bacr=(12, 8, -56), pet=(10, 18, -76), tes=(0, -14, 2), tr=26), tiro(.40, (-.01, -.70, .12), .710, (.05, -1, .02), (-.42, 0, .9), bac=(.0, -.27, -.465), bacr=(12, 9, -58), pet=(9, 20, -79), tes=(0, -16, 2), tr=34),
+        lascia(.455, (.02, .02, -.02)), punta(.46, (-.02, -.72, .10), (.03, -1, -.06), (-.46, 0, .9), pet=(10, 20, -84), sl=(-2, 12)), APERTA(.57, (.0, .02, .0)), punta(.65, (-.01, -.715, .08), (.03, -1, -.08), (-.46, 0, .9), bac=(.0, -.27, -.460), bacr=(12, 8, -56), pet=(11, 17, -82), tes=(-1, -10, 0), tr=34), APERTA(.655, (-.02, .0, .02)),
+        punta(.83, (.06, -.59, .02), (.0, -.95, -.30), (-.35, 0, 1), pet=(18, 4, -60), bac=(.0, -.12, -.390)), *prende(.68, .98), BASSA(1, bac=(.0, -.03, -.36))],
+        [Passo(.02, .31, .15, -.90, 2, .10, .9), Passo(.72, .96, .13, -.56, 2, .06, .6)], [], .31)
+    # 5: il tiro lungo. Si raccoglie a piedi uniti e si allunga in punta con l'arco in cielo; poi le gambe si spalancano, l'arco scende sulla mira già teso. Scoccata, il braccio dietro disegna mezzo cerchio e tutto resta fermo
+    m('attacco5', [tiro(.13, (.04, -.50, .40), .36, (.04, -.74, .67), (-.14, .4, 1), bac=(.0, -.05, .030), bacr=(-2, 0, -48), pet=(-14, 0, -66), tes=(-10, -3, 0), gor=TIRA_, gol=GOMITO, sl=(10, 4), sr=(10, 0), tl=30, tr=30), tiro(.28, (-.03, -.68, .22), .62, (.06, -1, .08), (-.14, 0, 1), bac=(.0, .0, -.230), bacr=(4, 0, -56), pet=(-2, 2, -76), tes=(-1, -7, 2), sl=(2, 4), sr=(2, -4), gor=TIRA_, tl=0, tr=0), tiro(.40, (-.05, -.70, .16), .725, (.06, -1, .0), (-.14, 0, 1), bac=(.0, .02, -.330), bacr=(4, 2, -58), pet=(0, 3, -82), tes=(-1, -10, 2)),
+        T(.44, md=(-.17, .60, .12), lama=(-.60, -.10, .76), gor=DIETRO, **ARR), punta(.45, (-.055, -.73, .13), (.03, -1, -.12), (-.18, 0, 1), pet=(1, -2, -90), sl=(-3, 12)), T(.54, md=(-.21, .63, .14), lama=(-.62, .30, .70), **ARR), punta(.62, (-.03, -.72, .11), (.02, -.99, -.16), (-.18, 0, 1), bac=(.0, .07, -.340), bacr=(4, -3, -60), pet=(1, -8, -90), tes=(0, 2, 0)), T(.76, md=(-.23, .61, .10), lama=(-.60, .32, .72), **ARR),
+        punta(.80, (-.02, -.71, .10), (.02, -.98, -.20), (-.20, 0, 1), bac=(.0, .07, -.340), bacr=(5, -3, -58), pet=(3, -7, -86)), *prende(.82, 1.18), punta(1.02, (.06, -.60, .0), (.0, -.94, -.34), (-.35, -.1, 1), bac=(.0, .05, -.350), bacr=(11, 0, -40), pet=(22, 0, -54), tes=(-2, 0, -2)), tiro(1.20, (.09, -.54, -.06), .19, (-.06, -.92, -.38), (-.38, -.25, .90), gor=BASSO)],
+        [Passo(.0, .12, .11, -.30, 2, .05, .7), Passo(.17, .345, .14, -.70, 2, .14, .8)], [Passo(.02, .14, -.13, .12, -50, .05, .7), Passo(.15, .33, -.18, .54, -66, .08, .7)], .345)
     M['attacco5'].corda = [(0, .40), (1.18, 9, *SFILA)]
     # ---- le abilità con l'arco: durate di gioco/azioni.ts, istante della freccia di effetti/ninja.ts (TEMPI_NINJA)
     fine = lambda d: T(1 + CODA * .92 / d, **con(GUARDIA, yl=0, yr=0, zl=0, zr=0))
@@ -130,6 +135,7 @@ def colpi(M):
         [], [], [(.76 * k, 9)], [(.35 * k, 'colpo')])
 MIE = ('fermo', 'guardia', 'cammina', 'corre', 'attacco', 'freccia_', 'raffica', 'cielo_', 'occhio_', 'respiro_')
 def ritocca(M):
+    m = M['colpito_forte']; tt, vv = m.can['bac']; m.can['bac'] = (tt, [V(v[0], v[1] * (.55 if v[1] > 0 else 1), v[2] - (.05 if v[1] > .05 else 0)) for v in vv])      # la guardia è più lunga di prima: il busto arretra meno, o il piede davanti si staccherebbe
     pu_ritocca(M); per = lambda F, *x: {k: F[k] for k in x}
     for n, m in M.items():
         if not hasattr(m, 'can') or n.startswith(MIE): continue
@@ -151,7 +157,7 @@ def ritocca(M):
             if n in ('schivata', 'salto'): m.corda = [(0, .01)]
         if n in ('schivata', 'salto', 'saluto'): m.can['lamas'] = ([0.], [V(-.05, -.80, .60) @ mv.eul(m._v('pet', np.array([0.]))[0])])
 def tutte():
-    for k in ('FERMO', 'GUARDIA', 'cammina', 'corre', 'colpi', 'ritocca', 'riposo', 'allerta'): setattr(pu, k, globals()[k])      # restano al loro posto: i passi si calcolano dopo, quando si campiona
+    for k in ('FERMO', 'GUARDIA', 'PG', 'cammina', 'corre', 'colpi', 'ritocca', 'riposo', 'allerta'): setattr(pu, k, globals()[k])      # restano al loro posto: i passi si calcolano dopo, quando si campiona
     R0 = mv.Registrata
     def registrata(nome, *a, **k):      # morendo l'arco si distende per terra, lungo il corpo
         if nome == 'morte': k['mondo'] = {**k['mondo'], 'lamas': [(0, (-.05, -.94, .33)), (.45, (-.05, -.94, .33)), (.62, (.05, -.85, .50)), (.74, (.12, -.985, .10)), (1, (.12, -.985, .10))]}
@@ -162,4 +168,5 @@ def tutte():
     finally: mv.SPOSTA, mv.Registrata = sposta, R0
     for m in M:
         if m.nome == 'guardia': m.corda = [(0, 9)]
+        if not m.nome.startswith('attacco'): m.arriva = (.040, .86)      # solo nei cinque tiri il braccio dell'arco si distende del tutto
     return M
