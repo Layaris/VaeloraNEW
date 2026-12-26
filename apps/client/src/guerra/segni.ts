@@ -10,15 +10,15 @@ const COL = [LUCE(COLORE_SQUADRA[0]), LUCE(COLORE_SQUADRA[1])], NESSUNO = LUCE(L
 
 /** triangolo per i Falchi, quadrato per gli Orsi, sotto i piedi di ogni giocatore; il mio ha la riga doppia */
 export function segniAiPiedi(quanti: number) {
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); const dove = new THREE.InstancedBufferAttribute(new Float32Array(quanti * 4), 4); dove.setUsage(THREE.DynamicDrawUsage); g.setAttribute('dove', dove); g.instanceCount = 0;
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); const dove = new THREE.InstancedBufferAttribute(new Float32Array(quanti * 4), 4); dove.setUsage(THREE.DynamicDrawUsage); g.setAttribute('dove', dove); const pende = new THREE.InstancedBufferAttribute(new Float32Array(quanti * 2), 2); pende.setUsage(THREE.DynamicDrawUsage); g.setAttribute('pende', pende); g.instanceCount = 0;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { a: { value: COL[0] }, b: { value: COL[1] } },
     // dove.w: 0 e 1 le squadre, +2 = sono io
-    vertexShader: 'attribute vec4 dove; varying vec2 u; flat varying float q; void main(){ u=position.xz*1.3; q=dove.w; gl_Position=projectionMatrix*viewMatrix*vec4(dove.xyz+position*vec3(1.05,1.,1.05),1.); }',
+    vertexShader: 'attribute vec4 dove; attribute vec2 pende; varying vec2 u; flat varying float q; void main(){ u=position.xz*1.3; q=dove.w; vec3 p=position*1.05; p.y=dot(p.xz,pende); gl_Position=projectionMatrix*viewMatrix*vec4(dove.xyz+p,1.); }',
     fragmentShader: `varying vec2 u; flat varying float q; uniform vec3 a; uniform vec3 b;
 float tri(vec2 p){ return max(p.y-.62,max(dot(p,vec2(.866,-.5)),dot(p,vec2(-.866,-.5)))-.62); } float qua(vec2 p){ vec2 d=abs(p)-.82; return max(d.x,d.y); }
 void main(){ float io=step(1.5,q), s=q-2.*io, d=s<.5?tri(u):qua(u), w=fwidth(d); float riga=smoothstep(.085+w,.085,abs(d+.09)), due=io*smoothstep(.05+w,.05,abs(d+.30)), nero=smoothstep(.15+w*2.,.15,abs(d+.09)); vec3 c=s<.5?a:b; float dentro=smoothstep(0.,-.1,d)*.20; float al=max(max(riga,due),max(nero*.55,dentro)); if(al<.01) discard; gl_FragColor=vec4(mix(c*.12,c,max(max(riga,due),dentro*3.)),al*.95);${FINE}}` });
   const rete = new THREE.Mesh(g, m); rete.frustumCulled = false; rete.renderOrder = 6; rete.name = 'segni_squadra'; let n = 0;
-  return { rete, ricomincia() { n = 0; }, metti(x: number, y: number, z: number, s: Squadra, mio: boolean) { if (n < quanti) dove.setXYZW(n++, x, y + 0.07, z, s + (mio ? 2 : 0)); }, chiudi() { g.instanceCount = n; rete.visible = n > 0; dove.clearUpdateRanges(); dove.addUpdateRange(0, n * 4); dove.needsUpdate = true; } };
+  return { rete, ricomincia() { n = 0; }, /** dx, dz: quanto sale il terreno per metro, così il segno resta appoggiato anche sui pendii */ metti(x: number, y: number, z: number, s: Squadra, mio: boolean, dx = 0, dz = 0) { if (n < quanti) pende.setXY(n, dx, dz), dove.setXYZW(n++, x, y + 0.07, z, s + (mio ? 2 : 0)); }, chiudi() { g.instanceCount = n; rete.visible = n > 0; dove.clearUpdateRanges(); dove.addUpdateRange(0, n * 4); dove.needsUpdate = true; pende.clearUpdateRanges(); pende.addUpdateRange(0, n * 2); pende.needsUpdate = true; } };
 }
 
 /** il cerchio di una torre, steso sul terreno: si riempie in giro con il colore di chi la sta prendendo */

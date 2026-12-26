@@ -2,6 +2,7 @@
 // È uguale per tutte e due le squadre: ogni punto (x, z) ha il suo gemello in (-x, -z). I Falchi partono da ovest, gli Orsi da est; i metri per arrivare alle torri sono gli stessi.
 import type { MappaSim, Ostacolo } from '@vaelora/protocol';
 import { liscio, rumore } from './rumore.ts';
+export { rumore };
 
 export const MAPPA_TORRI = 'campo_tre_torri';
 interface Posto { x: number; z: number }
@@ -47,7 +48,9 @@ export function altezzaCampo(x: number, z: number): number {
   // fuori dal prato: colline mai uguali, con valloni e gobbe. |n(p) - n(-p)| cambia molto ed è lo stesso visto dalle due parti
   const f = oltreCampo(x, z); if (f <= 0) return h; const diverso = (k: number, o: number) => Math.min(1, 1.75 * (Math.hypot(rumore(x * k + o, z * k + o) - rumore(-x * k + o, -z * k + o), 0.09) - 0.09)); /* smussato: niente pieghe a spigolo */
   /* il ruscello esce da una gola */ const gola = 1 - (1 - liscio(5, 26, a)) * (1 - liscio(38, 80, f));
-  return h + gola * (liscio(0, 14 + 22 * diverso(0.024, 60), f) * (6.5 + 19 * diverso(0.031, 90)) + f * 0.13 + liscio(3, 15, f) * (diverso(0.10, 120) - 0.3) * 4.2);
+  const su = liscio(0, 14 + 22 * diverso(0.024, 60), f) * (6.5 + 19 * diverso(0.031, 90)) + f * 0.13 + liscio(3, 15, f) * (diverso(0.10, 120) - 0.3) * 4.2;
+  // balze di roccia: dove la collina è di sasso sale a gradoni, un salto ripido e un ripiano d'erba, invece che a cono liscio
+  const passo = 3.4 + 2.4 * diverso(0.028, 210), rotto = 0.9 * diverso(0.075, 270) + 0.45 * diverso(0.19, 330) /* le balze non girano attorno come curve di livello: si spezzano */, gradino = su / passo + rotto, sotto = Math.floor(gradino), roccia = liscio(3, 9, f) * (1 - liscio(60, 80, f)) * (0.35 + 0.65 * liscio(0.02, 0.22, diverso(0.040, 150))); return h + gola * (su + ((sotto + liscio(0.30, 0.74, gradino - sotto) + 0.10 * (gradino - sotto) - rotto) * passo - su) * roccia * 0.92);
 }
 /** Quello che ferma chi cammina. chiuso: le porte dei campi non si sono ancora aperte */
 export function ostacoliCampo(chiuso: boolean): Ostacolo[] {
