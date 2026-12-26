@@ -12,7 +12,7 @@ import { METE_VALLE } from '../../packages/sim/src/prove/partita.ts';
 const [url = 'ws://127.0.0.1:8791', quanti = 8, secondi = 30] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!/^wss?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(url)) { console.error('Solo contro un server locale: i giocatori finti non si mandano su un server vero.'); process.exit(2); }
 const ritardo = +(process.argv.find((a) => a.startsWith('--ritardo='))?.slice(10) ?? 0), indirizzo = new URL(url).pathname.length > 1 ? url : url.replace(/\/$/, '') + '/zona/valle_lumeria';
-const opzione = (n, d) => +(process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d), processi = opzione('processi', 1), da = opzione('da', 0), nomeFinto = (i) => 'Finto ' + String.fromCharCode(65 + (((i / 676) | 0) % 26), 97 + (((i / 26) | 0) % 26), 97 + (i % 26));
+const opzione = (n, d) => +(process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d), processi = opzione('processi', 1), da = opzione('da', 0), nomeFinto = (i) => 'Finto ' + (i + 1); /* con tre lettere a caso il server ne rifiuterebbe qualcuno: ha il filtro delle parole */
 const dopo = (f) => (ritardo ? setTimeout(f, ritardo / 2) : f()), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 let server = null, cartella = '';
 async function accendi() {

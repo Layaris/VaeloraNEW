@@ -21,7 +21,8 @@ Messaggi con fino a 5 oggetti e Aurei, contrassegno, 30 giorni, tassa minima. Li
 
 ## 16.4 Sicurezza delle persone
 - **Bloccare** e **segnalare** con due tocchi da chat, nome, profilo. La segnalazione allega da sola gli ultimi messaggi.
-- Filtro parole in più lingue, limite di velocità, blocco di indirizzi web e di pubblicità dei venditori.
+- **Filtro delle parole, com'è fatto oggi** (26/12/2026): uno solo per tutto, `packages/shared/src/parole.ts`, e lo applica il server. In chat, sussurri, cartelli delle bancarelle e annunci di gruppo la parola diventa asterischi per tutti, anche per chi l'ha scritta; i nomi di personaggi, famigli e cavalli si rifiutano con una frase. Chi ha già un nome lo tiene. Italiano e inglese. L'elenco è nostro: `dati/parole-offensive.json`, `dati/nomi-riservati.json`. Chi legge una segnalazione vede la frase intera, non gli asterischi (non per i sussurri tra canali diversi).
+- Altre lingue, limite di velocità, blocco di indirizzi web e di pubblicità dei venditori.
 - Conseguenze graduali: avviso, silenzio 1 ora, 1 giorno, 7 giorni, sospensione. Ogni decisione scritta e contestabile, un umano decide sui casi gravi.
 - **Minori**: chat limitata alle frasi pronte finché un adulto non conferma, nessun messaggio privato da sconosciuti, avviso dopo 2 ore di gioco (per tutti, si può spegnere da adulti).
 - Privacy: si raccoglie il minimo, si può scaricare e cancellare l'account dall'interno del gioco (richiesto dai negozi e dalle regole europee).

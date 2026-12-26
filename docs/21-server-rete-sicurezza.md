@@ -172,7 +172,7 @@ Tabelle principali. Nomi in italiano, chiavi `uuid`, date con fuso, `versione` n
 - limiti per indirizzo su ospiti, codici, tentativi e recuperi; nomi unici senza distinzione tra maiuscole e minuscole;
 - registro di ogni movimento di Aurei e oggetti con il motivo, sole aggiunte, e controllo che i conti tornino; scambio, duello con scommessa e oggetto gettato a terra si scrivono insieme per tutti e due, prima di andare nei conti;
 - magazzino comune ai personaggi del conto; "non leggere più" e "segnala" dalla chat, con gli ultimi 20 messaggi letti; le sanzioni di docs/16.4 le decide sempre una persona.
-- **Mancano**: passkey, Google, Apple, e-mail vere (servono dominio e servizi: decide Daniele), parole offensive e nomi riservati, chat dei minori, banco di regia (oggi solo una rotta di prova in locale).
+- **Mancano**: passkey, Google, Apple, e-mail vere (servono dominio e servizi: decide Daniele), chat dei minori, banco di regia (oggi solo una rotta di prova in locale).
 
 **Controlli su ogni comando**
 

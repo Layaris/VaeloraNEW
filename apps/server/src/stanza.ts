@@ -2,6 +2,7 @@
 import { PASSO, type Comando, type MappaSim, type SchedaEntita } from '@vaelora/protocol';
 import { caricaMappa } from '@vaelora/mappe';
 import { DATI } from '@vaelora/shared';
+import { copri, offende } from '@vaelora/shared/src/parole.ts';
 import { creaSimulazione, type IdEntita, type Simulazione } from '@vaelora/sim';
 import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
 import { creaBancarelle, type Cliente, type Foglio } from './bancarelle.ts';
@@ -29,7 +30,7 @@ const AFFANNO = { sale: 80, scende: 35, massimo: 3, ogni: 20, /** Su Cloudflare 
 const OPERAZIONI_RICORDATE = 30, RITARDO_TIMER_MS = 20;
 /** docs/16.4: gli ultimi messaggi letti, da allegare a una segnalazione; e quante segnalazioni l'ora da una persona */
 /** al posto di un cartello che non si vuole leggere: la chiave del testo "Bancarella", nella lingua di chi gioca */ const CARTELLO_NEUTRO = 'bancarella.titolo';
-const MESSAGGI_RICORDATI = 20, SEGNALAZIONI_ORA = 10, ORA_MS = 3_600_000;
+const MESSAGGI_RICORDATI = 20, INTERE_RICORDATE = 1000, SEGNALAZIONI_ORA = 10, ORA_MS = 3_600_000;
 /** salvataggio d'uscita: si riprova sempre più piano, al massimo ogni 4 s, per circa un minuto; poi resta la scheda dell'ultimo salvataggio */
 const TENTATIVI_USCITA = 18, ATTESA_USCITA_MS = 4000;
 
@@ -251,10 +252,18 @@ export function creaStanza(opz: OpzioniStanza) {
     try {
       if (c.t === 'ignora') { const l = await opz.conto(p.conto).blocca(c.nome, c.si); if (!l) return esito(false, 'troppi_bloccati'); const prima = p.bloccati; p.bloccati = new Set(l); if (presenze.get(p.conto) === p) { sim?.ignora(p.id, l); const cambiate = [...p.tende.values()].filter((e) => { const di = sim?.mondo.s.bancarelle?.padrone(e.id)?.toLowerCase(); return di !== undefined && prima.has(di) !== p.bloccati.has(di); }); if (cambiate.length && p.linea) manda(p.linea, p.codifica(cambiate.map((e) => ({ t: 'appare', e: cartello(p, e) })))); } return esito(true); }
       const ora = adesso(), m = p.ritmo; m.segnalati = m.segnalati.filter((t) => ora - t < ORA_MS); if (m.segnalati.length >= SEGNALAZIONI_ORA) return esito(false, 'troppo_in_fretta'); m.segnalati.push(ora);
-      await opz.segnala?.({ da: mio, daConto: p.conto, contro: c.nome.trim(), perche: c.perche, zona: opz.nome, messaggi: [...p.sentiti] }); esito(true);
+      await opz.segnala?.({ da: mio, daConto: p.conto, contro: c.nome.trim(), perche: c.perche, zona: opz.nome, messaggi: p.sentiti.map((x) => ({ ...x, testo: intere.get(intera(x.da, x.testo)) ?? x.testo })) }); esito(true);
     } catch (e) { console.error(c.t, e); p.operazioni.delete(c.op); esito(false, 'riprova'); }
   }
   const cattivo = (l: Linea) => { if (++l.cattivi > CATTIVI_MASSIMI) { chiusa(l.filo, 1008); l.filo.chiudi(CHIUSURA.abuso, 'messaggi rovinati'); } };
+
+  /** quello che era scritto davvero, per chi legge una segnalazione: agli altri arrivano gli asterischi, a chi decide serve la frase intera */
+  const intere = new Map<string, string>(), intera = (da: string, coperto: string) => da.toLowerCase() + '/' + coperto;
+  function copriTesto(p: Presenza, c: Comando) {
+    const testo = c.t === 'chat' || c.t === 'cerca' ? c.testo : c.t === 'bancarella' ? c.scritta : undefined; if (!testo) return; const coperto = copri(testo); if (coperto === testo) return;
+    const k = intera(sim?.mondo.giocatori.get(p.id)?.nome ?? '', coperto); intere.delete(k); intere.set(k, testo); if (intere.size > INTERE_RICORDATE) intere.delete(intere.keys().next().value!);
+    if (c.t === 'bancarella') c.scritta = coperto; else (c as { testo: string }).testo = coperto;
+  }
 
   /** true = il comando può passare */
   function ritmo(l: Linea, p: Presenza, c: Comando, ora: number): boolean {
@@ -294,6 +303,9 @@ export function creaStanza(opz: OpzioniStanza) {
       if (!c) { cattivo(l); if (l.aperta && !l.presenza && !l.entra && sembraIngresso(dati)) rifiuta(l, CHIUSURA.rifiutato, 'nome'); return; }
       if (c.t === 'entra') { if (l.entra) return; l.entra = true; muti.delete(l); return entra(l, c).catch((e) => { console.error('ingresso', e); if (l.aperta) rifiuta(l, CHIUSURA.riparti, 'riprova'); }).finally(() => { l.entra = false; }); }
       const p = l.presenza; if (!p || !sim || !ritmo(l, p, c, ora)) return;
+      // Un filtro solo per tutto quello che gli altri leggeranno: chat, sussurri, cartelli e annunci si coprono, i nomi di famigli e cavalli si rifiutano.
+      if ((c.t === 'famiglio' || c.t === 'stalliere') && c.nome && offende(c.nome)) return manda(l, p.codifica([{ t: 'esito', op: c.op, ok: false, motivo: 'nome_vietato' }]));
+      copriTesto(p, c);
       if ('op' in c && c.op) {
         // Chiave unica: la stessa richiesta due volte dà la stessa risposta e non rifà niente (docs/21.10).
         if (p.operazioni.has(c.op)) { const gia = p.operazioni.get(c.op); if (gia) manda(l, p.codifica([gia])); return; }
