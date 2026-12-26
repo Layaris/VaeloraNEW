@@ -21,7 +21,7 @@ void main(){ float TY=aCol.a; vec3 PO=aPos.xyz; float LEG=step(50.,TY); vec4 anc
  if(TY<.5){ vec3 vv=(viewMatrix*vec4(v,0.)).xyz; float l=length(vv.xy); vec2 d=l>.001?vv.xy/l:vec2(0.,1.); g*=1.-eta*.7; mv.xy+=(d*q.y*(1.+min(l*.55,7.))+vec2(-d.y,d.x)*q.x)*g; }
  else { float a=aDati.w+t*(TY>1.5&&TY<2.5?6.:.7); if(TY>.5&&TY<1.5) g*=.35+eta*1.3; float c=cos(a),n=sin(a); vec2 r=vec2(q.x*c-q.y*n,q.x*n+q.y*c); if(TY>1.5&&TY<2.5) r.x*=.25+.75*abs(sin(a*1.7)); mv.xy+=r*g; }
  vCol=vec4(aCol.rgb,1.); gl_Position=projectionMatrix*mv; }`;
-const FRAG = `uniform vec3 aria; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme; varying float vT; varying vec3 vMis;
+const FRAG = `uniform vec3 aria; uniform float asciutto; varying vec2 vUv; varying vec4 vCol; varying float vTipo; varying float vEta; varying float vSeme; varying float vT; varying vec3 vMis;
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 vec3 cuoreDi(vec3 c){ float m=max(c.r,max(c.g,c.b))+.001, rosso=smoothstep(.45,.85,(c.r-max(c.g,c.b))/m); return (c/m*.38+mix(vec3(.045,.12,.16),vec3(.13,.085,.01),rosso))*min(1.,m*1.05); } /* il centro resta nella sua tinta: il rosso si scalda verso l'arancio, mai rosa */
 void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può uscire di poco e le potenze danno puntini bianchi */ vec2 q=UV*2.-1.; float a; vec3 c=vCol.rgb;
@@ -41,7 +41,7 @@ void main(){ vec2 UV=clamp(vUv,0.,1.); /* sui bordi del quadrato il valore può 
  else if(vTipo>3.5){ /* riga: due orli sottili, dentro trasparente e scuro, punta ad ago e coda sfilacciata. Quando sullo schermo è larga pochi punti resta un filo pieno */ float u=q.y*.5+.5, w=pow(u,.8)*pow(max(0.,1.-u)*4.,.75)*.62+.02, x=abs(q.x)/w, px=fwidth(q.x)/w, largo=smoothstep(.55,.16,px), fili=n(vec2(q.x*4.5+vSeme,u*6.-vEta*5.)); float orlo=smoothstep(.50,.86,x), testa=smoothstep(.55,.95,u);
   a=smoothstep(1.+px*.5,1.-max(px,.10),x)*mix(1.,mix(.10+.26*fili,.92,orlo),largo)*(.10+.90*smoothstep(0.,.55,u))*(.55+.45*max(fili,testa))*(1.-smoothstep(.5,1.,vEta)); vec3 lume=cuoreDi(c); c*=mix(.22,.85,smoothstep(.10,.8,u))*mix(1.,mix(.30,1.,orlo),largo); c+=lume*testa*mix(.5,orlo*.8,largo); }
  else { float r=length(q); a=pow(max(0.,1.-r),2.2)*(1.-vEta)*(.75+.25*sin(vEta*40.)); }
- if(vTipo>14.5) a*=mix(.15,1.,smoothstep(1.6,4.4,1./gl_FragCoord.w)); /* le sagome grandi si aprono davanti alla telecamera: chi gioca vede sempre il nemico */ if(vTipo>.5&&vTipo<2.5) c*=aria; /* polvere e foglie sono materia: di notte prendono la luce della luna, non brillano */ if(!(a>=.01)||!(c.r+c.g+c.b<1e3)) discard; gl_FragColor=vec4(c,a);
+ if(vTipo>14.5) a*=mix(.15,1.,smoothstep(1.6,4.4,1./gl_FragCoord.w)); /* le sagome grandi si aprono davanti alla telecamera: chi gioca vede sempre il nemico */ if(vTipo>.5&&vTipo<2.5){ c*=aria; if(vTipo<1.5) a*=asciutto; } /* polvere e foglie sono materia: di notte prendono la luce della luna, non brillano */ if(!(a>=.01)||!(c.r+c.g+c.b<1e3)) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  if(vTipo>14.5&&(vTipo<18.5||vTipo>19.5)) ${copre(.80)} /* le sagome di luce coprono: sulla sabbia chiara il colore deve restare colore */ else if(vTipo>3.5) ${copre(.95)} /* righe, tagli e lame coprono: così il blu notte resta blu anche sulla sabbia chiara */ else if(vTipo<.5||vTipo>2.5) ${copre(.6)} }`;
@@ -51,11 +51,11 @@ export interface Spruzzo { x: number; y: number; z: number; vx: number; vy: numb
 
 class Riserva {
   readonly mesh: THREE.Mesh; private i = 0; private pos; private vel; private col; private dati; private sporco = false; readonly tempo = { value: 0 };
-  constructor(readonly n: number, luce: boolean, ancore: { value: THREE.Vector4[] }, aria: { value: THREE.Color }) {
+  constructor(readonly n: number, luce: boolean, ancore: { value: THREE.Vector4[] }, aria: { value: THREE.Color }, asciutto: { value: number }) {
     const g = new THREE.InstancedBufferGeometry(); const q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     const a = (nome: string) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nome, b); return b; };
     this.pos = a('aPos'); this.vel = a('aVel'); this.col = a('aCol'); this.dati = a('aDati'); for (let k = 0; k < n; k++) { this.pos.setW(k, -1e3); this.vel.setW(k, 0.01); }
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo, ancore, aria }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tempo: this.tempo, ancore, aria, asciutto }, side: THREE.DoubleSide, forceSinglePass: true, ...(luce ? FUSIONE : { transparent: true, depthWrite: false }) }));
     this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = luce ? 12 : 9;
   }
   nasce(s: Spruzzo) {
@@ -68,8 +68,8 @@ class Riserva {
 
 export class Particelle {
   /** quante luci possono stare accese insieme: chi ne chiede molte si regola su questo */ readonly massimo: number;
-  /** dove sta (x, y, z) e da che parte guarda (w) chi porta i potenziamenti: le particelle LEGATO gli stanno addosso */ readonly ancore = { value: Array.from({ length: POSTI_AURA }, () => new THREE.Vector4()) }; /** quanta luce c'è adesso su polvere e foglie: bianco di giorno, azzurro scuro di notte */ readonly aria = { value: new THREE.Color(1, 1, 1) }; private luce: Riserva; private copre: Riserva;
-  constructor(scena: THREE.Object3D, massimo: number) { this.massimo = massimo; this.luce = new Riserva(massimo, true, this.ancore, this.aria); this.copre = new Riserva(Math.ceil(massimo / 2), false, this.ancore, this.aria); scena.add(this.luce.mesh, this.copre.mesh); }
+  /** dove sta (x, y, z) e da che parte guarda (w) chi porta i potenziamenti: le particelle LEGATO gli stanno addosso */ readonly ancore = { value: Array.from({ length: POSTI_AURA }, () => new THREE.Vector4()) }; /** quanta luce c'è adesso su polvere e foglie: bianco di giorno, azzurro scuro di notte */ readonly aria = { value: new THREE.Color(1, 1, 1) }; /** 1 = terra asciutta, meno = bagnata: sotto la pioggia si alza poca polvere */ readonly asciutto = { value: 1 }; private luce: Riserva; private copre: Riserva;
+  constructor(scena: THREE.Object3D, massimo: number) { this.massimo = massimo; this.luce = new Riserva(massimo, true, this.ancore, this.aria, this.asciutto); this.copre = new Riserva(Math.ceil(massimo / 2), false, this.ancore, this.aria, this.asciutto); scena.add(this.luce.mesh, this.copre.mesh); }
   nasce(s: Spruzzo) { (s.tipo % 100 === SCINTILLA || s.tipo % 100 >= BRACE ? this.luce : this.copre).nasce(s); }
   aggiorna(t: number) { this.luce.aggiorna(t); this.copre.aggiorna(t); }
 }
