@@ -150,7 +150,7 @@ index 35a72d55..f4446add 100644
    };
  }
 diff --git a/apps/client/src/gioco/al-fuoco.ts b/apps/client/src/gioco/al-fuoco.ts
-index abeca86b..ffe81c8d 100644
+index abeca86b..300ace79 100644
 --- a/apps/client/src/gioco/al-fuoco.ts
 +++ b/apps/client/src/gioco/al-fuoco.ts
 @@ -28,11 +28,11 @@ export interface OpzioniFuoco {
@@ -197,7 +197,7 @@ index abeca86b..ffe81c8d 100644
 +      if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('ceppo'); // cambiando arma o armatura il corpo si rialza: si risiede
        if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
 -      e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
-+      { /* chi sta a sinistra posa l'arma dalla parte di dentro, se no il bordo la taglia */ const a = e.posto === 3 ? e.corpo.radice.getObjectByName('arma_accanto') : null; if (a && a.position.x < 0) a.position.x *= -1; } e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
++      { /* chi sta a sinistra posa l'arma dalla parte di dentro, se no il bordo la taglia */ const a = e.posto > 2 ? e.corpo.radice.getObjectByName('arma_accanto') : null; if (a && !a.userData.coppia && (e.posto === 3) === (a.position.x < 0)) a.position.x *= -1; } e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
      });
      const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.scelto(scelto !== null ? eroi[scelto]?.corpo.radice.position ?? null : null, !!g); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); disegnati++; segna();
    }
