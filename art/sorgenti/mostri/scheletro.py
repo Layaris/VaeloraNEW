@@ -1019,7 +1019,7 @@ def limita(x, xp, Wn, R0, gradi):
         for verso, a in ((giu, lim), (unita(x[i - 1] - x[i - 2]) if i > 1 else giu, PIEGA if i > 1 else lim)):
             e = x[i] - x[i - 1]; l = np.linalg.norm(e) + 1e-9; co = e @ verso / l
             if co < np.cos(a): pe = unita(e / l - verso * co); m = (verso * np.cos(a) + pe * np.sin(a)) * l - e; x[i:] += m; xp[i:] += m
-def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=lambda t: True):
+def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=lambda t: True, soffio=None):
     """Le stoffe cadono davvero: ogni telo e' una catena con peso, aria, gambe e terreno che la spingono. pose = [(P, W)] a 30 al secondo; scrive le ossa dei teli e restituisce lo stato finale."""
     dt = 1 / 30 / passi; stato = {}
     for nome, (ossa, punta, lato, urti) in CATENE.items():
@@ -1033,7 +1033,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                 for k in range(passi):
                     h = (k + 1) / passi; an = a0 + (a1 - a0) * h; Wn = W0 + (W1 - W0) * h; tt = (f - 1 + h) / 30 + giro * d; v = (x - xp) / dt; va = (a1 - a0) * 30
                     vento = V(.25 * np.sin(tt * 2 * np.pi / d * (2 if ciclo else 1)) + aria[1], 0, -aria[0] - (.15 * np.sin(tt * 2 * np.pi / d * (3 if ciclo else 2) + 1)))
-                    acc = V(0, -9.8 if nome not in MANTI else -14., 0) - 1.15 * (v - vento) - 4.2 * (v - va); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome in MANTI else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, (5 if nome not in MANTI else 3.2) / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
+                    acc = V(0, -9.8 if nome not in MANTI else -14., 0) - 1.15 * (v - vento) - 4.2 * (v - va) + (soffio(tt) if soffio else 0.); acc[:, 2] += (.5 + 1.15 * aria[0]) * (1. if nome in MANTI else .45) * np.sin(tt * 2 * np.pi / d * (2 if ciclo else round(2.2 * d)) - 1.35 * np.arange(n + 1)); v = v + acc * dt; vm = np.linalg.norm(v, axis=1, keepdims=True); v = v * np.minimum(1, (5 if nome not in MANTI else 3.2) / np.maximum(vm, 1e-9)); xp = x.copy(); x = x + v * dt; x[0] = an
                     dr = unita(Wn @ (R0[1] - R0[0])); x[1] += (an + dr * L[0] - x[1]) * (.018 if nome not in MANTI else .003)   # la cintura lo tiene un poco
                     for i in range(2, n + 1): x[i] += (x[i - 1] + unita(x[i - 1] - x[i - 2]) * L[i - 1] - x[i]) * (.045 if nome not in MANTI else .006)   # stoffa un poco rigida
                     for _ in range(5):
@@ -1066,7 +1066,7 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
                 if np.linalg.norm(l2) < .25: l2 = prima.get(o, l2) - dd * (prima.get(o, l2) @ dd)
                 la = unita(l2); prima[o] = la; W[o] = terna(dd, la) @ terna(R0[i + 1] - R0[i], (1, 0, 0)).T; P[o] = dove; dove = dove + W[o] @ (R0[i + 1] - R0[i])
     return stato
-ARIA = {'cammina': VP, 'corre': VC}
+ARIA = {'cammina': VP, 'corre': VC}; SOFFIO, SPOSTA = {}, set()   # una spinta d'aria in piu' per clip (tempo -> accelerazione); clip dove ogni osso scrive anche la posizione
 def cuoci_anim(fps=30, libere=None):
     R = {}; ST = {}
     for n, (d, f) in {**{k: (d, (lambda f: lambda t: posa(f(t)))(f)) for k, (d, f) in ANIM.items()}, **({'morte': (DMORTE, morte), 'rialza': (3.15, rialza)} if libere is None else libere)}.items():
@@ -1075,12 +1075,12 @@ def cuoci_anim(fps=30, libere=None):
             for P, W in pose:
                 su = max(-min((P[b] + (p - RIP[b]) @ W[b].T)[:, 1].min() for b, p in PUNTI.items() if b.split('_')[0] not in ('faldaA', 'faldaP')), 0)
                 for b in P: P[b] = P[b] + V(0, su, 0)
-        ST[n] = panni(pose, d, (ARIA.get(n, 0.), 0.), n in CICLI, None if n == 'fermo' else ST['morte'] if n == 'rialza' else ST['fermo'], None if n in CICLI or n == 'morte' else ST['fermo'], gambe={'morte': lambda t: t < .50, 'rialza': lambda t: t > 1.30}.get(n, lambda t: True))
+        ST[n] = panni(pose, d, (ARIA.get(n, 0.), 0.), n in CICLI, None if n == 'fermo' else ST['morte'] if n == 'rialza' else ST['fermo'], None if n in CICLI or n == 'morte' else ST['fermo'], gambe={'morte': lambda t: t < .50, 'rialza': lambda t: t > 1.30}.get(n, lambda t: True), soffio=SOFFIO.get(n))
         for P, W in pose:
             basso = min(basso, min((P[b] + (p - RIP[b]) @ W[b].T)[:, 1].min() for b, p in PUNTI.items() if b.split('_')[0] not in ('faldaA', 'faldaP'))); PP.append([P[o] if p is None else W[p].T @ (P[o] - P[p]) for o, p, _ in OSSA]); QQ.append([quat(W[o] if p is None else W[p].T @ W[o]) for o, p, _ in OSSA])
         PP, QQ = np.array(PP, np.float32), np.array(QQ)
         for i in range(1, len(QQ)): QQ[i][(QQ[i] * QQ[i - 1]).sum(1) < 0] *= -1
-        R[n] = (t.astype(np.float32), PP if lib else PP[:, :1], QQ.astype(np.float32)); print(f'  {n}: {d:.2f} s, arto troppo teso di {max(SFORO[0], 0) * 1000:.0f} mm, punto piu basso {basso * 1000:.0f} mm')
+        R[n] = (t.astype(np.float32), PP if lib or n in SPOSTA else PP[:, :1], QQ.astype(np.float32)); print(f'  {n}: {d:.2f} s, arto troppo teso di {max(SFORO[0], 0) * 1000:.0f} mm, punto piu basso {basso * 1000:.0f} mm')
     return R
 def controlla_colpi():
     """Prova automatica: all'impatto la lama attraversa un bersaglio (un torso) a 1,6 m e il braccio e' quasi disteso."""
