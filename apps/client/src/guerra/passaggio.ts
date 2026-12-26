@@ -9,6 +9,9 @@ import { diventaMia } from './squadra.ts';
 /** il velo non lampeggia mai: resta almeno questi millisecondi */ const VELO_MS = 700;
 interface Attore { scheda: SchedaEntita; azione: string; corpo: unknown; x: number; y: number; z: number; fx: number; fz: number }
 
+/** Degli altri il regista tiene una Presenza (gioco/altri.ts): la fiaccola la regge il corpo vero che c'è dietro, quando c'è e si vede. Una figura della folla ha solo la fiamma sopra la testa. */
+function mano(corpo: unknown): Portatore | undefined { const c = corpo as (Partial<Portatore> & { vero?: { corpo?: Portatore } | null; cede?: number; attesa?: number }) | null; if (!c) return undefined; if (c.fiaccola) return c as Portatore; return c.vero && !c.cede && (c.attesa ?? -1) < 0 ? c.vero.corpo : undefined; }
+
 export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
   const cripta = creaPassaggio(viva, a), vuoto = { puntiFuoco: [], libera() {}, aggiorna() {}, collisioniCamera: (da: THREE.Vector3, b: THREE.Vector3) => da.distanceTo(b) };
   let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>();
@@ -36,9 +39,9 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
     },
     /** a ogni fotogramma: il segno della squadra sotto i piedi di chi si vede */
     segna(p: { io: number; regista: { attori: Map<number, unknown> } } | null, io: { x: number; y: number; z: number }, mia: number | null, eroe?: Portatore) {
-      const ora = new Set<Portatore>(); if (dentro && stato && p) for (const f of stato.fiaccole) if (f.chi != null) { const c = f.chi === p.io ? eroe : ((p.regista.attori as Map<number, Attore>).get(f.chi)?.corpo as Portatore | undefined); if (c?.fiaccola) { ora.add(c); c.fiaccola(true); } } for (const c of porta) if (!ora.has(c)) c.fiaccola(false); porta = ora;
+      const ora = new Set<Portatore>(); if (dentro && stato && p) for (const f of stato.fiaccole) if (f.chi != null) { const c = f.chi === p.io ? eroe : mano((p.regista.attori as Map<number, Attore>).get(f.chi)?.corpo); if (c) { ora.add(c); c.fiaccola(true); } } for (const c of porta) if (!ora.has(c)) c.fiaccola(false); porta = ora;
       if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io, corpo: eroe });
-      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id, corpo: q.corpo as Portatore | undefined }); campo.gente(chi, p.io);
+      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id, corpo: mano(q.corpo) }); campo.gente(chi, p.io);
     },
   };
 }
