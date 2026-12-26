@@ -54,6 +54,13 @@ async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.Bu
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(k.geometry.index); g.computeBoundingBox(); m.set(n, g); });
   for (const n of nomi) if (!m.has(n)) console.warn('Tre Torri: manca il pezzo', n); return m;
 }
+/** le canne si abbassano quando la camera ci passa addosso: da un metro coprirebbero mezza battaglia */
+function basse(m: THREE.Material): THREE.Material {
+  const n = m.clone(); n.onBeforeCompile = (s, r) => { m.onBeforeCompile.call(n, s, r); s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#ifdef USE_INSTANCING
+ transformed *= mix(.12, 1., smoothstep(2.2, 6.5, distance((modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, cameraPosition)));
+#endif
+#include <project_vertex>`); }; n.customProgramCacheKey = () => m.customProgramCacheKey() + '-basse'; return n;
+}
 const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro), new THREE.Vector3(s, sy, s));
 
 const PEZZI_TORRI = ['torre_alba', 'torre_vespro', 'torre_guado', 'muro_a', 'muro_b', 'padiglione_falchi', 'padiglione_orsi', 'pilone', 'braciere_campo', 'cavallo_frisia', 'lance', 'scudi', 'frecce', 'carro_rotto', 'canne'];
@@ -140,7 +147,7 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
   for (const [n, x, z, g, k] of RESTI) for (const v of [1, -1]) { const p = G.get(n); if (p) in_(x * v, z * v).modello(p, posa(x * v, H(x * v, z * v) - 0.02, z * v, g + (v < 0 ? Math.PI : 0), k)); }
   // il ruscello: canne a ciuffi sulle rive e sassi che affiorano. Uguali dalle due parti
   { const canne: THREE.Matrix4[] = []; let c = 7; const a = () => (c = (c * 16807) % 2147483647) / 2147483647, quante = basso ? 20 : 54; for (let i = 0; i < quante; i++) { const gruppo = Math.floor(i / 6), z = 11 + gruppo * 6.6 + a() * 4.2, lato = gruppo % 3 === 1 ? -1 : 1, x = L.centroAcqua(z) + lato * (3.5 + a() * 1.1), g = a() * 6.3, k = 0.85 + a() * 0.5; for (const v of [1, -1]) canne.push(posa(x * v, Math.max(H(x * v, z * v), L.PELO_ACQUA - 0.25), z * v, g, k)); const s = N.get(i % 4 ? 'roccia_a_l1' : 'roccia_c_l1'); if (s && i % 2 === 0) { const zz = 9 + a() * 62, xx = L.centroAcqua(zz) + (a() - 0.5) * 7.4, b = s.boundingBox!, kk = (0.22 + a() * 0.42) / ((b.max.x - b.min.x) / 2); for (const v of [1, -1]) in_(xx * v, zz * v).modello(s, posa(xx * v, Math.max(H(xx * v, zz * v), L.PELO_ACQUA - 0.3) - 0.05, zz * v, a() * 6.3, kk)); } }
-    const g = G.get('canne'); if (g) { const r = new THREE.InstancedMesh(g, solido, canne.length); canne.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = false; r.receiveShadow = true; r.name = 'canne'; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); } }
+    const g = G.get('canne'); if (g) { const r = new THREE.InstancedMesh(g, basse(solido), canne.length); canne.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = false; r.receiveShadow = true; r.name = 'canne'; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); } }
   // nei campi: tende, casse, rastrelliere e il braciere della fiaccola
   const aste: { x: number; y: number; z: number; giro: number; s: Squadra }[] = [];
   for (const [s, b] of L.BASI.entries()) { const v = s ? -1 : 1, qui = (dx: number, dz: number) => ({ x: b.x + dx * v, z: b.z + dz * v }), metti = (g: THREE.BufferGeometry | undefined, dx: number, dz: number, giro: number, k = 1) => { const p = qui(dx, dz); if (g) in_(p.x, p.z).modello(g, posa(p.x, H(p.x, p.z) - 0.04, p.z, giro + (s ? Math.PI : 0), k)); };

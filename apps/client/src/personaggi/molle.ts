@@ -24,7 +24,7 @@ const PASSO = 1 / 60;
 /** quanta parte della corsa l'aria attorno alla stoffa fa insieme al personaggio: il resto la trascina indietro. A 0 i teli si alzano quasi orizzontali e si gonfiano. */
 const SCIA = 0.72;
 /** Il grembo di chi siede: i teli davanti e di fianco si posano sulle cosce e oltre il ginocchio scendono con le gambe. */
-const stesa = (n: string): [number, number, number] => { const m = /^(tab_a|falda|rosso)_(\d)(?:_([lr]))?$/.exec(n); if (!m) return [0, 0, 0]; const l = m[3] === 'l' ? 1 : m[3] === 'r' ? -1 : 0, i = +m[2]!; return m[1] === 'falda' ? (i === 1 ? [0.9, 0, l] : [0.45, 0.5, l]) : i < 4 ? [0.95, 0, 0] : [0.2, 0.75, 0]; };
+const stesa = (n: string): [number, number, number] => { const m = /^(tab_a|falda|rosso)_(\d)(?:_([lr]))?$/.exec(n); if (!m) return [0, 0, 0]; const l = m[3] === 'l' ? 1 : m[3] === 'r' ? -1 : 0, i = +m[2]!; return m[1] === 'falda' ? (i === 1 ? [0.92, 0, l] : [0.05, 0.92, l]) : i < 4 ? [0.95, 0, 0] : [0, 0.95, 0]; };
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), testa = new THREE.Vector3(), meta = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), s = new THREE.Vector3(), dir = new THREE.Vector3(), gamba = new THREE.Vector3();
 
 export class Molle {
