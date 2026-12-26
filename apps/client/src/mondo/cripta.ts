@@ -31,14 +31,14 @@ void cripta(inout vec3 cc, inout float occ, vec3 nw){
   float su=smoothstep(.35,.85,nw.y), ht=vP.y-textureLod(uAlt,vP.xz/512.+.5,0.).r, g1=rum(vP.xz*.9+vP.y*1.1), g2=rum(vP.zx*3.7+vP.y*3.1), g3=rum(vP.xz*13.+vP.y*11.), id=.5, id2=.5, giunto=1., lonta=distance(vP,uCam);
   if(cr_scolpito){ vec3 a=abs(nw); cr_uv=(a.y>max(a.x,a.z)?vP.xz:a.x>a.z?vP.zy:vP.xy)*.72; cr_rn=texture(uSc,vU/32.).rgb; }
   else if(vMe.x>.001){ id=vId.x; id2=vId.y; }
-  vec3 pc=texture(uPc,cr_uv).rgb; vec3 pn=texture(uPn,cr_uv).rgb; float grana=dot(pc,vec3(.333)); occ=pn.b*(.34+.66*vD.r);
+  vec3 pc=texture(uPc,cr_uv).rgb; pc=mix(pc,max(pc,textureLod(uPc,cr_uv,5.).rgb*.72),.8); /* i buchi neri della pietra non diventano macchie di leopardo */ vec3 pn=texture(uPn,cr_uv).rgb; float grana=dot(pc,vec3(.333)); occ=pn.b*(.34+.66*vD.r);
   if(cr_pietra){
     cc=mix(vec3(grana),pc,.62)*vec3(.90,.93,1.)*(.42+1.16*vD.g)*.88; cr_ruv=.90-.22*smoothstep(.25,.45,grana);
     if(vMe.x>.001){ // concio: tono suo, spigoli consumati, angoli saltati, qualcuno spaccato
       cc*=mix(.62,1.26,id2)*mix(vec3(1.10,1.,.88),vec3(.88,.98,1.10),id); vec2 q=vMe-abs(vLa); float b=min(q.x,q.y), n=rum(cr_uv*11.+id*31.)*.62+rum(cr_uv*29.)*.38, cons=.011+.055*pow(rum(cr_uv*2.3+id*17.),2.4), an=length(max(vec2(.20)-q,0.)), sch=smoothstep(.05,.0,an-.180-.10*(n-.5)-.035*step(.6,id2));
       float dentro=smoothstep(-.15,1.,(b-.006)/cons-n*.55); giunto=min(dentro,mix(.35,1.,sch)); float bordo=smoothstep(.10,.55,dentro)*smoothstep(1.,.70,dentro);
       ${q === 'bassa' ? '' : `if(id>.74){ float w=id2*6.28, l=dot(vLa+vec2(id2-.5,.5-id)*vMe*.7,vec2(cos(w),sin(w)))+(rum(cr_uv*3.1+id*9.)-.5)*.34+(n-.5)*.045, cre=smoothstep(.013,.003,abs(l)); cc*=mix(1.,.34,cre); occ*=1.-.5*cre; cr_h-=.006*cre; cc*=.93+.14*step(0.,l); }`}
-      cr_h+=giunto*.026+(n-.5)*.004; cc*=mix(.55,1.,giunto)*(1.+.42*bordo*(.4+n)); occ*=mix(.6,1.,giunto);
+      cr_h+=giunto*.026+(n-.5)*.004; float mal=smoothstep(.35,.7,rum(cr_uv*.8+5.)); /* a tratti la malta è rimasta: le fughe non fanno più una griglia nera uguale dappertutto */ cc=mix(mix(cc*.55,vec3(.30,.285,.26)*(.55+.5*g3),mal*.8),cc,giunto)*(1.+.42*bordo*(.4+n)); occ*=mix(mix(.6,.88,mal),1.,giunto); cr_h-=(1.-giunto)*-.012*mal;
     }
     // umido a macchie, colature sui muri, lichene secco in basso, polvere negli angoli
     float um=smoothstep(.56,.80,rum(vP.xz*.33+vP.y*.25+3.)*.62+g2*.38); cc*=mix(1.,.56,um*mix(.55,.85,su)); cr_ruv=mix(cr_ruv,.34,um*(.25+.60*su)*giunto);
@@ -71,7 +71,7 @@ function pietraCripta(q: Qualita, fuochi: { value: THREE.Vector4[] }, tex: { uPc
     f = una(f, '#include <lights_fragment_begin>', THREEC.lights_fragment_begin.replaceAll('NUM_POINT_LIGHTS > 0', '0 > 1')); // le luci vere qui conterebbero due volte
     s.fragmentShader = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 L=normalize((viewMatrix*vec4(vDaF+vec3(0.,1e-4,0.),0.)).xyz), V=normalize(vViewPosition), H=normalize(L+V); float dr=clamp(length(vDaF)/max(vF,1e-4),0.,1.), nl=max(dot(normal,L),0.), k=vF*mix(.50,.10+1.25*nl,dr)*mix(.25,1.,occ), tr=.93+.07*sin(uTempo*6.1+vP.x*.7)*sin(uTempo*9.7+vP.z*.6);
-vec3 caldoF=mix(vec3(1.,.345,.030),vec3(1.,.565,.225),smoothstep(.03,.75,vF)); if(cr_scolpito) k*=mix(.45,1.,occ); if(cr_scolpito&&vD.g>.9) k=k*1.2+.10*vF; reflectedLight.directDiffuse+=diffuseColor.rgb*caldoF*k*10.5*tr; float lu=1.-roughnessFactor; reflectedLight.directSpecular+=caldoF*vF*nl*occ*(pow(max(dot(normal,H),0.),mix(8.,90.,lu*lu))*mix(.05,1.9,lu*lu));
+vec3 caldoF=mix(vec3(1.,.345,.030),vec3(1.,.565,.225),smoothstep(.03,.75,vF)); if(cr_scolpito) k*=mix(.45,1.,occ); if(k>.15) k=.15+(k-.15)/(1.+(k-.15)*3.6); /* a un passo dal fuoco la pietra resta pietra: non diventa una lampada gialla */ if(cr_scolpito&&vD.g>.9) k=k*1.2+.10*vF; reflectedLight.directDiffuse+=diffuseColor.rgb*caldoF*k*10.5*tr; float lu=1.-roughnessFactor; reflectedLight.directSpecular+=caldoF*vF*nl*occ*(pow(max(dot(normal,H),0.),mix(8.,90.,lu*lu))*mix(.05,1.9,lu*lu));
 // la lama di luce che scende dall'occhio della cupola
 float rc=length(vP.xz-vec2(${CENTRO_CUSTODE.x.toFixed(1)},${CENTRO_CUSTODE.z.toFixed(1)})), nu=max((vec4(normal,0.)*viewMatrix).y,0.), oc=smoothstep(3.1,1.5,rc+.7*(rum(vP.xz*1.7)-.5)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.50,.76,1.)*(oc*nu*3.6+.40*exp(-max(rc-1.5,0.)*.20)*step(rc,13.5)*(.3+.7*max(dot(normal,normalize((viewMatrix*vec4(${CENTRO_CUSTODE.x.toFixed(1)}-vP.x,1.2-vP.y,${CENTRO_CUSTODE.z.toFixed(1)}-vP.z,0.)).xyz)),0.)))*mix(.3,1.,occ); }`);
   };
