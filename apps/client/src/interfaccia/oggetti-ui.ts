@@ -11,7 +11,7 @@ const DIRETTE = new Set(['spada', 'spadone', 'pugnali', 'arco', 'campana', 'vent
 const ALTRE: Record<string, string> = { piatti: 'infuso' };
 const PROTETTE = new Set(['anello_del_giuramento', 'sale_dell_espiazione', 'mantello_del_viandante_senza_nome']);
 /** I pezzi con un nome loro (campo `solo` del catalogo) hanno la forma del loro tipo e un'immagine propria: 'spada@cripta' cerca spada_cripta.webp */
-export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo' | 'solo'>) => { if (DIRETTE.has(v.tipo)) return v.solo ? `${v.tipo}@${v.solo}` : v.tipo; if (v.tipo === 'ricerca' || v.tipo === 'uovo' || PROTETTE.has(v.id)) return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
+export const formaDi = (v: Pick<VoceCatalogo, 'id' | 'tipo' | 'solo'>) => { if (DIRETTE.has(v.tipo)) return v.solo ? `${v.tipo}@${v.solo}` : v.tipo; if (v.tipo === 'ricerca' || v.tipo === 'uovo' || v.tipo === 'chiave' || PROTETTE.has(v.id)) return v.id; if (TIPI_MESTIERI.has(v.tipo)) return `${v.tipo}:${v.id}`; if (/^(pergamena|frammento)_/.test(v.id)) return v.id.replace(/_\d+$/, ''); const p = v.id.split('_')[0]; return ALTRE[p] ?? p; };
 export const iconaDi = (id: string, piu = 0, casella = 96): Tela => { const v = voceCatalogo(id); return copia(iconaOggetto(formaDi(v), v.serie ?? v.livello, piu, casella)); };
 export const coloreRarita = (o: Pick<Oggetto, 'rarita'>) => RARITA.get(o.rarita)?.colore ?? '#E6E6E6';
 export const nomeOggetto = (o: Pick<Oggetto, 'id' | 'piu'>) => tr(voceCatalogo(o.id).nome) + (o.piu ? ` +${o.piu}` : '');

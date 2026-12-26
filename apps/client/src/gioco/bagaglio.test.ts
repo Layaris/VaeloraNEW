@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CATALOGO, RARI_CRIPTA } from '@vaelora/shared';
+import { CATALOGO, RARI_CRIPTA, SIGILLO_CRIPTA } from '@vaelora/shared';
 import { armaturaFine, bagaglio, fineDi } from './bagaglio.ts';
 
 (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} disconnect() {} };
@@ -30,5 +30,6 @@ describe('icone dei rari della Cripta', () => {
   it('ognuno cerca la sua immagine, che esiste; il pezzo comune tiene la solita', () => {
     expect(RARI_CRIPTA.length).toBe(7);
     for (const id of RARI_CRIPTA) { const v = CATALOGO.get(id)!, nome = nomeFigura(formaDi(v)); expect(nome).toBe(`${v.tipo}_cripta`); expect(existsSync(`${PUBBLICO}/icone/oggetti/${nome}.webp`), nome).toBe(true); expect(nomeFigura(formaDi(CATALOGO.get(`${v.tipo}_20`)!))).toBe(v.tipo); }
+    expect(nomeFigura(formaDi(CATALOGO.get(SIGILLO_CRIPTA)!))).toBe('sigillo_della_cripta');
   });
 });
