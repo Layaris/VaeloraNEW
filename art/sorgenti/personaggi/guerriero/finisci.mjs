@@ -19,6 +19,8 @@ function semplifica(d, rapporto, errore, volto, lontano) {
     }
     // livello medio: per chi conta gli errori le dita sono grandi il triplo, così perdono meno facce del resto e restano dita
     if (!volto && !lontano && dita.size) { const cen = {}, q = new Float32Array(n), cp = new Int32Array(n); for (let i = 0; i < n; i++) { const j = J.getElement(i, []), w = W.getElement(i, []); let m = 0; for (let k = 0; k < 4; k++) if (dita.has(j[k])) { q[i] += w[k]; if (w[k] > m) { m = w[k]; cp[i] = j[k]; } } if (q[i] > .5) { const c = (cen[cp[i]] ??= [0, 0, 0, 0]); for (let k = 0; k < 3; k++) c[k] += xyz[i * 3 + k]; c[3]++; } } for (let i = 0; i < n; i++) if (q[i] > .5) { const c = cen[cp[i]]; for (let k = 0; k < 3; k++) xyz[i * 3 + k] += (xyz[i * 3 + k] - c[k] / c[3]) * 2; } }
+    // Guerriera, livello medio: anche le ginocchia contano di più, se no la gamba perde proprio le facce dietro la ginocchiera e la piastra resta staccata (prova in ginocchia.test.ts)
+    if (!volto && !lontano && chi === 'guerriera') for (const nome of ['calf_l', 'calf_r']) { const g = d.getRoot().listSkins()[0].listJoints().find((q) => q.getName() === nome), m = g.getWorldMatrix(), c = [m[12] / .94, m[13] / .94, m[14] / .94]; for (let i = 0; i < n; i++) { const v = [0, 1, 2].map((k) => xyz[i * 3 + k] - c[k]), s = Math.min(1, Math.max(0, (.18 - Math.hypot(...v)) / .08)); for (let k = 0; k < 3; k++) xyz[i * 3 + k] += v[k] * 1.5 * s; } }
     const I = new Uint32Array(p.getIndices().getArray()), meta = Math.floor(I.length / 3 * rapporto) * 3; const [r] = MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.6, .6, .6, .6, .6], volto ? ferma : null, meta, errore, lontano ? ['Prune'] : []);
     p.setIndices(d.createAccessor().setType('SCALAR').setArray(r).setBuffer(d.getRoot().listBuffers()[0])); compactPrimitive(p);
   }
@@ -59,7 +61,7 @@ function sfoltisci(p, k, errore, l) {
   const I = new Uint32Array(p.getIndices().getArray()), pieno = p.getMaterial().getAlphaMode() === 'OPAQUE'; if (l === 2 && pieno) return MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.05, .05, .05, .01, .01], null, Math.floor(I.length / 3 * .16) * 3, .015, ['Permissive']);      // legacci e spilloni: tubi sottili, da lontano bastano pochi lati
   return MeshoptSimplifier.simplifyWithAttributes(I, xyz, 3, at, 5, [.25, .25, .25, .9, .9], null, Math.floor(I.length / 3 * k) * 3, errore, l === 2 ? ['Prune'] : []);
 }
-const [r0, r1, r2] = chi === 'sciamana' ? [.56, .238, .095] : maghi.includes(chi) ? [.56, .245, .095] : chi.startsWith('ninja') ? [.44, .19, .070] : donna ? [.455, .20, .070] : [.452, .20, .070];
-for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, .05]]) if (!process.env.SOLO || process.env.SOLO === 'corpo') await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
+const [r0, r1, r2] = chi === 'sciamana' ? [.56, .238, .095] : maghi.includes(chi) ? [.56, .245, .095] : chi.startsWith('ninja') ? [.44, .19, .070] : donna ? [.455, .203, .070] : [.452, .20, .070];
+for (const [l, ...k] of [[0, 2048, r0, .5, .0028], [1, 1024, r1, .45, .010], [2, 512, r2, .4, .05]]) if ((!process.env.LIVELLO || +process.env.LIVELLO === l) && (!process.env.SOLO || process.env.SOLO === 'corpo')) await modello(lav + '/guerriero.glb', `${P}${chi}_l${l}.glb`, ...k);
 if (!process.env.SOLO || process.env.SOLO === 'tagli') await tagli(`${P}tagli_${chi}.glb`);
 if (chi === 'guerriero' && existsSync(lav + '/sciabola.glb') && !process.env.SOLO) await modello(lav + '/sciabola.glb', P + 'sciabola.glb', 1024, 1, .5);
