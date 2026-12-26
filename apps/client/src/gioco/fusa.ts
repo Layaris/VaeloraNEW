@@ -58,16 +58,18 @@ const punto = (r: number, g: number, b: number) => { const t = new THREE.DataTex
 const banco = (m: Std) => [m.map, m.normalMap, m.roughnessMap] as const, chiave = (m: Std) => banco(m).map((t) => t ? t.source.uuid + t.wrapS + t.wrapT : '').join('|');
 
 /** Un materiale solo per più materiali di partenza. Il colpo che fa sbiancare il corpo è lo stesso programma con un numero diverso: non se ne prepara un altro a gioco avviato. */
+/** sottoterra il fuoco tinge ossa e pietra dello stesso arancio: con 1 il filo diventa freddo e largo, e il chiaro delle ossa resta chiaro */
+export const AL_CHIUSO = { value: 0 };
 function materialeUnico(tutti: Std[], banchi: Std[], t: Tinta | undefined, sgrana: boolean): [THREE.Material, THREE.Material, THREE.Material] {
   bianca ??= punto(255, 255, 255); piatta ??= punto(128, 128, 255); const V = () => Array.from({ length: POSTI }, () => new THREE.Vector4()), A = V(), B = V(), C = V(), D = V(), c = new THREE.Color();
   tutti.forEach((m, i) => { const suo = !t || intatto(m); c.copy(m.color); if (!suo) c.set(t.colore); A[i].set(c.r, c.g, c.b, sgrana && m.transparent ? -1 : m.alphaTest); const k = m.map || m.normalMap || m.roughnessMap ? banchi.findIndex((b) => chiave(b) === chiave(m)) : -1; B[i].set(m.roughness, m.metalness, k, m.normalScale.y);
     if (!suo && t.luce) c.set(t.luce); else c.copy(m.emissive); c.multiplyScalar(m.emissiveIntensity); C[i].set(c.r, c.g, c.b, intatto(m) ? 0 : 1); D[i].set(suo ? 0 : t.grigio ?? 0, suo ? 1 : t.chiaro ?? 1, m.name === 'pelo' ? 0.35 : 1.5, 0); });
   const serie = Array.from({ length: BANCHI }, (_, i) => (banchi[i] ? banco(banchi[i]) : [null, null, null])), fai = (lampo: number) => {
     const m = new THREE.MeshStandardMaterial({ name: 'fusa', map: serie[0][0] ?? bianca, normalMap: serie[0][1] ?? piatta, vertexColors: true, roughness: 1, metalness: 1 }) as Std & { immagini?: THREE.Texture[] }; if ((t?.opacita ?? 1) < 1) { m.transparent = true; m.opacity = t!.opacita!; } m.immagini = serie.flat().filter((x): x is THREE.Texture => !!x);
-    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uA: { value: A }, uB: { value: B }, uC: { value: C }, uD: { value: D }, uLampo: { value: lampo }, orm0: { value: serie[0][2] ?? bianca }, col1: { value: serie[1][0] ?? bianca }, nor1: { value: serie[1][1] ?? piatta }, orm1: { value: serie[1][2] ?? bianca }, col2: { value: serie[2][0] ?? bianca }, nor2: { value: serie[2][1] ?? piatta }, orm2: { value: serie[2][2] ?? bianca } });
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uA: { value: A }, uB: { value: B }, uC: { value: C }, uD: { value: D }, uLampo: { value: lampo }, uChiuso: AL_CHIUSO, orm0: { value: serie[0][2] ?? bianca }, col1: { value: serie[1][0] ?? bianca }, nor1: { value: serie[1][1] ?? piatta }, orm1: { value: serie[1][2] ?? bianca }, col2: { value: serie[2][0] ?? bianca }, nor2: { value: serie[2][1] ?? piatta }, orm2: { value: serie[2][2] ?? bianca } });
       s.vertexShader = 'attribute float pezzo; varying float vPezzo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPezzo = pezzo;'); const q = (a: string, b: string) => { if (!s.fragmentShader.includes(a)) throw new Error('manca ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); };
       q('#include <common>', `#include <common>
-varying float vPezzo; uniform vec4 uA[${POSTI}], uB[${POSTI}], uC[${POSTI}], uD[${POSTI}]; uniform float uLampo; uniform sampler2D orm0, col1, nor1, orm1, col2, nor2, orm2;`);
+varying float vPezzo; uniform vec4 uA[${POSTI}], uB[${POSTI}], uC[${POSTI}], uD[${POSTI}]; uniform float uLampo, uChiuso; uniform sampler2D orm0, col1, nor1, orm1, col2, nor2, orm2;`);
       q('#include <map_fragment>', `int pz = int(vPezzo + .5); vec4 pA = uA[pz], pB = uB[pz], pC = uC[pz], pD = uD[pz], tc = vec4(1.); vec3 orm = vec3(1.), nt = vec3(0., 0., 1.);
 if (pB.z > 1.5) { tc = texture2D(col2, vMapUv); orm = texture2D(orm2, vMapUv).rgb; nt = texture2D(nor2, vMapUv).xyz * 2. - 1.; }
 else if (pB.z > .5) { tc = texture2D(col1, vMapUv); orm = texture2D(orm1, vMapUv).rgb; nt = texture2D(nor1, vMapUv).xyz * 2. - 1.; }
@@ -78,7 +80,7 @@ if (tc.a < (pA.w < 0. ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.0671
       q('#include <normal_fragment_maps>', 'nt.y *= pB.w; normal = normalize(tbn * nt);');
       // spento: la luce propria del pezzo e un filo di cielo sul contorno, che lo stacca dal fondo. Colpito: si accende solo il contorno, dentro si vedono ancora pelo e muscoli
       q('#include <emissivemap_fragment>', `{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), l = length(vViewPosition);
-totalEmissiveRadiance = uLampo > .5 ? vec3(1., .62, .28) * pD.z * (.003 + pow(orlo, 6. + 1.7 * max(0., l - 4.)) * min(1., 25. / (l * l))) : pC.rgb + pC.w * vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)); }`);
+totalEmissiveRadiance = uLampo > .5 ? vec3(1., .62, .28) * pD.z * (.003 + pow(orlo, 6. + 1.7 * max(0., l - 4.)) * min(1., 25. / (l * l))) : pC.rgb + pC.w * vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)); totalEmissiveRadiance += pC.w * max(0., uChiuso) * (sqrt(dot(diffuseColor.rgb, vec3(.35, .5, .15))) * vec3(.38, .52, .70) * .20 + vec3(.30, .58, 1.) * .62 * pow(orlo, 2.2)); }`);
       q('#include <aomap_fragment>', `{ reflectedLight.indirectDiffuse *= computeMultiBounceOcclusion(orm.r, material.diffuseContribution); float so = computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), orm.r, material.roughness); reflectedLight.indirectSpecular *= computeMultiBounceOcclusion(so, material.specularColorBlended); }`);
     }; m.customProgramCacheKey = () => 'fusa'; return m; };
   return [fai(0), fai(1), fai(-1)];

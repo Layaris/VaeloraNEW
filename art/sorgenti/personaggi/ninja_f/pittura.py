@@ -5,7 +5,7 @@ def suoi():
     """Il foglio del volto femminile con i suoi colori."""
     for a, *m, b in VOLTO:
         if a == "r.pieno('#7A5236')": continue
-        if a.startswith('asse = cu('): b = "asse = cu([(.0138, 1.7552), (.0245, 1.7590), (.0390, 1.7650), (.0520, 1.7702), (.0640, 1.7722)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0006, .0019, .0025, .0017, .0002])"
+        if a.startswith('asse = cu('): b = "asse = cu([(.0150, 1.7588), (.0250, 1.7620), (.0390, 1.7672), (.0520, 1.7708), (.0630, 1.7704)], 80); sp = np.interp(np.linspace(0, 1, 80), [0, .10, .34, .68, 1], [.0005, .0015, .0020, .0014, .0002])"
         yield (a, *m, b)
     yield "r.pieno('#24150D'), r.pieno('#7A5236')", "r.pieno('#16231F'), r.pieno('#84B0A0')"
     yield "r.pieno('#5E544D'), r.pieno('#77544A')", "r.pieno('#988D83'), r.pieno('#8A6A5E')"

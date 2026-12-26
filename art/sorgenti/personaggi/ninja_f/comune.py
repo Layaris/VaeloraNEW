@@ -5,6 +5,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); G = os.path.abspath(os.path.jo
 for p in (G, os.path.abspath(os.path.join(QUI, '../ninja')), os.path.abspath(os.path.join(QUI, '../guerriera')), QUI):      # l'ultima vince: i suoi moduli, poi adatta (Guerriera), poi abiti e rilievi (Ninja)
     if p in sys.path: sys.path.remove(p)
     sys.path.insert(0, p)
+BELLA = True      # il ritocco del volto del 26/12 (guerriera/volto.py): occhi più grandi, viso più corto e morbido
 def eredita(nome, spazio, *cambi, da=''):
     """Esegue un modulo (della cartella 'da', di base il Guerriero) dentro 'spazio' dopo aver cambiato alcuni pezzi di testo: (vecchio, nuovo) oppure (inizio, fine esclusa, nuovo)."""
     t = open(os.path.join(G, da, nome), encoding='utf-8').read()

@@ -367,3 +367,5 @@ Formato da usare:
 - Dopo ogni regola nuova sui capi si rifà la durata da soli: una regola giusta per il gruppo può rendere impossibile lo scontro a chi è solo (26/12/2026).
 - Ogni stato salvato (a terra, con la fiaccola, in piedi) si prova anche facendo entrare quella persona per prima in una zona appena riaccesa (26/12/2026).
 - Dopo un'unione si cercano i segni di conflitto prima di salvare, non dopo (26/12/2026).
+- 2026-12-26. [PG] Occhi più aperti nell'anteprima, ma nel gioco lo sguardo puntava al cielo: sotto l'iride restava il bianco → **quando si aprono le palpebre si abbassa e si allarga anche l'iride, e il volto si guarda nel gioco prima di dirlo finito.**
+- 2026-12-26. [ME] Sottoterra il fuoco tingeva ossa e pietra dello stesso arancio e gli scheletri sparivano → **al chiuso i mostri hanno un filo freddo sul bordo; e niente foglie dove non ci sono alberi.**
