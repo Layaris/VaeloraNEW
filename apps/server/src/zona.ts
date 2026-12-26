@@ -22,7 +22,7 @@ export class Zona extends DurableObject<Ambiente> {
   /** Il nome dell'oggetto è "mappa/canale". */
   private apri(): Stanza {
     const nome = this.ctx.id.name ?? 'valle_lumeria/1';
-    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`) }));
+    return (this.stanza ??= creaStanza({ nome, mappa: nome.split('/')[0], seme: () => crypto.getRandomValues(new Uint32Array(1))[0], conto: (id) => this.env.CONTO.getByName(id, DOVE), diario: this.diario(), segnala: (s) => this.env.MODERAZIONE.getByName('tutto', DOVE).segnala(s), altrove: { nome, presenze: (regno) => this.env.PRESENZE.getByName(regno, DOVE), zona: (z) => this.env.ZONA.getByName(z, DOVE) }, mercato: () => this.env.MERCATO.getByName('tutto', DOVE), prova: this.env.PROVA === '1', cambia: (accesa) => console.log(`zona ${nome}: ${accesa ? 'accesa' : 'spenta'}`), finita: () => this.butta() }));
   }
   /** in SQLite, dentro alla zona: le scritture diventano vere prima che partano i messaggi verso chi gioca */
   private diario(): Diario {
@@ -31,6 +31,11 @@ export class Zona extends DurableObject<Ambiente> {
     sql.exec('CREATE TABLE IF NOT EXISTS foglio (genere TEXT NOT NULL, chiave TEXT NOT NULL, testo TEXT NOT NULL, PRIMARY KEY (genere, chiave)) WITHOUT ROWID');   // bancarelle, compere da lontano, notizie per il mercato
     return { leggi, fogli: (g) => sql.exec<{ chiave: string; testo: string }>('SELECT chiave, testo FROM foglio WHERE genere = ?', g).toArray(), foglio: (g, k) => sql.exec<{ testo: string }>('SELECT testo FROM foglio WHERE genere = ? AND chiave = ?', g, k).toArray()[0]?.testo ?? null,
       scrivi: (l, fogli = []) => this.ctx.storage.transactionSync(() => { for (const f of fogli) if (f.testo === null) sql.exec('DELETE FROM foglio WHERE genere = ? AND chiave = ?', f.genere, f.chiave); else sql.exec('INSERT OR REPLACE INTO foglio VALUES (?, ?, ?)', f.genere, f.chiave, f.testo); for (const s of l) sql.exec('INSERT INTO diario (conto, sessione, chiave, testo, numero, perche) VALUES (?, ?, ?, ?, ?, ?)', s.conto, s.sessione, s.chiave, s.testo, s.numero, s.perche); }), togli: (sessione, finoA) => { sql.exec('DELETE FROM diario WHERE sessione = ? AND numero <= ?', sessione, finoA); } };
+  }
+  /** una Cripta finita non lascia niente: il suo database si cancella intero. Prima si guarda che sia davvero vuoto */
+  private butta() {
+    const sql = this.ctx.storage.sql; if (sql.exec('SELECT 1 FROM diario LIMIT 1').toArray().length || sql.exec('SELECT 1 FROM foglio LIMIT 1').toArray().length || this.ctx.getWebSockets().some((w) => w.readyState === 1)) return;
+    this.stanza = null; this.ctx.waitUntil(this.ctx.storage.deleteAll().catch((e) => console.error('cripta', e)));
   }
   private filo(ws: WebSocket): Filo {
     let f = this.fili.get(ws);

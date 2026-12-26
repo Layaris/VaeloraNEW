@@ -2,6 +2,7 @@
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Fattezze, Oggetto } from '@vaelora/protocol';
+import { istanza } from '@vaelora/mappe';
 import { convertiTesto, DATI, gradoFama, regnoAperto } from '@vaelora/shared';
 import { nomeNo } from '@vaelora/shared/src/parole.ts';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
@@ -194,7 +195,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       const no = chi.impronta === null ? null : this.perchePerGiocare(chi.impronta); if (no) return { ok: false, motivo: no };
       const [prima] = this.sql<{ zona: string; sessione: string; chiave: string }>('SELECT zona, sessione, chiave FROM proprietario');
       const [ultimo] = this.sql<{ zona: string; chiave: string; lasciato: number; cambiato: number }>('SELECT zona, chiave, lasciato, cambiato FROM passaggio');
-      const cambio = ultimo?.chiave === chi.chiave && ultimo.zona !== chi.zona, vietato = await this.vietato(chi); if (vietato) return { ok: false, motivo: vietato };
+      const cripta = istanza(chi.zona.split('/')[0]!), /** entrare nella Cripta e tornare al proprio canale non è un cambio canale: il passaggio resta quello di prima */ cambio = !cripta && ultimo?.chiave === chi.chiave && ultimo.zona !== chi.zona, vietato = await this.vietato(chi); if (vietato) return { ok: false, motivo: vietato };
       const cede = async (perche: 'resta' | 'cambio' | 'altro') => { const r = await this.zona(prima!.zona).cede(this.ctx.id.name!, prima!.sessione, perche); if (r.ok && r.scheda) this.conserva(prima!.chiave, r.scheda, prima!.sessione, prima!.zona, 'cambio'); return r; };
       if (prima && chi.auto && prima.zona !== chi.zona && prima.chiave === chi.chiave) { const r = await cede('resta'); if (!r.ok) return { ok: false, motivo: r.motivo, dove: prima.zona }; }
       if (cambio && Date.now() - ultimo.cambiato < UN_CAMBIO_OGNI_MS) return { ok: false, motivo: 'presto', dove: ultimo.zona };
@@ -202,7 +203,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
       else if (cambio) { const manca = ultimo.lasciato + CAMBIO_MS - Date.now(); if (manca > 0) await new Promise((f) => setTimeout(f, manca)); }   // è uscito da solo: i 3 secondi valgono lo stesso
       if (chi.impronta !== null && this.perche(chi.impronta)) return { ok: false, motivo: 'gettone' };                          // scollegato mentre aspettava
       const scheda = this.scheda(chi.chiave); if (scheda) scheda.salvato.stato.magazzino = this.cose() ?? scheda.salvato.stato.magazzino;
-      if (ultimo?.zona !== chi.zona || ultimo.chiave !== chi.chiave) this.sql('INSERT INTO passaggio VALUES (1, ?, ?, 0, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, chiave = excluded.chiave, lasciato = 0, cambiato = excluded.cambiato', chi.zona, chi.chiave, cambio ? Date.now() : 0);
+      if (!cripta && (ultimo?.zona !== chi.zona || ultimo.chiave !== chi.chiave)) this.sql('INSERT INTO passaggio VALUES (1, ?, ?, 0, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, chiave = excluded.chiave, lasciato = 0, cambiato = excluded.cambiato', chi.zona, chi.chiave, cambio ? Date.now() : 0);
       this.sql('INSERT INTO proprietario VALUES (1, ?, ?, ?) ON CONFLICT(uno) DO UPDATE SET zona = excluded.zona, sessione = excluded.sessione, chiave = excluded.chiave', chi.zona, chi.sessione, chi.chiave);
       this.sql('DELETE FROM cancellato WHERE chiave = ?', chi.chiave);   // chi gioca non è in attesa di sparire, qualunque cosa sia successa intanto
       this.visto(chi.chiave, chi.zona); return { ok: true, scheda, ...(!scheda && { magazzino: this.cose() }), mutoFino: this.muto(), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome) };

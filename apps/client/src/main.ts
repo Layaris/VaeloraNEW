@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Azione, Classe, Fattezze, Trasporto } from '@vaelora/protocol';
-import { caricaMappa, DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
+import { DATI_LUMERIA, dalLago, LAGO, PERSONE_BORGO, pesiSuolo } from '@vaelora/mappe';
 import type { TrasportoRete } from '../../../packages/sim/src/rete.ts';
 import type { AzioneGioco } from './contratti.ts';
+import { creaPassaggio, mappaViva } from './cripta/passaggio.ts';
 import { Motore } from './grafica/motore.ts';
 import { preparaCaricatore } from './grafica/carica.ts';
 import { qualitaIniziale, LIVELLI, type Qualita } from './grafica/qualita.ts';
@@ -58,7 +59,7 @@ async function avvia() {
   // in rete si entra dal proprio conto mentre il mondo si carica; con ?nome= si salta (prove)
   const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito, specchio: async (quadro) => (await import('./gioco/specchio.ts')).creaSpecchio(quadro, await corpiPronti), corpoPronto: (c, s) => !!corpiQui?.suo(c, s), fuoco: parametri.get('fuoco') === '0' ? undefined : async (segna, lento) => (await import('./gioco/al-fuoco.ts')).creaAlFuoco({ motore, corpi: await corpiPronti, segna, lento: parametri.has('fuoco') ? undefined : lento }) })) : null;
   preparaCaricatore(renderer, livello.anisotropia); avanza(0.05);
-  const mappa = caricaMappa('valle_lumeria');
+  const viva = mappaViva('valle_lumeria'), { mappa } = viva; // una mappa sola per tutti: nella Cripta cambia contenuto
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
   // un corpo per classe: si scarica quando serve, e chi non ha ancora il suo usa quello del Guerriero. Prima del mondo: chi sceglie il personaggio al fuoco non aspetta la valle
@@ -68,11 +69,14 @@ async function avvia() {
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
   const crea = (classe?: string, corpo?: string, viso?: Fattezze) => (corpi.pronto(classe, corpo, viso) ?? new PersonaggioProvvisorio()) as any; /** ?viso=volto,capelli,tinta,pelle */ const visoDiProva = parametri.get('viso')?.split(',').map(Number); let mio: { classe: string; corpo: string; fattezze?: Fattezze } = { classe: parametri.get('classe') ?? 'guerriero', corpo: parametri.get('corpo') ?? 'm', ...(visoDiProva && { fattezze: { volto: visoDiProva[0], capelli: visoDiProva[1], tinta: visoDiProva[2], pelle: visoDiProva[3] } }) };
   await corpi.carica(mio.classe, mio.corpo);
-  let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(scena, { qualita }); } catch (e) { console.error('paesani', e); }
-  for (const o of scena.children) if (o.name.startsWith('paesano_')) rendiPigro(o, ['pelvis', 'spine_02', 'spine_03', 'head', 'upperarm_r', 'hand_l', 'palpebra_l', 'occhio_l']);
+  const gente = new THREE.Group(); gente.name = 'gente'; scena.add(gente); let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(gente, { qualita }); } catch (e) { console.error('paesani', e); }
+  for (const o of gente.children) if (o.name.startsWith('paesano_')) rendiPigro(o, ['pelvis', 'spine_02', 'spine_03', 'head', 'upperarm_r', 'hand_l', 'palpebra_l', 'occhio_l']);
   eroe = crea(mio.classe, mio.corpo, mio.fattezze); if (parametri.get('regno') === 'umbrar') vestiRegno(eroe.radice, 'umbrar'); scena.add(eroe.radice); avanza(0.8);
   const s = mondo.sole.shadow; s.mapSize.set(livello.ombre, livello.ombre); const R = livello.raggioOmbre;
   Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); s.camera.updateProjectionMatrix(); s.bias = -0.00012; s.normalBias = 0.02; /* 2,6 cm: con più distacco l'ombra non toccava i piedi */
+
+  const valle = mondo, viaSuoni: (() => void)[] = []; let rifaiSuoni = () => {};
+  const passaggio = creaPassaggio(viva, { scena, valle: () => valle, altri: [gente], usa: (m) => { mondo = m as typeof mondo; }, qualita, ombre: livello.ombre, raggioOmbre: livello.raggioOmbre, prepara: () => motore.prepara(), cambiata: (dentro) => { for (const f of viaSuoni.splice(0)) f(); if (!dentro) rifaiSuoni(); } });
 
   // ------------------------------------------------ stato del proprio personaggio
   const nascita = DATI_LUMERIA.nascita; const [px, pz] = (parametri.get('pos') ?? `${nascita.x},${nascita.z}`).split(',').map(Number);
@@ -91,7 +95,7 @@ async function avvia() {
   const potenziamenti = new Potenziamenti(scena, qualita, renderer); let bagliore = potenziamenti.per(eroe, regno, true); const diProva = parametri.has('piuArma') || parametri.has('piuArmatura') ? { arma: 'prova', piuArma: numero('piuArma', 0), piuArmatura: numero('piuArmatura', 0) } : null;
   potenziamenti.altezza = mappa.altezza; // le rune del +9 si stendono sul terreno
   let frenata = ''; // il tallone che frena alza la polvere in avanti, l'altro piede arriva piano
-  eroe.evento = (n: string) => { if (n === 'passo') { const mossa: string = eroe.mossaInCorso ?? ''; if (mossa.startsWith('arresto_') && frenata !== mossa) { frenata = mossa; effetti.frenata(pos.x, pos.z, moto.dir); } else { if (!mossa.startsWith('arresto_')) frenata = ''; effetti.passo(pos.x, pos.z, Math.hypot(moto.vx, moto.vz) > 3.5, moto.dir); } if (!eroe.aCavallo) { const [verde, lastre] = pesiSuolo(pos.x, pos.z); partita?.audio?.suona(lastre > 0.5 ? 'passo_pietra' : verde > 0.45 ? 'passo_erba' : 'passo_terra', undefined, 0.6); } } else if (n === 'scia_inizio') effetti.scia.attiva = true; else if (n === 'scia_fine') effetti.scia.attiva = false; };
+  eroe.evento = (n: string) => { if (n === 'passo') { const mossa: string = eroe.mossaInCorso ?? ''; if (mossa.startsWith('arresto_') && frenata !== mossa) { frenata = mossa; effetti.frenata(pos.x, pos.z, moto.dir); } else { if (!mossa.startsWith('arresto_')) frenata = ''; effetti.passo(pos.x, pos.z, Math.hypot(moto.vx, moto.vz) > 3.5, moto.dir); } if (!eroe.aCavallo) { const [verde, lastre] = passaggio.dentro ? [0, 1] : pesiSuolo(pos.x, pos.z); partita?.audio?.suona(lastre > 0.5 ? 'passo_pietra' : verde > 0.45 ? 'passo_erba' : 'passo_terra', undefined, 0.6); } } else if (n === 'scia_inizio') effetti.scia.attiva = true; else if (n === 'scia_fine') effetti.scia.attiva = false; };
   const SUONO_LAVORO: Record<string, [string, number]> = { piccone: ['piccone', 0.9], lancio: ['fendente_leggero', 0.6], tuffo: ['tuffo', 0.6], abbocca: ['tuffo', 0.5], strappo: ['tuffo', 1], raccolto: ['erba_colta', 1], cavallo_arriva: ['cavallo_nitrito', 1], cavallo_parte: ['cavallo_sbuffo', 1], zoccolo: ['zoccolo', 0.8] };
   eroe.fatto = (f: string, x: number, y: number, z: number, k?: number) => { effetti.lavoro(f, x, y, z, k, eroe.radice.rotation.y); const s = SUONO_LAVORO[f]; if (s) partita?.audio?.suona(s[0], undefined, s[1]); }; const sguardo0 = vista.altezzaSguardo; // pesca, scavo, raccolta; a cavallo la visuale sale
 
@@ -161,12 +165,12 @@ async function avvia() {
       correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4 || !eroe.radice.visible) scartoX = scartoZ = 0; /* nel Passo d'Ombra il corpo non c'è: salta e basta */ prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
       ostile: (s, x, z, miHaColpito) => sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
-      creaGiocatore: (s) => (comparse ? new Presenza(comparse, s) : new AltroGiocatore(crea(), s.regno).luccica(potenziamenti)), tetto: FOLLA[qualita], folla: (dt, t) => comparse?.aggiorna(dt, t), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });
+      creaGiocatore: (s) => (comparse ? new Presenza(comparse, s) : new AltroGiocatore(crea(), s.regno).luccica(potenziamenti)), tetto: FOLLA[qualita], folla: (dt, t) => comparse?.aggiorna(dt, t), acqua: (x, z) => (!passaggio.dentro && dalLago(x, z) < 6 ? LAGO.quota : null) });
     if (mPers && parametri.get('comparse') !== '0') { const folla = new Folla(qualita, () => mondo.sole.position.clone().sub(mondo.sole.target.position), mappa.altezza, mPers.CORPI); comparse = new Comparse(folla, { scena, camera, eroe: () => eroe, crea: (s) => (corpi.ha(s.modello, s.corpo) ? new AltroGiocatore(crea(s.modello, s.corpo, s.fattezze)).luccica(potenziamenti).mestieri((f, x, y, z, k) => effetti.lavoro(f, x, y, z, k)) : (void corpi.carica(s.modello, s.corpo), null)), conta: (id) => regista.conta(id), prepara: (o) => motore.prepara(o), disegnati: () => [renderer.info.render.frame, renderer.info.render.triangles] }); comparse.serve = () => { if (!folla.pronta) void folla.carica(async () => { await corpi.carica(); return manichino(crea()); }, (o) => motore.prepara(o)); }; } // la folla, docs/36
-    partita = new Partita(filo, regista, moto, {
+    partita = new Partita(filo, regista, moto, { mappa: (id) => passaggio.mappa(id), cripta: (e) => passaggio.evento(e),
       arriva(x, z, dir) { Object.assign(moto, nuovoMoto(x, z, dir, mappa)); Object.assign(prima, moto); scartoX = scartoZ = 0; pos.set(moto.x, moto.y, moto.z); vista.giro = numero('giro', dir); vista.taglia(); },
       intervallo(sec) { azioni.intervallo = sec; }, effetto(id, attivo) { effetti.resta(id, attivo, autore); }, aspetto(s) { if (!armaDiProva) eroe.impugna(s.aspetto ? s.aspetto.arma ?? 'mano' : undefined); if (!armaturaDiProva) eroe.indossa?.(s.aspetto?.armatura); if (!parametri.has('mantello')) eroe.copri?.(!!s.coperto); eroe.cavalca?.(s.sella ?? 0); if (!s.seduto) eroe.alzati?.(); ritratti.veste(armaDiProva ? undefined : s.aspetto?.arma, armaturaDiProva ?? s.aspetto?.armatura, !!eroe.coperto); if (!diProva) bagliore.imposta(s.aspetto, s.regno); }, monta(id, durata) { eroe.mossa(id, durata); }, lavora(fa, dati) { if (fa && dati.dove) moto.dir = Math.atan2(dati.dove.x - moto.x, dati.dove.z - moto.z); eroe.lavora?.(fa, dati); }, gesto(id, con) { eroe.gesto?.(id, con); }, cade() { azioni.tenuto = false; azioni.interrompi(); effetti.annullaInArrivo(); effetti.scia.attiva = false; levetta.x = levetta.y = 0; }, siRialza() {} });
-    try { partita.audio = aPassi ? annotaSuoni() : (await parte<any>('audio'))?.creaAudio() ?? null; if (partita.audio) suoniLuoghi = new SuoniLuoghi(partita.audio, mappa); } catch (e) { console.error('audio', e); }
+    try { partita.audio = aPassi ? annotaSuoni() : (await parte<any>('audio'))?.creaAudio() ?? null; const audio = partita.audio; if (audio) { rifaiSuoni = () => { suoniLuoghi = new SuoniLuoghi(Object.create(audio, { punto: { value: audio.punto && ((...q: Parameters<NonNullable<typeof audio.punto>>) => { const f = audio.punto!(...q); viaSuoni.push(f); return f; }) } }) as typeof audio, mappa); }; rifaiSuoni(); } } catch (e) { console.error('audio', e); }
     try { if (parametri.get('interfaccia') !== '0') partita.interfaccia = (await parte<any>('interfaccia'))?.creaInterfaccia(document.querySelector('#interfaccia')!, { invia: (c: any) => { if (!scena3d?.accosta(c)) filo!.invia(c); }, azione, tocco, rete: inRete ?? undefined, figura: (quadro: HTMLElement) => ritratti.apri(quadro), volumi: (v: object) => partita?.audio && Object.assign(partita.audio.volumi, v) }) ?? null; } catch (e) { console.error('interfaccia', e); }
     const { Famigli } = await import('./gioco/famigli.ts'), p = partita, famigli = p.famigli = new Famigli(scena, { attori: regista.attori, io: () => ({ id: p.io, x: pos.x, z: pos.z, dir: moto.dir }), altezza: mappa.altezza, luce: (x, y, z, ok, q) => effetti.lettura(x, y - 0.5, z, ok, q), prepara: (o) => motore.prepara(o) }, qualita === 'bassa' ? 4 : qualita === 'media' ? 8 : 14);
     /** ?famiglio=volpe,3 per guardarlo senza averlo */ const bestia = parametri.get('famiglio')?.split(','); if (bestia) Object.defineProperty(famigli, 'mio', { get: () => ({ specie: bestia[0], stadio: +(bestia[1] ?? 1) }), set() {} });
@@ -176,7 +180,7 @@ async function avvia() {
   if (partita?.interfaccia && !parametri.has('copione')) scena3d = new ToccoScena({ camera, tela: motore.tela, altezza: mappa.altezza, partita: () => partita, io: moto, azioni, levetta, segna: (x, z) => partita?.regista.segnali.passo(x, z) });
   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
-  const doveSono = () => { const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
+  const doveSono = () => { if (passaggio.dentro) { luogo.nome = 'Cripta di Lumeria'; luogo.suono = 'interno'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; luogo.suono = dentro ? 'borgo' : 'valle'; return luogo; };
 
   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
   const pietre: PietraMistica[] = [];
@@ -189,7 +193,7 @@ async function avvia() {
     if (fermo > 0) { fermo -= dt; dt *= 0.06; } // fermo immagine: solo un respiro, mai la camera
     tempo += dt; accumulo += dt; copione?.(tempo, azione, vista); if (aPassi) aPassi.avanza(dt); if (partita) azioni.colpiCombo = (partita.stato?.livello ?? 1) >= 50 ? 5 : (partita.stato?.livello ?? 1) >= 30 ? 4 : 3;
     if (cariche < 2 && (ricarica += dt) > 1.1) { cariche++; ricarica = 0; }
-    scena3d?.aggiorna(tempo); suoniLuoghi?.aggiorna(dt); versoCamera(); azioni.aggiorna(tempo);
+    scena3d?.aggiorna(tempo); if (!passaggio.dentro) suoniLuoghi?.aggiorna(dt); versoCamera(); azioni.aggiorna(tempo);
     const m = azioni.ora; const e = azioni.avanzamento(tempo);
     const passoMio = partita ? partita.passo(CORSA) : 1, salta = voglia.salta; if (azioni.tenuto && partita?.interfaccia?.finestraAperta) azioni.tenuto = false;
     voglia.moltiplicatore = (m && (!partita || e < (m.impatti.at(-1) ?? 0.5)) ? m.velocita : 1) * passoMio; if (!m) voglia.guarda = null; else if (partita && e > m.impatti[0] && Math.hypot(voglia.dx, voglia.dz) > 0.1 && e >= (m.impatti.at(-1) ?? 0.5)) voglia.guarda = null;
@@ -215,7 +219,7 @@ async function avvia() {
     eroe.radice.position.copy(pos); disegnato.copy(pos); eroe.radice.rotation.y = girato = dir; eroe.aggiorna(dt / tratti, camera.position.distanceTo(pos)); eroe.radice.updateMatrixWorld(true); posaPronta(eroe.radice);
     if (!m) autore.dir = dir;
     eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.destra.setFromMatrixColumn(camera.matrixWorld, 0); effetti.occhio.copy(camera.position); effetti.aggiorna(tempo, punta, base); energia.aggiorna(); for (const q of pietre) q.aggiorna(dt, tempo);
-    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); if (paesani) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
+    vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); if (paesani && !passaggio.dentro) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
     registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono());
     bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
   }
@@ -276,7 +280,7 @@ async function avvia() {
   motore.disegna(); schermo.style.opacity = '0'; if (manuale) schermo.remove(); else setTimeout(() => schermo.remove(), 700);
   W.PASSO = (dt) => { const n = Math.max(1, Math.round(dt * 60)); for (let i = 0; i < n; i++) passo(dt / n); ritratti.aggiorna(dt); motore.disegna(); };
   W.MISURE = () => ({ quadro: vista.quadro, disegni: renderer.info.render.calls, triangoli: renderer.info.render.triangles, programmi: renderer.info.programs?.length, texture: renderer.info.memory.textures, scala: motore.scala });
-  W.VAELORA = { folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, autore, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
+  W.VAELORA = { passaggio, folla, comparse, potenziamenti, bagliore, crea, scena, motore, vista, moto, effetti, autore, mondo, eroe, azione, partita, paesani, prova: (n: string | null) => { if (n && bersagli) bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); if (n === 'attacco') { azioni.tenuto = true; azioni.intervallo = 0.55; } else azioni.tenuto = false; if (n) azioni.chiedi(n, tempo); } };
   if (!manuale) { let ultimo = performance.now(); renderer.setAnimationLoop((ora) => { const ms = ora - ultimo; ultimo = ora; motore.bilancia(ms); passo(Math.min(0.05, ms / 1000)); ritratti.aggiorna(Math.min(0.1, ms / 1000)); motore.disegna(); }); }
   Object.assign(W.VAELORA as object, { azioni, scena3d }); W.PRONTO = true; if (!manuale) setTimeout(() => void apriFila(), 700); // chi gioca comincia subito, il resto arriva mentre cammina
 }

@@ -15,6 +15,7 @@ import { sfida } from './duello.ts';
 import { richiesteAltri } from './persone.ts';
 import { soglie } from '../veloce.ts';
 import type { Corpo, Costruttore } from './telaio.ts';
+import { inCripta, siRicomincia } from './cripta.ts';
 
 /** Prima le cose che finiscono sempre (pozioni, pergamene), poi i pezzi della serie giusta per il livello, poi le serie passate dalla più vicina, in fondo quelle di domani. */
 function inOrdine(merce: { voce: string; prezzo: number }[], livello: number) {
@@ -105,6 +106,6 @@ export const morte: Costruttore = (cx) => {
     const persa = cx.arch.ecoPersa, n = persa <= 0 ? 0 : cx.arch.stato!.borsa.reduce((s, o) => s + (o?.id === LACRIMA ? o.quanti : 0), 0), k = `${persa}|${n}`; if (k === prima) return; prima = k; scrivi(eco, persa <= 0 ? t('morte.niente_perso') : t('morte.eco', { n: num(persa) }));
     posto.replaceChildren(...(n && dove() >= 0 ? [bottone(t('morte.lacrima', { n }), () => cx.operazione((op) => ({ t: 'usa', op, casella: dove() }) as Comando, (e) => { if (!e.ok) return; cx.arch.ecoPersa = 0; cx.avviso(t('lacrima.torna', { n: num((e.dati as { torna: number }).torna) }), 'buono'); disegna(); }), 'grande')] : []));
   }
-  const ogni = () => { const r = (cx.arch.effettiMiei.get('rialza')?.finoA ?? 0) - cx.arch.ora; scrivi(chi, r > 0 ? t('morte.ti_rialza', { n: Math.ceil(r) }) : t('morte.aspetta')); classe(chi, 'si', r > 0); };
-  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), ...battuto(cx), perso, eco, posto, chi, el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
+  const dentro = inCripta(cx), ogni = () => { const da = dentro ? siRicomincia(cx) : 0; if (da) { scrivi(chi, t('cripta.ricomincia', { n: da })); classe(chi, 'si', true); return; } const r = (cx.arch.effettiMiei.get('rialza')?.finoA ?? 0) - cx.arch.ora; scrivi(chi, r > 0 ? t('morte.ti_rialza', { n: Math.ceil(r) }) : t('morte.aspetta')); classe(chi, 'si', r > 0); };
+  disegna(); ogni(); return { larga: 440, nodo: el('div', 'morte', el('p', '', t('morte.testo')), ...battuto(cx), perso, eco, posto, chi, ...(dentro ? [bottone(t('cripta.rialzati'), vai('villaggio'), 'forte grande'), el('p', 'spiega', t('cripta.rialzati_spiega'))] : []), !dentro && el('div', 'due', bottone(t('morte.qui'), vai('qui')), bottone(t('morte.villaggio'), vai('villaggio'), 'forte'))), ogni, aggiorna: disegna };
 };

@@ -103,7 +103,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
     d *= Math.max(0, 1 + conti(a).dannoSubito) * Math.max(0, 1 + conti(da).dannoInflitto);
     if (!dot) d *= ritocca(da, a);
     if (bd) d *= 1 + (a.m ? bd.controMostri : pvp ? bd.controGiocatori : 0);
-    if (a.difende) d *= a.difende(da);
+    if (a.difende) d *= a.difende(da, c.tipo);
     if (da.famiglio && !pvp) d *= 1 + m.s.famigli!.danno(da, a); if (a.famiglio && !pvp) d *= 1 - m.s.famigli!.vale(a, 'difesa');   // docs/14.2: solo contro i mostri
     }
     if (pvp) {

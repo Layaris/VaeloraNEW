@@ -14,6 +14,10 @@ const RAGGIO_PINNACOLO: Record<string, number> = { a: 30, b: 33, c: 22 };
 
 /** torna una funzione che riempie una riga alla volta, dall'alto in basso (la luce ha bisogno della riga prima) */
 export function suolo(id: string, n: number): (y: number, dati: Uint8ClampedArray, da: number) => void {
+  if (id === mappe.MAPPA_CRIPTA) { // sottoterra: le stanze, più chiare verso il mezzo, e nero attorno
+    const S = Object.values(mappe.cripta.STANZE), m = 256 / n, col = mappe.cripta.COLONNE;
+    return (y, dati, da) => { const z = (y + 0.5) * m - 128; for (let i = 0; i < n; i++) { const x = (i + 0.5) * m - 128, orlo = Math.max(...S.map((r) => Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z))), f = rumore(x * 0.6, z * 0.6), giunto = Math.min(Math.abs(x % 2), Math.abs(z % 2)) < 0.22 ? 0.86 : 1, piede = col.some((c) => Math.hypot(c.x - x, c.z - z) < 1), k = orlo > 0 ? (piede ? 62 : (112 + f * 26) * giunto) : orlo > -1.4 ? 168 : 17, j = da + i * 4; dati[j] = k * 1.04; dati[j + 1] = k * 0.98; dati[j + 2] = k * 0.9; dati[j + 3] = 255; } };
+  }
   const mappa = mappe.caricaMappa(id), lato = mappa.lato, m = lato / n, lum = id === 'valle_lumeria', E = extraDi(id), alt = E.altezzaTerreno ?? mappa.altezza, centro = mappa.sicure[0] ?? { x: 0, z: 0, raggio: 40 }, cresta = (a: number, b: number) => 1 - 2 * Math.abs(rumore(a, b) - 0.5);
   const rocce = (E.PINNACOLI ?? []).map((p) => ({ x: p.x, z: p.z, r: (RAGGIO_PINNACOLO[p.m] ?? 28) * p.s })).filter((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) < lato / 2 + p.r); let sopra: Float32Array | null = null;
   return (y, dati, da) => {

@@ -18,6 +18,7 @@ import { creaRicerche } from './ricerche/index.ts';
 import { creaSociale } from './sociale/index.ts';
 import { creaBancarelle } from './bancarella/index.ts';
 import { creaMestieri } from './mestieri/index.ts';
+import { creaCripta } from './cripta/index.ts';
 import { creaMissioni } from './missioni/index.ts';
 import { creaGruppo } from './gruppo/index.ts';
 import { creaOggetti } from './oggetti/index.ts';
@@ -89,10 +90,10 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   const vista = creaVista(mondo, DATI.regole.gioco.raggioVisibilita);
   const s = mondo.s;
   s.canti = creaCanti(mondo); s.combattimento = creaCombattimento(mondo); s.oggetti = creaOggetti(mondo); s.gruppo = creaGruppo(mondo);
-  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale); s.famigli = creaFamigli(mondo);
+  s.giocatore = creaGiocatore(mondo); s.mostri = creaMostri(mondo); s.pietre = creaPietre(mondo); s.mondo = creaMondoVivo(mondo); s.missioni = creaMissioni(mondo); s.mestieri = creaMestieri(mondo); s.cavalcatura = creaCavalcatura(mondo); s.ricerche = creaRicerche(mondo); s.sociale = creaSociale(mondo); s.bancarelle = creaBancarelle(mondo, opz.canale); s.famigli = creaFamigli(mondo); s.cripta = creaCripta(mondo, opz.canale);
   // Le persone del villaggio: ferme, il nome è una chiave dei testi (png.fabbro...).
   for (const p of opz.mappa.png) mondo.aggiungi({ tipo: 'png', modello: p.id, nome: 'png.' + p.id, livello: 0, x: p.x, z: p.z, dir: p.dir });
-  const fila = [s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaSegnalibri(mondo)];
+  const fila = [s.cripta, s.giocatore, s.combattimento, s.mostri, s.pietre, s.gruppo, s.oggetti, s.mondo, s.missioni, s.mestieri, s.cavalcatura, s.ricerche, s.sociale, s.bancarelle, s.famigli, s.canti, creaRialza(mondo), creaGesti(mondo), creaSegnalibri(mondo)];
 
   /** la chiave per rientrare nel gruppo dopo una caduta di linea viaggia nel salvataggio */
   const salva = (e: Entita) => { const r = s.giocatore.salva(e), k = e.g!.gruppo.rientro; if (k) { r.extra.rientro = k; const q = s.gruppo.ricordo(e); if (q) { const { da, ...compagni } = q; r.extra.compagni = compagni; r.extra.compagniDa = da; } } return r; };
@@ -100,6 +101,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
   return {
     mondo,
     entra(c, salvato) {
+      if (salvato) salvato = s.cripta!.arriva(salvato);
       const e = s.giocatore.crea(c, salvato); if (typeof salvato?.extra.rientro === 'string') { e.g!.gruppo.rientro = salvato.extra.rientro; s.gruppo.ricorda(e, salvato.extra.compagni, salvato.extra.compagniDa); }
       if (!salvato && opz.regni?.length === 1) e.g!.stato.modo = 'pace';
       vista.entra(e); mondo.annuncia('entrato', { chi: e });
@@ -134,7 +136,7 @@ export function creaSimulazione(opz: { mappa: MappaSim; seme: number; inizio?: n
       vista.passo();
     },
     ritira: (id) => vista.ritira(id), affanno: (volte) => vista.affanno(volte),
-    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); s.famigli?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
+    rientra(id) { const e = mondo.giocatori.get(id); if (e) { e.g!.n = 0; vista.entra(e); const gruppo = s.gruppo.stato(e); if (gruppo) vista.manda({ t: 'gruppo', gruppo }, { solo: id }); s.oggetti.rientra?.(e); s.combattimento.rientra(e); s.mestieri?.rientra(e); s.sociale?.rientra(e); s.bancarelle?.rientra(e); s.famigli?.rientra(e); s.cripta?.rientra(e); } return !!e; },   // il client che torna riparte a contare da 1
     ignora: (id, nomi) => s.sociale!.ignora(id, nomi), bancarella: (nome, stato) => s.bancarelle!.metti(nome, stato),
     salva(id) { const e = mondo.giocatori.get(id); return e ? salva(e) : null; },
   };

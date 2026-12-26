@@ -52,7 +52,8 @@ describe('catalogo', () => {
   });
   it('ha un oggetto per ogni tipo e serie, con prezzo e nome', () => {
     const { armi, armature, altri, serie } = DATI.oggetti;
-    expect([...CATALOGO.values()].filter((v) => v.serie).length).toBe((armi.length + armature.length + altri.length) * serie.length);
+    expect([...CATALOGO.values()].filter((v) => v.serie && !v.solo).length).toBe((armi.length + armature.length + altri.length) * serie.length);
+    expect([...CATALOGO.values()].filter((v) => v.solo).length).toBe(Object.keys(DATI.oggetti.rariCriptaPezzi.tipi).length);   // i pezzi della Cripta sono in più, uno per ciascuno
     for (const v of CATALOGO.values()) { expect(v.prezzo).toBeGreaterThan(0); expect(v.nome).toBeTruthy(); expect(v.ingombro.length).toBe(2); expect(v.classi.length).toBeGreaterThan(0); }
     expect(voceCatalogo('spada_5')).toMatchObject({ nome: 'Spada del Borgo', posto: 'arma', ingombro: [1, 3], livello: 5 });
     expect(() => voceCatalogo('inventato')).toThrow();

@@ -433,3 +433,12 @@ Richieste, tutte in file vostri (`creatura.ts`, `reazione.ts`), che noi non tocc
 3. **Passo e corsa**: velocità della clip = velocità vera / (`velocitaPasso` o `velocitaCorsa` × scala), così le zampe non scivolano.
 4. **Balzo**: allineare l'impatto a `extras.colpo`.
 5. **`reazione.ts`**: un limite alla somma all'indietro di collo e testa con le abilità frontali.
+
+### Cripta di Lumeria: come è fatta e richieste alla parte A (B, 26/12/2026)
+Comando ed evento nuovi `cripta` nel protocollo; zona `cripta_lumeria/<15 cifre>`, una per gruppo. In `main.ts` la mappa ora cambia contenuto: nessuno tenga copie di `ostacoli`; i paesani stanno nel gruppo `gente`. Se il server non risponde, chi era nella Cripta riprova lì per 60 secondi, poi torna alla porta con "Rientra".
+Oggi l'interno è provvisorio, fatto con pietra, colonne e luci già nel repository (`apps/client/src/cripta/scena.ts`). Punti e misure: `packages/mappe/src/cripta.ts`. Richieste:
+1. **Interno definitivo**: muri alti 7 m, pezzi da 4 m, si scende di 2 m a ogni passaggio, pedana del trono +0,5 m. Ossari x ±20, z 12…56; Custode x ±16, z −32…0; Trono x ±20, z −84…−44; porte a z 10 e −35; trono (0, −80,5); forziere (0, −70,5); uscita (0, 78). Va tenuta l'interfaccia `ScenaCripta` (`porte`, `ossari`, `forziere`, più quella di `Mondo`).
+2. **Modelli**: porta che scende, ossario acceso e spento, forziere, trono, tombe.
+3. **Aspetto proprio** per i 7 rari `<tipo>_20_cripta` e icona di `sigillo_della_cripta`.
+4. **Effetto visibile** per `scudo_runico` e per la furia del Re.
+5. **Suoni**: ambiente della Cripta (ora usa `interno`), porta di pietra, scudo che si rompe, forziere.
