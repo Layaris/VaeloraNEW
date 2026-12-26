@@ -2,7 +2,7 @@
 // le sanzioni, e la regola "uno solo collegato, una sola zona proprietaria". Tutto in SQLite, tutto in fila: due richieste insieme non si pestano.
 import { DurableObject, type StatoOggetto } from 'cloudflare:workers';
 import type { Fattezze, Oggetto } from '@vaelora/protocol';
-import { convertiTesto, DATI, regnoAperto } from '@vaelora/shared';
+import { convertiTesto, DATI, gradoFama, regnoAperto } from '@vaelora/shared';
 import { nomeNo } from '@vaelora/shared/src/parole.ts';
 import { CAMBIO_MS, DOVE, UN_CAMBIO_OGNI_MS, type Ambiente, type PortaConto, type Richiesta, type Scheda } from './ambiente.ts';
 import { impronta, nuovoSegreto } from './impronte.ts';
@@ -25,7 +25,7 @@ interface RigaConto { ospite: number; creato: number; maschera: string }
 interface RigaSessione { id: string; impronta: string; dispositivo: string; nome: string; creata: number; scade: number; usata: number }
 export interface VistaConto {
   ospite: boolean; /** quando scade la prova (millisecondi) */ scade: number | null; email: string; recupero: boolean; sospeso: boolean; mutoFino: number;
-  personaggi: { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
+  personaggi: { nome: string; classe: string; corpo: string; fattezze?: Fattezze; regno: string; livello: number; via: string | null; ultimo: boolean; /** dove si è fermato, e quando (millisecondi) */ mappa: string | null; x: number; z: number; visto: number | null; /** quello che ha addosso, come lo vedono gli altri, e il grado della Fama da -4 a 4: servono alla schermata attorno al fuoco */ aspetto: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number }; coperto?: boolean; fama: number; /** chiesta la cancellazione: quando se ne va davvero (millisecondi) */ cancellato?: number }[];
   /** giorni per ripensarci; manca se la cancellazione è spenta */ cancellazione?: number;
   dispositivi: { id: string; nome: string; creata: number; usata: number; questo: boolean }[];
   avvisi: { id: number; tipo: string; testo: string; quando: number }[]; bloccati: string[];
@@ -114,7 +114,7 @@ export class Conto extends DurableObject<Ambiente> implements PortaConto {
     if (this.perche(segno)) return null; this.togliScaduti(); const c = this.riga()!, [u] = this.sql<{ chiave: string }>('SELECT chiave FROM passaggio');
     return {
       ospite: !!c.ospite, scade: c.ospite ? c.creato + OSPITE_MS : null, email: c.maschera, recupero: this.sql('SELECT 1 FROM recupero').length > 0, sospeso: this.sospeso(), mutoFino: this.muto(), ...(CANCELLA.approvato && { cancellazione: CANCELLA.giorni }),
-      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: s.fattezze }), regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
+      personaggi: this.sql<{ chiave: string }>('SELECT chiave FROM personaggio').map(({ chiave }) => { const { stato: s, x, z } = this.scheda(chiave)!.salvato, [v] = this.sql<{ zona: string; quando: number }>('SELECT zona, quando FROM visto WHERE chiave = ?', chiave); return { nome: s.nome, classe: s.classe, corpo: s.corpo, ...(s.fattezze && { fattezze: s.fattezze }), regno: s.regno, livello: s.livello, via: s.via, ultimo: u?.chiave === chiave, mappa: v?.zona.split('/')[0] ?? null, x, z, visto: v?.quando ?? null, aspetto: { ...(s.indossato?.arma && { arma: s.indossato.arma.id }), ...(s.indossato?.armatura && { armatura: s.indossato.armatura.id }), piuArma: s.indossato?.arma?.piu ?? 0, piuArmatura: s.indossato?.armatura?.piu ?? 0 }, ...(s.indossato?.mantello && { coperto: true }), fama: gradoFama(s.fama ?? 0), ...(CANCELLA.approvato && this.inAttesa(chiave)) }; }),
       dispositivi: this.sql<RigaSessione>('SELECT * FROM sessione WHERE scade > ? ORDER BY usata DESC', Date.now()).map((s) => ({ id: s.id, nome: s.nome, creata: s.creata, usata: s.usata, questo: s.impronta === segno })),
       avvisi: this.sql<{ id: number; tipo: string; testo: string; quando: number }>('SELECT * FROM avviso ORDER BY id DESC'), bloccati: this.sql<{ nome: string }>('SELECT nome FROM bloccato').map((b) => b.nome),
     };
