@@ -2,7 +2,7 @@
 import { soloOmbra } from '../grafica/ombra.ts';
 import * as THREE from 'three';
 import { legaOssa, posaNuova, rendiPigro, unisciScheletri } from '../grafica/pigro.ts';
-import { armaAccanto } from './arma-accanto.ts';
+import { armaAccanto, type Posato } from './arma-accanto.ts';
 import { Arco } from './arco.ts';
 import { Voci } from './voci.ts';
 import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
@@ -55,7 +55,7 @@ interface Corso { nome: string; t: number; durata: number; scala: number; fine: 
 interface Piede { coscia: THREE.Bone; stinco: THREE.Bone; piede: THREE.Bone; pianta: THREE.Bone; fermo: boolean; dove: THREE.Vector3; scarto: THREE.Vector3; passo: number; dura: number; alto: number; da: THREE.Vector3; pende: THREE.Quaternion; gira: THREE.Quaternion; tacco: number; carico: number; scivola: boolean; perno: boolean; via: number; resto: THREE.Vector3; verso: number; giro: number; dritto: number; base: THREE.Vector3 }
 const AVVIO = 0.18, PRIMO = 0.30, ARCO = 0.24, TIENE = 0.62, PASSETTO = 0.22, RILASCIO = 0.16, SUOLA = 0.007;      // durata di un passo di assestamento, secondi; altezza a cui l'avampiede tocca terra, metri
 /** metri: il manico sta un dito fuori dal palmo, dove le dita si chiudono davvero (art/sorgenti/personaggi/guerriero/presa_vera.py) */
-const FUORI = 0.007;
+const FUORI = 0.007, UNO = new THREE.Vector3(1, 1, 1);
 /** l'arco a tracolla mentre si cavalca, nel corpo a riposo: di traverso sulla schiena, dall'altra parte della faretra, la corda verso il corpo */
 const TRACOLLA = new THREE.Matrix4().compose(new THREE.Vector3(-0.02, 1.47, -0.235), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, Math.PI, 0.72, 'ZYX')), new THREE.Vector3(1, 1, 1));
 /** verso del fondo della faretra, nel corpo a riposo */ const FARETRA = new THREE.Vector3(0.32, -0.95, 0.02);
@@ -604,17 +604,27 @@ export class Personaggio {
   /** porta la gonna lunga: siede con le ginocchia vicine e le mani in grembo, e i teli davanti si stendono sulle cosce */
   /** la gonna lunga: 0 in piedi, 1 distesa sulle ginocchia */ private inGrembo = 0;
   private get composta() { return this.modello.id.startsWith('sciamana'); }
-  /** chi siede sul ceppo ha posato l'arma al suo fianco */
-  private posata(si: boolean, quanto: number) {
-    if (!si || !this.ferroVero) { if (this.accanto) { this.accanto.g.removeFromParent(); this.accanto = null; } return; }
-    if (this.accanto?.di !== this.ferroVero) { this.accanto?.g.removeFromParent(); const g = armaAccanto(this.corredo.arma, this.corredo.tira ? 'arco' : /ventaglio|campana/.test(this.corredo.nome) ? 'piatta' : 'lama', !!this.corredo.coppia); this.radice.add(g); this.accanto = { g, di: this.ferroVero }; }
-    const { g } = this.accanto; g.scale.setScalar(Math.max(0.02, quanto)); if (this.suolo) { const p = v0.copy(g.position).setY(0).applyAxisAngle(v1.set(0, 1, 0), this.radice.rotation.y).add(this.radice.position); g.position.y = this.suolo(p.x, p.z) - this.radice.position.y; }
+  /** 0 = l'arma è in mano, 1 = è posata accanto al ceppo; in mezzo passa dall'una all'altra parte */ private aTerraArma = 0; private manoVa = 0;
+  /** chi siede sul ceppo posa l'arma al suo fianco e la riprende con la mano: la mano va all'impugnatura, il ferro la segue */
+  private posata(n: string, u: number, dt: number) {
+    const ceppo = n.startsWith('ceppo'), giu = ceppo && !(n === 'ceppo_giu' && u < 0.34) && !(n === 'ceppo_su' && u > 0.30), si = this.ferroVero && !this.disarmato && this.livello < 2;
+    this.aTerraArma = !si ? 0 : THREE.MathUtils.clamp(this.aTerraArma + (giu ? 1 : -1) * dt / (ceppo ? 0.40 : 0.22), 0, 1);
+    if (!si || !this.aTerraArma) { this.manoVa = 0; if (this.accanto) { this.accanto.g.removeFromParent(); this.accanto = null; } return; }
+    const ferri = [this.ferroVero!, this.ferroS ?? this.ferroVero!], tira = !!this.corredo.tira; if (this.accanto?.di !== this.ferroVero) { this.accanto?.g.removeFromParent(); const g = armaAccanto(this.corredo.arma, tira ? 'arco' : /ventaglio|campana/.test(this.corredo.nome) ? 'piatta' : 'lama', !!this.corredo.coppia); this.radice.add(g); this.accanto = { g, di: this.ferroVero! }; }
+    const { g } = this.accanto; (g.userData.posati as Posato[]).forEach((p, i) => { /* posata brilla del suo grado come in mano */ const suoi = new Map<string, THREE.Mesh>(); ferri[i]!.traverse((o) => { if ((o as THREE.Mesh).isMesh) suoi.set(o.name, o as THREE.Mesh); }); p.o.traverse((o) => { const m = suoi.get(o.name); if (m && (o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = m.material; }); }); if (this.suolo) { const p = v0.copy(g.position).setY(0).applyAxisAngle(v1.set(0, 1, 0), this.radice.rotation.y).add(this.radice.position); g.position.y = this.suolo(p.x, p.z) - this.radice.position.y; }
+    const S = THREE.MathUtils.smoothstep, a = S(this.aTerraArma, 0, 1), fermo = this.aTerraArma >= 1; this.manoVa = n === 'ceppo_su' && fermo ? S(u, 0.02, 0.28) : !fermo ? (giu ? S(this.aTerraArma, 0.35, 1) : Math.min(this.manoVa || 1, a)) : Math.max(0, this.manoVa - dt / 0.35);
+    if (fermo && !this.manoVa) { for (const p of g.userData.posati as Posato[]) { p.o.position.copy(p.p); p.o.quaternion.copy(p.q); if (p.zolla) p.zolla.scale.setScalar(1); } return; }
+    g.updateWorldMatrix(true, true); (g.userData.posati as Posato[]).forEach((p, i) => {
+      const f = ferri[i]!, lato = (i === 1) !== tira ? 'l' : 'r'; if (p.zolla) p.zolla.scale.setScalar(Math.max(0.01, S(a, 0.6, 1))); const terra = new THREE.Matrix4().compose(p.p, p.q, UNO).premultiply(p.o.parent!.matrixWorld);
+      { const v = this.manoVa, dove = new THREE.Vector3(-f.position.x, -f.position.y, -f.position.z).applyQuaternion(qc.copy(f.quaternion).invert()).applyMatrix4(terra), spalla = new THREE.Vector3().setFromMatrixPosition(this.ossa.get('upperarm_' + lato)!.matrixWorld), lontano = dove.distanceTo(spalla); if (v > 0) this.portaMano(lato, dove, v * (1 - 0.6 * S(lontano, 0.62, 1.1)), 1.2); }
+      const mano = new THREE.Matrix4().compose(f.position, f.quaternion, UNO).premultiply(f.parent!.matrixWorld), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), p1 = new THREE.Vector3(), q1 = new THREE.Quaternion(), s = new THREE.Vector3(); mano.decompose(p0, q0, s); terra.decompose(p1, q1, s); p0.lerp(p1, a); q0.slerp(q1, a);
+      new THREE.Matrix4().compose(p0, q0, s).premultiply(terra.copy(p.o.parent!.matrixWorld).invert()).decompose(p.o.position, p.o.quaternion, s); p.o.updateMatrixWorld(true); });
   }
   private maniDelLavoro(dt: number) {
-    const L = this.lavori!, c = this.corso, n = c?.lavoro && !L.inSella ? c.nome : '', u = c ? c.t / c.durata : 0, ceppo = n.startsWith('ceppo'), posa = ceppo && !(n === 'ceppo_giu' && u < 0.3) && !(n === 'ceppo_su' && u > 0.4), via = (!!n && !(c!.ciclo === undefined) && (!ceppo || posa)) || L.inMano; this.ferroVia += ((via ? 1 : 0) - this.ferroVia) * (1 - Math.exp(-(via ? 26 : 14) * dt)); const k = via ? (this.ferroVia > 0.9 ? 0 : 1 - this.ferroVia) : this.ferroVia < 0.02 ? 1 : 1 - this.ferroVia;
+    const L = this.lavori!, c = this.corso, n = c?.lavoro && !L.inSella ? c.nome : '', u = c ? c.t / c.durata : 0, ceppo = n.startsWith('ceppo'), posa = ceppo && !(n === 'ceppo_giu' && u < 0.3) && !(n === 'ceppo_su' && u > 0.4), via = (!!n && !(c!.ciclo === undefined) && (!ceppo || (posa && this.livello > 1))) || L.inMano; this.ferroVia += ((via ? 1 : 0) - this.ferroVia) * (1 - Math.exp(-(via ? 26 : 14) * dt)); this.posata(n, u, dt); const k = this.accanto ? 0 : via ? (this.ferroVia > 0.9 ? 0 : 1 - this.ferroVia) : this.ferroVia < 0.02 ? 1 : 1 - this.ferroVia; if (this.accanto) this.ferroVia = 0;
     if (this.ferroVero) { this.ferroVero.visible = k > 0.02; this.ferroVero.scale.setScalar(Math.max(k, 0.02)); } if (this.ferroS) { const s = L.inSella ? 0 : k; this.ferroS.visible = s > 0.02; this.ferroS.scale.setScalar(Math.max(s, 0.02)); }
     if (this.corredo.coppia) for (const [p, si] of [['pugnale_r', k < 0.5], ['pugnale_l', k < 0.5 || L.inSella]] as const) this.mostraPezzo(p, si);
-    if (this.composta) { const seduta = ceppo && !(n === 'ceppo_giu' && u < 0.18) && !(n === 'ceppo_su' && u > 0.12) ? 1 : 0; if (seduta || this.inGrembo) { /* anche da fermi: chi cambia veste da seduto resta composto */ this.inGrembo = THREE.MathUtils.clamp(this.inGrembo + Math.sign(seduta - this.inGrembo) * dt * 3.2, 0, 1); siediGonna([...this.livelli.flat(), ...this.ombra], this.inGrembo); } } this.molle.siede(posa && this.composta, dt); this.posata(posa && !this.disarmato && this.livello < 2, 1 - k);
+    if (this.composta) { const seduta = ceppo && !(n === 'ceppo_giu' && u < 0.18) && !(n === 'ceppo_su' && u > 0.12) ? 1 : 0; if (seduta || this.inGrembo) { /* anche da fermi: chi cambia veste da seduto resta composto */ this.inGrembo = THREE.MathUtils.clamp(this.inGrembo + Math.sign(seduta - this.inGrembo) * dt * 3.2, 0, 1); siediGonna([...this.livelli.flat(), ...this.ombra], this.inGrembo); } } this.molle.siede(posa && this.composta, dt);
     this.accosta(n, u, dt); L.attrezzo(n, u, dt, -FUORI);
   }
 
@@ -631,8 +641,8 @@ export class Personaggio {
   }
   private braccia: Record<'l' | 'r', Piede> | null = null;
   /** porta il pugno verso un punto del mondo: k quanto, 0..1 */
-  private portaMano(k: 'l' | 'r', dove: THREE.Vector3, quanto: number) {
-    const b = (this.braccia ??= Object.fromEntries((['l', 'r'] as const).map((q) => [q, { coscia: this.ossa.get('upperarm_' + q)!, stinco: this.ossa.get('lowerarm_' + q)!, piede: this.ossa.get('hand_' + q)! } as Piede])) as Record<'l' | 'r', Piede>)[k], mano = new THREE.Vector3().setFromMatrixPosition(b.piede.matrixWorld), pugno = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_' + k) ?? b.piede).matrixWorld), via = dove.clone().sub(pugno); if (via.length() > 0.45) return; gamba(b, mano.add(via.multiplyScalar(quanto)));
+  private portaMano(k: 'l' | 'r', dove: THREE.Vector3, quanto: number, lontano = 0.45) {
+    const b = (this.braccia ??= Object.fromEntries((['l', 'r'] as const).map((q) => [q, { coscia: this.ossa.get('upperarm_' + q)!, stinco: this.ossa.get('lowerarm_' + q)!, piede: this.ossa.get('hand_' + q)! } as Piede])) as Record<'l' | 'r', Piede>)[k], mano = new THREE.Vector3().setFromMatrixPosition(b.piede.matrixWorld), pugno = new THREE.Vector3().setFromMatrixPosition((this.ossa.get('presa_' + k) ?? b.piede).matrixWorld), via = dove.clone().sub(pugno); if (via.length() > lontano) return; gamba(b, mano.add(via.multiplyScalar(quanto)));
   }
   /** raccogliendo la destra si chiude sullo stelo; ballando in due le mani stanno unite, esattamente a metà strada */
   private maniUnite() {

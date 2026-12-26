@@ -331,3 +331,4 @@ Formato da usare:
 - 2026-12-26. [PG] La gonna della Sciamana seduta si bucava perché ogni strato seguiva ossa diverse → **una stoffa che cambia forma del tutto (seduti, a cavallo) si piega intera con una funzione sola, poi si lega al bacino: vedi `personaggi/grembo.ts`.**
 - 2026-12-26. [ME] Spezzando il profilo delle colline con un rumore fitto l'erba sembrava stoffa stropicciata → **il prato resta morbido e largo; a rompere il profilo sono rocce vere piantate nei tratti ripidi.**
 - 2026-12-26. [ME] Con lo spadone la spalla nuda bucava la mantella dell'armatura → **sotto l'armatura la pelle coperta si ritira di tre centimetri (`pesante/sotto.mjs`); ogni armatura nuova si guarda anche da dietro nella guardia di ogni arma.**
+- 2026-12-26. [ME] Alzandosi dal fuoco l'arma saltava in mano da sola e cambiava colore → **un oggetto passa di mano solo se la mano lo raggiunge, e lo stesso oggetto ha lo stesso aspetto posato, in volo e in mano.**
