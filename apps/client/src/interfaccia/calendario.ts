@@ -3,7 +3,7 @@ import dati from '../../../../dati/eventi.json';
 
 export interface Appuntamento { nome: string; /** minuti da adesso; negativo se è già cominciato */ tra: number; ora: string; /** 0 = domenica */ giorno: number; /** 0 oggi, 1 domani… */ fra: number; durata: number; alterne: boolean; tuttoIlGiorno: boolean; /** false: il gioco non ce l'ha ancora, si mostra "in arrivo" */ aperto: boolean }
 /** Gli appuntamenti e i capi che nel gioco ci sono davvero: quando se ne costruisce uno il suo nome va qui, e il calendario comincia a contare i minuti. */
-export const APERTI = new Set<string>(['Tempesta di Pietre']);
+export const APERTI = new Set<string>(['Tempesta di Pietre', 'Le Tre Torri']);
 const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], SETTIMANA = 10080;
 const orologio = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), CORTI = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** giorno della settimana e minuti passati da mezzanotte, in ora italiana */

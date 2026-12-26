@@ -1,8 +1,9 @@
 // I segni della carta: gli stessi disegni nella minimappa, nella mappa grande e nella legenda. Ognuno ha la sua forma, così si riconoscono anche senza i colori.
+import { segnoSquadra } from '../guerra/squadra.ts';
 import { alone, poligono, sfuma, tela, type Tela } from './pennello.ts';
 
 /** missione nuova, da consegnare, livello troppo basso */ export type Pergamena = 'nuova' | 'pronta' | 'alta';
-export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto' | /** il villaggio intero */ 'borgo' | Segnalato;
+export type Segno = 'tu' | 'gruppo' | 'png' | 'pietra' | 'sicura' | 'branco' | Pergamena | /** un segnalibro */ 'posto' | /** il villaggio intero */ 'borgo' | /** una delle Tre Torri: tinta dice di chi è, '0', '1' o niente */ 'torre' | Segnalato;
 /** quello che segnala un famiglio: un mostro con un nome, una vena, un banco di pesci */ export type Segnalato = 'nome' | 'vena' | 'pesci';
 const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#fffbe0', '#ffc63c', '#a86208', '#5a2c02'], pronta: ['#f4fdff', '#6fd0ff', '#1a6cb0', '#04304e'], alta: ['#d8d4cc', '#97928a', '#5a564f', '#2a2824'] };
 /** i colori di una vena, dal suo minerale: chiaro e scuro */ export const VENE: Record<string, [string, string] | undefined> = { rame: ['#ffd2a8', '#c8602c'], argento: ['#ffffff', '#a9bcd2'], ferro_nero: ['#b9c4dc', '#2a3044'] };
@@ -10,6 +11,7 @@ const CARTE: Record<Pergamena, [string, string, string, string]> = { nuova: ['#f
 export function segno(x: CanvasRenderingContext2D, tipo: Segno, a: number, b: number, r: number, giro = 0, aura = true, tinta = '#f0dc84') {
   x.save(); x.translate(a, b); x.lineJoin = 'round'; const orlo = (p: Path2D, k = '#120a05', g = 0.42) => { x.strokeStyle = k; x.lineWidth = r * g; x.stroke(p); };
   if (tipo === 'tu') { x.rotate(giro); const p = poligono(0, -r, r * 0.72, r * 0.8, 0, r * 0.42, -r * 0.72, r * 0.8); orlo(p, '#4a1c04', 0.36); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffffff', '#ffc84a'); x.fill(p); }
+  else if (tipo === 'torre') segnoSquadra(x, tinta === '0' ? 0 : tinta === '1' ? 1 : null, 0, 0, r * 0.8);
   else if (tipo === 'gruppo') { const p = new Path2D(); p.arc(0, 0, r * 0.72, 0, 7); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#c4f0ff', '#2fa6e0'); x.fill(p); }
   else if (tipo === 'png') { const p = poligono(0, -r, r * 0.74, 0, 0, r, -r * 0.74, 0); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#fff0b0', '#e09a1a'); x.fill(p); }
   else if (tipo === 'pietra') { if (aura) { x.fillStyle = alone(x, 0, 0, r * 2.4, '#ff8a2ab0', '#ff6a1a00'); x.fillRect(-r * 2.4, -r * 2.4, r * 4.8, r * 4.8); } const p = poligono(-r * 0.1, -r, r * 0.42, -r * 0.42, r * 0.62, r, -r * 0.66, r, -r * 0.5, -r * 0.2); orlo(p); x.fillStyle = sfuma(x, 0, -r, 0, r, '#ffe0a0', '#ff7a1a', '#8a2404'); x.fill(p); x.strokeStyle = '#fff0c0'; x.lineWidth = r * 0.12; x.stroke(poligono(-r * 0.1, -r, 0, r * 0.1, r * 0.62, r)); }

@@ -84,7 +84,10 @@ describe("l'iscrizione nella valle", () => {
   it('in pochi non si parte e lo si dice; chi combatte non viene portato via ma può entrare dopo', () => {
     const p = apri('valle_lumeria', SERA - 65, 1), a = entra(p, 'Aldo', nuovo('Aldo')); p.vai(1); cmd(p, a, 'partecipa', '1'); expect(esito(p, '1').ok).toBe(true); p.vai(6); expect(p.passa.length).toBe(0); expect(p.eventi.some((e) => e.t === 'annuncio' && e.chiave === 'guerra.annullata')).toBe(true);
     const q = apri('valle_lumeria', SERA - 65, 1), g = Array.from({ length: 10 }, (_, i) => entra(q, 'G' + 'abcdefghil'[i], nuovo('G' + 'abcdefghil'[i]))); q.vai(1); for (const e of g) cmd(q, e, 'partecipa', 's' + e.id); q.vai(3, () => { g[0]!.ultimoScontro = q.sim.mondo.ora; }); q.vai(2, () => { g[0]!.ultimoScontro = q.sim.mondo.ora; }); expect(q.passa.length).toBe(9);
-    cmd(q, g[0]!, 'entra', 'no'); expect(esito(q, 'no').motivo).toBe('in_combattimento'); g[0]!.ultimoScontro = -99; q.vai(0.1); cmd(q, g[0]!, 'entra', 'si'); expect(esito(q, 'si').ok).toBe(true); expect(q.passa.length).toBe(10);
+    cmd(q, g[0]!, 'entra', 'no'); expect(esito(q, 'no').motivo).toBe('in_combattimento'); g[0]!.ultimoScontro = -99; q.vai(0.1); cmd(q, g[0]!, 'entra', 'si'); expect(esito(q, 'si').ok).toBe(true); expect(q.passa.length).toBe(10); q.vai(2.5); expect(q.passa.length).toBe(10);
+  });
+  it('chi combatteva alla chiusura parte da solo appena ha finito, una volta sola', () => {
+    const q = apri('valle_lumeria', SERA - 65, 1), g = Array.from({ length: 10 }, (_, i) => entra(q, 'G' + 'abcdefghil'[i], nuovo('G' + 'abcdefghil'[i]))); q.vai(1); for (const e of g) cmd(q, e, 'partecipa', 's' + e.id); q.vai(6, () => { g[0]!.ultimoScontro = q.sim.mondo.ora; }); expect(q.passa.length).toBe(9); g[0]!.ultimoScontro = -99; q.vai(3); expect(q.passa.filter((x) => x.chi === g[0]).length).toBe(1);
   });
   it('da soli (senza canale) e fuori orario non succede niente', () => { const p = apri('valle_lumeria', SERA - 300), a = entra(p, 'Aldo', nuovo('Aldo')); p.vai(3); cmd(p, a, 'guarda', 'x'); const v = (p.eventi.filter((e) => e.t === 'guerra').at(-1) as any).invito; expect(v.fase).toBe('niente'); expect(v.prossima).toBeUndefined(); expect(p.eventi.filter((e) => e.t === 'guerra').length).toBe(1); });
 });

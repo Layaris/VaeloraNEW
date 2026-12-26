@@ -23,6 +23,7 @@ const vaiA = (m: Mondo, e: Entita, verso: string) => m.annuncia('passa', { chi: 
 // ------------------------------------------------------------------ nella valle: chi partecipa
 function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
   /** le guerre partite da qui, e quanti ci sono andati */ let mie: { id: string; inizio: number; quanti: number }[] = [], fatte = 0, detto = -1, prova: { attesa: number; inizio: number } | null = null, fase: InvitoGuerra['fase'] = 'niente', chiuso = 0;
+  /** iscritti che alla chiusura stavano combattendo o erano a terra: partono appena possono, se la guerra non è già avviata */ const aspettati = new Set<number>(), ANCORA = 60;
   const minimo = () => (prova ? 1 : P.minimoGiocatori), chiude = (i: number) => i - (prova ? prova.attesa : P.chiudeSecondi);
   /** la guerra di adesso: quando comincia (orologio vero). Da soli non c'è: gli avversari sono persone */
   function quando(): { inizio: number; fase: InvitoGuerra['fase'] } | null {
@@ -52,11 +53,11 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
       const id = `${Math.floor(m.adesso())}${String(canale ?? 0).padStart(3, '0')}${String(fatte++ % 100).padStart(2, '0')}`; mie.push({ id, inizio, quanti: guerra.length }); const squadre = faiSquadre(guerra);
       const capo = (e: Entita) => +(m.s.gruppo.stato(e)?.capo === e.id), gente = guerra.map((v) => m.giocatori.get(v.id)!).sort((a, b) => capo(a) - capo(b) || a.id - b.id);   // i capi escono per ultimi: di là i gruppi si ritrovano con loro
       for (const e of gente) privato(e).guerra = biglietto(e, id, inizio, squadre.get(e.id));
-      for (const e of gente) if (!impedito(e)) vaiA(m, e, zonaGuerra(privato(e).guerra!)); else { m.manda({ t: 'annuncio', chiave: 'guerra.ti_aspettano' }, { solo: e.id }); dillo(e); }
+      for (const e of gente) if (!impedito(e)) vaiA(m, e, zonaGuerra(privato(e).guerra!)); else { aspettati.add(e.id); m.manda({ t: 'annuncio', chiave: 'guerra.ti_aspettano' }, { solo: e.id }); dillo(e); }
     }
   }
   function entra(e: Entita): Esito {
-    const p = privato(e), b = p.guerra, q = impedito(e); if (q) return no(q);
+    const p = privato(e), b = p.guerra, q = impedito(e); if (q) return no(q); aspettati.delete(e.id);
     if (guerraAperta(b, m.adesso())) { b!.da = { x: e.x, z: e.z, ...(canale !== undefined && { canale }) }; vaiA(m, e, zonaGuerra(b!)); return { ok: true }; }
     const w = quando(), g = w?.fase === 'chiusa' ? posto(w.inizio) : undefined; if (!g) return no('guerra.chiusa'); g.quanti++; p.iscritto = undefined; p.guerra = biglietto(e, g.id, g.inizio); vaiA(m, e, zonaGuerra(p.guerra)); return { ok: true };
   }
@@ -78,6 +79,7 @@ function creaIscrizione(m: Mondo, canale?: number): SistemaGuerra {
     },
     passo() {
       if (m.passo % 20) return; const q = quando(), ora = q?.fase ?? 'niente';
+      for (const id of aspettati) { const e = m.giocatori.get(id), b = e && privato(e).guerra; if (!b || !guerraAperta(b, m.adesso()) || m.adesso() > b.inizio + ANCORA) aspettati.delete(id); else if (!impedito(e)) { aspettati.delete(id); entra(e); } }
       if (ora === 'aperta') { const n = iscritti(q!.inizio).length, nuovo = fase !== 'aperta'; if (nuovo) mie = mie.filter((g) => g.inizio === q!.inizio); if (nuovo || (n !== detto && m.passo % 60 === 0)) { detto = n; for (const e of m.giocatori.values()) if (nuovo ? e.livello >= LIVELLO : privato(e).iscritto === q!.inizio) dillo(e); } }
       // anche se il canale si è riacceso proprio in quel minuto: chi era iscritto ha ancora il suo segno
       if (ora === 'chiusa' && chiuso !== q!.inizio && (fase === 'aperta' || (m.adesso() < q!.inizio && iscritti(q!.inizio).length))) { chiuso = q!.inizio; parti(q!.inizio); }

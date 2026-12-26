@@ -7,6 +7,7 @@ import { simbolo } from '../icone-oggetti.ts';
 import { alone, tela } from '../pennello.ts';
 import { iconaSegno, segno, type Segno, VENE } from '../segni.ts';
 import { missioniDi } from '../segno-missione.ts';
+import { torriSullaCarta } from './guerra.ts';
 import { mieiPosti, nomePosto, segnalibri, stile as stileSegnalibri } from './segnalibri.ts';
 import type { Costruttore } from './telaio.ts';
 
@@ -33,6 +34,7 @@ export const mappa: Costruttore = (cx, f) => {
     if (casa) v.unshift({ tipo: 'borgo', x: casa.x, z: casa.z, r: 25, nome: nomeCasa, colore: '#ffe2a0' });
     mieiPosti(cx).forEach((s, i) => { if (s) v.push({ tipo: 'posto', x: s.x, z: s.z, r: 15, nome: nomePosto(s, i), colore: '#f4b8ff' }); });
     if (!spenti.has('vene')) for (const q of M?.vene ?? []) v.push({ tipo: 'vena', x: q.x, z: q.z, r: 21, nome: t('png.vena_' + q.cosa), colore: VENE[q.cosa]?.[0] ?? '#dff4ff', cosa: q.cosa });   // docs/14.4
+    v.push(...torriSullaCarta(cx));
     if (!spenti.has('pietra')) for (const e of cx.arch.enti.values()) if (e.e.tipo === 'pietra') v.push({ tipo: 'pietra', x: e.x, z: e.z, r: 21, nome: e.e.nome, colore: '#ffb868' });
     for (const q of cx.arch.segnalati()) if (!spenti.has(q.cosa === 'nome' ? 'mostri' : 'pietra')) v.push({ tipo: q.cosa, x: q.x, z: q.z, r: q.cosa === 'pietra' ? 21 : 15, nome: q.nome ?? t('mappa.segnalato_' + q.cosa), colore: q.cosa === 'nome' ? '#ffb09a' : q.cosa === 'pietra' ? '#ffb868' : '#bfeaff' });   // li sente il famiglio
     if (!spenti.has('gruppo')) for (const m of cx.arch.gruppo?.membri ?? []) if (m.id !== cx.arch.io) v.push({ tipo: 'gruppo', x: m.x, z: m.z, r: 14, nome: m.nome, colore: '#a8e6ff' }); return v;
@@ -66,7 +68,7 @@ export const mappa: Costruttore = (cx, f) => {
     }
     /* la freccia si disegna per ultima, ma il suo posto è preso da subito */ const mia = io && nelFoglio(ax(io.x), az(io.z)) ? [ax(io.x), az(io.z), IO * 1.9 * g, IO * 2.2 * g] : null; if (mia) messi.push(mia);
     for (const [p, a, b] of posti) if (nelFoglio(a, b)) { messi.push([a, b, p.r * 1.7 * gp, p.r * 2 * gp]); segno(x, p.tipo, a, b, p.r * gp, 0, true, p.cosa); } for (const [p, a, b] of posti) { const guardato = p === sopra || (sopra && p.nome === sopra.nome) || p.nome === scelto, missione = p.tipo === 'nuova' || p.tipo === 'pronta';
-      /* a carta intera la pergamena basta da sola: il nome è quello del Borgo */ if (guardato || (missione && zoom >= PERSONE_DA) || p.tipo === 'borgo' || p.tipo === 'pietra' || (p.tipo === 'posto' && pagina === 'segnalibri') || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA) || (p.cosa && zoom >= NOMI_VENE_DA)) scritte.push({ a, b, testo: p.nome, colore: p.colore, f: p.tipo === 'borgo' ? 31 : guardato ? 28 : 25, r: p.r * gp, prima: guardato ? 0 : missione ? 1 : p.tipo === 'borgo' ? 2 : p.tipo === 'pietra' ? 3 : 4 }); }
+      /* a carta intera la pergamena basta da sola: il nome è quello del Borgo */ if (guardato || (missione && zoom >= PERSONE_DA) || p.tipo === 'borgo' || p.tipo === 'pietra' || p.tipo === 'torre' || (p.tipo === 'posto' && pagina === 'segnalibri') || ((p.tipo === 'png' || p.tipo === 'alta') && zoom >= NOMI_PNG_DA) || (p.cosa && zoom >= NOMI_VENE_DA)) scritte.push({ a, b, testo: p.nome, colore: p.colore, f: p.tipo === 'borgo' ? 31 : guardato ? 28 : 25, r: p.r * gp, prima: guardato ? 0 : missione ? 1 : p.tipo === 'borgo' ? 2 : p.tipo === 'pietra' ? 3 : 4 }); }
     if (meta) { x.strokeStyle = '#ffe08a'; x.lineWidth = 4; for (const r of [10, 22]) { x.beginPath(); x.arc(ax(meta.x), az(meta.z), r * g, 0, 7); x.stroke(); } }
     x.fillStyle = alone(x, N / 2, N / 2, N * 0.74, '#00000000', '#00000000', '#1a0e0450', '#0a0502d0'); x.fillRect(0, 0, N, N);
     // i nomi delle zone sono scritti sulla carta, senza targhetta

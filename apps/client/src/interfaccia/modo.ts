@@ -5,6 +5,7 @@ import type { Ente } from './archivio.ts';
 import type { Contesto } from './contesto.ts';
 import { classe, copia, el, num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
+import { avversario } from '../guerra/squadra.ts';
 
 export const MODI: ModoCombattimento[] = ['pace', 'regno', 'libera'];
 const TINTE: Record<ModoCombattimento, [string, string, string]> = { pace: ['#e6ffd0', '#7cc85a', '#1f4a18'], regno: ['#fff2c0', '#e0ac3c', '#5a3208'], libera: ['#ffd8c8', '#e8503a', '#4a0a06'] };
@@ -22,11 +23,12 @@ function chiusa(cx: Contesto, s: StatoGiocatore, m: ModoCombattimento): string |
 /** la modalità che vale davvero qui: la Libera, dove è chiusa, si comporta come Regno e torna da sola nelle terre di nessuno. Finché c'è un regno solo, Regno e Pace sono la stessa cosa e si dice Pace */
 export const modoVero = (cx: Contesto, s: StatoGiocatore): ModoCombattimento => { const m = s.modo ?? 'regno', v = m === 'libera' && chiusa(cx, s, m) ? 'regno' : m; return v === 'regno' && unRegnoSolo() ? 'pace' : v; };
 /** un giocatore dell'altro regno */
-export const altroRegno = (cx: Contesto, e: Ente['e']) => !!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno);
+export const altroRegno = (cx: Contesto, e: Ente['e']) => avversario(e) ?? (!!e.ostile || (!!e.regno && e.regno !== cx.arch.stato?.regno));
 /** ha acceso la Libera e qui vale davvero (stessa regola del server, `fama.ts`) */
 export const liberaDavvero = (cx: Contesto, e: Ente['e']) => { const L = DATI.regole.pvp.libera; return !!e.libera && e.livello >= L.livelloMinimo && (!L.soloNeutrali || cx.neutrale()); };
 /** adesso posso colpirlo io, o lui può colpire me: solo così nome e barra sono rossi (docs/17.8). Conta la modalità che vale davvero in quel punto, non quella scelta. Decide comunque il server */
 export function siPuoColpire(cx: Contesto, e: Ente['e']): boolean {
+  const suo = avversario(e); if (suo !== null) return suo; // Le Tre Torri: conta solo la squadra
   const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true;
   const riparo = (q: Ente | undefined) => !!q && (cx.sicuro(q.x, q.z) || cx.prato(q.x, q.z)); if (riparo(n) || riparo(mio) || !s || Math.min(e.livello, s.livello) < minimo) return false;
   // dei nemici dell'altro regno non sappiamo la modalità: possono colpirmi anche se io sono in Pace, quindi sono rossi sempre

@@ -29,6 +29,9 @@ export const ALBERI = gemelli([{ x: -62, z: -20, s: 1 }, { x: -48, z: -52, s: 1.
 /** palizzata attorno al campo base: pezzi in cerchio, giro in radianti. `porta`: il pezzo che si apre quando comincia */
 export const PALI = BASI.flatMap((b, i) => Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), fronte = i ? -x : x; return { squadra: i as 0 | 1, x: b.x + x * b.raggio, z: b.z + z * b.raggio, giro: a, porta: fronte > 0.6 && fronte < 0.99 }; }));
 
+/** i sentieri battuti: dai campi alle torri, e tra una torre e l'altra */
+export const SENTIERI: readonly (readonly [number, number, number, number])[] = [...BASI.flatMap((b) => TORRI.map((t) => [b.x + Math.sin(b.dir) * 12, b.z, t.x, t.z] as const)), [TORRI[0].x, TORRI[0].z, TORRI[2].x, TORRI[2].z], [TORRI[1].x, TORRI[1].z, TORRI[2].x, TORRI[2].z]];
+/** metri dal sentiero più vicino */ export const dalSentiero = (x: number, z: number) => { let m = 99; for (const [a, b, c, d] of SENTIERI) { const vx = c - a, vz = d - b, k = Math.min(1, Math.max(0, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz))), piega = Math.sin(k * Math.PI) * Math.sin((a + c) * 0.7 + b + d) * 5, l = Math.hypot(vx, vz) || 1; m = Math.min(m, Math.hypot(a + vx * k + (vz / l) * piega - x, b + vz * k - (vx / l) * piega - z)); } return m; };
 /** il ruscello corre da nord a sud e serpeggia: dispari, così è lo stesso visto dalle due parti */
 export const centroAcqua = (z: number) => Math.sin(z * 0.055) * 7;
 export const PELO_ACQUA = -0.42;
@@ -53,5 +56,5 @@ export function ostacoliCampo(chiuso: boolean): Ostacolo[] {
 }
 export const mappaTorri = (): MappaSim => ({
   id: MAPPA_TORRI, lato: 256, altezza: altezzaCampo, ostacoli: ostacoliCampo(true), sicure: BASI.map((b) => ({ x: b.x, z: b.z, raggio: b.raggio })), png: [], branchi: [], pietre: [], nascita: { x: BASI[0].x, z: BASI[0].z, dir: BASI[0].dir },
-  zone: [{ id: 'tre_torri', nome: 'Le Tre Torri', livelli: [15, 99], x: 0, z: 0, raggio: 130, libera: false }], luoghi: [],
+  zone: [], luoghi: [],
 });
