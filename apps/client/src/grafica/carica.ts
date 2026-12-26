@@ -9,16 +9,17 @@ const pronti = new Map<string, Promise<GLTF>>();
 let anisotropia = 4, scheda: THREE.WebGLRenderer | null = null;
 /** Nella versione finale ogni modello c'è anche compresso (.glz, tools/leggeri.mjs): si apre qui, così non dipende da come è regolato il server. */
 const COMPRESSI = import.meta.env.PROD && typeof DecompressionStream !== 'undefined';
-/** scaricati in anticipo e non ancora aperti */ const scorte = new Map<string, ArrayBuffer>();
+/** scaricati in anticipo e non ancora aperti */ const scorte = new Map<string, ArrayBuffer>(); /** e quelli che stanno arrivando: null se ci si è fermati */ const arrivano = new Map<string, Promise<unknown>>();
 /** modelli che per ora si fanno aspettare: chi li chiede li avrà quando si lasciano andare */ const cancelli = new Map<string, { attesa: Promise<void>; apri: () => void }>();
 /** già chiesto e non fermo al cancello */ const partito = (p: string) => pronti.has(p) && !cancelli.has(p);
 const cartella = (p: string) => p.slice(0, p.lastIndexOf('/') + 1);
 /**
- * Scarica dei modelli senza aprirli, e si può smettere a metà: chi li chiede dopo con caricaModello li trova qui. Se intanto li chiede il gioco, li scarica per conto suo e non aspetta nessuno.
+ * Scarica dei modelli senza aprirli, e si può smettere a metà: chi li chiede dopo con caricaModello li trova qui. Se intanto li chiede il gioco, aspetta questo scaricamento invece di farne un altro; se qui ci si ferma, li scarica per conto suo.
  */
 export async function scorta(percorsi: string[], ferma: AbortSignal): Promise<void> {
-  await Promise.all(percorsi.map(async (p) => { if (partito(p) || scorte.has(p)) return; const r = await fetch(COMPRESSI ? p.slice(0, -4) + '.glz' : p, { signal: ferma, priority: 'low' }); if (!r.ok || !r.body) throw new Error(`${p}: ${r.status}`);
-    const b = await (COMPRESSI ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer(); if (!ferma.aborted && !partito(p)) scorte.set(p, b); }));
+  const prendi = async (p: string) => { const r = await fetch(COMPRESSI ? p.slice(0, -4) + '.glz' : p, { signal: ferma, priority: 'low' }); if (!r.ok || !r.body) throw new Error(`${p}: ${r.status}`);
+    const b = await (COMPRESSI ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r).arrayBuffer(); if (!ferma.aborted) scorte.set(p, b); };
+  await Promise.all(percorsi.map((p) => { if (partito(p) || scorte.has(p)) return; const q = arrivano.get(p) ?? prendi(p).finally(() => arrivano.delete(p)); if (!arrivano.has(p)) arrivano.set(p, q); return q; }));
 }
 /** butta quello che è stato scaricato in anticipo e non serve più */ export const vuotaScorte = () => scorte.clear();
 /** chi chiede questo modello aspetta che lo si lasci andare; falso se è già stato chiesto */
@@ -26,7 +27,7 @@ export function trattieni(p: string): boolean { if (pronti.has(p) && !cancelli.h
 export function lascia(p: string) { cancelli.get(p)?.apri(); cancelli.delete(p); }
 async function leggi(percorso: string): Promise<GLTF> {
   await cancelli.get(percorso)?.attesa;
-  const gia = scorte.get(percorso); if (gia) { scorte.delete(percorso); return loader!.parseAsync(gia, cartella(percorso)); }
+  await arrivano.get(percorso)?.catch(() => null); const gia = scorte.get(percorso); if (gia) { scorte.delete(percorso); return loader!.parseAsync(gia, cartella(percorso)); }
   if (!COMPRESSI) return loader!.loadAsync(percorso); const r = await fetch(percorso.slice(0, -4) + '.glz'); if (!r.ok || !r.body) throw new Error(`${percorso}: ${r.status}`);
   return loader!.parseAsync(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), cartella(percorso));
 }

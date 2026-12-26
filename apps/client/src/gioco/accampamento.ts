@@ -129,7 +129,7 @@ function sasso(k: number) { const g = mergeVertices(new THREE.IcosahedronGeometr
 function scheggia(k: number) { const g = new THREE.BoxGeometry(1, 0.34, 0.5, 1, 1, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), q = caso(k + Math.round(P.getX(i) * 2) * 1.7 + Math.round(P.getY(i) * 6) * 3.1 + Math.round(P.getZ(i) * 4) * 5.3) - 0.5; P.setXYZ(i, x + q * 0.35, P.getY(i) * (x > 0 ? 0.25 : 1) + q * 0.08, P.getZ(i) * (x > 0 ? 0.45 : 1) + q * 0.22); } const f = g.toNonIndexed(); f.computeVertexNormals(); f.setIndex([...Array(f.attributes.position.count).keys()]); g.dispose(); return vesti(f, 'legno', 0.62 + 0.2 * caso(k + 0.2), 0.3); }
 function palo(da: [number, number, number], a: [number, number, number], r: number, r2 = r) { const A = new THREE.Vector3(...da), B = new THREE.Vector3(...a), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r2, r, d.length(), 10, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())).translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); return vesti(g, 'legno', 0.36, d.length() * 0.6); }
 
-const SOLE = { x: -1.95, z: -5.3, giro: 0.16 };
+const SOLE = { x: -2.4, z: -5.3, giro: 0.16 };
 /** lo stendardo di Solenne: il sole a otto raggi del regno (lo stesso della scelta del regno, interfaccia/accesso/accesso.css) su panno rosso, davanti al palo */
 function stendardo() {
   const W = 384, H = 640, q = document.createElement('canvas'); q.width = W; q.height = H; const x = q.getContext('2d')!;

@@ -42,7 +42,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   const campo: Accampamento = await creaAccampamento(r, motore.qualita, o.strati ?? trame, sobrio), scena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, 0.1, 260);
   scena.add(campo.gruppo); scena.environment = campo.ambiente; scena.environmentIntensity = 0.75;
   const potenziamenti = new Potenziamenti(scena, motore.qualita, r); potenziamenti.altezza = () => 0;
-  let eroi: Eroe[] = [], liberi: number[] = [], scelto: number | null = null, daVicino = false, area = { x: 0, y: 0, w: innerWidth, h: innerHeight }, t = 0, vivo = true, fermo = false, giro = 0, ultima = 0, volta = 0, primo = true;
+  let eroi: Eroe[] = [], liberi: number[] = [], scelto: number | null = null, daVicino = false, area = { x: 0, y: 0, w: innerWidth, h: innerHeight }, t = 0, vivo = true, fermo = false, giro = 0, ultima = 0, volta = 0, primo = true, disegnati = 0;
   /** dove guarda la camera: posizione, mira e mezza altezza del quadro a un metro (tangente), ognuna con la sua velocità */
   const cam = { p: [0, 1.6, 7, 0, 0.9, -1, 0.3, 0, 0], v: new Array(9).fill(0) as number[] }, v = new THREE.Vector3();
   const stretto = () => area.w / Math.max(1, area.h) < 0.95;
@@ -77,7 +77,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
       if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
       e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
     });
-    const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.scelto(scelto !== null ? eroi[scelto]?.corpo.radice.position ?? null : null, !!g); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); segna();
+    const g = daVicino && scelto !== null ? eroi[scelto]?.corpo.radice.position : null; if (g) campo.chiarore.set(g.x + (camera.position.x - g.x) * 0.4, 1.25, g.z + (camera.position.z - g.z) * 0.4); else campo.chiarore.set(0, 0.55, 0); campo.scelto(scelto !== null ? eroi[scelto]?.corpo.radice.position ?? null : null, !!g); campo.aggiorna(dt, t, camera); potenziamenti.aggiorna(dt, t, camera); if (!disegna) return; motore.disegna(scena, camera); disegnati++; segna();
   }
   // ------------------------------------------------ il giro dei fotogrammi, e la misura: se anche alleggerendo resta sotto i dodici al secondo si torna alla schermata semplice
   const tempi: number[] = []; let alleggerito = false; const scala = motore.scala;
@@ -111,7 +111,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
       scelto = chi.length ? 0 : null;
       if (chi.length) await siede(0); if (!qui()) return; inquadra(0); await motore.prepara(scena, scena, camera).catch((e) => console.error('fuoco', e)); tempi.length = 0; scelto = null;
       // chi ha giocato per ultimo c'è subito e si può già entrare; gli altri arrivano uno alla volta, prima chi viene scelto
-      completo = (async () => { if (chi.length > 1) await new Promise((f) => setTimeout(f, 700)); const manca = new Set(chi.keys()); manca.delete(0); while (manca.size && qui()) { await new Promise((f) => setTimeout(f, 60)); const i = scelto !== null && manca.has(scelto) ? scelto : [...manca][0]!; manca.delete(i); await siede(i).catch((e) => console.error('fuoco', e)); } })();
+      completo = (async () => { for (let k = 0; chi.length > 1 && qui() && (k < 12 || (!o.manuale && disegnati < 12)); k++) await new Promise((f) => setTimeout(f, 100)); const manca = new Set(chi.keys()); manca.delete(0); while (manca.size && qui()) { await new Promise((f) => setTimeout(f, 60)); const i = scelto !== null && manca.has(scelto) ? scelto : [...manca][0]!; manca.delete(i); await siede(i).catch((e) => console.error('fuoco', e)); } })();
     },
     scegli(i, vicino = true) { scelto = i !== null && i < eroi.length ? i : null; daVicino = vicino && scelto !== null; const e = daVicino ? eroi[scelto!] : null; if (e?.inPiedi) e.saluta = 0.5; fine(); },
     quadro(q) { const era = stretto(); area = q; if (era !== stretto()) { disponi(); primo = true; } },
