@@ -17,6 +17,7 @@ Studio del 25/12/2026 su circa quindici video, chiesto da Daniele ("vediti anche
 - Tempo di ogni colpo: salita metà del tempo, taglio un sesto, tenuta e ritorno il resto.
 
 ## Ninja con i pugnali (rifatto il 25/12, 17:40, dopo la bocciatura di Daniele)
+**Superato dal capitolo 39 per presa, guardia e serie.**
 Daniele: «i pugnali si muovono male», «cammina in modo strano, mette i pugnali in un modo veramente strano». Guardata una serie rallentata quattro volte, le cinque abilità e la corsa. **La regola di prima («sta sempre basso») era sbagliata: è quella che lo faceva sembrare rattrappito.**
 
 **La serie (circa 4 secondi alla velocità lenta, noi la stringiamo sui nostri tempi)**
@@ -77,6 +78,7 @@ Daniele: «i pugnali si muovono male», «cammina in modo strano, mette i pugnal
 - Da fermo il cavallo sposta il peso e scuote la testa: un cavallo immobile sembra di legno.
 
 ## Eclissario
+**Colpi e abilità: vedi il capitolo 39.**
 - Due arti, due sagome diverse a colpo d'occhio.
 - **Via dell'Ombra**: la luce sta sull'arma e ai piedi. Quando accende un potenziamento, un sole nero di punte sottili gli esplode sul petto per 0,3 secondi, poi l'aura resta bassa: disco a terra, vampa scura dietro la schiena, un segno sospeso sopra le spalle. L'aura non copre l'armatura.
 - **Via della Luce** (dal 25/12, prima "dell'Eclissi"): magia bianca, con i colori scritti in `docs/CONTRATTI.md`. Anello dritto dietro il corpo, sempre acceso. Le magie nascono dalla mano libera: la spada resta giù. Fiamme attorno al corpo che partono da sole verso i nemici vicini.

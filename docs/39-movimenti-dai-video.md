@@ -1,0 +1,76 @@
+# 39. I colpi visti al rallentatore: pugnali, Sciamana, Eclissario
+
+Studio del 26/12/2026, dopo la bocciatura di Daniele («siamo ben lontani da quello che doveva essere un buon risultato»). Otto video al rallentatore guardati fotogramma per fotogramma: serie complete dei pugnali (due), serie e abilità dello Sciamano nelle due scuole, serie e abilità del Sura nelle due scuole, abilità del Ninja. **Dove questo capitolo e il 33 o il 37 non sono d'accordo, vale questo.** Solo principi e tempi, con parole nostre: nessuna immagine nel repository, e disegni, simboli e mosse restano nostri.
+
+## Che cosa sbagliavamo
+1. **Le gambe.** Da loro ogni colpo si fa con le gambe larghe, un piede avanti e uno dietro, distanti quanto una gamba. I nostri stavano in piedi con i piedi vicini e muovevano le braccia.
+2. **Raccolta, apertura, colpo.** Ogni colpo ha tre pose opposte: raccolto e basso con la schiena girata; alto e aperto con le braccia lontane dal corpo; affondo basso con il braccio disteso in avanti. Tra una e l'altra la testa sale e scende di 30-50 centimetri.
+3. **Il busto gira di mezzo giro** fra un colpo e l'altro: si vede il petto, poi la schiena.
+4. **La posa finale dell'ultimo colpo si ferma**: larghissima e bassa, da un quarto a mezzo secondo a velocità vera. Poi si rialza con calma.
+5. **La mano libera** non penzola: va dalla parte opposta dell'arma, aperta e distesa.
+6. **Gli effetti sono grandi e brevi**: da due a quattro volte il corpo, cuore bianco per un terzo di secondo, poi resta il colore. I nostri erano piccoli, sottili e tutti uguali.
+
+## Pugnali
+**Presa: in avanti, non alla rovescia.** La lama esce dalla parte del pollice e continua il braccio: con il braccio disteso, la punta è la cosa più lontana dal corpo. È lunga e un poco curva.
+
+**Guardia in combattimento**: di fianco al nemico, affondo leggero, ginocchio davanti piegato e gamba dietro distesa, piedi molto distanti. Mano davanti bassa e distesa verso il nemico, mano dietro bassa e distesa all'indietro. Come un gatto pronto. Fuori dal combattimento: in piedi, piedi larghi, braccia aperte in basso lungo i fianchi, punte in fuori e in basso.
+
+**Serie** (frazione di tutta la serie; noi la dividiamo in cinque colpi)
+| Quando | Corpo | Braccia |
+|---|---|---|
+| 0-6% | affondo di fianco | si spalancano tutte e due, dritte come ali |
+| 6-12% | affondo avanti | la destra colpisce dritta all'altezza della spalla, l'altra resta tesa dietro |
+| 12-18% | rientra e si raccoglie, basso | mani al fianco |
+| 18-22% | busto piegato in avanti | la sinistra taglia bassa e lunga |
+| 22-32% | si alza, quasi in punta | una mano sopra la testa, poi le due aperte larghe |
+| 32-40% | cade in affondo | taglio basso in avanti, l'altro braccio alto dietro |
+| 40-48% | giro: si vede la schiena | braccia aperte, poi lama tesa di rovescio |
+| 48-56% | si rialza | tutte e due alte dietro la testa |
+| 56-66% | affondo lungo e **fermo** un attimo | una lama davanti bassa, l'altra alta e lontana dietro |
+| 66-72% | alto e aperto | in diagonale, una su e una giù |
+| 72-80% | accovacciato, schiena girata | lama avanti raso |
+| 80-88% | accovacciato che gira sul tallone | spazzata larga vicino a terra |
+| 88-94% | in piedi, lunghissimo | tutte e due in cielo a V |
+| 94-100% | affondo | cadono incrociate davanti, poi si aprono ai fianchi |
+
+**Scie**: archi larghi e trasparenti azzurro chiaro, uno per lama, lunghi quanto tutto il braccio più la lama.
+
+## Sciamana, ventaglio e campana
+**Ferma**: di fianco, sciolta, ventaglio basso lungo la gamba. È l'unico momento in cui sta dritta.
+
+**Serie**
+| Colpo | Raccolta | Colpo pieno |
+|---|---|---|
+| 1 | passo avanti, il ventaglio va dietro e sopra la spalla, il braccio libero indica il nemico; gambe larghissime | affondo profondo, busto quasi orizzontale, ventaglio disteso in avanti all'altezza del petto del nemico |
+| 2 | ruota basso, ventaglio dietro il fianco opposto, si vede la schiena | secondo affondo, di rovescio, ancora più lungo |
+| 3 | ventaglio alto dietro la testa, petto aperto | taglio largo orizzontale; finisce a braccia spalancate, ventaglio lontano dietro |
+| 4 | gira su sé stessa, ventaglio basso che si trascina dietro la schiena | esce dal giro camminando avanti, ventaglio teso verso il nemico |
+| 5 | si alza a piedi uniti, tutte e due le mani al ventaglio sopra la testa: è lunghissima | cade giù nell'affondo più basso di tutti, ventaglio teso raso; **resta ferma**, poi risale con un mezzo giro |
+
+**Abilità: tre gesti, sempre leggibili**
+- *Lancio*: ventaglio che gira dietro la schiena, un lampo tondo sulla mano, affondo e braccio disteso. Il proiettile è **grande come il corpo**, con la testa bianca e la coda lunghissima che ondeggia; arriva con uno scoppio a raggi.
+- *Magia attorno*: ventaglio in alto, poi giù. Dal terreno sale un cerchio di **colonne di luce alte tre volte il corpo**, con il centro bianco a terra. Durano un secondo.
+- *Benedizione*: una giravolta del ventaglio sopra la testa, braccia aperte a T e un anello luminoso con una perla sopra la testa; poi le mani si chiudono al petto e la luce scoppia sul corpo. Dopo resta l'aura: ogni benedizione ha una forma sua (fiammelle in piedi tutto attorno, colonna morbida, disco di fiori a terra), non solo un colore.
+
+## Eclissario
+**Fermo**: dritto e duro, spada bassa di fianco, l'altra mano pesante lungo il corpo.
+
+**Serie di spada**: più lunga e più larga di tutte le altre.
+| Colpo | Raccolta | Colpo pieno |
+|---|---|---|
+| 1 | spada lontana dietro la testa, gambe già larghe | affondo lunghissimo, lama che arriva davanti distesa; la mano libera vola dietro |
+| 2 | si chiude basso, spada sulla schiena, passo che incrocia | sale dal basso e finisce con la spada altissima dietro e il petto spalancato |
+| 3 | si siede sulla gamba dietro, punta all'indietro | due tagli orizzontali, di dritto e di rovescio, con la schiena che si vede in mezzo |
+| 4 | torce il busto con la spada sopra la testa | taglio che cade in affondo, poi giro intero con la mano libera in alto |
+| 5 | si alza tutto, le due braccia in cielo | cade in una posa larghissima e bassissima, lama orizzontale davanti; **resta fermo**, poi si rialza lento |
+
+**Abilità**
+- *Potenziamento d'ombra*: la mano libera si alza e un sole nero di spine e fumo esplode dietro la testa o sul petto; il fumo si stringe e diventa quello che resta (lama accesa di bianco, disco rosa a terra con un segno sospeso sopra la testa, cerchio di fumo dietro il corpo).
+- *Vortice*: si accovaccia, gira, un anello di lampi viola e azzurri largo due corpi.
+- *Colpo a terra*: ginocchio giù, il cerchio sotto il nemico si accende e sale una colonna rossa alta tre corpi, che spinge in aria.
+- *Fiore di fuoco*: braccio alto con un lampo, poi una corolla di petali di fuoco **larga quattro volte il corpo**, che si apre in un decimo di secondo e si spegne in mezzo.
+- *Dito*: la mano davanti al viso, una palla nera di aghi, poi un lampo basso e lunghissimo raso terra.
+- *Sfera*: la sfera gira tra le mani, poi parte e scoppia a raggi.
+
+## Come si controlla
+Prima del voto, sempre una tavola con i nostri fotogrammi agli stessi istanti dei loro, di fianco, alla stessa altezza: raccolta, apertura, colpo, posa finale. Si guarda **la sagoma**: quanto sono larghe le gambe, quanto scende la testa, quanto è lontana l'arma dal corpo. Poi si gira il video per Daniele.
