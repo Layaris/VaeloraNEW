@@ -137,15 +137,15 @@ def segno(r, linee, sp=.0016, chiuse=False, piene=False):
 def fondi(d, k, f):
     for q in 'chrm': d[q] = mix(d[q], k[q], f) if q == 'c' else d[q] * (1 - f) + k[q] * f
     return d
-def lamaio(r, pal='acciaio', filo=.010, chiaro=None, base=.52, velo=.5, met=.88, ruv=.32, seme=1, battuto=0., passo=60):
-    """Ferro di lama: righe della mola lungo il pezzo, velature oblique, martellate se servono, filo lucido vicino al bordo."""
-    x, z = xz(r); d_ = di(r) if 'giri' in r.p.extra else np.full(r.U.shape, 1.); lun = trama.ridim(np.random.RandomState(seme + 3).rand(max(8, int(r.H / .0009)), 24), r.h, r.w); mac, fin = r.n(.05, 4), r.n(.008, 3); gra = trama.graffi(r.h, r.w, int(r.W * r.H * 5000), .035 * r.ppm, s=5 + seme); vel = np.interp((z * .9 + x) * passo + 3 * r.n(.06, 2), np.arange(160), np.random.RandomState(9 + seme).rand(160)); t = np.clip(base + .10 * (lun - .5) + .34 * (mac - .5) + velo * .6 * (vel - .5) + .12 * (fin - .5) + .12 * gra, 0, 1); h = lun * .00006 - gra * .0001 + (mac - .5) * .0004
+def lamaio(r, pal='acciaio', filo=.010, chiaro=None, base=.52, velo=.5, met=.88, ruv=.32, seme=1, battuto=0., passo=60, pulito=0.):
+    """Ferro di lama: righe della mola lungo il pezzo, velature oblique, martellate se servono, filo lucido vicino al bordo. pulito 0..1: niente nuvole, solo grana fine della mola e una riga chiara netta sul filo."""
+    x, z = xz(r); d_ = di(r) if 'giri' in r.p.extra else np.full(r.U.shape, 1.); lun = trama.ridim(np.random.RandomState(seme + 3).rand(max(8, int(r.H / .0009)), 24), r.h, r.w); mac, fin = r.n(.05, 4), r.n(.008, 3); gra = trama.graffi(r.h, r.w, int(r.W * r.H * 5000), .035 * r.ppm, s=5 + seme); lun = lun * (1 - pulito) + pulito * trama.ridim(np.random.RandomState(seme + 4).rand(max(8, int(r.H / .00045)), max(24, int(r.W / .035))), r.h, r.w); mac = .5 + (mac - .5) * (1 - .9 * pulito); velo *= 1 - .8 * pulito; vel = np.interp((z * .9 + x) * passo + 3 * r.n(.06, 2), np.arange(160), np.random.RandomState(9 + seme).rand(160)); t = np.clip(base + .10 * (lun - .5) + .34 * (mac - .5) + velo * .6 * (vel - .5) + .12 * (fin - .5) + .12 * gra, 0, 1); h = lun * .00006 - gra * .0001 + (mac - .5) * .0004
     if battuto:
         rs = np.random.RandomState(seme); n = int(r.W * r.H / .00032); b = np.zeros(r.U.shape); q = np.stack([rs.uniform(0, r.W, n), rs.uniform(0, r.H, n), rs.uniform(.008, .015, n)], 1)
         for u, v, w in q: M = r.p.margine; x0, x1, y0, y1 = [int(max(0, k * r.ppm + M)) for k in (u - w, u + w, v - w, v + w)]; s = np.s_[y0:y1, x0:x1]; e = np.hypot(r.U[s] - u, r.V[s] - v) / w; b[s] = np.where(e < 1, np.minimum(b[s], -(1 - e * e)), b[s])
         h = h + b * .0011 * battuto; t = np.clip(t + (b - disegni.sfoca(b, .004 * r.ppm)) * .30 * battuto, 0, 1)
     c = pittura.rampa(t, pal); d = dict(c=c, h=h, r=np.clip(ruv + .20 * (1 - t) + .10 * (fin - .5), .22, .9), m=np.full(t.shape, met))
-    if filo: f = liscio(filo, filo * .45, d_) * (.65 + .35 * mac); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), f * .55); s = liscio(.0036, .0008, d_); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), s * .75); d['r'] = np.clip(d['r'] - .08 * f, .2, 1)
+    if filo: f = liscio(filo, filo * .45, d_) * (.65 + .35 * mac); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), f * .55); s = liscio(.0036, .0008 + .0014 * pulito, d_); d['c'] = mix(d['c'], hx(chiaro or ARG[pal]), s * (.75 + .2 * pulito)); d['r'] = np.clip(d['r'] - .08 * f, .2, 1)
     return d
 def met(r, pal='ferro1', H=None, alto=.0016, base=.54, m=.80, ruv=.40, contr=.7):
     """Metallo di guardie, anelli e campane: come quello dei personaggi, con meno macchie. H: rilievo 0..1."""
