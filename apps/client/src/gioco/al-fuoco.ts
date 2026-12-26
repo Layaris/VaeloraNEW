@@ -44,7 +44,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   /** dove guarda la camera: posizione, mira e mezza altezza del quadro a un metro (tangente), ognuna con la sua velocità */
   const cam = { p: [0, 1.6, 7, 0, 0.9, -1, 0.3, 0, 0], v: new Array(9).fill(0) as number[] }, v = new THREE.Vector3();
   const stretto = () => area.w / Math.max(1, area.h) < 0.95;
-  const posto = (i: number) => { const d = POSTI[stretto() ? 'stretto' : 'largo'], a = d.gradi[i]! * GRADO, q = d.raggio[i]!; const x = Math.sin(a) * q, z = -Math.cos(a) * q; return { x, z, giro: Math.atan2(-x, 0.35 - z) * (stretto() ? 0.62 : 0.86) }; };
+  const posto = (i: number) => { const d = POSTI[stretto() ? 'stretto' : 'largo'], a = d.gradi[i]! * GRADO, q = d.raggio[i]!; const x = Math.sin(a) * q, z = -Math.cos(a) * q; return { x, z, giro: Math.atan2(-x, 0.35 - z) * (stretto() ? 0.62 : i > 2 ? 0.66 : 0.8) }; };
   const disponi = () => { eroi.forEach((e) => { const p = posto(e.posto); e.corpo.radice.position.set(p.x, 0, p.z); e.corpo.radice.rotation.y = p.giro; }); campo.posti(liberi.map((i) => { const p = posto(i); return { ...p, giro: p.giro + i }; })); };
 
   /** la meta della camera: tutti attorno al fuoco, oppure uno solo */
