@@ -70,6 +70,31 @@ describe('le tre sale', () => {
   it('il Re raggiunge chi si mette dietro i pilastri e i sarcofagi, e non torna indietro guarito', () => {
     for (const [x, z] of [[-14.4, -36], [14.4, -34], [-13.5, -39]] as const) { const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; e.x = x; e.z = z; p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 5000 }); const vita = re.vita; let vicino = 99; p.vai(12, () => { e.vita = e.vitaMax; e.x = x; e.z = z; vicino = Math.min(vicino, Math.hypot(re.x - x, re.z - z)); }); expect(vicino, `${x} ${z}`).toBeLessThan(3.6); expect(re.vita).toBe(vita); }
   });
+  // tutti e due i capi: [sala del biglietto, un punto della soglia fuori dalla sala]
+  const SOGLIE = [[1, { x: 0, z: 9 }], [2, { x: 0, z: -20 }]] as const, sana = (...l: Entita[]) => { for (const x of l) x.vita = x.vitaMax; }, R = (sala: 1 | 2) => LUOGO.SALE[sala].stanza;
+  it('il capo non esce dalla sua sala: se chi insegue esce, passa a un altro che è dentro e non guarisce', () => {
+    for (const [sala, soglia] of SOGLIE) {
+      const { p, e } = dentro('Aldo', { sala }), b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice', { sala })), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let A = { x: 0, z: c.z + 4 }; const B = { x: 5, z: c.z - 3 }; let fuori = 0;
+      const tieni = () => { sana(e, b); Object.assign(e, A); Object.assign(b, B); if (c.z > q.z1 || c.z < q.z0) fuori++; }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: 300 }); p.vai(2, tieni); expect(mente(c).bersaglio).toBe(e.id);
+      const vita = c.vita; A = { ...soglia }; let casa = 0; p.vai(12, () => { tieni(); if (mente(c).stato === 'ritorno') casa++; }); expect(mente(c).bersaglio, `sala ${sala}`).toBe(b.id); expect([casa, fuori, c.vita]).toEqual([0, 0, vita]);
+      // scappa anche il secondo, molto più in là: adesso sì, torna a casa e guarisce
+      Object.assign(B, { x: 0, z: 30 }); p.vai(8, tieni); expect(c.vita).toBe(c.vitaMax); expect(Math.hypot(c.x - c.m!.casa.x, c.z - c.m!.casa.z)).toBeLessThan(7); expect(fuori).toBe(0);
+    }
+  });
+  it('chi tira dalla soglia, con la sala vuota, non lo consuma: torna a casa e guarisce', () => {
+    for (const [sala, soglia] of SOGLIE) { const { p, e } = dentro('Aldo', { sala }), c = mostri(p)[0]!, q = R(sala); p.vai(1); delete c.difende; let k = 0, minima = c.vitaMax; p.vai(40, () => { sana(e); Object.assign(e, soglia); if (k++ % 20 === 0) p.sim.mondo.s.combattimento.infliggi(e, c, { coeff: 0, tipo: 'normale', fisso: c.vitaMax * 0.05 }); minima = Math.min(minima, c.vita); expect(c.z).toBeLessThanOrEqual(q.z1); }); expect(minima / c.vitaMax, `sala ${sala}`).toBeGreaterThan(0.85); p.vai(3, () => Object.assign(e, soglia)); expect(c.vita).toBe(c.vitaMax); }
+  });
+  it('i servi spariscono a ogni ritorno a casa del Re, anche senza furia, e al nuovo scontro ne chiama solo tre', () => {
+    const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!; p.vai(1); let A = { x: 0, z: re.z + 4 }; const tieni = () => { sana(e); Object.assign(e, A); };
+    for (let giro = 0; giro < 2; giro++) { A = { x: 0, z: -34 }; tieni(); p.sim.mondo.s.combattimento.infliggi(e, re, { coeff: 0, tipo: 'normale', fisso: 1 }); p.vai(1, tieni); re.vita = re.vitaMax * 0.6; p.vai(6, tieni); expect(mostri(p, 'ossuto_cripta').length, `giro ${giro}`).toBe(3); expect(stato(p).furia).toBeUndefined(); A = { x: 0, z: -10 }; p.vai(10, tieni); expect(re.vita).toBe(re.vitaMax); expect(mostri(p).map((x) => x.modello)).toEqual(['re_sepolto']); }
+  });
+  it('i servi nascono sempre sul pavimento libero, ovunque sia il Re', () => {
+    const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!, q = R(2), libero = (x: number, z: number) => Math.min(...p.sim.mondo.mappa.ostacoli.map((o) => (o.f === 'cerchio' ? Math.hypot(x - o.x, z - o.z) - o.r : Math.hypot(Math.max(0, Math.abs(x - o.x) - o.mx), Math.max(0, Math.abs(z - o.z) - o.mz))))); p.vai(1); let provati = 0;
+    for (let x = q.x0 + 1; x < q.x1; x += 1.3) for (let z = q.z0 + 1; z < q.z1; z += 1.3) {
+      if (libero(x, z) < 0.6) continue; provati++; re.x = x; re.z = z; mente(re).stato = 'insegue'; p.sim.mondo.s.cripta!.soglia(re, 0, e); const s = mostri(p, 'ossuto_cripta'); expect(s.length).toBe(3);
+      for (const n of s) { expect(libero(n.x, n.z), `Re ${x} ${z}, servo ${n.x} ${n.z}`).toBeGreaterThan(n.raggio); expect(n.x > q.x0 && n.x < q.x1 && n.z > q.z0 && n.z < q.z1).toBe(true); expect(Math.hypot(n.x - x, n.z - z)).toBeGreaterThan(1.9); } for (const n of s) p.sim.mondo.togli(n.id, 'uscito');
+    } expect(provati).toBeGreaterThan(200);
+  });
   it('la vita dei capi segue i presenti: cresce se arriva qualcuno, non cala a scontro cominciato', () => {
     const { p, e } = dentro('Aldo', { sala: 2 }), re = mostri(p)[0]!, uno = re.vitaMax; re.vita = uno / 2; e.ultimoScontro = p.sim.mondo.ora; const b = entra(p, 'Bice', salvatoPer('via_scudo', 20, 'Bice', { sala: 2 })); p.vai(1.1, () => { e.ultimoScontro = p.sim.mondo.ora; }); expect(re.vitaMax / uno).toBeCloseTo(scala(2) / scala(1), 3); expect(re.vita / re.vitaMax).toBeCloseTo(0.5, 2);
     p.sim.esci(b.id); p.vai(1.1, () => { e.ultimoScontro = p.sim.mondo.ora; }); expect(re.vitaMax / uno).toBeCloseTo(scala(2) / scala(1), 3); e.ultimoScontro = -999; p.vai(1.1, () => { e.ultimoScontro = -999; }); expect(re.vitaMax).toBe(uno);

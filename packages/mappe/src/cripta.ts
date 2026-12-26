@@ -65,7 +65,7 @@ export const SALE = [
   { id: 'custode', stanza: stanza('custode'), inizio: { x: 0, z: 9.4 }, capo: { x: 0, z: -5 } },
   { id: 'trono', stanza: stanza('trono'), inizio: { x: 0, z: -18 }, capo: { x: 0, z: -39.2 } },
 ] as const;
-export const FORZIERE = { x: 0, z: -44.6 }, /** la luce da cui si torna fuori: in cima alla scala */ USCITA = { x: 0, z: 47.4, raggio: 2.6 };
+export const FORZIERE = { x: 3.7, z: -44.2 }, /** la luce da cui si torna fuori: in cima alla scala */ USCITA = { x: 0, z: 47.4, raggio: 2.6 };
 /** i sigilli ancora chiusi quando ne sono stati aperti tanti (0, 1, 2) */
 export const chiuse = (aperte: number): string[] => PORTE_CRIPTA.slice(aperte).map((p) => p.id);
 /** In che sala è chi sta a questa quota: 0, 1, 2. I passaggi sono della sala a cui portano */
