@@ -81,9 +81,9 @@ void main(){ float n=rum(u*vec2(3.,1.6)+vec2(0.,-e*2.4))*.6+rum(u*vec2(7.,4.)+ve
     const nube = [0.55, 0.95, -0.55, -0.95].map((z) => { const s = new THREE.Mesh(polvere, mp); s.position.set(p.x, 0, p.z + z); s.renderOrder = 21; s.visible = false; gruppo.add(s); return s; }); tutti.set(p.id, { lastra, segni, nube, m, mp, t: -1, verso: 0 });
   }
   return {
-    gruppo, chiuso: (id: string) => (tutti.get(id)?.t ?? 9) < 1.6,
+    gruppo, /** chi tiene i suoni si mette qui */ avvisa: undefined as undefined | ((x: number, y: number, z: number) => void), chiuso: (id: string) => (tutti.get(id)?.t ?? 9) < 1.6,
     /** subito = senza spettacolo (chi entra quando la strada è già aperta) */
-    apri(id: string, subito = false) { const s = tutti.get(id); if (s && s.t < 0) s.t = subito ? 9 : 0; }, chiudi(id: string) { const s = tutti.get(id); if (s) s.t = -1; },
+    apri(id: string, subito = false) { const s = tutti.get(id); if (s && s.t < 0) { s.t = subito ? 9 : 0; if (!subito) this.avvisa?.(s.lastra.position.x, 1.5, s.lastra.position.z); } }, chiudi(id: string) { const s = tutti.get(id); if (s) s.t = -1; },
     aggiorna(dt: number) {
       for (const s of tutti.values()) {
         if (s.t >= 0) s.t += dt; const t = Math.max(0, s.t), giu = THREE.MathUtils.smootherstep(t, 0.75, 3.3), trema = t > 0.5 && t < 3.2 ? 1 : 0; s.lastra.position.y = -4.3 * giu; s.lastra.position.x = trema * 0.012 * Math.sin(t * 71); s.lastra.rotation.z = trema * 0.0025 * Math.sin(t * 53); s.lastra.visible = giu < 1;
@@ -115,7 +115,7 @@ export async function creaCripta(scena: THREE.Scene, opz: { qualita: Qualita; re
   const fiamme = BRACIERI_CRIPTA.map(([x, y, z], k) => { const f = creaFuocoCampo(q); f.gruppo.position.set(x, y - 0.10, z); f.gruppo.rotation.y = k * 1.7; f.gruppo.scale.setScalar(k >= 14 ? 1.25 : 1.02); radice.add(f.gruppo); return f; });
   const lama = creaLama(q), segni = creaSegni(), sigilli = creaSigilli(pezzi.prendi('cripta_sigillo'), pietra); radice.add(lama.gruppo, segni.gruppo, sigilli.gruppo); for (const p of PORTE_CRIPTA) if (!opz.chiuse?.includes(p.id)) sigilli.apri(p.id, true);
   // luce dall'alto, fioca: serve solo a dare un'ombra sotto i piedi. Dentro la lama di luce diventa forte e fredda
-  const sole = new THREE.DirectionalLight(new THREE.Color(0.62, 0.74, 1), 0.5); sole.castShadow = true; const chiarore = new THREE.AmbientLight(new THREE.Color(0.28, 0.47, 0.78), 0.72); radice.add(sole, sole.target, chiarore);
+  const sole = new THREE.DirectionalLight(new THREE.Color(0.62, 0.74, 1), 0.5); sole.castShadow = true; const chiarore = new THREE.AmbientLight(new THREE.Color(0.25, 0.47, 0.90), 0.86); radice.add(sole, sole.target, chiarore);
   const vive = Array.from({ length: LUCI[q] }, () => { const l = new THREE.PointLight(new THREE.Color(1, 0.50, 0.19), 0, 16, 1.35); l.position.set(0, -50, 0); radice.add(l); return { l, di: -1, k: 0 }; });
   const cam = new THREE.Vector3(), cen = new THREE.Vector3(), dx = new THREE.Vector3(1, 0, 0).cross(DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(); let vivo = true;
   const libero = (x: number, y: number, z: number) => { const s = soffittoCripta(x, z); return s > 0 && !PORTE_CRIPTA.some((p) => Math.abs(z - p.z) < 0.45 && Math.abs(x - p.x) < 2.2 && sigilli.chiuso(p.id)) && !(z < -48.7 && Math.abs(x) < 2.4 && y < 7.5) && y < s - 0.25 && y > altezzaCripta(x, z) + 0.25; };

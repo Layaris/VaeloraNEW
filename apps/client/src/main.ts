@@ -224,6 +224,7 @@ async function avvia() {
 
   if (vuota && parametri.has('bersagli')) { registaProva = new Regista(scena, effetti, mappa.altezza, { vicino: 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, ioColpito() {}, correggi() {}, io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }) }); registaProva.io = -2; bersagli = new Bersagli(registaProva, parametri.get('bersagli') || 'lupo_grigio'); bersagli.schiera(moto.x, moto.z, numero('dir', moto.dir)); }
 
+  if (sotto) (mondo as any).sigilli.avvisa = (x: number, y: number, z: number) => partita?.audio?.suona('sigillo_apre', { x, y, z }, 1);
   /* ?chiuse=sigillo_ossari&apre=2.5: il sigillo chiuso, che si apre dopo tot secondi */ if (sotto && parametri.has('apre')) { const q = numero('apre', 2), via = parametri.get('chiuse')!.split(',')[0]; const conta = () => { if (tempo >= q) (mondo as any).sigilli.apri(via); else requestAnimationFrame(conta); }; conta(); }
 
   // copioni per i video (docs/20.22): gli stessi comandi di un giocatore, a tempi fissi
