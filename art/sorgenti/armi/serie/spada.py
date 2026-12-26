@@ -32,7 +32,7 @@ def s5():
         if r.p.nome.startswith('dorso'): e = di(r); scava(d, r, np.clip(1.3 - np.abs(e - .0055) / .0008, 0, 1), .0006, '#2A0E06', .7); borchia(d, r, [(GU + .03 + .0585 * i - r.p.extra['z0'], np.interp(.03 + .0585 * i, [0, .6], [-.0245, -.0275]) - r.p.extra['x0']) for i in range(11)], .0060, 'ottone_', .0030)
         if r.p.nome.startswith('guardia'): e = di(r); scava(d, r, np.clip(1.3 - np.abs(e - .0050) / .0009, 0, 1), .0006, '#2A0E06', .7); borchia(d, r, [(GU - r.p.extra['z0'], q - r.p.extra['x0']) for q in (-.040, .046)], .0055, 'ottone_', .0024)
         return macchia(d, r, '#4B7F6C', .20, .03, .1, .8, dove=cavo(d, r))
-    return pz, dict(lama=lama, rame=rame, pomo=lambda r: met(r, 'rame', .5 + .28 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0022, .0085, '#E0503A'))(fasciato(r, '#6E2A1E', None, .0165, 'giro', '#D8492F', .5, .0013, .35)), nappa=lambda r: pelo(r, '#B32A20', '#5C1210', '#D9573C')), nodi()
+    return pz, dict(lama=lama, rame=rame, pomo=lambda r: met(r, 'rame', .5 + .28 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0022, .0085, '#BC5A48'))(fasciato(r, '#6E2A1E', None, .0165, 'giro', '#BC5A48', .5, .0013, .35)), nappa=lambda r: pelo(r, '#983A30', '#501C18', '#D9573C')), nodi()
 
 def s10():
     """del Cacciatore: lama a zanna che si butta in avanti, ferro brunito, denti di lupo legati sul dorso, pelliccia alla guardia, due zanne per elsa."""

@@ -71,7 +71,7 @@ export function conFerro(c: Corredo, letta: THREE.Object3D, aspetto: string): Co
 const brace = (o: THREE.Object3D) => o.traverse((q) => { const m = (q as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = 1.6; });
 /** l'arma ricca con la tinta della serie: stessa forma, un materiale in più */
 function tinto(c: Corredo, a: AspettoArma): Corredo {
-  const arma = c.arma.clone(); arma.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = tinge(m.material as THREE.MeshStandardMaterial, a.tinta!); }); if (!c.tira) return { ...c, aspetto: a.chiave, arma }; const m = arma.getObjectByName('arco_l0') as THREE.Mesh; m.morphTargetInfluences = [0]; return { ...c, aspetto: a.chiave, arma, tira: { ...c.tira, arco: arma, materiale: m.material as THREE.Material } };
+  const arma = c.arma.clone(); arma.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = tinge(m.material as THREE.MeshStandardMaterial, a.tinta!, 0.5); }); if (!c.tira) return { ...c, aspetto: a.chiave, arma }; const m = arma.getObjectByName('arco_l0') as THREE.Mesh; m.morphTargetInfluences = [0]; return { ...c, aspetto: a.chiave, arma, tira: { ...c.tira, arco: arma, materiale: m.material as THREE.Material } };
 }
 
 const pronti = new Map<NomeCorredo, Promise<Corredo>>();

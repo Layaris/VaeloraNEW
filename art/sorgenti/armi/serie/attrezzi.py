@@ -196,7 +196,7 @@ def fasciato(r, col, col2=None, passo=.016, tipo='giro', filo=None, usura=.5, al
     d['c'] = d['c'] * (.42 + .62 * g)[..., None]; d['h'] = d['h'] + g * alto
     if filo: s = np.clip(1.2 - np.abs(a - .55) / .10, 0, 1) * ((r.V / .0045 + q * 3) % 1 < .55); d['c'] = mix(d['c'], hx(filo), s * .8)
     return d
-def benda(r, col='#8E1F1C', scuro='#4A0E0F', sporco=.5):
+def benda(r, col='#7C312B', scuro='#42191A', sporco=.7):
     d = trama.tela(r, col, .0018, usura=.6, col2=scuro, filo=.10); macchia(d, r, '#1E1210', .30 * sporco * 2 * .7, .02, 0, .9); e = np.minimum(r.V, r.H - r.V); fr = np.clip(1.3 - e / .0016, 0, 1) * (.5 + .5 * np.sin(r.U * 2400)); d['c'] = d['c'] * (1 - .35 * fr)[..., None]; return d
 def borchia(d, r, punti, raggio, pal='rame', alto=.0024):
     """Teste di chiodo dipinte: punti in (U, V)."""

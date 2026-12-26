@@ -27,7 +27,7 @@ def s5():
         d = met(r, 'rame', None, .0012, .60, .82, .36)
         if 'x0' in r.p.extra: borchia(d, r, [(.022 + .043 * i, r.W * 0 + np.interp(.022 + .043 * i, [0, .26], [-.0138, -.0165]) - r.p.extra['x0']) for i in range(6)], .0055, 'ottone_', .0028)
         return macchia(d, r, '#4B7F6C', .20, .03, .1, .8, dove=cavo(d, r))
-    return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0022, .0080, '#E0503A'))(fasciato(r, '#6E2A1E', None, .0140, 'giro', '#D8492F', .5, .0013, .35)), nappa=lambda r: pelo(r, '#B32A20', '#5C1210', '#D9573C')), nodi()
+    return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0022, .0080, '#BC5A48'))(fasciato(r, '#6E2A1E', None, .0140, 'giro', '#BC5A48', .5, .0013, .35)), nappa=lambda r: pelo(r, '#983A30', '#501C18', '#D9573C')), nodi()
 
 def s10():
     """del Cacciatore: artiglio ricurvo di ferro brunito, lunga zanna legata sul dorso, pelliccia alla guardia, artiglio in fondo."""

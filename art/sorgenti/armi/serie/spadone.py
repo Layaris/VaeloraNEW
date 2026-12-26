@@ -34,7 +34,7 @@ def s5():
             if 'fascia' in r.p.nome: borchia(d, r, [(r.W * .40, x - x0) for x in (-.074, -.042, 0, .042, .074)], .0088, 'ottone_', .0036)
             else: borchia(d, r, [(GU + (.004 if abs(x) < .1 else .012) - z0, x - x0) for x in (-.112, -.066, .066, .112)], .0072, 'ottone_', .0030)
         return macchia(d, r, '#4B7F6C', .20, .03, .1, .8, dove=cavo(d, r))
-    return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), rosso=lambda r: fasciato(r, '#A32A1E', None, .006, 'giro', None, .3, .0012, .3), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0026, .0100, '#E0503A'))(fasciato(r, '#6E2A1E', None, .0195, 'giro', '#D8492F', .5, .0015, .35)), nappa=lambda r: pelo(r, '#B32A20', '#5C1210', '#D9573C')), nodi()
+    return pz, dict(lama=lama, rame=rame, ottone=lambda r: met(r, 'ottone_', .52 + .12 * np.cos(tav(r)[1] * 6 * PI), .001, .60, .82, .36), rosso=lambda r: fasciato(r, '#A32A1E', None, .006, 'giro', None, .3, .0012, .3), manico=lambda r: (lambda d: trama.cucitura(d, r, np.abs(r.V - r.H * .5), .0026, .0100, '#BC5A48'))(fasciato(r, '#6E2A1E', None, .0195, 'giro', '#BC5A48', .5, .0015, .35)), nappa=lambda r: pelo(r, '#983A30', '#501C18', '#D9573C')), nodi()
 
 def s10():
     """del Cacciatore: lama a un filo grossa come una mandibola, denti veri piantati sul dorso, pelliccia folta alla guardia, corna per elsa."""

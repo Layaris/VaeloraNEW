@@ -60,13 +60,15 @@ float crepa(vec2 x) { vec2 n = floor(x), f = fract(x), g, r, mr; float md = 8.; 
   for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { g = mg + vec2(i, j); r = g + gira2(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(.5 * (mr + r), normalize(r - mr))); } return md; }
 `;
 const tinti = new Map<string, THREE.MeshStandardMaterial>();
-/** lo stesso programma per tutte le serie: cambiano solo i numeri. Le crepe, che costano, stanno in un programma loro */
-export function tinge(m: THREE.MeshStandardMaterial, serie: number): THREE.MeshStandardMaterial {
+/** lo stesso programma per tutte le serie: cambiano solo i numeri. Le crepe, che costano, stanno in un programma loro.
+ *  lama: sul ferro di un'arma il colore vela l'acciaio e non lo copre (0..1), e il metallo resta quello dipinto: smaltato in pieno sembrava plastica */
+export function tinge(m: THREE.MeshStandardMaterial, serie: number, lama = 1): THREE.MeshStandardMaterial {
   const argento = /^(ninja|eclissario)/.test(m.name); // sul Ninja e sull'Eclissario gli orli sono d'argento: non si riconoscono dal colore caldo ma dal metallo pieno, e la lacca sta sotto
-  const fili = m.name.startsWith('eclissario'); const seta = m.name.startsWith('sciamana');
-  const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = m.uuid + serie; let n = tinti.get(k); if (n) return n;
+  const fili = m.name.startsWith('eclissario'); const seta = /^(sciamana|ventaglio)/.test(m.name); // anche la seta del ventaglio
+  const t = TINTE[serie]; if (!t || !Object.keys(t).length) return m; const k = `${m.uuid}${serie}/${lama}`; let n = tinti.get(k); if (n) return n;
   n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), pat = new THREE.Color(t.patina?.[0] ?? '#000'), cre = new THREE.Color(t.crepe?.[0] ?? '#000');
-  const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(t.metallo ?? -1, t.ruvido ?? 1) }, vAlza: { value: t.alza ?? 0 } };
+  const u = { vOro: { value: colori(t.oro) }, vPia: { value: colori(t.piastra) }, vSto: { value: colori(t.stoffa) }, vPat: { value: new THREE.Vector4(pat.r, pat.g, pat.b, t.patina?.[1] ?? 0) }, vCre: { value: new THREE.Vector4(cre.r, cre.g, cre.b, t.crepe?.[1] ?? 0) }, vMat: { value: new THREE.Vector2(lama < 1 ? -1 : t.metallo ?? -1, t.ruvido ?? 1) }, vAlza: { value: t.alza ?? 0 } };
+  for (const v of u.vPia.value) v.w *= lama;
   n.onBeforeCompile = (s, r) => {
     prima.call(m, s, r); Object.assign(s.uniforms, u);
     s.fragmentShader = `${argento ? '#define ORLI_ARGENTO\n' + (fili ? '#define FILI_CHIARI\n' : '') : seta ? '#define SETA_CHIARA\n' : ''}uniform vec4 vOro[2]; uniform vec4 vPia[2]; uniform vec4 vSto[2]; uniform vec4 vPat; uniform vec4 vCre; uniform vec2 vMat; uniform float vAlza;\n${t.crepe ? CREPA : ''}` + s.fragmentShader.replace('#include <map_fragment>', TINGI)
