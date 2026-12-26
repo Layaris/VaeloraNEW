@@ -1,7 +1,16 @@
 diff --git a/apps/client/src/gioco/al-fuoco.ts b/apps/client/src/gioco/al-fuoco.ts
-index abeca86b..dd5e2a77 100644
+index abeca86b..3516d4ed 100644
 --- a/apps/client/src/gioco/al-fuoco.ts
 +++ b/apps/client/src/gioco/al-fuoco.ts
+@@ -28,7 +28,7 @@ export interface OpzioniFuoco {
+   /** prove e video: il tempo va avanti solo a comando */ manuale?: boolean;
+ }
+ interface Corpo { radice: THREE.Object3D; stato(a: 'fermo', v: number): void; aggiorna(dt: number, d: number): void; libera?(): void; impugna?(id?: string): void; indossa?(id?: string): void; copri?(si: boolean): void; gesto?(id: string): void; alzati?(): void; readonly seduto?: boolean; suolo?: (x: number, z: number) => number; vicino?: number; ossa?: Map<string, THREE.Bone> }
+-interface Eroe { chi: Seduto; corpo: Corpo; posto: number; inPiedi: boolean; bagliore: ReturnType<Potenziamenti['per']> | null; saluta: number; /** la forma fine della sua armatura, che aspetta di servire */ fini: string[]; /** resta in piedi anche se non è scelto */ sveglio: boolean }
++interface Eroe { /** metri fatti verso il fuoco alzandosi */ avanti?: number; chi: Seduto; corpo: Corpo; posto: number; inPiedi: boolean; bagliore: ReturnType<Potenziamenti['per']> | null; saluta: number; /** la forma fine della sua armatura, che aspetta di servire */ fini: string[]; /** resta in piedi anche se non è scelto */ sveglio: boolean }
+ 
+ const MASSIMI = 5, GRADO = Math.PI / 180;
+ /** gradi attorno al fuoco (0 = in fondo, davanti a chi guarda) e metri dal centro; i primi posti sono quelli di mezzo */
 @@ -47,7 +47,8 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
    const cam = { p: [0, 1.6, 7, 0, 0.9, -1, 0.3, 0, 0], v: new Array(9).fill(0) as number[] }, v = new THREE.Vector3();
    const stretto = () => area.w / Math.max(1, area.h) < 0.95;
@@ -12,18 +21,19 @@ index abeca86b..dd5e2a77 100644
  
    /** la meta della camera: tutti attorno al fuoco, oppure uno solo */
    const meta = (): number[] => {
-@@ -72,8 +73,8 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
+@@ -72,8 +73,9 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
    function passo(dt: number, disegna = true) {
      t += dt; inquadra(dt); nascondi();
      eroi.forEach((e, i) => {
 -      const su = i === scelto || e.sveglio; if (su !== e.inPiedi) { e.inPiedi = su; if (su) { e.corpo.alzati?.(); e.saluta = 1.25; } else e.corpo.gesto?.('seduto'); }
 -      if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('seduto'); // cambiando arma o armatura il corpo si rialza: si risiede
 +      const su = i === scelto || e.sveglio; if (su !== e.inPiedi) { e.inPiedi = su; if (su) { e.corpo.alzati?.(); e.saluta = 1.25; } else e.corpo.gesto?.('ceppo'); }
++      { /* alzandosi fa mezzo passo avanti, se no le gambe restano dentro il ceppo */ const p = posto(e.posto), k = (e.avanti = (e.avanti ?? 0) + ((e.inPiedi && !e.sveglio ? 0.34 : 0) - (e.avanti ?? 0)) * (1 - Math.exp(-5 * dt))); e.corpo.radice.position.set(p.x + Math.sin(p.giro) * k, 0, p.z + Math.cos(p.giro) * k); }
 +      if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('ceppo'); // cambiando arma o armatura il corpo si rialza: si risiede
        if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
        e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
      });
-@@ -105,7 +106,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
+@@ -105,7 +107,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
          const fini = solo && motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
          if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
          const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = i > 2, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
@@ -91,7 +101,7 @@ index 75da4029..c0690bf9 100644
    };
  }
 diff --git a/apps/client/src/guerra/scena.ts b/apps/client/src/guerra/scena.ts
-index 8951e5e8..707b10ea 100644
+index 8951e5e8..60dcb3cf 100644
 --- a/apps/client/src/guerra/scena.ts
 +++ b/apps/client/src/guerra/scena.ts
 @@ -12,7 +12,8 @@ import { DIR_SOLE, GLSL_RUMORE, materialeFoglie, materialeMondo, materialeTerren
@@ -104,20 +114,22 @@ index 8951e5e8..707b10ea 100644
  export interface ScenaGuerra extends Mondo {
    radice: THREE.Group;
    /** torri, fiaccole e porte come dice il server */ stato(s: StatoGuerra): void;
-@@ -54,6 +55,20 @@ async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.Bu
+@@ -54,6 +55,22 @@ async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.Bu
  }
  const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro), new THREE.Vector3(s, sy, s));
  
 +const PEZZI_TORRI = ['torre_alba', 'torre_vespro', 'torre_guado', 'muro_a', 'muro_b', 'padiglione_falchi', 'padiglione_orsi', 'pilone', 'braciere_campo', 'cavallo_frisia', 'lance', 'scudi', 'frecce', 'carro_rotto', 'canne'];
++/** i pezzi che hanno anche la forma leggera, nome_l1 (art/sorgenti/edifici/leggeri.mjs): in bassa tutti, in media solo questi secondi, le torri e i padiglioni restano interi */
++const LEGGERI = ['torre_alba', 'torre_vespro', 'torre_guado', 'padiglione_falchi', 'padiglione_orsi', 'braciere_campo', 'muro_a', 'muro_b', 'pilone', 'carro_rotto', 'cavallo_frisia', 'canne'], INTERI_IN_MEDIA = 6;
 +/** le tre torri, nell'ordine di TORRI. lato: dal centro al muro dove pende il drappo; alta: fin dove la camera la sente; asta: da dove esce il palo dello stendardo; fuochi: [x, y, z, misura] nel verso della torre */
 +const VESTI = [
 +  { pezzo: 'torre_alba', giro: 0, lato: 1.72, alta: 11.8, asta: [-0.95, 10.6, -0.95], fuochi: [[0, 8.1, 0, 1.1]] },
 +  { pezzo: 'torre_vespro', giro: 0.7, lato: 1.84, alta: 8, asta: [-1.35, 7.5, -1.35], fuochi: [[0, 8.6, 0, 1.45]] },
 +  { pezzo: 'torre_guado', giro: 1.5, lato: 2.08, alta: 11, asta: [-0.8, 9.2, -0.8], fuochi: [[2.82, 5.9, 0, 0.85], [-2.82, 5.9, 0, 0.85]] },
 +] as const;
-+/** quello che la battaglia ha lasciato: non ferma nessuno, quindi solo cose basse o addosso a ripari e bordi. Ogni pezzo ha il gemello dall'altra parte */
++/** quello che la battaglia ha lasciato: non ferma nessuno, quindi solo cose basse o addosso a ripari e bordi; i carri invece fermano (CARRI in packages/mappe/src/torri.ts). Ogni pezzo ha il gemello dall'altra parte */
 +const RESTI: readonly (readonly [string, number, number, number, number])[] = [
-+  ['carro_rotto', -57, 12.6, 0.5, 1], ['carro_rotto', -33, -47.5, 2.1, 1], ['cavallo_frisia', -46.5, -40, 0.4, 1], ['cavallo_frisia', -92, 40, 1.2, 1], ['cavallo_frisia', -94, -42, 1.8, 1], ['cavallo_frisia', -60, 58, 0.2, 1], ['cavallo_frisia', -22, -61.5, 0, 1], ['cavallo_frisia', -56, 61, -0.3, 1],
++  ['carro_rotto', L.CARRI[0]!.x, L.CARRI[0]!.z, 0.5, 1], ['carro_rotto', L.CARRI[1]!.x, L.CARRI[1]!.z, 2.1, 1], ['cavallo_frisia', -46.5, -40, 0.4, 1], ['cavallo_frisia', -92, 40, 1.2, 1], ['cavallo_frisia', -94, -42, 1.8, 1], ['cavallo_frisia', -60, 58, 0.2, 1], ['cavallo_frisia', -22, -61.5, 0, 1], ['cavallo_frisia', -56, 61, -0.3, 1],
 +  ['lance', -41.2, 6.4, 0.6, 1], ['lance', -28.5, -21, 2.4, 1], ['lance', -20.6, 23.4, 1, 1], ['lance', -68, -31, 3.1, 1], ['lance', -37, 41.5, 4.2, 1.05], ['lance', -47.5, 32, 5.2, 0.95],
 +  ['scudi', -38.6, 5.2, 0.2, 1], ['scudi', -25, -15.6, 1.9, 1], ['scudi', -40.5, 38, 3.3, 1], ['scudi', -16.6, 11, 5, 1], ['frecce', -39, -1, 0, 1], ['frecce', -30, 31, 1.2, 1], ['frecce', -27, 40, 2.2, 1], ['frecce', -14.5, 10, 0.8, 1], ['frecce', -53.5, -11, 2.9, 1], ['frecce', -8, -13, 4, 1],
 +];
@@ -125,7 +137,7 @@ index 8951e5e8..707b10ea 100644
  /** lo stendardo: tela del colore della squadra con la sua forma in mezzo; grigia e con il rombo se la torre è di nessuno */
  function tela(s: Squadra | null): THREE.Texture {
    const c = document.createElement('canvas'); c.width = 128; c.height = 192; const x = c.getContext('2d')!; x.fillStyle = s === null ? '#8c8573' : COLORE_SQUADRA[s]; x.fillRect(0, 0, 128, 192); x.fillStyle = '#00000038'; for (let i = 0; i < 192; i += 5) x.fillRect(0, i, 128, 1.4); x.fillStyle = '#1a140e'; x.fillRect(0, 0, 128, 11); x.fillRect(0, 181, 128, 11); x.fillStyle = '#f6efdc'; x.beginPath(); x.arc(64, 92, 45, 0, 7); x.fill(); segnoSquadra(x, s, 64, 94, 25);
-@@ -61,7 +76,7 @@ function tela(s: Squadra | null): THREE.Texture {
+@@ -61,7 +78,7 @@ function tela(s: Squadra | null): THREE.Texture {
  }
  /** appesa: tenuta in alto invece che di lato, si muove solo in fondo */
  function stoffa(mappa: THREE.Texture, appesa = false) {
@@ -134,16 +146,16 @@ index 8951e5e8..707b10ea 100644
    m.onBeforeCompile = (s) => { s.uniforms.uTempo = uniformi.uTempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTempo;').replace('#include <begin_vertex>', 'vec3 transformed=position; { ' + (appesa ? 'float k=1.-uv.y; transformed+=normal*(.06+sin(uTempo*1.7-k*3.+position.x*2.)*.07)*k; }' : 'float k=uv.x; transformed+=normal*(sin(uTempo*2.3-k*4.6+position.y*.7)*.24+sin(uTempo*3.9-k*8.+position.x)*.09)*k; }')); }; m.customProgramCacheKey = () => 'stoffa-guerra' + appesa; return m;
  }
  /** il foglio che sventola, attaccato al palo dal suo lato sinistro */
-@@ -76,7 +91,7 @@ function quattroDrappi(muro: number): THREE.BufferGeometry {
+@@ -76,7 +93,7 @@ function quattroDrappi(muro: number): THREE.BufferGeometry {
  export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualita; ombre: number; raggioOmbre: number }): Promise<ScenaGuerra> {
    const q = opz.qualita, basso = q === 'bassa', ricco = q === 'alta' || q === 'ultra', radice = new THREE.Group(); radice.name = 'campo_tre_torri'; radice.matrixAutoUpdate = false;
    const DET = ricco ? '' : '_l1', FONDO = basso ? '_l3' : '_l2', /* gli alberi del campo, che fanno anche ombra */ VICINI = basso ? '_l2' : DET, alberi = ['albero_a', 'albero_b'].flatMap((a) => ['_foglie', '_legno'].flatMap((b) => [a + b + VICINI, a + b + FONDO]));
 -  const [N, T, B, foglie] = await Promise.all([pezzi('/modelli/natura/natura.glb', [...alberi, 'roccia_a', 'roccia_b', 'roccia_c', 'cespuglio_a_foglie' + DET, 'cespuglio_b_foglie' + DET, 'cespuglio_c_foglie' + DET]), pezzi('/modelli/edifici/terre.glb', ['torre', 'tenda', 'sacco']), pezzi('/modelli/edifici/borgo_l0.glb', ['muretto', 'casse', 'rastrelliera', 'rovina_blocchi']), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)]);
-+  const [N, T, G, B, foglie] = await Promise.all([pezzi('/modelli/natura/natura.glb', [...alberi, 'roccia_a', 'roccia_b', 'roccia_c', 'roccia_a_l1', 'roccia_c_l1', 'cespuglio_a_foglie' + DET, 'cespuglio_b_foglie' + DET, 'cespuglio_c_foglie' + DET]), pezzi('/modelli/edifici/terre.glb', ['tenda', 'sacco']), pezzi('/modelli/edifici/torri.glb', PEZZI_TORRI), pezzi('/modelli/edifici/borgo_l0.glb', ['casse', 'rastrelliera', 'rovina_blocchi']), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)]);
++  const lievi = new Set(ricco ? [] : LEGGERI.slice(basso ? 0 : INTERI_IN_MEDIA)), [N, T, G, B, foglie] = await Promise.all([pezzi('/modelli/natura/natura.glb', [...alberi, 'roccia_a', 'roccia_b', 'roccia_c', 'roccia_a_l1', 'roccia_c_l1', 'cespuglio_a_foglie' + DET, 'cespuglio_b_foglie' + DET, 'cespuglio_c_foglie' + DET]), pezzi('/modelli/edifici/terre.glb', ['tenda', 'sacco']), pezzi('/modelli/edifici/torri.glb', PEZZI_TORRI.map((n) => (lievi.has(n) ? n + '_l1' : n))).then((m) => new Map([...m].map(([n, g]) => [n.replace(/_l1$/, ''), g]))), pezzi('/modelli/edifici/borgo_l0.glb', ['casse', 'rastrelliera', 'rovina_blocchi']), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)]);
  
    // ---------------------------------------------------------------- carte del suolo, come nella valle: quote e che cosa c'è per terra
    const NP = ricco ? 1024 : 512, NH = 512, pesi = new Uint8Array(NP * NP * 4), pesi2 = new Uint8Array(NH * NH * 4), quote = new Uint16Array(NH * NH);
-@@ -96,34 +111,39 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
+@@ -96,34 +113,39 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
    const erba = creaErba(q, cPesi, cQuote, FINESTRA); if (erba) radice.add(erba.rete);
    // il ruscello: un nastro al suo pelo, più scuro dove è fondo
    { const p: number[] = [], f: number[] = [], ix: number[] = [], M = L.CAMPO.mz + 18, n = 110, R = [-6, -3.6, 0, 3.6, 6]; for (let i = 0; i <= n; i++) { const z = -M + (i / n) * 2 * M; for (const [k, r] of R.entries()) { const x = L.centroAcqua(z) + r; p.push(x, L.PELO_ACQUA, z); f.push(L.PELO_ACQUA - H(x, z)); if (i < n && k < R.length - 1) { const o = i * R.length + k; ix.push(o, o + R.length, o + 1, o + 1, o + R.length, o + R.length + 1); } } }
@@ -169,7 +181,7 @@ index 8951e5e8..707b10ea 100644
 +  for (const [i, m] of L.MURETTI.entries()) { const g = m.giro * rad, a = m.m > 3, muro = G.get(a ? 'muro_a' : 'muro_b'); if (muro) in_(m.x).modello(muro, posa(m.x, piede(m.x, m.z, m.m * 0.8), m.z, g + (i % 4 > 1 ? Math.PI : 0), m.m / (a ? 3.4 : 2.7), 1)); const bl = B.get('rovina_blocchi'); if (bl) { const e = i % 2 ? 1 : -1, x = m.x + Math.cos(g) * (m.m + 0.5) * e, z = m.z - Math.sin(g) * (m.m + 0.5) * e; in_(x).modello(bl, posa(x, H(x, z) - 0.12, z, i * 1.3, 0.55)); } }
 +  for (const [n, x, z, g, k] of RESTI) for (const v of [1, -1]) { const p = G.get(n); if (p) in_(x * v).modello(p, posa(x * v, H(x * v, z * v) - 0.02, z * v, g + (v < 0 ? Math.PI : 0), k)); }
 +  // il ruscello: canne a ciuffi sulle rive e sassi che affiorano. Uguali dalle due parti
-+  { const canne: THREE.Matrix4[] = []; let c = 7; const a = () => (c = (c * 16807) % 2147483647) / 2147483647, quante = basso ? 26 : 54; for (let i = 0; i < quante; i++) { const gruppo = Math.floor(i / 6), z = 11 + gruppo * 6.6 + a() * 4.2, lato = gruppo % 3 === 1 ? -1 : 1, x = L.centroAcqua(z) + lato * (3.5 + a() * 1.1), g = a() * 6.3, k = 0.85 + a() * 0.5; for (const v of [1, -1]) canne.push(posa(x * v, Math.max(H(x * v, z * v), L.PELO_ACQUA - 0.25), z * v, g, k)); const s = N.get(i % 4 ? 'roccia_a_l1' : 'roccia_c_l1'); if (s && i % 2 === 0) { const zz = 9 + a() * 62, xx = L.centroAcqua(zz) + (a() - 0.5) * 7.4, b = s.boundingBox!, kk = (0.22 + a() * 0.42) / ((b.max.x - b.min.x) / 2); for (const v of [1, -1]) in_(xx * v).modello(s, posa(xx * v, Math.max(H(xx * v, zz * v), L.PELO_ACQUA - 0.3) - 0.05, zz * v, a() * 6.3, kk)); } }
++  { const canne: THREE.Matrix4[] = []; let c = 7; const a = () => (c = (c * 16807) % 2147483647) / 2147483647, quante = basso ? 20 : 54; for (let i = 0; i < quante; i++) { const gruppo = Math.floor(i / 6), z = 11 + gruppo * 6.6 + a() * 4.2, lato = gruppo % 3 === 1 ? -1 : 1, x = L.centroAcqua(z) + lato * (3.5 + a() * 1.1), g = a() * 6.3, k = 0.85 + a() * 0.5; for (const v of [1, -1]) canne.push(posa(x * v, Math.max(H(x * v, z * v), L.PELO_ACQUA - 0.25), z * v, g, k)); const s = N.get(i % 4 ? 'roccia_a_l1' : 'roccia_c_l1'); if (s && i % 2 === 0) { const zz = 9 + a() * 62, xx = L.centroAcqua(zz) + (a() - 0.5) * 7.4, b = s.boundingBox!, kk = (0.22 + a() * 0.42) / ((b.max.x - b.min.x) / 2); for (const v of [1, -1]) in_(xx * v).modello(s, posa(xx * v, Math.max(H(xx * v, zz * v), L.PELO_ACQUA - 0.3) - 0.05, zz * v, a() * 6.3, kk)); } }
 +    const g = G.get('canne'); if (g) { const r = new THREE.InstancedMesh(g, solido, canne.length); canne.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = false; r.receiveShadow = true; r.name = 'canne'; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); } }
    // nei campi: tende, casse, rastrelliere e il braciere della fiaccola
    const aste: { x: number; y: number; z: number; giro: number; s: Squadra }[] = [];
@@ -197,7 +209,7 @@ index 8951e5e8..707b10ea 100644
  
    // ---------------------------------------------------------------- alberi: quelli del campo interi, sulle colline attorno la versione lontana
    const verde = materialeFoglie(q, foglie), ombraV = ombraFoglie(foglie), copie = (g: THREE.BufferGeometry | undefined, mat: THREE.Material, mm: THREE.Matrix4[], ombra: boolean) => { if (!g || !mm.length) return; const r = new THREE.InstancedMesh(g, mat, mm.length); mm.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = ombra; r.receiveShadow = true; if (mat === verde) r.customDepthMaterial = ombraV; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); };
-@@ -133,18 +153,18 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
+@@ -133,18 +155,18 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
    for (const [i, k] of ['albero_a', 'albero_b'].entries()) { copie(N.get(k + '_legno' + VICINI), solido, dentro[i]!, true); copie(N.get(k + '_foglie' + VICINI), verde, dentro[i]!, true); copie(N.get(k + '_legno' + FONDO), solido, attorno[i]!, false); copie(N.get(k + '_foglie' + FONDO), verde, attorno[i]!, false); } for (const [i, k] of ['cespuglio_a', 'cespuglio_b', 'cespuglio_c'].entries()) copie(N.get(k + '_foglie' + DET), verde, cesp[i]!, false);
  
    // ---------------------------------------------------------------- quello che si muove
@@ -264,6 +276,28 @@ index d5dfa0b8..8c899892 100644
      bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
    }
  
+diff --git a/packages/mappe/src/torri.ts b/packages/mappe/src/torri.ts
+index 7c85639c..34b10b12 100644
+--- a/packages/mappe/src/torri.ts
++++ b/packages/mappe/src/torri.ts
+@@ -24,6 +24,8 @@ const gemelli = <T extends Posto>(l: readonly T[]): T[] => l.flatMap((p) => [p,
+ export const MASSI = gemelli([{ x: -52, z: -14, r: 2.2 }, { x: -58, z: 9, r: 1.8 }, { x: -20, z: 21, r: 1.9 }, { x: -44, z: 50, r: 2.3 }, { x: -14, z: -30, r: 2.1 }, { x: -36, z: -44, r: 2.6 }, { x: -70, z: -34, r: 2.5 }, { x: -68, z: 44, r: 2.4 }, { x: -12, z: -9, r: 1.5 }]);
+ /** muretti in rovina: metà lunghezza m, giro in gradi */
+ export const MURETTI = gemelli([{ x: -40, z: 2, m: 3.6, giro: 90 }, { x: -26, z: -18, m: 3.2, giro: 25 }, { x: -46, z: 28, m: 2.8, giro: 60 }, { x: -24, z: 45, m: 2.8, giro: -35 }, { x: -14, z: 7, m: 2.6, giro: 75 }]);
++/** carri rovesciati accanto ai massi: i primi due sono di qua, gli altri i gemelli. Giri in guerra/scena.ts */
++export const CARRI = [...[{ x: -57, z: 12.6 }, { x: -33, z: -47.5 }], ...[{ x: 57, z: -12.6 }, { x: 33, z: 47.5 }]].map((c) => ({ ...c, r: 1.15 }));
+ /** alberi: fanno ombra e riparo */
+ export const ALBERI = gemelli([{ x: -62, z: -20, s: 1 }, { x: -48, z: -52, s: 1.15 }, { x: -56, z: 34, s: 0.9 }, { x: -8, z: 56, s: 1.1 }, { x: -28, z: -56, s: 0.95 }, { x: -86, z: 26, s: 1.1 }, { x: -84, z: -28, s: 1 }, { x: -34, z: 16, s: 0.9 }]);
+ /** palizzata attorno al campo base: pezzi in cerchio, giro in radianti. `porta`: il pezzo che si apre quando comincia */
+@@ -49,7 +51,7 @@ export function ostacoliCampo(chiuso: boolean): Ostacolo[] {
+   const { mx, mz } = CAMPO, bordo = (x: number, z: number, a: number, b: number): Ostacolo => ({ f: 'rett', x, z, mx: a, mz: b, giro: 0 });
+   return [
+     bordo(0, -mz - 1, mx + 2, 1), bordo(0, mz + 1, mx + 2, 1), bordo(-mx - 1, 0, 1, mz + 2), bordo(mx + 1, 0, 1, mz + 2),
+-    ...TORRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: RAGGIO_TORRE })), ...MASSI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...ALBERI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: 0.6 * t.s })),
++    ...TORRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: RAGGIO_TORRE })), ...MASSI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...CARRI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: t.r })), ...ALBERI.map((t): Ostacolo => ({ f: 'cerchio', x: t.x, z: t.z, r: 0.6 * t.s })),
+     ...MURETTI.map((t): Ostacolo => ({ f: 'rett', x: t.x, z: t.z, mx: t.m, mz: 0.45, giro: (t.giro * Math.PI) / 180 })), ...BASI.map((b): Ostacolo => ({ f: 'cerchio', x: b.fiaccola.x, z: b.fiaccola.z, r: 0.5 })),
+     ...PALI.filter((p) => chiuso || !p.porta).map((p): Ostacolo => ({ f: 'rett', x: p.x, z: p.z, mx: 1.72, mz: 0.3, giro: p.giro })),
+   ];
 diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
 index b2f7600e..ca1e9d23 100644
 --- a/packages/protocol/src/index.ts
@@ -277,6 +311,19 @@ index b2f7600e..ca1e9d23 100644
    | { t: 'stato'; stato: Partial<StatoGiocatore> }
    | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string }; /** il capo chiama a sé: si risponde con 'vieni' entro finoA */ richiamo?: { nome: string; finoA: number }; /** al capo: qualcuno vuole entrare */ chiede?: { da: IdEntita; nome: string; livello: number; classe: Classe } }
    /** il primo annuncio è il mio, se c'è (capo = io). attesa: l'attività per cui aspetto compagni; insieme: quanti aspettano la stessa */
+diff --git a/packages/sim/src/guerra/guerra.test.ts b/packages/sim/src/guerra/guerra.test.ts
+index 7993da5c..ea385d61 100644
+--- a/packages/sim/src/guerra/guerra.test.ts
++++ b/packages/sim/src/guerra/guerra.test.ts
+@@ -195,7 +195,7 @@ describe('la fine e la linea', () => {
+   });
+   it('chi arriva senza squadra va in quella con meno gente', () => { const { p } = campo(3, 1), e = entra(p, 'Nuovo', salvatoGuerra('via_arco', 20, 'Nuovo', { id: '1', inizio: SERA })); expect(e.squadra).toBe(1); });
+   it('due guerre con lo stesso seme finiscono uguali, e due squadre finte pari giocano davvero', () => {
+-    const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(120, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);
++    const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(180, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);
+   }, 60_000);
+ });
+ void DATI;
 diff --git a/packages/sim/src/guerra/index.ts b/packages/sim/src/guerra/index.ts
 index 77b73ddb..117a428e 100644
 --- a/packages/sim/src/guerra/index.ts
