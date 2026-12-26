@@ -193,7 +193,10 @@ function creaCampo(m: Mondo): SistemaGuerra {
     punti[s] += R.puntiPietra; for (const [id, d] of q.danni) { const g = m.giocatori.get(id); if (g?.squadra === s && tot) conti(g).pietre += Math.round((d / per[s]) * 100) / 100; } m.manda({ t: 'pietra', fase: 'rotta', id: chi.id, x: chi.x, z: chi.z, livello: chi.livello }, 'tutti'); fatto({ cosa: 'pietra', squadra: s, torre: q.torre }); m.dopo(0.5, () => m.togli(chi.id, 'morto'));
   });
   m.quando('esce', ({ chi }) => { if (fiaccole[chi.squadra!]?.chi === chi.id) posa(chi.squadra!); m.s.combattimento.togliEffetto(chi, 'aiuto_squadra'); aTerra.delete(chi.id); if (!chi.morto && !esconoATerra.has(chi)) delete biglietto(chi)?.rialza; });
-  m.quando('entrato', ({ chi }) => { const b = privato(chi).guerra; if (!b) return; chi.squadra = b.squadra; if (fase === 'attesa') { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); } else if (chi.morto) aTerra.set(chi.id, m.ora); saluta(chi); });
+  m.quando('entrato', ({ chi }) => { const b = privato(chi).guerra; if (!b) return; chi.squadra = b.squadra; 
+    // prima chi è a terra: il campo può essersi appena riacceso a battaglia iniziata, e allora è ancora in attesa anche se si combatte già
+    if (chi.morto) { aTerra.set(chi.id, m.ora); b.rialza = m.adesso() + (fase === 'attesa' ? R.rientroSecondi : ondata(b.squadra!, m.ora) - m.ora); } else if (fase === 'attesa' && m.adesso() < inizio) { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); }
+    saluta(chi); });
   const saluta = (e: Entita) => m.manda({ t: 'guerra', tua: e.squadra!, stato: stato() }, { solo: e.id });
 
   const sistema: SistemaGuerra = {
@@ -202,7 +205,7 @@ function creaCampo(m: Mondo): SistemaGuerra {
       const r = structuredClone(s), b = bigliettoGuerra(r); if (!b) return r;
       if (!pronta) { pronta = true; inizio = b.inizio; fino = inizio + DURATA; chiudono = b.fino; acceso = m.adesso(); } riprendi(b.foto);
       // chi era caduto non salta l'attesa uscendo e rientrando: torna a terra e si rialza con l'ondata. Prima dell'inizio e dopo la fine si è sempre in piedi
-      const siCombatte = fase !== 'fine' && m.adesso() >= inizio && m.adesso() < fino; if (!siCombatte) r.stato.vita = Math.max(1, r.stato.vita); else if ((b.rialza ?? 0) > m.adesso()) r.stato.vita = 0; delete b.rialza;
+      const siCombatte = fase !== 'fine' && m.adesso() >= inizio && m.adesso() < fino; if (!siCombatte) r.stato.vita = Math.max(1, r.stato.vita); else if ((b.rialza ?? 0) > m.adesso()) r.stato.vita = 0; else if (r.stato.vita <= 0) r.stato.vita = r.stato.vitaMax; /* la sua ondata è passata mentre non c'era */ delete b.rialza;
       const p = presenti(); b.squadra ??= p[0] <= p[1] ? 0 : 1; if (!b.dentro) { b.eco = r.extra.eco ?? undefined; r.extra.eco = null; } b.dentro = true;
       const q = casa(b.squadra, p[b.squadra]); r.x = q.x; r.z = q.z; r.extra.dir = q.dir; return r;
     },
