@@ -38,7 +38,8 @@ export function mossaDi(id: string, attacchi: string[] | undefined, quante: numb
 
 /** in queste animazioni i piedi stanno piantati */ const FERMI = new Set(['fermo', 'fermo2', 'colpito', 'ululato', 'parata']);
 const accesi = new Map<string, THREE.MeshStandardMaterial>();
-function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.userData = {}; n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
+/** la versione accesa per il colpo. I bagliori (occhi di brace, rune) sono già luce pura e non hanno emissione: restano come sono, altrimenti il disegno si ferma con un errore */
+export function lucente(m: THREE.MeshStandardMaterial) { if (m.userData.spento || !m.emissive) return m; let n = accesi.get(m.uuid); if (!n) { n = m.clone(); n.userData = {}; n.emissive = new THREE.Color(1, 0.62, 0.28); n.emissiveIntensity = m.name === 'pelo' ? 0.35 : 1.5; n.emissiveMap = null;
   // solo il contorno si accende: dentro si vedono ancora pelo e muscoli
   n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); float lontano = length(vViewPosition); totalEmissiveRadiance *= .003 + pow(orlo, 6. + 1.7 * max(0., lontano - 4.)) * min(1., 25. / (lontano * lontano)); }'); }; n.customProgramCacheKey = () => 'colpito'; n.userData = { spento: m }; accesi.set(m.uuid, n); } return n; }
 
