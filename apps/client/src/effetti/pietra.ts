@@ -72,11 +72,11 @@ void main(){ float v=vUv.y; float f=n(vec2(vUv.x*14.,v*3.2+tempo*7.))*.62+n(vec2
  #include <colorspace_fragment>
  ${copre(.8)}
 }`;
-const FRAG_CRATERE = `varying vec2 vUv; uniform vec3 colore; uniform float tempo; uniform float forza; uniform float acceso; uniform float ombra; uniform vec3 trama;
+const FRAG_CRATERE = `varying vec2 vUv; uniform vec3 colore; uniform float tempo; uniform float forza; uniform float acceso; uniform float ombra; uniform float piede; uniform vec3 trama;
 float h(vec2 q){ return fract(sin(dot(q,vec2(12.98,78.23)))*43758.5); } float n(vec2 q){ vec2 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ vec2 q=vUv*2.-1.; float r=length(q),an=atan(q.y,q.x); float bruc=n(q*5.)*.6+n(q*13.)*.4; float nero=(1.-smoothstep(.30,.95,r+bruc*.42-.12))*.92; float bordo=smoothstep(.36,.44,r+bruc*.16)*(1.-smoothstep(.46,.60,r+bruc*.16))*smoothstep(.35,.75,n(vec2(an*5.,r*9.)));
  float ra=an/6.2832*trama.x+(n(vec2(r*trama.y,trama.z))-.5)*(1.1+trama.y*.12)+(n(q*9.+trama.z)-.5)*.22, spi=floor(ra), lun=.28+.50*n(vec2(spi*7.+trama.z,3.)); float rag=abs(fract(ra)-.5); float crepa=smoothstep(.10*(1.-r)*(1.-r/lun),.0,rag)*smoothstep(lun,lun*.45,r)*smoothstep(.10,.24,r)*step(.34,n(vec2(spi*5.,trama.z+8.)));
- float alone=exp(-r*r*7.)*.42*acceso; vec3 c=mix(mix(vec3(.020,.015,.012),vec3(.20,.145,.095),bordo)*(1.-.8*crepa)+colore*alone*.55,colore,crepa*acceso); float a=max(nero,crepa*.9)*forza;
+ float alone=exp(-r*r*7.)*.42*acceso; vec3 c=mix(mix(vec3(.020,.015,.012),vec3(.20,.145,.095),bordo)*(1.-.8*crepa)+colore*alone*.55,colore,crepa*acceso); float a=max(nero,crepa*.9)*forza; if(piede>0.) a*=smoothstep(piede*.70,piede*1.0,r+(bruc-.5)*.10); /* sotto il cumulo di terra non si disegna: dove le due forme si incrociano il bordo sarebbe un taglio dritto */
  if(ombra>0.){ c=vec3(.012,.010,.014); a=.62*ombra*smoothstep(.30+.42*ombra,.10+.12*ombra,r); } /* mentre cade: solo la sua ombra, che si allarga */ if(a<.01) discard; gl_FragColor=vec4(c,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -112,7 +112,7 @@ function zolla(R: number, altezza: (x: number, z: number) => number, x0: number,
 
 export class PietraMistica {
   private orlo: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; private cava: Float32Array; /** di quanto affonda perché il piede non resti sospeso sul pendio */ private affonda = 0;
-  readonly radice = new THREE.Group(); private corpo = new THREE.Group(); private coda: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private cratere: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private largoPiede = 0; readonly radice = new THREE.Group(); private corpo = new THREE.Group(); private coda: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private cratere: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private mat; private da = -1; private cadutaDa = 0; private tinta: THREE.Color; private tinta2: THREE.Color; private scia: THREE.Color; fase: 'nascosta' | 'cade' | 'terra' | 'rotta' = 'nascosta'; private battito = 0; private ultima = 0;
   private legge: Legge; /** 0 per la prima Pietra, 1 per l'ultima: quanto sono grandi caduta e rottura */ private potenza: number; private stacca: (THREE.Mesh | null)[]; private vola: THREE.Mesh | null; private macerie: THREE.InstancedMesh; private pezzi: Maceria[] = []; private volo = 0;
   /** da dove arriva: alta e di lato, così la scia attraversa il cielo */
@@ -130,7 +130,7 @@ export class PietraMistica {
     this.cratere = new THREE.Mesh(gc, new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vec4 q=projectionMatrix*vec4(mv.xyz*(1.-.2/length(mv.xyz)),1.); gl_Position.z=q.z/q.w*gl_Position.w; }', fragmentShader: FRAG_CRATERE, uniforms: u(), transparent: true, depthWrite: false }));
     let R = 1.2; { const q = forma.base.attributes.position; for (let i = 0; i < q.count; i += 3) if (q.getY(i) < 0.35) R = Math.max(R, Math.hypot(q.getX(i), q.getZ(i))); } R = Math.min(2.5, R * 0.94); const z0 = zolla(R, altezza, x, z, this.posto.y); this.cava = z0.cava; this.orlo = new THREE.Mesh(z0.g, materialeTerra(this.tinta, this.mat.u.carica)); this.orlo.position.copy(this.posto); this.orlo.receiveShadow = this.orlo.castShadow = true; this.orlo.visible = false; this.radice.add(this.orlo);
     for (let i = 0; i < 8; i++) { const a = i * 0.785; this.affonda = Math.max(this.affonda, this.posto.y - altezza(x + Math.sin(a) * R * 0.8, z + Math.cos(a) * R * 0.8)); } this.affonda = Math.min(0.5, this.affonda);
-    this.cratere.renderOrder = 2; this.coda.renderOrder = 11; this.coda.frustumCulled = false; this.cratere.position.copy(this.posto); this.radice.add(this.corpo, this.coda, this.cratere, this.macerie); this.radice.visible = false; scena.add(this.radice);
+    this.cratere.material.uniforms.piede = { value: 0 }; this.largoPiede = (R * 1.72) / (lato / 2); this.cratere.renderOrder = 2; this.coda.renderOrder = 11; this.coda.frustumCulled = false; this.cratere.position.copy(this.posto); this.radice.add(this.corpo, this.coda, this.cratere, this.macerie); this.radice.visible = false; scena.add(this.radice);
   }
   /** t0 = tempo in cui tocca terra */
   cade(t: number, tra = 2.6) {
@@ -151,7 +151,7 @@ export class PietraMistica {
     const i = n >= 5 ? 1 : n >= 3 ? 0 : -1; for (let j = 0; j <= i; j++) { const m = this.stacca[j]; if (!m?.visible) continue; m.visible = false; m.geometry.boundingSphere ?? m.geometry.computeBoundingSphere(); this.sparge(8, 6.5, m.geometry.boundingSphere!.center.clone().applyAxisAngle(SU, this.verso).add(p), 3); this.effetti.lampo(p.x, p.y + 2, p.z, this.tinta, 60, 0.35); } // un pezzo si stacca davvero
   }
   rompi() {
-    const p = this.posto, k = this.potenza; this.fase = 'rotta'; this.corpo.visible = false; { const g = this.orlo.geometry; (g.attributes.position.array as Float32Array).set(this.cava); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); this.orlo.visible = true; } this.mat.u.carica.value = 0; this.cratere.material.uniforms.acceso.value = 0.25; this.ondata(7); this.scuoti(1.4 + 0.9 * k); this.effetti.lampo(p.x, p.y + 2, p.z, this.tinta, 160 + 160 * k, 0.7 + 0.3 * k);
+    const p = this.posto, k = this.potenza; this.fase = 'rotta'; this.cratere.material.uniforms.piede!.value = 0; this.corpo.visible = false; { const g = this.orlo.geometry; (g.attributes.position.array as Float32Array).set(this.cava); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); this.orlo.visible = true; } this.mat.u.carica.value = 0; this.cratere.material.uniforms.acceso.value = 0.25; this.ondata(7); this.scuoti(1.4 + 0.9 * k); this.effetti.lampo(p.x, p.y + 2, p.z, this.tinta, 160 + 160 * k, 0.7 + 0.3 * k);
     // esplode da dentro: le schegge, i pezzi grossi che restano a terra attorno al cratere e la polvere che nasconde il posto vuoto
     this.rottaDa = vene.tempo.value; this.sparge(Math.round(18 + 16 * k), 9 + 4 * k, new THREE.Vector3(p.x, p.y + 1.8, p.z), 4.5); this.sparge(9 + Math.round(4 * k), 5.5 + 2 * k, new THREE.Vector3(p.x, p.y + 2.2, p.z), RESTI * 0.85, this.legge.pori ? 1.9 : 2.5); this.polverone(60 + Math.round(40 * k)); this.effetti.lampo(p.x, p.y + 1.6, p.z, this.scia, 420 + 200 * k, 0.22); this.schizzi(Math.round(70 + 90 * k), 3, 13 + 5 * k, this.tinta, 0.09); this.finale();
   }
@@ -176,7 +176,7 @@ export class PietraMistica {
     }
   }
   private impatto() {
-    const p = this.posto, e = this.effetti, k = this.potenza; this.fase = 'terra'; this.corpo.position.copy(p); this.corpo.position.y -= this.affonda; this.orlo.visible = true; this.corpo.rotation.set(0, this.verso, 0); this.coda.visible = false; this.cratere.visible = true; this.cratere.material.uniforms.ombra.value = 0; this.battito = 3; const fuoco = this.scia, c2 = this.tinta.clone().multiplyScalar(0.4), n = 1 + k;
+    const p = this.posto, e = this.effetti, k = this.potenza; this.fase = 'terra'; this.cratere.material.uniforms.piede!.value = this.largoPiede; this.corpo.position.copy(p); this.corpo.position.y -= this.affonda; this.orlo.visible = true; this.corpo.rotation.set(0, this.verso, 0); this.coda.visible = false; this.cratere.visible = true; this.cratere.material.uniforms.ombra.value = 0; this.battito = 3; const fuoco = this.scia, c2 = this.tinta.clone().multiplyScalar(0.4), n = 1 + k;
     this.onda(13 + 5 * k, 1.0, fuoco, this.tinta); this.onda(7 + 3 * k, 0.7, this.tinta, c2, 0.12); this.colonna(2, 3.4 + k, 14 + 10 * k, 1.1, this.tinta); if (k > 0.1) { this.onda(19 + 5 * k, 1.5, this.tinta2, c2, 0.28); this.colonna(0.9, 1.4, 26, 0.8, this.scia, 0.06); } this.sparge(Math.round(8 + 14 * k), 7 + 3 * k, new THREE.Vector3(p.x, p.y + 0.6, p.z), 2.6);
     for (let i = 0; i < 60 * n; i++) { const a = caso(0, 6.28), v = caso(3, 12); e.particelle.nasce({ x: p.x + Math.sin(a), y: p.y + 0.2, z: p.z + Math.cos(a), vx: Math.sin(a) * v, vy: caso(0.5, 5), vz: Math.cos(a) * v, durata: caso(1.2, 3), colore: new THREE.Color(0.5, 0.36, 0.22), tipo: POLVERE, grandezza: caso(0.8, 2.1), freno: 2.6 }); }
     for (let i = 0; i < 60 * n; i++) { const a = caso(0, 6.28), v = caso(4, 15); e.particelle.nasce({ x: p.x, y: p.y + 0.4, z: p.z, vx: Math.sin(a) * v, vy: caso(3, 13), vz: Math.cos(a) * v, durata: caso(0.7, 1.7), colore: i % 3 ? fuoco : this.tinta, tipo: SCINTILLA, grandezza: caso(0.03, 0.06), peso: 15, freno: 0.7 }); }

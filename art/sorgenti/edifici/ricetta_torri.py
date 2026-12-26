@@ -103,7 +103,7 @@ def muro_rotto(nome, L, seme, vuoto=None):
         while x < L-.12:
             w = r.uniform(.55, 1.05) if (k % 2 or x > -L+.01) else .42; x1 = min(x+w, L); x1 = L if L-x1 < .3 else x1; c = (x+x1)/2
             if y+h*.55 < alto(c) and not (vuoto and y > .5 and abs(c-vuoto) < .55):
-                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; m.blocco(-a, 0, -sp, a, h-.016, sp, 'sasso', seg=1.4, tinta=r.uniform(.06, .34), smusso=.05 if not cima else .09); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; m.togli()
+                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; m.blocco(-a, 0, -sp, a, h-.016, sp, 'sasso', seg=1.4, tinta=r.uniform(.06, .34), smusso=.05 if not cima else .075, fitto=.85); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; m.togli()
             x = x1
         y += h; k += 1
     for i in range(7): s = r.choice((-1, 1)); pietrone(m, r.uniform(-L, L), .02, s*r.uniform(.50, .82), r.uniform(.09, .22), seme+20+i, r.uniform(.4, .55), .65)

@@ -7,8 +7,8 @@ const sedute = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(), STOFFA
 const morbido = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b), misto = THREE.MathUtils.lerp;
 
 /** i pezzi della veste, numerati da 1: catene di triangoli che partono dalla vita e scendono sotto il ginocchio */
-function veste(m: THREE.SkinnedMesh, P: Float32Array, /** quanto ogni pezzo sta sopra la gamba */ sopra: number[]): Uint8Array {
-  const g = m.geometry, n = P.length / 3, di = new Int32Array(n), I = g.attributes.skinIndex!, W = g.attributes.skinWeight!, si = new Uint8Array(n), B = m.skeleton.bones, ix = g.index!; for (let i = 0; i < n; i++) di[i] = i;
+function veste(m: THREE.SkinnedMesh, g: THREE.BufferGeometry, P: Float32Array, /** quanto ogni pezzo sta sopra la gamba */ sopra: number[]): Uint8Array {
+  const n = P.length / 3, di = new Int32Array(n), I = g.attributes.skinIndex!, W = g.attributes.skinWeight!, si = new Uint8Array(n), B = m.skeleton.bones, ix = g.index!; for (let i = 0; i < n; i++) di[i] = i;
   const capo = (a: number) => { while (di[a] !== a) a = di[a] = di[di[a]!]!; return a; }, doppi = new Map<string, number>();
   for (let i = 0; i < n; i++) { const k = `${P[i * 3]!.toFixed(3)},${P[i * 3 + 1]!.toFixed(3)},${P[i * 3 + 2]!.toFixed(3)}`, j = doppi.get(k); if (j === undefined) doppi.set(k, i); else di[capo(i)] = capo(j); }
   for (let i = 0; i < ix.count; i += 3) { const a = capo(ix.getX(i)); di[capo(ix.getX(i + 1))] = a; di[capo(ix.getX(i + 2))] = a; }
@@ -39,10 +39,10 @@ function piega(osso: (n: string) => THREE.Vector3, P: Float32Array, si: Uint8Arr
   };
 }
 
-export function gonnaSeduta(m: THREE.SkinnedMesh): THREE.BufferGeometry {
-  let s = sedute.get(m.geometry); if (s) return s; const g = m.geometry, B = m.skeleton.bones, A = g.attributes, n = A.position!.count, via = m.bindMatrix.clone().invert(), M = new THREE.Matrix4(), v = new THREE.Vector3();
+export function gonnaSeduta(m: THREE.SkinnedMesh, g: THREE.BufferGeometry): THREE.BufferGeometry {
+  let s = sedute.get(g); if (s) return s; const B = m.skeleton.bones, A = g.attributes, n = A.position!.count, via = m.bindMatrix.clone().invert(), M = new THREE.Matrix4(), v = new THREE.Vector3();
   const trova = (nome: string) => B.findIndex((b) => b.name === nome), osso = (nome: string) => new THREE.Vector3().setFromMatrixPosition(M.copy(m.skeleton.boneInverses[trova(nome)]!).invert()), P = new Float32Array(n * 3); for (let i = 0; i < n; i++) v.fromBufferAttribute(A.position!, i).applyMatrix4(m.bindMatrix).toArray(P, i * 3);
-  const sopra: number[] = [], bacino = trova('pelvis'), si = bacino < 0 || trova('foot_l') < 0 || !g.index ? new Uint8Array(n) : veste(m, P, sopra); if (!sopra.length) { sedute.set(g, g); return g; }
+  const sopra: number[] = [], bacino = trova('pelvis'), si = bacino < 0 || trova('foot_l') < 0 || !g.index ? new Uint8Array(n) : veste(m, g, P, sopra); if (!sopra.length) { sedute.set(g, g); return g; }
   const f = piega(osso, P, si, sopra), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), w = new Float32Array(n * 4), idx = new Uint16Array(n * 4), alto = osso('thigh_l').y + 0.06, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), N = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 4; k++) { w[i * 4 + k] = A.skinWeight!.getComponent(i, k); idx[i * 4 + k] = A.skinIndex!.getComponent(i, k); } a.fromBufferAttribute(A.position!, i); N.fromBufferAttribute(A.normal!, i);
@@ -54,7 +54,23 @@ export function gonnaSeduta(m: THREE.SkinnedMesh): THREE.BufferGeometry {
     a.toArray(pos, i * 3); N.toArray(nor, i * 3);
   }
   s = new THREE.BufferGeometry(); for (const [nome, x] of Object.entries(A)) s.setAttribute(nome, x); s.setAttribute('position', new THREE.BufferAttribute(pos, 3)); s.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); s.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); s.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
-  s.setIndex(g.index); s.groups = g.groups; s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; s.userData.inPiedi = g; sedute.set(g, s); return s;
+  s.setIndex(g.index); s.groups = g.groups; s.boundingBox = g.boundingBox; s.boundingSphere = g.boundingSphere; s.userData.inPiedi = g; s.userData.stoffa = Int32Array.from([...si.keys()].filter((i) => si[i]!)); sedute.set(g, s); return s;
 }
-/** mette o toglie la gonna da seduti */
-export function siediGonna(maglie: Iterable<THREE.SkinnedMesh>, si: boolean) { for (const m of maglie) { const via = m.geometry.userData.inPiedi as THREE.BufferGeometry | undefined; if (si && !via) m.geometry = gonnaSeduta(m); else if (!si && via) m.geometry = via; } }
+/** a metà strada tra in piedi e seduti: una copia di questa persona sola, che vive il tempo del passaggio */
+function aMeta(m: THREE.SkinnedMesh, piedi: THREE.BufferGeometry, seduta: THREE.BufferGeometry, k: number) {
+  let g = m.geometry; if (!g.userData.passa) { g = new THREE.BufferGeometry(); for (const [nome, a] of Object.entries(seduta.attributes)) g.setAttribute(nome, a); for (const nome of ['position', 'normal', 'skinWeight', 'skinIndex']) { const a = seduta.attributes[nome]!; g.setAttribute(nome, new THREE.BufferAttribute(a.array.slice(), a.itemSize).setUsage(THREE.DynamicDrawUsage)); } g.setIndex(seduta.index); g.groups = seduta.groups; g.boundingBox = seduta.boundingBox; g.boundingSphere = seduta.boundingSphere; g.userData.inPiedi = piedi; g.userData.passa = true; m.geometry = g; }
+  const A = piedi.attributes, B = seduta.attributes, C = g.attributes, bacino = m.skeleton.bones.findIndex((b) => b.name === 'pelvis'), si = seduta.userData.stoffa as Int32Array, a = new THREE.Vector3(), b = new THREE.Vector3(), W = C.skinWeight!.array as Float32Array, I = C.skinIndex!.array as Uint16Array;
+  for (const i of si) {
+    C.position!.setXYZ(i, ...a.fromBufferAttribute(A.position!, i).lerp(b.fromBufferAttribute(B.position!, i), k).toArray()); C.normal!.setXYZ(i, ...a.fromBufferAttribute(A.normal!, i).lerp(b.fromBufferAttribute(B.normal!, i), k).normalize().toArray());
+    let q = 0; for (let c = 0; c < 4; c++) if (B.skinIndex!.getComponent(i, c) === bacino) q += B.skinWeight!.getComponent(i, c); q *= k; let min = 0, gia = -1, tot = 0; for (let c = 0; c < 4; c++) { const w = A.skinWeight!.getComponent(i, c), o = A.skinIndex!.getComponent(i, c); W[i * 4 + c] = w; I[i * 4 + c] = o; if (o === bacino && w > 0) gia = c; if (w < W[i * 4 + min]!) min = c; }
+    if (gia < 0) { gia = min; I[i * 4 + min] = bacino; W[i * 4 + min] = 0; } for (let c = 0; c < 4; c++) tot += W[i * 4 + c]!; for (let c = 0; c < 4; c++) W[i * 4 + c] = (W[i * 4 + c]! / (tot || 1)) * (1 - q) + (c === gia ? q : 0);
+  }
+  for (const nome of ['position', 'normal', 'skinWeight', 'skinIndex']) C[nome]!.needsUpdate = true;
+}
+/** la gonna tra in piedi (0) e seduta (1). Chi non si vede salta direttamente */
+export function siediGonna(maglie: Iterable<THREE.SkinnedMesh>, quanto: number) {
+  for (const m of maglie) {
+    const prima = m.geometry, piedi = (prima.userData.inPiedi as THREE.BufferGeometry | undefined) ?? prima, k = m.visible ? quanto : quanto > 0.5 ? 1 : 0; if (k <= 0) m.geometry = piedi; else { const s = gonnaSeduta(m, piedi); if (s === piedi) continue; if (k >= 1) m.geometry = s; else aMeta(m, piedi, s, k * k * (3 - 2 * k)); }
+    if (prima.userData.passa && m.geometry !== prima) { /* i pezzi in comune con le altre restano: si buttano solo i suoi */ for (const n of Object.keys(prima.attributes)) if (!['position', 'normal', 'skinWeight', 'skinIndex'].includes(n)) prima.deleteAttribute(n); prima.setIndex(null); prima.dispose(); }
+  }
+}
