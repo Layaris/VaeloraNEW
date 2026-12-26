@@ -22,6 +22,7 @@ if (modo === 'glb') {
       for (let i = 0; i < I.length; i += 3) { su[capo(di[I[i + 1]])] = capo(di[I[i]]); su[capo(di[I[i + 2]])] = capo(di[I[i]]); } const n = new Map(); for (let i = 0; i < I.length; i += 3) { const c = capo(di[I[i]]); n.set(c, (n.get(c) ?? 0) + 1); }
       const minimo = I.length / 3 * 0.02, buoni = []; for (let i = 0; i < I.length; i += 3) if (n.get(capo(di[I[i]])) >= minimo) buoni.push(I[i], I[i + 1], I[i + 2]); console.log('-> schegge tolte', m.getName(), (I.length - buoni.length) / 3); p.getIndices().setArray(Uint32Array.from(buoni));
     }
+    const la = p.getAttribute('_LASTRA'); if (la) la.setArray(Int16Array.from(la.getArray(), (v) => Math.round(Math.max(-1, Math.min(1, v / 4)) * 32767))).setNormalized(true); // misure dei conci, fino a 4 metri per parte
     const d = p.getAttribute('_DATI'); if (!d) continue;
     const v = d.getArray(), u = new Uint8Array(v.length); for (let i = 0; i < v.length; i++) u[i] = Math.round(Math.min(1, Math.max(0, v[i])) * 255);
     p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(u).setNormalized(true).setBuffer(doc.getRoot().listBuffers()[0])); p.setAttribute('_DATI', null); d.dispose();
