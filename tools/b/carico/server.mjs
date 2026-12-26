@@ -33,25 +33,27 @@ for (const [dove, classe] of Object.entries(CLASSI)) { mkdirSync(`${cartella}/${
 const mondi = [], firme = new Map(), guai = [], volte = new Map(), cassa = new Map(); /** millisecondi di processore di ogni passo: quando la macchina è divisa con altri programmi l'orologio conta anche le attese, questo no */ let calcolo = []; let doppie = 0;
 const soldi = (n) => { let c = cassa.get(n); if (!c) cassa.set(n, (c = { q: 0 })); return c; };
 const guaio = (t) => { if (guai.length < 200) guai.push(t); };
-const cose = (st) => [...st.borsa, ...(st.taschino ?? []), ...(st.magazzino ?? []), ...Object.values(st.indossato)].filter(Boolean).map((o) => `${o.uid}x${o.quanti}`).sort();
+const cose = (st) => [...st.borsa, ...(st.taschino ?? []), ...(st.magazzino ?? []), ...Object.values(st.indossato)].filter(Boolean).map((o) => `${o.uid}x${o.quanti} ${o.id}`).sort();
 const firma = (st) => JSON.stringify([st.livello, st.esp, st.aurei, st.pozioni, st.missioni ?? [], st.cacciaFatta ?? 0, cose(st)]);
 globalThis.__mondo = (s) => {
   mondi.push(s); const g = s.mondo.s.giocatore, { aurei } = g, { esci, entra, comando } = s;
   g.aurei = (e, q) => { const si = aurei(e, q); if (si !== false) soldi(e.nome).q += Math.round(q); return si; };
   const { passo } = s; s.passo = () => { const c = process.cpuUsage(); passo(); const d = process.cpuUsage(c); if (calcolo.length < 5000) calcolo.push((d.user + d.system) / 1000); };
   s.esci = (id) => { const e = s.mondo.giocatori.get(id), r = esci(id); if (e && r) firme.set(e.nome, firma(r.stato)); return r; };
-  s.entra = (c, salvato) => { if ([...s.mondo.giocatori.values()].some((x) => x.nome === c.nome)) guaio(`${c.nome} è entrato due volte`); const prima = firme.get(c.nome), id = entra(c, salvato), e = s.mondo.giocatori.get(id); if (prima && prima !== firma(e.g.stato)) guaio(`${c.nome} è rientrato diverso da com'era uscito: ${prima.slice(0, 200)} -> ${firma(e.g.stato).slice(0, 200)}`); return id; };
+  s.entra = (c, salvato) => { if ([...s.mondo.giocatori.values()].some((x) => x.nome === c.nome)) guaio(`${c.nome} è entrato due volte`); const prima = firme.get(c.nome), id = entra(c, salvato), e = s.mondo.giocatori.get(id); if (prima && prima !== firma(e.g.stato)) guaio(`${c.nome} è rientrato diverso da com'era uscito: ${scarto(prima, firma(e.g.stato))}`); return id; };
   s.comando = (id, c) => { if (c.op) { const k = `${s.mondo.giocatori.get(id)?.nome}/${c.op}`, n = (volte.get(k) ?? 0) + 1; volte.set(k, n); if (n > 1) { doppie++; guaio(`operazione fatta ${n} volte: ${k} ${c.t}`); } } return comando(id, c); };
 };
+/** dove due firme cominciano a essere diverse */ const scarto = (a, b) => { const [x, y] = [a, b].map((t) => JSON.parse(t).map((v) => (Array.isArray(v) ? v : [v])).flat().map((v) => JSON.stringify(v))); return `${x.filter((v) => !y.includes(v)).join(' ')} -> ${y.filter((v) => !x.includes(v)).join(' ')}`; };
 const sim = () => mondi.findLast((s) => s.mondo.giocatori.size) ?? null, trova = (nome) => { for (const s of mondi) for (const e of s.mondo.giocatori.values()) if (e.nome === nome) return { s, e }; return null; };
 /** quanto ha fatto in tutto, livelli compresi */ const espTotale = (st) => { let t = st.esp; for (let l = 1; l < st.livello; l++) t += gioco.espLivello(l); return t; };
 const scheda = (e, s) => { const st = e.g.stato, gr = s.mondo.s.gruppo.stato(e); return { nome: e.nome, id: e.id, x: e.x, z: e.z, morto: !!e.morto, livello: st.livello, esp: espTotale(st), salire: st.espPerSalire, aurei: st.aurei, cassa: soldi(e.nome).q, missioni: st.missioni ?? [], cacce: st.cacciaFatta ?? 0, cose: cose(st), gruppo: gr ? gr.membri.map((m) => m.nome).sort() : [], capo: gr ? s.mondo.giocatori.get(gr.capo)?.nome : null, lotta: s.mondo.s.combattimento.inCombattimento(e) }; };
-const VESTI = { guerriero: ['spada', 'corazza', 'scudo'], ninja: ['arco', 'tenuta', 'faretra'], sciamana: ['campana', 'veste', 'catalizzatore'], eclissario: ['spada', 'giaco_oscuro', 'catalizzatore'] };
+const VESTI = { guerriero: ['spada', 'corazza', 'scudo'], ninja: ['arco', 'tenuta', 'faretra'], sciamana: ['campana', 'veste', 'catalizzatore'], eclissario: ['spada', 'giaco_oscuro', 'catalizzatore'] }, VIE = { guerriero: 'via_lama', ninja: 'via_arco', sciamana: 'via_fulmine', eclissario: 'via_lama_oscura' };
 /** un personaggio di prova già cresciuto, al suo posto di caccia o al mercato, con tre cose segnate e qualche Aureo */
 function dota({ nome, livello, x, z, cacce }) {
   const t = trova(nome); if (!t) return null; const { s, e } = t, g = s.mondo.s.giocatore, st = e.g.stato, grado = Math.max(1, Math.floor(livello / 5) * 5), [arma, veste, mano] = VESTI[st.classe], pezzo = (posto, che, l = grado) => ({ uid: `${posto}@${nome}`, id: `${che}_${l}`, quanti: 1, piu: 4, rarita: 'comune', livello: l });
   while (st.livello < livello) g.esperienza(e, st.espPerSalire); for (const [p, c] of [['arma', arma], ['armatura', veste], ['mano2', mano], ['elmo', 'elmo'], ['stivali', 'stivali'], ['bracciali', 'bracciali'], ['collana', 'collana']]) if (gioco.CATALOGO.has(`${c}_${grado}`)) st.indossato[p] = pezzo(p, c);
-  st.borsa.fill(null); for (let i = 0; i < 3; i++) st.borsa[i * 15] = { uid: `segnata-${i}@${nome}`, id: 'collana_5', quanti: 1, piu: i, rarita: 'comune', livello: 5 }; g.aurei(e, 5000 - st.aurei); soldi(nome).q = 5000; st.pozioni.vita = st.pozioni.mana = 60; if (cacce) st.cacciaFatta = cacce;
+  st.borsa.fill(null); for (let i = 0; i < 3; i++) st.borsa[i * 15] = { uid: `segnata-${i}@${nome}`, id: 'collana_5', quanti: 1, piu: i, rarita: 'comune', livello: 5 }; st.borsa[45] = { uid: `pila@${nome}`, id: 'tonico_del_vento', quanti: 60, piu: 0, rarita: 'comune', livello: 1 }; g.aurei(e, 5000 - st.aurei); soldi(nome).q = 5000; st.pozioni.vita = st.pozioni.mana = 60; if (cacce) st.cacciaFatta = cacce;
+  for (const p of s.mondo.mappa.png) { if (st.via || livello < 5) break; e.x = p.x; e.z = p.z; s.comando(e.id, { t: 'via', id: VIE[st.classe] }); }   // la Via si sceglie dal suo Maestro
   g.ricalcola(e); e.vita = e.vitaMax; e.x = x; e.z = z; st.missioni = []; s.mondo.sporca(e, 'borsa', 'indossato', 'pozioni', 'missioni', 'cacciaFatta'); s.mondo.manda({ t: 'correggi', n: e.g.n, x, z }, { solo: e.id }); return scheda(e, s);
 }
 /** quello che è scritto negli archivi, con tutti fuori: ogni cosa in un posto solo, il registro che torna */
