@@ -16,7 +16,7 @@ export interface Corredo {
   nome: NomeCorredo; arma: THREE.Object3D; clip: Coppie; mosse: Record<string, DatiMossa>;
   /** ferri con più livelli di dettaglio: le forme, dalla più ricca, sempre sulla stessa maglia (così il bagliore non si perde) */ forme?: THREE.BufferGeometry[];
   /** arma a due mani: metri fra il pugno destro e il sinistro, lungo l'elsa */ elsa?: number;
-  /** un ferro per mano, tutti e due con la presa rovesciata: la lama esce dal lato del mignolo */ coppia?: boolean;
+  /** un ferro per mano, tutti e due con la presa in avanti: la lama esce dal lato del pollice e continua il braccio */ coppia?: boolean;
   /** l'arco: sta nella sinistra, la destra tira la corda (vedi arco.ts) */ tira?: PezziArco;
   /** metri di cui il ferro scende nella presa, così il pugno destro sta appena sotto la guardia */ scorre?: number;
   /** quanto il ferro gira nella presa: a riposo, camminando, correndo, in guardia. Radianti. Nelle mosse che hanno `gira` vale quello */ piatto: [number, number, number, number];

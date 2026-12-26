@@ -320,12 +320,13 @@ export class Effetti {
   }
 
   /** una mossa qualunque, col nome della simulazione: propria o di un altro giocatore */
-  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) { this.gradoMio = this.g; this.portatore = a; this.ultimo.set(a.pos.x, 0, a.pos.z, a.dir); } this.fai(id, a, durata); }, a); }
+  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$|^schegge_luce$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) { this.gradoMio = this.g; this.portatore = a; this.ultimo.set(a.pos.x, 0, a.pos.z, a.dir); } this.fai(id, a, durata); }, a); }
   private gradoLama = 0;
   private fai(id: string, a: Autore, durata: number) {
     const base = id.match(/^(?:base|attacco)(\d)$/); if (base) return this.fendente(a, +base[1], durata);
     switch (id) {
       case 'schivata': return this.schivata(a);
+      case 'schegge_luce': return void this.tra(Math.min(0.24, durata * 0.4), () => this.eclissario.schegge(a)); // il colpo base della Via della Luce: partono quando la lama arriva davanti
       case 'ruota_tempesta': return this.ruotaTempesta(a, durata);
       case 'carica_leone': return this.caricaLeone(a, durata);
       case 'fendente_sole': return this.fendenteSole(a, durata);

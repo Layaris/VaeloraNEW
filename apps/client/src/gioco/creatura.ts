@@ -96,6 +96,7 @@ export class Creatura implements Corpo {
   /** L'animazione del colpo parte solo da ferma e non ricomincia se sta già andando: il resto lo fa la reazione, che si somma a tutto (gioco/reazione.ts) */
   colpito(forte = false, aTerra = false, pesante = false) { if (this.morto) return; this.lampo = forte ? 0.07 : 0.045; this.accendi(true); if (aTerra && this.cade()) return; if (this.una > 0 && (!pesante || this.ora === 'caduto')) return; const c = this.clip.get('colpito'); if (this.ora === 'colpito' && !pesante && c && c.isRunning() && c.time < c.getClip().duration * 0.7) return; this.vai('colpito', true, forte ? 0.62 : 0.5, 0.09); this.una = forte ? 0.4 : 0.3; this.fermo = pesante ? 0.07 : 0; }
   private reazione!: Reazione; /** cede da sola ai colpi: chi la sposta non deve inclinarla tutta intera */ readonly molle = true;
+  set terra(f: (x: number, z: number) => number) { this.reazione.terra = f; }
   frusta(dir: number, lato: number, forza: number) { if (!this.morto) this.reazione.colpo(dir, lato, forza); }
   /** il corpo colpito sbianca per un attimo: due materiali pronti per specie, nessuno nasce durante il combattimento */
   /** solo al caricamento: tutto visibile, spento o colpito */ provino(acceso: boolean) { for (const l of this.livelli) for (const m of l) m.visible = true; this.accendi(acceso); }

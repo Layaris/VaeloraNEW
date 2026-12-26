@@ -47,7 +47,7 @@ def faccia(m):
     a -= np.pi * np.round((a * p).sum() / p.sum() / np.pi); a = pad(a * p) / pad(p); z = np.linspace(0, 1, 41); i = np.clip(z / .16, 0, 1); return [round(float(x), 2) for x in np.interp(z, u, a) * i * i * (3 - 2 * i)]
 if __name__ == '__main__':
     t0 = time.time(); sk = leggi(sys.argv[1]); mv.SK = sk; mv.DATI = os.path.dirname(os.path.abspath(sys.argv[1])) + '/'; out = {}; arma = os.environ.get('ARMA', '')
-    if arma: import importlib; q = importlib.import_module(arma); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None); sk.coppia_r = getattr(q, 'COPPIA_R', 1); sk.arriva, sk.molla = getattr(q, 'ARRIVA', (.040, .86)); sk.vuota = getattr(q, 'VUOTA', False); sk.tira = getattr(q, 'TIRA', False)
+    if arma: import importlib; q = importlib.import_module({'pugnali': 'pugnali_avanti'}.get(arma, arma)); sk.elsa, sk.lama, sk.coppia = q.ELSA, q.LAMA, getattr(q, 'COPPIA', None); sk.coppia_r = getattr(q, 'COPPIA_R', 1); sk.arriva, sk.molla = getattr(q, 'ARRIVA', (.040, .86)); sk.vuota = getattr(q, 'VUOTA', False); sk.tira = getattr(q, 'TIRA', False)
     for m in (q if arma else mv).tutte():
         if len(sys.argv) > 3 and m.nome not in sys.argv[3:]: continue
         nomi, Q, pz = locali(sk, m); st = np.interp(np.arange(m.n) / m.fps, np.arange(len(m.strada)) / 240, m.strada)
