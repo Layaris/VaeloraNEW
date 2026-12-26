@@ -344,3 +344,4 @@ Formato da usare:
 - Le armature che devono scorrere si fanno a gusci concentrici attorno all'articolazione, ognuno con una parte della rotazione del braccio: le fasce legate a un osso solo si aprono in anelli.
 - Le macchie fatte su una griglia dritta diventano quadretti: vanno ruotate e deformate.
 - Quando un'arma entra nel terreno serve terra rotta attorno, e la ripresa di prova deve farla vedere.
+- Il mantello schiarito per il buio si confondeva con le ossa di giorno: ogni correzione di colore si prova con le due luci, giorno e cripta, prima di chiuderla.
