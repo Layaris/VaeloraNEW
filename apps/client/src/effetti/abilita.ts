@@ -10,7 +10,8 @@ import { REGNO } from './grado.ts';
 import { ArteNinja, TINTE_NINJA } from './ninja.ts';
 import { ArteEclissario, TINTE_ECLISSARIO } from './eclissario.ts';
 import { ArteSciamana, TINTE_SCIAMANA } from './sciamana.ts';
-import type { Attrezzi } from './arte.ts';
+import { portatore, type Arte, type Attrezzi, type Portatore } from './arte.ts';
+import { POSTI_AURA } from './sagome.ts';
 import { dalRuscello, pesiSuolo, quotaRuscello } from '@vaelora/mappe';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -40,11 +41,11 @@ export class Effetti {
   private luci: { luce: THREE.PointLight; da: number; durata: number; forza: number }[] = [];
   constructor(private scena: THREE.Scene, private altezza: (x: number, z: number) => number, massimo: number, private regia: Pick<Regia, 'scuoti' | 'ferma'>, luci = 1, sassi = 72) {
     this.particelle = new Particelle(scena, massimo); this.forme = new Forme(scena, altezza, (x, z) => Math.min(1, Math.max(0, dalRuscello(x, z) - 1.9))); this.scia = new Scia(scena); for (let k = 0; k < 3; k++) this.riserva.push(new Scia(scena)); this.lama = new LamaViva(scena); this.detriti = new Detriti(scena, altezza, sassi);
-    const attrezzi: Attrezzi = { forme: this.forme, particelle: this.particelle, grado: () => this.g, tra: (s, f) => this.tra(s, f), altezza: (x, z) => this.altezza(x, z), sul: (a, d, r, k) => this.sul(a, d, r, k), nuvola: (x, z, n, f, g) => this.nuvola(x, z, n, f, g), scintille: (x, y, z, d, n, c, k, f) => this.scintille(x, y, z, d, n, c, k, f), tinta: (a, c, c2, f, d) => this.tinta(a, c, c2, f, d), lampo: (x, y, z, c, f, d) => this.lampo(x, y, z, c, f, d), scuoti: (f) => this.regia.scuoti(f), destra: this.destra }; this.ninja = new ArteNinja(attrezzi); this.eclissario = new ArteEclissario(attrezzi); this.sciamana = new ArteSciamana(attrezzi);
+    const attrezzi: Attrezzi = { forme: this.forme, particelle: this.particelle, grado: () => this.g, tra: (s, f) => this.tra(s, f), altezza: (x, z) => this.altezza(x, z), sul: (a, d, r, k) => this.sul(a, d, r, k), nuvola: (x, z, n, f, g) => this.nuvola(x, z, n, f, g), scintille: (x, y, z, d, n, c, k, f) => this.scintille(x, y, z, d, n, c, k, f), tinta: (a, c, c2, f, d) => this.tinta(a, c, c2, f, d), lampo: (x, y, z, c, f, d) => this.lampo(x, y, z, c, f, d), scuoti: (f) => this.regia.scuoti(f), destra: this.destra }; this.ninja = new ArteNinja(attrezzi); this.eclissario = new ArteEclissario(attrezzi); this.sciamana = new ArteSciamana(attrezzi); this.magie = [this.sciamana, this.eclissario];
     for (let i = 0; i < luci; i++) { const luce = new THREE.PointLight(0xffffff, 0, 12, 1.8); scena.add(luce); this.luci.push({ luce, da: 0, durata: 0.1, forza: 0 }); }
   }
   /** le undici del Ninja, con gli stessi attrezzi */
-  readonly ninja: ArteNinja; /** le undici dell'Eclissario: ombra e luce */ readonly eclissario: ArteEclissario; /** le undici della Sciamana: fuoco e fulmine */ readonly sciamana: ArteSciamana;
+  readonly ninja: ArteNinja; /** le undici dell'Eclissario: ombra e luce */ readonly eclissario: ArteEclissario; /** le undici della Sciamana: fuoco e fulmine */ readonly sciamana: ArteSciamana; private magie: readonly Arte[] = [];
   /** grado della mossa in corso: lo tengono anche i pezzi che arrivano dopo */
   private g = 0; private chi: Autore | null = null; private conGrado(g: number, fa: () => void, a: Autore | null = null) { const prima = this.g, chi = this.chi; this.g = this.forme.grado = g; this.chi = a; this.forme.chi = a?.pos ?? null; if (a?.energia) a.energia.grado = g; fa(); this.g = this.forme.grado = prima; this.chi = chi; this.forme.chi = chi?.pos ?? null; }
   private tra(sec: number, fa: () => void) { const g = this.g, chi = this.chi; this.coda.push({ t: this.t + sec, fa: () => this.conGrado(g, fa, chi) }); }
@@ -320,7 +321,7 @@ export class Effetti {
   }
 
   /** una mossa qualunque, col nome della simulazione: propria o di un altro giocatore */
-  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$|^schegge_luce$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) this.gradoMio = this.g; this.fai(id, a, durata); }, a); }
+  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$|^schegge_luce$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) { this.gradoMio = this.g; this.porto(a).ultimo.set(a.pos.x, 0, a.pos.z, a.dir); } this.fai(id, a, durata); }, a); }
   private gradoLama = 0;
   private fai(id: string, a: Autore, durata: number) {
     const base = id.match(/^(?:base|attacco)(\d)$/); if (base) return this.fendente(a, +base[1], durata);
@@ -344,7 +345,7 @@ export class Effetti {
 
   aggiorna(t: number, punta?: THREE.Vector3, base?: THREE.Vector3) {
     for (const q of this.nastri.values()) if (t - q.t > 0.1) q.scia.spegni();
-    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.eclissario.aggiorna(t); this.ninja.aggiorna(t, dt, punta, base, this.scia.coppia);
+    const dt = Math.max(0, t - this.t); this.t = t; if (this.attesi.length) { const tutti = this.attesi[0].t <= t, ora = this.attesi.filter((q) => tutti || q.gia?.()); if (tutti) this.arrivo = -9; if (ora.length) { const arrivo = this.arrivo; this.arrivo = -9; this.attesi = this.attesi.filter((q) => !ora.includes(q)); for (const q of ora) q.fa(); this.arrivo = arrivo; } } tempoEnergia(t); this.eclissario.aggiorna(t); this.porta(t); this.ninja.aggiorna(t, dt, punta, base, this.scia.coppia);
     if (punta && base) { if (dt > 0) this.lamaV.lerp(this.o.copy(punta).sub(this.lamaP).divideScalar(dt), 0.6); this.lamaP.copy(punta); this.lamaB.copy(base); }
     for (let i = this.coda.length - 1; i >= 0; i--) if (this.coda[i].t <= t) this.coda.splice(i, 1)[0].fa();
     this.particelle.aggiorna(t); this.forme.aggiorna(t); this.detriti.aggiorna(t, dt); if (punta && base) {
@@ -357,9 +358,23 @@ export class Effetti {
   mostraTutto(si: boolean) { this.forme.mostraTutto(si); this.detriti.mostra(si); if (si) this.scia.mesh.visible = this.lama.mesh.visible = true; }
 
   /** potenziamenti che restano addosso: si riconoscono da lontano, non coprono il personaggio */
-  private accesi = new Set<string>();
+  private accesi = new Set<string>(); private io: Portatore | null = null; private altri = new Map<number, Portatore>(); private vicini: Portatore[] = []; private scelta = -1;
+  /** le mie aure */ private porto(a: Autore) { if (this.io?.a !== a) { this.io = portatore(a); for (const arte of this.magie) arte.io = this.io; } return this.io!; }
+  /** un potenziamento che comincia o finisce addosso a un altro giocatore */
+  aura(chi: number, id: string, attivo: boolean, a: Autore | null, grado = 1) { let p = this.altri.get(chi); if (attivo && a && this.magie.some((q) => q.aure.includes(id))) { if (!p) this.altri.set(chi, p = portatore(a, -1)); p.gradi.set(id, grado); } else if (p) { p.gradi.delete(id); if (!p.gradi.size) this.via(chi); } }
+  /** un giocatore esce dalla vista */ via(chi: number) { const p = this.altri.get(chi); if (!p) return; this.altri.delete(chi); this.vicini = this.vicini.filter((q) => q !== p); }
+  /** quattro volte al secondo: i posti vanno ai più vicini, entro 18 metri. In qualità bassa solo le mie, in media tre altri */
+  private scegli(t: number) { if (t < this.scelta || !this.altri.size) return; this.scelta = t + 0.25; const io = this.io?.a.pos ?? this.occhio, d = (p: Portatore) => Math.hypot(p.a.pos.x - io.x, p.a.pos.z - io.z), quanti = this.particelle.massimo < 200 ? 0 : this.particelle.massimo < 600 ? 3 : POSTI_AURA - 1; const ora = [...this.altri.values()].filter((p) => d(p) < 18).sort((x, y) => d(x) - d(y)).slice(0, quanti); for (const p of this.vicini) if (!ora.includes(p)) p.posto = -1; const liberi = [1, 2, 3, 4, 5, 6, 7].filter((n) => !ora.some((p) => p.posto === n)); for (const p of ora) if (p.posto < 1) { p.posto = liberi.shift()!; p.prossima.clear(); p.ultimo.set(p.a.pos.x, 0, p.a.pos.z, p.a.dir); } this.vicini = ora; }
+  /** le aure stanno addosso a chi le porta: qui si dice dove sta e da che parte guarda, e ogni arte rifà i suoi pezzi */
+  private porta(t: number) {
+    this.scegli(t); const g = this.g; for (const arte of this.magie) arte.adesso(t); if (this.io) this.veste(this.io, true); for (const p of this.vicini) this.veste(p, false); this.g = g;
+  }
+  private veste(p: Portatore, mio: boolean) {
+    const { a, ultimo: u } = p, x = a.pos.x, y = a.pos.y, z = a.pos.z, dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz); if (d > 0.02) { if (d < 1) { const v = Math.atan2(dx, dz) - u.w; u.w += Math.atan2(Math.sin(v), Math.cos(v)) * 0.25; } u.x = x; u.z = z; } this.particelle.ancore.value[p.posto].set(x, y, z, u.w);
+    for (const arte of this.magie) { arte.di = p; for (const id of arte.aure) { this.g = (mio ? a.grado?.(id) : p.gradi.get(id)) ?? 1; arte.aura(id, mio ? this.accesi.has(id) : p.gradi.has(id)); } arte.di = null; }
+  }
   resta(id: string, attivo: boolean, a: Autore) {
-    if (attivo) this.accesi.add(id); else this.accesi.delete(id); const ha = (q: string) => this.accesi.has(q);
+    if (attivo) this.accesi.add(id); else this.accesi.delete(id); this.porto(a); const ha = (q: string) => this.accesi.has(q);
     if (id === 'lama_ardente') { this.lama.tieni(ha(id) ? { colore: COLORI.oro, colore2: COLORI.brace, forza: 0.85, grado: this.gradoLama = a.grado?.(id) ?? 1 } : null); this.scia.brucia(ha(id)); }
     const e = a.energia; if (!e) return; const gr = (q: string) => a.grado?.(q) ?? 1;
     if (ha('spirito_indomito')) e.tieni({ colore: COLORI.vita, colore2: COLORI.vitaScura, forza: 0.5, gonfia: 0.035, grado: gr('spirito_indomito') }); else if (ha('furia_guerriera')) e.tieni({ colore: COLORI.rosso, colore2: COLORI.rossoScuro, forza: 0.3, gonfia: 0.03, grado: gr('furia_guerriera') }); else if (ha('pelle_bronzo')) e.tieni({ colore: COLORI.bronzo, colore2: COLORI.bronzoScuro, forza: 0.5, gonfia: 0.006, pieno: 0.16, fiamma: 0.25, grado: gr('pelle_bronzo') }); else e.tieni(this.ninja.tiene(ha, gr, a) ?? this.eclissario.tiene(ha, gr) ?? this.sciamana.tiene(ha, gr));
