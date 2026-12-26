@@ -95,3 +95,5 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 26/12, 02:40: vestito di Eclissario e Sciamana: **«A per tutte e due», sobrio**. È quello già nel gioco.
 - 26/12, 02:45: **bocciati** pugnali, Sciamana e abilità di Sciamana ed Eclissario («un obbrobrio totale»; «siamo ben lontani da quello che doveva essere un buon risultato»). Si rifanno da capo guardando i video di Metin2 al rallentatore, un colpo alla volta. Vuole anche il testo nuovo per l'altro Claude.
 - 26/12, 02:47: ok a unire la pull request 3 (fatto, commit `7548305`). Vale solo per quella.
+- 26/12, 09:14: **«Non ho capito perché ti sei fermato a sviluppare e non continui.»** → non ci si ferma mai ad aspettare un giudizio: si va avanti con il pezzo più lontano dal livello voluto, e i commenti passano davanti quando arrivano.
+- 26/12, 09:15: ha dato il comando all'altro Claude; «tu intanto continua a sviluppare. Aggiornami dopo con i **video aggiornati**».

@@ -56,8 +56,8 @@ export function creaAtmosfera(cielo: THREE.Mesh, scena: THREE.Scene, domanda = n
       nebbia.setRGB(0.40, 0.445, 0.49).lerp(SERA.basso, Ks * 0.4).multiply(l3).multiplyScalar(1 + 0.35 * N); const fitta = 0.0215 * Math.pow(B, 0.72) + 0.0015 * P; uniformi.uNebbia.value.set(nebbia.r, nebbia.g, nebbia.b, fitta); nebbiaScena.color.copy(nebbia); nebbiaScena.density = fitta;
       // luci vere: il sole cala e si arrossa, si spegne, e sale la luna
       const alSole = lis(m.ora, 5.4, 7.4) * (1 - lis(m.ora, 18.2, 19.7)), allaLuna = m.ora > 12 ? lis(m.ora, 19.8, 20.8) : 1 - lis(m.ora, 4.6, 5.3), luna = m.ora >= 19.75 || m.ora < 5.35;
-      L.sole = luna ? 0.38 * allaLuna * (1 - 0.62 * G) : mix(alSole, 1, 0.0) * (1 - 0.80 * G) * (1 - 0.6 * B); L.coloreSole.copy(luna ? NOTTE.sole : SERA.sole); L.quantoSole = luna ? 1 : K; if (!luna && G > 0) L.quantoSole *= 1 - 0.6 * G;
-      L.ambiente = mix(1, 0.84, K) * mix(1, 0.25 / mix(1, 0.84, K), N) * (1 + 0.10 * G * (1 - N)) * (1 - 0.14 * P - 0.22 * T) + m.lampo * 1.1; L.coloreChiarore.copy(K > N ? SERA.ambiente : NOTTE.ambiente); L.quantoChiarore = Math.max(N, K * 0.8); L.chiarore = mix(1, 0.52, N) * (1 + 0.45 * G * (1 - N)) * (1 - 0.15 * P - 0.2 * T);
+      L.sole = luna ? 0.47 * allaLuna * (1 - 0.62 * G) : mix(alSole, 1, 0.0) * (1 - 0.80 * G) * (1 - 0.6 * B); L.coloreSole.copy(luna ? NOTTE.sole : SERA.sole); L.quantoSole = luna ? 1 : K; if (!luna && G > 0) L.quantoSole *= 1 - 0.6 * G;
+      L.ambiente = mix(1, 0.84, K) * mix(1, 0.32 / mix(1, 0.84, K), N) * (1 + 0.10 * G * (1 - N)) * (1 - 0.14 * P - 0.22 * T) + m.lampo * 1.1; L.coloreChiarore.copy(K > N ? SERA.ambiente : NOTTE.ambiente); L.quantoChiarore = Math.max(N, K * 0.8); L.chiarore = mix(1, 0.52, N) * (1 + 0.45 * G * (1 - N)) * (1 - 0.15 * P - 0.2 * T);
       direzioneLuce(m.ora, voglio); if (voglio.distanceToSquared(DIR_SOLE) < 5e-6) return false; DIR_SOLE.copy(voglio); return true; // si muove a scatti di un ottavo di grado: meno di un punto dell'ombra, l'occhio non li vede
     },
   }; return m;

@@ -49,7 +49,7 @@ export function ostacoliCripta(chiuse: readonly string[] = []): Ostacolo[] {
 
 export function mappaCripta(chiuse: readonly string[] = []): MappaSim {
   return {
-    id: ID_CRIPTA, lato: 128, altezza: altezzaCripta, ostacoli: ostacoliCripta(chiuse), sicure: [{ x: 0, z: 45, raggio: 5 }], png: [], pietre: [], nascita: { x: 0, z: 45, dir: Math.PI },
+    id: ID_CRIPTA, lato: 160, altezza: altezzaCripta, ostacoli: ostacoliCripta(chiuse), sicure: [{ x: 0, z: 45, raggio: 5 }], png: [], pietre: [], nascita: { x: 0, z: 45, dir: Math.PI },
     branchi: [{ mostro: 'ossuto_cripta', x: 0, z: 30, raggio: 4, quanti: 5 }, { mostro: 'ossuto_cripta', x: -4, z: 21, raggio: 4, quanti: 4 }, { mostro: 'arciere_cripta', x: 5, z: 16, raggio: 3, quanti: 3 }, { mostro: 'custode_cripta', x: 0, z: -6, raggio: 1, quanti: 1, unico: true }, { mostro: 're_sepolto', x: 0, z: -41, raggio: 1, quanti: 1, unico: true }],
     zone: [{ id: 'cripta_ossari', nome: 'Sala degli Ossari', livelli: [18, 21], x: 0, z: 26, raggio: 16, libera: true }, { id: 'cripta_custode', nome: 'Sala del Custode', livelli: [21, 23], x: 0, z: -4, raggio: 11, libera: true }, { id: 'cripta_trono', nome: 'Trono del Re Sepolto', livelli: [23, 26], x: 0, z: -38, raggio: 18, libera: true }],
   };
