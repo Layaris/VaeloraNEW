@@ -155,16 +155,34 @@ export const PACCHI = {
     tuffo: v([0, 1], (i) => pz(398032, 0.02, 0.9, { tono: 1.2 - i * 0.2, giu: 0.3 })),
     erba_colta: v([[331167, 4.64, 5.1], [331167, 6.03, 6.4]], ([id, d, f]) => pz(id, d, f, { tono: 1.3, alto: 400, giu: 0.1 })),
   },
+  // strumenti veri, nota per nota: i nomi sono quelli di STRUMENTI e PERCUSSIONI in apps/client/src/audio/ricette.ts, il numero è l'altezza in semitoni dal La 440
+  musica: Object.fromEntries([
+    ...[[-33, 372831], [-26, 372839], [-19, 372833], [-9, 372832], [-2, 372840], [5, 372834]].map(([n, id]) => [`mu_archi_${n}`, [() => pz(id, 0.05, 6.6, { su: 0.12, giu: 0.9 })]]),
+    ...[[-5, 373311, 0.05], [3, 373306, 0.08], [7, 373313, 0.06], [15, 373307, 0.08]].map(([n, id, da]) => [`mu_flauto_${n}`, [() => strati([pz(id, da, da + 4.2, { su: 0.02, giu: 0.6 }), 1], [soffio(0.5, caso(), 3400, 0.7, [[0, 0], [0.03, 1], [0.16, 0.25], [0.5, 0]]), 0.07])]]), // un filo di fiato all'inizio: più bambù e meno orchestra
+    ['mu_bambu_-14', [() => pz(659915, 0.02, 3.85, { su: 0.02, giu: 0.5 })]],
+    ...[[-7, 467479], [-1, 467477], [5, 467483], [11, 467481], [17, 467484]].map(([n, id]) => [`mu_erhu_${n}`, [() => pz(id, 0, 4.4, { su: 0.015, giu: 0.6, basso: 7500 })]]),
+    ...[-21, -14, -7, 0, 7, 14].map((n) => [`mu_cetra_${n}`, [() => attacco(pz(565444, 4 * (n + 33) - 0.06, 4 * (n + 33) + 3.1, { giu: 0.9, basso: 9000 }), 0.003)]]),
+    ...[[-28, 373569], [-17, 373567], [-14, 373572]].map(([n, id]) => [`mu_liuto_${n}`, [() => attacco(pz(id, 0, 3.6, { giu: 1.2 }), 0.003)]]),
+    ...[[-7, 373565], [7, 373568], [17, 373566]].map(([n, id]) => [`mu_arpa_${n}`, [() => attacco(pz(id, 0, 3.2, { giu: 1.1 }), 0.003)]]),
+    ...[[-23, 0.5], [-18, 0.667]].map(([n, r]) => [`mu_voci_${n}`, [() => strati(...[[2.7, 1, 0], [3.1, 0.994, 0.13], [2.9, 1.007, 0.21], [3.4, 0.99, 0.05]].map(([da, k, t]) => [pz(663189, da, da + 5 * r, { tono: r * k, basso: 2600, su: 0.5, giu: 1.1 }), 0.5, t]))]]), // quattro monaci, non uno
+    ['mu_campana_-2', [() => pz(374275, 0, 5.5, { giu: 3 })]],
+    ['mu_tamburone', [() => strati([pz(347126, 0, 1.6, { giu: 0.8 }), 1], [attacco(pz(375481, 0, 1.4, { tono: 0.8, giu: 0.6 })), 0.7]), () => strati([pz(347126, 0, 1.6, { giu: 0.8, tono: 0.96 }), 1], [attacco(pz(375481, 0, 1.4, { tono: 0.76, giu: 0.6 })), 0.6])]],
+    ['mu_tamburo', [() => attacco(pz(375483, 0, 0.9, { tono: 1.35, giu: 0.4 })), () => attacco(pz(375483, 0, 0.9, { tono: 1.28, giu: 0.4 }))]],
+    ['mu_bordo', [() => attacco(pz(375287, 0, 0.4, { tono: 1.9, alto: 200, giu: 0.15 })), () => attacco(pz(375287, 0, 0.4, { tono: 1.75, alto: 200, giu: 0.15 }))]],
+    ['mu_gong', [() => pz(112507, 0.02, 5, { tono: 0.8, giu: 2.5 }), () => pz(121800, 0.12, 4.6, { tono: 0.8, giu: 2.2 })]],
+  ]),
   // letti continui: la giunta la fa il montaggio (ultimo secondo sopra il primo)
   luoghi: {
     letto_vento: [() => pz(176252, 6, 22, { basso: 6000, su: 0.001, giu: 0.001 }), () => pz(176252, 40, 56, { basso: 6000, su: 0.001, giu: 0.001 })],
     letto_acqua: [() => pz(446019, 8, 22, { su: 0.001, giu: 0.001 })],
     letto_villaggio: [() => pz(331442, 20, 44, { alto: 120, su: 0.001, giu: 0.001 })],
     letto_grilli: [() => pz(522298, 40, 54, { su: 0.001, giu: 0.001 })],
+    letto_pioggia: [() => pz(171980, 12, 23, { alto: 120, su: 0.001, giu: 0.001 })],
+    tuono: v([[712017, 0.1, 6.2, 9000], [581125, 4, 10.5, 2600], [414050, 1.6, 8.2, 5200]], ([id, d, f, b]) => pz(id, d, f, { basso: b, su: 0.01, giu: 1.8 })), // vicino, lontano, a mezza strada
     fuoco: [() => pz(637523, 6, 18, { su: 0.001, giu: 0.001 })],
     corvo: v([[15.13, 15.7], [27.62, 28.2], [28.37, 28.98]], ([d, f]) => pz(404687, d, f, { alto: 500 })),
   },
 };
 /** quanto alzare rispetto al suono calcolato: i colpi importanti devono staccare */
-export const FORTE = { colpo_critico: 2.2, colpo: 1.55, colpo_ferro: 1.3, colpo_pietra: 1.3, colpito: 1.5, freccia: 1.4, fabbro_martello: 1.8, voce_m_colpo: 1.8, voce_f_colpo: 1.8, voce_m_lungo: 2, voce_f_lungo: 2, voce_m_dolore: 1.6, voce_f_dolore: 1.6, lupo_guaito: 0.65, lupo_morte: 0.8, lupo_morso: 1.4, lupo_ululato: 0.65, ossa_verso: 1.3, cavallo_nitrito: 1.3 };
+export const FORTE = { mu_tamburone: 2, mu_bordo: 1.6, mu_cetra_0: 1.25, colpo_critico: 2.2, colpo: 1.55, colpo_ferro: 1.3, colpo_pietra: 1.3, colpito: 1.5, freccia: 1.4, fabbro_martello: 1.8, voce_m_colpo: 1.8, voce_f_colpo: 1.8, voce_m_lungo: 2, voce_f_lungo: 2, voce_m_dolore: 1.6, voce_f_dolore: 1.6, lupo_guaito: 0.65, lupo_morte: 0.8, lupo_morso: 1.4, lupo_ululato: 0.65, ossa_verso: 1.3, cavallo_nitrito: 1.3 };
 /** secondi di incrocio per i letti continui */ export const ANELLO = 1.2;

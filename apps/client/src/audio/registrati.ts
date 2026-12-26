@@ -1,7 +1,7 @@
 // I suoni registrati (tools/suoni): pochi file, ognuno con tanti pezzi e un indice. Se un file non arriva, quei nomi li fa il calcolo (ricette.ts).
 import { SR, type Suono } from './sintesi.ts';
 type Indice = Record<string, { anello: boolean; suoni: Record<string, [da: number, dura: number][]> }>;
-/** prima quello che si sente subito */ const ORDINE = ['base', 'luoghi', 'bestie', 'forza'];
+/** prima quello che si sente subito */ const ORDINE = ['base', 'luoghi', 'musica', 'bestie', 'forza'];
 const RADICE = import.meta.env.BASE_URL + 'suoni/';
 
 /** lo schiocco a 20 ms dall'inizio: dice di quanti campioni il formato ha spostato tutto */

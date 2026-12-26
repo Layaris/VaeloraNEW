@@ -1,0 +1,270 @@
+"""La Cripta di Lumeria vista da dentro: scala, Sala degli Ossari, Sala del Custode, Trono del Re Sepolto.
+Uso: python ricetta_cripta.py <uscita.glb> [l1] [nomi...]. Misure uguali a packages/mappe/src/cripta.ts: chi ne cambia una cambia anche l'altra.
+Tutto è muratura vera: ogni concio ha il suo spigolo, sporge o rientra di un dito e ha la sua tinta. Le parti lontane dagli occhi (volte) hanno conci più grandi."""
+import sys, os; sys.dont_write_bytecode = True
+QUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(QUI, '../comune'), QUI]
+from kit import *
+from ricetta_borgo import nuova, pietrone, L1, SOLO
+PI = np.pi
+
+def concio(m, o, ex, ey, n, w, h, sp, tinta, k=.035, curva=None):
+    """Una pietra di muro: o = angolo in basso a sinistra, ex/ey versori sul piano, n = verso chi guarda. sp = quanto sporge."""
+    if L1: q = np.array([[0, 0, 1], [w, 0, 1], [w, h, 1], [0, h, 1]]); F = [[0, 1, 2, 3]]
+    else:
+        g = .012; q = np.array([[g, g, 0], [w-g, g, 0], [w-g, h-g, 0], [g, h-g, 0], [g+k, g+k, 1], [w-g-k, g+k, 1], [w-g-k, h-g-k, 1], [g+k, h-g-k, 1]]); F = [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]
+    s2 = np.where(q[:, 2] > 0, sp, sp-.055); P = o+q[:, :1]*ex+q[:, 1:2]*ey+s2[:, None]*n; u = m.r.random(2); m.grezzo(P, q[:, :2]*np.array([.5, -.5])+u, F, 'sasso', tinta)
+
+def muro(m, p0, p1, y0, y1, corso=.62, lungo=1.25, tinta=.40, buchi=(), scuro=0.):
+    """Parete a conci tra due punti in pianta, vista da chi ha p0 a sinistra. buchi = [(da, a, y0, y1)] lungo la parete."""
+    p0, p1 = np.array(p0, float), np.array(p1, float); L = np.hypot(*(p1-p0)); e = (p1-p0)/L; ex, ey = A3(e[0], 0, e[1]), A3(0, 1, 0); n = np.cross(ex, ey); nc = max(1, int(round((y1-y0)/(corso*(1.9 if L1 and not buchi else 1))))); hh = (y1-y0)/nc
+    if L1: lungo *= 2.2
+    for c in range(nc):
+        y = y0+c*hh; tagli = [0.]; x = lungo*(.5 if c % 2 else 1.)*m.r.uniform(.85, 1.15)
+        while x < L-.4*lungo: tagli.append(x); x += lungo*m.r.uniform(.72, 1.3)
+        tagli.append(L); lim = sorted(set(tagli+[b for a, b, u, v in buchi if u < y+hh*.6 and v > y+hh*.4]+[a for a, b, u, v in buchi if u < y+hh*.6 and v > y+hh*.4]))
+        for a, b in zip(lim[:-1], lim[1:]):
+            if b-a < .06 or any(a >= g0-.01 and b <= g1+.01 and u < y+hh*.6 and v > y+hh*.4 for g0, g1, u, v in buchi): continue
+            concio(m, A3(p0[0], y, p0[1])+ex*a, ex, ey, n, b-a, hh, m.r.uniform(-.022, .03), np.clip(tinta+m.r.uniform(-.09, .10)-scuro*(1-c/nc), .05, .95))
+
+def pavimento(m, x0, x1, z0, z1, y=0., passo=1.5, dentro=None, tinta=.42):
+    """Lastroni, non uno uguale all'altro, con lo spigolo consumato: qualcuno è affondato di un dito."""
+    p = passo*(1.6 if L1 else 1); nz = max(1, int(round((z1-z0)/p))); d = (z1-z0)/nz
+    for j in range(nz):
+        x = x0; first = True
+        while x < x1-.05:
+            w = p*m.r.uniform(.75, 1.5)*(.55 if first and j % 2 else 1); first = False; w = min(w, x1-x) if x1-x-w > .5 else x1-x; cx, cz = x+w/2, z0+(j+.5)*d
+            if dentro is None or dentro(cx, cz, w/2, d/2): concio(m, A3(x, y, z0+(j+1)*d), A3(1, 0, 0), A3(0, 0, -1), A3(0, 1, 0), w, d, m.r.uniform(-.018, .010), np.clip(tinta+m.r.uniform(-.10, .10), 0, 1), k=.03)
+            x += w
+
+def arco(m, c, ex, r, y, prof, sp=.48, tinta=.46, conci=13, giu=None, chiave=True):
+    """Arco a tutto sesto di conci. c = centro in pianta, ex = verso della luce dell'arco, r = raggio dentro, prof = spessore del muro."""
+    ex = unit(A3(ex[0], 0, ex[1])); ez = np.cross(ex, A3(0, 1, 0)); c = A3(c[0], y, c[1]); n = 7 if L1 else conci
+    for k in range(n):
+        a0, a1 = PI*k/n, PI*(k+1)/n; g = 0 if L1 else .010; a0 += g; a1 -= g; r0, r1 = r+m.r.uniform(-.015, .015), r+sp*(1.22 if chiave and k == n//2 else 1); pr = prof/2+(.05 if chiave and k == n//2 else m.r.uniform(-.01, .015)); d = lambda a, q: -ex*np.cos(a)*q+A3(0, 1, 0)*np.sin(a)*q
+        am = (a0+a1)/2; Q = [d(a0, r0), d(am, r0), d(a1, r0), d(a1, r1), d(am, r1), d(a0, r1)]; A = np.array([c+q+ez*pr for q in Q]+[c+q-ez*pr for q in Q]); ti = np.clip(tinta+m.r.uniform(-.08, .08), 0, 1); u = m.r.random(2)
+        uv = np.array([[a, b] for a, b in ((0, 0), (.25, 0), (.5, 0), (.5, .3), (.25, .3), (0, .3))]*2)+u; m.grezzo(A, uv, [[0, 1, 4, 5], [1, 2, 3, 4], [7, 6, 11, 10], [8, 7, 10, 9]], 'sasso', ti)
+        S2 = np.array([c+q+ez*s*pr for q in (Q[0], Q[1], Q[2]) for s in (1, -1)]); m.grezzo(S2, np.array([[i*.25, j*prof*.5] for i in range(3) for j in range(2)])+u, [[0, 1, 3, 2], [2, 3, 5, 4]], 'sasso', ti*.92)
+
+def timpano(m, c, ex, r, y, alto, mezzo, prof, tinta=.40):
+    """Riempie il muro sopra un arco fino a `alto`, largo `mezzo` per parte. Due facce."""
+    ex = unit(A3(ex[0], 0, ex[1])); ez = np.cross(ex, A3(0, 1, 0)); c = A3(c[0], 0, c[1]); n = 8 if L1 else 20; X = np.linspace(-mezzo, mezzo, n+1); giu = y+np.sqrt(np.maximum(0, r*r-X*X)); giu = np.where(np.abs(X) > r, y, giu)
+    for s in (1, -1):
+        P = np.stack([c+ex*x+A3(0, 1, 0)*(g+(alto-g)*t)+ez*s*prof/2 for t in (0, .5, 1) for x, g in zip(X, giu)]).reshape(3, n+1, 3); uv = np.stack([P@ex*.5, -P[..., 1]*.5], -1); m.rete(P, uv, 'pietra', tinta, gira=s < 0)
+
+def volta(m, x0, x1, z0, z1, y, rialzo, tinta=.34, lungo=1.6, spicchi=11):
+    """Volta a botte lungo z: file di conci grandi, viste da sotto."""
+    cx, a = (x0+x1)/2, (x1-x0)/2; n = 6 if L1 else spicchi; t = np.linspace(0, PI, n+1); L = lungo*(2.4 if L1 else 1)
+    for k in range(n):
+        A, B = (A3(cx-a*np.cos(q), y+rialzo*np.sin(q), 0) for q in (t[k], t[k+1])); ey = B-A; h = np.linalg.norm(ey); ey /= h; z = z0-(L*.5 if k % 2 else 0); nn = np.cross(A3(0, 0, -1), ey)
+        while z < z1-.01:
+            a0, b0 = max(z, z0), min(z+L*m.r.uniform(.85, 1.15), z1); z = b0 if b0 > a0 else z+L
+            if b0-a0 > .05: concio(m, A3(A[0], A[1], b0), A3(0, 0, -1), ey, nn, b0-a0, h, m.r.uniform(-.03, .03), np.clip(tinta+m.r.uniform(-.09, .07), 0, 1), k=.05)
+
+def sole(m, c, n, r, tinta=.60, cella=0):
+    """Il sole antico scolpito in un tondo (è lo stesso della porta fuori). c centro, n verso chi guarda."""
+    n = unit(np.array(n, float)); su = A3(0, 1, 0) if abs(n[1]) < .9 else A3(0, 0, -1); ex = unit(np.cross(su, n)); ey = np.cross(n, ex); N = 14 if L1 else 28; a = np.linspace(0, 2*PI, N+1); D = lambda q, o: np.array(c)+np.outer(np.cos(a)*q, ex)+np.outer(np.sin(a)*q, ey)+n*o
+    m.grezzo(D(r, .07)[:-1], np.stack([(cella+.5+.47*np.cos(a[:-1]))/4, (2.5-.47*np.sin(a[:-1]))/4], -1), [[0, k, k+1] for k in range(1, N-1)], 'dettagli', tinta); m.rete(np.stack([D(r*1.10, -.08), D(r*1.10, .05), D(r, .08)]), np.stack([np.stack([a, 0*a+v], -1) for v in (0, .15, .22)])*.4, 'sasso', tinta*.8)
+
+def pilastro(m, x, z, r, alto, tinta=.45, disco=True, giro=0, luce=False):
+    """Pilastro ottagonale a tamburi, con zoccolo, collarino e capitello a gradoni."""
+    m.spingi(x, 0, z, giro); q = PI/8; T = lambda pr, ti, ta=False: m.tornio([(a*r/.92, b) for a, b in pr], 8, 'sasso', tinta=ti, giro=q, tappo=ta, uvs=(max(2, round(r*4)), .5))
+    m.blocco(-r*1.22, -.1, -r*1.22, r*1.22, .34, r*1.22, tinta=tinta-.04, smusso=.06); T([(1.12, .32), (1.14, .46), (1.02, .58), (.98, .70)], tinta)
+    n = max(2, int(round((alto-1.8)/1.05))); y = .70
+    for k in range(n): h = (alto-.70-.95)/n; d = m.r.uniform(-.02, .02); T([(.90+d, y), (.94+d, y+.05), (.94+d, y+h-.05), (.90+d, y+h)], np.clip(tinta+m.r.uniform(-.09, .09), 0, 1)); y += h
+    T([(.96, y), (1.06, y+.07), (.96, y+.14)], tinta+.05); T([(.94, y+.14), (1.0, y+.36), (1.24, y+.60)], tinta); m.blocco(-r*1.30, y+.58, -r*1.30, r*1.30, y+.96, r*1.30, tinta=tinta+.03, smusso=.05)
+    if disco and not L1: [sole(m, A3(np.sin(a), 0, np.cos(a))*r*.985+A3(0, 2.35, 0), (np.sin(a), 0, np.cos(a)), r*.36, .52) for a in (PI/2, -PI/2, 0, PI)]
+    m.togli()
+
+T5 = lambda q, n=5: np.stack([q*np.cos(np.linspace(0, 2*PI, n+1)[:-1]), q*np.sin(np.linspace(0, 2*PI, n+1)[:-1])], -1)
+def teschio(m, x, y, z, s=1., giro=0, tinta=.86):
+    """Teschio semplice ma leggibile: volta, zigomi, orbite scavate e scure, mascella."""
+    m.spingi(x, y, z, giro, s); a = np.linspace(-PI, PI, 8 if L1 else 13); b = np.linspace(-PI/2, PI/2, 5 if L1 else 8); A, B = np.meshgrid(a, b); X, Y, Z = np.cos(B)*np.sin(A), np.sin(B), np.cos(B)*np.cos(A); fr = np.clip(Z, 0, 1); basso = np.clip(-Y, 0, 1)
+    X = X*(.098-.026*basso*fr); Yy = .125+Y*.098-.030*basso*fr; Zz = Z*(.122-.020*basso); ti = np.full(A.shape, tinta)
+    for s1 in (-1, 1): d = np.hypot(A-s1*.36, (B+.16)*1.25); f = np.exp(-(d/.235)**4); Zz = Zz-.055*f; ti = ti-tinta*.92*f
+    d = np.hypot(A*1.6, B+.50); f = np.exp(-(d/.17)**4); Zz = Zz-.03*f; ti = ti-tinta*.8*f; m.rete(np.stack([X, Yy, Zz], -1), np.stack([A*.06, -B*.06], -1)+m.r.random(2), 'sasso', np.clip(ti, .0, 1))
+    if not L1: m.spazza([(-.062, .040, .020), (-.050, .012, .075), (0, .004, .098), (.050, .012, .075), (.062, .040, .020)], [(.012, -.012), (.012, .020), (-.010, .020), (-.010, -.012)], 'sasso', tinta=tinta*.9)
+    m.togli()
+def lungo(m, p, d, l, r=.020, tinta=.80):
+    """Osso lungo con le due teste."""
+    p, d = np.array(p, float), unit(np.array(d, float))*l/2
+    if L1: m.trave(p-d, p+d, r*2.2, r*2.2, strato='sasso', tinta=tinta) if False else m.spazza([p-d, p+d], T5(r*1.2, 3), 'sasso', tinta=tinta); return
+    m.spazza([p-d, p-d*.86, p-d*.6, p+d*.6, p+d*.86, p+d], T5(r), 'sasso', scala=[1.2, 1.75, .85, .85, 1.7, 1.1], tinta=tinta, uvs=(.5, .5))
+
+def loculo(m, o, giro, w, h, prof, seme, tipo):
+    """Nicchia nel muro: fondo scuro, mensola, ossa accatastate con i teschi davanti, qualche candela."""
+    r = np.random.default_rng(seme); m.spingi(*o, giro); R = lambda a, b, c, d, t: m.riquadro(a, b, c, d, strato='sasso', tinta=t)
+    R((0, 0, -prof), (w, 0, -prof), (w, h, -prof), (0, h, -prof), .10); R((0, 0, 0), (0, 0, -prof), (0, h, -prof), (0, h, 0), .18); R((w, 0, -prof), (w, 0, 0), (w, h, 0), (w, h, -prof), .18); R((0, 0, .0), (w, 0, .0), (w, 0, -prof), (0, 0, -prof), .30); R((0, h, -prof), (w, h, -prof), (w, h, 0), (0, h, 0), .10)
+    m.blocco(-.10, -.16, -.12, w+.10, .02, .10, tinta=.50, smusso=.03)
+    if tipo == 'ossa':
+        ni = int(w/.115)
+        for j in range(3 if not L1 else 2):
+            for i in range(ni if not L1 else ni//2): c = (.07+(i+.5*(j % 2))*(w-.12)/(ni if not L1 else ni//2), .05+j*.095, -.36+r.uniform(-.03, .03)); lungo(m, c, (r.uniform(-.08, .08), r.uniform(-.05, .05), 1), .56, .030, r.uniform(.55, .85))
+        for i in range(int(w/.24)): teschio(m, .14+i*.24+r.uniform(-.02, .02), .33 if not L1 else .24, -.20+r.uniform(-.05, .03), r.uniform(.95, 1.15), r.uniform(-24, 24), r.uniform(.70, .95))
+    elif tipo == 'teschi':
+        for j in range(3 if not L1 else 2):
+            for i in range(int(w/.225)-(j % 2)): teschio(m, .13+(i+.5*(j % 2))*.225, .02+j*.185, -.22-j*.03, r.uniform(.98, 1.12), r.uniform(-14, 14), r.uniform(.62, .95))
+    elif tipo == 'candele':
+        for i in range(5 if not L1 else 3):
+            x, z, a = r.uniform(.15, w-.15), r.uniform(-.45, -.12), r.uniform(.08, .26); m.tornio([(.05, 0), (.036, .02), (.033, a), (.02, a+.012)], 6, 'intonaco', (x, .02, z), .85); m.tornio([(.0, a+.02), (.016, a+.045), (.0, a+.10)], 5, 'dettagli', (x, .02, z), .9, cella=(1, 0), vento=.98, tappo=False)
+        teschio(m, w*.5, .02, -.36, 1.15, r.uniform(-20, 20), .9)
+    m.togli()
+
+def sarcofago(m, x, z, giro, seme, aperto=False):
+    r = np.random.default_rng(seme); m.spingi(x, 0, z, giro); m.blocco(-.78, -.05, -1.38, .78, .16, 1.38, tinta=.40, smusso=.05); m.blocco(-.62, .14, -1.22, .62, .80, 1.22, tinta=.44, smusso=.02, seg=.6)
+    if not L1:
+        for s in (-1, 1): [sole(m, (s*.62, .47, q), (s, 0, 0), .21, .56, cella=0) for q in (-.72, 0, .72)]; sole(m, (0, .47, s*1.22), (0, 0, s), .22, .56)
+    if aperto: m.riquadro((-.5, .79, 1.1), (.5, .79, 1.1), (.5, .79, -1.1), (-.5, .79, -1.1), strato='sasso', tinta=.02); m.spingi(.52, .80, .12, 14); m.trave((0, .06, -1.25), (0, .06, 1.25), 1.32, .20, strato='sasso', smusso=.3, tinta=.50); m.togli()
+    else:
+        m.trave((0, .90, -1.32), (0, .90, 1.32), 1.44, .22, strato='sasso', smusso=.3, tinta=.50)                       # coperchio con la figura distesa
+        m.tornio([(.0, -.02), (.26, .0), (.24, .14), (.12, .26), (0, .29)], 9, 'sasso', (0, 1.0, .10), .58, scala=(1.1, 3.0), tappo=False); m.tornio([(.14, 0), (.15, .10), (.10, .20), (0, .24)], 9, 'sasso', (0, 1.0, -.88), .60, tappo=False); m.trave((0, 1.24, -.55), (0, 1.20, .75), .07, .05, strato='sasso', tinta=.66); m.trave((-.17, 1.24, -.36), (.17, 1.24, -.36), .06, .05, strato='sasso', tinta=.66)
+    m.togli()
+
+def braciere(m, x, y, z, seme):
+    """Coppa di pietra su tre zampe, piena di brace."""
+    m.spingi(x, y, z); m.blocco(-.42, -.05, -.42, .42, .12, .42, tinta=.42, smusso=.05); m.tornio([(.17, .10), (.20, .18), (.12, .30), (.11, .55), (.20, .68), (.40, .78), (.52, .98), (.55, 1.06), (.47, 1.07), (.42, 1.0)], 10, 'sasso', tinta=.36, tappo=False); m.tornio([(.44, 1.0), (.30, 1.06), (0, 1.10)], 9, 'dettagli', tinta=.4, cella=(1, 2), vento=.70, tappo=False)
+    for k in range(5): a = k*1.257+seme; m.trave((np.sin(a)*.33, 1.02, np.cos(a)*.33), (-np.sin(a+.5)*.20, 1.16, -np.cos(a+.5)*.20), .09, .09, tinta=.06, smusso=.2)
+    m.togli()
+
+def macerie(m, x, z, q, seme, r0=.9, y=0.):
+    r = np.random.default_rng(seme)
+    for k in range(q if not L1 else q//2): a, d, s = r.uniform(0, 6.28), r0*r.random()**.6, r.uniform(.07, .26); pietrone(m, x+np.sin(a)*d, y+s*.25, z+np.cos(a)*d, s, seme*7+k, r.uniform(.30, .52), .75)
+
+def radice(m, x, y, z, l, seme):
+    """Radici che hanno sfondato la volta e pendono."""
+    if L1: return
+    r = np.random.default_rng(seme)
+    for k in range(4): d = r.uniform(-.35, .35, 2); L = l*r.uniform(.5, 1); V = [A3(x+d[0]*.3*t+.10*np.sin(t*7+k), y-L*t, z+d[1]*t+.08*np.cos(t*6+k*2)) for t in np.linspace(0, 1, 7)]; m.spazza(V, T5(.045), 'corteccia', scala=np.linspace(1.2, .15, 7), tinta=.40)
+
+def drappo(m, x, y, z, giro, w, l, seme, tinta=.40):
+    """Drappo funebre appeso a un'asta: pieghe morbide, fondo strappato a punte. Si vede dai due lati."""
+    r = np.random.default_rng(seme); m.spingi(x, y, z, giro); nx, ny = (7, 4) if L1 else (17, 12); t = np.linspace(-1, 1, nx); orlo = 1-.20*np.abs(np.sin(t*7+seme))*r.uniform(.4, 1, nx)-.10*np.abs(t); P, U = [], []
+    for k in range(ny): q = k/(ny-1); P.append(np.stack([t*w/2*(1-.06*q), -l*q*orlo, .06+.055*np.sin(t*8.5+q*1.2+seme)*(.35+.65*q)+.03*np.sin(q*5+seme)], -1)); U.append(np.stack([.02+.21*(t*.5+.5), .02+.44*q*orlo], -1))
+    P, U = np.array(P), np.array(U); ti = np.tile(tinta*(1-.45*np.linspace(0, 1, ny)[:, None]), (1, nx)); m.rete(P, U, 'stoffe', ti); m.rete(P-A3(0, 0, .012), U, 'stoffe', ti*.8, gira=True); m.trave((-w/2-.12, .03, .05), (w/2+.12, .03, .05), .08, .08, strato='sasso', tinta=.30, smusso=.3); m.togli()
+
+def custode_di_pietra(m, x, z, giro, alto=3.4):
+    """Statua del guardiano incappucciato con la spada piantata davanti: veglia nelle nicchie."""
+    m.spingi(x, 0, z, giro); m.blocco(-.85, 0, -.70, .85, .55, .70, tinta=.42, smusso=.07); k = alto/3.4; m.spingi(0, .53, 0, 0, k); a = np.linspace(0, 2*PI, 11 if L1 else 25)
+    pr = np.array([(.62, 0), (.60, .25), (.50, .9), (.44, 1.5), (.47, 1.95), (.50, 2.15), (.34, 2.36), (.17, 2.44)]); P = np.stack([np.stack([(q*(1+.055*np.sin(a*9)*(1-min(1, y/2.0))))*np.sin(a)*1.08, 0*a+y, (q*(1+.055*np.sin(a*9)*(1-min(1, y/2.0))))*np.cos(a)*.74], -1) for q, y in pr]); m.rete(P, np.stack(np.broadcast_arrays(a[None]*.3, -pr[:, 1:2]*.5), -1), 'sasso', .46)
+    pr = np.array([(.20, 2.36), (.29, 2.48), (.30, 2.66), (.27, 2.86), (.16, 3.02), (0, 3.08)]); q = np.exp(-(np.angle(np.exp(1j*a))/.55)**4); P = np.stack([np.stack([r*np.sin(a), 0*a+y, r*np.cos(a)*1.05-q*(.16 if 2.44 < y < 2.9 else 0)], -1) for r, y in pr]); ti = np.stack([.48-.44*q*(1 if 2.44 < y < 2.9 else 0) for r, y in pr]); m.rete(P, np.stack(np.broadcast_arrays(a[None]*.2, -pr[:, 1:2]*.5), -1), 'sasso', ti)
+    for s in (-1, 1): m.spazza([(s*.46, 2.12, .02), (s*.60, 1.72, .16), (s*.44, 1.44, .44), (s*.10, 1.40, .60)], T5(.135, 6), 'sasso', scala=[1.15, 1.1, .95, .7], tinta=.50)
+    m.trave((0, .02, .62), (0, 1.36, .62), .17, .055, su=(1, 0, 0), strato='sasso', tinta=.62, smusso=.4); m.trave((-.30, 1.36, .62), (.30, 1.36, .62), .09, .09, strato='sasso', tinta=.56, smusso=.3); m.trave((0, 1.36, .62), (0, 1.72, .62), .08, .08, strato='sasso', tinta=.5, smusso=.3); m.togli(); m.togli()
+
+def varco(m, z, alto, verso, r=2.0, y=2.0, prof=.9):
+    """Portale tra una sala e un passaggio: stipiti, arco e sole in chiave. verso = +1 se la sala sta a sud."""
+    for s in (-1, 1):
+        for k, h in enumerate((.75, .65, .72)): yy = (0, .75, 1.40)[k]; m.blocco(s*2.38-.42, yy-.02 if k else -.1, z-prof/2-.05*(k % 2), s*2.38+.42, yy+h-.02, z+prof/2+.05*(k % 2), tinta=m.var(.07), smusso=.05)
+    arco(m, (0, z), (1, 0), r, y, prof, .55, .48); sole(m, (0, y+r+.30, z+verso*prof*.56), (0, 0, verso), .42, .62)
+
+# ---------------------------------------------------------------- le sale
+def cripta_scala():
+    m = nuova(201)
+    for i in range(9): y = 3-.36*i-.10*i*0; z1 = 48.6-i*1.0; h = max(.0, min(3, (z1-.6-39.2)*.36)); [m.blocco(-3+k*1.5+.01, -1, z1-1.02, -3+(k+1)*1.5-.01, h+m.r.uniform(-.015, .01), z1, 'sasso', tinta=m.var(.09), smusso=.05) for k in range(4)]
+    pavimento(m, -3, 3, 38, 39.7); muro(m, (-3, 50), (-3, 38), 0, 5.2, scuro=.10)
+    muro(m, (3, 38), (3, 50), 0, 5.2, scuro=.10); volta(m, -3, 3, 38, 50, 5.1, 1.6); muro(m, (3, 48.6), (-3, 48.6), 0, 6.8, tinta=.36)
+    for s in (-1, 1): m.blocco(s*1.55-.32, 2.6, 48.2, s*1.55+.32, 5.4, 48.7, tinta=.48, smusso=.05); m.riquadro((s*.02 if s < 0 else 1.25, 3, 48.42), (-1.25 if s < 0 else .02, 3, 48.42), (-1.25 if s < 0 else .02, 5.2, 48.42), (s*.02 if s < 0 else 1.25, 5.2, 48.42), strato='sasso', tinta=.22)
+    m.blocco(-2, 5.3, 48.1, 2, 5.8, 48.75, tinta=.46, smusso=.06); sole(m, (0, 6.1, 48.5), (0, 0, -1), .5, .6)
+    for s in (-1, 1):
+        for i, z in enumerate((45.6, 42.4)): loculo(m, (s*2.99, (z-39.2)*.36+1.25, z+s*.6), 90*(-1 if s > 0 else 1), 1.2, .62, .5, 300+i+10*s, ('candele', 'teschi')[i])
+    macerie(m, -2.3, 39.4, 7, 21, .6); radice(m, 1.2, 6.6, 42, 2.0, 5); return m
+def cripta_ossari():
+    m = nuova(202); H = 4.5; tipi = ('ossa', 'teschi', 'ossa', 'candele'); B = []; W = 26.
+    posti = [(i*2.35+1.15+(i//3)*.75, i) for i in range(9)]
+    for i0, y in ((0, .95), (1, 2.35)): B += [(x, x+1.75, y, y+.95) for x, i in posti]
+    muro(m, (-12, 38), (-12, 12), 0, 6.65, corso=.475, buchi=B, scuro=.12); muro(m, (12, 12), (12, 38), 0, 6.65, corso=.475, buchi=B, scuro=.12)
+    for riga, y in ((0, .95), (1, 2.375)):
+        for x, i in posti: loculo(m, (-11.99, y, 38-x), 90, 1.75, .95, .62, 400+i+20*riga, tipi[(i*3+riga*2+i//2) % 4]); loculo(m, (11.99, y, 12+x), -90, 1.75, .95, .62, 440+i+20*riga, tipi[(i*3+riga+1) % 4])
+    muro(m, (-2.8, 38), (-12, 38), 0, 5.0); muro(m, (12, 38), (2.8, 38), 0, 5.0); muro(m, (-12, 12), (-2.8, 12), 0, 5.0); muro(m, (2.8, 12), (12, 12), 0, 5.0)
+    muro(m, (2.8, 38), (-2.8, 38), 4.3, 5.0, tinta=.36); muro(m, (-2.8, 12), (2.8, 12), 4.3, 5.0, tinta=.36)
+    for a, b in (((12, 38), (-12, 38)), ((-12, 12), (12, 12))): muro(m, a, b, H+.5, 8.0, tinta=.38)
+    varco(m, 11.9, 4.4, 1); varco(m, 38.1, 4.4, -1)
+    pavimento(m, -12, 12, 12, 38)
+    for x in (-6, 6):
+        for z in (33, 25, 17): pilastro(m, x, z, .85, H)
+        for z0, z1 in ((33, 25), (25, 17)): arco(m, (x, (z0+z1)/2), (0, 1), 3.05, H-1.35, 1.05, .5, .47, 15); timpano(m, (x, (z0+z1)/2), (0, 1), 3.5, H-1.35, 6.5, 4, .95)
+        for z, zz in ((35.5, 38), (14.5, 12)): m.blocco(x-.5, H-.02, min(z-1.7, zz), x+.5, 6.5, max(z+1.7, zz), tinta=.42, smusso=.04)
+        for z in (33, 25, 17): m.blocco(min(x*2, x), H-.02, z-.42, max(x*2, x), H+.42, z+.42, tinta=.44, smusso=.05)
+        X0, X1 = (-12, -6.4) if x < 0 else (6.4, 12)
+        for k in range(9): z0 = 12+26*k/9; m.riquadro((X0, 6.42, z0), (X1, 6.42, z0), (X1, 6.42, z0+26/9), (X0, 6.42, z0+26/9), strato='pietra', tinta=.30+m.r.uniform(-.05, .05), seg=(2, 3))
+    volta(m, -6.4, 6.4, 12, 38, H+.9, 2.3)
+    for z in (33, 25, 17):                                                                              # costoloni della volta
+        a = np.linspace(0, PI, 7 if L1 else 13); V = [A3(-6.0*np.cos(q), H+.75+2.25*np.sin(q), z) for q in a]; m.spazza(V, [(-.38, -.12), (.38, -.12), (.38, .30), (-.38, .30)], 'sasso', tinta=.45, uvs=(.5, .5), tappi=False, su=(0, 0, 1)) if False else [m.trave(V[i], V[i+1], .76, .42, su=unit(A3(0, H, z)-V[i]), strato='sasso', smusso=.12, tinta=m.var(.06), passo=9) for i in range(len(V)-1)]
+    for i, (x, z) in enumerate(((-9.2, 29), (9.2, 29), (-9.2, 21), (9.2, 21))): sarcofago(m, x, z, 0, 60+i, i in (1, 2))
+    for i, (x, z) in enumerate(((-4.1, 33), (4.1, 33), (-4.1, 17), (4.1, 17), (-9.4, 25), (9.4, 25))): braciere(m, x, 0, z, i)
+    for i, (x, z, q) in enumerate(((-4.6, 28.6, 9), (3.4, 35.6, 8), (4.7, 20.6, 10), (-3.8, 14.2, 9), (10.9, 23.4, 8), (-10.9, 26.8, 6))): macerie(m, x, z, q, 80+i, 1.0)
+    r = np.random.default_rng(9)
+    for k in range(26 if not L1 else 8):
+        x, z = r.choice([-1, 1])*r.uniform(3.6, 11), r.uniform(13, 37); (teschio(m, x, .0, z, 1.05, r.uniform(0, 360), r.uniform(.6, .9)) if k % 3 == 0 else lungo(m, (x, .035, z), (r.uniform(-1, 1), .02, r.uniform(-1, 1)), r.uniform(.3, .48), .024, r.uniform(.55, .85)))
+    radice(m, -2.5, 7.4, 29, 1.7, 3); radice(m, 3.2, 7.3, 19, 1.5, 4); return m
+def passaggio(m, z0, z1):
+    muro(m, (-2.4, z1), (-2.4, z0), 0, 3.0, scuro=.08); muro(m, (2.4, z0), (2.4, z1), 0, 3.0, scuro=.08); volta(m, -2.4, 2.4, z0, z1, 2.95, 1.35, spicchi=7); pavimento(m, -2.4, 2.4, z0, z1)
+def cripta_passaggi():
+    m = nuova(203); passaggio(m, 6.2, 12); passaggio(m, -21, -14.6); macerie(m, -1.8, 9.2, 6, 31, .5); macerie(m, 1.9, -18, 6, 32, .5); return m
+def cripta_custode():
+    m = nuova(204); C = A3(0, 0, -4); R = 11.; H = 5.0; n = 32; P = [C+A3(np.sin(k/n*2*PI)*R, 0, np.cos(k/n*2*PI)*R) for k in range(n+1)]; nic = (4, 12, 20, 28)
+    for k in range(n):
+        a, b = P[k], P[k+1]; mid = (a+b)/2                                                                # si gira guardando dentro: b a sinistra
+        if abs(mid[0]) < 2.2: muro(m, (b[0], b[2]), (a[0], a[2]), 4.3, H+.3, tinta=.38); continue
+        if k in [q-1 for q in nic]+list(nic): muro(m, (b[0], b[2]), (a[0], a[2]), 4.35, H+.3, tinta=.38); continue
+        muro(m, (b[0], b[2]), (a[0], a[2]), 0, H+.3, corso=.6, scuro=.12)
+    for q in nic:                                                                                         # quattro nicchie con i guardiani di pietra
+        a = q/n*2*PI; d = A3(np.sin(a), 0, np.cos(a)); t = A3(np.cos(a), 0, -np.sin(a)); w = 2*R*np.sin(PI/n)*1.0; A, B = C+d*R*.985-t*w, C+d*R*.985+t*w; A2, B2 = A+d*1.5, B+d*1.5
+        muro(m, (B2[0], B2[2]), (A2[0], A2[2]), 0, 4.5, tinta=.26); muro(m, (B[0], B[2]), (B2[0], B2[2]), 0, 4.5, tinta=.30); muro(m, (A2[0], A2[2]), (A[0], A[2]), 0, 4.5, tinta=.30); g = np.degrees(a)+180; m.riquadro(A2+A3(0, 4.4, 0), B2+A3(0, 4.4, 0), B+A3(0, 4.4, 0), A+A3(0, 4.4, 0), strato='sasso', tinta=.15); m.riquadro(A+A3(0, .01, 0), B+A3(0, .01, 0), B2+A3(0, .01, 0), A2+A3(0, .01, 0), strato='sasso', tinta=.3)
+        custode_di_pietra(m, *(C+d*(R+.55))[[0, 2]], g, 3.3); arco(m, (C+d*R*.985)[[0, 2]], (t[0], t[2]), w*.96, 2.35, .7, .42, .48, 11)
+    for k in range(8):                                                                                    # mezze colonne e costoloni che salgono all'occhio
+        a = (k+.5)/8*2*PI; d = A3(np.sin(a), 0, np.cos(a)); c = C+d*(R-.25); pilastro(m, c[0], c[2], .52, H+.2, .46, False, np.degrees(a)); V = [C+d*(R-.45)*np.cos(t)+A3(0, H+.2+4.1*np.sin(t), 0) for t in np.linspace(0, 1.36, 5 if L1 else 9)]
+        [m.trave(V[i], V[i+1], .52, .40, su=unit(C+A3(0, H, 0)-V[i]), strato='sasso', smusso=.15, tinta=m.var(.06), passo=9) for i in range(len(V)-1)]
+    ng, nh = (16, 4) if L1 else (32, 8)                                                                   # cupola a conci, aperta in cima
+    for j in range(nh):
+        t0, t1 = 1.36*j/nh, 1.36*(j+1)/nh
+        for i in range(ng):
+            a0, a1 = (i+.5*(j % 2))/ng*2*PI, (i+1+.5*(j % 2))/ng*2*PI; q = lambda a, t: C+A3(np.sin(a), 0, np.cos(a))*R*np.cos(t)+A3(0, H+.25+4.25*np.sin(t), 0); A, B, D, E = q(a1, t0), q(a0, t0), q(a0, t1), q(a1, t1); ce = (A+B+D+E)/4; nn = unit(C+A3(0, H, 0)-ce)*m.r.uniform(-.03, .03); K = .96 if not L1 else 1; m.riquadro(*[ce+(p-ce)*K+nn for p in (A, B, D, E)], strato='sasso', tinta=np.clip(.33+m.r.uniform(-.09, .08), 0, 1)); L1 or m.riquadro(*[ce+(p-ce)*1.02-unit(C+A3(0, H, 0)-ce)*.07 for p in (A, B, D, E)], strato='sasso', tinta=.05)
+    r1 = R*np.cos(1.36); m.tornio([(r1+.35, H+4.38), (r1-.05, H+4.30), (r1-.05, H+4.9), (r1-.02, H+6.6)], 12 if L1 else 24, 'sasso', C, .5, (8, .5), tappo=False)
+    dentro = lambda x, z, a, b: np.hypot(x, z+4) < R+.9; pavimento(m, -11.5, 11.5, -15.5, 7.5, dentro=dentro, tinta=.40)
+    m.tornio([(5.3, .0), (5.3, .055), (4.85, .06), (4.85, .0)], 24 if L1 else 48, 'sasso', C, .56, (24, .5), tappo=False); m.tornio([(2.0, .0), (2.0, .055), (1.7, .06), (1.7, .0)], 16 if L1 else 32, 'sasso', C, .56, (10, .5), tappo=False)
+    varco(m, 6.75, 4.4, -1); varco(m, -14.7, 4.4, 1)
+    for i, (x, z) in enumerate(((-7, 2.6), (7, 2.6), (-7, -10.6), (7, -10.6))): braciere(m, x, 0, z, i+4)
+    for i, (x, z, q) in enumerate(((-9.4, -4.6, 8), (8.6, -1.6, 7), (3.6, 5.2, 6), (-3.4, -13.2, 7))): macerie(m, x, z, q, 120+i, .8)
+    radice(m, .9, H+5.2, -4.8, 2.6, 7); radice(m, -1.2, H+5.2, -3.4, 2.0, 8); return m
+def cripta_trono():
+    m = nuova(205); H = 8.6; X = 15.; Z0, Z1 = -53., -21.
+    Q = 8.6/11; bl = [(a, a+2.2, k*Q, (k+1)*Q) for a in (4.2, 12.0, 19.6) for k in (1, 3)]
+    muro(m, (-X, Z1), (-X, Z0), 0, H, corso=.80, lungo=1.7, buchi=bl, scuro=.14); muro(m, (X, Z0), (X, Z1), 0, H, corso=.80, lungo=1.7, buchi=[(32-b, 32-a, u, v) for a, b, u, v in bl], scuro=.14)
+    for i, (a, b, u, v) in enumerate(bl): loculo(m, (-X+.01, u, Z1-a), 90, 2.2, Q, .62, 500+i, ('teschi', 'ossa', 'candele')[i % 3]); loculo(m, (X-.01, u, Z1-b), -90, 2.2, Q, .62, 520+i, ('ossa', 'teschi', 'candele')[i % 3])
+    muro(m, (X, Z1), (2.8, Z1), 0, H, corso=.8, lungo=1.7); muro(m, (-2.8, Z1), (-X, Z1), 0, H, corso=.8, lungo=1.7); muro(m, (2.8, Z1), (-2.8, Z1), 4.4, H, corso=.8); muro(m, (-X, Z0), (X, Z0), 0, H, corso=.8, lungo=1.7, scuro=.10)
+    muro(m, (X, Z1), (-X, Z1), H, 14, corso=.9, lungo=2, tinta=.32); muro(m, (-X, Z0), (X, Z0), H, 14, corso=.9, lungo=2, tinta=.32); varco(m, -21.1, 4.4, -1)
+    pavimento(m, -X, X, Z0, Z1, passo=1.9)
+    for s in (-1, 1):
+        x = s*8.6
+        for z in (-28.5, -36, -43.5): pilastro(m, x, z, 1.25, 7.4, .46)
+        for z0, z1 in ((-28.5, -36), (-36, -43.5)): arco(m, (x, (z0+z1)/2), (0, 1), 2.5, 7.35, 1.5, .55, .48, 15); timpano(m, (x, (z0+z1)/2), (0, 1), 3.0, 7.35, 11.0, 3.75, 1.35)
+        for z, zz in ((-24.75, Z1), (-48.25, Z0)): arco(m, (x, z), (0, 1), 2.5, 7.35, 1.5, .55, .48, 15); timpano(m, (x, z), (0, 1), 3.0, 7.35, 11.0, 3.75 if zz == Z1 else 4.75, 1.35)
+        for z in (-28.5, -36, -43.5): arco(m, (s*11.9, z), (1, 0), 2.6, 7.35, 1.1, .5, .46, 11)
+        X0, X1 = (-X, -7.9) if s < 0 else (7.9, X)
+        for k in range(10): z0 = Z0+3.2*k; m.riquadro((X0, 10.4, z0), (X1, 10.4, z0), (X1, 10.4, z0+3.2), (X0, 10.4, z0+3.2), strato='pietra', tinta=.24+m.r.uniform(-.04, .04), seg=(1, 2))
+        muro(m, (s*X, Z1) if s < 0 else (s*X, Z0), (s*X, Z0) if s < 0 else (s*X, Z1), H, 10.5, corso=.95, lungo=2.2, tinta=.28)
+    volta(m, -7.95, 7.95, Z0, Z1, 10.9, 2.9, lungo=2.2, spicchi=13)
+    for z in (-28.5, -36, -43.5):
+        a = np.linspace(0, PI, 7 if L1 else 15); V = [A3(-7.6*np.cos(q), 10.7+2.8*np.sin(q), z) for q in a]; [m.trave(V[i], V[i+1], 1.0, .55, su=unit(A3(0, 10, z)-V[i]), strato='sasso', smusso=.12, tinta=m.var(.06), passo=9) for i in range(len(V)-1)]
+    c = A3(0, 0, -49.2)                                                                                   # il rialzo: quattro gradini ovali
+    for i in range(4): r = 8.3-.62*i; h = .30*(i+1); m.tornio([(r+.03, h-.34), (r+.02, h-.06), (r-.04, h), (r-.75, h+.004)], 20 if L1 else 48, 'sasso', c, .44+.03*i, (26, .5), scala=(1/.82, 1), tappo=False)
+    m.tornio([(5.8, 1.2), (3, 1.203), (0, 1.205)], 20 if L1 else 48, 'lastre', c, .48, (9, .33), scala=(1/.82, 1), tappo=False)
+    # trono: schienale a guglie con il sole nero, braccioli massicci
+    m.spingi(0, 1.2, -50.0); m.blocco(-1.9, -.05, -1.0, 1.9, .34, 1.5, tinta=.40, smusso=.07); m.blocco(-1.15, .32, -.75, 1.15, .98, .85, tinta=.44, smusso=.06)
+    for s in (-1, 1): m.blocco(s*1.42-.34, .32, -.8, s*1.42+.34, 1.62, .95, tinta=.48, smusso=.07); m.tornio([(.30, 0), (.34, .10), (.22, .24), (0, .32)], 8, 'sasso', (s*1.42, 1.60, .62), .56); teschio(m, s*1.42, 1.60, .60, 1.9, 0, .8); m.trave((s*1.42, .3, -.9), (s*1.42, 5.2, -.95), .62, .55, strato='sasso', smusso=.2, tinta=.46); m.tornio([(.40, 0), (.42, .16), (.24, .5), (.08, 1.5), (0, 1.7)], 6, 'sasso', (s*1.42, 5.15, -.95), .5); m.trave((s*2.05, .3, -1.0), (s*2.05, 3.6, -1.0), .5, .45, strato='sasso', smusso=.2, tinta=.42); m.tornio([(.32, 0), (.34, .12), (.18, .4), (0, 1.2)], 6, 'sasso', (s*2.05, 3.55, -1.0), .48)
+    m.blocco(-1.2, .9, -1.15, 1.2, 4.9, -.72, tinta=.42, smusso=.08); sole(m, (0, 4.0, -.70), (0, 0, 1), .92, .66); m.trave((-1.7, 5.05, -.95), (1.7, 5.05, -.95), .55, .5, strato='sasso', smusso=.2, tinta=.48); m.tornio([(.5, 0), (.52, .2), (.3, .6), (.1, 2.1), (0, 2.3)], 8, 'sasso', (0, 5.25, -.95), .52); m.riquadro((-.95, .99, .8), (.95, .99, .8), (.95, .99, -.7), (-.95, .99, -.7), strato='stoffe', uv=(.02, .02, .22, .22), tinta=.30); m.togli()
+    for i, (x, y, z) in enumerate(((-5, 0, -23.6), (5, 0, -23.6), (-5, 0, -34.5), (5, 0, -34.5), (-6.2, 1.2, -46.6), (6.2, 1.2, -46.6))): braciere(m, x, y, z, i+9)
+    for i, (x, z) in enumerate(((-11.9, -32.2), (11.9, -32.2), (-11.9, -39.8), (11.9, -39.8))): sarcofago(m, x, z, 0, 70+i, i == 3)
+    for s in (-1, 1): custode_di_pietra(m, s*11.4, -51.2, 0, 4.6)
+    for i, (x, z, q) in enumerate(((-6.4, -30, 9), (10.8, -25, 9), (6.2, -40.6, 8), (-13.4, -46, 10), (13.2, -36, 7), (2.8, -26.4, 5))): macerie(m, x, z, q, 150+i, 1.1)
+    r = np.random.default_rng(19)
+    for k in range(20 if not L1 else 6): x, z = r.choice([-1, 1])*r.uniform(5.6, 14), r.uniform(-46, -22.5); (teschio(m, x, 0, z, 1.05, r.uniform(0, 360), r.uniform(.6, .9)) if k % 3 == 0 else lungo(m, (x, .035, z), (r.uniform(-1, 1), .02, r.uniform(-1, 1)), r.uniform(.3, .48), .024, r.uniform(.55, .85)))
+    for s in (-1, 1):
+        for i, z in enumerate((-28.5, -36, -43.5)): drappo(m, s*7.42, 6.7, z, -90*s, 1.05, 3.1+.3*(i % 2), 30+i+7*s)
+        drappo(m, s*4.3, 7.9, Z0+.06, 0, 1.7, 5.2, 41+s)
+    radice(m, -4, 13.2, -32, 2.6, 13); radice(m, 5, 13, -40, 2.2, 14); return m
+
+TUTTE = dict(cripta_scala=cripta_scala, cripta_ossari=cripta_ossari, cripta_passaggi=cripta_passaggi, cripta_custode=cripta_custode, cripta_trono=cripta_trono)
+if __name__ == '__main__':
+    import bpy; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; f = []
+    for n in SOLO or TUTTE: f.append(in_blender(TUTTE[n](), n, ao_dist=1.9, campioni=8 if L1 else 24, suolo=False, minimo=.10))
+    esporta(f, sys.argv[1])

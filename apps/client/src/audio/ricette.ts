@@ -173,20 +173,25 @@ r('letto_villaggio', 1, 3, 0.3, (c) => { // brusio di voci lontane senza parole,
   for (let i = 0; i < 7; i++) metti(s, modi(0.2, serie(c.tra(180, 420), 'legno', 0.03), c), c.numero() * 11.6, c.tra(0.05, 0.13));
   return metti(filtro(coda(s, 0, 0.5), 'basso', 1700, 0.7).slice(0, s.length), filtro(rumore(12, c), 'banda', 420, 0.6), 0, 0.06); }, { anello: 1.5 });
 r('letto_grilli', 1, 4, 0.2, (c) => crea(8, (t) => { let y = 0; for (let k = 0; k < 3; k++) { const p = (t * (1.05 + k * 0.13) + k * 0.37) % 1; if (p < 0.42) y += Math.sin(P2 * (3900 + k * 370) * t) * Math.max(0, Math.sin(p / 0.42 * Math.PI)) * Math.max(0, Math.sin(P2 * 29 * p)) ** 2 * (0.5 - k * 0.1); } return y + (c.numero() - 0.5) * 0.015; }), { anello: 0.6 });
+r('letto_pioggia', 1, 4, 0.3, (c) => { const s = filtro(rumore(8, c), 'banda', 3200, 0.5); metti(s, filtro(rumore(8, c), 'banda', 900, 0.6), 0, 0.35); for (let i = 0; i < 160; i++) metti(s, tonfo(0.03, c.tra(900, 2600), c.tra(700, 1800), 0.004, 0.01), c.numero() * 7.9, c.tra(0.05, 0.25)); return s; }, { anello: 1 });
+r('tuono', 3, 4, 0.7, (c, v) => coda(insieme(3.2, [boato(c, 3, 1.1, 60 + v * 14), 1.2], [modula(filtro(rumore(3, c), 'basso', (t) => 900 * Math.exp(-t * 0.9) + 90, 0.7), (t) => Math.exp(-t * 0.8) * (0.6 + 0.4 * Math.sin(t * 9 + v))), 1]), 0.9, 0.5), { portata: 400 });
 r('uccello', 6, 4, 0.22, (c, v) => { const s = vuoto(1.3), base = [2500, 3300, 2900, 4100, 2200, 3600][v % 6], n = c.intero(3, 7); let t = 0.02; for (let i = 0; i < n; i++) { const d = c.tra(0.05, 0.13), su = c.tra(-0.3, 0.45), f = base * c.tra(0.85, 1.2); let fa = 0; metti(s, inviluppo(crea(d, (x) => { fa += (P2 * f * (1 + su * (x / d) + 0.05 * Math.sin(x * 260))) / 32000; return Math.sin(fa) + 0.12 * Math.sin(2 * fa); }), [[0, 0], [d * 0.25, 1], [d, 0]]), t, c.tra(0.5, 1)); t += d + c.tra(0.02, 0.1); } return coda(s, 0.5, 0.35); }, { portata: 60 });
 r('corvo', 3, 4, 0.3, (c) => { const s = vuoto(1); for (let i = 0; i < 2; i++) metti(s, gola(0.3, c, { f: (t) => 330 + 60 * Math.sin(t * 10), formanti: [[1100, 3, 1], [1800, 4, 0.8], [3100, 4, 0.3]], rauco: 0.75, soffio: 0.4, punti: [[0, 0], [0.05, 1], [0.3, 0]] }), i * 0.42, 1 - i * 0.2); return coda(s, 0.7, 0.4); }, { portata: 80 });
 r('gallina', 3, 4, 0.22, (c) => { const s = vuoto(1.1); let t = 0; for (let i = 0; i < 4; i++) { metti(s, gola(0.1, c, { f: (x) => 420 + 1700 * x, formanti: [[1100, 3, 1], [2500, 4, 0.5]], rauco: 0.3, soffio: 0.2, punti: [[0, 0], [0.02, 1], [0.1, 0]] }), t, 0.7); t += c.tra(0.13, 0.28); } return s; }, { portata: 35 });
 r('ramo', 3, 4, 0.25, (c) => insieme(0.5, [modi(0.2, serie(520 * c.tra(0.8, 1.2), 'legno', 0.02), c), 1], [soffio(0.35, c, 3400, 0.7, [[0, 0], [0.08, 1], [0.35, 0]]), 0.4, 0.05]));
 r('stoffa', 3, 4, 0.22, (c) => modula(soffio(0.8, c, 900, 0.8, [[0, 0], [0.2, 1], [0.8, 0]]), (t) => 0.4 + 0.6 * Math.abs(Math.sin(t * P2 * 6.5 + Math.sin(t * 9)))));
 
-// ------------------------------------------------------------ strumenti della musica (una nota ogni tanto, il resto si intona)
+// ------------------------------------------------------------ strumenti della musica (una nota ogni tanto, il resto si intona). Le altezze sono quelle delle registrazioni (tools/suoni/ricette.mjs, pacco musica); il calcolo resta di riserva se il file non arriva
 export const STRUMENTI: Record<string, { note: number[]; fai(f: number, c: Caso): Suono }> = {
-  cetra: { note: [-19, -10, -2, 5, 12, 19], fai: (f, c) => insieme(2.8, [corda(f, 2.8, c, { luce: 0.62, tenuta: 0.9985, pizzico: 0.13 }), 1], [corda(f * 1.002, 2.8, c, { luce: 0.4, tenuta: 0.998, pizzico: 0.3 }), 0.5], [soffio(0.012, c, 3000, 0.8, [[0, 1], [0.012, 0]]), 0.12]) },
-  liuto: { note: [-31, -24, -17], fai: (f, c) => insieme(2.4, [corda(f, 2.4, c, { luce: 0.3, tenuta: 0.998, pizzico: 0.25 }), 1], [tonfo(0.15, f * 2, f, 0.04), 0.25], [modi(0.2, serie(190, 'legno', 0.03), c), 0.12]) },
-  flauto: { note: [-7, 2, 9, 17], fai: (f, c) => flauto(f, 3.2, c) },
-  archi: { note: [-31, -22, -14, -7, 2], fai: (f, c) => archi(f, 5.5, c, 4.5) },
-  voci: { note: [-26, -19], fai: (f, c) => { const s = vuoto(5); for (let i = 0; i < 3; i++) metti(s, gola(5, c, { f: (t) => f * (1 + [-0.004, 0.001, 0.005][i] + 0.004 * Math.sin(t * 29 + i)), formanti: [[430, 5, 1], [820, 7, 0.5], [2500, 8, 0.08]], rauco: 0.04, soffio: 0.06, punti: [[0, 0], [0.7, 1], [4, 0.9], [5, 0]] }), 0, 0.5); return s; } },
-  campana: { note: [-7, 5], fai: (f, c) => modi(3.5, serie(f, 'campana', 0.9, 0.7), c) },
+  cetra: { note: [-21, -14, -7, 0, 7, 14], fai: (f, c) => insieme(2.8, [corda(f, 2.8, c, { luce: 0.62, tenuta: 0.9985, pizzico: 0.13 }), 1], [corda(f * 1.002, 2.8, c, { luce: 0.4, tenuta: 0.998, pizzico: 0.3 }), 0.5], [soffio(0.012, c, 3000, 0.8, [[0, 1], [0.012, 0]]), 0.12]) },
+  liuto: { note: [-28, -17, -14], fai: (f, c) => insieme(2.4, [corda(f, 2.4, c, { luce: 0.3, tenuta: 0.998, pizzico: 0.25 }), 1], [tonfo(0.15, f * 2, f, 0.04), 0.25], [modi(0.2, serie(190, 'legno', 0.03), c), 0.12]) },
+  flauto: { note: [-5, 3, 7, 15], fai: (f, c) => flauto(f, 3.2, c) },
+  /** flauto di bambù basso, per la notte e la Cripta */ bambu: { note: [-14], fai: (f, c) => flauto(f, 3.2, c) },
+  /** violino a due corde */ erhu: { note: [-7, -1, 5, 11, 17], fai: (f, c) => archi(f, 4, c, 6) },
+  arpa: { note: [-7, 7, 17], fai: (f, c) => corda(f, 2.8, c, { luce: 0.45, tenuta: 0.9985, pizzico: 0.4 }) },
+  archi: { note: [-33, -26, -19, -9, -2, 5], fai: (f, c) => archi(f, 5.5, c, 4.5) },
+  voci: { note: [-23, -18], fai: (f, c) => { const s = vuoto(5); for (let i = 0; i < 3; i++) metti(s, gola(5, c, { f: (t) => f * (1 + [-0.004, 0.001, 0.005][i] + 0.004 * Math.sin(t * 29 + i)), formanti: [[430, 5, 1], [820, 7, 0.5], [2500, 8, 0.08]], rauco: 0.04, soffio: 0.06, punti: [[0, 0], [0.7, 1], [4, 0.9], [5, 0]] }), 0, 0.5); return s; } },
+  campana: { note: [-2], fai: (f, c) => modi(3.5, serie(f, 'campana', 0.9, 0.7), c) },
 };
 export const PERCUSSIONI: Record<string, (c: Caso) => Suono> = {
   tamburone: (c) => insieme(1.3, [tonfo(1.2, 118, 52, 0.28, 0.04), 1], [modi(0.6, [[96, 0.12, 0.4], [151, 0.08, 0.3], [210, 0.05, 0.2]], c), 0.5], [soffio(0.04, c, 1400, 0.7, [[0, 1], [0.04, 0]]), 0.4]),

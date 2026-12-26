@@ -96,7 +96,7 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
     const b = dispensa.get(id)?.filter(Boolean); if (!b?.length) return;
     const f = ctx.createBufferSource(); f.buffer = b[Math.floor(caso() * b.length)]; f.playbackRate.value = tono;
     const g = ctx.createGain(), l = ctx.createStereoPanner(); l.pan.value = x.lato ?? 0;
-    const dur = x.semi === undefined ? 9 : x.dur * secBattito, molle = ['flauto', 'archi', 'voci'].includes(x.con) ? 0.09 : 0.2, fine = Math.min(t + dur + molle * 5, t + f.buffer.duration / tono);
+    const dur = x.semi === undefined ? 9 : x.dur * secBattito, molle = ['flauto', 'archi', 'voci', 'erhu', 'bambu'].includes(x.con) ? 0.09 : 0.2, fine = Math.min(t + dur + molle * 5, t + f.buffer.duration / tono);
     g.gain.setValueAtTime(x.vol, t); if (t + dur < fine) g.gain.setTargetAtTime(0, t + dur, molle);
     f.connect(g).connect(l).connect(strati[x.strato]); f.start(t); f.stop(fine);
     const v = { f, g, fine }; suonando.add(v); f.onended = () => { suonando.delete(v); f.disconnect(); g.disconnect(); l.disconnect(); };

@@ -48,6 +48,7 @@ export interface Audio3D {
   /** suoni che nascono dalle animazioni: 'passo_terra', 'passo_erba', 'fendente', 'schivata'... */
   suona(id: string, dove?: { x: number; y: number; z: number }, volume?: number): void;
   ambiente(id: string): void;
+  /** ora e tempo che fa: quanto è notte e quanto piove (0..1), e se in questo momento tuona */ cielo?(notte: number, pioggia: number, tuono: boolean): void;
   /** suono continuo fermo in un punto (forgia, ruscello): ritorna come fermarlo */
   punto?(id: string, dove: { x: number; y: number; z: number }, volume?: number): () => void;
   aggiorna(dt: number, orecchio: { x: number; y: number; z: number; dir: number }, inCombattimento: boolean): void;

@@ -16,7 +16,8 @@ const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; 
   // rari: suono, volume, metri di distanza massima
   borgo: { brano: 'borgo', letti: [['letto_vento', 0.45], ['letto_villaggio', 0.9]], rari: [['uccello', 1, 25], ['uccello', 0.8, 30], ['gallina', 1, 18], ['stoffa', 1, 10], ['ramo', 0.6, 14]] },
   valle: { brano: 'valle', letti: [['letto_vento', 1]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['corvo', 0.8, 50], ['ramo', 0.8, 18], ['lupo_ululato', 0.35, 90]] },
-  notte: { brano: 'valle', letti: [['letto_vento', 0.7], ['letto_grilli', 1]], rari: [['ramo', 0.8, 18], ['lupo_ululato', 0.45, 90], ['corvo', 0.4, 60]] },
+  notte: { brano: 'notte', letti: [['letto_vento', 0.7], ['letto_grilli', 1]], rari: [['ramo', 0.8, 18], ['lupo_ululato', 0.45, 90], ['corvo', 0.4, 60]] },
+  cripta: { brano: 'cripta', letti: [['letto_vento', 0.3]], rari: [['ossa_verso', 0.16, 26], ['ramo', 0.25, 14]] },
   interno: { brano: null, letti: [['fuoco', 0.8]], rari: [['ramo', 0.4, 6]] },
   silenzio: { brano: null, letti: [], rari: [] },
 };
@@ -82,7 +83,9 @@ export interface AudioVaelora extends Audio3D {
   misure(): { voci: number; note: number; cotti: number; megabyte: number };
 }
 export const creaAudio = ((banco?: BaseAudioContext) => {
-  let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio';
+  let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio', notte = 0, piove = 0;
+  /** il luogo com'è adesso: di notte i grilli al posto degli uccelli e del brusio, con la pioggia tacciono tutti e si sente l'acqua */
+  const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio ? 'notte' : l.brano, letti, rari }; };
   let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0;
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
@@ -100,7 +103,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     const e = note.get(id); if (!e || e.tipo !== 'mostro' || tempo < (versi_.get(id) ?? -9)) return;
     versi_.set(id, tempo + ogni * (0.7 + Math.random() * 0.6)); const v = versi(e.modello); suona(v[cosa] as string, e, vol, ritardo, v.tono);
   };
-  function luogoNuovo() { if (!mo) return; const l = LUOGHI[luogo]; for (const [id, c] of letti) if (!l.letti.some(([x]) => x === id)) { c.ferma(3); letti.delete(id); } if (silenzio <= 0) mo.musica.suona(l.brano, 0.6); }
+  function luogoNuovo() { if (!mo) return; const l = adesso(); for (const [id, c] of letti) if (!l.letti.some(([x]) => x === id)) { c.ferma(3); letti.delete(id); } if (silenzio <= 0) mo.musica.suona(l.brano, 0.6); }
 
   function evento(e: Evento, dove?: Punto): void {
     // la memoria delle posizioni si tiene anche prima dello sblocco, così al primo tocco tutto è al suo posto
@@ -163,9 +166,9 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   function aggiorna(dt: number, o: typeof orecchio, inCombattimento: boolean): void {
     orecchio = { x: o.x, y: o.y, z: o.z, dir: o.dir }; tempo += dt; if (!mo || !ctx) return;
     const m = mo; m.ascolta(orecchio);
-    for (const [nome, nodo] of [['generale', m.generale], ['musica', m.gruppi.musica], ['effetti', m.gruppi.effetti], ['ambiente', m.gruppi.ambiente]] as const) { const v = Math.min(1, Math.max(0, volumi[nome] || 0)); if (messi[nome] !== v) { messi[nome] = v; nodo.gain.setTargetAtTime(v * v, ctx.currentTime, 0.05); } }
+    for (const [nome, nodo] of [['generale', m.generale], ['musica', m.gruppi.musica], ['effetti', m.gruppi.effetti], ['ambiente', m.gruppi.ambiente]] as const) { const v = Math.min(1, Math.max(0, volumi[nome] || 0)) * (nome === 'musica' ? 1 - Math.round(notte * 5) * 0.05 : 1); if (messi[nome] !== v) { messi[nome] = v; nodo.gain.setTargetAtTime(v * v, ctx.currentTime, 0.05); } }
     // luogo: letti continui ed eventi rari
-    const l = LUOGHI[luogo];
+    const l = adesso();
     for (const [id, vol] of l.letti) if (!letti.has(id) && m.ha(id)) { const c = m.continuo(id, undefined, vol, 'ambiente'); if (c) letti.set(id, c); }
     if (l.rari.length && (prossimoRaro -= dt) <= 0) { prossimoRaro = 5 + Math.random() * 16; const [id, vol, dist] = l.rari[Math.floor(Math.random() * l.rari.length)], a = Math.random() * Math.PI * 2, d = dist * (0.4 + Math.random() * 0.4); suona(id, { x: orecchio.x + Math.sin(a) * d, y: orecchio.y + 3, z: orecchio.z + Math.cos(a) * d }, vol * volumi.ambiente); }
     for (const p of punti.values()) { const d = Math.hypot(p.dove.x - orecchio.x, p.dove.z - orecchio.z), lim = RICETTE[p.id]?.portata ?? 45; if (!p.c && d < lim && m.ha(p.id)) p.c = m.continuo(p.id, p.dove, p.volume, 'ambiente'); else if (p.c && d > lim * 1.15) { p.c.ferma(1); p.c = null; } else p.c?.muovi(); }
@@ -202,6 +205,8 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     },
     evento,
     suona(id, dove, volume = 1) { suona(id, dove, volume); },
+    /** ora e tempo: 0..1 di notte e di pioggia; `tuono` vero nel momento in cui arriva */
+    cielo(n: number, p: number, tuono: boolean) { const era = notte > 0.55, erap = piove > 0.25; notte = n; piove = p; if (era !== n > 0.55 || erap !== p > 0.25) luogoNuovo(); if (tuono) suona('tuono', undefined, 0.55 + 0.4 * Math.random()); },
     ambiente(id) { const l = luogoDi(id); if (l === luogo) return; luogo = l; if (silenzio > 0 && l === 'borgo') silenzio = 0; luogoNuovo(); },
     aggiorna,
     punto(id, dove, volume = 1) { const n = ++nPunto; punti.set(n, { id, dove: { ...dove }, volume, c: null }); return () => { punti.get(n)?.c?.ferma(0.6); punti.delete(n); }; },
