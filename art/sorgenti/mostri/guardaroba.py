@@ -127,14 +127,20 @@ def sciarpa_cenere(c, pz, nodo='acc_sciarpa_cenere'):
     return nuovi(pz, n0, nodo)
 def sottogola(c, pz, T, b, nodo, mat_):
     """La stoffa del cappuccio continua dentro la mantellina: dietro il collo non si vedono più né pelle né colletto bianco."""
-    N = c.ossa['neck_01'][1]; t = bvh_pezzi(b, Pezzo('t', T.posa(c.v0), [q for q, k in zip(c.f, S.facce_testa(c)) if k], c.v0[:, :2], ''), *[p for p in pz if p.nome.startswith(('colletto', 'camicia', 'nuca'))]); th = np.linspace(1.05, 2 * np.pi - 1.05, 25); zs = np.linspace(-.035, .075, 7); R_ = np.array([[min(raggio(t, (N[0], N[1], N[2] + z), (math.sin(a), -math.cos(a), 0), ultimo=True, maxd=.14) or .07, .115) for a in th] for z in zs])
+    N = c.ossa['neck_01'][1]; t = bvh_pezzi(b, Pezzo('t', T.posa(c.v0), [q for q, k in zip(c.f, S.facce_testa(c)) if k], c.v0[:, :2], ''), *[p for p in pz if p.nome.startswith(('colletto', 'camicia', 'nuca', 'gilet'))]); th = np.linspace(1.05, 2 * np.pi - 1.05, 25); zs = np.linspace(-.035, .075, 7); R_ = np.array([[min(raggio(t, (N[0], N[1], N[2] + z), (math.sin(a), -math.cos(a), 0), ultimo=True, maxd=.14) or .07, .115) for a in th] for z in zs])
     for _ in range(3): R_[1:-1] = np.maximum(R_[1:-1], (R_[:-2] + R_[2:]) / 2); R_[:, 1:-1] = np.maximum(R_[:, 1:-1], (R_[:, :-2] + R_[:, 2:]) / 2)
     G = np.array([[V(N[0] + math.sin(a) * (r + .007), N[1] - math.cos(a) * (r + .007), N[2] + z) for a, r in zip(th, l)] for z, l in zip(zs, R_)]); t2 = bvh_pezzi(b, *[p for p in pz if p.nome == 'gilet']); falda = []
-    for dr in (.066, .044, .022):      # e si allarga sulle spalle, sotto la mantellina: fra i due bordi spuntava una striscia dello smanicato
+    tm = bvh_pezzi(*[p for p in pz if p.nome == 'mantellina']); zb = N[2] - .035
+    for dr in (.066, .044, .022):      # e si allarga sulle spalle, appena sotto la mantellina: fra i due bordi spuntava una striscia dello smanicato
         riga_ = []
-        for a, r in zip(th, R_[0]): x, y = N[0] + math.sin(a) * (r + dr), N[1] - math.cos(a) * (r + dr); h = raggio(t2, (x, y, N[2] + .10), (0, 0, -1), maxd=.30); riga_.append(V(x, y, min(N[2] + .10 - h + .005 if h else 9., N[2] - .035 + .012)))
+        for a, r in zip(th, R_[0]):
+            for k in np.linspace(1, .12, 12):      # dove la spalla finisce la falda si accorcia, non resta sospesa
+                x, y = N[0] + math.sin(a) * (r + dr * k), N[1] - math.cos(a) * (r + dr * k); h, m = [raggio(q, (x, y, N[2] + .14), (0, 0, -1), maxd=.34) for q in (t2, tm)]; zc = N[2] + .14 - h if h else None; zm = N[2] + .14 - m if m else None
+                if zc is not None and zc > zb - .045: break
+            z = zc + .015 if zc is not None else zb; z = min(z, zm - .009) if zm is not None else z; riga_.append(V(x, y, min(z, zb + .065)))
         falda.append(riga_)
-    G = np.concatenate([np.array(falda), G]); p = griglia('sottogola', G, mat_, doppia=True, angolo=180, dens=.8); orienta(p, p.v - V(N[0], N[1], 0) - p.v * V(0, 0, 1)); p.nodo = nodo; p.quanti = 220; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'head'))); return p
+    for i, q in enumerate(G[0]): h = raggio(t2, (q[0], q[1], N[2] + .14), (0, 0, -1), maxd=.34); su = min(max(0., N[2] + .14 - h + .008 - q[2]), .045) if h else 0.; G[0, i, 2] += su; G[1, i, 2] = max(G[1, i, 2], G[0, i, 2] + .006); G[2, i, 2] = max(G[2, i, 2], G[1, i, 2] + .006)
+    G = np.concatenate([np.array(falda), G]); p = griglia('sottogola', G, mat_, doppia=True, angolo=180, dens=.8); orienta(p, p.v - V(N[0], N[1], 0) - p.v * V(0, 0, 1)); p.nodo = nodo; p.quanti = 260; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'head'))); return p
 def cappuccio(c, pz, T, b, nodo='acc_cappuccio', giu=.225, mat_='gua_cappuccio', quanti=(1150, 700), punta=.028, fuori_=.016, fronte=5, largo=0., apre=.24):
     """Cappuccio vero: archi di stoffa che girano dalla fronte alla nuca e scendono dentro un giro di spalle."""
     giro_spalle(c, pz, b, nodo, mat_, giu, largo=largo, quanti=quanti[1], apre=apre); sottogola(c, pz, T, b, nodo, mat_); caro = bvh_pezzi(Pezzo('t', c.v0, [q for q, k in zip(c.f, S.facce_testa(c)) if k], c.v0[:, :2], ''), *[Pezzo(p.nome, T.riposo(p.v), p.f, p.uv, '') for p in pz if p.nome == 'cuffia' or p.nome.startswith('ciocche')])
