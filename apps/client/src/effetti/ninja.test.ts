@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ABILITA } from '../gioco/azioni.ts';
 import { PORTATA } from '../gioco/bersagli.ts';
 import { Effetti, type Autore } from './abilita.ts';
+import { SegniNinja } from './ninja-forme.ts';
 import { DEL_NINJA, delNinja, RIAPPARE, TEMPI_NINJA } from './ninja.ts';
 
 // il muso del leone è un disegno su tela, che fuori dal browser non c'è
@@ -35,6 +36,11 @@ describe('effetti del Ninja', () => {
   it('a ogni grado tutte partono e finiscono senza numeri rotti e senza materiali nuovi al secondo giro', () => {
     const p = crea(), quanti = () => { const m = new Set<unknown>(); p.scena.traverse((o) => { if ((o as THREE.Mesh).material) m.add((o as THREE.Mesh).material); }); return m.size; };
     const giro = () => { for (const id of DEL_NINJA) for (let g = 0; g <= 4; g++) { grado = g; p.e.mossa(id, p.a, 0.5); p.avanti(id === 'cielo_frecce' ? 4 : 1.6); } }; giro(); const prima = quanti(); giro(); expect(quanti()).toBe(prima);
-    p.scena.traverse((o) => { const g = (o as THREE.Mesh).geometry; for (const n of ['aPos', 'aVel', 'aCol', 'aDati']) { const b = g?.getAttribute?.(n); if (b) for (const v of b.array as Float32Array) if (!Number.isFinite(v)) throw new Error(`numero rotto in ${n}`); } });
+    p.scena.traverse((o) => { const g = (o as THREE.Mesh).geometry; for (const n of ['aPos', 'aVel', 'aCol', 'aDati', 'aGra', 'aForma', 'aVerso']) { const b = g?.getAttribute?.(n); if (b) for (const v of b.array as Float32Array) if (!Number.isFinite(v)) throw new Error(`numero rotto in ${n}`); } });
+  });
+  it('le sagome si spengono da sole: a mossa finita non resta niente acceso e niente da disegnare', () => {
+    const p = crea(), segni = (p.e.ninja as unknown as { segni: SegniNinja }).segni, luci: THREE.Mesh[] = []; p.scena.traverse((o) => { if ((o as THREE.Mesh).geometry?.getAttribute('aForma')) luci.push(o as THREE.Mesh); }); expect(luci.length).toBe(2);
+    for (const l of luci) { expect(l.visible, 'il programma si prepara al caricamento').toBe(true); l.onAfterRender(null as never, null as never, null as never, null as never, null as never, null as never); }
+    for (const id of DEL_NINJA) { let massimo = 0; grado = 3; p.e.mossa(id, p.a, 0.5); for (let i = 0; i < 40; i++) { p.avanti(0.1); massimo = Math.max(massimo, segni.accesi); } expect(massimo, id).toBeGreaterThan(0); expect(massimo, `${id}: troppi disegni insieme`).toBeLessThan(48); p.avanti(0.6); expect(segni.accesi, id).toBe(0); expect(luci.some((l) => l.visible), id).toBe(false); }
   });
 });
