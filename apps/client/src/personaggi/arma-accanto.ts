@@ -10,16 +10,18 @@ function misura(o: THREE.Object3D) { o.updateMatrixWorld(true); const via = o.ma
 /** gira `o` in modo che il suo asse `da` diventi `verso` */
 const volta = (o: THREE.Object3D, da: THREE.Vector3, verso: THREE.Vector3) => o.quaternion.copy(q.setFromUnitVectors(da.normalize(), verso.normalize()));
 
+/** la terra smossa dove la punta è entrata */
+const ZOLLA = new THREE.IcosahedronGeometry(1, 1).scale(0.075, 0.030, 0.062), TERRA = new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 1, metalness: 0, flatShading: true });
 export function armaAccanto(ferro: THREE.Object3D, che: 'lama' | 'arco' | 'piatta', coppia: boolean): THREE.Group {
   const g = new THREE.Group(); g.name = 'arma_accanto'; g.position.set(POSTO.x, 0, POSTO.z);
   for (let k = 0; k < (coppia ? 2 : 1); k++) {
     const o = ferro.clone(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1); const s = misura(o), lati = s.getSize(new THREE.Vector3()), base = o.getObjectByName('base_lama'), punta = o.getObjectByName('punta_lama'), dove = new THREE.Group();
     if (base && punta && che === 'lama' && a.setFromMatrixPosition(punta.matrixWorld).distanceTo(b.setFromMatrixPosition(base.matrixWorld)) > 0.16) {
-      const lunga = a.distanceTo(b), p = a.clone(); volta(o, c.subVectors(a, b).clone(), new THREE.Vector3(k ? -0.10 : PENDE, -1, k ? 0.16 : 0.05)); o.position.copy(p.applyQuaternion(o.quaternion)).negate(); dove.position.set(k * 0.13, -AFFONDA * lunga, k * 0.10); dove.rotation.y = 0.5 + k * 0.7;
+      const lunga = a.distanceTo(b), p = a.clone(); volta(o, c.subVectors(a, b).clone(), new THREE.Vector3(k ? -0.10 : PENDE, -1, k ? 0.16 : 0.05)); o.position.copy(p.applyQuaternion(o.quaternion)).negate(); dove.position.set(k * 0.13, -AFFONDA * lunga - (coppia ? 0.07 : 0), k * 0.10); dove.rotation.y = 0.5 + k * 0.7; { const z = new THREE.Mesh(ZOLLA, TERRA); z.position.set(k * 0.13, 0, k * 0.10); z.rotation.y = k * 2; g.add(z); }
     } else if (che === 'arco') {      // ritto sul puntale basso, la cima appoggiata verso chi siede
       const asse = lati.y >= lati.x && lati.y >= lati.z ? new THREE.Vector3(0, 1, 0) : lati.x >= lati.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), centro = s.getCenter(new THREE.Vector3()), mezza = Math.max(lati.x, lati.y, lati.z) / 2; volta(o, asse, new THREE.Vector3(0.20, 1, -0.10)); o.position.copy(centro.applyQuaternion(o.quaternion)).negate(); dove.position.set(-0.02, mezza * 0.975, -0.02); dove.rotation.y = 0;
     } else {      // piatto a terra: il lato più sottile guarda in su
-      const asse = lati.y <= lati.x && lati.y <= lati.z ? new THREE.Vector3(0, 1, 0) : lati.x <= lati.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), centro = s.getCenter(new THREE.Vector3()); volta(o, asse, new THREE.Vector3(0.05, 1, 0.04)); o.position.copy(centro.applyQuaternion(o.quaternion)).negate(); dove.position.set(-0.10, Math.min(lati.x, lati.y, lati.z) / 2 + 0.012, 0.16);
+      const asse = lati.y <= lati.x && lati.y <= lati.z ? new THREE.Vector3(0, 1, 0) : lati.x <= lati.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), centro = s.getCenter(new THREE.Vector3()); volta(o, asse, new THREE.Vector3(0.05, 1, 0.04)); o.position.copy(centro.applyQuaternion(o.quaternion)).negate(); dove.position.set(-0.26, Math.min(lati.x, lati.y, lati.z) / 2 + 0.012, 0.16);
     }
     dove.add(o); g.add(dove);
   }

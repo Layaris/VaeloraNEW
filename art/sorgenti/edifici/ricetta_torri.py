@@ -27,7 +27,7 @@ def torre_alba():
     m = nuova(201); L = lambda y: 1.70-.075*(y-.9); T = lambda a=.05: m.r.uniform(.50-a, .50+a)
     m.tornio([(2.62, -1.), (2.62, .18), (2.54, .30)], 8, 'pietra', tinta=.42, uvs=(8, .5), giro=O8, vento=CHIARA); m.tornio([(2.44, .28), (2.42, .74), (2.32, .86)], 8, 'pietra', tinta=.48, uvs=(7.5, .5), giro=O8, vento=CHIARA)
     def lato(k):
-        z0, z1 = L(.8), L(6.1); m.rete([[(-z0, .8, z0), (0, .8, z0), (z0, .8, z0)], [(-L(3.5), 3.5, L(3.5)), (0, 3.5, L(3.5)), (L(3.5), 3.5, L(3.5))], [(-z1, 6.1, z1), (0, 6.1, z1), (z1, 6.1, z1)]], [[(k*.37+q*1.6, -y*.5) for q in (0, .5, 1)] for y in (.8, 3.5, 6.1)], 'pietra', .52, CHIARA)
+        z0, z1 = L(.8), L(6.7); m.rete([[(-z0, .8, z0), (0, .8, z0), (z0, .8, z0)], [(-L(3.5), 3.5, L(3.5)), (0, 3.5, L(3.5)), (L(3.5), 3.5, L(3.5))], [(-z1, 6.7, z1), (0, 6.7, z1), (z1, 6.7, z1)]], [[(k*.37+q*1.6, -y*.5) for q in (0, .5, 1)] for y in (.8, 3.5, 6.7)], 'pietra', .52, CHIARA)
         for y, h, d in ((3.78, .20, .13), (5.92, .22, .16)): m.blocco(-L(y)-d, y, L(y)-.05, L(y)+d, y+h, L(y)+d, 'sasso', tinta=.60, smusso=.05); m.Q[-1][:, 1] = CHIARA
         for i in range(8):                                                             # cantonali: conci sporgenti, lunghi e corti
             y = .86+i*.36; w = .52 if i % 2 else .34; a = L(y); n0 = len(m.P); m.blocco(-a-.055, y, a-w, -a+w*.9, y+.34, a+.055, 'sasso', tinta=T(.09)+.06, smusso=.05); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[n0:]]
@@ -38,7 +38,7 @@ def torre_alba():
         for i in range(4): x = -1.95+i*1.30; n0 = len(m.P); m.blocco(x-.31, 6.94, 1.86, x+.31, 7.62, 2.16, 'sasso', tinta=T()+.05, smusso=.06); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[n0:]]
         n0 = len(m.P); m.blocco(-2.16, 6.90, 1.90, 2.16, 7.24, 2.12, 'sasso', tinta=.50, smusso=.03); m.blocco(1.32, 7.2, 1.32, 1.80, 7.5, 1.80, 'sasso', tinta=.55, smusso=.06); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[n0:]]
         m.tornio([(.17, 7.48), (.185, 7.60), (.15, 7.70), (.14, 10.25)], 10, 'legno', (1.56, 0, 1.56), .46, tappo=False); m.trave((-1.95, 10.20, 1.56), (1.95, 10.20, 1.56), .20, .26, tinta=.42); mensola(m, 1.56, 9.86, 1.60, 0, 1, .62)
-    giri(m, 4, lato); n0 = len(m.P); m.blocco(-2.22, 6.62, -2.22, 2.22, 6.94, 2.22, 'lastre', tinta=.60, smusso=.06); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[n0:]]
+    giri(m, 4, lato); n0 = len(m.P); m.blocco(-2.22, 6.62, -2.22, 2.22, 6.94, 2.22, 'sasso', tinta=.60, smusso=.06); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[n0:]]
     m.tornio([(.62, 6.92), (.60, 7.05), (.34, 7.12), (.30, 7.40)], 12, 'sasso', tinta=.5, tappo=False, vento=CHIARA); braciere(m, 7.38, .82, .78, CHIARA)
     Tetto(2.05, 2.05, 10.32, 1.55, g=2.05, c=1.7, alza=.50, spinta=.30, sporto=.55, passo=.30, corso=.42, ricco=False).costruisci(m, True, False, colmo=False, tinta=.40)
     m.tornio([(.26, 11.75), (.34, 11.92), (.20, 12.06), (.09, 12.14), (.075, 12.52)], 10, 'dettagli', tinta=.74, cella=(1, 2), tappo=False, vento=CHIARA)
@@ -195,7 +195,7 @@ def canne():
     m = nuova(229); r = np.random.default_rng(229)
     for k in range(22):
         a = r.uniform(0, 6.3); d = .42*r.uniform(0, 1)**.6; h = r.uniform(.75, 1.45); p = A3(np.sin(a)*d, -.25, np.cos(a)*d); via = unit(A3(np.sin(a)+r.uniform(-.6, .6), 0, np.cos(a)+r.uniform(-.6, .6))); s = np.cross(via, A3(0, 1, 0)); w = r.uniform(.018, .034); t = np.linspace(0, 1, 4); R = np.stack([np.stack([p+via*(.42*h*q**2.2)+A3(0, h*q*(1-.10*q*q)+.0, 0)+s*e*w*(1-.85*q**2) for e in (-1, 1)]) for q in t]); uv = np.stack([np.stack([.2+.05*k+0*t, t*.6], -1), np.stack([.26+.05*k+0*t, t*.6], -1)], 1); v = np.repeat((.30*t**1.5)[:, None], 2, 1); m.rete(R, uv, 'erba', .30+.5*r.random(), v); m.rete(R, uv, 'erba', .25+.4*r.random(), v, gira=True)
-    for k in range(5): a = k*1.3; p = A3(np.sin(a)*.22, -.2, np.cos(a)*.22); h = r.uniform(1.25, 1.6); q = p+A3(np.sin(a)*.12, h, np.cos(a)*.12); m.trave(p, q, .014, .014, tinta=.5, smusso=0, testa=False); m.Q[-1][:, 1] = np.repeat([0, .30], len(m.Q[-1])//2) if len(m.Q[-1]) % 2 == 0 else 0; m.tornio([(0, 0), (.030, .02), (.030, .20), (0, .23)], 5, 'terra', q-A3(0, .02, 0), .12, tappo=False, vento=.30)
+    for k in range(5): a = k*1.3; p = A3(np.sin(a)*.22, -.2, np.cos(a)*.22); h = r.uniform(1.25, 1.6); q = p+A3(np.sin(a)*.12, h, np.cos(a)*.12); m.trave(p, q, .014, .014, tinta=.5, smusso=0, testa=False); m.Q[-1][:, 1] = np.repeat([0, .30], len(m.Q[-1])//2) if len(m.Q[-1]) % 2 == 0 else 0; m.tornio([(0, 0), (.017, .02), (.021, .06), (.021, .15), (.014, .185), (0, .20)], 7, 'terra', q-A3(0, .02, 0), .12, tappo=False, vento=.30)
     return [in_blender(m, 'canne', ao_dist=.4, campioni=8, minimo=.4)]
 
 if __name__ == '__main__':

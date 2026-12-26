@@ -132,7 +132,7 @@ export function conLavori(c: Corredo, k: Kit): Corredo { if (c.mosse.seduto) ret
 
 /** che cosa viene dopo ogni mossa di un lavoro, finché nessuno dice altro */
 const POI: Record<string, string> = { pesca_lancio: 'pesca_attesa', pesca_strappo: 'pesca_lotta', coglie_giu: 'coglie', seduto_giu: 'seduto', ceppo_giu: 'ceppo', rialza_giu: 'rialza', raccolto_giu: 'raccolto', chiama_giu: 'chiama' };
-const CICLI = /^(pesca_attesa|pesca_lotta|scava|coglie|seduto|ceppo|rialza|raccolto|chiama)$/;
+const CICLI = /^(pesca_attesa|pesca_lotta|scava|coglie|seduto|ceppo|ceppo_m|rialza|raccolto|chiama)$/;
 export const ciclico = (n: string) => CICLI.test(n), seguente = (n: string): string | null => POI[n] ?? null;
 const GESTI: Record<Gesto, string> = { saluto: 'saluta', ballo: 'ballo', abbraccio: 'abbraccio', sfida: 'sfida', seduto: 'seduto_giu', ceppo: 'ceppo_giu', rialza: 'rialza_giu', raccolto: 'raccolto_giu', chiama: 'chiama_giu' };
 /** Dalla mossa in corso a quella che serve adesso. null = niente da cambiare, '' = smettere. */
