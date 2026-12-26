@@ -3,7 +3,7 @@ Uso: python verifica.py <cartella di lavoro> [-v] [mosse...]     esce con errore
 import json, sys, math, os
 import numpy as np
 lav = os.path.abspath(sys.argv[1]); parla = '-v' in sys.argv; solo = [a for a in sys.argv[2:] if a != '-v']
-S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = {'': (.10, .93), 'spadone': (.105, 1.375), 'pugnali': (.08, .455), 'mestieri': (.10, .93), 'spada_ninja': (.10, .93), 'arco': (.10, .2)}[ARMA]     # lama lungo l'asse dell'impugnatura, metri
+S = json.load(open(lav + '/scheletro.json')); J = json.load(open(lav + '/pose.json')); ARMA = os.environ.get('ARMA', ''); LAMA = {'': (.10, .93), 'spadone': (.105, 1.375), 'pugnali': (.08, .455), 'mestieri': (.10, .93), 'spada_ninja': (.10, .93), 'ventaglio': (.10, .48), 'eclissario': (.10, .93), 'arco': (.10, .2)}[ARMA]     # lama lungo l'asse dell'impugnatura, metri
 ELSA = .195; LIM = dict(mano=1.5, piede=3., striscia=6., sotto=1.5, suolo=0., corpo=0., scatto=24., polso=85., torce=120., chiude=.5, vuoto=4.)
 def qm(a, b):
     ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0); return np.stack([aw*bx+ax*bw+ay*bz-az*by, aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw, aw*bw-ax*bx-ay*by-az*bz], -1)
