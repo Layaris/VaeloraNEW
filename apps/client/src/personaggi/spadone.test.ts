@@ -50,6 +50,6 @@ describe('spadone a due mani', () => {
   });
   it('si cambia arma a metà di una mossa: niente scatti, il ferro nuovo è in mano e si torna indietro', () => {
     for (const n of ['attacco2', 'pestone_sismico', null]) { const s = scena(); let cambi = 0; s.p.armaCambiata = () => { cambi++; }; const base = s.p.radice.children; s.p.allerta = true; s.passo(0.8); if (n) { s.p.mossa(n, MOSSE[n].durata); s.passo(MOSSE[n].durata * 0.4); } s.p.cambia(spadone); expect(cambi).toBe(1); expect(guarda(s, 0.7).giro, `${n} avambraccio`).toBeLessThan(75); s.passo(0.3); expect(guarda(s, 0.5).mano).toBeLessThan(0.02);
-      const lungo = dove(s.p.puntaLama).distanceTo(dove(osso(s, 'presa_r'))); expect(lungo).toBeGreaterThan(1.3); s.p.impugna('spada_10'); s.passo(0.5); expect(cambi).toBe(2); expect(dove(s.p.puntaLama).distanceTo(dove(osso(s, 'presa_r')))).toBeLessThan(1.05); expect(base.length).toBeGreaterThan(0); }
+      const lungo = dove(s.p.puntaLama).distanceTo(dove(osso(s, 'presa_r'))); expect(lungo).toBeGreaterThan(1.3); s.p.impugna('spada_38'); s.passo(0.5); expect(cambi).toBe(2); expect(dove(s.p.puntaLama).distanceTo(dove(osso(s, 'presa_r')))).toBeLessThan(1.05); expect(base.length).toBeGreaterThan(0); }
   });
 });
