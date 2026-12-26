@@ -20,9 +20,8 @@ export function creaLanterne(q: Qualita, altezza: (x: number, z: number) => numb
     vertexShader: 'attribute vec4 lume; varying vec4 vL; varying vec3 vP; varying float vD; void main(){ vL=lume; vP=position; vec4 v=viewMatrix*vec4(position,1.); if(lume.z>.01){ v.xy+=lume.xy*lume.z; v.z+=.35; } vD=-v.z; gl_Position=projectionMatrix*v; }',
     fragmentShader: `varying vec4 vL; varying vec3 vP; varying float vD; uniform float uTempo,uNotte,uCoperto,terra; uniform vec4 uNebbia; ${GLSL_RUMORE}
 void main(){ float r=length(vL.xy), a=max(0.,1.-r), tr=.90+.07*sin(uTempo*7.3+vL.w)+.05*sin(uTempo*12.7+vL.w*2.3), k=max(uNotte,.35*uCoperto*step(.01,vL.z)); vec3 c;
-if(vL.z<.01){ float gr=rum(vP.xz*2.2)*.5+rum(vP.xz*7.)*.5; c=vec3(.50,.215,.058)*a*a*(3.-2.*a)*(.55+.75*gr)*terra; } else { float n=vD*uNebbia.a; c=vec3(.95,.44,.13)*(pow(a,2.2)*.34+pow(a,7.)*.55)*(1.+n*1.5)*exp(-n*n*.35); }
-gl_FragColor=vec4(c*tr*k,1.);
-#include <tonemapping_fragment>
+if(vL.z<.01){ float gr=rum(vP.xz*2.2)*.5+rum(vP.xz*7.)*.5; a=max(0.,1.-r*(1.+gr*.30)); c=vec3(.50,.215,.058)*a*a*a*(4.-3.*a)*(.55+.75*gr)*terra; /* cala dolce fino a zero: sul telefono il colore si somma già corretto, e con una curva più ripida si vedeva l'orlo */ } else { float n=vD*uNebbia.a; c=vec3(.95,.44,.13)*(pow(a,2.2)*.34+pow(a,7.)*.55)*(1.+n*1.5)*exp(-n*n*.35); }
+gl_FragColor=vec4(c*tr*k,1.); // niente curva dei toni: su una luce che si somma darebbe un velo anche dove è nera, e si vede il quadrato
 #include <colorspace_fragment>
 }` });
   const rete = new THREE.Mesh(g, m); rete.name = 'lumi'; rete.frustumCulled = false; rete.matrixAutoUpdate = false; rete.renderOrder = 7; rete.visible = false; const gruppo = new THREE.Group(); gruppo.add(rete);
