@@ -115,7 +115,7 @@ export class Comparse {
   private preparati = new WeakSet<Material>(); private inArrivo = new WeakMap<Presenza, Promise<unknown>>();
   /** Il corpo prende il posto della figura solo quando ha addosso la sua armatura e la sua arma e la scheda video conosce i suoi materiali: niente scatto, e nessuno che si riveste davanti agli occhi. */
   private svela(p: Presenza, dt: number) {
-    const c = p.vero!.corpo, serie = serieDi(p.chi.aspetto?.armatura); p.attesa += dt; let vestito = c['corredo'].nome === c['voluto']; const maglie: Mesh[] = [], nuove: Mesh[] = [];
+    const c = p.vero!.corpo, serie = serieDi(p.chi.aspetto?.armatura); p.attesa += dt; const k = c['corredo']; /* la stessa chiave di personaggi/index.ts: con le armi per serie è "sciabola/spada_1", non più solo "sciabola". Confrontando il solo nome ogni corpo aspettava i sei secondi di riserva */ let vestito = (k.aspetto ? `${k.nome}/${k.aspetto}` : k.nome) === c['voluto']; const maglie: Mesh[] = [], nuove: Mesh[] = [];
     for (const figlio of p.vero!.radice.children) figlio.traverseVisible((o) => { const m = o as Mesh; if (!m.isMesh) return; maglie.push(m); if (!this.preparati.has(m.material as Material)) nuove.push(m); }); if (serie !== null && haPesante(c['modello'].id) && c['armadio']?.vestita !== serie) vestito = false;
     const basta = p.attesa > (this.folla.sa(p.figura) ? 6 : 1.5); if (!basta && (!vestito || this.inArrivo.has(p))) return;
     if (!basta && nuove.length) { const w = Promise.all(nuove.map((m) => this.o.prepara!(m))).then(() => { for (const m of nuove) this.preparati.add(m.material as Material); }, () => { p.attesa = 99; }).finally(() => this.inArrivo.delete(p)); this.inArrivo.set(p, w); return; }
