@@ -28,7 +28,7 @@ export const liberaDavvero = (cx: Contesto, e: Ente['e']) => { const L = DATI.re
 /** adesso posso colpirlo io, o lui può colpire me: solo così nome e barra sono rossi (docs/17.8). Conta la modalità che vale davvero in quel punto, non quella scelta. Decide comunque il server */
 export function siPuoColpire(cx: Contesto, e: Ente['e']): boolean {
   const s = cx.arch.stato, minimo = DATI.regole.pvp.livelloMinimo, n = cx.arch.enti.get(e.id), mio = cx.arch.enti.get(cx.arch.io); if (e.ostile) return true;
-  const riparo = (q: Ente | undefined) => !!q && (cx.sicuro(q.x, q.z) || cx.prato(q.x, q.z)); if (riparo(n) || riparo(mio) || !s || Math.min(e.livello, s.livello) < minimo) return false;
+  const riparo = (q: Ente | undefined) => !!q && (cx.sicuro(q.x, q.z) || cx.prato(q.x, q.z)); if (riparo(n) || riparo(mio) || !s || Math.min(e.livello, s.livello) < minimo) return false; if (e.compagnia && e.compagnia.id === cx.arch.compagnia?.mia?.id) return false; // docs/11: la propria Compagnia non si colpisce mai
   // dei nemici dell'altro regno non sappiamo la modalità: possono colpirmi anche se io sono in Pace, quindi sono rossi sempre
   // chi ha un titolo cattivo lo colpiscono tutti: vale per lui e per me. Tra compagni di regno serve la Libera di uno dei due, e lui non deve avere troppi livelli meno di chi colpisce
   const D = DATI.regole.pvp.libera.divario; return altroRegno(cx, e) || (e.fama ?? 0) < 0 || gradoFama(s.fama ?? 0) < 0 || (modoVero(cx, s) === 'libera' && s.livello - e.livello < D) || (liberaDavvero(cx, e) && e.livello - s.livello < D);

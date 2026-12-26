@@ -7,13 +7,14 @@ import { haTesto, t, tr } from './dom.ts';
 const nomeCaduto = (s: string) => { const m = /^(.*?)( \+\d+)?$/.exec(s)!; return tr(m[1]) + (m[2] ?? ''); };
 
 export interface Ente { e: SchedaEntita; x: number; z: number; dir: number; /** 0..1 */ vita: number; azione: Azione; effetti: Map<string, { finoA: number; durata: number }>; colpitoA: number }
-export type Campo = keyof StatoGiocatore | 'gruppo' | 'invito' | 'mappa' | 'effetti';
+export type Campo = keyof StatoGiocatore | 'gruppo' | 'invito' | 'mappa' | 'effetti' | 'compagnia';
 
 export class Archivio {
   io: IdEntita = -1; ora = 0; mappa = '';
   stato: StatoGiocatore | null = null; gruppo: StatoGruppo | null = null;
   invito: { da: IdEntita; nome: string } | null = null;
   /** gli amici, come li ha detti il server l'ultima volta */ amici: RigaAmico[] = [];
+  /** la mia Compagnia, la carta di fondazione e gli inviti, come li ha detti il server l'ultima volta */ compagnia: Extract<Evento, { t: 'compagnia' }> | null = null;
   enti = new Map<IdEntita, Ente>();
   /** esperienza persa nella caduta di adesso (0 = niente): la dice l'annuncio dell'Eco */ ecoPersa = 0;
   /** battuto da un giocatore: che cosa è caduto, o l'anello che si è spezzato al suo posto */ perso: { chiave: string; valori: Record<string, string | number> } | null = null;
@@ -34,7 +35,7 @@ export class Archivio {
   private sincronizza(ora: number) { const d = ora - this.ora; if (Math.abs(d) > 1) { this.ora = ora; this.scarto = 0; } else this.scarto = d; }
   evento(e: Evento) {
     switch (e.t) {
-      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.gruppo = null; this.sporco.add('gruppo'); /* se c'è ancora, il server lo rimanda subito dopo */ this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.sporco.add('mappa').add('effetti'); break;
+      case 'benvenuto': this.forgia = null; this.perso = null; this.io = e.io; this.ora = e.ora; this.scarto = 0; this.mappa = e.mappa; this.stato = structuredClone(e.stato); this.gruppo = null; this.sporco.add('gruppo'); /* se c'è ancora, il server lo rimanda subito dopo */ this.enti.clear(); this.sentite = []; this.effettiMiei.clear(); for (const k in e.stato) this.sporco.add(k as Campo); this.compagnia = null; this.sporco.add('mappa').add('effetti').add('compagnia'); break;
       case 'stato': if (this.stato) { Object.assign(this.stato, e.stato); for (const k in e.stato) this.sporco.add(k as Campo); } break;
       case 'foto': this.sincronizza(e.ora); for (const r of e.righe) { const n = this.enti.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.dir = r.dir; n.vita = r.vita; n.azione = r.azione; } } break;
       // un secondo 'appare' per la stessa entità è un aggiornamento dell'aspetto
@@ -49,6 +50,7 @@ export class Archivio {
       case 'annuncio': if (e.chiave === 'eco_lasciata') { this.ecoPersa = Number(e.valori?.persa ?? 0); this.sporco.add('effetti'); } if (e.chiave === 'oggetto_perso' || e.chiave === 'anello_spezzato') { this.perso = { chiave: e.chiave, valori: e.valori ?? {} }; this.sporco.add('effetti'); } break;
       case 'livello': { const n = this.enti.get(e.chi); if (n) n.e.livello = e.livello; break; }
       case 'amici': if (e.amici) { this.amici = e.amici; this.sporco.add('amici'); } break;
+      case 'compagnia': this.compagnia = e; this.sporco.add('compagnia'); break;
       case 'gruppo': if (e.invito) { this.invito = e.invito; this.sporco.add('invito'); } else { this.gruppo = e.gruppo; if (e.gruppo) this.invito = null; this.sporco.add('gruppo'); } break;
     }
   }

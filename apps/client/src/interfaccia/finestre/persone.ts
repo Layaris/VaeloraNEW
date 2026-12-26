@@ -1,7 +1,7 @@
 // Vita sociale (docs/16.1, 16.2, 17.8): il menu che si apre toccando un altro giocatore, il suo equipaggiamento, l'elenco degli amici, da chi si accettano le richieste.
 // Il server decide sempre: qui si nascondono solo le voci a cui direbbe di no di sicuro.
 import type { Comando, CosaChiesta, Evento, RigaAmico } from '@vaelora/protocol';
-import { DATI, gradoFama } from '@vaelora/shared';
+import { DATI, gradoFama, puo } from '@vaelora/shared';
 import type { Contesto, Persona } from '../contesto.ts';
 import { bottone, classe, copia, el, num, t, tr } from '../dom.ts';
 import { iconaOggetto, simbolo } from '../icone-oggetti.ts';
@@ -11,6 +11,7 @@ import { coloreFama, titoloFama } from '../modo.ts';
 import { schedaOggetto } from '../oggetti-ui.ts';
 import { ritratto } from '../ritratti.ts';
 import { pezzo } from './borsa.ts';
+import { accetta, cartaInvito } from './compagnia.ts';
 import { sfida } from './duello.ts';
 import { figura, POSTI, SUE } from './personaggio.ts';
 import type { Costruttore, Finestre } from './telaio.ts';
@@ -32,7 +33,8 @@ const FOGLIO = `
 .schede button{padding:0 9u}.tocco .schede button{flex:1 1 auto;padding:0 5u;font-size:14.5u}.schede .ha::after{content:'';display:inline-block;width:6u;height:6u;margin:0 0 2u 5u;transform:rotate(45deg);background:#e9a6ff}.scrivi .dove{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
 .tocco:not(.verticale) .amici-f{grid-template-columns:auto minmax(0,1fr);gap:6u 18u;align-items:center}.tocco:not(.verticale) .amici-f>:is(.linguette,.elenco-a){grid-column:1/3}.tocco:not(.verticale) .amico-r{padding:3u 2u}.tocco:not(.verticale) .amico-r .chi{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 12u;align-items:baseline}.tocco:not(.verticale) .amico-r.scollegato .chi{grid-template-columns:1fr}
 .amicizia{z-index:18;pointer-events:auto}`;
-const stile = () => { if (document.getElementById('stile-persone')) return; const s = document.createElement('style'); s.id = 'stile-persone'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+export const stilePersone = () => { if (document.getElementById('stile-persone')) return; const s = document.createElement('style'); s.id = 'stile-persone'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); };
+const stile = () => stilePersone();
 /** quanto è lunga una nota: la stessa misura della simulazione */ const NOTA = 60;
 /** secondi: quanto vale una richiesta, come nella simulazione */ const INVITO = 60;
 /** secondi: ogni quanto l'elenco aperto si chiede di nuovo, perché gli amici camminano */ const RILEGGI = 5;
@@ -40,14 +42,16 @@ type Osservato = Extract<Evento, { t: 'osservato' }>;
 const amicoDi = (cx: Contesto, nome: string) => cx.arch.amici.find((a) => a.nome.toLowerCase() === nome.toLowerCase());
 const mandaAmico = (cx: Contesto, c: Omit<Extract<Comando, { t: 'amico' }>, 't'>) => cx.invia({ t: 'amico', ...c });
 
-/** le voci adatte a quella persona, nell'ordine di docs/17.8. Quelle che non ci sono ancora (profilo, Compagnia) non si mostrano */
+/** le voci adatte a quella persona, nell'ordine di docs/17.8. Quella che non c'è ancora (il profilo) non si mostra */
 function voci(cx: Contesto, f: Finestre, p: Persona): { testo: string; fai(): void; grave?: boolean }[] {
   const s = cx.arch.stato!, { nome } = p, id = p.id ?? [...cx.arch.enti].find(([, n]) => n.e.tipo === 'giocatore' && n.e.nome === nome)?.[0], n = id === undefined ? undefined : cx.arch.enti.get(id), a = amicoDi(cx, nome), g = cx.arch.gruppo, quando = (si: unknown, testo: string, fai: () => void, grave = false) => (si ? [{ testo: t(testo), fai, grave }] : []);
-  const mioRegno = !n?.e.regno || n.e.regno === s.regno, dentro = g?.membri.some((m) => m.nome === nome), chi = id ?? a?.id, qui = a && a.x !== undefined && a.mappa === cx.arch.mappa && a.canale === undefined;
+  const mioRegno = !n?.e.regno || n.e.regno === s.regno, dentro = g?.membri.some((m) => m.nome === nome), chi = id ?? a?.id, cmp = cx.arch.compagnia, senza = cx.rete && mioRegno && a?.stato !== 'scollegato' && !n?.e.compagnia, chiama = (azione: 'invita' | 'firma') => cx.operazione((op) => ({ t: 'compagnia', op, azione, nome })), qui = a && a.x !== undefined && a.mappa === cx.arch.mappa && a.canale === undefined;
   return [
     ...quando(mioRegno && a?.stato !== 'scollegato', 'sociale.sussurra', () => cx.sussurra(nome)),
     ...quando(n && s.livello >= DATI.regole.scambio.dalLivello, 'scambio.chiedi', () => cx.invia({ t: 'scambio', azione: 'chiedi', chi: id! })),
     ...quando(chi !== undefined && mioRegno && !dentro && (!g || g.capo === cx.arch.io), 'sociale.invita', () => cx.invia({ t: 'gruppo', azione: 'invita', chi: chi! })),
+    ...quando(senza && cmp?.mia && puo(cmp.mia.gradi, cmp.mia.grado, 'invitare'), 'compagnia.invita', () => chiama('invita')),
+    ...quando(senza && !cmp?.mia && cmp?.carta && cmp.carta.firme.length < DATI.compagnie.fondazione.firme && !cmp.carta.firme.includes(nome), 'compagnia.chiedi_firma', () => chiama('firma')),
     ...quando(n && s.livello >= DATI.regole.pvp.livelloMinimo, 'sociale.sfida', () => sfida(cx, f, id!, nome)),
     ...quando(id !== undefined && compagnoVicino(cx, id), 'gesto.insieme', () => scegliGesto(cx, f, compagnoVicino(cx, id), true)),
     ...quando(!a && mioRegno, 'sociale.aggiungi', () => mandaAmico(cx, { azione: 'chiedi', ...(id === undefined ? { nome } : { chi: id }) })),
@@ -66,7 +70,7 @@ function scriviNota(cx: Contesto, f: Finestre, a: RigaAmico) {
 
 export function creaPersone(cx: Contesto, f: Finestre) {
   stile(); const menu = el('div', 'menu-persona targa'), arriva = el('div', 'invito targa amicizia'); cx.radice.append(menu, arriva);
-  const chiudi = () => { const c = menu.classList.contains('si'); classe(menu, 'si', false); classe(cx.radice, 'sceglie-persona', false); return c; }, fine = () => classe(arriva, 'si', false); let fino = 0;
+  const chiudi = () => { const c = menu.classList.contains('si'); classe(menu, 'si', false); classe(cx.radice, 'sceglie-persona', false); return c; }, fine = () => { classe(arriva, 'si', false); invito = 0; }; let fino = 0, /** l'invito della Compagnia che si sta leggendo */ invito = 0;
   window.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target as Node)) chiudi(); }, true);
   return {
     /** Esc: true se c'era un menu da chiudere */ chiudi,
@@ -77,8 +81,11 @@ export function creaPersone(cx: Contesto, f: Finestre) {
     },
     evento(e: Evento) {
       if (e.t === 'benvenuto') { fine(); chiudi(); } else if (e.t === 'osservato') { visto = e; cx.apri('osservato'); }
-      else if (e.t === 'amici' && e.invito) {
-        const { da, nome, livello } = e.invito, r = (azione: 'accetta' | 'rifiuta') => () => { fine(); mandaAmico(cx, { azione, chi: da }); }; fino = cx.arch.ora + INVITO;
+      else if (e.t === 'compagnia') {
+        const i = e.inviti.find((q) => q.id === invito) ?? (e.nuovo ? e.inviti.find((q) => q.id === e.nuovo) : undefined); if (!i) { if (invito) fine(); return; } if (i.id === invito || cx.aperta('compagnia')) return; const r = (si: boolean) => () => { fine(); accetta(cx, i, si); };
+        arriva.replaceChildren(el('div', 'con-stemma', ...cartaInvito(cx, i)), bottone(t(i.genere === 'firma' ? 'compagnia.firma' : 'compagnia.accetta'), r(true), 'forte'), bottone(t('compagnia.rifiuta'), r(false))); classe(arriva, 'si', true); invito = i.id; fino = cx.arch.ora + INVITO;
+      } else if (e.t === 'amici' && e.invito) {
+        const { da, nome, livello } = e.invito, r = (azione: 'accetta' | 'rifiuta') => () => { fine(); mandaAmico(cx, { azione, chi: da }); }; invito = 0; fino = cx.arch.ora + INVITO;
         arriva.replaceChildren(el('p', '', t('sociale.ti_chiede', { nome, n: livello })), bottone(t('sociale.accetta'), r('accetta'), 'forte'), bottone(t('sociale.rifiuta'), r('rifiuta'))); classe(arriva, 'si', true);
       }
     },
@@ -99,8 +106,8 @@ export const osservato: Costruttore = (cx, f) => {
   return { titolo: o.nome, larga: cx.tocco ? 640 : 460, nodo: el('div', 'osservato', manichino, el('div', 'chi-o', el('small', '', `${tr(cl.nome)} · ${t('nome.livello', { n: o.livello })}`), el('small', '', via ? tr(via.nome) : t('abilita.nessuna_via')), el('small', 'regno-' + o.regno, t('regno.' + o.regno)), fama), el('p', 'spiega', t(cx.tocco ? 'sociale.guarda_tocca' : 'sociale.guarda_passa'))), chiusa() { chiusa = true; } };
 };
 
-/** Gruppo, Cerca e Amici sono tre finestre con le stesse linguette sopra */
-export const linguette = (cx: Contesto, quale: 'gruppo' | 'cerca' | 'amici') => el('div', 'linguette linguette-g', ...(['gruppo', 'cerca', 'amici'] as const).map((k) => { const b = el('button', k === quale ? 'si' : '', t(k === 'gruppo' ? 'finestra.gruppo' : k === 'cerca' ? 'cerca.linguetta' : 'sociale.titolo')); b.addEventListener('click', () => { if (k !== quale) cx.apri(k); }); return b; }));
+/** Gruppo, Cerca, Compagnia e Amici sono quattro finestre con le stesse linguette sopra */
+export const linguette = (cx: Contesto, quale: 'gruppo' | 'cerca' | 'compagnia' | 'amici') => el('div', 'linguette linguette-g', ...(['gruppo', 'cerca', 'compagnia', 'amici'] as const).map((k) => { const b = el('button', k === quale ? 'si' : '', t(k === 'gruppo' ? 'finestra.gruppo' : k === 'cerca' ? 'cerca.linguetta' : k === 'compagnia' ? 'compagnia.titolo' : 'sociale.titolo')); b.addEventListener('click', () => { if (k !== quale) cx.apri(k); }); return b; }));
 export const conLinguette = (dentro: Costruttore): Costruttore => (cx, f, dati) => { stile(); const c = dentro(cx, f, dati); return { ...c, nodo: el('div', 'gruppo-f', linguette(cx, 'gruppo'), c.nodo) }; };
 
 const ORDINE: Record<RigaAmico['stato'], number> = { collegato: 0, bancarella: 1, assente: 2, scollegato: 3 };
@@ -122,7 +129,7 @@ export const amici: Costruttore = (cx) => {
 };
 
 /** "Richieste degli altri", dentro le Impostazioni: una riga per ogni cosa che gli altri possono chiedermi */
-const COSE: CosaChiesta[] = ['scambio', 'gruppo', 'duello', 'amicizia', 'sussurri', 'osserva'];
+const COSE: CosaChiesta[] = ['scambio', 'gruppo', 'duello', 'amicizia', 'sussurri', 'osserva', 'compagnia'];
 export function richiesteAltri(cx: Contesto) {
   stile(); const nodo = el('div', 'richieste');
   const disegna = () => { const r = cx.arch.stato?.richieste ?? {}; nodo.replaceChildren(...COSE.map((cosa) => el('div', 'richiesta', el('span', '', t('richieste.' + cosa)), el('div', 'scelta', ...(['tutti', ...(cosa === 'osserva' || cosa === 'amicizia' ? [] : ['amici'] as const), 'nessuno'] as const).map((da) => bottone(t('richieste.da_' + da), () => cx.invia({ t: 'richieste', cosa, da }), (r[cosa] ?? 'tutti') === da ? 'si' : '')))))); };

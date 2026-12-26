@@ -68,7 +68,7 @@ export function creaHud(cx: Contesto) {
   const fascia = el('div', 'fascia', el('i', 'fine sx'), el('i', 'fine dx')); hud.append(fascia, azioni, esp, pulsanti, tondo('mappa', 'angolo', () => cx.apri('mappa')));
   // --- chat
   const righe = el('div', 'righe'), campo = el('input', 'campo'), schede = el('div', 'schede'), dove = el('button', 'dove'), piu = el('button', 'piu-chat', '+'), chat = el('div', 'chat', schede, righe, el('div', 'scrivi', dove, campo, piu)); piu.title = t('chat.mostra'); campo.maxLength = 200; campo.placeholder = chat.dataset.invito = t('chat.scrivi'); hud.append(chat);
-  const CANALI: CanaleChat[] = ['vicini', 'gruppo', 'compagnia', 'commercio', 'regno']; /** a chi vanno i messaggi privati */ let conChi = ''; let filtro: 'tutti' | CanaleChat = 'tutti', parlo: CanaleChat = 'vicini', ultimaChat = -99;
+  const CANALI: CanaleChat[] = ['vicini', 'gruppo', 'compagnia', 'commercio', 'regno']; /** a chi vanno i messaggi privati */ let conChi = ''; /** il messaggio del giorno si legge una volta, quando si entra e quando cambia */ let messaggioLetto = ''; let filtro: 'tutti' | CanaleChat = 'tutti', parlo: CanaleChat = 'vicini', ultimaChat = -99;
   const scegli = (f: typeof filtro) => { filtro = f; if (f !== 'tutti') parlo = f; for (const b of schede.children) classe(b as HTMLElement, 'si', (b as HTMLElement).dataset.c === f); for (const r of righe.children) (r as HTMLElement).hidden = f !== 'tutti' && (r as HTMLElement).dataset.c !== f; segnaDove(); if (f === 'privato') { classe(schede.querySelector<HTMLElement>('[data-c=privato]')!, 'ha', false); if (!conChi) cx.avviso(t('chat.a_chi')); } righe.scrollTop = 1e6; };
   function segnaDove() { if (parlo === 'privato' && !conChi) parlo = 'vicini'; scrivi(dove, parlo === 'privato' ? t('chat.a', { nome: conChi }) : t('canale.' + parlo)); dove.style.color = COLORE_CANALE[parlo]; }
   for (const c of ['tutti', 'gruppo', 'compagnia', 'commercio', 'regno', 'privato'] as const) { const b = el('button', '', t('canale.' + c)); b.dataset.c = c; b.addEventListener('click', () => scegli(c)); schede.append(b); }
@@ -153,6 +153,7 @@ export function creaHud(cx: Contesto) {
       switch (e.t) {
         /* un colpo dato o preso: il nome del posto si toglie di mezzo, e torna quando è finita se non si è fatto in tempo a leggerlo */
         case 'colpo': if (e.a === arch.io || e.da === arch.io) { lottaFino = arch.ora + LOTTA; if (annuncioFino && annuncio.classList.contains('zona-n')) { if (annuncioFino > arch.ora + 1) zona = ''; annuncioFino = 0; annuncio.className = 'annuncio'; } } break;
+        case 'compagnia': { const m = e.mia?.messaggio, k = m ? `${e.mia!.id}-${m.quando}` : ''; if (m && k !== messaggioLetto) riga('compagnia', '', t('compagnia.messaggio_chat', { nome: e.mia!.nome, testo: m.testo })); messaggioLetto = k; break; }
         case 'chat': riga(e.canale, e.da, e.testo, e.a, e.mostra); break;
         case 'esperienza': diarioRiga(copia(iconaOggetto('scheggia', 1, 0, 32)), t(cx.tocco ? 'diario.esp_breve' : 'diario.esp', { n: num(e.quanta) }), '#c9e8ff', e.bonusGruppo > 0 ? `(${t('diario.gruppo', { p: perc(e.bonusGruppo) })})` : ''); break;
         case 'livello': if (e.chi === arch.io) { grande('livello-su', t('annuncio.livello', { n: e.livello }), t('annuncio.livello_sotto'), 4); if (cx.tocco && cx.imp.vibra) navigator.vibrate?.([30, 40, 60]); } break;

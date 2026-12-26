@@ -8,6 +8,7 @@ import type { Contesto } from './contesto.ts';
 import { aTerra, leggiScale, sopraTesta } from './altezze.ts';
 import { haTesto, num, t } from './dom.ts';
 import { simbolo } from './icone-oggetti.ts';
+import { disegnaStendardo } from './stendardo.ts';
 import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
@@ -41,15 +42,16 @@ export function creaScritte(cx: Contesto) {
     if (sotto) { riga(sotto, p2 * 1.02, p2, ['#e8dcc0'], titolo ? w - w2 + w0 : w); if (titolo) { y.font = `700 ${p2}px ${FONT}`; riga(titolo, p2 * 1.02, p2, [tinta], w + w0 + x.measureText('  ').width); } } riga(testo, h - px * 0.34, px, colori);
     s = { q: c, w, h }; pronte.set(chiave, s); return s;
   }
-  /** la targhetta di un giocatore (docs/17.8): sopra il titolo della Fama, sotto simbolo del regno, nome e livello; le lame incrociate dicono chi è in Libera */
-  function targhetta(e: Ente['e'], px: number, colore: string, titolo: string, tinta: string): Scritta {
-    const liv = t('nome.livello', { n: e.livello }), chiave = `g|${e.nome}|${liv}|${px}|${colore}|${titolo}${tinta}|${e.regno}${e.libera ? 1 : 0}|${d}`; let s = pronte.get(chiave); if (s) return s;
+  /** la targhetta di un giocatore (docs/17.8): in cima stendardo e sigla della Compagnia, poi il titolo della Fama, sotto simbolo del regno, nome e livello; le lame incrociate dicono chi è in Libera */
+  function targhetta(e: Ente['e'], px: number, colore: string, titolo: string, tinta: string, /** è della mia Compagnia */ mia = false): Scritta {
+    const cp = e.compagnia, liv = t('nome.livello', { n: e.livello }), chiave = `g|${e.nome}|${liv}|${px}|${colore}|${titolo}${tinta}|${e.regno}${e.libera ? 1 : 0}|${cp ? cp.sigla + cp.stendardo.join() + mia : ''}|${d}`; let s = pronte.get(chiave); if (s) return s;
     if (pronte.size > MEMORIA) for (const k of [...pronte.keys()].slice(0, MEMORIA / 2)) pronte.delete(k);
-    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, /** il titolo: un punto più grande del livello, con il contorno più scuro e spesso */ p3 = px * 0.88 + 1.2, suTitolo = `700 ${p3}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width; x.font = suTitolo; const wt = x.measureText(titolo).width;
-    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p3 * 1.16 : 0)), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
+    const grande = `700 ${px}px ${FONT}`, p2 = px * 0.88, piccolo = `700 ${p2}px ${FONT}`, /** il titolo: un punto più grande del livello, con il contorno più scuro e spesso */ p3 = px * 0.88 + 1.2, suTitolo = `700 ${p3}px ${FONT}`, lato = px * 1.02, aria = px * 0.26; x.font = grande; const wn = x.measureText(e.nome).width; x.font = piccolo; const wl = x.measureText(liv).width; x.font = suTitolo; const wt = x.measureText(titolo).width, /** la riga della Compagnia: lo stendardo un po' più alto della sigla */ hs = cp ? px * 1.3 : 0, ws = hs * 0.8 + aria; x.font = piccolo; const wc = cp ? ws + x.measureText(cp.sigla).width : 0, su = cp ? hs * 1.04 : 0;
+    const w1 = (e.regno ? lato + aria : 0) + wn + aria * 1.2 + wl + (e.libera ? aria + lato : 0), w = Math.ceil(Math.max(w1, wt, wc) + px * 0.7), h = Math.ceil(px * 1.35 + (titolo ? p3 * 1.16 : 0) + su), [c, y] = tela(w * d, h * d); y.scale(d, d); y.textBaseline = 'alphabetic'; y.lineJoin = 'round';
     const scrive = (q: string, a: number, b: number, f: string, k: string, bordo = '#0c0a08', spesso = 4) => { y.font = f; y.shadowColor = '#000000d0'; y.shadowBlur = 3 * d; y.shadowOffsetY = d; y.strokeStyle = bordo; y.lineWidth = spesso; y.strokeText(q, a, b); y.shadowColor = 'transparent'; y.fillStyle = k; y.fillText(q, a, b); };
     const figura = (nome: string, a: number, m: { chiaro: string; medio: string; scuro: string }) => { y.shadowColor = '#000'; y.shadowBlur = 2 * d; y.drawImage(simbolo(nome, Math.round(lato * d * 1.5), m), a, h - px * 1.17, lato, lato); y.shadowColor = 'transparent'; };
-    scrive(titolo, (w - wt) / 2, p3 * 1.02, suTitolo, tinta, '#040201', 5.4); let a = (w - w1) / 2; const giu = h - px * 0.34;
+    if (cp) { const b = disegnaStendardo(cp.stendardo, hs * d), k = hs / b.height, a = (w - wc) / 2; y.imageSmoothingQuality = 'high'; y.drawImage(b, a + (hs * 0.8 - b.width * k) / 2, 0, b.width * k, hs); scrive(cp.sigla, a + ws, hs * 0.74, piccolo, mia ? '#9fe08a' : '#e8dcc0'); }
+    scrive(titolo, (w - wt) / 2, su + p3 * 1.02, suTitolo, tinta, '#040201', 5.4); let a = (w - w1) / 2; const giu = h - px * 0.34;
     if (e.regno) { figura('regno_' + e.regno, a, e.regno === 'umbrar' ? { chiaro: '#ffffff', medio: '#c3b4ff', scuro: '#4b3a90' } : { chiaro: '#fff8d8', medio: '#ffc648', scuro: '#8a5208' }); a += lato + aria; }
     scrive(e.nome, a, giu, grande, colore); a += wn + aria * 1.2; scrive(liv, a, giu, piccolo, '#efe4c8'); a += wl + aria; if (e.libera) figura('modo_libera', a, { chiaro: '#ffe4d8', medio: '#ff6a50', scuro: '#6a1008' });
     s = { q: c, w, h }; pronte.set(chiave, s); return s;
@@ -61,7 +63,7 @@ export function creaScritte(cx: Contesto) {
   }
   const nemicoMio = (e: Ente['e']) => altroRegno(cx, e), pericoloso = (e: Ente['e']) => siPuoColpire(cx, e);
   const delGruppo = (e: Ente['e']) => !!cx.arch.gruppo?.membri.some((g) => g.id === e.id);
-  let targhe = new WeakMap<Ente, Pick<Ente['e'], 'nome' | 'livello' | 'regno' | 'titolo' | 'coperto'> & { grado: Ente['e']['fama']; libera: boolean; colore: string; base: number; d: number; s: Scritta }>();
+  let targhe = new WeakMap<Ente, Pick<Ente['e'], 'nome' | 'livello' | 'regno' | 'titolo' | 'coperto' | 'compagnia'> & { mia: boolean } & { grado: Ente['e']['fama']; libera: boolean; colore: string; base: number; d: number; s: Scritta }>();
   function nomeDi(n: Ente, scelto: boolean, intero = true): Scritta {
     const { e } = n, mio = cx.arch.stato?.livello ?? 1, base = (cx.tocco ? 14 : 16.5) * Math.max(0.9, Math.min(1.25, cx.u));
     if (e.tipo === 'bottino') return dipinta(e.nome, base * (e.rarita === 'raro' || e.rarita === 'leggendario' ? 1.12 : 0.92), [e.rarita === 'raro' ? /* a terra il viola degli oggetti rari si perde sul marrone: qui è più chiaro */ '#dcbcff' : RARITA.get(e.rarita ?? 'comune')?.colore ?? '#e6e6e6'], '#000');
@@ -69,8 +71,8 @@ export function creaScritte(cx: Contesto) {
     if (e.tipo === 'giocatore') { const io = e.id === cx.arch.io, amico = !io && delGruppo(e), grado = io ? gradoFama(cx.arch.stato?.fama ?? 0) : e.fama, /** il Mantello del Viandante copre il titolo a tutti, anche a chi lo porta */ coperto = io ? !!cx.arch.stato?.indossato.mantello : e.coperto, riparo = cx.sicuro(n.x, n.z) || cx.prato(n.x, n.z); // azzurro: il mio gruppo e nessun altro; rosso: ci si può colpire; lilla: l'altro regno, ma adesso no
       const libera = io ? !riparo && !!cx.arch.stato && modoVero(cx, cx.arch.stato) === 'libera' : !!e.libera && !riparo && liberaDavvero(cx, e), colore = io ? '#ffffff' : amico ? '#8fe0ff' : pericoloso(e) ? '#ff8c7a' : nemicoMio(e) ? '#d9c4ff' : '#ffffff';
       // finché non cambia niente la targhetta è quella di prima: in piazza sono decine a fotogramma, e solo comporre la chiave per ritrovarla costa
-      const v = targhe.get(n); if (v && v.nome === e.nome && v.livello === e.livello && v.regno === e.regno && v.titolo === e.titolo && v.grado === grado && v.coperto === coperto && v.libera === libera && v.colore === colore && v.base === base && v.d === d) return v.s;
-      const s = targhetta({ ...e, libera }, base, colore, coperto ? '' : titoloFama(e.regno, grado) + (e.titolo && haTesto('titolo.' + e.titolo) ? ' · ' + t('titolo.' + e.titolo) : ''), coloreFama(grado)); targhe.set(n, { nome: e.nome, livello: e.livello, regno: e.regno, titolo: e.titolo, grado, coperto, libera, colore, base, d, s }); return s; }
+      const mia = !!e.compagnia && e.compagnia.id === cx.arch.compagnia?.mia?.id, v = targhe.get(n); if (v && v.compagnia === e.compagnia && v.mia === mia && v.nome === e.nome && v.livello === e.livello && v.regno === e.regno && v.titolo === e.titolo && v.grado === grado && v.coperto === coperto && v.libera === libera && v.colore === colore && v.base === base && v.d === d) return v.s;
+      const s = targhetta({ ...e, libera }, base, colore, coperto ? '' : titoloFama(e.regno, grado) + (e.titolo && haTesto('titolo.' + e.titolo) ? ' · ' + t('titolo.' + e.titolo) : ''), coloreFama(grado), mia); targhe.set(n, { compagnia: e.compagnia, mia, nome: e.nome, livello: e.livello, regno: e.regno, titolo: e.titolo, grado, coperto, libera, colore, base, d, s }); return s; }
     const dl = e.livello - mio, tipo = MOSTRI.get(e.modello)?.tipo, colore = e.tipo === 'pietra' ? '#ffb45a' : dl > 5 ? '#ff6a50' : dl > 2 ? '#ffb070' : dl < -8 ? '#b8b4aa' : '#f4ecd8';
     return dipinta(e.nome, base * (tipo && tipo !== 'normale' ? 1.1 : 0.96) * (scelto ? 1.06 : 1), [colore], '#0c0907', intero ? t('nome.livello', { n: e.livello }) : '');
   }
