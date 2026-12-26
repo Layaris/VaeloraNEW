@@ -16,4 +16,4 @@ VOLTO = [
     ("[.0056, .0080, .0064, .0034, .0005]", "[.0060, .0084, .0070, .0040, .0006]"), ("lc = np.where(sopra[..., None], hx('#7A4A39'), hx('#7F4F40'))", "lc = np.where(sopra[..., None], hx('#793E37'), hx('#7E463E'))"),
     ("(1 + .24 * f * np.exp(-((zc - z - hl * .42)", "(1 + .08 * f * np.exp(-((zc - z - hl * .42)"), ("d['r'] = d['r'] - .12 * lab", "d['r'] = d['r'] + .10 * lab"),      # labbra opache: sotto il sole non devono sembrare lucide
     ("return vene(d, r, braccia.vene(T, A))", "d['c'] = d['c'] * mix(np.ones(3), np.array([1.03, .97, .94]), liscio(.55, .05, T) * .5); return d"), ("np.array([.86, .76, .70]), sfoca(cav, .003 * r.ppm) * .8)", "np.array([.90, .82, .77]), sfoca(cav, .005 * r.ppm) * .6)"),
-    ("r.pieno('#7A5236')", "r.pieno('#8A6038')"), ("BIANCO = .0092", "BIANCO = .0104"), ("ri = .0058 / rr", "ri = .0060 / rr")]
+    ("r.pieno('#7A5236')", "r.pieno('#8A6038')"), ("BIANCO = .0092", "BIANCO = .0104"), ("ri = .0058 / rr; Z = Z - .0011 / rr", "ri = .0064 / rr; Z = Z - .0001 / rr")]      # con le palpebre più aperte l'iride scende e cresce, o sotto resta il bianco

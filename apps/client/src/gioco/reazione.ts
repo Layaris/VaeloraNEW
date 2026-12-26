@@ -31,7 +31,7 @@ export class Reazione {
   private ossa: Osso[] = []; private gambe: Gamba[] = []; private bacino: THREE.Object3D | undefined; private mandibola: THREE.Object3D | undefined; readonly quattro: boolean;
   private piega = {} as Record<Parte, { a: Molla; l: Molla; g: Molla }>; private sposta = { x: new Molla(17, 0.45), z: new Molla(17, 0.45), y: new Molla(15, 0.42) }; private bocca = 0;
   private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private tempo = Math.random() * 9;
-  /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0; /** altezza del terreno: con questa i piedi seguono i pendii */ terra?: (x: number, z: number) => number;
+  /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0; /** quanto si lascia scuotere: 1 una bestia, meno un capo */ peso = 1; /** altezza del terreno: con questa i piedi seguono i pendii */ terra?: (x: number, z: number) => number;
   private pendio() { const f = this.terra; if (!f) return false; const e = this.radice.matrixWorld.elements, x = e[12], z = e[14], r = this.alto * 0.35, q = f(x, z); return Math.abs(f(x + r, z) - q) + Math.abs(f(x - r, z) - q) + Math.abs(f(x, z + r) - q) + Math.abs(f(x, z - r) - q) > 0.05; }
   constructor(private radice: THREE.Object3D, perNome: Map<string, THREE.Object3D>, private alto: number) {
     this.quattro = perNome.has('scapola_s'); for (const p of Object.keys(PARTI) as Parte[]) { const { w, z } = PARTI[p]; this.piega[p] = { a: new Molla(w, z), l: new Molla(w * 0.92, z), g: new Molla(w * 1.06, z) }; }
@@ -43,7 +43,7 @@ export class Reazione {
   }
   /** un colpo: verso della spinta nel mondo, lato della lama (-1..1), forza (0,75 un colpo base, 1,5 una mossa pesante) */
   colpo(dir: number, lato: number, forza: number) {
-    const mio = this.verso(), d = dir - mio, avanti = Math.cos(d), fianco = Math.sin(d), f = Math.min(1.7, forza) * (this.quattro ? 1.6 : 1.2), alterna = this.ultimo++ % 2 ? 1 : -1;
+    const mio = this.verso(), d = dir - mio, avanti = Math.cos(d), fianco = Math.sin(d), f = Math.min(1.7, forza) * (this.quattro ? 1.6 : 1.2) * this.peso, alterna = this.ultimo++ % 2 ? 1 : -1;
     for (const p of Object.keys(PARTI) as Parte[]) { const c = PARTI[p], m = this.piega[p]; m.a.spingi(avanti * c.a * f, c.a * 2.6); m.l.spingi((fianco + lato * 0.45) * c.l * f, c.l * 2.8); m.g.spingi((fianco * (this.quattro ? 1 : 0.5) + lato * 0.8 + alterna * 0.3) * c.g * f, c.g * 2.6); }
     const s = this.alto * 0.075 * f; this.sposta.x.spingi(Math.sin(dir) * s, s * 2.2); this.sposta.z.spingi(Math.cos(dir) * s, s * 2.2); this.sposta.y.spingi(-this.alto * 0.055 * f * (alterna > 0 ? 1.25 : 0.8), this.alto * 0.13); this.bocca = Math.min(1, this.bocca + 0.7 * f);
     this.vivo = 1.1; this.allerta = 1; if (!this.piantato) { for (const g of this.gambe) { posto(g.giu, g.p); g.t = 1; } this.piantato = true; }
@@ -63,7 +63,7 @@ export class Reazione {
     // sempre sulle zampe: il peso va da una parte all'altra e il corpo sta un po' più basso, pronto
     const dx = this.sposta.x.x * k + az * Math.sin(w) * 0.022 * al * s, dz = this.sposta.z.x * k - ax * Math.sin(w) * 0.022 * al * s, dy = this.sposta.y.x * k - (0.03 + 0.012 * Math.sin(w * 2 + 0.6)) * al * s + sotto; // il bacino scende quanto serve al piede più in basso
     posto(this.bacino, v1).add(v2.set(dx, dy, dz)); this.bacino.parent!.worldToLocal(v1); this.bacino.position.copy(v1); this.bacino.updateMatrixWorld(true);
-    for (const o of this.ossa) { const m = this.piega[o.parte], c = o.k * k, tardi = o.parte === 'testa' ? 0.9 : o.parte === 'collo' ? 0.5 : 0; const a = m.a.x * c + (o.parte === 'torace' || o.parte === 'collo' ? 0.022 * s * Math.sin(w * 2 - tardi) * o.k : 0), l = m.l.x * c + 0.02 * s * Math.sin(w - tardi) * o.k, g = m.g.x * c + (o.parte === 'testa' || o.parte === 'collo' ? 0.04 * s * Math.sin(w * 0.7 - tardi) : 0);
+    for (const o of this.ossa) { const m = this.piega[o.parte], c = o.k * k, tardi = o.parte === 'testa' ? 0.9 : o.parte === 'collo' ? 0.5 : 0, tetto = tardi ? 0.42 : 9 /* collo e testa si sommano: oltre così il collo sembra rotto */; const a = Math.max(-tetto, Math.min(tetto, m.a.x * c)) + (o.parte === 'torace' || o.parte === 'collo' ? 0.022 * s * Math.sin(w * 2 - tardi) * o.k : 0), l = m.l.x * c + 0.02 * s * Math.sin(w - tardi) * o.k, g = m.g.x * c + (o.parte === 'testa' || o.parte === 'collo' ? 0.04 * s * Math.sin(w * 0.7 - tardi) : 0);
       // avanti: la parte alta va via dal colpo; di lato: si inclina; gira: si torce
       if (Math.abs(a) + Math.abs(l) + Math.abs(g) < 1e-4) continue; q1.setFromAxisAngle(asse.set(az, 0, -ax), a); q2.setFromAxisAngle(asse.set(ax, 0, az), -l); q1.multiply(q2).multiply(q2.setFromAxisAngle(SU, g)); giraNelMondo(o.o, q1); o.o.updateMatrixWorld(true); }
     if (this.mandibola && this.bocca > 0.02) { giraNelMondo(this.mandibola, q1.setFromAxisAngle(asse.set(az, 0, -ax), 0.42 * this.bocca * k)); this.mandibola.updateMatrixWorld(true); }

@@ -43,6 +43,7 @@ export function ostacoliCripta(chiuse: readonly string[] = []): Ostacolo[] {
   for (let k = 0; k < 36; k++) { const a = (k + 0.5) / 36 * Math.PI * 2, x = Math.sin(a) * 12, z = CENTRO_CUSTODE.z + Math.cos(a) * 12; if (Math.abs(x) > 3) o.push({ f: 'cerchio', x, z, r: 1.25 }); } // muro tondo
   o.push(rett(-15 - S, -15, -53, -21), rett(15, 15 + S, -53, -21), rett(-15, -2.4, -21, -19), rett(2.4, 15, -21, -19), rett(-17, 17, -55, -53), rett(-1.7, 1.7, -51.2, -48.6));
   for (const [x, z, r] of PILASTRI_CRIPTA) o.push({ f: 'cerchio', x, z, r }); for (const [x, z] of SARCOFAGI) o.push(rett(x - 0.75, x + 0.75, z - 1.35, z + 1.35)); for (const [x, , z] of BRACIERI_CRIPTA) o.push({ f: 'cerchio', x, z, r: 0.55 });
+  o.push({ f: 'cerchio', x: -7.1, z: -12, r: 0.8 }); // la testa di pietra caduta dalla statua del Custode
   for (const p of PORTE_CRIPTA) if (chiuse.includes(p.id)) o.push(rett(p.x - p.mx, p.x + p.mx, p.z - p.mz, p.z + p.mz));
   return o;
 }
