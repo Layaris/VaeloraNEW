@@ -152,6 +152,25 @@ describe('la fine e la linea', () => {
     const q = apri(MAPPA_TORRI, SERA + 45), r = entra(q, 'Ob', s); expect(r.squadra).toBe(1); q.vai(1.1); expect(stato(q).fase).toBe('battaglia'); expect(stato(q).torri[0]!.di).toBe(0); expect(Math.abs(stato(q).punti[0] - prima.punti[0])).toBeLessThanOrEqual(2); cmd(q, r, 'esci', 'e'); q.vai(0.2); expect(q.passa).toHaveLength(1);
     const fuori = q.sim.esci(r.id)!; bigliettoGuerra(fuori)!.da = { x: 12, z: -90, canale: 1 }; bigliettoGuerra(fuori)!.eco = { x: 5, z: 5 }; const v = apri('valle_lumeria', SERA + 60, 1), e = entra(v, 'Ob', fuori); expect([e.x, e.z]).toEqual([12, -90]); expect(e.squadra).toBeUndefined(); expect(bigliettoGuerra(v.sim.salva(e.id))!.dentro).toBe(false); v.vai(1.2); expect((v.eventi.filter((x) => x.t === 'guerra').at(-1) as any).invito).toMatchObject({ entra: true }); cmd(v, e, 'entra', 'torna'); expect(v.passa.at(-1)!.verso).toBe('campo_tre_torri/1');
   });
+  it('chi esce e rientra con una foto vecchia non cambia punti e torri di nessuno', () => {
+    const { p, f } = campo(8, 3); f.forEach((e, i) => metti(e, ALBA.x + 4, ALBA.z - 4 + i)); p.vai(30); const s = p.sim.esci(f[7]!.id)!, vecchia = bigliettoGuerra(s)!.foto!; expect(vecchia.torri[0]!.di).toBe(0);
+    f.slice(0, 7).forEach((e, i) => metti(e, VESPRO.x + 4, VESPRO.z - 4 + i)); p.vai(61); const prima = stato(p); expect(prima.punti[0]).toBeGreaterThan(vecchia.punti[0] + 10); expect(prima.torri[1]!.di).toBe(0);
+    entra(p, 'Fh', s); expect(stato(p).punti).toEqual(prima.punti); p.vai(0.05); cmd(p, f[0]!, 'guarda', 'g'); const dopo = stato(p); expect(dopo.punti).toEqual(prima.punti); expect(dopo.torri.map((t) => [t.di, t.v])).toEqual(prima.torri.map((t) => [t.di, t.v]));
+  });
+  it('campo caduto: chi rientra dopo con una foto più nuova aggiunge solo quello che mancava, e quella più vecchia non toglie niente', () => {
+    const foto = (a: number, uno: number, di: 0 | null) => ({ a: SERA + a, punti: [uno, 2] as [number, number], torri: [{ di, v: di === null ? 0 : 1 }, { di: null, v: 0 }, { di: null, v: 0 }] }), con = (nome: string, fo: ReturnType<typeof foto>) => entra(p, nome, salvatoGuerra('via_lama', 20, nome, { id: '1', inizio: SERA, squadra: 0, foto: fo })), p = apri(MAPPA_TORRI, SERA + 100);
+    con('Fa', foto(80, 10, null)); p.vai(0.05); expect(stato(p).punti).toEqual([10, 2]); con('Fb', foto(95, 14, 0)); p.vai(1.1); expect(stato(p).punti).toEqual([14, 2]); expect(stato(p).torri[0]!.di).toBe(0); p.vai(20); const q = stato(p).punti[0]; expect(q).toBeGreaterThan(16);
+    con('Fc', foto(60, 3, null)); con('Fd', foto(97, 15, 0)); p.vai(1); expect(stato(p).punti[0] - q).toBeGreaterThanOrEqual(1); expect(stato(p).punti[0] - q).toBeLessThanOrEqual(2); expect(stato(p).torri[0]!.di).toBe(0);
+  });
+  it("uscire o staccarsi da a terra e rientrare non fa saltare l'attesa: ci si rialza con un'ondata; passata quella, si è in piedi", () => {
+    for (const modo of ['esce', 'linea'] as const) {
+      const { p, f, o } = campo(2, 2), m = p.sim.mondo, a = f[0]!, c = o[0]!; p.vai(1); p.vai(Math.max(0, stato(p).rientro[1] - m.ora - 9)); uccidi(p, a, c); const onda = stato(p).rientro[1]; if (modo === 'esce') { cmd(p, c, 'esci', 'e'); p.vai(0.2); expect(p.passa.at(-1)!.chi).toBe(c); }
+      const s = p.sim.esci(c.id)!; expect(bigliettoGuerra(s)!.rialza).toBeGreaterThan(m.adesso()); p.vai(1); const r = entra(p, 'Oa', structuredClone(s)); expect(r.morto).toBe(true); p.sim.comando(r.id, { t: 'rialzati', dove: 'villaggio' }); expect(r.morto).toBe(true); p.vai(onda - m.ora - 0.2); expect(r.morto).toBe(true); p.vai(0.4); expect(r.morto).toBe(false); expect(Math.hypot(r.x - L.BASI[1].x, r.z)).toBeLessThan(L.BASI[1].raggio);
+      p.sim.esci(r.id); if (modo === 'esce') { const t = entra(p, 'Oa', s); expect(t.morto).toBe(false); }
+    }
+    // chi un compagno ha già rialzato, e chi era in piedi, rientra in piedi
+    const { p, f, o } = campo(2, 2); uccidi(p, f[0]!, o[0]!); p.sim.mondo.s.giocatore.inPiedi(o[0]!); expect(entra(p, 'Oa', p.sim.esci(o[0]!.id)!).morto).toBe(false); expect(entra(p, 'Ob', p.sim.esci(o[1]!.id)!).morto).toBe(false);
+  });
   it('chi arriva senza squadra va in quella con meno gente', () => { const { p } = campo(3, 1), e = entra(p, 'Nuovo', salvatoGuerra('via_arco', 20, 'Nuovo', { id: '1', inizio: SERA })); expect(e.squadra).toBe(1); });
   it('due guerre con lo stesso seme finiscono uguali, e due squadre finte pari giocano davvero', () => {
     const gioca = () => { const p = apri(MAPPA_TORRI, SERA), F = creaFinti(p.sim, { perSquadra: [8, 8], livello: 20, inizio: SERA, seme: 3 }); p.vai(120, () => F.pensa()); return stato(p); }, a = gioca(), b = gioca(); expect(a).toEqual(b); expect(a.punti[0] + a.punti[1]).toBeGreaterThan(5);

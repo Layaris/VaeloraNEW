@@ -101,7 +101,7 @@ function creaCampo(m: Mondo): SistemaGuerra {
   let pronta = false, fase: StatoGuerra['fase'] = 'attesa', inizio = 0, fino = 0, chiudono = 0, dettoStato = '', prossimoPunto = 0;
   const punti: [number, number] = [0, 0], torri: Torre[] = L.TORRI.map(() => ({ di: null, v: 0 })), quanti: [number, number][] = L.TORRI.map(() => [0, 0]), rientro: [number, number] = [0, 0], aTerra = new Map<number, number>();
   const fiaccole: { da: number; chi: number | null }[] = [{ da: 0, chi: null }, { da: 0, chi: null }];
-  let pietra: { e: Entita; torre: number; danni: Map<number, number> } | null = null, prossimaPietra = P.pietra.primaSecondi, prossimiRazziatori = P.razziatori.primaSecondi, razziatori: { e: Entita; torre: number; finoA: number }[] = [], fotoA = 0;
+  let pietra: { e: Entita; torre: number; danni: Map<number, number> } | null = null, prossimaPietra = P.pietra.primaSecondi, prossimiRazziatori = P.razziatori.primaSecondi, razziatori: { e: Entita; torre: number; finoA: number }[] = [], /** orologio vero di quando questo campo si è acceso */ acceso = 0, /** la foto da cui si è ripartiti */ base: FotoGuerra | null = null; const /** sta uscendo da a terra */ esconoATerra = new WeakSet<Entita>();
   const tutti = () => [...m.giocatori.values()], di = (s: Squadra) => tutti().filter((e) => e.squadra === s), biglietto = (e: Entita) => privato(e).guerra!, conti = (e: Entita) => (biglietto(e).conti ??= VUOTI());
   const presenti = (): [number, number] => { let a = 0, b = 0; for (const e of m.giocatori.values()) if (e.squadra === 0) a++; else b++; return [a, b]; };
   const avanti = (): Squadra | null => (punti[0] === punti[1] ? null : punti[0] > punti[1] ? 0 : 1);
@@ -131,8 +131,9 @@ function creaCampo(m: Mondo): SistemaGuerra {
 
   // ---------------------------------------------------------------- rientro: tutti insieme, a ondate
   const attesa = (s: Squadra) => R.rientroSecondi + (avanti() === s ? P.rientroInVantaggio : 0);
+  /** l'ondata con cui si rialza chi è a terra da `quando` */ const ondata = (s: Squadra, quando: number) => (rientro[s] - quando < P.aiutoATerra.minimo ? rientro[s] + attesa(s) : rientro[s]);
   function rialza(s: Squadra, anchePresto = false) {
-    let i = 0; for (const [id, quando] of aTerra) { const e = m.giocatori.get(id); if (!e?.morto) { aTerra.delete(id); continue; } if (e.squadra !== s || (!anchePresto && m.ora - quando < P.aiutoATerra.minimo)) continue; aTerra.delete(id); Object.assign(m.mappa.nascita, casa(s, i++)); m.s.giocatore.comando!(e, { t: 'rialzati', dove: 'villaggio' }); m.spostato(e); }
+    let i = 0; for (const [id, quando] of aTerra) { const e = m.giocatori.get(id); if (!e?.morto) { aTerra.delete(id); continue; } if (e.squadra !== s || (!anchePresto && m.ora - quando < P.aiutoATerra.minimo)) continue; aTerra.delete(id); delete biglietto(e).rialza; Object.assign(m.mappa.nascita, casa(s, i++)); m.s.giocatore.comando!(e, { t: 'rialzati', dove: 'villaggio' }); m.spostato(e); }
   }
 
   // ---------------------------------------------------------------- torri, fiaccole, pietra, razziatori
@@ -156,7 +157,7 @@ function creaCampo(m: Mondo): SistemaGuerra {
   }
   function cadePietra() {
     const torre = m.caso.intero(0, torri.length - 1), dove = m.caso.scegli([...L.POSTI_PIETRA[torre]!]), livello = livelloMedio(), id = m.nuovoId(), k = Math.min(P.pietra.massimoGiocatori, Math.max(1, Math.round(m.giocatori.size / 6))), vita = Math.round(curvaDi(livello).vitaPietra * P.pietra.vita * (1 + P.pietra.perGiocatore * (k - 1)));
-    const dice = (f: 'annuncio' | 'cade' | 'impatto', tra?: number) => m.manda({ t: 'pietra', fase: f, id, x: dove.x, z: dove.z, livello, ...(tra && { tra }) }, 'tutti'); fatto({ cosa: 'arriva_pietra', torre }); dice('annuncio', 6); m.dopo(3, () => dice('cade', 3));
+    const dice = (f: 'annuncio' | 'cade' | 'impatto', tra?: number) => m.manda({ t: 'pietra', fase: f, id, x: dove.x, z: dove.z, livello, ...(tra && { tra }) }, 'tutti'); fatto({ cosa: 'arriva_pietra', torre }); dice('annuncio', 6); m.dopo(3, () => { if (fase === 'battaglia') dice('cade', 3); });
     m.dopo(6, () => { if (fase !== 'battaglia') return; const c = curvaDi(livello).mostro, e = m.aggiungi({ id, tipo: 'pietra', modello: 'confine', nome: 'Pietra Corrotta', livello, x: dove.x, z: dove.z, raggio: 1.6, vita, vitaMax: vita, attacco: c.attacco, difesa: c.difesa, ostile: true, p: { dato: 'confine', danni: new Map(), ondata: 0, lavoro: {} } }); dice('impatto'); pietra = { e, torre, danni: new Map() }; const q = pietra; m.dopo(P.pietra.restaSecondi, () => { if (pietra === q) { pietra = null; m.togli(e.id, 'uscito'); } }); });
   }
   /** docs/11.4: attaccano sempre le torri di chi è in vantaggio */
@@ -176,25 +177,32 @@ function creaCampo(m: Mondo): SistemaGuerra {
     const base: Omit<ClassificaGuerra, 'mia' | 'posto'> = { punti: [...punti], torri: DUE.map((s) => torri.filter((t) => t.di === s).length) as [number, number], vince: avanti(), righe: prime, su: righe.length }; fatto({ cosa: 'finita' });
     for (const e of tutti()) { biglietto(e).finita = true; const i = righe.findIndex((r) => r.nome === e.nome); m.manda({ t: 'guerra', classifica: { ...base, mia: righe[i]!, posto: i + 1 } }, { solo: e.id }); }
   }
-  function fuori(e: Entita) { if (e.morto) m.s.giocatore.inPiedi(e); m.s.combattimento.togliEffetto(e, 'fiaccola'); m.s.combattimento.togliEffetto(e, 'aiuto_squadra'); vaiA(m, e, fuoriDalCampo(biglietto(e))); }
-  function riprendi(f: FotoGuerra | undefined) { if (!f || f.a <= fotoA) return; fotoA = f.a; punti[0] = f.punti[0]; punti[1] = f.punti[1]; f.torri.forEach((t, i) => { if (torri[i]) { torri[i]!.di = t.di; torri[i]!.v = t.v; } }); }
+  function fuori(e: Entita) { if (e.morto) { if (fase === 'battaglia') esconoATerra.add(e); m.s.giocatore.inPiedi(e); } m.s.combattimento.togliEffetto(e, 'fiaccola'); m.s.combattimento.togliEffetto(e, 'aiuto_squadra'); vaiA(m, e, fuoriDalCampo(biglietto(e))); }
+  /** Se il campo si era spento, si riparte dalla foto più recente fatta PRIMA che si riaccendesse. Una foto fatta da questo campo non serve a niente: qui i punti si sanno già.
+   *  Chi arriva dopo con una foto di prima, ma più nuova, aggiunge solo quello che mancava: i punti fatti nel frattempo restano, e le torri già toccate non cambiano. */
+  function riprendi(f: FotoGuerra | undefined) {
+    if (!f || f.a >= acceso || (base && f.a <= base.a)) return; const b = base; base = structuredClone(f); for (const s of DUE) punti[s] += Math.max(0, f.punti[s] - (b?.punti[s] ?? 0));
+    f.torri.forEach((t, i) => { const T = torri[i], era = b?.torri[i] ?? { di: null, v: 0 }; if (T && T.di === era.di && T.v === era.v) { T.di = t.di; T.v = t.v; } });
+  }
 
   m.quando('danno', ({ da, a, danno }) => { if (pietra?.e === a && da.g) pietra.danni.set(da.id, (pietra.danni.get(da.id) ?? 0) + danno); });
   m.quando('cura', ({ da, a, quanta }) => { if (da !== a && da.g && a.g && da.squadra === a.squadra && fase === 'battaglia') conti(da).cure += quanta / a.vitaMax; });
   m.quando('morte', ({ chi, da }) => {
-    if (chi.g) { conti(chi).cadute++; aTerra.set(chi.id, m.ora); if (fiaccole[chi.squadra!]!.chi === chi.id) posa(chi.squadra!); if (da?.g && da.squadra !== chi.squadra) conti(da).battuti++; return; }
+    if (chi.g) { conti(chi).cadute++; aTerra.set(chi.id, m.ora); biglietto(chi).rialza = m.adesso() + ondata(chi.squadra!, m.ora) - m.ora; if (fiaccole[chi.squadra!]!.chi === chi.id) posa(chi.squadra!); if (da?.g && da.squadra !== chi.squadra) conti(da).battuti++; return; }
     if (pietra?.e !== chi) return; const q = pietra; pietra = null; const per: [number, number] = [0, 0]; let tot = 0; for (const [id, d] of q.danni) { const g = m.giocatori.get(id); if (g) { per[g.squadra!] += d; tot += d; } } const s: Squadra = per[1] > per[0] ? 1 : 0;
     punti[s] += R.puntiPietra; for (const [id, d] of q.danni) { const g = m.giocatori.get(id); if (g?.squadra === s && tot) conti(g).pietre += Math.round((d / per[s]) * 100) / 100; } m.manda({ t: 'pietra', fase: 'rotta', id: chi.id, x: chi.x, z: chi.z, livello: chi.livello }, 'tutti'); fatto({ cosa: 'pietra', squadra: s, torre: q.torre }); m.dopo(0.5, () => m.togli(chi.id, 'morto'));
   });
-  m.quando('esce', ({ chi }) => { if (fiaccole[chi.squadra!]?.chi === chi.id) posa(chi.squadra!); m.s.combattimento.togliEffetto(chi, 'aiuto_squadra'); aTerra.delete(chi.id); });
-  m.quando('entrato', ({ chi }) => { const b = privato(chi).guerra; if (!b) return; chi.squadra = b.squadra; if (fase === 'attesa') { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); } saluta(chi); });
+  m.quando('esce', ({ chi }) => { if (fiaccole[chi.squadra!]?.chi === chi.id) posa(chi.squadra!); m.s.combattimento.togliEffetto(chi, 'aiuto_squadra'); aTerra.delete(chi.id); if (!chi.morto && !esconoATerra.has(chi)) delete biglietto(chi)?.rialza; });
+  m.quando('entrato', ({ chi }) => { const b = privato(chi).guerra; if (!b) return; chi.squadra = b.squadra; if (fase === 'attesa') { chi.vita = chi.vitaMax; chi.g!.stato.vita = Math.ceil(chi.vita); m.sporca(chi, 'vita'); } else if (chi.morto) aTerra.set(chi.id, m.ora); saluta(chi); });
   const saluta = (e: Entita) => m.manda({ t: 'guerra', tua: e.squadra!, stato: stato() }, { solo: e.id });
 
   const sistema: SistemaGuerra = {
     ferma: true,
     arriva(s: Salvataggio) {
       const r = structuredClone(s), b = bigliettoGuerra(r); if (!b) return r;
-      if (!pronta) { pronta = true; inizio = b.inizio; fino = inizio + DURATA; chiudono = b.fino; } riprendi(b.foto);
+      if (!pronta) { pronta = true; inizio = b.inizio; fino = inizio + DURATA; chiudono = b.fino; acceso = m.adesso(); } riprendi(b.foto);
+      // chi era caduto non salta l'attesa uscendo e rientrando: torna a terra e si rialza con l'ondata. Prima dell'inizio e dopo la fine si è sempre in piedi
+      const siCombatte = fase !== 'fine' && m.adesso() >= inizio && m.adesso() < fino; if (!siCombatte) r.stato.vita = Math.max(1, r.stato.vita); else if ((b.rialza ?? 0) > m.adesso()) r.stato.vita = 0; delete b.rialza;
       const p = presenti(); b.squadra ??= p[0] <= p[1] ? 0 : 1; if (!b.dentro) { b.eco = r.extra.eco ?? undefined; r.extra.eco = null; } b.dentro = true;
       const q = casa(b.squadra, p[b.squadra]); r.x = q.x; r.z = q.z; r.extra.dir = q.dir; return r;
     },
@@ -223,7 +231,7 @@ function creaCampo(m: Mondo): SistemaGuerra {
         if (t >= prossimiRazziatori) { while (prossimiRazziatori <= t) prossimiRazziatori += P.razziatori.ogniSecondi; arrivano(); }
       }
       if (m.passo % UNO) return; sfoltisci(); rinforza();
-      if (fase === 'battaglia' && m.passo % (UNO * 5) === 0) { const f: FotoGuerra = { a: Math.floor(m.adesso()), punti: [...punti], torri: torri.map((x) => ({ di: x.di, v: due(x.v) })) }; for (const e of m.giocatori.values()) biglietto(e).foto = f; }
+      if (fase === 'battaglia' && m.passo % (UNO * 5) === 0) { const f: FotoGuerra = { a: m.adesso(), punti: [...punti], torri: torri.map((x) => ({ di: x.di, v: due(x.v) })) }; for (const e of m.giocatori.values()) biglietto(e).foto = f; }
       const s = stato(), chiave = JSON.stringify(s); if (chiave !== dettoStato) { dettoStato = chiave; m.manda({ t: 'guerra', stato: s }, 'tutti'); }
       if (m.adesso() >= chiudono) { const capo = (e: Entita) => +(m.s.gruppo.stato(e)?.capo === e.id); for (const e of tutti().sort((a, b) => capo(a) - capo(b) || a.id - b.id)) fuori(e); }
     },

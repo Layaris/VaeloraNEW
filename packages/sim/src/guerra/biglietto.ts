@@ -11,7 +11,7 @@ export interface BigliettoGuerra {
   /** manca a chi arriva in ritardo: la dà il campo, quella con meno gente */ squadra?: Squadra;
   /** da dove si è partiti: lì si torna */ da: { x: number; z: number; canale?: number };
   /** x e z del salvataggio sono dentro al campo */ dentro?: boolean; /** l'Eco lasciato nella valle */ eco?: unknown;
-  conti?: ContiGuerra; foto?: FotoGuerra; /** la classifica è già uscita: non si rientra */ finita?: boolean;
+  conti?: ContiGuerra; foto?: FotoGuerra; /** è a terra: orologio vero dell'ondata con cui si rialza */ rialza?: number; /** la classifica è già uscita: non si rientra */ finita?: boolean;
 }
 export const bigliettoGuerra = (s: Salvataggio | undefined | null): BigliettoGuerra | undefined => (s?.extra.oggetti as { guerra?: BigliettoGuerra } | undefined)?.guerra;
 export const guerraAperta = (b: BigliettoGuerra | undefined, adesso: number): boolean => !!b && !b.finita && adesso < b.fino;
