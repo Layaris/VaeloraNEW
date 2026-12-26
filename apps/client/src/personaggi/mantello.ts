@@ -17,31 +17,31 @@ interface Legato { ossa: THREE.Bone[]; w: number[]; l: THREE.Vector3[] }
 export interface Riposo { /** ossa del modello mai animato */ ossa: Map<string, THREE.Object3D>; maglie: THREE.SkinnedMesh[] }
 const CONTA = /^(spine_0[123]|schiena|clavicle_|upperarm_|neck_01)/, ESCLUSE = /^(faretra|foderi|pugnale)/;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3(), M = new THREE.Matrix4();
-interface Punti { pos: Float32Array; osso: string[]; n: number }
-/** i punti di busto, spalle e braccia, in metri, con l'osso che li porta */
+interface Punti { pos: Float32Array; ossa: [string, number][][]; n: number }
+/** i punti di busto, spalle e braccia, in metri, con le ossa che li portano e quanto */
 function punti(r: Riposo): Punti {
-  const pos: number[] = [], osso: string[] = [];
+  const pos: number[] = [], ossa: [string, number][][] = [];
   for (const m of r.maglie) {
     if (ESCLUSE.test(m.name)) continue; const nomi = m.skeleton.bones.map((o) => o.name), k = nomi.findIndex((o) => r.ossa.has(o)); if (k < 0) continue; const P = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
     M.copy(r.ossa.get(nomi[k])!.matrixWorld).multiply(m.skeleton.boneInverses[k]).multiply(m.bindMatrix);
-    for (let i = 0; i < P.count; i++) { let b = 0, w = 0; for (let c = 0; c < 4; c++) if (sw.getComponent(i, c) > w) { w = sw.getComponent(i, c); b = si.getComponent(i, c); } if (!CONTA.test(nomi[b])) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); pos.push(p.x, p.y, p.z); osso.push(nomi[b]); }
+    for (let i = 0; i < P.count; i++) { let b = 0, w = 0; for (let c = 0; c < 4; c++) if (sw.getComponent(i, c) > w) { w = sw.getComponent(i, c); b = si.getComponent(i, c); } if (!CONTA.test(nomi[b])) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); pos.push(p.x, p.y, p.z); const l: [string, number][] = []; for (let c = 0; c < 4; c++) if (sw.getComponent(i, c) > 0.01) l.push([nomi[si.getComponent(i, c)], sw.getComponent(i, c)]); ossa.push(l); }
   }
-  return { pos: new Float32Array(pos), osso, n: osso.length };
+  return { pos: new Float32Array(pos), ossa, n: ossa.length };
 }
 const verso = (a: number, e: number, v: THREE.Vector3) => v.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
 
 /** Le forme di partenza, in metri, a riposo: x a sinistra, y in alto, z davanti. */
-export interface Taglio { telo: THREE.Vector3[]; mantellina: THREE.Vector3[]; cappuccio: THREE.Vector3[]; fermaglio: THREE.Vector3[]; pesi: (v: THREE.Vector3) => [string, number][]; alto: number; schiena: number; /** metri in più attorno a fianchi e gambe: le falde dell'armatura pesante */ falde: number }
+export interface Taglio { telo: THREE.Vector3[]; mantellina: THREE.Vector3[]; cappuccio: THREE.Vector3[]; fermaglio: THREE.Vector3[]; pesi: (v: THREE.Vector3) => [string, number][]; alto: number; schiena: number; /** quanto è grosso il braccio alto dalla spalla al gomito, sei misure */ braccio: number[]; /** metri in più attorno a fianchi e gambe: le falde dell'armatura pesante */ falde: number }
 export function taglia(r: Riposo): Taglio {
   const P = punti(r), y = (o: string) => r.ossa.get(o)!.getWorldPosition(new THREE.Vector3()), spalla = y('upperarm_l'), collo = y('neck_01'), O = new THREE.Vector3(0, spalla.y - 0.09, (spalla.z + collo.z) / 2), alto = y('head').y;
   // quanto sporge il corpo in ogni direzione vista dal petto: il massimo dentro un cono stretto, poi lisciato. È la forma di un panno appoggiato sopra
-  const E0 = 1.02, E1 = -0.30, righe = 14, raggio = new Float32Array(G * righe), e = (j: number) => E0 + (E1 - E0) * j / (righe - 1);
+  const E0 = 1.02, E1 = -0.62, righe = 18, raggio = new Float32Array(G * righe), e = (j: number) => E0 + (E1 - E0) * j / (righe - 1);
   for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { verso(i / G * TAU, e(j), d); let m = 0.08; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3], Y = P.pos[k * 3 + 1] - O.y, z = P.pos[k * 3 + 2] - O.z, t = x * d.x + Y * d.y + z * d.z; if (t > m && t * t > 0.984 * (x * x + Y * Y + z * z)) m = t; } raggio[j * G + i] = m; }
   for (let v = 0; v < 3; v++) { const s = raggio.slice(); for (let j = 0; j < righe; j++) for (let i = 0; i < G; i++) { let t = 0, w = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const jj = Math.min(righe - 1, Math.max(0, j + a)), k = (a ? 1 : 2) * (b ? 1 : 2); t += s[jj * G + (i + b + G) % G] * k; w += k; } raggio[j * G + i] = Math.max(t / w, s[j * G + i] * 0.94); } }
   const su = (a: number, el: number, fuori: number) => { const x = ((a / TAU * G) % G + G) % G, i = Math.floor(x), j = THREE.MathUtils.clamp((el - E0) / (E1 - E0) * (righe - 1), 0, righe - 1.001), k = Math.floor(j), fx = x - i, fy = j - k, g = (b: number, c: number) => raggio[c * G + b % G]; return verso(a, el, new THREE.Vector3()).multiplyScalar((g(i, k) * (1 - fx) + g(i + 1, k) * fx) * (1 - fy) + (g(i, k + 1) * (1 - fx) + g(i + 1, k + 1) * fx) * fy + fuori).add(O); };
   const dietro = (a: number) => (1 - Math.cos(a)) / 2; // 0 davanti, 1 dietro
   // mantellina: dal collo alla spalla; davanti è corta e aperta a V, dietro copre l'attacco del telo
-  const mantellina: THREE.Vector3[] = []; for (let j = 0; j <= F; j++) for (let i = 0; i <= G; i++) { const t = j / F, apre = 0.03 + 0.62 * t ** 1.4, a = apre + i / G * (TAU - 2 * apre), b = dietro(a), giu = THREE.MathUtils.lerp(0.16, -0.17, Math.min(1, b * 2.4)) , piega = (0.0075 * Math.sin(a * 11 + 1.3) + 0.0045 * Math.sin(a * 19)) * t * (0.35 + 0.65 * b); mantellina.push(su(a, THREE.MathUtils.lerp(0.98, giu, t), 0.007 + 0.008 * t + piega)); }
+  const mantellina: THREE.Vector3[] = []; for (let j = 0; j <= F; j++) for (let i = 0; i <= G; i++) { const t = j / F, apre = 0.03 + 0.62 * t ** 1.4, a = apre + i / G * (TAU - 2 * apre), b = dietro(a), giu = THREE.MathUtils.lerp(0.16, -0.17, Math.min(1, b * 2.4)) - 0.38 * Math.exp(-(((b - 0.60) / 0.25) ** 2)) /* sul fianco scende lungo il braccio: quando il braccio va indietro la spalla resta coperta */, piega = (0.0075 * Math.sin(a * 11 + 1.3) + 0.0045 * Math.sin(a * 19)) * t * (0.35 + 0.65 * b); mantellina.push(su(a, THREE.MathUtils.lerp(0.98, giu, t), 0.007 + 0.008 * t + 0.002 * t * Math.exp(-(((b - 0.52) / 0.24) ** 2)) + piega)); }
   // cappuccio abbassato: un rotolo attorno al collo, sottile davanti e gonfio dietro, che cade fra le spalle
   const cappuccio: THREE.Vector3[] = []; for (let j = 0; j <= H; j++) for (let i = 0; i <= G; i++) {
     const a = i / G * TAU, b = dietro(a), s = j / H * TAU, g = b * b * (3 - 2 * b), c = new THREE.Vector3(), largo = THREE.MathUtils.lerp(0.010, 0.026, g), lungo = THREE.MathUtils.lerp(0.014, 0.046, g), sotto = Math.max(0, -Math.sin(s)); /* il giro si appoggia alla media di un bel pezzo di spalla: niente spigoli dove comincia il trapezio */ for (let k = -5; k <= 5; k++) c.addScaledVector(su(a + k * 0.13, THREE.MathUtils.lerp(0.80, 0.86, b), 0.008 + 0.012 * g), 1 / 11); { const v = su(a, THREE.MathUtils.lerp(0.80, 0.86, b), 0), r = Math.hypot(v.x - O.x, v.z - O.z), r1 = Math.hypot(c.x - O.x, c.z - O.z); if (r1 < r + 0.006) { c.x = O.x + (c.x - O.x) * (r + 0.006) / r1; c.z = O.z + (c.z - O.z) * (r + 0.006) / r1; } } d.set(Math.sin(a), 0, Math.cos(a));
@@ -49,13 +49,14 @@ export function taglia(r: Riposo): Taglio {
   // fermaglio: un'olivella di corno, messa di traverso dove le due falde si toccano
   const fermaglio: THREE.Vector3[] = [], centro = su(0, 0.80, 0.030); for (let j = 0; j <= OL; j++) for (let i = 0; i <= OG; i++) { const t = j / OL, a = i / OG * TAU, g = 0.0095 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 4)) * (1 - 0.22 * Math.exp(-(((t - 0.5) / 0.09) ** 2))); fermaglio.push(new THREE.Vector3((t - 0.5) * 0.062, Math.sin(a) * g + (t - 0.5) * 0.012, Math.cos(a) * g).add(centro)); }
   // telo: parte sotto la mantellina e scende fin quasi alle caviglie, più largo in basso
-  const telo: THREE.Vector3[] = [], L = alto * 0.70, A0 = 1.38, A1 = TAU - 1.38; let schiena = 0;
+  const telo: THREE.Vector3[] = [], L = alto * 0.70, A0 = 1.60, A1 = TAU - 1.60; let schiena = 0;
   for (let i = 0; i < R; i++) for (let c = 0; c < C; c++) { const u = c / (C - 1), a = THREE.MathUtils.lerp(A0, A1, u), t = i / (R - 1), v = su(a, 0.10, 0.004); if (i === 0) schiena = Math.max(schiena, O.z - v.z);
-    v.x *= 1 + 0.42 * t; v.z = THREE.MathUtils.lerp(v.z, O.z - 0.17 - 0.10 * Math.cos((u - 0.5) * Math.PI), Math.min(1, t * 2.2)) - 0.09 * t; v.y -= L * t; telo.push(v); }
-  // ogni punto segue le ossa della pelle che ha più vicina
-  const pesi = (v: THREE.Vector3): [string, number][] => { const m = new Map<string, number>(); let tot = 0; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3] - v.x, Y = P.pos[k * 3 + 1] - v.y, z = P.pos[k * 3 + 2] - v.z, D = x * x + Y * Y + z * z; if (D > 0.02) continue; const w = Math.exp(-D / 0.0022), o = P.osso[k]; m.set(o, (m.get(o) ?? 0) + w); tot += w; }
-    const l = [...m].map(([o, w]) => [o, w / tot] as [string, number]).filter(([o, w]) => w > 0.06 && r.ossa.has(o)).sort((a, b) => b[1] - a[1]).slice(0, 3), s = l.reduce((a, b) => a + b[1], 0); return l.length && s > 0 ? l.map(([o, w]) => [o, w / s]) : [['spine_03', 1]]; };
-  return { telo, mantellina, cappuccio, fermaglio, pesi, alto, schiena, falde: r.maglie.some((m) => m.name.startsWith('pesante')) ? 0.045 : 0 };
+    v.x *= 1 + 0.50 * t; v.z = THREE.MathUtils.lerp(v.z, O.z - 0.17 - 0.10 * Math.cos((u - 0.5) * Math.PI), Math.min(1, t * 2.2)) - 0.09 * t; v.y -= L * t; telo.push(v); }
+  // ogni punto segue la pelle che ha più vicina, con gli stessi pesi: se la spalla si alza o va indietro, la stoffa sopra fa la stessa strada
+  const pesi = (v: THREE.Vector3): [string, number][] => { const m = new Map<string, number>(); let tot = 0; for (let k = 0; k < P.n; k++) { const x = P.pos[k * 3] - v.x, Y = P.pos[k * 3 + 1] - v.y, z = P.pos[k * 3 + 2] - v.z, D = x * x + Y * Y + z * z; if (D > 0.03) continue; const w = Math.exp(-D / 0.0012); for (const [o, f] of P.ossa[k]) m.set(o, (m.get(o) ?? 0) + w * f); tot += w; }
+    const l = [...m].map(([o, w]) => [o, w / tot] as [string, number]).filter(([o, w]) => w > 0.02 && r.ossa.has(o)).sort((a, b) => b[1] - a[1]).slice(0, 4), s = l.reduce((a, b) => a + b[1], 0); return l.length && s > 0 ? l.map(([o, w]) => [o, w / s]) : [['spine_03', 1]]; };
+  const braccio = [0, 0, 0, 0, 0, 0]; for (const l of ['l', 'r']) { const A = y('upperarm_' + l), B = y('lowerarm_' + l).sub(A), L2 = B.lengthSq(); for (let k = 0; k < P.n; k++) { if (!P.ossa[k].some(([o, w]) => o === 'upperarm_' + l && w > 0.5)) continue; p.fromArray(P.pos, k * 3).sub(A); const u = p.dot(B) / L2, i = Math.round(u * 5); if (i < 0 || i > 5) continue; braccio[i] = Math.max(braccio[i], Math.min(0.13, p.addScaledVector(B, -u).length() * 0.92)); } }
+  return { telo, mantellina, cappuccio, fermaglio, pesi, alto, schiena, braccio, falde: r.maglie.some((m) => m.name.startsWith('pesante')) ? 0.045 : 0 };
 }
 
 // ------------------------------------------------------------------ materiale, uno per tutti
@@ -78,7 +79,7 @@ function fissi() {
   if (comune) return comune; const I: number[] = [], uv: number[] = [], col: number[] = [], posto: number[] = []; let da = 0;
   const foglio = (cc: number, rr: number, U: (u: number, v: number) => [number, number], ombra: (u: number, v: number) => number, gira: boolean, dove: (u: number, v: number) => [number, number, number]) => { for (let j = 0; j < rr; j++) for (let i = 0; i < cc; i++) { const u = i / (cc - 1), v = j / (rr - 1), o = ombra(u, v); uv.push(...U(u, v)); col.push(o, o, o); posto.push(...dove(u, v)); if (i < cc - 1 && j < rr - 1) { const a = da + j * cc + i, b = a + 1, c = a + cc, e = c + 1; if (gira) I.push(a, c, b, b, c, e); else I.push(a, b, c, b, e, c); } } da += cc * rr; };
   foglio(CF, RF, (u, v) => [u, v * 0.7495], (u, v) => 0.62 + 0.38 * Math.min(1, v * 7), true, (u, v) => [0.06 * Math.min(1, Math.min(u, 1 - u) * 8), piegaDi(u, v) * Math.min(1, v * 4), v]);
-  foglio(G + 1, F + 1, (u, v) => [u * 1.0, 0.755 + v * 0.243], (_u, v) => 0.55 + 0.45 * Math.min(1, v * 2.2), true, (u, v) => [0.07 * (1 - 0.6 * v) * Math.min(1, Math.min(u, 1 - u) * 10), 0.5, v]);
+  foglio(G + 1, F + 1, (u, v) => [u * 1.0, 0.755 + v * 0.243], (_u, v) => 0.55 + 0.45 * Math.min(1, v * 2.2), true, (u, v) => [0.07 * (1 - 0.4 * v) * Math.min(1, Math.min(u, 1 - u) * 10), 0.5, v]);
   foglio(G + 1, H + 1, (u, v) => [u * 1.0, 0.76 + 0.13 * (0.5 - 0.5 * Math.cos(v * TAU))], (_u, v) => 0.50 + 0.50 * (0.5 + 0.5 * Math.sin(v * TAU + 0.6)), false, () => [0.02, 0.5, 1]);
   foglio(OG + 1, OL + 1, (u, v) => [0.262 + u * 0.05, 0.395 + v * 0.04], (_u, v) => 1.0 + 0.9 * Math.sin(v * Math.PI), true, () => [0.075, 0.5, 1]);
   comune = { indice: new THREE.BufferAttribute(new Uint16Array(I), 1), uv: new THREE.BufferAttribute(new Float32Array(uv), 2), colore: new THREE.BufferAttribute(new Float32Array(col), 3), posto: new THREE.BufferAttribute(new Float32Array(posto), 3), n: da }; return comune;
@@ -89,21 +90,31 @@ function fissi() {
 interface Fila { a: THREE.Object3D; b: THREE.Object3D; /** punta di un osso senza figli, vista da lui */ punta: THREE.Vector3 | null; r: number[]; /** profondità su larghezza: un telo è largo e piatto */ piatto: number }
 /** quanto un punto può stare davanti alla pelle che lo spinge, metri: oltre, è già dall'altra parte del corpo (gli orli sui fianchi) */ const DAVANTI = 0.34;
 interface Capsula { a: THREE.Object3D; b: THREE.Object3D; ra: number; rb: number; pa: THREE.Vector3; pb: THREE.Vector3; /** oltre questa distanza doppia dal mezzo, al quadrato, non si tocca di sicuro */ lontano: number }
+/** Un pezzo di braccio: il mantello gli passa dietro e dalla parte del corpo, mai sopra. Così la mano e l'arma restano sempre fuori dalla stoffa */
+interface Braccio { a: THREE.Object3D; b: THREE.Object3D; da: number; fino: number; n: number; r: number; lato: number }
+const dolce = (a: number, b: number, x: number) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
 export class Mantello {
   readonly maglia: THREE.Mesh; private pos: Float32Array; private nor: Float32Array; private x = new Float32Array(C * R * 3); private x0 = new Float32Array(C * R * 3); private fermo = true; private resto = 0; private t = Math.random() * 30;
   private fissati: Legato[] = []; private seguono: Legato[] = []; private rigido: Legato[] = []; private legami: { a: number; b: number; l: number; k: number }[] = []; private lungo = new Float32Array(C * R); private capsule: Capsula[] = []; private file: Fila[] = []; /** palle del fotogramma: di lato, in alto, verso dietro, raggio, piatto */ private palle: Float32Array; private busto = 0;
+  private spalle: { a: THREE.Object3D; b: THREE.Object3D }[] = []; private grosso: number[];
+  private braccia: Braccio[] = []; /** le armi in mano, dal gioco: base e punta della lama, e la mano (1 sinistra, -1 destra) */ ferri: (() => { base: THREE.Object3D; punta: THREE.Object3D; lato: number }[]) | null = null; /** punti di braccia e armi del fotogramma: lato, quanto sta di lato dal mezzo del corpo, in alto, verso dietro, raggio */ private bordi: number[] = []; private mezzo = 0;
   private prima = new THREE.Vector3(); private ora = new THREE.Vector3(); private corsa = new THREE.Vector3(); private inv = new THREE.Matrix4(); private dietro = new THREE.Vector3(); /** sotto i piedi non ci va */ suolo = -1e9;
   constructor(private radice: THREE.Object3D, private ossa: Map<string, THREE.Bone>, riposo: Riposo, t: Taglio = taglia(riposo)) {
     const lega = (v: THREE.Vector3, w: [string, number][]): Legato => ({ ossa: w.map(([o]) => ossa.get(o)!), w: w.map(([, k]) => k), l: w.map(([o]) => v.clone().applyMatrix4(M.copy(riposo.ossa.get(o)!.matrixWorld).invert())) });
-    this.fissati = t.telo.slice(0, C).map((v) => lega(v, t.pesi(v))); this.seguono = [...t.mantellina, ...t.cappuccio, ...t.fermaglio].map((v, i) => lega(v, i < t.mantellina.length ? t.pesi(v) : [['spine_03', 1]])); this.rigido = t.telo.map((v) => lega(v, [['spine_03', 1]]));
+    this.fissati = t.telo.slice(0, C).map((v) => lega(v, t.pesi(v))); // i pesi della mantellina si sfumano da un punto all'altro: dove il petto finisce e comincia il braccio la stoffa si tende, non si strappa
+    let pesi = t.mantellina.map((v) => new Map(t.pesi(v))); for (let giro = 0; giro < 4; giro++) pesi = pesi.map((_, k) => { const i = k % (G + 1), j = (k - i) / (G + 1), m = new Map<string, number>(), vicini = [k, k, i ? k - 1 : k, i < G ? k + 1 : k, j ? k - G - 1 : k, j < F ? k + G + 1 : k]; for (const q of vicini) for (const [o, w] of pesi[q]) m.set(o, (m.get(o) ?? 0) + w / 6); return m; });
+    const migliori = (m: Map<string, number>) => { const l = [...m].sort((a, b) => b[1] - a[1]).slice(0, 5), s = l.reduce((a, b) => a + b[1], 0); return l.map(([o, w]) => [o, w / s] as [string, number]); };
+    this.seguono = [...t.mantellina, ...t.cappuccio, ...t.fermaglio].map((v, i) => lega(v, i < t.mantellina.length ? migliori(pesi[i]) : [['spine_03', 1]])); this.rigido = t.telo.map((v) => lega(v, [['spine_03', 1]]));
     const T = t.telo, lega2 = (a: number, b: number, k: number) => this.legami.push({ a, b, l: T[a].distanceTo(T[b]), k }); for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const a = j * C + i; if (i < C - 1) lega2(a, a + 1, 0.9); if (j < R - 1) lega2(a, a + C, 1); if (i < C - 1 && j < R - 1) { lega2(a, a + C + 1, 0.35); lega2(a + 1, a + C, 0.35); } if (j < R - 2) lega2(a, a + 2 * C, 0.16); if (i < C - 2) lega2(a, a + 2, 0.05); /* negativo: spinge soltanto, quando due punti si avvicinano troppo. Così l'orlo non si rovescia sulla schiena */ if (i < C - 4) lega2(a, a + 4, -0.5); this.lungo[a] = j ? this.lungo[a - C] + T[a].distanceTo(T[a - C]) : 0; }
     const c = (a: string, b: string, ra: number, rb: number) => { const x = ossa.get(a), y = ossa.get(b); if (x && y) this.capsule.push({ a: x, b: y, ra, rb, pa: new THREE.Vector3(), pb: new THREE.Vector3(), lontano: (2 * Math.max(ra, rb) + riposo.ossa.get(a)!.getWorldPosition(p).distanceTo(riposo.ossa.get(b)!.getWorldPosition(q)) * 1.15) ** 2 }); }; const s = t.schiena, f0 = t.falde;
-    c('pelvis', 'spine_02', 0.165 + f0, 0.15); c('spine_02', 'spine_03', 0.15, Math.max(0.13, s)); for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135 + f0, 0.10 + f0); c('calf_' + l, 'foot_' + l, 0.105, 0.07); c('upperarm_' + l, 'lowerarm_' + l, 0.075, 0.065); c('lowerarm_' + l, 'hand_' + l, 0.07, 0.055); }
+    c('pelvis', 'spine_02', 0.165 + f0, 0.15); c('spine_02', 'spine_03', 0.15, Math.max(0.13, s)); for (const l of ['l', 'r']) { c('thigh_' + l, 'calf_' + l, 0.135 + f0, 0.10 + f0); c('calf_' + l, 'foot_' + l, 0.105, 0.07); }
     // spalle, gambe e teli di dietro del vestito, fino alla punta: il mantello ci sta sopra anche quando il tallone sale o una falda si alza nella corsa
     const fila = (a: string, b: string | null, r: number[], piatto: number) => { const x = ossa.get(a), y = b ? ossa.get(b) : x; if (x && y) this.file.push({ a: x, b: y, punta: b ? null : x.position.clone(), r, piatto }); };
     for (const l of ['l', 'r']) { fila('thigh_' + l, 'calf_' + l, [0.12 + f0, 0.125 + f0, 0.125 + f0, 0.115 + f0], 1); fila('calf_' + l, 'foot_' + l, [0.13 + f0, 0.13, 0.12, 0.10], 1); }
     for (const [k, o] of ossa) if (/^(blu|rosso)_/.test(k)) { const g = o.children.find((q) => (q as THREE.Bone).isBone && ossa.has(q.name)), largo = 0.10; fila(k, g ? g.name : null, [largo, largo, largo], 0.42 + f0 * 4); }
-    this.busto = this.file.reduce((n, l) => n + l.r.length, 0) * 5; for (const l of ['l', 'r']) { fila('spine_03', 'upperarm_' + l, [0.10, 0.092, 0.076], 1); fila('lowerarm_' + l, 'hand_' + l, [0.075, 0.075, 0.07], 1); fila('hand_' + l, 'middle_01_' + l, [0.075, 0.08], 1); } /* spalle, avambracci e mani solo sul disegno: nella simulazione accartoccerebbero il bordo */
+    this.busto = this.file.reduce((n, l) => n + l.r.length, 0) * 5; for (const l of ['l', 'r']) fila('spine_03', 'upperarm_' + l, [0.10, 0.092, 0.076], 1); /* le spalle solo sul disegno: nella simulazione accartoccerebbero il bordo */
+    for (const l of ['l', 'r']) for (const [a, b, da, fino, n] of [['upperarm_', 'lowerarm_', 0.45, 1, 3], ['lowerarm_', 'hand_', 0.3, 1, 3], ['hand_', 'middle_01_', 0.5, 1.3, 2]] as const) { const x = ossa.get(a + l), y = ossa.get(b + l); if (x && y) this.braccia.push({ a: x, b: y, da, fino, n, r: 0.085, lato: l === 'l' ? 1 : -1 }); }
+    this.grosso = t.braccio; for (const l of ['l', 'r']) { const a = ossa.get('upperarm_' + l), b = ossa.get('lowerarm_' + l); if (a && b) this.spalle.push({ a, b }); }
     this.palle = new Float32Array(this.file.reduce((n, l) => n + l.r.length, 0) * 5);
     const f = fissi(), g = new THREE.BufferGeometry(); this.pos = new Float32Array(f.n * 3); this.nor = new Float32Array(f.n * 3); g.setIndex(f.indice); g.setAttribute('uv', f.uv); g.setAttribute('color', f.colore); g.setAttribute('posto', f.posto);
     for (const [k, v] of [['position', this.pos], ['normal', this.nor]] as const) { const a = new THREE.BufferAttribute(v, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.2);
@@ -115,7 +126,7 @@ export class Mantello {
     const r = this.radice; r.updateWorldMatrix(true, false); this.inv.copy(r.matrixWorld).invert(); this.ossa.get('pelvis')?.updateWorldMatrix(true, true);
     if (!vicino) { this.rigido.forEach((l, i) => this.metti(l, i)); this.fermo = true; } else {
       this.ora.setFromMatrixPosition(r.matrixWorld); if (this.ora.distanceToSquared(this.prima) > 4) this.fermo = true; const era = this.fermo; if (era) { this.rigido.forEach((l, i) => this.metti(l, i)); this.x0.set(this.x); this.corsa.set(0, 0, 0); this.prima.copy(this.ora); this.fermo = false; }
-      for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); } this.dietro.set(-Math.sin(r.rotation.y), 0, -Math.cos(r.rotation.y)); this.gonfia();
+      for (const c of this.capsule) { c.pa.setFromMatrixPosition(c.a.matrixWorld); c.pb.setFromMatrixPosition(c.b.matrixWorld); } this.dietro.set(-Math.sin(r.rotation.y), 0, -Math.cos(r.rotation.y)); this.gonfia(); this.scosta();
       this.resto = Math.min(this.resto + dt, 4 * PASSO); let k = era ? 24 : 0; while (this.resto >= PASSO) { this.resto -= PASSO; k++; } if (k && !era) this.corsa.lerp(d.copy(this.ora).sub(this.prima).divideScalar(k).clampLength(0, 0.2), 0.3); if (k) this.prima.copy(this.ora);
       for (let i = 0; i < Math.max(1, k); i++) this.passo(k > 0);
     }
@@ -125,6 +136,18 @@ export class Mantello {
   private gonfia() {
     const B = this.palle, D = this.dietro; let o = 0; for (const f of this.file) { p.setFromMatrixPosition(f.a.matrixWorld); if (f.punta) q.copy(f.punta).applyMatrix4(f.b.matrixWorld); else q.setFromMatrixPosition(f.b.matrixWorld);
       for (let i = 0; i < f.r.length; i++) { n.copy(p).lerp(q, i / (f.r.length - 1)); B[o++] = n.x * D.z - n.z * D.x; B[o++] = n.y; B[o++] = n.x * D.x + n.z * D.z; B[o++] = f.r[i]; B[o++] = f.piatto; } }
+  }
+  /** dove stanno, in questo fotogramma, braccia e armi rispetto al mezzo del corpo */
+  private scosta() {
+    const D = this.dietro, B = this.bordi; B.length = 0; const petto = this.capsule[1].pb; this.mezzo = petto.x * D.z - petto.z * D.x; const metti = (v: THREE.Vector3, lato: number, r: number) => { B.push(lato, (v.x * D.z - v.z * D.x - this.mezzo) * -lato, v.y, v.x * D.x + v.z * D.z, r); };
+    for (const f of this.braccia) { p.setFromMatrixPosition(f.a.matrixWorld); q.setFromMatrixPosition(f.b.matrixWorld); for (let i = 0; i < f.n; i++) metti(n.copy(p).lerp(q, f.da + (f.fino - f.da) * i / (f.n - 1)), f.lato, f.r); }
+    if (this.ferri) for (const f of this.ferri()) { f.base.getWorldPosition(p); f.punta.getWorldPosition(q); for (let i = 0; i < 5; i++) metti(n.copy(p).lerp(q, i * 0.15), f.lato, 0.05); }
+  }
+  /** di quanto un punto va portato verso il mezzo del corpo per stare dalla parte interna di braccia e armi (metri, col segno di `dietro` girato di lato) */
+  private dentro(x: number, y: number, z: number) {
+    const B = this.bordi, D = this.dietro, l = x * D.z - z * D.x - this.mezzo, s = x * D.x + z * D.z, lato = l > 0 ? -1 : 1, fuori = Math.abs(l); let m = 0;
+    for (let o = 0; o < B.length; o += 5) { if (B[o] !== lato) continue; const dy = Math.abs(y - B[o + 2]); if (dy > 0.20) continue; const fine = Math.max(0.07, B[o + 1] - B[o + 4]), su = fuori - fine + 0.05; if (su <= 0) continue; /* il bordo si raccoglie in pieghe, non si schiaccia su una riga */ const v = (su - 0.05 * (1 - Math.exp(-su / 0.05))) * (1 - dolce(0.08, 0.20, dy)) * (1 - dolce(0.20, 0.42, s - B[o + 3])); if (v > m) m = v; }
+    return l > 0 ? -m : m;
   }
   /** di quanto un punto va portato indietro per stare sopra gambe e teli, metri; `orlo` = aria fra la pelle e la stoffa */
   private indietro(x: number, y: number, z: number, orlo: number, fino = this.palle.length) {
@@ -145,19 +168,23 @@ export class Mantello {
         if (giro > 2) for (const c of this.capsule) { const m = c.pa.x + c.pb.x - 2 * x[k], h = c.pa.y + c.pb.y - 2 * x[k + 1], w = c.pa.z + c.pb.z - 2 * x[k + 2]; if (m * m + h * h + w * w > c.lontano) continue; p.set(x[k], x[k + 1], x[k + 2]); d.copy(c.pb).sub(c.pa); const u = THREE.MathUtils.clamp(q.copy(p).sub(c.pa).dot(d) / d.lengthSq(), 0, 1), r = c.ra + (c.rb - c.ra) * u; q.copy(c.pa).addScaledVector(d, u); n.copy(p).sub(q); const D = n.length(); if (D >= r) continue;
           // si esce sempre verso dietro: un panno sulla schiena non passa mai davanti attraverso il corpo
           n.divideScalar(D || 1).addScaledVector(this.dietro, 0.9).normalize(); const bb = n.dot(p.sub(q)), t = -bb + Math.sqrt(Math.max(0, bb * bb - D * D + r * r)); x[k] += n.x * t; x[k + 1] += n.y * t * 0.4; x[k + 2] += n.z * t; }
-        if (giro > 0) { const v = this.indietro(x[k], x[k + 1], x[k + 2], 0.022, this.busto); if (v > 0) { x[k] += this.dietro.x * v * 0.4; x[k + 2] += this.dietro.z * v * 0.4; } } // un po' per giro: i fili si portano dietro i vicini
+        if (giro > 0) { const v = this.indietro(x[k], x[k + 1], x[k + 2], 0.022, this.busto); if (v > 0) { x[k] += this.dietro.x * v * 0.4; x[k + 2] += this.dietro.z * v * 0.4; } const w = this.dentro(x[k], x[k + 1], x[k + 2]); if (w) { x[k] += this.dietro.z * w * 0.35; x[k + 2] -= this.dietro.x * w * 0.35; } } // un po' per giro: i fili si portano dietro i vicini
         if (giro === 4) { const a = k - C * 3, dx = x[k] - x[a], dy = x[k + 1] - x[a + 1], dz = x[k + 2] - x[a + 2], D = Math.sqrt(dx * dx + dy * dy + dz * dz), m = (this.lungo[j * C + i] - this.lungo[(j - 1) * C + i]) * 1.3; if (D > m) { const s = m / D; x[k] = x[a] + dx * s; x[k + 1] = x[a + 1] + dy * s; x[k + 2] = x[a + 2] + dz * s; } }
         { const s = (x[k] - petto.x) * this.dietro.x + (x[k + 2] - petto.z) * this.dietro.z, m = -0.13; if (s < m && x[k + 1] > petto.y - 0.9) { x[k] += this.dietro.x * (m - s) * 0.5; x[k + 2] += this.dietro.z * (m - s) * 0.5; } }
         if (x[k + 1] < this.suolo + 0.03) { x[k + 1] = this.suolo + 0.03; x0[k] += (x[k] - x0[k]) * 0.5; x0[k + 2] += (x[k + 2] - x0[k + 2]) * 0.5; } }
     }
+  }
+  /** la mantellina non entra mai nella spalla o nel braccio alto, nemmeno col braccio tutto indietro */
+  private fuoriDalBraccio(v: THREE.Vector3) {
+    for (const s of this.spalle) { q.setFromMatrixPosition(s.a.matrixWorld); d.setFromMatrixPosition(s.b.matrixWorld).sub(q); const L2 = d.lengthSq(), u = n.copy(v).sub(q).dot(d) / L2; if (u < 0 || u > 1) continue; n.addScaledVector(d, -u); const D = n.length(); n.y += 0.03; /* chi è finito dentro esce da sopra: è da lì che la stoffa pende */ const i = Math.min(4, Math.floor(u * 5)), r = this.grosso[i] + (this.grosso[i + 1] - this.grosso[i]) * (u * 5 - i) + 0.013; if (D < r) v.addScaledVector(n.normalize(), (r - D) * Math.min(1, u * 5, (1 - u) * 5)); }
   }
   /** infittisce il foglio con curve morbide, aggiunge le pieghe e calcola le luci */
   private disegna(sopra: boolean) {
     const P = this.pos, x = this.x, e = this.inv.elements, a = (i: number, m: number) => (i < 0 ? 0 : i > m ? m : i), B = [0, 1, 2, 3].map(() => 0), S = RIGA;
     const cr = (t: number) => { const t2 = t * t, t3 = t2 * t; B[0] = -0.5 * t3 + t2 - 0.5 * t; B[1] = 1.5 * t3 - 2.5 * t2 + 1; B[2] = -1.5 * t3 + 2 * t2 + 0.5 * t; B[3] = 0.5 * t3 - 0.5 * t2; };
     for (let j = 0; j < R; j++) for (let f = 0; f < CF; f++) { const i = Math.min(C - 2, Math.floor(f / FINE)); cr(f / FINE - i); for (let c = 0; c < 3; c++) { let v = 0; for (let k = 0; k < 4; k++) v += B[k] * x[(j * C + a(i + k - 1, C - 1)) * 3 + c]; S[(j * CF + f) * 3 + c] = v; } }
-    for (let g = 0; g < RF; g++) { const j = Math.min(R - 2, Math.floor(g / FINE)); cr(g / FINE - j); for (let f = 0; f < CF; f++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const o = (a(j + k - 1, R - 1) * CF + f) * 3; X += B[k] * S[o]; Y += B[k] * S[o + 1]; Z += B[k] * S[o + 2]; } const o = (g * CF + f) * 3; if (g > 1 && sopra) { const v = this.indietro(X, Y, Z, 0.018); if (v > 0) { X += this.dietro.x * v; Z += this.dietro.z * v; } } P[o] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; P[o + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; P[o + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; } }
-    let o = CF * RF * 3; for (const l of this.seguono) { p.set(0, 0, 0); for (let k = 0; k < l.ossa.length; k++) p.addScaledVector(q.copy(l.l[k]).applyMatrix4(l.ossa[k].matrixWorld), l.w[k]); p.applyMatrix4(this.inv); P[o++] = p.x; P[o++] = p.y; P[o++] = p.z; }
+    for (let g = 0; g < RF; g++) { const j = Math.min(R - 2, Math.floor(g / FINE)); cr(g / FINE - j); for (let f = 0; f < CF; f++) { let X = 0, Y = 0, Z = 0; for (let k = 0; k < 4; k++) { const o = (a(j + k - 1, R - 1) * CF + f) * 3; X += B[k] * S[o]; Y += B[k] * S[o + 1]; Z += B[k] * S[o + 2]; } const o = (g * CF + f) * 3; if (g > 1 && sopra) { const v = this.indietro(X, Y, Z, 0.018); if (v > 0) { X += this.dietro.x * v; Z += this.dietro.z * v; } const w = this.dentro(X, Y, Z); if (w) { X += this.dietro.z * w; Z -= this.dietro.x * w; } } P[o] = e[0] * X + e[4] * Y + e[8] * Z + e[12]; P[o + 1] = e[1] * X + e[5] * Y + e[9] * Z + e[13]; P[o + 2] = e[2] * X + e[6] * Y + e[10] * Z + e[14]; } }
+    let o = CF * RF * 3; const fino = o + (G + 1) * (F + 1) * 3; for (const l of this.seguono) { p.set(0, 0, 0); for (let k = 0; k < l.ossa.length; k++) p.addScaledVector(q.copy(l.l[k]).applyMatrix4(l.ossa[k].matrixWorld), l.w[k]); if (sopra && o < fino) this.fuoriDalBraccio(p); p.applyMatrix4(this.inv); P[o++] = p.x; P[o++] = p.y; P[o++] = p.z; }
     this.luci(0, CF, RF, false, -1); // le pieghe: canne che nascono sotto la mantellina e si aprono scendendo
     const N = this.nor; for (let g = 1; g < RF; g++) for (let f = 0; f < CF; f++) { const k = (g * CF + f) * 3, v = g / (RF - 1), u = f / (CF - 1), s = (0.021 * Math.min(1, v * 4) * (0.7 + 0.5 * v)) * piegaDi(u, v) * Math.min(1, Math.min(u, 1 - u) * 14); P[k] += N[k] * s; P[k + 1] += N[k + 1] * s; P[k + 2] += N[k + 2] * s; }
     this.luci(0, CF, RF, false, -1); this.luci(CF * RF, G + 1, F + 1, false, -1); this.luci(CF * RF + (G + 1) * (F + 1), G + 1, H + 1, true, 1, true); this.luci(CF * RF + (G + 1) * (F + H + 2), OG + 1, OL + 1, true, -1); const A = this.maglia.geometry.attributes; A.position.needsUpdate = A.normal.needsUpdate = true;
