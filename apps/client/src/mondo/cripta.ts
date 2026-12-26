@@ -1,7 +1,7 @@
 // La Cripta di Lumeria vista da dentro. Stesso contratto del mondo aperto (Mondo), ma niente cielo né terreno: tre sale di pietra, sedici bracieri e una lama di luce.
 // La luce del fuoco sulla pietra non costa luci vere: ogni vertice somma i bracieri della sua sala e la direzione da cui arrivano, il rilievo la usa punto per punto. Le luci vere (poche) servono solo a personaggi e mostri.
 import * as THREE from 'three';
-import { altezzaCripta, BRACIERI_CRIPTA, CENTRO_CUSTODE, PILASTRI_CRIPTA, PORTE_CRIPTA, SALE_CRIPTA, soffittoCripta, TRONO } from '@vaelora/mappe';
+import { altezzaCripta, BRACIERI_CRIPTA, CENTRO_CUSTODE, PORTE_CRIPTA, SALE_CRIPTA, soffittoCripta, TRONO } from '@vaelora/mappe';
 import { caricaModello } from '../grafica/carica.ts';
 import { LIVELLI, type Qualita } from '../grafica/qualita.ts';
 import { creaFuocoCampo } from './fuoco-campo.ts';
@@ -16,10 +16,10 @@ function pietraCripta(q: Qualita, fuochi: { value: THREE.Vector4[] }) {
   const m = materialeMondo(q), base = m.onBeforeCompile, THREEC = THREE.ShaderChunk;
   m.onBeforeCompile = (s, r) => {
     base.call(m, s, r); s.uniforms.uFuochi = fuochi; s.uniforms.uStanze = { value: STANZE };
-    s.vertexShader = s.vertexShader.replace('varying vec2 vU;', `uniform vec4 uFuochi[${N}]; uniform vec4 uStanze[${N}]; varying vec3 vDaF; varying float vF; varying vec2 vU;`)
-      .replace('vP=pm.xyz;', `vP=pm.xyz; vDaF=vec3(0.); vF=0.; { vec3 nm=normalize(mat3(modelMatrix)*normal); for(int i=0;i<${N};i++){ vec3 d=uFuochi[i].xyz+vec3(0.,.55,0.)-vP; float l=length(d), st=smoothstep(uStanze[i].x-4.5,uStanze[i].x+.5,vP.z)*smoothstep(uStanze[i].y+4.5,uStanze[i].y-.5,vP.z); if(st<=0.||l>17.) continue; d/=l; float a=uFuochi[i].w*st*(1.-smoothstep(9.,17.,l))/(1.+.13*l*l)*(.30+.70*max(dot(nm,d),0.)); vF+=a; vDaF+=d*a; } }`);
-    s.fragmentShader = s.fragmentShader.replace('varying vec2 vU;', 'varying vec3 vDaF; varying float vF; varying vec2 vU;')
-      .replace('diffuseColor.rgb=cc; occ=', `if(vS==13||vS==3){ float l=dot(cc,vec3(.30,.55,.15)), li=smoothstep(.56,.74,rum(vP.xz*.55+vP.y*.8)*.6+rum(vP.zx*2.7+vP.y*2.1)*.4); cc=mix(cc,l*mix(vec3(.90,.97,1.08),vec3(.74,.96,.80),li*.7),.80)*mix(.92,.70,li); } diffuseColor.rgb=cc; occ=`) // pietra di sotterraneo: grigia e fredda, con chiazze di lichene. Il caldo lo porta solo il fuoco
+    s.vertexShader = s.vertexShader.replace('varying vec2 vU;', `uniform vec4 uFuochi[${N}]; uniform vec4 uStanze[${N}]; varying vec3 vDaF; varying float vF; varying float vPil; varying vec2 vU;`)
+      .replace('vP=pm.xyz;', `vP=pm.xyz; { float su=step(0.,vP.z), r=mix(1.25,.85,su); vec2 c=vec2(sign(vP.x)*mix(8.6,6.,su),su>.5?17.+8.*clamp(floor((vP.z-17.)/8.+.5),0.,2.):-43.5+7.5*clamp(floor((vP.z+43.5)/7.5+.5),0.,2.)); vPil=step(distance(vP.xz,c),r*1.5)*step(.06,vP.y)*step(vP.y,mix(7.4,4.55,su)); } /* fa parte di un pilastro (PILASTRI_CRIPTA) */ vDaF=vec3(0.); vF=0.; { vec3 nm=normalize(mat3(modelMatrix)*normal); for(int i=0;i<${N};i++){ vec3 d=uFuochi[i].xyz+vec3(0.,.55,0.)-vP; float l=length(d), st=smoothstep(uStanze[i].x-4.5,uStanze[i].x+.5,vP.z)*smoothstep(uStanze[i].y+4.5,uStanze[i].y-.5,vP.z); if(st<=0.||l>17.) continue; d/=l; float a=uFuochi[i].w*st*(1.-smoothstep(9.,17.,l))/(1.+.13*l*l)*(.30+.70*max(dot(nm,d),0.)); vF+=a; vDaF+=d*a; } }`);
+    s.fragmentShader = s.fragmentShader.replace('varying vec2 vU;', 'varying vec3 vDaF; varying float vF; varying float vPil; varying vec2 vU;')
+      .replace('diffuseColor.rgb=cc; occ=', `if(vPil>.5){ /* il pilastro tra la camera e chi gioca si apre: la camera non deve saltare in avanti a ogni pilastro */ vec3 e=uGiocatore+vec3(0.,1.05,0.), ab=uCam-e; float t=dot(vP.xz-e.xz,ab.xz)/max(dot(ab.xz,ab.xz),.01), d=length(vP.xz-e.xz-ab.xz*clamp(t,0.,1.)), lim=mix(1.4,3.2,smoothstep(.18,.62,t)), vis=t>.05?smoothstep(lim*.82,lim,d):1.; vis=min(vis,smoothstep(1.8,2.3,distance(vP.xz,uCam.xz))); if(vis<.998&&vis<fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))+.002) discard; } if(vS==13||vS==3){ float l=dot(cc,vec3(.30,.55,.15)), li=smoothstep(.56,.74,rum(vP.xz*.55+vP.y*.8)*.6+rum(vP.zx*2.7+vP.y*2.1)*.4); cc=mix(cc,l*mix(vec3(.90,.97,1.08),vec3(.74,.96,.80),li*.7),.80)*mix(.92,.70,li); } diffuseColor.rgb=cc; occ=`) // pietra di sotterraneo: grigia e fredda, con chiazze di lichene. Il caldo lo porta solo il fuoco
       .replace('#include <lights_fragment_begin>', THREEC.lights_fragment_begin.replaceAll('NUM_POINT_LIGHTS > 0', '0 > 1')) // le luci vere qui conterebbero due volte
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 L=normalize((viewMatrix*vec4(vDaF+vec3(0.,1e-4,0.),0.)).xyz), V=normalize(vViewPosition), H=normalize(L+V); float dr=clamp(length(vDaF)/max(vF,1e-4),0.,1.), nl=max(dot(normal,L),0.), k=vF*mix(.62,.26+1.05*nl,dr)*mix(.35,1.,occ), tr=.93+.07*sin(uTempo*6.1+vP.x*.7)*sin(uTempo*9.7+vP.z*.6);
@@ -27,7 +27,7 @@ vec3 caldoF=mix(vec3(1.,.36,.095),vec3(1.,.60,.27),smoothstep(.15,1.6,vF)); refl
 // la lama di luce che scende dall'occhio della cupola
 float rc=length(vP.xz-vec2(${CENTRO_CUSTODE.x.toFixed(1)},${CENTRO_CUSTODE.z.toFixed(1)})), nu=max((vec4(normal,0.)*viewMatrix).y,0.), oc=smoothstep(3.1,1.5,rc+.7*(rum(vP.xz*1.7)-.5)); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.62,.80,1.)*(oc*nu*3.4+.34*exp(-max(rc-1.5,0.)*.22)*step(rc,12.)*(.4+.6*max(dot(normal,normalize((viewMatrix*vec4(${CENTRO_CUSTODE.x.toFixed(1)}-vP.x,1.2-vP.y,${CENTRO_CUSTODE.z.toFixed(1)}-vP.z,0.)).xyz)),0.)))*mix(.3,1.,occ); }`);
   };
-  m.customProgramCacheKey = () => 'cripta-' + q; return m;
+  m.customProgramCacheKey = () => 'cripta2-' + q; return m;
 }
 
 const velo = (vertice: string, colore: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo: uniformi.uTempo, uCam: uniformi.uCam, ...uniforms }, vertexShader: vertice, fragmentShader: `${colore}` });
@@ -118,7 +118,7 @@ export async function creaCripta(scena: THREE.Scene, opz: { qualita: Qualita; re
   const sole = new THREE.DirectionalLight(new THREE.Color(0.62, 0.74, 1), 0.5); sole.castShadow = true; const chiarore = new THREE.AmbientLight(new THREE.Color(0.28, 0.47, 0.78), 0.72); radice.add(sole, sole.target, chiarore);
   const vive = Array.from({ length: LUCI[q] }, () => { const l = new THREE.PointLight(new THREE.Color(1, 0.50, 0.19), 0, 16, 1.35); l.position.set(0, -50, 0); radice.add(l); return { l, di: -1, k: 0 }; });
   const cam = new THREE.Vector3(), cen = new THREE.Vector3(), dx = new THREE.Vector3(1, 0, 0).cross(DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(); let vivo = true;
-  const libero = (x: number, y: number, z: number) => { const s = soffittoCripta(x, z); return s > 0 && !PORTE_CRIPTA.some((p) => Math.abs(z - p.z) < 0.45 && Math.abs(x - p.x) < 2.2 && sigilli.chiuso(p.id)) && !(z < -48.7 && Math.abs(x) < 2.4 && y < 7.5) && y < s - 0.25 && y > altezzaCripta(x, z) + 0.25 && !PILASTRI_CRIPTA.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r * 1.12) ** 2 && y < 9); };
+  const libero = (x: number, y: number, z: number) => { const s = soffittoCripta(x, z); return s > 0 && !PORTE_CRIPTA.some((p) => Math.abs(z - p.z) < 0.45 && Math.abs(x - p.x) < 2.2 && sigilli.chiuso(p.id)) && !(z < -48.7 && Math.abs(x) < 2.4 && y < 7.5) && y < s - 0.25 && y > altezzaCripta(x, z) + 0.25; };
   return {
     sole, sigilli, puntiFuoco: BRACIERI_CRIPTA.map(([x, y, z]) => new THREE.Vector3(x, y, z)), pronto: async () => { if (q !== 'bassa') await rilieviFini(filtro, () => vivo); },
     aggiorna(dt, tempo, camera, g) {
