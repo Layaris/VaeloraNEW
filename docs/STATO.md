@@ -103,6 +103,8 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 26/12/2026 | Giro 30: approvati | Ninja coi pugnali contro i lupi 86, cintura 88, Sciamana donna 85, cavallo 85, sfida 85, Gufetto e Gazza 85, Draghetto e Lucertola 87 | falda della Sciamana in corsa, dita nell'elsa |
 | 26/12/2026 | Giro 31: approvati | fuoco della Sciamana 86, colpi dell'Eclissario 85, abbraccio 85, Pietre 87 | la Sciamana copre il bersaglio quando è in linea |
 | 26/12/2026 | Giro 31: respinti di poco | fulmine 83, Via dell'Ombra 82, mantello 82 | nemici che cedevano poco alle abilità, anelli incrociati, mantellina a schegge: tutti rifatti dopo il voto |
+| 26/12/2026 | Giri 32-34: approvati dal revisore | fulmine 85, Via dell'Ombra 86, famigli 86, mantello 86, Guerriera 85, Borgo con la gente 85, guardia 87, spada del Ninja 87, mestieri 85, ginocchiere 86 | folla da vicino 83, respinta |
+| 26/12/2026 | **Daniele: pugnali, Sciamana, abilità di Sciamana ed Eclissario** | **bocciati** | i voti del revisore (85-87) non contano: si rifanno dai video al rallentatore |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
