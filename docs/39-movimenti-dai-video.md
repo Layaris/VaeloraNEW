@@ -1,4 +1,4 @@
-# 39. I colpi visti al rallentatore: pugnali, Sciamana, Eclissario
+# 39. I colpi visti al rallentatore: pugnali, Sciamana, Eclissario, Guerriero, spada e arco del Ninja
 
 Studio del 26/12/2026, dopo la bocciatura di Daniele («siamo ben lontani da quello che doveva essere un buon risultato»). Otto video al rallentatore guardati fotogramma per fotogramma: serie complete dei pugnali (due), serie e abilità dello Sciamano nelle due scuole, serie e abilità del Sura nelle due scuole, abilità del Ninja. **Dove questo capitolo e il 33 o il 37 non sono d'accordo, vale questo.** Solo principi e tempi, con parole nostre: nessuna immagine nel repository, e disegni, simboli e mosse restano nostri.
 
@@ -71,6 +71,33 @@ Studio del 26/12/2026, dopo la bocciatura di Daniele («siamo ben lontani da que
 - *Fiore di fuoco*: braccio alto con un lampo, poi una corolla di petali di fuoco **larga quattro volte il corpo**, che si apre in un decimo di secondo e si spegne in mezzo.
 - *Dito*: la mano davanti al viso, una palla nera di aghi, poi un lampo basso e lunghissimo raso terra.
 - *Sfera*: la sfera gira tra le mani, poi parte e scoppia a raggi.
+
+## Guerriero e Ninja: i colpi normali (secondo studio, 26/12/2026)
+Altri video guardati fotogramma per fotogramma: Guerriero con una mano e con due, Ninja con la spada, Ninja con l'arco. Valgono le stesse sei regole di sopra; qui quello che cambia da arma ad arma.
+
+**Che cosa si vede, con parole nostre**
+| Arma | Come si muove |
+|---|---|
+| Spada del Guerriero | piedi sempre lontani, larghi e bassi; la lama passa dal punto più basso dietro al punto più alto; una volta sola si alza su una gamba, tutto lungo, prima dell'ultimo colpo, che è il più basso e resta fermo |
+| Spadone | il ferro pesa: prima si muovono gambe e busto, la lama arriva dopo. Affondo, rinculo con la lama bassa dietro, secondo affondo, petto spalancato con la spada lontana dietro, ginocchio su con la spada sdraiata sopra la testa, crollo con la lama a terra, **fermo** |
+| Spada del Ninja | leggera e lunga: taglio da accovacciato, seduta larghissima con la lama alta dietro, tagli bassi col braccio libero aperto, una posa in punta di piedi con la lama dritta in cielo, giro basso, ultimo affondo tenuto |
+| Arco | è la serie più ferma di tutte. Tra una freccia e l'altra il busto si abbassa e l'arco si sdraia alla cintura; poi si alza tutto insieme, le braccia si distendono, la mano che scocca vola indietro |
+
+**Come sono i nostri** (durate, istanti dei colpi e strada sono quelli di prima)
+| Serie | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Spada del Guerriero | dal basso a destra in su, ora parte più basso | rovescio raso | balzo e fendente | **nuovo**: basso di schiena, poi rovescio che sale fino a petto spalancato, lama lontana dietro | giro in volo e crollo |
+| Spadone (tutta nuova) | dalla spalla giù, affondo lungo | si riapre di rovescio, petto al cielo | passo lunghissimo, falciata al ginocchio | dal terreno in su, resta in piedi su una gamba sola | salto e tutto il corpo addosso alla lama |
+| Spada del Ninja (tutta nuova) | esce dal fianco come da un fodero, taglio piatto | lama in cielo, poi cade e mostra la schiena | falciata bassa che diventa un giro intero | dal terreno al cielo, si stacca da terra | salto, la lama fa la ruota, affondo tenuto |
+| Arco (tutta nuova) | da accovacciato si alza e tira | di lato, seduto basso, arco quasi sdraiato | salto indietro, scocca nel punto più alto | affondo lunghissimo lungo la freccia | a piedi uniti con l'arco in cielo, poi si spalanca e resta |
+
+La guardia del Ninja, con la spada e con l'arco, adesso è larga e di fianco come quella dei pugnali.
+
+**Trucchi che servono ancora**
+- Se la strada del colpo è corta (mezzo metro), non si fa un passo con l'altra gamba: ci si raccoglie e si riparte lunghi con lo stesso piede davanti. Così le gambe restano larghe.
+- Chi si alza su una gamba tiene il bacino sopra quel piede, o sembra appeso.
+- Dal basso all'alto la lama passa di fuori, larga: se passa vicino al gomito il polso scatta.
+- Il braccio dell'arco si distende del tutto solo nei cinque tiri (`arriva` in `arco.py`): nelle altre mosse, disteso così, l'avambraccio si girerebbe di colpo.
 
 ## Come si controlla
 Prima del voto, sempre una tavola con i nostri fotogrammi agli stessi istanti dei loro, di fianco, alla stessa altezza: raccolta, apertura, colpo, posa finale. Si guarda **la sagoma**: quanto sono larghe le gambe, quanto scende la testa, quanto è lontana l'arma dal corpo. Poi si gira il video per Daniele.
