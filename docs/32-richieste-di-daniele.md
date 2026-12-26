@@ -92,3 +92,4 @@ Vince sempre la più recente (lezione ME3). Chi riceve una richiesta nuova la ag
 - 17:28: «i pugnali si muovono male, guarda i video»; «i mob sembrano statici quando si colpiscono, non si muovono in maniera naturale e fluida».
 - 17:36: anche la camminata del Ninja e il modo in cui tiene i pugnali sono sbagliati; «continua tutto il resto dello sviluppo, con 2 agenti soltanto. Portati avanti di parecchio».
 - 17:37: guardare le abilità del Ninja con l'arco e con i pugnali, e farle **simili ma più belle** (studio in docs/37, con disegni e mosse nostre).
+- 26/12, 02:40: vestito di Eclissario e Sciamana: **«A per tutte e due», sobrio**. È quello già nel gioco.
