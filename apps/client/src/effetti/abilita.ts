@@ -1,6 +1,6 @@
 // Che cosa si vede di ogni mossa. I tempi sono frazioni della durata, così seguono la velocità d'attacco.
 import * as THREE from 'three';
-import { BRACE, CRISTALLO, FIAMMA, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
+import { BRACE, CRISTALLO, FIAMMA, FILO, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
 import { Forme } from './forme.ts';
 import { Scia } from './scia.ts';
 import { Detriti } from './detriti.ts';
@@ -89,7 +89,8 @@ export class Effetti {
   /** una magia che arriva si vede sul corpo colpito: il fuoco lo avvolge, il fulmine gli corre addosso, ombra e luce si rompono in schegge */
   private magia(p: THREE.Vector3, dir: number, forte: boolean, c: THREE.Color, k: number) {
     const S = TINTE_SCIAMANA, E = TINTE_ECLISSARIO, s = Math.sin(dir), co = Math.cos(dir), n = forte ? 9 : 5, P = this.particelle;
-    if (c === S.arancio || c === S.oroChiaro) for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.3, 0.3), r = caso(0.1, 0.42) * k; P.nasce({ x: p.x + Math.sin(b) * r, y: p.y - caso(0.15, 0.55) * k, z: p.z + Math.cos(b) * r, vx: s * 0.9 + Math.sin(b) * 0.5, vy: caso(0.5, 1.3), vz: co * 0.9 + Math.cos(b) * 0.5, durata: caso(0.3, forte ? 0.7 : 0.5), colore: c, tipo: FIAMMA, grandezza: caso(0.09, 0.16) * k * (forte ? 1.35 : 1), ritardo: caso(0, 0.08), freno: 2 }); }
+    if (c === S.oroChiaro) for (let i = 0; i < n + 3; i++) { /* la campana e la luce non bruciano: il corpo risuona e ne schizzano righe di luce corte, più un pulviscolo che sale */ const b = dir + caso(-1.7, 1.7), v = caso(1.6, 4.2), su = caso(-0.6, 2.2), riga = i % 3 > 0; P.nasce({ x: p.x + Math.sin(b) * 0.2 * k, y: p.y + caso(-0.3, 0.25) * k, z: p.z + Math.cos(b) * 0.2 * k, vx: Math.sin(b) * v * (riga ? 1 : 0.3), vy: riga ? su : caso(0.5, 1.2), vz: Math.cos(b) * v * (riga ? 1 : 0.3), durata: riga ? caso(0.14, 0.26) : caso(0.4, 0.7), colore: c, tipo: riga ? FILO : BRACE, grandezza: riga ? 0.05 * k : caso(0.025, 0.05) * k, ...(riga ? { giro: caso(0.18, 0.34) * k } : {}), freno: 3 }); }
+    else if (c === S.arancio) for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.3, 0.3), r = caso(0.1, 0.42) * k; P.nasce({ x: p.x + Math.sin(b) * r, y: p.y - caso(0.15, 0.55) * k, z: p.z + Math.cos(b) * r, vx: s * 0.9 + Math.sin(b) * 0.5, vy: caso(0.5, 1.3), vz: co * 0.9 + Math.cos(b) * 0.5, durata: caso(0.3, forte ? 0.7 : 0.5), colore: c, tipo: FIAMMA, grandezza: caso(0.09, 0.16) * k * (forte ? 1.35 : 1), ritardo: caso(0, 0.08), freno: 2 }); }
     else if (c === S.saetta) for (let i = 0; i < n - 1; i++) { const b = caso(0, 6.283), v = caso(-0.6, 0.6), l = caso(0.5, 1) * k; P.nasce({ x: p.x + Math.sin(b) * l * 0.6, y: p.y + v * l * 0.7, z: p.z + Math.cos(b) * l * 0.6, vx: Math.sin(b), vy: v, vz: Math.cos(b), durata: caso(0.14, 0.26), colore: c, tipo: FULMINE, grandezza: 0.13 * k, giro: -l, ritardo: caso(0, 0.16) }); }
     else if (c === E.viola || c === E.azzurro) for (let i = 0; i < n; i++) { const b = dir + caso(-1.5, 1.5), v = caso(2.6, 6), su = caso(0.4, 3); P.nasce({ x: p.x + Math.sin(b) * 0.2, y: p.y + caso(-0.2, 0.2), z: p.z + Math.cos(b) * 0.2, vx: Math.sin(b) * v, vy: su, vz: Math.cos(b) * v, durata: caso(0.22, 0.42), colore: c, tipo: CRISTALLO, grandezza: caso(0.035, 0.06) * k, giro: caso(0.22, 0.42) * k, freno: 3 }); }
     else return;
