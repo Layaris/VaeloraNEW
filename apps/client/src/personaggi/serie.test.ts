@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { aspettoArma, conAspetto, conFerro, SERIE_ARMI } from './corredi.ts';
 import { caricaProva, scena } from './scena-prova.ts';
-import { tinge } from './tinte.ts';
+import { OSSIDIANA, SERIE, tinge, TINTE } from './tinte.ts';
+import { serieDi } from './vesti.ts';
 
 let seme = 1; const caso = Math.random; beforeEach(() => { seme = 1; Math.random = () => (seme = (seme * 16807) % 2147483647) / 2147483647; }); afterAll(() => { Math.random = caso; });
 beforeAll(caricaProva);
@@ -20,8 +21,12 @@ describe('le armi di serie', () => {
     expect(aspettoArma('spadone_32')).toEqual({ chiave: 'serie32', tinta: 32 }); for (const n of [undefined, 'mano', 'spadone', 'corazza_10', 'spada_']) expect(aspettoArma(n)).toBeNull();
     const armi = (JSON.parse(readFileSync(fileURLToPath(new URL('../../../../dati/oggetti.json', import.meta.url)), 'utf8')) as { serie: { livello: number }[] }).serie.map((s) => s.livello).filter((l) => l < 32); expect(armi).toEqual([...SERIE_ARMI]);
   });
+  it('i rari della Cripta hanno un ferro loro, con le misure degli altri; e la Corazza Ossidiana sta fuori dalle serie', () => {
+    for (const tipo of ['spada', 'spadone', 'pugnali', 'arco', 'campana'] as const) { const id = `${tipo}_20_cripta`, m = leggi(`armi/${id}.glb`), v = leggi(`armi/${tipo}_20.glb`); expect(aspettoArma(id)).toEqual({ chiave: id, file: id }); expect(m.byte, id).toBeLessThan(360_000); expect(m.dove('punta_lama').distanceTo(v.dove('punta_lama')), id).toBeLessThan(0.05); expect(m.dove('base_lama').distanceTo(v.dove('base_lama')), id).toBeLessThan(0.05); }
+    expect(aspettoArma('ventaglio_20_cripta')?.file).toBe('ventaglio_20'); expect(serieDi('corazza_20_cripta')).toBe(OSSIDIANA); expect(SERIE).not.toContain(OSSIDIANA); expect(TINTE[OSSIDIANA]).toBeTruthy(); for (const c of ['guerriero', 'guerriera']) expect(existsSync(MODELLI + `armature/${c}_20_cripta.glb`), c).toBe(true);
+  });
   it('trentasei modelli, lunghi come l\'arma di sempre, con i livelli lontani più leggeri', () => {
-    expect(readdirSync(MODELLI + 'armi').filter((f) => f.endsWith('.glb')).length).toBe(36);
+    expect(readdirSync(MODELLI + 'armi').filter((f) => f.endsWith('.glb') && !f.includes('cripta')).length).toBe(36);
     for (const [tipo, vecchia] of Object.entries(TIPI)) { const v = leggi(`personaggi/${vecchia}.glb`), lunga = v.dove('punta_lama').length(); for (const s of SERIE_ARMI) {
       const nome = `${tipo}_${s}`, m = leggi(`armi/${nome}.glb`), pezzo = tipo === 'arco' ? 'arco' : nome; expect(m.byte, nome).toBeLessThan(360_000); expect(Math.abs(m.dove('punta_lama').length() - lunga), nome).toBeLessThan(0.03); expect(m.dove('base_lama').distanceTo(v.dove('base_lama')), nome).toBeLessThan(0.05);
       if (tipo === 'arco') for (const n of ['corda', 'punta_alto', 'punta_basso', 'freccia', 'freccia_l1', 'freccia_l2']) expect(m.nomi, nome).toContain(n);

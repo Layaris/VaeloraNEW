@@ -50,7 +50,7 @@ export const SERIE_ARMI = [1, 5, 10, 15, 20, 26] as const;
 /** file: il modello della serie. tinta: la serie che colora l'arma ricca. chiave: due aspetti uguali hanno la stessa */
 export interface AspettoArma { chiave: string; file?: string; tinta?: number }
 export function aspettoArma(id: string | undefined): AspettoArma | null {
-  const q = /^(spada|spadone|pugnali|arco|ventaglio|campana)_(\d+)$/.exec(id ?? ''); if (!q) return null; const liv = +q[2]; if (liv >= 32) return { chiave: 'serie' + liv, tinta: liv };
+  if (/^(spada|spadone|pugnali|arco|campana)_20_cripta$/.test(id ?? '')) return { chiave: id!, file: id! }; /* i rari della Cripta (art/sorgenti/armi/serie/cripta.py) */ const q = /^(spada|spadone|pugnali|arco|ventaglio|campana)_(\d+)/.exec(id ?? ''); if (!q) return null; const liv = +q[2]; if (liv >= 32) return { chiave: 'serie' + liv, tinta: liv };
   let s: number = SERIE_ARMI[0]; for (const n of SERIE_ARMI) if (n <= liv) s = n; const file = `${q[1]}_${s}`; return { chiave: file, file };
 }
 /** Il Ninja e l'Eclissario portano le stesse spade fatte per una mano più piccola: strette e sottili, lunghe uguali */

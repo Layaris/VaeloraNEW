@@ -1,0 +1,318 @@
+diff --git a/apps/client/src/gioco/al-fuoco.ts b/apps/client/src/gioco/al-fuoco.ts
+index abeca86b..dd5e2a77 100644
+--- a/apps/client/src/gioco/al-fuoco.ts
++++ b/apps/client/src/gioco/al-fuoco.ts
+@@ -47,7 +47,8 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
+   const cam = { p: [0, 1.6, 7, 0, 0.9, -1, 0.3, 0, 0], v: new Array(9).fill(0) as number[] }, v = new THREE.Vector3();
+   const stretto = () => area.w / Math.max(1, area.h) < 0.95;
+   const posto = (i: number) => { const d = POSTI[stretto() ? 'stretto' : 'largo'], a = d.gradi[i]! * GRADO, q = d.raggio[i]!; const x = Math.sin(a) * q, z = -Math.cos(a) * q; return { x, z, giro: Math.atan2(-x, 0.35 - z) * (stretto() ? 0.62 : i > 2 ? 0.66 : 0.8) }; };
+-  const disponi = () => { eroi.forEach((e) => { const p = posto(e.posto); e.corpo.radice.position.set(p.x, 0, p.z); e.corpo.radice.rotation.y = p.giro; }); campo.posti(liberi.map((i) => { const p = posto(i); return { ...p, giro: p.giro + i }; })); };
++  /** metri dal corpo al centro del suo ceppo */ const SEDILE = 0.24;
++  const disponi = () => { eroi.forEach((e) => { const p = posto(e.posto); e.corpo.radice.position.set(p.x, 0, p.z); e.corpo.radice.rotation.y = p.giro; }); /* il ceppo di chi c'è sta un poco dietro il corpo: la posa 'ceppo' siede lì */ campo.posti([...liberi.map((i) => { const p = posto(i); return { ...p, giro: p.giro + i }; }), ...Array.from({ length: eroi.length }, (_, i) => { const p = posto(i), dietro = i > 2 ? 0.62 : SEDILE; return { x: p.x - Math.sin(p.giro) * dietro, z: p.z - Math.cos(p.giro) * dietro, giro: p.giro + i * 1.7 }; })]); };
+ 
+   /** la meta della camera: tutti attorno al fuoco, oppure uno solo */
+   const meta = (): number[] => {
+@@ -72,8 +73,8 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
+   function passo(dt: number, disegna = true) {
+     t += dt; inquadra(dt); nascondi();
+     eroi.forEach((e, i) => {
+-      const su = i === scelto || e.sveglio; if (su !== e.inPiedi) { e.inPiedi = su; if (su) { e.corpo.alzati?.(); e.saluta = 1.25; } else e.corpo.gesto?.('seduto'); }
+-      if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('seduto'); // cambiando arma o armatura il corpo si rialza: si risiede
++      const su = i === scelto || e.sveglio; if (su !== e.inPiedi) { e.inPiedi = su; if (su) { e.corpo.alzati?.(); e.saluta = 1.25; } else e.corpo.gesto?.('ceppo'); }
++      if (!e.inPiedi && !e.corpo.seduto) e.corpo.gesto?.('ceppo'); // cambiando arma o armatura il corpo si rialza: si risiede
+       if (e.saluta > 0 && (e.saluta -= dt) <= 0 && i === scelto) e.corpo.gesto?.('saluto');
+       e.corpo.stato('fermo', 0); e.corpo.aggiorna(dt, camera.position.distanceTo(e.corpo.radice.position)); e.corpo.radice.updateMatrixWorld(true); posaPronta(e.corpo.radice);
+     });
+@@ -105,7 +106,7 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
+         const fini = solo && motore.qualita !== 'bassa' ? armaturaFine(c.classe, c.corpo, c.aspetto?.armatura).filter(trattieni) : []; await Promise.all([corpi.carica(c.classe, c.corpo), solo ? caricaLavori().catch(() => null) : null]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
+         if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
+         const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = i > 2, su = sveglio || i === scelto; bagliore?.imposta(c.aspetto, c.regno);
+-        if (!su) corpo.gesto?.('seduto'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
++        if (!su) corpo.gesto?.('ceppo'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
+         const e: Eroe = { chi: c, corpo, posto: i, inPiedi: su, bagliore, saluta: 0, sveglio, fini }; eroi[i] = e; if (solo) rimanda(e); disponi(); await motore.prepara(corpo.radice, scena, camera).catch((q) => console.error('fuoco', q)); if (!qui()) return; scena.add(corpo.radice); fine(); tempi.length = 0;
+       };
+       scelto = chi.length ? 0 : null;
+diff --git a/apps/client/src/gioco/regista.ts b/apps/client/src/gioco/regista.ts
+index 2550199f..fab6ef02 100644
+--- a/apps/client/src/gioco/regista.ts
++++ b/apps/client/src/gioco/regista.ts
+@@ -65,7 +65,7 @@ export class Regista {
+       case 'mestiere': if (e.chi !== this.io) { const q = e.dove !== undefined ? this.attori.get(e.dove) : undefined; this.attori.get(e.chi)?.corpo?.lavora?.(e.fa, { fase: e.pesca?.fase, dove: q && { x: q.x, y: q.y, z: q.z }, preso: !!e.fine?.preso }); } break;
+       case 'gesto': /* in due si balla in due: anche l'altro fa la sua parte */ if (e.con !== undefined && e.con !== this.io) { const q = e.chi === this.io ? this.aiuti.io?.() : this.attori.get(e.chi); if (q) this.attori.get(e.con)?.corpo?.gesto?.(e.id, { x: q.x, z: q.z }); } if (e.chi !== this.io) { const q = e.con === undefined ? undefined : e.con === this.io ? this.aiuti.io?.() : this.attori.get(e.con); this.attori.get(e.chi)?.corpo?.gesto?.(e.id, q && { x: q.x, z: q.z }); } break;
+       case 'annuncio': if (e.chiave === 'anello_spezzato') { const io = this.aiuti.io?.(); if (io) this.effetti.anelloSpezzato(io.x, this.altezza(io.x, io.z), io.z); } else if (e.chiave === 'anello_spezzato_altro') for (const a of this.attori.values()) if (a.scheda.tipo === 'giocatore' && a.scheda.nome === e.valori?.chi) this.effetti.anelloSpezzato(a.x, a.y, a.z); break;
+-      case 'effetto': if (e.id === 'lettura') { const a = this.attori.get(e.su), io = e.su === this.io ? this.aiuti.io?.() : undefined, q = a ?? io; if (q) this.effetti.lettura(q.x, this.altezza(q.x, q.z), q.z, !!e.riuscito, e.grado === 'S' ? 4 : e.grado === 'A' ? 3 : 2); } else if (e.id === 'velo') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { a.velato = e.attivo; a.corpo?.nascondi?.(e.attivo); } } else if (e.su !== this.io && this.attori.get(e.su)?.scheda.tipo === 'giocatore') { const a = this.attori.get(e.su)!; if (a.azione !== 'morto') a.corpo?.canta?.(e.id, e.attivo, e.id === 'rialza' ? this.aTerra(a) : undefined); this.effetti.aura(e.su, e.id, e.attivo, this.autore(a), e.grado ? ' CBAS'.indexOf(e.grado) : 1); } if (e.id === 'coraggio') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { if (e.attivo && a.corpo?.sa?.('furia')) a.corpo.mossa('furia', 1.6); if (CAPI.has(a.scheda.modello)) { if (e.attivo && a.furia === undefined && this.t - this.acceso > 1) this.effetti.furiaCapo(a.x, a.y, a.z, a.corpo?.altezza ?? 2, true); a.furia = e.attivo ? this.t + 0.5 : undefined; } } } if (e.attivo && e.id === 'caduta') { const a = this.attori.get(e.su); if (a) this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } break;
++      case 'effetto': if (e.id === 'lettura') { const a = this.attori.get(e.su), io = e.su === this.io ? this.aiuti.io?.() : undefined, q = a ?? io; if (q) this.effetti.lettura(q.x, this.altezza(q.x, q.z), q.z, !!e.riuscito, e.grado === 'S' ? 4 : e.grado === 'A' ? 3 : 2); } else if (e.id === 'velo') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { a.velato = e.attivo; a.corpo?.nascondi?.(e.attivo); } } else if (e.su !== this.io && this.attori.get(e.su)?.scheda.tipo === 'giocatore') { const a = this.attori.get(e.su)!; if (a.azione !== 'morto') a.corpo?.canta?.(e.id, e.attivo, e.id === 'rialza' ? this.aTerra(a) : undefined); this.effetti.aura(e.su, e.id, e.attivo, this.autore(a), e.grado ? ' CBAS'.indexOf(e.grado) : 1, e.durata); } if (e.id === 'coraggio') { const a = this.attori.get(e.su); if (a?.scheda.tipo === 'mostro') { if (e.attivo && a.corpo?.sa?.('furia')) a.corpo.mossa('furia', 1.6); if (CAPI.has(a.scheda.modello)) { if (e.attivo && a.furia === undefined && this.t - this.acceso > 1) this.effetti.furiaCapo(a.x, a.y, a.z, a.corpo?.altezza ?? 2, true); a.furia = e.attivo ? this.t + 0.5 : undefined; } } } if (e.attivo && e.id === 'caduta') { const a = this.attori.get(e.su); if (a) this.effetti.caduta(a.x + Math.sin(a.urto.dir) * a.urto.forza, a.z + Math.cos(a.urto.dir) * a.urto.forza); } break;
+       case 'pericolo': this.segnali.pericolo(e.id, e.forma, e.x, e.z, e.dir, e.durata); break;
+       case 'colpo': {
+         const a = this.attori.get(e.a), da = this.attori.get(e.da); if (e.tipo === 'mancato' || e.tipo === 'cura') break;
+@@ -78,7 +78,7 @@ export class Regista {
+       case 'livello': { const a = this.attori.get(e.chi); if (a) a.scheda.livello = e.livello; break; }
+       case 'pietra': {
+         const a = this.attori.get(e.id);
+-        if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
++        if (e.fase === 'cade' || e.fase === 'annuncio') { if (!a?.pietra) this.pietra(e.id, e.x, e.z, e.modello ?? a?.scheda.modello ?? 'branco')?.cade(this.t, e.tra ?? 2.6); }
+         else if (e.fase === 'ondata') a?.pietra?.ondata(e.ondata ?? 1); else if (e.fase === 'rotta') { a?.pietra?.rompi(); if (a) this.spaccata = { x: a.x, z: a.z, t: this.t }; } break;
+       }
+     }
+diff --git a/apps/client/src/guerra/passaggio.ts b/apps/client/src/guerra/passaggio.ts
+index 75da4029..c0690bf9 100644
+--- a/apps/client/src/guerra/passaggio.ts
++++ b/apps/client/src/guerra/passaggio.ts
+@@ -3,7 +3,7 @@ import type * as THREE from 'three';
+ import { MAPPA_TORRI, torri as L } from '@vaelora/mappe';
+ import type { Evento, SchedaEntita, StatoGuerra } from '@vaelora/protocol';
+ import { type Aiuti, creaPassaggio, type mappaViva } from '../cripta/passaggio.ts';
+-import type { Marciatore, ScenaGuerra } from './scena.ts';
++import type { Marciatore, Portatore, ScenaGuerra } from './scena.ts';
+ import { diventaMia } from './squadra.ts';
+ 
+ /** il velo non lampeggia mai: resta almeno questi millisecondi */ const VELO_MS = 700;
+@@ -11,7 +11,7 @@ interface Attore { scheda: SchedaEntita; azione: string; corpo: unknown; x: numb
+ 
+ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
+   const cripta = creaPassaggio(viva, a), vuoto = { puntiFuoco: [], libera() {}, aggiorna() {}, collisioniCamera: (da: THREE.Vector3, b: THREE.Vector3) => da.distanceTo(b) };
+-  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = [];
++  let dentro = false, campo: ScenaGuerra | null = null, spegni: (() => void) | null = null, stato: StatoGuerra | null = null, velo: HTMLElement | null = null, volta = 0; const chi: Marciatore[] = []; let porta = new Set<Portatore>();
+   function cala(si: boolean) {
+     if (!velo) { velo = document.createElement('div'); velo.className = 'velo-guerra'; velo.style.cssText = 'position:fixed;inset:0;z-index:40;display:grid;place-content:center;padding:24px;background:radial-gradient(circle at 50% 45%,#2c2a1c,#0b0a07 62%);color:#f2d79a;font:600 24px Cinzel,serif;text-align:center;opacity:0;pointer-events:none'; document.body.append(velo); }
+     const v = velo; v.style.transition = si ? 'none' : 'opacity .5s'; v.style.opacity = si ? '1' : '0'; v.style.pointerEvents = si ? 'auto' : 'none'; if (si) void import('../interfaccia/dom.ts').then(({ t }) => { v.textContent = t(dentro ? 'guerra.attesa_velo' : 'cripta.attesa_fuori'); });
+@@ -35,9 +35,10 @@ export function creaPassaggi(viva: ReturnType<typeof mappaViva>, a: Aiuti) {
+       if (e.stato) { if (stato?.fase !== e.stato.fase) viva.mappa.ostacoli = L.ostacoliCampo(e.stato.fase === 'attesa'); stato = e.stato; campo?.stato(stato); }
+     },
+     /** a ogni fotogramma: il segno della squadra sotto i piedi di chi si vede */
+-    segna(p: { io: number; regista: { attori: Map<number, unknown> } } | null, io: { x: number; y: number; z: number }, mia: number | null) {
+-      if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io });
+-      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id }); campo.gente(chi, p.io);
++    segna(p: { io: number; regista: { attori: Map<number, unknown> } } | null, io: { x: number; y: number; z: number }, mia: number | null, eroe?: Portatore) {
++      const ora = new Set<Portatore>(); if (dentro && stato && p) for (const f of stato.fiaccole) if (f.chi != null) { const c = f.chi === p.io ? eroe : ((p.regista.attori as Map<number, Attore>).get(f.chi)?.corpo as Portatore | undefined); if (c?.fiaccola) { ora.add(c); c.fiaccola(true); } } for (const c of porta) if (!ora.has(c)) c.fiaccola(false); porta = ora;
++      if (!dentro || !campo || !p) return; chi.length = 0; if (mia !== null) chi.push({ x: io.x, y: io.y, z: io.z, squadra: mia as 0 | 1, id: p.io, corpo: eroe });
++      for (const [id, q] of p.regista.attori as Map<number, Attore>) if (id !== p.io && q.scheda.squadra !== undefined && q.azione !== 'morto') chi.push({ x: q.corpo ? q.fx : q.x, y: q.y, z: q.corpo ? q.fz : q.z, squadra: q.scheda.squadra, id, corpo: q.corpo as Portatore | undefined }); campo.gente(chi, p.io);
+     },
+   };
+ }
+diff --git a/apps/client/src/guerra/scena.ts b/apps/client/src/guerra/scena.ts
+index 8951e5e8..707b10ea 100644
+--- a/apps/client/src/guerra/scena.ts
++++ b/apps/client/src/guerra/scena.ts
+@@ -12,7 +12,8 @@ import { DIR_SOLE, GLSL_RUMORE, materialeFoglie, materialeMondo, materialeTerren
+ import { cerchioTorre, fiamme, segniAiPiedi } from './segni.ts';
+ import { COLORE_SQUADRA, segnoSquadra } from './squadra.ts';
+ 
+-export interface Marciatore { x: number; y: number; z: number; squadra: Squadra; id: number }
++/** il corpo di chi porta la fiaccola: gliela si mette in mano e si chiede dove arde */ export interface Portatore { fiaccola(si: boolean): void; puntaFiaccola(dove: THREE.Vector3): boolean }
++export interface Marciatore { x: number; y: number; z: number; squadra: Squadra; id: number; corpo?: Portatore | undefined }
+ export interface ScenaGuerra extends Mondo {
+   radice: THREE.Group;
+   /** torri, fiaccole e porte come dice il server */ stato(s: StatoGuerra): void;
+@@ -54,6 +55,20 @@ async function pezzi(file: string, nomi: string[]): Promise<Map<string, THREE.Bu
+ }
+ const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro), new THREE.Vector3(s, sy, s));
+ 
++const PEZZI_TORRI = ['torre_alba', 'torre_vespro', 'torre_guado', 'muro_a', 'muro_b', 'padiglione_falchi', 'padiglione_orsi', 'pilone', 'braciere_campo', 'cavallo_frisia', 'lance', 'scudi', 'frecce', 'carro_rotto', 'canne'];
++/** le tre torri, nell'ordine di TORRI. lato: dal centro al muro dove pende il drappo; alta: fin dove la camera la sente; asta: da dove esce il palo dello stendardo; fuochi: [x, y, z, misura] nel verso della torre */
++const VESTI = [
++  { pezzo: 'torre_alba', giro: 0, lato: 1.72, alta: 11.8, asta: [-0.95, 10.6, -0.95], fuochi: [[0, 8.1, 0, 1.1]] },
++  { pezzo: 'torre_vespro', giro: 0.7, lato: 1.84, alta: 8, asta: [-1.35, 7.5, -1.35], fuochi: [[0, 8.6, 0, 1.45]] },
++  { pezzo: 'torre_guado', giro: 1.5, lato: 2.08, alta: 11, asta: [-0.8, 9.2, -0.8], fuochi: [[2.82, 5.9, 0, 0.85], [-2.82, 5.9, 0, 0.85]] },
++] as const;
++/** quello che la battaglia ha lasciato: non ferma nessuno, quindi solo cose basse o addosso a ripari e bordi. Ogni pezzo ha il gemello dall'altra parte */
++const RESTI: readonly (readonly [string, number, number, number, number])[] = [
++  ['carro_rotto', -57, 12.6, 0.5, 1], ['carro_rotto', -33, -47.5, 2.1, 1], ['cavallo_frisia', -46.5, -40, 0.4, 1], ['cavallo_frisia', -92, 40, 1.2, 1], ['cavallo_frisia', -94, -42, 1.8, 1], ['cavallo_frisia', -60, 58, 0.2, 1], ['cavallo_frisia', -22, -61.5, 0, 1], ['cavallo_frisia', -56, 61, -0.3, 1],
++  ['lance', -41.2, 6.4, 0.6, 1], ['lance', -28.5, -21, 2.4, 1], ['lance', -20.6, 23.4, 1, 1], ['lance', -68, -31, 3.1, 1], ['lance', -37, 41.5, 4.2, 1.05], ['lance', -47.5, 32, 5.2, 0.95],
++  ['scudi', -38.6, 5.2, 0.2, 1], ['scudi', -25, -15.6, 1.9, 1], ['scudi', -40.5, 38, 3.3, 1], ['scudi', -16.6, 11, 5, 1], ['frecce', -39, -1, 0, 1], ['frecce', -30, 31, 1.2, 1], ['frecce', -27, 40, 2.2, 1], ['frecce', -14.5, 10, 0.8, 1], ['frecce', -53.5, -11, 2.9, 1], ['frecce', -8, -13, 4, 1],
++];
++
+ /** lo stendardo: tela del colore della squadra con la sua forma in mezzo; grigia e con il rombo se la torre è di nessuno */
+ function tela(s: Squadra | null): THREE.Texture {
+   const c = document.createElement('canvas'); c.width = 128; c.height = 192; const x = c.getContext('2d')!; x.fillStyle = s === null ? '#8c8573' : COLORE_SQUADRA[s]; x.fillRect(0, 0, 128, 192); x.fillStyle = '#00000038'; for (let i = 0; i < 192; i += 5) x.fillRect(0, i, 128, 1.4); x.fillStyle = '#1a140e'; x.fillRect(0, 0, 128, 11); x.fillRect(0, 181, 128, 11); x.fillStyle = '#f6efdc'; x.beginPath(); x.arc(64, 92, 45, 0, 7); x.fill(); segnoSquadra(x, s, 64, 94, 25);
+@@ -61,7 +76,7 @@ function tela(s: Squadra | null): THREE.Texture {
+ }
+ /** appesa: tenuta in alto invece che di lato, si muove solo in fondo */
+ function stoffa(mappa: THREE.Texture, appesa = false) {
+-  const m = new THREE.MeshStandardMaterial({ map: mappa, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, emissiveMap: mappa, emissive: new THREE.Color(0.16, 0.16, 0.16) });
++  const m = new THREE.MeshStandardMaterial({ map: mappa, side: THREE.DoubleSide, roughness: 0.92, metalness: 0, emissiveMap: mappa, color: new THREE.Color(0.62, 0.62, 0.62), emissive: new THREE.Color(0.07, 0.07, 0.07) });
+   m.onBeforeCompile = (s) => { s.uniforms.uTempo = uniformi.uTempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTempo;').replace('#include <begin_vertex>', 'vec3 transformed=position; { ' + (appesa ? 'float k=1.-uv.y; transformed+=normal*(.06+sin(uTempo*1.7-k*3.+position.x*2.)*.07)*k; }' : 'float k=uv.x; transformed+=normal*(sin(uTempo*2.3-k*4.6+position.y*.7)*.24+sin(uTempo*3.9-k*8.+position.x)*.09)*k; }')); }; m.customProgramCacheKey = () => 'stoffa-guerra' + appesa; return m;
+ }
+ /** il foglio che sventola, attaccato al palo dal suo lato sinistro */
+@@ -76,7 +91,7 @@ function quattroDrappi(muro: number): THREE.BufferGeometry {
+ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualita; ombre: number; raggioOmbre: number }): Promise<ScenaGuerra> {
+   const q = opz.qualita, basso = q === 'bassa', ricco = q === 'alta' || q === 'ultra', radice = new THREE.Group(); radice.name = 'campo_tre_torri'; radice.matrixAutoUpdate = false;
+   const DET = ricco ? '' : '_l1', FONDO = basso ? '_l3' : '_l2', /* gli alberi del campo, che fanno anche ombra */ VICINI = basso ? '_l2' : DET, alberi = ['albero_a', 'albero_b'].flatMap((a) => ['_foglie', '_legno'].flatMap((b) => [a + b + VICINI, a + b + FONDO]));
+-  const [N, T, B, foglie] = await Promise.all([pezzi('/modelli/natura/natura.glb', [...alberi, 'roccia_a', 'roccia_b', 'roccia_c', 'cespuglio_a_foglie' + DET, 'cespuglio_b_foglie' + DET, 'cespuglio_c_foglie' + DET]), pezzi('/modelli/edifici/terre.glb', ['torre', 'tenda', 'sacco']), pezzi('/modelli/edifici/borgo_l0.glb', ['muretto', 'casse', 'rastrelliera', 'rovina_blocchi']), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)]);
++  const [N, T, G, B, foglie] = await Promise.all([pezzi('/modelli/natura/natura.glb', [...alberi, 'roccia_a', 'roccia_b', 'roccia_c', 'roccia_a_l1', 'roccia_c_l1', 'cespuglio_a_foglie' + DET, 'cespuglio_b_foglie' + DET, 'cespuglio_c_foglie' + DET]), pezzi('/modelli/edifici/terre.glb', ['tenda', 'sacco']), pezzi('/modelli/edifici/torri.glb', PEZZI_TORRI), pezzi('/modelli/edifici/borgo_l0.glb', ['casse', 'rastrelliera', 'rovina_blocchi']), caricaTexture('/texture/mondo/foglie_bc.ktx2', true, false)]);
+ 
+   // ---------------------------------------------------------------- carte del suolo, come nella valle: quote e che cosa c'è per terra
+   const NP = ricco ? 1024 : 512, NH = 512, pesi = new Uint8Array(NP * NP * 4), pesi2 = new Uint8Array(NH * NH * 4), quote = new Uint16Array(NH * NH);
+@@ -96,34 +111,39 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
+   const erba = creaErba(q, cPesi, cQuote, FINESTRA); if (erba) radice.add(erba.rete);
+   // il ruscello: un nastro al suo pelo, più scuro dove è fondo
+   { const p: number[] = [], f: number[] = [], ix: number[] = [], M = L.CAMPO.mz + 18, n = 110, R = [-6, -3.6, 0, 3.6, 6]; for (let i = 0; i <= n; i++) { const z = -M + (i / n) * 2 * M; for (const [k, r] of R.entries()) { const x = L.centroAcqua(z) + r; p.push(x, L.PELO_ACQUA, z); f.push(L.PELO_ACQUA - H(x, z)); if (i < n && k < R.length - 1) { const o = i * R.length + k; ix.push(o, o + R.length, o + 1, o + 1, o + R.length, o + R.length + 1); } } }
+-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('fondo', new THREE.Float32BufferAttribute(f, 1)); g.setIndex(ix); const m = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.12, metalness: 0, depthWrite: false, color: new THREE.Color(0.035, 0.10, 0.105) });
+-    m.onBeforeCompile = (s) => { s.uniforms.uTempo = uniformi.uTempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float fondo; varying float vF; varying vec3 vQ;').replace('#include <begin_vertex>', 'vec3 transformed=position; vF=fondo; vQ=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTempo; varying float vF; varying vec3 vQ;' + GLSL_RUMORE).replace('#include <color_fragment>', 'diffuseColor.a=smoothstep(-.02,.26,vF)*.86; diffuseColor.rgb+=vec3(.10,.13,.13)*smoothstep(.10,.0,vF);').replace('#include <normal_fragment_maps>', '{ vec2 p=vQ.xz; float t=uTempo; vec2 o=(vec2(rum(p*1.1+vec2(t*.5,t*.9)),rum(p*1.1+vec2(31.-t*.4,t*.8)))+.6*vec2(rum(p*2.9+vec2(-t*.7,t*1.3)),rum(p*2.9+vec2(17.+t*.6,t*1.2)))-.8)*.13/(1.+length(vViewPosition)*.045); normal=normalize(normal+(viewMatrix*vec4(o.x,0.,o.y,0.)).xyz); }'); };
++    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('fondo', new THREE.Float32BufferAttribute(f, 1)); g.setIndex(ix); const m = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.12, metalness: 0, depthWrite: false, envMapIntensity: 0.42, color: new THREE.Color(0.030, 0.105, 0.095) });
++    m.onBeforeCompile = (s) => { s.uniforms.uTempo = uniformi.uTempo; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float fondo; varying float vF; varying vec3 vQ;').replace('#include <begin_vertex>', 'vec3 transformed=position; vF=fondo; vQ=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTempo; varying float vF; varying vec3 vQ;' + GLSL_RUMORE).replace('#include <color_fragment>', 'diffuseColor.a=smoothstep(-.02,.26,vF)*.86; { float t=uTempo; vec2 q=vec2(vQ.x-sin(vQ.z*.055)*7.,vQ.z); /* la corrente segue il letto */ diffuseColor.rgb=mix(vec3(.105,.120,.070),diffuseColor.rgb,smoothstep(.02,.42,vF)); float fili=rum(vec2(q.x*3.2,q.y*.42-t*1.15))*.6+rum(vec2(q.x*7.,q.y*1.1-t*2.1))*.4, riva=smoothstep(.17,.01,vF)*smoothstep(.34,.62,rum(q*2.6+vec2(0.,-t*.7))+.22*sin(t*1.4+q.y*1.7)*.4), sch=max(riva*.6,smoothstep(.72,.86,fili)*.26*smoothstep(.05,.3,vF)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.66),sch); diffuseColor.a=max(diffuseColor.a,sch*.9*smoothstep(-.01,.03,vF)); }').replace('#include <normal_fragment_maps>', '{ vec2 p=vQ.xz; float t=uTempo; vec2 o=(vec2(rum(p*1.1+vec2(t*.5,t*.9)),rum(p*1.1+vec2(31.-t*.4,t*.8)))+.6*vec2(rum(p*2.9+vec2(-t*.7,t*1.3)),rum(p*2.9+vec2(17.+t*.6,t*1.2)))-.8)*.13/(1.+length(vViewPosition)*.045); normal=normalize(normal+(viewMatrix*vec4(o.x,0.,o.y,0.)).xyz); }'); };
+     m.customProgramCacheKey = () => 'acqua-guerra'; const r = new THREE.Mesh(g, m); r.renderOrder = 2; r.name = 'ruscello'; radice.add(r); }
+ 
+   // ---------------------------------------------------------------- torri, palizzate, massi, muretti
+-  const solido = materialeMondo(q), /* le cose ferme stanno in cinque mucchi, i due campi e tre strisce in mezzo: chi non si vede non si disegna, neanche in ombra */ mucchi = Array.from({ length: 5 }, () => new Mucchio()), in_ = (x: number) => mucchi[x < -58 ? 0 : x < -20 ? 1 : x < 20 ? 2 : x < 58 ? 3 : 4]!, LEGNO = S('legno'), ASSI = S('assi'), PIETRA = S('pietra'), torre = T.get('torre'), piede = (x: number, z: number, r: number) => { let h = H(x, z); for (let k = 0; k < 6; k++) h = Math.min(h, H(x + Math.sin(k) * r, z + Math.cos(k) * r)); return h; };
+-  const giroTorre = (i: number) => i * 2.1 + 0.4; let /** dal centro della torre al suo lato, all'altezza dei drappi */ lato: number = L.RAGGIO_TORRE; let ALTA = 8; if (torre) { const b = torre.boundingBox!, largo = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2, k = (L.RAGGIO_TORRE * 1.12) / largo; ALTA = (b.max.y - Math.max(0, b.min.y)) * k; for (const [i, t] of TRE.entries()) in_(t.x).modello(torre, posa(t.x, piede(t.x, t.z, 2) - 0.1, t.z, giroTorre(i), k)); const v = torre.attributes.position!; lato = 0; for (let j = 0; j < v.count; j++) { const y = v.getY(j) * k; if (y > 0.9 && y < 1.6) lato = Math.max(lato, Math.min(L.RAGGIO_TORRE * 1.12, Math.max(Math.abs(v.getX(j)), Math.abs(v.getZ(j))) * k)); }
+-    // la traversa da cui pende ogni drappo, appoggiata ai pali
+-    for (const [i, t] of TRE.entries()) for (let q = 0; q < 4; q++) { const g = giroTorre(i) + (q * Math.PI) / 2; in_(t.x).scatola(t.x + Math.sin(g) * (lato - 0.08), H(t.x, t.z) + 3.6, t.z + Math.cos(g) * (lato - 0.08), 2.3, 0.11, 0.5, g, ASSI, 0.4); } }
++  const solido = materialeMondo(q), /* le cose ferme stanno in cinque mucchi, i due campi e tre strisce in mezzo: chi non si vede non si disegna, neanche in ombra */ mucchi = Array.from({ length: 5 }, () => new Mucchio()), in_ = (x: number) => mucchi[x < -58 ? 0 : x < -20 ? 1 : x < 20 ? 2 : x < 58 ? 3 : 4]!, LEGNO = S('legno'), ASSI = S('assi'), PIETRA = S('pietra'), piede = (x: number, z: number, r: number) => { let h = H(x, z); for (let k = 0; k < 6; k++) h = Math.min(h, H(x + Math.sin(k) * r, z + Math.cos(k) * r)); return h; };
++  const nelVerso = (i: number, x: number, z: number) => { const g = VESTI[i]!.giro, t = TRE[i]!; return { x: t.x + x * Math.cos(g) + z * Math.sin(g), z: t.z - x * Math.sin(g) + z * Math.cos(g) }; }, base = TRE.map((t) => H(t.x, t.z) - 0.05);
++  for (const [i, t] of TRE.entries()) { const v = VESTI[i]!, g = G.get(v.pezzo); if (g) in_(t.x).modello(g, posa(t.x, base[i]!, t.z, v.giro)); // la traversa da cui pende ogni drappo, appoggiata al muro
++    for (let q = 0; q < 4; q++) { const g = v.giro + (q * Math.PI) / 2; in_(t.x).scatola(t.x + Math.sin(g) * (v.lato - 0.08), H(t.x, t.z) + 3.6, t.z + Math.cos(g) * (v.lato - 0.08), 2.0, 0.11, 0.6, g, ASSI, 0.4); } }
+   /* senza i tappi, che non si vedono mai: sono novecento pali */ const giri = basso ? 5 : 7, palo = new THREE.CylinderGeometry(0.17, 0.19, 1, giri, 1, true), punta = new THREE.ConeGeometry(0.17, 0.42, giri, 1, true), porte = new Mucchio();
+   for (const [k, p] of L.PALI.entries()) { const dove = p.porta ? porte : in_(p.x), c = Math.cos(p.giro), s = Math.sin(p.giro); for (let i = 0; i < 9; i++) { const l = -1.56 + i * 0.39, x = p.x + c * l, z = p.z - s * l, h = p.porta ? 2.5 : 2.55 + 0.22 * Math.sin(k * 3.1 + i * 2.3), y = H(x, z) - 0.25; dove.forma(palo, new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)), LEGNO, 0.34 + 0.1 * ((i * 7 + k) % 3)); dove.forma(punta, posa(x, y + h + 0.2, z), LEGNO, 0.5); } for (const y of [0.75, 1.75]) dove.scatola(p.x - s * 0.2, H(p.x, p.z) + y, p.z - c * 0.2, 3.44, 0.17, 0.1, p.giro, ASSI, p.porta ? 0.6 : 0.36); }
+   for (const [i, m] of L.MASSI.entries()) { const g = N.get(['roccia_a', 'roccia_b', 'roccia_c'][i % 3]!); if (g) { const b = g.boundingBox!, r = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2; in_(m.x).modello(g, posa(m.x, piede(m.x, m.z, m.r) - 0.1, m.z, i * 1.7, (m.r * 1.06) / r)); } }
+-  const muro = B.get('muretto'); for (const [i, m] of L.MURETTI.entries()) { const g = m.giro * rad; if (muro) { const b = muro.boundingBox!, k = (m.m * 2) / (b.max.x - b.min.x), M = new THREE.Matrix4().compose(new THREE.Vector3(m.x, piede(m.x, m.z, m.m) - 0.12, m.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), g), new THREE.Vector3(k, 1.25, 1.3)); in_(m.x).modello(muro, M); } const bl = B.get('rovina_blocchi'); if (bl) { const e = i % 2 ? 1 : -1, x = m.x + Math.cos(g) * (m.m + 0.5) * e, z = m.z - Math.sin(g) * (m.m + 0.5) * e; in_(x).modello(bl, posa(x, H(x, z) - 0.08, z, i * 1.3, 0.62)); } }
++  for (const [i, m] of L.MURETTI.entries()) { const g = m.giro * rad, a = m.m > 3, muro = G.get(a ? 'muro_a' : 'muro_b'); if (muro) in_(m.x).modello(muro, posa(m.x, piede(m.x, m.z, m.m * 0.8), m.z, g + (i % 4 > 1 ? Math.PI : 0), m.m / (a ? 3.4 : 2.7), 1)); const bl = B.get('rovina_blocchi'); if (bl) { const e = i % 2 ? 1 : -1, x = m.x + Math.cos(g) * (m.m + 0.5) * e, z = m.z - Math.sin(g) * (m.m + 0.5) * e; in_(x).modello(bl, posa(x, H(x, z) - 0.12, z, i * 1.3, 0.55)); } }
++  for (const [n, x, z, g, k] of RESTI) for (const v of [1, -1]) { const p = G.get(n); if (p) in_(x * v).modello(p, posa(x * v, H(x * v, z * v) - 0.02, z * v, g + (v < 0 ? Math.PI : 0), k)); }
++  // il ruscello: canne a ciuffi sulle rive e sassi che affiorano. Uguali dalle due parti
++  { const canne: THREE.Matrix4[] = []; let c = 7; const a = () => (c = (c * 16807) % 2147483647) / 2147483647, quante = basso ? 26 : 54; for (let i = 0; i < quante; i++) { const gruppo = Math.floor(i / 6), z = 11 + gruppo * 6.6 + a() * 4.2, lato = gruppo % 3 === 1 ? -1 : 1, x = L.centroAcqua(z) + lato * (3.5 + a() * 1.1), g = a() * 6.3, k = 0.85 + a() * 0.5; for (const v of [1, -1]) canne.push(posa(x * v, Math.max(H(x * v, z * v), L.PELO_ACQUA - 0.25), z * v, g, k)); const s = N.get(i % 4 ? 'roccia_a_l1' : 'roccia_c_l1'); if (s && i % 2 === 0) { const zz = 9 + a() * 62, xx = L.centroAcqua(zz) + (a() - 0.5) * 7.4, b = s.boundingBox!, kk = (0.22 + a() * 0.42) / ((b.max.x - b.min.x) / 2); for (const v of [1, -1]) in_(xx * v).modello(s, posa(xx * v, Math.max(H(xx * v, zz * v), L.PELO_ACQUA - 0.3) - 0.05, zz * v, a() * 6.3, kk)); } }
++    const g = G.get('canne'); if (g) { const r = new THREE.InstancedMesh(g, solido, canne.length); canne.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = false; r.receiveShadow = true; r.name = 'canne'; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); } }
+   // nei campi: tende, casse, rastrelliere e il braciere della fiaccola
+   const aste: { x: number; y: number; z: number; giro: number; s: Squadra }[] = [];
+   for (const [s, b] of L.BASI.entries()) { const v = s ? -1 : 1, qui = (dx: number, dz: number) => ({ x: b.x + dx * v, z: b.z + dz * v }), metti = (g: THREE.BufferGeometry | undefined, dx: number, dz: number, giro: number, k = 1) => { const p = qui(dx, dz); if (g) in_(p.x).modello(g, posa(p.x, H(p.x, p.z) - 0.04, p.z, giro + (s ? Math.PI : 0), k)); };
+-    metti(T.get('tenda'), -8, -6, 0.9, 1.1); metti(T.get('tenda'), -9.2, 3.5, 1.7, 1.1); metti(T.get('tenda'), -2.5, -9.4, 0.2, 1); metti(B.get('casse'), -6, 9, 0.6); metti(B.get('rastrelliera'), 1, 10.3, 3); metti(B.get('rastrelliera'), 3.4, -10, 0); metti(T.get('sacco'), -4.8, 9.8, 2, 1.2);
+-    const f = b.fiaccola, y = H(f.x, f.z); in_(f.x).forma(new THREE.CylinderGeometry(0.34, 0.46, 0.95, 8, 1), posa(f.x, y + 0.42, f.z), PIETRA, 0.42); in_(f.x).forma(new THREE.CylinderGeometry(0.62, 0.36, 0.42, 10, 1), posa(f.x, y + 1.08, f.z), S('dettagli'), 0.2);
+-    for (const [dx, dz] of [[12.4, 7.2], [12.4, -7.2], [-10.5, 0]] as const) { const p = qui(dx, dz); aste.push({ x: p.x, y: H(p.x, p.z), z: p.z, giro: s ? -0.5 : 0.35, s: s as Squadra }); } }
+-  const cima = TRE.map((t) => piede(t.x, t.z, 2) + ALTA), asta = new THREE.CylinderGeometry(0.075, 0.1, 1, 7, 1), pianta = (x: number, y: number, z: number, h: number) => in_(x).forma(asta, new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)), LEGNO, 0.26);
+-  for (const a of aste) pianta(a.x, a.y - 0.2, a.z, 6.4); for (const [i, t] of TRE.entries()) pianta(t.x, cima[i]! - 1.2, t.z, 6.2);
++    metti(G.get(s ? 'padiglione_orsi' : 'padiglione_falchi'), -8.6, 0.4, 0.9, 1.1); metti(T.get('tenda'), -6.6, -7.6, 0.5, 1); metti(T.get('tenda'), -7.4, 7.6, 2.5, 1);
++    { const chiusi = L.PALI.filter((p) => p.squadra === s && !p.porta), porta = L.PALI.filter((p) => p.squadra === s && p.porta).sort((a, b) => a.z - b.z); for (const p of [porta[0]!, porta.at(-1)!]) { const v = chiusi.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a)), x = (p.x + v.x) / 2, z = (p.z + v.z) / 2, g = G.get('pilone'); if (g) in_(x).modello(g, posa(x, piede(x, z, 0.4), z, Math.atan2(-(b.z - z), b.x + Math.sin(b.dir) * 10 - x))); } } // i due piloni dell'ingresso metti(B.get('casse'), -6, 9, 0.6); metti(B.get('rastrelliera'), 1, 10.3, 3); metti(B.get('rastrelliera'), 3.4, -10, 0); metti(T.get('sacco'), -4.8, 9.8, 2, 1.2);
++    const f = b.fiaccola, y = H(f.x, f.z); { const g = G.get('braciere_campo'); if (g) in_(f.x).modello(g, posa(f.x, y - 0.02, f.z, s ? 2.6 : 0.4)); }
++    for (const [dx, dz] of [[12.4, 7.2], [12.4, -7.2], [-10.8, 4.4]] as const) { const p = qui(dx, dz); aste.push({ x: p.x, y: H(p.x, p.z), z: p.z, giro: s ? -0.5 : 0.35, s: s as Squadra }); } }
++  const aste3 = TRE.map((_, i) => { const a = VESTI[i]!.asta; return { ...nelVerso(i, a[0], a[2]), y: base[i]! + a[1] }; }), asta = new THREE.CylinderGeometry(0.075, 0.1, 1, 7, 1), pianta = (x: number, y: number, z: number, h: number) => in_(x).forma(asta, new THREE.Matrix4().compose(new THREE.Vector3(x, y + h / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, h, 1)), LEGNO, 0.26);
++  for (const a of aste) pianta(a.x, a.y - 0.2, a.z, 6.4); for (const a of aste3) pianta(a.x, a.y, a.z, 6.4);
+   const fermi = mucchi.map((k) => new THREE.Mesh(k.chiudi(), solido)), chiuse = new THREE.Mesh(porte.chiudi(), solido); for (const m of [...fermi, chiuse]) { m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; radice.add(m); } for (const m of fermi) m.name = 'campo_fermo'; chiuse.name = 'porte_campi';
+ 
+   // stendardi: quelli dei campi non cambiano mai, quelli delle torri dicono di chi sono
+   const tele = [tela(0), tela(1), tela(null)], panni = tele.map((q) => stoffa(q)), grande = drappo(3.1, 4.2), piccolo = drappo(1.7, 2.6); for (const a of aste) { const m = new THREE.Mesh(piccolo, panni[a.s]); m.position.set(a.x, a.y + 6, a.z); m.rotation.y = a.giro; m.castShadow = !basso; radice.add(m); }
+-  const bandiere = TRE.map((t, i) => { const m = new THREE.Mesh(grande, panni[2]); m.position.set(t.x, cima[i]! + 4.85, t.z); m.rotation.y = 0.35; m.castShadow = !basso; radice.add(m); return m; });
++  const bandiere = TRE.map((_, i) => { const m = new THREE.Mesh(grande, panni[2]); { const a = aste3[i]!; m.position.set(a.x, a.y + 6.25, a.z); } m.rotation.y = 0.35; m.castShadow = !basso; radice.add(m); return m; });
+   // e un drappo per lato appeso al muro, all'altezza degli occhi: di chi è la torre si legge anche stando sotto
+-  const appesi = tele.map((q) => stoffa(q, true)), drappi = TRE.map((t, i) => { const M = new THREE.Mesh(quattroDrappi(lato), appesi[2]); M.position.set(t.x, H(t.x, t.z), t.z); M.rotation.y = giroTorre(i); radice.add(M); return M; });
++  const appesi = tele.map((q) => stoffa(q, true)), drappi = TRE.map((t, i) => { const M = new THREE.Mesh(quattroDrappi(VESTI[i]!.lato), appesi[2]); M.position.set(t.x, H(t.x, t.z), t.z); M.rotation.y = VESTI[i]!.giro; radice.add(M); return M; });
+ 
+   // ---------------------------------------------------------------- alberi: quelli del campo interi, sulle colline attorno la versione lontana
+   const verde = materialeFoglie(q, foglie), ombraV = ombraFoglie(foglie), copie = (g: THREE.BufferGeometry | undefined, mat: THREE.Material, mm: THREE.Matrix4[], ombra: boolean) => { if (!g || !mm.length) return; const r = new THREE.InstancedMesh(g, mat, mm.length); mm.forEach((m, i) => r.setMatrixAt(i, m)); r.castShadow = ombra; r.receiveShadow = true; if (mat === verde) r.customDepthMaterial = ombraV; r.computeBoundingSphere(); r.matrixAutoUpdate = false; radice.add(r); };
+@@ -133,18 +153,18 @@ export async function creaScenaGuerra(scena: THREE.Scene, opz: { qualita: Qualit
+   for (const [i, k] of ['albero_a', 'albero_b'].entries()) { copie(N.get(k + '_legno' + VICINI), solido, dentro[i]!, true); copie(N.get(k + '_foglie' + VICINI), verde, dentro[i]!, true); copie(N.get(k + '_legno' + FONDO), solido, attorno[i]!, false); copie(N.get(k + '_foglie' + FONDO), verde, attorno[i]!, false); } for (const [i, k] of ['cespuglio_a', 'cespuglio_b', 'cespuglio_c'].entries()) copie(N.get(k + '_foglie' + DET), verde, cesp[i]!, false);
+ 
+   // ---------------------------------------------------------------- quello che si muove
+-  const piedi = segniAiPiedi(MASSIMO), fuochi = fiamme(4), cerchi = TRE.map((t) => cerchioTorre(t.x, t.z, GUERRA.proposte.raggioTorre, H)); radice.add(piedi.rete, fuochi.rete, ...cerchi.map((c) => c.rete)); let adesso: StatoGuerra | null = null; const v = TRE.map(() => 0);
++  const piedi = segniAiPiedi(MASSIMO), bracieri = VESTI.flatMap((v, i) => v.fuochi.map((f) => ({ i, ...nelVerso(i, f[0], f[2]), y: base[i]! + f[1], m: f[3] }))), fuochi = fiamme(4 + bracieri.length), cerchi = TRE.map((t) => cerchioTorre(t.x, t.z, GUERRA.proposte.raggioTorre, H)); radice.add(piedi.rete, fuochi.rete, ...cerchi.map((c) => c.rete)); let adesso: StatoGuerra | null = null; const v = TRE.map(() => 0);
+   // il cielo è quello della valle, con la stessa luce
+   const cielo = scena.getObjectByName('cielo')?.clone(); if (cielo) radice.add(cielo);
+   const sole = new THREE.DirectionalLight(new THREE.Color(1, 0.87, 0.68), 4.7); sole.castShadow = true; const R = opz.raggioOmbre; sole.shadow.mapSize.set(opz.ombre, opz.ombre); Object.assign(sole.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 220 }); sole.shadow.camera.updateProjectionMatrix(); sole.shadow.bias = -0.00012; sole.shadow.normalBias = 0.02; radice.add(sole, sole.target, new THREE.AmbientLight(new THREE.Color(0.79, 0.81, 0.78), 0.7));
+-  const cam = new THREE.Vector3(), cen = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), dx = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), ripari = [...TRE.map((t) => ({ x: t.x, z: t.z, r: L.RAGGIO_TORRE + 0.35, h: ALTA })), ...L.MASSI.map((m) => ({ x: m.x, z: m.z, r: m.r * 0.95, h: m.r * 0.9 }))];
++  const brace = new THREE.Vector3(), cam = new THREE.Vector3(), cen = new THREE.Vector3(), fr = new THREE.Frustum(), pv = new THREE.Matrix4(), dx = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), DIR_SOLE).normalize(), dy = new THREE.Vector3().crossVectors(DIR_SOLE, dx).normalize(), ripari = [...TRE.map((t, i) => ({ x: t.x, z: t.z, r: L.RAGGIO_TORRE + 0.35, h: VESTI[i]!.alta })), ...L.MASSI.map((m) => ({ x: m.x, z: m.z, r: m.r * 0.95, h: m.r * 0.9 }))];
+   scena.add(radice);
+ 
+   return {
+     radice, sole, puntiFuoco: [], pronto: async () => {},
+     accendi() { const quoteValle = uniformi.uAlt.value, bruma = uniformi.uBruma.value.w, velo = uniformi.uVelo.value; uniformi.uAlt.value = cQuote; uniformi.uBruma.value.w = 0; uniformi.uVelo.value = 0; return () => { uniformi.uAlt.value = quoteValle; uniformi.uBruma.value.w = bruma; uniformi.uVelo.value = velo; }; },
+-    stato(s) { adesso = s; chiuse.visible = s.fase === 'attesa'; s.torri.forEach((t, i) => { bandiere[i]!.material = panni[t.di ?? 2]!; drappi[i]!.material = appesi[t.di ?? 2]!; }); for (const [i, b] of L.BASI.entries()) fuochi.metti(i, b.fiaccola.x, H(b.fiaccola.x, b.fiaccola.z) + 1.25, b.fiaccola.z, s.fiaccole[i]?.accesa ? 1 : 0); },
+-    gente(chi, io) { piedi.ricomincia(); fuochi.metti(2, 0, -50, 0, 0); fuochi.metti(3, 0, -50, 0, 0); for (const g of chi) { piedi.metti(g.x, H(g.x, g.z), g.z, g.squadra, g.id === io); const i = adesso?.fiaccole.findIndex((f) => f.chi === g.id) ?? -1; if (i >= 0) fuochi.metti(2 + i, g.x, g.y + 2.1, g.z, 0.45); } piedi.chiudi(); },
++    stato(s) { adesso = s; chiuse.visible = s.fase === 'attesa'; for (const [k, f] of bracieri.entries()) { const di = s.torri[f.i]?.di ?? null; fuochi.metti(4 + k, f.x, f.y, f.z, di === null ? 0 : f.m); fuochi.colora(4 + k, di); } s.torri.forEach((t, i) => { bandiere[i]!.material = panni[t.di ?? 2]!; drappi[i]!.material = appesi[t.di ?? 2]!; }); for (const [i, b] of L.BASI.entries()) fuochi.metti(i, b.fiaccola.x, H(b.fiaccola.x, b.fiaccola.z) + 1.25, b.fiaccola.z, s.fiaccole[i]?.accesa ? 1 : 0); },
++    gente(chi, io) { piedi.ricomincia(); fuochi.metti(2, 0, -50, 0, 0); fuochi.metti(3, 0, -50, 0, 0); for (const g of chi) { piedi.metti(g.x, H(g.x, g.z), g.z, g.squadra, g.id === io); const i = adesso?.fiaccole.findIndex((f) => f.chi === g.id) ?? -1; if (i >= 0) { if (g.corpo?.puntaFiaccola?.(brace)) fuochi.metti(2 + i, brace.x, brace.y - 0.02, brace.z, 0.36); else fuochi.metti(2 + i, g.x, g.y + 2.1, g.z, 0.36); } } piedi.chiudi(); },
+     aggiorna(dt, tempo, camera, g) {
+       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); uniformi.uPiano.value = g.y; camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
+       if (adesso) for (const [i, t] of adesso.torri.entries()) { v[i]! += (t.v - v[i]!) * (1 - Math.exp(-4 * dt)); cerchi[i]!.mostra(Math.abs(v[i]!) < 0.004 ? 0 : v[i]!, t.n[0] > 0 && t.n[1] > 0); }
+diff --git a/apps/client/src/guerra/segni.ts b/apps/client/src/guerra/segni.ts
+index 113671be..a0ef662a 100644
+--- a/apps/client/src/guerra/segni.ts
++++ b/apps/client/src/guerra/segni.ts
+@@ -35,12 +35,12 @@ export function cerchioTorre(x: number, z: number, raggio: number, altezza: (x:
+ 
+ /** fiamme a foglietto, girate verso chi guarda: bracieri e fiaccole. misura 0 = spenta */
+ export function fiamme(quante: number) {
+-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const dove = new THREE.InstancedBufferAttribute(new Float32Array(quante * 4), 4); dove.setUsage(THREE.DynamicDrawUsage); g.setAttribute('dove', dove); g.instanceCount = quante;
++  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const dove = new THREE.InstancedBufferAttribute(new Float32Array(quante * 4), 4); dove.setUsage(THREE.DynamicDrawUsage); g.setAttribute('dove', dove); const tinta = new THREE.InstancedBufferAttribute(new Float32Array(quante * 3).fill(-1), 3); g.setAttribute('tinta', tinta); g.instanceCount = quante;
+   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo: uniformi.uTempo },
+-    vertexShader: 'attribute vec4 dove; varying vec2 u; varying float f; void main(){ u=position.xy; f=float(gl_InstanceID)*3.7; vec3 d=normalize(cameraPosition-dove.xyz), s=normalize(vec3(d.z,0.,-d.x)); gl_Position=projectionMatrix*viewMatrix*vec4(dove.xyz+(s*position.x*.62+vec3(0.,position.y*1.7-.12,0.))*dove.w,1.); }',
+-    fragmentShader: `varying vec2 u; varying float f; uniform float uTempo; ${GLSL_RUMORE}
++    vertexShader: 'attribute vec4 dove; attribute vec3 tinta; varying vec3 vT; varying vec2 u; varying float f; void main(){ vT=tinta; u=position.xy; f=float(gl_InstanceID)*3.7; vec3 d=normalize(cameraPosition-dove.xyz), s=normalize(vec3(d.z,0.,-d.x)); gl_Position=projectionMatrix*viewMatrix*vec4(dove.xyz+(s*position.x*.62+vec3(0.,position.y*1.7-.12,0.))*dove.w,1.); }',
++    fragmentShader: `varying vec2 u; varying vec3 vT; varying float f; uniform float uTempo; ${GLSL_RUMORE}
+ void main(){ float t=uTempo*2.; vec2 p=u; p.x+=(rum(vec2(p.y*2.6+f,t*.9))-.5)*.6*p.y; float n=rum(vec2(p.x*3.+f,p.y*3.-t*1.6))*.6+rum(vec2(p.x*7.-f,p.y*6.-t*2.7))*.4; float x=((1.-pow(min(abs(p.x)/.72,1.),2.))*.95-p.y)*2.+(n-.5)*1.7*smoothstep(0.,.4,p.y); x*=smoothstep(1.,.8,abs(p.x))*smoothstep(0.,.06,p.y)*smoothstep(1.,.8,p.y); float a=smoothstep(.05,.5,x);
+- vec3 c=mix(vec3(.60,.07,.006),vec3(1.4,.42,.04),smoothstep(.1,.8,x)); c=mix(c,vec3(2.,1.3,.42),smoothstep(.85,1.7,x)); gl_FragColor=vec4(c*a,1.);${FINE}}` });
++ vec3 c=mix(vec3(.60,.07,.006),vec3(1.4,.42,.04),smoothstep(.1,.8,x)); c=mix(c,vec3(2.,1.3,.42),smoothstep(.85,1.7,x)); if(vT.x>=0.) c=vT*(.25+1.5*smoothstep(.1,.9,x))+vec3(1.3)*smoothstep(1.0,1.9,x); /* fuoco della squadra: il suo colore fuori, il cuore bianco */ gl_FragColor=vec4(c*a,1.);${FINE}}` });
+   const rete = new THREE.Mesh(g, m); rete.frustumCulled = false; rete.renderOrder = 20; rete.name = 'fiamme_guerra';
+-  return { rete, metti(i: number, x: number, y: number, z: number, misura: number) { dove.setXYZW(i, x, y, z, misura); dove.needsUpdate = true; } };
++  return { rete, metti(i: number, x: number, y: number, z: number, misura: number) { dove.setXYZW(i, x, y, z, misura); dove.needsUpdate = true; }, /** del colore di una squadra; null = fuoco vero */ colora(i: number, s: Squadra | null) { if (s === null) tinta.setXYZ(i, -1, -1, -1); else tinta.setXYZ(i, COL[s]!.r, COL[s]!.g, COL[s]!.b); tinta.needsUpdate = true; } };
+ }
+diff --git a/apps/client/src/main.ts b/apps/client/src/main.ts
+index d5dfa0b8..8c899892 100644
+--- a/apps/client/src/main.ts
++++ b/apps/client/src/main.ts
+@@ -189,7 +189,7 @@ async function avvia() {
+   if (!partita?.interfaccia) collegaComandi(motore.tela, azione); // tasti e mouse sono dell'interfaccia, quando c'è
+   const terra = mappe.mappe.find((m) => m.id === mappa.id), borgo = mappa.sicure[0], luogo = { nome: '', suono: 'borgo' };
+   const TERRE_SUONO: Record<string, string> = { cedrombra: 'cedri', tumuli: 'tumuli', cripta: 'tumuli', braci: 'braci', lago: 'lago' }; let daQuando = 0;
+-  const doveSono = () => { if (passaggio.guerra) { luogo.nome = 'Le Tre Torri'; luogo.suono = 'valle'; return luogo; } if (passaggio.dentro) { luogo.nome = 'Cripta di Lumeria'; luogo.suono = 'cripta'; return luogo; } if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
++  const doveSono = () => { if (passaggio.guerra) { luogo.nome = 'Le Tre Torri'; luogo.suono = 'torri'; return luogo; } if (passaggio.dentro) { luogo.nome = 'Cripta di Lumeria'; luogo.suono = 'cripta'; return luogo; } if (sotto) { luogo.nome = mappa.zone?.find((z) => Math.hypot(pos.x - z.x, pos.z - z.z) < z.raggio)?.nome ?? ''; luogo.suono = 'cripta'; return luogo; } const dentro = Math.hypot(pos.x - borgo.x, pos.z - borgo.z) < borgo.raggio; luogo.nome = (dentro ? terra?.centro : terra?.nome) ?? ''; const vuole = dentro ? 'borgo' : TERRE_SUONO[zonaDi(pos.x, pos.z).id] ?? 'valle'; if (vuole === luogo.suono) daQuando = tempo; else if (vuole === 'borgo' || luogo.suono === 'borgo' || tempo - daQuando > 4) { luogo.suono = vuole; daQuando = tempo; } /* sul confine tra due terre la musica non va avanti e indietro */ return luogo; };
+ 
+   const folla = parametri.has('folla') && partita ? new (await import('./gioco/folla-prova.ts')).FollaDiProva(parametri.get('folla') === 'caccia' ? 'caccia' : 'piazza', numero('quanti', 125), parametri.has('ondate'), mappa, { x: numero('fx', px), z: numero('fz', pz) }, parametri.has('ninja')) : null; // prova della folla, docs/36
+   const pietre: PietraMistica[] = [];
+@@ -229,7 +229,7 @@ async function avvia() {
+     if (!m) autore.dir = dir;
+     eroe.puntaLama.getWorldPosition(punta); eroe.baseLama.getWorldPosition(base); effetti.destra.setFromMatrixColumn(camera.matrixWorld, 0); effetti.occhio.copy(camera.position); effetti.aggiorna(tempo, punta, base); energia.aggiorna(); for (const q of pietre) q.aggiorna(dt, tempo);
+     vista.folla = partita?.regista.intorno(pos.x, pos.z) ?? 0; eroe.allerta = vista.folla > 0; vista.affronto = partita?.affronto ?? null; ascolta(dt); vista.aggiorna(dt, pos.x, pos.y, pos.z, v > 4); mondo.aggiorna(dt, tempo, camera, pos); { const c = (mondo as { atmosfera?: import('./mondo/atmosfera.ts').Atmosfera }).atmosfera; effetti.particelle.aria.value.setRGB(1, 1, 1); effetti.particelle.asciutto.value = c ? 1 - 0.65 * c.cielo.pioggia : 1; if (c) effetti.particelle.aria.value.lerp(LUNARE, Math.max(c.notte, 0.35 * c.cielo.pioggia)); else if (sotto || (passaggio.dentro && !passaggio.guerra)) effetti.particelle.aria.value.setRGB(0.62, 0.5, 0.4); if (c) partita?.audio?.cielo?.(c.notte, c.cielo.pioggia, c.tuono > 0 && c.tuono <= dt); } if (paesani && !passaggio.dentro) { paesani.folla = comparse?.folla.tutte.size ?? 0; paesani.aggiorna(dt, tempo, camera, pos); }
+-    registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono()); passaggio.segna(partita, pos, miaSquadra());
++    registaProva?.aggiorna(dt, tempo, camera.position); if (folla && partita?.stato && W.PRONTO) for (const e of folla.aggiorna(dt, partita.ora)) partita.riceve(e); partita?.aggiorna(dt, tempo, camera, { dx: voglia.dx, dz: voglia.dz, salta, inScatto: moto.schiva > 0 || (m?.spinta ?? 0) > 2 }, vista.giro, doveSono()); passaggio.segna(partita, pos, miaSquadra(), eroe);
+     bagliore.cala(Math.max(effetti.lama.viva, energia.accesa)); potenziamenti.aggiorna(dt, tempo, camera); // un'abilità accesa abbassa il bagliore della lama, non quello dell'armatura
+   }
+ 
+diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
+index b2f7600e..ca1e9d23 100644
+--- a/packages/protocol/src/index.ts
++++ b/packages/protocol/src/index.ts
+@@ -236,7 +236,7 @@ export type Evento =
+   | { t: 'rialzato'; chi: IdEntita; x: number; z: number }
+   | { t: 'esperienza'; quanta: number; base: number; bonusGruppo: number; affiatamento: number; catena: number; /** parte in più dovuta al riposo */ riposo?: number }
+   | { t: 'livello'; chi: IdEntita; livello: number }
+-  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; tra?: number; ondata?: number }
++  | { t: 'pietra'; fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta'; id: IdEntita; x: number; z: number; livello: number; /** la legge della Pietra, con annuncio e caduta: chi guarda deve veder cadere quella giusta, e l'entità arriva solo all'impatto */ modello?: string; tra?: number; ondata?: number }
+   | { t: 'stato'; stato: Partial<StatoGiocatore> }
+   | { t: 'gruppo'; gruppo: StatoGruppo | null; invito?: { da: IdEntita; nome: string }; /** il capo chiama a sé: si risponde con 'vieni' entro finoA */ richiamo?: { nome: string; finoA: number }; /** al capo: qualcuno vuole entrare */ chiede?: { da: IdEntita; nome: string; livello: number; classe: Classe } }
+   /** il primo annuncio è il mio, se c'è (capo = io). attesa: l'attività per cui aspetto compagni; insieme: quanti aspettano la stessa */
+diff --git a/packages/sim/src/guerra/index.ts b/packages/sim/src/guerra/index.ts
+index 77b73ddb..117a428e 100644
+--- a/packages/sim/src/guerra/index.ts
++++ b/packages/sim/src/guerra/index.ts
+@@ -157,8 +157,8 @@ function creaCampo(m: Mondo): SistemaGuerra {
+   }
+   function cadePietra() {
+     const torre = m.caso.intero(0, torri.length - 1), dove = m.caso.scegli([...L.POSTI_PIETRA[torre]!]), livello = livelloMedio(), id = m.nuovoId(), k = Math.min(P.pietra.massimoGiocatori, Math.max(1, Math.round(m.giocatori.size / 6))), vita = Math.round(curvaDi(livello).vitaPietra * P.pietra.vita * (1 + P.pietra.perGiocatore * (k - 1)));
+-    const dice = (f: 'annuncio' | 'cade' | 'impatto', tra?: number) => m.manda({ t: 'pietra', fase: f, id, x: dove.x, z: dove.z, livello, ...(tra && { tra }) }, 'tutti'); fatto({ cosa: 'arriva_pietra', torre }); dice('annuncio', 6); m.dopo(3, () => { if (fase === 'battaglia') dice('cade', 3); });
+-    m.dopo(6, () => { if (fase !== 'battaglia') return; const c = curvaDi(livello).mostro, e = m.aggiungi({ id, tipo: 'pietra', modello: 'confine', nome: 'Pietra Corrotta', livello, x: dove.x, z: dove.z, raggio: 1.6, vita, vitaMax: vita, attacco: c.attacco, difesa: c.difesa, ostile: true, p: { dato: 'confine', danni: new Map(), ondata: 0, lavoro: {} } }); dice('impatto'); pietra = { e, torre, danni: new Map() }; const q = pietra; m.dopo(P.pietra.restaSecondi, () => { if (pietra === q) { pietra = null; m.togli(e.id, 'uscito'); } }); });
++    const dice = (f: 'annuncio' | 'cade' | 'impatto', tra?: number) => m.manda({ t: 'pietra', fase: f, id, x: dove.x, z: dove.z, livello, modello: 'corrotta', ...(tra && { tra }) }, 'tutti'); fatto({ cosa: 'arriva_pietra', torre }); dice('annuncio', 6); m.dopo(3, () => { if (fase === 'battaglia') dice('cade', 3); });
++    m.dopo(6, () => { if (fase !== 'battaglia') return; const c = curvaDi(livello).mostro, e = m.aggiungi({ id, tipo: 'pietra', modello: 'corrotta', nome: 'Pietra Corrotta', livello, x: dove.x, z: dove.z, raggio: 1.6, vita, vitaMax: vita, attacco: c.attacco, difesa: c.difesa, ostile: true, p: { dato: 'confine', danni: new Map(), ondata: 0, lavoro: {} } }); dice('impatto'); pietra = { e, torre, danni: new Map() }; const q = pietra; m.dopo(P.pietra.restaSecondi, () => { if (pietra === q) { pietra = null; m.togli(e.id, 'uscito'); } }); });
+   }
+   /** docs/11.4: attaccano sempre le torri di chi è in vantaggio */
+   function arrivano() {
+diff --git a/packages/sim/src/pietre/index.ts b/packages/sim/src/pietre/index.ts
+index e77b05f8..643e9725 100644
+--- a/packages/sim/src/pietre/index.ts
++++ b/packages/sim/src/pietre/index.ts
+@@ -26,7 +26,7 @@ export function creaPietre(m: Mondo): SistemaPietre {
+   const occupati = new Map<IdEntita, { x: number; z: number }>();
+   /** cadute automatiche in attesa (ora in cui parte l'annuncio) */
+   let attese: number[] = [];
+-  const dice = (fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta', id: IdEntita, x: number, z: number, livello: number, altro: { tra?: number; ondata?: number } = {}) => m.manda({ t: 'pietra', fase, id, x, z, livello, ...altro }, fase === 'ondata' ? { vicino: { x, z } } : 'tutti');
++  const dice = (fase: 'annuncio' | 'cade' | 'impatto' | 'ondata' | 'rotta', id: IdEntita, x: number, z: number, livello: number, altro: { modello?: string; tra?: number; ondata?: number } = {}) => m.manda({ t: 'pietra', fase, id, x, z, livello, ...altro }, fase === 'ondata' ? { vicino: { x, z } } : 'tutti');
+ 
+   function contesto(e: Entita): Contesto {
+     const dato = PIETRE.get(e.p!.dato)!, evocati = new Set<Entita>();
+@@ -103,8 +103,8 @@ export function creaPietre(m: Mondo): SistemaPietre {
+   function faiCadere(dato: string, x: number, z: number, automatica = false, speciale?: Speciale): IdEntita {
+     const d = PIETRE.get(dato); if (!d) throw new Error('pietra sconosciuta: ' + dato);
+     const id = m.nuovoId(); occupati.set(id, { x, z });
+-    dice('annuncio', id, x, z, d.livello, { tra: ANNUNCIO + CADUTA });
+-    m.dopo(ANNUNCIO, () => dice('cade', id, x, z, d.livello, { tra: CADUTA }));
++    dice('annuncio', id, x, z, d.livello, { modello: d.id, tra: ANNUNCIO + CADUTA });
++    m.dopo(ANNUNCIO, () => dice('cade', id, x, z, d.livello, { modello: d.id, tra: CADUTA }));
+     m.dopo(ANNUNCIO + CADUTA, () => { impatto(id, dato, x, z, speciale); if (automatica) vive.get(id)!.lavoro.automatica = true; });
+     return id;
+   }

@@ -10,50 +10,50 @@ import { soloOmbra } from '../grafica/ombra.ts';
 import { rifinisci } from './corredi.ts';
 import { rivesti } from './regno.ts';
 import { comeIlViso } from './fattezze.ts';
-import { segnaPanno, SERIE, tinge, tingeAbito } from './tinte.ts';
+import { OSSIDIANA, segnaPanno, SERIE, tinge, tingeAbito } from './tinte.ts';
 export { POSTO_REGNO, tinge } from './tinte.ts';
 import type { Fattezze } from '@vaelora/protocol';
 
 const DOVE = '/modelli/personaggi/', DOVE_PEZZI = '/modelli/armature/', PRIMA_PESANTE = 20;
-/** le serie che hanno pezzi loro */ export const CON_PEZZI: readonly number[] = [1, 5, 10, 15, 20, 26];
+/** le serie che hanno pezzi loro */ export const CON_PEZZI: readonly number[] = [1, 5, 10, 15, 20, 26]; /** il nome nei file di un aspetto */ const nomeSerie = (s: number) => (s === OSSIDIANA ? '20_cripta' : String(s));
 /** dalla scheda alla serie che si vede addosso, tutte quante: null = niente armatura, il vestito nudo */
 export function serieDi(id: string | undefined): number | null {
   const p = aspettoDi(id); if (p !== null || !id) return p; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura') return null; let s: number | null = null; for (const l of CON_PEZZI) if (l <= v.livello) s = l; return s;
 }
 /** dalla scheda (id del catalogo: armatura_20, corazza_…) all'aspetto: null = il corpo di sempre. In prova va bene anche la parola `pesante` */
 export function aspettoDi(id: string | undefined): number | null {
-  if (!id) return null; if (id === 'pesante') return 38; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura' || v.livello < PRIMA_PESANTE) return null;
+  if (!id) return null; if (id === 'pesante') return 38; if (id === 'corazza_20_cripta') return OSSIDIANA; const v = CATALOGO.get(id); if (!v || v.posto !== 'armatura' || v.livello < PRIMA_PESANTE) return null;
   let s = SERIE[0]; for (const l of SERIE) if (l <= v.livello) s = l; return s;
 }
 
 // ------------------------------------------------------------------ il modello, una volta sola per tutti
-interface Capo { livelli: THREE.Object3D[]; /** materiali dei pezzi nuovi, per nome */ propri: Map<string, THREE.MeshStandardMaterial>; attende: Set<() => void> }
+interface Capo { livelli: THREE.Object3D[]; /** materiali dei pezzi nuovi, per nome */ propri: Map<string, THREE.MeshStandardMaterial>; attende: Set<() => void>; /** scarica la forma fine, una volta sola */ fine(): void }
 /** corpo → file; `immagini`: il corpo da cui prende le immagini, quando il suo file porta solo la forma */
 const FILE: Record<string, { file: string; immagini?: string }> = { guerriero: { file: 'pesante' }, guerriera: { file: 'pesante_f', immagini: 'guerriero' }, ninja: { file: 'pesante_n' }, ninja_f: { file: 'pesante_nf', immagini: 'ninja' }, eclissario: { file: 'pesante_e' }, eclissario_f: { file: 'pesante_ef' }, sciamana: { file: 'pesante_s' }, sciamana_f: { file: 'pesante_sf' } };
 /** questo corpo ha già la sua armatura pesante? Gli altri tengono il vestito di sempre */
 export const haPesante = (corpo: string) => corpo in FILE;
 const capi = new Map<string, Promise<Capo>>();
 const maglieDi = (o: THREE.Object3D) => { const m: THREE.SkinnedMesh[] = []; o.traverse((q) => { if ((q as THREE.SkinnedMesh).isSkinnedMesh) m.push(q as THREE.SkinnedMesh); }); return m; };
-/** Prima il medio e il lontano, che pesano poco; quello da vicino arriva subito dopo e prende il suo posto. */
+/** Prima il medio e il lontano, che pesano poco; quello da vicino arriva subito dopo e prende il suo posto. Con `vicino` falso la forma fine non si scarica: la si chiede più tardi richiamando con `vicino` vero. */
 export function caricaPesante(vicino = true, corpo = 'guerriero'): Promise<Capo> {
   let capo = capi.get(corpo);
   if (!capo) {
     const { file, immagini } = FILE[corpo];
     capo = Promise.all([caricaModello(`${DOVE}${file}_l1.glb`), caricaModello(`${DOVE}${file}_l2.glb`), immagini ? caricaPesante(vicino, immagini) : null]).then(([l1, l2, altro]) => {
       if (!altro) prestaImmagini(l1.scene, l2.scene); rifinisci(l1.scene); rifinisci(l2.scene); const propri = altro?.propri ?? new Map<string, THREE.MeshStandardMaterial>(); if (!altro) for (const m of maglieDi(l1.scene)) if (m.name.startsWith('pesante')) propri.set(m.name, m.material as THREE.MeshStandardMaterial);
-      const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set() };
-      if (vicino) caricaModello(`${DOVE}${file}_l0.glb`).then(async (l0) => { if (!altro) await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => console.error('armatura', e));
+      let chiesta = false; const c: Capo = { livelli: [l1.scene, l1.scene, l2.scene], propri, attende: new Set(), fine() { if (chiesta) return; chiesta = true; altro?.fine();
+        caricaModello(`${DOVE}${file}_l0.glb`).then(async (l0) => { if (!altro) await arricchisci(l1.scene, l0.scene); c.livelli[0] = l0.scene; for (const f of c.attende) f(); c.attende.clear(); }).catch((e) => { chiesta = false; console.error('armatura', e); }); } };
       return c;
     });
     capi.set(corpo, capo); capo.catch(() => { capi.delete(corpo); });
   }
-  return capo;
+  if (vicino) void capo.then((c) => c.fine(), () => {}); return capo;
 }
 
 const kit = new Map<string, Promise<THREE.Object3D[]>>();
 /** i pezzi di una serie per un corpo: vicino, medio e lontano nello stesso file */
 export function caricaPezzi(corpo: string, serie: number): Promise<THREE.Object3D[]> {
-  const k = `${corpo}_${serie}`; let p = kit.get(k); if (p) return p;
+  const k = `${corpo}_${nomeSerie(serie)}`; let p = kit.get(k); if (p) return p;
   p = caricaModello(`${DOVE_PEZZI}${k}.glb`).then((g) => { rifinisci(g.scene); const m = maglieDi(g.scene); return ['serie', 'serie_l1', 'serie_l2'].map((n) => m.find((q) => q.name === n)!); }); kit.set(k, p); p.catch(() => { kit.delete(k); }); return p;
 }
 
@@ -69,7 +69,7 @@ export class Guardaroba {
   /** Si può chiamare quando si vuole: scarica se serve, poi cambia a caldo. */
   indossa(id: string | undefined) {
     const s = serieDi(id); if (s === this.serie) return; this.serie = s; if (s === null) return this.m.passa(() => { if (this.serie === null) this.veste(null); });
-    Promise.all([s >= PRIMA_PESANTE ? caricaPesante(this.m.vicino(), this.m.chi) : null, CON_PEZZI.includes(s) ? caricaPezzi(this.m.chi, s).catch((e) => { console.error('pezzi', e); return null; }) : null]).then(([c, p]) => {
+    Promise.all([s >= PRIMA_PESANTE ? caricaPesante(this.m.vicino(), this.m.chi) : null, CON_PEZZI.includes(s) || s === OSSIDIANA ? caricaPezzi(this.m.chi, s).catch((e) => { console.error('pezzi', e); return null; }) : null]).then(([c, p]) => {
       if (this.serie !== s) return; if (c) { this.capo = c; this.pesante ??= this.cuci(c); } if (p && !this.pezzi.has(s)) this.pezzi.set(s, this.cuciPezzi(p)); this.m.passa(() => { if (this.serie === s) this.veste(s); }); }).catch((e) => { this.serie = this.vestita; console.error('armatura', e); });
   }
   private veste(s: number | null) { const pesa = s !== null && s >= PRIMA_PESANTE; if (pesa) this.tingi(s); else this.tingiAbito(s); this.vestita = s; this.metti(this.unita(pesa ? this.pesante! : this.base, s === null ? null : this.pezzi.get(s) ?? null)); }

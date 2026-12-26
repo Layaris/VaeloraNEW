@@ -23,6 +23,7 @@ const LUOGHI: Record<string, { brano: string | null; letti: [string, number][]; 
   tumuli: { brano: 'tumuli', letti: [['letto_vento', 1.2]], rari: [['corvo', 0.8, 45], ['ossa_verso', 0.12, 30], ['ramo', 0.5, 20]] },
   braci: { brano: 'braci', letti: [['letto_vento', 0.7]], rari: [['pietra_crepa', 0.10, 40], ['ramo', 0.4, 16]] },
   lago: { brano: 'lago', letti: [['letto_vento', 0.6]], rari: [['uccello', 1, 30], ['uccello', 0.8, 40], ['stoffa', 0.4, 12]] },
+  torri: { brano: 'torri', letti: [['letto_vento', 0.8]], rari: [['corvo', 0.7, 40], ['stoffa', 0.8, 9]] },
   interno: { brano: null, letti: [['fuoco', 0.8]], rari: [['ramo', 0.4, 6]] },
   silenzio: { brano: null, letti: [], rari: [] },
 };

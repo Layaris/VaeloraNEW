@@ -8,8 +8,10 @@ export interface Tinta {
   /** verderame o brina che cresce nelle cavità dell'oro */ patina?: [string, number]; /** crepe che brillano sulle lamiere */ crepe?: [string, number];
   /** 0..1: quanto si schiariscono i solchi. Serve alle tinte chiare: lo scuro dipinto, sul pallido, sembrava una macchia */ alza?: number;
 }
+/** la Corazza Ossidiana, rara della Cripta: stessa serie dei Tumuli (20), aspetto suo. Il mezzo la tiene fuori dalle serie vere */ export const OSSIDIANA = 20.5;
 export const TINTE: Record<number, Tinta> = {
   20: { oro: ['#a8763f'], piastra: ['#54452f'], stoffa: ['#3b382c', '#36303a'], metallo: 0.75, ruvido: 1.12, patina: ['#527f70', 0.62] },                                          // bronzo antico con verderame
+  [OSSIDIANA]: { oro: ['#b08a44'], piastra: ['#0c1018'], stoffa: ['#14171f'], metallo: 0.35, ruvido: 0.42, crepe: ['#35d9ae', 0.75] },                  // vetro nero, oro spento di corona, poche crepe di luce verde d'acqua
   26: { oro: ['#8c4c2e'], piastra: ['#43302a'], stoffa: ['#3c1d15', '#35171f'], metallo: 0.6, ruvido: 1.15, crepe: ['#ff5a14', 2.6] },                          // ferro arrugginito, rame e panno ruggine, poche crepe di brace
   32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
@@ -22,7 +24,7 @@ export const TINTE: Record<number, Tinta> = {
   90: { oro: ['#b88c4c'], piastra: ['#dccfae'], stoffa: ['#cdbf9f'], metallo: 0.05, ruvido: 0.95, alza: 0.35 },
   95: { oro: ['#c29550'], piastra: ['#4b2a80'], stoffa: ['#3a2166'], metallo: 0.5, ruvido: 0.8 },
 };
-export const SERIE = Object.keys(TINTE).map(Number).sort((a, b) => a - b);
+export const SERIE = Object.keys(TINTE).map(Number).filter(Number.isInteger).sort((a, b) => a - b);
 
 // ------------------------------------------------------------------ tinte
 const colori = (c?: [string, string?]) => { const a = new THREE.Color(c?.[0] ?? '#fff'), b = new THREE.Color(c?.[1] ?? c?.[0] ?? '#fff'); return [new THREE.Vector4(a.r, a.g, a.b, c ? 1 : 0), new THREE.Vector4(b.r, b.g, b.b, c ? 1 : 0)]; };

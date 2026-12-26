@@ -33,4 +33,5 @@ describe('effetti della Sciamana', () => {
     const posti = new Set(s.mock.calls.map(([q]) => Math.floor(q.tipo / 100)).filter((n) => n > 0)); expect([...posti].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]); expect(p.e.particelle.ancore.value.slice(1).every((v) => v.x >= 2 && v.x <= 14)).toBe(true);
     for (let i = 1; i <= 12; i++) if (i % 2) p.e.via(i); else p.e.aura(i, 'scudo_giada', false, null); s.mockClear(); p.avanti(3); expect(s.mock.calls.every(([q]) => q.tipo < 200)).toBe(true);
   });
+  it('un\'aura di cui non arriva la fine si spegne da sola', () => { const p = crea(1), a: Autore = { pos: new THREE.Vector3(2, 0, 0), dir: 0, petto: () => new THREE.Vector3(2, 1.2, 0) }; p.e.resta('ali_seta', false, p.a); p.avanti(1); p.e.aura(7, 'scudo_giada', true, a, 3, 5); const s = spia(p.e); p.avanti(4); expect(s.mock.calls.length).toBeGreaterThan(3); p.avanti(6); s.mockClear(); p.avanti(4); expect(s.mock.calls.length).toBe(0); });
 });

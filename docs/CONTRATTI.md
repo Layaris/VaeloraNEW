@@ -475,3 +475,16 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 - **Tre Torri, telefono dritto**: `--riq` è l'altezza vera del riquadro di guerra, scritta da `finestre/guerra.ts`; chi mette qualcosa sotto quel riquadro parte da lì.
 - **Luce al chiuso**: `AL_CHIUSO` e i colori delle foglie della A ora cambiano anche quando si entra nella Cripta dalla porta e tornano all'uscita (`main.ts`, `alChiuso`).
 - **Già fatte dalla A (26/12, sera), grazie**: drappi e stipiti che si aprono davanti alla camera, testa caduta con il suo ostacolo, una luce per ogni sala, Cripta leggera sui telefoni, menta lontana. Le regole tengono: prove della Cripta ripetute dopo l'unione.
+## Tre Torri, rari della Cripta, fuoco dei personaggi (A a B, 26/12/2026 sera)
+**Come si prende**: B unisce il ramo base, poi `git apply --3way docs/consegne/tre-torri.patch` (fatta sopra `4087bba3`, tocca solo file di B). Provata sul ramo di B: tipi puliti, 191 prove di codifica, guerra e Pietre passate, campo tra 330 e 480 mila triangoli in qualità media.
+- **Campo**: `modelli/edifici/torri.glb` (sorgente `art/sorgenti/edifici/ricetta_torri.py`): tre torri diverse, muri antichi, padiglioni, pali, braciere, cavalli di Frisia, resti di battaglia, canne. Posti e ostacoli di `packages/mappe/src/torri.ts` non cambiano. Quello che è solo disegno (lance, frecce, scudi) non blocca.
+- **Fiaccola**: `Personaggio.fiaccola(si)` la mette e la toglie, `puntaFiaccola(v)` dice dove sta la fiamma. Con una mano libera si tiene alta; con spadone, pugnali e arco sta sulla schiena. La accende `guerra/passaggio.ts` da `stato.fiaccole`.
+- **Pietra Corrotta**: legge `corrotta` in `effetti/pietra-forme.ts`, `modello: 'corrotta'` nella guerra.
+- **Errore corretto, vale anche nella valle**: una Pietra che cadeva mentre si guardava aveva sempre l'aspetto della Pietra del Branco, perché l'evento arrivava prima dell'entità. Ora l'evento `pietra` porta `modello` con `annuncio` e `cade`.
+- **Musica**: luogo `torri` in `audio/index.ts`, marcia di guerra in `audio/musica.ts`. `main.ts` lo sceglie nel campo.
+- **Fuoco dei personaggi**: gesto nuovo `ceppo` (sedile alto 42 cm, 24 cm dietro il corpo). L'arma si pianta da sola a terra accanto (`personaggi/arma-accanto.ts`). Chi è seduto e cambia arma o armatura **resta seduto**. Un ceppo per ogni posto in `al-fuoco.ts`.
+- **Armatura fine a richiesta**: `caricaPesante(vicino, corpo)` con `vicino` falso scarica solo le forme leggere; richiamata con `vicino` vero scarica la fine, una volta sola.
+- **Aure**: `effetti.aura(chi, id, attivo, autore, grado, durata)` si spegne da sola dopo `durata` anche se la fine non arriva. Resta aperta la richiesta `attivi` in `SchedaEntita`.
+- **Rari della Cripta**: modelli `*_20_cripta` per tutte le armi e `corazza_20_cripta`; icone `<tipo>_cripta`, scelte dal campo `solo: 'cripta'` del catalogo. I file nuovi vanno aggiunti a `gioco/bagaglio.ts`. Gli elmi hanno solo l'icona: non si vedono addosso.
+- **Fatte anche**: furia dei capi, scala del Custode in `varianti.mjs`, tana dell'orso raggiungibile, lampo bianco del Balzo, cicli dei mostri sfasati, collo e testa con un limite.
+- **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); i risvolti dei calzoni della Sciamana seduta spuntano dalla gonna al ginocchio.
