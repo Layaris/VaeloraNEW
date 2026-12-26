@@ -300,3 +300,7 @@ Formato da usare:
 - 2026-12-25. [EF] Le lingue di fuoco sembravano petali → **la fiamma nasce piena e il rumore la mangia dai bordi e dalla punta.**
 - 2026-12-25. [ME] La reazione del nemico non si poteva giudicare perché coperta dall'eroe → **i colpi si riprendono anche di fianco.** Controllo: `?copione=caccia&lato=1.4`.
 - 2026-12-25. [GR] Da vicino le vene di minerale sembravano plastica: la carta del modello era piccola → **su pietra e metallo visti da vicino la grana nasce nel materiale, in metri veri.**
+- 2026-12-26. [EF] Sotto il fulmine il lupo cedeva meno che con un colpo normale: solo le mosse del Guerriero avevano un peso → **ogni abilità di ogni classe spinge il corpo più di un colpo base; le raffiche spingono al primo colpo e poi scuotono.** Controllo: striscia della caccia, abilità accanto a colpo base.
+- 2026-12-26. [EF] Anelli su piani incrociati sembravano il simbolo dell'atomo → **gli anelli stanno quasi sullo stesso piano, come attorno a un pianeta o come i rintocchi di una campana.**
+- 2026-12-26. [EF] Il colore del grado su tutte le unghiate le faceva bianche → **il grado colora una parte sola dell'effetto: il resto resta del colore della Via.**
+- 2026-12-26. [ME] Una riga chiara di un punto davanti all'eroe quando la camera sta esattamente sul bordo di un pezzo di terra → **niente superfici verticali perfette sotto i bordi: rientrano sempre un poco.**

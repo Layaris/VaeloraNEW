@@ -3,7 +3,7 @@
 Da aggiornare alla fine di ogni sessione. Chi arriva dopo deve capire tutto in due minuti.
 
 **Tappa attuale**: 1, prima mappa completa per i livelli 1-26 (25/12/2026). Due Claude in parallelo: vedi `docs/CONTRATTI.md`.
-**Prossimo passo**: finiti e nel gioco Eclissario e Sciamana (corpi, armi, mosse, 22 abilità), dieci famigli, Borgo vivo, mantello, pugnali e reazioni dei mostri. In corso il giro di rifiniture dopo il voto 29 (ginocchiere, mantello, musi dei famigli); poi nuovo voto, prove complete, video finali. I suoni sono della parte A dal 25/12 (docs/38). Le pull request 1 e 2 sono unite: un lavoro nuovo della parte B vuole una pull request nuova e un sì nuovo di Daniele.
+**Prossimo passo**: la parte A di questa tappa è costruita: quattro classi con corpi, armi, mosse e abilità, dieci famigli, Borgo vivo, mantello, gesti, mestieri, 92 suoni. Ora si aspettano i commenti di Daniele sui video del 26/12 (Ninja, Sciamana, Eclissario, famigli) e il suo giudizio a orecchio sui suoni. Ogni commento diventa una riga in docs/26. Le pull request 1 e 2 sono unite: un lavoro nuovo vuole una pull request nuova e un sì nuovo di Daniele.
 **Telefono di prova di Daniele**: da chiedere una volta.
 **Renderer scelto**: `WebGLRenderer` (misure in docs/20.3), da confermare sul telefono.
 
@@ -100,6 +100,9 @@ Segna qui i codici del MASTERPROMPT, capitolo 5: `fatto`, `in corso`, `da rifare
 | 25/12/2026 | Suoni (92, da registrazioni CC0) | li giudica Daniele a orecchio | Claude misura forza, durata e toni, non sente |
 | 25/12/2026 | Giro 29: approvati | arco del Ninja 86, Pietre 86 | falde rigide in ginocchio, triangolini sulla luna |
 | 25/12/2026 | Giro 29: respinti | maghi 78, maghi in caccia 75, pugnali e lupi 80, mantello 66, Borgo 79, famigli 78, spada del Ninja 78, Guerriera 80, guardia 83, mestieri 74, gesti 76, folla di mezzo 77 | ginocchiere staccate, stoffa bucata, effetti sopra i corpi, sorrisi disegnati ai famigli; effetti, vene e lupi caduti rifatti dopo il voto. La fascia bianca all'orizzonte erano pezzi di terra lontana non ancora arrivati: ora sotto c'è aria azzurra |
+| 26/12/2026 | Giro 30: approvati | Ninja coi pugnali contro i lupi 86, cintura 88, Sciamana donna 85, cavallo 85, sfida 85, Gufetto e Gazza 85, Draghetto e Lucertola 87 | falda della Sciamana in corsa, dita nell'elsa |
+| 26/12/2026 | Giro 31: approvati | fuoco della Sciamana 86, colpi dell'Eclissario 85, abbraccio 85, Pietre 87 | la Sciamana copre il bersaglio quando è in linea |
+| 26/12/2026 | Giro 31: respinti di poco | fulmine 83, Via dell'Ombra 82, mantello 82 | nemici che cedevano poco alle abilità, anelli incrociati, mantellina a schegge: tutti rifatti dopo il voto |
 
 ## Misure
 | Data | Scena | Dispositivo | Qualità | Fotogrammi al secondo | Nota |
