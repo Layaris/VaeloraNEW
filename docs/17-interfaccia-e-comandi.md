@@ -117,3 +117,4 @@ Regole:
 **La visuale segue il nemico**: voce delle impostazioni, accesa di norma (`localStorage['vaelora.cameraAiuto']`, `1` o `0`).
 
 **Camminare piano**: un tasto passa da corsa a passo, per le scene, le feste e le foto. Sul telefono basta spostare poco la levetta.
+- **In piazza** (B, 26/12/2026): con più di 8 giocatori sullo schermo la targhetta degli altri sta su una riga (stendardo, sigla, regno, nome, livello) e torna intera a 6 o meno. Restano interi il proprio nome, il gruppo, il bersaglio e chi può colpire.

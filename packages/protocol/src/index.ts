@@ -161,6 +161,7 @@ export type PermessoCompagnia = 'invitare' | 'espellere' | 'annunci';
 export interface VetrinaCompagnia { testo: string; stile: string; orario: string; lingua: string; /** livello cercato, da qui in su */ livello: number }
 export interface StatoCompagnia extends SegnoCompagnia {
   nome: string; motto: string; capo: string; quanti: number; massimo: number; /** quando è nata, e quando è stato scritto il messaggio: secondi dell'orologio vero */ nata: number; messaggio?: { testo: string; da: string; quando: number };
+  /** il Capitano non si vede da tanto: da quanti giorni e, se c'è un Vice che gioca, a chi passa il comando e tra quanti giorni */ assenza?: { giorni: number; a?: string; tra?: number };
   /** otto, dal più alto; nome: solo i tre liberi, quando il Capitano li usa */ gradi: { nome?: string; puo: PermessoCompagnia[] }[]; /** il mio */ grado: number; vetrina?: VetrinaCompagnia; /** quante persone chiedono di entrare: solo a chi può invitare */ richieste?: number;
 }
 export interface CartaCompagnia { nome: string; sigla: string; motto: string; stendardo: Stendardo; firme: string[]; /** secondi dell'orologio vero */ scade: number }

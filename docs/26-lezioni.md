@@ -358,3 +358,4 @@ Formato da usare:
 - Il limite era controllato quando si manda l'invito, non quando si accetta: ogni limite si ricontrolla nel momento in cui la cosa succede, con una prova a inviti già aperti (26/12/2026).
 - Una luce dentro un corpo si fa con gusci deboli uno dentro l'altro: è morbida da ogni lato. I dischi piatti mostrano il bordo (26/12/2026).
 - Prima di correggere un colore visto nella scena di prova, guardarlo nel gioco: può essere colpa del faro di prova (26/12/2026).
+- Una copia di sicurezza vecchia può riscrivere una partita viva: una copia si usa solo quando la zona si riaccende, e la prova fa rientrare qualcuno dopo che il gioco è andato avanti (26/12/2026).

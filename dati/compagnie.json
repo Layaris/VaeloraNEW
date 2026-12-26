@@ -133,6 +133,10 @@
   "etichetta": { "min": 3, "max": 14 },
   "invitoOre": 24,
   "cartaGiorni": 7,
+  "capoAssente": {
+   "avvisoGiorni": 45,
+   "passaGiorni": 60
+  },
   "richiestaGiorni": 7,
   "richiesteAperte": 3,
   "vetrina": { "testo": 120, "perPagina": 20, "stili": ["tranquilla", "attiva", "guerra"], "orari": ["sempre", "giorno", "sera", "notte"], "lingue": ["it", "en"] },

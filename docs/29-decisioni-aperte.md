@@ -72,7 +72,7 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 66 | **Compagnie: permessi di partenza** (parte B, 26/12) | messo nei dati come proposta: Vice tutto, Veterano invita, gli altri niente | Daniele |
 | 67 | **Compagnie: quando il Capitano lascia** (parte B, 26/12) | messo nei dati come proposta: esce solo passando il comando o sciogliendo; gli Aurei della fondazione non tornano | Daniele |
 | 68 | **Compagnie: simboli dello stendardo** (parte B, 26/12) | messo nei dati come proposta: 40 adesso, gli altri 40 chiesti da docs/12 più avanti | Daniele |
-| 69 | **Compagnie: Capitano assente** (parte B, 26/12) | docs/12 dice 60 giorni e avviso a 45, poi comanda il Vice. **Non ancora costruito** | Daniele |
+| 69 | **Compagnie: Capitano assente** (parte B, 26/12) | costruito come dice docs/12: avviso a 45 giorni, a 60 comanda il Vice visto più di recente. Proposta: se non c'è un Vice attivo, il comando va al membro di grado più alto che gioca ancora | Daniele |
 | 70 | **Tre Torri: iscrizione** (parte B, 26/12) | proposta nei dati (`dati/guerra.json`): dura 10 minuti, minimo 10 giocatori, un'iscrizione per canale | Daniele |
 | 71 | **Tre Torri: squadre** (parte B, 26/12) | proposta nei dati (`dati/guerra.json`): nomi Falchi e Orsi; la chat di regno diventa quella di squadra | Daniele |
 | 72 | **Tre Torri: conquista** (parte B, 26/12) | proposta nei dati (`dati/guerra.json`): cerchio di 10 metri; 40 secondi da soli, 10 in otto; torna da sola in 60; a cavallo non si conquista | Daniele |
@@ -82,6 +82,8 @@ Le proposte **[P]** valgono già: si lavora con quelle senza fermarsi. Daniele p
 | 76 | **Tre Torri: contributo** (parte B, 26/12) | proposta nei dati (`dati/guerra.json`): battuto 3, torre 5, cerchio 1 ogni 5 secondi, fiaccola 10, Pietra 10, cura 1 | Daniele |
 | 77 | **Tre Torri: premi, **spenti**** (parte B, 26/12) | proposta nei dati (`dati/guerra.json`): chi vince 60 Fama e 15 minuti di caccia, chi perde 30 e 8 | Daniele |
 | 78 | **Tre Torri: +8% di esperienza** (parte B, 26/12) | le regole lo danno nelle mappe neutrali, che non esistono ancora: oggi **non si dà**. Proposta: lasciarlo spento finché non ci sono | Daniele |
+| 79 | **Tre Torri: chi sta fermo nel cerchio** (parte B, 26/12). Fino a 300 punti di contributo contro 3 per un nemico battuto | **non cambiato**. Proposta: contare il cerchio solo mentre si conquista o si difende da qualcuno, con un massimo. Da decidere prima di accendere i premi | Daniele |
+| 80 | **Tre Torri: livelli diversi** (parte B, 26/12). Un livello 15 può trovarsi contro uno molto più alto, perché c'è una guerra sola per tutti | **non cambiato**. Proposta: due guerre per fascia di livello quando ci sono abbastanza giocatori | Daniele |
 
 ## Idee messe da parte
 Case complete, chat vocale, traduzione automatica, Server Eco annuale, quinta classe, battaglie navali a Porto Franco. Si riprendono solo dopo il lancio.

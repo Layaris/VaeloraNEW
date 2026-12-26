@@ -453,3 +453,5 @@ Comando `compagnia {op, azione, …}`, evento `compagnia {n, mia, carta, inviti,
 ### Le Tre Torri, guerra di prova (B, 26/12/2026)
 Comando ed evento `guerra`; campo nuovo `SchedaEntita.squadra`; mappa `campo_tre_torri` (`packages/mappe/src/torri.ts`). `packages/sim/src/istanze.ts` raccoglie le zone separate e `creaPassaggi` avvolge anche il passaggio della Cripta. `ScenaGuerra` (`stato`, `gente`, `accendi`) è il punto d'aggancio per l'arte definitiva. `avversario()` e `miaSquadra()` in `apps/client/src/guerra/squadra.ts` dicono chi è nemico. `?guerra=8` apre una prova da soli con i finti, mai in linea.
 Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte, palizzata); fiaccola in mano con modello e posa; aspetto proprio per la Pietra Corrotta; suoni (corno d'inizio, torre presa e persa, fiaccola, fine) e una musica per il campo.
+
+**Compagnie, aggiunta**: `StatoCompagnia.assenza?: { giorni; a?; tra? }` da 45 giorni di assenza del Capitano (`a` e `tra` solo se c'è un Vice attivo). Dati in `dati/compagnie.json`, `semplice.capoAssente`.
