@@ -55,11 +55,13 @@ export function caricaModello(percorso: string): Promise<GLTF> {
   return p;
 }
 
-/** Texture del mondo: accetta .ktx2 oppure .webp/.png. */
+/** quelle che stanno arrivando o che qualcuno usa ancora: la stessa immagine non si scarica due volte */ const inArrivo = new Map<string, Promise<THREE.Texture>>(), vive = new Map<string, WeakRef<THREE.Texture>>();
+/** Texture del mondo: accetta .ktx2 oppure .webp/.png. Ognuno riceve la sua, da buttare quando vuole; l'immagine sotto è una sola. */
 export async function caricaTexture(percorso: string, colore: boolean, ripeti = true): Promise<THREE.Texture> {
-  const t = percorso.endsWith('.ktx2') ? await ktx!.loadAsync(percorso) : await new THREE.TextureLoader().loadAsync(percorso);
+  const altra = vive.get(percorso)?.deref() ?? await inArrivo.get(percorso)?.catch(() => undefined); let t: THREE.Texture;
+  if (altra) t = altra.clone(); else { const p = (percorso.endsWith('.ktx2') ? ktx! : new THREE.TextureLoader()).loadAsync(percorso) as Promise<THREE.Texture>; inArrivo.set(percorso, p); try { t = await p; vive.set(percorso, new WeakRef(t)); } finally { inArrivo.delete(percorso); } }
   t.colorSpace = colore ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  if (ripeti) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.wrapS = t.wrapT = ripeti ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.anisotropy = anisotropia;
   return t;
 }
