@@ -75,13 +75,13 @@ describe('dal livello 1 al 26', () => {
       for (;;) { livella(b, e, l); const q = [storiaDi(st, b.m.mappa), ...incarichiDi(st, b.m.mappa)].find((x) => x && x.livello <= l); if (!q) break; const d = gioca(b, e, q, compagni); fatte.push(q.id); (nuove[l] ??= []).push(q.id);
         if (q.premio.libro) expect(voceCatalogo(d.oggetti![0]!.id).abilita).toBeTruthy(); if (q.premio.titolo) expect(st.titoli).toContain(q.premio.titolo === 'via' ? VIA[classe] : q.premio.titolo); if (q.premio.pezzi?.[0]?.rarita) expect(d.oggetti![0]!.rarita).toBe(q.premio.pezzi[0].rarita); if (q.premio.dono) expect(b.m.s.famigli).toBeTruthy(); }
     }
-    expect(st.cacciaFatta).toBe(26); expect(fatte.sort()).toEqual(TUTTE.filter((q) => q.id !== 'borgo_cripta').map((q) => q.id).sort()); // la Cripta aspetta che ci si possa entrare
+    expect(st.cacciaFatta).toBe(26); expect(fatte.sort()).toEqual(TUTTE.map((q) => q.id).sort());
     expect(manda(b, e, { t: 'titolo', id: 'segugio' }).ok).toBe(true); expect(e.titolo).toBe('segugio'); expect(manda(b, e, { t: 'titolo', id: 'inventato' }).motivo).toBe('missione.titolo'); expect(manda(b, e, { t: 'titolo', id: null }).ok).toBe(true); expect(e.titolo).toBeUndefined();
     // chi finisce tutto subito resta senza un incarico NUOVO solo a questi livelli (docs/29): tutti gli altri ne aprono almeno uno
     const vuoti = Array.from({ length: 26 }, (_, i) => i + 1).filter((l) => !nuove[l]); expect(vuoti).toEqual([8, 21, 23, 26]);
   }, 120_000);
   test('a ogni livello c\'è almeno un incarico aperto oltre alla caccia, per chi ne tiene in sospeso quelli dei due livelli prima', () => {
-    const l = TUTTE.filter((q) => q.id !== 'borgo_cripta').map((q) => q.livello); for (let k = 1; k <= 26; k++) expect(l.some((x) => x <= k && x >= k - 2), 'livello ' + k).toBe(true);
+    const l = TUTTE.map((q) => q.livello); for (let k = 1; k <= 26; k++) expect(l.some((x) => x <= k && x >= k - 2), 'livello ' + k).toBe(true);
   });
   test('l\'esperienza di tutte le missioni accorcia la strada di poche ore su circa 1.180', () => {
     const ore = (v: { livello: number; quota: number }[]) => v.reduce((s, x) => s + (curvaDi(x.livello).minutiDaSolo / 60) * x.quota, 0), finoA = (l: number) => Array.from({ length: l - 1 }, (_, i) => curvaDi(i + 1).minutiDaSolo / 60).reduce((a, x) => a + x, 0), strada = finoA(100);
@@ -94,9 +94,9 @@ describe('dal livello 1 al 26', () => {
 describe('quello che non c\'è ancora non si mostra', () => {
   const mappa = (p: Partial<MappaSim>) => ({ ...banco({ ...mappaFinta(), ...p }).m.mappa });
   test('senza un luogo, un mostro o una persona la missione aspetta; con loro si apre da sola', () => {
-    const tutto = mappa({}); for (const q of TUTTE) expect(siPuoFare(q, tutto), q.id).toBe(q.id !== 'borgo_cripta');
+    const tutto = mappa({}); for (const q of TUTTE) expect(siPuoFare(q, tutto), q.id).toBe(true); expect(siPuoFare(missioneScritta('borgo_cripta')!, mappa({ luoghi: [] }))).toBe(false);
     for (const [id, luogo] of TUTTE.flatMap((q) => q.passi.filter((p) => p.luogo).map((p) => [q.id, p.luogo!] as const))) expect(siPuoFare(missioneScritta(id)!, mappa({ luoghi: proposte.luoghi.filter((l) => l.id !== luogo) })), id).toBe(false);
-    const senza = mappa({ png: tutto.png.filter((p) => !['stalliere', 'pescatore', 'guardia_lontana'].includes(p.id)) }); expect(TUTTE.filter((q) => !siPuoFare(q, senza)).map((q) => q.id)).toEqual(['borgo_lettera', 'borgo_lenza', 'borgo_cripta', 'borgo_cavallo']);
+    const senza = mappa({ png: tutto.png.filter((p) => !['stalliere', 'pescatore', 'guardia_lontana'].includes(p.id)) }); expect(TUTTE.filter((q) => !siPuoFare(q, senza)).map((q) => q.id)).toEqual(['borgo_lettera', 'borgo_lenza', 'borgo_cavallo']);
     expect(siPuoFare(missioneScritta('borgo_frecce')!, mappa({ branchi: [] }))).toBe(false);
   });
   test('nella valle vera di oggi: l\'Atto 1 si fa tutto, e chi manca non blocca nessuno', () => {

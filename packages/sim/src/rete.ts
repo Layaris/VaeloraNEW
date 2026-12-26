@@ -28,7 +28,7 @@ function gettoneDelDispositivo(): string {
 export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): TrasportoRete {
   const indirizzo = `${url}${url.includes('?') ? '&' : '?'}v=${VERSIONE_RETE}`;
   /** il canale in cui il server ha detto di andare (docs/21.8): vale finché lì si riesce a entrare */
-  let canale: string | null = null, detta = '', mio: number | null = null; /** cambio chiesto dal giocatore: in corso, o rimandato indietro dal server */ let cambia: '' | 'si' | 'no' = '';
+  let canale: string | null = null, detta = '', mio: number | null = null; /** cambio chiesto dal giocatore: in corso, o rimandato indietro dal server */ let cambia: '' | 'si' | 'no' = '', /** si sta passando dalla valle alla Cripta o indietro */ passa = false;
   const verso = () => (canale ? indirizzo.replace(/\/zona(?:\/[^?]*)?(?=\?)/, '/zona/' + canale) : indirizzo);
   const gettone = opz.gettone ?? gettoneDelDispositivo();
   const ascolti: ((e: Evento) => void)[] = [], prima: Evento[] = [];
@@ -44,7 +44,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
   function ricevi(e: Evento) {
     if (e.t === 'benvenuto') {
       dentro = true; tentativi = 0; detta = ''; regola.azzera(); opz.stato?.('collegato');
-      consegna(e); if (cambia === 'si') consegna({ t: 'annuncio', chiave: 'rete.canale.fatto', valori: { n: mio! } }); else if (!cambia && eraDentro) consegna({ t: 'annuncio', chiave: 'rete.ripresa' }); cambia = '';
+      consegna(e); if (cambia === 'si') consegna({ t: 'annuncio', chiave: 'rete.canale.fatto', valori: { n: mio! } }); else if (!cambia && eraDentro && !passa) consegna({ t: 'annuncio', chiave: 'rete.ripresa' }); cambia = ''; passa = false;
       eraDentro = true; for (const [op, s] of sospese) if (performance.now() - s.quando < SOSPESA_MS) manda(s.c); else sospese.delete(op); return;
     }
     if (e.t === 'annuncio' && e.chiave === 'rete.qui') { mio = Number(e.valori?.canale) || null; return; }      // solo per sapere dove si è
@@ -74,13 +74,14 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     regola.azzera(); const era = dentro; dentro = false;
     if (chiuso) return;
     if (!ingresso && codice === CHIUSURA.riparti) return;                      // non si sta ancora giocando: ci si ricollega quando si entra
-    const torna = codice === CHIUSURA.torna ? /^([a-z]{2,20}):([a-z_]{2,40}\/\d{1,3})$/.exec(detto) : null, provato = canale;
-    if (torna) {
+    const torna = codice === CHIUSURA.torna ? /^([a-z]{2,20}):([a-z_]{2,40}\/\d{1,15})$/.exec(detto) : null, provato = canale;
+    if (torna?.[1] === 'cripta') { canale = torna[2]; detta = ''; cambia = ''; passa = true; tentativi = 0; }   // si entra nella Cripta o se ne esce: non è una caduta, e non si dice niente
+    else if (torna) {
       if (cambia) cambia = 'no'; canale = torna[2]; if (torna[1] !== 'resta' && detta !== torna[1]) { detta = torna[1]; consegna({ t: 'annuncio', chiave: 'rete.canale.' + torna[1] }); }
     } else if (!era) canale = null;                                            // là non si entra: si torna alla porta principale
     const fine = codice === CHIUSURA.pieno && provato ? undefined : codice === CHIUSURA.rifiutato && /^[a-z_]{2,20}$/.test(detto) ? detto : DEFINITIVE[codice];   // es. 'nome', 'gettone', 'troppi_personaggi'
     if (fine) { chiuso = true; spegni(); opz.stato?.('chiuso', fine); consegna({ t: 'annuncio', chiave: 'rete.chiusa.' + fine }); return; }
-    if (era) consegna({ t: 'annuncio', chiave: 'rete.persa' });
+    if (era && !passa) consegna({ t: 'annuncio', chiave: 'rete.persa' });
     opz.stato?.('riprovo');
     const base = ATTESE_MS[Math.min(tentativi++, ATTESE_MS.length - 1)];
     riprova = setTimeout(collega, base * (0.8 + Math.random() * 0.4));    // un po' di caso: dopo un guasto non rientrano tutti insieme
@@ -105,7 +106,7 @@ export function creaTrasportoRete(url: string, opz: OpzioniRete = {}): Trasporto
     },
     canale: () => mio,
     cambiaCanale(n) {
-      const mappa = /\/zona\/([^/?]+)/.exec(verso())?.[1] ?? 'valle_lumeria', vecchio = ws; if (chiuso || !dentro || !vecchio || n === mio) return;
+      const mappa = /\/zona\/([^/?]+)/.exec(verso())?.[1] ?? 'valle_lumeria', vecchio = ws; if (chiuso || !dentro || !vecchio || n === mio || mio === null) return;
       canale = `${mappa}/${n}`; cambia = 'si'; detta = ''; dentro = false; ws = null; regola.azzera(); try { vecchio.close(CHIUSURA.torna, 'cambio'); } catch { /* già chiuso */ } opz.stato?.('riprovo'); collega();
     },
     allaRicezione(f) { ascolti.push(f); for (const e of prima.splice(0)) f(e); },
