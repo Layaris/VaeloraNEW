@@ -2,6 +2,7 @@
 import type { Oggetto } from '@vaelora/protocol';
 import type { Caso } from '@vaelora/shared';
 import type { Biglietto } from '../cripta/biglietto.ts';
+import type { BigliettoGuerra } from '../guerra/biglietto.ts';
 import type { Entita, Mondo } from '../nucleo.ts';
 
 export type Esito = { ok: boolean; motivo?: string; dati?: unknown };
@@ -22,6 +23,7 @@ export interface Privato {
   /** missioni che hanno già messo in mano la loro cosa: non la ridanno */ avute?: string[];
   /** Pietre del Ricordo fallite di fila, per abilità */ ricordi?: Record<string, number>;
   /** il biglietto della Cripta (cripta/biglietto.ts) e i forzieri che aspettano una scelta: `altri` arriva insieme al pezzo scelto */ cripta?: Biglietto; forzieri?: { scelte: Oggetto[]; altri: Oggetto[] }[];
+  /** il biglietto delle Tre Torri (guerra/biglietto.ts); a quale guerra ci si è iscritti (l'ora in cui comincia, orologio vero) */ guerra?: BigliettoGuerra; iscritto?: number;
   /** Rinnovo in attesa della scelta */ rinnovo?: { uid: string; nuove: NonNullable<Oggetto['incisioni']> };
 }
 export const privato = (e: Entita) => e.g!.oggetti as Privato;

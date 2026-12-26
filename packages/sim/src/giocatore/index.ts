@@ -1,6 +1,6 @@
 // GIOCATORE: nascita e salvataggio, statistiche, esperienza e livelli, caratteristiche, Via e abilità, rigenerazione, pozioni, sconfitta e ritorno.
 import type { Classe, Comando, StatoAbilita, StatoGiocatore } from '@vaelora/protocol';
-import { armiDi, attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
+import { armiDi, attaccoConArma, attArma, bonusRicerche, curvaDi, DATI, GUERRA, difesaConSet, difSet, gradoFama, manaMassimo, QUOTE_SET, vitaMassima } from '@vaelora/shared';
 import type { Entita, Mondo, Salvataggio, SistemaGiocatore } from '../nucleo.ts';
 import { distanza } from '../combattimento/geometria.ts';
 import { ABILITA, abilitaDi } from '../combattimento/interprete.ts';
@@ -232,7 +232,7 @@ export function creaGiocatore(m: Mondo): SistemaGiocatore {
   m.quando('morte', ({ chi, da }) => {
     if (!chi.g) return;
     const st = chi.g.stato, l = lavoro(chi), M = R.esperienza.morteDaMostri; l.cadutoA = m.ora; l.pozione.vita.finoA = l.pozione.mana.finoA = 0;
-    if (da?.g || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
+    if (da?.g || (chi.squadra !== undefined && !GUERRA.proposte.perdeEsperienza) || st.livello < M.dalLivello || st.livello >= R.livelloMassimo) return;
     const persa = Math.min(st.esp, Math.round(st.espPerSalire * M.perdita)); if (persa <= 0) return;
     if (st.lacrima) { st.lacrima = false; m.sporca(chi, 'lacrima'); return m.manda({ t: 'annuncio', chiave: 'lacrima.usata' }, { solo: chi.id }); }   // docs/06.7: alla prossima morte non perdi esperienza
     st.esp -= persa; m.sporca(chi, 'esp');

@@ -26,18 +26,18 @@ export function creaFama(m: Mondo): Sistema & { possoColpire(a: Entita, b: Entit
   const vendica = (a: Entita, b: Entita) => { if (!V.approvato || !a.g!.stato.vendetta) return false; const q = lavoro(a).offese.get(b.id); return q !== undefined && (m.passo - q) * PASSO <= V.minuti * 60; };
 
   // il riflesso non lo si decide: chi lo subisce non è stato attaccato, e chi ce l'ha non sta rispondendo. I colpi di un duello finiscono con il duello
-  m.quando('danno', ({ da, a, riflesso }) => { if (!da.g || !a.g || da === a || riflesso || m.s.combattimento.inDuello(a)) return; const ld = lavoro(da);
+  m.quando('danno', ({ da, a, riflesso }) => { if (!da.g || !a.g || da === a || riflesso || a.squadra !== undefined || m.s.combattimento.inDuello(a)) return; const ld = lavoro(da);
     if (a.regno === da.regno) { const la = lavoro(a); if (!siDifende(da, a) && !cattivo(a) && !vendica(da, a)) { (la.colpevoli ??= new Map()).set(da.id, m.passo); ld.ingiusto = m.passo; } la.daiMiei = m.passo; }
     ld.colpiti.set(a.id, m.passo); if (V.approvato) lavoro(a).offese.set(da.id, m.passo); });
   m.quando('morte', ({ chi, da }) => {
-    if (!chi.g || !da?.g || chi === da) return; const ora = m.adesso(), b = (privato(da).battuti ??= {}); for (const k in b) if (!(b[k] = b[k]!.filter((t) => t <= ora && ora - t < 3600)).length) delete b[k];
+    if (!chi.g || !da?.g || chi === da || chi.squadra !== undefined /* guerra a orario: né Fama né oggetti (docs/11.6) */) return; const ora = m.adesso(), b = (privato(da).battuti ??= {}); for (const k in b) if (!(b[k] = b[k]!.filter((t) => t <= ora && ora - t < 3600)).length) delete b[k];
     const v = (b[chi.nome] ??= []), difeso = siDifende(da, chi), era = cattivo(chi); if (!v.length) perde(chi, da, era);   // battuto di nuovo dallo stesso entro un'ora: non cade niente
     let costo = 0; if (chi.regno === da.regno && !difeso && !era && !vendica(da, chi)) { costo += da.livello - chi.livello >= F.ucciderePiuDebole.livelli ? F.ucciderePiuDebole.fama : F.uccidereCompagno; complici(chi, da); } if (v.length >= F.insistere.dopo) costo += F.insistere.fama;
     v.push(ora); lavoro(chi).colpiti.delete(da.id); lavoro(chi).colpevoli?.clear(); if (!costo) return;
     aggiungi(da, costo); m.manda({ t: 'annuncio', chiave: 'fama_persa', valori: { quanta: -costo } }, { solo: da.id });
   });
   // chi cura uno che sta colpendo ingiustamente un compagno di regno lo sta aiutando: si scrive solo allora, le altre cure non costano niente
-  m.quando('cura', ({ da, a }) => { if (da === a || !da.g || !a.g || da.regno !== a.regno) return; const l = a.g.combattimento.fama as Lavoro | undefined; if (l && fresco(l.ingiusto)) (l.curatori ??= new Map()).set(da.id, m.passo); });
+  m.quando('cura', ({ da, a }) => { if (da === a || !da.g || !a.g || a.squadra !== undefined || da.regno !== a.regno) return; const l = a.g.combattimento.fama as Lavoro | undefined; if (l && fresco(l.ingiusto)) (l.curatori ??= new Map()).set(da.id, m.passo); });
   /** nello stesso scontro */ const fresco = (passo: number) => (m.passo - passo) * PASSO <= F.aiutareUccisione.entro;
   /** un'uccisione ingiusta: paga anche chi ha colpito la vittima o curato chi l'ha uccisa, una volta sola */
   function complici(chi: Entita, da: Entita) {
