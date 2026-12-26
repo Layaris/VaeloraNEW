@@ -286,7 +286,7 @@ def cripta_trono():
     for i in range(4): r = 8.3-.62*i; h = .30*(i+1); m.tornio([(r+.03, h-.34), (r+.02, h-.06), (r-.04, h), (r-.75, h+.004)], 20 if L1 else 48, 'sasso', c, .44+.03*i, (26, .5), scala=(1/.82, 1), tappo=False)
     m.tornio([(5.8, 1.2), (3, 1.203), (0, 1.205)], 20 if L1 else 48, 'lastre', c, .48, (9, .33), scala=(1/.82, 1), tappo=False)
     posto(m, 'trono', 0, 1.2, -50.0)
-    for s in (-1, 1): candele(m, s*2.45, 1.2, -51.9, s*30, 1.5, True); candele(m, s*3.15, 1.2, -52.2, s*70, 1.15); posto(m, 'urna', s*4.0, .9, -52.3, 40*s, 1.1)
+    for s in (-1, 1): candele(m, s*2.2, 1.2, -52.4, s*30, 1.5, True); candele(m, s*3.0, 1.2, -52.5, s*70, 1.15); posto(m, 'urna', s*4.0, 1.2, -52.5, 40*s, 1.1)
     for i, (x, y, z) in enumerate(((-5, 0, -23.6), (5, 0, -23.6), (-5, 0, -34.5), (5, 0, -34.5), (-6.2, 1.2, -46.6), (6.2, 1.2, -46.6))): braciere(m, x, y, z, i+9)
     for i, (x, z) in enumerate(((-11.9, -32.2), (11.9, -32.2), (-11.9, -39.8), (11.9, -39.8))): sarcofago(m, x, z, 0, 70+i, i == 3)
     for s in (-1, 1):                                                                                     # due nicchie nel muro di fondo: i guardiani del re stanno nel muro, non in mezzo alla sala
@@ -310,7 +310,7 @@ def cripta_sigillo():
     """La lastra che chiude un passaggio: porta ad arco di pietra, bordata, con il sole antico nel mezzo e otto raggi incisi. Base in (0,0,0), larga come il varco; scende nel pavimento."""
     m = nuova(206); m.sala = 'sigillo'; n = 10 if L1 else 24; a = np.linspace(0, PI, n+1); bordo = [A3(-1.99, 0, 0)]+[A3(-1.99*np.cos(q), 2+1.99*np.sin(q), 0) for q in a]+[A3(1.99, 0, 0)]
     for s in (1, -1):
-        P = np.array([A3(0, 1.9, s*.20)]+[b*A3(.99, .995, 1)+A3(0, 0, s*.20) for b in bordo]); m.grezzo(P, np.stack([P[:, 0]*.5, -P[:, 1]*.5], -1), [[0, k+1, k] if s > 0 else [0, k, k+1] for k in range(1, len(P)-1)], 'sasso', .40); sole(m, (0, 2.05, s*.20), (0, 0, s), .98, .58)
+        P = np.array([A3(0, 1.9, s*.20)]+[b*A3(.99, .995, 1)+A3(0, 0, s*.20) for b in bordo]); m.grezzo(P, np.stack([P[:, 0]*.5, -P[:, 1]*.5], -1), [[0, k+1, k] if s > 0 else [0, k, k+1] for k in range(1, len(P)-1)]+[[0, 1, len(P)-1] if s > 0 else [0, len(P)-1, 1]], 'sasso', .40); sole(m, (0, 2.05, s*.20), (0, 0, s), .98, .58)
         for k in range(8): q = k*PI/4+PI/8; d = A3(np.cos(q), np.sin(q), 0); o = A3(0, 2.05, s*.23); m.trave(o+d*1.18, o+d*(1.62 if k in (0, 3, 4, 7) else 1.72), .16, .07, su=(0, 0, 1), strato='sasso', tinta=.52, smusso=.3)
     m.spazza(bordo, [(-.27, -.16), (.27, -.16), (.27, .02), (-.27, .02)], 'sasso', su=(0, 0, 1), tinta=.50, uvs=(.5, .5)) if False else [m.trave(bordo[i]*A3(.955, .98, 1), bordo[i+1]*A3(.955, .98, 1), .54, .22, su=unit(A3(0, 1.9, 0)-(bordo[i]+bordo[i+1])/2), strato='sasso', smusso=.2, tinta=m.var(.06), passo=9) for i in range(len(bordo)-1)]
     return m
