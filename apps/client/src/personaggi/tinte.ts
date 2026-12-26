@@ -9,8 +9,8 @@ export interface Tinta {
   /** 0..1: quanto si schiariscono i solchi. Serve alle tinte chiare: lo scuro dipinto, sul pallido, sembrava una macchia */ alza?: number;
 }
 export const TINTE: Record<number, Tinta> = {
-  20: { oro: ['#a8763f'], piastra: ['#5b4a34'], metallo: 0.75, ruvido: 1.12, patina: ['#4f9c82', 0.75] },                                          // bronzo antico con verderame
-  26: { oro: ['#8c4c2e'], piastra: ['#43302a'], stoffa: ['#5c2517'], metallo: 0.6, ruvido: 1.15, crepe: ['#ff5a14', 2.6] },                          // ferro arrugginito, rame e panno ruggine, poche crepe di brace
+  20: { oro: ['#a8763f'], piastra: ['#54452f'], stoffa: ['#3b382c', '#36303a'], metallo: 0.75, ruvido: 1.12, patina: ['#527f70', 0.62] },                                          // bronzo antico con verderame
+  26: { oro: ['#8c4c2e'], piastra: ['#43302a'], stoffa: ['#3c1d15', '#35171f'], metallo: 0.6, ruvido: 1.15, crepe: ['#ff5a14', 2.6] },                          // ferro arrugginito, rame e panno ruggine, poche crepe di brace
   32: { oro: ['#bd9355', '#a4aab8'], piastra: ['#c9c0ae', '#434857'], stoffa: ['#520d16', '#2f174e'], metallo: 0.1 },                                 // bianco, oro e cremisi; ardesia, viola e argento
   38: {},                                                                                                                                           // smalto del regno: la corazza come è nata
   45: { oro: ['#a9a596'], piastra: ['#a3a198'], stoffa: ['#b9b09c'], metallo: 0.35, ruvido: 1.2, patina: ['#d9dad4', 0.4], alza: 0.35 },
@@ -80,4 +80,29 @@ export function tinge(m: THREE.MeshStandardMaterial, serie: number, lama = 1): T
   diffuseColor.rgb *= 1. - .75 * smoothstep(.10, .02, d) * tLam * z; totalEmissiveRadiance += vCre.rgb * vCre.a * z * tLam * (smoothstep(.030, .008, d) + .10 * smoothstep(.16, .02, d)); }` : '#include <emissivemap_fragment>');
   };
   n.customProgramCacheKey = () => chiave + 'tinta' + (t.crepe ? 1 : 0) + (fili ? 'e' : argento ? 'a' : seta ? 's' : ''); tinti.set(k, n); return n;
+}
+
+// ------------------------------------------------------------------ il vestito di sempre, serie per serie
+/** Quale colore del vestito è quello della serie, per classe. `a` è la pittura prima dei colori del regno: rossi e viola restano del regno, la serie cambia solo il panno principale. `rif`: il chiaro medio di quel panno. */
+const ABITO: Record<string, { zona: string; /** l'avorio e la carne si somigliano: la zona si aiuta con le ossa (aPanno), e con `b`, la pittura un poco sfocata che non fa scalini */ panno?: boolean; rif: number; tinte: Record<number, [string, number]> }> = {
+  guerriero: { zona: 'smoothstep(1.07, 1.32, a.b / max(a.r, 1e-4)) * smoothstep(.004, .014, a.b)', rif: 0.055, tinte: { 1: ['#77684e', 0.85], 5: ['#5a3322', 0.9], 10: ['#403f2b', 0.9], 15: ['#262327', 0.94] } },
+  ninja: { zona: 'smoothstep(1.12, 1.45, a.g / max(a.r, 1e-4)) * smoothstep(.003, .010, a.g)', rif: 0.06, tinte: { 1: ['#645642', 0.88], 5: ['#432a1e', 0.92], 10: ['#33331f', 0.9], 15: ['#232023', 0.94], 20: ['#4a4231', 0.88], 26: ['#2b1f1c', 0.92] } },
+  eclissario: { zona: '(1. - smoothstep(.045, .09, l)) * (1. - smoothstep(.40, .60, (max(max(a.r, a.g), a.b) - min(min(a.r, a.g), a.b)) / max(max(max(a.r, a.g), a.b), 1e-4)))', rif: 0.02, tinte: { 1: ['#3f372c', 0.8], 5: ['#38201a', 0.85], 10: ['#23271a', 0.85], 15: ['#171416', 0.8] } },
+  sciamana: { panno: true, zona: 'vPanno * smoothstep(.03, .09, l) * smoothstep(.34, .60, b.g / max(b.r, 1e-4))', rif: 0.62, tinte: { 1: ['#b5a582', 0.85], 5: ['#8d6a3e', 0.88], 10: ['#6f7352', 0.88], 15: ['#383438', 0.93], 20: ['#9c9176', 0.85], 26: ['#40322c', 0.92] } },
+};
+const abiti = new Map<string, THREE.MeshStandardMaterial>();
+/** Un programma per classe, i numeri per serie. Il colore del panno cambia, le pieghe e la trama dipinte restano. */
+export function tingeAbito(m: THREE.MeshStandardMaterial, corpo: string, serie: number): THREE.MeshStandardMaterial {
+  const classe = corpo === 'guerriera' ? 'guerriero' : corpo.split('_')[0], t = ABITO[classe], v = t?.tinte[serie]; if (!v) return m; const k = `${m.uuid}${classe}${serie}`; let n = abiti.get(k); if (n) return n;
+  n = m.clone(); n.name = m.name; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey(), c = new THREE.Color(v[0]), u = { vAbito: { value: new THREE.Vector4(c.r, c.g, c.b, v[1]) } };
+  n.onBeforeCompile = (s, r) => { prima.call(m, s, r); Object.assign(s.uniforms, u); if (t.panno) s.vertexShader = 'attribute float aPanno; varying float vPanno;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanno = aPanno;');
+    s.fragmentShader = `uniform vec4 vAbito; ${t.panno ? 'varying float vPanno;' : ''}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 a = sampledDiffuseColor.rgb;${t.panno ? ' vec3 b = texture2D(map, vMapUv, 1.5).rgb;' : ''} float l = dot(a, vec3(.2126, .7152, .0722)); diffuseColor.rgb = mix(diffuseColor.rgb, vAbito.rgb * clamp(pow(l / ${t.rif.toFixed(3)}, .8), .12, 1.7), vAbito.a * ${t.zona}); }`); };
+  n.customProgramCacheKey = () => chiave + 'abito' + classe; abiti.set(k, n); return n;
+}
+/** dove il corpo è vestito: 1 sui panni, 0 su testa, collo e mani. Una volta sola per forma. */
+export function segnaPanno(g: THREE.BufferGeometry, ossa: readonly { name: string }[], corpo: string) {
+  if (!ABITO[corpo.split('_')[0]]?.panno || g.getAttribute('aPanno')) return; const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), nuda = ossa.map((o) => /^(head|capo_|capelli|neck|hand|thumb|index|middle|ring|pinky)/.test(o.name)), a = new Uint8Array(si.count);
+  for (let i = 0; i < a.length; i++) { let t = 0; for (let c = 0; c < 4; c++) if (nuda[si.getComponent(i, c)]) t += sw.getComponent(i, c); a[i] = 255 * (1 - THREE.MathUtils.smoothstep(t, 0.15, 0.6)); }
+  g.setAttribute('aPanno', new THREE.BufferAttribute(a, 1, true));
 }
