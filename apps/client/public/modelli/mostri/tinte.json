@@ -41,6 +41,7 @@
   "orso_rocce": {"modello":"orso","colore":"#b5afa4","grigio":0.8,"chiaro":1.35,"scala":1.14,"accessori":["acc_rocce","acc_rocce__mantello","acc_rocce__pelo"]},
   "madre_orsa": {"modello":"orso","colore":"#a8764e","chiaro":1.2,"scala":1.32,"ossa":{"orecchio_s":1.1,"orecchio_d":1.1},"accessori":["acc_sacra","acc_sacra__piano","acc_sacra__mantello"]},
   "orso_ombroso": {"modello":"orso","colore":"#50555f","grigio":0.85,"chiaro":1.7,"scala":1.08,"luce":"#070a11","accessori":["acc_irto","acc_rovi","acc_rovi__mantello"]},
+  "re_sepolto": {"modello":"re_scheletro","colore":"#ffffff","scala":1.42,"accessori":["acc_regalia","acc_sudario","acc_lama","acc_luce"],"attacchi":["attacca1","attacca2","attacca3"]},
   "ossuto_scavatore": {"modello":"scheletro","colore":"#a8906c","scala":0.98,"accessori":["acc_cappuccio","acc_cintura","acc_radici","acc_pala","acc_lanterna","acc_cintura__stoffa","acc_pala__metallo","acc_lanterna__luce"],"attacchi":["attacca1","attacca2"]},
   "ossuto_lanciere": {"modello":"scheletro","colore":"#cfc4a6","scala":1.06,"accessori":["acc_elmo_alto","acc_corazza","acc_falde","acc_cintura","acc_guardie","acc_lancia","acc_scudo","acc_cintura__stoffa","acc_lancia__metallo"],"attacchi":["attacca_lancia","attacca3","parata"]},
   "arciere_tumuli": {"modello":"scheletro","colore":"#b9a582","scala":1,"accessori":["acc_corna","acc_mantello","acc_radici","acc_cintura","acc_guardie","acc_faretra","acc_arco","acc_arco__arco_freccia_forma","acc_cintura__stoffa","acc_mantello__armatura"],"attacchi":["tiro"]},

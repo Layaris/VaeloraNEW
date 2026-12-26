@@ -1157,7 +1157,7 @@ def scrivi(percorso, parti, vestiti, accessori_, texture, anim, extra, nome_='sc
         base, D, tt, tesa, vista_f = tiro_arco(); padre = next(i for i, n in enumerate(nodi) if n['name'] == 'acc_arco'); co, fr = corda_arco(base), freccia(D, base)   # corda (forma 'tesa') e freccia, figli dell'arco
         co['C'] = np.tile(V(.58, .50, .36), (len(co['P']), 1)); pc = prim({**co, 'P': co['P'] - RIP['mano_s']}, 4, False); sp = np.zeros_like(co['P']); sp[3:6] = D; pc['targets'] = [dict(POSITION=A(f32(sp), 'VEC3', 5126, 34962, True))]
         mesh += [dict(name='arco_corda', primitives=[pc], weights=[0.], extras=dict(targetNames=['tesa'])), dict(name='arco_freccia', primitives=[prim(fr, 4, False)])]; nc = len(nodi); nodi[padre]['children'] = [nc, nc + 1]
-        nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3, children=[nc + 2]), dict(name='arco_freccia_forma', mesh=len(mesh) - 1)]   # la forma sta in un nodo suo: la compressione cambia scala a chi ha la forma e l'animazione gliela riscriverebbe
+        nodi += [dict(name='arco_corda', mesh=len(mesh) - 2), dict(name='arco_freccia', translation=(base - RIP['mano_s']).tolist(), scale=[.001] * 3, children=[nc + 2]), dict(name='acc_arco__arco_freccia_forma', mesh=len(mesh) - 1)]   # la forma sta in un nodo suo: la compressione cambia scala a chi ha la forma e l'animazione gliela riscriverebbe
     ims, txs = [], []
     for n, im in texture: b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); ims.append(dict(name=n, mimeType='image/png', bufferView=vista(b.getvalue()))); txs.append(dict(source=len(ims) - 1, sampler=0))
     inv = np.tile(np.eye(4), (no, 1, 1)); inv[:, 3, :3] = [-o[2] for o in OSSA]; an = []
