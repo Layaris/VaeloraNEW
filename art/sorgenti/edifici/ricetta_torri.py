@@ -103,14 +103,24 @@ def muro_rotto(nome, L, seme, vuoto=None):
         while x < L-.12:
             w = r.uniform(.55, 1.05) if (k % 2 or x > -L+.01) else .42; x1 = min(x+w, L); x1 = L if L-x1 < .3 else x1; c = (x+x1)/2
             if y+h*.55 < alto(c) and not (vuoto and y > .5 and abs(c-vuoto) < .55):
-                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; m.blocco(-a, 0, -sp, a, h-.016, sp, 'sasso', seg=1.4, tinta=r.uniform(.06, .34), smusso=.05 if not cima else .09); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; m.togli()
+                e = r.uniform(-.03, .03); cima = y+h > alto(c)-.28; m.spingi(c, y, e, r.uniform(-1.3, 1.3)*(3 if cima else 1)); a = (x1-x)/2-.02; m.blocco(-a, 0, -sp, a, h-.016, sp, 'sasso', seg=1.4, tinta=r.uniform(.06, .34), smusso=.05 if not cima else .075, fitto=.85); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; m.togli()
             x = x1
         y += h; k += 1
     for i in range(7): s = r.choice((-1, 1)); pietrone(m, r.uniform(-L, L), .02, s*r.uniform(.50, .82), r.uniform(.09, .22), seme+20+i, r.uniform(.4, .55), .65)
     m.spingi(L*.84, -.10, .72, 24); m.blocco(-.36, 0, -.22, .36, .34, .22, 'sasso', tinta=.5, smusso=.08); m.togli(); m.spingi(L*.98, -.16, -.66, -40); m.blocco(-.30, 0, -.2, .30, .32, .2, 'sasso', tinta=.44, smusso=.08); m.togli()
+    for q in m.Q: q[:, 1] = CHIARA   # anche i sassi caduti sono della stessa pietra
     return [in_blender(m, nome, ao_dist=1., campioni=32, minimo=.12)]
 def muro_a(): return muro_rotto('muro_a', 3.4, 211)
 def muro_b(): return muro_rotto('muro_b', 2.7, 219, -.9)
+
+def macerie():
+    """Quello che si è staccato dal muro: conci spezzati della stessa pietra, mezzi affondati, con schegge e terra attorno."""
+    m = nuova(233); r = np.random.default_rng(233)
+    for x, z, g, a, h, b, giu, ti in ((-.55, .10, 20, .44, .40, .32, .10, .16), (.42, .34, -34, .36, .36, .29, .10, .26), (.10, -.62, 71, .40, .34, .27, .17, .10), (-1.18, -.52, 8, .25, .27, .22, .11, .30), (1.12, -.30, 48, .29, .28, .23, .13, .20)):
+        m.spingi(x, -giu, z, g); m.blocco(-a, 0, -b, a*.55, h, b, 'sasso', seg=1.4, tinta=ti, smusso=.075, fitto=.85); [q.__setitem__((slice(None), 1), CHIARA) for q in m.Q[-5:]]; pietrone(m, a*.50, h*.46, 0, b*.92, int(ti*100)+61, ti+.05, .60); m.togli()   # il capo spezzato non è mai un taglio dritto
+    for i in range(16): a = r.uniform(0, 6.3); d = r.uniform(.25, 1.75); s = r.uniform(.05, .16); pietrone(m, np.sin(a)*d, s*.15, np.cos(a)*d*.8, s, 300+i, r.uniform(.12, .45), .6)
+    for q in m.Q: q[:, 1] = CHIARA
+    return [in_blender(m, 'macerie', ao_dist=.7, campioni=32, minimo=.14)]
 
 # ------------------------------------------------------------------ i campi di guerra
 def padiglione_guerra(nome, u):
@@ -199,6 +209,6 @@ def canne():
     return [in_blender(m, 'canne', ao_dist=.4, campioni=8, minimo=.4)]
 
 if __name__ == '__main__':
-    TUTTI = dict(torre_alba=torre_alba, torre_vespro=torre_vespro, torre_guado=torre_guado, muro_a=muro_a, muro_b=muro_b, padiglione_falchi=padiglione_falchi, padiglione_orsi=padiglione_orsi, pilone=pilone, braciere_campo=braciere_campo, cavallo_frisia=cavallo_frisia, lance=lance, scudi=scudi, frecce=frecce, carro_rotto=carro_rotto, canne=canne); pulisci(); f = []
+    TUTTI = dict(torre_alba=torre_alba, torre_vespro=torre_vespro, torre_guado=torre_guado, muro_a=muro_a, muro_b=muro_b, macerie=macerie, padiglione_falchi=padiglione_falchi, padiglione_orsi=padiglione_orsi, pilone=pilone, braciere_campo=braciere_campo, cavallo_frisia=cavallo_frisia, lance=lance, scudi=scudi, frecce=frecce, carro_rotto=carro_rotto, canne=canne); pulisci(); f = []
     for n in NOMI or TUTTI: f += TUTTI[n]()
     esporta(f, FILE)

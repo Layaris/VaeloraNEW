@@ -89,14 +89,14 @@ class Maglia:
             lx, ly = np.linalg.norm(b-a), np.linalg.norm(d-a); k = {'assi': .5, 'intonaco': .33, 'pietra': .5, 'lastre': .33}.get(strato, .5); o = s.r.random(2); o[1] = 1. if strato == 'intonaco' else o[1]; uv = (o[0], o[1]+(1-ly*k if ly*k < 1 else 0)*0-ly*k, o[0]+lx*k, o[1])
         U = np.stack(np.broadcast_arrays(uv[0]+(uv[2]-uv[0])*t[..., 0], uv[3]+(uv[1]-uv[3])*q[..., 0]), -1); s.rete(P, U, strato, ti, vento)
         if doppio: s.rete(P, U, strato, ti, vento, gira=True)
-    def blocco(s, x0, y0, z0, x1, y1, z1, strato='pietra', seg=1.2, tinta=None, smusso=.03, cella=None):
-        """Volume di muratura con spigolo smussato in alto."""
+    def blocco(s, x0, y0, z0, x1, y1, z1, strato='pietra', seg=1.2, tinta=None, smusso=.03, cella=None, fitto=None):
+        """fitto: trama per metro, con lo smusso misurato per intero (niente venature tirate). Volume di muratura con spigolo smussato in alto."""
         strato = 'sasso' if strato == 'pietra' and (min(x1-x0, z1-z0) < 1.35 or y1-y0 < .5) else strato; ti = s.var(.06) if tinta is None else tinta; k = smusso; n = lambda l: max(1, int(np.ceil(abs(l)/seg)))
-        kk = {'pietra': .5, 'lastre': .33, 'intonaco': .33, 'assi': .5}.get(strato, .5)
+        kk = {'pietra': .5, 'lastre': .33, 'intonaco': .33, 'assi': .5}.get(strato, .5) if fitto is None else fitto; vs = lambda Y: Y if fitto is None else np.where(Y > y1-k*.5, Y+k*.42, Y)
         X = [(x0, x1, z1, 0), (x1, x0, z0, 2), (z1, z0, x1, 1), (z0, z1, x0, 3)]
         for a, b, c, q in X:
             m, l = n(y1-y0), n(b-a); t = np.linspace(a, b, l+1); y = np.r_[np.linspace(y0, y1-k, m+1), y1]; T, Y = np.meshgrid(t, y); C = np.full(T.shape, c, float); seg_n = {0: 1, 2: -1, 1: 1, 3: -1}[q]; C[-1] -= seg_n*k
-            T2 = T.copy(); T2[-1] = np.clip(T[-1], min(a, b)+k, max(a, b)-k); P = np.stack([T2, Y, C], -1) if q in (0, 2) else np.stack([C, Y, T2], -1); s.rete(P, np.stack([(T-a)*np.sign(b-a)*kk+q*.31, -Y*kk], -1) if cella is None else np.stack([(cella[0]+.03+.94*(T-a)/(b-a))/4, (cella[1]+.97-.94*(Y-y0)/(y1-y0))/4], -1), strato if cella is None else 'dettagli', ti)
+            T2 = T.copy(); T2[-1] = np.clip(T[-1], min(a, b)+k, max(a, b)-k); P = np.stack([T2, Y, C], -1) if q in (0, 2) else np.stack([C, Y, T2], -1); s.rete(P, np.stack([(T-a)*np.sign(b-a)*kk+q*.31, -vs(Y)*kk], -1) if cella is None else np.stack([(cella[0]+.03+.94*(T-a)/(b-a))/4, (cella[1]+.97-.94*(Y-y0)/(y1-y0))/4], -1), strato if cella is None else 'dettagli', ti)
         l, m = n(x1-x0), n(z1-z0); T, Z = np.meshgrid(np.linspace(x0+k, x1-k, l+1), np.linspace(z1-k, z0+k, m+1)); s.rete(np.stack([T, np.full(T.shape, y1), Z], -1), np.stack([T*kk, Z*kk], -1) if cella is None else np.stack([(cella[0]+.03+.94*(T-x0)/(x1-x0))/4, (cella[1]+.03+.94*(Z-z0)/(z1-z0))/4], -1), strato if cella is None else 'dettagli', ti)
 
 # ------------------------------------------------------------------ tetti

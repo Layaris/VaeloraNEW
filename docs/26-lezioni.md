@@ -380,3 +380,4 @@ Formato da usare:
 - Una serie di oggetti mostrata con un pezzo solo non si può giudicare: ogni raro si fotografa addosso alla sua classe, davanti e dietro, prima del voto (26/12/2026).
 - 2026-12-26. [INT] Il triangolo della squadra restava sospeso sull'erba nelle conche asciutte, perché seguiva la quota del ruscello → **ogni segno a terra si prova su prato, pendio, riva e acqua, e si inclina con il terreno.**
 - 2026-12-26. [PG] La gonna della Sciamana seduta si bucava perché ogni strato seguiva ossa diverse → **una stoffa che cambia forma del tutto (seduti, a cavallo) si piega intera con una funzione sola, poi si lega al bacino: vedi `personaggi/grembo.ts`.**
+- 2026-12-26. [ME] Spezzando il profilo delle colline con un rumore fitto l'erba sembrava stoffa stropicciata → **il prato resta morbido e largo; a rompere il profilo sono rocce vere piantate nei tratti ripidi.**
