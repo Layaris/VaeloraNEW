@@ -129,7 +129,12 @@ def sottogola(c, pz, T, b, nodo, mat_):
     """La stoffa del cappuccio continua dentro la mantellina: dietro il collo non si vedono più né pelle né colletto bianco."""
     N = c.ossa['neck_01'][1]; t = bvh_pezzi(b, Pezzo('t', T.posa(c.v0), [q for q, k in zip(c.f, S.facce_testa(c)) if k], c.v0[:, :2], ''), *[p for p in pz if p.nome.startswith(('colletto', 'camicia', 'nuca'))]); th = np.linspace(1.05, 2 * np.pi - 1.05, 25); zs = np.linspace(-.035, .075, 7); R_ = np.array([[min(raggio(t, (N[0], N[1], N[2] + z), (math.sin(a), -math.cos(a), 0), ultimo=True, maxd=.14) or .07, .115) for a in th] for z in zs])
     for _ in range(3): R_[1:-1] = np.maximum(R_[1:-1], (R_[:-2] + R_[2:]) / 2); R_[:, 1:-1] = np.maximum(R_[:, 1:-1], (R_[:, :-2] + R_[:, 2:]) / 2)
-    G = np.array([[V(N[0] + math.sin(a) * (r + .007), N[1] - math.cos(a) * (r + .007), N[2] + z) for a, r in zip(th, l)] for z, l in zip(zs, R_)]); p = griglia('sottogola', G, mat_, doppia=True, angolo=180, dens=.8); orienta(p, p.v - V(N[0], N[1], 0) - p.v * V(0, 0, 1)); p.nodo = nodo; p.quanti = 150; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'head'))); return p
+    G = np.array([[V(N[0] + math.sin(a) * (r + .007), N[1] - math.cos(a) * (r + .007), N[2] + z) for a, r in zip(th, l)] for z, l in zip(zs, R_)]); t2 = bvh_pezzi(b, *[p for p in pz if p.nome == 'gilet']); falda = []
+    for dr in (.066, .044, .022):      # e si allarga sulle spalle, sotto la mantellina: fra i due bordi spuntava una striscia dello smanicato
+        riga_ = []
+        for a, r in zip(th, R_[0]): x, y = N[0] + math.sin(a) * (r + dr), N[1] - math.cos(a) * (r + dr); h = raggio(t2, (x, y, N[2] + .10), (0, 0, -1), maxd=.30); riga_.append(V(x, y, min(N[2] + .10 - h + .005 if h else 9., N[2] - .035 + .012)))
+        falda.append(riga_)
+    G = np.concatenate([np.array(falda), G]); p = griglia('sottogola', G, mat_, doppia=True, angolo=180, dens=.8); orienta(p, p.v - V(N[0], N[1], 0) - p.v * V(0, 0, 1)); p.nodo = nodo; p.quanti = 220; pz.append(pesi_corpo(c, p, ('spine', 'neck', 'head'))); return p
 def cappuccio(c, pz, T, b, nodo='acc_cappuccio', giu=.225, mat_='gua_cappuccio', quanti=(1150, 700), punta=.028, fuori_=.016, fronte=5, largo=0., apre=.24):
     """Cappuccio vero: archi di stoffa che girano dalla fronte alla nuca e scendono dentro un giro di spalle."""
     giro_spalle(c, pz, b, nodo, mat_, giu, largo=largo, quanti=quanti[1], apre=apre); sottogola(c, pz, T, b, nodo, mat_); caro = bvh_pezzi(Pezzo('t', c.v0, [q for q, k in zip(c.f, S.facce_testa(c)) if k], c.v0[:, :2], ''), *[Pezzo(p.nome, T.riposo(p.v), p.f, p.uv, '') for p in pz if p.nome == 'cuffia' or p.nome.startswith('ciocche')])
@@ -149,6 +154,7 @@ def cappuccio(c, pz, T, b, nodo='acc_cappuccio', giu=.225, mat_='gua_cappuccio',
 def gilet(c, pz, b, zv, nodo='acc_gilet'):
     """Smanicato di pelle foderato di lana, aperto davanti, con due lacci."""
     n0 = len(pz); g = busto_stoffa(c, 'gilet', 'gua_gilet', zv + .040, zv - .10, .108, off=.031, agio=.0, maniche=-.22, passi=0, div=1, lisci=16, colma=60, apre=.088); t = sotto_(pz); fg = lambda v: SN.fuori_guscio(t, v, .013); ol = oltre(c, t, .014, .12); saldato(g, 1, .5, fg, lambda v: ol(fg(v)), lambda v: ol(fg(v)))
+    zn = c.ossa['neck_01'][1][2]; C_, n_ = vicino(t, g.v); k_ = liscio(zn - .085, zn - .045, g.v[:, 2]) * liscio(.150, .115, np.abs(g.v[:, 0])); g.v = g.v + (C_ + n_ * .0035 - g.v) * k_[:, None]      # vicino al collo sta aderente: sotto la mantellina del cappuccio si vedeva una striscia di pelle
     doppio(g, .006); pesi_da(g, b); g.nodo = nodo; g.quanti = 780; pz.append(g); tg = bvh_pezzi(g)
     B = [x for x in bordi(Pezzo('b', g.v[:len(g.v) // 2], g.f[:g.nf], g.uv[:len(g.v) // 2], '')) if len(x) > 12]
     for i, x in enumerate(B[:3]):      # la fodera di lana spunta dal bordo
@@ -238,9 +244,18 @@ def volti_suoi(c, pz):
 def di_testa(p): return getattr(p, 'nodo', None) is None and p.nome.startswith(TESTA_)
 def libera_cappuccio(c, pz, gua, volti):
     """Il cappuccio sta fuori dai capelli di tutti i volti, non solo del primo: con le teste più alte la chioma lo bucava sulla nuca."""
+    if c.nome == 'predone': volti = {k: D for k, D in volti.items() if k in ('acc_volto_e', 'acc_volto_b')}      # solo chi il cappuccio lo porta
     T = c.capo; te = [p for p in pz if p.nome in ('cuffia', 'testa') or p.nome.startswith('ciocche')]; ts = [bvh_pezzi(*te)] + [bvh_pezzi(*[sposta(c, T, p, D) for p in te]) for D in volti.values()]
     for p in gua:
-        if p.nome == 'cappuccio': v = p.v.copy(); [saldato(p, 1, .25, *[(lambda v, t=t: (lambda w: np.where((np.linalg.norm(w - v, axis=1) < .026)[:, None], w, v))(SN.fuori_guscio(t, v, .011))) for t in ts]) for _ in range(2)]; print('  cappuccio spinto fuori dai capelli', round(1000 * float(np.linalg.norm(p.v - v, axis=1).max()), 1), 'mm')
+        if p.nome == 'cappuccio': v = p.v.copy(); [saldato(p, 1, .25, *[(lambda v, t=t: (lambda w: np.where((np.linalg.norm(w - v, axis=1) < .026)[:, None], w, v))(SN.fuori_guscio(t, v, .011))) for t in ts]) for _ in range(2)]; lisci_orecchie(c, T, p, ts); print('  cappuccio spinto fuori dai capelli', round(1000 * float(np.linalg.norm(p.v - v, axis=1).max()), 1), 'mm')
+def lisci_orecchie(c, T, p, ts):
+    """La punta dell'orecchio lasciava una piega verticale sul lato del cappuccio: lì la stoffa si tende."""
+    a, b = salda(np.array(p.v)); b = np.array(b); f = [q for q in ([b[i] for i in x] for x in p.f) if len(set(q)) > 2]; v = np.array(p.v, float)[a]; v0 = v.copy(); o = T.or_; m = np.max([np.exp(-(np.linalg.norm(v - T.posa(V(s * abs(o[0]), o[1] + .004, o[2] - .004)[None])[0], axis=1) / .050) ** 4) for s in (-1, 1)], axis=0)
+    ce = T.posa(T.cen); so = lambda v: np.stack([SN.fuori_guscio(t, v, .010) for t in ts]); lontano = lambda v, P: P[np.linalg.norm(P - ce, axis=2).argmax(0), np.arange(len(v))]
+    for g in range(60):      # si riempiono solo le valli: la stoffa passa sopra l'orecchio tesa, senza mai rientrare
+        d = v - ce; r = np.linalg.norm(d, axis=1, keepdims=True); d = d / r; h = ((liscia(v, f, 1, 1.) - v) * d).sum(1); v = v + d * (np.maximum(h, 0) * m)[:, None]
+        if g in (20, 45): q = lontano(v, so(v)); ok = np.linalg.norm(q - v, axis=1) < .03; v = np.where((ok & (m > .3))[:, None], q, v)
+    p.v = v[b]; print('  piega sull orecchio distesa', round(1000 * float(np.linalg.norm(v - v0, axis=1).max()), 1), 'mm')
 def spostamenti(c, dati, nome):
     """Di quanto si muove ogni punto della testa da un volto all'altro. Sul taglio del collo è zero: la giunta non si apre."""
     from vesti import facce_testa
