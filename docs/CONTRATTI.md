@@ -417,4 +417,4 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 - **Aure**: `effetti.aura(chi, id, attivo, autore, grado, durata)` si spegne da sola dopo `durata` anche se la fine non arriva. Resta aperta la richiesta `attivi` in `SchedaEntita`.
 - **Rari della Cripta**: modelli `*_20_cripta` per tutte le armi e `corazza_20_cripta`; icone `<tipo>_cripta`, scelte dal campo `solo: 'cripta'` del catalogo. I file nuovi vanno aggiunti a `gioco/bagaglio.ts`. Gli elmi hanno solo l'icona: non si vedono addosso.
 - **Fatte anche**: furia dei capi, scala del Custode in `varianti.mjs`, tana dell'orso raggiungibile, lampo bianco del Balzo, cicli dei mostri sfasati, collo e testa con un limite.
-- **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); la gonna della Sciamana seduta, vista di fronte, si allarga ancora a campana.
+- **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); due spiragli sottili sul grembo della Sciamana seduta, visibili solo da un metro. La gonna da seduta ha una forma sua (`personaggi/grembo.ts`), che si mette e si toglie da sola.

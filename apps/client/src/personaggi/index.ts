@@ -9,6 +9,7 @@ import { clone as clonaScheletro } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione } from '@vaelora/protocol';
 import { arrivaCorpo, cambiaForma } from './arrivo.ts';
 import { MOSSE, type NomeEvento } from './mosse-guerriero';
+import { siediGonna } from './grembo';
 import { cuciTeli, Molle } from './molle';
 import { Ginocchia } from './ginocchia.ts';
 import { Mantello, taglia, type Taglio } from './mantello.ts';
@@ -601,6 +602,7 @@ export class Personaggio {
   private ferroVia = 0;
   private accanto: { g: THREE.Group; di: THREE.Object3D } | null = null;
   /** porta la gonna lunga: siede con le ginocchia vicine e le mani in grembo, e i teli davanti si stendono sulle cosce */
+  private inGrembo = false;
   private get composta() { return this.modello.id.startsWith('sciamana'); }
   /** chi siede sul ceppo ha posato l'arma al suo fianco */
   private posata(si: boolean, quanto: number) {
@@ -612,7 +614,7 @@ export class Personaggio {
     const L = this.lavori!, c = this.corso, n = c?.lavoro && !L.inSella ? c.nome : '', u = c ? c.t / c.durata : 0, ceppo = n.startsWith('ceppo'), posa = ceppo && !(n === 'ceppo_giu' && u < 0.3) && !(n === 'ceppo_su' && u > 0.4), via = (!!n && !(c!.ciclo === undefined) && (!ceppo || posa)) || L.inMano; this.ferroVia += ((via ? 1 : 0) - this.ferroVia) * (1 - Math.exp(-(via ? 26 : 14) * dt)); const k = via ? (this.ferroVia > 0.9 ? 0 : 1 - this.ferroVia) : this.ferroVia < 0.02 ? 1 : 1 - this.ferroVia;
     if (this.ferroVero) { this.ferroVero.visible = k > 0.02; this.ferroVero.scale.setScalar(Math.max(k, 0.02)); } if (this.ferroS) { const s = L.inSella ? 0 : k; this.ferroS.visible = s > 0.02; this.ferroS.scale.setScalar(Math.max(s, 0.02)); }
     if (this.corredo.coppia) for (const [p, si] of [['pugnale_r', k < 0.5], ['pugnale_l', k < 0.5 || L.inSella]] as const) this.mostraPezzo(p, si);
-    this.molle.siede(posa && this.composta, dt); this.posata(posa && !this.disarmato && this.livello < 2, 1 - k);
+    if (this.composta && posa !== this.inGrembo) { this.inGrembo = posa; siediGonna([...this.livelli.flat(), ...this.ombra], posa); } this.molle.siede(posa && this.composta, dt); this.posata(posa && !this.disarmato && this.livello < 2, 1 - k);
     this.accosta(n, u, dt); L.attrezzo(n, u, dt, -FUORI);
   }
 
