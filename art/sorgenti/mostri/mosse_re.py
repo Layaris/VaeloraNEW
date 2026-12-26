@@ -114,7 +114,7 @@ def cuoci(S):
         for v, a, w, p in (('torace', 1.1, 47, 0), ('testa', 2.4, 61, 1), ('lombi', .6, 53, 2)): q[v] = tuple(np.array(q[v], float) + V(np.sin(t * w + p), np.sin(t * w * .83 + p * 2), np.sin(t * w * 1.17)) * a * k)
         return q
     # ---------------------------------------------------------------- colpito: un muro che incassa. Le stesse molle degli Ossuti, ma piu' lente e piu' corte; la lama a terra gli fa da puntello
-    DC = .70; ONDE = dict(pos=(.000, 7.6, .50, (.014, -.034, -.064)), rot=(.000, 7.6, .46, (-8, 8, 2)), lombi=(.020, 7.4, .40, (-7, 7, 3)), torace=(.040, 7.0, .36, (-14, 14, -8)), collo=(.080, 6.4, .34, (-8, 7, 5)), testa=(.112, 6.0, .30, (-15, 16, 15)))
+    DC = .70; ONDE = dict(pos=(.000, 6.6, .50, (.020, -.044, -.072)), rot=(.000, 6.6, .46, (-8, 10, 3)), lombi=(.015, 6.6, .40, (-7, 10, 4)), torace=(.030, 6.2, .36, (-13, 21, -13)), collo=(.060, 6.2, .32, (-6, 14, 9)), testa=(.080, 6.2, .28, (-10, 30, 24)), Cs=(.010, 6.4, .34, (0, -9, -15)))
     def urto(t, t0, w, z):
         x = t - t0
         if x <= 0: return 0.
@@ -146,7 +146,7 @@ def cuoci(S):
     P = lambda T, d, rit, k, br, **a: (d, mani(pesi(S, fluide_ritardo(S, T, rit, d), d, False, k, br, **a)))
     S.ANIM.update({'fermo': (TF, cia['fermo']), 'fermo2': (T2, cia['fermo2']), 'cammina': (TP, cia['cammina']), 'corre': (TC, cia['corre']), 'attacca1': P(FAL, 1.30, COLPI, .24, (0., 0.)), 'attacca2': P(TERRA, 1.55, {**COLPI, 'rot': -.02, 'lombi': -.01}, .22, (0., 0.)), 'attacca3': P(ALTO, 1.30, COLPI, .24, (.4, 0.)),
         'ululato': P(CHI, 1.40, dict(rot=-.03, lombi=-.02, torace=0., collo=.05, testa=.08, bocca=.0), .24, (.4, .2)), 'furia': (1.60, mani(pesi(S, furia, 1.60, False, .16, (.4, 0.)))), 'colpito': (DC, mani(colpo)), 'caduto': P(CAD, 1.95, ceda, .22, (0., 0.))})
-    S.SOFFIO.clear(); S.SOFFIO.update(colpito=lambda t: V(3., 9., -46.) * np.exp(-((t - .07) / .055) ** 2), attacca2=lambda t: V(0, 16., -14.) * np.exp(-((t - 1.19) / .06) ** 2)); S.SPOSTA.clear(); S.SPOSTA.update(('attacca2', 'caduto'))   # il sudario schiocca col colpo; la terra smossa deve potersi spostare
+    S.SOFFIO.clear(); S.SOFFIO.update(colpito=lambda t: V(3., 9., -36.) * np.exp(-((t - .07) / .055) ** 2), attacca2=lambda t: V(0, 16., -14.) * np.exp(-((t - 1.19) / .06) ** 2)); S.SPOSTA.clear(); S.SPOSTA.update(('attacca2', 'caduto'))   # il sudario schiocca col colpo; la terra smossa deve potersi spostare
     S.CICLI.clear(); S.CICLI.update({'fermo', 'fermo2', 'cammina', 'corre'}); S.PASSI.clear(); S.PASSI.update(cammina=(VP, TP, PIEDI), corre=(VC, TC, PC)); S.ARIA.clear(); S.ARIA.update(cammina=VP, corre=VC)
     morte = mani(pesi(S, fino(MOR, DM), DM, False, .22, (0., 0.), fine=.01)); solo = [x for x in __import__('os').environ.get('SOLO', '').split(',') if x]
     if solo: [S.ANIM.pop(k) for k in list(S.ANIM) if k not in solo and k != 'fermo']; S.PASSI = {k: v for k, v in S.PASSI.items() if k in S.ANIM}

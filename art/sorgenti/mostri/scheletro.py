@@ -542,11 +542,11 @@ def faretra(liv):
     nastro(M, liscia([a + V(0, .02, .030), torso(120, 1.17, .010), torso(70, 1.20, .010), torso(20, 1.29, .010), V(-.075, 1.425, .098), V(-.100, 1.474, .040), V(-.112, 1.470, -.070), b + V(.0, -.03, .035)], (18, 10, 6)[liv]), unita(liscia([V(.3, 0, -1), torso_f(120), torso_f(70), torso_f(20), V(-.1, .5, 1), V(-.1, 1, .2), V(-.1, 1, -.5), V(-.2, .3, -1)], (18, 10, 6)[liv])), .024, 'torace', CEL['cinghia'], liv); return M.fine()
 
 # ---- stoffe: superfici con pieghe vere, tre ossa per telo; frange e buchi nella trasparenza
-def telo(M, f, nx, ny, ui, W, C=1., spess=0.):
+def telo(M, f, nx, ny, ui, W, C=1., spess=0., rovescio=.62):
     s, t = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, .955, ny)); P = np.array([[f(a, b) for a, b in zip(x, y)] for x, y in zip(s, t)]); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); i = np.arange(nx * ny).reshape(ny, nx); a, b, c, d = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()
     w = np.concatenate([_riga(W(x, y)) for x, y in zip(s.ravel(), t.ravel())]); cur = np.gradient(np.gradient(P, axis=1), axis=1); con = (cur * unita(N)).sum(-1); con = np.clip(1 - np.maximum(con, 0) * 28, .62, 1).reshape(-1, 1) * np.ones(3)   # le pieghe rientranti sono piu' scure
     M.metti(P.reshape(-1, 3), unita(N).reshape(-1, 3), np.stack([ui[0] + (ui[2] - ui[0]) * s.ravel(), ui[1] + (ui[3] - ui[1]) * t.ravel()], 1), w, np.concatenate([np.stack([a, d, c], 1), np.stack([a, c, b], 1)]), C * con)
-    if spess: M.metti((P - unita(N) * spess).reshape(-1, 3), -unita(N).reshape(-1, 3), np.stack([ui[0] + (ui[2] - ui[0]) * s.ravel(), ui[1] + (ui[3] - ui[1]) * t.ravel()], 1), w, np.concatenate([np.stack([a, c, d], 1), np.stack([a, b, c], 1)]), C * con * .62)   # rovescio staccato: da vicino si vede lo spessore
+    if spess: M.metti((P - unita(N) * spess).reshape(-1, 3), -unita(N).reshape(-1, 3), np.stack([ui[0] + (ui[2] - ui[0]) * s.ravel(), ui[1] + (ui[3] - ui[1]) * t.ravel()], 1), w, np.concatenate([np.stack([a, c, d], 1), np.stack([a, b, c], 1)]), C * con * rovescio)   # rovescio staccato: da vicino si vede lo spessore
 def tre_ossa(nomi, y):
     """Pesi morbidi lungo la catena di ossa di un telo, in base alla quota."""
     h = [RIP[n][1] for n in nomi]; k = [gradino(h[i] + .02, h[i] - .11, y) for i in range(1, len(nomi))]; w = [1 - k[0]] + [k[i] - k[i + 1] for i in range(len(k) - 1)] + [k[-1]]; return {n: float(max(x, 0)) for n, x in zip(nomi, w)}
