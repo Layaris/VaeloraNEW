@@ -341,3 +341,6 @@ Formato da usare:
 - Il peso va misurato anche entrando in rete, non solo nel gioco locale.
 - Lo stendardo aveva il palo davanti all'emblema: stemmi e scritte si controllano dal punto esatto in cui guarda il giocatore.
 - Un'arma appoggiata si controlla di lato e da dietro, misurando la distanza dal corpo: di fronte sembra giusta anche quando non tocca.
+- Le armature che devono scorrere si fanno a gusci concentrici attorno all'articolazione, ognuno con una parte della rotazione del braccio: le fasce legate a un osso solo si aprono in anelli.
+- Le macchie fatte su una griglia dritta diventano quadretti: vanno ruotate e deformate.
+- Quando un'arma entra nel terreno serve terra rotta attorno, e la ripresa di prova deve farla vedere.
