@@ -74,3 +74,9 @@ Studio del 26/12/2026, dopo la bocciatura di Daniele («siamo ben lontani da que
 
 ## Come si controlla
 Prima del voto, sempre una tavola con i nostri fotogrammi agli stessi istanti dei loro, di fianco, alla stessa altezza: raccolta, apertura, colpo, posa finale. Si guarda **la sagoma**: quanto sono larghe le gambe, quanto scende la testa, quanto è lontana l'arma dal corpo. Poi si gira il video per Daniele.
+
+Strumenti: `node tools/fianco.mjs` fa la striscia di fianco dentro il gioco; `verifica.py -v` dice scatti, piedi sospesi e lame nel terreno.
+
+## Come sono fatti i nostri (26/12/2026)
+- `ventaglio.py` e `eclissario.py` riscritti da capo su questo studio. L'Eclissario avanza davvero nel gioco (0,5-1 metro per colpo): il bacino corre davanti allo spostamento, i piedi arrivano già nel posto finale. Alla fine del colpo rientra prima il piede davanti, poi quello dietro, o resta sospeso.
+- I polsi non arrivano a mettere la lama in linea perfetta col braccio (limite 85-90 gradi): negli affondi il braccio sta un po' più basso, così la lama finisce orizzontale. Nei tagli piatti la lama resta indietro rispetto alla mano e la supera alla fine.
