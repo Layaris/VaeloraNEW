@@ -1,0 +1,101 @@
+// La Cripta di Lumeria (docs/09): la finestra davanti alla porta, il riquadro con l'obiettivo e il tempo, la barra del capo, il forziere, l'uscita.
+// Decide tutto la simulazione: qui si mostra quello che manda e si chiede.
+import type { Comando, Evento, PortaCripta, PremioCripta, StatoCripta } from '@vaelora/protocol';
+import { cripta as L, MAPPA_CRIPTA } from '@vaelora/mappe';
+import { CRIPTA_DATI, NUMERI_CRIPTA, SIGILLO_CRIPTA } from '@vaelora/shared';
+import { carta } from '../carta.ts';
+import type { Contesto } from '../contesto.ts';
+import { bottone, classe, el, num, scrivi, t, variabile } from '../dom.ts';
+import { iconaDi, nomeOggetto, schedaOggetto } from '../oggetti-ui.ts';
+import { ritratto } from '../ritratti.ts';
+import type { Costruttore, Finestre } from './telaio.ts';
+
+/** metri entro cui compare il pulsante: la porta è larga, il forziere e l'uscita no */ const DALLA_PORTA = 9, DAL_FORZIERE = 5;
+/** ogni quanti millisecondi la finestra davanti alla porta si aggiorna */ const RIGUARDA = 1000;
+const FOGLIO = `
+.riq-cripta{position:absolute;right:calc(16u + var(--sr));top:300u;width:292u;display:grid;gap:5u;padding:8u 12u 9u;border:1.5u solid #7d6030;outline:1.5u solid #000;border-radius:3u;background:#14110ee0;box-shadow:0 3u 10u #000a;pointer-events:none}
+.riq-cripta header{display:flex;justify-content:space-between;align-items:baseline;gap:10u}.riq-cripta header b{font:600 16u Cinzel,serif;color:#ffd98a}.riq-cripta .tempo{font-weight:700;font-size:17u;font-variant-numeric:lining-nums tabular-nums;color:#f1e7d3;white-space:nowrap}.riq-cripta .tempo.poco{color:#ff8a6a}
+.riq-cripta p{font-size:16u;line-height:1.2}.riq-cripta .ossari{display:flex;gap:6u}.riq-cripta .ossari i{flex:1;height:7u;border:1u solid #6b5a40;outline:1u solid #000;background:#0c0806;--v:0;position:relative;overflow:hidden}.riq-cripta .ossari i::after{content:'';position:absolute;inset:0;transform-origin:0 0;transform:scaleX(var(--v));background:linear-gradient(#ffe08a,#b0701c)}.riq-cripta .ossari i.si::after{background:linear-gradient(#c8f59a,#4d9a34)}
+.riq-cripta [hidden]{display:none}.riq-cripta small{font-size:14.5u;color:#e4cf9c;font-weight:700}.riq-cripta .bt{pointer-events:auto;justify-self:end}
+.barra-capo .scudo{display:none;gap:3u;margin-top:5u}.barra-capo.con-scudo .scudo{display:flex}.barra-capo .scudo i{flex:1;height:9u;border:1u solid #4a6a80;outline:1u solid #000;background:#0a1016}.barra-capo .scudo i.si{background:linear-gradient(#d8f4ff,#58b6e8 50%,#2468a0);box-shadow:0 0 7u #58c0ff90}
+.barra-capo .dice{text-align:center;font-size:15u;font-weight:700;line-height:1.15;color:#9fdcff;text-shadow:0 1u 3u #000}.barra-capo .dice:empty{display:none}.barra-capo.giu .dice{color:#ffdf8a}.barra-capo.furia .dice{color:#ff9a6a}.barra-capo.furia .pieno{background:linear-gradient(#ffb060,#e8501c 40%,#8a1c08)}
+.pc.con-capo .bersaglio:not(.barra-capo){top:calc(92u + var(--st))}.pc.con-capo .avvisi{top:calc(152u + var(--st))}.tocco.con-capo .bersaglio:not(.barra-capo){display:none}
+.in-cripta .seguite{display:none}
+.cripta-porta{display:grid;gap:9u}.cripta-porta .fatti{display:flex;flex-wrap:wrap;gap:4u 8u;justify-content:center}.cripta-porta .fatti span{padding:2u 10u;border:1u solid #57482f;background:#0e0a08;font-weight:700;font-size:15u;color:#e4cf9c}
+.cripta-porta h4,.cripta-premio h4{font:600 17u Cinzel,serif;color:#f2d79a}.cripta-porta .membro .bt{margin:0}.cripta-porta .esito{font-weight:700;font-size:15u;color:#9fe08a;text-align:right}.cripta-porta .esito.no{color:#ff9a7a}
+.cripta-porta .costo{display:flex;align-items:center;gap:10u;padding:7u 10u;border:1.5u solid #57482f;outline:1.5u solid #000;background:#120d0a}.cripta-porta .costo .ic{width:42u;height:42u;flex:none}.cripta-porta .costo div{display:grid}.cripta-porta .costo b{font-size:16.5u;color:#ffe2a0}.cripta-porta .costo.no b{color:#ff9a7a}.cripta-porta .costo small{font-size:14.5u;color:#d9ccb0}
+.cripta-porta .spiega{margin:0!important}.cripta-porta .manca{color:#ff9a7a;font-weight:700;text-align:center;font-size:15.5u}.cripta-porta .riq{padding:9u 12u;border:1.5u solid #8a6a34;background:#241a10;display:grid;gap:7u;text-align:center}
+.cripta-premio{display:grid;gap:9u}.cripta-premio .tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9u;align-items:stretch}.cripta-premio .uno{display:block;text-align:left;padding:8u 9u;border:1.5u solid #57482f;outline:1.5u solid #000;background:#120d0a;cursor:pointer;color:inherit;font:inherit}.cripta-premio .uno.si{border-color:#ffd05a;box-shadow:0 0 14u #ffae4080;background:#2a1d0e}.cripta-premio .uno .scheda{pointer-events:none}
+.tocco .cripta-porta,.tocco .cripta-premio{max-width:560u;margin:0 auto}.tocco:not(.verticale) .cripta-premio{max-width:none}.tocco .cripta-premio>.bt{position:sticky;bottom:0;z-index:2}.verticale .cripta-premio .tre{grid-template-columns:1fr}
+.tocco .riq-cripta{right:auto;left:calc(6u + var(--sl));top:calc(187u + var(--st));width:232u;padding:4u 8u 5u;gap:3u}.tocco .riq-cripta header b{font-size:14u}.tocco .riq-cripta .tempo{font-size:15u}.tocco .riq-cripta p{font-size:14.5u}.tocco .riq-cripta small{font-size:14u}
+.verticale .riq-cripta{top:calc(300u + var(--st));width:240u}.mancino.tocco:not(.verticale) .riq-cripta{top:calc(78u + var(--st))}.tocco .riq-cripta .bt{position:absolute;left:calc(100% + 5u);top:0;min-height:44px;min-width:44px}
+.tocco .barra-capo .scudo{margin-top:3u}.tocco .barra-capo .scudo i{height:6u}.tocco .barra-capo .dice{font-size:14u}
+.con-finestra :is(.riq-cripta,.barra-capo){visibility:hidden!important}.con-finestra :is(.riq-cripta,.barra-capo) *{visibility:hidden!important}`;
+const MOTIVI: Record<string, string> = { livello: 'cripta.basso', morto: 'cripta.morto', in_combattimento: 'cripta.lotta', lontano: 'cripta.lontano' };
+/** quello che si sa della porta e del forziere: lo leggono le finestre */ let porta: PortaCripta | null = null, premio: PremioCripta | null = null, stato: StatoCripta | null = null;
+export const minuti = (s: number) => { const n = Math.max(0, Math.ceil(s)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+export const inCripta = (cx: Contesto) => cx.arch.mappa === MAPPA_CRIPTA;
+/** dove si va per la Cripta, se in questa mappa c'è la porta */
+export const portaCripta = (cx: Contesto) => carta(cx.arch.mappa || 'valle_lumeria').mappa?.luoghi?.find((l) => l.id === 'porta_cripta') ?? null;
+/** il capo che ha già la barra grande in alto: come bersaglio non se ne mostra un'altra */
+export const capoMostrato = (cx: Contesto) => (inCripta(cx) ? stato?.capo : undefined);
+/** secondi che mancano perché la sala ricominci, se tutti sono a terra */
+export const siRicomincia = (cx: Contesto) => (stato?.ricomincia ? Math.max(0, Math.ceil(stato.ricomincia - cx.arch.ora)) : 0);
+
+// ------------------------------------------------------------------ davanti alla porta
+export const cripta: Costruttore = (cx) => {
+  const nodo = el('div', 'cripta-porta'), guarda = () => cx.invia({ t: 'cripta', op: '', azione: 'guarda' }), manda = (azione: 'apri' | 'rientra') => () => cx.operazione((op) => ({ t: 'cripta', op, azione }) as Comando, (e) => { if (e.ok) cx.chiudi('cripta'); else guarda(); }); let vista = '', quando = performance.now(); porta = null; guarda();
+  const [, massimo] = CRIPTA_DATI.giocatori as [number, number], fatti = el('div', 'fatti', ...[t('cripta.livello_min', { n: CRIPTA_DATI.livello }), t('cripta.persone', { n: massimo }), t('cripta.durata', { n: [...new Set(CRIPTA_DATI.durataMinuti)].join('-') }), t('cripta.limite', { n: CRIPTA_DATI.limiteMinuti })].map((x) => el('span', '', x)));
+  function disegna() {
+    const p = porta, k = JSON.stringify([p && { ...p, rientro: p.rientro && [p.rientro.sala, Math.ceil(p.rientro.resta / 60)] }, !!premio]); if (k === vista) return; vista = k; if (!p) return nodo.replaceChildren(fatti);
+    const r = p.rientro, chi = p.chi.map((c) => el('div', 'membro', el('div', 'volto', ritratto(c.classe, 'm')), el('div', 'chi', el('span', '', c.nome), el('small', '', `${t('classe.' + c.classe)} · ${t('nome.livello', { n: c.livello })}`)), el('span', 'esito' + (c.pronto ? '' : ' no'), c.pronto ? t('cripta.pronto') : t(MOTIVI[c.motivo ?? ''] ?? 'cripta.lontano', { n: CRIPTA_DATI.livello }))));
+    const apri = bottone(t('cripta.apri'), manda('apri'), (r ? '' : 'forte ') + 'grande'); apri.disabled = !p.puo;
+    nodo.replaceChildren(fatti,
+      ...(premio ? [el('div', 'riq', el('p', '', t('cripta.forziere_aspetta')), bottone(t('cripta.apri_forziere'), () => cx.apri('cripta_premio'), 'forte'))] : []),
+      ...(r ? [el('div', 'riq', el('p', '', t('cripta.rientra_testo', { sala: t('cripta.sala.' + r.sala), tempo: t('cripta.minuti', { n: Math.ceil(r.resta / 60) }) })), bottone(t('cripta.rientra'), manda('rientra'), 'forte grande'))] : []),
+      el('h4', '', t('cripta.chi')), el('div', '', ...chi),
+      el('div', 'costo' + (p.capo && !p.sigilli ? ' no' : ''), iconaDi(SIGILLO_CRIPTA, 0, 84), el('div', '', el('b', '', t('cripta.costo', { n: p.sigilli })), el('small', '', t(p.sigilli ? 'cripta.costo_spiega' : 'cripta.dove_sigillo')))),
+      el('p', 'spiega', t('cripta.premi')), ...(p.capo ? [] : [el('p', 'manca', t('cripta.solo_capo'))]), apri);
+  }
+  disegna(); return { larga: 470, nodo, ogni() { if (performance.now() - quando > RIGUARDA) { quando = performance.now(); guarda(); } disegna(); } };
+};
+// ------------------------------------------------------------------ il forziere
+export const cripta_premio: Costruttore = (cx) => {
+  const nodo = el('div', 'cripta-premio'); let scelto = -1, manda = false; const mio = premio;
+  function disegna() {
+    if (!mio) return nodo.replaceChildren(el('p', 'spiega', t('cripta.niente_forziere'))); const o = mio.scelte[scelto];
+    const prendi = bottone(o ? `${t('cripta.prendi')}: ${nomeOggetto(o)}` : t('cripta.scegli'), () => { if (manda) return; manda = true; prendi.disabled = true; cx.operazione((op) => ({ t: 'cripta', op, azione: 'premio', scelta: scelto }) as Comando, (e) => { manda = false; if (!e.ok) return disegna(); for (const q of (e.dati as { presi: { id: string; quanti: number; piu: number }[] }).presi) cx.avviso(t('cripta.preso', { cosa: nomeOggetto(q) }), 'buono'); cx.chiudi('cripta_premio'); }); }, 'forte grande'); prendi.disabled = !o;
+    nodo.replaceChildren(el('div', 'tre', ...mio.scelte.map((k, i) => { const n = el('button', 'uno' + (i === scelto ? ' si' : ''), schedaOggetto(k, cx.arch.stato, { prezzo: '' })); n.addEventListener('click', () => { scelto = i; disegna(); }); return n; })), prendi);
+  }
+  disegna(); return { larga: 900, nodo, ogni() { if (premio !== mio && !manda) cx.chiudi('cripta_premio'); } };
+};
+
+// ------------------------------------------------------------------ dentro
+export function creaCripta(cx: Contesto, f: Finestre) {
+  if (!document.getElementById('stile-cripta')) { const s = document.createElement('style'); s.id = 'stile-cripta'; s.textContent = FOGLIO.replace(/(-?\d*\.?\d+)u\b/g, 'calc($1*var(--u))'); document.head.append(s); }
+  const SCUDO = NUMERI_CRIPTA.custode.colpi, sala = el('b'), tempo = el('span', 'tempo'), cosa = el('p'), ossari = el('div', 'ossari', ...L.SALE[0].gruppi.map(() => el('i'))), sotto = el('small'), esci = bottone(cx.tocco ? t('cripta.esci_breve') : t('cripta.esci'), () => chiediUscita(), 'piccolo'), riq = el('section', 'riq-cripta', el('header', '', sala, tempo), cosa, ossari, sotto, esci);
+  const nome = el('span', 'nome'), liv = el('b', 'lv'), scia = el('i', 'scia'), pieno = el('i', 'pieno'), quanta = el('b'), tacche = Array.from({ length: SCUDO }, () => el('i')), dice = el('div', 'dice'), barra = el('div', 'bersaglio capo targa barra-capo', el('div', 'su', liv, nome), el('div', 'barra vita', scia, pieno, quanta), el('div', 'scudo', ...tacche), dice); let messo = false, prossimo = 0;
+  function chiediUscita() { f.chiedi(stato?.fatta ? t(premio ? 'cripta.esci_forziere' : 'cripta.esci_finita') : t('cripta.esci_sicuro', { n: NUMERI_CRIPTA.rientroMinuti }), t('cripta.esci'), () => cx.operazione((op) => ({ t: 'cripta', op, azione: 'esci' }) as Comando)); }
+  function monta(si: boolean) { if (si === messo) return; messo = si; classe(cx.radice, 'in-cripta', si); if (si) cx.radice.querySelector('.hud')!.append(riq, barra); else { riq.remove(); barra.remove(); classe(cx.radice, 'con-capo', false); } }
+  function disegna() {
+    const s = stato, ora = cx.arch.ora; if (!s) return; const G = s.gruppi, io = cx.arch.enti.get(cx.arch.io), resta = s.finoA - ora, manca = siRicomincia(cx);
+    scrivi(sala, t('cripta.sala.' + s.sala)); scrivi(tempo, minuti(resta)); classe(tempo, 'poco', resta < 300); scrivi(cosa, s.fatta ? t(premio ? 'cripta.obiettivo.fine' : 'cripta.obiettivo.via') : t('cripta.obiettivo.' + s.sala, G && { n: G.filter((g) => g.fatto).length, su: G.length })); ossari.hidden = !G;
+    let detto = manca ? t('cripta.ricomincia', { n: manca }) : '';
+    if (G) { G.forEach((g, i) => { const n = ossari.children[i] as HTMLElement; variabile(n, '--v', String(g.fatto ? 1 : (g.ondata - 1) / g.ondate)); classe(n, 'si', g.fatto); }); const vicini = L.SALE[0].gruppi.map((q, i) => ({ i, d: io ? Math.hypot(q.x - io.x, q.z - io.z) : 0 })).filter((q) => !G[q.i]!.fatto).sort((a, b) => a.d - b.d)[0]; if (!manca && vicini) { const g = G[vicini.i]!; detto = t('cripta.ondata', { n: g.ondata, su: g.ondate }) + ' · ' + t(g.restano === 1 ? 'cripta.resta_uno' : 'cripta.restano', { n: g.restano }); } }
+    scrivi(sotto, detto); sotto.hidden = !detto;
+    const c = s.capo === undefined ? undefined : cx.arch.enti.get(s.capo), si = !!c && c.azione !== 'morto'; classe(cx.radice, 'con-capo', si); classe(barra, 'si', si); if (!si) return;
+    const v = String(Math.max(0, Math.min(1, c.vita))); variabile(pieno, '--v', v); variabile(scia, '--v', v); scrivi(quanta, `${num(c.vita * c.e.vitaMax)} / ${num(c.e.vitaMax)}`); scrivi(nome, c.e.nome); scrivi(liv, String(c.e.livello));
+    const q = s.scudo; classe(barra, 'con-scudo', !!q); classe(barra, 'giu', !!q && !q.colpi); classe(barra, 'furia', !!s.furia); if (q) tacche.forEach((n, i) => classe(n, 'si', i < q.colpi)); scrivi(dice, q ? (q.colpi ? t(q.colpi === 1 ? 'cripta.scudo_uno' : 'cripta.scudo', { n: q.colpi }) : `${t('cripta.scudo_giu')} (${Math.max(0, Math.ceil((q.riforma ?? ora) - ora))})`) : s.furia ? t('cripta.furia_b') : '');
+  }
+  return {
+    evento(e: Evento) { if (e.t === 'benvenuto') { stato = null; porta = null; premio = null; for (const k of ['cripta', 'cripta_premio']) cx.chiudi(k); monta(e.mappa === MAPPA_CRIPTA); } else if (e.t === 'cripta') { if (e.porta) porta = e.porta; if (e.stato) stato = e.stato; if (e.premio !== undefined) premio = e.premio; if (messo) disegna(); } },
+    ogni() { if (!messo || cx.arch.ora < prossimo && prossimo - cx.arch.ora < 1) return; prossimo = cx.arch.ora + 0.1; disegna(); },
+    /** che cosa si può fare qui: la porta, il forziere, l'uscita */
+    punto(x: number, z: number): { testo: string; fai(): void } | null {
+      const entro = (p: { x: number; z: number } | null | undefined, m: number) => !!p && Math.hypot(p.x - x, p.z - z) <= m;
+      if (!messo) return entro(portaCripta(cx), DALLA_PORTA) ? { testo: t('cripta.entra'), fai: () => cx.apri('cripta') } : null;
+      if (premio && stato?.fatta && entro(L.FORZIERE, DAL_FORZIERE)) return { testo: t('cripta.apri_forziere'), fai: () => cx.apri('cripta_premio') };
+      return entro(L.USCITA, L.USCITA.raggio) ? { testo: t('cripta.esci'), fai: chiediUscita } : null;
+    },
+  };
+}

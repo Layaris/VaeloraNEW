@@ -24,5 +24,6 @@ export interface Contesto {
   /** apre la chat già pronta a scrivere solo a lui */ sussurra(nome: string): void;
   /** c'è solo quando si gioca in rete: canali e conto */ rete?: ReteGioco;
   /** il tasto che mostra tutti i nomi è premuto (docs/17.8): vale finché lo si tiene, non cambia le preferenze */ nomiTutti: boolean;
+  /** che cosa si può fare in quel punto senza che ci sia nessuno: la porta della Cripta, il suo forziere, la sua uscita */ punto?(x: number, z: number): { testo: string; fai(): void } | null;
   /** pixel per unità */ u: number;
 }

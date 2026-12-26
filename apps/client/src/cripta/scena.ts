@@ -114,7 +114,7 @@ const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new T
 
 export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualita; ombre: number; raggioOmbre: number }): Promise<ScenaCripta> {
   const q = opz.qualita, H = L.altezzaCripta, radice = new THREE.Group(); radice.name = 'cripta';
-  const [T, N] = await Promise.all([pezzi('/modelli/edifici/terre.glb', ['colonna_alta', 'monolite', 'lastra', 'colonna_giu']), pezzi('/modelli/natura/natura.glb', ['ossa'])]);
+  const [T, N] = await Promise.all([pezzi('/modelli/edifici/terre.glb', ['colonna_alta', 'lastra']), pezzi('/modelli/natura/natura.glb', ['ossa'])]);
   // ---------------------------------------------------------------- le luci cotte
   const OSSARIO: V3 = [0.22, 0.95, 0.62], luci: { x: number; y: number; z: number; c: V3; f: number; st: L.IdStanza }[] = L.FIACCOLE.map((t) => ({ x: t.x - Math.sin(t.giro * rad) * 0 + Math.sin(-t.giro * rad) * 0, y: H(t.x, t.z) + ALTA_FIACCOLA + 0.25, z: t.z, c: ARIA[stanzaDi(t.x, t.z)].fiamma, f: 5.2, st: stanzaDi(t.x, t.z) }));
   for (const o of L.SALE[0].ossari) luci.push({ x: o.x, y: H(o.x, o.z) + 1.7, z: o.z, c: OSSARIO, f: 1.6, st: 'ossari' });
@@ -125,7 +125,7 @@ export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualit
   const I = new Impasto(), LASTRE = S('lastre'), PIETRA = S('pietra'), SASSO = S('sasso');
   for (const [id, r] of STANZE) { const w = r.x1 - r.x0, d = r.z1 - r.z0, soffitto = Math.max(H(0, r.z0), H(0, r.z1)) + ALTO;
     I.piano([r.x0 - 1, 0, r.z1], [w + 2, 0, 0], [0, 0, -d], Math.round(w / 1) + 2, Math.round(d / 1), LASTRE, id === 'trono' ? 0.3 : 0.36, 0.42, (v) => { v.y = H(v.x, v.z); });
-    I.piano([r.x0 - 1, soffitto, r.z0], [w + 2, 0, 0], [0, 0, d], Math.round(w / 2) + 1, Math.round(d / 2), SASSO, 0.22, 0.3);
+    I.piano([r.x0 - 1, soffitto, r.z0], [w + 2, 0, 0], [0, 0, d], Math.round(w / 2) + 1, Math.round(d / 2), SASSO, 0.13, 0.3);
     if (d > 20) for (let z = r.z0 + 6; z < r.z1 - 2; z += 12) I.scatola((r.x0 + r.x1) / 2, soffitto - 0.75, z, w + 1, 0.8, 1.1, 0, PIETRA, 0.34); }
   // muri: parete, zoccolo e cornice. La faccia guarda dentro
   for (const o of L.MURI) { const s = Math.sin(o.giro * rad), c = Math.cos(o.giro * rad), P = L.MURO.pezzo, m = P / 2, y0 = H(o.x, o.z) - 1.6, alto = ALTO + 4.2;   // dal pavimento più basso a sopra il soffitto
@@ -142,7 +142,7 @@ export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualit
   if (ossa) for (const [x, z, g, s] of [[-17, 53, 20, 1], [16.5, 18, 200, 1.1], [-9, 30, 90, 0.8], [9, 47, 310, 0.9], [-13.5, -29, 140, 0.9], [14, -3, 60, 0.8], [-17, -48, 30, 1.1], [17, -64, 250, 1], [-16.5, -77, 100, 1]] as const) I.modello(ossa, posa(x, H(x, z), z, g, s), 0.7);
   // tombe lungo i lati del Custode, monoliti e trono in fondo
   for (const z of [-14, -20]) for (const l of [-1, 1]) { I.scatola(l * 14.2, H(0, z) - 0.2, z, 2.2, 1, 1.1 * 2, 0, PIETRA, 0.34); I.modello(T.get('lastra')!, posa(l * 14.2, H(0, z) + 0.78, z, 90 + l * 7, 0.92)); }
-  const yt = H(0, L.TRONO.z); I.scatola(0, yt - 0.3, L.TRONO.z, 3.4, 0.65, 3, 0, PIETRA, 0.3); I.scatola(0, yt + 0.35, L.TRONO.z + 0.15, 1.9, 0.85, 1.7, 0, PIETRA, 0.22); I.scatola(0, yt + 0.35, L.TRONO.z - 0.95, 2.3, 4.3, 0.6, 0, PIETRA, 0.24); for (const l of [-1, 1]) { I.scatola(l * 1.12, yt + 0.35, L.TRONO.z + 0.15, 0.42, 1.5, 1.8, 0, PIETRA, 0.28); I.scatola(l * 1.12, yt + 0.35, L.TRONO.z - 0.95, 0.5, 5.1, 0.8, 0, PIETRA, 0.26); I.modello(T.get('monolite')!, posa(l * 4.2, yt - 0.2, L.TRONO.z - 1.6, l * 14, 1.15)); }
+  const yt = H(0, L.TRONO.z); I.scatola(0, yt - 0.3, L.TRONO.z, 3.4, 0.65, 3, 0, PIETRA, 0.3); I.scatola(0, yt + 0.35, L.TRONO.z + 0.15, 1.9, 0.85, 1.7, 0, PIETRA, 0.22); I.scatola(0, yt + 0.35, L.TRONO.z - 0.95, 2.3, 4.3, 0.6, 0, PIETRA, 0.24); for (const l of [-1, 1]) { I.scatola(l * 1.12, yt + 0.35, L.TRONO.z + 0.15, 0.42, 1.5, 1.8, 0, PIETRA, 0.28); I.scatola(l * 1.12, yt + 0.35, L.TRONO.z - 0.95, 0.5, 5.1, 0.8, 0, PIETRA, 0.26); for (const [y, w, h] of [[-0.2, 1.7, 0.7], [0.5, 1.15, 3.5], [4, 1.5, 0.35], [4.35, 0.85, 0.5]] as const) I.scatola(l * 4.4, yt + y, L.TRONO.z - 1.2, w, h, w, 0, PIETRA, 0.3); }
   I.scatola(0, yt + 4.5, L.TRONO.z - 0.95, 3, 0.5, 0.9, 0, PIETRA, 0.3); for (let k = 0; k < 3; k++) I.scatola(0, H(0, -72.4) - 0.45 + k * 0.16, -72.7 - k * 0.42, 39, 0.3, 0.6, 0, PIETRA, 0.34);
   // la scala da cui si è scesi, in fondo all'ingresso
   for (let k = 0; k < 7; k++) I.scatola(0, H(0, 79) - 0.1 + k * 0.28, 78.9 + k * 0.17, 5.4, 0.3, 0.5, 0, PIETRA, 0.4); for (const l of [-1, 1]) I.scatola(l * 3.1, H(0, 79) - 0.2, 79, 0.9, 5.6, 1.4, 0, PIETRA, 0.36); I.scatola(0, H(0, 79) + 5, 79, 7.1, 1, 1.5, 0, PIETRA, 0.34);
@@ -176,8 +176,10 @@ export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualit
       vere.forEach((l, i) => { const v = scelte[i]!, stessa = l.position.x === v.x && l.position.z === v.z, meta = v.f * 2.6 * (0.9 + 0.1 * Math.sin(tempo * 9 + v.x)); if (!stessa) { l.intensity -= dt * 40; if (l.intensity <= 0) { l.intensity = 0; l.position.set(v.x, v.y, v.z); l.color.setRGB(...v.c); } } else l.intensity += (meta - l.intensity) * (1 - Math.exp(-6 * dt)); });
     },
     collisioniCamera(da, a) {
-      const tot = da.distanceTo(a), passi = Math.ceil(tot / 0.2); for (let i = 1; i <= passi; i++) { const k = i / passi, x = da.x + (a.x - da.x) * k, y = da.y + (a.y - da.y) * k, z = da.z + (a.z - da.z) * k, h = H(x, z);
-        if (y < h + 0.3 || y > h + ALTO - 0.9 || !STANZE.some(([, r]) => x > r.x0 + 0.42 && x < r.x1 - 0.42 && z > r.z0 - 0.45 && z < r.z1 + 0.45) || L.PORTE.some((p, j) => porte[j]!.k < 0.5 && Math.abs(z - p.z) < 0.8)) return Math.max(1.2, tot * (i - 1) / passi); } return tot;
+      // staccata dai muri quanto sporgono fiaccole e cornici; dentro una colonna o un ossario non ci si ferma mai: si va un po' più avanti
+      const tot = da.distanceTo(a), passi = Math.ceil(tot / 0.2), pieno = (x: number, z: number) => L.COLONNE.some((c) => Math.hypot(c.x - x, c.z - z) < 1.35) || L.SALE[0].ossari.some((c) => Math.hypot(c.x - x, c.z - z) < 1.7), qui = (k: number) => { for (let d = tot * k; d > 1.2; d -= 0.2) { const q = d / tot; if (!pieno(da.x + (a.x - da.x) * q, da.z + (a.z - da.z) * q)) return d; } return 1.2; };
+      for (let i = 1; i <= passi; i++) { const k = i / passi, x = da.x + (a.x - da.x) * k, y = da.y + (a.y - da.y) * k, z = da.z + (a.z - da.z) * k, h = H(x, z);
+        if (y < h + 0.3 || y > h + ALTO - 0.9 || !STANZE.some(([, r]) => { const b = Math.abs(x) < 2.9 ? -0.45 : 1.15; return x > r.x0 + 1.15 && x < r.x1 - 1.15 && z > r.z0 + b && z < r.z1 - b; }) || L.PORTE.some((p, j) => porte[j]!.k < 0.5 && Math.abs(z - p.z) < 0.8)) return qui((i - 1) / passi); } return qui(1);
     },
     libera() { radice.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); pietra.dispose(); segno.dispose(); acceso.dispose(); ORO.dispose(); sole.shadow.map?.dispose(); scena.remove(radice); },
   };
