@@ -62,8 +62,10 @@ const borgo: Brano = {
     if (n === 0) r.push({ t: 0, strato: 'base', con: 'campana', semi: -7, dur: 4, vol: 0.12 });
     const q = n >> 2, frase = [TEMA_A, TEMA_B, PONTE_A, PONTE_B][q];
     if (n % 4 < 2) r.push(...voce(frase, n % 4, 'flauto', 0.34, 0.12)); // il flauto chiede
-    else if (cetra || q > 1) r.push(...voce(q % 2 ? TEMA_B : TEMA_A, n % 4 - 2, 'cetra', 0.4, -0.12, 'melodia', q > 1 ? 1 : 0)); // la cetra risponde
-    else r.push(...voce(TEMA_A, n % 4 - 2, 'flauto', 0.28, 0.12));
+    else if (q > 1) r.push(...voce(q % 2 ? TEMA_B : TEMA_A, n % 4 - 2, 'erhu', 0.27, -0.18), ...voce(q % 2 ? TEMA_B : TEMA_A, n % 4 - 2, 'arpa', 0.14, 0.3, 'melodia', 1)); // il violino a due corde risponde cantando, l'arpa lo segue un'ottava sopra
+    else if (cetra) r.push(...voce(q % 2 ? TEMA_B : TEMA_A, n % 4 - 2, 'cetra', 0.4, -0.12)); // la cetra risponde
+    else r.push(...voce(TEMA_A, n % 4 - 2, 'erhu', 0.25, -0.12));
+    if (n % 4 === 3 || n === 0) [0, 1, 2, 3].forEach((k, i) => r.push({ t: (n === 0 ? 0 : 2.5) + i * 0.25, strato: 'base', con: 'arpa', semi: semi(a[k] + 5), dur: 2.5, vol: 0.13 + i * 0.015, lato: 0.4 - i * 0.2 })); // l'arpa apre e chiude le frasi
     r.push(...ritmo(n, c, 0.7), ...pericolo(n, acc));
     return r;
   },
@@ -77,9 +79,45 @@ const valle: Brano = {
     if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'liuto', semi: semi(BASSO[acc]), dur: 3.5, vol: 0.42 });
     for (let i = 0; i < 4; i++) if (c.prova(0.62)) r.push({ t: c.scegli([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]), strato: 'base', con: 'cetra', semi: semi(a[c.intero(0, 3)] + (c.prova(0.25) ? 5 : 0)), dur: 2.2, vol: c.tra(0.13, 0.26), lato: c.tra(-0.5, 0.5) });
     if (n % 6 === 5) r.push({ t: 2, strato: 'base', con: 'campana', semi: -10, dur: 4, vol: 0.08, lato: 0.4 });
-    if (n < 4) r.push(...voce(VALLE_A, n, 'flauto', 0.33, 0.1)); else if (n >= 6 && n < 10) r.push(...voce(VALLE_B, n - 6, 'flauto', 0.33, 0.1));
+    if (n < 4) r.push(...voce(VALLE_A, n, 'flauto', 0.33, 0.1)); else if (n >= 6 && n < 10) r.push(...voce(VALLE_B, n - 6, giro % 2 ? 'flauto' : 'erhu', giro % 2 ? 0.33 : 0.27, 0.1));
+    if (n === 5 || n === 11) a.forEach((k, i) => r.push({ t: 1 + i * 0.5, strato: 'base', con: 'arpa', semi: semi(k + 5), dur: 3, vol: 0.13, lato: 0.45 - i * 0.25 }));
     r.push(...ritmo(n, c, 0.9), ...pericolo(n, acc));
     return r;
   },
 };
-export const BRANI: Record<string, Brano> = { borgo, valle };
+// La notte: le stesse armonie, metà delle note, un'ottava sotto. Il tema torna a pezzi, dal flauto basso di bambù, come qualcuno che lo ricorda da lontano (docs/23.2).
+const NOTTE: Acc[] = ['si', 'si', 'mi', 'mi', 're', 'la', 'si', 'si'];
+const RICORDO: Frase = [[3, 2], [5, 1], [6, 1], [4, 4], [-9, 3], [2, 0.5], [1, 0.5], [3, 4]], RICORDO_B: Frase = [[4, 3], [3, 1], [1, 4], [-9, 2], [2, 1], [1, 1], [-1, 4]];
+const notte: Brano = {
+  bpm: 58, battute: 8,
+  battuta(n, giro) {
+    const c = caso(n, giro, 37), acc = NOTTE[n], a = ACC[acc], r: Nota[] = [];
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'archi', semi: semi(BASSO[acc]), dur: 7.4, vol: 0.27, lato: -0.2 }, { t: 0.5, strato: 'base', con: 'archi', semi: semi(a[0] - 5), dur: 6.6, vol: 0.13, lato: 0.3 });
+    if (c.prova(0.75)) r.push({ t: c.scegli([1, 1.5, 2, 3]), strato: 'base', con: 'cetra', semi: semi(a[c.intero(1, 3)]), dur: 3, vol: c.tra(0.12, 0.2), lato: c.tra(-0.5, 0.5) });
+    if (n % 4 === 2) [0, 1, 2].forEach((k, i) => r.push({ t: 2 + i * 0.66, strato: 'base', con: 'arpa', semi: semi(a[k]), dur: 3, vol: 0.12, lato: 0.4 - i * 0.3 }));
+    if (n === 0 || n === 5) r.push({ t: 0, strato: 'base', con: 'campana', semi: n ? -10 : -7, dur: 5, vol: 0.06, lato: 0.45 });
+    if (n < 4) r.push(...voce(RICORDO, n, 'bambu', 0.3, 0.08, 'melodia', -1)); else if (giro % 2) r.push(...voce(RICORDO_B, n - 4, 'erhu', 0.17, -0.15));
+    r.push(...ritmo(n, c, 0.8), ...pericolo(n, acc)); return r;
+  },
+};
+
+// La Cripta: niente scala felice. Un bordone, un semitono che non si risolve, quattro monaci che respirano, una campana lontana, un tamburo che batte come un passo.
+// Suoni in semitoni dal La 440: Re -7, Mi bemolle -6, Sol -2, La 0, Si bemolle 1.
+const PASSO_CRIPTA = [-19, -19, -18, -19, -24, -23, -19, -18], CANTO: Frase = [[-7, 3], [-6, 1], [-7, 4], [-99, 2], [-2, 1], [-6, 1], [-7, 4]], CANTO_B: Frase = [[0, 2], [1, 2], [0, 1.5], [-2, 0.5], [-6, 4], [-99, 2], [-7, 4]];
+const canto = (f: Frase, dalla: number, con: string, vol: number, lato: number, su = 0): Nota[] => { const r: Nota[] = []; let t = 0; for (const [s, d] of f) { if (s > -99 && t >= dalla * 4 && t < dalla * 4 + 4) r.push({ t: t - dalla * 4, strato: 'melodia', con, semi: s + su, dur: d, vol, lato }); t += d; } return r; };
+const cripta: Brano = {
+  bpm: 54, battute: 8,
+  battuta(n, giro) {
+    const c = caso(n, giro, 53), b = PASSO_CRIPTA[n], r: Nota[] = [{ t: 0, strato: 'base', con: 'archi', semi: b - 12, dur: 4.4, vol: 0.34, lato: -0.1 }];
+    if (n % 2 === 0) r.push({ t: 0, strato: 'base', con: 'voci', semi: b, dur: 6.8, vol: 0.30, lato: 0.15 }, { t: 1, strato: 'base', con: 'archi', semi: b + 7, dur: 5.6, vol: 0.09, lato: 0.4 });
+    if (n === 0 || n === 5) r.push({ t: n ? 2 : 0, strato: 'base', con: 'campana', semi: n ? -6 : -7, dur: 5, vol: 0.13, lato: n ? 0.5 : -0.4 });
+    r.push({ t: 0, strato: 'base', con: 'tamburone', dur: 1, vol: 0.2 }); if (n % 4 === 3) r.push({ t: 2.5, strato: 'base', con: 'tamburone', dur: 1, vol: 0.13 });
+    if (c.prova(0.4)) r.push({ t: c.scegli([1.5, 2, 3]), strato: 'base', con: 'cetra', semi: c.scegli([-7, -6, -2, 0]), dur: 3, vol: 0.13, lato: c.tra(-0.6, 0.6) });
+    if (giro % 2 === 0 ? n < 4 : n >= 4) r.push(...canto(giro % 2 ? CANTO_B : CANTO, n % 4, giro % 2 ? 'erhu' : 'bambu', giro % 2 ? 0.17 : 0.27, 0.1));
+    r.push(...ritmo(n, c, 0.95));
+    for (let t = 0; t < 4; t += 0.5) r.push({ t, strato: 'pericolo', con: 'archi', semi: b + (t === 1.5 || t === 3.5 ? 1 : 0), dur: 0.35, vol: t % 1 ? 0.24 : 0.34, lato: -0.2 });
+    if (n % 2 === 0) r.push({ t: 0, strato: 'pericolo', con: 'voci', semi: b + 5, dur: 7, vol: 0.42 }); if (n % 4 === 0) r.push({ t: 0, strato: 'pericolo', con: 'gong', dur: 4, vol: 0.4 });
+    return r;
+  },
+};
+export const BRANI: Record<string, Brano> = { borgo, valle, notte, cripta };

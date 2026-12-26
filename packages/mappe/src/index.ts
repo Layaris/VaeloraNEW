@@ -7,9 +7,11 @@ import { casoDi, liscio, lungo, mescola, rumore } from './rumore.ts';
 import { CAMPO, POSE_TERRE } from './luoghi.ts';
 import { naturaTerre, storto } from './natura-terre.ts';
 import { creaLetto, creaSalti } from './ruscello.ts';
+import { ID_CRIPTA, mappaCripta } from './cripta.ts';
 export * from './disposizione.ts';
 export { rumore } from './rumore.ts';
 export * from './ora.ts';
+export * from './cripta.ts';
 export { CRIPTA, dalLago, dalSentiero, fuoriConca, LAGO, LATO_VICINO, SENTIERI, sentiero, TUMULI, ZONE, zonaDi, type IdZona, type Zona } from './terre.ts';
 export { POSE_TERRE } from './luoghi.ts';
 export { creaVicini } from './vicini.ts';
@@ -289,9 +291,10 @@ export const PERSONE_BORGO: PersonaBorgo[] = [...PNG_LUMERIA.map((p) => ({ ...p,
 /** Il corpo di una persona: l'eroe ci gira attorno, non ci passa dentro. */
 export const CORPO_PERSONA = 0.32;
 
-/** Se questa mappa esiste, senza farne nascere gli ostacoli: chi smista i collegamenti chiede solo questo. */
+/** Se in questa mappa si entra liberamente dalla rete. La Cripta non c'è: ci si entra solo da un'istanza (chi, quando e con che livello lo decidono le regole), ma `caricaMappa` la conosce. */
 export const esisteMappa = (id: string) => id === lumeria.id;
 export function caricaMappa(id: string): MappaSim {
+  if (id === ID_CRIPTA) return mappaCripta();
   if (!esisteMappa(id)) throw new Error('mappa sconosciuta: ' + id);
   return { ...lumeria, zone: ZONE, png: PNG_LUMERIA, altezza: altezzaLumeria, ostacoli: ostacoliValle(), principianti: PRATI };
 }

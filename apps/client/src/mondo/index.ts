@@ -25,7 +25,7 @@ export interface Mondo {
   /** metri liberi tra il personaggio e la camera */
   collisioniCamera(da: THREE.Vector3, a: THREE.Vector3): number;
   puntiFuoco: THREE.Vector3[];
-  /** che ora è e che tempo fa, adesso */ atmosfera: Atmosfera;
+  /** che ora è e che tempo fa, adesso; sottoterra non c'è */ atmosfera?: Atmosfera;
   /** si risolve quando il mondo attorno all'eroe è tutto al suo posto (per scatti e prove) */
   pronto(): Promise<void>;
   libera(): void;
@@ -40,7 +40,7 @@ export class Pezzi extends Map<string, THREE.BufferGeometry> {
   }
 }
 /** Toglie le trasformazioni di compressione: ogni pezzo diventa una geometria in metri, pronta da unire. */
-function scomponi(radice: THREE.Object3D, file: string): Pezzi {
+export function scomponi(radice: THREE.Object3D, file: string): Pezzi {
   const p = new Pezzi(file); for (const f of smonta(radice, p)) f(); return p;
 }
 /** Come `scomponi`, ma un pezzo per volta lasciando passare i fotogrammi: serve ai file scaricati mentre si gioca. */
@@ -122,6 +122,9 @@ function unaSuDue(g: THREE.BufferGeometry, ogni = 2): THREE.BufferGeometry {
   const a = g.index!.array, o: number[] = []; for (let i = 0; i < a.length; i += 3) if ((Math.min(a[i], a[i + 1], a[i + 2]) >> 2) % ogni === 0) o.push(a[i], a[i + 1], a[i + 2]);
   const n = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(g.attributes)) n.setAttribute(k, v); n.setIndex(o); return n;
 }
+
+/** L'interno della Cripta: si scarica solo quando ci si entra. */
+export const creaCripta = async (...a: Parameters<typeof import('./cripta.ts')['creaCripta']>): Promise<Mondo> => (await import('./cripta.ts')).creaCripta(...a);
 
 export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; renderer: THREE.WebGLRenderer; avanzamento?: (f: number) => void; /** dove nasce l'eroe: quel pezzo di mondo è pronto prima di cominciare */ da?: { x: number; z: number } }): Promise<Mondo> {
   const cantiere = creaCantiere(), nasce = opz.da && Number.isFinite(opz.da.x + opz.da.z) ? opz.da : { x: 0, z: 0 }; cantiere.centro(nasce.x, nasce.z);
@@ -232,7 +235,7 @@ export async function creaMondo(scena: THREE.Scene, opz: { qualita: Qualita; ren
       terre.aggiorna(cam, tempo); aria.aggiorna(_dt, g.x, g.z, g.y); if (atmosfera.aggiorna(_dt, aria)) assi();
       uniformi.uTempo.value = tempo; uniformi.uGiocatore.value.set(g.x, g.y, g.z); camera.updateMatrixWorld(); cam.setFromMatrixPosition(camera.matrixWorld); uniformi.uCam.value.copy(cam);
       const val = THREE.MathUtils.smoothstep(Math.hypot(g.x, g.z + 6), 36, 66); chiarore.intensity = (0.22 + 0.73 * val) * (1 - 0.18 * aria.bosco); sole.intensity = 4.9 * (1 - 0.09 * val) * (1 - 0.22 * aria.bosco) * (1 - 0.10 * aria.brace) * (1 - 0.30 * aria.tumuli); sole.color.setRGB(1 - 0.12 * aria.tumuli, 0.85 + 0.015 * val - 0.07 * aria.brace + 0.01 * aria.tumuli, 0.62 + 0.07 * val - 0.12 * aria.brace + 0.20 * aria.tumuli);
-      { const L = atmosfera.luci; sole.intensity *= L.sole; sole.color.lerp(L.coloreSole, L.quantoSole); scena.environmentIntensity = 1.45 * L.ambiente; chiarore.intensity *= L.chiarore; if (atmosfera.notte > 0) chiarore.intensity = Math.max(chiarore.intensity, (0.42 + 0.22 * val) * atmosfera.notte); chiarore.color.copy(cChiaro).lerp(L.coloreChiarore, L.quantoChiarore); lanterne.aggiorna(_dt, tempo, atmosfera.notte, g.x, g.z); acquaAria.aggiorna(atmosfera.cielo.pioggia, atmosfera.notte); } // ora e tempo
+      { const L = atmosfera.luci; sole.intensity *= L.sole; sole.color.lerp(L.coloreSole, L.quantoSole); scena.environmentIntensity = 1.45 * L.ambiente; chiarore.intensity *= L.chiarore; if (atmosfera.notte > 0) chiarore.intensity = Math.max(chiarore.intensity, (0.44 + 0.34 * val) * atmosfera.notte); chiarore.color.copy(cChiaro).lerp(L.coloreChiarore, L.quantoChiarore); lanterne.aggiorna(_dt, tempo, atmosfera.notte, g.x, g.z); acquaAria.aggiorna(atmosfera.cielo.pioggia, atmosfera.notte); } // ora e tempo
       // sole agganciato ai texel dell'ombra: niente tremolio mentre si cammina
       const c = sole.shadow.camera, texel = (c.right - c.left) / sole.shadow.mapSize.x || 0.04, avanti = (c.right - c.left) * 0.26; camera.getWorldDirection(cen); cen.y = 0; cen.normalize().multiplyScalar(avanti); cen.x += g.x; cen.y = g.y; cen.z += g.z;
       const a = Math.round(cen.dot(dx) / texel) * texel - cen.dot(dx), b = Math.round(cen.dot(dy) / texel) * texel - cen.dot(dy); cen.addScaledVector(dx, a).addScaledVector(dy, b); sole.target.position.copy(cen); sole.position.copy(cen).addScaledVector(DIR_SOLE, 95); sole.updateMatrixWorld(); sole.target.updateMatrixWorld();
