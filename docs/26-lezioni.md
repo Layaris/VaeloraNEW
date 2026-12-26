@@ -352,3 +352,5 @@ Formato da usare:
 - Un movimento nuovo si confronta col vecchio negli stessi istanti e in piccolo (150 pixel): se la differenza va cercata, è bocciato (26/12/2026).
 - Un quadrupede abbattuto cade sul fianco, con la testa per ultima, mai sdraiato sulla pancia. Prima di approvare una posa a terra si guarda l'ombra: se c'è luce sotto la pancia, il corpo è appeso alle zampe (26/12/2026).
 - Il fermo di una bestia dura almeno 8 secondi con due gesti diversi; in un colpo ricevuto le parti del corpo reagiscono in istanti diversi (da 0,07 a 0,16 s). Dopo ogni ritocco: `appoggi.mjs` (26/12/2026).
+- Uno stemma si controlla anche per il significato: lo stendardo del campo era quello dei predoni (26/12/2026).
+- Il peso si misura contando i byte veri: contando i nomi dei file, quelli scaricati due volte non si vedono (26/12/2026).

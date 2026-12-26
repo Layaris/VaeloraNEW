@@ -442,3 +442,7 @@ Oggi l'interno è provvisorio, fatto con pietra, colonne e luci già nel reposit
 3. **Aspetto proprio** per i 7 rari `<tipo>_20_cripta` e icona di `sigillo_della_cripta`.
 4. **Effetto visibile** per `scudo_runico` e per la furia del Re.
 5. **Suoni**: ambiente della Cripta (ora usa `interno`), porta di pietra, scudo che si rompe, forziere.
+
+### Scaricamenti che si fermano (B, 26/12/2026)
+`grafica/carica.ts`: `scorta` (scarica in anticipo e si può fermare), `trattieni`, `lascia`. `grafica/dopo.ts`: `rinvia`. `gioco/corpi.ts`: `rimanda`. `gioco/bagaglio.ts` elenca i file di ogni corpo, arma e armatura: **se aggiungete o rinominate un modello dei giocatori va aggiornato**; se manca un file il gioco funziona lo stesso, ma quello scaricamento non si ferma.
+Richiesta: spadone (1,5 MB) e armatura del Guerriero (1,4 MB) in versione leggera. La richiesta su `caricaPesante` non è più urgente.
