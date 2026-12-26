@@ -8,7 +8,7 @@ const va = (nome, si, extra = '') => { fatte++; if (!si) male++; console.log(si 
 const FORME = [['computer', 1600, 900, false, ''], ['telefono dritto', 390, 844, true, '&tocco=1'], ['telefono di lato', 844, 390, true, '&tocco=1']];
 async function apri([, w, h, dita, domanda], altro, prova, aspetta = '.attorno .palco-f.acceso') {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: dita }), p = await c.newPage(), errori = []; p.on('pageerror', (e) => errori.push(e.message)); p.setDefaultTimeout(90000);
-  try { await p.goto(`http://localhost:${PAGINA}/prove-b/fuoco.html?manuale=1&${altro}${domanda}`, LUNGO); await p.waitForSelector(aspetta, LUNGO); await prova(p, (n = 40) => p.evaluate(async (n) => { for (let i = 0; i < n; i++) { window.PASSO(1 / 20, false); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 20)); } window.PASSO(1 / 30); }, n)); return errori; } finally { await c.close(); }
+  try { await p.goto(`http://localhost:${PAGINA}/prove-b/fuoco.html?manuale=1&${altro}${domanda}`, LUNGO); await p.waitForSelector(aspetta, LUNGO); await prova(p, (n = 40) => p.evaluate(async (n) => { await window.FUOCO.completo; for (let i = 0; i < n; i++) { window.PASSO(1 / 20, false); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 20)); } window.PASSO(1 / 30); }, n)); return errori; } finally { await c.close(); }
 }
 const premi = async (p, l, dita) => (dita ? l.tap() : l.click());
 /** tutto dentro lo schermo, grande abbastanza per un dito, testo leggibile, e l'elenco che non copre la scena */

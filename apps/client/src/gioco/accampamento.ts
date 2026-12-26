@@ -113,6 +113,11 @@ const COSE: Posa[] = [
 ];
 const ALBERI: (Posa & { m: 'albero_a' | 'albero_b' })[] = [{ m: 'albero_a', x: -8.2, z: -7.2, giro: 0.4 }, { m: 'albero_b', x: 7.4, z: -8.4, giro: 2.2 }, { m: 'albero_b', x: -1.2, z: -12.5, giro: 4.1, s: 1.1 }, { m: 'albero_a', x: 11.5, z: -4.2, giro: 1.4, s: 0.95 }, { m: 'albero_b', x: -12, z: -2.6, giro: 5.2 }];
 
+/** il filo di fumo passa di fianco a chi siede in fondo: davanti gli coprirebbe il viso */
+function sfuma(gruppo: THREE.Object3D, buttare: { dispose(): void }[]) {
+  const m = gruppo.children[0] as THREE.Mesh, g = m.geometry.clone() as THREE.InstancedBufferGeometry, dove = (m.geometry.getAttribute('dove') as THREE.InstancedBufferAttribute).clone(); for (let i = 0; i < dove.count; i++) if (dove.getW(i) === 1) dove.setX(i, 0.5);
+  g.setAttribute('dove', dove); g.instanceCount = dove.count; m.geometry = g; buttare.push(g);
+}
 export interface Accampamento { gruppo: THREE.Group; /** il chiarore del fuoco: chi è guardato da vicino ne prende di più sul viso */ chiarore: THREE.Vector3; ambiente: THREE.Texture; /** dove manca qualcuno: i ceppi vuoti */ posti(quali: { x: number; z: number; giro: number }[]): void; aggiorna(dt: number, t: number, camera: THREE.Camera): void; libera(): void }
 
 /** `strati`: quando le trame del mondo (uniformi.uCol e uRil) sono arrivate */
@@ -135,7 +140,7 @@ export async function creaAccampamento(renderer: THREE.WebGLRenderer, qualita: Q
   const intorno = new THREE.PointLight(0xff8a3c, 0, 12, 1.6); intorno.position.set(0, 0.55, 0); const chiarore = new THREE.Vector3(0, 0.55, 0); gruppo.add(intorno);
   const luna = new THREE.DirectionalLight(0x9db8ee, 1.15); luna.position.set(-5, 6.5, -8); gruppo.add(luna, luna.target);
   const cima = new THREE.HemisphereLight(0x33456e, 0x2a1a10, 0.85); gruppo.add(cima);
-  const fiamma = creaFuocoCampo(qualita); fiamma.gruppo.position.y = 0.05; fiamma.gruppo.scale.set(1,.86,1); gruppo.add(fiamma.gruppo);
+  const fiamma = creaFuocoCampo(qualita); sfuma(fiamma.gruppo, buttare); fiamma.gruppo.position.y = 0.05; fiamma.gruppo.scale.set(1,.86,1); gruppo.add(fiamma.gruppo);
   // quello che si specchia nel metallo: una notte con un fuoco davanti
   const pm = new THREE.PMREMGenerator(renderer), stanza = new THREE.Scene(), palla = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 v; void main(){ vec3 d=normalize(v); vec3 c=mix(vec3(.050,.032,.020),vec3(.030,.048,.095),smoothstep(-.35,.35,d.y)); float f=max(0.,dot(d,normalize(vec3(0.,-.10,1.)))); c+=vec3(1.9,.72,.20)*pow(f,9.)*1.5+vec3(.45,.17,.05)*pow(f,2.); float l=max(0.,dot(d,normalize(vec3(-.45,.5,-.75)))); c+=vec3(.35,.45,.70)*pow(l,10.); gl_FragColor=vec4(c,1.); }' })); stanza.add(palla); const rt = pm.fromScene(stanza, 0.03); pm.dispose(); palla.geometry.dispose(); (palla.material as THREE.Material).dispose(); buttare.push(rt);
   gruppo.updateMatrixWorld(true); let vivo = 0;

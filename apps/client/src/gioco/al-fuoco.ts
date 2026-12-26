@@ -84,20 +84,25 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
   if (!o.manuale) { ultima = performance.now(); volta = requestAnimationFrame(gira); }
   const togli = (e: Eroe) => { if (e.bagliore) potenziamenti.togli(e.bagliore); scena.remove(e.corpo.radice); e.corpo.libera?.(); };
 
-  const api: AlFuoco & { passo(dt: number, disegna?: boolean): void; scena: THREE.Scene; camera: THREE.Camera } = {
+  let completo: Promise<void> = Promise.resolve();
+  /** chi è scelto e si guarda da vicino prende la forma più fine */
+  const fine = () => { const e = daVicino && scelto !== null ? eroi[scelto] : null; if (!e || motore.qualita === 'bassa') return; void corpi.daVicino(e.chi.classe, e.chi.corpo)?.catch((q) => console.error('fuoco', q)); };
+  const api: AlFuoco & { readonly completo: Promise<void>; passo(dt: number, disegna?: boolean): void; scena: THREE.Scene; camera: THREE.Camera } = {
     async mostra(chi, quanti) {
-      const n = ++giro; chi = chi.slice(0, MASSIMI); await Promise.all([...chi.map((c) => corpi.carica(c.classe, c.corpo)), chi.length ? caricaLavori().catch(() => null) : null]); if (!vivo || n !== giro) return;
-      const nuovi: Eroe[] = []; for (const [i, c] of chi.entries()) {
-        const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) continue; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0;
+      const n = ++giro, qui = () => vivo && n === giro; chi = chi.slice(0, MASSIMI); eroi.forEach(togli); eroi = []; eroi.length = chi.length; liberi = Array.from({ length: Math.max(0, Math.min(quanti, MASSIMI - chi.length)) }, (_, k) => chi.length + k); scelto = null; daVicino = false; primo = true; disponi();
+      const lavori = chi.length ? caricaLavori().catch(() => null) : null;
+      const siede = async (i: number) => {
+        const c = chi[i]!; await Promise.all([corpi.carica(c.classe, c.corpo), lavori]); if (!qui()) return; const corpo = corpi.pronto(c.classe, c.corpo, c.fattezze) as Corpo | null; if (!corpo) return; corpo.suolo = () => 0; corpo.vicino = motore.qualita === 'bassa' ? 1 : 0; // l'armatura decide qui se scaricare la forma fine, e poi non cambia più idea nemmeno in gioco (personaggi/vesti.ts)
         if (c.regno === 'umbrar') vestiRegno(corpo.radice, 'umbrar'); if (c.aspetto) { corpo.impugna?.(c.aspetto.arma ?? 'mano'); corpo.indossa?.(c.aspetto.armatura); } if (c.coperto) corpo.copri?.(true);
-        const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null; bagliore?.imposta(c.aspetto, c.regno);
-        nuovi.push({ chi: c, corpo, posto: i, inPiedi: i > 2, bagliore, saluta: 0, sveglio: i > 2 });
-      }
-      for (const e of eroi) togli(e); eroi = nuovi; liberi = Array.from({ length: Math.max(0, Math.min(quanti, MASSIMI - eroi.length)) }, (_, k) => eroi.length + k); disponi(); for (const e of eroi) scena.add(e.corpo.radice); scelto = null; daVicino = false; primo = true;
-      for (const e of eroi) if (!e.inPiedi) e.corpo.gesto?.('seduto'); await new Promise((f) => setTimeout(f, 0)); for (const e of eroi) for (let k = 0; k < 24; k++) { e.corpo.stato('fermo', 0); e.corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
-      inquadra(0); await motore.prepara(scena, scena, camera).catch((e) => console.error('fuoco', e)); tempi.length = 0;
+        const forte = Math.max(c.aspetto?.piuArma ?? 0, c.aspetto?.piuArmatura ?? 0) > 0, bagliore = forte ? potenziamenti.per(corpo as never, c.regno, false) : null, sveglio = i > 2; bagliore?.imposta(c.aspetto, c.regno);
+        if (!sveglio) corpo.gesto?.('seduto'); for (let k = 0; k < 24; k++) { corpo.stato('fermo', 0); corpo.aggiorna(1 / 15, 5); } // si comincia già seduti
+        eroi[i] = { chi: c, corpo, posto: i, inPiedi: sveglio, bagliore, saluta: 0, sveglio }; disponi(); await motore.prepara(corpo.radice, scena, camera).catch((e) => console.error('fuoco', e)); if (!qui()) return; scena.add(corpo.radice); fine(); tempi.length = 0;
+      };
+      if (chi.length) await siede(0); if (!qui()) return; inquadra(0); await motore.prepara(scena, scena, camera).catch((e) => console.error('fuoco', e)); tempi.length = 0;
+      // chi ha giocato per ultimo c'è subito e si può già entrare; gli altri arrivano uno alla volta, prima chi viene scelto
+      completo = (async () => { const manca = new Set(chi.keys()); manca.delete(0); while (manca.size && qui()) { const i = scelto !== null && manca.has(scelto) ? scelto : [...manca][0]!; manca.delete(i); await siede(i).catch((e) => console.error('fuoco', e)); } })();
     },
-    scegli(i, vicino = true) { scelto = i !== null && eroi[i] ? i : null; daVicino = vicino && scelto !== null; if (daVicino && motore.qualita !== 'bassa') { const c = eroi[scelto!]!.chi; void corpi.daVicino(c.classe, c.corpo)?.catch((e) => console.error('fuoco', e)); } },
+    scegli(i, vicino = true) { scelto = i !== null && i < eroi.length ? i : null; daVicino = vicino && scelto !== null; fine(); },
     quadro(q) { const era = stretto(); area = q; if (era !== stretto()) { disponi(); primo = true; } },
     tocca(x, y) { // capsule attorno ai corpi: si prende anche con un dito grosso
       const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera); let dove: { chi: number } | { posto: number } | null = null, d0 = 1e9; const a = new THREE.Vector3(), b = new THREE.Vector3(), prova = (px: number, pz: number, alto: number, largo: number, chi: { chi: number } | { posto: number }) => { const k = ray.ray.distanceSqToSegment(a.set(px, 0.15, pz), b.set(px, alto, pz), v); const d = v.distanceTo(ray.ray.origin); if (k < largo * largo && d < d0) { d0 = d; dove = chi; } };
@@ -107,10 +112,10 @@ export async function creaAlFuoco(o: OpzioniFuoco): Promise<AlFuoco> {
     libera(tieni) {
       if (!vivo) return; vivo = false; cancelAnimationFrame(volta); const via = new Set<THREE.BufferGeometry | THREE.Texture>(), resta = new Set<unknown>(); motore.scala = scala; if (alleggerito) motore.misura();
       // i corpi di chi non gioca adesso lasciano la scheda video; se poi si incontrano nel mondo tornano da soli
-      for (const e of eroi) { const suo = tieni?.classe === e.chi.classe && tieni.corpo === e.chi.corpo; e.corpo.radice.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; const s = suo ? resta : via; s.add(m.geometry); const w = m.material as THREE.MeshStandardMaterial; for (const x of [w.map, w.normalMap, w.roughnessMap, w.metalnessMap, w.aoMap, w.emissiveMap]) if (x) s.add(x); }); }
-      for (const e of eroi) togli(e); eroi = []; liberi = []; for (const x of via) if (!resta.has(x)) x.dispose(); potenziamenti.libera(); campo.libera(); scena.environment = null; scena.clear(); r.renderLists.dispose();
+      eroi.forEach((e) => { const suo = tieni?.classe === e.chi.classe && tieni.corpo === e.chi.corpo; e.corpo.radice.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; const s = suo ? resta : via; s.add(m.geometry); const w = m.material as THREE.MeshStandardMaterial; for (const x of [w.map, w.normalMap, w.roughnessMap, w.metalnessMap, w.aoMap, w.emissiveMap]) if (x) s.add(x); }); });
+      eroi.forEach(togli); eroi = []; liberi = []; for (const x of via) if (!resta.has(x)) x.dispose(); potenziamenti.libera(); campo.libera(); scena.environment = null; scena.clear(); r.renderLists.dispose();
     },
-    passo, scena, camera,
+    passo, scena, camera, get completo() { return completo; },
   };
   return api;
 }
