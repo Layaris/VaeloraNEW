@@ -1,5 +1,5 @@
 // LE MOSSE DEI GIOCATORI: movimento verificato, attacco base a sequenza, schivata, abilità, memoria dei tasti, annullamenti.
-// Nomi delle mosse mandate al client: 'base1'..'base5', 'schivata', oppure l'id dell'abilità in dati/classi.json.
+// Nomi delle mosse mandate al client: 'base1'..'base5' ('schegge_luce' per il colpo da lontano della Via della Luce), 'schivata', oppure l'id dell'abilità in dati/classi.json.
 import { conti } from '../appunti.ts';
 import { abilitaUsata, VARIANTI } from './varianti.ts';
 import { creaReazioni, REAZIONI } from './reazioni.ts';
@@ -26,6 +26,7 @@ const PIENI = 5, OLTRE = 0.5;                       // docs/04.2: fino a 5 bersa
 const LONTANO = 5;                                  // un'arma con portata maggiore tira, non fende
 const SCHEGGE = 1.2;                                // chi sta così vicino al bersaglio di un tiro lo prende anche lui
 const VELOCITA_TIRO = 28;
+/** le Vie che combattono da lontano anche col colpo base: il nome con cui tutti lo vedono partire. Danno, portata e tempi non cambiano; l'evento 'colpo' resta 'baseN' */ const COLPO_DA_LONTANO: Record<string, string | undefined> = { via_eclissi: 'schegge_luce' };
 const MIRA = Math.PI / 3, PASSO_AVANTI = 1.4, VELOCITA_PASSO = 9;
 const TOLLERANZA = 1.2, CREDITO = 0.6, CREDITO_AL_SECONDO = 0.5, TOLLERANZA_SCATTO = 2.5;
 const RESPINTA = 2;                                 // "respinge" senza un numero nei dati
@@ -108,9 +109,9 @@ export function creaMosse(m: Mondo, s: SistemaCombattimento, terreno: Terreno) {
     const b = mira(e, c.dir, portata + (tiro ? 0 : PASSO_AVANTI), c.bersaglio); e.dir = b ? versoDa(e, b) : c.dir;
     const t = intervallo * IMPATTO, volo = tiro && b ? distanza(e, b) / VELOCITA_TIRO : 0;
     e.g!.invulnerabileFinoA = 0;                                       // chi attacca rinuncia alla protezione del ritorno
-    const g = inizia(e, l, 'base', 'attacca', t, t, intervallo), nome = `base${colpo + 1}`;
+    const g = inizia(e, l, 'base', 'attacca', t, t, intervallo), nome = `base${colpo + 1}`, mostra = tiro ? COLPO_DA_LONTANO[e.g!.stato.via ?? ''] ?? nome : nome;
     if (!tiro && b) { const manca = distanza(e, b) - b.raggio - portata * 0.7; if (manca > 0.05) { const metri = Math.min(PASSO_AVANTI, manca); spinta(l, e.dir, metri, Math.max(VELOCITA_PASSO, metri / t)); } }
-    m.manda({ t: 'mossa', chi: e.id, mossa: nome, dir: e.dir, durata: intervallo, impatti: [t + volo], ...(b && { bersaglio: b.id }) }, { vicino: e });
+    m.manda({ t: 'mossa', chi: e.id, mossa: mostra, dir: e.dir, durata: intervallo, impatti: [t + volo], ...(b && { bersaglio: b.id }) }, { vicino: e });
     poi(e, l, g, t, () => {
       const colpisci = (x: Entita, k: number) => {
         const fatto = s.infliggi(e, x, { coeff: COMBO[colpo]! * (arma.colpo ?? 1) * (k < PIENI ? 1 : OLTRE), tipo: 'normale', mossa: nome });

@@ -41,7 +41,7 @@ export const ABILITA: Record<string, Mossa> = {
 export const MEMORIA = 0.45;
 
 /** la mossa del corpo per un nome della simulazione */
-export const gesto = (id: string) => ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
+export const gesto = (id: string) => id === 'schegge_luce' ? 'attacco1' : ABILITA[id]?.id ?? id.replace(/^base/, 'attacco');
 
 export class Azioni {
   ora: Mossa | null = null; nome = ''; private da = 0; private combo = 0; private ultimo = -9; private memoria: { nome: string; t: number } | null = null; tenuto = false; colpiCombo = 3; /** secondi tra un colpo base e l'altro decisi dalla simulazione; 0 = quelli di prova */ intervallo = 0; private fatti = 0;

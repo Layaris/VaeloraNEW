@@ -110,3 +110,11 @@ Computer e telefono: dal villaggio alla Pietra Mistica tutto riuscito. La sola p
 
 ## Chiusura della pull request 2 (25/12, 17:10 UTC)
 Serie completa 1.308 su 1.308 alle 16:47 UTC; ripetuta alle 17:10 con gli ultimi lavori della A: 5 prove delle bancarelle fallite perché nell'Ora del Mercante la tassa è metà, ora partono da un'ora fissa e il file passa 19 su 19. Tipi e controlli puliti, versione finale costruita, interfaccia 192 su 192, accesso 100 su 100, giro giocato 56 su 56 sia al computer sia al telefono (prima degli ultimi commit della A). Resta per il giro dopo: predoni e bruti con il corpo nuovo (Esploratore 88 e Bruto 87 già approvati dal revisore, sul ramo locale `lavoro-mostri`), che nel gioco per ora hanno ancora l'aspetto di prima.
+
+## Giro dopo la pull request 2 (25/12, sera)
+- **Dalle istruzioni della parte A**: la Via della Luce manda l'evento `schegge_luce` col colpo base; il titolo della zona aspetta la fine del combattimento; Pescatore, Minatore, Gioielliere e Allevatrice aprono la loro finestra con un pulsante; carta nitida ingrandendo sul Borgo; armi di Eclissario e Sciamana in `docs/CONTRATTI.md`.
+- **Predoni e bruti: 16 specie con corpi, vestiti, volti e mani propri** (`predone`, `predone_b`, `predona`, `bruto`, `bruto_b`, `gobbo`, tre livelli di dettaglio). Passo, attacco, "colpito" e caduta nuovi, a catena. Sorgenti in `art/sorgenti/mostri/`. Voto del revisore: predoni 86, bruti 86, fluidità 86.
+- **Per la parte A**: tabella del "colpito" per specie e richiesta sui piedi in pendenza, in fondo a `docs/CONTRATTI.md`.
+- Serie completa: 1.345 su 1.345 (25/12, 23:10 UTC), dopo gli ultimi lavori della parte A. Nel browser tutte riuscite: interfaccia 192, zone 131, incarichi 251, carta 82, accesso 100, storia 216, nomi 54.
+- Restano piccoli: spada del Predone Cremisi troppo sottile di taglio, pose da fermi uguali per tutti, bordo della mantellina dell'Arciere da vicino.
+- Mancano ancora: il corpo del Re Sepolto, il mantello di Ramiro che si muove con la stoffa.
