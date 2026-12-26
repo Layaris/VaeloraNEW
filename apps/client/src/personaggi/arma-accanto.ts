@@ -1,0 +1,27 @@
+// L'arma di chi siede su un ceppo: le lame si piantano nella terra al suo fianco, l'arco sta ritto appoggiato al legno, ventaglio e campana posati a terra. È una copia che si vede solo da seduti.
+import * as THREE from 'three';
+
+/** a destra di chi siede, metri: di fianco e avanti */ const POSTO = { x: -0.56, z: -0.04 };
+/** quanto affonda la punta, in parte della lama; quanto pende verso fuori, radianti */ const AFFONDA = 0.13, PENDE = 0.16;
+const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4(), scatola = new THREE.Box3(), pezzo = new THREE.Box3();
+
+/** gli spigoli del ferro nel suo spazio, senza contare dove sta adesso */
+function misura(o: THREE.Object3D) { o.updateMatrixWorld(true); const via = o.matrixWorld.clone().invert(); scatola.makeEmpty(); o.traverse((n) => { const g = (n as THREE.Mesh).geometry; if (!(n as THREE.Mesh).isMesh || !g) return; g.boundingBox ?? g.computeBoundingBox(); scatola.union(pezzo.copy(g.boundingBox!).applyMatrix4(m.multiplyMatrices(via, n.matrixWorld))); }); return scatola; }
+/** gira `o` in modo che il suo asse `da` diventi `verso` */
+const volta = (o: THREE.Object3D, da: THREE.Vector3, verso: THREE.Vector3) => o.quaternion.copy(q.setFromUnitVectors(da.normalize(), verso.normalize()));
+
+export function armaAccanto(ferro: THREE.Object3D, che: 'lama' | 'arco' | 'piatta', coppia: boolean): THREE.Group {
+  const g = new THREE.Group(); g.name = 'arma_accanto'; g.position.set(POSTO.x, 0, POSTO.z);
+  for (let k = 0; k < (coppia ? 2 : 1); k++) {
+    const o = ferro.clone(); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.setScalar(1); const s = misura(o), lati = s.getSize(new THREE.Vector3()), base = o.getObjectByName('base_lama'), punta = o.getObjectByName('punta_lama'), dove = new THREE.Group();
+    if (base && punta && che === 'lama' && a.setFromMatrixPosition(punta.matrixWorld).distanceTo(b.setFromMatrixPosition(base.matrixWorld)) > 0.16) {
+      const lunga = a.distanceTo(b), p = a.clone(); volta(o, c.subVectors(a, b).clone(), new THREE.Vector3(k ? -0.10 : PENDE, -1, k ? 0.16 : 0.05)); o.position.copy(p.applyQuaternion(o.quaternion)).negate(); dove.position.set(k * 0.13, -AFFONDA * lunga, k * 0.10); dove.rotation.y = 0.5 + k * 0.7;
+    } else if (che === 'arco') {      // ritto sul puntale basso, la cima appoggiata verso chi siede
+      const asse = lati.y >= lati.x && lati.y >= lati.z ? new THREE.Vector3(0, 1, 0) : lati.x >= lati.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), centro = s.getCenter(new THREE.Vector3()), mezza = Math.max(lati.x, lati.y, lati.z) / 2; volta(o, asse, new THREE.Vector3(0.20, 1, -0.10)); o.position.copy(centro.applyQuaternion(o.quaternion)).negate(); dove.position.set(-0.02, mezza * 0.975, -0.02); dove.rotation.y = 0;
+    } else {      // piatto a terra: il lato più sottile guarda in su
+      const asse = lati.y <= lati.x && lati.y <= lati.z ? new THREE.Vector3(0, 1, 0) : lati.x <= lati.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1), centro = s.getCenter(new THREE.Vector3()); volta(o, asse, new THREE.Vector3(0.05, 1, 0.04)); o.position.copy(centro.applyQuaternion(o.quaternion)).negate(); dove.position.set(-0.10, Math.min(lati.x, lati.y, lati.z) / 2 + 0.012, 0.16);
+    }
+    dove.add(o); g.add(dove);
+  }
+  g.traverse((n) => { n.castShadow = true; }); return g;
+}
