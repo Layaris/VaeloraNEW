@@ -339,3 +339,4 @@ Formato da usare:
 ## Schermata attorno al fuoco, 26/12 (parte B, terzo giro)
 - Il fumo e il fuoco non devono passare davanti al viso di chi si sceglie.
 - Il peso va misurato anche entrando in rete, non solo nel gioco locale.
+- Lo stendardo aveva il palo davanti all'emblema: stemmi e scritte si controllano dal punto esatto in cui guarda il giocatore.
