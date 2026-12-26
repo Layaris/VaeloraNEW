@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Impasto, rad, S, type Tono, type V3 } from './impasto.ts';
 
-const SU = new THREE.Vector3(0, 1, 0), PIETRA = S('pietra'), STOFFA = S('stoffe'), INTONACO = S('intonaco'), FERRO = S('dettagli'), SASSO = S('sasso');
+const SU = new THREE.Vector3(0, 1, 0), PIETRA = S('pietra'), STOFFA = S('intonaco'), INTONACO = S('intonaco'), FERRO = S('dettagli'), SASSO = S('sasso');
 /** posto, giro in gradi attorno a y, misura */
 export const posa = (x: number, y: number, z: number, giro = 0, s = 1, sy = s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(SU, giro * rad), new THREE.Vector3(s, sy, s));
 /** pezzo dentro un altro: posto, giri in gradi (x, y, z), misure */
