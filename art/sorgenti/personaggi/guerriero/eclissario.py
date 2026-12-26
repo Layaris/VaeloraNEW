@@ -15,7 +15,7 @@ RITMI = dict(attacco1=(.48, .40), attacco2=(.48, .40), attacco3=(.58, .40), atta
 CODA = .42
 GO = dict(gor=(-.75, .45, -.45), gol=(.80, .30, -.50))
 # lb è la parte del mignolo: (1, 0, 0) = palmo avanti, (-1, 0, 0) = palmo in su, (0, 0, -1) = mano di taglio
-FERMO = dict(bac=(-.030, .010, -.030), bacr=(-2, 3, -10), tes=(3, 1, 9), pugno=.6, **posa(pet=(-4, -2, -14), r=(-.50, -.16, -.86, .92), rb=(-.10, -1, -.22), rk=.45, l=(.34, -.24, -.92, .90), lb=(-.60, -.4, -.5)), gor=(-.55, .85, -.10), gol=(.75, .60, -.30))
+FERMO = dict(bac=(-.030, .010, -.030), bacr=(-2, 3, -10), tes=(3, 1, 9), pugno=.6, **posa(pet=(-4, -2, -14), r=(-.30, -.10, -.95, .955), rb=(-.10, -1, -.22), rk=.45, l=(.17, -.13, -.98, .960), lb=(.10, -.25, -1)), gor=(-.35, 1, 0), gol=(.32, 1, -.05))
 PF = dict(l=(.190, -.060, 20), r=(-.180, .060, -36))
 GUARDIA = dict(bac=(-.01, .020, -.135), bacr=(5, 0, -34), tes=(2, 0, 4), pugno=.35, tr=8, tl=0, **posa(pet=(7, 0, -50), r=(-.66, .50, -.56, .97), rb=(-.30, -.30, .60), rk=.70, l=(.30, -.88, -.34, .92), lb=(.80, .0, -.55)), gor=(-.6, .3, .7), gol=(.80, .30, -.50))
 PG = dict(l=(.13, -.33, 2), r=(-.15, .27, -54))
@@ -27,7 +27,7 @@ def riposo(p, u, t):
     w = 2 * math.pi * u; s = math.sin(2 * w); e = math.sin(2 * w - .9); f = float(liscio(.36, .50, u) * (1 - liscio(.66, .80, u))); g = float(liscio(.40, .52, u) * (1 - liscio(.64, .78, u)))
     p['bac'] = p['bac'] + V(.010 * math.sin(w) + .030 * f, .004 * math.sin(w + 1.1), .003 * s); p['bacr'] = p['bacr'] + V(0, .6 * math.sin(w) - 3 * f, 1.0 * math.sin(w + .5) + 3 * f)
     p['pet'] = p['pet'] + V(-1.4 * s, -.4 * math.sin(w + .4) + 2 * g, 1.0 * math.sin(w + .9) + 6 * g); p['tes'] = p['tes'] + V(.6 * e + 12 * g, .5 * math.sin(w + 2) + 3 * g, 1.8 * math.sin(w + 2.2) + 11 * g); p['sr'] = p['sr'] + V(1.8 * e, 0); p['sl'] = p['sl'] + V(1.8 * e, 0)
-    p['ml'] = p['ml'] + V(.03 * g + .003 * e, -.075 * g, .250 * g + .006 * e); p['lamas'] = norm(p['lamas'] + V(-.4 * g, .0, .3 * g)); p['md'] = p['md'] + V(.004 * e, .004 * math.sin(w), .005 * e); p['lama'] = norm(p['lama'] + V(.03 * math.sin(w + 1), 0, .03 * math.sin(w + 2)))
+    p['ml'] = p['ml'] + V(.03 * g + .003 * e, -.075 * g, .250 * g + .006 * e); p['lamas'] = norm(p['lamas'] * (1 - g) + V(-.80, -.35, -.10) * g); p['gol'] = p['gol'] + V(.45 * g, -.40 * g, -.25 * g); p['md'] = p['md'] + V(.004 * e, .004 * math.sin(w), .005 * e); p['lama'] = norm(p['lama'] + V(.03 * math.sin(w + 1), 0, .03 * math.sin(w + 2)))
 def allerta(p, u, t):
     """Guardia: ondeggia lento come un serpente, la mano ad artiglio segue il nemico, la punta della spada disegna un piccolo cerchio."""
     w = 2 * math.pi * u; a = math.sin(w); b = math.sin(2 * w); c = math.sin(2 * w + .8)
