@@ -349,3 +349,6 @@ Formato da usare:
 - 2026-12-26. [EF] Fiamma Pallida copriva mezzo schermo e le frecce vicine erano enormi → **quello che passa a meno di quattro metri dalla telecamera si fa trasparente** (già nei due disegni comuni, `particelle.ts` e `ninja-forme.ts`).
 - 2026-12-26. [EF] Vicino ai predoni col fuoco il gioco si fermava: si cercava di accendere al colpo un materiale di luce pura → **ogni specie si carica almeno una volta con `luogo=` prima di dire che va; un errore all'avvio non si scambia per lentezza.**
 - 2026-12-26. [ME] Nei video di caccia si vedevano solo tre abilità su undici → **per giudicare le abilità si gira con `copione=caccia&pronte=1&lato=0.9`: tutte in fila, di tre quarti, con nemici che non muoiono.**
+- Un movimento nuovo si confronta col vecchio negli stessi istanti e in piccolo (150 pixel): se la differenza va cercata, è bocciato (26/12/2026).
+- Un quadrupede abbattuto cade sul fianco, con la testa per ultima, mai sdraiato sulla pancia. Prima di approvare una posa a terra si guarda l'ombra: se c'è luce sotto la pancia, il corpo è appeso alle zampe (26/12/2026).
+- Il fermo di una bestia dura almeno 8 secondi con due gesti diversi; in un colpo ricevuto le parti del corpo reagiscono in istanti diversi (da 0,07 a 0,16 s). Dopo ogni ritocco: `appoggi.mjs` (26/12/2026).

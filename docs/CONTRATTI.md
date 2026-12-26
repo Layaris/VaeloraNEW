@@ -424,3 +424,12 @@ Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi
 ## Dal terzo giro della parte B (26/12): scelta dei personaggi attorno al fuoco
 - `Motore.prepara` e `Motore.disegna` accettano scena e camera, facoltative. In `main.ts` i `Corpi` nascono prima del mondo. L'elenco del conto manda in più `aspetto`, `coperto` e `fama`: client e server si pubblicano insieme.
 - **Richieste alla parte A**: (1) `personaggi/vesti.ts`, `caricaPesante(vicino)`: poter chiedere dopo la forma fine dell'armatura, così al fuoco si scaricano solo le forme leggere (circa 6 MB in meno). (2) `Personaggio.cambia()`: quando arriva l'arma il corpo seduto si rialza. (3) Una posa seduta su un ceppo, con l'arma appoggiata accanto.
+
+### Bestie: movimenti nuovi e richieste alla parte A (B, 26/12/2026)
+`art/sorgenti/mostri/moto_bestie.py` (passo, colpito, basi), `azioni_bestie.py` (fermo, corsa, attacchi, cadute, versi) e `mosse.py`/`mosse.mjs` (ricuociono solo le mosse) sono della parte B. In `movimento.py` c'è una sola aggiunta: `m.SK = s`. La correzione a `varianti.py` riga 83 (`& ~np.asarray(s.capo)`) va tenuta in ogni copia. Durate e istanti di colpo come prima, tranne il fermo (8-9 s) e il passo del lupo (0,76 s, stessa velocità).
+Richieste, tutte in file vostri (`creatura.ts`, `reazione.ts`), che noi non tocchiamo:
+1. **Secondo fermo**: oggi lo usano solo i famigli. Per i mostri farlo partire ogni 14-30 s quando sono fermi, senza che `stato('fermo')` lo interrompa.
+2. **Verso**: è tagliato a 2,8 s ma nel lupo dura 3,3 e nell'orso 3,4. Usare la durata della clip.
+3. **Passo e corsa**: velocità della clip = velocità vera / (`velocitaPasso` o `velocitaCorsa` × scala), così le zampe non scivolano.
+4. **Balzo**: allineare l'impatto a `extras.colpo`.
+5. **`reazione.ts`**: un limite alla somma all'indietro di collo e testa con le abilità frontali.
