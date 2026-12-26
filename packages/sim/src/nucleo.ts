@@ -23,6 +23,7 @@ export interface Entita {
   aspetto?: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number };
   /** un soldato che aiuta questo giocatore: colpisce i mostri, nessuno lo colpisce */ alleato?: IdEntita; /** il titolo di una missione che ha scelto di portare */ titolo?: string; /** la Compagnia: la decide il server (sociale/compagnia.ts), qui serve a mostrarla e a non colpirsi */ compagnia?: SegnoCompagnia;
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
+  /** nel campo delle Tre Torri: 0 o 1. Conta solo questa per dire chi è nemico (guerra/index.ts) */ squadra?: 0 | 1;
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };
   /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita, /** com'è il colpo: chi conta i colpi non conta veleni e bruciature */ tipo?: Colpo['tipo']) => number;
@@ -227,7 +228,13 @@ export interface SistemaCripta extends Sistema {
   /** il Re è sceso sotto una delle sue soglie: 0 e 1 = servi, 2 = furia */ soglia(e: Entita, quale: number, b: Entita): void;
   rientra(e: Entita): void;
 }
-export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta }
+/** la guerra delle Tre Torri: nella valle l'iscrizione, nel campo la battaglia */
+export interface SistemaGuerra extends Sistema {
+  arriva(s: Salvataggio): Salvataggio; rientra(e: Entita): void;
+  /** nel campo nessuno si può colpire: non è ancora cominciata, o è finita */ ferma: boolean;
+  /** SOLO per provarla da soli: apre l'iscrizione adesso, comincia tra tanti secondi, basta un giocatore. Il server non la chiama mai */ prova?(o: { iscrizione: number; attesa: number }): void;
+}
+export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta; guerra?: SistemaGuerra }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

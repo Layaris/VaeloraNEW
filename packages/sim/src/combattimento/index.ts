@@ -54,6 +54,7 @@ export function creaCombattimento(m: Mondo): SistemaCombattimento {
   function nemici(a: Entita, b: Entita): boolean {
     if (a === b || a.morto || b.morto) return false; if (a.sfida && a.m) return inSfida(a, b); /* l'Ombra non tocca nessun altro */ if (a.alleato !== undefined) return b.tipo === 'mostro' || b.tipo === 'pietra';
     const ga = a.tipo === 'giocatore', gb = b.tipo === 'giocatore';
+    if (ga && gb && a.squadra !== undefined) return b.squadra !== undefined && a.squadra !== b.squadra && !m.s.guerra!.ferma && !sicuro(a) && !sicuro(b);   // Tre Torri: solo l'altra squadra, con qualunque modalità
     if (ga && gb) return !sicuro(a) && !sicuro(b) && (duelli.contro(a, b) || (!duelli.inDuello(a) && !duelli.inDuello(b) && !inPrato(a) && !inPrato(b) && fama.possoColpire(a, b)));
     if (ga) return (b.tipo === 'mostro' || b.tipo === 'pietra') && (!sicuro(a) || inSfida(a, b));      // dal villaggio non si tira a chi non può rispondere
     return gb && (a.tipo === 'mostro' || a.tipo === 'pietra');

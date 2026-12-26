@@ -18,7 +18,8 @@ const SALVA_OGNI_MS = 5_000, DOPO_UN_GESTO_MS = 400;
 const qui = self as unknown as { postMessage(m: unknown): void; onmessage: ((e: MessageEvent<VersoWorker>) => void) | null };
 const scrivi = (m: DalWorker) => qui.postMessage(m);
 const orologio = () => performance.now();
-let sim: Simulazione | null = null, io: IdEntita | null = null, chiave = '', opz = { daZero: false, salva: true };
+let sim: Simulazione | null = null, io: IdEntita | null = null, chiave = '', opz: { daZero: boolean; salva: boolean; guerra?: number } = { daZero: false, salva: true };
+/** solo nella prova delle Tre Torri (locale.ts, `guerra`) */ let finta: typeof import('./guerra/prova.ts') | null = null, pensa: (() => void) | null = null;
 let prossimo = 0, salvatoA = 0, entro = Infinity, guarda = creaGuardiano(), rotta = '';
 let fila: Promise<unknown> = Promise.resolve();
 /** la Cripta e la valle sono due simulazioni: qui ce n'è una accesa per volta. chi: con che cosa si è entrati; verso: dove la simulazione lo ha mandato */
@@ -47,13 +48,13 @@ function accendi(idMappa: string, seme: number) {
 /** da una zona all'altra, senza passare dal cassetto: quello che si ha in mano arriva di là così com'è */
 function passa() {
   const dove = verso!.split('/')[0]!; verso = null; if (!sim || io === null || !chi) return;
-  consegna(); const s = sim.esci(io); io = accendi(dove, crypto.getRandomValues(new Uint32Array(1))[0]!).entra(chi, s ?? undefined); prossimo = orologio(); guarda = creaGuardiano(); consegna(); salva();
+  consegna(); const s = sim.esci(io); io = accendi(dove, crypto.getRandomValues(new Uint32Array(1))[0]!).entra(chi, s ?? undefined); pensa = finta?.provaGuerra(sim, io, opz.guerra!) ?? null; prossimo = orologio(); guarda = creaGuardiano(); consegna(); salva();
 }
 function giro() {
   if (!sim) return;
   const ora = orologio();
   if (ora - prossimo > RECUPERO * PASSO_MS) prossimo = ora;
-  for (; prossimo <= ora; prossimo += PASSO_MS) try { sim.passo(); } catch (e) { guasto(e); }
+  for (; prossimo <= ora; prossimo += PASSO_MS) try { pensa?.(); sim.passo(); } catch (e) { guasto(e); }
   if (verso) try { passa(); } catch (e) { guasto(e); }
   consegna();
   if (ora - salvatoA > SALVA_OGNI_MS || ora > entro) salva();
@@ -69,7 +70,8 @@ async function entra(c: Extract<Comando, { t: 'entra' }>) {
   else if (opz.salva) salvato = await deposito.leggi(chiave).catch((e) => { guasto(e); return undefined; });
   guarda = creaGuardiano(); salvatoA = orologio();
   if (sim.mondo.mappa.id !== casa) accendi(casa, crypto.getRandomValues(new Uint32Array(1))[0]!);   // si era nella Cripta con un altro personaggio
-  chi = c; verso = null; io = sim.entra(c, salvato);
+  if (opz.guerra) { finta ??= await import('./guerra/prova.ts'); salvato = finta.salvatoDiProva(c); }
+  chi = c; verso = null; io = sim.entra(c, salvato); pensa = finta?.provaGuerra(sim, io, opz.guerra!) ?? null;
   consegna();
 }
 let ingresso: Promise<void> = Promise.resolve();

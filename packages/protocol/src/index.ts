@@ -137,6 +137,8 @@ export type Comando =
   | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
   /** la Cripta di Lumeria (docs/09). guarda: chi può entrare (davanti alla porta). apri: il capo spende un Sigillo ed entrano i suoi. rientra: chi era caduto dalla linea o era uscito. esci: si torna alla porta. premio: `scelta` = quale dei tre rari del forziere */
   | { t: 'cripta'; op: string; azione: 'guarda' | 'apri' | 'rientra' | 'esci' | 'premio'; scelta?: number }
+  /** la guerra delle Tre Torri tra due squadre (docs/11.4). guarda: com'è l'iscrizione. partecipa / ritira: mi iscrivo, ci ripenso. entra: è già cominciata, o ero uscito. esci: torno dov'ero. fiaccola: la prendo dal braciere del mio campo */
+  | { t: 'guerra'; op: string; azione: 'guarda' | 'partecipa' | 'ritira' | 'entra' | 'esci' | 'fiaccola' }
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura' | /** docs/11.6: Anello del Giuramento e Mantello del Viandante Senza Nome. Niente statistiche, non si potenziano */ 'anello' | 'mantello';
@@ -190,6 +192,7 @@ export interface SchedaEntita {
   ostile?: boolean;
   /** solo giocatori: titolo della Fama da -4 a 4 (0 o assente = Cittadino) e modalità libera accesa */
   fama?: number; libera?: boolean; /** porta il Mantello del Viandante Senza Nome: il titolo non si scrive. `fama` dice solo se chiunque lo può colpire: -1 sì, assente no */ coperto?: boolean;
+  /** solo nel campo delle Tre Torri: la sua squadra */ squadra?: Squadra;
   /** solo giocatori, quando è in sella: stadio della cavalcatura (1 Puledro, 2 Da viaggio, 3 Da guerra). Il regno dice se è un cavallo o un cervo */ sella?: number;
   /** solo giocatori: sta seduto a terra (docs/16.1) */ seduto?: boolean;
   /** solo giocatori: il titolo di una missione che ha scelto di portare (testi: titolo.<id>) */ titolo?: string;
@@ -265,8 +268,26 @@ export type Evento =
   | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
   /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
   | { t: 'cripta'; porta?: PortaCripta; stato?: StatoCripta; premio?: PremioCripta | null }
+  /** la guerra delle Tre Torri. invito: nella valle, quando cambia l'iscrizione. stato: nel campo, una volta al secondo se è cambiato qualcosa. tua: la mia squadra. fatto: è appena successo. classifica: alla fine */
+  | { t: 'guerra'; invito?: InvitoGuerra; stato?: StatoGuerra; tua?: Squadra; fatto?: FattoGuerra; classifica?: ClassificaGuerra }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
+
+/** 0 = Falchi, 1 = Orsi (dati/guerra.json) */ export type Squadra = 0 | 1;
+/** nella valle. inizio, chiude: ora del server. fase: niente = non è l'ora (prossima: secondi che mancano all'iscrizione; assente = da soli non c'è), aperta = ci si iscrive, chiusa = stanno combattendo. motivo: perché non posso (errore.<motivo>) */
+export interface InvitoGuerra { fase: 'niente' | 'aperta' | 'chiusa'; prossima?: number; inizio?: number; chiude?: number; iscritti: number; minimo: number; iscritto: boolean; puo: boolean; motivo?: string; /** posso entrare adesso: ho già una squadra, o c'è ancora posto */ entra?: boolean }
+/** di: di chi è. v: da -1 (tutta degli Orsi) a 1 (tutta dei Falchi). n: quanti ce ne sono nel cerchio */
+export interface TorreGuerra { di: Squadra | null; v: number; n: [number, number] }
+/** nel campo. Le ore sono del server */
+export interface StatoGuerra {
+  fase: 'attesa' | 'battaglia' | 'fine'; inizio: number; fine: number; /** quando si torna tutti dov'eravamo */ chiude: number;
+  punti: [number, number]; torri: TorreGuerra[]; presenti: [number, number]; /** quando si rialzano i caduti di ogni squadra */ rientro: [number, number];
+  /** il braciere di ogni campo: accesa = si può prendere, chi = chi la sta portando */ fiaccole: { accesa: boolean; chi?: IdEntita }[];
+  pietra?: { id: IdEntita; torre: number; x: number; z: number }; /** la squadra con meno gente è più forte: quanto (0,15 = 15%) */ aiuto?: { squadra: Squadra; quanto: number }; /** i Razziatori vanno a questa torre */ razziatori?: number;
+}
+export type FattoGuerra = { cosa: 'presa' | 'persa'; torre: number; squadra: Squadra } | { cosa: 'pietra' | 'fiaccola'; squadra: Squadra; torre: number; nome?: string } | { cosa: 'arriva_pietra' | 'razziatori'; torre: number } | { cosa: 'comincia' | 'finita' };
+export interface RigaGuerra { nome: string; livello: number; classe: Classe; squadra: Squadra; battuti: number; cadute: number; torri: number; fiaccole: number; pietre: number; punti: number }
+export interface ClassificaGuerra { punti: [number, number]; torri: [number, number]; /** null = pari */ vince: Squadra | null; righe: RigaGuerra[]; /** la mia riga e il mio posto tra tutti */ mia?: RigaGuerra; posto?: number; su: number }
 
 /** Davanti alla porta della Cripta: chi c'è e se si può entrare. motivo: chiave dei testi (errore.<motivo>) */
 export interface PortaCripta { chi: { nome: string; livello: number; classe: Classe; pronto: boolean; motivo?: string }[]; capo: boolean; sigilli: number; puo: boolean; motivo?: string; /** ci si può tornare senza Sigillo: a che sala si era (0, 1, 2) e per quanti secondi ancora */ rientro?: { sala: number; resta: number } }

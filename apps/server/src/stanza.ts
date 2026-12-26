@@ -3,7 +3,7 @@ import { PASSO, type Comando, type MappaSim, type SchedaEntita } from '@vaelora/
 import { caricaMappa, istanza } from '@vaelora/mappe';
 import { DATI } from '@vaelora/shared';
 import { copri, offende } from '@vaelora/shared/src/parole.ts';
-import { bigliettoDi, creaSimulazione, fuoriDa, type Entita, type IdEntita, puoEntrare, type Simulazione } from '@vaelora/sim';
+import { ammesso, creaSimulazione, type Entita, type IdEntita, ritornoDa, type Simulazione } from '@vaelora/sim';
 import { BATTE_OGNI_MS, creaAltrove, type OpzioniAltrove } from './altrove.ts';
 import { creaBancarelle, type Cliente, type Foglio } from './bancarelle.ts';
 import { creaCompagnieZona, type Socio } from './compagnie-zona.ts';
@@ -60,7 +60,7 @@ export interface OpzioniStanza {
 const sembraIngresso = (b: ArrayBuffer) => new Uint8Array(b)[0] === 0 && new TextDecoder().decode(b).includes('"entra"');
 
 export function creaStanza(opz: OpzioniStanza) {
-  const adesso = opz.adesso ?? Date.now, numero = opz.nome.split('/')[1] ?? '1', /** una zona per un gruppo solo */ propria = istanza(opz.mappa);
+  const adesso = opz.adesso ?? Date.now, numero = opz.nome.split('/')[1] ?? '1', /** una zona per un gruppo solo, o per una guerra */ propria = istanza(opz.mappa);
   const linee = new Map<Filo, Linea>(), presenze = new Map<string, Presenza>(), turni = new Map<string, Promise<void>>();
   /** sessioni chieste al conto e non ancora nel mondo: se intanto il personaggio passa a un altro canale, qui non deve più nascere */
   const inArrivo = new Map<string, { annullata: boolean }>();
@@ -238,8 +238,8 @@ export function creaStanza(opz: OpzioniStanza) {
       try {
         const r = await opz.conto(conto).prendi({ zona: opz.nome, sessione, chiave, regno: c.regno, auto: l.auto, impronta: segno });
         if (!r.ok) return r.dove ? rimanda(l, r.motivo, r.dove) : rifiuta(l, CHIUSURA.rifiutato, r.motivo);
-        // Nella Cripta entra solo chi ha il suo biglietto, ancora valido: si guarda prima di accenderla. Agli altri si dice dove tornare
-        if (propria && !puoEntrare(r.scheda?.salvato, numero, Date.now() / 1000)) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); const fuori = fuoriDa(bigliettoDi(r.scheda?.salvato)); return rimanda(l, 'cripta', fuori.includes('/') ? fuori : fuori + '/1'); }
+        // Nella Cripta e alle Tre Torri entra solo chi ha il suo biglietto, ancora valido: si guarda prima di accenderla. Agli altri si dice dove tornare
+        if (propria && !ammesso(opz.mappa, r.scheda?.salvato, numero, Date.now() / 1000)) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); const fuori = ritornoDa(opz.mappa, r.scheda?.salvato); return rimanda(l, 'cripta', fuori.includes('/') ? fuori : fuori + '/1'); }
         const lontana = await banchi.chiedi(c.nome, r.scheda);
         if (arrivo.annullata) return rifiuta(l, CHIUSURA.altrove, 'altrove');                     // un altro canale l'ha già preso
         if (!l.aperta) { await opz.conto(conto).salva(sessione, chiave, r.scheda ? JSON.stringify(r.scheda) : '', true); return; }
