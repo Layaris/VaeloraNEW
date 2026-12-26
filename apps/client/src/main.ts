@@ -56,16 +56,17 @@ async function avvia() {
   const motore = new Motore(document.querySelector('#scena')!, qualita); const { scena, camera, renderer } = motore; const livello = LIVELLI[qualita];
   let corpiQui: Corpi | null = null, ecco: (c: Corpi) => void = () => {}; const corpiPronti = new Promise<Corpi>((f) => { ecco = f; });
   // in rete si entra dal proprio conto mentre il mondo si carica; con ?nome= si salta (prove)
-  const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito, specchio: async (quadro) => (await import('./gioco/specchio.ts')).creaSpecchio(quadro, await corpiPronti), corpoPronto: (c, s) => !!corpiQui?.suo(c, s) })) : null;
+  const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito, specchio: async (quadro) => (await import('./gioco/specchio.ts')).creaSpecchio(quadro, await corpiPronti), corpoPronto: (c, s) => !!corpiQui?.suo(c, s), fuoco: parametri.get('fuoco') === '0' ? undefined : async (segna, lento) => (await import('./gioco/al-fuoco.ts')).creaAlFuoco({ motore, corpi: await corpiPronti, segna, lento: parametri.has('fuoco') ? undefined : lento }) })) : null;
   preparaCaricatore(renderer, livello.anisotropia); avanza(0.05);
   const mappa = caricaMappa('valle_lumeria');
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
+  // un corpo per classe: si scarica quando serve, e chi non ha ancora il suo usa quello del Guerriero. Prima del mondo: chi sceglie il personaggio al fuoco non aspetta la valle
+  const corpi = new Corpi(mPers, qualita !== 'bassa'); corpiQui = corpi; ecco(corpi);
   let mondo: ReturnType<typeof mondoProvvisorio>; let eroe: any;
   try { mondo = mMondo ? await mMondo.creaMondo(scena, { qualita, renderer, avanzamento: (f: number) => avanza(0.05 + f * 0.6), da: (([x, z]) => ({ x, z }))((new URLSearchParams(location.search).get('pos') ?? `${DATI_LUMERIA.nascita.x},${DATI_LUMERIA.nascita.z}`).split(',').map(Number)) }) : mondoProvvisorio(scena, mappa); }
   catch (e) { console.error('mondo', e); mondo = mondoProvvisorio(scena, mappa); }
-  // un corpo per classe: si scarica quando serve, e chi non ha ancora il suo usa quello del Guerriero
-  const corpi = new Corpi(mPers, qualita !== 'bassa'), crea = (classe?: string, corpo?: string, viso?: Fattezze) => (corpi.pronto(classe, corpo, viso) ?? new PersonaggioProvvisorio()) as any; corpiQui = corpi; ecco(corpi); /** ?viso=volto,capelli,tinta,pelle */ const visoDiProva = parametri.get('viso')?.split(',').map(Number); let mio: { classe: string; corpo: string; fattezze?: Fattezze } = { classe: parametri.get('classe') ?? 'guerriero', corpo: parametri.get('corpo') ?? 'm', ...(visoDiProva && { fattezze: { volto: visoDiProva[0], capelli: visoDiProva[1], tinta: visoDiProva[2], pelle: visoDiProva[3] } }) };
+  const crea = (classe?: string, corpo?: string, viso?: Fattezze) => (corpi.pronto(classe, corpo, viso) ?? new PersonaggioProvvisorio()) as any; /** ?viso=volto,capelli,tinta,pelle */ const visoDiProva = parametri.get('viso')?.split(',').map(Number); let mio: { classe: string; corpo: string; fattezze?: Fattezze } = { classe: parametri.get('classe') ?? 'guerriero', corpo: parametri.get('corpo') ?? 'm', ...(visoDiProva && { fattezze: { volto: visoDiProva[0], capelli: visoDiProva[1], tinta: visoDiProva[2], pelle: visoDiProva[3] } }) };
   await corpi.carica(mio.classe, mio.corpo);
   let paesani: any = null; try { paesani = await (await parti['./personaggi/paesani.ts']?.() as any)?.creaPaesani(scena, { qualita }); } catch (e) { console.error('paesani', e); }
   for (const o of scena.children) if (o.name.startsWith('paesano_')) rendiPigro(o, ['pelvis', 'spine_02', 'spine_03', 'head', 'upperarm_r', 'hand_l', 'palpebra_l', 'occhio_l']);

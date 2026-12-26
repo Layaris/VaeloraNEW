@@ -183,6 +183,13 @@ test("l'elenco dei personaggi dice dove si è fermato ognuno e quando", async ()
   const prima = p.visto; tra(2 * GIORNO); expect((await uno()).visto).toBe(prima); await dentro(z, 'Aria', g); expect((await uno()).visto).toBeGreaterThan(prima + GIORNO);
 }, 30_000);
 
+test("l'elenco dei personaggi dice anche che cosa ha addosso ognuno e il grado della sua Fama", async () => {
+  const r = regno(), z = r.zona(), g = await r.ospite(), a = await dentro(z, 'Aria', g), uno = async () => (await r.chiama('conto', {}, g)).personaggi[0] as { aspetto: { arma?: string; armatura?: string; piuArma: number; piuArmatura: number }; fama: number; coperto?: boolean };
+  a.cade(CHIUSURA.esco); await respira(500); const nata = await uno(); expect(nata.fama).toBe(0); expect(nata.coperto).toBeUndefined(); expect(nata.aspetto).toMatchObject({ piuArma: 0, piuArmatura: 0 });
+  const q = r.conto(g) as unknown as { sql(t: string, ...v: string[]): { chiave: string; scheda: string }[] }, [riga] = q.sql('SELECT chiave, scheda FROM personaggio'), s = JSON.parse(riga!.scheda); Object.assign(s.salvato.stato, { fama: -5200 }); s.salvato.stato.indossato.arma = { ...s.salvato.stato.indossato.arma, uid: 'x1', id: 'spada_10', piu: 7 };
+  q.sql('UPDATE personaggio SET scheda = ? WHERE chiave = ?', JSON.stringify(s), riga!.chiave); const poi = await uno(); expect(poi.fama).toBe(-2); expect(poi.aspetto).toMatchObject({ arma: 'spada_10', piuArma: 7 });
+}, 30_000);
+
 test('il viso scelto alla nascita resta: lo vedono gli altri, il conto e chi rientra; dopo non si cambia più', async () => {
   const r = regno(), z = r.zona(), g = await r.ospite(), viso = { volto: 3, tinta: 4, pelle: 1 }, come = { t: 'entra', nome: 'Aria', classe: 'ninja', corpo: 'f', regno: 'solenne', gettone: g } as const, b = await dentro(z, 'Bice', await r.ospite());
   const visto = (l: ReturnType<typeof linea>) => l.eventi.flatMap((e) => (e.t === 'appare' && e.e.nome === 'Aria' ? [e.e.fattezze] : [])), a = linea(z);

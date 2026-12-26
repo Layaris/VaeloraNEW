@@ -80,8 +80,8 @@ export class Motore {
 
   private spedite = new WeakSet<THREE.Texture>();
   /** Programmi e texture di un oggetto pronti prima di disegnarlo, senza fermare il gioco. Il programma dipende da dove si disegna: si prepara per il quadro giusto, non per lo schermo. */
-  async prepara(cosa: THREE.Object3D = this.scena) {
-    const r = this.renderer, prima = r.getRenderTarget(); r.setRenderTarget(this.bersaglio); const pronto = r.compileAsync(cosa, this.camera, this.scena); r.setRenderTarget(prima); await pronto; if (cosa === this.scena) return;
+  async prepara(cosa: THREE.Object3D = this.scena, /** solo per una scena diversa dal mondo: la scelta dei personaggi */ scena = this.scena, camera = this.camera) {
+    const r = this.renderer, prima = r.getRenderTarget(); r.setRenderTarget(this.bersaglio); const pronto = r.compileAsync(cosa, camera, scena); r.setRenderTarget(prima); await pronto; if (cosa === this.scena) return;
     const nuove = new Set<THREE.Texture>(); cosa.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.MeshStandardMaterial & { /** trame lette da un materiale nostro (gioco/fusa.ts) */ immagini?: THREE.Texture[] }) | undefined; for (const t of [m?.map, m?.normalMap, m?.roughnessMap, m?.metalnessMap, m?.aoMap, m?.emissiveMap, ...(m?.immagini ?? [])]) if (t && !this.spedite.has(t)) nuove.add(t); });
     for (const t of nuove) { this.spedite.add(t); r.initTexture(t); await new Promise((f) => setTimeout(f, 8)); } // una alla volta: ognuna nel suo fotogramma
   }
@@ -90,10 +90,10 @@ export class Motore {
     this.quadro.material = mat; this.renderer.setRenderTarget(dove); this.renderer.render(this.quadro, this.camQ);
   }
 
-  disegna() {
+  disegna(scena = this.scena, camera = this.camera) {
     const r = this.renderer; r.info.reset();
-    if (!this.bersaglio) { r.toneMappingExposure = this.esposizione; r.setRenderTarget(null); r.render(this.scena, this.camera); return; }
-    r.setRenderTarget(this.bersaglio); r.render(this.scena, this.camera);
+    if (!this.bersaglio) { r.toneMappingExposure = this.esposizione; r.setRenderTarget(null); r.render(scena, camera); return; }
+    r.setRenderTarget(this.bersaglio); r.render(scena, camera);
     r.shadowMap.autoUpdate = false;
     let da = this.bersaglio;
     this.giu.forEach((g, i) => {
