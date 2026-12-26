@@ -6,7 +6,7 @@ import { creaTrasportoLocale } from '../../../packages/sim/src/locale.ts';
 import { creaTrasportoRete } from '../../../packages/sim/src/rete.ts';
 import { creaAudio } from '../src/audio/index.ts';
 import type { AzioneGioco } from '../src/contratti.ts';
-import { apriFila } from '../src/grafica/dopo.ts';
+import { apriFila, dopo } from '../src/grafica/dopo.ts';
 import { creaInterfaccia } from '../src/interfaccia/index.ts';
 
 const q = new URLSearchParams(location.search), mappa = caricaMappa('valle_lumeria'), rete = q.get('rete'), tocco = q.has('tocco') || matchMedia('(pointer: coarse)').matches;
@@ -73,6 +73,6 @@ function quadro(t: number) {
   audio.ambiente(borgo ? 'borgo' : 'valle'); audio.aggiorna(dt, { x: m.dx, y: 0, z: m.dz, dir: yaw }, inLotta);
   ui.aggiorna(dt, { sulloSchermo(id, alza) { const e = viste.get(id); if (!e) return null; const [x, y] = schermo(e.dx, e.dz); return x < 0 || y < 0 || x > w || y > h ? null : { x, y: y - alza * k * 0.6, distanza: dista(e) }; }, io: { x: m.dx, z: m.dz, dir: m.dir, dirCamera: yaw }, bersaglio, luogo: borgo ? 'Borgo di Lumeria' : 'Valle di Lumeria', canale: 'Canale 1' });
 }
-requestAnimationFrame(quadro); setTimeout(() => void apriFila(), 700); // come nel gioco: quello che può aspettare, dopo l'ingresso
+requestAnimationFrame(quadro); setTimeout(() => { dopo(async () => {}); /* aperta vuota, la fila non riparte più (dopo.ts): nel gioco vero c'è sempre qualcosa in coda, qui no */ void apriFila(); }, 700); // come nel gioco: quello che può aspettare, dopo l'ingresso
 // solo per guardare: chi prova passa da tasti e pulsanti
 Object.assign(window, { GUARDA: () => ({ io, x: me()?.x, z: me()?.z, stato: ui.stato, viste: [...viste.values()], pietre: [...pietre.values()], conteggio, bersaglio, audio: audio.misure(), quadri, dtMassimo }), META: () => meta, CHIUDI: () => filo.chiudi() });
