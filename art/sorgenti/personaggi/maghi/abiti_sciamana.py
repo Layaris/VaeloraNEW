@@ -67,4 +67,4 @@ def stola(c, pz):
     mantellina(c, pz, 'stola', 'falda_velo', 'falda_velo2', cima, 1.02, lambda u, v: interp(u, [0, .14, .30, .5, .70, .86, 1], [.98, .90, .42, .26, .42, .90, .98]) - v + .003, ur, svasa=.45, apre=.10, nu=33, nv=24, pieghe=(3., .012), dens=.9)
 def cuci(c, pz):
     torace(c, pz); braccia_(c, pz); gambe_(c, pz); vita(c, pz); gonne(c, pz); nastri(c, pz); ornamenti(c, pz); stola(c, pz)
-    pz[:] = [p for p in pz if not p.nome.startswith('calzone')]      # sotto la gonna chiusa non si vedono: non devono bucarla
+    pz[:] = [p for p in pz if not p.nome.startswith('calzone')]      # sotto la gonna chiusa non si vedono: non devono bucarla. Le fasce si accorciano dopo, sul file finito: accorcia_fasce.mjs

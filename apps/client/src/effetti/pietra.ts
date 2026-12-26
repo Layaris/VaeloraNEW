@@ -17,13 +17,13 @@ const vene = { tempo: { value: 0 } };
 const V3 = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]), V4 = (a: readonly number[]) => new THREE.Vector4(a[0], a[1], a[2], a[3]);
 /** La materia delle Pietre: un programma solo per tutte le leggi, cambiano i numeri. */
 function materialePietra(l: Legge, tinta: THREE.Color) {
-  const u = { tinta: { value: tinta }, tinta2: { value: V3(l.tinta2 ?? l.tinta) }, carica: { value: 0 }, crepe: { value: 0 }, tempo: vene.tempo, uA: { value: V3(l.A) }, uB: { value: V3(l.B) }, uSup: { value: V4(l.sup) }, uSegni: { value: V4(l.segni) }, uPosa: { value: V4(l.posa ?? [0, 0, 0, 0]) }, uPori: { value: l.pori ?? 0 }, uCurva: { value: l.che === 'veleno' ? 1 : 0 }, uSegno: { value: new THREE.Vector3(...(l.segno ?? SEGNO[l.che]), l.radi ?? 0.42) } };
+  const u = { tinta: { value: tinta }, tinta2: { value: V3(l.tinta2 ?? l.tinta) }, carica: { value: 0 }, crepe: { value: 0 }, tempo: vene.tempo, uA: { value: V3(l.A) }, uB: { value: V3(l.B) }, uSup: { value: V4(l.sup) }, uSegni: { value: V4(l.segni) }, uPosa: { value: V4(l.posa ?? [0, 0, 0, 0]) }, uPori: { value: l.pori ?? 0 }, uGrande: { value: l.grandi ?? 0.58 }, uCurva: { value: l.che === 'veleno' ? 1 : 0 }, uSegno: { value: new THREE.Vector3(...(l.segno ?? SEGNO[l.che]), l.radi ?? 0.42) } };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dato; varying vec3 vL; varying vec3 vNL; varying vec4 vD;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position; vNL=normal; vD=dato;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vL; varying vec3 vNL; varying vec4 vD; uniform vec3 tinta,tinta2,uA,uB; uniform vec4 uSup,uSegni,uPosa; uniform vec3 uSegno; uniform float uCurva,uPori,carica,crepe,tempo;
+varying vec3 vL; varying vec3 vNL; varying vec4 vD; uniform vec3 tinta,tinta2,uA,uB; uniform vec4 uSup,uSegni,uPosa; uniform vec3 uSegno; uniform float uGrande, uCurva,uPori,carica,crepe,tempo;
 float hh(vec3 q){ return fract(sin(dot(q,vec3(12.98,78.23,37.7)))*43758.5); } const mat3 STO=mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60); float nn(vec3 q){ q=STO*q; vec3 i=floor(q),f=fract(q); f=f*f*(3.-2.*f); return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float vena(vec3 q){ float a=nn(q*1.5+nn(q*3.)*.8); return abs(a-.5); }
 // crepe a spigoli: rumore a tetraedri, le sue linee di livello sono rette spezzate e non vermi
@@ -38,7 +38,7 @@ float disegno(vec2 f,float k){ vec2 q=f-.5; float l=length(q);
  if(k<2.5){ float w=atan(q.y,q.x)/6.28318*8., g=abs(fract(w)-.5)*6.28318/8.*l; float corto=mod(floor(w),2.); return min(abs(l-.15),max(g*1.0,max(.22-l,l-(.40-.10*corto)))); }
  if(k<3.5){ vec2 b=q-vec2(.13,.07); float lb=length(b); return min(max(abs(l-.33),.24-lb),max(abs(lb-.255),l-.33)); }
  float t=clamp((q.y+.38)/.76,0.,1.), x=q.x-.10*sin(t*6.); return min(abs(abs(x)-.24*sin(3.1416*pow(t,.62))*(1.-.25*t))+step(1.,t)+step(t,0.),max(abs(q.x-.05*sin(t*8.)),abs(q.y+.16)-.13)); }
-vec2 rune(vec3 q,vec3 n){ vec2 p=(abs(n.x)>abs(n.z)?vec2(q.z,q.y):vec2(q.x+7.3,q.y))/.58; p.y+=.5*mod(floor(p.x),2.); vec2 i=floor(p), f=fract(p); if(hh(vec3(i,9.))<uSegno.z) return vec2(0.); float r=hh(vec3(i,5.)), k=r<.72?uSegno.x:uSegno.y; f=(f-.5)/(.80+.20*fract(r*17.))+.5; if(fract(r*31.)>.5) f.x=1.-f.x;
+vec2 rune(vec3 q,vec3 n){ vec2 p=(abs(n.x)>abs(n.z)?vec2(q.z,q.y):vec2(q.x+7.3,q.y))/uGrande; p.y+=.5*mod(floor(p.x),2.); vec2 i=floor(p), f=fract(p); if(hh(vec3(i,9.))<uSegno.z) return vec2(0.); float r=hh(vec3(i,5.)), k=r<.72?uSegno.x:uSegno.y; f=(f-.5)/(.80+.20*fract(r*17.))+.5; if(fract(r*31.)>.5) f.x=1.-f.x;
  float d=disegno(f,k), dolce=1.-smoothstep(.55,.92,abs(n.y)); float w=clamp(fwidth(d),.014,.07); return vec2(smoothstep(.036+w,.036-w,d),smoothstep(.20,.0,d))*dolce; }
 // rilievo da un'altezza scritta nello shader: scheggiature, pori e solchi prendono luce davvero
 vec3 rilievo(vec3 P,vec3 N,float h){ vec3 sx=dFdx(P), sy=dFdy(P), a=cross(sy,N), b=cross(N,sx); float det=dot(sx,a); vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(det)*N-g); }`)
@@ -54,9 +54,9 @@ vec3 rilievo(vec3 P,vec3 N,float h){ vec3 sx=dFdx(P), sy=dFdy(P), a=cross(sy,N),
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=vD.x; reflectedLight.indirectSpecular*=vD.x;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  vec3 tin=mix(tinta,tinta2,smoothstep(-.25,.25,vL.x*.8+(g1-.5))); float forza=.8+carica*1.6, su2=smoothstep(-.1,.5,alto), onda=.55+.45*sin(vL.y*3.-tempo*2.6+nn(vL*2.)*4.); vec3 luce=vec3(0.);
- if(uSegni.x>.01){ float ve=uPosa.a>.6||uCurva>.5?vena(vL):crepa(vL*.9), la=.010+.012*crepe; luce+=tin*(smoothstep(la,la*.25,ve)*1.35+exp(-ve*26.)*.35)*onda*uSegni.x; }
+ if(uSegni.x>.01){ float ve=uPosa.a>.6||uCurva>.5?vena(vL):crepa(vL*.9), la=.010+.012*crepe; float wv=clamp(fwidth(ve),.001,.09); luce+=tin*(smoothstep(la+wv,la*.25-wv*.5,ve)*1.35*min(1.,.03/wv)+exp(-ve*26.)*.35)*onda*uSegni.x; }
  if(uSegni.y>.01){ float ro=.35+.65*pow(.5+.5*sin(vL.y*1.7-tempo*1.9+vD.z*6.),2.); luce+=tin*(ru.x*1.55+ru.y*.10)*ro*uSegni.y; } // le rune respirano dal basso in alto
- if(uSegni.z>.01){ float c1=crepa(vL*vec3(.80,.52,.80)+3.+vD.z*7.), c2=crepa(vL*1.9+vD.z*5.), sf=.55+.45*nn(vL*1.4+vec3(0.,-tempo*.35,0.)), giu=mix(1.,.45,smoothstep(.3,4.,alto)); float f1=smoothstep(.030,.004,c1)+smoothstep(.014,.0,c2)*.55; luce+=mix(tinta,tinta2,smoothstep(.45,1.2,f1*sf))*(f1*1.25+exp(-c1*22.)*.07)*sf*giu*uSegni.z; } // crosta che si spacca sulla lava
+ if(uSegni.z>.01){ float c1=crepa(vL*vec3(.80,.52,.80)+3.+vD.z*7.), c2=crepa(vL*1.9+vD.z*5.), sf=.55+.45*nn(vL*1.4+vec3(0.,-tempo*.35,0.)), giu=mix(1.,.45,smoothstep(.3,4.,alto)); float w1=clamp(fwidth(c1),.002,.09), w2=clamp(fwidth(c2),.002,.09), f1=smoothstep(.030+w1,.004-w1*.5,c1)*min(1.,.05/w1)+smoothstep(.014+w2,-w2*.5,c2)*.55*min(1.,.03/w2); luce+=mix(tinta,tinta2,smoothstep(.45,1.2,f1*sf))*(f1*1.25+exp(-c1*22.)*.07)*sf*giu*uSegni.z; } // crosta che si spacca sulla lava
  if(uSegni.w>.01){ vec3 q=vL*5.2, i=floor(q), o=vec3(hh(i),hh(i+7.),hh(i+13.))*.6+.2; float k=hh(i+21.); luce+=mix(tin,vec3(1.3,1.35,1.6),.55)*smoothstep(.17,.0,length(fract(q)-o))*step(.80,k)*(.45+.55*sin(tempo*(1.2+k*2.)+k*40.))*1.5*uSegni.w; } // cielo dentro la pietra
  luce+=tin*rotto*(1.2+.8*onda)*(1.-.55*step(3.5,vD.w))*step(.02,crepe); float ca=vD.y; luce+=mix(tin,tinta2,smoothstep(.5,1.,ca))*ca*(.55+.75*nn(vL*3.+vec3(0.,-tempo*.8,0.)))*1.45; vec3 vis=normalize(vViewPosition); luce+=tin*pow(1.-abs(dot(normal,vis)),3.)*.10*(1.+carica);
  totalEmissiveRadiance+=luce*forza*su2;`);

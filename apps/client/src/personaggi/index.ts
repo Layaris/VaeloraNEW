@@ -471,7 +471,7 @@ export class Personaggio {
       // il giocatore vuole muoversi: velocità che tiene, non quella che resta dopo uno scatto
       this.spinge = this.vel > (c.t < c.durata ? 1.5 : 0.6) && this.vel < 9 && this.vel > this.velVista - 0.15 ? this.spinge + dt : 0; this.velVista = this.vel;
       const via = c.soloSopra ? c.t > c.durata * 0.86 : this.spinge > 0.045 && c.t > c.durata * c.libera;
-      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0; const poi = c.lavoro && c.t >= c.fine && !via ? seguente(c.nome) : null;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
+      if (c.t >= c.fine && c.nome !== 'morte') this.t = 0; const poi = c.lavoro && c.t >= c.fine && !via ? (c.nome === 'ceppo_giu' && this.composta ? 'ceppo_m' : seguente(c.nome)) : null;      // il respiro della sosta comincia dalla posa in cui la mossa finisce
       if (poi) this.lavoro(poi, [16, 14, 13, 13]); else if (c.lavoro) { if (via || (c.t >= c.fine && !c.ciclo)) { if (via) this.velMorbida = 0; this.smetti(via ? 14 : 8, via ? [15, 11, 10, 9] : [8, 7, 7, 7]); this.guardia = 0; this.pesi.guardia = 0; this.pesi.fermo = 1; } }
       else if (ferma) { if (chiede || c.t >= c.fine) { this.smetti(chiede ? 20 : 9); this.pesi.guardia = this.guardia > 0 ? 1 : 0; this.pesi.fermo = 1 - this.pesi.guardia; } }
       else if (c.nome === 'caduta' && c.t < c.durata * 0.62 && (this.azione === 'a_terra' || this.azione === 'morto')) c.t = Math.min(c.t, c.durata * 0.55);      // resta disteso finché il gioco non lo rialza
@@ -553,7 +553,7 @@ export class Personaggio {
   /** Stare fermi a fare una cosa: tornare al Borgo, rialzare un compagno, chiamare il gruppo (packages/sim/src/giocatore/canto.ts). acceso falso: finito o interrotto. con: chi si rialza */
   canta(id: string, acceso: boolean, con?: { x: number; z: number }) { const g = CANTI[id]; if (!g) return; if (acceso) { this.canto = g; this.gesto(g, con); } else if (this.canto === g) { this.canto = null; if (this.corso?.nome === g || this.corso?.nome === g + '_giu') this.lavoro(g + '_su'); } }
   private canto: string | null = null;
-  get seduto() { return !!this.corso && /^(seduto|ceppo)(_giu)?$/.test(this.corso.nome); }
+  get seduto() { return !!this.corso && /^(seduto|ceppo|ceppo_m)(_giu)?$/.test(this.corso.nome); }
   alzati() { if (this.seduto) this.lavoro(this.corso!.nome.startsWith('ceppo') ? 'ceppo_su' : 'seduto_su'); }
   /** Quello che dice la scheda: 0 a piedi, 1-3 lo stadio del cavallo. Chi entra in vista già in sella appare in sella; chi sale lo fa con la mossa 'sale'. */
   cavalca(stadio: number) { if (stadio) this.stadio = stadio; if (performance.now() < this.deciso) return; if (stadio) { if (!this.lavori?.inSella) this.sali(stadio, false); else this.lavori.chiama(stadio, () => {}); } else if (this.lavori && !(this.corso?.nome === 'sella_scende')) this.scendi(false); }
@@ -600,6 +600,8 @@ export class Personaggio {
   /** attrezzo in mano, arma via; abbracciandosi ci si avvicina */
   private ferroVia = 0;
   private accanto: { g: THREE.Group; di: THREE.Object3D } | null = null;
+  /** porta la gonna lunga: siede con le ginocchia vicine e le mani in grembo, e i teli davanti si stendono sulle cosce */
+  private get composta() { return this.modello.id.startsWith('sciamana'); }
   /** chi siede sul ceppo ha posato l'arma al suo fianco */
   private posata(si: boolean, quanto: number) {
     if (!si || !this.ferroVero) { if (this.accanto) { this.accanto.g.removeFromParent(); this.accanto = null; } return; }
@@ -610,7 +612,7 @@ export class Personaggio {
     const L = this.lavori!, c = this.corso, n = c?.lavoro && !L.inSella ? c.nome : '', u = c ? c.t / c.durata : 0, ceppo = n.startsWith('ceppo'), posa = ceppo && !(n === 'ceppo_giu' && u < 0.3) && !(n === 'ceppo_su' && u > 0.4), via = (!!n && !(c!.ciclo === undefined) && (!ceppo || posa)) || L.inMano; this.ferroVia += ((via ? 1 : 0) - this.ferroVia) * (1 - Math.exp(-(via ? 26 : 14) * dt)); const k = via ? (this.ferroVia > 0.9 ? 0 : 1 - this.ferroVia) : this.ferroVia < 0.02 ? 1 : 1 - this.ferroVia;
     if (this.ferroVero) { this.ferroVero.visible = k > 0.02; this.ferroVero.scale.setScalar(Math.max(k, 0.02)); } if (this.ferroS) { const s = L.inSella ? 0 : k; this.ferroS.visible = s > 0.02; this.ferroS.scale.setScalar(Math.max(s, 0.02)); }
     if (this.corredo.coppia) for (const [p, si] of [['pugnale_r', k < 0.5], ['pugnale_l', k < 0.5 || L.inSella]] as const) this.mostraPezzo(p, si);
-    this.posata(posa && !this.disarmato && this.livello < 2, 1 - k);
+    this.molle.siede(posa && this.composta, dt); this.posata(posa && !this.disarmato && this.livello < 2, 1 - k);
     this.accosta(n, u, dt); L.attrezzo(n, u, dt, -FUORI);
   }
 
