@@ -119,7 +119,7 @@
 .sfera.nuova .sopra::after{content:'';position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,#fffbe6,#ffd06a90 55%,#ffb03a00);animation:quarto .9s ease-out both}
 @keyframes quarto{0%{opacity:0;transform:scale(.6)}25%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 .esp-n{margin-left:4u;font-size:17u;font-weight:700;color:#ffe2a0;text-shadow:0 1u 2u #000,0 0 4u #000}
-.pulsanti{position:absolute;right:12u;bottom:3u;display:flex;gap:8u}
+.pulsanti{position:absolute;right:12u;bottom:3u;display:flex;gap:8u}/* con la cavalcatura i pulsanti diventano otto: se c'è anche la barra veloce si stringono un poco, così non le finiscono sopra */.pc .hud:has(.veloce.si) .pulsanti:has(.p-sella.si){gap:5u;bottom:6u}.pc .hud:has(.veloce.si) .pulsanti:has(.p-sella.si) .tondo{width:40u;height:40u;padding:8u!important}
 .segno{position:absolute;right:2u;top:1u;width:10u;height:10u;transform:rotate(45deg);background:linear-gradient(135deg,#fff0b8,#ff9a1a 45%,#a03004);border:1u solid #ffe3a0;outline:1.5u solid #1a0d04;box-shadow:0 0 7u #ff9a1a;display:none}
 .nuovo .segno{display:block;animation:battito .8s infinite alternate}
 .angolo{position:absolute!important;left:8u;bottom:3u}
