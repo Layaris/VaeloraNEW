@@ -241,6 +241,14 @@ export class Effetti {
     });
   }
 
+  /** un capo s'infuria: prima uno scoppio di braci dal petto, poi lingue e faville che gli salgono dalle spalle finché dura. alto = metri. A terra solo polvere: il rosso per terra vuol dire pericolo */
+  furiaCapo(x: number, y: number, z: number, alto: number, primo = false) {
+    const P = this.particelle, k = alto / 2, sparge = (n: number, forte: number) => { for (let i = 0; i < n; i++) { const b = caso(0, 6.28), r = caso(0.12, 0.34) * k, h = caso(0.42, 0.86) * alto; P.nasce({ x: x + Math.sin(b) * r, y: y + h, z: z + Math.cos(b) * r, vx: Math.sin(b) * caso(0.2, 1) * forte, vy: caso(0.9, 2.2) * (0.6 + 0.4 * forte), vz: Math.cos(b) * caso(0.2, 1) * forte, durata: caso(0.5, 1), colore: i % 3 ? COLORI.fiammaRossa : COLORI.oro, tipo: BRACE, grandezza: caso(0.03, 0.06) * k }); } };
+    const lingue = (n: number, g: number) => { for (let i = 0; i < n; i++) { const b = caso(0, 6.28), r = caso(0.05, primo ? 0.2 : 0.34) * k; P.nasce({ x: x + Math.sin(b) * r, y: y + (primo ? caso(0.3, 0.68) : caso(0.45, 0.78)) * alto, z: z + Math.cos(b) * r, vx: 0, vy: caso(0.3, 0.7), vz: 0, durata: caso(0.28, 0.5), colore: i % 2 ? COLORI.fiammaRossa : COLORI.rosso, tipo: FIAMMA, grandezza: caso(0.07, 0.13) * k * g }); } };
+    if (!primo) { sparge(2, 1); lingue(2, 1.35); if (Math.random() < 0.25) P.nasce({ x: x + caso(-0.3, 0.3) * k, y: y + alto * 0.7, z: z + caso(-0.3, 0.3) * k, vx: 0, vy: 0.7, vz: 0, durata: 1.3, colore: COLORI.solco, tipo: POLVERE, grandezza: 0.45 * k }); return; }
+    sparge(46, 4.5); lingue(14, 1.9); for (let i = 0; i < 3; i++) this.tra(0.28 + i * 0.3, () => { sparge(14, 2.4); lingue(6, 1.4); });
+    this.nuvola(x, z, 20, 6 * k, 0.6); this.detriti.lancia(x, z, 12, 2.2 * k, 4.2, 0.08, 0, Math.PI, 1.2 * k); this.lampo(x, y + alto * 0.7, z, COLORI.fiammaRossa, 12, 0.7); this.regia.scuoti(0.6);
+  }
   furia(a: Autore, durata: number, rosso: boolean) {
     const suolo = COLORI.bracia, colore = rosso ? COLORI.rosso : COLORI.oro, colore2 = rosso ? COLORI.rossoScuro : COLORI.brace, fiamma = rosso ? COLORI.fiammaRossa : COLORI.oro, orlo = rosso ? COLORI.orloRosso : COLORI.brace; this.raccogli(a, 30, durata * 0.52, colore, 2.8);
     for (let k = 0; k < 3; k++) this.forme.nasce('orbita', { x: a.pos.x, y: a.pos.y + 0.25 + k * 0.42, z: a.pos.z, dir: k * 2, raggio: 1.7, raggioFinale: 0.85, durata: durata * 0.42, ritardo: durata * (0.14 + 0.03 * k), colore, colore2, giraAl: k % 2 ? 7 : -7, seme: k / 3 });

@@ -21,7 +21,8 @@ try {
   else {
     const fps = +opz('fps', 30), n = Math.round(+opz('secondi', 6) * fps);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', uscita], { stdio: ['pipe', 'inherit', 'inherit'] });
-    for (let i = 0; i < n; i++) { await p.evaluate(([dt, t, lato]) => { window.ORA_VIDEO = t; const V = window.VAELORA; if (lato && V && t > 2) { const d = V.moto.dir + lato - V.vista.giro; V.vista.giro += Math.atan2(Math.sin(d), Math.cos(d)) * 0.055; } window.PASSO(dt); }, [1 / fps, i / fps, +opz('lato', 0)]); const f = await p.screenshot({ type: 'jpeg', quality: 92, timeout: 120000 }); if (!ff.stdin.write(f)) await new Promise((r) => ff.stdin.once('drain', r)); }
+    /* --fai='2.5;codice': a quell'istante esegue il codice, V = window.VAELORA. Per provare una cosa che nel gioco accade di rado */ const fai = opz('fai', ''); if (fai) await p.evaluate((f) => { const k = f.indexOf(';'); window.FAI = [+f.slice(0, k), f.slice(k + 1)]; }, fai);
+    for (let i = 0; i < n; i++) { await p.evaluate(([dt, t, lato]) => { window.ORA_VIDEO = t; const V = window.VAELORA; if (window.FAI && t >= window.FAI[0]) { const f = window.FAI[1]; window.FAI = null; new Function('V', f)(V); } if (lato && V && t > 2) { const d = V.moto.dir + lato - V.vista.giro; V.vista.giro += Math.atan2(Math.sin(d), Math.cos(d)) * 0.055; } window.PASSO(dt); }, [1 / fps, i / fps, +opz('lato', 0)]); const f = await p.screenshot({ type: 'jpeg', quality: 92, timeout: 120000 }); if (!ff.stdin.write(f)) await new Promise((r) => ff.stdin.once('drain', r)); }
     ff.stdin.end(); await new Promise((r) => ff.on('close', r)); if (process.argv.includes('--audio')) await sonoro(p, n / fps); console.log(uscita, n, 'fotogrammi', JSON.stringify(await p.evaluate('window.MISURE?.() ?? {}')));
   }
 } finally { await b.close(); await server.close(); }

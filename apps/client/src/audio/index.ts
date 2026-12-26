@@ -7,6 +7,7 @@ import { leggiIndice, registrati } from './registrati.ts';
 import { COME, cuoci, RICETTE } from './ricette.ts';
 import type { Suono } from './sintesi.ts';
 
+interface Istanza { t: string; premio?: unknown; tua?: number; fatto?: { cosa: string; squadra?: number } }
 /** nomi comodi per chi chiama suona(): quelli del contratto e i più naturali */
 const SINONIMI: Record<string, string> = {
   tocco: 'ui_tocco', clic: 'ui_tocco', apri: 'ui_apri', chiudi: 'ui_chiudi', errore: 'ui_errore', interfaccia_apri: 'ui_apri', interfaccia_chiudi: 'ui_chiudi', interfaccia_tocco: 'ui_tocco', interfaccia_errore: 'ui_errore',
@@ -91,7 +92,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio', notte = 0, piove = 0;
   /** il luogo com'è adesso: di notte i grilli al posto degli uccelli e del brusio, con la pioggia tacciono tutti e si sente l'acqua */
   const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio && !CUPI.has(luogo) ? 'notte' : l.brano, letti, rari }; };
-  let vistoRaro = false; let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0;
+  let vistoRaro = false; let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0, premio = false, squadra = -1;
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
   const punti = new Map<number, { id: string; dove: Punto; volume: number; c: Continuo | null }>(); let nPunto = 0;
@@ -133,7 +134,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       }
       case 'colpo': {
         const p = dov(e.a, dove), chi = note.get(e.a), mio = e.da === io || e.a === io; if (mio) ultimoScontro = tempo;
-        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { suona('mancato', p, mio ? 1 : 0.5); break; } if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
+        if (e.tipo === 'cura') { suona('cura', p, mio ? 1 : 0.6); break; } if (e.tipo === 'mancato') { suona((e as { parato?: boolean }).parato ? 'parata' : 'mancato', p, mio ? 1 : 0.5); break; } if (e.tipo === 'dot') { suona('veleno', p, 0.7); break; }
         if (e.a === io) { suona('colpito', undefined, e.critico ? 1.15 : 0.95); if (tempo > dolore && Math.random() < (e.critico ? 0.8 : 0.35)) { dolore = tempo + 1.2; voce(io, 'dolore', 0.7, 0.03); } break; }
         const vol = mio ? 1 : 0.5;
         if (chi?.tipo === 'pietra') { suona('colpo_pietra', p, vol); if (e.critico) suona('pietra_crepa', p, vol * 0.7); break; }
@@ -145,7 +146,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       case 'rialzato': suona('rialzato', dov(e.chi, dove)); break;
       case 'livello': if (e.chi !== io || !mo?.musica.frase('livello')) suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
       case 'esperienza': suona('esperienza', undefined, 1, 0.15); break;
-      case 'effetto': if (e.attivo && e.id === 'schivata_perfetta' && e.su === io) suona('schivata_perfetta'); else if (e.attivo && /stord|caduta/.test(e.id)) suona('stordito', dov(e.su, dove), e.su === io ? 1 : 0.5); break;
+      case 'effetto': if (e.attivo && e.id === 'schivata_perfetta' && e.su === io) suona('schivata_perfetta'); else if (e.attivo && /stord|caduta/.test(e.id)) suona('stordito', dov(e.su, dove), e.su === io ? 1 : 0.5); else if (e.id === 'scudo_runico') suona(e.attivo ? 'scudo_runico' : 'scudo_rotto', dov(e.su, dove)); else if (e.attivo && e.id === 'coraggio' && /^(capo|boss)/.test(MOSTRI.get(note.get(e.su)?.modello ?? '')?.tipo ?? '')) suona('furia_capo', dov(e.su, dove)); break;
       case 'pietra': {
         const p = dove ?? { x: e.x, y: orecchio.y, z: e.z };
         if (e.fase === 'annuncio') suona('pietra_annuncio', p); else if (e.fase === 'cade') { const tra = e.tra ?? 3; suona('pietra_cade', { ...p, y: p.y + 20 }, 1, tra - 3, 1); } else if (e.fase === 'impatto') suona('pietra_impatto', p); else if (e.fase === 'ondata') { suona('pietra_ondata', p); suona('pietra_crepa', p); } else { suona('pietra_rotta', p); if (Math.hypot(p.x - orecchio.x, p.z - orecchio.z) < 45) mo?.musica.frase('pietra', 0.7); canti.get(e.id)?.ferma(0.3); canti.delete(e.id); } break;
@@ -159,8 +160,14 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       case 'dado_esito': suona(e.vince === io ? 'bottino_raro' : 'ui_dado', undefined, e.vince === io ? 0.7 : 0.5); if (e.vince === io) mo?.musica.frase('raro', 0.15); break;
       case 'annuncio': if (!/errore|distanti/.test(e.chiave)) suona('ui_annuncio', undefined, 0.8); else suona('ui_errore'); break;
       case 'esito': esito(e); break;
-      default: break;
+      default: istanze(e as unknown as Istanza); break;
     }
+  }
+  /** Cripta e Tre Torri: eventi della parte B, letti senza dipendere dai loro tipi. Il corno apre e chiude la battaglia; una torre suona chiara se è nostra, storta se è degli altri */
+  function istanze(e: Istanza) {
+    if (e.t === 'cripta') { if (e.premio && !premio) suona('forziere_apre', undefined, 0.9); if (e.premio !== undefined) premio = !!e.premio; return; }
+    if (e.t !== 'guerra') return; if (e.tua !== undefined) squadra = e.tua; const f = e.fatto; if (!f) return; const nostra = f.squadra === squadra;
+    if (f.cosa === 'comincia' || f.cosa === 'finita') suona('corno_guerra', undefined, f.cosa === 'comincia' ? 1 : 0.8); else if (f.cosa === 'presa' || f.cosa === 'pietra') suona(nostra ? 'torre_presa' : 'torre_persa', undefined, 0.8); else if (f.cosa === 'persa') suona(nostra ? 'torre_persa' : 'torre_presa', undefined, 0.6); else if (f.cosa === 'fiaccola') { suona('fiaccola', undefined, 0.9); suona(nostra ? 'torre_presa' : 'torre_persa', undefined, 0.7, 0.3); } else if (f.cosa === 'arriva_pietra') suona('pietra_annuncio', undefined, 0.8); else if (f.cosa === 'razziatori') suona('canto_corno', undefined, 0.8);
   }
   function esito(e: Extract<Evento, { t: 'esito' }>) {
     const d = (e.dati ?? {}) as { riuscito?: boolean; gradoPrima?: number; gradoDopo?: number }; // dati del Fabbro

@@ -1,6 +1,7 @@
 // Le ricette dei suoni registrati: ogni nome ha le sue varianti. Regole e misure in docs/38-studio-suoni.md. I numeri dopo `pz` sono: registrazione, da, a (secondi).
 import { creaCaso } from '@vaelora/shared';
 import { coda, filtro, inviluppo, picco, rumore, satura, soffio, tonfo } from '../../apps/client/src/audio/sintesi.ts';
+import { cuoci } from '../../apps/client/src/audio/ricette.ts';
 import { attacco, cima, pz, strati } from './banco.mjs';
 const P2 = Math.PI * 2; let seme = 7; const caso = () => creaCaso(1000 + seme++);
 const v = (lista, f) => lista.map((x, i) => () => f(x, i, caso()));
@@ -126,6 +127,15 @@ export const PACCHI = {
     pietra_impatto: v([0], (_, __, c) => coda(strati([grande(1, 4, 0.8, 1.6), 0.95], [grande(2, 5, 0.85, 2), 0.7, 0.03], [sasso(3, 0.65, 0.5), 0.6, 0.02], [botto(c, 1.6, 60), 0.9], [pz(222521, 1, 5, { giu: 2 }), 0.4, 0.4]), 1.6, 0.3)),
     pietra_crepa: v([0, 1, 2, 3], (i) => strati([sasso(i, 0.95, 0.2).slice(0, 26000), 0.9], [ferro(i, 1.4), 0.12])),
     pietra_rotta: v([0], (_, __, c) => coda(strati([grande(2, 4, 1, 1.5), 0.9], [sasso(3, 0.8, 0.5), 0.8], [pz(703247, 0, 2.6, { giu: 0.8 }), 0.6, 0.15], [pz(349905, 0.08, 3, { tono: 0.8, giu: 1.4 }), 0.35, 0.1], [campana(3.5, 1.5), 0.3, 0.25], [botto(c, 1.2, 70), 0.9]), 1.4, 0.3)),
+    // Cripta e Tre Torri. Dove serve un corno, il corno è il nostro calcolato (ricette.ts) con un tamburo vero sotto
+    scudo_runico: v([0], (_, __, c) => coda(strati([campana(2.2, 1.5), 0.6], [sasso(1, 0.75, 0.3), 0.45], [botto(c, 0.6, 100), 0.6], [pz(351408, 1.3, 3, { giu: 1 }), 0.3, 0.12]), 0.8, 0.3)),
+    scudo_rotto: v([0, 1], (i, _, c) => coda(strati([botto(c, 0.5, 110), 0.7], [pz(336425, 0, 2.2, { tono: 0.72 + i * 0.06, basso: 7000, su: 0.001, giu: 0.8 }), 0.6], [sasso(3 - i, 0.9, 0.3), 0.8], [ferro(i, 0.6, 0.4), 0.4], [campana(1.2, 1.9), 0.16]), 0.6, 0.25)),
+    forziere_apre: v([0], (_, __, c) => coda(strati([pz(616492, 0.1, 0.45, { tono: 0.8, basso: 6500 }), 0.5], [tonfo(0.14, 190, 90, 0.04), 0.7, 0.1], [pz(501015, 0.36, 1.27, { tono: 0.62, basso: 3500, su: 0.05, giu: 0.15 }), 0.9, 0.28], [tonfo(0.25, 130, 60, 0.07), 0.8, 1.7], [pz(174629, 0, 1.4, { basso: 9000, giu: 0.6 }), 0.28, 1.6], [pz(351408, 1.3, 3.6, { su: 0.1, giu: 1.4 }), 0.35, 1.2], [campana(2.4, 1.5), 0.25, 1.35]), 1, 0.3)),
+    corno_guerra: v([0], () => strati([cuoci('corno_guerra', 0), 0.9], [attacco(pz(347126, 0, 1.6, { giu: 0.8 })), 0.8], [attacco(pz(375481, 0, 1.4, { tono: 0.8, giu: 0.7 })), 0.7, 1.2], [attacco(pz(375481, 0, 1.4, { tono: 0.76, giu: 0.7 })), 0.8, 1.5])),
+    torre_presa: v([0], () => strati([cuoci('torre_presa', 0), 0.8], [attacco(pz(375483, 0, 0.9, { giu: 0.4 })), 0.7], [attacco(pz(347126, 0, 1.6, { giu: 0.8 })), 0.9, 0.5], [campana(2, 1.5), 0.3, 0.5])),
+    torre_persa: v([0], (_, __, c) => strati([cuoci('torre_persa', 0), 0.8], [attacco(pz(347126, 0, 1.6, { tono: 0.85, giu: 0.8 })), 0.9], [sasso(3, 0.7, 0.5), 0.5, 0.1], [attacco(pz(347126, 0, 1.6, { tono: 0.8, giu: 0.8 })), 0.8, 0.5])),
+    fiaccola: v([0, 1], (i) => strati([pz(260555, 0, 1.3, { tono: 1.15 + i * 0.12, su: 0.03, giu: 0.6 }), 0.7], [vampa(1.05 + i * 0.1), 0.6, 0.05], [pz(637523, 4 + i * 5, 5.3 + i * 5, { giu: 0.7 }), 0.5, 0.15])),
+    furia_capo: v([0], (_, __, c) => coda(satura(strati([pz(479825, 0.3, 1.9, { tono: 0.62, su: 0.05, giu: 0.6 }), 0.8], [pz(202102, 0.6, 1.6, { tono: 0.8, giu: 0.3 }), 0.4, 0.05], [botto(c, 1, 65), 0.8, 0.1], [vampa(0.6), 0.5, 0.12]), 1.4), 1.2, 0.35)),
     pietra_ondata: v([0, 1], (i, _, c) => strati([pz(121800, 0.12, 2.6, { tono: 0.75 + i * 0.08, giu: 1.4 }), 0.6], [grande(3, 1.6, 0.9), 0.8], [pz(222521, 5 + i, 6.6 + i, { giu: 0.8 }), 0.4])),
     livello: v([0], (_, __, c) => coda(strati([pz(112507, 0.02, 3.4, { tono: 1.25, giu: 2 }), 0.45], [grande(3, 1.6), 0.6], [vampa(0.7), 0.4, 0.05], [campana(3.2, 2), 0.4, 0.2], [pz(639429, 0.16, 2.5, { giu: 1 }), 0.3, 0.35], [pz(351408, 1.3, 3.6, { giu: 1.4 }), 0.3, 0.25]), 1, 0.3)),
     freccia: v([[675821, 0.27, 0.72], [675821, 1.26, 1.8], [675821, 2.46, 2.86], [675821, 3.54, 3.96]], ([id, d, f], i) => strati([pz(263675, i % 2 ? 0.8 : 0.13, i % 2 ? 1 : 0.34), 0.7, 0.06], [pz(id, d, f, { tono: 1.25, alto: 300 }), 0.6, 0.12])),
