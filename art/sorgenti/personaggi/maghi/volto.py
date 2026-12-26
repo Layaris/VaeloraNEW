@@ -15,6 +15,12 @@ _BELLA = {(.0332, 1.7485): (.0004, .0030), (.0332, 1.7413): (.0004, -.0016), (.0
           (.055, 1.600): (0, .0070), (0, 1.585): (0, .0080), (.063, 1.565): (0, .0020)}
 if comune.DONNA:
     for _s, (_x, _z) in _BELLA.items(): _k = 1. if comune.CLASSE == 'sciamana' else .85; _a = _TOCCHI.get(_s, (0, 0)); _q = .35 if _z > 0 and _s[1] < 1.71 else .6; _TOCCHI[_s] = (_a[0] * _q + _x * _k, _a[1] * _q + _z * _k)
+# 26/12/2026: anche gli uomini. Stesso principio con mano più leggera: occhi più aperti, naso e labbro più corti, mento su di mezzo centimetro; la mandibola però resta larga e il mento squadrato
+_BELLO = {(.0332, 1.7485): (.0002, .0034), (.0332, 1.7413): (.0002, -.0010), (.0457, 1.7449): (.0014, .0010), (.0214, 1.7446): (-.0002, -.0004), (0, 1.6946): (0, .0036), (.0138, 1.7017): (-.0018, .0038), (0, 1.703): (0, .0036), (.0100, 1.7200): (-.0006, .0018),
+          (0, 1.6678): (0, .0052), (.0229, 1.6670): (.0008, .0052), (0, 1.6735): (0, .0050), (.0120, 1.6728): (0, .0050), (0, 1.6550): (0, .0060), (0, 1.6176): (0, .0085), (.021, 1.6200): (.0010, .0084), (.0406, 1.6297): (.0010, .0076), (.056, 1.640): (.0014, .0062), (.0675, 1.667): (-.0030, .0036), (.0723, 1.695): (-.0044, .0014), (.0745, 1.745): (-.0026, 0),
+          (.055, 1.600): (0, .0040), (0, 1.585): (0, .0045), (.063, 1.565): (0, .0010)}
+if not comune.DONNA:
+    for _s, (_x, _z) in _BELLO.items(): _a = _TOCCHI.get(_s, (0, 0)); _q = .4 if comune.CLASSE == 'sciamana' and _s[1] < 1.71 else .7; _TOCCHI[_s] = (_a[0] * _q + _x, _a[1] * _q + _z)
 _t = lambda s, d: (d[0] + _TOCCHI.get(s, (0, 0))[0], d[1] + _TOCCHI.get(s, (0, 0))[1])
 def _ritocca(base):
     """allarga, ma prima toglie gli spostamenti di questo volto."""
@@ -29,6 +35,6 @@ def _ritocca(base):
 def _ur(a, b): r = ((a[:, None] - b[None]) ** 2).sum(-1); return np.where(r > 1e-12, r * np.log(np.maximum(r, 1e-12)), 0)
 comune.RITOCCHI += [('MIRE = [(_BASE.pop(s, s), _NUOVE.pop(s, d)) for s, d in MIRE]', '_SEGNI = [s for s, d in MIRE]; MIRE = [(_BASE.pop(s, s), _t(s, _NUOVE.pop(s, d))) for s, d in MIRE]'), ('_allarga = allarga', '_allarga = _ritocca(allarga)')]
 if not comune.DONNA: comune.RITOCCHI += [('.0082 * g(0, .0052, 1.725, .026)', '.0046 * g(0, .0068, 1.724, .024)' if comune.CLASSE == 'eclissario' else '.0034 * g(0, .0090, 1.723, .022)'), ('.0058 * g(0, .0105, 1.6990, .014)', '.0036 * g(0, .0100, 1.6995, .013)'), ('.0085 * g(.024, .030, 1.7585, .0080)', '.0055 * g(.025, .028, 1.7592, .0085)' if comune.CLASSE == 'eclissario' else '.0036 * g(.026, .026, 1.7600, .0090)')]      # naso e arcate: meno spigolo
-if comune.CHI == 'sciamana': comune.RITOCCHI += [('+ .0024 * piano', '- .0014 * piano'), ('.0040 * g(.055, .014, 1.721, .010)', '.0022 * g(.054, .018, 1.719, .013)')]      # lo zigomo si posa sulla guancia, senza incavo
+if not comune.DONNA: comune.RITOCCHI += [('.0058 * g(0, .012, 1.750, .013)', '.0026 * g(0, .016, 1.752, .016)'), ('+ .0024 * piano', '- .0002 * piano' if comune.CLASSE == 'sciamana' else '+ .0006 * piano'), ('.0040 * g(.055, .014, 1.721, .010)', '.0022 * g(.054, .018, 1.719, .013)')]      # lo zigomo si posa sulla guancia, senza incavo
 comune.eredita('volto.py', globals(), da={'eclissario_f': '../ninja_f', 'sciamana_f': '../guerriera'}.get(comune.CHI, '../ninja'))
 if not comune.DONNA: allarga = _ritocca(allarga)

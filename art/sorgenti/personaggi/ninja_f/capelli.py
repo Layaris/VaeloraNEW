@@ -1,4 +1,4 @@
-"""Capelli della Ninja: neri, lisci, tirati su in un codino corto a punte legato col cordone rosso, come sulla scheda.
+"""Capelli della Ninja: neri, lisci, tirati su in una coda alta che ricade fino alle spalle, legata col cordone rosso (26/12: col codino corto da lontano si confondeva con lui).
 Frangia a tendina, di misure diverse, e due ciocche lunghe ai lati del volto. VAR = 'c': la crocchia fermata da due spilloni, uno dei tagli in più; l'altro è la treccia. La tecnica (cuffia, ciocche a foglia, tirate) è quella del Ninja."""
 import comune
 PADRE = {}
@@ -18,7 +18,7 @@ comune.eredita('capelli.py', globals(), ("[1.812, 1.820, 1.822, 1.804, 1.776, 1.
             d = norm(V(.90 * s, -.05, .44)); q = np.array([-.082, -.074, .0, .070, .092, .0945, .099, .1045, .109, .111]); L.append(tubo('forcina', C_ + V(0, .004 * s, .004) + d * q[:, None], np.array([.0006, .0017, .0024, .0027, .0028, .0052, .0068, .0062, .0040, .0008]), 'spillone', ns=7))
         g = unisci('forcina', L); g.dens = 1.6; g.pesi = {'head': np.ones(len(g.v))}; pz.append(g)
     elif VAR == 'a':
-        for i in range(30):"""), ("(i + .5) / 26)", "(i + .5) / 30)"), ("Lg = u(.110, .185) * (1.15 - .35 * r)", "Lg = u(.120, .195) * (1.15 - .35 * r)"),
+        for i in range(30):"""), ("(i + .5) / 26)", "(i + .5) / 30)"), ("Lg = u(.110, .185) * (1.15 - .35 * r)", "Lg = u(.250, .350) * (1.12 - .30 * r)"), ("V(0, .22, -.60) * Lg * t ** 2.3", "V(0, -.10, -1.15) * Lg * t ** 1.9"), ("la * .55 + V(0, .10, .10)", "la * .42 + V(0, .10, .04)"), ("posa(P, u(.016, .030), int(u(0, TIPI)), lambda t: {'head': 1 - .45 * t, 'capelli_nuca': .45 * t}", "posa(P, u(.018, .032), int(u(0, TIPI)), lambda t: {'head': 1 - .75 * t, 'capelli_nuca': .75 * t}"),
     ("def sciolta(P, la, tipo=5, costa=.22):", "def sciolta(P, la, tipo=5, costa=.22, prof_=None):"), ("posa(P, la, tipo, ci, costa=costa, radice=.5)", "posa(P, la, tipo, ci, costa=costa, radice=.5, prof_=prof_)"),
     ("    for s, k in ((1, 1.0), (-1, .86)):", "    g = np.array(U_)", '''    ta = [.45, .90, 1, .96, .80, .50, .10]; fr = lambda x: -.1695 + 6.2 * x * x      # frangia a tendina: si apre appena a sinistra del centro e si allunga verso le tempie, punte di misure diverse
     for k, (n, la) in enumerate(((13, .0165), (11, .0110), (6, .0050))):

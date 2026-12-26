@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Azione, SchedaEntita } from '@vaelora/protocol';
 import { caricaModello } from '../grafica/carica.ts';
-import { fondi, nomePezzo, type Fusa, type Tinta } from './fusa.ts';
+import { AL_CHIUSO, fondi, nomePezzo, type Fusa, type Tinta } from './fusa.ts';
 import { Reazione } from './reazione.ts';
 
 /** Quello che il regista sa fare con chiunque si muova: mostri e altri giocatori. */
@@ -16,7 +16,7 @@ const materiali = new Map<string, THREE.Material>();
 /** un materiale per specie, condiviso da tutto il branco */
 /** in ombra le bestie si perdevano nel prato: un filo di cielo sul contorno le stacca sempre dal fondo */
 function contorno(m: THREE.MeshStandardMaterial) { if (m.userData.contorno || m.name === 'bagliore' || m.name === 'occhi') return m; m.userData.contorno = true; const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)); }'); }; m.customProgramCacheKey = () => chiave + 'contorno'; m.needsUpdate = true; return m; }
+  m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.uniforms.uChiuso = AL_CHIUSO; s.fragmentShader = ('uniform float uChiuso;\n' + s.fragmentShader).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float orlo = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(.50, .60, .74) * (.09 * pow(orlo, 2.8)) + uChiuso * (pow(dot(diffuseColor.rgb, vec3(.35, .5, .15)), .8) * vec3(.38, .56, .78) * .62 + vec3(.30, .60, 1.) * 1.1 * pow(orlo, 1.9)); }'); }; m.customProgramCacheKey = () => chiave + 'contorno'; m.needsUpdate = true; return m; }
 /** Il pelo trasparente visto da vicino, tenuto fuori dalla maglia unica: prima si spegne il colore della trama, poi si tinge. Moltiplicare un pelo rosso per l'argento darebbe ancora rosso (la stessa cosa per il resto del corpo sta in fusa.ts). */
 function spegni(n: THREE.MeshStandardMaterial, g: number, c: number) {
   n.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tinta = diffuseColor; diffuseColor = vec4(1.);\n#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), ${g.toFixed(3)}) * ${c.toFixed(3)}; diffuseColor *= tinta;`); };

@@ -17,7 +17,7 @@ import { annotaSuoni } from './audio/annota.ts';
 import { SuoniLuoghi } from './gioco/suoni-luoghi.ts';
 import { ToccoScena } from './gioco/tocco-scena.ts';
 import { collegaComandi } from './comandi/tastiera.ts';
-import { Effetti, type Autore } from './effetti/abilita.ts';
+import { COLORI, Effetti, type Autore } from './effetti/abilita.ts';
 import { MOSSE } from './personaggi/mosse-guerriero.ts';
 import { EnergiaCorpo } from './effetti/corpo.ts';
 import { Potenziamenti } from './effetti/potenziamento.ts';
@@ -25,6 +25,7 @@ import { Ritratti } from './gioco/ritratto.ts';
 import { Corpi } from './gioco/corpi.ts';
 import { PietraMistica } from './effetti/pietra.ts';
 import { Regista } from './gioco/regista.ts';
+import { AL_CHIUSO } from './gioco/fusa.ts';
 import { provini } from './gioco/provini.ts';
 import { apriFila } from './grafica/dopo.ts';
 import { posaPronta, rendiPigro } from './grafica/pigro.ts';
@@ -59,7 +60,7 @@ async function avvia() {
   // in rete si entra dal proprio conto mentre il mondo si carica; con ?nome= si salta (prove)
   const rete = parametri.get('rete'), dito = parametri.has('tocco') || matchMedia('(pointer: coarse)').matches, ingresso = rete && !parametri.has('nome') ? import('./interfaccia/accesso/ingresso.ts').then((m) => m.creaIngresso(document.body, { rete, tocco: dito, specchio: async (quadro) => (await import('./gioco/specchio.ts')).creaSpecchio(quadro, await corpiPronti), corpoPronto: (c, s) => !!corpiQui?.suo(c, s) })) : null;
   preparaCaricatore(renderer, livello.anisotropia); avanza(0.05);
-  /** ?mappa=cripta: l'interno della Cripta (per ora solo per guardarlo: l'ingresso vero lo aprono le regole) */ const sotto = parametri.get('mappa') === 'cripta', mappa = caricaMappa(sotto ? 'cripta_lumeria' : 'valle_lumeria');
+  /** ?mappa=cripta: l'interno della Cripta (per ora solo per guardarlo: l'ingresso vero lo aprono le regole) */ const sotto = parametri.get('mappa') === 'cripta', mappa = caricaMappa(sotto ? 'cripta_lumeria' : 'valle_lumeria'); AL_CHIUSO.value = sotto ? 1 : 0; if (sotto) { COLORI.foglia.setRGB(0.46, 0.41, 0.33); COLORI.fogliaSecca.setRGB(0.30, 0.26, 0.21); } /* sottoterra niente foglie: il vento alza scaglie d'osso e di pietra */
 
   const [mMondo, mPers] = await Promise.all([parte<any>('mondo'), parte<any>('personaggi')]);
   let mondo: ReturnType<typeof mondoProvvisorio>; let eroe: any;
