@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cuoci, RICETTE } from './ricette.ts';
+import { cuoci, PERCUSSIONI, RICETTE, STRUMENTI } from './ricette.ts';
 import { filtro, SR } from './sintesi.ts';
 
 /** quota di energia in ogni terzo d'ottava, con una DFT rada: basta a vedere se è un tono solo */
@@ -40,3 +40,10 @@ test('i colpi restano chiari su un altoparlante piccolo (sopra 300 Hz)', () => {
   }
 });
 test('stesso suono a ogni cottura', () => expect(cuoci('colpo', 2)).toEqual(cuoci('colpo', 2)));
+test('le frasi dei momenti da ricordare durano poco, stanno sullo strumento e finiscono sulla nota di casa', async () => {
+  const { FRASI } = await import('./musica.ts'); expect(Object.keys(FRASI).sort()).toEqual(['livello', 'pietra', 'piu9', 'raro']);
+  for (const [nome, q] of Object.entries(FRASI)) {
+    const b = 60 / q.bpm; expect(q.sec, nome).toBeLessThanOrEqual(6); expect(Math.max(...q.note.map((x) => x.t * b)), nome).toBeLessThan(q.sec);
+    for (const x of q.note) if (x.semi !== undefined) { const v = Math.min(...STRUMENTI[x.con].note.map((n) => Math.abs(n - x.semi!))); expect(v, `${nome} ${x.con} ${x.semi}`).toBeLessThanOrEqual(7); expect([0, 2, 4, 7, 9]).toContain((((x.semi + 7) % 12) + 12) % 12); } else expect(PERCUSSIONI[x.con], x.con).toBeTruthy();
+  }
+});

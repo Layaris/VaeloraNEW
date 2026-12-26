@@ -36,6 +36,8 @@ Il suono è metà dell'emozione e un terzo della qualità percepita, ma costa po
 
 Il silenzio è uno strumento: tra un brano e l'altro 60-120 secondi di soli suoni del luogo. Il **livello nuovo**, il **+9**, la **pietra che si rompe** e il **primo raro** hanno una frase musicale propria di 2-4 secondi, sempre la stessa: diventano ricordi.
 
+**Fatte il 26/12** (`FRASI` in `apps/client/src/audio/musica.ts`): livello (La Re Mi Si che arriva al Re alto), +9 (gong, rullo e le otto note intere), Pietra rotta (da Si minore a Re maggiore), raro (arpa che sale). Mentre suonano il brano scende a un decimo.
+
 **Come si produce la musica**
 | Strada | Quando | Costo |
 |---|---|---|

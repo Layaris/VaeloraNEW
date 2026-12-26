@@ -1,6 +1,6 @@
 // Motore: dispensa dei suoni cotti, voci con posizione, gruppi, riverbero, compressore e tetto. Funziona su AudioContext e OfflineAudioContext.
 import { creaCaso } from '@vaelora/shared';
-import { BRANI, STRATI, type Brano, type Nota, type Strato } from './musica.ts';
+import { BRANI, FRASI, STRATI, type Brano, type Nota, type Strato } from './musica.ts';
 import { PERCUSSIONI, RICETTE, STRUMENTI } from './ricette.ts';
 import { filtro, inviluppo, rumore, SR, type Suono } from './sintesi.ts';
 
@@ -85,11 +85,12 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
   }
 
   // ---------------------------------------------------------------- musica
-  const strati = Object.fromEntries(STRATI.map((s) => [s, nodo(s === 'base' || s === 'melodia' ? 1 : 0, filtroMusica)])) as Record<Strato, GainNode>;
+  /** le frasi dei momenti importanti passano davanti: intanto il brano si fa da parte */ const sottoFrase = nodo(1, filtroMusica), davanti = nodo(1, gruppi.musica); davanti.connect(ecoMusica);
+  const strati = Object.fromEntries(STRATI.map((s) => [s, nodo(s === 'base' || s === 'melodia' ? 1 : 0, sottoFrase)])) as Record<Strato, GainNode>;
   const aperto: Record<Strato, number> = { base: 1, melodia: 1, ritmo: 0, pericolo: 0 };
   const suonando = new Set<{ f: AudioBufferSourceNode; g: GainNode; fine: number }>();
-  let brano: Brano | null = null, battuta = 0, giro = 0, prossima = 0;
-  function nota(x: Nota, t: number, secBattito: number) {
+  let finita = -1; let brano: Brano | null = null, battuta = 0, giro = 0, prossima = 0;
+  function nota(x: Nota, t: number, secBattito: number, dove: GainNode = strati[x.strato], ricorda = true) {
     let id = `mu_${x.con}`, tono = 1;
     if (x.semi !== undefined) { const note = STRUMENTI[x.con].note, vicina = note.reduce((a, b) => (Math.abs(b - x.semi!) < Math.abs(a - x.semi!) ? b : a)); id += `_${vicina}`; tono = 2 ** ((x.semi - vicina) / 12); }
     else if (!PERCUSSIONI[x.con]) return;
@@ -98,8 +99,8 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
     const g = ctx.createGain(), l = ctx.createStereoPanner(); l.pan.value = x.lato ?? 0;
     const dur = x.semi === undefined ? 9 : x.dur * secBattito, molle = ['flauto', 'archi', 'voci', 'erhu', 'bambu'].includes(x.con) ? 0.09 : 0.2, fine = Math.min(t + dur + molle * 5, t + f.buffer.duration / tono);
     g.gain.setValueAtTime(x.vol, t); if (t + dur < fine) g.gain.setTargetAtTime(0, t + dur, molle);
-    f.connect(g).connect(l).connect(strati[x.strato]); f.start(t); f.stop(fine);
-    const v = { f, g, fine }; suonando.add(v); f.onended = () => { suonando.delete(v); f.disconnect(); g.disconnect(); l.disconnect(); };
+    f.connect(g).connect(l).connect(dove); f.start(t); f.stop(fine);
+    const v = { f, g, fine }; if (ricorda) suonando.add(v); f.onended = () => { suonando.delete(v); f.disconnect(); g.disconnect(); l.disconnect(); };
   }
   /** scrive le battute fino a "fino" (secondi del contesto) */
   function scrivi(fino: number) {
@@ -135,6 +136,11 @@ export function creaMotore(ctx: BaseAudioContext, opz: { vociMassime?: number; c
       get attiva() { return !!brano; }, get giri() { return giro; },
       strato(s: Strato, v: number, sec = 3) { if (aperto[s] === v) return; aperto[s] = v; strati[s].gain.setTargetAtTime(v, ctx.currentTime, sec / 3); },
       scrivi: (fino = ctx.currentTime + ANTICIPO) => scrivi(fino),
+      /** una frase dei momenti da ricordare (livello, +9, Pietra rotta, raro). Falso se gli strumenti non sono ancora arrivati */
+      frase(nome: string, ritardo = 0, volume = 1): boolean {
+        const q = FRASI[nome]; if (!q || !dispensa.get('mu_tamburone')?.some(Boolean) || ctx.currentTime + ritardo < finita) return false; const t = ctx.currentTime + ritardo + 0.03, b = 60 / q.bpm; finita = t + q.sec * 0.7; davanti.gain.setValueAtTime(1.15 * volume, t);
+        for (const x of q.note) nota(x, t + x.t * b, b, davanti, false); sottoFrase.gain.setTargetAtTime(0.1, t - 0.02, 0.12); sottoFrase.gain.setTargetAtTime(1, t + q.sec, 0.9); return true;
+      },
       /** dopo una pausa dell'app si riparte dalla battuta dopo, senza rincorrere */
       riallinea() { if (prossima < ctx.currentTime) prossima = ctx.currentTime + 0.1; },
     },

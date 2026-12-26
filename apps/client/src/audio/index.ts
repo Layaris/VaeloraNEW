@@ -86,7 +86,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   let ctx: BaseAudioContext | null = null, mo: Motore | null = null, io: IdEntita | null = null, luogo = 'silenzio', notte = 0, piove = 0;
   /** il luogo com'è adesso: di notte i grilli al posto degli uccelli e del brusio, con la pioggia tacciono tutti e si sente l'acqua */
   const adesso = () => { const l = LUOGHI[luogo]; if (luogo === 'silenzio' || luogo === 'interno' || luogo === 'cripta') return l; const buio = notte > 0.55, bagna = piove > 0.25; let letti = l.letti, rari = l.rari; if (buio) { letti = letti.filter(([x]) => x !== 'letto_villaggio'); if (!bagna) letti = [...letti, ['letto_grilli', luogo === 'borgo' ? 0.6 : 1]]; rari = LUOGHI.notte.rari; } if (bagna) { letti = [...letti, ['letto_pioggia', 0.5 + 0.6 * piove]]; rari = rari.filter(([x]) => x === 'ramo' || x === 'stoffa'); } return { brano: buio ? 'notte' : l.brano, letti, rari }; };
-  let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0;
+  let vistoRaro = false; let orecchio = { x: 0, y: 0, z: 0, dir: 0 }, tempo = 0, prossimoRaro = 6, silenzio = 0, ultimoScontro = -99, primaVita = 1, primiAurei: number | null = null, battito = 0, livelloPericolo = false, dolore = 0;
   let segnala: () => void; const pronto = new Promise<void>((f) => { segnala = f; });
   const note = new Map<IdEntita, Conosciuta>(), letti = new Map<string, Continuo>(), canti = new Map<IdEntita, Continuo>(), versi_ = new Map<IdEntita, number>();
   const punti = new Map<number, { id: string; dove: Punto; volume: number; c: Continuo | null }>(); let nPunto = 0;
@@ -111,7 +111,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
     if (e.t === 'foto') { for (const r of e.righe) { const n = note.get(r.id); if (n) { n.x = r.x; n.z = r.z; n.vita = r.vita; } } return; }
     if (e.t === 'appare') { const prima = note.get(e.e.id); note.set(e.e.id, { x: e.e.x, y: orecchio.y, z: e.e.z, tipo: e.e.tipo, modello: e.e.modello, vita: e.e.vita / (e.e.vitaMax || 1), rarita: e.e.rarita, corpo: e.e.corpo, arma: e.e.aspetto?.arma, armatura: e.e.aspetto?.armatura }); if (e.e.id === io && prima) { const o = prima, q = e.e.aspetto; if (o.arma !== q?.arma) suona(q?.arma ? 'arma_presa' : 'arma_riposta'); if (o.armatura !== q?.armatura) suona(q?.armatura ? 'armatura_messa' : 'armatura_tolta', undefined, 1, o.arma !== q?.arma ? 0.25 : 0); } if (e.e.tipo === 'bottino' && mo) suona(`bottino_${e.e.rarita ?? 'comune'}`, dove ?? note.get(e.e.id), 1, Math.random() * 0.25); return; }
     if (e.t === 'sparisce') {
-      const n = note.get(e.id); if (n && e.motivo === 'raccolto' && vicinanza(e.id) < 8) suona(/aurei/.test(n.modello) ? 'aurei' : 'raccolta', dove ?? n);
+      const n = note.get(e.id); if (n && e.motivo === 'raccolto' && vicinanza(e.id) < 8) { suona(/aurei/.test(n.modello) ? 'aurei' : 'raccolta', dove ?? n); if (vicinanza(e.id) < 3 && (n.rarita === 'leggendario' || (n.rarita === 'raro' && !vistoRaro))) { vistoRaro = true; mo?.musica.frase('raro', 0.1); } }
       note.delete(e.id); versi_.delete(e.id); canti.get(e.id)?.ferma(0.8); canti.delete(e.id); return;
     }
     if (!mo) { if (e.t === 'stato') { primiAurei = e.stato.aurei ?? primiAurei; } return; }
@@ -138,12 +138,12 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       case 'pericolo': if (vicinanza(e.chi) < 60) suona('pericolo', dove ?? { x: e.x, y: orecchio.y, z: e.z }); break;
       case 'caduto': { const n = note.get(e.chi); if (e.chi === io) { suona('morte'); voce(io, 'morte', 0.9); } else if (n?.tipo === 'mostro') { const v = versi(n.modello); suona(v.morte, dove ?? n, 1, 0, v.tono); } else if (n?.tipo === 'giocatore') voce(e.chi, 'morte', 0.8); break; }
       case 'rialzato': suona('rialzato', dov(e.chi, dove)); break;
-      case 'livello': suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
+      case 'livello': if (e.chi !== io || !mo?.musica.frase('livello')) suona('livello', dov(e.chi, dove), e.chi === io ? 1 : 0.6); break;
       case 'esperienza': suona('esperienza', undefined, 1, 0.15); break;
       case 'effetto': if (e.attivo && e.id === 'schivata_perfetta' && e.su === io) suona('schivata_perfetta'); else if (e.attivo && /stord|caduta/.test(e.id)) suona('stordito', dov(e.su, dove), e.su === io ? 1 : 0.5); break;
       case 'pietra': {
         const p = dove ?? { x: e.x, y: orecchio.y, z: e.z };
-        if (e.fase === 'annuncio') suona('pietra_annuncio', p); else if (e.fase === 'cade') { const tra = e.tra ?? 3; suona('pietra_cade', { ...p, y: p.y + 20 }, 1, tra - 3, 1); } else if (e.fase === 'impatto') suona('pietra_impatto', p); else if (e.fase === 'ondata') { suona('pietra_ondata', p); suona('pietra_crepa', p); } else { suona('pietra_rotta', p); canti.get(e.id)?.ferma(0.3); canti.delete(e.id); } break;
+        if (e.fase === 'annuncio') suona('pietra_annuncio', p); else if (e.fase === 'cade') { const tra = e.tra ?? 3; suona('pietra_cade', { ...p, y: p.y + 20 }, 1, tra - 3, 1); } else if (e.fase === 'impatto') suona('pietra_impatto', p); else if (e.fase === 'ondata') { suona('pietra_ondata', p); suona('pietra_crepa', p); } else { suona('pietra_rotta', p); if (Math.hypot(p.x - orecchio.x, p.z - orecchio.z) < 45) mo?.musica.frase('pietra', 0.7); canti.get(e.id)?.ferma(0.3); canti.delete(e.id); } break;
       }
       case 'stato': {
         const s = e.stato; if (s.aurei !== undefined) { if (primiAurei !== null && s.aurei > primiAurei) suona('aurei', undefined, 0.8); primiAurei = s.aurei; }
@@ -151,7 +151,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
       }
       case 'gruppo': if (e.invito) suona('ui_invito'); break;
       case 'dado': suona('ui_dado'); break;
-      case 'dado_esito': suona(e.vince === io ? 'bottino_raro' : 'ui_dado', undefined, e.vince === io ? 1 : 0.5); break;
+      case 'dado_esito': suona(e.vince === io ? 'bottino_raro' : 'ui_dado', undefined, e.vince === io ? 0.7 : 0.5); if (e.vince === io) mo?.musica.frase('raro', 0.15); break;
       case 'annuncio': if (!/errore|distanti/.test(e.chiave)) suona('ui_annuncio', undefined, 0.8); else suona('ui_errore'); break;
       case 'esito': esito(e); break;
       default: break;
@@ -159,7 +159,7 @@ export const creaAudio = ((banco?: BaseAudioContext) => {
   }
   function esito(e: Extract<Evento, { t: 'esito' }>) {
     const d = (e.dati ?? {}) as { riuscito?: boolean; gradoPrima?: number; gradoDopo?: number }; // dati del Fabbro
-    if (typeof d.riuscito === 'boolean') { const attesa = (d.gradoPrima ?? 0) >= 6 ? 2.0 : 1.35; for (const t of [0, 0.36, 0.72]) suona('fabbro_martello', undefined, 1, t, 1 - t * 0.05); suona(!d.riuscito ? 'fabbro_fallito' : d.gradoDopo === 9 ? 'fabbro_piu9' : 'fabbro_riuscito', undefined, 1, attesa); return; }
+    if (typeof d.riuscito === 'boolean') { const attesa = (d.gradoPrima ?? 0) >= 6 ? 2.0 : 1.35; for (const t of [0, 0.36, 0.72]) suona('fabbro_martello', undefined, 1, t, 1 - t * 0.05); const nove = d.riuscito && d.gradoDopo === 9; suona(!d.riuscito ? 'fabbro_fallito' : nove && !mo?.musica.frase('piu9', attesa + 0.1) ? 'fabbro_piu9' : 'fabbro_riuscito', undefined, 1, attesa); return; }
     if (!e.ok) suona('ui_errore', undefined, e.op === 'abilita' ? 0.45 : 0.8); else if (e.op === 'indossa' || e.op === 'togli') suona('ui_indossa', undefined, 0.6); else if (e.op === 'pozione') suona('pozione'); else if (e.op === 'impara' || e.op === 'via') suona('ui_impara');
   }
 
