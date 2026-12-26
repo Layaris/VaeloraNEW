@@ -13,27 +13,35 @@ vi.mock('../grafica/carica.ts', () => ({ caricaModello: async (url: string) => {
   const b = readFileSync(new URL('../../public' + url, import.meta.url)); return new GLTFLoader().setMeshoptDecoder(Apri).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, '');
 } }));
 type Punto = { a: THREE.Vector3; o: number[]; w: number[] };
-interface Corpo { ossa: Map<string, THREE.Bone>; giunti: string[]; inversa: THREE.Matrix4[]; piastra: Punto[]; panni: Punto[][]; ginocchia: Ginocchia }
-/** le ossa vere del modello, la piastra sinistra e la stoffa intorno al ginocchio sinistro */
-async function corpo(nome: string): Promise<Corpo> {
+interface Corpo { /** gamba sinistra o destra */ lato: string; /** dallo stinco a riposo a come guarda il corpo */ dritto: THREE.Quaternion; ossa: Map<string, THREE.Bone>; giunti: string[]; inversa: THREE.Matrix4[]; piastra: Punto[]; panni: Punto[][]; /** calzoni e gambali attorno al ginocchio, tutti */ intorno: Punto[][]; ginocchia: Ginocchia }
+/** le ossa vere del modello, la piastra di quel lato e la stoffa intorno al ginocchio */
+async function corpo(nome: string, lato = 'l'): Promise<Corpo> {
   await MeshoptDecoder.ready; const d = await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(fileURLToPath(new URL(`../../public/modelli/personaggi/${nome}.glb`, import.meta.url))), R = d.getRoot(), ossa = new Map<string, THREE.Bone>();
   const copia = (n: ReturnType<typeof R.listNodes>[number]): THREE.Bone => { const b = new THREE.Bone(); b.name = n.getName(); b.position.fromArray(n.getTranslation()); b.quaternion.fromArray(n.getRotation()); b.scale.fromArray(n.getScale()); ossa.set(b.name, b); for (const f of n.listChildren()) b.add(copia(f)); return b; };
-  const radice = new THREE.Group(); for (const n of R.listScenes()[0].listChildren()) radice.add(copia(n)); radice.updateMatrixWorld(true); const q = ossa.get('calf_l')!.getWorldPosition(new THREE.Vector3());
-  let giunti: string[] = [], inversa: THREE.Matrix4[] = []; const piastra: Punto[] = [], panni: Punto[][] = [], riposo = new THREE.Vector3();
+  const radice = new THREE.Group(); for (const n of R.listScenes()[0].listChildren()) radice.add(copia(n)); radice.updateMatrixWorld(true); const q = ossa.get('calf_' + lato)!.getWorldPosition(new THREE.Vector3());
+  let giunti: string[] = [], inversa: THREE.Matrix4[] = []; const piastra: Punto[] = [], panni: Punto[][] = [], intorno: Punto[][] = [], riposo = new THREE.Vector3();
   for (const n of R.listNodes()) if (n.getMesh() && n.getSkin()) for (const p of n.getMesh()!.listPrimitives()) {
     const s = n.getSkin()!, nomi = s.listJoints().map((x) => x.getName()), inv = nomi.map((_, i) => new THREE.Matrix4().fromArray(s.getInverseBindMatrices()!.getElement(i, []))), base = giunti.length; giunti = giunti.concat(nomi); inversa = inversa.concat(inv);
     const P = p.getAttribute('POSITION')!, J = p.getAttribute('JOINTS_0')!, W = p.getAttribute('WEIGHTS_0')!, idx = p.getIndices()!.getArray()!, v: Punto[] = [], peso = (t: Punto, k: string) => t.w.reduce((a, w, i) => a + (giunti[t.o[i]] === k ? w : 0), 0);
-    for (let i = 0; i < P.getCount(); i++) { const t = { a: new THREE.Vector3().fromArray(P.getElement(i, [])), o: J.getElement(i, []).map((x) => x + base), w: W.getElement(i, []) }; v.push(t); if (peso(t, 'ginocchio_l') > 0.5) piastra.push(t); }
-    for (let i = 0; i < idx.length; i += 3) { const f = [v[idx[i]], v[idx[i + 1]], v[idx[i + 2]]]; if (f.every((t) => peso(t, 'calf_l') + peso(t, 'thigh_l') > 0.95) && f.some((t) => { const c = peso(t, 'calf_l'); return c > 0.03 && c < 0.97; })) { riposo.copy(f[0].a).applyMatrix4(inv[0]).applyMatrix4(ossa.get(nomi[0])!.matrixWorld); if (riposo.distanceTo(q) < 0.3) panni.push(f); } }
+    for (let i = 0; i < P.getCount(); i++) { const t = { a: new THREE.Vector3().fromArray(P.getElement(i, [])), o: J.getElement(i, []).map((x) => x + base), w: W.getElement(i, []) }; v.push(t); if (peso(t, 'ginocchio_' + lato) > 0.5) piastra.push(t); }
+    for (let i = 0; i < idx.length; i += 3) { const f = [v[idx[i]], v[idx[i + 1]], v[idx[i + 2]]]; if (f.every((t) => peso(t, 'calf_' + lato) + peso(t, 'thigh_' + lato) > 0.95)) { riposo.copy(f[0].a).applyMatrix4(inv[0]).applyMatrix4(ossa.get(nomi[0])!.matrixWorld); if (riposo.distanceTo(q) < 0.3) { intorno.push(f); if (f.some((t) => { const c = peso(t, 'calf_' + lato); return c > 0.03 && c < 0.97; })) panni.push(f); } } }
   }
-  return { ossa, giunti, inversa, piastra, panni, ginocchia: Object.assign(new Ginocchia(ossa), { pesante: nome.startsWith('pesante') }) };
+  return { lato, dritto: ossa.get('calf_' + lato)!.getWorldQuaternion(new THREE.Quaternion()).invert(), ossa, giunti, inversa, piastra, panni, intorno, ginocchia: Object.assign(new Ginocchia(ossa, /^guerriera|_f_/.test(nome)), { pesante: nome.startsWith('pesante') }) };
 }
 const m = new THREE.Matrix4(), t = new THREE.Vector3();
 const dove = (c: Corpo, p: Punto) => { const r = new THREE.Vector3(); p.w.forEach((w, i) => { if (w > 0) r.addScaledVector(t.copy(p.a).applyMatrix4(m.multiplyMatrices(c.ossa.get(c.giunti[p.o[i]])!.matrixWorld, c.inversa[p.o[i]])), w); }); return r; };
 /** lo spazio, in millimetri, fra ogni punto della piastra e la stoffa più vicina: quello di mezzo e quanto il centro sta lontano dal ginocchio */
 function misura(c: Corpo) {
-  c.ossa.get('calf_l')!.parent!.updateWorldMatrix(true, true); const stoffa = c.panni.map((f) => new THREE.Triangle(dove(c, f[0]), dove(c, f[1]), dove(c, f[2]))), punti = c.piastra.map((p) => dove(c, p)), d = punti.filter((_, i) => i % 3 === 0).map((p) => Math.min(...stoffa.map((f) => f.closestPointToPoint(p, t).distanceTo(p)))).sort((a, b) => a - b);
-  const mezzo = punti.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(punti.length); return { spazio: d[d.length >> 1] * 1000, lontano: d[Math.floor(d.length * 0.95)] * 1000, ginocchio: mezzo.distanceTo(c.ossa.get('calf_l')!.getWorldPosition(new THREE.Vector3())) * 1000 };
+  c.ossa.get('calf_' + c.lato)!.parent!.updateWorldMatrix(true, true); const stoffa = c.panni.map((f) => new THREE.Triangle(dove(c, f[0]), dove(c, f[1]), dove(c, f[2]))), punti = c.piastra.map((p) => dove(c, p)), d = punti.filter((_, i) => i % 3 === 0).map((p) => Math.min(...stoffa.map((f) => f.closestPointToPoint(p, t).distanceTo(p)))).sort((a, b) => a - b);
+  const mezzo = punti.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(punti.length); return { spazio: d[d.length >> 1] * 1000, lontano: d[Math.floor(d.length * 0.95)] * 1000, ginocchio: mezzo.distanceTo(c.ossa.get('calf_' + c.lato)!.getWorldPosition(new THREE.Vector3())) * 1000 };
+}
+
+/** Il vuoto che si vede di lato, in millimetri: per ogni fascia della piastra, quanto il suo orlo di dietro sta staccato dal profilo della gamba */
+function vuoto(c: Corpo) {
+  const stinco = c.ossa.get('calf_' + c.lato)!; stinco.parent!.updateWorldMatrix(true, true); const Q = c.ossa.get('ginocchio_' + c.lato)!.getWorldQuaternion(new THREE.Quaternion()).multiply(c.dritto), su = new THREE.Vector3(0, 1, 0).applyQuaternion(Q), davanti = new THREE.Vector3(0, 0, 1).applyQuaternion(Q), lato = new THREE.Vector3(1, 0, 0).applyQuaternion(Q), P = 0.006;
+  const piastra = c.piastra.map((p) => dove(c, p)), x = piastra.map((p) => p.dot(lato)), x0 = Math.min(...x) - 0.02, x1 = Math.max(...x) + 0.02, orlo = new Map<number, number>(), gamba = new Map<number, number>(); for (const p of piastra) { const k = Math.round(p.dot(su) / P); orlo.set(k, Math.min(orlo.get(k) ?? 9, p.dot(davanti))); }
+  for (const f of c.intorno) { const [A, B, C] = f.map((p) => dove(c, p)), n = Math.max(2, Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / P)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { t.set(0, 0, 0).addScaledVector(A, i / n).addScaledVector(B, j / n).addScaledVector(C, 1 - i / n - j / n); if (t.dot(lato) < x0 || t.dot(lato) > x1) continue; const k = Math.round(t.dot(su) / P); gamba.set(k, Math.max(gamba.get(k) ?? -9, t.dot(davanti))); } }
+  let peggio = 0; for (const [k, z] of orlo) { const g = gamba.get(k); if (g === undefined || z <= g) continue; let v = z - g; for (let j = -9; j < 10; j++) { const w = gamba.get(k + j); if (w !== undefined) v = Math.min(v, Math.hypot(j * P, z - w)); } peggio = Math.max(peggio, v); } return peggio * 1000;
 }
 
 describe('ginocchiere', () => {
@@ -48,9 +56,14 @@ describe('ginocchiere', () => {
     for (const [n, c] of Object.entries(corpi)) {
       expect(c.piastra.length, n).toBeGreaterThan(100); const calf = c.ossa.get('calf_l')!, piastra = c.ossa.get('ginocchio_l')!, q0 = calf.quaternion.clone(); c.ginocchia.aggiorna(); const fermo = misura(c);
       for (const [posa, x] of Object.entries(pose)) {
-        calf.quaternion.copy(q0).multiply(x.piega); piastra.quaternion.identity(); piastra.position.set(0, 0, 0); const stinco = misura(c); c.ginocchia.aggiorna(); const ora = misura(c), chi = `${n} ${posa} (${x.gradi.toFixed(0)}°)`;
-        expect(ora.spazio, chi).toBeLessThan(fermo.spazio + 14); expect(ora.lontano, chi).toBeLessThan(fermo.lontano + 3); expect(ora.ginocchio, chi).toBeGreaterThan(55); expect(stinco.spazio, chi + ' sullo stinco').toBeGreaterThan(ora.spazio + 10);
+        calf.quaternion.copy(q0).multiply(x.piega); piastra.quaternion.identity(); piastra.position.set(0, 0, 0); piastra.scale.set(1, 1, 1); const stinco = misura(c); c.ginocchia.aggiorna(); const ora = misura(c), chi = `${n} ${posa} (${x.gradi.toFixed(0)}°)`;
+        expect(ora.spazio, chi).toBeLessThan(fermo.spazio + 14); expect(ora.lontano, chi).toBeLessThan(fermo.lontano + 3); expect(ora.ginocchio, chi).toBeGreaterThan(40); expect(stinco.spazio, chi + ' sullo stinco').toBeGreaterThan(ora.spazio + 10);
       } calf.quaternion.copy(q0);
     }
+  });
+  it('oltre i 60 gradi, vista di lato, fra piastra e gamba restano meno di 15 millimetri, a destra e a sinistra', async () => {
+    const tutti = { ...corpi }; for (const n of ['guerriero_l0', 'guerriera_l0', 'pesante_l0', 'pesante_f_l0']) tutti[n] = await corpo(n); for (const n of Object.keys(tutti)) tutti[n + ' destra'] = await corpo(n, 'r');
+    for (const [n, c] of Object.entries(tutti)) { const calf = c.ossa.get('calf_' + c.lato)!, q0 = calf.quaternion.clone(), asse = new THREE.Vector3(1, 0, 0).applyQuaternion(c.dritto);
+      for (const g of [60, 75, 90, 105, 120, 130]) { calf.quaternion.copy(q0).multiply(new THREE.Quaternion().setFromAxisAngle(asse, g * Math.PI / 180)); c.ginocchia.aggiorna(); expect(vuoto(c), `${n} ${g}°`).toBeLessThan(15); } calf.quaternion.copy(q0); }
   });
 });

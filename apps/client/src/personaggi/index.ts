@@ -147,7 +147,7 @@ export class Personaggio {
   constructor(private modello: ModelloPersonaggio) {
     this.corpo = clonaScheletro(modello.livelli[0]); this.base.copy(this.corpo.position); this.corpo.rotation.order = 'YXZ'; this.radice.add(this.corpo);
     this.corpo.traverse((o) => { if ((o as THREE.Bone).isBone) this.ossa.set(o.name, o as THREE.Bone); if ((o as THREE.SkinnedMesh).isSkinnedMesh) this.livelli[0].push(o as THREE.SkinnedMesh); });
-    this.corpo.updateMatrixWorld(true); this.ginocchia = new Ginocchia(this.ossa); const dove = this.livelli[0][0].parent!;
+    this.corpo.updateMatrixWorld(true); this.ginocchia = new Ginocchia(this.ossa, this.modello.id === 'guerriera'); const dove = this.livelli[0][0].parent!;
     // gli altri livelli usano le stesse ossa: si animano una volta sola
     for (const i of [1, 2]) modello.livelli[i].traverse((o) => {
       const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh) return;
