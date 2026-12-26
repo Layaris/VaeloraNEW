@@ -47,15 +47,15 @@ function alone(x: number, y: number, z: number, misura: number, c: V3, forza: nu
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tonda, color: new THREE.Color(...c).multiplyScalar(forza), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(x, y, z); s.scale.setScalar(misura); s.renderOrder = 17; s.name = 'alone'; return s;
 }
 /** Lo scudo: un uovo di luce azzurra con anelli di segni che girano. Si vede dal bordo, così il Custode dentro resta leggibile; a ogni colpo lampeggia e perde pezzi. */
-const MEZZO = 1.5, LARGO = 1.32, ALTO = 1.78;
+const MEZZO = 1.46, LARGO = 1.22, ALTO = 1.7;
 function bolla() {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTempo: uniformi.uTempo, quanto: { value: 0 }, vivo: { value: 0 }, lampo: { value: 0 } },
     vertexShader: 'varying vec3 p; varying vec3 n; varying vec3 v; void main(){ p=position; n=normalize(normalMatrix*normal); vec4 q=modelViewMatrix*vec4(position,1.); v=normalize(-q.xyz); gl_Position=projectionMatrix*q; }',
     fragmentShader: `varying vec3 p; varying vec3 n; varying vec3 v; uniform float uTempo,quanto,vivo,lampo; ${GLSL_RUMORE}
-void main(){ float bordo=pow(1.-abs(dot(normalize(n),normalize(v))),2.4), a=atan(p.x,p.z)/6.28318, y=p.y; float fascia=0., k=0.;
+void main(){ float fronte=abs(dot(normalize(n),normalize(v))), sfuma=smoothstep(.02,.62,fronte), bordo=pow(1.-fronte,1.6)*sfuma*1.5, a=atan(p.x,p.z)/6.28318, y=p.y; float fascia=0., k=0.;
  for(int i=0;i<3;i++){ float f=float(i), c=-.52+f*.5, u=(a+uTempo*(.030+.012*f)*(i==1?-1.:1.)+f*.13)*(14.-2.*f), d=abs(y-c); float cella=floor(u), r=fract(u)-.5; fascia+=exp(-abs(d-.115)*95.)*.55;
   if(cas(vec2(cella,f+3.))>.22){ float s=min(abs(r+.18*(cas(vec2(cella,f))-.5)),abs(abs(y-c)-.05*cas(vec2(cella,f+7.)))+max(0.,abs(r)-.24)*2.); k+=exp(-s*30.)*smoothstep(.105,.085,d); } }
- float buco=smoothstep(quanto*1.12+.02,quanto*1.12-.10,rum(vec2(a*9.,y*3.4))*.9+.05), acqua=.6+.4*rum(vec2(a*14.+uTempo*.25,y*4.-uTempo*.5)); float luce=(bordo*1.35*acqua+(fascia+k*1.1)*(.42+.58*bordo))*buco+lampo*(.30+bordo);
+ float buco=smoothstep(quanto*1.12+.02,quanto*1.12-.10,rum(vec2(a*9.,y*3.4))*.9+.05), acqua=.6+.4*rum(vec2(a*14.+uTempo*.25,y*4.-uTempo*.5)); float luce=(bordo*1.35*acqua+(fascia+k*1.1)*(.42+.58*bordo)*sfuma)*buco+lampo*(.30*sfuma+bordo);
  gl_FragColor=vec4(mix(vec3(.12,.46,1.),vec3(.70,.92,1.),clamp(luce*.55,0.,1.))*luce*vivo*smoothstep(-1.,-.82,y),1.);${FINE}}` });
   const o = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), m); o.scale.set(LARGO, ALTO, LARGO); o.renderOrder = 18; o.visible = false; o.name = 'scudo_runico'; return { o, m };
 }

@@ -72,7 +72,7 @@ export class Partita {
   }
   private camera: THREE.PerspectiveCamera | null = null;
   private proietta(x: number, y: number, z: number) { const c = this.camera, p = this.p.set(x, y, z); if (!c) return null; const d = p.distanceTo(c.position); p.project(c); return p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1 ? null : { x: (1 + p.x) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2, distanza: d }; }
-  private vista: VistaMondo = { corpiVeri: true, sulloSchermo: (id, alza) => { if (id === this.io) return this.proietta(this.dove.x, this.dove.y + alza, this.dove.z); const a = this.regista.attori.get(id); return a && a.corpo?.radice.visible !== false ? this.proietta(a.corpo ? a.fx : a.x, a.y + (a.scheda.tipo === 'mostro' && a.corpo ? a.corpo.altezza + 0.3 + (alza - 2) * 0.5 : alza), a.corpo ? a.fz : a.z) : null; }, io: { x: 0, z: 0, dir: 0, dirCamera: 0 }, bersaglio: null, luogo: '', canale: 'CH1' };
+  private vista: VistaMondo = { corpiVeri: true, sulloSchermo: (id, alza) => { if (id === this.io) return this.proietta(this.dove.x, this.dove.y + alza, this.dove.z); const a = this.regista.attori.get(id); return a && a.corpo?.radice.visible !== false ? this.proietta(a.corpo ? a.fx : a.x, a.y + (a.scheda.tipo === 'mostro' && a.corpo ? a.corpo.altezza + 0.3 + Math.min(0, alza - 2) * 0.5 /* per chi è più alto di due metri la testa la dice già il corpo */ : alza), a.corpo ? a.fz : a.z) : null; }, io: { x: 0, z: 0, dir: 0, dirCamera: 0 }, bersaglio: null, luogo: '', canale: 'CH1' };
 }
 
 /** Simulazione nello stesso filo, mandata avanti a mano: serve ai video, dove il tempo va a passi fissi. */
