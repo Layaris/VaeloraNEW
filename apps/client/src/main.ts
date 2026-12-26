@@ -159,7 +159,7 @@ async function avvia() {
     } } const inRete = scelto && { servizio: scelto.servizio, canale: () => (filo as TrasportoRete).canale(), cambiaCanale: (n: number) => (filo as TrasportoRete).cambiaCanale(n) };
     const regista = new Regista(scena, effetti, mappa.altezza, { vicino: qualita === 'bassa' ? 1 : 0, scuoti: (f) => vista.scuoti(f), ioMorto() {}, ioRialzato() {}, giu: () => !!partita?.morto, steso: () => autore.steso!(), io: () => ({ x: pos.x, z: pos.z, dir: autore.dir }), prepara: (o) => motore.prepara(o),
       siDifende: regole.fama.siDifende, ioColpito: (da, forte, pesante) => { vista.scuoti(forte ? 0.5 : 0.22); energia.avvolgi(ROSSO, ROSSO, 0.14, 0.4, 0.012, 0.02); if (moto.schiva <= 0) eroe.colpitoDa(da, forte, pesante); },
-      correggi: (x, z) => { scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4 || !eroe.radice.visible) scartoX = scartoZ = 0; /* nel Passo d'Ombra il corpo non c'è: salta e basta */ prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
+      correggi: (x, z) => { if (Math.hypot(moto.x - x, moto.z - z) > 12) { vista.taglia(); effetti.canti.saltato(x, mappa.altezza(x, z), z); } /* Ritorno e segnalibri: la camera salta con lui e la luce azzurra lo segue */ scartoX += moto.x - x; scartoZ += moto.z - z; if (Math.hypot(scartoX, scartoZ) > 4 || !eroe.radice.visible) scartoX = scartoZ = 0; /* nel Passo d'Ombra il corpo non c'è: salta e basta */ prima.x = moto.x = x; prima.z = moto.z = z; prima.y = moto.y = mappa.altezza(x, z); },
       // chi adesso si può colpire tra i giocatori: lo mostra il client, decide comunque la simulazione
       ostile: (s, x, z, miHaColpito) => sfidabile(partita?.stato as Parameters<typeof sfidabile>[0], s, { io: moto, lui: { x, z }, mappa, regole: regole.pvp, miHaColpito }),
       creaGiocatore: (s) => (comparse ? new Presenza(comparse, s) : new AltroGiocatore(crea(), s.regno).luccica(potenziamenti)), tetto: FOLLA[qualita], folla: (dt, t) => comparse?.aggiorna(dt, t), acqua: (x, z) => (dalLago(x, z) < 6 ? LAGO.quota : null) });
@@ -270,12 +270,12 @@ async function avvia() {
     }
     if (t > 3.4) caccia(t, a, v);
   };
-  // ?copione=canti&canto=ritorno|segnalibro|richiamo|rialza: le cose che si fanno stando fermi cinque secondi. &rotto=3: interrotto dopo tanti secondi. Il compagno da rialzare è vero, nella stessa simulazione
+  // ?copione=canti&canto=ritorno|segnalibro|richiamo|rialza: le cose che si fanno stando fermi cinque secondi. &rotto=3: interrotto dopo tanti secondi. &verso=x,z: dove porta il ritorno. Il compagno da rialzare è vero, nella stessa simulazione
   let compagno = -1, cantato = false; const canti: Copione = (t) => {
     const sim = aPassi?.sim, io = partita?.io; if (!sim || !partita?.stato || t < 0.2) return; const m = sim.mondo, mio = m.giocatori.get(io), id = parametri.get('canto') ?? 'ritorno', d = numero('dir', moto.dir);
     if (id === 'rialza' && compagno < 0) { compagno = sim.entra({ t: 'entra', nome: 'Mirea', classe: 'sciamana', corpo: 'f', regno }); const e = m.giocatori.get(compagno); e.x = mio.x + Math.sin(d) * 1.6; e.z = mio.z + Math.cos(d) * 1.6; e.dir = d + 1.4; sim.rientra(compagno); }
     if (compagno >= 0) { sim.ritira(compagno); const e = m.giocatori.get(compagno); if (t > 0.9 && !e.morto && !cantato) { e.vita = 0; e.morto = true; e.azione = 'morto'; m.manda({ t: 'caduto', chi: e.id }, { vicino: e }); m.annuncia('morte', { chi: e }); } }
-    if (!cantato && t > (id === 'rialza' ? 2.6 : 1)) { cantato = true; if (id === 'rialza') sim.comando(io, { t: 'rialza', chi: compagno }); else m.s.canti.inizia(mio, { id, op: 'usa', sec: 5, fine() {} }); }
+    if (!cantato && t > (id === 'rialza' ? 2.6 : 1)) { cantato = true; if (id === 'rialza') sim.comando(io, { t: 'rialza', chi: compagno }); else m.s.canti.inizia(mio, { id, op: 'usa', sec: 5, fine() { const v = parametri.get('verso')?.split(',').map(Number); if (v && id !== 'richiamo') { mio.x = v[0]; mio.z = v[1]; m.manda({ t: 'correggi', n: mio.g!.n, x: mio.x, z: mio.z }, { solo: io }); } } }); }
     if (cantato && parametri.has('rotto') && t > numero('rotto', 3)) mio.x += 0.6;
   };
   let copione: Copione | null = parametri.get('copione') === 'caccia' ? caccia : parametri.get('copione') === 'duello' ? duello : parametri.get('copione') === 'passeggio' ? passeggio : parametri.get('copione') === 'veste' ? veste : parametri.get('copione') === 'canti' ? canti : null; const scelto = righe[parametri.get('copione') ?? '']; if (scelto) { let i = 0; const gira = numero('ruota', 0); let t0 = 0; copione = (t, a, v) => { v.giro += gira * (t - t0); t0 = t; while (i < scelto.length && scelto[i][0] <= t) a(scelto[i++][1]); }; }
