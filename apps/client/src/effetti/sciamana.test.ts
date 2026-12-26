@@ -28,4 +28,9 @@ describe('effetti della Sciamana', () => {
     const forme = new Set<number>(); for (const id of ['scudo_giada', 'ardore_fenice', 'fonte_vita', 'ali_seta']) { const p = crea(3), n = p.scena.children.length; p.e.resta(id, true, p.a); const s = spia(p.e); p.avanti(4); const legate = s.mock.calls.filter(([q]) => q.tipo > 100); expect(legate.length, id).toBeGreaterThan(5); expect(legate.every(([q]) => Math.abs(q.x) < 1.5 && Math.abs(q.z) < 1.5 && q.y < 1.7), id).toBe(true); forme.add(legate[0][0].tipo); p.e.resta(id, false, p.a); s.mockClear(); p.avanti(2); expect(s.mock.calls.length, id).toBe(0); expect(p.scena.children.length).toBe(n); } expect(forme.size).toBe(4);
   });
   it('le aure sono solo di chi lancia: la magia di un altro non accende la mia', () => { const p = crea(2); p.a.mio = false; const s = spia(p.e); p.e.mossa('scudo_giada', p.a, 0.6); p.avanti(3); expect(s.mock.calls.some(([q]) => q.tipo > 100)).toBe(false); });
+  it('le aure degli altri giocatori: solo i più vicini entro 18 metri, ognuno col suo posto, e se ne vanno con lui', () => {
+    const p = crea(1); p.e.resta('scudo_giada', true, p.a); const altro = (x: number): Autore => ({ pos: new THREE.Vector3(x, 0, 0), dir: 0, petto: () => new THREE.Vector3(x, 1.2, 0) }); for (let i = 1; i <= 12; i++) p.e.aura(i, 'scudo_giada', true, altro(i * 2), 3); const s = spia(p.e); p.avanti(4);
+    const posti = new Set(s.mock.calls.map(([q]) => Math.floor(q.tipo / 100)).filter((n) => n > 0)); expect([...posti].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]); expect(p.e.particelle.ancore.value.slice(1).every((v) => v.x >= 2 && v.x <= 14)).toBe(true);
+    for (let i = 1; i <= 12; i++) if (i % 2) p.e.via(i); else p.e.aura(i, 'scudo_giada', false, null); s.mockClear(); p.avanti(3); expect(s.mock.calls.every(([q]) => q.tipo < 200)).toBe(true);
+  });
 });

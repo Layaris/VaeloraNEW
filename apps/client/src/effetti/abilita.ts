@@ -10,7 +10,8 @@ import { REGNO } from './grado.ts';
 import { ArteNinja, TINTE_NINJA } from './ninja.ts';
 import { ArteEclissario, TINTE_ECLISSARIO } from './eclissario.ts';
 import { ArteSciamana, TINTE_SCIAMANA } from './sciamana.ts';
-import type { Arte, Attrezzi } from './arte.ts';
+import { portatore, type Arte, type Attrezzi, type Portatore } from './arte.ts';
+import { POSTI_AURA } from './sagome.ts';
 import { dalRuscello, pesiSuolo, quotaRuscello } from '@vaelora/mappe';
 
 const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
@@ -320,7 +321,7 @@ export class Effetti {
   }
 
   /** una mossa qualunque, col nome della simulazione: propria o di un altro giocatore */
-  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$|^schegge_luce$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) { this.gradoMio = this.g; this.portatore = a; this.ultimo.set(a.pos.x, 0, a.pos.z, a.dir); } this.fai(id, a, durata); }, a); }
+  mossa(id: string, a: Autore, durata: number) { const base = /^(?:base|attacco)\d$|^schegge_luce$/.test(id); this.conGrado(base ? (this.accesi.has('lama_ardente') && a.mio ? this.gradoLama : 0) : a.grado?.(id) ?? 1, () => { if (a.mio) { this.gradoMio = this.g; this.porto(a).ultimo.set(a.pos.x, 0, a.pos.z, a.dir); } this.fai(id, a, durata); }, a); }
   private gradoLama = 0;
   private fai(id: string, a: Autore, durata: number) {
     const base = id.match(/^(?:base|attacco)(\d)$/); if (base) return this.fendente(a, +base[1], durata);
@@ -357,13 +358,23 @@ export class Effetti {
   mostraTutto(si: boolean) { this.forme.mostraTutto(si); this.detriti.mostra(si); if (si) this.scia.mesh.visible = this.lama.mesh.visible = true; }
 
   /** potenziamenti che restano addosso: si riconoscono da lontano, non coprono il personaggio */
-  private accesi = new Set<string>(); private portatore: Autore | null = null; private ultimo = new THREE.Vector4(0, 0, 0, 0);
+  private accesi = new Set<string>(); private io: Portatore | null = null; private altri = new Map<number, Portatore>(); private vicini: Portatore[] = []; private scelta = -1;
+  /** le mie aure */ private porto(a: Autore) { if (this.io?.a !== a) { this.io = portatore(a); for (const arte of this.magie) arte.io = this.io; } return this.io!; }
+  /** un potenziamento che comincia o finisce addosso a un altro giocatore */
+  aura(chi: number, id: string, attivo: boolean, a: Autore | null, grado = 1) { let p = this.altri.get(chi); if (attivo && a && this.magie.some((q) => q.aure.includes(id))) { if (!p) this.altri.set(chi, p = portatore(a, -1)); p.gradi.set(id, grado); } else if (p) { p.gradi.delete(id); if (!p.gradi.size) this.via(chi); } }
+  /** un giocatore esce dalla vista */ via(chi: number) { const p = this.altri.get(chi); if (!p) return; this.altri.delete(chi); this.vicini = this.vicini.filter((q) => q !== p); }
+  /** quattro volte al secondo: i posti vanno ai più vicini, entro 18 metri. In qualità bassa solo le mie, in media tre altri */
+  private scegli(t: number) { if (t < this.scelta || !this.altri.size) return; this.scelta = t + 0.25; const io = this.io?.a.pos ?? this.occhio, d = (p: Portatore) => Math.hypot(p.a.pos.x - io.x, p.a.pos.z - io.z), quanti = this.particelle.massimo < 200 ? 0 : this.particelle.massimo < 600 ? 3 : POSTI_AURA - 1; const ora = [...this.altri.values()].filter((p) => d(p) < 18).sort((x, y) => d(x) - d(y)).slice(0, quanti); for (const p of this.vicini) if (!ora.includes(p)) p.posto = -1; const liberi = [1, 2, 3, 4, 5, 6, 7].filter((n) => !ora.some((p) => p.posto === n)); for (const p of ora) if (p.posto < 1) { p.posto = liberi.shift()!; p.prossima.clear(); p.ultimo.set(p.a.pos.x, 0, p.a.pos.z, p.a.dir); } this.vicini = ora; }
   /** le aure stanno addosso a chi le porta: qui si dice dove sta e da che parte guarda, e ogni arte rifà i suoi pezzi */
   private porta(t: number) {
-    const a = this.portatore; if (!a) return; const u = this.ultimo, dx = a.pos.x - u.x, dz = a.pos.z - u.z, d = Math.hypot(dx, dz); if (d > 0.02) { if (d < 1) { const v = Math.atan2(dx, dz) - u.w; u.w += Math.atan2(Math.sin(v), Math.cos(v)) * 0.25; } u.x = a.pos.x; u.z = a.pos.z; } this.particelle.ancora.value.set(a.pos.x, a.pos.y, a.pos.z, u.w); const g = this.g; for (const arte of this.magie) { arte.adesso(t); for (const id of arte.aure) { this.g = a.grado?.(id) ?? 1; arte.aura(id, this.accesi.has(id)); } } this.g = g;
+    this.scegli(t); const g = this.g; for (const arte of this.magie) arte.adesso(t); if (this.io) this.veste(this.io, true); for (const p of this.vicini) this.veste(p, false); this.g = g;
+  }
+  private veste(p: Portatore, mio: boolean) {
+    const { a, ultimo: u } = p, x = a.pos.x, y = a.pos.y, z = a.pos.z, dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz); if (d > 0.02) { if (d < 1) { const v = Math.atan2(dx, dz) - u.w; u.w += Math.atan2(Math.sin(v), Math.cos(v)) * 0.25; } u.x = x; u.z = z; } this.particelle.ancore.value[p.posto].set(x, y, z, u.w);
+    for (const arte of this.magie) { arte.di = p; for (const id of arte.aure) { this.g = (mio ? a.grado?.(id) : p.gradi.get(id)) ?? 1; arte.aura(id, mio ? this.accesi.has(id) : p.gradi.has(id)); } arte.di = null; }
   }
   resta(id: string, attivo: boolean, a: Autore) {
-    if (attivo) this.accesi.add(id); else this.accesi.delete(id); this.portatore = a; const ha = (q: string) => this.accesi.has(q);
+    if (attivo) this.accesi.add(id); else this.accesi.delete(id); this.porto(a); const ha = (q: string) => this.accesi.has(q);
     if (id === 'lama_ardente') { this.lama.tieni(ha(id) ? { colore: COLORI.oro, colore2: COLORI.brace, forza: 0.85, grado: this.gradoLama = a.grado?.(id) ?? 1 } : null); this.scia.brucia(ha(id)); }
     const e = a.energia; if (!e) return; const gr = (q: string) => a.grado?.(q) ?? 1;
     if (ha('spirito_indomito')) e.tieni({ colore: COLORI.vita, colore2: COLORI.vitaScura, forza: 0.5, gonfia: 0.035, grado: gr('spirito_indomito') }); else if (ha('furia_guerriera')) e.tieni({ colore: COLORI.rosso, colore2: COLORI.rossoScuro, forza: 0.3, gonfia: 0.03, grado: gr('furia_guerriera') }); else if (ha('pelle_bronzo')) e.tieni({ colore: COLORI.bronzo, colore2: COLORI.bronzoScuro, forza: 0.5, gonfia: 0.006, pieno: 0.16, fiamma: 0.25, grado: gr('pelle_bronzo') }); else e.tieni(this.ninja.tiene(ha, gr, a) ?? this.eclissario.tiene(ha, gr) ?? this.sciamana.tiene(ha, gr));

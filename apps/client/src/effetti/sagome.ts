@@ -9,7 +9,7 @@
 /** sole scuro di spine, dietro il corpo: grandezza = raggio, peso = quante spine, freno = quanto sta dietro */ export const SPINE = 19;
 /** vortice di lampi attorno al corpo, vuoto nel mezzo: grandezza = raggio, giro = verso (1 o -1) */ export const VORTICE = 20;
 /** anello sdraiato: grandezza = raggio, peso = quanto si allarga (1 = niente), freno = spessore */ export const AUREOLA = 21;
-/** sommato al tipo: segue chi ha il potenziamento (vedi Particelle.ancora) */ export const LEGATO = 100;
+/** sommato al tipo: segue chi ha il potenziamento (vedi Particelle.ancore). 100 = io, 200, 300... = i giocatori vicini */ export const LEGATO = 100; export const POSTI_AURA = 8;
 
 /** nel vertice. Ci sono già: TY tipo, PO nascita (con l'ancora), eta, g grandezza, q angolo del quadrato, vT, vMis */
 export const SAGOME_VERT = `
@@ -23,7 +23,7 @@ export const SAGOME_VERT = `
   if(TY<18.5){ vec3 fuori=normalize(aVel.xyz); float apre=smoothstep(0.,.16,T), L=aDati.w*(.25+.75*smoothstep(0.,.13,T)); vec3 d=normalize(mix(normalize(alto*1.6+fuori*.4),fuori,apre)), piega=normalize(vec3(fuori.x,-.35,fuori.z));
    vec3 lato=cross(d,occhio); lato/=max(length(lato),.35); vec3 r=PO+d*u*L+piega*u*u*aDati.y*L*apre+lato*q.x*g*(.5+.5*apre); vMis=vec3(aDati.z,L,0.); vSeme=fuori.x*31.+fuori.z*17.; gl_Position=projectionMatrix*viewMatrix*vec4(r,1.); return; }
   if(TY<19.5){ vec4 m2=viewMatrix*vec4(PO+aVel.xyz*T,1.); m2.xyz*=1.+aDati.z/max(-m2.z,1.); m2.xy+=q*g*(.45+.55*(1.-exp(-T*9.))); vMis=vec3(aDati.y,aDati.w,0.); gl_Position=projectionMatrix*m2; return; }
-  if(TY<20.5){ vec4 m2=viewMatrix*vec4(PO+aVel.xyz*T,1.); m2.xy+=q*g*(.45+.55*smoothstep(0.,.18,T)); vMis=vec3(aDati.w,0.,0.); gl_Position=projectionMatrix*m2; return; }
+  if(TY<20.5){ vec4 m2=viewMatrix*vec4(PO+aVel.xyz*T,1.); m2.xy+=q*g*(.45+.55*smoothstep(0.,.18,T)); vMis=vec3(aDati.w,q.y*g+1.1,0.); gl_Position=projectionMatrix*m2; return; }
   { float R=g*mix(1.,aDati.y,1.-exp(-T*7.)); vec3 su=normalize(alto+occhio*.42*step(.5,aDati.w)), x=normalize(cross(su,occhio)), z=cross(x,su); vMis=vec3(aDati.z,aDati.w,0.); vec3 r=PO+aVel.xyz*T+(x*q.x+z*q.y)*R; gl_Position=projectionMatrix*viewMatrix*vec4(r,1.); return; }
  }`;
 
@@ -51,7 +51,7 @@ export const SAGOME_FRAG = `
    float ago=smoothstep(sp+px,sp*.5,x)*step(r,lung), fumo=smoothstep(.52,.10,r+(n(q*4.+vec2(vSeme,-vT*2.))-.5)*.34), alone=smoothstep(.60,.30,r)*smoothstep(.12,.34,r); float v=smoothstep(0.,.06,vT)*(1.-smoothstep(.62,1.,vEta)); a=max(ago*.96,fumo*.90)*v; vec3 nero=vec3(.006,.004,.012); c=mix(nero,c*.8,clamp(alone*.42*n(q*7.-vT*3.)+smoothstep(sp*.3,sp+px,x)*ago*.55,0.,1.)); }
   else if(vTipo<20.5){ /* vortice: tre bracci di lampo spezzato che si avvolgono, vuoto dove sta il corpo */
    float r=length(q*vec2(1.,1.08)), an=atan(q.y,q.x)*vMis.x, sc=floor(vT*16.)*2.3; float zig=(n(vec2(an*2.6+sc,r*3.))-.5)*1.3+(n(vec2(an*8.+sc*1.7,r*9.))-.5)*.7; float s=an*3./6.2832+r*1.9-vT*4.2+zig*.24, x=abs(fract(s)-.5), s2=an*5./6.2832-r*2.6-vT*6.4+zig*.34, x2=abs(fract(s2)-.5), px=fwidth(r)*2.; float corona=smoothstep(.34,.50,r)*smoothstep(1.,.80,r);
-   float filo=smoothstep(.075+px,.012,x), alone=smoothstep(.34,.0,x), sott=smoothstep(.045+px,.008,x2)*.75; a=min((max(filo,sott)+alone*alone*.62)*corona+smoothstep(.10,.0,abs(r-.84+zig*.05))*.55,.96)*smoothstep(0.,.05,vT)*(1.-smoothstep(.55,1.,vEta)); c=mix(c,bianco,clamp(filo*.95+sott*.4,0.,1.)); }
+   float filo=smoothstep(.075+px,.012,x), alone=smoothstep(.34,.0,x), sott=smoothstep(.045+px,.008,x2)*.75; a=min((max(filo,sott)+alone*alone*.62)*corona+smoothstep(.10,.0,abs(r-.84+zig*.05))*.55,.96)*smoothstep(-.05,.55,vMis.y) /* verso terra si dissolve: niente taglio dritto */*smoothstep(0.,.05,vT)*(1.-smoothstep(.55,1.,vEta)); c=mix(c,bianco,clamp(filo*.95+sott*.4,0.,1.)); }
   else { /* anello sdraiato: grosso, pieno di luce, un arco più acceso che gira */
    float r=length(q), sp=max(vMis.x,.02), d=abs(r-(1.-sp*1.6)), px=fwidth(r), giro=fract(atan(q.y,q.x)/6.2832+vEta*1.6); float filo=smoothstep(sp*.45+px,sp*.12,d), alone=smoothstep(sp*1.6,.0,d); a=min(filo+alone*alone*.6,1.)*mix(.62,1.,giro)*smoothstep(0.,.05,vT)*(1.-smoothstep(.62,1.,vEta)); c=mix(c,bianco,filo*(.55+.45*lampo)); }
  }

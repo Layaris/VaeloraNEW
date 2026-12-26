@@ -24,4 +24,7 @@ describe('effetti dell\'Eclissario', () => {
     const mire = Array.from({ length: 7 }, (_, i) => ({ x: i, y: 0, z: 5 + i, alto: 1.6 })), p = crea(1, mire), s = spia(p.e); p.e.mossa('spiriti_vendicativi', p.a, 0.6); p.avanti(2); const lontani = s.mock.calls.filter(([q]) => q.x > 5.5 && q.tipo >= 4); expect(lontani.length).toBe(0); const q = crea(1), z = spia(q.e); q.e.mossa('spiriti_vendicativi', q.a, 0.6); q.avanti(1); expect(z.mock.calls.length).toBeGreaterThan(10);
   });
   it('la Luce è fredda e l\'Ombra è viola: il blu notte resta scuro', () => { const T = TINTE_ECLISSARIO; expect(T.azzurro.b).toBeGreaterThan(T.azzurro.r * 3); expect(T.viola.b).toBeGreaterThan(T.viola.g * 5); expect(Math.max(T.notte.r, T.notte.g, T.notte.b)).toBeLessThan(0.1); });
+  it('i quattro potenziamenti lasciano un\'aura addosso, ognuna della sua forma, e si spengono con lo stato', () => {
+    const forme = new Set<number>(); for (const id of ['lama_vorace', 'guscio_ombra', 'velo_cinereo', 'patto_sangue']) { const p = crea(3), n = p.scena.children.length; p.e.resta(id, true, p.a); const s = vi.spyOn(p.e.particelle, 'nasce'); p.avanti(4); const legate = s.mock.calls.filter(([q]) => q.tipo > 100); expect(legate.length, id).toBeGreaterThan(5); expect(legate.every(([q]) => q.y < 1.7), id).toBe(true); forme.add(legate[0][0].tipo); p.e.resta(id, false, p.a); s.mockClear(); p.avanti(2); expect(s.mock.calls.length, id).toBe(0); expect(p.scena.children.length).toBe(n); } expect(forme.size).toBe(4);
+  });
 });
