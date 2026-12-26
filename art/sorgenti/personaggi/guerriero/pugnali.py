@@ -188,11 +188,15 @@ def braccia(m, pose, **resto):
     for k, L in g.items():
         R = [eul(m._v('pet', np.array([t]))[0]) for t, _ in L]; m.can[k] = ([t for t, _ in L], [(norm(v) if k in ('lama', 'lamas') else v) @ r if k in ('md', 'ml', 'lama', 'lamas') else v for (t, v), r in zip(L, R)])
     for k, v in resto.items(): m.can[k] = ([0.], [np.atleast_1d(np.array(v, float))])
+UNA_LAMA = False
 def tutte():
     passo, corsa, R0 = mv.passo, mv.corsa, mv.Registrata
-    def registrata(nome, *a, **k):      # a terra la lama rovesciata si stende lungo il suolo, o la punta ci finirebbe dentro
+    def registrata(nome, *a, **k):
+        lama0 = k.get('mondo', {}).get('lama')
+        # a terra la lama rovesciata si stende lungo il suolo, o la punta ci finirebbe dentro
         if nome == 'caduta': k['mondo'] = {**k['mondo'], 'lamas': [(.14, None), (.24, (.80, .30, .54)), (.34, (.86, .42, .36)), (.52, (.86, .42, .36)), (.56, (.78, .36, .52)), (.60, (.66, .30, .74)), (.63, (.66, .20, .76)), (.66, (.66, .10, .78)), (.69, (.72, .0, .72)), (.74, (.80, -.10, .58)), (.84, (.86, -.10, .42)), (.97, None)], 'lama': [(0, (-.45, .30, -.80)), (.10, (-.75, .20, -.55)), (.24, (-.80, .30, .54)), (.34, (-.86, .42, .36)), (.52, (-.86, .42, .36)), (.62, (-.86, .30, .30)), (.76, (-.86, .10, -.10)), (.88, (-.50, .55, -.65)), (1, (-.38, .60, -.70)), (1.12, (-.38, .60, -.70))]}
         if nome == 'morte': k['mondo'] = {**k['mondo'], 'lamas': [(.40, None), (.58, (.70, .40, .55)), (.72, (.80, .55, .16)), (1, (.80, .55, .16))], 'lama': [(0, (-.30, .60, -.75)), (.30, (-.50, .45, -.75)), (.45, (-.75, .30, -.35)), (.58, (-.70, .40, .55)), (.72, (-.80, .55, .16)), (1, (-.80, .55, .16))]}
+        if UNA_LAMA and nome in ('caduta', 'morte'): k['mondo']['lama'] = lama0      # chi ha un'arma sola la tiene come il Guerriero
         return R0(nome, *a, **k)
     mv.Registrata = registrata
     for k in ('FERMO', 'GUARDIA', 'PG', 'PF', 'riposo', 'allerta'): setattr(mv, k, globals()[k])

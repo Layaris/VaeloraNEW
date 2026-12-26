@@ -20,9 +20,9 @@ type Parte = keyof typeof PARTI;
 /** quale osso segue quale parte, e per quanto: la somma lungo la catena fa la curva */
 const OSSA: [RegExp, Parte, number][] = [[/^bacino$/, 'bacino', 1], [/^lombi$/, 'torace', 0.28], [/^dorso$/, 'torace', 0.34], [/^torace$/, 'torace', 0.38], [/^collo$/, 'collo', 1], [/^collo1$/, 'collo', 0.55], [/^collo2$/, 'collo', 0.45], [/^testa$/, 'testa', 1], [/^omero_[sd]$/, 'braccia', 1], [/^avambraccio_[sd]$/, 'braccia', 0.5], [/^coda[1-5]$/, 'coda', 0.45]];
 const GAMBE_DI_4 = [['femore_s', 'tibia_s', 'piede_s'], ['femore_d', 'tibia_d', 'piede_d'], ['omero_s', 'avambraccio_s', 'mano_s'], ['omero_d', 'avambraccio_d', 'mano_d']], GAMBE_DI_2 = GAMBE_DI_4.slice(0, 2);
-interface Gamba { su: THREE.Object3D; mezzo: THREE.Object3D; giu: THREE.Object3D; /** dove è appoggiata adesso, nel mondo */ p: THREE.Vector3; /** da dove parte il passo */ da: THREE.Vector3; t: number; casa: THREE.Vector3; piede: THREE.Quaternion; gruppo: number }
+interface Gamba { su: THREE.Object3D; mezzo: THREE.Object3D; giu: THREE.Object3D; /** dove è appoggiata adesso, nel mondo */ p: THREE.Vector3; /** da dove parte il passo */ da: THREE.Vector3; t: number; casa: THREE.Vector3; piede: THREE.Quaternion; gruppo: number; /** quanto il terreno sotto questo piede è più alto o più basso che al centro del corpo */ su_giu: number }
 interface Osso { o: THREE.Object3D; parte: Parte; k: number }
-const SU = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), n1 = new THREE.Vector3(), asse = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), padre = new THREE.Quaternion(), PASSO = 0.17;
+const SU = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), n1 = new THREE.Vector3(), asse = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), padre = new THREE.Quaternion(), PASSO = 0.17;
 const posto = (o: THREE.Object3D, v: THREE.Vector3) => v.setFromMatrixPosition(o.matrixWorld);
 /** gira un osso nel mondo, lasciando intatto quello che gli dà l'animazione */
 function giraNelMondo(o: THREE.Object3D, g: THREE.Quaternion) { o.parent!.getWorldQuaternion(padre); q3.copy(padre).invert().multiply(g).multiply(padre); o.quaternion.premultiply(q3); }
@@ -31,13 +31,14 @@ export class Reazione {
   private ossa: Osso[] = []; private gambe: Gamba[] = []; private bacino: THREE.Object3D | undefined; private mandibola: THREE.Object3D | undefined; readonly quattro: boolean;
   private piega = {} as Record<Parte, { a: Molla; l: Molla; g: Molla }>; private sposta = { x: new Molla(17, 0.45), z: new Molla(17, 0.45), y: new Molla(15, 0.42) }; private bocca = 0;
   private toccate: { o: THREE.Object3D; q: THREE.Quaternion }[] = []; private baseP = new THREE.Vector3(); private mossa = false; private vivo = 0; private ultimo = 0; private piantato = false; private tempo = Math.random() * 9;
-  /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0;
+  /** 0..1: è in combattimento, non riposa mai del tutto */ allerta = 0; /** altezza del terreno: con questa i piedi seguono i pendii */ terra?: (x: number, z: number) => number;
+  private pendio() { const f = this.terra; if (!f) return false; const e = this.radice.matrixWorld.elements, x = e[12], z = e[14], r = this.alto * 0.35, q = f(x, z); return Math.abs(f(x + r, z) - q) + Math.abs(f(x - r, z) - q) + Math.abs(f(x, z + r) - q) + Math.abs(f(x, z - r) - q) > 0.05; }
   constructor(private radice: THREE.Object3D, perNome: Map<string, THREE.Object3D>, private alto: number) {
     this.quattro = perNome.has('scapola_s'); for (const p of Object.keys(PARTI) as Parte[]) { const { w, z } = PARTI[p]; this.piega[p] = { a: new Molla(w, z), l: new Molla(w * 0.92, z), g: new Molla(w * 1.06, z) }; }
     // l'ordine conta: prima chi sta sopra nella catena; le zampe davanti non sono braccia
     for (const [re, parte, k] of OSSA) for (const [n, o] of perNome) if (re.test(n) && !(this.quattro && parte === 'braccia')) this.ossa.push({ o, parte, k: k * (parte === 'braccia' && n.endsWith('_d') ? 0.7 : 1) });
     this.bacino = perNome.get('bacino'); this.mandibola = perNome.get('mandibola');
-    (this.quattro ? GAMBE_DI_4 : GAMBE_DI_2).forEach((g, i) => { const [su, mezzo, giu] = g.map((n) => perNome.get(n)); if (su && mezzo && giu) this.gambe.push({ su, mezzo, giu, p: new THREE.Vector3(), da: new THREE.Vector3(), t: 1, casa: new THREE.Vector3(), piede: new THREE.Quaternion(), gruppo: this.quattro ? (i === 0 || i === 3 ? 0 : 1) : i }); });
+    (this.quattro ? GAMBE_DI_4 : GAMBE_DI_2).forEach((g, i) => { const [su, mezzo, giu] = g.map((n) => perNome.get(n)); if (su && mezzo && giu) this.gambe.push({ su, mezzo, giu, p: new THREE.Vector3(), da: new THREE.Vector3(), t: 1, casa: new THREE.Vector3(), piede: new THREE.Quaternion(), gruppo: this.quattro ? (i === 0 || i === 3 ? 0 : 1) : i, su_giu: 0 }); });
     for (const o of new Set([...this.ossa.map((x) => x.o), ...this.gambe.flatMap((g) => [g.su, g.mezzo, g.giu]), ...(this.mandibola ? [this.mandibola] : [])])) this.toccate.push({ o, q: new THREE.Quaternion() });
   }
   /** un colpo: verso della spinta nel mondo, lato della lama (-1..1), forza (0,75 un colpo base, 1,5 una mossa pesante) */
@@ -53,13 +54,14 @@ export class Reazione {
   ripristina() { if (!this.mossa) return; for (const t of this.toccate) t.o.quaternion.copy(t.q); this.bacino?.position.copy(this.baseP); this.mossa = false; }
   /** dopo l'animazione. fermi: i piedi stanno dove sono, se no seguono l'animazione; quanto: 0..1 */
   applica(dt: number, fermi: boolean, quanto = 1) {
-    if (!this.attiva || !this.bacino) { this.piantato = false; return; } this.tempo += dt; this.vivo -= dt; this.allerta = Math.max(0, this.allerta - dt / 4.5); this.bocca *= Math.exp(-6 * dt);
+    const pende = !!this.bacino && this.pendio(); if (!this.bacino || (!this.attiva && !pende)) { this.piantato = false; return; } if (!this.attiva) fermi = false; this.tempo += dt; this.vivo -= dt; this.allerta = Math.max(0, this.allerta - dt / 4.5); this.bocca *= Math.exp(-6 * dt);
     for (const m of Object.values(this.piega)) { m.a.passo(dt); m.l.passo(dt); m.g.passo(dt); } this.sposta.x.passo(dt); this.sposta.y.passo(dt); this.sposta.z.passo(dt);
     for (const t of this.toccate) t.q.copy(t.o.quaternion); this.baseP.copy(this.bacino.position); this.mossa = true; const r = this.radice, al = this.alto; r.updateMatrixWorld(true);
-    for (const g of this.gambe) { posto(g.giu, g.casa); g.giu.getWorldQuaternion(g.piede); } this.passi(dt, fermi);
+    for (const g of this.gambe) { posto(g.giu, g.casa); g.giu.getWorldQuaternion(g.piede); } this.passi(dt, fermi); let sotto = 0;
+    if (pende) { const f = this.terra!, e = r.matrixWorld.elements, q = f(e[12], e[14]), m = 0.3 * al; for (const g of this.gambe) { g.su_giu = Math.max(-m, Math.min(m, f(g.p.x, g.p.z) - q)); sotto = Math.min(sotto, g.su_giu); } } else for (const g of this.gambe) g.su_giu = 0;
     const dir = this.verso(), ax = Math.sin(dir), az = Math.cos(dir), k = quanto, s = this.allerta * (fermi ? 1 : 0), w = this.tempo * 2.6;
     // sempre sulle zampe: il peso va da una parte all'altra e il corpo sta un po' più basso, pronto
-    const dx = this.sposta.x.x * k + az * Math.sin(w) * 0.022 * al * s, dz = this.sposta.z.x * k - ax * Math.sin(w) * 0.022 * al * s, dy = this.sposta.y.x * k - (0.03 + 0.012 * Math.sin(w * 2 + 0.6)) * al * s;
+    const dx = this.sposta.x.x * k + az * Math.sin(w) * 0.022 * al * s, dz = this.sposta.z.x * k - ax * Math.sin(w) * 0.022 * al * s, dy = this.sposta.y.x * k - (0.03 + 0.012 * Math.sin(w * 2 + 0.6)) * al * s + sotto; // il bacino scende quanto serve al piede più in basso
     posto(this.bacino, v1).add(v2.set(dx, dy, dz)); this.bacino.parent!.worldToLocal(v1); this.bacino.position.copy(v1); this.bacino.updateMatrixWorld(true);
     for (const o of this.ossa) { const m = this.piega[o.parte], c = o.k * k, tardi = o.parte === 'testa' ? 0.9 : o.parte === 'collo' ? 0.5 : 0; const a = m.a.x * c + (o.parte === 'torace' || o.parte === 'collo' ? 0.022 * s * Math.sin(w * 2 - tardi) * o.k : 0), l = m.l.x * c + 0.02 * s * Math.sin(w - tardi) * o.k, g = m.g.x * c + (o.parte === 'testa' || o.parte === 'collo' ? 0.04 * s * Math.sin(w * 0.7 - tardi) : 0);
       // avanti: la parte alta va via dal colpo; di lato: si inclina; gira: si torce
@@ -77,7 +79,7 @@ export class Reazione {
   }
   /** due ossa e un punto: il ginocchio si piega quanto serve e il piede resta piatto come nell'animazione */
   private appoggia(g: Gamba) {
-    const a = posto(g.su, v1), b = posto(g.mezzo, v2), c = posto(g.giu, v3), t = g.p, l1 = a.distanceTo(b), l2 = b.distanceTo(c), ora = a.distanceTo(c), vuole = Math.max(Math.abs(l1 - l2) + 0.01, Math.min((l1 + l2) * 0.992, a.distanceTo(t)));
+    const a = posto(g.su, v1), b = posto(g.mezzo, v2), c = posto(g.giu, v3), t = v5.copy(g.p), l1 = a.distanceTo(b), l2 = b.distanceTo(c), ora = a.distanceTo(c), vuole = Math.max(Math.abs(l1 - l2) + 0.01, Math.min((l1 + l2) * 0.992, a.distanceTo(t.setY(t.y + g.su_giu))));
     if (Math.abs(ora - vuole) > 1e-4) { n1.copy(b).sub(a).cross(v4.copy(c).sub(b)); if (n1.lengthSq() < 1e-9) { const d = this.verso(); n1.set(Math.cos(d), 0, -Math.sin(d)); } n1.normalize(); const ang = (x: number) => Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2)))); giraNelMondo(g.mezzo, q1.setFromAxisAngle(n1, ang(ora) - ang(vuole))); g.mezzo.updateMatrixWorld(true); posto(g.giu, c); }
     v4.copy(c).sub(a).normalize(); n1.copy(t).sub(a).normalize(); giraNelMondo(g.su, q1.setFromUnitVectors(v4, n1)); g.su.updateMatrixWorld(true);
     g.giu.parent!.getWorldQuaternion(padre); g.giu.quaternion.copy(padre.invert().multiply(g.piede)); g.giu.updateMatrixWorld(true);
