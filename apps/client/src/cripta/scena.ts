@@ -132,7 +132,7 @@ export async function creaScenaCripta(scena: THREE.Scene, opz: { qualita: Qualit
     const f = { x: o.x + s * 0.5, z: o.z + c * 0.5 }, ax: V3 = [c * P, 0, -s * P]; I.piano([f.x - c * m, y0, f.z + s * m], ax, [0, alto, 0], 4, 9, PIETRA, 0.42, 0.36);
     const st = stanzaDi(f.x + s * 0.7, f.z + c * 0.7), piede = Math.min(H(f.x - c * m, f.z + s * m), H(f.x + c * m, f.z - s * m)); I.scatola(f.x + s * 0.09, piede - 0.3, f.z + c * 0.09, P, 0.95, 0.34, o.giro, PIETRA, 0.3); if (st !== 'arco' && st !== 'passaggio1' && st !== 'passaggio2') I.scatola(f.x + s * 0.1, H(o.x, o.z) + ALTO - 1.25, f.z + c * 0.1, P, 0.4, 0.4, o.giro, PIETRA, 0.36); }
   // stipiti e architravi dove le sale si stringono
-  for (const [z, d] of [[63.6, 1], [55.6, 1], [12.5, 1], [-0.5, 1], [-31.6, 1], [-44.4, 1]] as const) { const y = H(0, z); for (const l of [-1, 1]) I.scatola(l * 4.3, y - 0.6, z, 1.1, ALTO - 1, 1.5 * d, 0, PIETRA, 0.4); I.scatola(0, y + ALTO - 1.7, z, 9.8, 2.2, 1.6, 0, PIETRA, 0.36); }
+  for (const [z, d] of [[63.6, 1], [55.6, 1], [12.5, 1], [-0.5, 1], [-31.6, 1], [-44.4, 1]] as const) { const y = H(0, z); for (const l of [-1, 1]) I.scatola(l * 4.3, y - 0.6, z, 1.1, ALTO - 1, 1.5 * d, 0, PIETRA, 0.4); I.scatola(0, y + ALTO - 1.7, z, 9.8, 4.4, 1.6, 0, PIETRA, 0.36); }
   const col = T.get('colonna_alta')!; col.computeBoundingBox(); const kc = (ALTO + 0.4) / (col.boundingBox!.max.y - col.boundingBox!.min.y);
   for (const [i, c] of L.COLONNE.entries()) { const y = H(c.x, c.z); I.scatola(c.x, y - 0.3, c.z, 1.75, 0.62, 1.75, 0, PIETRA, 0.32); I.modello(col, posa(c.x, y - 0.1 - col.boundingBox!.min.y * kc, c.z, i * 67, 1.22, kc)); I.scatola(c.x, y + ALTO - 0.95, c.z, 1.9, 0.6, 1.9, 0, PIETRA, 0.34); }
   // fiaccole: mensola e tazza
