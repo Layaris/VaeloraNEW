@@ -1,6 +1,6 @@
 // Che cosa si vede di ogni mossa. I tempi sono frazioni della durata, così seguono la velocità d'attacco.
 import * as THREE from 'three';
-import { BRACE, FOGLIA, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
+import { BRACE, CRISTALLO, FIAMMA, FOGLIA, FULMINE, Particelle, POLVERE, SCINTILLA } from './particelle.ts';
 import { Forme } from './forme.ts';
 import { Scia } from './scia.ts';
 import { Detriti } from './detriti.ts';
@@ -74,14 +74,24 @@ export class Effetti {
   impatto(p: THREE.Vector3, dir: number, forte: boolean, colore = COLORI.oro, mio = true, taglio = true, alto = 1.6) { this.conGrado(mio ? this.gradoMio : 0, () => this.segna(p, dir, forte, colore, mio, taglio, alto)); }
   private gradoMio = 0; private quale = 0;
   private segna(p: THREE.Vector3, dir: number, forte: boolean, colore: THREE.Color, mio: boolean, taglio: boolean, alto: number) {
-    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), delNinja = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte || colore === TINTE_ECLISSARIO.azzurro || colore === TINTE_ECLISSARIO.viola || colore === TINTE_SCIAMANA.arancio || colore === TINTE_SCIAMANA.saetta || colore === TINTE_SCIAMANA.oroChiaro, coda = delNinja ? colore : COLORI.brace; if (delNinja) colore = TINTE_NINJA.argento; // l'argento prende il colore del grado, l'orlo resta della Via
+    const k = Math.max(0.6, Math.min(1.1, alto / 1.6)), delNinja = colore === TINTE_NINJA.acqua || colore === TINTE_NINJA.notte || colore === TINTE_ECLISSARIO.azzurro || colore === TINTE_ECLISSARIO.viola || colore === TINTE_SCIAMANA.arancio || colore === TINTE_SCIAMANA.saetta || colore === TINTE_SCIAMANA.oroChiaro, coda = delNinja ? colore : colore === DELLA_CLASSE.ninja[0] ? TINTE_NINJA.acqua : colore === DELLA_CLASSE.eclissario[0] ? TINTE_ECLISSARIO.viola : colore === DELLA_CLASSE.sciamana[0] ? TINTE_SCIAMANA.arancio : COLORI.brace; /* anche i colpi normali hanno l'orlo del loro colore, non arancio per tutti */ if (delNinja) colore = TINTE_NINJA.argento; // l'argento prende il colore del grado, l'orlo resta della Via
     let giro = mio ? this.giroLama() : caso(-0.7, 0.7); if (Math.abs(Math.sin(giro)) > 0.8) giro += this.quale++ % 2 ? 0.75 : -0.75; // mai una riga dritta in piedi: sembra una candela
     this.forme.nasce('stella', { x: p.x, y: p.y, z: p.z, raggio: forte ? 0.5 : 0.34, raggioFinale: forte ? 1.0 : 0.62, durata: forte ? 0.2 : 0.15, colore, colore2: coda });
     if (taglio) this.forme.nasce('taglio', { x: p.x, y: p.y, z: p.z, raggio: (forte ? 1.0 : 0.7) * k, raggioFinale: (forte ? 1.6 : 1.05) * k, durata: forte ? 0.22 : 0.15, colore, colore2: coda, giro });
     this.scintille(p.x, p.y, p.z, dir, forte ? 26 : 13, colore, 0.8, forte ? 10 : 7); this.scintille(p.x, p.y, p.z, dir, forte ? 8 : 3, coda, 2.2, 5);
     for (let i = 0; i < (forte ? 5 : 2); i++) this.particelle.nasce({ x: p.x, y: p.y, z: p.z, vx: Math.sin(dir) * caso(0.6, 2.4), vy: caso(0.2, 1), vz: Math.cos(dir) * caso(0.6, 2.4), durata: caso(0.3, 0.55), colore: COLORI.fumo, tipo: POLVERE, grandezza: caso(0.14, 0.3), freno: 4 });
     this.lampo(p.x + Math.sin(dir) * 0.9, p.y + 0.9, p.z + Math.cos(dir) * 0.9, colore, forte ? 2.1 : 1.3, forte ? 0.16 : 0.1); // la luce sta dietro al corpo: accende il contorno, non il pelo
+    this.magia(p, dir, forte, coda, k);
     if (!mio) return; this.regia.scuoti(forte ? 0.55 : 0.18); this.regia.ferma(forte ? 0.075 : 0.035);
+  }
+  /** una magia che arriva si vede sul corpo colpito: il fuoco lo avvolge, il fulmine gli corre addosso, ombra e luce si rompono in schegge */
+  private magia(p: THREE.Vector3, dir: number, forte: boolean, c: THREE.Color, k: number) {
+    const S = TINTE_SCIAMANA, E = TINTE_ECLISSARIO, s = Math.sin(dir), co = Math.cos(dir), n = forte ? 9 : 5, P = this.particelle;
+    if (c === S.arancio || c === S.oroChiaro) for (let i = 0; i < n; i++) { const b = (i / n) * 6.283 + caso(-0.3, 0.3), r = caso(0.1, 0.42) * k; P.nasce({ x: p.x + Math.sin(b) * r, y: p.y - caso(0.15, 0.55) * k, z: p.z + Math.cos(b) * r, vx: s * 0.9 + Math.sin(b) * 0.5, vy: caso(0.5, 1.3), vz: co * 0.9 + Math.cos(b) * 0.5, durata: caso(0.3, forte ? 0.7 : 0.5), colore: c, tipo: FIAMMA, grandezza: caso(0.09, 0.16) * k * (forte ? 1.35 : 1), ritardo: caso(0, 0.08), freno: 2 }); }
+    else if (c === S.saetta) for (let i = 0; i < n - 1; i++) { const b = caso(0, 6.283), v = caso(-0.6, 0.6), l = caso(0.5, 1) * k; P.nasce({ x: p.x + Math.sin(b) * l * 0.6, y: p.y + v * l * 0.7, z: p.z + Math.cos(b) * l * 0.6, vx: Math.sin(b), vy: v, vz: Math.cos(b), durata: caso(0.14, 0.26), colore: c, tipo: FULMINE, grandezza: 0.13 * k, giro: -l, ritardo: caso(0, 0.16) }); }
+    else if (c === E.viola || c === E.azzurro) for (let i = 0; i < n; i++) { const b = dir + caso(-1.5, 1.5), v = caso(2.6, 6), su = caso(0.4, 3); P.nasce({ x: p.x + Math.sin(b) * 0.2, y: p.y + caso(-0.2, 0.2), z: p.z + Math.cos(b) * 0.2, vx: Math.sin(b) * v, vy: su, vz: Math.cos(b) * v, durata: caso(0.22, 0.42), colore: c, tipo: CRISTALLO, grandezza: caso(0.035, 0.06) * k, giro: caso(0.22, 0.42) * k, freno: 3 }); }
+    else return;
+    P.nasce({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, durata: 0.16, colore: c, tipo: BRACE, grandezza: (forte ? 1.05 : 0.7) * k }); this.lampo(p.x - s * 0.7, p.y + 0.7, p.z - co * 0.7, c, forte ? 3.4 : 2, forte ? 0.22 : 0.15);
   }
   /** inclinazione della lama in movimento, vista dallo schermo */
   private giroLama() { const v = this.lamaV; const o = v.x * this.destra.x + v.z * this.destra.z; return Math.abs(o) + Math.abs(v.y) < 0.5 ? caso(-0.6, 0.6) : Math.atan2(v.y, o); }

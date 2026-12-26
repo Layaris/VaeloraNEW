@@ -33,7 +33,7 @@ const PUGNALI = { ferro: 'pugnali', corredo: 'pugnali', mosse: 'guerriero_mosse_
   LUNA = { ferro: 'spada_luna', corredo: 'spada_luna', mosse: 'guerriero_mosse_eclissario', dati: () => import('./mosse-eclissario').then((d) => d.MOSSE_ECLISSARIO) } as const, VENTAGLIO = { ferro: 'ventaglio', corredo: 'ventaglio', mosse: 'guerriero_mosse_ventaglio', dati: () => import('./mosse-ventaglio').then((d) => d.MOSSE_VENTAGLIO) } as const;
 const NASCE: Partial<Record<Corpo, typeof PUGNALI | typeof LUNA | typeof VENTAGLIO>> = { ninja: PUGNALI, ninja_f: PUGNALI, eclissario: LUNA, eclissario_f: LUNA, sciamana: VENTAGLIO, sciamana_f: VENTAGLIO };
 /** pezzi del corpo che si tolgono e si rimettono: nel file del modello sono nodi con questi nomi, uno per livello di dettaglio */
-/** col mantello addosso i foderi dei pugnali, di traverso sui reni, restano sotto e non si disegnano: i manici lo bucherebbero */ const SOTTO_IL_PANNO = /^(foderi|pugnale)/;
+/** col mantello addosso i foderi dei pugnali, di traverso sui reni, restano sotto e non si disegnano: i manici lo bucherebbero */ const SOTTO_IL_PANNO = /^(foderi|pugnale)/, /** e senza l'arco in mano nemmeno la faretra */ SOTTO_SENZA_ARCO = /^(foderi|pugnale|faretra)/;
 export type Pezzo = 'faretra' | 'foderi' | 'pugnale_l' | 'pugnale_r';
 
 /** Scarica una volta sola; tutte le copie condividono geometria, materiali e texture. */
@@ -205,7 +205,7 @@ export class Personaggio {
   coperto = false;
   copri(si: boolean) { if (si === this.coperto) return; this.coperto = si; const f = () => { if (this.coperto === !!this.mantello) return; this.mantello?.libera(); this.mantello = this.coperto ? this.cuciMantello() : null; this.mostra(this.livello); }; if (this.inVista()) this.passaggio.armatura(f); else f(); }
   private cuciMantello() {
-    const m = this.modello.livelli[0]; m.updateWorldMatrix(true, true); const ossa = new Map<string, THREE.Object3D>(); m.traverse((o) => { if ((o as THREE.Bone).isBone) ossa.set(o.name, o); }); const riposo = { ossa, maglie: this.livelli[1] }, k = this.livelli[1].map((q) => q.geometry.uuid).join(); let t = tagliati.get(k); if (!t) tagliati.set(k, (t = taglia(riposo))); return new Mantello(this.radice, this.ossa, riposo, t);
+    const m = this.modello.livelli[0]; m.updateWorldMatrix(true, true); const ossa = new Map<string, THREE.Object3D>(); m.traverse((o) => { if ((o as THREE.Bone).isBone) ossa.set(o.name, o); }); const riposo = { ossa, maglie: this.livelli[1] }, k = this.livelli[1].map((q) => q.geometry.uuid).join(); let t = tagliati.get(k); if (!t) tagliati.set(k, (t = taglia(riposo))); const x = new Mantello(this.radice, this.ossa, riposo, t); x.ferri = () => [...(this.ferroVero?.visible && !this.disarmato ? [{ base: this.baseLama, punta: this.puntaLama, lato: this.corredo.tira ? 1 : -1 }] : []), ...(this.ferroS?.visible && this.coppia ? [{ base: this.coppia.base, punta: this.coppia.punta, lato: 1 }] : [])]; return x;
   }
   /** il corredo è pronto: nuovo ferro nella presa, nuove movenze dalla stessa posa */
   cambia(c: Corredo) {
@@ -393,7 +393,7 @@ export class Personaggio {
   private nascosti = new Set<string>();
   /** Toglie o rimette un pezzo del corpo (i pugnali dal fodero, la faretra) in tutti i livelli di dettaglio e nell'ombra. Chi non ha quel pezzo non se ne accorge. */
   mostraPezzo(nome: Pezzo, si: boolean) { if (this.nascosti.has(nome) === !si) return; if (si) this.nascosti.delete(nome); else this.nascosti.add(nome); this.mostra(this.livello); }
-  private mostra(n: number) { this.livello = n; const via = this.nascosti, sotto = !!this.mantello; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name) && !(sotto && SOTTO_IL_PANNO.test(m.name))))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name) && !(sotto && SOTTO_IL_PANNO.test(m.name)); const f = this.corredo.forme; if (f) for (const q of [this.maglia, this.magliaS]) if (q) q.geometry = f[Math.max(0, n)] ?? f[0]; this.tiro?.livello(n); }
+  private mostra(n: number) { this.livello = n; const via = this.nascosti, sotto = this.mantello ? (this.corredo.tira ? SOTTO_IL_PANNO : SOTTO_SENZA_ARCO) : null; this.livelli.forEach((l, i) => l.forEach((m) => (m.visible = i === n && !via.has(m.name) && !sotto?.test(m.name)))); for (const m of this.ombra) m.visible = n < 2 && !via.has(m.name) && !sotto?.test(m.name); const f = this.corredo.forme; if (f) for (const q of [this.maglia, this.magliaS]) if (q) q.geometry = f[Math.max(0, n)] ?? f[0]; this.tiro?.livello(n); }
 
   /** Il corpo ha peso: la simulazione parte e si ferma in un decimo di secondo, il disegno ci mette un poco di più. Lo scarto è solo visivo e rientra da solo. */
   private peso(dt: number) {
