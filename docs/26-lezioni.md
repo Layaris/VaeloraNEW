@@ -376,3 +376,5 @@ Formato da usare:
 - 2026-12-26. [ME] L'erba del campo non si era mai vista e nessuno se n'era accorto: il codice c'era, ma non leggeva la carta del suolo → **una cosa scritta si dà per fatta solo quando si vede in una foto presa dagli occhi del giocatore; e niente erba né fiori sulla roccia.**
 - 2026-12-26. [PG] La Sciamana sembrava in piedi anche seduta, con le mani in aria → **una posa seduta è buona solo se bacino, mani e piedi toccano qualcosa, guardata da vicino per ogni classe; chi ha la gonna lunga ha una posa sua.**
 - Il peso si misura dal conto all'ingresso e con almeno una classe diversa dal Guerriero: il controllo che apriva il gioco senza conto diceva 11 MB quando erano 13 (26/12/2026).
+- In mischia gli effetti degli altri coprivano tutto: in guerra gli effetti altrui sono più leggeri, e bersaglio e giocatore si devono sempre vedere (26/12/2026).
+- Una serie di oggetti mostrata con un pezzo solo non si può giudicare: ogni raro si fotografa addosso alla sua classe, davanti e dietro, prima del voto (26/12/2026).

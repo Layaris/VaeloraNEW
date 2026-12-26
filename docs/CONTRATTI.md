@@ -506,3 +506,4 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 4. `tagli_*` (0,16-0,24 MB) solo se il taglio non è quello di base; `cova` (0,37 MB) dopo l'ingresso.
 - **Forma fine dell'armatura**: in partita arriva dopo l'ingresso, si entra con quella media. La schermata aspetta che l'eroe sia vestito e armato, al massimo 20 secondi.
 - **Tre Torri, misure e due piccole richieste alla A**: il campo ora è diviso in 15 blocchi e resta tutto in ogni qualità (179 mila triangoli in bassa, 495 in media con 160 persone), quindi c'è di nuovo margine. Da ritoccare: la carta delle lanterne sui piloni d'ingresso sembra legno; i sassi sott'acqua nel ruscello, da vicino, sono coni verdi a bordo netto.
+- **Tre Torri, altri ritocchi per la A** (dal revisore): palizzata con righe orizzontali sfocate, servono venature verticali; colline vicine troppo lisce; muretti troppo regolari, con spigoli rotti e muschio starebbero meglio.
