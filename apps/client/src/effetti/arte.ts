@@ -20,6 +20,9 @@ export interface Attrezzi {
 /** segnaposto: al quarto grado è il secondo colore del regno, agli altri è come l'argento. Solo per gli orli più esterni */ export const ORLO = new THREE.Color();
 const tono = new THREE.Color();
 
+/** chi porta delle aure addosso: io (posto 0) o un altro giocatore vicino. `ultimo`: dove stava (x, z) e da che parte guarda (w) */
+export interface Portatore { a: Autore; posto: number; gradi: Map<string, number>; fino: Map<string, number>; prossima: Map<string, number>; ultimo: THREE.Vector4 }
+export const portatore = (a: Autore, posto = 0): Portatore => ({ a, posto, gradi: new Map(), fino: new Map(), prossima: new Map(), ultimo: new THREE.Vector4(a.pos.x, 0, a.pos.z, a.dir) });
 export interface Punto { x: number; y: number; z: number }
 
 export class Arte {
@@ -44,14 +47,14 @@ export class Arte {
     this.k.tra(scoppia, () => { const p = a.petto(), g = this.k.grado(); this.raggi(p.x, p.y, p.z, 1.9 * r, 0.5, c, 16); this.raggi(p.x, p.y, p.z, 1.2 * r, 0.42, DEL_GRADO, 9, 0.03, true); this.brilla(p.x, p.y, p.z, 10 + g * 3, c, 0.8); this.addossoVia(a, (e) => e.scatta(c, scura, 0.4, 0.8)); this.k.lampo(p.x, p.y + 0.4, p.z, c, 3, 0.35); if (a.mio) this.k.scuoti(0.12); poi(); });
   }
   // ---------------------------------------------------------------- le aure che restano
-  private fino = new Map<string, number>(); private prossima = new Map<string, number>();
+  /** di chi sono le aure che si stanno disegnando adesso; `io` = le mie */ io: Portatore | null = null; di: Portatore | null = null;
   /** accende un'aura anche prima che arrivi lo stato dal server (e per quelle che non hanno uno stato) */
-  protected resta(a: Autore, id: string, sec: number) { if (a.mio) this.fino.set(id, this.ora + sec); } protected ora = 0; adesso(t: number) { this.ora = t; }
+  protected resta(a: Autore, id: string, sec: number) { if (a.mio) this.io?.fino.set(id, this.ora + sec); } protected ora = 0; adesso(t: number) { this.ora = t; }
   /** quali potenziamenti di quest'arte hanno un'aura, e che cosa rifare quando tocca */ readonly aure: readonly string[] = []; aura(_id: string, _acceso: boolean) {}
   /** una particella attaccata a chi porta il potenziamento: x, y, z sono contati da lui */
-  protected lega(s: Spruzzo) { s.tipo += LEGATO; s.colore = this.tinge(s.colore); this.k.particelle.nasce(s); }
+  protected lega(s: Spruzzo) { s.tipo += LEGATO * (1 + (this.di?.posto ?? 0)); s.colore = this.tinge(s.colore); this.k.particelle.nasce(s); }
   /** vero quando tocca rifare un pezzo dell'aura `id`: una volta ogni `sec` */
-  protected tocca(id: string, acceso: boolean, sec: number) { if (!acceso && !((this.fino.get(id) ?? -1) > this.ora)) return false; if ((this.prossima.get(id) ?? -1) > this.ora) return false; this.prossima.set(id, this.ora + sec); return true; }
+  protected tocca(id: string, acceso: boolean, sec: number) { const p = this.di; if (!p || (!acceso && !((p.fino.get(id) ?? -1) > this.ora)) || (p.prossima.get(id) ?? -1) > this.ora) return false; p.prossima.set(id, this.ora + sec); return true; }
   /** l'argento diventa il colore del grado: bronzo, argento, oro; al quarto il primo colore del regno, col secondo solo sugli orli */
   protected tinge(c: THREE.Color) { const g = this.k.grado(); if (c !== DEL_GRADO && c !== ORLO) return c; if (!g) return DEL_GRADO; if (g >= 4) { if (c === ORLO) return tono.copy(REGNO.due.value).multiplyScalar(0.4); /* l'orlo resta sotto */ tono.copy(REGNO.uno.value).multiplyScalar(0.6); if (tono.r > tono.b * 2) { tono.g += 0.012; tono.b *= 0.3; } /* rosso profondo: sopra il blu notte e sulla sabbia non deve virare al rosa */ return tono; } return tono.copy(VESTI[g].tono).multiplyScalar(g === 1 ? 1.5 : 1); }
   protected get cresce() { return CRESCE[this.k.grado()]; } /** per quello che cade addosso al bersaglio: cresce meno, così il nemico si vede */ protected get addosso() { return 1 + (this.cresce - 1) * 0.3; }

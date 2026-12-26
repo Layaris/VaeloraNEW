@@ -392,3 +392,8 @@ Misurato sui file `.glb`. **Nessuna specie è senza `colpito`.** Quelle che lo h
 `predone_b` e `bruto_b` sono il secondo modo di muoversi dello stesso corpo: stesse ossa e stessi nomi di clip, altre mosse. Si scaricano solo quando serve una loro specie.
 
 **Fatto dalla parte A il 26/12/2026** (`Reazione.terra`, fino a 30 metri, tutte le specie). Richiesta: i piedi sui pendii. `regista.ts` mette ogni mostro all'altezza del terreno nel suo centro, e i piedi seguono l'animazione. Dove il terreno sale (Gola, Cedrombra) il piede a monte entra nel terreno e quello a valle resta alto: nelle foto della Gola a qualche predone non si vedono le scarpe. `reazione.ts` ha già le due ossa e il punto di appoggio (`appoggia`): basta alzare o abbassare quel punto con l'altezza del terreno sotto ogni piede, per i mostri vicini, abbassando il bacino di quanto serve al piede più in basso. Vale per tutte le specie.
+
+## Potenziamenti già attivi su chi entra nella vista (A chiede a B, 26/12/2026)
+Le aure dei potenziamenti (Scudo di Giada, Ardore, Ali di Seta, Lama Vorace, Guscio d'Ombra, Velo, Patto) ora si vedono anche sugli altri giocatori: i sette più vicini entro 18 metri. Il client le accende e le spegne con l'evento `effetto`, che il server manda già a chi è vicino.
+**Manca un caso:** chi arriva dopo, o entra nella vista con il potenziamento già attivo, non riceve nessun evento e l'aura non si vede.
+Richiesta: in `SchedaEntita`, solo per i giocatori, un campo facoltativo `attivi?: { id: string; grado?: 'C' | 'B' | 'A' | 'S'; durata: number }[]` con i potenziamenti in corso (`durata` = secondi che restano), mandato con `appare`. In alternativa, dopo `appare`, gli stessi eventi `effetto` con `attivo: true`: in quel caso il client non ha bisogno di nessun cambio.
