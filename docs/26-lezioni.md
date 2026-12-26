@@ -375,3 +375,4 @@ Formato da usare:
 - 2026-12-26. [ME] Il campo di battaglia finiva in un argine verde liscio con una fila di alberi uguali → **il bordo di una mappa vuole altezze diverse, rocce, alberi a gruppi e guglie nella foschia; ogni roccia affonda finché il lato più basso tocca terra.**
 - 2026-12-26. [ME] L'erba del campo non si era mai vista e nessuno se n'era accorto: il codice c'era, ma non leggeva la carta del suolo → **una cosa scritta si dà per fatta solo quando si vede in una foto presa dagli occhi del giocatore; e niente erba né fiori sulla roccia.**
 - 2026-12-26. [PG] La Sciamana sembrava in piedi anche seduta, con le mani in aria → **una posa seduta è buona solo se bacino, mani e piedi toccano qualcosa, guardata da vicino per ogni classe; chi ha la gonna lunga ha una posa sua.**
+- Il peso si misura dal conto all'ingresso e con almeno una classe diversa dal Guerriero: il controllo che apriva il gioco senza conto diceva 11 MB quando erano 13 (26/12/2026).

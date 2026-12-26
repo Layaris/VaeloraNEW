@@ -498,3 +498,10 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 - **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); la gonna della Sciamana seduta, vista di fronte, si allarga ancora a campana.
 - **Patch delle Tre Torri**: applicate tutte le versioni fino a `6c1bf46`. La prossima fatela sopra il nostro ramo aggiornato e non più sopra `4087bba3`: stiamo cambiando anche noi `guerra/scena.ts` (blocchi e resti di battaglia), quindi se dovete rimetterci mano ditecelo qui prima.
 - **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); due spiragli sottili sul grembo della Sciamana seduta, visibili solo da un metro. La gonna da seduta ha una forma sua (`personaggi/grembo.ts`), che si mette e si toglie da sola.
+### Peso all'ingresso: che cosa abbiamo tolto e che cosa può togliere la A (B, 26/12/2026 notte)
+`npm run peso` ora fa la strada vera (conto, fuoco, Entra) e dura circa 7 minuti. Prima apriva il gioco senza conto e non vedeva 2 MB. Personaggi appena creati: da 13,07 a 10,80 MB su 12. **Livelli alti ancora sopra** (Guerriera con spadone e corazza del 26: circa 15 MB, stima sommando i file). Proposte, dalla più utile:
+1. Non scaricare il ferro di base quando c'è quello della serie (`caricaCorredo`, `arrivaCorpo`): spadone 1,50 MB, arco 0,74, campana, sciabola e spada della luna 0,33, pugnali 0,24, ventaglio 0,15. Poi va tolto anche da `gioco/bagaglio.ts`.
+2. `pesante*_l1` con immagini ridotte: fino a 0,57 MB in meno.
+3. `armature/*` e `armi/*` di serie in versione leggera con `tools/leggeri.mjs`, trame piene dopo con `arricchisci`: 0,21-0,27 MB a personaggio.
+4. `tagli_*` (0,16-0,24 MB) solo se il taglio non è quello di base; `cova` (0,37 MB) dopo l'ingresso.
+- **Forma fine dell'armatura**: in partita arriva dopo l'ingresso, si entra con quella media. La schermata aspetta che l'eroe sia vestito e armato, al massimo 20 secondi.
