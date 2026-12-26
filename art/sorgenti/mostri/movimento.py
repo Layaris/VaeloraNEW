@@ -37,7 +37,7 @@ def quat(R):
 BOCCA = .45   # radianti di apertura per ogni unita' della chiave 'bocca': 2 = morso spalancato, 52 gradi
 class Scheletro:
     def __init__(s, m, H, D=None):
-        s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985); s.morso = m.TESTA.get('morso_max')   # morso_max: apertura massima (unita' di 'bocca'), raggiunta in modo morbido
+        m.SK = s; s.ossa = ossatura(m, H); s.ix = {o[0]: i for i, o in enumerate(s.ossa)}; s.p = {o[0]: o[2] for o in s.ossa}; s.padre = {o[0]: o[1] for o in s.ossa}; s.ape = m.TESTA['apertura']; s.scarto = 0.; s.K = m.TESTA['scala']; s.orecchie = m.TESTA.get('orecchie_giro', 1.); s.sporge = m.TESTA.get('piega_moto', (.0124, .0064, -.0042)); s.piante = {}; s.chiusa = m.TESTA.get('chiusa', .985); s.morso = m.TESTA.get('morso_max')   # morso_max: apertura massima (unita' di 'bocca'), raggiunta in modo morbido
         import quadrupedi as Q; D = D or Q.telaio_testa(m)[1]; s.asse_occhio, _, _ = [D(np.array([v]))[0] for v in Q.assi_occhio(m.TESTA)]; s.asse_muso = D(np.array([[0, 0, 1.]]))[0]
     def suole(s, P, W):
         """Punti della zampa vicini a terra: servono per appoggiarla a quota zero qualunque sia la sua inclinazione. P, W: rete a riposo e pesi."""
@@ -56,7 +56,7 @@ class Scheletro:
             if b in ('omero', 'avambraccio', 'mano', 'ditaA', 'femore', 'tibia', 'piede', 'ditaP'): continue
             if b == 'bacino': L = radice
             elif b == 'mandibola': L = Rx(bocca * BOCCA - s.ape * s.chiusa)
-            elif b.startswith('coda'): i = int(b[4]); L = E(r(V(c[0] * (.5 if i == 1 else 1) + (q.get('codab', 0) if i == 1 else 0), c[1] * (.4 + .2 * i), 0)))
+            elif b.startswith('coda'): i = int(b[4]); ci = q.get(n, c); L = E(r(V(ci[0] * (.5 if i == 1 else 1) + (q.get('codab', 0) if i == 1 else 0), ci[1] * (.4 + .2 * i), 0)))   # coda1..coda5: ogni osso per conto suo (l'onda di moto_bestie)
             elif b == 'orecchio': o, o1 = g('orecchie', 2), g('orecchio_' + lato); L = E(r(V(o[0] * s.orecchie + o1[0], o1[1] * sg, (o[1] + o1[2]) * sg)))   # insieme, oppure una per volta con orecchio_s e orecchio_d
             elif b == 'scapola': L = E(r(V(q.get('sc_' + lato, 0), 0, 0))); ex = V(-sg * q.get('dentro_' + lato, 0), q.get('su_' + lato, 0), 0)
             elif b == 'palpebra': L = attorno(s.asse_occhio * V(sg, 1, 1), sg * r(62 * q.get('occhi', 0.)))
@@ -125,7 +125,7 @@ def andatura(t, T, vel, duty, fasi, alza, seguito, gamba, base=(0., 0.), peso=.0
 
 def animazioni(m):
     """{nome: (durata, funzione(t) -> posa, ciclica)}. k = altezza relativa al lupo."""
-    k = m.G['femore'][1] / .67; s, c, pi2 = np.sin, np.cos, 2 * np.pi; A = getattr(m, 'ANDATURE', {}); vp, vc = A.get('passo', 1.25), A.get('corsa', 6.2); Tp, Tc = A.get('Tp', .86), A.get('Tc', .46)
+    k = m.G['femore'][1] / .67; s, c, pi2 = np.sin, np.cos, 2 * np.pi; A = getattr(m, 'ANDATURE', {}); vp, vc = A.get('passo', 1.25), A.get('corsa', 6.2); Tp, Tc = A.get('Tp', .76), A.get('Tc', .46)
     PIEDI = dict(As=(0, 0, .035 * k, 0, 0), Ad=(0, 0, -.045 * k, 0, 0), Ps=(0, 0, -.050 * k, 0, 0), Pd=(0, 0, .040 * k, 0, 0), sc_s=-2, sc_d=2)
     def fermo(t):
         w = pi2 * t / 4; r = s(w * 2); g = gradino(.9, 1.3, t) * (1 - gradino(2.3, 2.8, t)); o = gradino(1.0, 1.1, t) * (1 - gradino(1.2, 1.35, t)) + gradino(2.9, 3.0, t) * (1 - gradino(3.05, 3.2, t)); oc = np.exp(-((t - 3.1) / .055) ** 2)
@@ -198,13 +198,14 @@ def animazioni(m):
         ul = [(0, F0), (.45, dict(pos=(0, -.06 * k, -.02 * k), collo1=(28, 0, 0), collo2=(10, 0, 0), testa=(2, 0, 0), bocca=.05)), (1.05, su), (1.4, dict(testa=(-29, 5, 0), bocca=.72, collo2=(-25, 3, 0))), (1.9, dict(testa=(-27, -5, 0), bocca=.60, collo2=(-24, -3, 0))), (2.4, dict(testa=(-30, 0, 0), bocca=.70, collo2=(-25, 0, 0))), (2.75, dict(bocca=.3, testa=(-20, 0, 0))), (3.3, F0)]
         r['ululato'] = (3.3, lambda t: chiavi(ul, t), False)
     if hasattr(m, 'animazioni_proprie'): m.animazioni_proprie(r, F0, k, chiavi)
+    import moto_bestie; moto_bestie.rifai(m, r, F0, k)   # le cinque bestie: colpito a catena, andature e gesti di ognuna
     return r
 
 def sdraia(sk, q, corpo, zone):
     """Chi e' disteso tocca terra con spalla, anca, testa e coda insieme (m.A_TERRA): corregge di poco inclinazione del corpo, quota, collo e coda. Conta la chiave 'terra'; la testa segue 'testa_terra'."""
     te, tt = q.get('terra', 0.), q.get('testa_terra', q.get('terra', 0.)); a = lambda k, n=3: np.array(q.get(k, (0,) * n), float); q0 = dict(q); lim = np.array([.20, 14., 26., 30.])
     def metti(v):
-        r = dict(q0); r['pos'] = a0['pos'] + V(0, v[0], 0) * te; r['rot'] = a0['rot'] + V(0, v[1], 0) * te; r['collo1'] = a0['collo1'] + V(0, v[2] * .5, 0) * tt; r['collo2'] = a0['collo2'] + V(0, v[2] * .5, 0) * tt; r['coda'] = a0['coda'] + V(0, v[3]) * te; return r
+        r = dict(q0); r['pos'] = a0['pos'] + V(0, v[0], 0) * te; r['rot'] = a0['rot'] + V(0, v[1], 0) * te; r['collo1'] = a0['collo1'] + V(0, v[2] * .5, 0) * tt; r['collo2'] = a0['collo2'] + V(0, v[2] * .5, 0) * tt; r['coda'] = a0['coda'] + V(0, v[3]) * te; r.update({n: np.array(q0[n], float) + V(0, v[3]) * te for n in ('coda1', 'coda2', 'coda3', 'coda4', 'coda5') if n in q0}); return r
     a0 = {k: a(k, 2 if k == 'coda' else 3) for k in ('pos', 'rot', 'collo1', 'collo2', 'coda')}
     def alte(v): sk.posa(metti(v)); y = sk.pelle(*corpo)[:, 1]; return np.array([y[z].min() for z in zone])
     v = np.zeros(4); passo = np.array([.01, 1., 2., 2.]); conta = np.array([1., 1., min(tt / max(te, .02), 1.), 1.])   # se la testa e' rialzata apposta non conta
