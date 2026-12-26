@@ -10,7 +10,7 @@ import { haTesto, num, t } from './dom.ts';
 import { capoMostrato } from './finestre/cripta.ts';
 import { simbolo } from './icone-oggetti.ts';
 import { disegnaStendardo } from './stendardo.ts';
-import { COLORE_SQUADRA, haFiaccola, segnoFiamma, segnoSquadra } from '../guerra/squadra.ts';
+import { COLORE_SQUADRA, conLaFiaccola, haFiaccola, segnoFiamma, segnoSquadra } from '../guerra/squadra.ts';
 import { altroRegno, coloreFama, liberaDavvero, titoloFama, modoVero, siPuoColpire } from './modo.ts';
 import { sfuma, tela, type Tela } from './pennello.ts';
 
@@ -126,6 +126,7 @@ export function creaScritte(cx: Contesto) {
         const miei = numeri.filter((n) => n.s && n.subito).sort((a, b) => a.t - b.t); miei.forEach((n, i) => { if (i > 1 || (i && miei.slice(0, i).some((q) => q.s === n.s))) n.t += dt * 4; }); } // di quelli che subisco resta chiaro il più nuovo: niente colonne di numeri uguali
       // il posto di un critico è suo: i nomi degli altri si spostano o aspettano, quello di chi lo riceve gli sta sotto
       const riservati = numeri.filter((n) => n.s && n.crit && n.t < n.durata * 0.9).map((n) => { const w = n.s!.w * 0.86, h = n.s!.h * 0.74, su = Math.min(n.y, n.fine); return [n.x - w / 2, su - h / 2, w, n.y - su + h] as const; });
+      /* e la fiaccola accesa in mano a qualcuno: nessun nome, nemmeno il mio, le passa sopra */ for (const id of conLaFiaccola()) { const a = vista.sulloSchermo(id, 2.75), su = a && a.y, mx = a && a.x, b = vista.sulloSchermo(id, 1.95); if (su !== null && mx !== null && b && b.y > su) { const m = (b.y - su) / 0.8; riservati.push([mx - m * 0.6, su, m * 1.2, b.y - su]); } }
       for (const r of riservati) prendi(r[0], r[1], r[2], r[3]);
       const fuori = (a: number, b: number, w: number, h: number, r: readonly number[]) => a > r[0] + r[2] || a + w < r[0] || b > r[1] + r[3] || b + h < r[1];
       let deiNumeri: IdEntita = 0; const altri = numeri.filter((n) => n.s && !n.crit && n.t < n.durata * 0.9).map((n) => [n.presso ? n.chi : 0, n.x - n.s!.w * 0.42, Math.min(n.y, n.fine) - n.s!.h * 0.36, n.s!.w * 0.84, Math.max(0, n.y - n.fine) + n.s!.h * 0.72]); // un nome che cambia posto non finisce sopra un numero

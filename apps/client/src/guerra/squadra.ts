@@ -8,6 +8,7 @@ let mia: Squadra | null = null;
 export const diventaMia = (s: Squadra | null) => { mia = s; };
 let conFiaccola: readonly number[] = [];
 /** chi porta una fiaccola adesso: il suo nome si vede sempre, con una piccola fiamma accanto */ export const haFiaccola = (id: number) => conFiaccola.includes(id);
+export const conLaFiaccola = () => conFiaccola;
 export const portano = (chi: readonly number[]) => { conFiaccola = chi; };
 /** è dell'altra squadra? null = non siamo nel campo, valgono le regole di sempre */
 export const avversario = (e: { squadra?: Squadra }): boolean | null => (e.squadra === undefined || mia === null ? null : e.squadra !== mia);
