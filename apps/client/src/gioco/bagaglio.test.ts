@@ -17,7 +17,7 @@ describe('bagaglio: i file di chi siede al fuoco', () => {
     expect([...manca]).toEqual([]); expect(prove).toBeGreaterThan(1000);
   });
   it('i rari della Cripta portano il loro ferro e la loro corazza', () => {
-    const f = bagaglio('guerriero', 'm', 'spadone_20_cripta', 'corazza_20_cripta'); expect(f).toContain('/modelli/armi/spadone_20_cripta.glb'); expect(f).toContain('/modelli/armature/guerriero_20_cripta.glb'); expect(f).toContain('/modelli/personaggi/pesante_l1.glb');
+    const f = bagaglio('guerriero', 'm', 'spadone_20_cripta', 'corazza_20_cripta'); expect(f).toContain('/modelli/armi/spadone_20_cripta.glb'); expect(f).toContain('/modelli/armature/guerriero_20_cripta.glb'); expect(f).toContain('/modelli/leggeri/personaggi/pesante_l1.glb');
     expect(bagaglio('guerriero', 'f', 'spada_20_cripta', 'corazza_20_cripta')).toContain('/modelli/armature/guerriera_20_cripta.glb');
   });
   it('ogni serie ha i file suoi, dalla 32 in su solo la tinta', () => {
