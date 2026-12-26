@@ -13,6 +13,7 @@ export function scheda(e: Entita): SchedaEntita {
     ...(e.regno && { regno: e.regno }), ...(e.corpo && { corpo: e.corpo }), ...(e.fattezze && { fattezze: { ...e.fattezze } }), ...(e.aspetto && { aspetto: { ...e.aspetto } }), ...(e.rarita && { rarita: e.rarita }), ...(e.ostile !== undefined && { ostile: e.ostile }), ...(e.fama && { fama: e.fama }), ...(e.libera && { libera: true }), ...(e.coperto && { coperto: true }), ...(e.sella && { sella: e.sella }), ...(e.seduto && { seduto: true }), ...(e.titolo && { titolo: e.titolo }), ...(e.famiglio && { famiglio: { ...e.famiglio } }), ...(e.b?.perso && { perso: { di: [...e.b.di], finoA: giro(e.b.riservatoFinoA, 100), ...(e.b.gruppo && { poi: [...e.b.gruppo], tuttiDa: giro(e.b.tuttiA!, 100) }) } }),
   };
 }
+/** `dati.grado` di un potenziamento, da numero a lettera (lo scrive combattimento/mosse.ts) */ const GRADI = [undefined, 'C', 'B', 'A', 'S'] as const;
 const OGNI = Math.round(1 / FOTO_AL_SECONDO / PASSO);
 const giro = (n: number, u: number) => Math.round(n * u) / u;
 
@@ -175,12 +176,17 @@ export function creaVista(m: Mondo, raggio: number) {
   }
   /** i campi uno per uno: una copia porterebbe con sé anche i numeri già pronti della riga vera, e chi guarda crederebbe di sapere già l'azione */
   function daFermo(v: Voce): RigaFoto { const r = v.riga; if (v.fermaDi !== r) { v.fermaDi = r; v.ferma = { id: r.id, x: r.x, z: r.z, dir: r.dir, azione: 'fermo', vita: r.vita }; } return v.ferma!; }
+  /** Comincia a guardarla da vicino: se è un giocatore con dei potenziamenti già accesi glieli si dice adesso, con i secondi che restano, perché l'accensione non l'ha sentita (docs/CONTRATTI). Va chiamata dopo la sua apparizione. */
+  function attento(o: Occhi, v: Voce) {
+    if (v.attente.has(o)) return; v.attente.add(o); const e = v.e; if (e.tipo !== 'giocatore' || e.morto) return;
+    for (const f of e.effetti) { const q = f.dati?.grado; if (q === undefined || f.finoA <= m.ora) continue; const grado = GRADI[q]; o.coda.push({ t: 'effetto', su: e.id, id: f.id, durata: Math.round((f.finoA - m.ora) * 1000) / 1000, attivo: true, ...(grado && { grado }) }); }
+  }
   /** chi colpisce o è colpito si vede sempre, da subito, anche se la folla lo aveva lasciato fuori */
   function incontra(chi: Voce, v: Voce) {
     const o = chi.occhi, k = v.k; if (!o) return; const w = o.noti[k]!, u = (w >> 1) - DA; if (u === m.passo && w & 1 && u > natoA[k]!) return;   // già incontrato in questo passo
     const e = v.e; if (velata(e) && !amici(e, o.io)) return;
     if (o.piena) { if (u <= natoA[k]!) o.scontri.push(v); o.noti[k] = ((m.passo + DA) << 1) | (w & 1); } if (w & 1 || (e.visibileA && !e.visibileA.includes(chi.e.id))) return;
-    aggiorna(v); o.coda.push(apparizione(v)); o.posti.push(k); o.righe.push(daFermo(v)); o.numeri.push(-1 - riga[k]!); o.versi.push(ver[k]!); o.gradi.push(o.piena ? 1 : 2); o.noti[k]! |= 1; v.guardie.add(o); if (!o.piena) v.attente.add(o);
+    aggiorna(v); o.coda.push(apparizione(v)); o.posti.push(k); o.righe.push(daFermo(v)); o.numeri.push(-1 - riga[k]!); o.versi.push(ver[k]!); o.gradi.push(o.piena ? 1 : 2); o.noti[k]! |= 1; v.guardie.add(o); if (!o.piena) attento(o, v);
   }
 
   // ---------------------------------------------------------------- scegliere chi si vede
@@ -246,14 +252,14 @@ export function creaVista(m: Mondo, raggio: number) {
     if (!fatto) { const era = o.piena; raccogli(o, Infinity); o.piena = quante > MASSIME_VISTE; if (o.piena) { if (!era) contano(o); sfoltisci(o, Infinity); } else gradi.fill(2, 0, quante); }
     const n = quante;
     for (let i = 0; i < n; i++) if (visto[scelte[i]!] === giri) gia++;
-    if (gia === n && n === prima.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]! as Grado; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) aPosto[k]!.attente.add(o); else aPosto[k]!.attente.delete(o); } } return; }
+    if (gia === n && n === prima.length) { for (let i = 0; i < n; i++) { const k = scelte[i]!, j = dove[k]!, q = gradi[i]! as Grado; if (o.gradi[j] !== q) { o.gradi[j] = q; if (q === 2) attento(o, aPosto[k]!); else aPosto[k]!.attente.delete(o); } } return; }
     // qualcosa è cambiato: gli elenchi si rifanno in ordine di id, così le righe della fotografia costano meno byte
     for (let i = 0; i < n; i++) ordine[i] = nomi[scelte[i]!]! * 65536 + i; ordine.subarray(0, n).sort();   // solo numeri: nessuna funzione da chiamare a ogni confronto
     const { posti, righe: mandate, numeri, versi, gradi: importanza } = scorta;             // gli elenchi vecchi di questo diventano quelli nuovi del prossimo
     for (let h = 0; h < n; h++) {
       const i = ordine[h]! % 65536, k = scelte[i]!, v = aPosto[k]!, q = gradi[i]! as Grado, j = dove[k]!; posti[h] = k; importanza[h] = q;
-      if (visto[k] !== giri) { coda.push(apparizione(v)); mandate[h] = v.riga; numeri[h] = riga[k]!; versi[h] = ver[k]!; o.noti[k]! |= 1; v.guardie.add(o); if (q === 2) v.attente.add(o); if (v.riga.azione !== 'fermo') { righe[scritte++] = v.riga; fotografo.nuova(v.riga); } }   // la scheda non dice l'azione: chi appare mentre corre o è a terra ha bisogno della sua riga
-      else { mandate[h] = o.righe[j]!; numeri[h] = o.numeri[j]!; versi[h] = o.versi[j]!; visto[k] = -giri; if (o.gradi[j] !== q) if (q === 2) v.attente.add(o); else v.attente.delete(o); }
+      if (visto[k] !== giri) { coda.push(apparizione(v)); mandate[h] = v.riga; numeri[h] = riga[k]!; versi[h] = ver[k]!; o.noti[k]! |= 1; v.guardie.add(o); if (q === 2) attento(o, v); if (v.riga.azione !== 'fermo') { righe[scritte++] = v.riga; fotografo.nuova(v.riga); } }   // la scheda non dice l'azione: chi appare mentre corre o è a terra ha bisogno della sua riga
+      else { mandate[h] = o.righe[j]!; numeri[h] = o.numeri[j]!; versi[h] = o.versi[j]!; visto[k] = -giri; if (o.gradi[j] !== q) if (q === 2) attento(o, v); else v.attente.delete(o); }
     }
     for (const k of prima) if (visto[k] === giri) { const v = aPosto[k]!; o.noti[k]! &= ~1; v.guardie.delete(o); v.attente.delete(o); coda.push({ t: 'sparisce', id: v.e.id, motivo: 'lontano' }); }
     scorta = { posti: o.posti, righe: o.righe, numeri: o.numeri, versi: o.versi, gradi: o.gradi }; o.posti = posti; o.righe = mandate; o.numeri = numeri; o.versi = versi; o.gradi = importanza;
