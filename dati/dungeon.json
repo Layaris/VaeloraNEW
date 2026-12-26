@@ -40,7 +40,24 @@
      ]
     }
    ],
-   "premi": "sempre 1 oggetto raro viola della serie della Cripta (35% due), libri, Cuore di Pietra 20%"
+   "premi": "sempre 1 oggetto raro viola della serie della Cripta (35% due), libri, Cuore di Pietra 20%",
+   "numeri": {
+    "_nota": "Forma tecnica delle righe qui sopra, per il gioco. Sono PROPOSTE della parte B (26/12/2026), da confermare (docs/29): schiera, ondate, pausa, riforma, vita, ogni, attacco, caduti, vicini. Il resto ripete numeri già scritti. vita = moltiplicatore della vita dei dati (1 = com'è scritta). ondate[n-1] = ondate di ogni gruppo con n persone. vicini: metri dalla porta. Tempi in secondi.",
+    "previsti": 4,
+    "rientroMinuti": 10,
+    "vicini": 20,
+    "caduti": 6,
+    "ossari": { "gruppi": 3, "schiera": ["ossuto_cripta", "ossuto_cripta", "ossuto_cripta", "ossuto_cripta", "arciere_cripta"], "ondate": [4, 6, 8, 10], "pausa": 3 },
+    "custode": { "chi": "custode_cripta", "vita": 1, "colpi": 10, "riforma": 20 },
+    "re": {
+     "chi": "re_sepolto",
+     "vita": 1,
+     "colpo": { "raggio": 5, "preavviso": 1.15, "ogni": 8, "attacco": 1.5 },
+     "servi": { "chi": "ossuto_cripta", "quanti": 3, "sotto": [0.66, 0.33] },
+     "furia": { "sotto": 0.25, "velocita": 0.3, "danno": 0.25 }
+    },
+    "forziere": { "scelte": 3, "secondo": 0.35, "cuore": 0.2 }
+   }
   },
   {
    "id": "miniere",

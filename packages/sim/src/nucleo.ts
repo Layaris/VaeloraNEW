@@ -25,7 +25,7 @@ export interface Entita {
   /** chi può vederla (assente = tutti): la vista la nasconde agli altri */ visibileA?: IdEntita[];
   g?: DatiGiocatore; m?: DatiMostro; p?: DatiPietra; b?: DatiBottino;
   /** la prova della Via può stare dentro il Borgo: in questo cerchio il giocatore e la sua Ombra combattono tra loro, e con nessun altro */ sfida?: { con: IdEntita; x: number; z: number; raggio: number };
-  /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita) => number;
+  /** se c'è, infliggi moltiplica il danno subito per questo valore (scudo alzato, guscio, luna piena...) */ difende?: (da: Entita, /** com'è il colpo: chi conta i colpi non conta veleni e bruciature */ tipo?: Colpo['tipo']) => number;
   /** posto privato della vista: qui sta quello che ha già preparato di questa entità (un simbolo: non si copia e non si salva) */ [VISTA]?: unknown;
   /** dove sta nella griglia (griglia.ts) */ [POSTO]?: unknown;
   /** conti già fatti del combattimento (combattimento/appunti.ts) */ [APPUNTI]?: unknown;
@@ -69,6 +69,7 @@ export interface FattiInterni {
   /** a chi vale la caduta di un mostro o di una Pietra: chi l'ha abbattuto o aiutato abbastanza, e tutti i suoi compagni vicini e attivi */ abbattuto: { chi: Entita; cosa: Entita };
   /** scambio diretto riuscito: per il registro e per salvare insieme tutti e due (docs/13.4) */ scambio: { da: Entita; a: Entita; aureiDa: number; aureiA: number; daDa: PezzoScambiato[]; daA: PezzoScambiato[] };
   /** la bancarella di `nome` è cambiata: `stato` è quella vera e va salvata subito, anche se il padrone non è qui. vendita: chi ha comprato va salvato insieme (docs/13.4) */ bancarella: { nome: string; padrone?: Entita; stato: StatoBancarella; vendita?: { /** assente = ha comprato da lontano */ a?: Entita; nome: string; cosa: PezzoScambiato; prezzo: number; tassa: number } };
+  /** cambia zona: chi ospita la simulazione lo fa uscire da qui (salvato) ed entrare in `verso`, 'mappa' o 'mappa/canale' */ passa: { chi: Entita; verso: string };
   /** vita davvero ridata: per la minaccia (0,5 a punto) */ cura: { da: Entita; a: Entita; quanta: number };
 }
 
@@ -220,7 +221,13 @@ export interface SistemaBancarelle extends Sistema {
 }
 /** fermento: per quanto si moltiplica `cosa` di questo mostro se è nato in una zona in fermento (docs/30.7), altrimenti 1 */
 export interface SistemaMondo extends Sistema { fermento(e: Entita, cosa: 'esperienza' | 'aurei'): number }
-export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli }
+/** la Cripta (docs/09): la porta nella valle, le tre sale dentro */
+export interface SistemaCripta extends Sistema {
+  /** chi arriva da un'altra mappa: dove si trova qui */ arriva(s: Salvataggio): Salvataggio;
+  /** il Re è sceso sotto una delle sue soglie: 0 e 1 = servi, 2 = furia */ soglia(e: Entita, quale: number, b: Entita): void;
+  rientra(e: Entita): void;
+}
+export interface Sistemi { canti: SistemaCanti; combattimento: SistemaCombattimento; giocatore: SistemaGiocatore; mostri: SistemaMostri; pietre: SistemaPietre; gruppo: SistemaGruppo; oggetti: SistemaOggetti; mondo: SistemaMondo; missioni?: SistemaMissioni; mestieri?: SistemaMestieri; cavalcatura?: Sistema; ricerche?: Sistema; sociale?: SistemaSociale; bancarelle?: SistemaBancarelle; famigli?: SistemaFamigli; cripta?: SistemaCripta }
 
 export interface Salvataggio { versione: 1; stato: StatoGiocatore; x: number; z: number; extra: Record<string, unknown> }
 export type { Azione, Classe, Comando, Evento, FormaPericolo, IdEntita, MappaSim, Oggetto, PostoEquip, Rarita, Regno, StatoGiocatore, StatoGruppo, TipoEntita };

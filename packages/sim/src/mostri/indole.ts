@@ -1,9 +1,9 @@
 // Come si comporta ogni mostro: la forma tecnica del campo "comportamento" di dati/mostri.json.
 // Statistiche, livelli e nomi restano nei dati; qui solo misure del corpo, vista e mosse.
-import type { DatoMostro } from '@vaelora/shared';
+import { NUMERI_CRIPTA, type DatoMostro } from '@vaelora/shared';
 
 export type Speciale = 'carica' | 'doppiaCarica' | 'triplaCarica' | 'zampata' | 'doppiaZampata' /** tre di fila, poi resta scoperto */ | 'triplaZampata' | 'balzo' | 'bersaglioATerra'
-  /** fango o terra addosso: rallenta */ | 'schizzo' /** colpo dritto con un'arma lunga */ | 'affondo' /** colpo tutto attorno a sé, stordisce: vedi `rintocco` */ | 'rintocco' /** blocca chi non si sposta */ | 'rete' /** passa oltre la preda e colpisce da dietro */ | 'alleSpalle';
+  /** fango o terra addosso: rallenta */ | 'schizzo' /** colpo dritto con un'arma lunga */ | 'affondo' /** colpo tutto attorno a sé, stordisce: vedi `rintocco` */ | 'rintocco' /** blocca chi non si sposta */ | 'rete' /** passa oltre la preda e colpisce da dietro */ | 'alleSpalle' /** tre frecce a ventaglio, una sola può colpire la stessa persona */ | 'treFrecce' /** la lapide del Re Sepolto: cerchio attorno a sé, numeri in dati/dungeon.json */ | 'colpoATerra';
 export interface Indole {
   /** raggio del corpo, metri */ raggio: number;
   /** m/s in corsa */ corsa: number;
@@ -22,7 +22,7 @@ export interface Indole {
   /** secondi di veleno sul morso */ veleno?: number;
   /** non molla la preda anche se è lontana */ tenace?: boolean;
   /** quanto corre in più di notte */ notte?: number;
-  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata' /** si ritira per un momento e poi torna */ | 'fuga' /** più forte e più svelto fino alla fine */ | 'furia' /** lo sciame punge chi gli sta addosso */ | 'api' /** nuvola che rallenta, e lui sbuca dall'altra parte */ | 'fumo'; chiama?: { dato: string; quanti: number };
+  /** a queste quote di vita */ soglie?: number[]; allaSoglia?: 'ruggito' | 'chiamata' /** si ritira per un momento e poi torna */ | 'fuga' /** più forte e più svelto fino alla fine */ | 'furia' /** lo sciame punge chi gli sta addosso */ | 'api' /** nuvola che rallenta, e lui sbuca dall'altra parte */ | 'fumo' /** ci pensa la Cripta (cripta/index.ts) */ | 'cripta'; chiama?: { dato: string; quanti: number };
   /** al primo colpo soffia cenere: chi è a 4 m rallenta */ sbuffo?: boolean;
   /** secondi in cui salta via dopo ogni morso */ mordiFuggi?: number;
   /** nasce con dei compagni, che se ne vanno se lui cade */ scorta?: { dato: string; quanti: number };
@@ -37,12 +37,13 @@ export interface Indole {
   /** non urta gli altri mostri: ci passa attraverso */ attraversa?: boolean;
   /** quota del mana massimo bruciata da ogni morso */ bruciaMana?: number;
   /** nel suo branco, ogni due come lui c'è uno di questi */ ogniDue?: string;
+  /** colpo base con tempi suoi: la seconda mossa, secondi in tutto e fino all'impatto */ colpo?: { altro: string; durata: number; impatto: number };
   /** misure della mossa 'rintocco' */ rintocco?: { raggio: number; stordisce: number };
 }
 
 const CORPI: Record<string, Pick<Indole, 'raggio' | 'corsa' | 'portata' | 'lungo'>> = {
   volpe: { raggio: 0.35, lungo: 0.3, corsa: 5.4, portata: 1.1 }, lupo: { raggio: 0.5, lungo: 0.55, corsa: 5.8, portata: 1.3 }, cinghiale: { raggio: 0.55, lungo: 0.45, corsa: 4.9, portata: 1.1 },
-  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 }, iena: { raggio: 0.5, lungo: 0.5, corsa: 5.9, portata: 1.3 },
+  orso: { raggio: 0.8, lungo: 0.65, corsa: 5, portata: 1.5 }, scheletro: { raggio: 0.42, corsa: 4.2, portata: 1.6 }, re_scheletro: { raggio: 0.8, corsa: 4, portata: 2.1 }, iena: { raggio: 0.5, lungo: 0.5, corsa: 5.9, portata: 1.3 },
 };
 const CORPO = { raggio: 0.5, corsa: 4.8, portata: 1.5 };
 
@@ -114,6 +115,10 @@ const PER_ID: Record<string, Partial<Indole>> = {
   sentinella_tumuli: { squadra: 2, speciale: 'rintocco', ricaricaSpeciale: 6, rintocco: { raggio: 3, stordisce: 0 } },
   predone_cremisi: { squadra: 3, speciale: 'bersaglioATerra', ricaricaSpeciale: 8, brucia: 3 },
   iena_braci: { squadra: 6, gira: true, debole: true },
+  // la Cripta di Lumeria (docs/09)
+  ossuto_cripta: { squadra: 0 }, arciere_cripta: { squadra: 0, speciale: 'treFrecce', ricaricaSpeciale: 6 },
+  custode_cripta: { squadra: 1, raggio: 0.6, portata: 1.9 },
+  re_sepolto: { squadra: 1, colpo: { altro: 'attacca3', durata: 1.3, impatto: 0.6 }, vista: 12, cadenza: 2, tenace: true, speciale: 'colpoATerra', ricaricaSpeciale: NUMERI_CRIPTA.re.colpo.ogni, soglie: [...NUMERI_CRIPTA.re.servi.sotto, NUMERI_CRIPTA.re.furia.sotto], allaSoglia: 'cripta' },
   spaccaossa: { squadra: 1, speciale: 'triplaZampata', ricaricaSpeciale: 8 },
 };
 

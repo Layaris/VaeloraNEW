@@ -35,6 +35,7 @@ export interface Mente {
   sorpresa?: Sorpresa; semina?: number; /** Portatore: quello che ha sulle spalle */ carico?: Oggetto; /** Smarrito: il tesoro */ meta?: { x: number; z: number };
   /** giro attorno agli ostacoli in corso */ strada?: { punti: { x: number; z: number }[]; k: number; x: number; z: number; rifai: number } | null;
   /** la preda è in vista (niente muri in mezzo) */ vede?: boolean; /** da quando non la raggiunge */ chiusoDa?: number | undefined;
+  /** infuriato: quante volte più in fretta attacca */ svelto?: number;
   /** capobranco della Pietra del Branco */ capobranco?: boolean; /** quante volte la Pietra d'Osso lo ha rialzato */ risalite?: number;
 }
 export const mente = (e: Entita): Mente => e.m!.ia as unknown as Mente;
@@ -79,7 +80,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   function crea(id: string, x: number, z: number, opz: Parameters<SistemaMostri['crea']>[3] = {}): Entita {
     const d = MOSTRI.get(id); if (!d) throw new Error('mostro sconosciuto: ' + id);
     const t = TIPI_MOSTRO[opz.sorpresa === 'antico' ? 'elite' : d.tipo]!, livello = opz.livello ?? d.livello, c = curvaDi(livello).mostro, i = indoleDi(d);
-    const vita = Math.round(c.vita * Number(t.vita) * (opz.moltVita ?? 1) * (opz.sorpresa === 'portatore' ? PORTATORE.vita : 1)), attacco = c.attacco * t.attacco;
+    const vita = Math.round(c.vita * (Number(t.vita) || 1) * (opz.moltVita ?? 1) * (opz.sorpresa === 'portatore' ? PORTATORE.vita : 1)), attacco = c.attacco * t.attacco;
     const ia: Mente = {
       stato: 'dorme', finoA: 0, tx: x, tz: z, bersaglio: null, turno: null, turnoFinoA: 0, prossimoAttacco: 0, prossimaSpeciale: m.ora + m.caso.tra(1, 4),
       verso: m.caso.prova(0.5) ? 1 : -1, colpito: false, ululato: false, soglia: 0, rialzato: false, premiato: false, morti: 0, corsa: null, ...(opz.sorpresa && { sorpresa: opz.sorpresa }),
@@ -157,7 +158,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
   }
   function aCasa(e: Entita, ia: Mente): void {
     ia.strada = null; ia.chiusoDa = undefined; ia.stato = 'ritorno'; ia.finoA = m.ora + RITORNO_MASSIMO; ia.bersaglio = null; ia.turno = null; ia.colpito = false; ia.ululato = false; ia.soglia = 0;
-    e.m!.minaccia.clear(); e.m!.danni.clear(); if (indole(e).allaSoglia === 'furia') s.combattimento.togliEffetto(e, 'coraggio');
+    e.m!.minaccia.clear(); e.m!.danni.clear(); if (indole(e).allaSoglia === 'furia' || indole(e).allaSoglia === 'cripta') s.combattimento.togliEffetto(e, 'coraggio');
   }
   /** chi vede: davanti fino a "vista", tutto attorno a 4 m */
   function guarda(e: Entita, i: Indole): { g: Entita; sente: boolean } | null {
@@ -295,6 +296,7 @@ export function creaMostri(m: Mondo): SistemaMostri {
     if (i.ululato && !ia.ululato && d < 14) { ia.ululato = true; mosse.ulula(e, () => { chiama(e, b, 30); if (i.risata) mosse.spaventa(e, 6); }); return 'fermo'; }
     if (i.soglie && ia.soglia < i.soglie.length && e.vita / e.vitaMax <= i.soglie[ia.soglia]!) {
       ia.soglia++; if (i.allaSoglia === 'fuga') { ia.stato = 'fugge'; ia.finoA = m.ora + RITIRATA; ia.turno = null; return 'fermo'; }
+      if (i.allaSoglia === 'cripta') { const q = ia.soglia - 1; mosse.ulula(e, () => m.s.cripta?.soglia(e, q, b), q === i.soglie.length - 1 ? 'furia' : undefined); return 'fermo'; }
       mosse.ulula(e, i.allaSoglia === 'ruggito' ? () => mosse.spaventa(e) : i.allaSoglia === 'api' ? () => mosse.api(e) : i.allaSoglia === 'furia' ? () => mosse.infuria(e) : i.allaSoglia === 'fumo' ? () => mosse.fumo(e, ia, b) : () => { for (let k = 0; k < i.chiama!.quanti; k++) { const a = (k / i.chiama!.quanti) * Math.PI * 2; crea(i.chiama!.dato, e.x + Math.sin(a) * 7, e.z + Math.cos(a) * 7, { bersaglio: b.id, livello: Math.max(1, e.livello - 4) }).m!.ia.evocato = true; } });
       return 'fermo';
     }
@@ -302,8 +304,8 @@ export function creaMostri(m: Mondo): SistemaMostri {
     const n = turni.get(b.id) ?? 0, gittata = i.distanza ? i.distanza + 3 : 8;
     if (ia.turno === null && m.ora >= ia.prossimoAttacco && n < ATTACCANTI && d < gittata && ia.vede) { ia.turno = b.id; ia.turnoFinoA = m.ora + 4; turni.set(b.id, n + 1); }
     if (ia.turno !== null && ia.vede) {
-      if (i.speciale && m.ora >= ia.prossimaSpeciale && mosse.speciale(e, ia, b, d)) { ia.prossimaSpeciale = m.ora + i.ricaricaSpeciale! * m.caso.tra(0.85, 1.25); return 'fermo'; }
-      if (d <= (i.distanza ? i.distanza + 2 : portata) && Math.abs(angolo(dir - e.dir)) < 0.6) { mosse.base(e, b, i.distanza ? i.distanza + 6 : portata + 0.8); ia.prossimoAttacco = e.azioneFinoA + i.cadenza * m.caso.tra(0.75, 1.15); if (i.mordiFuggi) { ia.stato = 'fugge'; ia.finoA = e.azioneFinoA + i.mordiFuggi; ia.turno = null; } return 'fermo'; }
+      if (i.speciale && m.ora >= ia.prossimaSpeciale && mosse.speciale(e, ia, b, d)) { ia.prossimaSpeciale = m.ora + (i.ricaricaSpeciale! * m.caso.tra(0.85, 1.25)) / (ia.svelto ?? 1); return 'fermo'; }
+      if (d <= (i.distanza ? i.distanza + 2 : portata) && Math.abs(angolo(dir - e.dir)) < 0.6) { mosse.base(e, b, i.distanza ? i.distanza + 6 : portata + 0.8); ia.prossimoAttacco = e.azioneFinoA + (i.cadenza * m.caso.tra(0.75, 1.15)) / (ia.svelto ?? 1); if (i.mordiFuggi) { ia.stato = 'fugge'; ia.finoA = e.azioneFinoA + i.mordiFuggi; ia.turno = null; } return 'fermo'; }
       if (m.ora > ia.turnoFinoA) { ia.turno = null; ia.prossimoAttacco = m.ora + 1; }
     }
     if (i.distanza) {

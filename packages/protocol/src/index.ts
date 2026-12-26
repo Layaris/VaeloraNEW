@@ -133,6 +133,8 @@ export type Comando =
   /** famigli (docs/14.2, dati/famigli.json). Un uovo si apre con 'usa'. chiama / congeda: uid. nome: uid e nome (assente = lo toglie). blocca: uid e si: non finisce nella fusione per sbaglio. riccio: sempre rifiutato (famiglio.dal_saggio), il primo lo dà la missione del Saggio.
    *  prepara e fondi: uid, altro e aspetto (uno dei due: quello di cui resta la figura), vicino all'Allevatrice (o dal menu se manca). 'prepara' quando si comincia a tenere premuto, 'fondi' dopo 2 secondi, con gli stessi tre. esito.dati di fondi: { riuscito, uid?, persi, aurei }. Se fallisce si perdono tutti e due */
   | { t: 'famiglio'; op: string; azione: 'chiama' | 'congeda' | 'nome' | 'blocca' | 'riccio' | 'prepara' | 'fondi'; uid?: string; altro?: string; aspetto?: string; nome?: string; si?: boolean }
+  /** la Cripta di Lumeria (docs/09). guarda: chi può entrare (davanti alla porta). apri: il capo spende un Sigillo ed entrano i suoi. rientra: chi era caduto dalla linea o era uscito. esci: si torna alla porta. premio: `scelta` = quale dei tre rari del forziere */
+  | { t: 'cripta'; op: string; azione: 'guarda' | 'apri' | 'rientra' | 'esci' | 'premio'; scelta?: number }
   | { t: 'eco'; ms: number };
 
 export type PostoEquip = 'arma' | 'mano2' | 'elmo' | 'armatura' | 'stivali' | 'bracciali' | 'collana' | 'orecchini' | 'cintura' | /** docs/11.6: Anello del Giuramento e Mantello del Viandante Senza Nome. Niente statistiche, non si potenziano */ 'anello' | 'mantello';
@@ -238,8 +240,21 @@ export type Evento =
   | { t: 'famiglio'; chi: IdEntita; fa: 'raccoglie' | 'schiude' | 'cresce' | 'fuso' | 'fallita'; x?: number; z?: number; /** schiude e fuso: la specie */ specie?: string }
   /** quello che il Gufetto sente attorno, tutto ogni volta che cambia; vuoto = niente, o non c'è più */
   | { t: 'segnalati'; cose: { cosa: 'pietra' | 'vena' | 'pesci' | 'nome'; x: number; z: number; /** di mostri e Pietre */ nome?: string }[] }
+  /** la Cripta: ogni volta che cambia qualcosa. porta: risposta a 'guarda', davanti all'ingresso. stato: a chi è dentro. premio: il forziere che aspetta una scelta, null = presa */
+  | { t: 'cripta'; porta?: PortaCripta; stato?: StatoCripta; premio?: PremioCripta | null }
   | { t: 'annuncio'; chiave: string; valori?: Record<string, string | number> }
   | { t: 'eco'; ms: number; ora: number };
+
+/** Davanti alla porta della Cripta: chi c'è e se si può entrare. motivo: chiave dei testi (errore.<motivo>) */
+export interface PortaCripta { chi: { nome: string; livello: number; classe: Classe; pronto: boolean; motivo?: string }[]; capo: boolean; sigilli: number; puo: boolean; motivo?: string; /** ci si può tornare senza Sigillo: a che sala si era (0, 1, 2) e per quanti secondi ancora */ rientro?: { sala: number; resta: number } }
+/** Dentro la Cripta. finoA, ricomincia, riforma: ora del server */
+export interface StatoCripta {
+  /** 0 Ossari, 1 Custode, 2 Trono */ sala: number; /** porte già aperte */ aperte: number; finoA: number; /** il Re è caduto */ fatta?: boolean;
+  /** Sala degli Ossari: i tre gruppi */ gruppi?: { fatto: boolean; restano: number; ondata: number; ondate: number }[];
+  /** il capo della sala */ capo?: IdEntita; /** scudo runico del Custode: colpi che mancano, 0 = rotto */ scudo?: { colpi: number; su: number; riforma?: number }; furia?: boolean;
+  /** sono caduti tutti: la sala riparte a quest'ora */ ricomincia?: number;
+}
+export interface PremioCripta { scelte: Oggetto[] }
 
 export interface Oggetto {
   uid: string; id: string; quanti: number; piu: number; rarita: Rarita; livello: number;
