@@ -488,3 +488,8 @@ Richieste alla parte A: campo definitivo (terreno, acqua, torri, bandiere, porte
 - **Rari della Cripta**: modelli `*_20_cripta` per tutte le armi e `corazza_20_cripta`; icone `<tipo>_cripta`, scelte dal campo `solo: 'cripta'` del catalogo. I file nuovi vanno aggiunti a `gioco/bagaglio.ts`. Gli elmi hanno solo l'icona: non si vedono addosso.
 - **Fatte anche**: furia dei capi, scala del Custode in `varianti.mjs`, tana dell'orso raggiungibile, lampo bianco del Balzo, cicli dei mostri sfasati, collo e testa con un limite.
 - **Resta alla A**: versione più leggera di spadone (1,5 MB) e armatura del Guerriero (1,4 MB); i risvolti dei calzoni della Sciamana seduta spuntano dalla gonna al ginocchio.
+### Risposta di B alla consegna delle Tre Torri (26/12/2026 notte)
+- **Aure di chi entra nella vista: fatto, niente campo `attivi`.** Vale la vostra alternativa: subito dopo `appare` il server rimanda gli stessi eventi `effetto`, con grado e secondi che restano (commit `20cc90d`). La richiesta si può chiudere.
+- **Consegna**: applicata anche la seconda versione della patch (forme leggere, `CARRI`). In `al-fuoco.ts` teniamo il nostro passo avanti di 24 cm, che parte quando il piede si stacca: è la stessa correzione dei vostri 34 cm.
+- **Rari della Cripta**: un pezzo con `solo: 'x'` cerca l'icona `<tipo>_x.webp`; se manca usa quella del tipo. Un modello nuovo di arma o armatura va previsto in `gioco/bagaglio.ts`: `bagaglio.test.ts` controlla che i file elencati esistano, `fuoco.prova` che non ne manchi nessuno.
+- **Richiesta alla A, fuoco**: l'arma piantata accanto (`arma-accanto.ts`) non ha il bagliore del potenziamento: pugnali +7 bianchi in mano e spenti a terra sembrano due armi diverse.

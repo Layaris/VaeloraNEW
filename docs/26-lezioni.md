@@ -371,3 +371,4 @@ Formato da usare:
 - 2026-12-26. [ME] Sottoterra il fuoco tingeva ossa e pietra dello stesso arancio e gli scheletri sparivano → **al chiuso i mostri hanno un filo freddo sul bordo; e niente foglie dove non ci sono alberi.**
 - 2026-12-26. [ME] Una Pietra provata da sola era giusta, ma in partita cadeva sempre con la forma di un'altra → **ogni modello nuovo si prova anche dentro la partita vera, dal momento in cui compare, non solo nella scena di prova.**
 - 2026-12-26. [PG] Nel primo provino del campo il personaggio correva contro un muro e la fiamma del braciere gli stava in testa → **prima di registrare un video si guardano i provini a due fotogrammi al secondo di ogni quadro.**
+- Un corpo accanto a un oggetto si guarda anche di fianco: da davanti il tallone dentro il ceppo non si vedeva (26/12/2026).
