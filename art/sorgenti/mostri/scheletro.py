@@ -876,7 +876,7 @@ def posa(q):
         L = To @ np.array(q.get('L' + l, (0, 0, 1)), float)
         W[b] = terna(av, L) @ terna(x[c] - x[b], (0, 0, 1)).T; P[c] = T; lama = unita(L); f0 = x[o('dita')] - x[c]; fd = unita(av) - lama * (unita(av) @ lama) * .85; W[c] = terna(lama, fd) @ terna((0, 0, 1) if s > 0 else PRESA @ V(0, 0, 1), f0).T
         cu = q.get('D' + l, 0.); storte = Rx(np.radians(10 * gradino(0, 20, -cu))) if s < 0 else np.eye(3); osso(o('dita'), storte @ Rz(np.radians(cu * s))); osso(o('falangi'), Rz(np.radians((cu * 1.3 + min(cu + 10, 0) * 2.3) * s)))   # D sotto zero = chiude; col pugno le dita girano di traverso, dritte sull'impugnatura
-        a, b, c = [o(n) for n in ('femore', 'tibia', 'piede')]; osso(a, np.eye(3)); f = np.array(q.get('P' + l, (0,) * 5), float); R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); perno = V(x[c][0], 0, .109 if f[3] > 0 else -.062); T = perno + np.array(f[:3]) + R @ (x[c] - perno)
+        a, b, c = [o(n) for n in ('femore', 'tibia', 'piede')]; osso(a, np.eye(3)); f = np.array(q.get('P' + l, (0,) * 5), float); R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, .109 if f[3] > 0 else -.062); perno = V(x[c][0], 0, 0); T = perno + Ry(np.radians(f[4] + s * 8)) @ zo + np.array(f[:3]) + R @ (x[c] - perno - zo)
         l1, l2 = np.linalg.norm(x[b] - x[a]), np.linalg.norm(x[c] - x[b]); av = Ry(np.radians(f[4] + s * 14)) @ np.array(q.get('G' + l, (0, 0, 1)), float); g, T2, sf = piega(P[a], T, l1, l2, av); SFORO[0] = max(SFORO[0], sf); W[a] = terna(g - P[a], av) @ terna(x[b] - x[a], (0, 0, 1)).T; P[b] = g; W[b] = terna(T2 - g, av) @ terna(x[c] - x[b], (0, 0, 1)).T; P[c] = T2; W[c] = R; osso(o('punta'), Rx(np.radians(-max(f[3], 0))))
         co = W['bacino'].T @ W[a]; an = np.degrees(np.arctan2(-co[2, 1] * -1, co[1, 1])); osso(o('faldaA'), E((np.clip(an * .80 - 3, -75 + 40 * np.clip(-q.get('rot', z)[0] / 80, 0, 1), 4), 0, s * 4))); osso(o('faldaP'), E((np.clip(an * .75 + 3, -4, 60), 0, s * 4))); q['_' + l] = an
     av = min(q['_s'], q['_d'], 0); di = max(q['_s'], q['_d'], 0); inc = -q.get('rot', z)[0]
@@ -901,87 +901,28 @@ def fluide(tappe, t):
         v = [np.array(p[1].get(k, 0.), float) for p in P]; m = max(x.ndim and x.size or 0 for x in v); v = [np.zeros(m) if m and not x.ndim else x for x in v]; D = [b - a for a, b in zip(v, v[1:])]; m0, m1 = pend(D, i) * h[i], pend(D, i + 1) * h[i]; x = (2*u**3 - 3*u*u + 1) * v[i] + (u**3 - 2*u*u + u) * m0 + (3*u*u - 2*u**3) * v[i + 1] + (u**3 - u*u) * m1; R[k] = float(x) if x.ndim == 0 else x
     return R
 
-GUARDIA = dict(pos=(0, -.030, 0), rot=(4, -8, 0), lombi=(5, -3, 1), torace=(8, -4, 2), collo=(0, 5, 0), testa=(-21, 10, 5), Ms=(.315, .935, .085), Ls=(.10, .12, 1), Md=(-.330, .960, .080), Ld=(-.12, -.42, 1), Ps=(.03, 0, .13, 0, 4), Pd=(-.03, 0, -.12, 0, -10), Ds=PUGNO, Dd=PUGNO, bocca=0., vento=(2., 0.), Cs=(0, 0, 0), Cd=(0, 0, 0), Ks=(.5, -.25, -1), Kd=(-.5, -.25, -1), Gs=(0, 0, 1), Gd=(0, 0, 1), storta=0.)
+# ---------------------------------------------------------------- le mosse stanno in mosse_scheletro.py (tappe) e moto_ossa.py (ritardi, pesi appesi, passo zoppo)
 def caviglia(q, l):
-    s = 1 if l == 's' else -1; f = np.array(q.get('P' + l, (0,) * 5), float); a = RIP['piede_' + l]; R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); perno = V(a[0], 0, .109 if f[3] > 0 else -.062); return perno + f[:3] + R @ (a - perno)
+    s = 1 if l == 's' else -1; f = np.array(q.get('P' + l, (0,) * 5), float); a = RIP['piede_' + l]; R = Ry(np.radians(f[4] + s * 8)) @ Rx(np.radians(f[3])); zo = V(0, 0, .109 if f[3] > 0 else -.062); perno = V(a[0], 0, 0); return perno + Ry(np.radians(f[4] + s * 8)) @ zo + f[:3] + R @ (a - perno - zo)
 def altezza(q, piedi, teso=.992):
     """Quota del bacino che tiene la gamba d'appoggio distesa (rapporto `teso`) senza mai farle perdere il terreno."""
     R = E(q.get('rot', (0, 0, 0))); p = np.array(q.get('pos', (0, 0, 0)), float); L = sum(np.linalg.norm(RIP[b] - RIP[a]) for a, b in (('femore_s', 'tibia_s'), ('tibia_s', 'piede_s'))) * teso; y = 9.
     for l in piedi: h = RIP['bacino'] + V(p[0], 0, p[2]) + R @ (RIP['femore_' + l] - RIP['bacino']); c = caviglia(q, l); o = np.hypot(*(h - c)[[0, 2]]); y = min(y, c[1] + np.sqrt(max(L * L - o * o, 1e-4)) - h[1])
     return y
-def andatura(t, T, v, duty, alza, tallone, larg=.0, centro=0., calcio=16.):
-    """Piedi: in appoggio arretrano alla velocita' del corpo (non scivolano). alza e tallone sono (sinistro, destro)."""
-    S = v * duty * T; q = {}; su = []
-    for i, (k, f0, s) in enumerate((('Ps', 0., 1), ('Pd', .5, -1))):
-        f = (t / T - f0) % 1.; al, ta = alza[i], tallone[i]
-        if f < duty: u = f / duty; su.append(k[1]); q[k] = (s * larg, 0., S * (.5 - u) + centro, -12 * (1 - gradino(0, .16, u)) + ta * gradino(.52, 1.02, u), 0.)
-        else:
-            u = (f - duty) / (1 - duty); m = -S / duty * (1 - duty) * .55; h = u; zz = (2*h**3 - 3*h*h + 1) * -S / 2 + (h**3 - 2*h*h + h) * m + (3*h*h - 2*h**3) * S / 2 + (h**3 - h*h) * m; q[k] = (s * (larg + .02 * np.sin(np.pi * u)), al * np.sin(np.pi * u ** .85) ** 1.2, zz + centro, ta * (1 - gradino(0, .78, u)) + calcio * np.sin(np.pi * u) - 12 * gradino(.60, 1, u), 0.)
-    return q, su
-VP, TP, VC, TC = .95, 1.12, 3.4, .62; DP, DC = .62, .34
-def fermo(t):
-    w = 2 * np.pi * t / 4; s = np.sin; tic = gradino(2.0, 2.08, t) * (1 - gradino(2.3, 2.42, t)); tic2 = gradino(2.12, 2.18, t) * (1 - gradino(2.22, 2.28, t)); G_ = GUARDIA; r = s(2 * w)
-    return {**G_, 'pos': (.010 * s(w), -.034 + .004 * r, 0), 'lombi': (5 + .8 * r, -3, 1 + 1.2 * s(w)), 'torace': (8 + 1.5 * r, -4 + 2 * s(w), 2), 'testa': (-21 - 1.2 * r + 5 * tic, 10 + 14 * tic - 6 * s(w), 5 + 13 * tic - 9 * tic2), 'bocca': max(.6 + .6 * r, 0) + 9 * tic2 + 4 * tic, 'Md': (-.330, .960 + .006 * r, .080 + .010 * s(w)), 'Ms': (.315, .935 + .006 * r, .085), 'Ds': PUGNO + 1.5 * r, 'vento': (3 + 3 * s(w + .7), 2 * s(w))}
-def _passo(t):
-    w = 2 * np.pi * t / TP; s, c = np.sin, np.cos; q, su = andatura(t, TP, VP, DP, (.085, .012), (26, 44), .018, -.015, 12.); j = np.sin(4 * w) * .5; zoppo = np.clip(-s(w), 0, 1) ** 2   # la destra trascina: il corpo ci cade sopra
-    return {**GUARDIA, **q, 'pos': (.024 * s(w - .1), 0, .012 * c(2 * w)), 'rot': (5 + 3 * zoppo, 8 * c(w), 3.5 * s(w)), 'lombi': (5, -5 * c(w), -3 * s(w)), 'torace': (9 + 3 * zoppo, -9 * c(w), 4 - 4 * s(w)), 'collo': (2, 3 * c(w), 0), 'testa': (-22 + 3 * s(2 * w + 1.3) - 4 * zoppo, 5 * c(w), 5 + 4 * s(w + .8) + j), 'bocca': 1.5 + 1.5 * s(2 * w + 1.5),
-            'Ms': (.300, .945, .055 - .17 * c(w)), 'Md': (-.325, .955 + .010 * s(2 * w), .060 + .09 * c(w)), 'Ls': (.1, .15, 1), 'Ld': (-.12, -.40 + .06 * s(2 * w), 1), 'vento': (6 + 3 * s(2 * w), 3 * s(w)), 'Ds': PUGNO}, su
-QUOTA = {}
-def cammina(t):
-    if 'p' not in QUOTA:   # altezza del bacino lungo il ciclo: gamba d'appoggio distesa, poi curva ammorbidita
-        x = np.arange(56) / 56 * TP; y = np.array([altezza(*_passo(a)) for a in x]); k = np.exp(-np.linspace(-2, 2, 9) ** 2); k /= k.sum(); z = sum(np.roll(y, i - 4) * k[i] for i in range(9)); QUOTA['p'] = z - max((z - y).max() - .004, 0)
-    q, _ = _passo(t); y = float(np.interp((t % TP) / TP * 56, np.arange(57), np.append(QUOTA['p'], QUOTA['p'][0]))); q['pos'] = (q['pos'][0], y, q['pos'][2]); return q
-def corre(t):
-    w = 2 * np.pi * t / TC; s, c = np.sin, np.cos; q, _ = andatura(t, TC, VC, DC, (.20, .22), (58, 58), -.002, -.060, 34.); f = t / TC; m = (lambda a, b, k: tuple(np.array(a) + (np.array(b) - np.array(a)) * k)); k = .5 - .5 * c(w - .25)   # k = 0 spada avanti (appoggio sinistro), 1 spada indietro
-    return {**GUARDIA, **q, 'pos': (.014 * s(w), -.066 + .040 * c(4 * np.pi * (f - .42)), .035), 'rot': (15 - 3 * c(4 * np.pi * (f - .10)), 13 * c(w - .4), 4 * s(w)), 'lombi': (8, -9 * c(w - .4), -3 * s(w)), 'torace': (11 + 3 * s(2 * w), -15 * c(w - .5), -2 * s(w)), 'collo': (-2, 6 * c(w - .5), 0), 'testa': (-27 + 3 * s(2 * w + 1), 7 * c(w - .5), 4 * s(w)), 'bocca': 7 + 4 * s(2 * w + 1.5),
-            'Ms': (.290 + .02 * c(w), 1.11 + .05 * c(w), .10 - .27 * c(w - .3)), 'Ls': (-.05, .75, 1), 'Md': m((-.300, 1.185, .285), (-.355, .990, -.215), k), 'Ld': m((-.12, .80, .60), (-.18, -.50, .85), k), 'vento': (19 + 5 * s(2 * w), 5 * s(w)), 'Ds': PUGNO, 'Ks': (.55, -.1, -1), 'Kd': (-.7, -.1, -1)}
-F0 = {k: v for k, v in fermo(0.).items()}
-def nel_mondo(tappe):
-    """Le tappe possono dire dove va il polso (destro, o lato="s") partendo dalla spalla (braccio = verso e distanza) e dove punta la lama, nel mondo: qui diventano misure del torace."""
-    prec, R = {}, []
-    for t, q in tappe:
-        q = dict(q); br, la, l = q.pop('braccio', None), q.pop('lama', None), q.pop('lato', 'd'); tutto = {**prec, **q}
-        if br is not None: P, W = posa(dict(tutto)); To = W['torace']; T = P['omero_' + l] + unita(V(*br[:3])) * br[3]; q['M' + l] = tuple(RIP['torace'] + To.T @ (T - P['torace'])); q['L' + l] = tuple(To.T @ unita(V(*la)))
-        prec = {**prec, **q}; R.append((t, q))
-    return R
-# attacca1: fendente dall'alto (spada). Impatto a 0,50 s: braccio disteso in avanti, lama in diagonale nel petto di chi sta a 1,6 m, peso sul piede avanti
-FENDENTE = nel_mondo([(0, F0), (.28, dict(pos=(-.03, -.060, -.095), rot=(-4, -26, 0), lombi=(-5, -14, 0), torace=(-9, -20, -5), collo=(0, 24, 0), testa=(-8, 30, 4), Md=(-.255, 1.700, -.080), Ld=(.30, .30, -.95), Kd=(-1, .1, .35), Ms=(.20, 1.20, .33), Ls=(-.3, .7, .6), bocca=8., vento=(-4, 0), Cd=(0, 0, -16))),
-            (.36, dict(Md=(-.255, 1.715, -.070), Ld=(.30, .25, -1.), Ps=(.03, .075, .20, 6, 4), pos=(-.02, -.055, -.055))), (.43, dict(pos=(0, -.075, .06), braccio=(-.05, .80, .45, .47), lama=(.05, .92, -.20), Kd=(-1, .1, .1), torace=(0, 0, 0), lombi=(1, 0, 0), rot=(1, -4, 0), Ps=(.03, .030, .35, -8, 4), testa=(-14, 4, 0), collo=(0, 4, 0), Cd=(0, 8, -10))),
-            (.50, dict(pos=(.02, -.125, .205), rot=(9, 18, 0), lombi=(8, 13, 0), torace=(10, 17, 3), Kd=(-1, -.4, 0), braccio=(-.02, -.11, 1., .536), lama=(.25, .46, .85), Ps=(.03, 0, .43, 0, 4), Pd=(-.03, 0, -.12, 32, -10), testa=(-26, -20, 0), collo=(-4, -16, 0), bocca=22., vento=(12, 0), Ms=(.36, 1.08, -.14), Cd=(0, 22, -2))),
-            (.555, dict(braccio=(.16, -.42, .90, .530), lama=(.40, -.22, .89), torace=(14, 21, 4), pos=(.02, -.145, .215))), (.64, dict(braccio=(.32, -.62, .72, .520), lama=(.56, -.56, .62), torace=(17, 25, 5), pos=(.02, -.150, .215), bocca=16.)), (.78, dict(braccio=(.32, -.64, .70, .516), lama=(.58, -.56, .60), pos=(.02, -.145, .210), bocca=6., vento=(4, 0))),
-            (.94, dict(pos=(0, -.055, .08), rot=(4, 0, 0), lombi=(5, 2, 0), torace=(10, 4, 2), Md=(-.18, 1.03, .30), Ld=(.20, -.35, .95), Kd=(-.6, -.25, -.9), Ps=(.03, .05, .24, 8, 4), Pd=(-.03, 0, -.12, 6, -10), testa=(-19, 4, 3), collo=(1, 0, 0), Ms=(.31, .95, .05), Cd=(0, 0, 0))), (1.12, F0)])
-# attacca2: rovescio orizzontale (spada), dalla spalla sinistra verso destra. Impatto a 0,46 s
-ROVESCIO = nel_mondo([(0, F0), (.28, dict(pos=(.03, -.075, -.05), rot=(5, 26, 0), lombi=(5, 14, 0), torace=(8, 22, 5), collo=(0, -22, 0), testa=(-12, -30, -4), Md=(.120, 1.330, .270), Ld=(.80, .45, -.40), Kd=(-.6, -.6, .5), Cd=(0, 20, -4), Ms=(.33, 1.00, -.10), bocca=6., vento=(3, -6))), (.35, dict(Md=(.125, 1.335, .260), Ld=(.80, .45, -.46), Pd=(-.02, .06, .02, 8, -6))),
-            (.42, dict(pos=(0, -.100, .12), rot=(5, 8, 0), lombi=(5, 4, 0), torace=(8, 6, 0), Md=(.000, 1.340, .460), Ld=(.75, .20, .62), testa=(-14, -10, 0), collo=(0, -6, 0), Pd=(-.02, .025, .28, -6, -6))), (.46, dict(pos=(-.02, -.125, .215), rot=(7, -2, 0), lombi=(6, 0, 0), torace=(9, 0, -2), braccio=(.16, -.22, .96, .532), lama=(.12, .30, .95), Kd=(-.8, -.6, 0), Pd=(-.02, 0, .38, 0, -6), Ps=(.03, 0, .06, 30, 14), testa=(-14, 14, 0), collo=(0, 12, 0), bocca=18., vento=(8, 8), Cd=(0, 6, 0))),
-            (.52, dict(braccio=(-.52, -.12, .84, .52), lama=(-.62, .10, .78), torace=(6, -14, -4), rot=(6, -12, 0), lombi=(5, -6, 0), Cd=(0, 0, 0))), (.62, dict(Md=(-.560, 1.300, .150), Ld=(-.90, .25, -.35), torace=(5, -30, -5), rot=(5, -24, 0), testa=(-12, 32, 2), collo=(0, 20, 0))), (.72, dict(Md=(-.555, 1.280, .130), Ld=(-.88, .22, -.42), bocca=5., vento=(3, 2))),
-            (.90, dict(pos=(0, -.055, .08), rot=(4, -10, 0), lombi=(5, -4, 0), torace=(8, -8, 1), Md=(-.40, 1.05, .16), Ld=(-.40, -.20, .90), Kd=(-.5, -.25, -1), Pd=(-.03, .045, .08, 8, -8), Ps=(.03, 0, .13, 4, 6), testa=(-19, 12, 4), collo=(0, 6, 0), Ms=(.32, .95, .04))), (1.05, F0)])
-# tiro: solo per chi ha l'arco (la corda e la freccia si muovono in questa animazione)
-TIRO = [(0, F0), (.17, dict(pos=(0, -.04, -.01), rot=(2, -26, 0), torace=(0, -20, 4), testa=(-6, 26, 0), collo=(0, 14, 0), Ms=(.40, 1.15, .24), Ls=(.10, 1, .2), Md=(-.235, 1.640, -.130), Ld=(.2, .5, -1), Kd=(-1, .4, .2), Cd=(0, 0, -12), Dd=4.)), (.34, dict(Cd=(0, 18, 0), pos=(0, -.05, -.02), rot=(0, -38, 0), lombi=(1, -14, 0), torace=(0, -16, 0), collo=(0, 26, 0), testa=(-4, 38, 0), Ms=(.350, 1.27, .315), Ls=(.10, 1, .0), Md=(.200, 1.28, .27), Ld=(.3, 1, .1), Kd=(-1, -.2, -.2), Ks=(.2, -1, -.1), Ps=(.02, 0, .17, 0, 0), Pd=(-.03, 0, -.14, 0, -45), Dd=-6., bocca=5.)),
-        (.46, dict(Ms=(.350, 1.35, .325), Md=(.27, 1.36, .28), Dd=-19., Cs=(0, 0, 4))), (.80, dict(Ms=(.672, 1.44, .235), Md=(.055, 1.465, .150), Kd=(-1, .15, -.5), torace=(-3, -20, 0), Cd=(0, -14, 0), testa=(-3, 41, -5), bocca=2.)), (.98, dict(Md=(.045, 1.467, .150))), (1.02, dict(Md=(-.10, 1.48, .06), Dd=10., Ms=(.678, 1.42, .235), Ls=(.10, .96, .25), bocca=14., vento=(-5, 0), torace=(-5, -24, 0))), (1.14, dict(Md=(-.16, 1.47, .02), Ls=(.1, .9, .42))), (1.55, F0)]
 TESA = {}
 def presa_d(q): P, W = posa(q); return P, W, P['mano_d'] + W['mano_d'] @ (PALMO * SP - RIP['mano_d'])
 def corda_a(t): return gradino(.45, .80, t) if t < .985 else 0.   # quanto e' tirata la corda
-def tira(t):
-    """La mano destra sta davvero sulla corda da quando la prende a quando la lascia: si corregge il polso finche' il pugno coincide con la cocca."""
-    prima = SFORO[0]; q = dict(chiavi(TIRO, t)); base = PALMO + V(0, .110, 0)
-    if 'D' not in TESA: P, W, m = presa_d(dict(chiavi(TIRO, .90))); TESA['D'] = W['mano_s'].T @ (m - P['mano_s']) + RIP['mano_s'] - base
-    g = gradino(.26, .385, t) * (t < .985)
-    if g > 0:
-        for _ in range(8): P, W, m = presa_d(q); d = P['mano_s'] + W['mano_s'] @ (base + TESA['D'] * corda_a(t) - RIP['mano_s']) - m; q['Md'] = np.array(q['Md'], float) + W['torace'].T @ d * (g if _ == 0 else 1. if g > .999 else 0.)
-    SFORO[0] = prima
-    return q
-# attacca3: colpo di scudo
-SCUDATA = nel_mondo([(0, F0), (.24, dict(pos=(.01, -.10, -.08), rot=(4, 16, 0), lombi=(6, 10, 0), torace=(10, 14, 0), collo=(2, -14, 0), testa=(-18, -20, 0), Ms=(.06, 1.24, .27), Ls=(.15, 1, .1), Ks=(1, -.4, .1), Md=(-.34, 1.0, -.05), bocca=8., Ps=(.03, .05, .20, 6, 4))), (.34, dict(pos=(.01, -.085, .16), Ps=(.03, .08, .55, -4, 4), Pd=(-.03, 0, -.12, 34, -10), Cs=(0, 6, 0))),
-            (.44, dict(pos=(.02, -.150, .560), rot=(9, -20, 0), lombi=(9, -13, 0), torace=(10, -20, 0), collo=(0, 18, 0), testa=(-23, 28, 0), lato='s', braccio=(-.20, -.02, 1., .500), lama=(.05, 1, -.10), Ks=(1, -.35, .5), Cs=(0, -18, 0), bocca=24., Ps=(.03, 0, .80, 0, 4), Pd=(-.03, .02, .16, 40, -10), vento=(18, 0))), (.53, dict(pos=(.02, -.155, .565), Pd=(-.03, 0, .20, 36, -10), lato='s', braccio=(-.24, -.05, 1., .485), lama=(.05, 1, -.10))),
-            (.66, dict(pos=(.01, -.11, .36), rot=(6, -14, 0), torace=(9, -12, 0), Ps=(.03, .06, .52, 8, 4), Pd=(-.03, 0, .20, 8, -10))), (.77, dict(pos=(0, -.07, .17), rot=(5, -8, 0), torace=(9, -5, 0), lombi=(6, -4, 0), Cs=(0, 0, 0), Ms=(.22, 1.10, .28), Ls=(.1, .8, .6), Ps=(.03, 0, .13, 0, 4), Pd=(-.03, .01, .16, 16, -10), Ks=(.8, -.4, -.4), bocca=6.)), (.86, dict(pos=(0, -.05, .06), Pd=(-.03, .05, .00, 10, -10))), (.95, F0)])
-PARATA = [(0, F0), (.16, dict(pos=(0, -.135, -.03), rot=(8, -16, 0), lombi=(9, -6, 0), torace=(11, -8, 0), collo=(2, 10, 0), testa=(-20, 17, 0), Ms=(.045, 1.345, .335), Ls=(.12, 1, -.42), Ks=(1, -.4, .1), Md=(-.37, 1.04, -.10), Ld=(-.25, .35, .9), Ps=(.03, 0, .22, 0, 4), Pd=(-.03, 0, -.16, 14, -14))), (.34, dict(pos=(0, -.140, -.03))), (.42, dict(pos=(0, -.150, -.085), torace=(5, -4, 0), Ms=(.050, 1.330, .275), testa=(-14, 14, 6), bocca=9., vento=(-6, 0))), (.58, dict(pos=(0, -.135, -.03), torace=(11, -8, 0), Ms=(.045, 1.345, .335), testa=(-20, 17, 0), bocca=0., vento=(2, 0))), (.80, dict(pos=(0, -.135, -.03))), (1.0, F0)]
-COLPO = [(0, F0), (.07, dict(pos=(.025, -.060, -.085), rot=(-7, 12, 3), lombi=(-9, 9, 0), torace=(-12, 16, -7), collo=(-10, 10, 0), testa=(-20, 20, 16), bocca=22., storta=7., Ms=(.41, 1.07, .12), Md=(-.43, 1.04, .02), Ld=(-.35, .05, 1), Ps=(.03, 0, .13, -8, 4), vento=(-9, 6))), (.20, dict(pos=(.01, -.075, -.06), rot=(4, 2, 0), torace=(14, 4, 4), lombi=(8, 2, 0), collo=(10, -4, 0), testa=(4, -8, -10), bocca=6., storta=-3., vento=(5, 0))), (.45, F0)]
-# caduto: buttato sulla schiena, resta a terra e si rimette in piedi (a pezzi va solo con 'morte')
-CADUTA = [(0, F0), (.12, dict(pos=(0, -.050, -.12), rot=(-12, 4, 0), lombi=(-8, 0, 0), torace=(-10, 0, 0), testa=(-14, 0, 8), bocca=18., Ms=(.44, 1.20, .16), Md=(-.46, 1.22, .10), Ld=(-.5, .4, .8), Ps=(.03, .05, .22, -14, 4))), (.34, dict(pos=(0, -.560, -.34), rot=(-44, 3, 0), lombi=(6, 0, 0), torace=(6, 0, 0), collo=(18, 0, 0), testa=(14, 0, 0), Ps=(.07, .22, .36, -34, 10), Pd=(-.07, .10, .24, -22, -12), Ms=(.50, 1.22, -.06), Md=(-.50, 1.24, -.04), Ld=(-.8, .5, .3), Gs=(.2, 1, .3), Gd=(-.2, 1, .3), vento=(-10, 0))),
-          (.46, dict(pos=(0, -.835, -.42), rot=(-80, 2, 0), lombi=(0, 0, 0), torace=(-2, 0, 0), collo=(6, 0, 0), testa=(4, 8, 0), Ps=(.09, .16, .28, -20, 12), Pd=(-.10, .03, .14, -8, -16), Ms=(.51, 1.28, .085), Md=(-.53, 1.30, .075), Ld=(-.62, .78, .10), bocca=14.)), (.56, dict(pos=(0, -.815, -.42), testa=(16, 8, 0), Ps=(.09, .06, .24, -8, 12))), (.68, dict(pos=(0, -.840, -.42), rot=(-83, 2, 0), testa=(2, 14, 4), Ps=(.09, 0, .22, 0, 12), Pd=(-.10, 0, .12, 0, -16), bocca=8.)), (1.10, dict(pos=(0, -.840, -.42), testa=(6, -4, 0), bocca=0.)),
-          (1.36, dict(pos=(0, -.780, -.34), rot=(-34, 4, 0), lombi=(18, 0, 0), torace=(22, 0, 0), collo=(12, 0, 0), testa=(-6, 0, 0), Ps=(.06, 0, .10, 0, 10), Pd=(-.07, 0, .02, 0, -14), Ms=(.40, .98, -.16), Md=(-.38, 1.02, .16), Ld=(-.25, .55, .8))), (1.62, dict(pos=(0, -.420, -.10), rot=(24, 0, 0), lombi=(16, 0, 0), torace=(16, 0, 0), testa=(-30, 0, 0), Ps=(.04, 0, .13, 0, 6), Pd=(-.04, 0, -.10, 26, -12), Ms=(.33, .92, .14), Md=(-.34, .98, .10), Ld=(-.12, -.10, 1), Gs=(.1, .3, 1), Gd=(-.1, .3, 1), vento=(4, 0))), (1.95, F0)]
-ANIM = {'fermo': (4., fermo), 'cammina': (TP, cammina), 'corre': (TC, corre), 'attacca1': (1.12, lambda t: fluide(FENDENTE, t)), 'attacca2': (1.05, lambda t: fluide(ROVESCIO, t)), 'attacca3': (.95, lambda t: chiavi(SCUDATA, t)), 'tiro': (1.55, lambda t: tira(t)), 'parata': (1., lambda t: chiavi(PARATA, t)), 'colpito': (.45, lambda t: fluide(COLPO, t)), 'caduto': (1.95, lambda t: fluide(CADUTA, t))}
-CICLI = {'fermo', 'cammina', 'corre'}
+def tira_con(tappe, dopo=lambda f: f):
+    """La mano destra sta davvero sulla corda da quando la prende a quando la lascia: si corregge il polso finche' il pugno coincide con la cocca. `dopo` aggiunge i pesi appesi prima della correzione."""
+    base = PALMO + V(0, .110, 0); mossa = dopo(lambda t: fluide(tappe, t)); P, W, m = presa_d(dict(mossa(.90))); TESA['D'] = W['mano_s'].T @ (m - P['mano_s']) + RIP['mano_s'] - base
+    def f(t):
+        prima = SFORO[0]; q = dict(mossa(t)); g = gradino(.26, .385, t) * (t < .985)
+        if g > 0:
+            for _ in range(8): P, W, m = presa_d(q); d = P['mano_s'] + W['mano_s'] @ (base + TESA['D'] * corda_a(t) - RIP['mano_s']) - m; q['Md'] = np.array(q['Md'], float) + W['torace'].T @ d * (g if _ == 0 else 1. if g > .999 else 0.)
+        SFORO[0] = prima; return q
+    return f
+GUARDIA, F0, ANIM, CICLI, PASSI, CEDE = {}, {}, {}, set(), {}, []
+import mosse_scheletro; mosse_scheletro.prepara(sys.modules[__name__]); VP, TP, VC, TC = (*PASSI['cammina'][:2], *PASSI['corre'][:2])
 
 # --- crollo: ogni osso cade per conto suo e resta un mucchio
 CENTRO = {n: RIP[n] for n in IX}
@@ -1038,19 +979,24 @@ def quota(n, R):
 ROTOLA = {'testa': (unita(V(.45, 0, 1)), .40, .100, .95)}   # verso, strada, raggio, durata
 for n_, (a_, d_) in {'omero_s': (24, .09), 'omero_d': (200, -.08), 'femore_s': (20, .08), 'femore_d': (150, .07), 'tibia_s': (165, -.07), 'tibia_d': (15, .06)}.items(): x_ = np.radians(a_); ROTOLA[n_] = (V(np.sin(x_), 0, np.cos(x_)) * np.sign(d_), abs(d_), .034, .55)
 RIMBALZO = dict(testa=.105, torace=.050, bacino=.045, mano=.060, avambraccio=.050, piede=.02); DONDOLA = dict(testa=.20, torace=.075, bacino=.09, clavicola=.12, collo=.12, lombi=.10, mano=0., avambraccio=0.)
+LASCIA = dict(piede=.44, tibia=.45, femore=.49, bacino=.51, lombi=.55, torace=.58, clavicola=.62, omero=.60, avambraccio=.63, mano=.66, collo=.64, testa=.70); STACCO, DMORTE = {}, 2.2
 def morte(t):
-    tr = chiavi([(0, F0), (.16, dict(pos=(0, -.10, -.03), torace=(-6, 6, -4), testa=(-22, 12, 14), bocca=20., Ms=(.36, 1.05, .1), Md=(-.38, 1.06, .1)))], t); P0, W0 = posa(tr); cW, cP = {}, {}
-    for n, (cf, Rf, t0) in MU.items():
-        c0 = P0[n] + W0[n] @ (CENTRO[n] - RIP[n]); ta = max(t - t0, 0); tipo = n.split('_')[0]; h = max(c0[1] - cf[1], .02); tf = np.sqrt(h / 5.6) + .02; dopo = ta - tf
+    """Il colpo lo passa da parte a parte, le ginocchia cedono e batte a terra; poi le ossa si lasciano andare dalle gambe in su. Il teschio e' l'ultimo: cade e rotola."""
+    P0, W0 = posa(dict(CEDE[0](min(t, .74)))); cW, cP = {}, {}
+    for n, (cf, Rf, _) in MU.items():
+        tipo = n.split('_')[0]; t0 = LASCIA[tipo] + (.025 if n.endswith('_s') else 0); dc = CENTRO[n] - RIP[n]
+        if t <= t0: cP[n], cW[n] = P0[n] + W0[n] @ dc, W0[n]; continue
+        if n not in STACCO: A, B = [posa(dict(CEDE[0](x))) for x in (t0 - .02, t0)]; a, b = [P[n] + W[n] @ dc for P, W in (A, B)]; STACCO[n] = b, (b - a) / .02 * V(.6, .7, .6), B[1][n]
+        c0, v0, R0 = STACCO[n]; ta = t - t0; h = max(c0[1] - cf[1], .02); vy = min(v0[1], 0.); tf = (vy + np.sqrt(vy * vy + 4 * 5.2 * h)) / (2 * 5.2) + .02; dopo = ta - tf
         via, D, r_, Tr = ROTOLA.get(n, (V(1, 0, 0), 0., 1., .5)); resto = D * (1 - np.clip(dopo / Tr, 0, 1)) ** 2.2 if dopo > 0 else D; cl = cf - via * D   # dove tocca terra, prima di rotolare
-        u = np.clip(ta / (tf * 1.12), 0, 1); u = u * u * (3 - 2 * u); c = c0 + (cl - c0) * u + via * (D - resto); asse = np.cross(V(0, 1, 0), via); Rr = lambda a: gira(asse, a) @ Rf
-        R_ = slerp(W0[n], Rr(-D / r_), u) if dopo <= 0 else Rr(-resto / r_ + (DONDOLA.get(tipo, .05) * np.sin(np.clip(dopo - Tr * .55, 0, 9) * 13) * np.exp(-3.6 * max(dopo - Tr * .55, 0)) * (1 - gradino(1.55, 1.95, t))))
-        y = c0[1] - 5.6 * max(ta - .02, 0) ** 2; suolo = quota(n, R_)
+        g = np.clip(ta / (tf * 1.12), 0, 1); u = g * g * (3 - 2 * g); c = c0 + (cl - c0) * u + v0 * tf * 1.12 * (g ** 3 - 2 * g * g + g) + via * (D - resto); asse = np.cross(V(0, 1, 0), via); Rr = lambda a: gira(asse, a) @ Rf
+        R_ = slerp(R0, Rr(-D / r_), u) if dopo <= 0 else Rr(-resto / r_ + (DONDOLA.get(tipo, .05) * np.sin(np.clip(dopo - Tr * .55, 0, 9) * 13) * np.exp(-3.6 * max(dopo - Tr * .55, 0)) * (1 - gradino(DMORTE - .45, DMORTE - .05, t))))
+        y = c0[1] + vy * ta - 5.2 * ta ** 2; suolo = quota(n, R_)
         if dopo > 0:
             y = suolo
-            for a_, b_, al in ((0., .26, 1.), (.26, .42, .34), (.42, .52, .10)): y += RIMBALZO.get(tipo, .045) * min(h, 1) * al * max(1 - ((dopo - (a_ + b_) / 2) / ((b_ - a_) / 2)) ** 2, 0)
+            for a_, b_, al in ((0., .26, 1.), (.26, .42, .34), (.42, .52, .10)): y += RIMBALZO.get(tipo, .045) * min(h * 1.4, 1) * al * max(1 - ((dopo - (a_ + b_) / 2) / ((b_ - a_) / 2)) ** 2, 0)
         c[1] = max(y, suolo); cP[n] = c; cW[n] = R_
-    return monta(cW, cP, gradino(.22, .85, t), P0, W0)
+    return monta(cW, cP, gradino(.50, 1.05, t), P0, W0)
 PARTE = dict(piede=.30, tibia=.40, femore=.52, bacino=.66, lombi=.80, torace=.90, clavicola=1.02, collo=1.14, omero=1.10, avambraccio=1.22, mano=1.32, testa=1.56)
 def rialza(t):
     """Il momento dell'Ossuto: le ossa tremano, strisciano verso il centro e si ricompongono dai piedi in su; il teschio arriva per ultimo, storto, e si raddrizza con uno scatto."""
@@ -1123,13 +1069,13 @@ def panni(pose, d, aria, ciclo=False, inizio=None, fine=None, passi=10, gambe=la
 ARIA = {'cammina': VP, 'corre': VC}
 def cuoci_anim(fps=30):
     R = {}; ST = {}
-    for n, (d, f) in {**{k: (d, (lambda f: lambda t: posa(f(t)))(f)) for k, (d, f) in ANIM.items()}, 'morte': (2.0, morte), 'rialza': (3.15, rialza)}.items():
+    for n, (d, f) in {**{k: (d, (lambda f: lambda t: posa(f(t)))(f)) for k, (d, f) in ANIM.items()}, 'morte': (DMORTE, morte), 'rialza': (3.15, rialza)}.items():
         SFORO[0] = -9; N = round(d * fps); t = np.linspace(0, d, N + 1); lib = n in ('morte', 'rialza'); PP, QQ, basso = [], [], 9.; pose = [f(0. if n in CICLI and x == d else x) for x in t]
         if n == 'caduto':   # il punto piu' basso non entra mai nel terreno
             for P, W in pose:
                 su = max(-min((P[b] + (p - RIP[b]) @ W[b].T)[:, 1].min() for b, p in PUNTI.items() if b.split('_')[0] not in ('faldaA', 'faldaP')), 0)
                 for b in P: P[b] = P[b] + V(0, su, 0)
-        ST[n] = panni(pose, d, (ARIA.get(n, 0.), 0.), n in CICLI, None if n == 'fermo' else ST['morte'] if n == 'rialza' else ST['fermo'], None if n in CICLI or n == 'morte' else ST['fermo'], gambe={'morte': lambda t: t < .20, 'rialza': lambda t: t > 1.30}.get(n, lambda t: True))
+        ST[n] = panni(pose, d, (ARIA.get(n, 0.), 0.), n in CICLI, None if n == 'fermo' else ST['morte'] if n == 'rialza' else ST['fermo'], None if n in CICLI or n == 'morte' else ST['fermo'], gambe={'morte': lambda t: t < .50, 'rialza': lambda t: t > 1.30}.get(n, lambda t: True))
         for P, W in pose:
             basso = min(basso, min((P[b] + (p - RIP[b]) @ W[b].T)[:, 1].min() for b, p in PUNTI.items() if b.split('_')[0] not in ('faldaA', 'faldaP'))); PP.append([P[o] if p is None else W[p].T @ (P[o] - P[p]) for o, p, _ in OSSA]); QQ.append([quat(W[o] if p is None else W[p].T @ W[o]) for o, p, _ in OSSA])
         PP, QQ = np.array(PP, np.float32), np.array(QQ)
@@ -1148,9 +1094,9 @@ def controlla_colpi():
 def controlla_piedi():
     """Prova automatica: in appoggio la suola sta a quota zero e non scivola. Si ferma se passa i limiti."""
     esito = True
-    for n, v, T, d in (('cammina', VP, TP, DP), ('corre', VC, TC, DC)):
-        for l, f0 in (('s', 0.), ('d', .5)):
-            quote, punti = [], []
+    for n, (v, T, piedi) in PASSI.items():
+        for l in 'sd':
+            quote, punti = [], []; f0, d = piedi[l]['inizio'], piedi[l]['appoggio']
             for u in np.linspace(.0, 1., 41)[:-1]:
                 t = u * d * T; P, W = posa(ANIM[n][1](t + f0 * T)); a = [P[b + '_' + l] + (p - RIP[b + '_' + l]) @ W[b + '_' + l].T for b, p in zip(('piede', 'punta'), PIEDI[l])]; quote.append(min(x[:, 1].min() for x in a)); punti.append(np.concatenate(a) + V(0, 0, v * t))
             Q = np.array(punti); passo = np.linalg.norm(np.diff(Q[:, :, [0, 2]], axis=0), axis=2); giu = np.minimum(Q[1:, :, 1], Q[:-1, :, 1]); k = giu.argmin(1); sciv = passo[np.arange(len(k)), k].sum(); lo, hi = min(quote) * 1000, max(quote) * 1000; ok = lo > -8 and hi < 10 and sciv < .03; esito &= ok
@@ -1159,7 +1105,7 @@ def controlla_piedi():
 
 def tiro_arco():
     """Corda che si tende e freccia: spostamento della corda (nel telaio della mano sinistra) e quanto e' tesa a ogni fotogramma di 'tiro'."""
-    base = PALMO + V(0, .110, 0); t = np.linspace(0, ANIM['tiro'][0], round(ANIM['tiro'][0] * 30) + 1); tira(.9); D = TESA['D']; w = np.array([corda_a(x) if x < .985 else .10 * np.sin((x - .99) * 90) * np.exp(-(x - .99) * 14) for x in t]); return base, D, t.astype(np.float32), w.astype(np.float32), ((t > .36) & (t < .985)).astype(np.float32)
+    base = PALMO + V(0, .110, 0); t = np.linspace(0, ANIM['tiro'][0], round(ANIM['tiro'][0] * 30) + 1); D = TESA['D']; w = np.array([corda_a(x) if x < .985 else .10 * np.sin((x - .99) * 90) * np.exp(-(x - .99) * 14) for x in t]); return base, D, t.astype(np.float32), w.astype(np.float32), ((t > .36) & (t < .985)).astype(np.float32)
 def corda_arco(base):
     """Corda sottile: tre anelli, quello di mezzo si sposta con la forma 'tesa'."""
     P, F = [], []; R = .0022
