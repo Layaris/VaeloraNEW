@@ -88,7 +88,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   }
   const cx: Contesto = {
     radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: agisci, figura: opz.figura, rete: opz.rete,
-    apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
+    apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k), scorda: (k) => { hud.scorda(k); hud.fermaConto(); },
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
       if (!mondo) return null; for (const [id, n] of arch.enti) { if (n.e.tipo !== 'png' || n.e.modello !== modello) continue; const testa = mondo.sulloSchermo(id, 1.9), piedi = mondo.sulloSchermo(id, 0); if (testa || piedi) { const alto = testa && piedi ? piedi.y - testa.y : innerHeight * 0.3, su = testa?.y ?? piedi!.y - alto; return { x: (testa ?? piedi)!.x, su, giu: su + alto, vicina: Math.hypot(n.x - mondo.io.x, n.z - mondo.io.z) < PORTATA_MANO }; } }

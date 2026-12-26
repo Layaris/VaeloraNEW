@@ -27,7 +27,7 @@ export const MURETTI = gemelli([{ x: -40, z: 2, m: 3.6, giro: 90 }, { x: -26, z:
 /** alberi: fanno ombra e riparo */
 export const ALBERI = gemelli([{ x: -62, z: -20, s: 1 }, { x: -48, z: -52, s: 1.15 }, { x: -56, z: 34, s: 0.9 }, { x: -8, z: 56, s: 1.1 }, { x: -28, z: -56, s: 0.95 }, { x: -86, z: 26, s: 1.1 }, { x: -84, z: -28, s: 1 }, { x: -34, z: 16, s: 0.9 }]);
 /** palizzata attorno al campo base: pezzi in cerchio, giro in radianti. `porta`: il pezzo che si apre quando comincia */
-export const PALI = BASI.flatMap((b, i) => Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), fronte = i ? -x : x; return { squadra: i as 0 | 1, x: b.x + x * b.raggio, z: b.z + z * b.raggio, giro: a, porta: fronte > 0.6 && fronte < 0.99 }; }));
+export const PALI = BASI.flatMap((b, i) => Array.from({ length: 24 }, (_, k) => { const a = (k / 24) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a), fronte = i ? -x : x; return { squadra: i as 0 | 1, x: b.x + x * b.raggio, z: b.z + z * b.raggio, giro: a, porta: fronte > 0.6 }; }));
 
 /** i sentieri battuti: dai campi alle torri, e tra una torre e l'altra */
 export const SENTIERI: readonly (readonly [number, number, number, number])[] = [...BASI.flatMap((b) => TORRI.map((t) => [b.x + Math.sin(b.dir) * 12, b.z, t.x, t.z] as const)), [TORRI[0].x, TORRI[0].z, TORRI[2].x, TORRI[2].z], [TORRI[1].x, TORRI[1].z, TORRI[2].x, TORRI[2].z]];
