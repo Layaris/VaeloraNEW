@@ -1,7 +1,7 @@
 // INTERFACCIA di Vaelora: HTML e CSS sopra il mondo 3D. Si monta con creaInterfaccia(radice, { invia, azione, tocco }).
 import type { Comando, Evento } from '@vaelora/protocol';
 import { voceCatalogo } from '@vaelora/shared';
-import type { CreaInterfaccia, VistaMondo } from '../contratti.ts';
+import type { AzioneGioco, CreaInterfaccia, VistaMondo } from '../contratti.ts';
 import { Archivio } from './archivio.ts';
 import { carta } from './carta.ts';
 import type { Contesto, Esito, Persona } from './contesto.ts';
@@ -26,6 +26,7 @@ import { conEchi } from './finestre/echi.ts';
 import { creaFamigli, famigli } from './finestre/famigli.ts';
 import { saggio } from './finestre/saggio.ts';
 import { creaSella, stalliere } from './finestre/stalliere.ts';
+import { creaStrada } from './strada.ts';
 import { creaDuelli } from './finestre/duello.ts';
 import { creaScambi } from './finestre/scambio.ts';
 import { cerca, creaCompagni } from './finestre/cerca.ts';
@@ -75,8 +76,13 @@ function raddrizza(v: VistaMondo, arch: Archivio): VistaMondo {
 export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   stile(); const vi = el('div', 'vi' + (opz.tocco ? ' tocco' : ' pc')); radice.append(vi);
   const arch = new Archivio(), imp = leggiImpostazioni(), attese = new Map<string, { f?: (e: Esito) => void; quando: number }>(); let nOp = 0;
+  const strada = creaStrada((a) => opz.azione(a), () => carta(arch.mappa || 'valle_lumeria').mappa);
+  /** tutto quello che l'interfaccia chiede al gioco passa di qui: "vai" diventa una strada che gira attorno agli ostacoli, e chi prende i comandi la interrompe */
+  function agisci(a: AzioneGioco) {
+    if (a.a === 'vai') return strada.va(a.x, a.z); if (strada.attiva) { if (a.a === 'muovi' && (a.x || a.y)) strada.lascia(); else if (a.a === 'attacca' && a.premuto) { if (opz.tocco) strada.ferma(); else strada.lascia(); } } opz.azione(a);
+  }
   const cx: Contesto = {
-    radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: (a) => opz.azione(a), figura: opz.figura, rete: opz.rete,
+    radice: vi, arch, imp, tocco: opz.tocco, u: 1, nomiTutti: false, invia: (c: Comando) => opz.invia(c), azione: agisci, figura: opz.figura, rete: opz.rete,
     apri: (id, d) => { if (id === 'dialogo') hud.arrivati(); finestre.apri(id, d); }, chiudi: (id) => finestre.chiudi(id), aperta: (id) => finestre.aperta(id), avviso: (s, k) => hud.avviso(s, k),
     operazione(crea, f) { const op = `${Date.now().toString(36)}-${(++nOp).toString(36)}`; attese.set(op, { f, quando: performance.now() / 1000 }); opz.invia(crea(op)); },
     persona(modello) {
@@ -93,7 +99,7 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
     prato: (x, z) => carta(arch.mappa || 'valle_lumeria').mappa?.principianti?.some((q) => Math.hypot(x - q.x, z - q.z) <= q.raggio) === true,
     neutrale: () => carta(arch.mappa || 'valle_lumeria').mappa?.neutrale === true,
     dove(modello) { const p = carta(arch.mappa || 'valle_lumeria').mappa?.png?.find((k) => k.id === modello); return p ? { x: p.x, z: p.z, vicina: !!mondo && Math.hypot(p.x - mondo.io.x, p.z - mondo.io.z) < PORTATA_MANO } : null; },
-    vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); opz.azione({ a: 'vai', x: p.x, z: p.z }); cx.avviso(haTesto('vai_da.' + modello) ? t('vai_da.' + modello) : t('missioni.vado', { nome: t('png.' + modello) }), 'strada'); },
+    vaiDa(modello) { const p = cx.dove(modello); if (!p) return; finestre.chiudi(); agisci({ a: 'vai', x: p.x, z: p.z }); cx.avviso(haTesto('vai_da.' + modello) ? t('vai_da.' + modello) : t('missioni.vado', { nome: t('png.' + modello) }), 'strada'); },
     applica() { salvaImpostazioni(imp); misura(); hud.scriviTasti(); opz.volumi?.({ ...imp.volumi }); },
   };
   let stonaDa = 0, mondo: VistaMondo | null = null, veraPrima: VistaMondo | null = null;
@@ -101,6 +107,8 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
   const pulsanteF = creaFamigli(cx), compagni = creaCompagni(cx), segnoM = creaSegnoMissione(cx), segniC = creaSegniCose(cx), gesti = creaGesti(cx); creaMostra(finestre);
   const indietro = () => persone.chiudi() || finestre.indietro(), tocco = opz.tocco ? creaTocco(cx, hud.hud) : null, tasti = creaTastiera(cx, { interagisci: () => hud.interagisci(), chatta: hud.chatta, indietro, veloce });
   // un tocco fuori chiude la scheda con i pulsanti
+  // un tocco breve su qualcuno o qualcosa del mondo lo gestisce il gioco (ci va da solo): la strada di prima non deve più dire niente
+  if (tocco) { let x0 = 0, y0 = 0, da = 0; addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; da = performance.now(); }, true); addEventListener('pointerup', (e) => { if (!strada.attiva || !mondo || !(e.target instanceof Element) || !e.target.classList.contains('zona-camera') || performance.now() - da > 300 || Math.hypot(e.clientX - x0, e.clientY - y0) > 12) return; const b = vi.getBoundingClientRect(), x = e.clientX - b.x, y = e.clientY - b.y; for (const [id, n] of arch.enti) { if (id === arch.io || n.e.tipo === 'giocatore' || n.azione === 'morto') continue; const p = mondo.sulloSchermo(id, 1); if (p && Math.hypot(p.x - x, p.y - y) < 70) return strada.lascia(); } }, true); }
   vi.addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest('.scheda-volante,.pezzo,.voce')) finestre.nascondiScheda(); }, true); vi.addEventListener('contextmenu', (e) => e.preventDefault());
 
   /** il collegamento è finito e non riprende da solo: resta una finestra ferma con il pulsante per rientrare */
@@ -124,11 +132,11 @@ export const creaInterfaccia: CreaInterfaccia = (radice, opz) => {
         const a = attese.get(e.op); if (a) { attese.delete(e.op); a.f?.(e); }
         const k = e.motivo && (haTesto(e.motivo) ? e.motivo : 'motivo.' + e.motivo); if (e.motivo === 'attesa' && (e.dati as { manca?: number })?.manca) { const m = (e.dati as { manca: number }).manca; hud.avviso(t(m >= 3600 ? 'motivo.attesa_ore' : 'motivo.attesa_minuti', { n: Math.ceil(m >= 3600 ? m / 3600 : m / 60) }), 'cattivo'); }
         else if (k && haTesto(k)) hud.avviso(t(k, (e.dati ?? {}) as Record<string, string>), e.ok ? 'normale' : 'cattivo'); else if (!e.ok) hud.avviso(t('motivo.altro'), 'cattivo');
-      } else if (e.t === 'caduto' && e.chi === arch.io) { tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
+      } else if (e.t === 'caduto' && e.chi === arch.io) { strada.lascia(); tasti.lascia(); tocco?.ferma(); finestre.apri('morte'); } else if (e.t === 'rialzato' && e.chi === arch.io) finestre.chiudi('morte');
       else if (e.t === 'benvenuto') { carta(e.mappa, opz.tocco ? 900 : 1536); void precarica([...Object.values(e.stato.indossato), ...e.stato.borsa].flatMap((o) => (o ? [formaDi(voceCatalogo(o.id))] : []))); if (e.stato.vita <= 0) finestre.apri('morte'); } // la carta si prepara già durante il caricamento
     },
     aggiorna(dt: number, vera: VistaMondo) {
-      if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
+      if (vera !== veraPrima) { veraPrima = vera; mondo = raddrizza(vera, arch); } const vista = mondo!; arch.scorri(dt); strada.ogni(dt, vista.io); if (arch.sporco.size) finestre.aggiorna(arch.sporco);
       // la finestra della caduta segue la vita, anche se un evento si perde: un secondo di margine tra evento e stato
       const giu = !!arch.stato && arch.stato.vita <= 0; if (giu === finestre.aperta('morte')) stonaDa = 0; else if (!stonaDa) stonaDa = performance.now(); else if (performance.now() - stonaDa > 1000) { stonaDa = 0; if (giu) finestre.apri('morte'); else finestre.chiudi('morte'); }
       if (attese.size) { const adesso = performance.now() / 1000; for (const [op, a] of attese) if (adesso - a.quando > ATTESA_OP) { attese.delete(op); hud.avviso(t('motivo.nessuna_risposta'), 'cattivo'); a.f?.({ ok: false, motivo: 'nessuna_risposta' }); } }
